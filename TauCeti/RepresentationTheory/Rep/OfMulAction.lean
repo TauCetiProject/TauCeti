@@ -64,6 +64,9 @@ them.
 * `TauCeti.stabilizerEvalHom x M`: the morphism
   `Res_{Stab x} Hom(k[X], M) ⟶ Res_{Stab x} M`, `F ↦ F [x]`.
 
+* `Rep.ofMulActionLift A φ hφ`: the morphism `k[X] ⟶ A` given on basis vectors by a map
+  `φ : X → A` with `φ (g • x) = g • φ x`.
+
 ## Main results
 
 * `TauCeti.projective_ofMulAction`: the permutation representation of a free action is
@@ -94,6 +97,33 @@ theorem ofMulAction_hom_ext {k G X : Type*} [Ring k] [Monoid G] [MulAction G X]
 theorem isZero_ofMulAction_of_isEmpty {k G X : Type*} [Ring k] [Monoid G] [MulAction G X]
     [IsEmpty X] : Limits.IsZero (ofMulAction k G X) :=
   (isZero_iff _).2 ⟨fun _ _ ↦ MonoidAlgebra.ext (Subsingleton.elim _ _)⟩
+
+end Rep
+
+namespace Rep
+
+universe u v w
+
+variable {k : Type u} {G : Type v} {X : Type w} [CommRing k] [Monoid G] [MulAction G X]
+
+/-- The morphism `k[X] ⟶ A` that sends the basis vector at `x` to `φ x`, for a map `φ : X → A` with
+`φ (g • x) = g • φ x`. -/
+noncomputable def ofMulActionLift (A : Rep.{max u w} k G) (φ : X → A)
+    (hφ : ∀ (g : G) (x : X), φ (g • x) = A.ρ g (φ x)) : ofMulAction k G X ⟶ A :=
+  ofHom
+    { toLinearMap := (MonoidAlgebra.basis X k).constr ℕ φ
+      isIntertwining' g := (MonoidAlgebra.basis X k).ext fun x ↦ by
+        have h (y : X) : (MonoidAlgebra.basis X k).constr ℕ φ (MonoidAlgebra.single y 1) = φ y := by
+          rw [← MonoidAlgebra.basis_apply, Module.Basis.constr_basis]
+        simp [h, hφ] }
+
+@[simp]
+theorem ofMulActionLift_hom_single (A : Rep.{max u w} k G) (φ : X → A)
+    (hφ : ∀ (g : G) (x : X), φ (g • x) = A.ρ g (φ x)) (x : X) (r : k) :
+    (ofMulActionLift A φ hφ).hom (MonoidAlgebra.single x r) = r • φ x := by
+  have h : (ofMulActionLift A φ hφ).hom (MonoidAlgebra.single x 1) = φ x :=
+    ((MonoidAlgebra.basis X k).constr_basis ℕ φ x :)
+  rw [← mul_one r, ← smul_eq_mul, ← MonoidAlgebra.smul_single, map_smul, h, smul_eq_mul, mul_one]
 
 end Rep
 

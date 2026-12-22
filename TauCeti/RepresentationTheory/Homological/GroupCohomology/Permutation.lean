@@ -21,6 +21,9 @@ map induced by the inclusion of the stabilizer and by the evaluation `F ↦ F [x
 
 This is the cohomological form of `TauCeti.groupHomology.ofMulActionTensorStabilizerIso`.
 
+For a finite group `G` and a coefficient ring `k` without additive torsion, the first cohomology of
+every permutation representation `k[X]` vanishes.
+
 ## Main definitions
 
 * `TauCeti.groupCohomology.ihomOfMulActionStabilizerIso`: for a transitive action,
@@ -30,6 +33,8 @@ This is the cohomological form of `TauCeti.groupHomology.ofMulActionTensorStabil
 
 * `TauCeti.groupCohomology.isIso_map_stabilizerEvalHom`: for a transitive action, the map induced by
   the inclusion of the stabilizer and by the evaluation is an isomorphism.
+* `TauCeti.groupCohomology.isZero_H1_ofMulAction`: `H¹(G, k[X]) = 0` for a finite group `G`, any
+  `G`-set `X`, and `k` without additive torsion.
 
 ## References
 
@@ -114,6 +119,54 @@ theorem map_comp_map_stabilizerEvalHom {Y : Type u} [MulAction G Y] {M : Rep.{u}
   exact map_congr (MonoidHom.ext fun _ ↦ rfl) (LinearMap.ext
     fun (ℓ : MonoidAlgebra k Y →ₗ[k] M) ↦ (stabilizerEvalHom_hom_apply x M (F.hom ℓ)).trans
       ((hF ℓ).trans (stabilizerEvalHom_hom_apply y M ℓ).symm)) n
+
+/-- `H¹(G, k[X]) = 0` for a finite group `G`, any `G`-set `X`, and a coefficient ring `k` without
+additive torsion. -/
+theorem isZero_H1_ofMulAction [Finite G] [IsAddTorsionFree k] :
+    Limits.IsZero (groupCohomology (Rep.ofMulAction k G X) 1) := by
+  have : Subsingleton (H1 (Rep.ofMulAction k G X)) := subsingleton_of_forall_eq 0 fun z ↦ by
+    induction z using H1_induction_on with | @h f => ?_
+    rw [H1π_eq_zero_iff]
+    let c (g : G) (x : X) : k := (f g).coeff x
+    have hc (g h : G) (x : X) : c (g * h) x = c h (g⁻¹ • x) + c g x := by
+      simp only [c, (mem_cocycles₁_iff (f : G → Rep.ofMulAction k G X)).1 f.property g h,
+        MonoidAlgebra.coeff_add, add_apply, Representation.coeff_ofMulAction]
+    -- On the stabilizer of `x`, the coefficient at `x` is a homomorphism to `k`, hence zero.
+    have hstab (x : X) (s : stabilizer G x) : c s x = 0 := by
+      let φ : Additive (stabilizer G x) →+ k := AddMonoidHom.mk' (fun t ↦ c t.toMul x) fun a b ↦ by
+        rw [toMul_add, Subgroup.coe_mul, hc, inv_smul_eq_iff.2 a.toMul.property.symm, add_comm]
+      exact (φ.isOfFinAddOrder (isOfFinAddOrder_of_finite (Additive.ofMul s))).eq_zero'
+    -- So `c g x` depends only on the point `g⁻¹ • x`.
+    have hwd (x : X) (g g' : G) (h : g⁻¹ • x = g'⁻¹ • x) : c g x = c g' x := by
+      have hs : g' * g⁻¹ ∈ stabilizer G x := by
+        rw [mem_stabilizer_iff, mul_smul, h, smul_inv_smul]
+      have := hc (g' * g⁻¹) g x
+      rw [inv_mul_cancel_right, inv_smul_eq_iff.2 (mem_stabilizer_iff.1 hs).symm,
+        hstab x ⟨_, hs⟩, add_zero] at this
+      exact this.symm
+    let r (y : X) : X := (Quotient.mk'' y : orbitRel.Quotient G X).out
+    have hr (y : X) : ∃ g : G, g⁻¹ • r y = y := by
+      obtain ⟨g, hg⟩ := orbitRel_apply.1 (Quotient.mk_out (s := orbitRel G X) y)
+      exact ⟨g, inv_smul_eq_iff.2 hg.symm⟩
+    choose γ hγ using hr
+    let m (y : X) : k := c (γ y) (r y)
+    have hm : (Function.support m).Finite := by
+      refine (Set.finite_iUnion fun p : G × G ↦
+        (f p.1).coeff.support.finite_toSet.image (p.2⁻¹ • ·)).subset fun y hy ↦ ?_
+      exact Set.mem_iUnion.2 ⟨(γ y, γ y), r y, Finsupp.mem_support_iff.2 hy, hγ y⟩
+    refine ⟨MonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite m hm), funext fun h ↦ ?_⟩
+    refine MonoidAlgebra.ext (Finsupp.ext fun y ↦ ?_)
+    have hrh : r (h⁻¹ • y) = r y :=
+      congrArg Quotient.out (Quotient.sound (orbitRel_apply.2 (mem_orbit y h⁻¹)))
+    have hmh : m (h⁻¹ • y) = c (γ y * h) (r y) := by
+      simp only [m, hrh]
+      refine hwd _ _ _ ?_
+      rw [← hrh, hγ, hrh, mul_inv_rev, mul_smul, hγ]
+    have key : m (h⁻¹ • y) - m y = c h y := by
+      rw [hmh, hc, hγ, add_sub_cancel_right]
+    rw [d₀₁_hom_apply]
+    simpa [Representation.coeff_ofMulAction, Finsupp.ofSupportFinite_coe, c] using key
+  exact ModuleCat.isZero_of_subsingleton _
 
 end groupCohomology
 
