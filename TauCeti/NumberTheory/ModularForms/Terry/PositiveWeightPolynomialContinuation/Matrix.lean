@@ -127,7 +127,6 @@ theorem continuationRepresentation_apply (k : ℕ) (γ : SL(2, ℤ)) :
       continuationMatrix k γ := rfl
 /-- The inverse of the invertible continuation matrix is the continuation matrix of the
 inverse. -/
-@[simp]
 theorem continuationRepresentation_inv_apply (k : ℕ) (γ : SL(2, ℤ)) :
     (((continuationRepresentation k γ)⁻¹ : GL (Fin (k + 1)) ℂ) :
       Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) = continuationMatrix k γ⁻¹ := by
