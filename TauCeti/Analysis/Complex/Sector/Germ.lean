@@ -81,6 +81,19 @@ theorem isSectorAt_iff_angle : IsSectorAt K c u α ↔
       simpa [hc] using half_pos h.1 |>.le
     · rw [hz hzc, ← angle_eq_abs_arg (sub_ne_zero.2 hzc) u.coe_ne_zero]
 
+/-- The directions at argument `t` from the unit direction `u`, for `|t| ≤ π`, are at angle `|t|`
+from `u`. -/
+private theorem angle_mul_exp_mul_I (u : Circle) {t : ℝ} (ht : |t| ≤ π) :
+    angle ((u : ℂ) * exp (t * I)) (u : ℂ) = |t| := by
+  have := angle_ofReal_mul_mul_exp_mul_I u.coe_ne_zero one_pos ht
+  rwa [ofReal_one, one_mul] at this
+
+/-- The angle of `w - c` with a fixed direction is continuous in `w` away from `c`. -/
+private theorem continuousAt_angle_sub_left (u : ℂ) {z : ℂ} (hz : z ≠ c) :
+    ContinuousAt (fun w => angle (w - c) u) z :=
+  ContinuousAt.comp (f := fun w => w - c) (continuousAt_angle_left u (sub_ne_zero.2 hz))
+    (by fun_prop)
+
 namespace IsSectorAt
 
 /-- The vertex of a sector lies in the set. -/
@@ -102,53 +115,6 @@ theorem eventually_add_mul_mem_iff (h : IsSectorAt K c u α) {w : ℂ} (hw : w �
     with t ht (ht0 : 0 < t)
   rw [ht, add_sub_cancel_left, ← Complex.real_smul, angle_smul_left_of_pos _ _ ht0]
 
-/-- Two sectors with the same germ have the same directions. -/
-private theorem angle_le_iff (h : IsSectorAt K c u α) (h' : IsSectorAt K c v β) {w : ℂ}
-    (hw : w ≠ 0) : angle w (u : ℂ) ≤ α / 2 ↔ angle w (v : ℂ) ≤ β / 2 := by
-  obtain ⟨t, h₁, h₂⟩ :=
-    ((h.eventually_add_mul_mem_iff hw).and (h'.eventually_add_mul_mem_iff hw)).exists
-  rw [← h₁, h₂]
-
-end IsSectorAt
-
-namespace IsSectorAt
-
-/-- The direction of the side of a sector at argument `s * α / 2`, for `s = ±1`, is on the side
-of every other description of the sector. -/
-private theorem angle_side (h : IsSectorAt K c u α) (h' : IsSectorAt K c v β) {t : ℝ}
-    (ht : |t| = α / 2) : angle ((u : ℂ) * exp (t * I)) (v : ℂ) = β / 2 := by
-  have hα := h.mem_Ioo
-  have hw : (u : ℂ) * exp (t * I) ≠ 0 := mul_ne_zero u.coe_ne_zero (exp_ne_zero _)
-  have hlt : |t| < π := by linarith [hα.2]
-  have hangle : angle ((u : ℂ) * exp (t * I)) (u : ℂ) = α / 2 := by
-    have := angle_ofReal_mul_mul_exp_mul_I u.coe_ne_zero one_pos hlt.le
-    rwa [ofReal_one, one_mul, ht] at this
-  refine le_antisymm ((h.angle_le_iff h' hw).1 hangle.le) ?_
-  by_contra! hcon
-  have hf := frequently_lt_angle hw u.coe_ne_zero (hangle ▸ half_pos hα.1) (hangle ▸ ht ▸ hlt)
-  obtain ⟨w', h₁, h₂, h₃⟩ := (hf.and_eventually
-    (((continuousAt_angle_left (v : ℂ) hw).eventually_lt_const hcon).and
-      (eventually_ne_nhds hw))).exists
-  exact (hangle ▸ h₁).not_ge ((h.angle_le_iff h' h₃).2 h₂.le)
-
-/-- **The bisector and the opening of a sector are unique.** -/
-theorem eq_and_eq (h : IsSectorAt K c u α) (h' : IsSectorAt K c v β) : u = v ∧ α = β := by
-  have hα := h.mem_Ioo
-  have hpos : |α / 2| = α / 2 := abs_of_pos (half_pos hα.1)
-  have hsin : Real.sin (α / 2) ≠ 0 :=
-    (Real.sin_pos_of_pos_of_lt_pi (half_pos hα.1) (by linarith [hα.2])).ne'
-  obtain rfl | rfl := eq_or_eq_neg_of_angle_eq hsin
-    ((h.angle_side h' hpos).trans (h.angle_side h' (by rw [abs_neg, hpos])).symm)
-  · have h₃ := h.angle_side h hpos
-    have h₄ := h.angle_side h' hpos
-    exact ⟨rfl, by linarith⟩
-  · -- The bisector `u` is in the sector and `-u` is not.
-    exfalso
-    have h₅ := (h.angle_le_iff h' u.coe_ne_zero).1
-      (by rw [angle_self u.coe_ne_zero]; exact (half_pos hα.1).le)
-    rw [Circle.coe_neg, angle_neg_right, angle_self u.coe_ne_zero] at h₅
-    linarith [h'.mem_Ioo.2]
-
 /-- Near the vertex, the interior of a sector is the open sector. -/
 theorem eventually_mem_interior_iff (h : IsSectorAt K c u α) :
     ∀ᶠ z in 𝓝[≠] c, z ∈ interior K ↔ |((z - c) / u).arg| < α / 2 := by
@@ -157,8 +123,6 @@ theorem eventually_mem_interior_iff (h : IsSectorAt K c u α) :
   rw [eventually_nhdsWithin_iff] at he ⊢
   filter_upwards [he.eventually_nhds] with z hz hzc
   have hzc' : z - c ≠ 0 := sub_ne_zero.2 hzc
-  have hcont : Tendsto (fun w : ℂ => w - c) (𝓝 z) (𝓝 (z - c)) :=
-    (continuous_id.sub continuous_const).tendsto z
   rw [← angle_eq_abs_arg hzc' u.coe_ne_zero]
   constructor
   · intro hzi
@@ -177,7 +141,7 @@ theorem eventually_mem_interior_iff (h : IsSectorAt K c u α) :
   · intro hlt
     rw [mem_interior_iff_mem_nhds]
     filter_upwards [hz, eventually_ne_nhds hzc,
-      ((continuousAt_angle_left (u : ℂ) hzc').tendsto.comp hcont).eventually_lt_const hlt]
+      (continuousAt_angle_sub_left (u : ℂ) hzc).eventually_lt_const hlt]
       with w h₁ h₂ h₃
     exact (h₁ h₂).2 (le_of_lt h₃)
 
@@ -203,16 +167,13 @@ theorem eventually_mem_frontier_iff (h : IsSectorAt K c u α) :
   have hc : ∀ᶠ z in 𝓝[≠] c, z ∈ interior Kᶜ ↔ α / 2 < |((z - c) / u).arg| := by
     rw [eventually_nhdsWithin_iff]
     filter_upwards [he.eventually_nhds, he] with z hz hz' hzc
-    have hzc' : z - c ≠ 0 := sub_ne_zero.2 hzc
-    have hcont : Tendsto (fun w : ℂ => w - c) (𝓝 z) (𝓝 (z - c)) :=
-      (continuous_id.sub continuous_const).tendsto z
-    rw [← angle_eq_abs_arg hzc' u.coe_ne_zero]
+    rw [← angle_eq_abs_arg (sub_ne_zero.2 hzc) u.coe_ne_zero]
     constructor
     · exact fun hzi => lt_of_not_ge fun hle => interior_subset hzi ((hz' hzc).2 hle)
     · intro hlt
       rw [mem_interior_iff_mem_nhds]
       filter_upwards [hz, eventually_ne_nhds hzc,
-        ((continuousAt_angle_left (u : ℂ) hzc').tendsto.comp hcont).eventually_const_lt hlt]
+        (continuousAt_angle_sub_left (u : ℂ) hzc).eventually_const_lt hlt]
         with w h₁ h₂ h₃ hw
       exact h₃.not_ge ((h₁ h₂).1 hw)
   filter_upwards [h.eventually_mem_interior_iff, hc] with z h₁ h₂
@@ -239,23 +200,30 @@ theorem eq_or_eq_neg_of_frontier (h : IsSectorAt K c u α) (h' : IsSectorAt K' c
       angle_smul_left_of_pos _ _ ht] at h₁ h₂
     exact h₂.1 (h₃.1 (h₁.2 hwu))
   have hpos : |α / 2| = α / 2 := abs_of_pos (half_pos hα.1)
-  have hlt : |α / 2| < π := by linarith [hα.2]
-  have hdir {t : ℝ} (ht : |t| = α / 2) :
-      angle ((u : ℂ) * exp (t * I)) (v : ℂ) = β / 2 ∧
-        angle ((u : ℂ) * exp (t * I)) (u : ℂ) = α / 2 := by
-    have := angle_ofReal_mul_mul_exp_mul_I u.coe_ne_zero one_pos (ht.trans_lt (hpos ▸ hlt)).le
-    rw [ofReal_one, one_mul, ht] at this
-    exact ⟨hside (mul_ne_zero u.coe_ne_zero (exp_ne_zero _)) this, this⟩
-  have h₁ := hdir hpos
-  have h₂ := hdir (t := -(α / 2)) (by rw [abs_neg, hpos])
+  have hu {t : ℝ} (ht : |t| = α / 2) : angle ((u : ℂ) * exp (t * I)) (u : ℂ) = α / 2 :=
+    (angle_mul_exp_mul_I u (by linarith [hα.2])).trans ht
+  have hv {t : ℝ} (ht : |t| = α / 2) : angle ((u : ℂ) * exp (t * I)) (v : ℂ) = β / 2 :=
+    hside (mul_ne_zero u.coe_ne_zero (exp_ne_zero _)) (hu ht)
+  have h₁ := hu hpos
+  have h₂ := hv hpos
   have hsin : Real.sin (α / 2) ≠ 0 :=
     (Real.sin_pos_of_pos_of_lt_pi (half_pos hα.1) (by linarith [hα.2])).ne'
-  obtain rfl | rfl := eq_or_eq_neg_of_angle_eq hsin (h₁.1.trans h₂.1.symm)
-  · exact .inl ⟨rfl, by linarith [h₁.1, h₁.2]⟩
-  · refine .inr ⟨rfl, ?_⟩
-    have h₃ := h₁.1
-    rw [Circle.coe_neg, angle_neg_right, h₁.2] at h₃
-    linarith
+  obtain rfl | rfl := eq_or_eq_neg_of_angle_eq hsin (h₂.trans (hv (by rw [abs_neg, hpos])).symm)
+  · exact .inl ⟨rfl, by linarith⟩
+  · rw [Circle.coe_neg, angle_neg_right, h₁] at h₂
+    exact .inr ⟨rfl, by linarith⟩
+
+/-- **The bisector and the opening of a sector are unique.** -/
+theorem eq_and_eq (h : IsSectorAt K c u α) (h' : IsSectorAt K c v β) : u = v ∧ α = β := by
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, -⟩ := h.eq_or_eq_neg_of_frontier h' (.of_forall fun _ => Iff.rfl)
+  · exact ⟨rfl, rfl⟩
+  · -- The bisector `u` is in the sector and `-u` is not.
+    exfalso
+    obtain ⟨t, h₁, h₂⟩ := ((h.eventually_add_mul_mem_iff u.coe_ne_zero).and
+      (h'.eventually_add_mul_mem_iff u.coe_ne_zero)).exists
+    have h₃ := h₂.1 (h₁.2 (by rw [angle_self u.coe_ne_zero]; exact (half_pos h.mem_Ioo.1).le))
+    rw [Circle.coe_neg, angle_neg_right, angle_self u.coe_ne_zero] at h₃
+    linarith [h'.mem_Ioo.2]
 
 /-- **The closed complement of a sector** is the sector with the opposite bisector and the
 opening `2 * π - α`. -/
@@ -279,8 +247,8 @@ theorem le_pi_of_convex (h : IsSectorAt K c u α) (hK : Convex ℝ K) : α ≤ �
       ∀ᶠ r : ℝ in 𝓝[>] 0, c + r * ((-u : Circle) * exp (t * I)) ∈ K := by
     filter_upwards [h.eventually_add_mul_mem_iff
       (mul_ne_zero (-u).coe_ne_zero (exp_ne_zero (t * I)))] with r hr
-    have := angle_ofReal_mul_mul_exp_mul_I (-u).coe_ne_zero one_pos (by linarith : |t| ≤ π)
-    rw [ofReal_one, one_mul, ht, Circle.coe_neg u, angle_neg_right] at this
+    have := angle_mul_exp_mul_I (-u) (by linarith : |t| ≤ π)
+    rw [ht, Circle.coe_neg u, angle_neg_right] at this
     rw [hr, Circle.coe_neg]
     linarith
   have hcos : 0 < Real.cos ε := Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
