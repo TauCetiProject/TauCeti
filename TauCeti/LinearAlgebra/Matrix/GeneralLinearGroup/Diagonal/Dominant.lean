@@ -31,6 +31,9 @@ This file packages these matrices as the submonoid `Valuation.dominantDiagSubmon
   `v.dominantDiagSubmonoid m`.
 * `Valuation.dominantDiagSubmonoid_mul_comm`: elements of `v.dominantDiagSubmonoid m` commute
   when `R` is commutative.
+* `Valuation.dominantDiagEntries`: the monoid homomorphism sending a dominant diagonal matrix to its
+  tuple of diagonal entries; its range is `TauCeti.dominantTorus m v`
+  (`Valuation.range_dominantDiagEntries`).
 * `ValuationSubring.unitDiag`: the monoid homomorphism embedding integral unit diagonal matrices
   `d : m → Aˣ` into `A.valuation.dominantDiagSubmonoid m`.
 * `ValuationSubring.unitDiag_mul_permutationGL`: commuting `A.unitDiag d` past
@@ -75,6 +78,39 @@ theorem diagGL_mem_dominantDiagSubmonoid_iff {t : m → Rˣ} :
   simpa only [dominantDiagSubmonoid, mem_dominantTorus_iff] using
     (Submonoid.mem_map_iff_mem GeneralLinearGroup.diagonal_injective (S := dominantTorus m v)
         (x := t))
+
+/-- The homomorphism sending a dominant diagonal matrix to its tuple of diagonal entries. -/
+noncomputable def dominantDiagEntries (m : Type*) [Fintype m] [DecidableEq m] [Preorder m] :
+    v.dominantDiagSubmonoid m →* (m → Rˣ) :=
+  (MonoidHom.ofInjective
+    (GeneralLinearGroup.diagonal_injective (R := R) (n := m))).symm.toMonoidHom.comp
+    (Submonoid.inclusion (T := (GeneralLinearGroup.diagonal (R := R) (n := m)).range.toSubmonoid)
+      fun _ hg ↦ (v.mem_dominantDiagSubmonoid_iff.1 hg).imp fun _ h ↦ h.2)
+
+/-- A dominant diagonal matrix is the diagonal matrix of its entries. -/
+@[simp]
+theorem diagonal_dominantDiagEntries (g : v.dominantDiagSubmonoid m) :
+    GeneralLinearGroup.diagonal (v.dominantDiagEntries m g) = (g : GL m R) :=
+  MonoidHom.apply_ofInjective_symm GeneralLinearGroup.diagonal_injective _
+
+/-- The entries of the dominant diagonal matrix `GeneralLinearGroup.diagonal t` are `t`. -/
+@[simp]
+theorem dominantDiagEntries_mk (t : m → Rˣ)
+    (ht : GeneralLinearGroup.diagonal t ∈ v.dominantDiagSubmonoid m) :
+    v.dominantDiagEntries m ⟨GeneralLinearGroup.diagonal t, ht⟩ = t :=
+  GeneralLinearGroup.diagonal_injective (v.diagonal_dominantDiagEntries _)
+
+/-- The tuples of entries of the dominant diagonal matrices are the dominant tuples. -/
+theorem range_dominantDiagEntries :
+    Set.range (v.dominantDiagEntries m) = dominantTorus m v := by
+  ext t
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact (mem_dominantTorus_iff m v).2 <| v.diagGL_mem_dominantDiagSubmonoid_iff.1
+      ((v.diagonal_dominantDiagEntries g).symm ▸ g.property)
+  · intro ht
+    exact ⟨⟨_, v.diagGL_mem_dominantDiagSubmonoid_iff.2
+      ((mem_dominantTorus_iff m v).1 ht)⟩, v.dominantDiagEntries_mk t _⟩
 
 /-- If `v (ϖ : R) ≤ 1`, then the step diagonal matrix
 `GeneralLinearGroup.diagonal (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)` lies in

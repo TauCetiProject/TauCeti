@@ -22,6 +22,7 @@ localization properties of `TauCeti.dominantTorus m v`:
 
 * `Valuation.eventually_pow_mul_mem_dominantTorus`: for every `t : m → Rˣ`, `s ^ k * t` eventually
   lies in `TauCeti.dominantTorus m v`.
+* `Valuation.closure_dominantTorus_eq_top`: the dominant tuples generate `m → Rˣ` as a group.
 * `Valuation.dominantTorusAwayMap`: over a commutative ring `R`, the inclusion
   `dominantTorus m v →* (m → Rˣ)` is a localization map away from `s`.
 
@@ -63,6 +64,18 @@ theorem eventually_pow_mul_mem_dominantTorus (v : Valuation R Γ₀) {s : m → 
     rw [← div_eq_mul_inv, div_le_one₀ (pos_iff_ne_zero.mpr (((s ^ k * t) j).isUnit.map v).ne_zero)]
       at hmul
     exact hmul
+
+/-- If some tuple of units has strictly increasing valuations, then the dominant tuples generate
+the whole diagonal torus `m → Rˣ` as a group. -/
+theorem closure_dominantTorus_eq_top (v : Valuation R Γ₀) {s : m → Rˣ}
+    (hs : StrictMono fun i ↦ v (s i : R)) :
+    Subgroup.closure (dominantTorus m v : Set (m → Rˣ)) = ⊤ := by
+  refine (Subgroup.eq_top_iff' _).2 fun t ↦ ?_
+  obtain ⟨k, hk⟩ := (v.eventually_pow_mul_mem_dominantTorus hs t).exists
+  have hs' : s ∈ dominantTorus m v :=
+    (mem_dominantTorus_iff m v).2 hs.monotone
+  exact (Subgroup.mul_mem_cancel_left _ (Subgroup.subset_closure (pow_mem hs' k))).1
+    (Subgroup.subset_closure hk)
 
 end DominantTorus
 
