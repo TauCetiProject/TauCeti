@@ -65,6 +65,7 @@ theorem valueSpan_le_iff (F : α → V) (U : Submodule ℂ V) :
 def toValueSpan (F : α → V) (a : α) : valueSpan F :=
   ⟨F a, mem_valueSpan F a⟩
 
+/-- The intrinsic value coerces to the original function value. -/
 @[simp]
 theorem coe_toValueSpan (F : α → V) (a : α) : (toValueSpan F a : V) = F a := by
   simp [toValueSpan]
@@ -223,11 +224,13 @@ def vectorSerreDerivativeChain : List ℂ → (ℍ → V) → (ℍ → V)
   | [], F => F
   | k :: ks, F => vectorSerreDerivativeChain ks (vectorSerreDerivative k F)
 
+/-- The empty Serre derivative chain is the initial function. -/
 @[simp]
 theorem vectorSerreDerivativeChain_nil (F : ℍ → V) :
     vectorSerreDerivativeChain [] F = F := by
   simp [vectorSerreDerivativeChain]
 
+/-- A nonempty Serre derivative chain first applies its head weight. -/
 @[simp]
 theorem vectorSerreDerivativeChain_cons (k : ℂ) (ks : List ℂ) (F : ℍ → V) :
     vectorSerreDerivativeChain (k :: ks) F =
@@ -241,7 +244,7 @@ theorem vectorSerreDerivativeChain_mem_of_forall_mem (U : Submodule ℂ V) (ks :
     vectorSerreDerivativeChain ks F τ ∈ U := by
   induction ks generalizing F with
   | nil => exact hF τ
-  | cons k ks ih =>
+  | cons k _ ih =>
       exact ih (vectorSerreDerivative k F)
         (vectorSerreDerivative_mem_of_forall_mem U k F hU hF)
 
@@ -342,6 +345,7 @@ def pullbackFunctional (F : α → V) :
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- Pullback evaluates a functional at the intrinsic function value. -/
 @[simp]
 theorem pullbackFunctional_apply (F : α → V) (l : valueSpan F →ₗ[ℂ] ℂ) (a : α) :
     pullbackFunctional F l a = l (toValueSpan F a) := by
@@ -405,6 +409,7 @@ def valueSpanRepresentation (F : α → V) (rho : Representation ℂ G V)
     Representation ℂ G (valueSpan F) :=
   rho.subrepresentation (valueSpan F) (valueSpan_le_comap_of_scalar_automorphy F rho hF)
 
+/-- The restricted representation agrees with the ambient action under inclusion. -/
 @[simp]
 theorem valueSpanRepresentation_apply (F : α → V) (rho : Representation ℂ G V)
     (hF : ∀ g a, ∃ c : ℂ, rho g (F a) = c • F (g • a))
