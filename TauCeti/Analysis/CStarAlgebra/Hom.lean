@@ -10,7 +10,8 @@ public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import TauCeti.Analysis.CStarAlgebra.Spectrum.Basic
 public import TauCeti.Analysis.Normed.Algebra.Spectrum
-import TauCeti.Topology.MetricSpace.Lipschitz.CauchySeq
+import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Topology.UniformSpace.Equicontinuity.Cauchy
 
 /-!
 # Topological properties of C⋆-algebra homomorphisms and equivalences
@@ -256,8 +257,9 @@ converges pointwise on the whole source, and the pointwise limit is a `⋆`-homo
 theorem exists_tendsto_of_cauchySeq {f : ℕ → F} {S : Set A} (hS : Dense S)
     (hf : ∀ a ∈ S, CauchySeq fun n ↦ f n a) :
     ∃ θ : A →⋆ₙₐ[ℂ] B, ∀ a, Tendsto (fun n ↦ f n a) atTop (𝓝 (θ a)) := by
-  have hc := TauCeti.cauchySeq_apply_of_dense_of_lipschitzWith (K := 1)
-    (fun n ↦ LipschitzWith.mk_one (dist_apply_le (f n))) hS hf
+  have hc (x : A) : CauchySeq fun n ↦ f n x :=
+    (LipschitzWith.uniformEquicontinuous _ 1 fun n ↦ LipschitzWith.mk_one
+      (dist_apply_le (f n))).equicontinuous x |>.cauchy_map_of_mem_closure hf (hS x)
   choose g hg using fun x ↦ cauchySeq_tendsto_of_complete (hc x)
   have hlim := tendsto_pi_nhds.mpr hg
   have hlin : Tendsto (fun n x ↦ (f n : A →ₗ[ℂ] B) x) atTop (𝓝 g) := by

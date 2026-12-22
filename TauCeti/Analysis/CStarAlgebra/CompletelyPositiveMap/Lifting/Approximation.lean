@@ -73,19 +73,6 @@ private theorem map_sqrt_one_sub_of_map_eq_zero (q : F) {e : B} (he : q e = 0)
   simp [CFC.map_sqrt _ (sub_nonneg.mpr h1), he]
 
 omit [PartialOrder B] [StarOrderedRing B] in
-private theorem map_conjStar_add_conjStar (q : F) {v w : B⁺¹}
-    (hv : Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C) v = 1)
-    (hw : Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C) w = 0) (x y : B) :
-    q (v.conjStar x + w.conjStar y) = q x := by
-  set Q := Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C) with hQ
-  apply Unitization.inr_injective (R := ℂ)
-  have : Q ((v.conjStar x + w.conjStar y : B) : B⁺¹) = Q (x : B⁺¹) := by
-    rw [Unitization.inr_add, map_add, Unitization.inr_conjStar, Unitization.inr_conjStar]
-    simp only [map_mul, map_star, hv, hw]
-    simp
-  simpa only [hQ, Unitization.starMap_inr, NonUnitalStarAlgHom.coe_ofClass] using this
-
-omit [PartialOrder B] [StarOrderedRing B] in
 /-- If `v` and `w` are asymptotically central with `v² = 1 - e` and `w² = e`, and `e j → j`, then
 `v j v + (v y v + w y w - y)` tends to `0`. -/
 private theorem tendsto_conj_sub {l : Filter B} {v w : B → B⁺¹} (hv : ∀ᶠ e in l, ‖v e‖ ≤ 1)
@@ -176,9 +163,8 @@ theorem exists_map_eq_norm_sub_lt (q : F) {ψ φ : A →CP B} (hψ : ∀ a, ‖�
     norm_unitizationConjStar_comp_add_apply_le ?_ hψ hφ, fun a => ?_, fun a ha => by
       simpa using he a ha⟩
   · simp [CFC.sqrt_mul_sqrt_self _ h01.1, CFC.sqrt_mul_sqrt_self _ (sub_nonneg.mpr h01.2)]
-  · simp only [add_apply, comp_apply, unitizationConjStar_apply]
-    exact map_conjStar_add_conjStar q (map_sqrt_one_sub_of_map_eq_zero q he0 h01.2)
-      (map_sqrt_of_map_eq_zero q he0 h01.1) (ψ a) (φ a)
+  · simp [Unitization.map_conjStar, map_sqrt_one_sub_of_map_eq_zero q he0 h01.2,
+      map_sqrt_of_map_eq_zero q he0 h01.1]
 
 /-- One step of the recursion: an approximate lifting on `t ⊇ s` can be chosen close on `s` to a
 given approximate lifting on `s`. -/

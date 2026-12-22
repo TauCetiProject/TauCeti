@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-import TauCeti.Topology.MetricSpace.Lipschitz.CauchySeq
+import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Topology.UniformSpace.Equicontinuity.Cauchy
 
 /-!
 # Pointwise limits of completely positive maps
@@ -52,9 +53,11 @@ converges pointwise to a completely positive contraction. -/
 theorem exists_tendsto_of_cauchySeq {S : Set A} (hS : Dense S) {ψ : ℕ → A →CP B}
     (hψ : ∀ n a, ‖ψ n a‖ ≤ ‖a‖) (h : ∀ a ∈ S, CauchySeq fun n => ψ n a) :
     ∃ φ : A →CP B, (∀ a, ‖φ a‖ ≤ ‖a‖) ∧ ∀ a, Tendsto (fun n => ψ n a) atTop (𝓝 (φ a)) := by
-  have hcauchy := cauchySeq_apply_of_dense_of_lipschitzWith (K := 1) (f := fun n => ψ n)
-    (fun n => LipschitzWith.mk_one fun a b => by
-      simpa only [dist_eq_norm, ← map_sub] using hψ n (a - b)) hS h
+  have hlip (n : ℕ) : LipschitzWith 1 (ψ n) := LipschitzWith.mk_one fun a b => by
+    simpa only [dist_eq_norm, ← map_sub] using hψ n (a - b)
+  have hcauchy (a : A) : CauchySeq fun n => ψ n a :=
+    (LipschitzWith.uniformEquicontinuous _ 1 hlip).equicontinuous a
+      |>.cauchy_map_of_mem_closure h (hS a)
   choose g hg using fun a => cauchySeq_tendsto_of_complete (hcauchy a)
   obtain ⟨φ, rfl⟩ := exists_coe_eq_of_tendsto hg
   exact ⟨φ, fun a => le_of_tendsto' (hg a).norm fun n => hψ n a, hg⟩
