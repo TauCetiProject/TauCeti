@@ -33,7 +33,8 @@ For the central isogeny `SL₂ → PGL₂`, where `φ` is multiplication by `2` 
 `U_q(SL₂) → U_q(PGL₂)` is injective, and its image contains `K_y` exactly for even `y`. In
 particular the generator `K_ϖ` of the torus of `U_q(PGL₂)`, where `ϖ` is the fundamental coweight,
 is not a polynomial in `K₁^(±1) = K_(±2ϖ)`, not even with the help of `E` and `F`.
-These are checks of §1.3 and an example of Layer 3 of the roadmap QuantumEnvelopingAlgebras.
+This is the second check of §1.3 of the roadmap QuantumEnvelopingAlgebras, and an example of its
+Layer 3, here for `U_q` over a field.
 
 ## Main results
 
@@ -227,8 +228,9 @@ private theorem map_comp_triangularMap : (map φ q).toLinearMap ∘ₗ triangula
   AddMonoidAlgebra.ext_threefold' fun x w z => by
     simp [map_positiveHalf, map_negativeHalf]
 
-private theorem torusAlgHom_zero_surjective :
-    Function.Surjective (torusAlgHom D (0 : K)) := by
+variable (D K) in
+/-- At `q = 0`, where all `Eᵢ` and `Fᵢ` vanish, the group algebra of `Y` maps onto `U_q(D)`. -/
+theorem torusAlgHom_zero_surjective : Function.Surjective (torusAlgHom D (0 : K)) := by
   rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_generator, Algebra.adjoin_le_iff]
   rintro _ ⟨i | i | y, rfl⟩
   · exact ⟨0, by rw [map_zero, ← e_def, e_zero]⟩
@@ -246,8 +248,8 @@ theorem map_injective_iff :
     AddMonoidAlgebra.mapDomain_injective h
   rcases eq_or_ne q 0 with rfl | hq
   · intro x y hxy
-    obtain ⟨a, rfl⟩ := torusAlgHom_zero_surjective x
-    obtain ⟨b, rfl⟩ := torusAlgHom_zero_surjective y
+    obtain ⟨a, rfl⟩ := torusAlgHom_zero_surjective K D x
+    obtain ⟨b, rfl⟩ := torusAlgHom_zero_surjective K D y
     rw [map_torusAlgHom, map_torusAlgHom] at hxy
     rw [hφ (torusAlgHom_injective D' 0 hxy)]
   · have hc : Function.Injective ((map φ q).toLinearMap ∘ₗ triangularMap D q) := by
