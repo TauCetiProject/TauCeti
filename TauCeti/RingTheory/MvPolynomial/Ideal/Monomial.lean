@@ -52,8 +52,8 @@ The exponents of degree `d + 1` in an ideal contain the upper shadow of those of
   upper shadows.
 * `Ideal.IsMonomial.hilbertFunction_add_card_monomialsOfDegree`: the Hilbert function of a
   monomial ideal counts the monomials outside it.
-* `Ideal.isMonomial_span_leadingTerm`, `Ideal.hilbertFunction_span_leadingTerm`: the ideal of
-  leading terms of an ideal over a field is monomial, and for a homogeneous ideal it has the same
+* `MonomialOrder.isMonomial_span_leadingTerm`, `MonomialOrder.hilbertFunction_span_leadingTerm`:
+  the ideal of leading terms of an ideal over a field is monomial, and for a homogeneous ideal it has the same
   Hilbert function.
 
 ## References
@@ -147,6 +147,7 @@ theorem IsMonomial.isHomogeneous (hI : I.IsMonomial) :
 
 /-- For any monomial order, the standard monomials of a monomial ideal over a nontrivial ring are
 the exponents of the monomials outside it. -/
+@[simp]
 theorem IsMonomial.mem_standardMonomials_iff [Nontrivial R] (m : MonomialOrder σ)
     (hI : I.IsMonomial) {c : σ →₀ ℕ} :
     c ∈ m.standardMonomials I ↔ monomial c (1 : R) ∉ I := by
@@ -217,12 +218,16 @@ theorem IsMonomial.hilbertFunction_add_card_monomialsOfDegree [Fintype σ] (hI :
       (DFunLike.congr_fun Finsupp.degree_eq_weight_one c).symm
     rw [← Finsupp.degree_eq_sum, hw]
     tauto
-  rw [hilbertFunction_def, TauCeti.GradedAlgebra.quotientPiece_def,
-    ← weightedHomogeneousSubmodule_one,
-    MonomialOrder.lex.finrank_map_weightedHomogeneousSubmodule (hI.isWeightedHomogeneous 1),
-    hstd, Nat.card_coe_set_eq, Set.ncard_coe_finset,
-    card_sdiff_add_card_eq_card (monomialsOfDegree_subset_finsuppAntidiag I d),
-    card_finsuppAntidiag_nat_eq_multichoose, card_univ]
+  have hH : I.hilbertFunction d = #(univ.finsuppAntidiag d \ I.monomialsOfDegree d) := by
+    rw [hilbertFunction_def, TauCeti.GradedAlgebra.quotientPiece_def,
+      ← weightedHomogeneousSubmodule_one,
+      MonomialOrder.lex.finrank_map_weightedHomogeneousSubmodule (hI.isWeightedHomogeneous 1),
+      hstd, Nat.card_coe_set_eq, Set.ncard_coe_finset]
+  calc I.hilbertFunction d + #(I.monomialsOfDegree d)
+      = #(univ.finsuppAntidiag d) := by
+        rw [hH, card_sdiff_add_card_eq_card (monomialsOfDegree_subset_finsuppAntidiag I d)]
+    _ = (Fintype.card σ).multichoose d := by
+        rw [card_finsuppAntidiag_nat_eq_multichoose, card_univ]
 
 /-- The Hilbert function of a monomial ideal in degree `d` is the number of monomials of degree `d`
 outside it. -/
@@ -230,22 +235,29 @@ theorem IsMonomial.hilbertFunction_eq [Fintype σ] (hI : I.IsMonomial) (d : ℕ)
     I.hilbertFunction d = (Fintype.card σ).multichoose d - #(I.monomialsOfDegree d) := by
   rw [← hI.hilbertFunction_add_card_monomialsOfDegree d, Nat.add_sub_cancel]
 
+end Field
+
+end Ideal
+
+namespace MonomialOrder
+
+variable {σ k : Type*} [Field k]
+
 /-- Over a field, the ideal of leading terms of any ideal, for any monomial order, is monomial. -/
 theorem isMonomial_span_leadingTerm (m : MonomialOrder σ) (I : Ideal (MvPolynomial σ k)) :
-    (span (m.leadingTerm '' (I : Set (MvPolynomial σ k)))).IsMonomial := by
+    (Ideal.span (m.leadingTerm '' (I : Set (MvPolynomial σ k)))).IsMonomial := by
   rw [m.span_leadingTerm_eq_span_monomial', ← Set.image_image (fun s ↦ monomial s (1 : k))]
-  exact isMonomial_span_monomial _
+  exact Ideal.isMonomial_span_monomial _
 
 /-- A homogeneous ideal and its ideal of leading terms, for any monomial order, have the same
 Hilbert function. -/
 theorem hilbertFunction_span_leadingTerm (m : MonomialOrder σ)
-    (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) (d : ℕ) :
-    (span (m.leadingTerm '' (I : Set (MvPolynomial σ k)))).hilbertFunction d =
+    {I : Ideal (MvPolynomial σ k)} (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) (d : ℕ) :
+    (Ideal.span (m.leadingTerm '' (I : Set (MvPolynomial σ k)))).hilbertFunction d =
       I.hilbertFunction d := by
-  rw [hilbertFunction_def, hilbertFunction_def, TauCeti.GradedAlgebra.quotientPiece_def,
-    TauCeti.GradedAlgebra.quotientPiece_def, ← weightedHomogeneousSubmodule_one]
-  exact MonomialOrder.finrank_map_weightedHomogeneousSubmodule_span_leadingTerm hI d
+  rw [Ideal.hilbertFunction_def, Ideal.hilbertFunction_def,
+    TauCeti.GradedAlgebra.quotientPiece_def, TauCeti.GradedAlgebra.quotientPiece_def,
+    ← weightedHomogeneousSubmodule_one]
+  exact finrank_map_weightedHomogeneousSubmodule_span_leadingTerm hI d
 
-end Field
-
-end Ideal
+end MonomialOrder

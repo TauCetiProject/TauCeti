@@ -121,36 +121,6 @@ section Construction
 
 variable [Fintype σ] [Nontrivial R] {L : ℕ → Finset (σ →₀ ℕ)}
 
-/-- In a sequence of lex segments each containing the upper shadow of the previous one, a
-monomial divisible by a member of one of the segments belongs to the segment of its degree. -/
-private theorem mem_of_le_of_monomialUpShadow_subset (hL : ∀ d, IsLexSegment ⊤ d (L d))
-    (hsh : ∀ d, (L d).monomialUpShadow ⊆ L (d + 1)) {d : ℕ} {s c : σ →₀ ℕ} (hs : s ∈ L d)
-    (hsc : s ≤ c) : c ∈ L c.degree := by
-  classical
-  have hsd : s.degree = d := by simpa using (hL d).subset_boxMonomials hs
-  -- Induct on the degree of the quotient `c - s`, multiplying by one variable at a time.
-  suffices ∀ n (t : σ →₀ ℕ), t.degree = n → s + t ∈ L (d + n) by
-    have := this _ (c - s) rfl
-    rwa [add_tsub_cancel_of_le hsc, ← hsd, ← map_add, add_tsub_cancel_of_le hsc] at this
-  intro n
-  induction n with
-  | zero =>
-    intro t ht
-    rw [(Finsupp.degree_eq_zero_iff t).1 ht, add_zero, add_zero]
-    exact hs
-  | succ n ih =>
-    intro t ht
-    obtain ⟨i, hi⟩ : ∃ i, t i ≠ 0 := by
-      by_contra! h
-      have : t = 0 := Finsupp.ext h
-      simp [this] at ht
-    have ht' : (t - Finsupp.single i 1).degree = n := by
-      have := congr_arg Finsupp.degree (Finsupp.sub_add_single_one_cancel hi)
-      rw [map_add, Finsupp.degree_single] at this
-      omega
-    rw [← Finsupp.sub_add_single_one_cancel hi, ← add_assoc, ← add_assoc]
-    exact hsh _ (add_single_mem_monomialUpShadow (ih _ ht') i)
-
 /-- A sequence of lex segments of the monomials of each degree, each containing the upper shadow of
 the previous one, is the sequence of exponents of a lex ideal: the ideal spanned by all their
 monomials. -/
