@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.LogIntegral
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.AbelSummation
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 
 /-!
 # From the weighted prime count to the unweighted one
@@ -18,7 +19,7 @@ the prime-power contribution passes from `ψ` to the count `ϑ` over primes alon
 wants is about the *unweighted* count `π`.  This file carries out that last passage for the primes
 of a number field, taking the asymptotic for `ϑ` as given: if `ϑ(x) = δx + o(x)`, then
 `π(x) = δ Li(x) + o(x/log x)`, where `Li` is the offset logarithmic integral of
-`TauCeti/Analysis/SpecialFunctions/LogIntegral.lean`.
+`TauCeti/Analysis/SpecialFunctions/LogIntegral/Basic.lean`.
 
 The bridge is the exact Abel-summation identity
 `TauCeti.primeCount_eq_primeTheta_div_log_add_integral` together with the
@@ -101,8 +102,7 @@ theorem primeCount_sub_mul_logIntegral_isLittleO
   have hintegral :
       (fun x ↦ ∫ t in (2 : ℝ)..x, (primeTheta K S t - δ * t) / (t * Real.log t ^ 2)) =o[atTop]
         fun x : ℝ ↦ x / Real.log x :=
-    Real.isLittleO_integral_div_mul_log_sq
-      (fun x _ ↦ intervalIntegrable_primeTheta_sub_const_mul S δ 2 x) h.isBigO
+    Real.isLittleO_integral_div_mul_log_sq h.isBigO
   have hconst := Real.isLittleO_const_div_log (2 * δ / Real.log 2)
   refine ((hboundary.add hintegral).add hconst).congr' ?_ EventuallyEq.rfl
   filter_upwards [eventually_ge_atTop (2 : ℝ)] with x hx

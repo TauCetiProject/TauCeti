@@ -504,6 +504,12 @@ theorem setFlowCapacity_original {v w : V} (e : Q v w) :
     setFlowCapacity cap A B (AuxTerminalHom.original e) = cap e :=
   auxTerminalCapacity_original ..
 
+/-- The capacity of an original arrow in the auxiliary network is at most its original
+capacity. -/
+theorem setFlowCapacity_original_le [Preorder K] :
+    ∀ (v w : V) (e : Q v w), setFlowCapacity cap A B (AuxTerminalHom.original e) ≤ cap e :=
+  fun _ _ e ↦ (setFlowCapacity_original cap e).le
+
 @[simp]
 theorem setFlowCapacity_source {a : V} (ha : a ∈ A) :
     setFlowCapacity cap A B (AuxTerminalHom.source ha) = ∑ w, ∑ e : Q a w, cap e :=

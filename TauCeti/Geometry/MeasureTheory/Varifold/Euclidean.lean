@@ -7,10 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.MeasureTheory.Measure.Restrict
 public import TauCeti.MeasureTheory.Measure.Subtype
 public import TauCeti.MeasureTheory.Measure.Support
-public import TauCeti.Topology.Grassmannian.StarProjection
+public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 public import TauCeti.Topology.Sets.Opens
+import Mathlib.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Varifolds on an open subset of a Euclidean space
@@ -48,6 +50,11 @@ determined by its restrictions to the sets of an open cover of `W`
 * `Euclidean.lintegral_weight`, `Euclidean.integral_weight`: `∫ φ d‖V‖ = ∫ φ ∘ π dV`.
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`.
+  Read on `W`, as `(Euclidean.weight V).comap (↑)`, it is a Radon measure on `W`
+  (`Euclidean.isFiniteMeasureOnCompacts_comap_weight`).
+* `Euclidean.integrable_weight_of_hasCompactSupport`,
+  `Euclidean.integrable_comp_coe_fst_of_hasCompactSupport`: continuous functions compactly
+  supported in `W` are integrable against the weight and, after projection, against the varifold.
 * `Euclidean.ae_mem_support_weight`: `V` is carried by `π ⁻¹' spt ‖V‖`.
 * `Euclidean.weight_restrictOpens`, `Euclidean.support_weight_restrictOpens_inter`: the weight
   and the support of a restriction to an open subset.
@@ -89,6 +96,13 @@ variable {V V₁ V₂ : Measure (W × grassmannian ℝ E k)}
 theorem weight_def (V : Measure (W × grassmannian ℝ E k)) :
     weight V = V.map fun p ↦ (p.1 : E) :=
   (rfl)
+
+/-- The ambient weight is the pushforward of the first marginal along the domain inclusion. -/
+theorem weight_eq_map_map_fst (V : Measure (W × grassmannian ℝ E k)) :
+    weight V = (V.map Prod.fst).map ((↑) : W → E) := by
+  rw [weight_def, Measure.map_map measurable_subtypeVal measurable_fst]
+  -- Function composition evaluates the domain inclusion after the first projection.
+  rfl
 
 /-- The weight of a Borel set `A` is the mass that `V` gives to the pairs with base point in
 `A`. -/
@@ -193,6 +207,34 @@ theorem weight_lt_top_of_isCompact [FiniteDimensional ℝ E] [IsFiniteMeasureOnC
   rwa [Subtype.isCompact_iff, image_preimage_eq_inter_range, Subtype.range_coe,
     inter_eq_left.mpr hKW]
 
+/-- A continuous function compactly supported in `W` is integrable against the weight of a
+varifold finite on compact sets. -/
+theorem integrable_weight_of_hasCompactSupport [FiniteDimensional ℝ E]
+    [IsFiniteMeasureOnCompacts V] {F : Type*} [NormedAddCommGroup F] {f : E → F}
+    (hf : Continuous f) (hfc : HasCompactSupport f) (hfW : tsupport f ⊆ W) :
+    Integrable f (weight V) := by
+  exact (integrableOn_iff_integrable_of_support_subset (subset_tsupport f)).mp
+    (hf.continuousOn.integrableOn_of_subset_isCompact hfc hfc.measurableSet Subset.rfl
+      (weight_lt_top_of_isCompact hfc hfW).ne)
+
+/-- A continuous function compactly supported in `W`, evaluated at the base point of a
+varifold finite on compact sets, is integrable against that varifold. -/
+theorem integrable_comp_coe_fst_of_hasCompactSupport [FiniteDimensional ℝ E]
+    [IsFiniteMeasureOnCompacts V] {F : Type*} [NormedAddCommGroup F] {f : E → F}
+    (hf : Continuous f) (hfc : HasCompactSupport f) (hfW : tsupport f ⊆ W) :
+    Integrable (fun p : W × grassmannian ℝ E k ↦ f p.1) V := by
+  have hi := integrable_weight_of_hasCompactSupport (V := V) hf hfc hfW
+  rw [weight_def] at hi
+  exact hi.comp_measurable measurable_coe_fst
+
+/-- The weight of a varifold, read on `W` as the measure `(Euclidean.weight V).comap (↑)`, is
+finite on the compact subsets of `W`. -/
+instance isFiniteMeasureOnCompacts_comap_weight [FiniteDimensional ℝ E]
+    [IsFiniteMeasureOnCompacts V] :
+    IsFiniteMeasureOnCompacts ((weight V).comap ((↑) : W → E)) :=
+  ⟨fun K hK ↦ ((MeasurableEmbedding.subtypeVal W.isOpen.measurableSet).comap_apply _ K).trans_lt
+    (weight_lt_top_of_isCompact (hK.image continuous_subtypeVal) (Subtype.coe_image_subset _ K))⟩
+
 /-- A varifold is carried by the pairs whose base point lies in the support of its weight:
 `V(G_k(W ∖ spt ‖V‖)) = 0`. -/
 theorem ae_mem_support_weight [SecondCountableTopology E] :
@@ -202,7 +244,16 @@ theorem ae_mem_support_weight [SecondCountableTopology E] :
 
 /-! ### Restriction to an open subset: weight, support and gluing -/
 
-private theorem measurableEmbedding_inclusion_prodMap (h : W' ≤ W) :
+omit [BorelSpace E] in
+/-- The position-plane carrier embeds measurably into the product with the space of
+orthogonal projection operators. -/
+theorem measurableEmbedding_prodMap_id_subtypeVal [FiniteDimensional ℝ E] :
+    MeasurableEmbedding (Prod.map id Subtype.val : W × grassmannian ℝ E k → W × (E →L[ℝ] E)) :=
+  MeasurableEmbedding.id.prodMap
+    (.subtypeVal Euclidean.isCompact_grassmannian.isClosed.measurableSet)
+
+/-- For open `W' ⊆ W`, the inclusion `W' × G(E, k) → W × G(E, k)` is a measurable embedding. -/
+theorem measurableEmbedding_inclusion_prodMap (h : W' ≤ W) :
     MeasurableEmbedding
       (Prod.map (inclusion h) id : W' × grassmannian ℝ E k → W × grassmannian ℝ E k) :=
   (W'.isOpen.measurableSet.measurableEmbedding_inclusion h).prodMap .id
@@ -269,17 +320,11 @@ theorem support_weight_restrictOpens_inter (h : W' ≤ W) :
 theorem ext_of_restrictOpens [SecondCountableTopology E] {ι : Type*} {U : ι → Opens E}
     (hU : ∀ i, U i ≤ W) (hcover : W ≤ ⨆ i, U i)
     (h : ∀ i, restrictOpens V₁ (hU i) = restrictOpens V₂ (hU i)) : V₁ = V₂ := by
-  obtain ⟨T, hT, hTU⟩ := isOpen_iUnion_countable (fun i ↦ (U i : Set E)) fun i ↦ (U i).isOpen
-  have : Countable T := hT.to_subtype
-  refine (Measure.ext_iff_of_iUnion_eq_univ
-    (s := fun i : T ↦ Prod.fst ⁻¹' (Subtype.val ⁻¹' (U i : Set E))) ?_).mpr fun i ↦ ?_
-  · refine eq_univ_of_forall fun p ↦ ?_
-    have hp : (p.1 : E) ∈ ⋃ i ∈ T, (U i : Set E) := by
-      rw [hTU, ← Opens.coe_iSup]
-      exact hcover p.1.property
-    simp only [mem_iUnion] at hp ⊢
-    obtain ⟨i, hi, hpi⟩ := hp
-    exact ⟨⟨i, hi⟩, hpi⟩
+  refine Measure.ext_of_restrict_preimage (Prod.fst : W × grassmannian ℝ E k → W)
+    (U := fun i ↦ Subtype.val ⁻¹' (U i : Set E))
+    (fun i ↦ (U i).isOpen.preimage continuous_subtypeVal)
+    (eq_univ_of_forall fun x ↦ ?_) fun i ↦ ?_
+  · simpa [← SetLike.mem_coe, Opens.coe_iSup] using hcover x.property
   · rw [← map_restrictOpens (hU i), ← map_restrictOpens (hU i), h]
 
 end Euclidean

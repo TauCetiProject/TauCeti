@@ -208,7 +208,7 @@ theorem chainsLinearEquivFinsupp_chainComplexMap_f {Y : SSet.{w}} (f : X ⟶ Y)
       ((chainComplexMap f (ModuleCat.of k V)).f n).hom)
     (L' := Finsupp.lmapDomain V k (f.app _) ∘ₗ (X.chainsLinearEquivFinsupp V n).toLinearMap)
     fun σ v ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ← ConcreteCategory.comp_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← ConcreteCategory.comp_apply,
         ι_chainComplexMap_f]
       rw [chainsLinearEquivFinsupp_ιChainComplex, chainsLinearEquivFinsupp_ιChainComplex]
       simp
@@ -225,7 +225,7 @@ theorem chainsLinearEquivFinsupp_chainComplexFunctor_map {ψ : V →ₗ[k] W}
       ((((chainComplexFunctor (ModuleCat.{w} k)).map (ModuleCat.ofHom ψ)).app X).f n).hom)
     (L' := Finsupp.mapRange.linearMap ψ ∘ₗ (X.chainsLinearEquivFinsupp V n).toLinearMap)
     fun σ v ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ← ConcreteCategory.comp_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← ConcreteCategory.comp_apply,
         ιChainComplex_chainComplexFunctor_map_app_f]
       rw [ConcreteCategory.comp_apply, chainsLinearEquivFinsupp_ιChainComplex,
         chainsLinearEquivFinsupp_ιChainComplex]

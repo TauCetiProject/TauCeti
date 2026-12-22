@@ -54,8 +54,13 @@ continuous `2`-cocycle, so the two descriptions of the data are interchangeable.
 * `TauCeti.FactorSet.continuous_map` and `TauCeti.FactorSet.continuous_mapExtension`: the
   pushforward of a continuous factor set along a continuous equivariant homomorphism of coefficient
   modules is continuous, and so is the induced homomorphism of twisted products.
+* `TauCeti.FactorSet.continuous_mul`: the product of two continuous factor sets is continuous.
+* `TauCeti.FactorSet.continuous_comap` and `TauCeti.FactorSet.continuous_comapExtension`: the same
+  for the pullback along a continuous homomorphism of groups.
 * `TauCeti.FactorSet.ofMul_mem_Z2_iff`: continuity of a factor set is membership of the explicit
   complex of continuous cochains.
+* `TauCeti.FactorSet.mem_Z1_of_splitting`: the coefficient component of a continuous homomorphic
+  section of the semidirect product is a continuous `1`-cocycle.
 
 ## References
 
@@ -222,7 +227,7 @@ theorem isQuotientMap_rightHom : Topology.IsQuotientMap (rightHom α) :=
 
 end Maps
 
-/-! ### Continuity of the pushforward along a coefficient map -/
+/-! ### Continuity of the pushforward along a coefficient map and of the pullback -/
 
 section Map
 
@@ -234,6 +239,12 @@ theorem continuous_map (α : FactorSet G M) (f : M →*[G] N) (hf : Continuous f
     (hα : Continuous ⇑α) : Continuous ⇑(α.map f) :=
   (hf.comp hα).congr fun p => (map_apply α f p).symm
 
+/-- The product of two continuous factor sets is continuous. It is `protected` so that it does not
+shadow the root `continuous_mul` inside the `TauCeti.FactorSet` namespace. -/
+protected theorem continuous_mul [ContinuousMul M] {α β : FactorSet G M} (hα : Continuous ⇑α)
+    (hβ : Continuous ⇑β) : Continuous ⇑(α * β) :=
+  (hα.mul hβ).congr fun p => (mul_apply α β p).symm
+
 /-- The homomorphism of twisted products induced by a continuous equivariant coefficient
 homomorphism is continuous: it is `f` on the `M`-coordinate and the identity on the
 `G`-coordinate. -/
@@ -242,6 +253,23 @@ theorem continuous_mapExtension (α : FactorSet G M) (f : M →*[G] N) (hf : Con
   Extension.isInducing_leftRight.continuous_iff.2 <|
     ((hf.comp Extension.continuous_left).prodMk Extension.continuous_right).congr fun x => by
       simp
+
+
+/-- The pullback of a continuous factor set along a continuous homomorphism is continuous. -/
+theorem continuous_comap {H : Type*} [Group H] [TopologicalSpace H] [MulDistribMulAction H M]
+    (α : FactorSet G M) (φ : H →ₜ* G) (hφ : ∀ (h : H) (m : M), h • m = φ h • m)
+    (hα : Continuous ⇑α) : Continuous ⇑(α.comap (φ : H →* G) hφ) :=
+  (hα.comp (φ.continuous.prodMap φ.continuous)).congr fun p => (comap_apply _ hφ α p).symm
+
+/-- The homomorphism of twisted products over a continuous homomorphism `φ` is continuous: it is
+the identity on the `M`-coordinate and `φ` on the other one. -/
+theorem continuous_comapExtension {H : Type*} [Group H] [TopologicalSpace H]
+    [MulDistribMulAction H M] (α : FactorSet G M) (φ : H →ₜ* G)
+    (hφ : ∀ (h : H) (m : M), h • m = φ h • m) :
+    Continuous (α.comapExtension (φ : H →* G) hφ) :=
+  Extension.isInducing_leftRight.continuous_iff.2 <|
+    (Extension.continuous_left.prodMk (φ.continuous.comp Extension.continuous_right)).congr
+      fun x => by simp
 
 end Map
 
@@ -309,6 +337,24 @@ theorem continuous_ofMemZ2 (hz : z ∈ ContCohomology.Z2 G (Additive M)) (hz₁ 
     Continuous ⇑(ofMemZ2 hz hz₁) := by
   rw [show ⇑(ofMemZ2 hz hz₁) = fun p => (z p).toMul from funext (ofMemZ2_apply hz hz₁)]
   exact continuous_toMul.comp (ContCohomology.mem_Z2_iff.1 hz).1
+
+variable {A : Type v} [AddCommGroup A] [DistribMulAction G A] [TopologicalSpace A]
+  [IsTopologicalAddGroup A]
+
+/-- **A continuous homomorphic section of the semidirect product is a continuous `1`-cocycle.**
+For the extension `A ⋊ G` attached to the trivial factor set, the `A`-component of a continuous
+splitting `s` is a continuous `1`-cocycle `G → A`. -/
+theorem mem_Z1_of_splitting (s : (trivial G (Multiplicative A)).groupExtension.Splitting)
+    (hs : Continuous s) : (fun g ↦ (s g).left.toAdd) ∈ ContCohomology.Z1 G A := by
+  have hright (g : G) : (s g).right = g := by
+    have h := s.rightHom_splitting g
+    rwa [groupExtension_rightHom, rightHom_apply] at h
+  refine ContCohomology.mem_Z1_iff.2
+    ⟨continuous_toAdd.comp (Extension.continuous_left.comp hs), fun g h ↦ ?_⟩
+  -- The cocycle identity is the `A`-component of `s (g * h) = s g * s h`.
+  simp only [map_mul, Extension.mul_left, hright, trivial_apply, mul_one, toAdd_mul,
+    Multiplicative.toAdd_smul]
+  exact add_comm _ _
 
 end Cocycle
 

@@ -10,19 +10,25 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Algebra.Star.Unitary
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousMap.Star
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.RingTheory.IntegralDomain
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The unit circle: the unit sphere of `ℂ`, the exponential and the coordinate function
@@ -40,30 +46,49 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 ## Main declarations
 
 * `Circle.homeomorphSphere`: `Circle ≃ₜ sphere (0 : ℂ) 1`, the identity on underlying complex
-  numbers, with `Circle.coe_homeomorphSphere_exp_re` and `Circle.coe_homeomorphSphere_exp_im`
-  computing the real and imaginary parts of `exp (i x)` on the sphere.
+  numbers, with `Circle.homeomorphSphere_one` (it sends `1` to `1`),
+  `Circle.coe_homeomorphSphere_exp_re` and `Circle.coe_homeomorphSphere_exp_im`
+  computing the real and imaginary parts of `exp (i x)` on the sphere, and
+  `Circle.pathConnectedSpace_sphere`: the unit sphere of `ℂ` is path-connected.
+* `AddCircle.homeomorphUnitSphere`: `AddCircle T ≃ₜ sphere (0 : ℂ) 1`, `[s] ↦ e^{2πis/T}`, with
+  its values `1` and `-1` at `0` and `T / 2`.
 * `Circle.expContinuousMonoidHom`: `t ↦ exp (i t)` as a continuous homomorphism
   `Multiplicative ℝ →ₜ* Circle`.
 * `Circle.coordinate`: the coordinate function `z ↦ z` in `C(S¹, ℂ)`, and
   `Circle.coordinate_mem_unitary`.
-* `Circle.re_sq_add_im_sq` and `Circle.coe_add_inv_coe`: `Re z ^ 2 + Im z ^ 2 = 1` and
-  `z + z⁻¹ = 2 Re z` on the circle, and `Complex.re_sq_add_im_sq_of_mem_sphere`, the first
-  identity for a point of `sphere (0 : ℂ) 1`.
+* `Circle.conj_coe_mul_mul_coe_mul`: `conj (a z) * (a w) = conj z * w` for `a` on the circle.
+* `Circle.re_sq_add_im_sq`, `Circle.coe_mul_conj` and `Circle.coe_add_inv_coe`:
+  `Re z ^ 2 + Im z ^ 2 = 1`, `z * conj z = 1` and `z + z⁻¹ = 2 Re z` on the circle,
+  and `Complex.re_sq_add_im_sq_of_mem_sphere`, the first identity for a point of
+  `sphere (0 : ℂ) 1`.
 * `Complex.zpow_mul_conj_zpow_of_mem_sphere`: `z ^ k * conj (z ^ m) = z ^ (k - m)` for a point
   of `sphere (0 : ℂ) 1`, and `Complex.zpow_mul_conj_sub_eq_neg_of_mem_sphere`: there
   `z ^ k * conj a - a = -(z ^ k * conj (z ^ k * conj a - a))`.
+* `Circle.conj_coe_mul_self`: `conj z * z = 1`
+  on the circle, `Circle.inv_conj_coe` and `Complex.inv_conj_eq_self_of_norm_eq_one`:
+  `(conj z)⁻¹ = z` on the circle and for `‖z‖ = 1`,
+  `Circle.add_mul_coe_eq_coe_mul_conj_mul_add`: `p + t u = u (conj u · p + t)`, and
+  `Circle.im_conj_mul_ne_zero_iff`: the line `t ↦ p + t u` avoids `0` iff `conj u · p` is not real.
+* `Circle.im_conj_mul_add_smul` and `Circle.im_conj_mul_smul_I_mul`: `Im (conj e · z)` is constant
+  along the direction `e`, and equals `r` at the point `r i e`.
 * `Circle.exp_pow_eq_neg_one` and `Circle.mixed_power_rotation_factor`: power identities for
   complex exponentials on the circle.
-* `Circle.exists_pow_nat_eq`: every point of the circle has an `n`-th root on the circle.
+* `Complex.exists_circle_eq_add_div_two`: every point of the closed unit disc is the midpoint of
+  two points of the circle.
+* `Circle.exists_pow_nat_eq` and `Circle.instIsRootableByNat`: the circle group has roots of every
+  positive integral degree.
+* `Circle.isSquare`: every point of the circle is a square.
 * `Circle.exp_pow_eq_one_iff`: `exp (i θ)` is an `n`-th root of unity exactly when `θ` is an
   integer multiple of `2π / n`.
 * `Circle.isOfFinOrder_exp_two_pi_mul_iff`: `exp (2π i x)` has finite order exactly when `x` is
   rational.
 * `Circle.denseRange_zpow_of_not_isOfFinOrder`: the integer powers of a point of infinite order are
   dense in the circle.
-* `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`.
+* `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`, and
+  `Circle.continuousAt_exp_neg_arg`: the phase `x ↦ exp (-i arg x)` is continuous away from `0`.
 * `Circle.inv_eq_self_iff`: the points of the circle equal to their inverses are `1` and `-1`,
   and `Circle.sq_eq_one_iff`: so are its square roots of unity.
+* `Circle.instInfinite`: the circle is infinite.
 * `Circle.finite_setOf_sq_eq_one_pi`, `Circle.infinite_setOf_sq_eq_one_pi`: a power of the circle
   has finitely many elements of order at most two exactly when the exponent is finite. Hence an
   infinite power of the circle does not embed in a finite one
@@ -72,10 +97,21 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.upperSemicircle`: the parametrization `x ↦ x + √(1 - x²) I` of the upper semicircle by
   `[-1, 1]`; with its inverse it covers the circle (`Circle.exists_upperSemicircle_eq_or_inv_eq`),
   meeting the lower semicircle only at `±1` (`Circle.upperSemicircle_eq_inv_iff`).
-* `Circle.differentiableAt_coe_inv` and `Circle.contDiff_coe_inv`: the pointwise inverse of a
-  differentiable, respectively `Cⁿ`, circle-valued map is differentiable, respectively `Cⁿ`.
+* `Circle.sq_exp_mul_inv`: the square of the quotient of `exp(jθ)` by `exp(kθ)` is the power
+  `exp(2θ)^(j - k)`.
+* `Circle.sq_mul_inv_ne_one`: `(d e⁻¹)² ≠ 1` for unit directions `d` and `e` that are not
+  parallel.
+* `Circle.isCyclic_of_finite`: every finite subgroup of the circle is cyclic.
+* `Circle.mem_iff_pow_natCard_eq_one`: a finite subgroup of the circle with `N` elements is the
+  group of `N`-th roots of unity.
+* `Circle.continuousOn_coe_inv`, `Circle.differentiableAt_coe_inv` and `Circle.contDiff_coe_inv`:
+  the pointwise inverse of a continuous, differentiable, respectively `Cⁿ`, circle-valued map is
+  continuous, differentiable, respectively `Cⁿ`.
+* `Circle.contDiff_coe_of_mul_eq_norm`: a circle-valued map `u` with `u h = |h|` for a
+  nowhere-vanishing `h` is `|h| / h`, so it is as regular as `h`.
 * `Circle.coe_mem_unitary` and `TauCeti.circleEquivUnitary`: inclusion of `Circle` into
   `unitary ℂ` and the topological group isomorphism `Circle ≃ₜ* unitary ℂ`.
+* `Circle.continuous_toUnits`: the inclusion `Circle →* ℂˣ` is continuous.
 * `TauCeti.hasDerivAt_coe_circleExp`: the velocity of `t ↦ exp (t i)` at `t` is `i exp (t i)`.
 * `TauCeti.hasFDerivAt_circleExp_mul_ofReal` and `TauCeti.fderiv_circleExp_mul_ofReal_apply`: the
   differential of a map `e^{iθ} r` in polar form, with real-valued angle `θ` and radius `r`, is
@@ -105,6 +141,15 @@ theorem coe_homeomorphSphere_symm_apply (z : sphere (0 : ℂ) 1) :
     (homeomorphSphere.symm z : ℂ) = z :=
   (rfl)
 
+/-- `Circle.homeomorphSphere` sends `1` to the point `1` of the unit sphere of `ℂ`. -/
+@[simp]
+theorem homeomorphSphere_one : homeomorphSphere 1 = 1 :=
+  Subtype.ext coe_one
+
+/-- The unit sphere `sphere (0 : ℂ) 1` is path-connected, being homeomorphic to `Circle`. -/
+instance pathConnectedSpace_sphere : PathConnectedSpace (sphere (0 : ℂ) 1) :=
+  homeomorphSphere.surjective.pathConnectedSpace homeomorphSphere.continuous
+
 /-- The real part of `exp (i x)`, read on the unit sphere of `ℂ`, is `cos x`. -/
 theorem coe_homeomorphSphere_exp_re (x : ℝ) : (homeomorphSphere (exp x) : ℂ).re = Real.cos x := by
   rw [coe_homeomorphSphere_apply, coe_exp]
@@ -118,6 +163,11 @@ theorem coe_homeomorphSphere_exp_im (x : ℝ) : (homeomorphSphere (exp x) : ℂ)
 /-- The real and imaginary parts of a point of the circle satisfy `Re z ^ 2 + Im z ^ 2 = 1`. -/
 theorem re_sq_add_im_sq (z : Circle) : (z : ℂ).re ^ 2 + (z : ℂ).im ^ 2 = 1 := by
   simpa [Complex.normSq_apply, sq] using normSq_coe z
+
+/-- A point of the circle times its conjugate is `1`. -/
+@[simp]
+theorem coe_mul_conj (z : Circle) : (z : ℂ) * conj (z : ℂ) = 1 := by
+  rw [Complex.mul_conj, normSq_coe, Complex.ofReal_one]
 
 /-- The real and imaginary parts of a point of the unit sphere of `ℂ` satisfy
 `Re z ^ 2 + Im z ^ 2 = 1`. -/
@@ -145,6 +195,13 @@ theorem _root_.Complex.zpow_mul_conj_sub_eq_neg_of_mem_sphere {z : ℂ}
 /-- For a point of the circle, `z + z⁻¹ = 2 Re z`. -/
 theorem coe_add_inv_coe (z : Circle) : (z : ℂ) + (z : ℂ)⁻¹ = 2 * (z : ℂ).re := by
   rw [← coe_inv, coe_inv_eq_conj, Complex.add_conj, Complex.ofReal_mul, Complex.ofReal_ofNat]
+
+/-- Rotating both factors of the Hermitian product `conj z * w` by a point `a` of the circle does
+not change it. In particular the cross product `Im (conj z * w)` is invariant under rotations. -/
+theorem conj_coe_mul_mul_coe_mul (a : Circle) (z w : ℂ) :
+    conj ((a : ℂ) * z) * ((a : ℂ) * w) = conj z * w := by
+  rw [map_mul, mul_mul_mul_comm, ← Complex.normSq_eq_conj_mul_self, normSq_coe,
+    Complex.ofReal_one, one_mul]
 
 /-- Raising `exp (π * I / d)` to a nonzero natural power `d` gives `-1`. -/
 theorem exp_pow_eq_neg_one (d : ℕ) (hd : d ≠ 0) :
@@ -195,6 +252,10 @@ theorem mixed_power_rotation_factor {p q : ℕ} (hpq : p ≠ q) :
 theorem exists_pow_nat_eq (z : Circle) {n : ℕ} (hn : n ≠ 0) : ∃ y : Circle, y ^ n = z :=
   ⟨exp (Complex.arg z / n), by
     rw [← exp_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), exp_arg]⟩
+
+/-- Every element of the complex unit circle has a root of each positive integral degree. -/
+instance instIsRootableByNat : IsRootableBy Circle ℕ :=
+  ⟨fun z _ hn ↦ z.exists_pow_nat_eq hn⟩
 
 /-- **The `n`-th roots of unity among the exponentials.** For `n ≠ 0`, `exp (i θ) ^ n = 1` exactly
 when `θ` is an integer multiple of `2π / n`. -/
@@ -253,10 +314,99 @@ theorem exp_neg_arg_mul_self (x : ℂ) : (exp (-Complex.arg x) : ℂ) * x = ‖x
   push_cast
   rw [neg_mul, neg_add_cancel, Complex.exp_zero, mul_one]
 
+/-- Away from `0`, the phase `exp (-i arg x)` is `‖x‖ / x`. -/
+theorem coe_exp_neg_arg {x : ℂ} (hx : x ≠ 0) : (exp (-Complex.arg x) : ℂ) = ‖x‖ / x :=
+  (eq_div_iff hx).2 (exp_neg_arg_mul_self x)
+
+/-- The phase `x ↦ exp (-i arg x)` is continuous away from `0`. -/
+theorem continuousAt_exp_neg_arg {x : ℂ} (hx : x ≠ 0) :
+    ContinuousAt (fun c : ℂ => exp (-Complex.arg c)) x := by
+  refine Topology.IsInducing.subtypeVal.continuousAt_iff.2 <|
+    ((Complex.continuous_ofReal.comp continuous_norm).continuousAt.div continuousAt_id hx).congr ?_
+  filter_upwards [isOpen_ne.mem_nhds hx] with c hc
+  exact (coe_exp_neg_arg hc).symm
+
+/-- The phase `x ↦ exp (-i arg x)` is continuous on the punctured plane. -/
+theorem continuousOn_exp_neg_arg : ContinuousOn (fun c : ℂ => exp (-Complex.arg c)) {0}ᶜ :=
+  fun _ hx => (continuousAt_exp_neg_arg hx).continuousWithinAt
+
+/-- Every complex number in the closed unit disc is the midpoint of two points of the unit
+circle. -/
+theorem _root_.Complex.exists_circle_eq_add_div_two {c : ℂ} (hc : ‖c‖ ≤ 1) :
+    ∃ u v : Circle, c = ((u : ℂ) + v) / 2 := by
+  set φ := Real.arccos ‖c‖
+  refine ⟨exp (c.arg + φ), exp (c.arg - φ), ?_⟩
+  have hcos : Complex.cos φ = ‖c‖ := by
+    rw [← Complex.ofReal_cos, Real.cos_arccos (by linarith [norm_nonneg c]) hc]
+  have hexp := Complex.two_cos (φ : ℂ)
+  rw [neg_mul, Complex.exp_neg] at hexp
+  have hnorm :
+      (‖c‖ : ℂ) = (Complex.exp (φ * Complex.I) + (Complex.exp (φ * Complex.I))⁻¹) / 2 := by
+    rw [← hcos]
+    linear_combination hexp / 2
+  rw [coe_exp, coe_exp, Complex.ofReal_add, Complex.ofReal_sub, add_mul, sub_mul,
+    Complex.exp_add, Complex.exp_sub]
+  conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I c, hnorm]
+  ring
+
+/-- Every point of the circle is a square on the circle. -/
+theorem isSquare (z : Circle) : IsSquare z :=
+  (z.exists_pow_nat_eq two_ne_zero).imp fun y hy ↦ by rw [← hy, sq]
+
 /-- For unit complex numbers, `a⁻¹ b - 1 = a⁻¹ (b - a)`. -/
 theorem coe_inv_mul_sub_one (a b : Circle) :
     ((a⁻¹ * b : Circle) : ℂ) - 1 = ((a⁻¹ : Circle) : ℂ) * ((b : ℂ) - a) := by
   rw [mul_sub, ← coe_mul, ← coe_mul, inv_mul_cancel, coe_one]
+
+/-- The conjugate of a point of the unit circle times the point is `1`. -/
+theorem conj_coe_mul_self (z : Circle) : conj (z : ℂ) * z = 1 := by
+  rw [mul_comm, coe_mul_conj]
+
+/-- A complex number of norm `1` is the inverse of its conjugate. -/
+theorem _root_.Complex.inv_conj_eq_self_of_norm_eq_one {z : ℂ} (h : ‖z‖ = 1) :
+    (conj z)⁻¹ = z := by
+  rw [← map_inv₀, Complex.inv_eq_conj h, Complex.conj_conj]
+
+/-- A point of the unit circle is the inverse of its conjugate. -/
+@[simp]
+theorem inv_conj_coe (z : Circle) : (conj (z : ℂ))⁻¹ = z :=
+  Complex.inv_conj_eq_self_of_norm_eq_one (norm_coe z)
+
+/-- For a point `u` of the unit circle, `p + t u = u (conj u · p + t)`: the point `p + t u` of the
+line through `p` with direction `u`, in coordinates rotated by `u`. -/
+theorem add_mul_coe_eq_coe_mul_conj_mul_add (u : Circle) (p t : ℂ) :
+    p + t * u = u * (conj (u : ℂ) * p + t) := by
+  linear_combination (-p) * conj_coe_mul_self u
+
+/-- The line `t ↦ p + t · u` avoids `0` exactly when `conj u · p` is not real. -/
+theorem im_conj_mul_ne_zero_iff (u : Circle) (p : ℂ) :
+    (conj (u : ℂ) * p).im ≠ 0 ↔ ∀ t : ℝ, p + t * u ≠ 0 := by
+  simp only [add_mul_coe_eq_coe_mul_conj_mul_add, ne_eq, mul_eq_zero, coe_ne_zero, false_or]
+  constructor
+  · intro h t ht
+    apply h
+    simpa using congrArg Complex.im ht
+  · intro h him
+    apply h (-(conj (u : ℂ) * p).re)
+    apply Complex.ext <;> simp [him]
+
+/-- Moving along the direction `e` does not change `Im (conj e · z)`. -/
+theorem im_conj_mul_add_smul (e : Circle) (z : ℂ) (t : ℝ) :
+    (conj (e : ℂ) * (z + t • (e : ℂ))).im = (conj (e : ℂ) * z).im := by
+  simp [Complex.real_smul, mul_add, mul_left_comm, conj_coe_mul_self]
+
+/-- The point `r i e` satisfies `Im (conj e · r i e) = r`. -/
+theorem im_conj_mul_smul_I_mul (e : Circle) (r : ℝ) :
+    (conj (e : ℂ) * (r • (Complex.I * e))).im = r := by
+  simp [Complex.real_smul, mul_left_comm, conj_coe_mul_self]
+
+/-- The pointwise inverse of a circle-valued map that is continuous on `s`, as a map into `ℂ`, is
+continuous on `s`. -/
+theorem continuousOn_coe_inv {E : Type*} [TopologicalSpace E] {u : E → Circle} {s : Set E}
+    (hu : ContinuousOn (fun w ↦ (u w : ℂ)) s) :
+    ContinuousOn (fun w ↦ ((u⁻¹ w : Circle) : ℂ)) s := by
+  simp only [Pi.inv_apply, coe_inv]
+  exact hu.inv₀ fun w _ ↦ coe_ne_zero _
 
 /-- The pointwise inverse of a circle-valued map that is differentiable at `z`, as a map into `ℂ`,
 is differentiable at `z`. -/
@@ -272,6 +422,25 @@ theorem contDiff_coe_inv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     ContDiff ℝ n fun w ↦ ((u⁻¹ w : Circle) : ℂ) := by
   simpa only [Pi.inv_apply, coe_inv_eq_conj, Function.comp_def, Complex.conjCLE_apply] using
     Complex.conjCLE.contDiff.comp hu
+
+/-- The pointwise inverse of a circle-valued map that is `Cⁿ` at `z`, as a map into `ℂ`, is `Cⁿ`
+at `z`. -/
+theorem contDiffAt_coe_inv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : WithTop ℕ∞} {u : E → Circle} {z : E} (hu : ContDiffAt ℝ n (fun w ↦ (u w : ℂ)) z) :
+    ContDiffAt ℝ n (fun w ↦ ((u⁻¹ w : Circle) : ℂ)) z := by
+  simpa only [Pi.inv_apply, coe_inv_eq_conj, Function.comp_def, Complex.conjCLE_apply] using
+    Complex.conjCLE.contDiff.contDiffAt.comp z hu
+
+/-- A circle-valued map `u` with `u h = |h|` for a nowhere-vanishing `h : E → ℂ` is `|h| / h`, so it
+is as regular as `h`. -/
+theorem contDiff_coe_of_mul_eq_norm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : WithTop ℕ∞} {h : E → ℂ} {u : E → Circle} (hh : ContDiff ℝ n h) (hh₀ : ∀ z, h z ≠ 0)
+    (hu : ∀ z, (u z : ℂ) * h z = ‖h z‖) :
+    ContDiff ℝ n fun z ↦ (u z : ℂ) := by
+  have : (fun z ↦ (u z : ℂ)) = fun z ↦ (‖h z‖ : ℂ) * (h z)⁻¹ :=
+    funext fun z ↦ by rw [← hu z, mul_inv_cancel_right₀ (hh₀ z)]
+  rw [this]
+  exact (Complex.ofRealCLM.contDiff.comp (hh.norm ℝ hh₀)).mul (hh.inv hh₀)
 
 /-- The map `t ↦ exp (i t)` from the real line to the circle, as a continuous homomorphism
 from `Multiplicative ℝ`. -/
@@ -398,6 +567,19 @@ theorem exists_upperSemicircle_eq_or_inv_eq (v : Circle) :
 theorem coe_mem_unitary (z : Circle) : (z : ℂ) ∈ unitary ℂ := by
   simp [Unitary.mem_iff_self_mul_star, RCLike.star_def, RCLike.mul_conj]
 
+/-- The inclusion `Circle →* ℂˣ` is continuous for the topology of the unit group. -/
+@[fun_prop]
+theorem continuous_toUnits : Continuous toUnits := by
+  refine Units.continuous_iff.2 ⟨?_, ?_⟩ <;>
+    simp only [Function.comp_def, toUnits_apply, Units.val_mk0]
+  · exact continuous_subtypeVal
+  · exact continuous_subtypeVal.comp (continuous_inv (G := Circle))
+
+/-- The circle has no small subgroups, since it embeds continuously into the complex units. -/
+theorem hasNoSmallSubgroups : TauCeti.HasNoSmallSubgroups Circle :=
+  (TauCeti.hasNoSmallSubgroups_units ℂ).of_injective toUnits continuous_toUnits.continuousAt
+    unitSphereToUnits_injective
+
 /-! ### Elements of order two in powers of the circle -/
 
 /-- In a finite power of the circle only finitely many elements square to `1`: each of their
@@ -423,7 +605,74 @@ theorem infinite_setOf_sq_eq_one_pi {ι : Type*} [Infinite ι] :
   rw [Pi.pow_apply, Pi.one_apply, Function.comp_apply]
   split_ifs <;> simp
 
+/-- The square of the quotient of `exp(jθ)` by `exp(kθ)` is the power `exp(2θ)^(j - k)`. -/
+theorem sq_exp_mul_inv (θ : ℝ) (j k : ℤ) :
+    (Circle.exp (j * θ) * (Circle.exp (k * θ))⁻¹) ^ 2 = Circle.exp (2 * θ) ^ (j - k) := by
+  rw [← Circle.exp_neg, ← Circle.exp_add, ← Circle.exp_natCast_mul, ← Circle.exp_intCast_mul]
+  congr 1
+  push_cast
+  ring
+
+/-- The rotation by `(d e⁻¹)²` is not the identity when the directions `d` and `e` are not
+parallel. -/
+theorem sq_mul_inv_ne_one {d e : Circle} (hde : d ≠ e) (hde' : d ≠ -e) : (d * e⁻¹) ^ 2 ≠ 1 := by
+  rw [Ne, sq_eq_one_iff]
+  rintro (h | h)
+  · exact hde (mul_inv_eq_one.1 h)
+  · exact hde' (by rw [mul_inv_eq_iff_eq_mul.1 h, neg_one_mul])
+
+/-- The circle is infinite: `AddCircle (2π)` embeds in it by `AddCircle.toCircle`. -/
+instance instInfinite : Infinite Circle :=
+  have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  .of_injective _ (AddCircle.injective_toCircle Real.two_pi_pos.ne')
+
+/-- Every finite subgroup of the circle is cyclic: it is a finite group of units of `ℂ`. -/
+instance isCyclic_of_finite (H : Subgroup Circle) [Finite H] : IsCyclic H :=
+  isCyclic_of_injective_ringHom (coeHom.comp H.subtype) fun _ _ h => Subtype.ext (coe_injective h)
+
+/-- **A finite subgroup of the circle consists of roots of unity.** For a finite subgroup `H` of
+`Circle` with `N` elements, `x ∈ H` exactly when `x ^ N = 1`: `H` is the group of `N`-th roots of
+unity. This is `Subgroup.eq_rootsOfUnity_natCard` for the image of `H` in `ℂˣ`. -/
+theorem mem_iff_pow_natCard_eq_one (H : Subgroup Circle) [Finite H] {x : Circle} :
+    x ∈ H ↔ x ^ Nat.card H = 1 := by
+  have hinj : Function.Injective toUnits := unitSphereToUnits_injective
+  have : Finite (H.map toUnits) := .of_equiv H (H.equivMapOfInjective _ hinj)
+  rw [← Subgroup.mem_map_iff_mem hinj, (H.map toUnits).eq_rootsOfUnity_natCard,
+    Subgroup.card_map_of_injective hinj, mem_rootsOfUnity, ← map_pow, map_eq_one_iff _ hinj]
+
 end Circle
+
+namespace AddCircle
+
+variable {T : ℝ}
+
+/-- For a nonzero period `T`, the additive circle `AddCircle T` is homeomorphic to the unit sphere
+of `ℂ` by `[s] ↦ e^{2πis/T}`: `AddCircle.homeomorphCircle` followed by `Circle.homeomorphSphere`. -/
+def homeomorphUnitSphere (hT : T ≠ 0) : AddCircle T ≃ₜ sphere (0 : ℂ) 1 :=
+  (homeomorphCircle hT).trans Circle.homeomorphSphere
+
+@[simp]
+theorem coe_homeomorphUnitSphere_apply (hT : T ≠ 0) (θ : AddCircle T) :
+    (homeomorphUnitSphere hT θ : ℂ) = toCircle θ := by
+  simp [homeomorphUnitSphere, homeomorphCircle_apply]
+
+/-- `AddCircle.homeomorphUnitSphere` sends `0` to the point `1` of the unit sphere of `ℂ`. -/
+@[simp]
+theorem homeomorphUnitSphere_zero (hT : T ≠ 0) : homeomorphUnitSphere hT 0 = 1 :=
+  Subtype.ext (by simp [Metric.unitSphere.coe_one])
+
+/-- `AddCircle.homeomorphUnitSphere` sends the half-period `T / 2` to the point `-1` of the unit
+sphere of `ℂ`. -/
+theorem homeomorphUnitSphere_half (hT : T ≠ 0) :
+    homeomorphUnitSphere hT ((T / 2 : ℝ) : AddCircle T) = -1 :=
+  Subtype.ext (by
+    rw [coe_homeomorphUnitSphere_apply, toCircle_apply_mk, Circle.coe_exp,
+      show ((2 * Real.pi / T * (T / 2) : ℝ) : ℂ) * Complex.I = Real.pi * Complex.I by
+        rw [show 2 * Real.pi / T * (T / 2) = Real.pi by field_simp],
+      Complex.exp_pi_mul_I]
+    simp [Metric.unitSphere.coe_one])
+
+end AddCircle
 
 /-- **An infinite power of the circle does not embed in a finite one**: no homomorphism
 `(ι → S¹) → (κ → S¹)` with `ι` infinite and `κ` finite is injective, since it would map the

@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Convex.StdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Data.Fintype.Order
-import TauCeti.Analysis.Convex.StdSimplex
+import TauCeti.Analysis.Convex.StdSimplex.Faces
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
@@ -63,13 +63,10 @@ theorem exists_norm_sub_le_mul_norm_sub_of_contDiffOn
       (isCompact_range
         (Convexity.StdSimplex.isClosedEmbedding_toFun_comp_weights (R := ℝ) σ.val).continuous)
     refine ⟨L, fun x y => ?_⟩
-    have hmem (z : StandardSimplex σ.val) :
-        (fun a : σ.val => z.val a) ∈ range fun t : Convexity.StdSimplex ℝ σ.val => ⇑t.weights := by
-      rw [← Finset.range_standardSimplex_coordinates]
-      exact mem_range_self z
-    have hxy := hL.dist_le_mul _ (hmem x) _ (hmem y)
+    have hxy := hL.dist_le_mul _ (Finset.standardSimplex_coordinates_mem_range_weights x) _
+      (Finset.standardSimplex_coordinates_mem_range_weights y)
     rw [dist_eq_norm, dist_eq_norm, hFf, hFf] at hxy
-    refine hxy.trans (mul_le_mul_of_nonneg_left ?_ L.property)
+    refine hxy.trans (mul_le_mul_of_nonneg_left ?_ L.val_nonneg)
     refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_
     exact norm_le_pi_norm ((x.val : ι → ℝ) - (y.val : ι → ℝ)) i.val
   choose L hL using hface
@@ -89,7 +86,7 @@ theorem exists_norm_sub_le_mul_norm_sub_of_contDiffOn
   -- Every point is the image of a point of the closed simplex spanned by its carrier.
   have hpt (x : Realization K) :
       faceInclusion K (carrier K x) ⟨x.val, mem_convexHull_carrier K x⟩ = x :=
-    Subtype.ext (faceInclusion_val _ _ _)
+    faceInclusion_mk_val K (carrier K x) x (mem_convexHull_carrier K x)
   have hmem (x : Realization K) :
       (x.val : ι → ℝ) ∈ range fun t : StandardSimplex (carrier K x).val => (t.val : ι → ℝ) :=
     ⟨⟨_, mem_convexHull_carrier K x⟩, rfl⟩
@@ -111,7 +108,7 @@ theorem exists_norm_sub_le_mul_norm_sub_of_contDiffOn
     have hxz : ‖(x.val : ι → ℝ) - z‖ ≤ ‖(x.val : ι → ℝ) - y.val‖ + ‖(y.val : ι → ℝ) - z‖ :=
       norm_sub_le_norm_sub_add_norm_sub _ _ _
     have hzy : ‖z - (y.val : ι → ℝ)‖ = ‖(y.val : ι → ℝ) - z‖ := norm_sub_rev _ _
-    have hL0 : (0 : ℝ) ≤ L₀ := L₀.property
+    have hL0 : (0 : ℝ) ≤ L₀ := L₀.val_nonneg
     calc ‖f x - f y‖
         ≤ ‖f x - f (faceInclusion K (carrier K x) t)‖ +
           ‖f (faceInclusion K (carrier K x) t) - f y‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
@@ -124,7 +121,7 @@ theorem exists_norm_sub_le_mul_norm_sub_of_contDiffOn
     calc ‖f x - f y‖ ≤ ‖f x‖ + ‖f y‖ := norm_sub_le _ _
       _ ≤ 2 * B := by linarith [hB _ (mem_range_self x), hB _ (mem_range_self y)]
       _ ≤ ((2 * N + 1) * L₀ + 2 * N * B) * ‖(x.val : ι → ℝ) - y.val‖ := by
-        have hL0 : (0 : ℝ) ≤ L₀ := L₀.property
+        have hL0 : (0 : ℝ) ≤ L₀ := L₀.val_nonneg
         nlinarith [mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ 2 * N + 1) hL0) hd]
 
 end TauCeti

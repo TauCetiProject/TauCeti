@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Algebra.Group.PUnit
 public import Mathlib.Algebra.Group.Shrink
+public import Mathlib.Data.Fintype.Shrink
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.Solvable
 import TauCeti.Algebra.Group.Equiv.Pi
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
 
 /-!
 # Classes of finite groups
@@ -92,9 +93,6 @@ structure FiniteGroupClass where
 namespace FiniteGroupClass
 
 variable {C : FiniteGroupClass.{w}} {G : Type u} {H : Type v} [Group G] [Group H]
-
-noncomputable local instance shrinkFinite [Finite H] : Finite (Shrink.{w} H) :=
-  Finite.of_surjective (equivShrink.{w} H) (equivShrink.{w} H).surjective
 
 /-- `C.MemFinite H` says that the group `H` is finite and lies in the class `C`. The group is
 transported through `Shrink` before applying the raw membership predicate, so `H` may live in
@@ -320,8 +318,6 @@ theorem finiteGroupClassTrivial_memFinite_iff (H : Type v) [Group H] :
   · intro h
     exact h.elim fun hfinite hH ↦ by
       let _ := hfinite
-      let _ : Finite (Shrink.{w} H) :=
-        Finite.of_surjective (equivShrink.{w} H) (equivShrink.{w} H).surjective
       exact (Shrink.mulEquiv.{w} (α := H)).toEquiv.subsingleton_congr.mp
         (finiteGroupClassTrivial_mem_iff (Shrink.{w} H) |>.mp hH)
   · intro _

@@ -48,8 +48,8 @@ open Classical in
 theorem canonicalTrace_Tw (w : W) :
     canonicalTrace cs (Tw q cs w) = if w = 1 then (1 : R) else 0 := by
   classical
-  rw [canonicalTrace_apply, ← coe_basisTw, Module.Basis.repr_self]
-  simp [Finsupp.single_apply]
+  rw [canonicalTrace_apply, ← coe_basisTw, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 @[simp]
 theorem canonicalTrace_one : canonicalTrace cs (1 : TypeAHeckeAlgebra R q n) = 1 := by
@@ -178,8 +178,31 @@ theorem canonicalTrace_Tw_inv_mul (w : W) (x : TypeAHeckeAlgebra R q n) :
     simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, Module.Basis.coord_apply,
       coe_basisTw, canonicalTrace_Tw_mul_Tw]
     conv_rhs => rw [← coe_basisTw, Module.Basis.repr_self]
-    simp [Finsupp.single_apply, inv_mul_eq_one, eq_comm]
+    simp [Finsupp.single_apply, inv_mul_eq_one]
   exact LinearMap.congr_fun h x
+
+open scoped Classical in
+/-- If the two indicated products add Coxeter lengths, the coefficient at `d` in
+`T_x T_d T_y` is `1` when `x d y = d`, and `0` otherwise. No length-additivity hypothesis on
+the full triple product is needed. -/
+theorem basisTw_repr_Tw_mul_Tw_mul_Tw {d x y : W}
+    (hxd : cs.length (x * d) = cs.length x + cs.length d)
+    (hyd : cs.length (y * d⁻¹) = cs.length y + cs.length d⁻¹) :
+    (basisTw q cs).repr (Tw q cs x * Tw q cs d * Tw q cs y) d =
+      if x * d * y = d then (1 : R) else 0 := by
+  classical
+  rw [← canonicalTrace_Tw_inv_mul, Tw_mul_Tw cs hxd]
+  rw [← mul_assoc, canonicalTrace_mul_comm cs _ (Tw q cs y), ← mul_assoc, Tw_mul_Tw cs hyd,
+    canonicalTrace_Tw_mul_Tw]
+  congr 1
+  apply propext
+  constructor
+  · intro h
+    have hh := congrArg (fun z => d * y⁻¹ * z * y) h
+    simpa [mul_assoc] using hh
+  · intro h
+    have hh := congrArg (fun z => y * d⁻¹ * z * y⁻¹) h
+    simpa [mul_assoc] using hh
 
 /-- The multiplication pairing of the canonical trace has zero left radical over any
 commutative coefficient ring, even when the Hecke algebra is not semisimple. -/
@@ -190,7 +213,7 @@ theorem forall_canonicalTrace_mul_eq_zero_iff (x : TypeAHeckeAlgebra R q n) :
   · intro hx
     apply (basisTw q cs).repr.injective
     ext w
-    simpa only [map_zero, Finsupp.zero_apply, ← canonicalTrace_Tw_inv_mul,
+    simpa only [map_zero, zero_apply, ← canonicalTrace_Tw_inv_mul,
       canonicalTrace_mul_comm cs (Tw q cs w⁻¹)] using hx (Tw q cs w⁻¹)
   · rintro rfl
     simp

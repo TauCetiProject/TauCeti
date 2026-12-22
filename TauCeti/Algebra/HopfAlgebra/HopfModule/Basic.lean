@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.Algebra.Coalgebra.Comodule.Inverse
@@ -501,7 +501,7 @@ private theorem opSMulTensor_toFixedSubcomodule_coact (m : M) :
           ← LinearMap.comp_assoc, opSMulTensor_comp_lTensor_linearMap]
   rw [hsub, coinvariantProj, ← LinearMap.comp_assoc, LinearMap.rTensor_comp_apply,
     ← Comodule.coassoc_symm_apply]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe] using
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
     (LinearMap.congr_fun hcancel (Comodule.coact (R := R) (C := H) m)).trans
       (Comodule.rid_lTensor_counit_coact m)
 

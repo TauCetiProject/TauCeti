@@ -60,7 +60,7 @@ problem `∂ₜu - Δu = f`, `u(·, 0) = g`, whose initial-data part is the Cauc
   (`TauCeti.heatDuhamelPotentialL_apply` and its companions).
 * `TauCeti.timeDerivL_heatDuhamelPotentialL_eq_laplacian_add`: the inhomogeneous heat equation
   `∂ₜw = Δw + f` on the closed slab.
-* `TauCeti.spatialTrace_heatDuhamelPotentialL_zero`: the initial trace is zero.
+* `TauCeti.spatialTraceL_heatDuhamelPotentialL_zero`: the initial trace is zero.
 * `TauCeti.ParabolicC2HolderSpace.euclideanParabolicOperatorL_heatDuhamelPotentialL`: on
   `ℝⁿ`, the scalar heat operator `∂ₜ - Δ` sends the Duhamel potential of `f` back to `f`.
 * `TauCeti.exists_norm_heatDuhamelPotentialL_le`: the operator norm is `O(1 + T)`.
@@ -444,7 +444,7 @@ private theorem exists_hessian_bounds (hα₀ : 0 < α) (hα₁ : α < 1) :
     · simp only [← h0, heatDuhamelPotential_zero, fderiv_zero, Pi.zero_apply]
       rw [ContinuousLinearMap.opNorm_zero]
       positivity
-    rw [← continuousMultilinearCurryFin2_iteratedFDeriv_two, LinearIsometryEquiv.norm_map]
+    rw [norm_fderiv_fderiv]
     calc _ ≤ C₂ * ‖f‖₊ * (t : ℝ) ^ ((α : ℝ) / 2) :=
           hC₂ (stronglyMeasurable_forcing f) hfM hH ht x
       _ ≤ C₂.toNNReal * ‖f‖ * (T : ℝ) ^ ((α : ℝ) / 2) := by
@@ -662,7 +662,7 @@ potential `w(t, x) = ∫₀ᵗ (K_{t-s} ⋆ f(s, ·))(x) ds` of forcing `f ∈ C
 extended constantly in time outside the slab, as a continuous linear map into the bounded
 order-two parabolic Hölder space on `E × [0, T]`. It solves the inhomogeneous heat equation
 `∂ₜw = Δw + f` (`TauCeti.timeDerivL_heatDuhamelPotentialL_eq_laplacian_add`) with zero initial
-trace (`TauCeti.spatialTrace_heatDuhamelPotentialL_zero`), and its operator norm is `O(1 + T)`
+trace (`TauCeti.spatialTraceL_heatDuhamelPotentialL_zero`), and its operator norm is `O(1 + T)`
 (`TauCeti.exists_norm_heatDuhamelPotentialL_le`). -/
 def heatDuhamelPotentialL :
     HolderSpace α (slab (E := E) 0 T) F →L[ℝ] ParabolicC2HolderSpace α E F hT :=
@@ -736,8 +736,8 @@ theorem timeDerivL_heatDuhamelPotentialL_eq_laplacian_add
 
 /-- **Zero initial trace.** The time slice of the Duhamel operator at `t = 0` vanishes. -/
 @[simp]
-theorem spatialTrace_heatDuhamelPotentialL_zero (f : HolderSpace α (slab (E := E) 0 T) F) :
-    (heatDuhamelPotentialL hα₀ hα₁ hT f).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 := by
+theorem spatialTraceL_heatDuhamelPotentialL_zero (f : HolderSpace α (slab (E := E) 0 T) F) :
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ (heatDuhamelPotentialL hα₀ hα₁ hT f) = 0 := by
   ext x
   simp
 

@@ -125,13 +125,13 @@ private noncomputable def toRestricted :
       restrictedMvPowerSeriesCompletion m C :=
   letI := restrictedAlgebra m A C
   haveI := isScalarTower_restricted m A C
-  (lift (restrictedMap m A C) (IsScalarTower.toAlgHom A C _)
-    (continuous_weightedMapCompletion ..)
-    (continuous_algebraMap_restrictedMvPowerSeriesCompletion m C)).toRingHom
+  (lift (⟨restrictedMap m A C, continuous_weightedMapCompletion ..⟩,
+    ⟨IsScalarTower.toAlgHom A C _,
+      continuous_algebraMap_restrictedMvPowerSeriesCompletion m C⟩)).toRingHom
 
 private theorem continuous_toRestricted : Continuous (toRestricted m A C) :=
   letI := restrictedAlgebra m A C
-  continuous_lift ..
+  (lift _).cont
 
 private theorem toRestricted_inl (x : restrictedMvPowerSeriesCompletion m A) :
     toRestricted m A C (inl A _ C x) =

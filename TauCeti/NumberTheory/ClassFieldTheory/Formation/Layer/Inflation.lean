@@ -164,7 +164,7 @@ private theorem h2EquivExplicit_H2π (c : cocycles₂ (L.rep F)) :
 `(u, v) ↦ c (u V, v V)` on the ground subgroup `U`, with values in `M` (`inflCocycle2_apply`).
 Its class is `explicitInfl2 L e he [c]` (`explicitInfl2_H2π`). -/
 def inflCocycle2 (c : cocycles₂ (L.rep F)) : Z2 L.ground.toSubgroup M :=
-  cocyclesMap2 _ _ _ _ (Subgroup.quotientMkContinuousMonoidHom _)
+  cocyclesMap2 _ _ _ _ (QuotientTopGroup.mk _)
     (FixedPoints.addSubgroup (L.top.toSubgroup.subgroupOf L.ground.toSubgroup) M).subtype
     (continuous_fixedPoints_addSubgroup_subtype _ _ _)
     (L.top.toSubgroup.subgroupOf L.ground.toSubgroup).fixedPoints_subtype_quotientMk_smul
@@ -177,8 +177,8 @@ two arguments, read in `M`. -/
 theorem inflCocycle2_apply (c : cocycles₂ (L.rep F)) (u v : L.ground.toSubgroup) :
     (inflCocycle2 L e he c : L.ground.toSubgroup × L.ground.toSubgroup → M) (u, v) =
       e.symm (c ((u : L.Gal), (v : L.Gal)) : F.level L.top) := by
-  rw [inflCocycle2, cocyclesMap2_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
-    Subgroup.quotientMkContinuousMonoidHom_apply, AddSubgroup.coe_subtype]
+  rw [inflCocycle2, cocyclesMap2_apply, QuotientTopGroup.mk_apply,
+    QuotientTopGroup.mk_apply, AddSubgroup.coe_subtype]
   exact L.coeffFixedPointsEquiv_apply_coe e he _
 
 /-- **Inflation on cocycle classes**: `explicitInfl2 L e he` sends the class of a layer cocycle `c`
@@ -245,8 +245,8 @@ theorem explicitMap2_explicitInfl2_eq_zero (x : L.H F 2) :
     (L.top.toSubgroup.subgroupOf L.ground.toSubgroup) M
     (ContinuousMonoidHom.subgroupSubtype _) (AddMonoidHom.id _) continuous_id
     (ContinuousMonoidHom.id_subgroupSubtype_smul _ _) L.top.toSubgroup M
-    ((Subgroup.subgroupOfContinuousMulEquivOfLe
-      (OpenSubgroup.toSubgroup_le.2 L.top_le_ground)).symm : _ →ₜ* _)
+    (Subgroup.subgroupOfContinuousMulEquivOfLe
+      (OpenSubgroup.toSubgroup_le.2 L.top_le_ground)).symm.toContinuousMonoidHom
     (AddMonoidHom.id _) continuous_id fun _ _ => rfl
   rw [← explicitRes2_eq_explicitMap2] at h1
   refine (DFunLike.congr_fun (explicitMap2_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_) _).trans

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Eisenstein.TotallyRamified
 public import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 import TauCeti.RingTheory.Polynomial.Eisenstein.Minpoly
 
 /-!

@@ -265,6 +265,17 @@ theorem relationsIn_backTranslate (φ : L.graphLanguage.BoundedFormulaInf ι α 
 
 end BoundedFormulaInf
 
+/-- **The back-translation preserves truth of sentences**: over the graph expansion of an
+`L`-structure, the back-translation of a sentence of the graph language is realized exactly when
+the sentence is. -/
+@[simp]
+theorem SentenceInf.realize_backTranslate {ι : Type uι} {M : Type w} [L.Structure M]
+    (θ : L.graphLanguage.SentenceInf ι) :
+    letI := graphExpansion L M
+    SentenceInf.Realize θ.backTranslate M ↔ SentenceInf.Realize θ M := by
+  simp only [SentenceInf.realize_def, FormulaInf.realize_def,
+    BoundedFormulaInf.realize_backTranslate]
+
 end Language
 
 end FirstOrder

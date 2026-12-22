@@ -109,7 +109,7 @@ theorem heatInitialDataL_fst_apply (hα : α ≤ 1) (u : ParabolicCkHolderSpace 
 /-- The second component is the initial spatial trace. -/
 @[simp]
 theorem heatInitialDataL_snd (hα : α ≤ 1) (u : ParabolicCkHolderSpace (k + 2) α E F hT) :
-    (heatInitialDataL k hα hT u).2 = u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ := by
+    (heatInitialDataL k hα hT u).2 = spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u := by
   simp [heatInitialDataL]
 
 end InitialData
@@ -156,7 +156,7 @@ theorem heatInitialDataL_heatSolutionL (hα₀ : 0 < α) (hα₁ : α < 1)
   rw [heatSolutionL_apply, map_add]
   apply Prod.ext
   · simp [hD, hC]
-  · simp [spatialTrace_heatCauchyPotentialL_left hT]
+  · simp [spatialTraceL_heatCauchyPotentialL_left hT]
 
 /-- Composing the heat solution with its data operator recovers the data. -/
 @[simp]
@@ -208,7 +208,7 @@ theorem heatInitialDataL_injective (hα : α ≤ 1) :
     · rw [heatInitialDataL_equivParabolicC2HolderSpace_inclusionOfLEL_fst_apply,
         heatInitialDataL_equivParabolicC2HolderSpace_inclusionOfLEL_fst_apply, huv.1]
     · refine CkHolderSpace.ext fun x ↦ ?_
-      simpa [ParabolicC2HolderSpace.spatialTrace_apply] using congrArg (· x) huv.2
+      simpa [ParabolicC2HolderSpace.spatialTraceL_apply] using congrArg (· x) huv.2
   refine ParabolicCkHolderSpace.ext fun p ↦ ?_
   rw [← equivParabolicC2HolderSpace_inclusionOfLEL_apply hα u p, h2,
     equivParabolicC2HolderSpace_inclusionOfLEL_apply]

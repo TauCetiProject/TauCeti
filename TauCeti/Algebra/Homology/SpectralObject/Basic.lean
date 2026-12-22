@@ -12,7 +12,13 @@ public import Mathlib.Algebra.Homology.SpectralObject.Basic
 
 For a spectral object `X` in an abelian category, over any index category, `H^n(f₁ ≫ f₂ ≫ f₃)`
 vanishes as soon as `H^n(f₁ ≫ f₂)` and `H^n(f₂ ≫ f₃)` do
-(`CategoryTheory.Abelian.SpectralObject.isZero_H_obj_mk₁_of_isZero_of_isZero`).
+(`CategoryTheory.Abelian.SpectralObject.isZero_H_obj_mk₁_of_isZero_of_isZero`). For composable
+`f`, `g`, the map `H^{n₁}(f) ⟶ H^{n₁}(f ≫ g)` is a monomorphism when `H^{n₀}(g)` vanishes
+(`n₀ + 1 = n₁`), an epimorphism when `H^{n₁}(g)` vanishes, and an isomorphism when both do
+(`CategoryTheory.Abelian.SpectralObject.isIso_H_map_twoδ₂Toδ₁`); this complements Mathlib's
+`CategoryTheory.Abelian.SpectralObject.isIso_H_map_twoδ₁Toδ₀` for the other face map.
+Being a monomorphism also passes from `H^n(f₀ ≫ f) ⟶ H^n(f₀ ≫ f ≫ g)` to
+`H^n(f) ⟶ H^n(f ≫ g)` (`CategoryTheory.Abelian.SpectralObject.mono_H_map_twoδ₂Toδ₁_of_mono`).
 
 A morphism `φ` of spectral objects is an isomorphism exactly when it is one on every `H^n(f)`
 (`CategoryTheory.Abelian.SpectralObject.isIso_iff_isIso_hom_app`); its components `φ.hom n` are
@@ -45,6 +51,81 @@ lemma isZero_H_obj_mk₁_of_isZero_of_isZero {i₀ i₁ i₂ i₃ : ι} (f₁ : 
       twoδ₂Toδ₁ f₁ f₂ f₁₂ h₁₂ ≫ twoδ₂Toδ₁ f₁₂ f₃ f₁₂₃ h₁₂₃' := by
     ext <;> simp [h₂₃]
   rw [hfac, Functor.map_comp, h₁₂_zero.eq_of_tgt ((X.H n).map _) 0, zero_comp]
+
+section
+
+variable (n₀ n₁ : ℤ) (hn₁ : n₀ + 1 = n₁) {i₀ i₁ i₂ : ι}
+  (f : i₀ ⟶ i₁) (g : i₁ ⟶ i₂) (fg : i₀ ⟶ i₂) (hfg : f ≫ g = fg)
+  (h₁ : IsZero ((X.H n₀).obj (mk₁ g))) (h₂ : IsZero ((X.H n₁).obj (mk₁ g)))
+
+include h₁ hn₁ in
+/-- `H^{n₁}(f) ⟶ H^{n₁}(f ≫ g)` is a monomorphism when `H^{n₀}(g)` vanishes, for
+`n₀ + 1 = n₁`. -/
+lemma mono_H_map_twoδ₂Toδ₁ : Mono ((X.H n₁).map (twoδ₂Toδ₁ f g fg hfg)) :=
+  (X.exact₁ f g fg hfg n₀ n₁ hn₁).mono_g (h₁.eq_of_src _ _)
+
+include h₂ in
+/-- `H^{n₁}(f) ⟶ H^{n₁}(f ≫ g)` is an epimorphism when `H^{n₁}(g)` vanishes. -/
+lemma epi_H_map_twoδ₂Toδ₁ : Epi ((X.H n₁).map (twoδ₂Toδ₁ f g fg hfg)) :=
+  (X.exact₂ f g fg hfg n₁).epi_f (h₂.eq_of_tgt _ _)
+
+include h₁ h₂ hn₁ in
+/-- `H^{n₁}(f) ⟶ H^{n₁}(f ≫ g)` is an isomorphism when `H^{n₀}(g)` and `H^{n₁}(g)` vanish, for
+`n₀ + 1 = n₁`. -/
+lemma isIso_H_map_twoδ₂Toδ₁ : IsIso ((X.H n₁).map (twoδ₂Toδ₁ f g fg hfg)) := by
+  have := X.mono_H_map_twoδ₂Toδ₁ n₀ n₁ hn₁ f g fg hfg h₁
+  have := X.epi_H_map_twoδ₂Toδ₁ n₁ f g fg hfg h₂
+  exact isIso_of_mono_of_epi _
+
+end
+
+/-- For composable `f₀`, `f`, `g`, if `H^n(f₀ ≫ f) ⟶ H^n(f₀ ≫ f ≫ g)` is a monomorphism, then so
+is `H^n(f) ⟶ H^n(f ≫ g)`. -/
+lemma mono_H_map_twoδ₂Toδ₁_of_mono (n : ℤ) {i₀ i₁ j k : ι} (f₀ : i₀ ⟶ i₁) (f : i₁ ⟶ j)
+    (g : j ⟶ k) (f₀f : i₀ ⟶ j) (fg : i₁ ⟶ k) (f₀fg : i₀ ⟶ k) (h₀ : f₀ ≫ f = f₀f)
+    (hfg : f ≫ g = fg) (h₀g : f₀f ≫ g = f₀fg)
+    (h : Mono ((X.H n).map (twoδ₂Toδ₁ f₀f g f₀fg h₀g))) :
+    Mono ((X.H n).map (twoδ₂Toδ₁ f g fg hfg)) := by
+  -- The connecting map from `H^{n-1}(g)` to `H^n(f)` factors through the one to `H^n(f₀ ≫ f)`,
+  -- which vanishes by the hypothesis.
+  have hδ : X.δ f₀f g (n - 1) n = 0 :=
+    (cancel_mono ((X.H n).map (twoδ₂Toδ₁ f₀f g f₀fg h₀g))).1 (by
+      rw [zero_comp]
+      exact X.zero₁ _ _ _ h₀g (n - 1) n)
+  have hnat := X.δ_naturality f₀f g f g (homMk₁ f₀ (𝟙 _) (by simp [← h₀])) (𝟙 _) (n - 1) n rfl
+  rw [Functor.map_id, Category.id_comp, hδ, zero_comp] at hnat
+  exact (X.exact₁ f g fg hfg (n - 1) n).mono_g hnat
+
+section
+
+variable {ι' : Type*} [Preorder ι'] (X' : SpectralObject C ι')
+  (n₀ n₁ : ℤ) (hn₁ : n₀ + 1 = n₁) (i₀ i₁ i₂ : ι') (h₀₁ : i₀ ≤ i₁) (h₁₂ : i₁ ≤ i₂)
+  (h₁ : IsZero ((X'.H n₀).obj (mk₁ (homOfLE h₁₂))))
+  (h₂ : IsZero ((X'.H n₁).obj (mk₁ (homOfLE h₁₂))))
+
+include h₁ hn₁ in
+/-- Variant of `mono_H_map_twoδ₂Toδ₁` for preorders. -/
+lemma mono_H_map_twoδ₂Toδ₁' : Mono ((X'.H n₁).map (twoδ₂Toδ₁' i₀ i₁ i₂ h₀₁ h₁₂)) :=
+  X'.mono_H_map_twoδ₂Toδ₁ _ _ hn₁ _ _ _ _ h₁
+
+include h₂ in
+/-- Variant of `epi_H_map_twoδ₂Toδ₁` for preorders. -/
+lemma epi_H_map_twoδ₂Toδ₁' : Epi ((X'.H n₁).map (twoδ₂Toδ₁' i₀ i₁ i₂ h₀₁ h₁₂)) :=
+  X'.epi_H_map_twoδ₂Toδ₁ _ _ _ _ _ h₂
+
+include h₁ h₂ hn₁ in
+/-- Variant of `isIso_H_map_twoδ₂Toδ₁` for preorders. -/
+lemma isIso_H_map_twoδ₂Toδ₁' : IsIso ((X'.H n₁).map (twoδ₂Toδ₁' i₀ i₁ i₂ h₀₁ h₁₂)) :=
+  X'.isIso_H_map_twoδ₂Toδ₁ _ _ hn₁ _ _ _ _ h₁ h₂
+
+/-- Variant of `mono_H_map_twoδ₂Toδ₁_of_mono` for preorders: for `j₀ ≤ j₁ ≤ j ≤ k`, if
+`H^n(j₀ ≤ j) ⟶ H^n(j₀ ≤ k)` is a monomorphism, then so is `H^n(j₁ ≤ j) ⟶ H^n(j₁ ≤ k)`. -/
+lemma mono_H_map_twoδ₂Toδ₁'_of_mono (n : ℤ) {j₀ j₁ j k : ι'} (h₀₁ : j₀ ≤ j₁) (h₁j : j₁ ≤ j)
+    (hjk : j ≤ k) (h : Mono ((X'.H n).map (twoδ₂Toδ₁' j₀ j k (h₀₁.trans h₁j) hjk))) :
+    Mono ((X'.H n).map (twoδ₂Toδ₁' j₁ j k h₁j hjk)) :=
+  X'.mono_H_map_twoδ₂Toδ₁_of_mono n (homOfLE h₀₁) _ _ _ _ _ rfl rfl rfl h
+
+end
 
 section IsIso
 

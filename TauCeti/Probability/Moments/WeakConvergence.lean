@@ -31,8 +31,8 @@ to its moments does not identify a weak limit.
 
 ## Main results
 
-* `TauCeti.tendsto_integral_eval_of_tendsto_integral_pow` — convergence of all moments gives
-  convergence of the integral of every real polynomial.
+* `TauCeti.abs_integral_eval_sub_le` — a polynomial within `δ` of a bounded continuous function
+  almost everywhere has integral within `δ` of that of the function, against a probability measure.
 * `MeasureTheory.FiniteMeasure.integrable_pow_two_mul_of_tendsto` and
   `MeasureTheory.FiniteMeasure.tendsto_integral_pow_of_tendsto` — along a weakly convergent
   family of finite measures with eventually finite and bounded moments of an even order `2k`, the
@@ -45,6 +45,8 @@ to its moments does not identify a weak limit.
   moment-determinate law is convergence of all moments.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_integral_pow` — the special case of a
   compactly supported limit.
+* `MeasureTheory.ProbabilityMeasure.tendsto_integral_pow_of_tendsto` — conversely, along a weakly
+  convergent family eventually concentrated on a common compact set, every moment converges.
 * `MeasureTheory.ProbabilityMeasure.exists_forall_mem_of_integral_pow_close_of_mem_nhds` — every
   weak neighbourhood of a moment-determinate law contains all laws whose moment of some even order
   `2N` is finite and whose moments up to order `2N` are close to its own.
@@ -56,6 +58,11 @@ to its moments does not identify a weak limit.
   variables and convergence in distribution.
 
 ## Implementation notes
+
+The convergence `∫ p dμᵢ → ∫ p dμ` of the integral of a polynomial `p`, given the convergence of
+the moments in its support and their integrability against `μ` and, eventually, against `μᵢ`, is
+`TauCeti.tendsto_integral_eval_of_tendsto_integral_pow`
+(`TauCeti.MeasureTheory.Function.PolynomialMemLp`).
 
 The proof runs through Prokhorov's theorem. Convergent second moments are eventually bounded,
 so the family restricted to an eventual set of indices is tight, and every cluster point `ν` is
@@ -75,31 +82,9 @@ versions use the neighbourhood form and a finite union bound
 public section
 
 open MeasureTheory Filter Polynomial Set Finset
-open scoped Topology ENNReal
+open scoped Topology ENNReal BoundedContinuousFunction
 
 namespace TauCeti
-
-variable {ι : Type*} {l : Filter ι}
-
-/-- If every monomial is eventually integrable against `μᵢ`, then eventually all the monomials up
-to the degree of a given polynomial are. -/
-private theorem eventually_forall_le_natDegree_integrable {μs : ι → Measure ℝ}
-    (hμs : ∀ n, ∀ᶠ i in l, Integrable (fun x : ℝ => x ^ n) (μs i)) (p : ℝ[X]) :
-    ∀ᶠ i in l, ∀ k ≤ p.natDegree, Integrable (fun x : ℝ => x ^ k) (μs i) :=
-  (eventually_all_finite (Set.finite_Iic p.natDegree)).2 fun n _ => hμs n
-
-/-- If every moment `∫ xⁿ dμᵢ` converges to `∫ xⁿ dμ`, then so does the integral of every real
-polynomial. The moments must be genuine: each monomial is assumed integrable against `μ` and,
-eventually, against `μᵢ`. -/
-theorem tendsto_integral_eval_of_tendsto_integral_pow {μs : ι → Measure ℝ} {μ : Measure ℝ}
-    (hμs : ∀ n, ∀ᶠ i in l, Integrable (fun x : ℝ => x ^ n) (μs i))
-    (hμ : ∀ n, Integrable (fun x : ℝ => x ^ n) μ)
-    (h : ∀ n, Tendsto (fun i => ∫ x, x ^ n ∂μs i) l (𝓝 (∫ x, x ^ n ∂μ))) (p : ℝ[X]) :
-    Tendsto (fun i => ∫ x, p.eval x ∂μs i) l (𝓝 (∫ x, p.eval x ∂μ)) := by
-  rw [integral_eval_eq_sum_range fun n _ => hμ n]
-  refine (tendsto_finsetSum _ fun n _ => (h n).const_mul (p.coeff n)).congr' ?_
-  filter_upwards [eventually_forall_le_natDegree_integrable hμs p] with i hi
-  exact (integral_eval_eq_sum_range hi).symm
 
 /-- A finite moment of order `2k` that is at most `C` bounds the lower integral of `x²ᵏ` by
 `ofReal C`. -/
@@ -108,6 +93,19 @@ private theorem lintegral_ofReal_pow_two_mul_le {ρ : Measure ℝ} {k : ℕ} {C 
     ∫⁻ x, ENNReal.ofReal (x ^ (2 * k)) ∂ρ ≤ ENNReal.ofReal C := by
   rw [← ofReal_integral_eq_lintegral_ofReal h (ae_of_all _ fun x ↦ (even_two_mul k).pow_nonneg x)]
   exact ENNReal.ofReal_le_ofReal hC
+
+/-- If `|p - f| ≤ δ` almost everywhere for a probability measure `μ`, then
+`|∫ p dμ - ∫ f dμ| ≤ δ`. -/
+theorem abs_integral_eval_sub_le {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    {f : ℝ →ᵇ ℝ} {p : ℝ[X]} {δ : ℝ} (hp : ∀ᵐ x ∂μ, |p.eval x - f x| ≤ δ) :
+    |∫ x, p.eval x ∂μ - ∫ x, f x ∂μ| ≤ δ := by
+  have hb : ∀ᵐ x ∂μ, ‖p.eval x - f x‖ ≤ δ := hp.mono fun x hx => (Real.norm_eq_abs _).trans_le hx
+  have hpf : Integrable (fun x => p.eval x - f x) μ :=
+    .of_bound (p.continuous.sub f.continuous).aestronglyMeasurable δ hb
+  rw [← integral_sub ((hpf.add (f.integrable μ)).congr (.of_forall fun x => sub_add_cancel _ _))
+    (f.integrable μ)]
+  have := norm_integral_le_of_norm_le_const hb
+  rwa [Real.norm_eq_abs, probReal_univ, mul_one] at this
 
 end TauCeti
 
@@ -236,6 +234,30 @@ theorem tendsto_of_tendsto_integral_pow {μs : ι → ProbabilityMeasure ℝ}
   tendsto_of_tendsto_integral_pow_of_isMomentDeterminate
     (.of_isCompact_of_measure_compl_eq_zero hK hμK) hμs h
 
+/-- **Moments along weak convergence on a common compact set.** If probability measures `μᵢ → μ`
+weakly on `ℝ` and eventually every `μᵢ` is concentrated on a fixed compact set `K`, then every
+moment converges: `∫ xⁿ dμᵢ → ∫ xⁿ dμ`. -/
+theorem tendsto_integral_pow_of_tendsto {μs : ι → ProbabilityMeasure ℝ}
+    {μ : ProbabilityMeasure ℝ} (h : Tendsto μs l (𝓝 μ)) {K : Set ℝ} (hK : IsCompact K)
+    (hμs : ∀ᶠ i in l, (μs i : Measure ℝ) Kᶜ = 0) (n : ℕ) :
+    Tendsto (fun i ↦ ∫ x, x ^ n ∂(μs i : Measure ℝ)) l (𝓝 (∫ x, x ^ n ∂(μ : Measure ℝ))) := by
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
+  -- On `K` the moment of order `2 (n + 1)` is bounded by `R ^ (2 (n + 1))`.
+  have hbound : ∀ᶠ i in l, ∀ᵐ x ∂(μs i : Measure ℝ),
+      ‖x ^ (2 * (n + 1))‖ ≤ R ^ (2 * (n + 1)) := by
+    filter_upwards [hμs] with i hi
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hi] with x hx
+    rw [norm_pow, Real.norm_eq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg x)
+      (by simpa using hR (Set.notMem_compl_iff.1 hx)) _
+  refine FiniteMeasure.tendsto_integral_pow_of_tendsto
+    ((tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1 h) (k := n + 1)
+    (C := R ^ (2 * (n + 1))) ?_ ?_ (by omega)
+  · filter_upwards [hbound] with i hi
+    exact Integrable.of_bound (by fun_prop) _ hi
+  · filter_upwards [hbound] with i hi
+    simpa using (le_abs_self _).trans (norm_integral_le_of_norm_le_const hi)
+
 /-- **Weak neighbourhoods of a moment-determinate law.** Every weak neighbourhood `U` of a
 moment-determinate probability measure `μ` on `ℝ` contains, for some `N` and `δ > 0`, each
 probability measure whose moment of order `2N` is finite and whose moments of order at most `2N`
@@ -291,7 +313,7 @@ theorem tendsto_measure_notMem_nhds_of_tendsto_measure_integral_pow
       {ω | δ ≤ |∫ x, x ^ n ∂(μs i ω : Measure ℝ) - ∫ x, x ^ n ∂(μ : Measure ℝ)|})
     (fun n _ ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using (hint N).add (h n δ hδ)) (fun _ ↦ zero_le) fun _ ↦ measure_union_le _ _)
-    fun i ω hω ↦ ?_
+    (Eventually.of_forall fun i ω hω ↦ ?_)
   by_contra hcon
   simp only [mem_iUnion, mem_union, mem_ofPred_eq, Finset.mem_range, not_exists, not_or,
     not_le, not_not] at hcon
@@ -329,10 +351,10 @@ theorem tendstoInDistribution_of_tendsto_integral_pow {ι : Type*} {l : Filter �
     TendstoInDistribution X l Z P P' := by
   refine ⟨hX, hZ, ProbabilityMeasure.tendsto_of_tendsto_integral_pow_of_isMomentDeterminate
     hdet (fun n ↦ (hint n).mono fun i hi ↦ ?_) fun n ↦ ?_⟩
-  · simpa only [ProbabilityMeasure.coe_mk] using
+  · simpa only [Measure.coe_toProbabilityMeasure] using
       (integrable_map_measure (g := fun x : ℝ ↦ x ^ (2 * n)) (by fun_prop) (hX i)).2 hi
-  · simpa only [ProbabilityMeasure.coe_mk, integral_map (hX _) (by fun_prop : AEStronglyMeasurable
-      (fun x : ℝ ↦ x ^ n) _), integral_map hZ (by fun_prop : AEStronglyMeasurable
-      (fun x : ℝ ↦ x ^ n) _)] using h n
+  · simpa only [Measure.coe_toProbabilityMeasure, integral_map (hX _)
+      (by fun_prop : AEStronglyMeasurable (fun x : ℝ ↦ x ^ n) _),
+      integral_map hZ (by fun_prop : AEStronglyMeasurable (fun x : ℝ ↦ x ^ n) _)] using h n
 
 end MeasureTheory

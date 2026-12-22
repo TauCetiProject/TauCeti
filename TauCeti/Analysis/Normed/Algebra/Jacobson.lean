@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 public import Mathlib.Analysis.Normed.Algebra.UnitizationL1
-public import TauCeti.Analysis.Normed.Ring.Units
 public import TauCeti.RingTheory.Jacobson.NonUnital
 
 import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.RingTheory.Jacobson.Spectrum
+import TauCeti.Topology.Algebra.Ring.MaximalIdeals
 
 /-!
 # Closedness and quasinilpotence of Jacobson radicals
@@ -20,8 +20,8 @@ We compare membership in the nonunital Jacobson radical with membership in the
 Jacobson radical of the external unitization with its ℓ¹ norm; in particular one is
 semisimple exactly when the other is, so automatic-continuity theorems for unital semisimple
 targets transfer to nonunital ones. Pulling back
-`TauCeti.Ring.isClosed_jacobson` from `TauCeti.Analysis.Normed.Ring.Units` then proves
-closedness of the nonunital radical and its underlying scalar submodule.
+`Ring.isClosed_jacobson_of_isOpen_isUnit` from `TauCeti.Topology.Algebra.Ring.MaximalIdeals` then
+proves closedness of the nonunital radical and its underlying scalar submodule.
 
 The statements use summability of geometric series instead of completeness wherever
 possible. No normalization of the norm of the identity is assumed.
@@ -37,7 +37,7 @@ turns it into the vanishing of every `gelfandRadius (b * a)`, the limit of
 * Dales, *Banach Algebras and Automatic Continuity*, §§1.3–1.5.
 * We use Mathlib's `WithLp.unitizationAlgEquiv` and
   `Module.comap_jacobson_of_bijective`, and Gelfand's formula
-  `spectrum.spectralRadius_eq_gelfandRadius`.
+  `spectralRadius_eq_gelfandRadius`.
 -/
 
 public section
@@ -84,7 +84,8 @@ theorem isClosed_nonUnitalJacobson : IsClosed (nonUnitalJacobson 𝕜 A : Set A)
     ext a
     exact mem_nonUnitalJacobson_iff_toLp_mem_jacobson 𝕜 A
   rw [hset]
-  exact (Ring.isClosed_jacobson _).preimage WithLp.unitization_isometry_inr.continuous
+  exact (Ring.isClosed_jacobson_of_isOpen_isUnit Units.isOpen).preimage
+    WithLp.unitization_isometry_inr.continuous
 
 /-- The scalar submodule underlying the nonunital radical is closed. -/
 theorem isClosed_nonUnitalJacobsonSubmodule :
@@ -122,7 +123,7 @@ theorem mem_jacobson_iff_forall_gelfandRadius_mul_eq_zero {B : Type*} [NormedRin
     [NormedAlgebra ℂ B] [CompleteSpace B] {a : B} :
     a ∈ Ring.jacobson B ↔ ∀ b : B, gelfandRadius (b * a) = 0 := by
   simp_rw [mem_jacobson_iff_forall_spectralRadius_mul_eq_zero (𝕜 := ℂ),
-    spectrum.spectralRadius_eq_gelfandRadius, ENNReal.ofReal_eq_zero]
+    spectralRadius_eq_gelfandRadius, ENNReal.ofReal_eq_zero]
   exact forall_congr' fun b => (gelfandRadius_nonneg (b * a)).ge_iff_eq'
 
 end Ring

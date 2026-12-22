@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.TwoForm.Basic
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
 /-!
 # Closed smooth differential two-forms
 
 This module supplies the constant-form convenience theorem for smooth two-forms. The generic
-closedness predicate and its chartwise API are defined in `DifferentialForm.Closed`.
+closedness predicate and its chartwise API are defined in `DifferentialForm.Closed.Basic`.
 -/
 
 public section

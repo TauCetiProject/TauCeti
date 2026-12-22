@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Adjunctions
-public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
-public import Mathlib.Algebra.Category.Ring.Adjunctions
 public import Mathlib.CategoryTheory.Sites.Whiskering
+public import TauCeti.Algebra.Category.Ring.Units
 
 /-!
 # The sheaf of units
@@ -36,14 +34,6 @@ public section
 open CategoryTheory
 
 universe u v w
-
-namespace CommRingCat
-
-/-- The functor from commutative rings to their groups of units, written additively. -/
-abbrev additiveUnits : CommRingCat.{u} ⥤ AddCommGrpCat.{u} :=
-  forget₂ CommRingCat CommMonCat ⋙ CommMonCat.units ⋙ commGroupAddCommGroupEquivalence.functor
-
-end CommRingCat
 
 namespace CategoryTheory.Sheaf
 

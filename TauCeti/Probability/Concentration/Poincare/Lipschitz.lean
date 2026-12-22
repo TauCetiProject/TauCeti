@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
-public import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
+public import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!

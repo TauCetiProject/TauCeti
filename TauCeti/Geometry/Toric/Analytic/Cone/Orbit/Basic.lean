@@ -169,8 +169,8 @@ private theorem forall_realCharacter_add_eq_zero_iff (hi : IsIntegralLattice i) 
     (mem_dualSemigroup hi _).1 n.property (F.isFaceOf.le hy)
   simp only [AddSubmonoid.coe_add, map_add, LinearMap.add_apply]
   refine ⟨fun h ↦ ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩, fun h y hy ↦ by rw [h.1 y hy, h.2 y hy, add_zero]⟩
-  · exact ((add_eq_zero_iff_of_nonneg (hnonneg m y hy) (hnonneg m' y hy)).1 (h y hy)).1
-  · exact ((add_eq_zero_iff_of_nonneg (hnonneg m y hy) (hnonneg m' y hy)).1 (h y hy)).2
+  · exact ((add_eq_zero_iff_of_nonneg_left (hnonneg m y hy) (hnonneg m' y hy)).1 (h y hy)).1
+  · exact ((add_eq_zero_iff_of_nonneg_left (hnonneg m y hy) (hnonneg m' y hy)).1 (h y hy)).2
 
 open Classical in
 /-- The distinguished point of the stratum of a face `F`: the complex point taking the value `1`
@@ -770,7 +770,7 @@ noncomputable def faceEquivOrbitRelQuotient (hi : IsIntegralLattice i) (hσ : Is
       exact Quotient.exact' h
     exact (existsUnique_face_mem_affineConeOrbit hi hσ _).unique
       (distinguishedPoint_mem_affineConeOrbit hi F) hFG, fun q ↦ by
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h x =>
       obtain ⟨F, hF, -⟩ := existsUnique_face_mem_affineConeOrbit hi hσ x
       rw [affineConeOrbit_eq_orbit hi hσ F] at hF

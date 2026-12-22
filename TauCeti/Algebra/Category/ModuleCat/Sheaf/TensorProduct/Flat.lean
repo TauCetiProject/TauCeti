@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Projective
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Yoneda
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
-import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.SheafOfModules
+import TauCeti.CategoryTheory.Monoidal.Limits
 import TauCeti.CategoryTheory.Abelian.Exact
 
 /-!
@@ -40,6 +42,10 @@ the site, the extension by zero `j_{U!} R|_U` of the structure sheaf, is flat
 fact that these sheaves form a separating family (`SheafOfModules.isSeparating_freeYonedaFunctor`),
 they provide flat generators of the category of sheaves of modules, from which flat resolutions
 of complexes of sheaves of modules are built.
+
+Free module sheaves on arbitrary bases are also flat
+(`TauCeti.SheafOfModules.preservesFiniteLimits_tensorLeft_free`): they are coproducts of the
+tensor unit, and coproducts of sheaves of modules are exact.
 
 ## References
 
@@ -141,6 +147,14 @@ instance preservesFiniteLimits_tensorLeft_sheafification_free_obj (F : Cᵒᵖ �
 end PresheafOfModules
 
 namespace SheafOfModules
+
+/-- A free sheaf of modules is flat, with no finiteness assumption on its basis. -/
+instance _root_.TauCeti.SheafOfModules.preservesFiniteLimits_tensorLeft_free (I : Type u) :
+    PreservesFiniteLimits (tensorLeft (free (R := ringCatSheaf R) I)) := by
+  have : PreservesFiniteLimits (tensorLeft (𝟙_ (SheafOfModules.{u} (ringCatSheaf R)))) :=
+    inferInstanceAs (PreservesFiniteLimits (tensorUnitLeft _))
+  exact (isColimitFreeCofan I).preservesFiniteLimits_tensorLeft fun _ ↦
+    (inferInstance : PreservesFiniteLimits (tensorLeft (𝟙_ _)))
 
 /-- The free module sheaf on an object `U` of the site is flat: tensoring with it is exact. -/
 instance preservesFiniteLimits_tensorLeft_freeYonedaFunctor_obj (U : C) :

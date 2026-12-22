@@ -84,7 +84,7 @@ theorem IsSymm.equivalent_of_equivalent_restrict_orthogonal {ι : Type*} [Fintyp
   let φ : S ≃ₗ[R] S' := (Basis.span hli).equiv (Basis.span hli') (Equiv.refl _)
   have hφ : (C.restrict S').compl₁₂ φ.toLinearMap φ.toLinearMap = B.restrict S :=
     ext_basis (Basis.span hli) fun i j ↦ by
-      simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, φ, Basis.equiv_apply,
+      simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, φ, Basis.equiv_apply,
         Equiv.refl_apply, restrict_apply]
       simp [Basis.span_apply hli, Basis.span_apply hli', hG, hG']
   have hS : (B.restrict S).Equivalent (C.restrict S') :=

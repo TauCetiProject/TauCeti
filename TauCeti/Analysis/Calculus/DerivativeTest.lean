@@ -13,9 +13,11 @@ import TauCeti.Analysis.Calculus.SecondDerivative
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Topology.Instances.Sign
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -61,6 +63,10 @@ ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca
   derivative just to the right of `x₀`.
 * `TauCeti.eventually_lt_of_deriv_deriv_pos`, `TauCeti.eventually_gt_of_deriv_deriv_neg`: the
   strict second-derivative tests.
+* `ContDiffAt.min_deriv_deriv_le_of_eventually`: a local comparison by a minimum implies the
+  corresponding comparison of second derivatives.
+* `ContDiffAt.deriv_deriv_nonpos_of_forall_min_le`: a symmetric local comparison against
+  the tangent line forces a nonpositive second derivative.
 * `TauCeti.sign_deriv_eq_sign_sub`, `TauCeti.strictAntiOn_Iic_of_deriv_ne_zero`,
   `TauCeti.strictMonoOn_Ici_of_deriv_ne_zero`: global sign of `deriv f` and strict monotonicity on
   each side of a unique nondegenerate critical point on an order-connected set.
@@ -118,6 +124,84 @@ theorem deriv_deriv_nonneg_of_isLocalMin {g : ℝ → ℝ} {t₀ : ℝ}
     0 ≤ deriv (deriv g) t₀ := by
   have := deriv_deriv_nonpos_of_isLocalMax (g := -g) hg.neg hmin.neg
   simpa using this
+
+open Filter in
+/-- At a local minimum of `a² * u` with `a s ≠ 0`, the reduced first derivative
+`a s * deriv u s + 2 * deriv a s * u s` vanishes and the reduced second derivative
+`a s ^ 2 * u₂ + (2 * a s * a₂ - 6 * (deriv a s) ^ 2) * u s` is nonnegative. -/
+theorem first_and_second_order_conditions_of_isLocalMin_sq_mul {a u : ℝ → ℝ} {s a₂ u₂ : ℝ}
+    (ha : ∀ᶠ t in 𝓝 s, DifferentiableAt ℝ a t)
+    (hu : ∀ᶠ t in 𝓝 s, DifferentiableAt ℝ u t)
+    (ha₂ : HasDerivAt (deriv a) a₂ s) (hu₂ : HasDerivAt (deriv u) u₂ s)
+    (ha0 : a s ≠ 0) (hmin : IsLocalMin (fun t ↦ (a t) ^ 2 * u t) s) :
+    (a s) * deriv u s + 2 * deriv a s * u s = 0 ∧
+      0 ≤ (a s) ^ 2 * u₂ + (2 * a s * a₂ - 6 * (deriv a s) ^ 2) * u s := by
+  let F : ℝ → ℝ := fun t ↦ a t ^ 2 * u t
+  let D (t : ℝ) := (2 * a t * deriv a t) * u t + (a t) ^ 2 * deriv u t
+  have hD {t : ℝ} (hat : DifferentiableAt ℝ a t) (hut : DifferentiableAt ℝ u t) :
+      HasDerivAt F (D t) t := by
+    have hF : a ^ 2 * u = F := by
+      funext t
+      simp only [Pi.mul_apply, Pi.pow_apply, F]
+    rw [← hF]
+    simpa only [D, F, Pi.pow_apply, Nat.cast_ofNat, Nat.reduceSub, pow_one] using
+      (hat.hasDerivAt.pow 2).mul hut.hasDerivAt
+  have hder := hD ha.self_of_nhds hu.self_of_nhds
+  have hFirst : D s = 0 := hder.deriv.symm.trans hmin.deriv_eq_zero
+  have hFirstFact : a s * (a s * deriv u s + 2 * deriv a s * u s) = 0 := by
+    dsimp only [D] at hFirst
+    linarith only [hFirst]
+  have hzero := (mul_eq_zero.mp hFirstFact).resolve_left ha0
+  refine ⟨hzero, ?_⟩
+  have hDeq : deriv F =ᶠ[𝓝 s] D :=
+    (ha.and hu).mono fun _ ht ↦ (hD ht.1 ht.2).deriv
+  have ha₁ := ha.self_of_nhds.hasDerivAt
+  have hu₁ := hu.self_of_nhds.hasDerivAt
+  have hD₂raw := (((ha₁.const_mul 2).mul ha₂).mul hu₁).add ((ha₁.pow 2).mul hu₂)
+  have hD₂ := hD₂raw.congr_of_eventuallyEq hDeq
+  have hSecond := deriv_deriv_nonneg_of_isLocalMin hder.continuousAt hmin
+  rw [hD₂.deriv] at hSecond
+  simp only [Pi.mul_apply, Pi.pow_apply] at hSecond
+  norm_num only [Nat.cast_ofNat, Nat.reduceSub, pow_one] at hSecond
+  have hcross := congrArg (fun x : ℝ ↦ 4 * deriv a s * x) hzero
+  nlinarith only [hSecond, hcross]
+
+open Filter in
+/-- The reduced first and second derivative conditions for a local minimum of
+`χ(q(s))² * u(s)`, using local differentiability of the outer function and its
+second derivative at `q s₀`. -/
+theorem first_and_second_order_conditions_of_isLocalMin_sq_comp_mul
+    {χ q u : ℝ → ℝ} {s₀ χ₂ q₁ q₂ u₁ u₂ : ℝ}
+    (hχ : ∀ᶠ y in 𝓝 (q s₀), DifferentiableAt ℝ χ y)
+    (hχ₂ : HasDerivAt (deriv χ) χ₂ (q s₀))
+    (hq : ∀ᶠ s in 𝓝 s₀, DifferentiableAt ℝ q s)
+    (hu : ∀ᶠ s in 𝓝 s₀, DifferentiableAt ℝ u s)
+    (hq₁ : HasDerivAt q q₁ s₀) (hq₂ : HasDerivAt (deriv q) q₂ s₀)
+    (hu₁ : HasDerivAt u u₁ s₀) (hu₂ : HasDerivAt (deriv u) u₂ s₀)
+    (hc : χ (q s₀) ≠ 0)
+    (hmin : IsLocalMin (fun s ↦ χ (q s) ^ 2 * u s) s₀) :
+    χ (q s₀) ^ 2 * u₁ + 2 * χ (q s₀) * deriv χ (q s₀) * u s₀ * q₁ = 0 ∧
+      0 ≤ χ (q s₀) ^ 2 * u₂ +
+        (2 * χ (q s₀) * χ₂ - 6 * deriv χ (q s₀) ^ 2) * u s₀ * q₁ ^ 2 +
+        2 * χ (q s₀) * deriv χ (q s₀) * u s₀ * q₂ := by
+  let a := χ ∘ q
+  have hχq : ∀ᶠ s in 𝓝 s₀, DifferentiableAt ℝ χ (q s) :=
+    hq₁.continuousAt.tendsto.eventually hχ
+  have ha : ∀ᶠ s in 𝓝 s₀, DifferentiableAt ℝ a s :=
+    (hχq.and hq).mono fun s hs ↦ hs.1.comp s hs.2
+  have ha₁ := hχ.self_of_nhds.hasDerivAt.comp s₀ hq₁
+  have hE : deriv a =ᶠ[𝓝 s₀] fun s ↦ deriv χ (q s) * deriv q s :=
+    (hχq.and hq).mono fun s hs ↦ (hs.1.hasDerivAt.comp s hs.2.hasDerivAt).deriv
+  have hproduct := (hχ₂.comp s₀ hq₁).mul hq₂
+  have ha₂ := hproduct.congr_of_eventuallyEq hE
+  obtain ⟨hfirst, hsecond⟩ :=
+    first_and_second_order_conditions_of_isLocalMin_sq_mul ha hu ha₂ hu₂ hc hmin
+  rw [ha₁.deriv, hu₁.deriv] at hfirst
+  rw [ha₁.deriv, hq₁.deriv] at hsecond
+  dsimp only [a, Function.comp_apply] at hfirst hsecond ⊢
+  constructor
+  · linear_combination χ (q s₀) * hfirst
+  · nlinarith only [hsecond]
 
 /-- **One-sided first-derivative test.** If `f : ℝ → ℝ` has a local maximum on `Iic a` at `a`,
 that is a maximum from the left, then its left derivative at `a` is nonnegative. -/
@@ -205,6 +289,74 @@ local maximum of `f`. -/
 theorem eventually_gt_of_deriv_deriv_neg {f : ℝ → ℝ} {x₀ : ℝ} (hf : deriv (deriv f) x₀ < 0)
     (hd : deriv f x₀ = 0) (hc : ContinuousAt f x₀) : ∀ᶠ x in 𝓝[≠] x₀, f x < f x₀ := by
   simpa using eventually_lt_of_deriv_deriv_pos (f := (-f ·)) (by simpa) (by simpa) hc.neg
+
+/-- If `min (a σ - a x₀) (b σ - b x₀) ≤ v σ - v x₀` near `x₀`, for functions that are
+`C²` at `x₀` with the same derivative there, then `min (a'' x₀) (b'' x₀) ≤ v'' x₀`. -/
+theorem _root_.ContDiffAt.min_deriv_deriv_le_of_eventually {a b v : ℝ → ℝ} {x₀ : ℝ}
+    (ha : ContDiffAt ℝ 2 a x₀)
+    (hb : ContDiffAt ℝ 2 b x₀) (hv : ContDiffAt ℝ 2 v x₀)
+    (h : ∀ᶠ σ in 𝓝 x₀, min (a σ - a x₀) (b σ - b x₀) ≤ v σ - v x₀)
+    (ha₁ : deriv a x₀ = deriv v x₀) (hb₁ : deriv b x₀ = deriv v x₀) :
+    min (deriv (deriv a) x₀) (deriv (deriv b) x₀) ≤ deriv (deriv v) x₀ := by
+  by_contra! hlt
+  have key {u : ℝ → ℝ} (hu : ContDiffAt ℝ 2 u x₀) (hu₁ : deriv u x₀ = deriv v x₀)
+      (hu₂ : deriv (deriv v) x₀ < deriv (deriv u) x₀) :
+      ∀ᶠ σ in 𝓝[≠] x₀, v σ - v x₀ < u σ - u x₀ := by
+    have h1 : deriv (fun σ ↦ u σ - v σ) x₀ = 0 := by
+      rw [deriv_fun_sub (hu.differentiableAt two_ne_zero) (hv.differentiableAt two_ne_zero), hu₁,
+        sub_self]
+    have h2 : 0 < deriv (deriv fun σ ↦ u σ - v σ) x₀ := by
+      rw [deriv_deriv_fun_sub hu hv]
+      linarith
+    filter_upwards [eventually_lt_of_deriv_deriv_pos h2 h1
+      (hu.continuousAt.sub hv.continuousAt)] with σ hσ
+    linarith
+  obtain ⟨σ, h1, h2, h3⟩ := ((key ha ha₁ (lt_min_iff.1 hlt).1).and ((key hb hb₁
+    (lt_min_iff.1 hlt).2).and (h.filter_mono nhdsWithin_le_nhds))).exists
+  exact (lt_min h1 h2).not_ge h3
+
+/-- If `min (g (x₀ - τ) + τ * g' x₀) (g (x₀ + τ) - τ * g' x₀) ≤ g x₀` for all small `τ ≥ 0`,
+where `g` is `C²` at `x₀`, then `g'' x₀ ≤ 0`. -/
+theorem _root_.ContDiffAt.deriv_deriv_nonpos_of_forall_min_le {g : ℝ → ℝ} {x₀ : ℝ}
+    (hg : ContDiffAt ℝ 2 g x₀) {δ : ℝ} (hδ : 0 < δ) (h : ∀ τ, 0 ≤ τ → τ < δ →
+      min (g (x₀ - τ) + τ * deriv g x₀) (g (x₀ + τ) - τ * deriv g x₀) ≤ g x₀) :
+    deriv (deriv g) x₀ ≤ 0 := by
+  set G : ℝ → ℝ := fun s ↦ g (x₀ + s) - s * deriv g x₀
+  have hg0 : ContDiffAt ℝ 2 g (x₀ + 0) := by rwa [add_zero]
+  have hshift : ContDiffAt ℝ 2 (fun s : ℝ ↦ g (x₀ + s)) 0 :=
+    hg0.comp 0 (contDiffAt_const.add contDiffAt_id)
+  have hGc : ContDiffAt ℝ 2 G 0 := hshift.sub (by fun_prop)
+  have hG1 : deriv G 0 = 0 := by
+    rw [deriv_fun_sub (hshift.differentiableAt two_ne_zero) (by fun_prop),
+      deriv_comp_const_add, add_zero]
+    simp
+  have hG2 : deriv (deriv G) 0 = deriv (deriv g) x₀ := by
+    rw [deriv_deriv_fun_sub hshift (by fun_prop)]
+    have h1 : deriv (fun s : ℝ ↦ g (x₀ + s)) = fun s ↦ deriv g (x₀ + s) :=
+      funext fun s ↦ deriv_comp_const_add g x₀ s
+    rw [h1, deriv_comp_const_add, add_zero]
+    simp
+  have hneg : (fun σ ↦ G (-σ)) = fun σ ↦ G (-1 * σ) := by simp
+  have hev : ∀ᶠ σ in 𝓝 (0 : ℝ), min (G σ - G 0) (G (-σ) - G (-0)) ≤ G 0 - G 0 := by
+    filter_upwards [Metric.ball_mem_nhds 0 hδ] with σ hσ
+    rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hσ
+    rcases le_total 0 σ with h0 | h0
+    · have := h σ h0 (lt_of_abs_lt hσ)
+      simp only [G, add_zero, zero_mul, sub_zero, neg_zero] at this ⊢
+      rcases min_le_iff.1 this with h' | h'
+      · exact min_le_of_right_le (by rw [← sub_eq_add_neg]; linarith)
+      · exact min_le_of_left_le (by linarith)
+    · have := h (-σ) (neg_nonneg.2 h0) (by rw [abs_lt] at hσ; linarith)
+      simp only [G, add_zero, zero_mul, sub_zero, neg_zero] at this ⊢
+      rcases min_le_iff.1 this with h' | h'
+      · exact min_le_of_left_le (by rw [← sub_neg_eq_add]; linarith)
+      · exact min_le_of_right_le (by linarith)
+  have hGc' : ContDiffAt ℝ 2 G (-0) := by rwa [neg_zero]
+  have key := hGc.min_deriv_deriv_le_of_eventually (b := fun σ ↦ G (-σ)) (v := fun _ ↦ G 0)
+    (hGc'.comp (f := fun σ : ℝ ↦ -σ) 0 contDiff_neg.contDiffAt) contDiffAt_const
+    hev (by simp [hG1]) (by simp [deriv_comp_neg, hG1])
+  rw [hneg, deriv_deriv_comp_mul_left, mul_zero, hG2] at key
+  simpa using key
 
 /-- **Global sign of `deriv f` around a unique critical point.** On an order-connected set `I`, if
 `deriv f` is continuous on `I`, vanishes at `α ∈ I` with `0 < deriv (deriv f) α`, and vanishes

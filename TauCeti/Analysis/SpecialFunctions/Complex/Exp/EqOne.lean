@@ -14,11 +14,17 @@ The solutions of `exp ν = 1` are the points of `2π i ℤ` (`Complex.exp_eq_one
 `exp ν = -1` are the points of `π i (2 ℤ + 1)`. Measuring them by their norm: the only solution of
 `exp ν = 1` with `‖ν‖ < 2π` is `ν = 0`, and every solution of `exp ν = -1` has `π ≤ ‖ν‖`. These
 are the bounds that keep the eigenvalues `1` and `-1` away from the exponential of a small matrix.
+In the other direction, `-1` has roots `exp (t * I)` of some order `k` with `t` arbitrarily
+small, namely `t = π / k`.
 
 ## Main results
 
 * `Complex.eq_zero_of_exp_eq_one_of_norm_lt`: `exp ν = 1` and `‖ν‖ < 2π` imply `ν = 0`.
 * `Complex.pi_le_norm_of_exp_eq_neg_one`: `exp ν = -1` implies `π ≤ ‖ν‖`.
+* `Complex.exists_abs_lt_and_exp_mul_I_pow_eq_neg_one`: for every `ε > 0` there are `|t| < ε`
+  and `k` with `exp (t * I) ^ k = -1`.
+* `TauCeti.exp_ofReal_mul_I_ne_one_of_mem_Ioo`: the small-norm result excludes `1` for positive
+  angles less than `2π`.
 -/
 
 public section
@@ -52,4 +58,38 @@ theorem pi_le_norm_of_exp_eq_neg_one {ν : ℂ} (hν : exp ν = -1) : Real.pi �
     simp [abs_of_pos Real.pi_pos]
   nlinarith [Real.pi_pos]
 
+/-- **Small roots of `-1` on the unit circle**: for every `ε > 0` there are a real `t` with
+`|t| < ε` and a natural number `k` with `exp (t * I) ^ k = -1`, namely `t = π / k` for
+`k > π / ε`. -/
+theorem exists_abs_lt_and_exp_mul_I_pow_eq_neg_one {ε : ℝ} (hε : 0 < ε) :
+    ∃ (k : ℕ) (t : ℝ), |t| < ε ∧ exp (t * I) ^ k = -1 := by
+  obtain ⟨k, hk⟩ := exists_nat_gt (Real.pi / ε)
+  have hk0 : (0 : ℝ) < k := (div_pos Real.pi_pos hε).trans hk
+  refine ⟨k, Real.pi / k, ?_, ?_⟩
+  · rw [abs_of_pos (div_pos Real.pi_pos hk0), div_lt_iff₀ hk0, mul_comm]
+    exact (div_lt_iff₀ hε).1 hk
+  · have h : (k : ℂ) * (↑(Real.pi / k) * I) = Real.pi * I := by
+      have hk0' : (k : ℂ) ≠ 0 := by exact_mod_cast hk0.ne'
+      push_cast
+      field_simp
+    rw [← exp_natCast_mul, h, exp_pi_mul_I]
+
 end Complex
+
+namespace TauCeti
+
+open Complex
+open scoped Real
+
+/-- For `0 < θ < 2π`, the point `exp (θ i)` is not `1`. -/
+theorem exp_ofReal_mul_I_ne_one_of_mem_Ioo {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
+    exp (θ * I) ≠ 1 := by
+  obtain ⟨hθ₀, hθ₂π⟩ := Set.mem_Ioo.mp hθ
+  intro hexp
+  have hnorm : ‖(θ : ℂ) * I‖ < 2 * π := by
+    simpa only [norm_mul, norm_real, Real.norm_of_nonneg hθ₀.le, norm_I, mul_one] using hθ₂π
+  have him := congrArg im (eq_zero_of_exp_eq_one_of_norm_lt hexp hnorm)
+  simp only [mul_I_im, ofReal_re, zero_im] at him
+  exact hθ₀.ne' him
+
+end TauCeti

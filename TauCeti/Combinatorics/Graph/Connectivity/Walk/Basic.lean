@@ -66,6 +66,13 @@ protected def copy {x y x' y' : α} (p : G.Walk x y) (hx : x = x') (hy : y = y')
 theorem copy_rfl_rfl (p : G.Walk x y) : p.copy rfl rfl = p :=
   (rfl)
 
+/-- Changing the endpoints of a walk does not change it as a walk with bundled endpoints. -/
+@[simp]
+theorem sigma_mk_copy {x y x' y' : α} (p : G.Walk x y) (hx : x = x') (hy : y = y') :
+    (⟨x', y', p.copy hx hy⟩ : Σ a b : α, G.Walk a b) = ⟨x, y, p⟩ := by
+  subst hx hy
+  rfl
+
 @[simp]
 theorem copy_copy {x y x' y' x'' y'' : α} (p : G.Walk x y)
     (hx : x = x') (hy : y = y') (hx' : x' = x'') (hy' : y' = y'') :
@@ -511,6 +518,11 @@ theorem IsPath.isTrail {p : G.Walk x y} (hp : p.IsPath) : p.IsTrail :=
 theorem IsPath.support_nodup {p : G.Walk x y} (hp : p.IsPath) : p.support.Nodup :=
   hp
 
+/-- The start of a path does not occur again later in its support. -/
+theorem IsPath.start_notMem_support_tail {p : G.Walk x y} (hp : p.IsPath) :
+    x ∉ p.support.tail :=
+  (List.nodup_cons.mp (p.cons_tail_support.symm ▸ hp.support_nodup)).1
+
 -- The append criteria and trail projections below are adapted from
 -- `SimpleGraph.Walk.isTrail_append`, `SimpleGraph.Walk.isPath_append`, and
 -- `SimpleGraph.Walk.isPath_append'` in `Mathlib.Combinatorics.SimpleGraph.Paths`.
@@ -647,6 +659,13 @@ theorem InternallyDisjoint.symm {p q : G.Walk x y} (h : p.InternallyDisjoint q) 
 theorem internallyDisjoint_comm {p q : G.Walk x y} :
     p.InternallyDisjoint q ↔ q.InternallyDisjoint p :=
   ⟨.symm, .symm⟩
+
+/-- Reversing both walks preserves and reflects internal vertex-disjointness. -/
+@[simp]
+theorem internallyDisjoint_reverse_iff (p q : G.Walk x y) :
+    p.reverse.InternallyDisjoint q.reverse ↔ p.InternallyDisjoint q := by
+  simp only [internallyDisjoint_def, support_reverse, List.mem_reverse]
+  constructor <;> intro h a ha hb <;> simpa [or_comm] using h a ha hb
 
 end Walk
 

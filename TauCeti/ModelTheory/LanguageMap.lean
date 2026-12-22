@@ -18,6 +18,9 @@ the `L`-structure along `g`; the `L'`-structure can be taken to be the reduct.
 
 ## Main results
 
+* `FirstOrder.Language.Equiv.liftWithConstants` lifts a structure equivalence to a language with
+  new constants whose interpretations are carried across by the equivalence.
+
 * `FirstOrder.Language.LHom.comp_isExpansionOn`: expansions along `g` and along `h` compose to an
   expansion along `h.comp g`.
 * `FirstOrder.Language.LHom.isExpansionOn_reduct_of_comp`: the reduct along `h` of an expansion
@@ -25,6 +28,8 @@ the `L`-structure along `g`; the `L'`-structure can be taken to be the reduct.
 * `FirstOrder.Language.LHom.reduct_eq_of_isExpansionOn` and
   `FirstOrder.Language.LHom.id_isExpansionOn_reduct`: the reduct of an expansion along the map
   it expands along equals the original structure.
+* `FirstOrder.Language.LHom.sumStructure_reduct_sumInr_eq`: an expansion along `sumInl` to a sum
+  language is the sum structure of the original structure and its reduct along `sumInr`.
 * `FirstOrder.Language.LHom.sumMap_isExpansionOn_of_reduct`: a structure on a sum language is
   expanded along `ϕ.sumMap ψ` by a sum structure expanding its two parts along `ϕ` and `ψ`.
 * `FirstOrder.Language.LHom.mem_range_sumInl_onFunction_of_mem_range_sumMap` and
@@ -93,6 +98,19 @@ theorem reduct_eq_of_isExpansionOn (g : L →ᴸ L') (M : Type w) [S : L.Structu
     [L'.Structure M] [g.IsExpansionOn M] : g.reduct M = S :=
   Structure.ext (funext fun _ => funext fun f => funext fun x => g.map_onFunction f x)
     (funext fun _ => funext fun R => funext fun x => g.map_onRelation R x)
+
+/-- An `L.sum L'`-structure on `M` expanding its `L`-structure along `LHom.sumInl` is the sum of
+that `L`-structure and its `L'`-reduct along `LHom.sumInr`. -/
+theorem sumStructure_reduct_sumInr_eq (M : Type w) [L.Structure M] [S : (L.sum L').Structure M]
+    [(LHom.sumInl : L →ᴸ L.sum L').IsExpansionOn M] :
+    @sumStructure L L' M _ ((LHom.sumInr : L' →ᴸ L.sum L').reduct M) = S :=
+  Structure.ext
+    (funext fun _ => funext fun
+      | .inl f => funext fun x => (LHom.sumInl.map_onFunction f x).symm
+      | .inr _ => rfl)
+    (funext fun _ => funext fun
+      | .inl R => funext fun x => (LHom.sumInl.map_onRelation R x).symm
+      | .inr _ => rfl)
 
 /-- If the `L'`-structure on `M` expands its `L`-structure along `g`, then its reduct along `g` is
 the `L`-structure again, in the sense that the identity map expands the reduct to it. -/
@@ -424,5 +442,32 @@ instance countable_relations_ulift.{u₁, v₁, u₂, v₂} (L : Language.{u₂,
   Countable.of_equiv _ (Equiv.sigmaCongrRight fun _ => Equiv.ulift.symm)
 
 end ULift
+
+/-- An `L`-equivalence lifts to the language with constants indexed by `ι` when the
+target interprets each new constant as the image of its interpretation in the source.
+Adapted from Mathlib's `FirstOrder.Language.Embedding.liftWithConstants`,
+for equivalences in place of embeddings. -/
+def Equiv.liftWithConstants {L : Language} {M N ι : Type*} [L.Structure M] [L.Structure N]
+    (e : M ≃[L] N) (a : ι → M) :
+    @Language.Equiv L[[ι]] M N
+      (@withConstantsStructure L M _ ι (constantsOn.structure a))
+      (@withConstantsStructure L N _ ι (constantsOn.structure (e ∘ a))) :=
+  letI : (constantsOn ι).Structure M := constantsOn.structure a
+  letI : (constantsOn ι).Structure N := constantsOn.structure (e ∘ a)
+  { e.toEquiv with
+    map_fun' := fun {n} f x =>
+      match n, f with
+      | _, .inl f => e.map_fun' f x
+      | 0, .inr _ => rfl
+      | _ + 1, .inr i => isEmptyElim i
+    map_rel' := fun R x =>
+      match R with
+      | .inl R => e.map_rel' R x
+      | .inr R => isEmptyElim R }
+
+/-- Lifting `e` to a language with new constants does not change its underlying map. -/
+@[simp]
+theorem Equiv.liftWithConstants_apply {L : Language} {M N ι : Type*} [L.Structure M] [L.Structure N]
+    (e : M ≃[L] N) (a : ι → M) (x : M) : e.liftWithConstants a x = e x := by rfl
 
 end FirstOrder.Language

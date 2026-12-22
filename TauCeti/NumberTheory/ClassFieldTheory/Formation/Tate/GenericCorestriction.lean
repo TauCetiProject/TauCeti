@@ -73,7 +73,9 @@ theorem tateCor_eq_cor (T : LayerRestriction small big) (F : Formation G) (r : �
           j.hom ≫ (T.cohomologyRangeIso F (n + 1)).hom := by
         rw [tateRangeIso_hom, ← hf]
         exact TauCeti.TateCohomology.map_comp_isoGroupCohomology_hom
-          (T.isIntertwiningMap_repIso_range F) (n + 1)
+          (T.isIntertwiningMap_repIso_range F).toRes
+          (Representation.IsIntertwiningMap.ofRes (T.isIntertwiningMap_repIso_range F)) (by simp)
+          (n + 1)
       have hc := TauCeti.TateCohomology.cor_pos_comp_isoGroupCohomology_hom A T.galHom.range n
       have ht := T.tateCor_comp_tateHIsoH_hom F (n + 1)
       rw [cohomologyCor_def, NormalLayer.tateHIsoH_def, NormalLayer.tateHIsoH_def] at ht

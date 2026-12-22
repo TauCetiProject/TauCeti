@@ -9,8 +9,8 @@ public import TauCeti.Algebra.CharP.Lemmas
 public import TauCeti.FieldTheory.Kummer.Character
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
-public import TauCeti.NumberTheory.LocalField.UnitsDecomposition
-public import TauCeti.NumberTheory.LocalField.WildInertia
+public import TauCeti.NumberTheory.LocalField.Units.Decomposition
+public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 public import TauCeti.RingTheory.RootsOfUnity.TateModule
 
 /-!
@@ -219,7 +219,7 @@ theorem inertiaKummerCharacter_eq_one_iff {α : AlgebraicClosure K}
       ∀ σ : Gal(AlgebraicClosure K/K), σ ∈ inertiaSubgroup K → σ α = α := by
   refine ⟨fun h σ hσ ↦ (inertiaKummerCharacter_apply_eq_one_iff (hm := hm) hσ hα).1 ?_,
     fun h ↦ ?_⟩
-  · rw [h, MonoidHom.one_apply]
+  · rw [h, one_apply]
   · ext ⟨σ, hσ⟩ : 1
     exact (inertiaKummerCharacter_apply_eq_one_iff (σ := σ) hσ hα).2 (h σ hσ)
 
@@ -236,7 +236,7 @@ theorem inertiaKummerCharacter_mul (a b : Kˣ) :
   have hab : (root K m hm a * root K m hm b) ^ m =
       algebraMap K (AlgebraicClosure K) (a * b : Kˣ) := by
     rw [mul_pow, root_pow, root_pow, Units.val_mul, map_mul]
-  rw [MonoidHom.mul_apply, Subgroup.coe_mul, Units.val_mul,
+  rw [mul_apply, Subgroup.coe_mul, Units.val_mul,
     coe_inertiaKummerCharacter_apply (σ := σ) hσ hab,
     coe_inertiaKummerCharacter_apply (σ := σ) hσ (root_pow hm a),
     coe_inertiaKummerCharacter_apply (σ := σ) hσ (root_pow hm b), map_mul, mul_div_mul_comm]

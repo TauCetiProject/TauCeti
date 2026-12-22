@@ -7,8 +7,16 @@ module
 
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.RingTheory.Noetherian.ULift
 public import TauCeti.Topology.NoetherianSpace.ConnectedComponents
-import TauCeti.RingTheory.LocalRing.ResidueField.Fiber
+import Mathlib.AlgebraicGeometry.Properties
+import TauCeti.RingTheory.Ideal.Height
+import TauCeti.RingTheory.KrullDimension.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
+import TauCeti.Topology.Irreducible
+import TauCeti.Topology.Sober
+
+import TauCeti.Topology.Spectral.Prespectral
 
 /-!
 # Noetherianity under finite-type morphisms and fibres
@@ -24,7 +32,17 @@ hypothesis on `f`: over affine opens `Spec B ⟶ Spec R` it is `Spec (κ(p) ⊗[
 `κ(p) ⊗[R] B` is a quotient of a localization of `B`.
 
 The underlying space of a locally Noetherian scheme is locally connected, since it is covered by
-the Noetherian spaces of its affine opens. In particular its connected components are open.
+the Noetherian spaces of its affine opens. In particular its connected components are open. For
+the same reason every irreducible component of a locally Noetherian scheme has nonempty interior.
+Hence a dense open of a locally Noetherian scheme contains the generic point of every irreducible
+component (`AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense`) and meets every
+irreducible component in a dense subset
+(`AlgebraicGeometry.Scheme.Opens.closure_inter_eq_of_dense`).
+
+On a locally Noetherian scheme every proper specialization of a locally closed point is closed
+(`AlgebraicGeometry.Scheme.isClosed_specialization_of_isClosed_in_open`), and every point
+specializes to a closed point
+(`AlgebraicGeometry.Scheme.exists_specializes_closedPoint`).
 -/
 
 public section
@@ -37,8 +55,6 @@ universe u
 
 /-- The terminal scheme is locally Noetherian since it is the spectrum of the integers. -/
 instance isLocallyNoetherian_terminal : IsLocallyNoetherian (Limits.terminal Scheme.{u}) := by
-  have : IsNoetherianRing (ULift.{u} ℤ) :=
-    isNoetherianRing_of_ringEquiv ℤ ULift.ringEquiv.symm
   let t : Spec (.of (ULift.{u} ℤ)) ⟶ Limits.terminal Scheme.{u} := Limits.terminal.from _
   have : IsIso t := Limits.isIso_of_isTerminal specULiftZIsTerminal Limits.terminalIsTerminal t
   exact isLocallyNoetherian_of_isOpenImmersion (inv t)
@@ -48,6 +64,19 @@ theorem isNoetherian_of_finiteType {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFi
     [QuasiCompact f] [IsNoetherian Y] : IsNoetherian X where
   toIsLocallyNoetherian := LocallyOfFiniteType.isLocallyNoetherian f
   toCompactSpace := QuasiCompact.compactSpace_of_compactSpace f
+
+/-- A quasi-compact subset of a locally Noetherian scheme is a Noetherian topological space. -/
+theorem noetherianSpace_of_isCompact {X : Scheme.{u}} [IsLocallyNoetherian X]
+    {Z : Set X} (hZ : IsCompact Z) : TopologicalSpace.NoetherianSpace Z := by
+  obtain ⟨W, hZW, hc⟩ := hZ.exists_isCompact_open_superset
+  let U : X.Opens := W
+  let : CompactSpace U := isCompact_iff_compactSpace.mp hc
+  let : IsLocallyNoetherian U := isLocallyNoetherian_of_isOpenImmersion U.ι
+  let : IsNoetherian U := {}
+  -- The carrier of the open subscheme is the subtype of points in its underlying open set.
+  let : TopologicalSpace.NoetherianSpace (W : Set X) :=
+    inferInstanceAs (TopologicalSpace.NoetherianSpace U)
+  exact (Topology.IsEmbedding.inclusion hZW).isInducing.noetherianSpace
 
 /-- The source of an open immersion into a Noetherian scheme is Noetherian. -/
 theorem isNoetherian_of_isOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
@@ -72,6 +101,17 @@ instance locallyConnectedSpace_of_isLocallyNoetherian (X : Scheme.{u}) [IsLocall
   · exact ⟨_, mem_connectedComponent, rfl⟩
   · exact isConnected_connectedComponent.image _ continuous_subtypeVal.continuousOn
 
+/-- Every irreducible component of a locally Noetherian scheme has nonempty interior: it meets an
+affine open, which is a Noetherian space and so has finitely many irreducible components. -/
+theorem nonempty_interior_of_mem_irreducibleComponents {X : Scheme.{u}} [IsLocallyNoetherian X]
+    {C : Set X} (hC : C ∈ irreducibleComponents X) : (interior C).Nonempty := by
+  obtain ⟨x, hx⟩ := hC.1.nonempty
+  obtain ⟨W, hW, hxW, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
+  have : IsNoetherianRing Γ(X, W) := IsLocallyNoetherian.component_noetherian ⟨W, hW⟩
+  have : TopologicalSpace.NoetherianSpace (W : Set X) := noetherianSpace_of_isAffineOpen W hW
+  exact W.isOpen.nonempty_interior_of_mem_irreducibleComponents
+    TopologicalSpace.NoetherianSpace.finite_irreducibleComponents hC ⟨x, hx, hxW⟩
+
 end TauCeti.AlgebraicGeometry
 
 open Limits
@@ -80,10 +120,92 @@ namespace AlgebraicGeometry.Scheme
 
 universe u
 
+open TopologicalSpace in
+/-- On a locally Noetherian scheme, every proper specialization of a point closed in an open
+neighbourhood is closed. -/
+theorem isClosed_specialization_of_isClosed_in_open {X : Scheme.{u}} [IsLocallyNoetherian X]
+    {U : X.Opens} (y : U) (hy : IsClosed ({y} : Set U)) {z : X}
+    (hyz : (y : X) ⤳ z) (hzy : z ≠ y) : IsClosed ({z} : Set X) := by
+  refine closure_subset_iff_isClosed.mp fun t ht ↦ Set.mem_singleton_iff.mpr ?_
+  have hzt := specializes_iff_mem_closure.mpr ht
+  let f := X.fromSpecStalk t
+  have hrange : Set.range f = {a | a ⤳ t} := range_fromSpecStalk
+  obtain ⟨p, hp⟩ := hrange.symm.subset (hyz.trans hzt)
+  obtain ⟨q, hq⟩ := hrange.symm.subset hzt
+  have hpU : p ∈ f ⁻¹' (U : Set X) := by
+    rw [Set.mem_preimage, hp]
+    exact y.property
+  -- The carrier of the spectrum scheme is the prime spectrum, with the prime-ideal order.
+  change PrimeSpectrum (X.presheaf.stalk t) at p q
+  have hpq : p < q := lt_of_le_of_ne
+    ((PrimeSpectrum.le_iff_specializes _ _).mpr
+      (f.isEmbedding.isInducing.specializes_iff.mp (by simpa only [hp, hq] using hyz)))
+    (fun e ↦ hzy (hq.symm.trans ((congrArg f e).symm.trans hp)))
+  obtain ⟨_, ⟨a, rfl⟩, hpa, ha⟩ :=
+    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open hpU
+      (U.isOpen.preimage f.continuous)
+  -- Every prime strictly above p lies outside the basic open, since y is closed in U.
+  have hdim := Ideal.krullDimLE_one_quotient_of_forall_lt_mem
+    ((PrimeSpectrum.mem_basicOpen a p).mp hpa) fun Q hQ hpQ ↦ by
+      by_contra haQ
+      let r : PrimeSpectrum (X.presheaf.stalk t) := ⟨Q, hQ⟩
+      have hrU : f r ∈ U := ha ((PrimeSpectrum.mem_basicOpen a r).mpr haQ)
+      have hyr : y ⤳ (⟨f r, hrU⟩ : U) := (subtype_specializes_iff _ _).mpr (by
+        simpa only [hp] using ((PrimeSpectrum.le_iff_specializes p r).mp hpQ.le).map f.continuous)
+      have heq : (⟨f r, hrU⟩ : U) = y := hyr.mem_closed hy rfl
+      exact hpQ.ne (congrArg PrimeSpectrum.asIdeal
+        (f.isEmbedding.injective (hp.trans (congrArg Subtype.val heq).symm)))
+  have hqmax : q.asIdeal.IsMaximal :=
+    Ideal.isMaximal_of_lt_of_krullDimLE_one (q := p.asIdeal) hpq
+  have hqclosed : q = IsLocalRing.closedPoint (X.presheaf.stalk t) :=
+    PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal hqmax)
+  rw [← hq, hqclosed, fromSpecStalk_closedPoint]
+
+open TopologicalSpace in
+/-- Every point of a locally Noetherian scheme specializes to a closed point (Stacks 02IL). -/
+@[stacks 02IL]
+theorem exists_specializes_closedPoint {X : Scheme.{u}} [IsLocallyNoetherian X] (x : X) :
+    ∃ y : X, x ⤳ y ∧ IsClosed ({y} : Set X) := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
+  have : CompactSpace U := isCompact_iff_compactSpace.mp hU.isCompact
+  let xU : U := ⟨x, hxU⟩
+  obtain ⟨y, hxy, hy⟩ := isClosed_closure.exists_closed_singleton
+    (⟨xU, subset_closure (Set.mem_singleton xU)⟩ : (closure ({xU} : Set U)).Nonempty)
+  have hxy' : x ⤳ y.val :=
+    (specializes_iff_mem_closure.mpr hxy).map continuous_subtypeVal
+  by_cases hyX : IsClosed ({y.val} : Set X)
+  · exact ⟨y.val, hxy', hyX⟩
+  obtain ⟨z, hyz, hzy⟩ := Set.not_subset.mp (mt closure_subset_iff_isClosed.mp hyX)
+  have hyz' := specializes_iff_mem_closure.mpr hyz
+  exact ⟨z, hxy'.trans hyz',
+    isClosed_specialization_of_isClosed_in_open y hy hyz' (Set.mem_singleton_iff.not.mp hzy)⟩
+
 /-- A scheme locally of finite type over the terminal scheme is locally Noetherian. -/
 instance isLocallyNoetherian_of_locallyOfFiniteType_terminal (X : Scheme.{u})
     [LocallyOfFiniteType (terminal.from X)] : IsLocallyNoetherian X :=
   LocallyOfFiniteType.isLocallyNoetherian (terminal.from X)
+
+/-- In a locally Noetherian scheme, a dense open contains the generic point of every irreducible
+component. -/
+theorem Opens.genericPoints_subset_of_dense {X : Scheme.{u}} [IsLocallyNoetherian X]
+    (U : X.Opens) (hU : Dense (U : Set X)) : genericPoints X ⊆ U :=
+  hU.genericPoints_subset_of_nonempty_interior
+    (fun _ hx ↦ TauCeti.AlgebraicGeometry.nonempty_interior_of_mem_irreducibleComponents
+      (TauCeti.bijOn_closure_singleton_genericPoints.mapsTo hx))
+    U.isOpen.stableUnderGeneralization
+
+/-- In a locally Noetherian scheme, a dense open `U` meets every irreducible component `C` in a
+dense subset of `C`. -/
+theorem Opens.closure_inter_eq_of_dense {X : Scheme.{u}} [IsLocallyNoetherian X]
+    (U : X.Opens) (hU : Dense (U : Set X)) {C : Set X} (hC : C ∈ irreducibleComponents X) :
+    closure ((U : Set X) ∩ C) = C := by
+  let C' : irreducibleComponents X := ⟨C, hC⟩
+  let η := genericPoints.ofComponent C'
+  have hηU : (η : X) ∈ U := U.genericPoints_subset_of_dense hU η.property
+  refine subset_antisymm ((closure_mono Set.inter_subset_right).trans
+    (isClosed_of_mem_irreducibleComponents C hC).closure_subset) ?_
+  exact Set.inter_comm C U ▸ subset_closure_inter_of_isPreirreducible_of_isOpen hC.1.2 U.isOpen
+    ⟨η, (genericPoints.isGenericPoint_ofComponent C').mem, hηU⟩
 
 end AlgebraicGeometry.Scheme
 

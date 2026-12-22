@@ -302,6 +302,34 @@ theorem IsGradedCoderivation.counit_comp (hb : IsGradedCoderivation G q b) :
     counit R M ∘ₗ b = 0 :=
   LinearMap.ext hb.counit_apply
 
+/-- The zero endomorphism is a signed coderivation. -/
+theorem isGradedCoderivation_zero :
+    IsGradedCoderivation G q (0 : TensorWords R M →ₗ[R] TensorWords R M) :=
+  isGradedCoderivation_iff.2 (by simp)
+
+/-- A sum of signed coderivations is a signed coderivation. -/
+theorem IsGradedCoderivation.add {b' : TensorWords R M →ₗ[R] TensorWords R M}
+    (hb : IsGradedCoderivation G q b) (hb' : IsGradedCoderivation G q b') :
+    IsGradedCoderivation G q (b + b') := by
+  rw [isGradedCoderivation_iff] at hb hb' ⊢
+  rw [LinearMap.comp_add, hb, hb', LinearMap.rTensor_add, LinearMap.lTensor_add,
+    LinearMap.add_comp, LinearMap.add_comp, LinearMap.add_comp]
+  abel
+
+/-- A difference of signed coderivations is a signed coderivation. -/
+theorem IsGradedCoderivation.sub {b' : TensorWords R M →ₗ[R] TensorWords R M}
+    (hb : IsGradedCoderivation G q b) (hb' : IsGradedCoderivation G q b') :
+    IsGradedCoderivation G q (b - b') := by
+  -- Subtraction does not unify on the tensor square, so add the rule for `b'` to both sides and
+  -- recombine `(b - b') + b' = b`.
+  have hbb : b - b' + b' = b := sub_add_cancel b b'
+  rw [isGradedCoderivation_iff]
+  refine LinearMap.ext fun w ↦ ?_
+  simp only [LinearMap.comp_apply, LinearMap.add_apply]
+  rw [LinearMap.sub_apply, map_sub, sub_eq_iff_eq_add, hb.deconcatenation_apply,
+    hb'.deconcatenation_apply, add_add_add_comm, ← LinearMap.add_apply, ← LinearMap.add_apply,
+    ← LinearMap.rTensor_add, ← LinearMap.lTensor_add, hbb]
+
 end TensorWords
 
 end TauCeti

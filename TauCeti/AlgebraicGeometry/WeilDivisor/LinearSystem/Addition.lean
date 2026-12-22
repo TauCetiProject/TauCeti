@@ -48,7 +48,7 @@ lemma add_mem_completeLinearSystem {D D' E E' : WeilDivisor X}
     (hE : E ∈ S.completeLinearSystem D) (hE' : E' ∈ S.completeLinearSystem D') :
     E + E' ∈ S.completeLinearSystem (D + D') := by
   rw [mem_completeLinearSystem] at hE hE' ⊢
-  exact ⟨add_nonneg hE.1 hE'.1, LinearlyEquivalent.add S hE.2 hE'.2⟩
+  exact ⟨add_nonneg hE.1 hE'.1, hE.2.add hE'.2⟩
 
 /-- Left addition by a fixed member of `|D|` sends `|D'|` into `|D + D'|`. -/
 lemma add_mem_completeLinearSystem_left {D D' E E' : WeilDivisor X}
@@ -99,7 +99,7 @@ lemma sum_mem_completeLinearSystem (s : Finset ι) {D E : ι → WeilDivisor X}
   refine ⟨?_, ?_⟩
   · rw [nonneg_iff]
     intro x
-    rw [coeff, Finset.sum_apply']
+    rw [coeff, sum_apply]
     exact Finset.sum_nonneg fun i hi =>
       coeff_nonneg (S.nonneg_of_mem_completeLinearSystem (h i hi)) x
   · rw [map_sum, map_sum]

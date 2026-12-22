@@ -11,8 +11,11 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.Analysis.Normed.Lp.lpHolder
+import Mathlib.Analysis.Real.Cardinality
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Analysis.Normed.Lp.Holder
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 
 /-!
 # Coordinates on `lp`
@@ -22,31 +25,55 @@ coordinate evaluation (`lp.evalCLM_apply`, `lp.evalCLM_comp_singleContinuousLine
 `lp.leftInverse_evalCLM_singleContinuousLinearMap`, `lp.evalCLM_surjective`) let users compute
 with `lp.evalCLM` without unfolding its construction as a bounded linear map, and the ℓ¹ norm is
 the sum of the norms of the coordinates (`lp.hasSum_norm_one`, and `lp.hasSum_enorm_one` for
-extended norms); for `1 ≤ p` it bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose
-coordinates have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); in
-particular the sequence `i ↦ ‖f i‖` of coordinate norms of `f ∈ ℓᵖ` (`lp.normSeq`) has `ℓᵖ` norm
-`‖f‖` (`lp.norm_normSeq`). For Hölder conjugate exponents `p` and `q`, including `1` and `∞`,
+extended norms), and the squared ℓ² norm is the sum of their squares (`lp.hasSum_norm_sq`,
+with the real coordinate formula
+`lp.norm_sq_eq_tsum_sq`); `lp.ofCoeffs` assembles a coefficient family into `lp E p`; for
+`1 ≤ p` the ℓ¹ norm bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose coordinates
+have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); the sequence
+`lp.toNorm f` of coordinate norms of `f ∈ ℓᵖ` has coordinates `‖f i‖` (`lp.coe_toNorm`) and
+`ℓᵖ` norm `‖f‖` (`lp.norm_toNorm`). For `1 ≤ p < ∞` the `p`-th power of the extended `ℓᵖ` norm
+is the sum of the `p`-th powers of the extended norms of the coordinates
+(`lp.enorm_rpow_eq_tsum`). Coordinates pass to limits: if `fₙ → f` in `ℓᵖ` and each `e (fₙ i)`
+is `A xₙ` for continuous `e`, `A` and `xₙ → x`, then `e (f i) = A x`
+(`lp.map_apply_eq_of_tendsto`). For Hölder conjugate exponents `p` and `q`, including `1` and `∞`,
 every finite sum of `‖f i‖ ‖g i‖` is at most `‖f‖ ‖g‖` (`lp.sum_norm_mul_norm_le`). For `0 < p ≤ q`
 the `ℓ^q` norm of a sequence is at most its `ℓᵖ` norm (`lp.norm_le_norm_of_exponent_le`), the norm
 form of Mathlib's inclusion `Memℓp.of_exponent_ge`. A sequence indexed by `ℕ` whose terms are
 bounded by a geometric sequence `C rⁱ` with `0 ≤ r < 1` lies in every `ℓᵖ` with `p ≠ 0`
 (`Memℓp.of_norm_le_geometric`), and for `1 ≤ p` its `ℓᵖ` norm is at most `C (1 - r)⁻¹`
-(`lp.norm_le_of_norm_le_geometric`). Rescaling an infinite linearly independent sequence, an
+(`lp.norm_le_of_norm_le_geometric`). The same membership holds for a sequence indexed by `ℤ`
+bounded by `C r^{|i|}` (`Memℓp.of_norm_le_geometric_natAbs`). Rescaling an infinite linearly
+independent sequence, an
 infinite-dimensional normed space therefore contains, for each `p ≠ 0`, a linearly independent
 sequence in `ℓᵖ` (`lp.exists_linearIndependent`). Membership in `ℓᵖ` is unchanged by a unit scalar
 factor (`IsUnit.memℓp_smul_iff`), and conversely, for `p ≠ 0` the geometric sequence `rⁱ`, or a
 nonzero multiple `C rⁱ` of it, lies in `ℓᵖ` exactly when `‖r‖ < 1`, or `‖r‖ = 1` and `p = ∞`
-(`TauCeti.memℓp_pow_iff`, `TauCeti.memℓp_const_mul_pow_iff`). The scalar coordinate vectors are
+(`TauCeti.memℓp_pow_iff`, `TauCeti.memℓp_const_mul_pow_iff`); for `r = 2ᵗ` the condition reads
+`t < 0`, or `t = 0` and `p = ∞` (`TauCeti.memℓp_const_mul_two_rpow_pow_iff`).
+The scalar coordinate vectors are
 linearly independent, and vectors in the span of single-coordinate vectors vanish outside the
 corresponding indices. These algebraic facts hold over normed rings at every exponent; over a ring
 with the strong rank condition, for instance a field, `lp` over an infinite index type is therefore
 not a finite module (`lp.not_finite`). Finite sums of single-coordinate vectors over a finset `s`
 along a map `g` evaluate to the corresponding entry at `g j` (`j ∈ s`) when `g` is injective on `s`
 (`lp.sum_single_apply_of_injOn_of_mem`) and vanish at coordinates not equal to any `g i` (`i ∈ s`)
-(`lp.sum_single_apply_eq_zero_of_forall_ne`). Subtracting a finite sum of coordinate vectors
+(`lp.sum_single_apply_eq_zero_of_forall_ne`), so their support is contained in `g '' s`
+(`lp.support_sum_single_subset`), and the `p`-th power of their extended norm is the sum of the
+`p`-th powers of the extended norms of the entries for `1 ≤ p < ∞`
+(`lp.enorm_sum_single_of_injOn`). For distinct indices `i ≠ j`, the norm of a difference of two
+single-coordinate vectors equals `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)` for `0 < p < ∞`
+(`lp.norm_single_sub_single_of_ne`), and the distance between them equals
+`(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)` for `1 ≤ p < ∞` (`lp.dist_single_single_of_ne`), so distinct unit
+coordinate vectors in `ℓ²` sit at pairwise distance `√2` (`lp.dist_single_one_eq_sqrt_two`).
+Subtracting a finite sum of coordinate vectors
 zeroes out those coordinates (`lp.sub_sum_single_apply`) and does not increase the `ℓᵖ` norm, for
-any `p` (`lp.norm_sub_sum_single_le`). In `ℓ²`, the squared norm of a finite sum of
-single-coordinate vectors is the sum of the squared norms of its coordinates
+any `p` (`lp.norm_sub_sum_single_le`); in `ℓ∞`, a family vanishing at infinity is the sum of
+its coordinate vectors (`lp.hasSum_single_of_tendsto_cofinite`). For `1 ≤ p < ∞`,
+`lp.hasSum_single` gives density of finitely supported families (`lp.dense_setOf_finite_support`).
+Coordinate vectors commute with
+`star` (`lp.single_star`) and, in `ℓ∞`, with multiplication (`lp.single_mul`). In `ℓ²`, the
+squared norm of a finite sum of single-coordinate vectors is the sum of the squared norms of its
+coordinates
 (`lp.norm_sum_single_sq`, and `lp.enorm_sum_single` for the extended norm). It follows that the
 operators `v ↦ (aᵢ v)ᵢ` from `F` to `ℓ²(F)` and `(wᵢ) ↦ ∑ᵢ aᵢ wᵢ` from `ℓ²(F)` to `F`, for finitely
 many scalars `aᵢ`, have norm at most `‖(aᵢ)‖_{ℓ²}` (`lp.norm_sum_single_comp_lsmul_le`,
@@ -56,22 +83,42 @@ A uniformly bounded family of operators with a common domain assembles into an `
 operator (`ContinuousLinearMap.piLpInfty`), with the same norm bound.
 
 For `p ≠ ∞`, every sequence in `ℓᵖ` has countable support (`Memℓp.countable_dsupport`,
-`lp.countable_dsupport`). For a finite exponent `p` and a countable index type, `lp E p` is
-separable as soon as every `E i` is (`lp.separableSpace`): the finite sums of coordinate vectors
-with entries in countable dense subsets are dense. Conversely, for `1 ≤ p`, if every fibre `E i` is
-nontrivial, separability of `lp E p` forces `ι` to be countable because the open balls of radius
-`‖v i‖ / 2` around `lp.single p i (v i)` (`v i ≠ 0`) are pairwise disjoint
-(`lp.countable_of_separableSpace`, `lp.separableSpace_iff_countable`).
+`lp.countable_dsupport`). For `1 ≤ p ≤ ∞`, if `lp E p` is separable then every fibre `E i` is
+separable (`lp.separableSpace_apply_of_separableSpace`) and `{i | Nontrivial (E i)}` is countable
+because the open balls of radius `‖v i‖ / 2` around `lp.single p i (v i)` (`v i ≠ 0`) are pairwise
+disjoint (`lp.countable_nontrivial_of_separableSpace`, `lp.countable_of_separableSpace`,
+`lp.not_separableSpace_of_not_countable`); for instance `lp E p` over `[a, b]` (`a < b`) with
+nontrivial fibres is nonseparable (`lp.not_separableSpace_Icc`). Conversely, for `1 ≤ p < ∞`,
+separable fibres and countably many nontrivial fibres suffice for separability
+(`lp.separableSpace_of_countable_nontrivial`, `lp.separableSpace`), yielding the full
+characterization `lp.separableSpace_iff` (and `lp.separableSpace_iff_countable` when every fibre is
+nontrivial and separable).
+
+The single-coordinate embedding `lp.single p i` is injective at every exponent
+(`lp.single_injective`), so `lp E p` is nontrivial whenever at least one summand is
+(`lp.nontrivial_at`, `lp.nontrivial_iff`, `lp.instNontrivial`, `lp.instNontrivialOfNonempty`).
 
 For `p ≠ ∞` the coordinate vectors span a dense subspace, so a uniformly bounded family of
 operators on `lp E p` that converges on every `single i x` converges at every vector
-(`lp.tendsto_apply_of_tendsto_apply_single`). In the scalar case such an operator `T` is given by
-its coordinate series `T x = ∑ i, xᵢ • T eᵢ` (`ContinuousLinearMap.hasSum_smul_lp_single`), so for
-`q ≠ ∞` an operator out of `ℓ^q` into a Hausdorff space is determined by its values on the unit
-coordinate vectors (`ContinuousLinearMap.ext_lp_of_ne_top`). On ℓ¹, a uniform bound `C` on the
-norms `‖T eᵢ‖` bounds `‖T‖` (`ContinuousLinearMap.opNorm_lpOne_le`), so the norm of `T` is the
-supremum of the norms `‖T eᵢ‖` (`ContinuousLinearMap.norm_eq_ciSup_norm_lp_single`,
-`ContinuousLinearMap.nnnorm_eq_ciSup_nnnorm_lp_single`).
+(`lp.tendsto_apply_of_tendsto_apply_single`). For `q ≠ ∞`, a continuous linear map `T` out of
+scalar `ℓ^q` is given by its coordinate series `T x = ∑ i, xᵢ • T eᵢ`
+(`ContinuousLinearMap.hasSum_smul_lp_single`), so an operator out of `ℓ^q` into a Hausdorff space is
+determined by its values on the unit coordinate vectors (`ContinuousLinearMap.ext_lp_of_ne_top`).
+On ℓ¹, a uniform bound `C` on the norms `‖T eᵢ‖` bounds `‖T‖`
+(`ContinuousLinearMap.opNorm_lpOne_le`), so the norm of `T` is the supremum of the norms `‖T eᵢ‖`
+(`ContinuousLinearMap.norm_eq_ciSup_norm_lp_single`,
+`ContinuousLinearMap.nnnorm_eq_ciSup_nnnorm_lp_single`). For iterated `ℓᵖ` spaces (`1 ≤ p`), the
+uncurried sequence lies in `ℓᵖ` on the product index type (`lp.memℓp_prod`), and for `1 ≤ p < ∞`
+the `p`-th powers of the doubly indexed coordinate norms are summable
+(`lp.summable_norm_rpow_prod`).
+
+
+## References
+
+* F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Chapter 1.
+* J. B. Conway, *A Course in Functional Analysis*, 2nd ed., §I.4.
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -122,6 +169,33 @@ theorem Memℓp.countable_dsupport {ι : Type*} {E : ι → Type*} [∀ i, Norme
 
 namespace lp
 
+variable {iota : Type*} {E : iota → Type*} [∀ i, NormedAddCommGroup (E i)] {p : ENNReal}
+
+/-- Assemble coefficients in `lp E p`, returning zero when they do not belong to `ℓᵖ`. -/
+noncomputable def ofCoeffs (p : ENNReal) (a : ∀ i, E i) : lp E p := by
+  classical
+  exact if ha : Memℓp a p then ⟨a, ha⟩ else 0
+
+@[simp] theorem ofCoeffs_apply {a : ∀ i, E i} (ha : Memℓp a p)
+    (i : iota) : ofCoeffs p a i = a i := by
+  simp only [ofCoeffs, dite_eq_left ha, lp.coe_mk]
+
+/-- Decoding coefficients outside `ℓᵖ` gives zero. -/
+@[simp] theorem ofCoeffs_of_not_memℓp {a : ∀ i, E i} (ha : ¬Memℓp a p) : ofCoeffs p a = 0 := by
+  simp [ofCoeffs, ha]
+
+@[simp] theorem ofCoeffs_coe (x : lp E p) : ofCoeffs p (⇑x) = x := by
+  apply lp.ext
+  funext i
+  exact ofCoeffs_apply (lp.memℓp x) i
+
+@[simp] theorem ofCoeffs_zero : ofCoeffs p (0 : ∀ i, E i) = 0 := by
+  simpa only [FunLike.coe_zero] using ofCoeffs_coe (0 : lp E p)
+
+end lp
+
+namespace lp
+
 variable {ι 𝕜 : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
   [NormedRing 𝕜] [∀ i, Module 𝕜 (E i)] [∀ i, IsBoundedSMul 𝕜 (E i)]
   {p : ℝ≥0∞}
@@ -134,12 +208,21 @@ theorem evalCLM_apply [Fact (1 ≤ p)] (i : ι) (x : lp E p) : evalCLM 𝕜 E p 
 theorem hasSum_norm_one (y : lp E 1) : HasSum (fun i ↦ ‖y i‖) ‖y‖ := by
   simpa using lp.hasSum_norm (p := 1) (by simp) y
 
+/-- The square of the ℓ² norm is the sum of the squared norms of the coordinates. -/
+theorem hasSum_norm_sq (y : lp E 2) : HasSum (fun i ↦ ‖y i‖ ^ 2) (‖y‖ ^ 2) := by
+  simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using lp.hasSum_norm (p := 2) (by simp) y
+
+/-- The squared norm of a real `ℓ²` sequence is the sum of its coordinate squares. -/
+theorem norm_sq_eq_tsum_sq (x : lp (fun _ : ι => ℝ) 2) : ‖x‖ ^ 2 = ∑' i, x i ^ 2 := by
+  simpa only [Real.norm_eq_abs, sq_abs] using (lp.hasSum_norm_sq x).tsum_eq.symm
+
 /-- **The `ℓᵖ` norms decrease in the exponent.** For `0 < p ≤ q`, a sequence `f ∈ ℓᵖ` lies in
-`ℓ^q` (`Memℓp.of_exponent_ge`), and its `ℓ^q` norm is at most its `ℓᵖ` norm. -/
+`ℓ^q` (`Memℓp.of_exponent_ge`), and its `ℓ^q` norm is at most its `ℓᵖ` norm. More generally, the
+`ℓ^q` norm of any `g` dominated coordinatewise by `f` is at most the `ℓᵖ` norm of `f`. -/
 theorem norm_le_norm_of_exponent_le {q : ℝ≥0∞} (hp : p ≠ 0) (hpq : p ≤ q) {f : lp E p}
-    {g : lp E q} (hfg : ∀ i, g i = f i) : ‖g‖ ≤ ‖f‖ := by
+    {g : lp E q} (hfg : ∀ i, ‖g i‖ ≤ ‖f i‖) : ‖g‖ ≤ ‖f‖ := by
   rcases eq_or_ne q ∞ with rfl | hq
-  · exact norm_le_of_forall_le (norm_nonneg' f) fun i ↦ (hfg i).symm ▸ norm_apply_le_norm hp f i
+  · exact norm_le_of_forall_le (norm_nonneg' f) fun i ↦ (hfg i).trans (norm_apply_le_norm hp f i)
   have hpr : 0 < p.toReal := ENNReal.toReal_pos hp (ne_top_of_le_ne_top hq hpq)
   have hpq' : p.toReal ≤ q.toReal := ENNReal.toReal_mono hq hpq
   have hqr : 0 < q.toReal := hpr.trans_le hpq'
@@ -150,7 +233,8 @@ theorem norm_le_norm_of_exponent_le {q : ℝ≥0∞} (hp : p ≠ 0) (hpq : p ≤
   calc ∑ i ∈ s, ‖g i‖ ^ q.toReal
       ≤ ∑ i ∈ s, ‖f‖ ^ (q.toReal - p.toReal) * ‖f i‖ ^ p.toReal := by
         gcongr with i
-        rw [hfg i, hsplit _ (norm_nonneg _)]
+        grw [hfg i]
+        rw [hsplit _ (norm_nonneg _)]
         gcongr
         exact norm_apply_le_norm hp f i
     _ = ‖f‖ ^ (q.toReal - p.toReal) * ∑ i ∈ s, ‖f i‖ ^ p.toReal := (Finset.mul_sum ..).symm
@@ -164,13 +248,21 @@ theorem norm_le_tsum_norm [Fact (1 ≤ p)] (f : lp E p)
     (hf : Summable fun i ↦ ‖f i‖) : ‖f‖ ≤ ∑' i, ‖f i‖ := by
   -- The same sequence, viewed in `ℓ¹`, where its norm is the sum of the norms of its coordinates.
   let g : lp E 1 := ⟨f, memℓp_gen (by simpa using hf)⟩
-  calc ‖f‖ ≤ ‖g‖ := norm_le_norm_of_exponent_le one_ne_zero Fact.out fun _ ↦ rfl
+  calc ‖f‖ ≤ ‖g‖ := norm_le_norm_of_exponent_le one_ne_zero Fact.out fun _ ↦ le_rfl
     _ = ∑' i, ‖f i‖ := (hasSum_norm_one g).tsum_eq.symm
 
 /-- The extended ℓ¹ norm is the sum of the extended norms of the coordinates. -/
 theorem hasSum_enorm_one (y : lp E 1) : HasSum (fun i ↦ ‖y i‖ₑ) ‖y‖ₑ := by
   simp only [eNorm_eq_nnNorm]
   exact ENNReal.hasSum_coe.2 (NNReal.hasSum_coe.1 (hasSum_norm_one y))
+
+/-- For `1 ≤ p < ∞`, the `p`-th power of the extended `ℓᵖ` norm is the sum of the `p`-th powers of
+the extended norms of the coordinates. -/
+theorem enorm_rpow_eq_tsum [Fact (1 ≤ p)] (hp : 0 < p.toReal) (f : lp E p) :
+    ‖f‖ₑ ^ p.toReal = ∑' i, ‖f i‖ₑ ^ p.toReal := by
+  rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le, lp.norm_rpow_eq_tsum hp,
+    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) ((lp.memℓp f).summable hp)]
+  simp_rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le, ofReal_norm]
 
 /-- Two sequences whose coordinates have the same norms have the same `ℓᵖ` norm. For instance,
 the sequence of norms `i ↦ ‖f i‖` of `f ∈ ℓᵖ` has `ℓᵖ` norm `‖f‖`. -/
@@ -183,17 +275,19 @@ theorem norm_eq_of_forall_norm_eq {F : ι → Type*} [∀ i, NormedAddCommGroup 
     simp only [norm_eq_card_dsupport, hs]
   · exact (norm_mono hp fun i ↦ (h i).le).antisymm (norm_mono hp fun i ↦ (h i).ge)
 
-/-- The sequence `i ↦ ‖f i‖` of the norms of the coordinates of `f ∈ ℓᵖ`, as an element of the
-scalar `ℓᵖ`. It has the same norm as `f` (`lp.norm_normSeq`). -/
-def normSeq (f : lp E p) : lp (fun _ : ι ↦ ℝ) p :=
-  ⟨fun i ↦ ‖f i‖, (lp.memℓp f).norm⟩
+-- Mathlib does not mark `lp.norm_toNorm` as a simp lemma; the sequence of coordinate norms has
+-- the same norm as `f`, so `simp` uses it here.
+attribute [simp] norm_toNorm
 
-@[simp]
-theorem normSeq_apply (f : lp E p) (i : ι) : normSeq f i = ‖f i‖ := (rfl)
-
-@[simp]
-theorem norm_normSeq (f : lp E p) : ‖normSeq f‖ = ‖f‖ :=
-  norm_eq_of_forall_norm_eq fun i ↦ by simp
+/-- **Coordinates of a limit in `ℓᵖ`.** If `fₙ → f` in `ℓᵖ`, `xₙ → x`, and `e (fₙ i) = A xₙ` for
+continuous maps `e` and `A` into a Hausdorff space, then `e (f i) = A x`. -/
+theorem map_apply_eq_of_tendsto [Fact (1 ≤ p)] {α X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [T2Space Y] {l : Filter α} [l.NeBot] {F : α → lp E p} {f : lp E p}
+    (hF : Tendsto F l (𝓝 f)) {x : α → X} {y : X} (hx : Tendsto x l (𝓝 y)) {i : ι}
+    {e : E i → Y} (he : Continuous e) {A : X → Y} (hA : Continuous A)
+    (h : ∀ n, e (F n i) = A (x n)) : e (f i) = A y :=
+  tendsto_nhds_unique (((he.tendsto _).comp (tendsto_pi_nhds.1
+    ((lp.uniformContinuous_coe.continuous.tendsto f).comp hF) i)).congr h) ((hA.tendsto y).comp hx)
 
 /-- The coordinates of the Hölder pairing `lp.holderL r B hBK e f` are `B i (e i) (f i)`. -/
 @[simp]
@@ -203,7 +297,7 @@ theorem holderL_apply_apply_coe {𝕜 : Type*} [RCLike 𝕜] {F G : ι → Type*
     [p.HolderTriple q r] [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)]
     (B : (i : ι) → E i →L[𝕜] F i →L[𝕜] G i) {K : ℝ≥0} (hBK : ∀ i, ‖B i‖ ≤ K) (e : lp E p)
     (f : lp F q) (i : ι) : holderL r B hBK e f i = B i (e i) (f i) := by
-  rw [holderL, LinearMap.mkContinuous₂_apply, holderₗ_apply_apply_coe]
+  rw [holderL, LinearMap.mkContinuous₂_apply, coe_holderₗ_apply_apply]
 
 /-- **Hölder's inequality in `ℓᵖ`, for finite sums.** For Hölder conjugate exponents `p` and `q`,
 every finite sum of `‖f i‖ ‖g i‖` is at most `‖f‖ ‖g‖`. Unlike `lp.tsum_mul_le_mul_norm`, this
@@ -213,34 +307,12 @@ theorem sum_norm_mul_norm_le {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)
     ∑ i ∈ s, ‖f i‖ * ‖g i‖ ≤ ‖f‖ * ‖g‖ := by
   have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  -- Pair the sequences of norms by multiplication, a bilinear map of norm at most `1`.
-  have hB : ∀ _ : ι, ‖ContinuousLinearMap.mul ℝ ℝ‖ ≤ (1 : ℝ≥0) := fun _ ↦ by simp
-  set P := holderL (p := p) (q := q) 1 (fun _ : ι ↦ ContinuousLinearMap.mul ℝ ℝ) hB
-  have h1 := sum_rpow_le_norm_rpow (p := 1) (by simp) (P (normSeq f) (normSeq g)) s
-  simp only [ENNReal.toReal_one, Real.rpow_one] at h1
-  calc ∑ i ∈ s, ‖f i‖ * ‖g i‖ ≤ ∑ i ∈ s, ‖P (normSeq f) (normSeq g) i‖ :=
-        Finset.sum_le_sum fun i _ ↦ by simp [P]
-    _ ≤ ‖P‖ * ‖normSeq f‖ * ‖normSeq g‖ := h1.trans (P.le_opNorm₂ _ _)
-    _ ≤ 1 * ‖f‖ * ‖g‖ := by
-        rw [norm_normSeq, norm_normSeq]
-        gcongr
-        exact norm_holderL_le 1 _ hB
-    _ = ‖f‖ * ‖g‖ := by rw [one_mul]
-
-/-- For a finite exponent and a countable index type, `lp E p` is separable when every `E i` is.
--/
-theorem separableSpace [Countable ι] [∀ i, TopologicalSpace.SeparableSpace (E i)]
-    [Fact (1 ≤ p)] (hp : p ≠ ⊤) : TopologicalSpace.SeparableSpace (lp E p) := by
-  classical
-  set S : Set (lp E p) := ⋃ i, Set.range (lp.single p i)
-  have hS : TopologicalSpace.IsSeparable S :=
-    .iUnion fun i ↦ TopologicalSpace.isSeparable_range (lp.isometry_single i).continuous
-  rw [← TopologicalSpace.isSeparable_univ_iff]
-  -- Every element is the limit of the finite sums of its coordinate vectors, which lie in the
-  -- additive span of `S`.
-  refine (hS.span (R := ℕ)).closure.mono fun f _ ↦
-    mem_closure_of_tendsto (lp.hasSum_single hp f) (Filter.Eventually.of_forall fun s ↦ ?_)
-  exact Submodule.sum_mem _ fun i _ ↦ Submodule.subset_span (Set.mem_iUnion.2 ⟨i, f i, rfl⟩)
+  -- Multiply the sequences of norms pointwise into `ℓ¹`; that product has norm at most
+  -- `‖f‖ * ‖g‖`.
+  have h1 := sum_rpow_le_norm_rpow (p := 1) (by simp) (mulL ℝ ℝ 1 (toNorm f) (toNorm g)) s
+  simp only [ENNReal.toReal_one, Real.rpow_one, mulL_apply_apply, coe_toNorm, norm_mul,
+    norm_norm] at h1
+  simpa using h1.trans (norm_mulL_apply_apply_le ℝ ℝ 1 (toNorm f) (toNorm g))
 
 section Single
 
@@ -249,8 +321,8 @@ variable [DecidableEq ι]
 /-- The scalar coordinate vectors in `lp` are linearly independent. -/
 theorem linearIndependent_single_one :
     LinearIndependent 𝕜 (fun i : ι ↦ lp.single p i (1 : 𝕜)) := by
-  apply LinearIndependent.of_comp (lpSubmodule 𝕜 (fun _ : ι ↦ 𝕜) p).subtype
-  have hcoe : (lpSubmodule 𝕜 (fun _ : ι ↦ 𝕜) p).subtype ∘
+  apply LinearIndependent.of_comp (FunLike.coeLinearMap 𝕜 (lp (fun _ : ι ↦ 𝕜) p))
+  have hcoe : FunLike.coeLinearMap 𝕜 (lp (fun _ : ι ↦ 𝕜) p) ∘
       (fun i : ι ↦ lp.single p i (1 : 𝕜)) = fun i ↦ Pi.single i (1 : 𝕜) := by
     funext i
     exact lp.coeFn_single p i 1
@@ -275,7 +347,7 @@ theorem apply_eq_zero_of_mem_span_single {κ : Type*} (f : κ → ι) {v : ∀ j
 theorem sum_single_apply_of_injOn_of_mem {κ : Type*} {s : Finset κ} {g : κ → ι}
     {v : ∀ i, E (g i)} {j : κ} (hg : Set.InjOn g s) (hj : j ∈ s) :
     (∑ i ∈ s, lp.single p (g i) (v i)) (g j) = v j := by
-  rw [lp.coeFn_sum, Finset.sum_apply, Finset.sum_eq_single j
+  rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single j
     (fun i hi hne ↦ lp.single_apply_ne p (g i) (v i) fun h ↦ hne (hg hi hj h.symm))
     (fun h ↦ absurd hj h), lp.single_apply_self]
 
@@ -284,8 +356,79 @@ coordinate `k` not equal to `g i` for any `i ∈ s` returns `0`. -/
 theorem sum_single_apply_eq_zero_of_forall_ne {κ : Type*} {s : Finset κ} {g : κ → ι}
     {v : ∀ i, E (g i)} {k : ι} (hk : ∀ i ∈ s, k ≠ g i) :
     (∑ i ∈ s, lp.single p (g i) (v i)) k = 0 := by
-  rw [lp.coeFn_sum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   exact Finset.sum_eq_zero fun i hi ↦ lp.single_apply_ne p (g i) (v i) (hk i hi)
+
+/-- The norm of a finite sum of coordinate vectors at distinct indices is the `ℓᵖ` norm of
+their values, even when the sum is indexed by a different type. -/
+theorem norm_sum_single_of_injOn {κ : Type*} {s : Finset κ} {g : κ → ι}
+    (hp : 0 < p.toReal) (hg : Set.InjOn g s) (v : ∀ i, E (g i)) :
+    ‖∑ i ∈ s, lp.single p (g i) (v i)‖ ^ p.toReal = ∑ i ∈ s, ‖v i‖ ^ p.toReal := by
+  classical
+  rw [lp.norm_rpow_eq_tsum hp]
+  calc
+    ∑' k, ‖(∑ i ∈ s, lp.single p (g i) (v i)) k‖ ^ p.toReal =
+        ∑ k ∈ s.image g, ‖(∑ i ∈ s, lp.single p (g i) (v i)) k‖ ^ p.toReal := by
+      apply tsum_eq_sum
+      intro k hk
+      rw [sum_single_apply_eq_zero_of_forall_ne (by simpa [eq_comm] using hk)]
+      simp [Real.zero_rpow hp.ne']
+    _ = ∑ i ∈ s, ‖v i‖ ^ p.toReal := by
+      rw [Finset.sum_image hg]
+      exact Finset.sum_congr rfl fun i hi ↦ by
+        rw [sum_single_apply_of_injOn_of_mem hg hi]
+
+/-- The `p`-th power of the extended norm of a finite sum of coordinate vectors at distinct
+indices is the sum of the `p`-th powers of the extended norms of their values, even when the sum is
+indexed by a different type. -/
+theorem enorm_sum_single_of_injOn [Fact (1 ≤ p)] {κ : Type*} {s : Finset κ} {g : κ → ι}
+    (hp : 0 < p.toReal) (hg : Set.InjOn g s) (v : ∀ i, E (g i)) :
+    ‖∑ i ∈ s, lp.single p (g i) (v i)‖ₑ ^ p.toReal = ∑ i ∈ s, ‖v i‖ₑ ^ p.toReal := by
+  rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
+    norm_sum_single_of_injOn hp hg, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+  simp_rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le, ofReal_norm]
+
+/-- The support of a finite sum of single-coordinate vectors is contained in the image of its
+indexing finset. -/
+theorem support_sum_single_subset {κ : Type*} {s : Finset κ} {g : κ → ι}
+    {v : ∀ i, E (g i)} :
+    {k | (∑ i ∈ s, lp.single p (g i) (v i)) k ≠ 0} ⊆ Set.image g (s : Set κ) := by
+  intro k hk
+  by_contra h
+  apply hk
+  apply sum_single_apply_eq_zero_of_forall_ne
+  intro i hi hki
+  exact h ⟨i, hi, hki.symm⟩
+
+/-- For `0 < p < ∞` and distinct indices `i ≠ j`, the `ℓᵖ` norm of the difference of two
+single-coordinate vectors is `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)`. -/
+theorem norm_single_sub_single_of_ne (hp : 0 < p.toReal) {i j : ι} (hij : i ≠ j)
+    (x : E i) (y : E j) :
+    ‖lp.single p i x - lp.single p j y‖ = (‖x‖ ^ p.toReal + ‖y‖ ^ p.toReal) ^ (1 / p.toReal) := by
+  let f : ∀ k, E k := Pi.single i x + Pi.single j (-y)
+  have hsum : ∑ k ∈ ({i, j} : Finset ι), lp.single p k (f k) =
+      lp.single p i x - lp.single p j y := by
+    rw [Finset.sum_pair hij, sub_eq_add_neg, ← lp.single_neg]
+    simp [f, hij, hij.symm]
+  rw [one_div, Real.eq_rpow_inv (lp.norm_nonneg' _) (by positivity) hp.ne', ← hsum,
+    lp.norm_sum_single hp, Finset.sum_pair hij]
+  simp [f, hij, hij.symm]
+
+/-- For `1 ≤ p < ∞` and distinct indices `i ≠ j`, the distance between `lp.single p i x` and
+`lp.single p j y` is `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)`. -/
+theorem dist_single_single_of_ne [Fact (1 ≤ p)] (hp : p ≠ ∞) {i j : ι}
+    (hij : i ≠ j) (x : E i) (y : E j) :
+    dist (lp.single p i x) (lp.single p j y) =
+      (‖x‖ ^ p.toReal + ‖y‖ ^ p.toReal) ^ (1 / p.toReal) := by
+  have hp₀ : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
+  rw [dist_eq_norm, norm_single_sub_single_of_ne hp₀ hij]
+
+/-- Distinct unit coordinate vectors in `ℓ²(ι, G)` sit at pairwise distance `√2`. -/
+theorem dist_single_one_eq_sqrt_two {G : Type*} [NormedAddCommGroup G] [One G] [NormOneClass G]
+    {i j : ι} (hij : i ≠ j) :
+    dist (lp.single (E := fun _ : ι ↦ G) 2 i 1) (lp.single 2 j 1) = √2 := by
+  rw [dist_single_single_of_ne (by simp) hij, Real.sqrt_eq_rpow]
+  norm_num
 
 omit [DecidableEq ι] in
 /-- For an infinite index type, the scalar sequence space `lp` is not a finite module. -/
@@ -338,7 +481,7 @@ theorem enorm_sum_single [DecidableEq ι] (f : ∀ i, E i) (s : Finset ι) :
 outside `s`. -/
 theorem sub_sum_single_apply [DecidableEq ι] (v : lp E p) (s : Finset ι) (j : ι) :
     (v - ∑ i ∈ s, lp.single p i (v i)) j = if j ∈ s then 0 else v j := by
-  simp only [lp.coeFn_sub, lp.coeFn_sum, lp.coeFn_single, Pi.sub_apply, Finset.sum_apply,
+  simp only [FunLike.coe_sub, FunLike.coe_sum, lp.coeFn_single, Pi.sub_apply, Finset.sum_apply,
     Finset.sum_pi_single]
   split_ifs <;> simp
 
@@ -357,6 +500,38 @@ theorem norm_sub_sum_single_le [DecidableEq ι] (v : lp E p) (s : Finset ι) :
   · refine lp.norm_mono hp fun j ↦ ?_
     rw [sub_sum_single_apply]
     split_ifs <;> simp
+
+/-- A bounded family whose coordinate norms tend to `0` along the cofinite filter is the sum in
+`lp E ∞` of its coordinates, each placed at its index. -/
+theorem hasSum_single_of_tendsto_cofinite [DecidableEq ι] {a : lp E ∞}
+    (ha : Tendsto (fun i ↦ ‖a i‖) cofinite (𝓝 0)) :
+    HasSum (fun i ↦ lp.single ∞ i (a i)) a := by
+  refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
+  have hfin := ha.eventually (gt_mem_nhds (half_pos hε))
+  refine ⟨(eventually_cofinite.1 hfin).toFinset, fun s hs ↦ ?_⟩
+  rw [dist_comm, dist_eq_norm]
+  refine (lp.norm_le_of_forall_le (half_pos hε).le fun j ↦ ?_).trans_lt (half_lt_self hε)
+  rw [sub_sum_single_apply]
+  split_ifs with hj
+  · simpa using (half_pos hε).le
+  · have hj' : ‖a j‖ < ε / 2 := by
+      by_contra h
+      exact hj (hs (by simpa using h))
+    exact hj'.le
+
+variable (p) in
+/-- The family supported at `i` with value `star a` is the adjoint of the one with value `a`. -/
+@[simp]
+theorem single_star [DecidableEq ι] [∀ i, StarAddMonoid (E i)] [∀ i, NormedStarGroup (E i)]
+    (i : ι) (a : E i) : lp.single p i (star a) = star (lp.single p i a) :=
+  lp.ext <| funext fun j ↦ by simp [Pi.single_star]
+
+/-- The family supported at `i` with value `a * b` is the product of those with values `a` and
+`b`. -/
+@[simp]
+theorem single_mul [DecidableEq ι] {A : ι → Type*} [∀ i, NonUnitalNormedRing (A i)] (i : ι)
+    (a b : A i) : lp.single ∞ i (a * b) = lp.single ∞ i a * lp.single ∞ i b :=
+  lp.ext <| by simp [lp.coeFn_single, Pi.single_mul]
 
 section Operator
 
@@ -400,6 +575,16 @@ end Operator
 
 section Density
 
+/-- Finitely supported families are dense in `lp E p` for `1 ≤ p < ∞`. -/
+theorem dense_setOf_finite_support {ι : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) :
+    Dense {f : lp E p | Set.Finite {i | f i ≠ 0}} := by
+  classical
+  intro f
+  refine mem_closure_of_tendsto (lp.hasSum_single hp f) (Eventually.of_forall fun s ↦ ?_)
+  rw [Set.mem_ofPred_eq]
+  exact (s.finite_toSet.image id).subset (support_sum_single_subset (g := id))
+
 variable {ι 𝕜 : Type*} {E : ι → Type*} [NontriviallyNormedField 𝕜]
   [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -423,31 +608,119 @@ theorem tendsto_apply_of_tendsto_apply_single [DecidableEq ι] {Z : Type*}
 
 end Density
 
+section Nontrivial
+
+variable {ι : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)] {p : ℝ≥0∞}
+
+/-- The single-coordinate embedding `lp.single p i` is injective at every exponent. -/
+theorem single_injective [DecidableEq ι] (p : ℝ≥0∞) (i : ι) :
+    Function.Injective (lp.single (E := E) p i) :=
+  fun _ _ hab => by simpa only [lp.single_apply_self] using congr($hab i)
+
+/-- `lp E p` is nontrivial whenever at least one summand `E i` is nontrivial. -/
+theorem nontrivial_at (i : ι) [Nontrivial (E i)] : Nontrivial (lp E p) := by
+  classical
+  exact (single_injective p i).nontrivial
+
+/-- `lp E p` is nontrivial if and only if at least one summand `E i` is nontrivial. -/
+theorem nontrivial_iff : Nontrivial (lp E p) ↔ ∃ i, Nontrivial (E i) := by
+  refine ⟨fun ⟨x, y, hxy⟩ => ?_, fun ⟨i, _⟩ => nontrivial_at i⟩
+  by_contra! h
+  exact hxy (lp.ext (funext fun i => (h i).elim (x i) (y i)))
+
+/-- `lp E p` is nontrivial when `ι` is inhabited and `E default` is nontrivial. -/
+instance instNontrivial [Inhabited ι] [Nontrivial (E default)] : Nontrivial (lp E p) :=
+  nontrivial_at default
+
+/-- `lp E p` is nontrivial when `ι` is nonempty and every summand `E i` is nontrivial. -/
+instance instNontrivialOfNonempty [Nonempty ι] [∀ i, Nontrivial (E i)] : Nontrivial (lp E p) :=
+  ‹Nonempty ι›.elim fun i => nontrivial_at i
+
+end Nontrivial
+
 /-- For `p ≠ ∞`, every vector of `lp E p` vanishes outside a countable set of indices. -/
 theorem countable_dsupport (hp : p ≠ ∞) (f : lp E p) : {i | f i ≠ 0}.Countable :=
   (lp.memℓp f).countable_dsupport hp
+
+section Separability
+
+/-- Each coordinate fibre of a separable `lp E p` space (`1 ≤ p ≤ ∞`) is separable, since it embeds
+isometrically via `lp.single p i`. -/
+theorem separableSpace_apply_of_separableSpace [Fact (1 ≤ p)]
+    [TopologicalSpace.SeparableSpace (lp E p)] (i : ι) :
+    TopologicalSpace.SeparableSpace (E i) := by
+  classical
+  have := UniformSpace.secondCountable_of_separable (lp E p)
+  have := (lp.isometry_single (E := E) (p := p) i).isEmbedding.secondCountableTopology
+  infer_instance
+
+/-- If `lp E p` (`1 ≤ p ≤ ∞`) is separable, at most countably many fibres `E i` are nontrivial. -/
+theorem countable_nontrivial_of_separableSpace [Fact (1 ≤ p)]
+    [TopologicalSpace.SeparableSpace (lp E p)] :
+    {i | Nontrivial (E i)}.Countable := by
+  classical
+  let v : ∀ i, E i := fun i ↦ if h : ∃ x : E i, x ≠ 0 then h.choose else 0
+  have hv {i : ι} (hi : Nontrivial (E i)) : v i ≠ 0 := by
+    have hex : ∃ x : E i, x ≠ 0 := exists_ne 0
+    simpa only [v, dite_eq_left hex] using hex.choose_spec
+  have hd : {i | Nontrivial (E i)}.PairwiseDisjoint
+      fun i : ι ↦ Metric.ball (lp.single p i (v i)) (‖v i‖ / 2) := by
+    intro i _ j _ hij
+    refine Metric.ball_disjoint_ball ?_
+    have hi' := (lp.lipschitzWith_one_eval p i).dist_le_mul
+      (lp.single p i (v i)) (lp.single p j (v j))
+    have hj' := (lp.lipschitzWith_one_eval p j).dist_le_mul
+      (lp.single p i (v i)) (lp.single p j (v j))
+    simp only [NNReal.coe_one, one_mul, lp.single_apply, Pi.single_eq_same,
+      Pi.single_eq_of_ne hij, Pi.single_eq_of_ne' hij, dist_zero_right, dist_zero_left] at hi' hj'
+    linarith
+  exact hd.countable_of_isOpen (fun _ _ ↦ Metric.isOpen_ball)
+    fun i hi ↦ ⟨_, Metric.mem_ball_self (half_pos (norm_pos_iff.2 (hv hi)))⟩
 
 variable (E p) in
 /-- If `lp E p` (`1 ≤ p`) is separable and every fibre `E i` is nontrivial, then the index type `ι`
 is countable. -/
 theorem countable_of_separableSpace [∀ i, Nontrivial (E i)] [Fact (1 ≤ p)]
-    [TopologicalSpace.SeparableSpace (lp E p)] : Countable ι := by
+    [TopologicalSpace.SeparableSpace (lp E p)] : Countable ι :=
+  Set.countable_univ_iff.mp <|
+    (countable_nontrivial_of_separableSpace (E := E) (p := p)).mono
+      fun i _ ↦ (inferInstance : Nontrivial (E i))
+
+/-- For a finite exponent `1 ≤ p < ∞`, `lp E p` is separable when every fibre `E i` is separable
+and at most countably many fibres are nontrivial. -/
+theorem separableSpace_of_countable_nontrivial [∀ i, TopologicalSpace.SeparableSpace (E i)]
+    [Fact (1 ≤ p)] (hc : {i | Nontrivial (E i)}.Countable) (hp : p ≠ ∞) :
+    TopologicalSpace.SeparableSpace (lp E p) := by
   classical
-  let v : ∀ i, E i := fun i ↦ (exists_ne (0 : E i)).choose
-  have hv (i : ι) : v i ≠ 0 := (exists_ne (0 : E i)).choose_spec
-  have hd : Pairwise (Function.onFun Disjoint
-      fun i : ι ↦ Metric.ball (lp.single p i (v i)) (‖v i‖ / 2)) := by
-    intro i j hij
-    refine Metric.ball_disjoint_ball ?_
-    have hi := (lp.lipschitzWith_one_eval p i).dist_le_mul
-      (lp.single p i (v i)) (lp.single p j (v j))
-    have hj := (lp.lipschitzWith_one_eval p j).dist_le_mul
-      (lp.single p i (v i)) (lp.single p j (v j))
-    simp only [NNReal.coe_one, one_mul, lp.single_apply, Pi.single_eq_same,
-      Pi.single_eq_of_ne hij, Pi.single_eq_of_ne' hij, dist_zero_right, dist_zero_left] at hi hj
-    linarith
-  exact hd.countable_of_isOpen_disjoint (fun _ ↦ Metric.isOpen_ball)
-    (fun i ↦ ⟨_, Metric.mem_ball_self (half_pos (norm_pos_iff.2 (hv i)))⟩)
+  have := hc.to_subtype
+  set S : Set (lp E p) := ⋃ i : {i // Nontrivial (E i)}, Set.range (lp.single p i.val)
+  have hS : TopologicalSpace.IsSeparable S :=
+    .iUnion fun i ↦ TopologicalSpace.isSeparable_range (lp.isometry_single i.val).continuous
+  rw [← TopologicalSpace.isSeparable_univ_iff]
+  -- Every element is the limit of the finite sums of its coordinate vectors, whose nonzero terms
+  -- lie in the additive span of `S`.
+  refine (hS.span (R := ℕ)).closure.mono fun f _ ↦
+    mem_closure_of_tendsto (lp.hasSum_single hp f) (Filter.Eventually.of_forall fun s ↦ ?_)
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  by_cases hfi : f i = 0
+  · simp [hfi]
+  · exact Submodule.subset_span (Set.mem_iUnion.2 ⟨⟨i, ⟨⟨f i, 0, hfi⟩⟩⟩, f i, rfl⟩)
+
+/-- For a finite exponent and a countable index type, `lp E p` is separable when every `E i` is.
+-/
+theorem separableSpace [Countable ι] [∀ i, TopologicalSpace.SeparableSpace (E i)]
+    [Fact (1 ≤ p)] (hp : p ≠ ⊤) : TopologicalSpace.SeparableSpace (lp E p) :=
+  separableSpace_of_countable_nontrivial (Set.to_countable _) hp
+
+/-- **Separability of `lp E p` (`1 ≤ p < ∞`).** For a finite exponent `1 ≤ p < ∞`, `lp E p` is
+separable if and only if every coordinate fibre `E i` is separable and `{i | Nontrivial (E i)}` is
+countable. -/
+theorem separableSpace_iff [Fact (1 ≤ p)] (hp : p ≠ ∞) :
+    TopologicalSpace.SeparableSpace (lp E p) ↔
+      (∀ i, TopologicalSpace.SeparableSpace (E i)) ∧ {i | Nontrivial (E i)}.Countable :=
+  ⟨fun _ ↦ ⟨separableSpace_apply_of_separableSpace (p := p),
+      countable_nontrivial_of_separableSpace (p := p)⟩,
+    fun ⟨_, hc⟩ ↦ separableSpace_of_countable_nontrivial hc hp⟩
 
 /-- For `1 ≤ p < ∞` and nontrivial separable fibres `E i`, `lp E p` is separable if and only if the
 index type `ι` is countable. -/
@@ -455,6 +728,44 @@ theorem separableSpace_iff_countable [∀ i, Nontrivial (E i)]
     [∀ i, TopologicalSpace.SeparableSpace (E i)] [Fact (1 ≤ p)] (hp : p ≠ ∞) :
     TopologicalSpace.SeparableSpace (lp E p) ↔ Countable ι :=
   ⟨fun _ ↦ countable_of_separableSpace E p, fun _ ↦ separableSpace hp⟩
+
+/-- Over an uncountable index type with nontrivial fibres `E i`, `lp E p` (`1 ≤ p ≤ ∞`) is not
+separable. -/
+theorem not_separableSpace_of_not_countable [∀ i, Nontrivial (E i)] [Fact (1 ≤ p)]
+    (hι : ¬ Countable ι) : ¬ TopologicalSpace.SeparableSpace (lp E p) :=
+  fun _ ↦ hι (countable_of_separableSpace E p)
+
+/-- Over a nondegenerate closed real interval `[a, b]` (`a < b`) with nontrivial fibres `E i`,
+`lp E p` (`1 ≤ p ≤ ∞`) is not separable; in particular `ℓ²([0, 1], 𝕜)` is not separable. -/
+theorem not_separableSpace_Icc {a b : ℝ} {E : Set.Icc a b → Type*}
+    [∀ i, NormedAddCommGroup (E i)] [∀ i, Nontrivial (E i)] [Fact (1 ≤ p)] (hab : a < b) :
+    ¬ TopologicalSpace.SeparableSpace (lp E p) :=
+  not_separableSpace_of_not_countable fun hc ↦
+    hab.not_ge (Cardinal.Real.Icc_countable_iff.mp (Set.countable_coe_iff.mp hc))
+
+end Separability
+
+/-- For an element `ζ` of an iterated `ℓᵖ` space (`1 ≤ p` and `0 < p.toReal`), the `p`-th powers of
+the coordinate norms `‖ζ x.1 x.2‖ ^ p.toReal` are summable over `ι₁ × ι₂`. -/
+theorem summable_norm_rpow_prod {ι₁ ι₂ : Type*} {G : ι₁ → ι₂ → Type*}
+    [∀ i j, NormedAddCommGroup (G i j)] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 0 < p.toReal)
+    (ζ : lp (fun i ↦ lp (G i) p) p) :
+    Summable fun x : ι₁ × ι₂ ↦ ‖ζ x.1 x.2‖ ^ p.toReal :=
+  (summable_prod_of_nonneg fun _ ↦ by positivity).2
+    ⟨fun i ↦ (lp.memℓp (ζ i)).summable hp, ((lp.memℓp ζ).summable hp).congr fun i ↦ by
+      simpa using (lp.hasSum_norm hp (ζ i)).tsum_eq.symm⟩
+
+/-- An element `ζ` of an iterated `ℓᵖ` space (`1 ≤ p`) lies in `ℓᵖ` on `ι₁ × ι₂`. -/
+theorem memℓp_prod {ι₁ ι₂ : Type*} {G : ι₁ → ι₂ → Type*} [∀ i j, NormedAddCommGroup (G i j)]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (ζ : lp (fun i ↦ lp (G i) p) p) :
+    Memℓp (fun x : ι₁ × ι₂ ↦ ζ x.1 x.2) p := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · refine memℓp_infty ⟨‖ζ‖, ?_⟩
+    rintro _ ⟨⟨i, j⟩, rfl⟩
+    exact (lp.norm_apply_le_norm ENNReal.top_ne_zero (ζ i) j).trans
+      (lp.norm_apply_le_norm ENNReal.top_ne_zero ζ i)
+  · exact memℓp_gen <| lp.summable_norm_rpow_prod
+      (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp) ζ
 
 end lp
 
@@ -493,6 +804,26 @@ theorem Memℓp.of_norm_le_geometric {f : ∀ i, E i} (hr0 : 0 ≤ r) (hr1 : r <
   · exact (hgeom 1 (by simp)).of_exponent_ge le_top
   · exact hgeom p (ENNReal.toReal_pos hp hptop)
 
+/-- A two-sided sequence whose terms are bounded by `C r^{|i|}` with `0 ≤ r < 1` lies in every
+`ℓᵖ` with `p ≠ 0`. -/
+theorem Memℓp.of_norm_le_geometric_natAbs {G : ℤ → Type*} [∀ i, NormedAddCommGroup (G i)]
+    {f : ∀ i, G i} (hr0 : 0 ≤ r) (hr1 : r < 1) (hf : ∀ i, ‖f i‖ ≤ C * r ^ i.natAbs)
+    (hp : p ≠ 0) : Memℓp f p := by
+  -- Each half of the sequence is dominated by the geometric sequence `C rⁱ`.
+  have hnat := Memℓp.of_norm_le_geometric (f := fun i : ℕ ↦ f i) hr0 hr1 (fun i ↦ hf i) hp
+  have hneg := Memℓp.of_norm_le_geometric (f := fun i : ℕ ↦ f (-i)) hr0 hr1
+    (fun i ↦ (hf (-i)).trans_eq (by rw [Int.natAbs_neg, Int.natAbs_natCast])) hp
+  rcases p.trichotomy with rfl | rfl | hp'
+  · exact absurd rfl hp
+  · obtain ⟨A, hA⟩ := memℓp_infty_iff.1 hnat
+    obtain ⟨B, hB⟩ := memℓp_infty_iff.1 hneg
+    refine memℓp_infty ⟨max A B, ?_⟩
+    rintro _ ⟨i, rfl⟩
+    obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg i
+    · exact le_max_of_le_left (hA ⟨n, rfl⟩)
+    · exact le_max_of_le_right (hB ⟨n, rfl⟩)
+  · exact memℓp_gen (Summable.of_nat_of_neg (hnat.summable hp') (hneg.summable hp'))
+
 /-- For `1 ≤ p`, a sequence in `ℓᵖ` whose terms are bounded by a geometric sequence `C rⁱ` with
 `0 ≤ r < 1` has `ℓᵖ` norm at most `C (1 - r)⁻¹`. -/
 theorem lp.norm_le_of_norm_le_geometric [Fact (1 ≤ p)] {f : lp E p} (hr0 : 0 ≤ r) (hr1 : r < 1)
@@ -510,11 +841,7 @@ theorem lp.exists_linearIndependent {𝕜 E : Type*} [NontriviallyNormedField �
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {p : ℝ≥0∞} (hp : p ≠ 0)
     (hE : ¬ FiniteDimensional 𝕜 E) : ∃ ξ : ℓ^p(ℕ, E), LinearIndependent 𝕜 fun n ↦ ξ n := by
   -- An infinite linearly independent sequence `v`, taken from a basis of `E`.
-  let b := Module.Basis.ofVectorSpace 𝕜 E
-  have : Infinite (Module.Basis.ofVectorSpaceIndex 𝕜 E) :=
-    not_finite_iff_infinite.1 fun _ ↦ hE (.of_basis b)
-  obtain ⟨v, hv⟩ : ∃ v : ℕ → E, LinearIndependent 𝕜 v :=
-    ⟨_, b.linearIndependent.comp _ (Infinite.natEmbedding _).injective⟩
+  obtain ⟨v, hv⟩ := Module.exists_linearIndependent_nat_of_not_finite hE
   -- Rescaled to norms below `2⁻ⁿ`, it lies in `ℓᵖ`.
   choose c hc0 hc using fun n ↦ NormedField.exists_norm_lt 𝕜
     (div_pos (pow_pos (by norm_num : (0 : ℝ) < 2⁻¹) n) (norm_pos_iff.2 (hv.ne_zero n)))
@@ -559,6 +886,13 @@ theorem memℓp_pow_iff {R : Type*} [NormedRing R] [NormOneClass R] [NormMulClas
 theorem memℓp_const_mul_pow_iff {𝕜 : Type*} [NormedDivisionRing 𝕜] {C r : 𝕜} (hC : C ≠ 0)
     (hp : p ≠ 0) : Memℓp (fun i : ℕ ↦ C * r ^ i) p ↔ ‖r‖ < 1 ∨ ‖r‖ = 1 ∧ p = ∞ :=
   (hC.isUnit.memℓp_smul_iff (f := fun i : ℕ ↦ r ^ i)).trans (memℓp_pow_iff hp)
+
+/-- **Nonzero multiples of dyadic geometric sequences in `ℓᵖ`.** For real `C ≠ 0` and `p ≠ 0`, the
+sequence `C (2ᵗ)ⁱ` lies in `ℓᵖ` exactly when `t < 0`, or when `t = 0` and `p = ∞`. -/
+theorem memℓp_const_mul_two_rpow_pow_iff {t : ℝ} (hC : C ≠ 0) (hp : p ≠ 0) :
+    Memℓp (fun i : ℕ ↦ C * ((2 : ℝ) ^ t) ^ i) p ↔ t < 0 ∨ t = 0 ∧ p = ∞ := by
+  rw [memℓp_const_mul_pow_iff hC hp, Real.norm_of_nonneg (by positivity), ← Real.rpow_zero 2,
+    Real.rpow_lt_rpow_left_iff one_lt_two, Real.rpow_right_inj two_pos (by norm_num)]
 
 end TauCeti
 

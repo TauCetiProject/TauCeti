@@ -12,25 +12,18 @@ public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 # Minimal polynomials of Eisenstein roots
 
 An Eisenstein polynomial with unit leading coefficient over an integrally closed domain is
-associated to the minimal polynomial of any of its roots in a torsion-free domain algebra. Over a
-local ring, every polynomial that is Eisenstein at the maximal ideal has unit leading coefficient.
+associated to the minimal polynomial of any of its roots in a torsion-free domain algebra.
 
 ## Main results
 
-* `Polynomial.IsEisensteinAt.isUnit_leadingCoeff`: over a local ring, a polynomial that is
-  Eisenstein at the maximal ideal has unit leading coefficient.
-* `Polynomial.IsEisensteinAt.associated_minpoly` identifies the minimal polynomial up to a unit.
+* `Polynomial.IsEisensteinAt.associated_minpoly` and
+  `Polynomial.IsEisensteinAt.associated_map_minpoly_of_isFractionRing` identify the minimal
+  polynomial up to a unit, over the domain and over its fraction field, respectively.
 -/
 
 public section
 
 namespace Polynomial.IsEisensteinAt
-
-/-- Over a local ring, a polynomial that is Eisenstein at the maximal ideal has unit leading
-coefficient. -/
-theorem isUnit_leadingCoeff {R : Type*} [CommSemiring R] [IsLocalRing R] {f : R[X]}
-    (hf : f.IsEisensteinAt (IsLocalRing.maximalIdeal R)) : IsUnit f.leadingCoeff :=
-  IsLocalRing.notMem_maximalIdeal.mp hf.leading
 
 variable {R S : Type*} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
   [CommRing S] [IsDomain S] [Algebra R S] [Module.IsTorsionFree R S]
@@ -50,5 +43,19 @@ theorem associated_minpoly {𝓟 : Ideal R} [𝓟.IsPrime] {f : R[X]} {ξ : S}
   have hξ : IsIntegral R ξ :=
     (minpoly.IsIntegrallyClosed.isIntegral_iff_isUnit_leadingCoeff hfirr haeval).2 hlc
   exact (minpoly.irreducible hξ).associated_of_dvd hfirr (minpoly.isIntegrallyClosed_dvd hξ haeval)
+
+/-- Over the fraction field of an integrally closed domain, the image of an Eisenstein polynomial
+with unit leading coefficient is associated to the minimal polynomial of its integral root. -/
+theorem associated_map_minpoly_of_isFractionRing {K L : Type*} [Field K] [Algebra R K]
+    [IsFractionRing R K] [CommRing L] [Nontrivial L] [Algebra R L] [Algebra S L] [Algebra K L]
+    [IsScalarTower R K L] [IsScalarTower R S L] {𝓟 : Ideal R} [𝓟.IsPrime] {f : R[X]} {ξ : S}
+    (hf : f.IsEisensteinAt 𝓟) (hlc : IsUnit f.leadingCoeff)
+    (hroot : (f.map (algebraMap R S)).IsRoot ξ) :
+    Associated (minpoly K (algebraMap S L ξ)) (f.map (algebraMap R K)) := by
+  have hassoc := hf.associated_minpoly hlc hroot
+  have hξ := minpoly.ne_zero_iff.mp
+    (hassoc.ne_zero_iff.mpr (leadingCoeff_ne_zero.mp hlc.ne_zero))
+  rw [minpoly.isIntegrallyClosed_eq_field_fractions K L hξ]
+  exact associated_map_map (algebraMap R K) hassoc
 
 end Polynomial.IsEisensteinAt

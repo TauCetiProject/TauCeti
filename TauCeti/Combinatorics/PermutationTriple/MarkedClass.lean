@@ -51,7 +51,7 @@ theorem forget_stabilizerEquiv (i : Fin n)
     (q : MulAction.orbitRel.Quotient (MulAction.stabilizer (Perm (Fin n)) i)
       (ConnectedTriple n)) :
     (stabilizerEquiv i q).forget = ConnectedIsoClass.ofStabilizerOrbit i q := by
-  induction q using Quotient.inductionOn'
+  induction q using Quotient.inductionOn
   simp
 
 end MarkedIsoClass

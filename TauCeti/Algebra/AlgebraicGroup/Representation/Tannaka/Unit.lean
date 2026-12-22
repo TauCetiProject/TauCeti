@@ -101,7 +101,7 @@ private theorem map_regularUnitHom_ε_one
       FGComoduleCat.scalarExtensionFunctor_map]
     simp only [FGComoduleCat.of_obj, Category.assoc, eqToHom_trans, eqToHom_refl,
       Category.comp_id, eqToHom_trans_assoc, Category.id_comp, SemimoduleCat.hom_comp,
-      ConcreteCategory.hom_ofHom, LinearMap.coe_comp, LinearEquiv.coe_coe,
+      ConcreteCategory.hom_ofHom, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       Function.comp_apply]
     change (regularUnitHom k H N hOne).hom.toLinearMap.baseChange A
       ((1 : A) ⊗ₜ[k] (1 : k)) = _

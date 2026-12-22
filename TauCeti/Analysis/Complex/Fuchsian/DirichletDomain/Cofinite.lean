@@ -95,6 +95,7 @@ the side pairing is concerned, which requires `p` to have trivial stabilizer.
 public section
 
 open MeasureTheory MulAction Set UpperHalfPlane TauCeti TauCeti.UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open Matrix.ProjectiveSpecialLinearGroup
 open scoped MatrixGroups OnePoint Pointwise Real
 
@@ -248,9 +249,7 @@ theorem isCofinite_iff_exists_convexPolygon_carrier_eq_dirichletDomain [Discrete
       (ne_top_of_le_ne_top (b := volume (dirichletDomain Γ p)) ?_ ?_)
     · rw [← hP, ConvexPolygon.volume_carrier]
       exact ENNReal.ofReal_ne_top
-    · calc volume s = volume (⋃ g : Γ, g • dirichletDomain Γ p ∩ s) := by
-            rw [← iUnion_inter, iUnion_smul_dirichletDomain, univ_inter]
-        _ ≤ ∑' g : Γ, volume (g • dirichletDomain Γ p ∩ s) := measure_iUnion_le _
-        _ = volume (dirichletDomain Γ p) := (hs.measure_eq_tsum _).symm
+    · exact hs.measure_le_of_subset_iUnion_smul <| by
+        rw [iUnion_smul_dirichletDomain]; exact subset_univ s
 
 end Subgroup

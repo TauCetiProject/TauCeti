@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # The Picard scheme
@@ -135,8 +138,7 @@ written multiplicatively. -/
 def picardSchemeMulRepresentableBy [HasPicardScheme f] :
     (((relativePicardFppfSheaf f).obj ⋙ AddCommGrpCat.toCommGrp) ⋙
       forget CommGrpCat).RepresentableBy (picardScheme f) :=
-  (picardSchemeRepresentableBy f).ofIso
-    (NatIso.ofComponents (fun _ ↦ Equiv.toIso Multiplicative.ofAdd) fun _ ↦ rfl)
+  (picardSchemeRepresentableBy f).toMultiplicative
 
 /-- The commutative group object structure on `picardScheme f` transported from the relative
 Picard fppf sheaf written multiplicatively. -/
@@ -158,7 +160,7 @@ theorem picardSchemeMulRepresentableBy_homEquiv' [HasPicardScheme f] {T : Over S
     (φ : T ⟶ picardScheme f) :
     (picardSchemeMulRepresentableBy f).homEquiv' φ =
       Multiplicative.ofAdd ((picardSchemeRepresentableBy f).homEquiv φ) :=
-  (rfl)
+  (picardSchemeRepresentableBy f).toMultiplicative_homEquiv' φ
 
 /-- The unit section of the Picard scheme is the morphism representing the unit of the sheaf,
 as defined by Mathlib's `MonObj.ofRepresentableBy`. -/
@@ -201,6 +203,20 @@ theorem picardSchemeRepresentableBy_homEquiv_mul [HasPicardScheme f] {T : Over S
   -- carrier of `Multiplicative` of the sections over `T` is written.
   rfl
 
+/-- A morphism into the Picard scheme is a monoid homomorphism if its class sends the
+universal product to the sum of the two projection classes. The group structure on the
+Picard scheme then gives preservation of the unit. -/
+theorem isMonHom_of_picardScheme_homEquiv [HasPicardScheme f] {G : Over S} [MonObj G]
+    (g : G ⟶ picardScheme f)
+    (hmul : (picardSchemeRepresentableBy f).homEquiv (μ[G] ≫ g) =
+      (picardSchemeRepresentableBy f).homEquiv (fst G G ≫ g) +
+        (picardSchemeRepresentableBy f).homEquiv (snd G G ≫ g)) :
+    IsMonHom g := by
+  apply (isMonHom_iff_mul_hom g).2
+  apply (picardSchemeRepresentableBy f).homEquiv.injective
+  rw [← lift_fst_comp_snd_comp, ← Hom.mul_def, picardSchemeRepresentableBy_homEquiv_mul]
+  exact hmul
+
 /-- Morphisms to the Picard scheme form a group isomorphic to the group of sections of the
 relative Picard fppf sheaf, written multiplicatively. -/
 def picardSchemeHomMulEquiv [HasPicardScheme f] (T : Over S) :
@@ -214,6 +230,14 @@ theorem picardSchemeRepresentableBy_homEquiv_inv [HasPicardScheme f] {T : Over S
     (φ : T ⟶ picardScheme f) :
     (picardSchemeRepresentableBy f).homEquiv φ⁻¹ = -(picardSchemeRepresentableBy f).homEquiv φ :=
   congrArg Multiplicative.toAdd (map_inv (picardSchemeHomMulEquiv f T) φ)
+
+/-- The quotient of two sections of the Picard scheme corresponds to the difference of their
+classes. -/
+theorem picardSchemeRepresentableBy_homEquiv_div [HasPicardScheme f] {T : Over S}
+    (φ ψ : T ⟶ picardScheme f) :
+    (picardSchemeRepresentableBy f).homEquiv (φ / ψ) =
+      (picardSchemeRepresentableBy f).homEquiv φ - (picardSchemeRepresentableBy f).homEquiv ψ :=
+  congrArg Multiplicative.toAdd (map_div (picardSchemeHomMulEquiv f T) φ ψ)
 
 /-- The representing isomorphism sends the unit section to the trivial class. -/
 theorem picardSchemeIso_hom_app_one [HasPicardScheme f] (T : Over S) :
@@ -243,6 +267,21 @@ def picardSchemeBaseChangeRepresentableBy [HasPicardScheme f] :
       Functor.isoWhiskerRight
         ((sheafToPresheaf _ _).mapIso (relativePicardFppfSheafBaseChangeIso f g)).symm _)
 
+/-- The base-change representation sends a point to the inverse Picard comparison of the
+class of its adjoint point. -/
+@[simp↓]
+theorem picardSchemeBaseChangeRepresentableBy_homEquiv_apply [HasPicardScheme f]
+    {T : Over S'} (ψ : T ⟶ (Over.pullback g).obj (picardScheme f)) :
+    (picardSchemeBaseChangeRepresentableBy f g).homEquiv ψ =
+      (relativePicardFppfSheafBaseChangeIso f g).inv.hom.app (op T)
+        ((picardSchemeRepresentableBy f).homEquiv
+          (((Over.mapPullbackAdj g).homEquiv T (picardScheme f)).symm ψ)) := by
+  rw [picardSchemeBaseChangeRepresentableBy, Functor.RepresentableBy.ofIso_homEquiv_apply,
+    Adjunction.representableByComp_homEquiv_apply]
+  -- The inverse associator is the identity on components. Evaluating the whiskered
+  -- inverse comparison at `T` then leaves its presheaf component through the forgetful functor.
+  rfl
+
 /-- **Base change of the Picard scheme.** If `f` has a Picard scheme, so does its base change
 `S' ×_S X ⟶ S'` along any `g : S' ⟶ S`. -/
 instance instHasPicardSchemeFstPullback [HasPicardScheme f] :
@@ -263,6 +302,25 @@ theorem picardSchemeRepresentableBy_homEquiv_comp_baseChangeIso_inv [HasPicardSc
         (ψ ≫ (picardSchemeBaseChangeIso f g).inv) =
       (picardSchemeBaseChangeRepresentableBy f g).homEquiv ψ :=
   picardSchemeRepresentableBy_homEquiv_comp_isoOfRepresentableBy_hom _ _ ψ
+
+/-- Applying the Picard comparison to a base-changed point is the class of its adjoint point. -/
+@[simp↓]
+theorem relativePicardFppfSheafBaseChangeIso_hom_app_homEquiv_comp_baseChangeIso_inv
+    [HasPicardScheme f]
+    {T : Over S'} (ψ : T ⟶ (Over.pullback g).obj (picardScheme f)) :
+    (relativePicardFppfSheafBaseChangeIso f g).hom.hom.app (op T)
+      ((picardSchemeRepresentableBy (pullback.fst g f)).homEquiv
+        (ψ ≫ (picardSchemeBaseChangeIso f g).inv)) =
+      (picardSchemeRepresentableBy f).homEquiv
+        (((Over.mapPullbackAdj g).homEquiv T (picardScheme f)).symm ψ) := by
+  rw [picardSchemeRepresentableBy_homEquiv_comp_baseChangeIso_inv,
+    picardSchemeBaseChangeRepresentableBy_homEquiv_apply]
+  have h := Iso.inv_hom_id_app_apply
+    ((sheafToPresheaf (Scheme.fppfTopology.over S') AddCommGrpCat.{u + 1}).mapIso
+      (relativePicardFppfSheafBaseChangeIso f g)) (op T)
+    ((picardSchemeRepresentableBy f).homEquiv
+      (((Over.mapPullbackAdj g).homEquiv T (picardScheme f)).symm ψ))
+  simpa only [Functor.mapIso_hom, Functor.mapIso_inv, ObjectProperty.ι_map] using h
 
 end
 

@@ -43,9 +43,10 @@ translate of some `ξ ∈ 𝔤` and a tangent vector `v` of `Z`, and the action 
 
 `σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = σ(ξ_M, η_M) + σ(ξ_M, w) - σ(η_M, v) + σ(v, w)`.
 
-The moment map identity `σ(ξ_M, w) = ⟨dμ(w), ξ⟩` kills the two cross terms when `v` and `w` are
-tangent to the level, and infinitesimal equivariance gives `σ(ξ_M, η_M) = μ(z) ⁅ξ, η⁆ = c ⁅ξ, η⁆`
-(`TauCeti.SmoothTwoForm.IsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField`).
+The moment map identity `σ(ξ_M, w) = ⟨dμ(w), ξ⟩` and infinitesimal equivariance
+`σ(ξ_M, η_M) = μ(z) ⁅ξ, η⁆` evaluate the right-hand side for all `v` and `w`
+(`TauCeti.SmoothTwoForm.IsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField`). When `v` and
+`w` are tangent to the level, the two cross terms vanish and `μ(z) ⁅ξ, η⁆ = c ⁅ξ, η⁆`.
 
 The quotient `Y_O = G ×_{G_c} Z` of `G × Z` by `h · (g, z) = (g h⁻¹, h • z)` maps to the reduced
 space `Q = Z / G_c` by `q_Y [g, z] = [z]`, to `M` by `i_Y [g, z] = g • z` and to `O` by
@@ -66,9 +67,6 @@ submersion is injective.
 
 All results are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
-* `IsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField`: the pointwise identity
-  `σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = μ(x) ⁅ξ, η⁆ + σ(v, w)` for `v`, `w` in `ker dμ_x`,
-  wherever the moment cocycle vanishes at `x`.
 * `mpullback_smul_eq_prod_leftInvariantKirillovForm`: the shifting identity
   `a^* σ = pr_G^* σ_c + pr_Z^* (i^* σ)` on `G × Z`.
 * `mpullback_smul_prodMk_prod_neg_leftInvariantKirillovForm`: equivalently, the map
@@ -111,37 +109,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 namespace IsMomentMap
 
-/-- **The shifting identity at a point.** Let `g` act by a symplectomorphism and let `v`, `w` be
-tangent to the level of `μ` through `x`, that is in the kernel of `dμ_x`. Then
-`σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = μ(x) ⁅ξ, η⁆ + σ(v, w)`: the orbit directions pair through
-the Kirillov form of `μ(x)`, and they are `σ`-orthogonal to the level. Only the vanishing of the
-moment cocycle at `x` is needed, not equivariance of `μ`. -/
-theorem eval₂_mfderiv_smul_add_fundamentalVectorField
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {g : G}
-    (hg : SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    {x : M} (hc : σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x = 0)
-    (ξ η : GroupLieAlgebra I G) {v w : TangentSpace I' x}
-    (hv : h.differential x v = 0) (hw : h.differential x w = 0) :
-    σ.eval₂ (g • x)
-        (mfderiv I' I' (fun y : M ↦ g • y) x (fundamentalVectorField I' ξ x + v))
-        (mfderiv I' I' (fun y : M ↦ g • y) x (fundamentalVectorField I' η x + w)) =
-      μ x ⁅ξ, η⁆ + σ.eval₂ x v w := by
-  -- The cross terms are `⟨dμ_x w, ξ⟩` and `-⟨dμ_x v, η⟩`.
-  have hcross (ζ : GroupLieAlgebra I G) {u : TangentSpace I' x}
-      (hu : h.differential x u = 0) :
-      σ.eval₂ x (fundamentalVectorField I' ζ x) u = 0 := by
-    rw [← InfinitesimalAction.fundamental_apply, ← h.differential_apply_eq_eval₂,
-      hu, LinearMap.zero_apply]
-  have horbit : σ.eval₂ x (fundamentalVectorField I' ξ x) (fundamentalVectorField I' η x) =
-      μ x ⁅ξ, η⁆ := by
-    simpa only [InfinitesimalAction.fundamental_apply] using
-      momentCocycle_eq_zero_iff.1 hc ξ η
-  rw [← SmoothForm.eval₂_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) g), hg,
-    SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right,
-    SmoothBundleForm.eval₂_add_right, horbit, hcross ξ hw,
-    SmoothBundleForm.eval₂_swap σ x v, hcross η hv, neg_zero, add_zero, zero_add]
-
 variable {EZ HZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [TopologicalSpace HZ]
   {IZ : ModelWithCorners ℝ EZ HZ} {Z : Type*} [TopologicalSpace Z] [ChartedSpace HZ Z]
   [IsManifold IZ ∞ Z] {i : Z → M}
@@ -183,10 +150,11 @@ theorem mpullback_smul_eq_prod_leftInvariantKirillovForm
     exact mfderiv_comp_apply_of_eq z hsmul (hi.mdifferentiableAt (by simp)) rfl _
   obtain ⟨ξ, hξ⟩ := exists_mulInvariantVectorField_eq (I := I) (g := g) v.1
   obtain ⟨η, hη⟩ := exists_mulInvariantVectorField_eq (I := I) (g := g) w.1
-  rw [SmoothForm.eval₂_mpullback, eval₂_prod, hda v hξ, hda w hη]
-  refine (h.eval₂_mfderiv_smul_add_fundamentalVectorField (hG g) (hc z) ξ η
-    (h.differential_mfderiv_eq_zero hic z v.2) (h.differential_mfderiv_eq_zero hic z w.2)).trans ?_
-  rw [hic z, SmoothForm.eval₂_mpullback, Manifold.tangentSpaceProdEquiv_apply,
+  rw [SmoothForm.eval₂_mpullback, eval₂_prod, hda v hξ, hda w hη,
+    h.eval₂_mfderiv_smul_add_fundamentalVectorField (hG g) (hc z),
+    h.differential_mfderiv_eq_zero hic z v.2, h.differential_mfderiv_eq_zero hic z w.2,
+    LinearMap.zero_apply, LinearMap.zero_apply, add_zero, sub_zero, hic z,
+    SmoothForm.eval₂_mpullback, Manifold.tangentSpaceProdEquiv_apply,
     Manifold.tangentSpaceProdEquiv_apply, ← hξ, ← hη,
     c.eval₂_leftInvariantKirillovForm_mulInvariantVectorField]
 
@@ -210,14 +178,14 @@ theorem mpullback_smul_prodMk_prod_neg_leftInvariantKirillovForm
   have ha : ContMDiff (I.prod IZ) I' ∞ fun p : G × Z ↦ p.1 • i p.2 :=
     contMDiff_fst.smul (hi.comp contMDiff_snd)
   -- The components of `(g, z) ↦ (g • i z, g)` are the action map and the first projection.
-  have hM : SmoothForm.mpullback _ (ha.prodMk contMDiff_fst)
-      (SmoothForm.mpullback Prod.fst contMDiff_fst σ) = SmoothForm.mpullback _ ha σ :=
-    SmoothForm.mpullback_mpullback _ _ _ _ _
-  have hK : SmoothForm.mpullback _ (ha.prodMk contMDiff_fst)
-      (SmoothForm.mpullback Prod.snd contMDiff_snd c.leftInvariantKirillovForm) =
+  have hM : SmoothForm.mpullback _ (contMDiff_fst.comp (ha.prodMk contMDiff_fst)) σ =
+      SmoothForm.mpullback _ ha σ :=
+    rfl
+  have hK : SmoothForm.mpullback _ (contMDiff_snd.comp (ha.prodMk contMDiff_fst))
+      c.leftInvariantKirillovForm =
         SmoothForm.mpullback Prod.fst contMDiff_fst c.leftInvariantKirillovForm :=
-    SmoothForm.mpullback_mpullback _ _ _ _ _
-  rw [prod_def, map_add, map_neg, map_neg, hM, hK,
+    rfl
+  rw [mpullback_prod, map_neg, hM, hK,
     h.mpullback_smul_eq_prod_leftInvariantKirillovForm hG hi hic hc, prod_def, add_neg_cancel_comm]
 
 /-! ### The shifting identity on `G ×_{G_c} Z` -/
@@ -298,9 +266,8 @@ theorem mpullback_orbitProj_eq_sub_coadjointOrbitForm
     (funext fun x ↦ orbitProj_mk x.1 x.2) η
   have hi := SmoothForm.mpullback_mpullback_of_comp_eq (g' := fun p : G × Z ↦ p.1 • ι p.2)
     hP.contMDiff (contMDiff_liftRightTranslation (I := I) (F := F) hι) he
-    (contMDiff_fst.smul (hι.comp contMDiff_snd)) (funext fun x ↦ by
-      rw [Function.comp_apply, quotientMk_eq_mk_toRightTranslation, liftRightTranslation_mk]
-      rfl) σ
+    (contMDiff_fst.smul (hι.comp contMDiff_snd))
+    (by rw [liftRightTranslation_comp_quotientMk]; rfl) σ
   have hpr := SmoothForm.mpullback_mpullback_of_comp_eq hP.contMDiff
     (contMDiff_proj_rightTranslation (K := (Lie.coadjointRepresentation ℝ I G).stabilizer c)
       (I := I) (IZ := IZ) (F := F)) he

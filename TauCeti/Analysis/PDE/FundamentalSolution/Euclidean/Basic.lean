@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 public import TauCeti.Analysis.InnerProductSpace.NormPow
-public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+public import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -22,7 +23,9 @@ For `n = 1` and `3 ≤ n`, this file defines the Newtonian kernel for the negati
 
 where `ωₙ` is the volume of the Euclidean unit ball.  It proves the full Fréchet derivative
 formula and the pointwise equation `Δ Gₙ = 0` away from the pole, together with translated
-versions for a pole at an arbitrary point.  The dimension-one specialization is `-|x| / 2` and
+versions for a pole at an arbitrary point.  Although `Gₙ` is harmonic away from the origin, it
+has no harmonic extension across it: it tends to `+∞` there for `n ≥ 3`, and it is not
+differentiable there for `n = 1`.  The dimension-one specialization is `-|x| / 2` and
 the dimension-three specialization recovers the classical kernel `1 / (4π‖x‖)`.  The planar
 kernel is the logarithmic one, `TauCeti.planarNewtonianKernel`.
 
@@ -33,9 +36,20 @@ The distributional identity `-Δ Gₙ = δ₀` is proved from the derivative for
 ## Main declarations
 
 * `TauCeti.newtonianKernel`: the normalized kernel in dimension `n = 1` or `n ≥ 3`.
+* `TauCeti.continuous_newtonianKernel_of_le_two`: for `n ≤ 2` the kernel is continuous.
 * `TauCeti.hasFDerivAt_newtonianKernel`: its derivative away from the origin.
+* `TauCeti.newtonianKernel_nonneg`, `TauCeti.inv_mul_measureReal_ball_pos`: the signs of the
+  kernel and of its normalizing coefficient for `n ≥ 3`.
+* `TauCeti.tendsto_newtonianKernel_nhdsNE_zero_atTop`,
+  `TauCeti.tendsto_newtonianKernel_cocompact`: for `n ≥ 3` the kernel tends to `+∞` at its pole
+  and to `0` at infinity.
+* `TauCeti.rpow_mul_newtonianKernel_inv_smul`: the kernel is homogeneous of degree `2 - n`.
+* `TauCeti.newtonianKernel_smul_sub_le`: along a ray, the kernel with a pole of smaller norm
+  decreases.
 * `TauCeti.norm_fderiv_newtonianKernel`: the `‖x‖ ^ (1 - n)` operator norm of that derivative.
 * `TauCeti.laplacian_newtonianKernel`: the pointwise equation `Δ Gₙ = 0` away from the origin.
+* `TauCeti.not_harmonicAt_zero_of_eventuallyEq_newtonianKernel`: the pole is not removable; no
+  function harmonic at the origin agrees with `Gₙ` on a punctured neighbourhood of it.
 * `TauCeti.harmonicAt_newtonianKernel_sub`: harmonicity of the kernel with a translated pole.
 * `TauCeti.newtonianKernel_one`, `TauCeti.newtonianKernel_three`: the familiar one- and
   three-dimensional formulas.
@@ -78,6 +92,14 @@ theorem measurable_newtonianKernel (n : ℕ) : Measurable (newtonianKernel n) :=
   rw [funext (newtonianKernel_def n)]
   fun_prop
 
+/-- For `n ≤ 2` the exponent `2 - n` is nonnegative, so the Newtonian kernel is continuous. -/
+theorem continuous_newtonianKernel_of_le_two {n : ℕ} (hn : n ≤ 2) :
+    Continuous (newtonianKernel n) := by
+  have hn2 : (n : ℝ) ≤ 2 := by exact_mod_cast hn
+  have hexp : (0 : ℝ) ≤ 2 - n := by linarith
+  exact (continuous_const.mul (continuous_norm.rpow_const fun _ ↦ Or.inr hexp)).congr
+    fun y ↦ (newtonianKernel_def n y).symm
+
 /-- The totalized Newtonian kernel takes the value zero at its pole. -/
 @[simp]
 theorem newtonianKernel_zero (n : ℕ) :
@@ -113,6 +135,11 @@ theorem newtonianKernel_sub_comm (n : ℕ) (x a : EuclideanSpace ℝ (Fin n)) :
     newtonianKernel n (x - a) = newtonianKernel n (a - x) := by
   simp [newtonianKernel, norm_sub_rev]
 
+/-- The Newtonian kernel is radial: its values at two points of the same norm agree. -/
+theorem newtonianKernel_eq_of_norm_eq (n : ℕ) {x y : EuclideanSpace ℝ (Fin n)}
+    (h : ‖x‖ = ‖y‖) : newtonianKernel n x = newtonianKernel n y := by
+  rw [newtonianKernel_def, newtonianKernel_def, h]
+
 /-- Real dilation scales the Newtonian kernel with radial homogeneity `2 - n`. -/
 theorem newtonianKernel_smul (n : ℕ) (r : ℝ)
     (x : EuclideanSpace ℝ (Fin n)) :
@@ -121,12 +148,13 @@ theorem newtonianKernel_smul (n : ℕ) (r : ℝ)
     Real.mul_rpow (norm_nonneg r) (norm_nonneg x)]
   ring
 
-/-- The Euclidean unit ball has positive real volume in every dimension. -/
-theorem volume_real_unitBall_pos (n : ℕ) :
-    0 < volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1) := by
-  exact ENNReal.toReal_pos
-    (measure_ball_pos volume (0 : EuclideanSpace ℝ (Fin n)) zero_lt_one).ne'
-    measure_ball_ne_top
+/-- **Homogeneity of the Newtonian kernel** under a positive dilation, in every dimension:
+`R^(2 - n) Φ(R⁻¹ • z) = Φ(z)` for `R > 0`. -/
+theorem rpow_mul_newtonianKernel_inv_smul (n : ℕ) {R : ℝ} (hR : 0 < R)
+    (z : EuclideanSpace ℝ (Fin n)) :
+    R ^ (2 - (n : ℝ)) * newtonianKernel n (R⁻¹ • z) = newtonianKernel n z := by
+  rw [newtonianKernel_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le),
+    Real.inv_rpow hR.le, ← mul_assoc, mul_inv_cancel₀ (Real.rpow_pos_of_pos hR _).ne', one_mul]
 
 /-- Away from its pole, and outside dimension two, the Newtonian kernel does not vanish. -/
 theorem newtonianKernel_ne_zero (n : ℕ) (hn : n ≠ 2) {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
@@ -190,6 +218,34 @@ theorem newtonianKernel_lt_newtonianKernel_of_norm_lt (n : ℕ) (hn : n ≠ 2)
   exact newtonianKernel_rpow_sq_lt n hn (pos_of_ne_euclideanSpace hx)
     (by positivity) (by nlinarith [norm_nonneg x, norm_nonneg y])
 
+/-- For `n ≥ 3` the normalizing coefficient `(n (n - 2) ωₙ)⁻¹` of the Newtonian kernel is
+positive. -/
+theorem inv_mul_measureReal_ball_pos (n : ℕ) (hn : 3 ≤ n) :
+    0 < ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ := by
+  have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by linarith
+  have hn2 : (0 : ℝ) < n - 2 := by linarith
+  exact inv_pos.2 (mul_pos (mul_pos hn0 hn2) (volume_real_unitBall_pos n))
+
+/-- For `n ≥ 3` the Newtonian kernel is nonnegative. -/
+theorem newtonianKernel_nonneg (n : ℕ) (hn : 3 ≤ n) (y : EuclideanSpace ℝ (Fin n)) :
+    0 ≤ newtonianKernel n y := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp
+  · exact (newtonianKernel_pos n hn hy).le
+
+/-- Along the ray `u ↦ u • a`, `u ≥ 1`, the kernel with a pole `b` of norm at most `‖a‖`
+decreases: `‖u • a - b‖` increases with `u`. The displacement `u • a - b` at the smaller
+parameter must not be zero, because the kernel is `0` at the pole. -/
+theorem newtonianKernel_smul_sub_le (n : ℕ) {a b : EuclideanSpace ℝ (Fin n)}
+    (hab : ‖b‖ ≤ ‖a‖) {u v : ℝ} (hu : 1 ≤ u) (huv : u ≤ v) (hne : u • a - b ≠ 0) :
+    newtonianKernel n (v • a - b) ≤ newtonianKernel n (u • a - b) := by
+  rcases eq_or_ne n 2 with rfl | hn
+  · simp
+  rcases (monotoneOn_norm_smul_sub hab hu (hu.trans huv) huv).lt_or_eq with h | h
+  · exact (newtonianKernel_lt_newtonianKernel_of_norm_lt n hn hne h).le
+  · exact (newtonianKernel_eq_of_norm_eq n h.symm).le
+
 /-- The Fréchet derivative of the Newtonian kernel away from its pole. -/
 theorem hasFDerivAt_newtonianKernel (n : ℕ) (hn : n ≠ 2)
     {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
@@ -218,6 +274,32 @@ theorem hasFDerivAt_newtonianKernel (n : ℕ) (hn : n ≠ 2)
   field_simp
   ring
 
+/-- In dimensions `n ≥ 3` the Newtonian kernel tends to `+∞` at its pole. -/
+theorem tendsto_newtonianKernel_nhdsNE_zero_atTop (n : ℕ) (hn : 3 ≤ n) :
+    Tendsto (newtonianKernel n) (𝓝[≠] (0 : EuclideanSpace ℝ (Fin n))) atTop := by
+  have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have hC : 0 < ((n : ℝ) * ((n : ℝ) - 2) *
+      volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ :=
+    inv_pos.2 (by have : 0 < (n : ℝ) - 2 := by linarith
+                  have := volume_real_unitBall_pos n
+                  positivity)
+  have hpow : Tendsto (fun y : EuclideanSpace ℝ (Fin n) ↦ ‖y‖ ^ (2 - (n : ℝ)))
+      (𝓝[≠] 0) atTop :=
+    (tendsto_rpow_neg_nhdsGT_zero (by linarith)).comp tendsto_norm_nhdsNE_zero
+  rw [funext (newtonianKernel_def n)]
+  exact hpow.const_mul_atTop hC
+
+/-- In dimensions `n ≥ 3` the Newtonian kernel tends to `0` at infinity. -/
+theorem tendsto_newtonianKernel_cocompact (n : ℕ) (hn : 3 ≤ n) :
+    Tendsto (newtonianKernel n) (cocompact (EuclideanSpace ℝ (Fin n))) (𝓝 0) := by
+  have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have hpow : Tendsto (fun y : EuclideanSpace ℝ (Fin n) ↦ ‖y‖ ^ (2 - (n : ℝ)))
+      (cocompact _) (𝓝 0) := by
+    simpa only [neg_sub, Function.comp_def] using
+      (tendsto_rpow_neg_atTop (y := (n : ℝ) - 2) (by linarith)).comp tendsto_norm_cocompact_atTop
+  rw [funext (newtonianKernel_def n)]
+  simpa only [mul_zero] using hpow.const_mul _
+
 /-- Away from dimension two and dimension zero, the Newtonian kernel is not differentiable at its
 pole: it is unbounded there in dimensions `n ≥ 3`, but takes the value `0` at the origin, and it is
 a multiple of the norm in dimension one. -/
@@ -239,20 +321,9 @@ theorem not_differentiableAt_newtonianKernel_zero (n : ℕ) (hn : n ≠ 2) (hn0 
     rw [hfun] at h
     refine not_differentiableAt_norm_zero (EuclideanSpace ℝ (Fin 1)) ?_
     simpa only [← mul_assoc, inv_mul_cancel₀ hc0, one_mul] using h.const_mul c⁻¹
-  · have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast h3
-    have hC : 0 < ((n : ℝ) * ((n : ℝ) - 2) *
-        volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ :=
-      inv_pos.2 (by have : 0 < (n : ℝ) - 2 := by linarith
-                    positivity)
-    have hc : Tendsto (newtonianKernel n) (𝓝[≠] (0 : EuclideanSpace ℝ (Fin n))) (𝓝 0) := by
+  · have hc : Tendsto (newtonianKernel n) (𝓝[≠] (0 : EuclideanSpace ℝ (Fin n))) (𝓝 0) := by
       simpa using h.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := {0}ᶜ))
-    have hpow : Tendsto (fun y : EuclideanSpace ℝ (Fin n) ↦ ‖y‖ ^ (2 - (n : ℝ)))
-        (𝓝[≠] 0) atTop :=
-      (tendsto_rpow_neg_nhdsGT_zero (by linarith)).comp tendsto_norm_nhdsNE_zero
-    have hatTop : Tendsto (newtonianKernel n) (𝓝[≠] (0 : EuclideanSpace ℝ (Fin n))) atTop := by
-      rw [funext (newtonianKernel_def n)]
-      exact hpow.const_mul_atTop hC
-    exact not_tendsto_nhds_of_tendsto_atTop hatTop _ hc
+    exact not_tendsto_nhds_of_tendsto_atTop (tendsto_newtonianKernel_nhdsNE_zero_atTop n h3) _ hc
 
 /-- The Fréchet derivative of the Newtonian kernel as a continuous linear functional. At the pole,
 where the kernel is not differentiable (or the space is trivial), both sides are `0`. -/
@@ -337,7 +408,7 @@ theorem contDiffAt_newtonianKernel (n : ℕ)
   rw [hfun]
   have hpow : ContDiffAt ℝ 2 (fun y : EuclideanSpace ℝ (Fin n) ↦
       ‖y‖ ^ (2 - (n : ℝ))) x :=
-    (contDiffAt_norm ℝ hx).rpow_const_of_ne (norm_ne_zero_iff.mpr hx)
+    contDiffAt_norm_rpow_of_ne _ hx
   exact hpow.const_smul (((n : ℝ) * ((n : ℝ) - 2) *
     volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹)
 
@@ -354,7 +425,7 @@ theorem laplacian_newtonianKernel (n : ℕ)
     simp only [newtonianKernel_def, Pi.smul_apply, smul_eq_mul]
   have hpow : ContDiffAt ℝ 2 (fun y : EuclideanSpace ℝ (Fin n) ↦
       ‖y‖ ^ (2 - (n : ℝ))) x :=
-    (contDiffAt_norm ℝ hx).rpow_const_of_ne (norm_ne_zero_iff.mpr hx)
+    contDiffAt_norm_rpow_of_ne _ hx
   rw [hfun, laplacian_smul _ hpow]
   rw [laplacian_norm_rpow_of_ne (2 - (n : ℝ)) hx]
   simp only [finrank_euclideanSpace, Fintype.card_fin, smul_eq_mul]
@@ -373,6 +444,34 @@ theorem harmonicOnNhd_newtonianKernel (n : ℕ) :
     HarmonicOnNhd (newtonianKernel n) ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n))) := by
   intro x hx
   exact harmonicAt_newtonianKernel n (Set.mem_compl_singleton_iff.mp hx)
+
+/-- **The pole of the Newtonian kernel is not removable.** Away from dimensions zero and two, no
+function harmonic at the origin agrees with the Newtonian kernel on a punctured neighbourhood of
+the origin, although the kernel is harmonic on the punctured space
+(`TauCeti.harmonicOnNhd_newtonianKernel`). In dimensions `n ≥ 3` the kernel tends to `+∞` at the
+pole, while a harmonic function is continuous; in dimension one it is a nonzero multiple of `‖x‖`,
+which is not differentiable at the origin. -/
+theorem not_harmonicAt_zero_of_eventuallyEq_newtonianKernel (n : ℕ) (hn : n ≠ 2) (hn0 : n ≠ 0)
+    {h : EuclideanSpace ℝ (Fin n) → ℝ} (hh : h =ᶠ[𝓝[≠] 0] newtonianKernel n) :
+    ¬HarmonicAt h 0 := by
+  intro hH
+  have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn0⟩⟩
+  have hc := hH.1.continuousAt
+  rcases (by omega : n = 1 ∨ 3 ≤ n) with rfl | h3
+  · -- In dimension one the kernel is continuous, so `h` agrees with it at the origin too.
+    have hK : ContinuousAt (newtonianKernel 1) 0 := by
+      rw [funext (newtonianKernel_def 1)]
+      exact (continuous_const.mul
+        (continuous_norm.rpow_const fun _ ↦ Or.inr (by norm_num))).continuousAt
+    have h0 : h 0 = newtonianKernel 1 0 :=
+      tendsto_nhds_unique (hc.tendsto.mono_left nhdsWithin_le_nhds)
+        ((hK.tendsto.mono_left nhdsWithin_le_nhds).congr' hh.symm)
+    exact not_differentiableAt_newtonianKernel_zero 1 (by norm_num) one_ne_zero
+      ((hH.1.differentiableAt (by norm_num)).congr_of_eventuallyEq
+        (eventuallyEq_nhds_of_eventuallyEq_nhdsNE hh h0).symm)
+  · exact not_tendsto_nhds_of_tendsto_atTop
+      ((tendsto_newtonianKernel_nhdsNE_zero_atTop n h3).congr' hh.symm) _
+      (hc.tendsto.mono_left nhdsWithin_le_nhds)
 
 /-- A Newtonian kernel with pole at `a` is harmonic away from that pole. -/
 theorem harmonicAt_newtonianKernel_sub (n : ℕ)
@@ -443,22 +542,16 @@ theorem harmonicOnNhd_newtonianKernel_sub (n : ℕ)
 /-- In dimension one the Newtonian kernel is `-|x| / 2`, whose second derivative is `-δ₀`. -/
 theorem newtonianKernel_one (x : EuclideanSpace ℝ (Fin 1)) :
     newtonianKernel 1 x = -‖x‖ / 2 := by
-  have hvol : volume.real (ball (0 : EuclideanSpace ℝ (Fin 1)) 1) = 2 := by
-    rw [Measure.real_def, InnerProductSpace.volume_ball_of_dim_odd (k := 0) (by simp)]
-    norm_num
-  rw [newtonianKernel_def, hvol]
+  rw [newtonianKernel_def,
+    volume_real_ball_of_finrank_eq_one finrank_euclideanSpace_fin 0 zero_le_one]
   norm_num
   ring
 
 /-- In dimension three the Newtonian kernel is the classical function `1 / (4π‖x‖)`. -/
 theorem newtonianKernel_three (x : EuclideanSpace ℝ (Fin 3)) :
     newtonianKernel 3 x = (4 * Real.pi * ‖x‖)⁻¹ := by
-  have hvol : volume.real (ball (0 : EuclideanSpace ℝ (Fin 3)) 1) =
-      Real.pi * 4 / 3 := by
-    rw [Measure.real_def, EuclideanSpace.volume_ball_fin_three]
-    simp only [one_pow, ENNReal.ofReal_one, one_mul]
-    exact ENNReal.toReal_ofReal (by positivity)
-  rw [newtonianKernel_def, hvol]
+  rw [newtonianKernel_def, EuclideanSpace.volume_real_ball_fin_three 0 zero_le_one, one_pow,
+    one_mul]
   norm_num [Real.rpow_neg_one]
   field_simp [Real.pi_ne_zero]
 

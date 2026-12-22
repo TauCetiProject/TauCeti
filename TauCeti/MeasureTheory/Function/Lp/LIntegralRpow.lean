@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -15,9 +16,10 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 For `0 < p < ∞` the `Lᵖ` seminorm of an a.e. strongly measurable `v` is the `p`-th root of
 `∫⁻ ‖v x‖ₑ ^ p ∂μ` (a function that is not a.e. strongly measurable has seminorm `∞`), so a
-bound `∫⁻ ‖v‖ₑ ^ p ≤ c ^ p * ∫⁻ ‖w‖ₑ ^ p` between those integrals implies the bound
-`‖v‖_p ≤ c * ‖w‖_p` between the seminorms. This file records that implication, which is the
-direction an estimate proved by integration produces.
+bound `∫⁻ ‖v‖ₑ ^ p ≤ c ^ p * ∫⁻ ‖w‖ₑ ^ p` between those integrals, with a real factor `c ≥ 0`,
+implies the bound `‖v‖_p ≤ c * ‖w‖_p` between the seminorms; this also holds at `p = 0`, but not at
+`p = ∞`. This file records that implication, which is the direction an estimate proved by
+integration produces.
 
 The two functions are allowed to take values in different spaces, and those spaces need carry
 nothing beyond an extended norm, since that is all `eLpNorm` reads. In particular the statement
@@ -27,16 +29,28 @@ covers comparing a function with its derivative.
 
 * `TauCeti.eLpNorm_rpow_eq_lintegral`: for an a.e. measurable `ℝ≥0∞`-valued function, the `p`-th
   power of the `Lᵖ` seminorm is the integral `∫⁻ f ^ p`; `TauCeti.eLpNorm_eq_lintegral_rpow` is
-  the same identity solved for the seminorm.
+  the same identity solved for the seminorm, and `TauCeti.lintegral_rpow_eq_eLpNorm_ofReal_rpow`
+  the same identity at a real exponent `q`, read through `ENNReal.ofReal q`.
 * `TauCeti.eLpNorm_two_sq_eq_lintegral`: the square of the `L²` seminorm is the integral of the
   squared extended norm.
+* `TauCeti.memLp_two_and_eLpNorm_le_of_lintegral_sq_le`: a squared-norm integral bound gives
+  membership in `L²` and a seminorm bound.
+* `TauCeti.tendsto_lintegral_norm_sub_sq_of_tendsto_Lp_two`: convergence in `L²` gives convergence
+  of squared error integrals for almost-everywhere representatives.
+* `TauCeti.lintegral_enorm_indicator_rpow_two`: the integral of `‖1_S F‖ₑ ^ 2` is the square of the
+  `L²(S)` seminorm of `F`; `TauCeti.lintegral_enorm_indicator_rpow_two_ne_top` records that it is
+  finite for `F ∈ L²(S)`.
 * `TauCeti.eLpNorm_ennreal_le_of_ae_tendsto`: the `ℝ≥0∞`-valued Fatou lemma for the `Lᵖ` seminorm,
   along any countably generated filter at arbitrary `p : ℝ≥0∞`.
 * `TauCeti.ae_lt_top_of_eLpNorm_ne_top`: at any nonzero exponent, an `ℝ≥0∞`-valued function with
   finite `Lᵖ` seminorm is finite almost everywhere.
-* `TauCeti.eLpNorm_le_eLpNorm_of_lintegral_rpow_le`: for an a.e. strongly measurable `v`, from
-  `∫⁻ ‖v‖ₑ ^ p ≤ c ^ p * ∫⁻ ‖w‖ₑ ^ p` conclude `‖v‖_p ≤ c * ‖w‖_p`; no measurability of `w` is
-  needed.
+* `TauCeti.exists_measurable_le_lt_eLpNorm`: on a σ-finite space, the `Lᵖ` seminorm of an
+  `ℝ≥0∞`-valued function, `0 < p < ∞`, is approximated from below by the seminorms of measurable
+  minorants with finite seminorm.
+* `TauCeti.eLpNorm_le_eLpNorm_of_lintegral_rpow_le`: for an a.e. strongly measurable `v`, a real
+  factor `c ≥ 0` and a finite exponent `p` (`0` included), from
+  `∫⁻ ‖v‖ₑ ^ p ∂μ ≤ c ^ p * ∫⁻ ‖w‖ₑ ^ p ∂ν` conclude `‖v‖_{p,μ} ≤ c * ‖w‖_{p,ν}`, for measures `μ`
+  and `ν` on possibly different spaces; no measurability of `w` is needed.
 * `TauCeti.rpow_lintegral_le_measure_univ_rpow_mul`: Hölder's extended-valued integral inequality
   `(∫⁻ u) ^ r ≤ μ univ ^ (r - 1) * ∫⁻ u ^ r` for `u : α → ℝ≥0∞`.  On a finite measure space it
   expresses the nesting `L^r ⊆ L¹`; for a general `μ` it is only the inequality.
@@ -71,6 +85,16 @@ theorem eLpNorm_eq_lintegral_rpow {α : Type*} [MeasurableSpace α]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hf.aestronglyMeasurable]
   simp only [eNorm_eq_self]
 
+/-- For a real exponent `0 < q`, the integral of the `q`-th power of an a.e. measurable
+`ℝ≥0∞`-valued function is the `q`-th power of its `L^q` seminorm. This is
+`TauCeti.eLpNorm_rpow_eq_lintegral` read at the exponent `ENNReal.ofReal q`. -/
+theorem lintegral_rpow_eq_eLpNorm_ofReal_rpow {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) {q : ℝ} (hq : 0 < q) :
+    ∫⁻ a, f a ^ q ∂μ = eLpNorm f (ENNReal.ofReal q) μ ^ q := by
+  have h := eLpNorm_rpow_eq_lintegral (ENNReal.ofReal_pos.2 hq).ne' ENNReal.ofReal_ne_top hf
+  rw [ENNReal.toReal_ofReal hq.le] at h
+  exact h.symm
+
 /-- The square of the `L²` seminorm of an a.e. strongly measurable function is the integral of
 its squared extended norm. -/
 theorem eLpNorm_two_sq_eq_lintegral {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε]
@@ -78,6 +102,57 @@ theorem eLpNorm_two_sq_eq_lintegral {α ε : Type*} [MeasurableSpace α] [Topolo
     eLpNorm f 2 μ ^ 2 = ∫⁻ a, ‖f a‖ₑ ^ 2 ∂μ := by
   simpa only [NNReal.coe_ofNat, ENNReal.rpow_two, ENNReal.coe_ofNat] using
     eLpNorm_nnreal_pow_eq_lintegral (p := (2 : ℝ≥0)) two_ne_zero hf
+
+/-- A bound on the integral of the squared norm gives membership in `L²` and the
+corresponding bound on its seminorm. -/
+theorem memLp_two_and_eLpNorm_le_of_lintegral_sq_le
+    {X F : Type*} [MeasurableSpace X] [NormedAddCommGroup F] {μ : Measure X}
+    {f : X → F} (hf : AEStronglyMeasurable f μ) {C : ℝ} (hC : 0 ≤ C)
+    (h : (∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2) ∂μ) ≤ ENNReal.ofReal (C ^ 2)) :
+    MemLp f 2 μ ∧ eLpNorm f 2 μ ≤ ENNReal.ofReal C := by
+  have he : eLpNorm f 2 μ ≤ ENNReal.ofReal C := by
+    apply eLpNorm_le_of_lintegral_rpow_le (by norm_num) (by norm_num) hf
+    simpa only [ENNReal.toReal_ofNat, ENNReal.rpow_two,
+      ← ENNReal.ofReal_pow hC, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)] using h
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (he.trans_lt ENNReal.ofReal_lt_top), he⟩
+
+/-- Almost-everywhere representatives of a family converging in `L²` have squared error
+integrals tending to zero along any filter, with values in any normed additive commutative group. -/
+theorem tendsto_lintegral_norm_sub_sq_of_tendsto_Lp_two
+    {X F ι : Type*} [MeasurableSpace X] [NormedAddCommGroup F] {μ : Measure X}
+    {l : Filter ι} {v : ι → Lp F 2 μ} {f : ι → X → F} {w : Lp F 2 μ}
+    (hv : ∀ i, v i =ᵐ[μ] f i) (hlim : Tendsto v l (𝓝 w)) :
+    Tendsto (fun i ↦ ∫⁻ x, ENNReal.ofReal (‖f i x - w x‖ ^ 2) ∂μ) l (𝓝 0) := by
+  have he (i : ι) : eLpNorm (fun x ↦ f i x - w x) 2 μ =
+      eLpNorm ((v i : X → F) - (w : X → F)) 2 μ :=
+    eLpNorm_congr_ae ((hv i).symm.sub Filter.EventuallyEq.rfl)
+  have ht := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' v w).mp hlim
+  have hnorm : Tendsto (fun i ↦ eLpNorm (fun x ↦ f i x - w x) 2 μ) l (𝓝 0) := by
+    simpa only [he] using ht
+  have hm (i : ι) : AEStronglyMeasurable (fun x ↦ f i x - w x) μ :=
+    ((Lp.aestronglyMeasurable (v i)).congr (hv i)).sub (Lp.aestronglyMeasurable w)
+  simpa only [eLpNorm_two_sq_eq_lintegral (hm _), ← ofReal_norm,
+    ← ENNReal.ofReal_pow (norm_nonneg _), zero_pow two_ne_zero] using
+    ENNReal.Tendsto.pow (n := 2) hnorm
+
+/-- For a function `F` that is a.e. strongly measurable on a null-measurable set `S`, the integral
+of `‖1_S F‖ₑ ^ 2` is the square of the `L²(S)` seminorm of `F`. -/
+theorem lintegral_enorm_indicator_rpow_two {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε]
+    [ESeminormedAddMonoid ε] {μ : Measure α} {S : Set α} (hS : NullMeasurableSet S μ) {F : α → ε}
+    (hF : AEStronglyMeasurable F (μ.restrict S)) :
+    ∫⁻ x, ‖S.indicator F x‖ₑ ^ (2 : ℝ) ∂μ = eLpNorm F 2 (μ.restrict S) ^ 2 := by
+  have h (x : α) : ‖S.indicator F x‖ₑ ^ (2 : ℝ) = S.indicator (fun y => ‖F y‖ₑ ^ 2) x := by
+    by_cases hx : x ∈ S <;> simp [hx]
+  simp_rw [h]
+  rw [lintegral_indicator₀ hS, eLpNorm_two_sq_eq_lintegral hF]
+
+/-- For `F ∈ L²(S)` on a null-measurable set `S`, the integral of `‖1_S F‖ₑ ^ 2` is finite. -/
+theorem lintegral_enorm_indicator_rpow_two_ne_top {α ε : Type*} [MeasurableSpace α]
+    [TopologicalSpace ε] [ESeminormedAddMonoid ε] {μ : Measure α} {S : Set α}
+    (hS : NullMeasurableSet S μ) {F : α → ε} (hF : MemLp F 2 (μ.restrict S)) :
+    ∫⁻ x, ‖S.indicator F x‖ₑ ^ (2 : ℝ) ∂μ ≠ ∞ := by
+  rw [lintegral_enorm_indicator_rpow_two hS hF.aestronglyMeasurable]
+  exact ENNReal.pow_ne_top hF.eLpNorm_ne_top
 
 /-- **Fatou's lemma for the `Lᵖ` seminorm of `ℝ≥0∞`-valued functions**, at every exponent
 `p : ℝ≥0∞` (including `0` and `∞`) and along any countably generated filter: an almost everywhere
@@ -134,18 +209,50 @@ theorem ae_lt_top_of_eLpNorm_ne_top {α : Type*} [MeasurableSpace α] {μ : Meas
     filter_upwards [ae_lt_top' (hf.pow_const p.toReal) hint] with x hx
     rwa [← ENNReal.lt_rpow_inv_iff hr, ENNReal.top_rpow_of_pos (inv_pos.2 hr)] at hx
 
+/-- **Lower approximation of the `Lᵖ` seminorm.** On a σ-finite space, for `0 < p < ∞`, every
+`c` below the `Lᵖ` seminorm of an a.e. measurable `ℝ≥0∞`-valued function `f` is also below the
+`Lᵖ` seminorm of some measurable `g ≤ f` whose `Lᵖ` seminorm is finite. -/
+theorem exists_measurable_le_lt_eLpNorm {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [SigmaFinite μ] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) {f : α → ℝ≥0∞}
+    (hf : AEMeasurable f μ) {c : ℝ≥0∞} (hc : c < eLpNorm f p μ) :
+    ∃ g : α → ℝ≥0∞, Measurable g ∧ g ≤ f ∧ eLpNorm g p μ ≠ ∞ ∧ c < eLpNorm g p μ := by
+  have hr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  rw [eLpNorm_eq_lintegral_rpow hp0 hp hf, one_div, ENNReal.lt_rpow_inv_iff hr,
+    lintegral_eq_nnreal, lt_iSup_iff] at hc
+  obtain ⟨φ, hc⟩ := hc
+  rw [lt_iSup_iff] at hc
+  obtain ⟨hφf, hc⟩ := hc
+  rw [← SimpleFunc.lintegral_eq_lintegral, SimpleFunc.coe_map] at hc
+  -- A simple function `u ≤ φ ≤ f ^ p` of finite integral; `g` is its `p`-th root.
+  obtain ⟨u, huφ, hufin, hcu⟩ := exists_lt_lintegral_simpleFunc_of_lt_lintegral (f := φ) hc
+  have hg : Measurable fun x ↦ (u x : ℝ≥0∞) ^ p.toReal⁻¹ :=
+    u.measurable.coe_nnreal_ennreal.pow_const _
+  have hnorm : eLpNorm (fun x ↦ (u x : ℝ≥0∞) ^ p.toReal⁻¹) p μ =
+      (∫⁻ x, u x ∂μ) ^ p.toReal⁻¹ := by
+    rw [eLpNorm_eq_lintegral_rpow hp0 hp hg.aemeasurable, one_div]
+    simp_rw [ENNReal.rpow_inv_rpow hr.ne']
+  refine ⟨_, hg, fun x ↦ ?_, ?_, ?_⟩
+  · rw [← ENNReal.rpow_rpow_inv hr.ne' (f x)]
+    exact ENNReal.rpow_le_rpow ((ENNReal.coe_le_coe.2 (huφ x)).trans (hφf x)) (inv_pos.2 hr).le
+  · rw [hnorm]
+    exact ENNReal.rpow_ne_top_of_nonneg (inv_pos.2 hr).le hufin.ne
+  · rwa [hnorm, ENNReal.lt_rpow_inv_iff hr]
+
 /-- Turn a bound between the `∫⁻ ‖·‖ₑ ^ p` integrals into a bound between the `Lᵖ` seminorms.
 The two functions may have different codomains, which is what lets such a bound compare a
 function with its derivative; only a topology and an extended norm on each is needed.
 
 Only the function on the left has to be a.e. strongly measurable: without that its `Lᵖ` seminorm
 is `∞` by definition, whatever the integral bound says, while a non-measurable `w` only makes the
-right-hand side larger. The exponent `0` is allowed, where the left-hand side vanishes. The two
-integrals may be taken against different measures `μ` and `ν`, as when an estimate is transported
-by a change of variables. -/
-theorem eLpNorm_le_eLpNorm_of_lintegral_rpow_le {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+right-hand side larger. The factor `c` is a nonnegative real number, and the exponent must be
+finite: `0` is allowed, where the left-hand side vanishes, but `∞` is not, since there
+`p.toReal = 0` and the hypothesis carries no information. The two integrals may be taken against
+different measures `μ` and `ν`, even on different spaces, as when an estimate is transported by a
+change of variables. -/
+theorem eLpNorm_le_eLpNorm_of_lintegral_rpow_le {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
     {G H : Type*} [ENorm G] [TopologicalSpace G] [ENorm H] [TopologicalSpace H]
-    {v : α → G} {w : α → H} {c : ℝ}
+    {v : α → G} {w : β → H} {c : ℝ}
     (hc : 0 ≤ c) {p : ℝ≥0∞} (hp : p ≠ ∞) (hv : AEStronglyMeasurable v μ)
     (h : ∫⁻ x, ‖v x‖ₑ ^ p.toReal ∂μ ≤
       ENNReal.ofReal (c ^ p.toReal) * ∫⁻ x, ‖w x‖ₑ ^ p.toReal ∂ν) :

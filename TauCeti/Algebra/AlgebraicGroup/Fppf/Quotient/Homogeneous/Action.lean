@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
-public import Mathlib.CategoryTheory.Sites.Monoidal
+public import TauCeti.CategoryTheory.Sites.CosetSheaf.Action
 public import Mathlib.CategoryTheory.Monoidal.Closed.Types
--- The coset action is defined on the coset presheaf and extended along its sheafification, so
--- this file needs the definitions of both, not only their API.
-import all TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
 
 /-!
 # The left action of an affine group on its fppf homogeneous quotients
@@ -61,7 +58,7 @@ open CategoryTheory Opposite MonoidalCategory
 
 namespace CommHopfAlgCat
 
-open TauCeti TauCeti.CommHopfAlgCat
+open TauCeti TauCeti.CommHopfAlgCat TauCeti.CategoryTheory
 
 universe u
 
@@ -69,45 +66,14 @@ noncomputable section
 
 variable {R : Type u} [CommRing R] (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
 
-/-- Left multiplication on the presheaf of left cosets, `(x, gN(A)) ↦ xgN(A)`. -/
-private def homogeneousQuotientPresheafAction :
-    (HopfAlgebra.pointsPresheaf H ⋙ uliftFunctor.{u + 1, u}) ⊗ homogeneousQuotientPresheaf H I ⟶
-      homogeneousQuotientPresheaf H I where
-  app A := ↾fun p ↦ ULift.up
-    (HSMul.hSMul (α := HopfAlgebra.points (R := R) (H := H) A.unop.unop) p.1.down p.2.down)
-  naturality {A B} χ := by
-    ext ⟨⟨x⟩, q⟩
-    induction q using homogeneousQuotientPresheaf_induction_on H I with | h g =>
-    -- On a coset, naturality is multiplicativity of the induced map on points.
-    exact congrArg (homogeneousQuotientPresheafMk H I B)
-      ((HopfAlgebra.mapPoints (H := H) χ.unop.unop).hom.map_mul x g).symm
-
-/-- Taking the product with any presheaf preserves the sheafification of the coset presheaf. -/
-private theorem W_whiskerLeft_toSheafify (P : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)) :
-    (CommAlgCat.fppfTopology R).W
-      (P ◁ toSheafify (CommAlgCat.fppfTopology R) (homogeneousQuotientPresheaf H I)) :=
-  GrothendieckTopology.W.whiskerLeft (GrothendieckTopology.W_toSheafify _ _) P
-
 /-- The left action `G × G/N ⟶ G/N` of an affine group on its fppf homogeneous quotient by the
 closed subgroup cut out by `I`. It is the unique extension of left multiplication on cosets,
 `(x, gN) ↦ xgN`, along the sheafification of the coset presheaf. -/
-def fppfHomogeneousQuotientAction :
+abbrev fppfHomogeneousQuotientAction :
     (HopfAlgebra.pointsPresheaf H ⋙ uliftFunctor.{u + 1, u}) ⊗
         (fppfHomogeneousQuotient H I).obj ⟶
       (fppfHomogeneousQuotient H I).obj :=
-  ((W_whiskerLeft_toSheafify H I _).homEquiv _ (fppfHomogeneousQuotient H I).property).symm
-    (homogeneousQuotientPresheafAction H I ≫
-      toSheafify (CommAlgCat.fppfTopology R) (homogeneousQuotientPresheaf H I))
-
-/-- The action on the sheaf extends the action on cosets. -/
-private theorem whiskerLeft_toSheafify_comp_fppfHomogeneousQuotientAction :
-    (HopfAlgebra.pointsPresheaf H ⋙ uliftFunctor.{u + 1, u}) ◁
-        toSheafify (CommAlgCat.fppfTopology R) (homogeneousQuotientPresheaf H I) ≫
-      fppfHomogeneousQuotientAction H I =
-    homogeneousQuotientPresheafAction H I ≫
-      toSheafify (CommAlgCat.fppfTopology R) (homogeneousQuotientPresheaf H I) :=
-  ((W_whiskerLeft_toSheafify H I _).homEquiv _
-    (fppfHomogeneousQuotient H I).property).apply_symm_apply _
+  cosetSheaf.action.{u + 1} (CommAlgCat.fppfTopology R) (quotientPointsGroupPresheafHom H I)
 
 /-- The action of an `A`-point of `G` on the `A`-points of `G/N`. -/
 instance instSMulPointsFppfHomogeneousQuotient (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
@@ -130,10 +96,8 @@ theorem smul_fppfHomogeneousQuotientProjection_app (A : ((CommAlgCat.{u} R)ᵒ�
     (x g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
     dsimp% x • (fppfHomogeneousQuotientProjection H I).app A (ULift.up g) =
       (fppfHomogeneousQuotientProjection H I).app A (ULift.up (x * g)) :=
-  -- The projection is the coset projection followed by sheafification, so this is the
-  -- defining equation of the action evaluated at the coset of `g`.
-  congrArg (fun α ↦ α.app A (ULift.up x, homogeneousQuotientPresheafMk H I A g))
-    (whiskerLeft_toSheafify_comp_fppfHomogeneousQuotientAction H I)
+  cosetSheaf.smul_π_app.{u + 1} (CommAlgCat.fppfTopology R)
+    (quotientPointsGroupPresheafHom H I) A x g
 
 /-- **Naturality of the action.** Changing the value algebra along `f` commutes with the action,
 the acting point being mapped along `f` as well. -/
@@ -143,22 +107,17 @@ theorem map_smul_fppfHomogeneousQuotient {A B : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ
     (z : (fppfHomogeneousQuotient H I).obj.obj A) :
     (fppfHomogeneousQuotient H I).obj.map f (x • z) =
       HopfAlgebra.mapPoints (H := H) f.unop.unop x • (fppfHomogeneousQuotient H I).obj.map f z :=
-  (congrArg (fun t ↦ t (ULift.up x, z)) ((fppfHomogeneousQuotientAction H I).naturality f)).symm
+  cosetSheaf.map_smul.{u + 1} (CommAlgCat.fppfTopology R) (quotientPointsGroupPresheafHom H I) f x z
 
 /-- **The action laws.** The `A`-points of `G` act on the `A`-points of `G/N`. -/
 instance instMulActionPointsFppfHomogeneousQuotient (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
     MulAction (HopfAlgebra.points (R := R) (H := H) A.unop.unop)
       ((fppfHomogeneousQuotient H I).obj.obj A) where
-  one_smul z := by
-    refine eq_of_forall_fppfHomogeneousQuotient_map_eq_projection H I _ z fun B f g hg ↦ ?_
-    rw [map_smul_fppfHomogeneousQuotient, map_one, hg, smul_fppfHomogeneousQuotientProjection_app,
-      one_mul]
-  mul_smul x y z := by
-    refine eq_of_forall_fppfHomogeneousQuotient_map_eq_projection H I _ z fun B f g hg ↦ ?_
-    rw [map_smul_fppfHomogeneousQuotient, map_smul_fppfHomogeneousQuotient,
-      map_smul_fppfHomogeneousQuotient, map_mul, hg, smul_fppfHomogeneousQuotientProjection_app,
-      smul_fppfHomogeneousQuotientProjection_app, smul_fppfHomogeneousQuotientProjection_app,
-      mul_assoc]
+  -- `by exact` elaborates the proofs where the fppf quotient unfolds to the coset sheaf.
+  one_smul := by exact (cosetSheaf.instMulAction.{u + 1} (CommAlgCat.fppfTopology R)
+    (quotientPointsGroupPresheafHom H I) A).one_smul
+  mul_smul := by exact (cosetSheaf.instMulAction.{u + 1} (CommAlgCat.fppfTopology R)
+    (quotientPointsGroupPresheafHom H I) A).mul_smul
 
 /-- The action of the `R`-points of `G` on the `R`-points of `G/N`, at the base object where fixed
 points live. Instance search does not find `instMulActionPointsFppfHomogeneousQuotient` here: it

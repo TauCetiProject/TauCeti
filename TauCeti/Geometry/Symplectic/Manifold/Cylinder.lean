@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.AddCircle
+public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.DeRham.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 
@@ -32,6 +33,7 @@ two-form on a surface.
 * `TauCeti.eval₂_cylinderAreaForm`, `TauCeti.cylinderAreaForm_apply`: the area form evaluates as
   the determinant of two tangent vectors.
 * `TauCeti.isClosed_cylinderAreaForm`: the area form is closed.
+* `TauCeti.isNondegenerate_cylinderAreaForm`: the area form is nondegenerate.
 * `TauCeti.cylinderAreaForm_mem_exactForms`: the area form is exact, `dr ∧ dθ = d(r dθ)`.
 
 ## References
@@ -75,6 +77,16 @@ theorem cylinderAreaForm_apply (y : ℝ × AddCircle p)
 /-- The area form of the cylinder is closed, as is every two-form on a surface. -/
 theorem isClosed_cylinderAreaForm : (cylinderAreaForm p).IsClosed :=
   SmoothForm.isClosed_of_finrank_le (by simp) _
+
+/-- The area form `dr ∧ dθ` of the cylinder is nondegenerate: a tangent vector `v` pairs with
+`∂_θ` to `v₁` and with `∂_r` to `-v₂`. -/
+theorem isNondegenerate_cylinderAreaForm :
+    SmoothTwoForm.IsNondegenerate (cylinderAreaForm p) := by
+  refine SmoothTwoForm.isNondegenerate_iff_separatingLeft.2 fun y v hv ↦ ?_
+  have h₁ := (eval₂_cylinderAreaForm p y v ((0 : ℝ), (1 : ℝ))).symm.trans (hv _)
+  have h₂ := (eval₂_cylinderAreaForm p y v ((1 : ℝ), (0 : ℝ))).symm.trans (hv _)
+  simp only [mul_one, mul_zero, sub_zero, zero_mul, one_mul, zero_sub, neg_eq_zero] at h₁ h₂
+  exact Prod.ext h₁ h₂
 
 /-- The area form `dr ∧ dθ` of the cylinder, as a closed form. -/
 def cylinderAreaClosedForm : closedForms (𝓘(ℝ).prod 𝓘(ℝ)) (ℝ × AddCircle p) 2 :=

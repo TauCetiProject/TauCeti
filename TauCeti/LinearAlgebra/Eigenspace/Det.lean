@@ -20,6 +20,10 @@ continuity arguments, since the determinant of an operator depends continuously 
 
 * `Module.End.hasEigenvalue_iff_det_sub_eq_zero`: `f` has the eigenvalue `μ` if and only if
   `det (f - μ • 1) = 0`.
+* `Module.End.det_smul_one_sub_ne_zero_iff`: the `μ`-eigenspace of `f` is trivial if and only if
+  `det (μ • 1 - f) ≠ 0`.
+* `Matrix.hasEigenvalue_toLin'_iff_det_smul_one_sub_eq_zero`: the same criterion for a square
+  matrix `M`, which has the eigenvalue `μ` if and only if `det (μ • 1 - M) = 0`.
 -/
 
 public section
@@ -35,4 +39,25 @@ theorem hasEigenvalue_iff_det_sub_eq_zero (f : End R M) (μ : R) :
     f.HasEigenvalue μ ↔ LinearMap.det (f - μ • 1) = 0 := by
   rw [hasEigenvalue_iff, eigenspace_def, LinearMap.det_eq_zero_iff_ker_ne_bot]
 
+/-- The `μ`-eigenspace of an endomorphism `f` of a finite free module over an integral domain is
+trivial exactly when `det (μ • 1 - f) ≠ 0`. -/
+theorem det_smul_one_sub_ne_zero_iff (f : End R M) (μ : R) :
+    LinearMap.det (μ • 1 - f) ≠ 0 ↔ f.eigenspace μ = ⊥ := by
+  rw [Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, ← neg_sub, LinearMap.ker_neg,
+    eigenspace_def]
+
 end Module.End
+
+namespace Matrix
+
+variable {R n : Type*} [CommRing R] [IsDomain R] [Fintype n] [DecidableEq n]
+
+/-- A square matrix `M` over an integral domain has the eigenvalue `μ` exactly when
+`det (μ • 1 - M) = 0`. -/
+theorem hasEigenvalue_toLin'_iff_det_smul_one_sub_eq_zero (M : Matrix n n R) (μ : R) :
+    Module.End.HasEigenvalue (toLin' M) μ ↔ (μ • 1 - M).det = 0 := by
+  have h : toLin' M - μ • 1 = (M - μ • 1).mulVecLin := LinearMap.ext fun x ↦ by simp
+  rw [Module.End.hasEigenvalue_iff_det_sub_eq_zero, h, det_mulVecLin, ← neg_sub, det_neg,
+    mul_eq_zero, or_iff_right (pow_ne_zero _ (by simp))]
+
+end Matrix

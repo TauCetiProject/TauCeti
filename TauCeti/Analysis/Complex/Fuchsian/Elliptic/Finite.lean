@@ -14,11 +14,13 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
 /-!
 # Finiteness of elliptic orbits
 
-For a discrete subgroup of `PSL(2, ℝ)`, points with nontrivial stabilizer are locally isolated:
-proper discontinuity reduces nearby stabilizers to the stabilizer of the centre, and a nonidentity
-projective Möbius transformation fixes at most one point of the upper half-plane. Their orbits are
-therefore locally isolated in the coarse quotient. High cusp horodiscs contain no such points,
-so a compact cusp compactification has only finitely many elliptic orbits.
+For a discrete subgroup of `PSL(2, ℝ)`, stabilizers of points of `ℍ` are finite, so their orders
+are positive (`Subgroup.card_stabilizer_pos`, `Subgroup.cardStabilizerOnOrbit_pos`), and points
+with nontrivial stabilizer are locally isolated: proper discontinuity reduces nearby stabilizers to
+the stabilizer of the centre, and a nonidentity projective Möbius transformation fixes at most one
+point of the upper half-plane. Their orbits are therefore locally isolated in the coarse quotient.
+High cusp horodiscs contain no such points, so a compact cusp compactification has only finitely
+many elliptic orbits.
 
 This finiteness is needed to form the elliptic-order list in an orbifold signature. It applies
 whenever the compactification is compact, independently of how compactness was established.
@@ -40,6 +42,17 @@ variable (Γ : Subgroup PSL(2, ℝ))
 section Local
 
 variable [ProperlyDiscontinuousSMul Γ ℍ]
+
+/-- The stabilizer of a point of `ℍ` is finite, so its order is positive. -/
+theorem card_stabilizer_pos (z : ℍ) : 0 < Nat.card (stabilizer Γ z) :=
+  have : Finite (stabilizer Γ z) := (ProperlyDiscontinuousSMul.finite_stabilizer z).to_subtype
+  Nat.card_pos
+
+variable {Γ} in
+/-- The stabilizer order of an orbit is positive. -/
+theorem cardStabilizerOnOrbit_pos (q : orbitRel.Quotient Γ ℍ) : 0 < cardStabilizerOnOrbit q := by
+  induction q using Quotient.inductionOn with
+  | h z => rw [cardStabilizerOnOrbit_mk]; exact card_stabilizer_pos Γ z
 
 /-- Every point has a neighbourhood containing no elliptic point other than itself. -/
 theorem exists_nhds_inter_ellipticPoints_subset_singleton (z : ℍ) :
@@ -88,10 +101,22 @@ theorem quotientMk_mem_ellipticOrbits_iff (z : ℍ) :
     exact ⟨z, hz, rfl⟩
 
 omit [DiscreteTopology Γ] in
+/-- The orbits that are not elliptic are the orbits of the free locus: removing the elliptic
+orbits from the coarse quotient leaves the image of the points with trivial stabilizer. -/
+theorem compl_ellipticOrbits :
+    Γ.ellipticOrbitsᶜ = Quotient.mk (orbitRel Γ ℍ) '' (freeLocus Γ ℍ : Set ℍ) := by
+  ext q
+  induction q using Quotient.inductionOn with
+  | h z =>
+    rw [mem_compl_iff, quotientMk_mem_ellipticOrbits_iff, not_not]
+    exact ⟨fun hz ↦ ⟨z, hz, rfl⟩, fun ⟨w, hw, heq⟩ ↦
+      (mem_freeLocus_iff_of_quotientMk_eq Γ ℍ heq).mp hw⟩
+
+omit [DiscreteTopology Γ] in
 /-- An orbit is elliptic exactly when its stabilizer order is not `1`. -/
 theorem mem_ellipticOrbits_iff_cardStabilizerOnOrbit_ne_one (e : orbitRel.Quotient Γ ℍ) :
     e ∈ Γ.ellipticOrbits ↔ cardStabilizerOnOrbit e ≠ 1 := by
-  induction e using Quotient.inductionOn' with
+  induction e using Quotient.inductionOn with
   | _ z =>
     rw [quotientMk_mem_ellipticOrbits_iff, mem_freeLocus, cardStabilizerOnOrbit_mk, ne_eq,
       Subgroup.card_eq_one]

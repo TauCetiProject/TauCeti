@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # Spans of orthonormal subfamilies
@@ -94,10 +95,8 @@ theorem repr_eq_zero_of_mem_spanIndices (b : OrthonormalBasis ι 𝕜 E)
 /-- The span of a selected set of basis vectors has dimension equal to the
 number of selected indices. -/
 theorem finrank_spanIndices_set (b : OrthonormalBasis ι 𝕜 E) (s : Set ι) :
-    finrank 𝕜 (b.spanIndices s) = s.ncard := by
-  rw [b.spanIndices_eq_span,
-    finrank_span_set_eq_ncard (b.orthonormal.linearIndependent.linearIndepOn s).id_image,
-    Set.ncard_image_of_injective s b.orthonormal.linearIndependent.injective]
+    finrank 𝕜 (b.spanIndices s) = s.ncard :=
+  b.orthonormal.linearIndependent.finrank_span_image s
 
 /-- The span of a selected subfamily has dimension the number of selected
 indices. -/
@@ -122,6 +121,25 @@ theorem orthogonal_spanIndices (b : OrthonormalBasis ι 𝕜 E) (s : Set ι) :
   -- the simp lemma `Submodule.mem_orthogonalBilin_span` reduces to the spanning vectors.
   change x ∈ (Submodule.span 𝕜 (b '' s)).orthogonalBilin (innerₛₗ 𝕜) ↔ _
   simp [b.repr_apply_apply]
+
+/-- The tail of an orthonormal basis spans the hyperplane perpendicular to its head. -/
+theorem span_range_succ_eq_orthogonal_singleton_zero {k : ℕ}
+    (b : OrthonormalBasis (Fin (k + 1)) 𝕜 E) :
+    Submodule.span 𝕜 (Set.range (fun i : Fin k ↦ b i.succ)) = (𝕜 ∙ b 0)ᗮ := by
+  simpa only [spanIndices_eq_span, Set.image_singleton, Set.range_comp', Fin.range_succ]
+    using (b.orthogonal_spanIndices ({0} : Set (Fin (k + 1)))).symm
+
+/-- Projection onto a coordinate span keeps the selected basis vectors and kills the others. -/
+@[simp]
+theorem starProjection_spanIndices_apply_self (b : OrthonormalBasis ι 𝕜 E) (s : Set ι)
+    [DecidablePred (· ∈ s)] (j : ι) :
+    letI : FiniteDimensional 𝕜 E := Module.Finite.of_basis b.toBasis
+    (b.spanIndices s).starProjection (b j) = if j ∈ s then b j else 0 := by
+  have : FiniteDimensional 𝕜 E := Module.Finite.of_basis b.toBasis
+  by_cases hj : j ∈ s
+  · rw [ite_eq_left hj, Submodule.starProjection_eq_self_iff.2 (b.mem_spanIndices_of_mem hj)]
+  · rw [ite_eq_right hj, Submodule.starProjection_apply_eq_zero_iff, b.orthogonal_spanIndices]
+    exact b.mem_spanIndices_of_mem hj
 
 /-- A vector orthogonal to the first `n` basis vectors lies in the remaining span. -/
 theorem mem_spanIndices_le_of_mem_orthogonal {m : ℕ} (b : OrthonormalBasis (Fin m) 𝕜 E)

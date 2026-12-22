@@ -141,12 +141,8 @@ theorem exists_chartCkSeminorm_le_exhaustion_finset_sup
   intro i hi
   have hmono : chartCkSeminorm (F := F) (c i) (L i) k hk ≤
       chartExhaustionSeminormFamily c A (b i) := by
-    intro g
-    refine (chartCkSeminorm_le_iff (c i) (L i) k hk g (apply_nonneg _ _)).mpr ?_
-    intro m hm z hz
-    exact (chartCkSeminorm_le_iff (c i)
-      ⟨A i (j i), (A i).isCompact (j i)⟩ k hk g (apply_nonneg _ _)).mp
-        le_rfl m hm z (hj i hz)
+    rw [show b i = (i, j i, ⟨k, hk⟩) from rfl, chartExhaustionSeminormFamily_apply]
+    exact chartCkSeminorm_mono (c i) (hj i) k hk
   exact (hmono f).trans (Seminorm.le_finset_sup_apply (Finset.mem_image_of_mem b hi))
 
 

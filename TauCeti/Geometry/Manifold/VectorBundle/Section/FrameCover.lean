@@ -11,16 +11,22 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Restriction
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CLMApply
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 
 /-!
 # Independence of the frame cover for the native section topology
 
 The compact derivative topology on native sections is independent of the covering smooth
 frame system. Changes of frame act by the actual smooth transition matrix, including its
-higher derivatives. Open-cover locality is taken in the existing weak Whitney topology.
-Restriction to an open subset and multiplication by a smooth scalar function are continuous
-(`ContMDiffSection.continuous_restrict_frameTopology`,
-`ContMDiffSection.continuous_smul_function_frameTopology`).
+higher derivatives, so the compact chart-frame `C^k` seminorms of every smooth trivialization
+are continuous (`ContMDiffSection.continuous_chartCkSeminorm_of_cover`). Open-cover locality is
+taken in the existing weak Whitney topology.
+Pullback along a smooth map (for the pulled-back frames), restriction to an open subset and
+multiplication by a smooth scalar function are continuous
+(`ContMDiffSection.continuous_pullback_frameTopology`,
+`ContMDiffSection.continuous_restrict_frameTopology`,
+`ContMDiffSection.continuous_smul_function_frameTopology`). The trivialization atlas of a
+bundle is always a covering frame system (`ContMDiffSection.exists_covering_frames`).
 -/
 
 public noncomputable section
@@ -111,6 +117,19 @@ theorem continuous_frameCoordinates_of_cover (hcover : ∀ x : M, ∃ i, x ∈ U
       (congrArg (fun v ↦ (e' ⟨((x : U') : M), v⟩).2)
         ((e i).symm_apply_apply_mk (hU i x.property) (s ((x : U') : M)))) |>.symm
 
+/-- In the topology of a covering frame system, every compact chart-frame `C^k` seminorm of
+sections, in any smooth trivialization, is continuous. -/
+theorem continuous_chartCkSeminorm_of_cover (hcover : ∀ x : M, ∃ i, x ∈ U i)
+    (e' : Trivialization F (π F V)) [MemTrivializationAtlas e']
+    {U' : Opens M} (hU' : (U' : Set M) ⊆ e'.baseSet) (x : U')
+    (K : Compacts (extChartAt I x).target) (k : ℕ) (hk : k ≤ n) :
+    let _ := frameTopology (I := I) (n := n) e U hU
+    Continuous (e'.chartCkSeminorm hU' x K k hk) := by
+  let _ := frameTopology (I := I) (n := n) e U hU
+  exact ((ContMDiffMap.continuous_chartCkSeminorm x K k hk).comp
+    (continuous_frameCoordinates_of_cover e U hU hcover e' U' hU')).congr fun s ↦
+      (e'.chartCkSeminorm_apply hU' x K k hk s).symm
+
 /-- A covering frame system induces a finer topology than any other specified frame system. -/
 theorem frameTopology_le_of_cover (hcover : ∀ x : M, ∃ i, x ∈ U i)
     {κ : Type*} (e' : κ → Trivialization F (π F V))
@@ -133,6 +152,17 @@ theorem frameTopology_eq_of_covers (hcover : ∀ x : M, ∃ i, x ∈ U i)
     frameTopology (I := I) (n := n) e U hU = frameTopology (I := I) (n := n) e' U' hU' :=
   le_antisymm (frameTopology_le_of_cover e U hU hcover e' U' hU')
     (frameTopology_le_of_cover e' U' hU' hcover' e U hU)
+
+omit [∀ x, AddCommGroup (V x)] in
+variable (F V) in
+/-- Every fiber bundle has a covering frame system: the trivializations `trivializationAt F V x`
+of its atlas, on their base sets. -/
+theorem exists_covering_frames :
+    ∃ (e : M → Trivialization F (π F V)) (_ : ∀ x, MemTrivializationAtlas (e x))
+      (U : M → Opens M) (_ : ∀ x, (U x : Set M) ⊆ (e x).baseSet), ∀ x, ∃ y, x ∈ U y :=
+  ⟨fun x ↦ trivializationAt F V x, inferInstance,
+    fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩, fun _ ↦ subset_rfl,
+    fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩⟩
 
 /-- Restricting and changing each frame along a refinement gives a continuous comparison of
 the induced topologies, even when the original frame domains do not cover the base. -/
@@ -157,38 +187,30 @@ theorem frameTopology_le_of_refinement {κ : Type*}
     Bundle.Trivialization.frameCoordinates_apply]
   rfl
 
-/-- Restriction of native sections is continuous into the topology induced by the pulled-back
-frames and the restricted frame domains. No global covering hypothesis is needed. -/
-theorem continuous_restrict_frameTopology (W : Opens M) :
-    let c : C(W, M) := ⟨Subtype.val, continuous_subtypeVal⟩
-    let _ : ContMDiffVectorBundle n F (c *ᵖ V) I :=
-      ContMDiffVectorBundle.pullback F V I
-        (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, W; I, M⟯)
-    let eW := fun i ↦ (e i).pullback c
-    let UW := fun i ↦ Opens.comap c (U i)
-    let hUW : ∀ i, (UW i : Set W) ⊆ (eW i).baseSet := fun i _ hx ↦ hU i hx
+/-- Pulling native sections back along a `C^n` map `g : N → M` is continuous into the topology
+induced by the pulled-back frames over the preimages of the frame domains. No covering hypothesis
+is needed. In each frame the coefficients of the pullback are those of the section composed
+with `g`. -/
+theorem continuous_pullback_frameTopology {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    [LocallyCompactSpace E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' n N]
+    (g : C^n⟮I', N; I, M⟯) :
+    let eN := fun i ↦ (e i).pullback (ContinuousMap.ofClass g)
+    let UN := fun i ↦ Opens.comap (ContinuousMap.ofClass g) (U i)
+    let hUN : ∀ i, (UN i : Set N) ⊆ (eN i).baseSet := fun i _ hx ↦ hU i hx
     let _ := frameTopology (I := I) (n := n) e U hU
-    let _ := frameTopology (I := I) (n := n) eW UW hUW
-    Continuous (fun s : Cₛ^n⟮I; F, V⟯ ↦ s.restrict W) := by
-  let c : C(W, M) := ⟨Subtype.val, continuous_subtypeVal⟩
-  let _ : ContMDiffVectorBundle n F (c *ᵖ V) I :=
-    ContMDiffVectorBundle.pullback F V I
-      (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, W; I, M⟯)
-  let eW := fun i ↦ (e i).pullback c
-  let UW := fun i ↦ Opens.comap c (U i)
-  let hUW : ∀ i, (UW i : Set W) ⊆ (eW i).baseSet := fun i _ hx ↦ hU i hx
+    let _ := frameTopology (I := I') (n := n) eN UN hUN
+    Continuous (fun s : Cₛ^n⟮I; F, V⟯ ↦ s.pullback g) := by
+  let eN := fun i ↦ (e i).pullback (ContinuousMap.ofClass g)
+  let UN := fun i ↦ Opens.comap (ContinuousMap.ofClass g) (U i)
+  let hUN : ∀ i, (UN i : Set N) ⊆ (eN i).baseSet := fun i _ hx ↦ hU i hx
   let _ := frameTopology (I := I) (n := n) e U hU
-  let _ := frameTopology (I := I) (n := n) eW UW hUW
-  apply (continuous_frameTopology_iff_frameCoordinates eW UW hUW).mpr
+  let _ := frameTopology (I := I') (n := n) eN UN hUN
+  apply (continuous_frameTopology_iff_frameCoordinates eN UN hUN).mpr
   intro i
-  let j : C^n⟮I, UW i; I, U i⟯ :=
-    ⟨fun x ↦ ⟨((x : W) : M), x.property⟩,
-      (TauCeti.ContMDiff.subtypeVal_comp_iff (U i) _).mp (by
-        -- Normalize the composite of the two open inclusions after the target-subtype
-        -- criterion; rewriting cannot identify their distinct bundled membership proofs.
-        change ContMDiff I I n (fun x : UW i ↦ ((x : W) : M))
-        exact (contMDiff_subtypeVal (U := W)).comp
-          (contMDiff_subtypeVal (U := UW i)))⟩
+  let j : C^n⟮I', UN i; I, U i⟯ :=
+    ⟨fun x ↦ ⟨g x, x.property⟩, (TauCeti.ContMDiff.subtypeVal_comp_iff (U i) _).mp
+      (g.contMDiff.comp contMDiff_subtypeVal)⟩
   have h := ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
     ((continuous_frameCoordinates e U hU i).prodMk (continuous_const (y := j)))
   apply h.congr
@@ -196,9 +218,25 @@ theorem continuous_restrict_frameTopology (W : Opens M) :
   ext x
   simp only [Function.comp_apply, ContMDiffMap.comp_apply,
     Bundle.Trivialization.frameCoordinates_apply]
-  erw [Bundle.Trivialization.frameCoordinates_apply,
-    Bundle.Trivialization.pullback_apply, ContMDiffSection.restrict_apply]
+  rw [Bundle.Trivialization.pullback_apply]
+  erw [ContMDiffSection.pullback_apply]
+  -- The fibre of `g*V` at `x` is `V (g x)`.
   rfl
+
+/-- Restriction of native sections is continuous into the topology induced by the pulled-back
+frames and the restricted frame domains. No global covering hypothesis is needed. This is the
+pullback along the inclusion (`ContMDiffSection.continuous_pullback_frameTopology`). -/
+theorem continuous_restrict_frameTopology (W : Opens M) :
+    let c : C(W, M) := ⟨Subtype.val, continuous_subtypeVal⟩
+    let eW := fun i ↦ (e i).pullback c
+    let UW := fun i ↦ Opens.comap c (U i)
+    let hUW : ∀ i, (UW i : Set W) ⊆ (eW i).baseSet := fun i _ hx ↦ hU i hx
+    let _ := frameTopology (I := I) (n := n) e U hU
+    let _ := frameTopology (I := I) (n := n) eW UW hUW
+    Continuous (fun s : Cₛ^n⟮I; F, V⟯ ↦ s.restrict W) := by
+  simp only [restrict_eq_pullback]
+  exact continuous_pullback_frameTopology e U hU (⟨Subtype.val, contMDiff_subtypeVal⟩ :
+    C^n⟮I, W; I, M⟯)
 
 omit [LocallyCompactSpace E] in
 /-- Multiplication of sections by a fixed smooth scalar function is continuous for the frame

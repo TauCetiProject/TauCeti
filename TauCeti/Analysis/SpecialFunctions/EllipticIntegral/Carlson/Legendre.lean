@@ -145,8 +145,8 @@ private theorem integral_carlson_eq_integral_legendre {φ k : ℝ} (hφ0 : 0 < �
         ((t : ℂ) + ((1 - k ^ 2 * sin φ ^ 2 : ℝ) : ℂ)) ^ (-(1 / 2) : ℂ) *
         ((t : ℂ) + 1) ^ (-(1 / 2) : ℂ) * h t =
       ((2 / sin φ * ∫ θ in (0 : ℝ)..φ, (1 - k ^ 2 * sin θ ^ 2) ^ (-1 / 2 : ℝ) * g θ : ℝ) : ℂ) := by
-  set s := sin φ with hs_def
-  have hs : 0 < s := sin_pos_of_pos_of_lt_pi hφ0 (by linarith [pi_pos])
+  have hbij := bijOn_sin_sq_div_sin_sq_sub_one_Ioo hφ0 hφ
+  set s := sin φ
   have hderiv : ∀ θ ∈ Ioo 0 φ, HasDerivWithinAt (fun θ ↦ s ^ 2 / sin θ ^ 2 - 1)
       (-(2 * s ^ 2 * cos θ / sin θ ^ 3)) (Ioo 0 φ) θ := by
     intro θ ⟨hθ0, hθ⟩
@@ -157,18 +157,8 @@ private theorem integral_carlson_eq_integral_legendre {φ k : ℝ} (hφ0 : 0 < �
     simp only [Pi.pow_apply]
     field_simp
     ring
-  have hinj : InjOn (fun θ ↦ s ^ 2 / sin θ ^ 2 - 1) (Ioo 0 φ) := by
-    intro θ₁ ⟨h₁0, h₁⟩ θ₂ ⟨h₂0, h₂⟩ heq
-    have hu₁ : 0 < sin θ₁ := sin_pos_of_pos_of_lt_pi h₁0 (by linarith [pi_pos])
-    have hu₂ : 0 < sin θ₂ := sin_pos_of_pos_of_lt_pi h₂0 (by linarith [pi_pos])
-    have hsq : sin θ₁ ^ 2 = sin θ₂ ^ 2 := by
-      simp only [sub_left_inj] at heq
-      field_simp at heq
-      nlinarith [heq]
-    refine injOn_sin ⟨by linarith [pi_pos], by linarith⟩ ⟨by linarith [pi_pos], by linarith⟩ ?_
-    exact (pow_left_inj₀ hu₁.le hu₂.le two_ne_zero).mp hsq
-  rw [← image_sin_sq_div_sin_sq_sub_one_Ioo hφ0 hφ, ← hs_def,
-    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo hderiv hinj,
+  rw [← hbij.image_eq,
+    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo hderiv hbij.injOn,
     intervalIntegral.integral_of_le hφ0.le, integral_Ioc_eq_integral_Ioo, ← integral_const_mul,
     ← integral_complex_ofReal]
   refine setIntegral_congr_fun measurableSet_Ioo fun θ ⟨hθ0, hθ⟩ ↦ ?_

@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IntervalBondGcd
 public import TauCeti.RepresentationTheory.LSPath.Linked
-public import TauCeti.RepresentationTheory.LSPath.Realization
+public import TauCeti.RepresentationTheory.LSPath.Realization.Faithful
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Order.Interval.Set.Nat
@@ -136,7 +136,7 @@ theorem chainSimplexPath_map {σ : Fin m → Fin n} (hσ : Monotone σ) (τ : Fi
   rw [chainSimplexPath_def, chainSimplexPath_def]
   simp only [Function.comp_apply] at h ⊢
   rw [h]
-  simp [Finsupp.mapDomain_apply, Finsupp.sum_fintype, Finsupp.single_apply]
+  simp [Finsupp.mapDomain_apply, Finsupp.sum_fintype, Finsupp.single_apply, eq_comm]
 
 /-- The vertex `j` of the simplex of `τ` is the straight path along `f (τ_j λ)`. -/
 @[simp]

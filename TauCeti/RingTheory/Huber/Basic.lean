@@ -217,6 +217,16 @@ theorem IsPseudoUniformizer.map {A B F : Type*} [MonoidWithZero A] [TopologicalS
     IsPseudoUniformizer (φ a) :=
   isPseudoUniformizer_iff.mpr ⟨ha.isUnit.map φ, ha.isTopologicallyNilpotent.map hφ⟩
 
+/-- **A product of pseudouniformisers is a pseudouniformiser**: a topologically nilpotent element
+is power-bounded, and a power-bounded element times a topologically nilpotent one is
+topologically nilpotent. -/
+theorem IsPseudoUniformizer.mul {A : Type*} [CommMonoidWithZero A] [TopologicalSpace A]
+    [ContinuousMul A] {a b : A} (ha : IsPseudoUniformizer a) (hb : IsPseudoUniformizer b) :
+    IsPseudoUniformizer (a * b) :=
+  isPseudoUniformizer_iff.mpr ⟨ha.isUnit.mul hb.isUnit,
+    (IsPowerBounded.of_isTopologicallyNilpotent
+      ha.isTopologicallyNilpotent).isTopologicallyNilpotent_mul hb.isTopologicallyNilpotent⟩
+
 /-- **Out of a topological monoid with zero admitting a pseudouniformiser, any morphism continuous
 at zero sends bounded sets to bounded sets.** -/
 theorem IsBounded.image_of_isPseudoUniformizer {A B F : Type*} [MonoidWithZero A]
@@ -670,11 +680,13 @@ noncomputable def comap {B : Type*} [CommRing B] [TopologicalSpace B]
     (hf.isInducing.comp IsInducing.subtypeVal).codRestrict fun b ↦ b.property
   { ringOfDefinition := P.ringOfDefinition.comap f
     isOpen_ringOfDefinition := P.isOpen_ringOfDefinition.preimage hf.continuous
-    idealOfDefinition := P.idealOfDefinition.comap e
+    idealOfDefinition := P.idealOfDefinition.comap (e : P.ringOfDefinition.comap f →+* _)
     fg_idealOfDefinition := by
       rw [← Ideal.map_symm]
-      exact P.fg_idealOfDefinition.map e.symm.toRingHom
-    isAdic_idealOfDefinition := P.isAdic_idealOfDefinition.comap e he }
+      exact P.fg_idealOfDefinition.map (RingHomClass.toRingHom e.symm)
+    -- Elaborating this field as a tactic block, once the ideal above is fixed, avoids a costly
+    -- unification of the bundled coercion of `e` against the structure's own field.
+    isAdic_idealOfDefinition := by exact P.isAdic_idealOfDefinition.comap e he }
 
 /-- The ring of definition of the pullback pair of definition is the preimage of the original
 one. -/
@@ -720,7 +732,7 @@ theorem comap_idealImage {B : Type*} [CommRing B] [TopologicalSpace B]
     have hx : f x ∈ P.ringOfDefinition := hzx ▸ z.property
     have hez : e ⟨x, hx⟩ = z := Subtype.ext <|
       (P.coe_comapRingOfDefinitionEquiv_apply f hf.injective hP ⟨x, hx⟩).trans hzx.symm
-    exact ⟨⟨x, hx⟩, by rwa [Ideal.mem_comap, hez], rfl⟩
+    exact ⟨⟨x, hx⟩, by rwa [Ideal.mem_comap, RingHom.coe_coe, hez], rfl⟩
 
 
 end PairOfDefinition
@@ -756,7 +768,7 @@ theorem _root_.IsTopologicallyNilpotent.exists_pow_mul {A : Type*} [CommRing A]
   obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := A)
   have := P.toNonarchimedeanRing
   obtain ⟨i, hi⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hϖ
-    P.isOpen_ringOfDefinition s
+    (P.isOpen_ringOfDefinition.mem_nhds (zero_mem _)) s
   rw [mul_comm] at hi
   have hpb : IsPowerBounded (ϖ ^ i * s) :=
     mem_powerBoundedSubring.mp (P.le_powerBoundedSubring hi)
@@ -933,6 +945,15 @@ theorem IsTateRing.exists_hasBasis_nhds_zero (A : Type*) [CommRing A] [Topologic
   obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := A)
   exact ⟨a, P, ha, ha.hasBasis_nhds_zero P⟩
 
+/-- Every ring of definition of a Tate ring contains a pseudouniformiser of the ambient ring: a
+high enough power of any pseudouniformiser lies in it. -/
+theorem PairOfDefinition.exists_isPseudoUniformizer [IsTateRing A] (P : PairOfDefinition A) :
+    ∃ ϖ : P.ringOfDefinition, IsPseudoUniformizer (ϖ : A) := by
+  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (hϖ.eventually_pow_mem_ringOfDefinition P)
+  exact ⟨⟨ϖ ^ (N + 1), hN _ N.le_succ⟩, isPseudoUniformizer_iff.mpr
+    ⟨hϖ.isUnit.pow _, hϖ.isTopologicallyNilpotent.pow N.succ_ne_zero⟩⟩
+
 /-- In a Tate ring, finitely many elements are moved into `A°` by a common unit `c ∈ A°`, which
 may be taken to be a power of a pseudouniformiser. -/
 theorem IsTateRing.exists_isUnit_mul_mem_powerBoundedSubring [IsTateRing A] {s : Set A}
@@ -1020,22 +1041,9 @@ contains, not just for the ideal originally specified by its pair of definition.
 theorem PairOfDefinition.isAdicComplete_span_singleton {A : Type*} [CommRing A]
     [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
     (P : PairOfDefinition A) (ϖ : P.ringOfDefinition) (hϖ : IsPseudoUniformizer (ϖ : A)) :
-    IsAdicComplete (Ideal.span {ϖ}) P.ringOfDefinition := by
-  let Q := PairOfDefinition.ofIsPseudoUniformizer P.ringOfDefinition P.isOpen_ringOfDefinition
-    P.isBounded_ringOfDefinition hϖ ϖ.property
-  -- Use the public projection equality rather than unfolding the pair's hidden definition.
-  let e : Q.ringOfDefinition ≃+* P.ringOfDefinition :=
-    RingEquiv.subringCongr (PairOfDefinition.ofIsPseudoUniformizer_ringOfDefinition
-      P.ringOfDefinition P.isOpen_ringOfDefinition P.isBounded_ringOfDefinition hϖ ϖ.property)
-  have hI : Q.idealOfDefinition.map e = Ideal.span {ϖ} := by
-    ext x
-    rw [← Ideal.comap_symm, Ideal.mem_comap,
-      PairOfDefinition.mem_ofIsPseudoUniformizer_idealOfDefinition,
-      SubsemiringClass.mem_span_singleton_iff _ ϖ.property]
-    simp only [e, RingEquiv.subringCongr_symm, RingEquiv.coe_subringCongr_apply]
-  rw [← hI]
-  exact (IsAdicComplete.congr_ringEquiv Q.idealOfDefinition e).mpr
-    Q.isAdicComplete_idealOfDefinition
+    IsAdicComplete (Ideal.span {ϖ}) P.ringOfDefinition :=
+  P.ringOfDefinition.isAdicComplete_span_singleton P.isOpen_ringOfDefinition
+    P.isBounded_ringOfDefinition ϖ hϖ
 
 /-- **A topological ring with an open bounded subring and a pseudouniformiser is a Tate ring.** The
 pseudouniformiser need not lie in the subring: a high enough power of it does, and that power is

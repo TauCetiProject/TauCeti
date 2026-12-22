@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.BoundedVariation.Compactness
 import TauCeti.Analysis.BoundedVariation.Isometry
 import TauCeti.Analysis.BoundedVariation.W1p
+import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
@@ -30,9 +31,9 @@ while values jump freely across components.
 
 On a bounded Lipschitz domain `Ω`, however, the Rellich–Kondrachov theorem makes the Sobolev value
 projection `W^{1,1}(Ω) → L¹(Ω)` a compact operator
-(`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith`), and strict `W^{1,1}`
+(`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`), and strict `W^{1,1}`
 approximation transfers compactness from `W^{1,1}(Ω)` to `BV(Ω)`
-(`TauCeti.BV.isCompactOperator_toL1CLM_iff_isCompactOperator_valueL`). Combined with the
+(`TauCeti.BV.isCompactOperator_toL1CLM_iff_isCompactOperator_value`). Combined with the
 domain-independent consequences of `IsCompactOperator BV.toL1CLM` in
 `TauCeti.Analysis.BoundedVariation.Compactness` and isometric transport in
 `TauCeti.Analysis.BoundedVariation.Isometry`, this file proves global `L¹(Ω)` compactness for
@@ -91,8 +92,8 @@ theorem BV.isCompactOperator_toL1CLM_of_isLipschitzDomainWith
     IsCompactOperator (BV.toL1CLM (μ := μ) (Ω := Ω)) := by
   rw [Measure.isAddLeftInvariant_eq_smul μ volume]
   exact BV.isCompactOperator_toL1CLM_smul_measure _
-    (BV.isCompactOperator_toL1CLM_iff_isCompactOperator_valueL.mpr
-      (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hΩ hb))
+    (BV.isCompactOperator_toL1CLM_iff_isCompactOperator_value.mpr
+      (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb))
 
 end ModelSpace
 
@@ -114,17 +115,8 @@ theorem BV.isCompactOperator_toL1CLM_of_isLipschitzDomainWith_image {L : ℝ≥0
     (hΩ : (f '' (Ω : Set F)).IsLipschitzDomainWith L) (hb : IsBounded (Ω : Set F)) :
     IsCompactOperator (BV.toL1CLM (μ := μ) (Ω := Ω)) := by
   let e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E) := f.linearIsometryEquiv
-  let ι : E →ₗᵢ[ℝ] F :=
-    { toLinearMap := e.symm.toLinearEquiv.toLinearMap.comp
-        ((WithLp.linearEquiv 2 ℝ (ℝ × E)).symm.toLinearMap.comp (LinearMap.inr ℝ ℝ E))
-      norm_map' y := by simp }
-  let _ : InnerProductSpace ℝ E :=
-    { inner x y := inner ℝ (ι x) (ι y)
-      norm_sq_eq_re_inner x := by simp
-      conj_inner_symm x y := by simp [real_inner_comm]
-      add_left x y z := by simp [inner_add_left]
-      smul_left x y r := by simp [inner_smul_left] }
-  have _ : FiniteDimensional ℝ E := Module.Finite.of_injective ι.toLinearMap ι.injective
+  let _ : InnerProductSpace ℝ E := .ofLinearIsometry e.symmInr
+  have _ : FiniteDimensional ℝ E := e.finiteDimensional_snd
   let _ : MeasurableSpace E := borel E
   have _ : BorelSpace E := ⟨rfl⟩
   have heΩ : (e '' (Ω : Set F)).IsLipschitzDomainWith L := by
@@ -139,7 +131,8 @@ theorem BV.isCompactOperator_toL1CLM_of_isLipschitzDomainWith_image {L : ℝ≥0
   let W : Opens (WithLp 2 (ℝ × E)) := ⟨e '' (Ω : Set F), ((isLipschitzDomainWith_iff _ _).1 heΩ).1⟩
   have hOW : (Ω : Set F) = e ⁻¹' W := (e.toEquiv.preimage_image _).symm
   have hvol : IsCompactOperator (BV.toL1CLM (μ := volume) (Ω := Ω)) :=
-    BV.isCompactOperator_toL1CLM_of_linearIsometryEquiv e.measurePreserving hOW
+    e.toAffineIsometryEquiv.isCompactOperator_toL1CLM e.measurePreserving
+      e.symm.continuous.measurable hOW
       (BV.isCompactOperator_toL1CLM_of_isLipschitzDomainWith heΩ
         (e.lipschitzWith.isBounded_image hb))
   rw [Measure.isAddLeftInvariant_eq_smul μ volume]
@@ -154,13 +147,13 @@ private theorem isCompactOperator_toL1CLM_of_frontier_eq_empty
   have hcl : closure (Ω : Set F) ⊆ (Ω : Set F) :=
     (isClopen_iff_frontier_eq_empty.mpr hfr).isClosed.closure_subset
   have hW1 : IsCompactOperator
-      ((W1p.valueL (mu := μ) (Omega := Ω) (p := 1)).comp (W1p.restrictL le_rfl)) :=
-    W1p.isCompactOperator_valueL_restrictL hb.isCompact_closure hcl
-  have heq : W1p.valueL (mu := μ) (Omega := Ω) (p := 1) =
-      (W1p.valueL (mu := μ) (Omega := Ω) (p := 1)).comp (W1p.restrictL le_rfl) := by
+      ((W1p.value (mu := μ) (Omega := Ω) (p := 1)).comp (W1p.restrictL le_rfl)) :=
+    W1p.isCompactOperator_value_restrictL hb.isCompact_closure hcl
+  have heq : W1p.value (mu := μ) (Omega := Ω) (p := 1) =
+      (W1p.value (mu := μ) (Omega := Ω) (p := 1)).comp (W1p.restrictL le_rfl) := by
     ext1 u
     simp
-  exact BV.isCompactOperator_toL1CLM_iff_isCompactOperator_valueL.mpr (heq ▸ hW1)
+  exact BV.isCompactOperator_toL1CLM_iff_isCompactOperator_value.mpr (heq ▸ hW1)
 
 /-- **Global `L¹` compactness of `BV` on bounded Lipschitz domains.** Let `F` be a
 finite-dimensional real inner product space, `μ` an additive Haar measure on `F`, and `Ω ⊆ F` a
@@ -174,14 +167,9 @@ boundary chart embeds `E` linearly and isometrically into `F`. -/
 theorem BV.isCompactOperator_toL1CLM_of_isLipschitzDomain
     (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) :
     IsCompactOperator (BV.toL1CLM (μ := μ) (Ω := Ω)) := by
-  rcases (frontier (Ω : Set F)).eq_empty_or_nonempty with hfr | ⟨x₀, hx₀⟩
+  rcases (frontier (Ω : Set F)).eq_empty_or_nonempty with hfr | hne
   · exact isCompactOperator_toL1CLM_of_frontier_eq_empty hb hfr
-  obtain ⟨g, -, -, -, -, -, -⟩ := isLipschitzDomain_iff_exists_mem_normalCylinder.mp hΩ x₀ hx₀
-  have hfr_cpt : IsCompact (frontier (g '' (Ω : Set F))) := by
-    rw [← g.coe_toHomeomorph, ← g.toHomeomorph.image_frontier]
-    exact (hb.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure).image
-      g.continuous
-  obtain ⟨L, hL⟩ := (hΩ.image g).exists_isLipschitzDomainWith hfr_cpt
+  obtain ⟨g, L, hL⟩ := hΩ.exists_isLipschitzDomainWith_image hb hne
   exact BV.isCompactOperator_toL1CLM_of_isLipschitzDomainWith_image g hL hb
 
 /-- **Sequential `L¹` compactness for bounded sequences in `BV` on a bounded Lipschitz domain.** -/

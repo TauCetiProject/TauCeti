@@ -55,7 +55,7 @@ theorem exists_generator_eq_and_hasGrowthBound_one_iff_forall_norm_resolvent_le
     (A : X →ₗ.[ℝ] X) (omega : ℝ) :
     (∃ S : StronglyContinuousSemigroup X, S.generator = A ∧ S.HasGrowthBound omega 1) ↔
       Dense (A.domain : Set X) ∧
-        (∀ lambda : ℝ, omega < lambda → lambda ∈ LinearPMap.resolventSet A) ∧
+        (∀ lambda : ℝ, omega < lambda → lambda ∈ LinearPMap.continuousResolventSet A) ∧
         ∀ lambda : ℝ, omega < lambda →
           ‖LinearPMap.resolvent A lambda‖ ≤ (lambda - omega)⁻¹ := by
   rw [hilleYosida_generation_iff]
@@ -75,10 +75,10 @@ theorem exists_contractionSemigroup_generator_eq_iff_forall_norm_resolvent_le
     (A : X →ₗ.[ℝ] X) :
     (∃ S : ContractionSemigroup X, S.toStronglyContinuousSemigroup.generator = A) ↔
       Dense (A.domain : Set X) ∧
-        (∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.resolventSet A) ∧
+        (∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.continuousResolventSet A) ∧
         ∀ lambda : ℝ, 0 < lambda → ‖LinearPMap.resolvent A lambda‖ ≤ lambda⁻¹ := by
   rw [exists_contractionSemigroup_generator_eq_iff,
-    isMDissipative_iff_forall_mem_resolventSet_and_norm_resolvent_le]
+    isMDissipative_iff_forall_mem_continuousResolventSet_and_norm_resolvent_le]
 
 end TauCeti.Semigroups
 

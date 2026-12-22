@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.DiscreteValuativeRel
 public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Valued extensions with unchanged value group
@@ -33,6 +34,8 @@ apply to unramified algebraic extensions and to completions without requiring fi
 
 ## Main results
 
+* `ValuativeRel.isDiscreteValuationRing_integer`: the valuation ring of a nontrivial discrete
+  valuative relation of rank at most one on a field is a discrete valuation ring.
 * `ValuativeExtension.mapValueGroupWithZero_comp`: functoriality of `mapValueGroupWithZero` in an
   algebra tower.
 * `ValuativeExtension.mapValueGroupWithZero_surjective_of_forall_exists_veq` and
@@ -58,6 +61,20 @@ section SingleField
 
 variable {K : Type*} [Field K] [ValuativeRel K]
 
+/-- The valuation ring of a nontrivial discrete valuative relation of rank at most one on a field
+is a discrete valuation ring. -/
+instance ValuativeRel.isDiscreteValuationRing_integer [IsDiscrete K] [IsNontrivial K]
+    [IsRankLeOne K] : IsDiscreteValuationRing 𝒪[K] := by
+  have hM : MulArchimedean (ValueGroupWithZero K) := isRankLeOne_iff_mulArchimedean.mp ‹_›
+  obtain ⟨e⟩ := ValueGroupWithZero.nonempty_orderMonoidIso_withZeroMulInt_iff.mpr
+    ⟨‹_›, ‹_›, hM⟩
+  have : IsCyclic (ValueGroupWithZero K)ˣ :=
+    (Units.mapEquiv e.toMulEquiv).isCyclic.mpr inferInstance
+  have : (valuation K).IsNontrivial := (isNontrivial_iff_isNontrivial (valuation K)).mp ‹_›
+  -- `𝒪[K]` is by definition the subring `(valuation K).integer`, which is also the carrier of
+  -- `(valuation K).valuationSubring`, so the instance on the latter applies by unfolding.
+  exact inferInstanceAs (IsDiscreteValuationRing (valuation K).valuationSubring)
+
 /-- When `𝒪[K]` is a discrete valuation ring, the canonical valuation of `K` is rank-one
 discrete. -/
 instance ValuativeRel.isRankOneDiscrete_valuation [IsDiscreteValuationRing 𝒪[K]] :
@@ -74,23 +91,23 @@ theorem Irreducible.isUniformizer_valuation [IsDiscreteValuationRing 𝒪[K]] {�
 /-- An element of `𝒪[K]` is a uniformizer for `valuation K` if and only if it is irreducible. -/
 theorem TauCeti.isUniformizer_valuation_coe_iff [IsDiscreteValuationRing 𝒪[K]] {ϖ : 𝒪[K]} :
     (valuation K).IsUniformizer (ϖ : K) ↔ Irreducible ϖ :=
-  ⟨fun h ↦ (IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ).2
-    (Valuation.IsUniformizer.is_generator (π := ϖ) h), fun h ↦ h.isUniformizer_valuation⟩
+  ((valuation K).irreducible_iff_isUniformizer ϖ).symm
 
 end SingleField
 
 /-- If every value in an extension is attained on the base, its value-group map is onto. -/
 theorem ValuativeExtension.mapValueGroupWithZero_surjective_of_forall_exists_veq
-    {A B : Type*} [CommRing A] [DivisionRing B] [ValuativeRel A] [ValuativeRel B]
+    {A B : Type*} [CommRing A] [Ring B] [ValuativeRel A] [ValuativeRel B]
     [Algebra A B] [ValuativeExtension A B]
     (h : ∀ x : B, ∃ r : A, algebraMap A B r =ᵥ x) :
     Function.Surjective (mapValueGroupWithZero A B) := by
   intro γ
-  obtain ⟨x, rfl⟩ := valuation_surjective γ
+  obtain ⟨x, s, rfl⟩ := exists_valuation_div_valuation_eq γ
   obtain ⟨r, hr⟩ := h x
-  exact ⟨valuation A r, by
-    rw [mapValueGroupWithZero_valuation]
-    exact (valuation B).veq_iff_eq.mp hr⟩
+  obtain ⟨t, ht⟩ := h s
+  exact ⟨valuation A r / valuation A t, by
+    rw [map_div₀, mapValueGroupWithZero_valuation, mapValueGroupWithZero_valuation,
+      (valuation B).veq_iff_eq.mp hr, (valuation B).veq_iff_eq.mp ht]⟩
 
 namespace ValuativeExtension
 

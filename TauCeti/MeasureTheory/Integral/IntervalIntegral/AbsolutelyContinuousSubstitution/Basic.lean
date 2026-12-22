@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Substitution by absolutely continuous changes of parameter
@@ -21,7 +22,9 @@ Absolutely continuous substitutions satisfy change of variables for continuous i
 For monotone substitutions, the derivative-weighted pushforward of interval volume is interval
 volume on the image, giving change of variables and transformed integrability for arbitrary
 integrable normed-space-valued integrands. This accommodates constant pieces and unbounded
-parameter speeds.
+parameter speeds. The same pushforward sends almost every time with nonzero derivative
+outside any null subset of the image interval
+(`AbsolutelyContinuousOnInterval.ae_notMem_of_deriv_ne_zero_of_monotoneOn`).
 
 Substituting the primitive `G u = ∫ v in c..u, g v` of an interval integrable `g` gives
 `|∫ u in c..d, g u * exp |G u|| = exp |G d| - 1`
@@ -32,6 +35,16 @@ equations with integrable coefficients.
 public section
 
 open MeasureTheory Set
+
+/-- A real substitution is almost everywhere measurable for any measure weighted by the
+positive part of its derivative. The density vanishes wherever the map is not differentiable. -/
+theorem TauCeti.aemeasurable_withDensity_deriv (θ : ℝ → ℝ) (μ : Measure ℝ) :
+    AEMeasurable θ (μ.withDensity (fun t ↦ ENNReal.ofReal (deriv θ t))) := by
+  apply TauCeti.aemeasurable_of_ae_continuousAt
+  rw [ae_withDensity_iff (measurable_deriv θ).ennreal_ofReal]
+  exact Filter.Eventually.of_forall fun _ ht ↦
+    (differentiableAt_of_deriv_ne_zero
+      (ENNReal.ofReal_pos.mp (pos_iff_ne_zero.mpr ht)).ne').continuousAt
 
 namespace AbsolutelyContinuousOnInterval
 
@@ -76,11 +89,7 @@ theorem map_withDensity_deriv_of_monotoneOn {θ : ℝ → ℝ} {a b : ℝ}
   have hνfinite : IsFiniteMeasure ν := isFiniteMeasure_withDensity
     ((lintegral_ofReal_ne_top_iff_integrable hd.aestronglyMeasurable hnonneg).mpr hd)
   let : IsFiniteMeasure ν := hνfinite
-  have hθμ : AEMeasurable θ μ := by
-    apply ContinuousOn.aemeasurable _ measurableSet_Icc
-    simpa only [uIcc_of_le hab] using hθ.continuousOn
-  have hθν : AEMeasurable θ ν :=
-    hθμ.mono_ac (withDensity_absolutelyContinuous _ _)
+  have hθν : AEMeasurable θ ν := TauCeti.aemeasurable_withDensity_deriv θ μ
   apply ext_of_forall_integral_eq_of_IsFiniteMeasure
   intro f
   rw [integral_map hθν f.continuous.aestronglyMeasurable,
@@ -97,6 +106,23 @@ theorem map_withDensity_deriv_of_monotoneOn {θ : ℝ → ℝ} {a b : ℝ}
     ← intervalIntegral.integral_of_le hab, ← intervalIntegral.integral_of_le hθab]
   exact hθ.integral_comp_mul_deriv_of_continuous f.continuous
 
+/-- A monotone absolutely continuous substitution `θ` maps almost every time of `[a, b]` at which
+its derivative does not vanish outside any null subset of the image interval `[θ a, θ b]`. -/
+theorem ae_notMem_of_deriv_ne_zero_of_monotoneOn {θ : ℝ → ℝ} {a b : ℝ}
+    (hθ : AbsolutelyContinuousOnInterval θ a b) (hmono : MonotoneOn θ (Icc a b)) {N : Set ℝ}
+    (hN : volume.restrict (Icc (θ a) (θ b)) N = 0) :
+    ∀ᵐ t, t ∈ Icc a b → deriv θ t ≠ 0 → θ t ∉ N := by
+  rcases lt_or_ge b a with hba | hab
+  · exact Filter.Eventually.of_forall fun t ht ↦ absurd (ht.1.trans ht.2) (not_le.2 hba)
+  have hθν := TauCeti.aemeasurable_withDensity_deriv θ (volume.restrict (Icc a b))
+  have hN' := measure_eq_zero_iff_ae_notMem.1 hN
+  rw [← hθ.map_withDensity_deriv_of_monotoneOn hab hmono] at hN'
+  filter_upwards [(ae_restrict_iff' measurableSet_Icc).1
+      ((ae_withDensity_iff (measurable_deriv θ).ennreal_ofReal).1 (ae_of_ae_map hθν hN')),
+    (ae_restrict_iff' measurableSet_Icc).1 (ae_deriv_nonneg_of_monotoneOn hmono)]
+    with t ht hnn hmem hd
+  exact ht hmem (ENNReal.ofReal_pos.2 ((hnn hmem).lt_of_ne' hd)).ne'
+
 /-- Under a monotone absolutely continuous substitution, integrability of the derivative-weighted
 composition is equivalent to integrability on the image interval. -/
 theorem integrableOn_deriv_smul_comp_iff_of_monotoneOn
@@ -107,10 +133,7 @@ theorem integrableOn_deriv_smul_comp_iff_of_monotoneOn
     IntegrableOn (fun t ↦ deriv θ t • f (θ t)) (Icc a b) volume ↔
       IntegrableOn f (Icc (θ a) (θ b)) volume := by
   have hmap := hθ.map_withDensity_deriv_of_monotoneOn hab hmono
-  have hθμ : AEMeasurable θ (volume.restrict (Icc a b)) := by
-    simpa only [uIcc_of_le hab] using hθ.continuousOn.aemeasurable measurableSet_uIcc
-  have hθν := hθμ.mono_ac (withDensity_absolutelyContinuous _
-    (fun t ↦ ENNReal.ofReal (deriv θ t)))
+  have hθν := TauCeti.aemeasurable_withDensity_deriv θ (volume.restrict (Icc a b))
   simp only [IntegrableOn]
   rw [← hmap] at ⊢ hf
   rw [integrable_map_measure hf hθν,
@@ -142,10 +165,7 @@ theorem integral_deriv_smul_comp_of_monotoneOn
   have hmap := hθ.map_withDensity_deriv_of_monotoneOn hab hmono
   have hθab := hmono (left_mem_Icc.mpr hab) (right_mem_Icc.mpr hab) hab
   have hfi := (intervalIntegrable_iff_integrableOn_Icc_of_le hθab).mp hf
-  have hθμ : AEMeasurable θ (volume.restrict (Icc a b)) := by
-    simpa only [uIcc_of_le hab] using hθ.continuousOn.aemeasurable measurableSet_uIcc
-  have hθν := hθμ.mono_ac (withDensity_absolutelyContinuous _
-    (fun t ↦ ENNReal.ofReal (deriv θ t)))
+  have hθν := TauCeti.aemeasurable_withDensity_deriv θ (volume.restrict (Icc a b))
   have hfm : AEStronglyMeasurable f
       (Measure.map θ ((volume.restrict (Icc a b)).withDensity
         (fun t ↦ ENNReal.ofReal (deriv θ t)))) := by

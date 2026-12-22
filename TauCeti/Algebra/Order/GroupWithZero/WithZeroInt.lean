@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.GroupWithZero.Canonical
 public import Mathlib.Order.Filter.AtTopBot.Defs
+public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Lemmas
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -24,6 +25,7 @@ prime.
 ## Main results
 
 * `TauCeti.lt_one_iff_le_exp_neg_one`: `t < 1 ↔ t ≤ exp (-1)`.
+* `TauCeti.zpowers_mk0_exp_neg_one_eq_top`: `exp (-1)` generates the units of `ℤᵐ⁰`.
 * `TauCeti.eq_one_of_exp_neg_one_le_sq`: an integral value whose square is at least `exp (-1)`
   is `1`.
 * `TauCeti.eq_one_and_forall_eq_one_of_exp_neg_one_le_prod`: in a weighted product of integral
@@ -53,6 +55,15 @@ namespace TauCeti
 theorem lt_one_iff_le_exp_neg_one {t : ℤᵐ⁰} : t < 1 ↔ t ≤ exp (-1) := by
   rw [← lt_mul_exp_iff_le exp_ne_zero, ← exp_add, neg_add_cancel, exp_zero]
 
+/-- `exp (-1)` generates the units of `ℤᵐ⁰`: under `WithZero.unitsWithZeroEquiv`, its inverse
+corresponds to the generator `Multiplicative.ofAdd (1 : ℤ)` of `Multiplicative ℤ`. -/
+@[simp]
+theorem zpowers_mk0_exp_neg_one_eq_top :
+    Subgroup.zpowers (Units.mk0 (exp (-1) : ℤᵐ⁰) exp_ne_zero) = ⊤ := by
+  rw [← Subgroup.zpowers_inv]
+  exact unitsWithZeroEquiv.zpowers_eq_top_of_apply_eq_ofAdd_one
+    (coe_injective <| by simp [← exp_eq_coe_ofAdd])
+
 /-- The product of two elements of `ℤᵐ⁰` below `1` is below `exp (-1)`. -/
 theorem mul_lt_exp_neg_one {s t : ℤᵐ⁰} (hs : s < 1) (ht : t < 1) : s * t < exp (-1) :=
   (mul_le_mul' (lt_one_iff_le_exp_neg_one.mp hs) (lt_one_iff_le_exp_neg_one.mp ht)).trans_lt <| by
@@ -73,16 +84,16 @@ theorem eq_one_and_forall_eq_one_of_exp_neg_one_le_prod {t : I → ℤᵐ⁰} {e
   have h₀ := (ht i₀ hi₀s).lt_of_ne hi₀
   -- the product is at most its subproduct over any `u ⊆ s`, as all factors are at most `1`
   have hsub {u : Finset I} (hu : u ⊆ s) : ∏ i ∈ s, t i ^ e i ≤ ∏ i ∈ u, t i ^ e i :=
-    Finset.prod_le_prod_of_subset_of_le_one hu fun i hi _ ↦ pow_le_one' (ht i hi) _
+    Finset.prod_le_prod_of_subset_of_le_one hu fun i hi _ ↦ pow_le_one (ht i hi) _
   have hpow {i : I} (hi : i ∈ s) : t i ^ e i ≤ t i :=
-    (pow_le_pow_right_of_le_one' (ht i hi) (he i hi)).trans_eq (pow_one _)
+    (pow_le_pow_right_of_le_one (ht i hi) (he i hi)).trans_eq (pow_one _)
   refine ⟨(he i₀ hi₀s).antisymm' ?_, fun j hj hji₀ ↦ ?_⟩
   · -- a weight of at least `2` would put the product below `t i₀ ^ 2 < exp (-1)`
     by_contra! h2
     refine (mul_lt_exp_neg_one h₀ h₀).not_ge <|
       hprod.trans <| (hsub (Finset.singleton_subset_iff.2 hi₀s)).trans ?_
     rw [Finset.prod_singleton, ← sq]
-    exact pow_le_pow_right_of_le_one' (ht i₀ hi₀s) h2
+    exact pow_le_pow_right_of_le_one (ht i₀ hi₀s) h2
   · -- a second nontrivial factor would put the product below `t i₀ * t j < exp (-1)`
     by_contra hj'
     refine (mul_lt_exp_neg_one h₀ ((ht j hj).lt_of_ne hj')).not_ge <|

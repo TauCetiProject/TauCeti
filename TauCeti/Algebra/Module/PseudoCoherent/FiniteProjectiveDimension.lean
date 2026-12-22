@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 public import TauCeti.Algebra.Module.PseudoCoherent.TwoOutOfThree
+import TauCeti.Algebra.Exact.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Modules of finite projective dimension
@@ -33,15 +35,21 @@ projective module is `m`-fpd.
 
 ## Main results
 
+* `TauCeti.Module.IsFPD.of_ringEquiv`: finite projective dimension transports along a semilinear
+  equivalence over a ring isomorphism.
 * `TauCeti.Module.IsFPD.isPseudoCoherentOver`: an `m`-fpd module is pseudocoherent.
 * `TauCeti.Module.IsFPD.zero_iff`: `0`-fpd means finitely generated and projective.
 * `TauCeti.Module.IsFPD.mono`: an `m`-fpd module is `m'`-fpd for every `m' ≥ m`.
 * `TauCeti.Module.isFPD_iff_hasProjectiveDimensionLE`: `M` is `m`-fpd exactly when it is
   pseudocoherent of projective dimension at most `m`.
+* `TauCeti.Module.isFPD_iff_hasProjectiveDimensionLE_of_isCoherentRing`: over a coherent ring, a
+  finitely presented module is `m`-fpd exactly when its projective dimension is at most `m`.
 * `TauCeti.Module.IsFPD.succ_iff_ker`: for a surjection `f` onto `M` from a finitely generated
   projective module, `M` is `(m + 1)`-fpd exactly when `ker f` is `m`-fpd.
 * `TauCeti.Module.IsFPD.cokernel`: in a short exact sequence `0 → M₁ → M → M₂ → 0` with `M₁`
   `m`-fpd and `M` `(m + 1)`-fpd, `M₂` is `(m + 1)`-fpd.
+* `TauCeti.Module.IsFPD.trans`: when `S` is a finitely generated projective `R`-module, an
+  `m`-fpd `S`-module is `m`-fpd over `R`.
 
 ## References
 
@@ -92,11 +100,29 @@ variable {R : Type u} {M : Type v} {N : Type w} [Ring R] [AddCommGroup M] [Modul
 
 namespace IsFPD
 
-/-- Finite projective dimension is invariant under linear equivalence. -/
-theorem of_equiv (e : M ≃ₗ[R] N) (h : IsFPD R M m) : IsFPD R N m := by
+omit [Module R N] in
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- **Finite projective dimension transports along ring isomorphisms.** If `σ : R ≃+* S` and
+`e : M → N` is a `σ`-semilinear equivalence, then `N` is `m`-fpd over `S` when `M` is over `R`. -/
+theorem of_ringEquiv {S : Type*} [Ring S] [Module S N] (σ : R ≃+* S)
+    (e : M ≃ₛₗ[(σ : R →+* S)] N) (h : IsFPD R M m) : IsFPD S N m := by
   obtain ⟨n, d, ε, hε, h₀, hd, hM, hk⟩ := h
-  exact ⟨n, d, e.toLinearMap ∘ₗ ε, e.surjective.comp hε, e.postcomp_exact_iff_exact.mpr h₀, hd,
-    fun hm ↦ have := hM hm; .of_equiv' e, hk⟩
+  -- Apply `σ` coordinatewise to the terms of the resolution.
+  let c (k : ℕ) : (Fin k → R) ≃ₛₗ[(σ : R →+* S)] (Fin k → S) :=
+    LinearEquiv.piCongrRightₛₗ fun _ ↦ σ.toSemilinearEquiv
+  let d' (i : ℕ) := (c (n i)).toLinearMap ∘ₛₗ d i ∘ₛₗ (c (n (i + 1))).symm.toLinearMap
+  have hrange (i : ℕ) : (range (d i)).map (c (n i)).toLinearMap = range (d' i) := by
+    simp [d', range_comp]
+  refine ⟨n, d', e.toLinearMap ∘ₛₗ ε ∘ₛₗ (c (n 0)).symm.toLinearMap, ?_,
+    h₀.conj_semilinearEquiv _ _ _, fun i ↦ (hd i).conj_semilinearEquiv _ _ _,
+    fun hm ↦ have := hM hm; .of_equiv e, fun k hk' ↦ ?_⟩
+  · simpa using e.surjective.comp (hε.comp (c (n 0)).symm.surjective)
+  · have := hk k hk'
+    exact .of_equiv ((c (n k)).ofSubmodules _ _ (hrange k))
+
+/-- Finite projective dimension is invariant under linear equivalence. -/
+theorem of_equiv (e : M ≃ₗ[R] N) (h : IsFPD R M m) : IsFPD R N m :=
+  of_ringEquiv (.refl R) e h
 
 /-- **A module of finite projective dimension is pseudocoherent.** -/
 theorem isPseudoCoherentOver (h : IsFPD R M m) : Huber.IsPseudoCoherentOver R M ⊤ := by
@@ -174,6 +200,16 @@ theorem isFPD_iff_hasProjectiveDimensionLE {M : Type u} [AddCommGroup M] [Module
     exact ⟨n, d, ε, hε, h₀ le_top, fun i ↦ hd i le_top,
       (key hε (h₀ le_top) fun i ↦ hd i le_top).mpr hpd⟩
 
+/-- **Over a coherent ring, finite projective dimension is bounded projective dimension.** A
+finitely presented module over a coherent ring is `m`-fpd, that is, it has a resolution of length
+at most `m` by finitely generated projective modules, exactly when its projective dimension is at
+most `m`. -/
+theorem isFPD_iff_hasProjectiveDimensionLE_of_isCoherentRing [IsCoherentRing R] {M : Type u}
+    [AddCommGroup M] [Module R M] [Module.FinitePresentation R M] {m : ℕ} :
+    IsFPD R M m ↔ HasProjectiveDimensionLE (ModuleCat.of R M) m := by
+  rw [isFPD_iff_hasProjectiveDimensionLE,
+    and_iff_right Huber.IsPseudoCoherentOver.of_isCoherentRing]
+
 /-- `IsFPD.succ_iff_ker` for modules in the universe of the ring, through projective dimension. -/
 private theorem IsFPD.succ_iff_ker_aux {P M : Type u} [AddCommGroup P] [Module R P]
     [Module.Finite R P] [Module.Projective R P] [AddCommGroup M] [Module R M] {m : ℕ}
@@ -245,6 +281,43 @@ theorem cokernel {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCom
       (e.ofSubmodules _ _ hmap).symm
   exact (cokernel_aux (h₁.of_equiv e₁) (h.of_equiv e.symm)).of_equiv
     ((Submodule.Quotient.equiv _ _ e hmap).trans (g.quotKerEquivOfSurjective hg))
+
+/-! ### Restriction of scalars -/
+
+section RestrictScalars
+
+variable {S : Type w} [Ring S] [Module R S] [IsScalarTower R S S] [Module.Finite R S]
+  [Module.Projective R S]
+
+/-- `IsFPD.trans` for modules in the universe of `S`, where the kernels of surjections from
+`Fin k → S` live, by induction on the length. -/
+private theorem trans_aux : ∀ (m : ℕ) {K : Type w} [AddCommGroup K] [Module R K] [Module S K]
+    [IsScalarTower R S K], IsFPD S K m → IsFPD R K m
+  | 0, K, _, _, _, _, h => by
+    obtain ⟨_, _⟩ := zero_iff.mp h
+    have : Module.Finite R K := .trans S K
+    have : Module.Projective R K := .trans R S K
+    exact of_projective
+  | m + 1, K, _, _, _, _, h => by
+    have := h.isPseudoCoherentOver.finite
+    obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' S K
+    -- `Fin k → S` is finitely generated projective over `R`, and the kernel of `π` over `R` is
+    -- `ker π` (`LinearMap.ker_restrictScalars` holds by `rfl`).
+    have hK : IsFPD R (ker π) m := trans_aux m ((succ_iff_ker hπ).mp h)
+    exact (succ_iff_ker (f := π.restrictScalars R) hπ).mpr hK
+
+/-- **Finite projective dimension descends along a finite projective ring map.** If `S` is
+finitely generated and projective as an `R`-module, every `m`-fpd `S`-module is `m`-fpd over `R`:
+a resolution by finitely generated projective `S`-modules is one by finitely generated projective
+`R`-modules. -/
+theorem trans [Module S M] [IsScalarTower R S M] (h : IsFPD S M m) : IsFPD R M m := by
+  -- Replace `M` by an equivalent quotient of `Sᵏ`, which lies in the universe of `S`.
+  have := h.isPseudoCoherentOver.finite
+  obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' S M
+  let e := π.quotKerEquivOfSurjective hπ
+  exact (trans_aux m (h.of_equiv e.symm)).of_equiv (e.restrictScalars R)
+
+end RestrictScalars
 
 end IsFPD
 

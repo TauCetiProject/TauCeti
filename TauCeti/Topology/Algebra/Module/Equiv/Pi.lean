@@ -24,11 +24,13 @@ for linear charts, with no finiteness or norm assumptions.
 The construction combines `LinearEquiv.piOptionEquivProd` with
 `TauCeti.piOptionEquivProdHomeomorph`.
 
-For Mathlib's `ContinuousLinearEquiv.sumPiEquivProdPi`, which splits a family indexed by `S ⊕ T`
-into its restrictions to `S` and to `T`, `ContinuousLinearEquiv.sumPiEquivProdPi_apply` and
-`ContinuousLinearEquiv.sumPiEquivProdPi_symm_apply` evaluate the equivalence and its inverse, and
-`ContinuousLinearEquiv.piProdEquivPiSumUnique` identifies `(σ → M) × M` with `σ ⊕ τ → M` for any
-unique index type `τ`.
+For Mathlib's `ContinuousLinearEquiv.piCongrLeft` and `ContinuousLinearEquiv.sumPiEquivProdPi`,
+`@[simp]` lemmas evaluate the equivalences and their inverses and record reflexivity of
+`piCongrLeft`, and `ContinuousLinearEquiv.piProdEquivPiSumUnique` identifies `(σ → M) × M` with
+`σ ⊕ τ → M` for any unique index type `τ`.
+A coordinatewise continuous linear equivalence `ContinuousLinearEquiv.piCongrRight` has the
+coordinatewise linear equivalence as its underlying linear equivalence
+(`ContinuousLinearEquiv.toLinearEquiv_piCongrRight`).
 `ContinuousLinearEquiv.negCoord` negates a single coordinate of a dependent product while leaving
 the remaining coordinates fixed; `TauCeti.image_single_add_negCoord_univ_pi`,
 `TauCeti.image_single_add_negCoord_Icc`, and `TauCeti.image_single_add_negCoord_pi_Ioo` record
@@ -38,13 +40,22 @@ identifies the image of the unit cube under positive coordinatewise scaling.
 `TauCeti.piSigmaConstContinuousLinearEquiv` regroups a family of tuples along a bijection of its
 sigma index. Its underlying homeomorphism is `TauCeti.piSigmaConstHomeomorph`, which is linear
 coordinatewise, so coordinate calculations can use both the homeomorphism and the linear API.
+
+Over an empty index type, `ContinuousLinearMap.piMap T` is a continuous linear equivalence
+between zero spaces (`ContinuousLinearMap.piMap_eq_of_isEmpty`), and
+`ContinuousLinearMap.piCongrLeft_symm_comp_piMap` reindexes a product operator along an
+equivalence of index types.
 -/
 
 public section
 
 namespace ContinuousLinearEquiv
 
-variable (R : Type*) [Semiring R] {ι : Type*} {M : Option ι → Type*}
+variable (R : Type*) [Semiring R]
+
+section OptionPi
+
+variable {ι : Type*} {M : Option ι → Type*}
   [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)]
 
 /-- Split a family indexed by `Option ι` into its distinguished coordinate and the rest. -/
@@ -90,6 +101,40 @@ coordinate. -/
 @[simp] theorem piProdEquivPiOption_symm_apply (x : (i : Option ι) → M i) :
     (piProdEquivPiOption R).symm x = (fun i => x (some i), x none) := (rfl)
 
+end OptionPi
+
+section PiCongrLeft
+
+variable {ι ι' : Type*} (φ : ι → Type*) [∀ i, AddCommMonoid (φ i)] [∀ i, Module R (φ i)]
+  [∀ i, TopologicalSpace (φ i)]
+
+/-- Reindexing along the identity equivalence gives the identity continuous linear equivalence. -/
+@[simp] theorem piCongrLeft_refl :
+    piCongrLeft R φ (.refl ι) = .refl R ((i : ι) → φ i) := (rfl)
+
+/-- The inverse of `ContinuousLinearEquiv.piCongrLeft` precomposes with the index equivalence. -/
+@[simp] theorem piCongrLeft_symm_apply (e : ι' ≃ ι) (g : (i : ι) → φ i) (i' : ι') :
+    (piCongrLeft R φ e).symm g i' = g (e i') := (rfl)
+
+/-- Evaluating `ContinuousLinearEquiv.piCongrLeft` at an image index `e i'` returns the `i'`th
+coordinate. -/
+@[simp] theorem piCongrLeft_apply_apply (e : ι' ≃ ι) (f : (i' : ι') → φ (e i')) (i' : ι') :
+    piCongrLeft R φ e f (e i') = f i' :=
+  Equiv.piCongrLeft_apply_apply φ e f i'
+
+end PiCongrLeft
+
+section PiCongrLeftConst
+
+variable {ι ι' : Type*} (N : Type*) [AddCommMonoid N] [Module R N] [TopologicalSpace N]
+
+/-- On a non-dependent family, `ContinuousLinearEquiv.piCongrLeft` precomposes with `e.symm`. -/
+@[simp] theorem piCongrLeft_const_apply (e : ι' ≃ ι) (f : ι' → N) (i : ι) :
+    piCongrLeft R (fun _ : ι ↦ N) e f i = f (e.symm i) := by
+  obtain ⟨i', rfl⟩ := e.surjective i; simp
+
+end PiCongrLeftConst
+
 section SumPi
 
 variable {S T : Type*} {A : S ⊕ T → Type*} [∀ st, AddCommMonoid (A st)] [∀ st, Module R (A st)]
@@ -130,9 +175,25 @@ def piProdEquivPiSumUnique (σ τ N : Type*) [Unique τ]
 
 end SumPi
 
+section PiCongrRight
+
+variable {R} {ι : Type*} {N P : ι → Type*}
+  [∀ i, TopologicalSpace (N i)] [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+  [∀ i, TopologicalSpace (P i)] [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)]
+
+/-- A coordinatewise continuous linear equivalence, read as a linear equivalence, is the
+coordinatewise linear equivalence of the underlying linear equivalences. -/
+/- Not a `simp` lemma: it would rewrite `piCongrRight e` inside `LinearMap.det` before
+`ContinuousLinearEquiv.det_piCongrRight` can fire. -/
+theorem toLinearEquiv_piCongrRight (e : ∀ i, N i ≃L[R] P i) :
+    (piCongrRight e).toLinearEquiv = LinearEquiv.piCongrRight fun i ↦ (e i).toLinearEquiv :=
+  (rfl)
+
+end PiCongrRight
+
 section NegCoord
 
-variable {R} [DecidableEq ι] {N P : ι → Type*}
+variable {R} {ι : Type*} [DecidableEq ι] {N P : ι → Type*}
   [∀ i, TopologicalSpace (N i)] [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
   [∀ i, TopologicalSpace (P i)] [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)]
 
@@ -224,6 +285,45 @@ end NegCoord
 
 end ContinuousLinearEquiv
 
+namespace ContinuousLinearMap
+
+variable {R : Type*} [Semiring R]
+
+section IsEmpty
+
+variable {ι : Type*} [IsEmpty ι] {E F : ι → Type*}
+variable [∀ i, AddCommMonoid (E i)] [∀ i, TopologicalSpace (E i)] [∀ i, Module R (E i)]
+variable [∀ i, AddCommMonoid (F i)] [∀ i, TopologicalSpace (F i)] [∀ i, Module R (F i)]
+
+/-- Over an empty index type the product operator is the unique map between zero spaces, which
+is a continuous linear equivalence. -/
+theorem piMap_eq_of_isEmpty (T : ∀ i, E i →L[R] F i) :
+    piMap T = ((ContinuousLinearEquiv.piCongrRight fun i ↦ isEmptyElim i :
+      (∀ i, E i) ≃L[R] ∀ i, F i) : (∀ i, E i) →L[R] ∀ i, F i) := by
+  ext x i
+  exact isEmptyElim i
+
+end IsEmpty
+
+section Reindex
+
+variable {ι ι' : Type*} {E F : ι → Type*}
+variable [∀ i, AddCommMonoid (E i)] [∀ i, TopologicalSpace (E i)] [∀ i, Module R (E i)]
+variable [∀ i, AddCommMonoid (F i)] [∀ i, TopologicalSpace (F i)] [∀ i, Module R (F i)]
+
+/-- Reindexing a product operator along `e : ι' ≃ ι` gives the product of the reindexed family. -/
+theorem piCongrLeft_symm_comp_piMap (e : ι' ≃ ι) (T : ∀ i, E i →L[R] F i) :
+    ((ContinuousLinearEquiv.piCongrLeft R F e).symm : (∀ i, F i) →L[R] ∀ i', F (e i')) ∘L
+        piMap T =
+      piMap (fun i' ↦ T (e i')) ∘L
+        ((ContinuousLinearEquiv.piCongrLeft R E e).symm : (∀ i, E i) →L[R] ∀ i', E (e i')) :=
+  -- the inverse of `piCongrLeft` reads the coordinate `i'` of a vector at `e i'` by definition
+  (rfl)
+
+end Reindex
+
+end ContinuousLinearMap
+
 namespace TauCeti
 
 /-- Reflecting the `k`-th coordinate by `t ↦ c - t`, namely `u ↦ Pi.single k c + negCoord R k u`,
@@ -282,7 +382,7 @@ theorem image_add_piCongrRight_smulLeft_Icc {K : Type*} [Field K] [LinearOrder K
     simp [add_comm]
   rw [hmap, ← Set.pi_univ_Icc, Set.piMap_image_univ_pi, ← Set.pi_univ_Icc]
   refine Set.pi_congr rfl fun i _ ↦ ?_
-  simp [Set.image_affine_Icc' (sub_pos.mpr (hab i))]
+  simp [Set.image_affine_Icc (sub_pos.mpr (hab i))]
 
 /-- Regrouping a family of tuples along a bijection of the sigma index, as a continuous linear
 equivalence. The underlying homeomorphism is `TauCeti.piSigmaConstHomeomorph`. -/

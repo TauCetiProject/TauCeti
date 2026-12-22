@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 public import TauCeti.NumberTheory.RamificationInertia.Galois
 import Mathlib.FieldTheory.AlgebraicClosure
 import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.FieldTheory.Galois.SquareRoot
+import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 
 /-!
 # The inertia subgroups generate the Galois group of a number field
@@ -429,7 +429,7 @@ theorem exists_mem_inertia_apply_eq_neg {K : Type*} [Field K] [NumberField K] [I
     push Not at hcon
     exact (NumberField.notMem_ramifiedPrimes_iff_forall_inertia_le (K := K)
       (F := IntermediateField.adjoin ℚ {x}) _ hpp).mpr hcon hp
-  obtain ⟨σ, hσI, hσx⟩ := IsConcreteLE.not_le_iff_exists.mp hPx
+  obtain ⟨σ, hσI, hσx⟩ := not_le_iff_exists_mem_notMem.mp hPx
   rw [TauCeti.IntermediateField.fixingSubgroup_coe_adjoin_simple, MulAction.mem_stabilizer_iff,
     AlgEquiv.smul_def] at hσx
   have hσneg : σ x = -x :=

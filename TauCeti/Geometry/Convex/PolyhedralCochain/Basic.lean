@@ -6,7 +6,7 @@ Authors: Claude Code
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Basic
-public import TauCeti.LinearAlgebra.Alternating.Conormal
+public import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Quotient.Basic
@@ -75,6 +75,14 @@ namespace OrientedCell
 
 variable {h : TauCeti.Toric.IsIntegralLattice i} {k : ℕ}
 
+/-- The support of a full-dimensional cell affinely spans the whole ambient space. -/
+@[simp]
+theorem affineSpan_eq_top (σ : OrientedCell h 0) : affineSpan ℝ σ.carrier = ⊤ := by
+  have := h.finiteDimensional
+  apply (AffineSubspace.direction_eq_top_iff_of_nonempty
+    (σ.nonempty.mono (subset_affineSpan ℝ _))).mp
+  exact Submodule.eq_top_of_finrank_eq (by simpa using σ.finrank_direction_add)
+
 /-- Containment between cells of the same codimension forces their tangent
 spaces to agree. -/
 theorem direction_eq_of_subset (σ τ : OrientedCell h k) (hστ : σ.carrier ⊆ τ.carrier) :
@@ -93,6 +101,28 @@ theorem finrank_quotient_direction (σ : OrientedCell h k) :
   have := (affineSpan ℝ σ.carrier).direction.finrank_quotient_add_finrank
   have := σ.finrank_direction_add
   omega
+
+/-- The dimension of a cell's vector span plus its codimension is the ambient dimension. -/
+theorem finrank_vectorSpan_add (σ : OrientedCell h k) :
+    finrank ℝ (vectorSpan ℝ σ.carrier) + k = finrank ℝ V := by
+  rw [← direction_affineSpan]
+  exact σ.finrank_direction_add
+
+/-- The difference in the affine dimensions of two cells equals the difference in
+their codimensions. -/
+theorem finrank_vectorSpan_add_of_codim_add (σ : OrientedCell h k) {d : ℕ}
+    (τ : OrientedCell h (k + d)) :
+    finrank ℝ (vectorSpan ℝ τ.carrier) + d = finrank ℝ (vectorSpan ℝ σ.carrier) := by
+  have hσ := σ.finrank_vectorSpan_add
+  have hτ := τ.finrank_vectorSpan_add
+  omega
+
+/-- A cell cannot lie inside a set of smaller affine dimension. -/
+theorem carrier_not_subset_of_finrank_vectorSpan_lt (σ : OrientedCell h k) {F : Set V}
+    (hd : finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ σ.carrier)) :
+    ¬ σ.carrier ⊆ F := by
+  have := h.finiteDimensional
+  exact fun hsub => hd.not_ge (Submodule.finrank_mono (vectorSpan_mono ℝ hsub))
 
 /-- The same polyhedron with the opposite orientation. -/
 def reverse (σ : OrientedCell h k) : OrientedCell h k where
@@ -202,6 +232,16 @@ theorem affineSpan_eq (hQ : IsOrientedSubdivision σ Q) (hτ : τ ∈ Q) :
   obtain ⟨x, hx⟩ := τ.nonempty
   exact AffineSubspace.ext_of_direction_eq (hQ.direction_eq hτ)
     ⟨x, subset_affineSpan ℝ _ hx, subset_affineSpan ℝ _ (hQ.carrier_subset hτ hx)⟩
+
+/-- Two pieces of an oriented subdivision have the same affine span. -/
+theorem affineSpan_eq_of_mem (hQ : IsOrientedSubdivision σ Q) {υ : OrientedCell h k}
+    (hτ : τ ∈ Q) (hυ : υ ∈ Q) : affineSpan ℝ τ.carrier = affineSpan ℝ υ.carrier :=
+  (hQ.affineSpan_eq hτ).trans (hQ.affineSpan_eq hυ).symm
+
+/-- Two pieces of an oriented subdivision carry the same orientation. -/
+theorem orientation_eq_of_mem (hQ : IsOrientedSubdivision σ Q) {υ : OrientedCell h k}
+    (hτ : τ ∈ Q) (hυ : υ ∈ Q) : τ.orientation = υ.orientation :=
+  (hQ.orientation_eq τ hτ).trans (hQ.orientation_eq υ hυ).symm
 
 /-- A subdivision has at least one piece. -/
 theorem nonempty (hQ : IsOrientedSubdivision σ Q) : Q.Nonempty := by
@@ -427,6 +467,40 @@ theorem map_comp (g : E' →ₗ[R] E'') (f : E →ₗ[R] E') :
     map (h := h) (k := k) (g ∘ₗ f) = map g ∘ₗ map f := by
   ext σ c
   simp
+
+/-- A linear equivalence of coefficients induces a linear equivalence of cochains. -/
+def mapEquiv (e : E ≃ₗ[R] E') :
+    PolyhedralCochain R h E k ≃ₗ[R] PolyhedralCochain R h E' k :=
+  LinearEquiv.ofLinearMap (map e.toLinearMap) (map e.symm.toLinearMap)
+    (by rw [← map_comp, LinearEquiv.comp_symm, map_id])
+    (by rw [← map_comp, LinearEquiv.symm_comp, map_id])
+
+@[simp]
+theorem mapEquiv_apply (e : E ≃ₗ[R] E') (x : PolyhedralCochain R h E k) :
+    mapEquiv e x = map e.toLinearMap x := by
+  rw [mapEquiv, LinearEquiv.coe_ofLinearMap]
+
+@[simp]
+theorem mapEquiv_symm (e : E ≃ₗ[R] E') :
+    (mapEquiv (h := h) (k := k) e).symm = mapEquiv e.symm := by
+  ext x
+  rw [mapEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap, mapEquiv_apply]
+
+/-- The identity on coefficients induces the identity on cochains. -/
+@[simp]
+theorem mapEquiv_refl :
+    mapEquiv (h := h) (k := k) (LinearEquiv.refl R E) =
+      LinearEquiv.refl R (PolyhedralCochain R h E k) := by
+  ext x
+  simp
+
+/-- Changing coefficients by a composite equivalence is the composite of the changes. -/
+theorem _root_.LinearEquiv.polyhedralCochain_mapEquiv_trans
+    (e : E ≃ₗ[R] E') (f : E' ≃ₗ[R] E'') :
+    mapEquiv (h := h) (k := k) (e.trans f) = (mapEquiv e).trans (mapEquiv f) := by
+  ext x
+  simp only [LinearEquiv.trans_apply, mapEquiv_apply, LinearEquiv.coe_trans, map_comp,
+    LinearMap.comp_apply]
 
 end map
 

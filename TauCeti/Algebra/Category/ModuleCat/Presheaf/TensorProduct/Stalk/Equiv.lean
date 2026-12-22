@@ -239,10 +239,10 @@ theorem _root_.PresheafOfModules.tensorStalkEquiv_naturality
   | tmul m n =>
       -- Tensor sections and their additive-presheaf carriers coincide; the germ
       -- computation lemmas retain the explicit module carriers.
-      erw [LinearMap.comp_apply, LinearEquiv.coe_coe, stalkMapCommRing_germ,
+      erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, stalkMapCommRing_germ,
         PresheafOfModulesOfCommRing.Monoidal.tensorHom_app,
         ModuleCat.MonoidalCategory.tensorHom_tmul, tensorStalkEquiv_apply,
-        tensorStalkComparison_germ_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        tensorStalkComparison_germ_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         tensorStalkEquiv_apply, tensorStalkComparison_germ_tmul, TensorProduct.map_tmul,
         stalkMapCommRing_germ, stalkMapCommRing_germ]
   | add a b ha hb =>

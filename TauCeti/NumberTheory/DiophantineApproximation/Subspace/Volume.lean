@@ -537,7 +537,8 @@ private theorem abs_det_approxBodyLin (L : AbsoluteValue K ℝ → ι → Dual K
       ext i j
       simp [M, LinearMap.toMatrix'_apply]
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, normAtPlace_mixedDiag, hMdet]
-  rw [approxBodyLin, LinearMap.det_restrictScalars, LinearMap.det_toLin', abs_algebraNorm,
+  rw [approxBodyLin, LinearMap.det_restrictScalars, Matrix.toLin'_apply', Matrix.det_mulVecLin,
+      abs_algebraNorm,
     mixedEmbedding.norm_apply]
   exact Finset.prod_congr rfl fun v _ ↦ by rw [hnorm_det]
 
@@ -790,7 +791,7 @@ theorem le_volume_div_covolume {S₀ : Finset (FinitePlace K)}
       (fun _ _ ↦ mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _))
         (Real.rpow_pos_of_pos hQ _).le) fun i _ ↦ ?_
     have hN : (0 : ℝ) < v.maximalIdeal.asIdeal.absNorm := by
-      exact_mod_cast (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal).pos
+      exact_mod_cast (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top).pos
     rw [inv_mul_le_iff₀ hN]
     exact (v.lt_absNorm_mul_floorValue (Real.rpow_pos_of_pos hQ _)).le
   rw [volume_div_covolume_eq hLInf hLFin c hQ, rpow_approxWeight S₀ c hQ]

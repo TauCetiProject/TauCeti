@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.TimeDependent
 import TauCeti.Analysis.ODE.ScalarLinear
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
@@ -81,8 +82,10 @@ how Moser's argument runs with a field cut off away from a region of interest.
   same velocity for a smooth form, as a smooth form on `ℝ × M`.
 * `TauCeti.SmoothForm.mpullback_prodMk_timeDeriv_mpullback_prodMap`: the time derivative of the
   pullback of a family along `id × f` is the pullback of its time derivative.
-* `TauCeti.SmoothForm.mpullback_prodMk_mpullback_prodMap_id`: the slices of `(g × id)^* β` are
-  `ι_u^* (g × id)^* β = ι_{g u}^* β`.
+* `TauCeti.SmoothForm.mpullback_prodMk_mpullback_prodMap_subtypeVal_apply`,
+  `TauCeti.SmoothForm.mextDeriv_mpullback_prodMk_mpullback_prodMap_subtypeVal_apply`: at a point of
+  an open set, the slices of the restriction of a family have the values and the exterior
+  derivatives of the slices of the family.
 * `TauCeti.hasDerivAt_mpullback_prodMk_comp`: the same velocity for a form on `J × M`, for an open
   set `J` of times, with the slices read through a map `g : ℝ → J` which is the identity near the
   time considered.
@@ -180,21 +183,6 @@ theorem hasDerivAt_mpullback_prodMk (t : ℝ) (x : M)
 section Opens
 
 variable {J : TopologicalSpace.Opens ℝ}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- The slices of the pullback of a family over `J` along `g × id`, for a map `g : ℝ → J`, are
-the slices at the times `g u`: `ι_u^* (g × id)^* β = ι_{g u}^* β`. -/
-theorem SmoothForm.mpullback_prodMk_mpullback_prodMap_id
-    (β : SmoothForm (𝓘(ℝ, ℝ).prod I) (J × M) F k) {g : ℝ → J}
-    (hg : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) ∞ g) (u : ℝ) :
-    SmoothForm.mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id)
-        (SmoothForm.mpullback (Prod.map g id) (hg.prodMap contMDiff_id) β) =
-      SmoothForm.mpullback (Prod.mk (g u)) (contMDiff_const.prodMk contMDiff_id) β := by
-  have hcomp : Prod.map g id ∘ Prod.mk u = (Prod.mk (g u) : M → J × M) := by
-    funext y
-    simp
-  rw [SmoothForm.mpullback_mpullback]
-  simp only [hcomp]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I 2 M] in
 /-- A `C²` map `g : ℝ → J` which is the identity near `a`, translated to start at `a` and paired
@@ -312,9 +300,7 @@ the velocities of the slices of `α` (`TauCeti.SmoothForm.hasDerivAt_mpullback_p
 def SmoothForm.timeDeriv (α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) F k) :
     SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) F k :=
   ⟨mlieDerivForm (fun _ ↦ ((1 : ℝ), (0 : E))) α.val, SmoothForm.mlieDerivForm_mem_smoothBundleForms
-      α
-    (contMDiff_const_prod_field 1 (X := 0)
-      ((contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd))⟩
+      α contMDiff_unitTimeField⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- The underlying form of the time derivative is the Lie derivative along `∂_t`. -/
@@ -372,6 +358,33 @@ theorem SmoothForm.mpullback_prodMk_mpullback_prodMap (f : M → M') (hf : ContM
         (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α) :=
   SmoothForm.mpullback_mpullback_of_comp_eq (contMDiff_const.prodMk contMDiff_id)
     (contMDiff_id.prodMap hf) hf (contMDiff_const.prodMk contMDiff_id) rfl α
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+/-- At a point of an open set `U`, the slices of the restriction of a family of forms on `ℝ × M` to
+`ℝ × U` have the values of the slices of the family. -/
+theorem SmoothForm.mpullback_prodMk_mpullback_prodMap_subtypeVal_apply
+    {U : TopologicalSpace.Opens M} (α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) F k) (t : ℝ) (y : U) :
+    (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id)
+        (SmoothForm.mpullback (Prod.map id (Subtype.val : U → M))
+          (contMDiff_id.prodMap contMDiff_subtypeVal) α)).val y =
+      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val y := by
+  rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal]
+  exact SmoothForm.coe_mpullback_subtype_val_apply _ y
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+/-- At a point of an open set `U`, the slices of the restriction of a family of one-forms on
+`ℝ × M` to `ℝ × U` have the exterior derivatives of the slices of the family. -/
+theorem SmoothForm.mextDeriv_mpullback_prodMk_mpullback_prodMap_subtypeVal_apply
+    {U : TopologicalSpace.Opens M} (α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) F 1) (t : ℝ) (y : U)
+    (v w : TangentSpace I y) :
+    mextDeriv (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id)
+        (SmoothForm.mpullback (Prod.map id (Subtype.val : U → M))
+          (contMDiff_id.prodMap contMDiff_subtypeVal) α)).val y ![v, w] =
+      mextDeriv (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val y
+        ![v, w] := by
+  rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal,
+    SmoothForm.mextDeriv_mpullback_apply_two, Manifold.mfderiv_subtype_val_apply,
+    Manifold.mfderiv_subtype_val_apply]
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- **The time derivative commutes with pullback along `id × f`.** The slices of the time
@@ -467,7 +480,7 @@ theorem mpullback_prodMk_mlieDerivForm_vertical (t : ℝ) (x : M)
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y
         (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t) α y)) x :=
     hα.mpullback_form hι.contMDiffAt (by norm_num)
-  have hR₀ := hasDerivAt_mpullback_timeDependentFlowOf_self hX t x
+  have hR₀ := hasDerivAt_mpullback_timeDependentFlowOf_self (hX.of_le one_le_two) t x
     (hslice.mdifferentiableAt one_ne_zero)
   have hR := HasDerivAt.comp_const_add t (0 : ℝ) (by rwa [add_zero])
   have hdom : ∀ᶠ r in 𝓝 (0 : ℝ), ((t, t + r), x) ∈ timeDependentFlowDomain X :=
@@ -512,12 +525,9 @@ theorem mpullback_prodMk_mlieDerivForm_timeDependentSuspensionField (t : ℝ) (x
   have hsplit : timeDependentSuspensionField X = V + W :=
     funext fun p ↦ Prod.ext ((timeDependentSuspensionField_fst X p).trans (add_zero 1).symm)
       ((timeDependentSuspensionField_snd X p).trans (zero_add _).symm)
-  have h0 : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
-      (fun p : ℝ × M ↦ (⟨p.2, (0 : ℝ → (x : M) → TangentSpace I x) p.1 p.2⟩ : TangentBundle I M)) :=
-    (contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd
   have hV : MDifferentiableAt (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent
       (fun p ↦ (V p : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) (t, x) :=
-    (contMDiff_const_prod_field 1 h0).mdifferentiableAt (by norm_num)
+    (contMDiff_unitTimeField (n := 1)).mdifferentiableAt one_ne_zero
   have hW : MDifferentiableAt (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent
       (fun p ↦ (W p : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) (t, x) :=
     (contMDiff_const_prod_field 0 hX).mdifferentiableAt (by norm_num)
@@ -650,10 +660,8 @@ theorem mpullback_timeDependentFlowOf_mpullback_prodMk_apply_eq_exp_integral_smu
       ← mpullback_apply_eq_compContinuousLinearMapCLM]
     -- The remaining pullback is `P u`, by the definition of `P`.
     rfl
-  have hP0 : P s = mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk s) α x := by
-    have h : timeDependentFlowOf X s s = id := funext (timeDependentFlowOf_self X s)
-    exact (congrArg (fun f ↦ mpullback I I f (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk s) α) x)
-      h).trans (congrFun (mpullback_id _) x)
+  have hP0 : P s = mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk s) α x :=
+    congrFun (mpullback_timeDependentFlowOf_self X s _) x
   rw [← hP0]
   exact eq_exp_integral_smul_of_hasDerivWithinAt_smul (V := E [⋀^Fin k]→L[ℝ] F) ordConnected_uIcc
     hg hP left_mem_uIcc right_mem_uIcc

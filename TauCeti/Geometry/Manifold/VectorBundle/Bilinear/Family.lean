@@ -14,9 +14,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 /-!
 # Families of fields of bilinear forms on the tangent bundle
 
-This file collects regularity results for a one-parameter family `b_s` of fields of bilinear forms
-on `TM`, jointly `C^n` in `(s, x)` as a map into the bundle of bilinear forms on `TM`. No metric,
-symmetry or nondegeneracy is assumed.
+This file collects regularity results for families of fields of bilinear forms on `TM`, jointly
+`C^n` in the parameter and base point as maps into the bundle of bilinear forms. The pairing theorem
+allows a charted parameter space, and the derivative results use a real parameter. The bilinear
+forms may be arbitrary.
 
 ## Main results
 
@@ -26,6 +27,8 @@ symmetry or nondegeneracy is assumed.
   jointly `C¹` family are differentiable.
 * `TauCeti.Manifold.hasDerivAt_mvfderiv_apply_apply`: for a jointly `C²` family, the parameter
   derivative commutes with the differential of the pairing with two vector fields.
+* `TauCeti.Manifold.hasDerivAt_mvfderiv_apply_apply_of_hasDerivAt_family`: the same
+  commutation identity with a prescribed parameter derivative near the base point.
 * `TauCeti.Manifold.contMDiffAt_of_hasDerivAt_family`: the parameter derivative of a jointly `C^n`
   family of fields of bilinear forms is a `C^m` field for `m + 1 ≤ n`.
 * `TauCeti.Manifold.mdifferentiableAt_apply_apply_of_hasDerivAt_family`: the parameter derivative
@@ -51,16 +54,21 @@ variable [IsManifold I ∞ M]
 
 /-- Pairing two `C^n` vector fields with a jointly `C^n` family of fields of bilinear forms gives
 a jointly `C^n` family of functions. -/
-theorem contMDiffAt_uncurry_apply_apply {n : WithTop ℕ∞}
-    (hb : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
-      (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) q.2 (b q.1 q.2)) (t, x))
-    {V W : Π x : M, TangentSpace I x} (hV : CMDiffAt n (T% V) x) (hW : CMDiffAt n (T% W) x) :
-    ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) n (Function.uncurry fun s y ↦ b s y (V y) (W y)) (t, x) := by
-  have hV' : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E)) n
-      (fun q : ℝ × M ↦ TotalSpace.mk' E q.2 (V q.2)) (t, x) := hV.comp (t, x) contMDiffAt_snd
-  have hW' : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E)) n
-      (fun q : ℝ × M ↦ TotalSpace.mk' E q.2 (W q.2)) (t, x) := hW.comp (t, x) contMDiffAt_snd
+theorem contMDiffAt_uncurry_apply_apply
+    {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
+    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] {q : P × M} {n : WithTop ℕ∞}
+    {b : P → (y : M) → TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ}
+    (hb : ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun r : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) r.2 (b r.1 r.2)) q)
+    {V W : Π y : M, TangentSpace I y} (hV : CMDiffAt n (T% V) q.2)
+    (hW : CMDiffAt n (T% W) q.2) :
+    ContMDiffAt (IP.prod I) 𝓘(ℝ) n (Function.uncurry fun p y ↦ b p y (V y) (W y)) q := by
+  have hV' : ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E)) n
+      (fun r : P × M ↦ TotalSpace.mk' E r.2 (V r.2)) q := hV.comp q contMDiffAt_snd
+  have hW' : ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E)) n
+      (fun r : P × M ↦ TotalSpace.mk' E r.2 (W r.2)) q := hW.comp q contMDiffAt_snd
   exact contMDiffWithinAt_univ.mp
     (hb.contMDiffWithinAt.clm_bundle_apply₂_trivial hV'.contMDiffWithinAt hW'.contMDiffWithinAt)
 
@@ -93,6 +101,24 @@ theorem hasDerivAt_mvfderiv_apply_apply
   refine hasDerivAt_mvfderiv_apply ?_ u
   rw [minSmoothness_of_isRCLikeNormedField]
   exact contMDiffAt_uncurry_apply_apply hb hV hW
+
+/-- The parameter derivative of the spatial differential of a paired bilinear family is
+the spatial differential of the pairing with its prescribed parameter derivative `h`,
+provided the velocity identity holds near `x`. -/
+theorem hasDerivAt_mvfderiv_apply_apply_of_hasDerivAt_family
+    (hb : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 2
+      (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) q.2 (b q.1 q.2))
+      (t, x))
+    (hh : ∀ᶠ y in 𝓝 x, ∀ v w, HasDerivAt (fun s ↦ b s y v w) (h y v w) t)
+    {V W : Π x : M, TangentSpace I x} (hV : CMDiffAt 2 (T% V) x) (hW : CMDiffAt 2 (T% W) x)
+    (u : TangentSpace I x) :
+    HasDerivAt (fun s ↦ mvfderiv I (fun y ↦ b s y (V y) (W y)) x u)
+      (mvfderiv I (fun y ↦ h y (V y) (W y)) x u) t := by
+  have hd := hasDerivAt_mvfderiv_apply_apply hb hV hW u
+  have heq : (fun y ↦ deriv (fun s ↦ b s y (V y) (W y)) t) =ᶠ[𝓝 x]
+      fun y ↦ h y (V y) (W y) := hh.mono fun y hy ↦ (hy _ _).deriv
+  rwa [heq.mvfderiv_eq] at hd
 
 /-- **Regularity of the parameter derivative of a family of bilinear forms.** Let `b_s` be a family
 of fields of bilinear forms on `TM`, jointly `C^n` in `(s, y)` at `(t, x)`, and let `h` be its
@@ -155,6 +181,6 @@ theorem mdifferentiableAt_apply_apply_of_hasDerivAt_family
     MDiffAt (fun y ↦ h y (V y) (W y)) x := by
   have hreg := (contMDiffAt_of_hasDerivAt_family (m := 1) hb (by norm_num) hh).mdifferentiableAt
     one_ne_zero
-  simpa [mdifferentiableAt_section] using hreg.clm_bundle_apply₂ hV hW
+  simpa [mdifferentiableAt_section_iff] using hreg.clm_bundle_apply₂ hV hW
 
 end TauCeti.Manifold

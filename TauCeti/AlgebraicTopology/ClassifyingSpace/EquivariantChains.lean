@@ -143,7 +143,7 @@ def universalGSpaceCellularRepIso (n : ℕ) :
       isIntertwining' g := by
         apply LinearMap.ext
         intro x
-        simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           universalGSpaceCellularRepresentation_apply] using
           universalGSpaceCellularChainLinearEquiv_translation k g n x }
 
@@ -318,7 +318,7 @@ theorem universalGSpaceCellularResolution_π_f_zero_hom_apply
   change (permutationAugmentation k G ((indexedJoin fun _ : ℕ => G).RealizationCell 0)).hom
       ((universalGSpaceCellularRepIso k G 0).hom.hom x) = _
   simpa only [← Representation.IntertwiningMap.toLinearMap_apply,
-    universalGSpaceCellularRepIso_hom_toLinearMap, LinearEquiv.coe_coe,
+    universalGSpaceCellularRepIso_hom_toLinearMap, LinearEquiv.coe_toLinearMap,
     ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
     Rep.forget₂_moduleCat_map, ModuleCat.hom_ofHom] using
     ConcreteCategory.congr_hom

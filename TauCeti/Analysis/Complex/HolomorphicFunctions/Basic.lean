@@ -18,7 +18,8 @@ in particular, extension by zero outside `U` gives the same condition. The topol
 uniformity are inherited from continuous maps, so convergence means locally uniform
 convergence. This subalgebra is closed and complete, and both restriction to a smaller open
 set and precomposition along a holomorphic map into another open set are continuous algebra
-homomorphisms.
+homomorphisms, and `HolomorphicFunctions.vanishingAt` cuts out the nonunital subalgebra of
+holomorphic functions vanishing at a marked point.
 
 These algebras provide domains for continuous holomorphic functional calculi without
 choosing a supremum norm on a possibly noncompact open set.
@@ -54,6 +55,13 @@ def holomorphicFunctions (U : Opens ℂ) : Subalgebra ℂ C(U, ℂ) where
 instance (U : Opens ℂ) : IsTopologicalRing (holomorphicFunctions U) := by
   let : LocallyCompactSpace U := U.isOpen.locallyCompactSpace
   exact (holomorphicFunctions U).toSubring.instIsTopologicalRing
+
+/-- A shortcut for the commutative ring structure inherited from `C(U, ℂ)`. Without it, instance
+search for the ring structure of `Localization M`, for a submonoid `M` of
+`holomorphicFunctions U`, fails to find this instance through the subalgebra. -/
+noncomputable instance HolomorphicFunctions.instCommRing (U : Opens ℂ) :
+    CommRing (holomorphicFunctions U) :=
+  inferInstance
 
 /-- Membership is equivalent to having an ambient holomorphic representative. -/
 theorem mem_holomorphicFunctions_iff {U : Opens ℂ} {f : C(U, ℂ)} :
@@ -136,6 +144,38 @@ theorem extend_zero : extend (0 : holomorphicFunctions U) = 0 := by
   by_cases hz : z ∈ U
   · simp [extend_apply _ ⟨z, hz⟩]
   · simp [hz]
+
+/-- The zero extension of a sum is the sum of the zero extensions. -/
+@[simp]
+theorem extend_add (f g : holomorphicFunctions U) : extend (f + g) = extend f + extend g := by
+  simpa [extend, ← Pi.zero_def] using
+    Function.extend_add Subtype.val (f : C(U, ℂ)) g 0 0
+
+/-- The zero extension of a product is the product of the zero extensions. -/
+@[simp]
+theorem extend_mul (f g : holomorphicFunctions U) : extend (f * g) = extend f * extend g := by
+  simpa [extend, ← Pi.zero_def] using
+    Function.extend_mul Subtype.val (f : C(U, ℂ)) g 0 0
+
+/-- The coordinate function `z ↦ z` on an open subset of the complex plane. -/
+def coordinate (U : Opens ℂ) : holomorphicFunctions U :=
+  of U id differentiableOn_id
+
+@[simp]
+theorem coordinate_apply (z : U) : (coordinate U).val z = z :=
+  of_apply id differentiableOn_id z
+
+/-- Near a point of the domain, the zero extension of a constant function is that constant. -/
+theorem extend_algebraMap_eventuallyEq {a : ℂ} (ha : a ∈ U) (c : ℂ) :
+    extend (algebraMap ℂ (holomorphicFunctions U) c) =ᶠ[𝓝 a] fun _ ↦ c := by
+  filter_upwards [U.isOpen.mem_nhds ha] with z hz
+  simp [extend_apply _ ⟨z, hz⟩]
+
+/-- Near a point `a` of the domain, the zero extension of `z - a` is `z - a`. -/
+theorem extend_coordinate_sub_eventuallyEq {a : ℂ} (ha : a ∈ U) :
+    extend (coordinate U - algebraMap ℂ _ a) =ᶠ[𝓝 a] fun z ↦ z - a := by
+  filter_upwards [U.isOpen.mem_nhds ha] with z hz
+  simp [extend_apply _ ⟨z, hz⟩]
 
 /-- Restriction along an inclusion of open domains. -/
 noncomputable def restrict (h : V ≤ U) : holomorphicFunctions U →ₐ[ℂ] holomorphicFunctions V :=
@@ -290,6 +330,82 @@ theorem continuous_comp (f : holomorphicFunctions U) (hf : MapsTo (extend f) U V
     (ContinuousMap.mk
       (fun z : U => (⟨f.val z, apply_mem_of_mapsTo_extend f hf z⟩ : V))
       (f.val.continuous.subtype_mk _))).comp continuous_subtypeVal |>.subtype_mk _
+
+/-- Point evaluation of a holomorphic function on `U` at `x ∈ U`. -/
+noncomputable def eval (x : ℂ) (hx : x ∈ U) : holomorphicFunctions U →ₐ[ℂ] ℂ :=
+  (ContinuousMap.evalAlgHom ℂ ℂ (⟨x, hx⟩ : U)).comp (holomorphicFunctions U).val
+
+@[simp]
+theorem eval_apply (x : ℂ) (hx : x ∈ U) (f : holomorphicFunctions U) :
+    eval x hx f = f.val ⟨x, hx⟩ := (rfl)
+
+theorem eval_coordinate {x : ℂ} (hx : x ∈ U) : eval x hx (coordinate U) = x := by
+  rw [eval_apply, coordinate_apply]
+
+/-- Evaluation at a point of the domain is surjective. -/
+theorem eval_surjective {x : ℂ} (hx : x ∈ U) : Function.Surjective (eval x hx) :=
+  fun c ↦ ⟨algebraMap ℂ _ c, AlgHom.commutes _ c⟩
+
+/-- The functions vanishing at a point of the domain form a maximal ideal. -/
+instance isMaximal_ker_eval {x : ℂ} (hx : x ∈ U) :
+    (RingHom.ker (eval x hx : holomorphicFunctions U →+* ℂ)).IsMaximal :=
+  RingHom.ker_isMaximal_of_surjective _ (eval_surjective hx)
+
+/-- The nonunital complex subalgebra of `holomorphicFunctions U` consisting of functions
+vanishing at a marked point `x ∈ U`. -/
+noncomputable def vanishingAt (U : Opens ℂ) (x : ℂ) (hx : x ∈ U) :
+    NonUnitalSubalgebra ℂ (holomorphicFunctions U) :=
+  NonUnitalAlgHom.equalizer (eval x hx).toNonUnitalAlgHom 0
+
+/-- Membership in `HolomorphicFunctions.vanishingAt U x hx` means vanishing at `⟨x, hx⟩`. -/
+@[simp]
+theorem mem_vanishingAt_iff {U : Opens ℂ} {x : ℂ} {hx : x ∈ U} {f : holomorphicFunctions U} :
+    f ∈ vanishingAt U x hx ↔ f.val ⟨x, hx⟩ = 0 := by
+  simp [vanishingAt, NonUnitalAlgHom.mem_equalizer]
+
+/-- Pointwise evaluation of a function in `HolomorphicFunctions.vanishingAt U x hx` at `⟨x, hx⟩`
+vanishes. -/
+@[simp]
+theorem apply_coe_vanishingAt {U : Opens ℂ} {x : ℂ} {hx : x ∈ U} (f : vanishingAt U x hx) :
+    (f : holomorphicFunctions U).val ⟨x, hx⟩ = 0 :=
+  mem_vanishingAt_iff.mp f.property
+
+/-- Restriction of holomorphic functions vanishing at `x` along an inclusion of open domains. -/
+noncomputable def restrictVanishingAt {x : ℂ} (h : V ≤ U) (hx : x ∈ V) :
+    vanishingAt U x (h hx) →ₙₐ[ℂ] vanishingAt V x hx :=
+  ((restrict h).toNonUnitalAlgHom.comp
+    (NonUnitalSubalgebraClass.subtype (vanishingAt U x (h hx)))).codRestrict
+      (vanishingAt V x hx) fun f => mem_vanishingAt_iff.mpr (by simp)
+
+/-- Coercing `restrictVanishingAt` back to `holomorphicFunctions V` recovers `restrict`. -/
+@[simp]
+theorem coe_restrictVanishingAt {x : ℂ} (h : V ≤ U) (hx : x ∈ V)
+    (f : vanishingAt U x (h hx)) :
+    (restrictVanishingAt h hx f : holomorphicFunctions V) = restrict h f.val := (rfl)
+
+/-- Restricting `vanishingAt` along `le_refl` is the identity homomorphism. -/
+@[simp]
+theorem restrictVanishingAt_refl {x : ℂ} (hx : x ∈ U) :
+    restrictVanishingAt (le_refl U) hx = NonUnitalAlgHom.id ℂ (vanishingAt U x hx) := by
+  ext f
+  simp
+
+/-- Successive restrictions of `vanishingAt` compose to restriction along the composite
+inclusion. -/
+@[simp]
+theorem restrictVanishingAt_comp_restrictVanishingAt {x : ℂ} (hVU : V ≤ U) (hWV : W ≤ V)
+    (hx : x ∈ W) :
+    (restrictVanishingAt hWV hx).comp (restrictVanishingAt hVU (hWV hx)) =
+      restrictVanishingAt (hWV.trans hVU) hx := by
+  ext f
+  simp [← AlgHom.comp_apply]
+
+/-- Restriction on `HolomorphicFunctions.vanishingAt` is continuous for the compact-open
+topology. -/
+@[continuity]
+theorem continuous_restrictVanishingAt {x : ℂ} (h : V ≤ U) (hx : x ∈ V) :
+    Continuous (restrictVanishingAt h hx) :=
+  ((continuous_restrict h).comp continuous_subtypeVal).subtype_mk _
 
 end HolomorphicFunctions
 

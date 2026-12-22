@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Pi
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Analysis.Calculus.Morse.LocalNormalForm
-import TauCeti.Analysis.Normed.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # The Morse lemma on a smooth manifold
@@ -36,14 +36,22 @@ stable and unstable manifolds are then studied.
 
 * `TauCeti.MorseChart`: a chart centred at a critical point in which the function is a diagonal
   nondegenerate quadratic form.
+* `TauCeti.MorseChart.ext`: a Morse chart is determined by its chart, coordinates and weights.
 * `TauCeti.MorseChart.restr`: the restriction of a Morse chart to an open neighbourhood of its
   centre.
 * `TauCeti.MorseChart.splitCoord`: the coordinates of a Morse chart, split by the sign of the
   weight.
 * `TauCeti.MorseChart.splitCoordL`: the split coordinates as a continuous linear equivalence of
   the model.
+* `TauCeti.MorseChart.continuousAt_splitCoord_coord_toChart` and
+  `TauCeti.MorseChart.continuousAt_toChart_symm_coord_symm_splitCoord_symm`: the split coordinates
+  of the points of the chart, and the points of the chart with given split coordinates, depend
+  continuously on each other.
 * `TauCeti.MorseChart.max_norm_fst_norm_snd_splitCoord`: the sup norm of the coordinates is the
   larger of the norms of the two factors of the split coordinates.
+* `TauCeti.MorseChart.norm_fst_splitCoord_eq_norm_of_snd_eq_zero`,
+  `TauCeti.MorseChart.norm_snd_splitCoord_eq_norm_of_fst_eq_zero`: on a coordinate plane, the sup
+  norm of the coordinates is the norm of the other factor of the split coordinates.
 * `TauCeti.MorseChart.apply_toChart_symm_coord_symm_splitCoord_symm`: the Morse normal form in
   split coordinates.
 * `TauCeti.MorseChart.lt_apply_of_norm_fst_eq`, `TauCeti.MorseChart.apply_lt_of_norm_snd_eq`: `f`
@@ -90,6 +98,18 @@ structure MorseChart (f : M → ℝ) (x : M) extends MorseBottChart E f x where
   ncard_weight_neg : {i | weight i < 0}.ncard = manifoldMorseIndex 𝓘(ℝ, E) f x
 
 namespace MorseChart
+
+/-- **Extensionality of Morse charts**: two Morse charts at the same point with the same chart,
+coordinates and weights are equal, their other fields being propositions. -/
+@[ext]
+theorem ext {φ ψ : MorseChart E f x} (h₁ : φ.toChart = ψ.toChart) (h₂ : φ.coord = ψ.coord)
+    (h₃ : φ.weight = ψ.weight) : φ = ψ := by
+  obtain ⟨⟨⟩⟩ := φ
+  obtain ⟨⟨⟩⟩ := ψ
+  cases h₁
+  cases h₂
+  cases h₃
+  rfl
 
 /-- The restriction of a Morse chart to an open neighbourhood `s` of its centre: the chart is
 restricted to `s`, and the coordinates and weights are unchanged. -/
@@ -191,6 +211,18 @@ theorem max_norm_fst_norm_snd_splitCoord (z : Fin (Module.finrank ℝ E) → ℝ
     · exact le_max_of_le_left (by simpa using norm_le_pi_norm (φ.splitCoord z).fst ⟨i, hi⟩)
     · exact le_max_of_le_right (by simpa using norm_le_pi_norm (φ.splitCoord z).snd ⟨i, hi⟩)
 
+/-- On the stable plane `v = 0` of the split coordinates of a Morse chart, the sup norm of the
+coordinates is the norm of the contracting factor. -/
+theorem norm_fst_splitCoord_eq_norm_of_snd_eq_zero {z : Fin (Module.finrank ℝ E) → ℝ}
+    (hz : (φ.splitCoord z).snd = 0) : ‖(φ.splitCoord z).fst‖ = ‖z‖ := by
+  rw [← φ.max_norm_fst_norm_snd_splitCoord, hz, norm_zero, max_eq_left (norm_nonneg _)]
+
+/-- On the unstable plane `u = 0` of the split coordinates of a Morse chart, the sup norm of the
+coordinates is the norm of the expanding factor. -/
+theorem norm_snd_splitCoord_eq_norm_of_fst_eq_zero {z : Fin (Module.finrank ℝ E) → ℝ}
+    (hz : (φ.splitCoord z).fst = 0) : ‖(φ.splitCoord z).snd‖ = ‖z‖ := by
+  rw [← φ.max_norm_fst_norm_snd_splitCoord, hz, norm_zero, max_eq_right (norm_nonneg _)]
+
 /-- The expanding factor of the split coordinates of a Morse chart has dimension the Morse index. -/
 theorem finrank_snd_splitCoord :
     Module.finrank ℝ ({i // ¬φ.weight i = 1} → ℝ) = manifoldMorseIndex 𝓘(ℝ, E) f x := by
@@ -250,6 +282,23 @@ theorem injOn_toChart_symm_coord_symm_splitCoord_symm :
       {z | φ.coord.symm (φ.splitCoord.symm z) ∈ φ.toChart.target} := fun z hz z' hz' h ↦
   φ.splitCoord.symm.injective (φ.coord.symm.injective
     (φ.toChart.symm.injOn (by simpa using hz) (by simpa using hz') h))
+
+variable (φ) in
+/-- A point of the chart is read back from its split coordinates. -/
+theorem toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart {y : M}
+    (hy : y ∈ φ.toChart.source) :
+    φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (φ.splitCoord (φ.coord (φ.toChart y))))) =
+      y := by
+  rw [LinearEquiv.symm_apply_apply, φ.toChart_symm_coord_symm_coord hy]
+
+variable (φ) in
+/-- The point with given split coordinates in the chart has these split coordinates. -/
+theorem splitCoord_coord_toChart_toChart_symm_coord_symm_splitCoord_symm
+    {z : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))}
+    (hz : φ.coord.symm (φ.splitCoord.symm z) ∈ φ.toChart.target) :
+    φ.splitCoord (φ.coord (φ.toChart (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))))) =
+      z := by
+  rw [φ.toChart.right_inv hz, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
 /-- **Above the critical value on the entrance face.** At a point of the chart whose contracting
 split coordinate has norm `ε` and whose expanding one is small, `f` exceeds `f x`. -/
@@ -356,6 +405,22 @@ theorem splitCoordL_symm_apply
     (w : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))) :
     φ.splitCoordL.symm w = φ.coord.symm (φ.splitCoord.symm w) :=
   (rfl)
+
+/-- The split coordinates of a Morse chart are continuous at the points of the chart. -/
+theorem continuousAt_splitCoord_coord_toChart {y : M} (hy : y ∈ φ.toChart.source) :
+    ContinuousAt (fun w ↦ φ.splitCoord (φ.coord (φ.toChart w))) y :=
+  (φ.splitCoordL.continuous.continuousAt.comp (φ.toChart.continuousAt hy)).congr
+    (.of_forall fun _ ↦ φ.splitCoordL_apply _)
+
+/-- Reading split coordinates back on `M` through a Morse chart is continuous at the coordinates of
+points of the chart. -/
+theorem continuousAt_toChart_symm_coord_symm_splitCoord_symm
+    {z : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))}
+    (hz : φ.coord.symm (φ.splitCoord.symm z) ∈ φ.toChart.target) :
+    ContinuousAt (fun z ↦ φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) z :=
+  (φ.toChart.continuousAt_symm hz).comp (f := fun z ↦ φ.coord.symm (φ.splitCoord.symm z))
+    ((φ.splitCoordL.symm.continuous.continuousAt (x := z)).congr
+      (.of_forall fun _ ↦ φ.splitCoordL_symm_apply _))
 
 end MorseChart
 

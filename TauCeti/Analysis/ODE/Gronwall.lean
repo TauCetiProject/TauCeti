@@ -8,26 +8,21 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.ODE.Gronwall.Interior
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Monotone
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Grönwall-type estimates
 
 Mathlib's Grönwall inequality (`le_gronwallBound_of_liminf_deriv_right_le`) bounds a function by
-a bound on its derivative. Energy estimates for evolution equations instead produce a bound on a
-function by an integral of itself: an integrable `φ` with `φ t ≤ c + K ∫ₐᵗ φ` for almost every
-`t ∈ [a, b]`, for some `K ≥ 0`. This file proves that such a `φ` satisfies
-`φ t ≤ c exp (K (t - a))` at every `t ∈ [a, b]` where the inequality itself holds
-(`TauCeti.le_mul_exp_of_le_add_mul_integral`).
-
-The hypothesis `K ≥ 0` cannot be dropped: a very negative stretch of `φ` makes `c + K ∫ₐᵗ φ`
-large when `K < 0`.
+a bound on its derivative. The integral form, which bounds a function by an integral of itself, is
+in `TauCeti.Analysis.ODE.Gronwall.Integrable`.
 
 For a monotone `g` the differential form needs neither continuity nor differentiability: if
 `k g ≤ g'` at almost every point of `[s, t]` and `g s ≥ 0`, then `g s exp (∫ₛᵗ k) ≤ g t`
@@ -38,9 +33,9 @@ It also writes Mathlib's `gronwallBound` with a negative rate `-λ` in terms of 
 integral `E_λ(T) = ∫₀ᵀ e^{λr} dr` (`TauCeti.exp_mul_gronwallBound_neg`). Elementary bounds on
 `E_λ` live beside `TauCeti.integral_exp_mul` in `TauCeti.Analysis.SpecialFunctions.Integrals.Basic`.
 
-Finally, it specializes Mathlib's inequality to exponential decay: a function whose derivative
-satisfies `g' ≤ -λ g` on `[T, ∞)` is bounded by `g T exp (-λ (t - T))` there
-(`TauCeti.le_mul_exp_of_hasDerivAt_le_neg_mul`), hence by `C exp (-λ t)` for large `t`
+Finally, it specializes Mathlib's inequality to exponential decay: a function whose right
+derivative satisfies `g' ≤ -λ g` on `[T, ∞)` is bounded by `g T exp (-λ (t - T))` there
+(`TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul`), hence by `C exp (-λ t)` for large `t`
 (`TauCeti.exists_le_mul_exp_atTop_of_hasDerivAt_le_neg_mul`).
 
 Mathlib's uniqueness statement `eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right` propagates
@@ -58,6 +53,11 @@ Hence a function that is differentiable on all of `ℝ`, satisfies `‖u'‖ ≤
 of `ℝ` and is square integrable on `ℝ` obeys `‖u s‖² ≤ exp (2 K) ∫ ‖u‖²` for every `s`
 (`TauCeti.norm_sq_le_exp_mul_integral_norm_sq`).
 
+The one-sided comparison `TauCeti.le_zero_of_hasDerivAt_le_mul_abs` preserves nonpositivity
+under an upper derivative bound by the absolute value of the function. Applied to the
+first derivative it gives `TauCeti.min_le_of_hasDerivAt_le_mul_abs`, a lower bound
+by the smaller endpoint value on an interval `[a, b]`.
+
 ## References
 
 * T. H. Gronwall, *Note on the derivatives with respect to a parameter of the solutions of a
@@ -72,56 +72,57 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- **Grönwall's inequality, integral form.** Let `φ` be integrable on `[a, b]` and `0 ≤ K`, with
-`φ s ≤ c + K ∫ₐˢ φ` for almost every `s ∈ [a, b]`. Then `φ t ≤ c exp (K (t - a))` at every
-`t ∈ [a, b]` where `φ t ≤ c + K ∫ₐᵗ φ` holds; in particular at every `t ∈ [a, b]` if the
-hypothesis holds everywhere there, and at almost every `t ∈ [a, b]` in general. -/
-theorem le_mul_exp_of_le_add_mul_integral {φ : ℝ → ℝ} {a b c K t : ℝ}
-    (hφ : IntegrableOn φ (Icc a b)) (hK : 0 ≤ K)
-    (h : ∀ᵐ s ∂volume.restrict (Icc a b), φ s ≤ c + K * ∫ r in a..s, φ r)
-    (ht : t ∈ Icc a b) (hφt : φ t ≤ c + K * ∫ s in a..t, φ s) :
-    φ t ≤ c * exp (K * (t - a)) := by
-  -- With `Ψ t = ∫ₐᵗ φ`, the bound `χ = c + K Ψ` of `φ` (a.e. on `[a, b]`) is continuous. Apply
-  -- the differential form to a primitive `Θ t = ∫ₐᵗ χ`, whose derivative `χ` is at most
-  -- `c + K Θ` because `Ψ ≤ Θ` and `K ≥ 0`, then pass from the bound on `Θ` back to `φ t ≤ χ t`.
-  have hab : a ≤ b := ht.1.trans ht.2
-  have hint : IntervalIntegrable φ volume a b :=
-    (intervalIntegrable_iff_integrableOn_Icc_of_le hab).2 hφ
-  set χ : ℝ → ℝ := fun t ↦ c + K * ∫ s in a..t, φ s
-  have hχ : ContinuousOn χ (Icc a b) := by
-    have hΨ : ContinuousOn (fun t ↦ ∫ s in a..t, φ s) (Icc a b) := by
-      simpa only [uIcc_of_le hab] using
-        intervalIntegral.continuousOn_primitive_interval' hint left_mem_uIcc
-    exact continuousOn_const.add (continuousOn_const.mul hΨ)
-  have hχint : IntervalIntegrable χ volume a b := hχ.intervalIntegrable_of_Icc hab
-  -- `Ψ ≤ Θ` on `[a, b]`, because `φ ≤ χ` almost everywhere there.
-  have hΨΘ (x : ℝ) (hx : x ∈ Icc a b) : ∫ s in a..x, φ s ≤ ∫ s in a..x, χ s := by
-    have hsub : uIcc a x ⊆ uIcc a b := uIcc_subset_uIcc_left (Icc_subset_uIcc hx)
-    exact intervalIntegral.integral_mono_ae_restrict hx.1 (hint.mono_set hsub)
-      (hχint.mono_set hsub) (ae_restrict_of_ae_restrict_of_subset (Icc_subset_Icc_right hx.2) h)
-  -- A continuous primitive `F` of `χ` gives `Θ = F - F a`, with derivative `χ` on `[a, b]`.
-  obtain ⟨F, hFc, hFd, hFint⟩ := intervalIntegral.exists_continuous_primitive_Icc hχ
-  have hΘ (x : ℝ) (hx : x ∈ Icc a b) : F x - F a = ∫ s in a..x, χ s :=
-    hFint a (left_mem_Icc.2 hab) x hx
-  have hgr := le_gronwallBound_of_liminf_deriv_right_le (f := fun t ↦ F t - F a) (δ := 0)
-    (K := K) (ε := c) (hFc.sub continuous_const).continuousOn
-    (fun x hx r hr ↦
-      ((hFd x (Ico_subset_Icc_self hx)).sub_const _).hasDerivWithinAt.liminf_right_slope_le hr)
-    (by simp)
-    (fun x hx ↦ by
-      rw [hΘ x (Ico_subset_Icc_self hx)]
-      linarith [mul_le_mul_of_nonneg_left (hΨΘ x (Ico_subset_Icc_self hx)) hK]) t ht
-  rw [hΘ t ht] at hgr
-  -- Hence `φ t ≤ c + K Ψ t ≤ c + K Θ t ≤ c + K gronwallBound 0 K c (t - a) = c exp (K (t - a))`.
-  calc φ t ≤ c + K * ∫ s in a..t, φ s := hφt
-    _ ≤ c + K * ∫ s in a..t, χ s := by gcongr c + K * ?_; exact hΨΘ t ht
-    _ ≤ c + K * gronwallBound 0 K c (t - a) := by gcongr
-    _ = c * exp (K * (t - a)) := by
-        rcases hK.eq_or_lt with rfl | hK
-        · simp
-        · rw [gronwallBound_of_K_ne_0 hK.ne']
-          field_simp
-          ring
+/-- **A Grönwall barrier.** If `f'' ≤ K |f'|` on `[a, b]` and `f' a ≤ 0`, then `f' b ≤ 0`. -/
+theorem le_zero_of_hasDerivAt_le_mul_abs {f' f'' : ℝ → ℝ} {K a b : ℝ} (hab : a ≤ b)
+    (hf' : ∀ τ ∈ Icc a b, HasDerivAt f' (f'' τ) τ) (hK : ∀ τ ∈ Icc a b, f'' τ ≤ K * |f' τ|)
+    (ha : f' a ≤ 0) : f' b ≤ 0 := by
+  obtain ⟨L, hKL⟩ := exists_gt K
+  have key (ε : ℝ) (hε : 0 < ε) : f' b ≤ ε * Real.exp (L * (b - a)) :=
+    image_le_of_deriv_right_lt_deriv_boundary (f := f') (f' := f'')
+      (B := fun τ ↦ ε * Real.exp (L * (τ - a))) (B' := fun τ ↦ L * (ε * Real.exp (L * (τ - a))))
+      (fun τ hτ ↦ (hf' τ hτ).continuousAt.continuousWithinAt)
+      (fun τ hτ ↦ (hf' τ (Ico_subset_Icc_self hτ)).hasDerivWithinAt)
+      (by simpa using ha.trans hε.le)
+      (fun τ ↦ by
+        convert (HasDerivAt.exp (((hasDerivAt_id' τ).sub_const a).const_mul L)).const_mul ε
+          using 1
+        ring)
+      (fun τ hτ heq ↦ by
+        have hB : 0 < ε * Real.exp (L * (τ - a)) := by positivity
+        have h1 := hK τ (Ico_subset_Icc_self hτ)
+        rw [heq, abs_of_pos hB] at h1
+        exact h1.trans_lt (mul_lt_mul_of_pos_right hKL hB)) ⟨hab, le_rfl⟩
+  by_contra! hpos
+  have := key (f' b / 2 / Real.exp (L * (b - a))) (by positivity)
+  rw [div_mul_cancel₀ _ (Real.exp_pos _).ne'] at this
+  linarith
+
+/-- **Quasi-concavity from a differential inequality.** A function with `f'' ≤ K |f'|` on `[a, b]`
+stays above the smaller of its values at the endpoints. -/
+theorem min_le_of_hasDerivAt_le_mul_abs {f f' f'' : ℝ → ℝ} {K a b : ℝ}
+    (hf : ∀ t ∈ Icc a b, HasDerivAt f (f' t) t)
+    (hf' : ∀ t ∈ Icc a b, HasDerivAt f' (f'' t) t)
+    (hK : ∀ t ∈ Icc a b, f'' t ≤ K * |f' t|) {t : ℝ} (ht : t ∈ Icc a b) :
+    min (f a) (f b) ≤ f t := by
+  by_contra! h
+  have h0 : f t < f a := h.trans_le (min_le_left _ _)
+  have h1 : f t < f b := h.trans_le (min_le_right _ _)
+  have hta : a < t := ht.1.lt_of_ne (by rintro rfl; exact h0.false)
+  have htb : t < b := ht.2.lt_of_ne (by rintro rfl; exact h1.false)
+  have hcont : ContinuousOn f (Icc a b) := fun s hs ↦ (hf s hs).continuousAt.continuousWithinAt
+  obtain ⟨τ₁, hτ₁, e₁⟩ := exists_hasDerivAt_eq_slope f f' hta
+    (hcont.mono (Icc_subset_Icc le_rfl ht.2)) fun s hs ↦ hf s ⟨hs.1.le, hs.2.le.trans ht.2⟩
+  obtain ⟨τ₂, hτ₂, e₂⟩ := exists_hasDerivAt_eq_slope f f' htb
+    (hcont.mono (Icc_subset_Icc ht.1 le_rfl)) fun s hs ↦ hf s ⟨ht.1.trans hs.1.le, hs.2.le⟩
+  have hneg : f' τ₁ ≤ 0 := by
+    rw [e₁]
+    exact div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
+  have hpos : 0 < f' τ₂ := by
+    rw [e₂]
+    exact div_pos (by linarith) (by linarith)
+  have hsub : Icc τ₁ τ₂ ⊆ Icc a b := Icc_subset_Icc hτ₁.1.le hτ₂.2.le
+  linarith [le_zero_of_hasDerivAt_le_mul_abs (hτ₁.2.trans hτ₂.1).le (fun τ hτ ↦ hf' τ (hsub hτ))
+    (fun τ hτ ↦ hK τ (hsub hτ)) hneg]
 
 /-- **Grönwall's inequality for monotone functions, almost-everywhere form.** Let `g` be monotone
 on `[s, t]` with `g s ≥ 0`. If `k g ≤ g'` at almost every point of `(s, t)`, then
@@ -180,15 +181,17 @@ theorem exp_mul_gronwallBound_neg (δ lam c T : ℝ) :
     field_simp
     ring
 
-/-- **Exponential decay from a differential inequality.** If `g' ≤ -lam * g` on `[T, ∞)`, then
-`g t ≤ g T * exp (-(lam * (t - T)))` for every `t ≥ T`. -/
-theorem le_mul_exp_of_hasDerivAt_le_neg_mul {g g' : ℝ → ℝ} {T lam : ℝ}
-    (hg : ∀ s ∈ Ici T, HasDerivAt g (g' s) s) (hle : ∀ s ∈ Ici T, g' s ≤ -lam * g s)
-    {t : ℝ} (ht : T ≤ t) :
+/-- **Exponential decay from a differential inequality.** If `g` is continuous on `[T, ∞)` and
+its right derivative satisfies `g' ≤ -lam * g` there, then `g t ≤ g T * exp (-(lam * (t - T)))`
+for every `t ≥ T`. Only right derivatives are needed, so this applies to functions defined on the
+half-line `[T, ∞)` only. -/
+theorem le_mul_exp_of_hasDerivWithinAt_le_neg_mul {g g' : ℝ → ℝ} {T lam : ℝ}
+    (hcont : ContinuousOn g (Ici T)) (hg : ∀ s ∈ Ici T, HasDerivWithinAt g (g' s) (Ici s) s)
+    (hle : ∀ s ∈ Ici T, g' s ≤ -lam * g s) {t : ℝ} (ht : T ≤ t) :
     g t ≤ g T * exp (-(lam * (t - T))) := by
   have h := le_gronwallBound_of_liminf_deriv_right_le (f := g) (f' := g') (δ := g T) (K := -lam)
-    (ε := 0) (a := T) (b := t) (fun s hs ↦ (hg s hs.1).continuousAt.continuousWithinAt)
-    (fun s hs r hr ↦ (hg s hs.1).hasDerivWithinAt.liminf_right_slope_le hr) le_rfl
+    (ε := 0) (a := T) (b := t) (hcont.mono Icc_subset_Ici_self)
+    (fun s hs r hr ↦ (hg s hs.1).liminf_right_slope_le hr) le_rfl
     (fun s hs ↦ by linarith [hle s hs.1]) t ⟨ht, le_rfl⟩
   simpa only [gronwallBound_ε0, neg_mul] using h
 
@@ -199,7 +202,10 @@ theorem exists_le_mul_exp_atTop_of_hasDerivAt_le_neg_mul {g g' : ℝ → ℝ} {T
     ∃ C > 0, ∀ᶠ t in atTop, g t ≤ C * exp (-(lam * t)) := by
   refine ⟨(|g T| + 1) * exp (lam * T), by positivity, ?_⟩
   filter_upwards [eventually_ge_atTop T] with t ht
-  calc g t ≤ g T * exp (-(lam * (t - T))) := le_mul_exp_of_hasDerivAt_le_neg_mul hg hle ht
+  calc g t ≤ g T * exp (-(lam * (t - T))) :=
+        le_mul_exp_of_hasDerivWithinAt_le_neg_mul
+          (fun s hs ↦ (hg s hs).continuousAt.continuousWithinAt)
+          (fun s hs ↦ (hg s hs).hasDerivWithinAt) hle ht
     _ ≤ (|g T| + 1) * exp (-(lam * (t - T))) := by
         gcongr
         linarith [le_abs_self (g T)]

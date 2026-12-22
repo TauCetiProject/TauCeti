@@ -8,11 +8,13 @@ module
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Basic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Orthogonal.GaussSum
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.Torsion
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.NumberTheory.LegendreSymbol.Complex
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.GaussSum
+import Mathlib.Data.ZMod.Units
 
 /-!
 # Gauss sums of the odd cyclic generators
@@ -32,8 +34,8 @@ the remaining quadratic form with `q_θ^{(p)}(p^k)`. Isotropic reduction therefo
 Gauss-sum invariant, and the formula reduces to the exponents `0` and `1`. The exponent `0` is
 the trivial module. At exponent `1` the form is `x ↦ θx²/(2p)`, with division by `2` modulo
 `p`, so its Gauss sum is `(θ/p)(2/p)` times the classical quadratic Gauss sum
-`∑_{r < p} e^{2πi r²/p}` (`TauCeti.sum_addChar_mul_sq`). Gauss's evaluation of that sum
-(`TauCeti.sum_range_cexp_two_pi_I_sq_div`) and the second supplementary law
+`∑_{r < p} e^{2πi r²/p}` (`TauCeti.quadraticExpSum_eq_quadraticChar_mul`). Gauss's evaluation of
+that sum (`TauCeti.sum_range_cexp_two_pi_I_sq_div`) and the second supplementary law
 `(2/p) = χ₈(p)` give the value `(1 - p) + 4η`.
 
 The Gauss-sum values also give the Gauss sums of the scaled forms `p^j • q`: scaling the form of
@@ -140,7 +142,7 @@ private theorem expCircle_toRatAddCircle_eight_two_mul (j : ℕ) :
 /-- The Gauss sum of `q_θ^{(p)}(p)` is `(θ/p)(2/p) G_p`, where
 `G_p = ∑_{r < p} e^{2πi r²/p}` is the classical quadratic Gauss sum: the form is
 `x ↦ θ x² / (2p)` with division by `2` modulo `p`, and the factor `(θ · 2⁻¹ / p) = (θ/p)(2/p)`
-comes from `TauCeti.sum_addChar_mul_sq`. -/
+comes from `TauCeti.quadraticExpSum_eq_quadraticChar_mul`. -/
 private theorem gaussSum_oddCyclic_prime {p : ℕ} [Fact p.Prime] (hp : Odd p) {θ : ℤ}
     (hθ : IsCoprime (p : ℤ) θ) :
     (oddCyclic p hp θ).gaussSum = legendreSym p θ * ZMod.χ₈ p *
@@ -149,10 +151,9 @@ private theorem gaussSum_oddCyclic_prime {p : ℕ} [Fact p.Prime] (hp : Odd p) {
   have hp2 : p ≠ 2 := by
     rintro rfl
     exact Nat.not_even_iff_odd.2 hp even_two
-  have hF : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
   let ψ : AddChar (ZMod p) ℂ := expCircle.compAddMonoidHom (ZMod.toRatAddCircle p)
-  have hψ : ψ.IsPrimitive := by
-    refine AddChar.IsPrimitive.of_ne_one fun h ↦ one_ne_zero (α := ZMod p) ?_
+  have hψ : ψ ≠ 1 := by
+    refine fun h ↦ one_ne_zero (α := ZMod p) ?_
     have h1 := DFunLike.congr_fun h 1
     rwa [_root_.one_apply, AddChar.compAddMonoidHom_apply, expCircle_eq_one_iff,
       ZMod.toRatAddCircle_eq_zero] at h1
@@ -173,21 +174,22 @@ private theorem gaussSum_oddCyclic_prime {p : ℕ} [Fact p.Prime] (hp : Odd p) {
     rw [← h2', ← one_mul (quadraticChar (ZMod p) h), ← hsq, sq, mul_assoc, ← map_mul, h2,
       map_one, mul_one]
   have hsum : ∑ x : ZMod p, ψ (x ^ 2) = ∑ r ∈ Finset.range p, cexp (2 * π * I * r ^ 2 / p) := by
-    refine (Finset.sum_nbij' (fun r : ℕ ↦ (r : ZMod p)) (fun x ↦ x.val) (by simp)
-      (fun x _ ↦ Finset.mem_range.2 (ZMod.val_lt x)) (fun r hr ↦ ?_) (fun x _ ↦ by simp)
-      fun r _ ↦ ?_).symm
-    · exact ZMod.val_cast_of_lt (Finset.mem_range.1 hr)
-    · simp only [ψ, AddChar.compAddMonoidHom_apply, ← Nat.cast_pow, ZMod.toRatAddCircle_natCast,
-        expCircle_coe]
-      push_cast
-      ring_nf
+    rw [← ZMod.sum_stdAddChar_sq]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    obtain ⟨r, rfl⟩ := ZMod.natCast_zmod_surjective x
+    rw [ZMod.stdAddChar_natCast_sq]
+    simp only [ψ, AddChar.compAddMonoidHom_apply, ← Nat.cast_pow, ZMod.toRatAddCircle_natCast,
+      expCircle_coe]
+    push_cast
+    ring_nf
   rw [gaussSum_eq_sum]
   calc ∑ x : ZMod p, expCircle ((oddCyclic p hp θ).quadratic x)
       = ∑ x : ZMod p, ψ ((θ * h) * x ^ 2) := by
         refine Finset.sum_congr rfl fun x _ ↦ ?_
         rw [oddCyclic_quadratic, ← hh, AddChar.compAddMonoidHom_apply]
     _ = _ := by
-        rw [sum_addChar_mul_sq hF hψ hc, hsum, map_mul, Int.cast_mul, hχh, legendreSym]
+        rw [← quadraticExpSum_def, quadraticExpSum_eq_quadraticChar_mul hψ hc,
+          quadraticExpSum_one, hsum, map_mul, Int.cast_mul, hχh, legendreSym]
 
 /-- For odd `p`, `χ₈(p) G_p / √p = e^{2πi(1 - p)/8}`, checked on the residues of `p` modulo `8`
 with Gauss's evaluation `G_p = (1 + i)/2 · (1 + (-i)^p) · √p`. -/

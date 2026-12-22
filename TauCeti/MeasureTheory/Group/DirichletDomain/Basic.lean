@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Topology.MetricSpace.ProperSpace
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Dirichlet domains
@@ -31,8 +32,8 @@ sets are geodesics, which is how the Dirichlet polygon of a Fuchsian group arise
 * `TauCeti.dirichletDomain G p`: the Dirichlet domain of the centre `p`.
 * `TauCeti.isClosed_dirichletDomain`: it is closed.
 * `TauCeti.smul_dirichletDomain`: translating the Dirichlet domain translates its centre.
-* `TauCeti.dist_le_dist_smul_of_mem_dirichletDomain`: a point of the Dirichlet domain is a point
-  of its orbit closest to the centre.
+* `TauCeti.mem_dirichletDomain_iff_forall_dist_le_dist_smul`: the Dirichlet domain consists of
+  the points that are closest to the centre among the points of their orbit.
 * `TauCeti.isBounded_dirichletDomain_inter_iUnion_smul`: the points of the Dirichlet domain in
   the orbit of a bounded set form a bounded set.
 * `TauCeti.finite_dirichletCompetitors`: on a bounded set, only finitely many acting elements can
@@ -95,8 +96,7 @@ variable (G) in
 /-- A Dirichlet domain is closed, being an intersection of closed sets. -/
 theorem isClosed_dirichletDomain (p : X) : IsClosed (dirichletDomain G p) := by
   simp_rw [dirichletDomain, ofPred_forall]
-  exact isClosed_iInter fun g ↦ isClosed_le (continuous_id.dist continuous_const)
-    (continuous_id.dist continuous_const)
+  exact isClosed_iInter fun g ↦ isClosed_le (by fun_prop) (by fun_prop)
 
 variable (G) in
 /-- A Dirichlet domain is measurable. -/
@@ -128,15 +128,11 @@ theorem finite_dirichletCompetitors [ProperSpace X] [ProperlyDiscontinuousSMul G
   obtain ⟨r, hr⟩ := hK.subset_closedBall p
   refine (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (K := {p})
     (L := closedBall p (2 * r)) isCompact_singleton (isCompact_closedBall p (2 * r))).subset ?_
-  intro g hg
-  obtain ⟨x, hxK, hxg⟩ := hg
-  refine ⟨g • p, ⟨⟨p, Set.mem_singleton p, rfl⟩, ?_⟩⟩
+  rintro g ⟨x, hxK, hxg⟩
   have hxp : dist x p ≤ r := hr hxK
+  refine ⟨g • p, ⟨p, rfl, rfl⟩, ?_⟩
   rw [mem_closedBall, dist_comm]
-  calc
-    dist p (g • p) ≤ dist p x + dist x (g • p) := dist_triangle _ _ _
-    _ ≤ r + r := add_le_add (by simpa [dist_comm] using hxp) (hxg.trans hxp)
-    _ = 2 * r := by ring
+  linarith [dist_triangle_left p (g • p) x]
 
 /-- **A Dirichlet domain has finitely many defining inequalities on every bounded set.**
 For a bounded `K`, there is a finite set `s` of acting elements such that intersecting `K` with
@@ -231,11 +227,13 @@ theorem smul_dirichletDomain (g : G) (p : X) :
   · simpa [mul_smul] using H (g⁻¹ * h * g)
   · simpa [mul_smul] using H (g * h * g⁻¹)
 
-/-- A point of a Dirichlet domain is a point of its orbit closest to the centre. -/
-theorem dist_le_dist_smul_of_mem_dirichletDomain {p x : X} (hx : x ∈ dirichletDomain G p)
-    (g : G) : dist x p ≤ dist (g • x) p :=
-  calc dist x p ≤ dist x (g⁻¹ • p) := hx g⁻¹
-    _ = dist (g • x) p := by rw [← dist_smul g, smul_inv_smul]
+/-- A point lies in a Dirichlet domain exactly when it is closest to the centre among the
+points of its orbit. -/
+theorem mem_dirichletDomain_iff_forall_dist_le_dist_smul {p x : X} :
+    x ∈ dirichletDomain G p ↔ ∀ g : G, dist x p ≤ dist (g • x) p := by
+  have e (g : G) : dist (g • x) p = dist x (g⁻¹ • p) := by rw [← dist_smul g⁻¹, inv_smul_smul]
+  simp only [mem_dirichletDomain, e]
+  exact ⟨fun hx g ↦ hx g⁻¹, fun hx g ↦ by simpa using hx g⁻¹⟩
 
 /-- The points of a Dirichlet domain lying in the orbit of a bounded set form a bounded set. -/
 theorem isBounded_dirichletDomain_inter_iUnion_smul (p : X) {K : Set X}
@@ -245,7 +243,7 @@ theorem isBounded_dirichletDomain_inter_iUnion_smul (p : X) {K : Set X}
   refine (Metric.isBounded_closedBall (x := p) (r := R)).subset ?_
   rintro x ⟨hx, hxK⟩
   obtain ⟨g, y, hy, rfl⟩ := mem_iUnion.mp hxK
-  have h := dist_le_dist_smul_of_mem_dirichletDomain hx g⁻¹
+  have h := mem_dirichletDomain_iff_forall_dist_le_dist_smul.mp hx g⁻¹
   rw [inv_smul_smul] at h
   exact Metric.mem_closedBall.mpr (h.trans (Metric.mem_closedBall.mp (hR hy)))
 
@@ -284,7 +282,7 @@ theorem locallyFinite_smul_dirichletDomain (p : X) :
   -- `g • x` lies in the ball and is at least as close to `g • p` as to `p`
   refine ⟨g • x, hxz, ?_⟩
   rw [dist_smul]
-  exact dist_le_dist_smul_of_mem_dirichletDomain hx g
+  exact mem_dirichletDomain_iff_forall_dist_le_dist_smul.mp hx g
 
 /-- The translates of a Dirichlet domain cover the whole space. -/
 theorem iUnion_smul_dirichletDomain (p : X) : ⋃ g : G, g • dirichletDomain G p = univ := by
@@ -307,10 +305,7 @@ theorem isFundamentalDomain_dirichletDomain [MeasurableSpace X] [OpensMeasurable
         {x | dist x (g • p) = dist x (h • p)} := by
       simpa [smul_smul] using dirichletDomain_inter_dirichletDomain_smul_subset (g • p) (h * g⁻¹)
     rw [Function.onFun, AEDisjoint, smul_dirichletDomain, smul_dirichletDomain]
-    refine measure_mono_null hsub (hμ g h fun hgp ↦ hgh ?_)
-    have hmem : h⁻¹ * g ∈ stabilizer G p := by
-      rw [mem_stabilizer_iff, mul_smul, hgp, inv_smul_smul]
-    rw [hp, Subgroup.mem_bot, inv_mul_eq_one] at hmem
-    exact hmem.symm
+    exact measure_mono_null hsub
+      (hμ g h fun hgp ↦ hgh (smul_left_injective_of_stabilizer_eq_bot hp hgp))
 
 end TauCeti

@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Tactic.Linarith
-public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
-public import TauCeti.Algebra.Module.GradedModule.Internal
+public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.KnotTheory.Grid.Grading.Parity
-public import TauCeti.KnotTheory.Grid.Unblocked
+public import TauCeti.KnotTheory.Grid.Grading.Unblocked.MonomialDegree
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 
 /-!
@@ -48,11 +47,19 @@ an internal direct sum (`OddComponentGridDiagram.isInternal_bigradedChainMinusPi
 the decomposition of `Grading/Chain.lean`, which regroups the basis of grid states of the blocked
 chain module `GridChain R n` by bidegree over an arbitrary coefficient ring: over the polynomial
 ring a basis element is a monomial *times* a grid state, and its bidegree depends on both, so what
-is graded here is `GC⁻` itself and the pieces are submodules of it.
+is graded here is `GC⁻` itself and the pieces are submodules of it. The pieces, the internal
+grading and the closure of the pieces under `∂⁻` and the variables are the instance
+`deg = monomialBidegree` of the grading of `GC⁻` by monomial degrees,
+`GridChainMinus.monomialDegreeGrading` of `Grading/Unblocked/MonomialDegree.lean`.
 
 Forgetting the `O`-Maslov component gives the Alexander grading of `GC⁻`
 (`OddComponentGridDiagram.alexanderChainMinusGrading`), an internal grading over `R` which `∂⁻`
-preserves and in which each variable `V_c` has degree `-1`. This is the grading that descends to
+preserves and in which each variable `V_c` has degree `-1`. Projecting bidegrees onto their second
+coordinate coarsens the chain bigrading to this Alexander grading
+(`OddComponentGridDiagram.coarsen_bigradedChainMinusGrading_snd`), and every Maslov--Alexander or
+Alexander piece of `GC⁻` is finitely generated over `R`
+(`OddComponentGridDiagram.finite_bigradedChainMinusPiece`,
+`OddComponentGridDiagram.finite_alexanderChainMinusPiece`). This is the grading that descends to
 the unblocked grid homology `GH⁻` and in which the concordance invariant `τ` is read off.
 
 ## Main definitions
@@ -82,15 +89,21 @@ the unblocked grid homology `GH⁻` and in which the concordance invariant `τ` 
 * `TauCeti.OddComponentGridDiagram.monomial_smul_mem_bigradedChainMinusPiece` and
   `TauCeti.OddComponentGridDiagram.X_smul_mem_bigradedChainMinusPiece`: the variable `V_c` has
   bidegree `(-2, -1)`, and a monomial `V^d` has bidegree `-|d|` times `(2, 1)`.
-* `TauCeti.OddComponentGridDiagram.matrixMap_mem_bigradedChainMinusPiece` and
-  `TauCeti.OddComponentGridDiagram.matrixMap_mem_alexanderChainMinusPiece`: a renamed matrix map
-  whose weighted transitions preserve bidegree or Alexander degree preserves the corresponding
-  homogeneous pieces. More generally, one whose weighted transitions raise the bidegree, or the
-  Alexander degree, by `δ` raises it by `δ` on homogeneous chains
-  (`TauCeti.OddComponentGridDiagram.matrixMap_mem_bigradedChainMinusPiece_add`,
-  `TauCeti.OddComponentGridDiagram.matrixMap_mem_alexanderChainMinusPiece_add`).
+* `TauCeti.OddComponentGridDiagram.matrixMap_mem_alexanderChainMinusPiece`: a renamed matrix map
+  whose weighted transitions preserve Alexander degree preserves the Alexander-homogeneous pieces.
+  More generally, one whose weighted transitions raise the Alexander degree by `δ` raises it by `δ`
+  on homogeneous chains
+  (`TauCeti.OddComponentGridDiagram.matrixMap_mem_alexanderChainMinusPiece_add`).
+  The bigraded form, `TauCeti.OddComponentGridDiagram.matrixMap_mem_bigradedChainMinusPiece_add`,
+  is derived from the collapsed bigrading in `Grading/Unblocked/Collapsed.lean`.
 * `TauCeti.OddComponentGridDiagram.isInternal_bigradedChainMinusPiece`: `GC⁻` is the internal
   direct sum of its homogeneous pieces.
+* `TauCeti.OddComponentGridDiagram.finite_bigradedChainMinusPiece` and
+  `TauCeti.OddComponentGridDiagram.finite_alexanderChainMinusPiece`: each bigraded and each
+  Alexander chain piece of `GC⁻` is finitely generated over `R`.
+* `TauCeti.OddComponentGridDiagram.coarsenGrading_bigradedChainMinusPiece_snd` and
+  `TauCeti.OddComponentGridDiagram.coarsen_bigradedChainMinusGrading_snd`: projecting bidegrees to
+  their Alexander coordinate coarsens the chain bigrading to the Alexander chain grading.
 * `TauCeti.OddComponentGridDiagram.support_decompose_bigradedChainMinusGrading_subset`: every
   monomial of a homogeneous component of a chain is a monomial of the chain.
 * `TauCeti.OddComponentGridDiagram.isHomogeneous_unblockedDifferential_alexanderChainMinusGrading`
@@ -236,47 +249,14 @@ noncomputable def monomialBidegree (x : GridState n) (e : Fin n →₀ ℕ) : �
 /-- The `O`-Maslov component of the bidegree of `V^e · x`. -/
 @[simp]
 theorem monomialBidegree_fst (x : GridState n) (e : Fin n →₀ ℕ) :
-    (G.monomialBidegree x e).1 = G.val.maslovOℤ x - 2 * (e.degree : ℤ) := by
+    (G.monomialBidegree x e).fst = G.val.maslovOℤ x - 2 * (e.degree : ℤ) := by
   rw [monomialBidegree, Prod.fst_sub, bidegree_fst]
 
 /-- The Alexander component of the bidegree of `V^e · x`. -/
 @[simp]
 theorem monomialBidegree_snd (x : GridState n) (e : Fin n →₀ ℕ) :
-    (G.monomialBidegree x e).2 = G.alexanderℤ x - (e.degree : ℤ) := by
+    (G.monomialBidegree x e).snd = G.alexanderℤ x - (e.degree : ℤ) := by
   rw [monomialBidegree, Prod.snd_sub, bidegree_snd]
-
-/-- Renaming the input variables and multiplying by a squarefree weight raises the bidegree by
-`δ` when the target state's Maslov and Alexander gradings rise by `δ` plus twice and once the
-weight's size. -/
-theorem monomialBidegree_mapDomain_add_sum_eq_add (G' : OddComponentGridDiagram n)
-    (σ : Equiv.Perm (Fin n)) (d : Fin n →₀ ℕ) (S : Finset (Fin n)) (δ : ℤ × ℤ)
-    (hM : G'.val.maslovOℤ y = G.val.maslovOℤ x + δ.1 + 2 * (S.card : ℤ))
-    (hA : G'.alexanderℤ y = G.alexanderℤ x + δ.2 + S.card) :
-    G'.monomialBidegree y
-      (Finsupp.mapDomain σ d + ∑ c ∈ S, Finsupp.single (σ c) 1) =
-      G.monomialBidegree x d + δ := by
-  have hdeg : ((Finsupp.mapDomain σ d +
-      ∑ c ∈ S, Finsupp.single (M := ℕ) (σ c) 1).degree : ℤ) =
-      (d.degree : ℤ) + (S.card : ℤ) := by
-    rw [map_add, map_sum, Finsupp.degree_mapDomain]
-    simp
-  refine Prod.ext ?_ ?_
-  · simp only [Prod.fst_add, monomialBidegree_fst, hdeg, hM]
-    ring
-  · simp only [Prod.snd_add, monomialBidegree_snd, hdeg, hA]
-    ring
-
-/-- Renaming the input variables and multiplying by a squarefree weight preserves bidegree
-when the target state's Maslov and Alexander gradings rise by twice and once the weight's size. -/
-theorem monomialBidegree_mapDomain_add_sum (G' : OddComponentGridDiagram n)
-    (σ : Equiv.Perm (Fin n)) (d : Fin n →₀ ℕ) (S : Finset (Fin n))
-    (hM : G'.val.maslovOℤ y = G.val.maslovOℤ x + 2 * (S.card : ℤ))
-    (hA : G'.alexanderℤ y = G.alexanderℤ x + S.card) :
-    G'.monomialBidegree y
-      (Finsupp.mapDomain σ d + ∑ c ∈ S, Finsupp.single (σ c) 1) =
-      G.monomialBidegree x d := by
-  simpa using G.monomialBidegree_mapDomain_add_sum_eq_add G' σ d S 0 (by simpa using hM)
-    (by simpa using hA)
 
 /-- A grid-state generator carries the bidegree of its state. -/
 @[simp]
@@ -293,50 +273,39 @@ theorem monomialBidegree_add_of_mem_unblockedRectangles
       G.monomialBidegree x e - (1, 0) := by
   have hM := G.val.maslovOℤ_sub_two_mul_card_OColumns (G.val.isEmpty_of_mem_unblockedRectangles hr)
   have hA := G.alexanderℤ_sub_card_OColumns (G.val.disjoint_XSet_of_mem_unblockedRectangles hr)
-  have hsum : ((e + ∑ c ∈ G.val.OColumns r.toGridRectangle,
-      Finsupp.single (M := ℕ) c 1).degree : ℤ) =
-      (e.degree : ℤ) + ((G.val.OColumns r.toGridRectangle).card : ℤ) := by
-    rw [map_add, map_sum]
-    simp
-  refine Prod.ext ?_ ?_
-  · simp only [Prod.fst_sub, monomialBidegree_fst]
-    rw [hsum]
-    omega
-  · simp only [Prod.snd_sub, monomialBidegree_snd]
-    rw [hsum]
-    omega
+  rw [← bidegree_fst, ← bidegree_fst] at hM
+  rw [← bidegree_snd, ← bidegree_snd] at hA
+  simpa only [monomialBidegree] using
+    GridChainMinus.sub_two_mul_degree_add_sum_single (1, 0) hM (hA.trans (sub_zero _).symm) e
 
 /-! ### The homogeneous pieces of `GC⁻` -/
 
-/-- The chains of `GC⁻` all of whose monomials have bidegree in a prescribed set of bidegrees.
-Only the singleton and complement-of-singleton cases are used: a homogeneous piece is the first,
-and comparing it against the second is what makes the pieces independent. -/
-private def bigradedChainMinusSupported (R : Type*) [CommSemiring R] (S : Set (ℤ × ℤ)) :
-    Submodule R (GridChainMinus R n) where
-  carrier := {c | ∀ x : GridState n, ∀ e ∈ (c x).support, G.monomialBidegree x e ∈ S}
-  add_mem' {a b} ha hb x e he := by
-    classical
-    rw [Finsupp.add_apply] at he
-    rcases Finset.mem_union.mp (MvPolynomial.support_add he) with h | h
-    · exact ha x e h
-    · exact hb x e h
-  zero_mem' x e he := by simp at he
-  smul_mem' a b hb x e he := by
-    rw [Finsupp.smul_apply] at he
-    exact hb x e (MvPolynomial.support_smul he)
-
-private theorem bigradedChainMinusSupported_mono {R : Type*} [CommSemiring R] {S T : Set (ℤ × ℤ)}
-    (h : S ⊆ T) : G.bigradedChainMinusSupported R S ≤ G.bigradedChainMinusSupported R T :=
-  fun _ hc x e he => h (hc x e he)
+/-- Only finitely many monomial generators `V^e · x` have a given Maslov--Alexander bidegree `g`. -/
+theorem finite_state_exponent_of_monomialBidegree_eq (g : ℤ × ℤ) :
+    {ix : Σ _ : GridState n, Fin n →₀ ℕ | G.monomialBidegree ix.fst ix.snd = g}.Finite :=
+  (GridChainMinus.finite_state_exponent_of_sub_degree_eq G.alexanderℤ g.snd).subset
+    fun ix (hix : G.monomialBidegree _ _ = g) ↦
+      (G.monomialBidegree_snd ix.fst ix.snd).symm.trans (congrArg Prod.snd hix)
 
 /-- The homogeneous piece of the unblocked grid chain module `GC⁻` in bidegree `g`: the chains all
 of whose monomials `V^e · x` have bidegree `g`.
 
 The variables move the bidegree, so this is a submodule over the coefficient ring `R` only, not
 over `R[V₀, …, V_{n-1}]`. -/
-def bigradedChainMinusPiece (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
+noncomputable def bigradedChainMinusPiece (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
     Submodule R (GridChainMinus R n) :=
-  G.bigradedChainMinusSupported R {g}
+  GridChainMinus.monomialDegreePiece R G.monomialBidegree g
+
+/-- The Maslov--Alexander chain piece is the monomial-degree piece for `monomialBidegree`. -/
+theorem bigradedChainMinusPiece_eq_monomialDegreePiece (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
+    G.bigradedChainMinusPiece R g = GridChainMinus.monomialDegreePiece R G.monomialBidegree g := by
+  rw [bigradedChainMinusPiece]
+
+/-- Each Maslov--Alexander homogeneous piece of `GC⁻` is finitely generated over the ground
+semiring. -/
+instance finite_bigradedChainMinusPiece (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
+    Module.Finite R (G.bigradedChainMinusPiece R g) :=
+  GridChainMinus.finite_monomialDegreePiece R (G.finite_state_exponent_of_monomialBidegree_eq g)
 
 /-- A chain of `GC⁻` is homogeneous of bidegree `g` exactly when every monomial occurring in it
 has bidegree `g`. -/
@@ -345,20 +314,14 @@ theorem mem_bigradedChainMinusPiece {R : Type*} [CommSemiring R] {g : ℤ × ℤ
     {c : GridChainMinus R n} :
     c ∈ G.bigradedChainMinusPiece R g ↔
       ∀ x : GridState n, ∀ e ∈ (c x).support, G.monomialBidegree x e = g :=
-  Iff.rfl
+  GridChainMinus.mem_monomialDegreePiece
 
 /-- A monomial multiple of a single grid-state generator is homogeneous of its own bidegree. -/
 theorem single_monomial_mem_bigradedChainMinusPiece (R : Type*) [CommSemiring R]
     (x : GridState n) (e : Fin n →₀ ℕ) (a : R) :
     (Finsupp.single x (monomial e a) : GridChainMinus R n) ∈
-      G.bigradedChainMinusPiece R (G.monomialBidegree x e) := by
-  rw [mem_bigradedChainMinusPiece]
-  intro z f hf
-  rcases eq_or_ne z x with rfl | hzx
-  · rw [Finsupp.single_eq_same] at hf
-    rw [Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hf)]
-  · rw [Finsupp.single_eq_of_ne hzx] at hf
-    simp at hf
+      G.bigradedChainMinusPiece R (G.monomialBidegree x e) :=
+  GridChainMinus.single_monomial_mem_monomialDegreePiece R G.monomialBidegree x e a
 
 /-- A grid-state generator of `GC⁻` is homogeneous of the bidegree of its state. -/
 theorem single_one_mem_bigradedChainMinusPiece (R : Type*) [CommSemiring R] (x : GridState n) :
@@ -368,27 +331,13 @@ theorem single_one_mem_bigradedChainMinusPiece (R : Type*) [CommSemiring R] (x :
     simp
   rwa [monomialBidegree_zero, hone] at h
 
-/-- The unblocked grid differential lowers the bidegree of every monomial of a chain by `(1, 0)`. -/
-private theorem unblockedDifferential_mem_bigradedChainMinusSupported {R : Type*}
-    [CommSemiring R] {S T : Set (ℤ × ℤ)} (hST : ∀ g ∈ S, g - (1, 0) ∈ T)
-    {c : GridChainMinus R n} (hc : c ∈ G.bigradedChainMinusSupported R S) :
-    G.val.unblockedDifferential R c ∈ G.bigradedChainMinusSupported R T := by
-  classical
-  intro z f hf
-  rw [GridDiagram.unblockedDifferential_apply_apply, Finsupp.sum] at hf
-  obtain ⟨w, -, hfw⟩ := Finset.mem_biUnion.mp (MvPolynomial.support_sum hf)
-  obtain ⟨e, he, d, hd, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hfw)
-  obtain ⟨r, hr, rfl⟩ :=
-    G.val.exists_mem_unblockedRectangles_of_mem_support_unblockedCoefficient R hd
-  rw [G.monomialBidegree_add_of_mem_unblockedRectangles hr e]
-  exact hST _ (hc w e he)
-
 /-- **The unblocked grid differential has bidegree `(-1, 0)`**: it drops the `O`-Maslov grading by
 one and preserves the Alexander grading. -/
 theorem unblockedDifferential_mem_bigradedChainMinusPiece {R : Type*} [CommSemiring R]
     {g : ℤ × ℤ} {c : GridChainMinus R n} (hc : c ∈ G.bigradedChainMinusPiece R g) :
     G.val.unblockedDifferential R c ∈ G.bigradedChainMinusPiece R (g - (1, 0)) :=
-  G.unblockedDifferential_mem_bigradedChainMinusSupported (by rintro _ rfl; rfl) hc
+  G.val.unblockedDifferential_mem_monomialDegreePiece (φ := (· - (1, 0)))
+    (fun _ _ _ hr e ↦ G.monomialBidegree_add_of_mem_unblockedRectangles hr e) hc
 
 /-- The unblocked grid differential maps each homogeneous piece of `GC⁻` into the piece one lower
 in the `O`-Maslov grading. -/
@@ -400,35 +349,6 @@ theorem map_unblockedDifferential_bigradedChainMinusPiece_le (R : Type*) [CommSe
   rintro _ ⟨c, hc, rfl⟩
   exact G.unblockedDifferential_mem_bigradedChainMinusPiece hc
 
-/-- Multiplying the basis element `V^e · x` by `V^d` lowers its bidegree by `|d|` times `(2, 1)`. -/
-private theorem monomialBidegree_add_left (x : GridState n) (d e : Fin n →₀ ℕ) :
-    G.monomialBidegree x (d + e) =
-      G.monomialBidegree x e - (2 * (d.degree : ℤ), (d.degree : ℤ)) := by
-  have hdeg : ((d + e).degree : ℤ) = (d.degree : ℤ) + (e.degree : ℤ) := by
-    rw [map_add]
-    push_cast
-    ring
-  refine Prod.ext ?_ ?_
-  · simp only [Prod.fst_sub, monomialBidegree_fst, hdeg]
-    ring
-  · simp only [Prod.snd_sub, monomialBidegree_snd, hdeg]
-    ring
-
-/-- Multiplying by the monomial `V^d` lowers the bidegree of every monomial of a chain by `|d|`
-times `(2, 1)`. -/
-private theorem monomial_smul_mem_bigradedChainMinusSupported {R : Type*} [CommSemiring R]
-    (d : Fin n →₀ ℕ) (a : R) {S T : Set (ℤ × ℤ)}
-    (hST : ∀ g ∈ S, g - (2 * (d.degree : ℤ), (d.degree : ℤ)) ∈ T) {c : GridChainMinus R n}
-    (hc : c ∈ G.bigradedChainMinusSupported R S) :
-    (monomial d a : MvPolynomial (Fin n) R) • c ∈ G.bigradedChainMinusSupported R T := by
-  classical
-  intro z f hf
-  rw [Finsupp.smul_apply, smul_eq_mul] at hf
-  obtain ⟨b, hb, e, he, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hf)
-  rw [Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hb),
-    G.monomialBidegree_add_left]
-  exact hST _ (hc z e he)
-
 /-- **A monomial of the polynomial ring has bidegree `-|d|` times `(2, 1)`**: multiplying a
 homogeneous chain of `GC⁻` by `V^d` lowers its `O`-Maslov grading by `2 |d|` and its Alexander
 grading by `|d|`. -/
@@ -437,7 +357,10 @@ theorem monomial_smul_mem_bigradedChainMinusPiece {R : Type*} [CommSemiring R]
     (hc : c ∈ G.bigradedChainMinusPiece R g) :
     (monomial d a : MvPolynomial (Fin n) R) • c ∈
       G.bigradedChainMinusPiece R (g - (2 * (d.degree : ℤ), (d.degree : ℤ))) :=
-  G.monomial_smul_mem_bigradedChainMinusSupported d a (by rintro _ rfl; rfl) hc
+  GridChainMinus.monomial_smul_mem_monomialDegreePiece d a
+    (φ := (· - (2 * (d.degree : ℤ), (d.degree : ℤ))))
+    (fun x e ↦ by
+      simpa only [monomialBidegree] using GridChainMinus.sub_two_mul_degree_add_left _ d e) hc
 
 /-- **The variable `V_c` has bidegree `(-2, -1)`**: multiplying a homogeneous chain of `GC⁻` by a
 polynomial variable lowers its `O`-Maslov grading by two and its Alexander grading by one. -/
@@ -454,61 +377,25 @@ by `(2, 1)`. No condition on the coefficient semiring is needed. -/
 theorem X_smul_mem_bigradedChainMinusPiece_iff {R : Type*} [CommSemiring R]
     (i : Fin n) {g : ℤ × ℤ} {c : GridChainMinus R n} :
     (X i : MvPolynomial (Fin n) R) • c ∈ G.bigradedChainMinusPiece R (g - (2, 1)) ↔
-      c ∈ G.bigradedChainMinusPiece R g := by
-  refine ⟨fun hc => ?_, G.X_smul_mem_bigradedChainMinusPiece i⟩
-  rw [mem_bigradedChainMinusPiece] at hc ⊢
-  intro x e he
-  have hmem : Finsupp.single i 1 + e ∈
-      (((X i : MvPolynomial (Fin n) R) • c) x).support := by
-    simpa only [Finsupp.smul_apply, smul_eq_mul, MvPolynomial.mem_support_iff,
-      coeff_X_mul] using MvPolynomial.mem_support_iff.mp he
-  have h := hc x _ hmem
-  have hdeg : ((Finsupp.single i 1 + e).degree : ℤ) = 1 + (e.degree : ℤ) := by
-    simp
-  apply Prod.ext
-  · have hf := congrArg Prod.fst h
-    simp only [monomialBidegree_fst, Prod.fst_sub, hdeg] at hf ⊢
-    omega
-  · have hs := congrArg Prod.snd h
-    simp only [monomialBidegree_snd, Prod.snd_sub, hdeg] at hs ⊢
-    omega
+      c ∈ G.bigradedChainMinusPiece R g :=
+  GridChainMinus.X_smul_mem_monomialDegreePiece_iff i (φ := (· - (2, 1))) sub_left_injective
+    fun x e ↦ by
+      simpa only [monomialBidegree, Finsupp.degree_single, Nat.cast_one, mul_one] using
+        GridChainMinus.sub_two_mul_degree_add_left _ (Finsupp.single i 1) e
 
 /-! ### `GC⁻` is the direct sum of its homogeneous pieces -/
 
 /-- The homogeneous pieces of `GC⁻` span it: every chain is a finite sum of monomial multiples of
 grid-state generators. -/
 theorem iSup_bigradedChainMinusPiece_eq_top (R : Type*) [CommSemiring R] :
-    ⨆ g : ℤ × ℤ, G.bigradedChainMinusPiece R g = ⊤ := by
-  classical
-  rw [eq_top_iff]
-  rintro c -
-  induction c using Finsupp.induction with
-  | zero => exact Submodule.zero_mem _
-  | single_add x p c _ _ ih =>
-    refine Submodule.add_mem _ ?_ ih
-    have hp : (Finsupp.single x p : GridChainMinus R n) =
-        ∑ e ∈ p.support, Finsupp.single x (monomial e (p.coeff e)) := by
-      conv_lhs => rw [MvPolynomial.as_sum p]
-      exact map_sum (Finsupp.singleAddHom x) _ _
-    rw [hp]
-    exact Submodule.sum_mem _ fun e _ =>
-      Submodule.mem_iSup_of_mem (G.monomialBidegree x e)
-        (G.single_monomial_mem_bigradedChainMinusPiece R x e _)
+    ⨆ g : ℤ × ℤ, G.bigradedChainMinusPiece R g = ⊤ :=
+  GridChainMinus.iSup_monomialDegreePiece_eq_top R G.monomialBidegree
 
 /-- The homogeneous pieces of `GC⁻` are independent: every monomial of a chain has exactly one
 bidegree. -/
 theorem iSupIndep_bigradedChainMinusPiece (R : Type*) [CommSemiring R] :
-    iSupIndep (G.bigradedChainMinusPiece R) := by
-  intro g
-  rw [Submodule.disjoint_def]
-  intro c hc hc'
-  rw [mem_bigradedChainMinusPiece] at hc
-  have hcompl : c ∈ G.bigradedChainMinusSupported R {g}ᶜ :=
-    iSup₂_le (fun _ hg => G.bigradedChainMinusSupported_mono
-      (Set.singleton_subset_iff.mpr hg)) hc'
-  refine Finsupp.ext fun z => ?_
-  rw [Finsupp.zero_apply, ← MvPolynomial.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
-  exact fun e he => hcompl z e he (hc z e he)
+    iSupIndep (G.bigradedChainMinusPiece R) :=
+  GridChainMinus.iSupIndep_monomialDegreePiece R G.monomialBidegree
 
 /-- **The unblocked grid chain module is bigraded**: `GC⁻` is the internal direct sum of its
 homogeneous pieces.
@@ -519,45 +406,37 @@ file, because independence plus spanning gives an internal direct sum only over 
 interest, `ZMod 2` first among them, are rings. -/
 theorem isInternal_bigradedChainMinusPiece (R : Type*) [CommRing R] :
     DirectSum.IsInternal (G.bigradedChainMinusPiece R) :=
-  DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    (G.iSupIndep_bigradedChainMinusPiece R) (G.iSup_bigradedChainMinusPiece_eq_top R)
+  GridChainMinus.isInternal_monomialDegreePiece R G.monomialBidegree
 
 /-- The internal `(O-Maslov, Alexander)` grading of the unblocked chain module `GC⁻`. -/
 noncomputable def bigradedChainMinusGrading (R : Type*) [CommRing R] :
     InternalGrading R (GridChainMinus R n) (ℤ × ℤ) :=
-  ⟨G.bigradedChainMinusPiece R, G.isInternal_bigradedChainMinusPiece R⟩
+  GridChainMinus.monomialDegreeGrading R G.monomialBidegree
+
+/-- The `(O-Maslov, Alexander)` grading of `GC⁻` is the grading by the bidegree of monomials. -/
+theorem bigradedChainMinusGrading_eq_monomialDegreeGrading (R : Type*) [CommRing R] :
+    G.bigradedChainMinusGrading R = GridChainMinus.monomialDegreeGrading R G.monomialBidegree :=
+  (rfl)
 
 /-- The pieces of the bundled chain grading are the bigraded chain pieces. -/
 @[simp]
 theorem bigradedChainMinusGrading_piece (R : Type*) [CommRing R] (g : ℤ × ℤ) :
-    (G.bigradedChainMinusGrading R).piece g = G.bigradedChainMinusPiece R g := by
-  rw [bigradedChainMinusGrading]
+    (G.bigradedChainMinusGrading R).piece g = G.bigradedChainMinusPiece R g :=
+  GridChainMinus.monomialDegreeGrading_piece R _ g
+
+/-- Each piece of the bundled `(O-Maslov, Alexander)` grading of `GC⁻` is finitely generated over
+the ground ring. -/
+instance finite_bigradedChainMinusGrading_piece (R : Type*) [CommRing R] (g : ℤ × ℤ) :
+    Module.Finite R ((G.bigradedChainMinusGrading R).piece g) := by
+  rw [bigradedChainMinusGrading_piece]
+  infer_instance
 
 /-- Every monomial of a homogeneous component of a chain of `GC⁻` is a monomial of the chain. -/
 theorem support_decompose_bigradedChainMinusGrading_subset (R : Type*) [CommRing R]
     (c : GridChainMinus R n) (g : ℤ × ℤ) (x : GridState n) :
     ((DirectSum.decompose (G.bigradedChainMinusGrading R).piece c g : GridChainMinus R n)
-      x).support ⊆ (c x).support := by
-  classical
-  intro e he
-  have hmem (q : ℤ × ℤ) {f : Fin n →₀ ℕ}
-      (hf : f ∈ ((DirectSum.decompose (G.bigradedChainMinusGrading R).piece c q :
-        GridChainMinus R n) x).support) : G.monomialBidegree x f = q := by
-    have hq : (DirectSum.decompose (G.bigradedChainMinusGrading R).piece c q :
-        GridChainMinus R n) ∈ G.bigradedChainMinusPiece R q := by
-      rw [← bigradedChainMinusGrading_piece]
-      exact (DirectSum.decompose (G.bigradedChainMinusGrading R).piece c q).property
-    rw [mem_bigradedChainMinusPiece] at hq
-    exact hq x f hf
-  rw [MvPolynomial.mem_support_iff] at he ⊢
-  rw [← DirectSum.sum_support_decompose (G.bigradedChainMinusGrading R).piece c,
-    Finsupp.finsetSum_apply, MvPolynomial.coeff_sum,
-    Finset.sum_eq_single_of_mem g (DFinsupp.mem_support_iff.mpr fun h0 => he (by simp [h0]))]
-  · exact he
-  · intro q _ hqg
-    by_contra hne
-    exact hqg ((hmem q (MvPolynomial.mem_support_iff.mpr hne)).symm.trans
-      (hmem g (MvPolynomial.mem_support_iff.mpr he)))
+      x).support ⊆ (c x).support :=
+  GridChainMinus.support_decompose_monomialDegreeGrading_subset R G.monomialBidegree c g x
 
 /-- The unblocked grid differential is homogeneous of bidegree `(-1, 0)`. -/
 theorem isHomogeneous_unblockedDifferential_bigradedChainMinusGrading
@@ -566,7 +445,7 @@ theorem isHomogeneous_unblockedDifferential_bigradedChainMinusGrading
       (G.bigradedChainMinusGrading R).piece (G.bigradedChainMinusGrading R).piece (-(1, 0)) := by
   rw [LinearMap.isHomogeneous_def]
   intro g c hc
-  simp only [bigradedChainMinusGrading] at hc ⊢
+  rw [bigradedChainMinusGrading_piece] at hc ⊢
   simpa only [sub_eq_add_neg] using G.unblockedDifferential_mem_bigradedChainMinusPiece hc
 
 /-! ### The Alexander grading of `GC⁻` -/
@@ -575,9 +454,21 @@ theorem isHomogeneous_unblockedDifferential_bigradedChainMinusGrading
 chains all of whose monomials `V^e · x` have Alexander grading `A(x) - |e| = a`, whatever their
 `O`-Maslov grading. Like the bigraded pieces, it is a submodule over the coefficient ring `R`
 only. -/
-def alexanderChainMinusPiece (R : Type*) [CommSemiring R] (a : ℤ) :
+noncomputable def alexanderChainMinusPiece (R : Type*) [CommSemiring R] (a : ℤ) :
     Submodule R (GridChainMinus R n) :=
-  G.bigradedChainMinusSupported R {g | g.2 = a}
+  GridChainMinus.monomialDegreePiece R (fun x e ↦ G.alexanderℤ x - (e.degree : ℤ)) a
+
+/-- The Alexander chain piece is the monomial-degree piece for `A(x) - |e|`. -/
+theorem alexanderChainMinusPiece_eq_monomialDegreePiece (R : Type*) [CommSemiring R] (a : ℤ) :
+    G.alexanderChainMinusPiece R a =
+      GridChainMinus.monomialDegreePiece R (fun x e ↦ G.alexanderℤ x - (e.degree : ℤ)) a := by
+  rw [alexanderChainMinusPiece]
+
+/-- Each Alexander-homogeneous piece of `GC⁻` is finitely generated over the ground semiring. -/
+instance finite_alexanderChainMinusPiece (R : Type*) [CommSemiring R] (a : ℤ) :
+    Module.Finite R (G.alexanderChainMinusPiece R a) :=
+  GridChainMinus.finite_monomialDegreePiece R
+    (GridChainMinus.finite_state_exponent_of_sub_degree_eq G.alexanderℤ a)
 
 /-- A chain of `GC⁻` is Alexander-homogeneous of degree `a` exactly when every monomial `V^e · x`
 occurring in it has Alexander grading `A(x) - |e| = a`. -/
@@ -585,64 +476,99 @@ occurring in it has Alexander grading `A(x) - |e| = a`. -/
 theorem mem_alexanderChainMinusPiece {R : Type*} [CommSemiring R] {a : ℤ}
     {c : GridChainMinus R n} :
     c ∈ G.alexanderChainMinusPiece R a ↔
-      ∀ x : GridState n, ∀ e ∈ (c x).support, G.alexanderℤ x - (e.degree : ℤ) = a := by
-  simp only [← monomialBidegree_snd]
-  rfl
+      ∀ x : GridState n, ∀ e ∈ (c x).support, G.alexanderℤ x - (e.degree : ℤ) = a :=
+  GridChainMinus.mem_monomialDegreePiece
 
 /-- A bigraded piece of `GC⁻` lies in the Alexander piece of its Alexander degree. -/
 theorem bigradedChainMinusPiece_le_alexanderChainMinusPiece (R : Type*) [CommSemiring R]
     (m a : ℤ) : G.bigradedChainMinusPiece R (m, a) ≤ G.alexanderChainMinusPiece R a :=
-  G.bigradedChainMinusSupported_mono (Set.singleton_subset_iff.mpr rfl)
+  fun _ hc ↦ G.mem_alexanderChainMinusPiece.mpr fun x e he ↦ by
+    rw [← monomialBidegree_snd, G.mem_bigradedChainMinusPiece.mp hc x e he]
 
 /-- The unblocked grid differential preserves the Alexander grading. -/
 theorem unblockedDifferential_mem_alexanderChainMinusPiece {R : Type*} [CommSemiring R]
     {a : ℤ} {c : GridChainMinus R n} (hc : c ∈ G.alexanderChainMinusPiece R a) :
     G.val.unblockedDifferential R c ∈ G.alexanderChainMinusPiece R a :=
-  G.unblockedDifferential_mem_bigradedChainMinusSupported
-    (fun g (hg : g.2 = a) ↦ by simpa using hg) hc
+  G.val.unblockedDifferential_mem_monomialDegreePiece (φ := id) (fun _ _ _ hr e ↦ by
+    simpa using congrArg Prod.snd (G.monomialBidegree_add_of_mem_unblockedRectangles hr e)) hc
 
 /-- **The variable `V_c` has Alexander degree `-1`**: multiplying an Alexander-homogeneous chain
 of `GC⁻` by a polynomial variable lowers its Alexander grading by one. -/
 theorem X_smul_mem_alexanderChainMinusPiece {R : Type*} [CommSemiring R] (i : Fin n) {a : ℤ}
     {c : GridChainMinus R n} (hc : c ∈ G.alexanderChainMinusPiece R a) :
     (X i : MvPolynomial (Fin n) R) • c ∈ G.alexanderChainMinusPiece R (a - 1) := by
-  have h := G.monomial_smul_mem_bigradedChainMinusSupported (Finsupp.single i 1) (1 : R)
-    (T := {g | g.2 = a - 1}) (fun g (hg : g.2 = a) ↦ by simp [hg]) hc
+  have h := GridChainMinus.monomial_smul_mem_monomialDegreePiece (Finsupp.single i 1) (1 : R)
+    (φ := (· - 1)) (fun x e ↦ by
+      simp only [map_add, Finsupp.degree_single, Nat.cast_add, Nat.cast_one]
+      ring) hc
   rwa [← X] at h
 
 /-- The Alexander pieces of `GC⁻` span it. -/
 theorem iSup_alexanderChainMinusPiece_eq_top (R : Type*) [CommSemiring R] :
     ⨆ a : ℤ, G.alexanderChainMinusPiece R a = ⊤ :=
-  eq_top_iff.mpr <| (G.iSup_bigradedChainMinusPiece_eq_top R).ge.trans <| iSup_le fun g ↦
-    (G.bigradedChainMinusPiece_le_alexanderChainMinusPiece R g.1 g.2).trans (le_iSup _ g.2)
+  GridChainMinus.iSup_monomialDegreePiece_eq_top R _
 
 /-- The Alexander pieces of `GC⁻` are independent: every monomial of a chain has exactly one
 Alexander grading. -/
 theorem iSupIndep_alexanderChainMinusPiece (R : Type*) [CommSemiring R] :
-    iSupIndep (G.alexanderChainMinusPiece R) := by
-  intro a
-  rw [Submodule.disjoint_def]
-  intro c hc hc'
-  have hcompl : c ∈ G.bigradedChainMinusSupported R {g | g.2 ≠ a} :=
-    iSup₂_le (fun b hb ↦ G.bigradedChainMinusSupported_mono
-      (S := {g | g.2 = b}) (T := {g | g.2 ≠ a}) fun g (hg : g.2 = b) ↦ by simpa [hg] using hb) hc'
-  refine Finsupp.ext fun z ↦ ?_
-  rw [Finsupp.zero_apply, ← MvPolynomial.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
-  exact fun e he ↦ hcompl z e he (hc z e he)
+    iSupIndep (G.alexanderChainMinusPiece R) :=
+  GridChainMinus.iSupIndep_monomialDegreePiece R _
 
 /-- **The Alexander grading of `GC⁻`**: the unblocked grid chain module is the internal direct sum
 of its Alexander pieces, as a module over the coefficient ring `R`. -/
-def alexanderChainMinusGrading (R : Type*) [CommRing R] :
-    InternalGrading R (GridChainMinus R n) ℤ where
-  piece := G.alexanderChainMinusPiece R
-  isInternal := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    (G.iSupIndep_alexanderChainMinusPiece R) (G.iSup_alexanderChainMinusPiece_eq_top R)
+noncomputable def alexanderChainMinusGrading (R : Type*) [CommRing R] :
+    InternalGrading R (GridChainMinus R n) ℤ :=
+  GridChainMinus.monomialDegreeGrading R fun x e ↦ G.alexanderℤ x - (e.degree : ℤ)
 
 /-- The degree-`a` piece of the Alexander grading of `GC⁻` is its Alexander piece. -/
 @[simp]
 theorem alexanderChainMinusGrading_piece (R : Type*) [CommRing R] (a : ℤ) :
     (G.alexanderChainMinusGrading R).piece a = G.alexanderChainMinusPiece R a :=
-  (rfl)
+  GridChainMinus.monomialDegreeGrading_piece R _ a
+
+/-- Each piece of the bundled Alexander grading of `GC⁻` is finitely generated over the ground
+ring. -/
+instance finite_alexanderChainMinusGrading_piece (R : Type*) [CommRing R] (a : ℤ) :
+    Module.Finite R ((G.alexanderChainMinusGrading R).piece a) := by
+  rw [alexanderChainMinusGrading_piece]
+  infer_instance
+
+/-- Coarsening the Maslov--Alexander chain pieces along `Prod.snd` recovers the Alexander chain
+pieces. -/
+@[simp]
+theorem coarsenGrading_bigradedChainMinusPiece_snd (R : Type*) [CommSemiring R] :
+    coarsenGrading (G.bigradedChainMinusPiece R) Prod.snd = G.alexanderChainMinusPiece R := by
+  have hbigraded : G.bigradedChainMinusPiece R = fun g ↦
+      Submodule.span R (GridChainMinus.monomialChainBasis (n := n) R ''
+        {ix | G.monomialBidegree ix.fst ix.snd = g}) := by
+    funext g
+    rw [bigradedChainMinusPiece, GridChainMinus.monomialDegreePiece_eq_span]
+  have halex : G.alexanderChainMinusPiece R = fun a ↦
+      Submodule.span R (GridChainMinus.monomialChainBasis (n := n) R ''
+        {ix | (G.monomialBidegree ix.fst ix.snd).snd = a}) := by
+    funext a
+    simp only [alexanderChainMinusPiece, GridChainMinus.monomialDegreePiece_eq_span,
+      monomialBidegree_snd]
+  rw [hbigraded, halex, coarsenGrading_span_image_fiber]
+
+/-- Each Alexander piece of `GC⁻` is the supremum of the Maslov--Alexander pieces with that
+Alexander degree. -/
+@[simp]
+theorem iSup_bigradedChainMinusPiece_eq_alexanderChainMinusPiece
+    (R : Type*) [CommSemiring R] (a : ℤ) :
+    ⨆ m : ℤ, G.bigradedChainMinusPiece R (m, a) = G.alexanderChainMinusPiece R a := by
+  rw [← coarsenGrading_snd, G.coarsenGrading_bigradedChainMinusPiece_snd R]
+
+/-- Projecting bidegrees to their Alexander coordinate coarsens the internal bigrading of `GC⁻`
+to its internal Alexander grading. -/
+@[simp]
+theorem coarsen_bigradedChainMinusGrading_snd (R : Type*) [CommRing R] :
+    (G.bigradedChainMinusGrading R).coarsen Prod.snd = G.alexanderChainMinusGrading R := by
+  refine InternalGrading.ext fun a ↦ ?_
+  have hp : (G.bigradedChainMinusGrading R).piece = G.bigradedChainMinusPiece R :=
+    funext (G.bigradedChainMinusGrading_piece R)
+  rw [InternalGrading.coarsen_piece, hp, alexanderChainMinusGrading_piece,
+    G.coarsenGrading_bigradedChainMinusPiece_snd R]
 
 /-- The degree-`a` component of the Alexander grading retains exactly the monomials of
 Alexander degree `a`. -/
@@ -657,13 +583,13 @@ theorem coeff_decompose_alexanderChainMinusGrading (R : Type*) [CommRing R]
   | zero => simp
   | add c d hc hd =>
     simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
-      Finsupp.add_apply, AddMonoidAlgebra.coeff_add, hc, hd]
+      add_apply, AddMonoidAlgebra.coeff_add, hc, hd]
     split_ifs <;> simp
   | single y p =>
     induction p using MvPolynomial.induction_on' with
     | add p q hp hq =>
       simp only [Finsupp.single_add, DirectSum.decompose_add, DirectSum.add_apply,
-        Submodule.coe_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, hp, hq]
+        Submodule.coe_add, add_apply, AddMonoidAlgebra.coeff_add, hp, hq]
       split_ifs <;> simp
     | monomial d r =>
       have hm : Finsupp.single y (monomial d r) ∈
@@ -674,14 +600,17 @@ theorem coeff_decompose_alexanderChainMinusGrading (R : Type*) [CommRing R]
       by_cases ha : G.alexanderℤ y - (d.degree : ℤ) = a <;>
         [rw [DirectSum.decompose_of_mem_same _ (ha ▸ hm)];
           rw [DirectSum.decompose_of_mem_ne _ hm ha]] <;>
-        by_cases hy : y = x <;> by_cases he : d = e <;> simp_all
+        by_cases hy : y = x <;> by_cases he : e = d <;> simp_all
 
 /-- The unblocked grid differential is homogeneous of degree zero for the Alexander grading. -/
-theorem isHomogeneous_unblockedDifferential_alexanderChainMinusGrading (R : Type*) [CommRing R] :
+theorem isHomogeneous_unblockedDifferential_alexanderChainMinusGrading
+    (R : Type*) [CommRing R] :
     LinearMap.IsHomogeneous (G.val.unblockedDifferential R) (G.alexanderChainMinusGrading R).piece
       (G.alexanderChainMinusGrading R).piece 0 :=
   LinearMap.isHomogeneous_def.mpr fun a _ hc ↦ by
+    rw [alexanderChainMinusGrading_piece] at hc
     simpa using G.unblockedDifferential_mem_alexanderChainMinusPiece hc
+
 
 /-! ### Grading preservation by renamed matrix maps -/
 
@@ -691,42 +620,15 @@ variable (R : Type*) [CommSemiring R] (G' : OddComponentGridDiagram n) (σ : Equ
   (M : GridState n → GridState n → MvPolynomial (Fin n) R)
   (f : GridChainMinus R n → GridChainMinus R n)
   (hf : ∀ c y, f c y = c.sum fun x p => rename σ p * M x y)
-  (hgrade : ∀ x y, ∀ w ∈ (M x y).support, ∀ d : Fin n →₀ ℕ,
-    G'.monomialBidegree y (Finsupp.mapDomain σ d + w) = G.monomialBidegree x d)
 
-include hf hgrade
+include hf
 
-omit hgrade in
-/-- A renamed matrix map whose weighted transitions raise the bidegree by `δ` sends a chain
-homogeneous of bidegree `g` for the source diagram `G` to a chain of bidegree `g + δ` for the
-target diagram `G'`. -/
-theorem matrixMap_mem_bigradedChainMinusPiece_add (δ : ℤ × ℤ)
-    (hδ : ∀ x y, ∀ w ∈ (M x y).support, ∀ d : Fin n →₀ ℕ,
-      G'.monomialBidegree y (Finsupp.mapDomain σ d + w) = G.monomialBidegree x d + δ)
-    {g : ℤ × ℤ} {c : GridChainMinus R n} (hc : c ∈ G.bigradedChainMinusPiece R g) :
-    f c ∈ G'.bigradedChainMinusPiece R (g + δ) := by
-  rw [mem_bigradedChainMinusPiece] at hc ⊢
-  intro y e he
-  rw [hf] at he
-  obtain ⟨x, d, hd, w, hw, rfl⟩ :=
-    GridChain.exists_eq_mapDomain_add_of_mem_support_sum_rename_mul R c σ M he
-  rw [hδ x y w hw d, hc x d hd]
-
-/-- A renamed matrix map whose weighted transitions preserve bidegree sends a chain homogeneous
-for the source diagram `G` to a chain of the same bidegree for the target diagram `G'`. -/
-theorem matrixMap_mem_bigradedChainMinusPiece
-    {g : ℤ × ℤ} {c : GridChainMinus R n} (hc : c ∈ G.bigradedChainMinusPiece R g) :
-    f c ∈ G'.bigradedChainMinusPiece R g := by
-  simpa using G.matrixMap_mem_bigradedChainMinusPiece_add R G' σ M f hf 0
-    (by simpa using hgrade) hc
-
-omit hgrade in
 /-- A renamed matrix map whose weighted transitions raise the Alexander degree by `δ` sends an
 Alexander-homogeneous chain of degree `a` for `G` to a chain of Alexander degree `a + δ` for
 `G'`. -/
 theorem matrixMap_mem_alexanderChainMinusPiece_add (δ : ℤ)
     (hAlexander : ∀ x y, ∀ w ∈ (M x y).support, ∀ d : Fin n →₀ ℕ,
-      (G'.monomialBidegree y (Finsupp.mapDomain σ d + w)).2 = (G.monomialBidegree x d).2 + δ)
+      (G'.monomialBidegree y (Finsupp.mapDomain σ d + w)).snd = (G.monomialBidegree x d).snd + δ)
     {a : ℤ} {c : GridChainMinus R n} (hc : c ∈ G.alexanderChainMinusPiece R a) :
     f c ∈ G'.alexanderChainMinusPiece R (a + δ) := by
   rw [mem_alexanderChainMinusPiece] at hc ⊢
@@ -736,12 +638,11 @@ theorem matrixMap_mem_alexanderChainMinusPiece_add (δ : ℤ)
     GridChain.exists_eq_mapDomain_add_of_mem_support_sum_rename_mul R c σ M he
   rw [← monomialBidegree_snd, hAlexander x y w hw d, monomialBidegree_snd, hc x d hd]
 
-omit hgrade in
 /-- A renamed matrix map whose weighted transitions preserve Alexander degree sends an
 Alexander-homogeneous chain for `G` to a chain of the same Alexander degree for `G'`. -/
 theorem matrixMap_mem_alexanderChainMinusPiece
     (hAlexander : ∀ x y, ∀ w ∈ (M x y).support, ∀ d : Fin n →₀ ℕ,
-      (G'.monomialBidegree y (Finsupp.mapDomain σ d + w)).2 = (G.monomialBidegree x d).2)
+      (G'.monomialBidegree y (Finsupp.mapDomain σ d + w)).snd = (G.monomialBidegree x d).snd)
     {a : ℤ} {c : GridChainMinus R n} (hc : c ∈ G.alexanderChainMinusPiece R a) :
     f c ∈ G'.alexanderChainMinusPiece R a := by
   simpa using G.matrixMap_mem_alexanderChainMinusPiece_add R G' σ M f hf 0

@@ -90,7 +90,7 @@ private theorem eval_eq_sum_range_add (z : weakCompletion π S) (a : ℕ → S)
 
 /-- Every weakly completed element has a finite head in the original algebra and a
 weakly completed tail, after factoring out any prescribed power of the parameter. -/
-private theorem exists_eq_of_add_pow_mul (z : weakCompletion π S) (n : ℕ) :
+theorem exists_eq_of_add_pow_mul (z : weakCompletion π S) (n : ℕ) :
     ∃ (s : S) (t : weakCompletion π S),
       z = of π S s + algebraMap O (weakCompletion π S) π ^ n * t := by
   classical
@@ -136,19 +136,20 @@ theorem exists_sub_mem_span_pow (z : weakCompletion π S) (n : ℕ) :
 /-- The kernel of reduction is precisely the parameter-power ideal of the weak
 completion, rather than its contraction from an unspecified larger ring. -/
 theorem ker_eval (n : ℕ) :
-    RingHom.ker (eval π n (S := S)) =
+    RingHom.ker (eval π n (S := S) : weakCompletion π S →+* S ⧸ Ideal.span {algebraMap O S π} ^ n) =
       Ideal.span {algebraMap O (weakCompletion π S) π} ^ n := by
   have hle : Ideal.span {algebraMap O (weakCompletion π S) π} ^ n ≤
-      RingHom.ker (eval π n (S := S)) := by
+      RingHom.ker
+        (eval π n (S := S) : weakCompletion π S →+* S ⧸ Ideal.span {algebraMap O S π} ^ n) := by
     rw [Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker,
-      map_pow]
+      RingHom.coe_coe, map_pow]
     exact eval_parameter_pow π n
   apply le_antisymm _ hle
   intro z hz
   obtain ⟨s, hs⟩ := exists_sub_mem_span_pow π z n
   have he : eval π n z = 0 := RingHom.mem_ker.mp hz
   have hs0 := RingHom.mem_ker.mp (hle hs)
-  rw [map_sub, he, zero_sub, neg_eq_zero, eval_of] at hs0
+  rw [map_sub, RingHom.coe_coe, he, zero_sub, neg_eq_zero, eval_of] at hs0
   have hof := Ideal.apply_mem_span_algebraMap_pow (of π S)
     (Ideal.Quotient.eq_zero_iff_mem.mp hs0)
   simpa only [sub_add_cancel] using Ideal.add_mem _ hs hof
@@ -182,10 +183,12 @@ instance isHausdorff :
     apply Subtype.ext
     apply AdicCompletion.ext_evalₐ
     intro n
+    have h : z ∈ RingHom.ker
+        (eval π n (S := S) : weakCompletion π S →+* S ⧸ Ideal.span {algebraMap O S π} ^ n) := by
+      rw [ker_eval]
+      simpa only [SModEq.zero, smul_eq_mul, Ideal.mul_top] using hz n
     rw [Subalgebra.coe_zero, map_zero, ← eval_eq]
-    apply RingHom.mem_ker.mp
-    rw [ker_eval]
-    simpa only [SModEq.zero, smul_eq_mul, Ideal.mul_top] using hz n
+    exact RingHom.mem_ker.mp h
 
 /-- Two `O`-algebra homomorphisms from `S†` into a `π`-adically separated `O`-algebra agree as soon
 as they agree on the image of `S`. -/

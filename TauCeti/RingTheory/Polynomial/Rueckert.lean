@@ -122,7 +122,7 @@ theorem exists_nonempty_ringEquiv_quotient_span_singleton {b : B} (hb : b ≠ 0)
   obtain ⟨α, u, w, hw, hu⟩ := h.exists_mul_eq hb
   have hspan : Ideal.span {φ w} = (Ideal.span {b}).map (α : B →+* B) := by
     rw [Ideal.map_span, Set.image_singleton, ← hu, Ideal.span_singleton_mul_left_unit u.isUnit,
-      RingEquiv.coe_toRingHom]
+      RingHom.coe_coe]
   exact ⟨w, hw, ⟨(h.quotientEquiv hw).trans (Ideal.quotientEquiv _ _ α hspan).symm⟩⟩
 
 /-- **Finite-quotient descent.** For every nonzero ideal `I` of `B` there is a ring automorphism
@@ -133,7 +133,7 @@ theorem exists_finite_quotient {I : Ideal B} (hI : I ≠ ⊥) :
   obtain ⟨α, u, w, hw, hu⟩ := h.exists_mul_eq hb
   have hle : Ideal.span {φ w} ≤ I.map α := by
     rw [Ideal.span_singleton_le_iff_mem, ← hu]
-    exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem α hbI)
+    exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem (α : B →+* B) hbI)
   have hfin : (algebraMap A (A[X] ⧸ Ideal.span {w})).Finite :=
     finite_algebraMap.mpr (h.monic hw).finite_quotient
   refine ⟨α, ?_⟩
@@ -164,6 +164,16 @@ theorem prime_apply {w : A[X]} (hw : w ∈ W) (hp : Prime w) : Prime (φ w) := b
     (Ideal.Quotient.isDomain_iff_prime _).mpr ((Ideal.span_singleton_prime hp.ne_zero).mpr hp)
   rw [← Ideal.span_singleton_prime hw0, ← Ideal.Quotient.isDomain_iff_prime]
   exact (h.quotientEquiv hw).symm.toMulEquiv.isDomain _
+
+/-- A member of `W` is prime when its image is. -/
+theorem prime_of_prime_apply {w : A[X]} (hw : w ∈ W) (hp : Prime (φ w)) : Prime w := by
+  have hw0 : w ≠ 0 := by
+    rintro rfl
+    exact hp.ne_zero (map_zero φ)
+  have : IsDomain (B ⧸ Ideal.span {φ w}) :=
+    (Ideal.Quotient.isDomain_iff_prime _).mpr ((Ideal.span_singleton_prime hp.ne_zero).mpr hp)
+  rw [← Ideal.span_singleton_prime hw0, ← Ideal.Quotient.isDomain_iff_prime]
+  exact (h.quotientEquiv hw).toMulEquiv.isDomain _
 
 /-- Over a unique factorisation domain `A`, the image of every member of `W` is associated to a
 product of primes. -/

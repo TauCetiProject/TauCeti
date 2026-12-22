@@ -22,8 +22,9 @@ only if** `∀ r : R, D R S (δ (algebraMap R S r)) = 0` (`Derivation.exists_app
 This condition holds automatically for relative derivations `δ : Derivation R S S`
 (`Derivation.D_apply_algebraMap_eq_zero`), for compatible derivation pairs in
 `Derivation.couple k R S` (`Derivation.Compatible.D_apply_algebraMap_eq_zero`), and is closed under
-addition, negation, subtraction, finite sums, `k`-scalar multiplication in a tower `k → R → S`, and
-Lie brackets (`Derivation.D_commutator_algebraMap_eq_zero`).
+addition, negation, subtraction, finite sums, `k`-scalar multiplication in a tower `k → R → S`,
+`R`-scalar multiplication via `algebraMap R S`, and Lie brackets
+(`Derivation.D_commutator_algebraMap_eq_zero`).
 
 Whenever the condition holds, `δ.kaehlerLieDeriv hδ : Module.End k Ω[S⁄R]` is constructed by
 descending `single x c ↦ δ c • D R S x + c • D R S (δ x)` through
@@ -44,6 +45,8 @@ homomorphisms (`Derivation.mapSemilinear_kaehlerLieDeriv`).
 * `Derivation.exists_apply_D_eq_iff`: exact criterion for a `k`-linear endomorphism `L` of
   `Ω[S⁄R]` to satisfy `L (D R S s) = D R S (δ s)`.
 * `Derivation.kaehlerLieDeriv_unique`: uniqueness of `δ.kaehlerLieDeriv hδ`.
+* `Derivation.kaehlerLieDeriv_mem_span_range_D`: `δ.kaehlerLieDeriv hδ` preserves the span of
+  differentials `D R S (x j)` whenever each `D R S (δ (x j))` lies in it.
 * `Derivation.kaehlerLieDeriv_congr`, `Derivation.kaehlerLieDeriv_zero`,
   `Derivation.kaehlerLieDeriv_add`, `Derivation.kaehlerLieDeriv_neg`,
   `Derivation.kaehlerLieDeriv_sub`, `Derivation.kaehlerLieDeriv_sum`,
@@ -171,6 +174,25 @@ theorem kaehlerLieDeriv_congr {δ₁ δ₂ : Derivation k S S}
   subst h
   rfl
 
+/-- **The Lie derivative preserves spans of exact differentials** when it maps each generator
+back into the span: if `D R S (δ (x j))` lies in the span of the `D R S (x j)` for every `j`, then
+`δ.kaehlerLieDeriv hδ` maps that span into itself. -/
+theorem kaehlerLieDeriv_mem_span_range_D {ι : Type*} (δ : Derivation k S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) {x : ι → S}
+    (hx : ∀ j, KaehlerDifferential.D R S (δ (x j)) ∈
+      Submodule.span S (Set.range (KaehlerDifferential.D R S ∘ x)))
+    {ω : Ω[S⁄R]} (hω : ω ∈ Submodule.span S (Set.range (KaehlerDifferential.D R S ∘ x))) :
+    δ.kaehlerLieDeriv hδ ω ∈ Submodule.span S (Set.range (KaehlerDifferential.D R S ∘ x)) := by
+  induction hω using Submodule.span_induction with
+  | mem ω hω =>
+    obtain ⟨j, rfl⟩ := hω
+    simpa using hx j
+  | zero => simp
+  | add ω₁ ω₂ _ _ h₁ h₂ => simpa using add_mem h₁ h₂
+  | smul s ω hω h =>
+    rw [kaehlerLieDeriv_smul]
+    exact add_mem (Submodule.smul_mem _ _ hω) (Submodule.smul_mem _ _ h)
+
 /-- Every `R`-linear derivation `δ : Derivation R S S` automatically satisfies the lift condition
 `D R S (δ (algebraMap R S r)) = 0`. -/
 theorem D_apply_algebraMap_eq_zero (δ : Derivation R S S) (r : R) :
@@ -211,6 +233,14 @@ theorem D_smul_algebraMap_eq_zero [Algebra k R] [IsScalarTower k R S] (c : k)
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) (r : R) :
     KaehlerDifferential.D R S ((c • δ) (algebraMap R S r)) = 0 := by
   rw [_root_.smul_apply, ← IsScalarTower.algebraMap_smul R c, map_smul, hδ, smul_zero]
+
+/-- Scaling a derivation satisfying the Kähler lift condition by an element of `R` preserves the
+Kähler lift condition. -/
+theorem D_algebraMap_smul_algebraMap_eq_zero (r : R) {δ : Derivation k S S}
+    (hδ : ∀ x : R, KaehlerDifferential.D R S (δ (algebraMap R S x)) = 0) (x : R) :
+    KaehlerDifferential.D R S ((algebraMap R S r • δ) (algebraMap R S x)) = 0 := by
+  rw [_root_.smul_apply, smul_eq_mul, Derivation.leibniz, hδ x, Derivation.map_algebraMap,
+    smul_zero, smul_zero, add_zero]
 
 /-- If `δ₁, δ₂ : Derivation k S S` satisfy the lift condition for `Ω[S⁄R]`, so does their
 commutator `⁅δ₁, δ₂⁆`. -/

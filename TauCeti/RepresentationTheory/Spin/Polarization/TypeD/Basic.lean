@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Orthogonal.TypeD.DiagonalCartan
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Quadratic.Realization
 public import TauCeti.RepresentationTheory.Spin.Weight
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import TauCeti.RepresentationTheory.Spin.Polarization.EvenBasis
 
 /-!
 # The type-D matrix model of a polarization
@@ -39,39 +40,6 @@ section PreQuadratic
 variable {K : Type u} [CommRing K] {V : Type v} [AddCommGroup V] [Module K V]
   {Q : QuadraticForm K V} (P : SpinPolarizationData Q)
   {ι : Type w} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι K P.W)
-
-/-- The linear coordinates of an even polarization, after discarding its zero remainder. -/
-private noncomputable def evenDecompositionEquiv (hline : P.line = ⊥) :
-    (P.W × P.W') ≃ₗ[K] V := by
-  letI : Unique P.line :=
-    { default := 0
-      uniq := fun z => Subtype.ext (by simpa [hline] using z.property) }
-  exact LinearEquiv.prodUnique.symm.trans P.decompositionEquiv
-
-private theorem evenDecompositionEquiv_apply (hline : P.line = ⊥) (x : P.W × P.W') :
-    P.evenDecompositionEquiv hline x = (x.1 : V) + x.2 := by
-  -- `prodUnique.symm` inserts the unique coordinate of the zero remainder.
-  change P.decompositionEquiv (x, default) = _
-  rw [P.decompositionEquiv_apply]
-  have hz : (default : P.line) = 0 := by
-    apply Subtype.ext
-    simpa [hline] using (default : P.line).property
-  rw [hz]
-  simp
-
-/-- The hyperbolic basis of an even polarization: first `b`, then its polar-dual basis. -/
-noncomputable def typeDBasis (hline : P.line = ⊥) : Module.Basis (ι ⊕ ι) K V :=
-  (b.prod (P.dualBasis b)).map (P.evenDecompositionEquiv hline)
-
-@[simp]
-theorem typeDBasis_inl (hline : P.line = ⊥) (i : ι) :
-    P.typeDBasis b hline (.inl i) = (b i : V) := by
-  simp [typeDBasis, P.evenDecompositionEquiv_apply]
-
-@[simp]
-theorem typeDBasis_inr (hline : P.line = ⊥) (i : ι) :
-    P.typeDBasis b hline (.inr i) = (P.dualVector b i : V) := by
-  simp [typeDBasis, P.evenDecompositionEquiv_apply]
 
 /-- In the hyperbolic basis, the polar form has the standard split type-`D` Gram matrix. -/
 theorem polarBilin_toMatrix_typeDBasis (hline : P.line = ⊥) :
@@ -105,6 +73,16 @@ noncomputable def typeDQuadraticEquiv
   let _ : Module.Finite K V := Module.Finite.of_basis (P.typeDBasis b hline)
   exact skewAdjointMatricesEquivQuadratic Q (P.nondegenerate_of_line_eq_bot hline)
     (P.typeDBasis b hline) (P.polarBilin_toMatrix_typeDBasis b hline)
+
+/-- The split type-`D` Lie algebra on `ι ⊕ ι` has dimension `(2 |ι|) choose 2`: an even
+polarization with a basis of `W` indexed by `ι` identifies it with the quadratic Clifford elements
+of the `2 |ι|`-dimensional space `V` (`typeDQuadraticEquiv`). -/
+theorem finrank_typeD (b : Module.Basis ι K P.W) (hline : P.line = ⊥) :
+    Module.finrank K (LieAlgebra.Orthogonal.typeD ι K) = (2 * Fintype.card ι).choose 2 := by
+  have : Module.Free K V := Module.Free.of_basis (P.typeDBasis b hline)
+  have : Module.Finite K V := Module.Finite.of_basis (P.typeDBasis b hline)
+  rw [(P.typeDQuadraticEquiv b hline).toLinearEquiv.finrank_eq, finrank_quadraticLieSubalgebra,
+    Module.finrank_eq_card_basis (P.typeDBasis b hline), Fintype.card_sum, two_mul]
 
 /-- The type-`D` comparison acts on Clifford generators through the corresponding matrix
 endomorphism in the hyperbolic basis. -/

@@ -68,8 +68,11 @@ either `ℝ`, where the realification is block diagonal, or isomorphic to `ℂ` 
 * `Matrix.realify_injective` and `Matrix.realifyAlgHom`: realification is injective, and on square
   matrices it is a homomorphism of `ℝ`-algebras.
 * `Matrix.commute_J_realify`: realifications commute with `Matrix.J`.
+* `Matrix.realify_smul_one`: the scalar matrix `z • 1` realifies to `re z • 1 + im z • J`.
 * `Matrix.realify_mem_orthogonalGroup_iff` and `Matrix.realify_mem_symplecticGroup_iff`: a matrix
   is unitary exactly when its realification is orthogonal, and exactly when it is symplectic.
+* `Matrix.GeneralLinearGroup.range_realify_le_GLPos`: the realified `GL(n, 𝕜)` lies in
+  `GL⁺(2n, ℝ)`.
 
 ## References
 
@@ -134,6 +137,22 @@ theorem realify_apply_inr_inl (A : Matrix m n 𝕜) (i : m) (j : n) :
 @[simp]
 theorem realify_apply_inr_inr (A : Matrix m n 𝕜) (i : m) (j : n) :
     A.realify (Sum.inr i) (Sum.inr j) = RCLike.re (A i j) := by simp [realify]
+
+@[simp]
+theorem toBlocks₁₁_realify (A : Matrix m n 𝕜) : A.realify.toBlocks₁₁ = A.map RCLike.re :=
+  toBlocks_fromBlocks₁₁ ..
+
+@[simp]
+theorem toBlocks₁₂_realify (A : Matrix m n 𝕜) : A.realify.toBlocks₁₂ = -A.map RCLike.im :=
+  toBlocks_fromBlocks₁₂ ..
+
+@[simp]
+theorem toBlocks₂₁_realify (A : Matrix m n 𝕜) : A.realify.toBlocks₂₁ = A.map RCLike.im :=
+  toBlocks_fromBlocks₂₁ ..
+
+@[simp]
+theorem toBlocks₂₂_realify (A : Matrix m n 𝕜) : A.realify.toBlocks₂₂ = A.map RCLike.re :=
+  toBlocks_fromBlocks₂₂ ..
 
 @[simp]
 theorem realify_zero : (0 : Matrix m n 𝕜).realify = 0 := by
@@ -208,8 +227,8 @@ private theorem det_realify_complex [Fintype ι] [DecidableEq ι] (A : Matrix ι
     cases i <;> cases j <;>
       simp [b, e, finTwoEquiv, LinearMap.toMatrix_apply, Module.Basis.smulTower'_repr,
         Module.Basis.smulTower'_apply, Complex.mul_re, Complex.mul_im]
-  rw [← h, LinearMap.det_toMatrix, LinearMap.det_restrictScalars_eq_normSq, ← Matrix.toLin'_apply',
-    LinearMap.det_toLin']
+  rw [← h, LinearMap.det_toMatrix, LinearMap.det_restrictScalars_eq_normSq,
+    Matrix.det_mulVecLin]
 
 /-- The determinant of a matrix's realification is the squared modulus of its determinant,
 including singular matrices and empty index types. -/
@@ -369,6 +388,13 @@ theorem commute_J_realify [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι 𝕜) : Commute (J ι ℝ) A.realify := by
   simp [Commute, SemiconjBy, J, realify, fromBlocks_multiply]
 
+/-- The realification of a scalar matrix `z • 1` is `re z • 1 + im z • J`: for `𝕜 = ℂ` and
+`z ≠ 0`, multiplication by `z` rotates each pair of real coordinates by `arg z` and scales it by
+`‖z‖`; for `z = 0` it is the zero map. -/
+theorem realify_smul_one [DecidableEq ι] (z : 𝕜) :
+    (z • 1 : Matrix ι ι 𝕜).realify = RCLike.re z • 1 + RCLike.im z • J ι ℝ := by
+  ext (i | i) (j | j) <;> by_cases h : i = j <;> simp [J, h]
+
 /-- A square matrix is unitary exactly when its realification is orthogonal. -/
 @[simp]
 theorem realify_mem_orthogonalGroup_iff [Fintype ι] [DecidableEq ι]
@@ -409,6 +435,14 @@ theorem realify_injective : Function.Injective (realify ι 𝕜) := fun _ _ h �
 @[simp]
 theorem realify_inj {A B : GL ι 𝕜} : realify ι 𝕜 A = realify ι 𝕜 B ↔ A = B :=
   realify_injective.eq_iff
+
+/-- **The realified `GL(n, 𝕜)` lies in `GL⁺(2n, ℝ)`**: the realification of an invertible matrix
+has positive determinant. For `𝕜 = ℂ` the realified group is the subgroup of invertible real
+matrices commuting with `J`, which therefore lies in the identity component of `GL(2n, ℝ)`. -/
+theorem range_realify_le_GLPos : (realify ι 𝕜).range ≤ GLPos (ι ⊕ ι) ℝ := by
+  rintro _ ⟨A, rfl⟩
+  rw [mem_glpos, val_det_apply, coe_realify, det_realify]
+  exact RCLike.normSq_pos.2 A.det_ne_zero
 
 end GeneralLinearGroup
 

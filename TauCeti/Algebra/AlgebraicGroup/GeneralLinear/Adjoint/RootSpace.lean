@@ -76,7 +76,7 @@ theorem toAdd_matrixUnitWeight_apply (i j : Fin n) (a : ULift.{u} (Fin n)) :
     ((Finsupp.single (ULift.up i) (1 : ℤ) - Finsupp.single (ULift.up j) 1) :
       ULift.{u} (Fin n) →₀ ℤ) a = _
   classical
-  simp [Finsupp.single_apply, eq_comm]
+  simp [Finsupp.single_apply]
 
 /-- The diagonal character `e_i - e_i` is trivial. -/
 @[simp]
@@ -269,7 +269,8 @@ theorem tangentMatrix_tangentScalarExtensionEquiv_adjointAction_diagonalTorus_ap
         ((cotangentDualMatrixEquiv (k := k) (n := n) x) i j) := by
   let M := Multiplicative (ULift.{u} (Fin n) →₀ ℤ)
   let K := MonoidAlgebra k M
-  rw [Derivation.tangentScalarExtensionEquiv_adjointAction
+  rw [Derivation.hom_adjointAction,
+    Derivation.tangentScalarExtensionEquiv_adjointActionHom
     (CommAlgCat.of k K)
     (toConv ((diagonalTorusCoordinateMap (R := k) (N := n)).hom :
       coordinateHopfAlgebra k n →ₐ[k] K))]

@@ -87,7 +87,7 @@ private theorem form_of_eq {V : Type*} [AddCommGroup V] [Module ℚ V]
 
 /-! ## Computable representatives of Conway--Sloane glue digits -/
 
-/-- **Computable dual-lattice vector of a glue digit** `d` of `t` in Bourbaki simple-root
+/-- **Computable dual-lattice vector of a glue digit** `d` of `t` in the simple-root
 coordinates `Fin t.rank → ℚ`.  When `t` is valid and simply laced and `d < t.glueLabelCount`, this
 is the canonical shortest representative of the discriminant coset named by digit `d`
 (`mk_glueLabelVector`, `form_glueLabelVector_self`).  Digits `d ≥ t.glueLabelCount` evaluate to `0`,
@@ -142,29 +142,24 @@ def glueLabelVector : (t : DynkinType) → ℕ → Fin t.rank → ℚ
 /-- The `j`-th simple-root coordinate of the spinor label `1` of `Dₙ`. -/
 @[simp] theorem glueLabelVector_D_one_apply (n : ℕ) (j : Fin n) :
     (D n).glueLabelVector 1 j =
-      if j.val + 2 < n then ((j.val + 1 : ℕ) : ℚ) / 2
-      else if j.val + 2 = n then ((n : ℚ) - 2) / 4 else (n : ℚ) / 4 := by
-  have := j.isLt
+      if 2 ≤ j.val then ((n : ℚ) - j.val) / 2
+      else if j.val = 1 then ((n : ℚ) - 2) / 4 else (n : ℚ) / 4 := by
   simp only [glueLabelVector_D, ↓reduceIte, typeDSpinorWeight_apply]
-  split_ifs <;> first | omega | push_cast; ring
 
 /-- The `j`-th simple-root coordinate of the vector label `2` of `Dₙ`. -/
 @[simp] theorem glueLabelVector_D_two_apply (n : ℕ) (j : Fin n) :
     (D n).glueLabelVector 2 j =
-      if j.val + 2 = n then -(1 / 2) else if j.val + 1 = n then 1 / 2 else 0 := by
-  have := j.isLt
+      if j.val = 1 then -(1 / 2) else if j.val = 0 then 1 / 2 else 0 := by
   simp only [glueLabelVector_D, OfNat.ofNat_ne_one, ↓reduceIte, typeDVectorWeight_apply]
   split_ifs <;> first | omega | rfl
 
 /-- The `j`-th simple-root coordinate of the cospinor label `3` of `Dₙ`. -/
 @[simp] theorem glueLabelVector_D_three_apply (n : ℕ) (j : Fin n) :
     (D n).glueLabelVector 3 j =
-      if j.val + 2 < n then ((j.val + 1 : ℕ) : ℚ) / 2
-      else if j.val + 2 = n then (n : ℚ) / 4 else ((n : ℚ) - 2) / 4 := by
-  have := j.isLt
+      if 2 ≤ j.val then ((n : ℚ) - j.val) / 2
+      else if j.val = 1 then (n : ℚ) / 4 else ((n : ℚ) - 2) / 4 := by
   simp only [glueLabelVector_D, OfNat.ofNat_ne_one, ↓reduceIte, typeDCospinorWeight_apply,
     Nat.reduceEqDiff]
-  split_ifs <;> first | omega | push_cast; ring
 
 /-- Label `1` of `E₆` is the minuscule weight `ϖ₁`. -/
 theorem glueLabelVector_E6_one : E6.glueLabelVector 1 = typeE₆MinusculeWeight := (rfl)
@@ -201,7 +196,6 @@ theorem glueLabelVector_D_three_eq_sub (n : ℕ) :
   funext j
   rw [Pi.sub_apply]
   dsimp only [rank] at j
-  have hj : j.val < n := j.isLt
   rw [glueLabelVector_D_three_apply, glueLabelVector_D_one_apply, glueLabelVector_D_two_apply]
   split_ifs <;> first | omega | ring
 
@@ -424,7 +418,7 @@ theorem mk_glueLabelVector (t : DynkinType) (hv : t.Valid) (ht : t.IsSimplyLaced
 /-! ## Shortest dual-lattice representatives of glue-alphabet labels -/
 
 /-- **Computable shortest dual-lattice representative of a glue label** `a : t.glueAlphabet ht`, in
-Bourbaki simple-root coordinates `Fin t.rank → ℚ`. -/
+simple-root coordinates `Fin t.rank → ℚ` of `t.cartanMatrix`. -/
 def glueRepresentativeVector (t : DynkinType) (ht : t.IsSimplyLaced)
     (a : t.glueAlphabet ht) : Fin t.rank → ℚ :=
   t.glueLabelVector ((t.glueLabelEquiv ht).symm a).val
@@ -827,7 +821,7 @@ theorem form_glueWordRepresentativeVector_self (hv : ∀ i, (t i).Valid)
     (w : ∀ i, (t i).glueAlphabet (ht i)) :
     (pi fun i ↦ (t i).rootLattice (ht i)).form (glueWordRepresentativeVector t ht w)
         (glueWordRepresentativeVector t ht w) = ∑ i, (t i).glueMinimum (ht i) (w i) := by
-  rw [pi_form, piForm_apply]
+  rw [pi_form, LinearMap.BilinForm.pi_apply]
   exact Finset.sum_congr rfl fun i _ ↦ (t i).form_glueRepresentativeVector_self (hv i) (ht i) (w i)
 
 /-- **Minimality of `glueWordRepresentative`**: no dual vector in the coset `glueWordIsometry t ht

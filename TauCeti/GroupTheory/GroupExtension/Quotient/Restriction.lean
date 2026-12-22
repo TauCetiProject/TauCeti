@@ -220,7 +220,7 @@ private noncomputable def restrictSection (hNH : N ≤ H) (σ : N.quotientExtens
     apply (quotientSubgroupOfMulEquivMap N H).injective
     apply Subtype.ext
     rw [QuotientGroup.mk'_apply, coe_quotientSubgroupOfMulEquivMap_mk]
-    simpa using σ.rightHom_section (quotientSubgroupOfMulEquivMap N H y : G ⧸ N)
+    simp
 
 omit [IsMulCommutative N] in
 private theorem coe_restrictSection (hNH : N ≤ H) (σ : N.quotientExtension.Section)

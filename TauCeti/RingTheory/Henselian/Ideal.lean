@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.RingTheory.Henselian.Radical
 public import TauCeti.RingTheory.Henselian.Quotient
-import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Ideal.Quotient.LocalHom
+import TauCeti.RingTheory.Jacobson.Polynomial
 
 /-!
 # Henselian pairs and nested ideals
@@ -19,7 +21,9 @@ simple-root lifting to be performed in two stages, first modulo `J` and then in 
 
 Combined with henselianity along radicals, the smaller-ideal theorem also shows that
 henselianity depends only on the radical of the ideal. No Noetherian, completeness,
-locality or finite-generation hypotheses are needed.
+locality or finite-generation hypotheses are needed. In particular, every ideal of nilpotent
+elements is henselian (`Ideal.henselianRing_of_le_nilradical`), even when no power of it vanishes,
+and so is its extension along any ring map (`Ideal.henselianRing_map_of_le_nilradical`).
 
 ## References
 
@@ -27,6 +31,9 @@ locality or finite-generation hypotheses are needed.
   henselian pairs and nested ideals.
 * [Stacks Project, Lemma 15.11.7](https://stacks.math.columbia.edu/tag/09XJ),
   henselian pairs and radicals.
+* [Stacks Project, Lemma 15.11.2](https://stacks.math.columbia.edu/tag/0ALI),
+  pairs with a locally nilpotent ideal: base change identifies their étale algebras, and the pair
+  is henselian.
 -/
 
 public section
@@ -45,19 +52,8 @@ theorem henselianRing_of_le (hJI : J ≤ I) [HenselianRing R I] : HenselianRing 
     have hder : IsUnit (f.derivative.eval a₀) := isUnit_of_map_unit _ _ hu
     obtain ⟨a, hfa, haa⟩ := HenselianRing.is_henselian f hf a₀ (hJI ha)
       (hder.map (Quotient.mk I))
-    obtain ⟨c, hc⟩ := f.exists_mul_sq_add_linear_part_eq_eval_add a₀ (a - a₀)
-    have hunit : IsUnit (c * (a - a₀) + f.derivative.eval a₀) := by
-      have := isLocalHom_of_le_jacobson (HenselianRing.jac (I := I))
-      apply isUnit_of_map_unit (Quotient.mk I)
-      simpa [map_add, map_mul, Quotient.eq_zero_iff_mem.2 haa] using
-        hder.map (Quotient.mk I)
-    refine ⟨a, hfa, (J.unit_mul_mem_iff_mem hunit).1 ?_⟩
-    have heq : (c * (a - a₀) + f.derivative.eval a₀) * (a - a₀) = -f.eval a₀ := by
-      have hsum : a₀ + (a - a₀) = a := by ring
-      rw [hsum, hfa.eq_zero] at hc
-      linear_combination hc
-    rw [heq]
-    exact J.neg_mem ha
+    refine ⟨a, hfa, (f.eval_sub_eval_mem_iff_sub_mem (HenselianRing.jac haa) hder).mp ?_⟩
+    simpa [hfa.eq_zero] using J.neg_mem ha
 
 /-- Simple-root lifting can be performed first in `R/J` and then in `R`: henselianity
 along `J` and along `I/J` implies henselianity along `I`. -/
@@ -67,10 +63,9 @@ theorem henselianRing_of_quotient (hJI : J ≤ I) [HenselianRing R J]
     rw [← Ideal.jacobson_bot]
     have h : I ≤ (I.map (Quotient.mk J)).comap (Quotient.mk J) := le_comap_map
     refine h.trans ((comap_mono HenselianRing.jac).trans ?_)
-    rw [← Ideal.jacobson_bot, comap_jacobson_of_surjective Quotient.mk_surjective,
-      ← RingHom.ker_eq_comap_bot, mk_ker]
-    exact (jacobson_mono (show J ≤ jacobson ⊥ by simpa only [Ideal.jacobson_bot] using
-      (HenselianRing.jac (I := J)))).trans_eq jacobson_idem
+    rw [comap_ringJacobson_quotient_mk]
+    exact (jacobson_mono ((HenselianRing.jac (I := J)).trans jacobson_bot.ge)).trans_eq
+      jacobson_idem
   have := isLocalHom_of_le_jacobson hjac
   refine ⟨hjac, fun f hf a₀ ha hu ↦ ?_⟩
   have hunit : IsUnit (f.derivative.eval a₀) := isUnit_of_map_unit _ _ hu
@@ -109,5 +104,24 @@ theorem henselianRing_iff_quotient (hJI : J ≤ I) :
 @[simp]
 theorem henselianRing_radical_iff : HenselianRing R I.radical ↔ HenselianRing R I :=
   ⟨fun _ ↦ henselianRing_of_le le_radical, fun _ ↦ inferInstance⟩
+
+/-- Henselianity depends only on the radical: ideals with the same radical are henselian
+together. -/
+theorem henselianRing_iff_of_radical_eq (h : I.radical = J.radical) :
+    HenselianRing R I ↔ HenselianRing R J := by
+  rw [← henselianRing_radical_iff, h, henselianRing_radical_iff]
+
+/-- An ideal of nilpotent elements is henselian. No power of the ideal needs to vanish: in
+`𝔽₂[x₀, x₁, …] ⧸ (x₀², x₁², …)` the ideal of all `xᵢ` is henselian, although it is not nilpotent. -/
+@[stacks 0ALI "the pair is henselian"]
+theorem henselianRing_of_le_nilradical (hI : I ≤ nilradical R) : HenselianRing R I :=
+  have : HenselianRing R (nilradical R) := henselianRing_radical ⊥
+  henselianRing_of_le hI
+
+/-- The extension of an ideal of nilpotent elements along a ring map is henselian. -/
+theorem henselianRing_map_of_le_nilradical {S : Type*} [CommRing S] (f : R →+* S)
+    (hI : I ≤ nilradical R) : HenselianRing S (I.map f) :=
+  henselianRing_of_le_nilradical <| map_le_iff_le_comap.mpr fun _ hx ↦
+    mem_nilradical.mpr ((mem_nilradical.mp (hI hx)).map f)
 
 end Ideal

@@ -61,8 +61,13 @@ private lemma inverseComparison_inv_as_app
         whiskerRightIso ε c ≪≫ λ_ c).inv.as.app a =
       (λ_ (c.app a)).inv ≫ ε.inv.as.app a ▷ c.app a ≫
         (α_ (R.app a) (S.app a) (c.app a)).hom ≫ R.app a ◁ i.hom.as.app a := by
-  simp
-  rfl
+  simp only [comp_app, Iso.trans_inv, whiskerRightIso_inv, Iso.symm_inv, Category.assoc,
+    whiskerLeftIso_inv, homCategory_comp_as_app, leftUnitor_inv_as_app, Cat.leftUnitor_inv,
+    whiskerRight_as_app, associator_hom_as_app, Cat.associator_hom, whiskerLeft_as_app,
+    Category.id_comp]
+  -- The identity `2`-cell `(λ_ (c.app a)).inv` is typed `c.app a ⟶ 𝟙 _ ≫ c.app a`, so
+  -- `Category.id_comp` only applies up to definitional unfolding of the composite.
+  exact Category.id_comp _
 
 private lemma inverseCounit_compatibility {C D A : Cat.{v, w}}
     (F : C ⟶ D) (G : D ⟶ C) (E : D ⟶ A) (E₀ : C ⟶ A)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.LanguageMap
+public import TauCeti.SetTheory.Cardinal.AlephOne
 public import TauCeti.SetTheory.Descriptive.Tree.Descending
 
 /-!
@@ -40,8 +41,14 @@ model existence.
 
 ## Main results
 
+* `TauCeti.RelationalConfiguration.isomorphismInvariant_setOf_codeRel`: a class defined by an
+  isomorphism-invariant property of `codeRel lt c` is isomorphism invariant.
 * `TauCeti.RelationalConfiguration.isomorphismInvariant_wellOrderClass`: the class is isomorphism
   invariant.
+* `TauCeti.RelationalConfiguration.type_eq_of_isoSetoid`: isomorphic coded well-orders have the
+  same order type.
+* `TauCeti.RelationalConfiguration.not_countable_image_mk_of_forall_exists_type_eq`: a set of coded
+  well-orders realizing uncountably many order types meets uncountably many isomorphism classes.
 * `TauCeti.RelationalConfiguration.analyticSet_compl_wellOrderClass`: the class is coanalytic.
 * `TauCeti.RelationalConfiguration.exists_mem_wellOrderClass_type_eq`: every order type `β` with
   `ω ≤ β < ω₁` is coded on a countably infinite carrier.
@@ -117,6 +124,19 @@ theorem codeRel_perm_smul (lt : L.Relations 2) (σ : Equiv.Perm V)
     fin_cases i <;> rfl
   rw [codeRel_iff, codeRel_iff, eval_perm_smul, Atom.map_atom, h]
 
+/-- Each instance `codeRel lt c x y` of the relation of a binary symbol is a measurable condition
+on the configuration `c`. -/
+@[measurability]
+theorem measurableSet_setOf_codeRel (lt : L.Relations 2) (x y : V) :
+    MeasurableSet {c : RelationalConfiguration L V | codeRel lt c x y} := by
+  simpa only [codeRel_iff] using measurableSet_setOf_eval (atom lt ![x, y]) true
+
+/-- Each instance `codeRel lt c x y` of the relation of a binary symbol is a clopen condition on
+the configuration `c`. -/
+theorem isClopen_setOf_codeRel (lt : L.Relations 2) (x y : V) :
+    IsClopen {c : RelationalConfiguration L V | codeRel lt c x y} := by
+  simpa only [codeRel_iff] using isClopen_setOf_eval (atom lt ![x, y]) true
+
 /-! ### The class of coded well-orders -/
 
 /-- The **coded well-orders**: the configurations `c` for which `codeRel lt c` is a strict
@@ -130,20 +150,50 @@ theorem mem_wellOrderClass {lt : L.Relations 2} {c : RelationalConfiguration L V
     c ∈ wellOrderClass lt ↔ IsWellOrder V (codeRel lt c) :=
   Iff.rfl
 
-/-- Relabelling by a permutation preserves being a coded well-order. -/
-theorem perm_smul_mem_wellOrderClass_iff {lt : L.Relations 2} {σ : Equiv.Perm V}
-    {c : RelationalConfiguration L V} :
-    σ • c ∈ wellOrderClass lt ↔ c ∈ wellOrderClass lt := by
-  let e : codeRel lt c ≃r codeRel lt (σ • c) := ⟨σ, by simp⟩
-  rw [mem_wellOrderClass, mem_wellOrderClass]
-  exact ⟨fun _ => e.toRelEmbedding.isWellOrder, fun _ => e.symm.toRelEmbedding.isWellOrder⟩
+/-- The configurations whose relation `codeRel lt c` has a property `P` invariant under relation
+isomorphisms form an isomorphism-invariant class. -/
+theorem isomorphismInvariant_setOf_codeRel [L.IsRelational] (lt : L.Relations 2)
+    {P : (V → V → Prop) → Prop} (hP : ∀ {r s : V → V → Prop}, r ≃r s → P r → P s) :
+    IsomorphismInvariant {c : RelationalConfiguration L V | P (codeRel lt c)} := by
+  refine isomorphismInvariant_iff.2 fun c d hcd hc => ?_
+  obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 hcd
+  exact hP ⟨σ, by simp⟩ hc
 
 /-- The coded well-orders form an isomorphism-invariant class. -/
 theorem isomorphismInvariant_wellOrderClass [L.IsRelational] (lt : L.Relations 2) :
-    IsomorphismInvariant (wellOrderClass (V := V) lt) := by
-  refine isomorphismInvariant_iff.2 fun c d hcd hc => ?_
-  obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 hcd
-  exact perm_smul_mem_wellOrderClass_iff.2 hc
+    IsomorphismInvariant (wellOrderClass (V := V) lt) :=
+  isomorphismInvariant_setOf_codeRel lt fun e _ => e.symm.toRelEmbedding.isWellOrder
+
+/-- Isomorphic coded well-orders have the same order type. -/
+theorem type_eq_of_isoSetoid [L.IsRelational] {lt : L.Relations 2}
+    {c d : RelationalConfiguration L V} (hc : c ∈ wellOrderClass lt) (hd : d ∈ wellOrderClass lt)
+    (h : isoSetoid L V c d) :
+    @Ordinal.type V (codeRel lt c) (mem_wellOrderClass.1 hc) =
+      @Ordinal.type V (codeRel lt d) (mem_wellOrderClass.1 hd) := by
+  have := mem_wellOrderClass.1 hc
+  have := mem_wellOrderClass.1 hd
+  obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 h
+  exact RelIso.ordinalType_congr ⟨σ, fun {x y} => by simp⟩
+
+/-- A set of coded well-orders realizing uncountably many order types meets uncountably many
+isomorphism classes. -/
+theorem not_countable_image_mk_of_forall_exists_type_eq [L.IsRelational] {lt : L.Relations 2}
+    {K : Set (RelationalConfiguration L V)} (hK : K ⊆ wellOrderClass lt) {s : Set Ordinal.{w}}
+    (hs : ¬ s.Countable)
+    (htype : ∀ β ∈ s, ∃ c, ∃ hc : c ∈ K,
+      @Ordinal.type V (codeRel lt c) (mem_wellOrderClass.1 (hK hc)) = β) :
+    ¬ (Quotient.mk (isoSetoid L V) '' K).Countable := by
+  choose c hc hct using htype
+  intro h
+  have := h.to_subtype
+  -- Send each realized order type to the class of a code of that type.
+  let f : s → Quotient.mk (isoSetoid L V) '' K := fun β =>
+    ⟨_, mem_image_of_mem _ (hc β β.property)⟩
+  refine hs (countable_coe_iff.1 (Function.Injective.countable (f := f) fun β γ hβγ =>
+    Subtype.ext ?_))
+  rw [← hct β β.property, ← hct γ γ.property]
+  exact type_eq_of_isoSetoid (hK (hc β β.property)) (hK (hc γ γ.property))
+    (Quotient.exact (congrArg Subtype.val hβγ))
 
 /-! ### Coanalyticity -/
 
@@ -214,11 +264,7 @@ theorem exists_mem_wellOrderClass_type_eq [Countable V] [Infinite V] (lt : L.Rel
     {β : Ordinal.{w}} (hωβ : ω ≤ β) (hβ : β < ω₁) :
     ∃ c : RelationalConfiguration L V, ∃ hc : c ∈ wellOrderClass lt,
       @Ordinal.type V (codeRel lt c) (mem_wellOrderClass.1 hc) = β := by
-  have : Countable β.ToType := Cardinal.countable_toType_of_lt_omega_one hβ
-  have : Infinite β.ToType := Cardinal.infinite_iff.2 <| by
-    simpa [Cardinal.mk_toType] using Ordinal.card_le_card hωβ
-  obtain ⟨e⟩ : Nonempty (β.ToType ≃ V) :=
-    Cardinal.eq.1 (by rw [Cardinal.mk_eq_aleph0, Cardinal.mk_eq_aleph0])
+  obtain ⟨e⟩ := nonempty_toType_equiv_iff_omega0_le_and_lt_omega_one (V := V).2 ⟨hωβ, hβ⟩
   -- Code the order of `β.ToType` transported to `V` along `e`.
   let r : V → V → Prop := fun x y => e.symm x < e.symm y
   let S := relStructure lt r (Classical.arbitrary V)

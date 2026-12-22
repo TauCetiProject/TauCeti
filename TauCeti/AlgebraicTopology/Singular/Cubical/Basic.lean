@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.UnitInterval
-public import TauCeti.Data.Fin.Basic
+public import TauCeti.Data.Fin.SuccAbove
+public import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Singular cubes, their faces and degeneracies
@@ -29,7 +30,7 @@ every other coordinate are degenerate (`isDegenerate_face_of_ne`).  Together the
 exactly what makes the degenerate chains a subcomplex of the cubical chains, which is where this
 file is used.
 
-The cubical identity rests on `Fin.insertNth_insertNth` (`TauCeti.Data.Fin.Basic`), the
+The cubical identity rests on `Fin.insertNth_insertNth` (`TauCeti.Data.Fin.SuccAbove`), the
 commutation of two insertions, dual to Mathlib's `Fin.removeNth_removeNth_eq_swap`.
 
 ## Main definitions
@@ -39,6 +40,9 @@ commutation of two insertions, dual to Mathlib's `Fin.removeNth_removeNth_eq_swa
 * `TauCeti.SingularCube.point`: the `0`-cube at a point.
 * `TauCeti.SingularCube.face`: the face of a cube in a coordinate, at a parameter `t ∈ I`.
 * `TauCeti.SingularCube.degeneracy`: the cube obtained by forgetting a coordinate.
+* `TauCeti.SingularCube.squareSwap`: the transposition of the two coordinates of the square.
+* `TauCeti.SingularCube.reflectMap`: the reflection of the cube in one of its coordinates.
+* `TauCeti.SingularCube.squareReflect`: the reflection `(s, t) ↦ (1 - s, t)` of the square.
 * `TauCeti.SingularCube.IsDegenerateAt`, `TauCeti.SingularCube.IsDegenerate`: degeneracy at a
   coordinate, and degeneracy.
 
@@ -46,12 +50,16 @@ commutation of two insertions, dual to Mathlib's `Fin.removeNth_removeNth_eq_swa
 
 * `TauCeti.SingularCube.face_face`: the cubical identity.
 * `TauCeti.SingularCube.face_degeneracy_self`: a degeneracy followed by the matching face.
+* `TauCeti.SingularCube.face_comp_squareSwap`: the faces of a transposed square are those of the
+  square in the exchanged direction.
 * `TauCeti.SingularCube.isDegenerate_iff_exists_eq_degeneracy`: degeneracies exhaust the
   degenerate cubes.
 * `TauCeti.SingularCube.isDegenerateAt_iff`, `TauCeti.SingularCube.isDegenerate_iff`,
   `TauCeti.SingularCube.IsDegenerateAt.apply_update`: the characterizations of degeneracy.
 * `TauCeti.SingularCube.face_eq_of_isDegenerateAt`, `TauCeti.SingularCube.isDegenerate_face_of_ne`:
   the behaviour of faces on a degenerate cube.
+* `TauCeti.SingularCube.apply_eq_apply_zero_of_joined`: a function constant along paths is
+  constant on a singular cube.
 
 ## References
 
@@ -89,6 +97,12 @@ def point (x : X) : SingularCube X 0 := ContinuousMap.const _ x
 theorem point_apply (x : X) (t : Fin 0 → I) : point x t = x :=
   (rfl)
 
+/-- Pushing the `0`-cube at `x` forward along `f` gives the `0`-cube at `f x`. -/
+@[simp]
+theorem comp_point (f : C(X, Y)) (x : X) :
+    f.comp (point x) = point (f x) :=
+  ContinuousMap.comp_const f x
+
 /-- Every `0`-cube is the constant cube at its value. -/
 theorem eq_point (c : SingularCube X 0) : c = point (c fun i ↦ i.elim0) :=
   ContinuousMap.ext fun t ↦ by
@@ -118,6 +132,14 @@ theorem face_apply {n : ℕ} (i : Fin (n + 1)) (t : I) (c : SingularCube X (n + 
   rw [face]
   rfl
 
+/-- A face of a `1`-cube at the parameter `t` is the `0`-cube at the value of the cube at `t`. -/
+theorem face_eq_point (i : Fin 1) (t : I) (c : SingularCube X 1) :
+    face i t c = point (c fun _ ↦ t) :=
+  ContinuousMap.ext fun x ↦ by
+    rw [face_apply, point_apply]
+    exact congrArg c (funext fun j ↦ by
+      rw [show j = i from Subsingleton.elim (α := Fin 1) j i, Fin.insertNth_apply_same])
+
 /-- A face of a cube takes its values among those of the cube. -/
 theorem range_face_subset {n : ℕ} (i : Fin (n + 1)) (t : I) (c : SingularCube X (n + 1)) :
     Set.range (face i t c) ⊆ Set.range c := by
@@ -137,6 +159,57 @@ theorem face_comp {n : ℕ} (i : Fin (n + 1)) (t : I) (f : C(X, Y)) (c : Singula
     face i t (f.comp c) = f.comp (face i t c) := by
   ext x
   simp
+
+/-- The transposition `(s, t) ↦ (t, s)` of the two coordinates of the square `I²`, as a singular
+`2`-cube of `I²`. -/
+def squareSwap : SingularCube (Fin 2 → I) 2 :=
+  ⟨fun z ↦ z ∘ Equiv.swap 0 1, by fun_prop⟩
+
+@[simp]
+theorem squareSwap_apply (z : Fin 2 → I) : squareSwap z = z ∘ Equiv.swap 0 1 :=
+  (rfl)
+
+/-- The faces of a transposed square are the faces of the square in the exchanged direction. -/
+@[simp]
+theorem face_comp_squareSwap (c : SingularCube X 2) (i : Fin 2) (t : I) :
+    face i t (c.comp squareSwap) = face (Equiv.swap 0 1 i) t c := by
+  ext y
+  rw [face_apply, face_apply, ContinuousMap.comp_apply, squareSwap_apply]
+  congr 1
+  funext j
+  revert i j
+  simp [Fin.forall_fin_two, Fin.insertNth_zero', Fin.insertNth_apply_below]
+
+/-- The reflection of the cube `Iⁿ` in its `i`-th coordinate, as a singular `n`-cube of `Iⁿ`. -/
+def reflectMap {n : ℕ} (i : Fin n) : SingularCube (Fin n → I) n where
+  toFun z := Function.update z i (σ (z i))
+  continuous_toFun :=
+    continuous_id.update _ (unitInterval.continuous_symm.comp (continuous_apply i))
+
+theorem reflectMap_apply {n : ℕ} (i : Fin n) (z : Fin n → I) :
+    reflectMap i z = Function.update z i (σ (z i)) :=
+  (rfl)
+
+/-- The reflection of the cube in a coordinate is an involution. -/
+@[simp]
+theorem reflectMap_reflectMap {n : ℕ} (i : Fin n) (z : Fin n → I) :
+    reflectMap i (reflectMap i z) = z := by
+  simp [reflectMap_apply]
+
+/-- The reflection `(s, t) ↦ (1 - s, t)` of the square `I²` in its first coordinate, as a singular
+`2`-cube of `I²`. -/
+def squareReflect : SingularCube (Fin 2 → I) 2 :=
+  reflectMap 0
+
+@[simp]
+theorem squareReflect_apply (z : Fin 2 → I) : squareReflect z = ![σ (z 0), z 1] := by
+  funext i
+  revert i
+  simp [Fin.forall_fin_two, squareReflect, reflectMap_apply]
+
+/-- The reflection of the square in its first coordinate is an involution. -/
+theorem squareReflect_squareReflect (z : Fin 2 → I) : squareReflect (squareReflect z) = z :=
+  reflectMap_reflectMap 0 z
 
 /-- A cube composed with the face inclusion `face i t id` of the standard cube is its face. -/
 theorem comp_face_id {n : ℕ} (c : SingularCube X (n + 1)) (i : Fin (n + 1)) (t : I) :
@@ -325,6 +398,13 @@ theorem isDegenerate_face_of_ne {n : ℕ} {c : SingularCube X (n + 1)} {i j : Fi
     (h : IsDegenerateAt c i) (hij : i ≠ j) (t : I) : IsDegenerate (face j t c) := by
   obtain ⟨k, rfl⟩ := Fin.exists_succAbove_eq hij
   exact (h.face_succAbove t).isDegenerate
+
+/-- A function constant along paths takes the same value at every point of a singular cube: every
+value of the cube is joined to its value at the corner `0`. -/
+theorem apply_eq_apply_zero_of_joined {ι : Type*} (w : X → ι)
+    (hw : ∀ ⦃x y : X⦄, Joined x y → w x = w y) {n : ℕ} (c : SingularCube X n)
+    (t : Fin n → I) : w (c t) = w (c 0) :=
+  hw ((PathConnectedSpace.joined t 0).map c.continuous)
 
 end SingularCube
 

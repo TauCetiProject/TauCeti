@@ -42,7 +42,9 @@ groups that are not finitely generated, such as `⨁ₘ ℤ/dᵐ`.
 The source identifies the kernel of the map `i_{Q*}` induced by the constant loops, for the DG
 local system of the path fibration of `𝓛₀Q`, with the kernel of the inclusion of path spaces
 `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` on homology, through the fibration theorem of DG Morse homology.
-That identification is not formalized here. The kernel of the inclusion of path spaces is
+For the direct map of a Brown model that identification is
+`TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`. The kernel of the
+inclusion of path spaces is
 `H~_*(Ω²Q)` (`TauCeti.kernelBasedConstContractibleMoorePathsInclusionIso`), and the third case is
 proved for it (`TauCeti.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths`).
 The first two cases are in `TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ConstantLoopKernel`.
@@ -139,14 +141,10 @@ theorem exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths {Q
           (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom z = 0 ∧
         (d : ℤ) • z ≠ 0 := by
   obtain ⟨i, hi, w, hw⟩ := exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace x d h
-  -- The kernel of the inclusion on `Hᵢ` is `H~ᵢ(Ω²Q)`.
-  let e := (kernelBasedConstContractibleMoorePathsInclusionIso (ModuleCat.of ℤ ℤ) Q x i).inv ≫
-    kernel.ι _
-  have he : e ≫ ((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj (ModuleCat.of ℤ ℤ)).map
-      (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x)) = 0 := by
-    simp only [e, Category.assoc, kernel.condition, comp_zero]
-  refine ⟨i, hi, e.hom w, by simpa using ConcreteCategory.congr_hom he w, fun hz ↦ hw ?_⟩
-  refine (ModuleCat.mono_iff_injective e).1 inferInstance ?_
+  -- The kernel of the inclusion on `Hᵢ` contains `H~ᵢ(Ω²Q)`.
+  obtain ⟨f, hf, hf0⟩ :=
+    exists_injective_singularHomology_basedConstContractibleMoorePaths (R := ℤ) x i
+  refine ⟨i, hi, f w, hf0 w, fun hz ↦ hw (hf ?_)⟩
   rw [map_zsmul, hz, map_zero]
 
 end TauCeti

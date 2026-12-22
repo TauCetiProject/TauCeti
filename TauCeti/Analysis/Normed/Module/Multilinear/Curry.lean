@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Reindexing and currying continuous multilinear maps
@@ -21,6 +22,13 @@ Separating the last variable of a continuous multilinear map with
 `ContinuousMultilinearMap.curryRight` preserves distances, so it is `1`-Lipschitz; it also
 sends `0` to `0`.
 
+For a fixed vector `h`, evaluating an `(m + 1)`-linear map `M` with `h` in the last argument,
+`M ↦ (v ↦ M (v₁, …, v_m, h))`, is a continuous linear map from `(m + 1)`-linear maps to `m`-linear
+maps with operator norm at most `‖h‖`. It commutes with fixing the first argument by
+`ContinuousMultilinearMap.curryLeft`. This is the operation that turns the `(m + 1)`-st
+derivative of a map into the `m`-th derivative of its directional derivative in the direction
+`h`, with `h` in the last slot.
+
 ## Main declarations
 
 * `ContinuousMultilinearMap.domDomCongrₗᵢ_apply`: `domDomCongrₗᵢ` applied to a map is
@@ -35,6 +43,18 @@ sends `0` to `0`.
   applied to a map is `ContinuousMultilinearMap.curryLeft`.
 * `ContinuousLinearMap.compContinuousMultilinearMap_curryLeft`: separating the first variable
   commutes with postcomposition by a continuous linear map.
+* `ContinuousLinearMap.continuousMultilinearCurryLeftEquiv_symm_comp_compL` and
+  `ContinuousLinearMap.continuousMultilinearCurryFin1_symm_comp_compL`: joining the first
+  variable commutes with postcomposition by a continuous linear map.
+* `ContinuousLinearMap.compContinuousMultilinearMapL_comp_continuousMultilinearCurryFin0_symm`:
+  postcomposition by a continuous linear map commutes with the identification of `0`-multilinear
+  maps with constants, as an identity of continuous linear maps.
+* `ContinuousMultilinearMap.applyLastL`: evaluation with `h` in the last argument, as a
+  continuous linear map; `ContinuousMultilinearMap.norm_applyLastL_le` bounds its operator norm
+  by `‖h‖`, so it is `‖h‖`-Lipschitz (`ContinuousMultilinearMap.lipschitzWith_applyLastL`), and
+  `ContinuousMultilinearMap.applyLastL_comp_curryLeft` says it commutes with `curryLeft`.
+* `ContinuousMultilinearMap.apply_const_eq_curryLeft`: on the diagonal `(h, …, h)`, a map agrees
+  with its left currying at `h`.
 -/
 
 public section
@@ -92,13 +112,7 @@ theorem ContinuousMultilinearMap.curryLeft_continuousMultilinearCurryRightEquiv'
     (M : E [×(n + 1)]→L[𝕜] (E →L[𝕜] F)) (v : E) :
     ((continuousMultilinearCurryRightEquiv' 𝕜 (n + 1) E F).symm M).curryLeft v =
       (continuousMultilinearCurryRightEquiv' 𝕜 n E F).symm (M.curryLeft v) :=
-  ContinuousMultilinearMap.ext fun w ↦ by
-    have hw : Fin.init (Fin.cons v w : Fin (n + 2) → E) = Fin.cons v (Fin.init w) := by
-      ext i
-      refine Fin.cases ?_ (fun j ↦ ?_) i
-      · rfl
-      · simp only [Fin.init, Fin.cons_succ, ← Fin.succ_castSucc]
-    simp [hw]
+  ContinuousMultilinearMap.ext fun w ↦ by simp
 
 end CurryRight
 
@@ -124,4 +138,102 @@ theorem ContinuousLinearMap.compContinuousMultilinearMap_curryLeft {G' : Type*}
   ext x v
   simp
 
+/-- Joining the first variable with `continuousMultilinearCurryLeftEquiv` commutes with
+postcomposition by a continuous linear map. -/
+theorem ContinuousLinearMap.continuousMultilinearCurryLeftEquiv_symm_comp_compL {G' : Type*}
+    [NormedAddCommGroup G'] [NormedSpace 𝕜 G'] (g : G →L[𝕜] G') :
+    ((continuousMultilinearCurryLeftEquiv 𝕜 Ei G').symm :
+        (Ei 0 →L[𝕜] ContinuousMultilinearMap 𝕜 (fun i : Fin n ↦ Ei i.succ) G') →L[𝕜]
+          ContinuousMultilinearMap 𝕜 Ei G').comp
+        (compL 𝕜 (Ei 0) _ _ (compContinuousMultilinearMapL 𝕜 (fun i : Fin n ↦ Ei i.succ) G G' g)) =
+      (compContinuousMultilinearMapL 𝕜 Ei G G' g).comp
+        ((continuousMultilinearCurryLeftEquiv 𝕜 Ei G).symm :
+          (Ei 0 →L[𝕜] ContinuousMultilinearMap 𝕜 (fun i : Fin n ↦ Ei i.succ) G) →L[𝕜]
+            ContinuousMultilinearMap 𝕜 Ei G) := by
+  ext D m
+  simp only [coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+  simp
+
 end CurryLeft
+
+section CurryFin
+
+variable {𝕜 E G G' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup G'] [NormedSpace 𝕜 G']
+
+/-- Postcomposition with a continuous linear map commutes with the identification
+`continuousMultilinearCurryFin0` of `0`-multilinear maps with their constant values. -/
+theorem ContinuousLinearMap.compContinuousMultilinearMapL_comp_continuousMultilinearCurryFin0_symm
+    (g : G →L[𝕜] G') :
+    (compContinuousMultilinearMapL 𝕜 (fun _ : Fin 0 ↦ E) G G' g).comp
+        ((continuousMultilinearCurryFin0 𝕜 E G).symm.toContinuousLinearEquiv :
+          G →L[𝕜] E [×0]→L[𝕜] G) =
+      ((continuousMultilinearCurryFin0 𝕜 E G').symm.toContinuousLinearEquiv :
+          G' →L[𝕜] E [×0]→L[𝕜] G').comp g := by
+  ext x m
+  simp
+
+/-- Reading a continuous linear map as a `1`-multilinear map with
+`continuousMultilinearCurryFin1` commutes with postcomposition by a continuous linear map. -/
+theorem ContinuousLinearMap.continuousMultilinearCurryFin1_symm_comp_compL (g : G →L[𝕜] G') :
+    ((continuousMultilinearCurryFin1 𝕜 E G').symm : (E →L[𝕜] G') →L[𝕜] E [×1]→L[𝕜] G').comp
+        (compL 𝕜 E G G' g) =
+      (compContinuousMultilinearMapL 𝕜 (fun _ : Fin 1 ↦ E) G G' g).comp
+        ((continuousMultilinearCurryFin1 𝕜 E G).symm : (E →L[𝕜] G) →L[𝕜] E [×1]→L[𝕜] G) := by
+  ext D m
+  simp
+
+end CurryFin
+
+noncomputable section applyLast
+
+namespace ContinuousMultilinearMap
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E F : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+variable (𝕜 F) in
+/-- Evaluation of an `(m + 1)`-linear map with `h` in the last argument, as a continuous linear
+map to `m`-linear maps. -/
+def applyLastL (m : ℕ) (h : E) : (E [×(m + 1)]→L[𝕜] F) →L[𝕜] (E [×m]→L[𝕜] F) :=
+  ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : Fin m ↦ E) (E →L[𝕜] F) F
+      (ContinuousLinearMap.apply 𝕜 F h) ∘L
+    ((continuousMultilinearCurryRightEquiv' 𝕜 m E F).toContinuousLinearEquiv :
+      (E [×(m + 1)]→L[𝕜] F) →L[𝕜] (E [×m]→L[𝕜] E →L[𝕜] F))
+
+/-- `applyLastL 𝕜 F m h M` evaluates `M` with `h` in the last argument. -/
+@[simp]
+theorem applyLastL_apply (m : ℕ) (h : E) (M : E [×(m + 1)]→L[𝕜] F) (v : Fin m → E) :
+    applyLastL 𝕜 F m h M v = M (Fin.snoc v h) := by
+  simp [applyLastL]
+
+/-- Evaluation with `h` in the last argument has operator norm at most `‖h‖`. -/
+theorem norm_applyLastL_le (m : ℕ) (h : E) : ‖applyLastL 𝕜 F m h‖ ≤ ‖h‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg h) fun M ↦ ?_
+  refine opNorm_le_bound (by positivity) fun v ↦ ?_
+  rw [applyLastL_apply]
+  exact (M.norm_map_snoc_le v h).trans_eq (by ring)
+
+/-- Evaluation with `h` in the last argument is `‖h‖`-Lipschitz. -/
+theorem lipschitzWith_applyLastL (m : ℕ) (h : E) : LipschitzWith ‖h‖₊ (applyLastL 𝕜 F m h) :=
+  (applyLastL 𝕜 F m h).lipschitzWith.weaken (by exact_mod_cast norm_applyLastL_le m h)
+
+/-- Evaluation in the last argument commutes with fixing the first argument. -/
+theorem applyLastL_comp_curryLeft (m : ℕ) (h : E) (M : E [×(m + 2)]→L[𝕜] F) :
+    (applyLastL 𝕜 F m h).comp M.curryLeft = (applyLastL 𝕜 F (m + 1) h M).curryLeft := by
+  ext v w
+  simp [Fin.cons_snoc_eq_snoc_cons]
+
+/-- On the diagonal `(h, …, h)`, an `(n + 1)`-linear map agrees with its left currying at `h`
+evaluated on the diagonal. -/
+theorem apply_const_eq_curryLeft {n : ℕ} (L : E [×(n + 1)]→L[𝕜] F) (h : E) :
+    L (fun _ ↦ h) = L.curryLeft h fun _ ↦ h := by
+  rw [curryLeft_apply]
+  congr 1
+  ext i
+  cases i using Fin.cases <;> simp
+
+end ContinuousMultilinearMap
+
+end applyLast

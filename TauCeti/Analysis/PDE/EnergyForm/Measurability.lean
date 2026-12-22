@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Continuity
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # Measurability of pointwise PDE energy integrands
@@ -31,6 +33,10 @@ following Mathlib style.
   fields are measurable.
 * `aestronglyMeasurable_matrixBilinearForm_apply`: the principal part `a(x)(η(x), ξ(x))` on
   measurable vector fields is measurable.
+* `memLp_top_matrixBilinearForm`: a measurable coefficient field bounded by `Λ` gives an
+  essentially bounded field of bilinear forms.
+* `memLp_energyIntegrand_of_forall_memLp_top`: measurable coefficients with essentially bounded
+  entries, drift and mass give an essentially bounded field of pointwise energy integrands.
 -/
 
 public section
@@ -126,6 +132,35 @@ lemma aestronglyMeasurable_matrixBilinearForm_apply {a : α → Matrix n n ℝ}
   have hc : Continuous fun q : (EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ n →L[ℝ] ℝ) ×
       EuclideanSpace ℝ n × EuclideanSpace ℝ n => q.1 q.2.1 q.2.2 := by fun_prop
   exact hc.comp_aestronglyMeasurable (ha.prodMk (hη.prodMk hξ))
+
+/-- An a.e. strongly measurable coefficient field whose bilinear forms are a.e. bounded by `Λ` gives
+an essentially bounded field of bilinear forms. -/
+lemma memLp_top_matrixBilinearForm {a : α → Matrix n n ℝ} {Lam : ℝ}
+    (ha : AEStronglyMeasurable a μ) (hbd : ∀ᵐ x ∂μ, ‖matrixBilinearForm (a x)‖ ≤ Lam) :
+    MemLp (fun x => matrixBilinearForm (a x)) ⊤ μ :=
+  memLp_top_of_bound (f := fun x => matrixBilinearForm (a x))
+    (continuous_matrixBilinearForm.comp_aestronglyMeasurable ha) Lam hbd
+
+/-- An a.e. strongly measurable coefficient field whose entries `aⁱʲ` are essentially bounded,
+together with an essentially bounded drift and mass, gives an essentially bounded field of
+pointwise energy integrands. -/
+lemma memLp_energyIntegrand_of_forall_memLp_top {a : α → Matrix n n ℝ}
+    {b : α → EuclideanSpace ℝ n} {c : α → ℝ} (ha : AEStronglyMeasurable a μ)
+    (ha_mem : ∀ i j, MemLp (fun x => a x i j) ⊤ μ) (hb : MemLp b ⊤ μ) (hc : MemLp c ⊤ μ) :
+    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ μ := by
+  refine memLp_top_of_bound (f := fun x => energyIntegrand (a x) (b x) (c x))
+    (aestronglyMeasurable_energyIntegrand ha hb.aestronglyMeasurable hc.aestronglyMeasurable)
+    (∑ i, ∑ j, lpNorm (fun x => a x i j) ⊤ μ + lpNorm b ⊤ μ + lpNorm c ⊤ μ) ?_
+  -- Almost everywhere, each entry is bounded by its `L^∞` norm.
+  filter_upwards [Filter.eventually_all.2 fun i => Filter.eventually_all.2 fun j =>
+    ae_le_lpNorm_exponent_top (ha_mem i j), ae_le_lpNorm_exponent_top hb,
+    ae_le_lpNorm_exponent_top hc] with x hx hbx hcx
+  refine opNorm_energyIntegrand_le_of_bounds
+    (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => lpNorm_nonneg) (fun eta xi => ?_)
+    hbx hcx
+  simpa [Real.norm_eq_abs] using (matrixBilinearForm (a x)).le_of_opNorm₂_le_of_le
+    ((norm_matrixBilinearForm_le_sum_abs (a x)).trans (Finset.sum_le_sum fun i _ =>
+      Finset.sum_le_sum fun j _ => (Real.norm_eq_abs (a x i j)) ▸ hx i j)) le_rfl le_rfl
 
 end PDE
 

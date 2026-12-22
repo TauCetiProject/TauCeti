@@ -14,6 +14,7 @@ public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Constructions.SumProd
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.Separation.Hausdorff
+public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Topology.Separation.Sigma
 public import TauCeti.Topology.Constructions.FiniteGluing
 
@@ -80,7 +81,8 @@ The model is the following.
   under the quotient map (`image_quotient_mk_compl`).  The quotient map restricts to a
   homeomorphism from the disjoint union of the normalization components minus their flag points
   onto the complement of the node set, because it is an open embedding there
-  (`quotientMapOnComplNodeSetHomeomorph`).
+  (`quotientMapOnComplNodeSetHomeomorph`).  The two complements are bundled as open subsets
+  `complFlagPointSet` and `complNodeSet`.
 
 The node set and its complement are *intended* to be the singular locus and the smooth locus of
 the nodal curve.  This file only builds the underlying topological space, so the two names are
@@ -159,6 +161,19 @@ structure FlagPairData (ι : Type*) (Flag : Type*) (X : ι → Type*) where
   no point of the disjoint union occurs in two different flag pairs. -/
   flagPointOf_injective' : Function.Injective (flagPointOf fst snd fstPt sndPt)
 
+/-- **Curves without nodes.** Without flag pairs there is exactly one choice of flag-pair data:
+the curve is the disjoint union of its components, with no point glued to another. -/
+instance [IsEmpty Flag] : Unique (FlagPairData ι Flag X) where
+  default :=
+    ⟨isEmptyElim, isEmptyElim, isEmptyElim, isEmptyElim, Function.injective_of_subsingleton _⟩
+  uniq d := by
+    obtain ⟨fst, snd, fstPt, sndPt, -⟩ := d
+    obtain rfl : fst = isEmptyElim := funext isEmptyElim
+    obtain rfl : snd = isEmptyElim := funext isEmptyElim
+    obtain rfl : fstPt = isEmptyElim := funext isEmptyElim
+    obtain rfl : sndPt = isEmptyElim := funext isEmptyElim
+    rfl
+
 variable (d : FlagPairData ι Flag X)
 
 /-- The first point of a flag pair, as a point of the disjoint union of the components. -/
@@ -200,6 +215,12 @@ theorem flagPoint_injective (d : FlagPairData ι Flag X) : Function.Injective (f
 @[simp] theorem flagPoint_true (d : FlagPairData ι Flag X) (f : Flag) :
     flagPoint d (f, true) = sndPoint d f := by
   simp only [flagPoint, flagPointOf_true, sndPoint_def]
+
+variable {d} in
+/-- A flag pair has no branch on `X v` exactly when neither of its flag points lies on `X v`. -/
+theorem fst_ne_and_snd_ne_iff_forall_flagPoint {v : ι} (f : Flag) :
+    d.fst f ≠ v ∧ d.snd f ≠ v ↔ ∀ b, (flagPoint d (f, b)).1 ≠ v := by
+  simp [Bool.forall_bool, fstPoint_def, sndPoint_def]
 
 /-- Two flag pairs with the same first point are the same flag pair. -/
 theorem fstPoint_injective (d : FlagPairData ι Flag X) : Function.Injective (fstPoint d) := by
@@ -408,6 +429,11 @@ theorem flagRel_flagPoint_iff (d : FlagPairData ι Flag X) (p q : Flag × Bool) 
 theorem flagPointSet_finite [Finite Flag] : (flagPointSet d).Finite :=
   Set.finite_range (flagPoint d)
 
+/-- A curve without flag pairs has no flag points. -/
+@[simp]
+theorem flagPointSet_eq_empty [IsEmpty Flag] : flagPointSet d = ∅ :=
+  Set.range_eq_empty (flagPoint d)
+
 /-- **Marks** on a nodal curve presented by flag-pair data, labelled by `L`: pairwise distinct
 points of the normalization, none of which is a flag point.  These are the smooth marks of the
 curve: their images in the glued curve avoid the nodes. -/
@@ -432,6 +458,14 @@ variable {d} in
 theorem Marking.mem_specialPoints_iff {L : Type*} {m : Marking d L} {i : ι} {x : X i} :
     x ∈ m.specialPoints i ↔ (⟨i, x⟩ : Σ i, X i) ∈ flagPointSet d ∨ ∃ l, m.point l = ⟨i, x⟩ :=
   Iff.rfl
+
+variable {d} in
+/-- With finitely many flag pairs and marks, every component carries finitely many special
+points. -/
+theorem Marking.finite_specialPoints [Finite Flag] {L : Type*} [Finite L] (m : Marking d L)
+    (i : ι) : (m.specialPoints i).Finite :=
+  Set.Finite.preimage sigma_mk_injective.injOn
+    ((flagPointSet_finite d).union (finite_range m.point))
 
 variable {d} in
 /-- The marks of `m` relabelled along an embedding `e : L' ↪ L` of labels: the mark `l` is the
@@ -575,6 +609,35 @@ def nodeOfFlag (d : FlagPairData ι Flag X) (f : Flag) : GluedCurve d :=
   obtain ⟨f, b⟩ := p
   cases b <;> simp
 
+variable {d} in
+/-- A point of the normalization lies over the image of `X v` in the glued curve exactly when it
+lies on `X v` or is the other branch of a node with a branch on `X v`. -/
+theorem mk_mem_range_iff {v : ι} (x : Σ i, X i) :
+    Quotient.mk (gluedRelSetoid d) x ∈ range (fun y : X v ↦ Quotient.mk _ ⟨v, y⟩) ↔
+      x.1 = v ∨ ∃ q, (flagPoint d q).1 = v ∧ x = flagPoint d (q.1, !q.2) := by
+  have hmem (z : Σ i, X i) (hz : z.1 = v) :
+      Quotient.mk (gluedRelSetoid d) z ∈ range (fun y : X v ↦ Quotient.mk _ ⟨v, y⟩) := by
+    obtain ⟨i, z⟩ := z
+    subst hz
+    exact ⟨z, rfl⟩
+  constructor
+  · rintro ⟨y, hy⟩
+    rcases (gluedRel_def d _ _).mp ((gluedRelSetoid_r d _ _).mp (Quotient.exact hy)) with h | h
+    · exact .inl (congrArg Sigma.fst h).symm
+    · -- A point glued to a point of `X v` is the other branch of a node with a branch on `X v`.
+      have hv := (mem_flagPointSet_iff_exists_flagRel d _).mpr ⟨x, h⟩
+      rw [flagPointSet_eq_range] at hv
+      obtain ⟨q, hq⟩ := hv
+      have hqv : (flagPoint d q).1 = v := by rw [hq]
+      rw [← hq] at h
+      have hx := (mem_flagPointSet_iff_exists_flagRel d _).mpr ⟨_, flagRel_symm d h⟩
+      rw [flagPointSet_eq_range] at hx
+      obtain ⟨q', rfl⟩ := hx
+      exact .inr ⟨q, hqv, by rw [(flagRel_flagPoint_iff d _ _).mp h]⟩
+  · rintro (h | ⟨q, hq, rfl⟩)
+    · exact hmem x h
+    · simpa only [mk_flagPoint] using hmem (flagPoint d q) hq
+
 /-- **The fibres of the flag-pair map.**  Two flag pairs have the same node exactly when they are
 equal, so every non-empty fibre of `nodeOfFlag` is a singleton.  The fibres over the points that
 are not nodes are empty. -/
@@ -670,6 +733,14 @@ theorem eq_of_mk_eq_of_notMem_flagPointSet {d : FlagPairData ι Flag X} {x y : �
   by_contra hne
   exact hx (mem_flagPointSet_of_gluedRelSetoid_of_ne d (Quotient.exact h) hne)
 
+/-- A point of the disjoint union has the same image in the glued curve as a mark exactly when it
+is that mark, since marks are not flag points. -/
+theorem Marking.mk_eq_mk_point_iff {d : FlagPairData ι Flag X} {L : Type*} (m : Marking d L)
+    (l : L) (z : Σ i, X i) :
+    Quotient.mk (gluedRelSetoid d) z = Quotient.mk _ (m.point l) ↔ z = m.point l :=
+  ⟨fun h ↦ (eq_of_mk_eq_of_notMem_flagPointSet (m.point_notMem_flagPointSet l) h.symm).symm,
+    fun h ↦ h ▸ rfl⟩
+
 /-- **The node set is closed.**  The node set of the glued curve is a closed subset of it, so its
 complement is open. -/
 theorem isClosed_nodeSet (d : FlagPairData ι Flag X) [∀ i, TopologicalSpace (X i)]
@@ -752,6 +823,42 @@ disjoint union that represents it in the glued curve. -/
   obtain ⟨x, rfl⟩ := (quotientMapOnComplNodeSetHomeomorph d).surjective y
   rw [Homeomorph.symm_apply_apply]
   exact (quotientMapOnComplNodeSetHomeomorph_apply d x).symm
+
+-- The bodies of `complFlagPointSet` and `complNodeSet` are exposed: the restricted sheafed spaces
+-- of `NodalGluing/Normalization/Basic.lean` are indexed by these open sets, and their points must
+-- unfold to the subtypes of `(flagPointSet d)ᶜ` and `(nodeSet d)ᶜ` used by
+-- `isOpenEmbedding_domRestrict_quotient_mk`.
+/-- The complement of the flag points, an open subset of the normalization. -/
+@[expose] def complFlagPointSet (d : FlagPairData ι Flag X) [∀ i, TopologicalSpace (X i)]
+    [∀ i, T1Space (X i)] [Finite Flag] : TopologicalSpace.Opens (Σ i, X i) :=
+  ⟨(flagPointSet d)ᶜ, (flagPointSet_finite d).isClosed.isOpen_compl⟩
+
+@[simp]
+theorem coe_complFlagPointSet (d : FlagPairData ι Flag X) [∀ i, TopologicalSpace (X i)]
+    [∀ i, T1Space (X i)] [Finite Flag] :
+    (complFlagPointSet d : Set (Σ i, X i)) = (flagPointSet d)ᶜ := (rfl)
+
+/-- A point lies in the complement of the flag points exactly when it is not a flag point. -/
+@[simp]
+theorem mem_complFlagPointSet (d : FlagPairData ι Flag X) [∀ i, TopologicalSpace (X i)]
+    [∀ i, T1Space (X i)] [Finite Flag] {x : Σ i, X i} :
+    x ∈ complFlagPointSet d ↔ x ∉ flagPointSet d := Iff.rfl
+
+/-- The complement of the nodes, an open subset of the glued curve. -/
+@[expose] def complNodeSet (d : FlagPairData ι Flag X) [∀ i, TopologicalSpace (X i)]
+    [∀ i, T1Space (X i)] [Finite Flag] : TopologicalSpace.Opens (GluedCurve d) :=
+  ⟨(nodeSet d)ᶜ, isOpen_compl_nodeSet d⟩
+
+@[simp]
+theorem coe_complNodeSet (d : FlagPairData ι Flag X) [∀ i, TopologicalSpace (X i)]
+    [∀ i, T1Space (X i)] [Finite Flag] :
+    (complNodeSet d : Set (GluedCurve d)) = (nodeSet d)ᶜ := (rfl)
+
+/-- A point lies in the complement of the nodes exactly when it is not a node. -/
+@[simp]
+theorem mem_complNodeSet (d : FlagPairData ι Flag X) [∀ i, TopologicalSpace (X i)]
+    [∀ i, T1Space (X i)] [Finite Flag] {z : GluedCurve d} :
+    z ∈ complNodeSet d ↔ z ∉ nodeSet d := Iff.rfl
 
 /-! ### Neighbourhoods of flag points -/
 

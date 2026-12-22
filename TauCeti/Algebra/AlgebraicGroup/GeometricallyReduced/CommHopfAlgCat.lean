@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 import Mathlib.Algebra.Field.ULift
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
 # Geometric reducedness of commutative Hopf algebras
@@ -19,7 +20,9 @@ The base field and Hopf algebra may live in independent universes.
 
 Mathlib's `Algebra.IsGeometricallyReduced` tests the base change to algebraic closures of residue
 fields. Its source currently lists equivalence with reducedness after arbitrary field extension
-as a TODO. The all-extension condition used here implies Mathlib's existing algebra predicate.
+as a TODO. The all-extension condition used here is equivalent to Mathlib's existing algebra
+predicate: it tests in particular an algebraic closure, and conversely Mathlib's predicate is
+stable under arbitrary base change.
 
 ## Main declarations
 
@@ -27,6 +30,8 @@ as a TODO. The all-extension condition used here implies Mathlib's existing alge
   extension.
 * `TauCeti.geometricallyReducedCommHopfAlgProperty.isGeometricallyReduced`: comparison with
   Mathlib's algebra predicate.
+* `TauCeti.geometricallyReducedCommHopfAlgProperty.of_isGeometricallyReduced`: the converse
+  comparison.
 * `TauCeti.geometricallyReducedCommHopfAlgProperty.isReduced`: reducedness over the base field.
 * `TauCeti.geometricallyReducedCommHopfAlgProperty.of_injective`: descent along injective
   coordinate maps.
@@ -81,6 +86,19 @@ theorem geometricallyReducedCommHopfAlgProperty.isGeometricallyReduced
   let e := (Algebra.TensorProduct.comm k H (ULift.{v} (AlgebraicClosure k))).trans
     (Algebra.TensorProduct.congr ULift.algEquiv (AlgEquiv.refl : H ≃ₐ[k] H))
   exact isReduced_of_injective e.symm.toRingHom e.symm.injective
+
+/-- Mathlib's geometric reducedness, which tests only the base change to an algebraic closure,
+implies reducedness after every field extension. This is the converse of
+`geometricallyReducedCommHopfAlgProperty.isGeometricallyReduced`. No finiteness hypothesis is
+needed. -/
+theorem geometricallyReducedCommHopfAlgProperty.of_isGeometricallyReduced
+    {k : Type u} [Field k] (H : CommHopfAlgCat.{v} k) [Algebra.IsGeometricallyReduced k H] :
+    geometricallyReducedCommHopfAlgProperty k H := by
+  rw [geometricallyReducedCommHopfAlgProperty_iff]
+  intro K _ _
+  have : IsReduced (K ⊗[k] (H : Type v)) := Algebra.isReduced_of_isGeometricallyReduced K
+  exact isReduced_of_injective (Algebra.TensorProduct.comm k H K)
+    (Algebra.TensorProduct.comm k H K).injective
 
 /-- A geometrically reduced commutative Hopf algebra has reduced coordinate ring over its base
 field. -/

@@ -1,0 +1,221 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convex.Combination
+public import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Ring.GeomSum
+
+/-!
+# The moments of Adam and its step bound
+
+Adam keeps exponential moving averages of the gradients `g t`, `t ≥ 1`, and of their
+coordinatewise squares. With decay rates `β₁` and `β₂`, its first moment is `m 0 = 0`,
+`m (t + 1) = β₁ • m t + (1 - β₁) • g (t + 1)`, and for gradients with coordinates,
+`g : ℕ → ι → ℝ`, its second moment is `v 0 = 0`,
+`v (t + 1) i = β₂ * v t i + (1 - β₂) * g (t + 1) i ^ 2`. The bias-corrected moments are
+`m t / (1 - β₁ ^ t)` and `v t / (1 - β₂ ^ t)`. Gradients in `EuclideanSpace ℝ ι` are covered by
+their coordinate functions `fun t ↦ ⇑(g t)`.
+
+## Main definitions
+
+* `TauCeti.adamFirstMoment β₁ g`: the first moment of Adam, in any real vector space.
+* `TauCeti.adamSecondMoment β₂ g`: the second moment of Adam, the first moment of the
+  coordinatewise squares `fun t i ↦ g t i ^ 2` of the gradients.
+
+## Main results
+
+* `TauCeti.adamFirstMoment_eq_sum`: `m t = ∑_{j < t} ((1 - β₁) * β₁ ^ j) • g (t - j)`, and
+  `TauCeti.adamSecondMoment_eq_sum`, its analogue for `v`.
+* `TauCeti.inv_one_sub_pow_smul_adamFirstMoment_mem_convexHull`: for `0 ≤ β₁` with `β₁ ≠ 1`
+  and `t ≠ 0`, the bias-corrected first moment lies in the convex hull of `g 1, …, g t`;
+  `TauCeti.inv_one_sub_pow_smul_adamSecondMoment_mem_convexHull`: the bias-corrected second
+  moment lies in the convex hull of the coordinatewise squares of `g 1, …, g t`.
+* `TauCeti.adam_step_le`: the step bound of Adam. If `β₁ ^ 2 < β₂ < 1` and `r = β₁ ^ 2 / β₂`, then
+  `|m t i / (1 - β₁ ^ t)|` is at most `C * √(v t i / (1 - β₂ ^ t))` with
+  `C = (1 - β₁) / (1 - β₁ ^ t) * √((1 - β₂ ^ t) / (1 - β₂)) * √((1 - r ^ t) / (1 - r))`. Hence
+  the `i`-th coordinate `α * m̂ t i / (√(v̂ t i) + ε)` of Adam's update, with step size `α ≥ 0`,
+  `ε > 0` and the bias-corrected moments `m̂` and `v̂`, has absolute value at most `α * C`.
+
+## References
+
+* D. P. Kingma and J. Ba, *Adam: a method for stochastic optimization*, ICLR 2015,
+  arXiv:1412.6980, Algorithm 1 and Section 2.1.
+-/
+
+public section
+
+open Finset
+
+namespace TauCeti
+
+section FirstMoment
+
+variable {M : Type*} [AddCommMonoid M] [Module ℝ M]
+
+/-- The first moment of Adam with decay rate `β₁` for the gradients `g t`, `t ≥ 1`:
+`m 0 = 0` and `m (t + 1) = β₁ • m t + (1 - β₁) • g (t + 1)`. -/
+def adamFirstMoment (β₁ : ℝ) (g : ℕ → M) : ℕ → M
+  | 0 => 0
+  | t + 1 => β₁ • adamFirstMoment β₁ g t + (1 - β₁) • g (t + 1)
+
+@[simp]
+theorem adamFirstMoment_zero (β₁ : ℝ) (g : ℕ → M) : adamFirstMoment β₁ g 0 = 0 := (rfl)
+
+@[simp]
+theorem adamFirstMoment_succ (β₁ : ℝ) (g : ℕ → M) (t : ℕ) :
+    adamFirstMoment β₁ g (t + 1) = β₁ • adamFirstMoment β₁ g t + (1 - β₁) • g (t + 1) :=
+  (rfl)
+
+/-- The first moment of Adam is `m t = ∑_{j < t} ((1 - β₁) * β₁ ^ j) • g (t - j)`. -/
+theorem adamFirstMoment_eq_sum (β₁ : ℝ) (g : ℕ → M) (t : ℕ) :
+    adamFirstMoment β₁ g t = ∑ j ∈ range t, ((1 - β₁) * β₁ ^ j) • g (t - j) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [adamFirstMoment_succ, ih, Finset.sum_range_succ' _ t, smul_sum]
+    congr 1
+    · refine sum_congr rfl fun j _ ↦ ?_
+      rw [smul_smul, Nat.add_sub_add_right, pow_succ]
+      congr 1
+      ring
+    · simp
+
+end FirstMoment
+
+section ConvexHull
+
+variable {M : Type*} [AddCommGroup M] [Module ℝ M]
+
+/-- **The bias-corrected first moment of Adam is a convex combination of the gradients.** For
+`0 ≤ β₁` with `β₁ ≠ 1` and `t ≠ 0`, `(1 - β₁ ^ t)⁻¹ • m t` lies in the convex hull of
+`g 1, …, g t`. -/
+theorem inv_one_sub_pow_smul_adamFirstMoment_mem_convexHull {β₁ : ℝ} (h₀ : 0 ≤ β₁) (h₁ : β₁ ≠ 1)
+    (g : ℕ → M) {t : ℕ} (ht : t ≠ 0) :
+    (1 - β₁ ^ t)⁻¹ • adamFirstMoment β₁ g t ∈ convexHull ℝ (g '' Set.Icc 1 t) := by
+  have hw : ∑ j ∈ range t, (1 - β₁) * β₁ ^ j = 1 - β₁ ^ t := by
+    rw [← mul_sum, mul_neg_geom_sum]
+  have hz : ∀ j ∈ range t, g (t - j) ∈ g '' Set.Icc 1 t := fun j hj ↦
+    Set.mem_image_of_mem g ⟨Nat.sub_pos_of_lt (mem_range.1 hj), Nat.sub_le t j⟩
+  -- The weights `(1 - β₁) * β₁ ^ j` are all nonnegative for `β₁ < 1`, all nonpositive for `β₁ > 1`.
+  have h : (range t).centerMass (fun j ↦ (1 - β₁) * β₁ ^ j) (fun j ↦ g (t - j)) ∈
+      convexHull ℝ (g '' Set.Icc 1 t) := by
+    rcases h₁.lt_or_gt with h₁ | h₁
+    · exact (range t).centerMass_mem_convexHull
+        (fun j _ ↦ mul_nonneg (sub_nonneg.2 h₁.le) (pow_nonneg h₀ j))
+        (by rw [hw]; exact sub_pos.2 (pow_lt_one₀ h₀ h₁ ht)) hz
+    · exact (range t).centerMass_mem_convexHull_of_nonpos
+        (fun j _ ↦ mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 h₁.le) (pow_nonneg h₀ j))
+        (by rw [hw]; exact sub_neg.2 (one_lt_pow₀ h₁ ht)) hz
+  rwa [centerMass, hw, ← adamFirstMoment_eq_sum] at h
+
+end ConvexHull
+
+section SecondMoment
+
+variable {ι : Type*}
+
+/-- The second moment of Adam with decay rate `β₂` for the gradients `g t`, `t ≥ 1`: the first
+moment of the coordinatewise squares, so `v 0 = 0` and
+`v (t + 1) i = β₂ * v t i + (1 - β₂) * g (t + 1) i ^ 2`. -/
+def adamSecondMoment (β₂ : ℝ) (g : ℕ → ι → ℝ) : ℕ → ι → ℝ :=
+  adamFirstMoment β₂ fun t i ↦ g t i ^ 2
+
+theorem adamSecondMoment_def (β₂ : ℝ) (g : ℕ → ι → ℝ) :
+    adamSecondMoment β₂ g = adamFirstMoment β₂ fun t i ↦ g t i ^ 2 := (rfl)
+
+@[simp]
+theorem adamSecondMoment_zero (β₂ : ℝ) (g : ℕ → ι → ℝ) :
+    adamSecondMoment β₂ g 0 = 0 := by
+  simp [adamSecondMoment_def]
+
+@[simp]
+theorem adamSecondMoment_succ (β₂ : ℝ) (g : ℕ → ι → ℝ) (t : ℕ) (i : ι) :
+    adamSecondMoment β₂ g (t + 1) i =
+      β₂ * adamSecondMoment β₂ g t i + (1 - β₂) * g (t + 1) i ^ 2 := by
+  simp [adamSecondMoment_def]
+
+/-- The second moment of Adam is `v t i = ∑_{j < t} (1 - β₂) * β₂ ^ j * g (t - j) i ^ 2`. -/
+theorem adamSecondMoment_eq_sum (β₂ : ℝ) (g : ℕ → ι → ℝ) (t : ℕ) (i : ι) :
+    adamSecondMoment β₂ g t i = ∑ j ∈ range t, (1 - β₂) * β₂ ^ j * g (t - j) i ^ 2 := by
+  simp [adamSecondMoment_def, adamFirstMoment_eq_sum]
+
+/-- **The bias-corrected second moment of Adam is a convex combination of the squared
+gradients.** For `0 ≤ β₂` with `β₂ ≠ 1` and `t ≠ 0`, `(1 - β₂ ^ t)⁻¹ • v t` lies in the convex
+hull of the coordinatewise squares of `g 1, …, g t`. -/
+theorem inv_one_sub_pow_smul_adamSecondMoment_mem_convexHull {β₂ : ℝ} (h₀ : 0 ≤ β₂)
+    (h₁ : β₂ ≠ 1) (g : ℕ → ι → ℝ) {t : ℕ} (ht : t ≠ 0) :
+    (1 - β₂ ^ t)⁻¹ • adamSecondMoment β₂ g t ∈
+      convexHull ℝ ((fun s i ↦ g s i ^ 2) '' Set.Icc 1 t) := by
+  rw [adamSecondMoment_def]
+  exact inv_one_sub_pow_smul_adamFirstMoment_mem_convexHull h₀ h₁ _ ht
+
+/-- **The step bound of Adam.** If `β₁ ^ 2 < β₂ < 1`, then with `r = β₁ ^ 2 / β₂` each
+coordinate of the bias-corrected first moment of Adam satisfies
+`|m t i / (1 - β₁ ^ t)| ≤ C * √(v t i / (1 - β₂ ^ t))`, where
+`C = (1 - β₁) / (1 - β₁ ^ t) * √((1 - β₂ ^ t) / (1 - β₂)) * √((1 - r ^ t) / (1 - r))`. Hence the
+`i`-th coordinate `α * m̂ t i / (√(v̂ t i) + ε)` of Adam's update, with step size `α ≥ 0`,
+`ε > 0` and the bias-corrected moments `m̂` and `v̂`, has absolute value at most `α * C`. -/
+theorem adam_step_le {β₁ β₂ : ℝ} (hβ₂ : β₂ < 1) (hβ : β₁ ^ 2 < β₂)
+    (g : ℕ → ι → ℝ) (t : ℕ) (i : ι) :
+    |adamFirstMoment β₁ g t i / (1 - β₁ ^ t)| ≤
+      (1 - β₁) / (1 - β₁ ^ t) * √((1 - β₂ ^ t) / (1 - β₂)) *
+        √((1 - (β₁ ^ 2 / β₂) ^ t) / (1 - β₁ ^ 2 / β₂)) *
+        √(adamSecondMoment β₂ g t i / (1 - β₂ ^ t)) := by
+  -- At `t = 0` both sides vanish. Otherwise write `a j = g (t - j) i`, so that
+  -- `m t i = (1 - β₁) * ∑_{j < t} β₁ ^ j * a j` and `v t i = (1 - β₂) * S` with
+  -- `S = ∑_{j < t} β₂ ^ j * a j ^ 2`. The Cauchy–Schwarz inequality bounds the first sum by
+  -- `√((∑_{j < t} r ^ j) * S)`, and the geometric sum is `(1 - r ^ t) / (1 - r)`.
+  rcases Nat.eq_zero_or_pos t with rfl | ht
+  · simp
+  have hβ₂0 : 0 < β₂ := (sq_nonneg β₁).trans_lt hβ
+  have hβ₁ : |β₁| < 1 := (sq_lt_one_iff_abs_lt_one β₁).1 (hβ.trans hβ₂)
+  set r := β₁ ^ 2 / β₂ with hr
+  have hr0 : 0 ≤ r := by positivity
+  have hr1 : r < 1 := (div_lt_one hβ₂0).2 hβ
+  have hβ₁t : 0 < 1 - β₁ ^ t := by
+    refine sub_pos.2 ((le_abs_self _).trans_lt ?_)
+    rw [abs_pow]
+    exact pow_lt_one₀ (abs_nonneg _) hβ₁ ht.ne'
+  have hβ₂t : 0 < 1 - β₂ ^ t := sub_pos.2 (pow_lt_one₀ hβ₂0.le hβ₂ ht.ne')
+  have hB : 0 < (1 - β₂ ^ t) / (1 - β₂) := div_pos hβ₂t (sub_pos.2 hβ₂)
+  have hG : 0 ≤ (1 - r ^ t) / (1 - r) :=
+    div_nonneg (sub_nonneg.2 (pow_le_one₀ hr0 hr1.le)) (sub_nonneg.2 hr1.le)
+  set S := ∑ j ∈ range t, β₂ ^ j * g (t - j) i ^ 2 with hS
+  -- The Cauchy–Schwarz inequality for the weights `r ^ j` and `β₂ ^ j * g (t - j) i ^ 2`.
+  have hcs : (∑ j ∈ range t, β₁ ^ j * g (t - j) i) ^ 2 ≤ (1 - r ^ t) / (1 - r) * S := by
+    rw [← eq_div_of_mul_eq (sub_pos.2 hr1).ne' (geom_sum_mul_neg r t), hS]
+    refine sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun j _ ↦ by positivity)
+      (fun j _ ↦ by positivity) fun j _ ↦ le_of_eq ?_
+    rw [hr, div_pow]
+    field_simp
+    ring
+  have hm : adamFirstMoment β₁ g t i = (1 - β₁) * ∑ j ∈ range t, β₁ ^ j * g (t - j) i := by
+    simp [adamFirstMoment_eq_sum, mul_sum, mul_assoc]
+  have hv : adamSecondMoment β₂ g t i / (1 - β₂ ^ t) = S / ((1 - β₂ ^ t) / (1 - β₂)) := by
+    rw [adamSecondMoment_eq_sum, div_div_eq_mul_div, hS, sum_mul]
+    congr 1
+    exact sum_congr rfl fun j _ ↦ by ring
+  have hroot : √((1 - β₂ ^ t) / (1 - β₂)) * √((1 - r ^ t) / (1 - r)) *
+      √(S / ((1 - β₂ ^ t) / (1 - β₂))) = √((1 - r ^ t) / (1 - r) * S) := by
+    rw [← Real.sqrt_mul hB.le, ← Real.sqrt_mul (mul_nonneg hB.le hG)]
+    congr 1
+    field_simp
+  have h1β₁ : 0 < 1 - β₁ := sub_pos.2 ((le_abs_self _).trans_lt hβ₁)
+  calc |adamFirstMoment β₁ g t i / (1 - β₁ ^ t)|
+      = (1 - β₁) * |∑ j ∈ range t, β₁ ^ j * g (t - j) i| / (1 - β₁ ^ t) := by
+        rw [abs_div, hm, abs_mul, abs_of_pos h1β₁, abs_of_pos hβ₁t]
+    _ ≤ (1 - β₁) * √((1 - r ^ t) / (1 - r) * S) / (1 - β₁ ^ t) := by
+        gcongr
+        exact Real.abs_le_sqrt hcs
+    _ = _ := by
+        rw [hv, ← hroot]
+        ring
+
+end SecondMoment
+
+end TauCeti

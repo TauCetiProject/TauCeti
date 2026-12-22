@@ -13,7 +13,6 @@ public import TauCeti.Analysis.Calculus.Jet.Equivalence
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Symmetric
-import TauCeti.Analysis.Calculus.IteratedFDeriv.SymmetricFinite
 
 /-!
 # Realization of finite symmetric jets
@@ -83,6 +82,19 @@ theorem mem_symmetricJets {r : ℕ} {A : (i : Fin (r + 1)) → E [×i.val]→L[�
     A ∈ symmetricJets 𝕜 E F r ↔
       ∀ i (v : Fin i.val → E) (σ : Equiv.Perm (Fin i.val)), A i (v ∘ σ) = A i v :=
   Iff.rfl
+
+/-- A tuple with a single nonzero component, of order `i`, is a symmetric jet exactly when that
+component is invariant under permutations of its arguments. -/
+theorem single_mem_symmetricJets_iff {r : ℕ} (i : Fin (r + 1)) {A : E [×i.val]→L[𝕜] F} :
+    Pi.single (M := fun i : Fin (r + 1) ↦ E [×i.val]→L[𝕜] F) i A ∈ symmetricJets 𝕜 E F r ↔
+      ∀ (v : Fin i.val → E) (σ : Equiv.Perm (Fin i.val)), A (v ∘ σ) = A v := by
+  refine ⟨fun h v σ ↦ by simpa only [Pi.single_eq_same] using mem_symmetricJets.1 h i v σ,
+    fun hA ↦ mem_symmetricJets.2 fun j v σ ↦ ?_⟩
+  by_cases hj : j = i
+  · subst hj
+    simp only [Pi.single_eq_same]
+    exact hA v σ
+  · simp [Pi.single_eq_of_ne hj]
 
 /-- The formal multilinear series with coefficient `A i / i!` in each prescribed order
 `i ≤ r`, and zero coefficients in all higher orders. -/
@@ -279,7 +291,7 @@ theorem sameJetAt_finiteJetPolynomial_iteratedFDeriv [CharZero 𝕜] {r : ℕ} {
   rw [sameJetAt_iff]
   intro i hi
   exact iteratedFDeriv_finiteJetPolynomial_self r _ y ⟨i, Nat.lt_succ_of_le hi⟩
-    fun v σ ↦ hs.iteratedFDeriv_comp_perm_of_le
+    fun v σ ↦ hs.iteratedFDeriv_comp_perm_of_minSmoothness_le
       ((minSmoothness_monotone (by exact_mod_cast hi)).trans hn) v σ
 
 /-- **Truncating Taylor polynomials.** For `r' ≤ r`, the Taylor polynomial of degree `r` of a

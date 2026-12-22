@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
-import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Geometry.Manifold.Flow.HittingTime
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 
 /-!
 # Transverse intersections of unstable and stable manifolds
@@ -41,7 +41,7 @@ for a negative-gradient flow on a vector space. The intersection is read in the 
 `y`, where the slice charts of `W^u(a)` and `W^s(b)` given by
 `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_unstableSet` and
 `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_stableSet` meet transversally, and
-`TauCeti.exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top` applies.
+`TauCeti.exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq` applies.
 
 The same dimension count applies to any set `Z` flattened by a chart, of dimension `n - ind q` and
 transverse to `W^u(q)` at a regular point `y`: the tangent spaces of `Z` and `W^u(q)` at `y` meet
@@ -58,6 +58,7 @@ by the local uniqueness of hitting times of a transverse section
   is tangent to every invariant set containing it, such as `W^u(a) ∩ W^s(b)`.
 * `TauCeti.IsAdaptedPseudoGradient.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet`: a trajectory
   joining distinct critical points meets no critical point.
+* `TauCeti.IsAdaptedPseudoGradient.exists_flow_ne`: the flow moves the points of such a trajectory.
 * `TauCeti.IsAdaptedPseudoGradient.exists_unstableSet_inter_stableSet_chart`: a transverse
   intersection of an unstable and a stable manifold is flattened by a chart of the maximal atlas
   onto the intersection of their tangent spaces.
@@ -191,10 +192,10 @@ theorem span_mtangentConeAt_unstableSet_sup_span_mtangentConeAt_stableSet_self
 /-- The velocity `X y` of the trajectory through a point `y` of a set `S` invariant under the flow
 is tangent to `S`, since the trajectory stays in `S`. This applies to `W^u(a) ∩ W^s(b)`. -/
 theorem mem_mtangentConeAt_of_isInvariant {S : Set M} (hS : IsInvariant hX.flow S) (hy : y ∈ S) :
-    X y ∈ mtangentConeAt 𝓘(ℝ, E) S y := by
-  have h := ((hX.isMIntegralCurve_flow y).isMIntegralCurveAt 0).mem_mtangentConeAt (s := S)
-    (Filter.Eventually.of_forall fun t ↦ hS t hy)
-  rwa [Flow.map_zero_apply] at h
+    X y ∈ mtangentConeAt 𝓘(ℝ, E) S y :=
+  -- An adapted pseudo-gradient is adapted in the Morse–Bott sense, with the same flow.
+  hX.isBottAdaptedPseudoGradient.mem_mtangentConeAt_of_isInvariant
+    (by rwa [hX.isBottAdaptedPseudoGradient_flow]) hy
 
 /-- The velocity `X y` of the trajectory through a point `y` of `W^u(a) ∩ W^s(b)` is tangent to
 `W^u(a) ∩ W^s(b)`. -/
@@ -211,11 +212,20 @@ point is a rest point of the flow, and the constant orbit of `y` cannot have two
 -/
 theorem mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet (hab : a ≠ b)
     (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0 := fun h0 ↦ by
-  have h01 : (0 : ℝ) = 1 :=
-    Flow.orbit_injective_of_ne_of_mem_unstableSet_inter_stableSet hab hy
-      (by simp [hX.flow_apply_of_mfderiv_eq_zero h0])
-  exact zero_ne_one h01
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0 :=
+  -- This is the Morse–Bott statement for the disjoint pieces `{a}` and `{b}`.
+  hX.isBottAdaptedPseudoGradient.mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet
+    (Set.disjoint_singleton.2 hab) (by simpa [hX.isBottAdaptedPseudoGradient_flow] using hy)
+
+/-- **A trajectory between two different critical points is not stationary.** The flow moves every
+point `y` on a trajectory from a critical point `a` to a different critical point `b`. -/
+theorem exists_flow_ne (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
+    ∃ s, hX.flow s y ≠ y := by
+  refine ⟨1, fun h ↦ ?_⟩
+  -- `f` strictly decreases along the orbit, so `φ_1 y` and `φ_0 y = y` are different.
+  have h01 := hX.strictAnti_flow_of_mfderiv_ne_zero
+    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy) (zero_lt_one' ℝ)
+  simp only [h, Flow.map_zero_apply, lt_self_iff_false] at h01
 
 omit hX in
 /-- **Transverse unstable and stable manifolds meet in an embedded submanifold.** Let `X₀` and
@@ -237,14 +247,9 @@ theorem exists_unstableSet_inter_stableSet_chart (hX₀ : IsAdaptedPseudoGradien
     hX₀.exists_isSliceChart_unstableSet hf₀ (hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1) hy.1
   obtain ⟨L₂, q₂, -, hy₂, hq₂, h₂⟩ :=
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2) hy.2
-  exact exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hq₁ hq₂ h₁ h₂ hy₁
-    hy₂ htr
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
+  obtain ⟨q, hyq, hq, hs, -⟩ :=
+    exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq (by simp) hq₁ hq₂ h₁ h₂ hy₁ hy₂ htr
+  exact ⟨q, hyq, hq, hs⟩
 
 omit hX in
 /-- **The tangent space of a transverse intersection.** Let `X₀` and `X₁` be pseudo-gradients
@@ -264,14 +269,9 @@ theorem span_mtangentConeAt_unstableSet_inter_stableSet (hX₀ : IsAdaptedPseudo
     hX₀.exists_isSliceChart_unstableSet hf₀ (hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1) hy.1
   obtain ⟨L₂, q₂, -, hy₂, hq₂, h₂⟩ :=
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2) hy.2
-  exact span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hq₁ hq₂ h₁ h₂ hy₁
-    hy₂ htr
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
+  obtain ⟨-, -, -, -, hT⟩ :=
+    exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq (by simp) hq₁ hq₂ h₁ h₂ hy₁ hy₂ htr
+  exact hT
 
 omit hX in
 /-- **The intersection has dimension the index difference.** Let `X₀` and `X₁` be pseudo-gradients
@@ -497,6 +497,14 @@ theorem IsMorseSmale.manifoldMorseIndex_lt {hX : IsAdaptedPseudoGradient f X}
   hX.manifoldMorseIndex_lt_of_mem_unstableSet_inter_stableSet hf hab hne.some_mem
     (h.span_mtangentConeAt_sup_eq_top hne.some_mem)
 
+/-- **Under the Morse–Smale condition, no trajectory runs up in index**: for distinct critical
+points with `ind a ≤ ind b`, the unstable manifold of `a` misses the stable manifold of `b`. -/
+theorem IsMorseSmale.unstableSet_inter_stableSet_eq_empty {hX : IsAdaptedPseudoGradient f X}
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) (hab : a ≠ b)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f a ≤ manifoldMorseIndex 𝓘(ℝ, E) f b) :
+    hX.flow.unstableSet a ∩ hX.flow.stableSet b = ∅ :=
+  not_nonempty_iff_eq_empty.1 fun hne ↦ (h.manifoldMorseIndex_lt hf hab hne).not_ge hind
+
 section TransverseSets
 
 open Filter Topology
@@ -569,7 +577,7 @@ theorem eventually_eq_zero_of_flow_eq_of_isSliceChart (hX : IsAdaptedPseudoGradi
     exact hℓ
   -- Near `(0, y)` the orbit of a point meets the level of `g` through `y` at a unique time.
   have hv : CMDiff 1 (fun z ↦ (⟨z, X z⟩ : TangentBundle 𝓘(ℝ, E) M)) := hX.contMDiff.of_le (by simp)
-  have hT := mem_flowDomain_zero hv y
+  have hT := mem_flowDomain_zero (hv y)
   have hhit := eventually_eq_flowHittingTime_iff hv hT
     (by rw [flowOf_zero]; exact hgd.of_le (by simp)) (by rw [flowOf_zero]; exact hgv)
   rw [flowOf_zero] at hhit

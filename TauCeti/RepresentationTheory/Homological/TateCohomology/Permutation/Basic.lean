@@ -82,7 +82,7 @@ variable (R G X) in
 order of the stabilizer of its representative. Its kernel is the image of the norm. -/
 private def evalOut : (Rep.ofMulAction R G X).ρ.invariants →ₗ[R]
     ((ω : orbitRel.Quotient G X) → R ⧸ Ideal.span {(Nat.card (stabilizer G ω.out) : R)}) :=
-  LinearMap.pi fun ω ↦ Submodule.mkQ _ ∘ₗ Finsupp.lapply ω.out ∘ₗ
+  LinearMap.pi fun ω ↦ Submodule.mkQ _ ∘ₗ FunLike.evalLinearMap R (X →₀ R) ω.out ∘ₗ
     (coeffLinearEquiv R).toLinearMap ∘ₗ Submodule.subtype _
 
 private theorem evalOut_apply (v : (Rep.ofMulAction R G X).ρ.invariants)
@@ -148,7 +148,7 @@ private theorem ker_evalOut [Finite X] :
     choose s hs using h
     refine ⟨∑ ω, single ω.out (s ω), eq_of_coeff_out_eq_of_forall_ofMulAction_eq
       (fun g ↦ self_norm_apply (ofMulAction R G X) g _) hv fun ω ↦ ?_⟩
-    rw [map_sum, coeff_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single ω,
+    rw [map_sum, coeff_sum, sum_apply, Finset.sum_eq_single ω,
       coeff_norm_ofMulAction_single_self, nsmul_eq_mul, Submodule.subtype_apply, hs]
     · intro ω' _ hω'
       exact coeff_norm_ofMulAction_single_of_notMem_orbit
@@ -217,7 +217,6 @@ stabilizer. -/
 theorem herbrandQuotient_ofMulAction_of_isPretransitive {G X : Type} [Group G] [Fintype G]
     [MulAction G X] [IsPretransitive G X] (x : X) :
     herbrandQuotient (Rep.ofMulAction ℤ G X) = Nat.card (stabilizer G x) := by
-  have := (pretransitive_iff_subsingleton_quotient G X).1 ‹_›
   have := Fintype.ofSubsingleton (Quotient.mk (orbitRel G X) x)
   rw [herbrandQuotient_ofMulAction, Fintype.prod_subsingleton _ (Quotient.mk (orbitRel G X) x),
     Nat.card_congr
@@ -272,8 +271,6 @@ theorem herbrandQuotient_ofMulAction_sigma_of_isPretransitive {G ι : Type} {X :
     [∀ i, IsPretransitive G (X i)] (x : ∀ i, X i) :
     herbrandQuotient (Rep.ofMulAction ℤ G (Σ i, X i)) =
       ∏ i, (Nat.card (stabilizer G (x i)) : ℚ) := by
-  let : ∀ i, Subsingleton (orbitRel.Quotient G (X i)) :=
-    fun i ↦ (pretransitive_iff_subsingleton_quotient G (X i)).1 inferInstance
   let : ∀ i, Fintype (orbitRel.Quotient G (X i)) :=
     fun i ↦ Fintype.ofSubsingleton (Quotient.mk'' (x i))
   rw [herbrandQuotient_ofMulAction_sigma]

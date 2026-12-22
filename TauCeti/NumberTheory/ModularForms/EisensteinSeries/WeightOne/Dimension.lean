@@ -13,11 +13,13 @@ import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Bounds
 import TauCeti.NumberTheory.ModularForms.CharacterDecomp
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
+import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm.Gamma1Four
 import TauCeti.NumberTheory.ModularForms.Cusps.Weight.One
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.ConstantTerm
 import TauCeti.NumberTheory.ModularForms.Parity
 import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 
 /-!
 # The weight-one cusp–Eisenstein decomposition with nebentypus
@@ -238,14 +240,13 @@ private theorem separator_profile_of_not_dvd [NeZero v] {s t : ℕ} (hs : s ≠ 
   have hwp : t.factorization p ≤ w.factorization p := by
     have := congrArg (fun n ↦ n.factorization p) hw
     simp only [Nat.factorization_mul (mul_ne_zero hpp.ne_zero hD0) hw0,
-      Nat.factorization_mul hpp.ne_zero hD0, Finsupp.add_apply, hpp.factorization_self,
+      Nat.factorization_mul hpp.ne_zero hD0, add_apply, hpp.factorization_self,
       Nat.factorization_eq_zero_of_not_dvd hpD'] at this
     omega
   have hgcd : (t * v).gcd (v * w * p) = (t * v).gcd (v * w) := by
-    refine Nat.gcd_mul_prime_eq_of_factorization_le hpp (mul_ne_zero ht (NeZero.ne v))
-      (mul_ne_zero (NeZero.ne v) hw0) ?_
+    refine Nat.gcd_mul_prime_eq_of_factorization_le hpp (mul_ne_zero ht (NeZero.ne v)) ?_
     rw [Nat.factorization_mul ht (NeZero.ne v), Nat.factorization_mul (NeZero.ne v) hw0]
-    simp only [Finsupp.add_apply]
+    simp only [add_apply]
     omega
   rw [hw', hw'', ← mul_assoc, profile_mul ψ φ hgcd]
   ring
@@ -605,10 +606,8 @@ private theorem two_mul_finrank_le_card_of_disjoint
     simpa using TauCeti.ModularForm.two_mul_finrank_le_natCard_of_disjoint (Gamma1 4)
       ![1, ModularGroup.S]
       (fun γ ↦ (cuspOrbitOfSL2Z_Gamma1_four γ).elim (fun h ↦ .inl ⟨0, h⟩) fun h ↦
-        h.elim (fun h ↦ .inl ⟨1, h⟩) fun h ↦ .inr fun f ↦
-          constantTermAt_eq_zero_of_odd
-            (Subgroup.mem_map_of_mem _ (mul_neg_T_mul_inv_mem_Gamma1_four h))
-            (by simp [ModularGroup.coe_T]) (by simp [ModularGroup.coe_T]) odd_one f) hV
+        h.elim (fun h ↦ .inl ⟨1, h⟩) fun h ↦
+          .inr (constantTermAt_eq_zero_of_odd_of_Gamma1_four h odd_one)) hV
 
 /-- **The weight-one Eisenstein series span a complement of the cusp forms** in `M₁(Γ₁(N))`. -/
 theorem isCompl_span_range_weightOneForm_cuspFormSubmodule :

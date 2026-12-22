@@ -40,9 +40,18 @@ the inclusion `M ⋉ U ⥤ M ⋉ X` keeping every label; it is fully faithful, s
 full subcategory of `M ⋉ X` on the points of `U`. When `U` is open, this is the restriction of a
 topological action groupoid to a saturated open set of objects.
 
+Finally, let a group `G` act on `M` and on `N`, and let `σ : X → M` and `τ : X → N` be two maps
+from the same type `X`. The pullbacks of `G ⋉ M` along `σ` and of `G ⋉ N` along `τ` both have the
+points of `X` as objects, with arrows from `x` to `y` the labels `g` with `g • σ x = σ y`,
+respectively `g • τ x = τ y`. When the first condition implies the second, keeping the objects and
+the labels is a prefunctor between them
+(`CategoryTheory.InducedCategory.actionCategoryPrefunctor`). For families of slices it compares
+two slice presentations of the same orbit space.
+
 ## Main declarations
 
 * `CategoryTheory.ActionCategory.map`: the functor induced by an equivariant map.
+* `CategoryTheory.ActionCategory.map_congr`: it depends only on the homomorphism and the map.
 * `CategoryTheory.ActionCategory.map_id`, `CategoryTheory.ActionCategory.map_comp`: it preserves
   identities and composites.
 * `CategoryTheory.ActionCategory.faithful_map_iff`, `CategoryTheory.ActionCategory.faithful_map`:
@@ -50,8 +59,16 @@ topological action groupoid to a saturated open set of objects.
   in particular along an injective homomorphism.
 * `CategoryTheory.ActionCategory.full_map_iff`: it is full exactly when arrows between image
   points lift.
+* `CategoryTheory.ActionCategory.map_obj_injective`,
+  `CategoryTheory.ActionCategory.mapTotal_map_injective`: it is injective on objects for an
+  injective map, and on arrows when the homomorphism is injective too.
+* `CategoryTheory.ActionCategory.range_map_obj`, `CategoryTheory.ActionCategory.range_mapTotal_map`:
+  its objects are the image points, and its arrows the arrows with label in the image of the
+  homomorphism and source an image point.
 * `CategoryTheory.ActionCategory.essSurj_map_iff`: for a group action on the target, it is
   essentially surjective exactly when every point lies in the orbit of an image point.
+* `CategoryTheory.ActionCategory.mapEquivalence`: mutually inverse equivariant maps for the same
+  monoid induce inverse functors preserving labels.
 * `CategoryTheory.ActionCategory.restrict`: the full inclusion of the action category on an
   invariant subset.
 * `CategoryTheory.ActionCategory.restrictLift`: a functor whose objects lie in the invariant subset
@@ -66,6 +83,8 @@ topological action groupoid to a saturated open set of objects.
 * `CategoryTheory.ActionCategory.range_inclusion_obj`: its objects are the points of the subset.
 * `CategoryTheory.ActionCategory.range_inclusion_total`: for a slice, its arrows are the arrows
   with source and target in the subset.
+* `CategoryTheory.InducedCategory.actionCategoryPrefunctor`: the prefunctor between the pullbacks
+  of two action categories along maps from the same objects that keeps the labels.
 
 ## References
 
@@ -92,6 +111,12 @@ def map (φ : M →* N) (f : X →ₑ[φ] Y) : ActionCategory M X ⥤ ActionCate
     ((map_smulₛₗ f g.hom a.back).symm.trans (congrArg f g.map_val))
   map_id _ := Functor.Elements.hom_ext (map_one φ)
   map_comp g g' := Functor.Elements.hom_ext (map_mul φ g'.hom g.hom)
+
+/-- Equal homomorphisms and equal equivariant maps induce equal functors. -/
+theorem map_congr {φ φ' : M →* N} {f : X →ₑ[φ] Y} {f' : X →ₑ[φ'] Y} (hφ : φ = φ')
+    (hf : ∀ x, f x = f' x) : map φ f = map φ' f' := by
+  subst hφ
+  rw [MulActionHom.ext hf]
 
 variable (φ : M →* N) (f : X →ₑ[φ] Y)
 
@@ -167,6 +192,54 @@ theorem full_map_of_injective [MulAction M Y] (f : X →[M] Y)
     (hf : Function.Injective f) : (map (MonoidHom.id M) f).Full :=
   (full_map_iff _ _).2 fun x _ m h ↦ ⟨m, rfl, hf ((map_smul f m x).trans h)⟩
 
+/-- The functor induced by an injective equivariant map is injective on objects. -/
+theorem map_obj_injective (hf : Function.Injective f) : Function.Injective (map φ f).obj := by
+  intro a b h
+  have h' := congrArg ActionCategory.back h
+  rw [back_map_obj, back_map_obj] at h'
+  rw [← back_coe a, ← back_coe b, hf h']
+
+/-- The objects in the image of the functor induced by an equivariant map are the points in the
+image of the map. -/
+theorem range_map_obj : Set.range (map φ f).obj = {c | c.back ∈ Set.range f} := by
+  ext c
+  refine ⟨?_, fun ⟨x, hx⟩ ↦ ⟨objEquiv M X x, ?_⟩⟩
+  · rintro ⟨a, rfl⟩
+    exact ⟨a.back, (back_map_obj φ f a).symm⟩
+  · rw [map_obj, hx]
+    exact back_coe c
+
+/-- In label-source coordinates, the functor induced by an equivariant map sends an arrow to the
+image of its label under the homomorphism and the image of its source under the map. -/
+theorem totalEquiv_mapTotal_map (a : Quiver.Total (ActionCategory M X)) :
+    totalEquiv N Y ((map φ f).toPrefunctor.mapTotal a) = (φ a.hom.hom, f a.left.back) := by
+  simp only [totalEquiv_apply, Prefunctor.mapTotal_hom, Prefunctor.mapTotal_left,
+    Functor.toPrefunctor_map, Functor.toPrefunctor_obj, map_map_hom, back_map_obj]
+
+/-- The functor induced by an injective equivariant map along an injective homomorphism is
+injective on arrows. -/
+theorem mapTotal_map_injective (hφ : Function.Injective φ) (hf : Function.Injective f) :
+    Function.Injective (map φ f).toPrefunctor.mapTotal := by
+  intro a b h
+  have h' := congrArg (totalEquiv N Y) h
+  rw [totalEquiv_mapTotal_map, totalEquiv_mapTotal_map, Prod.mk.injEq] at h'
+  apply (totalEquiv M X).injective
+  rw [totalEquiv_apply, totalEquiv_apply, hφ h'.1, hf h'.2]
+
+/-- The arrows in the image of the functor induced by an equivariant map are the arrows whose
+label lies in the image of the homomorphism and whose source lies in the image of the map. -/
+theorem range_mapTotal_map : Set.range (map φ f).toPrefunctor.mapTotal =
+    {a | a.hom.hom ∈ Set.range φ ∧ a.left.back ∈ Set.range f} := by
+  ext a
+  constructor
+  · rintro ⟨b, rfl⟩
+    have hb := totalEquiv_mapTotal_map φ f b
+    rw [totalEquiv_apply, Prod.mk.injEq] at hb
+    exact ⟨⟨b.hom.hom, hb.1.symm⟩, ⟨b.left.back, hb.2.symm⟩⟩
+  · rintro ⟨⟨m, hm⟩, ⟨x, hx⟩⟩
+    refine ⟨(totalEquiv M X).symm (m, x), (totalEquiv N Y).injective ?_⟩
+    rw [mapTotal_totalEquiv_symm, Equiv.apply_symm_apply, totalEquiv_apply, hm, hx]
+
 /-- The functor induced by an equivariant map to an action of a group is essentially surjective
 exactly when every point of the target lies in the orbit of the image of some point. -/
 theorem essSurj_map_iff {H : Type*} [Group H] [MulAction H Y] (ψ : M →* H) (g : X →ₑ[ψ] Y) :
@@ -182,6 +255,64 @@ theorem essSurj_map_iff {H : Type*} [Group H] [MulAction H Y] (ψ : M →* H) (g
     obtain ⟨y, rfl⟩ := (objEquiv H Y).surjective b
     obtain ⟨x, hx⟩ := h y
     exact ⟨objEquiv M X x, by rw [map_obj]; exact isIsomorphic_iff_orbitRel.mpr hx⟩
+
+/-- An equivariant map and its inverse give an equivalence of action categories.
+Both functors keep the arrow labels. -/
+def mapEquivalence [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
+    ActionCategory M X ≌ ActionCategory M Y := by
+  -- X and Y can lie in different universes, whereas Elements.equivalenceOfIso
+  -- requires both actions to take values in the same category of types.
+  let d' := e.inverse d hd he
+  refine ⟨map (MonoidHom.id M) e, map (MonoidHom.id M) d',
+    NatIso.ofComponents (fun a ↦ Functor.Elements.isoMk (Iso.refl _)
+      ((one_smul M a.back).trans (hd a.back).symm)) ?_,
+    NatIso.ofComponents (fun b ↦ Functor.Elements.isoMk (Iso.refl _)
+      ((one_smul M (e (d b.back))).trans (he b.back))) ?_, ?_⟩
+  · intro a b f
+    exact Functor.Elements.hom_ext ((one_mul f.hom).trans (mul_one f.hom).symm)
+  · intro a b f
+    exact Functor.Elements.hom_ext ((one_mul f.hom).trans (mul_one f.hom).symm)
+  · intro a
+    exact Functor.Elements.hom_ext (one_mul (1 : M))
+
+/-- The forward functor is the map induced by the equivariant map. -/
+@[simp]
+theorem mapEquivalence_functor [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
+    (mapEquivalence e d hd he).functor = map (MonoidHom.id M) e :=
+  (rfl)
+
+/-- The inverse functor is the map induced by the inverse equivariant map. -/
+@[simp]
+theorem mapEquivalence_inverse [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
+    (mapEquivalence e d hd he).inverse = map (MonoidHom.id M) (e.inverse d hd he) :=
+  (rfl)
+
+@[simp]
+theorem mapEquivalence_unit_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M X) :
+    ((mapEquivalence e d hd he).unit.app a).hom = (1 : M) :=
+  (rfl)
+
+@[simp]
+theorem mapEquivalence_unitInv_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M X) :
+    ((mapEquivalence e d hd he).unitInv.app a).hom = (1 : M) :=
+  (rfl)
+
+@[simp]
+theorem mapEquivalence_counit_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M Y) :
+    ((mapEquivalence e d hd he).counit.app a).hom = (1 : M) :=
+  (rfl)
+
+@[simp]
+theorem mapEquivalence_counitInv_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M Y) :
+    ((mapEquivalence e d hd he).counitInv.app a).hom = (1 : M) :=
+  (rfl)
 
 section SingleObj
 
@@ -316,15 +447,18 @@ instance faithful_inclusion : (inclusion S).Faithful :=
   faithful_map _ _ H.subtype_injective
 
 /-- The inclusion is injective on objects. -/
-theorem inclusion_obj_injective : Function.Injective (inclusion S).obj := fun _ _ h =>
-  (objEquiv H S).symm.injective (Subtype.ext (congrArg ActionCategory.back h))
+theorem inclusion_obj_injective : Function.Injective (inclusion S).obj := by
+  rw [inclusion_eq_map]
+  exact map_obj_injective _ _ Subtype.val_injective
 
 /-- The objects in the image of the inclusion are exactly the points of the invariant subset. -/
 theorem range_inclusion_obj : Set.range (inclusion S).obj = {a | a.back ∈ S} := by
-  ext a
-  refine ⟨?_, fun ha => ⟨objEquiv H S ⟨a.back, ha⟩, back_coe a⟩⟩
-  rintro ⟨b, rfl⟩
-  exact b.back.property
+  -- Mathlib has no `coe_mk` lemma for `MulActionHom`; the coercion of the structure literal is
+  -- its `toFun` field.
+  have hval : ⇑({ toFun := Subtype.val, map_smul' := fun _ _ => rfl } : S →ₑ[H.subtype] X) =
+      Subtype.val := rfl
+  rw [inclusion_eq_map, range_map_obj, hval, Subtype.range_coe_subtype]
+  simp only [Set.mem_ofPred_eq]
 
 /-- The inclusion of the action category of a subgroup `H` on an invariant subset `S` is full
 exactly when `S` is a slice for `H`: every element of `G` carrying a point of `S` into `S`
@@ -395,3 +529,42 @@ theorem exists_functor_of_sections {U : Set C} [MulAction M U] {σ : M → C →
 end OfSections
 
 end CategoryTheory.ActionCategory
+
+namespace CategoryTheory.InducedCategory
+
+section Prefunctor
+
+variable {G M N X : Type*} [Group G] [MulAction G M] [MulAction G N] {σ : X → M} {τ : X → N}
+
+/-- The prefunctor from the pullback of `G ⋉ M` along `σ` to the pullback of `G ⋉ N` along `τ`
+that is the identity on the common objects `X` and keeps the label of every arrow. It exists when
+every `g` with `g • σ x = σ y` also satisfies `g • τ x = τ y`. -/
+def actionCategoryPrefunctor (h : ∀ (g : G) (x y : X), g • σ x = σ y → g • τ x = τ y) :
+    InducedCategory (ActionCategory G M) (fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ⥤q
+      InducedCategory (ActionCategory G N) (fun x : X ↦ ActionCategory.objEquiv G N (τ x)) where
+  obj x := x
+  map {x y} a :=
+    InducedCategory.homMk
+      (Functor.Elements.homMk a.hom.hom (h _ x y (ActionCategory.hom_smul a.hom)))
+
+variable (h : ∀ (g : G) (x y : X), g • σ x = σ y → g • τ x = τ y)
+
+/-- The prefunctor is the identity on objects. -/
+@[simp]
+theorem actionCategoryPrefunctor_obj (x : X) : (actionCategoryPrefunctor h).obj x = x :=
+  (rfl)
+
+/-- The object map of the prefunctor is the identity of `X`. -/
+theorem actionCategoryPrefunctor_obj_eq_id : (actionCategoryPrefunctor h).obj = id :=
+  funext (actionCategoryPrefunctor_obj h)
+
+/-- The prefunctor keeps the label of every arrow. -/
+@[simp]
+theorem actionCategoryPrefunctor_map_hom_hom {x y : InducedCategory (ActionCategory G M)
+    (fun x : X ↦ ActionCategory.objEquiv G M (σ x))} (a : x ⟶ y) :
+    ((actionCategoryPrefunctor h).map a).hom.hom = a.hom.hom :=
+  (rfl)
+
+end Prefunctor
+
+end CategoryTheory.InducedCategory

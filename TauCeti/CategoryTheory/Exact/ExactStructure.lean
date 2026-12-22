@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.CategoryTheory.Limits.Shapes.RegularMono
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
+public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 
 /-!
 # Exact structures
@@ -77,6 +78,13 @@ structure ConflationClass (C : Type u) [Category.{v} C] [Preadditive C] where
 attribute [instance] ConflationClass.isClosedUnderIsomorphisms
 
 namespace ConflationClass
+
+/-- Every conflation is short exact when the category has a zero object. -/
+theorem shortExact_of_conflation [HasZeroObject C] (E : ConflationClass C)
+    {S : ShortComplex C} (hS : E.Conflation S) : S.ShortExact := by
+  have hk := E.isKernelCokernelPair S hS
+  let := hk.hasHomology
+  exact hk.shortExact
 
 /-- Two conflation classes are equal when they distinguish the same short complexes. -/
 @[ext]
@@ -156,6 +164,14 @@ theorem conflation_of_iso (E : ConflationClass C) {S T : ShortComplex C} (e : S 
 theorem conflation_iff_of_iso (E : ConflationClass C) {S T : ShortComplex C} (e : S ≅ T) :
     E.Conflation S ↔ E.Conflation T :=
   E.Conflation.prop_iff_of_iso e
+
+/-- A conflation stays a conflation when its two maps are replaced by equal maps. -/
+theorem conflation_mk_of_eq (E : ConflationClass C) {X₁ X₂ X₃ : C} {f f' : X₁ ⟶ X₂}
+    {g g' : X₂ ⟶ X₃} {w : f ≫ g = 0} {w' : f' ≫ g' = 0}
+    (hS : E.Conflation (ShortComplex.mk f g w)) (hf : f = f') (hg : g = g') :
+    E.Conflation (ShortComplex.mk f' g' w') := by
+  subst hf hg
+  exact hS
 
 /-- Precomposing the inflation of a conflation with an isomorphism onto its first object gives a
 conflation. -/
@@ -299,6 +315,17 @@ abbrev IsDeflation (E : ExactStructure C) {Y Z : C} (p : Y ⟶ Z) : Prop :=
 /-- E0, as the statement that the inflations contain the identities. -/
 instance (E : ExactStructure C) : E.inflations.ContainsIdentities where
   id_mem := E.isInflation_id
+
+open scoped ZeroObject in
+/-- Every exact structure contains a zero conflation, by its identity inflation axiom. -/
+instance conflation_containsZero (E : ExactStructure C) : E.Conflation.ContainsZero where
+  exists_zero := by
+    obtain ⟨Z, p, w, hS⟩ := E.isInflation_id (0 : C)
+    let _ : Epi p := (E.isKernelCokernelPair _ hS).epi_g
+    have hZ := (isZero_zero C).of_epi p
+    refine ⟨_, (IsZero.iff_id_eq_zero _).mpr ?_, hS⟩
+    exact ShortComplex.hom_ext _ _
+      ((isZero_zero C).eq_of_src _ _) ((isZero_zero C).eq_of_src _ _) (hZ.eq_of_src _ _)
 
 /-- E0op, as the statement that the deflations contain the identities. -/
 instance (E : ExactStructure C) : E.deflations.ContainsIdentities where

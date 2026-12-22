@@ -12,7 +12,7 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Basic
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 
@@ -71,9 +71,13 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 
 * `TauCeti.completedGroupAlgebra.ext`, `TauCeti.completedGroupAlgebra.proj_surjective`: the
   inverse-limit description.
+* `TauCeti.completedGroupAlgebra.surjective_of_isClosed_of_exists_proj_eq`: a map from a compact
+  space into `R[[Γ]]` that hits every element at every level through closed sets is surjective.
 * `TauCeti.completedGroupAlgebra.proj_lift`, `TauCeti.completedGroupAlgebra.algHom_ext`: the
   universal property, an algebra homomorphism into `R[[Γ]]` is determined by its compositions
   with the projections and `lift` has the prescribed ones.
+* `TauCeti.completedGroupAlgebra.mapRingHom_comp_proj_surjective`: reducing the coefficients
+  along a surjection `R → S` and projecting to a level gives a surjection `R[[Γ]] → S[Γ ⧸ U]`.
 * `TauCeti.completedGroupAlgebra.proj_of`: a group element projects to the corresponding basis
   element of the quotient group algebra.
 * `TauCeti.completedGroupAlgebra.isUnit_iff_forall_isUnit_proj`: an element is a unit exactly
@@ -83,9 +87,15 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
   inverse-limit topology, and the compatible families form a closed subset of the product.
 * `TauCeti.completedGroupAlgebra.continuous_of`: the group elements depend continuously on the
   group element.
+* `TauCeti.completedGroupAlgebra.mem_closure_of_forall_exists_proj_eq`: an element lies in the
+  closure of a set that meets it at every level.
 * `TauCeti.completedGroupAlgebra.exists_mem_span_range_of_proj_eq`,
   `TauCeti.completedGroupAlgebra.dense_span_range_of`: every element agrees at any given level
   with an `R`-linear combination of group elements, so the span of the group elements is dense.
+* `TauCeti.completedGroupAlgebra.linearMap_ext_of_continuous`,
+  `TauCeti.completedGroupAlgebra.algHom_ext_of_continuous`: continuous linear maps and continuous
+  algebra homomorphisms out of `R[[Γ]]` into a Hausdorff space agree once they agree on the group
+  elements.
 * `TauCeti.completedGroupAlgebra.isUniformInducing_coeffFamily`: over a uniform coefficient ring,
   the uniformity of the completed group algebra is the one induced along the coefficient map,
   and the algebra is a uniform additive group when `R` is.
@@ -186,6 +196,25 @@ level are equal. -/
 theorem ext {x y : completedGroupAlgebra R Γ} (h : ∀ U, proj R Γ U x = proj R Γ U y) : x = y :=
   Subtype.ext (funext h)
 
+/-- **Surjectivity by compactness.** A map `F` from a compact space into `R[[Γ]]` is surjective
+when, for every target `y` and every level `V`, the points whose image agrees with `y` at the
+level `V` form a nonempty closed set. -/
+theorem surjective_of_isClosed_of_exists_proj_eq {X : Type*} [TopologicalSpace X]
+    [CompactSpace X] {F : X → completedGroupAlgebra R Γ}
+    (hclosed : ∀ y (V : OpenNormalSubgroup Γ), IsClosed {x | proj R Γ V (F x) = proj R Γ V y})
+    (hne : ∀ y (V : OpenNormalSubgroup Γ), ∃ x, proj R Γ V (F x) = proj R Γ V y) :
+    Function.Surjective F := fun y ↦ by
+  -- The sets decrease along the levels, so compactness gives a point in all of them.
+  have hmono : ∀ ⦃V W : OpenNormalSubgroup Γ⦄, V ≤ W →
+      {x | proj R Γ V (F x) = proj R Γ V y} ⊆ {x | proj R Γ W (F x) = proj R Γ W y} :=
+    fun V W hVW x hx ↦ by
+      rw [Set.mem_ofPred_eq] at hx ⊢
+      rw [← mapDomain_mapOfLE_proj hVW, hx, mapDomain_mapOfLE_proj]
+  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed _
+    (directed_of_isDirected_ge fun _ _ hVW ↦ hmono hVW) (hne y)
+    (fun V ↦ (hclosed y V).isCompact) (hclosed y)
+  exact ⟨x, ext fun V ↦ Set.mem_iInter.mp hx V⟩
+
 variable (R Γ)
 
 /-- The element of the completed group algebra with a prescribed compatible family of
@@ -284,6 +313,17 @@ theorem proj_surjective (U : OpenNormalSubgroup Γ) : Function.Surjective (proj 
     exact ⟨r • x', map_smul _ _ _⟩
 
 variable {R Γ} in
+/-- **The reduction to a finite level is surjective.** For a surjection `φ : R →+* S` of
+coefficient rings, reducing the coefficients of `R[[Γ]]` along `φ` and projecting to the level of
+an open normal subgroup `U` gives a surjective ring homomorphism `R[[Γ]] → S[Γ ⧸ U]`. -/
+theorem mapRingHom_comp_proj_surjective {S : Type*} [Semiring S] {φ : R →+* S}
+    (hφ : Function.Surjective φ) (U : OpenNormalSubgroup Γ) :
+    Function.Surjective
+      ((MonoidAlgebra.mapRingHom (Γ ⧸ U.toSubgroup) φ).comp (proj R Γ U).toRingHom) := by
+  simpa [MonoidAlgebra.coe_mapRingHom] using
+    (MonoidAlgebra.map_surjective φ.toAddMonoidHom hφ).comp (proj_surjective R Γ U)
+
+variable {R Γ} in
 /-- An element of the completed group algebra is a unit exactly when each of its projections
 onto the levels `R[Γ ⧸ U]` is a unit. -/
 theorem isUnit_iff_forall_isUnit_proj {x : completedGroupAlgebra R Γ} :
@@ -349,7 +389,7 @@ instance [NoZeroDivisors R] : NoZeroSMulDivisors R (completedGroupAlgebra R Γ) 
       (Finsupp.ext fun g ↦ ?_)
     have hg := congrArg (fun z ↦ (proj R Γ U z).coeff g) h
     simp only [map_smul, MonoidAlgebra.coeff_smul_apply, smul_eq_mul, map_zero,
-      MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hg
+      MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hg
     simpa using (mul_eq_zero.mp hg).resolve_left hr
 
 /-- The completed group algebra of a commutative group is commutative. -/
@@ -405,7 +445,7 @@ noncomputable def coeffFamily :
   toFun x U := ⇑(proj R Γ U x).coeff
   map_zero' := funext fun U ↦ by simp
   map_add' x y := funext fun U ↦ by
-    simp only [Pi.add_apply, map_add, MonoidAlgebra.coeff_add, Finsupp.coe_add]
+    simp only [Pi.add_apply, map_add, MonoidAlgebra.coeff_add, FunLike.coe_add]
 
 /-- The coefficients of an element at a quotient are those of its projection. -/
 @[simp]
@@ -478,17 +518,20 @@ theorem continuous_of [SeparatelyContinuousMul Γ] : Continuous (of R Γ) := by
 
 /-! ### Density of the group elements -/
 
-/-- **The group elements span a dense subspace.** The `R`-span of the group elements is dense in
-the completed group algebra. -/
-theorem dense_span_range_of :
-    Dense (Submodule.span R (Set.range (of R Γ)) : Set (completedGroupAlgebra R Γ)) := by
+/-- **Closure in the inverse-limit topology.** An element `x` of `R[[Γ]]` lies in the closure of
+a set `s` as soon as, at every level `V`, some element of `s` has the same projection as `x`. -/
+theorem mem_closure_of_forall_exists_proj_eq {s : Set (completedGroupAlgebra R Γ)}
+    {x : completedGroupAlgebra R Γ}
+    (h : ∀ V : OpenNormalSubgroup Γ, ∃ y ∈ s, proj R Γ V y = proj R Γ V x) : x ∈ closure s := by
   classical
-  refine (isInducing_coeffFamily R Γ).dense_iff.mpr fun x ↦ mem_closure_iff_nhds.mpr fun t ht ↦ ?_
+  rw [(isInducing_coeffFamily R Γ).closure_eq_preimage_closure_image, Set.mem_preimage,
+    mem_closure_iff_nhds]
+  intro t ht
   rw [nhds_pi, Filter.mem_pi'] at ht
-  obtain ⟨I, s, hs, hst⟩ := ht
+  obtain ⟨I, u, hu, hut⟩ := ht
   -- A level `V` below every level in the finite set `I`.
   obtain ⟨V, hV⟩ : ∃ V : OpenNormalSubgroup Γ, ∀ U ∈ I, V ≤ U := by
-    clear hst
+    clear hut
     induction I using Finset.induction_on with
     | empty => exact ⟨⊤, by simp⟩
     | insert U I _ ih =>
@@ -496,12 +539,39 @@ theorem dense_span_range_of :
       exact ⟨V ⊓ U, by
         simp only [Finset.mem_insert, forall_eq_or_imp]
         exact ⟨inf_le_right, fun W hW ↦ inf_le_left.trans (hV W hW)⟩⟩
-  obtain ⟨y, hy, hyx⟩ := exists_mem_span_range_of_proj_eq R Γ x V
-  refine ⟨coeffFamily R Γ y, hst fun U hU ↦ ?_, Set.mem_image_of_mem _ hy⟩
+  obtain ⟨y, hy, hyx⟩ := h V
+  refine ⟨coeffFamily R Γ y, hut fun U hU ↦ ?_, Set.mem_image_of_mem _ hy⟩
   have : proj R Γ U y = proj R Γ U x := by
     rw [← mapDomain_mapOfLE_proj (hV U hU) y, hyx, mapDomain_mapOfLE_proj]
   rw [coeffFamily_apply, this, ← coeffFamily_apply]
-  exact mem_of_mem_nhds (hs U)
+  exact mem_of_mem_nhds (hu U)
+
+/-- **The group elements span a dense subspace.** The `R`-span of the group elements is dense in
+the completed group algebra. -/
+theorem dense_span_range_of :
+    Dense (Submodule.span R (Set.range (of R Γ)) : Set (completedGroupAlgebra R Γ)) :=
+  fun x ↦ mem_closure_of_forall_exists_proj_eq R Γ (exists_mem_span_range_of_proj_eq R Γ x)
+
+variable {R Γ}
+
+/-- **Continuous linear maps out of `R[[Γ]]` are determined by the group elements.** Two
+continuous `R`-linear maps from the completed group algebra to a Hausdorff module agree once they
+agree on every group element, since the group elements span a dense submodule. -/
+theorem linearMap_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [T2Space M] {f g : completedGroupAlgebra R Γ →ₗ[R] M} (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ γ : Γ, f (of R Γ γ) = g (of R Γ γ)) : f = g :=
+  LinearMap.coe_injective <| hf.ext_on (dense_span_range_of R Γ) hg <|
+    LinearMap.eqOn_span' (Set.forall_mem_range.2 h)
+
+/-- **Continuous algebra homomorphisms out of `R[[Γ]]` are determined by the group elements.**
+Two continuous `R`-algebra homomorphisms from the completed group algebra to a Hausdorff
+`R`-algebra agree once they agree on every group element. -/
+theorem algHom_ext_of_continuous {A : Type*} [Semiring A] [Algebra R A] [TopologicalSpace A]
+    [T2Space A] {f g : completedGroupAlgebra R Γ →ₐ[R] A} (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ γ : Γ, f (of R Γ γ) = g (of R Γ γ)) : f = g :=
+  AlgHom.toLinearMap_injective (linearMap_ext_of_continuous hf hg h)
+
+variable (R Γ)
 
 section FiniteQuotients
 
@@ -563,7 +633,7 @@ theorem isClosedEmbedding_coeffFamily [T2Space R] [ContinuousAdd R] :
   refine isClosed_eq (continuous_pi fun b ↦ ?_) (continuous_apply V)
   -- Each coefficient of the image is the finite sum of the coefficients over the fibre.
   simp only [Finsupp.equivFunOnFinite_symm_eq_sum, Finsupp.mapDomain_finsetSum,
-    Finsupp.mapDomain_single, Finsupp.finsetSum_apply, Finsupp.single_apply]
+    Finsupp.mapDomain_single, sum_apply, Finsupp.single_apply]
   exact continuous_finsetSum _ fun a _ ↦ by
     split_ifs
     · exact (continuous_apply a).comp (continuous_apply U)

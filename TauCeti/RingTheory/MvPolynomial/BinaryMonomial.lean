@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+public import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Binary monomials
@@ -19,11 +20,16 @@ standard vectors `TauCeti.polynomialAction` scales `x ^ (d - i) * y ^ i` by
 ## Main definitions
 
 * `TauCeti.polynomialMonomial`: the binary monomial `x ^ (d - i) * y ^ i`, zero for `i > d`.
+* `TauCeti.binaryFormMonomialBasis R w`: the monomial basis `Xʲ Yʷ⁻ʲ`, `0 ≤ j ≤ w`.
+* `TauCeti.binaryFormCoeffEquiv R w`: the coordinates of a binary form at the binary monomials
+  `x ^ (w - i) * y ^ i`, as an isomorphism with `Fin (w + 1) → R`.
 
 ## Main results
 
 * `TauCeti.coeff_polynomialMonomial`: the binary monomial has coefficient `1` at the exponent
   `(d - i, i)` when `i ≤ d`, and `0` elsewhere.
+* `TauCeti.sum_coeff_smul_polynomialMonomial`: a form of degree `d` is the combination of the
+  binary monomials with its coefficients.
 * `TauCeti.polynomialAction_diagonal_polynomialMonomial`: the binary monomial has weight
   `(d - i, i)`.
 
@@ -106,7 +112,7 @@ theorem coeff_polynomialMonomial (s : Fin 2 →₀ ℕ) :
     (polynomialMonomial R d i).coeff s =
       if i ≤ d ∧ Finsupp.single 0 (d - i) + Finsupp.single 1 i = s then 1 else 0 := by
   by_cases h : i ≤ d
-  · simp [polynomialMonomial_eq_monomial h, coeff_monomial, h]
+  · simp [polynomialMonomial_eq_monomial h, coeff_monomial, h, eq_comm]
   · simp [polynomialMonomial_of_lt (not_le.mp h), h]
 
 /-- For `i ≤ d`, the binary monomial `e_i^d` has coefficient `1` at the exponent `(d - i, i)`. -/
@@ -121,6 +127,22 @@ theorem coeff_polynomialMonomial_of_ne {s : Fin 2 →₀ ℕ}
   rw [coeff_polynomialMonomial, ite_eq_right_iff]
   exact fun h ↦ (hs h.2.symm).elim
 
+/-- **A form is the combination of the binary monomials with its coefficients**: a homogeneous
+polynomial `f` of degree `d` in two variables is `∑_{i ≤ d} f_(d - i, i) e_i^d`, where
+`f_(d - i, i)` is its coefficient at the exponent `(d - i, i)`. -/
+theorem sum_coeff_smul_polynomialMonomial {f : MvPolynomial (Fin 2) R} (hf : f.IsHomogeneous d) :
+    ∑ i ∈ Finset.range (d + 1),
+      f.coeff (Finsupp.single 0 (d - i) + Finsupp.single 1 i) • polynomialMonomial R d i = f := by
+  -- Expand `f` in the monomial basis, reindexed by the exponent of `y` through
+  -- `finsuppDegreeFinTwoEquiv` composed with `Fin.revPerm`.
+  refine Eq.trans ?_ (congrArg Subtype.val (((homogeneousMonomialBasis (R := R) d).reindex
+    ((finsuppDegreeFinTwoEquiv d).trans Fin.revPerm)).sum_repr ⟨f, hf⟩))
+  rw [← Fin.sum_univ_eq_sum_range (fun i : ℕ ↦
+    f.coeff (Finsupp.single 0 (d - i) + Finsupp.single 1 i) • polynomialMonomial R d i),
+    Submodule.coe_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [polynomialMonomial_eq_monomial i.is_le, Nat.sub_sub_self i.is_le]
+
 variable (R d i) in
 /-- **The weight of `e_i^d` is `(d - i, i)`**: the diagonal matrix `diag(t₀, t₁)` scales the
 binary monomial `e_i^d` by `t₀ ^ (d - i) * t₁ ^ i`. -/
@@ -133,6 +155,58 @@ theorem polynomialAction_diagonal_polynomialMonomial (t : Fin 2 → R) :
       rescale_X, rescale_X, smul_eq_C_mul, mul_pow, mul_pow, map_mul, map_pow, map_pow]
     ring
   · rw [polynomialMonomial_of_lt (not_le.mp h), map_zero, smul_zero]
+
+/-- The monomial basis `Xʲ Yʷ⁻ʲ`, `0 ≤ j ≤ w`, of the binary forms of degree `w`. -/
+noncomputable def binaryFormMonomialBasis (R : Type*) [CommSemiring R] (w : ℕ) :
+    Module.Basis (Fin (w + 1)) R (homogeneousSubmodule (Fin 2) R w) :=
+  (homogeneousMonomialBasis w).reindex (finsuppDegreeFinTwoEquiv w)
+
+@[simp] theorem coe_binaryFormMonomialBasis {R : Type*} [CommSemiring R] {w : ℕ} (j : Fin (w + 1)) :
+    (binaryFormMonomialBasis R w j : MvPolynomial (Fin 2) R) = X 0 ^ (j : ℕ) * X 1 ^ (w - j) := by
+  simp [binaryFormMonomialBasis, X_pow_eq_monomial, monomial_mul_monomial]
+
+/-- The coordinate of a binary form on `Xʲ Yʷ⁻ʲ` in the monomial basis is its coefficient. -/
+theorem binaryFormMonomialBasis_repr_apply {R : Type*} [CommSemiring R] {w : ℕ}
+    (P : homogeneousSubmodule (Fin 2) R w) (j : Fin (w + 1)) :
+    (binaryFormMonomialBasis R w).repr P j =
+      (P : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 (j : ℕ) + Finsupp.single 1 (w - j)) := by
+  simp [binaryFormMonomialBasis]
+
+/-- The coordinates of a binary form of degree `w` at the binary monomials
+`e_i^w = x ^ (w - i) * y ^ i`, `0 ≤ i ≤ w`: the monomial basis `binaryFormMonomialBasis` in
+reverse order, as an isomorphism with `Fin (w + 1) → R`. -/
+noncomputable def binaryFormCoeffEquiv (R : Type*) [CommSemiring R] (w : ℕ) :
+    homogeneousSubmodule (Fin 2) R w ≃ₗ[R] (Fin (w + 1) → R) :=
+  ((binaryFormMonomialBasis R w).reindex Fin.revPerm).equivFun
+
+/-- The coordinate `i` of a binary form of degree `w` is its coefficient of
+`x ^ (w - i) * y ^ i`. -/
+@[simp]
+theorem binaryFormCoeffEquiv_apply {R : Type*} [CommSemiring R] {w : ℕ}
+    (P : homogeneousSubmodule (Fin 2) R w) (i : Fin (w + 1)) :
+    binaryFormCoeffEquiv R w P i =
+      (P : MvPolynomial (Fin 2) R).coeff
+        (Finsupp.single 0 (w - i : ℕ) + Finsupp.single 1 (i : ℕ)) := by
+  simp [binaryFormCoeffEquiv, binaryFormMonomialBasis_repr_apply, Fin.val_rev,
+    Nat.sub_sub_self i.is_le]
+
+/-- The binary form with coordinates `v` is `∑ᵢ vᵢ e_i^w`. -/
+theorem coe_binaryFormCoeffEquiv_symm_apply {R : Type*} [CommSemiring R] {w : ℕ}
+    (v : Fin (w + 1) → R) :
+    ((binaryFormCoeffEquiv R w).symm v : MvPolynomial (Fin 2) R) =
+      ∑ i : Fin (w + 1), v i • polynomialMonomial R w i := by
+  rw [binaryFormCoeffEquiv, Module.Basis.equivFun_symm_apply, Submodule.coe_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [polynomialMonomial_of_le i.is_le, Fin.val_rev, Nat.sub_sub_self i.is_le]
+
+/-- The standard basis vector `i` has the binary monomial `e_i^w` as its binary form. -/
+@[simp]
+theorem coe_binaryFormCoeffEquiv_symm_single {R : Type*} [CommSemiring R] {w : ℕ}
+    (i : Fin (w + 1)) :
+    ((binaryFormCoeffEquiv R w).symm (Pi.single i 1) : MvPolynomial (Fin 2) R) =
+      polynomialMonomial R w i := by
+  rw [coe_binaryFormCoeffEquiv_symm_apply, Finset.sum_eq_single i (fun l _ hl ↦ by simp [hl])
+    (by simp), Pi.single_eq_same, one_smul]
 
 end Monomial
 

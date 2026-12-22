@@ -7,13 +7,17 @@ module
 
 public import TauCeti.Analysis.Calculus.FDeriv.WithLp
 public import TauCeti.MeasureTheory.Function.AreaFormula.Integral
-public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+public import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
+import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 
 /-!
-# Surface measure on normal graphs
+# Surface measure on Lipschitz graphs
 
 The normal graph parametrization of a function `φ : E → ℝ` sends `y` to `(φ y, y)` in the
 Euclidean product `WithLp 2 (ℝ × E)`. When `φ` is `K`-Lipschitz, this parametrization is
@@ -26,6 +30,11 @@ For a differentiable graph, the geometric Jacobian of the parametrization is
 surface-integration formula, with both extended nonnegative and Bochner integral versions. These
 results allow an `L²` trace constructed in graph coordinates to be interpreted as a trace with
 respect to Euclidean surface measure.
+
+In every codimension, the graph of a Lipschitz map `φ : E → F` between finite-dimensional real
+inner product spaces is parametrized by `x ↦ (x, φ x)` in `WithLp 2 (E × F)`. Its
+`dim E`-dimensional Euclidean Hausdorff measure over `s` is `∫_s sqrt (det (I + Dφ† Dφ))`, which
+reduces to the normal-graph factor `sqrt (1 + ‖Dφ‖²)` when `F = ℝ`.
 
 ## Main declarations
 
@@ -59,6 +68,22 @@ respect to Euclidean surface measure.
   `TauCeti.euclideanHausdorffMeasure_normalGraphEmbedding_id_image_Ioo`: the graph of a linear
   function `ℓ` over `s` has surface measure `sqrt (1 + ‖ℓ‖²) |s|`; in particular the diagonal
   segment over `(0, 1)` has length `√2`.
+* `ContinuousLinearMap.lt_hausdorffMeasure_normalGraphEmbedding_image`: in dimension at least `2`
+  the raw Hausdorff measure `μH[n]` of such a graph over a set `s` of positive finite volume is
+  strictly larger, so the formula needs the normalized measure `μHE[n]`.
+* `LocallyLipschitzOn.hasLusinN_graph` shows that a locally Lipschitz graph parametrization
+  sends volume-null subsets to null sets for normalized Hausdorff measure in the source dimension.
+* `LocallyLipschitzOn.lintegral_graph_image_eq_lintegral_sqrt_det_mul`: weighted integration on
+  the graph `x ↦ (x, φ x)` of a map `φ : E → F` locally Lipschitz on an open set `U`, over a
+  measurable `s ⊆ U`, in every codimension, against `sqrt (det (I + Dφ† Dφ)) dx`.
+* `LocallyLipschitzOn.euclideanHausdorffMeasure_graph_image`: the **area of a locally Lipschitz
+  graph in every codimension**. For `φ : E → F` between finite-dimensional real inner product
+  spaces, locally Lipschitz on an open `U`, and a measurable `s ⊆ U`, the `dim E`-dimensional
+  Euclidean Hausdorff measure of the graph `x ↦ (x, φ x)` over `s` is
+  `∫_s sqrt (det (I + Dφ(x)† Dφ(x))) dx`.
+* `LipschitzWith.lintegral_graph_image_eq_lintegral_sqrt_det_mul` and
+  `LipschitzWith.euclideanHausdorffMeasure_graph_image`: the same for a Lipschitz `φ` and any
+  measurable `s`.
 
 The graph Jacobian itself, `DifferentiableAt.normDet_fderiv_normalGraphEmbedding`, is in
 `TauCeti.Analysis.Calculus.FDeriv.WithLp`. For a Lipschitz `φ`, the graph parametrization is
@@ -69,10 +94,22 @@ where `φ` is differentiable, almost every point by Rademacher's theorem
 on an open set `U` agrees on `U` with a Lipschitz function on the whole space
 (`LipschitzOnWith.extend_real`), with the same derivative at the points of `U`.
 
+In higher codimension the graph parametrization is `x ↦ (x, φ x)`, whose derivative is the
+linear graph of `Dφ(x)` (`DifferentiableAt.fderiv_graph`), with Jacobian `sqrt (det (I + A† A))`
+(`ContinuousLinearMap.normDet_graphL`). For `φ` locally Lipschitz on an open `U`, the area formula
+for injective maps with injective derivative
+(`TauCeti.lintegral_image_eq_lintegral_normDet_fderiv_mul`) applies on the points of `s` where `φ`
+is differentiable; the remaining points form a null set by Rademacher's theorem
+(`LocallyLipschitzOn.ae_differentiableAt_of_mem`), and its image under the graph parametrization
+is `H^{dim E}`-null because the parametrization is locally Lipschitz. A Lipschitz `φ` is the case
+`U = univ`.
+
 ## References
 
 * L. C. Evans, R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, revised edition,
   §3.3 (the area formula and Lipschitz graphs).
+* L. Simon, *Lectures on Geometric Measure Theory*, Proceedings of the Centre for Mathematical
+  Analysis 3, Australian National University, 1983, §8, 8.6(3) (the area of a `C¹` graph).
 -/
 
 public section
@@ -161,7 +198,7 @@ theorem volume_le_euclideanHausdorffMeasure_normalGraphEmbedding_image (φ : E �
     (s : Set E) :
     volume s ≤ μHE[finrank ℝ E] (TauCeti.normalGraphEmbedding φ '' s) := by
   let π : WithLp 2 (ℝ × E) → E := WithLp.snd
-  have hπ : LipschitzWith 1 π := LipschitzWith.of_edist_le WithLp.edist_snd_le
+  have hπ : LipschitzWith 1 π := WithLp.prod_lipschitzWith_snd
   have h := hπ.lipschitzOnWith.euclideanHausdorffMeasure_image_le
     (finrank ℝ E) (s := TauCeti.normalGraphEmbedding φ '' s)
   have h_image : π '' (TauCeti.normalGraphEmbedding φ '' s) = s := by
@@ -239,6 +276,22 @@ theorem euclideanHausdorffMeasure_normalGraphEmbedding_image (ℓ : E →L[ℝ] 
   rw [euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_lintegral_sqrt_one_add_norm_fderiv_sq
     hs fun x _ => ℓ.differentiableAt]
   simp only [ContinuousLinearMap.fderiv, setLIntegral_const]
+
+/-- In dimension at least `2`, the raw Hausdorff measure `μH[n]` of the graph of a linear function
+`ℓ` over a measurable set `s` of positive finite volume exceeds its surface measure
+`sqrt (1 + ‖ℓ‖²) |s|`, which is the normalized `μHE[n]` measure of the graph
+(`ContinuousLinearMap.euclideanHausdorffMeasure_normalGraphEmbedding_image`). So the graph
+formula, and with it the agreement with volume on a hyperplane for `ℓ = 0`, needs the
+normalized measure. -/
+theorem lt_hausdorffMeasure_normalGraphEmbedding_image (ℓ : E →L[ℝ] ℝ) (hE : 2 ≤ finrank ℝ E)
+    {s : Set E} (hs : MeasurableSet s) (h0 : volume s ≠ 0) (htop : volume s ≠ ∞) :
+    ENNReal.ofReal (Real.sqrt (1 + ‖ℓ‖ ^ 2)) * volume s <
+      μH[finrank ℝ E] (normalGraphEmbedding ℓ '' s) := by
+  rw [← ℓ.euclideanHausdorffMeasure_normalGraphEmbedding_image hs]
+  refine euclideanHausdorffMeasure_lt_hausdorffMeasure hE ?_ ?_ <;>
+    rw [ℓ.euclideanHausdorffMeasure_normalGraphEmbedding_image hs]
+  · exact mul_ne_zero (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 (by positivity))).ne' h0
+  · exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top htop
 
 end ContinuousLinearMap
 
@@ -368,5 +421,103 @@ theorem restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_wit
   exact (ae_restrict_iff' hs).2 (Filter.Eventually.of_forall fun x hx => (heq (hsU hx)).symm)
 
 end LipschitzOnWith
+
+/-! ### Lipschitz graphs in every codimension -/
+
+namespace LocallyLipschitzOn
+
+/-- The graph parametrization of a locally Lipschitz map has property (N) from volume
+to normalized Hausdorff measure in the dimension of the source. -/
+theorem hasLusinN_graph {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [EMetricSpace F] [MeasurableSpace F] [BorelSpace F] {φ : E → F} {s : Set E}
+    (hφ : LocallyLipschitzOn s φ) :
+    TauCeti.HasLusinN (fun x ↦ WithLp.toLp 2 (x, φ x)) s volume μHE[finrank ℝ E] := by
+  have hG : LocallyLipschitzOn s (fun x ↦ WithLp.toLp 2 (x, φ x)) := by
+    intro x hx
+    obtain ⟨K, v, hv, hφv⟩ := hφ hx
+    exact ⟨K + 1, v, hv, hφv.graph⟩
+  rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
+  exact hG.hasLusinN_euclideanHausdorffMeasure _
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+  [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {φ : E → F} {U s : Set E}
+
+/-- **Weighted integration on a locally Lipschitz graph.** For `φ : E → F` locally Lipschitz on an
+open set `U` and a measurable `s ⊆ U`, the integral of a weight `g` over the graph of `φ` above `s`,
+against the `dim E`-dimensional Euclidean Hausdorff measure, is the integral over `s` of `g` along
+the graph parametrization `x ↦ (x, φ x)` against `sqrt (det (I + Dφ(x)† Dφ(x))) dx`. Here `Dφ(x)`
+is `fderiv ℝ φ x`, the true derivative at almost every point of `U` by Rademacher's theorem. The
+weight need not be measurable. -/
+theorem lintegral_graph_image_eq_lintegral_sqrt_det_mul (hφ : LocallyLipschitzOn U φ)
+    (hU : IsOpen U) (hs : MeasurableSet s) (hsU : s ⊆ U) (g : WithLp 2 (E × F) → ℝ≥0∞) :
+    ∫⁻ y in (fun x ↦ WithLp.toLp 2 (x, φ x)) '' s, g y ∂μHE[finrank ℝ E] =
+      ∫⁻ x in s, ENNReal.ofReal (Real.sqrt (LinearMap.det
+        (1 + LinearMap.adjoint (fderiv ℝ φ x : E →ₗ[ℝ] F) ∘ₗ (fderiv ℝ φ x : E →ₗ[ℝ] F)))) *
+        g (WithLp.toLp 2 (x, φ x)) := by
+  set S := {x | DifferentiableAt ℝ φ x}
+  have hD : MeasurableSet (s ∩ S) := hs.inter (measurableSet_of_differentiableAt ℝ φ)
+  have hsD : s ∩ S =ᵐ[volume] s :=
+    Filter.inter_eventuallyEqSet_left.mpr <|
+      (hφ.ae_differentiableAt_of_mem hU).mono fun _ hx hsx ↦ hx (hsU hsx)
+  have himg := ((hφ.mono hsU).hasLusinN_graph.image_ae_eq_image_of_subset
+    inter_subset_left hsD).symm
+  rw [setLIntegral_congr himg, TauCeti.lintegral_image_eq_lintegral_normDet_fderiv_mul hD
+    (fun x hx ↦ hx.2.hasFDerivAt.graph.differentiableAt)
+    (fun x hx ↦ by rw [hx.2.fderiv_graph]; exact ContinuousLinearMap.injective_graphL _)
+    (fun x _ y _ hxy ↦ congrArg Prod.fst (WithLp.toLp_injective 2 hxy)) g,
+    ← setLIntegral_congr hsD]
+  exact setLIntegral_congr_fun hD fun x hx ↦ by
+    rw [hx.2.fderiv_graph, ContinuousLinearMap.normDet_graphL]
+
+/-- **The area of a locally Lipschitz graph.** For `φ : E → F` locally Lipschitz on an open set
+`U` and a measurable `s ⊆ U`, the `dim E`-dimensional Euclidean Hausdorff measure of the graph of
+`φ` over `s` is `∫_s sqrt (det (I + Dφ(x)† Dφ(x))) dx`. -/
+theorem euclideanHausdorffMeasure_graph_image (hφ : LocallyLipschitzOn U φ) (hU : IsOpen U)
+    (hs : MeasurableSet s) (hsU : s ⊆ U) :
+    μHE[finrank ℝ E] ((fun x ↦ WithLp.toLp 2 (x, φ x)) '' s) =
+      ∫⁻ x in s, ENNReal.ofReal (Real.sqrt (LinearMap.det
+        (1 + LinearMap.adjoint (fderiv ℝ φ x : E →ₗ[ℝ] F) ∘ₗ (fderiv ℝ φ x : E →ₗ[ℝ] F)))) := by
+  simpa only [Pi.one_apply, mul_one, setLIntegral_one, Measure.restrict_apply_univ] using
+    hφ.lintegral_graph_image_eq_lintegral_sqrt_det_mul hU hs hsU 1
+
+end LocallyLipschitzOn
+
+namespace LipschitzWith
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+  [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {K : ℝ≥0} {φ : E → F} {s : Set E}
+
+/-- **Weighted integration on a Lipschitz graph.** For a Lipschitz `φ : E → F` and a measurable
+`s ⊆ E`, the integral of a weight `g` over the graph of `φ` above `s`, against the
+`dim E`-dimensional Euclidean Hausdorff measure, is the integral over `s` of `g` along the graph
+parametrization `x ↦ (x, φ x)` against `sqrt (det (I + Dφ(x)† Dφ(x))) dx`. Here `Dφ(x)` is
+`fderiv ℝ φ x`, which is the true derivative at almost every point by Rademacher's theorem; the
+remaining null set does not affect the integral. The weight need not be measurable. This is the
+case `U = univ` of `LocallyLipschitzOn.lintegral_graph_image_eq_lintegral_sqrt_det_mul`. -/
+theorem lintegral_graph_image_eq_lintegral_sqrt_det_mul (hφ : LipschitzWith K φ)
+    (hs : MeasurableSet s) (g : WithLp 2 (E × F) → ℝ≥0∞) :
+    ∫⁻ y in (fun x ↦ WithLp.toLp 2 (x, φ x)) '' s, g y ∂μHE[finrank ℝ E] =
+      ∫⁻ x in s, ENNReal.ofReal (Real.sqrt (LinearMap.det
+        (1 + LinearMap.adjoint (fderiv ℝ φ x : E →ₗ[ℝ] F) ∘ₗ (fderiv ℝ φ x : E →ₗ[ℝ] F)))) *
+        g (WithLp.toLp 2 (x, φ x)) :=
+  hφ.locallyLipschitz.locallyLipschitzOn.lintegral_graph_image_eq_lintegral_sqrt_det_mul isOpen_univ
+    hs (subset_univ s) g
+
+/-- **The area of a Lipschitz graph.** For a Lipschitz `φ : E → F` and a measurable `s ⊆ E`, the
+`dim E`-dimensional Euclidean Hausdorff measure of the graph of `φ` over `s` is
+`∫_s sqrt (det (I + Dφ(x)† Dφ(x))) dx`. Here `Dφ(x)` is `fderiv ℝ φ x`, which is the true
+derivative at almost every point by Rademacher's theorem; the remaining null set does not affect
+the integral. -/
+theorem euclideanHausdorffMeasure_graph_image (hφ : LipschitzWith K φ) (hs : MeasurableSet s) :
+    μHE[finrank ℝ E] ((fun x ↦ WithLp.toLp 2 (x, φ x)) '' s) =
+      ∫⁻ x in s, ENNReal.ofReal (Real.sqrt (LinearMap.det
+        (1 + LinearMap.adjoint (fderiv ℝ φ x : E →ₗ[ℝ] F) ∘ₗ (fderiv ℝ φ x : E →ₗ[ℝ] F)))) := by
+  simpa only [Pi.one_apply, mul_one, setLIntegral_one, Measure.restrict_apply_univ] using
+    hφ.lintegral_graph_image_eq_lintegral_sqrt_det_mul hs 1
+
+end LipschitzWith
 
 end

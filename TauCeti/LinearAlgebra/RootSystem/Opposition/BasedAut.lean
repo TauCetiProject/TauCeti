@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Neg
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
@@ -63,6 +64,8 @@ criterion that every finite-dimensional module of a semisimple Lie algebra is se
   `RootPairing.oppositionAut_eq_one_iff_forall_longestElement_smul_eq_neg` and
   `RootPairing.oppositionAut_eq_one_iff_forall_opposition_eq`: `δ = 1` exactly when `w₀ = -1`,
   and, for a root system, exactly when the opposition involution fixes every simple root.
+* `RootPairing.neg_mem_weylGroup_iff`: `-1` lies in the Weyl group exactly when it is `w₀`.
+* `RootPairing.opposition_highestRoot`: the opposition involution fixes the highest root.
 
 ## References
 
@@ -256,6 +259,12 @@ theorem oppositionAut_eq_one_iff :
     oppositionAut P b = 1 ↔ (longestElement P b : P.Aut) = Equiv.neg P := by
   rw [oppositionAut_def, mul_eq_one_iff_inv_eq, Equiv.neg_inv, eq_comm]
 
+/-- **`-1` lies in the Weyl group exactly when it is the longest element.** -/
+theorem neg_mem_weylGroup_iff :
+    Equiv.neg P ∈ P.weylGroup ↔ (longestElement P b : P.Aut) = Equiv.neg P := by
+  rw [← oppositionAut_eq_one_iff, eq_comm,
+    eq_oppositionAut_iff_neg_mul_mem_weylGroup P b (one_mem _), mul_one]
+
 /-- **The opposition automorphism is trivial exactly when `w₀` acts on weights by `-1`.** -/
 theorem oppositionAut_eq_one_iff_forall_longestElement_smul_eq_neg :
     oppositionAut P b = 1 ↔ ∀ x : M, longestElement P b • x = -x := by
@@ -272,5 +281,15 @@ theorem oppositionAut_eq_one_iff_forall_opposition_eq [P.IsRootSystem] :
   refine ⟨fun h i _ ↦ ?_, fun h ↦ b.eq_one_of_forall_indexEquiv_eq fun i hi ↦ ?_⟩
   · simpa [h] using (oppositionAut_indexEquiv_apply P b i).symm
   · rw [oppositionAut_indexEquiv_apply, h i hi]
+
+/-- **The opposition involution fixes the highest root**: `-w₀` permutes the simple roots, so it
+preserves heights, and the highest root is the only root of maximal height. -/
+@[simp]
+theorem opposition_highestRoot [Nonempty ι] [P.IsIrreducible] :
+    opposition P b b.highestRoot = b.highestRoot := by
+  rw [← oppositionAut_indexEquiv_apply]
+  exact b.indexEquiv_highestRoot _ fun j hj ↦ by
+    rw [oppositionAut_indexEquiv_apply]
+    exact opposition_mem_support P b hj
 
 end RootPairing

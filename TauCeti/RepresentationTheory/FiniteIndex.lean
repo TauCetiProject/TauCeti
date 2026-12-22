@@ -30,14 +30,17 @@ form is behind the normalization of the transfer in group homology.
 ## Main results
 
 * `Subgroup.coindResAdjunction_counit_app_hom_apply`: the trace sums `g⁻¹ • f g` over the
-  chosen representatives `g` of the right cosets of `S`.
-* `TauCeti.Rep.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app`: the composite of
+  chosen representatives `g` of the right cosets of `S`; each summand depends only on the right
+  coset of `g` (`Subgroup.ρ_inv_coind_val_eq_of_rightRel`).
+* `Subgroup.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app`: the composite of
   the unit and the trace is `[G : S] • 𝟙 A`.
-* `TauCeti.Rep.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app`: the same identity
+* `Subgroup.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app`: the same identity
   with coinduction replaced by induction, through Mathlib's identification `Rep.indCoindIso`.
 * `Rep.coinvariantsMk_coindToInd_unit`: in the `G`-coinvariants of `Ind_S^G(Res_S A)`, the
   unit `A ⟶ Ind_S^G(Res_S A)` sends `a` to the class of `1 ⊗ ∑_{q ∈ G ⧸ S} q⁻¹ • a`, the relative
   transfer `Representation.relTransfer`.
+* `Representation.indCoindEquiv`: for a finite-index subgroup, `Rep.indToCoind` as an equivalence
+  of representations `ind S.subtype ρ ≃ coind S.subtype ρ`, with no universe constraint.
 
 ## References
 
@@ -58,6 +61,19 @@ universe u v w
 variable {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G) [S.FiniteIndex]
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
+
+omit [S.FiniteIndex] in
+/-- The summand `y ↦ y⁻¹ • F y` of the trace depends only on the right coset `S y`: for `F` in
+`Coind_S^G(Res_S A)` and `y, y'` in the same right coset of `S`, `y⁻¹ • F y = y'⁻¹ • F y'`. -/
+theorem ρ_inv_coind_val_eq_of_rightRel {A : Rep.{w} k G} (F : coind S.subtype (res S.subtype A))
+    {y y' : G} (h : QuotientGroup.rightRel S y y') :
+    A.ρ y⁻¹ (F.val y) = A.ρ y'⁻¹ (F.val y') := by
+  rw [QuotientGroup.rightRel_apply] at h
+  have hF := F.property ⟨y' * y⁻¹, h⟩ y
+  simp only [Subgroup.coe_subtype, res_obj_ρ, inv_mul_cancel_right] at hF
+  rw [hF, ← mul_apply_eq_comp, MonoidHom.comp_apply, Subgroup.coe_subtype, ← map_mul]
+  congr 2
+  group
 
 open Classical in
 /-- **The trace as a sum over right cosets.** For a finite-index subgroup `S ≤ G`, the counit
@@ -119,11 +135,48 @@ end Generators
 
 end TauCeti
 
-namespace TauCeti.Rep
+namespace Representation
 
-open _root_.Rep
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V] {S : Subgroup G}
+  [DecidableRel (QuotientGroup.rightRel S)] [S.FiniteIndex]
 
-variable {k G : Type u} [CommRing k] [Group G] (S : Subgroup G) [S.FiniteIndex]
+/-- **Induction is coinduction for a finite-index subgroup**, as representations: Mathlib's map
+`Rep.indToCoind` from the tensor model `ind S.subtype ρ` to the function model
+`coind S.subtype ρ`, with inverse `Rep.coindToInd`. Unlike `Rep.indCoindIso`, this places no
+universe constraint on `V`. -/
+noncomputable def indCoindEquiv (ρ : Representation k S V) :
+    Equiv (ind S.subtype ρ) (coind S.subtype ρ) :=
+  .mk (LinearEquiv.ofLinearMap (_root_.Rep.of ρ).indToCoind (_root_.Rep.of ρ).coindToInd
+    (_root_.Rep.coindToInd_indToCoind _) (_root_.Rep.indToCoind_coindToInd _)) fun g ↦ by
+      refine IndV.hom_ext _ _ fun w ↦ LinearMap.ext fun v ↦ Subtype.ext (funext fun x ↦ ?_)
+      -- Evaluate only the outer compositions: `simp` would also unfold the reducible `IndV.mk`.
+      rw [LinearMap.comp_apply, LinearMap.comp_apply]
+      conv_rhs => rw [LinearMap.comp_apply, LinearMap.comp_apply]
+      -- On a generator `⟦w ⊗ v⟧` both sides are `Rep.indToCoindAux` (`TauCeti.indToCoind_mk`);
+      -- the right-hand side is the function model evaluated at `x * g`.
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofLinearMap, ind_mk, TauCeti.indToCoind_mk]
+      exact (_root_.Rep.indToCoindAux_fst_mul_inv (A := _root_.Rep.of ρ) w g x v).trans
+        (congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of ρ) w v) (x * g)).symm
+
+/-- `indCoindEquiv` is Mathlib's comparison map `Rep.indToCoind`. -/
+@[simp]
+theorem indCoindEquiv_apply (ρ : Representation k S V) (x : IndV S.subtype ρ) :
+    indCoindEquiv ρ x = (_root_.Rep.of ρ).indToCoind x :=
+  (rfl)
+
+/-- The inverse of `indCoindEquiv` is Mathlib's map `Rep.coindToInd`. -/
+@[simp]
+theorem indCoindEquiv_symm_apply (ρ : Representation k S V) (F : coindV S.subtype ρ) :
+    (indCoindEquiv ρ).symm F = (_root_.Rep.of ρ).coindToInd F :=
+  (rfl)
+
+end Representation
+
+namespace Subgroup
+
+open Rep
+
+variable {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G) [S.FiniteIndex]
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
@@ -132,31 +185,23 @@ open Classical in
 `A ⟶ Coind_S^G(Res_S A)` of restriction–coinduction followed by the counit
 `Coind_S^G(Res_S A) ⟶ A` of coinduction–restriction is multiplication by `[G : S]`. -/
 theorem resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app
-    (A : Rep.{u} k G) :
-    (resCoindAdjunction k S.subtype).unit.app A ≫ (coindResAdjunction.{u, u, u} k S).counit.app A =
-      S.index • 𝟙 A := by
+    (A : Rep.{max w u v} k G) :
+    (resCoindAdjunction.{max u w, u, v, v} k S.subtype).unit.app A ≫
+      (coindResAdjunction.{w, u, v} k S).counit.app A = S.index • 𝟙 A := by
   rw [← Nat.cast_smul_eq_nsmul k]
   refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun a => ?_))
-  simp only [Representation.IntertwiningMap.toLinearMap_apply, coindResAdjunction_counit_app,
-    Rep.hom_comp, Representation.IntertwiningMap.comp_apply]
-  have h : (Hom.hom (indCoindIso (res S.subtype A)).inv)
-      ((Hom.hom ((resCoindAdjunction k S.subtype).unit.app A)) a) =
-      coindToInd (res S.subtype A) ((Hom.hom ((resCoindAdjunction k S.subtype).unit.app A)) a) :=
-    LinearMap.congr_fun (indCoindIso_inv_hom_toLinearMap (res S.subtype A)) _
-  -- The trace evaluated on a class `⟦g ⊗ b⟧` is `g⁻¹ • b`; the unit evaluated at `g` is `g • a`.
-  have hcounit (g : G) (b : A) : ((indResAdjunction k S.subtype).counit.app A).hom
-      (Representation.IndV.mk S.subtype (res S.subtype A).ρ g b) = A.ρ g⁻¹ b := by
-    simp [indResAdjunction, indResHomEquiv]
-  have hunit (g : G) : (((resCoindAdjunction k S.subtype).unit.app A).hom a).val g = A.ρ g a := rfl
-  rw [h, coindToInd_apply, map_sum]
+  rw [Representation.IntertwiningMap.toLinearMap_apply, Rep.hom_comp,
+    Representation.IntertwiningMap.comp_apply, Subgroup.coindResAdjunction_counit_app_hom_apply]
+  have hunit (g : G) :
+      (((resCoindAdjunction.{max u w, u, v, v} k S.subtype).unit.app A).hom a).val g =
+        A.ρ g a := rfl
   refine (Finset.sum_congr rfl (g := fun _ => a) fun q _ => ?_).trans ?_
-  · induction q using Quotient.inductionOn with
-    | h g =>
-      rw [Quotient.liftOn_mk, hcounit, hunit, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel,
-        map_one, one_apply_eq_self]
-  · rw [Finset.sum_const, Finset.card_univ, QuotientGroup.card_quotient_rightRel, Rep.smul_hom,
-      Representation.IntertwiningMap.smul_apply, Subgroup.index_eq_card, Nat.card_eq_fintype_card,
-      Nat.cast_smul_eq_nsmul]
+  · rw [hunit, Representation.inv_self_apply]
+  · rw [Finset.sum_const, Finset.card_univ, QuotientGroup.card_quotient_rightRel,
+      Subgroup.index_eq_card, Nat.card_eq_fintype_card]
+    simp only [Rep.smul_hom, Representation.IntertwiningMap.toLinearMap_apply,
+      Representation.IntertwiningMap.smul_apply]
+    rw [Nat.cast_smul_eq_nsmul]
     -- `a` lives in `(𝟭 _).obj A`, so `Rep.hom_id` does not match syntactically; the identity
     -- morphism acts as the identity by definition.
     rfl
@@ -166,13 +211,37 @@ open Classical in
 the unit `A ⟶ Ind_S^G(Res_S A)` of restriction–induction followed by the counit
 `Ind_S^G(Res_S A) ⟶ A` of induction–restriction is multiplication by `[G : S]`. -/
 @[reassoc]
-theorem resIndAdjunction_unit_app_comp_indResAdjunction_counit_app (A : Rep.{u} k G) :
-    (resIndAdjunction.{u, u, u} k S).unit.app A ≫ (indResAdjunction k S.subtype).counit.app A =
+theorem resIndAdjunction_unit_app_comp_indResAdjunction_counit_app
+    (A : Rep.{max w u v} k G) :
+    (resIndAdjunction.{w, u, v} k S).unit.app A ≫ (indResAdjunction k S.subtype).counit.app A =
       S.index • 𝟙 A := by
   rw [resIndAdjunction_unit_app, Category.assoc, ← coindResAdjunction_counit_app]
-  exact resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app S A
+  exact resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app
+    S A
 
-end TauCeti.Rep
+open Classical in
+/-- The induction counit has a natural section when the subgroup index is a unit.
+It is the restriction–induction unit divided by the index. -/
+noncomputable def indResAdjunctionCounitSplitEpi (h : IsUnit (S.index : k)) :
+    SplitEpi (indResAdjunction.{w, u, v} k S.subtype).counit :=
+  ⟨(↑(h.unit⁻¹) : k) • (resIndAdjunction.{w, u, v} k S).unit, by
+    apply NatTrans.ext
+    funext A
+    simp only [NatTrans.comp_app, NatTrans.app_smul, NatTrans.id_app]
+    rw [Rep.smul_comp,
+      Subgroup.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app,
+      ← Nat.cast_smul_eq_nsmul k]
+    exact inv_smul_smul h.unit (𝟙 A)⟩
+
+open Classical in
+/-- At each representation the section is the normalized unit. -/
+@[simp]
+theorem indResAdjunctionCounitSplitEpi_section_app (h : IsUnit (S.index : k))
+    (A : Rep.{max w u v} k G) :
+    (S.indResAdjunctionCounitSplitEpi h).section_.app A =
+      (↑(h.unit⁻¹) : k) • (resIndAdjunction.{w, u, v} k S).unit.app A := (rfl)
+
+end Subgroup
 
 /-! ### The unit of restriction–induction in coinvariants -/
 

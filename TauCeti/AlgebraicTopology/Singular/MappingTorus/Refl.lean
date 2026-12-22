@@ -107,8 +107,7 @@ private theorem singularHomologyMap_prodMk_const_one_eq (n : ℕ) :
       ((singularHomologyFunctor A n).obj R).map
           (TopCat.ofHom (MappingTorus.incl (Homeomorph.refl F))) ≫
         ((singularHomologyFunctor A n).obj R).map
-          (TopCat.ofHom (MappingTorus.reflCircleHomeomorph (F := F) :
-            C(MappingTorus (Homeomorph.refl F), Circle × F))) := by
+          (TopCat.ofHom (MappingTorus.reflCircleHomeomorph (F := F)).toContinuousMap) := by
   rw [← MappingTorus.reflCircleHomeomorph_comp_incl, TopCat.ofHom_comp, Functor.map_comp]
 
 private instance mono_singularHomologyMap_incl_refl (n : ℕ) :
@@ -119,8 +118,7 @@ private instance mono_singularHomologyMap_incl_refl (n : ℕ) :
 
 private instance isIso_singularHomologyMap_reflCircleHomeomorph (n : ℕ) :
     IsIso (((singularHomologyFunctor A n).obj R).map
-      (TopCat.ofHom (MappingTorus.reflCircleHomeomorph (F := F) :
-        C(MappingTorus (Homeomorph.refl F), Circle × F)))) :=
+      (TopCat.ofHom (MappingTorus.reflCircleHomeomorph (F := F)).toContinuousMap)) :=
   (((singularHomologyFunctor A n).obj R).mapIso
     (TopCat.isoOfHomeo (X := TopCat.of _) (Y := TopCat.of _)
       (MappingTorus.reflCircleHomeomorph (F := F)))).isIso_hom

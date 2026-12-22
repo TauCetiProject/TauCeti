@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Homotopy.Equiv
 public import Mathlib.Topology.LocalAtTarget
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+public import TauCeti.Topology.ContinuousMap.CodRestrict
 public import TauCeti.Topology.Homeomorph.Extend
 import TauCeti.Topology.OpenPartialHomeomorph.Basic
 
@@ -24,6 +25,14 @@ A strong deformation retraction also determines every retraction onto the same s
 homotopy relative to that subspace (`ContinuousMap.HomotopicRel.of_leftInverse`).
 Strong deformation retractions of subsets also transport along homeomorphisms
 (`Homeomorph.exists_deformation_of_image_eq`).
+
+A homotopy from the identity, relative to `K`, that maps a set `S` into itself at all times
+restricts to a homotopy from the identity of `S` relative to the points of `S` in `K`
+(`ContinuousMap.HomotopyRel.restrictInvariant`), ending at the restricted end map
+(`ContinuousMap.HomotopyRel.restrictInvariantEnd`). In particular, a contraction of the points
+satisfying a predicate `P` onto a point `x₀`, relative to `{x₀}`, restricts to a contraction of the
+points satisfying any stronger predicate `Q` that it preserves
+(`ContinuousMap.HomotopyRel.restrictSubtype`).
 
 A homotopy from the identity that fixes a subset `S` at all times and ends in `S` gives a strong
 deformation retraction onto `S` (`TauCeti.exists_strong_deformation_retraction_of_homotopy`).
@@ -141,6 +150,74 @@ theorem exists_inter_deformation_trans (hBA : B ⊆ A) (hSB : A ∩ S ⊆ B)
 
 end ContinuousMap.HomotopicRel
 
+namespace ContinuousMap.HomotopyRel
+
+variable {X : Type*} [TopologicalSpace X] {g : C(X, X)} {K S : Set X}
+
+/-- The end map of a homotopy from the identity that maps a set `S` into itself at all times, as a
+self-map of `S`. -/
+def restrictInvariantEnd (H : (ContinuousMap.id X).HomotopyRel g K)
+    (hS : ∀ t, ∀ x ∈ S, H (t, x) ∈ S) : C(S, S) :=
+  (g.restrict S).codRestrict S fun x ↦ H.apply_one x ▸ hS 1 x x.property
+
+@[simp]
+theorem coe_restrictInvariantEnd_apply (H : (ContinuousMap.id X).HomotopyRel g K)
+    (hS : ∀ t, ∀ x ∈ S, H (t, x) ∈ S) (x : S) : (H.restrictInvariantEnd hS x : X) = g x :=
+  coe_codRestrict_apply _ _ _ x
+
+/-- **The restriction of a deformation to an invariant set.** A homotopy from the identity to `g`,
+relative to `K`, that maps a set `S` into itself at all times restricts to a homotopy from the
+identity of `S` to `g` read on `S`, relative to the points of `S` in `K`. If `g` takes its values in
+`K`, then `S ∩ K` is a strong deformation retract of `S`. -/
+def restrictInvariant (H : (ContinuousMap.id X).HomotopyRel g K)
+    (hS : ∀ t, ∀ x ∈ S, H (t, x) ∈ S) :
+    (ContinuousMap.id S).HomotopyRel (H.restrictInvariantEnd hS) {x | (x : X) ∈ K} where
+  toContinuousMap := (H.toContinuousMap.comp
+    ((ContinuousMap.id _).prodMap (ContinuousMap.subtypeVal S))).codRestrict S
+    fun p ↦ hS p.1 p.2 p.2.property
+  map_zero_left x := Subtype.ext <| (coe_codRestrict_apply _ _ _ _).trans (H.apply_zero x)
+  map_one_left x := Subtype.ext <| (coe_codRestrict_apply _ _ _ _).trans
+    ((H.apply_one x).trans (coe_restrictInvariantEnd_apply H hS x).symm)
+  prop' t _ hx := Subtype.ext <| (coe_codRestrict_apply _ _ _ _).trans (H.eq_fst t hx)
+
+@[simp]
+theorem coe_restrictInvariant_apply (H : (ContinuousMap.id X).HomotopyRel g K)
+    (hS : ∀ t, ∀ x ∈ S, H (t, x) ∈ S) (p : unitInterval × S) :
+    (H.restrictInvariant hS p : X) = H (p.1, p.2) :=
+  coe_codRestrict_apply _ _ _ p
+
+variable {P Q : X → Prop}
+
+/-- **The restriction of a contraction to a stronger predicate.** A contraction of the points
+satisfying `P` onto `x₀`, relative to `{x₀}`, which keeps the points satisfying a stronger
+predicate `Q` in `Q` at all times, restricts to a contraction of the points satisfying `Q` onto
+`x₀`, relative to `{x₀}`. -/
+def restrictSubtype (hQP : ∀ x, Q x → P x) {x₀ : {x // P x}} (hx₀ : Q x₀)
+    (H : (ContinuousMap.id {x // P x}).HomotopyRel (.const _ x₀) {x₀})
+    (hH : ∀ t x (hx : Q x), Q (H (t, ⟨x, hQP x hx⟩))) :
+    (ContinuousMap.id {x // Q x}).HomotopyRel (.const _ ⟨x₀, hx₀⟩) {⟨x₀, hx₀⟩} where
+  toFun p := ⟨H (p.1, ⟨p.2, hQP _ p.2.property⟩), hH p.1 p.2 p.2.property⟩
+  continuous_toFun := Continuous.subtype_mk (continuous_subtypeVal.comp
+    (H.continuous.comp (continuous_fst.prodMk
+      ((continuous_subtypeVal.comp continuous_snd).subtype_mk _)))) _
+  map_zero_left x := Subtype.ext congr(Subtype.val $(H.apply_zero ⟨x, hQP _ x.property⟩))
+  map_one_left x := Subtype.ext congr(Subtype.val $(H.apply_one ⟨x, hQP _ x.property⟩))
+  prop' t x hx := by
+    rw [Set.mem_singleton_iff] at hx
+    subst hx
+    exact Subtype.ext congr(Subtype.val $(H.eq_fst t rfl))
+
+/-- The restricted contraction `restrictSubtype` is the original contraction on the points
+satisfying the stronger predicate. -/
+@[simp]
+theorem coe_restrictSubtype_apply (hQP : ∀ x, Q x → P x) {x₀ : {x // P x}} (hx₀ : Q x₀)
+    (H : (ContinuousMap.id {x // P x}).HomotopyRel (.const _ x₀) {x₀})
+    (hH : ∀ t x (hx : Q x), Q (H (t, ⟨x, hQP x hx⟩))) (p : unitInterval × {x // Q x}) :
+    (H.restrictSubtype hQP hx₀ hH p : X) = H (p.1, ⟨p.2, hQP _ p.2.property⟩) :=
+  (rfl)
+
+end ContinuousMap.HomotopyRel
+
 namespace Homeomorph
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
@@ -162,7 +239,7 @@ theorem exists_deformation_of_image_eq (e : X ≃ₜ Y) {A B : Set X} {A' B' : S
   have hsymm (b : e '' B) : (e.image A).symm (ContinuousMap.inclusion hBA' b) =
       ContinuousMap.inclusion hBA ((e.image B).symm b) :=
     (e.image A).symm_apply_eq.2 (Subtype.ext (by simp))
-  refine ⟨((e.image B : C(B, e '' B))).comp (r.comp ((e.image A).symm : C(e '' A, A))),
+  refine ⟨(e.image B).toContinuousMap.comp (r.comp (e.image A).symm.toContinuousMap),
     fun b => by simp [hsymm, hr], ⟨?_⟩⟩
   exact
     { toFun := fun p => e.image A (H (p.1, (e.image A).symm p.2))

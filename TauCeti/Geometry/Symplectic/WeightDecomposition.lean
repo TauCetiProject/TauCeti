@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Symplectic.Restrict
 import TauCeti.Geometry.Symplectic.Complex.JointEigenvector
 import TauCeti.Geometry.Symplectic.Complex.Module.Hom
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Weight decompositions of symplectic representations of compact abelian groups
@@ -57,6 +58,8 @@ several times, and a trivial character marks a fixed direction.
   in a Darboux basis adapted to `J`.
 * `TauCeti.SymplecticForm.exists_isDarbouxBasis_forall_apply_eq`: the weight decomposition of a
   symplectic representation of a compact commutative group.
+* `TauCeti.SymplecticForm.IsDarbouxBasis.finrank_add_card_le`: an isotropic subspace fixed by the
+  representation has dimension at most `½ dim V` minus the number of nontrivial weights.
 
 ## References
 
@@ -343,17 +346,17 @@ private theorem mapsTo_orthogonal_span_pair_of_skewAdjoint {A : V →ₗ[ℝ] V}
     (h : A q = a • q + b • J q) :
     ∀ x ∈ ω.orthogonal (Submodule.span ℝ {q, J q}),
       A x ∈ ω.orthogonal (Submodule.span ℝ {q, J q}) := by
-  intro x hx
-  simp only [mem_orthogonal_span_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
-    forall_eq_or_imp, forall_eq] at hx ⊢
-  have hJq := hAJ.apply_apply_eq_of_apply_eq h
-  have e₁ := (LinearMap.mem_skewAdjointSubmodule A).1 hA q x
-  have e₂ := (LinearMap.mem_skewAdjointSubmodule A).1 hA (J q) x
-  rw [h] at e₁
-  rw [hJq] at e₂
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-    Pi.neg_apply, map_neg, hx.1, hx.2, mul_zero, add_zero] at e₁ e₂
-  exact ⟨by linarith, by linarith⟩
+  -- `A` preserves `span{q, J q}`, hence its symplectic complement.
+  have hq : q ∈ Submodule.span ℝ {q, J q} := Submodule.subset_span (by simp)
+  have hJq : J q ∈ Submodule.span ℝ {q, J q} := Submodule.subset_span (by simp)
+  have hspan : Submodule.span ℝ {q, J q} ≤ (Submodule.span ℝ {q, J q}).comap A := by
+    refine Submodule.span_le.2 (Set.insert_subset_iff.2 ⟨?_, Set.singleton_subset_iff.2 ?_⟩)
+    · rw [SetLike.mem_coe, Submodule.mem_comap, h]
+      exact add_mem (Submodule.smul_mem _ _ hq) (Submodule.smul_mem _ _ hJq)
+    · rw [SetLike.mem_coe, Submodule.mem_comap, hAJ.apply_apply_eq_of_apply_eq h]
+      exact add_mem (Submodule.smul_mem _ _ hq) (Submodule.smul_mem _ _ hJq)
+  exact fun _ ↦ ((LinearMap.mem_skewAdjointSubmodule A).1 hA).apply_mem_orthogonal
+    (N := Submodule.span ℝ {q, J q}) fun _ hv ↦ hspan hv
 
 /-- **Simultaneous diagonalization in `sp(V, ω) ∩ gl(V, J)`.** Let `J` be a complex structure
 compatible with a symplectic form `ω` on a finite-dimensional space, and let `f` be a pairwise
@@ -433,6 +436,99 @@ theorem exists_isDarbouxBasis_forall_apply_eq {E G : Type*} [NormedAddCommGroup 
         Circle.ext <| ρ.eigenvalue_mul_of_jointEigenvector _ _ (b.ne_zero _) (hmem k) g h
       continuous_toFun := Topology.IsInducing.subtypeVal.continuous_iff.2 (hcont k) }
   exact ⟨n, b, χ, hb, fun g k ↦ hc g k⟩
+
+/-! ### Nontrivial weights and fixed isotropic subspaces -/
+
+/-- A rotation by a complex number `z ≠ 1` fixes only `0`. -/
+private theorem eq_zero_of_rotation_eq {z : ℂ} (hz : z ≠ 1) {x y : ℝ}
+    (hx : z.re * x - z.im * y = x) (hy : z.im * x + z.re * y = y) : x = 0 ∧ y = 0 := by
+  have hpos : (z.re - 1) ^ 2 + z.im ^ 2 ≠ 0 := by
+    intro h
+    have h1 : z.re - 1 = 0 := by nlinarith [sq_nonneg (z.re - 1), sq_nonneg z.im]
+    have h2 : z.im = 0 := by nlinarith [sq_nonneg (z.re - 1), sq_nonneg z.im]
+    exact hz (Complex.ext (by simp; linarith) (by simp [h2]))
+  have hx' : ((z.re - 1) ^ 2 + z.im ^ 2) * x = 0 := by
+    linear_combination (z.re - 1) * hx + z.im * hy
+  have hy' : ((z.re - 1) ^ 2 + z.im ^ 2) * y = 0 := by
+    linear_combination (-z.im) * hx + (z.re - 1) * hy
+  exact ⟨(mul_eq_zero.1 hx').resolve_left hpos, (mul_eq_zero.1 hy').resolve_left hpos⟩
+
+variable {n : ℕ} {b : Basis (Fin n × Fin 2) ℝ V}
+
+/-- If a linear map rotates every plane `span(qⱼ, pⱼ)` of a basis by `zⱼ`, it rotates the
+coordinates of every vector in that plane by `zⱼ`. -/
+private theorem repr_apply_of_rotation (f : V →ₗ[ℝ] V) (z : Fin n → ℂ)
+    (hf : ∀ k, f (b (k, 0)) = (z k).re • b (k, 0) + (z k).im • b (k, 1) ∧
+      f (b (k, 1)) = -(z k).im • b (k, 0) + (z k).re • b (k, 1)) (v : V) (k : Fin n) :
+    b.repr (f v) (k, 0) = (z k).re * b.repr v (k, 0) - (z k).im * b.repr v (k, 1) ∧
+      b.repr (f v) (k, 1) = (z k).im * b.repr v (k, 0) + (z k).re * b.repr v (k, 1) := by
+  have h₀ : b.coord (k, 0) ∘ₗ f = (z k).re • b.coord (k, 0) - (z k).im • b.coord (k, 1) :=
+    b.ext fun ⟨j, i⟩ ↦ by
+      fin_cases i <;> rcases eq_or_ne j k with rfl | hj <;>
+        simp [(hf j).1, (hf j).2, *]
+  have h₁ : b.coord (k, 1) ∘ₗ f = (z k).im • b.coord (k, 0) + (z k).re • b.coord (k, 1) :=
+    b.ext fun ⟨j, i⟩ ↦ by
+      fin_cases i <;> rcases eq_or_ne j k with rfl | hj <;>
+        simp [(hf j).1, (hf j).2, *]
+  exact ⟨by simpa using LinearMap.congr_fun h₀ v, by simpa using LinearMap.congr_fun h₁ v⟩
+
+/-- **Fixed isotropic subspaces bound the number of nontrivial weights.** Let a
+family `f` of linear maps rotate every plane `span(qⱼ, pⱼ)` of a Darboux basis of `(V, ω)` by
+`zⱼ`, as in the weight decomposition
+(`TauCeti.SymplecticForm.exists_isDarbouxBasis_forall_apply_eq`), and let `W` be an isotropic
+subspace fixed by every `f h`. If `s` is a set of indices `j` with `zⱼ(h) ≠ 1` for some `h`, then
+`dim W + |s| ≤ ½ dim V`. For the isotropy representation of a torus at a point of a symplectic
+toric manifold, with `W` the orbit tangent space, this bounds the number of nontrivial weights by
+the dimension of the isotropy algebra. -/
+theorem IsDarbouxBasis.finrank_add_card_le [FiniteDimensional ℝ V] (hb : ω.IsDarbouxBasis b)
+    {ι : Type*} (f : ι → V →ₗ[ℝ] V) (z : Fin n → ι → ℂ)
+    (hf : ∀ h k, f h (b (k, 0)) = (z k h).re • b (k, 0) + (z k h).im • b (k, 1) ∧
+      f h (b (k, 1)) = -(z k h).im • b (k, 0) + (z k h).re • b (k, 1))
+    {W : Submodule ℝ V} (hW : ω.IsIsotropic W) (hWf : ∀ h, ∀ w ∈ W, f h w = w)
+    {s : Finset (Fin n)} (hs : ∀ k ∈ s, ∃ h, z k h ≠ 1) :
+    finrank ℝ W + s.card ≤ n := by
+  -- A vector of `W` has no coordinates along the planes of `s`.
+  have hcoord (w : V) (hw : w ∈ W) (k : Fin n) (hk : k ∈ s) :
+      b.repr w (k, 0) = 0 ∧ b.repr w (k, 1) = 0 := by
+    obtain ⟨h, hh⟩ := hs k hk
+    have hr := repr_apply_of_rotation (b := b) (f h) (fun k ↦ z k h) (fun k ↦ hf h k) w k
+    rw [hWf h w hw] at hr
+    exact eq_zero_of_rotation_eq hh hr.1.symm hr.2.symm
+  -- The planes of `s` span `F`, of dimension `2 |s|`.
+  set T : Finset (Fin n × Fin 2) := s ×ˢ Finset.univ
+  set F := Submodule.span ℝ (b '' (T : Set (Fin n × Fin 2))) with hFdef
+  have hF : finrank ℝ F = 2 * s.card := by
+    rw [hFdef, Set.image_eq_range]
+    refine (finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)).trans ?_
+    simp only [Finset.coe_sort_coe, Fintype.card_coe, T, Finset.card_product, Finset.card_univ,
+      Fintype.card_fin]
+    ring
+  -- `F` lies in the symplectic complement of `W`, and meets `W` only in `0`.
+  have hFW : F ≤ ω.orthogonal W := by
+    refine Submodule.span_le.2 ?_
+    rintro _ ⟨⟨k, i⟩, hki, rfl⟩
+    have hk : k ∈ s := (Finset.mem_product.1 hki).1
+    refine SymplecticForm.mem_orthogonal_iff'.2 fun w hw ↦ ?_
+    rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl
+    · rw [hb.apply_fst, (hcoord w hw k hk).2]
+    · rw [hb.apply_snd, (hcoord w hw k hk).1, neg_zero]
+  have hinf : W ⊓ F = ⊥ := by
+    refine (Submodule.eq_bot_iff _).2 fun w hw ↦ b.repr.injective ?_
+    rw [map_zero]
+    ext ⟨k, i⟩
+    by_cases hk : k ∈ s
+    · rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl
+      · exact (hcoord w hw.1 k hk).1
+      · exact (hcoord w hw.1 k hk).2
+    · have hsupp := (b.mem_span_image.1 hw.2)
+      exact Finsupp.notMem_support_iff.1 fun hm ↦ hk (Finset.mem_product.1 (hsupp hm)).1
+  -- Count dimensions in `W ⊕ F ⊆ W^ω`.
+  have hsup := Submodule.finrank_sup_add_finrank_inf_eq W F
+  rw [hinf, finrank_bot, add_zero, hF] at hsup
+  have hle := Submodule.finrank_mono (sup_le (SymplecticForm.isIsotropic_iff_le.1 hW) hFW)
+  rw [SymplecticForm.finrank_orthogonal, finrank_eq_card_basis b, Fintype.card_prod,
+    Fintype.card_fin, Fintype.card_fin] at hle
+  omega
 
 end SymplecticForm
 

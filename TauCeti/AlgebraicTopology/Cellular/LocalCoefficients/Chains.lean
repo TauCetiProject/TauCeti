@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.Chains
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Triple
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # The cellular chain complex with local coefficients
@@ -39,6 +40,8 @@ system of fibre homology of a fibration over a CW complex, this homology is the 
 * `TauCeti.twistedCellularDifferential C L n`: the connecting morphism of the triple
   `(Xⁿ⁺¹, Xⁿ, Xⁿ⁻¹)`.
 * `TauCeti.twistedCellularChainComplex C L`: the cellular chain complex with coefficients in `L`.
+* `TauCeti.twistedCellularChainComplexHomologyZeroIso C L`: its homology in degree zero is the
+  cokernel of the cellular differential out of the `1`-cells.
 
 ## References
 
@@ -139,6 +142,7 @@ lemma twistedCellularDifferential_eq_twistedHomologyδ_comp_twistedHomologyπ (n
 
 /-- The map `Hₙ₊₁(Xⁿ⁺¹; L) ⟶ Hₙ₊₁(Xⁿ⁺¹, Xⁿ; L)`, after the coefficient identification, followed by
 the connecting morphism of the pair `(Xⁿ⁺¹, Xⁿ)` is zero. -/
+@[reassoc]
 private lemma twistedHomologyπ_comp_coefficientMap_comp_twistedHomologyδ (n : ℕ) :
     ((skeletonPair C (n + 1)).twistedHomologyπ
         ((skeletonPair C (n + 1 + 1)).subspaceSystem (skeletonSystem C L (n + 1 + 1 + 1))) (n + 1) ≫
@@ -161,8 +165,8 @@ lemma twistedCellularDifferential_comp_twistedCellularDifferential (n : ℕ) :
     twistedCellularDifferential_eq_twistedHomologyδ_comp_twistedHomologyπ]
   simp only [Category.assoc]
   -- As above, the middle composite is only matched up to unfolding the pair constructors.
-  erw [← Category.assoc _ ((skeletonPair C (n + 1)).twistedHomologyδ _ (n + 1) n rfl),
-    twistedHomologyπ_comp_coefficientMap_comp_twistedHomologyδ C L n, zero_comp, comp_zero]
+  erw [twistedHomologyπ_comp_coefficientMap_comp_twistedHomologyδ_assoc C L n, zero_comp,
+    comp_zero]
 
 /-- The cellular chain complex of a relative CW complex `C` with coefficients in a local system `L`
 on `C`. -/
@@ -190,5 +194,25 @@ lemma twistedCellularChainComplex_d (n : ℕ) :
   unfold twistedCellularChainComplex
   simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
   exact ChainComplex.of_d _ _ n
+
+/-- The cellular homology in degree zero with local coefficients is the cokernel of the cellular
+differential out of the `1`-cells. -/
+def twistedCellularChainComplexHomologyZeroIso :
+    (twistedCellularChainComplex C L).homology 0 ≅ cokernel (twistedCellularDifferential C L 0) :=
+  (twistedCellularChainComplex C L).homologyZeroIsoCokernel ≪≫
+    cokernelIsoOfEq (twistedCellularChainComplex_d C L 0) ≪≫ cokernelEpiComp _ _ ≪≫
+    cokernelCompIsIso _ _
+
+/-- Under `TauCeti.twistedCellularChainComplexHomologyZeroIso`, the projection of the cycles onto
+the cellular homology in degree zero is the projection of the cellular chains onto the cokernel of
+the cellular differential out of the `1`-cells, read across
+`TauCeti.twistedCellularChainComplex_X`. -/
+@[reassoc (attr := simp)]
+lemma homologyπ_comp_twistedCellularChainComplexHomologyZeroIso_hom :
+    (twistedCellularChainComplex C L).homologyπ 0 ≫
+        (twistedCellularChainComplexHomologyZeroIso C L).hom =
+      (twistedCellularChainComplex C L).iCycles 0 ≫ eqToHom (twistedCellularChainComplex_X C L 0) ≫
+        cokernel.π (twistedCellularDifferential C L 0) := by
+  simp [twistedCellularChainComplexHomologyZeroIso]
 
 end TauCeti

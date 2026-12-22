@@ -9,10 +9,9 @@ public import TauCeti.ModelTheory.Basic
 public import TauCeti.ModelTheory.Interpolation.Craig
 public import TauCeti.ModelTheory.RelationalConfiguration.LanguageMap
 import Mathlib.Topology.MetricSpace.PiNat
-import TauCeti.Topology.Algebra.Group.Perm
 
 /-!
-# The López–Escobar theorem and invariant analytic separation
+# The López–Escobar theorem and sentence separation
 
 On a countable carrier `V`, the model class `modelsOf φ` of any `L_{ω₁ω}` sentence is Borel and
 invariant under isomorphism (`measurableSet_modelsOf`, `isomorphismInvariant_modelsOf`). The
@@ -42,12 +41,19 @@ under isomorphism of `f` need not be cut out by a sentence.
   separating analytic sets with no isomorphic pair (or disjoint analytic sets with one side
   isomorphism invariant) by an `L_{ω₁ω}` sentence, for relational languages of arbitrary
   cardinality.
+* `TauCeti.RelationalConfiguration.exists_modelsOf_eq_of_analyticSet_compl`:
+  **Suslin–López–Escobar**, showing that every isomorphism-invariant bi-analytic set of
+  configurations is the model class of an `L_{ω₁ω}` sentence.
 * `TauCeti.RelationalConfiguration.exists_modelsOf_eq_iff`: **López–Escobar's theorem**,
   characterizing model classes of `L_{ω₁ω}` sentences on a countable carrier as the
   isomorphism-invariant measurable sets, for relational languages of arbitrary cardinality.
-* `TauCeti.RelationalConfiguration.exists_sentence_mem_modelsOf_iff`: **relative López–Escobar**
-  along a measurable family parametrized by a standard Borel space, in a countable relational
-  vocabulary.
+* `TauCeti.RelationalConfiguration.exists_sentence_separating_preimage` and
+  `TauCeti.RelationalConfiguration.exists_sentence_mem_modelsOf_iff`: **relative separation**
+  and **relative López–Escobar** along a measurable family parametrized by a standard Borel space,
+  in a countable relational vocabulary.
+* `TauCeti.RelationalConfiguration.lopezEscobar_action_iff`: López–Escobar's theorem in action form:
+  on a countable carrier the measurable fixed blocks of the logic action are exactly the model
+  classes `modelsOf φ`.
 
 ## References
 
@@ -480,56 +486,6 @@ section Main
 
 variable {L : Language.{u, v}} [L.IsRelational] {V : Type w}
 
-/-- For continuous families `f : X → RelationalConfiguration L V` and
-`g : Y → RelationalConfiguration L V` from Polish spaces on a countable carrier with no isomorphic
-pair, Lindelöfness of `Equiv.Perm V × X × Y` isolates a countable set `R₀` of relation symbols whose
-reducts already contain no isomorphic pair. -/
-private theorem exists_countable_relations_separating_continuous [Countable V]
-    {X Y : Type*} [TopologicalSpace X] [PolishSpace X] [TopologicalSpace Y] [PolishSpace Y]
-    {f : X → RelationalConfiguration L V} (hf : Continuous f)
-    {g : Y → RelationalConfiguration L V} (hg : Continuous g)
-    (hfg : ∀ x y, ¬ isoSetoid L V (f x) (g y)) :
-    ∃ R₀ : Set (Σ n, L.Relations n), R₀.Countable ∧
-      ∀ x y, ¬ isoSetoid (symbSublang ∅ R₀) V
-        ((symbSublangIncl ∅ R₀).reductConfiguration (f x))
-        ((symbSublangIncl ∅ R₀).reductConfiguration (g y)) := by
-  let _ : TopologicalSpace V := ⊥
-  have : DiscreteTopology V := ⟨rfl⟩
-  let Z := Equiv.Perm V × X × Y
-  let U : (Σ n, L.Relations n × (Fin n → V)) → Set Z := fun p =>
-    {z | (z.1 • f z.2.1).eval (atom p.2.1 p.2.2) ≠ (g z.2.2).eval (atom p.2.1 p.2.2)}
-  have hU_open (p : Σ n, L.Relations n × (Fin n → V)) : IsOpen (U p) := by
-    have hinv : Continuous fun σ : Equiv.Perm V => (⇑(σ⁻¹) : V → V) :=
-      Equiv.Perm.isEmbedding_prodMk_coe_coe_inv.continuous.snd
-    have hleft : Continuous fun z : Z => (z.1 • f z.2.1).eval (atom p.2.1 p.2.2) := by
-      simp only [perm_smul_def]
-      exact (continuous_eval _).comp <| continuous_uncurry_restrict.comp <|
-        (hinv.comp continuous_fst).prodMk (hf.comp (continuous_fst.comp continuous_snd))
-    have hright : Continuous fun z : Z => (g z.2.2).eval (atom p.2.1 p.2.2) :=
-      (continuous_eval _).comp (hg.comp (continuous_snd.comp continuous_snd))
-    exact isOpen_ne_fun hleft hright
-  have hU_cover : (⋃ p : Σ n, L.Relations n × (Fin n → V), U p) = univ := by
-    refine eq_univ_iff_forall.2 fun ⟨σ, x, y⟩ => ?_
-    have hne : σ • f x ≠ g y := fun heq => hfg x y (heq ▸ isoSetoid_perm_smul σ (f x))
-    obtain ⟨a, ha⟩ : ∃ a : Atom L V, (σ • f x).eval a ≠ (g y).eval a := by
-      by_contra! hall
-      exact hne (RelationalConfiguration.ext hall)
-    induction a using Atom.induction_atom with
-    | h R t => exact mem_iUnion.2 ⟨⟨_, R, t⟩, ha⟩
-  obtain ⟨A₀, hA₀_count, hA₀_eq⟩ := isOpen_iUnion_countable U hU_open
-  rw [hU_cover] at hA₀_eq
-  refine ⟨(fun p => ⟨p.1, p.2.1⟩) '' A₀, hA₀_count.image _, fun x y hxy => ?_⟩
-  obtain ⟨σ, hσ⟩ := isoSetoid_iff_exists_perm_smul_eq.1 hxy
-  rw [← (symbSublangIncl ∅ _).reductConfiguration_perm_smul] at hσ
-  have hz : (σ, x, y) ∈ ⋃ p ∈ A₀, U p := hA₀_eq.symm ▸ mem_univ (σ, x, y)
-  obtain ⟨⟨n, R, t⟩, hpA₀, hzp⟩ := mem_iUnion₂.1 hz
-  let r₀ : (symbSublang ∅ ((fun p => ⟨p.1, p.2.1⟩) '' A₀)).Relations n :=
-    ⟨R, ⟨⟨n, R, t⟩, hpA₀, rfl⟩⟩
-  have heval := congrArg (fun c => c.eval (atom r₀ t)) hσ
-  simp only [LHom.eval_reductConfiguration, LHom.onAtom_atom, symbSublangIncl_onRelation, r₀]
-    at heval
-  exact hzp heval
-
 /-- **López–Escobar separation for disjoint-up-to-isomorphism analytic sets.** On a countable
 carrier, in a relational language of arbitrary cardinality, if `A` and `B` are analytic sets of
 configurations such that no member of `A` is isomorphic to a member of `B`, there is an `L_{ω₁ω}`
@@ -539,28 +495,19 @@ theorem exists_sentence_separating_of_forall_not_isoSetoid [Countable V]
     {A B : Set (RelationalConfiguration L V)} (hA : AnalyticSet A) (hB : AnalyticSet B)
     (hAB : ∀ a ∈ A, ∀ b ∈ B, ¬ isoSetoid L V a b) :
     ∃ θ : L.Sentenceω, A ⊆ modelsOf θ ∧ Disjoint B (modelsOf θ) := by
-  obtain ⟨X, _, _, f, hf, rfl⟩ := analyticSet_iff_exists_polishSpace_range.1 hA
-  obtain ⟨Y, _, _, g, hg, rfl⟩ := analyticSet_iff_exists_polishSpace_range.1 hB
-  obtain ⟨R₀, hR₀, hsep⟩ := exists_countable_relations_separating_continuous hf hg
-    fun x y => hAB (f x) (mem_range_self x) (g y) (mem_range_self y)
+  obtain ⟨R₀, hR₀, hsep⟩ := exists_countable_sublanguage_separating_orbits hA hB
+    (fun a ha b hb hab => hAB a ha b hb ((isoSetoid_eq_orbitRel (L := L) (V := V)).symm ▸ hab))
   have : Countable R₀ := hR₀.to_subtype
   let ι₀ := symbSublangIncl (L := L) ∅ R₀
-  have hA' : AnalyticSet (ι₀.reductConfiguration '' range f) :=
-    (analyticSet_range_of_polishSpace hf).image_of_continuous ι₀.continuous_reductConfiguration
-  have hB' : AnalyticSet (ι₀.reductConfiguration '' range g) :=
-    (analyticSet_range_of_polishSpace hg).image_of_continuous ι₀.continuous_reductConfiguration
-  obtain ⟨θ₀, hθ₀_sub, hθ₀_disj⟩ :=
-    exists_sentence_separating_of_countable hA' hB' (fun _ hc₀ _ hd₀ hcd => by
-      obtain ⟨_, ⟨x, rfl⟩, rfl⟩ := hc₀
-      obtain ⟨_, ⟨y, rfl⟩, rfl⟩ := hd₀
-      exact hsep x y hcd)
-  refine ⟨ι₀.onBoundedFormulaInf θ₀, ?_, disjoint_left.2 ?_⟩
-  · rintro c ⟨x, rfl⟩
-    rw [mem_modelsOf, ι₀.realize_sentenceInf_reductConfiguration, ← mem_modelsOf]
-    exact hθ₀_sub ⟨f x, mem_range_self x, rfl⟩
-  · rintro c ⟨y, rfl⟩ hc
-    rw [mem_modelsOf, ι₀.realize_sentenceInf_reductConfiguration, ← mem_modelsOf] at hc
-    exact disjoint_left.1 hθ₀_disj ⟨g y, mem_range_self y, rfl⟩ hc
+  obtain ⟨θ₀, hθ₀_sub, hθ₀_disj⟩ := exists_sentence_separating_of_countable
+    (hA.image_of_continuous ι₀.continuous_reductConfiguration)
+    (hB.image_of_continuous ι₀.continuous_reductConfiguration) (fun _ hc₀ _ hd₀ hcd => by
+      obtain ⟨c, hc, rfl⟩ := hc₀
+      obtain ⟨d, hd, rfl⟩ := hd₀
+      exact hsep c hc d hd ((isoSetoid_eq_orbitRel (L := symbSublang ∅ R₀) (V := V)) ▸ hcd))
+  refine ⟨ι₀.onBoundedFormulaInf θ₀, ?_⟩
+  rw [ι₀.modelsOf_onBoundedFormulaInf]
+  exact ⟨image_subset_iff.1 hθ₀_sub, disjoint_image_left.1 hθ₀_disj⟩
 
 /-- **López–Escobar separation.** On a countable carrier, in a relational language of arbitrary
 cardinality, if `A` and `B` are disjoint analytic sets of configurations and `B` is isomorphism
@@ -572,6 +519,16 @@ theorem exists_sentence_separating [Countable V]
     ∃ θ : L.Sentenceω, A ⊆ modelsOf θ ∧ Disjoint B (modelsOf θ) :=
   exists_sentence_separating_of_forall_not_isoSetoid hA hB fun _ ha _ hb hab =>
     disjoint_left.1 hAB ha ((hB_inv.mem_iff hab).2 hb)
+
+/-- **Suslin–López–Escobar theorem.** On a countable carrier, in a relational language of arbitrary
+cardinality, an isomorphism-invariant bi-analytic set of configurations is the model class of a
+single `L_{ω₁ω}` sentence. -/
+theorem exists_modelsOf_eq_of_analyticSet_compl [Countable V]
+    {A : Set (RelationalConfiguration L V)} (hA : AnalyticSet A) (hAc : AnalyticSet Aᶜ)
+    (hinv : IsomorphismInvariant A) :
+    ∃ θ : L.Sentenceω, modelsOf (V := V) θ = A := by
+  obtain ⟨θ, hsub, hdisj⟩ := exists_sentence_separating hA hAc hinv.compl disjoint_compl_right
+  exact ⟨θ, (disjoint_compl_left_iff_subset.1 hdisj).antisymm hsub⟩
 
 /-- **López–Escobar's theorem.** On a countable carrier, in a relational language of arbitrary
 cardinality, the subsets of `RelationalConfiguration L V` of the form `modelsOf θ` for an `L_{ω₁ω}`
@@ -592,13 +549,26 @@ theorem exists_modelsOf_eq_iff [Countable V] {B : Set (RelationalConfiguration L
     dsimp only
     rw [hsmul]
     exact hB_inv σ (smul_mem_smul_set hc₀)
-  obtain ⟨θ₀, hsub, hdisj⟩ := exists_sentence_separating hB₀_meas.analyticSet
-    hB₀_meas.compl.analyticSet hB₀_inv.compl disjoint_compl_right
-  have hθ₀ : modelsOf θ₀ = B₀ :=
-    (disjoint_compl_left_iff_subset.1 hdisj).antisymm hsub
+  obtain ⟨θ₀, hθ₀⟩ := exists_modelsOf_eq_of_analyticSet_compl hB₀_meas.analyticSet
+    hB₀_meas.compl.analyticSet hB₀_inv
   refine ⟨ι₀.onBoundedFormulaInf θ₀, ?_⟩
-  ext c
-  rw [mem_modelsOf, ι₀.realize_sentenceInf_reductConfiguration, ← mem_modelsOf, hθ₀, mem_preimage]
+  rw [ι₀.modelsOf_onBoundedFormulaInf, hθ₀]
+
+/-- **Relative sentence separation along a Borel map.** Let `X` be a standard Borel space and
+`f : X → RelationalConfiguration L V` a measurable map into configurations on a countable carrier
+in a countable relational vocabulary. If `U` and `W` are measurable subsets of `X` whose `f`-images
+contain no isomorphic pair, then some `L_{ω₁ω}` sentence `θ` satisfies `U ⊆ f ⁻¹' modelsOf θ` and
+`Disjoint W (f ⁻¹' modelsOf θ)`. -/
+theorem exists_sentence_separating_preimage {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
+    [∀ n, Countable (L.Relations n)] [Countable V]
+    {f : X → RelationalConfiguration L V} (hf : Measurable f) {U W : Set X}
+    (hU : MeasurableSet U) (hW : MeasurableSet W)
+    (hUW : ∀ x ∈ U, ∀ y ∈ W, ¬ isoSetoid L V (f x) (f y)) :
+    ∃ θ : L.Sentenceω, U ⊆ f ⁻¹' modelsOf θ ∧ Disjoint W (f ⁻¹' modelsOf θ) := by
+  obtain ⟨θ, hsub, hdisj⟩ := exists_sentence_separating_of_forall_not_isoSetoid
+    (hU.analyticSet_image hf) (hW.analyticSet_image hf)
+    (by simpa only [Set.forall_mem_image] using hUW)
+  exact ⟨θ, image_subset_iff.1 hsub, disjoint_image_left.1 hdisj⟩
 
 /-- **Relative López–Escobar.** Let `X` be a standard Borel space and
 `f : X → RelationalConfiguration L V` a measurable family of configurations on a countable carrier
@@ -609,15 +579,26 @@ theorem exists_sentence_mem_modelsOf_iff {X : Type*} [MeasurableSpace X] [Standa
     {f : X → RelationalConfiguration L V} (hf : Measurable f) {U : Set X} (hU : MeasurableSet U)
     (hinv : ∀ x y, isoSetoid L V (f x) (f y) → (x ∈ U ↔ y ∈ U)) :
     ∃ θ : L.Sentenceω, ∀ x, f x ∈ modelsOf θ ↔ x ∈ U := by
-  have hAU : AnalyticSet (f '' U) := hU.analyticSet_image hf
-  have hBU : AnalyticSet (f '' Uᶜ) := hU.compl.analyticSet_image hf
-  obtain ⟨θ, hsub, hdisj⟩ := exists_sentence_separating_of_forall_not_isoSetoid hAU hBU
-    (by
-      rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
-      exact hy ((hinv x y hxy).1 hx))
-  refine ⟨θ, fun x => ⟨fun hθ => by_contra fun hx => ?_, fun hx => hsub ⟨x, hx, rfl⟩⟩⟩
-  exact disjoint_left.1 hdisj ⟨x, mem_compl hx, rfl⟩ hθ
+  obtain ⟨θ, hsub, hdisj⟩ := exists_sentence_separating_preimage hf hU hU.compl
+    fun x hx y hy hxy => hy ((hinv x y hxy).1 hx)
+  exact ⟨θ, fun x => ⟨fun hθ => disjoint_compl_left_iff_subset.1 hdisj hθ, fun hx => hsub hx⟩⟩
 
 end Main
+
+section Action
+
+variable {L : Language.{u, v}} [L.IsRelational] {V : Type w}
+
+/-- **López–Escobar's theorem, action form.** On a countable carrier, in a relational language of
+arbitrary cardinality, the sets of configurations that are measurable for the product σ-algebra
+and fixed by the logic action are exactly the model classes of `L_{ω₁ω}` sentences. -/
+theorem lopezEscobar_action_iff [Countable V] {B : Set (RelationalConfiguration L V)} :
+    MeasurableSet B ∧ MulAction.IsFixedBlock (Equiv.Perm V) B ↔
+      ∃ φ : L.Sentenceω, B = modelsOf φ := by
+  rw [← MulAction.isInvariantBlock_iff_isFixedBlock, ← isomorphismInvariant_iff_isInvariantBlock,
+    ← exists_modelsOf_eq_iff]
+  exact exists_congr fun _ => eq_comm
+
+end Action
 
 end TauCeti.RelationalConfiguration

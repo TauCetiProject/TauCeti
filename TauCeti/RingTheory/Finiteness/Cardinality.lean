@@ -24,6 +24,8 @@ generated module is finite exactly when the quotient of the ring by its annihila
   module is finite.
 * `Module.finite_iff_finite_quotient_annihilator`: a finitely generated module is finite iff the
   quotient of the ring by its annihilator is finite.
+* `Submodule.finite_quotient_smul_top`: a finitely generated module `M` has finite quotient
+  `M ⧸ J • M` when `R ⧸ J` is finite.
 -/
 
 public section
@@ -50,4 +52,16 @@ theorem finite_iff_finite_quotient_annihilator [Module.Finite A M] :
   have : Module.Finite (A ⧸ annihilator A M) M := .of_restrictScalars_finite A _ M
   exact finite_of_finite (A ⧸ annihilator A M)
 
+/-- A finitely generated module killed by an ideal of finite index is finite. -/
+theorem finite_of_le_annihilator [Module.Finite A M] {I : Ideal A} [I.IsTwoSided]
+    [Finite (A ⧸ I)] (h : I ≤ annihilator A M) : Finite M :=
+  (finite_iff_finite_quotient_annihilator (A := A)).mpr
+    (_root_.Finite.of_surjective _ (Ideal.Quotient.factor_surjective h))
+
 end Module
+
+/-- A finite module over `R` has finite quotient by `J • M` when `R ⧸ J` is finite. -/
+instance Submodule.finite_quotient_smul_top {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [Module.Finite R M] (J : Ideal R) [Finite (R ⧸ J)] :
+    Finite (M ⧸ (J • ⊤ : Submodule R M)) :=
+  Module.finite_of_finite (R ⧸ J)

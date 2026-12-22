@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Kaehler.MapSemilinear
 public import TauCeti.RingTheory.LaurentSeries.KaehlerDifferential.Basic
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 
+import TauCeti.RingTheory.Derivation.Basic
+
 /-!
 # Continuous one-forms of étale extensions of Laurent series
 
@@ -38,8 +40,8 @@ induced by `D_L`. This file shows:
 * When `L` carries a topology, `Ω¹_cont(L/K)` carries the `L`-module topology; when `L` carries the
   `F`-module topology, both `D_L` and `d` are continuous without any finiteness assumption on `L`,
   a `K`-derivation into a Hausdorff topological `L`-module is continuous on `L` if and only if it
-  is continuous on `F`, and when `L` is also finite over `F`, `Ω¹_cont(L/K)` carries the `F`-module
-  topology.
+  is continuous on `F` (hence if and only if it factors uniquely through `d`), and when `L` is also
+  finite over `F`, `Ω¹_cont(L/K)` carries the `F`-module topology.
 
 ## Main definitions
 
@@ -51,14 +53,12 @@ induced by `D_L`. This file shows:
   `Ω¹_cont(L/K) ≃ L` sending `d t` to `1`, upgraded to `continuousEquivSelf K L` when `L` is a
   topological semiring.
 * `Extension.ContinuousKaehlerDifferential.map K L`: the pullback `Ω¹_cont(F/K) → Ω¹_cont(L/K)`.
-* `Extension.ContinuousKaehlerDifferential.mapSemilinear`: the semilinear pullback along an
-  `F`-algebra homomorphism `L →ₐ[F] L'`.
 * `Extension.ContinuousKaehlerDifferential.tensorEquiv K L`: the `L`-linear equivalence
   `L ⊗_F Ω¹_cont(F/K) ≃ Ω¹_cont(L/K)`.
 * `Extension.ContinuousKaehlerDifferential.mapAlgHom` and `mapAlgEquiv`: semilinear functoriality
   along `F`-algebra homomorphisms and isomorphisms, and `relativeTensorEquiv` in towers.
-* `Extension.ContinuousKaehlerDifferential.lift`: the factorization of a derivation that is
-  continuous on `F` through `d`.
+* `Extension.ContinuousKaehlerDifferential.lift` and `continuousLift`: the factorization of a
+  derivation that is continuous on `F` (or on `L` when `F → L` is continuous) through `d`.
 
 ## Main results
 
@@ -66,18 +66,18 @@ induced by `D_L`. This file shows:
   `D` and commutes with `F`-algebra homomorphisms.
 * `TauCeti.LaurentSeries.Extension.eq_derivation`: `D_L` is the only derivation of `L` extending
   `D`.
-* `TauCeti.LaurentSeries.Extension.derivation_algHom_apply`: `F`-algebra homomorphisms intertwine
-  `D_L` and `D_{L'}`.
 * `TauCeti.LaurentSeries.Extension.continuous_derivation`: `D_L` is continuous whenever `L` carries
   the `F`-module topology.
 * `Extension.ContinuousKaehlerDifferential.map_mk`: the pullback is induced by the map of Kähler
   differentials.
 * `Extension.ContinuousKaehlerDifferential.tensorEquiv_tmul`: the equivalence sends `x ⊗ ω` to
   `x` times the pullback of `ω`.
-* `Extension.ContinuousKaehlerDifferential.existsUnique_compDer_eq`: a derivation continuous on
-  `F` factors uniquely through `d`.
-* `Extension.ContinuousKaehlerDifferential.exists_compDer_eq_iff`: a derivation factors through `d`
-  if and only if it is continuous on `F`.
+* `Extension.ContinuousKaehlerDifferential.existsUnique_compDer_eq` and
+  `existsUnique_compDer_eq_of_continuous`: a derivation continuous on `F` (or on `L` when `F → L`
+  is continuous) factors uniquely through `d`.
+* `Extension.ContinuousKaehlerDifferential.exists_compDer_eq_iff` and
+  `exists_compDer_eq_iff_continuous`: a derivation factors through `d` if and only if it is
+  continuous on `F` (or on `L` in the `F`-module topology).
 
 ## References
 
@@ -152,25 +152,10 @@ theorem derivation_liftKaehlerDifferential_surjective :
     rw [map_smul, Derivation.liftKaehlerDifferential_comp_D, derivation_algebraMap_single_one,
       smul_eq_mul, mul_one]⟩
 
-/-- Any `K⸨X⸩`-algebra homomorphism between formally étale `K⸨X⸩`-algebras intertwines their
-canonical derivations `d/dt`. -/
-theorem derivation_algHom_apply {L' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
-    [IsScalarTower K K⸨X⸩ L'] [Algebra.FormallyEtale K⸨X⸩ L'] (φ : L →ₐ[K⸨X⸩] L') (x : L) :
-    derivation K L' (φ x) = φ (derivation K L x) :=
-  Derivation.apply_algHom_eq_of_formallyUnramified φ
-    (fun f ↦ by rw [derivation_algebraMap, derivation_algebraMap, φ.commutes]) x
-
-/-- In a tower of formally étale `K⸨X⸩`-algebras `L → L'`, the derivation `d/dt` of `L'` extends
-that of `L`. -/
-theorem derivation_algebraMap_tower {L' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
-    [IsScalarTower K K⸨X⸩ L'] [Algebra L L'] [IsScalarTower K⸨X⸩ L L']
-    [Algebra.FormallyEtale K⸨X⸩ L'] (x : L) :
-    derivation K L' (algebraMap L L' x) = algebraMap L L' (derivation K L x) :=
-  derivation_algHom_apply (IsScalarTower.toAlgHom K⸨X⸩ L L') x
-
 variable (K L) in
 /-- **Continuity of `d/dt` on an étale extension.** When `L` carries the `K⸨X⸩`-module topology,
 `derivation K L` is continuous. -/
+@[fun_prop]
 theorem continuous_derivation [τ₀ : TopologicalSpace L] [IsModuleTopology K⸨X⸩ L] :
     Continuous (derivation K L) := by
   have : ContinuousAdd L := IsModuleTopology.toContinuousAdd K⸨X⸩ L
@@ -457,17 +442,42 @@ theorem mapAlgHom_injective (φ : M →ₐ[K⸨X⸩] L) (hφ : Function.Injectiv
 
 /-- Pullback along the identity `K⸨X⸩`-algebra homomorphism fixes every continuous one-form. -/
 @[simp]
-theorem mapAlgHom_id (ω : ContinuousKaehlerDifferential K L) :
+theorem mapAlgHom_id_apply (ω : ContinuousKaehlerDifferential K L) :
     mapAlgHom (AlgHom.id K⸨X⸩ L) ω = ω := by
   apply (equivSelf K L).injective
   rw [equivSelf_mapAlgHom, AlgHom.id_apply]
 
+/-- Pullback along the identity `K⸨X⸩`-algebra homomorphism is the identity, as a linear map. -/
+theorem mapAlgHom_id :
+    (mapAlgHom (AlgHom.id K⸨X⸩ L) :
+      ContinuousKaehlerDifferential K L →ₗ[L] ContinuousKaehlerDifferential K L) =
+      LinearMap.id :=
+  LinearMap.ext mapAlgHom_id_apply
+
 /-- Pullback of continuous one-forms is functorial in `K⸨X⸩`-algebra homomorphisms. -/
-theorem mapAlgHom_comp (ψ : L →ₐ[K⸨X⸩] E) (φ : M →ₐ[K⸨X⸩] L)
+@[simp]
+theorem mapAlgHom_comp_apply (ψ : L →ₐ[K⸨X⸩] E) (φ : M →ₐ[K⸨X⸩] L)
     (ω : ContinuousKaehlerDifferential K M) :
     mapAlgHom (ψ.comp φ) ω = mapAlgHom ψ (mapAlgHom φ ω) := by
   apply (equivSelf K E).injective
   rw [equivSelf_mapAlgHom, equivSelf_mapAlgHom, equivSelf_mapAlgHom, AlgHom.comp_apply]
+
+/-- Pullback along a composite is the composite of the pullbacks, as a linear map. -/
+theorem mapAlgHom_comp (ψ : L →ₐ[K⸨X⸩] E) (φ : M →ₐ[K⸨X⸩] L) :
+    mapAlgHom (ψ.comp φ) = (mapAlgHom ψ).comp (mapAlgHom φ) :=
+  LinearMap.ext (mapAlgHom_comp_apply ψ φ)
+
+/-- Pullback along the inverse of an isomorphism undoes pullback along the isomorphism. -/
+@[simp]
+theorem mapAlgHom_symm_apply_apply (e : M ≃ₐ[K⸨X⸩] L) (ω : ContinuousKaehlerDifferential K M) :
+    mapAlgHom e.symm.toAlgHom (mapAlgHom e.toAlgHom ω) = ω := by
+  rw [← mapAlgHom_comp_apply, AlgEquiv.symm_comp, mapAlgHom_id_apply]
+
+/-- Pullback along an isomorphism undoes pullback along its inverse. -/
+@[simp]
+theorem mapAlgHom_apply_symm_apply (e : M ≃ₐ[K⸨X⸩] L) (ω : ContinuousKaehlerDifferential K L) :
+    mapAlgHom e.toAlgHom (mapAlgHom e.symm.toAlgHom ω) = ω := by
+  rw [← mapAlgHom_comp_apply, AlgEquiv.comp_symm, mapAlgHom_id_apply]
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
@@ -480,17 +490,18 @@ noncomputable def mapAlgEquiv (e : M ≃ₐ[K⸨X⸩] L) :
   invFun := mapAlgHom e.symm.toAlgHom
   map_add' := map_add _
   map_smul' := (mapAlgHom e.toAlgHom).map_smul'
-  left_inv ω := by rw [← mapAlgHom_comp, AlgEquiv.symm_comp, mapAlgHom_id]
-  right_inv ω := by rw [← mapAlgHom_comp, AlgEquiv.comp_symm, mapAlgHom_id]
+  left_inv := mapAlgHom_symm_apply_apply e
+  right_inv := mapAlgHom_apply_symm_apply e
 
+@[simp]
 theorem mapAlgEquiv_apply (e : M ≃ₐ[K⸨X⸩] L) (ω : ContinuousKaehlerDifferential K M) :
     mapAlgEquiv e ω = mapAlgHom e.toAlgHom ω :=
   (rfl)
 
+@[simp]
 theorem mapAlgEquiv_symm_apply (e : M ≃ₐ[K⸨X⸩] L) (ω : ContinuousKaehlerDifferential K L) :
     (mapAlgEquiv e).symm ω = mapAlgHom e.symm.toAlgHom ω :=
   (rfl)
-
 end Functoriality
 
 /-! ### The universal property -/
@@ -498,13 +509,13 @@ end Functoriality
 section UniversalProperty
 
 variable {M : Type*} [AddCommGroup M] [Module L M] [Module K M] [IsScalarTower K L M]
-  [Module K⸨X⸩ M] [IsScalarTower K⸨X⸩ L M] [IsScalarTower K K⸨X⸩ M] [TopologicalSpace M]
-  [ContinuousSMul K⸨X⸩ M]
+  [Module K⸨X⸩ M] [IsScalarTower K⸨X⸩ L M] [TopologicalSpace M] [ContinuousSMul K⸨X⸩ M]
 
 /-- Every derivation factoring through `d` is continuous on `K⸨X⸩` when scalar multiplication by
 `K⸨X⸩` on its target is continuous. -/
 theorem continuous_compAlgebraMap_compDer (ℓ : ContinuousKaehlerDifferential K L →ₗ[L] M) :
     Continuous ((ℓ.compDer (D K L)).compAlgebraMap K⸨X⸩) := by
+  have : IsScalarTower K K⸨X⸩ M := IsScalarTower.to₁₂₄ K K⸨X⸩ L M
   have h : (ℓ.compDer (D K L)).compAlgebraMap K⸨X⸩ =
       (ℓ.restrictScalars K⸨X⸩ ∘ₗ map K L).compDer (TauCeti.ContinuousKaehlerDifferential.D K) :=
     Derivation.ext fun g ↦ by simp
@@ -519,10 +530,11 @@ variable [T2Space M]
 `δ y = D_L y • δ t`. -/
 theorem apply_eq_derivation_smul (δ : Derivation K L M) (hδ : Continuous (δ.compAlgebraMap K⸨X⸩))
     (x : L) : δ x = derivation K L x • δ (algebraMap K⸨X⸩ L (single 1 1)) := by
+  have : IsScalarTower K K⸨X⸩ M := IsScalarTower.to₁₂₄ K K⸨X⸩ L M
   have h : δ = (LinearMap.toSpanSingleton L M (δ (algebraMap K⸨X⸩ L (single 1 1)))).compDer
       (derivation K L) := Derivation.eq_of_formallyUnramified (S := K⸨X⸩) fun f ↦ by
-    rw [Derivation.coe_comp, LinearMap.comp_apply, Derivation.coeFn_coe, derivation_algebraMap,
-      LinearMap.coe_restrictScalars, LinearMap.toSpanSingleton_apply, algebraMap_smul]
+    rw [LinearMap.compDer_apply, derivation_algebraMap, LinearMap.toSpanSingleton_apply,
+      algebraMap_smul]
     exact (δ.compAlgebraMap K⸨X⸩).apply_eq_laurentSeriesDerivation_smul hδ f
   exact congr($h x)
 
@@ -583,101 +595,12 @@ end Hausdorff
 
 end UniversalProperty
 
-/-! ### Functoriality along `K⸨X⸩`-algebra homomorphisms -/
+/-! ### Isomorphisms of étale extensions -/
 
 section Functoriality
 
-variable {L' L'' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
+variable {L' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
   [IsScalarTower K K⸨X⸩ L'] [Algebra.FormallyEtale K⸨X⸩ L']
-  [CommRing L''] [Algebra K⸨X⸩ L''] [Algebra K L'']
-  [IsScalarTower K K⸨X⸩ L''] [Algebra.FormallyEtale K⸨X⸩ L'']
-
-/-- **Semilinear pullback of continuous one-forms** along a `K⸨X⸩`-algebra homomorphism
-`φ : L →ₐ[K⸨X⸩] L'`: it sends `x dt` to `φ x dt` and `d x` to `d (φ x)`. -/
-noncomputable def mapSemilinear (φ : L →ₐ[K⸨X⸩] L') :
-    ContinuousKaehlerDifferential K L →ₛₗ[φ.toRingHom] ContinuousKaehlerDifferential K L' where
-  toFun ω := (equivSelf K L').symm (φ (equivSelf K L ω))
-  map_add' ω η := by rw [map_add, map_add, map_add]
-  map_smul' x ω := by
-    rw [LinearEquiv.map_smul, smul_eq_mul, map_mul, ← smul_eq_mul, LinearEquiv.map_smul,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-
-@[simp]
-theorem equivSelf_mapSemilinear (φ : L →ₐ[K⸨X⸩] L') (ω : ContinuousKaehlerDifferential K L) :
-    equivSelf K L' (mapSemilinear φ ω) = φ (equivSelf K L ω) :=
-  (equivSelf K L').apply_symm_apply _
-
-@[simp]
-theorem mapSemilinear_smul (φ : L →ₐ[K⸨X⸩] L') (x : L) (ω : ContinuousKaehlerDifferential K L) :
-    mapSemilinear φ (x • ω) = φ x • mapSemilinear φ ω :=
-  (mapSemilinear φ).map_smulₛₗ x ω
-
-/-- The semilinear pullback sends `d x` to `d (φ x)`. -/
-@[simp]
-theorem mapSemilinear_D (φ : L →ₐ[K⸨X⸩] L') (x : L) :
-    mapSemilinear φ (D K L x) = D K L' (φ x) :=
-  (equivSelf K L').injective <| by
-    rw [equivSelf_mapSemilinear, equivSelf_D, equivSelf_D, derivation_algHom_apply]
-
-/-- The semilinear pullback on `Ω¹_cont` is induced by `KaehlerDifferential.mapSemilinear` on
-algebraic Kähler differentials. -/
-theorem mapSemilinear_mk (φ : L →ₐ[K⸨X⸩] L') (ω : Ω[L⁄K]) :
-    mapSemilinear φ (mk K L ω) =
-      mk K L' (KaehlerDifferential.mapSemilinear (φ.restrictScalars K) ω) := by
-  have h : (mapSemilinear φ).comp (mk K L) =
-      (mk K L').comp (KaehlerDifferential.mapSemilinear (φ.restrictScalars K)) :=
-    LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation K L) fun x ↦ by
-      -- `(φ.restrictScalars K).toRingHom` is definitionally `φ.toRingHom`, but not at `implicit`
-      -- transparency, which blocks `rw [LinearMap.comp_apply]` on the right-hand side.
-      change mapSemilinear φ (mk K L (KaehlerDifferential.D K L x)) =
-        mk K L' (KaehlerDifferential.mapSemilinear (φ.restrictScalars K)
-          (KaehlerDifferential.D K L x))
-      rw [← D_apply, mapSemilinear_D, KaehlerDifferential.mapSemilinear_D,
-        AlgHom.restrictScalars_apply, D_apply]
-  exact congr($h ω)
-
-/-- Pulling back from `K⸨X⸩` to `L` and then along `φ : L →ₐ[K⸨X⸩] L'` is pulling back directly to
-`L'`. -/
-@[simp]
-theorem mapSemilinear_map (φ : L →ₐ[K⸨X⸩] L') (ω : TauCeti.ContinuousKaehlerDifferential K) :
-    mapSemilinear φ (map K L ω) = map K L' ω :=
-  (equivSelf K L').injective <| by
-    rw [equivSelf_mapSemilinear, equivSelf_map, equivSelf_map, φ.commutes]
-
-@[simp]
-theorem mapSemilinear_id_apply (ω : ContinuousKaehlerDifferential K L) :
-    mapSemilinear (AlgHom.id K⸨X⸩ L) ω = ω :=
-  (equivSelf K L).injective <| by rw [equivSelf_mapSemilinear, AlgHom.id_apply]
-
-theorem mapSemilinear_id :
-    (mapSemilinear (AlgHom.id K⸨X⸩ L) :
-      ContinuousKaehlerDifferential K L →ₗ[L] ContinuousKaehlerDifferential K L) =
-      LinearMap.id :=
-  LinearMap.ext mapSemilinear_id_apply
-
-@[simp]
-theorem mapSemilinear_comp_apply (ψ : L' →ₐ[K⸨X⸩] L'') (φ : L →ₐ[K⸨X⸩] L')
-    (ω : ContinuousKaehlerDifferential K L) :
-    mapSemilinear (ψ.comp φ) ω = mapSemilinear ψ (mapSemilinear φ ω) :=
-  (equivSelf K L'').injective <| by
-    rw [equivSelf_mapSemilinear, equivSelf_mapSemilinear, equivSelf_mapSemilinear,
-      AlgHom.comp_apply]
-
-theorem mapSemilinear_comp (ψ : L' →ₐ[K⸨X⸩] L'') (φ : L →ₐ[K⸨X⸩] L') :
-    mapSemilinear (ψ.comp φ) = (mapSemilinear ψ).comp (mapSemilinear φ) :=
-  LinearMap.ext (mapSemilinear_comp_apply ψ φ)
-
-@[simp]
-theorem mapSemilinear_apply_symm_apply (e : L ≃ₐ[K⸨X⸩] L')
-    (ω : ContinuousKaehlerDifferential K L') :
-    mapSemilinear e.toAlgHom (mapSemilinear e.symm.toAlgHom ω) = ω := by
-  rw [← mapSemilinear_comp_apply, AlgEquiv.comp_symm, mapSemilinear_id_apply]
-
-@[simp]
-theorem mapSemilinear_symm_apply_apply (e : L ≃ₐ[K⸨X⸩] L')
-    (ω : ContinuousKaehlerDifferential K L) :
-    mapSemilinear e.symm.toAlgHom (mapSemilinear e.toAlgHom ω) = ω :=
-  mapSemilinear_apply_symm_apply e.symm ω
 
 /-- An isomorphism `e : L ≃ₐ[K⸨X⸩] L'` of formally étale `K⸨X⸩`-algebras induces a `K⸨X⸩`-linear
 equivalence of continuous one-forms, semilinear with respect to `e`. -/
@@ -688,14 +611,17 @@ noncomputable def congrLinearEquiv (e : L ≃ₐ[K⸨X⸩] L') :
 
 @[simp]
 theorem congrLinearEquiv_apply (e : L ≃ₐ[K⸨X⸩] L') (ω : ContinuousKaehlerDifferential K L) :
-    congrLinearEquiv e ω = mapSemilinear e.toAlgHom ω :=
-  (rfl)
+    congrLinearEquiv e ω = mapAlgHom e.toAlgHom ω := by
+  apply (equivSelf K L').injective
+  rw [equivSelf_mapAlgHom]
+  simp [congrLinearEquiv]
 
 @[simp]
 theorem congrLinearEquiv_symm (e : L ≃ₐ[K⸨X⸩] L') :
     (congrLinearEquiv (K := K) e).symm = congrLinearEquiv e.symm :=
-  LinearEquiv.ext fun ω ↦
-    (congrLinearEquiv e).symm_apply_eq.mpr (mapSemilinear_apply_symm_apply e ω).symm
+  LinearEquiv.ext fun ω ↦ (congrLinearEquiv e).symm_apply_eq.mpr <| by
+    rw [congrLinearEquiv_apply, congrLinearEquiv_apply]
+    exact (mapAlgHom_apply_symm_apply e ω).symm
 
 end Functoriality
 
@@ -732,6 +658,11 @@ theorem continuousEquivSelf_symm_apply [IsTopologicalSemiring L] (x : L) :
     (continuousEquivSelf K L).symm x = (equivSelf K L).symm x := by
   simp [continuousEquivSelf, -equivSelf_symm_apply]
 
+/-- When `L` is a topological semiring, `equivSelf K L` is continuous. -/
+@[fun_prop]
+theorem continuous_equivSelf [IsTopologicalSemiring L] : Continuous (equivSelf K L) :=
+  (continuousEquivSelf K L).continuous.congr continuousEquivSelf_apply
+
 instance [IsTopologicalSemiring L] [T2Space L] : T2Space (ContinuousKaehlerDifferential K L) :=
   (continuousEquivSelf K L).toHomeomorph.isEmbedding.t2Space
 
@@ -754,38 +685,146 @@ theorem continuous_of_linearMap [IsTopologicalSemiring L] {N : Type*} [AddCommMo
 variable (K L) in
 /-- The pullback `Ω¹_cont(K⸨X⸩/K) → Ω¹_cont(L/K)` is continuous whenever `K⸨X⸩`-scalar
 multiplication on `L` is continuous. -/
+@[fun_prop]
 theorem continuous_map [ContinuousSMul K⸨X⸩ L] : Continuous (map K L) :=
   TauCeti.ContinuousKaehlerDifferential.continuous_of_linearMap (map K L)
+
+section ContinuousAlgebraMap
+
+private noncomputable def withContinuousSMul (M : Type*) [AddCommGroup M] [Module L M]
+    [TopologicalSpace M] [ContinuousSMul L M] {P : Sort*}
+    (hL : Continuous (algebraMap K⸨X⸩ L))
+    (f : ∀ [Module K⸨X⸩ M] [IsScalarTower K⸨X⸩ L M] [ContinuousSMul K⸨X⸩ M], P) : P :=
+  letI := Module.compHom M (algebraMap K⸨X⸩ L)
+  haveI := IsScalarTower.of_compHom K⸨X⸩ L M
+  haveI : ContinuousSMul K⸨X⸩ M := ⟨(hL.comp continuous_fst).smul continuous_snd⟩
+  f
+
+omit [Algebra K L] [IsScalarTower K K⸨X⸩ L] [Algebra.FormallyEtale K⸨X⸩ L] in
+private theorem withContinuousSMul_apply (M : Type*) [AddCommGroup M] [Module L M]
+    [TopologicalSpace M] [ContinuousSMul L M] {P : Sort*}
+    (hL : Continuous (algebraMap K⸨X⸩ L))
+    (f : ∀ [Module K⸨X⸩ M] [IsScalarTower K⸨X⸩ L M] [ContinuousSMul K⸨X⸩ M], P) :
+    withContinuousSMul M hL f =
+      letI := Module.compHom M (algebraMap K⸨X⸩ L)
+      haveI := IsScalarTower.of_compHom K⸨X⸩ L M
+      haveI : ContinuousSMul K⸨X⸩ M := ⟨(hL.comp continuous_fst).smul continuous_snd⟩
+      f :=
+  rfl
+
+variable {M : Type*} [AddCommGroup M] [Module L M] [Module K M] [IsScalarTower K L M]
+  [TopologicalSpace M] [T2Space M] [ContinuousSMul L M]
+
+/-- When `algebraMap K⸨X⸩ L` is continuous, every continuous `K`-derivation `δ : L → M` into
+a Hausdorff `L`-module with continuous `L`-scalar multiplication factors uniquely through `d`. -/
+theorem existsUnique_compDer_eq_of_continuous (hL : Continuous (algebraMap K⸨X⸩ L))
+    (δ : Derivation K L M) (hδ : Continuous δ) :
+    ∃! ℓ : ContinuousKaehlerDifferential K L →ₗ[L] M, ℓ.compDer (D K L) = δ :=
+  withContinuousSMul M hL (existsUnique_compDer_eq δ (hδ.comp hL))
+
+/-- **Topological universal property of `Ω¹_cont(L/K)` as a continuous linear map.** When
+`algebraMap K⸨X⸩ L` is continuous, every continuous `K`-derivation `δ : L → M` into a Hausdorff
+`L`-module with continuous addition and `L`-scalar multiplication factors through `d` by a
+continuous `L`-linear map. -/
+noncomputable def continuousLift [ContinuousAdd M] (hL : Continuous (algebraMap K⸨X⸩ L))
+    (δ : Derivation K L M) (hδ : Continuous δ) :
+    ContinuousKaehlerDifferential K L →L[L] M :=
+  { withContinuousSMul M hL (lift δ (hδ.comp hL)) with
+    cont := IsModuleTopology.continuous_of_linearMap _ }
+
+/-- Evaluating `continuousLift hL δ hδ` on a quotient representative `mk K L ω` recovers the
+algebraic Kähler lift `δ.liftKaehlerDifferential ω`. -/
+@[simp]
+theorem continuousLift_mk [ContinuousAdd M] (hL : Continuous (algebraMap K⸨X⸩ L))
+    (δ : Derivation K L M) (hδ : Continuous δ) (ω : Ω[L⁄K]) :
+    continuousLift hL δ hδ (mk K L ω) = δ.liftKaehlerDifferential ω :=
+  withContinuousSMul M hL <| by
+    -- Both `withContinuousSMul` instances install the same reducible `Module.compHom` (`letI`)
+    -- and `Prop`-valued `IsScalarTower` / `ContinuousSMul` instances, so the inner `lift` is
+    -- definitionally equal to the outer one.
+    rw [continuousLift, ContinuousLinearMap.coe_mk', withContinuousSMul_apply]
+    exact lift_mk δ (hδ.comp hL) ω
+
+/-- Evaluating `continuousLift hL δ hδ` on `d x` recovers `δ x`. -/
+@[simp]
+theorem continuousLift_D [ContinuousAdd M] (hL : Continuous (algebraMap K⸨X⸩ L))
+    (δ : Derivation K L M) (hδ : Continuous δ) (x : L) :
+    continuousLift hL δ hδ (D K L x) = δ x := by
+  simp [D_apply]
+
+/-- The continuous factorization `continuousLift hL δ hδ` recovers `δ` upon precomposition with
+`d`. -/
+theorem compDer_continuousLift [ContinuousAdd M] (hL : Continuous (algebraMap K⸨X⸩ L))
+    (δ : Derivation K L M) (hδ : Continuous δ) :
+    (continuousLift hL δ hδ).toLinearMap.compDer (D K L) = δ :=
+  Derivation.ext (continuousLift_D hL δ hδ)
+
+/-- The continuous factorization `continuousLift hL δ hδ` is unique among continuous `L`-linear
+maps factoring `δ` through `d`. -/
+theorem continuousLift_unique [ContinuousAdd M] (hL : Continuous (algebraMap K⸨X⸩ L))
+    (δ : Derivation K L M) (hδ : Continuous δ)
+    (ℓ : ContinuousKaehlerDifferential K L →L[L] M)
+    (h : ℓ.toLinearMap.compDer (D K L) = δ) :
+    ℓ = continuousLift hL δ hδ :=
+  ContinuousLinearMap.coe_injective <| hom_ext <| by
+    have hx := DFunLike.congr_fun h (algebraMap K⸨X⸩ L (single 1 1))
+    rw [LinearMap.compDer_apply] at hx
+    exact hx.trans (continuousLift_D hL δ hδ _).symm
+
+end ContinuousAlgebraMap
 
 section ModuleTopology
 
 variable [IsModuleTopology K⸨X⸩ L]
 
+/-- When `L` carries the `K⸨X⸩`-module topology, every derivation factoring through `d` is
+continuous when `L`-scalar multiplication on its target is continuous. -/
+@[fun_prop]
+theorem continuous_compDer {M : Type*} [AddCommMonoid M] [Module L M] [Module K M]
+    [IsScalarTower K L M] [TopologicalSpace M] [ContinuousSMul L M]
+    (ℓ : ContinuousKaehlerDifferential K L →ₗ[L] M) :
+    Continuous (ℓ.compDer (D K L)) :=
+  ((continuous_derivation K L).smul
+    (continuous_const (y := ℓ (D K L (algebraMap K⸨X⸩ L (single 1 1)))))).congr fun x ↦ by
+    rw [Pi.smul_apply', LinearMap.compDer_apply, ← derivation_smul_D_algebraMap_single_one x,
+      map_smul]
+
 variable (K L) in
 /-- The universal derivation `d : L → Ω¹_cont(L/K)` is continuous whenever `L` carries the
 `K⸨X⸩`-module topology. -/
+@[fun_prop]
 theorem continuous_D : Continuous (D K L) :=
-  ((continuous_derivation K L).smul continuous_const).congr
-    fun x ↦ derivation_smul_D_algebraMap_single_one x
+  (continuous_compDer (LinearMap.id :
+      ContinuousKaehlerDifferential K L →ₗ[L] ContinuousKaehlerDifferential K L)).congr
+    fun _ ↦ by rw [LinearMap.compDer_apply, LinearMap.id_apply]
 
 /-- For a formally étale `K⸨X⸩`-algebra `L` carrying the `K⸨X⸩`-module topology and a Hausdorff
 topological `L`-module `N`, a `K`-derivation `δ : L → N` is continuous on `L` if and only if its
 restriction to `K⸨X⸩` is continuous. -/
 theorem _root_.Derivation.continuous_iff_continuous_compAlgebraMap_laurentSeries {N : Type*}
     [AddCommGroup N] [Module L N] [Module K N] [IsScalarTower K L N] [Module K⸨X⸩ N]
-    [IsScalarTower K⸨X⸩ L N] [IsScalarTower K K⸨X⸩ N] [TopologicalSpace N] [ContinuousSMul L N]
+    [IsScalarTower K⸨X⸩ L N] [TopologicalSpace N] [ContinuousSMul L N]
     [T2Space N] (δ : Derivation K L N) :
     Continuous δ ↔ Continuous (δ.compAlgebraMap K⸨X⸩) := by
   have : ContinuousSMul K⸨X⸩ N := IsScalarTower.continuousSMul L
   refine ⟨fun h ↦ h.comp (continuous_algebraMap K⸨X⸩ L), fun h ↦ ?_⟩
-  exact ((continuous_derivation K L).smul continuous_const).congr
-    fun x ↦ (apply_eq_derivation_smul δ h x).symm
+  rw [← compDer_lift δ h]
+  exact continuous_compDer (lift δ h)
+
+/-- **Topological universal property of `Ω¹_cont(L/K)`.** When `L` carries the `K⸨X⸩`-module
+topology, a `K`-derivation `δ : L → M` into a Hausdorff `L`-module with continuous `L`-scalar
+multiplication factors through `d` if and only if `δ` is continuous on `L`. -/
+theorem exists_compDer_eq_iff_continuous {M : Type*} [AddCommGroup M] [Module L M] [Module K M]
+    [IsScalarTower K L M] [TopologicalSpace M] [T2Space M] [ContinuousSMul L M]
+    (δ : Derivation K L M) :
+    (∃ ℓ : ContinuousKaehlerDifferential K L →ₗ[L] M, ℓ.compDer (D K L) = δ) ↔ Continuous δ :=
+  ⟨fun ⟨ℓ, h⟩ ↦ h ▸ continuous_compDer ℓ,
+    fun hδ ↦ (existsUnique_compDer_eq_of_continuous (continuous_algebraMap K⸨X⸩ L) δ hδ).exists⟩
 
 /-- For a finite formally étale `K⸨X⸩`-algebra carrying the `K⸨X⸩`-module topology, the `L`-module
 topology on `Ω¹_cont(L/K)` is also its `K⸨X⸩`-module topology. -/
 instance [Module.Finite K⸨X⸩ L] : IsModuleTopology K⸨X⸩ (ContinuousKaehlerDifferential K L) :=
   IsModuleTopology.restrictScalars K⸨X⸩ L _
-
 end ModuleTopology
 
 end Topology

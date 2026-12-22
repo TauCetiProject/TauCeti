@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
+public import TauCeti.LowDimTopology.Bordered.TypeA.Hom
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded.ConeHom
 
 /-!
 # Homotopic morphisms of type `A` modules induce homotopic maps of box tensor products
@@ -35,15 +36,18 @@ homotopy identity above.
 
 ## Main results
 
-* `TauCeti.TypeDStructure.typeABoxMapOfHom_add_of_isBounded` and
+* `TauCeti.TypeDStructure.typeABoxMapOfHom_add_of_isBounded`,
+  `TauCeti.TypeDStructure.typeABoxMapOfHom_add_of_lt` and
   `TauCeti.TypeDStructure.typeABoxMapOfHom_add_of_act_eq_zero`: the induced maps are additive in
   the morphism, `T_{f+g} = T_f + T_g`.
 * `TauCeti.TypeDStructure.typeABoxHomotopy_apply_eq_sum`: the induced homotopy as a finite sum
   over paths of generators.
-* `TauCeti.TypeDStructure.typeABoxMapOfHom_add_typeABoxMapOfHom_of_isBounded` and
+* `TauCeti.TypeDStructure.typeABoxMapOfHom_add_typeABoxMapOfHom_of_isBounded`,
+  `TauCeti.TypeDStructure.typeABoxMapOfHom_add_typeABoxMapOfHom_of_lt` and
   `TauCeti.TypeDStructure.typeABoxMapOfHom_add_typeABoxMapOfHom_of_act_eq_zero`: homotopic
   morphisms induce homotopic chain maps, `T_f + T_g = ∂' ∘ T_H + T_H ∘ ∂`, when the type `D`
-  structure, respectively the modules, the morphisms and the homotopy, are bounded.
+  structure is bounded or has a height, respectively when the modules, the morphisms and the
+  homotopy are bounded.
 
 ## References
 
@@ -92,6 +96,14 @@ theorem typeABoxMapOfHom_add_of_isBounded (N : TypeDStructure d ι X) (hN : N.Is
   obtain ⟨K, hK⟩ := hN.exists_matrixAct_eq_zero
   exact typeABoxMapOfHom_add_of_bound N f g (K := K) (hK _) (hK _) (hK _)
 
+/-- **The induced maps are additive in the morphism, for a type `D` structure with a height:**
+`T_{f+g} = T_f + T_g` when a height on the generators strictly increases along every nonzero
+coefficient of `N`. -/
+theorem typeABoxMapOfHom_add_of_lt (N : TypeDStructure d ι X) (h : X → ℕ)
+    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (f g : UngradedAInfinityRightModuleHom Mm Mm') :
+    N.typeABoxMapOfHom (f + g) = N.typeABoxMapOfHom f + N.typeABoxMapOfHom g :=
+  N.typeABoxMapOfHom_add_of_isBounded (N.isBounded_of_lt h hh) f g
+
 /-- **The induced maps are additive in the morphism, for bounded modules and morphisms:**
 `T_{f+g} = T_f + T_g` when the operations of `M` and `M'` and the components of `f` and `g`
 vanish from arity `K` on. -/
@@ -102,8 +114,8 @@ theorem typeABoxMapOfHom_add_of_act_eq_zero (N : TypeDStructure d ι X)
     N.typeABoxMapOfHom (f + g) = N.typeABoxMapOfHom f + N.typeABoxMapOfHom g :=
   typeABoxMapOfHom_add_of_bound N f g (N.cone_matrixAct_eq_zero_of_act_eq_zero hM hM' hf)
     (N.cone_matrixAct_eq_zero_of_act_eq_zero hM hM' hg)
-    (N.cone_matrixAct_eq_zero_of_act_eq_zero hM hM' fun n hn => by
-      rw [UngradedAInfinityRightModuleHom.add_map, hf n hn, hg n hn, add_zero])
+    (N.cone_matrixAct_eq_zero_of_act_eq_zero hM hM' fun n hn =>
+      UngradedAInfinityRightModuleHom.add_map_eq_zero (hf n hn) (hg n hn))
 
 /-! ### The induced homotopy -/
 
@@ -192,6 +204,18 @@ theorem typeABoxMapOfHom_add_typeABoxMapOfHom_of_isBounded (N : TypeDStructure d
     (N.typeABoxDifferential_typeABoxMapOfHom_of_isBounded H.toConeHom hN)
     (N.typeABoxMapOfHom_add_of_isBounded hN f g) φ
 
+/-- **Homotopic morphisms induce homotopic chain maps, for a type `D` structure with a height.**
+Over a ring of characteristic two, if a height on the generators strictly increases along every
+nonzero coefficient of `N`, a homotopy `H` between morphisms `f` and `g` of `A∞` modules gives
+`T_f + T_g = ∂' ∘ T_H + T_H ∘ ∂`. -/
+theorem typeABoxMapOfHom_add_typeABoxMapOfHom_of_lt (N : TypeDStructure d ι X) (h : X → ℕ)
+    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (H : UngradedAInfinityRightModuleHom.Homotopy f g)
+    (φ : X → M) :
+    N.typeABoxMapOfHom f φ + N.typeABoxMapOfHom g φ =
+      N.typeABoxDifferential Mm' (N.typeABoxHomotopy H φ) +
+        N.typeABoxHomotopy H (N.typeABoxDifferential Mm φ) :=
+  N.typeABoxMapOfHom_add_typeABoxMapOfHom_of_isBounded (N.isBounded_of_lt h hh) H φ
+
 /-- **Homotopic morphisms of bounded modules induce homotopic chain maps.** Over a ring of
 characteristic two, if the operations of `M` and `M'`, the components of `f` and `g` and those of
 the homotopy `H` vanish from arity `K` on, then `T_f + T_g = ∂' ∘ T_H + T_H ∘ ∂`, whatever the type
@@ -203,14 +227,13 @@ theorem typeABoxMapOfHom_add_typeABoxMapOfHom_of_act_eq_zero (N : TypeDStructure
     N.typeABoxMapOfHom f φ + N.typeABoxMapOfHom g φ =
       N.typeABoxDifferential Mm' (N.typeABoxHomotopy H φ) +
         N.typeABoxHomotopy H (N.typeABoxDifferential Mm φ) := by
-  have hfg (n : ℕ) (hn : K ≤ n) : (f + g).map n = 0 := by
-    rw [UngradedAInfinityRightModuleHom.add_map, hf n hn, hg n hn, add_zero]
+  have hfg (n : ℕ) (hn : K ≤ n) : (f + g).map n = 0 :=
+    UngradedAInfinityRightModuleHom.add_map_eq_zero (hf n hn) (hg n hn)
   have hcone (n : ℕ) (hn : K ≤ n) : (f + g).cone.act n = 0 :=
     (f + g).cone_act_eq_zero (hM n hn) (hM' n hn) (hfg n hn)
   -- The component `id_{n+1}` of `(id, h)` vanishes only for `n ≥ 1`, so the bound is `K + 1`.
-  have hΦ (n : ℕ) (hn : K + 1 ≤ n) : H.toConeHom.map n = 0 := by
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.one_le_of_lt hn)
-    ext a m <;> simp [hH (n + 1) (by omega)]
+  have hΦ (n : ℕ) (hn : K + 1 ≤ n) : H.toConeHom.map n = 0 :=
+    H.toConeHom_map_eq_zero (by omega) (hH n (by omega))
   have hM₁ (n : ℕ) (hn : K + 1 ≤ n) : Mm.act n = 0 := hM n (by omega)
   have hcone₁ (n : ℕ) (hn : K + 1 ≤ n) : (f + g).cone.act n = 0 := hcone n (by omega)
   exact typeABoxMapOfHom_add_typeABoxMapOfHom_of_bound N H (K := K + 1)

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Exact.YonedaExt.Basic
+public import TauCeti.CategoryTheory.Exact.YonedaExt.BaerSum
 public import TauCeti.CategoryTheory.Exact.Stable.Basic
 public import TauCeti.CategoryTheory.Exact.Stable.Injective
+import TauCeti.CategoryTheory.Linear.FullyFaithful
+import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Equivalence
 
 /-!
 # The Ext-trivial ideals of an exact category
@@ -37,6 +39,14 @@ for relative injectives.
   factor through every deflation onto their target.
 * `TauCeti.ExactStructure.injectivelyTrivialIdeal E`: the ideal `ℐ_E` of the morphisms that extend
   across every inflation out of their source.
+* `TauCeti.ExactStructure.projectiveStableToTrivialFunctor E` and
+  `TauCeti.ExactStructure.injectiveStableToTrivialFunctor E`: the full comparison functors from
+  the stable categories to `E/𝒫_E` and `E/ℐ_E`, respectively. They are equivalences with enough
+  relative projectives and injectives, respectively.
+* `TauCeti.ExactStructure.EnoughProjectives.projectiveStableHomLinearEquiv`: with enough relative
+  projectives, morphisms of the projective stable category are morphisms modulo `𝒫_E`.
+* `TauCeti.ExactStructure.EnoughInjectives.injectiveStableHomLinearEquiv`: with enough relative
+  injectives, morphisms of the injective stable category are morphisms modulo `ℐ_E`.
 
 ## Main results
 
@@ -53,6 +63,9 @@ for relative injectives.
   `TauCeti.ExactStructure.isInjective_iff_forall_ext1_eq_zero`: relative projectives and
   injectives are detected by the vanishing of `Ext¹`.
 * For the split exact structure both ideals are the ideal of all morphisms.
+* `TauCeti.ExactStructure.Ext1.pushout_eq_of_quotientFunctor_map_eq` and
+  `TauCeti.ExactStructure.Ext1.pushoutLinearEquivOfIso`: cobase change depends only on the class
+  of a morphism modulo `ℐ_E`, so an isomorphism modulo `ℐ_E` induces an isomorphism of `Ext¹`.
 
 ## References
 
@@ -147,6 +160,79 @@ theorem EnoughProjectives.projectivelyTrivialIdeal_eq (h : E.EnoughProjectives) 
   rw [mem_projectiveStableIdeal_iff, ObjectProperty.factorsThrough_iff]
   exact ⟨P.P, P.isProjective, t, P.p, ht.symm⟩
 
+variable (E) in
+/-- The canonical functor from the projective stable category to the quotient by projectively
+trivial morphisms, induced by the identity on the underlying category. -/
+noncomputable abbrev projectiveStableToTrivialFunctor :
+    E.ProjectiveStableCategory ⥤ E.projectivelyTrivialIdeal.Quotient :=
+  E.projectiveStableIdeal.lift E.projectivelyTrivialIdeal.quotientFunctor (by
+    rw [MorphismIdeal.kerIdeal_quotientFunctor]
+    exact projectiveStableIdeal_le_projectivelyTrivialIdeal)
+
+/-- The comparison sends a stable class to the class of the same morphism modulo projectively
+trivial morphisms. -/
+@[simp]
+theorem projectiveStableToTrivialFunctor_map (E : ExactStructure C) (f : X ⟶ Y) :
+    E.projectiveStableToTrivialFunctor.map (E.projectiveStableFunctor.map f) =
+      E.projectivelyTrivialIdeal.quotientFunctor.map f :=
+  Quotient.lift_map_functor_map _ _ _ _
+
+/-- The comparison to the quotient by projectively trivial morphisms is full. -/
+instance (E : ExactStructure C) : E.projectiveStableToTrivialFunctor.Full :=
+  MorphismIdeal.full_lift _ _ _
+
+/-- With enough relative projectives the comparison is an equivalence. -/
+theorem EnoughProjectives.projectiveStableToTrivialFunctor_isEquivalence (h : E.EnoughProjectives) :
+    E.projectiveStableToTrivialFunctor.IsEquivalence := by
+  apply MorphismIdeal.isEquivalence_lift
+  rw [MorphismIdeal.kerIdeal_quotientFunctor, h.projectivelyTrivialIdeal_eq]
+
+section LinearProjective
+
+variable (R : Type*) [Semiring R] [Linear R C]
+
+/-- With enough relative projectives, the morphisms between the stable classes of `X` and `Y`
+are the morphisms from `X` to `Y` modulo projectively trivial morphisms. -/
+noncomputable def EnoughProjectives.projectiveStableHomLinearEquiv (h : E.EnoughProjectives)
+    (X Y : C) :
+    (E.projectiveStableFunctor.obj X ⟶ E.projectiveStableFunctor.obj Y) ≃ₗ[R]
+      (E.projectivelyTrivialIdeal.quotientFunctor.obj X ⟶
+        E.projectivelyTrivialIdeal.quotientFunctor.obj Y) :=
+  letI := h.projectiveStableToTrivialFunctor_isEquivalence
+  -- The comparison functor sends the stable class of an object to its class modulo projectively
+  -- trivial morphisms, by the definition of a functor induced on a quotient.
+  E.projectiveStableToTrivialFunctor.homLinearEquiv R (E.projectiveStableFunctor.obj X)
+    (E.projectiveStableFunctor.obj Y)
+
+/-- The comparison of morphism spaces is the comparison functor on stable morphisms. -/
+@[simp]
+theorem EnoughProjectives.projectiveStableHomLinearEquiv_apply (h : E.EnoughProjectives)
+    (g : E.projectiveStableFunctor.obj X ⟶ E.projectiveStableFunctor.obj Y) :
+    h.projectiveStableHomLinearEquiv R X Y g = E.projectiveStableToTrivialFunctor.map g :=
+  letI := h.projectiveStableToTrivialFunctor_isEquivalence
+  Functor.homLinearEquiv_apply R _ _
+
+/-- The comparison of morphism spaces sends a stable class to the class of the same morphism
+modulo projectively trivial morphisms. -/
+theorem EnoughProjectives.projectiveStableHomLinearEquiv_map (h : E.EnoughProjectives)
+    (f : X ⟶ Y) :
+    h.projectiveStableHomLinearEquiv R X Y (E.projectiveStableFunctor.map f) =
+      E.projectivelyTrivialIdeal.quotientFunctor.map f :=
+  letI := h.projectiveStableToTrivialFunctor_isEquivalence
+  (Functor.homLinearEquiv_apply R _ _).trans (E.projectiveStableToTrivialFunctor_map f)
+
+/-- The inverse comparison sends the class of a morphism modulo projectively trivial morphisms
+to its stable class. -/
+@[simp]
+theorem EnoughProjectives.projectiveStableHomLinearEquiv_symm_map (h : E.EnoughProjectives)
+    (f : X ⟶ Y) :
+    (h.projectiveStableHomLinearEquiv R X Y).symm
+        (E.projectivelyTrivialIdeal.quotientFunctor.map f) =
+      E.projectiveStableFunctor.map f := by
+  rw [LinearEquiv.symm_apply_eq, h.projectiveStableHomLinearEquiv_map R f]
+
+end LinearProjective
+
 /-- **An object is relatively projective exactly when its identity is projectively trivial.** -/
 @[simp high]
 theorem id_mem_projectivelyTrivialIdeal_iff (X : C) :
@@ -158,6 +244,14 @@ theorem id_mem_projectivelyTrivialIdeal_iff (X : C) :
   · refine MorphismIdeal.le_def.mp projectiveStableIdeal_le_projectivelyTrivialIdeal _ ?_
     rw [mem_projectiveStableIdeal_iff, ObjectProperty.factorsThrough_iff]
     exact ⟨X, hX, 𝟙 X, 𝟙 X, by simp⟩
+
+variable (E) in
+/-- An object is zero modulo projectively trivial morphisms exactly when it is relatively
+projective. -/
+theorem isZero_projectivelyTrivialIdeal_quotientFunctor_obj_iff (X : C) :
+    IsZero (E.projectivelyTrivialIdeal.quotientFunctor.obj X) ↔ E.isProjective X :=
+  (E.projectivelyTrivialIdeal.isZero_quotientFunctor_obj_iff X).trans
+    (E.id_mem_projectivelyTrivialIdeal_iff X)
 
 /-- **An object `X` is relatively projective exactly when `Ext¹_E(X, -)` vanishes.** -/
 theorem isProjective_iff_forall_ext1_eq_zero (X : C) :
@@ -232,6 +326,79 @@ theorem EnoughInjectives.injectivelyTrivialIdeal_eq (h : E.EnoughInjectives) :
       P.isInjective]
   exact mem_injectivelyTrivialIdeal_iff.mp hf (E.isInflation_f P.conflation)
 
+variable (E) in
+/-- The canonical functor from the injective stable category to the quotient by injectively
+trivial morphisms, induced by the identity on the underlying category. -/
+noncomputable abbrev injectiveStableToTrivialFunctor :
+    E.InjectiveStableCategory ⥤ E.injectivelyTrivialIdeal.Quotient :=
+  E.injectiveStableIdeal.lift E.injectivelyTrivialIdeal.quotientFunctor (by
+    rw [MorphismIdeal.kerIdeal_quotientFunctor]
+    exact injectiveStableIdeal_le_injectivelyTrivialIdeal)
+
+/-- The comparison sends a stable class to the class of the same morphism modulo injectively
+trivial morphisms. -/
+@[simp]
+theorem injectiveStableToTrivialFunctor_map (E : ExactStructure C) (f : X ⟶ Y) :
+    E.injectiveStableToTrivialFunctor.map (E.injectiveStableFunctor.map f) =
+      E.injectivelyTrivialIdeal.quotientFunctor.map f :=
+  Quotient.lift_map_functor_map _ _ _ _
+
+/-- The comparison to the quotient by injectively trivial morphisms is full. -/
+instance (E : ExactStructure C) : E.injectiveStableToTrivialFunctor.Full :=
+  MorphismIdeal.full_lift _ _ _
+
+/-- With enough relative injectives the comparison is an equivalence. -/
+theorem EnoughInjectives.injectiveStableToTrivialFunctor_isEquivalence (h : E.EnoughInjectives) :
+    E.injectiveStableToTrivialFunctor.IsEquivalence := by
+  apply MorphismIdeal.isEquivalence_lift
+  rw [MorphismIdeal.kerIdeal_quotientFunctor, h.injectivelyTrivialIdeal_eq]
+
+section Linear
+
+variable (R : Type*) [Semiring R] [Linear R C]
+
+/-- With enough relative injectives, the morphisms between the stable classes of `X` and `Y`
+are the morphisms from `X` to `Y` modulo injectively trivial morphisms. -/
+noncomputable def EnoughInjectives.injectiveStableHomLinearEquiv (h : E.EnoughInjectives)
+    (X Y : C) :
+    (E.injectiveStableFunctor.obj X ⟶ E.injectiveStableFunctor.obj Y) ≃ₗ[R]
+      (E.injectivelyTrivialIdeal.quotientFunctor.obj X ⟶
+        E.injectivelyTrivialIdeal.quotientFunctor.obj Y) :=
+  letI := h.injectiveStableToTrivialFunctor_isEquivalence
+  -- The comparison functor sends the stable class of an object to its class modulo injectively
+  -- trivial morphisms, by the definition of a functor induced on a quotient.
+  E.injectiveStableToTrivialFunctor.homLinearEquiv R (E.injectiveStableFunctor.obj X)
+    (E.injectiveStableFunctor.obj Y)
+
+/-- The comparison of morphism spaces is the comparison functor on stable morphisms. -/
+@[simp]
+theorem EnoughInjectives.injectiveStableHomLinearEquiv_apply (h : E.EnoughInjectives)
+    (g : E.injectiveStableFunctor.obj X ⟶ E.injectiveStableFunctor.obj Y) :
+    h.injectiveStableHomLinearEquiv R X Y g = E.injectiveStableToTrivialFunctor.map g :=
+  letI := h.injectiveStableToTrivialFunctor_isEquivalence
+  Functor.homLinearEquiv_apply R _ _
+
+/-- The comparison of morphism spaces sends a stable class to the class of the same morphism
+modulo injectively trivial morphisms. -/
+theorem EnoughInjectives.injectiveStableHomLinearEquiv_map (h : E.EnoughInjectives)
+    (f : X ⟶ Y) :
+    h.injectiveStableHomLinearEquiv R X Y (E.injectiveStableFunctor.map f) =
+      E.injectivelyTrivialIdeal.quotientFunctor.map f :=
+  letI := h.injectiveStableToTrivialFunctor_isEquivalence
+  (Functor.homLinearEquiv_apply R _ _).trans (E.injectiveStableToTrivialFunctor_map f)
+
+/-- The inverse comparison sends the class of a morphism modulo injectively trivial morphisms
+to its stable class. -/
+@[simp]
+theorem EnoughInjectives.injectiveStableHomLinearEquiv_symm_map (h : E.EnoughInjectives)
+    (f : X ⟶ Y) :
+    (h.injectiveStableHomLinearEquiv R X Y).symm
+        (E.injectivelyTrivialIdeal.quotientFunctor.map f) =
+      E.injectiveStableFunctor.map f := by
+  rw [LinearEquiv.symm_apply_eq, h.injectiveStableHomLinearEquiv_map R f]
+
+end Linear
+
 /-- **An object is relatively injective exactly when its identity is injectively trivial.** -/
 @[simp high]
 theorem id_mem_injectivelyTrivialIdeal_iff (X : C) :
@@ -243,6 +410,14 @@ theorem id_mem_injectivelyTrivialIdeal_iff (X : C) :
   · refine MorphismIdeal.le_def.mp injectiveStableIdeal_le_injectivelyTrivialIdeal _ ?_
     rw [mem_injectiveStableIdeal_iff, ObjectProperty.factorsThrough_iff]
     exact ⟨X, hX, 𝟙 X, 𝟙 X, by simp⟩
+
+variable (E) in
+/-- An object is zero modulo injectively trivial morphisms exactly when it is relatively
+injective. -/
+theorem isZero_injectivelyTrivialIdeal_quotientFunctor_obj_iff (X : C) :
+    IsZero (E.injectivelyTrivialIdeal.quotientFunctor.obj X) ↔ E.isInjective X :=
+  (E.injectivelyTrivialIdeal.isZero_quotientFunctor_obj_iff X).trans
+    (E.id_mem_injectivelyTrivialIdeal_iff X)
 
 /-- **An object `X` is relatively injective exactly when `Ext¹_E(-, X)` vanishes.** -/
 theorem isInjective_iff_forall_ext1_eq_zero (X : C) :
@@ -267,6 +442,93 @@ theorem split_injectivelyTrivialIdeal :
     (ExactStructure.split C).injectivelyTrivialIdeal = ⊤ :=
   eq_top_iff.mpr <| MorphismIdeal.le_def.mpr fun _ _ _ _ ↦
     mem_injectivelyTrivialIdeal_iff_forall_ext1.mpr fun _ _ ↦ Subsingleton.elim _ _
+
+namespace Ext1
+
+variable {I : MorphismIdeal C} (hI : I ≤ E.injectivelyTrivialIdeal) {X' Z Z' : C}
+include hI
+
+/-- **Cobase change depends only on the class of a morphism modulo injectively trivial
+morphisms**, or modulo any smaller ideal `I`, such as the maps through relative injectives
+(`TauCeti.ExactStructure.injectiveStableIdeal_le_injectivelyTrivialIdeal`). -/
+theorem pushout_eq_of_quotientFunctor_map_eq (ξ : E.Ext1 Z X) {f g : X ⟶ X'}
+    (h : I.quotientFunctor.map f = I.quotientFunctor.map g) :
+    ξ.pushout f = ξ.pushout g := by
+  rw [MorphismIdeal.quotientFunctor_map_eq_iff] at h
+  rw [← sub_eq_zero, sub_eq_add_neg, ← pushout_neg, ← pushout_add, ← sub_eq_add_neg]
+  exact mem_injectivelyTrivialIdeal_iff_forall_ext1.mp (MorphismIdeal.le_def.mp hI _ h) Z ξ
+
+variable (R : Type*) [Semiring R] [Linear R C]
+
+/-- **Cobase change along an isomorphism modulo injectively trivial morphisms**: for
+`α : X ≅ X'` in the quotient by an ideal `I ⊆ ℐ_E`, cobase change along representatives of `α`
+and `α⁻¹` is an `R`-linear equivalence `Ext¹_E(Z, X) ≃ Ext¹_E(Z, X')`. -/
+noncomputable def pushoutLinearEquivOfIso (α : I.quotientFunctor.obj X ≅ I.quotientFunctor.obj X') :
+    E.Ext1 Z X ≃ₗ[R] E.Ext1 Z X' :=
+  { pushoutLinearMap R (I.quotientFunctor.preimage α.hom) with
+    invFun ξ := ξ.pushout (I.quotientFunctor.preimage α.inv)
+    left_inv ξ := by
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, pushoutLinearMap_apply,
+        pushout_pushout]
+      rw [pushout_eq_of_quotientFunctor_map_eq hI ξ (g := 𝟙 X) (by simp), pushout_id]
+    right_inv ξ := by
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, pushoutLinearMap_apply,
+        pushout_pushout]
+      rw [pushout_eq_of_quotientFunctor_map_eq hI ξ (g := 𝟙 X') (by simp), pushout_id] }
+
+/-- Cobase change along an isomorphism modulo `I` is cobase change along any representative. -/
+theorem pushoutLinearEquivOfIso_apply (α : I.quotientFunctor.obj X ≅ I.quotientFunctor.obj X')
+    (a : X ⟶ X') (ha : I.quotientFunctor.map a = α.hom) (ξ : E.Ext1 Z X) :
+    pushoutLinearEquivOfIso hI R α ξ = ξ.pushout a :=
+  (pushoutLinearMap_apply R _ ξ).trans
+    (pushout_eq_of_quotientFunctor_map_eq hI ξ (by rw [Functor.map_preimage, ha]))
+
+/-- The inverse of cobase change along an isomorphism modulo `I` is cobase change along any
+representative of the inverse. -/
+theorem pushoutLinearEquivOfIso_symm_apply
+    (α : I.quotientFunctor.obj X ≅ I.quotientFunctor.obj X') (b : X' ⟶ X)
+    (hb : I.quotientFunctor.map b = α.inv) (ξ : E.Ext1 Z X') :
+    (pushoutLinearEquivOfIso hI R α).symm ξ = ξ.pushout b :=
+  pushout_eq_of_quotientFunctor_map_eq hI ξ (by rw [Functor.map_preimage, hb])
+
+/-- Cobase change along an isomorphism modulo `I` commutes with base change. -/
+theorem pushoutLinearEquivOfIso_pullback
+    (α : I.quotientFunctor.obj X ≅ I.quotientFunctor.obj X') (ξ : E.Ext1 Z X) (u : Z' ⟶ Z) :
+    (pushoutLinearEquivOfIso hI R α ξ).pullback u =
+      pushoutLinearEquivOfIso hI R α (ξ.pullback u) := by
+  have ha := I.quotientFunctor.map_preimage α.hom
+  rw [pushoutLinearEquivOfIso_apply hI R α _ ha, pushoutLinearEquivOfIso_apply hI R α _ ha,
+    pushout_pullback]
+
+/-- The inverse of cobase change along an isomorphism modulo `I` commutes with base change. -/
+theorem pushoutLinearEquivOfIso_symm_pullback
+    (α : I.quotientFunctor.obj X ≅ I.quotientFunctor.obj X') (ξ : E.Ext1 Z X') (u : Z' ⟶ Z) :
+    (pushoutLinearEquivOfIso hI R α).symm (ξ.pullback u) =
+      ((pushoutLinearEquivOfIso hI R α).symm ξ).pullback u := by
+  have hb := I.quotientFunctor.map_preimage α.inv
+  rw [pushoutLinearEquivOfIso_symm_apply hI R α _ hb,
+    pushoutLinearEquivOfIso_symm_apply hI R α _ hb, pushout_pullback]
+
+/-- **A commuting square modulo `I` gives a commuting square on `Ext¹`.** If `a : X ⟶ Y` and
+`a' : X' ⟶ Y'` are compatible with isomorphisms `α : X ≅ X'` and `β : Y ≅ Y'` modulo `I`, then
+cobase change along `a` and along `a'` correspond under the induced isomorphisms of `Ext¹`. -/
+theorem pushoutLinearEquivOfIso_symm_pushout {Y Y' : C}
+    (α : I.quotientFunctor.obj X ≅ I.quotientFunctor.obj X')
+    (β : I.quotientFunctor.obj Y ≅ I.quotientFunctor.obj Y') {a : X ⟶ Y} {a' : X' ⟶ Y'}
+    (h : I.quotientFunctor.map a ≫ β.hom = α.hom ≫ I.quotientFunctor.map a')
+    (ξ : E.Ext1 Z X') :
+    (pushoutLinearEquivOfIso hI R β).symm (ξ.pushout a') =
+      ((pushoutLinearEquivOfIso hI R α).symm ξ).pushout a := by
+  have hb := I.quotientFunctor.map_preimage α.inv
+  have hb' := I.quotientFunctor.map_preimage β.inv
+  rw [pushoutLinearEquivOfIso_symm_apply hI R β _ hb',
+    pushoutLinearEquivOfIso_symm_apply hI R α _ hb, pushout_pushout, pushout_pushout]
+  refine pushout_eq_of_quotientFunctor_map_eq hI ξ ?_
+  rw [Functor.map_comp, Functor.map_comp, hb, hb', Iso.eq_inv_comp, ← Category.assoc,
+    Iso.comp_inv_eq]
+  exact h.symm
+
+end Ext1
 
 end ExactStructure
 

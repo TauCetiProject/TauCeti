@@ -32,6 +32,11 @@ is associative with the identity substitution as a two-sided unit (`Substitution
 `Substitution.id_comp`, `Substitution.comp_id`), and the induced functors satisfy
 `Substitution.toFunctor_comp` and `Substitution.toFunctor_id`.
 
+For a square of substitutions, `Substitution.comp_eq_of_comm` proves equality of the
+composites from agreement on object generators and coupons. Equal composites act the
+same on raw expressions (`FreeMonoidal.Hom.subst_subst_heq_of_comm`) and induce equal
+composites of functors (`Substitution.toFunctor_comp_eq_of_comm`).
+
 The syntax and soundness argument use the constructors of `TensorSignature.FreeMonoidal`
 and follow its interpretation construction. The mathematical setting is Joyal–Street,
 *The geometry of tensor calculus I*, §1 (tensor schemes and their interpretations).
@@ -273,6 +278,15 @@ theorem comp_coupon_heq (σ : Substitution S T) (τ : Substitution T U) (g : S.C
     (σ.comp τ).coupon g ≍ (σ.coupon g).subst τ :=
   cast_heq _ _
 
+/-- The composites along the two paths of a square of substitutions are equal if they
+agree on object generators and coupons. -/
+theorem comp_eq_of_comm {W : TensorSignature.{u''', v'''}} (σ : Substitution S T)
+    (τ : Substitution U W) (m : Substitution S U) (n : Substitution T W)
+    (hobj : (σ.comp n).obj = (m.comp τ).obj)
+    (hcoupon : ∀ g : S.Coupon, (σ.coupon g).subst n ≍ (m.coupon g).subst τ) :
+    σ.comp n = m.comp τ :=
+  hext hobj fun g ↦
+    (comp_coupon_heq σ n g).trans ((hcoupon g).trans (comp_coupon_heq m τ g).symm)
 end Substitution
 
 namespace FreeMonoidal
@@ -371,6 +385,15 @@ theorem Hom.subst_subst_heq (σ : Substitution S T) (τ : Substitution T U)
   | whiskerRight f X hf => exact whiskerRight_heq (h _) (h _) (h X) hf
   | tensor f g hf hg => exact tensor_heq (h _) (h _) (h _) (h _) hf hg
 
+/-- Equal composite substitutions act the same on raw expressions, up to heterogeneous
+equality. -/
+theorem Hom.subst_subst_heq_of_comm {W : TensorSignature.{u''', v'''}} (σ : Substitution S T)
+    (τ : Substitution U W) (m : Substitution S U) (n : Substitution T W)
+    (h : σ.comp n = m.comp τ)
+    {X Y : FreeMonoidalCategory S.Obj} (f : Hom X Y) :
+    (f.subst σ).subst n ≍ (f.subst m).subst τ := by
+  have hsubst : f.subst (σ.comp n) ≍ f.subst (m.comp τ) := by rw [h]
+  exact (Hom.subst_subst_heq σ n f).trans (hsubst.trans (Hom.subst_subst_heq m τ f).symm)
 end FreeMonoidal
 
 namespace Substitution
@@ -426,6 +449,13 @@ theorem toFunctor_comp (σ : Substitution S T) (τ : Substitution T U) :
   exact homMk_heq (congrArg FreeMonoidal.as (projectObj_projectObj τ.obj σ.obj X)).symm
     (congrArg FreeMonoidal.as (projectObj_projectObj τ.obj σ.obj Y)).symm
     (Hom.subst_subst_heq σ τ f).symm
+
+/-- Equal composite substitutions induce equal composites of functors. -/
+theorem toFunctor_comp_eq_of_comm {W : TensorSignature.{u''', v'''}} (σ : Substitution S T)
+    (τ : Substitution U W) (m : Substitution S U) (n : Substitution T W)
+    (h : σ.comp n = m.comp τ) :
+    σ.toFunctor ⋙ n.toFunctor = m.toFunctor ⋙ τ.toFunctor := by
+  rw [← toFunctor_comp, ← toFunctor_comp, h]
 
 end Substitution
 

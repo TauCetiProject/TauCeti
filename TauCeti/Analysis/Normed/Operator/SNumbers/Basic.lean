@@ -27,6 +27,9 @@ the identity of a space of rank greater than `n` through an operator `T` therefo
 family is one that does not change under postcomposition with linear isometries, and a surjective
 family is one that does not change under precomposition with normed quotient maps.
 
+`IsStrictSNumberSequence.apply_id_piLp` gives the strict identity value on finite scalar
+`PiLp` spaces.
+
 ## References
 
 * A. Pietsch, *s-Numbers of operators in Banach spaces*, Studia Math. 51 (1974), §1.
@@ -41,7 +44,7 @@ family is one that does not change under precomposition with normed quotient map
 
 public section
 
-open scoped NNReal
+open scoped ENNReal NNReal
 
 universe u
 
@@ -239,6 +242,16 @@ namespace IsStrictSNumberSequence
 variable {s : SNumberFamily 𝕜} (hs : IsStrictSNumberSequence s)
 
 include hs
+
+/-- For `1 ≤ p`, a strict s-number sequence takes the value `1` on the identity of
+`PiLp p (fun _ : ι ↦ 𝕜)` at every index below the cardinality of the finite index type `ι`. -/
+theorem apply_id_piLp {ι : Type u} [Fintype ι]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {n : ℕ} (hn : n < Fintype.card ι) :
+    s (ContinuousLinearMap.id 𝕜 (PiLp p (fun _ : ι ↦ 𝕜))) n = 1 := by
+  apply hs.normalize_of_lt_rank
+  rw [(WithLp.linearEquiv p 𝕜 (ι → 𝕜)).rank_eq, rank_fun']
+  exact_mod_cast hn
+
 variable {M X Y : Type u}
   [NormedAddCommGroup M] [NormedSpace 𝕜 M] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]

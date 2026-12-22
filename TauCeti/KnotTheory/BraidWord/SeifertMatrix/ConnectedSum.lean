@@ -327,12 +327,6 @@ private theorem card_seifertLoops_trefoil :
   obtain ⟨e, -⟩ := seifertMatrix_trefoil
   simpa using (Fintype.card_congr e).symm
 
-/-- The canonical Seifert surface of the closure of `σ₁⁻³` has two basis loops. -/
-private theorem card_seifertLoops_mirrorTrefoil :
-    (seifertLoops (n := 2) [(0, -1), (0, -1), (0, -1)]).card = 2 * 1 := by
-  obtain ⟨e, -⟩ := seifertMatrix_mirrorTrefoil
-  simpa using (Fintype.card_congr e).symm
-
 /-- The granny knot, the closure of `σ₁³ σ₂³`, has Alexander polynomial `(t - 1 + t⁻¹)²`. -/
 theorem alexander_seifertMatrix_granny :
     alexander (connectedSum (n := 1) (m := 1) [(0, 1), (0, 1), (0, 1)]

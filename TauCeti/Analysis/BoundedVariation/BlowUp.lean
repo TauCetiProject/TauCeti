@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.DensityEstimates
 public import Mathlib.Analysis.FunctionalSpaces.SobolevInequality
-public import TauCeti.MeasureTheory.Covering.EssentialBoundary
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import TauCeti.Analysis.BoundedVariation.Compactness
 import TauCeti.Analysis.BoundedVariation.Dilation
 import TauCeti.Analysis.BoundedVariation.HalfSpace
@@ -154,7 +154,7 @@ private theorem integral_inner_sub_mul_setIntegral_le_integral_inner_outerNormal
       (variationMeasure μ Ω (s.indicator 1)) :=
     ((integrableOn_outerNormal hSfin).sub (integrableOn_const hSfin)).norm.const_mul M
   have := Ω.isOpen.locallyCompactSpace
-  have hv := ψ.integrable_inner_subtype
+  have hv := ψ.integrable_inner_subtype (𝕜 := ℝ)
     (locallyIntegrable_const (μ := variationMeasure μ Ω (s.indicator 1)) v)
   rw [← integral_const_mul, ← integral_indicator hSm,
     ← integral_sub hv (hg.integrable_indicator hSm)]

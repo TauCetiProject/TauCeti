@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Integral
-public import TauCeti.Analysis.Pseudodifferential.Integral
+public import TauCeti.Analysis.Pseudodifferential.Integral.Basic
 public import TauCeti.Analysis.Pseudodifferential.LinearChange
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 public import TauCeti.Topology.Algebra.Module.Equiv.AutomorphismGroup
@@ -38,7 +38,8 @@ For a left-invariant finite measure `μ` on `G`, such as the normalized Haar mea
 symbol of order `m` (`TauCeti.Symbol.average`). The symbol estimates of `g • a` hold with
 constants independent of `g`, since `ρ`, `σ` and `τ` are bounded on the compact group and
 positions in a compact set `K` are sent into the compact set `ρ(G)⁻¹ K`; so the average is an
-instance of the compact parameter integral `TauCeti.Symbol.integral`. Its main properties are:
+instance of the compact parameter integral `TauCeti.Symbol.integral`
+(`TauCeti.Symbol.average_eq_integral`). Its main properties are:
 
 * `TauCeti.Symbol.transport_average`: the average is invariant, `h • avg(a) = avg(a)`.
 * `TauCeti.Symbol.quantizeSchwartzValue_average_transport`: hence the averaged operator is
@@ -59,7 +60,9 @@ instance of the compact parameter integral `TauCeti.Symbol.integral`. Its main p
 * Averaging is `ℂ`-linear (`TauCeti.Symbol.average_add`, `TauCeti.Symbol.average_smul`) and
   preserves smoothing symbols, estimates uniform in the position and compact spatial support
   (`TauCeti.Symbol.IsSmoothing.average`, `TauCeti.Symbol.IsUniform.average`,
-  `TauCeti.Symbol.HasCompactSpatialSupport.average`).
+  `TauCeti.Symbol.HasCompactSpatialSupport.average`). For compact spatial support, the
+  transported symbols `g • a` all vanish at positions outside one compact set
+  (`TauCeti.Symbol.exists_compacts_coefficient_transport_eq_zero`).
 
 For instance, for the reflection group `{±1}` acting on `ℝ` with trivial actions on the
 coefficients, the average of the order-zero symbol `x` is `(x - x)/2 = 0`.
@@ -381,9 +384,9 @@ theorem continuous_iteratedFDeriv_transport (a : Symbol n V W m) (k : ℕ) :
     fun z ↦ z.1.2.1 ∘L a.coefficient (z.1.1.1 z.2.1, z.1.1.2 z.2.2) ∘L z.1.2.2
   -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map, is smooth.
   have hU : ContDiff ℝ ∞ U :=
-    (((ContinuousLinearMap.compL ℂ V W W).bilinearRestrictScalars ℝ).isBoundedBilinearMap.contDiff
+    (((ContinuousLinearMap.compL ℂ V W W).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap.contDiff
       (n := ∞)).comp (contDiff_fst.snd.fst.prodMk
-      ((((ContinuousLinearMap.compL ℂ V V W).bilinearRestrictScalars ℝ).isBoundedBilinearMap
+      ((((ContinuousLinearMap.compL ℂ V V W).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap
         |>.contDiff (n := ∞)).comp ((a.contDiff_coefficient.comp
           ((contDiff_fst.fst.fst.clm_apply contDiff_snd.fst).prodMk
             (contDiff_fst.fst.snd.clm_apply contDiff_snd.snd))).prodMk contDiff_fst.snd.snd)))
@@ -470,6 +473,13 @@ invariant (`TauCeti.Symbol.transport_average`) and fixes invariant symbols
 def average (a : Symbol n V W m) : Symbol n V W m :=
   integral μ (fun g ↦ transport (ρ g) (σ g) (τ g) a)
     (continuous_iteratedFDeriv_transport hρ hσ hτ a) (exists_bound_transport hρ hσ hτ a)
+
+/-- The average is the integral of the transported symbols, so the lemmas about
+`TauCeti.Symbol.integral` apply to it. -/
+theorem average_eq_integral (a : Symbol n V W m) :
+    average μ hρ hσ hτ a = integral μ (fun g ↦ transport (ρ g) (σ g) (τ g) a)
+      (continuous_iteratedFDeriv_transport hρ hσ hτ a) (exists_bound_transport hρ hσ hτ a) :=
+  (rfl)
 
 /-- The coefficient of the average is the average of the transported coefficients. -/
 @[simp]
@@ -616,20 +626,28 @@ theorem IsUniform.average {a : Symbol n V W m} (ha : a.IsUniform) :
   exact norm_mixedDeriv_integral_le μ _ (continuous_iteratedFDeriv_transport hρ hσ hτ a) α β x ξ
     fun g ↦ hB g x (Set.mem_univ _) ξ
 
+omit [ContinuousInv G] [MeasurableSpace G] [OpensMeasurableSpace G] in
+include hρ in
+/-- If `a` vanishes at positions outside a compact set `K`, the transported symbols `g • a` all
+vanish at positions outside the compact set `ρ(G) K`. -/
+theorem exists_compacts_coefficient_transport_eq_zero {a : Symbol n V W m}
+    (ha : a.HasCompactSpatialSupport) :
+    ∃ L : TopologicalSpace.Compacts (CoordinateSpace n),
+      ∀ g, ∀ x ∉ L, ∀ ξ, (transport (ρ g) (σ g) (τ g) a).coefficient (x, ξ) = 0 := by
+  obtain ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.1 ha
+  refine ⟨⟨(fun q : G × CoordinateSpace n ↦ ρ q.1 q.2) '' (Set.univ ×ˢ K),
+    (isCompact_univ.prod hK).image ((hρ.comp continuous_fst).clm_apply continuous_snd)⟩,
+    fun g x hx ξ ↦ ?_⟩
+  have hg : (ρ g).symm x ∉ K := fun hgx ↦ hx ⟨(g, (ρ g).symm x), ⟨Set.mem_univ _, hgx⟩, by simp⟩
+  simp [hKa _ hg]
+
 /-- The average of a symbol with compact spatial support has compact spatial support: if `a`
 vanishes at positions outside `K`, its average vanishes outside the compact set `ρ(G) K`. -/
 theorem HasCompactSpatialSupport.average {a : Symbol n V W m} (ha : a.HasCompactSpatialSupport) :
     (Symbol.average μ hρ hσ hτ a).HasCompactSpatialSupport := by
-  obtain ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.1 ha
-  refine hasCompactSpatialSupport_iff.2
-    ⟨(fun q : G × CoordinateSpace n ↦ ρ q.1 q.2) '' (Set.univ ×ˢ K),
-      (isCompact_univ.prod hK).image ((hρ.comp continuous_fst).clm_apply continuous_snd),
-      fun x hx ξ ↦ ?_⟩
-  rw [coefficient_average]
-  refine (integral_congr_ae (Filter.Eventually.of_forall fun g ↦ ?_)).trans
-    (MeasureTheory.integral_zero _ _)
-  have hg : (ρ g).symm x ∉ K := fun hgx ↦ hx ⟨(g, (ρ g).symm x), ⟨Set.mem_univ _, hgx⟩, by simp⟩
-  simp [hKa _ hg]
+  obtain ⟨L, hL⟩ := exists_compacts_coefficient_transport_eq_zero (σ := σ) (τ := τ) hρ ha
+  rw [average_eq_integral]
+  exact hasCompactSpatialSupport_integral μ _ _ _ L.isCompact hL
 
 end Average
 

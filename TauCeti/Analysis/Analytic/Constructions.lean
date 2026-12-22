@@ -42,11 +42,25 @@ vector-valued series, scalar multiplication `f • g` over a normed algebra, and
 (`HasFPowerSeriesWithinOnBall.clm_apply`, `HasFPowerSeriesOnBall.clm_apply`,
 `HasFPowerSeriesWithinOnBall.smul`, `HasFPowerSeriesOnBall.smul`,
 `HasFPowerSeriesWithinOnBall.mul`, `HasFPowerSeriesOnBall.mul`).
+
+Evaluating an analytic family of continuous linear maps on an analytic vector field preserves
+analyticity (`AnalyticAt.clm_apply`).
+
+For a fixed pole `w`, the reciprocal kernel `z ↦ (w - z)⁻¹` is analytic near `s` if and only if
+`w ∉ s` (`TauCeti.analyticOnNhd_sub_inv_iff`).
 -/
 
 public section
 
 open Filter Topology
+
+/-- An analytic family of continuous linear maps applied to an analytic vector field is analytic. -/
+theorem AnalyticAt.clm_apply {𝕜 D E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup D] [NormedSpace 𝕜 D] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {x : D} {B : D → E →L[𝕜] F} {v : D → E}
+    (hB : AnalyticAt 𝕜 B x) (hv : AnalyticAt 𝕜 v x) : AnalyticAt 𝕜 (fun z ↦ B z (v z)) x :=
+  ((ContinuousLinearMap.apply 𝕜 F : E →L[𝕜] (E →L[𝕜] F) →L[𝕜] F).analyticAt_bilinear _).comp
+    (hv.prod hB)
 
 section Products
 
@@ -62,6 +76,13 @@ theorem AnalyticAt.eventually_analyticAt_curry_right {f : E × E' → F} {p : E 
     |>.mono fun _ hx ↦ hx.curry_right
 
 namespace TauCeti
+
+/-- Multiplying two coordinates while retaining an additional parameter is analytic. -/
+theorem analyticAt_mul_prod {R : Type*} [NormedRing R] [NormedAlgebra 𝕜 R]
+    {z : R × R} {t : E} :
+    AnalyticAt 𝕜 (fun w : (R × R) × E ↦ (w.1.1 * w.1.2, w.2)) (z, t) :=
+  ((analyticAt_fst.comp analyticAt_fst).mul (analyticAt_snd.comp analyticAt_fst)).prod
+    analyticAt_snd
 
 /-- Concatenating two finite families of vectors, `p ↦ Sum.elim p.1 p.2`, is analytic. -/
 theorem analyticAt_sumElim {ι ι' : Type*} [Fintype ι] [Fintype ι'] {p : (ι → E) × (ι' → E)} :
@@ -276,7 +297,7 @@ theorem HasFPowerSeriesWithinOnBall.clm_apply
     apply FormalMultilinearSeries.le_radius_of_summable_norm
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_) hconv
     rw [TauCeti.norm_mkPiRingSeries]
-    exact (TauCeti.norm_sum_range_clm_apply_mul_pow_le p.coeff q.coeff R.property n).trans_eq
+    exact (TauCeti.norm_sum_range_clm_apply_mul_pow_le p.coeff q.coeff R.val_nonneg n).trans_eq
       (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
   · have hyA := Metric.eball_subset_eball hA.r_le hy
     have hyv := Metric.eball_subset_eball hv.r_le hy
@@ -365,3 +386,25 @@ theorem HasFPowerSeriesOnBall.mul
   hf.smul hg
 
 end CauchyProduct
+
+namespace TauCeti
+
+/-- The reciprocal kernel `z ↦ (w - z)⁻¹` is analytic near `s` if and only if `w ∉ s`. -/
+@[simp]
+theorem analyticOnNhd_sub_inv_iff {𝕜 𝕝 : Type*} [NontriviallyNormedField 𝕜]
+    [NontriviallyNormedField 𝕝] [NormedAlgebra 𝕜 𝕝] {s : Set 𝕝} {w : 𝕝} :
+    AnalyticOnNhd 𝕜 (fun z ↦ (w - z)⁻¹) s ↔ w ∉ s := by
+  constructor
+  · intro hf hws
+    have hcont : ContinuousAt (fun z : 𝕝 ↦ (w - z)⁻¹) (w - 0) := by
+      rw [sub_zero]
+      exact (hf w hws).continuousAt
+    have h0 : ContinuousAt (Inv.inv : 𝕝 → 𝕝) 0 := by
+      simpa only [Function.comp_def, sub_sub_cancel] using
+        hcont.comp (continuousAt_const.sub continuousAt_id)
+    exact NormedField.continuousAt_inv.mp h0 rfl
+  · intro hws
+    exact (analyticOnNhd_const.sub analyticOnNhd_id).inv fun z hz (h : w - z = 0) ↦
+      hws (sub_eq_zero.mp h ▸ hz)
+
+end TauCeti

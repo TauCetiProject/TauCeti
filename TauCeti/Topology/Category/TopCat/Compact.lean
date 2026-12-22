@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
+public import TauCeti.Topology.UnitInterval.PathConnected
 public import Mathlib.Topology.DiscreteSubset
 public import TauCeti.Topology.Category.TopCat.Limits.Basic
 
@@ -18,15 +19,21 @@ This file shows that compact subsets of such a colimit cannot spread over infini
 and that the final topology is compactly generated as soon as the stages are.
 
 * In the colimit of any diagram of `T1` spaces, a set whose preimage in every stage is finite is
-  closed (`TauCeti.TopCat.isClosed_of_forall_finite_preimage`); since the same holds for all of
-  its subsets, it is discrete (`TauCeti.TopCat.isDiscrete_of_forall_finite_preimage`).
+  closed (`CategoryTheory.Limits.IsColimit.isClosed_of_forall_finite_preimage`), and since the
+  same holds for all of its subsets, it is discrete
+  (`TauCeti.TopCat.isDiscrete_of_forall_finite_preimage`).
 * For a sequence of `T1` spaces along injective maps, every compact subset of the colimit lies in
   the image of one stage (`TauCeti.TopCat.exists_subset_range_ι_of_isCompact`). If the maps from
-  the stages to the colimit are embeddings, every continuous map from a compact space into the
-  colimit therefore factors continuously through one stage
+  the stages to the colimit are embeddings, the maps of the sequence are injective
+  (`TauCeti.TopCat.injective_map_of_injective_ι_app`), and every continuous map from a compact
+  space into the colimit therefore factors continuously through one stage
   (`TauCeti.TopCat.exists_lift_of_compactSpace`). This supplies the compact-support hypothesis
   of `TauCeti.isColimitMapCoconeToSSet` and `TauCeti.isColimitMapCoconeSingularHomology`, so
-  that singular chains and singular homology of such a colimit are computed stagewise.
+  that singular chains and singular homology of such a colimit are computed stagewise. A compact
+  path-connected subset of the path component of a base point even lies in the image of the path
+  component of the base point of one stage
+  (`TauCeti.TopCat.exists_subset_image_pathComponent_of_isCompact`), so the same holds for the
+  parts of the stages over these path components.
 * A colimit of compactly generated spaces in `TopCat` is compactly generated
   (`TauCeti.TopCat.uCompactlyGeneratedSpace_of_isColimit`), so such a colimit needs no
   replacement of its topology by the associated compactly generated one.
@@ -58,18 +65,18 @@ section Colimit
 variable {J : Type w} [Category.{w'} J] {F : J ⥤ TopCat.{u}} {c : Cocone F}
 
 /-- In the colimit of a diagram of `T1` spaces in `TopCat`, a set meeting every stage in
-finitely many points is closed. -/
-theorem isClosed_of_forall_finite_preimage [∀ j, T1Space (F.obj j)] (hc : IsColimit c)
-    {S : Set c.pt} (hS : ∀ j, (c.ι.app j ⁻¹' S).Finite) : IsClosed S :=
-  (TopCat.isClosed_iff_of_isColimit _ hc S).2 fun j ↦ (hS j).isClosed
-
-/-- In the colimit of a diagram of `T1` spaces in `TopCat`, a set meeting every stage in
 finitely many points is discrete. -/
 theorem isDiscrete_of_forall_finite_preimage [∀ j, T1Space (F.obj j)] (hc : IsColimit c)
     {S : Set c.pt} (hS : ∀ j, (c.ι.app j ⁻¹' S).Finite) : IsDiscrete S :=
   isDiscrete_iff_forall_mem_exists_isClosed.2 fun t ht ↦
-    ⟨t, isClosed_of_forall_finite_preimage hc fun j ↦ (hS j).subset (preimage_mono ht),
+    ⟨t, hc.isClosed_of_forall_finite_preimage fun j ↦ (hS j).subset (preimage_mono ht),
       inter_eq_left.2 ht⟩
+
+/-- If the maps from the objects of a diagram in `TopCat` to the vertex of a cocone are injective,
+then so are the maps of the diagram. -/
+theorem injective_map_of_injective_ι_app (hι : ∀ j, Function.Injective (c.ι.app j)) {i j : J}
+    (f : i ⟶ j) : Function.Injective (F.map f) :=
+  ((hι j).of_comp_iff _).1 (by rw [← TopCat.coe_comp, c.w]; exact hι i)
 
 /-- A colimit of compactly generated spaces in `TopCat` is compactly generated. -/
 theorem uCompactlyGeneratedSpace_of_isColimit [∀ j, UCompactlyGeneratedSpace.{v} (F.obj j)]
@@ -116,7 +123,7 @@ theorem exists_subset_range_ι_of_isCompact
     rintro y ⟨k, hk⟩
     exact ⟨k, (hidx.id_le k).trans_lt (hx ⟨y, hk.symm⟩), hk⟩
   have hcpt : IsCompact (range x) :=
-    hK.of_isClosed_subset (isClosed_of_forall_finite_preimage hc hfin)
+    hK.of_isClosed_subset (hc.isClosed_of_forall_finite_preimage hfin)
       (range_subset_iff.2 fun k ↦ hptK _)
   exact infinite_range_of_injective hinj
     (hcpt.finite (isDiscrete_of_forall_finite_preimage hc hfin))
@@ -126,14 +133,36 @@ every continuous map from a compact space factors continuously through a single 
 theorem exists_lift_of_compactSpace [∀ n, T1Space (F.obj n)] (hc : IsColimit c)
     (hι : ∀ n, IsEmbedding (c.ι.app n)) {X : Type*} [TopologicalSpace X] [CompactSpace X]
     (g : C(X, c.pt)) : ∃ n, ∃ g' : C(X, F.obj n), (c.ι.app n).hom.comp g' = g := by
-  have hF ⦃i j : ℕ⦄ (hij : i ≤ j) : Function.Injective (F.map (homOfLE hij)) :=
-    Function.Injective.of_comp (f := c.ι.app j) <| by
-      rw [← TopCat.coe_comp, c.w]
-      exact (hι i).injective
-  obtain ⟨n, hn⟩ := exists_subset_range_ι_of_isCompact hF hc (isCompact_range g.continuous)
+  obtain ⟨n, hn⟩ := exists_subset_range_ι_of_isCompact
+    (fun _ _ hij ↦ injective_map_of_injective_ι_app (fun n ↦ (hι n).injective) (homOfLE hij)) hc
+    (isCompact_range g.continuous)
   choose f hf using fun p ↦ hn ⟨p, rfl⟩
   have hfg : c.ι.app n ∘ f = g := funext hf
   exact ⟨n, ⟨f, (hι n).isInducing.continuous_iff.2 (hfg ▸ g.continuous)⟩, ContinuousMap.ext hf⟩
+
+/-- In a sequential colimit of `T1` spaces in `TopCat` whose maps from the stages are embeddings,
+let `b n` be points of the stages with a common image `x` in the colimit. Then every compact
+path-connected subset of the path component of `x` lies in the image of the path component of
+`b n` in a single stage `n`. -/
+theorem exists_subset_image_pathComponent_of_isCompact [∀ n, T1Space (F.obj n)]
+    (hc : IsColimit c) (hι : ∀ n, IsEmbedding (c.ι.app n)) {b : ∀ n, F.obj n} {x : c.pt}
+    (hb : ∀ n, c.ι.app n (b n) = x) {K : Set c.pt} (hK : IsCompact K) (hK' : IsPathConnected K)
+    (hKx : K ⊆ pathComponent x) : ∃ n, K ⊆ c.ι.app n '' pathComponent (b n) := by
+  -- Join a point of `K` to `x` by a path `γ`; `L = K ∪ range γ` is compact and path connected.
+  obtain ⟨a, haK⟩ := hK'.nonempty
+  obtain ⟨γ⟩ := mem_pathComponent_iff.1 (hKx haK)
+  have hL : IsPathConnected (K ∪ range γ) :=
+    hK'.union (isPathConnected_range γ.continuous) ⟨a, haK, 1, γ.target⟩
+  -- `L` lies in a single stage, where its preimage is path connected and contains `b n`.
+  obtain ⟨n, hn⟩ := exists_subset_range_ι_of_isCompact
+    (fun _ _ hij ↦ injective_map_of_injective_ι_app (fun n ↦ (hι n).injective) (homOfLE hij)) hc
+    (hK.union (isCompact_range γ.continuous))
+  have hS : IsPathConnected (c.ι.app n ⁻¹' (K ∪ range γ)) := by
+    rwa [(hι n).isInducing.isPathConnected_iff, image_preimage_eq_of_subset hn]
+  have hbS : b n ∈ c.ι.app n ⁻¹' (K ∪ range γ) := Or.inr ⟨0, γ.source.trans (hb n).symm⟩
+  refine ⟨n, fun z hz ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := hn (Or.inl hz)
+  exact ⟨y, mem_pathComponent_iff.2 (hS.joinedIn _ hbS y (Or.inl hz)).joined, rfl⟩
 
 end Sequential
 

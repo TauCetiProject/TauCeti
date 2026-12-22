@@ -50,4 +50,21 @@ theorem parabolicEigenSum_univ_q_mul_self {R : Type*} [CommRing R] (q : Rˣ) (n 
   apply parabolicEigenSum_univ_mul_self_eq_prod
   simp [sub_mul]
 
+/-- On two strands, the full weighted symmetrizer is `1 + a • T₀`, for every weight `a`. -/
+theorem parabolicEigenSum_univ_two {R : Type*} [CommRing R] {q : Rˣ} (a : R) :
+    parabolicEigenSum (q := q) (permCoxeterSystem 2) Set.univ a =
+      1 + a • T q (0 : Fin (2 - 1)) := by
+  classical
+  let cs := permCoxeterSystem 2
+  let : Unique (Fin (2 - 1)) := inferInstanceAs (Unique (Fin 1))
+  let := Fintype.ofFinite (cs.parabolic Set.univ)
+  rw [parabolicEigenSum_eq_sum,
+    cs.sum_parabolic_univ (fun w ↦ a ^ cs.length w • Tw q cs w),
+    cs.univ_eq_pair_of_unique_index]
+  rw [Fin.eq_zero (default : Fin (2 - 1)),
+    Finset.sum_insert (Finset.notMem_singleton.mpr (cs.simple_ne_one 0).symm),
+    Finset.sum_singleton]
+  simp only [CoxeterSystem.length_one, pow_zero, Tw_one, one_smul,
+    CoxeterSystem.length_simple, pow_one, Tw_simple]
+
 end TauCeti.TypeAHeckeAlgebra

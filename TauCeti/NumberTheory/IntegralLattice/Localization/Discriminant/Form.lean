@@ -255,7 +255,7 @@ private theorem exists_one_tmul_eq_add
   rw [localDiscriminantGroupEquiv, Submodule.Quotient.equiv_apply,
     Submodule.mapQ_apply, Submodule.Quotient.eq] at h
   obtain ⟨m, hm⟩ := h
-  exact ⟨m, by rw [hm, LinearEquiv.coe_coe, add_sub_cancel]⟩
+  exact ⟨m, by rw [hm, LinearEquiv.coe_toLinearMap, add_sub_cancel]⟩
 
 /-- The completed rational form of `M` on transported dual vectors is the form of `L`. -/
 private theorem completedRationalForm_localDualCarrierEquiv_one_tmul

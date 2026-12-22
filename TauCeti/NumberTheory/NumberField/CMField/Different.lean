@@ -1,0 +1,115 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.NumberTheory.NumberField.CMField
+public import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import TauCeti.NumberTheory.NumberField.CMField.Trace
+import TauCeti.NumberTheory.NumberField.Discriminant.QuadraticExtension
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
+
+/-!
+# Relative different and discriminant of CM extensions
+
+Specializes the quadratic-extension relative different and discriminant results from
+`TauCeti.NumberTheory.NumberField.Discriminant.QuadraticExtension` to a CM field `E` over its
+maximal real subfield `E⁺ = maximalRealSubfield E` with complex conjugation
+`ringOfIntegersComplexConj E`.
+
+## Main results
+
+* `NumberField.RingOfIntegers.sub_ringOfIntegersComplexConj_mem_differentIdeal`: for every
+  `y : 𝓞 E`, `y - ringOfIntegersComplexConj E y ∈ differentIdeal (𝓞 E⁺) (𝓞 E)`.
+* `NumberField.IsCMField.differentIdeal_eq_top_of_isUnit_sub_ringOfIntegersComplexConj` and
+  `NumberField.IsCMField.differentIdeal_eq_top_of_add_ringOfIntegersComplexConj_eq_one`: unit and
+  trace-one criteria for `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`.
+* `NumberField.IsCMField.add_ringOfIntegersComplexConj_eq_one_iff`: `β + conj β = 1` holds in
+  `𝓞 E` exactly when it holds in `E`.
+* `NumberField.IsCMField.exists_add_ringOfIntegersComplexConj_eq_one_of_differentIdeal_eq_top`:
+  conversely, if `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, some `β : 𝓞 E` has
+  `β + ringOfIntegersComplexConj E β = 1`.
+* `NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top`: if
+  `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, then `|discr E| = (discr E⁺) ^ 2`.
+
+## Provenance
+
+Adapted from `New.differentIdeal_eq_top_of_add_star_eq_one` and
+`New.abs_discr_eq_discr_maximalRealSubfield_sq` in
+`grh/src/Lib/General/NumberTheory/EmbeddingsAndDifferent.lean` (lines 135–193,
+https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/NumberTheory/EmbeddingsAndDifferent.lean)
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), factored through the general quadratic
+extension results in `TauCeti/NumberTheory/NumberField/Discriminant/QuadraticExtension.lean`.
+-/
+
+public section
+
+open scoped NumberField
+
+open Algebra
+
+section CMField
+
+variable {E : Type*} [Field E] [NumberField E] [NumberField.IsCMField E]
+
+/-- For every algebraic integer `y : 𝓞 E` of a CM field `E`, the difference
+`y - ringOfIntegersComplexConj E y` lies in the relative different of `E` over its maximal real
+subfield. -/
+theorem NumberField.RingOfIntegers.sub_ringOfIntegersComplexConj_mem_differentIdeal (y : 𝓞 E) :
+    y - NumberField.IsCMField.ringOfIntegersComplexConj E y ∈
+      differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) :=
+  y.sub_mapAlgEquiv_mem_differentIdeal (NumberField.IsCMField.complexConj E)
+
+/-- If `y - ringOfIntegersComplexConj E y` is a unit in `𝓞 E`, then `E` has trivial relative
+different over its maximal real subfield. -/
+theorem NumberField.IsCMField.differentIdeal_eq_top_of_isUnit_sub_ringOfIntegersComplexConj
+    {y : 𝓞 E} (hy : IsUnit (y - NumberField.IsCMField.ringOfIntegersComplexConj E y)) :
+    differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤ :=
+  TauCeti.NumberField.differentIdeal_eq_top_of_isUnit_sub_mapAlgEquiv hy
+
+/-- If `𝓞 E` contains a unit `i` with `ringOfIntegersComplexConj E i = -i` and an element `β` with
+`β + ringOfIntegersComplexConj E β = 1`, then `E` has trivial relative different over its maximal
+real subfield. -/
+theorem NumberField.IsCMField.differentIdeal_eq_top_of_add_ringOfIntegersComplexConj_eq_one
+    {i β : 𝓞 E} (hi : IsUnit i)
+    (hi_conj : NumberField.IsCMField.ringOfIntegersComplexConj E i = -i)
+    (hβ : β + NumberField.IsCMField.ringOfIntegersComplexConj E β = 1) :
+    differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤ :=
+  TauCeti.NumberField.differentIdeal_eq_top_of_add_mapAlgEquiv_eq_one hi hi_conj hβ
+
+/-- The relation `β + conj β = 1` for an algebraic integer `β` of a CM field `E` holds in `𝓞 E`
+exactly when it holds in `E`. -/
+theorem NumberField.IsCMField.add_ringOfIntegersComplexConj_eq_one_iff (β : 𝓞 E) :
+    β + NumberField.IsCMField.ringOfIntegersComplexConj E β = 1 ↔
+      (β : E) + NumberField.IsCMField.complexConj E β = 1 := by
+  simp [NumberField.RingOfIntegers.ext_iff]
+
+/-- **Trivial relative different, trace one.** If a CM field `E` has trivial relative different
+over its maximal real subfield, then some `β : 𝓞 E` has `β + ringOfIntegersComplexConj E β = 1`,
+as the relative trace `𝓞 E → 𝓞 E⁺`, which is `β ↦ β + conj β`, is then surjective. -/
+theorem NumberField.IsCMField.exists_add_ringOfIntegersComplexConj_eq_one_of_differentIdeal_eq_top
+    (hd : differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤) :
+    ∃ β : 𝓞 E, β + NumberField.IsCMField.ringOfIntegersComplexConj E β = 1 := by
+  -- an integer `β` of relative trace `1`, which is `β + conj β`
+  obtain ⟨β, hβ⟩ :=
+    TauCeti.intTrace_surjective_of_differentIdeal_eq_top
+      (𝓞 (NumberField.maximalRealSubfield E)) hd 1
+  refine ⟨β, (NumberField.IsCMField.add_ringOfIntegersComplexConj_eq_one_iff β).mpr ?_⟩
+  -- the integral trace of `β` is its field trace `Tr_{E/E⁺}(β) = β + conj β`
+  have h := Algebra.algebraMap_intTrace (A := 𝓞 (NumberField.maximalRealSubfield E))
+    (K := NumberField.maximalRealSubfield E) (L := E) β
+  rw [hβ, map_one] at h
+  rw [← NumberField.IsCMField.coe_trace_maximalRealSubfield_eq_add_complexConj, ← h,
+    OneMemClass.coe_one]
+
+/-- If a CM field `E` has trivial relative different over its maximal real subfield, then the
+absolute value of the discriminant of `E` equals the square of the discriminant of its maximal real
+subfield. -/
+theorem NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top
+    (hd : differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤) :
+    |NumberField.discr E| = NumberField.discr (NumberField.maximalRealSubfield E) ^ 2 :=
+  TauCeti.NumberField.abs_discr_eq_discr_sq_of_differentIdeal_eq_top hd
+
+end CMField

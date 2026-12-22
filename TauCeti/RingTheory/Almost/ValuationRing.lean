@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.RingTheory.Almost.BasicSetup
 public import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
+
+import TauCeti.RingTheory.Flat.TorsionFree
 
 /-!
 # The basic setup of a valuation ring
@@ -74,10 +75,7 @@ domain `V`. -/
 def ofValuationRing : BasicSetup V where
   ideal := maximalIdeal V
   isIdempotentElem := ValuationRing.isIdempotentElem_maximalIdeal_of_not_fg h
-  flat_tilde :=
-    have : Module.Flat V (maximalIdeal V) := Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
-      (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
-    inferInstance
+  flat_tilde := inferInstance
 
 @[simp]
 theorem ofValuationRing_ideal : (ofValuationRing h).ideal = maximalIdeal V :=
@@ -86,8 +84,7 @@ theorem ofValuationRing_ideal : (ofValuationRing h).ideal = maximalIdeal V :=
 /-- The ideal of the basic setup of a valuation domain is a flat module: it is torsion-free, and
 torsion-free modules over a Bézout domain are flat. -/
 instance flat_ofValuationRing_ideal : Module.Flat V (ofValuationRing h).ideal :=
-  Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
-    (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
+  inferInstance
 
 /-- For the basic setup of a valuation domain, multiplication `m ⊗[V] m → m` is bijective, since
 `m` is flat. -/

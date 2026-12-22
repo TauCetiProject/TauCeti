@@ -15,8 +15,9 @@ import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Depressed
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.RingTheory.Polynomial.Resultant.Basic
+import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
 # Hensel lifting of coprime factorizations over power series
@@ -47,11 +48,11 @@ those of `P`, and the factorization is unique.
 
 For a linear factor `g = X - a` this specializes to the simple-root form of Hensel's lemma. If
 `a` is a root of the reduction `p` at which `p'` is a unit, then `X - a` is coprime to
-`p /ₘ (X - a)`, so the factor lift splits off `X - α` with `α ≡ a (mod t)`. Uniqueness of the
-factor lift makes `α` the only root of `P` lifting `a`. In particular it is the root produced by
-Mathlib's `HenselianRing.is_henselian` for the pair `(R⟦t⟧, (t))`, which is Henselian by
-`IsAdicComplete.henselianRing`. Its coefficients obey Newton's recursion
-`αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root of `P`.
+`p /ₘ (X - a)`, so the factor lift splits off `X - α` with `α ≡ a (mod t)`. A simple root of the
+reduction lifts to exactly one root of `P` even when `P` is not monic: the pair `(R⟦t⟧, (t))` is
+Henselian by `IsAdicComplete.henselianRing`, so Hensel's lemma with uniqueness
+(`Polynomial.existsUnique_isRoot_sub_mem`) applies directly. Its coefficients obey Newton's
+recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root of `P`.
 
 ## Main results
 
@@ -64,11 +65,8 @@ Mathlib's `HenselianRing.is_henselian` for the pair `(R⟦t⟧, (t))`, which is 
   factorization.
 * `Polynomial.Monic.exists_X_sub_C_mul_eq_of_isUnit_eval_derivative`: the degree-one case, which
   splits off `X - α` with `α` lifting a simple root `a` of the reduction.
-* `Polynomial.Monic.existsUnique_isRoot_constantCoeff_eq`: a simple root of the reduction lifts to
-  exactly one root of `P`.
-* `Polynomial.Monic.existsUnique_isRoot_sub_mem_span_X`: the same statement in the form of
-  Mathlib's simple-root Hensel lemma `HenselianRing.is_henselian` for the ideal `(t)`, with
-  uniqueness added.
+* `Polynomial.existsUnique_isRoot_constantCoeff_eq`: a simple root of the reduction lifts to
+  exactly one root of `P`, for any polynomial `P` over `R⟦t⟧`, monic or not.
 * `Polynomial.IsRoot.coeff_mul_eval_derivative_eq_neg_coeff_eval_trunc`: Newton's recursion for
   the coefficients of a root.
 * `Polynomial.Monic.exists_monic_mul_eq_of_nextCoeff_map_eq_zero`: over a field `K`, a monic
@@ -82,6 +80,21 @@ Mathlib's `HenselianRing.is_henselian` for the pair `(R⟦t⟧, (t))`, which is 
   a unit of `K⟦t⟧` whose constant coefficient is a nonzero `n`-th power, with `n` invertible in
   `K`, is an `n`-th power; over an algebraically closed field every unit of `K⟦t⟧` has an `n`-th
   root for every `n` invertible in `K`.
+* `PowerSeries.exists_pow_sub_self_eq_of_constantCoeff_eq_pow_sub_self`: if `R` has
+  characteristic `p` and the constant coefficient of `v ∈ R⟦t⟧` is `b ^ p - b`, then `v` is
+  `w ^ p - w` for some `w` with constant coefficient `b`. Hence
+  `PowerSeries.exists_pow_sub_self_eq`: if every element of `R` is of the form `b ^ p - b`, then
+  so is every power series in `R⟦t⟧`.
+* `PowerSeries.exists_smul_pow_eq`: a series `D` whose order `N` is invertible in `K` is `c ωᴺ`
+  for its leading coefficient `c` and a series `ω = t + O(t²)`.
+* `TauCeti.isSquare_powerSeries_unit_iff_constantCoeff`: over a commutative ring `R` in which `2`
+  is a unit, a unit of `R⟦X⟧` is a square if and only if its constant unit is a square.
+  `Polynomial.existsUnique_isRoot_constantCoeff_eq` applies to the square-root polynomial
+  because its derivative `2c` is a unit.
+* `TauCeti.isUnit_two_of_isSquare_powerSeries_one_add_X`: over any commutative ring,
+  a square root of `1 + X` forces `2` to be a unit, by its degree-one coefficient.
+* `TauCeti.forall_isSquare_powerSeries_units_iff`: over any commutative ring `R`, every unit
+  of `R⟦X⟧` is a square if and only if every unit of `R` is square and `2` is a unit.
 
 ## References
 
@@ -340,7 +353,7 @@ theorem Monic.exists_X_sub_C_mul_eq_of_isUnit_eval_derivative {P : R⟦X⟧[X]} 
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact ⟨0, 1, Subsingleton.elim _ _, monic_one, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
   obtain ⟨G, H, hG, hH, hGa, hHq, hGH⟩ := hP.exists_monic_mul_eq_of_isCoprime (monic_X_sub_C a)
-    (isCoprime_X_sub_C_of_isUnit_eval (by rwa [eval_divByMonic_X_sub_C_self]))
+    (by simpa using hunit)
     (mul_divByMonic_eq_iff_isRoot.mpr hroot).symm
   -- The monic lift `G` of `X - a` has degree one, so it is `X - α` with `α = -G.coeff 0`.
   have hGα : G = X - C (-G.coeff 0) := by
@@ -353,48 +366,18 @@ theorem Monic.exists_X_sub_C_mul_eq_of_isUnit_eval_derivative {P : R⟦X⟧[X]} 
   rw [map_neg, h₀, neg_neg]
 
 /-- **Simple roots lift uniquely over `R⟦t⟧`.** If `a` is a simple root of the reduction modulo
-`t` of a monic polynomial `P` over `R⟦t⟧`, then `P` has exactly one root with constant coefficient
-`a`. Existence and uniqueness are the degree-one cases of the existence and uniqueness of
-coprime-factor lifts, `Polynomial.Monic.exists_monic_mul_eq_of_isCoprime` and
-`Polynomial.Monic.eq_and_eq_of_mul_eq_mul_of_isCoprime`. -/
-theorem Monic.existsUnique_isRoot_constantCoeff_eq {P : R⟦X⟧[X]} (hP : P.Monic) {a : R}
+`t` of a polynomial `P` over `R⟦t⟧`, then `P` has exactly one root with constant coefficient `a`.
+`P` need not be monic. This is `Polynomial.existsUnique_isRoot_sub_mem` for the Henselian pair
+`(R⟦t⟧, (t))`, read through `PowerSeries.constantCoeff`. -/
+theorem existsUnique_isRoot_constantCoeff_eq (P : R⟦X⟧[X]) {a : R}
     (hroot : (P.map PowerSeries.constantCoeff).IsRoot a)
     (hunit : IsUnit ((P.map PowerSeries.constantCoeff).derivative.eval a)) :
     ∃! α : R⟦X⟧, P.IsRoot α ∧ PowerSeries.constantCoeff α = a := by
-  obtain ⟨α, H, hα, -, hH, hαH⟩ := hP.exists_X_sub_C_mul_eq_of_isUnit_eval_derivative hroot hunit
-  have hmap {β : R⟦X⟧} (hβ : PowerSeries.constantCoeff β = a) :
-      (X - C β).map PowerSeries.constantCoeff = X - C a := by
-    simp [hβ]
-  refine ⟨α, ⟨by simp [IsRoot, ← hαH], hα⟩, fun β ⟨hβ, hβa⟩ ↦ ?_⟩
-  -- Splitting off `X - β` gives a second lift of `p = (X - a) * (p /ₘ (X - a))`.
-  have h := (monic_X_sub_C α).eq_and_eq_of_mul_eq_mul_of_isCoprime (monic_X_sub_C β)
-    (by rw [hmap hα, hmap hβa])
-    (by
-      rw [hmap hα, hH]
-      exact isCoprime_X_sub_C_of_isUnit_eval (by rwa [eval_divByMonic_X_sub_C_self]))
-    (hαH.trans (mul_divByMonic_eq_iff_isRoot.mpr hβ).symm)
-  exact (C_injective (sub_right_injective h.1)).symm
-
-/-- **Comparison with the simple-root form of Hensel's lemma.** For the Henselian pair
-`(R⟦t⟧, (t))`, Mathlib's `HenselianRing.is_henselian` (through the instance
-`IsAdicComplete.henselianRing`) lifts an approximate simple root `α₀` of a monic `P` to a root
-`α ≡ α₀ (mod t)`. That root is unique, so it coincides with the root split off by the
-degree-one coprime-factor lift
-`Polynomial.Monic.exists_X_sub_C_mul_eq_of_isUnit_eval_derivative`. -/
-theorem Monic.existsUnique_isRoot_sub_mem_span_X {P : R⟦X⟧[X]} (hP : P.Monic) {α₀ : R⟦X⟧}
-    (hroot : P.eval α₀ ∈ Ideal.span {PowerSeries.X})
-    (hunit : IsUnit (Ideal.Quotient.mk (Ideal.span {PowerSeries.X}) (P.derivative.eval α₀))) :
-    ∃! α : R⟦X⟧, P.IsRoot α ∧ α - α₀ ∈ Ideal.span {PowerSeries.X} := by
-  have hmem {φ : R⟦X⟧} : φ ∈ Ideal.span {PowerSeries.X} ↔ PowerSeries.constantCoeff φ = 0 :=
-    Ideal.mem_span_singleton.trans PowerSeries.X_dvd_iff
-  -- The constant coefficient factors through the quotient by `(t)`, so it preserves units.
-  have hunit' : IsUnit ((P.map PowerSeries.constantCoeff).derivative.eval
-      (PowerSeries.constantCoeff α₀)) := by
-    rw [derivative_map, eval_map_apply]
-    simpa only [Ideal.Quotient.lift_mk] using
-      hunit.map (Ideal.Quotient.lift _ PowerSeries.constantCoeff fun _ ↦ hmem.mp)
-  simpa only [hmem, map_sub, sub_eq_zero] using
-    hP.existsUnique_isRoot_constantCoeff_eq (by rwa [IsRoot, eval_map_apply, ← hmem]) hunit'
+  have hmem {φ : R⟦X⟧} : φ ∈ Ideal.span {PowerSeries.X} ↔ PowerSeries.constantCoeff φ = 0 := by
+    rw [← PowerSeries.ker_constantCoeff, RingHom.mem_ker]
+  simpa [hmem, sub_eq_zero] using P.existsUnique_isRoot_sub_mem (J := Ideal.span {PowerSeries.X})
+    (a₀ := PowerSeries.C a) (by simpa [hmem, ← eval_map_apply] using hroot)
+    ((PowerSeries.isUnit_iff_constantCoeff.mpr (by simpa [← eval_map_apply] using hunit)).map _)
 
 /-- **Newton's recursion for the coefficients of a root over `R⟦t⟧`.** Let `α` be a root of a
 polynomial `P` over `R⟦t⟧`, and let `p` be the reduction of `P` modulo `t` and `a` the constant
@@ -402,9 +385,8 @@ coefficient of `α`. For `k ≠ 0` the `tᵏ`-coefficient `αₖ` of `α` satisf
 `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, where `α mod tᵏ` is the truncation `PowerSeries.trunc k α`.
 
 When `p'(a)` is a unit this determines `α` from `a` one coefficient at a time, as in Newton's
-method for the simple-root form of Hensel's lemma. So the root lifting a simple root `a` given by
-the degree-one coprime-factor lift (`Polynomial.Monic.existsUnique_isRoot_constantCoeff_eq`) has
-the coefficients of Newton's recursion. -/
+method for the simple-root form of Hensel's lemma. So the unique root lifting a simple root `a`
+(`Polynomial.existsUnique_isRoot_constantCoeff_eq`) has the coefficients of Newton's recursion. -/
 theorem IsRoot.coeff_mul_eval_derivative_eq_neg_coeff_eval_trunc {P : R⟦X⟧[X]} {α : R⟦X⟧}
     (hα : P.IsRoot α) {k : ℕ} (hk : k ≠ 0) :
     PowerSeries.coeff k α *
@@ -423,7 +405,7 @@ theorem IsRoot.coeff_mul_eval_derivative_eq_neg_coeff_eval_trunc {P : R⟦X⟧[X
       ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
     simp [x, Polynomial.coeff_coe, PowerSeries.coeff_trunc, Nat.pos_of_ne_zero hk]
   -- Expand `P (x + tᵏ w)` to first order; the remainder is divisible by `t ^ (2 * k)`.
-  obtain ⟨K, hK⟩ := P.binomExpansion x (α - x)
+  obtain ⟨K, hK⟩ := P.binom_expansion x (α - x)
   rw [add_sub_cancel, hα.eq_zero, hw] at hK
   have hK' : P.eval x + PowerSeries.X ^ k * (P.derivative.eval x * w +
       PowerSeries.X ^ k * (K * w ^ 2)) = 0 := by
@@ -510,4 +492,111 @@ theorem exists_pow_eq_of_isUnit [IsAlgClosed K] {n : ℕ} (hn : (n : K) ≠ 0) {
   obtain ⟨v, hv, -⟩ := exists_pow_eq_of_constantCoeff_eq_pow hn hc0 hc.symm
   exact ⟨v, hv⟩
 
+open Polynomial in
+/-- **Artin–Schreier equations in `R⟦t⟧`.** If `R` has characteristic `p` and the constant
+coefficient of `v` is `b ^ p - b`, then `v = w ^ p - w` for some `w ∈ R⟦t⟧` with constant
+coefficient `b`. Indeed `b` is a simple root of the reduction of `X ^ p - X - v`, whose derivative
+is `-1` in characteristic `p`, so it lifts by Hensel's lemma
+(`Polynomial.existsUnique_isRoot_constantCoeff_eq`). -/
+theorem exists_pow_sub_self_eq_of_constantCoeff_eq_pow_sub_self {R : Type*} [CommRing R] {p : ℕ}
+    [CharP R p] {v : R⟦X⟧} {b : R} (hv : constantCoeff v = b ^ p - b) :
+    ∃ w : R⟦X⟧, w ^ p - w = v ∧ constantCoeff w = b := by
+  obtain ⟨w, ⟨hw, hwb⟩, -⟩ := existsUnique_isRoot_constantCoeff_eq
+    (Polynomial.X ^ p - Polynomial.X - Polynomial.C v) (a := b) (by simp [hv])
+    (by simp [Polynomial.derivative_X_pow])
+  exact ⟨w, by simpa [sub_eq_zero] using hw, hwb⟩
+
+/-- **Artin–Schreier equations in `R⟦t⟧`.** If `R` has characteristic `p` and every element of `R`
+is of the form `b ^ p - b`, then so is every power series over `R`
+(`PowerSeries.exists_pow_sub_self_eq_of_constantCoeff_eq_pow_sub_self`). -/
+theorem exists_pow_sub_self_eq {R : Type*} [CommRing R] {p : ℕ} [CharP R p] (v : R⟦X⟧)
+    (hR : Function.Surjective fun a : R ↦ a ^ p - a) :
+    ∃ w : R⟦X⟧, w ^ p - w = v := by
+  obtain ⟨b, hb⟩ := hR (constantCoeff v)
+  obtain ⟨w, hw, -⟩ := exists_pow_sub_self_eq_of_constantCoeff_eq_pow_sub_self hb.symm
+  exact ⟨w, hw⟩
+
+/-- **Normalizing a series to a power of a coordinate.** If the order `N` of `D ∈ K⟦t⟧` is
+invertible in `K`, then `D = c ωᴺ` for a series `ω = t + O(t²)`, where `c` is the leading
+coefficient of `D`. -/
+theorem exists_smul_pow_eq {D : K⟦X⟧} (hN : (D.order.toNat : K) ≠ 0) :
+    ∃ ω : K⟦X⟧, constantCoeff ω = 0 ∧ coeff 1 ω = 1 ∧
+      constantCoeff D.divXPowOrder • ω ^ D.order.toNat = D := by
+  have hD : D ≠ 0 := by
+    rintro rfl
+    simp at hN
+  set c := constantCoeff D.divXPowOrder
+  have hc : c ≠ 0 := constantCoeff_divXPowOrder_eq_zero_iff.not.mpr hD
+  obtain ⟨v, hv, hv₀⟩ := exists_pow_eq_of_constantCoeff_eq_pow hN one_ne_zero
+    (u := c⁻¹ • D.divXPowOrder)
+    (by simpa using inv_mul_cancel₀ hc)
+  refine ⟨X * v, by simp, by simp [hv₀], ?_⟩
+  rw [mul_pow, hv, mul_smul_comm, smul_inv_smul₀ hc, X_pow_order_mul_divXPowOrder]
+
 end PowerSeries
+
+namespace TauCeti
+
+open _root_.PowerSeries
+
+/-! ## Squares of power-series units -/
+
+/-- A power-series unit is square exactly when its constant unit is square, if two is a unit. -/
+theorem isSquare_powerSeries_unit_iff_constantCoeff {R : Type*} [CommRing R]
+    (h2 : IsUnit (2 : R)) (u : (PowerSeries R)ˣ) :
+    IsSquare u ↔ IsSquare (Units.map constantCoeff.toMonoidHom u) := by
+  constructor
+  · exact fun hu ↦ hu.map (Units.map constantCoeff.toMonoidHom)
+  · rintro ⟨c, hc⟩
+    have hc2 : (c : R) ^ 2 = constantCoeff (u : PowerSeries R) := by
+      simpa [pow_two] using (congrArg Units.val hc).symm
+    let P : Polynomial (PowerSeries R) := Polynomial.X ^ 2 - Polynomial.C (u : PowerSeries R)
+    have hroot : (P.map constantCoeff).IsRoot (c : R) := by
+      simp [P, Polynomial.IsRoot, hc2]
+    have hunit : IsUnit ((P.map constantCoeff).derivative.eval (c : R)) := by
+      simpa [P, Polynomial.derivative_X_pow, one_add_one_eq_two] using h2.mul c.isUnit
+    obtain ⟨g, ⟨hg, hg0⟩, -⟩ :=
+      Polynomial.existsUnique_isRoot_constantCoeff_eq P hroot hunit
+    have hg : g ^ 2 = (u : PowerSeries R) := by
+      simpa [P, sub_eq_zero] using hg
+    obtain ⟨v, hv⟩ := isUnit_iff_constantCoeff.mpr (hg0 ▸ c.isUnit)
+    refine ⟨v, ?_⟩
+    apply Units.ext
+    rw [Units.val_mul]
+    simpa only [hv, pow_two] using hg.symm
+
+/-- A square root of `1+X` forces two to be a unit in any commutative ring.
+The degree-one coefficient supplies an inverse of two. -/
+theorem isUnit_two_of_isSquare_powerSeries_one_add_X {R : Type*} [CommRing R]
+    (h : IsSquare (1 + X : PowerSeries R)) : IsUnit (2 : R) := by
+  obtain ⟨s, hs⟩ := h
+  have h1 : (2 : R) * coeff 1 s * constantCoeff s = 1 := by
+    have h := congrArg (coeff 1) hs
+    simpa [← pow_two, coeff_one_pow] using h.symm
+  exact IsUnit.of_mul_eq_one (coeff 1 s * constantCoeff s)
+    (by simpa only [mul_assoc] using h1)
+
+/-- Every power-series unit is square exactly when every constant unit is square and
+when two is a unit. This includes commutative rings with zero divisors. -/
+theorem forall_isSquare_powerSeries_units_iff {R : Type*} [CommRing R] :
+    (∀ u : (PowerSeries R)ˣ, IsSquare u) ↔
+      (∀ a : Rˣ, IsSquare a) ∧ IsUnit (2 : R) := by
+  constructor
+  · intro hall
+    constructor
+    · intro a
+      have hsquare := (hall (Units.map C.toMonoidHom a)).map
+        (Units.map constantCoeff.toMonoidHom)
+      rwa [show Units.map constantCoeff.toMonoidHom (Units.map C.toMonoidHom a) = a from
+        Units.ext (by simp)] at hsquare
+    · have hunit : IsUnit (1 + X : PowerSeries R) :=
+        isUnit_iff_constantCoeff.mpr (by simp)
+      obtain ⟨u, hu⟩ := hunit
+      obtain ⟨v, hv⟩ := hall u
+      apply isUnit_two_of_isSquare_powerSeries_one_add_X
+      refine ⟨(v : PowerSeries R), ?_⟩
+      rw [← hu, hv, Units.val_mul]
+  · rintro ⟨hR, h2⟩ u
+    exact (isSquare_powerSeries_unit_iff_constantCoeff h2 u).mpr (hR _)
+
+end TauCeti

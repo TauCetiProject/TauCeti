@@ -129,7 +129,7 @@ theorem integralTopForm_weighted_mpullback_chart
       rw [indicator_of_mem ht]
       rw [RoughForm.signedInChartAt_apply, dite_eq_left hz]
       simp only [Units.val_one, Int.cast_one, one_mul]
-      rw [RoughForm.inChartAt_fun_smul, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      rw [RoughForm.inChartAt_fun_smul, smul_apply, smul_eq_mul]
       have htarget : lineParam (z 0) ∈ e.target := he.symm ▸ hz
       have hr := inChartAt_mpullback_manifoldOneForm_eq_circulationFun P Q f hf α htarget
       -- Use the named basis and inverse projection before rewriting the parameter inverse law.
@@ -219,7 +219,7 @@ theorem integralTopForm_mpullback_chart_eq_intervalIntegral
       _root_.image_eq_zero_of_notMem_tsupport
         (α := (EuclideanSpace ℝ (Fin 1)) [⋀^Fin _]→L[ℝ] ℝ) hn
     rw [← he, RoughForm.inChartAt_apply, hz]
-    simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    simp only [FunLike.coe_zero, Pi.zero_apply]
   have heq : (∫ t in A, circulationFun P Q γ t) = ∫ t in a..b, circulationFun P Q γ t := by
     rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hA hsub hzero,
       integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab]

@@ -56,6 +56,10 @@ or geometric Markov theorem is used.
   `TauCeti.IsHeckeNormalization.sq_mul_eq_sub`, `TauCeti.isHeckeNormalization_iff`, and
   `TauCeti.injective_algebraMap_and_exists_isHeckeNormalization`: consequences of the
   normalization equations and the quadratic coefficient extension supplying the root `l`.
+* `TauCeti.MarkovBraid.heckeTrace_neg` and `TauCeti.isHeckeNormalization_neg_iff`: the other
+  choice of root, `(C, l) ↦ (-C, -l)`, again solves the normalization equations and multiplies the
+  trace of a braid on `n + 1` strands with exponent sum `w` by `(-1) ^ (n + w)`, which is
+  `(-1) ^ (c - 1)` for the number `c` of components of the closure.
 * `TauCeti.MarkovBraid.heckeTrace_stabilize_eq_mul` and
   `TauCeti.MarkovBraid.heckeTrace_stabilizeInv_eq_mul`: general positive and negative stabilization
   formulas before imposing the normalization equations.
@@ -118,6 +122,21 @@ trace `1`. -/
 theorem heckeTrace_one_strand (h₁ : τ 1 = 1) (C : R) (l : Rˣ)
     (b : BraidGroup 1) : heckeTrace ⟨0, b⟩ τ C l = 1 := by
   rw [eq_one_of_le_one le_rfl b, heckeTrace_one h₁, pow_zero]
+
+/-- **The sign rule for the other choice of root.** Replacing the normalization `(C, l)` by
+`(-C, -l)` multiplies the normalized trace of a braid on `n + 1` strands with exponent sum `w` by
+`(-1) ^ (n + w)`, which is `(-1) ^ (c - 1)` for the number `c` of components of its closure
+(`TauCeti.MarkovBraid.neg_one_pow_componentCount_sub_one`). No hypothesis on `τ` is needed. -/
+theorem heckeTrace_neg (β : MarkovBraid) (τ : InfiniteTypeAHeckeAlgebra R q →ₗ[R] R) (C : R)
+    (l : Rˣ) :
+    β.heckeTrace τ (-C) (-l) = (-1) ^ (β.componentCount - 1) * β.heckeTrace τ C l := by
+  have hm : Units.map (Int.castRingHom R).toMonoidHom (-1) = -1 := Units.ext (by simp)
+  have h := congrArg (fun u ↦ ((Units.map (Int.castRingHom R).toMonoidHom u : Rˣ) : R))
+    β.neg_one_pow_componentCount_sub_one
+  simp only [map_pow, map_mul, map_zpow, hm, Units.val_mul, Units.val_pow_eq_pow_val,
+    Units.val_neg, Units.val_one] at h
+  rw [heckeTrace_def, heckeTrace_def, ← neg_one_mul l, mul_zpow, Units.val_mul, neg_pow C, h]
+  ring
 
 /-- Conjugation preserves the normalized Hecke trace of a tracial linear functional. -/
 theorem heckeTrace_conj (htr : ∀ x y, τ (x * y) = τ (y * x)) (C : R) (l : Rˣ)
@@ -301,6 +320,18 @@ structure IsHeckeNormalization (q : Rˣ) (z C : R) (l : Rˣ) : Prop where
   stabilize : C * (l : R) * z = 1
   /-- Negative stabilization equation `C * l⁻¹ * (z - (q - q⁻¹)) = 1`. -/
   stabilizeInv : C * (↑l⁻¹ : R) * (z - ((q : R) - ↑q⁻¹)) = 1
+
+/-- The normalization equations are unchanged by the simultaneous sign change `(C, l) ↦ (-C, -l)`,
+the other choice of the root `l` of `l ^ 2 * z = z - (q - q⁻¹)` together with its matching unlink
+factor. -/
+@[simp]
+theorem isHeckeNormalization_neg_iff {C : R} {l : Rˣ} :
+    IsHeckeNormalization q z (-C) (-l) ↔ IsHeckeNormalization q z C l := by
+  have key {C : R} {l : Rˣ} (h : IsHeckeNormalization q z C l) :
+      IsHeckeNormalization q z (-C) (-l) :=
+    ⟨by simpa only [Units.val_neg, neg_mul_neg] using h.stabilize,
+      by simpa only [inv_neg, Units.val_neg, neg_mul_neg] using h.stabilizeInv⟩
+  exact ⟨fun h ↦ by simpa only [neg_neg] using key h, key⟩
 
 /-- Under the two Markov normalization equations `C * l * z = 1` and
 `C * l⁻¹ * (z - (q - q⁻¹)) = 1`, the unlink factor satisfies `C * (q - q⁻¹) = l⁻¹ - l`. -/

@@ -8,11 +8,15 @@ module
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.Valuation.Center
 public import TauCeti.RingTheory.Valuation.Discrete.Order
+public import TauCeti.RingTheory.Valuation.Surjective
 -- Proof-only: the ramification comparison of adic valuations.
 import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 -- Proof-only: the normalization of a valuation, which is how a merely bounded one is brought into
 -- the normalized form the centre construction compares against.
 import TauCeti.RingTheory.Valuation.Discrete.Normalize
+-- Proof-only: membership in Mathlib's `Localization.subalgebra.ofField` as a quotient.
+import TauCeti.RingTheory.Localization.AsSubring
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Adic valuations on the fraction field of a Dedekind domain
@@ -45,13 +49,24 @@ by the class-group interface and the multiplicative value can be read off from o
 * `IsDedekindDomain.HeightOneSpectrum.neg_log_valuation_eq_one_iff`: order of vanishing `1` at `v`
   is the value `WithZero.exp (-1)`, which relates the multiplicative value group of the adic
   valuation to the additive order of vanishing used by the class-group interface.
+* `IsDedekindDomain.HeightOneSpectrum.mem_valuationSubringAtPrime_iff`: the localization of `R`
+  at `v`, as a valuation subring of `K`, consists of the fractions `a / s` with `s ∉ v`.
+* `IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime_injective`: a place is determined
+  by its localization, as a valuation subring of `K`.
+* `IsDedekindDomain.HeightOneSpectrum.isCenteredAt_valuationSubring`: the valuation ring of `K`
+  at `v` is centred at `v`.
 * `IsDedekindDomain.HeightOneSpectrum.algebraMap_mem_maximalIdeal_valuationSubring_iff`: an
   element of `R` lies in `v` exactly when its image in the valuation ring of `K` at `v` lies in
   the maximal ideal.
-* `IsDedekindDomain.HeightOneSpectrum.isLocalization_valuationSubring`: the adic valuation ring
-  is a localization at the prime, exposing Mathlib's quotient-to-residue equivalence.
+* `IsDedekindDomain.HeightOneSpectrum.isLocalization_valuationSubring` and
+  `IsDedekindDomain.HeightOneSpectrum.isLocalization_of_eq_valuationSubring`: the adic valuation
+  ring (and any valuation subring equal to it) is a localization at the prime, exposing Mathlib's
+  quotient-to-residue equivalence.
 * `IsDedekindDomain.HeightOneSpectrum.finite_residueField_valuationSubring`: its residue field is
   finite whenever the quotient of the original domain by the prime is finite.
+* `IsDedekindDomain.HeightOneSpectrum.irreducible_iff_valuation_eq_exp_neg_one` and
+  `IsDedekindDomain.HeightOneSpectrum.irreducible_iff_valuation_eq_exp_neg_one_of_eq`: the
+  uniformisers of the valuation ring at `v` are the elements of valuation `exp (-1)`.
 * `IsDedekindDomain.HeightOneSpectrum.isTrivialOn_valuation`: adic valuations are trivial on
   semifield constants.
 * `IsDedekindDomain.HeightOneSpectrum.exists_mem_intValuation_eq_exp_neg_one`: a set generating a
@@ -61,6 +76,10 @@ by the class-group interface and the multiplicative value can be read off from o
 * `IsDedekindDomain.HeightOneSpectrum.intValuation_eq_exp_neg_of_intValuation_map_eq`: if `π` has
   valuation `exp (-1)` at `v` and the image of `x` has at a prime `w` above `v` the `N`-th power of
   the valuation of the image of `π`, then `x` has valuation `exp (-N)` at `v`.
+* `IsDedekindDomain.HeightOneSpectrum.valuation_algebraMap_eq_one_iff_of_liesOver` and its
+  variants `_le_one_` and `_lt_one_`: an element of the fraction field of `A` has valuation `1`
+  (at most `1`, less than `1`) at a prime `w` above `v` exactly when it does at `v`, because
+  Mathlib's `valuation_liesOver` scales the valuation at `v` by the power `e(w | v) > 0`.
 * `IsDedekindDomain.HeightOneSpectrum.ne_zero_of_span_singleton_eq_pow`: a generator of a power
   of a height one prime is nonzero.
 * `IsDedekindDomain.HeightOneSpectrum.intValuation_eq_exp_neg_of_span_singleton_eq_pow` and
@@ -246,6 +265,22 @@ theorem neg_log_valuation_eq_one_iff (v : HeightOneSpectrum R) (x : K) :
   · intro h
     rw [h, WithZero.log_exp, neg_neg]
 
+/-- The elements of the localization of `R` at `v`, as a valuation subring of `K`, are the
+fractions `a / s` with `s ∉ v.asIdeal`. -/
+theorem mem_valuationSubringAtPrime_iff {v : HeightOneSpectrum R} {x : K} :
+    x ∈ valuationSubringAtPrime K v ↔
+      ∃ a, ∃ s ∈ v.asIdeal.primeCompl, x = algebraMap R K a * (algebraMap R K s)⁻¹ := by
+  rw [← ValuationSubring.mem_toSubring, valuationSubringAtPrime_toSubring,
+    Subalgebra.mem_toSubring, Localization.subalgebra.mem_ofField_iff]
+
+variable (K) in
+/-- A place of `R` is determined by its localization, as a valuation subring of `K`. -/
+theorem valuationSubringAtPrime_injective :
+    Function.Injective (valuationSubringAtPrime (R := R) K) := fun v w h ↦ by
+  rw [valuationSubringAtPrime_eq_valuationSubring,
+    valuationSubringAtPrime_eq_valuationSubring] at h
+  exact valuationSubring_valuation_injective K h
+
 /-- An element of `R` lies in the prime `v` exactly when its image in the valuation ring of `K` at
 `v` lies in the maximal ideal. The algebra structure of `R` on the valuation ring is taken as a
 hypothesis, compatible with `K`, since there is no such instance in general; for `R = ℤ` it is
@@ -258,6 +293,15 @@ theorem algebraMap_mem_maximalIdeal_valuationSubring_iff (v : HeightOneSpectrum 
   rw [Valuation.mem_maximalIdeal_iff, ← ValuationSubring.algebraMap_apply,
     ← IsScalarTower.algebraMap_apply, v.valuation_lt_one_iff_mem]
 
+/-- The valuation ring of `K` at `v` is centred at `v`: it contains `R`, and an element of `R`
+is a nonunit of it exactly when it lies in `v`. -/
+theorem isCenteredAt_valuationSubring (v : HeightOneSpectrum R) :
+    (v.valuation K).valuationSubring.IsCenteredAt v.asIdeal :=
+  ⟨v.valuation_le_one, fun r ↦ by
+    rw [ValuationSubring.mem_nonunits_iff,
+      ← (Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one]
+    exact v.valuation_lt_one_iff_mem r⟩
+
 variable (v : HeightOneSpectrum R)
 
 /-- The valuation ring at `v` is a localization at `v.asIdeal`, for any algebra structure
@@ -268,13 +312,20 @@ instance isLocalization_valuationSubring
     [IsScalarTower R (v.valuation K).valuationSubring K] :
     IsLocalization.AtPrime (v.valuation K).valuationSubring v.asIdeal := by
   let e : valuationSubringAtPrime K v ≃ₐ[R] (v.valuation K).valuationSubring :=
-    { RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
-        (v.valuationSubringAtPrime_eq_valuationSubring (K := K))) with
-      commutes' := fun r ↦ by
-        apply Subtype.ext
-        exact (IsScalarTower.algebraMap_apply R (valuationSubringAtPrime K v) K r).symm.trans
-          (IsScalarTower.algebraMap_apply R (v.valuation K).valuationSubring K r) }
+    AlgEquiv.ofCommutes (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (v.valuationSubringAtPrime_eq_valuationSubring (K := K)))) fun r ↦ by
+      apply Subtype.ext
+      exact (IsScalarTower.algebraMap_apply R (valuationSubringAtPrime K v) K r).symm.trans
+        (IsScalarTower.algebraMap_apply R (v.valuation K).valuationSubring K r)
   exact IsLocalization.isLocalization_of_algEquiv v.asIdeal.primeCompl e
+
+/-- Any valuation subring equal to the adic valuation ring at `v` is a localization at
+`v.asIdeal`, for any algebra structure compatible with its inclusion in the fraction field. -/
+theorem isLocalization_of_eq_valuationSubring {O : ValuationSubring K}
+    [Algebra R O] [IsScalarTower R O K] (hO : O = (v.valuation K).valuationSubring) :
+    IsLocalization.AtPrime O v.asIdeal := by
+  subst O
+  exact v.isLocalization_valuationSubring
 
 /-- The valuation residue field at `v` is finite when the quotient by `v` is finite. -/
 instance finite_residueField_valuationSubring
@@ -284,6 +335,25 @@ instance finite_residueField_valuationSubring
   Finite.of_equiv (R ⧸ v.asIdeal)
     (IsLocalization.AtPrime.equivQuotMaximalIdeal v.asIdeal
       (v.valuation K).valuationSubring).toEquiv
+
+/-- **Uniformisers of the valuation ring at `v`.** An element of the valuation ring of `K` at
+`v` is irreducible, that is a uniformiser, exactly when it has `v`-adic valuation `exp (-1)`. -/
+theorem irreducible_iff_valuation_eq_exp_neg_one (π : (v.valuation K).valuationSubring) :
+    Irreducible π ↔ v.valuation K π = WithZero.exp (-1) := by
+  have hg : ((Valuation.IsRankOneDiscrete.generator (v.valuation K) : ℤᵐ⁰ˣ) : ℤᵐ⁰) =
+      WithZero.exp (-1) := by
+    rw [Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective
+      (v.valuation_surjective K), Units.val_mk0]
+  rw [(v.valuation K).irreducible_iff_isUniformizer, Valuation.IsUniformizer.iff, hg]
+
+/-- **Uniformisers of a valuation subring equal to the valuation ring at `v`.** An element of
+such a valuation subring `O` of `K` is irreducible exactly when it has `v`-adic valuation
+`exp (-1)`. -/
+theorem irreducible_iff_valuation_eq_exp_neg_one_of_eq {O : ValuationSubring K}
+    (hO : O = (v.valuation K).valuationSubring) (π : O) :
+    Irreducible π ↔ v.valuation K π = WithZero.exp (-1) := by
+  subst O
+  exact v.irreducible_iff_valuation_eq_exp_neg_one π
 
 end IsDedekindDomain.HeightOneSpectrum
 
@@ -407,6 +477,50 @@ theorem intValuation_eq_exp_neg_of_intValuation_map_eq {v : HeightOneSpectrum A}
   refine (pow_left_inj₀ zero_le zero_le he).1 ?_
   rw [h1, hval, ← h2, ← pow_mul, mul_comm, pow_mul]
   simp [← WithZero.exp_nsmul]
+
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+section LiesOver
+
+variable {A B : Type*} [CommRing A] [IsDedekindDomain A] [CommRing B] [IsDedekindDomain B]
+  [Algebra A B] {K L : Type*} [Field K] [Field L] [Algebra K L] [Algebra A K]
+  [IsFractionRing A K] [Algebra A L] [IsScalarTower A K L] [Algebra B L] [IsFractionRing B L]
+  [IsScalarTower A B L] (v : HeightOneSpectrum A) (w : HeightOneSpectrum B)
+  [w.asIdeal.LiesOver v.asIdeal]
+
+/-- An element of `K` has valuation at most `1` at a prime `w` of `B` above the prime `v` of `A`
+exactly when it has valuation at most `1` at `v`. -/
+theorem valuation_algebraMap_le_one_iff_of_liesOver (x : K) :
+    w.valuation L (algebraMap K L x) ≤ 1 ↔ v.valuation K x ≤ 1 := by
+  have := Module.isTorsionFree_iff_algebraMap_injective.mpr
+    (algebraMap_injective_of_field_isFractionRing A B K L)
+  rw [← valuation_liesOver L v w,
+    pow_le_one_iff_of_nonneg zero_le
+      (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne']
+
+/-- An element of `K` has valuation `1` at a prime `w` of `B` above the prime `v` of `A`
+exactly when it has valuation `1` at `v`. -/
+theorem valuation_algebraMap_eq_one_iff_of_liesOver (x : K) :
+    w.valuation L (algebraMap K L x) = 1 ↔ v.valuation K x = 1 := by
+  have := Module.isTorsionFree_iff_algebraMap_injective.mpr
+    (algebraMap_injective_of_field_isFractionRing A B K L)
+  rw [← valuation_liesOver L v w,
+    pow_eq_one_iff_of_nonneg zero_le
+      (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne']
+
+/-- An element of `K` has valuation less than `1` at a prime `w` of `B` above the prime `v` of
+`A` exactly when it has valuation less than `1` at `v`. -/
+theorem valuation_algebraMap_lt_one_iff_of_liesOver (x : K) :
+    w.valuation L (algebraMap K L x) < 1 ↔ v.valuation K x < 1 := by
+  have := Module.isTorsionFree_iff_algebraMap_injective.mpr
+    (algebraMap_injective_of_field_isFractionRing A B K L)
+  rw [← valuation_liesOver L v w,
+    pow_lt_one_iff_of_nonneg zero_le
+      (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne']
+
+end LiesOver
 
 end IsDedekindDomain.HeightOneSpectrum
 

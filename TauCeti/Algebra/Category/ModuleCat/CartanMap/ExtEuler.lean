@@ -89,7 +89,7 @@ theorem projectiveExtEuler_apply (x : ExactK0.{u} (finiteProjectiveModulesExactS
       extEulerPairing _ (isExtensionClosed_finiteModules A)
         (isEulerAdmissibleOn_finiteProjectiveModules_isFG k A)
         (finiteProjectiveModulesExactK0Equiv A x) (finiteModulesExactK0Equiv A y) := by
-  simp only [projectiveExtEuler, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe,
+  simp only [projectiveExtEuler, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
     AddEquiv.coe_toIntLinearEquiv, extEulerBilinear_apply]
 
 /-- **The Euler form on classes is the Hom dimension**: `χ([P], [M]) = dim_k Hom_A(P, M)` for a
@@ -117,8 +117,8 @@ theorem extEulerPairing_cartanMap
       projectiveExtEuler k A x y := by
   induction x using ExactK0.induction_on with
   | zero => simp
-  | add x x' hx hx' => simp only [map_add, AddMonoidHom.add_apply, LinearMap.add_apply, hx, hx']
-  | neg x hx => simp only [map_neg, AddMonoidHom.neg_apply, LinearMap.neg_apply, hx]
+  | add x x' hx hx' => simp only [map_add, add_apply, LinearMap.add_apply, hx, hx']
+  | neg x hx => simp only [map_neg, neg_apply, LinearMap.neg_apply, hx]
   | of P =>
     induction y using ExactK0.induction_on with
     | zero => simp

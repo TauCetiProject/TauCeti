@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.AtTopBot.Archimedean
+public import Mathlib.Topology.Homeomorph.Defs
 public import Mathlib.Topology.MetricSpace.Bounded
+public import Mathlib.Topology.Order.LiminfLimsup
 
 /-!
 # Proper spaces and compact exhaustions with diverging distance
@@ -35,6 +37,17 @@ theorem.  It holds in every pseudometric space; the Riemannian structure plays n
 * `CompactExhaustion.closedBall`: the closed balls of natural radius about a point, as a
   `CompactExhaustion` of a proper space; a point `x` first enters it at the index `⌈dist x p⌉₊`
   (`CompactExhaustion.find_closedBall`).
+* `TauCeti.isBounded_iff_isCompact_closure`: in a proper pseudometric space, a set is bounded
+  exactly when its closure is compact.
+* `IsClosed.exists_le_dist_of_not_isCompact`: a closed noncompact set in a proper
+  pseudometric space has points arbitrarily far from any fixed point.
+* `TauCeti.exists_seq_tendsto_limsup_cocompact`: a cocompact limit superior is realized along
+  a sequence escaping to infinity under the usual limit superior boundedness conditions.
+* `Homeomorph.isBounded_image_iff`: a homeomorphism between proper pseudometric spaces preserves
+  and reflects boundedness of subsets.
+* `ContinuousOn.exists_closedBall_subset_and_le_dist`: inside a neighbourhood of an isolated point
+  of a fibre in a proper pseudometric space on which `f` is continuous, a closed ball isolating the
+  point with a positive lower bound on `dist (f z) (f x)` on its boundary sphere.
 
 ## References
 
@@ -49,6 +62,31 @@ open Filter Metric Set Topology
 namespace TauCeti
 
 variable {α : Type*} [PseudoMetricSpace α]
+
+/-- A closed noncompact set in a proper pseudometric space has a point at distance at least
+`R` from any given point `p`. -/
+theorem _root_.IsClosed.exists_le_dist_of_not_isCompact [ProperSpace α]
+    {K : Set α} (hK : IsClosed K) (hnc : ¬ IsCompact K) (p : α) (R : ℝ) :
+    ∃ q ∈ K, R ≤ dist p q := by
+  by_contra! h
+  exact hnc ((isCompact_closedBall p R).of_isClosed_subset hK
+    (fun q hq ↦ mem_closedBall'.2 (h q hq).le))
+
+/-- An eventually upper bounded and frequently lower bounded function on a proper noncompact
+pseudometric space realizes its cocompact limit superior along a sequence whose distance from `p`
+tends to infinity. -/
+theorem exists_seq_tendsto_limsup_cocompact [ProperSpace α] [NoncompactSpace α]
+    {β : Type*} [ConditionallyCompleteLinearOrder β] [TopologicalSpace β] [OrderTopology β]
+    [FirstCountableTopology β] (p : α) {f : α → β}
+    (hc : (cocompact α).IsCoboundedUnder (· ≤ ·) f := by isBoundedDefault)
+    (hb : (cocompact α).IsBoundedUnder (· ≤ ·) f := by isBoundedDefault) :
+    ∃ q : ℕ → α, Tendsto (fun n ↦ dist p (q n)) atTop atTop ∧
+      Tendsto (fun n ↦ f (q n)) atTop (𝓝 (limsup f (cocompact α))) := by
+  let : IsCountablyGenerated (cocompact α) := by
+    rw [← comap_dist_left_atTop_eq_cocompact p]
+    infer_instance
+  obtain ⟨q, hq, hescape⟩ := exists_seq_tendsto_limsup hc hb
+  exact ⟨q, (tendsto_dist_left_cocompact_atTop p).comp hescape, hq⟩
 
 /-- If the distance from `p` tends to infinity along every sequence `q` with `q n ∉ K n`, then every
 bounded set is contained in some `K n`. -/
@@ -97,6 +135,42 @@ theorem properSpace_iff_exists_isCompact_monotone_iUnion_eq_univ_tendsto_dist (p
       ∀ q : ℕ → α, (∀ n, q n ∉ K n) → Tendsto (fun n ↦ dist p (q n)) atTop atTop :=
   ⟨fun _ ↦ exists_isCompact_monotone_iUnion_eq_univ_tendsto_dist p,
     fun ⟨_, hKc, _, _, hK⟩ ↦ properSpace_of_isCompact_of_tendsto_dist hKc hK⟩
+
+/-- In a proper pseudometric space, a set is bounded if and only if its closure is compact. -/
+theorem isBounded_iff_isCompact_closure [ProperSpace α] {s : Set α} :
+    Bornology.IsBounded s ↔ IsCompact (closure s) :=
+  ⟨Bornology.IsBounded.isCompact_closure, fun h => h.isBounded.subset subset_closure⟩
+
+/-- A homeomorphism between proper pseudometric spaces preserves boundedness of sets. -/
+@[simp]
+theorem _root_.Homeomorph.isBounded_image_iff {β : Type*} [PseudoMetricSpace β]
+    [ProperSpace α] [ProperSpace β] (e : α ≃ₜ β) {s : Set α} :
+    Bornology.IsBounded (e '' s) ↔ Bornology.IsBounded s := by
+  rw [isBounded_iff_isCompact_closure, isBounded_iff_isCompact_closure,
+    ← e.image_closure, e.isCompact_image]
+
+/-- Inside any neighbourhood `U` of an isolated point `x` of `f⁻¹(f x)` on which `f` is
+continuous, there is a closed ball about `x` contained in `U` whose only solution of `f z = f x`
+is `x`, and a positive lower bound for `dist (f z) (f x)` on its boundary sphere. -/
+theorem _root_.ContinuousOn.exists_closedBall_subset_and_le_dist [ProperSpace α] {β : Type*}
+    [MetricSpace β] {f : α → β} {x : α} {U : Set α} (hf : ContinuousOn f U) (hU : U ∈ 𝓝 x)
+    (hiso : ∀ᶠ z in 𝓝[≠] x, f z ≠ f x) :
+    ∃ r > 0, ∃ δ > 0, closedBall x r ⊆ U ∧ (∀ z ∈ sphere x r, δ ≤ dist (f z) (f x)) ∧
+      (∀ z ∈ closedBall x r, f z = f x → z = x) := by
+  obtain ⟨R, hR, hRU⟩ := Metric.eventually_nhds_iff_ball.1
+    (Filter.Eventually.and hU (eventually_nhdsWithin_iff.1 hiso))
+  have hr : 0 < R / 2 := half_pos hR
+  have hrR : closedBall x (R / 2) ⊆ ball x R := closedBall_subset_ball (half_lt_self hR)
+  have hU' : closedBall x (R / 2) ⊆ U := fun z hz ↦ (hRU z (hrR hz)).1
+  have hiso' (z : α) (hz : z ∈ closedBall x (R / 2)) (hfz : f z = f x) : z = x :=
+    by_contra fun hzx ↦ (hRU z (hrR hz)).2 hzx hfz
+  have hcont : ContinuousOn (fun z ↦ dist (f z) (f x)) (sphere x (R / 2)) :=
+    (continuous_id.dist (continuous_const (y := f x))).comp_continuousOn
+      (hf.mono (sphere_subset_closedBall.trans hU'))
+  obtain ⟨δ, hδ, hfδ⟩ := (isCompact_sphere x (R / 2)).exists_forall_le' hcont
+    fun z hz ↦ dist_pos.2 fun h ↦
+      hr.ne' (by rw [← mem_sphere.1 hz, hiso' z (sphere_subset_closedBall hz) h, dist_self])
+  exact ⟨R / 2, hr, δ, hδ, hU', hfδ, hiso'⟩
 
 end TauCeti
 

@@ -6,6 +6,7 @@ Authors: Chris Birkbeck
 module
 
 public import TauCeti.RingTheory.Huber.WeightedEval.Basic
+public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Polynomial
 
 /-!
 # Power-bounded elements of `A⟨X₁, …, Xₖ⟩_T`

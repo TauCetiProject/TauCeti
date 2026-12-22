@@ -10,6 +10,7 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.MeasureTheory.Function.L2Space
 
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Probability.StrongLaw
 
 /-!
 # Mean squared Frobenius norms of random matrices
@@ -17,6 +18,28 @@ import TauCeti.Analysis.Matrix.Frobenius
 Square-integrability of the entries controls the expected squared Frobenius norm.
 For entries with the same law, the mean squared Frobenius norm is the number of entries
 times the second absolute moment of that law, regardless of dependence.
+
+For the `n × n` corners of an array with pairwise independent, identically distributed,
+square-integrable entries, the strong law of large numbers upgrades this to an almost-sure
+statement: the squared Frobenius norm divided by the number `n ^ 2` of entries converges almost
+surely to the second absolute moment of an entry. In the normalization `Xₙ / √n` of non-Hermitian
+random matrices this says that `‖Xₙ / √n‖_F ^ 2 / n`, the second moment of the singular-value
+measure of `Xₙ / √n`, stays almost surely bounded. This is the almost-sure form of hypothesis (i)
+of the replacement principle (Tao–Vu–Krishnapur 2010, Theorem 2.1), and the bounded-Frobenius
+hypothesis of `Matrix.ae_tendsto_eigenvalueMeasure_of_ae_tendsto_singularValueMeasure`.
+
+## Main results
+
+* `TauCeti.Probability.integrable_frobenius_norm_sq` and
+  `TauCeti.Probability.integral_frobenius_norm_sq_of_identDistrib`: integrability and the mean
+  of the squared Frobenius norm.
+* `TauCeti.Probability.ae_tendsto_frobenius_norm_sq_div_sq`: the almost-sure limit of the
+  normalized squared Frobenius norms of the square corners of an i.i.d. array.
+
+## References
+
+* T. Tao, V. Vu, with an appendix by M. Krishnapur, *Random matrices: universality of ESDs and
+  the circular law*, Ann. Probab. 38 (2010), Theorem 2.1.
 -/
 
 public section
@@ -69,5 +92,25 @@ theorem integral_frobenius_norm_sq_of_identDistrib [MeasurableSpace E] [OpensMea
   exact (Finset.single_le_sum (fun k _ ↦ sq_nonneg (‖X ω i k‖)) (Finset.mem_univ j)).trans
     (Finset.single_le_sum (fun k _ ↦ Finset.sum_nonneg fun l _ ↦ sq_nonneg (‖X ω k l‖))
       (Finset.mem_univ i))
+
+/-- **Strong law for normalized Frobenius norms.** If the entries of an array indexed by `ℕ × ℕ`
+are pairwise independent and identically distributed with finite second moment, then almost surely
+the squared Frobenius norms of the `n × n` corners, divided by the number `n ^ 2` of entries,
+converge to the second absolute moment of an entry. -/
+theorem ae_tendsto_frobenius_norm_sq_div_sq [MeasurableSpace E] [OpensMeasurableSpace E]
+    {x : ℕ × ℕ → Ω → E} (h2 : MemLp (x (0, 0)) 2 P)
+    (hind : Pairwise fun ij kl ↦ IndepFun (x ij) (x kl) P)
+    (hid : ∀ ij, IdentDistrib (x ij) (x (0, 0)) P P) :
+    ∀ᵐ ω ∂P, Filter.Tendsto
+      (fun k : ℕ ↦ ‖Matrix.of fun i j : Fin k ↦ x (i, j) ω‖ ^ 2 / (k : ℝ) ^ 2) Filter.atTop
+      (nhds (∫ ω, ‖x (0, 0) ω‖ ^ 2 ∂P)) := by
+  have hsq : Measurable fun v : E ↦ ‖v‖ ^ 2 := by fun_prop
+  have hnorm : MemLp (fun ω ↦ ‖x (0, 0) ω‖) 2 P :=
+    h2.of_le_eNorm h2.aestronglyMeasurable.norm (.of_forall fun _ ↦ by simp)
+  filter_upwards [ae_tendsto_inv_smul_sum_fin_prod_fin (X := fun ij ω ↦ ‖x ij ω‖ ^ 2)
+    hnorm.integrable_sq (fun _ _ h ↦ (hind h).comp hsq hsq) (fun ij ↦ (hid ij).comp hsq)]
+    with ω hω
+  simpa only [Matrix.frobenius_norm_sq_eq_sum_norm_sq, Matrix.of_apply, ← Fintype.sum_prod_type',
+    smul_eq_mul, div_eq_inv_mul] using hω
 
 end TauCeti.Probability

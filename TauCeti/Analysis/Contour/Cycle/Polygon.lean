@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Polygon.Basic
 public import TauCeti.Analysis.Contour.Cycle.Basic
 public import TauCeti.Geometry.Polygon.Simple
-public import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.Polygonal
+public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
+public import TauCeti.Analysis.Green.Polygonal.Geometry
+import TauCeti.Analysis.Contour.Curve.Integrability
+import TauCeti.Analysis.Contour.Cycle.Winding
+import TauCeti.Analysis.Contour.Winding.Number.Segment.Bounds
 import TauCeti.Analysis.Green.Polygonal.Fan
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
@@ -39,15 +42,26 @@ become a contour cycle.
 ## Main results
 
 * `Polygon.trace_contourCycle`: the trace is the boundary of the polygon.
+* `Polygon.integral_contourCycle_eq_integral_boundaryParam`: the cycle integral of any function
+  equals the raw contour integral along `Polygon.boundaryParam` over `[0, n]`.
 * `Polygon.integral_contourCycle`: the integral of a function continuous on the boundary is the
   sum of its integrals along the edges.
 * `Polygon.windingNumber_contourCycle`: off the boundary, the winding number is the sum of the
   winding numbers of the edges.
+* `Polygon.windingNumber_contourCycle_eq_one_of_forall_triangleDet_pos`,
+  `Polygon.windingNumber_contourCycle_eq_neg_one_of_forall_triangleDet_neg`: a quadrilateral winds
+  once, positively or negatively, around a point strictly on the same side of each of its edges.
 * `TauCeti.Contour.Cycle.exists_windingNumber_integral_eq_sum_segments`: a balanced finite family
   of oriented segments is a contour cycle, with the sums of the segment winding numbers and
   segment integrals as its winding numbers and integrals.
 * `TauCeti.Contour.Cycle.integral_eq_sum_segments_complex`: lowers the universe level of a
   segment-sum integration formula from `Type u`-valued continuous functions to `ℂ`-valued ones.
+
+The quadrilateral winding numbers are computed edge by edge: a point strictly on one side of a
+directed segment sees it with winding number of real part in `(0, 1/2)` (or `(-1/2, 0)`), and the
+only integer in `(0, 2)` is `1`. This adapts the argument of
+`TauCeti.Green.windingNumber_triangleCurve_eq_one`, which evaluates the winding number of a
+counterclockwise triangle in the same way.
 
 ## References
 
@@ -87,7 +101,7 @@ private theorem boundaryParam_eq_of_mem_cell (i : Fin n) (t : ℝ)
   rw [← add_sub_cancel ((i : ℕ) : ℝ) t,
     poly.boundaryParam_natCast_add i ⟨by linarith [ht.1], by linarith [ht.2]⟩,
     poly.boundaryParam_natCast, boundaryParam_natCast_add_one]
-  simp [Polygon.edgePath, AffineMap.lineMap_apply_module', add_comm]
+  simp [Polygon.edgePath_apply]
 
 /-- On the cell `[i, i + 1]` the boundary parametrization runs along edge `i`. -/
 private theorem boundaryParam_eq_edgePath_sub (i : Fin n) {t : ℝ}
@@ -107,7 +121,7 @@ private theorem hasDerivAt_boundaryParam (i : Fin n) {t : ℝ}
       (poly (finRotate n i) - poly i)).add_const (poly i)
   refine hderiv.congr_of_eventuallyEq ?_
   filter_upwards [Icc_mem_nhds ht.1 ht.2] with u hu
-  rw [boundaryParam_eq_edgePath_sub poly i hu, Polygon.edgePath, AffineMap.lineMap_apply_module']
+  rw [boundaryParam_eq_edgePath_sub poly i hu, Polygon.edgePath_apply, add_comm]
 
 /-- The boundary parametrization is polygonal on `[0, n]`, with the integers as vertices. -/
 theorem _root_.Polygon.isPolygonalOnInterval_boundaryParam :
@@ -128,31 +142,31 @@ theorem _root_.Polygon.image_boundaryParam :
 interval `[0, n]`: on `[k, k + 1]` it runs along the edge from vertex `k` to vertex `k + 1`, and
 the last edge returns to vertex `0`. It is the boundary parametrization `poly.boundaryParam`
 restricted to `[0, n]`. -/
-def _root_.Polygon.contourCurve : PiecewiseC1ClosedCurve :=
-  PiecewiseC1ClosedCurve.of poly.boundaryParam
-    poly.isPolygonalOnInterval_boundaryParam.isPiecewiseC1On
+def _root_.Polygon.contourCurve : AbsolutelyContinuousClosedCurve :=
+  AbsolutelyContinuousClosedCurve.of poly.boundaryParam
+    poly.isPolygonalOnInterval_boundaryParam.absolutelyContinuousOnInterval
     (by simpa using (poly.periodic_boundaryParam 0).symm)
 
 /-- The polygonal curve of a polygon is its boundary parametrization, bundled on `[0, n]`. -/
 theorem _root_.Polygon.contourCurve_def :
-    poly.contourCurve = PiecewiseC1ClosedCurve.of poly.boundaryParam
-      poly.isPolygonalOnInterval_boundaryParam.isPiecewiseC1On
+    poly.contourCurve = AbsolutelyContinuousClosedCurve.of poly.boundaryParam
+      poly.isPolygonalOnInterval_boundaryParam.absolutelyContinuousOnInterval
       (by simpa using (poly.periodic_boundaryParam 0).symm) := (rfl)
 
 /-- The polygonal curve starts at the parameter `0`. -/
 @[simp]
 theorem _root_.Polygon.contourCurve_a : poly.contourCurve.a = 0 := by
-  rw [Polygon.contourCurve, PiecewiseC1ClosedCurve.of_a]
+  rw [Polygon.contourCurve, AbsolutelyContinuousClosedCurve.of_a]
 
 /-- The polygonal curve ends at the parameter `n`. -/
 @[simp]
 theorem _root_.Polygon.contourCurve_b : poly.contourCurve.b = n := by
-  rw [Polygon.contourCurve, PiecewiseC1ClosedCurve.of_b]
+  rw [Polygon.contourCurve, AbsolutelyContinuousClosedCurve.of_b]
 
 /-- On `[0, n]` the polygonal curve is the boundary parametrization of the polygon. -/
 theorem _root_.Polygon.contourCurve_apply {t : ℝ} (ht : t ∈ Icc (0 : ℝ) n) :
     poly.contourCurve t = poly.boundaryParam t := by
-  rw [Polygon.contourCurve, PiecewiseC1ClosedCurve.of_apply _ _ _
+  rw [Polygon.contourCurve, AbsolutelyContinuousClosedCurve.of_apply _ _ _
     (by rwa [uIcc_of_le (Nat.cast_nonneg n)])]
 
 /-- The closed polygonal curve of a polygon `poly` with `n ≠ 0` vertices, as a one-generator
@@ -169,16 +183,24 @@ theorem _root_.Polygon.contourCycle_def :
 theorem _root_.Polygon.trace_contourCycle : Cycle.trace poly.contourCycle = poly.boundary ℝ := by
   rw [Polygon.contourCycle, Polygon.contourCurve, Cycle.trace_of_raw, Polygon.image_boundaryParam]
 
+/-- Integrating over the contour cycle of a polygon equals the raw contour integral along its
+boundary parametrization on `[0, n]`. -/
+theorem _root_.Polygon.integral_contourCycle_eq_integral_boundaryParam {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] (f : ℂ → E) :
+    Cycle.integral f poly.contourCycle =
+      ∫ t in (0 : ℝ)..n, deriv poly.boundaryParam t • f (poly.boundaryParam t) := by
+  rw [Polygon.contourCycle, Polygon.contourCurve, Cycle.integral_of_raw]
+
 /-- **The integral over a polygon** of a function continuous on its boundary is the sum over the
 edges `[v, w]` of `(w - v) • ∫ t in 0..1, f (v + t (w - v))`. -/
 theorem _root_.Polygon.integral_contourCycle {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {f : ℂ → E} (hf : ContinuousOn f (poly.boundary ℝ)) :
     Cycle.integral f poly.contourCycle =
       ∑ i, (poly (finRotate n i) - poly i) • ∫ t in (0 : ℝ)..1, f (poly.edgePath ℝ i t) := by
-  have hγ := poly.isPolygonalOnInterval_boundaryParam.isPiecewiseC1On
+  have hγ := poly.isPolygonalOnInterval_boundaryParam.absolutelyContinuousOnInterval
   have hint := hγ.intervalIntegrable_deriv_smul_comp_of_mapsTo hf
     (mapsTo_iff_image_subset.2 poly.image_boundaryParam.subset)
-  rw [Polygon.contourCycle, Polygon.contourCurve, Cycle.integral_of_raw]
+  rw [poly.integral_contourCycle_eq_integral_boundaryParam]
   -- Split the integral over `[0, n]` into the integrals over the cells `[i, i + 1]`.
   have hsplit := intervalIntegral.sum_integral_adjacent_intervals (a := fun k : ℕ ↦ (k : ℝ))
     (n := n) (μ := volume) (f := fun t ↦ deriv poly.boundaryParam t • f (poly.boundaryParam t))
@@ -213,7 +235,73 @@ theorem _root_.Polygon.windingNumber_contourCycle {z : ℂ} (hz : z ∉ poly.bou
   rw [poly.boundaryParam_natCast, boundaryParam_natCast_add_one]
   congr 1
   ext t
-  simp [Polygon.edgePath, AffineMap.lineMap_apply_module', add_comm]
+  simp [Polygon.edgePath_apply]
+
+omit [NeZero n] in
+/-- A point off the line of every edge lies off the boundary of the polygon. -/
+private theorem notMem_boundary_of_forall_triangleDet_ne_zero {z : ℂ}
+    (h : ∀ i, Green.triangleDet (poly i) (poly (finRotate n i)) z ≠ 0) :
+    z ∉ poly.boundary ℝ := by
+  simp only [Polygon.mem_boundary_iff, Polygon.edgePath_apply]
+  rintro ⟨i, t, -, rfl⟩
+  refine h i ?_
+  simp only [Green.triangleDet_def, add_sub_cancel_left, Complex.real_smul, Complex.mul_re,
+    Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, add_zero]
+  ring
+
+/-- Off the boundary, the winding number of a polygon is an integer, and its real part is the sum
+of the real parts of the winding numbers of the edges. -/
+private theorem exists_int_windingNumber_contourCycle {z : ℂ} (hz : z ∉ poly.boundary ℝ) :
+    ∃ m : ℤ, Cycle.windingNumber z poly.contourCycle = m ∧
+      (m : ℝ) = ∑ i, (windingNumber (poly.edgePath ℝ i) 0 1 z).re := by
+  obtain ⟨m, hm⟩ := Cycle.exists_int_windingNumber_of_not_mem_trace poly.contourCycle
+    (by rwa [Polygon.trace_contourCycle])
+  refine ⟨m, hm, ?_⟩
+  rw [← Complex.intCast_re, ← hm, poly.windingNumber_contourCycle hz, Complex.re_sum]
+
+/-- **A quadrilateral winds once around a point strictly to the left of each of its edges.** -/
+theorem _root_.Polygon.windingNumber_contourCycle_eq_one_of_forall_triangleDet_pos
+    (quad : Polygon ℂ 4) {z : ℂ}
+    (h : ∀ i, 0 < Green.triangleDet (quad i) (quad (finRotate 4 i)) z) :
+    Cycle.windingNumber z quad.contourCycle = 1 := by
+  -- Each edge contributes a real part in `(0, 1/2)`.
+  have hedge (i : Fin 4) : (windingNumber (quad.edgePath ℝ i) 0 1 z).re ∈ Ioo 0 (1 / 2) := by
+    rw [funext (quad.edgePath_apply i)]
+    exact windingNumber_segment_re_mem_Ioo (Green.im_div_sub_pos_of_triangleDet_pos (h i))
+  -- The winding number is an integer in `(0, 2)`.
+  obtain ⟨m, hm, hre⟩ := exists_int_windingNumber_contourCycle quad
+    (notMem_boundary_of_forall_triangleDet_ne_zero quad fun i ↦ (h i).ne')
+  rw [Fin.sum_univ_four] at hre
+  have hpos : (0 : ℤ) < m := by
+    have : (0 : ℝ) < m := by linarith [(hedge 0).1, (hedge 1).1, (hedge 2).1, (hedge 3).1]
+    exact_mod_cast this
+  have hlt : m < 2 := by
+    have : (m : ℝ) < 2 := by linarith [(hedge 0).2, (hedge 1).2, (hedge 2).2, (hedge 3).2]
+    exact_mod_cast this
+  rw [hm, show m = 1 by omega, Int.cast_one]
+
+/-- **A quadrilateral winds once negatively around a point strictly to the right of each of its
+edges.** -/
+theorem _root_.Polygon.windingNumber_contourCycle_eq_neg_one_of_forall_triangleDet_neg
+    (quad : Polygon ℂ 4) {z : ℂ}
+    (h : ∀ i, Green.triangleDet (quad i) (quad (finRotate 4 i)) z < 0) :
+    Cycle.windingNumber z quad.contourCycle = -1 := by
+  -- Each edge contributes a real part in `(-1/2, 0)`.
+  have hedge (i : Fin 4) :
+      (windingNumber (quad.edgePath ℝ i) 0 1 z).re ∈ Ioo (-(1 / 2)) 0 := by
+    rw [funext (quad.edgePath_apply i)]
+    exact windingNumber_segment_re_mem_Ioo_of_im_neg (Green.im_div_sub_neg_of_triangleDet_neg (h i))
+  -- The winding number is an integer in `(-2, 0)`.
+  obtain ⟨m, hm, hre⟩ := exists_int_windingNumber_contourCycle quad
+    (notMem_boundary_of_forall_triangleDet_ne_zero quad fun i ↦ (h i).ne)
+  rw [Fin.sum_univ_four] at hre
+  have hneg : m < 0 := by
+    have : (m : ℝ) < 0 := by linarith [(hedge 0).2, (hedge 1).2, (hedge 2).2, (hedge 3).2]
+    exact_mod_cast this
+  have hgt : (-2 : ℤ) < m := by
+    have : (-2 : ℝ) < m := by linarith [(hedge 0).1, (hedge 1).1, (hedge 2).1, (hedge 3).1]
+    exact_mod_cast this
+  rw [hm, show m = -1 by omega, Int.cast_neg, Int.cast_one]
 
 namespace Cycle
 

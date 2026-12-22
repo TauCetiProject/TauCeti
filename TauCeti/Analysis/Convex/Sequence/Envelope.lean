@@ -289,7 +289,7 @@ private theorem lowerConvexEnvelope_eq_top_of_notMem {s : Set ℕ} (hs : s.OrdCo
   by_cases ha : IsAdmissible a
   · obtain ⟨c, m, hcm⟩ := isAdmissible_iff.mp ha
     classical
-    have hg := le_lowerConvexEnvelope (a := a) (isConvexSeq_affine_ite hs c m) fun k => ?_
+    have hg := le_lowerConvexEnvelope (a := a) ((isConvexSeq_affine_ite_iff c m).2 hs) fun k => ?_
     · simpa [hn] using hg n
     by_cases hk : k ∈ s
     · simpa [hk] using hcm k
@@ -338,7 +338,7 @@ private theorem lowerConvexEnvelope_eq_of_affine_le {s : Set ℕ} (hs : s.OrdCon
     by_cases hn : n ∈ s
     · simpa [hn] using hline n hn
     · simp [hn, hoff n hn]
-  have hcv := isConvexSeq_affine_ite hs c m
+  have hcv := (isConvexSeq_affine_ite_iff c m).2 hs
   refine le_antisymm (lowerConvexEnvelope_le (hcv.isAdmissible.mono hga) p) ?_
   simpa [hps, hp] using le_lowerConvexEnvelope hcv hga p
 
@@ -460,7 +460,7 @@ same factor. -/
 theorem IsLowerConvexEnvelope.map_mul (hh : IsLowerConvexEnvelope a h) {c : ℝ} (hc : 0 < c) :
     IsLowerConvexEnvelope (fun n => (a n).map (c * ·)) (fun n => (h n).map (c * ·)) := by
   have hmono {r : ℝ} (hr : 0 < r) {x y : WithTop ℝ} : x.map (r * ·) ≤ y.map (r * ·) ↔ x ≤ y :=
-    WithTop.map_le_iff _ (mul_le_mul_iff_right₀ hr)
+    WithTop.map_le_map_iff _ (mul_le_mul_iff_right₀ hr)
   refine ⟨hh.isConvexSeq.map_mul hc.le, fun n => (hmono hc).mpr (hh.le n), fun g hg hga n => ?_⟩
   -- Scaling `g` back by `c⁻¹` gives a convex minorant of `a`.
   have hle := hh.greatest (hg.map_mul (inv_nonneg.mpr hc.le)) fun k => by
@@ -491,7 +491,7 @@ indices, shifts their lower convex envelope in the same way. -/
 theorem IsLowerConvexEnvelope.shift (hh : IsLowerConvexEnvelope a h) (k : ℕ) :
     IsLowerConvexEnvelope (fun n => if k ≤ n then a (n - k) else ⊤)
       (fun n => if k ≤ n then h (n - k) else ⊤) := by
-  refine ⟨hh.isConvexSeq.shift k, fun n => ?_, fun g hg hga n => ?_⟩
+  refine ⟨(isConvexSeq_shift_iff k).2 hh.isConvexSeq, fun n => ?_, fun g hg hga n => ?_⟩
   · dsimp only
     split_ifs
     exacts [hh.le _, le_rfl]

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
+public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 
 /-!
@@ -45,9 +47,11 @@ alone.
   the longest-element translate on the coroot functionals.
 * `RootPairing.coroot_opposition`: the coroot of `opposition i` is `-w₀` applied to the coroot of
   `i`.
-* `RootPairing.pairing_opposition`: the opposition involution preserves the root pairings.
-* `RootPairing.cartanMatrix_oppositionPerm`: the opposition involution preserves the Cartan matrix,
-  with its orientation.
+* `RootPairing.pairing_opposition` and `RootPairing.pairingIn_opposition`: the opposition
+  involution preserves the root pairings, also when they are valued in a coefficient subring.
+* `RootPairing.cartanMatrix_oppositionPerm` and
+  `RootPairing.oppositionPerm_mem_matrixSymmetryGroup`: the opposition involution preserves the
+  Cartan matrix, with its orientation, so it is a symmetry of the Cartan matrix.
 * `TauCeti.opposition_mem_support`: **the opposition involution permutes the simple roots.**
 * `TauCeti.neg_smul_mem_posRootCone_longestElement`: **`-w₀` preserves the positive root cone**, the
   consequence of that permutation for nonnegative combinations of the simple roots;
@@ -207,11 +211,31 @@ theorem coe_oppositionPerm (i : b.support) :
     (oppositionPerm P b i : ι) = opposition P b i := by
   simp [oppositionPerm]
 
+/-- The longest element sends a simple root to the negative of its opposite simple root. -/
+theorem longestElement_smul_root_eq_neg_root_oppositionPerm (i : b.support) :
+    longestElement P b • P.root (i : ι) = -P.root (oppositionPerm P b i : ι) := by
+  rw [coe_oppositionPerm, root_opposition, neg_neg]
+
 /-- **The induced permutation of the base is an involution.** -/
 @[simp]
 theorem oppositionPerm_oppositionPerm (i : b.support) :
     oppositionPerm P b (oppositionPerm P b i) = i :=
   Subtype.ext (by simp)
+
+variable {P} in
+/-- Opposition permutes the root coefficients by its action on the simple roots. -/
+lemma _root_.RootPairing.Base.rootCoefficients_opposition (r : ι) (i : b.support) :
+    b.rootCoefficients (opposition P b r) (oppositionPerm P b i) = b.rootCoefficients r i := by
+  have hfun : b.rootCoefficients (opposition P b r) =
+      fun k : b.support ↦ b.rootCoefficients r (oppositionPerm P b k) := by
+    rw [b.rootCoefficients_eq_iff, root_opposition]
+    have hsum : -(longestElement P b • P.root r) =
+        ∑ k : b.support, b.rootCoefficients r k • P.root (oppositionPerm P b k : ι) := by
+      rw [← b.sum_rootCoefficients_smul_root r, Finset.smul_sum, ← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun k _ ↦ by
+        rw [smul_comm, ← smul_neg, coe_oppositionPerm, root_opposition]
+    rw [hsum]; exact Fintype.sum_equiv (oppositionPerm P b) _ _ fun k ↦ by simp
+  rw [congrFun hfun (oppositionPerm P b i)]; simp
 
 variable {P b} in
 /-- **A weight is fixed by `-w₀` exactly when its simple-coroot coordinates are constant on the
@@ -273,5 +297,20 @@ theorem cartanMatrix_oppositionPerm (i j : b.support) :
     b.cartanMatrix (oppositionPerm P b i) (oppositionPerm P b j) = b.cartanMatrix i j :=
   FaithfulSMul.algebraMap_injective ℤ R <| by
     simp only [Base.algebraMap_cartanMatrixIn_apply, coe_oppositionPerm, pairing_opposition]
+
+/-- **The opposition involution preserves the root pairings valued in a coefficient subring.** -/
+@[simp]
+theorem pairingIn_opposition (S : Type*) [CommRing S] [Algebra S R] [FaithfulSMul S R]
+    [P.IsValuedIn S] (i j : ι) :
+    P.pairingIn S (opposition P b i) (opposition P b j) = P.pairingIn S i j :=
+  FaithfulSMul.algebraMap_injective S R <| by
+    simp only [algebraMap_pairingIn, pairing_opposition]
+
+/-- **The opposition involution is a symmetry of the Cartan matrix**, as an element of its symmetry
+group `TauCeti.matrixSymmetryGroup`. -/
+theorem oppositionPerm_mem_matrixSymmetryGroup :
+    oppositionPerm P b ∈ matrixSymmetryGroup b.cartanMatrix :=
+  mem_matrixSymmetryGroup_iff.mpr <| Matrix.ext fun i j ↦ by
+    simpa only [Matrix.submatrix_apply] using cartanMatrix_oppositionPerm P b i j
 
 end RootPairing

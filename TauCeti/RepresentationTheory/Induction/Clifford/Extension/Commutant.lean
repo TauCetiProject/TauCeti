@@ -87,13 +87,13 @@ noncomputable def implementerConj (p : implementers A) : End A ≃ₐ[k] End A w
     change p.val.2 (f.asHom.hom.hom.hom (p.val.2.symm x) +
       g.asHom.hom.hom.hom (p.val.2.symm x)) = _
     exact p.val.2.map_add _ _
-  commutes' r := by
+  map_smul' r f := by
     apply End.ext
     ext x
-    rw [Algebra.algebraMap_eq_smul_one]
-    -- Scalar multiplication and identity morphisms reduce through the full subcategory.
-    change p.val.2 (r • p.val.2.symm x) = r • x
-    simp
+    -- Scalar multiplication reduces through the full subcategory.
+    change p.val.2 (r • f.asHom.hom.hom.hom (p.val.2.symm x)) =
+      r • p.val.2 (f.asHom.hom.hom.hom (p.val.2.symm x))
+    exact p.val.2.map_smul _ _
 
 /-- The conjugation formula on underlying vectors. -/
 @[simp]
@@ -197,6 +197,23 @@ theorem commutantAction_section_mul {A : FDRep K N} (s : (groupExtension A).Sect
   rw [← AlgEquiv.mul_apply, ← map_mul, TauCeti.GroupExtension.section_mul]
   rw [map_mul, AlgEquiv.mul_apply, groupExtension_inl]
   simp
+
+/-- If all equivariant endomorphisms are scalars, the canonical Clifford extension is central. -/
+theorem inl_range_le_center_of_surjective_algebraMap {A : FDRep K N}
+    (h : Function.Surjective (algebraMap K (End A))) :
+    (groupExtension A).inl.range ≤ Subgroup.center (Carrier A) := by
+  rintro _ ⟨d, rfl⟩
+  apply Subgroup.mem_center_iff.mpr
+  intro c
+  have hd : Units.map (commutantAction c).toMonoidHom d = d := by
+    apply Units.ext
+    obtain ⟨a, ha⟩ := h (d : End A)
+    rw [Units.coe_map, ← ha]
+    exact (commutantAction c).commutes a
+  rw [groupExtension_inl]
+  have he : c * inl A d * c⁻¹ = inl A d := by
+    simpa only [hd] using (inl_map_commutantAction c d).symm
+  simpa [mul_assoc] using congrArg (· * c) he
 
 end Field
 

@@ -249,4 +249,22 @@ theorem finite_sectionZero_of_contMDiff [CompactSpace M]
   let : Finite ↥{x | s x = 0} := finite_of_compact_of_discrete
   exact Set.toFinite _
 
+/-- On a compact finite-dimensional source, a smooth section along a map to a bundle whose
+fibre rank equals the source dimension has finitely many zeros if they are all regular. -/
+theorem finite_sectionZero_of_contMDiff_of_finrank_eq [CompactSpace M]
+    [FiniteDimensional 𝕜 X] [FiniteDimensional 𝕜 F] (hm : m ≠ 0)
+    (hs : ContMDiff 𝓘(𝕜, X) (I.prod 𝓘(𝕜, F)) m
+      (fun y ↦ (⟨b y, s y⟩ : TotalSpace F E)))
+    (hsurj : ∀ x, s x = 0 →
+      Function.Surjective (sectionLinearization (F := F) 𝓘(𝕜, X) b s x))
+    (hdim : Module.finrank 𝕜 X = Module.finrank 𝕜 F) : {x | s x = 0}.Finite := by
+  refine finite_sectionZero_of_contMDiff hm hs ?_ hsurj ?_
+  · intro x hx
+    obtain ⟨hb, hc⟩ := contMDiffAt_totalSpace_iff.mp (hs x)
+    exact (isFredholm_sectionLinearization_iff hb.continuousAt
+      (mem_baseSet_trivializationAt F E (b x)) (hc.mdifferentiableAt hm) hx).mpr
+        (ContinuousLinearMap.isFredholm_of_finiteDimensional _)
+  · intro x _
+    rw [index_sectionLinearization_of_finiteDimensional, hdim, sub_self]
+
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.LebesgueDecomposition
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Sets.Opens
@@ -88,8 +88,8 @@ theorem totalVariationOn_le_setLIntegral_of_forall_integral_divergenceCLM_mul_eq
   simp_rw [hdivφ, hdiv φΩ]
   refine (ENNReal.ofReal_le_ofReal (neg_le_abs _)).trans ?_
   rw [← Real.eNorm_eq_ofReal_abs, ← withDensity_apply _ hVm]
-  exact TestFunction.enorm_integral_inner_le_withDensity (φ := φΩ) U.isOpen.measurableSet
-    φ.tsupport_subset hφ ν g
+  exact TestFunction.enorm_integral_inner_le_withDensity (φ := φΩ)
+    ((subset_tsupport _).trans φ.tsupport_subset) hφ ν g
 
 /-- A locally `ν`-integrable vector field representing `Du` against `ν` forces `u` to have locally
 finite variation on `Ω`. -/

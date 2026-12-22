@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Galois.SquareRoot
+public import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Restriction
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialF2.Character
@@ -279,7 +279,7 @@ theorem galoisF2Iso_inv_kummerClass [Invertible (2 : L)] (σ : L →ₐ[K] Separ
   ext γ
   rw [MonoidHom.comp_apply, toAdd_kummerCharacter, toAdd_galoisKummerCharacter]
   -- `γ` moves `r` exactly when its transport to `G_L` moves the corresponding root `e⁻¹ r`.
-  have key : ((ContinuousMonoidHom.toContinuousMonoidHom (galoisSubgroupEquiv K L σ).symm :
+  have key : ((ContinuousMonoidHom.ofClass (galoisSubgroupEquiv K L σ).symm :
       _ →* AbsoluteGaloisGroup L) γ) (e.symm r) = e.symm ((γ : AbsoluteGaloisGroup K) r) := by
     simp [e]
   by_cases hγ : (γ : AbsoluteGaloisGroup K) r = r

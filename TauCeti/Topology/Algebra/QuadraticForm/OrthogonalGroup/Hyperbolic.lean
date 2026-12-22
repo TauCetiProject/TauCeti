@@ -66,7 +66,7 @@ theorem continuous_hyperbolicTorus : Continuous (hyperbolicTorus R) := by
   have hforward : Continuous fun t : Rˣ ↦
       ((hyperbolicTorus R t : (Fin 2 → R) ≃ₗ[R] (Fin 2 → R)) : Module.End R (Fin 2 → R)) := by
     refine ((Pi.basisFun R (Fin 2)).continuous_iff_apply _).mpr fun i ↦ ?_
-    simp only [LinearEquiv.coe_coe, hyperbolicTorus_apply, Pi.basisFun_apply]
+    simp only [LinearEquiv.coe_toLinearMap, hyperbolicTorus_apply, Pi.basisFun_apply]
     refine continuous_pi fun j ↦ ?_
     fin_cases j <;>
       simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,

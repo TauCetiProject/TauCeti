@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Interval
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Calculus on spaces of continuous maps
@@ -22,10 +24,16 @@ for constructing and differentiating Picard residuals.
 
 * `ContinuousMap.applyContinuousLinearMap`: pointwise application of a continuous family of
   continuous linear maps, as a bounded bilinear operator.
+* `ContinuousMap.smulContinuousLinearMap`: pointwise multiplication by a continuous scalar
+  function, as a bounded bilinear operator.
 * `ContinuousMap.intervalIntegralOperator` and `ContinuousMap.unitIntervalIntegral`: the Volterra
   integral operator on continuous paths over a compact real interval and over the unit interval.
 * `ContinuousMap.hasFDerivAt_of_apply`: pointwise differentiation of a parameter family in
-  the uniform norm, given continuity of its derivative family in that norm.
+  the uniform norm, given continuity of its derivative family in that norm;
+  `ContinuousMap.hasDerivAt_of_apply` is the form for curves.
+* `ContinuousMap.hasDerivAt_apply`: conversely, a parameter family differentiable in the uniform
+  norm is differentiable at every point, and continuous
+  (`ContinuousMap.continuous_of_forall_hasDerivAt`).
 -/
 
 public section
@@ -72,6 +80,37 @@ theorem applyContinuousLinearMap_apply (A : C(K, E →L[𝕜] F)) (f : C(K, E)) 
     applyContinuousLinearMap A f x = A x (f x) := by
   simp [applyContinuousLinearMap]
 
+/-- Pointwise scalar multiplication of a continuous map by a continuous scalar function, as a
+bounded bilinear operator. -/
+def smulContinuousLinearMap : C(K, 𝕜) →L[𝕜] C(K, E) →L[𝕜] C(K, E) := by
+  let L : C(K, 𝕜) →ₗ[𝕜] C(K, E) →ₗ[𝕜] C(K, E) :=
+    { toFun := fun g =>
+        { toFun := fun f => g • f
+          map_add' := fun _ _ => by ext x; simp
+          map_smul' := fun _ _ => by ext x; simp [smul_comm (g x)] }
+      map_add' := fun _ _ => by ext f x; simp [add_smul]
+      map_smul' := fun _ _ => by ext f x; simp [smul_smul] }
+  exact LinearMap.mkContinuous₂ L 1 fun g f => by
+    rw [one_mul]
+    exact norm_smul_le g f
+
+/-- `smulContinuousLinearMap g f` is the action `g • f` of `C(K, 𝕜)` on `C(K, E)`. -/
+theorem smulContinuousLinearMap_apply_eq_smul (g : C(K, 𝕜)) (f : C(K, E)) :
+    smulContinuousLinearMap g f = g • f := by
+  simp [smulContinuousLinearMap]
+
+/-- Evaluating `smulContinuousLinearMap g f` at `x` multiplies `f x` by `g x`. -/
+@[simp]
+theorem smulContinuousLinearMap_apply (g : C(K, 𝕜)) (f : C(K, E)) (x : K) :
+    smulContinuousLinearMap g f x = g x • f x := by
+  rw [smulContinuousLinearMap_apply_eq_smul, smul_apply']
+
+/-- Pointwise scalar multiplication has operator norm at most one. -/
+theorem norm_smulContinuousLinearMap_le :
+    ‖smulContinuousLinearMap (K := K) (𝕜 := 𝕜) (E := E)‖ ≤ 1 := by
+  rw [smulContinuousLinearMap]
+  exact LinearMap.mkContinuous₂_norm_le _ zero_le_one _
+
 end Apply
 
 section IntervalIntegral
@@ -85,7 +124,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Constant extension from a compact interval, bundled as a continuous linear map. -/
 private def intervalExtension (a b : ℝ) [Fact (a ≤ b)] :
     C(Set.Icc a b, E) →L[ℝ] C(ℝ, E) :=
-  (projIccCM (α := ℝ) (a := a) (b := b)).compCLM ℝ E
+  (projIccCM (X := ℝ) (a := a) (b := b)).compCLM ℝ E
 
 @[simp]
 private theorem intervalExtension_apply (a b : ℝ) [Fact (a ≤ b)]
@@ -183,6 +222,29 @@ theorem unitIntervalIntegral_apply (f : C(Set.Icc (0 : ℝ) 1, E))
 
 end IntervalIntegral
 
+section Eval
+
+variable {K : Type*} [TopologicalSpace K] [CompactSpace K]
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A family of continuous maps on a compact space that is differentiable in the uniform norm is
+differentiable at every point, with derivative the value of the derivative there. -/
+theorem hasDerivAt_apply {f : 𝕜 → C(K, F)} {f' : C(K, F)} {a : 𝕜} (h : HasDerivAt f f' a)
+    (x : K) : HasDerivAt (fun y ↦ f y x) (f' x) a :=
+  -- `h` is stated with the compact-open topology of `C(K, F)`; `by exact` matches it with the
+  -- normed topology that `HasFDerivAt.comp_hasDerivAt` asks for.
+  HasFDerivAt.comp_hasDerivAt (f := f) a (evalCLM (R := 𝕜) (M := F) x).hasFDerivAt (by exact h)
+
+/-- A family of continuous maps on a compact space that is differentiable in the uniform norm is
+continuous. -/
+theorem continuous_of_forall_hasDerivAt {f f' : 𝕜 → C(K, F)} (h : ∀ a, HasDerivAt f (f' a) a) :
+    Continuous f :=
+  -- As in `ContinuousMap.hasDerivAt_apply`, `by exact` matches the compact-open topology of
+  -- `Continuous f` with the normed topology of `HasDerivAt.continuousAt`.
+  continuous_iff_continuousAt.2 fun a ↦ by exact HasDerivAt.continuousAt (F := C(K, F)) (h a)
+
+end Eval
+
 section Parameter
 
 open Filter Metric Set Topology
@@ -213,6 +275,21 @@ theorem hasFDerivAt_of_apply {f : E → C(K, F)} {g : E → C(K, E →L[𝕜] F)
     ContinuousLinearMap.const_apply_apply] using
     (convex_ball a δ).norm_image_sub_le_of_norm_hasFDerivWithin_le'
       (fun y hy ↦ ((hd hy).1 t).hasFDerivWithinAt) hb (mem_ball_self hδ) hx
+
+/-- Pointwise derivatives of a curve of continuous maps give its derivative in the uniform norm
+when the derivatives are continuous in that norm at the parameter. -/
+theorem hasDerivAt_of_apply {f f' : 𝕜 → C(K, F)} {a : 𝕜}
+    (hf : ∀ᶠ x in 𝓝 a, ∀ t, HasDerivAt (fun y ↦ f y t) (f' x t) x) (hf' : ContinuousAt f' a) :
+    HasDerivAt f (f' a) a := by
+  let L : C(F, 𝕜 →L[𝕜] F) := ⟨ContinuousLinearMap.toSpanSingleton 𝕜,
+    (ContinuousLinearMap.toSpanSingletonLIE 𝕜 F).continuous⟩
+  have hL (y : F) : L y = ContinuousLinearMap.toSpanSingleton 𝕜 y := rfl
+  refine (hasFDerivAt_of_apply (g := fun x ↦ L.comp (f' x))
+    (hf.mono fun x hx t ↦ (hx t).hasFDerivAt)
+    ((ContinuousMap.continuous_postcomp _).continuousAt.comp hf')).hasDerivAt.congr_deriv ?_
+  ext t
+  simp only [ContinuousLinearMap.comp_apply, applyContinuousLinearMap_apply, comp_apply,
+    ContinuousLinearMap.const_apply_apply, hL, ContinuousLinearMap.toSpanSingleton_apply, one_smul]
 
 end Parameter
 

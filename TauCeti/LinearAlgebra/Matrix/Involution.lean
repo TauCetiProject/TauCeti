@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 import Mathlib.Data.Fintype.Prod
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.LinearAlgebra.Matrix.Alternating
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
 /-!
@@ -60,15 +60,11 @@ theorem exists_forall_eq_inv_mul_transpose_mul (φ : Matrix n n K →ₗ[K] Matr
     (hmul : ∀ X Y, φ (X * Y) = φ Y * φ X) (hφ : Function.Involutive φ) :
     ∃ C : GL n K, ((C : Matrix n n K)ᵀ = C ∨ (C : Matrix n n K)ᵀ = -C) ∧
       ∀ X, φ X = (↑C⁻¹ : Matrix n n K) * Xᵀ * (C : Matrix n n K) := by
-  have h1 : φ 1 = 1 := by
-    have h := hmul (φ 1) 1
-    rw [Matrix.mul_one, hφ 1, Matrix.mul_one] at h
-    exact h.symm
   -- `X ↦ φ Xᵀ` is an algebra automorphism, hence inner.
   let τ : Matrix n n K ≃ₐ[K] Matrix n n K :=
     AlgEquiv.ofLinearEquiv
       ((transposeLinearEquiv n n K K).trans (LinearEquiv.ofInvolutive φ hφ))
-      (by simp [h1]) (fun X Y => by simp [hmul])
+      (fun X Y => by simp [hmul])
   obtain ⟨g, hg⟩ := GeneralLinearGroup.innerAut_surjective K τ
   have hφg : ∀ X, φ X = (g : Matrix n n K) * Xᵀ * (↑g⁻¹ : Matrix n n K) := by
     intro X
@@ -177,7 +173,7 @@ theorem exists_algEquiv_inv_mul_transpose_mul_eq_neg_J_mul_transpose_mul_J [NeZe
   have hψ : ∀ X, ψ X = P' * X * P := fun X => by
     have h := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b)
       (b' := Pi.basisFun K n) (c := b) (c' := Pi.basisFun K n) (toLin' X)
-    rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin'] at h
+    rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin] at h
     rw [hP', hP, h, AlgEquiv.trans_apply, LinearMap.toMatrixAlgEquiv, AlgEquiv.ofLinearEquiv_apply]
     congr 1
   have hJ : Pᵀ * Cm * P = J (Fin m) K := by

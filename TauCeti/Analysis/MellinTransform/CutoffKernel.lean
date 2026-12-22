@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.MellinInversion
-import TauCeti.Analysis.MellinTransform.Convolution
+public import TauCeti.Analysis.MellinTransform.Convolution
 import TauCeti.Analysis.MellinTransform.Decay
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # The Mellin cutoff kernel
@@ -33,8 +33,8 @@ supported in `[a, b] ⊆ (0, ∞)` and normalized by `mellin φ 0 = 1` has kerne
 
 ## Main results
 
-* `TauCeti.mellinCutoffKernel_eq_integral_mul_div`: `F₁(φ, ·)` is the Mellin convolution of the
-  sharp cutoff `1_(0,1]` with `φ`.
+* `TauCeti.mellinCutoffKernel_eq_mellinConv`: `F₁(φ, ·)` is the Mellin convolution
+  `TauCeti.mellinConv` of the sharp cutoff `1_(0,1]` with `φ`.
 * `MellinConvergent.hasMellin_mellinCutoffKernel`: `mellin F₁(φ, ·) s = mellin φ s / s` for
   `Re s > 0`, with absolute convergence.
 * `MellinConvergent.mellinCutoffKernel_eq_mellinInv`: Mellin inversion of the kernel on
@@ -42,6 +42,10 @@ supported in `[a, b] ⊆ (0, ∞)` and normalized by `mellin φ 0 = 1` has kerne
   positive support.
 * `Filter.EventuallyEq.mellinCutoffKernel_eq_mellin_zero`,
   `Filter.EventuallyEq.mellinCutoffKernel_eq_zero`: the kernel below and above the support of `φ`.
+* `IsCompact.mellinCutoffKernel_eventuallyEq_mellin_zero`: a cutoff with compact positive closed
+  support has kernel `mellin φ 0` near `0`.
+* `MeasureTheory.IntegrableOn.exists_norm_mellinCutoffKernel_le_rpow`: for a cutoff with compact
+  positive closed support, `‖F₁(φ, x)‖ ≤ C x^{-σ}` for every `σ ≥ 0`.
 * `TauCeti.mellinCutoffKernel_comp_div`: scaling the cutoff scales the kernel.
 * `MeasureTheory.IntegrableOn.continuousOn_mellinCutoffKernel`: continuity of the kernel.
 * `TauCeti.mellinCutoffKernel_ofReal`: the kernel commutes with the coercion `ℝ → ℂ`.
@@ -55,6 +59,7 @@ supported in `[a, b] ⊆ (0, ∞)` and normalized by `mellin φ 0 = 1` has kerne
 public section
 
 open Set MeasureTheory Complex
+open scoped Topology
 
 namespace TauCeti
 
@@ -103,6 +108,35 @@ theorem _root_.MeasureTheory.IntegrableOn.continuousOn_mellinCutoffKernel {a : �
     ContinuousOn (mellinCutoffKernel φ) (Ici a) :=
   h.continuousOn_Ici_primitive_Ioi
 
+/-- **Decay of the cutoff kernel.** If `y ↦ y⁻¹ • φ y` is integrable on `(0, ∞)` and `φ` has
+compact positive closed support, then for every `σ ≥ 0`, `‖F₁(φ, x)‖ ≤ C x^{-σ}` for all `x > 0`:
+the kernel is bounded by `∫_{(0,∞)} ‖φ(y)‖ dy/y` and vanishes beyond the support. -/
+theorem _root_.MeasureTheory.IntegrableOn.exists_norm_mellinCutoffKernel_le_rpow
+    (h : IntegrableOn (fun y ↦ y⁻¹ • φ y) (Ioi 0)) (hc : IsCompact (tsupport φ ∩ Ioi 0))
+    {σ : ℝ} (hσ : 0 ≤ σ) :
+    ∃ C, ∀ x, 0 < x → ‖mellinCutoffKernel φ x‖ ≤ C * x ^ (-σ) := by
+  obtain ⟨a, b, -, hab⟩ := hc.exists_pos_tsupport_inter_Ioi_subset_Icc
+  set B := max b 1
+  set I := ∫ y in Ioi 0, ‖y⁻¹ • φ y‖
+  have hBpos : 0 < B := zero_lt_one.trans_le (le_max_right b 1)
+  have hC : 0 ≤ I * B ^ σ := mul_nonneg
+    (setIntegral_nonneg measurableSet_Ioi fun _ _ ↦ norm_nonneg _) (Real.rpow_nonneg hBpos.le σ)
+  refine ⟨I * B ^ σ, fun x hx ↦ ?_⟩
+  rcases le_or_gt B x with hBx | hxB
+  · rw [Filter.EventuallyEq.mellinCutoffKernel_eq_zero, norm_zero]
+    · exact mul_nonneg hC (Real.rpow_nonneg hx.le _)
+    · refine ae_restrict_of_forall_mem measurableSet_Ioi fun y (hy : x < y) ↦ ?_
+      exact image_eq_zero_of_notMem_tsupport fun hy' ↦ (hab ⟨hy', hx.trans hy⟩).2.not_gt
+        ((le_max_left b 1).trans_lt (hBx.trans_lt hy))
+  · calc ‖mellinCutoffKernel φ x‖ ≤ ∫ y in Ioi x, ‖y⁻¹ • φ y‖ := norm_integral_le_integral_norm _
+      _ ≤ I := setIntegral_mono_set h.norm (ae_of_all _ fun _ ↦ norm_nonneg _)
+          (ae_of_all _ (Ioi_subset_Ioi hx.le))
+      _ = I * B ^ σ * B ^ (-σ) := by
+          rw [mul_assoc, ← Real.rpow_add hBpos]
+          simp
+      _ ≤ I * B ^ σ * x ^ (-σ) := mul_le_mul_of_nonneg_left
+          (Real.rpow_le_rpow_of_nonpos hx hxB.le (neg_nonpos.mpr hσ)) hC
+
 end RealNormedSpace
 
 /-- The cutoff kernel of a real cutoff, read in `ℂ`, is the real kernel read in `ℂ`. -/
@@ -133,15 +167,28 @@ theorem _root_.Filter.EventuallyEq.mellinCutoffKernel_eq_mellin_zero
     with y hyx hφ hy
   simp [hφ ⟨hy.1, lt_of_le_of_ne (not_lt.mp hy.2) hyx⟩]
 
+/-- A cutoff with compact positive closed support has kernel equal to its multiplicative mass
+`mellin φ 0` at all sufficiently small positive `x`. In particular a cutoff normalized by
+`mellin φ 0 = 1` has kernel `1` near `0`. -/
+theorem _root_.IsCompact.mellinCutoffKernel_eventuallyEq_mellin_zero
+    (hc : IsCompact (tsupport φ ∩ Ioi 0)) :
+    mellinCutoffKernel φ =ᶠ[𝓝[>] 0] fun _ ↦ mellin φ 0 := by
+  obtain ⟨ε, hε, hεφ⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp
+    hc.eventuallyEq_zero_nhdsGT_of_tsupport_inter_Ioi
+  filter_upwards [Ioo_mem_nhdsGT hε] with x hx
+  refine Filter.EventuallyEq.mellinCutoffKernel_eq_mellin_zero
+    (ae_restrict_of_forall_mem measurableSet_Ioo fun y hy ↦ ?_) hx.1.le
+  exact hεφ ⟨hy.1, hy.2.trans hx.2⟩
+
 end ComplexNormedSpace
 
 variable {φ : ℝ → ℂ} {x : ℝ}
 
 /-- For `x > 0` the cutoff kernel is the Mellin convolution
 `(1_(0,1] ⋆ φ)(x) = ∫_{(0,∞)} 1_(0,1](y) φ(x/y) dy/y`, by the substitution `z = x/y`. -/
-theorem mellinCutoffKernel_eq_integral_mul_div (φ : ℝ → ℂ) (hx : 0 < x) :
-    mellinCutoffKernel φ x =
-      ∫ y in Ioi 0, (Ioc 0 1).indicator (fun _ ↦ (1 : ℂ)) y * φ (x / y) / y := by
+theorem mellinCutoffKernel_eq_mellinConv (φ : ℝ → ℂ) (hx : 0 < x) :
+    mellinCutoffKernel φ x = mellinConv ((Ioc 0 1).indicator fun _ ↦ (1 : ℂ)) φ x := by
+  rw [mellinConv_def]
   have hcongr : (∫ y in Ioi 0, (Ioc 0 1).indicator (fun _ ↦ (1 : ℂ)) y * φ (x / y) / y) =
       mellin (fun y ↦ (Ici x).indicator φ (x * y⁻¹)) 0 := by
     refine setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
@@ -163,9 +210,9 @@ theorem _root_.MellinConvergent.hasMellin_mellinCutoffKernel {s : ℂ} (hφ : Me
     (hs : 0 < s.re) :
     HasMellin (mellinCutoffKernel φ) s (mellin φ s / s) := by
   have h1 := hasMellin_one_Ioc hs
-  have h := hasMellin_integral_mul_div h1.1 hφ
+  have h := hasMellin_mellinConv h1.1 hφ
   rw [h1.2, one_div_mul_eq_div] at h
-  exact (hasMellin_congr fun x hx ↦ mellinCutoffKernel_eq_integral_mul_div φ hx).mpr h
+  exact (hasMellin_congr fun x hx ↦ mellinCutoffKernel_eq_mellinConv φ hx).mpr h
 
 /-- **Mellin inversion of the cutoff kernel.** If `φ` is Mellin convergent at `σ > 0` and
 `s ↦ mellin φ s / s` is integrable on the line `Re s = σ`, then for `x > 0`

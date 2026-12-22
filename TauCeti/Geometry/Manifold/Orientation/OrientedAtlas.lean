@@ -20,7 +20,11 @@ the interval is orientable although its half-line charts have opposite transitio
 
 * `orientationPreservingGroupoid` and `IsOrientedAtlas`: positive transitions and oriented atlases.
 * `isOrientedAtlas_atlas`: an atlas with orientation-preserving coordinate changes is oriented.
+* `isOrientedAtlas_maximalAtlas_of_subsingleton`: in dimension zero the maximal atlas is oriented.
 * `IsOrientedAtlas.det_fderivWithin_pos` and `IsOrientedAtlas.prod`: determinants and products.
+* `symm_trans_mem_orientationPreservingGroupoid_of_mem_image2_prod`,
+  `instHasGroupoidProdOrientationPreservingGroupoid`: products of charts, or of manifolds, with
+  orientation-preserving coordinate changes have orientation-preserving coordinate changes.
 * `not_contDiffGroupoid_le_orientationPreservingGroupoid`: smooth changes can reverse orientation.
 
 ## References
@@ -109,6 +113,17 @@ theorem OrientationPreservingOn.congr {f g : H → H} {s : Set H} (hs : IsOpen s
   have hx' : (I ∘ g ∘ I.symm) (I x) = (I ∘ f ∘ I.symm) (I x) := by simp [hfg hx]
   obtain ⟨hd, hdet⟩ := h x hx
   exact ⟨hd.congr_of_eventuallyEq heq hx', by rwa [heq.fderivWithin_eq hx']⟩
+
+/-- In dimension zero every map preserves orientation: its coordinate expression takes values in
+the zero space, so it is differentiable, and its derivative has determinant `1`. -/
+theorem orientationPreservingOn_of_subsingleton [Subsingleton E] (f : H → H) (s : Set H) :
+    OrientationPreservingOn I f s := by
+  rw [orientationPreservingOn_iff]
+  intro x _
+  refine ⟨(differentiableWithinAt_const (c := (0 : E))).congr
+    (fun _ _ ↦ Subsingleton.elim _ _) (Subsingleton.elim _ _), ?_⟩
+  rw [LinearMap.det_eq_one_of_subsingleton]
+  exact one_pos
 
 variable (I) in
 /-- Given a model with corners `(E, H)`, the pregroupoid of orientation-preserving maps of `H`:
@@ -298,6 +313,16 @@ theorem isOrientedAtlas_atlas [IsManifold I n M] [HasGroupoid M (orientationPres
   exists_mem_source x := ⟨chartAt H x, chart_mem_atlas H x, mem_chart_source H x⟩
   symm_trans_mem he he' := HasGroupoid.compatible he he'
 
+variable (M) in
+/-- In dimension zero the maximal atlas of a manifold is oriented, since every coordinate change
+preserves orientation (`TauCeti.orientationPreservingOn_of_subsingleton`). -/
+theorem isOrientedAtlas_maximalAtlas_of_subsingleton [Subsingleton E] [IsManifold I n M] :
+    IsOrientedAtlas I n (IsManifold.maximalAtlas I n M) where
+  subset_maximalAtlas := subset_rfl
+  exists_mem_source x := ⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x, mem_chart_source H x⟩
+  symm_trans_mem _ _ := mem_orientationPreservingGroupoid_iff.2
+    ⟨orientationPreservingOn_of_subsingleton _ _, orientationPreservingOn_of_subsingleton _ _⟩
+
 variable {I n}
 
 /-- Two charts of an oriented atlas change coordinates with derivative of positive determinant at
@@ -322,6 +347,22 @@ variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topologic
   [FiniteDimensional ℝ E'] {I' : ModelWithCorners ℝ E' H'} {M' : Type*} [TopologicalSpace M']
   [ChartedSpace H' M'] [IsManifold I n M] [IsManifold I' n M']
 
+omit [ChartedSpace H M] [ChartedSpace H' M'] in
+/-- If the coordinate changes between charts of `A` and between charts of `A'` preserve
+orientation, so do those between products of a chart of `A` and a chart of `A'`. -/
+theorem symm_trans_mem_orientationPreservingGroupoid_of_mem_image2_prod
+    {A : Set (OpenPartialHomeomorph M H)} {A' : Set (OpenPartialHomeomorph M' H')}
+    (hA : ∀ {e e'}, e ∈ A → e' ∈ A → e.symm ≫ₕ e' ∈ orientationPreservingGroupoid I)
+    (hA' : ∀ {e e'}, e ∈ A' → e' ∈ A' → e.symm ≫ₕ e' ∈ orientationPreservingGroupoid I')
+    {e e' : OpenPartialHomeomorph (M × M') (ModelProd H H')}
+    (he : e ∈ image2 OpenPartialHomeomorph.prod A A')
+    (he' : e' ∈ image2 OpenPartialHomeomorph.prod A A') :
+    e.symm ≫ₕ e' ∈ orientationPreservingGroupoid (I.prod I') := by
+  obtain ⟨e₁, he₁, e₁', he₁', rfl⟩ := he
+  obtain ⟨e₂, he₂, e₂', he₂', rfl⟩ := he'
+  rw [OpenPartialHomeomorph.prod_symm_trans_prod]
+  exact orientationPreservingGroupoid_prod (hA he₁ he₂) (hA' he₁' he₂')
+
 /-- The products of the charts of two oriented atlases form an oriented atlas of the product. -/
 theorem IsOrientedAtlas.prod {A : Set (OpenPartialHomeomorph M H)}
     {A' : Set (OpenPartialHomeomorph M' H')} (hA : IsOrientedAtlas I n A)
@@ -336,14 +377,32 @@ theorem IsOrientedAtlas.prod {A : Set (OpenPartialHomeomorph M H)}
     obtain ⟨e, he, hx⟩ := hA.exists_mem_source x
     obtain ⟨e', he', hx'⟩ := hA'.exists_mem_source x'
     exact ⟨e.prod e', mem_image2_of_mem he he', by simp [hx, hx']⟩
-  symm_trans_mem := by
-    rintro _ _ ⟨e₁, he₁, e₁', he₁', rfl⟩ ⟨e₂, he₂, e₂', he₂', rfl⟩
-    rw [OpenPartialHomeomorph.prod_symm_trans_prod]
-    exact orientationPreservingGroupoid_prod (hA.symm_trans_mem he₁ he₂)
-      (hA'.symm_trans_mem he₁' he₂')
+  symm_trans_mem :=
+    symm_trans_mem_orientationPreservingGroupoid_of_mem_image2_prod hA.symm_trans_mem
+      hA'.symm_trans_mem
 
 end Prod
 
 end Atlas
+
+section ProdGroupoid
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [FiniteDimensional ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {M' : Type*}
+  [TopologicalSpace M'] [ChartedSpace H' M']
+
+/-- If the coordinate changes of `M` and of `M'` preserve orientation, so do those of `M × M'`,
+whose charts are the products of charts. -/
+instance instHasGroupoidProdOrientationPreservingGroupoid
+    [HasGroupoid M (orientationPreservingGroupoid I)]
+    [HasGroupoid M' (orientationPreservingGroupoid I')] :
+    HasGroupoid (M × M') (orientationPreservingGroupoid (I.prod I')) where
+  compatible :=
+    symm_trans_mem_orientationPreservingGroupoid_of_mem_image2_prod HasGroupoid.compatible
+      HasGroupoid.compatible
+
+end ProdGroupoid
 
 end TauCeti

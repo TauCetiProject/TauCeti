@@ -24,7 +24,8 @@ constructs pure tensors. `tensorMap` tensors native `H`-linear intertwiners.
 
 The coproduct action restricts `tensorPairAction` along `Bialgebra.comulAlgHom`.
 
-`BialgebraModule.Trivial` is the base semiring with `H` acting through its counit. The
+`BialgebraModule.Trivial` is the base semiring with `H` acting through its counit, and
+`counitMap` is the counit as an `H`-linear map from the regular module onto it. The
 associativity equivalence `assoc` (with its naturality `tensorMap_tensorMap_assoc` and pentagon
 coherence `assoc_pentagon`) and the unit equivalences `lid` and `rid` are the native
 tensor-product equivalences, which are `H`-linear by coassociativity and the two counit laws.
@@ -182,6 +183,13 @@ variable {R H}
   intro x
   exact Tensor.inductionOn x h fun x y hx hy ↦ by simp only [map_add, hx, hy]
 
+/-- The coproduct action on a pure tensor, in any finite representation `∑ᵢ h₁ᵢ ⊗ h₂ᵢ` of the
+coproduct of `h`: `h • (m ⊗ n) = ∑ᵢ h₁ᵢ • m ⊗ h₂ᵢ • n`. -/
+theorem smul_tmul_eq_sum {h : H} {ι : Type*} (𝓡 : Coalgebra.Repr R h ι) (m : M) (n : N) :
+    h • tmul R H m n = ∑ i ∈ 𝓡.index, tmul R H (𝓡.left i • m) (𝓡.right i • n) := by
+  apply (tensorEquiv R H M N).injective
+  simp [tensorEquiv_smul, tensorAction_apply, ← 𝓡.eq, map_sum]
+
 /-- An element with coproduct `a ⊗ a` acts on the coproduct tensor product as the tensor product
 of its actions on the two factors. -/
 theorem tensorEquiv_smul_of_comul_eq_tmul {a : H} (ha : Coalgebra.comul (R := R) a = a ⊗ₜ[R] a)
@@ -256,7 +264,7 @@ theorem tensorMap_sum_right {ι : Type*} (s : Finset ι) (f : M →ₗ[H] M') (g
   Tensor.ext fun _ _ => by simp [tmul_sum]
 
 /-- Tensor products of intertwiners preserve composition. -/
-@[simp] theorem tensorMap_comp (f : M →ₗ[H] M') (f' : M' →ₗ[H] M'')
+theorem tensorMap_comp (f : M →ₗ[H] M') (f' : M' →ₗ[H] M'')
     (g : N →ₗ[H] N') (g' : N' →ₗ[H] N'') :
     tensorMap R H (f'.comp f) (g'.comp g) =
       (tensorMap R H f' g').comp (tensorMap R H f g) :=
@@ -276,6 +284,13 @@ noncomputable def tensorCongr (f : M ≃ₗ[H] M') (g : N ≃ₗ[H] N') :
 /-- Inverting a tensor isomorphism tensors the inverse isomorphisms. -/
 @[simp] theorem tensorCongr_symm (f : M ≃ₗ[H] M') (g : N ≃ₗ[H] N') :
     (tensorCongr R H f g).symm = tensorCongr R H f.symm g.symm := by rfl
+
+/-- Composing tensor maps acts by composing the two component intertwiners. -/
+@[simp] theorem tensorMap_tensorMap_apply (f : M →ₗ[H] M') (f' : M' →ₗ[H] M'')
+    (g : N →ₗ[H] N') (g' : N' →ₗ[H] N'') (x : Tensor R H M N) :
+    tensorMap R H f' g' (tensorMap R H f g x) =
+      tensorMap R H (f'.comp f) (g'.comp g) x := by
+  exact congrArg (fun t => t x) (tensorMap_comp R H f f' g g').symm
 
 /-- Tensor products of module isomorphisms preserve composition. -/
 theorem tensorCongr_trans (f : M ≃ₗ[H] M') (f' : M' ≃ₗ[H] M'')
@@ -558,6 +573,20 @@ theorem trivialEquiv_smul (h : H) (x : Trivial R H) :
 instance : Module.Finite R (Trivial R H) :=
   Module.Finite.of_surjective (trivialEquiv R H).symm.toLinearMap
     (trivialEquiv R H).symm.surjective
+
+/-- The counit, as an `H`-linear map from the regular module `H` to the trivial module. -/
+noncomputable def counitMap : H →ₗ[H] Trivial R H where
+  toFun h := (trivialEquiv R H).symm (Coalgebra.counit h)
+  map_add' _ _ := by rw [map_add, map_add]
+  map_smul' h x := (trivialEquiv R H).injective <| by
+    rw [trivialEquiv_smul, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
+      smul_eq_mul, RingHom.id_apply, Bialgebra.counit_mul]
+
+/-- Underneath, `counitMap` is the counit. -/
+@[simp]
+theorem trivialEquiv_counitMap (h : H) :
+    trivialEquiv R H (counitMap R H h) = Coalgebra.counit (R := R) h :=
+  (trivialEquiv R H).apply_symm_apply _
 
 variable (M : Type*) [AddCommMonoid M] [Module R M] [Module H M] [IsScalarTower R H M]
 

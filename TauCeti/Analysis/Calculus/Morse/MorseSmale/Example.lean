@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Manifold
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.Calculus.FDeriv.DiagonalQuadratic
 import TauCeti.Analysis.Calculus.Morse.MorseSmale.Fredholm
+import TauCeti.Analysis.Calculus.Morse.SumAddProd
 
 /-!
 # A Morse–Smale function on the plane
@@ -59,130 +60,56 @@ theorem cosAddHalfSq_apply (z : EuclideanSpace ℝ (Fin 2)) :
     cosAddHalfSq z = Real.cos (z 0) + z 1 ^ 2 / 2 :=
   (rfl)
 
-/-- The gradient field `(-sin x, y)`. -/
-private noncomputable def gradField (z : EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin 2) :=
-  WithLp.toLp 2 ![-Real.sin (z 0), z 1]
-
-@[simp]
-private theorem gradField_apply_zero (z : EuclideanSpace ℝ (Fin 2)) :
-    gradField z 0 = -Real.sin (z 0) := rfl
-
-@[simp]
-private theorem gradField_apply_one (z : EuclideanSpace ℝ (Fin 2)) : gradField z 1 = z 1 := rfl
-
 /-- The function `cos x + y² / 2` is smooth: it is `C^n` for every differentiability order `n`. -/
 theorem contDiff_cosAddHalfSq {n : WithTop ℕ∞} : ContDiff ℝ n cosAddHalfSq :=
   (Real.contDiff_cos.comp (EuclideanSpace.proj (0 : Fin 2)).contDiff).add
     (((EuclideanSpace.proj (1 : Fin 2)).contDiff.pow 2).div_const 2)
 
-private theorem hasGradientAt_cosAddHalfSq (z : EuclideanSpace ℝ (Fin 2)) :
-    HasGradientAt cosAddHalfSq (gradField z) z := by
-  rw [hasGradientAt_iff_hasFDerivAt]
-  have h0 := (Real.hasDerivAt_cos (z 0)).comp_hasFDerivAt z
-    (EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).hasFDerivAt
-  have h1 := (((EuclideanSpace.proj (1 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).hasFDerivAt
-    (x := z)).pow 2).const_smul (1 / 2 : ℝ)
-  have e : cosAddHalfSq = fun w ↦ (Real.cos ∘ (EuclideanSpace.proj (0 : Fin 2) :
-      EuclideanSpace ℝ (Fin 2) → ℝ)) w + (1 / 2 : ℝ) • ((EuclideanSpace.proj (1 : Fin 2) :
-        EuclideanSpace ℝ (Fin 2) → ℝ) w ^ 2) := by
-    funext w
-    simp [cosAddHalfSq]
-    ring
-  rw [e]
-  convert h0.add h1 using 1
-  ext w
-  simp [PiLp.inner_apply, Fin.sum_univ_two]
-  ring
-
-/-- The gradient of `cos x + y² / 2` is `(-sin x, y)`. -/
-private theorem gradient_cosAddHalfSq : ∇ cosAddHalfSq = gradField :=
-  funext fun z ↦ (hasGradientAt_cosAddHalfSq z).gradient
+/-- The function `cos x + y² / 2` is `A x + B y + C x * D y` for `A = cos`, `B y = y² / 2` and
+`C = D = 0`. -/
+private theorem cosAddHalfSq_eq_sumAddProd :
+    cosAddHalfSq = sumAddProd Real.cos (fun y ↦ y ^ 2 / 2) (fun _ ↦ 0) fun _ ↦ 0 := by
+  funext z
+  simp
 
 /-- The first coordinate of the gradient is `-sin x`. -/
 @[simp]
 theorem gradient_cosAddHalfSq_apply_zero (z : EuclideanSpace ℝ (Fin 2)) :
     ∇ cosAddHalfSq z 0 = -Real.sin (z 0) := by
-  rw [gradient_cosAddHalfSq, gradField_apply_zero]
+  rw [cosAddHalfSq_eq_sumAddProd, gradient_sumAddProd_apply_zero z
+    (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop)]
+  simp
 
 /-- The second coordinate of the gradient is `y`. -/
 @[simp]
 theorem gradient_cosAddHalfSq_apply_one (z : EuclideanSpace ℝ (Fin 2)) :
     ∇ cosAddHalfSq z 1 = z 1 := by
-  rw [gradient_cosAddHalfSq, gradField_apply_one]
+  rw [cosAddHalfSq_eq_sumAddProd, gradient_sumAddProd_apply_one z
+    (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop), deriv_sq_div_two]
+  simp
 
 /-- **The gradient is `1`-Lipschitz.** -/
 theorem lipschitzWith_gradient_cosAddHalfSq : LipschitzWith 1 (∇ cosAddHalfSq) := by
-  rw [gradient_cosAddHalfSq]
-  refine LipschitzWith.of_dist_le_mul fun z w ↦ ?_
-  rw [NNReal.coe_one, one_mul, EuclideanSpace.dist_eq, EuclideanSpace.dist_eq]
-  refine Real.sqrt_le_sqrt ?_
-  simp only [Fin.sum_univ_two, gradField_apply_zero, gradField_apply_one, Real.dist_eq]
-  have := Real.abs_sin_sub_sin_le (z 0) (w 0)
-  have h0 : |-Real.sin (z 0) - -Real.sin (w 0)| ^ 2 ≤ |z 0 - w 0| ^ 2 := by
-    rw [neg_sub_neg, abs_sub_comm]
-    exact pow_le_pow_left₀ (abs_nonneg _) this 2
-  linarith
-
-/-- The basis vectors of the plane. -/
-private noncomputable abbrev e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
-
-private noncomputable abbrev e₁ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 1
-
-private theorem gradField_eq (w : EuclideanSpace ℝ (Fin 2)) :
-    gradField w = (-Real.sin (w 0)) • e₀ + w 1 • e₁ := by
-  ext i
-  fin_cases i <;> simp
-
-/-- The derivative of the gradient field: `(u₀, u₁) ↦ (-cos x · u₀, u₁)`. -/
-private noncomputable def hessField (z : EuclideanSpace ℝ (Fin 2)) :
-    EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
-  ((-Real.cos (z 0)) • (EuclideanSpace.proj (0 : Fin 2) :
-      EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ)).smulRight e₀ +
-    (EuclideanSpace.proj (1 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).smulRight e₁
-
-private theorem hessField_apply (z u : EuclideanSpace ℝ (Fin 2)) :
-    hessField z u = (-Real.cos (z 0) * u 0) • e₀ + u 1 • e₁ := by
-  simp [hessField]
-
-/-- The Hessian operator of `cos x + y² / 2`. -/
-private theorem hessianOperator_cosAddHalfSq (z : EuclideanSpace ℝ (Fin 2)) :
-    hessianOperator cosAddHalfSq z = hessField z := by
-  rw [← fderiv_gradient, gradient_cosAddHalfSq]
-  have h0 := ((Real.hasDerivAt_sin (z 0)).comp_hasFDerivAt z
-    (EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).hasFDerivAt).neg.smul_const
-      e₀
-  have h1 := (EuclideanSpace.proj (1 : Fin 2) :
-    EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).hasFDerivAt (x := z) |>.smul_const e₁
-  have hG : HasFDerivAt gradField (hessField z) z := by
-    convert h0.add h1 using 1
-    · funext w
-      simp [gradField_eq]
-    · ext u i
-      fin_cases i <;> simp [hessField]
-  exact hG.fderiv
+  rw [cosAddHalfSq_eq_sumAddProd]
+  simpa using lipschitzWith_gradient_sumAddProd (Ma := 1) (Mb := 0) (Md := 1) Real.contDiff_cos
+    (by fun_prop) contDiff_const contDiff_const
+    (fun x _ ↦ by simpa using Real.abs_cos_le_one x) (fun _ _ ↦ by simp)
+    (fun _ _ ↦ by simp [deriv_sq_div_two])
 
 /-- The value of the Hessian quadratic form: `-cos x · u₀² + u₁²`. -/
 theorem hessianQuadraticForm_cosAddHalfSq (z u : EuclideanSpace ℝ (Fin 2)) :
     hessianQuadraticForm cosAddHalfSq z u = -Real.cos (z 0) * u 0 ^ 2 + u 1 ^ 2 := by
-  rw [hessianQuadraticForm_apply, ← inner_hessianOperator_left, hessianOperator_cosAddHalfSq,
-    hessField_apply]
-  simp [PiLp.inner_apply, Fin.sum_univ_two]
-  ring
+  rw [cosAddHalfSq_eq_sumAddProd, hessianQuadraticForm_sumAddProd z Real.contDiff_cos.contDiffAt
+    (by fun_prop) contDiff_const.contDiffAt contDiff_const.contDiffAt]
+  simp [deriv_sq_div_two]
 
 /-- The critical points of `cos x + y² / 2` are the points with `sin x = 0` and `y = 0`. -/
 @[simp]
 theorem fderiv_cosAddHalfSq_eq_zero_iff {z : EuclideanSpace ℝ (Fin 2)} :
     fderiv ℝ cosAddHalfSq z = 0 ↔ Real.sin (z 0) = 0 ∧ z 1 = 0 := by
-  have h : fderiv ℝ cosAddHalfSq z = 0 ↔ ∇ cosAddHalfSq z = 0 := by
-    simp [gradient]
-  rw [h, gradient_cosAddHalfSq, gradField_eq]
-  constructor
-  · intro h0
-    have h0' := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h0
-    have h1' := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h0
-    exact ⟨by simpa using h0', by simpa using h1'⟩
-  · rintro ⟨h0, h1⟩
-    simp [h0, h1]
+  rw [cosAddHalfSq_eq_sumAddProd, fderiv_sumAddProd_eq_zero_iff z
+    (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop), deriv_sq_div_two]
+  simp
 
 /-- **The critical points are nondegenerate.** -/
 theorem isNondegenerateCriticalPoint_cosAddHalfSq {z : EuclideanSpace ℝ (Fin 2)}
@@ -190,91 +117,30 @@ theorem isNondegenerateCriticalPoint_cosAddHalfSq {z : EuclideanSpace ℝ (Fin 2
   have hc : Real.cos (z 0) ≠ 0 := by
     rcases Real.sin_eq_zero_iff_cos_eq.1 (fderiv_cosAddHalfSq_eq_zero_iff.1 hz).1 with h | h <;>
       rw [h] <;> norm_num
-  refine isNondegenerateCriticalPoint_iff_separatingLeft.2
-    ⟨contDiff_cosAddHalfSq.contDiffAt, hz,
-      (ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective _).2 fun v w hvw ↦ ?_⟩
-  -- The Hessian bilinear form is `⟪hessField z v, w⟫`, and `hessField z` is injective.
-  rw [← sub_eq_zero]
-  have hB : fderiv ℝ (fderiv ℝ cosAddHalfSq) z (v - w) = 0 := by rw [map_sub, hvw, sub_self]
-  have hD : hessField z (v - w) = 0 := by
-    have h2 : fderiv ℝ (fderiv ℝ cosAddHalfSq) z (v - w) (hessField z (v - w)) = 0 := by
-      simp [hB]
-    rw [← inner_hessianOperator_left, hessianOperator_cosAddHalfSq] at h2
-    exact inner_self_eq_zero.1 h2
-  have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) hD
-  have h1 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) hD
-  simp only [hessField_apply] at h0 h1
-  ext i
-  fin_cases i
-  · simpa [hc] using h0
-  · simpa using h1
+  rw [cosAddHalfSq_eq_sumAddProd] at hz ⊢
+  exact (isNondegenerateCriticalPoint_sumAddProd_iff Real.contDiff_cos.contDiffAt
+    (by fun_prop) contDiff_const.contDiffAt contDiff_const.contDiffAt).2
+    ⟨hz, by simp [deriv_sq_div_two, hc]⟩
 
 /-- **`cos x + y² / 2` is a Morse function**: every critical point is nondegenerate. -/
 theorem hasNondegenerateCriticalPointsOn_cosAddHalfSq :
     HasNondegenerateCriticalPointsOn cosAddHalfSq univ :=
   hasNondegenerateCriticalPointsOn_iff.2 fun _ _ hz ↦ isNondegenerateCriticalPoint_cosAddHalfSq hz
 
-/-- At a critical point with `cos x = 1`, the Morse index is `1`. -/
-private theorem morseIndex_cosAddHalfSq_of_isCritical_of_cos_eq_one {z : EuclideanSpace ℝ (Fin 2)}
-    (hz : fderiv ℝ cosAddHalfSq z = 0) (hc : Real.cos (z 0) = 1) :
-    morseIndex cosAddHalfSq z = 1 := by
-  have hnd := isNondegenerateCriticalPoint_cosAddHalfSq hz
-  have h0 : morseIndex cosAddHalfSq z ≠ 0 := fun h ↦ by
-    have := (hnd.hessianQuadraticForm_posDef_iff_morseIndex_eq_zero.2 h) e₀ (by simp)
-    rw [hessianQuadraticForm_cosAddHalfSq, hc] at this
-    norm_num at this
-  have h2 : morseIndex cosAddHalfSq z ≠ 2 := fun h ↦ by
-    have := ((neg_hessianQuadraticForm_posDef_iff_morseIndex_eq_finrank
-      (f := cosAddHalfSq) (x := z)).2 (by rw [h, finrank_euclideanSpace_fin])) e₁ (by simp)
-    rw [neg_apply, hessianQuadraticForm_cosAddHalfSq, hc] at this
-    norm_num at this
-  have hle : morseIndex cosAddHalfSq z ≤ 2 := by
-    simpa using morseIndex_le_finrank (f := cosAddHalfSq) (x := z)
-  omega
-
-/-- The Morse index of `cos x + y² / 2` at a point depends only on `cos` of its first coordinate,
-because so does the Hessian quadratic form; criticality in the second coordinate plays no role. -/
-private theorem morseIndex_cosAddHalfSq_congr {z w : EuclideanSpace ℝ (Fin 2)}
-    (h : Real.cos (z 0) = Real.cos (w 0)) :
-    morseIndex cosAddHalfSq z = morseIndex cosAddHalfSq w := by
-  rw [morseIndex_def, morseIndex_def]
-  congr 1
-  exact QuadraticMap.ext fun u ↦ by
-    rw [hessianQuadraticForm_cosAddHalfSq, hessianQuadraticForm_cosAddHalfSq, h]
-
-/-- The projection `(z 0, 0)` of `z` to the `x`-axis; it is critical when `sin (z 0) = 0`. -/
-private noncomputable abbrev onAxis (z : EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin 2) :=
-  EuclideanSpace.single 0 (z 0)
-
-private theorem fderiv_cosAddHalfSq_onAxis {z : EuclideanSpace ℝ (Fin 2)}
-    (h : Real.cos (z 0) = 1) : fderiv ℝ cosAddHalfSq (onAxis z) = 0 := by
-  refine fderiv_cosAddHalfSq_eq_zero_iff.2 ⟨?_, by simp⟩
-  simpa using Real.sin_eq_zero_iff_cos_eq.2 (Or.inl h)
-
 /-- At a point with `cos x = -1`, a minimum when it is critical, the Morse index is `0`. -/
 theorem morseIndex_cosAddHalfSq_of_cos_eq_neg_one {z : EuclideanSpace ℝ (Fin 2)}
     (hc : Real.cos (z 0) = -1) : morseIndex cosAddHalfSq z = 0 := by
-  refine morseIndex_eq_zero_of_posDef fun u hu ↦ ?_
-  rw [hessianQuadraticForm_cosAddHalfSq, hc]
-  have hne : u 0 ≠ 0 ∨ u 1 ≠ 0 := by
-    by_contra h
-    rw [not_or, not_not, not_not] at h
-    apply hu
-    ext i
-    fin_cases i
-    · simpa using h.1
-    · simpa using h.2
-  rcases hne with h | h
-  · nlinarith [pow_pos (abs_pos.2 h) 2, sq_abs (u 0), sq_nonneg (u 1)]
-  · nlinarith [pow_pos (abs_pos.2 h) 2, sq_abs (u 1), sq_nonneg (u 0)]
+  rw [cosAddHalfSq_eq_sumAddProd]
+  exact morseIndex_sumAddProd_eq_zero Real.contDiff_cos.contDiffAt (by fun_prop)
+      contDiff_const.contDiffAt
+    contDiff_const.contDiffAt (by simp [hc]) (by simp [hc, deriv_sq_div_two])
 
 /-- At a point with `cos x = 1`, a saddle when it is critical, the Morse index is `1`. -/
 theorem morseIndex_cosAddHalfSq_of_cos_eq_one {z : EuclideanSpace ℝ (Fin 2)}
     (hc : Real.cos (z 0) = 1) : morseIndex cosAddHalfSq z = 1 := by
-  have hw : Real.cos (onAxis z 0) = 1 := by simpa using hc
-  rw [morseIndex_cosAddHalfSq_congr (w := onAxis z) (by rw [hc, hw]),
-    morseIndex_cosAddHalfSq_of_isCritical_of_cos_eq_one
-      (fderiv_cosAddHalfSq_onAxis hc) hw]
+  rw [cosAddHalfSq_eq_sumAddProd]
+  exact morseIndex_sumAddProd_eq_one Real.contDiff_cos.contDiffAt (by fun_prop)
+      contDiff_const.contDiffAt contDiff_const.contDiffAt (by simp [deriv_sq_div_two, hc])
 
 /-- The negative-gradient flow of `cos x + y² / 2`. -/
 local notation "Φ" => negativeGradientFlow cosAddHalfSq lipschitzWith_gradient_cosAddHalfSq

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Basic
-public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched
+public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched.Generators
 
 /-!
 # The grading of the algebra of a matching

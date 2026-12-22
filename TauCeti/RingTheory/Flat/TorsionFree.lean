@@ -11,14 +11,16 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
-# Kernels that commute with every base change over a principal ideal domain
+# Flatness of torsion-free modules and base change of kernels
+
+Over a Bézout domain `R`, every torsion-free `R`-module is flat (`Module.Flat.of_isBezout`).
 
 Let `R` be a principal ideal domain and `f : M →ₗ[R] N` a linear map into a torsion-free
 `R`-module. Extending scalars to an `R`-algebra `A` always gives the containment
-`(ker f).baseChange A ≤ ker (f.baseChange A)`. This file shows that the containment is an equality
-for **every** `A` as soon as it is one for the residue fields `A = R ⧸ p` of the maximal ideals
-`p` of `R`; that is, formation of `ker f` commutes with arbitrary base change once it commutes with
-reduction modulo every maximal ideal.
+`(ker f).baseChange A ≤ ker (f.baseChange A)`. This file also shows that the containment is an
+equality for **every** `A` as soon as it is one for the residue fields `A = R ⧸ p` of the maximal
+ideals `p` of `R`; that is, formation of `ker f` commutes with arbitrary base change once it
+commutes with reduction modulo every maximal ideal.
 
 Both conditions are equivalent to the torsion-freeness of the cokernel `N ⧸ range f`
 (`LinearMap.isTorsionFree_quotient_range_iff_forall_isMaximal`); over a principal ideal domain a
@@ -32,6 +34,10 @@ invariant of `B`.
 
 ## Main results
 
+* `Module.Flat.of_isBezout`: every torsion-free module over a Bézout domain is flat.
+* `Module.IsTorsionFree.of_flat_localization`: if the localization of an `R`-algebra `S` at a
+  submonoid of nonzerodivisors is flat over `R`, for instance étale, then `S` is torsion free over
+  `R`.
 * `LinearMap.isTorsionFree_quotient_range_iff_forall_isMaximal`: the cokernel of `f` is
   torsion-free if and only if, for every maximal ideal `p`, every element of the kernel of
   `f.baseChange (R ⧸ p)` comes from `ker f`.
@@ -47,6 +53,20 @@ torsion-free. Factoring an arbitrary nonzero scalar into primes handles the rema
 -/
 
 public section
+
+/-- Every torsion-free module over a Bézout domain is flat. -/
+instance Module.Flat.of_isBezout {R M : Type*} [CommRing R] [IsDomain R] [IsBezout R]
+    [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M] : Module.Flat R M :=
+  Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
+    (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
+
+/-- If an `R`-algebra `S` is localized at a submonoid `M` of nonzerodivisors and `S_M` is flat over
+`R`, for instance étale, then `S` is torsion free over `R`: it embeds in `S_M`. -/
+theorem Module.IsTorsionFree.of_flat_localization {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {M : Submonoid S} (hM : M ≤ nonZeroDivisors S)
+    [Module.Flat R (Localization M)] : Module.IsTorsionFree R S :=
+  let g := IsScalarTower.toAlgHom R S (Localization M)
+  Function.Injective.moduleIsTorsionFree g (IsLocalization.injective _ hM) (map_smul g)
 
 open TensorProduct
 

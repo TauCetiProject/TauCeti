@@ -202,17 +202,14 @@ theorem map_dualMap_tracePowerPolynomial (m : ℕ) :
   refine SymmetricAlgebra.eq_of_forall_lift_apply_eq fun f ↦ ?_
   obtain ⟨h, rfl⟩ := (Module.evalEquiv K H).surjective f
   -- evaluating at `h` after either induced map is evaluating at a linear form on the source
-  have hL : (SymmetricAlgebra.lift (Module.evalEquiv K H h)).comp
-      (_root_.SymmetricAlgebra.map K H.incl.toLinearMap.dualMap) =
-        SymmetricAlgebra.lift (Dual.eval K L (h : L)) :=
-    SymmetricAlgebra.algHom_ext (LinearMap.ext fun φ ↦ by simp)
-  have hH : (SymmetricAlgebra.lift (Module.evalEquiv K H h)).comp
-      (_root_.SymmetricAlgebra.map K (IsKilling.cartanEquivDual H).toLinearMap) =
-        SymmetricAlgebra.lift (IsKilling.cartanEquivDual H h) :=
-    SymmetricAlgebra.algHom_ext <| LinearMap.ext fun h' ↦ by
+  have hH : Dual.eval K H h ∘ₗ (IsKilling.cartanEquivDual H).toLinearMap =
+      IsKilling.cartanEquivDual H h :=
+    LinearMap.ext fun h' ↦ by
       simpa using LinearMap.trace_mul_comm K (toEnd K H L h') (toEnd K H L h)
-  rw [← AlgHom.comp_apply, hL, ← AlgHom.comp_apply, hH, lift_eval_tracePowerPolynomial,
-    lift_cartanEquivDual_tracePowerRestriction, LieSubalgebra.toEnd_eq]
+  simp only [Module.evalEquiv_apply, Module.Dual.eval_comp_dualMap,
+    _root_.SymmetricAlgebra.lift_map_apply, hH, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
+    lift_eval_tracePowerPolynomial, lift_cartanEquivDual_tracePowerRestriction,
+    LieSubalgebra.toEnd_eq]
 
 /-- **The trace-power polynomial restricts to the power sum of the weights**, on the side of
 `S(L)`: transporting the invariant polynomial function `x ↦ tr (ρ_M(x) ^ m)` to `S(L)` along the
@@ -337,9 +334,9 @@ theorem weightPowerSum_sum_single_smul_mem_span [Fintype (IsKilling.rootSystem H
     obtain ⟨w, rfl⟩ : ∃ w : (IsKilling.rootSystem H).weylGroup, w • lam = y := by
       by_contra hcon
       refine hy ?_
-      simp only [AddMonoidAlgebra.coeff_sum, Finset.sum_apply', AddMonoidAlgebra.coeff_single]
+      simp only [AddMonoidAlgebra.coeff_sum, sum_apply, AddMonoidAlgebra.coeff_single]
       exact Finset.sum_eq_zero fun w _ ↦ by
-        simpa [Finsupp.single_apply] using fun h ↦ hcon ⟨w, h⟩
+        simpa [Finsupp.single_apply] using fun h ↦ hcon ⟨w, h.symm⟩
     rw [formalCharacter_coeff_weylGroup_smul,
       formalCharacter_coeff_eq_one_of_isHighestWeightVector_of_lieSpan_eq_top
         (isHighestWeightVector_irreducibleQuotientGenerator b lam)

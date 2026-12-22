@@ -6,6 +6,7 @@ Authors: Jon Crall, Claude Opus 5
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
+import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
@@ -23,6 +24,10 @@ As a consequence, the adjoint of a closable partial linear map has dense domain.
 * `Submodule.adjoint_adjoint`: equality for complete submodules.
 * `LinearPMap.dense_adjoint_domain`: a closable operator has a densely defined
   adjoint.
+* `LinearPMap.le_adjoint_adjoint`, `LinearPMap.isClosable_of_dense_adjoint_domain`: a densely
+  defined operator with densely defined adjoint is contained in its double adjoint, hence closable.
+* `LinearPMap.tendsto_inner_apply_of_isClosable`: for closable `A`, a family `uᵢ → 0` of
+  `dom A` with `‖A uᵢ‖` eventually bounded has `A uᵢ → 0` weakly.
 * `LinearPMap.adjoint_adjoint_eq_closure`: `T†† = closure T` for a closable densely defined
   operator.
 * `LinearPMap.adjoint_adjoint`, `LinearPMap.adjoint_adjoint_apply`: `T†† = T` for a closed
@@ -37,6 +42,7 @@ Adapted from the Kitware DKPS formalization, originally authored in `ForTauCeti`
 
 public section
 
+open Filter Topology
 open scoped InnerProductSpace
 
 namespace Submodule
@@ -88,7 +94,7 @@ theorem adjoint_adjoint_eq_topologicalClosure [CompleteSpace E] [CompleteSpace F
     rw [← SetLike.mem_coe, topologicalClosure_coe]
     simpa using (WithLp.prod_continuous_ofLp 2 E F).closure_preimage_subset _ hmem
   · -- A submodule adjoint is closed: it is the preimage of an orthogonal complement.
-    rw [Submodule.adjoint, map_coe, LinearEquiv.coe_coe, LinearEquiv.image_eq_preimage_symm]
+    rw [Submodule.adjoint, map_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.image_eq_preimage_symm]
     exact (isClosed_orthogonal _).preimage (WithLp.prod_continuous_toLp _ _ _)
 
 /-- **Involutivity of the submodule adjoint on complete submodules.**
@@ -148,6 +154,19 @@ theorem dense_adjoint_domain {T : E →ₗ.[𝕜] F} (hTc : T.IsClosable) :
     hTc.graph_closure_eq_closure_graph] at hmem
   exact T.closure.graph_fst_eq_zero_snd hmem rfl
 
+/-- A densely defined partial linear map with densely defined adjoint is contained in its double
+adjoint. -/
+theorem le_adjoint_adjoint {T : E →ₗ.[𝕜] F} (hd : Dense (T.domain : Set E))
+    (hd' : Dense (T.adjoint.domain : Set F)) : T ≤ T.adjoint.adjoint :=
+  (adjoint_isFormalAdjoint hd).le_adjoint hd'
+
+/-- A densely defined partial linear map with densely defined adjoint is closable: it is contained
+in its double adjoint, which is closed. This is the converse of `LinearPMap.dense_adjoint_domain`
+for densely defined maps. -/
+theorem isClosable_of_dense_adjoint_domain {T : E →ₗ.[𝕜] F} (hd : Dense (T.domain : Set E))
+    (hd' : Dense (T.adjoint.domain : Set F)) : T.IsClosable :=
+  isClosable_iff_exists_closed_extension.2 ⟨_, adjoint_isClosed hd', le_adjoint_adjoint hd hd'⟩
+
 /-- **The double adjoint is the closure.** For a closable densely defined partial linear map `T`
 between Hilbert spaces, `T†† = closure T`. -/
 theorem adjoint_adjoint_eq_closure {T : E →ₗ.[𝕜] F} (hT : T.IsClosable)
@@ -166,5 +185,26 @@ theorem adjoint_adjoint {T : E →ₗ.[𝕜] F} (hT : T.IsClosed) (hd : Dense (T
 theorem adjoint_adjoint_apply {T : E →ₗ.[𝕜] F} (hT : T.IsClosed) (hd : Dense (T.domain : Set E))
     (x : T.domain) : T.adjoint.adjoint ⟨x, (adjoint_adjoint hT hd).symm ▸ x.property⟩ = T x :=
   (adjoint_adjoint hT hd).le.2 rfl
+
+/-- For a closable `A` and a family `uᵢ → 0` of `dom A` with `‖A uᵢ‖` eventually bounded, the
+vectors `A uᵢ` tend to zero weakly: they do so against the dense domain of the adjoint
+(`LinearPMap.dense_adjoint_domain`), and they are bounded. -/
+theorem tendsto_inner_apply_of_isClosable {A : E →ₗ.[𝕜] F} (hA : A.IsClosable) {ι : Type*}
+    {l : Filter ι} {u : ι → A.domain} {C : ℝ} (hu : Tendsto (fun i ↦ (u i : E)) l (𝓝 0))
+    (hAu : ∀ᶠ i in l, ‖A (u i)‖ ≤ C) (k : F) : Tendsto (fun i ↦ ⟪A (u i), k⟫_𝕜) l (𝓝 0) := by
+  have hD (b : F) (hb : b ∈ A.adjoint.domain) :
+      Tendsto (fun i ↦ ⟪A (u i), b⟫_𝕜) l (𝓝 0) := by
+    -- On `dom A†`, `x ↦ ⟪b, A x⟫` is continuous, so it tends to `0` along `uₙ → 0`.
+    have hc : Continuous ((innerₛₗ 𝕜 b).comp A.toFun) := (A.mem_adjoint_domain_iff b).mp hb
+    have h₁ : Tendsto (fun i ↦ ⟪b, A (u i)⟫_𝕜) l (𝓝 0) := by
+      simpa [Function.comp_def] using
+        (hc.tendsto 0).comp (tendsto_subtype_rng.mpr (by simpa using hu))
+    simpa [Function.comp_def, inner_conj_symm] using
+      ((RCLike.continuous_conj (K := 𝕜)).tendsto 0).comp h₁
+  have := ContinuousLinearMap.tendsto_apply_of_dense (dense_adjoint_domain hA) (l := l)
+    (f := fun i ↦ innerSL 𝕜 (A (u i))) (g := 0) (C := C)
+    (hAu.mono fun i hi ↦ (innerSL_apply_norm 𝕜 _).trans_le hi)
+    (fun b hb ↦ by simpa using hD b hb) k
+  simpa using this
 
 end LinearPMap

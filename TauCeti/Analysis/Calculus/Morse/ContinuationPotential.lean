@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Morse.IntervalBase
+public import TauCeti.Analysis.Calculus.Morse.IntervalBase.Basic
 public import TauCeti.Analysis.Calculus.Morse.Prod
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.ODE.ExistUnique
@@ -64,7 +64,7 @@ base potential `C h`. If `|∂ₜ f| ≤ K t (1 - t²)` with `0 ≤ K < C`, then
 `C / (C + K)` and `C / (C - K)`, and it is `1` wherever `f` is independent of the time, so the two
 fields agree near the critical points. Being a bounded positive multiple, the rescaled field has
 the same oriented trajectories, reparametrized
-(`TauCeti.Geometry.Manifold.Morse.ContinuationPotential`).
+(`TauCeti.Geometry.Manifold.Morse.ContinuationPotential.Basic`).
 
 ## Main declarations
 
@@ -276,8 +276,8 @@ theorem morseIndex_continuationPotential_zero {p : E} (hC : 0 < C)
     morseIndex (continuationPotential C f) (p, 0) = morseIndex (fun x ↦ f (x, 0)) p + 1 := by
   rw [morseIndex_continuationPotential hf hp, morseIndex_intervalBasePotential_zero hC]
 
-/-- **The index shift at the target end is `0`.** -/
-theorem morseIndex_continuationPotential_one {q : E} (hC : 0 < C)
+/-- For nonnegative rate the index shift at the target end is `0`. -/
+theorem morseIndex_continuationPotential_one {q : E} (hC : 0 ≤ C)
     (hf : ∀ᶠ z in 𝓝 (q, 1), f z = f (z.1, 1)) (hq : ContDiffAt ℝ 2 (fun x ↦ f (x, 1)) q) :
     morseIndex (continuationPotential C f) (q, 1) = morseIndex (fun x ↦ f (x, 1)) q := by
   rw [morseIndex_continuationPotential hf hq, morseIndex_intervalBasePotential_one hC, add_zero]

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 
 /-!
 # Extending a `W^{1,p}_0` function by zero
@@ -53,6 +54,8 @@ isometry of `Lᵖ` spaces, so the extension operator is an isometry of Sobolev s
 * `TauCeti.W1p0.norm_value_extendByZeroL`, `TauCeti.W1p0.norm_gradient_extendByZeroL`: the
   extension preserves the norms of both components.
 * `TauCeti.W1p0.restrictL_extendByZeroL`: restricting the extension back to `Ω` recovers `u`.
+* `TauCeti.W1p0.restrictL_extendByZeroL_of_le`: restricting it to an open subset of `Ω` gives the
+  restriction of `u`.
 * `TauCeti.W1p0.value_restrictL_extendByZeroL_ae`,
   `TauCeti.W1p0.gradient_restrictL_extendByZeroL_ae`: restricting the extension to `Ω'` to another
   open set `V ⊆ Ω'` gives `1_Ω u` and `1_Ω ∇u` on `V`.
@@ -60,8 +63,14 @@ isometry of `Lᵖ` spaces, so the extension operator is an isometry of Sobolev s
   `0`, of the gradient of that restriction over `V` is integrating it over `V ∩ Ω`.
 * `TauCeti.W1p0.value_extendByZeroL_ae`, `TauCeti.W1p0.gradient_extendByZeroL_ae`: the two
   components of the extension are almost everywhere the indicators of those of `u`.
+* `TauCeti.W1p0.ae_nonneg_value_extendByZeroL`: the extension of a nonnegative function is
+  nonnegative.
 * `TauCeti.W1p0.value_extendByZeroL_top_ae`, `TauCeti.W1p0.gradient_extendByZeroL_top_ae`: the
   same identities for the whole-space extension, almost everywhere for `mu` itself.
+* `TauCeti.W1p.memLp_indicator_gradient`: the zero extension `1_Ω ∇u` of the weak gradient of
+  `u ∈ W^{1,p}(Ω)` lies in `Lᵖ`.
+* `TauCeti.W1p0.exists_restrictL_eq_and_value_eq_zero`: a function on `U ∩ H` with the boundary
+  values of a function on `U` vanishing off `H` glues with zero on `U \ H` to a function on `U`.
 * `TauCeti.W1p0.dense_iUnion_range_extendByZeroL`: for a directed family of open sets covering
   `Ω`, the zero extensions of their `W^{1,p}_0` functions are dense in `W^{1,p}_0(Ω)`.
 * `TauCeti.W1p0.hasWeakFDerivOn_indicator`: the analytic content, that the
@@ -139,13 +148,6 @@ theorem Sobolev1JetLp.gradient_extendByZeroₗᵢ (hsub : Omega ≤ Omega')
 
 /-! ### Test functions extend to test functions -/
 
-omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] [mu.IsAddHaarMeasure] in
-/-- A test function on `Ω`, viewed on the larger open set `Ω'`, is the same function. -/
-private theorem coe_monoCLM (hsub : Omega ≤ Omega') (phi : 𝓓(Omega, ℝ)) :
-    ((TestFunction.monoCLM ℝ phi : 𝓓(Omega', ℝ)) : E → ℝ) = (phi : E → ℝ) := by
-  rw [TestFunction.monoCLM_apply]
-  simp [hsub]
-
 omit [FiniteDimensional ℝ E] in
 /-- Extending a test function's `Lᵖ` class by zero gives the class of the same test function on
 the larger open set: it already vanished outside `Ω`. -/
@@ -157,7 +159,7 @@ private theorem extendByZeroLpₗᵢ_testFunctionLp (hsub : Omega ≤ Omega') (p
     ((subset_tsupport _).trans phi.tsupport_subset) (testFunctionLp_apply_ae (mu := mu) p phi) <| by
       filter_upwards [testFunctionLp_apply_ae (mu := mu) (Omega := Omega') p
         (TestFunction.monoCLM ℝ phi)] with x hx
-      rw [hx, coe_monoCLM hsub phi]
+      rw [hx, TestFunction.coe_monoCLM_of_le le_rfl hsub phi]
 
 /-- Extending a test function's gradient by zero gives the gradient of the same test function on
 the larger open set. -/
@@ -171,7 +173,7 @@ private theorem extendByZeroLpₗᵢ_gradientTestFunctionLp (hsub : Omega ≤ Om
     (gradientTestFunctionLp_apply_ae (mu := mu) p phi) <| by
       filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) (Omega := Omega') p
         (TestFunction.monoCLM ℝ phi)] with x hx
-      rw [hx, coe_monoCLM hsub phi]
+      rw [hx, TestFunction.coe_monoCLM_of_le le_rfl hsub phi]
 
 /-- The zero-extension of a test-function jet is the jet of the same test function on the larger
 open set. -/
@@ -329,6 +331,16 @@ theorem W1p0.restrictL_extendByZeroL (hsub : Omega ≤ Omega') (u : W1p0 mu Omeg
     rw [W1p0.value_extendByZeroL]
     exact coeFn_extendByZeroLpₗᵢ_restrict ℝ _ _ _)))
 
+/-- **Restricting a zero extension to a smaller open set.** For `u ∈ W^{1,p}_0(Ω)`, `Ω ⊆ Ω'` and
+an open `V ⊆ Ω`, the restriction to `V` of the zero extension of `u` to `Ω'` is the restriction of
+`u` to `V`. -/
+theorem W1p0.restrictL_extendByZeroL_of_le {V : Opens E} (hsub : Omega ≤ Omega')
+    (hV : V ≤ Omega') (hVΩ : V ≤ Omega) (u : W1p0 mu Omega p) :
+    W1p.restrictL hV (W1p0.extendByZeroL hsub u : W1p mu Omega' p) =
+      W1p.restrictL hVΩ (u : W1p mu Omega p) := by
+  conv_rhs => rw [← W1p0.restrictL_extendByZeroL hsub u]
+  rw [W1p.restrictL_restrictL]
+
 /-- **Restricting a zero extension to another open set.** For `u ∈ W^{1,p}_0(Ω)`, `Ω ⊆ Ω'` and an
 open `V ⊆ Ω'`, the restriction to `V` of the zero extension of `u` to `Ω'` has, almost everywhere
 on `V`, the zero extension `1_Ω u` of the value of `u` as its value. -/
@@ -381,6 +393,16 @@ theorem W1p0.value_extendByZeroL_ae (hsub : Omega ≤ Omega') (u : W1p0 mu Omega
   rw [W1p0.value_extendByZeroL]
   exact coeFn_extendByZeroLpₗᵢ _ _ _ _
 
+/-- **Extension by zero preserves nonnegativity.** If `u ∈ W^{1,p}_0(Ω)` is nonnegative almost
+everywhere on `Ω`, its zero extension is nonnegative almost everywhere on `Ω'`. -/
+theorem W1p0.ae_nonneg_value_extendByZeroL (hsub : Omega ≤ Omega') {u : W1p0 mu Omega p}
+    (hu : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (u : W1p mu Omega p) x) :
+    ∀ᵐ x ∂mu.restrict Omega', 0 ≤ W1p.value (W1p0.extendByZeroL hsub u : W1p mu Omega' p) x := by
+  filter_upwards [W1p0.value_extendByZeroL_ae hsub u,
+    ae_restrict_of_ae ((ae_restrict_iff' Omega.isOpen.measurableSet).1 hu)] with x hx hxu
+  rw [hx]
+  exact indicator_apply_nonneg hxu
+
 /-- The gradient component of the extension agrees almost everywhere on `Ω'` with the indicator
 of `Ω` applied to the weak gradient of `u`. -/
 theorem W1p0.gradient_extendByZeroL_ae (hsub : Omega ≤ Omega') (u : W1p0 mu Omega p) :
@@ -388,6 +410,37 @@ theorem W1p0.gradient_extendByZeroL_ae (hsub : Omega ≤ Omega') (u : W1p0 mu Om
       (Omega : Set E).indicator (W1p.gradient (u : W1p mu Omega p) : E → E) := by
   rw [W1p0.gradient_extendByZeroL]
   exact coeFn_extendByZeroLpₗᵢ _ _ _ _
+
+omit [FiniteDimensional ℝ E] in
+/-- The zero extension `1_Ω ∇u` of the weak gradient of `u ∈ W^{1,p}(Ω)` lies in `Lᵖ`. -/
+theorem W1p.memLp_indicator_gradient (u : W1p mu Omega p) :
+    MemLp ((Omega : Set E).indicator (W1p.gradient u)) p mu :=
+  (memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2 (Lp.memLp _)
+
+omit [FiniteDimensional ℝ E] in
+/-- The squared norm of the zero extension `1_Ω ∇u` of the weak gradient of `u ∈ W^{1,2}(Ω)` is
+integrable. -/
+theorem W1p.integrable_norm_indicator_gradient_sq (u : W1p mu Omega 2) :
+    Integrable (fun x => ‖(Omega : Set E).indicator (W1p.gradient u) x‖ ^ 2) mu :=
+  (W1p.memLp_indicator_gradient u).integrable_norm_pow two_ne_zero
+
+/-- **Gluing a function on `U ∩ H` to zero on `U \ H`.** Let `U, H` be open. If `ψ ∈ W^{1,p}(U)`
+vanishes on `U \ H` and `w ∈ W^{1,p}(U ∩ H)` has the boundary values of `ψ`,
+`ψ - w ∈ W^{1,p}_0(U ∩ H)`, then some `v ∈ W^{1,p}(U)` is `w` on `U ∩ H` and vanishes on `U \ H`:
+it is `ψ` plus the zero extension of `w - ψ`. -/
+theorem W1p0.exists_restrictL_eq_and_value_eq_zero {U H : Opens E} {ψ : W1p mu U p}
+    (hψ : ∀ᵐ x ∂mu.restrict (U : Set E), x ∉ H → W1p.value ψ x = 0) {w : W1p mu (U ⊓ H) p}
+    (hw : W1p.restrictL inf_le_left ψ - w ∈ w1p0Submodule mu (U ⊓ H) p) :
+    ∃ v : W1p mu U p, W1p.restrictL inf_le_left v = w ∧
+      ∀ᵐ x ∂mu.restrict (U : Set E), x ∉ H → W1p.value v x = 0 := by
+  have hm : w - W1p.restrictL inf_le_left ψ ∈ W1p0 mu (U ⊓ H) p :=
+    sub_mem_comm_iff.1 ((ClosedSubmodule.mem_toSubmodule_iff _ _).2 hw)
+  refine ⟨ψ + (W1p0.extendByZeroL inf_le_left ⟨_, hm⟩ : W1p mu U p), ?_, ?_⟩
+  · rw [map_add, W1p0.restrictL_extendByZeroL]
+    exact add_sub_cancel _ _
+  · filter_upwards [hψ, W1p.value_add_ae ψ (W1p0.extendByZeroL inf_le_left ⟨_, hm⟩ : W1p mu U p),
+      W1p0.value_extendByZeroL_ae inf_le_left ⟨_, hm⟩] with x hx h1 h2 hxH
+    rw [h1, Pi.add_apply, h2, hx hxH, indicator_of_notMem (by simp [hxH]), add_zero]
 
 /-- The value component of the whole-space extension is almost everywhere the indicator of `Ω`
 applied to the value component of `u`. -/
@@ -425,7 +478,7 @@ theorem W1p0.dense_iUnion_range_extendByZeroL {κ : Type*} [Nonempty κ] {U : κ
     refine Subtype.ext ?_
     rw [W1p0.coe_extendByZeroL, Sobolev1JetLp.extendByZeroₗᵢ_ofTestFunctionₗ]
     congr 2
-    exact TestFunction.ext fun x ↦ congrFun (coe_monoCLM (hU k) psi) x
+    exact TestFunction.ext fun x ↦ congrFun (TestFunction.coe_monoCLM_of_le le_rfl (hU k) psi) x
   have hsub : (w1p0Submodule mu Omega p : Set (W1p mu Omega p)) ⊆ closure ((↑) '' D) :=
     w1p0Submodule_subset_of_isClosed isClosed_closure fun phi ↦ subset_closure (htest phi)
   intro u
@@ -503,9 +556,7 @@ theorem W1p0.not_exists_value_ae_eq_const_of_inner_gradient_eq_one
   have hfin : mu (Omega : Set E) < ⊤ := hΩ.measure_lt_top
   have : IsFiniteMeasure (mu.restrict (Omega : Set E)) := isFiniteMeasure_restrict.2 hfin.ne
   have hconst : W1p.value u = W1p.value (W1p.const c : W1p mu Omega p) := by
-    refine Lp.ext (hc.trans ?_)
-    rw [W1p.value_const]
-    exact (Lp.coeFn_const p (mu.restrict Omega) c).symm
+    exact Lp.ext (hc.trans (W1p.value_const_ae c).symm)
   have hgu : W1p.gradient (u - g) = -W1p.gradient g := by
     simp [W1p.ext_value hconst]
   have hgrad : ∀ᵐ x ∂mu.restrict Omega, ⟪W1p.gradient (u - g) x, w⟫_ℝ = -1 := by

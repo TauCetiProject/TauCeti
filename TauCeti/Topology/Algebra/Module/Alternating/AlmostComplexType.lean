@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.End.Aeval
 public import TauCeti.Topology.Algebra.Module.Alternating.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Curry
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -68,10 +69,18 @@ differential forms on an almost complex manifold.
 * `ContinuousLinearMap.sum_typeProjection`: a form is the sum of its components of each type.
 * `ContinuousLinearMap.typeProjection_alternatingDerivation`: the type projections commute with
   the derivation.
+* `ContinuousLinearMap.typeProjection_eq_zero_of_alternatingDerivation_eq_smul`: an eigenform of
+  the derivation has no component of a type of another eigenvalue.
 * `ContinuousLinearMap.isOfType_typeProjection`,
   `ContinuousAlternatingMap.IsOfType.typeProjection_self`: the projections land in, and fix, the
   forms of their type.
 * `ContinuousLinearMap.typeProjection_eq_of_sum_eq`: uniqueness of the type decomposition.
+* `ContinuousLinearMap.typeForms`, `ContinuousLinearMap.range_typeProjection`: the complex
+  subspace of forms of type `(p,q)`, the range of the type projection for `J² = -1`.
+* `ContinuousLinearMap.typeFormsCongr`: pullback along an isomorphism intertwining two
+  endomorphisms identifies their forms of type `(p,q)`.
+* `TauCeti.typeFormsFinrank`: the real dimension of the forms of type `(p,q)` on `ℂᵐ`, the model
+  fibre of the bundle of forms of type `(p,q)` on an almost complex manifold.
 * `ContinuousAlternatingMap.isOfType_one_zero_iff`,
   `ContinuousAlternatingMap.isOfType_zero_one_iff`, `ContinuousLinearMap.typeProjection_one_zero`
   and `ContinuousLinearMap.typeProjection_zero_one`: one-forms.
@@ -80,9 +89,17 @@ differential forms on an almost complex manifold.
   `(1,0)` are complex-linear and one-forms of type `(0,1)` are conjugate-linear.
 * `ContinuousAlternatingMap.eq_zero_of_alternatingDerivation_eq_smul`: for `J² = -1`, the
   derivation has no eigenvalues other than the type eigenvalues.
+* `ContinuousAlternatingMap.IsOfType.curryLeftTopological_sub_I_smul` and
+  `ContinuousAlternatingMap.IsOfType.curryLeftTopological_add_I_smul`: inserting `2 v^(1,0)`,
+  respectively `2 v^(0,1)`, in the complex-multilinear extension to the complexification of `V`
+  lowers the holomorphic, respectively antiholomorphic, degree by one.
 * `ContinuousAlternatingMap.IsOfType.apply_update_eq_neg_I_smul` and
   `ContinuousAlternatingMap.IsOfType.map_update_smul_conj`: forms of type `(0,k)` are
   conjugate-linear in each argument.
+* `ContinuousAlternatingMap.IsOfType.apply_update_eq_I_smul`,
+  `ContinuousAlternatingMap.isOfType_of_apply_update_eq_I_smul` and
+  `ContinuousAlternatingMap.IsOfType.map_update_smul`: the forms of type `(k,0)` are those that are
+  complex-linear in each argument.
 * `ContinuousAlternatingMap.IsOfType.apply_eq_sum_prod_conj_smul` and
   `ContinuousAlternatingMap.IsOfType.eq_zero_of_forall_apply_orderEmbOfFin`: forms of type `(0,k)`
   on `ι → ℂ` are determined by their values on increasing families of coordinate vectors.
@@ -253,7 +270,7 @@ theorem IsOfType.alternatingDerivation_alternatingDerivation_of_anticomm {X : V 
   have h := ContinuousLinearMap.alternatingDerivation_alternatingDerivation_sub J X ω
   have hJX : (J ∘L X).alternatingDerivation ω = -(X ∘L J).alternatingDerivation ω := by
     ext v
-    simp only [ContinuousLinearMap.alternatingDerivation_apply, ContinuousAlternatingMap.neg_apply,
+    simp only [ContinuousLinearMap.alternatingDerivation_apply, neg_apply,
       ContinuousLinearMap.comp_apply, hX, ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun i _ ↦
       neg_eq_iff_eq_neg.1 (ω.toAlternatingMap.map_update_neg v i (J (X (v i)))).symm
@@ -270,6 +287,32 @@ theorem IsOfType.add (h : ω.IsOfType J p q) (h' : ω'.IsOfType J p q) :
 
 theorem IsOfType.smul (h : ω.IsOfType J p q) (c : ℂ) : (c • ω).IsOfType J p q :=
   ⟨h.1, by rw [map_smul, h.2, smul_comm]⟩
+
+/-- The continuous alternating maps of a fixed type form a closed set. -/
+theorem isClosed_setOfPred_isOfType [ContinuousSMul ℝ V] [T2Space F] (J : V →L[ℝ] V) (p q k : ℕ) :
+    IsClosed {η : V [⋀^Fin k]→L[ℝ] F | η.IsOfType J p q} := by
+  by_cases h : p + q = k
+  · have hset : {η : V [⋀^Fin k]→L[ℝ] F | η.IsOfType J p q} =
+        ⋂ v : Fin k → V, {η | ∑ i, η (Function.update v i (J (v i))) =
+          (((p : ℂ) - (q : ℂ)) * Complex.I) • η v} := by
+      ext η
+      simp only [Set.mem_ofPred_eq, Set.mem_iInter, ContinuousAlternatingMap.isOfType_iff,
+        h, true_and, DFunLike.ext_iff, ContinuousLinearMap.alternatingDerivation_apply,
+        smul_apply]
+    rw [hset]
+    exact isClosed_iInter fun v ↦ isClosed_eq (by fun_prop) (by fun_prop)
+  · convert isClosed_empty (X := V [⋀^Fin k]→L[ℝ] F) using 1
+    ext η
+    simp [ContinuousAlternatingMap.isOfType_iff, h]
+
+/-- The continuous alternating maps of a fixed type form a convex set over the reals. -/
+theorem convex_setOfPred_isOfType (J : V →L[ℝ] V) (p q k : ℕ) :
+    Convex ℝ {η : V [⋀^Fin k]→L[ℝ] F | η.IsOfType J p q} := by
+  intro η hη θ hθ a b _ _ _
+  -- Membership in the displayed set is the type predicate for the convex combination.
+  change (a • η + b • θ).IsOfType J p q
+  rw [← IsScalarTower.algebraMap_smul ℂ a η, ← IsScalarTower.algebraMap_smul ℂ b θ]
+  exact (hη.smul _).add (hθ.smul _)
 
 theorem IsOfType.neg (h : ω.IsOfType J p q) : (-ω).IsOfType J p q :=
   ⟨h.1, by rw [map_neg, h.2, smul_neg]⟩
@@ -490,9 +533,9 @@ theorem typeProjection_one_zero (J : V →L[ℝ] V) :
   simp only [Lagrange.basisDivisor, typeEigenvalue, Nat.cast_one, CharP.cast_eq_zero, sub_zero,
     one_mul, zero_sub, neg_mul, sub_neg_eq_add, map_neg, map_mul, aeval_C, map_add, aeval_X,
     mul_apply_eq_comp, LinearMap.add_apply, Module.algebraMap_end_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.coe_smul, Pi.smul_apply,
+    add_apply, FunLike.coe_smul, Pi.smul_apply,
     LinearMap.smul_apply, LinearMap.sub_apply, one_apply_eq_self,
-    ContinuousAlternatingMap.coe_sub, Pi.sub_apply]
+    FunLike.coe_sub, Pi.sub_apply]
   rw [← two_mul, mul_inv, inv_I]
   match_scalars <;> ring_nf
   norm_num
@@ -507,9 +550,9 @@ theorem typeProjection_zero_one (J : V →L[ℝ] V) :
   ext ω v
   simp only [Lagrange.basisDivisor, typeEigenvalue, CharP.cast_eq_zero, Nat.cast_one, zero_sub,
     neg_mul, one_mul, sub_zero, map_mul, aeval_C, aeval_sub, aeval_X, mul_apply_eq_comp,
-    LinearMap.sub_apply, Module.algebraMap_end_apply, ContinuousAlternatingMap.coe_smul,
-    ContinuousAlternatingMap.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_add, LinearMap.add_apply,
-    LinearMap.smul_apply, one_apply_eq_self, ContinuousAlternatingMap.add_apply]
+    LinearMap.sub_apply, Module.algebraMap_end_apply, FunLike.coe_smul,
+    FunLike.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_add, LinearMap.add_apply,
+    LinearMap.smul_apply, one_apply_eq_self, add_apply]
   rw [← neg_add', ← two_mul, inv_neg, mul_inv, inv_I]
   match_scalars <;> ring_nf
   norm_num
@@ -545,8 +588,8 @@ theorem typeProjection_two_zero_apply (hJ : ∀ v, J (J v) = -v) (β : V [⋀^Fi
     Nat.cast_one, sub_self, zero_mul, mul_inv_rev, inv_I, neg_mul, map_neg, map_mul, map_zero,
     zero_sub, sub_neg_eq_add, aeval_C, aeval_X, map_add, LinearMap.neg_apply,
     mul_apply_eq_comp, LinearMap.add_apply, Module.algebraMap_end_apply, map_smul, smul_add,
-    neg_add_rev, ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.coe_neg,
-    ContinuousAlternatingMap.coe_smul, Pi.neg_apply, Pi.smul_apply,
+    neg_add_rev, add_apply, FunLike.coe_neg,
+    FunLike.coe_smul, Pi.neg_apply, Pi.smul_apply,
     alternatingDerivation_apply_vecCons_fin_two,
     alternatingDerivation_alternatingDerivation_apply_vecCons_fin_two hJ]
   match_scalars <;> field_simp <;> ring_nf
@@ -563,8 +606,8 @@ theorem typeProjection_one_one_apply (hJ : ∀ v, J (J v) = -v) (β : V [⋀^Fin
     neg_neg, map_mul, sub_neg_eq_add, zero_add, map_neg, mul_neg, aeval_C, aeval_sub,
     aeval_X, map_add, LinearMap.neg_apply, mul_apply_eq_comp, LinearMap.add_apply,
     Module.algebraMap_end_apply, map_smul, smul_add, LinearMap.sub_apply,
-    ContinuousAlternatingMap.coe_neg, ContinuousAlternatingMap.coe_smul,
-    ContinuousAlternatingMap.coe_sub, ContinuousAlternatingMap.coe_add, Pi.neg_apply, Pi.smul_apply,
+    FunLike.coe_neg, FunLike.coe_smul,
+    FunLike.coe_sub, FunLike.coe_add, Pi.neg_apply, Pi.smul_apply,
     Pi.sub_apply, Pi.add_apply,
     alternatingDerivation_alternatingDerivation_apply_vecCons_fin_two hJ,
     alternatingDerivation_apply_vecCons_fin_two]
@@ -581,8 +624,8 @@ theorem typeProjection_zero_two_apply (hJ : ∀ v, J (J v) = -v) (β : V [⋀^Fi
   simp only [Lagrange.basisDivisor, typeEigenvalue, CharP.cast_eq_zero, Nat.cast_ofNat, zero_sub,
     neg_mul, sub_zero, map_mul, Nat.cast_one, sub_self, zero_mul, inv_neg, mul_inv_rev, inv_I,
     neg_neg, map_zero, aeval_C, aeval_sub, aeval_X, mul_apply_eq_comp,
-    Module.algebraMap_end_apply, map_smul, LinearMap.sub_apply, ContinuousAlternatingMap.coe_smul,
-    ContinuousAlternatingMap.coe_sub, Pi.smul_apply, Pi.sub_apply,
+    Module.algebraMap_end_apply, map_smul, LinearMap.sub_apply, FunLike.coe_smul,
+    FunLike.coe_sub, Pi.smul_apply, Pi.sub_apply,
     alternatingDerivation_alternatingDerivation_apply_vecCons_fin_two hJ,
     alternatingDerivation_apply_vecCons_fin_two, smul_add]
   match_scalars <;> field_simp <;> ring_nf
@@ -669,7 +712,7 @@ private lemma interior_alternatingDerivation (J : V →L[ℝ] V) (v : V)
         curryLeftTopologicalLinear ℂ (J v) ω := by
   ext w
   simp only [curryLeftTopologicalLinear_apply, curryLeftTopological_apply_apply,
-    alternatingDerivation_apply, ContinuousAlternatingMap.add_apply, Fin.sum_univ_succ,
+    alternatingDerivation_apply, add_apply, Fin.sum_univ_succ,
     Matrix.vecCons, Fin.update_cons_zero, Fin.cons_zero, Fin.cons_succ, ← Fin.cons_update]
   exact add_comm _ _
 
@@ -702,6 +745,32 @@ private lemma interior_add_comp_alternatingDerivation {J : V →L[ℝ] V} (hJ : 
     LinearMap.sub_apply, Module.algebraMap_end_apply, map_add, map_smul]
   match_scalars <;> ring_nf
   simp
+
+/-- The minus combination shifts a derivation eigenvalue by `-I`. -/
+private lemma alternatingDerivation_interior_sub_of_eq_smul {J : V →L[ℝ] V}
+    (hJ : ∀ v, J (J v) = -v) {ω : V [⋀^Fin (n + 1)]→L[ℝ] F} {c : ℂ}
+    (hω : J.alternatingDerivation ω = c • ω) (v : V) :
+    J.alternatingDerivation (ω.curryLeftTopological v - I • ω.curryLeftTopological (J v)) =
+      (c - I) • (ω.curryLeftTopological v - I • ω.curryLeftTopological (J v)) := by
+  have key := LinearMap.congr_fun
+    (interior_sub_comp_alternatingDerivation (F := F) (n := n) hJ v) ω
+  simp only [LinearMap.comp_apply, hω, map_smul, LinearMap.add_apply,
+    Module.algebraMap_end_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+    curryLeftTopologicalLinear_apply] at key
+  rw [eq_sub_of_add_eq key.symm, ← sub_smul]
+
+/-- The plus combination shifts a derivation eigenvalue by `+I`. -/
+private lemma alternatingDerivation_interior_add_of_eq_smul {J : V →L[ℝ] V}
+    (hJ : ∀ v, J (J v) = -v) {ω : V [⋀^Fin (n + 1)]→L[ℝ] F} {c : ℂ}
+    (hω : J.alternatingDerivation ω = c • ω) (v : V) :
+    J.alternatingDerivation (ω.curryLeftTopological v + I • ω.curryLeftTopological (J v)) =
+      (c + I) • (ω.curryLeftTopological v + I • ω.curryLeftTopological (J v)) := by
+  have key := LinearMap.congr_fun
+    (interior_add_comp_alternatingDerivation (F := F) (n := n) hJ v) ω
+  simp only [LinearMap.comp_apply, hω, map_smul, LinearMap.sub_apply,
+    Module.algebraMap_end_apply, LinearMap.add_apply, LinearMap.smul_apply,
+    curryLeftTopologicalLinear_apply] at key
+  rw [eq_add_of_sub_eq key.symm, ← add_smul]
 
 end Interior
 
@@ -806,6 +875,17 @@ theorem typeProjection_alternatingDerivation (hJ : ∀ v, J (J v) = -v) (ω : V 
   rw [aeval_X] at h
   exact (LinearMap.congr_fun h ω).symm
 
+/-- The type-`(p,q)` component of an eigenform of the derivation of `J` vanishes unless its
+eigenvalue is `(p - q) * I`, the eigenvalue on the forms of type `(p,q)`. -/
+theorem typeProjection_eq_zero_of_alternatingDerivation_eq_smul (hJ : ∀ v, J (J v) = -v)
+    {c : ℂ} (h : J.alternatingDerivation ω = c • ω) (hc : c ≠ ((p : ℂ) - q) * I) :
+    J.typeProjection p q ω = 0 := by
+  have h₁ := J.typeProjection_alternatingDerivation (p := p) (q := q) hJ ω
+  rw [h, map_smul] at h₁
+  have h₂ : (c - ((p : ℂ) - q) * I) • J.typeProjection p q ω = 0 := by
+    rw [sub_smul, h₁, sub_self]
+  exact (smul_eq_zero.1 h₂).resolve_left (sub_ne_zero.2 hc)
+
 /-- The type-`(p,q)` component of a form has type `(p,q)`. -/
 theorem isOfType_typeProjection (hJ : ∀ v, J (J v) = -v) (hpq : p + q = k)
     (ω : V [⋀^Fin k]→L[ℝ] F) : (J.typeProjection p q ω).IsOfType J p q :=
@@ -840,7 +920,85 @@ theorem typeProjection_typeProjection (hJ : ∀ v, J (J v) = -v) (ω : V [⋀^Fi
 
 end Decomposition
 
+section TypeForms
+
+variable (J : V →L[ℝ] V) (p q : ℕ)
+
+/-- The complex subspace of the complex-valued `(p + q)`-forms of type `(p,q)` for `J`: the
+eigenspace of the derivation induced by `J` for the eigenvalue `(p - q) * I`. -/
+def typeForms : Submodule ℂ (V [⋀^Fin (p + q)]→L[ℝ] F) :=
+  Module.End.eigenspace J.alternatingDerivation (((p : ℂ) - q) * Complex.I)
+
+variable {J p q} in
+@[simp]
+theorem mem_typeForms {ω : V [⋀^Fin (p + q)]→L[ℝ] F} :
+    ω ∈ J.typeForms p q ↔ ω.IsOfType J p q := by
+  simp [typeForms, ContinuousAlternatingMap.isOfType_iff]
+
+/-- For a complex structure `J`, the forms of type `(p,q)` are the range of the type
+projection. -/
+theorem range_typeProjection (hJ : ∀ v, J (J v) = -v) :
+    LinearMap.range (J.typeProjection (F := F) (k := p + q) p q) = J.typeForms p q := by
+  ext ω
+  rw [LinearMap.mem_range, mem_typeForms]
+  exact ⟨fun ⟨η, hη⟩ ↦ hη ▸ isOfType_typeProjection hJ rfl η,
+    fun h ↦ ⟨ω, h.typeProjection_self⟩⟩
+
+variable {J} in
+/-- Pullback along an isomorphism `f` with `J ∘ f = f ∘ K` identifies the forms of type `(p,q)`
+for `J` with those for `K`. -/
+def typeFormsCongr {K : W →L[ℝ] W} (f : W ≃L[ℝ] V) (hf : ∀ w, J (f w) = f (K w)) :
+    J.typeForms (F := F) p q ≃ₗ[ℂ] K.typeForms (F := F) p q := by
+  have hf' (v : V) : K (f.symm v) = f.symm (J v) := by
+    apply f.injective
+    rw [← hf, ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
+  exact LinearEquiv.ofLinearMap
+    ((ContinuousAlternatingMap.compContinuousLinearMapLinear ℂ (f : W →L[ℝ] V)).restrict
+      fun ω hω ↦ by
+        rw [mem_typeForms, ContinuousAlternatingMap.compContinuousLinearMapLinear_apply]
+        exact (mem_typeForms.1 hω).compContinuousLinearMap hf)
+    ((ContinuousAlternatingMap.compContinuousLinearMapLinear ℂ (f.symm : V →L[ℝ] W)).restrict
+      fun ω hω ↦ by
+        rw [mem_typeForms, ContinuousAlternatingMap.compContinuousLinearMapLinear_apply]
+        exact (mem_typeForms.1 hω).compContinuousLinearMap hf')
+    (LinearMap.ext fun ω ↦ Subtype.ext <| ContinuousAlternatingMap.ext fun v ↦ by simp)
+    (LinearMap.ext fun ω ↦ Subtype.ext <| ContinuousAlternatingMap.ext fun v ↦ by simp)
+
+variable {J} in
+@[simp]
+theorem coe_typeFormsCongr_apply {K : W →L[ℝ] W} (f : W ≃L[ℝ] V) (hf : ∀ w, J (f w) = f (K w))
+    (ω : J.typeForms (F := F) p q) :
+    (typeFormsCongr p q f hf ω : W [⋀^Fin (p + q)]→L[ℝ] F) =
+      (ω : V [⋀^Fin (p + q)]→L[ℝ] F).compContinuousLinearMap f := by
+  simp [typeFormsCongr]
+
+variable {J} in
+@[simp]
+theorem coe_typeFormsCongr_symm_apply {K : W →L[ℝ] W} (f : W ≃L[ℝ] V)
+    (hf : ∀ w, J (f w) = f (K w)) (ω : K.typeForms (F := F) p q) :
+    ((typeFormsCongr p q f hf).symm ω : V [⋀^Fin (p + q)]→L[ℝ] F) =
+      (ω : W [⋀^Fin (p + q)]→L[ℝ] F).compContinuousLinearMap (f.symm : V →L[ℝ] W) := by
+  simp [typeFormsCongr]
+
+end TypeForms
+
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- The real dimension of the complex-valued forms of type `(p,q)` on `ℂᵐ`, with values in `F`,
+for the standard complex structure of `ℂᵐ`. -/
+def typeFormsFinrank (m : ℕ) (F : Type*) [AddCommGroup F] [Module ℂ F] [Module ℝ F]
+    [IsScalarTower ℝ ℂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul ℂ F] (p q : ℕ) : ℕ :=
+  Module.finrank ℝ ((I • ContinuousLinearMap.id ℝ (Fin m → ℂ)).typeForms (F := F) p q)
+
+theorem typeFormsFinrank_def (m : ℕ) (p q : ℕ) :
+    typeFormsFinrank m F p q =
+      Module.finrank ℝ ((I • ContinuousLinearMap.id ℝ (Fin m → ℂ)).typeForms (F := F) p q) :=
+  (rfl)
+
+end TauCeti
 
 namespace ContinuousAlternatingMap
 
@@ -854,13 +1012,8 @@ theorem eq_zero_of_alternatingDerivation_eq_smul (hJ : ∀ v, J (J v) = -v)
     {ω : V [⋀^Fin k]→L[ℝ] F} {c : ℂ} (hc : ∀ p q, p + q = k → c ≠ ((p : ℂ) - q) * I)
     (h : J.alternatingDerivation ω = c • ω) : ω = 0 := by
   rw [← J.sum_typeProjection ω]
-  refine Finset.sum_eq_zero fun pq hpq ↦ ?_
-  have h₁ := J.typeProjection_alternatingDerivation (p := pq.1) (q := pq.2) hJ ω
-  rw [h, map_smul] at h₁
-  have h₂ : (c - ((pq.1 : ℂ) - pq.2) * I) • J.typeProjection pq.1 pq.2 ω = 0 := by
-    rw [sub_smul, h₁, sub_self]
-  exact (smul_eq_zero.1 h₂).resolve_left
-    (sub_ne_zero.2 (hc _ _ (Finset.mem_antidiagonal.1 hpq)))
+  exact Finset.sum_eq_zero fun pq hpq ↦ J.typeProjection_eq_zero_of_alternatingDerivation_eq_smul
+    hJ h (hc _ _ (Finset.mem_antidiagonal.1 hpq))
 
 /-- For `J² = -1`, a form of type `(0,k)` is conjugate-linear in each argument for `J`:
 applying `J` to one argument multiplies the value by `-I`. -/
@@ -876,14 +1029,8 @@ theorem IsOfType.apply_update_eq_neg_I_smul (hJ : ∀ v, J (J v) = -v)
   have hfirst (u : Fin (n + 1) → V) : ω (Function.update u 0 (J (u 0))) = -I • ω u := by
     set γ := curryLeftTopological ω (u 0) - I • curryLeftTopological ω (J (u 0))
     have hγ : J.alternatingDerivation γ = (-((n : ℂ) + 2) * I) • γ := by
-      have h₁ := LinearMap.congr_fun
-        (ContinuousLinearMap.interior_sub_comp_alternatingDerivation (n := n) (F := F) hJ
-          (u 0)) ω
-      simp only [LinearMap.comp_apply, h.alternatingDerivation_eq, map_smul, LinearMap.sub_apply,
-        LinearMap.smul_apply, LinearMap.add_apply, Module.algebraMap_end_apply,
-        curryLeftTopologicalLinear_apply] at h₁
-      rw [← sub_eq_iff_eq_add] at h₁
-      rw [← h₁]
+      convert ContinuousLinearMap.alternatingDerivation_interior_sub_of_eq_smul hJ
+        h.alternatingDerivation_eq (u 0) using 1
       push_cast
       module
     have hγ0 : γ = 0 := eq_zero_of_alternatingDerivation_eq_smul hJ (fun p q hpq heq ↦ by
@@ -909,6 +1056,51 @@ theorem IsOfType.apply_update_eq_neg_I_smul (hJ : ∀ v, J (J v) = -v)
   rw [hσ, hfirst, h₇] at h₆
   rw [← smul_left_cancel_iff (Equiv.Perm.sign σ), ← h₆, smul_comm]
 
+/-- Replacing `J` by `-J` exchanges the types `(p,q)` and `(q,p)`. -/
+theorem IsOfType.of_forall_apply_eq_neg {J' : V →L[ℝ] V} {ω : V [⋀^Fin k]→L[ℝ] F} {p q : ℕ}
+    (hJ' : ∀ v, J' v = -J v) (h : ω.IsOfType J p q) : ω.IsOfType J' q p :=
+  ⟨by rw [add_comm, h.add_eq], by
+    ext w
+    have hw := congrArg (fun φ ↦ φ w) h.alternatingDerivation_eq
+    have hneg (i : Fin k) : ω (Function.update w i (-J (w i))) =
+        -ω (Function.update w i (J (w i))) := ω.toAlternatingMap.map_update_neg w i _
+    simp only [ContinuousLinearMap.alternatingDerivation_apply, smul_apply] at hw
+    simp only [ContinuousLinearMap.alternatingDerivation_apply, smul_apply, hJ', hneg,
+      Finset.sum_neg_distrib, hw]
+    module⟩
+
+/-- For `J² = -1`, a form of type `(k,0)` is complex-linear in each argument for `J`:
+applying `J` to one argument multiplies the value by `I`. -/
+theorem IsOfType.apply_update_eq_I_smul (hJ : ∀ v, J (J v) = -v)
+    {ω : V [⋀^Fin k]→L[ℝ] F} (h : ω.IsOfType J k 0) (v : Fin k → V) (i : Fin k) :
+    ω (Function.update v i (J (v i))) = I • ω v := by
+  -- `J³` is a continuous linear map agreeing with `-J`, for which the form has type `(0,k)`, so
+  -- it is conjugate-linear in each argument.
+  have hJ' (w : V) : (J ∘L J ∘L J) w = -J w := hJ (J w)
+  have := (h.of_forall_apply_eq_neg hJ').apply_update_eq_neg_I_smul
+    (fun w ↦ by simp [hJ', hJ]) v i
+  rw [hJ', ← coe_toAlternatingMap, AlternatingMap.map_update_neg, neg_smul, neg_inj] at this
+  exact this
+
+/-- A form on which applying `J` to any one argument multiplies the value by `I` has type
+`(k,0)`. -/
+theorem isOfType_of_apply_update_eq_I_smul {ω : V [⋀^Fin k]→L[ℝ] F}
+    (h : ∀ (v : Fin k → V) (i : Fin k), ω (Function.update v i (J (v i))) = I • ω v) :
+    ω.IsOfType J k 0 :=
+  ⟨add_zero k, by
+    ext v
+    simp [ContinuousLinearMap.alternatingDerivation_apply, h, Finset.sum_const,
+      ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]⟩
+
+/-- Inserting a vector into a form of pure type `(k + 1, 0)` leaves a form of type `(k, 0)`. -/
+theorem IsOfType.curryLeftTopological (hJ : ∀ v, J (J v) = -v)
+    {ω : V [⋀^Fin (k + 1)]→L[ℝ] F} (h : ω.IsOfType J (k + 1) 0) (w : V) :
+    (ω.curryLeftTopological w).IsOfType J k 0 := by
+  apply isOfType_of_apply_update_eq_I_smul
+  intro v i
+  simp only [curryLeftTopological_apply_apply, Matrix.vecCons, Fin.cons_update]
+  simpa only [Fin.cons_succ] using h.apply_update_eq_I_smul hJ (Fin.cons w v) i.succ
+
 section ComplexSpace
 
 variable {U : Type*} [AddCommGroup U] [Module ℂ U] [Module ℝ U] [IsScalarTower ℝ ℂ U]
@@ -924,6 +1116,16 @@ theorem IsOfType.map_update_smul_conj (h : ω.IsOfType (I • ContinuousLinearMa
   rw [← Complex.re_smul_add_im_smul c (v i), ω.map_update_add, ω.map_update_smul,
     ω.map_update_smul, hI, Function.update_eq_self, ← Complex.re_smul_add_im_smul (conj c) (ω v)]
   simp only [conj_re, conj_im, neg_smul, smul_neg]
+
+/-- On a complex vector space, a form of type `(k,0)` for multiplication by `i` is complex-linear
+in each argument. -/
+theorem IsOfType.map_update_smul (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) k 0)
+    (v : Fin k → U) (i : Fin k) (c : ℂ) :
+    ω (Function.update v i (c • v i)) = c • ω v := by
+  have hI : ω (Function.update v i (I • v i)) = I • ω v := by
+    simpa using h.apply_update_eq_I_smul (fun w ↦ by simp [smul_smul]) v i
+  rw [← Complex.re_smul_add_im_smul c (v i), ω.map_update_add, ω.map_update_smul,
+    ω.map_update_smul, hI, Function.update_eq_self, ← Complex.re_smul_add_im_smul c (ω v)]
 
 /-- On a complex vector space, a form of type `(0,k)` for multiplication by `i` is
 conjugate-linear in all arguments at once. -/
@@ -965,7 +1167,7 @@ theorem IsOfType.eq_zero_of_forall_apply_orderEmbOfFin {ι : Type*} [LinearOrder
     ω = 0 := by
   cases nonempty_fintype ι
   ext v
-  rw [h.apply_eq_sum_prod_conj_smul, coe_zero, Pi.zero_apply]
+  rw [h.apply_eq_sum_prod_conj_smul, FunLike.coe_zero, Pi.zero_apply]
   refine Finset.sum_eq_zero fun f _ ↦ ?_
   by_cases hf : Function.Injective f
   · -- Sorting the injective family `f` gives the increasing enumeration of its image.
@@ -1022,8 +1224,8 @@ theorem isOfType_conjCoordForm (e : Fin k → ι) :
     · simp [M, Function.update_of_ne ha, Matrix.updateRow_ne ha]
   simp only [ContinuousLinearMap.alternatingDerivation_apply, conjCoordForm_apply, hrow,
     Matrix.det_updateRow_smul, Matrix.updateRow_eq_self, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, smul_apply]
-  simp [M, nsmul_eq_mul]
+    Fintype.card_fin]
+  simp [M, nsmul_eq_mul, conjCoordForm_apply]
   ring
 
 /-- For injective `e`, the form `d(conj z_(e 0)) ∧ ⋯ ∧ d(conj z_(e (k - 1)))` takes the value `1`
@@ -1048,5 +1250,39 @@ theorem conjCoordForm_apply_single_eq_zero [DecidableEq ι] (e : Fin k → ι) {
 end Coordinates
 
 end TypeZero
+
+section Contraction
+
+variable [ContinuousConstSMul ℝ F] {J : V →L[ℝ] V} {n p q : ℕ} {ω : V [⋀^Fin (n + 1)]→L[ℝ] F}
+
+/-- For `J² = -1`, inserting the vector `v` into a form of type `(p+1,q)` through the combination
+`ι_v - I • ι_{J v}` gives a form of type `(p,q)`. For an almost complex structure this is the
+interior product with `2 v^(1,0)` in the complex-multilinear extension of `ω` to
+the complexification of `V`. In Lean, `I` acts on the output, not on `V`. -/
+theorem IsOfType.curryLeftTopological_sub_I_smul (hJ : ∀ v, J (J v) = -v)
+    (h : ω.IsOfType J (p + 1) q) (v : V) :
+    (ω.curryLeftTopological v - I • ω.curryLeftTopological (J v)).IsOfType J p q := by
+  refine ⟨by have := h.add_eq; omega, ?_⟩
+  rw [ContinuousLinearMap.alternatingDerivation_interior_sub_of_eq_smul hJ
+    h.alternatingDerivation_eq]
+  congr 1
+  push_cast
+  ring
+
+/-- For `J² = -1`, inserting the vector `v` into a form of type `(p,q+1)` through the combination
+`ι_v + I • ι_{J v}` gives a form of type `(p,q)`. For an almost complex structure this is the
+interior product with `2 v^(0,1)` in the complex-multilinear extension of `ω` to
+the complexification of `V`. In Lean, `I` acts on the output, not on `V`. -/
+theorem IsOfType.curryLeftTopological_add_I_smul (hJ : ∀ v, J (J v) = -v)
+    (h : ω.IsOfType J p (q + 1)) (v : V) :
+    (ω.curryLeftTopological v + I • ω.curryLeftTopological (J v)).IsOfType J p q := by
+  refine ⟨by have := h.add_eq; omega, ?_⟩
+  rw [ContinuousLinearMap.alternatingDerivation_interior_add_of_eq_smul hJ
+    h.alternatingDerivation_eq]
+  congr 1
+  push_cast
+  ring
+
+end Contraction
 
 end ContinuousAlternatingMap

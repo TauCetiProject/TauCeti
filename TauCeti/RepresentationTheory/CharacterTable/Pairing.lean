@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Conj
-public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
+public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 
 /-!
@@ -24,6 +24,10 @@ Nondegeneracy is proved by pairing against the indicator function of a conjugacy
 `TauCeti.ClassFunction.characterPairing_classIndicator_inv`, is of independent use: reading a
 class function off its pairings against the class indicators is what turns the expansion of a class
 function in the basis of irreducible characters into the second orthogonality relation.
+
+Splitting the defining sum over a subgroup `N` and its complement,
+`TauCeti.ClassFunction.characterPairing_eq_add_inv_index_mul` computes the pairing with a class
+function glued from a class function of `N` on `N` and a class function of `G` off `N`.
 
 ## References
 
@@ -99,6 +103,18 @@ theorem characterPairing_invMap_invMap (f₁ f₂ : ClassFunction k G) :
   congr 1
   exact Fintype.sum_equiv (Equiv.inv G) _ _ fun g => by simp
 
+/-- **The character pairing is invariant under a group isomorphism**: pulling two class functions
+back along an isomorphism `e : H ≃* G` does not change their pairing. For an automorphism of `G`,
+this says that automorphisms act on class functions by isometries of the pairing. -/
+@[simp]
+theorem characterPairing_comap_mulEquiv {H : Type*} [Group H] [Fintype H] (e : H ≃* G)
+    (f₁ f₂ : ClassFunction k G) :
+    characterPairing (comap (e : H →* G) f₁) (comap (e : H →* G) f₂) =
+      characterPairing f₁ f₂ := by
+  rw [characterPairing_apply, characterPairing_apply, Nat.card_congr e.toEquiv]
+  congr 1
+  exact Fintype.sum_equiv e.toEquiv _ _ fun h => by simp
+
 /-- **Pairing against a class indicator evaluates a class function.** Pairing `f` with the indicator
 of the class of `x⁻¹` returns the value of `f` at `x`, weighted by the size of the class of `x` and
 the normalization `|G|⁻¹`. -/
@@ -149,6 +165,43 @@ theorem characterPairing_nondegenerate [Invertible (Nat.card G : k)] :
 end Semifield
 
 variable [Field k]
+
+/-- Pairing with the trivial character is the normalized sum of the class-function values. -/
+theorem characterPairing_ofCharacter_trivial_left (f : ClassFunction k G) :
+    characterPairing (ofCharacter (Representation.trivial k G k)) f =
+      (Nat.card G : k)⁻¹ * ∑ g : G, f.val g := by
+  rw [characterPairing_symm, characterPairing_apply]
+  simp only [ofCharacter_apply, Representation.char_trivial, Module.finrank_self, Nat.cast_one,
+    mul_one]
+
+open scoped Classical MonoidAlgebra in
+/-- Pairing a character with `f` is the normalized trace of the action of the central group-algebra
+element with coefficients `g ↦ f(g⁻¹)`. -/
+theorem characterPairing_ofCharacter_eq_inv_card_mul_trace (f : ClassFunction k G)
+    {V : Type*} [AddCommGroup V] [Module k V] (ρ : Representation k G V) :
+    characterPairing (ofCharacter ρ) f = (Nat.card G : k)⁻¹ *
+      LinearMap.trace k V
+        (ρ.asAlgebraHom (ofConjClassesCenter (toConjClasses (invMap f)) : k[G])) := by
+  have h := ρ.trace_mul_asAlgebraHom_eq_sum (ofConjClassesCenter (toConjClasses (invMap f))) 1
+  simp only [map_one, one_mul, ofConjClassesCenter_coeff, toConjClasses_mk, invMap_apply,
+    smul_eq_mul] at h
+  simp only [characterPairing_apply, ofCharacter_apply, h, mul_comm]
+
+/-- If the group order is invertible in the coefficient field and the sum of a class function and
+its left translate is constant, that constant is twice the pairing with the trivial character.
+The identity also applies in characteristic two. -/
+theorem two_mul_characterPairing_trivial_of_add_apply_mul_left_eq_const (f : ClassFunction k G)
+    {c : G} {d : k} (hf : ∀ g, f.val g + f.val (c * g) = d)
+    (hG : (Nat.card G : k) ≠ 0) :
+    2 * characterPairing (ofCharacter (Representation.trivial k G k)) f = d := by
+  have hsum := congrArg (fun u : G → k ↦ ∑ g, u g) (funext hf)
+  simp only [Finset.sum_add_distrib, Finset.sum_const,
+    Finset.card_univ, Fintype.card_eq_nat_card, nsmul_eq_mul] at hsum
+  have hreindex : ∑ g, f.val (c * g) = ∑ g, f.val g := Equiv.sum_comp (Equiv.mulLeft c) f.val
+  rw [hreindex] at hsum
+  rw [characterPairing_ofCharacter_trivial_left]
+  field_simp
+  linear_combination hsum
 
 /-- The pairing of two representation characters is Mathlib's normalized character sum. -/
 theorem characterPairing_ofCharacter {V W : Type*} [AddCommGroup V] [Module k V]
@@ -268,6 +321,32 @@ theorem characterPairing_ofFDRep_eq_zero
   rw [characterPairing_ofFDRep_eq_finrank V W,
     CategoryTheory.finrank_hom_simple_simple_eq_zero_of_not_iso k fun i => h.elim i.symm,
     Nat.cast_zero]
+
+/-- **The pairing with a class function glued from a class function of a subgroup and one of `G`.**
+If `F` agrees with the class function `Y` of the subgroup `N` on `N`, and with `Θ` off `N`, then
+splitting the sum over `G` into `N` and its complement gives
+`⟨c, F⟩_G = ⟨c, Θ⟩_G + n⁻¹ (⟨c|_N, Y⟩_N - ⟨c|_N, Θ|_N⟩_N)` for the index `n` of `N`. This holds
+over any field and for any subgroup. -/
+theorem characterPairing_eq_add_inv_index_mul {N : Subgroup G} [Fintype N]
+    {Y : ClassFunction k N} {Θ F : ClassFunction k G} (hres : ∀ n : N, F.val n = Y.val n)
+    (hoff : Set.EqOn F.val Θ.val (N : Set G)ᶜ) (c : ClassFunction k G) :
+    characterPairing c F = characterPairing c Θ + (N.index : k)⁻¹ *
+      (characterPairing (comap N.subtype c) Y -
+        characterPairing (comap N.subtype c) (comap N.subtype Θ)) := by
+  classical
+  -- split a sum over `G` into the sum over `N` and the sum over the complement of `N`
+  have hsplit (u : G → k) : ∑ g, u g = ∑ n : N, u n + ∑ g with g ∉ N, u g := by
+    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ N) u,
+      Finset.sum_subtype (p := (· ∈ N)) _ (by simp) u]
+  have hon : ∑ n : N, c.val n * F.val (n : G)⁻¹ = ∑ n : N, c.val n * Y.val n⁻¹ :=
+    Finset.sum_congr rfl fun n _ => by rw [← hres n⁻¹, Subgroup.coe_inv]
+  have hoff' : ∑ g with g ∉ N, c.val g * F.val g⁻¹ = ∑ g with g ∉ N, c.val g * Θ.val g⁻¹ :=
+    Finset.sum_congr rfl fun g hg => by
+      rw [hoff (x := g⁻¹) (by simpa using (Finset.mem_filter.mp hg).2)]
+  simp only [characterPairing_apply, comap_apply, Subgroup.subtype_apply, Subgroup.coe_inv]
+  rw [hsplit fun g => c.val g * F.val g⁻¹, hsplit fun g => c.val g * Θ.val g⁻¹, hon, hoff',
+    ← N.index_mul_card, Nat.cast_mul, mul_inv]
+  ring
 
 end ClassFunction
 

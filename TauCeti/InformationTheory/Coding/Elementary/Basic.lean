@@ -14,7 +14,8 @@ The repetition code consists of constant words, and the single-parity-check code
 words whose coordinate sum is zero. They are Euclidean duals. A positive-length repetition
 code has as many words as its alphabet; at length zero it has only one word.
 Over a finite field with `q` elements, the parity-check code has `q^(n - 1)` words at length `n`,
-including length zero, where the natural-number subtraction gives exponent zero.
+including length zero, where the natural-number subtraction gives exponent zero. Over any
+division ring it has dimension `n - 1`.
 
 Their weight enumerators are computed in
 `TauCeti.InformationTheory.Coding.Elementary.WeightEnumerator`.
@@ -41,7 +42,7 @@ def repetitionCode [Semiring R] : Submodule R (ι → R) :=
 @[simp]
 theorem mem_repetitionCode [Semiring R] {x : ι → R} :
     x ∈ repetitionCode R ι ↔ ∃ a, Function.const ι a = x := by
-  simp [repetitionCode, LinearMap.mem_range]
+  simp [repetitionCode]
 
 /-- The single-parity-check code is the kernel of the coordinate-sum map. -/
 def singleParityCheckCode [Semiring R] [Fintype ι] : Submodule R (ι → R) :=
@@ -52,6 +53,32 @@ def singleParityCheckCode [Semiring R] [Fintype ι] : Submodule R (ι → R) :=
 theorem mem_singleParityCheckCode [Semiring R] [Fintype ι] {x : ι → R} :
     x ∈ singleParityCheckCode R ι ↔ ∑ i, x i = 0 := by
   simp [singleParityCheckCode, LinearMap.mem_ker, LinearMap.sum_apply, LinearMap.proj_apply]
+
+variable {R ι} in
+/-- The difference of two coordinate vectors has coordinate sum zero. -/
+theorem single_sub_single_mem_singleParityCheckCode [Ring R] [Fintype ι] [DecidableEq ι]
+    (i j : ι) : (Pi.single i 1 - Pi.single j 1 : ι → R) ∈ singleParityCheckCode R ι := by
+  simp [mem_singleParityCheckCode, sum_sub_distrib]
+
+/-- With at most one coordinate, the single-parity-check code is zero. Lower priority lets
+`singleParityCheckCode_eq_top_of_isEmpty` retain the normal form for an empty index type. -/
+@[simp low]
+theorem singleParityCheckCode_eq_bot_of_subsingleton [Semiring R] [Fintype ι] [Subsingleton ι] :
+    singleParityCheckCode R ι = ⊥ := by
+  ext u
+  simp only [mem_singleParityCheckCode, Submodule.mem_bot]
+  constructor
+  · intro hu
+    ext i
+    rwa [Fintype.sum_subsingleton _ i] at hu
+  · rintro rfl
+    simp
+
+variable {R ι} in
+/-- A word in the single-parity-check code with at most one coordinate is zero. -/
+theorem eq_zero_of_mem_singleParityCheckCode [Semiring R] [Fintype ι] [Subsingleton ι]
+    {u : ι → R} (hu : u ∈ singleParityCheckCode R ι) : u = 0 := by
+  simpa only [singleParityCheckCode_eq_bot_of_subsingleton, Submodule.mem_bot] using hu
 
 /-- The dual of the repetition code is the single-parity-check code. -/
 @[simp]
@@ -79,9 +106,8 @@ theorem repetitionCode_eq_bot_of_isEmpty [Semiring R] [IsEmpty ι] : repetitionC
 /-- With no coordinates, the parity-check code is the whole word space. -/
 @[simp]
 theorem singleParityCheckCode_eq_top_of_isEmpty [Semiring R] [Fintype ι] [IsEmpty ι] :
-    singleParityCheckCode R ι = ⊤ := by
-  ext x
-  simp
+    singleParityCheckCode R ι = ⊤ :=
+  Subsingleton.elim _ _
 
 /-- A positive-length repetition code has as many words as its alphabet. -/
 @[simp↓]
@@ -101,5 +127,21 @@ theorem natCard_singleParityCheckCode [Field R] [Finite R] [Fintype ι] :
     rw [mul_pow_sub_one (ne_of_gt (Fintype.card_pos))]
     simpa only [natCard_repetitionCode, euclideanDual_repetitionCode] using
       Submodule.natCard_mul_natCard_euclideanDual (repetitionCode R ι)
+
+/-- Over a division ring, the parity-check code has dimension `n - 1` at length `n`, including at
+length zero, where the natural-number subtraction gives dimension zero. -/
+@[simp]
+theorem finrank_singleParityCheckCode [DivisionRing R] [Fintype ι] :
+    Module.finrank R (singleParityCheckCode R ι) = Fintype.card ι - 1 := by
+  cases isEmpty_or_nonempty ι with
+  | inl hι => simp [Fintype.card_eq_zero, Module.finrank_zero_of_subsingleton]
+  | inr hι =>
+    obtain ⟨i₀⟩ := hι
+    classical
+    have hs : (∑ i, LinearMap.proj i : Module.Dual R (ι → R)) ≠ 0 := fun h ↦ by
+      simpa [LinearMap.sum_apply] using LinearMap.congr_fun h (Pi.single i₀ 1)
+    have := Module.Dual.finrank_ker_add_one_of_ne_zero hs
+    rw [Module.finrank_fintype_fun_eq_card] at this
+    exact Nat.eq_sub_of_add_eq this
 
 end TauCeti

@@ -43,7 +43,11 @@ torsion of `Y` included, of the second cohomology of a product of a circle with 
 Its cross summand `H¹(Y; ℤ)` is torsion-free: if `g : M ⟶ M'` is injective, a class of
 `H²((ℝ / pℤ) × Y; M)` whose image in `H²((ℝ / pℤ) × Y; M')` is pulled back from `Y` is itself
 pulled back from `Y` (`TopCat.mem_range_singularCohomologyMap_snd_addCircle_one_add_of_injective`).
-For `ℤ → ℝ`, an integral class with a pulled-back real class is pulled back integrally.
+Conversely, every change of coefficients keeps pulled-back classes pulled back
+(`TopCat.homologyMap_linearYonedaObjMap_mem_range_singularCohomologyMap_snd_addCircle`).
+For `ℤ → ℝ`, an integral class with a pulled-back real class is pulled back integrally. For the
+same reason a class of `H²((ℝ / pℤ) × Y; ℤ)` is pulled back from `Y` as soon as one of its nonzero
+multiples is (`TopCat.zsmul_mem_range_singularCohomologyMap_snd_addCircle_iff`).
 
 **Torsion.** Since the decomposition is an additive equivalence, a class has finite order exactly
 when both slant products do (`TopCat.isOfFinAddOrder_iff_singularSlant_addCircle`,
@@ -55,7 +59,8 @@ for `n = 1` and `M = ℤ`, by the instance `TopCat.isAddTorsionFree_singularCoho
 torsion labels of `H²((ℝ / pℤ) × Y; ℤ)` are those of `H²(Y; ℤ)`. If
 `Hⁿ⁺¹(Y; M)` and `Hⁿ(Y; M)` are generated modulo torsion by `v` and `a`, then `pr₂^* v` and
 `pr₁^* θ_p ⌣ pr₂^* a` generate `Hⁿ⁺¹((ℝ / pℤ) × Y; M)` modulo torsion
-(`TopCat.exists_isOfFinAddOrder_sub_smul_add_smul_addCircle`), and they are independent modulo
+(`TopCat.exists_isOfFinAddOrder_sub_smul_add_smul_addCircle`, and for finite generating families
+`TopCat.exists_isOfFinAddOrder_sub_sum_addCircle`), and they are independent modulo
 torsion when `v` and `a` are (`TopCat.isOfFinAddOrder_smul_add_smul_addCircle_iff`).
 
 These results are the decomposition of `Sᵈ⁺¹ × Y` in
@@ -105,13 +110,20 @@ cohomology.
 * `TopCat.singularCohomologyOneAddCircleProdBasis`: for a path-connected `Y`, a basis of
   `H¹(Y; ℤ)` together with `pr₁^* θ_p` gives a basis of `H¹((ℝ / pℤ) × Y; ℤ)`.
 * `TopCat.mem_range_singularCohomologyMap_snd_addCircle_iff`: the classes pulled back from `Y`.
+* `TopCat.homologyMap_linearYonedaObjMap_mem_range_singularCohomologyMap_snd_addCircle`: a change
+  of coefficients keeps pulled-back classes pulled back, and
+  `TopCat.homologyMap_linearYonedaObjMap_mem_range_singularCohomologyMap_snd_addCircle_iff`
+  detects them when it is injective on `Hⁿ(Y; -)`.
 * `TopCat.mem_range_singularCohomologyMap_snd_addCircle_one_add_of_injective`: classes of degree
   two pulled back after an injective change of coefficients are pulled back.
+* `TopCat.zsmul_mem_range_singularCohomologyMap_snd_addCircle_iff`: when `Hⁿ(Y; M)` is
+  torsion-free, a nonzero multiple of a class is pulled back from `Y` only if the class is.
 * `TopCat.isOfFinAddOrder_iff_singularSlant_addCircle`: the classes of finite order.
 * `TopCat.isOfFinAddOrder_iff_exists_singularCohomologyMap_snd_addCircle`: when `Hⁿ(Y; M)` is
   torsion-free, as `H¹(Y; ℤ)` always is, the torsion of `Hⁿ⁺¹((ℝ / pℤ) × Y; M)` is pulled back
   from `Y`.
-* `TopCat.exists_isOfFinAddOrder_sub_smul_add_smul_addCircle`,
+* `TopCat.exists_isOfFinAddOrder_sub_sum_addCircle`,
+  `TopCat.exists_isOfFinAddOrder_sub_smul_add_smul_addCircle`,
   `TopCat.isOfFinAddOrder_smul_add_smul_addCircle_iff`: generators modulo torsion.
 * `AddCircle.singularCup_angularClass_self`: `θ_p ⌣ θ_p = 0`.
 * `TopCat.singularKronecker_singularCup_addCircle_singularHomologyCross`: the Kronecker pairing of
@@ -186,7 +198,7 @@ theorem singularCup_angularClass_self :
 
 /-- The unit circle `S¹ ⊆ ℝ²` and `ℝ / pℤ` are identified by a homeomorphism carrying the standard
 generator of `H₁(S¹; ℤ)` to the circuit class. -/
-private theorem exists_iso_sphere :
+theorem exists_iso_sphere :
     ∃ e : TopCat.sphere.{0} 1 ≅ TopCat.of (AddCircle p),
       ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ (ModuleCat.{0} ℤ))).map e.hom
         (singularHomologyTopCatSphereGenerator ℤ 0) = fundamentalClass p := by
@@ -195,8 +207,8 @@ private theorem exists_iso_sphere :
   set F : H.obj (TopCat.of (AddCircle p)) := fundamentalClass p
   let u : H.obj (TopCat.of (AddCircle p)) ≃+ ℤ := firstHomologyAddEquiv p
   have hu : u F = 1 := firstHomologyAddEquiv_fundamentalClass p
-  let e₀ : TopCat.sphere.{0} 1 ≅ TopCat.of (AddCircle p) := TauCeti.sphereOneIsoCircleUnlifted ≪≫
-    TopCat.isoOfHomeo (homeomorphCircle (Fact.out : 0 < p).ne').symm
+  let e₀ : TopCat.sphere.{0} 1 ≅ TopCat.of (AddCircle p) :=
+    (TopCat.isoOfHomeo (homeomorphSphere (Fact.out : 0 < p).ne')).symm
   -- the winding number `u (e₀ γ)` of the image of the generator divides `1`
   obtain ⟨r, hr⟩ := exists_eq_smul_singularHomologyTopCatSphereGenerator ℤ 0 (H.map e₀.inv F)
   have h1 : r * u (H.map e₀.hom γ) = 1 := by
@@ -586,6 +598,39 @@ theorem isOfFinAddOrder_iff_exists_singularCohomologyMap_snd_addCircle {n : ℕ}
       (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y) (n + 1)).hom.toAddMonoidHom
         |>.isOfFinAddOrder hb
 
+/-- **Generating families modulo torsion of `(ℝ / pℤ) × Y`**: if every class of `Hⁿ⁺¹(Y; M)`
+differs from a combination of the `v i` by an element of finite order, and every class of
+`Hⁿ(Y; M)` from a combination of the `a k`, then every class of `Hⁿ⁺¹((ℝ / pℤ) × Y; M)` differs
+from a combination of the `pr₂^* v i` and the `pr₁^* θ_p ⌣ pr₂^* a k` by an element of finite
+order, for the angular class `θ_p`. -/
+theorem exists_isOfFinAddOrder_sub_sum_addCircle {n : ℕ} {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {v : ι → Y.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M (n + 1)}
+    {a : κ → Y.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M n}
+    (hv : ∀ b, ∃ m : ι → ℤ, IsOfFinAddOrder (b - ∑ i, m i • v i))
+    (ha : ∀ c, ∃ m : κ → ℤ, IsOfFinAddOrder (c - ∑ k, m k • a k))
+    (φ : (TopCat.of (AddCircle p) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M (n + 1)) :
+    ∃ (m : ι → ℤ) (c : κ → ℤ), IsOfFinAddOrder (φ -
+      (∑ i, m i • TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ Y) (n + 1) (v i) +
+        ∑ k, c k • (TopCat.of (AddCircle p) ⊗ Y).singularCup ℤ (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv
+          (λ_ M).hom 1 n (n + 1) (add_comm 1 n)
+          (TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst _ Y) 1
+            (AddCircle.angularClass p))
+          (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ Y) n (a k)))) := by
+  obtain ⟨m, hm⟩ := hv (singularSlant ℤ M _ Y (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 0 (n + 1) (n + 1)
+    (zero_add _) (TauCeti.singularHomology₀Section (𝟙_ (ModuleCat.{0} ℤ)) (0 : AddCircle p) (1 : ℤ))
+    φ)
+  obtain ⟨c, hc⟩ := ha (singularSlant ℤ M _ Y (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 1 n (n + 1)
+    (add_comm 1 n) (AddCircle.fundamentalClass p) φ)
+  refine ⟨m, c, ?_⟩
+  -- The difference is the decomposed class with the two slant products replaced by their
+  -- differences with the two combinations.
+  have h := (isOfFinAddOrder_singularCohomologyMap_snd_add_singularCup_addCircle_iff (p := p) M Y
+    _ _).2 ⟨hm, hc⟩
+  rw [← singularCohomologyMap_snd_add_singularCup_addCircle M Y (0 : AddCircle p) φ]
+  convert h using 1
+  simp only [map_sub, map_sum, map_zsmul]
+  abel
+
 /-- **Generators modulo torsion of `(ℝ / pℤ) × Y`**: if every class of `Hⁿ⁺¹(Y; M)` differs from a
 multiple of `v` by an element of finite order, and every class of `Hⁿ(Y; M)` from a multiple of
 `a`, then every class of `Hⁿ⁺¹((ℝ / pℤ) × Y; M)` differs from a combination of `pr₂^* v` and
@@ -603,18 +648,11 @@ theorem exists_isOfFinAddOrder_sub_smul_add_smul_addCircle {n : ℕ}
           (TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst _ Y) 1
             (AddCircle.angularClass p))
           (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ Y) n a))) := by
-  obtain ⟨m, hm⟩ := hv (singularSlant ℤ M _ Y (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 0 (n + 1) (n + 1)
-    (zero_add _) (TauCeti.singularHomology₀Section (𝟙_ (ModuleCat.{0} ℤ)) (0 : AddCircle p) (1 : ℤ))
-    φ)
-  obtain ⟨c, hc⟩ := ha (singularSlant ℤ M _ Y (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 1 n (n + 1)
-    (add_comm 1 n) (AddCircle.fundamentalClass p) φ)
-  refine ⟨m, c, ?_⟩
-  -- The difference is the decomposed class with the two slant products replaced by their
-  -- differences with `m • v` and `c • a`.
-  have h := (isOfFinAddOrder_singularCohomologyMap_snd_add_singularCup_addCircle_iff (p := p) M Y
-    _ _).2 ⟨hm, hc⟩
-  rw [← singularCohomologyMap_snd_add_singularCup_addCircle M Y (0 : AddCircle p) φ]
-  simpa only [map_sub, map_zsmul, sub_add_sub_comm] using h
+  obtain ⟨m, c, h⟩ := exists_isOfFinAddOrder_sub_sum_addCircle (ι := Unit) (κ := Unit) M Y
+    (v := fun _ ↦ v) (a := fun _ ↦ a)
+    (fun b ↦ let ⟨m, hm⟩ := hv b; ⟨fun _ ↦ m, by simpa using hm⟩)
+    (fun c ↦ let ⟨m, hm⟩ := ha c; ⟨fun _ ↦ m, by simpa using hm⟩) φ
+  exact ⟨m (), c (), by simpa using h⟩
 
 /-- **Independence modulo torsion in `(ℝ / pℤ) × Y`**: if no nonzero multiple of `v ∈ Hⁿ⁺¹(Y; M)`
 or of `a ∈ Hⁿ(Y; M)` has finite order, then `m • pr₂^* v + c • (pr₁^* θ_p ⌣ pr₂^* a)` has finite
@@ -661,6 +699,40 @@ theorem mem_range_singularCohomologyMap_snd_addCircle_of_injective {n : ℕ}
     φ).symm.trans ((mem_range_singularCohomologyMap_snd_addCircle_iff M' Y _).1 hφ)
   exact (mem_range_singularCohomologyMap_snd_addCircle_iff M Y φ).2 (hg (h.trans (map_zero _).symm))
 
+/-- **Pulled-back classes of `(ℝ / pℤ) × Y` under a change of coefficients**: for every
+`g : M ⟶ M'`, if `φ ∈ Hⁿ⁺¹((ℝ / pℤ) × Y; M)` is pulled back from `Y`, then so is its image in
+`Hⁿ⁺¹((ℝ / pℤ) × Y; M')`. -/
+theorem homologyMap_linearYonedaObjMap_mem_range_singularCohomologyMap_snd_addCircle {n : ℕ}
+    {M' : ModuleCat.{0} ℤ} (g : M ⟶ M')
+    {φ : (TopCat.of (AddCircle p) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M (n + 1)}
+    (hφ : φ ∈ LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
+        (M := M) (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y) (n + 1)).hom) :
+    HomologicalComplex.homologyMap (((toSSet.obj (TopCat.of (AddCircle p) ⊗ Y)).chainComplex
+        (𝟙_ (ModuleCat.{0} ℤ))).linearYonedaObjMap ℤ g) (n + 1) φ ∈
+      LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
+        (M := M') (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y) (n + 1)).hom := by
+  -- the slant product by the circuit class commutes with the change of coefficients
+  rw [mem_range_singularCohomologyMap_snd_addCircle_iff] at hφ ⊢
+  rw [singularSlant_linearYonedaObjMap M (TopCat.of (AddCircle p)) Y (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom
+    g 1 n (n + 1) (add_comm 1 n) (AddCircle.fundamentalClass p), hφ, map_zero]
+
+/-- **Pulled-back classes of `(ℝ / pℤ) × Y` under an injective change of coefficients**: let
+`g : M ⟶ M'` induce an injective map `Hⁿ(Y; M) → Hⁿ(Y; M')`. Then `φ ∈ Hⁿ⁺¹((ℝ / pℤ) × Y; M)` is
+pulled back from `Y` if and only if its image in `Hⁿ⁺¹((ℝ / pℤ) × Y; M')` is. -/
+theorem homologyMap_linearYonedaObjMap_mem_range_singularCohomologyMap_snd_addCircle_iff
+    {n : ℕ} {M' : ModuleCat.{0} ℤ} (g : M ⟶ M')
+    (hg : Function.Injective (HomologicalComplex.homologyMap
+      (((toSSet.obj Y).chainComplex (𝟙_ (ModuleCat.{0} ℤ))).linearYonedaObjMap ℤ g) n))
+    (φ : (TopCat.of (AddCircle p) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M (n + 1)) :
+    HomologicalComplex.homologyMap (((toSSet.obj (TopCat.of (AddCircle p) ⊗ Y)).chainComplex
+        (𝟙_ (ModuleCat.{0} ℤ))).linearYonedaObjMap ℤ g) (n + 1) φ ∈
+      LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
+        (M := M') (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y) (n + 1)).hom ↔
+      φ ∈ LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
+        (M := M) (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y) (n + 1)).hom :=
+  ⟨mem_range_singularCohomologyMap_snd_addCircle_of_injective Y g hg φ,
+    homologyMap_linearYonedaObjMap_mem_range_singularCohomologyMap_snd_addCircle Y g⟩
+
 /-- **Classes of `(ℝ / pℤ) × Y` pulled back after an injective change of coefficients**: if
 `g : M ⟶ M'` is injective and the image of `φ ∈ H²((ℝ / pℤ) × Y; M)` in `H²((ℝ / pℤ) × Y; M')` is
 pulled back from `Y`, then so is `φ`. For `ℤ → ℝ`: an integral class of `H²((ℝ / ℤ)_s × Y)` whose
@@ -677,6 +749,22 @@ theorem mem_range_singularCohomologyMap_snd_addCircle_one_add_of_injective
         (M := M) (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y) (1 + 1)).hom := by
   exact mem_range_singularCohomologyMap_snd_addCircle_of_injective (n := 1) Y g
     (Y.injective_homologyMap_linearYonedaObjMap_one g hg) φ hφ
+
+variable (M) in
+/-- **Classes of `(ℝ / pℤ) × Y` with a pulled-back multiple**: if `Hⁿ(Y; M)` is torsion-free, then
+for every integer `k ≠ 0` the class `k • φ` of `Hⁿ⁺¹((ℝ / pℤ) × Y; M)` is pulled back from `Y` if
+and only if `φ` is. For `n = 1` and `M = ℤ`, `H¹(Y; ℤ)` is always torsion-free, so a class of
+`H²((ℝ / pℤ) × Y; ℤ)` is pulled back from `Y` as soon as one of its nonzero multiples is. -/
+theorem zsmul_mem_range_singularCohomologyMap_snd_addCircle_iff {n : ℕ}
+    [IsAddTorsionFree (Y.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M n)] {k : ℤ} (hk : k ≠ 0)
+    (φ : (TopCat.of (AddCircle p) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M (n + 1)) :
+    k • φ ∈ LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
+        (M := M) (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y) (n + 1)).hom ↔
+      φ ∈ LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
+        (M := M) (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y) (n + 1)).hom := by
+  rw [mem_range_singularCohomologyMap_snd_addCircle_iff,
+    mem_range_singularCohomologyMap_snd_addCircle_iff, map_zsmul,
+    IsAddTorsionFree.zsmul_eq_zero_iff_right hk]
 
 
 /-! ### Cup products and the intersection form of `(ℝ / pℤ) × Y` -/

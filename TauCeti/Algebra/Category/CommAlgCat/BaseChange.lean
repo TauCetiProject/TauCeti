@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
-public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 
 /-!
 # Base change of commutative algebras
@@ -47,6 +47,14 @@ lemma extendScalars_obj (A : CommAlgCat.{w} R) :
 lemma extendScalars_map_hom {A A' : CommAlgCat.{w} R} (f : A ⟶ A') :
     ((extendScalars R S).map f).hom = Algebra.TensorProduct.map (AlgHom.id S S) f.hom :=
   (rfl)
+
+/-- As a map of rings, the base change of `f` along `R → S` is the `R`-algebra map
+`S ⊗[R] A → S ⊗[R] A'` tensoring `f` with the identity on `S`. -/
+lemma forget₂_commRingCat_map_extendScalars_map {A A' : CommAlgCat.{w} R} (f : A ⟶ A') :
+    (forget₂ (CommAlgCat.{max v w} S) CommRingCat.{max v w}).map ((extendScalars R S).map f) =
+      CommRingCat.ofHom (Algebra.TensorProduct.map (AlgHom.id R S) f.hom).toRingHom := by
+  rw [forget₂_commRingCat_map, extendScalars_map_hom]
+  ext <;> simp
 
 /-- The Hom equivalence for extension and restriction of scalars. -/
 noncomputable def extendScalarsHomEquiv (A : CommAlgCat.{max v w} R)
@@ -104,5 +112,29 @@ lemma extendRestrictScalarsAdj_homEquiv (A : CommAlgCat.{max v w} R)
 noncomputable instance extendScalars_isLeftAdjoint :
     (extendScalars.{u, v, max v w} R S).IsLeftAdjoint :=
   (extendRestrictScalarsAdj R S).isLeftAdjoint
+
+section Self
+
+variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
+
+/-- Base change of `R` itself along `R → S` is `S`: the isomorphism `S ⊗[R] R ≅ S` of
+`S`-algebras given by `Algebra.TensorProduct.rid`. -/
+noncomputable def extendScalarsObjSelfIso :
+    (extendScalars.{u, u, u} R S).obj (of R R) ≅ of S S :=
+  isoMk (Algebra.TensorProduct.rid R S S)
+
+/-- The isomorphism `S ⊗[R] R ≅ S` sends `s ⊗ r` to `r • s`. -/
+@[simp]
+lemma extendScalarsObjSelfIso_hom_hom :
+    (extendScalarsObjSelfIso R S).hom.hom = (Algebra.TensorProduct.rid R S S).toAlgHom :=
+  (rfl)
+
+/-- The inverse of `S ⊗[R] R ≅ S` sends `s` to `s ⊗ 1`. -/
+@[simp]
+lemma extendScalarsObjSelfIso_inv_hom :
+    (extendScalarsObjSelfIso R S).inv.hom = (Algebra.TensorProduct.rid R S S).symm.toAlgHom :=
+  (rfl)
+
+end Self
 
 end CommAlgCat

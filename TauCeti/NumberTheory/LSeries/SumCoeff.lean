@@ -49,6 +49,9 @@ Probabilistic Number Theory*, Chapter II.1).
   `∫ t in Set.Ioi 1, A(⌊t⌋₊) * (1 - s * log t) * t ^ (-(s + 1))`.
 * `TauCeti.LSeries.norm_mul_integral_le_of_bound`: uniformly bounded partial sums give the
   explicit bound `C * ‖s‖ / s.re` on `Re(s) > 0`.
+* `TauCeti.LSeries.setIntegral_Ioc_norm_sum_mul_rpow_le_mul_log`: if `‖f k‖ ≤ C` for every
+  `k ≠ 0` and `1 ≤ x`, the partial-summation integrand at `s = 1` has
+  `∫_{(1, x]} ‖A(⌊t⌋₊)‖ t⁻² dt ≤ C log x`.
 * `TauCeti.LSeries.exists_differentiableOn_eq_LSeries_sub_div_of_isBigO`: if instead the partial
   sums are `κ n + O(n ^ r)` and `LSeries f` converges absolutely on `Re s > 1`, then
   `LSeries f s - κ / (s - 1)` continues holomorphically from `Re s > 1` to `Re s > r`. When
@@ -78,7 +81,8 @@ theorem differentiableOn_mul_integral_of_isBigO (f : ℕ → ℂ) {r : ℝ}
     DifferentiableOn ℂ
       (fun s : ℂ ↦ s * ∫ t in Set.Ioi (1 : ℝ), (∑ k ∈ Icc 1 ⌊t⌋₊, f k) * (t : ℂ) ^ (-(s + 1)))
       {s | r < s.re} :=
-  differentiableOn_id.mul <| differentiableOn_integral_mul_cpow_of_isBigO hO.comp_natFloor_rpow
+  differentiableOn_id.mul <|
+    differentiableOn_integral_mul_cpow_of_isBigO one_pos hO.comp_natFloor_rpow
 
 /-- If the partial sums `∑ k ∈ Icc 1 n, f k` are `O(n ^ r)`, the partial-summation integral
 converges absolutely on the half-plane `r < Re s`. -/
@@ -86,7 +90,7 @@ theorem integrableOn_sum_mul_cpow_of_isBigO (f : ℕ → ℂ) {r : ℝ}
     (hO : (fun n ↦ ∑ k ∈ Icc 1 n, f k) =O[atTop] fun n ↦ (n : ℝ) ^ r) {s : ℂ} (hs : r < s.re) :
     IntegrableOn (fun t : ℝ ↦ (∑ k ∈ Icc 1 ⌊t⌋₊, f k) * (t : ℂ) ^ (-(s + 1)))
       (Set.Ioi 1) :=
-  integrableOn_mul_cpow_of_isBigO
+  integrableOn_mul_cpow_of_isBigO one_pos
     ((locallyIntegrableOn_sum_Icc_natFloor f 1).mono_set (Set.Ici_subset_Ici.mpr zero_le_one))
     hO.comp_natFloor_rpow hs
 
@@ -97,7 +101,7 @@ theorem integrableOn_sum_mul_log_mul_cpow_of_isBigO (f : ℕ → ℂ) {r : ℝ}
     IntegrableOn
       (fun t : ℝ ↦ (∑ k ∈ Icc 1 ⌊t⌋₊, f k) * (Real.log t : ℂ) * (t : ℂ) ^ (-(s + 1)))
       (Set.Ioi 1) :=
-  integrableOn_mul_log_mul_cpow_of_isBigO
+  integrableOn_mul_log_mul_cpow_of_isBigO one_pos
     ((locallyIntegrableOn_sum_Icc_natFloor f 1).mono_set (Set.Ici_subset_Ici.mpr zero_le_one))
     hO.comp_natFloor_rpow hs
 
@@ -125,7 +129,7 @@ theorem hasDerivAt_mul_integral_of_isBigO (f : ℕ → ℂ) {r : ℝ}
       (fun z : ℂ ↦ z * ∫ t in Set.Ioi (1 : ℝ), (∑ k ∈ Icc 1 ⌊t⌋₊, f k) * (t : ℂ) ^ (-(z + 1)))
       (∫ t in Set.Ioi (1 : ℝ),
         (∑ k ∈ Icc 1 ⌊t⌋₊, f k) * (1 - s * Real.log t) * (t : ℂ) ^ (-(s + 1))) s := by
-  have hd := (hasDerivAt_id s).mul <| hasDerivAt_integral_mul_cpow_of_isBigO
+  have hd := (hasDerivAt_id s).mul <| hasDerivAt_integral_mul_cpow_of_isBigO one_pos
     ((locallyIntegrableOn_sum_Icc_natFloor f 1).mono_set (Set.Ici_subset_Ici.mpr zero_le_one))
     hO.comp_natFloor_rpow hs
   refine hd.congr_deriv ?_
@@ -145,6 +149,38 @@ theorem norm_mul_integral_le_of_bound (f : ℕ → ℂ) {C : ℝ}
   rw [Real.one_rpow, mul_one] at h
   rw [norm_mul, mul_comm C, mul_div_assoc]
   exact mul_le_mul_of_nonneg_left h (norm_nonneg _)
+
+/-- If `‖f k‖ ≤ C` for every `k ≠ 0`, the partial sums `A(n) = ∑_{k=1}^n f k` satisfy
+`‖A(⌊t⌋₊)‖ ≤ C t`, so `∫_{(1, x]} ‖A(⌊t⌋₊)‖ t⁻² dt ≤ C log x` for `1 ≤ x`. -/
+theorem setIntegral_Ioc_norm_sum_mul_rpow_le_mul_log (f : ℕ → ℂ) {C : ℝ}
+    (hf : ∀ k ≠ 0, ‖f k‖ ≤ C) {x : ℝ} (hx : 1 ≤ x) :
+    ∫ t in Set.Ioc 1 x, ‖∑ k ∈ Icc 1 ⌊t⌋₊, f k‖ * t ^ (-2 : ℝ) ≤ C * Real.log x := by
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hf 1 one_ne_zero)
+  have hinv : IntegrableOn (fun t : ℝ ↦ C * t⁻¹) (Set.Ioc 1 x) := by
+    refine Integrable.const_mul ?_ C
+    exact (continuousOn_inv₀.mono fun t (ht : t ∈ Set.Icc 1 x) ↦
+      (zero_lt_one.trans_le ht.1).ne').integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
+  calc
+    _ ≤ ∫ t in Set.Ioc 1 x, C * t⁻¹ := by
+      refine integral_mono_of_nonneg ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _
+        fun t ht ↦ mul_nonneg (norm_nonneg _) (Real.rpow_nonneg (zero_lt_one.trans ht.1).le _)))
+        hinv ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ fun t ht ↦ ?_))
+      have ht0 : 0 < t := zero_lt_one.trans ht.1
+      -- Termwise, the partial sum up to `t` has norm at most `⌊t⌋₊ C ≤ C t`.
+      have hsum : ‖∑ k ∈ Icc 1 ⌊t⌋₊, f k‖ ≤ C * t :=
+        calc
+          _ ≤ ∑ _k ∈ Icc 1 ⌊t⌋₊, C := (norm_sum_le _ _).trans
+            (sum_le_sum fun k hk ↦ hf k (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 hk).1))
+          _ ≤ C * t := by
+            simpa [mul_comm] using mul_le_mul_of_nonneg_left (Nat.floor_le ht0.le) hC
+      calc
+        _ ≤ C * t * t ^ (-2 : ℝ) := mul_le_mul_of_nonneg_right hsum (Real.rpow_nonneg ht0.le _)
+        _ = C * t⁻¹ := by
+          rw [Real.rpow_neg ht0.le, Real.rpow_two]
+          field_simp
+    _ = C * Real.log x := by
+      rw [integral_const_mul, ← intervalIntegral.integral_of_le hx,
+        integral_inv_of_pos one_pos (by linarith), div_one]
 
 /-- **Continuation of an L-series with its pole at `s = 1` removed.** If the partial sums
 `∑ k ∈ Icc 1 n, f k` are `κ n + O(n ^ r)` and `LSeries f` converges absolutely on

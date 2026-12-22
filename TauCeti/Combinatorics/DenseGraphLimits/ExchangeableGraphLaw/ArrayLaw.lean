@@ -279,7 +279,7 @@ private noncomputable def finGraphBlockAt (k n m : ℕ) (hm : k + n = m) (H : Si
 
 private theorem measurableEmbedding_finGraphBlockAt (k n m : ℕ) (hm : k + n = m) :
     MeasurableEmbedding (finGraphBlockAt k n m hm) :=
-  MeasurableEmbedding.of_injective_of_countable (measurable_of_countable _) fun H H' h =>
+  measurableEmbedding_iff_injective.2 fun H H' h =>
     SimpleGraph.adjArray_injective
       (funext fun q => by obtain ⟨p, rfl⟩ := blockToFin_surjective k n m hm q; exact congrFun h p)
 

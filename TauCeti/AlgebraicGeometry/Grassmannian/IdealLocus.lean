@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
-public import TauCeti.AlgebraicGeometry.Grassmannian.Points
+public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
+public import TauCeti.AlgebraicGeometry.Grassmannian.Congr
+public import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
-import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
+import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 
 /-!
 # Closed subschemes of the Grassmannian scheme cut out by ideals of points
@@ -26,12 +29,23 @@ satisfies the condition exactly when `f` kills `I N`. Examples are being a two-s
 Whenever the formation of `I N` commutes with base change, `I (map f N) = (I N).map f`, this file
 glues these ideals into the ideal sheaf of a closed subscheme of `G(k, M)`
 (`Module.Grassmannian.schemeIdealLocus`) and proves that it represents the points `N` with
-`I N = ⊥`.
+`I N = ⊥`. If each `I N` is finitely generated, its closed inclusion is of finite presentation
+(`Module.Grassmannian.locallyOfFinitePresentation_schemeIdealLocus_subschemeι`).
 
 Over an affine open `U` of `G(k, M)`, the inclusion `Spec Γ(G(k, M), U) ⟶ G(k, M)` classifies a
 point of the Grassmannian over `Γ(G(k, M), U)`, and the ideal of the closed subscheme over `U` is
 the ideal `I` of that point. These ideals are compatible with restriction to basic opens because
 the formation of `I` commutes with base change.
+
+These closed subschemes are compatible with base change along `Spec R' ⟶ Spec R`: for a base
+change `f : M → M'` of modules along `R → R'` (`IsBaseChange.grassmannianSchemeHom`), if the ideal
+`I'` of a point of `G(k, M')` over an `R'`-algebra `A` is the ideal `I` of its image in
+`G(k, A ⊗[R] M; A)`, then the closed subscheme cut out by `I'` is the inverse image of the one cut
+out by `I` (`IsBaseChange.comap_grassmannianSchemeHom_schemeIdealLocus`), hence its base change
+to `Spec R'` (`IsBaseChange.isPullback_grassmannianSchemeHom_schemeIdealLocus`). The tensor
+product `M' = R' ⊗[R] M` (`Module.Grassmannian.baseChangeHom`) is the special case
+`Module.Grassmannian.comap_baseChangeHom_schemeIdealLocus`. Both ideal sheaves are
+determined by their inverse images along morphisms from affine schemes, which classify points.
 
 ## Main definitions
 
@@ -39,18 +53,37 @@ the formation of `I` commutes with base change.
   `I N`.
 * `Module.Grassmannian.schemeIdealLocusHomEquiv I hI A`: the points `N` of `G(k, A ⊗[R] M; A)` with
   `I N = ⊥` are the morphisms from `Spec A` to the closed subscheme over `Spec R`.
+* `Module.Grassmannian.chartToLocus`: a morphism to a chart whose kernel contains the restricted
+  ideal factors through the closed locus.
+* `Module.Grassmannian.chartToLocusIso`: a closed immersion whose kernel equals the restricted
+  ideal identifies its source with the open of the closed locus over the chart.
+* `Module.Grassmannian.chartIsoOfAlgEquiv`: an algebra presentation of a chart quotient induces
+  an affine presentation of the corresponding open subscheme.
 
 ## Main results
 
+* `Module.Grassmannian.isOpenImmersion_chartToLocus`: if the morphism to the chart is a closed
+  immersion with kernel equal to the restricted ideal, the induced factorization is an open
+  immersion.
 * `Module.Grassmannian.comap_toSchemeHom_schemeIdealLocus`: the inverse image of the closed
   subscheme along the morphism `Spec A ⟶ G(k, M)` classifying a point `N` is the zero scheme of
   `I N`.
+* `Module.Grassmannian.comap_chartι_schemeIdealLocus_eq_ker`: the closed immersion of the
+  universal chart quotient has the pullback ideal as its kernel.
 * `Module.Grassmannian.comap_chartι_schemeIdealLocus`,
   `Module.Grassmannian.idealSheafData_le_of_comap_chartι`, and
   `Module.Grassmannian.schemeIdealLocus_le_of_le`: checking inclusions of ideal sheaves on
   `G(k, M)` via pullbacks to the standard charts.
 * `Module.Grassmannian.schemeIdealLocus_le_ker_toSchemeHom_iff`: **the universal property**; the
   morphism classifying `N` factors through the closed subscheme exactly when `I N = ⊥`.
+* `Module.Grassmannian.comap_schemeIsoOfLinearEquiv_hom_schemeIdealLocus`: transport of the
+  closed subschemes cut out by ideals of points along the isomorphism `G(k, M) ≅ G(k, M')` induced
+  by a linear equivalence.
+* `IsBaseChange.comap_grassmannianSchemeHom_schemeIdealLocus` and
+  `IsBaseChange.isPullback_grassmannianSchemeHom_schemeIdealLocus`: base change of the closed
+  subschemes cut out by ideals of points, along a base change of modules `M → M'`;
+  `Module.Grassmannian.comap_baseChangeHom_schemeIdealLocus` and
+  `Module.Grassmannian.isPullback_baseChangeHom_schemeIdealLocus` are the case `M' = R' ⊗[R] M`.
 
 ## References
 
@@ -112,6 +145,15 @@ affine open `U`, its ideal is `I` of the point over `Γ(G(k, M), U)` classifying
 noncomputable def schemeIdealLocus : (scheme R M k).IdealSheafData :=
   (toSpec R M k).idealSheafOfAffinePoints (schemePointIdeal I) (schemePointIdeal_map I hI)
 
+/-- Finitely generated point ideals cut out a closed immersion of finite presentation into
+the Grassmannian. -/
+theorem locallyOfFinitePresentation_schemeIdealLocus_subschemeι
+    (hfg : ∀ {A : Type u} [CommRing A] [Algebra R A]
+      (N : G(k, A ⊗[R] M; A)), (I N).FG) :
+    LocallyOfFinitePresentation (schemeIdealLocus I hI).subschemeι :=
+  (toSpec R M k).locallyOfFinitePresentation_idealSheafOfAffinePoints_subschemeι
+    (schemePointIdeal I) (schemePointIdeal_map I hI) (fun _ ↦ hfg _)
+
 /-- **The inverse image of the closed subscheme along a point.** For an `R`-algebra `A` and a point
 `N` of `G(k, A ⊗[R] M; A)`, the inverse image of `schemeIdealLocus I hI` along the morphism
 `Spec A ⟶ G(k, M)` classifying `N` is the zero scheme of `I N`. -/
@@ -138,6 +180,133 @@ theorem comap_chartι_schemeIdealLocus (x : Fin k → M) :
       ofIdealTop ((I (chartHomEquiv R x _ (AlgHom.id R _)).val).map
         (Scheme.ΓSpecIso (.of (ChartAlgebra R x))).inv.hom) := by
   rw [← toSchemeHom_chartHomEquiv_id x, comap_toSchemeHom_schemeIdealLocus]
+
+section ChartToLocus
+
+variable {J : (scheme R M k).IdealSheafData} {x : Fin k → M} {Z : Scheme.{u}}
+  {i : Z ⟶ Spec (.of (ChartAlgebra R x))} (h : J.comap (chartι R x) ≤ i.ker)
+
+/-- A morphism to a chart whose kernel contains the restriction of `J` factors through the
+closed locus of `J`. This applies both to a chart quotient and to a parametrization
+such as the Schubert cell in its adapted chart. -/
+noncomputable def chartToLocus : Z ⟶ J.subscheme :=
+  IsClosedImmersion.lift J.subschemeι (i ≫ chartι R x)
+    (by simpa only [ker_subschemeι, Scheme.Hom.ker_comp, le_map_iff_comap_le] using h)
+
+/-- The factorization still maps to the Grassmannian through the given chart. -/
+@[reassoc (attr := simp)]
+theorem chartToLocus_subschemeι :
+    chartToLocus h ≫ J.subschemeι = i ≫ chartι R x :=
+  IsClosedImmersion.lift_fac _ _ _
+
+variable [IsClosedImmersion i] (he : J.comap (chartι R x) = i.ker)
+
+/-- A closed immersion with the prescribed kernel presents the pullback of the locus. -/
+theorem isPullback_chartToLocus :
+    IsPullback i (chartToLocus he.le) (chartι R x) J.subschemeι := by
+  refine isPullback_of_isClosedImmersion _ _ _ _ (chartToLocus_subschemeι he.le).symm ?_
+  rw [ker_subschemeι, he]
+
+/-- The pullback of a standard chart along a closed subscheme is an open immersion. -/
+theorem isOpenImmersion_chartToLocus : IsOpenImmersion (chartToLocus he.le) :=
+  MorphismProperty.of_isPullback (isPullback_chartToLocus he) inferInstance
+
+/-- A closed immersion into a chart with the prescribed kernel identifies its source
+with the open of the closed locus lying over the chart. -/
+noncomputable def chartToLocusIso :
+    Z ≅ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).toScheme := by
+  letI := isOpenImmersion_chartToLocus he
+  exact IsOpenImmersion.isoOfRangeEq (chartToLocus he.le)
+    (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι (by
+      rw [Scheme.Opens.range_ι,
+        Scheme.preimage_opensRange_of_isPullback (isPullback_chartToLocus he),
+        Scheme.Hom.coe_opensRange])
+
+/-- The isomorphism to the open of the closed locus recovers the original factorization. -/
+@[reassoc (attr := simp)]
+theorem chartToLocusIso_hom_ι :
+    (chartToLocusIso he).hom ≫ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι =
+      chartToLocus he.le := by
+  let := isOpenImmersion_chartToLocus he
+  exact IsOpenImmersion.isoOfRangeEq_hom_fac _ _ _
+
+end ChartToLocus
+
+
+section ChartPresentation
+
+variable {J : (scheme R M k).IdealSheafData} {x : Fin k → M}
+  {K : Ideal (ChartAlgebra R x)} {A : Type u} [CommRing A] [Algebra R A]
+  (q : Spec (.of (ChartAlgebra R x ⧸ K)) ≅
+    (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).toScheme)
+  (e : (ChartAlgebra R x ⧸ K) ≃ₐ[R] A)
+
+/-- An algebra presentation of a quotient chart identifies its open subscheme with the
+spectrum of the presenting algebra. -/
+noncomputable def chartIsoOfAlgEquiv :
+    Spec (.of A) ≅ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).toScheme :=
+  Scheme.Spec.mapIso e.toRingEquiv.toCommRingCatIso.op ≪≫ q
+
+/-- If the quotient chart maps to the ambient Grassmannian by the quotient immersion,
+then its algebra presentation maps by the quotient followed by the presenting equivalence. -/
+@[reassoc]
+theorem chartIsoOfAlgEquiv_hom_ι_subschemeι
+    (hq : q.hom ≫ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫ J.subschemeι =
+      Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk K)) ≫ chartι R x) :
+    (chartIsoOfAlgEquiv q e).hom ≫ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫ J.subschemeι =
+      Spec.map (CommRingCat.ofHom (e.toRingEquiv.toRingHom.comp (Ideal.Quotient.mk K))) ≫
+        chartι R x := by
+  simp only [chartIsoOfAlgEquiv, Iso.trans_hom, Category.assoc, hq, Functor.mapIso_hom,
+    Iso.op_hom, Scheme.Spec_map, Quiver.Hom.unop_op, RingEquiv.toCommRingCatIso_hom]
+  rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, RingEquiv.toRingHom_eq_coe]
+
+/-- An algebra presentation of a quotient chart over the base remains over the base. -/
+@[reassoc]
+theorem chartIsoOfAlgEquiv_hom_ι_subschemeι_toSpec
+    (hq : q.hom ≫ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫
+      J.subschemeι ≫ toSpec R M k =
+      Spec.map (CommRingCat.ofHom (algebraMap R (ChartAlgebra R x ⧸ K)))) :
+    (chartIsoOfAlgEquiv q e).hom ≫ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫
+      J.subschemeι ≫ toSpec R M k = Spec.map (CommRingCat.ofHom (algebraMap R A)) := by
+  simp only [chartIsoOfAlgEquiv, Iso.trans_hom, Category.assoc, hq, Functor.mapIso_hom,
+    Iso.op_hom, Scheme.Spec_map, Quiver.Hom.unop_op, RingEquiv.toCommRingCatIso_hom]
+  rw [← Spec.map_comp]
+  congr 1
+  exact CommRingCat.hom_ext (RingHom.ext fun r ↦ e.commutes r)
+
+end ChartPresentation
+
+section Chart
+
+variable (x : Fin k → M)
+
+/-- The affine coordinate algebra on a standard chart of a closed locus, obtained by imposing
+the equations of the universal point of the chart. -/
+noncomputable abbrev idealLocusChartAlgebra :=
+  ChartAlgebra R x ⧸ I (chartHomEquiv R x _ (AlgHom.id R _)).val
+
+/-- The quotient homomorphism cuts out a closed subscheme of the standard chart. -/
+noncomputable def idealLocusChartToChart :
+    Spec (.of (idealLocusChartAlgebra I x)) ⟶ Spec (.of (ChartAlgebra R x)) :=
+  Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (I (chartHomEquiv R x _ (AlgHom.id R _)).val)))
+
+/-- The morphism from the closed chart to the ambient chart is the spectrum of the quotient map. -/
+theorem idealLocusChartToChart_def :
+    idealLocusChartToChart I x =
+      Spec.map (CommRingCat.ofHom
+        (Ideal.Quotient.mk (I (chartHomEquiv R x _ (AlgHom.id R _)).val))) := (rfl)
+
+instance isClosedImmersion_idealLocusChartToChart :
+    IsClosedImmersion (idealLocusChartToChart I x) :=
+  IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
+
+/-- The closed immersion of the chart quotient has ideal sheaf the pullback of the locus. -/
+theorem comap_chartι_schemeIdealLocus_eq_ker :
+    (schemeIdealLocus I hI).comap (chartι R x) = (idealLocusChartToChart I x).ker := by
+  rw [comap_chartι_schemeIdealLocus, idealLocusChartToChart_def, Scheme.Hom.ker_Spec_map]
+  simp only [CommRingCat.hom_ofHom, Ideal.mk_ker]
+
+end Chart
 
 /-- Containment of the defining ideals at the universal point of every standard chart implies
 containment of the corresponding ideal sheaves on `G(k, M)`. -/
@@ -187,7 +356,7 @@ noncomputable def schemeIdealLocusHomEquiv (A : Type u) [CommRing A] [Algebra R 
     rw [← schemeIdealLocus_le_ker_toSchemeHom_iff I hI, toSchemeHom_schemeHomEquiv_symm_apply]
     exact (ker_subschemeι _).ge.trans (Scheme.Hom.le_ker_comp _ _)⟩
   left_inv N := Subtype.ext <| toSchemeHom_injective <| by
-    simp [toSchemeHom_schemeHomEquiv_symm_apply]
+    simp
   right_inv h := Subtype.ext <| (cancel_mono (schemeIdealLocus I hI).subschemeι).1 <| by
     simp [toSchemeHom_schemeHomEquiv_symm_apply]
 
@@ -210,5 +379,132 @@ theorem toSchemeHom_schemeIdealLocusHomEquiv_symm_apply {A : Type u} [CommRing A
     toSchemeHom ((schemeIdealLocusHomEquiv I hI A).symm h).val =
       h.val ≫ (schemeIdealLocus I hI).subschemeι :=
   toSchemeHom_schemeHomEquiv_symm_apply _
+
+/-- **Transport of a closed subscheme cut out by ideals of points along a linear equivalence.**
+For `e : M ≃ₗ[R] M'` and a base-change-compatible ideal `I'` of points of `G(k, M')`, the inverse
+image along the isomorphism `G(k, M) ≅ G(k, M')` induced by `e` of the closed subscheme cut out by
+`I'` is the closed subscheme cut out by `I'` of the transported points. -/
+theorem comap_schemeIsoOfLinearEquiv_hom_schemeIdealLocus {M' : Type u} [AddCommGroup M']
+    [Module R M'] (e : M ≃ₗ[R] M')
+    (I' : ∀ {A : Type u} [CommRing A] [Algebra R A], G(k, A ⊗[R] M'; A) → Ideal A)
+    (hI' : ∀ {A B : Type u} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+      (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M'; A)), I' (map f N) = Ideal.map f (I' N)) :
+    (schemeIdealLocus I' hI').comap (schemeIsoOfLinearEquiv k e).hom =
+      schemeIdealLocus (fun {A} _ _ N ↦ I' ((e.baseChange R A M M').grassmannianCongr N))
+        (fun f N ↦ by rw [← map_grassmannianCongr_baseChange, hI']) := by
+  -- compare the pullbacks along every morphism from an affine scheme, which classifies a point
+  have key (B : CommRingCat.{u}) (a : Spec B ⟶ scheme R M k) :
+      ((schemeIdealLocus I' hI').comap (schemeIsoOfLinearEquiv k e).hom).comap a =
+        (schemeIdealLocus (fun {A} _ _ N ↦ I' ((e.baseChange R A M M').grassmannianCongr N))
+          (fun f N ↦ by rw [← map_grassmannianCongr_baseChange, hI'])).comap a := by
+    refine affinePoint_induction (R₀ := R) (fun A _ _ _ _ N ↦ ?_) a
+    rw [← comap_comp, toSchemeHom_comp_schemeIsoOfLinearEquiv_hom,
+      comap_toSchemeHom_schemeIdealLocus, comap_toSchemeHom_schemeIdealLocus]
+  exact ext_of_comap_openCover (scheme R M k).affineCover fun i ↦ key _ _
+
+end Module.Grassmannian
+
+namespace IsBaseChange
+
+open Module.Grassmannian
+
+variable {R R' : Type u} [CommRing R] [CommRing R'] [Algebra R R'] {M M' : Type u}
+  [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R' M'] [Module R M']
+  [IsScalarTower R R' M'] {f : M →ₗ[R] M'} (hf : IsBaseChange R' f) {k : ℕ}
+  (I : ∀ {A : Type u} [CommRing A] [Algebra R A], G(k, A ⊗[R] M; A) → Ideal A)
+  (hI : ∀ {A B : Type u} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    (N : G(k, A ⊗[R] M; A)), I (map f N) = Ideal.map f (I N))
+  (I' : ∀ {A : Type u} [CommRing A] [Algebra R' A], G(k, A ⊗[R'] M'; A) → Ideal A)
+  (hI' : ∀ {A B : Type u} [CommRing A] [Algebra R' A] [CommRing B] [Algebra R' B]
+    (f : A →ₐ[R'] B) (N : G(k, A ⊗[R'] M'; A)), I' (map f N) = Ideal.map f (I' N))
+
+/-- **Base change of a closed subscheme cut out by ideals of points, along a base change of
+modules.** Let `f : M → M'` be a base change along `R → R'`, `I` a base-change-compatible ideal
+of points of `G(k, M)`, and `I'` one of points of `G(k, M')`, such that `I'` of a point over an
+`R'`-algebra is `I` of its image under `IsBaseChange.grassmannianEquiv`. Then the inverse image
+of the closed subscheme cut out by `I` along `IsBaseChange.grassmannianSchemeHom` is the closed
+subscheme cut out by `I'`. -/
+theorem comap_grassmannianSchemeHom_schemeIdealLocus
+    (h : ∀ {A : Type u} [CommRing A] [Algebra R' A] [Algebra R A] [IsScalarTower R R' A]
+      (N : G(k, A ⊗[R'] M'; A)), I (hf.grassmannianEquiv A N) = I' N) :
+    (schemeIdealLocus I hI).comap (hf.grassmannianSchemeHom k) = schemeIdealLocus I' hI' := by
+  -- compare the pullbacks along every morphism from an affine scheme, which classifies a point
+  have key (B : CommRingCat.{u}) (a : Spec B ⟶ scheme R' M' k) :
+      ((schemeIdealLocus I hI).comap (hf.grassmannianSchemeHom k)).comap a =
+        (schemeIdealLocus I' hI').comap a := by
+    refine affinePoint_induction (R₀ := R) (fun A _ _ _ _ N ↦ ?_) a
+    rw [← comap_comp, toSchemeHom_comp_grassmannianSchemeHom, comap_toSchemeHom_schemeIdealLocus,
+      comap_toSchemeHom_schemeIdealLocus, h]
+  exact ext_of_comap_openCover (scheme R' M' k).affineCover fun i ↦ key _ _
+
+/-- **The closed subscheme cut out by ideals of points commutes with base change of modules.**
+Under the hypothesis of `IsBaseChange.comap_grassmannianSchemeHom_schemeIdealLocus`, the closed
+subscheme of `G(k, M')` cut out by `I'`, as a scheme over `Spec R'`, is the base change along
+`Spec R' ⟶ Spec R` of the closed subscheme of `G(k, M)` cut out by `I`, as a scheme over
+`Spec R`. -/
+theorem isPullback_grassmannianSchemeHom_schemeIdealLocus
+    (h : ∀ {A : Type u} [CommRing A] [Algebra R' A] [Algebra R A] [IsScalarTower R R' A]
+      (N : G(k, A ⊗[R'] M'; A)), I (hf.grassmannianEquiv A N) = I' N) :
+    IsPullback
+      (subschemeMap (schemeIdealLocus I' hI') (schemeIdealLocus I hI) (hf.grassmannianSchemeHom k)
+        (le_map_iff_comap_le.2
+          (hf.comap_grassmannianSchemeHom_schemeIdealLocus I hI I' hI' h).le))
+      ((schemeIdealLocus I' hI').subschemeι ≫ toSpec R' M' k)
+      ((schemeIdealLocus I hI).subschemeι ≫ toSpec R M k)
+      (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
+  -- the closed subscheme of `I'` is the inverse image of that of `I`, and inverse images of
+  -- closed subschemes along a base change are base changes
+  isPullback_subschemeMap_of_eq (hf.comap_grassmannianSchemeHom_schemeIdealLocus I hI I' hI' h).symm
+    (hf.isPullback_grassmannianSchemeHom k)
+
+end IsBaseChange
+
+namespace Module.Grassmannian
+
+section BaseChange
+
+variable {R R' : Type u} [CommRing R] [CommRing R'] [Algebra R R'] {M : Type u} [AddCommGroup M]
+  [Module R M] {k : ℕ}
+  (I : ∀ {A : Type u} [CommRing A] [Algebra R A], G(k, A ⊗[R] M; A) → Ideal A)
+  (hI : ∀ {A B : Type u} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    (N : G(k, A ⊗[R] M; A)), I (map f N) = Ideal.map f (I N))
+  (I' : ∀ {A : Type u} [CommRing A] [Algebra R' A], G(k, A ⊗[R'] (R' ⊗[R] M); A) → Ideal A)
+  (hI' : ∀ {A B : Type u} [CommRing A] [Algebra R' A] [CommRing B] [Algebra R' B]
+    (f : A →ₐ[R'] B) (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)), I' (map f N) = Ideal.map f (I' N))
+
+/-- **Base change of a closed subscheme cut out by ideals of points.** Let `I` be a
+base-change-compatible ideal of points of `G(k, M)`, and `I'` one of points of
+`G(k, R' ⊗[R] M)`, such that `I'` of a point over an `R'`-algebra is `I` of its image in
+`G(k, A ⊗[R] M; A)`. Then the inverse image of the closed subscheme cut out by `I` along
+`baseChangeHom` is the closed subscheme cut out by `I'`. -/
+theorem comap_baseChangeHom_schemeIdealLocus
+    (h : ∀ {A : Type u} [CommRing A] [Algebra R' A] [Algebra R A] [IsScalarTower R R' A]
+      (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)), I (baseChangeEquiv R' N) = I' N) :
+    (schemeIdealLocus I hI).comap (baseChangeHom R R' M k) = schemeIdealLocus I' hI' := by
+  rw [baseChangeHom_eq_grassmannianSchemeHom]
+  exact IsBaseChange.comap_grassmannianSchemeHom_schemeIdealLocus
+    (TensorProduct.isBaseChange R M R') I hI I' hI'
+    fun N ↦ by rw [← baseChangeEquiv_eq_grassmannianEquiv, h]
+
+/-- **The closed subscheme cut out by ideals of points commutes with base change.** Under the
+hypothesis of `Module.Grassmannian.comap_baseChangeHom_schemeIdealLocus`, the closed subscheme of
+`G(k, R' ⊗[R] M)` cut out by `I'`, as a scheme over `Spec R'`, is the base change along
+`Spec R' ⟶ Spec R` of the closed subscheme of `G(k, M)` cut out by `I`, as a scheme over
+`Spec R`. -/
+theorem isPullback_baseChangeHom_schemeIdealLocus
+    (h : ∀ {A : Type u} [CommRing A] [Algebra R' A] [Algebra R A] [IsScalarTower R R' A]
+      (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)), I (baseChangeEquiv R' N) = I' N) :
+    IsPullback
+      (subschemeMap (schemeIdealLocus I' hI') (schemeIdealLocus I hI) (baseChangeHom R R' M k)
+        (le_map_iff_comap_le.2 (comap_baseChangeHom_schemeIdealLocus I hI I' hI' h).le))
+      ((schemeIdealLocus I' hI').subschemeι ≫ toSpec R' (R' ⊗[R] M) k)
+      ((schemeIdealLocus I hI).subschemeι ≫ toSpec R M k)
+      (Spec.map (CommRingCat.ofHom (algebraMap R R'))) := by
+  have H := IsBaseChange.isPullback_grassmannianSchemeHom_schemeIdealLocus
+    (TensorProduct.isBaseChange R M R') I hI I' hI'
+    fun N ↦ by rw [← baseChangeEquiv_eq_grassmannianEquiv, h]
+  simpa only [← baseChangeHom_eq_grassmannianSchemeHom] using H
+
+end BaseChange
 
 end Module.Grassmannian

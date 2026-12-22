@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -107,11 +108,6 @@ private theorem affineAt_comp (c : E) (L M : E →L[ℝ] E) :
 private theorem contDiff_affineAt (c : E) (L : E →L[ℝ] E) {n : WithTop ℕ∞} :
     ContDiff ℝ n (affineAt c L) :=
   contDiff_const.add (L.contDiff.comp (contDiff_id.sub contDiff_const))
-
-private theorem hasFDerivAt_affineAt (c : E) (L : E →L[ℝ] E) (x : E) :
-    HasFDerivAt (affineAt c L) L x :=
-  ((L.hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const c)).const_add c).congr_fderiv
-    (L.comp_id)
 
 /-- The germ of `g` at `c` is the germ of a `C^n` diffeomorphism of `E` which is the identity
 outside a compact subset of any prescribed neighbourhood of `c`. -/
@@ -243,7 +239,8 @@ private theorem eventually_realizes_affineAt {n : ℕ∞} (hn : 1 ≤ n) (c : E)
   filter_upwards [closedBall_mem_nhds _ hδ] with L hL
   refine H n hn c _ (affineAt_self c L) (Eventually.of_forall fun x ↦ ⟨?_, ?_⟩)
   · exact (contDiff_affineAt c L).contDiffAt
-  · rwa [(hasFDerivAt_affineAt c L x).fderiv, ← dist_eq_norm, ← mem_closedBall]
+  · have hL' : HasFDerivAt (affineAt c L) L x := L.hasFDerivAt_const_add_comp_sub c c x
+    rwa [hL'.fderiv, ← dist_eq_norm, ← mem_closedBall]
 
 /-- Affine maps whose linear part has positive determinant are realized: along a path of such
 linear maps from the identity, realizability is locally constant. -/
@@ -311,8 +308,9 @@ theorem exists_diffeomorph_eventuallyEq_of_det_fderiv_pos {n : ℕ∞} (hn : 1 �
   have hhc : h c = c := by
     simp only [h, Function.comp_apply, hgc, affineAt_self]
   have hD : fderiv ℝ h c = ContinuousLinearMap.id ℝ E := by
-    have := (hasFDerivAt_affineAt c (eA.symm : E →L[ℝ] E) (g c)).comp c
-      (hg.self_of_nhds.differentiableAt hn').hasFDerivAt
+    have hA : HasFDerivAt (affineAt c (eA.symm : E →L[ℝ] E)) (eA.symm : E →L[ℝ] E) (g c) :=
+      (eA.symm : E →L[ℝ] E).hasFDerivAt_const_add_comp_sub c c (g c)
+    have := hA.comp c (hg.self_of_nhds.differentiableAt hn').hasFDerivAt
     rw [this.fderiv, ← heA, ContinuousLinearEquiv.coe_symm_comp_coe]
   have hh : Realizes n c h := realizes_of_fderiv_eq_id hn
     (hg.mono fun x hx ↦ (contDiff_affineAt c _).contDiffAt.comp x hx) hhc hD

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.NumberTheory.ModularForms.Bounds
 public import TauCeti.NumberTheory.Modular
+import TauCeti.NumberTheory.Modular.Orbits
 
 /-!
 # The Petersson inner product
@@ -56,6 +57,8 @@ Mathlib's invariant measure `volume : Measure ℍ` (`dx dy / y²`,
 * `UpperHalfPlane.peterssonInner_self_eq_ofReal`, `peterssonInner_self_re_nonneg`: the
   self-pairing of any function is the real integral of `‖h τ‖² (Im τ)^k`, hence nonnegative
   over any domain.
+* `UpperHalfPlane.petersson_zero_weight`: at weight `0` the integrand of `f` and `g` is
+  `g * conj f`.
 * `UpperHalfPlane.eq_zero_on_fd_of_peterssonInner_self_eq_zero`: definiteness on the
   fundamental domain, for any continuous function with integrable self-integrand.
 
@@ -236,6 +239,13 @@ theorem petersson_self_eq_ofReal (k : ℤ) (h : ℍ → ℂ) (τ : ℍ) :
   simp only [petersson, ← Complex.normSq_eq_conj_mul_self]
   push_cast
   ring
+
+/-- At weight `0` the Petersson integrand carries no power of `Im τ`: the integrand of `f` and `g`
+is `g * conj f`. -/
+theorem petersson_zero_weight (f g : ℍ → ℂ) :
+    petersson 0 f g = fun τ ↦ g τ * conj (f τ) := by
+  ext τ
+  simp [petersson, mul_comm]
 
 /-- The Petersson self-pairing of any function over any domain is the real integral of
 `‖h τ‖² (Im τ)^k`. -/
@@ -576,12 +586,8 @@ theorem peterssonInnerFd_definite_of_integrable (f : CuspForm Γ k)
   have hfdo : ∀ τ ∈ ModularGroup.fdo, f τ = 0 := fun τ hτ ↦
     eq_zero_on_fd_of_peterssonInner_self_eq_zero (ModularFormClass.continuous f)
       hint hpet (ModularGroup.fdo_subset_fd hτ)
-  set τ₀ : ℍ := ⟨⟨0, 2⟩, by norm_num⟩ with hτ₀_def
-  have hτ₀ : τ₀ ∈ ModularGroup.fdo := by
-    constructor
-    · norm_num [hτ₀_def, Complex.normSq_apply]
-    · norm_num [hτ₀_def]
-  have hev := Filter.eventually_of_mem (ModularGroup.isOpen_fdo.mem_nhds hτ₀) hfdo
+  have hev := Filter.eventually_of_mem
+    (ModularGroup.isOpen_fdo.mem_nhds TauCeti.ModularGroup.twoI_mem_fdo) hfdo
   have h := UpperHalfPlane.eq_zero_of_frequently (CuspFormClass.holo f)
     (hev.filter_mono nhdsWithin_le_nhds).frequently
   ext τ

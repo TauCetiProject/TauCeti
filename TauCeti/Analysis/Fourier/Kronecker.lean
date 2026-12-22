@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -67,7 +67,7 @@ otherwise. -/
 @[simp]
 theorem integral_mFourier (n : d → ℤ) : ∫ x, mFourier n x = if n = 0 then 1 else 0 := by
   have h := (orthonormal_iff_ite.mp orthonormal_mFourier) 0 n
-  simp only [ContinuousMap.inner_toLp, mFourier_zero, ContinuousMap.one_apply, map_one,
+  simp only [ContinuousMap.inner_toLp, mFourier_zero, one_apply, map_one,
     mul_one, eq_comm (a := (0 : d → ℤ))] at h
   rw [volume_eq_pi_haarAddCircle, ← h]
   -- Mathlib states `orthonormal_mFourier` for its file-local normalization
@@ -86,30 +86,6 @@ theorem mFourier_coe_add_mul (n : d → ℤ) (θ ν : d → ℝ) (t : ℝ) :
   simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   ring
-
-/-- The time average of `mFourier n` along a line whose velocity `ν` satisfies `⟪n, ν⟫ ≠ 0` tends
-to `0`. -/
-private theorem tendsto_average_mFourier_of_ne_zero (n : d → ℤ) (θ ν : d → ℝ)
-    (hn : ∑ i, (n i : ℝ) * ν i ≠ 0) :
-    Tendsto (fun T : ℝ ↦ T⁻¹ • ∫ t in 0..T, mFourier n (fun i ↦ ((θ i + ν i * t : ℝ) :
-      UnitAddCircle))) atTop (𝓝 0) := by
-  simp_rw [mFourier_coe_add_mul, intervalIntegral.integral_const_mul]
-  generalize ∑ i, (n i : ℝ) * ν i = c at hn ⊢
-  generalize Complex.exp (2 * π * Complex.I * ∑ i, (n i : ℂ) * θ i) = A
-  have ha : 2 * π * Complex.I * c ≠ 0 := by simp [Real.pi_ne_zero, hn]
-  have hnorm (x : ℝ) : ‖Complex.exp (2 * π * Complex.I * c * x)‖ = 1 := by
-    rw [Complex.norm_exp]
-    simp
-  refine squeeze_zero_norm' ?_ (zero_mul (‖A‖ * (2 / ‖2 * π * Complex.I * c‖)) ▸
-    tendsto_inv_atTop_zero.mul_const _)
-  filter_upwards [eventually_gt_atTop 0] with T hT
-  rw [integral_exp_mul_complex ha, norm_smul, norm_mul, norm_div,
-    Real.norm_of_nonneg (inv_nonneg.2 hT.le)]
-  gcongr
-  calc ‖Complex.exp (2 * π * Complex.I * c * T) - Complex.exp (2 * π * Complex.I * c * (0 : ℝ))‖
-      ≤ ‖Complex.exp (2 * π * Complex.I * c * T)‖ +
-        ‖Complex.exp (2 * π * Complex.I * c * (0 : ℝ))‖ := norm_sub_le _ _
-    _ = 2 := by rw [hnorm, hnorm]; norm_num
 
 /-- Weyl's theorem for the trigonometric polynomials, the span of the monomials `mFourier n`. -/
 private theorem tendsto_inv_smul_intervalIntegral_of_mem_span {ν : d → ℝ}
@@ -131,14 +107,29 @@ private theorem tendsto_inv_smul_intervalIntegral_of_mem_span {ν : d → ℝ}
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [eventually_gt_atTop 0] with T hT
       simp [mFourier_zero, hT.ne']
-    · exact tendsto_average_mFourier_of_ne_zero n θ ν fun h ↦ hn (hν n h)
+    · have hne : 2 * π * ∑ i, (n i : ℝ) * ν i ≠ 0 :=
+        mul_ne_zero (mul_ne_zero two_ne_zero Real.pi_ne_zero) fun h ↦ hn (hν n h)
+      have hlim := (TauCeti.tendsto_average_integral_cexp
+        (2 * π * ∑ i, (n i : ℝ) * ν i)).const_mul
+        (Complex.exp (2 * π * Complex.I * ∑ i, (n i : ℂ) * θ i))
+      rw [Set.indicator_of_notMem (by simpa using hne), mul_zero] at hlim
+      refine hlim.congr fun T ↦ ?_
+      have hexp : ∀ t : ℝ,
+          Complex.exp (2 * π * Complex.I * (∑ i, (n i : ℝ) * ν i : ℝ) * t) =
+            Complex.exp (↑(t * (2 * π * ∑ i, (n i : ℝ) * ν i)) * Complex.I) := fun t ↦ by
+        congr 1
+        push_cast
+        ring
+      simp_rw [mFourier_coe_add_mul, hexp, intervalIntegral.integral_const_mul, Complex.real_smul,
+        Complex.ofReal_inv]
+      ring
   | zero => simp
   | add g h _ _ hg hh =>
-    simp only [ContinuousMap.add_apply, intervalIntegral.integral_add (hint g _) (hint h _),
+    simp only [add_apply, intervalIntegral.integral_add (hint g _) (hint h _),
       integral_add (hgi g) (hgi h), smul_add]
     exact hg.add hh
   | smul c g _ hg =>
-    simp only [ContinuousMap.smul_apply, intervalIntegral.integral_smul, integral_smul]
+    simp only [smul_apply, intervalIntegral.integral_smul, integral_smul]
     exact (hg.const_smul c).congr fun T ↦ smul_comm c T⁻¹ _
 
 /-- **Weyl's equidistribution theorem for linear flows.** If the velocity `ν` is nonresonant, that
@@ -184,10 +175,10 @@ theorem tendsto_inv_smul_intervalIntegral {ν : d → ℝ}
   rw [dist_eq_norm] at hfg h3 ⊢
   have e1 : (T⁻¹ • ∫ t in 0..T, (f - g) (γ t)) =
       (T⁻¹ • ∫ t in 0..T, f (γ t)) - T⁻¹ • ∫ t in 0..T, g (γ t) := by
-    simp only [ContinuousMap.sub_apply, intervalIntegral.integral_sub (hint f T) (hint g T),
+    simp only [sub_apply, intervalIntegral.integral_sub (hint f T) (hint g T),
       smul_sub]
   have e2 : ∫ x, (f - g) x = (∫ x, f x) - ∫ x, g x := by
-    simp only [ContinuousMap.sub_apply, integral_sub (hgi f) (hgi g)]
+    simp only [sub_apply, integral_sub (hgi f) (hgi g)]
   calc ‖(T⁻¹ • ∫ t in 0..T, f (γ t)) - ∫ x, f x‖
       = ‖(T⁻¹ • ∫ t in 0..T, (f - g) (γ t)) + ((T⁻¹ • ∫ t in 0..T, g (γ t)) - ∫ x, g x) -
           ∫ x, (f - g) x‖ := by

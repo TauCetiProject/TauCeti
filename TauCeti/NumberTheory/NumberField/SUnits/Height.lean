@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Height.FiniteOrder
+public import TauCeti.NumberTheory.Height.ProjectiveTuple
 public import TauCeti.NumberTheory.Height.SInteger
 public import TauCeti.NumberTheory.NumberField.Global.Places.Height
 public import TauCeti.NumberTheory.NumberField.SUnits.LogEmbedding
@@ -44,6 +45,9 @@ of height zero is a root of unity. This is the `S`-analogue of Mathlib's
 * `TauCeti.NumberField.SUnit.logEmbedding_eq_zero_iff` and
   `TauCeti.NumberField.SUnit.logEmbedding_ker`: the kernel of the `S`-logarithmic embedding is
   the torsion subgroup of the `S`-units.
+* `TauCeti.NumberField.SUnit.absoluteLogHeightAff_eq_sum_iSup_log_normAbs`: the absolute affine
+  logarithmic height of a tuple of `S`-units as a finite sum over the places of `S` and the
+  infinite places.
 * `TauCeti.NumberField.SUnit.mul_prod_zpow_ne_zero_and_adicAbv_eq_one`: a root of unity times a
   product of integer powers of elements with absolute value `1` outside `S` is nonzero and has
   absolute value `1` outside `S`.
@@ -223,5 +227,50 @@ theorem logEmbedding_ker :
   simp
 
 end Height
+
+/-! ### The absolute affine height of a tuple of `S`-units -/
+
+section AffineHeight
+
+open GlobalNumberFields
+
+/-- Every coordinate of a tuple of `S`-units with the coordinate `1` prepended is nonzero. -/
+theorem cons_one_ne_zero {S : Set (HeightOneSpectrum (𝓞 K))} {n : ℕ} (x : Fin n → S.unit K)
+    (i : Fin (n + 1)) : Fin.cons (α := fun _ ↦ K) 1 (fun k ↦ ((x k : Kˣ) : K)) i ≠ 0 :=
+  Fin.cases one_ne_zero (fun k ↦ (x k : Kˣ).ne_zero) i
+
+variable (S : Finset (HeightOneSpectrum (𝓞 K)))
+
+/-- The absolute affine logarithmic height of a tuple of `S`-units is the sum over the places in
+`S` and the infinite places of the maximum of zero and the degree-normalized local logarithms. -/
+theorem absoluteLogHeightAff_eq_sum_iSup_log_normAbs {n : ℕ}
+    (x : Fin n → (S : Set (HeightOneSpectrum (𝓞 K))).unit K) :
+    absoluteLogHeightAff (fun i ↦ ((x i : Kˣ) : K)) = ∑ v : S ⊕ InfinitePlace K,
+      ⨆ i : Fin (n + 1), Real.log (normAbs (v.map Subtype.val id)
+        (Fin.cons (α := fun _ ↦ K) 1 (fun k ↦ ((x k : Kˣ) : K)) i)) := by
+  let y : Fin (n + 1) → K := Fin.cons 1 (fun k ↦ ((x k : Kˣ) : K))
+  have hy : ∀ i, y i ≠ 0 := cons_one_ne_zero x
+  let f (v : Place K) := ⨆ i, normalizedAbsValue v (y i)
+  have hf (v : Place K) : 0 < f v :=
+    (normalizedAbsValue_pos v (hy 0)).trans_le
+      (le_ciSup (Set.finite_range (fun i ↦ normalizedAbsValue v (y i))).bddAbove 0)
+  have hsup (v : Place K) :
+      (⨆ i, Real.log (normAbs v (y i))) = Real.log (f v) / Module.finrank ℚ K := by
+    simp_rw [normAbs_apply, Real.log_rpow (normalizedAbsValue_pos _ (hy _)), one_div_mul_eq_div]
+    symm
+    exact Finite.map_iSup_of_monotoneOn (s := Set.Ioi 0)
+      (fun _ ha _ _ hab ↦ div_le_div_of_nonneg_right (Real.log_le_log ha hab) (by positivity))
+      (fun i ↦ normalizedAbsValue_pos _ (hy i))
+  have houtside (v : HeightOneSpectrum (𝓞 K)) (hv : v ∉ S) : f (Sum.inl v) = 1 := by
+    have hone (i : Fin (n + 1)) : normalizedAbsValue (Sum.inl v) (y i) = 1 :=
+      Fin.cases (map_one _) (fun k ↦ normalizedAbsValue_inl_eq_one_of_notMem S (x k) hv) i
+    simp [f, hone]
+  rw [absoluteLogHeightAff_eq, Height.logHeight_eq_log_mulHeight,
+    mulHeight_eq_finprod_iSup_normalizedAbsValue (Function.ne_iff.mpr ⟨0, hy 0⟩),
+    finprod_eq_prod_sum_infinitePlace S f houtside,
+    Real.log_prod (fun v _ ↦ (hf (v.map Subtype.val id)).ne'), Finset.sum_div]
+  exact Finset.sum_congr rfl fun v _ ↦ (hsup (v.map Subtype.val id)).symm
+
+end AffineHeight
 
 end TauCeti.NumberField.SUnit

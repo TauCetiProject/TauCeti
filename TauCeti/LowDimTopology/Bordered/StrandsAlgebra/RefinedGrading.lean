@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Basic
-public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched
+public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched.Generators
 
 /-!
 # The refined grading of the algebra of a matching
@@ -79,6 +79,8 @@ idempotents at the two ends (`TauCeti.MatchedGradingRefinement.grading_eq_mul_gr
   cancels along every fibre of `M`.
 * `TauCeti.MatchedGradingRefinement M s₀`: grading refinement data with base set `s₀`.
 * `TauCeti.MatchedGradingRefinement.grading`: the refined grading of a strand diagram.
+* `TauCeti.MatchedGradingRefinement.compl`: the grading refinement data `s ↦ N(ψ(sᶜ))` with base
+  set `s₀ᶜ`, `N` negating the class.
 * `TauCeti.MatchedGradingRefinement.gradedPart`: the span of the diagrams of a given refined
   grading.
 
@@ -104,6 +106,8 @@ idempotents at the two ends (`TauCeti.MatchedGradingRefinement.grading_eq_mul_gr
   idempotents `I(s)` are homogeneous, products multiply gradings and the differential has degree
   `λ⁻¹`; a strand diagram lies in the part of its own refined grading only
   (`TauCeti.MatchedGradingRefinement.of_mem_gradedPart_iff`).
+* `TauCeti.MatchedGradingRefinement.matchedIdem_mul_mul_matchedIdem_mem_gradedPart`: cutting an
+  element of unrefined grading `g` down to `I(s) x I(t)` gives refined grading `ψ(s) g ψ(t)⁻¹`.
 * `TauCeti.MatchedGradingRefinement.nonempty`: grading refinement data exist.
 
 ## References
@@ -160,6 +164,27 @@ theorem pushBoundary_indicator [DecidableEq α] {M : α → β} {S : Finset α} 
   · rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun x _ h ↦ hb (mem_image.2 ⟨x, h.2, h.1⟩)),
       Nat.cast_zero]
 
+/-- `M_*` does not see a reindexing of the points: reading both the matching and the boundary
+through a bijection `e` gives the same sums over the fibres. -/
+theorem pushBoundary_comp_equiv {γ : Type*} [Fintype γ] (e : γ ≃ α) (M : α → β) (δ : α → ℤ) :
+    pushBoundary (M ∘ e) (δ ∘ e) = pushBoundary M δ := by
+  ext b
+  simp only [pushBoundary_apply, Function.comp_apply]
+  exact sum_equiv e (by simp) fun _ _ ↦ rfl
+
+/-- `M_*` can be computed along a restriction: if `M ∘ e = f ∘ M'` for injective `e` and `f`, and
+every point that `M` sends to `f b` comes from `e`, then the coefficient of `M'_*(δ ∘ e)` at `b` is
+that of `M_*(δ)` at `f b`. -/
+theorem pushBoundary_comp_apply {γ β' : Type*} [Fintype γ] [DecidableEq β'] {e : γ → α}
+    (he : e.Injective) {f : β' → β} (hf : f.Injective) {M : α → β} {M' : γ → β'}
+    (hM : ∀ x, M (e x) = f (M' x)) (δ : α → ℤ) {b : β'}
+    (hb : ∀ x, M x = f b → x ∈ Set.range e) :
+    pushBoundary M' (δ ∘ e) b = pushBoundary M δ (f b) := by
+  simp only [pushBoundary_apply, Function.comp_apply]
+  refine sum_nbij e (fun x hx ↦ by simp_all) he.injOn (fun y hy ↦ ?_) fun _ _ ↦ rfl
+  obtain ⟨x, rfl⟩ := hb y (mem_filter.1 hy).2
+  exact ⟨x, by simpa [hM, hf.eq_iff] using hy, rfl⟩
+
 /-- A boundary carried to `0` by `M_*` has total sum zero. -/
 theorem sum_eq_zero_of_pushBoundary_eq_zero {M : α → β} {δ : α → ℤ}
     (hδ : pushBoundary M δ = 0) : ∑ x, δ x = 0 := by
@@ -190,6 +215,12 @@ theorem mem_matchedSubgroup {M : α → β} {g : StrandGradingGroup α} :
 theorem lambda_mem_matchedSubgroup (M : α → β) :
     (lambda : StrandGradingGroup α) ∈ matchedSubgroup M := by
   simp [mem_matchedSubgroup]
+
+/-- Negating the class preserves `matchedSubgroup M`, since `M_*` is linear. -/
+@[simp]
+theorem negBoundary_mem_matchedSubgroup_iff {M : α → β} {g : StrandGradingGroup α} :
+    negBoundary g ∈ matchedSubgroup M ↔ g ∈ matchedSubgroup M := by
+  rw [mem_matchedSubgroup, mem_matchedSubgroup, negBoundary_boundary, map_neg, neg_eq_zero]
 
 /-! ### The group `G(Z)` -/
 
@@ -457,6 +488,47 @@ theorem grading_eq_mul_grading_mul_inv (ψ ψ' : MatchedGradingRefinement M s₀
   simp only [grading_def]
   group
 
+/-! ### Complementary refinement data -/
+
+section Compl
+
+variable [Fintype β]
+
+/-- **Grading refinement data at the complementary sets.** From grading refinement data `ψ` for
+`M` with base set `s₀`, the elements `N(ψ(sᶜ))`, where `N` negates the class
+(`TauCeti.StrandGradingGroup.negBoundary`), are grading refinement data for `M` with base set
+`s₀ᶜ`: `M_*` sends the boundary of `N(ψ(sᶜ))` to `-(sᶜ - s₀) = s - s₀ᶜ`. Together with the
+reversal `TauCeti.MatchedGradingRefinement.rev` these give the refinement data that Lipshitz,
+Ozsváth and Thurston use for the type `D` structures over `A(-Z)`, whose generators sit at the
+idempotents of the complementary sets of arcs. -/
+protected def compl (ψ : MatchedGradingRefinement M s₀) : MatchedGradingRefinement M s₀ᶜ where
+  shiftOf s := negBoundary (ψ.shift (s : Finset β)ᶜ)
+  shiftOf_mem_gPrime s := negBoundary_mem_gPrime_iff.2 (ψ.shift_mem_gPrime _)
+  pushBoundary_boundary_shiftOf s := by
+    have h : #(s : Finset β)ᶜ = #s₀ := by
+      rw [card_compl, s.property, card_compl, Nat.sub_sub_self (card_le_univ s₀)]
+    rw [negBoundary_boundary, map_neg, ψ.pushBoundary_boundary_shift h]
+    ext b
+    by_cases hb : b ∈ (s : Finset β) <;> by_cases hb₀ : b ∈ s₀ <;> simp [hb, hb₀]
+
+theorem shiftOf_compl (ψ : MatchedGradingRefinement M s₀) (s : {s : Finset β // #s = #s₀ᶜ}) :
+    ψ.compl.shiftOf s = negBoundary (ψ.shift (s : Finset β)ᶜ) :=
+  (rfl)
+
+@[simp]
+theorem shift_compl (ψ : MatchedGradingRefinement M s₀) (s : Finset β) :
+    ψ.compl.shift s = negBoundary (ψ.shift sᶜ) := by
+  by_cases h : #s = #s₀ᶜ
+  · rw [shift_of_card_eq _ h, shiftOf_compl]
+  · have h' : #sᶜ ≠ #s₀ := by
+      have := card_le_univ s
+      have := card_le_univ s₀
+      rw [card_compl] at h ⊢
+      omega
+    rw [shift_of_card_ne _ h, shift_of_card_ne _ h', map_one]
+
+end Compl
+
 /-! ### Existence of refinement data -/
 
 /-- **Grading refinement data exist** when every element of `β` is the image of a point under `M`,
@@ -560,6 +632,32 @@ theorem matchedIdem_mem_gradedPart (s : Finset β) :
   refine Submodule.sum_mem _ fun S _ ↦ ?_
   rw [idem_def, ← ψ.grading_idOn S]
   exact ψ.of_mem_gradedPart _
+
+/-- **The idempotents refine the grading.** If `x` has grading `g` for the unrefined grading, then
+`I(s) x I(t)` has refined grading `ψ(s) g ψ(t)⁻¹`: the diagrams surviving the two idempotents start
+at a set of points over `s` and end at a set of points over `t`. -/
+theorem matchedIdem_mul_mul_matchedIdem_mem_gradedPart {g : StrandGradingGroup α}
+    {x : StrandsAlgebra R α} (hx : x ∈ StrandsAlgebra.gradedPart R g) (s t : Finset β) :
+    matchedIdem R M s * x * matchedIdem R M t ∈
+      ψ.gradedPart R (ψ.shift s * g * (ψ.shift t)⁻¹) := by
+  rw [StrandsAlgebra.gradedPart_eq_span] at hx
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨φ, rfl : φ.grading = g, rfl⟩ := hx
+    rw [matchedIdem_def, matchedIdem_def, Finset.sum_mul, Finset.sum_mul_sum]
+    refine Submodule.sum_mem _ fun S hS ↦ Submodule.sum_mem _ fun T hT ↦ ?_
+    rw [idem_mul_of]
+    split_ifs with hφS
+    · rw [of_mul_idem]
+      split_ifs with hφT
+      · rw [← (mem_filter.1 hS).2.1, ← (mem_filter.1 hT).2.1, hφS, ← hφT, ← ψ.grading_def]
+        exact ψ.of_mem_gradedPart _
+      · exact zero_mem _
+    · rw [zero_mul]
+      exact zero_mem _
+  | zero => rw [mul_zero, zero_mul]; exact zero_mem _
+  | add x x' _ _ hx hx' => rw [mul_add, add_mul]; exact add_mem hx hx'
+  | smul r x _ hx => rw [mul_smul_comm, smul_mul_assoc]; exact Submodule.smul_mem _ r hx
 
 end GradedPart
 

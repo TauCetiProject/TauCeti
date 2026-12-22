@@ -9,7 +9,7 @@ public import TauCeti.ModelTheory.ModelExistence.AElementary
 public import TauCeti.ModelTheory.Infinitary.Equiv
 public import TauCeti.ModelTheory.Infinitary.LanguageMap
 public import TauCeti.ModelTheory.Infinitary.Substitution
-public import TauCeti.ModelTheory.Infinitary.SubstBounds
+public import TauCeti.ModelTheory.Infinitary.Subst.Bounds
 
 /-!
 # The Morleyization of a language by a family of infinitary formulas

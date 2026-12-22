@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
 public import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.Data.Fintype.Order
 
 /-!
-# Directed colimits of monoids and algebras
+# Directed colimits of monoids, rings and algebras
 
 Basic API for Mathlib's generic `DirectLimit G f` of a directed system of monoids or groups `G i`
-with monoid homomorphisms as transition maps, and of a directed system of `A`-algebras with
-`A`-algebra transition maps.
+with monoid homomorphisms as transition maps, of a directed system of rings with ring
+homomorphisms as transition maps, and of a directed system of `A`-algebras with `A`-algebra
+transition maps.
 
 Mathlib equips `DirectLimit G f` with its monoid and group structures and bundles the canonical
 maps from the components as linear maps and ring homomorphisms. Here they are bundled as monoid
@@ -38,6 +40,17 @@ many elements at a time pass to direct limits.
 * `TauCeti.DirectLimit.Algebra.of_comp_f`: the canonical maps into a direct limit of algebras are
   compatible with the transition maps. This is the algebra version of
   `TauCeti.Ring.DirectLimit.of_comp_f` in `TauCeti/Algebra/Colimit/Ring/Basic.lean`.
+* `TauCeti.DirectLimit.Algebra.toLinearMap_of`: the canonical maps into a direct limit of algebras
+  and into the direct limit of the underlying modules agree.
+* `TauCeti.DirectLimit.Algebra.of_eq_zero_iff`, `TauCeti.DirectLimit.Algebra.of_injective`: an
+  element of a stage vanishes in the direct limit of algebras if and only if it vanishes at a later
+  stage, and the canonical maps are injective when the transition maps are.
+* `TauCeti.DirectLimit.Algebra.exists_lift`: finitely many elements of a direct limit of algebras
+  come from a common stage.
+* `TauCeti.DirectLimit.Ring.of_comp_f`: the same compatibility for Mathlib's generic direct limit
+  of rings, with canonical maps `DirectLimit.Ring.of`.
+* `TauCeti.DirectedSystem.ringHom_self`, `TauCeti.DirectedSystem.ringHom_comp`: the axioms of a
+  directed system of ring homomorphisms, stated as equalities of ring homomorphisms.
 -/
 
 public section
@@ -126,6 +139,64 @@ maps. -/
 theorem of_comp_f {i j : ι} (hij : i ≤ j) : (of B f j).comp (f i j hij) = of B f i :=
   AlgHom.ext fun _ ↦ of_f _ _
 
+/-- The linear map underlying the canonical map into a direct limit of algebras is the canonical map
+into the direct limit of the underlying modules. The transition maps can be bundled algebra
+homomorphisms of any kind, for example bialgebra homomorphisms. -/
+theorem toLinearMap_of {T : ∀ ⦃i j : ι⦄, i ≤ j → Type*} {g : ∀ i j (h : i ≤ j), T h}
+    [∀ i j (h : i ≤ j), FunLike (T h) (B i) (B j)] [DirectedSystem B (g · · ·)]
+    [∀ i j (h : i ≤ j), AlgHomClass (T h) A (B i) (B j)] (i : ι) :
+    (of B g i).toLinearMap = _root_.DirectLimit.Module.of A ι B g i :=
+  LinearMap.ext fun x ↦ by
+    rw [AlgHom.toLinearMap_apply, of_apply, _root_.DirectLimit.Module.of_apply]
+
+/-- An element of a stage vanishes in a direct limit of algebras if and only if it vanishes at
+some later stage. -/
+theorem of_eq_zero_iff {i : ι} (x : B i) : of B f i x = 0 ↔ ∃ j, ∃ h : i ≤ j, f i j h x = 0 := by
+  rw [of_apply]
+  exact _root_.DirectLimit.exists_eq_zero ⟨i, x⟩
+
+/-- If the transition maps of a directed system of algebras are injective, then so are the
+canonical maps into its direct limit. -/
+theorem of_injective (hf : ∀ i j h, Function.Injective (f i j h)) (i : ι) :
+    Function.Injective (of B f i) := by
+  intro x y hxy
+  rw [of_apply, of_apply] at hxy
+  exact _root_.DirectLimit.mk_injective (f · · ·) hf i hxy
+
+/-- Finitely many elements of a direct limit of algebras come from a common stage. -/
+theorem exists_lift {κ : Type*} [Finite κ] (x : κ → _root_.DirectLimit B f) :
+    ∃ i, ∃ y : κ → B i, ∀ k, of B f i (y k) = x k := by
+  choose j y hy using fun k ↦ _root_.DirectLimit.exists_eq_mk _ (x k)
+  obtain ⟨i, hi⟩ := Finite.exists_le j
+  exact ⟨i, fun k ↦ f _ i (hi k) (y k), fun k ↦ by rw [of_f, of_apply, hy k]⟩
+
 end DirectLimit.Algebra
+
+section Ring
+
+variable {ι : Type*} [Preorder ι] {G : ι → Type*} [∀ i, NonAssocSemiring (G i)]
+  {f : ∀ i j, i ≤ j → G i →+* G j} [DirectedSystem G (f · · ·)]
+
+variable (f) in
+/-- The transition map of a directed system of ring homomorphisms from a stage to itself is the
+identity. -/
+theorem DirectedSystem.ringHom_self (i : ι) : f i i le_rfl = RingHom.id (G i) :=
+  RingHom.ext fun x ↦ _root_.DirectedSystem.map_self' f x
+
+/-- The transition maps of a directed system of ring homomorphisms compose. -/
+theorem DirectedSystem.ringHom_comp {i j k : ι} (hij : i ≤ j) (hjk : j ≤ k) :
+    (f j k hjk).comp (f i j hij) = f i k (hij.trans hjk) :=
+  RingHom.ext fun x ↦ _root_.DirectedSystem.map_map' f hij hjk x
+
+variable [IsDirectedOrder ι] [Nonempty ι]
+
+open _root_.DirectLimit.Ring in
+/-- The canonical maps into a direct limit of rings are compatible with the transition maps. -/
+@[simp]
+theorem DirectLimit.Ring.of_comp_f {i j : ι} (hij : i ≤ j) :
+    (of G f j).comp (f i j hij) = of G f i :=
+  RingHom.ext fun _ ↦ of_f _ _
+
+end Ring
 
 end TauCeti

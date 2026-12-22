@@ -225,7 +225,7 @@ theorem orthShapeRelabelRepEquiv_apply_coe (σ : Equiv.Perm (Fin μ.card)) (t : 
     ((orthShapeRelabelRepEquiv σ t x : (orthShapeSpace k n (relabel σ t)).toSubmodule) :
         ⨂[k]^μ.card (Fin n → k)) = permTensorAction k n μ.card σ x := by
   rw [orthShapeRelabelRepEquiv, tensorPowerReindexEquiv_apply_coe, permTensorAction_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The inverse of the relabeling isomorphism permutes the tensor factors back. -/
 @[simp]
@@ -234,7 +234,7 @@ theorem orthShapeRelabelRepEquiv_symm_apply_coe (σ : Equiv.Perm (Fin μ.card))
     (((orthShapeRelabelRepEquiv σ t).symm y : (orthShapeSpace k n t).toSubmodule) :
         ⨂[k]^μ.card (Fin n → k)) = permTensorAction k n μ.card σ⁻¹ y := by
   rw [orthShapeRelabelRepEquiv, tensorPowerReindexEquiv_symm_apply_coe, permTensorAction_apply,
-    LinearEquiv.coe_coe, PiTensorProduct.reindex_symm, Equiv.Perm.inv_def]
+    LinearEquiv.coe_toLinearMap, PiTensorProduct.reindex_symm, Equiv.Perm.inv_def]
 
 /-- The shape spaces of two tableaux of the same shape are isomorphic representations of the
 orthogonal group: up to isomorphism `E_t` depends only on the shape of `t`. -/
@@ -381,7 +381,7 @@ private theorem permTensorAction_realIsotropicPower (d : ℕ) (a b : Fin n)
     permTensorAction k n d σ (realIsotropicPower k n d a b) = realIsotropicPower k n d a b := by
   rw [realIsotropicPower, map_sum]
   refine Fintype.sum_equiv (σ.arrowCongr (Equiv.refl Bool)) _ _ fun g => ?_
-  rw [map_smul, permTensorAction_apply, LinearEquiv.coe_coe, PiTensorProduct.reindex_tprod,
+  rw [map_smul, permTensorAction_apply, LinearEquiv.coe_toLinearMap, PiTensorProduct.reindex_tprod,
     isotropicCoeff, isotropicCoeff, ← Equiv.prod_comp σ.symm fun j => bif g j then _ else _]
   simp only [Equiv.arrowCongr_apply, Equiv.coe_refl, Function.comp_apply, id_eq]
 
@@ -395,7 +395,7 @@ private theorem repr_realIsotropicPower (d : ℕ) {a b : Fin n} (hab : a ≠ b) 
         tensorPowerBasis k n d (fun j => bif g j then b else a) :=
     fun g => (tensorPowerBasis_apply k n d _).symm
   simp only [realIsotropicPower, key, map_sum, map_smul, Module.Basis.repr_self,
-    Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply]
+    sum_apply, smul_apply, Finsupp.single_apply]
   rw [Finset.sum_eq_single (fun _ => false) (fun g _ hg => ?_) (by simp)]
   · simp [isotropicCoeff, QuadraticAlgebra.re_one]
   · obtain ⟨j, hj⟩ : ∃ j, g j = true := by
@@ -403,7 +403,7 @@ private theorem repr_realIsotropicPower (d : ℕ) {a b : Fin n} (hab : a ≠ b) 
       exact hg (funext fun j => Bool.eq_false_iff.mpr fun hj => h ⟨j, hj⟩)
     have hne : (fun j => if g j = true then b else a) ≠ fun _ => a := fun h =>
       hab.symm (by simpa [hj] using congrFun h j)
-    simp [hne]
+    simp [Ne.symm hne]
 
 /-- **A one-row shape space is nonzero once `n ≥ 2`**: the real part `w` of `(e₀ + i e₁)^{⊗d}` is
 harmonic and symmetric, so the symmetrizer sends it to `d! • w`, and the coefficient of `e₀^{⊗d}`

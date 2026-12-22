@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.HochschildCohomology.Matrix
+public import TauCeti.RingTheory.HochschildCohomology.Matrix.Basic
 public import TauCeti.RingTheory.CyclicCohomology.PeriodicCohomology
 import Mathlib.Algebra.FiveLemma
 import TauCeti.Algebra.Algebra.NatCast
@@ -496,7 +496,7 @@ variable (ι) in
 /-- **Matrix Morita invariance of cyclic cohomology** over a `ℚ`-algebra `R`. -/
 theorem bijective_matrixExtension (n : ℕ) :
     Function.Bijective (matrixExtension (R := R) (A := A) M ι n) :=
-  bijective_matrixExtension_of_isUnit ι n fun q _ ↦ isUnit_natCast_add_one q
+  bijective_matrixExtension_of_isUnit ι n fun q _ ↦ isUnit_natCast_add_one ℚ q
 variable (M ι) in
 /-- **Matrix Morita equivalence on cyclic cohomology** over a `ℚ`-algebra `R`. -/
 noncomputable def matrixExtensionEquiv (n : ℕ) :

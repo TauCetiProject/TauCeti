@@ -21,11 +21,16 @@ which is a homeomorphism onto an open subset of the Hausdorff space `B × F`.
 The main application is to tangent bundles: the tangent bundle of a Hausdorff manifold is
 Hausdorff, which is what uniqueness of integral curves of vector fields on the tangent bundle,
 such as the geodesic spray, requires.
+
+Uniqueness of limits in the Hausdorff model fiber also separates sections at a point: two sections
+whose bundled maps are continuous at a non-isolated point `z` and which agree on a punctured
+neighbourhood of `z` agree at `z` (`Bundle.apply_eq_of_eventually_nhdsNE`).
 -/
 
 public section
 
 open Bundle
+open scoped Topology
 
 namespace TauCeti.FiberBundle
 
@@ -48,3 +53,25 @@ instance t2Space_totalSpace [T2Space B] [T2Space F] : T2Space (TotalSpace F E) :
     exact (hproj.tendsto x).disjoint (disjoint_nhds_nhds.2 h) (hproj.tendsto y)
 
 end TauCeti.FiberBundle
+
+/-- Two sections of a fiber bundle whose bundled maps are continuous at a non-isolated point `z`
+and which agree on a punctured neighbourhood of `z` agree at `z`: read both in the trivialization
+at `z`, where they are continuous functions with the same limit along `𝓝[≠] z`. -/
+theorem Bundle.apply_eq_of_eventually_nhdsNE {B F : Type*} [TopologicalSpace B]
+    [TopologicalSpace F] [T2Space F] {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, TopologicalSpace (V x)] [FiberBundle F V] {s t : Π x, V x} {z : B}
+    [(𝓝[≠] z).NeBot] (hs : ContinuousAt (fun y ↦ TotalSpace.mk' F y (s y)) z)
+    (ht : ContinuousAt (fun y ↦ TotalSpace.mk' F y (t y)) z)
+    (h : ∀ᶠ y in 𝓝[≠] z, s y = t y) : s z = t z := by
+  have : ∀ w, Nonempty (V w) := fun w ↦ ⟨s w⟩
+  have hz := mem_baseSet_trivializationAt F V z
+  have heq : (fun y ↦ (trivializationAt F V z ⟨y, s y⟩).2) =ᶠ[𝓝[≠] z]
+      fun y ↦ (trivializationAt F V z ⟨y, t y⟩).2 :=
+    h.mono fun y hy ↦ by dsimp only; rw [hy]
+  have key := tendsto_nhds_unique
+    ((((FiberBundle.continuousAt_totalSpace F _).1 hs).2.tendsto.mono_left
+      nhdsWithin_le_nhds).congr' heq)
+    (((FiberBundle.continuousAt_totalSpace F _).1 ht).2.tendsto.mono_left nhdsWithin_le_nhds)
+  dsimp only at key
+  rw [← (trivializationAt F V z).symm_apply_apply_mk hz (s z), key,
+    (trivializationAt F V z).symm_apply_apply_mk hz]

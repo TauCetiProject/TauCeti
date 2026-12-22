@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.DeltaRing.Basic
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The `δ`-structure on an adic completion
@@ -20,6 +21,9 @@ passes to the inverse limit: the `I`-adic completion `AdicCompletion I A` carrie
 for which the canonical map `A → AdicCompletion I A` is a map of `δ`-rings. No finiteness
 hypothesis on `I` is needed for the construction. When `I` is finitely generated this is the only
 `δ`-structure on the completion compatible with the canonical map.
+
+A ring endomorphism of the `p`-adic completion of any commutative ring `R` is a Frobenius lift if
+and only if it lifts the `p`-th power map modulo `p` on the image of `R`.
 
 Nothing here assumes that `p` is prime, that `A` is `p`-torsion free, or that `A` is `I`-adically
 separated.
@@ -37,6 +41,8 @@ separated.
   (`TauCeti.DeltaRing.delta_adicCompletion_algebraMap`).
 * `TauCeti.DeltaRing.eq_adicCompletion`: for finitely generated `I`, every `δ`-structure on the
   completion compatible with the canonical map is `TauCeti.DeltaRing.adicCompletion`.
+* `TauCeti.DeltaRing.isFrobeniusLift_adicCompletion_iff`: being a Frobenius lift of the `p`-adic
+  completion of a ring can be checked on the ring.
 
 ## References
 
@@ -62,8 +68,7 @@ prismatic cohomology*, Lemma 2.17). The loss of one power is sharp: in `ℤ` wit
 theorem delta_mem_pow_of_mem_pow_succ (hp : (p : A) ∈ I) {n : ℕ} {x : A}
     (hx : x ∈ I ^ (n + 1)) : delta p x ∈ I ^ n := by
   rcases eq_or_ne p 0 with rfl | hp0
-  · -- For `p = 0` the product rule applied to `x * 0` gives `δ x = 0`.
-    rw [show delta 0 x = 0 by simpa using (delta_mul (p := 0) x 0).symm]
+  · rw [delta_eq_zero_of_p_eq_zero rfl]
     exact zero_mem _
   induction n generalizing x with
   | zero => simp
@@ -212,12 +217,34 @@ theorem eq_adicCompletion (fg : I.FG) (hp : (p : A) ∈ I) (d : DeltaRing p (Adi
   -- The continuity of `d` makes `d.delta x` congruent to `δ a` modulo the `n`-th power of `I`.
   let := d
   have hd' := delta_sub_delta_mem_pow hp' (n := n) (by rwa [← Ideal.map_pow])
-  rw [hd, ← Ideal.map_pow, ← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, map_sub, sub_eq_zero]
-    at hd'
-  rw [← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, map_sub, sub_eq_zero] at ha
+  rw [hd, ← Ideal.map_pow, ← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, RingHom.coe_coe, map_sub,
+    sub_eq_zero] at hd'
+  rw [← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero] at ha
   simp [hd', ha]
 
 end Completion
+
+section FrobeniusLift
+
+variable {R : Type*} [CommRing R]
+
+/-- A ring endomorphism of the `p`-adic completion of `R` is a Frobenius lift if and only if it
+lifts the `p`-th power map modulo `p` on the image of `R`. -/
+theorem isFrobeniusLift_adicCompletion_iff
+    {φ : AdicCompletion (Ideal.span {(p : R)}) R →+* AdicCompletion (Ideal.span {(p : R)}) R} :
+    IsFrobeniusLift p φ ↔ ∀ x : R, (p : AdicCompletion (Ideal.span {(p : R)}) R) ∣
+      φ (algebraMap R _ x) - algebraMap R _ x ^ p := by
+  refine ⟨fun h x ↦ h.dvd_sub_pow _, fun h ↦ ⟨fun x ↦ ?_⟩⟩
+  -- `x` is congruent modulo `p` to the image of some `r : R`.
+  obtain ⟨r, hr⟩ := exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton _) 1 x
+  rw [pow_one, Ideal.map_span_natCast, Ideal.mem_span_singleton] at hr
+  have h₁ : (p : AdicCompletion (Ideal.span {(p : R)}) R) ∣ φ x - φ (algebraMap R _ r) := by
+    simpa using map_dvd φ hr
+  have h₂ := hr.trans (sub_dvd_pow_sub_pow x (algebraMap R _ r) p)
+  convert dvd_sub (dvd_add h₁ (h r)) h₂ using 1
+  ring
+
+end FrobeniusLift
 
 end DeltaRing
 

@@ -271,7 +271,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The normal space of a map `f : M → V` into a real inner product space at `x`: the orthogonal
 complement in `V` of the range of the differential of `f` at `x`. It realizes the quotient normal
-space `TauCeti.SmoothEmbedding.NormalSpace` as a subspace of `V`, using the inner product. -/
+space `Manifold.IsImmersion.NormalSpace` as a subspace of `V`, using the inner product. -/
 @[expose] noncomputable def normalSubspace (f : M → V) (x : M) : Submodule ℝ V :=
   (mfderiv I 𝓘(ℝ, V) f x : E →L[ℝ] V).rangeᗮ
 
@@ -284,9 +284,15 @@ theorem orthogonal_range_mvfderiv_eq_normalSubspace (f : M → V) (x : M) :
     simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe]
     refine ⟨?_, ?_⟩
     · rintro ⟨v, rfl⟩
-      exact ⟨tangentSpaceCastModel I x v, by rw [mvfderiv_apply_eq_mfderiv_apply]; rfl⟩
+      -- `tangentSpaceCastModel` is the identity of the model space, so `rfl` closes the goal
+      exact ⟨tangentSpaceCastModel I x v, by
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+        rfl⟩
     · rintro ⟨v, rfl⟩
-      exact ⟨(tangentSpaceCastModel I x).symm v, by rw [mvfderiv_apply_eq_mfderiv_apply]; rfl⟩
+      -- likewise for the inverse of `tangentSpaceCastModel`
+      exact ⟨(tangentSpaceCastModel I x).symm v, by
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+        rfl⟩
   rw [normalSubspace, hr]
 
 /-- The normal vectors along `f : M → V` of length less than `ε`, as a subset of `M × V`. -/

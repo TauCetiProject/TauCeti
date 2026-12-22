@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.Support
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.MeasureTheory.Measure.SmallPartition
 
 /-!
 # Continuity sets, null-boundary thickenings and finite partitions
@@ -41,9 +43,23 @@ portmanteau API and is useful when localizing locally finite measures.
 * `MeasureTheory.ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto` — along a weakly
   convergent family of probability measures, the mass outside some ball about a basepoint is
   eventually at most any prescribed `ε > 0`.
+* `MeasureTheory.ProbabilityMeasure.lowerSemicontinuous_apply_of_isOpen` — the mass of an open set
+  is a lower semicontinuous function of a probability measure in the weak topology.
 * `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support` — along a
   weakly convergent family of probability measures, every neighbourhood of a point of the support
   of the limit eventually has positive mass.
+* `MeasureTheory.ProbabilityMeasure.measure_compl_eq_zero_of_tendsto` — if a weakly convergent
+  family of probability measures is eventually carried by a closed set, so is its limit.
+* `MeasureTheory.ProbabilityMeasure.tendsto_nhdsWithin_closure_of_eventually_compl_eq_zero` — weak
+  convergence of probability measures eventually carried by `K` yields convergence within the
+  closed set of probability measures carried by `closure K`.
+* `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_tendsto_integral_contDiff_hasCompactSupport`
+  — on a finite-dimensional real normed space, smooth compactly supported test functions determine
+  weak convergence of probability measures.
+* `ProbabilityMeasure.tendsto_integral_sub_integral_of_forall_contDiff_hasCompactSupport` — on a
+  real normed space, if the integrals of two families of probability measures against every smooth
+  compactly supported function become asymptotically equal, so do their integrals against every
+  continuous compactly supported function.
 -/
 
 public section
@@ -131,9 +147,7 @@ theorem exists_partition_null_frontier_small_last (μ : Measure X) [IsFiniteMeas
     ?_⟩
   · rw [iUnion_disjointed, eq_univ_iff_forall]
     exact fun x ↦ mem_iUnion.2 ⟨Fin.last N, by simp [hf]⟩
-  · refine disjointedRec (p := fun t ↦ μ (frontier t) = 0) (fun t j ht ↦ ?_) (hff i)
-    rw [Set.sdiff_eq]
-    exact null_frontier_inter ht (by rw [frontier_compl]; exact hff j)
+  · exact TauCeti.null_frontier_disjointed hff i
   · have hiN : (i : ℕ) < N := by simpa using Fin.val_lt_last hi
     refine ⟨u i, (disjointed_subset f i).trans ?_⟩
     simp only [hf, hiN, ite_true]
@@ -188,15 +202,15 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableS
 /-- The mass of the closed region at distance at least `n` from a basepoint tends to `0` as `n`
 tends to infinity. -/
 theorem tendsto_measure_nndist_ge_atTop (μ : Measure X) [IsFiniteMeasure μ] (x : X) :
-    Tendsto (fun n : ℕ ↦ μ {y | (n : ℝ≥0) ≤ nndist x y}) atTop (𝓝 0) := by
+    Tendsto (fun n : ℕ ↦ μ {y | (n : ℝ≥0) ≤ nnDist x y}) atTop (𝓝 0) := by
   have := tendsto_measure_iInter_atTop (μ := μ)
-    (s := fun n : ℕ ↦ {y | (n : ℝ≥0) ≤ nndist x y})
+    (s := fun n : ℕ ↦ {y | (n : ℝ≥0) ≤ nnDist x y})
     (fun n ↦ (isClosed_le continuous_const
-      (continuous_const.nndist continuous_id)).measurableSet.nullMeasurableSet)
+      (continuous_const.nnDist continuous_id)).measurableSet.nullMeasurableSet)
     (fun m n hmn y hy ↦ (Nat.cast_le.2 hmn).trans hy) ⟨0, measure_ne_top _ _⟩
-  have hempty : (⋂ n : ℕ, {y | (n : ℝ≥0) ≤ nndist x y}) = ∅ := by
+  have hempty : (⋂ n : ℕ, {y | (n : ℝ≥0) ≤ nnDist x y}) = ∅ := by
     refine eq_empty_iff_forall_notMem.2 fun y hy ↦ ?_
-    obtain ⟨n, hn⟩ := exists_nat_gt (nndist x y)
+    obtain ⟨n, hn⟩ := exists_nat_gt (nnDist x y)
     exact (not_le.2 hn) (mem_iInter.1 hy n)
   simpa [hempty, Function.comp_def] using this
 
@@ -212,9 +226,9 @@ of probability measures, for every `ε > 0` there is a radius `R` such that even
 outside the ball of radius `R` about a basepoint is at most `ε`. -/
 theorem exists_measure_nndist_ge_le_of_tendsto (h : Tendsto μs L (𝓝 μ)) (x : X) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
-    ∃ R : ℝ≥0, ∀ᶠ i in L, (μs i : Measure X) {y | R ≤ nndist x y} ≤ ε := by
-  have hS (r : ℝ≥0) : IsClosed {y | r ≤ nndist x y} :=
-    isClosed_le continuous_const (continuous_const.nndist continuous_id)
+    ∃ R : ℝ≥0, ∀ᶠ i in L, (μs i : Measure X) {y | R ≤ nnDist x y} ≤ ε := by
+  have hS (r : ℝ≥0) : IsClosed {y | r ≤ nnDist x y} :=
+    isClosed_le continuous_const (continuous_const.nnDist continuous_id)
   obtain ⟨n, hn⟩ := ((Measure.tendsto_measure_nndist_ge_atTop (μ : Measure X) x).eventually
     (gt_mem_nhds hε)).exists
   refine ⟨n, ?_⟩
@@ -253,11 +267,66 @@ theorem tendsto_of_forall_tendsto_integral_contDiff_hasCompactSupport
       integral_le_measure (fun x _ ↦ (h01 (mem_range_self x)).2) fun x hx ↦
         (Function.notMem_support.mp (fun hs ↦ hx (hsub (subset_tsupport f hs)))).le)
 
+/-- Smooth compactly supported test functions control vague convergence of differences: if the
+integrals of `μs i` and `νs i` against every smooth compactly supported function become
+asymptotically equal, then so do their integrals against every continuous compactly supported
+function. No tightness is needed. -/
+theorem tendsto_integral_sub_integral_of_forall_contDiff_hasCompactSupport
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] {ι : Type*} {l : Filter ι}
+    {μs νs : ι → ProbabilityMeasure E}
+    (h : ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+      Tendsto (fun i ↦ ∫ x, f x ∂(μs i : Measure E) - ∫ x, f x ∂(νs i : Measure E)) l (𝓝 0))
+    {f : E → ℝ} (hf : Continuous f) (hc : HasCompactSupport f) :
+    Tendsto (fun i ↦ ∫ x, f x ∂(μs i : Measure E) - ∫ x, f x ∂(νs i : Measure E)) l (𝓝 0) := by
+  -- On an infinite-dimensional space a continuous compactly supported function vanishes.
+  rcases hc.eq_zero_or_finiteDimensional ℝ hf with rfl | hE
+  · simpa using tendsto_const_nhds
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  -- A smooth compactly supported `g` with `|g - f| < ε / 4` everywhere.
+  obtain ⟨u, K, hK, -, hu, hlim⟩ :=
+    (contDiff_zero.2 hf).exists_contDiff_hasCompactSupport_tendstoUniformly_iteratedFDeriv hc
+      isOpen_univ (subset_univ _)
+  obtain ⟨n, hn⟩ := (Metric.tendstoUniformly_iff.1 (hlim 0 le_rfl) (ε / 4) (by positivity)).exists
+  let g := u n
+  have hg : ContDiff ℝ ∞ g := (hu n).1
+  have hgc : HasCompactSupport g := hK.of_isClosed_subset (isClosed_tsupport _) (hu n).2
+  have hgf (x : E) : dist (g x) (f x) < ε / 4 := by
+    simpa only [iteratedFDeriv_zero_eq_comp, Function.comp_apply, LinearIsometryEquiv.dist_map,
+      dist_comm (f x)] using hn x
+  have hclose (σ : ProbabilityMeasure E) :
+      |∫ x, f x ∂(σ : Measure E) - ∫ x, g x ∂(σ : Measure E)| ≤ ε / 4 := by
+    rw [← integral_sub (hf.integrable_of_hasCompactSupport hc)
+      (hg.continuous.integrable_of_hasCompactSupport hgc), ← Real.norm_eq_abs]
+    refine (norm_integral_le_of_norm_le_const (C := ε / 4) (.of_forall fun x ↦ ?_)).trans ?_
+    · rw [← dist_eq_norm, dist_comm]
+      exact (hgf x).le
+    · simp
+  filter_upwards [Metric.tendsto_nhds.1 (h g hg hgc) (ε / 4) (by positivity)] with i hi
+  rw [Real.dist_eq, sub_zero] at hi ⊢
+  calc |∫ x, f x ∂(μs i : Measure E) - ∫ x, f x ∂(νs i : Measure E)|
+      = |(∫ x, g x ∂(μs i : Measure E) - ∫ x, g x ∂(νs i : Measure E)) +
+          (∫ x, f x ∂(μs i : Measure E) - ∫ x, g x ∂(μs i : Measure E)) -
+          (∫ x, f x ∂(νs i : Measure E) - ∫ x, g x ∂(νs i : Measure E))| := by
+        congr 1
+        ring
+    _ ≤ ε / 4 + ε / 4 + ε / 4 := (abs_sub _ _).trans
+        (add_le_add ((abs_add_le _ _).trans (add_le_add hi.le (hclose _))) (hclose _))
+    _ < ε := by linarith
+
 section Support
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] [TopologicalSpace Ω] [OpensMeasurableSpace Ω]
   [HasOuterApproxClosed Ω] {L : Filter ι} {μs : ι → ProbabilityMeasure Ω}
   {μ : ProbabilityMeasure Ω}
+
+/-- The mass of an open set is a lower semicontinuous function of a probability measure in the
+topology of weak convergence: this is the open-set half of the portmanteau theorem. In particular
+the probability measures giving positive mass to an open set form an open set. -/
+theorem lowerSemicontinuous_apply_of_isOpen {G : Set Ω} (hG : IsOpen G) :
+    LowerSemicontinuous fun ν : ProbabilityMeasure Ω ↦ (ν : Measure Ω) G :=
+  lowerSemicontinuous_iff_le_liminf.2 fun _ ↦ le_liminf_measure_open_of_tendsto tendsto_id hG
 
 /-- Along a weakly convergent family of probability measures, every neighbourhood of a point of
 the support of the limit eventually has positive mass. -/
@@ -269,6 +338,27 @@ theorem eventually_measure_pos_of_tendsto_of_mem_support (h : Tendsto μs L (�
   filter_upwards [eventually_lt_of_lt_liminf
     (hpos.trans_le (le_liminf_measure_open_of_tendsto h hV))] with i hi
   exact hi.trans_le (measure_mono hVU)
+
+/-- If a weakly convergent filter of probability measures is eventually carried by a closed set `K`,
+then the limit measure is also carried by `K`. -/
+theorem measure_compl_eq_zero_of_tendsto [L.NeBot] {K : Set Ω} (hK : IsClosed K)
+    (hμs : ∀ᶠ i in L, (μs i : Measure Ω) Kᶜ = 0) (hlim : Tendsto μs L (𝓝 μ)) :
+    (μ : Measure Ω) Kᶜ = 0 := by
+  have hli : liminf (fun i ↦ (μs i : Measure Ω) Kᶜ) L = 0 :=
+    ((tendsto_const_nhds (x := (0 : ℝ≥0∞))).congr' (hμs.mono fun _ hi ↦ hi.symm)).liminf_eq
+  exact nonpos_iff_eq_zero.mp
+    ((le_liminf_measure_open_of_tendsto hlim hK.isOpen_compl).trans_eq hli)
+
+/-- Weak convergence of probability measures eventually carried by `K` yields convergence within
+the closed set of probability measures carried by `closure K`. -/
+theorem tendsto_nhdsWithin_closure_of_eventually_compl_eq_zero [L.NeBot] {K : Set Ω}
+    (hμs : ∀ᶠ i in L, (μs i : Measure Ω) Kᶜ = 0) (hlim : Tendsto μs L (𝓝 μ)) :
+    (μ : Measure Ω) (closure K)ᶜ = 0 ∧
+      Tendsto μs L (𝓝[{ν : ProbabilityMeasure Ω | (ν : Measure Ω) (closure K)ᶜ = 0}] μ) := by
+  have hμs_cl : ∀ᶠ i in L, (μs i : Measure Ω) (closure K)ᶜ = 0 :=
+    hμs.mono fun i hi ↦ measure_mono_null (compl_subset_compl.mpr subset_closure) hi
+  exact ⟨measure_compl_eq_zero_of_tendsto isClosed_closure hμs_cl hlim,
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hlim hμs_cl⟩
 
 end Support
 

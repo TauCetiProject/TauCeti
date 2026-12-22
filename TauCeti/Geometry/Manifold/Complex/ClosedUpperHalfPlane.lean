@@ -11,14 +11,19 @@ public import TauCeti.Geometry.Manifold.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Boundary.Model
 public import TauCeti.Analysis.Convex.Cone.StrictInward
 public import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
+import TauCeti.Analysis.Complex.ReImTopology
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
 # The closed upper half-plane as a model with corners
 
-`ClosedUpperHalfPlane` is the subtype of complex numbers with nonnegative imaginary part.
+`ClosedUpperHalfPlane` is the subtype of complex numbers with nonnegative imaginary part. Being a
+closed subset of `ℂ`, it is locally compact (`ClosedUpperHalfPlane.instLocallyCompactSpace`).
 `closedUpperHalfPlaneModel` is its real model with corners in `ℂ`. Its manifold interior is the
 open upper half-plane, and its manifold boundary is the real axis. The inverse of the model
 retracts the lower half-plane onto the real axis; it is only a model inverse on the model range.
+Read in `ℂ`, it is a `1`-Lipschitz retraction of the plane onto the closed upper half-plane
+(`TauCeti.lipschitzWith_coe_closedUpperHalfPlaneModel_symm`).
 
 `ClosedUpperHalfPlane.upperHalfPlaneChart` is the inclusion of the open upper half-plane into `ℂ`,
 as an open partial homeomorphism. A chart change that is `C^n` up to the boundary, read in `ℂ`
@@ -41,6 +46,12 @@ The explicit constructor `ClosedUpperHalfPlane.euclideanHalfSpaceChartedSpace` t
 bordered atlas to the native real half-space model. Its preferred chart law fixes the chosen
 structure for boundary constructions. The strict inward cone at the real axis has positive
 imaginary component; the native boundary parametrization has range `Complex.imCLM.ker`.
+
+The inclusion of the closed upper half-plane into `ℂ` is smooth
+(`ClosedUpperHalfPlane.contMDiff_coe`), the interior in `ℂ` of a subset of the closed upper
+half-plane has positive imaginary part (`interior_subset_setOf_im_pos`), and off the real axis the
+inverse of a chart of a `C^n` maximal atlas, `n ≠ 0`, is differentiable
+(`ClosedUpperHalfPlane.mdifferentiableAt_extend_symm_of_im_pos`).
 
 -/
 
@@ -66,6 +77,10 @@ theorem coe_ofReal (s : ℝ) : (ofReal s : ℂ) = s := by rw [ofReal]
 
 /-- The imaginary coordinate of every point of the closed upper half-plane is nonnegative. -/
 theorem im_nonneg (z : ClosedUpperHalfPlane) : 0 ≤ (z : ℂ).im := z.property
+
+/-- The closed upper half-plane is locally compact, being a closed subset of `ℂ`. -/
+instance instLocallyCompactSpace : LocallyCompactSpace ClosedUpperHalfPlane :=
+  (isClosed_le continuous_const Complex.continuous_im).locallyCompactSpace
 
 end ClosedUpperHalfPlane
 
@@ -115,6 +130,28 @@ theorem coe_closedUpperHalfPlaneModel_symm_of_im_nonneg {z : ℂ} (hz : 0 ≤ z.
     (closedUpperHalfPlaneModel.symm z : ℂ) = z := by
   rw [closedUpperHalfPlaneModel_symm_apply, max_eq_left hz, re_add_im]
 
+/-- The model inverse keeps the real part. -/
+@[simp]
+theorem closedUpperHalfPlaneModel_symm_re (z : ℂ) :
+    (closedUpperHalfPlaneModel.symm z : ℂ).re = z.re := by
+  simp [closedUpperHalfPlaneModel_symm_apply]
+
+/-- The model inverse clamps the imaginary part at zero. -/
+@[simp]
+theorem closedUpperHalfPlaneModel_symm_im (z : ℂ) :
+    (closedUpperHalfPlaneModel.symm z : ℂ).im = max z.im 0 := by
+  simp [closedUpperHalfPlaneModel_symm_apply]
+
+/-- The model inverse, read in `ℂ`, is a `1`-Lipschitz retraction of the plane onto the closed
+upper half-plane. -/
+theorem lipschitzWith_coe_closedUpperHalfPlaneModel_symm :
+    LipschitzWith 1 fun z : ℂ ↦ (closedUpperHalfPlaneModel.symm z : ℂ) :=
+  LipschitzWith.of_dist_le_mul fun z z' ↦ by
+    rw [NNReal.coe_one, one_mul, dist_eq_re_im, dist_eq_re_im, closedUpperHalfPlaneModel_symm_re,
+      closedUpperHalfPlaneModel_symm_re, closedUpperHalfPlaneModel_symm_im,
+      closedUpperHalfPlaneModel_symm_im]
+    exact Real.sqrt_le_sqrt (add_le_add_right (sq_le_sq.2 (abs_max_sub_max_le_abs _ _ _)) _)
+
 /-- The model inverse is a left inverse of the inclusion. -/
 @[simp]
 theorem closedUpperHalfPlaneModel_symm_coe (z : ClosedUpperHalfPlane) :
@@ -135,6 +172,33 @@ theorem range_closedUpperHalfPlaneModel :
   rw [h]
   exact Subtype.range_coe_subtype
 
+/-- The interior in `ℂ` of a subset of the closed upper half-plane consists of points of positive
+imaginary part. -/
+theorem interior_subset_setOf_im_pos {t : Set ℂ} (ht : t ⊆ range closedUpperHalfPlaneModel) :
+    interior t ⊆ {z : ℂ | 0 < z.im} := by
+  have h := interior_mono ht
+  rwa [range_closedUpperHalfPlaneModel, Complex.interior_setOfPred_le_im] at h
+
+/-- Off the real axis, the inverse of a chart of the `C^n` maximal atlas of a manifold modelled on
+the closed upper half-plane, `n ≠ 0`, is differentiable. -/
+theorem ClosedUpperHalfPlane.mdifferentiableAt_extend_symm_of_im_pos {M : Type*}
+    [TopologicalSpace M] [ChartedSpace ClosedUpperHalfPlane M] {n : ℕ∞ω} (hn : n ≠ 0)
+    {φ : OpenPartialHomeomorph M ClosedUpperHalfPlane}
+    (hφ : φ ∈ IsManifold.maximalAtlas closedUpperHalfPlaneModel n M) {z : ℂ}
+    (hz : z ∈ (φ.extend closedUpperHalfPlaneModel).target) (hzim : 0 < z.im) :
+    MDifferentiableAt 𝓘(ℝ, ℂ) closedUpperHalfPlaneModel
+      (φ.extend closedUpperHalfPlaneModel).symm z := by
+  refine φ.mdifferentiableAt_extend_symm_of_mem_interior hn hφ ?_
+  rw [OpenPartialHomeomorph.extend_target] at hz ⊢
+  rw [range_closedUpperHalfPlaneModel, interior_inter_setOf_im_nonneg
+    (φ.open_target.preimage closedUpperHalfPlaneModel.continuous_symm)]
+  exact ⟨hz.1, hzim⟩
+
+/-- The inclusion of the closed upper half-plane into `ℂ` is smooth up to the boundary. -/
+theorem ClosedUpperHalfPlane.contMDiff_coe {n : ℕ∞ω} :
+    ContMDiff closedUpperHalfPlaneModel 𝓘(ℝ, ℂ) n ((↑) : ClosedUpperHalfPlane → ℂ) :=
+  funext closedUpperHalfPlaneModel_apply ▸ closedUpperHalfPlaneModel.contMDiff
+
 /-- The part of the extended target of a chart into the closed upper half-plane lying over an
 open set is relatively open in the closed upper half-plane: it is `Ω ∩ {z | 0 ≤ z.im}` for an
 open `Ω ⊆ ℂ`. -/
@@ -154,8 +218,17 @@ theorem _root_.OpenPartialHomeomorph.exists_isOpen_extend_target_inter_preimage 
     range_closedUpperHalfPlaneModel, mem_inter_iff, mem_preimage, mem_ofPred_eq]
   tauto
 
+/-- The part of the target of the extended chart at `x` of a manifold modelled on the closed upper
+half-plane lying over an open set is relatively open in the closed upper half-plane: it is
+`Ω ∩ {z | 0 ≤ z.im}` for an open `Ω ⊆ ℂ`. This is
+`OpenPartialHomeomorph.exists_isOpen_extend_target_inter_preimage` for the chart at `x`. -/
+theorem exists_isOpen_extChartAt_target_inter_preimage {M : Type*} [TopologicalSpace M]
+    [ChartedSpace ClosedUpperHalfPlane M] (x : M) {W : Set M} (hW : IsOpen W) :
+    ∃ Ω : Set ℂ, IsOpen Ω ∧ (extChartAt closedUpperHalfPlaneModel x).target ∩
+      (extChartAt closedUpperHalfPlaneModel x).symm ⁻¹' W = Ω ∩ {z | 0 ≤ z.im} :=
+  (chartAt ClosedUpperHalfPlane x).exists_isOpen_extend_target_inter_preimage hW
+
 /-- The manifold interior of the model consists exactly of points with positive imaginary part. -/
-@[simp]
 theorem closedUpperHalfPlaneModel_isInteriorPoint_iff (z : ClosedUpperHalfPlane) :
     closedUpperHalfPlaneModel.IsInteriorPoint z ↔ 0 < (z : ℂ).im := by
   simp [ModelWithCorners.IsInteriorPoint, mfld_simps]

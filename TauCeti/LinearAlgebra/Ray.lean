@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Ray
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Order.Preorder.Finite
+import Mathlib.RingTheory.SimpleRing.DivisionRing
 import TauCeti.Algebra.GroupWithZero.Action.Basic
 
 /-!
@@ -29,10 +30,12 @@ Tensor products of vectors on the same rays lie on the same ray (`SameRay.tmul`)
 Negating a ray twice gives it back (`Module.Ray.neg_neg`), in a form that `rw` and `simp` find on
 orientations. Scaling a ray by a unit commutes with negating it (`Module.Ray.units_smul_neg`),
 complementing Mathlib's `Module.Ray.neg_units_smul`, and with transporting it along a linear
-equivalence (`Module.Ray.map_units_smul`). The sign comparing two signed copies `(-1) ^ m • x` and
-`(-1) ^ n • x` of a ray is `(-1) ^ m * (-1) ^ n` (`Module.Ray.ite_neg_one_pow_smul_eq`,
-`Module.Ray.ite_neg_one_pow_smul_eq_self`). Over a linearly ordered ring, any map of rays
-commuting with negation also commutes with scaling by units (`Module.Ray.units_smul_of_map_neg`).
+equivalence (`Module.Ray.map_units_smul`). Transporting a ray along a composite of linear
+equivalences is transporting it along each in turn (`Module.Ray.map_trans`). The sign comparing
+two signed copies `(-1) ^ m • x` and `(-1) ^ n • x` of a ray is `(-1) ^ m * (-1) ^ n`
+(`Module.Ray.ite_neg_one_pow_smul_eq`, `Module.Ray.ite_neg_one_pow_smul_eq_self`). Over a
+linearly ordered ring, any map of rays commuting with negation also commutes with scaling by units
+(`Module.Ray.units_smul_of_map_neg`).
 Over a linearly ordered field, the chosen vector of a ray is a positive multiple of any nonzero
 vector representing it (`Module.Ray.exists_pos_someVector_eq_smul`), and that of `-x` a positive
 multiple of minus that of `x` (`Module.Ray.exists_pos_someVector_neg_eq_smul`).
@@ -73,6 +76,14 @@ theorem Module.Ray.map_units_smul {N : Type*} [AddCommMonoid N] [Module R N] (f 
   induction v using Module.Ray.ind with | h v hv =>
     simp only [smul_rayOfNeZero, Module.Ray.map_apply, Units.smul_def, map_smul]
 
+/-- Transporting a ray along a composite of linear equivalences is transporting it along each in
+turn. -/
+@[simp]
+theorem Module.Ray.map_trans {N P : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid P]
+    [Module R P] (e₁ : M ≃ₗ[R] N) (e₂ : N ≃ₗ[R] P) (v : Module.Ray R M) :
+    Module.Ray.map (e₁.trans e₂) v = Module.Ray.map e₂ (Module.Ray.map e₁ v) := by
+  induction v using Module.Ray.ind with | h v hv => rfl
+
 /-- **Tensor products of vectors on the same rays lie on the same ray.** -/
 theorem SameRay.tmul {N : Type*} [AddCommMonoid N] [Module R N] {x₀ : M} {y y₀ : N}
     (hx : SameRay R x x₀) (hy : SameRay R y y₀) : SameRay R (x ⊗ₜ[R] y) (x₀ ⊗ₜ y₀) := by
@@ -86,6 +97,32 @@ theorem SameRay.tmul {N : Type*} [AddCommMonoid N] [Module R N] {x₀ : M} {y y�
     rw [← TensorProduct.smul_tmul_smul, h, h', TensorProduct.smul_tmul_smul]⟩)
 
 end Semiring
+
+section Semilinear
+
+/-- A semilinear map over ordered commutative semirings whose scalar homomorphism preserves strict
+positivity preserves the same-ray relation. -/
+theorem SameRay.mapSemilinear_of_pos {R R' M N : Type*} [CommSemiring R] [PartialOrder R]
+    [IsStrictOrderedRing R] [CommSemiring R'] [PartialOrder R'] [IsStrictOrderedRing R']
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R' N] {σ : R →+* R'} {x y : M}
+    (h : SameRay R x y) (g : M →ₛₗ[σ] N) (hσ : ∀ r : R, 0 < r → 0 < σ r) :
+    SameRay R' (g x) (g y) := by
+  rcases h with rfl | rfl | ⟨r₁, r₂, hr₁, hr₂, heq⟩
+  · simp
+  · simp
+  · exact Or.inr (Or.inr ⟨σ r₁, σ r₂, hσ r₁ hr₁, hσ r₂ hr₂,
+      by rw [← map_smulₛₗ, ← map_smulₛₗ, heq]⟩)
+
+/-- A semilinear map from a partially ordered field to a strictly ordered semiring along a monotone
+ring homomorphism preserves the same-ray relation. -/
+theorem SameRay.mapSemilinear {R R' M N : Type*} [Field R] [PartialOrder R] [IsStrictOrderedRing R]
+    [AddCommMonoid M] [Module R M] [CommSemiring R'] [PartialOrder R'] [IsStrictOrderedRing R']
+    [AddCommMonoid N] [Module R' N] {σ : R →+* R'} {x y : M} (h : SameRay R x y) (g : M →ₛₗ[σ] N)
+    (hσ : Monotone σ) : SameRay R' (g x) (g y) :=
+  h.mapSemilinear_of_pos g fun _ hr ↦ by
+    simpa only [map_zero] using hσ.strictMono_of_injective σ.injective hr
+
+end Semilinear
 
 section Partition
 

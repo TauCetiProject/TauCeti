@@ -52,9 +52,13 @@ and is not proved here; neither is the remaining bigon case of a domain made of 
 
 * `TauCeti.HeegaardRegionSystem.IsNice`: every region containing no basepoint is a bigon or a
   square.
+* `TauCeti.HeegaardRegionSystem.IsNiceAwayFrom`: every region other than a given one containing
+  no basepoint is a bigon or a square.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.isNice_iff_isNiceAwayFrom`: a diagram is nice exactly when it is
+  nice away from a region that contains a basepoint or is a bigon or a square.
 * `TauCeti.HeegaardRegionSystem.IsNice.eulerMeasure_nonneg`: in a nice diagram, a nonnegative
   domain avoiding the basepoints has nonnegative Euler measure.
 * `TauCeti.HeegaardRegionSystem.IsNice.hammingDist_le_two_mul_maslovIndex`: in a nice diagram,
@@ -70,6 +74,9 @@ and is not proved here; neither is the remaining bigon case of a domain made of 
   a weakly admissible nice diagram, such a domain of index one moves exactly one or two points.
 * `TauCeti.HeegaardRegionSystem.IsNice.eq_zero_of_maslovIndex_nonpos`: in a weakly admissible
   nice diagram, such a domain of index at most zero is zero.
+* `TauCeti.HeegaardRegionSystem.IsNice.setOf_maslovIndex_eq_zero_self` and
+  `TauCeti.HeegaardRegionSystem.IsNice.setOf_maslovIndex_eq_zero_of_ne`: so the only such domain
+  of index zero is the zero domain from a generator to itself.
 * `TauCeti.HeegaardRegionSystem.IsNice.eulerMeasure_eq`: in a nice diagram, the Euler measure of
   a domain avoiding the basepoints is half its multiplicity on the bigons.
 * `TauCeti.HeegaardRegionSystem.IsNice.eulerMeasure_eq_zero_iff`: such a nonnegative domain has
@@ -124,6 +131,35 @@ variable {χ : Region → ℤ}
 theorem isNice_iff : H.IsNice χ ↔
     ∀ r, (∀ z, H.basepoint z ≠ r) → χ r = 1 ∧ (H.cornerCount r = 2 ∨ H.cornerCount r = 4) :=
   Iff.rfl
+
+variable (H) in
+/-- A pointed Heegaard diagram, with region Euler characteristics `χ`, is *nice away from* the
+region `r₀` when every region other than `r₀` containing no basepoint is a bigon or a square.
+When the finger of a nice isotopy is pushed across one `β`-arc after another, the intermediate
+diagrams are nice away from the region the tip of the finger has just entered, which has gained two
+corners; a diagram nice away from a region is nice exactly when that region contains a basepoint or
+is a bigon or a square (`TauCeti.HeegaardRegionSystem.isNice_iff_isNiceAwayFrom`). -/
+def IsNiceAwayFrom (χ : Region → ℤ) (r₀ : Region) : Prop :=
+  ∀ r, r ≠ r₀ → (∀ z, H.basepoint z ≠ r) → χ r = 1 ∧ (H.cornerCount r = 2 ∨ H.cornerCount r = 4)
+
+/-- Unfolding `TauCeti.HeegaardRegionSystem.IsNiceAwayFrom`. -/
+theorem isNiceAwayFrom_iff {r₀ : Region} : H.IsNiceAwayFrom χ r₀ ↔
+    ∀ r, r ≠ r₀ → (∀ z, H.basepoint z ≠ r) →
+      χ r = 1 ∧ (H.cornerCount r = 2 ∨ H.cornerCount r = 4) :=
+  Iff.rfl
+
+/-- A nice diagram is nice away from every region. -/
+theorem IsNice.isNiceAwayFrom (h : H.IsNice χ) (r₀ : Region) : H.IsNiceAwayFrom χ r₀ :=
+  fun r _ hr => h r hr
+
+/-- A diagram is nice exactly when it is nice away from a region `r₀` and `r₀` contains a
+basepoint or is a bigon or a square. -/
+theorem isNice_iff_isNiceAwayFrom (r₀ : Region) : H.IsNice χ ↔ H.IsNiceAwayFrom χ r₀ ∧
+    ((∀ z, H.basepoint z ≠ r₀) → χ r₀ = 1 ∧ (H.cornerCount r₀ = 2 ∨ H.cornerCount r₀ = 4)) := by
+  refine ⟨fun h => ⟨h.isNiceAwayFrom r₀, h r₀⟩, fun ⟨h, h₀⟩ r hr => ?_⟩
+  obtain rfl | hne := eq_or_ne r r₀
+  · exact h₀ hr
+  · exact h r hne hr
 
 variable [Fintype Region]
 
@@ -201,6 +237,25 @@ theorem IsNice.eq_zero_of_maslovIndex_nonpos (h : H.IsNice χ) (hW : H.WeaklyAdm
     (hμ : H.maslovIndex χ x y D ≤ 0) : D = 0 := by
   obtain rfl := h.eq_of_maslovIndex_nonpos hD hD0 hz hμ
   exact weaklyAdmissible_iff.mp hW D (isDomainBetween_self_iff.mp ⟨hD, hz⟩) hD0
+
+/-- In a weakly admissible nice diagram the only nonnegative domain of Maslov index zero from a
+generator to itself avoiding the basepoints is the zero domain. -/
+theorem IsNice.setOf_maslovIndex_eq_zero_self (h : H.IsNice χ) (hW : H.WeaklyAdmissible)
+    (x : H.Generator) :
+    {E | H.IsDomainBetween x x E ∧ (∀ z, E (H.basepoint z) = 0) ∧ 0 ≤ E ∧
+      H.maslovIndex χ x x E = 0} = {0} := by
+  ext E
+  refine ⟨fun ⟨hD, hz, hD0, hμ⟩ => h.eq_zero_of_maslovIndex_nonpos hW hD hD0 hz hμ.le, ?_⟩
+  rintro rfl
+  exact ⟨isDomainBetween_zero x, fun _ => rfl, le_rfl, map_zero _⟩
+
+/-- In a nice diagram there is no nonnegative domain of Maslov index zero between distinct
+generators avoiding the basepoints. -/
+theorem IsNice.setOf_maslovIndex_eq_zero_of_ne (h : H.IsNice χ) (hxy : x ≠ y) :
+    {E | H.IsDomainBetween x y E ∧ (∀ z, E (H.basepoint z) = 0) ∧ 0 ≤ E ∧
+      H.maslovIndex χ x y E = 0} = ∅ :=
+  Set.eq_empty_of_forall_notMem fun _ ⟨hD, hz, hD0, hμ⟩ =>
+    hxy (h.eq_of_maslovIndex_nonpos hD hD0 hz hμ.le)
 
 /-- In a weakly admissible nice diagram, a nonnegative domain from `x` to `y` avoiding the
 basepoints with Maslov index one moves the points of `x` on exactly one `α`-curve, as a bigon

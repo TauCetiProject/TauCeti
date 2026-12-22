@@ -39,6 +39,12 @@ theorem evalAlgebraMapRingHom_apply (t : R) (p : S[X]) :
     evalAlgebraMapRingHom S t p = p.eval (algebraMap R S t) :=
   eval₂_id
 
+variable {S} in
+/-- Evaluation at `algebraMap R S t` sends the monomial `a X ^ n` to `t ^ n • a`. -/
+theorem evalAlgebraMapRingHom_monomial (t : R) (n : ℕ) (a : S) :
+    evalAlgebraMapRingHom S t (monomial n a) = t ^ n • a := by
+  rw [evalAlgebraMapRingHom_apply, eval_monomial, ← map_pow, ← Algebra.commutes, ← Algebra.smul_def]
+
 /-- Evaluating a polynomial at the image of a scalar `t` combines its coefficients with the powers
 of `t`. -/
 theorem eval_algebraMap_eq_sum_range (p : S[X]) (t : R) :

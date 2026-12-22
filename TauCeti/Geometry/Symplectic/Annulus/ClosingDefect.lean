@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Data.Fin.Tuple.Take
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Logic.Equiv.Prod
 
 /-!
@@ -57,10 +59,19 @@ with every factor (`TauCeti.stripClosingDefect_add`), and it is jointly `C^m` in
 position and the inputs when every `X_k` is (`TauCeti.contDiffOn_stripClosingDefect`). None of the
 statements needs the factors to preserve area.
 
+The positions `x_0, …, x_(n-1)` of a broken orbit form a configuration indexed by `ℤ/n`
+(`TauCeti.stripBrokenOrbitConfig F n x y`). When the broken orbit closes up, they satisfy the chain
+equations `X_k(x_k, y_k) = x_(k+1)` for every `k ∈ ℤ/n`, including the closing step
+(`TauCeti.fst_apply_stripBrokenOrbitConfig`). Conversely, a configuration `q` with momenta `y`,
+`X_k(q_k, y_k) = q_(k+1)` for every `k`, is the configuration of the broken orbit starting at `q_0`
+with these momenta (`TauCeti.stripBrokenOrbitConfig_eq_of_forall_fst_apply_eq`), which closes up
+(`TauCeti.stripClosingDefect_eq_zero_of_forall_fst_apply_eq`).
+
 ## Main definitions
 
 * `TauCeti.stripBrokenOrbitEnd F n x y`: the last position of the broken orbit.
 * `TauCeti.stripClosingDefect F n x y`: the closing defect `x_n - x_0`.
+* `TauCeti.stripBrokenOrbitConfig F n x y`: the positions of the broken orbit as a configuration.
 
 ## Main results
 
@@ -76,6 +87,9 @@ statements needs the factors to preserve area.
   upper faces of the cube of positive inputs.
 * `TauCeti.stripClosingDefect_add`: invariance under deck translations.
 * `TauCeti.contDiffOn_stripClosingDefect`: joint smoothness.
+* `TauCeti.fst_apply_stripBrokenOrbitConfig`,
+  `TauCeti.stripBrokenOrbitConfig_eq_of_forall_fst_apply_eq`: the positions of a closing broken
+  orbit satisfy the chain equations, and every solution of the chain equations arises this way.
 * `TauCeti.stripClosingDefect_affineShear_shear`: the defect `u - (6 v + 1) / 8` of the chain of
   the affine shear `(x, y) ↦ (x - (6 y + 1) / 8, y)` followed by the shear `(x, y) ↦ (x + y, y)`,
   whose composite is `(x, y) ↦ (x + (2 y - 1) / 8, y)`.
@@ -396,6 +410,111 @@ theorem contDiffOn_stripClosingDefect {m : WithTop ℕ∞}
     ContDiffOn ℝ m (fun p : ℝ × (Fin n → ℝ) ↦ stripClosingDefect F n p.1 p.2)
       (univ ×ˢ univ.pi fun _ ↦ J) :=
   (contDiffOn_stripBrokenOrbitEnd hF).sub contDiffOn_fst
+
+/-! ### The positions of a broken orbit -/
+
+section Config
+
+variable [NeZero n]
+
+variable (F n) in
+/-- The positions `x_0, …, x_(n-1)` of the broken orbit of the chain `F 0, …, F (n - 1)` starting
+at `x` with incoming momenta `y`, as a configuration indexed by `ℤ/n`: its value at `k` is the
+position `x_k` after the first `k` steps. -/
+def stripBrokenOrbitConfig (x : ℝ) (y : Fin n → ℝ) : ZMod n → ℝ :=
+  fun k ↦ stripBrokenOrbitEnd F k.val x (Fin.take k.val (ZMod.val_lt k).le y)
+
+omit [NeZero n] in
+/-- Taking the first `m` momenta only depends on `m`. -/
+private theorem stripBrokenOrbitEnd_take_congr {x : ℝ} {y : Fin n → ℝ} {m m' : ℕ} (h : m = m')
+    (hm : m ≤ n) (hm' : m' ≤ n) :
+    stripBrokenOrbitEnd F m x (Fin.take m hm y) = stripBrokenOrbitEnd F m' x (Fin.take m' hm' y) :=
+  by subst h; rfl
+
+omit [NeZero n] in
+/-- One more step of a broken orbit. -/
+private theorem stripBrokenOrbitEnd_take_succ {x : ℝ} {y : Fin n → ℝ} {k : ℕ} (hk : k < n) :
+    stripBrokenOrbitEnd F (k + 1) x (Fin.take (k + 1) hk y) =
+      (F k (stripBrokenOrbitEnd F k x (Fin.take k hk.le y), y ⟨k, hk⟩)).1 := by
+  rw [stripBrokenOrbitEnd_succ, Fin.take_succ_eq_snoc, Fin.init_snoc, Fin.snoc_last]
+
+/-- The position `x_k`, `k < n`, of a broken orbit is the end of its first `k` steps. -/
+theorem stripBrokenOrbitConfig_natCast {x : ℝ} {y : Fin n → ℝ} {k : ℕ} (hk : k < n) :
+    stripBrokenOrbitConfig F n x y k = stripBrokenOrbitEnd F k x (Fin.take k hk.le y) :=
+  stripBrokenOrbitEnd_take_congr (ZMod.val_cast_of_lt hk) _ _
+
+/-- A broken orbit starts at its starting position. -/
+@[simp]
+theorem stripBrokenOrbitConfig_zero (x : ℝ) (y : Fin n → ℝ) :
+    stripBrokenOrbitConfig F n x y 0 = x := by
+  simpa using stripBrokenOrbitConfig_natCast (F := F) (x := x) (y := y) (k := 0) n.pos_of_neZero
+
+/-- **The chain equations of a closing broken orbit.** If the broken orbit starting at `x` with
+momenta `y` closes up, its positions satisfy `X_k(x_k, y_k) = x_(k+1)` for every `k ∈ ℤ/n`,
+including the closing step `X_(n-1)(x_(n-1), y_(n-1)) = x_0`. -/
+theorem fst_apply_stripBrokenOrbitConfig {x : ℝ} {y : Fin n → ℝ}
+    (h₀ : stripClosingDefect F n x y = 0) (k : Fin n) :
+    (F k (stripBrokenOrbitConfig F n x y k, y k)).1 = stripBrokenOrbitConfig F n x y (k + 1) := by
+  rw [stripBrokenOrbitConfig_natCast k.isLt, ← stripBrokenOrbitEnd_take_succ k.isLt]
+  rcases (Nat.succ_le_of_lt k.isLt).lt_or_eq with hlt | heq
+  · rw [← Nat.cast_succ, stripBrokenOrbitConfig_natCast hlt]
+  · rw [← Nat.cast_succ, heq, ZMod.natCast_self, stripBrokenOrbitConfig_zero,
+      stripBrokenOrbitEnd_take_congr heq _ le_rfl, Fin.take_eq_self, ← sub_eq_zero]
+    rwa [stripClosingDefect_def] at h₀
+
+omit [NeZero n] in
+/-- The positions of the broken orbit of the momenta of a configuration are its positions. -/
+private theorem stripBrokenOrbitEnd_take_eq_of_forall_fst_apply_eq {q : ZMod n → ℝ}
+    {y : ZMod n → ℝ} (hy : ∀ k : ZMod n, (F k.val (q k, y k)).1 = q (k + 1)) :
+    ∀ k (hk : k ≤ n), stripBrokenOrbitEnd F k (q 0) (Fin.take k hk fun k ↦ y k) = q k
+  | 0, _ => by simp
+  | k + 1, hk => by
+    rw [stripBrokenOrbitEnd_take_succ hk,
+      stripBrokenOrbitEnd_take_eq_of_forall_fst_apply_eq hy k (Nat.le_of_succ_le hk),
+      Nat.cast_succ, ← hy, ZMod.val_cast_of_lt hk]
+
+/-- **Block configurations are broken orbits.** If `y : ℤ/n → ℝ` are momenta of the configuration
+`q`, `X_k(q_k, y_k) = q_(k+1)` for every `k`, then `q` is the configuration of the broken orbit
+starting at `q_0` with these momenta. -/
+theorem stripBrokenOrbitConfig_eq_of_forall_fst_apply_eq {q : ZMod n → ℝ} {y : ZMod n → ℝ}
+    (hy : ∀ k : ZMod n, (F k.val (q k, y k)).1 = q (k + 1)) :
+    stripBrokenOrbitConfig F n (q 0) (fun k ↦ y k) = q := by
+  funext k
+  rw [← ZMod.natCast_zmod_val k, stripBrokenOrbitConfig_natCast (ZMod.val_lt k),
+    stripBrokenOrbitEnd_take_eq_of_forall_fst_apply_eq hy _ (ZMod.val_lt k).le]
+
+omit [NeZero n] in
+/-- The broken orbit of the momenta of a configuration closes up. -/
+theorem stripClosingDefect_eq_zero_of_forall_fst_apply_eq {q : ZMod n → ℝ} {y : ZMod n → ℝ}
+    (hy : ∀ k : ZMod n, (F k.val (q k, y k)).1 = q (k + 1)) :
+    stripClosingDefect F n (q 0) (fun k ↦ y k) = 0 := by
+  rw [stripClosingDefect_def, ← Fin.take_eq_self (fun k : Fin n ↦ y k),
+    stripBrokenOrbitEnd_take_eq_of_forall_fst_apply_eq hy n le_rfl, ZMod.natCast_self, sub_self]
+
+/-- **Deck translations of broken orbits.** If every factor commutes with the translation by `a`
+in the position, at the heights in `J`, then translating the starting position of a broken orbit
+with momenta in `J` translates all its positions. -/
+theorem stripBrokenOrbitConfig_add {a : ℝ}
+    (hF : ∀ k < n, ∀ x, ∀ t ∈ J, (F k (x + a, t)).1 = (F k (x, t)).1 + a) {x : ℝ}
+    {y : Fin n → ℝ} (hy : ∀ i, y i ∈ J) (k : ZMod n) :
+    stripBrokenOrbitConfig F n (x + a) y k = stripBrokenOrbitConfig F n x y k + a :=
+  stripBrokenOrbitEnd_add (fun j hj ↦ hF j (hj.trans (ZMod.val_lt k))) fun _ ↦ hy _
+
+/-- The positions of a broken orbit are jointly continuous in the starting position and the
+momenta in `J`, when the first component of every factor is continuous on the strip `ℝ × J`. -/
+theorem continuousOn_stripBrokenOrbitConfig
+    (hc : ∀ k < n, ContinuousOn (fun q ↦ (F k q).1) (univ ×ˢ J)) :
+    ContinuousOn (fun p : ℝ × (Fin n → ℝ) ↦ stripBrokenOrbitConfig F n p.1 p.2)
+      (univ ×ˢ univ.pi fun _ ↦ J) := by
+  refine continuousOn_pi.2 fun k ↦ ?_
+  have h := (contDiffOn_stripBrokenOrbitEnd (m := 0) (n := k.val) (J := J) (F := F)
+    fun j hj ↦ contDiffOn_zero.2 (hc j (hj.trans (ZMod.val_lt k)))).continuousOn
+  have ht : Continuous fun y : Fin n → ℝ ↦ Fin.take k.val (ZMod.val_lt k).le y :=
+    continuous_pi fun i ↦ continuous_apply (Fin.castLE _ i)
+  exact h.comp (continuous_fst.prodMk (ht.comp continuous_snd)).continuousOn
+    fun p hp ↦ ⟨trivial, fun i _ ↦ hp.2 _ trivial⟩
+
+end Config
 
 /-! ### A chain of two shears -/
 

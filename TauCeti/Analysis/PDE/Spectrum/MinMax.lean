@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.MinMax
 public import TauCeti.Analysis.PDE.Spectrum.Sequence
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 
 /-!
 # The min–max principle for the Dirichlet eigenvalues

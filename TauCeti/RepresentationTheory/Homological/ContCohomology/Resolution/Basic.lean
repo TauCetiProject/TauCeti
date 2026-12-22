@@ -10,7 +10,7 @@ public import Mathlib.RepresentationTheory.Homological.ContCohomology.Functorial
 public import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
 
 /-!
-# Pointwise formulas for the coinduced resolution, and classes of homogeneous cocycles
+# The coinduced resolution functor, pointwise formulas, and homogeneous cocycle classes
 
 Mathlib computes the continuous cohomology of a topological representation `X` from the coinduced
 resolution `TopRep.resolutionX X n`, the iterated function space `C(G, C(G, …, C(G, X)))`, whose
@@ -32,6 +32,7 @@ it, and two such cocycles have the same class exactly when they differ by a homo
 
 ## Main definitions
 
+* `TopRep.resolutionFunctor`: a fixed degree of the coinduced resolution, as a functor.
 * `TopRep.cochainClass`: the class in `continuousCohomology n X` of a homogeneous `n`-cochain whose
   differential vanishes.
 
@@ -45,6 +46,12 @@ it, and two such cocycles have the same class exactly when they differ by a homo
   additive inverses has the same property.
 * `TopRep.homogeneousCochains.eq_d_zero_apply_of_d_eq_zero`: a homogeneous zero-cocycle is
   constant.
+* `TopRep.homogeneousCochains.zero_apply_eq_ρ_apply_one`: a homogeneous zero-cochain is
+  determined by its value at `1`: `a g = g • a 1`.
+* `TopRep.homogeneousCochains.apply_eq_ρ_apply_one`: a homogeneous one-cochain is determined by
+  its values at `(1, g)`: `a g₀ g₁ = g₀ • a 1 (g₀⁻¹ * g₁)`.
+* `TopRep.homogeneousCochains.d_zero_apply`: the differential of a homogeneous zero-cochain,
+  evaluated, is `(d a) g₀ g₁ = a g₁ - a g₀`.
 * `TopRep.homogeneousCochains.d_one_apply`: the differential of a homogeneous one-cochain,
   evaluated, is `(d a) g₀ g₁ g₂ = a g₁ g₂ - (a g₀ g₂ - a g₀ g₁)`; so a one-cocycle satisfies
   `a g₀ g₂ = a g₀ g₁ + a g₁ g₂` (`TopRep.homogeneousCochains.apply_eq_add_of_d_eq_zero`).
@@ -66,6 +73,30 @@ it, and two such cocycles have the same class exactly when they differ by a homo
 public section
 
 namespace TopRep
+
+noncomputable section
+
+open CategoryTheory
+
+universe u v w
+
+variable (R : Type u) [Ring R] [TopologicalSpace R]
+  (G : Type v) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+
+/-- The functor taking a representation to a fixed degree of its coinduced resolution. -/
+@[expose, simps -isSimp obj map]
+def resolutionFunctor (n : ℕ) :
+    TopRep.{max v w} R G ⥤ TopRep.{max v w} R G where
+  obj X := resolutionX X n
+  map f := _root_.ContinuousCohomology.resolutionMap f n
+  map_id _ := _root_.ContinuousCohomology.resolutionMap_id n
+  map_comp f g := _root_.ContinuousCohomology.resolutionMap_comp f g n
+
+attribute [simp] resolutionFunctor_obj
+-- Let the generic functor laws simplify identities and composites first.
+attribute [simp low] resolutionFunctor_map
+
+end
 
 variable {k G : Type*} [Ring k] [TopologicalSpace k] [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G] (X : TopRep k G)
@@ -94,7 +125,7 @@ theorem d_sum_apply_add_sum_d_apply {ι : Type*} [Fintype ι] (σ : ι → G) (m
       ∑ i, ((d X (m + 1)).hom F : C(G, (resolutionX X (m + 1)).V)) (σ i) =
         Fintype.card ι • F := by
   rw [map_sum, ← Finset.sum_add_distrib]
-  simp [hom_d_succ, ContIntertwiningMap.sub_apply]
+  simp [hom_d_succ, sub_apply]
 
 /-- If every coefficient is its own additive inverse, then so is every element of every term of
 the coinduced resolution, the terms being iterated spaces of continuous functions into the
@@ -114,8 +145,33 @@ theorem homogeneousCochains.eq_d_zero_apply_of_d_eq_zero
   have hd : (d X 1).hom a.val = 0 :=
     (homogeneousCochains.d_apply X 0 a).symm.trans (congrArg Subtype.val ha)
   have h := congrArg (fun F : (resolutionX X 2).V ↦ F 1) hd
-  rw [hom_d_succ_apply_apply, ContinuousMap.zero_apply] at h
+  rw [hom_d_succ_apply_apply, zero_apply] at h
   exact sub_eq_zero.mp h
+
+/-- A homogeneous zero-cochain is determined by its value at `1`: `a g = g • a 1`, by invariance
+under `g`. -/
+theorem homogeneousCochains.zero_apply_eq_ρ_apply_one (a : (homogeneousCochains X).X 0) (g : G) :
+    a.val g = X.ρ g (a.val 1) := by
+  have h := congrArg (fun F : C(G, X.V) ↦ F g) (a.property g)
+  simpa only [ContRepresentation.coind₁_apply_apply, inv_mul_cancel] using h.symm
+
+/-- A homogeneous one-cochain is determined by its values at `(1, g)`:
+`a g₀ g₁ = g₀ • a 1 (g₀⁻¹ * g₁)`, by invariance under `g₀`. -/
+theorem homogeneousCochains.apply_eq_ρ_apply_one (a : (homogeneousCochains X).X 1)
+    (g₀ g₁ : G) : a.val g₀ g₁ = X.ρ g₀ (a.val 1 (g₀⁻¹ * g₁)) := by
+  have h := congrArg (fun F : C(G, C(G, X.V)) ↦ F g₀ g₁) (a.property g₀)
+  simpa only [ContRepresentation.coind₁_apply_apply, inv_mul_cancel] using h.symm
+
+/-- The homogeneous differential of a zero-cochain, evaluated: `(d a) g₀ g₁ = a g₁ - a g₀`. -/
+-- Not a `simp` lemma, for the reason given at `TopRep.homogeneousCochains.d_one_apply`.
+theorem homogeneousCochains.d_zero_apply (a : (homogeneousCochains X).X 0) (g₀ g₁ : G) :
+    ((((homogeneousCochains X).d 0 1).hom a).val : C(G, C(G, X.V))) g₀ g₁ =
+      a.val g₁ - a.val g₀ := by
+  rw [homogeneousCochains.d_apply]
+  simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
+    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun,
+    ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousLinearMap.coe_toContinuousMap,
+    ContIntertwiningMap.toContinuousLinearMap_apply]
 
 /-- The homogeneous differential of a one-cochain, evaluated:
 `(d a) g₀ g₁ g₂ = a g₁ g₂ - (a g₀ g₂ - a g₀ g₁)`. -/
@@ -127,9 +183,10 @@ theorem homogeneousCochains.d_one_apply (a : (homogeneousCochains X).X 1) (g₀ 
     ((((homogeneousCochains X).d 1 (1 + 1)).hom a).val : C(G, C(G, C(G, X.V)))) g₀ g₁ g₂ =
       a.val g₁ g₂ - (a.val g₀ g₂ - a.val g₀ g₁) := by
   rw [homogeneousCochains.d_apply]
-  simp only [hom_d_succ, d_zero, hom_ofHom, ContIntertwiningMap.sub_apply,
-    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
-    ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+  simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
+    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, sub_apply,
+    ContinuousMap.const_apply, ContinuousMap.comp_apply]
+  rfl
 
 /-- A homogeneous one-cocycle satisfies `a g₀ g₂ = a g₀ g₁ + a g₁ g₂`. -/
 theorem homogeneousCochains.apply_eq_add_of_d_eq_zero {a : (homogeneousCochains X).X 1}
@@ -151,9 +208,10 @@ theorem homogeneousCochains.d_two_apply (a : (homogeneousCochains X).X 2) (g₀ 
         g₀ g₁ g₂ g₃ =
       a.val g₁ g₂ g₃ - (a.val g₀ g₂ g₃ - (a.val g₀ g₁ g₃ - a.val g₀ g₁ g₂)) := by
   rw [homogeneousCochains.d_apply]
-  simp only [hom_d_succ, d_zero, hom_ofHom, ContIntertwiningMap.sub_apply,
-    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
-    ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+  simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
+    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, sub_apply,
+    ContinuousMap.const_apply, ContinuousMap.comp_apply]
+  rfl
 
 /-! ### Classes of homogeneous cocycles -/
 
@@ -295,12 +353,12 @@ variable {k : Type u} [Ring k] [TopologicalSpace k]
   {X : TopRep.{max v w} k G} {Y : TopRep.{max v w} k H}
 
 /-- The map of a compatible pair carries the class of a homogeneous cocycle `a` to the class of
-its image under Mathlib's cochain map `ContinuousCohomology.cochainsMap φ f`. -/
+its image under Mathlib's cochain map `ContinuousCohomology.cochainsResMap φ f`. -/
 @[simp]
 theorem map_cochainClass (f : TopRep.res (φ : H →* G) X ⟶ Y) {n : ℕ}
     (a : (homogeneousCochains X).X n) (ha : ((homogeneousCochains X).d n (n + 1)).hom a = 0) :
-    _root_.ContinuousCohomology.map φ f n (X.cochainClass n a ha) =
-      Y.cochainClass n (((_root_.ContinuousCohomology.cochainsMap φ f).f n).hom a) (by
+    _root_.ContinuousCohomology.resMap φ f n (X.cochainClass n a ha) =
+      Y.cochainClass n (((_root_.ContinuousCohomology.cochainsResMap φ f).f n).hom a) (by
         rw [← ConcreteCategory.comp_apply, HomologicalComplex.Hom.comm,
           ConcreteCategory.comp_apply, ha, map_zero]) := by
   rw [cochainClass_def, cochainClass_def]

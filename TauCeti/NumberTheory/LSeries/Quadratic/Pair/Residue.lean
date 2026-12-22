@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 public import TauCeti.NumberTheory.LSeries.Quadratic.Pair.Basic
 public import TauCeti.Analysis.Contour.Residue.Basic
-import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
 # Regularity and poles of the four-factor Dirichlet L-function product
@@ -46,17 +47,9 @@ namespace DirichletCharacter
 variable {M N : ℕ} [NeZero M] [NeZero N]
 variable (χ : DirichletCharacter ℂ M) (ψ : DirichletCharacter ℂ N)
 
-private theorem LFunctionTrivChar₁_one_apply_one : LFunctionTrivChar₁ 1 1 = 1 := by
-  simp [LFunctionTrivChar₁]
-
 private theorem tendsto_LFunction_nhdsNE_one (hχ : χ ≠ 1) :
     Tendsto χ.LFunction (𝓝[≠] 1) (𝓝 (χ.LFunction 1)) :=
   (differentiable_LFunction hχ).continuous.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-
-private theorem tendsto_ofReal_nhdsGT_one_nhdsNE :
-    Tendsto (fun x : ℝ ↦ (x : ℂ)) (𝓝[>] 1) (𝓝[≠] 1) :=
-  continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin
-    (fun x hx ↦ by simpa using hx.ne')
 
 private theorem pair_simple_factorization :
     (fun s ↦ riemannZeta s * χ.LFunction s * ψ.LFunction s * (χ.mul ψ).LFunction s)
@@ -64,7 +57,7 @@ private theorem pair_simple_factorization :
         (LFunctionTrivChar₁ 1 s * χ.LFunction s * ψ.LFunction s * (χ.mul ψ).LFunction s) := by
   filter_upwards [self_mem_nhdsWithin] with s hs
   have hs1 : s ≠ 1 := hs
-  rw [LFunctionTrivChar₁, Function.update_of_ne hs1, LFunctionTrivChar, LFunction_modOne_eq]
+  rw [LFunctionTrivChar₁_one_apply_of_ne_one hs1]
   simp only [smul_eq_mul, zpow_neg_one]
   field_simp
 
@@ -75,8 +68,8 @@ private theorem pair_double_factorization (hχψ : χ.mul ψ = 1) :
           LFunctionTrivChar₁ (Nat.lcm M N) s) := by
   filter_upwards [self_mem_nhdsWithin] with s hs
   have hs1 : s ≠ 1 := hs
-  rw [hχψ, LFunctionTrivChar₁, Function.update_of_ne hs1, LFunctionTrivChar, LFunction_modOne_eq,
-    LFunctionTrivChar₁, Function.update_of_ne hs1]
+  rw [hχψ, LFunctionTrivChar₁_one_apply_of_ne_one hs1,
+    LFunctionTrivChar₁_apply_of_ne_one _ hs1]
   simp only [smul_eq_mul, zpow_neg, zpow_ofNat]
   field_simp
 
@@ -210,7 +203,7 @@ theorem tendsto_sub_one_mul_LSeries_zetaMulPairCoeffs (hχ : χ ≠ 1) (hψ : ψ
     Tendsto (fun x : ℝ ↦ ((x : ℂ) - 1) * LSeries (χ.zetaMulPairCoeffs ψ) x)
       (𝓝[>] 1) (𝓝 (χ.LFunction 1 * ψ.LFunction 1 * (χ.mul ψ).LFunction 1)) := by
   apply ((tendsto_sub_one_mul_pair_of_mul_ne_one χ ψ hχ hψ hχψ).comp
-    tendsto_ofReal_nhdsGT_one_nhdsNE).congr'
+    (Complex.tendsto_ofReal_nhdsGT_nhdsNE 1)).congr'
   filter_upwards [self_mem_nhdsWithin] with x hx
   rw [(LSeriesHasSum_zetaMulPairCoeffs χ ψ (by simpa using hx)).LSeries_eq,
     Function.comp_apply]
@@ -223,7 +216,7 @@ theorem tendsto_sub_one_sq_mul_LSeries_zetaMulPairCoeffs (hχ : χ ≠ 1) (hψ :
       (𝓝[>] 1) (𝓝 (χ.LFunction 1 * ψ.LFunction 1 *
         ∏ p ∈ (Nat.lcm M N).primeFactors, (1 - (p : ℂ)⁻¹))) := by
   apply ((tendsto_sub_one_sq_mul_pair_of_mul_eq_one χ ψ hχ hψ hχψ).comp
-    tendsto_ofReal_nhdsGT_one_nhdsNE).congr'
+    (Complex.tendsto_ofReal_nhdsGT_nhdsNE 1)).congr'
   filter_upwards [self_mem_nhdsWithin] with x hx
   rw [(LSeriesHasSum_zetaMulPairCoeffs χ ψ (by simpa using hx)).LSeries_eq,
     Function.comp_apply]

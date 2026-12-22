@@ -90,8 +90,7 @@ theorem universalGSpaceCellularChainComplexIso_naturality (φ : G →* H) :
         ((forget₂ (Rep k G) (ModuleCat k)).mapHomologicalComplex _).map
           φ.universalGSpaceChainMap ≫
         ((universalGSpaceChainComplex k H).repResForget₂Iso φ).hom := by
-  have h := (φ.universalGSpaceSimplicialMap).cellularChainComplexRealizationIso_hom_naturality
-    (fun _ c ↦ φ.universalGSpaceSimplicialMap_strictMonoOn c) k
+  have h := (φ.universalGSpaceSimplicialMap).cellularChainComplexRealizationIso_hom_naturality k
   apply (cancel_mono (universalGSpaceChainComplexForget₂Iso k H).hom).mp
   simp only [universalGSpaceCellularChainComplexIso_def, Iso.trans_hom, Iso.symm_hom,
     Category.assoc, Iso.inv_hom_id, Category.comp_id]
@@ -201,7 +200,8 @@ theorem universalGSpaceCellularRepIso_hom_naturality (φ : G →* H) (n : ℕ) :
   refine (cellularChainBasis (univ : Set (universalGSpace G)) k n).ext fun i ↦ ?_
   obtain ⟨c, rfl⟩ := (realizationCellEquiv _ n).symm.surjective i
   simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap, LinearMap.comp_apply,
-    Rep.resMap_hom_toLinearMap, universalGSpaceCellularRepIso_hom_toLinearMap, LinearEquiv.coe_coe,
+    Rep.resMap_hom_toLinearMap, universalGSpaceCellularRepIso_hom_toLinearMap,
+        LinearEquiv.coe_toLinearMap,
     Representation.IntertwiningMap.toLinearMap_apply]
   rw [φ.universalGSpaceCellularChainHom_hom_cellularChainBasis c,
     universalGSpaceCellularChainLinearEquiv_cellularChainBasis,

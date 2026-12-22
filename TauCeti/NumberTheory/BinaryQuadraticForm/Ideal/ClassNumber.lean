@@ -10,11 +10,11 @@ public import TauCeti.NumberTheory.BinaryQuadraticForm.PrimitiveReduced
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
+import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import Mathlib.RingTheory.ClassGroup.ExtendedHom
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Examples
-import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
-import TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger
 import TauCeti.NumberTheory.NumberField.Global.Orders.Maximal
 import TauCeti.NumberTheory.QuadraticOrder.Embedding
 import TauCeti.NumberTheory.QuadraticOrder.NormOne
@@ -66,6 +66,9 @@ is not a unique factorization domain.
   number of any quadratic field of discriminant `-n` is `#(primitiveReducedForms n)`.
 * `TauCeti.BinaryQuadraticForm.classNumber_neg_twenty_eq_two`: the class number of `ℚ(√(-20))` is
   `2`; `not_uniqueFactorizationMonoid_neg_twenty` records the failure of unique factorization there.
+* `TauCeti.BinaryQuadraticForm.classNumber_neg_fifteen_eq_two` and
+  `TauCeti.BinaryQuadraticForm.classNumber_neg_thirty_one_eq_three`: the class numbers of
+  `ℚ(√(-15))` and `ℚ(√(-31))` are `2` and `3`.
 
 ## References
 
@@ -156,10 +159,11 @@ theorem card_pic_intAddMulOrder_eq_card_primitiveReducedForms (hK : Module.finra
     simp [NeZero.ne f, NumberField.discr_ne_zero K] at hn⟩
   have hn4 : (-n : ℤ) % 4 = 0 ∨ (-n : ℤ) % 4 = 1 := by
     rw [← hn, Int.mul_emod, Int.sq_emod_four]
-    rcases TauCeti.NumberField.discr_emod_four_eq_zero_or_one K with h | h <;>
+    rcases NumberField.discr_emod_four_eq_zero_or_one K with h | h <;>
       rcases Int.emod_two_eq_zero_or_one (f : ℤ) with h' | h' <;> simp [h, h']
   -- `f` times a square root of `D` is a square root of `-n = f² D`.
-  obtain ⟨δ, hδ⟩ := Multiquadratic.exists_sq_eq_discr hK
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+  obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.exists_sq_eq_discr K
   have hfδ : ((f : K) * δ) ^ 2 = ((-n : ℤ) : K) := by
     rw [mul_pow, hδ, ← hn]
     push_cast
@@ -190,6 +194,20 @@ theorem classNumber_neg_twenty_eq_two :
     NumberField.classNumber (QuadraticAlgebra ℚ ((-(20 : ℕ) : ℤ) : ℚ) 0) = 2 := by
   rw [classNumber_eq_card_primitiveReducedForms 20
     (by simpa using Multiquadratic.isFundamentalDiscr_neg_twenty)]
+  decide +kernel
+
+/-- **`ℚ(√(-15))` has class number two**, certified by its two primitive reduced forms
+`x² + x y + 4 y²` and `2 x² + x y + 2 y²` of discriminant `-15`. -/
+theorem classNumber_neg_fifteen_eq_two :
+    NumberField.classNumber (QuadraticAlgebra ℚ ((-(15 : ℕ) : ℤ) : ℚ) 0) = 2 := by
+  rw [classNumber_eq_card_primitiveReducedForms 15 (by decide +kernel)]
+  decide +kernel
+
+/-- **`ℚ(√(-31))` has class number three**, certified by its three primitive reduced forms
+`x² + x y + 8 y²` and `2 x² ± x y + 4 y²` of discriminant `-31`. -/
+theorem classNumber_neg_thirty_one_eq_three :
+    NumberField.classNumber (QuadraticAlgebra ℚ ((-(31 : ℕ) : ℤ) : ℚ) 0) = 3 := by
+  rw [classNumber_eq_card_primitiveReducedForms 31 (by decide +kernel)]
   decide +kernel
 
 /-- **Unique factorization fails in `ℚ(√(-5))`**: its ring of integers, of class number two, is

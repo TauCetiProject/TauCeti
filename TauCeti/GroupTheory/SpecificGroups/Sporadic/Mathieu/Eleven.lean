@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.GroupAction.Simple.Basic
+public import Mathlib.GroupTheory.SpecificGroups.Alternating
 
 /-!
 # The permutation model of `M₁₁`: its order, simplicity, and the surjection from its presented group
@@ -51,7 +52,9 @@ sift through these lists from the `i`-th on, which by
 `Subgroup.natCard_eq_prod_length_of_siftCheck` pins the order to the product of their lengths. The
 sifts are run by `decide` in the kernel, on copies of the generators given by tables of images. The
 same argument shows that `0, 1, 2, 3` is a base: only the identity of the model fixes these four
-points.
+points. Through the surjection, the presented group, whenever it is finite, has at least `7920`
+elements; the positivity hypothesis of `TauCeti.Sporadic.le_natCard_group_M11` rules out the junk
+value `Nat.card = 0` of an infinite group, whose finiteness the surjection alone does not give.
 
 Lastly it proves that the model is simple. The powers of the element `a * b` of order `11` move
 `0` to every point, so the model is transitive of prime degree `11`. As `11 ^ 2` does not divide
@@ -63,6 +66,7 @@ generates the model as a normal subgroup: `a` is the product of two explicit con
 ## Main declarations
 
 * `TauCeti.Sporadic.M11`: the permutation model of `M₁₁` on `11` points.
+* `TauCeti.Sporadic.M11.le_alternatingGroup`: the model consists of even permutations.
 * `TauCeti.Sporadic.M11.presentationImage`: the images of the presentation generators.
 * `TauCeti.Sporadic.M11.lift_presentationImage_toFreeGroup_eq_one`: every transcribed relator of
   the presentation of `M₁₁` evaluates to `1` at these images.
@@ -70,6 +74,8 @@ generates the model as a normal subgroup: `a` is the product of two explicit con
 * `TauCeti.Sporadic.M11.presentationHom`: the homomorphism from the presented group.
 * `TauCeti.Sporadic.exists_surjective_M11`: the presented group maps onto the model.
 * `TauCeti.Sporadic.card_M11`: the model has `7920` elements.
+* `TauCeti.Sporadic.le_natCard_group_M11`: the presented group, when finite, has at least `7920`
+  elements.
 * `TauCeti.Sporadic.M11.stabilizerChain_four_eq_bot`: the points `0, 1, 2, 3` form a base.
 * `TauCeti.Sporadic.M11.isPretransitive`: the model acts transitively on the `11` points.
 * `TauCeti.Sporadic.M11.normalClosure_a_mul_b_eq_top`: `a * b` generates the model as a normal
@@ -115,6 +121,12 @@ theorem M11_def : M11 = Subgroup.closure {a, b} := (rfl)
 theorem a_mem : a ∈ M11 := Subgroup.subset_closure (by simp)
 
 theorem b_mem : b ∈ M11 := Subgroup.subset_closure (by simp)
+
+/-- Both ATLAS generators of the model of `M₁₁` are even permutations, so every element of
+the model lies in the alternating group of degree `11`. -/
+theorem le_alternatingGroup : M11 ≤ alternatingGroup (Fin 11) := by
+  rw [M11_def, Subgroup.closure_le, Set.pair_subset_iff]
+  constructor <;> apply Equiv.Perm.mem_alternatingGroup.mpr <;> decide +kernel
 
 /-! ### Generator orders -/
 
@@ -385,6 +397,15 @@ theorem card_M11 : Nat.card M11 = 7920 := by
     M11.transversalCheck_eq_true M11.sift_tables M11.siftCheck_eq_true]
   decide
 
+/-- The group presented by the transcribed `M₁₁` presentation, when finite, has at least `7920`
+elements, since it maps onto the model `M11`. The positivity hypothesis excludes the value
+`Nat.card = 0` for an infinite presented group. -/
+theorem le_natCard_group_M11 (h : 0 < Nat.card SporadicName.M11.Group) :
+    7920 ≤ Nat.card SporadicName.M11.Group := by
+  have : Finite SporadicName.M11.Group := Nat.finite_of_card_ne_zero h.ne'
+  obtain ⟨f, hf⟩ := exists_surjective_M11
+  exact card_M11 ▸ Nat.card_le_card_of_surjective f hf
+
 /-! ### Simplicity of the model -/
 
 namespace M11
@@ -422,11 +443,9 @@ theorem normalClosure_a_mul_b_eq_top :
   have hb : (⟨b, b_mem⟩ : M11) ∈ N := by
     convert mul_mem (inv_mem ha) hr using 1
     exact Subtype.ext (by simp)
-  -- Since `a` and `b` generate `M11`, so do their copies in the subtype.
-  refine eq_top_iff.mpr ((Subgroup.closure_closure_coe_preimage (k := {a, b})).ge.trans
-    ((Subgroup.closure_le N).mpr ?_))
-  rintro ⟨x, hx⟩ (rfl | rfl : x = a ∨ x = b)
-  exacts [ha, hb]
+  rw [eq_top_iff, ← Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem M11_def,
+    Subgroup.closure_le, Set.insert_subset_iff, Set.singleton_subset_iff]
+  exact ⟨ha, hb⟩
 
 end M11
 

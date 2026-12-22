@@ -101,7 +101,7 @@ theorem smoothTensorInducedTrivialF2Iso_mackey :
   let : Module ℤ (trivialF2 G).V := (trivialF2 G).hV2
   apply PiTensorProduct.ext_sigma_tprod
   intro m
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, PiTensorProduct.map_tprod,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, PiTensorProduct.map_tprod,
     AlgEquiv.toLinearMap_apply, PiTensorProduct.constantAlgEquivOfSurjective_tprod]
   exact smoothTensorInducedTrivialF2Iso_mackey_tprod G U V hU r hr t s m
 

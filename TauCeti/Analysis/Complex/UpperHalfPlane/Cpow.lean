@@ -5,19 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
--- Non-public: the logarithmic derivative of a principal power is used only in a proof.
-import TauCeti.Analysis.SpecialFunctions.Pow.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 
 /-!
 # Principal powers of `z - x` on the upper half-plane
 
 For a real number `x`, the difference `z - x` of an upper-half-plane point and `x` again has
 positive imaginary part, hence lies in `Complex.slitPlane`.  The principal power
-`(z - x) ^ (r : ℂ)` is therefore holomorphic and nonvanishing there, and its logarithmic
-derivative is the simple fraction `r / (z - x)`.
+`(z - x) ^ (r : ℂ)` is therefore holomorphic and nonvanishing there.
 
 Negating the base, replacing `z - x` by `x - z`, multiplies the power by the constant
 `exp (π r i)` -- unimodular when `r` is real -- because the two bases lie on opposite sides of the
@@ -35,7 +32,6 @@ points, such as the Schwarz--Christoffel integrand.
 * `TauCeti.differentiableAt_sub_cpow_of_im_pos`
 * `TauCeti.sub_cpow_ne_zero_of_im_pos`
 * `TauCeti.sub_cpow_eq_exp_mul_sub_cpow_of_im_pos`
-* `TauCeti.logDeriv_sub_cpow_of_im_pos`
 * `TauCeti.div_cpow_of_im_pos`
 -/
 
@@ -51,12 +47,9 @@ lemma div_cpow_of_im_pos {x y : ℂ} (hx : 0 < x.im) (hy : 0 < y.im) (r : ℂ) :
     (x / y) ^ r = x ^ r / y ^ r := by
   have hx0 : x ≠ 0 := fun h => by simp [h] at hx
   have hy0 : y ≠ 0 := fun h => by simp [h] at hy
-  have hlog : Complex.log (x / y) = Complex.log x - Complex.log y := by
-    apply Complex.ext
-    · simp only [Complex.log_re, norm_div, Complex.sub_re]
-      exact Real.log_div (norm_ne_zero_iff.mpr hx0) (norm_ne_zero_iff.mpr hy0)
-    · simp only [Complex.log_im, Complex.sub_im]
-      exact Complex.arg_div_of_im_pos hx hy
+  have hlog : Complex.log (x / y) = Complex.log x - Complex.log y :=
+    (Complex.log_div_eq_sub_log_iff hx0 hy0).2 <|
+      (Complex.arg_div_eq_sub_arg_iff hx0 hy0).1 (Complex.arg_div_of_im_pos hx hy)
   rw [Complex.cpow_def_of_ne_zero (div_ne_zero hx0 hy0), hlog, sub_mul,
     Complex.exp_sub, Complex.cpow_def_of_ne_zero hx0, Complex.cpow_def_of_ne_zero hy0]
 
@@ -102,14 +95,6 @@ lemma sub_cpow_eq_exp_mul_sub_cpow_of_im_pos {z : ℂ} (hz : 0 < z.im) (x : ℝ)
     Complex.cpow_def_of_ne_zero hne, hlog _ him, ← Complex.exp_add]
   congr 1
   ring
-
-/-- The logarithmic derivative of `w ↦ (w - x) ^ (r : ℂ)` at a point with positive imaginary
-part is the simple fraction `r / (z - x)`. -/
-lemma logDeriv_sub_cpow_of_im_pos {z : ℂ} (hz : 0 < z.im) (x r : ℝ) :
-    logDeriv (fun w : ℂ => (w - (x : ℂ)) ^ (r : ℂ)) z = (r : ℂ) / (z - (x : ℂ)) := by
-  rw [logDeriv_fun_cpow (f := fun w : ℂ => w - (x : ℂ)) (by fun_prop)
-    (sub_ofReal_mem_slitPlane_of_im_pos hz x), logDeriv_apply, deriv_sub_const, deriv_id'',
-    mul_one_div]
 
 end TauCeti
 

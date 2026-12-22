@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
 public import Mathlib.Topology.Compactness.Lindelof
 public import TauCeti.AlgebraicTopology.FatRealization
+import TauCeti.Topology.Compactness.Lindelof
+import TauCeti.Topology.Convenient.CompactlyGenerated
 
 /-!
 # Geometric realization of a simplicial space
@@ -23,8 +25,10 @@ This file constructs `X.geometricRealization` with its characteristic maps, univ
 (`geometricRealization.desc`), functoriality (`geometricRealizationFunctor`), augmentations
 (`geometricRealization.augment`), `[0, 1]`-homotopies (`geometricRealization.homotopy`), Lindelöf
 and compactly-generated instances, and open restriction (`geometricRealization.isOpenEmbedding_map`,
-`geometricRealization.isOpenEmbedding_map_of_range_eq_preimage`). The `desc`, `augment`,
-`homotopy`, and `Restriction` sections closely adapt the semi-simplicial realization API
+`geometricRealization.isOpenEmbedding_map_of_range_eq_preimage`). A degreewise quotient map
+induces a quotient map on realizations (`geometricRealization.isQuotientMap_map`).
+
+The `desc`, `augment`, `homotopy`, and `Restriction` sections closely adapt
 `TauCeti.fatRealization` in `TauCeti.AlgebraicTopology.FatRealization`. Unconditional injectivity
 and closed embeddings are proved via normal forms in
 `TauCeti.AlgebraicTopology.SimplicialObject.GeometricRealization.Skeleton`.
@@ -90,11 +94,17 @@ theorem continuous_iff {Z : Type*} [TopologicalSpace Z] {g : X.geometricRealizat
     (H : ∀ n x t, g (ι X n (x, t)) = h (ι X n (x, t))) : g = h := by
   ext p; obtain ⟨n, x, t, rfl⟩ := ι_jointly_surjective X p; exact H n x t
 
-instance [∀ n : ℕ, LindelofSpace (X _⦋n⦌ × toTop.{u}.obj ⦋n⦌)] :
-    LindelofSpace X.geometricRealization := Quot.lindelofSpace
+instance [∀ n : ℕ, LindelofSpace (X _⦋n⦌)] : LindelofSpace X.geometricRealization :=
+  have : ∀ n : ℕ, LindelofSpace (X _⦋n⦌ × toTop.{u}.obj ⦋n⦌) := fun _ ↦ inferInstance
+  Quot.lindelofSpace
 
-instance [∀ n : ℕ, UCompactlyGeneratedSpace.{v} (X _⦋n⦌ × toTop.{u}.obj ⦋n⦌)] :
+/-- For any fixed test-space universe `v`, if each level `X _⦋n⦌` satisfies
+`UCompactlyGeneratedSpace.{v}`, then `X.geometricRealization` satisfies
+`UCompactlyGeneratedSpace.{v}` in its colimit topology. -/
+instance instUCompactlyGeneratedSpace [∀ n : ℕ, UCompactlyGeneratedSpace.{v} (X _⦋n⦌)] :
     UCompactlyGeneratedSpace.{v} X.geometricRealization :=
+  have : ∀ n : ℕ, UCompactlyGeneratedSpace.{v} (X _⦋n⦌ × toTop.{u}.obj ⦋n⦌) :=
+    fun _ ↦ inferInstance
   uCompactlyGeneratedSpace_of_coinduced continuous_quot_mk rfl
 
 section Desc
@@ -142,6 +152,25 @@ def map (φ : X ⟶ Y) : X.geometricRealization ⟶ Y.geometricRealization :=
 
 @[simp] theorem map_ι (φ : X ⟶ Y) (n : ℕ) (x : X _⦋n⦌) (t : toTop.{u}.obj ⦋n⦌) :
     map φ (ι X n (x, t)) = ι Y n (φ.app (op ⦋n⦌) x, t) := (rfl)
+
+/-- A degreewise quotient map of simplicial spaces induces a quotient map
+on geometric realizations. -/
+theorem isQuotientMap_map (φ : X ⟶ Y) (h : ∀ n : ℕ, IsQuotientMap (φ.app (op ⦋n⦌))) :
+    IsQuotientMap (map φ) := by
+  constructor
+  · refine IsCoinducing.of_isOpen_preimage_iff_isOpen fun s ↦
+      ⟨fun hs ↦ ?_, fun hs ↦ hs.preimage (map φ).hom.continuous⟩
+    have hmem : Continuous (fun x ↦ map φ x ∈ s) := isOpen_iff_continuous_mem.mp hs
+    apply isOpen_iff_continuous_mem.mpr
+    apply (continuous_iff Y).mpr
+    intro n
+    apply (h n).continuous_lift_prod_left (g := fun p ↦ ι Y n p ∈ s)
+    refine (hmem.comp (ι X n).continuous).congr fun ⟨x, t⟩ ↦ ?_
+    exact congrArg (· ∈ s) (map_ι φ n x t)
+  · intro p
+    obtain ⟨n, y, t, rfl⟩ := ι_jointly_surjective Y p
+    obtain ⟨x, hx⟩ := (h n).surjective y
+    exact ⟨ι X n (x, t), by rw [map_ι, hx]⟩
 
 @[simp] theorem map_id : map (𝟙 X) = 𝟙 X.geometricRealization := by ext; simp
 

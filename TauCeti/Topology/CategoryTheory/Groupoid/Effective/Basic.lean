@@ -8,8 +8,11 @@ module
 public import Mathlib.CategoryTheory.Quotient
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.CategoryTheory.Etale
+public import TauCeti.Topology.CategoryTheory.FullSubcategory
 public import TauCeti.Topology.CategoryTheory.Functor.IsomorphismClasses
 public import TauCeti.Topology.CategoryTheory.Groupoid.Basic
+import Mathlib.GroupTheory.Coset.Card
+import TauCeti.CategoryTheory.Groupoid.Basic
 
 /-!
 # The ineffective kernel and effective quotient of an étale groupoid
@@ -48,6 +51,8 @@ For the action groupoid of a discrete group acting on a space, these notions are
 ## Main declarations
 
 * `TauCeti.ineffectiveArrows C`: the arrows near which source and target agree.
+* `TauCeti.mem_ineffectiveArrows_fullSubcategory_of_mem`: an arrow of a full subcategory which is
+  ineffective in the ambient category is ineffective in the full subcategory.
 * `TauCeti.ineffectiveKernel hs x`: the normal subgroup of ineffective automorphisms of `x`.
 * `TauCeti.map_autMulEquivOfIso_ineffectiveKernel`: isomorphisms transport ineffective kernels.
 * `TauCeti.EffectiveQuotient C`: the quotient of `C` by the germ relation `TauCeti.germRel C`,
@@ -59,6 +64,9 @@ For the action groupoid of a discrete group acting on a space, these notions are
   they induce the same germ.
 * `TauCeti.quotientIneffectiveKernelMulEquivAut`: the isotropy of the effective quotient at `x` is
   `Aut x` divided by the ineffective kernel.
+* `TauCeti.natCard_hom_eq_natCard_ineffectiveKernel_mul`: there are as many arrows `x ⟶ y` as
+  ineffective automorphisms of `x` times arrows between the images of `x` and `y` in the effective
+  quotient.
 * `TauCeti.EffectiveQuotient.isomorphismClassesHomeomorph`: the coarse spaces of `C` and of its
   effective quotient are homeomorphic.
 
@@ -126,6 +134,24 @@ theorem mem_ineffectiveArrows_iff_eventually_right_eq [TopologicalSpace C]
       _ = b.right := by rw [hσbb]
 
 end Quiver
+
+section FullSubcategory
+
+variable {C : Type*} [Category C] [TopologicalSpace (Quiver.Total C)] {P : ObjectProperty C}
+
+/-- An arrow of a full subcategory which is ineffective in the ambient category is ineffective
+in the full subcategory, whose arrows carry the subspace topology. The converse fails in general:
+the reflection arrow of the line at its fixed point is effective, but it is ineffective in the
+full subcategory on that point. -/
+theorem mem_ineffectiveArrows_fullSubcategory_of_mem {a : Quiver.Total P.FullSubcategory}
+    (ha : (⟨a.left.obj, a.right.obj, a.hom.hom⟩ : Quiver.Total C) ∈ ineffectiveArrows C) :
+    a ∈ ineffectiveArrows P.FullSubcategory := by
+  rw [mem_ineffectiveArrows_iff] at ha ⊢
+  filter_upwards [(isEmbedding_total_fullSubcategory.continuous.tendsto a).eventually ha]
+    with b hb
+  exact ObjectProperty.FullSubcategory.ext hb
+
+end FullSubcategory
 
 section Groupoid
 
@@ -236,9 +262,28 @@ theorem EffectiveQuotient.objHomeomorph_symm_apply (x : EffectiveQuotient C) :
     (EffectiveQuotient.objHomeomorph C).symm x = (EffectiveQuotient.objEquiv C).symm x :=
   (rfl)
 
+/-- The homeomorphism of objects is the object map of the projection to the effective quotient. -/
+@[simp]
+theorem EffectiveQuotient.coe_objHomeomorph :
+    ⇑(EffectiveQuotient.objHomeomorph C) = (toEffectiveQuotient C).obj :=
+  (rfl)
+
+/-- The inverse homeomorphism of objects is the inverse identification of the objects. -/
+@[simp]
+theorem EffectiveQuotient.coe_objHomeomorph_symm :
+    ⇑(EffectiveQuotient.objHomeomorph C).symm = (EffectiveQuotient.objEquiv C).symm :=
+  (rfl)
+
 /-- The projection to the effective quotient is a homeomorphism on objects. -/
 theorem isHomeomorph_toEffectiveQuotient_obj : IsHomeomorph (toEffectiveQuotient C).obj :=
   (EffectiveQuotient.objHomeomorph C).isHomeomorph
+
+/-- The inverse identification of the objects of the effective quotient with those of the groupoid
+is a homeomorphism. -/
+theorem EffectiveQuotient.isHomeomorph_objEquiv_symm :
+    IsHomeomorph (EffectiveQuotient.objEquiv C).symm :=
+  EffectiveQuotient.coe_objHomeomorph_symm (C := C) ▸
+    (EffectiveQuotient.objHomeomorph C).symm.isHomeomorph
 
 variable (C) in
 /-- Effective reduction does not change the coarse space: the projection to the effective quotient
@@ -369,6 +414,20 @@ theorem finite_ineffectiveKernel (hp : IsProperMap (fun a : Quiver.Total C ↦ (
   have := finite_aut_of_proper_source_target hp hs x
   inferInstance
 
+/-- When the source-target map is also proper, the ineffective kernels have positive order. -/
+theorem natCard_ineffectiveKernel_pos
+    (hp : IsProperMap (fun a : Quiver.Total C ↦ (a.left, a.right))) (x : C) :
+    0 < Nat.card (ineffectiveKernel hs x) :=
+  have := finite_ineffectiveKernel hs hp x
+  Nat.card_pos
+
+/-- When the source-target map is also proper, the order of an ineffective kernel is nonzero in
+every additive monoid with one of characteristic zero. -/
+theorem natCast_natCard_ineffectiveKernel_ne_zero {R : Type*} [AddMonoidWithOne R] [CharZero R]
+    (hp : IsProperMap (fun a : Quiver.Total C ↦ (a.left, a.right))) (x : C) :
+    (Nat.card (ineffectiveKernel hs x) : R) ≠ 0 :=
+  Nat.cast_ne_zero.2 (natCard_ineffectiveKernel_pos hs hp x).ne'
+
 /-- The order of the ineffective kernel only depends on the isomorphism class of the object. -/
 theorem card_ineffectiveKernel_eq_of_iso {x y : C} (e : x ≅ y) :
     Nat.card (ineffectiveKernel hs x) = Nat.card (ineffectiveKernel hs y) := by
@@ -486,6 +545,23 @@ theorem quotientIneffectiveKernelMulEquivAut_mk (x : C) (g : Aut x) :
     quotientIneffectiveKernelMulEquivAut hs x (QuotientGroup.mk g) =
       (toEffectiveQuotient C).mapAut x g :=
   (rfl)
+
+/-- In an étale groupoid, the arrows `x ⟶ y` are as many as the ineffective automorphisms of `x`
+times the arrows between the images of `x` and `y` in the effective quotient: the projection
+identifies two arrows exactly when they induce the same germ, and the arrows inducing a given germ
+form a coset of the ineffective kernel. As usual, `Nat.card` is zero for infinite types. -/
+theorem natCard_hom_eq_natCard_ineffectiveKernel_mul (x y : C) :
+    Nat.card (x ⟶ y) = Nat.card (ineffectiveKernel hs x) *
+      Nat.card ((toEffectiveQuotient C).obj x ⟶ (toEffectiveQuotient C).obj y) := by
+  rcases isEmpty_or_nonempty (x ⟶ y) with h | ⟨⟨f⟩⟩
+  · have : IsEmpty ((toEffectiveQuotient C).obj x ⟶ (toEffectiveQuotient C).obj y) :=
+      ⟨fun g ↦ h.elim ((toEffectiveQuotient C).preimage g)⟩
+    simp
+  · rw [Groupoid.natCard_hom_eq_natCard_aut f,
+      Groupoid.natCard_hom_eq_natCard_aut ((toEffectiveQuotient C).map f),
+      card_ineffectiveKernel_eq_of_iso hs (asIso f),
+      Subgroup.card_eq_card_quotient_mul_card_subgroup (ineffectiveKernel hs y), mul_comm,
+      Nat.card_congr (quotientIneffectiveKernelMulEquivAut hs y).toEquiv]
 
 /-- The projection to the effective quotient of an étale groupoid is faithful exactly when every
 ineffective kernel is trivial. -/

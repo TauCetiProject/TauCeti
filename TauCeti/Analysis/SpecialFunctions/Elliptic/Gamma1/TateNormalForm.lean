@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TateNormalForm
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.DivisionValues
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Weighted
@@ -21,10 +22,9 @@ with the point `1 / N` of exact order `N` has a Tate normal form
 `z ↦ (a(z), b(z))` is a holomorphic map from `ℍ` to the pairs `(a, b)` for which the Tate normal
 form is elliptic and `(0, 0)` has exact order `N`
 (`TauCeti.PointedWeierstrassCurve.tateNormalFormExactOrder`), and that it induces a bijection from
-`Γ₁(N) \ ℍ` onto them (`TauCeti.gamma1QuotientEquivTateNormalForm`). In the coordinates of the
-plane model `Spec ℤ[A, B][Δ⁻¹]` these pairs describe the complex points of the fine moduli scheme
-`Y₁(N)`, so this is the analytic map `Γ₁(N) \ ℍ → Y₁(N)(ℂ)`; the complex structure of `Y₁(N)(ℂ)`
-and the comparison with the scheme are not made here.
+`Γ₁(N) \ ℍ` onto them (`TauCeti.gamma1QuotientEquivTateNormalForm`). The comparison with the
+complex points of the scheme `Y₁(N)` is in
+`TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Basic`.
 
 * **The coefficients.** For a lattice `Λ` and `w ∈ ℂ`, write `x = ℘(w; Λ)`, `y = ℘'(w; Λ)` and
   `Q = Ψ₃(x) = 3 x⁴ - (3 / 2) g₂ x² - 3 g₃ x - g₂² / 16` for the value of the `3`-division
@@ -50,6 +50,7 @@ and the comparison with the scheme are not made here.
   to the pairs `(a, b)` whose Tate normal form is elliptic with `(0, 0)` of exact order `N`, sending
   the orbit of `z` to the Tate normal form coefficients of `(E_z, 1 / N)`.
 
+
 ## Main results
 
 * `PeriodPair.tateNormalFormCoeffs_mk_weierstrassPoint`: the Tate normal form coefficients of the
@@ -57,6 +58,8 @@ and the comparison with the scheme are not made here.
 * `UpperHalfPlane.tateNormalFormCoeffs_pointedWeierstrassCurve`: the same formula for
   `(E_z, 1 / N)`.
 * `UpperHalfPlane.derivWeierstrassP_periodPair_one_div_ne_zero`: for `N ≥ 3`, `℘'(1 / N) ≠ 0`.
+* `UpperHalfPlane.tateNormalFormCoeffs_pointedWeierstrassCurve_of_lt_three`: for `N < 3` the
+  coefficients vanish.
 * `UpperHalfPlane.mdifferentiable_fst_tateNormalFormCoeffs_pointedWeierstrassCurve`,
   `UpperHalfPlane.mdifferentiable_snd_tateNormalFormCoeffs_pointedWeierstrassCurve`: the
   coefficients are holomorphic on `ℍ`.
@@ -122,7 +125,7 @@ theorem tateNormalFormCoeffs_pointedWeierstrassCurve (z : ℍ) :
   rw [pointedWeierstrassCurve_def, tateNormalFormCoeffs_mk_weierstrassPoint]
 
 /-- For `N < 3` the point `1 / N` is a half-period of `ℤ z + ℤ`, and the coefficients vanish. -/
-private theorem tateNormalFormCoeffs_pointedWeierstrassCurve_of_lt_three (hN : N < 3) (z : ℍ) :
+theorem tateNormalFormCoeffs_pointedWeierstrassCurve_of_lt_three (hN : N < 3) (z : ℍ) :
     (z.pointedWeierstrassCurve N).tateNormalFormCoeffs = (0, 0) := by
   have h : ℘'[z.periodPair] (1 / N) = 0 := by
     have h₁ : (1 : ℂ) ∈ z.periodPair.lattice := by simpa using z.periodPair.ω₂_mem_lattice
@@ -152,12 +155,7 @@ private theorem mdifferentiable_eval_Ψ₃_weierstrassP_one_div :
   have hx := mdifferentiable_weierstrassP_periodPair_one_div (N := N)
   have hg₂ := mdifferentiable_g₂_periodPair
   have hg₃ := mdifferentiable_g₃_periodPair
-  have h (z : ℍ) : z.periodPair.weierstrassCurve.Ψ₃.eval (℘[z.periodPair] (1 / N)) =
-      3 * ℘[z.periodPair] (1 / N) ^ 4 - 3 / 2 * z.periodPair.g₂ * ℘[z.periodPair] (1 / N) ^ 2 -
-        3 * z.periodPair.g₃ * ℘[z.periodPair] (1 / N) - z.periodPair.g₂ ^ 2 / 16 := by
-    simp [WeierstrassCurve.eval_Ψ₃]
-    ring
-  rw [funext h]
+  simp only [eval_Ψ₃_weierstrassCurve]
   exact (((mdifferentiable_const.mul (hx.pow 4)).sub
     ((mdifferentiable_const.mul hg₂).mul (hx.pow 2))).sub
       ((mdifferentiable_const.mul hg₃).mul hx)).sub
@@ -248,6 +246,7 @@ theorem coe_gamma1QuotientEquivTateNormalForm_mk (hN : 4 ≤ N) (z : ℍ) :
   have : NeZero N := ⟨by omega⟩
   rw [gamma1QuotientEquivTateNormalForm_def, Equiv.trans_apply, gamma1QuotientEquivExactOrder_mk,
     PointedWeierstrassCurve.coe_exactOrderQuotientEquivTateNormalForm_mk]
+
 
 end TauCeti
 

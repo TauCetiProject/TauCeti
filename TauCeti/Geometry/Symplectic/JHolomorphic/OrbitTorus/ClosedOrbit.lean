@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Zeta
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Zeta
 public import TauCeti.Geometry.Symplectic.Manifold.FixedPoint
 import TauCeti.Dynamics.PeriodicPts.PeriodicPair
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The orbit-torus series of the closed orbits of a mapping torus
@@ -132,7 +131,8 @@ theorem hasProd_ofPowerSeries_torusWeightSeries_closedOrbitHomologyClass
         (fun i ↦ if (1 + P i).det < 0 then -1 else 1)
         (fun i ↦ -(SignType.sign (1 - P i).det * if (1 + P i).det < 0 then -1 else 1))) :=
   TauCeti.hasProd_ofPowerSeries_torusWeightSeries _
-    (tendsto_timePeriodHom_closedOrbitHomologyClass hφ hx hxd hd) hdet hP
+    (tendsto_timePeriodHom_closedOrbitHomologyClass
+      (finite_ptsOfPeriod_of_forall_isNondegenerateUpToPeriod hφ φ.continuous) hx hxd hd) hdet hP
 
 include hφ hx hd hdet in
 /-- **The orbit-torus series of the closed orbits give the orbit zeta function.** Under the
@@ -152,7 +152,8 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_mapRingHom_tprod
           (torusWeightSeries (decide (0 < (1 - P i).det))
             (if (1 + P i).det < 0 then 1 else 0))) :=
   TauCeti.orbitZeta_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries _
-    (tendsto_timePeriodHom_closedOrbitHomologyClass hφ hx hxd hd) hdet hP K
+    (tendsto_timePeriodHom_closedOrbitHomologyClass
+      (finite_ptsOfPeriod_of_forall_isNondegenerateUpToPeriod hφ φ.continuous) hx hxd hd) hdet hP K
 
 /-! ### Labels from the linearized return maps
 
@@ -163,38 +164,6 @@ two-dimensional tangent space `T_(x i) M` of determinant one, and that of the `n
 `D i ^ n = d(φ^[d i * n])_(x i)`. -/
 
 variable {σ : SmoothTwoForm I M}
-
-omit [T2Space M] [CompactSpace M] in
-/-- The return map `D = d(φ^[k])_y` of a periodic point `y` of a surface map preserving a
-nondegenerate two-form, read as a matrix `P` in a basis of `E`: `P` has determinant one, and the
-determinants of `1 + P`, `1 - P` and `1 - P ^ n` are those of `1 + D`, `1 - D` and
-`1 - D ^ n = 1 - d(φ^[k * n])_y`. -/
-private theorem exists_matrix_fixedPointDerivative (hE : Module.finrank ℝ E = 2)
-    (hσ : σ.IsNondegenerate) (hφσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) {k : ℕ} {y : M}
-    (hy : IsPeriodicPt φ k y) :
-    ∃ P : Matrix (Fin 2) (Fin 2) ℝ, P.det = 1 ∧
-      (1 + P).det = LinearMap.det (LinearMap.id + fixedPointDerivative I (⇑φ)^[k] ⟨y, hy.eq⟩) ∧
-      (1 - P).det = LinearMap.det (LinearMap.id - fixedPointDerivative I (⇑φ)^[k] ⟨y, hy.eq⟩) ∧
-      ∀ n, (1 - P ^ n).det = LinearMap.det (LinearMap.id -
-        fixedPointDerivative I (⇑φ)^[k * n] ⟨y, (hy.mul_const n).eq⟩) := by
-  -- Read the return map `D` as a matrix in a basis of `T_y M = E`. The determinant identities are
-  -- proved for endomorphisms of `E` and close the goals, stated on `T_y M`, by `exact`: the two
-  -- spaces are the same.
-  let D : Module.End ℝ E := fixedPointDerivative I (⇑φ)^[k] ⟨y, hy.eq⟩
-  let P := Algebra.endAlgEquivMatrix ℝ E hE D
-  have hadd : (1 + P).det = LinearMap.det (LinearMap.id + D) := by
-    rw [← Module.End.one_eq_id, ← Algebra.det_endAlgEquivMatrix ℝ E hE, map_add, _root_.map_one]
-  have hsub : (1 - P).det = LinearMap.det (LinearMap.id - D) := by
-    rw [← Module.End.one_eq_id, ← Algebra.det_endAlgEquivMatrix ℝ E hE, map_sub, _root_.map_one]
-  have hpow (n : ℕ) : (1 - P ^ n).det = LinearMap.det (LinearMap.id - D ^ n) := by
-    rw [← Module.End.one_eq_id, ← Algebra.det_endAlgEquivMatrix ℝ E hE, map_sub, _root_.map_one,
-      map_pow]
-  refine ⟨P, ?_, hadd, hsub, fun n ↦ ?_⟩
-  · rw [Algebra.det_endAlgEquivMatrix]
-    exact SmoothTwoForm.det_fixedPointDerivative_iterate_eq_one hσ φ.contMDiff hφσ hy
-  -- The return map of the `n`-fold cover is the `n`-th power of the return map.
-  rw [fixedPointDerivative_iterate_mul hy ((φ.contMDiff.iterate k).mdifferentiableAt (by simp)) n]
-  exact hpow n
 
 include hφ hx hd in
 /-- **The orbit-torus series labelled by the return maps converge to an integral Euler product.**
@@ -225,13 +194,10 @@ theorem hasProd_ofPowerSeries_torusWeightSeries_fixedPointDerivative
           if LinearMap.det
               (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
             then -1 else 1))) := by
-  choose P hdet hPadd hPsub _ using
-    fun i ↦ exists_matrix_fixedPointDerivative hE hσ hφσ (hxd i)
+  choose P hdet hPadd hPsub _ hPnd using
+    fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσ φ.contMDiff hφσ (hxd i)
   have hP (i : ι) : (1 - P i).det ≠ 0 := by
-    rw [hPsub i]
-    exact (isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨x i, (hxd i).eq⟩
-      ((φ.contMDiff.iterate (d i)).mdifferentiableAt (by simp))).1
-      ((hφ (d i)).isNondegenerateFixedPt (hd i) le_rfl (hxd i))
+    simpa using hPnd i _ (hφ _) 1 (by simpa using hd i) le_rfl
   have key := hasProd_ofPowerSeries_torusWeightSeries_closedOrbitHomologyClass hφ hx hxd hd hdet hP
   simp only [hPadd, hPsub] at key
   -- `key` is stated on `E`, the goal on the tangent space at the subtype point `⟨x i, _⟩`; the
@@ -263,14 +229,10 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_mapRingHom_tprod_fixedPointDerivat
             (if LinearMap.det
                 (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
               then 1 else 0))) := by
-  choose P hdet hPadd hPsub hPpow using
-    fun i ↦ exists_matrix_fixedPointDerivative hE hσ hφσ (hxd i)
-  have hP (i : ι) (k : ℕ) (hk : k ≠ 0) : (1 - P i ^ k).det ≠ 0 := by
-    rw [hPpow]
-    exact (isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨x i, ((hxd i).mul_const k).eq⟩
-      ((φ.contMDiff.iterate _).mdifferentiableAt (by simp))).1
-      ((hφ (d i * k)).isNondegenerateFixedPt (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hk)) le_rfl
-        ((hxd i).mul_const k))
+  choose P hdet hPadd hPsub hPpow hPnd using
+    fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσ φ.contMDiff hφσ (hxd i)
+  have hP (i : ι) (k : ℕ) (hk : k ≠ 0) : (1 - P i ^ k).det ≠ 0 :=
+    hPnd i _ (hφ _) k (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hk)) le_rfl
   have key := orbitZeta_closedOrbitHomologyClass_eq_mapRingHom_tprod hφ hx hxd hd hdet hP K
   simp only [hPadd, hPsub, hPpow] at key
   -- As above, `key` and the goal differ only in how the tangent space is written.
@@ -308,7 +270,8 @@ theorem mapRingHom_tprod_fixedPointDerivative_eq_exp_tsum_single_sign_det_div
   have hx : Injective x :=
     injective_of_existsUnique_iterate (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep
   rw [← orbitZeta_closedOrbitHomologyClass_eq_mapRingHom_tprod_fixedPointDerivative hφ hx hxd hd
-    hE hσ hφσ K, orbitZeta_eq_exp_tsum_single_sign_det_div hφ hxd hd hmin hrep K]
+    hE hσ hφσ K, orbitZeta_eq_exp_tsum_single_sign_det_div
+    (finite_ptsOfPeriod_of_forall_isNondegenerateUpToPeriod hφ φ.continuous) hxd hd hmin hrep K]
 
 include hd in
 /-- **Below a period cutoff, the orbit-torus series labelled by the return maps give the orbit
@@ -338,8 +301,8 @@ theorem
             (if LinearMap.det
                 (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
               then 1 else 0))) ∈ periodFiltration K (timePeriodHom φ) ((T : ℝ) + 1) := by
-  choose P hdet hPadd hPsub hPpow using
-    fun i ↦ exists_matrix_fixedPointDerivative hE hσ hφσ (hxd i)
+  choose P hdet hPadd hPsub hPpow hPnd using
+    fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσ φ.contMDiff hφσ (hxd i)
   -- An iterate of period below `T + 1` has period at most `T`, so it is nondegenerate.
   have hP (i : ι) (n : ℕ) (hn : n ≠ 0)
       (hnT : n * timePeriodHom φ (closedOrbitHomologyClass (hxd i)) < (T : ℝ) + 1) :
@@ -348,11 +311,7 @@ theorem
     have hle : d i * n ≤ T := by
       have : ((d i * n : ℕ) : ℝ) < T + 1 := by push_cast; linarith
       exact Nat.lt_succ_iff.1 (by exact_mod_cast this)
-    rw [hPpow]
-    exact (isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨x i, ((hxd i).mul_const n).eq⟩
-      ((φ.contMDiff.iterate _).mdifferentiableAt (by simp))).1
-      (hφT.isNondegenerateFixedPt (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hn)) hle
-        ((hxd i).mul_const n))
+    exact hPnd i T hφT n (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hn)) hle
   have hfin : Tendsto (fun i ↦ timePeriodHom φ (closedOrbitHomologyClass (hxd i))) cofinite
       atTop := by
     rw [cofinite_eq_bot]
@@ -383,7 +342,8 @@ theorem mapRingHom_intTimePeriodHom_orbitZeta_closedOrbitHomologyClass (ε : ι 
       orbitZeta K (Int.castAddHom ℝ) (fun i ↦ (d i : ℤ)) ε := by
   rw [mapRingHom_orbitZeta _ _ _
     (fun i ↦ timePeriodHom_closedOrbitHomologyClass_pos (hxd i) (hd i))
-    (tendsto_timePeriodHom_closedOrbitHomologyClass hφ hx hxd hd)]
+    (tendsto_timePeriodHom_closedOrbitHomologyClass
+      (finite_ptsOfPeriod_of_forall_isNondegenerateUpToPeriod hφ φ.continuous) hx hxd hd)]
   congr 1
   funext i
   simp

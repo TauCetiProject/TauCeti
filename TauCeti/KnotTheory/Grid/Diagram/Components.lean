@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
+public import TauCeti.KnotTheory.Grid.Mirror
 public import TauCeti.KnotTheory.Grid.Rotation
 
 /-!
@@ -25,7 +26,10 @@ grid-diagram disjointness condition makes the component permutation fixed-point-
 Mathlib's cycle decomposition accounts for every marking, and the component count is also the
 number of orbits `TauCeti.orbitCount` of the component permutation. The quotient
 `GridDiagram.Components` indexes these components, and `componentOfColumn` identifies exactly
-the columns on the same component.
+the columns on the same component. A component has its columns `componentColumns` and its `X`-
+and `O`-marked squares `componentXSet` and `componentOSet`; the two markings of a row lie on the
+same component (`componentOfColumn_X_transpose`), so the `X`- and the `O`-markings of a component
+occupy the same rows (`sum_componentColumns_O_eq_sum_componentColumns_X`).
 
 On a knot grid the component permutation is a single cycle through all columns, so it leads from
 any base column to any other column; the least number of steps is the traversal index
@@ -49,6 +53,8 @@ relabelings, as well as by diagonal reflection, half-turn rotation, and exchangi
 * `TauCeti.GridDiagram.componentCount`: the number of represented link components.
 * `TauCeti.GridDiagram.Components`: the component index type, given by permutation orbits.
 * `TauCeti.GridDiagram.componentOfColumn`: the component containing a column.
+* `TauCeti.GridDiagram.componentColumns`, `TauCeti.GridDiagram.componentXSet`,
+  `TauCeti.GridDiagram.componentOSet`: the columns and the marked squares of one component.
 * `TauCeti.GridDiagram.componentsRelabelRowsEquiv`,
   `TauCeti.GridDiagram.componentsRelabelColumnsEquiv`: component equivalences under relabeling.
 * `TauCeti.GridDiagram.componentsTransposeEquiv`: the component equivalence under diagonal
@@ -56,6 +62,12 @@ relabelings, as well as by diagonal reflection, half-turn rotation, and exchangi
 * `TauCeti.GridDiagram.IsKnot`: the represented link has exactly one component.
 * `TauCeti.GridDiagram.IsKnot.traversalIndex`: on a knot grid, the number of steps of the
   component permutation from a base column to a column.
+
+## Main results
+
+* `TauCeti.GridDiagram.exists_bijOn_componentOfColumn` and
+  `TauCeti.GridDiagram.card_eq_componentCount_of_bijOn`: some set of columns contains exactly one
+  column of each link component, and every such set has `componentCount` columns.
 
 ## References
 
@@ -123,9 +135,9 @@ theorem componentPerm_apply_ne_self (c : Fin n) : G.componentPerm c ≠ c := by
 
 /-- Every column belongs to the support of the component permutation. -/
 @[simp]
-theorem support_componentPerm : G.componentPerm.support = Finset.univ := by
+theorem support_componentPerm : G.componentPerm.supportFinset = Finset.univ := by
   ext c
-  simpa only [Equiv.Perm.mem_support, Finset.mem_univ, iff_true] using
+  simpa only [Equiv.Perm.mem_supportFinset_iff, Finset.mem_univ, iff_true] using
     G.componentPerm_apply_ne_self c
 
 /-- The cycle factors of the component permutation. Each factor is one component of the
@@ -138,7 +150,7 @@ permutation throughout its support. -/
 @[simp]
 theorem mem_componentCycles_iff (c : Equiv.Perm (Fin n)) :
     c ∈ G.componentCycles ↔
-      c.IsCycle ∧ ∀ a ∈ c.support, c a = G.componentPerm a := by
+      c.IsCycle ∧ ∀ a ∈ c.supportFinset, c a = G.componentPerm a := by
   rw [componentCycles, Equiv.Perm.mem_cycleFactorsFinset_iff]
 
 /-- The multiset of component sizes of the link represented by a grid diagram. -/
@@ -180,6 +192,14 @@ theorem componentCount_eq_orbitCount : G.componentCount = orbitCount G.component
 /-- The components of a grid diagram, indexed by the orbits of its component permutation. -/
 abbrev Components := Quotient (Equiv.Perm.SameCycle.setoid G.componentPerm)
 
+/-- Equality of components is decided by the cycle structure of the component permutation. -/
+instance : DecidableEq G.Components :=
+  @Quotient.decidableEq _ _ fun a b => inferInstanceAs (Decidable (G.componentPerm.SameCycle a b))
+
+/-- A grid diagram has finitely many components. -/
+instance : Fintype G.Components :=
+  @Quotient.fintype _ _ _ fun a b => inferInstanceAs (Decidable (G.componentPerm.SameCycle a b))
+
 /-- The link component containing the `O`-marking in a column. -/
 def componentOfColumn (c : Fin n) : G.Components := Quotient.mk _ c
 
@@ -205,6 +225,144 @@ theorem componentOfColumn_out (q : G.Components) : G.componentOfColumn q.out = q
 /-- The cardinality of the component index type is the component count of the diagram. -/
 theorem natCard_components : Nat.card G.Components = G.componentCount := by
   rw [componentCount_eq_orbitCount, orbitCount_def]
+
+/-- The number of components of a grid diagram is its component count. -/
+@[simp]
+theorem card_components : Fintype.card G.Components = G.componentCount := by
+  rw [← Nat.card_eq_fintype_card, natCard_components]
+
+/-- The columns whose markings lie on the link component `q`. -/
+def componentColumns (q : G.Components) : Finset (Fin n) :=
+  Finset.univ.filter fun c => G.componentOfColumn c = q
+
+/-- The columns of a component as the fibre of `componentOfColumn`. -/
+theorem componentColumns_def (q : G.Components) :
+    G.componentColumns q = Finset.univ.filter fun c => G.componentOfColumn c = q :=
+  (rfl)
+
+/-- A column lies on a component exactly when its component is that component. -/
+@[simp]
+theorem mem_componentColumns {q : G.Components} {c : Fin n} :
+    c ∈ G.componentColumns q ↔ G.componentOfColumn c = q := by
+  simp [componentColumns]
+
+/-- The `X`-marked squares on the link component `q`. -/
+def componentXSet (q : G.Components) : Finset (Fin n × Fin n) :=
+  G.XSet.filter fun p => G.componentOfColumn p.1 = q
+
+/-- The `X`-markings of a component as a filter of the `X`-markings. -/
+theorem componentXSet_def (q : G.Components) :
+    G.componentXSet q = G.XSet.filter fun p => G.componentOfColumn p.1 = q :=
+  (rfl)
+
+/-- A square is an `X`-marking of a component exactly when it is an `X`-marking whose column lies
+on that component. -/
+@[simp]
+theorem mem_componentXSet {q : G.Components} {p : Fin n × Fin n} :
+    p ∈ G.componentXSet q ↔ G.X p.1 = p.2 ∧ G.componentOfColumn p.1 = q := by
+  simp [componentXSet]
+
+/-- The `O`-marked squares on the link component `q`. -/
+def componentOSet (q : G.Components) : Finset (Fin n × Fin n) :=
+  G.OSet.filter fun p => G.componentOfColumn p.1 = q
+
+/-- The `O`-markings of a component as a filter of the `O`-markings. -/
+theorem componentOSet_def (q : G.Components) :
+    G.componentOSet q = G.OSet.filter fun p => G.componentOfColumn p.1 = q :=
+  (rfl)
+
+/-- A square is an `O`-marking of a component exactly when it is an `O`-marking whose column lies
+on that component. -/
+@[simp]
+theorem mem_componentOSet {q : G.Components} {p : Fin n × Fin n} :
+    p ∈ G.componentOSet q ↔ G.O p.1 = p.2 ∧ G.componentOfColumn p.1 = q := by
+  simp [componentOSet]
+
+/-- The `X`-marking and the `O`-marking of a row lie on the same component: the component
+permutation carries the column of the `O`-marking to the column of the `X`-marking. -/
+theorem componentOfColumn_X_transpose (r : Fin n) :
+    G.componentOfColumn (G.X.transpose r) = G.componentOfColumn (G.O.transpose r) := by
+  have h : G.componentPerm (G.O.transpose r) = G.X.transpose r := by
+    rw [componentPerm_apply_eq_iff, GridState.apply_transpose_apply,
+      GridState.apply_transpose_apply]
+  rw [← h, componentOfColumn_eq_iff]
+  exact (Equiv.Perm.sameCycle_apply_left.mpr (Equiv.Perm.SameCycle.refl _ _))
+
+/-- The component permutation preserves the component of a column. -/
+theorem componentOfColumn_componentPerm (c : Fin n) :
+    G.componentOfColumn (G.componentPerm c) = G.componentOfColumn c :=
+  G.componentOfColumn_eq_iff.mpr (Equiv.Perm.sameCycle_apply_left.mpr (.refl _ _))
+
+/-- A sum over the `X`-markings of a component is a sum over its columns. -/
+theorem sum_componentXSet {M : Type*} [AddCommMonoid M] (q : G.Components)
+    (f : Fin n × Fin n → M) :
+    ∑ p ∈ G.componentXSet q, f p = ∑ c ∈ G.componentColumns q, f (c, G.X c) := by
+  rw [componentXSet_def, componentColumns_def, Finset.sum_filter, Finset.sum_filter, XSet_def,
+    GridState.sum_pointSet]
+
+/-- A sum over the `O`-markings of a component is a sum over its columns. -/
+theorem sum_componentOSet {M : Type*} [AddCommMonoid M] (q : G.Components)
+    (f : Fin n × Fin n → M) :
+    ∑ p ∈ G.componentOSet q, f p = ∑ c ∈ G.componentColumns q, f (c, G.O c) := by
+  rw [componentOSet_def, componentColumns_def, Finset.sum_filter, Finset.sum_filter, OSet_def,
+    GridState.sum_pointSet]
+
+/-- **The `O`- and the `X`-markings of a component occupy the same rows.** The component
+permutation maps the columns of a component bijectively to themselves, and the `X`-marking of the
+column `componentPerm c` lies in the row of the `O`-marking of `c`. -/
+theorem sum_componentColumns_O_eq_sum_componentColumns_X {M : Type*} [AddCommMonoid M]
+    (q : G.Components) (f : Fin n → M) :
+    ∑ c ∈ G.componentColumns q, f (G.O c) = ∑ c ∈ G.componentColumns q, f (G.X c) :=
+  Finset.sum_equiv G.componentPerm
+    (fun c => by rw [mem_componentColumns, mem_componentColumns, componentOfColumn_componentPerm])
+    fun c _ => by rw [X_componentPerm_apply]
+
+/-- A sum over the columns of every component is a sum over all columns. -/
+theorem sum_sum_componentColumns {M : Type*} [AddCommMonoid M] (f : Fin n → M) :
+    ∑ q, ∑ c ∈ G.componentColumns q, f c = ∑ c, f c := by
+  simp only [componentColumns_def]
+  exact Finset.sum_fiberwise _ _ _
+
+/-- The component grid sizes `n_q` add up to the grid size. -/
+theorem sum_card_componentColumns : ∑ q, (G.componentColumns q).card = n := by
+  simpa using G.sum_sum_componentColumns fun _ => (1 : ℕ)
+
+/-! ### One column on each link component -/
+
+/-- Some set of columns contains exactly one column of each link component. -/
+theorem exists_bijOn_componentOfColumn :
+    ∃ S : Finset (Fin n), Set.BijOn G.componentOfColumn S Set.univ := by
+  classical
+  refine ⟨Finset.univ.image fun q : G.Components => q.out, fun _ _ => Set.mem_univ _, ?_,
+    fun q _ => ⟨q.out, by simp, G.componentOfColumn_out q⟩⟩
+  rintro _ hx _ hy hxy
+  obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hx
+  obtain ⟨q', -, rfl⟩ := Finset.mem_image.mp hy
+  rw [G.componentOfColumn_out, G.componentOfColumn_out] at hxy
+  rw [hxy]
+
+/-- A set containing exactly one column of each link component has as many columns as there are
+components. -/
+theorem card_eq_componentCount_of_bijOn {S : Finset (Fin n)}
+    (hS : Set.BijOn G.componentOfColumn S Set.univ) : S.card = G.componentCount := by
+  rw [← G.card_components, ← Finset.card_univ]
+  exact Set.BijOn.finsetCard_eq _ (by rwa [Finset.coe_univ])
+
+/-- If the columns `S` meet every link component, every column lies on the component of a column
+of `S`. -/
+theorem exists_mem_sameCycle_of_surjOn {S : Finset (Fin n)}
+    (hS : Set.SurjOn G.componentOfColumn S Set.univ) (t : Fin n) :
+    ∃ i ∈ S, G.componentPerm.SameCycle t i := by
+  obtain ⟨i, hi, hit⟩ := hS (Set.mem_univ (G.componentOfColumn t))
+  exact ⟨i, hi, (G.componentOfColumn_eq_iff.mp hit).symm⟩
+
+/-- The set of all columns meets every link component. -/
+theorem surjOn_componentOfColumn_univ :
+    Set.SurjOn G.componentOfColumn (Finset.univ : Finset (Fin n)) Set.univ := by
+  rw [Finset.coe_univ, Set.surjOn_univ]
+  exact G.componentOfColumn_surjective
+
+/-! ### Knot grids -/
 
 /-- A grid diagram represents a knot when its component permutation has exactly one cycle. -/
 def IsKnot : Prop :=
@@ -271,6 +429,14 @@ theorem IsKnot.sameCycle_componentPerm {G : GridDiagram n} (hG : G.IsKnot) (c₀
   (G.isKnot_iff_componentPerm_isCycle.mp hG).sameCycle (G.componentPerm_apply_ne_self c₀)
     (G.componentPerm_apply_ne_self c)
 
+/-- On a knot grid, a single column contains exactly one column of each link component. -/
+theorem IsKnot.bijOn_componentOfColumn_singleton {G : GridDiagram n} (hG : G.IsKnot) (i : Fin n) :
+    Set.BijOn G.componentOfColumn ({i} : Finset (Fin n)) Set.univ := by
+  rw [Finset.coe_singleton]
+  refine ⟨Set.mapsTo_univ _ _, Set.injOn_singleton _ _, fun q _ => ?_⟩
+  obtain ⟨c, rfl⟩ := G.componentOfColumn_surjective q
+  exact ⟨i, rfl, G.componentOfColumn_eq_iff.mpr (hG.sameCycle_componentPerm i c)⟩
+
 /-- The **traversal index** of a column `c` from a base column `c₀` of a knot grid: the least
 number of steps of the component permutation leading from `c₀` to `c`. -/
 def IsKnot.traversalIndex {G : GridDiagram n} (hG : G.IsKnot) (c₀ c : Fin n) : ℕ :=
@@ -319,7 +485,7 @@ the transposition of the two columns. -/
 theorem isKnot_of_two (G : GridDiagram 2) : G.IsKnot := by
   rw [isKnot_iff_componentPerm_isCycle]
   apply Equiv.Perm.IsSwap.isCycle
-  rw [← Equiv.Perm.card_support_eq_two, support_componentPerm,
+  rw [← Equiv.Perm.card_supportFinset_eq_two, support_componentPerm,
     Finset.card_univ, Fintype.card_fin]
 
 /-! ### Traversing a knot -/
@@ -477,9 +643,9 @@ theorem mem_componentCycles_swapMarkings (c : Equiv.Perm (Fin n)) :
     rw [Equiv.Perm.mem_cycleFactorsFinset_iff]
     refine ⟨hc.1.inv, ?_⟩
     intro a ha
-    rw [Equiv.Perm.support_inv] at ha
-    have hga : g⁻¹ a ∈ c.support := by
-      rw [← Equiv.Perm.mem_cycleFactorsFinset_support hmem (g⁻¹ a)]
+    rw [Equiv.Perm.supportFinset_inv] at ha
+    have hga : g⁻¹ a ∈ c.supportFinset := by
+      rw [← Equiv.Perm.mem_cycleFactorsFinset_supportFinset hmem (g⁻¹ a)]
       simpa using ha
     apply c.injective
     simpa using (hc.2 (g⁻¹ a) hga).symm
@@ -574,6 +740,12 @@ theorem componentCount_relabelColumns (κ : Equiv.Perm (Fin n)) :
     (G.relabelColumns κ).componentCount = G.componentCount := by
   simp [componentCount]
 
+/-- Exchanging two columns preserves the number of represented link components. -/
+@[simp]
+theorem componentCount_swapColumns (a b : Fin n) :
+    (G.swapColumns a b).componentCount = G.componentCount :=
+  G.componentCount_relabelColumns (Equiv.swap a b)
+
 /-- Diagonal reflection preserves the number of represented link components. -/
 @[simp]
 theorem componentCount_transpose :
@@ -627,6 +799,16 @@ theorem isKnot_rotate : G.rotate.IsKnot ↔ G.IsKnot := by
 @[simp]
 theorem isKnot_swapMarkings : G.swapMarkings.IsKnot ↔ G.IsKnot := by
   simp [IsKnot]
+
+/-- The reflection preserves the number of link components of a grid diagram. -/
+@[simp]
+theorem componentCount_mirror : G.mirror.componentCount = G.componentCount := by
+  rw [mirror_def, componentCount_relabelColumns]
+
+/-- The reflection of a grid diagram presents a knot exactly when the diagram does. -/
+@[simp]
+theorem isKnot_mirror : G.mirror.IsKnot ↔ G.IsKnot := by
+  rw [isKnot_def, isKnot_def, componentCount_mirror]
 
 end GridDiagram
 

@@ -11,17 +11,24 @@ public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.NNNorm
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Basic facts about bounded operators
 
-A semilinear map into a normed space with bounded values vanishes
+A bounded semilinear map with a value of nonzero seminorm has an isometric scalar homomorphism
+(`LinearMap.ringHomIsometric_of_bound`). A semilinear map into a normed space with bounded
+values vanishes
 (`LinearMap.eq_zero_of_forall_norm_apply_le`). For continuous semilinear maps from a seminormed
 space to a normed space, zero operator norm forces the map to vanish. The corresponding normed
 group structure is available as an explicit construction, including for strong duals of
 seminormed spaces. Every right scalar-multiplication map `toSpanSingleton R e` under a bounded
 scalar action of a seminormed ring (`ContinuousLinearMap.exists_norm_toSpanSingleton_apply_le`)
 admits a uniform linear norm bound.
+
+The squared norm lost under a continuous semilinear map is bounded below by
+`(1 - ‖L‖ ^ 2) * ‖x‖ ^ 2` (`ContinuousLinearMap.one_sub_opNorm_sq_mul_norm_sq_le`).
 
 This file also records a shared uniform-bound lemma for continuous semilinear maps between
 seminormed spaces, with respect to an isometric scalar homomorphism. It lets an evaluation
@@ -33,22 +40,36 @@ In particular, it supplies the common continuity step for
 uniform pointwise bound `‖T i x‖ ≤ C * ‖x‖` (`AddMonoidHomClass.tendsto_apply_of_eventually_bound`).
 Consequently a strongly continuous family of such maps `T a` sends a continuous function `f` to
 the continuous function `a ↦ T a (f a)` (`AddMonoidHomClass.continuousOn_apply_of_bound`,
-`AddMonoidHomClass.continuous_apply_of_bound`). Continuous semilinear maps over an isometric scalar
+`AddMonoidHomClass.continuous_apply_of_bound`). The error of a Newton-type step through an
+additive map `D` obeys `‖D (x + s - z)‖ ≤ ‖v + D s‖ + ‖v - D (x - z)‖` for every `v`
+(`AddMonoidHomClass.norm_apply_add_sub_le`). Continuous semilinear maps over an isometric scalar
 homomorphism whose operator norms tend to zero eventually map any bounded set into any
-neighbourhood of `0` (`Filter.Tendsto.eventually_clm_mapsTo_of_opNorm_tendsto_zero`).
+neighbourhood of `0` (`Filter.Tendsto.eventually_clm_mapsTo_of_opNorm_tendsto_zero`), and they
+tend to `T₀` in operator norm when `‖T i - T₀‖` is eventually bounded by a function tending to
+zero (`ContinuousLinearMap.tendsto_of_norm_sub_le`).
 
 A left inverse `S` of `T` modulo an error term gives the estimate
 `‖x‖ ≤ ‖S‖ ‖T x‖ + ‖(S ∘ T - 1) x‖`
-(`ContinuousLinearMap.norm_le_opNorm_mul_norm_add_norm_comp_sub_one`). The difference of two
-compositions obeys the three-term estimate
+(`ContinuousLinearMap.norm_le_opNorm_mul_norm_add_norm_comp_sub_one`). For a real endomorphism
+`T` with `‖T‖ ≤ M`, `‖a v + b T v‖² ≤ (1 + M²) (a² + b²) ‖v‖²`
+(`ContinuousLinearMap.norm_smul_add_smul_apply_sq_le`), and over `ℝ` or `ℂ` an endomorphism `B`
+with `‖B‖ ≤ 1` satisfies `‖v • B f + conj v • f‖ ≤ 2 ‖v‖ ‖f‖`
+(`ContinuousLinearMap.norm_smul_apply_add_conj_smul_le`). A real operator `L` satisfies
+`‖L (‖x‖⁻¹ • x)‖ ≤ ‖L‖` (`ContinuousLinearMap.norm_apply_inv_norm_smul_le`). The difference of
+two compositions obeys the three-term estimate
 `‖A' ∘ B' - A ∘ B‖ ≤ ‖A' - A‖ ‖B' - B‖ + ‖A' - A‖ ‖B‖ + ‖A‖ ‖B' - B‖`
 (`ContinuousLinearMap.enorm_comp_sub_comp_le` in extended norms,
 `ContinuousLinearMap.norm_comp_sub_comp_le` in operator norms). The conjugates `G ∘ K ∘ M` and
 `G' ∘ K' ∘ M'`, with `G` a left inverse of `M` and `G'` a right inverse of `M'`, differ by at most a
 combination of `‖K - K'‖` and `‖M - M'‖` (`ContinuousLinearMap.norm_comp_comp_sub_comp_comp_le`),
-using the triple-composition bound `ContinuousLinearMap.opNorm_comp_comp_le`. Precomposition by an
+using the triple-composition bound `ContinuousLinearMap.opNorm_comp_comp_le`, which also bounds
+the difference of two inverses through the resolvent identity,
+`‖f⁻¹ - g⁻¹‖ ≤ ‖f⁻¹‖ ‖g - f‖ ‖g⁻¹‖`
+(`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`). Precomposition by an
 operator `T`, as a map between spaces of operators, has norm at most `‖T‖`
-(`ContinuousLinearMap.norm_precomp_le`).
+(`ContinuousLinearMap.norm_precomp_le`). A finite combination `∑ i ∈ s, c i • L i` of operators
+with `‖c i‖ ≤ M i` has norm at most `∑ i ∈ s, M i * ‖L i‖`
+(`ContinuousLinearMap.norm_sum_smul_le`).
 
 Finally, an operator bounded below is injective
 (`ContinuousLinearMap.injective_of_forall_norm_le`), so a lower bound `α ‖x‖ ≤ ‖f x‖` with
@@ -59,14 +80,17 @@ it stays nonzero under a sufficiently small perturbation
 (`ContinuousLinearMap.apply_add_ne_zero_of_forall_norm_le`), and it is invertible if it is also
 surjective
 (`ContinuousLinearMap.isInvertible_of_surjective_of_forall_norm_le`), with inverse bounded by the
-same constant (`ContinuousLinearMap.norm_inverse_apply_le_of_forall_norm_le`); an invertible
+same constant (`ContinuousLinearMap.norm_inverse_apply_le_of_forall_norm_le`). Conversely, an
+invertible operator `A : E →L F` satisfies `‖x‖ ≤ ‖A.inverse‖ ‖A x‖`
+(`ContinuousLinearMap.IsInvertible.norm_le_norm_inverse_mul_norm`); an invertible
 operator `A` on a normed space cancels against its inverse
-(`ContinuousLinearMap.ringInverse_apply_apply`, `ContinuousLinearMap.apply_ringInverse_apply`)
-and is bounded below by `‖A⁻¹‖⁻¹` (`ContinuousLinearMap.norm_le_norm_ringInverse_mul_norm_apply`),
+(`ContinuousLinearMap.ringInverse_apply_apply`, `ContinuousLinearMap.apply_ringInverse_apply`),
 and conversely a lower bound `‖x‖ ≤ M ‖A x‖` bounds the norm of the inverse by `M`
 (`ContinuousLinearMap.norm_ringInverse_le_of_forall_norm_le`). An operator bounded below
 is invertible if a sufficiently nearby operator is invertible
-(`ContinuousLinearMap.isUnit_of_forall_mul_norm_le_of_norm_sub_lt`). On a Banach space, for
+(`ContinuousLinearMap.isUnit_of_forall_mul_norm_le_of_norm_sub_lt`). On a Banach space, an
+operator bounded below with dense range is bijective
+(`ContinuousLinearMap.bijective_of_denseRange_of_norm_le`), and for
 `‖A‖ < 1` the Neumann series solves `v + A x = x` with `‖x‖ ≤ ‖v‖ / (1 - ‖A‖)`
 (`ContinuousLinearMap.exists_add_apply_eq_of_norm_lt_one`).
 A family of operators continuous at a point and invertible there changes the size of a
@@ -80,9 +104,18 @@ sequence `v` of vectors, the weighted norm of the finite Cauchy product
 weighted norms `‖A m‖ * r ^ m` and `‖v k‖ * r ^ k` for `0 ≤ r`
 (`TauCeti.norm_sum_range_clm_apply_mul_pow_le`).
 
+The sum `a • L v + b • M w` is bounded using separate bounds on both coefficients,
+both operators and both vectors (`ContinuousLinearMap.norm_smul_apply_add_smul_apply_le`).
+
 Over `ℝ` or `ℂ`, two-sided norm bounds `1 - δ < ‖T v‖ < 1 + δ` on a `δ`-net of the unit sphere
 extend to bounds `(1 - 3 δ) ‖v‖ ≤ ‖T v‖ ≤ (1 + 3 δ) ‖v‖` on the whole space
-(`ContinuousLinearMap.norm_apply_bounds_of_net`).
+(`ContinuousLinearMap.norm_apply_bounds_of_net`). Over a normed `ℝ`-algebra the operator norm is
+homogeneous for integer multiples (`ContinuousLinearMap.normSMulClass_int`), and an operator sending
+the ball `ball 0 r`, `r > 0`, into `ball 0 s` has operator norm at most `s / r`
+(`ContinuousLinearMap.opNorm_le_of_mapsTo_ball`), so at most one when it maps `ball 0 r` into
+itself (`ContinuousLinearMap.opNorm_le_one_of_mapsTo_ball`). Conversely, a continuous semilinear
+map of operator norm at most `κ` maps `ball y (r / κ)` into `ball (L y) r`
+(`ContinuousLinearMap.mapsTo_ball_div_of_opNorm_le`).
 
 If `J * J = -1` for a continuous linear operator `J` on a normed space over any nontrivially
 normed field, then the block-diagonal operator `diag(J, J)` on `V × V` also squares to `-1`
@@ -92,7 +125,9 @@ normed field, then the block-diagonal operator `diag(J, J)` on `V × V` also squ
 A first-order estimate for continuous semilinear maps `B B' : F →SL[σ] E` over the same isometric
 scalar homomorphism `σ`: if `B` sends `y` to `v`, with `‖B‖ ≤ K`, and `u` is within `ε' ‖v‖` of
 `y`, where `0 ≤ ε'` and `K ε' ≤ 1 / 2`, then any `B'` close to `B` sends `u` close to `v`
-(`ContinuousLinearMap.norm_sub_apply_le_of_apply_eq`).
+(`ContinuousLinearMap.norm_sub_apply_le_of_apply_eq`). If a perturbation `(ΔA, Δb)` makes `y`
+an exact solution, `(A + ΔA) y = b + Δb`, then the residual satisfies
+`‖b - A y‖ ≤ ‖ΔA‖ ‖y‖ + ‖Δb‖` (`ContinuousLinearMap.norm_sub_apply_le_of_add_apply_eq`).
 
 If `a₀ ‖w‖² ≤ g w` and `‖S‖ ≤ m`, then `‖p‖² + ‖q‖² + ‖v‖²` is bounded by
 `(2 + 2 m²) / a₀ (g p + g (q - S v) + g v)`, comparing an energy density with a perturbed middle
@@ -102,7 +137,8 @@ For a continuous linear map `c` valued in a normed algebra `𝕜'` over the scal
 of a normed `𝕜'`-space, the rank-one map `c.smulRight f : x ↦ c x • f` has norm at most `‖c‖ ‖f‖`
 (`ContinuousLinearMap.norm_smulRight_le`). Mathlib's `ContinuousLinearMap.norm_smulRight_apply`
 is the equality for scalar-valued `c`; the inequality applies for instance to the real-linear maps
-`(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space.
+`(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space, which have norm at most
+`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`).
 
 A **metric quotient map**, an operator `q` with `‖q‖ ≤ 1` lifting every vector of norm less than
 `r` to a vector of norm less than `r`, maps each open ball about `0` onto the open ball of the same
@@ -111,7 +147,8 @@ scalar multiplication by the values of a continuous semilinear map `L` costs at 
 (`ContinuousLinearMap.norm_apply_smul_le_of_support_subset_closedBall`).
 
 The identity operator `1` has operator norm at most one on every seminormed space
-(`ContinuousLinearMap.norm_one_le`).
+(`ContinuousLinearMap.norm_one_le`), and the affine map `z ↦ A z + v` given by a continuous
+semilinear map `A` is `‖A‖₊`-Lipschitz (`ContinuousLinearMap.lipschitzWith_add_const`).
 Bounded linear endomorphisms of a seminormed space act continuously on it
 (`ContinuousLinearMap.instContinuousSMul`).
 -/
@@ -120,6 +157,31 @@ public section
 
 open scoped Topology
 open Filter
+
+/-- A bounded semilinear map with a value of nonzero seminorm forces its scalar homomorphism
+to be isometric. No continuity or density of scalar norms is required. -/
+theorem LinearMap.ringHomIsometric_of_bound
+    {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [NormedField 𝕜₂]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] {σ₁₂ : 𝕜 →+* 𝕜₂}
+    (f : E →ₛₗ[σ₁₂] F) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C * ‖x‖) {y : E}
+    (hy : ‖f y‖ ≠ 0) : RingHomIsometric σ₁₂ := by
+  have hfy : 0 < ‖f y‖ := (norm_nonneg _).lt_of_ne' hy
+  have hle (c : 𝕜) : ‖σ₁₂ c‖ ≤ ‖c‖ := by
+    by_contra! hlt
+    have hc : 0 < ‖c‖ := norm_pos_iff.2 (by rintro rfl; simp at hlt)
+    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (C * ‖y‖ / ‖f y‖) ((one_lt_div hc).2 hlt)
+    rw [div_pow, div_lt_div_iff₀ hfy (pow_pos hc n)] at hn
+    have := hC (c ^ n • y)
+    rw [map_smulₛₗ, norm_smul, norm_smul, map_pow, norm_pow, norm_pow] at this
+    linarith
+  exact ⟨fun {c} ↦ by
+    rcases eq_or_ne c 0 with rfl | hc
+    · simp
+    have := hle c⁻¹
+    rw [map_inv₀, norm_inv, norm_inv] at this
+    exact (hle c).antisymm ((inv_le_inv₀ (norm_pos_iff.2 ((map_ne_zero σ₁₂).2 hc))
+      (norm_pos_iff.2 hc)).1 this)⟩
 
 namespace LinearMap
 
@@ -177,6 +239,16 @@ theorem continuous_apply_of_bound {α : Type*} [TopologicalSpace α] {T : α →
   continuousOn_univ.1 <| continuousOn_apply_of_bound (fun x => (hT x).continuousOn)
     (fun a _ => hC a) hf.continuousOn
 
+/-- The error of a Newton-type step through an additive map `D`: for every `v`,
+`‖D (x + s - z)‖ ≤ ‖v + D s‖ + ‖v - D (x - z)‖`. -/
+theorem norm_apply_add_sub_le (D : G) (v : Y) (x s z : X) :
+    ‖D (x + s - z)‖ ≤ ‖v + D s‖ + ‖v - D (x - z)‖ := by
+  have h : D (x + s - z) = (v + D s) - (v - D (x - z)) := by
+    simp only [map_sub, map_add]
+    abel
+  rw [h]
+  exact norm_sub_le _ _
+
 end AddMonoidHomClass
 
 namespace ContinuousLinearMap
@@ -189,6 +261,16 @@ noncomputable instance instContinuousENorm {𝕜 𝕜₂ E F : Type*}
     [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
     {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ] : ContinuousENorm (E →SL[σ] F) :=
   (@SeminormedAddGroup.toESeminormedAddMonoid (E →SL[σ] F) inferInstance).toContinuousENorm
+
+/-- The squared norm decrease under an operator is bounded below in terms of its operator norm. -/
+theorem one_sub_opNorm_sq_mul_norm_sq_le {𝕜 𝕜₂ E F : Type*}
+    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+    {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ] (L : E →SL[σ] F) (x : E) :
+    (1 - ‖L‖ ^ 2) * ‖x‖ ^ 2 ≤ ‖x‖ ^ 2 - ‖L x‖ ^ 2 := by
+  have h := pow_le_pow_left₀ (norm_nonneg _) (L.le_opNorm x) 2
+  nlinarith [mul_pow ‖L‖ ‖x‖ 2]
 
 section Semilinear
 
@@ -224,12 +306,50 @@ noncomputable abbrev normedAddCommGroup : NormedAddCommGroup (E →SL[σ] F) :=
 
 end Semilinear
 
+/-- The affine map `z ↦ A z + v` given by a continuous semilinear map `A` between seminormed spaces
+is Lipschitz with constant `‖A‖₊`. -/
+theorem lipschitzWith_add_const {𝕜 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜]
+    [NontriviallyNormedField 𝕜₂] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ]
+    (A : E →SL[σ] F) (v : F) : LipschitzWith ‖A‖₊ fun z ↦ A z + v := by
+  simpa using A.lipschitzWith.add (LipschitzWith.const v)
+
 /-- Right scalar multiplication `r ↦ r • e` by `e : E` under a bounded scalar action of a
 seminormed ring `R` is uniformly bounded. -/
 theorem exists_norm_toSpanSingleton_apply_le (R : Type*) {E : Type*} [SeminormedRing R]
     [SeminormedAddCommGroup E] [Module R E] [IsBoundedSMul R E] (e : E) :
     ∃ C, ∀ r : R, ‖toSpanSingleton R e r‖ ≤ C * ‖r‖ :=
   ⟨‖e‖, fun r ↦ by simpa only [toSpanSingleton_apply, mul_comm ‖e‖] using norm_smul_le r e⟩
+
+/-- Applying `a + b T`, for a real endomorphism `T` with `‖T‖ ≤ M`, scales the norm squared by at
+most `(1 + M²) (a² + b²)`. -/
+theorem norm_smul_add_smul_apply_sq_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (T : E →L[ℝ] E) {M : ℝ} (hM : ‖T‖ ≤ M) (a b : ℝ) (v : E) :
+    ‖a • v + b • T v‖ ^ 2 ≤ (1 + M ^ 2) * (a ^ 2 + b ^ 2) * ‖v‖ ^ 2 := by
+  have hTv : ‖T v‖ ≤ M * ‖v‖ := T.le_of_opNorm_le hM v
+  calc ‖a • v + b • T v‖ ^ 2 ≤ (a ^ 2 + b ^ 2) * (‖v‖ ^ 2 + ‖T v‖ ^ 2) :=
+        TauCeti.norm_smul_add_smul_sq_le a b v (T v)
+    _ ≤ (a ^ 2 + b ^ 2) * (‖v‖ ^ 2 + (M * ‖v‖) ^ 2) := by gcongr
+    _ = (1 + M ^ 2) * (a ^ 2 + b ^ 2) * ‖v‖ ^ 2 := by ring
+
+/-- For an endomorphism `B` of norm at most one over `ℝ` or `ℂ`, `‖v • B f + conj v • f‖` is at
+most `2 ‖v‖ ‖f‖`. -/
+theorem norm_smul_apply_add_conj_smul_le {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {B : E →L[𝕜] E} (hB : ‖B‖ ≤ 1) (v : 𝕜) (f : E) :
+    ‖v • B f + (starRingEnd 𝕜) v • f‖ ≤ 2 * ‖v‖ * ‖f‖ := by
+  have hB' : ‖B f‖ ≤ ‖f‖ := (B.le_of_opNorm_le hB f).trans (one_mul _).le
+  calc ‖v • B f + (starRingEnd 𝕜) v • f‖ ≤ ‖v‖ * ‖B f‖ + ‖v‖ * ‖f‖ := by
+        refine (norm_add_le _ _).trans_eq ?_
+        rw [norm_smul, norm_smul, RCLike.norm_conj]
+    _ ≤ 2 * ‖v‖ * ‖f‖ := by nlinarith [norm_nonneg v]
+
+/-- A real operator applied to the normalized vector `‖x‖⁻¹ • x` has norm at most its operator
+norm. -/
+theorem norm_apply_inv_norm_smul_le {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F] (L : E →L[ℝ] F) (x : E) :
+    ‖L (‖x‖⁻¹ • x)‖ ≤ ‖L‖ :=
+  (L.le_opNorm _).trans
+    (mul_le_of_le_one_right (norm_nonneg _) (TauCeti.norm_inv_norm_smul_le_one x))
 
 section SemilinearFamily
 
@@ -255,11 +375,37 @@ theorem _root_.Filter.Tendsto.eventually_clm_mapsTo_of_opNorm_tendsto_zero
   (tendsto_zero_iff_norm_tendsto_zero.mpr hT).eventually
     (eventually_nhds_zero_mapsTo ((NormedSpace.isVonNBounded_iff 𝕜).2 hs) hV)
 
+/-- **Convergence of operators from bounds on differences.** If `‖T i - T₀‖ ≤ g i` eventually
+along `l` and `g i → 0`, then `T i → T₀` in operator norm.
+
+This is `squeeze_zero'` and `tendsto_iff_norm_sub_tendsto_zero` for the space of operators, and
+gives continuity of a family of operators from a bound on the differences. It is stated with the
+domain and codomain as variables: applied directly to operators between concrete function spaces,
+the generic lemmas must unify the operator-norm topology with the topology of the continuity goal,
+which is slow for spaces such as `Lᵖ` spaces or Sobolev spaces of sections. -/
+theorem tendsto_of_norm_sub_le {T₀ : E →SL[σ] F} {g : ι → ℝ} (hT : ∀ᶠ i in l, ‖T i - T₀‖ ≤ g i)
+    (hg : Tendsto g l (𝓝 0)) : Tendsto T l (𝓝 T₀) :=
+  tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) hT hg)
+
 end SemilinearFamily
 
 variable {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜]
 variable [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
 variable [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+
+/-- Bound a sum of two scaled operator evaluations using separate bounds for both coefficients,
+both operators and their arguments. -/
+theorem norm_smul_apply_add_smul_apply_le {Z : Type*} [SeminormedAddCommGroup Z]
+    [NormedSpace 𝕜 Z] (L : X →L[𝕜] Z) (M : Y →L[𝕜] Z) {a b : 𝕜} {v : X} {w : Y}
+    {A B C D R S : ℝ} (ha : ‖a‖ ≤ A) (hb : ‖b‖ ≤ B) (hL : ‖L‖ ≤ C) (hM : ‖M‖ ≤ D)
+    (hv : ‖v‖ ≤ R) (hw : ‖w‖ ≤ S) : ‖a • L v + b • M w‖ ≤ A * C * R + B * D * S := by
+  refine norm_add_le_of_le ?_ ?_
+  · rw [norm_smul, mul_assoc]
+    exact mul_le_mul ha (L.le_of_opNorm_le_of_le hL hv) (norm_nonneg _)
+      ((norm_nonneg _).trans ha)
+  · rw [norm_smul, mul_assoc]
+    exact mul_le_mul hb (M.le_of_opNorm_le_of_le hM hw) (norm_nonneg _)
+      ((norm_nonneg _).trans hb)
 
 /-- The identity operator `1 : X →L[𝕜] X` has norm at most one, also on the trivial space, where
 Mathlib's `norm_one` does not apply. -/
@@ -313,11 +459,34 @@ theorem opNorm_comp_comp_le {Z U : Type*} [SeminormedAddCommGroup Z] [NormedSpac
     gcongr
     exact opNorm_comp_le _ _
 
+/-- The inverses of two invertible operators differ in operator norm by at most
+`‖f⁻¹‖ ‖g - f‖ ‖g⁻¹‖`, by the resolvent identity
+`ContinuousLinearMap.IsInvertible.inverse_sub_inverse`. With uniform bounds on the inverses,
+inversion is thus Lipschitz on a family of invertible operators. -/
+theorem IsInvertible.norm_inverse_sub_inverse_le {f g : X →L[𝕜] Y} (hf : f.IsInvertible)
+    (hg : g.IsInvertible) : ‖f.inverse - g.inverse‖ ≤ ‖f.inverse‖ * ‖g - f‖ * ‖g.inverse‖ := by
+  rw [hf.inverse_sub_inverse hg]
+  exact opNorm_comp_comp_le _ _ _
+
 /-- Precomposition by `T` has operator norm at most `‖T‖`. -/
 theorem norm_precomp_le {Z : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z]
     (T : X →L[𝕜] Y) : ‖(precomp Z T : (Y →L[𝕜] Z) →L[𝕜] X →L[𝕜] Z)‖ ≤ ‖T‖ :=
   opNorm_le_bound _ (norm_nonneg T) fun f ↦ by
     simpa only [precomp_apply, mul_comm] using opNorm_comp_le f T
+
+/-- A combination `∑ i ∈ s, c i • L i` of operators with coefficients `‖c i‖ ≤ M i` has operator
+norm at most `∑ i ∈ s, M i * ‖L i‖`. -/
+theorem norm_sum_smul_le {ι : Type*} (s : Finset ι) (L : ι → X →L[𝕜] Y) {c : ι → 𝕜}
+    {M : ι → ℝ} (hc : ∀ i, ‖c i‖ ≤ M i) : ‖∑ i ∈ s, c i • L i‖ ≤ ∑ i ∈ s, M i * ‖L i‖ :=
+  -- bounding the operators pointwise, rather than through `norm_sum_le` in the space of operators,
+  -- also covers operators between quotient spaces such as the sum spaces of compatible couples,
+  -- where unifying the instances of the generic lemma times out
+  opNorm_le_bound _ (Finset.sum_nonneg fun i _ ↦ mul_nonneg ((norm_nonneg _).trans (hc i))
+    (norm_nonneg _)) fun x ↦ by
+    simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, Finset.sum_mul]
+    refine norm_sum_le_of_le _ fun i _ ↦ ?_
+    rw [norm_smul, mul_assoc]
+    exact mul_le_mul (hc i) ((L i).le_opNorm x) (by positivity) ((norm_nonneg _).trans (hc i))
 
 /-- The conjugates `G ∘ K ∘ M` and `G' ∘ K' ∘ M'`, with `G` a left inverse of `M` and `G'` a
 right inverse of `M'`, differ by at most the differences of `K, K'` and of `M, M'`. -/
@@ -347,6 +516,14 @@ theorem norm_comp_comp_sub_comp_comp_le {G G' : Y →L[𝕜] X} {K K' : Y →L[�
     (opNorm_comp_comp_le _ _ _))
 
 section Inverse
+
+/-- An injective continuous linear map into a normed space separates points in its
+seminormed domain, so the existing seminorm is a norm. -/
+abbrev normedAddCommGroupOfInjective {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (f : E →L[𝕜] F) (hf : Function.Injective f) :
+    NormedAddCommGroup E :=
+  NormedAddCommGroup.ofSeparation fun x hx ↦ hf <|
+    (norm_eq_zero.mp (norm_image_of_norm_eq_zero f f.continuous (x := x) hx)).trans f.map_zero.symm
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
@@ -407,6 +584,13 @@ theorem norm_inverse_apply_le_of_forall_norm_le {F : Type*} [NormedAddCommGroup 
   simpa [(isInvertible_of_surjective_of_forall_norm_le hL hC).self_apply_inverse]
     using hC (L.inverse y)
 
+/-- An invertible operator is bounded below by the reciprocal of the norm of its inverse,
+`‖x‖ ≤ ‖A⁻¹‖ ‖A x‖`. -/
+theorem IsInvertible.norm_le_norm_inverse_mul_norm {F : Type*} [SeminormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {A : E →L[𝕜] F} (hA : A.IsInvertible) (x : E) :
+    ‖x‖ ≤ ‖A.inverse‖ * ‖A x‖ := by
+  simpa [hA.inverse_apply_self] using A.inverse.le_opNorm (A x)
+
 /-- The inverse of an invertible operator undoes the operator. -/
 @[simp]
 theorem ringInverse_apply_apply {A : E →L[𝕜] E} (hA : IsUnit A) (x : E) :
@@ -418,13 +602,6 @@ theorem ringInverse_apply_apply {A : E →L[𝕜] E} (hA : IsUnit A) (x : E) :
 theorem apply_ringInverse_apply {A : E →L[𝕜] E} (hA : IsUnit A) (y : E) :
     A (Ring.inverse A y) = y := by
   rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel A hA, one_apply_eq_self]
-
-/-- An invertible operator is bounded below by the reciprocal of the norm of its inverse. -/
-theorem norm_le_norm_ringInverse_mul_norm_apply {A : E →L[𝕜] E} (hA : IsUnit A) (x : E) :
-    ‖x‖ ≤ ‖Ring.inverse A‖ * ‖A x‖ := by
-  calc
-    ‖x‖ = ‖Ring.inverse A (A x)‖ := by rw [ringInverse_apply_apply hA]
-    _ ≤ ‖Ring.inverse A‖ * ‖A x‖ := le_opNorm _ _
 
 /-- An operator bounded below by `M⁻¹` has an inverse of norm at most `M`. If `A` is not a unit,
 `Ring.inverse A = 0` and the bound is trivial. -/
@@ -476,6 +653,17 @@ theorem exists_add_apply_eq_of_norm_lt_one [CompleteSpace E] (v : E) {A : E →L
     _ ≤ ‖x‖ - ‖A x‖ := by gcongr; exact le_opNorm A x
     _ ≤ ‖x - A x‖ := norm_sub_norm_le _ _
 
+/-- **An operator bounded below with dense range is bijective.** On a Banach space, a continuous
+linear map with `‖x‖ ≤ C * ‖L x‖` and dense range is bijective: its range is complete, hence
+closed. -/
+theorem bijective_of_denseRange_of_norm_le [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (L : E →L[𝕜] F) {C : ℝ} (hC : ∀ x, ‖x‖ ≤ C * ‖L x‖) (hL : DenseRange L) :
+    Function.Bijective L := by
+  have hanti := L.antilipschitz_of_bound fun x ↦
+    (hC x).trans (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg _))
+  exact ⟨hanti.injective, Set.range_eq_univ.mp
+    ((hanti.isClosed_range L.uniformContinuous).closure_eq.symm.trans hL.closure_range)⟩
+
 end Inverse
 
 section SmulRight
@@ -490,6 +678,10 @@ theorem norm_smulRight_le (c : E →L[𝕜] 𝕜') (f : F) : ‖c.smulRight f‖
     rw [smulRight_apply, norm_smul, mul_right_comm]
     gcongr
     exact c.le_opNorm x
+
+/-- The rank-one map `x ↦ x • f` on `𝕜'` has norm at most `‖f‖`. -/
+theorem norm_id_smulRight_le (f : F) : ‖(ContinuousLinearMap.id 𝕜 𝕜').smulRight f‖ ≤ ‖f‖ :=
+  (norm_smulRight_le _ f).trans (mul_le_of_le_one_left (norm_nonneg f) norm_id_le)
 
 end SmulRight
 
@@ -543,6 +735,70 @@ theorem norm_apply_bounds_of_net (T : V →L[𝕜] F) {t : Set V} {δ : ℝ}
   exact mul_le_mul_of_nonneg_left (hsphere _ (norm_smul_inv_norm hv)) (norm_nonneg v)
 
 end Net
+
+section IntSMul
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The operator norm is homogeneous for integer multiples, `‖n • L‖ = ‖n‖ * ‖L‖`, when the scalar
+field is a normed `ℝ`-algebra: the operators then form a real normed space. -/
+instance normSMulClass_int : NormSMulClass ℤ (E →L[𝕜] F) :=
+  let _ : NormedSpace ℝ (E →L[𝕜] F) := NormedSpace.restrictScalars ℝ 𝕜 (E →L[𝕜] F)
+  ⟨fun n L ↦ by simpa only [Int.norm_cast_real] using norm_zsmul ℝ n L⟩
+
+end IntSMul
+
+section MapsToBall
+
+section
+
+variable {𝕜 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
+  {σ₁₂ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ₁₂] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+
+/-- A continuous semilinear map `L` with `‖L‖ ≤ κ` maps the ball `ball y (r / κ)` into
+`ball (L y) r`. -/
+theorem mapsTo_ball_div_of_opNorm_le (L : E →SL[σ₁₂] F) {κ : NNReal} (hL : ‖L‖ ≤ κ) (y : E)
+    (r : ℝ) : Set.MapsTo L (Metric.ball y (r / κ)) (Metric.ball (L y) r) := fun x hx => by
+  rcases eq_or_ne κ 0 with rfl | hκ
+  · simp at hx
+  have h := (L.lipschitzWith.weaken (by exact_mod_cast hL)).mapsTo_ball hκ y (r / κ) hx
+  rwa [mul_div_cancel₀ r (NNReal.coe_ne_zero.2 hκ)] at h
+
+end
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A continuous linear map sending `ball 0 r`, `r > 0`, into `ball 0 s` has operator norm at most
+`s / r`. -/
+theorem opNorm_le_of_mapsTo_ball {L : E →L[𝕜] F} {r s : ℝ} (hr : 0 < r)
+    (hL : Set.MapsTo L (Metric.ball 0 r) (Metric.ball 0 s)) : ‖L‖ ≤ s / r := by
+  have hs : 0 < s := by simpa using hL (Metric.mem_ball_self hr)
+  -- Rescale `x` to a point of norm just below `r`.
+  refine L.opNorm_le_bound (by positivity) fun x => le_of_forall_pos_lt_add fun ε hε => ?_
+  set c : ℝ := r / (‖x‖ + ε * r / s)
+  have hc : 0 < c := by positivity
+  have hcr : c * (‖x‖ + ε * r / s) = r := div_mul_cancel₀ r (by positivity)
+  have hx : algebraMap ℝ 𝕜 c • x ∈ Metric.ball (0 : E) r := by
+    rw [mem_ball_zero_iff, norm_smul, norm_algebraMap', Real.norm_of_nonneg hc.le, ← hcr]
+    exact mul_lt_mul_of_pos_left (lt_add_of_pos_right ‖x‖ (by positivity)) hc
+  have hLx : c * ‖L x‖ < s := by
+    simpa only [map_smul, mem_ball_zero_iff, norm_smul, norm_algebraMap',
+      Real.norm_of_nonneg hc.le] using hL hx
+  calc ‖L x‖ < s / c := (lt_div_iff₀ hc).2 (by linarith)
+    _ = s / r * ‖x‖ + ε := by
+      simp only [c]
+      field_simp
+
+/-- A continuous linear map sending `ball 0 r`, `r > 0`, into `ball 0 r` has operator norm at most
+one. -/
+theorem opNorm_le_one_of_mapsTo_ball {L : E →L[𝕜] F} {r : ℝ} (hr : 0 < r)
+    (hL : Set.MapsTo L (Metric.ball 0 r) (Metric.ball 0 r)) : ‖L‖ ≤ 1 :=
+  (L.opNorm_le_of_mapsTo_ball hr hL).trans_eq (div_self hr.ne')
+
+end MapsToBall
 
 section MetricQuotient
 
@@ -649,8 +905,10 @@ theorem exists_norm_clm_apply_le_and_norm_le_of_isUnit {S : Set α} (hS : IsComp
       _ ≤ max 1 (max A B) * ‖v‖ := by
         gcongr
         exact (hA x hx).trans ((le_max_left _ _).trans (le_max_right _ _))
-  · calc ‖v‖ ≤ ‖Ring.inverse (Φ x)‖ * ‖Φ x v‖ :=
-          ContinuousLinearMap.norm_le_norm_ringInverse_mul_norm_apply (hΦS x hx) v
+  · have hΦx := ContinuousLinearMap.isInvertible_iff_isUnit.mpr (hΦS x hx)
+    calc ‖v‖ ≤ ‖Ring.inverse (Φ x)‖ * ‖Φ x v‖ := by
+          simpa only [ContinuousLinearMap.ringInverse_eq_inverse] using
+            hΦx.norm_le_norm_inverse_mul_norm v
       _ ≤ max 1 (max A B) * ‖Φ x v‖ := by
         gcongr
         exact (hB x hx).trans ((le_max_right _ _).trans (le_max_right _ _))
@@ -775,6 +1033,17 @@ theorem norm_sub_apply_le_of_apply_eq (B : F →SL[σ] E) {B' : F →SL[σ] E} {
         gcongr
         exact hu.trans (by gcongr)
     _ = (2 * K ^ 2 * ε' + η) * ‖u‖ := by ring
+
+/-- If a perturbation `(ΔA, Δb)` makes `y` an exact solution, `(A + ΔA) y = b + Δb`, then the
+residual `b - A y` has norm at most `‖ΔA‖ ‖y‖ + ‖Δb‖`. -/
+theorem norm_sub_apply_le_of_add_apply_eq {A ΔA : F →SL[σ] E} {y : F} {b Δb : E}
+    (h : (A + ΔA) y = b + Δb) : ‖b - A y‖ ≤ ‖ΔA‖ * ‖y‖ + ‖Δb‖ := by
+  rw [add_apply] at h
+  have hr : b - A y = ΔA y - Δb :=
+    sub_eq_sub_iff_add_eq_add.2 (h.symm.trans (add_comm _ _))
+  calc ‖b - A y‖ = ‖ΔA y - Δb‖ := by rw [hr]
+    _ ≤ ‖ΔA y‖ + ‖Δb‖ := norm_sub_le _ _
+    _ ≤ ‖ΔA‖ * ‖y‖ + ‖Δb‖ := by gcongr; exact ΔA.le_opNorm y
 
 end FirstOrder
 

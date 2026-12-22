@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Dual
+public import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 public import Mathlib.LinearAlgebra.RootSystem.Base
 
@@ -35,8 +35,8 @@ The membership axioms of `RootPairing.Base` are met by the pinned data through
 for data written in a coordinate potential, through `TauCeti.sub_mem_closure_of_le` in
 `TauCeti/Algebra/Group/Submonoid/Telescoping.lean`. Every pinned datum pairs its two lattices by
 the dot product, which is a perfect pairing by `TauCeti.dotProductBilin_isPerfPair` in
-`TauCeti/LinearAlgebra/Matrix/Dual.lean`. The symmetry and reflection preservation of the quadratic
-form carried by the Cartan matrix are supplied by `TauCeti.vecMul_dotProduct_comm` and
+`TauCeti/LinearAlgebra/Matrix/Dual/Basic.lean`. The symmetry and reflection preservation of the
+quadratic form carried by the Cartan matrix are supplied by `TauCeti.vecMul_dotProduct_comm` and
 `TauCeti.reflect_vecMul_dotProduct_self` in `TauCeti/LinearAlgebra/Matrix/Gram/Basic.lean`.
 -/
 
@@ -63,6 +63,11 @@ theorem mem_simpleSupport {k : ι} : k ∈ simpleSupport he ↔ ∃ i, e i = k :
 
 @[simp, norm_cast]
 theorem coe_simpleSupport : (simpleSupport he : Set ι) = range e := by
+  simp [simpleSupport]
+
+/-- A pinned support has one member for each simple index. -/
+@[simp]
+theorem card_simpleSupport : (simpleSupport he).card = Fintype.card κ := by
   simp [simpleSupport]
 
 /-- The image of a pinned support under a family indexed by the root indices is the range of the

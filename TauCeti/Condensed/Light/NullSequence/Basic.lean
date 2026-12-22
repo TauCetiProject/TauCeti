@@ -36,6 +36,14 @@ noncomputable abbrev nullSeq : LightCondMod R :=
 noncomputable def nullShift : nullSeq R ⟶ nullSeq R :=
   (reducedLightFree R).map (Under.homMk natShift.{u} inftyPoint_comp_natShift.{u})
 
+/-- The null shift is induced by successor on the free module of the convergent sequence. -/
+@[reassoc]
+lemma toReducedLightFree_comp_nullShift :
+    (toReducedLightFree R).app (Under.mk inftyPoint.{u}) ≫ nullShift R =
+      (free R).map (lightProfiniteToLightCondSet.map natShift.{u}) ≫
+        (toReducedLightFree R).app (Under.mk inftyPoint.{u}) :=
+  ((toReducedLightFree R).naturality _).symm
+
 /-- Precomposition by the null shift restricts a section along successor. -/
 @[simp↓]
 lemma reducedLightFreeHomEquiv_nullShift_val

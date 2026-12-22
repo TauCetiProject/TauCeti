@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Homotopy.Extension.Basic
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
-public import TauCeti.Topology.Homotopy.HomotopyEquiv
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Homotopy equivalences relative to subspaces with the homotopy extension property
@@ -138,7 +138,7 @@ theorem HasHomotopyExtensionProperty.exists_leftInverse_homotopicRel
   -- Deform `g`, following `H` at the points of `B`, to a map `g₁` which is `e.symm` on `B`.
   obtain ⟨G, hG₀, hG₁⟩ := hB.exists_extension g
     (H.toContinuousMap.comp
-      ((ContinuousMap.id I).prodMap ((subtypeVal A).comp (e.symm : C(B, A)))))
+      ((ContinuousMap.id I).prodMap ((subtypeVal A).comp e.symm.toContinuousMap)))
     fun b => by simp [hf]
   let g₁ : C(Y, X) := ⟨fun y => G (1, y), by fun_prop⟩
   have hg₁ (b : B) : g₁ b = e.symm b := (hG₁ 1 b).trans (by simp)
@@ -213,7 +213,7 @@ theorem HasHomotopyExtensionProperty.exists_inverse_extending_homotopy
       (∀ b : B, g b = g₀ b) ∧ (∀ (t : I) (a : A), H (t, a) = H₀ (t, a)) ∧
         (h.toFun.comp g).Homotopic (ContinuousMap.id Y) := by
   -- `g₀` is also a right homotopy inverse of `h₀`.
-  have hg₀ := h₀.toFun_comp_homotopic_id_of_comp_toFun_homotopic_id ⟨H₀⟩
+  have hg₀ := h₀.comp_toFun_homotopic_id_iff_toFun_comp_homotopic_id.1 ⟨H₀⟩
   -- On `B`, the homotopy inverse `h⁻¹` is homotopic to `g₀`: `h⁻¹ ≃ h⁻¹ h₀ g₀ = h⁻¹ h g₀ ≃ g₀`.
   have hι : (subtypeVal B).comp h₀.toFun = h.toFun.comp (subtypeVal A) :=
     ContinuousMap.ext hh₀
@@ -302,7 +302,7 @@ theorem HasHomotopyExtensionProperty.exists_inverse_extending_homotopy_of_isEmbe
     obtain ⟨_, x, rfl⟩ := a
     simp [h₀, eX, eY, hX, hf]
   let g₀' : C(Set.range j, Set.range i) :=
-    (eX : C(X₀, Set.range i)).comp (g₀.comp (eY.symm : C(Set.range j, Y₀)))
+    eX.toContinuousMap.comp (g₀.comp eY.symm.toContinuousMap)
   let H₀' : (g₀'.comp h₀.toFun).Homotopy (ContinuousMap.id (Set.range i)) :=
     { toFun := fun p => eX (H₀ (p.1, eX.symm p.2))
       continuous_toFun := by fun_prop

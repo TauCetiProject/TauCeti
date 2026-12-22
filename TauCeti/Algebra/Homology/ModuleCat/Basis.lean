@@ -111,7 +111,8 @@ theorem moduleCatHomologyClass_bijective_of_basis :
     Function.Bijective (K.moduleCatHomologyClass hm j hj) := by
   have : K.moduleCatHomologyClass hm j hj = (g.equiv h (Equiv.refl _)).toLinearMap :=
     g.ext fun t ↦ by
-      rw [moduleCatHomologyClass_apply, LinearEquiv.coe_coe, Basis.equiv_apply, Equiv.refl_apply,
+      rw [moduleCatHomologyClass_apply, LinearEquiv.coe_toLinearMap, Basis.equiv_apply,
+          Equiv.refl_apply,
         ← hy]
       congr 1
       apply K.moduleCat_iCycles_injective n

@@ -38,6 +38,11 @@ acts on the right of the dual of its left regular module by
 
 ## Main results
 
+* `TauCeti.faithfulSMul_of_injective_linearMapOpAction`,
+  `TauCeti.injective_linearMapOpAction`: the precomposition action on `Hom_k(M, E)` is faithful
+  only if `M` is faithful, and if `M` is faithful and the maps `M → E` separate points. The right
+  module forms are `TauCeti.faithfulSMul_of_injective_linearMapRightAction` and
+  `TauCeti.injective_linearMapRightAction`.
 * `TauCeti.apply_apply_eq_apply_one_mul`: a map from `A` to its dual that is equivariant for the
   right `A`-actions is determined by its value at `1`; additivity is not assumed.
 * `LinearEquiv.isScalarTower_of_linearMap`: an equivariant identification with `Hom_k(M, E)` for a
@@ -82,6 +87,20 @@ theorem linearMapOpAction_apply_apply (a : Aᵐᵒᵖ) (φ : M →ₗ[k] E) (x :
     linearMapOpAction k M E a φ x = φ (a.unop • x) :=
   (rfl)
 
+/-- If `Aᵐᵒᵖ` acts faithfully on `Hom_k(M, E)` by precomposition, then `A` acts faithfully on
+`M`. -/
+theorem faithfulSMul_of_injective_linearMapOpAction
+    (h : Function.Injective (linearMapOpAction k M E (A := A))) : FaithfulSMul A M :=
+  ⟨fun {a b} hab ↦ MulOpposite.op_injective <| h <| by ext φ x; simp [hab x]⟩
+
+/-- If the maps `M → E` separate the points of a faithful `A`-module `M`, then `Aᵐᵒᵖ` acts
+faithfully on `Hom_k(M, E)` by precomposition. -/
+theorem injective_linearMapOpAction [FaithfulSMul A M]
+    (hE : ∀ x y : M, (∀ φ : M →ₗ[k] E, φ x = φ y) → x = y) :
+    Function.Injective (linearMapOpAction k M E (A := A)) :=
+  fun _ _ hab ↦ MulOpposite.unop_injective <| FaithfulSMul.eq_of_smul_eq_smul fun x ↦
+    hE _ _ fun φ ↦ by simpa using LinearMap.congr_fun (LinearMap.congr_fun hab φ) x
+
 end LinearMap
 
 section RightModule
@@ -104,6 +123,20 @@ def linearMapRightAction : A →+* Module.End k (N →ₗ[k] E) :=
 theorem linearMapRightAction_apply_apply (a : A) (φ : N →ₗ[k] E) (x : N) :
     linearMapRightAction k N E a φ x = φ (MulOpposite.op a • x) :=
   (rfl)
+
+/-- If `A` acts faithfully on `Hom_k(N, E)` by precomposition, then `A` acts faithfully on the
+right of `N`. -/
+theorem faithfulSMul_of_injective_linearMapRightAction
+    (h : Function.Injective (linearMapRightAction k N E (A := A))) : FaithfulSMul Aᵐᵒᵖ N :=
+  faithfulSMul_of_injective_linearMapOpAction k N E
+    ((Function.Injective.of_comp_iff' _ (RingEquiv.opOp A).bijective).mp h)
+
+/-- If the maps `N → E` separate the points of a faithful right `A`-module `N`, then `A` acts
+faithfully on `Hom_k(N, E)` by precomposition. -/
+theorem injective_linearMapRightAction [FaithfulSMul Aᵐᵒᵖ N]
+    (hE : ∀ x y : N, (∀ φ : N →ₗ[k] E, φ x = φ y) → x = y) :
+    Function.Injective (linearMapRightAction k N E (A := A)) :=
+  (injective_linearMapOpAction k N E hE).comp (RingEquiv.opOp A).injective
 
 end RightModule
 

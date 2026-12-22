@@ -53,7 +53,11 @@ diffeomorphism which preserves the canonical symplectic forms and agrees with th
 through the cotangent inclusions
 (`TauCeti.CotangentBundle.exists_partialDiffeomorph_openInclusion_eq`). This lets a construction
 which needs Hausdorff base manifolds, such as a bump-function extension, be carried out over
-chart domains.
+chart domains. Exact Liouville primitives transfer the same way. Write `ι` for the cotangent
+inclusions, and let `Φ : T*U → T*V` and `Ψ : T*M → T*N`, differentiable at `a` and `ι a`, satisfy
+`Ψ ∘ ι = ι ∘ Φ` near `a`. If `f` is an exact primitive of `Φ` at `a`, then any function `g` on
+`T*M`, differentiable at `ι a`, with `g ∘ ι = f` near `a` is an exact primitive of `Ψ` at `ι a`
+(`TauCeti.CotangentBundle.liouvilleForm_sub_mpullback_apply_openInclusion`).
 
 ## References
 
@@ -65,7 +69,7 @@ public section
 noncomputable section
 
 open Bundle TopologicalSpace
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti.CotangentBundle
 
@@ -414,13 +418,11 @@ theorem exists_partialDiffeomorph_openInclusion_eq {U : Opens M} {V : Opens N} [
   obtain ⟨x⟩ := ‹Nonempty U›
   have hA : Nonempty (overOpen (I := I) U) :=
     ⟨restrictOpen U (TotalSpace.mk' (E →L[ℝ] ℝ) x 0)⟩
-  have hB : Nonempty (overOpen (I := J) V) :=
-    ⟨restrictOpen V (Φ (TotalSpace.mk' (E →L[ℝ] ℝ) x 0))⟩
   -- Conjugate `Φ` by the identifications `T*U ≃ π⁻¹(U)` and `T*V ≃ π⁻¹(V)`, then lift it.
   let r := restrictOpen (I := I) U
   let r' := restrictOpen (I := J) V
   let Φ' := r.symm.toPartialDiffeomorph.trans (Φ.trans r'.toPartialDiffeomorph)
-  let Ψ := Φ'.liftOpens hA hB
+  let Ψ := Φ'.liftOpens hA
   have hΦ' : (Φ' : overOpen (I := I) U → overOpen (I := J) V) = r' ∘ Φ ∘ r.symm := by
     funext a
     simp [Φ', Diffeomorph.toPartialDiffeomorph_toPartialEquiv]
@@ -436,7 +438,7 @@ theorem exists_partialDiffeomorph_openInclusion_eq {U : Opens M} {V : Opens N} [
     · rintro ⟨z, hz, rfl⟩
       exact ⟨r z, (hsrc _).2 (by rwa [r.symm_apply_apply]), coe_restrictOpen U z⟩
   refine ⟨Ψ, hΨsrc, fun z _ ↦ ?_, fun z hz ↦ ?_⟩
-  · have h := Φ'.liftOpens_apply_coe hA hB (r z)
+  · have h := Φ'.liftOpens_apply_coe (r z)
     rw [hΦ', Function.comp_apply, Function.comp_apply, r.symm_apply_apply] at h
     rw [← coe_restrictOpen, ← coe_restrictOpen]
     exact h
@@ -449,7 +451,7 @@ theorem exists_partialDiffeomorph_openInclusion_eq {U : Opens M} {V : Opens N} [
   have hrV := congrArg Subtype.val (mpullback_restrictOpen_symplecticForm (I := J) V)
   simp only [SmoothForm.coe_mpullback] at hrU hrV
   have hΦa := Φ.mdifferentiableAt (by simp) haΦ
-  rw [mpullback_liftOpens_apply_coe Φ' (by simp) hA hB _ ha, hΦ', ← Function.comp_assoc,
+  rw [mpullback_liftOpens_apply_coe Φ' _ a, hΦ', ← Function.comp_assoc,
     mpullback_comp_at (r.symm.mdifferentiable (by simp) _)
       ((r'.mdifferentiable (by simp) _).comp _ hΦa),
     mpullback_apply_congr (η := mpullback (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (J.prod 𝓘(ℝ, E' →L[ℝ] ℝ)) Φ
@@ -459,5 +461,54 @@ theorem exists_partialDiffeomorph_openInclusion_eq {U : Opens M} {V : Opens N} [
   exact mpullback_subtype_val_apply _ a
 
 end Transport
+
+section Primitive
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  [IsManifold I 2 M] [IsManifold J 2 N]
+
+/-- **Exact primitives through the cotangent inclusions.** Let `U ⊆ M` and `V ⊆ N` be open, and let
+`Φ : T*U → T*V` and `Ψ : T*M → T*N`, differentiable at `a ∈ T*U` and at `ι a` respectively,
+satisfy `Ψ ∘ ι = ι ∘ Φ` near `a`, for the cotangent inclusions `ι`. If `f` is an exact primitive
+of `Φ` at `a`, that is `λ_U - Φ^* λ_V = df` there, and `g` is a function on `T*M`, differentiable
+at `ι a`, with `g ∘ ι = f` near `a`, then `g` is an exact primitive of `Ψ` at `ι a`:
+`λ_M - Ψ^* λ_N = dg` there. -/
+theorem liouvilleForm_sub_mpullback_apply_openInclusion {U : Opens M} {V : Opens N}
+    {Φ : CotangentBundle I U → CotangentBundle J V}
+    {Ψ : CotangentBundle I M → CotangentBundle J N} {f : CotangentBundle I U → ℝ}
+    {g : CotangentBundle I M → ℝ} {a : CotangentBundle I U}
+    (hΦ : MDifferentiableAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (J.prod 𝓘(ℝ, E' →L[ℝ] ℝ)) Φ a)
+    (hΨ : MDifferentiableAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (J.prod 𝓘(ℝ, E' →L[ℝ] ℝ)) Ψ
+      (openInclusion U a))
+    (hΨΦ : Ψ ∘ openInclusion U =ᶠ[𝓝 a] openInclusion V ∘ Φ)
+    (hg : MDifferentiableAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) g (openInclusion U a))
+    (hgf : g ∘ openInclusion U =ᶠ[𝓝 a] f)
+    (hf : (liouvilleForm I U).val a -
+        mpullback (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (J.prod 𝓘(ℝ, E' →L[ℝ] ℝ)) Φ (liouvilleForm J V).val a =
+      mextDeriv (RoughForm.ofFunction (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) f) a) :
+    (liouvilleForm I M).val (openInclusion U a) -
+        mpullback (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (J.prod 𝓘(ℝ, E' →L[ℝ] ℝ)) Ψ (liouvilleForm J N).val
+          (openInclusion U a) =
+      mextDeriv (RoughForm.ofFunction (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) g) (openInclusion U a) := by
+  have hι := (contMDiff_openInclusion (I := I) U).mdifferentiableAt (x := a) (by simp)
+  have hι' := (contMDiff_openInclusion (I := J) V).mdifferentiableAt (x := Φ a) (by simp)
+  -- Compare both sides after pulling back along `ι`, whose differential is surjective.
+  rw [← Pi.sub_apply,
+    ← mpullback_apply_eq_mpullback_apply_iff (mfderiv_openInclusion_surjective U a), map_sub,
+    Pi.sub_apply, mpullback_mextDeriv_ofFunction_apply hι hg]
+  -- On the right, `g ∘ ι` has the differential of `f`, which is `λ_U - Φ^* λ_V`.
+  rw [mextDeriv_ofFunction, hgf.mvfderiv_eq, ← mextDeriv_ofFunction, ← hf]
+  -- On the left, `Ψ ∘ ι = ι ∘ Φ` near `a`.
+  rw [← mpullback_comp_at hι hΨ, hΨΦ.mpullback_eq, mpullback_comp_at hΦ hι']
+  -- The cotangent inclusions pull the Liouville forms back to the Liouville forms.
+  have hU := congrArg (fun α : SmoothForm _ _ ℝ 1 ↦ α.val a)
+    (mpullback_openInclusion_liouvilleForm (I := I) U)
+  have hV := congrArg (fun α : SmoothForm _ _ ℝ 1 ↦ α.val (Φ a))
+    (mpullback_openInclusion_liouvilleForm (I := J) V)
+  simp only [SmoothForm.coe_mpullback] at hU hV
+  rw [hU, mpullback_apply_congr hV]
+
+end Primitive
 
 end TauCeti.CotangentBundle

@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.ODE.TrajectoryOperator.Kernel
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.ODE.Caratheodory
 
 /-!
 # The cokernel of the trajectory operator
@@ -47,6 +48,9 @@ to prove that `D_A` is Fredholm when the limits of `A` at `±∞` are hyperbolic
 * `TauCeti.WeakDerivStep.map_ker_le_orthogonal_range_trajectoryOperator` and
   `TauCeti.WeakDerivStep.orthogonal_range_trajectoryOperator_eq_map_ker`: the values of the kernel
   of `D_{-A†}` are exactly the orthogonal complement of the range of `D_A`.
+* `TauCeti.WeakDerivStep.orthogonalRangeTrajectoryOperatorEquivKer`: for a pointwise adjoint `B`
+  of the coefficient, the orthogonal complement of the range of `D_A` is linearly equivalent to the
+  kernel of `D_{-B}`.
 * `TauCeti.WeakDerivStep.index_trajectoryOperator_of_isClosed_range`: whenever the range of `D_A`
   is closed, its index is `dim ker D_A - dim ker D_{-A†}`.
 * `TauCeti.WeakDerivStep.surjective_trajectoryOperator_iff_ker_neg_eq_bot`: when the range of
@@ -55,9 +59,14 @@ to prove that `D_A` is Fredholm when the limits of `A` at `±∞` are hyperbolic
   spectral gap `α` and `|⟪v, A' v⟫| ≤ β ‖v‖²`, `β < α²`, the operator `D_A` is onto.
 * `TauCeti.WeakDerivStep.exists_ae_eq_adjoint`: the pointwise adjoint of an essentially bounded
   family has an `L∞` class.
+* `TauCeti.WeakDerivStep.exists_ae_eq_adjoint_and_neg_ae_eq_neg_adjoint`: such a class `BL`, with
+  `-BL` an `L∞` class of the coefficient `-A†` of `D_{-A†}`.
 * `TauCeti.WeakDerivStep.exists_hasDerivAt_adjoint_of_mem_orthogonal_range_trajectoryOperator`: for
   a continuous family, a path orthogonal to the range of `D_A` is almost everywhere a classical
   solution of the adjoint equation `w' = A† w`.
+* `TauCeti.WeakDerivStep.exists_hasDerivAt_ne_zero_of_mem_orthogonal_range_trajectoryOperator`:
+  for a continuous family of self-adjoint operators, a nonzero path orthogonal to the range of
+  `D_A` is almost everywhere a classical solution of `u' = A u` vanishing at no time.
 * `TauCeti.WeakDerivStep.squareIntegrableSolutions_neg_adjoint_eq_bot_of_surjective`: when `D_A`
   is onto, the adjoint equation `w' = A† w` has no nonzero square-integrable solution.
 
@@ -227,6 +236,35 @@ theorem orthogonal_range_trajectoryOperator_eq_map_ker [FiniteDimensional ℝ E]
   (orthogonal_range_trajectoryOperator_le_map_ker hadj).antisymm
     (map_ker_le_orthogonal_range_trajectoryOperator hadj)
 
+/-- **The orthogonal complement of the range of `D_A` is the kernel of its formal adjoint**, as a
+linear equivalence. Let `B` be almost everywhere the pointwise adjoint of the coefficient of
+`D_A u = u' + A u`, and let `E` be finite dimensional. A path orthogonal to the range of `D_A` is
+the value of a unique element of the kernel of `D_{-B}`
+(`TauCeti.WeakDerivStep.prev_orthogonalRangeTrajectoryOperatorEquivKer`). -/
+def orthogonalRangeTrajectoryOperatorEquivKer [FiniteDimensional ℝ E]
+    {AL BL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hadj : ∀ᵐ s ∂volume.restrict ((⊤ : Opens ℝ) : Set ℝ),
+      BL s = ContinuousLinearMap.adjoint (AL s)) :
+    ↥(trajectoryOperator (p := 2) AL).rangeᗮ ≃ₗ[ℝ] (trajectoryOperator (p := 2) (-BL)).ker :=
+  LinearEquiv.ofEq _ _ (orthogonal_range_trajectoryOperator_eq_map_ker hadj) ≪≫ₗ
+    (Submodule.equivMapOfInjective _ (prevL_injective _) _).symm
+
+/-- `TauCeti.WeakDerivStep.orthogonalRangeTrajectoryOperatorEquivKer` sends a path orthogonal to
+the range of `D_A` to the element of the kernel of `D_{-B}` whose value it is. -/
+theorem prev_orthogonalRangeTrajectoryOperatorEquivKer [FiniteDimensional ℝ E]
+    {AL BL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hadj : ∀ᵐ s ∂volume.restrict ((⊤ : Opens ℝ) : Set ℝ),
+      BL s = ContinuousLinearMap.adjoint (AL s))
+    (v : ↥(trajectoryOperator (p := 2) AL).rangeᗮ) :
+    prev (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))
+      (orthogonalRangeTrajectoryOperatorEquivKer hadj v).val = v := by
+  -- `equivMapOfInjective` acts as `prevL`, so its inverse picks the kernel element with value `v`.
+  simpa only [orthogonalRangeTrajectoryOperatorEquivKer, LinearEquiv.trans_apply,
+    Submodule.coe_equivMapOfInjective_apply, ContinuousLinearMap.coe_coe, prevL_apply,
+    LinearEquiv.coe_ofEq_apply] using congrArg Subtype.val
+      ((Submodule.equivMapOfInjective _ (prevL_injective _) _).apply_symm_apply
+        (LinearEquiv.ofEq _ _ (orthogonal_range_trajectoryOperator_eq_map_ker hadj) v))
+
 /-- **The index of a trajectory operator with closed range.** Let `B` be almost everywhere the
 pointwise adjoint of the coefficient of `D_A u = u' + A u`, let `E` be finite dimensional and let
 the range of `D_A` be closed. Then the index of `D_A` is `dim ker D_A - dim ker D_{-B}`: its
@@ -242,18 +280,12 @@ theorem index_trajectoryOperator_of_isClosed_range [FiniteDimensional ℝ E]
       (Module.finrank ℝ (trajectoryOperator (p := 2) AL).ker : ℤ) -
         Module.finrank ℝ (trajectoryOperator (p := 2) (-BL)).ker := by
   have := hclosed.completeSpace_coe
-  -- The value map `W^{1,2}(ℝ, E) → L²(ℝ, E)` is injective.
-  have hinj : Function.Injective
-      (prevL (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :=
-    fun u w h ↦ ext (by simpa using h)
-  -- The cokernel is the orthogonal complement of the range, which is the image of the kernel of
-  -- `D_{-B}` under the injective value map.
+  -- The cokernel is the orthogonal complement of the range, which is the kernel of `D_{-B}`.
   have hcoker : Module.finrank ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) ⧸
       (trajectoryOperator (p := 2) AL).range) =
         Module.finrank ℝ (trajectoryOperator (p := 2) (-BL)).ker :=
-    (((trajectoryOperator (p := 2) AL).range.quotientEquivOrthogonal.toLinearEquiv.trans
-      (LinearEquiv.ofEq _ _ (orthogonal_range_trajectoryOperator_eq_map_ker hadj))).trans
-      (Submodule.equivMapOfInjective _ hinj _).symm).finrank_eq
+    ((trajectoryOperator (p := 2) AL).range.quotientEquivOrthogonal.toLinearEquiv.trans
+      (orthogonalRangeTrajectoryOperatorEquivKer hadj)).finrank_eq
   rw [ContinuousLinearMap.index_eq_finrank_sub, hcoker]
 
 /-- **A trajectory operator with closed range is onto exactly when its formal adjoint is
@@ -270,14 +302,11 @@ theorem surjective_trajectoryOperator_iff_ker_neg_eq_bot [FiniteDimensional ℝ 
     Function.Surjective (trajectoryOperator (p := 2) AL) ↔
       (trajectoryOperator (p := 2) (-BL)).ker = ⊥ := by
   have := hclosed.completeSpace_coe
-  have hinj : Function.Injective
-      (prevL (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :=
-    fun u w h ↦ ext (by simpa using h)
   refine (LinearMap.range_eq_top
     (f := (trajectoryOperator (p := 2) AL).toLinearMap)).symm.trans ?_
   rw [← Submodule.orthogonal_eq_bot_iff, orthogonal_range_trajectoryOperator_eq_map_ker hadj]
-  exact ⟨fun h ↦ Submodule.map_injective_of_injective hinj (by rw [h, Submodule.map_bot]),
-    fun h ↦ by rw [h, Submodule.map_bot]⟩
+  exact ⟨fun h ↦ Submodule.map_injective_of_injective (prevL_injective _)
+    (by rw [h, Submodule.map_bot]), fun h ↦ by rw [h, Submodule.map_bot]⟩
 
 variable {A : ℝ → E →L[ℝ] E}
 
@@ -307,6 +336,23 @@ theorem ae_eq_adjoint_of_ae_eq
   filter_upwards [hAL, hBL] with s hs hBs
   rw [hBs, hs]
 
+/-- **An `L∞` class of the coefficient `-A†`.** If `AL` is an `L∞` class of `A`, then some `L∞`
+class `BL` is almost everywhere the pointwise adjoint of `AL`, and `-BL` is an `L∞` class of
+`s ↦ -A(s)†`, the coefficient of the trajectory operator `D_{-A†} = d/ds - A†`. This operator is the
+negative of the formal adjoint `-d/ds + A†` of `D_A`, so the two have the same kernel. These are the
+two facts about `BL` used to identify the cokernel of `D_A` with the kernel of `D_{-A†}`. -/
+theorem exists_ae_eq_adjoint_and_neg_ae_eq_neg_adjoint
+    (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A) :
+    ∃ BL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)),
+      (∀ᵐ s ∂volume.restrict ((⊤ : Opens ℝ) : Set ℝ), BL s = ContinuousLinearMap.adjoint (AL s)) ∧
+        ⇑(-BL) =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
+          fun s ↦ -ContinuousLinearMap.adjoint (A s) := by
+  obtain ⟨BL, hBL⟩ := exists_ae_eq_adjoint AL hAL
+  refine ⟨BL, ae_eq_adjoint_of_ae_eq hAL hBL, ?_⟩
+  filter_upwards [Lp.coeFn_neg BL, hBL] with s hs hBs
+  rw [hs, Pi.neg_apply, hBs]
+
 /-- **Paths orthogonal to the range are classical solutions of the adjoint equation.** For a
 continuous family `A` with `L∞` class `AL`, every `v ∈ L²(ℝ, E)` orthogonal to the range of
 `D_A u = u' + A u` agrees almost everywhere with a differentiable solution `w` of the formal adjoint
@@ -327,6 +373,28 @@ theorem exists_hasDerivAt_adjoint_of_mem_orthogonal_range_trajectoryOperator (hA
   refine ⟨w, fun s ↦ by simpa using hw s, ?_⟩
   rw [← hzv, ContinuousLinearMap.coe_coe, prevL_apply]
   exact hzw
+
+/-- **Nonzero paths orthogonal to the range of a symmetric trajectory operator vanish nowhere.**
+For a continuous family `A` of self-adjoint operators with `L∞` class `AL`, a nonzero
+`v ∈ L²(ℝ, E)` orthogonal to the range of `D_A u = u' + A u` agrees almost everywhere with a
+classical solution `u` of `u' = A(s) u` which vanishes at no time: by uniqueness for linear
+equations, a solution vanishing at one time vanishes identically. -/
+theorem exists_hasDerivAt_ne_zero_of_mem_orthogonal_range_trajectoryOperator (hA : Continuous A)
+    (hsa : ∀ s, IsSelfAdjoint (A s))
+    {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A)
+    {v : Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hv : v ∈ (trajectoryOperator (p := 2) AL).rangeᗮ) (hv0 : v ≠ 0) :
+    ∃ u : ℝ → E, (∀ s, HasDerivAt u (A s (u s)) s) ∧
+      v =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] u ∧ ∀ s, u s ≠ 0 := by
+  obtain ⟨u, hu, hvu⟩ :=
+    exists_hasDerivAt_adjoint_of_mem_orthogonal_range_trajectoryOperator hA hAL hv
+  have hu' (s : ℝ) : HasDerivAt u (A s (u s)) s := by
+    simpa only [(hsa s).adjoint_eq] using hu s
+  refine ⟨u, hu', hvu, fun s₀ h ↦ hv0 ?_⟩
+  have hu0 : u = fun _ ↦ 0 :=
+    hA.eq_of_hasDerivAt_clm_apply hu' (fun s ↦ by simpa using hasDerivAt_const s (0 : E)) h
+  exact Lp.eq_zero_iff_ae_eq_zero.2 (hvu.trans (.of_forall fun s ↦ by simp [hu0]))
 
 /-- **An onto trajectory operator has no square-integrable adjoint solutions.** If the trajectory
 operator `D_A u = u' + A u` of a continuous family on a finite-dimensional space maps

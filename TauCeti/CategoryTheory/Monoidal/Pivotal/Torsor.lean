@@ -38,7 +38,10 @@ of the universal grading group.
 * `TauCeti.PivotalCategory.instTorsor`: the pivotal structures of `C`, if there are any, form a
   torsor over `Aut_⊗(𝟭_C)`, with `Nonempty`-free cancellation and fixed-point simp lemmas
   `TauCeti.PivotalCategory.smul_left_inj`, `TauCeti.PivotalCategory.smul_eq_self_iff`, and
-  `TauCeti.PivotalCategory.self_eq_smul_iff`.
+  `TauCeti.PivotalCategory.self_eq_smul_iff`;
+* `TauCeti.PivotalCategory.equivOfMulEquiv` and `TauCeti.PivotalCategory.existsUnique_smul_eq`:
+  relative to a chosen pivotal structure, an identification of `Aut_⊗(𝟭_C)` with a group `H`
+  parametrizes the pivotal structures by `H`.
 
 ## References
 
@@ -153,5 +156,38 @@ theorem self_eq_smul_iff (P : PivotalCategory C)
     {u : Aut (LaxMonoidalFunctor.of (𝟭 C))} :
     P = u • P ↔ u = 1 :=
   eq_comm.trans (smul_eq_self_iff P)
+
+section Equiv
+
+variable {H : Type*} [Mul H]
+
+/-- Relative to a chosen pivotal structure `P`, an isomorphism `e : Aut_⊗(𝟭_C) ≃* H` parametrizes
+the pivotal structures of `C` by `H`: `Q` corresponds to `e (Q /ₛ P)`, and `h` to the twist of `P`
+by `e.symm h`. -/
+noncomputable def equivOfMulEquiv (e : Aut (LaxMonoidalFunctor.of (𝟭 C)) ≃* H)
+    (P : PivotalCategory C) : PivotalCategory C ≃ H := by
+  letI : Nonempty (PivotalCategory C) := ⟨P⟩
+  exact (Equiv.smulConst P).symm.trans e.toEquiv
+
+/-- The parameter of `Q` relative to `P` is the image of the automorphism `Q /ₛ P`. -/
+@[simp]
+theorem equivOfMulEquiv_apply (e : Aut (LaxMonoidalFunctor.of (𝟭 C)) ≃* H)
+    (P Q : PivotalCategory C) : equivOfMulEquiv e P Q = e (Q /ₛ P) :=
+  (rfl)
+
+/-- A parameter `h` corresponds to the twist of `P` by the automorphism `e.symm h`. -/
+@[simp]
+theorem equivOfMulEquiv_symm_apply (e : Aut (LaxMonoidalFunctor.of (𝟭 C)) ≃* H)
+    (P : PivotalCategory C) (h : H) : (equivOfMulEquiv e P).symm h = e.symm h • P :=
+  (rfl)
+
+/-- Given an isomorphism `e : Aut_⊗(𝟭_C) ≃* H`, any two pivotal structures `P` and `Q` differ by
+the automorphism `e.symm h` for exactly one `h : H`. -/
+theorem existsUnique_smul_eq (e : Aut (LaxMonoidalFunctor.of (𝟭 C)) ≃* H)
+    (P Q : PivotalCategory C) : ∃! h : H, e.symm h • P = Q := by
+  simpa only [equivOfMulEquiv_symm_apply] using
+    (equivOfMulEquiv e P).symm.bijective.existsUnique Q
+
+end Equiv
 
 end TauCeti.PivotalCategory

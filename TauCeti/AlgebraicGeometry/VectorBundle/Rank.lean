@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Sets.Closeds
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteLocallyFree
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.Topology.LocallyConstant.Fiber
@@ -31,10 +32,14 @@ components.
   `FiniteLocallyFreeSheaf.rank_apply_eq_natCard`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankLocus`: the clopen locus where the rank
   takes a given value;
+* `FiniteLocallyFreeSheaf.exists_bijective_linearCombination`: near every point `x` there is a
+  local frame of `rank E x` sections, a basis of the sections over every smaller open;
 * `FiniteLocallyFreeSheaf.rank_eq_of_iso`, `FiniteLocallyFreeSheaf.rank_free_apply`,
   `FiniteLocallyFreeSheaf.rank_pullback_apply` and `FiniteLocallyFreeSheaf.rank_pullback`: the
   rank is invariant under isomorphism, is `|I|` for the free sheaf on `I`, and is preserved by
   pullback;
+* `FiniteLocallyFreeSheaf.forall_rank_eq_iff_forall_pullback_of_jointlySurjective`: a prescribed
+  rank can be checked on a jointly surjective family;
 * `FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero`: the finite locally free sheaves
   of rank zero at every point are exactly the zero sheaves;
 * `FiniteLocallyFreeSheaf.rank_biprod_apply` and `FiniteLocallyFreeSheaf.rank_tensor_apply`: rank
@@ -136,6 +141,29 @@ theorem rank_apply_eq_natCard (E : FiniteLocallyFreeSheaf X) {U : X.Opens} {x : 
     E.rank x = Nat.card σ.I :=
   E.rankAt_eq hx σ
 
+/-- **Local frames.** A finite locally free sheaf `E` has a local frame of `rank E x` sections
+near every point `x`: there are an open neighbourhood `V` of `x` and sections `t i` of `E` over `V`,
+indexed by a type with `rank E x` elements, whose restrictions to every open `W ⊆ V` form a basis
+of the sections of `E` over `W`. -/
+theorem exists_bijective_linearCombination (E : FiniteLocallyFreeSheaf X) (x : X) :
+    ∃ (ι : Type u) (_ : Fintype ι), Fintype.card ι = E.rank x ∧
+      ∃ (V : X.Opens) (_ : x ∈ V) (t : ι → Γ(E.obj, V)), ∀ (W : X.Opens) (i : W ⟶ V),
+        Function.Bijective (Fintype.linearCombination Γ(X, W)
+          fun k ↦ E.obj.presheaf.map i.op (t k)) := by
+  obtain ⟨V, hx, σ, hπ, hfin⟩ := E.exists_generatingSections x
+  have := Fintype.ofFinite σ.I
+  refine ⟨σ.I, inferInstance, by rw [E.rank_apply_eq_natCard hx σ, Nat.card_eq_fintype_card],
+    V, hx, fun k ↦ (σ.s k).eval (Opposite.op (Over.mk (𝟙 V))), fun W i ↦ ?_⟩
+  have hb := TauCeti.SheafOfModules.bijective_linearCombination_of_isIso (R := X.sheaf.over V)
+    (M := E.obj.over V) σ.s (hs := hπ) (Opposite.op (Over.mk i))
+  have hres (j : σ.I) : (σ.s j).eval (Opposite.op (Over.mk i)) =
+      E.obj.presheaf.map i.op ((σ.s j).eval (Opposite.op (Over.mk (𝟙 V)))) :=
+    (PresheafOfModules.sections_property _ (Over.homMk i : Over.mk i ⟶ Over.mk (𝟙 V)).op).symm
+  have hfun : (fun j ↦ E.obj.presheaf.map i.op ((σ.s j).eval (Opposite.op (Over.mk (𝟙 V))))) =
+      fun j ↦ (σ.s j).eval (Opposite.op (Over.mk i)) := funext fun j ↦ (hres j).symm
+  rw [hfun]
+  exact hb
+
 /-- The characteristic equation of `rank`, for a basis of a module equal to the underlying module
 and with the instance arguments passed explicitly. It is used where the underlying module is only
 propositionally equal to the module the basis is given on, or where instance search does not
@@ -180,11 +208,31 @@ theorem rank_pullback_apply {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFre
   exact ((pullback f).obj E).rank_apply_eq_natCard_of_obj_eq (pullback_obj_obj f E)
     (U := f ⁻¹ᵁ U) hx τ (SheafOfModules.GeneratingSections.isIso_mapIso_π _ _ _ _)
 
+/-- The rank at `x` of the pullback of `E` along `f`, given as the pullback sheaf of modules with a
+proof that it is finite locally free, is the rank of `E` at `f x`. -/
+@[simp]
+theorem rank_mk_pullback_obj_apply {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
+    (h : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj E.obj)) (x : X) :
+    rank ⟨_, h⟩ x = E.rank (f x) := by
+  rw [rank_eq_of_iso (E := ⟨_, h⟩) (F := (pullback f).obj E) (eqToIso (pullback_obj_obj f E).symm),
+    rank_pullback_apply]
+
 /-- The rank of the pullback of a finite locally free sheaf `E` along `f : X ⟶ Y` is the rank of
 `E` composed with `f`. -/
 theorem rank_pullback {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
     ((pullback f).obj E).rank = E.rank.comap f.base.hom :=
   LocallyConstant.ext fun x ↦ by simp
+
+/-- To check that a vector bundle has rank `n` everywhere, it suffices to check its
+pullbacks along any jointly surjective family. -/
+theorem forall_rank_eq_iff_forall_pullback_of_jointlySurjective
+    {ι : Type*} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ X) (h : ∀ x : X, ∃ i, x ∈ Set.range (f i))
+    (E : FiniteLocallyFreeSheaf X) (n : ℕ) :
+    (∀ x, E.rank x = n) ↔ ∀ i y, ((pullback (f i)).obj E).rank y = n := by
+  simp only [rank_pullback_apply]
+  refine ⟨fun he i y ↦ he _, fun he x ↦ ?_⟩
+  obtain ⟨i, y, rfl⟩ := h x
+  exact he i y
 
 /-- A finite locally free sheaf is zero exactly when it has rank zero at every point: around each
 point it is then free on an empty basis, hence zero on the members of an open cover. -/
@@ -278,6 +326,12 @@ theorem mem_rankLocus {E : FiniteLocallyFreeSheaf X} {n : ℕ} {x : X} :
     x ∈ E.rankLocus n ↔ E.rank x = n :=
   LocallyConstant.mem_fiberClopens
 
+/-- The loci `{rank E = a} ∩ {rank G = b}`, over all pairs `(a, b)`, cover `X`. -/
+theorem iSup_toOpens_rankLocus_inf_toOpens_rankLocus (E G : FiniteLocallyFreeSheaf X) :
+    ⨆ p : ℕ × ℕ, (E.rankLocus p.1).toOpens ⊓ (G.rankLocus p.2).toOpens = ⊤ :=
+  top_unique fun x _ ↦ Opens.mem_iSup.2 ⟨(E.rank x, G.rank x), mem_rankLocus.2 rfl,
+    mem_rankLocus.2 rfl⟩
+
 end FiniteLocallyFreeSheaf
 
 /-- An invertible sheaf has rank one at every point. -/
@@ -290,6 +344,17 @@ theorem InvertibleSheaf.rank_toFiniteLocallyFree_apply (L : InvertibleSheaf X) (
   rw [FiniteLocallyFreeSheaf.rank_apply_eq_natCard_of_obj_eq _ rfl hi (q.generators i)
     (hq.isLocallyFreeData.isIso i), Nat.card_eq_one_iff_unique]
   exact ⟨inferInstance, hq.basisNonempty i⟩
+
+/-- An invertible sheaf on a nonempty scheme has rank one at a point and is therefore nonzero. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.not_isZero_of_isInvertible
+    (M : X.Modules) [SheafOfModules.isInvertible X M] [Nonempty X] : ¬ IsZero M := by
+  intro h
+  obtain ⟨x⟩ := ‹Nonempty X›
+  let L : InvertibleSheaf X := ⟨M, inferInstance⟩
+  have hrank := (FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero
+    ((InvertibleSheaf.toFiniteLocallyFree X).obj L)).mp h x
+  rw [InvertibleSheaf.rank_toFiniteLocallyFree_apply] at hrank
+  exact Nat.one_ne_zero hrank
 
 /-- A finite locally free sheaf is invertible if and only if it has rank one at every point. -/
 theorem FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one

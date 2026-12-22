@@ -9,10 +9,10 @@ public import TauCeti.Algebra.Module.ZLattice.RootLattice
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.RealModel
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Nebentypus
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.NumberTheory.ModularForms.ThetaSeries.GeneralLevel
-import TauCeti.NumberTheory.Divisors
+import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Basic
 import TauCeti.NumberTheory.ModularForms.SturmBound
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
 /-!
 # The theta series of D₄
@@ -40,9 +40,10 @@ lattice and the convergent `q`-series expansion of `Θ_{D₄}`.
 * `TauCeti.IntegralLattice.thetaSeries_realModel_checkerboardLattice_four_slash_of_mem_Gamma0`:
   `Θ_{D₄} ∣[2] A = Θ_{D₄}` for every `A ∈ Γ₀(2)`.
 * `TauCeti.IntegralLattice.thetaFormRealModelCheckerboardLatticeFour_eq_neg_correctedE2`,
-  `TauCeti.IntegralLattice.thetaSeries_realModel_checkerboardLattice_four`: equality of `Θ_{D₄}`
-  with `-EisensteinSeries.correctedE2 2` (`2 E₂(2τ) - E₂(τ)`), as modular forms in `M₂(Γ₀(2))` and
-  as functions on `ℍ`.
+  `TauCeti.IntegralLattice.thetaSeries_realModel_checkerboardLattice_four`,
+  `TauCeti.IntegralLattice.thetaSeries_realModel_checkerboardLattice_four_apply`: equality of
+  `Θ_{D₄}` with `-EisensteinSeries.correctedE2 2` (`2 E₂(2τ) - E₂(τ)`), as modular forms in
+  `M₂(Γ₀(2))`, as functions on `ℍ`, and pointwise at `τ ∈ ℍ`.
 * `TauCeti.IntegralLattice.representationNumber_checkerboardLattice_four_two_mul`,
   `TauCeti.IntegralLattice.representationNumber_checkerboardLattice_four_two`:
   `r_{D₄}(2m) = 24 ∑_{d ∣ m, d odd} d` for `m ≠ 0`, and `r_{D₄}(2) = 24`.
@@ -130,7 +131,16 @@ theorem thetaSeries_realModel_checkerboardLattice_four :
   rw [← coe_thetaFormRealModelCheckerboardLatticeFour,
     thetaFormRealModelCheckerboardLatticeFour_eq_neg_correctedE2]
 
-/-- For `m ≠ 0`, the number of vectors of norm `2m` in D₄ is `24` times the sum of the
+/-- Pointwise on the upper half-plane, `Θ_{D₄}(τ) = 2 E₂(2τ) - E₂(τ)`. -/
+theorem thetaSeries_realModel_checkerboardLattice_four_apply (τ : ℍ) :
+    ZLattice.thetaSeries ((checkerboardLattice 4).realModel (isPosDef_checkerboardLattice 4)) τ =
+      2 * _root_.EisensteinSeries.E2 (scaleGL 2 • τ) - _root_.EisensteinSeries.E2 τ := by
+  rw [thetaSeries_realModel_checkerboardLattice_four, FunLike.coe_neg, Pi.neg_apply,
+    EisensteinSeries.correctedE2_apply]
+  push_cast
+  ring
+
+/-- For `m ≠ 0`, the number of vectors of norm `2m` in `D₄` is `24` times the sum of the
 odd divisors of `m`. -/
 theorem representationNumber_checkerboardLattice_four_two_mul {m : ℕ} (hm : m ≠ 0) :
     (checkerboardLattice 4).representationNumber (2 * m) =
@@ -141,26 +151,14 @@ theorem representationNumber_checkerboardLattice_four_two_mul {m : ℕ} (hm : m 
   rw [thetaSeries_realModel_checkerboardLattice_four, FunLike.coe_neg,
     ModularForm.qExpansion_neg one_pos (TauCeti.one_mem_strictPeriods_Gamma0_map 2),
     map_neg, EisensteinSeries.qExpansion_coeff_correctedE2, ite_eq_right hm] at hc
-  have heven : (∑ d ∈ m.divisors with 2 ∣ d, d) =
-      if 2 ∣ m then 2 * σ 1 (m / 2) else 0 := by
-    split_ifs with h
-    · rw [Nat.sum_divisors_filter_dvd h, ArithmeticFunction.sigma_one_apply, Finset.mul_sum]
-    · apply Finset.sum_eq_zero
-      intro d hd
-      exact (h ((Finset.mem_filter.mp hd).2.trans
-        (Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hd).1))).elim
-  have hsplit : σ 1 m = (∑ d ∈ m.divisors with Odd d, d) +
-      if 2 ∣ m then 2 * σ 1 (m / 2) else 0 := by
-    rw [← heven, ArithmeticFunction.sigma_one_apply, add_comm]
-    simpa only [← even_iff_two_dvd, Nat.not_even_iff_odd] using
-      (Finset.sum_filter_add_sum_filter_not m.divisors (fun d ↦ 2 ∣ d) (fun d ↦ d)).symm
+  have hsplit := ArithmeticFunction.sigma_one_eq_sum_odd_divisors_add m
   have hs : (σ 1 m : ℂ) = (∑ d ∈ m.divisors with Odd d, d : ℕ) +
       if 2 ∣ m then 2 * (σ 1 (m / 2) : ℂ) else 0 := by exact_mod_cast hsplit
   apply Nat.cast_injective (R := ℂ)
   push_cast at hs ⊢
   linear_combination -hc + 24 * hs
 
-/-- D₄ has `24` vectors of norm `2` (its minimal vectors). -/
+/-- `D₄` has `24` vectors of norm `2` (its minimal vectors). -/
 theorem representationNumber_checkerboardLattice_four_two :
     (checkerboardLattice 4).representationNumber 2 = 24 := by
   have h := representationNumber_checkerboardLattice_four_two_mul (m := 1) one_ne_zero

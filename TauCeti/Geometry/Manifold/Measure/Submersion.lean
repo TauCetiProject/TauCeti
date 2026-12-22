@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Measure.AE
 public import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Manifold.Measure.Atlas
@@ -42,6 +43,8 @@ constant map `ℝ → ℝ` has the non-null preimage `ℝ` of a point.
 * `TauCeti.IsNullSet.inter_preimage_of_surjective_mfderiv`: the same for a map that is `C¹` on an
   open set, at the points where its differential is surjective, between finite-dimensional
   manifolds with boundaryless source.
+* `IsLocalDiffeomorph.isNullSet_preimage`: a `C¹` local diffeomorphism with boundaryless
+  finite-dimensional source has null preimages of null sets.
 
 ## References
 
@@ -125,5 +128,15 @@ theorem IsNullSet.inter_preimage_of_surjective_mfderiv [I.Boundaryless] (hs : Is
   have : FiniteDimensional ℝ E' := Module.Finite.of_surjective D.toLinearMap (hsurj x hx)
   exact (hf.isSubmersionAtOfComplement_of_surjective_mfderiv hU hx.1 le_rfl
     (hsurj x hx)).isSubmersionAt
+
+/-- A `C^n` local diffeomorphism, `1 ≤ n`, out of a manifold with boundaryless finite-dimensional
+model pulls null sets back to null sets: its differential is surjective everywhere. -/
+theorem _root_.IsLocalDiffeomorph.isNullSet_preimage [I.Boundaryless]
+    (hf : IsLocalDiffeomorph I J n f) (hn : 1 ≤ n) (hs : IsNullSet J s) :
+    IsNullSet I (f ⁻¹' s) := by
+  simpa using hs.inter_preimage_of_surjective_mfderiv (U := univ)
+    (hf.contMDiff.of_le hn).contMDiffOn isOpen_univ fun x _ ↦ by
+      rw [← (hf x).mfderivToContinuousLinearEquiv_coe (zero_lt_one.trans_le hn).ne']
+      exact ContinuousLinearEquiv.surjective _
 
 end TauCeti

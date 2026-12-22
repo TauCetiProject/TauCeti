@@ -28,6 +28,7 @@ algebraic `K₀` have the same objects and morphisms.
 public section
 
 open CategoryTheory MonoidalCategory
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -55,11 +56,30 @@ instance finiteProjectiveModulesSymmetricCategory :
 
 namespace FiniteProjectiveModules
 
+/-- The underlying module of the tensor unit of finite projective modules is `R`, by definition.
+Mathlib's simp normal form is instead the tensor unit of `ModuleCat R`. -/
+theorem tensorUnit_obj :
+    (𝟙_ (finiteProjectiveModules R).FullSubcategory).obj = ModuleCat.of R R :=
+  rfl
+
+/-- The underlying module of a tensor product of finite projective modules is the tensor product
+of the underlying modules, by definition. Mathlib's simp normal form is instead the tensor
+product in `ModuleCat R`. -/
+theorem tensorObj_obj (M N : (finiteProjectiveModules R).FullSubcategory) :
+    (M ⊗ N).obj = ModuleCat.of R (TensorProduct R M.obj N.obj) :=
+  rfl
+
+/-- The braiding of finite projective modules is the braiding of the underlying modules in
+`ModuleCat R`. -/
+@[simp]
+theorem braiding_hom_hom (M N : (finiteProjectiveModules R).FullSubcategory) :
+    (β_ M N).hom.hom = (β_ M.obj N.obj).hom :=
+  rfl
+
 /-- The linear dual of a finite projective module is finite projective. -/
 @[expose] def dual (M : (finiteProjectiveModules R).FullSubcategory) :
     (finiteProjectiveModules R).FullSubcategory :=
-  ⟨ModuleCat.of R (Module.Dual R M.obj),
-    finiteProjectiveModules_iff.mpr ⟨inferInstance, inferInstance⟩⟩
+  of R (Module.Dual R M.obj)
 
 @[simp]
 theorem dual_obj (M : (finiteProjectiveModules R).FullSubcategory) :

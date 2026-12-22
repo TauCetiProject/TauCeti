@@ -120,8 +120,8 @@ variable {σ R : Type*} [CommSemiring R] [Algebra ℚ R]
 @[simp]
 theorem pderiv_primitive (i : σ) (f : MvPowerSeries σ R) : pderiv i (primitive i f) = f := by
   ext n
-  rw [coeff_pderiv, coeff_add_single_primitive,
-    TauCeti.inv_natCast_add_one_smul_mul_natCast_add_one]
+  rw [coeff_pderiv, coeff_add_single_primitive, smul_mul_assoc,
+    TauCeti.inv_natCast_add_one_smul_mul_natCast_add_one _ _ (Nat.cast_add_one_ne_zero _)]
 
 /-- Differentiation in another variable commutes with termwise integration. -/
 @[simp]
@@ -133,7 +133,7 @@ theorem pderiv_primitive_of_ne {i j : σ} (hij : i ≠ j) (f : MvPowerSeries σ 
     ext k
     by_cases hki : k = i <;> by_cases hkj : k = j <;>
       simp_all [Finsupp.tsub_apply]
-  simp only [coeff_pderiv, coeff_primitive, hindex, Finsupp.add_apply,
+  simp only [coeff_pderiv, coeff_primitive, hindex, add_apply,
     single_eq_of_ne hij.symm, add_zero, Finsupp.tsub_apply, single_eq_of_ne hij, tsub_zero]
   exact smul_mul_assoc _ _ _
 
@@ -144,8 +144,8 @@ theorem coeff_primitive_pderiv (i : σ) (f : MvPowerSeries σ R) (n : σ →₀ 
   split_ifs with h
   · exact coeff_primitive_of_eq_zero i _ h
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + single i 1 := ⟨_, (sub_add_single_one_cancel h).symm⟩
-    rw [coeff_add_single_primitive, coeff_pderiv, ← smul_mul_assoc,
-      TauCeti.inv_natCast_add_one_smul_mul_natCast_add_one]
+    rw [coeff_add_single_primitive, coeff_pderiv,
+      TauCeti.inv_natCast_add_one_smul_mul_natCast_add_one _ _ (Nat.cast_add_one_ne_zero _)]
 
 /-- **Characterisation of the primitive**: `g = ∫ f dXᵢ` iff `∂g/∂Xᵢ = f` and `g` has no terms
 free of `Xᵢ`. -/

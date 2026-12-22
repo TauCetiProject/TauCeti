@@ -58,7 +58,7 @@ variable (P Q) in
 with its `k`-linearity. -/
 noncomputable def completionCongr (σ : F ≃ₐ[k] F')
     (hσ : ∀ x, Q.valuation (σ x) = P.valuation x) : P.Completion ≃ₐ[k] Q.Completion :=
-  AlgEquiv.ofRingEquiv (f := Valuation.Completion.congr σ.toRingEquiv hσ)
+  AlgEquiv.ofCommutes (e := Valuation.Completion.congr σ.toRingEquiv hσ)
     fun c ↦ by
       rw [← P.completionEmbedding.commutes, ← Q.completionEmbedding.commutes, ← σ.commutes,
         completionEmbedding_apply, completionEmbedding_apply]

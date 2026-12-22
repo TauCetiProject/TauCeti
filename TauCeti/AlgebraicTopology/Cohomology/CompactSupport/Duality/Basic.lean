@@ -10,10 +10,12 @@ public import TauCeti.AlgebraicTopology.Cohomology.Cap.Relative
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.DirectedUnion
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.MayerVietoris
 public import TauCeti.AlgebraicTopology.Cohomology.Point
-public import TauCeti.AlgebraicTopology.Singular.CompactSupport
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
+
+import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
+import TauCeti.Order.SupClosed
 
 /-!
 # The duality map of an oriented manifold
@@ -69,8 +71,27 @@ along its inclusion, and whether its duality map is bijective depends only on `U
   (`TauCeti.HomologicalOrientation.bijective_dualityMap_of_disjoint`).
 * **Directed unions.** If `M` is the union of a directed family of open sets `U i`, then
   `Hᵖ_c(M)` and `H_q(M)` are the colimits of the groups of the `U i`, because compact sets lie in
-  some `U i`, and duality on every `U i` gives duality on `M`
-  (`TauCeti.HomologicalOrientation.bijective_dualityMap_of_iSup_eq_top`).
+  some `U i` (`TopCat.isColimitCompactSupportCohomologyOpensCocone`,
+  `TauCeti.isColimitMapCoconeSingularHomology`). Through these colimits and the naturality of the
+  duality maps along inclusions of open sets
+  (`TauCeti.HomologicalOrientation.compactSupportCohomologyExtend_inclusion'_dualityMap_apply`,
+  `TauCeti.HomologicalOrientation.compactSupportCohomologyExtend_toTopCat_map_dualityMap_apply`),
+  both halves pass to `M` by compactness arguments. For surjectivity, a class of `H_q(M)` comes
+  from some `H_q(U i)` (`TauCeti.exists_singularHomologyMap_inclusion'_eq_of_iSup_eq_top`), hence
+  from a class of `Hᵖ_c(U i)` under `D_{U i}`, whose extension to `M` is then a preimage under `D_M`
+  (`TauCeti.HomologicalOrientation.surjective_dualityMap_of_iSup_eq_top`). For injectivity, a class
+  of `Hᵖ_c(M)` is extended from some `Hᵖ_c(U i)`
+  (`TopCat.exists_compactSupportCohomologyExtend_eq_of_iSup_eq_top`). If `D_M` kills it, the image
+  under `D_{U i}` vanishes in `H_q(M)`, hence already in some larger `H_q(U j)`
+  (`TauCeti.exists_singularHomologyMap_toTopCat_map_eq_zero_of_iSup_eq_top`). That image is the
+  value of `D_{U j}` on the extension of the class to `U j`, which therefore vanishes, and so does
+  its extension to `M` (`TopCat.compactSupportCohomologyExtend_toTopCat_map_comp_apply`,
+  `TauCeti.HomologicalOrientation.injective_dualityMap_of_iSup_eq_top`). An empty family covers
+  only the empty manifold (`TopologicalSpace.Opens.isEmpty_of_iSup_eq_top`). So duality on every
+  `U i` gives duality on `M` (`TauCeti.HomologicalOrientation.bijective_dualityMap_of_iSup_eq_top`).
+  This is the step of the proof of Poincaré duality for noncompact manifolds that passes from the
+  members of an increasing open cover to their union, for instance from finite unions of convex
+  open subsets of a chart to an arbitrary open subset of the chart.
 
 Combining the two over the finite partial unions, duality on pairwise disjoint open subsets `s i` of
 `M` gives duality on their union
@@ -105,9 +126,14 @@ property of an open subset that its duality map is bijective.
   if capping is bijective along cofinally many compact sets.
 * `TauCeti.HomologicalOrientation.bijective_dualityMap_comap_iff_of_range_eq`: bijectivity of the
   duality map of an open subset depends only on the subset.
+* `TauCeti.HomologicalOrientation.bijective_dualityMap_comap_comap_iff`: in particular, on an open
+  subset `U ⊆ W` it is the same whether the orientation is restricted from `M` or from `W`.
 * `TauCeti.HomologicalOrientation.bijective_dualityMap_of_disjoint`,
   `TauCeti.HomologicalOrientation.bijective_dualityMap_comap_sup_of_disjoint`: duality for the
   union of two disjoint open sets.
+* `TauCeti.HomologicalOrientation.surjective_dualityMap_of_iSup_eq_top`,
+  `TauCeti.HomologicalOrientation.injective_dualityMap_of_iSup_eq_top`: surjectivity and
+  injectivity of the duality maps of a directed open cover pass to the union.
 * `TauCeti.HomologicalOrientation.bijective_dualityMap_of_iSup_eq_top`,
   `TauCeti.HomologicalOrientation.bijective_dualityMap_comap_iSup_of_monotone`: duality for a
   directed union of open sets.
@@ -132,14 +158,19 @@ which Mathlib's `MonoidalLinear ℤ` instance does not apply. The declaration
 The naturality along inclusions of open sets is stated through `TopologicalSpace.Opens.inclusion'`
 and `TopologicalSpace.Opens.toTopCat`, the form of the colimit descriptions over open covers, whose
 spaces agree with the subtypes only by definition; hence its elementwise forms are stated
-separately rather than by `@[elementwise]`.
+separately rather than by `@[elementwise]`. In the same way, the two halves of duality for a
+directed union are stated for a family in `TopologicalSpace.Opens (TopCat.of M)`, each member
+oriented by the pullback of `o` along `TopologicalSpace.Opens.inclusion'`, an open embedding by
+`TopologicalSpace.Opens.isOpenEmbedding`; they apply by definition to the family in
+`TopologicalSpace.Opens M` of `TauCeti.HomologicalOrientation.bijective_dualityMap_of_iSup_eq_top`.
 
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.3, the duality map `D_M : Hᵖ_c(M; R) ⟶ H_{n-p}(M; R)` defined before Theorem 3.35, and
   its naturality for inclusions of open sets used in Lemma 3.36, whose step (3) is the passage to
-  increasing unions.
+  increasing unions; Lemma 3.36 and the proof of Theorem 3.35: the duality map of an increasing
+  union of open sets is an isomorphism if the duality maps of the members are.
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, Graduate Texts in
   Mathematics 82, Springer, 1982, §5, the Mayer–Vietoris argument and the disjoint-union step in
   the proof of Poincaré duality.
@@ -168,13 +199,7 @@ def capFundamentalClassOn {K : Set M} (hK : IsCompact K) (p q : ℕ) (h : p + q 
         (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L p ⟶
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).obj
         (TopCat.of M) :=
-  -- `AddMonoidHom.toIntLinearMap` would use the `ℤ`-module structures of the underlying additive
-  -- groups rather than those of the objects of `ModuleCat ℤ`.
-  let f := (LinearMap.applyₗ (R := ℤ) (o.fundamentalClassOn hn hK)).toAddMonoidHom.comp <|
-    ModuleCat.homAddEquiv.toAddMonoidHom.comp
-      ((TopPair.ofSubset (Kᶜ : Set (TopCat.of M))).singularCap ℤ (ρ_ _).inv
-        (ρ_ L).hom p q n h).toAddMonoidHom
-  ModuleCat.ofHom { f with map_smul' := map_intCast_smul f ℤ ℤ }
+  (TopPair.ofSubset (Kᶜ : Set (TopCat.of M))).singularCapWith L (o.fundamentalClassOn hn hK) p q h
 
 /-- Capping with the fundamental class along `K` evaluates the relative cap product at `μ_K`. -/
 lemma capFundamentalClassOn_apply {K : Set M} (hK : IsCompact K) (p q : ℕ) (h : p + q = n)
@@ -183,7 +208,7 @@ lemma capFundamentalClassOn_apply {K : Set M} (hK : IsCompact K) (p q : ℕ) (h 
     o.capFundamentalClassOn hn L hK p q h α =
       ((TopPair.ofSubset (Kᶜ : Set (TopCat.of M))).singularCap ℤ (ρ_ _).inv
         (ρ_ L).hom p q n h α).hom (o.fundamentalClassOn hn hK) :=
-  (rfl)
+  TopPair.singularCapWith_apply _ L _ p q h α
 
 /-- The maps capping with the fundamental classes are compatible with enlarging the compact set:
 for compact `K ⊆ K'`, capping the restriction to `Hᵖ(M, M ∖ K'; L)` of a class with `μ_K'` is
@@ -323,8 +348,7 @@ theorem bijective_dualityMap_of_cofinal
 theorem bijective_dualityMap_of_isEmpty [IsEmpty M] :
     Function.Bijective (o.dualityMap hn L p q h) := by
   have hc : IsZero ((TopCat.of M).compactSupportCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L p) :=
-    (isZero_singularCohomology_of_isEmpty _ ℤ L (TopCat.of M) p).of_iso
-      (TopCat.compactSupportCohomologyIsoOfCompactSpace p)
+    TopCat.isZero_compactSupportCohomology_of_isEmpty _ ℤ L p
   have hh : IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).obj
       (TopCat.of M)) :=
     isZero_singularHomology_of_isEmpty L _ q
@@ -487,39 +511,22 @@ theorem bijective_dualityMap_comap_iff_of_range_eq {U U' : Type} [TopologicalSpa
     rw [Function.comp_apply, ← hj'.isEmbedding.toHomeomorph_apply_coe]
     simp [e, Homeomorph.setCongr]
   let f : C(U, U') := ⟨e, e.continuous⟩
+  have hf : e.toContinuousMap = f := rfl
   have key := (o.comap hj').compactSupportCohomologyExtend_dualityMap hn L (j := f)
     e.isOpenEmbedding p q h
   rw [o.comap_comap_of_comp_eq hj' e.isOpenEmbedding hj he] at key
-  have : IsIso (TopCat.ofHom f) := (TopCat.isIso_iff_isHomeomorph _).2 e.isHomeomorph
-  have := TopCat.isIso_compactSupportCohomologyExtend (R := ModuleCat.of ℤ (ULift.{0} ℤ))
-    (k := ℤ) (M := L) (f := TopCat.ofHom f) e.isOpenEmbedding p
   have hext := ConcreteCategory.bijective_of_isIso
-    (TopCat.compactSupportCohomologyExtend (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := L)
-      (f := TopCat.ofHom f) e.isOpenEmbedding p)
+    (TopCat.compactSupportCohomologyIsoOfHomeomorph (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L
+      (U := TopCat.of U) (X := TopCat.of U') e p).hom
   have hmap := ConcreteCategory.bijective_of_isIso
-    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).map (TopCat.ofHom f))
+    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).mapIso
+      (TopCat.isoOfHomeo (X := TopCat.of U) (Y := TopCat.of U') e)).hom
   refine (Function.Bijective.of_comp_iff' hmap _).symm.trans ?_
   rw [← Function.Bijective.of_comp_iff _ hext]
   refine iff_of_eq (congrArg _ (funext fun x ↦ ?_))
-  simpa only [ConcreteCategory.comp_apply, Function.comp_apply] using
-    (ConcreteCategory.congr_hom key x).symm
-
-/-- The duality maps of open subsets `U ≤ V` of `M` commute with the extension
-`Hᵖ_c(U; L) ⟶ Hᵖ_c(V; L)` and the pushforward `H_q(U; L) ⟶ H_q(V; L)`. -/
-private lemma compactSupportCohomologyExtend_dualityMap_of_le {U V : Opens M} (hUV : U ≤ V) :
-    TopCat.compactSupportCohomologyExtend
-        (f := TopCat.ofHom (⟨Set.inclusion (SetLike.coe_subset_coe.2 hUV),
-          continuous_inclusion _⟩ : C(U, V))) (Opens.isOpenEmbedding_of_le hUV) p ≫
-        (o.comap V.isOpenEmbedding').dualityMap hn L p q h =
-      (o.comap U.isOpenEmbedding').dualityMap hn L p q h ≫
-        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).map
-          (TopCat.ofHom (⟨Set.inclusion (SetLike.coe_subset_coe.2 hUV),
-            continuous_inclusion _⟩ : C(U, V))) := by
-  let ι : C(U, V) := ⟨Set.inclusion (SetLike.coe_subset_coe.2 hUV), continuous_inclusion _⟩
-  have hι : IsOpenEmbedding ι := Opens.isOpenEmbedding_of_le hUV
-  have key := (o.comap V.isOpenEmbedding').compactSupportCohomologyExtend_dualityMap hn L
-    (j := ι) hι p q h
-  rwa [o.comap_comap_of_comp_eq V.isOpenEmbedding' hι U.isOpenEmbedding' rfl] at key
+  simpa only [ConcreteCategory.comp_apply, Function.comp_apply,
+    TopCat.compactSupportCohomologyIsoOfHomeomorph_hom, Functor.mapIso_hom,
+    TopCat.isoOfHomeo_hom, hf] using (ConcreteCategory.congr_hom key x).symm
 
 /-- **Poincaré duality for a disjoint union of two open sets.** If `M` is the union of two
 disjoint open sets `U` and `V` whose duality maps, for the pulled-back orientations, are bijective,
@@ -544,10 +551,8 @@ theorem bijective_dualityMap_of_disjoint {U V : Opens M} (hUV : U ⊔ V = ⊤) (
   have hFh : IsIso Fh := TopCat.isIso_biprodDesc_singularHomologyFunctor_map_of_disjoint
     (X := TopCat.of M) L U.isOpen V.isOpen (by rw [← Opens.coe_sup, hUV, Opens.coe_top])
     (Opens.coe_disjoint.2 hd) q
-  have := (ConcreteCategory.isIso_iff_bijective _).2 hU
-  have := (ConcreteCategory.isIso_iff_bijective _).2 hV
-  have := isIso_of_mono_of_epi (biprod.map ((o.comap U.isOpenEmbedding').dualityMap hn L p q h)
-    ((o.comap V.isOpenEmbedding').dualityMap hn L p q h))
+  have := (ConcreteCategory.isIso_iff_bijective _).2
+    ((Concrete.biprod_map_bijective_iff _ _).2 ⟨hU, hV⟩)
   -- The duality maps commute with them, by naturality along the inclusions.
   have hsq : Fc ≫ o.dualityMap hn L p q h =
       biprod.map ((o.comap U.isOpenEmbedding').dualityMap hn L p q h)
@@ -565,62 +570,71 @@ theorem bijective_dualityMap_of_disjoint {U V : Opens M} (hUV : U ⊔ V = ⊤) (
   have := IsIso.of_isIso_comp_left Fc (o.dualityMap hn L p q h)
   exact ConcreteCategory.bijective_of_isIso _
 
+section DirectedUnion
+
+variable {J : Type} [Preorder J] [IsDirected J (· ≤ ·)] {U : J → Opens (TopCat.of M)}
+  (hU : Monotone U) (hcover : ⨆ j, U j = ⊤)
+
+include hU hcover
+
+/-- **Surjectivity of the duality map passes to directed unions**: if `M` is covered by a directed
+family of open sets `U j`, oriented by the pullbacks of `o`, whose duality maps
+`Hᵖ_c(U j; L) ⟶ H_q(U j; L)` are surjective, then the duality map of `M` is surjective. -/
+theorem surjective_dualityMap_of_iSup_eq_top
+    (hD : ∀ j, Function.Surjective ((o.comap (U j).isOpenEmbedding).dualityMap hn L p q h)) :
+    Function.Surjective (o.dualityMap hn L p q h) := fun x ↦ by
+  rcases isEmpty_or_nonempty J with hJ | hJ
+  · have : IsEmpty M := Opens.isEmpty_of_iSup_eq_top hcover
+    exact (o.bijective_dualityMap_of_isEmpty hn L h).2 x
+  obtain ⟨j, y, rfl⟩ := exists_singularHomologyMap_inclusion'_eq_of_iSup_eq_top L q hU hcover x
+  obtain ⟨z, rfl⟩ := hD j y
+  exact ⟨_, o.compactSupportCohomologyExtend_inclusion'_dualityMap_apply hn L (U j) h z⟩
+
+/-- **Injectivity of the duality map passes to directed unions**: if `M` is covered by a directed
+family of open sets `U j`, oriented by the pullbacks of `o`, whose duality maps
+`Hᵖ_c(U j; L) ⟶ H_q(U j; L)` are injective, then the duality map of `M` is injective. -/
+theorem injective_dualityMap_of_iSup_eq_top
+    (hD : ∀ j, Function.Injective ((o.comap (U j).isOpenEmbedding).dualityMap hn L p q h)) :
+    Function.Injective (o.dualityMap hn L p q h) := by
+  rcases isEmpty_or_nonempty J with hJ | hJ
+  · have : IsEmpty M := Opens.isEmpty_of_iSup_eq_top hcover
+    exact (o.bijective_dualityMap_of_isEmpty hn L h).1
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  obtain ⟨i, z, rfl⟩ :=
+    TopCat.exists_compactSupportCohomologyExtend_eq_of_iSup_eq_top hU hcover x
+  -- `D_M` on the extension of `z` is the pushforward of `D_{U i} z`, which therefore vanishes in
+  -- `H_q(M)`, hence in some `H_q(U j)`.
+  rw [compactSupportCohomologyExtend_inclusion'_dualityMap_apply] at hx
+  obtain ⟨j, hij, hj⟩ :=
+    exists_singularHomologyMap_toTopCat_map_eq_zero_of_iSup_eq_top L q hU hcover _ hx
+  -- `D_{U j}` kills the extension of `z` to `U j`, which therefore vanishes.
+  have hz : TopCat.compactSupportCohomologyExtend
+      (Opens.isOpenEmbedding_toTopCat_map (homOfLE (hU hij))) p z = 0 :=
+    (injective_iff_map_eq_zero _).1 (hD j) _
+      ((o.compactSupportCohomologyExtend_toTopCat_map_dualityMap_apply hn L (homOfLE (hU hij)) h
+        z).trans hj)
+  -- So does its extension to `M`, which is the extension of `z`.
+  rw [← TopCat.compactSupportCohomologyExtend_toTopCat_map_comp_apply (homOfLE (hU hij)), hz,
+    map_zero]
+
+end DirectedUnion
+
 /-- **Poincaré duality for a directed union of open sets.** If `M` is the union of a directed
 family of open sets `U i` whose duality maps, for the pulled-back orientations, are bijective,
 then the duality map `Hᵖ_c(M; L) ⟶ H_q(M; L)` is bijective. -/
 theorem bijective_dualityMap_of_iSup_eq_top {ι : Type} [Preorder ι] [IsDirected ι (· ≤ ·)]
     {U : ι → Opens M} (hU : Monotone U) (hcover : ⨆ i, U i = ⊤)
     (hD : ∀ i, Function.Bijective ((o.comap (U i).isOpenEmbedding').dualityMap hn L p q h)) :
-    Function.Bijective (o.dualityMap hn L p q h) := by
-  -- An empty family covers only the empty manifold.
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · have : IsEmpty M := ⟨fun x ↦ by simpa [← hcover] using (Opens.mem_top x)⟩
-    exact o.bijective_dualityMap_of_isEmpty hn L h
-  -- `H_q(M; L)` is the colimit of the `H_q(U i; L)`, since compact sets lie in some `U i`.
-  have hc := TauCeti.isColimitMapCoconeSingularHomologySubset (X := TopCat.of M) L q
-    (U := fun i ↦ (U i : Set M)) (fun _ _ hij ↦ hU hij) fun K hK ↦
-      Compacts.exists_subset_of_iSup_eq_top hU.directed_le hcover ⟨K, hK⟩
-  -- Naturality along the inclusion of `U i` into `M`; `Opens.inclusion' (U i)` is by definition
-  -- `TopCat.ofHom ⟨Subtype.val, _⟩`, so `Opens.coe_inclusion'` holds by `rfl`.
-  have hnat (i : ι) (z) : o.dualityMap hn L p q h
-      (TopCat.compactSupportCohomologyExtend (U i).isOpenEmbedding p z) =
-      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).map
-        (TopCat.ofHom (ContinuousMap.subtypeVal (U i : Set M)))
-        ((o.comap (U i).isOpenEmbedding').dualityMap hn L p q h z) :=
-    ConcreteCategory.congr_hom (o.compactSupportCohomologyExtend_dualityMap hn L
-      (j := (⟨Subtype.val, continuous_subtypeVal⟩ : C(U i, M))) (U i).isOpenEmbedding' p q h) z
-  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨i, z, rfl⟩ := TopCat.exists_compactSupportCohomologyExtend_eq_of_iSup_eq_top hU hcover x
-    rw [hnat] at hx
-    obtain ⟨k, f, g, hf⟩ := Concrete.isColimit_exists_of_rep_eq _ hc
-      ((o.comap (U i).isOpenEmbedding').dualityMap hn L p q h z) 0
-      (by rw [map_zero]; exact hx)
-    rw [map_zero] at hf
-    let ι : C(U i, U k) := ⟨Set.inclusion (SetLike.coe_subset_coe.2 (hU f.le)),
-      continuous_inclusion _⟩
-    have hι : IsOpenEmbedding ι := Opens.isOpenEmbedding_of_le (hU f.le)
-    -- The class `z` already vanishes in `Hᵖ_c(U k)`, by duality on `U k`.
-    have hz : TopCat.compactSupportCohomologyExtend (f := TopCat.ofHom ι) hι p z = 0 :=
-      (injective_iff_map_eq_zero _).1 (hD k).1 _ ((ConcreteCategory.congr_hom
-        (o.compactSupportCohomologyExtend_dualityMap_of_le hn L h (hU f.le)) z).trans hf)
-    have hcomp := TopCat.compactSupportCohomologyExtend_comp (R := ModuleCat.of ℤ (ULift.{0} ℤ))
-      (k := ℤ) (M := L) (f := TopCat.ofHom ι) (g := Opens.inclusion' (X := TopCat.of M) (U k)) hι
-      (Opens.isOpenEmbedding (X := TopCat.of M) (U k)) p
-      (Opens.isOpenEmbedding (X := TopCat.of M) (U i))
-    have hx : TopCat.compactSupportCohomologyExtend (Opens.isOpenEmbedding (X := TopCat.of M) (U i))
-        p z = TopCat.compactSupportCohomologyExtend (Opens.isOpenEmbedding (X := TopCat.of M) (U k))
-          p (TopCat.compactSupportCohomologyExtend (f := TopCat.ofHom ι) hι p z) :=
-      ConcreteCategory.congr_hom hcomp z
-    rw [hx, hz]
-    exact map_zero _
-  · obtain ⟨i, w, rfl⟩ := Concrete.isColimit_exists_rep _ hc y
-    obtain ⟨z, rfl⟩ := (hD i).2 w
-    exact ⟨_, hnat i z⟩
+    Function.Bijective (o.dualityMap hn L p q h) :=
+  -- `Opens M` is `Opens (TopCat.of M)`, and `Opens.inclusion' (U i)` unfolds to `Subtype.val`,
+  -- so `hD` has the hypothesis form of the two halves by definition.
+  ⟨o.injective_dualityMap_of_iSup_eq_top hn L h (U := U) hU hcover fun i ↦ (hD i).1,
+    o.surjective_dualityMap_of_iSup_eq_top hn L h (U := U) hU hcover fun i ↦ (hD i).2⟩
 
 /-- The duality map of an open subset `U ≤ W` of `M`, with the orientation pulled back from `M`,
 is bijective exactly when that of `U`, read as an open subset of `W`, with the orientation pulled
 back from `W`, is. -/
-private theorem bijective_dualityMap_comap_comap_iff {U W : Opens M} (hUW : U ≤ W) :
+theorem bijective_dualityMap_comap_comap_iff {U W : Opens M} (hUW : U ≤ W) :
     Function.Bijective (((o.comap W.isOpenEmbedding').comap
         (Opens.comap ⟨Subtype.val, continuous_subtypeVal⟩ U :
           Opens W).isOpenEmbedding').dualityMap hn L p q h) ↔
@@ -674,29 +688,12 @@ theorem bijective_dualityMap_comap_iSup_of_pairwise_disjoint {ι : Type} {s : ι
     (hs : Pairwise fun i j ↦ Disjoint (s i) (s j))
     (hD : ∀ i, Function.Bijective ((o.comap (s i).isOpenEmbedding').dualityMap hn L p q h)) :
     Function.Bijective ((o.comap (⨆ i, s i).isOpenEmbedding').dualityMap hn L p q h) := by
-  classical
-  -- The finite partial unions form a directed family with the same union.
-  let T : Finset ι → Opens M := fun F ↦ ⨆ i ∈ F, s i
-  have hT : Monotone T := fun _ _ hFG ↦ biSup_mono fun _ hi ↦ hFG hi
-  have hTD (F : Finset ι) :
-      Function.Bijective ((o.comap (T F).isOpenEmbedding').dualityMap hn L p q h) := by
-    induction F using Finset.induction_on with
-    | empty =>
-      have : IsEmpty ↥(T ∅) := ⟨fun x ↦ by simpa [T] using x.property⟩
-      exact (o.comap _).bijective_dualityMap_of_isEmpty hn L h
-    | insert a F ha ih =>
-      have hTa : T (insert a F) = s a ⊔ T F := by
-        simp only [T, Finset.iSup_insert]
-      have hd : Disjoint (s a) (T F) := by
-        simp only [T, disjoint_iSup_iff]
-        exact fun i hi ↦ hs fun hai ↦ ha (hai ▸ hi)
-      rw [hTa]
-      exact o.bijective_dualityMap_comap_sup_of_disjoint hn L h hd (hD a) ih
-  have hsup : ⨆ F, T F = ⨆ i, s i :=
-    le_antisymm (iSup_le fun _ ↦ iSup₂_le fun i _ ↦ le_iSup s i)
-      (iSup_le fun i ↦ le_iSup_of_le {i} (by simp [T]))
-  rw [← hsup]
-  exact o.bijective_dualityMap_comap_iSup_of_monotone hn L h hT hTD
+  refine TauCeti.iSup_of_pairwise_disjoint
+    (fun W ↦ Function.Bijective ((o.comap W.isOpenEmbedding').dualityMap hn L p q h)) ?_
+    (fun _ _ hd ↦ o.bijective_dualityMap_comap_sup_of_disjoint hn L h hd)
+    (fun _ ht ↦ o.bijective_dualityMap_comap_iSup_of_monotone hn L h ht) hs hD
+  have : IsEmpty ↥(⊥ : Opens M) := ⟨fun x ↦ x.property⟩
+  exact (o.comap _).bijective_dualityMap_of_isEmpty hn L h
 
 end Union
 

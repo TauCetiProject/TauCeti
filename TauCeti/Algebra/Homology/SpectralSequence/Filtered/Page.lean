@@ -48,6 +48,8 @@ statements apply to any expressions for them.
 
 ## Main definitions
 
+* `CochainComplex.cokernelMapOfLE`: for `a ≤ b ≤ c`, the map `G_c/G_a ⟶ G_c/G_b` of quotients of
+  stages induced by `G_a ⟶ G_b`.
 * `CochainComplex.toSpectralSequencePageX`: the epimorphism from `H^n(G_{q+1}/G_{q-r+2})` onto the
   object at `(p, q)` of page `r`.
 * `CochainComplex.fromSpectralSequencePageX`: the monomorphism from the object at `(p, q)` of
@@ -81,7 +83,14 @@ open TauCeti (eIntHomOfLE)
 namespace CochainComplex
 
 variable {C : Type*} [Category* C] [Abelian C] (G : EInt ⥤ CochainComplex C ℤ)
-  [∀ {a b : EInt} (f : a ⟶ b), Mono (G.map f)]
+
+/-- For stages `a ≤ b ≤ c`, the map `G_c/G_a ⟶ G_c/G_b` of quotients of stages of `G` induced by
+the transition map `G_a ⟶ G_b`. -/
+noncomputable abbrev cokernelMapOfLE {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
+    cokernel (G.map (eIntHomOfLE (hab.trans hbc))) ⟶ cokernel (G.map (eIntHomOfLE hbc)) :=
+  cokernel.map _ _ (G.map (eIntHomOfLE hab)) (𝟙 _) (by rw [Category.comp_id, ← G.map_comp]; rfl)
+
+variable [∀ {a b : EInt} (f : a ⟶ b), Mono (G.map f)]
 
 /-- The epimorphism from `H^n(G_{i₂}/G_{i₀})` onto the object at `pq = (p, q)` of page `r` of the
 spectral sequence of `G`, where `i₀ = q - r + 2`, `i₂ = q + 1` and `n = p + q`. -/
@@ -244,7 +253,8 @@ theorem toSpectralSequencePageX_d (r : ℤ) (hr : 2 ≤ r) (p q a b c : ℤ) (ha
     (eIntHomOfLE (show (p, q).2 ≤ q + 1 by dsimp; lia))
     (eIntHomOfLE (show q + 1 ≤ (p, q).2 + r - 1 by dsimp; lia))
     (eIntHomOfLE (show q - 2 * r + 3 ≤ q - r + 2 by lia))
-    (eIntHomOfLE (show q - r + 2 ≤ q + 1 by lia)) (by simp; lia) (by simp) (by simp) rfl rfl rfl
+    (eIntHomOfLE (show q - r + 2 ≤ q + 1 by lia)) (by simp; lia -filterFacts) (by simp) (by simp)
+    rfl rfl rfl
     (p + q - 1) (p + q) (p + q + 1) (p + q + 2) rfl,
     spectralObjectHIsoCokernel_inv_comp_spectralObject_δ_assoc]
 
@@ -278,7 +288,8 @@ theorem d_fromSpectralSequencePageX (r : ℤ) (hr : 2 ≤ r) (p q a b c : ℤ) (
       (eIntHomOfLE (show (p, q).2 ≤ (p, q).2 + 1 by dsimp; lia))
       (eIntHomOfLE (show (p, q).2 + 1 ≤ (p, q).2 + r - 1 by dsimp; lia))
       (eIntHomOfLE (show q - r + 1 ≤ q by lia))
-      (eIntHomOfLE (show q ≤ q + r - 1 by lia)) (by simp; lia) (by simp) (by simp) rfl rfl rfl
+      (eIntHomOfLE (show q ≤ q + r - 1 by lia)) (by simp; lia -filterFacts) (by simp) (by simp)
+      rfl rfl rfl
       (p + q - 1) (p + q) (p + q + 1) (p + q + 2) rfl)
   simp only [Category.assoc] at h
   rw [h, spectralObject_δ_comp_spectralObjectHIsoCokernel_hom]

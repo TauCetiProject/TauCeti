@@ -178,7 +178,7 @@ theorem piLpCongrRight_shuffleHilbertRep (e : U ≃ₗᵢ[𝕜] V)
   have hcomp (g : ShuffleMask k l → U) :
       e.toLinearMap.compLeft (ShuffleMask k l) g = fun S => e (g S) := by
     funext S
-    simp only [LinearMap.compLeft_apply, Function.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.compLeft_apply, Function.comp_apply, LinearEquiv.coe_toLinearMap,
       coe_toLinearEquiv]
   simpa only [LinearMap.comp_apply, hcomp] using
     congrFun (LinearMap.congr_fun (compLeft_comp_shuffleRep e.toLinearMap he x)

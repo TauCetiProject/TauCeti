@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Tropical
-public import TauCeti.Algebra.Cluster.YSeed.Basic
+public import TauCeti.Algebra.Cluster.YSeed.Points
+public import TauCeti.Algebra.Cluster.YSeed.Word
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.FrozenSupport
 
 import TauCeti.Algebra.Order.Ring.PosPart.Mul
@@ -133,6 +134,28 @@ theorem toTropicalYSeed_toExtendedMatrix (s : YSeed K (Trop J))
     simp
   · exact s.principal_toExtendedMatrix
 
+/-- The selected normalized geometric exchange is the sum of the positive and negative
+monomials of the extended matrix column, divided by the old mutable coordinate. -/
+theorem pointMutation_self_geometric [Fintype K] [DecidableEq K] [Fintype J]
+    {Q : Type*} [CoefficientSemifield Q]
+    (s : YSeed K (Trop J)) (z : J → Q) (x : K → Q) (k : K) :
+    s.pointMutation (Trop.eval z) k x k =
+      ((∏ i : K ⊕ J, Sum.elim x z i ^ (s.toExtendedMatrix.matrix i k)⁺) +
+        ∏ i : K ⊕ J, Sum.elim x z i ^ (-s.toExtendedMatrix.matrix i k)⁺) / x k := by
+  rw [pointMutation_self, pointExchange_def, CoefficientSemifield.add_div]
+  calc
+    _ = ((∏ i, x i ^ (s.exchangeMatrix.matrix i k)⁺) *
+          Trop.eval z (s.coefficient k / (s.coefficient k + 1)) +
+        (∏ i, x i ^ (-s.exchangeMatrix.matrix i k)⁺) *
+          Trop.eval z (s.coefficient k + 1)⁻¹) / x k := by
+      rw [map_div, map_inv]
+      simp only [div_eq_mul_inv, mul_comm, mul_assoc]
+    _ = _ := by
+      simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, toExtendedMatrix_matrix_inl,
+        toExtendedMatrix_matrix_inr, Trop.eval_eq_prod, InfTropical.toAdd_div_add_one,
+        InfTropical.toAdd_inv_add_one, posPart_def, Finsupp.sup_apply, neg_apply,
+        zero_apply]
+
 /-- Reading tropical exponents intertwines coefficient mutation with the actual extended
 matrix mutation. -/
 theorem toExtendedMatrix_mutation [DecidableEq K] [DecidableEq J]
@@ -152,8 +175,8 @@ theorem toExtendedMatrix_mutation [DecidableEq K] [DecidableEq J]
         simp [ExchangeMatrix.mutation_matrix]
       · rw [toExtendedMatrix_matrix_inr, mutation_coefficient_of_ne _ hl]
         simp only [InfTropical.toAdd_mul, InfTropical.toAdd_zpow, InfTropical.toAdd_add,
-          InfTropical.toAdd_one, Finsupp.add_apply, Finsupp.smul_apply,
-          Finsupp.inf_apply, Finsupp.zero_apply, smul_eq_mul]
+          InfTropical.toAdd_one, add_apply, smul_apply,
+          Finsupp.inf_apply, zero_apply, smul_eq_mul]
         rw [ExchangeMatrix.mutation_matrix, matrixMutation_apply_of_ne (by simp) hl]
         simp only [toExtendedMatrix_matrix_inr, toExtendedMatrix_matrix_inl,
           Function.Embedding.inl_apply]
@@ -162,6 +185,16 @@ theorem toExtendedMatrix_mutation [DecidableEq K] [DecidableEq J]
         simp only [mul_comm] at h ⊢
         linarith
   · simp [toExtendedMatrix_symmetrizer]
+
+/-- Reading tropical exponents transports a whole normalized mutation word to the extended
+exchange-matrix word in the same order. -/
+@[simp]
+theorem toExtendedMatrix_mutationWord [DecidableEq K] [DecidableEq J]
+    (s : YSeed K (Trop J)) (w : List K) :
+    (s.mutationWord w).toExtendedMatrix = s.toExtendedMatrix.mutationWord w := by
+  rw [mutationWord_eq_foldl, ExchangeMatrix.mutationWord_eq_foldl]
+  exact (List.foldl_hom (fun s : YSeed K (Trop J) ↦ s.toExtendedMatrix)
+    (fun s k ↦ (s.toExtendedMatrix_mutation k).symm)).symm
 
 /-- Mutable reindexing commutes with the extended-matrix presentation. -/
 @[simp]

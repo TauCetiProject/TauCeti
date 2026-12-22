@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Subgroup
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Commutator.G2.LongSum
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Commutator.G2.ShortLong
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Commutator.G2.ShortPair
 
@@ -89,9 +90,9 @@ theorem commutatorElement_rootSubgroup_G2_of_long_sum {α β γ : Fin G2.numRoot
     D.representation D.lattice D.representation_mem_lattice
     D.isNilpotent_representation_rootGenerator hγ hadd (CommAlgCat.of ℤ A) u v]
 
-/-- **The `G₂` short-pair commutator formula.** Let `i`, `j` be short roots whose sum `k` is
-short, and let `l = 2i + j` and `m = i + 2j`. Then in the points of a `G₂` datum over every
-commutative ring
+/-- **The `G₂` short-pair commutator formula.** Let `k = i + j`, `l = 2i + j` and
+`m = i + 2j` all be roots, so that `i`, `j` and `k` are short. Then in the points of a `G₂` datum
+over every commutative ring
 
 ```text
 ⁅x_i(u), x_j(v)⁆ = x_k(2c u v) x_l(3d u² v) x_m(-3a u v²),
@@ -100,7 +101,6 @@ commutative ring
 where `c = N_{i,j} / 2`, `d = c (N_{i,k} / 3)` and `a = c (N_{k,j} / 3)`; the divisions are exact
 in `ℤ`. -/
 theorem commutatorElement_rootSubgroup_of_g2_short_pair {i j k l m : Fin G2.numRoots}
-    (hi : g2Length i = 1) (hj : g2Length j = 1) (hk : g2Length k = 1)
     (hij : (G2.simplyConnectedRootDatum ht).root k =
       (G2.simplyConnectedRootDatum ht).root i + (G2.simplyConnectedRootDatum ht).root j)
     (hik : (G2.simplyConnectedRootDatum ht).root l =
@@ -124,7 +124,7 @@ theorem commutatorElement_rootSubgroup_of_g2_short_pair {i j k l m : Fin G2.numR
   simp only [map_commutatorElement, map_mul, Subgroup.coe_subtype, coe_rootSubgroupPoints]
   rw [← map_commutatorElement, ← map_mul, ← map_mul,
     commutatorElement_chevalleyRootSubgroup_of_g2_short_pair D.representation D.lattice
-      D.representation_mem_lattice D.isNilpotent_representation_rootGenerator hi hj hk hij hik hkj
+      D.representation_mem_lattice D.isNilpotent_representation_rootGenerator hij hik hkj
       (CommAlgCat.of ℤ A) u v]
 
 /-- **The `G₂` commutator formula, short root first.** Let `α` be short and `β` long, with

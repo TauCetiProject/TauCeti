@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
+import Mathlib.Algebra.Regular.Pi
 import Mathlib.LinearAlgebra.Determinant
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.Logic.Equiv.Set
 
@@ -32,16 +34,27 @@ of squares.
   bilinear form of a diagonal form is the weighted dot product, its Gram matrix in the standard
   basis is the diagonal matrix of the weights (acting on `1`), and its discriminant is their
   product.
-* `QuadraticMap.nondegenerate_weightedSumSquares`: over a ring in which two is invertible, a
-  diagonal form with regular weights is nondegenerate; in particular so is `⟨1, a, -a⟩` for a unit
-  `a` (`QuadraticMap.nondegenerate_weightedSumSquares_one_self_neg`).
+* `QuadraticMap.nondegenerate_weightedSumSquares_iff`: over a ring in which two is invertible, a
+  diagonal form is nondegenerate if and only if its weights are regular; in particular `⟨1, -b⟩`,
+  `⟨a, -a * b⟩`, and `⟨1, a, -a⟩` are nondegenerate for units `a, b`
+  (`QuadraticMap.nondegenerate_weightedSumSquares_one_neg`,
+  `QuadraticMap.nondegenerate_weightedSumSquares_neg_self_mul`,
+  `QuadraticMap.nondegenerate_weightedSumSquares_one_self_neg`).
+* `QuadraticMap.weightedSumSquares_sumElim_apply`: a diagonal form indexed by a sum type is the
+  sum of the diagonal forms of the two blocks.
+* `QuadraticMap.weightedSumSquares_mul_left_apply`: multiplying the weights by `c` multiplies the
+  values by `c`.
+* `QuadraticMap.map_weightedSumSquares`: a ring homomorphism carries a diagonal form to the
+  diagonal form with the image weights.
 * `QuadraticMap.weightedSumSquares_units`: unit weights may be replaced by the scalars they name.
 * `QuadraticMap.smul_weightedSumSquares` and `QuadraticMap.neg_weightedSumSquares`: scaling or
   negating a diagonal form scales or negates its weights.
 * `QuadraticMap.weightedSumSquares_apply_single`, `QuadraticMap.isOrtho_weightedSumSquares_single`,
   and `QuadraticMap.isOrthoᵢ_associated_weightedSumSquares`: single-coordinate evaluation and
   orthogonality of distinct coordinate vectors and of the standard coordinate basis `Pi.basisFun`.
-* `QuadraticMap.weightedSumSquares_fin_two_apply`: evaluating a binary diagonal form.
+* `QuadraticMap.weightedSumSquares_fin_two_apply` and
+  `QuadraticMap.weightedSumSquares_fin_succ_ite_apply`: evaluating a binary diagonal form, and a
+  diagonal form on `R^(n+1)` with one weight on the first `n` coordinates and another on the last.
 * `QuadraticMap.weightedSumSquares_apply_three_single` and
   `QuadraticMap.not_anisotropic_weightedSumSquares_of_ternary_eq_zero`: evaluating a diagonal form
   on a linear combination of three distinct basis vectors, and deducing that a ternary solution with
@@ -87,7 +100,7 @@ noncomputable def isometryEquivWeightedSumSquaresOfPair (hij : i ≠ j)
     have hx : x ∘ ![i, j] = ![x i, x j] := (FinVec.map_eq x ![i, j]).symm
     simp only [weightedSumSquares_apply, Fin.sum_univ_two, Matrix.cons_val_zero,
       Matrix.cons_val_one] at he
-    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, weightedSumSquares_apply,
+    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, weightedSumSquares_apply,
       ← (Equiv.ofInjectiveSumCompl _ (Matrix.injective_pair_iff_ne.2 hij)).sum_comp,
       Fintype.sum_sum_type, Equiv.ofInjectiveSumCompl_apply_inl,
       Equiv.ofInjectiveSumCompl_apply_inr, LinearEquiv.piExtendOfInjective_apply_apply, hx,
@@ -226,6 +239,26 @@ theorem _root_.QuadraticForm.equivalent_weightedSumSquares_of_comp_eq
 
 end Reindex
 
+/-- A diagonal form indexed by a sum type is the sum of the diagonal forms of the two blocks. -/
+theorem _root_.QuadraticMap.weightedSumSquares_sumElim_apply {S : Type*} [Monoid S]
+    [DistribMulAction S R] [SMulCommClass S R R] (w : ι → S) (w' : κ → S) (x : ι ⊕ κ → R) :
+    weightedSumSquares R (Sum.elim w w') x =
+      weightedSumSquares R w (fun i ↦ x (.inl i)) + weightedSumSquares R w' fun j ↦ x (.inr j) := by
+  simp [weightedSumSquares_apply, Fintype.sum_sum_type]
+
+/-- Multiplying every weight of a diagonal form by `c` multiplies its values by `c`. This is the
+pointwise form of `QuadraticMap.smul_weightedSumSquares` for weights in the ring itself. -/
+theorem _root_.QuadraticMap.weightedSumSquares_mul_left_apply (c : R) (w x : ι → R) :
+    weightedSumSquares R (fun i ↦ c * w i) x = c * weightedSumSquares R w x := by
+  simp [weightedSumSquares_apply, Finset.mul_sum, mul_assoc]
+
+/-- A ring homomorphism carries the value of a diagonal form to the value of the diagonal form with
+the image weights at the image vector. -/
+theorem _root_.QuadraticMap.map_weightedSumSquares {S F : Type*} [CommSemiring S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) (w x : ι → R) :
+    f (weightedSumSquares R w x) = weightedSumSquares S (fun i ↦ f (w i)) fun i ↦ f (x i) := by
+  simp [weightedSumSquares_apply, map_sum, map_mul]
+
 /-- A diagonal form with unit weights is the diagonal form with the underlying scalar weights. -/
 theorem _root_.QuadraticMap.weightedSumSquares_units (w : ι → Rˣ) :
     QuadraticMap.weightedSumSquares R w
@@ -273,6 +306,14 @@ theorem _root_.QuadraticMap.isOrtho_weightedSumSquares_single {S : Type*} [Monoi
 theorem _root_.QuadraticMap.weightedSumSquares_fin_two_apply (a b : R) (x : Fin 2 → R) :
     QuadraticMap.weightedSumSquares R ![a, b] x = a * (x 0 * x 0) + b * (x 1 * x 1) := by
   simp [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_two]
+
+/-- Evaluate a diagonal form on `R^(n+1)` with weight `a` on the first `n` coordinates and weight
+`b` on the last one. -/
+theorem _root_.QuadraticMap.weightedSumSquares_fin_succ_ite_apply {n : ℕ} (a b : R)
+    (x : Fin (n + 1) → R) :
+    QuadraticMap.weightedSumSquares R (fun i : Fin (n + 1) ↦ if (i : ℕ) < n then a else b) x =
+      a * ∑ j : Fin n, x j.castSucc ^ 2 + b * x (Fin.last n) ^ 2 := by
+  simp [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_castSucc, Finset.mul_sum, pow_two]
 
 /-- Evaluate a diagonal form on a linear combination of three distinct coordinate vectors. -/
 -- Apply before the generic `weightedSumSquares_apply` expansion.
@@ -372,25 +413,44 @@ theorem _root_.QuadraticForm.discr'_weightedSumSquares {S : Type*} [Monoid S]
     QuadraticForm.discr' (QuadraticMap.weightedSumSquares R w) = ∏ i, w i • (1 : R) := by
   rw [QuadraticForm.discr', QuadraticForm.toMatrix'_weightedSumSquares, Matrix.det_diagonal]
 
-/-- A diagonal form with regular weights is nondegenerate when two is invertible. Over a
-domain the hypothesis is that every weight is nonzero (`isRegular_iff_ne_zero`). -/
-theorem _root_.QuadraticMap.nondegenerate_weightedSumSquares {w : ι → R}
-    (hw : ∀ i, IsRegular (w i)) : (QuadraticMap.weightedSumSquares R w).Nondegenerate := by
-  classical
-  -- The associated bilinear form is the weighted dot product
-  -- (`QuadraticMap.associated_weightedSumSquares`), so pairing a vector `x` with the basis vector
-  -- `Pi.single i 1` isolates `w i * x i`, and regularity of `w i` forces `x i = 0`.
+/-- When two is invertible, a diagonal form is nondegenerate if and only if all its weights are
+regular. Over a domain this says that every weight is nonzero (`isRegular_iff_ne_zero`). -/
+@[simp]
+theorem _root_.QuadraticMap.nondegenerate_weightedSumSquares_iff {w : ι → R} :
+    (QuadraticMap.weightedSumSquares R w).Nondegenerate ↔ ∀ i, IsRegular (w i) := by
+  -- The associated bilinear form pairs `x` with `y` to the dot product `(w * x) ⬝ᵥ y`
+  -- (`QuadraticMap.associated_weightedSumSquares`), which vanishes for every `y` exactly when
+  -- `w * x = 0`. So the form is nondegenerate exactly when `w` is regular in `ι → R`, that is,
+  -- when each weight is regular.
+  have hB (x y : ι → R) :
+      QuadraticMap.associated (QuadraticMap.weightedSumSquares R w) x y = (w * x) ⬝ᵥ y := by
+    simp [dotProduct, mul_assoc]
   rw [← QuadraticMap.nondegenerate_associated_iff,
-    (QuadraticForm.associated_isSymm R _).isRefl.nondegenerate_iff_separatingLeft]
-  intro x hx
-  ext i
-  simpa [QuadraticMap.associated_weightedSumSquares, Pi.single_apply,
-    (hw i).left.mul_left_eq_zero_iff] using hx (Pi.single i 1)
+    (QuadraticForm.associated_isSymm R _).isRefl.nondegenerate_iff_separatingLeft,
+    ← Pi.isRegular_iff, ← isLeftRegular_iff_isRegular, isLeftRegular_iff_right_eq_zero_of_mul]
+  simp only [LinearMap.SeparatingLeft, hB, dotProduct_eq_zero_iff]
+
+/-- The binary form `⟨1, -b⟩` with `b` a unit is nondegenerate when two is invertible. -/
+theorem _root_.QuadraticMap.nondegenerate_weightedSumSquares_one_neg (b : Rˣ) :
+    (QuadraticMap.weightedSumSquares R ![1, -(b : R)]).Nondegenerate :=
+  QuadraticMap.nondegenerate_weightedSumSquares_iff.mpr fun i => by
+    fin_cases i
+    · exact isRegular_one
+    · exact b.isUnit.neg.isRegular
+
+/-- The scaled binary form `⟨a, -a * b⟩` with `a, b` units is nondegenerate when two is
+invertible. -/
+theorem _root_.QuadraticMap.nondegenerate_weightedSumSquares_neg_self_mul (a b : Rˣ) :
+    (QuadraticMap.weightedSumSquares R ![(a : R), -(a * b : R)]).Nondegenerate :=
+  QuadraticMap.nondegenerate_weightedSumSquares_iff.mpr fun i => by
+    fin_cases i
+    · exact a.isUnit.isRegular
+    · exact (a.isUnit.mul b.isUnit).neg.isRegular
 
 /-- The form `⟨1, a, -a⟩` with `a` a unit is nondegenerate when two is invertible. -/
 theorem _root_.QuadraticMap.nondegenerate_weightedSumSquares_one_self_neg (a : Rˣ) :
     (QuadraticMap.weightedSumSquares R ![1, (a : R), -(a : R)]).Nondegenerate :=
-  QuadraticMap.nondegenerate_weightedSumSquares fun i => by
+  QuadraticMap.nondegenerate_weightedSumSquares_iff.mpr fun i => by
     fin_cases i
     · exact isRegular_one
     · exact a.isUnit.isRegular

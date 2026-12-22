@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.CoordinateBall
+import TauCeti.Topology.Homeomorph.Sigma
 
 /-!
 # Locally flat embeddings are locally bicollared
@@ -149,6 +150,12 @@ theorem range_subset_range (h : IsBicollar f b) : range f ⊆ range b := by
   rintro _ ⟨x, rfl⟩
   exact ⟨(x, 0), h.apply_zero x⟩
 
+/-- The complement of the image of a collared map and the open set its bicollar sweeps out
+cover the target. -/
+theorem compl_range_union_range (h : IsBicollar f b) : (range f)ᶜ ∪ range b = univ :=
+  univ_subset_iff.1 <| (compl_union_self _).symm.subset.trans
+    (union_subset_union_right _ h.range_subset_range)
+
 /-- Read in a bicollar, the collared image is exactly the zero slice. -/
 theorem image_prod_singleton_zero (h : IsBicollar f b) :
     b '' (univ ×ˢ ({0} : Set ℝ)) = range f := by
@@ -173,6 +180,11 @@ theorem apply_mem_range_iff (h : IsBicollar f b) {p : N × ℝ} :
     b p ∈ range f ↔ p.2 = 0 := by
   simpa only [mem_preimage, mem_prod, mem_univ, true_and, mem_singleton_iff] using
     Set.ext_iff.mp h.preimage_range p
+
+/-- A point of a bicollar at nonzero depth lies off the collared image. -/
+theorem apply_mem_compl_range (h : IsBicollar f b) (a : N) {t : ℝ} (ht : t ≠ 0) :
+    b (a, t) ∈ (range f)ᶜ :=
+  fun hf ↦ ht (h.apply_mem_range_iff.mp hf)
 
 /-- Inside a bicollar the complement of the collared image splits into the two sides `t > 0` and
 `t < 0` of the collar. This is what makes the collar two-sided, and it is exactly what fails for
@@ -252,16 +264,7 @@ theorem sigma {ι : Type*} {N : ι → Type*} [∀ i, TopologicalSpace (N i)] {f
     {b : ∀ i, N i × ℝ → M} (h : ∀ i, IsBicollar (f i) (b i))
     (hb : Pairwise (Disjoint on fun i => range (b i))) :
     IsBicollar (fun x : Σ i, N i => f x.1 x.2) (fun p => b p.1.1 (p.1.2, p.2)) where
-  isOpenEmbedding := by
-    have hinj : Function.Injective fun q : Σ i, N i × ℝ => b q.1 q.2 := by
-      rintro ⟨i, p⟩ ⟨j, q⟩ hpq
-      obtain rfl | hij := eq_or_ne i j
-      · rw [(h i).isOpenEmbedding.injective (a₁ := p) (a₂ := q) hpq]
-      · exact ((hb hij).ne_of_mem (mem_range_self p) (mem_range_self q) hpq).elim
-    exact (IsOpenEmbedding.of_continuous_injective_isOpenMap
-      (continuous_sigma fun i => (h i).isOpenEmbedding.continuous) hinj
-      (isOpenMap_sigma.2 fun i => (h i).isOpenEmbedding.isOpenMap)).comp
-      (Homeomorph.sigmaProdDistrib (ι := ι) (X := N) (Y := ℝ)).isOpenEmbedding
+  isOpenEmbedding := isOpenEmbedding_sigma_prod (fun i => (h i).isOpenEmbedding) hb
   apply_zero x := (h x.1).apply_zero x.2
 
 end IsBicollar

@@ -191,7 +191,7 @@ theorem zeroConeChartHomeomorphOfBasis_apply {l s : ℕ}
     (Homeomorph.uniqueProd (ToricRay (⊥ : PointedCone ℝ V) → ℂ) (Fin l → ℂˣ))).injective
   simp only [zeroConeChartHomeomorphOfBasis, Homeomorph.trans_apply,
     Homeomorph.apply_symm_apply, Homeomorph.coe_uniqueProd, coe_coneChartHomeomorph,
-    Homeomorph.sumArrowHomeomorphProdArrow_apply, ContinuousMulEquiv.toHomeomorph_eq_coe,
+    Homeomorph.sumArrowHomeomorphProdArrow_apply, ContinuousMulEquiv.toHomeomorph_eq_ofClass,
     Homeomorph.coe_ofClass, coe_complexTorusCoordinatesContinuousMulEquiv]
   ext j
   simp only [Function.comp_apply, complexTorusCoordinates_apply, coneChartEquiv_smul_snd,

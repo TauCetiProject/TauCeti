@@ -111,7 +111,7 @@ theorem equivalent_toBilin'_unary_smul_binary_two_three_mul (c s : ℤ_[2])
     rfl
   refine ⟨⟨f, fun x y ↦ ?_⟩⟩
   have he := e.map_app (Fin.tail y) (Fin.tail x)
-  simp only [LinearMap.coe_toAddHom, AddHom.toFun_eq_coe, LinearEquiv.coe_coe, hf]
+  simp only [LinearMap.coe_toAddHom, AddHom.toFun_eq_coe, LinearEquiv.coe_toLinearMap, hf]
   simp [toBilin'_apply', dotProduct, mulVec, Fin.sum_univ_two, Fin.sum_univ_three,
     Fin.tail, -LinearMap.BilinForm.IsometryEquiv.map_app] at he ⊢
   linear_combination s * he
@@ -166,7 +166,7 @@ theorem equivalent_toBilin'_unary_two_hyperbolic (k : ℕ) {a : ℤ_[2]} (ha : I
       (toBilin' ((2 : ℤ_[2]) ^ k • !![5 * a, 0, 0; 0, 4, 2; 0, 2, 4])) := by
   simp only [map_smul]
   exact (LinearMap.BilinForm.equivalent_smul_iff
-    (mem_nonZeroDivisors_of_ne_zero (pow_ne_zero k two_ne_zero))).mpr
+    (IsRegular.of_ne_zero (pow_ne_zero k two_ne_zero))).mpr
       (mixed_sign_walking_hyperbolic ha)
 
 /-- **Mixed-type sign walking, with the anisotropic even plane.** At adjacent scales
@@ -177,7 +177,7 @@ theorem equivalent_toBilin'_unary_two_anisotropic (k : ℕ) {a : ℤ_[2]} (ha : 
       (toBilin' ((2 : ℤ_[2]) ^ k • !![5 * a, 0, 0; 0, 0, 2; 0, 2, 0])) := by
   simp only [map_smul]
   exact (LinearMap.BilinForm.equivalent_smul_iff
-    (mem_nonZeroDivisors_of_ne_zero (pow_ne_zero k two_ne_zero))).mpr
+    (IsRegular.of_ne_zero (pow_ne_zero k two_ne_zero))).mpr
       (mixed_sign_walking_anisotropic ha)
 
 /-- The anisotropic plane `V`, of determinant `3`, is unimodular over `ℤ_[2]`. -/

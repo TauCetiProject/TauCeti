@@ -47,6 +47,8 @@ Uniqueness is not inertness — it excludes splitting, not ramification.
 * `NumberField.stabilizer_fixedField_zpowers_eq_top`: over `L ^ ⟨σ⟩`, every automorphism fixes `Q`.
 * `NumberField.isGaloisGroup_ringOfIntegers_fixedField`: `H` is a Galois group of `𝓞 L` over
   `𝓞 (L ^ H)`.
+* `NumberField.smulCommClass_ringOfIntegers_fixedField`: the action of `H` on `𝓞 L` commutes with
+  the `𝓞 (L ^ H)`-action.
 * `Ideal.eq_of_smul_eq_of_liesOver_under_fixedField`: `Q` is the only prime of `𝓞 L` lying over
   its contraction to `𝓞 (L ^ ⟨σ⟩)`.
 
@@ -136,6 +138,15 @@ transparency. -/
 instance isGaloisGroup_ringOfIntegers_fixedField [NumberField K] [NumberField L]
     (H : Subgroup (L ≃ₐ[K] L)) : IsGaloisGroup H (𝓞 ↥(fixedField H)) (𝓞 L) :=
   instIsGaloisGroupRingOfIntegersOfNumberField ↥(fixedField H) L H
+
+/-- **A subgroup acts on `𝓞 L` commuting with the ring of integers of its fixed field.** This is
+`IsGaloisGroup.commutes` for `isGaloisGroup_ringOfIntegers_fixedField`. Instance search does not
+find it unaided: the `H`-action on `𝓞 L` it finds is the restriction to `H` of the multiplicative
+action of `Gal(L/K)`, which agrees with the action of `H` as a `MulSemiringAction` only after
+unfolding past instance transparency. -/
+instance smulCommClass_ringOfIntegers_fixedField [NumberField K] [NumberField L]
+    (H : Subgroup (L ≃ₐ[K] L)) : SMulCommClass H (𝓞 ↥(fixedField H)) (𝓞 L) :=
+  @IsGaloisGroup.commutes H (𝓞 ↥(fixedField H)) (𝓞 L) _ _ _ _ inferInstance inferInstance
 
 end NumberField
 

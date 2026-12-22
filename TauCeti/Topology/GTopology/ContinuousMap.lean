@@ -202,7 +202,8 @@ instance representablyFlat_comapFunctor (f : G.ContinuousMap G') :
 preimages. -/
 theorem coverPreserving_comapFunctor (f : G.ContinuousMap G') :
     CoverPreserving G'.grothendieckTopology G.grothendieckTopology f.comapFunctor :=
-  coverPreserving_functor (OrderHom.ofClass f.comapInfTopHom).monotone f.covers_comap
+  (coverPreserving_functor_iff (OrderHom.ofClass f.comapInfTopHom).monotone).mpr fun hS ↦
+    ⟨_, f.covers_comap hS, Set.forall_mem_image.2 fun W hW ↦ ⟨W, hW, le_rfl⟩⟩
 
 /-- The preimage functor of a continuous map of G-topologies is a continuous functor of sites,
 so it induces the direct image `Functor.sheafPushforwardContinuous` of sheaves. -/

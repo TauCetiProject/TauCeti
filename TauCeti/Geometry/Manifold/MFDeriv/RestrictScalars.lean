@@ -82,6 +82,8 @@ vector-valued derivatives over the two fields.
   models over `𝕜'` is injective, so is the derivative for their scalar restrictions, and at a point
   where the map is differentiable for the models over `𝕜'`, injectivity of the derivatives over `𝕜`
   and over `𝕜'` are equivalent.
+* `MDifferentiableAt.mfderiv_restrictScalars_eq_zero_iff`: at a point where the map is
+  differentiable for the models over `𝕜'`, its derivatives over `𝕜` and over `𝕜'` vanish together.
 * `ModelWithCorners.mfderivWithin_extChartAt_symm_smul`: for a boundaryless model `I` over `𝕜'`,
   the scalar compatibility condition `LinearMap.CompatibleSMul E E 𝕜 𝕜'` and a manifold with
   `IsManifold I 1 M`, the derivative for `I.restrictScalars 𝕜` of the inverse of a chart at points
@@ -89,6 +91,12 @@ vector-valued derivatives over the two fields.
   `TauCeti.mfderivWithin_extChartAt_symm_smul` states this for a manifold charted by `E` with the
   self models `𝓘(𝕜', E)` and `𝓘(𝕜, E)`, whose tangent spaces are `E`, without the model casts,
   as the commutation of the derivative with `c • ContinuousLinearMap.id 𝕜 E`.
+* `MDifferentiableAt.mfderiv_modelWithCornersSelf_restrictScalars_apply`: for the self models, at a
+  point where the map is differentiable over the larger field, its derivatives over the two fields
+  agree on every vector.
+* `MDifferentiableAt.mfderiv_modelWithCornersSelf_smul`: for the self models, at a point where the
+  map is differentiable over the larger field, its derivative over the smaller field is linear over
+  the larger one.
 * `MDifferentiableAt.mfderiv_restrictScalarsSelf_apply` and
   `MDifferentiableAt.mvfderiv_restrictScalarsSelf_apply`: for the self models, at a point where the
   map is differentiable over the larger field, its derivatives over the two fields agree through
@@ -260,6 +268,14 @@ theorem MDifferentiableAt.injective_mfderiv_restrictScalars_iff (h : MDifferenti
       Function.Injective (mfderiv I I' f x) := by
   rw [h.mfderiv_restrictScalars 𝕜, ContinuousLinearMap.injective_restrictScalarsTangent_iff]
 
+/-- At a point where `f` is differentiable for boundaryless models over `𝕜'`, its derivative for
+their scalar restrictions to `𝕜` vanishes if and only if its derivative for the models over `𝕜'`
+vanishes. For instance, the real derivative of a holomorphic map vanishes exactly where its complex
+derivative does. -/
+theorem MDifferentiableAt.mfderiv_restrictScalars_eq_zero_iff (h : MDifferentiableAt I I' f x) :
+    mfderiv (I.restrictScalars 𝕜) (I'.restrictScalars 𝕜) f x = 0 ↔ mfderiv I I' f x = 0 := by
+  rw [h.mfderiv_restrictScalars 𝕜, ContinuousLinearMap.restrictScalarsTangent_eq_zero_iff]
+
 /-- If the derivative of `f` at `x` for boundaryless models over `𝕜'` is injective, then so is its
 derivative for their scalar restrictions to `𝕜`. For instance, if the complex derivative of a map
 between complex manifolds is injective at a point, so is its real derivative there. Where `f` is
@@ -384,6 +400,27 @@ variable (R : Type*) {A : Type*}
   [IsScalarTower R A E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace A F] [NormedSpace R F]
   [IsScalarTower R A F] {N : Type*} [TopologicalSpace N] [ChartedSpace F N]
+
+/-- At a point where `f` is differentiable over the larger field `A`, its derivatives for the self
+models over `R` and over `A` agree on every vector of `E`. For instance, the real derivative of a
+holomorphic map between complex manifolds charted by complex vector spaces is its complex
+derivative. -/
+theorem mfderiv_modelWithCornersSelf_restrictScalars_apply {f : M → N} {x : M}
+    (hf : MDifferentiableAt 𝓘(A, E) 𝓘(A, F) f x) (v : E) :
+    mfderiv 𝓘(R, E) 𝓘(R, F) f x v = mfderiv 𝓘(A, E) 𝓘(A, F) f x v := by
+  have h := DFunLike.congr_fun (hf.mfderiv_restrictScalars R) v
+  rw [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at h
+  exact h.trans (ContinuousLinearMap.restrictScalarsTangent_apply _ _)
+
+/-- At a point where `f` is differentiable over the larger field `A`, its derivative for the self
+models over `R` is `A`-linear. For instance, the real derivative of a holomorphic map between
+complex manifolds charted by complex vector spaces commutes with multiplication by `i`. -/
+theorem mfderiv_modelWithCornersSelf_smul {f : M → N} {x : M}
+    (hf : MDifferentiableAt 𝓘(A, E) 𝓘(A, F) f x) (c : A) (v : E) :
+    mfderiv 𝓘(R, E) 𝓘(R, F) f x (c • v) = c • (id (mfderiv 𝓘(R, E) 𝓘(R, F) f x v) : F) := by
+  rw [hf.mfderiv_modelWithCornersSelf_restrictScalars_apply R,
+    hf.mfderiv_modelWithCornersSelf_restrictScalars_apply R]
+  exact map_smul (mfderiv 𝓘(A, E) 𝓘(A, F) f x) c v
 
 /-- At a point where `f` is differentiable over the larger field `A`, the native self-model fibre
 comparison intertwines its derivatives over the two fields. -/

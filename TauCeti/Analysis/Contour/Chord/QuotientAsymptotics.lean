@@ -22,7 +22,8 @@ principal-value existence argument at the crossing:
 
 * chord quotients `(γ b - s) / (γ a - s)` for `a, b` on a common side lie in
   `Complex.slitPlane` — the hypothesis under which the logarithmic fundamental theorem of
-  calculus (`Contour.integral_inv_sub_mul_deriv_eq_log`) applies on the excised pieces;
+  calculus (`AbsolutelyContinuousOnInterval.integral_inv_sub_mul_deriv_eq_log`) applies on the
+  excised pieces;
 * the arguments of the annular quotients converge as the excision endpoint tends to the
   crossing, which pins the angle contribution of each branch at the pole.
 
@@ -231,7 +232,7 @@ theorem tendsto_arg_chord_div_left {α : Type*} {l : Filter α} {τ : α → ℝ
     Tendsto (fun x ↦ ((γ (τ x) - s) / w).arg) l (𝓝 ((-L) / w).arg) := by
   refine Complex.tendsto_arg_of_tendsto_ofReal_mul h_slit
     ((hτ.eventually self_mem_nhdsWithin).mono fun x hx ↦
-      neg_pos.mpr (inv_neg''.mpr (sub_neg.mpr hx))) ?_
+      neg_pos.mpr (inv_neg_iff.mpr (sub_neg.mpr hx))) ?_
   refine ((((chord_quotient_tendsto self_notMem_Iio h_deriv h_at).comp hτ).neg).div_const
     w).congr fun x ↦ ?_
   rw [Function.comp_apply]

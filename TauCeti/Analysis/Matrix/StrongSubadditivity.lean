@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.OperatorJensen
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.Topology.Instances.Matrix
@@ -20,7 +21,8 @@ import TauCeti.Topology.Instances.Matrix
 # Monotonicity of the relative entropy and strong subadditivity
 
 This file proves that the Umegaki relative entropy of positive definite matrices does not increase
-under the partial trace, and deduces the strong subadditivity of the von Neumann entropy.
+under the partial trace, and deduces its joint convexity and the strong subadditivity of the von
+Neumann entropy.
 
 We follow Petz's proof through the relative modular operator. Matrices `X : Matrix m m 𝕜` form a
 Hilbert space under the Hilbert–Schmidt inner product `⟪X, Y⟫ = Tr (Xᴴ * Y)`; in column-stacked
@@ -43,6 +45,12 @@ Jensen's operator inequality for the operator concave logarithm and the isometry
 monotonicity `D(ρ_A ‖ σ_A) ≤ D(ρ ‖ σ)`. The logarithm is operator concave on complex matrices,
 which carry a C⋆-algebra structure, so the monotonicity and its consequences are stated over `ℂ`.
 
+Monotonicity applied to the block-diagonal matrices `blockDiagonal ρ` and `blockDiagonal σ` on
+`m × ι`, whose relative entropy is `∑ᵢ D(ρᵢ ‖ σᵢ)` and whose partial traces over `ι` are `∑ᵢ ρᵢ`
+and `∑ᵢ σᵢ`, gives the joint subadditivity `D(∑ᵢ ρᵢ ‖ ∑ᵢ σᵢ) ≤ ∑ᵢ D(ρᵢ ‖ σᵢ)`; with the homogeneity
+`D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` it gives the joint convexity of the relative entropy, for positive
+definite arguments.
+
 Monotonicity applied to a positive definite state `ρ` of a tripartite system and the reference
 `1 ⊗ₖ ρ_BC`, tracing out the third factor, is the **strong subadditivity** of the entropy,
 `S(ρ) + S(ρ_B) ≤ S(ρ_AB) + S(ρ_BC)`. Since the entropy is continuous on the Hermitian matrices,
@@ -63,6 +71,11 @@ it extends to every positive semidefinite `ρ` by letting `t → 0⁺` in `ρ + 
   compression identity `Vᴴ * Δ(ρ, σ) * V = Δ(ρ_A, σ_A)`.
 * `Matrix.PosDef.relativeEntropy_partialTraceRight_le`: monotonicity of the relative entropy under
   the partial trace, `D(Tr₂ ρ ‖ Tr₂ σ) ≤ D(ρ ‖ σ)`, for positive definite `ρ` and `σ`.
+* `Matrix.PosDef.relativeEntropy_sum_le`: joint subadditivity
+  `D(∑ᵢ ρᵢ ‖ ∑ᵢ σᵢ) ≤ ∑ᵢ D(ρᵢ ‖ σᵢ)` for positive definite `ρᵢ` and `σᵢ`.
+* `Matrix.PosDef.relativeEntropy_smul_add_smul_le`: joint convexity
+  `D(a ρ₁ + b ρ₂ ‖ a σ₁ + b σ₂) ≤ a D(ρ₁ ‖ σ₁) + b D(ρ₂ ‖ σ₂)` for `a, b ≥ 0` and positive definite
+  arguments.
 * `Matrix.PosSemidef.vonNeumannEntropy_strong_subadditivity`: strong subadditivity,
   `S(ρ) + S(ρ_B) ≤ S(ρ_AB) + S(ρ_BC)`.
 
@@ -215,13 +228,9 @@ theorem PosDef.conjTranspose_mul_relativeModularOperator_mul_partialTraceIsometr
   simp only [relativeModularOperator_mulVec_vec, partialTraceIsometry_mulVec_vec,
     star_vec_dotProduct_vec, conjTranspose_mul, conjTranspose_kronecker, conjTranspose_one, hsH,
     hrH]
-  set s := CFC.sqrt ρ.partialTraceRight
   set r := CFC.sqrt ρ
-  have hss : s * s = ρ.partialTraceRight :=
-    CFC.sqrt_mul_sqrt_self _ hρ.partialTraceRight.posSemidef.nonneg
   have hr : IsUnit r.det := hρ.isUnit_det_sqrt
-  have hρinv : ρ⁻¹ = r⁻¹ * r⁻¹ := by
-    rw [← Matrix.mul_inv_rev, CFC.sqrt_mul_sqrt_self ρ hρ.posSemidef.nonneg]
+  have hρinv : ρ⁻¹ = r⁻¹ * r⁻¹ := hρ.posSemidef.inv_sqrt_mul_inv_sqrt.symm
   -- Cancel `ρ^(1/2) * ρ⁻¹ = ρ^(-1/2)`, then cycle the leading `ρ^(1/2)` around the trace.
   rw [hρinv]
   simp only [Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ hr]
@@ -229,8 +238,8 @@ theorem PosDef.conjTranspose_mul_relativeModularOperator_mul_partialTraceIsometr
   simp only [Matrix.mul_assoc, nonsing_inv_mul _ hr, Matrix.mul_one]
   -- Merge the two Kronecker factors and trace out the second system.
   rw [trace_mul_comm, Matrix.mul_assoc, ← mul_kronecker_mul, Matrix.one_mul,
-    ← trace_partialTraceRight, partialTraceRight_mul_kronecker_one, ← hss, Matrix.mul_inv_rev,
-    trace_mul_comm Xᴴ]
+    ← trace_partialTraceRight, partialTraceRight_mul_kronecker_one,
+    ← hρ.partialTraceRight.posSemidef.inv_sqrt_mul_inv_sqrt, trace_mul_comm Xᴴ]
   simp only [Matrix.mul_assoc]
 
 -- Stated after the lemmas whose statements mention `Matrix.relativeModularOperator`: inside the
@@ -270,6 +279,38 @@ theorem PosDef.relativeEntropy_partialTraceRight_le {ρ σ : Matrix (m × n) (m 
   simp only [RCLike.re_to_complex]
   linarith
 
+section JointConvexity
+
+/-- **Joint subadditivity of the relative entropy.** For positive definite complex matrices `ρᵢ`
+and `σᵢ`, `D(∑ᵢ ρᵢ ‖ ∑ᵢ σᵢ) ≤ ∑ᵢ D(ρᵢ ‖ σᵢ)`. -/
+theorem PosDef.relativeEntropy_sum_le {ι : Type*} [Fintype ι] {ρ σ : ι → Matrix m m ℂ}
+    (hρ : ∀ i, (ρ i).PosDef) (hσ : ∀ i, (σ i).PosDef) :
+    relativeEntropy (∑ i, ρ i) (∑ i, σ i) ≤ ∑ i, relativeEntropy (ρ i) (σ i) := by
+  classical
+  rw [← relativeEntropy_blockDiagonal (fun i ↦ (hρ i).1) hσ, ← partialTraceRight_blockDiagonal ρ,
+    ← partialTraceRight_blockDiagonal σ]
+  exact (posDef_blockDiagonal_iff.2 hρ).relativeEntropy_partialTraceRight_le
+    (posDef_blockDiagonal_iff.2 hσ)
+
+/-- **Joint convexity of the relative entropy.** For positive definite complex matrices `ρ₁`,
+`ρ₂`, `σ₁`, `σ₂` and `a, b ≥ 0`,
+`D(a • ρ₁ + b • ρ₂ ‖ a • σ₁ + b • σ₂) ≤ a D(ρ₁ ‖ σ₁) + b D(ρ₂ ‖ σ₂)`. -/
+theorem PosDef.relativeEntropy_smul_add_smul_le {ρ₁ ρ₂ σ₁ σ₂ : Matrix m m ℂ} (hρ₁ : ρ₁.PosDef)
+    (hρ₂ : ρ₂.PosDef) (hσ₁ : σ₁.PosDef) (hσ₂ : σ₂.PosDef) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    relativeEntropy (a • ρ₁ + b • ρ₂) (a • σ₁ + b • σ₂) ≤
+      a * relativeEntropy ρ₁ σ₁ + b * relativeEntropy ρ₂ σ₂ := by
+  rcases ha.eq_or_lt with rfl | ha <;> rcases hb.eq_or_lt with rfl | hb
+  · simp
+  · simp [hρ₂.1.relativeEntropy_smul_smul hσ₂ hb]
+  · simp [hρ₁.1.relativeEntropy_smul_smul hσ₁ ha]
+  · simpa [Fin.sum_univ_two, hρ₁.1.relativeEntropy_smul_smul hσ₁ ha,
+      hρ₂.1.relativeEntropy_smul_smul hσ₂ hb] using
+      relativeEntropy_sum_le (ρ := ![a • ρ₁, b • ρ₂]) (σ := ![a • σ₁, b • σ₂])
+        (Fin.forall_fin_two.2 ⟨hρ₁.smul ha, hρ₂.smul hb⟩)
+        (Fin.forall_fin_two.2 ⟨hσ₁.smul ha, hσ₂.smul hb⟩)
+
+end JointConvexity
+
 /-- Strong subadditivity for positive definite matrices, by monotonicity of the relative entropy
 under the partial trace over the third factor, applied to `ρ` and `1 ⊗ₖ ρ_BC`. -/
 private theorem PosDef.vonNeumannEntropy_add_le {a b c : Type*} [Fintype a] [DecidableEq a]
@@ -299,8 +340,7 @@ private theorem PosDef.vonNeumannEntropy_add_le {a b c : Type*} [Fintype a] [Dec
   rw [partialTraceRight_reindex_prodAssoc_symm_kronecker,
     partialTraceRight_partialTraceLeft_reindex_prodAssoc,
     hρ.partialTraceRight.1.relativeEntropy_one_kronecker_partialTraceLeft hB,
-    hρ.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (by
-      rw [LinearMap.ker_eq_bot.mpr hσ.mulVec_injective]; exact bot_le)] at hmono
+    hρ.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hσ.ker_mulVecLin_le ρ)] at hmono
   -- `Tr (ρ log σ) = Tr (ρ_BC log ρ_BC)`, after regrouping the indices along `e`.
   have hlog : RCLike.re (ρ * cfc Real.log σ).trace =
       -(reindex e e ρ).partialTraceLeft.vonNeumannEntropy := by

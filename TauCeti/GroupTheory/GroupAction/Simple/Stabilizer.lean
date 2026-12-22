@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Subgroup.Simple
 public import TauCeti.GroupTheory.Automorphism.PrimeOrder
 public import TauCeti.GroupTheory.GroupAction.ConjAct
-public import TauCeti.GroupTheory.GroupAction.Primitive
+public import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 
 /-!
 # Simplicity from simple point stabilizers

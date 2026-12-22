@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homotopy.HomotopyGroup
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Algebra.Group.Pow
+import TauCeti.Topology.Path.Basic
 
 /-!
 # Loops as maps out of the circle
@@ -28,8 +30,11 @@ on the torus `S¹ × S¹` winding `p` times around the first circle and `q` time
 
 * `TauCeti.unitToCircle`: the standard quotient `C(I, Circle)`, `t ↦ Circle.exp (2 * π * t)`.
 * `Path.toCircle`: a loop, read as a map from the unit circle.
+* `TauCeti.loopOfClosedCurve`: the free loop of a closed curve on `[0, 1]`.
 * `ContinuousMap.toBasedLoop`: the loop `t ↦ f(e^{2πit})` at `f 1` of a circle map `f`, a right
   inverse of `Path.toCircle` (`ContinuousMap.toBasedLoop_toCircle`).
+* `TauCeti.circleRotationGenLoop`: the loop of rotations `t ↦ (z ↦ z * exp (2πit))` of the circle,
+  based at the identity.
 * `TauCeti.torusCurve p q`: the `(p, q)` curve on `S¹ × S¹`, a loop at `(1, 1)`.
 * `TauCeti.torusGluing`: a torus homeomorphism given by a determinant-one integer matrix.
 
@@ -37,12 +42,18 @@ on the torus `S¹ × S¹` winding `p` times around the first circle and `q` time
 
 * `TauCeti.unitToCircle_surjective`, `TauCeti.unitToCircle_eq_one_iff`,
   `TauCeti.eq_or_of_unitToCircle_eq`: quotient properties of `unitToCircle`.
+* `TauCeti.unitToCircle_mul_unitToCircle`: `unitToCircle` turns addition modulo one into
+  multiplication.
 * `TauCeti.homeomorphCircle_symm_unitToCircle`: `unitToCircle t` corresponds to the class of `t`
   in `UnitAddCircle`.
 * `ContinuousMap.ext_unitToCircle`: maps out of the circle agreeing on the image of
   `unitToCircle` are equal.
 * `Path.toCircle_unitToCircle`, `Path.toCircle_exp`: `unitToCircle t = exp (2πit)` goes to `γ t`.
 * `Path.toCircle_one`: the point `1` goes to the base point.
+* `TauCeti.loopOfClosedCurve_unitToCircle`: `loopOfClosedCurve` evaluates to the curve on
+  `unitToCircle t`.
+* `TauCeti.eq_loopOfClosedCurve_of_eqOn_unitToCircle`: a free loop agreeing with a closed curve
+  on `unitToCircle` is its `loopOfClosedCurve`.
 -/
 
 public section
@@ -50,6 +61,8 @@ public section
 noncomputable section
 
 open unitInterval
+open Set
+open scoped Topology.Homotopy
 
 namespace TauCeti
 
@@ -129,6 +142,26 @@ theorem eq_or_of_unitToCircle_eq {s t : I} (h : unitToCircle s = unitToCircle t)
     exact ⟨Subtype.ext (by simpa using (by linarith [s.property.2, t.property.1] : (s : ℝ) = 1)),
       Subtype.ext (by simpa using (by linarith [s.property.2, t.property.1] : (t : ℝ) = 0))⟩
 
+/-- `unitToCircle` turns addition modulo one into multiplication: if `s + t = v + n` for an integer
+`n`, then `exp (2πis) * exp (2πit) = exp (2πiv)`. -/
+theorem unitToCircle_mul_unitToCircle {s t v : I} (n : ℤ) (h : (s : ℝ) + t = v + n) :
+    unitToCircle s * unitToCircle t = unitToCircle v := by
+  rw [unitToCircle_apply, unitToCircle_apply, unitToCircle_apply, ← Circle.exp_add, ← mul_add, h,
+    mul_add, Circle.exp_add, Circle.exp_two_pi_mul_int, mul_one]
+
+/-- The loop of rotations of the circle, `t ↦ (z ↦ z * exp (2πit))`, based at the identity. -/
+def circleRotationGenLoop : Ω^ (Fin 1) C(Circle, Circle) (ContinuousMap.id Circle) :=
+  ⟨ContinuousMap.curry ⟨fun p : (Fin 1 → I) × Circle ↦ p.2 * unitToCircle (p.1 0), by fun_prop⟩,
+    fun t ⟨i, hi⟩ ↦ by
+      obtain rfl := Subsingleton.elim i 0
+      ext z
+      rcases hi with hi | hi <;> simp [hi]⟩
+
+@[simp]
+theorem circleRotationGenLoop_apply (t : Fin 1 → I) (z : Circle) :
+    circleRotationGenLoop t z = z * unitToCircle (t 0) :=
+  (rfl)
+
 end TauCeti
 
 /-- Two maps out of the circle agreeing on every `unitToCircle t = exp (2πit)` are equal. -/
@@ -172,6 +205,13 @@ theorem toCircle_exp (γ : Path x x) (t : I) :
 theorem toCircle_one (γ : Path x x) : γ.toCircle 1 = x := by
   simpa using γ.toCircle_unitToCircle 0
 
+/-- The constant loop at `x` is the constant map from the circle. -/
+@[simp]
+theorem toCircle_refl (x : X) : (Path.refl x).toCircle = ContinuousMap.const Circle x := by
+  ext z
+  obtain ⟨t, rfl⟩ := TauCeti.unitToCircle_surjective z
+  simp
+
 end Path
 
 namespace ContinuousMap
@@ -200,6 +240,29 @@ theorem toBasedLoop_toCircle (f : C(Circle, X)) : f.toBasedLoop.toCircle = f := 
 end ContinuousMap
 
 namespace TauCeti
+
+variable {M : Type*} [TopologicalSpace M]
+
+/-- The free loop `C(Circle, M)` represented by a closed curve `γ` on `[0, 1]`.  The circle point
+`unitToCircle t` is sent to `γ t`. -/
+def loopOfClosedCurve (γ : ℝ → M) (hcont : ContinuousOn γ (Icc (0 : ℝ) 1))
+    (hclosed : γ 1 = γ 0) : C(Circle, M) :=
+  (Path.ofLine hcont rfl hclosed).toCircle
+
+/-- The loop `loopOfClosedCurve γ hcont hclosed` sends `unitToCircle t` to `γ t`. -/
+@[simp] theorem loopOfClosedCurve_unitToCircle (γ : ℝ → M)
+    (hcont : ContinuousOn γ (Icc (0 : ℝ) 1)) (hclosed : γ 1 = γ 0) (t : unitInterval) :
+    loopOfClosedCurve γ hcont hclosed (unitToCircle t) = γ (t : ℝ) := by
+  rw [loopOfClosedCurve, Path.toCircle_unitToCircle, Path.ofLine_apply]
+
+/-- A free loop whose values on `unitToCircle` agree with `γ` is the loop of `γ`. -/
+theorem eq_loopOfClosedCurve_of_eqOn_unitToCircle {γ : ℝ → M}
+    (hcont : ContinuousOn γ (Icc (0 : ℝ) 1)) (hclosed : γ 1 = γ 0)
+    {ℓ : C(Circle, M)} (h : ∀ t : unitInterval, ℓ (unitToCircle t) = γ (t : ℝ)) :
+    ℓ = loopOfClosedCurve γ hcont hclosed := by
+  apply ContinuousMap.ext_unitToCircle
+  intro t
+  rw [h t, loopOfClosedCurve_unitToCircle]
 
 /-- The `(p, q)` curve `t ↦ (exp (2πipt), exp (2πiqt))` on the torus `S¹ × S¹`, a loop at
 `(1, 1)` winding `p` times around the first circle and `q` times around the second. -/

@@ -38,6 +38,8 @@ compatibly with these maps.
 
 * `TauCeti.CategoryTheory.toCechCohomology_eq`: `toCechCohomology` may be computed through any
   member of the system refining the family and any refinement.
+  For presheaves of modules, `TauCeti.CategoryTheory.toCechCohomology_app_hom_apply` is its
+  form on elements.
 * `TauCeti.CategoryTheory.cechComplexHomologyMap_comp_toCechCohomology`: `toCechCohomology` is
   natural in morphisms of families.
 * `TauCeti.CategoryTheory.isIso_cechCohomologyι_app`: if every refinement of a member by a later
@@ -155,6 +157,23 @@ theorem isIso_cechCohomologyι_app (P : Cᵒᵖ ⥤ A) (j₀ : J)
       exact h j (leOfHom f) _
   rw [cechCohomologyι_app]
   exact hc.isIso_ι_of_isColimit (colimit.isColimit _)
+
+/-- **`toCechCohomology` on elements.** For a family `U` refined by the member `E j` through `φ`,
+`toCechCohomology` sends a class `a` of the Čech cohomology of a presheaf of modules on `U` to the
+image under the structure map of `E j` of the class induced by `φ`. -/
+theorem toCechCohomology_app_hom_apply {R : Type*} [Ring R]
+    [HasColimitsOfShape J (ModuleCat.{w} R)] (U : FormalCoproduct.{w} C) (j : J) (φ : E j ⟶ U)
+    (P : Cᵒᵖ ⥤ ModuleCat.{w} R) (a : ((cechComplexFunctor U.obj).obj P).homology n) :
+    ((toCechCohomology (ModuleCat.{w} R) E hE n U ⟨j, ⟨φ⟩⟩).app P).hom a =
+      ((cechCohomologyι E hE n j).app P).hom
+        ((HomologicalComplex.homologyMap (cechComplexMap P φ) n).hom a) := by
+  have h : HomologicalComplex.homologyMap (cechComplexMap P φ) n ≫
+      (cechCohomologyι E hE n j).app P =
+        (toCechCohomology (ModuleCat.{w} R) E hE n U ⟨j, ⟨φ⟩⟩).app P := by
+    rw [← cechComplexHomologyMap_app]
+    exact (NatTrans.comp_app _ _ _).symm.trans
+      (NatTrans.congr_app (toCechCohomology_eq (ModuleCat.{w} R) E hE n U j φ) P).symm
+  exact (ConcreteCategory.congr_hom h.symm a).trans (ConcreteCategory.comp_apply _ _ a)
 
 /-! ### Comparison of mutually cofinal systems -/
 

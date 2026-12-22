@@ -11,6 +11,9 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.Topology.Algebra.Module.Equiv.Fin
+public import TauCeti.Logic.Equiv.Fin.ProdFin
+import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Kronecker products of operators on finite coordinates
@@ -22,21 +25,28 @@ the coordinate pair `(i, j)` is the index `finProdFinEquiv (i, j)`. Viewing a ve
 `m × n` array, it applies `g` to every row and then `f` to every column. Its matrix is the
 reindexed Kronecker product of the matrices of `f` and `g`
 (`ContinuousLinearMap.toMatrix'_kronecker`), and as a linear map it is `TensorProduct.map f g`
-conjugated by `TauCeti.piTensorEquiv` (`ContinuousLinearMap.toLinearMap_kronecker_eq`).
+conjugated by `TauCeti.piTensorEquiv` (`ContinuousLinearMap.toLinearMap_kronecker_eq`,
+pointwise `ContinuousLinearMap.piTensorEquiv_symm_kronecker_apply`).
 
 The product is functorial (`ContinuousLinearMap.kronecker_comp_kronecker`,
-`ContinuousLinearMap.id_kronecker_id`) and additive and homogeneous in each factor. These are
+`ContinuousLinearMap.id_kronecker_id`), hence gives the multiplicative map
+`ContinuousLinearMap.kroneckerHom` on pairs of endomorphisms. It is also additive and homogeneous
+in each factor. These are
 the transition maps and morphisms of tensor products of vector bundles presented by finite
 coordinate charts. The norm bound and continuity in the two factors are in
 `TauCeti.Analysis.Normed.Operator.Kronecker`.
 
 The coordinate isomorphisms `ContinuousLinearEquiv.kroneckerAssoc`, `kroneckerComm`,
 `kroneckerLid` and `kroneckerRid` reindex `Fin ((m * n) * p)`, `Fin (m * n)`, `Fin (1 * n)` and
-`Fin (n * 1)` along the associativity, symmetry and unit equivalences of index pairs. They
+`Fin (n * 1)` along the associativity, symmetry and unit equivalences of index pairs; the unit
+isomorphisms are reindexings along `finCongr` (`kroneckerLid_eq_piCongrLeft_finCongr`,
+`kroneckerRid_eq_piCongrLeft_finCongr`). They
 intertwine Kronecker products (`ContinuousLinearMap.kroneckerAssoc_comp_kronecker`,
-`kroneckerComm_comp_kronecker`, `kroneckerLid_comp_kronecker`, `kroneckerRid_comp_kronecker`)
-and satisfy the pentagon, triangle and hexagon identities. These are the structure maps of the
-symmetric monoidal structure on bundles presented by finite coordinate charts.
+`kroneckerComm_comp_kronecker`, `kroneckerLid_comp_kronecker`, `kroneckerRid_comp_kronecker`),
+so a Kronecker product with the identity of `Fin 1 → R` is conjugate to its other factor
+(`ContinuousLinearMap.id_kronecker_eq_kroneckerLid_symm_comp`), and they satisfy the pentagon,
+triangle and hexagon identities. These are the structure maps of the symmetric monoidal structure
+on bundles presented by finite coordinate charts.
 
 The matrix comparison uses Mathlib's `Matrix.kronecker` and `LinearMap.toMatrix'`; through it
 the mixed-product law is Mathlib's `Matrix.mul_kronecker_mul`.
@@ -158,6 +168,31 @@ theorem kronecker_comp_kronecker (f : (Fin m' → R) →L[R] (Fin m'' → R))
   -- What remains is the mixed-product law for matrices.
   rw [Matrix.mul_kronecker_mul]
 
+/-- The Kronecker product as a homomorphism on pairs of endomorphisms. -/
+def kroneckerHom {r s : ℕ} :
+    ((Fin r → R) →L[R] Fin r → R) × ((Fin s → R) →L[R] Fin s → R) →*
+      ((Fin (r * s) → R) →L[R] Fin (r * s) → R) where
+  toFun u := u.1.kronecker u.2
+  map_one' := by simp [one_def, id_kronecker_id]
+  map_mul' u v := by
+    simp [mul_def, kronecker_comp_kronecker]
+
+@[simp] theorem kroneckerHom_apply {r s : ℕ}
+    (u : ((Fin r → R) →L[R] Fin r → R) × ((Fin s → R) →L[R] Fin s → R)) :
+    kroneckerHom u = u.1.kronecker u.2 := (rfl)
+
+/-- The Kronecker product as a group homomorphism on pairs of invertible endomorphisms. -/
+def unitsKroneckerHom {r s : ℕ} :
+    ((Fin r → R) →L[R] Fin r → R)ˣ × ((Fin s → R) →L[R] Fin s → R)ˣ →*
+      ((Fin (r * s) → R) →L[R] Fin (r * s) → R)ˣ :=
+  (Units.map kroneckerHom).comp MulEquiv.prodUnits.symm.toMonoidHom
+
+/-- The underlying operator of the product is the Kronecker product of the underlying operators. -/
+@[simp] theorem coe_unitsKroneckerHom {r s : ℕ}
+    (u : ((Fin r → R) →L[R] Fin r → R)ˣ × ((Fin s → R) →L[R] Fin s → R)ˣ) :
+    (unitsKroneckerHom u : (Fin (r * s) → R) →L[R] Fin (r * s) → R) =
+      u.1.val.kronecker u.2.val := (rfl)
+
 @[simp] theorem zero_kronecker (g : (Fin n → R) →L[R] (Fin n' → R)) :
     (0 : (Fin m → R) →L[R] (Fin m' → R)).kronecker g = 0 := by
   refine ContinuousLinearMap.ext fun v ↦ funext fun k ↦ ?_
@@ -188,8 +223,7 @@ def kroneckerAssoc (m n p : ℕ) : (Fin (m * n * p) → R) ≃L[R] (Fin (m * (n 
 /-- The symmetry isomorphism of Kronecker coordinates, moving the entry at `(i, j)` to
 `(j, i)`. -/
 def kroneckerComm (m n : ℕ) : (Fin (m * n) → R) ≃L[R] (Fin (n * m) → R) :=
-  (piCongrLeft R (fun _ ↦ R)
-    (finProdFinEquiv.symm.trans ((Equiv.prodComm _ _).trans finProdFinEquiv))).symm
+  (piCongrLeft R (fun _ ↦ R) TauCeti.finMulCommEquiv).symm
 
 /-- The left unit isomorphism of Kronecker coordinates, reading the entry at `(0, j)` as the
 `j`th coordinate. -/
@@ -207,25 +241,30 @@ variable {R} {m n p : ℕ}
     (k : Fin p) :
     kroneckerAssoc R m n p v (finProdFinEquiv (i, finProdFinEquiv (j, k))) =
       v (finProdFinEquiv (finProdFinEquiv (i, j), k)) := by
-  -- Both pairs sit at the position `k + p * j + p * n * i`.
-  have h : finCongr (Nat.mul_assoc m n p).symm (finProdFinEquiv (i, finProdFinEquiv (j, k))) =
-      finProdFinEquiv (finProdFinEquiv (i, j), k) := by
-    ext
-    simp only [finProdFinEquiv, Equiv.coe_fn_mk, finCongr_apply, Fin.val_cast]
-    ring
-  exact congrArg v h
+  simp only [kroneckerAssoc, piCongrLeft_symm_apply, finCongr_apply,
+    Fin.cast_mul_assoc_symm_finProdFinEquiv]
 
 @[simp] theorem kroneckerComm_apply (v : Fin (m * n) → R) (i : Fin m) (j : Fin n) :
-    kroneckerComm R m n v (finProdFinEquiv (j, i)) = v (finProdFinEquiv (i, j)) :=
-  congrArg v (by simp)
+    kroneckerComm R m n v (finProdFinEquiv (j, i)) = v (finProdFinEquiv (i, j)) := by
+  simp only [kroneckerComm, piCongrLeft_symm_apply, Fin.finMulCommEquiv_finProdFinEquiv]
 
 @[simp] theorem kroneckerLid_apply (v : Fin (1 * n) → R) (j : Fin n) :
-    kroneckerLid R n v j = v (finProdFinEquiv (0, j)) :=
-  congrArg v (by ext; simp [finProdFinEquiv])
+    kroneckerLid R n v j = v (finProdFinEquiv (0, j)) := by
+  simp only [kroneckerLid, piCongrLeft_symm_apply, finCongr_apply, Fin.cast_one_mul_symm]
 
 @[simp] theorem kroneckerRid_apply (v : Fin (n * 1) → R) (i : Fin n) :
-    kroneckerRid R n v i = v (finProdFinEquiv (i, 0)) :=
-  congrArg v (by ext; simp [finProdFinEquiv])
+    kroneckerRid R n v i = v (finProdFinEquiv (i, 0)) := by
+  simp only [kroneckerRid, piCongrLeft_symm_apply, finCongr_apply, Fin.cast_mul_one_symm]
+
+/-- `kroneckerLid` reindexes coordinates along `1 * n = n`. -/
+theorem kroneckerLid_eq_piCongrLeft_finCongr (n : ℕ) :
+    kroneckerLid R n = piCongrLeft R (fun _ : Fin n ↦ R) (finCongr (Nat.one_mul n)) := by
+  simp only [kroneckerLid, piCongrLeft_finCongr_symm]
+
+/-- `kroneckerRid` reindexes coordinates along `n * 1 = n`. -/
+theorem kroneckerRid_eq_piCongrLeft_finCongr (n : ℕ) :
+    kroneckerRid R n = piCongrLeft R (fun _ : Fin n ↦ R) (finCongr (Nat.mul_one n)) := by
+  simp only [kroneckerRid, piCongrLeft_finCongr_symm]
 
 @[simp] theorem kroneckerAssoc_symm_apply (v : Fin (m * (n * p)) → R) (i : Fin m) (j : Fin n)
     (k : Fin p) :
@@ -287,6 +326,15 @@ theorem kroneckerLid_comp_kronecker (g : (Fin n → R) →L[R] (Fin n' → R)) :
   have hv : kroneckerLid R n v = fun j' ↦ v (finProdFinEquiv (0, j')) :=
     funext (kroneckerLid_apply v)
   simp [hv]
+
+/-- The Kronecker product with the identity of the one-dimensional space on the left is the
+conjugate of the original operator by `kroneckerLid`. -/
+theorem id_kronecker_eq_kroneckerLid_symm_comp (g : (Fin n → R) →L[R] (Fin n' → R)) :
+    (ContinuousLinearMap.id R (Fin 1 → R)).kronecker g =
+      ((kroneckerLid R n').symm : (Fin n' → R) →L[R] _).comp
+        (g.comp (kroneckerLid R n : (Fin (1 * n) → R) →L[R] _)) := by
+  rw [← kroneckerLid_comp_kronecker, ← ContinuousLinearMap.comp_assoc,
+    ContinuousLinearEquiv.coe_symm_comp_coe, ContinuousLinearMap.id_comp]
 
 /-- The Kronecker product with the identity of the one-dimensional space on the right is the
 original operator, up to `kroneckerRid`. -/
@@ -426,6 +474,19 @@ theorem toLinearMap_kronecker_eq
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply] at h ⊢
   exact h
+
+open scoped TensorProduct in
+/-- Read as a tensor through `TauCeti.piTensorEquiv`, the image of a coordinate vector under
+`ContinuousLinearMap.kronecker f g` is the image of the corresponding tensor under
+`TensorProduct.map f g`. -/
+theorem piTensorEquiv_symm_kronecker_apply
+    (f : (Fin m → R) →L[R] (Fin m' → R)) (g : (Fin n → R) →L[R] (Fin n' → R))
+    (v : Fin (m * n) → R) :
+    (TauCeti.piTensorEquiv R m' n').symm (f.kronecker g v) =
+      TensorProduct.map (f : (Fin m → R) →ₗ[R] (Fin m' → R))
+        (g : (Fin n → R) →ₗ[R] (Fin n' → R)) ((TauCeti.piTensorEquiv R m n).symm v) := by
+  rw [← coe_coe, toLinearMap_kronecker_eq, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, LinearEquiv.coe_toLinearMap]
 
 end ContinuousLinearMap
 

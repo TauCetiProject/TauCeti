@@ -219,7 +219,7 @@ theorem cotangentLiouvilleForm_cotangentGeneratingSource_sub
         (fderiv ℝ (cotangentGeneratingTarget S) x) =
       differentialOneForm ℝ S x := by
   ext v
-  simp only [ContinuousAlternatingMap.sub_apply, compContinuousLinearMap_apply,
+  simp only [sub_apply, compContinuousLinearMap_apply,
     cotangentLiouvilleForm_apply, Function.comp_apply, fderiv_cotangentGeneratingSource_apply hS,
     fderiv_cotangentGeneratingTarget_apply hS, cotangentGeneratingSource_snd_apply,
     cotangentGeneratingTarget_snd_apply, differentialOneForm_apply, sub_neg_eq_add, ← map_add,
@@ -517,7 +517,7 @@ private theorem generatedMap_identities {x : V × W} (hSx : ContDiffAt ℝ 2 S x
       simp [Function.comp_def]
     rw [hdS, ← cotangentLiouvilleForm_cotangentGeneratingSource_sub hd]
     ext v
-    simp only [ContinuousAlternatingMap.sub_apply, compContinuousLinearMap_apply, coe_comp]
+    simp only [sub_apply, compContinuousLinearMap_apply, coe_comp]
     rw [← Function.comp_assoc, hsource, Function.id_comp, Function.comp_assoc]
 
 /-- Near `(q₀, ∂_q S(x₀))`, every point is the source of a point near `x₀` at which `S` is `C²`

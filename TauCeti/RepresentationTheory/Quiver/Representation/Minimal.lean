@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.AlmostSplit.Basic
+public import TauCeti.CategoryTheory.Minimal
 public import TauCeti.RepresentationTheory.Quiver.Representation.FiniteDimensional
 import TauCeti.Algebra.Category.ModuleCat.Minimal
+import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
 # Minimal summands of maps of quiver representations
@@ -42,8 +44,7 @@ map on a finite-dimensional retract and vanishes on its complementary summand. -
 theorem exists_retract_right_minimal {M N : QuiverRep.{u, v, w, t} k Q} (f : M ⟶ N)
     (hM : IsFinDim k Q M) :
     ∃ (P : QuiverRep.{u, v, w, t} k Q) (_ : IsFinDim k Q P) (s : Retract P M),
-      s.r ≫ s.i ≫ f = f ∧
-        ∀ b : P ⟶ P, b ≫ s.i ≫ f = s.i ≫ f → IsIso b := by
+      s.r ≫ s.i ≫ f = f ∧ IsRightMinimal (s.i ≫ f) := by
   classical
   let E := quiverRepEquivalence.{u, v, w, t} k Q
   have hfin : Module.Finite k (E.functor.obj M) :=
@@ -65,7 +66,7 @@ theorem exists_retract_right_minimal {M N : QuiverRep.{u, v, w, t} k Q} (f : M �
     rw [hnat]
     simp only [← E.inverse.map_comp_assoc, hr]
     simp
-  refine ⟨E.inverse.obj P, hM.of_mono s.i, s, hs, fun b hb ↦ ?_⟩
+  refine ⟨E.inverse.obj P, hM.of_mono s.i, s, hs, IsRightMinimal.mk fun b hb ↦ ?_⟩
   let c := E.inverse.preimage b
   have hg : s.i ≫ f = E.inverse.map (r.i ≫ E.functor.map f) ≫ E.unitIso.inv.app N := by
     rw [hi, Category.assoc, hnat, E.inverse.map_comp]
@@ -75,7 +76,7 @@ theorem exists_retract_right_minimal {M N : QuiverRep.{u, v, w, t} k Q} (f : M �
     apply (cancel_mono (E.unitIso.inv.app N)).mp
     rw [hg] at hb
     simpa only [c, Functor.map_comp, Functor.map_preimage, Category.assoc] using hb
-  have := hmin c hc
+  have := hmin.isIso c hc
   have : IsIso (E.inverse.map c) := inferInstance
   simpa [c] using this
 
@@ -86,18 +87,11 @@ theorem exists_retract_right_minimal_isRightAlmostSplit
     {M N : ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, t} k Q)}
     (f : M ⟶ N) (hf : IsRightAlmostSplit f) :
     ∃ (P : ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, t} k Q)) (s : Retract P M),
-      s.r ≫ s.i ≫ f = f ∧ IsRightAlmostSplit (s.i ≫ f) ∧
-        ∀ b : P ⟶ P, b ≫ s.i ≫ f = s.i ≫ f → IsIso b := by
-  let F := ObjectProperty.ι (IsFinDim.{u, v, w, t} k Q)
+      s.r ≫ s.i ≫ f = f ∧ IsRightAlmostSplit (s.i ≫ f) ∧ IsRightMinimal (s.i ≫ f) := by
   obtain ⟨P, hP, r, hr, hmin⟩ := exists_retract_right_minimal f.hom M.property
-  let P' : ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, t} k Q) := ⟨P, hP⟩
-  let s : Retract P' M :=
-    { i := ObjectProperty.homMk r.i
-      r := ObjectProperty.homMk r.r
-      retract := ObjectProperty.hom_ext _ (by simp) }
+  let s := ObjectProperty.liftRetract (IsFinDim k Q) r hP
   have hs : s.r ≫ s.i ≫ f = f := ObjectProperty.hom_ext _ (by simpa [s] using hr)
-  refine ⟨P', s, hs, hf.retract_i_comp s hs, fun b hb ↦ ?_⟩
-  have : IsIso (F.map b) := hmin b.hom (congrArg InducedCategory.Hom.hom hb)
-  exact isIso_of_reflects_iso b F
+  exact ⟨_, s, hs, hf.retract_i_comp s hs,
+    (ObjectProperty.ι _).isRightMinimal_of_map (s.i ≫ f) (by simpa [s] using hmin)⟩
 
 end TauCeti.QuiverRep

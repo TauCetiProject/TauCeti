@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
-import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 import TauCeti.RingTheory.DiscreteValuationRing.Length
 
@@ -36,9 +36,6 @@ namespace TauCeti.AlgebraicGeometry.Scheme
 universe u
 
 variable {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X]
-
-local instance nonemptyTopForSquarefreeGerm : Nonempty (⊤ : X.Opens) :=
-  ⟨⟨genericPoint X, trivial⟩⟩
 
 /-- If the orders of a nonzero global function at all codimension-one points are at most one,
 its germs in factorial local rings are squarefree. -/
@@ -76,9 +73,6 @@ end TauCeti.AlgebraicGeometry.Scheme
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X : Scheme} [IsIntegral X] [IsLocallyNoetherian X]
-
-local instance nonemptyTopForReducedDivisor : Nonempty (⊤ : X.Opens) :=
-  ⟨⟨genericPoint X, trivial⟩⟩
 
 /-- The zero scheme of a nonzero global function on a locally factorial, locally Noetherian
 integral scheme is reduced exactly when every codimension-one order is at most one. -/

@@ -52,7 +52,7 @@ local instance : Flat (Spec (.of (NodeAlgebra R a)) ↘ Spec (.of R)) :=
 
 local instance :
     LocallyOfFinitePresentation (Spec (.of (NodeAlgebra R a)) ↘ Spec (.of R)) :=
-  locallyOfFinitePresentation_spec a
+  locallyOfFinitePresentation_SpecMap_algebraMap R (NodeAlgebra R a)
 
 local instance :
     PureRelativeDimension 1 (Spec (.of (NodeAlgebra R a)) ↘ Spec (.of R)) :=
@@ -129,11 +129,11 @@ theorem singularLocusIso_inv_subschemeι :
     singularSectionsIso_hom_comp]
   ext z
   simp only [CommRingCat.hom_comp, RingHom.comp_apply, RingEquiv.toCommRingCatIso_hom,
-    CommRingCat.hom_ofHom, RingEquiv.coe_toRingHom, singularQuotientEquiv,
+    CommRingCat.hom_ofHom, RingHom.coe_coe, singularQuotientEquiv,
     RingEquiv.trans_apply, Ideal.quotientEquiv_symm_mk]
   rw [← Iso.symm_hom (Scheme.ΓSpecIso (.of (NodeAlgebra R a))),
     ← Iso.commRingCatIsoToRingEquiv_toRingHom]
-  simp only [RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply]
+  simp only [RingHom.coe_coe, RingEquiv.symm_apply_apply]
   have h : (differentialFittingQuotientEquiv a).toAlgHom.comp
       (Ideal.Quotient.mkₐ R (fittingIdeal (NodeAlgebra R a) Ω[NodeAlgebra R a⁄R] 1)) =
         evalZero a := by

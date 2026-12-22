@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -39,6 +42,12 @@ If the source is modelled on a finite-dimensional space over a complete field an
 carries a tangent basis `b` onto a basis `b'`, then it is the continuous linear equivalence mapping
 `b` to `b'` (`exists_coe_eq_mfderiv_of_basis`), so it is invertible
 (`isInvertible_mfderiv_of_basis`).
+
+On a manifold without boundary, the inverse of an extended chart has invertible manifold
+derivative at every point of the chart target (`isInvertible_mfderiv_extChartAt_symm`).
+
+A nonzero scalar derivative gives an invertible manifold derivative on the normed field
+(`HasDerivAt.isInvertible_mfderiv`).
 -/
 
 public section
@@ -55,6 +64,11 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E'' H'' M'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
   [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''} [TopologicalSpace M'']
   [ChartedSpace H'' M'']
+
+/-- A scalar map with nonzero derivative has invertible manifold derivative on a normed field. -/
+theorem _root_.HasDerivAt.isInvertible_mfderiv {f : 𝕜 → 𝕜} {d x : 𝕜}
+    (hf : HasDerivAt f d x) (hd : d ≠ 0) : (mfderiv 𝓘(𝕜) 𝓘(𝕜) f x).IsInvertible :=
+  ⟨_, (hf.hasFDerivAt_equiv hd).hasMFDerivAt.mfderiv.symm⟩
 
 /-- A composite of maps with invertible manifold derivatives at `x` and `f x` has invertible
 manifold derivative at `x`. -/
@@ -142,5 +156,15 @@ theorem isInvertible_mfderiv_of_basis [CompleteSpace 𝕜] [FiniteDimensional �
     (mfderiv I I' f x).IsInvertible :=
   let ⟨e, he, _⟩ := exists_coe_eq_mfderiv_of_basis b b' hbb'
   ⟨e, he⟩
+
+/-- On a manifold without boundary, the inverse of an extended chart has invertible manifold
+derivative at every point of the chart target. This is the boundaryless form of Mathlib's
+`isInvertible_mfderivWithin_extChartAt_symm`; in particular the inverse chart is differentiable
+there (`mdifferentiableAt_of_isInvertible_mfderiv`). -/
+theorem isInvertible_mfderiv_extChartAt_symm [I.Boundaryless] [IsManifold I 1 M] {x : M} {y : E}
+    (hy : y ∈ (extChartAt I x).target) :
+    (mfderiv 𝓘(𝕜, E) I (extChartAt I x).symm y).IsInvertible := by
+  simpa only [I.range_eq_univ, mfderivWithin_univ] using
+    isInvertible_mfderivWithin_extChartAt_symm hy
 
 end TauCeti

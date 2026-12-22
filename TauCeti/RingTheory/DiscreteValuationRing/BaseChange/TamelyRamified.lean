@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.TamelyRamified
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
@@ -253,7 +253,8 @@ private theorem etale_and_finite_over_adjoin_uniformizer_root
     (K := K') hϖ' hβ'
   have : FiniteDimensional K' K'₁ := Module.finite_of_finrank_pos (hdegK'₁ ▸ he₀_pos)
   have : IsFractionRing A'₁ K'₁ := IsIntegralClosure.isFractionRing_of_finite_extension A' K' K'₁ _
-  have he₀_A'₁ : IsUnit (e₀ : A'₁) := by simpa using he₀_A'.map (algebraMap A' A'₁)
+  have he₀_A'₁ : IsUnit (e₀ : A'₁) := by
+    simpa only [map_natCast] using he₀_A'.map (algebraMap A' A'₁)
   have hγ'A'₁ : γ' ^ e₀ = algebraMap A'₁ Ω' (algebraMap A' A'₁ u') := by
     rwa [← IsScalarTower.algebraMap_apply A' A'₁ Ω']
   obtain ⟨hunrK'₂, _, _⟩ :=

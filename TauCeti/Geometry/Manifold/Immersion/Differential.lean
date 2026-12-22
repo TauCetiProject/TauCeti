@@ -10,9 +10,12 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Prod
 public import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 public import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
 # Immersion normal forms from split differentials
@@ -36,6 +39,9 @@ finite-dimensional target model, a smooth map with injective differential everyw
 immersion (`ContMDiff.isImmersion_of_injective_mfderiv`). A parameter-preserving map
 `(p, x) ↦ (p, G (p, x))` is then an immersion at every point where its slice `x ↦ G (p, x)` is
 one in the sense of differentials, as for the space-time track of a moving embedded submanifold.
+Immersions and smooth embeddings of class `C^n`, `1 ≤ n`, between manifolds whose source and final
+target are boundaryless, the latter with finite-dimensional model, compose
+(`Manifold.IsImmersion.comp`, `Manifold.IsSmoothEmbedding.comp`).
 Likewise, postcomposing an immersion with a diffeomorphism onto a manifold
 with a different finite-dimensional model gives an immersion (`Diffeomorph.isImmersion_comp`), for
 example after exchanging the factors of a product.
@@ -45,8 +51,13 @@ map with a global left inverse differentiable along its image is an immersion
 (`ContMDiff.isImmersion_of_leftInverse`). More generally, a `C^n` map into a manifold with
 finite-dimensional model is an immersion when its composite with a map differentiable along its
 image is one
-(`ContMDiff.isImmersion_of_isImmersion_comp`). Pairing an immersion with any `C^n` map into a
-finite-dimensional manifold gives an immersion (`Manifold.IsImmersion.prodMk`).
+(`ContMDiff.isImmersion_of_isImmersion_comp`). So a map whose composite with a smooth embedding is
+an immersion is itself one, with no separate smoothness hypothesis
+(`Manifold.IsSmoothEmbedding.isImmersion_of_isImmersion_comp`). Pairing an immersion with any
+`C^n` map into a finite-dimensional manifold gives an immersion (`Manifold.IsImmersion.prodMk`).
+Conversely, since its differential is injective, an immersion into a manifold with
+finite-dimensional model has finite-dimensional tangent spaces
+(`Manifold.IsImmersion.finiteDimensional_tangentSpace`).
 
 Reference: M. Hirsch, *Differential Topology*, Chapter 1, §3 (the local immersion
 theorem), and Chapter 8, §1 (its use in isotopy extension).
@@ -191,18 +202,11 @@ theorem of_writtenInExtChartAt [I.Boundaryless] [J.Boundaryless]
   · exact TauCeti.conj_chartAt_mem_maximalAtlas x h.domChart_mem_maximalAtlas
   · exact TauCeti.conj_chartAt_mem_maximalAtlas (f x) h.codChart_mem_maximalAtlas
   · intro u hu
-    have hI : ∀ u, I (I.symm u) = u := fun u => I.right_inv (by simp [I.range_eq_univ])
-    have hJ : ∀ u, J (J.symm u) = u := fun u => J.right_inv (by simp [J.range_eq_univ])
-    have k1 : (φ.extend I).symm u = (chartAt H x).symm (I.symm (h.domChart.symm u)) := by
-      simp [φ, hI, OpenPartialHomeomorph.extend]
-    have k2 : ∀ z, ψ.extend J z = h.codChart (J (chartAt G (f x) z)) := by
-      intro z
-      simp [ψ, hJ, OpenPartialHomeomorph.extend]
-    have hu' : (∃ y, I y = u) ∧ u ∈ h.domChart.target ∧
-        I.symm (h.domChart.symm u) ∈ (chartAt H x).target := by
-      simpa [φ, hI, OpenPartialHomeomorph.extend] using hu
-    have := h.writtenInCharts (by simpa [OpenPartialHomeomorph.extend] using hu'.2.1)
-    simp only [Function.comp_apply, k1, k2] at this ⊢
+    -- Extending `φ` and `ψ` cancels their final `I.symm` and `J.symm`.
+    simp only [φ, ψ, OpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm] at hu ⊢
+    have hu' : u ∈ h.domChart.target ∧ I.symm (h.domChart.symm u) ∈ (chartAt H x).target := by
+      simpa using hu
+    have := h.writtenInCharts (by simpa [OpenPartialHomeomorph.extend] using hu'.1)
     simpa [OpenPartialHomeomorph.extend, writtenInExtChartAt, extChartAt] using this
 
 end Manifold.IsImmersionAtOfComplement
@@ -321,9 +325,44 @@ theorem ContMDiff.isImmersion_of_isImmersion_comp [FiniteDimensional 𝕜 E'] {E
       (isDiffImmersionAt_iff.mp ((hgf.isDiffImmersionAt hn0 x).of_comp
         ((hf x).mdifferentiableAt hn0) (hg x)))
 
+omit [CompleteSpace E'] in
+/-- A map between boundaryless manifolds, with finite-dimensional target model and `1 ≤ n`, is a
+`C^n` immersion when its composite with a `C^n` smooth embedding is one. -/
+theorem Manifold.IsSmoothEmbedding.isImmersion_of_isImmersion_comp [FiniteDimensional 𝕜 E']
+    {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP] [TopologicalSpace HP]
+    {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P] [ChartedSpace HP P] {φ : N → P}
+    (hφ : IsSmoothEmbedding J IP n φ) (hn : 1 ≤ n) (h : IsImmersion I IP n (φ ∘ f)) :
+    IsImmersion I J n f := by
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
+  exact (hφ.contMDiff_iff_comp.2 h.contMDiff).isImmersion_of_isImmersion_comp hn
+    (fun _ ↦ hφ.contMDiff.mdifferentiableAt hn0) h
+
 variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP] [CompleteSpace EP]
   [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P] [ChartedSpace HP P]
   [IP.Boundaryless] [IsManifold IP n P]
+
+omit [CompleteSpace E'] [J.Boundaryless] in
+/-- **Composites of immersions.** For `C^n` immersions `f : M → N` and `g : N → P`, with `1 ≤ n`,
+`M` and `P` boundaryless and `P` modelled on a finite-dimensional space, the composite `g ∘ f` is a
+`C^n` immersion: at every point the
+differential `dg ∘ df` has a continuous linear left inverse, since `dg` and `df` do. -/
+theorem Manifold.IsImmersion.comp [FiniteDimensional 𝕜 EP] {g : N → P}
+    (hg : IsImmersion J IP n g)
+    (hf : IsImmersion I J n f) (hn : 1 ≤ n) : IsImmersion I IP n (g ∘ f) := by
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
+  exact TauCeti.isImmersion_iff_forall_isImmersionAt.2 fun x ↦
+    (hg.contMDiff.comp hf.contMDiff).contMDiffOn.isImmersionAt_of_hasLeftInverse_mfderiv
+      isOpen_univ (mem_univ x) hn <| isDiffImmersionAt_iff.mp <|
+        (hg.isDiffImmersionAt hn0 (f x)).comp (hf.isDiffImmersionAt hn0 x)
+
+omit [CompleteSpace E'] [J.Boundaryless] in
+/-- **Composites of smooth embeddings.** For `C^n` smooth embeddings `f : M → N` and `g : N → P`,
+with `1 ≤ n`, `M` and `P` boundaryless and `P` modelled on a finite-dimensional space, the
+composite `g ∘ f` is a `C^n` smooth embedding. -/
+theorem Manifold.IsSmoothEmbedding.comp [FiniteDimensional 𝕜 EP] {g : N → P}
+    (hg : IsSmoothEmbedding J IP n g)
+    (hf : IsSmoothEmbedding I J n f) (hn : 1 ≤ n) : IsSmoothEmbedding I IP n (g ∘ f) :=
+  ⟨hg.isImmersion.comp hf.isImmersion hn, hg.isEmbedding.comp hf.isEmbedding⟩
 
 /-- A `C^n` parameter-preserving map `(p, x) ↦ (p, G (p, x))` between boundaryless manifolds is an
 immersion at every point where its slice at the fixed parameter is an immersion in the sense of
@@ -364,5 +403,23 @@ theorem Manifold.IsImmersion.prodMk [FiniteDimensional 𝕜 E'] [FiniteDimension
   exact fun u v huv ↦ hf.mfderiv_injective hn0 x congr(($huv).1)
 
 end Manifold
+
+namespace Manifold.IsImmersion
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E F H G M N : Type*}
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [TopologicalSpace H] [TopologicalSpace G]
+  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 F G}
+  [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N]
+  {n : ℕ∞ω} {f : M → N}
+
+/-- The tangent spaces of a positive-regularity immersion into a manifold with
+finite-dimensional model space are finite-dimensional, since the differential is injective. -/
+theorem finiteDimensional_tangentSpace (hf : IsImmersion I J n f) (x : M) (hn : n ≠ 0)
+    [FiniteDimensional 𝕜 F] : FiniteDimensional 𝕜 (TangentSpace I x) :=
+  .of_injective (mfderiv I J f x).toLinearMap (hf.mfderiv_injective hn x)
+
+end Manifold.IsImmersion
 
 end

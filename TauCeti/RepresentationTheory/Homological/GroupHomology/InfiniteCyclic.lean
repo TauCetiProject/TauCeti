@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.RepresentationTheory.Homological.GroupHomology.FiniteCyclic
 import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
@@ -46,9 +47,14 @@ identification `(A ⊗ k[G])_G ≅ A`, `⟦a ⊗ single h r⟧ ↦ r • ρ(h⁻
 As motivation: topologically, `G` is the fundamental group of the circle, `k[G] → k[G]` is the
 cellular chain complex of its universal cover `ℝ`, with one vertex and one edge in each fundamental
 domain, and `A --(ρ(g) - 𝟙)--> A` is the cellular complex of the circle with coefficients in the
-local system of monodromy `ρ(g)`. That cellular comparison is not formalised; what is formalised is
-`TauCeti.circleTwistedHomologyIsoGroupHomology`, which identifies the twisted singular homology of
-the circle with the group homology of `ℤ`. For the integral sign representation, on which `g` acts
+local system of monodromy `ρ(g)`, up to the sign of the differential and the end of the edge at
+which coefficients are read. That cellular complex is computed in
+`TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.WedgeCircles`: its differential is
+`𝟙 - ρ(g)` (`TauCeti.WedgeSum.circleOneChain_comp_twistedCellularDifferential_zero`) and its
+homology in degree zero is the cokernel of `𝟙 - ρ(g)`
+(`TauCeti.WedgeSum.circleCellularHomologyZeroIso`). Separately,
+`TauCeti.circleTwistedHomologyIsoGroupHomology` identifies the twisted singular homology of the
+circle with the group homology of `ℤ`. For the integral sign representation, on which `g` acts
 by `-1`, the differential is `-2`, so `H₀ = ℤ / 2` and `H₁ = 0`.
 
 ## Main definitions
@@ -63,6 +69,8 @@ by `-1`, the differential is `-2`, so `H₀ = ℤ / 2` and `H₁ = 0`.
 * `Rep.InfiniteCyclicGroup.injective_applyAsHom_sub`: `ρ(g) - 𝟙` is injective on `k[G]`.
 * `Rep.InfiniteCyclicGroup.shortExact_shortComplex`: the short complex is short exact.
 * `Rep.InfiniteCyclicGroup.isZero_groupHomology_add_two`: `Hₙ(G, A) = 0` for `n ≥ 2`.
+* `TauCeti.groupHomology.subsingleton_groupHomology_trivial_int_of_isCyclic_of_even`: combined
+  with the finite cyclic case, `Hᵢ(G, ℤ) = 0` for every cyclic group `G` and positive even `i`.
 
 ## References
 
@@ -108,12 +116,11 @@ theorem injective_applyAsHom_sub (hg : ¬IsOfFinOrder g) :
 theorem range_applyAsHom_sub_eq_ker_augmentation (hg : ∀ x, x ∈ Subgroup.zpowers g) :
     LinearMap.range (applyAsHom (leftRegular k G) g - 𝟙 _).hom.toLinearMap =
       LinearMap.ker (augmentation k G).hom.toLinearMap := by
-  have hgen : Subgroup.closure {g} = ⊤ :=
-    (Subgroup.zpowers_eq_closure g).symm.trans ((Subgroup.eq_top_iff' _).2 hg)
   ext x
   rw [LinearMap.mem_ker, Representation.IntertwiningMap.toLinearMap_apply,
     augmentation_hom_apply, ← RingHom.mem_ker,
-    TauCeti.MonoidAlgebra.ker_augmentation_eq_span_of_closure_eq_top k hgen, Set.image_singleton,
+    TauCeti.MonoidAlgebra.ker_augmentation_eq_span_single_sub_one k
+      ((Subgroup.eq_top_iff' _).2 hg),
     Ideal.mem_span_singleton']
   refine exists_congr fun y ↦ ?_
   rw [Representation.IntertwiningMap.toLinearMap_apply, applyAsHom_sub_hom_apply, mul_comm]
@@ -196,3 +203,22 @@ def groupHomologyIso₁ (hg : ∀ x, x ∈ Subgroup.zpowers g) (hg' : ¬IsOfFinO
     ModuleCat.kernelIsoKer _
 
 end Rep.InfiniteCyclicGroup
+
+/-- **The even-degree integral homology of a cyclic group vanishes**: for a cyclic group `G`, finite
+or infinite, `Hᵢ(G, ℤ) = 0` for every positive even `i`. In degree two this says that the Schur
+multiplier of a cyclic group is trivial. -/
+theorem TauCeti.groupHomology.subsingleton_groupHomology_trivial_int_of_isCyclic_of_even
+    {G : Type} [Group G] [IsCyclic G] (i : ℕ) [NeZero i] (hi : Even i) :
+    Subsingleton (groupHomology (Rep.trivial ℤ G ℤ) i) := by
+  cases finite_or_infinite G
+  · exact Rep.FiniteCyclicGroup.subsingleton_groupHomology_trivial_int_of_even i hi
+  · let : CommGroup G := IsCyclic.commGroup
+    obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
+    have hg' : ¬IsOfFinOrder g :=
+      orderOf_eq_zero_iff.1 (Infinite.orderOf_eq_zero_of_forall_mem_zpowers hg)
+    obtain ⟨n, rfl⟩ : ∃ n, i = n + 2 := ⟨i - 2, by
+      have := NeZero.ne i
+      obtain ⟨m, rfl⟩ := hi
+      omega⟩
+    exact ModuleCat.subsingleton_of_isZero
+      (Rep.InfiniteCyclicGroup.isZero_groupHomology_add_two _ hg hg' n)

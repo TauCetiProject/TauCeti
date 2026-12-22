@@ -184,7 +184,8 @@ private def translateCLM (r : G) : FullCrossedProduct α μ →L[ℂ] FullCrosse
 
 private theorem translateCLM_of (r : G) (f : ConvolutionAlgebra α μ) :
     translateCLM r (of α μ f) = of α μ (translateLIE r f) := by
-  rw [translateCLM, extendCLM_of, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+  rw [translateCLM, extendCLM_of, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv]
 
 private theorem translateCLM_one : translateCLM (α := α) (μ := μ) 1 = 1 :=
   continuousLinearMap_ext fun f => by simp [translateCLM_of]
@@ -192,7 +193,7 @@ private theorem translateCLM_one : translateCLM (α := α) (μ := μ) 1 = 1 :=
 private theorem translateCLM_mul (r t : G) :
     translateCLM (α := α) (μ := μ) (r * t) = translateCLM r * translateCLM t :=
   continuousLinearMap_ext fun f => by
-    simp [translateCLM_of, translateLIE_mul, LinearIsometryEquiv.coe_mul]
+    simp [translateCLM_of, map_mul, LinearIsometryEquiv.coe_mul]
 
 private theorem norm_translateCLM_apply (r : G) (x : FullCrossedProduct α μ) :
     ‖translateCLM r x‖ = ‖x‖ := by
@@ -205,7 +206,7 @@ private theorem star_translateCLM_mul (r : G) (x y : FullCrossedProduct α μ) :
     star (translateCLM r⁻¹ x) * y = star x * translateCLM r y :=
   star_extendCLM_mul (fun f g H _ _ _ P => by
     simp only [map_mul, map_star, CovariantRepresentation.integratedStarAlgHom_apply,
-      LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, ofConv_translateLIE,
+      LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, ofConv_translateLIE,
       CovariantRepresentation.integratedOperator_translate, star_mul, mul_assoc]
     rw [ContinuousLinearMap.star_eq_adjoint (P.group r⁻¹), P.isUnitary.adjoint_eq_inv, inv_inv])
     x y

@@ -32,6 +32,8 @@ plane.
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `IsHamiltonianVectorField.apply_eq_zero_of_notMem_tsupport`: a Hamiltonian vector field vanishes
+  outside the support of its Hamiltonian.
 * `IsFirstIntegral.apply_maximalIntegralCurve`: conservation of a first integral along a maximal
   integral curve of a Hamiltonian vector field.
 * `IsNondegenerate.isCompleteVectorField_hamiltonianVectorField_of_isCompact_preimage_singleton`,
@@ -40,6 +42,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   family, is complete.
 * `IsNondegenerate.isCompleteVectorField_hamiltonianVectorField_of_isProperMap_self`: the
   Hamiltonian vector field of a proper Hamiltonian is complete.
+* `IsNondegenerate.isCompleteVectorField_hamiltonianVectorField_of_hasCompactSupport`: the
+  Hamiltonian vector field of a compactly supported Hamiltonian is complete.
 * `IsIntegrableSystem.isCompleteVectorField_hamiltonianVectorField_of_isProperMap`: the
   Hamiltonian vector fields of the integrals of a proper integrable system are complete.
 
@@ -86,6 +90,15 @@ theorem IsFirstIntegral.apply_maximalIntegralCurve (hg : σ.IsFirstIntegral f g)
     isPreconnected_maximalIntegralCurveInterval (isMIntegralCurveOn_maximalIntegralCurve hv)
     (fun _ _ ↦ hg' _) h0 ht, maximalIntegralCurve_zero]
 
+omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] in
+/-- For a fiberwise nondegenerate form, a Hamiltonian vector field of `f` vanishes outside the
+support of `f`, where `df = 0`. -/
+theorem IsHamiltonianVectorField.apply_eq_zero_of_notMem_tsupport (hσ : σ.IsNondegenerate)
+    {X : (x : M) → TangentSpace I x} (hX : σ.IsHamiltonianVectorField f X) (hx : x ∉ tsupport f) :
+    X x = 0 :=
+  (hX.apply_eq_zero_iff hσ).2 <| by
+    rw [(notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq, mvfderiv_zero]
+
 namespace IsNondegenerate
 
 variable (hσ : σ.IsNondegenerate)
@@ -125,6 +138,17 @@ theorem isCompleteVectorField_hamiltonianVectorField_of_isProperMap_self
     (hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (by rwa [one_add_one_eq_two])) hfp
     fun _ _ ht ↦ (isFirstIntegral_self f).apply_maximalIntegralCurve hσ hf
       (hf.mdifferentiable (by simp)) ht
+
+/-- **A compactly supported Hamiltonian has a complete Hamiltonian vector field.** The Hamiltonian
+vector field of a `C²` function vanishes outside the support of the function, which is compact,
+so its maximal integral curves are defined for all times. -/
+theorem isCompleteVectorField_hamiltonianVectorField_of_hasCompactSupport
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hfc : HasCompactSupport f) :
+    IsCompleteVectorField (σ.hamiltonianVectorField f) :=
+  isCompleteVectorField_of_isCompact_of_eq_zero_off
+    (hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (by rwa [one_add_one_eq_two])) hfc
+    fun _ hx ↦ hamiltonianVectorField_eq_zero_of_eventuallyEq
+      (notMem_tsupport_iff_eventuallyEq.1 hx)
 
 end IsNondegenerate
 

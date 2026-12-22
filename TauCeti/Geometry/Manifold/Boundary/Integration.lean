@@ -29,7 +29,8 @@ namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M]
   [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
-  {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] {j : ℕ}
+  {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [ContinuousAdd F]
+  [ContinuousConstSMul ℝ F] {j : ℕ}
 
 /-- Restrict a rough form on a half-space manifold to its boundary manifold by pulling it back
 along the subtype inclusion. -/
@@ -55,17 +56,16 @@ theorem boundaryRestriction_eq_mpullback (φ : RoughForm (𝓡∂ (n + 1)) M F j
 @[simp]
 theorem boundaryRestriction_zero :
     boundaryRestriction (0 : RoughForm (𝓡∂ (n + 1)) M F j) = 0 :=
-  mpullback_zero _
+  map_zero (mpullback _ _ _)
 
 /-- Boundary restriction preserves addition. -/
 @[simp]
-theorem boundaryRestriction_add [ContinuousAdd F]
-    (φ ψ : RoughForm (𝓡∂ (n + 1)) M F j) :
+theorem boundaryRestriction_add (φ ψ : RoughForm (𝓡∂ (n + 1)) M F j) :
     boundaryRestriction (φ + ψ) = boundaryRestriction φ + boundaryRestriction ψ :=
-  mpullback_add _ φ ψ
+  map_add (mpullback _ _ _) φ ψ
 
 /-- Boundary restriction commutes with finite sums. -/
-theorem boundaryRestriction_sum [ContinuousAdd F] {ι : Type*}
+theorem boundaryRestriction_sum {ι : Type*}
     (φ : ι → RoughForm (𝓡∂ (n + 1)) M F j) (s : Finset ι) :
     boundaryRestriction (∑ i ∈ s, φ i) = ∑ i ∈ s, boundaryRestriction (φ i) := by
   classical

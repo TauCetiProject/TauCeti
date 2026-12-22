@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Noetherian
+public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Coproduct
 
+import Mathlib.AlgebraicGeometry.Fiber
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.Topology.Irreducible
 import TauCeti.Topology.Sober
 
@@ -22,9 +26,22 @@ monomorphism. Maximal domination is equivalent to admitting a unique commuting m
 the schemes of generic points. If every irreducible component of the source has nonempty
 interior, maximal domination is also equivalent to the first projection from the pullback of
 the target's scheme of generic points having dense image in the source. In particular, this
-equivalence holds when the source has finitely many irreducible components. The implication
+equivalence holds when the source has finitely many irreducible components or is locally
+Noetherian. The implication
 from maximal domination to density holds for every source. Dominance alone permits vertical
 components of the source whose generic points do not map to component-generic points of the target.
+
+Maximal domination is stable under flat base change. More precisely, a component-generic point of
+`X ×_Z Y` lying over a component-generic point of `Z` maps to a component-generic point of `Y`,
+because over a point of `Z` the projection to `Y` is a base change of a scheme over a field, hence
+flat. No finiteness is needed for this.
+
+Maximal domination is local on the source and on the target, so it passes to the restriction
+`f ∣_ U` over an open `U` of the target by `IsZariskiLocalAtTarget.restrict`, and it descends
+along composition with an open immersion. For an
+irreducible source it says that the generic point maps to a component-generic point, so dominant
+morphisms from irreducible schemes are maximally dominating. The residue-field point
+`Spec κ(y) ⟶ Y` is maximally dominating exactly when `y` is a component-generic point.
 
 This follows M. Temkin, *Tame distillation and desingularization by p-alterations* (2017),
 §4.1.1. The construction uses Mathlib's `genericPoints`, scheme coproducts, and canonical
@@ -134,6 +151,51 @@ theorem isMaximallyDominating_of_isOpenImmersion (f : X ⟶ Y) [IsOpenImmersion 
     IsMaximallyDominating f :=
   f.isMaximallyDominating_of_generalizingMap f.isOpenEmbedding.generalizingMap
 
+/-- Every universal homeomorphism is maximally dominating, since it is a homeomorphism. This
+covers thickenings, such as the inclusion `X_red ⟶ X` of the reduction. -/
+@[simp]
+theorem isMaximallyDominating_of_isUniversalHomeomorphism (f : X ⟶ Y)
+    [TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism f] : IsMaximallyDominating f :=
+  have hf := TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isHomeomorph f
+  f.isMaximallyDominating_of_generalizingMap hf.isOpenEmbedding.generalizingMap
+
+/-- A component-generic point `ξ` of `X ×_Z Y` whose image in `Z` is a component-generic point
+maps to a component-generic point of `Y`. Nothing is assumed of `f` or `g`. -/
+theorem _root_.AlgebraicGeometry.Scheme.pullback_snd_mem_genericPoints (f : X ⟶ Z) (g : Y ⟶ Z)
+    {ξ : ↥(pullback f g)} (hξ : ξ ∈ genericPoints ↥(pullback f g))
+    (hz : g (pullback.snd f g ξ) ∈ genericPoints Z) :
+    pullback.snd f g ξ ∈ genericPoints Y := by
+  rw [TauCeti.mem_genericPoints_iff] at hξ hz ⊢
+  intro t ht
+  set z := g (pullback.snd f g ξ)
+  have htz : g t = z := hz _ (ht.map g.continuous)
+  -- The base change of `X ×_Z Y ⟶ Y` to the fibre `Y_z` is the base change of `X_z ⟶ Spec κ(z)`.
+  have hbig := (IsPullback.of_hasPullback (pullback.snd f g) (g.fiberι z)).paste_horiz
+    (IsPullback.of_hasPullback f g)
+  rw [g.fiber_fac] at hbig
+  have : Flat (pullback.snd (pullback.snd f g) (g.fiberι z)) := MorphismProperty.of_isPullback
+    (hbig.of_right' (IsPullback.of_hasPullback f (Z.fromSpecResidueField z))) inferInstance
+  -- Lift the generization `t ⤳ snd ξ`, which lies in the fibre over `z`, to a generization of `ξ`.
+  obtain ⟨t, rfl⟩ : t ∈ range (g.fiberι z) := by rwa [range_fiberι]
+  obtain ⟨ξ', hξ', hy⟩ := Scheme.Pullback.exists_preimage_pullback (f := pullback.snd f g)
+    (g := g.fiberι z) ξ (g.asFiber (pullback.snd f g ξ)) (g.fiberι_asFiber _).symm
+  have ht' : t ⤳ pullback.snd (pullback.snd f g) (g.fiberι z) ξ' := by
+    rw [hy, ← (g.fiberι z).isEmbedding.specializes_iff, fiberι_asFiber]
+    exact ht
+  obtain ⟨ξ'', hξ'', rfl⟩ := Flat.generalizingMap _ ht'
+  have := hξ _ (hξ' ▸ hξ''.map (pullback.fst (pullback.snd f g) (g.fiberι z)).continuous)
+  rw [← Scheme.Hom.comp_apply, ← pullback.condition, Scheme.Hom.comp_apply, this]
+
+/-- **Flat base change.** The base change `X ×_Z Y ⟶ Y` of a maximally dominating morphism
+`f : X ⟶ Z` along a flat morphism `g : Y ⟶ Z` is maximally dominating. -/
+theorem IsMaximallyDominating.pullback_snd {f : X ⟶ Z} (hf : f.IsMaximallyDominating)
+    (g : Y ⟶ Z) [Flat g] : (pullback.snd f g).IsMaximallyDominating := by
+  refine (isMaximallyDominating_iff _).mpr fun ξ hξ ↦
+    Scheme.pullback_snd_mem_genericPoints f g hξ ?_
+  rw [← Scheme.Hom.comp_apply, ← pullback.condition, Scheme.Hom.comp_apply]
+  exact (isMaximallyDominating_iff f).mp hf _
+    ((isMaximallyDominating_iff _).mp ((pullback.fst f g).isMaximallyDominating_of_flat) ξ hξ)
+
 /-- Restricting the source of a maximally dominating morphism to an open preserves the property. -/
 theorem IsMaximallyDominating.restrictSource {f : X ⟶ Y} (hf : IsMaximallyDominating f)
     (U : X.Opens) : IsMaximallyDominating (U.ι ≫ f) :=
@@ -169,5 +231,79 @@ theorem isMaximallyDominating_iff_isDominant [IrreducibleSpace X] [IrreducibleSp
     (f : X ⟶ Y) : IsMaximallyDominating f ↔ IsDominant f := by
   rw [isMaximallyDominating_iff, genericPoints_eq_singleton, genericPoints_eq_singleton]
   simp only [mem_singleton_iff, forall_eq, isDominant_iff_genericPoint_eq]
+
+/-- If the source is locally Noetherian, maximal domination is equivalent to the projection from
+the generic fibre having dense image. -/
+theorem
+    isMaximallyDominating_iff_isDominant_pullback_fst_fromGenericPointScheme_of_isLocallyNoetherian
+    (f : X ⟶ Y) [IsLocallyNoetherian X] :
+    f.IsMaximallyDominating ↔ IsDominant (pullback.fst f Y.fromGenericPointScheme) :=
+  f.isMaximallyDominating_iff_isDominant_pullback_fst_fromGenericPointScheme
+    fun _ hC ↦ TauCeti.AlgebraicGeometry.nonempty_interior_of_mem_irreducibleComponents hC
+
+/-- A morphism from the empty scheme is maximally dominating. -/
+theorem isMaximallyDominating_of_isEmpty (f : X ⟶ Y) [IsEmpty X] : f.IsMaximallyDominating :=
+  fun x ↦ isEmptyElim x
+
+/-- If the composite of `f` with an open immersion is maximally dominating, then so is `f`: a
+point of `Y` is component-generic exactly when its image under the open immersion is. -/
+theorem IsMaximallyDominating.of_comp_of_isOpenImmersion {f : X ⟶ Y} {g : Y ⟶ Z}
+    [IsOpenImmersion g] (h : (f ≫ g).IsMaximallyDominating) : f.IsMaximallyDominating :=
+  fun x hx ↦ by
+    rw [← g.isOpenEmbedding.mem_genericPoints_iff, ← Hom.comp_apply]
+    exact h hx
+
+/-- Composing with an open immersion neither creates nor destroys maximal domination. -/
+@[simp]
+theorem isMaximallyDominating_comp_iff_of_isOpenImmersion (f : X ⟶ Y) (g : Y ⟶ Z)
+    [IsOpenImmersion g] : (f ≫ g).IsMaximallyDominating ↔ f.IsMaximallyDominating :=
+  ⟨.of_comp_of_isOpenImmersion, g.isMaximallyDominating_of_isOpenImmersion.comp⟩
+
+instance isMultiplicative_isMaximallyDominating :
+    MorphismProperty.IsMultiplicative @IsMaximallyDominating where
+  id_mem X := X.isMaximallyDominating_id
+  comp_mem _ _ hf hg := hg.comp hf
+
+instance respectsIso_isMaximallyDominating :
+    MorphismProperty.RespectsIso @IsMaximallyDominating :=
+  have := isMultiplicative_isMaximallyDominating.toIsStableUnderComposition
+  MorphismProperty.respectsIso_of_isStableUnderComposition fun _ _ f (_ : IsIso f) ↦
+    f.isMaximallyDominating_of_isOpenImmersion
+
+/-- Maximal domination is local on the source: a component-generic point of the source is a
+component-generic point of every open subscheme containing it. -/
+instance isZariskiLocalAtSource_isMaximallyDominating :
+    IsZariskiLocalAtSource @IsMaximallyDominating :=
+  IsZariskiLocalAtSource.mk' (fun _ U hf ↦ hf.restrictSource U) fun _ _ U hU hf x hx ↦ by
+    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hU ▸ trivial : x ∈ iSup U)
+    obtain ⟨a, rfl⟩ : x ∈ range (U i).ι := by rwa [Scheme.Opens.range_ι]
+    rw [← Hom.comp_apply]
+    exact hf i (((U i).ι.isOpenEmbedding.mem_genericPoints_iff a).mp hx)
+
+/-- Maximal domination is local on the target. -/
+instance isZariskiLocalAtTarget_isMaximallyDominating :
+    IsZariskiLocalAtTarget @IsMaximallyDominating :=
+  IsZariskiLocalAtSource.isZariskiLocalAtTarget fun _ _ _ h ↦ h.of_comp_of_isOpenImmersion
+
+/-- A morphism from an irreducible scheme is maximally dominating exactly when it maps the generic
+point of the source to a component-generic point of the target. -/
+theorem isMaximallyDominating_iff_genericPoint_mem [IrreducibleSpace X] (f : X ⟶ Y) :
+    f.IsMaximallyDominating ↔ f (genericPoint X) ∈ genericPoints Y := by
+  rw [IsMaximallyDominating, genericPoints_eq_singleton, mapsTo_singleton]
+
+/-- A dominant morphism from an irreducible scheme is maximally dominating; its target is then
+irreducible as well. -/
+theorem isMaximallyDominating_of_isDominant [IrreducibleSpace X] (f : X ⟶ Y) [IsDominant f] :
+    f.IsMaximallyDominating :=
+  have := f.irreducibleSpace_of_isDominant
+  (isMaximallyDominating_iff_isDominant f).mpr inferInstance
+
+/-- The canonical morphism `Spec κ(y) ⟶ Y` from the spectrum of the residue field at `y` is
+maximally dominating exactly when `y` is a component-generic point of `Y`. For instance the
+inclusion of the origin of the affine line over a field is not maximally dominating. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.isMaximallyDominating_fromSpecResidueField_iff (y : Y) :
+    (Y.fromSpecResidueField y).IsMaximallyDominating ↔ y ∈ genericPoints Y := by
+  rw [isMaximallyDominating_iff_genericPoint_mem, Scheme.fromSpecResidueField_apply]
 
 end AlgebraicGeometry.Scheme.Hom

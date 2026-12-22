@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 public import Mathlib.Probability.HasLaw
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 
+import Mathlib.MeasureTheory.Measure.Module
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
@@ -66,6 +68,10 @@ with measurable singletons.
   induces a given deterministic plan;
 * `TauCeti.eq_graphPlan_of_absolutelyContinuous` — a plan absolutely continuous with respect to
   the graph plan of `T` is itself a graph plan of `T`;
+* `TauCeti.isCoupling_smul_graphPlan_add_graphPlan` — the average of two graph plans over `μ`
+  couples `μ` and the average of the two pushforwards;
+* `TauCeti.smul_graphPlan_add_graphPlan_ne_graphPlan` — the average of the graph plans of two maps
+  that differ on a set of positive measure is not a graph plan;
 * `TauCeti.comp_ae_eq_id_of_map_swap_graphPlan_eq` — when the coordinate swap of the graph plan
   of `T` is the graph plan of `R`, the maps are two-sided inverses almost everywhere;
 * `TauCeti.ae_eq_comp_of_map_prodMk_eq_graphPlan` — a pair `(U, t)` of random variables whose
@@ -181,6 +187,24 @@ theorem snd_graphPlan (hT : AEMeasurable T μ) : (graphPlan T μ).snd = μ.map T
 theorem fst_graphPlan (hT : AEMeasurable T μ) : (graphPlan T μ).fst = μ :=
   (Measure.fst_map_prodMk₀ aemeasurable_id hT).trans Measure.map_id
 
+/-- A graph plan over a measure finite on compact sets is finite on compact sets, with no
+measurability assumption on the map. -/
+instance [TopologicalSpace X] [TopologicalSpace Y] [IsFiniteMeasureOnCompacts μ] :
+    IsFiniteMeasureOnCompacts (graphPlan T μ) := by
+  by_cases hT : AEMeasurable T μ
+  · have : IsFiniteMeasureOnCompacts ((graphPlan T μ).map Prod.fst) := by
+      -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
+      rw [← Measure.fst, fst_graphPlan hT]
+      infer_instance
+    exact Measure.isFiniteMeasureOnCompacts_of_map _ continuous_fst measurable_fst.aemeasurable
+  · -- The pushforward along a map that is not a.e. measurable is a point mass.
+    have hT' : ¬AEMeasurable (fun x ↦ (x, T x)) μ := fun h ↦ hT h.snd
+    have hμ : μ ≠ 0 := by
+      rintro rfl
+      exact hT aemeasurable_zero_measure
+    rw [graphPlan_def, Measure.map_of_not_aemeasurable_of_ne_zero hT' hμ]
+    infer_instance
+
 /-- The graph plan of an a.e. measurable `T` couples `μ` and the pushforward `μ.map T`. -/
 theorem isCoupling_graphPlan_map (hT : AEMeasurable T μ) :
     IsCoupling (graphPlan T μ) μ (μ.map T) :=
@@ -257,6 +281,12 @@ theorem graphPlan_add {μ₁ μ₂ : Measure X} (hT₁ : AEMeasurable T μ₁)
 theorem graphPlan_smul (c : ℝ≥0∞) {μ : Measure X} (hT : AEMeasurable T μ) :
     graphPlan T (c • μ) = c • graphPlan T μ :=
   Measure.map_smul c (aemeasurable_prodMk_self hT)
+
+/-- Restricting a graph plan to the pairs with first coordinate in a measurable set restricts its
+source measure to that set. -/
+theorem restrict_graphPlan (hT : AEMeasurable T μ) {s : Set X} (hs : MeasurableSet s) :
+    (graphPlan T μ).restrict (Prod.fst ⁻¹' s) = graphPlan T (μ.restrict s) :=
+  Measure.restrict_map_of_aemeasurable (aemeasurable_prodMk_self hT) (measurable_fst hs)
 
 /-- Exchanging the coordinates of a graph plan gives the pushforward of `μ` along
 `x ↦ (T x, x)`, the graph plan for the opposite convention. -/
@@ -414,6 +444,47 @@ theorem eq_graphPlan_of_absolutelyContinuous (hT : AEMeasurable T μ)
   have hfst : π.fst ≪ (graphPlan T μ).fst := h.map measurable_fst
   rw [fst_graphPlan hT] at hfst
   exact eq_graphPlan_of_ae_snd_eq (hT.mono_ac hfst) (h.ae_le (ae_snd_eq_graphPlan hT))
+
+omit [MeasurableEq Y] in
+/-- The average of the graph plans of two a.e. measurable maps couples `μ` and the average of the
+two pushforwards of `μ`. -/
+theorem isCoupling_smul_graphPlan_add_graphPlan {T₁ T₂ : X → Y} (hT₁ : AEMeasurable T₁ μ)
+    (hT₂ : AEMeasurable T₂ μ) :
+    IsCoupling ((2⁻¹ : ℝ≥0∞) • (graphPlan T₁ μ + graphPlan T₂ μ)) μ
+      ((2⁻¹ : ℝ≥0∞) • (μ.map T₁ + μ.map T₂)) := by
+  have h := ((isCoupling_graphPlan_map hT₁).add (isCoupling_graphPlan_map hT₂)).smul
+    (2⁻¹ : ℝ≥0∞)
+  rwa [← two_smul ℝ≥0∞ μ, smul_smul, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top,
+    one_smul] at h
+
+/-- **An average of two distinct graph plans is no graph plan.** If two a.e. measurable maps differ
+on a set of positive `μ`-measure, the average of their graph plans over `μ` is the graph plan of no
+map. -/
+theorem smul_graphPlan_add_graphPlan_ne_graphPlan [MeasurableSingletonClass X] {T₁ T₂ : X → Y}
+    (hT₁ : AEMeasurable T₁ μ) (hT₂ : AEMeasurable T₂ μ) {A : Set X} (hA : μ A ≠ 0)
+    (hne : ∀ x ∈ A, T₁ x ≠ T₂ x) (T : X → Y) :
+    (2⁻¹ : ℝ≥0∞) • (graphPlan T₁ μ + graphPlan T₂ μ) ≠ graphPlan T μ := by
+  intro hT
+  have hfst : ((2⁻¹ : ℝ≥0∞) • (graphPlan T₁ μ + graphPlan T₂ μ)).fst = μ :=
+    (isCoupling_smul_graphPlan_add_graphPlan hT₁ hT₂).fst_eq
+  have hTm : AEMeasurable T μ := by
+    -- Otherwise the graph plan, hence `μ`, is a Dirac mass, for which every map is almost
+    -- everywhere measurable.
+    by_contra h
+    have hμ0 : μ ≠ 0 := fun h0 => hA (by simp [h0])
+    have hπd := hT.trans (graphPlan_def T μ)
+    rw [Measure.map_of_not_aemeasurable_of_ne_zero
+      (fun h' : AEMeasurable (fun x => (x, T x)) μ => h (measurable_snd.comp_aemeasurable h'))
+      hμ0] at hπd
+    rw [← hfst, hπd, Measure.fst, Measure.map_dirac' measurable_fst] at h
+    exact h aemeasurable_dirac
+  -- Both graph plans are carried by the graph of `T`, so `T₁ = T = T₂` almost everywhere.
+  have hae := hT ▸ ae_snd_eq_graphPlan hTm
+  rw [Measure.ae_ennreal_smul_measure_iff (ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top),
+    ae_add_measure_iff] at hae
+  have h₁₂ : T₁ =ᵐ[μ] T₂ :=
+    ((ae_snd_eq_graphPlan_iff hT₁).1 hae.1).trans ((ae_snd_eq_graphPlan_iff hT₂).1 hae.2).symm
+  exact hA (measure_mono_null (fun x hx => hne x hx) (ae_iff.1 h₁₂))
 
 /-- **Inverse graph plans come from inverse maps.** If exchanging the coordinates of the graph
 plan of `T : X → Y` over `μ` gives the graph plan of `R : Y → X` over `ν`, then `R ∘ T = id`

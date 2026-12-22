@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.Alternating.LinearDependent
 
 /-!
 # Bilinear maps read off multilinear maps in two variables
@@ -34,12 +35,22 @@ map can likewise be read as an `AlternatingMap` on `Fin 2`, and these two readin
 
 ## Main results
 
+* `MultilinearMap.map_vecCons_add_left`, `map_vecCons_add_right`, `map_vecCons_smul_left` and
+  `map_vecCons_smul_right`: a (semilinear) multilinear map in two variables is additive and
+  semilinear in each argument of a pair `![x, y]`; `map_vecCons_sub_left`, `map_vecCons_sub_right`,
+  `map_vecCons_sum_left` and `map_vecCons_sum_right` are the consequences for differences and
+  finite sums.
+* The `AlternatingMap.map_vecCons_*` lemmas restate the multilinear ones for the coercion of an
+  alternating map, as Mathlib's `AlternatingMap.map_vecCons_add` does for the first argument.
 * `MultilinearMap.isSymm_toBilinMap`: the scalar-valued form is symmetric when `m` is unchanged by
   swapping its two arguments.
 * `MultilinearMap.isAlt_toBilinMap`: the map is alternating when `m` vanishes on a repeated
   argument; `AlternatingMap.isAlt_toBilinMap` specializes this to alternating maps.
 * `MultilinearMap.toBilinMap_injective`: the other half of "the same data" -- the bilinear map
   determines the multilinear map.
+* `LinearMap.IsAlt.eq_zero_of_not_linearIndependent`: an alternating bilinear map vanishes on a
+  linearly dependent pair when unequal scalars act differently on every nonzero value, the case of
+  two arguments of `AlternatingMap.map_linearDependent_of_smul_left_injective`.
 * `AlternatingMap.toAlternatingMap_isAlt_toBilinMap` and
   `LinearMap.IsAlt.toBilinMap_toAlternatingMap`: the two round trips between alternating maps on
   `Fin 2` and alternating bilinear maps.
@@ -48,9 +59,9 @@ map can likewise be read as an `AlternatingMap` on `Fin 2`, and these two readin
 
 Bilinearity is Mathlib's `MultilinearMap.cons_add` and `cons_smul` at the first argument and
 `MultilinearMap.snoc_add` and `snoc_smul` at the second, since `![x, y]` is both `Fin.cons x ![y]`
-and `Fin.snoc ![x] y`.  Feeding those four facts to `LinearMap.mk₂` keeps the four linearity goals
-stated in the `![·, ·]` notation, so none of them has to be massaged into the nested form a bare
-`LinearMap` constructor would present.
+and `Fin.snoc ![x] y`; the `map_vecCons_*` lemmas state them for pairs.  Feeding those four facts
+to `LinearMap.mk₂` keeps the four linearity goals stated in the `![·, ·]` notation, so none of
+them has to be massaged into the nested form a bare `LinearMap` constructor would present.
 -/
 
 public section
@@ -77,20 +88,82 @@ theorem toAlternatingMap_apply {ω : V →ₗ[R] V →ₗ[R] N} (hω : LinearMap
     (v : Fin 2 → V) : hω.toAlternatingMap v = ω (v 0) (v 1) :=
   (rfl)
 
+/-- An alternating bilinear map vanishes on a linearly dependent pair, provided unequal scalars
+act differently on every nonzero value. Over an integral domain acting on torsion-free values in an
+additive group, the latter hypothesis is `fun _ ↦ smul_left_injective R`. This is the case of two
+arguments of `AlternatingMap.map_linearDependent_of_smul_left_injective`. -/
+theorem eq_zero_of_not_linearIndependent {ω : V →ₗ[R] V →ₗ[R] N} (halt : ω.IsAlt)
+    (hN : ∀ n : N, n ≠ 0 → Function.Injective fun r : R ↦ r • n) {v w : V}
+    (hvw : ¬LinearIndependent R ![v, w]) : ω v w = 0 := by
+  simpa using halt.toAlternatingMap.map_linearDependent_of_smul_left_injective hN hvw
+
 end IsAlt
 
 end LinearMap
 
 namespace MultilinearMap
 
+section VecCons
+
+variable {S S' M P : Type*} [Semiring S] [Semiring S'] {σ : S →+* S'} [AddCommMonoid M]
+  [Module S M] [AddCommMonoid P] [Module S' P] (m : (Fin 2 → M) →ₘₛₗ[σ] P)
+
+/-- A multilinear map in two variables is additive in its first argument. -/
+theorem map_vecCons_add_left (x x' y : M) : m ![x + x', y] = m ![x, y] + m ![x', y] :=
+  m.cons_add ![y] x x'
+
+/-- A multilinear map in two variables is additive in its second argument. -/
+theorem map_vecCons_add_right (x y y' : M) : m ![x, y + y'] = m ![x, y] + m ![x, y'] := by
+  simpa using m.snoc_add ![x] y y'
+
+/-- A multilinear map in two variables is `σ`-semilinear in its first argument. -/
+theorem map_vecCons_smul_left (c : S) (x y : M) : m ![c • x, y] = σ c • m ![x, y] :=
+  m.cons_smul ![y] c x
+
+/-- A multilinear map in two variables is `σ`-semilinear in its second argument. -/
+theorem map_vecCons_smul_right (c : S) (x y : M) : m ![x, c • y] = σ c • m ![x, y] := by
+  simpa using m.snoc_smul ![x] c y
+
+/-- A multilinear map in two variables commutes with finite sums in its first argument. -/
+theorem map_vecCons_sum_left {ι : Type*} (s : Finset ι) (g : ι → M) (y : M) :
+    m ![∑ i ∈ s, g i, y] = ∑ i ∈ s, m ![g i, y] := by
+  have h := m.map_update_sum s 0 g (Fin.cons 0 ![y])
+  simp only [Fin.update_cons_zero] at h
+  -- `![a, b]` is `Fin.cons a ![b]` by definition of `Matrix.vecCons`.
+  exact h
+
+/-- A multilinear map in two variables commutes with finite sums in its second argument. -/
+theorem map_vecCons_sum_right {ι : Type*} (x : M) (s : Finset ι) (g : ι → M) :
+    m ![x, ∑ i ∈ s, g i] = ∑ i ∈ s, m ![x, g i] := by
+  have h := m.map_update_sum s (Fin.succ 0) g (Fin.cons x (Fin.cons 0 ![]))
+  simp only [← Fin.cons_update, Fin.update_cons_zero] at h
+  -- `![a, b]` is `Fin.cons a (Fin.cons b ![])` by definition of `Matrix.vecCons`.
+  exact h
+
+end VecCons
+
+section VecConsSub
+
+variable {S S' M P : Type*} [Semiring S] [Semiring S'] {σ : S →+* S'} [AddCommGroup M]
+  [Module S M] [AddCommGroup P] [Module S' P] (m : (Fin 2 → M) →ₘₛₗ[σ] P)
+
+/-- A multilinear map in two variables sends a difference in its first argument to the
+difference of the values. -/
+theorem map_vecCons_sub_left (x x' y : M) : m ![x - x', y] = m ![x, y] - m ![x', y] := by
+  rw [eq_sub_iff_add_eq, ← m.map_vecCons_add_left, sub_add_cancel]
+
+/-- A multilinear map in two variables sends a difference in its second argument to the
+difference of the values. -/
+theorem map_vecCons_sub_right (x y y' : M) : m ![x, y - y'] = m ![x, y] - m ![x, y'] := by
+  rw [eq_sub_iff_add_eq, ← m.map_vecCons_add_right, sub_add_cancel]
+
+end VecConsSub
+
 /-- The bilinear map `(x, y) ↦ m ![x, y]` of a multilinear map `m` in two variables. -/
 def toBilinMap (m : MultilinearMap (RingHom.id R) (fun _ : Fin 2 => V)
     N) : LinearMap.BilinMap R V N :=
-  LinearMap.mk₂ R (fun x y => m ![x, y])
-    (fun x x' y => m.cons_add ![y] x x')
-    (fun c x y => m.cons_smul ![y] c x)
-    (fun x y y' => by simpa using m.snoc_add ![x] y y')
-    (fun c x y => by simpa using m.snoc_smul ![x] c y)
+  LinearMap.mk₂ R (fun x y => m ![x, y]) m.map_vecCons_add_left m.map_vecCons_smul_left
+    m.map_vecCons_add_right m.map_vecCons_smul_right
 
 @[simp]
 theorem toBilinMap_apply (m : MultilinearMap (RingHom.id R) (fun _ : Fin 2 => V) N) (x y : V) :
@@ -145,3 +218,47 @@ theorem toBilinMap_toAlternatingMap {B : V →ₗ[R] V →ₗ[R] N} (hB : B.IsAl
   (rfl)
 
 end LinearMap.IsAlt
+
+namespace AlternatingMap
+
+section VecCons
+
+variable {S M P : Type*} [Semiring S] [AddCommMonoid M] [Module S M] [AddCommMonoid P]
+  [Module S P] (f : M [⋀^Fin 2]→ₗ[S] P)
+
+/-- A version of `MultilinearMap.map_vecCons_add_right` for `AlternatingMap`. -/
+theorem map_vecCons_add_right (x y y' : M) : f ![x, y + y'] = f ![x, y] + f ![x, y'] :=
+  f.toMultilinearMap.map_vecCons_add_right x y y'
+
+/-- A version of `MultilinearMap.map_vecCons_smul_right` for `AlternatingMap`. -/
+theorem map_vecCons_smul_right (c : S) (x y : M) : f ![x, c • y] = c • f ![x, y] :=
+  f.toMultilinearMap.map_vecCons_smul_right c x y
+
+/-- A version of `MultilinearMap.map_vecCons_sum_left` for `AlternatingMap`. -/
+theorem map_vecCons_sum_left {ι : Type*} (s : Finset ι) (g : ι → M) (y : M) :
+    f ![∑ i ∈ s, g i, y] = ∑ i ∈ s, f ![g i, y] :=
+  f.toMultilinearMap.map_vecCons_sum_left s g y
+
+/-- A version of `MultilinearMap.map_vecCons_sum_right` for `AlternatingMap`. -/
+theorem map_vecCons_sum_right {ι : Type*} (x : M) (s : Finset ι) (g : ι → M) :
+    f ![x, ∑ i ∈ s, g i] = ∑ i ∈ s, f ![x, g i] :=
+  f.toMultilinearMap.map_vecCons_sum_right x s g
+
+end VecCons
+
+section VecConsSub
+
+variable {S M P : Type*} [Semiring S] [AddCommGroup M] [Module S M] [AddCommGroup P]
+  [Module S P] (f : M [⋀^Fin 2]→ₗ[S] P)
+
+/-- A version of `MultilinearMap.map_vecCons_sub_left` for `AlternatingMap`. -/
+theorem map_vecCons_sub_left (x x' y : M) : f ![x - x', y] = f ![x, y] - f ![x', y] :=
+  f.toMultilinearMap.map_vecCons_sub_left x x' y
+
+/-- A version of `MultilinearMap.map_vecCons_sub_right` for `AlternatingMap`. -/
+theorem map_vecCons_sub_right (x y y' : M) : f ![x, y - y'] = f ![x, y] - f ![x, y'] :=
+  f.toMultilinearMap.map_vecCons_sub_right x y y'
+
+end VecConsSub
+
+end AlternatingMap

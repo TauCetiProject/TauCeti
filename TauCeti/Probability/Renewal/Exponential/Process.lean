@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Renewal.Exponential.Independence
 public import TauCeti.Probability.Renewal.Restart.Exponential
 public import TauCeti.Probability.Independence.Process.HasIndepIncrements
+public import TauCeti.Probability.Process.Poisson.Filtered
 import TauCeti.Probability.Independence.Filtration
 
 /-!
@@ -19,12 +20,21 @@ nondecreasing count process starting at zero with independent Poisson increments
 rate, even on a different sample space. Equality is on the product sigma-algebra of all
 nonnegative time coordinates; no path continuity assumption is needed for this equality.
 
+In the language of `TauCeti.Probability.IsFilteredPoissonProcess`, the real cast of the count
+process is a Poisson process of the same rate relative to its natural filtration
+(`isFilteredPoissonProcess_renewalCountNat_of_expMeasure`). Since the law of a Poisson process is
+determined by its rate, every natural-valued process whose real cast is a Poisson process of that
+rate, relative to any filtration, has the law of the renewal count path
+(`identDistrib_renewalCountNat_of_isFilteredPoissonProcess`).
+
 The natural-valued renewal count uses its existing value zero on explosive paths.
 
 ## References
 
 * William Feller, *An Introduction to Probability Theory and Its Applications*, vol. II,
   second edition (1971), Chapter I, §4 and Chapter XI, §1.
+* Vincent Tassion, *Applied Stochastic Processes*, lecture notes, ETH Zürich (2025),
+  Theorem 9.3.
 -/
 
 public section
@@ -65,17 +75,44 @@ theorem identDistrib_renewalCountNat_of_hasLaw_poissonMeasure
     (hmonoN : ∀ᵐ ω ∂Q, Monotone (fun t ↦ N t ω))
     (hlawN : ∀ s t, s ≤ t → HasLaw (fun ω ↦ N t ω - N s ω)
       (poissonMeasure (r * (t - s))) Q) :
+    IdentDistrib (fun ω t ↦ renewalCountNat T t ω) (fun ω t ↦ N t ω) P Q :=
+  (hasIndepIncrements_renewalCountNat_of_expMeasure hT hindep hlaw).identDistrib_nat
+    hN (measurable_renewalCountNat hT) hmN
+    (ae_renewalCountNat_zero_eq_zero_of_expMeasure (hlaw 0)) h0N
+    (ae_of_all _ (monotone_renewalCountNat T)) hmonoN fun s t hst ↦
+      (hasLaw_renewalCountNat_sub_renewalCountNat_poissonMeasure hT hindep hlaw s t).identDistrib
+        (hlawN s t hst)
+
+/-- **Exponential renewals are Poisson processes.** The count process of independent rate-`r`
+exponential waiting times, cast to the reals, is a rate-`r` Poisson process relative to its
+natural filtration. -/
+theorem isFilteredPoissonProcess_renewalCountNat_of_expMeasure
+    (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
+    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) :
+    IsFilteredPoissonProcess
+      (Filtration.natural (fun t ω ↦ (renewalCountNat T t ω : ℝ)) fun t ↦
+        ((measurable_of_countable _).comp (measurable_renewalCountNat hT t)).stronglyMeasurable)
+      r (fun t ω ↦ (renewalCountNat T t ω : ℝ)) P :=
+  HasIndepIncrements.isFilteredPoissonProcess_natural_natCast
+    (hasIndepIncrements_renewalCountNat_of_expMeasure hT hindep hlaw) _
+    (ae_renewalCountNat_zero_eq_zero_of_expMeasure (hlaw 0))
+    (fun _ _ hst ↦ ae_of_all _ fun ω ↦ monotone_renewalCountNat T ω hst)
+    fun s t _ ↦ hasLaw_renewalCountNat_sub_renewalCountNat_poissonMeasure hT hindep hlaw s t
+
+/-- **Every Poisson process with natural-number values has the law of the exponential renewal
+count.** If the real cast of a natural-valued process `N` is a rate-`r` Poisson process relative
+to some filtration, possibly on another sample space, then the paths `t ↦ N t` have the same law,
+on the product σ-algebra of all time coordinates, as the renewal count paths of independent
+rate-`r` exponential waiting times. No path regularity of `N` is assumed. -/
+theorem identDistrib_renewalCountNat_of_isFilteredPoissonProcess
+    {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {Q : Measure Ω'} {ℱ : Filtration ℝ≥0 mΩ'}
+    {N : ℝ≥0 → Ω' → ℕ} (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
+    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P)
+    (hN : IsFilteredPoissonProcess ℱ r (fun t ω ↦ (N t ω : ℝ)) Q) :
     IdentDistrib (fun ω t ↦ renewalCountNat T t ω) (fun ω t ↦ N t ω) P Q := by
-  have h0 : ∀ᵐ ω ∂P, renewalCountNat T 0 ω = 0 := by
-    have h := hasLaw_renewalCountNat_poissonMeasure hindep hlaw 0
-    simp only [mul_zero, poissonMeasure_zero] at h
-    exact h.ae_eq_of_dirac
-  apply (hasIndepIncrements_renewalCountNat_of_expMeasure hT hindep hlaw).identDistrib_nat
-    hN (measurable_renewalCountNat hT) hmN h0 h0N
-    (ae_of_all _ (monotone_renewalCountNat T)) hmonoN
-  intro s t hst
-  have h := hasLaw_renewalCountNat_sub_poissonMeasure hT hindep hlaw s (t - s)
-  rw [add_tsub_cancel_of_le hst] at h
-  exact h.identDistrib (hlawN s t hst)
+  have h := ((isFilteredPoissonProcess_renewalCountNat_of_expMeasure hT hindep hlaw).identDistrib
+    hN).comp (u := fun (f : ℝ≥0 → ℝ) t ↦ ⌊f t⌋₊)
+    (Measurable.of_eval fun t ↦ Nat.measurable_floor.comp (measurable_pi_apply t))
+  simpa only [Function.comp_def, Nat.floor_natCast] using h
 
 end TauCeti.Probability

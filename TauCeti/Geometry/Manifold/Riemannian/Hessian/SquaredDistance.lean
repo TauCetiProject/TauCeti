@@ -7,8 +7,17 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
+import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Convex
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Distortion
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Expansion
+import TauCeti.Geometry.Manifold.Riemannian.Hessian.Geodesic
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.NormSq
+import TauCeti.Geometry.Manifold.Riemannian.Hessian.Regularity
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -21,20 +30,43 @@ distance `q ↦ dist p q ^ 2` is smooth on that ball. Since the logarithm vanish
 at `p` with identity differential there, and every point is the centre of such a ball, the
 Hessian of the squared distance from any point `p` at `p` is twice the Riemannian metric.
 
+Being smooth across `p`, the Hessian of the squared distance is therefore `2 g` up to an error
+`O(d(p, q))` near `p`, uniformly in the tangent vectors. This is first proved in normal
+coordinates, where the defect is a `C¹` family of bilinear forms on the fixed space `T_p M`
+vanishing at the origin, and then transported to the manifold along `d log_p`.
+
+Hence on a small enough normal ball the Hessian of the squared distance dominates the metric.
+The second derivative bound along exponential rays gives the same estimate for nearby centres
+with a common normal radius. A finite cover gives one positive radius for all centres in a
+compact set.
+This is what makes the boundary of the small closed geodesic balls `{d(p, ·)² ≤ R²}` strictly
+convex.
+
 ## Main results
 
 * `TauCeti.Manifold.hessian_dist_sq_self`: the Hessian of the squared distance from any point at
   that point is `2 g_p`.
+* `TauCeti.Manifold.exists_abs_hessian_dist_sq_riemannianExp_sub_le`: pulled back along `exp_p`,
+  the Hessian of `d²` is twice the exponential pullback metric up to `O(‖v‖)`.
+* `TauCeti.Manifold.exists_abs_hessian_dist_sq_sub_le`: near `p`, `Hess d² = 2 g + O(d)`.
+* `TauCeti.Manifold.exists_isNormalDomain_ball_norm_sq_le_hessian_dist_sq`: every point is the
+  centre of a normal ball on which `Hess d² ≥ g`, so that `Hess d²` is positive definite there.
+* `TauCeti.Manifold.exists_isOpen_mem_norm_sq_le_hessian_dist_sq`: a common normal radius and
+  the bound `Hess d² ≥ g` for all centres and evaluation points in a neighbourhood.
+* `IsCompact.exists_pos_isNormalDomain_ball_norm_sq_le_hessian_dist_sq`: one normal radius
+  works for every centre in a compact set, with `Hess d² ≥ g` throughout each ball.
 
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, Springer, 2018, Chs. 5–6 and 11.
+* Related formalizations: <https://github.com/frenzymath/lean-eval-submissions> and
+  <https://github.com/frenzymath/PoincareConjecture>.
 -/
 
 public section
 
-open Bundle Filter Set
-open scoped ContDiff Manifold Topology
+open Bundle Filter Metric Set
+open scoped ContDiff InnerProductSpace Manifold Topology
 
 noncomputable section
 
@@ -63,9 +95,190 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
     (contDiff_norm_sq ℝ).contDiffAt.contMDiffAt.comp p hlog
   have hcrit := mvfderiv_norm_sq_comp_eq_zero_of_eq_zero (hlog.mdifferentiableAt (by simp))
     h.riemannianLog_self
-  rw [hessian_eq_criticalHessian hdist (mvfderiv_dist_sq_self p),
-    criticalHessian_congr_of_eventuallyEq heq, ← hessian_eq_criticalHessian hnorm hcrit,
-    hessian_norm_sq_comp_of_eq_zero hlog h.riemannianLog_self]
+  rw [hessian_eq_criticalHessian hdist BoundarylessManifold.isInteriorPoint
+      (mvfderiv_dist_sq_self p),
+    criticalHessian_congr_of_eventuallyEq heq,
+    ← hessian_eq_criticalHessian hnorm BoundarylessManifold.isInteriorPoint hcrit,
+    hessian_norm_sq_comp_of_eq_zero hlog BoundarylessManifold.isInteriorPoint
+      h.riemannianLog_self]
   simp only [h.mvfderiv_riemannianLog_self, ContinuousLinearMap.id_apply]
+
+/-- The Hessian of the squared distance from `p`, paired with the images of two fixed vectors under
+`d exp_p` at `v`, is a `C¹` function of `v` near the origin. -/
+private theorem contMDiffAt_hessian_dist_sq_riemannianExp (p : M) (ξ ζ : TangentSpace I p) :
+    ContMDiffAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ) 1 (fun v ↦
+      hessian I (fun x ↦ dist p x ^ 2) (riemannianExp I M p v)
+        (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v ξ)
+        (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v ζ)) 0 := by
+  obtain ⟨r₀, hr₀, hn⟩ := exists_isNormalDomain_ball (I := I) p
+  have hdom := (isOpen_expDomain (I := I) (M := M) p).mem_nhds (zero_mem_expDomain p)
+  have hP (ξ : TangentSpace I p) := ((contMDiffOn_riemannianExp (I := I) (M := M)
+    p).contMDiffOn_totalSpaceMk_mfderiv_apply (m := 1) (by simp) (isOpen_expDomain p)
+      ξ).contMDiffAt hdom
+  exact contMDiffAt_hessian_pair (n := 1) (m := ∞) (k := ∞) (by simp) (by simp)
+    isOpen_ball ((hn.contMDiffOn_dist_sq subset_rfl).of_le (by simp))
+    (by simpa using hr₀) (hP ξ) (hP ζ)
+
+/-- **The Hessian of the squared distance in normal coordinates.** Pulled back along `exp_p`, the
+Hessian of `q ↦ d(p, q)²` differs from twice the exponential pullback metric by `O(‖v‖)` near the
+origin, uniformly in the tangent vectors. -/
+theorem exists_abs_hessian_dist_sq_riemannianExp_sub_le (p : M) :
+    ∃ r > 0, ∃ C ≥ 0, ∀ v ∈ ball (0 : TangentSpace I p) r, ∀ ξ ζ : TangentSpace I p,
+      |hessian I (fun x ↦ dist p x ^ 2) (riemannianExp I M p v)
+            (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v ξ)
+            (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v ζ) -
+          2 * ⟪mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v ξ,
+            mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v ζ⟫_ℝ| ≤
+        C * ‖v‖ * ‖ξ‖ * ‖ζ‖ := by
+  -- Cache the norms on the dual and on bilinear forms of `T_p M`: nested synthesis of the norm on
+  -- bilinear forms otherwise exceeds the default instance-search limits.
+  let _ : NormedAddCommGroup (TangentSpace I p →L[ℝ] ℝ) := inferInstance
+  let _ : NormedSpace ℝ (TangentSpace I p →L[ℝ] ℝ) := inferInstance
+  let _ : NormedAddCommGroup (TangentSpace I p →L[ℝ] TangentSpace I p →L[ℝ] ℝ) := inferInstance
+  let _ : NormedSpace ℝ (TangentSpace I p →L[ℝ] TangentSpace I p →L[ℝ] ℝ) := inferInstance
+  set f : M → ℝ := fun x ↦ dist p x ^ 2
+  set L : (v : TangentSpace I p) → TangentSpace I p →L[ℝ] TangentSpace I (riemannianExp I M p v) :=
+    fun v ↦ mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v
+  -- The defect `S v (ξ, ζ) = Hess f (L v ξ, L v ζ) - 2 ⟪L v ξ, L v ζ⟫`, as a bilinear form on the
+  -- fixed space `T_p M`: the Hessian pairing `H` minus twice the exponential pullback metric.
+  let H : TangentSpace I p → TangentSpace I p →L[ℝ] TangentSpace I p →L[ℝ] ℝ := fun v ↦
+    (innerSL ℝ).bilinearComp
+      ((CovariantDerivative.leviCivitaConnection I M (mgradient I f)
+        (riemannianExp I M p v)).comp (L v)) (L v)
+  let S := fun v ↦ H v - (2 : ℝ) • riemannianExpPullbackMetric I M p v
+  -- `H` unfolds to the Hessian pairing: the Hessian is the pairing of `∇ grad f` with the metric.
+  have hH (v ξ ζ : TangentSpace I p) :
+      H v ξ ζ = hessian I f (riemannianExp I M p v) (L v ξ) (L v ζ) := by
+    simp only [H, I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply, ContinuousLinearMap.comp_apply]
+  have hP (v ξ ζ : TangentSpace I p) : riemannianExpPullbackMetric I M p v ξ ζ = ⟪L v ξ, L v ζ⟫_ℝ :=
+    riemannianExpPullbackMetric_apply p v ξ ζ
+  have hS (v ξ ζ : TangentSpace I p) : S v ξ ζ =
+      hessian I f (riemannianExp I M p v) (L v ξ) (L v ζ) - 2 * ⟪L v ξ, L v ζ⟫_ℝ := by
+    simp only [S, sub_apply, smul_apply, hH, hP, smul_eq_mul]
+  -- `S` is differentiable at the origin, where it vanishes since `Hess f_p = 2 g_p`.
+  have hSd : DifferentiableAt ℝ S 0 := by
+    have hHd : ContDiffAt ℝ 1 H 0 := contMDiffAt_iff_contDiffAt.mp <|
+      contMDiffAt_clm_apply.mpr fun ξ ↦ contMDiffAt_clm_apply.mpr fun ζ ↦ by
+        rw [funext fun v ↦ hH v ξ ζ]; exact contMDiffAt_hessian_dist_sq_riemannianExp p ξ ζ
+    exact (hHd.differentiableAt (by simp)).sub
+      ((contDiffAt_riemannianExpPullbackMetric p).differentiableAt (by simp) |>.const_smul (2 : ℝ))
+  have hS0 : S 0 = 0 := by
+    ext ξ ζ
+    have hL0 (ξ : TangentSpace I p) : L 0 ξ = ξ := mfderiv_riemannianExp_apply_zero p ξ
+    simp only [S, sub_apply, smul_apply, hH, hL0, riemannianExpPullbackMetric_zero]
+    rw [riemannianExp_zero, innerSL_apply_apply]
+    simp [f]
+  obtain ⟨C, hC0, hC⟩ := hSd.isBigO_sub.exists_nonneg
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.mp hC.bound
+  refine ⟨r, hr, C, hC0, fun v hv ξ ζ ↦ ?_⟩
+  have hSv := hball v hv
+  rw [hS0, sub_zero, sub_zero] at hSv
+  -- Restate the goal through `L`, whose domain is typed as `T_p M`, to match `hS`.
+  change |hessian I f (riemannianExp I M p v) (L v ξ) (L v ζ) - 2 * ⟪L v ξ, L v ζ⟫_ℝ| ≤ _
+  rw [← hS, ← Real.norm_eq_abs]
+  calc ‖S v ξ ζ‖ ≤ ‖S v‖ * ‖ξ‖ * ‖ζ‖ := (S v).le_opNorm₂ ξ ζ
+    _ ≤ C * ‖v‖ * ‖ξ‖ * ‖ζ‖ := by gcongr
+
+/-- **The Hessian of the squared distance near the centre.** Near `p`, the Hessian of
+`q ↦ d(p, q)²` is twice the Riemannian metric up to an error `O(d(p, q))`, uniformly in the
+tangent vectors. -/
+theorem exists_abs_hessian_dist_sq_sub_le (p : M) :
+    ∃ r > 0, ∃ C ≥ 0, ∀ q, dist p q < r → ∀ v w : TangentSpace I q,
+      |hessian I (fun x ↦ dist p x ^ 2) q v w - 2 * ⟪v, w⟫_ℝ| ≤
+        C * dist p q * ‖v‖ * ‖w‖ := by
+  obtain ⟨r₀, hr₀, hn, -, hlog⟩ :=
+    exists_isNormalDomain_ball_norm_mfderiv_bounds (I := I) p one_lt_two
+  obtain ⟨r₁, hr₁, C, hC0, hC⟩ := exists_abs_hessian_dist_sq_riemannianExp_sub_le (I := I) p
+  have hU : ball (0 : TangentSpace I p) (min r₀ r₁) ⊆ ball 0 r₀ :=
+    ball_subset_ball (min_le_left _ _)
+  refine ⟨min r₀ r₁, lt_min hr₀ hr₁, 4 * C, by positivity, fun q hq v' w' ↦ ?_⟩
+  obtain ⟨v, hv, rfl⟩ := hn.mem_image_riemannianExp_ball hU hq
+  rw [hn.dist_riemannianExp_eq_of_mem_ball hU hv]
+  -- `v'` and `w'` are the images under `d exp_p` of `ℓ v'` and `ℓ w'`, where `ℓ = d log_p` at most
+  -- doubles norms.
+  set ℓ := mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p (ball 0 r₀))
+    (riemannianExp I M p v)
+  have hexpℓ (y : TangentSpace I (riemannianExp I M p v)) :
+      mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v (ℓ y) = y :=
+    DFunLike.congr_fun (hn.mfderiv_riemannianExp_comp_mfderiv_riemannianLog (hU hv)) y
+  have hℓ (y) : ‖ℓ y‖ ≤ 2 * ‖y‖ := (hlog _ (mem_image_of_mem _ (hU hv)) y).2
+  have h := hC v (ball_subset_ball (min_le_right _ _) hv) (ℓ v') (ℓ w')
+  rw [hexpℓ, hexpℓ] at h
+  calc _ ≤ C * ‖v‖ * ‖ℓ v'‖ * ‖ℓ w'‖ := h
+    _ ≤ C * ‖v‖ * (2 * ‖v'‖) * (2 * ‖w'‖) := by gcongr <;> exact hℓ _
+    _ = _ := by ring
+
+/-- In a sufficiently small neighborhood of each point, the Hessian of squared distance from
+any center in the neighborhood dominates the metric throughout the neighborhood. The same
+normal radius works for all these centers. -/
+theorem exists_isOpen_mem_norm_sq_le_hessian_dist_sq (p₀ : M) :
+    ∃ R > 0, ∃ W : Set M, IsOpen W ∧ p₀ ∈ W ∧
+      (∀ p ∈ W, IsNormalDomain I M p (Metric.ball 0 R) ∧ W ⊆ Metric.ball p R) ∧
+      ∀ p ∈ W, ∀ q ∈ W, ∀ v : TangentSpace I q,
+        ‖v‖ ^ 2 ≤ hessian I (fun y ↦ dist p y ^ 2) q v v := by
+  obtain ⟨R, hR, W, hWo, hp₀W, hnorm, hderiv⟩ :=
+    exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (I := I) p₀
+  have hball (p : M) (hp : p ∈ W) : W ⊆ Metric.ball p R := by
+    rw [← Metric.eball_ofReal, ← (hnorm p hp).1.image_riemannianExp_ball subset_rfl]
+    exact (hnorm p hp).2
+  refine ⟨R, hR, W, hWo, hp₀W, fun p hp ↦ ⟨(hnorm p hp).1, hball p hp⟩,
+    fun p hp q hq v ↦ ?_⟩
+  have hn := (hnorm p hp).1
+  have hqR := hball p hp hq
+  have hf := (hn.contMDiffOn_dist_sq subset_rfl).contMDiffAt (Metric.isOpen_ball.mem_nhds hqR)
+  have hexp : ContinuousAt (fun t : ℝ ↦ riemannianExp I M q (t • v)) 0 :=
+    (contMDiffAt_riemannianExp_smul_zero q v).continuousAt
+  have hmem : ∀ᶠ t : ℝ in 𝓝 0, riemannianExp I M q (t • v) ∈ Metric.ball p R :=
+    hexp.eventually_mem (by simpa using Metric.isOpen_ball.mem_nhds hqR)
+  have heq : (fun t : ℝ ↦ dist p (riemannianExp I M q (t • v)) ^ 2) =ᶠ[𝓝 0]
+      fun t ↦ ‖riemannianLog I M p (Metric.ball 0 R) (riemannianExp I M q (t • v))‖ ^ 2 :=
+    hmem.mono fun _ ht ↦ congrArg (· ^ (2 : ℕ))
+      (hn.dist_eq_norm_riemannianLog_of_mem_ball subset_rfl ht)
+  have hh := deriv_deriv_comp_riemannianExp (hf.of_le (by simp)) v
+  rw [← hh]
+  have h := hderiv p hp q hq v
+  rw [← heq.iteratedDeriv_eq 2] at h
+  simpa only [iteratedDeriv_eq_iterate, Function.iterate_succ_apply', Function.iterate_zero_apply]
+    using h
+
+/-- A compact set of centers admits one positive normal radius on whose balls the Hessian of
+squared distance from each center dominates the metric. -/
+theorem _root_.IsCompact.exists_pos_isNormalDomain_ball_norm_sq_le_hessian_dist_sq
+    {K : Set M} (hK : IsCompact K) :
+    ∃ r > 0, ∀ p ∈ K, IsNormalDomain I M p (Metric.ball 0 r) ∧
+      ∀ q ∈ Metric.ball p r, ∀ v : TangentSpace I q,
+        ‖v‖ ^ 2 ≤ hessian I (fun y ↦ dist p y ^ 2) q v v := by
+  choose! R hR W hWo hpW hdom hhess using
+    exists_isOpen_mem_norm_sq_le_hessian_dist_sq (I := I) (M := M)
+  obtain ⟨t, -, hKt⟩ := hK.elim_nhds_subcover W fun p _ ↦ (hWo p).mem_nhds (hpW p)
+  rcases t.eq_empty_or_nonempty with rfl | ht
+  · exact ⟨1, one_pos, fun p hp ↦ False.elim (by simpa using hKt hp)⟩
+  have hcover : K ⊆ ⋃ a : {a // a ∈ t}, W a := by
+    intro p hp
+    obtain ⟨a, ha, hpa⟩ := mem_iUnion₂.1 (hKt hp)
+    exact mem_iUnion.2 ⟨⟨a, ha⟩, hpa⟩
+  obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric hK
+    (fun a : {a // a ∈ t} ↦ hWo a) hcover
+  set r := min δ (t.inf' ht R)
+  have hr : 0 < r := lt_min hδ ((Finset.lt_inf'_iff ht).2 fun p _ ↦ hR p)
+  refine ⟨r, hr, fun p hp ↦ ?_⟩
+  obtain ⟨a, ha⟩ := hball p hp
+  have hpW : p ∈ W a := ha (Metric.mem_ball_self hδ)
+  have hrR : r ≤ R a := (min_le_right _ _).trans (Finset.inf'_le R a.property)
+  exact ⟨(hdom a p hpW).1.ball (Metric.ball_subset_ball hrR) hr,
+    fun q hq v ↦ hhess a p hpW q (ha (Metric.ball_subset_ball (min_le_left _ _) hq)) v⟩
+
+/-- **Small geodesic balls.** Every point `p` is the centre of a normal ball of some radius
+`r > 0` on which the Hessian of the squared distance from `p` dominates the metric:
+`‖v‖² ≤ Hess d(p, ·)²(v, v)` for every tangent vector `v` at every point at distance less than `r`
+from `p`. In particular this Hessian is positive definite on the metric ball of radius `r`. -/
+theorem exists_isNormalDomain_ball_norm_sq_le_hessian_dist_sq (p : M) :
+    ∃ r > 0, IsNormalDomain I M p (Metric.ball 0 r) ∧ ∀ q, dist p q < r → ∀ v : TangentSpace I q,
+      ‖v‖ ^ 2 ≤ hessian I (fun x ↦ dist p x ^ 2) q v v := by
+  have hK : IsCompact ({p} : Set M) := isCompact_singleton
+  obtain ⟨r, hr, h⟩ := hK.exists_pos_isNormalDomain_ball_norm_sq_le_hessian_dist_sq (I := I)
+  obtain ⟨hn, hess⟩ := h p (Set.mem_singleton p)
+  exact ⟨r, hr, hn, fun q hq ↦ hess q (Metric.mem_ball'.2 hq)⟩
 
 end TauCeti.Manifold

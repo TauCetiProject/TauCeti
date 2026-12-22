@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.FiniteGroupClass
 public import TauCeti.Topology.Algebra.Group.Profinite.MaximalProP
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Pro-`C` groups and the pro-`C` completion
@@ -391,13 +392,6 @@ section Idempotence
 
 variable [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
 
-omit [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-  [TotallyDisconnectedSpace G] in
-/-- The canonical equivalence `G ⧸ ⊥ ≃* G` sends the class of an element to that element. -/
-private theorem quotientBot_mk (x : G) :
-    QuotientGroup.quotientBot (x : G ⧸ (⊥ : Subgroup G)) = x := by
-  rfl
-
 /-- A profinite group is pro-`C` exactly when its `C`-kernel is trivial. -/
 theorem proCKernel_eq_bot_iff : proCKernel C G = ⊥ ↔ IsProC C G := by
   refine ⟨fun h ↦ isProC_iff.mpr fun U ↦
@@ -429,7 +423,8 @@ theorem proCCompletion.equivOfIsProC_mk (hG : IsProC C G) (x : G) :
           ((QuotientGroup.quotientMulEquivOfEq hG.proCKernel_eq_bot).trans
             QuotientGroup.quotientBot) (QuotientGroup.mk x) := rfl
       _ = x := by
-        rw [MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk, quotientBot_mk]
+        rw [MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+          QuotientGroup.quotientBot_mk]
 
 /-- **Idempotence.** The `C`-kernel of a pro-`C` completion is trivial. -/
 theorem proCKernel_proCCompletion_eq_bot : proCKernel C (proCCompletion C G) = ⊥ :=

@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.W1p.InteriorMorrey
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Subtype
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 
@@ -27,6 +28,11 @@ At `p = ∞`, the precise representatives are uniformly bounded and locally equi
 so Arzelà–Ascoli on the compact closure gives uniform compactness. This argument does not use
 smooth density in the `W^{1,∞}` norm, which is false. This local compactness is used when
 passing to limits in interior elliptic estimates and weak-solution arguments.
+
+Compactness of the value map `W^{1,p}(Ω) → Lᵖ(Ω)` itself passes from two open sets to their union
+(`TauCeti.W1p.isCompactOperator_value_sup`), since the value on `U ∪ V` is the sum of the values
+on `U` and on `V \ U`, each extended by zero. So an open set with finitely many components, each
+with the Rellich property, has it as well.
 
 The global compactness theorem for zero-boundary functions is
 `TauCeti.W1p0.isCompactOperator_valueL`.
@@ -55,12 +61,12 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
   {Omega V : Opens E} {p : ENNReal} [Fact (1 ≤ p)]
 
 /-- Compactness of the value restriction on a bounded ambient domain, by a smooth cutoff. -/
-private theorem W1p.isCompactOperator_valueL_restrictL_of_isBounded (hp : p ≠ ∞)
+private theorem W1p.isCompactOperator_value_restrictL_of_isBounded (hp : p ≠ ∞)
     (hOmega : IsBounded (Omega : Set E))
     (hVc : IsCompact (closure (V : Set E)))
     (hVO : closure (V : Set E) ⊆ (Omega : Set E)) :
     IsCompactOperator
-      ((W1p.valueL (mu := mu) (Omega := V) (p := p)).comp
+      ((W1p.value (mu := mu) (Omega := V) (p := p)).comp
         (W1p.restrictL (SetLike.coe_subset_coe.mp (Subset.trans subset_closure hVO)))) := by
   have hV : V ≤ Omega :=
     SetLike.coe_subset_coe.mp (Subset.trans subset_closure hVO)
@@ -78,7 +84,7 @@ private theorem W1p.isCompactOperator_valueL_restrictL_of_isBounded (hp : p ≠ 
     ((W1p0.isCompactOperator_valueL hp hOmega).clm_comp res).comp_clm cutoff
   have hOne : ∀ x ∈ (V : Set E), psi x = 1 := fun x hx =>
     interior_subset (s := psi ⁻¹' {1}) (hpsiOne (subset_closure hx))
-  rw [W1p.valueL_comp_restrictL_eq_comp_cutoff hV hpsi hM (fun x _ => hpsiM x)
+  rw [W1p.value_comp_restrictL_eq_comp_cutoff hV hpsi hM (fun x _ => hpsiM x)
     (fun x _ => hgradM x) hOne cutoff cutoff_apply res
     (fun f => Lp.coeFn_LpToLpOfMeasureLeSMul (by simp) hmeasure f)]
   exact hcompact
@@ -128,9 +134,9 @@ private theorem W1p.isCompact_closure_preciseRepresentative_unitBall
       (mul_le_of_le_one_right hC.le hg) (dist_nonneg : 0 ≤ dist y x)
 
 /-- The endpoint restriction is compact by Arzelà–Ascoli on the compact closure of `V`. -/
-private theorem W1p.isCompactOperator_valueL_restrictL_top
+private theorem W1p.isCompactOperator_value_restrictL_top
     (hVc : IsCompact (closure (V : Set E))) (hVO : closure (V : Set E) ⊆ (Omega : Set E)) :
-    IsCompactOperator ((W1p.valueL (mu := mu) (Omega := V) (p := ∞)).comp
+    IsCompactOperator ((W1p.value (mu := mu) (Omega := V) (p := ∞)).comp
       (W1p.restrictL (SetLike.coe_subset_coe.mp (subset_closure.trans hVO)))) := by
   have hVΩ : V ≤ Omega := SetLike.coe_subset_coe.mp (subset_closure.trans hVO)
   let K := closure (V : Set E)
@@ -153,7 +159,7 @@ private theorem W1p.isCompactOperator_valueL_restrictL_top
   rintro _ ⟨u, hu, rfl⟩
   refine ⟨f u, subset_closure ⟨u, hu, rfl⟩, ?_⟩
   apply e.injective
-  rw [ContinuousLinearMap.comp_apply, W1p.valueL_apply]
+  rw [ContinuousLinearMap.comp_apply]
   dsimp only [S]
   rw [LinearIsometryEquiv.apply_symm_apply]
   -- Move to the subtype measure, where continuous functions map directly into `Lp`.
@@ -172,17 +178,17 @@ private theorem W1p.isCompactOperator_valueL_restrictL_top
 /-- **Local Rellich--Kondrachov compactness.** If `V` has compact closure contained in `Ω` and
 `1 ≤ p ≤ ∞`, restriction of values from `W^{1,p}(Ω)` to `Lᵖ(V)` is compact. Neither the
 boundedness nor the boundary regularity of `Ω` is required. -/
-theorem W1p.isCompactOperator_valueL_restrictL
+theorem W1p.isCompactOperator_value_restrictL
     (hVc : IsCompact (closure (V : Set E)))
     (hVO : closure (V : Set E) ⊆ (Omega : Set E)) :
     IsCompactOperator
-      ((W1p.valueL (mu := mu) (Omega := V) (p := p)).comp
+      ((W1p.value (mu := mu) (Omega := V) (p := p)).comp
         (W1p.restrictL (SetLike.coe_subset_coe.mp (Subset.trans subset_closure hVO)))) := by
   have hV : V ≤ Omega :=
     SetLike.coe_subset_coe.mp (Subset.trans subset_closure hVO)
   by_cases hp : p = ∞
   · subst p
-    exact W1p.isCompactOperator_valueL_restrictL_top hVc hVO
+    exact W1p.isCompactOperator_value_restrictL_top hVc hVO
   obtain ⟨R, hR⟩ := hVc.isBounded.subset_ball (0 : E)
   let U : Opens E := Omega ⊓ ⟨Metric.ball (0 : E) R, Metric.isOpen_ball⟩
   have hU : U ≤ Omega := inf_le_left
@@ -192,10 +198,10 @@ theorem W1p.isCompactOperator_valueL_restrictL
   have hVU : V ≤ U := SetLike.coe_subset_coe.mp (Subset.trans subset_closure hUc)
   have hUbdd : IsBounded (U : Set E) :=
     (Metric.isBounded_ball (x := (0 : E)) (r := R)).subset (fun x hx => hx.2)
-  have hcompact := W1p.isCompactOperator_valueL_restrictL_of_isBounded
+  have hcompact := W1p.isCompactOperator_value_restrictL_of_isBounded
     (mu := mu) (Omega := U) (V := V) hp hUbdd hVc hUc
-  have heq : (W1p.valueL (mu := mu) (Omega := V) (p := p)).comp (W1p.restrictL hV) =
-      ((W1p.valueL (mu := mu) (Omega := V) (p := p)).comp
+  have heq : (W1p.value (mu := mu) (Omega := V) (p := p)).comp (W1p.restrictL hV) =
+      ((W1p.value (mu := mu) (Omega := V) (p := p)).comp
         (W1p.restrictL hVU)).comp (W1p.restrictL hU) := by
     ext u
     have hr : W1p.restrictL hV u =
@@ -204,6 +210,60 @@ theorem W1p.isCompactOperator_valueL_restrictL
     simp only [ContinuousLinearMap.comp_apply, hr, Filter.EventuallyEq.rfl]
   rw [heq]
   exact hcompact.comp_clm (W1p.restrictL hU)
+
+/-- **Rellich compactness on a union of two open sets.** If the value maps `W^{1,p}(U) → Lᵖ(U)`
+and `W^{1,p}(V) → Lᵖ(V)` are compact, so is the value map `W^{1,p}(U ∪ V) → Lᵖ(U ∪ V)`, with no
+condition on how `U` and `V` meet. For instance, a union of finitely many bounded open intervals
+has the Rellich property. -/
+theorem W1p.isCompactOperator_value_sup {U : Opens E}
+    (hU : IsCompactOperator (W1p.value (mu := mu) (Omega := U) (p := p)))
+    (hV : IsCompactOperator (W1p.value (mu := mu) (Omega := V) (p := p))) :
+    IsCompactOperator (W1p.value (mu := mu) (Omega := U ⊔ V) (p := p)) := by
+  have hUm : MeasurableSet (U : Set E) := U.isOpen.measurableSet
+  have hDm : MeasurableSet ((V : Set E) \ U) := V.isOpen.measurableSet.diff hUm
+  have hUs : (U : Set E) ⊆ (U ⊔ V : Opens E) := SetLike.coe_subset_coe.2 le_sup_left
+  have hDs : (V : Set E) \ U ⊆ (U ⊔ V : Opens E) :=
+    sdiff_subset.trans (SetLike.coe_subset_coe.2 le_sup_right)
+  -- The value of `u` is the sum of two compact pieces, its restriction to `U` and its restriction
+  -- to `V \ U`, each extended by zero.
+  -- The value on `U`, extended by zero.
+  let A : W1p mu (U ⊔ V) p →L[ℝ] Lp ℝ p (mu.restrict (U ⊔ V : Opens E)) :=
+    ((extendByZeroLpₗᵢ ℝ mu hUm.nullMeasurableSet hUs).toContinuousLinearMap.comp
+      W1p.value).comp (W1p.restrictL le_sup_left)
+  -- The value on `V`, cut down to `V \ U` and extended by zero.
+  let B : W1p mu (U ⊔ V) p →L[ℝ] Lp ℝ p (mu.restrict (U ⊔ V : Opens E)) :=
+    (((extendByZeroLpₗᵢ ℝ mu hDm.nullMeasurableSet hDs).toContinuousLinearMap.comp
+      (Lp.restrictOfSubsetL sdiff_subset)).comp W1p.value).comp (W1p.restrictL le_sup_right)
+  have hA : IsCompactOperator A := (hU.comp_clm _).clm_comp _
+  have hB : IsCompactOperator B := (hV.comp_clm (W1p.restrictL le_sup_right)).clm_comp
+    ((extendByZeroLpₗᵢ ℝ mu hDm.nullMeasurableSet hDs).toContinuousLinearMap.comp
+      (Lp.restrictOfSubsetL sdiff_subset))
+  have heq : ⇑(W1p.value (mu := mu) (Omega := U ⊔ V) (p := p)) = ⇑A + ⇑B := by
+    funext u
+    refine Lp.ext ?_
+    have hAu := coeFn_extendByZeroLpₗᵢ ℝ hUm.nullMeasurableSet hUs
+      (W1p.value (W1p.restrictL le_sup_left u))
+    have hBu := coeFn_extendByZeroLpₗᵢ ℝ hDm.nullMeasurableSet hDs
+      (Lp.restrictOfSubsetL sdiff_subset (W1p.value (W1p.restrictL le_sup_right u)))
+    have hUu := (ae_restrict_iff' hUm).1 (W1p.value_restrictL_ae le_sup_left u)
+    have hVu := (ae_restrict_iff' V.isOpen.measurableSet).1
+      (W1p.value_restrictL_ae le_sup_right u)
+    have hDu := (ae_restrict_iff' hDm).1 (Lp.coeFn_restrictOfSubsetL sdiff_subset
+      (W1p.value (W1p.restrictL le_sup_right u)))
+    filter_upwards [Lp.coeFn_add (A u) (B u), hAu, hBu, ae_restrict_of_ae hUu,
+      ae_restrict_of_ae hVu, ae_restrict_of_ae hDu,
+      ae_restrict_mem (U ⊔ V).isOpen.measurableSet] with x hadd hA' hB' hU' hV' hD' hx
+    rw [Pi.add_apply, hadd, Pi.add_apply]
+    simp only [A, B, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap]
+    rw [hA', hB']
+    by_cases hxU : x ∈ (U : Set E)
+    · have hxD : x ∉ (V : Set E) \ U := fun h => h.2 hxU
+      rw [indicator_of_mem hxU, indicator_of_notMem hxD, hU' hxU, add_zero]
+    · have hxV : x ∈ (V : Set E) := (Opens.mem_sup.1 hx).resolve_left hxU
+      have hxD : x ∈ (V : Set E) \ U := ⟨hxV, hxU⟩
+      rw [indicator_of_notMem hxU, indicator_of_mem hxD, hD' hxD, hV' hxV, zero_add]
+  rw [heq]
+  exact hA.add hB
 
 end TauCeti
 

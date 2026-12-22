@@ -153,12 +153,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 support of the function. -/
 theorem tsupport_vectorFieldDerivation_apply_subset
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (f : C^∞⟮I, M; 𝕜⟯) :
-    tsupport (vectorFieldDerivation X f) ⊆ tsupport f := by
-  refine closure_minimal (fun x hx ↦ ?_) (isClosed_tsupport _)
-  by_contra h
-  have hf : (f : M → 𝕜) =ᶠ[𝓝 x] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 h
-  simp [Function.mem_support, ContMDiffSection.vectorFieldDerivation_apply_apply, hf.mvfderiv_eq,
-    mvfderiv_const] at hx
+    tsupport (vectorFieldDerivation X f) ⊆ tsupport f :=
+  tsupport_mvfderiv_apply_subset f (X ·)
 
 end VectorFieldDerivation
 
@@ -179,6 +175,11 @@ def lineDerivation (v : E) : Derivation 𝕜 C^∞⟮𝓘(𝕜, E), E; 𝕜⟯ C
 theorem lineDerivation_apply_apply (v : E) (f : C^∞⟮𝓘(𝕜, E), E; 𝕜⟯) (x : E) :
     lineDerivation 𝕜 v f x = fderiv 𝕜 f x v :=
   (ContMDiffSection.vectorFieldDerivation_apply_apply _ f x).trans (mvfderiv_eq_fderiv_apply f x v)
+
+/-- On the scalar field, differentiation in the direction `1` is the derivative `deriv`. -/
+theorem lineDerivation_one_apply_eq_deriv (f : C^∞⟮𝓘(𝕜), 𝕜; 𝕜⟯) (x : 𝕜) :
+    lineDerivation 𝕜 (1 : 𝕜) f x = deriv f x := by
+  rw [lineDerivation_apply_apply, fderiv_apply_one_eq_deriv]
 
 /-- The support of a directional derivative lies in the support of the function. -/
 theorem tsupport_lineDerivation_apply_subset (v : E) (f : C^∞⟮𝓘(𝕜, E), E; 𝕜⟯) :
@@ -256,7 +257,8 @@ theorem mvfderiv_vectorField (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I
 theorem mfderiv_vectorField (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯)
     (f : C^∞⟮I, M; ℝ⟯) (x : M) :
     mfderiv I 𝓘(ℝ, ℝ) f x (δ.vectorField x) = δ f x := by
-  rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_vectorField]
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, mvfderiv_vectorField]
+  exact NormedSpace.fromTangentSpace_symm_apply _ _
 
 /-- The value of the vector field of a derivation at `x` is the unique tangent vector along which
 every smooth function is differentiated by the derivation at `x`. -/
@@ -280,6 +282,18 @@ theorem vectorField_zero (x : M) :
 theorem vectorField_add (δ₁ δ₂ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (x : M) :
     (δ₁ + δ₂).vectorField x = δ₁.vectorField x + δ₂.vectorField x := by
   simp only [vectorField, map_add]
+
+/-- The vector field of the negative of a derivation is the negative of its vector field. -/
+@[simp]
+theorem vectorField_neg (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (x : M) :
+    (-δ).vectorField x = -δ.vectorField x := by
+  simp only [vectorField, map_neg]
+
+/-- The vector field of a difference of derivations is the difference of their vector fields. -/
+@[simp]
+theorem vectorField_sub (δ₁ δ₂ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (x : M) :
+    (δ₁ - δ₂).vectorField x = δ₁.vectorField x - δ₂.vectorField x := by
+  simp only [vectorField, map_sub]
 
 /-- The vector field of a real multiple of a derivation is the same multiple of its vector field. -/
 @[simp]
@@ -320,7 +334,7 @@ theorem contMDiff_vectorField (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮
     rw [mvfderiv_comp y (φ i).mdifferentiableAt hFd, ContinuousLinearMap.comp_apply,
       mvfderiv_eq_fderiv, (φ i).fderiv]
     rw [ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-      mvfderiv_apply_eq_mfderiv_apply, ContinuousLinearEquiv.coe_coe,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ContinuousLinearEquiv.coe_coe,
       NormedSpace.fromTangentSpace_apply]
   have htriv : (trivializationAt E (TangentSpace I) x₀ (T% δ.vectorField y)).2 =
       mvfderiv I (extChartAt I x₀) y (δ.vectorField y) := by
@@ -328,7 +342,7 @@ theorem contMDiff_vectorField (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮
       (trivializationAt E (TangentSpace I) x₀) (b := y) (by simpa using hy)
       (δ.vectorField y)
     rw [TangentBundle.continuousLinearMapAt_trivializationAt hy] at h
-    rw [mvfderiv_apply_eq_mfderiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact h.symm
   rw [htriv]
   conv_lhs => rw [← b.sum_repr (mvfderiv I (extChartAt I x₀) y (δ.vectorField y))]

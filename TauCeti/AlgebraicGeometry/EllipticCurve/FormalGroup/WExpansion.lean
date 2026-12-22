@@ -252,6 +252,14 @@ theorem formalW_eq_X_pow_mul_formalU : formalW W = PowerSeries.X ^ 3 * formalU W
   · rw [coeff_formalU, formalUCoeff_apply, Nat.sub_add_cancel h]
   · exact formalWCoeff_eq_zero_of_lt W (by omega)
 
+/-- The `w`-expansion is nonzero over any nontrivial ring, since its `z ^ 3` coefficient is `1`. -/
+@[simp]
+theorem formalW_ne_zero [Nontrivial R] : formalW W ≠ 0 := by
+  intro h
+  have h3 := congrArg (PowerSeries.coeff 3) h
+  rw [coeff_formalW, formalWCoeff_three, map_zero] at h3
+  exact one_ne_zero h3
+
 /-! ### The `w`-equation -/
 
 /-- The right-hand side of the `w`-equation, with the parameter series `q` in place of `z` and
@@ -625,6 +633,13 @@ theorem map_formalW : formalW (W.map φ) = PowerSeries.map φ (formalW W) := by
       PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_formalW, map_zero]
   · conv_lhs => rw [formalW_wEquation W]
     rw [← map_wEquationRHS W φ, PowerSeries.map_X]
+
+/-- **The series `u(z) = w(z) / z³` commutes with base change.** -/
+@[simp]
+theorem map_formalU : formalU (W.map φ) = PowerSeries.map φ (formalU W) := by
+  have h := map_formalW W φ
+  rw [formalW_eq_X_pow_mul_formalU, formalW_eq_X_pow_mul_formalU] at h
+  exact PowerSeries.X_pow_mul_cancel (k := 3) (by simpa using h)
 
 end BaseChange
 

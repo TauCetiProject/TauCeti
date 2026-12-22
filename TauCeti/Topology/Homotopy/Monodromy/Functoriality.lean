@@ -215,9 +215,9 @@ homeomorphism to the fibre over `x`. -/
 noncomputable def monodromyNatIso
     (hp : _root_.IsCoveringMap p) (hq : _root_.IsCoveringMap q)
     (h : E ≃ₜ F) (hh : q ∘ h = p) : hp.monodromyFunctor ≅ hq.monodromyFunctor where
-  hom := IsCoveringMap.monodromyNatTrans hp hq (h : C(E, F)) hh
-  inv := IsCoveringMap.monodromyNatTrans hq hp (h.symm : C(F, E)) ((Equiv.comp_symm_eq h.toEquiv q
-      p).2 hh.symm)
+  hom := IsCoveringMap.monodromyNatTrans hp hq h.toContinuousMap hh
+  inv := IsCoveringMap.monodromyNatTrans hq hp h.symm.toContinuousMap
+    ((Equiv.comp_symm_eq h.toEquiv q p).2 hh.symm)
   hom_inv_id := by
     ext x e
     have hs : p ∘ ⇑h.symm = q := (Equiv.comp_symm_eq h.toEquiv q p).2 hh.symm
@@ -235,7 +235,7 @@ transformation induced by the homeomorphism. -/
 theorem monodromyNatIso_hom (hp : _root_.IsCoveringMap p)
     (hq : _root_.IsCoveringMap q) (h : E ≃ₜ F) (hh : q ∘ h = p) :
     (IsCoveringMap.monodromyNatIso hp hq h hh).hom =
-      IsCoveringMap.monodromyNatTrans hp hq (h : C(E, F)) hh :=
+      IsCoveringMap.monodromyNatTrans hp hq h.toContinuousMap hh :=
   (rfl)
 
 /-- The inverse natural transformation of the monodromy isomorphism is induced by the inverse
@@ -244,7 +244,7 @@ homeomorphism. -/
 theorem monodromyNatIso_inv (hp : _root_.IsCoveringMap p)
     (hq : _root_.IsCoveringMap q) (h : E ≃ₜ F) (hh : q ∘ h = p) :
     (IsCoveringMap.monodromyNatIso hp hq h hh).inv =
-      IsCoveringMap.monodromyNatTrans hq hp (h.symm : C(F, E))
+      IsCoveringMap.monodromyNatTrans hq hp h.symm.toContinuousMap
         ((Equiv.comp_symm_eq h.toEquiv q p).2 hh.symm) :=
   (rfl)
 
@@ -261,15 +261,16 @@ theorem compFiberEquiv_monodromy
     (h : X ≃ₜ Y) {x y : Y} (a : Path.Homotopic.Quotient x y)
     (e : (h ∘ p) ⁻¹' {x}) :
     Equiv.compFiberEquiv (p := p) h.toEquiv y ((hp.homeomorph_comp h).monodromy a e) =
-      hp.monodromy (a.map (h.symm : C(Y, X)))
+      hp.monodromy (a.map h.symm.toContinuousMap)
         (Equiv.compFiberEquiv (p := p) h.toEquiv x e) := by
   obtain ⟨γ⟩ := a
   apply Subtype.ext
   rw [Equiv.compFiberEquiv_apply_coe]
   set ex := Equiv.compFiberEquiv (p := p) h.toEquiv x e
   have hex : (ex : E) = e := Equiv.compFiberEquiv_apply_coe h.toEquiv x e
-  let Γ : C(I, E) := hp.liftPath (γ.map h.symm.continuous) ex (by simpa using ex.property.symm)
-  have hΓ : Γ = (hp.homeomorph_comp h).liftPath γ e (by
+  let Γ : C(I, E) := hp.liftPath (γ.map h.symm.continuous).toContinuousMap ex
+    (by simpa using ex.property.symm)
+  have hΓ : Γ = (hp.homeomorph_comp h).liftPath γ.toContinuousMap e (by
       simpa using e.property.symm) := by
     refine ((hp.homeomorph_comp h).eq_liftPath_iff' (γ_0 := by
       simpa using e.property.symm)).2 ⟨?_, ?_⟩
@@ -277,9 +278,9 @@ theorem compFiberEquiv_monodromy
       -- Expose the composite projection so the lift equation for `Γ` can be applied pointwise.
       change h (p (Γ t)) = γ t
       have hΓt : p (Γ t) = h.symm (γ t) :=
-        congrFun (hp.liftPath_lifts (γ.map h.symm.continuous) ex _) t
+        congrFun (hp.liftPath_lifts (γ.map h.symm.continuous).toContinuousMap ex _) t
       rw [hΓt, h.apply_symm_apply]
-    · exact (hp.liftPath_zero (γ.map h.symm.continuous) ex _).trans hex
+    · exact (hp.liftPath_zero (γ.map h.symm.continuous).toContinuousMap ex _).trans hex
   exact congrArg (fun q : C(I, E) ↦ q 1) hΓ.symm
 
 /-- **Changing the base of a covering map by a homeomorphism transports monodromy along the
@@ -288,7 +289,7 @@ noncomputable def monodromyHomeomorphCompNatIso
     (hp : _root_.IsCoveringMap p)
     (h : X ≃ₜ Y) :
     (hp.homeomorph_comp h).monodromyFunctor ≅
-      FundamentalGroupoid.map (h.symm : C(Y, X)) ⋙ hp.monodromyFunctor :=
+      FundamentalGroupoid.map h.symm.toContinuousMap ⋙ hp.monodromyFunctor :=
   NatIso.ofComponents
     (fun y ↦ (Equiv.compFiberEquiv (p := p) h.toEquiv y.as).toIso)
     (by
@@ -324,9 +325,10 @@ theorem coe_monodromy_map (hp : _root_.IsCoveringMap p)
     (he : g e = e') :
     (hq.monodromy (a.map f) e' : F) = g (hp.monodromy a e) := by
   induction a using Path.Homotopic.Quotient.ind with | mk γ => ?_
-  have hΓ := hp.liftPath_lifts γ e (γ.source.trans e.property.symm)
+  have hΓ := hp.liftPath_lifts γ.toContinuousMap e (γ.source.trans e.property.symm)
   rw [← Path.Homotopic.Quotient.mk_map,
-    hq.monodromy_eq_apply_one (Γ := g.comp (hp.liftPath γ e (γ.source.trans e.property.symm))) ?_
+    hq.monodromy_eq_apply_one
+      (Γ := g.comp (hp.liftPath γ.toContinuousMap e (γ.source.trans e.property.symm))) ?_
       (by simpa [hp.liftPath_zero] using he),
     hp.monodromy_eq_apply_one hΓ (hp.liftPath_zero ..), ContinuousMap.comp_apply]
   funext t

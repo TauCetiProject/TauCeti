@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.Algebra.Order.Monoid.Submonoid
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import TauCeti.Algebra.Order.Group.DimensionGroup.Basic
+public import TauCeti.Algebra.Order.Group.DimensionGroup.OrderUnit
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Group.Submonoid.BigOperators
 import Mathlib.Algebra.Group.Submonoid.Membership
@@ -38,8 +39,9 @@ while the scale of a stable algebra is its whole positive cone (`isScale_Ici`).
 * `TauCeti.IsScale.of_forall_exists_le`: conversely, under Riesz interpolation, domination of
   the positive cone by sums of elements of `S` is enough for generation.
 * `TauCeti.isScale_Ici`: the positive cone is a scale.
-* `TauCeti.isScale_Icc_iff`: under Riesz interpolation, `[0, u]` is a scale exactly when `u` is
-  a positive element dominating every positive element up to a multiple, an order unit.
+* `TauCeti.isScale_Icc_iff` and `TauCeti.isScale_Icc_iff_isNatOrderUnit`: under Riesz
+  interpolation, `[0, u]` is a scale exactly when `u` is a positive element dominating every
+  positive element up to a multiple (an order unit when `G` is directed).
 * `TauCeti.isScale_singleton_zero_iff`: `{0}` is a scale exactly when the positive cone is
   trivial.
 * `TauCeti.IsScale.pi`: scales of finitely many groups give a scale of their product.
@@ -155,15 +157,7 @@ theorem of_forall_exists_le [AddCommGroup G] [Preorder G] [IsOrderedAddMonoid G]
   mem_of_nonneg_of_le := hher
   mem_closure_of_nonneg g hg := by
     obtain ⟨x, hx, hgx⟩ := hdom hg
-    have hcl : AddSubmonoid.closure S ≤ AddSubmonoid.nonneg G :=
-      AddSubmonoid.closure_le.2 fun _ hs ↦ AddSubmonoid.mem_nonneg.2 (hnonneg hs)
-    induction hx using AddSubmonoid.closure_induction generalizing g with
-    | mem s hs => exact AddSubmonoid.subset_closure (hher hg hgx hs)
-    | zero => exact AddSubmonoid.subset_closure (hher hg hgx h0)
-    | add x y hx hy ihx ihy =>
-      obtain ⟨g₁, g₂, hg₁, hg₁x, hg₂, hg₂y, rfl⟩ := h.exists_decomposition
-        (AddSubmonoid.mem_nonneg.1 (hcl hx)) (AddSubmonoid.mem_nonneg.1 (hcl hy)) hg hgx
-      exact add_mem (ihx _ hg₁ hg₁x) (ihy _ hg₂ hg₂y)
+    exact h.mem_addSubmonoidClosure_of_nonneg_of_le_of_zero_mem h0 hnonneg hher hg hgx hx
 
 /-- Scales of finitely many ordered additive monoids give a scale of their product, ordered
 componentwise. -/
@@ -218,6 +212,18 @@ theorem isScale_Icc_iff [AddCommGroup G] [Preorder G] [IsOrderedAddMonoid G]
     (fun _ _ hg hgs hs ↦ ⟨hg, hgs.trans hs.2⟩) fun g hg ↦ ?_
   obtain ⟨n, hn⟩ := hdom hg
   exact ⟨n • u, nsmul_mem (AddSubmonoid.subset_closure (Set.right_mem_Icc.2 hu)) n, hn⟩
+
+/-- In an interpolation group, `[0, u]` is a scale for every order unit `u`. -/
+theorem IsNatOrderUnit.isScale_Icc {G : Type*} [AddCommGroup G] [Preorder G]
+    [IsOrderedAddMonoid G] (h : HasRieszInterpolation G) {u : G} (hu : IsNatOrderUnit u) :
+    IsScale (Set.Icc 0 u) :=
+  (isScale_Icc_iff h).2 ⟨hu.nonneg, fun _ _ ↦ hu.exists_le_nsmul _⟩
+
+/-- In a directed interpolation group, `[0, u]` is a scale iff `u` is an order unit. -/
+theorem isScale_Icc_iff_isNatOrderUnit {G : Type*} [AddCommGroup G] [Preorder G]
+    [IsOrderedAddMonoid G] (h : HasRieszInterpolation G) [IsDirectedOrder G] {u : G} :
+    IsScale (Set.Icc 0 u) ↔ IsNatOrderUnit u :=
+  (isScale_Icc_iff h).trans isNatOrderUnit_iff_forall_nonneg_exists_le_nsmul.symm
 
 /-- `{0}` is a scale exactly when the positive cone is trivial. -/
 theorem isScale_singleton_zero_iff [AddMonoid G] [Preorder G] :

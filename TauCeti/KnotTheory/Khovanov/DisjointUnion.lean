@@ -151,7 +151,7 @@ theorem fiberwiseSplit_sum_map [DecidableEq σ'] [DecidableEq τ']
         (TensorProduct.map (fiberwiseSplit f) (fiberwiseSplit g)) := by
   refine TensorProduct.ext (LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_)
   simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, TensorProduct.map_tmul]
+    LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul]
   apply (circleDuality R (σ ⊕ τ)).injective
   apply LinearMap.ext
   intro z
@@ -245,8 +245,8 @@ the other circles, and kills the others. -/
 theorem deleteCircle_circleBasis [Finite σ] (b : Bool) (l : σ ⊕ Unit → Bool) :
     deleteCircle R b (circleBasis R (σ ⊕ Unit) l) =
       if l (.inr ()) = b then circleBasis R σ (l ∘ Sum.inl) else 0 := by
-  have hb : (l ∘ Sum.inr = fun _ ↦ b) ↔ l (.inr ()) = b :=
-    ⟨fun h ↦ congrFun h (), fun h ↦ funext fun _ ↦ h⟩
+  have hb : ((fun _ ↦ b) = l ∘ Sum.inr) ↔ l (.inr ()) = b :=
+    ⟨fun h ↦ (congrFun h ()).symm, fun h ↦ funext fun _ ↦ h.symm⟩
   conv_lhs => rw [← Sum.elim_comp_inl_inr l, ← tmulEquiv_circleBasis, deleteCircle_tmulEquiv,
     Module.Basis.repr_self, Finsupp.single_apply]
   simp only [hb, ite_smul, one_smul, zero_smul]
@@ -259,7 +259,7 @@ theorem deleteCircle_insertCircle (b b' : Bool) (x : CircleTensor R σ) :
   rw [insertCircle_apply, deleteCircle_tmulEquiv, Module.Basis.repr_self, Finsupp.single_apply]
   by_cases h : b' = b
   · simp [h]
-  · have h' : (fun _ : Unit ↦ b') ≠ fun _ ↦ b := fun e ↦ h (congrFun e ())
+  · have h' : (fun _ : Unit ↦ b) ≠ fun _ ↦ b' := fun e ↦ h (congrFun e ()).symm
     simp [h, h']
 
 /-- A circle tensor on the single circle `()` is the combination of its two labellings. -/
@@ -292,8 +292,8 @@ theorem circleBasis_repr_insertCircle [Finite σ] (b : Bool) (x : CircleTensor R
     (l : σ ⊕ Unit → Bool) :
     (circleBasis R (σ ⊕ Unit)).repr (insertCircle R b x) l =
       if l (.inr ()) = b then (circleBasis R σ).repr x (l ∘ Sum.inl) else 0 := by
-  have hb : ((fun _ ↦ b) = l ∘ Sum.inr) ↔ l (.inr ()) = b :=
-    ⟨fun h ↦ (congrFun h ()).symm, fun h ↦ funext fun _ ↦ h.symm⟩
+  have hb : (l ∘ Sum.inr = fun _ ↦ b) ↔ l (.inr ()) = b :=
+    ⟨fun h ↦ congrFun h (), fun h ↦ funext fun _ ↦ h⟩
   rw [insertCircle_apply, circleBasis_repr_tmulEquiv, Module.Basis.repr_self, Finsupp.single_apply]
   simp only [hb, mul_ite, mul_one, mul_zero]
 
@@ -307,9 +307,9 @@ theorem circleBasis_repr_deleteCircle [Finite σ] (b : Bool) (z : CircleTensor R
   obtain ⟨w, rfl⟩ := (tmulEquiv R R[ε]).surjective z
   induction w using TensorProduct.inductionOn with
   | tmul x y =>
-    rw [deleteCircle_tmulEquiv, circleBasis_repr_tmulEquiv, map_smul, Finsupp.smul_apply,
+    rw [deleteCircle_tmulEquiv, circleBasis_repr_tmulEquiv, map_smul, smul_apply,
       smul_eq_mul, Sum.elim_comp_inl, Sum.elim_comp_inr, mul_comm]
-  | add w w' hw hw' => simp only [map_add, Finsupp.add_apply, hw, hw']
+  | add w w' hw hw' => simp only [map_add, add_apply, hw, hw']
 
 section X
 
@@ -353,7 +353,7 @@ theorem deleteCircle_circleX_inr (b : Bool) (z : CircleTensor R (σ ⊕ Unit)) :
       simp
     conv_lhs => rw [← circleBasis_repr_unit_smul_add R y]
     simp only [map_add, map_smul, circleX_circleBasis, Bool.false_eq_true, ite_false, ite_true,
-      smul_zero, add_zero, hu, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply]
+      smul_zero, add_zero, hu, Module.Basis.repr_self, smul_apply, Finsupp.single_apply]
     cases b <;> simp [funext_iff]
   | add w w' hw hw' => cases b <;> simp_all
 
@@ -395,6 +395,34 @@ theorem deleteCircle_true [Fintype σ] [DecidableEq σ] :
   rw [circleDuality_fiberwiseSplit, circleDuality_deleteCircle, Bool.not_true, insertCircle_false,
     AlgHom.toLinearMap_apply]
 
+variable {R} {ρ τ σ' : Type*}
+
+/-- A birth labelled `1`, reindexings and a merge compose to the merge along the composite of
+the circle maps. -/
+theorem reindex_fiberwiseMul_reindex_insertCircle [Fintype σ] [Fintype ρ] [Finite τ]
+    [DecidableEq τ] [DecidableEq σ'] (b : σ ⊕ Unit ≃ ρ) (g : ρ → τ) (a : τ ≃ σ')
+    (x : CircleTensor R σ) :
+    reindex R (fun _ ↦ R[ε]) a (fiberwiseMul (A := fun _ ↦ R[ε]) g
+      (reindex R (fun _ ↦ R[ε]) b (insertCircle R false x))) =
+      fiberwiseMul (A := fun _ ↦ R[ε]) (a ∘ g ∘ b ∘ Sum.inl) x := by
+  classical
+  have := Fintype.ofFinite τ
+  rw [insertCircle_false, AlgHom.toLinearMap_apply,
+    ← fiberwiseMul_equiv_apply, ← fiberwiseMul_equiv_apply]
+  simp only [← AlgHom.comp_apply, fiberwiseMul_comp]
+
+/-- Reindexings, a split and a death of the label `X` compose to the split along the composite of
+the circle maps. -/
+theorem deleteCircle_reindex_fiberwiseSplit_reindex [Fintype σ] [Fintype ρ] [Fintype τ]
+    [DecidableEq τ] [Fintype σ'] [DecidableEq σ'] (a : τ ≃ σ') (g : ρ → τ) (b : σ ⊕ Unit ≃ ρ)
+    (x : CircleTensor R σ') :
+    deleteCircle R true (reindex R (fun _ ↦ R[ε]) b.symm
+      (fiberwiseSplit g (reindex R (fun _ ↦ R[ε]) a.symm x))) =
+      fiberwiseSplit (a ∘ g ∘ b ∘ Sum.inl) x := by
+  classical
+  rw [deleteCircle_true, ← fiberwiseSplit_equiv_apply, ← fiberwiseSplit_equiv_apply]
+  simp only [← LinearMap.comp_apply, fiberwiseSplit_comp, Function.comp_assoc]
+
 end Semiring
 
 section Grading
@@ -414,7 +442,8 @@ theorem isHomogeneous_insertCircle (b : Bool) :
     convert circleBasis_mem_circleQuantumGrading_piece (R := R) fun _ : Unit ↦ b using 2
     simp [labelingQuantumDegree_def]
   rw [insertCircle_apply]
-  simpa only [add_zero, LinearEquiv.coe_coe] using (isHomogeneous_tmulEquiv R σ Unit).map_mem
+  simpa only [add_zero,
+      LinearEquiv.coe_toLinearMap] using (isHomogeneous_tmulEquiv R σ Unit).map_mem
     (InternalGrading.tmul_mem_tensorProduct _ _ hx hb)
 
 /-- Deleting a circle labelled `1` lowers the quantum degree by one, and deleting it labelled

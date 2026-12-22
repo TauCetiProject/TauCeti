@@ -31,6 +31,8 @@ commutative monoid with zero.
 * `DirichletCharacter.eq_one_or_eq_χ₄_of_isQuadratic`,
   `DirichletCharacter.eq_one_or_eq_χ₄_or_eq_χ₈_or_eq_χ₈'_of_isQuadratic`: the quadratic
   characters at levels `4` and `8`.
+* `DirichletCharacter.eq_one_or_eq_χ₄`: over a ring without zero divisors, every character modulo
+  `4` is principal or `χ₄`.
 * `DirichletCharacter.isQuadratic_iff_of_level_two_pow`: the quadratic characters at level
   `2 ^ k`.
 * `DirichletCharacter.conductor_eq_one_or_four_or_eight_of_sq_eq_one`,
@@ -46,6 +48,8 @@ commutative monoid with zero.
 The values of the lifted characters at odd residues follow from
 `DirichletCharacter.changeLevel_ringHomComp_intCast_apply` and Mathlib's tables
 `ZMod.χ₄_int_eq_if_mod_four`, `ZMod.χ₈_int_eq_if_mod_eight` and `ZMod.χ₈'_int_eq_if_mod_eight`.
+For the lift of `ZMod.χ₄` to level eight, `DirichletCharacter.changeLevel_χ₄_apply_fin_four`
+records the value `(-1) ^ a` at the odd residue `2 * a + 1`.
 
 ## References
 
@@ -66,7 +70,7 @@ theorem conductor_eq_one_or_four_or_eight_of_sq_eq_one {R : Type*} [CommMonoidWi
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp χ.conductor_dvd_level
   have hfac :=
     χ.primitiveCharacter_isPrimitive.factorization_two_eq_zero_or_two_or_three_of_sq_eq_one
-      (primitiveCharacter_pow_eq_one hχ)
+      ((primitiveCharacter_pow_eq_one_iff χ 2).mpr hχ)
   rw [hj, Nat.factorization_pow_self Nat.prime_two] at hfac
   rcases hfac with rfl | rfl | rfl <;> simp [hj]
 
@@ -84,6 +88,12 @@ theorem eq_one_or_eq_χ₄_of_isQuadratic {χ : DirichletCharacter R 4} (hχ : �
   · refine Or.inr (ext_of_level_four ?_)
     rw [h3, MulChar.ringHomComp_intCast_apply_of_apply_eq χ₄ (a := 3) (b := -1) (by decide),
       Int.cast_neg, Int.cast_one]
+
+/-- **The characters modulo four.** Over a commutative ring without zero divisors every character
+modulo four is quadratic, so it is the principal character or `χ₄`. -/
+theorem eq_one_or_eq_χ₄ [NoZeroDivisors R] (χ : DirichletCharacter R 4) :
+    χ = 1 ∨ χ = χ₄.ringHomComp (Int.castRingHom R) :=
+  eq_one_or_eq_χ₄_of_isQuadratic (isQuadratic_of_totient_eq_two (by decide) χ)
 
 /-- The quadratic characters of level eight: the principal character, the lift of `χ₄`, `χ₈`
 and `χ₈'`. -/
@@ -114,6 +124,21 @@ theorem eq_one_or_eq_χ₄_or_eq_χ₈_or_eq_χ₈'_of_isQuadratic {χ : Dirichl
         Int.cast_neg, Int.cast_one]
     · rw [h5, MulChar.ringHomComp_intCast_apply_of_apply_eq χ₈ (a := 5) (b := -1) (by decide),
         Int.cast_neg, Int.cast_one]
+
+/-- The lift of `χ₄` to level eight takes the value `(-1) ^ a` at the odd residue
+`2 * a + 1`. -/
+theorem changeLevel_χ₄_apply_fin_four (a : Fin 4) :
+    changeLevel (by norm_num : 4 ∣ 8) (χ₄.ringHomComp (Int.castRingHom R))
+      (2 * (a : ℕ) + 1) = (-1) ^ (a : ℕ) := by
+  have hcast : (2 * (a : ℕ) + 1 : ZMod 8) = (((2 * a + 1 : ℕ) : ℤ) : ZMod 8) := by
+    push_cast
+    ring
+  have hcop : IsCoprime ((2 * a + 1 : ℕ) : ℤ) (8 : ℕ) :=
+    Int.isCoprime_iff_gcd_eq_one.mpr (by fin_cases a <;> rfl)
+  have hval : χ₄ (((2 * a + 1 : ℕ) : ℤ) : ZMod 4) = (-1) ^ (a : ℕ) := by
+    fin_cases a <;> decide
+  rw [hcast, changeLevel_ringHomComp_intCast_apply _ _ hcop, hval, Int.cast_pow, Int.cast_neg,
+    Int.cast_one]
 
 /-! ### The quadratic characters at level `2 ^ k` -/
 

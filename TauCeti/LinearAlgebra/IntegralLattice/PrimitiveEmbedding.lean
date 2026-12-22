@@ -97,7 +97,38 @@ theorem isTorsionFree_quotient (hf : IsPrimitiveEmbedding L M f) :
     hf.saturated y y.property k hk.ne_zero <| by
       simpa only [Submodule.mem_comap, Submodule.coe_subtype, SetLike.val_smul] using hy
 
+/-- A primitive embedding has no additional integral points on its rational image. -/
+theorem apply_mem_carrier_iff (hf : IsPrimitiveEmbedding L M f) (x : V) :
+    f x ∈ M.carrier ↔ x ∈ L.carrier := by
+  constructor
+  · intro hx
+    obtain ⟨k, hk, hkx⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ L.carrier
+      (Submodule.IsFullLattice.span_eq_top (A := ℚ)) x
+    obtain ⟨y, hy, hxy⟩ := hf.saturated (f x) hx k hk
+      ⟨k • x, hkx, by simp⟩
+    exact hf.injective hxy ▸ hy
+  · intro hx
+    exact hf.map_carrier ⟨x, hx, rfl⟩
+
 end IsPrimitiveEmbedding
+
+/-- An injective form-preserving rational linear map is a primitive embedding exactly when the
+source carrier is the preimage of the target carrier. -/
+theorem isPrimitiveEmbedding_iff_forall_apply_mem_carrier_iff (f : V →ₗ[ℚ] W)
+    (hi : Function.Injective f) (hB : ∀ x y, M.form (f x) (f y) = L.form x y) :
+    IsPrimitiveEmbedding L M f ↔ ∀ x, f x ∈ M.carrier ↔ x ∈ L.carrier := by
+  refine ⟨fun hf ↦ hf.apply_mem_carrier_iff, fun h ↦ ⟨hi, hB, ?_, ?_⟩⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    rw [LinearMap.restrictScalars_apply]
+    exact (h x).2 hx
+  · rintro y hy k hk ⟨x, -, hxy⟩
+    rw [LinearMap.restrictScalars_apply] at hxy
+    -- Over `ℚ`, `y` is the image of `k⁻¹ • x`, which is integral because `y` is.
+    have hk' : (k : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hk
+    have hfy : f ((k : ℚ)⁻¹ • x) = y := by
+      rw [map_smul, hxy, ← Int.cast_smul_eq_zsmul ℚ, inv_smul_smul₀ hk']
+    refine ⟨(k : ℚ)⁻¹ • x, (h _).1 (hfy ▸ hy), ?_⟩
+    rw [LinearMap.restrictScalars_apply, hfy]
 
 /-- Postcomposition with a lattice isometry preserves and reflects primitivity. -/
 @[simp]

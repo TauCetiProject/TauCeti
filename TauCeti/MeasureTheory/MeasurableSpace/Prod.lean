@@ -32,6 +32,16 @@ public section
 
 open Set MeasureTheory
 
+/-- Equality on a product is measurable if equality on each factor is measurable. -/
+instance Prod.instMeasurableEq {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableEq α] [MeasurableEq β] : MeasurableEq (α × β) where
+  measurableSet_diagonal := by
+    have h₁ : MeasurableSet {p : (α × β) × (α × β) | p.1.1 = p.2.1} :=
+      measurableSet_eq_fun measurable_fst.fst measurable_snd.fst
+    have h₂ : MeasurableSet {p : (α × β) × (α × β) | p.1.2 = p.2.2} :=
+      measurableSet_eq_fun measurable_fst.snd measurable_snd.snd
+    simpa only [diagonal, Prod.ext_iff, ofPred_and] using h₁.inter h₂
+
 namespace TauCeti.MeasureTheory
 
 section Rectangle
@@ -71,3 +81,14 @@ theorem prod_top_eq_top_of_countable (α β : Type*) [Countable α] :
   exact measurable_from_prod_countable_right fun _ => measurable_from_top
 
 end TauCeti.MeasureTheory
+
+/-- Measurability of a product map implies measurability of both coordinate maps when both
+source factors are nonempty. -/
+theorem Measurable.of_prodMap {X Y U V : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace U] [MeasurableSpace V]
+    [Nonempty X] [Nonempty Y] {f : X → U} {g : Y → V}
+    (h : Measurable (Prod.map f g)) : Measurable f ∧ Measurable g := by
+  obtain ⟨x⟩ := ‹Nonempty X›
+  obtain ⟨y⟩ := ‹Nonempty Y›
+  exact ⟨measurable_fst.comp (h.comp (measurable_prodMk_right (y := y))),
+    measurable_snd.comp (h.comp (measurable_prodMk_left (x := x)))⟩

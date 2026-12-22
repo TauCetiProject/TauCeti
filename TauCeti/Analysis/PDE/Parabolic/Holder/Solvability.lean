@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Parabolic.Holder.CauchyProblem
+import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 
 /-!
 # The initial-data and terminal-data isomorphisms of parabolic problems
@@ -52,7 +53,7 @@ All declarations are in the `TauCeti.ParabolicC2HolderSpace` namespace.
 * `euclideanInitialDataCLE`: the initial-data isomorphism `u ↦ (P u, u(·, 0))`, with
   `euclideanInitialDataCLE_apply`, and the equation and initial condition for its inverse,
   `euclideanParabolicOperatorL_euclideanInitialDataCLE_symm_apply`,
-  `spatialTrace_euclideanInitialDataCLE_symm_apply` and
+  `spatialTraceL_euclideanInitialDataCLE_symm_apply` and
   `euclideanInitialDataCLE_symm_apply_slabMk_zero`.
 * `exists_norm_euclideanInitialDataCLE_symm_le`: the uniform bound on the solution operators.
 * `exists_norm_euclideanInitialDataCLE_symm_sub_le`: their Lipschitz dependence on the
@@ -60,12 +61,14 @@ All declarations are in the `TauCeti.ParabolicC2HolderSpace` namespace.
 * `euclideanTerminalDataCLE`: the terminal-data isomorphism `u ↦ (P_back u, u(·, T))`, with
   `euclideanTerminalDataCLE_apply` and the equation and terminal condition for its inverse,
   `euclideanBackwardParabolicOperatorL_euclideanTerminalDataCLE_symm_apply`,
-  `spatialTrace_euclideanTerminalDataCLE_symm_apply` and
+  `spatialTraceL_euclideanTerminalDataCLE_symm_apply` and
   `euclideanTerminalDataCLE_symm_apply_slabMk_right`.
 * `timeReverseLIE_euclideanTerminalDataCLE_symm_apply`: the time reversal of the solution of the
   terminal-value problem solves the reversed Cauchy problem, and
   `timeReverseLIE_comp_euclideanTerminalDataCLE_symm` states this as an identity of continuous
   linear maps.
+* `norm_euclideanTerminalDataCLE_symm_eq_norm_euclideanInitialDataCLE_symm`: the backward solution
+  operator has the operator norm of the reversed forward one.
 * `exists_norm_euclideanTerminalDataCLE_symm_le` and
   `exists_norm_euclideanTerminalDataCLE_symm_sub_le`: the uniform bound on the backward solution
   operators and their Lipschitz dependence on the coefficients.
@@ -105,7 +108,7 @@ private theorem exists_norm_le_mul_norm_prod (hα₀ : 0 < α) (hα₁ : α < 1)
         (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K →
         ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
           ‖u‖ ≤ C * ‖(euclideanParabolicOperatorL hα₁.le a b c u,
-            u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩)‖ := by
+            spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u)‖ := by
   obtain ⟨C, hC, hest⟩ := exists_norm_le_euclideanParabolicOperatorL (ι := ι) hα₀ hα₁
     (Lam := ∑ _i : ι, ∑ _j : ι, (K : ℝ)) hlam K T₀
   refine ⟨2 * C, by positivity, fun T hT hTT₀ a b c ha hak hbk hck u ↦ ?_⟩
@@ -113,9 +116,9 @@ private theorem exists_norm_le_mul_norm_prod (hα₀ : 0 < α) (hα₁ : α < 1)
   have hup := toQuadraticForm'_le_of_norm_coeff_le hak
   have h := hest T hT hTT₀ a b c ha hup hak hbk hck u
   have h₁ := norm_fst_le (euclideanParabolicOperatorL hα₁.le a b c u,
-    u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩)
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u)
   have h₂ := norm_snd_le (euclideanParabolicOperatorL hα₁.le a b c u,
-    u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩)
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u)
   nlinarith
 
 /-- **The initial-data isomorphism.** For `0 < α < 1` and coefficients `aⁱʲ`, `bⁱ`, `c` in
@@ -150,8 +153,8 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {hT : (0 : ℝ) < T}
 @[simp]
 theorem euclideanInitialDataCLE_apply (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT) :
     euclideanInitialDataCLE hα₀ hα₁ hT a b c ha u =
-      (euclideanParabolicOperatorL hα₁.le a b c u, u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩) := by
-  simp [euclideanInitialDataCLE, spatialTraceL_apply]
+      (euclideanParabolicOperatorL hα₁.le a b c u, spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u) := by
+  simp [euclideanInitialDataCLE]
 
 /-- The solution of the Cauchy problem with forcing `f` and initial datum `g` has forcing `f`. -/
 @[simp]
@@ -167,11 +170,11 @@ theorem euclideanParabolicOperatorL_euclideanInitialDataCLE_symm_apply
 /-- The solution of the Cauchy problem with forcing `f` and initial datum `g` has initial
 trace `g`. -/
 @[simp]
-theorem spatialTrace_euclideanInitialDataCLE_symm_apply
+theorem spatialTraceL_euclideanInitialDataCLE_symm_apply
     (d : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ×
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
-    ((euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm d).spatialTrace
-      ⟨0, left_mem_Icc.2 hT.le⟩ = d.2 := by
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩
+      ((euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm d) = d.2 := by
   have h := (euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).apply_symm_apply d
   rw [euclideanInitialDataCLE_apply] at h
   exact congrArg Prod.snd h
@@ -183,7 +186,7 @@ theorem euclideanInitialDataCLE_symm_apply_slabMk_zero
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) (x : EuclideanSpace ℝ ι) :
     (euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm d (slabMk x ⟨0, left_mem_Icc.2 hT.le⟩) =
       d.2 x := by
-  rw [← spatialTrace_apply, spatialTrace_euclideanInitialDataCLE_symm_apply]
+  rw [← spatialTraceL_apply, spatialTraceL_euclideanInitialDataCLE_symm_apply]
 
 end InitialDataCLE
 
@@ -228,17 +231,12 @@ theorem exists_norm_euclideanInitialDataCLE_symm_sub_le (hα₀ : 0 < α) (hα�
           (euclideanInitialDataCLE hα₀ hα₁ hT a' b' c'
             ⟨lam, hlam, ha'⟩).symm.toContinuousLinearMap‖ ≤
           C * (∑ i, ∑ j, ‖a i j - a' i j‖ + ∑ i, ‖b i - b' i‖ + ‖c - c'‖) := by
-  obtain ⟨C, hC, hest⟩ := exists_norm_euclideanInitialDataCLE_symm_le (ι := ι) hα₀ hα₁ hlam K T₀
+  obtain ⟨C, -, hest⟩ := exists_norm_euclideanInitialDataCLE_symm_le (ι := ι) hα₀ hα₁ hlam K T₀
   refine ⟨24 * C ^ 2, by positivity,
     fun T hT hTT₀ a a' b b' c c' ha ha' hak hbk hck hak' hbk' hck' ↦ ?_⟩
   set e := euclideanInitialDataCLE hα₀ hα₁ hT a b c ⟨lam, hlam, ha⟩
   set e' := euclideanInitialDataCLE hα₀ hα₁ hT a' b' c' ⟨lam, hlam, ha'⟩
   set δ := ∑ i, ∑ j, ‖a i j - a' i j‖ + ∑ i, ‖b i - b' i‖ + ‖c - c'‖
-  -- The resolvent identity `e⁻¹ - e'⁻¹ = e⁻¹ (e' - e) e'⁻¹`.
-  have hres : e.symm.toContinuousLinearMap - e'.symm.toContinuousLinearMap =
-      e.symm.toContinuousLinearMap ∘L (e'.toContinuousLinearMap - e.toContinuousLinearMap) ∘L
-        e'.symm.toContinuousLinearMap :=
-    ContinuousLinearMap.ext fun d ↦ by simp
   -- The two operators differ only in their forcing component.
   have hdiff : ‖e'.toContinuousLinearMap - e.toContinuousLinearMap‖ ≤ 24 * δ := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun u ↦ ?_
@@ -254,16 +252,11 @@ theorem exists_norm_euclideanInitialDataCLE_symm_sub_le (hα₀ : 0 < α) (hα�
             euclideanParabolicOperatorL hα₁.le a b c) u‖ := by
           simp [e, e', Prod.norm_def]
       _ ≤ 24 * δ * ‖u‖ := hP.trans (mul_le_mul_of_nonneg_right (hL.trans hδ) (norm_nonneg u))
-  have h₁ := hest T hT hTT₀ a b c ha hak hbk hck
-  have h₂ := hest T hT hTT₀ a' b' c' ha' hak' hbk' hck'
-  rw [hres]
-  calc _ ≤ ‖e.symm.toContinuousLinearMap‖ *
-        (‖e'.toContinuousLinearMap - e.toContinuousLinearMap‖ *
-          ‖e'.symm.toContinuousLinearMap‖) :=
-        (ContinuousLinearMap.opNorm_comp_le _ _).trans
-          (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
-    _ ≤ C * (24 * δ * C) := by gcongr
-    _ = 24 * C ^ 2 * δ := by ring
+  have h := ContinuousLinearEquiv.norm_coe_symm_sub_coe_symm_le_of_le
+    (hest T hT hTT₀ a b c ha hak hbk hck) (hest T hT hTT₀ a' b' c' ha' hak' hbk' hck') hdiff
+  -- The resolvent bound and the goal differ in instance arguments on the spaces of operators,
+  -- which `trans` fails to unify, as in `exists_norm_euclideanTerminalDataCLE_symm_sub_le`.
+  convert h.trans_eq (by ring : C * (24 * δ) * C = 24 * C ^ 2 * δ) using 1
 
 /-! ### The terminal-value problem -/
 
@@ -301,8 +294,8 @@ theorem euclideanTerminalDataCLE_apply
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT) :
     euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha u =
       (euclideanBackwardParabolicOperatorL hα₁.le a b c u,
-        u.spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩) := by
-  simp [euclideanTerminalDataCLE, spatialTraceL_apply]
+        spatialTraceL ⟨T, right_mem_Icc.2 hT.le⟩ u) := by
+  simp [euclideanTerminalDataCLE]
 
 /-- The solution of the terminal-value problem with forcing `f` and terminal datum `g` has
 forcing `f`. -/
@@ -319,11 +312,11 @@ theorem euclideanBackwardParabolicOperatorL_euclideanTerminalDataCLE_symm_apply
 /-- The solution of the terminal-value problem with forcing `f` and terminal datum `g` has
 terminal trace `g`. -/
 @[simp]
-theorem spatialTrace_euclideanTerminalDataCLE_symm_apply
+theorem spatialTraceL_euclideanTerminalDataCLE_symm_apply
     (d : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ×
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
-    ((euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm d).spatialTrace
-      ⟨T, right_mem_Icc.2 hT.le⟩ = d.2 := by
+    spatialTraceL ⟨T, right_mem_Icc.2 hT.le⟩
+      ((euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm d) = d.2 := by
   have h := (euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).apply_symm_apply d
   rw [euclideanTerminalDataCLE_apply] at h
   exact congrArg Prod.snd h
@@ -336,7 +329,7 @@ theorem euclideanTerminalDataCLE_symm_apply_slabMk_right
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) (x : EuclideanSpace ℝ ι) :
     (euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm d (slabMk x ⟨T, right_mem_Icc.2 hT.le⟩) =
       d.2 x := by
-  rw [← spatialTrace_apply, spatialTrace_euclideanTerminalDataCLE_symm_apply]
+  rw [← spatialTraceL_apply, spatialTraceL_euclideanTerminalDataCLE_symm_apply]
 
 /-- **The terminal-value problem is a reversed Cauchy problem.** With `R (x, s) = (x, T - s)`, the
 time reversal `u ∘ R` of the solution `u` of `P_back u = f`, `u(·, T) = g` is the solution of the
@@ -359,9 +352,9 @@ theorem timeReverseLIE_euclideanTerminalDataCLE_symm_apply
         (-HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
           (sub_zero (T : ℝ)).symm).isometry.lipschitzWith d.1, d.2) := by
   rw [ContinuousLinearEquiv.eq_symm_apply, euclideanInitialDataCLE_apply,
-    euclideanParabolicOperatorL_timeReverseLIE, spatialTrace_timeReverseLIE_left,
+    euclideanParabolicOperatorL_timeReverseLIE, spatialTraceL_timeReverseLIE_left,
     euclideanBackwardParabolicOperatorL_euclideanTerminalDataCLE_symm_apply,
-    spatialTrace_euclideanTerminalDataCLE_symm_apply]
+    spatialTraceL_euclideanTerminalDataCLE_symm_apply]
 
 /-- **The terminal-value solution operator is a reversed Cauchy solution operator.** As continuous
 linear maps, time reversal `u ↦ u ∘ R` after the solution operator of the terminal-value problem
@@ -397,6 +390,71 @@ private theorem norm_prodMap_neg_compLipschitzL_slabTimeReverse_le :
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun d ↦ by
     simpa [Prod.norm_def] using max_le_max (HolderSpace.norm_compLipschitzL_apply_le _ d.1) le_rfl
 
+omit [DecidableEq ι] in
+/-- The data reversal `(f, g) ↦ (-f ∘ R, g)` of the reversed Cauchy problem is an involution,
+since `R ∘ R` is the identity. -/
+private theorem prodMap_neg_compLipschitzL_slabTimeReverse_comp_self :
+    ((-HolderSpace.compLipschitzL (α := α) (Y := ℝ) _ (slabTimeReverse (E := EuclideanSpace ℝ ι)
+      (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm).isometry.lipschitzWith).prodMap
+        (ContinuousLinearMap.id ℝ (CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ))).comp
+      ((-HolderSpace.compLipschitzL (α := α) (Y := ℝ) _ (slabTimeReverse (E := EuclideanSpace ℝ ι)
+        (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm).isometry.lipschitzWith).prodMap
+          (ContinuousLinearMap.id ℝ (CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ))) =
+      ContinuousLinearMap.id ℝ _ := by
+  refine ContinuousLinearMap.ext fun d ↦ Prod.ext (HolderSpace.ext fun p ↦ ?_) rfl
+  simp
+
+/-- **The terminal-value solution operator has the norm of the reversed Cauchy solution
+operator.** With `R (x, s) = (x, T - s)`, the solution operator of the terminal-value problem
+`P_back u = f`, `u(·, T) = g` on `ℝⁿ × [0, T]` has the same operator norm as the solution operator
+of the Cauchy problem `P_R v = f`, `v(·, 0) = g` for the forward operator `P_R` with the reversed
+coefficients `aⁱʲ ∘ R`, `bⁱ ∘ R`, `c ∘ R`. -/
+theorem norm_euclideanTerminalDataCLE_symm_eq_norm_euclideanInitialDataCLE_symm
+    (hα₀ : 0 < α) (hα₁ : α < 1) (hT : (0 : ℝ) < T)
+    (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    ‖(euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm.toContinuousLinearMap‖ =
+      ‖(euclideanInitialDataCLE hα₀ hα₁ hT
+        (fun i j ↦ HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+          (sub_zero (T : ℝ)).symm).isometry.lipschitzWith (a i j))
+        (fun i ↦ HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+          (sub_zero (T : ℝ)).symm).isometry.lipschitzWith (b i))
+        (HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+          (sub_zero (T : ℝ)).symm).isometry.lipschitzWith c)
+        (ha.imp fun _ h ↦ ⟨h.1,
+          mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ h.2⟩)).symm.toContinuousLinearMap‖ := by
+  set S := (euclideanInitialDataCLE hα₀ hα₁ hT
+    (fun i j ↦ HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).isometry.lipschitzWith (a i j))
+    (fun i ↦ HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).isometry.lipschitzWith (b i))
+    (HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).isometry.lipschitzWith c)
+    (ha.imp fun _ h ↦
+      ⟨h.1, mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ h.2⟩)).symm.toContinuousLinearMap
+  set D := (-HolderSpace.compLipschitzL (α := α) (Y := ℝ) _ (slabTimeReverse
+    (E := EuclideanSpace ℝ ι) (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).isometry.lipschitzWith).prodMap
+        (ContinuousLinearMap.id ℝ (CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ))
+  -- Time reversal is an isometry, so the terminal solution operator has the norm of `S ∘ D`,
+  -- where `D` is the data reversal; as `D` is an involution of norm at most `1`, `S ∘ D` has the
+  -- norm of `S`.
+  rw [← (timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).toLinearIsometry.norm_toContinuousLinearMap_comp,
+    timeReverseLIE_comp_euclideanTerminalDataCLE_symm]
+  refine le_antisymm ((ContinuousLinearMap.opNorm_comp_le S D).trans
+    (mul_le_of_le_one_right (norm_nonneg _) norm_prodMap_neg_compLipschitzL_slabTimeReverse_le))
+    ?_
+  calc ‖S‖ = ‖(S.comp D).comp D‖ := by
+        rw [ContinuousLinearMap.comp_assoc, prodMap_neg_compLipschitzL_slabTimeReverse_comp_self,
+          ContinuousLinearMap.comp_id]
+    _ ≤ ‖S.comp D‖ * ‖D‖ := ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ ‖S.comp D‖ :=
+        mul_le_of_le_one_right (norm_nonneg _) norm_prodMap_neg_compLipschitzL_slabTimeReverse_le
+
 /-- **The Schauder estimate for the terminal-value problem.** For `0 < α < 1`, an ellipticity
 constant `λ > 0`, a bound `K` on the Hölder norms of the coefficients and a bound `T₀` on the
 horizon, the solution operators of the terminal-value problems on `ℝⁿ × [0, T]`, `T ≤ T₀`, are
@@ -419,15 +477,9 @@ theorem exists_norm_euclideanTerminalDataCLE_symm_le (hα₀ : 0 < α) (hα₁ :
     (slabTimeReverse (E := EuclideanSpace ℝ ι) (T : ℝ) (sub_self (T : ℝ)).symm
       (sub_zero (T : ℝ)).symm).isometry.lipschitzWith
   -- The Cauchy problem with the reversed coefficients satisfies the same bounds.
-  have h := hest T hT hTT₀ _ _ _
-    (mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ ha)
-    (fun i j ↦ (hR (a i j)).trans (hak i j)) (fun i ↦ (hR (b i)).trans (hbk i))
-    ((hR c).trans hck)
-  rw [← (timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm
-      (sub_zero (T : ℝ)).symm).toLinearIsometry.norm_toContinuousLinearMap_comp,
-    timeReverseLIE_comp_euclideanTerminalDataCLE_symm]
-  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans <| (mul_le_mul h
-    norm_prodMap_neg_compLipschitzL_slabTimeReverse_le (norm_nonneg _) hC).trans_eq (mul_one C)
+  rw [norm_euclideanTerminalDataCLE_symm_eq_norm_euclideanInitialDataCLE_symm]
+  exact hest T hT hTT₀ _ _ _ (mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ ha)
+    (fun i j ↦ (hR (a i j)).trans (hak i j)) (fun i ↦ (hR (b i)).trans (hbk i)) ((hR c).trans hck)
 
 /-- **Lipschitz dependence of the terminal-value solution operator on the coefficients.** Under
 the bounds of `exists_norm_euclideanTerminalDataCLE_symm_le`, the solution operators of two

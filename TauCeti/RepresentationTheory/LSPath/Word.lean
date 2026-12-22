@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.LSPath.OrbitStable
 public import TauCeti.RepresentationTheory.LSPath.PartialInverse
 public import TauCeti.RepresentationTheory.LSPath.StringLength
-import TauCeti.LinearAlgebra.RootSystem.Height
 import TauCeti.Logic.Relation
 import Mathlib.Algebra.Order.Archimedean.Basic
 
@@ -106,6 +105,15 @@ theorem raiseWord_append (v w : List ι) (π : PLPath 𝕜 V) :
     raiseWord F x (v ++ w) π = (raiseWord F x v π).bind (raiseWord F x w) := by
   unfold raiseWord
   exact List.foldlM_append
+
+/-- Raising along a word is lowering along the same word conjugated by path reversal. -/
+theorem raiseWord_eq_map_lowerWord_reverse (w : List ι) (π : PLPath 𝕜 V) :
+    raiseWord F x w π = (lowerWord F x w π.reverse).map reverse := by
+  induction w generalizing π with
+  | nil => simp
+  | cons i w ih =>
+    simp only [raiseWord_cons, lowerWord_cons, raise_def, Option.bind_map,
+      Option.map_bind, ih, Function.comp_def, reverse_reverse]
 
 /-- Lowering along a word and raising along its reversal are partial inverses. -/
 theorem lowerWord_eq_some_iff (hx : ∀ i, F i (x i) = 2) :
@@ -219,7 +227,8 @@ theorem exists_bound_path_word_length [Archimedean 𝕜] (lam : V)
         w.length ≤ n) ∧
       (raiseWord (fun i : b.support ↦ P.coroot' i) (fun i : b.support ↦ P.root i) w π = some ρ →
         w.length ≤ n) := by
-  obtain ⟨g, hg⟩ := b.exists_dual_eq_one_on_root
+  obtain ⟨g, hg⟩ := Module.exists_dual_forall_apply_eq_one b.linearIndepOn_root
+  replace hg (i : b.support) : g (P.root i) = 1 := hg i i.property
   have hS := fun i : b.support ↦ P.mapsTo_preReflection_orbit_weylGroup i lam
   -- The same bounds hold on the convex hull, hence at every endpoint under consideration.
   obtain ⟨L, hL⟩ := (hfinite.image g).bddBelow

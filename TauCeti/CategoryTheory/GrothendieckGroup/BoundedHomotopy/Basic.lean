@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Generation
 public import TauCeti.CategoryTheory.GrothendieckGroup.BoundedComplex
-public import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated
+public import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Basic
 public import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 
 /-!
@@ -125,10 +125,6 @@ private lemma toBoundedHomotopy_of (X : C) :
 end SplitK0
 
 namespace TriangulatedK0
-
-private lemma of_bounded_eq_of_obj_eq {K L : HomotopyCategory.Bounded C} (h : K.obj = L.obj) :
-    (of K : TriangulatedK0 (HomotopyCategory.Bounded C)) = of L :=
-  of_congr ((HomotopyCategory.Bounded.fullyFaithfulι C).preimageIso (eqToIso h))
 
 /-- The object `X` placed in degree `n` in the bounded homotopy category is the class of the
 single complex on `X`. -/

@@ -74,6 +74,16 @@ theorem one_le_analyticConductorAt (d : AnalyticLFunctionData) (s : ℂ) :
   have hpow : (1 : ℝ) ≤ 3 ^ d.degree := one_le_pow₀ (by norm_num)
   exact (one_le_mul_of_one_le_of_one_le hN hpow).trans (d.conductor_mul_three_pow_degree_le s)
 
+/-- In positive degree the analytic conductor is at least three. -/
+theorem three_le_analyticConductorAt (d : AnalyticLFunctionData) (hn : d.degree ≠ 0) (s : ℂ) :
+    3 ≤ d.analyticConductorAt s := by
+  have hN : (1 : ℝ) ≤ d.conductor := by
+    exact_mod_cast d.conductor.pos
+  have h3 : (3 : ℝ) ≤ 3 ^ d.degree := le_self_pow₀ (by norm_num) hn
+  calc (3 : ℝ) = 1 * 3 := (one_mul 3).symm
+    _ ≤ (d.conductor : ℝ) * 3 ^ d.degree := mul_le_mul hN h3 (by norm_num) (by positivity)
+    _ ≤ d.analyticConductorAt s := d.conductor_mul_three_pow_degree_le s
+
 /-- In particular the analytic conductor never vanishes. -/
 theorem analyticConductorAt_pos (d : AnalyticLFunctionData) (s : ℂ) :
     0 < d.analyticConductorAt s :=
@@ -161,6 +171,18 @@ theorem conductor_mul_height_pow_le (d : AnalyticLFunctionData) {M : ℝ} (hM : 
   simp only [Multiset.prod_map_mul, Multiset.map_const', Multiset.prod_replicate, hcard] at h
   simpa only [analyticConductorAt, mul_comm, mul_left_comm, mul_assoc] using
     mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ (d.conductor : ℝ))
+
+/-- In positive degree the height itself is at most a multiple of the analytic conductor,
+uniformly in the conductor: `|Im s| + 3 ≤ (M + 2) ^ n 𝔮(s)`. In degree zero the analytic
+conductor is the constant `N`, and no such bound holds. -/
+theorem abs_im_add_three_le_mul_analyticConductorAt (d : AnalyticLFunctionData) {M : ℝ}
+    (hM : 0 ≤ M) (hR : ∀ μ ∈ d.gammaR, ‖μ‖ ≤ M) (hC : ∀ ν ∈ d.gammaC, ‖ν‖ ≤ M)
+    (hd : d.degree ≠ 0) (s : ℂ) :
+    |s.im| + 3 ≤ (M + 2) ^ d.degree * d.analyticConductorAt s := by
+  have hN : (1 : ℝ) ≤ d.conductor := by exact_mod_cast d.conductor.pos
+  calc |s.im| + 3 ≤ (|s.im| + 3) ^ d.degree := le_self_pow₀ (by linarith [abs_nonneg s.im]) hd
+    _ ≤ (d.conductor : ℝ) * (|s.im| + 3) ^ d.degree := le_mul_of_one_le_left (by positivity) hN
+    _ ≤ _ := d.conductor_mul_height_pow_le hM hR hC s
 
 /-- Two-sided vertical-strip comparison, with constants chosen before the record. They depend
 only on the strip, degree and shift bound, not on the arithmetic conductor. -/

@@ -87,7 +87,7 @@ open scoped BoundedContinuousFunction Distributions ENNReal NNReal Topology
 namespace Distribution
 
 variable {E F V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
   {Ω : Opens E} {k : ℕ}
 
@@ -128,6 +128,19 @@ theorem mass_cone_le_of_subset_ball (x₀ : E) {r : ℝ}
   · rw [Metric.ball_eq_empty.2 hr] at hT
     simp [eq_zero_of_dsupport_subset_empty hT]
   · exact mass_cone_le_of_subset_closedBall x₀ (hT.trans Metric.ball_subset_closedBall) (Or.inl hr)
+
+/-- The mass of a compactly supported positive-degree current whose degree is at least the
+ambient dimension is bounded by the mass of its boundary times the radius of a ball containing
+that boundary, divided by the degree. -/
+theorem mass_le_of_dsupport_comp_extDerivCLM_subset_ball
+    [FiniteDimensional ℝ E] [CompleteSpace F] (hdim : Module.finrank ℝ E ≤ k + 1)
+    {Q : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] V} (hQ : IsCompact (dsupport Q))
+    (hQΩ : dsupport Q ⊆ Ω) {p : E} {r : ℝ}
+    (hr : dsupport (Q ∘L TestFunction.extDerivCLM) ⊆ Metric.ball p r) :
+    mass Q ≤ ENNReal.ofReal (r / (k + 1)) * mass (Q ∘L TestFunction.extDerivCLM) := by
+  have h := mass_cone_le_of_subset_ball p hr
+  rw [cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport hdim p hQ hQΩ] at h
+  simpa only [Nat.cast_add, Nat.cast_one, add_assoc, one_add_one_eq_two] using h
 
 /-- **Closed-ball cone mass bound for currents of locally finite mass.** Whenever `T` has locally
 finite mass and `dsupport T ⊆ Metric.closedBall x₀ r`,
@@ -178,6 +191,8 @@ theorem HasLocallyFiniteMass.mass_cone_ne_top (x₀ : E)
   by_cases hc : IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
   · exact Distribution.mass_cone_ne_top x₀ (hT.mass_ne_top hc.1 hc.2)
   · simp [cone_of_not_isCompact_and_subset hc]
+
+variable [CompleteSpace F]
 
 /-- **Degree-zero cone boundary mass bound.** For a `0`-current `T` with compact support in `Ω`,
 `∂ (cone x₀ T) = T - (ev_{x₀})^* (augmentation T)` has mass at most `2 * mass T`. -/
@@ -243,7 +258,7 @@ of locally finite mass whose support is a compact subset of `Ω` contained in `M
 bounds a normal `(k + 2)`-current `Q` (namely `cone x₀ T`) with compact support in
 `Metric.ball x₀ r` and `mass Q ≤ ENNReal.ofReal (r / (k + 2)) * mass T` (so `dsupport Q ⊆ Ω`
 whenever `Metric.ball x₀ r ⊆ Ω`). -/
-theorem exists_isNormal_comp_extDerivCLM_eq_of_subset_ball {x₀ : E} {r : ℝ}
+theorem exists_isNormal_comp_extDerivCLM_eq_of_subset_ball [CompleteSpace F] {x₀ : E} {r : ℝ}
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] V}
     (hT : HasLocallyFiniteMass T) (hc : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω)
     (hsub : dsupport T ⊆ Metric.ball x₀ r) (hcycle : T ∘L TestFunction.extDerivCLM = 0) :
@@ -265,8 +280,8 @@ mass whose support is a compact subset of `Ω` contained in `Metric.ball x₀ r`
 augmentation vanishes at every constant `0`-form bounds a normal `1`-current `Q` (namely
 `cone x₀ T`) with compact support in `Metric.ball x₀ r` and
 `mass Q ≤ ENNReal.ofReal r * mass T`. -/
-theorem exists_isNormal_comp_extDerivCLM_finZero_eq_of_subset_ball {x₀ : E} {r : ℝ}
-    {T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] V}
+theorem exists_isNormal_comp_extDerivCLM_finZero_eq_of_subset_ball [CompleteSpace F]
+    {x₀ : E} {r : ℝ} {T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] V}
     (hT : HasLocallyFiniteMass T) (hc : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω)
     (hsub : dsupport T ⊆ Metric.ball x₀ r) (haug : ∀ c, augmentation T c = 0) :
     ∃ Q : 𝓓(Ω, E [⋀^Fin 1]→L[ℝ] F) →L[ℝ] V,
@@ -297,7 +312,7 @@ theorem mass_cone_comp_evalCLM_le (x₀ p : E) (ℓ : (E [⋀^Fin k]→L[ℝ] F)
       _ = dist p x₀ / (k + 1) * ‖ℓ‖ := by rw [dist_eq_norm]; ring
   · have hzero : δp = 0 := by
       ext φ
-      simp [δp, φ.zero_on_compl hp]
+      simp [δp, φ.zero_on_compl hp, TestFunction.coe_toBoundedContinuousFunction]
     simp [hzero]
 
 /-- **Two-point difference filling on an open set.** In contrast to a single nonzero point
@@ -307,7 +322,7 @@ theorem mass_cone_comp_evalCLM_le (x₀ p : E) (ℓ : (E [⋀^Fin k]→L[ℝ] F)
 `mass Q ≤ ENNReal.ofReal (dist q p) * ‖ℓ‖ₑ`. Note that `dsupport Q ⊆ Ω` requires `segment ℝ p q`
 (or at least `dsupport Q`) to lie in `Ω`, as in
 `Distribution.exists_isNormal_comp_extDerivCLM_eq_sub_comp_evalCLM_finZero_of_mem_ball`. -/
-theorem exists_isNormal_comp_extDerivCLM_eq_sub_comp_evalCLM_finZero
+theorem exists_isNormal_comp_extDerivCLM_eq_sub_comp_evalCLM_finZero [CompleteSpace F]
     {p q : E} (hp : p ∈ Ω) (hq : q ∈ Ω)
     (ℓ : (E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] V) :
     ∃ Q : 𝓓(Ω, E [⋀^Fin 1]→L[ℝ] F) →L[ℝ] V,
@@ -344,7 +359,7 @@ theorem exists_isNormal_comp_extDerivCLM_eq_sub_comp_evalCLM_finZero
 `δ_q - δ_p` is filled by a normal `1`-current `Q` (namely `cone p (δ_q - δ_p)`) supported in
 `segment ℝ p q ⊆ Metric.ball x₀ r ⊆ Ω` with `mass Q ≤ ENNReal.ofReal (dist q p) * ‖ℓ‖ₑ` and
 `mass Q ≤ 2 * ENNReal.ofReal r * ‖ℓ‖ₑ`. -/
-theorem exists_isNormal_comp_extDerivCLM_eq_sub_comp_evalCLM_finZero_of_mem_ball
+theorem exists_isNormal_comp_extDerivCLM_eq_sub_comp_evalCLM_finZero_of_mem_ball [CompleteSpace F]
     {x₀ p q : E} {r : ℝ} (hballΩ : Metric.ball x₀ r ⊆ Ω)
     (hp : p ∈ Metric.ball x₀ r) (hq : q ∈ Metric.ball x₀ r)
     (ℓ : (E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] V) :

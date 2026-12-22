@@ -108,7 +108,7 @@ private theorem geometricCoordinateIso_hom_single (T : MultiplicativeTypeCommHop
         (baseChange_groupLike_span_eq_top T)
           (_root_.MonoidAlgebra.single x 1) = x.val
   rw [TauCeti.GroupLike.evaluationBialgEquiv_apply,
-    MonoidAlgebra.liftGroupLikeBialgHom_single, one_smul]
+    GroupLike.liftGroupLikeBialgHom_single, one_smul]
 
 @[simp]
 private theorem geometricCoordinateIso_hom_single' (T : MultiplicativeTypeCommHopfAlgCat k)
@@ -159,7 +159,7 @@ private theorem coordinateMap_comp_geometricCoordinateIso
               (_root_.MonoidAlgebra.single z 1)
   rw [DiagonalizableGroup.coordinateMap_single, geometricCoordinateIso_hom_single',
     BialgHom.comp_apply, _root_.MonoidAlgebra.mapDomainBialgHom_single,
-    MonoidAlgebra.liftGroupLikeBialgHom_single, one_smul]
+    GroupLike.liftGroupLikeBialgHom_single, one_smul]
   rw [geometricCharacterFGEquiv]
   rfl
 
@@ -334,6 +334,11 @@ noncomputable def cocharacterLatticeLinearEquivDual (T : MultiplicativeTypeCommH
     cocharacterLattice T ≃ₗ[ℤ]
       Module.Dual ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :=
   (cocharacterLatticeEquivDual T).addEquiv.toIntLinearEquiv
+
+/-- The geometric cocharacter lattice is torsion-free, as the integral dual of the characters. -/
+instance instCocharacterLatticeIsTorsionFree (T : MultiplicativeTypeCommHopfAlgCat k) :
+    Module.IsTorsionFree ℤ (cocharacterLattice T) :=
+  (cocharacterLatticeLinearEquivDual T).injective.moduleIsTorsionFree _ (map_zsmul _)
 
 /-- Two geometric cocharacters are equal when their functionals agree on every character. -/
 theorem cocharacterLattice_ext {T : MultiplicativeTypeCommHopfAlgCat k}

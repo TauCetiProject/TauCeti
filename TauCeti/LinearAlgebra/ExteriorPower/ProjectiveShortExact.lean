@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.LinearAlgebra.ExteriorPower.FreeShortExact
 public import TauCeti.LinearAlgebra.ExteriorPower.Invertible
-public import TauCeti.LinearAlgebra.ExteriorPower.Prod
+public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Top
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -34,9 +34,8 @@ with `n + 1` factors from the image of `f`. Such a wedge is the image of an elem
 `⋀ⁿ⁺¹ M = 0`.
 
 To construct the isomorphism, the sequence is split, `N ≃ M × P`, which is possible since `P` is
-projective. The wedge product `⋀ⁿ M ⊗ ⋀ʳ P → ⋀ⁿ⁺ʳ (M × P)` is surjective, because every other
-bidegree `(i, n + r - i)` of `⋀ⁿ⁺ʳ (M × P)` has a vanishing factor `⋀ⁱ M` (if `i > n`) or
-`⋀ⁿ⁺ʳ⁻ⁱ P` (if `i < n`). Both sides are invertible modules, so the surjection is an isomorphism.
+projective. The exterior powers of `M` and `P` vanish above the degrees `n` and `r`, so the wedge
+product `⋀ⁿ M ⊗ ⋀ʳ P → ⋀ⁿ⁺ʳ (M × P)` is an isomorphism (`TauCeti.exteriorPower.wedgeTensorEquiv`).
 The wedge formula then shows that the result does not depend on the splitting, and characterizes
 the isomorphism (`TauCeti.exteriorPower.shortExactEquivOfProjective_unique`).
 
@@ -45,8 +44,6 @@ the isomorphism (`TauCeti.exteriorPower.shortExactEquivOfProjective_unique`).
 * `TauCeti.exteriorPower.ιMulti_append_eq_of_sub_mem_range`: wedges with `n` factors from the
   image of `f` followed by other factors depend on the other factors only modulo the image of `f`,
   when `⋀ⁿ⁺¹ M = 0`.
-* `TauCeti.exteriorPower.wedgeTensor_bijective`: for `M` and `P` finite projective of constant
-  ranks `n` and `r`, the wedge product `⋀ⁿ M ⊗ ⋀ʳ P → ⋀ⁿ⁺ʳ (M × P)` is bijective.
 * `TauCeti.exteriorPower.shortExactEquivOfProjective`: the isomorphism `⋀ⁿ M ⊗ ⋀ʳ P ≃ ⋀ⁿ⁺ʳ N`.
 * `TauCeti.exteriorPower.shortExactEquivOfProjective_tmul_ιMulti`: its value on wedges, for
   arbitrary lifts, and `TauCeti.exteriorPower.shortExactEquivOfProjective_unique`: this value
@@ -145,48 +142,6 @@ section Projective
 variable [Module.Finite R M] [Module.Projective R M] [Module.Finite R P] [Module.Projective R P]
   {n r : ℕ}
 
-/-- If `M` and `P` are finite projective of constant ranks `n` and `r`, the wedge product
-`⋀ⁿ M ⊗ ⋀ʳ P → ⋀ⁿ⁺ʳ (M × P)` is surjective: the other bidegrees have a vanishing factor. -/
-private theorem wedgeTensor_surjective (hM : ∀ p, rankAtStalk (R := R) M p = n)
-    (hP : ∀ p, rankAtStalk (R := R) P p = r) :
-    Function.Surjective (wedgeTensor R M P n r (n + r) rfl) := by
-  intro x
-  obtain ⟨y, hy⟩ : ∃ y : ExteriorAlgebra R M ⊗[R] ExteriorAlgebra R P,
-      (ExteriorAlgebra.prodEquivTensor R M P).symm (GradedTensorProduct.of R _ _ y) = x :=
-    ⟨(GradedTensorProduct.of R _ _).symm (ExteriorAlgebra.prodEquivTensor R M P x), by simp⟩
-  have hsum := sum_coe_wedgeTensor_map_proj (n + r) y
-  rw [hy, proj_coe, Finset.sum_eq_single ⟨n, by omega⟩] at hsum
-  · -- The bidegree-`(n, r)` term, with `r` written as `n + r - n`.
-    have key (p q : ℕ) (h : p + q = n + r) (t : ⋀[R]^p M ⊗[R] ⋀[R]^q P) (hp : p = n) :
-        ∃ t', wedgeTensor R M P n r (n + r) rfl t' = wedgeTensor R M P p q (n + r) h t := by
-      subst hp
-      obtain rfl : q = r := by omega
-      exact ⟨t, rfl⟩
-    obtain ⟨t', ht'⟩ := key _ _ _ _ rfl
-    exact ⟨t', ht'.trans (Subtype.ext hsum)⟩
-  · intro i _ hi
-    have hin : (i : ℕ) ≠ n := fun h ↦ hi (Fin.ext h)
-    rcases lt_or_gt_of_ne hin with h | h
-    · have : Subsingleton (⋀[R]^(n + r - i) P) :=
-        exteriorPower.subsingleton_of_rankAtStalk_lt fun p ↦ by rw [hP]; omega
-      simp [Subsingleton.elim (TensorProduct.map (proj R M i) (proj R P (n + r - i)) y) 0]
-    · have : Subsingleton (⋀[R]^(i : ℕ) M) :=
-        exteriorPower.subsingleton_of_rankAtStalk_lt fun p ↦ by rw [hM]; omega
-      simp [Subsingleton.elim (TensorProduct.map (proj R M i) (proj R P (n + r - i)) y) 0]
-  · simp
-
-/-- If `M` and `P` are finite projective of constant ranks `n` and `r`, the wedge product
-`⋀ⁿ M ⊗ ⋀ʳ P → ⋀ⁿ⁺ʳ (M × P)`, `a ⊗ b ↦ a ∧ b`, is bijective. -/
-theorem wedgeTensor_bijective (hM : ∀ p, rankAtStalk (R := R) M p = n)
-    (hP : ∀ p, rankAtStalk (R := R) P p = r) :
-    Function.Bijective (wedgeTensor R M P n r (n + r) rfl) := by
-  have := exteriorPower.invertible_of_rankAtStalk_eq hM
-  have := exteriorPower.invertible_of_rankAtStalk_eq hP
-  have : Module.Invertible R (⋀[R]^(n + r) (M × P)) :=
-    exteriorPower.invertible_of_rankAtStalk_eq fun p ↦ by
-      rw [rankAtStalk_prod, Pi.add_apply, hM, hP]
-  exact Module.Invertible.bijective_of_surjective (wedgeTensor_surjective hM hP)
-
 variable {f : M →ₗ[R] N} {q : N →ₗ[R] P} (hf : Function.Injective f) (he : Function.Exact f q)
   (hq : Function.Surjective q) (hM : ∀ p, rankAtStalk (R := R) M p = n)
   (hP : ∀ p, rankAtStalk (R := R) P p = r)
@@ -203,7 +158,9 @@ and `P` finite projective of constant ranks `n` and `r`, the canonical isomorphi
 `f m₁ ∧ ⋯ ∧ f mₙ ∧ z₁ ∧ ⋯ ∧ zᵣ` for any lifts `zⱼ` of the `pⱼ`
 (`TauCeti.exteriorPower.shortExactEquivOfProjective_tmul_ιMulti`), which determines it. -/
 def shortExactEquivOfProjective : ⋀[R]^n M ⊗[R] ⋀[R]^r P ≃ₗ[R] ⋀[R]^(n + r) N :=
-  (LinearEquiv.ofBijective _ (wedgeTensor_bijective hM hP)).trans
+  (wedgeTensorEquiv R M P rfl
+    (fun _ hi ↦ exteriorPower.subsingleton_of_rankAtStalk_lt fun p ↦ (hM p).trans_lt hi)
+    (fun _ hj ↦ exteriorPower.subsingleton_of_rankAtStalk_lt fun p ↦ (hP p).trans_lt hj)).trans
     ((splitting hf he hq).val.symm.exteriorPower (n + r))
 
 /-- The determinant comparison sends a wedge tensored with the wedge of quotient images to the
@@ -215,7 +172,7 @@ theorem shortExactEquivOfProjective_tmul_ιMulti (v : Fin n → M) (z : Fin r �
       _root_.exteriorPower.ιMulti R (n + r) (Fin.append (f ∘ v) z) := by
   have : Subsingleton (⋀[R]^(n + 1) M) :=
     exteriorPower.subsingleton_of_rankAtStalk_lt fun p ↦ by rw [hM]; omega
-  simp only [shortExactEquivOfProjective, LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply,
+  simp only [shortExactEquivOfProjective, LinearEquiv.trans_apply, wedgeTensorEquiv_apply,
     wedgeTensor_tmul_ιMulti, LinearEquiv.exteriorPower_apply_ιMulti]
   generalize splitting hf he hq = s
   obtain ⟨e, hfe, hqe⟩ := s
@@ -281,11 +238,10 @@ theorem map_comp_shortExactEquivOfProjective {M' N' P' : Type*} [AddCommGroup M'
   simp [hγz, hβ]
 
 /-- The determinant comparison commutes with base change along any commutative `R`-algebra `A`:
-under the identifications `⋀[A]ᵏ (A ⊗ X) ≃ A ⊗ ⋀[R]ᵏ X` of
-`TauCeti.exteriorPower.equivBaseChange`, the comparison of the base-changed sequence
-`0 → A ⊗ M → A ⊗ N → A ⊗ P → 0` is the base change of the comparison. The base-changed sequence
-is again short exact (`P` is flat, and tensoring is right exact), and its terms have the same
-constant ranks. -/
+under the identifications `A ⊗ ⋀[R]ᵏ X ≃ ⋀[A]ᵏ (A ⊗ X)` of `exteriorPower.baseChangeEquiv`, the
+comparison of the base-changed sequence `0 → A ⊗ M → A ⊗ N → A ⊗ P → 0` is the base change of the
+comparison. The base-changed sequence is again short exact (`P` is flat, and tensoring is right
+exact), and its terms have the same constant ranks. -/
 theorem shortExactEquivOfProjective_baseChange (A : Type*) [CommRing A] [Algebra R A]
     (a : ⋀[R]^n M) (b : ⋀[R]^r P) :
     shortExactEquivOfProjective (f := f.baseChange A) (q := q.baseChange A)
@@ -295,8 +251,9 @@ theorem shortExactEquivOfProjective_baseChange (A : Type*) [CommRing A] [Algebra
         (LinearMap.baseChange_surjective A hq)
         (fun p ↦ (rankAtStalk_baseChange p).trans (hM _))
         (fun p ↦ (rankAtStalk_baseChange p).trans (hP _))
-        ((equivBaseChange A n).symm (1 ⊗ₜ a) ⊗ₜ[A] (equivBaseChange A r).symm (1 ⊗ₜ b)) =
-      (equivBaseChange A (n + r)).symm
+        (_root_.exteriorPower.baseChangeEquiv R M A n (1 ⊗ₜ a) ⊗ₜ[A]
+          _root_.exteriorPower.baseChangeEquiv R P A r (1 ⊗ₜ b)) =
+      _root_.exteriorPower.baseChangeEquiv R N A (n + r)
         (1 ⊗ₜ shortExactEquivOfProjective hf he hq hM hP (a ⊗ₜ b)) := by
   -- Both sides are `R`-linear in `a ⊗ b`, so it suffices to compare them on wedges. The three
   -- exactness proofs of the base-changed comparison are unified from the goal.
@@ -304,11 +261,11 @@ theorem shortExactEquivOfProjective_baseChange (A : Type*) [CommRing A] [Algebra
     (f := ((shortExactEquivOfProjective (f := f.baseChange A) (q := q.baseChange A) _ _ _
         (fun p ↦ (rankAtStalk_baseChange p).trans (hM _))
         (fun p ↦ (rankAtStalk_baseChange p).trans (hP _))).toLinearMap ∘ₗ
-      TensorProduct.map (equivBaseChange A n).symm.toLinearMap
-        (equivBaseChange A r).symm.toLinearMap ∘ₗ
+      TensorProduct.map (_root_.exteriorPower.baseChangeEquiv R M A n).toLinearMap
+        (_root_.exteriorPower.baseChangeEquiv R P A r).toLinearMap ∘ₗ
       (AlgebraTensorModule.distribBaseChange R A _ _).toLinearMap).restrictScalars R ∘ₗ
       TensorProduct.mk R A _ 1)
-    (g := ((equivBaseChange A (n + r)).symm.toLinearMap.restrictScalars R ∘ₗ
+    (g := ((_root_.exteriorPower.baseChangeEquiv R N A (n + r)).toLinearMap.restrictScalars R ∘ₗ
       TensorProduct.mk R A _ 1) ∘ₗ (shortExactEquivOfProjective hf he hq hM hP).toLinearMap)
     ?_ (a ⊗ₜ b)
   refine TensorProduct.ext (_root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦

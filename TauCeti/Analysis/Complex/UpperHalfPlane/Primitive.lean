@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.HasPrimitives
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 import TauCeti.Analysis.Complex.HasPrimitives.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 /-!
 # Holomorphic primitives on the upper half-plane
@@ -35,9 +36,6 @@ open Complex Set UpperHalfPlane
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 variable {f : ℂ → E}
 
-private theorem reProdIm_univ_Ioi_zero : (univ : Set ℝ) ×ℂ Ioi (0 : ℝ) = upperHalfPlaneSet := by
-  ext; simp [upperHalfPlaneSet, mem_reProdIm]
-
 omit [CompleteSpace E] in
 /-- Wedge integrals based at a point of the upper half-plane are additive along any intermediate
 point there.  Equivalently, the integral around the rectangle left between the three wedge paths
@@ -47,9 +45,10 @@ theorem Complex.IsConservativeOn.wedgeIntegral_sub_wedgeIntegral_eq_of_mem_upper
     {b z w : ℂ} (hb : b ∈ upperHalfPlaneSet) (hz : z ∈ upperHalfPlaneSet)
     (hw : w ∈ upperHalfPlaneSet) :
     wedgeIntegral b w f - wedgeIntegral b z f = wedgeIntegral z w f :=
-  (reProdIm_univ_Ioi_zero.symm ▸ hf).wedgeIntegral_sub_wedgeIntegral_eq_of_mem_reProdIm
-    ordConnected_univ ordConnected_Ioi (reProdIm_univ_Ioi_zero.symm ▸ hcont)
-    (reProdIm_univ_Ioi_zero ▸ hb) (reProdIm_univ_Ioi_zero ▸ hz) (reProdIm_univ_Ioi_zero ▸ hw)
+  (TauCeti.reProdIm_univ_Ioi_zero.symm ▸ hf).wedgeIntegral_sub_wedgeIntegral_eq_of_mem_reProdIm
+    ordConnected_univ ordConnected_Ioi (TauCeti.reProdIm_univ_Ioi_zero.symm ▸ hcont)
+    (TauCeti.reProdIm_univ_Ioi_zero ▸ hb) (TauCeti.reProdIm_univ_Ioi_zero ▸ hz)
+    (TauCeti.reProdIm_univ_Ioi_zero ▸ hw)
 
 /-- The wedge integral of a holomorphic function from an upper-half-plane base point has derivative
 equal to the function at every point of the upper half-plane. -/
@@ -57,8 +56,8 @@ theorem DifferentiableOn.hasDerivAt_wedgeIntegral_upperHalfPlane
     (hf : DifferentiableOn ℂ f upperHalfPlaneSet) (b : UpperHalfPlane) {z : ℂ}
     (hz : z ∈ upperHalfPlaneSet) :
     HasDerivAt (fun w ↦ wedgeIntegral (b : ℂ) w f) (f z) z :=
-  (reProdIm_univ_Ioi_zero.symm ▸
+  (TauCeti.reProdIm_univ_Ioi_zero.symm ▸
       hf.isConservativeOn).hasDerivAt_wedgeIntegral_of_mem_reProdIm
-    ordConnected_univ ordConnected_Ioi (reProdIm_univ_Ioi_zero.symm ▸ hf.continuousOn)
-    (reProdIm_univ_Ioi_zero ▸ b.coe_im_pos)
-    (reProdIm_univ_Ioi_zero ▸ isOpen_upperHalfPlaneSet.mem_nhds hz)
+    ordConnected_univ ordConnected_Ioi (TauCeti.reProdIm_univ_Ioi_zero.symm ▸ hf.continuousOn)
+    (TauCeti.reProdIm_univ_Ioi_zero ▸ b.coe_im_pos)
+    (TauCeti.reProdIm_univ_Ioi_zero ▸ isOpen_upperHalfPlaneSet.mem_nhds hz)

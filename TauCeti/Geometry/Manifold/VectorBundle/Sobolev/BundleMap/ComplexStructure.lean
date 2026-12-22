@@ -1,0 +1,157 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Lp
+public import TauCeti.Geometry.Symplectic.AlmostComplex
+
+/-!
+# The complex structure of the Bessel-potential spaces of a complex vector bundle
+
+Let `V → M` be a smooth complex vector bundle over a boundaryless manifold and `1 < p < ∞`. The
+Bessel-potential space `H^{s,p}(V)` of a square chart partition of the dual-density bundle
+`V →L |Λ|` (`TauCeti.SquareChartPartition.besselPotentialSpace`) is a real Banach space of
+distributional sections of `V`. Multiplication by `i` in the fibres of `V` is a smooth bundle map,
+so it acts on `H^{s,p}(V)` (`TauCeti.SquareChartPartition.besselPotentialMapCLM`). This file
+makes this action an almost complex structure `J` on `H^{s,p}(V)`
+(`TauCeti.SquareChartPartition.besselPotentialAlmostComplexStructure`, with underlying continuous
+linear map `TauCeti.SquareChartPartition.besselPotentialComplexStructureL`):
+
+* on the distributional section of a continuous section `u`, it gives the distributional section
+  of `i u` (`besselPotentialToDistribution_besselPotentialComplexStructureL_of_eq_ofSection` in
+  the namespace `TauCeti.SquareChartPartition`);
+* `J (J u) = -u` (`besselPotentialComplexStructureL_besselPotentialComplexStructureL` in the same
+  namespace);
+* it does not depend on the partition: the identification of the spaces of two partitions
+  (`TauCeti.SquareChartPartition.besselPotentialSpaceCongr`) is complex linear
+  (`TauCeti.SquareChartPartition.besselPotentialSpaceCongr_besselPotentialComplexStructureL`).
+
+As for the Sobolev sections of `TauCeti.SobolevSection.almostComplexStructure`, the structure is
+continuous but not an isometry for the norm of `H^{s,p}(V)`, which is built from the real
+components of the localizations, so `H^{s,p}(V)` is not a complex normed space.
+
+## Main definitions
+
+* `TauCeti.SquareChartPartition.besselPotentialComplexStructureL`: multiplication by `i` on
+  `H^{s,p}(V)`.
+* `TauCeti.SquareChartPartition.besselPotentialAlmostComplexStructure`: the same as an almost
+  complex structure.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle
+open scoped ContDiff Manifold ENNReal
+
+namespace TauCeti.SquareChartPartition
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [LindelofSpace M]
+  {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
+  [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, ContinuousConstSMul ℂ (V x)]
+  [FiberBundle F V] [VectorBundle ℂ F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {ι κ : Type*} [Fintype ι] [Fintype κ]
+  (A : SquareChartPartition ι I (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I M x))
+
+/-- **Multiplication by `i` on `H^{s,p}`.** Let `1 < p < ∞`. Multiplication by `i` in the fibres
+of the complex vector bundle `V` acts on the Bessel-potential space `H^{s,p}` of a square chart
+partition `A` of the dual-density bundle of `V`, as a continuous real-linear map. An element goes
+to the element representing `i` times the distributional section it represents
+(`TauCeti.SquareChartPartition.besselPotentialToDistribution_besselPotentialComplexStructureL`). -/
+def besselPotentialComplexStructureL (s : ℝ) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
+    A.besselPotentialSpace s p →L[ℝ] A.besselPotentialSpace s p :=
+  A.besselPotentialMapCLM A (contMDiff_smulIEquiv_bundle (IB := I) (n := ∞)) s hp hp_top
+
+/-- Multiplication by `i` on `H^{s,p}` represents the action of multiplication by `i` on
+distributional sections. -/
+@[simp]
+theorem besselPotentialToDistribution_besselPotentialComplexStructureL (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : A.besselPotentialSpace s p) :
+    A.besselPotentialToDistribution s p (A.besselPotentialComplexStructureL s hp hp_top u) =
+      BundleDistribution.mapCLM (contMDiff_smulIEquiv_bundle (IB := I) (n := ∞))
+        (A.besselPotentialToDistribution s p u) :=
+  A.besselPotentialToDistribution_besselPotentialMapCLM A _ hp hp_top u
+
+/-- Multiplication by `i` sends the tuple of localizations of an `H^{s,p}` distributional section
+`T` of `V` to the tuple of localizations of `i T`. -/
+@[simp]
+theorem besselPotentialComplexStructureL_ofMemBesselPotential (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) {T : BundleDistribution I M F V} (hT : A.MemBesselPotential s p T) :
+    A.besselPotentialComplexStructureL s hp hp_top (A.ofMemBesselPotential hT) =
+      A.ofMemBesselPotential
+        (hT.mapCLM A (contMDiff_smulIEquiv_bundle (IB := I) (n := ∞)) hp hp_top) :=
+  A.besselPotentialToDistribution_injective (by simp)
+
+/-- If `u` represents the distributional section of a continuous section `φ` of `V`, then `i u`
+represents that of `x ↦ i φ x`. -/
+theorem besselPotentialToDistribution_besselPotentialComplexStructureL_of_eq_ofSection
+    [SigmaCompactSpace M] (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    {u : A.besselPotentialSpace s p}
+    {φ : ∀ x, V x} (hφ : Continuous fun x ↦ TotalSpace.mk' F x (φ x))
+    (hu : A.besselPotentialToDistribution s p u = BundleDistribution.ofSection I F φ) :
+    A.besselPotentialToDistribution s p (A.besselPotentialComplexStructureL s hp hp_top u) =
+      BundleDistribution.ofSection I F fun x ↦ Complex.I • φ x := by
+  rw [besselPotentialToDistribution_besselPotentialComplexStructureL, hu,
+    BundleDistribution.mapCLM_ofSection _ hφ]
+  simp
+
+/-- **`J ∘ J = -1`.** Multiplying an element of `H^{s,p}` twice by `i` negates it. -/
+@[simp]
+theorem besselPotentialComplexStructureL_besselPotentialComplexStructureL (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : A.besselPotentialSpace s p) :
+    A.besselPotentialComplexStructureL s hp hp_top
+      (A.besselPotentialComplexStructureL s hp hp_top u) = -u := by
+  refine A.besselPotentialToDistribution_injective (DFunLike.ext _ _ fun τ ↦ ?_)
+  simp only [besselPotentialToDistribution_besselPotentialComplexStructureL,
+    BundleDistribution.mapCLM_apply, map_neg, neg_apply]
+  rw [← map_neg]
+  congr 1
+  ext x v
+  simp [BundleTest.precompCLM_apply, smul_smul]
+
+/-- **The complex structure of `H^{s,p}`.** Let `1 < p < ∞`. Multiplication by `i` in the fibres
+of the complex vector bundle `V` is an almost complex structure on the Bessel-potential space
+`H^{s,p}` of a square chart partition of the dual-density bundle of `V`. -/
+def besselPotentialAlmostComplexStructure (s : ℝ) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) :
+    AlmostComplexStructure (A.besselPotentialSpace s p) where
+  toLinearMap := A.besselPotentialComplexStructureL s hp hp_top
+  square_neg := LinearMap.ext fun u ↦
+    A.besselPotentialComplexStructureL_besselPotentialComplexStructureL hp hp_top u
+
+@[simp]
+theorem besselPotentialAlmostComplexStructure_apply (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    (u : A.besselPotentialSpace s p) :
+    A.besselPotentialAlmostComplexStructure s hp hp_top u =
+      A.besselPotentialComplexStructureL s hp hp_top u :=
+  (rfl)
+
+/-- **The identification of the spaces of two partitions is complex linear.** Multiplication by
+`i` commutes with the identification `TauCeti.SquareChartPartition.besselPotentialSpaceCongr` of
+the Bessel-potential spaces of two square chart partitions, so the complex structure does not
+depend on the partition. -/
+@[simp]
+theorem besselPotentialSpaceCongr_besselPotentialComplexStructureL
+    (B : SquareChartPartition κ I (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I M x))
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : A.besselPotentialSpace s p) :
+    A.besselPotentialSpaceCongr B s hp hp_top (A.besselPotentialComplexStructureL s hp hp_top u) =
+      B.besselPotentialComplexStructureL s hp hp_top
+        (A.besselPotentialSpaceCongr B s hp hp_top u) :=
+  B.besselPotentialToDistribution_injective (by simp)
+
+end TauCeti.SquareChartPartition

@@ -30,6 +30,8 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
   (`Orthonormal.summable_norm_apply_sq`).
 * For a Hilbert basis `b`, the products `⟪x, b i⟫ ⟪b i, y⟫` are absolutely summable with sum of
   norms at most `‖x‖ ‖y‖` (`HilbertBasis.tsum_norm_inner_mul_inner_le`).
+* The coefficients of a convergent expansion `∑ⱼ cⱼ vⱼ = x` along an orthonormal family are the
+  inner products `⟪vᵢ, x⟫` (`Orthonormal.inner_eq_of_hasSum`).
 
 ## Main declarations
 
@@ -43,6 +45,10 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
   the products `⟪x, bᵢ⟫ ⟪bᵢ, y⟫` are absolutely summable, with sum of norms at most `‖x‖ ‖y‖`.
 * `Orthonormal.summable_norm_apply_sq` — Bessel's inequality for a functional: the squared values
   of a continuous linear functional on an orthonormal family are summable.
+* `Orthonormal.inner_eq_of_hasSum` — the coefficients of a convergent orthonormal expansion.
+* `TauCeti.sum_norm_sq_le_of_forall_sum_norm_inner_sq_le` — if the square function
+  `z ↦ ∑ⱼ ‖⟪z, uⱼ⟫‖²` of a finite family is dominated by that of another, so is its square sum
+  `∑ⱼ ‖uⱼ‖²`.
 -/
 
 public section
@@ -151,6 +157,29 @@ theorem _root_.OrthonormalBasis.sum_sum_inner_comp_eq_of_inner_eq [Fintype ι] {
   simp_rw [houter]
   exact Finset.sum_comm
 
+/-- If the scalar square function `∑ⱼ ‖⟪z, uⱼ⟫‖²` of a finite family `u` in an inner product space
+is dominated by that of `w` at every vector `z`, then `∑ⱼ ‖uⱼ‖² ≤ ∑ᵢ ‖wᵢ‖²`. -/
+theorem sum_norm_sq_le_of_forall_sum_norm_inner_sq_le {κ : Type*} [Fintype ι] [Fintype κ]
+    (w : ι → E) (u : κ → E)
+    (h : ∀ z : E, ∑ j, ‖inner 𝕜 z (u j)‖ ^ 2 ≤ ∑ i, ‖inner 𝕜 z (w i)‖ ^ 2) :
+    ∑ j, ‖u j‖ ^ 2 ≤ ∑ i, ‖w i‖ ^ 2 := by
+  set K := Submodule.span 𝕜 (Set.range u)
+  have : FiniteDimensional 𝕜 K := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range u)
+  set b := stdOrthonormalBasis 𝕜 K
+  have hb : Orthonormal 𝕜 fun k ↦ (b k : E) := b.orthonormal.comp_linearIsometry K.subtypeₗᵢ
+  have hu (j : κ) : ‖u j‖ ^ 2 = ∑ k, ‖inner 𝕜 (b k : E) (u j)‖ ^ 2 := by
+    have hmem : u j ∈ K := Submodule.subset_span ⟨j, rfl⟩
+    have := b.sum_sq_norm_inner_right ⟨u j, hmem⟩
+    rw [← Submodule.norm_coe] at this
+    simpa only [Submodule.coe_inner] using this.symm
+  calc ∑ j, ‖u j‖ ^ 2 = ∑ k, ∑ j, ‖inner 𝕜 (b k : E) (u j)‖ ^ 2 := by
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun j _ ↦ hu j
+    _ ≤ ∑ k, ∑ i, ‖inner 𝕜 (b k : E) (w i)‖ ^ 2 := Finset.sum_le_sum fun k _ ↦ h _
+    _ = ∑ i, ∑ k, ‖inner 𝕜 (b k : E) (w i)‖ ^ 2 := Finset.sum_comm
+    _ ≤ ∑ i, ‖w i‖ ^ 2 :=
+        Finset.sum_le_sum fun i _ ↦ Orthonormal.sum_inner_products_le (w i) hb
+
 end Normed
 
 section Seminormed
@@ -171,6 +200,16 @@ theorem _root_.Orthonormal.summable_norm_apply_sq {v : ι → E} (hv : Orthonorm
   have hv' := hv.comp_linearIsometry (UniformSpace.Completion.toComplₗᵢ (𝕜 := 𝕜))
   simpa only [hu, Function.comp_apply, UniformSpace.Completion.coe_toComplₗᵢ] using
     hv'.inner_products_summable u
+
+/-- **Coefficients of a convergent orthonormal expansion.** If `∑ⱼ cⱼ vⱼ` converges to `x` along an
+orthonormal family `v`, then `⟪vᵢ, x⟫ = cᵢ`. -/
+theorem _root_.Orthonormal.inner_eq_of_hasSum {v : ι → E} (hv : Orthonormal 𝕜 v) {c : ι → 𝕜}
+    {x : E} (h : HasSum (fun j ↦ c j • v j) x) (i : ι) : inner 𝕜 (v i) x = c i := by
+  classical
+  have hi := h.mapL (innerSL 𝕜 (v i))
+  simp only [innerSL_apply_apply, inner_smul_right, orthonormal_iff_ite.1 hv i, mul_ite, mul_one,
+    mul_zero] at hi
+  exact hi.unique (hasSum_single i fun j hj ↦ ite_eq_right (Ne.symm hj)) |>.trans (ite_eq_left rfl)
 
 end Seminormed
 

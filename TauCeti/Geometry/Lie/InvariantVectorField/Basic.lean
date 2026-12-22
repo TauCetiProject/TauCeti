@@ -24,6 +24,8 @@ the tangent map of multiplication, it is differentiable wherever `V` is.
 
 ## Main definitions
 
+* `TauCeti.mulInvariantVectorFieldEquiv I g`: the continuous linear equivalence `v ↦ X_v g` from
+  the Lie algebra to the tangent space at `g`.
 * `TauCeti.leftMaurerCartanEval V`: the left Maurer-Cartan form evaluated on a vector field `V`.
 
 ## Main results
@@ -38,6 +40,7 @@ the tangent map of multiplication, it is differentiable wherever `V` is.
   derivatives of multiplication.
 * `mfderiv_mul_apply_one`: at the identity pair, the derivative of multiplication is addition.
 * `GroupLieAlgebra.mfderiv_inv_one_apply`: at the identity, the derivative of inversion is negation.
+* `GroupLieAlgebra.mfderiv_sq_one_apply`: at the identity, the derivative of squaring is doubling.
 * `mfderiv_mul_left_mulInvariantVectorField`: left translation intertwines a left-invariant vector
   field with itself.
 * `contMDiff_tangentMap_mul_prod_comp`: regularity after feeding two smooth tangent-bundle inputs
@@ -46,6 +49,8 @@ the tangent map of multiplication, it is differentiable wherever `V` is.
   smooth.
 * `contMDiff_mulInvariantVectorField_modelSpace`: the invariant vector field is jointly `C^m` in
   its model-space generator and group argument when multiplication is `C^n` and `m + 1 ≤ n`.
+* `TauCeti.mfderiv_one_inv_mul_apply`: at the identity, translating back to the identity is the
+  identity map.
 * `TauCeti.mfderiv_inv_mul_mulInvariantVectorField`,
   `TauCeti.mulInvariantVectorField_mfderiv_inv_mul`: translating to the identity and the invariant
   vector field construction are inverse to each other at each point; hence every tangent vector is
@@ -160,6 +165,28 @@ theorem mfderiv_inv_one_apply [LieGroup I 1 G] (v : GroupLieAlgebra I G) :
   exact eq_neg_of_add_eq_zero_right
     ((hadd (id 1, (1 : G)⁻¹) (by simp) (mfderiv I I (fun g : G => g⁻¹) 1 v)).symm.trans h)
 
+/-- At the identity, the derivative of squaring doubles tangent vectors. -/
+theorem mfderiv_sq_one_apply [ContMDiffMul I 1 G] (v : GroupLieAlgebra I G) :
+    mfderiv I I (fun g : G => g ^ 2) 1 v = (2 : 𝕜) • v := by
+  -- Differentiate `g ↦ g ^ 2 = g * g` at `1` by the chain rule through the diagonal.
+  have hdiag := (hasMFDerivAt_id (I := I) (1 : G)).prodMk (hasMFDerivAt_id (I := I) (1 : G))
+  have hmul : HasMFDerivAt (I.prod I) I (fun p : G × G => p.1 * p.2) (id 1, id (1 : G))
+      (mfderiv (I.prod I) I (fun p : G × G => p.1 * p.2) (id 1, id (1 : G))) :=
+    ((contMDiff_mul I 1).mdifferentiableAt one_ne_zero).hasMFDerivAt
+  have hsq : (fun p : G × G => p.1 * p.2) ∘ (fun g : G => (id g, id g)) = fun g => g ^ 2 := by
+    funext g
+    simp [sq]
+  have hcomp := (hmul.comp (f := fun g : G => (id g, id g)) 1 hdiag).mfderiv
+  rw [hsq] at hcomp
+  -- As in `mfderiv_inv_one_apply`, applying the composite `d(mul) ∘ (id, id)` to `v` is by
+  -- definition applying `d(mul)` to `(v, v)`; the tangent space at `(id 1, id 1)` is not
+  -- syntactically a product of tangent spaces at `1`, so `prod_apply` does not rewrite.
+  have h : mfderiv I I (fun g : G => g ^ 2) 1 v =
+      mfderiv (I.prod I) I (fun p : G × G => p.1 * p.2) (id 1, id (1 : G)) (v, v) :=
+    congrArg (fun L => L v) hcomp
+  rw [h, two_smul]
+  exact mfderiv_mul_apply_one v v
+
 end GroupLieAlgebra
 
 end MultiplicationAtOne
@@ -273,6 +300,16 @@ section Translation
 
 variable [ContMDiffMul I 1 G]
 
+omit [ContMDiffMul I 1 G] in
+/-- At the identity, translating back to the identity is the identity map of `T₁G`. -/
+theorem mfderiv_one_inv_mul_apply (u : TangentSpace I (1 : G)) :
+    mfderiv I I ((1 : G)⁻¹ * ·) 1 u = u := by
+  rw [show ((1 : G)⁻¹ * ·) = id from funext fun _ ↦ by simp, mfderiv_id]
+  -- The identity of `T₁G` now acts on `u` with target fibre `TangentSpace I (id 1)`, so
+  -- `ContinuousLinearMap.id_apply` does not rewrite syntactically; both fibres unfold to the
+  -- model space `E`, and `exact` checks the statement up to that unfolding.
+  exact ContinuousLinearMap.id_apply u
+
 /-- Translating the value at `g` of an invariant vector field back to the identity recovers its
 generator. -/
 theorem mfderiv_inv_mul_mulInvariantVectorField (w : GroupLieAlgebra I G) (g : G) :
@@ -301,6 +338,34 @@ theorem mfderiv_inv_mul_injective (g : G) : Function.Injective (mfderiv I I (g�
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
   rw [← mulInvariantVectorField_mfderiv_inv_mul v, hv]
   exact map_zero (mfderiv I I (g * ·) 1)
+
+variable (I) in
+/-- Left translation identifies the Lie algebra with each tangent space: the continuous linear
+equivalence `v ↦ X_v g` from `T₁G` to `T_gG`, the derivative at the identity of left translation
+by `g`, whose inverse is the derivative at `g` of left translation by `g⁻¹`. -/
+noncomputable def mulInvariantVectorFieldEquiv (g : G) :
+    GroupLieAlgebra I G ≃L[𝕜] TangentSpace I g :=
+  .ofContinuousLinearMap (mfderiv I I (g * ·) 1) (mfderiv I I (g⁻¹ * ·) g)
+    (ContinuousLinearMap.ext mulInvariantVectorField_mfderiv_inv_mul)
+    (ContinuousLinearMap.ext fun v ↦ mfderiv_inv_mul_mulInvariantVectorField v g)
+
+/-- The equivalence `mulInvariantVectorFieldEquiv I g` evaluates the invariant field at `g`. -/
+@[simp]
+theorem mulInvariantVectorFieldEquiv_apply (g : G) (v : GroupLieAlgebra I G) :
+    mulInvariantVectorFieldEquiv I g v = mulInvariantVectorField v g :=
+  (GroupLieAlgebra.mulInvariantVectorField_apply v g).symm
+
+/-- The inverse of `mulInvariantVectorFieldEquiv I g` translates back to the identity. -/
+@[simp]
+theorem mulInvariantVectorFieldEquiv_symm_apply (g : G) (v : TangentSpace I g) :
+    (mulInvariantVectorFieldEquiv I g).symm v = mfderiv I I (g⁻¹ * ·) g v :=
+  (rfl)
+
+/-- At the identity, `mulInvariantVectorFieldEquiv` is the identity of the Lie algebra. -/
+@[simp]
+theorem mulInvariantVectorFieldEquiv_one :
+    mulInvariantVectorFieldEquiv I (1 : G) = .refl 𝕜 (GroupLieAlgebra I G) :=
+  ContinuousLinearEquiv.ext <| funext fun v ↦ by simp
 
 /-- A map on a Lie group whose left translate `k ↦ f (g * k)` has vanishing derivative at the
 identity has vanishing derivative at `g`, since every tangent vector at `g` is the left translate
@@ -373,7 +438,7 @@ theorem _root_.MDifferentiableAt.leftMaurerCartanEval [LieGroup I 2 G]
     simp only [map_zero, zero_add]
     rw [inv_mul_cancel]
     rfl
-  refine ((mdifferentiableAt_totalSpace I F).mp hF).2.congr_of_eventuallyEq
+  refine ((mdifferentiableAt_totalSpace_iff I F).mp hF).2.congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun g ↦ ?_)
   -- In the trivialization at `1`, the fibre coordinate of a vector over `1` is the vector itself.
   have h := Trivialization.continuousLinearMapAt_apply_of_mem 𝕜

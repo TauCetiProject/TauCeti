@@ -9,9 +9,11 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
+import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!
@@ -29,7 +31,6 @@ the whole model vector space, sending the point to `0`.
 
 ## Main definitions
 
-* `TauCeti.unitBallOpens`: the open unit ball, as an open subset.
 * `TauCeti.unitBallDiffeomorph`: the diffeomorphism between the open unit ball and the whole space.
 
 ## Main results
@@ -51,31 +52,6 @@ open Filter Manifold Metric OpenPartialHomeomorph Set TopologicalSpace
 open scoped Manifold ContDiff Topology
 
 namespace TauCeti
-
-section Normed
-
-variable (F : Type*) [NormedAddCommGroup F]
-
-/-- The open unit ball of a normed space, as an open subset. -/
-def unitBallOpens : Opens F :=
-  ⟨ball 0 1, isOpen_ball⟩
-
-/-- The open unit ball, as a set. -/
-@[simp]
-theorem coe_unitBallOpens : (unitBallOpens F : Set F) = ball 0 1 := by
-  rw [unitBallOpens, Opens.coe_mk]
-
-variable {F} in
-/-- A point lies in the open unit ball exactly when its norm is less than `1`. -/
-@[simp]
-theorem mem_unitBallOpens {v : F} : v ∈ unitBallOpens F ↔ ‖v‖ < 1 := by
-  rw [← SetLike.mem_coe, coe_unitBallOpens, mem_ball_zero_iff]
-
-/-- The centre of the open unit ball. -/
-theorem zero_mem_unitBallOpens : (0 : F) ∈ unitBallOpens F :=
-  mem_unitBallOpens.2 (by simp)
-
-end Normed
 
 variable (F : Type*) [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
@@ -114,6 +90,28 @@ theorem coe_unitBallDiffeomorph_symm_apply (v : F) :
 theorem unitBallDiffeomorph_zero :
     unitBallDiffeomorph F ⟨0, zero_mem_unitBallOpens _⟩ = 0 := by
   rw [unitBallDiffeomorph_apply, univUnitBall_symm_apply_zero]
+
+/-- The norm of the radial diffeomorphism is the original radius divided by
+`sqrt (1 - r²)`. -/
+theorem norm_unitBallDiffeomorph (p : unitBallOpens F) :
+    ‖unitBallDiffeomorph F p‖ = ‖(p : F)‖ / Real.sqrt (1 - ‖(p : F)‖ ^ 2) := by
+  have hp : ‖(p : F)‖ < 1 := mem_unitBallOpens.1 p.property
+  have hd : 0 < Real.sqrt (1 - ‖(p : F)‖ ^ 2) :=
+    Real.sqrt_pos.2 (by nlinarith [norm_nonneg (p : F)])
+  rw [unitBallDiffeomorph_apply, OpenPartialHomeomorph.univUnitBall_symm_apply,
+    norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hd, inv_mul_eq_div]
+
+/-- Conjugating an orthogonal map by the unit-ball diffeomorphism retains its Euclidean action. -/
+theorem coe_unitBallDiffeomorph_symm_linearIsometryEquiv_unitBallDiffeomorph (R : F ≃ₗᵢ[ℝ] F)
+    (p : TauCeti.unitBallOpens F) :
+    ((TauCeti.unitBallDiffeomorph F).symm (R (TauCeti.unitBallDiffeomorph F p)) : F) =
+      R p := by
+  have hR (x : F) : OpenPartialHomeomorph.univUnitBall (R x) =
+      R (OpenPartialHomeomorph.univUnitBall x) := by
+    simp only [OpenPartialHomeomorph.univUnitBall_apply, R.norm_map, R.map_smul]
+  rw [TauCeti.coe_unitBallDiffeomorph_symm_apply, hR,
+    ← TauCeti.coe_unitBallDiffeomorph_symm_apply, Diffeomorph.symm_apply_apply]
+
 
 /-- **Discs instead of vector spaces.** The image of a smooth embedding `ι` of a real vector space
 `V` of dimension `k` is also the image of a smooth embedding of the open unit disc of `ℝᵏ`, which

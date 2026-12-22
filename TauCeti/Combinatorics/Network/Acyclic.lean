@@ -151,7 +151,8 @@ theorem exists_isAcyclic_le (H : AddSubgroup K) {f : Assignment Q K} (hf : 0 ≤
     ih _ hcard _ hf'₀ hf'H rfl
   refine ⟨g, hg, hg₀, hgf.trans <| sub_le_self _ <|
     walkAssignment_nonneg c hq.le, fun v ↦ ?_, hgH⟩
-  rw [hexc, excessAt_sub, (isCirculation_iff _).1 (isCirculation_walkAssignment _ _), sub_zero]
+  rw [hexc, excessAt_sub_apply,
+    (isCirculation_iff _).1 (isCirculation_walkAssignment _ _), sub_zero]
 
 variable {cap : Assignment Q K} {s t : V}
 
@@ -214,8 +215,10 @@ theorem PathCycleDecomposition.cycles_eq_nil_of_isAcyclic (D : PathCycleDecompos
 /-- The paths of a path–cycle decomposition of an acyclic assignment add up to the assignment. -/
 theorem PathCycleDecomposition.pathAssignment_eq_of_isAcyclic (D : PathCycleDecomposition f)
     (hf : f.IsAcyclic) : D.pathAssignment = f := by
-  conv_rhs => rw [← D.pathAssignment_add_cycleAssignment]
-  simp [D.cycleAssignment_def, D.cycles_eq_nil_of_isAcyclic hf]
+  calc
+    D.pathAssignment = D.pathAssignment + D.cycleAssignment := by
+      rw [D.cycleAssignment_eq_zero_of_cycles_eq_nil (D.cycles_eq_nil_of_isAcyclic hf), add_zero]
+    _ = f := D.pathAssignment_add_cycleAssignment
 
 end Decomposition
 

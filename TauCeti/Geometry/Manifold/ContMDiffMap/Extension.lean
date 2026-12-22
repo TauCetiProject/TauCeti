@@ -34,12 +34,14 @@ any set closed in the ambient real space and contained in the domain.
 A closed set inside an open set has a smooth `[0, 1]`-valued cutoff equal to one exactly on the
 closed set, with topological support in the open set
 (`IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff`).
+Multiplying by a cutoff with topological support in an open subset `U` turns a smooth map on `U`,
+extended by zero, into a smooth map on the whole manifold (`ContMDiffMap.cutoffExtend`).
 Reference: M. Hirsch, *Differential Topology*, Chapter 2, §2, and Chapter 8, §1.
 -/
 
 public section
 
-open Set Function Topology
+open Set Filter Function Topology Manifold
 open scoped Manifold ContDiff
 
 namespace ContMDiffMap
@@ -93,6 +95,40 @@ theorem ContMDiffOn.contMDiff_smul_fst_of_tsupport_subset
   exact (closure_minimal (t := tsupport ψ ×ˢ (univ : Set P))
     (fun p hp ↦ ⟨subset_tsupport ψ hp, mem_univ p.2⟩)
     ((isClosed_tsupport ψ).prod isClosed_univ)).trans (prod_mono hψs subset_rfl)
+
+namespace ContMDiffMap
+
+variable {U : TopologicalSpace.Opens M} {σ : M → 𝕜}
+
+/-- **Extension by a cutoff.** For a cutoff `σ` that is `C^n` on an open subset `U` and has
+topological support in `U`, the product of `σ` with a `C^n` map `f` on `U` extended by zero off
+`U`, as a `C^n` map on the whole manifold. -/
+noncomputable def cutoffExtend (hσ : ContMDiffOn I 𝓘(𝕜) n σ U) (hσU : tsupport σ ⊆ U)
+    (f : C^n⟮I, U; 𝓘(𝕜, F), F⟯) : C^n⟮I, M; 𝓘(𝕜, F), F⟯ :=
+  ⟨fun x ↦ σ x • extend Subtype.val f 0 x,
+    (contMDiffOn_extend U f 0).contMDiff_smul_of_tsupport_subset U.isOpen hσ hσU⟩
+
+/-- The extension by a cutoff `σ` is `σ` times the extension by zero. -/
+theorem coe_cutoffExtend (hσ : ContMDiffOn I 𝓘(𝕜) n σ U) (hσU : tsupport σ ⊆ U)
+    (f : C^n⟮I, U; 𝓘(𝕜, F), F⟯) :
+    ⇑(cutoffExtend hσ hσU f) = σ • extend Subtype.val f 0 := by
+  rfl
+
+/-- On `U`, the extension of `f` by a cutoff `σ` is `σ • f`. -/
+@[simp]
+theorem cutoffExtend_apply_val (hσ : ContMDiffOn I 𝓘(𝕜) n σ U) (hσU : tsupport σ ⊆ U)
+    (f : C^n⟮I, U; 𝓘(𝕜, F), F⟯) (x : U) :
+    cutoffExtend hσ hσU f x = σ x • f x := by
+  simp [cutoffExtend]
+
+/-- Off `U`, the extension by a cutoff vanishes. -/
+@[simp]
+theorem cutoffExtend_apply_of_notMem (hσ : ContMDiffOn I 𝓘(𝕜) n σ U) (hσU : tsupport σ ⊆ U)
+    (f : C^n⟮I, U; 𝓘(𝕜, F), F⟯) {x : M} (hx : x ∉ U) :
+    cutoffExtend hσ hσU f x = 0 := by
+  simp [cutoffExtend, image_eq_zero_of_notMem_tsupport fun h ↦ hx (hσU h)]
+
+end ContMDiffMap
 
 end Cutoff
 
@@ -195,6 +231,38 @@ theorem IsClosed.exists_contMDiffMap_eqOn [SigmaCompactSpace M] {s U : Set M} (h
   by_contra hxW
   have hxs : x ∉ s := fun h ↦ hxW (hsW h)
   exact mem_support.mp hx (by simpa [hxs, hxW] using hG x)
+
+namespace ContMDiffMap
+
+/-- If every compact subset is eventually contained in the smooth locus of the sequence,
+choose a subsequence with global `C^n` representatives that eventually agree as germs on
+every compact subset. -/
+theorem exists_strictMono_contMDiffMap_eventuallyEq_on_compacts
+    [SigmaCompactSpace M]
+    (f : ℕ → M → F)
+    (h : ∀ K : Set M, IsCompact K → ∀ᶠ i : ℕ in atTop, ∀ x ∈ K,
+      ContMDiffAt I 𝓘(ℝ, F) n (f i) x) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : ℕ → C^n⟮I, M; 𝓘(ℝ, F), F⟯,
+      ∀ K : Set M, IsCompact K → ∀ᶠ i : ℕ in atTop, ∀ x ∈ K, (g i : M → F) =ᶠ[𝓝 x] f (φ i) := by
+  have := I.locallyCompactSpace
+  have := ChartedSpace.locallyCompactSpace H M
+  let L := CompactExhaustion.choice M
+  obtain ⟨φ, hφ, hreg⟩ := extraction_forall_of_eventually
+    (fun j ↦ h (L (j + 2)) (L.isCompact _))
+  have hext (j : ℕ) : ∃ g : C^n⟮I, M; 𝓘(ℝ, F), F⟯, EqOn g (f (φ j)) (L (j + 1)) := by
+    obtain ⟨g, hg, -⟩ := (L.isCompact (j + 1)).isClosed.exists_contMDiffMap_eqOn
+      (I := I) (n := n) (g := f (φ j)) isOpen_univ (subset_univ _) (fun _ hx ↦
+        ⟨interior (L (j + 2)), isOpen_interior.mem_nhds (L.subset_interior_succ _ hx),
+          f (φ j), fun y hy ↦ (hreg j y (interior_subset hy)).contMDiffWithinAt, fun _ _ ↦ rfl⟩)
+    exact ⟨g, hg⟩
+  choose g hg using hext
+  refine ⟨φ, hφ, g, fun K hK ↦ ?_⟩
+  obtain ⟨j, hj⟩ := L.exists_superset_of_isCompact hK
+  filter_upwards [eventually_ge_atTop j] with i hi x hx
+  have hxL := L.subset_interior_succ i (L.subset hi (hj hx))
+  exact eventually_of_mem (isOpen_interior.mem_nhds hxL) fun y hy ↦ hg i (interior_subset hy)
+
+end ContMDiffMap
 
 /-- **Smooth cutoffs.** A closed set inside an open set of a Hausdorff sigma-compact manifold has
 a smooth cutoff with values in `[0, 1]`, topological support in the open set, and equal to one

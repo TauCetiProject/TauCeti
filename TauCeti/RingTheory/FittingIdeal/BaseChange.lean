@@ -10,9 +10,11 @@ public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Kaehler.TensorProduct
 public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.RingTheory.FittingIdeal.Generators
 import Mathlib.RingTheory.Etale.Kaehler
+import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
 # Base change of Fitting ideals
@@ -37,7 +39,8 @@ prime `p`, this identifies the zero locus of `Fitt_k(M)`: `Fitt_k(M) ⊆ p` exac
 The Kähler differentials of a base change are the base change of the Kähler differentials, so
 their Fitting ideals, which cut out the singular locus of a relative curve, are compatible with
 base change of the ground ring: if `B = S ⊗[R] A`, then `Fitt_k(Ω[B⁄S]) = Fitt_k(Ω[A⁄R]) B`.
-They are also carried to each other by an isomorphism of `R`-algebras.
+They are also carried to each other by an isomorphism of `R`-algebras, and more generally by
+compatible ring isomorphisms of the bases and of the algebras.
 
 ## Main results
 
@@ -48,16 +51,22 @@ They are also carried to each other by an isomorphism of `R`-algebras.
 * `TauCeti.fittingIdeal_baseChange`: `Fitt_k(S ⊗[R] M) = Fitt_k(M) S`.
 * `IsBaseChange.fittingIdeal_eq_map`: the same for any base change of `M`, in particular for a
   localization of `M`.
+* `Submonoid.fittingIdeal_localizedModule`: `Fitt_k(S⁻¹M) = S⁻¹ Fitt_k(M)`.
 * `TauCeti.fittingIdeal_map_eq_bot_iff_lt_finrank`: `Fitt_k(M) K = 0` for a field `K` exactly
   when `k < dim_K K ⊗[R] M`.
 * `TauCeti.fittingIdeal_le_iff_lt_finrank`: `Fitt_k(M) ⊆ p` exactly when
   `k < dim_{κ(p)} κ(p) ⊗[R] M`.
 * `TauCeti.fittingIdeal_zero_eq_top_iff`: `Fitt₀(M) = R` exactly when `M = 0`, and
   `TauCeti.fittingIdeal_zero_map_eq_top_iff`: `Fitt₀(M) S = S` exactly when `S ⊗[R] M = 0`.
+* `TauCeti.fittingIdeal_zero_ne_bot_iff_isTorsion`: over a domain, `Fitt₀(M) ≠ 0` exactly when
+  `M` is torsion.
 * `TauCeti.fittingIdeal_kaehlerDifferential_eq_map`: `Fitt_k(Ω[B⁄S]) = Fitt_k(Ω[A⁄R]) B` for
   `B = S ⊗[R] A`.
 * `TauCeti.fittingIdeal_kaehlerDifferential_eq_map_algEquiv`: `Fitt_k(Ω[B⁄R]) = e (Fitt_k(Ω[A⁄R]))`
   for an `R`-algebra isomorphism `e : A ≃ₐ[R] B`.
+* `RingEquiv.fittingIdeal_kaehlerDifferential_eq_map`:
+  `Fitt_k(Ω[B'⁄A']) = e_B (Fitt_k(Ω[B⁄A]))` for ring isomorphisms `e_A : A ≃+* A'` and
+  `e_B : B ≃+* B'` compatible with the algebra maps.
 
 ## References
 
@@ -140,7 +149,7 @@ theorem minorsIdeal_span_image [Projective R F] (hj : IsBaseChange S j)
     classical
     obtain ⟨σ, hσ⟩ := Module.projective_def'.1 ‹Projective R F›
     let J : Finset F := Finset.univ.biUnion fun i ↦ (σ (v i)).support
-    let A : F →ₗ[R] (J → R) := LinearMap.pi fun a ↦ Finsupp.lapply a.val ∘ₗ σ
+    let A : F →ₗ[R] (J → R) := LinearMap.pi fun a ↦ FunLike.evalLinearMap R (F →₀ R) a.val ∘ₗ σ
     let B : (J → R) →ₗ[R] F := Fintype.linearCombination R fun a : J ↦ (a : F)
     have hBA (i : Fin p) : B (A (v i)) = v i := by
       have h := congr($hσ (v i))
@@ -231,6 +240,21 @@ theorem fittingIdeal_eq_map (hg : IsBaseChange S g) (k : ℕ) :
 
 end IsBaseChange
 
+namespace Submonoid
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Finite R M]
+
+open TauCeti in
+/-- **Fitting ideals commute with localization**: `Fitt_k(S⁻¹M) = S⁻¹ Fitt_k(M)` for a
+submonoid `S` of `R`. -/
+theorem fittingIdeal_localizedModule (S : Submonoid R) (k : ℕ) :
+    fittingIdeal (Localization S) (LocalizedModule S M) k =
+      (fittingIdeal R M k).map (algebraMap R (Localization S)) :=
+  (IsLocalizedModule.isBaseChange S (Localization S)
+    (LocalizedModule.mkLinearMap S M)).fittingIdeal_eq_map k
+
+end Submonoid
+
 namespace TauCeti
 
 variable {R F M : Type*} [CommRing R] [AddCommGroup F] [Module R F] [AddCommGroup M]
@@ -273,6 +297,21 @@ theorem fittingIdeal_zero_map_eq_top_iff (S : Type*) [CommRing S] [Algebra R S] 
     (fittingIdeal R M 0).map (algebraMap R S) = ⊤ ↔ Subsingleton (S ⊗[R] M) := by
   rw [← fittingIdeal_baseChange, fittingIdeal_zero_eq_top_iff]
 
+/-- Over a domain, the zeroth Fitting ideal of a finite module `M` is nonzero exactly when `M` is
+torsion: both say that the generic fibre `Frac(R) ⊗[R] M` vanishes. -/
+theorem fittingIdeal_zero_ne_bot_iff_isTorsion [IsDomain R] :
+    fittingIdeal R M 0 ≠ ⊥ ↔ Module.IsTorsion R M := by
+  have hb := (LocalizedModule.isBaseChange (nonZeroDivisors R) M).fittingIdeal_eq_map 0
+  -- An ideal of the field `Frac(R)` is nonzero exactly when it is the unit ideal.
+  have key : fittingIdeal R M 0 ≠ ⊥ ↔
+      (fittingIdeal R M 0).map (algebraMap R (FractionRing R)) = ⊤ := by
+    rw [Ne, ← Ideal.map_eq_bot_iff_of_injective (IsFractionRing.injective R (FractionRing R))]
+    exact ⟨(Ideal.eq_bot_or_top _).resolve_left, fun h ↦ h ▸ top_ne_bot⟩
+  rw [key, ← hb, fittingIdeal_zero_eq_top_iff,
+    IsLocalizedModule.subsingleton_iff (nonZeroDivisors R) (LocalizedModule.mkLinearMap _ M)]
+  exact ⟨fun h m ↦ let ⟨r, hr, h⟩ := h m; ⟨⟨r, hr⟩, h⟩,
+    fun h m ↦ let ⟨r, h⟩ := h (x := m); ⟨r, r.property, h⟩⟩
+
 section Kaehler
 
 variable (R S A B : Type*) [CommRing R] [CommRing S] [Algebra R S] [CommRing A] [CommRing B]
@@ -304,8 +343,30 @@ theorem fittingIdeal_kaehlerDifferential_eq_map_algEquiv (e : A ≃ₐ[R] B) (k 
   let : Algebra A B := e.toRingHom.toAlgebra
   have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (e.commutes r).symm
   have : Algebra.FormallyEtale A B :=
-    .of_equiv (AlgEquiv.ofRingEquiv (f := e.toRingEquiv) fun _ ↦ rfl : A ≃ₐ[A] B)
+    .of_equiv (AlgEquiv.ofCommutes (e := e.toRingEquiv) fun _ ↦ rfl : A ≃ₐ[A] B)
   exact (KaehlerDifferential.isBaseChange_of_formallyEtale R A B).fittingIdeal_eq_map k
+
+omit [Algebra R A] [Algebra R B] [Module.Finite A Ω[A⁄R]] [Module.Finite B Ω[B⁄R]] in
+/-- **Fitting ideals of Kähler differentials are invariant under isomorphism of pairs**: ring
+isomorphisms `e_A : A ≃+* A'` and `e_B : B ≃+* B'` compatible with the algebra maps carry
+`Fitt_k(Ω[B⁄A])` to `Fitt_k(Ω[B'⁄A'])`. -/
+theorem _root_.RingEquiv.fittingIdeal_kaehlerDifferential_eq_map {A' B' : Type*} [CommRing A']
+    [CommRing B'] [Algebra A B] [Algebra A' B'] [Module.Finite B Ω[B⁄A]]
+    [Module.Finite B' Ω[B'⁄A']] (eA : A ≃+* A') (eB : B ≃+* B')
+    (h : ∀ a, eB (algebraMap A B a) = algebraMap A' B' (eA a)) (k : ℕ) :
+    fittingIdeal B' Ω[B'⁄A'] k = (fittingIdeal B Ω[B⁄A] k).map eB := by
+  -- View `B'` as an `A`-algebra through `e_A`; then `e_B` is an isomorphism of `A`-algebras, and
+  -- `Ω[B'⁄A] = Ω[B'⁄A']` because `A → A'` is bijective, hence formally unramified.
+  let _ : Algebra A A' := eA.toRingHom.toAlgebra
+  let _ : Algebra A B' := ((algebraMap A' B').comp eA.toRingHom).toAlgebra
+  have : IsScalarTower A A' B' := .of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.FormallyUnramified A A' := .of_surjective (Algebra.ofId A A') eA.surjective
+  let e := KaehlerDifferential.equivOfFormallyUnramifiedBase A A' B'
+  have : Module.Finite B' Ω[B'⁄A] := .equiv e.symm
+  rw [← fittingIdeal_congr e,
+    fittingIdeal_kaehlerDifferential_eq_map_algEquiv (AlgEquiv.ofCommutes eB h)]
+  -- `AlgEquiv.ofCommutes eB h` has the same underlying function as `eB`.
+  rfl
 
 end KaehlerEquiv
 

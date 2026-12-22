@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
 public import TauCeti.Topology.Sheaves.SupportedCohomology
+public import TauCeti.Topology.Sets.Closeds
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.CategoryTheory.Abelian.DiagramLemmas.CokernelComp
 
@@ -45,7 +46,20 @@ exact sequence of supports
 
 `⋯ ⟶ H_Zⁿ(W, F) ⟶ H_Sⁿ(W, F) ⟶ H_Sⁿ(W ∖ Z, F) ⟶ H_Zⁿ⁺¹(W, F) ⟶ ⋯`,
 
-whose first map enlarges the support and whose second map is restriction to `W ∖ Z`.
+whose first map enlarges the support and whose second map is restriction to `W ∖ Z`. Its
+connecting maps commute with restriction to smaller opens and with enlarging `Z` inside `S`
+(`CategoryTheory.Sheaf.supportedModuleHPresheafMap_app_supportedModuleHδ`). In degree zero,
+with `S` the whole space, it begins `0 ⟶ Γ_Z(W, F) ⟶ F(W) ⟶ F(W ∖ Z) ⟶ H_Z¹(W, F) ⟶ H¹(W, F)`,
+where `H¹(W, F)` is cohomology with supports in the whole space.
+
+For an `Ext` class `α : Extⁿ(F, G)` between sheaves of `R`-modules, the Yoneda product defines a
+morphism `H_Sᵐ(-, F) ⟶ H_Sᵐ⁺ⁿ(-, G)` of supported cohomology presheaves
+(`CategoryTheory.Sheaf.supportedModuleHPresheafPostcomp`), compatible with open restriction,
+composition of `Ext` classes, and enlarging the closed support, and recovering
+`supportedModuleHPresheafFunctor` on `Ext.mk₀ f`. This is the `R`-linear counterpart of
+`CategoryTheory.Sheaf.supportedHPresheafPostcomp` and
+`CategoryTheory.Sheaf.isIso_supportedHPresheafPostcomp` in
+`TauCeti.Topology.Sheaves.SupportedCohomology`.
 
 ## Main declarations
 
@@ -73,7 +87,18 @@ whose first map enlarges the support and whose second map is restriction to `W �
   `H_Sⁿ(W ∖ Z, F) ⟶ H_Zⁿ⁺¹(W, F)` of the long exact sequence of supports, whose exactness is
   `CategoryTheory.Sheaf.exact_supportedModuleHPresheafMap_app_supportedModuleHPresheaf_map`,
   `CategoryTheory.Sheaf.exact_supportedModuleHPresheaf_map_supportedModuleHδ` and
-  `CategoryTheory.Sheaf.exact_supportedModuleHδ_supportedModuleHPresheafMap_app`.
+  `CategoryTheory.Sheaf.exact_supportedModuleHδ_supportedModuleHPresheafMap_app`;
+* `CategoryTheory.Sheaf.supportedModuleHTopZeroEquiv`: `H⁰(W, F) ≃ₗ[R] F(W)` for supports in the
+  whole space, and `CategoryTheory.Sheaf.supportedModuleHSectionsδ`, the degree-zero connecting
+  map `F(W ∖ Z) ⟶ H_Z¹(W, F)`, whose exactness is
+  `CategoryTheory.Sheaf.exact_map_supportedModuleHSectionsδ` and
+  `CategoryTheory.Sheaf.exact_supportedModuleHSectionsδ_supportedModuleHPresheafMap_app`;
+* `CategoryTheory.Sheaf.supportedModuleHOneEquiv`: `F(W ∖ Z) / F(W) ≃ₗ[R] H_Z¹(W, F)` when
+  `H¹(W, F) = 0`;
+* `CategoryTheory.Sheaf.supportedModuleHPresheafPostcomp` and
+  `CategoryTheory.Sheaf.isIso_supportedModuleHPresheafPostcomp`: presheaf Yoneda postcomposition
+  by an `Ext` class, its compatibility with support enlargement and functoriality, and its
+  sectionwise bijectivity criterion for being an isomorphism.
 
 ## References
 
@@ -134,6 +159,13 @@ lemma mem_supportedSubmodule_iff {S : Closeds X} {W : Opens X} {s : F.obj.obj (o
     s ∈ F.supportedSubmodule S W ↔ F.obj.map (S.complInclusion W).op s = 0 :=
   Iff.rfl
 
+/-- A section is supported in `S` exactly when its support, the set of points at which its germ
+is nonzero, lies in `S`. -/
+lemma mem_supportedSubmodule_iff_sectionSupport_subset {S : Closeds X} {W : Opens X}
+    {s : F.obj.obj (op W)} : s ∈ F.supportedSubmodule S W ↔
+      TopCat.Presheaf.sectionSupport F.obj s ⊆ S :=
+  TopCat.Presheaf.map_eq_zero_iff_sectionSupport_subset F S s
+
 /-- A morphism of sheaves of modules maps sections supported in `S` to sections supported
 in `S`. -/
 lemma map_mem_supportedSubmodule {F G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)}
@@ -157,7 +189,7 @@ lemma supportedSubmodule_mono {Z S : Closeds X} (hZS : Z ≤ S) (W : Opens X) :
     F.supportedSubmodule Z W ≤ F.supportedSubmodule S W := by
   intro s hs
   rw [mem_supportedSubmodule_iff] at hs ⊢
-  have hcompl : S.compl ≤ Z.compl := (Closeds.complOrderIso X).monotone hZS
+  have hcompl : S.compl ≤ Z.compl := Closeds.compl_anti hZS
   have hcomp : S.complInclusion W =
       homOfLE (inf_le_inf_left W hcompl) ≫
         Z.complInclusion W := Subsingleton.elim _ _
@@ -409,7 +441,7 @@ pairs `(W, W ∖ S) ⟶ (W, W ∖ Z)`. -/
 def supportedFreeModuleSheafFunctorMap (hZS : Z ≤ S) :
     S.supportedFreeModuleSheafFunctor R ⟶ Z.supportedFreeModuleSheafFunctor R where
   app W := relativeFreeModuleYonedaSheafMap _ R (S.complInclusion W) (Z.complInclusion W)
-    (homOfLE (inf_le_inf_left W ((Closeds.complOrderIso X).monotone hZS))) (𝟙 W) rfl
+    (homOfLE (inf_le_inf_left W (Closeds.compl_anti hZS))) (𝟙 W) rfl
   -- both composites are induced by morphisms of pairs `(W', W' ∖ S) ⟶ (W, W ∖ Z)`, which agree
   -- because `Opens X` is a thin category
   naturality W' W h :=
@@ -468,7 +500,7 @@ lemma supportedFreeModuleSheafSequence_shortExact (hZS : Z ≤ S) (W : Opens X) 
   -- the inclusion `(W ∖ Z) ∖ S ⟶ W ∖ S` is an isomorphism of opens
   let e : W ⊓ Z.compl ⊓ S.compl ⟶ W ⊓ S.compl := homOfLE (inf_le_inf_right S.compl inf_le_left)
   have : IsIso e := homOfLE_isIso_of_eq _ (by rw [inf_assoc,
-    inf_eq_right.2 (show S.compl ≤ Z.compl from (Closeds.complOrderIso X).monotone hZS)])
+    inf_eq_right.2 (Closeds.compl_anti hZS)])
   -- the two composites `(W ∖ Z) ∖ S ⟶ W` agree in the thin category `Opens X`
   have hk : P.map (S.complInclusion (W ⊓ Z.compl) ≫ Z.complInclusion W) =
       P.map e ≫ P.map (S.complInclusion W) := by
@@ -518,14 +550,14 @@ lemma supportedModuleHPresheafMap_app_supportedModuleHPresheafMap_app {T : Close
 lemma supportedModuleHPresheafMap_refl (Z : Closeds X) (n : ℕ) :
     F.supportedModuleHPresheafMap (le_refl Z) n = 𝟙 _ := by
   ext W x
-  exact F.supportedModuleHPresheafMap_refl_app_apply Z n (op W) x
+  exact F.supportedModuleHPresheafMap_refl_app_apply Z n W x
 
 @[reassoc (attr := simp)]
 lemma supportedModuleHPresheafMap_comp {T : Closeds X} (hZS : Z ≤ S) (hST : S ≤ T) (n : ℕ) :
     F.supportedModuleHPresheafMap hZS n ≫ F.supportedModuleHPresheafMap hST n =
       F.supportedModuleHPresheafMap (hZS.trans hST) n := by
   ext W x
-  exact F.supportedModuleHPresheafMap_app_supportedModuleHPresheafMap_app hZS hST n (op W) x
+  exact F.supportedModuleHPresheafMap_app_supportedModuleHPresheafMap_app hZS hST n W x
 
 /-- Under `supportedModuleHZeroEquiv`, enlarging the support in degree zero is the inclusion of
 `Γ_Z(W, F)` in `Γ_S(W, F)`. -/
@@ -578,5 +610,361 @@ theorem exact_supportedModuleHδ_supportedModuleHPresheafMap_app (hZS : Z ≤ S)
     Function.Exact (F.supportedModuleHδ hZS W h)
       ((F.supportedModuleHPresheafMap hZS n₁).app (op W)) :=
   TauCeti.exact_precomp₃ (Closeds.supportedFreeModuleSheafSequence_shortExact R hZS W) F n₀ n₁ h
+
+/-- The connecting maps `H_Sⁿ(W ∖ Z, F) ⟶ H_Zⁿ⁺¹(W, F)` of the long exact sequence of supports
+commute with restriction to a smaller open `W' ≤ W`. -/
+lemma supportedModuleHPresheaf_map_supportedModuleHδ (hZS : Z ≤ S) {W' W : Opens X} (h : W' ≤ W)
+    {n₀ n₁ : ℕ} (hn : 1 + n₀ = n₁) (x : F.supportedModuleH S (W ⊓ Z.compl) n₀) :
+    (F.supportedModuleHPresheaf Z n₁).map (homOfLE h).op (F.supportedModuleHδ hZS W hn x) =
+      F.supportedModuleHδ hZS W' hn
+        ((F.supportedModuleHPresheaf S n₀).map (homOfLE (inf_le_inf_right Z.compl h)).op x) := by
+  -- restriction is a morphism of the short exact sequences `0 ⟶ Q_S(- ∖ Z) ⟶ Q_S(-) ⟶ Q_Z(-) ⟶ 0`
+  let φ : Closeds.supportedFreeModuleSheafSequence R hZS W' ⟶
+      Closeds.supportedFreeModuleSheafSequence R hZS W :=
+    { τ₁ := (S.supportedFreeModuleSheafFunctor R).map (homOfLE (inf_le_inf_right Z.compl h))
+      τ₂ := (S.supportedFreeModuleSheafFunctor R).map (homOfLE h)
+      τ₃ := (Z.supportedFreeModuleSheafFunctor R).map (homOfLE h)
+      comm₁₂ := by
+        -- both composites are induced by the inclusion `W' ∖ Z ⟶ W` in the thin category `Opens X`
+        simp only [← Functor.map_comp]
+        rfl
+      comm₂₃ := (Closeds.supportedFreeModuleSheafFunctorMap R hZS).naturality (homOfLE h) }
+  simp only [supportedModuleHPresheaf_map_apply, supportedModuleHδ_apply, Quiver.Hom.unop_op]
+  rw [← Ext.comp_assoc _ _ _ (zero_add 1) hn (by omega),
+    ← (Closeds.supportedFreeModuleSheafSequence_shortExact R hZS W').extClass_naturality
+      (Closeds.supportedFreeModuleSheafSequence_shortExact R hZS W) φ,
+    Ext.comp_assoc_of_second_deg_zero]
+
+/-- The connecting maps of the long exact sequences of supports for `Z ≤ S` and for `Z' ≤ S`,
+where `Z ≤ Z'`, commute with enlarging the support from `Z` to `Z'` and restricting from `W ∖ Z`
+to `W ∖ Z'`. -/
+lemma supportedModuleHPresheafMap_app_supportedModuleHδ {Z' : Closeds X} (hZZ' : Z ≤ Z')
+    (hZ'S : Z' ≤ S) (W : Opens X) {n₀ n₁ : ℕ} (hn : 1 + n₀ = n₁)
+    (x : F.supportedModuleH S (W ⊓ Z.compl) n₀) :
+    (F.supportedModuleHPresheafMap hZZ' n₁).app (op W)
+        (F.supportedModuleHδ (hZZ'.trans hZ'S) W hn x) =
+      F.supportedModuleHδ hZ'S W hn ((F.supportedModuleHPresheaf S n₀).map
+        (homOfLE (inf_le_inf_left W (Closeds.compl_anti hZZ'))).op x) := by
+  -- enlarging the support is a morphism of the short exact sequences
+  -- `0 ⟶ Q_S(W ∖ Z') ⟶ Q_S(W) ⟶ Q_Z'(W) ⟶ 0` and `0 ⟶ Q_S(W ∖ Z) ⟶ Q_S(W) ⟶ Q_Z(W) ⟶ 0`
+  let φ : Closeds.supportedFreeModuleSheafSequence R hZ'S W ⟶
+      Closeds.supportedFreeModuleSheafSequence R (hZZ'.trans hZ'S) W :=
+    { τ₁ := (S.supportedFreeModuleSheafFunctor R).map
+        (homOfLE (inf_le_inf_left W (Closeds.compl_anti hZZ')))
+      τ₂ := 𝟙 _
+      τ₃ := (Closeds.supportedFreeModuleSheafFunctorMap R hZZ').app W
+      comm₁₂ := by
+        -- both composites are induced by the inclusion `W ∖ Z' ⟶ W` in the thin category `Opens X`
+        rw [Category.comp_id, ← Functor.map_comp]
+        rfl
+      comm₂₃ := by
+        rw [Category.id_comp, ← NatTrans.comp_app,
+          Closeds.supportedFreeModuleSheafFunctorMap_comp] }
+  simp only [supportedModuleHPresheafMap_app_apply, supportedModuleHPresheaf_map_apply,
+    supportedModuleHδ_apply]
+  rw [← Ext.comp_assoc _ _ _ (zero_add 1) hn (by omega),
+    ← (Closeds.supportedFreeModuleSheafSequence_shortExact R hZ'S W).extClass_naturality
+      (Closeds.supportedFreeModuleSheafSequence_shortExact R (hZZ'.trans hZ'S) W) φ,
+    Ext.comp_assoc_of_second_deg_zero]
+  -- `φ.τ₁` is the map `Q_S(W ∖ Z') ⟶ Q_S(W ∖ Z)` of the restriction on the right
+  rfl
+
+/-! ### The long exact sequence of supports in degree zero -/
+
+/-- Every section is supported in the whole space, since a sheaf has no nonzero sections over the
+empty set. -/
+@[simp]
+lemma supportedSubmodule_top (W : Opens X) : F.supportedSubmodule ⊤ W = ⊤ := by
+  refine eq_top_iff.2 fun s _ ↦ ?_
+  rw [mem_supportedSubmodule_iff]
+  have hW : W ⊓ (⊤ : Closeds X).compl = ⊥ := by
+    ext x
+    simp [Closeds.compl]
+  exact congr($(((TopCat.Sheaf.isTerminalOfEqEmpty F hW).isZero.eq_of_tgt
+    (F.obj.map ((⊤ : Closeds X).complInclusion W).op) 0)) s)
+
+/-- Degree-zero cohomology with supports in the whole space is the module `F(W)` of all
+sections. -/
+def supportedModuleHTopZeroEquiv (W : Opens X) :
+    F.supportedModuleH ⊤ W 0 ≃ₗ[R] F.obj.obj (op W) :=
+  (F.supportedModuleHZeroEquiv ⊤ W).trans
+    ((LinearEquiv.ofEq _ _ (F.supportedSubmodule_top W)).trans Submodule.topEquiv)
+
+@[simp]
+lemma supportedModuleHTopZeroEquiv_apply (W : Opens X) (x : F.supportedModuleH ⊤ W 0) :
+    F.supportedModuleHTopZeroEquiv W x = F.supportedModuleHZeroEquiv ⊤ W x :=
+  (rfl)
+
+/-- The identification of degree-zero cohomology with supports in the whole space with the
+sections commutes with restriction. -/
+lemma supportedModuleHTopZeroEquiv_map {W W' : (Opens X)ᵒᵖ} (h : W ⟶ W')
+    (x : F.supportedModuleH ⊤ W.unop 0) :
+    F.supportedModuleHTopZeroEquiv W'.unop ((F.supportedModuleHPresheaf ⊤ 0).map h x) =
+      F.obj.map h (F.supportedModuleHTopZeroEquiv W.unop x) :=
+  F.coe_supportedModuleHZeroEquiv_map ⊤ h x
+
+/-- Restriction of sections, read through the identification of degree-zero cohomology with
+supports in the whole space with the sections, is restriction of `H⁰`. -/
+lemma supportedModuleHTopZeroEquiv_symm_map {W W' : (Opens X)ᵒᵖ} (h : W ⟶ W')
+    (s : F.obj.obj W) :
+    (F.supportedModuleHPresheaf ⊤ 0).map h ((F.supportedModuleHTopZeroEquiv W.unop).symm s) =
+      (F.supportedModuleHTopZeroEquiv W'.unop).symm (F.obj.map h s) :=
+  (LinearEquiv.eq_symm_apply _).2 ((F.supportedModuleHTopZeroEquiv_map h _).trans
+    (congrArg _ (LinearEquiv.apply_symm_apply _ s)))
+
+/-- The connecting map `F(W ∖ Z) ⟶ H_Z¹(W, F)` of the long exact sequence of supports
+`0 ⟶ Γ_Z(W, F) ⟶ F(W) ⟶ F(W ∖ Z) ⟶ H_Z¹(W, F) ⟶ H¹(W, F) ⟶ ⋯`: the connecting map
+`CategoryTheory.Sheaf.supportedModuleHδ` for the supports `Z ≤ ⊤`, read through the
+identification of `H⁰(W ∖ Z, F)` with the sections. Here `H¹(W, F)` is cohomology with supports in
+the whole space `⊤`. -/
+def supportedModuleHSectionsδ (Z : Closeds X) (W : Opens X) :
+    F.obj.obj (op (W ⊓ Z.compl)) →ₗ[R] F.supportedModuleH Z W 1 :=
+  F.supportedModuleHδ le_top W (add_zero 1) ∘ₗ
+    (F.supportedModuleHTopZeroEquiv (W ⊓ Z.compl)).symm.toLinearMap
+
+lemma supportedModuleHSectionsδ_apply (Z : Closeds X) (W : Opens X)
+    (s : F.obj.obj (op (W ⊓ Z.compl))) :
+    F.supportedModuleHSectionsδ Z W s =
+      F.supportedModuleHδ le_top W (add_zero 1) ((F.supportedModuleHTopZeroEquiv _).symm s) :=
+  (rfl)
+
+/-- The long exact sequence of supports is exact at `F(W ∖ Z)`: a section on `W ∖ Z` has zero
+connecting image in `H_Z¹(W, F)` exactly when it extends to `W`. -/
+theorem exact_map_supportedModuleHSectionsδ (Z : Closeds X) (W : Opens X) :
+    Function.Exact (F.obj.map (Z.complInclusion W).op) (F.supportedModuleHSectionsδ Z W) :=
+  Function.Exact.of_ladder_linearEquiv_of_exact (e₁ := F.supportedModuleHTopZeroEquiv W)
+    (e₂ := F.supportedModuleHTopZeroEquiv (W ⊓ Z.compl)) (e₃ := LinearEquiv.refl R _)
+    (f₁₂ := ((F.supportedModuleHPresheaf ⊤ 0).map (Z.complInclusion W).op).hom)
+    (f₂₃ := F.supportedModuleHδ le_top W (add_zero 1))
+    (g₁₂ := (F.obj.map (Z.complInclusion W).op).hom)
+    (LinearMap.ext fun x ↦ (F.supportedModuleHTopZeroEquiv_map _ x).symm)
+    (LinearMap.ext fun x ↦
+      congrArg (F.supportedModuleHδ le_top W (add_zero 1))
+        ((F.supportedModuleHTopZeroEquiv _).symm_apply_apply x))
+    (F.exact_supportedModuleHPresheaf_map_supportedModuleHδ le_top W (add_zero 1))
+
+/-- The long exact sequence of supports is exact at `H_Z¹(W, F)`: a class with supports in `Z`
+vanishes in `H¹(W, F)` exactly when it is the connecting image of a section on `W ∖ Z`. -/
+theorem exact_supportedModuleHSectionsδ_supportedModuleHPresheafMap_app (Z : Closeds X)
+    (W : Opens X) :
+    Function.Exact (F.supportedModuleHSectionsδ Z W)
+      ((F.supportedModuleHPresheafMap (le_top : Z ≤ ⊤) 1).app (op W)) := by
+  intro x
+  rw [F.exact_supportedModuleHδ_supportedModuleHPresheafMap_app le_top W (add_zero 1) x]
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨F.supportedModuleHTopZeroEquiv _ y, ?_⟩, fun ⟨s, hs⟩ ↦ ⟨_, hs⟩⟩
+  rw [supportedModuleHSectionsδ_apply, LinearEquiv.symm_apply_apply, hy]
+
+/-- If `H¹(W, F) = 0`, every class in `H_Z¹(W, F)` is the connecting image of a section of `F` on
+`W ∖ Z`. -/
+theorem supportedModuleHSectionsδ_surjective (Z : Closeds X) (W : Opens X)
+    [Subsingleton (F.supportedModuleH ⊤ W 1)] :
+    Function.Surjective (F.supportedModuleHSectionsδ Z W) := fun x ↦
+  (F.exact_supportedModuleHSectionsδ_supportedModuleHPresheafMap_app Z W x).1
+    (Subsingleton.elim (α := F.supportedModuleH ⊤ W 1) _ _)
+
+/-- If `H¹(W, F) = 0`, cohomology with supports in `Z` in degree one is the module of sections of
+`F` on `W ∖ Z` modulo the restrictions of sections on `W`:
+`F(W ∖ Z) / F(W) ≃ₗ[R] H_Z¹(W, F)`, induced by the connecting map
+`CategoryTheory.Sheaf.supportedModuleHSectionsδ`. -/
+def supportedModuleHOneEquiv (Z : Closeds X) (W : Opens X)
+    [Subsingleton (F.supportedModuleH ⊤ W 1)] :
+    (F.obj.obj (op (W ⊓ Z.compl)) ⧸ LinearMap.range (F.obj.map (Z.complInclusion W).op).hom)
+      ≃ₗ[R] F.supportedModuleH Z W 1 :=
+  (F.exact_map_supportedModuleHSectionsδ Z W).linearEquivOfSurjective
+    (F.supportedModuleHSectionsδ_surjective Z W)
+
+@[simp]
+lemma supportedModuleHOneEquiv_mk (Z : Closeds X) (W : Opens X)
+    [Subsingleton (F.supportedModuleH ⊤ W 1)] (s : F.obj.obj (op (W ⊓ Z.compl))) :
+    F.supportedModuleHOneEquiv Z W (Submodule.Quotient.mk s) = F.supportedModuleHSectionsδ Z W s :=
+  (rfl)
+
+@[simp]
+lemma supportedModuleHOneEquiv_symm_supportedModuleHSectionsδ (Z : Closeds X) (W : Opens X)
+    [Subsingleton (F.supportedModuleH ⊤ W 1)] (s : F.obj.obj (op (W ⊓ Z.compl))) :
+    (F.supportedModuleHOneEquiv Z W).symm (F.supportedModuleHSectionsδ Z W s) =
+      Submodule.Quotient.mk s :=
+  (F.exact_map_supportedModuleHSectionsδ Z W).linearEquivOfSurjective_symm_apply _ s
+
+/-- The degree-zero connecting maps commute with restriction to a smaller open `W' ≤ W`. -/
+lemma supportedModuleHPresheaf_map_supportedModuleHSectionsδ (Z : Closeds X) {W' W : Opens X}
+    (h : W' ≤ W) (s : F.obj.obj (op (W ⊓ Z.compl))) :
+    (F.supportedModuleHPresheaf Z 1).map (homOfLE h).op (F.supportedModuleHSectionsδ Z W s) =
+      F.supportedModuleHSectionsδ Z W'
+        (F.obj.map (homOfLE (inf_le_inf_right Z.compl h)).op s) := by
+  rw [supportedModuleHSectionsδ_apply, supportedModuleHSectionsδ_apply,
+    supportedModuleHPresheaf_map_supportedModuleHδ, supportedModuleHTopZeroEquiv_symm_map]
+
+/-- The degree-zero connecting maps commute with enlarging the support from `Z` to `S`: the
+connecting image in `H_Z¹(W, F)` of a section on `W ∖ Z`, viewed in `H_S¹(W, F)`, is the connecting
+image of its restriction to `W ∖ S`. -/
+lemma supportedModuleHPresheafMap_app_supportedModuleHSectionsδ (hZS : Z ≤ S) (W : Opens X)
+    (s : F.obj.obj (op (W ⊓ Z.compl))) :
+    (F.supportedModuleHPresheafMap hZS 1).app (op W) (F.supportedModuleHSectionsδ Z W s) =
+      F.supportedModuleHSectionsδ S W
+        (F.obj.map (homOfLE (inf_le_inf_left W (Closeds.compl_anti hZS))).op s) := by
+  rw [supportedModuleHSectionsδ_apply, supportedModuleHSectionsδ_apply,
+    supportedModuleHPresheafMap_app_supportedModuleHδ, supportedModuleHTopZeroEquiv_symm_map]
+
+end CategoryTheory.Sheaf
+
+/-! ### Yoneda postcomposition -/
+
+namespace CategoryTheory.Sheaf
+
+variable {R} (S : Closeds X)
+
+/-- Extensionality for morphisms out of a supported cohomology presheaf, exposing the
+`CategoryTheory.Sheaf.supportedModuleH` carrier directly. -/
+lemma supportedModuleHPresheaf_hom_ext {S : Closeds X}
+    {F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} {m : ℕ}
+    {P : TopCat.Presheaf (ModuleCat.{u} R) X}
+    {φ ψ : F.supportedModuleHPresheaf S m ⟶ P}
+    (h : ∀ (W : (Opens X)ᵒᵖ) (x : F.supportedModuleH S W.unop m), φ.app W x = ψ.app W x) :
+    φ = ψ := by
+  ext W x
+  exact h W x
+
+/-- Evaluating a sum of morphisms of supported cohomology presheaves on a class adds their
+values. -/
+private lemma supportedModuleHPresheaf_add_app_apply {S₁ S₂ : Closeds X}
+    {F G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} {m k : ℕ}
+    (φ ψ : F.supportedModuleHPresheaf S₁ m ⟶ G.supportedModuleHPresheaf S₂ k)
+    (W : (Opens X)ᵒᵖ) (x : F.supportedModuleH S₁ W.unop m) :
+    (φ + ψ).app W x = φ.app W x + ψ.app W x :=
+  (rfl)
+
+/-- Evaluating a composite of morphisms out of a supported cohomology presheaf on a class applies
+them successively. -/
+lemma supportedModuleHPresheaf_comp_app_apply {S : Closeds X}
+    {F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} {m : ℕ}
+    {P₂ P₃ : TopCat.Presheaf (ModuleCat.{u} R) X}
+    (φ : F.supportedModuleHPresheaf S m ⟶ P₂) (ψ : P₂ ⟶ P₃)
+    (W : (Opens X)ᵒᵖ) (x : F.supportedModuleH S W.unop m) :
+    (φ ≫ ψ).app W x = ψ.app W (φ.app W x) := by
+  rw [NatTrans.comp_app]
+  -- `x` has type `F.supportedModuleH S W.unop m` rather than
+  -- `(F.supportedModuleHPresheaf S m).obj W`, so `CategoryTheory.comp_apply` needs the
+  -- presheaf-object domain type explicitly.
+  exact CategoryTheory.comp_apply (φ.app W) (ψ.app W)
+    (x : (F.supportedModuleHPresheaf S m).obj W)
+
+/-- The morphism of presheaves `H_Sᵐ(-, F) ⟶ H_Sᵏ(-, G)` given by the Yoneda
+product with an `Ext` class `α : Extⁿ(F, G)`, where `m + n = k`. For
+`α = Ext.mk₀ f` this is the map induced by a morphism of sheaves `f : F ⟶ G`,
+and for the extension class of a short exact sequence it is the connecting
+morphism `CategoryTheory.Sheaf.supportedModuleHPresheafδ`. -/
+def supportedModuleHPresheafPostcomp
+    {F G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} {m n k : ℕ}
+    (α : Ext.{u} F G n) (hk : m + n = k) :
+    F.supportedModuleHPresheaf S m ⟶ G.supportedModuleHPresheaf S k where
+  app W := ModuleCat.ofHom (Ext.postcompOfLinear α R
+    ((S.supportedFreeModuleSheafFunctor R).obj W.unop) hk)
+  naturality _ _ _ := by
+    refine ModuleCat.hom_ext <| LinearMap.ext ?_
+    -- Normalize the presheaf carrier and `ModuleCat.ofHom` before introducing `x` so
+    -- `supportedModuleHPresheaf_map_apply` and `TauCeti.coe_postcompOfLinear` can rewrite.
+    change ∀ x : F.supportedModuleH S _ m,
+      Ext.postcompOfLinear α R _ hk ((F.supportedModuleHPresheaf S m).map _ x) =
+        (G.supportedModuleHPresheaf S k).map _ (Ext.postcompOfLinear α R _ hk x)
+    intro x
+    simp only [TauCeti.coe_postcompOfLinear, AddMonoidHom.flip_apply,
+      Ext.bilinearComp_apply_apply, supportedModuleHPresheaf_map_apply]
+    exact Ext.comp_assoc _ x α (zero_add m) hk (by omega)
+
+/-- Evaluating `CategoryTheory.Sheaf.supportedModuleHPresheafPostcomp` on an open `W` computes the
+Yoneda product with `α`. -/
+@[simp]
+lemma supportedModuleHPresheafPostcomp_app_apply
+    {F G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} {m n k : ℕ}
+    (α : Ext.{u} F G n) (hk : m + n = k) (W : (Opens X)ᵒᵖ)
+    (x : F.supportedModuleH S W.unop m) :
+    (supportedModuleHPresheafPostcomp S α hk).app W x = x.comp α hk :=
+  (rfl)
+
+/-- Yoneda postcomposition with the zero `Ext` class is the zero morphism of presheaves. -/
+@[simp]
+lemma supportedModuleHPresheafPostcomp_zero
+    (F G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) {m n k : ℕ}
+    (hk : m + n = k) :
+    supportedModuleHPresheafPostcomp S (0 : Ext.{u} F G n) hk = 0 := by
+  refine supportedModuleHPresheaf_hom_ext fun W x ↦ ?_
+  rw [supportedModuleHPresheafPostcomp_app_apply, NatTrans.app_zero]
+  exact Ext.comp_zero x _ _ _ hk
+
+/-- Yoneda postcomposition is additive in the `Ext` class. -/
+@[simp]
+lemma supportedModuleHPresheafPostcomp_add
+    {F G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} {m n k : ℕ}
+    (α β : Ext.{u} F G n) (hk : m + n = k) :
+    supportedModuleHPresheafPostcomp S (α + β) hk =
+      supportedModuleHPresheafPostcomp S α hk + supportedModuleHPresheafPostcomp S β hk := by
+  refine supportedModuleHPresheaf_hom_ext fun W x ↦ ?_
+  simp only [supportedModuleHPresheaf_add_app_apply, supportedModuleHPresheafPostcomp_app_apply]
+  exact Ext.comp_add x α β hk
+
+/-- For a degree-zero class `Ext.mk₀ f`, Yoneda postcomposition is the map of
+supported cohomology presheaves induced by `f`. -/
+@[simp]
+lemma supportedModuleHPresheafPostcomp_mk₀
+    {F G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} (f : F ⟶ G) (n : ℕ) :
+    supportedModuleHPresheafPostcomp S (Ext.mk₀ f) (add_zero n) =
+      (supportedModuleHPresheafFunctor S n).map f :=
+  supportedModuleHPresheaf_hom_ext fun W x ↦
+    (supportedModuleHPresheafPostcomp_app_apply S (Ext.mk₀ f) (add_zero n) W x).trans
+      (supportedModuleHPresheafFunctor_map_app_apply S n f W x).symm
+
+/-- Successive Yoneda products with `α : Extⁿ(F, G)` and `β : Extⁿ'(G, H)` agree
+with the Yoneda product with `α.comp β : Extᵖ(F, H)`, where `n + n' = p`. -/
+@[reassoc]
+lemma supportedModuleHPresheafPostcomp_comp
+    {F G H : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} {m n n' k l p : ℕ}
+    (α : Ext.{u} F G n) (β : Ext.{u} G H n') (hk : m + n = k) (hl : k + n' = l)
+    (hp : n + n' = p) :
+    supportedModuleHPresheafPostcomp S α hk ≫ supportedModuleHPresheafPostcomp S β hl =
+      supportedModuleHPresheafPostcomp S (α.comp β hp) (by omega) := by
+  refine supportedModuleHPresheaf_hom_ext fun W x ↦ ?_
+  simp only [supportedModuleHPresheaf_comp_app_apply, supportedModuleHPresheafPostcomp_app_apply]
+  exact Ext.comp_assoc x α β hk hp (by omega)
+
+variable {S} in
+/-- Enlarging the support from `Z` to `S` commutes with Yoneda postcomposition. -/
+@[reassoc]
+lemma supportedModuleHPresheafMap_supportedModuleHPresheafPostcomp {Z : Closeds X}
+    (hZS : Z ≤ S) {F G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)}
+    {m n k : ℕ} (α : Ext.{u} F G n) (hk : m + n = k) :
+    F.supportedModuleHPresheafMap hZS m ≫ supportedModuleHPresheafPostcomp S α hk =
+      supportedModuleHPresheafPostcomp Z α hk ≫ G.supportedModuleHPresheafMap hZS k := by
+  refine supportedModuleHPresheaf_hom_ext fun W x ↦ ?_
+  simp only [supportedModuleHPresheaf_comp_app_apply, supportedModuleHPresheafMap_app_apply,
+    supportedModuleHPresheafPostcomp_app_apply]
+  exact Ext.comp_assoc _ x α (zero_add m) hk (by omega)
+
+variable {S} in
+/-- Enlarging the support from `Z` to `S` is natural in the coefficient sheaf. -/
+@[reassoc]
+lemma supportedModuleHPresheafMap_naturality {Z : Closeds X} (hZS : Z ≤ S)
+    {F G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} (f : F ⟶ G) (n : ℕ) :
+    F.supportedModuleHPresheafMap hZS n ≫ (supportedModuleHPresheafFunctor S n).map f =
+      (supportedModuleHPresheafFunctor Z n).map f ≫ G.supportedModuleHPresheafMap hZS n := by
+  have h := supportedModuleHPresheafMap_supportedModuleHPresheafPostcomp
+    hZS (Ext.mk₀ f) (add_zero n)
+  simp only [supportedModuleHPresheafPostcomp_mk₀] at h
+  exact h
+
+/-- If the Yoneda products `H_Sᵐ(W, F) ⟶ H_Sᵏ(W, G)` with `α` are bijective for
+every open `W`, then `CategoryTheory.Sheaf.supportedModuleHPresheafPostcomp` is
+an isomorphism of presheaves. -/
+theorem isIso_supportedModuleHPresheafPostcomp
+    {F G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} {m n k : ℕ}
+    (α : Ext.{u} F G n) (hk : m + n = k)
+    (h : ∀ W : Opens X, Function.Bijective
+      (α.postcomp ((S.supportedFreeModuleSheafFunctor R).obj W) hk)) :
+    IsIso (supportedModuleHPresheafPostcomp S α hk) := by
+  have (W : (Opens X)ᵒᵖ) : IsIso ((supportedModuleHPresheafPostcomp S α hk).app W) := by
+    rw [ConcreteCategory.isIso_iff_bijective,
+      funext (supportedModuleHPresheafPostcomp_app_apply S α hk W)]
+    exact h W.unop
+  exact NatIso.isIso_of_isIso_app _
 
 end CategoryTheory.Sheaf

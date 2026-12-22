@@ -126,7 +126,7 @@ theorem eq_augmentation_of_isNormal_of_smoothUnipotent_of_isFaithful_of_iso
     (hU : smoothUnipotentCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient H' I)) :
     I = HopfIdeal.augmentation k H' := by
-  let f : H →ₐc[k] H' := CommHopfAlgCat.ofIso e
+  let f : H →ₐc[k] H' := (CommHopfAlgCat.ofIso e).toBialgHom
   have hf : Function.Bijective f := ConcreteCategory.bijective_of_isIso e.hom
   let J : HopfIdeal k H := I.comapOfSurjective f hf.2
   have hJnormal : J.IsNormal := hI.comapOfSurjective_of_bijective f hf.1 hf.2

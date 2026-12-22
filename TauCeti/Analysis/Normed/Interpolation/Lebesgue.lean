@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
 public import TauCeti.Analysis.Normed.Interpolation.KFunctional
+public import TauCeti.Analysis.Normed.Interpolation.Regular
 public import TauCeti.MeasureTheory.Function.Lp.L1AddLinfty
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # The Lebesgue couple `(L^{p₀}, L^{p₁})`
@@ -24,14 +26,18 @@ decomposition is a function `g ∈ Lᵖ` exactly when its sum agrees with `g` al
 (`TauCeti.CompatibleCouple.lebesgue_sumSpaceEmbed_fstToSum_add_sndToSum_eq_ofLp_iff`). Maps
 `L^{p₀} → L^{q₀}` and `L^{p₁} → L^{q₁}` that agree on functions agreeing almost everywhere agree on
 the intersection, so form a map of Lebesgue couples
-(`TauCeti.CompatibleCouple.lebesgue_fstToSum_eq_sndToSum`). At the
+(`TauCeti.CompatibleCouple.lebesgue_fstToSum_eq_sndToSum`), and then `T₀ f₀ + T₁ f₁` depends
+only on `f₀ + f₁` almost everywhere
+(`TauCeti.CompatibleCouple.lebesgue_coeFn_add_ae_eq_of_ae_eq_add`). At the
 exponents `1` and `∞` the couple has the same decompositions as `TauCeti.CompatibleCouple.l1Linfty`,
 so the embedding of its sum space into `L¹ + L^∞` is a surjective isometry
 (`TauCeti.CompatibleCouple.lebesgue_one_top_sumSpaceEmbed_surjective`,
 `TauCeti.CompatibleCouple.norm_lebesgue_one_top_sumSpaceEmbed`).
 Any almost everywhere splitting `f₀ + f₁` of a function representing an element `v` of the sum
 bounds the `K`-functional: `K(t, v) ≤ ‖f₀‖_{p₀} + t ‖f₁‖_{p₁}` for `t > 0`
-(`TauCeti.CompatibleCouple.ofReal_kFunctional_lebesgue_le_eLpNorm_add_mul`).
+(`TauCeti.CompatibleCouple.ofReal_kFunctional_lebesgue_le_eLpNorm_add_mul`). For finite exponents
+the couple is regular (`TauCeti.CompatibleCouple.isRegular_lebesgue`): the simple functions with
+support of finite measure lie in the intersection and are dense in both endpoints.
 
 For `p₀ ≤ p ≤ p₁` the space `Lᵖ` is an intermediate space of the couple: there are continuous
 injections
@@ -124,6 +130,27 @@ theorem lebesgue_fstToSum_eq_sndToSum {F β : Type*} [NormedAddCommGroup F] [Nor
     L1AddLinfty.ofLp_eq_ofLp_iff, interFst_apply, interSnd_apply]
   exact h _ _ (mem_lebesgue_inter_iff.1 x.property)
 
+/-- For maps of Lebesgue spaces `T₀ : L^{p₀} → L^{q₀}` and `T₁ : L^{p₁} → L^{q₁}` that agree almost
+everywhere on functions agreeing almost everywhere, the sum `T₀ f₀ + T₁ f₁` depends only on the sum
+`f₀ + f₁`: it is the value at `f₀ + f₁` of the extension of `(T₀, T₁)` to the sum
+`L^{p₀} + L^{p₁}`. -/
+theorem lebesgue_coeFn_add_ae_eq_of_ae_eq_add {F β : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {mβ : MeasurableSpace β} {ν : Measure β} {q₀ q₁ : ℝ≥0∞} [Fact (1 ≤ q₀)]
+    [Fact (1 ≤ q₁)] (T₀ : Lp E p₀ μ →L[𝕜] Lp F q₀ ν) (T₁ : Lp E p₁ μ →L[𝕜] Lp F q₁ ν)
+    (h : ∀ (f₀ : Lp E p₀ μ) (f₁ : Lp E p₁ μ), ⇑f₀ =ᵐ[μ] ⇑f₁ → ⇑(T₀ f₀) =ᵐ[ν] ⇑(T₁ f₁))
+    {f₀ g₀ : Lp E p₀ μ} {f₁ g₁ : Lp E p₁ μ} (hfg : ⇑f₀ + ⇑f₁ =ᵐ[μ] ⇑g₀ + ⇑g₁) :
+    ⇑(T₀ f₀) + ⇑(T₁ f₁) =ᵐ[ν] ⇑(T₀ g₀) + ⇑(T₁ g₁) := by
+  let D := lebesgue 𝕜 E μ p₀ p₁
+  let C := lebesgue 𝕜 F ν q₀ q₁
+  -- The extension of `(T₀, T₁)` to the sum `L^{p₀} + L^{p₁}`.
+  let S := D.sumLift (C.fstToSum.comp T₀) (C.sndToSum.comp T₁)
+    (lebesgue_fstToSum_eq_sndToSum T₀ T₁ h)
+  have hS₀ (f : Lp E p₀ μ) : S (D.fstToSum f) = C.fstToSum (T₀ f) := sumLift_fstToSum _ _ _ _ f
+  have hS₁ (f : Lp E p₁ μ) : S (D.sndToSum f) = C.sndToSum (T₁ f) := sumLift_sndToSum _ _ _ _ f
+  refine (lebesgue_fstToSum_add_sndToSum_eq_iff (𝕜 := 𝕜)).1 ?_
+  rw [← hS₀, ← hS₁, ← hS₀, ← hS₁, ← map_add, ← map_add,
+    lebesgue_fstToSum_add_sndToSum_eq_iff.2 hfg]
+
 /-- The Lebesgue couple `(L¹, L^∞)` and `l1Linfty` have the same decompositions: the embedding of
 the sum space of the former into `L¹ + L^∞` sends `g + h` to `g + h`. -/
 theorem lebesgue_one_top_sumSpaceEmbed_fstToSum_add_sndToSum (g : Lp E 1 μ) (h : Lp E ∞ μ) :
@@ -163,7 +190,8 @@ theorem ofReal_kFunctional_lebesgue_le_eLpNorm_add_mul {v : (lebesgue 𝕜 E μ 
   by_cases hfin : eLpNorm f₀ p₀ μ + ENNReal.ofReal t * eLpNorm f₁ p₁ μ = ∞
   · rw [hfin]
     exact le_top
-  obtain ⟨h₀, h₁⟩ := memLp_of_eLpNorm_add_mul_ne_top ht hfin
+  obtain ⟨h₀, h₁⟩ := memLp_of_eLpNorm_add_mul_ne_top
+    (zero_lt_one.trans_le Fact.out).ne' (zero_lt_one.trans_le Fact.out).ne' ht hfin
   have hdec : (lebesgue 𝕜 E μ p₀ p₁).fstToSum (h₀.toLp f₀) +
       (lebesgue 𝕜 E μ p₀ p₁).sndToSum (h₁.toLp f₁) = v := by
     refine (lebesgue 𝕜 E μ p₀ p₁).sumSpaceEmbed_injective (L1AddLinfty.toAEEqFun_injective ?_)
@@ -180,6 +208,37 @@ theorem ofReal_kFunctional_lebesgue_le_eLpNorm_add_mul {v : (lebesgue 𝕜 E μ 
         rw [Lp.ofReal_norm_add_mul_norm _ _ ht.le, eLpNorm_congr_ae h₀.coeFn_toLp,
           eLpNorm_congr_ae h₁.coeFn_toLp]
 
+section Regular
+
+/-- A function of `L^{p₀}` comes from the intersection exactly when it also lies in `L^{p₁}`. -/
+theorem mem_range_lebesgue_interFst_iff {f : Lp E p₀ μ} :
+    f ∈ Set.range (lebesgue 𝕜 E μ p₀ p₁).interFst ↔ MemLp f p₁ μ :=
+  ⟨by
+      rintro ⟨x, rfl⟩
+      rw [interFst_apply]
+      exact (Lp.memLp x.val.2).ae_eq (mem_lebesgue_inter_iff.1 x.property).symm,
+    fun hf => ⟨⟨(f, hf.toLp f), mem_lebesgue_inter_iff.2 hf.coeFn_toLp.symm⟩, interFst_apply _ _⟩⟩
+
+/-- A function of `L^{p₁}` comes from the intersection exactly when it also lies in `L^{p₀}`. -/
+theorem mem_range_lebesgue_interSnd_iff {f : Lp E p₁ μ} :
+    f ∈ Set.range (lebesgue 𝕜 E μ p₀ p₁).interSnd ↔ MemLp f p₀ μ :=
+  ⟨by
+      rintro ⟨x, rfl⟩
+      rw [interSnd_apply]
+      exact (Lp.memLp x.val.1).ae_eq (mem_lebesgue_inter_iff.1 x.property),
+    fun hf => ⟨⟨(hf.toLp f, f), mem_lebesgue_inter_iff.2 hf.coeFn_toLp⟩, interSnd_apply _ _⟩⟩
+
+/-- For finite exponents the Lebesgue couple `(L^{p₀}, L^{p₁})` is regular: the simple functions
+with support of finite measure lie in `L^{p₀} ∩ L^{p₁}` and are dense in `L^{p₀}` and in
+`L^{p₁}`. The hypotheses cannot be dropped in general: for Lebesgue measure on `ℝ` with
+`p₀ < ∞` and `p₁ = ∞`, every element of the intersection is at `L^∞` distance at least `1 / 2`
+from the constant function `1`. -/
+theorem isRegular_lebesgue (hp₀ : p₀ ≠ ∞) (hp₁ : p₁ ≠ ∞) : (lebesgue 𝕜 E μ p₀ p₁).IsRegular :=
+  ⟨(Lp.dense_setOf_memLp hp₀ p₁).mono fun _ => mem_range_lebesgue_interFst_iff.2,
+    (Lp.dense_setOf_memLp hp₁ p₀).mono fun _ => mem_range_lebesgue_interSnd_iff.2⟩
+
+end Regular
+
 section Intermediate
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -191,7 +250,8 @@ def lpToLebesgueSum (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
     Lp E p μ →L[𝕜] (lebesgue 𝕜 E μ p₀ p₁).SumSpace :=
   (lebesgue 𝕜 E μ p₀ p₁).toSum (L1AddLinfty.ofLp : Lp E p μ →L[𝕜] L1AddLinfty 𝕜 E μ) 2
     fun f => by
-      obtain ⟨g, h, hgh, hg, hh⟩ := Lp.exists_add_ae_eq_of_le_of_le f h₀ h₁
+      obtain ⟨g, h, hgh, hg, hh⟩ :=
+        Lp.exists_add_ae_eq_of_le_of_le f (zero_lt_one.trans_le Fact.out).ne' h₀ h₁
       refine ⟨(lebesgue 𝕜 E μ p₀ p₁).fstToSum g + (lebesgue 𝕜 E μ p₀ p₁).sndToSum h, ?_,
         (norm_fstToSum_add_sndToSum_le _ _ _).trans (by linarith)⟩
       apply (l1Linfty 𝕜 E μ).sumSpace_ext

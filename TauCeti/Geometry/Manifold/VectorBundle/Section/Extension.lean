@@ -27,15 +27,34 @@ set, distinct vectors of a fibre give distinct sections, and in a vector bundle 
 (`FiberBundle.contMDiffExtendₗ`), continuously so at each point (`FiberBundle.contMDiffExtendL`).
 Equivalently, evaluation of global `C^n` sections at a point is surjective.
 
+For applications requiring a linear family of global sections agreeing with the constant-coordinate
+local sections of `FiberBundle.trivializationAt F V x` near `x`, `ContMDiffSection.liftModel`
+composes `FiberBundle.contMDiffExtendₗ` with `(FiberBundle.trivializationAt F V x).symmL ℝ x`.
+
 Every fibre vector is moreover the value of a compactly supported `C^n` section supported in any
 prescribed neighbourhood of its base point
 (`ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset`): a global `C^n` section with that
 value, cut off by a smooth bump function. More generally, any section that is `C^n` (`n ≤ ∞`) on a
 neighbourhood `U` of a compact set `K` extends to a global compactly supported `C^n` section
 agreeing with it near `K` and supported in `U`
-(`ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset`). In the same way, a `C^n`
-section over an open subset agrees near each point of that subset with a global `C^n` section
-(`ContMDiffSection.exists_eventually_eq_of_opens`).
+(`ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset`). In a fixed bundle
+trivialization one can prescribe the coordinate function near `K`
+(`Bundle.Trivialization.exists_contMDiffSection_snd_eventuallyEq`). On functions supported in `K`
+acting fibrewise, a section may therefore be replaced by one with compact support
+(`IsCompact.exists_isCompact_tsupport_forall_smul_eq`). In the same way, a `C^n`
+section over an open subset, multiplied by a `C^n` function with compact closed support in that
+subset and extended by zero, gives a global compactly supported `C^n` section supported in the
+subset and agreeing with it wherever the function is `1`
+(`ContMDiffSection.exists_isCompact_tsupport_subset_eq_of_eq_one_of_opens`). With bump functions,
+such a section agrees near each point of the subset with a global `C^n` section
+(`ContMDiffSection.exists_eventually_eq_of_opens`), and a choice of such a global section is
+`ContMDiffSection.extendAt`. Sums and multiples of such extensions agree near the point with the
+corresponding sums and multiples over the subset (`ContMDiffSection.eventually_add_eq_of_opens`,
+`ContMDiffSection.eventually_smul_eq_of_opens`,
+`ContMDiffSection.eventually_smul_function_eq_of_opens`). Such a section even agrees near each
+compact subset of the open subset with a global compactly supported `C^n` section whose closed
+support lies in the open subset
+(`ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset_of_opens`).
 -/
 
 public section
@@ -275,6 +294,54 @@ theorem evalLinearMap_surjective (n : ℕ∞ω) [ENat.LEInfty n] [IsManifold I n
   obtain ⟨s, hs, hsx⟩ := FiberBundle.exists_contMDiff_section_eq I F n v
   exact ⟨⟨s, hs⟩, by simpa using hsx⟩
 
+section LiftModel
+
+open scoped Topology
+
+variable (I F V) in
+/-- Compose `FiberBundle.contMDiffExtendₗ I F V x` with `(trivializationAt F V x).symmL ℝ x`,
+producing an `ℝ`-linear lift from the model fibre `F` to global `C^n` sections agreeing near `x`
+with the constant-coordinate local sections of `trivializationAt F V x`. -/
+noncomputable def liftModel (n : ℕ∞ω) [ENat.LEInfty n] [IsManifold I n M]
+    [ContMDiffVectorBundle n F V I] (x : M) :
+    F →ₗ[ℝ] Cₛ^n⟮I; F, V⟯ :=
+  let L := (FiberBundle.contMDiffExtendₗ I F V x).comp
+    ((FiberBundle.trivializationAt F V x).symmL ℝ x).toLinearMap
+  { toFun u := ⟨L u, FiberBundle.contMDiff_contMDiffExtend I F _⟩
+    map_add' u₁ u₂ := by ext y; exact congr_fun (L.map_add u₁ u₂) y
+    map_smul' c u := by ext y; exact congr_fun (L.map_smul c u) y }
+
+/-- `ContMDiffSection.liftModel` evaluates pointwise to `FiberBundle.contMDiffExtend` of
+`(trivializationAt F V x).symmL ℝ x u`. -/
+theorem liftModel_apply {n : ℕ∞ω} [ENat.LEInfty n] [IsManifold I n M]
+    [ContMDiffVectorBundle n F V I] (x : M) (u : F) (y : M) :
+    liftModel I F V n x u y =
+      FiberBundle.contMDiffExtend I F ((FiberBundle.trivializationAt F V x).symmL ℝ x u) y := by
+  rfl
+
+/-- Near `x`, `ContMDiffSection.liftModel` agrees with the constant-coordinate local sections of
+`trivializationAt F V x`. -/
+theorem liftModel_eventuallyEq {n : ℕ∞ω} [ENat.LEInfty n] [IsManifold I n M]
+    [ContMDiffVectorBundle n F V I] (x : M) (u : F) :
+    ∀ᶠ y in 𝓝 x, liftModel I F V n x u y = (FiberBundle.trivializationAt F V x).symmL ℝ y u := by
+  let e := FiberBundle.trivializationAt F V x
+  have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F V x
+  filter_upwards [FiberBundle.eventually_contMDiffExtend_eq_extend I F (e.symmL ℝ x u),
+    e.open_baseSet.mem_nhds hx] with y hy hye
+  rw [liftModel_apply, hy, FiberBundle.extend, Trivialization.symmL_apply e hx,
+    Trivialization.symmL_apply e hye]
+  simp [e, hx]
+
+/-- At the base point `x`, `ContMDiffSection.liftModel` evaluates to
+`(trivializationAt F V x).symmL`. -/
+@[simp]
+theorem liftModel_apply_self {n : ℕ∞ω} [ENat.LEInfty n] [IsManifold I n M]
+    [ContMDiffVectorBundle n F V I] (x : M) (u : F) :
+    liftModel I F V n x u x = (FiberBundle.trivializationAt F V x).symmL ℝ x u :=
+  (liftModel_eventuallyEq x u).self_of_nhds
+
+end LiftModel
+
 end Surjective
 
 section CompactSupport
@@ -306,6 +373,32 @@ theorem exists_apply_eq_isCompact_tsupport_subset (x₀ : M) (v : V x₀) {U : S
   exact ⟨s, by simp [s, htv],
     ρ.hasCompactSupport.isCompact.of_isClosed_subset s.isClosed_tsupport hsρ, hsρ.trans hρ⟩
 
+omit [FiniteDimensional ℝ E] [ENat.LEInfty n] [IsManifold I n M]
+  [ContMDiffVectorBundle n F V I] in
+/-- Let `ρ` be a `C^n` function on `M` whose closed support is compact and contained in the open
+subset `U`. A `C^n` section `s` over `U` agrees wherever `ρ = 1` with a global compactly supported
+`C^n` section whose closed support lies in `U`: the product of `s` with `ρ`, extended by zero. -/
+theorem exists_isCompact_tsupport_subset_eq_of_eq_one_of_opens {U : TopologicalSpace.Opens M}
+    (s : Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯) {ρ : M → ℝ}
+    (hρ : ContMDiff I 𝓘(ℝ) n ρ) (hρc : HasCompactSupport ρ) (hρU : _root_.tsupport ρ ⊆ U) :
+    ∃ t : Cₛ^n⟮I; F, V⟯,
+      IsCompact t.tsupport ∧ t.tsupport ⊆ U ∧ ∀ y : U, ρ y = 1 → t y = s y := by
+  -- The function `ρ` restricted to `U` has compact support, since `tsupport ρ ⊆ U`; the
+  -- ascription elaborates the closed support of `ρ ∘ Subtype.val` as that of `f`.
+  let f : C^n⟮I, U; ℝ⟯ := ⟨ρ ∘ Subtype.val, hρ.comp contMDiff_subtypeVal⟩
+  have hf : HasCompactSupport f :=
+    (Topology.IsInducing.subtypeVal.isCompact_preimage' hρc.isCompact
+      fun y hy ↦ ⟨⟨y, hρU hy⟩, rfl⟩).of_isClosed_subset (_root_.isClosed_tsupport _)
+      (tsupport_comp_subset_preimage ρ continuous_subtypeVal :)
+  let t : compactlySupported I F n ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) :=
+    ⟨f • s, smul_function_mem_compactlySupported_of_hasCompactSupport f hf s⟩
+  refine ⟨extendByZero t, mem_compactlySupported.1 (extendByZero_mem_compactlySupported t),
+    by rw [tsupport_extendByZero]; rintro _ ⟨x, -, rfl⟩; exact x.property, fun y hy ↦ ?_⟩
+  rw [extendByZero_apply_of_mem, smul_apply]
+  simp only [f, ContMDiffMap.coeFn_mk, Function.comp_apply, hy]
+  -- The scalar action on the fibre of the pullback bundle over `y` is that on the fibre of `V`.
+  exact one_smul ℝ (s y)
+
 omit [ContMDiffVectorBundle n F V I] in
 /-- Over a `C^n` manifold, `n ≤ ∞`, a `C^n` section of a vector bundle over an open subset `U`
 agrees near any point of `U` with a global `C^n` section: its product with a smooth bump function
@@ -316,21 +409,75 @@ theorem exists_eventually_eq_of_opens {U : TopologicalSpace.Opens M}
   obtain ⟨ρ, -, hρU⟩ :=
     (SmoothBumpFunction.nhds_basis_tsupport (I := I) (x : M)).mem_iff.1
         (U.isOpen.mem_nhds x.property)
-  let f : C^n⟮I, U; ℝ⟯ :=
-    ⟨(ρ : M → ℝ) ∘ Subtype.val, ρ.contMDiff_of_isManifold.comp contMDiff_subtypeVal⟩
-  have hf : HasCompactSupport f :=
-    (Topology.IsInducing.subtypeVal.isCompact_preimage' ρ.hasCompactSupport.isCompact
-      fun y hy ↦ ⟨⟨y, hρU hy⟩, rfl⟩).of_isClosed_subset (_root_.isClosed_tsupport _)
-      (tsupport_comp_subset_preimage (ρ : M → ℝ) continuous_subtypeVal :)
-  refine ⟨extendByZero ⟨f • s, smul_function_mem_compactlySupported_of_hasCompactSupport f hf s⟩,
-    ?_⟩
-  filter_upwards [(continuous_subtypeVal.tendsto x).eventually ρ.eventuallyEq_one] with y hy
-  rw [extendByZero_apply_of_mem, smul_apply]
-  simp only [f, ContMDiffMap.coeFn_mk, Function.comp_apply, hy, Pi.one_apply]
-  -- The fibre of the pullback bundle over `y` is the fibre of `V` over `y`, with its scalars.
-  exact one_smul ℝ (s y)
+  obtain ⟨t, -, -, ht⟩ := exists_isCompact_tsupport_subset_eq_of_eq_one_of_opens s
+    ρ.contMDiff_of_isManifold ρ.hasCompactSupport hρU
+  exact ⟨t, ((continuous_subtypeVal.tendsto x).eventually ρ.eventuallyEq_one).mono ht⟩
+
+omit [ContMDiffVectorBundle n F V I] in
+/-- A global `C^n` section agreeing near `x` with a `C^n` section `s` over the open subset `U`,
+chosen by `ContMDiffSection.exists_eventually_eq_of_opens`. -/
+noncomputable def extendAt {U : TopologicalSpace.Opens M}
+    (s : Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯) (x : U) :
+    Cₛ^n⟮I; F, V⟯ :=
+  (exists_eventually_eq_of_opens s x).choose
+
+omit [ContMDiffVectorBundle n F V I] in
+/-- `ContMDiffSection.extendAt s x` agrees with `s` near `x`. -/
+theorem eventually_extendAt {U : TopologicalSpace.Opens M}
+    (s : Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯) (x : U) :
+    ∀ᶠ y : U in 𝓝 x, extendAt s x y = s y :=
+  (exists_eventually_eq_of_opens s x).choose_spec
 
 end CompactSupport
+
+section OpensGerm
+
+open scoped Topology
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞ω}
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  {U : TopologicalSpace.Opens M}
+
+/-- Global sections agreeing near `x` with two sections over the open subset `U` have a sum
+agreeing near `x` with their sum. -/
+theorem eventually_add_eq_of_opens
+    {s s' : Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯} {x : U}
+    {t t' : Cₛ^n⟮I; F, V⟯} (h : ∀ᶠ y : U in 𝓝 x, t y = s y)
+    (h' : ∀ᶠ y : U in 𝓝 x, t' y = s' y) :
+    ∀ᶠ y : U in 𝓝 x, (t + t') y = (s + s') y := by
+  filter_upwards [h, h'] with y hy hy'
+  rw [coe_add, Pi.add_apply, hy, hy']
+  -- The sum in the fibre of `V` over `y` is the sum in the fibre of the pullback bundle.
+  rfl
+
+/-- A global section agreeing near `x` with a section over the open subset `U` has a multiple
+agreeing near `x` with the same multiple. -/
+theorem eventually_smul_eq_of_opens
+    {s : Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯} {x : U}
+    {t : Cₛ^n⟮I; F, V⟯} (c : ℝ) (h : ∀ᶠ y : U in 𝓝 x, t y = s y) :
+    ∀ᶠ y : U in 𝓝 x, (c • t) y = (c • s) y := by
+  filter_upwards [h] with y hy
+  rw [coe_smul, Pi.smul_apply, hy]
+  -- The scalar action on the fibre of `V` over `y` is that on the fibre of the pullback bundle.
+  rfl
+
+/-- A global section `t` agreeing near `x` with a section `s` over the open subset `U`, multiplied
+by a function `g` on `M` agreeing near `x` with a function `h` on `U`, agrees near `x` with
+`h • s`. -/
+theorem eventually_smul_function_eq_of_opens
+    {s : Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯} {x : U}
+    {t : Cₛ^n⟮I; F, V⟯} {g : C^n⟮I, M; ℝ⟯} {h : C^n⟮I, U; ℝ⟯}
+    (hg : (g : M → ℝ) ∘ Subtype.val =ᶠ[𝓝 x] h) (ht : ∀ᶠ y : U in 𝓝 x, t y = s y) :
+    ∀ᶠ y : U in 𝓝 x, (g • t) y = (h • s) y := by
+  filter_upwards [hg, ht] with y hgy hy
+  rw [smul_apply, smul_apply, ← hgy, hy]
+  -- The scalar action on the fibre of `V` over `y` is that on the fibre of the pullback bundle.
+  rfl
+
+end OpensGerm
 
 section LocalExtension
 
@@ -361,6 +508,62 @@ theorem exists_eventuallyEq_isCompact_tsupport_subset {K U : Set M} (hK : IsComp
   exact ⟨s', hσ1.mono fun x hx ↦ by simp [s', hx],
     hσc.isCompact.of_isClosed_subset s'.isClosed_tsupport hs'σ,
     hs'σ.trans (hσU.trans interior_subset)⟩
+
+/-- A `C^n` coordinate function on an open neighbourhood `U` of a compact set `K` in a
+bundle trivialization is realized by a global `C^n` section near `K`. Its closed support is
+compact and contained in `U`. -/
+theorem _root_.Bundle.Trivialization.exists_contMDiffSection_snd_eventuallyEq
+    [ContMDiffVectorBundle n F V I] (t : Trivialization F (π F V)) [MemTrivializationAtlas t]
+    {K U : Set M} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (hUt : U ⊆ t.baseSet)
+    {g : M → F} (hg : ContMDiffOn I 𝓘(ℝ, F) n g U) :
+    ∃ s : Cₛ^n⟮I; F, V⟯, IsCompact s.tsupport ∧ s.tsupport ⊆ U ∧
+      (fun z ↦ (t ⟨z, s z⟩).2) =ᶠ[𝓝ˢ K] g := by
+  have hUK : U ∈ 𝓝ˢ K := eventually_nhdsSet_iff_forall.2 fun x hx ↦ hU.mem_nhds (hKU hx)
+  have hs : ContMDiffOn I (I.prod 𝓘(ℝ, F)) n (T% fun z ↦ t.symm z (g z)) U := by
+    refine (t.contMDiffOn_section_iff hU hUt).2 (hg.congr fun z hz ↦ ?_)
+    rw [t.apply_mk_symm (hUt hz)]
+  obtain ⟨s, heq, hc, hsub⟩ := exists_eventuallyEq_isCompact_tsupport_subset hK hUK hs
+  refine ⟨s, hc, hsub, ?_⟩
+  filter_upwards [heq, hUK] with z hz hzU
+  rw [hz, t.apply_mk_symm (hUt hzU)]
+
+/-- A `C^n` section `s` (`n ≤ ∞`) of a vector bundle over an open subset `U` agrees near any
+compact subset `K` of `U` with a global compactly supported `C^n` section whose closed support lies
+in `U`: the product of `s` with a smooth cutoff equal to `1` near `K` and supported in `U`,
+extended by zero. -/
+theorem exists_eventuallyEq_isCompact_tsupport_subset_of_opens {U : TopologicalSpace.Opens M}
+    (s : Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯) {K : Set U}
+    (hK : IsCompact K) :
+    ∃ t : Cₛ^n⟮I; F, V⟯,
+      IsCompact t.tsupport ∧ t.tsupport ⊆ U ∧ ∀ᶠ y : U in 𝓝ˢ K, t y = s y := by
+  obtain ⟨σ, hσ, hσ1, hσc, hσU, -⟩ :=
+    (hK.image continuous_subtypeVal).exists_contMDiff_one_nhds_tsupport_subset I U.isOpen
+      (by rintro _ ⟨x, -, rfl⟩; exact x.property)
+  obtain ⟨t, htc, htU, ht⟩ := exists_isCompact_tsupport_subset_eq_of_eq_one_of_opens s
+    (hσ.of_le ENat.LEInfty.out) hσc hσU
+  refine ⟨t, htc, htU, eventually_nhdsSet_iff_forall.2 fun x hx ↦ ?_⟩
+  exact (continuous_subtypeVal.continuousAt.eventually
+    (hσ1.filter_mono (nhds_le_nhdsSet (mem_image_of_mem _ hx)))).mono ht
+
+/-- **Cutting off a section near a compact set.** For a compact set `K` and a `C^n` section `h`
+(`n ≤ ∞`) there is a `C^n` section `h'` with compact support such that `f • h = f • h'` for
+every `C^n` function `f` with values in a nontrivially normed field `𝕜` that is a normed
+`ℝ`-algebra (e.g. `ℂ`), acting fibrewise, that is supported in `K`. The section `h'` is built
+by `ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset` to agree with `h` near
+`K`; only the identity `f • h = f • h'` is recorded. -/
+theorem _root_.IsCompact.exists_isCompact_tsupport_forall_smul_eq (𝕜 : Type*)
+    [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F]
+    [∀ x, Module 𝕜 (V x)] [VectorBundle 𝕜 F V] {K : Set M} (hK : IsCompact K)
+    (h : Cₛ^n⟮I; F, V⟯) :
+    ∃ h' : Cₛ^n⟮I; F, V⟯, IsCompact h'.tsupport ∧
+      ∀ f : C^n⟮I, M; 𝓘(ℝ, 𝕜), 𝕜⟯, _root_.tsupport f ⊆ K → f • h = f • h' := by
+  obtain ⟨h', hh', hc, -⟩ := exists_eventuallyEq_isCompact_tsupport_subset hK
+    Filter.univ_mem h.contMDiff.contMDiffOn
+  refine ⟨h', hc, fun f hf ↦ ?_⟩
+  ext x
+  by_cases hx : x ∈ _root_.tsupport f
+  · simp only [smul_apply_of_normedAlgebra, hh'.self_of_nhdsSet x (hf hx)]
+  · simp [image_eq_zero_of_notMem_tsupport hx]
 
 end LocalExtension
 

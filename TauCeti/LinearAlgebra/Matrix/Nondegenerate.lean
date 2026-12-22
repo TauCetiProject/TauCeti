@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.LinearAlgebra.Span.Defs
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Separating vectors by a left- or right-separating form
@@ -16,14 +18,18 @@ import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 For a left-separating matrix `M` over a field (for example a nondegenerate one), the linear forms
 `w ↦ v ⬝ᵥ M *ᵥ w` determine `v`. This file records the two-vector form of that statement: if `x`
 is not a multiple of `u`, then some `w` is orthogonal to `u` but not to `x`. Otherwise the form of
-`x` would vanish on the kernel of the form of `u`, making it a multiple of that form by Mathlib's
-`mem_span_of_iInf_ker_le_ker`, and left separation would make `x` the same multiple of `u`. This
-complements Mathlib's `Matrix.Nondegenerate.exists_not_ortho_of_ne_zero`, the case `u = 0`, and is
-the basic tool for moving vectors by transvections in the classical groups.
+`x` would vanish on the kernel of the form of `u`, making it a multiple of that form by
+`Module.Dual.mem_span_singleton_of_ker_le_ker`, and left separation would make `x` the same
+multiple of `u`. This complements Mathlib's `Matrix.Nondegenerate.exists_not_ortho_of_ne_zero`,
+the case `u = 0`, and is the basic tool for moving vectors by transvections in the classical
+groups.
 
 For a right-separating matrix `M` over any commutative semiring (for example a nondegenerate one,
 over the field with two elements as well), two nonzero vectors `x` and `y` have a common vector `z`
 pairing nontrivially with both `M *ᵥ x` and `M *ᵥ y`.
+
+The dot product itself, as the bilinear map `Matrix.dotProductBilin`, is left-separating: pairing a
+vector with the standard basis vectors recovers its coordinates.
 
 ## Main results
 
@@ -35,6 +41,7 @@ pairing nontrivially with both `M *ᵥ x` and `M *ᵥ y`.
 * `Matrix.notMem_span_of_dotProduct_mulVec` and
   `Matrix.notMem_span_of_dotProduct_mulVec_of_ne_zero`: separating a vector from `R ∙ a` when
   `v ⬝ᵥ M *ᵥ ·` vanishes on one of `a`, `z` and not the other.
+* `Matrix.separatingLeft_dotProductBilin`: the dot product is a left-separating bilinear map.
 -/
 
 public section
@@ -52,12 +59,12 @@ theorem exists_ortho_and_not_ortho_of_notMem_span (hM : M.SeparatingLeft) {u x :
   apply hx
   -- The form of `x` vanishes on the kernel of the form of `u`, so it is a multiple of it.
   let F : (m → K) →ₗ[K] (n → K) →ₗ[K] K := Matrix.toLinearMap₂' K M
-  have hker : ⨅ _ : Unit, LinearMap.ker (F u) ≤ LinearMap.ker (F x) := by
+  have hker : LinearMap.ker (F u) ≤ LinearMap.ker (F x) := by
     intro w hw
-    simp only [Submodule.mem_iInf, LinearMap.mem_ker, F, Matrix.toLinearMap₂'_apply'] at hw ⊢
-    exact h w (hw ())
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp <| by
-    simpa using mem_span_of_iInf_ker_le_ker hker
+    simp only [LinearMap.mem_ker, F, Matrix.toLinearMap₂'_apply'] at hw ⊢
+    exact h w hw
+  obtain ⟨c, hc⟩ :=
+    Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hker)
   -- Left separation turns the equality of forms into `x = c • u`.
   refine Submodule.mem_span_singleton.mpr ⟨c, (sub_eq_zero.mp ?_).symm⟩
   refine separatingLeft_def.mp hM _ fun w ↦ ?_
@@ -118,5 +125,14 @@ theorem notMem_span_of_dotProduct_mulVec_of_ne_zero {m n R : Type*} [Fintype m] 
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hza
   obtain rfl : c = 0 := by simpa [mulVec_smul, ha] using hz
   exact hz₀ (zero_smul R a)
+
+/-- The dot product on `m → A` is left-separating: a vector pairing to zero with every vector is
+zero, as its pairing with the standard basis vector `Pi.single i 1` is its `i`-th coordinate. -/
+theorem separatingLeft_dotProductBilin {m R S A : Type*} [Fintype m] [Semiring R] [Semiring S]
+    [NonAssocSemiring A] [Module R A] [Module S A] [SMulCommClass S R A] [SMulCommClass S A A]
+    [IsScalarTower R A A] :
+    (dotProductBilin R S : (m → A) →ₗ[R] (m → A) →ₗ[S] A).SeparatingLeft := by
+  classical
+  exact fun u hu ↦ funext fun i ↦ by simpa using hu (Pi.single i 1)
 
 end Matrix

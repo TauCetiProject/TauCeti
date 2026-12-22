@@ -23,6 +23,12 @@ functor provides the geometric side of the correspondence between quasi-coherent
 commutative algebras and affine schemes over the base, and is an input to the natural
 universal property of relative Spec.
 
+Isomorphisms of affine schemes over the base have isomorphisms of schemes as underlying
+morphisms (`TauCeti.AlgebraicGeometry.AffineSchemeOver.isIso_left`,
+`TauCeti.AlgebraicGeometry.AffineSchemeOver.inv_left_hom_left`). These are stated for
+`AffineSchemeOver` itself because instance search does not find the comma-category forms for
+morphisms of `AffineSchemeOver X`.
+
 The file also defines the forgetful functor
 `TauCeti.AlgebraicGeometry.QuasicoherentAlgebra.forget` from quasi-coherent algebras to
 quasicoherent sheaves.
@@ -158,6 +164,13 @@ lemma _root_.CategoryTheory.CommMon.relativeSpecMap_comp (f : A ⟶ B) (g : B �
     _ = ιC ≫ (CommMon.relativeSpecMap g ≫ CommMon.relativeSpecMap f) :=
       (CommMon.relativeSpecCover_f_relativeSpecMap_assoc g U _).symm
 
+/-- The relative spectrum of an isomorphism of algebras is an isomorphism. -/
+instance _root_.CategoryTheory.CommMon.isIso_relativeSpecMap (f : A ⟶ B) [IsIso f] :
+    IsIso (CommMon.relativeSpecMap f) :=
+  ⟨CommMon.relativeSpecMap (inv f), by
+    rw [← CommMon.relativeSpecMap_comp, IsIso.inv_hom_id, CommMon.relativeSpecMap_id], by
+    rw [← CommMon.relativeSpecMap_comp, IsIso.hom_inv_id, CommMon.relativeSpecMap_id]⟩
+
 namespace AlgebraicGeometry
 
 /-- Quasi-coherent commutative algebras on a scheme, with algebra morphisms. -/
@@ -218,6 +231,26 @@ instance : Category (AffineSchemeOver X) :=
   MorphismProperty.Comma.instCategory _ _ _ _ _
 
 instance (V : AffineSchemeOver X) : IsAffineHom V.hom := V.prop
+
+/-- The underlying morphism of schemes of an isomorphism of affine schemes over `X` is an
+isomorphism. -/
+instance AffineSchemeOver.isIso_left {V W : AffineSchemeOver X} (φ : V ⟶ W) [IsIso φ] :
+    IsIso φ.left :=
+  (MorphismProperty.Comma.forget _ _ _ _ _ ⋙ Comma.fst _ _).map_isIso φ
+
+/-- The underlying morphisms of an isomorphism of affine schemes over `X` and of its inverse
+compose to the identity of the source. -/
+@[reassoc (attr := simp)]
+lemma AffineSchemeOver.hom_left_inv_left {V W : AffineSchemeOver X} (e : V ≅ W) :
+    e.hom.left ≫ e.inv.left = 𝟙 V.left :=
+  ((MorphismProperty.Comma.forget _ _ _ _ _ ⋙ Comma.fst _ _).mapIso e).hom_inv_id
+
+/-- The underlying morphisms of the inverse of an isomorphism of affine schemes over `X` and of
+the isomorphism compose to the identity of the target. -/
+@[reassoc (attr := simp)]
+lemma AffineSchemeOver.inv_left_hom_left {V W : AffineSchemeOver X} (e : V ≅ W) :
+    e.inv.left ≫ e.hom.left = 𝟙 W.left :=
+  ((MorphismProperty.Comma.forget _ _ _ _ _ ⋙ Comma.fst _ _).mapIso e).inv_hom_id
 
 /-- Relative Spec as a contravariant functor from quasi-coherent commutative algebras to
 schemes affine over the base. -/

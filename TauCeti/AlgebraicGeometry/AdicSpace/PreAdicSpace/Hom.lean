@@ -25,6 +25,7 @@ residue-field valuations is `PreAdicSpace.Hom.valuation_eq_comap`.
 * `TauCeti.PreAdicSpace.Hom`: morphisms of pre-adic spaces, making `PreAdicSpace` a category.
 * `TauCeti.PreAdicSpace.Hom.stalkMap`: the ring homomorphism induced on stalks.
 * `TauCeti.PreAdicSpace.Hom.residueFieldMap`: the homomorphism induced on residue fields.
+* `TauCeti.PreAdicSpace.Hom.appTop`: the ring homomorphism induced on global sections.
 * `TauCeti.PreAdicSpace.Hom.ofFac`: a morphism of presheafed spaces factoring a morphism of
   pre-adic spaces through one whose stalk maps over its image are isomorphisms is a morphism of
   pre-adic spaces.
@@ -137,6 +138,15 @@ theorem comp_toHom (f : X ⟶ Y) (g : Y ⟶ Z) :
 
 theorem comp_base (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).base = f.base ≫ g.base := rfl
 
+/-- The point map of a composite sends `x` to `g.base (f.base x)`. -/
+@[simp]
+theorem comp_base_apply (f : X ⟶ Y) (g : Y ⟶ Z) (x : X) : (f ≫ g).base x = g.base (f.base x) :=
+  rfl
+
+/-- The point map of the identity fixes every point. -/
+@[simp]
+theorem id_base_apply (X : PreAdicSpace.{u}) (x : X) : (𝟙 X : X ⟶ X).base x = x := rfl
+
 theorem comp_c_app (f : X ⟶ Y) (g : Y ⟶ Z) (U : (Opens Z)ᵒᵖ) :
     (f ≫ g).c.app U = g.c.app U ≫ f.c.app (Opposite.op ((Opens.map g.base).obj U.unop)) := rfl
 
@@ -171,6 +181,29 @@ noncomputable def Hom.stalkMap (f : X ⟶ Y) (x : X) :
 theorem Hom.stalkMap_def (f : X ⟶ Y) (x : X) :
     f.stalkMap x = (toRingPresheafedSpaceHom f.toHom).stalkMap x := by
   rfl
+
+/-- The stalk map at `x` sends the germ at `f(x)` of a section over `U` to the germ at `x` of its
+pullback over `f⁻¹(U)`. -/
+theorem Hom.stalkMap_germ_apply (f : X ⟶ Y) (U : Opens Y) (x : X) (hx : f.base x ∈ U)
+    (s : Y.toRingPresheafedSpace.presheaf.obj (Opposite.op U)) :
+    f.stalkMap x (Y.toRingPresheafedSpace.presheaf.germ U (f.base x) hx s) =
+      X.toRingPresheafedSpace.presheaf.germ ((Opens.map f.base).obj U) x hx
+        ((toRingPresheafedSpaceHom f.toHom).c.app (Opposite.op U) s) :=
+  (ConcreteCategory.congr_hom (f.stalkMap_def x) _).trans
+    (PresheafedSpace.stalkMap_germ_apply (toRingPresheafedSpaceHom f.toHom) U x hx s)
+
+/-- The stalk maps commute with the specialization maps: for `x ⤳ x'`, specializing from
+`f(x')` to `f(x)` and then applying the stalk map at `x` agrees with applying the stalk map at
+`x'` and then specializing from `x'` to `x`. -/
+theorem Hom.stalkSpecializes_stalkMap_apply (f : X ⟶ Y) {x x' : X} (h : x ⤳ x')
+    (a : Y.toRingPresheafedSpace.presheaf.stalk (f.base x')) :
+    f.stalkMap x
+        (Y.toRingPresheafedSpace.presheaf.stalkSpecializes (f.base.hom.map_specializes h) a) =
+      X.toRingPresheafedSpace.presheaf.stalkSpecializes h (f.stalkMap x' a) :=
+  (ConcreteCategory.congr_hom (f.stalkMap_def x) _).trans
+    ((PresheafedSpace.stalkMap.stalkSpecializes_stalkMap_apply
+      (toRingPresheafedSpaceHom f.toHom) h a).trans
+      (congrArg _ (ConcreteCategory.congr_hom (f.stalkMap_def x') a).symm))
 
 /-- The stalk valuation at the image of `x` is the pullback of the stalk valuation at `x`. -/
 theorem Hom.stalkValuation_eq_comap (f : X ⟶ Y) (x : X) :
@@ -260,6 +293,15 @@ theorem Hom.valuation_eq_comap (x : X) :
     Hom.residueFieldMap_comp_residue, ValuationSpectrum.comap_comp, Function.comp_apply,
     ← X.stalkValuation_def x, f.stalkValuation_eq_comap x]
 
+/-- The contraction of the valuation subring `k(x)⁺` of the valuation at `x` along the
+residue-field map at `x` is the valuation subring `k(f(x))⁺` of the valuation at the image of
+`x`. -/
+@[simp]
+theorem Hom.valuationSubring_comap_residueFieldMap (x : X) :
+    (X.valuation x).valuation.valuationSubring.comap (f.residueFieldMap x) =
+      (Y.valuation (f.base x)).valuation.valuationSubring := by
+  rw [f.valuation_eq_comap x, ValuationSpectrum.valuationSubring_valuation_comap]
+
 /-- The stalk maps of a morphism of pre-adic spaces whose underlying morphism of presheafed
 spaces is an isomorphism are isomorphisms. -/
 instance isIso_stalkMap [IsIso (X := X.toPresheafedSpace) (Y := Y.toPresheafedSpace) f.toHom]
@@ -270,6 +312,43 @@ instance isIso_stalkMap [IsIso (X := X.toPresheafedSpace) (Y := Y.toPresheafedSp
   Hom.stalkMap_def f x ▸ PresheafedSpace.stalkMap.isIso (toRingPresheafedSpaceHom f.toHom) x
 
 end Stalks
+
+section AppTop
+
+variable {V W : PreAdicSpace.{u}}
+
+/-- The map `𝒪_X(X) → 𝒪_W(W)` on global sections of a morphism `h : W ⟶ X` of pre-adic
+spaces. -/
+noncomputable def Hom.appTop (h : W ⟶ X) :
+    (X.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj →+*
+      (W.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj :=
+  (TopCommRingCat.isCompleteSeparated.ι.map
+    (PresheafedSpace.Γ.map (forgetToPresheafedSpace.map h).op)).val
+
+/-- The global-sections map is the component of `h` on the whole space. -/
+theorem Hom.appTop_def (h : W ⟶ X) :
+    h.appTop = (TopCommRingCat.isCompleteSeparated.ι.map
+      (PresheafedSpace.Γ.map (forgetToPresheafedSpace.map h).op)).val :=
+  (rfl)
+
+/-- The global-sections map of a morphism is continuous. -/
+theorem Hom.continuous_appTop (h : W ⟶ X) : Continuous h.appTop :=
+  (TopCommRingCat.isCompleteSeparated.ι.map
+    (PresheafedSpace.Γ.map (forgetToPresheafedSpace.map h).op)).property
+
+/-- The global-sections map of the identity is the identity. -/
+@[simp]
+theorem Hom.appTop_id (X : PreAdicSpace.{u}) : Hom.appTop (𝟙 X) = RingHom.id _ :=
+  congrArg Subtype.val ((forgetToPresheafedSpace.op ⋙ PresheafedSpace.Γ ⋙
+    TopCommRingCat.isCompleteSeparated.ι).map_id (Opposite.op X))
+
+/-- Global-sections maps are contravariant in the morphism. -/
+@[simp]
+theorem Hom.appTop_comp (h : V ⟶ W) (g : W ⟶ X) : (h ≫ g).appTop = h.appTop.comp g.appTop :=
+  congrArg Subtype.val ((forgetToPresheafedSpace.op ⋙ PresheafedSpace.Γ ⋙
+    TopCommRingCat.isCompleteSeparated.ι).map_comp g.op h.op)
+
+end AppTop
 
 section OfFac
 
@@ -381,6 +460,10 @@ theorem isIso_of_isIso_toHom (f : X ⟶ Y)
   -- is restated.
   have : IsIso (forgetToPresheafedSpace.map f) := hf
   isIso_of_reflects_iso f forgetToPresheafedSpace
+
+/-- The underlying map of an isomorphism of pre-adic spaces is a homeomorphism. -/
+theorem isHomeomorph_base_of_isIso (f : X ⟶ Y) [IsIso f] : IsHomeomorph f.base :=
+  (TopCat.homeoOfIso (forgetToTop.mapIso (asIso f))).isHomeomorph
 
 end ReflectsIsomorphisms
 

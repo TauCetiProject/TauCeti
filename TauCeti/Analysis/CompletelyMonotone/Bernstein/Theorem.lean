@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.Representation
 -- Non-public: the Chafaï approximating measures, their tightness, and the Prokhorov extraction are
 -- used only inside the proof; the statement mentions none of them.
+import TauCeti.Analysis.CompletelyMonotone.Bernstein.Reconstruction
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.Tightness
 import TauCeti.MeasureTheory.Measure.Prokhorov
 
@@ -37,19 +38,20 @@ monotone on `(0, ∞)` with representing measure Lebesgue.
 
 ## Implementation
 
-`Bernstein/Measures.lean` supplies the Chafaï approximating measures `chafaiRescaled f n` on `ℝ≥0`
-and the reconstruction identity `f x - L = ∫ bernsteinKernel n x ∂(chafaiRescaled f n)`, where
-`L = lim_{t→∞} f t`. Those measures are uniformly mass-bounded and, by `Bernstein/Tightness.lean`,
-tight. The three remaining steps are:
+`Bernstein/Measures.lean` constructs the Chafaï measures `chafaiRescaled f n` on `ℝ≥0` and bounds
+their masses uniformly. `Bernstein/Tightness.lean` proves tightness. For `L = lim_{t→∞} f t`,
+`Bernstein/Reconstruction.lean` proves the identity
+`f x - L = ∫ bernsteinKernel n x ∂(chafaiRescaled f n)`.
+The proof then proceeds in three steps:
 
 1. extract a weak limit `μ₀` from tightness;
 2. pass the reconstruction identity to that limit, replacing the Bernstein kernel by `e^{-xp}`,
-   which represents the non-constant part `f - L`;
+   using the integral error estimate from `Bernstein/KernelApproximation.lean` to represent `f - L`;
 3. add the atom `L • δ₀`, whose Laplace transform is the constant `L`, to represent `f` itself.
 
-Step 1 uses `finite_measure_cluster_limit` rather than its subsequence form
-`finite_measure_subseq_limit`. Every ingredient is a filter limit, so an ultrafilter below `atTop`
-suffices, and being `NeBot` it still gives uniqueness of limits.
+Step 1 uses `exists_ultrafilter_tendsto_integral_of_isTightMeasureSet` rather than its subsequence
+form `exists_subseq_tendsto_integral_of_isTightMeasureSet`. Every ingredient is a filter limit, so
+an ultrafilter below `atTop` suffices, and being `NeBot` it still gives uniqueness of limits.
 
 ## References
 
@@ -67,52 +69,48 @@ namespace TauCeti
 
 variable {f : ℝ → ℝ}
 
-/-- **The weak limit represents the non-constant part.** Along the ultrafilter `U`, the Chafaï
-measures converge weakly to `μ₀`; passing the reconstruction identity to that limit replaces the
-Bernstein kernel by `e^{-tp}` and exhibits `μ₀` as a representing measure for `f - L`, where `L` is
-the limit of `f` at infinity. The atom carrying `L` itself is added by the caller.
-
-Stated pointwise in `t`, which is how the caller consumes it. -/
-private theorem sub_eq_integral_exp_neg_mul_of_weak_limit {L : ℝ} {C : ℝ≥0} {μ₀ : Measure ℝ≥0}
-    {U : Ultrafilter ℕ} (hcm : IsCompletelyMonotone f) (hL : Tendsto f atTop (nhds L))
-    (hmass' : ∀ᶠ n in atTop, (chafaiRescaled f n) univ ≤ (C : ℝ≥0∞)) (hU : (U : Filter ℕ) ≤ atTop)
+/-- **The weak limit represents the nonconstant part.** Along a nontrivial filter tending to
+infinity, the Bernstein kernels in the reconstruction identity can be replaced by the Laplace
+kernel. Thus a weak limit of the Chafaï measures represents `f - L`, where `L` is the limit of
+`f` at infinity. -/
+private theorem sub_eq_integral_exp_neg_mul_of_weak_limit {L : ℝ} {μ₀ : Measure ℝ≥0}
+    {l : Filter ℕ} [l.NeBot] (hcm : IsCompletelyMonotone f) (hL : Tendsto f atTop (nhds L))
+    (hl : l ≤ atTop)
     (hweak : ∀ g : BoundedContinuousFunction ℝ≥0 ℝ,
-      Tendsto (fun n => ∫ x, g x ∂(chafaiRescaled f n)) (U : Filter ℕ) (nhds (∫ x, g x ∂μ₀)))
+      Tendsto (fun n => ∫ x, g x ∂(chafaiRescaled f n)) l (nhds (∫ x, g x ∂μ₀)))
     {t : ℝ} (ht : 0 ≤ t) :
     f t - L = ∫ p : ℝ≥0, Real.exp (-(t * (p : ℝ))) ∂μ₀ := by
-  have : (U : Filter ℕ).NeBot := U.neBot'
+  obtain ⟨_, C, _, _, _, hmass⟩ := chafaiRescaled_prokhorov_mass_bound f hcm
   have hlap : Tendsto (fun n => ∫ p, Real.exp (-(t * (p : ℝ))) ∂(chafaiRescaled f n))
-      (U : Filter ℕ) (nhds (∫ p, Real.exp (-(t * (p : ℝ))) ∂μ₀)) :=
-    chafaiRescaled_tendsto_laplace_integral_of_weak hweak ht
+      l (nhds (∫ p, Real.exp (-(t * (p : ℝ))) ∂μ₀)) := by
+    simpa using hweak (laplaceKernelBoundedContinuous ht)
   have herr : Tendsto (fun n => ∫ p : ℝ≥0,
       (bernsteinKernel n t (p : ℝ) - Real.exp (-(t * (p : ℝ))))
-        ∂(chafaiRescaled f n)) (U : Filter ℕ) (nhds 0) :=
+        ∂(chafaiRescaled f n)) l (nhds 0) :=
     (integral_bernsteinKernel_sub_laplaceKernel_tendsto_zero_of_mass_bound
       (C := (C : ℝ)) (chafaiRescaled f)
-      (hmass'.mono fun n hn => hn.trans
-        (by simp [ENNReal.ofReal_coe_nnreal])) t ht).mono_left hU
-  -- the mass bound makes the Chafaï measures eventually finite along `U`
-  have hfin : ∀ᶠ n in (U : Filter ℕ), IsFiniteMeasure (chafaiRescaled f n) :=
-    Filter.Eventually.mono (hU hmass') fun n hn => ⟨hn.trans_lt ENNReal.coe_lt_top⟩
-  have hsplit : ∀ᶠ n in (U : Filter ℕ), ∫ p : ℝ≥0,
-      (bernsteinKernel n t (p : ℝ) - Real.exp (-(t * (p : ℝ)))) ∂(chafaiRescaled f n)
+      (.of_forall fun n => by simpa only [ENNReal.ofReal_coe_nnreal] using (hmass n).2)
+      t ht).mono_left hl
+  have hsplit (n : ℕ) : ∫ p : ℝ≥0,
+      (bernsteinKernel n t (p : ℝ) - Real.exp (-(t * (p : ℝ))))
+        ∂(chafaiRescaled f n)
         = (∫ p, bernsteinKernel n t (p : ℝ) ∂(chafaiRescaled f n))
           - ∫ p, Real.exp (-(t * (p : ℝ))) ∂(chafaiRescaled f n) := by
-    filter_upwards [hfin] with n hn
+    have := (hmass n).1
     exact integral_sub (integrable_bernsteinKernel (chafaiRescaled f n) n ht)
       (integrable_exp_neg_mul (chafaiRescaled f n) ht)
   -- The Bernstein integral is constantly `f t - L` once `n ≥ 2`.
-  have hconst : ∀ᶠ n in (U : Filter ℕ),
+  have hconst : ∀ᶠ n in l,
       ∫ p, bernsteinKernel n t (p : ℝ) ∂(chafaiRescaled f n) = f t - L := by
-    have h2 : ∀ᶠ n in (U : Filter ℕ), 2 ≤ n := hU (eventually_ge_atTop 2)
+    have h2 : ∀ᶠ n in l, 2 ≤ n := hl (eventually_ge_atTop 2)
     filter_upwards [h2] with n hn
     exact chafaiRescaled_integral_bernsteinKernel_eq_sub_tendsto_atTop f hcm n hn t ht L hL
   -- Pass to the limit: `(f t - L) - ∫ laplace → 0`.
   have hdiff : Tendsto (fun n => (f t - L)
-      - ∫ p, Real.exp (-(t * (p : ℝ))) ∂(chafaiRescaled f n)) (U : Filter ℕ) (nhds 0) := by
+      - ∫ p, Real.exp (-(t * (p : ℝ))) ∂(chafaiRescaled f n)) l (nhds 0) := by
     refine herr.congr' ?_
-    filter_upwards [hconst, hsplit] with n hn hs
-    rw [hs, hn]
+    filter_upwards [hconst] with n hn
+    rw [hsplit n, hn]
   have hlim := hdiff.add hlap
   simp only [sub_add_cancel, zero_add] at hlim
   exact tendsto_nhds_unique tendsto_const_nhds hlim
@@ -127,18 +125,18 @@ theorem exists_representsLaplace_of_isCompletelyMonotone
     ∃ μ : Measure ℝ≥0, RepresentsLaplace μ f := by
   obtain ⟨L, C, hL, hL_nn, -, hmass⟩ := chafaiRescaled_prokhorov_mass_bound f hcm
   have hmass' : ∀ n, (chafaiRescaled f n) univ ≤ (C : ℝ≥0∞) := fun n => (hmass n).2
-  obtain ⟨μ₀, U, hU, hμ₀fin, -, hweak⟩ :=
-    finite_measure_cluster_limit (chafaiRescaled f) C hmass'
-      (isTightMeasureSet_range_chafaiRescaled hcm)
+  obtain ⟨μ₀, U, hU, -, hμ₀fin, -, hweak⟩ :=
+    exists_ultrafilter_tendsto_integral_of_isTightMeasureSet (chafaiRescaled f) atTop C
+      (forall_mem_range.2 hmass') (isTightMeasureSet_range_chafaiRescaled hcm)
+      (.of_forall mem_range_self)
   -- The limit represents the non-constant part `f - L`.
-  have key : ∀ t : ℝ, 0 ≤ t → f t - L = ∫ p, Real.exp (-(t * (p : ℝ))) ∂μ₀ :=
-    fun t ht => sub_eq_integral_exp_neg_mul_of_weak_limit hcm hL (.of_forall hmass') hU hweak ht
-  -- Add the atom `L · δ₀` to recover `f` itself.
-  have := hμ₀fin
-  refine ⟨μ₀ + L.toNNReal • Measure.dirac 0,
-    representsLaplace_iff.mpr ⟨inferInstance, fun t ht => ?_⟩⟩
-  rw [laplaceTransform_apply,
-    integral_exp_neg_mul_add_smul_dirac_zero μ₀ _ ht, Real.coe_toNNReal L hL_nn]
-  linarith [key t ht]
+  have hrep : RepresentsLaplace μ₀ (fun t => f t - L) :=
+    representsLaplace_iff.mpr ⟨hμ₀fin, fun t ht => by
+      rw [laplaceTransform_apply]
+      exact sub_eq_integral_exp_neg_mul_of_weak_limit hcm hL hU hweak ht⟩
+  -- The atom at zero represents the constant part.
+  refine ⟨_, (hrep.add ((representsLaplace_dirac 0).smul L.toNNReal)).congr ?_⟩
+  intro t _
+  simp [Pi.add_apply, Real.coe_toNNReal L hL_nn]
 
 end TauCeti

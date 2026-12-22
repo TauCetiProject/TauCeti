@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Comparison
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Basic
 public import TauCeti.Logic.Function.Extend
 public import TauCeti.Topology.Sheaves.Cech.Colimit
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
 
 /-!
 # The sheaf of smooth functions has no higher Čech cohomology
@@ -44,6 +45,9 @@ applies. In cochain terms this is the classical contracting homotopy
   for every open cover.
 * `TauCeti.smoothSheafModule.isZero_cechCohomology_obj_succ`: the Čech cohomology of the sheaf of
   smooth functions vanishes in every positive degree.
+* `TauCeti.smoothSheafAddCommGroup.isZero_homology_cechComplex_succ`: the Čech complex of Mathlib's
+  sheaf of abelian groups `smoothSheafAddCommGroup` for any open cover has no cohomology in
+  positive degrees, transported along `TauCeti.smoothSheafModule.forget₂Iso`.
 
 ## References
 
@@ -312,5 +316,32 @@ theorem isZero_cechCohomology_obj_succ (n : ℕ) :
     quasiIso_cechAugmentation I 𝕜 V U.opens U.isOpenCover
 
 end smoothSheafModule
+
+/-! ### The sheaf of abelian groups of smooth functions -/
+
+namespace smoothSheafAddCommGroup
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
+  (I : ModelWithCorners ℝ E H) {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
+  (V : Type u) [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+
+/-- **The sheaf of abelian groups of smooth functions has no higher Čech cohomology on any cover.**
+For an open cover `U` of a Hausdorff, `σ`-compact manifold modelled on a finite-dimensional space,
+the Čech complex `Č(U, C^∞(-, V))` of the presheaf of abelian groups of smooth `V`-valued functions
+has zero cohomology in every positive degree. -/
+theorem isZero_homology_cechComplex_succ {ι : Type u}
+    (U : ι → Opens (TopCat.of M)) (hU : IsOpenCover U) (n : ℕ) :
+    IsZero (((cechComplexFunctor U).obj
+      (smoothSheafAddCommGroup I 𝓘(ℝ, V) M V).obj).homology (n + 1)) := by
+  have h := ((CategoryTheory.quasiIso_cechAugmentation_iff U isTerminalTop _).1
+    (smoothSheafModule.quasiIso_cechAugmentation I ℝ V U hU)).2 n
+  rw [HomologicalComplex.exactAt_iff_isZero_homology,
+    ← CategoryTheory.isZero_homology_cechComplex_comp_iff U
+      (forget₂ (ModuleCat.{u} ℝ) AddCommGrpCat.{u})] at h
+  exact h.of_iso (HomologicalComplex.homologyMapIso
+    ((cechComplexFunctor U).mapIso (smoothSheafModule.forget₂Iso I M V)) (n + 1)).symm
+
+end smoothSheafAddCommGroup
 
 end TauCeti

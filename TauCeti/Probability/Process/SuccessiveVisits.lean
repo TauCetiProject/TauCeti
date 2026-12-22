@@ -8,6 +8,8 @@ module
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Process.SuccessorArray
 public import TauCeti.Combinatorics.Enumerative.ExcursionProcess
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Successive visits as stopping times
@@ -19,9 +21,13 @@ time for every filtration to which `X` is adapted. No topology or countability o
 the state space is required; measurability of the singleton of `a` suffices.
 
 The finite-value characterization connects these stopping times to the combinatorial
-`visitTime`, whose value at nonexistent visits is zero. The next-visit identity uses
-`hittingAfter` starting strictly after the current visit, including when there is no
-next visit. The natural-valued `returnGap` is the difference of consecutive
+`visitTime`, whose value at nonexistent visits is zero. The visit indexed by `k` exists exactly
+when `k` is below the extended number of visits (`successiveVisit_ne_top_iff_lt_encard`), and
+precedes a horizon `t` exactly when more than `k` visits occur strictly before `t`
+(`successiveVisit_lt_iff_lt_encard`), a count that is measurable for any measurable horizon
+(`measurable_encard_setOf_lt_and_eq`). The next-visit identity uses `hittingAfter` starting
+strictly after the current visit, including when there is no next visit. The natural-valued
+`returnGap` is the difference of consecutive
 combinatorial visit times; for realized consecutive visits it is the excursion length
 plus one. Up to any existing visit, summing these gaps recovers the elapsed time
 since the first entrance. Missing visits leave only default gap values, not finite
@@ -46,18 +52,19 @@ variable {Ω α : Type*}
 /-- The time of the visit indexed by `k` to `a`, or infinity if it does not exist.
 Visit zero is the first entrance, which can occur at time zero. -/
 def successiveVisit (X : ℕ → Ω → α) (a : α) (k : ℕ) : Ω → WithTop ℕ :=
-  hittingAfter (fun n ω => visitCount (fun i => X i ω) a (n + 1)) (Set.Ioi k) 0
+  fun ω => Function.hittingAfter (fun n => visitCount (fun i => X i ω) a (n + 1)) (Set.Ioi k) 0
 
 /-- Successive visits are hitting times of the cumulative visit count. -/
 theorem successiveVisit_def (X : ℕ → Ω → α) (a : α) (k : ℕ) :
     successiveVisit X a k =
-      hittingAfter (fun n ω => visitCount (fun i => X i ω) a (n + 1)) (Set.Ioi k) 0 := (rfl)
+      fun ω => Function.hittingAfter (fun n => visitCount (fun i => X i ω) a (n + 1))
+        (Set.Ioi k) 0 := (rfl)
 
 variable {X : ℕ → Ω → α} {a : α} {k n : ℕ} {ω : Ω}
 
 private theorem successiveVisit_le_coe_iff :
     successiveVisit X a k ω ≤ WithTop.some n ↔ k < visitCount (fun i => X i ω) a (n + 1) := by
-  rw [successiveVisit_def, hittingAfter_le_iff (i := n)]
+  rw [successiveVisit_def, Function.hittingAfter_le_iff (t := n)]
   constructor
   · rintro ⟨j, hj, hk⟩
     exact hk.trans_le (visitCount_monotone _ _ (Nat.succ_le_succ hj.2))
@@ -101,6 +108,13 @@ theorem successiveVisit_eq_coe_iff :
   · simp only [hx, false_and]
     exact iff_false_intro fun h => (not_lt_of_ge h.2) h.1
 
+/-- At every finite visit to `a`, the stopped process value is `a`. -/
+theorem stoppedValue_successiveVisit (h : successiveVisit X a k ω ≠ ⊤) :
+    stoppedValue X (successiveVisit X a k) ω = a := by
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp h
+  rw [stoppedValue_of_eq hn.symm]
+  exact (successiveVisit_eq_coe_iff.mp hn.symm).1
+
 /-- A missing visit is infinity, rather than the combinatorial visit time's junk value. -/
 @[simp]
 theorem successiveVisit_eq_top_iff :
@@ -134,21 +148,6 @@ theorem successiveVisit_ne_top_iff_lt_ncard (hf : {n | X n ω = a}.Finite) :
     · simpa only [visitTime_def] using Nat.nth_mem k hcard
     · simpa only [visitCount_eq_count, visitTime_def] using Nat.count_nth hcard
 
-/-- For a path starting at `a` with finitely many visits to `a`, the total visit count is
-one plus the positive-time visit count. -/
-theorem ncard_setOf_eq_eq_ncard_setOf_succ_add_one {x : ℕ → α} {a : α}
-    (hx : {n | x n = a}.Finite) (h0 : x 0 = a) :
-    {n | x n = a}.ncard = {n | x (n + 1) = a}.ncard + 1 := by
-  have hset : {n | x n = a} = insert 0 (Nat.succ '' {n | x (n + 1) = a}) := by
-    ext n
-    cases n with
-    | zero => simp [h0]
-    | succ n => simp
-  have hsucc : (Nat.succ '' {n | x (n + 1) = a}).Finite :=
-    hx.subset (by rw [hset]; exact Set.subset_insert _ _)
-  rw [hset, Set.ncard_insert_of_notMem (by simp) hsucc,
-    Set.ncard_image_of_injective _ Nat.succ_injective]
-
 /-- At an existing visit, the stopping time agrees with the combinatorial enumeration. -/
 theorem successiveVisit_eq_visitTime
     (h : ∃ n, X n ω = a ∧ visitCount (fun i => X i ω) a n = k) :
@@ -171,6 +170,31 @@ theorem forall_successiveVisit_lt_top_iff :
   · intro h k
     exact lt_top_iff_ne_top.mpr fun ht =>
       successiveVisit_eq_top_iff.mp ht (exists_visitCount_of_infinite h k)
+
+/-- The visit indexed by `k` exists exactly when `k` is below the extended number of visits.
+Unlike `successiveVisit_ne_top_iff_lt_ncard`, this needs no finiteness assumption. -/
+theorem successiveVisit_ne_top_iff_lt_encard :
+    successiveVisit X a k ω ≠ ⊤ ↔ (k : ℕ∞) < {n | X n ω = a}.encard := by
+  rcases Set.finite_or_infinite {n | X n ω = a} with hf | hf
+  · rw [successiveVisit_ne_top_iff_lt_ncard hf, ← hf.cast_ncard_eq, Nat.cast_lt]
+  · rw [Set.encard_eq_top_iff.mpr hf]
+    exact iff_of_true (forall_successiveVisit_lt_top_iff.mpr hf k).ne (ENat.natCast_lt_top k)
+
+/-- Visit number `k` (numbering from zero) precedes a possibly infinite horizon exactly
+when more than `k` visits occur strictly before that horizon. -/
+theorem successiveVisit_lt_iff_lt_encard {t : WithTop ℕ} :
+    successiveVisit X a k ω < t ↔
+      (k : ℕ∞) < {n : ℕ | (n : WithTop ℕ) < t ∧ X n ω = a}.encard := by
+  classical
+  induction t using WithTop.recTopCoe with
+  | top => rw [lt_top_iff_ne_top, successiveVisit_ne_top_iff_lt_encard]; simp
+  | coe n =>
+    have hset : {i : ℕ | (i : WithTop ℕ) < WithTop.some n ∧ X i ω = a} =
+        ↑((Finset.range n).filter fun i => X i ω = a) := by
+      ext
+      simp
+    rw [hset, ← Nat.cast_withTop, Set.encard_coe_eq_coe_finsetCard, Nat.cast_lt,
+      successiveVisit_lt_iff, visitCount_eq_count, Nat.count_eq_card_filter_range]
 
 /-- Successive visits commute with a change of sample space. In particular, their laws
 can be transferred by composing the measurable path functional with a path-law identity. -/
@@ -216,15 +240,16 @@ theorem encard_setOf_successiveVisit_ne_top :
 private theorem successiveVisit_eq_hittingAfter_of_counts {s : ℕ}
     (h : ∀ m, k < visitCount (fun i => X i ω) a (m + 1) ↔
       ∃ j ∈ Set.Icc s m, X j ω = a) :
-    successiveVisit X a k ω = hittingAfter X {a} s ω := by
+    successiveVisit X a k ω = Function.hittingAfter (X · ω) {a} s := by
   apply WithTop.eq_of_forall_le_coe_iff
   intro m
-  simpa only [successiveVisit_le_coe_iff, hittingAfter_le_iff, Set.mem_singleton_iff] using h m
+  simpa only [successiveVisit_le_coe_iff, Function.hittingAfter_le_iff, Set.mem_singleton_iff]
+    using h m
 
 /-- The zeroth visit is the first entrance, with time zero allowed. -/
 @[simp]
 theorem successiveVisit_zero (X : ℕ → Ω → α) (a : α) :
-    successiveVisit X a 0 = hittingAfter X {a} 0 := by
+    successiveVisit X a 0 = fun ω => Function.hittingAfter (X · ω) {a} 0 := by
   funext ω
   apply successiveVisit_eq_hittingAfter_of_counts
   intro n
@@ -238,7 +263,7 @@ theorem successiveVisit_zero (X : ℕ → Ω → α) (a : α) :
 /-- After a finite visit, the next visit is the first entrance strictly after that time.
 This equality also covers a nonexistent next visit. -/
 theorem successiveVisit_succ_eq_hittingAfter (h : successiveVisit X a k ω = n) :
-    successiveVisit X a (k + 1) ω = hittingAfter X {a} (n + 1) ω := by
+    successiveVisit X a (k + 1) ω = Function.hittingAfter (X · ω) {a} (n + 1) := by
   obtain ⟨hx, hc⟩ := successiveVisit_eq_coe_iff.mp h
   apply successiveVisit_eq_hittingAfter_of_counts
   intro m
@@ -269,7 +294,7 @@ theorem successiveVisit_succ_eq_hittingAfter (h : successiveVisit X a k ω = n) 
 
 /-- For a process starting at `a`, visit one is the first positive return. -/
 theorem successiveVisit_one_eq_hittingAfter_of_zero (h : X 0 ω = a) :
-    successiveVisit X a 1 ω = hittingAfter X {a} 1 ω := by
+    successiveVisit X a 1 ω = Function.hittingAfter (X · ω) {a} 1 := by
   apply successiveVisit_succ_eq_hittingAfter (k := 0) (n := 0)
   exact successiveVisit_eq_coe_iff.mpr ⟨h, visitCount_zero _ _⟩
 
@@ -399,5 +424,13 @@ theorem measurableSet_setOf_infinite_setOf_eq (hX : ∀ n, Measurable (X n))
     MeasurableSet {ω | {n | X n ω = a}.Infinite} :=
   MeasurableSet.setOfPred_infinite.preimage
     (Measurable.of_mem fun n => measurableSet_setOfPred.1 (hX n ha))
+
+/-- If the coordinates, the singleton `{a}` and the horizon `τ` are measurable, then the number
+of visits to `a` strictly before `τ` is measurable. -/
+theorem measurable_encard_setOf_lt_and_eq (hX : ∀ n, Measurable (X n))
+    (ha : MeasurableSet ({a} : Set α)) {τ : Ω → WithTop ℕ} (hτ : Measurable τ) :
+    Measurable fun ω => {n : ℕ | (n : WithTop ℕ) < τ ω ∧ X n ω = a}.encard :=
+  measurable_encard.comp <| Measurable.of_mem fun n =>
+    ((measurableSet_lt measurable_const hτ).inter (ha.preimage (hX n))).mem
 
 end TauCeti.Probability

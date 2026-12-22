@@ -197,7 +197,7 @@ private lemma alt_bdry_single_of_injective {b : Fin (n + 2) → ι} (hb : Functi
     smul_smul]
   congr 1
   have hL : ((-1 : ℤ) ^ #{i | b i < b k}) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
-  rw [Tuple.val_sort_symm_apply hb]
+  rw [Tuple.val_sort_symm_apply (k := k) fun _ h ↦ hb h]
   linear_combination (-(-1 : ℤ) ^ #{i | b i < b k}) * h -
     ((-1) ^ (k : ℕ) * (-1) ^ #(univ.inversions (b ∘ k.succAbove))) * hL
 

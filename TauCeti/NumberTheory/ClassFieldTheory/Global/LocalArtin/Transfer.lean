@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Abelianization.Transfer
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Reciprocity
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
@@ -93,8 +94,9 @@ private lemma minimalPeriod_smul_coset_eq_inertiaDeg
     Function.minimalPeriod (σ • ·) c = ((c.out⁻¹ • Q₀).under (𝓞 E)).inertiaDeg (𝓞 K) := by
   classical
   let H : Subgroup Gal(L/K) := (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).range
-  have : IsGaloisGroup H (𝓞 E) (𝓞 L) :=
+  have hG : IsGaloisGroup H (𝓞 E) (𝓞 L) :=
     IsGaloisGroup.of_isIntegralClosure_range_restrictScalarsHom K E L (𝓞 E) (𝓞 L)
+  have := hG.commutes
   obtain ⟨_, _, _, _⟩ :=
     TauCeti.IsIntegralClosure.isDomain_and_finite_and_flat_and_isGaloisGroup
       (A := 𝓞 K) (K := K) (M := L) (B := 𝓞 L)
@@ -109,8 +111,6 @@ private lemma minimalPeriod_smul_coset_eq_inertiaDeg
     .of_liesOver (𝓞 K) ((c.out⁻¹ • Q₀).under (𝓞 E)) (c.out⁻¹ • Q₀)
   have hzpow : Subgroup.zpowers σ = stabilizer Gal(L/K) Q₀ :=
     Ideal.zpowers_eq_stabilizer_of_isArithFrobAt Q₀ hσ
-  have h1 : Nat.card (orbit (Subgroup.zpowers σ) c) = Function.minimalPeriod (σ • ·) c :=
-    (Nat.card_congr (orbitZPowersEquiv σ c)).trans (Nat.card_zmod _)
   have hc := Ideal.card_orbit_stabilizer_coset v.asIdeal Q₀ H (𝓞 E) c
   have hcoset :
       (Ideal.primesOverOfCoset v.asIdeal Q₀ H (𝓞 E) c).val = (c.out⁻¹ • Q₀).under (𝓞 E) := by
@@ -121,8 +121,7 @@ private lemma minimalPeriod_smul_coset_eq_inertiaDeg
       orbit (stabilizer Gal(L/K) Q₀) c := by
     ext y
     simp only [mem_orbit_iff, Subtype.exists, Subgroup.mk_smul, hzpow]
-  rw [horb, hc] at h1
-  exact h1.symm
+  rw [← natCard_orbit_zpowers, horb, hc]
 
 omit [NumberField K] [NumberField E] [IsGalois E L] in
 /-- Given an arithmetic Frobenius `σ ∈ Gal(L/K)` at `Q₀` and a coset `c ∈ Gal(L/K) ⧸ Gal(L/E)`
@@ -164,8 +163,9 @@ private lemma globalArtinMap_ideleClassExtension_ofAdicCompletion_of_isUniformiz
   let f : Gal(L/E) →* Gal(L/K) := AlgEquiv.restrictScalarsHom K
   have hf : Function.Injective f := AlgEquiv.restrictScalarsHom_injective K
   let H : Subgroup Gal(L/K) := f.range
-  have : IsGaloisGroup H (𝓞 E) (𝓞 L) :=
+  have hG : IsGaloisGroup H (𝓞 E) (𝓞 L) :=
     IsGaloisGroup.of_isIntegralClosure_range_restrictScalarsHom K E L (𝓞 E) (𝓞 L)
+  have := hG.commutes
   obtain ⟨_, _, _, _⟩ :=
     TauCeti.IsIntegralClosure.isDomain_and_finite_and_flat_and_isGaloisGroup
       (A := 𝓞 K) (K := K) (M := L) (B := 𝓞 L)

@@ -162,40 +162,4 @@ theorem integrableExpSet_id_betaPrimeMeasure (ha : 0 < a) (hb : 0 < b) :
   ext t
   simpa [integrableExpSet, id_eq] using integrable_exp_mul_id_betaPrimeMeasure_iff ha hb t
 
-section RandomVariables
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
-
-/-- A beta-prime random variable has the same sharp real-power integrability thresholds. -/
-theorem integrable_rpow_iff_of_hasLaw_betaPrimeMeasure
-    (hX : HasLaw X (betaPrimeMeasure a b) P) (ha : 0 < a) (hb : 0 < b) (q : ℝ) :
-    Integrable (fun ω ↦ X ω ^ q) P ↔ -a < q ∧ q < b := by
-  rw [← integrable_rpow_betaPrimeMeasure_iff ha hb, ← hX.map_eq,
-    integrable_map_measure (by fun_prop) hX.aemeasurable]
-  simp only [Function.comp_def]
-
-/-- Real-power moments of a random variable with a beta-prime law. -/
-theorem integral_rpow_of_hasLaw_betaPrimeMeasure
-    (hX : HasLaw X (betaPrimeMeasure a b) P) (ha : 0 < a) (hb : 0 < b) {q : ℝ}
-    (hqa : -a < q) (hqb : q < b) :
-    ∫ ω, X ω ^ q ∂P = beta (a + q) (b - q) / beta a b := by
-  calc
-    _ = ∫ x, x ^ q ∂betaPrimeMeasure a b :=
-      hX.integral_comp (f := fun x : ℝ ↦ x ^ q) (by fun_prop)
-    _ = _ := integral_rpow_betaPrimeMeasure ha hb hqa hqb
-
-/-- The expectation of a beta-prime random variable with finite first moment. -/
-theorem integral_of_hasLaw_betaPrimeMeasure (hX : HasLaw X (betaPrimeMeasure a b) P)
-    (ha : 0 < a) (hb : 1 < b) :
-    ∫ ω, X ω ∂P = a / (b - 1) := by
-  rw [hX.integral_eq, integral_id_betaPrimeMeasure ha hb]
-
-/-- The variance of a beta-prime random variable with finite second moment. -/
-theorem variance_of_hasLaw_betaPrimeMeasure (hX : HasLaw X (betaPrimeMeasure a b) P)
-    (ha : 0 < a) (hb : 2 < b) :
-    variance X P = a * (a + b - 1) / ((b - 2) * (b - 1) ^ 2) := by
-  rw [hX.variance_eq, variance_id_betaPrimeMeasure ha hb]
-
-end RandomVariables
-
 end TauCeti.Probability

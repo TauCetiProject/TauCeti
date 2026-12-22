@@ -11,7 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
@@ -32,15 +33,22 @@ triangle group in `PSL(2, ℝ)`.
 ## Main results
 
 * `Matrix.sin_smul_pow_fin_two`: the powers of a determinant-one matrix of trace `2 cos θ`.
+* `Matrix.pow_eq_cos_smul_one_add_fin_two`,
+  `Matrix.SpecialLinearGroup.coe_zpow_eq_cos_smul_one_add`: for `sin θ ≠ 0`, the natural and
+  integer powers `A ^ n = cos (n θ) • 1 + (sin (n θ) / sin θ) • (A - cos θ • 1)`.
 * `Matrix.trace_pow_eq_two_mul_cos_fin_two`: the traces `2 cos (n θ)` of those powers.
 * `Matrix.pow_eq_neg_one_of_trace_eq_two_mul_cos_pi_div`: a determinant-one real matrix of trace
   `2 cos (π / k)`, with `2 ≤ k`, has `k`-th power `-1`.
+* `Matrix.ProjectiveSpecialLinearGroup.orderOf_mk_of_trace_sq_eq_two_mul_cos_pi_div_sq`: if
+  `trace A ^ 2 = (2 cos (π / k)) ^ 2` with `2 ≤ k`, then the class of `A` has order exactly `k`.
 * `Matrix.ProjectiveSpecialLinearGroup.mk_pow_eq_one_of_trace_sq_eq_two_mul_cos_pi_div_sq`: if
   `trace A ^ 2 = (2 cos (π / k)) ^ 2` with `2 ≤ k`, then the class of `A` has `k`-th power `1`.
 * `Matrix.SpecialLinearGroup.rotation`: the rotation matrix `!![cos θ, sin θ; -sin θ, cos θ]`;
   `rotation_zero`, `rotation_add` and `rotation_inv` make the family a one-parameter subgroup,
-  `continuous_rotation` a continuous one, and `pslMk_rotation_pi_div_two` identifies the class of
-  the quarter turn in `PSL(2, ℝ)` with `TauCeti.pslS`, and `trace_rotation_mul` gives the trace
+  and `continuous_rotation` makes it continuous. In `PSL(2, ℝ)`, `pslMk_rotation_pi_div_two`
+  identifies the quarter turn with `TauCeti.pslS`, and
+  `pslMk_rotation_eq_one_or_pslS_of_sin_two_mul_eq_zero` classifies rotations whose doubled angle
+  has zero sine. The formula `trace_rotation_mul` gives the trace
   `trace A cos θ + (A₁₀ - A₀₁) sin θ` of `rotation θ * A`.
 * `Matrix.SpecialLinearGroup.conjRotation`: the conjugated rotation matrix
   (`conjRotation_zero_right` identifies the unconjugated case with `rotation`), with its trace
@@ -91,6 +99,18 @@ theorem sin_smul_pow_fin_two {A : Matrix (Fin 2) (Fin 2) ℝ} {θ : ℝ} (hdet :
     ring_nf at e₁ e₂ ⊢
     rw [e₁, e₂]
     module
+
+/-- The powers of a real `2 × 2` matrix of determinant one and trace `2 cos θ`, for `sin θ ≠ 0`:
+`A ^ n = cos (n θ) • 1 + (sin (n θ) / sin θ) • (A - cos θ • 1)`. -/
+theorem pow_eq_cos_smul_one_add_fin_two {A : Matrix (Fin 2) (Fin 2) ℝ} {θ : ℝ} (hdet : A.det = 1)
+    (htr : A.trace = 2 * cos θ) (hθ : sin θ ≠ 0) (n : ℕ) :
+    A ^ n =
+      cos (n * θ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + (sin (n * θ) / sin θ) • (A - cos θ • 1) := by
+  refine smul_right_injective _ hθ ?_
+  dsimp only
+  rw [sin_smul_pow_fin_two hdet htr n, sub_mul, one_mul, sin_sub, smul_add, smul_smul, smul_smul,
+    mul_div_cancel₀ _ hθ]
+  module
 
 /-- The traces of the powers of a real `2 × 2` matrix of determinant one and trace `2 cos θ` are
 `trace (A ^ n) = 2 cos (n θ)`. -/
@@ -147,9 +167,62 @@ theorem mk_pow_eq_one_of_trace_sq_eq_two_mul_cos_pi_div_sq {A : SL(2, ℝ)} {k :
     simpa only [mk_neg] using
       (mk_pow_eq_one_of_trace_eq_two_mul_cos_pi_div (A := -A) hk hneg)
 
+private theorem orderOf_mk_of_trace_eq_two_mul_cos_pi_div {A : SL(2, ℝ)} {k : ℕ} (hk : 2 ≤ k)
+    (h : (A : Matrix (Fin 2) (Fin 2) ℝ).trace = 2 * cos (π / k)) :
+    orderOf (A : PSL(2, ℝ)) = k := by
+  refine (orderOf_eq_iff (by omega)).2 ⟨mk_pow_eq_one_of_trace_eq_two_mul_cos_pi_div hk h,
+    fun m hmk hm hpow ↦ ?_⟩
+  rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff,
+    SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one] at hpow
+  -- `A ^ m = ± 1` has squared trace `4`, while `(2 cos (m π / k)) ^ 2 < 4` for `0 < m < k`
+  have htr : ((A ^ m : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace ^ 2 = 4 := by
+    rcases hpow with hpow | hpow <;> simp [hpow, trace_one] <;> norm_num
+  have hs : 0 < sin (m * (π / k)) := by
+    refine sin_pos_of_pos_of_lt_pi (by positivity) ?_
+    rw [mul_div_assoc', div_lt_iff₀ (by positivity), mul_comm]
+    exact mul_lt_mul_of_pos_left (by exact_mod_cast hmk) pi_pos
+  rw [SpecialLinearGroup.coe_pow, trace_pow_eq_two_mul_cos_fin_two A.det_coe h] at htr
+  nlinarith [sin_sq_add_cos_sq (m * (π / k))]
+
+/-- **The order of an elliptic element of `PSL(2, ℝ)`.** If a matrix of `SL(2, ℝ)` has trace
+`± 2 cos (π / k)` with `2 ≤ k`, then its class in `PSL(2, ℝ)` has order exactly `k`: a power
+`A ^ m = ± 1` with `0 < m < k` would have trace `± 2 cos (m π / k) = ± 2`. -/
+theorem orderOf_mk_of_trace_sq_eq_two_mul_cos_pi_div_sq {A : SL(2, ℝ)} {k : ℕ} (hk : 2 ≤ k)
+    (h : (A : Matrix (Fin 2) (Fin 2) ℝ).trace ^ 2 = (2 * cos (π / k)) ^ 2) :
+    orderOf (A : PSL(2, ℝ)) = k := by
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp h with h | h
+  · exact orderOf_mk_of_trace_eq_two_mul_cos_pi_div hk h
+  · have hneg : ((-A : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace =
+        2 * cos (π / k) := by rw [SpecialLinearGroup.coe_neg, trace_neg, h, neg_neg]
+    simpa only [mk_neg] using orderOf_mk_of_trace_eq_two_mul_cos_pi_div (A := -A) hk hneg
+
 end ProjectiveSpecialLinearGroup
 
 namespace SpecialLinearGroup
+
+/-- The integer powers of a matrix of `SL(2, ℝ)` of trace `2 cos θ`, for `sin θ ≠ 0`:
+`A ^ n = cos (n θ) • 1 + (sin (n θ) / sin θ) • (A - cos θ • 1)` for every `n : ℤ`. -/
+theorem coe_zpow_eq_cos_smul_one_add {A : SL(2, ℝ)} {θ : ℝ}
+    (htr : (A : Matrix (Fin 2) (Fin 2) ℝ).trace = 2 * cos θ) (hθ : sin θ ≠ 0) (n : ℤ) :
+    ((A ^ n : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) =
+      cos (n * θ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
+        (sin (n * θ) / sin θ) • ((A : Matrix (Fin 2) (Fin 2) ℝ) - cos θ • 1) := by
+  cases n with
+  | ofNat m =>
+    rw [Int.ofNat_eq_natCast, zpow_natCast, coe_pow, Int.cast_natCast]
+    exact pow_eq_cos_smul_one_add_fin_two A.det_coe htr hθ m
+  | negSucc m =>
+    -- `A⁻¹ = trace A • 1 - A` also has trace `2 cos θ`
+    have hinv : ((A⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) =
+        (2 * cos θ) • 1 - (A : Matrix (Fin 2) (Fin 2) ℝ) := by
+      rw [eq_sub_of_add_eq' (coe_add_coe_inv_fin_two A), htr]
+    have htr' : ((A⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace = 2 * cos θ :=
+      (trace_inv_fin_two A).trans htr
+    rw [zpow_negSucc, ← inv_pow, coe_pow,
+      pow_eq_cos_smul_one_add_fin_two (A⁻¹).det_coe htr' hθ (m + 1), hinv, Int.cast_negSucc,
+      neg_mul, cos_neg, sin_neg, neg_div]
+    push_cast
+    module
 
 -- `Matrix.SpecialLinearGroup.mk` comes from mathlib4 #45242.
 /-- The rotation `!![cos θ, sin θ; -sin θ, cos θ]`, an element of `SL(2, ℝ)`. -/
@@ -199,8 +272,41 @@ theorem pslMk_rotation_pi_div_two : (↑(rotation (π / 2)) : PSL(2, ℝ)) = Tau
   have h : rotation (π / 2) = -(map (Int.castRingHom ℝ) ModularGroup.S) := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [map_apply_coe, ModularGroup.coe_S]
-  rw [h, ProjectiveSpecialLinearGroup.mk_neg, TauCeti.pslS_def, psl2zToPSL2R_mk,
-    sl2zToPSL2R_apply]
+  rw [h, ProjectiveSpecialLinearGroup.mk_neg, TauCeti.pslS_eq_mk]
+
+private theorem coe_rotation_eq_smul_rotation {φ ψ c : ℝ}
+    (hcos : Real.cos φ = c * Real.cos ψ) (hsin : Real.sin φ = c * Real.sin ψ) :
+    (rotation φ : Matrix (Fin 2) (Fin 2) ℝ) = c • (rotation ψ : Matrix (Fin 2) (Fin 2) ℝ) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [coe_rotation, hcos, hsin, mul_neg]
+
+/-- A rotation whose doubled parameter has zero sine represents the identity or `TauCeti.pslS`
+in `PSL(2, ℝ)`. This is the rotation case split used for geodesics in
+[PaperLib](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/Geometry/Hyperbolic/CollarInequality.lean#L348-L383). -/
+theorem pslMk_rotation_eq_one_or_pslS_of_sin_two_mul_eq_zero {φ : ℝ}
+    (hφ : Real.sin (2 * φ) = 0) :
+    (↑(rotation φ) : PSL(2, ℝ)) = 1 ∨ (↑(rotation φ) : PSL(2, ℝ)) = TauCeti.pslS := by
+  rw [Real.sin_two_mul, mul_assoc, mul_eq_zero, or_iff_right two_ne_zero, mul_eq_zero] at hφ
+  have same {ψ : ℝ} (hcos : Real.cos φ = Real.cos ψ) (hsin : Real.sin φ = Real.sin ψ) :
+      rotation φ = rotation ψ := Subtype.ext (by
+    simpa only [one_smul] using coe_rotation_eq_smul_rotation
+      (c := 1) (by simpa using hcos) (by simpa using hsin))
+  have opp {ψ : ℝ} (hcos : Real.cos φ = -Real.cos ψ) (hsin : Real.sin φ = -Real.sin ψ) :
+      rotation φ = -rotation ψ := Subtype.ext (by
+    simpa only [neg_one_smul, coe_neg] using coe_rotation_eq_smul_rotation
+      (c := -1) (by simpa using hcos) (by simpa using hsin))
+  rcases hφ with hs | hc
+  · left
+    rcases Real.sin_eq_zero_iff_cos_eq.mp hs with h | h
+    · rw [same (ψ := 0) (by simpa using h) (by simpa using hs), rotation_zero,
+        QuotientGroup.mk_one]
+    · rw [opp (ψ := 0) (by simpa using h) (by simpa using hs), rotation_zero,
+        ProjectiveSpecialLinearGroup.mk_neg, QuotientGroup.mk_one]
+  · right
+    rcases Real.cos_eq_zero_iff_sin_eq.mp hc with h | h
+    · rw [same (ψ := π / 2) (by simpa using hc) (by simpa using h), pslMk_rotation_pi_div_two]
+    · rw [opp (ψ := π / 2) (by simpa using hc) (by simpa using h),
+        ProjectiveSpecialLinearGroup.mk_neg, pslMk_rotation_pi_div_two]
 
 /-- The trace of the product of `rotation θ` with a `2 × 2` matrix `A`:
 `trace (R(θ) A) = trace A cos θ + (A₁₀ - A₀₁) sin θ`. -/

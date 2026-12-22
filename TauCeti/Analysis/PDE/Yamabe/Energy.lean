@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Yamabe.TotalScalarCurvature
-public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 
 /-!
@@ -85,7 +85,7 @@ private theorem integrable_scalarCurvature_mul {f u : M → ℝ} (hf : Continuou
     (hfc : HasCompactSupport f) (hu : Continuous u) :
     Integrable (fun x ↦ (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
       (f x * u x)) (riemannianVolume I M) :=
-  ((CovariantDerivative.leviCivitaConnection I M).contMDiff_scalarCurvature.continuous.mul
+  ((CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature.mul
     (hf.mul hu)).integrable_of_hasCompactSupport hfc.mul_right.mul_left
 
 /-- Splitting `∫ f L_g u dV` into its zeroth-order and Laplacian parts:
@@ -228,7 +228,7 @@ theorem integral_energy_rescale
   have hu : ContMDiff I 𝓘(ℝ) 2 u :=
     (hf.of_rpow_const (div_ne_zero four_ne_zero hn') hu_pos).of_le (by simp)
   rw [integral_energy_withMetric _ hv hvc, integral_energy_withMetric g (hu.mul hv) hvc.mul_left]
-  exact integral_mul_conformalLaplacian_rescale g hn hu_pos hv
+  exact integral_mul_conformalLaplacian_rescale g hn hu_pos hv v
 
 end Rescale
 

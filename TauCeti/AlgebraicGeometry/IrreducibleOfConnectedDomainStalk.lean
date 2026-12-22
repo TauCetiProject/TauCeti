@@ -25,8 +25,9 @@ integral domains (`irreducibleSpace_of_connected_of_isDomain_stalk`). On the way
 stalk has a unique minimal prime lies on exactly one irreducible component
 (`existsUnique_mem_irreducibleComponents_of_unique_minimalPrime_stalk`), and if the scheme is
 locally noetherian and all its stalks have unique minimal primes, its irreducible components are
-open (`isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk`). The component
-containing such a point is `TauCeti.irreducibleComponentOf x` (`irreducibleComponentOf_eq_iff`).
+open (`isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk`). The open subscheme on
+each component is given by `irreducibleComponentAsOpen`. The component containing such a point is
+`TauCeti.irreducibleComponentOf x` (`irreducibleComponentOf_eq_iff`).
 Both apply to integral-domain stalks through the instance `IsDomain.uniqueMinimalPrimes`.
 Since regular local rings are domains (`TauCeti.IsRegularLocalRing.isDomain`), a locally
 noetherian connected scheme whose stalks are regular local rings is integral
@@ -102,26 +103,6 @@ private def irreducibleComponents_containing_equiv_of_isOpenEmbedding
     exact closure_image_preimage_of_isPreirreducible f hf.isOpenMap c'.val.val
       ⟨x, c'.property⟩ c'.val.property.1.2
       (isClosed_of_mem_irreducibleComponents c'.val.val c'.val.property)
-
-/-- Equivalence of irreducible components under homeomorphism. -/
-private def _root_.Homeomorph.irreducibleComponentsEquiv {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] (h : X ≃ₜ Y) : irreducibleComponents X ≃ irreducibleComponents Y :=
-  (irreducibleComponentsEquivOfIsPreirreducibleFiber h.symm h.symm.continuous h.symm.isOpenMap
-    (fun _ ↦ (subsingleton_singleton.preimage h.symm.injective).isPreirreducible)
-    h.symm.surjective).toEquiv
-
-
-/-- A ring isomorphism induces an equivalence of minimal primes. -/
-private noncomputable def minimalPrimes_equiv_of_ringEquiv
-    {A B : Type*} [CommRing A] [CommRing B] (e : A ≃+* B) :
-    minimalPrimes A ≃ minimalPrimes B :=
-  let eC := Homeomorph.irreducibleComponentsEquiv
-    (homeomorphOfRingEquiv e).symm
-  let eC_dual : (irreducibleComponents (PrimeSpectrum A))ᵒᵈ ≃
-      (irreducibleComponents (PrimeSpectrum B))ᵒᵈ :=
-    OrderDual.toDual.symm.trans (eC.symm.trans OrderDual.toDual)
-  (minimalPrimes.equivIrreducibleComponents A).toEquiv.trans
-    (eC_dual.trans (minimalPrimes.equivIrreducibleComponents B).symm.toEquiv)
 
 /-- The minimal primes of the localization `A` of a ring `R` at the prime complement of `p`
 are in bijection with the minimal primes of `R` contained in `p`. -/
@@ -234,7 +215,7 @@ private lemma
   have eStalkX : X.presheaf.stalk x ≃+* U.presheaf.stalk y := by
     rw [← hy]
     exact eStalk
-  let hEq1 := minimalPrimes_equiv_of_ringEquiv eStalkX
+  let hEq1 := minimalPrimes.equivOfRingEquiv eStalkX
   let R := Γ(U, ⊤)
   let g := U.isoSpec
   let eHomeo := Scheme.homeoOfIso g
@@ -242,7 +223,7 @@ private lemma
   have eStalkSpecG := (asIso (g.hom.stalkMap y)).commRingCatIsoToRingEquiv.symm
   let eStalk2 := (Spec.stalkIso R y_spec).commRingCatIsoToRingEquiv
   let eStalkSpec := eStalkSpecG.trans eStalk2
-  let hEq2 := minimalPrimes_equiv_of_ringEquiv eStalkSpec
+  let hEq2 := minimalPrimes.equivOfRingEquiv eStalkSpec
   let hEq3 := stalkMinimalPrimesEquivIrreducibleComponentsContainingSpec R y_spec
   have hYspec : eHomeo.symm y_spec = y := by
     -- `y_spec = eHomeo y` by `Scheme.homeoOfIso_apply`.
@@ -334,7 +315,7 @@ private theorem isOpen_irreducibleComponents_of_affine_unique_minimalPrime {X : 
     @noetherianSpace_of_isAffine X _
       (IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top X⟩)
   apply isOpen_irreducibleComponents_of_pairwise_disjoint
-    (NoetherianSpace.finite_irreducibleComponents (α := X.carrier))
+    (NoetherianSpace.finite_irreducibleComponents (X := X.carrier))
   exact disjoint_irreducibleComponents_of_unique_minimalPrime hStalks
 
 /-- In a locally noetherian scheme whose stalks have unique minimal primes,
@@ -356,7 +337,7 @@ theorem isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk {Z : Sc
     intro y
     haveI hU : Unique (minimalPrimes (Z.presheaf.stalk (f.toLRSHom'.base y))) := hStalks
         (f.toLRSHom'.base y)
-    exact Equiv.unique (minimalPrimes_equiv_of_ringEquiv
+    exact Equiv.unique (minimalPrimes.equivOfRingEquiv
       (asIso <| f.stalkMap y).commRingCatIsoToRingEquiv.symm)
   by_cases hEmpty : (f.toLRSHom'.base ⁻¹' (c : Set Z.carrier)).Nonempty
   · have hNonempty : ((c : Set Z.carrier) ∩ Set.range f.toLRSHom'.base).Nonempty := by
@@ -369,6 +350,50 @@ theorem isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk {Z : Sc
   · rw [Set.not_nonempty_iff_eq_empty] at hEmpty
     rw [hEmpty]
     exact isOpen_empty
+
+/-- An irreducible component as an open subscheme of a locally Noetherian scheme whose stalks
+have unique minimal primes. -/
+def irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
+    (c : irreducibleComponents Z.carrier) : Z.Opens :=
+  ⟨c, isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk hStalks c.property⟩
+
+/-- The underlying set of a component open is the given irreducible component. -/
+@[simp] theorem coe_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
+    (c : irreducibleComponents Z.carrier) : (irreducibleComponentAsOpen hStalks c : Set Z) = c :=
+  (rfl)
+
+/-- A point belongs to a component open exactly when it belongs to its underlying component. -/
+@[simp] theorem mem_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
+    (c : irreducibleComponents Z.carrier) {x : Z} :
+    x ∈ irreducibleComponentAsOpen hStalks c ↔ x ∈ (c : Set Z) :=
+  Iff.rfl
+
+/-- The irreducible component opens cover the scheme. -/
+theorem iSup_irreducibleComponentAsOpen_eq_top {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x))) :
+    ⨆ c, irreducibleComponentAsOpen hStalks c = ⊤ :=
+  eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
+    ⟨irreducibleComponentOf x, (mem_irreducibleComponentAsOpen hStalks _).mpr
+      (mem_irreducibleComponentOf x)⟩
+
+/-- Distinct component opens are disjoint because each stalk has a unique minimal prime. -/
+theorem pairwise_disjoint_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x))) :
+    Pairwise (Function.onFun Disjoint (irreducibleComponentAsOpen hStalks)) := by
+  intro v w hvw
+  apply TopologicalSpace.Opens.coe_disjoint.mp
+  rw [coe_irreducibleComponentAsOpen, coe_irreducibleComponentAsOpen]
+  exact disjoint_irreducibleComponents_of_unique_minimalPrime hStalks v w hvw
+
+/-- The open subscheme on an irreducible component is irreducible. -/
+theorem irreducibleSpace_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
+    (c : irreducibleComponents Z.carrier) :
+    IrreducibleSpace (irreducibleComponentAsOpen hStalks c) :=
+  Subtype.irreducibleSpace ((coe_irreducibleComponentAsOpen hStalks c).symm ▸ c.property.1)
 
 /-- A connected topological space with open irreducible components is irreducible. -/
 private lemma irreducibleSpace_of_connected_of_open_components {α : Type*} [TopologicalSpace α]

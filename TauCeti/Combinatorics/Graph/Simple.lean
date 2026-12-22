@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Graph.Delete
 public import Mathlib.Combinatorics.Graph.Lattice
 public import Mathlib.Combinatorics.Graph.Simple
 public import Mathlib.Combinatorics.SimpleGraph.Subgraph
@@ -29,8 +30,8 @@ For a simple graph `G`, this file also identifies `G.Subgraph` with the graphs b
 pairs as edge identities, while `Graph.toSimpleGraphSubgraph` forgets those redundant identities.
 Together they assemble into an order isomorphism
 `SimpleGraph.subgraphOfSimpleGraphOrderIso : G.Subgraph ≃o Set.Iic (Graph.ofSimpleGraph G)`
-compatible with intersections, compatible multigraph unions, spanning and induced subgraph
-predicates, simplicity, and edge-set finiteness, along with canonical isomorphisms
+compatible with intersections, compatible multigraph unions, vertex and edge deletion, spanning and
+induced subgraph predicates, simplicity, and edge-set finiteness, along with canonical isomorphisms
 `S.toGraph.toSimpleGraph ≃g S.coe` and `Graph.Iso (Graph.ofSimpleGraph S.coe) S.toGraph`.
 
 ## Main declarations
@@ -51,6 +52,8 @@ predicates, simplicity, and edge-set finiteness, along with canonical isomorphis
   `Graph.Iso (Graph.ofSimpleGraph S.coe) S.toGraph`.
 * `SimpleGraph.subgraphOfSimpleGraphOrderIso`: the order isomorphism
   `G.Subgraph ≃o Set.Iic (Graph.ofSimpleGraph G)`.
+* `SimpleGraph.ofSimpleGraphVertexEquiv` and `SimpleGraph.toOfSimpleGraphFinset`: canonical
+  equivalence and transport of finite vertex sets of `G` into `Graph.ofSimpleGraph G`.
 -/
 
 public section
@@ -447,6 +450,30 @@ theorem toGraph_compatible (S T : G.Subgraph) : S.toGraph.Compatible T.toGraph :
 theorem toGraph_sup (S T : G.Subgraph) : (S ⊔ T).toGraph = (S.toGraph_compatible T).union :=
   Graph.ext (by simp) fun _ _ _ ↦ by simp [and_or_left]
 
+/-- Deleting edges commutes with converting a simple subgraph to a multigraph. -/
+@[simp]
+theorem toGraph_deleteEdges (S : G.Subgraph) (F : Set (Sym2 V)) :
+    (S.deleteEdges F).toGraph = S.toGraph.deleteEdges F := by
+  refine Graph.ext (by simp) fun e x y ↦ ?_
+  simp only [toGraph_isLink, deleteEdges_adj, Graph.deleteEdges_isLink]
+  constructor
+  · rintro ⟨rfl, hxy, hF⟩
+    exact ⟨⟨rfl, hxy⟩, hF⟩
+  · rintro ⟨⟨rfl, hxy⟩, hF⟩
+    exact ⟨rfl, hxy, hF⟩
+
+/-- Deleting vertices commutes with converting a simple subgraph to a multigraph. -/
+@[simp]
+theorem toGraph_deleteVerts (S : G.Subgraph) (X : Set V) :
+    (S.deleteVerts X).toGraph = S.toGraph.deleteVerts X := by
+  refine Graph.ext (by simp) fun e x y ↦ ?_
+  simp only [toGraph_isLink, deleteVerts_adj, Graph.deleteVerts_isLink]
+  constructor
+  · rintro ⟨rfl, -, hx, -, hy, hxy⟩
+    exact ⟨⟨rfl, hxy⟩, hx, hy⟩
+  · rintro ⟨⟨rfl, hxy⟩, hx, hy⟩
+    exact ⟨rfl, S.edge_vert hxy, hx, S.edge_vert hxy.symm, hy, hxy⟩
+
 /-- When `S.edgeSet` is finite, `S.toGraph` has finitely many actual edges. -/
 instance instFiniteEdgeSetToGraph (S : G.Subgraph) [Finite S.edgeSet] : Finite E(S.toGraph) := by
   rw [S.edgeSet_toGraph]; infer_instance
@@ -599,6 +626,24 @@ theorem toSimpleGraphSubgraph_union {K L : Graph V (Sym2 V)} (h : K.Compatible L
   rw [toGraph_toSimpleGraphSubgraph, SimpleGraph.Subgraph.toGraph_sup]
   exact Graph.ext (by simp) fun _ _ _ ↦ by simp
 
+/-- Forgetting the edge identities of a multigraph subgraph commutes with edge deletion. -/
+@[simp]
+theorem toSimpleGraphSubgraph_deleteEdges (K : Graph V (Sym2 V))
+    (hK : K ≤ Graph.ofSimpleGraph G) (F : Set (Sym2 V)) :
+    (K.deleteEdges F).toSimpleGraphSubgraph (K.deleteEdges_le.trans hK) =
+      (K.toSimpleGraphSubgraph hK).deleteEdges F := by
+  apply SimpleGraph.Subgraph.toGraph_injective
+  simp
+
+/-- Forgetting the edge identities of a multigraph subgraph commutes with vertex deletion. -/
+@[simp]
+theorem toSimpleGraphSubgraph_deleteVerts (K : Graph V (Sym2 V))
+    (hK : K ≤ Graph.ofSimpleGraph G) (X : Set V) :
+    (K.deleteVerts X).toSimpleGraphSubgraph (K.deleteVerts_le.trans hK) =
+      (K.toSimpleGraphSubgraph hK).deleteVerts X := by
+  apply SimpleGraph.Subgraph.toGraph_injective
+  simp
+
 /-- When `G.edgeSet` is finite, `Graph.ofSimpleGraph G` has finitely many actual edges. -/
 instance instFiniteEdgeSetOfSimpleGraph (G : SimpleGraph V) [Finite G.edgeSet] :
     Finite E(Graph.ofSimpleGraph G) := by
@@ -626,5 +671,73 @@ def subgraphOfSimpleGraphOrderIso (G : SimpleGraph V) :
 @[simp] theorem subgraphOfSimpleGraphOrderIso_symm_apply (G : SimpleGraph V)
     (K : Set.Iic (Graph.ofSimpleGraph G)) :
     G.subgraphOfSimpleGraphOrderIso.symm K = K.val.toSimpleGraphSubgraph K.property := (rfl)
+
+section OfSimpleGraphFinset
+
+variable (G : SimpleGraph V)
+
+/-- The canonical equivalence between the vertices of a simple graph and the full vertex set of
+its multigraph realization. -/
+def ofSimpleGraphVertexEquiv : V ≃ (Graph.ofSimpleGraph G).vertexSet where
+  toFun := fun x ↦ ⟨x, by rw [Graph.vertexSet_ofSimpleGraph]; exact Set.mem_univ x⟩
+  invFun := Subtype.val
+  left_inv := fun _ ↦ rfl
+  right_inv := fun _ ↦ Subtype.ext rfl
+
+@[simp]
+theorem ofSimpleGraphVertexEquiv_apply_val (x : V) :
+    (G.ofSimpleGraphVertexEquiv x).val = x :=
+  (rfl)
+
+@[simp]
+theorem ofSimpleGraphVertexEquiv_symm_apply
+    (x : (Graph.ofSimpleGraph G).vertexSet) :
+    G.ofSimpleGraphVertexEquiv.symm x = x.val :=
+  (rfl)
+
+/-- Include a finite vertex set in the full vertex set of `Graph.ofSimpleGraph G`. -/
+def toOfSimpleGraphFinset (S : Finset V) :
+    Finset (Graph.ofSimpleGraph G).vertexSet :=
+  S.map G.ofSimpleGraphVertexEquiv.toEmbedding
+
+/-- Including a finite vertex set is the map of the canonical vertex equivalence. This public
+equation exposes the opaque definition across module boundaries. -/
+theorem toOfSimpleGraphFinset_eq_map (S : Finset V) :
+    G.toOfSimpleGraphFinset S = S.map G.ofSimpleGraphVertexEquiv.toEmbedding :=
+  (rfl)
+
+@[simp]
+theorem mem_toOfSimpleGraphFinset {S : Finset V} {x : V} :
+    G.ofSimpleGraphVertexEquiv x ∈ G.toOfSimpleGraphFinset S ↔ x ∈ S := by
+  rw [toOfSimpleGraphFinset, Finset.mem_map_equiv, Equiv.symm_apply_apply]
+
+@[simp]
+theorem image_val_toOfSimpleGraphFinset (S : Finset V) :
+    Subtype.val '' (G.toOfSimpleGraphFinset S : Set (Graph.ofSimpleGraph G).vertexSet) =
+      (S : Set V) := by
+  rw [toOfSimpleGraphFinset, Finset.coe_map, Set.image_image]
+  trans id '' (S : Set V)
+  · apply Set.image_congr
+    intro x _
+    exact G.ofSimpleGraphVertexEquiv_apply_val x
+  · exact Set.image_id _
+
+@[simp]
+theorem toOfSimpleGraphFinset_map_val
+    (S : Finset (Graph.ofSimpleGraph G).vertexSet) :
+    G.toOfSimpleGraphFinset (S.map ⟨Subtype.val, Subtype.val_injective⟩) = S := by
+  rw [toOfSimpleGraphFinset, Finset.map_map]
+  have h :
+      (⟨Subtype.val, Subtype.val_injective⟩ :
+          (Graph.ofSimpleGraph G).vertexSet ↪ V).trans
+        G.ofSimpleGraphVertexEquiv.toEmbedding =
+          Function.Embedding.refl _ := by
+    ext x
+    have hx := G.ofSimpleGraphVertexEquiv.apply_symm_apply x
+    rw [G.ofSimpleGraphVertexEquiv_symm_apply] at hx
+    exact congrArg Subtype.val hx
+  rw [h, Finset.map_refl]
+
+end OfSimpleGraphFinset
 
 end SimpleGraph
