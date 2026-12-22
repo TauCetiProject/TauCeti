@@ -100,9 +100,10 @@ theorem variationMeasure_preimage_eq_mul_encard_of_finrank_eq_one (hn : finrank 
   rw [variationMeasure_indicator_preimage_coe hs hfin hU,
     perimeter_eq_mul_encard_essentialBoundary_inter_of_finrank_eq_one hn hs hU]
 
-/-- In dimension one, near a point of `Ω`, a set of locally finite perimeter in `Ω` has a ball
-inside `Ω` meeting its essential boundary at most in the centre. -/
-private theorem exists_ball_essentialBoundary_inter_subset (hn : finrank ℝ E = 1)
+/-- **Essential boundary points are isolated in dimension one.** Let `E` have dimension one. Near a
+point of `Ω`, a set of locally finite perimeter in `Ω` has a ball inside `Ω` meeting its essential
+boundary at most in the centre. -/
+theorem exists_ball_essentialBoundary_inter_subset (hn : finrank ℝ E = 1)
     (hs : NullMeasurableSet s (μ.restrict Ω))
     (hfin : ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ perimeter μ U s ≠ ∞)
     (hx : x ∈ Ω) :

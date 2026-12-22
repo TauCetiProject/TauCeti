@@ -6,23 +6,41 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.DeGiorgi
+public import TauCeti.Geometry.MeasureTheory.ApproximateTangentSpace
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.BoundedVariation.Dilation
 import TauCeti.Analysis.BoundedVariation.Hyperplane
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
 import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Measure.Vague
 
 /-!
 # The approximate tangent of the reduced boundary
 
 At every reduced-boundary point in ambient dimension at least two, the reduced boundary has
-density zero outside every cone about the hyperplane orthogonal to the measured outer normal.
-The proof compares the perimeter in the cone after rescaling with the perimeter in the unit ball.
+density zero outside every cone about the hyperplane orthogonal to the measured outer normal
+(`TauCeti.isApproximateTangentPlane_reducedBoundary`). The proof compares the perimeter in the cone
+after rescaling with the perimeter in the unit ball.
+
+The perimeter measure itself has the same tangent in the integral sense: at every point `x` of the
+reduced boundary, with outer normal `ν`, the perimeter measure `|Dχ_s|` has approximate tangent
+space `ν^⊥` with multiplicity one (`TauCeti.hasApproxTangentSpace_map_variationMeasure`). That is,
+the rescaled perimeter measures `r^(1-n) |Dχ_s|(x + r ·)` converge vaguely to `Hⁿ⁻¹` on `ν^⊥` as
+`r → 0⁺`, in every dimension. In dimension `n ≥ 2` this follows from the open-set criterion
+`MeasureTheory.Measure.tendsto_integral_of_forall_isOpen_le_liminf_of_support_subset`: on bounded
+open sets the rescaled masses are the perimeters of the blow-ups `(s - x) / r`, which converge to
+the half-space `{y | ⟪y, ν⟫ < 0}`, so lower semicontinuity of the perimeter bounds them below by
+`Hⁿ⁻¹` of the hyperplane; on balls the density of the perimeter measure
+(`TauCeti.tendsto_variationMeasure_closedBall_div_volume_closedBall`) bounds them above. In
+dimension one the perimeter measure is the Dirac mass at `x` near `x`.
 
 ## References
 
-* F. Maggi, *Sets of Finite Perimeter and Geometric Variational Problems*, Chapter 15.
+* F. Maggi, *Sets of Finite Perimeter and Geometric Variational Problems*, Chapter 15 (blow-ups
+  of sets of finite perimeter and of their perimeter measures at the reduced boundary).
+* L. Simon, *Lectures on Geometric Measure Theory*, §14 (Theorem 14.3).
 -/
 
 public noncomputable section
@@ -30,7 +48,7 @@ public noncomputable section
 namespace TauCeti
 
 open Filter MeasureTheory Metric Module Set TopologicalSpace
-open scoped ENNReal InnerProductSpace Topology
+open scoped ENNReal InnerProductSpace NNReal Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
@@ -213,5 +231,192 @@ theorem isApproximateTangentPlane_reducedBoundary (hn : 2 ≤ finrank ℝ E)
   simp_rw [inter_comm (reducedBoundary volume Ω s), heq]
   rw [hd.limsup_eq]
   exact zero_lt_one
+
+/-! ### The approximate tangent space of the perimeter measure -/
+
+/-- **Blow-ups of the perimeter measure on open sets.** For a bounded open set `G` and every small
+`r > 0`, the `(n - 1)`-dimensional blow-up at `x` of the perimeter measure `|Dχ_s|`, viewed on the
+ambient space, gives `G` the perimeter in `G` of the blown-up set `(s - x) / r`. -/
+private theorem eventually_blowUp_map_variationMeasure_apply_eq_perimeter
+    (hx : x ∈ reducedBoundary volume Ω s) {G : Set E} (hG : IsOpen G)
+    (hGb : Bornology.IsBounded G) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      ((variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E)).blowUp
+          (finrank ℝ E - 1) x r G =
+        perimeter volume ⟨G, hG⟩ ((fun y ↦ x + r • y) ⁻¹' s) := by
+  obtain ⟨hu, hfin⟩ := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx
+  obtain ⟨R, hR, hGR⟩ := hGb.subset_ball_lt 0 0
+  obtain ⟨ε, hε, hεΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen x (reducedBoundary_subset hx)
+  have hn : 1 ≤ finrank ℝ E := by
+    have hν1 := norm_outerNormal hx
+    have : Nontrivial E := ⟨⟨outerNormal volume Ω s x, 0, fun h ↦ by simp [h] at hν1⟩⟩
+    exact finrank_pos
+  filter_upwards [Ioo_mem_nhdsGT (div_pos hε hR)] with r ⟨hr, hrε⟩
+  -- The open set `x + r • G`, which lies in `Ω` since `r R < ε`.
+  set W : Opens E := Opens.comap ⟨fun y ↦ r⁻¹ • (y - x), by fun_prop⟩ ⟨G, hG⟩
+  have hWG : (fun y ↦ r⁻¹ • (y - x)) ⁻¹' G = (W : Set E) := by simp [W]
+  have hWΩ : W ≤ Ω := fun y hy ↦ hεΩ <| by
+    have hy' : ‖r⁻¹ • (y - x)‖ < R := by simpa using hGR hy
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hr.le), inv_mul_lt_iff₀ hr] at hy'
+    rw [mem_ball, dist_eq_norm]
+    exact hy'.trans ((lt_div_iff₀ hR).1 hrε)
+  have hGW : Opens.comap ⟨fun y ↦ x + r • y, by fun_prop⟩ W = ⟨G, hG⟩ := by
+    ext y
+    simp [W, smul_smul, inv_mul_cancel₀ hr.ne']
+  obtain ⟨m, hm⟩ : ∃ m, finrank ℝ E = m + 1 := ⟨_, (Nat.sub_add_cancel hn).symm⟩
+  have hscale : (ENNReal.ofReal r)⁻¹ ^ (finrank ℝ E - 1) =
+      ENNReal.ofReal (|r| / |r| ^ finrank ℝ E) := by
+    have h : r / r ^ (m + 1) = (r ^ m)⁻¹ := by
+      rw [pow_succ]
+      field_simp
+    rw [hm, Nat.add_sub_cancel, abs_of_pos hr, h, ENNReal.ofReal_inv_of_pos (pow_pos hr m),
+      ENNReal.ofReal_pow hr.le, ENNReal.inv_pow]
+  rw [Measure.blowUp_apply hG.measurableSet, hWG,
+    Measure.map_apply measurable_subtypeVal W.isOpen.measurableSet,
+    variationMeasure_preimage_coe hu hfin hWΩ, ← perimeter_def, ← hGW, perimeter_comap_add_smul,
+    hscale]
+
+/-- **Lower bound for the blow-ups of the perimeter measure.** In dimension `n ≥ 2`, at a point `x`
+of the reduced boundary with outer normal `ν`, every bounded open set `G` satisfies
+`Hⁿ⁻¹(G ∩ ν^⊥) ≤ liminf_{r → 0⁺} r^(1-n) |Dχ_s|(x + r G)`, by lower semicontinuity of the
+perimeter along the blow-ups. -/
+private theorem le_liminf_blowUp_map_variationMeasure (hn : 2 ≤ finrank ℝ E)
+    (hx : x ∈ reducedBoundary volume Ω s) {G : Set E} (hG : IsOpen G)
+    (hGb : Bornology.IsBounded G) :
+    μHE[finrank ℝ E - 1].restrict ((ℝ ∙ outerNormal volume Ω s x)ᗮ : Set E) G ≤
+      liminf (fun r ↦ ((variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E)).blowUp
+        (finrank ℝ E - 1) x r G) (𝓝[>] 0) := by
+  rw [liminf_congr (eventually_blowUp_map_variationMeasure_apply_eq_perimeter hx hG hGb)]
+  refine le_of_eq_of_le ?_ (perimeter_setOf_inner_lt_le_liminf hn hx (V := ⟨G, hG⟩) hGb)
+  rw [perimeter_setOf_inner_lt (norm_outerNormal hx), Measure.restrict_apply hG.measurableSet]
+  congr 1
+  ext y
+  simp [Submodule.mem_orthogonal_singleton_iff_inner_left]
+
+/-- **Upper bound for the blow-ups of the perimeter measure.** In dimension `n ≥ 2`, at a point `x`
+of the reduced boundary, the blow-ups `r^(1-n) |Dχ_s|(x + r B)` of a ball `B = ball 0 R` have limit
+superior as `r → 0⁺` at most the volume of the closed ball of radius `R` in `ℝ^(n-1)`, by the
+density of the perimeter measure at `x`. -/
+private theorem limsup_blowUp_map_variationMeasure_ball_le (hn : 2 ≤ finrank ℝ E)
+    (hx : x ∈ reducedBoundary volume Ω s) {R : ℝ} (hR : 0 < R) :
+    limsup (fun r ↦ ((variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E)).blowUp
+        (finrank ℝ E - 1) x r (ball 0 R)) (𝓝[>] 0) ≤
+      volume (closedBall (0 : EuclideanSpace ℝ (Fin (finrank ℝ E - 1))) R) := by
+  have h0 : Tendsto (fun r : ℝ ↦ r * R) (𝓝 0) (𝓝 0) := by
+    simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).mul_const R
+  have hρ : Tendsto (fun r : ℝ ↦ r * R) (𝓝[>] 0) (𝓝[>] 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (h0.mono_left nhdsWithin_le_nhds)
+      (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) ↦ mul_pos hr hR)
+  -- The density ratios at the radii `r R` tend to one.
+  have hlim := ENNReal.Tendsto.mul_const
+    ((tendsto_variationMeasure_closedBall_div_volume_closedBall hn hx).comp hρ)
+    (.inr (measure_closedBall_lt_top (μ := volume)
+      (x := (0 : EuclideanSpace ℝ (Fin (finrank ℝ E - 1)))) (r := R)).ne)
+  rw [one_mul] at hlim
+  refine (limsup_le_limsup (Eventually.of_forall fun r ↦ measure_mono ball_subset_closedBall)).trans
+    (le_of_eq ((hlim.congr' ?_).limsup_eq))
+  -- The blow-up mass of `closedBall 0 R` is the density ratio at `r R` times the volume of the
+  -- closed ball of radius `R` in `ℝ^(n-1)`.
+  filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
+  set b := ENNReal.ofReal (R ^ (finrank ℝ E - 1)) *
+    volume (ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ E - 1))) 1)
+  have hb : b * b⁻¹ = 1 := ENNReal.mul_inv_cancel
+    (mul_ne_zero (by simp [hR]) (measure_ball_pos _ _ one_pos).ne')
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne)
+  rw [Function.comp_apply, Measure.blowUp_apply_closedBall hr,
+    Measure.map_apply measurable_subtypeVal measurableSet_closedBall,
+    Measure.addHaar_closedBall _ _ (mul_pos hr hR).le, Measure.addHaar_closedBall _ _ hR.le,
+    finrank_euclideanSpace_fin, mul_pow, ENNReal.ofReal_mul (pow_nonneg hr.le _), mul_assoc,
+    ENNReal.div_eq_inv_mul, ENNReal.mul_inv (.inl (by simp [hr])) (.inl ENNReal.ofReal_ne_top),
+    ENNReal.ofReal_pow hr.le, ENNReal.inv_pow]
+  calc _ = b * b⁻¹ * ((ENNReal.ofReal r)⁻¹ ^ (finrank ℝ E - 1) *
+        variationMeasure volume Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x (r * R))) := by
+        ring
+    _ = _ := by rw [hb, one_mul]
+
+/-- The approximate tangent space of the perimeter measure in dimension `n ≥ 2`, by lower
+semicontinuity of the perimeter on open sets and the density of the perimeter measure on balls. -/
+private theorem hasApproxTangentSpace_map_variationMeasure_of_two_le_finrank (hn : 2 ≤ finrank ℝ E)
+    (hx : x ∈ reducedBoundary volume Ω s) :
+    ((variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E)).HasApproxTangentSpace x
+      (ℝ ∙ outerNormal volume Ω s x)ᗮ 1 := by
+  set T := (ℝ ∙ outerNormal volume Ω s x)ᗮ
+  have hν : outerNormal volume Ω s x ≠ 0 := norm_ne_zero_iff.mp
+    ((norm_outerNormal hx).trans_ne one_ne_zero)
+  have hk : finrank ℝ T = finrank ℝ E - 1 :=
+    Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hν
+  refine ⟨one_ne_zero, fun f ↦ ?_⟩
+  rw [NNReal.coe_one, one_mul]
+  obtain ⟨R, hR, hfR⟩ := f.hasCompactSupport.isCompact.isBounded.subset_ball_lt 0 0
+  refine Measure.tendsto_integral_of_forall_isOpen_le_liminf_of_support_subset isOpen_ball
+    measure_ball_lt_top.ne (fun G hG hGR ↦ ?_) ?_ f.toBoundedContinuousFunction
+    ((subset_tsupport f).trans hfR)
+  · rw [hk]
+    exact le_liminf_blowUp_map_variationMeasure hn hx hG (isBounded_ball.subset hGR)
+  · calc _ ≤ μHE[finrank ℝ T].restrict (T : Set E) (closedBall 0 R) := by
+          rw [Submodule.euclideanHausdorffMeasure_restrict_apply_closedBall T.zero_mem, hk]
+          exact limsup_blowUp_map_variationMeasure_ball_le hn hx hR
+      _ ≤ _ := by
+          rw [← ball_union_sphere]
+          refine (measure_union_le _ _).trans ?_
+          rw [Submodule.euclideanHausdorffMeasure_restrict_apply_sphere T.zero_mem hR.ne',
+            add_zero]
+
+/-- The approximate tangent space of the perimeter measure in dimension one: near `x` the perimeter
+measure is the Dirac mass at `x`, which is counting measure on the point `{x}`. -/
+private theorem hasApproxTangentSpace_map_variationMeasure_of_finrank_eq_one
+    (hn : finrank ℝ E = 1) (hx : x ∈ reducedBoundary volume Ω s) :
+    ((variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E)).HasApproxTangentSpace x
+      (ℝ ∙ outerNormal volume Ω s x)ᗮ 1 := by
+  have hs := nullMeasurableSet_restrict_of_mem_reducedBoundary hx
+  obtain ⟨-, hfin⟩ := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx
+  simp only [← perimeter_def] at hfin
+  obtain ⟨ρ, hρ, -, hF⟩ :=
+    exists_ball_essentialBoundary_inter_subset hn hs hfin (reducedBoundary_subset hx)
+  have hν : outerNormal volume Ω s x ≠ 0 := norm_ne_zero_iff.mp
+    ((norm_outerNormal hx).trans_ne one_ne_zero)
+  -- The perimeter measure is `H⁰` on the reduced boundary, which meets `ball x ρ` only in `x`.
+  have hM : (variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E) =
+      μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s) := by
+    ext A hA
+    rw [Measure.map_apply measurable_subtypeVal hA, restrict_reducedBoundary_apply hA]
+  have hRx : ball x ρ ∩ reducedBoundary volume Ω s = {x} :=
+    Subset.antisymm (fun y hy ↦ hF ⟨reducedBoundary_subset_essentialBoundary_of_finrank_le_one
+      hn.le hy.2, hy.1⟩) (singleton_subset_iff.2 ⟨mem_ball_self hρ, hx⟩)
+  -- The normal hyperplane is the zero subspace, the direction of the point `{x}`.
+  have hT : (ℝ ∙ outerNormal volume Ω s x)ᗮ = (affineSpan ℝ {x}).direction := by
+    rw [direction_affineSpan, vectorSpan_singleton]
+    apply Submodule.finrank_eq_zero.1
+    rw [Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hν, hn]
+  rw [hT, Measure.hasApproxTangentSpace_congr_restrict (ball_mem_nhds x hρ) (ν := (1 : ℝ≥0) •
+    μHE[finrank ℝ (affineSpan ℝ {x}).direction].restrict (affineSpan ℝ {x} : Set E))]
+  · exact AffineSubspace.hasApproxTangentSpace_smul_euclideanHausdorffMeasure_restrict
+      (mem_affineSpan ℝ (mem_singleton x)) one_ne_zero
+  · rw [hM, one_smul, Measure.restrict_restrict measurableSet_ball,
+      Measure.restrict_restrict measurableSet_ball, hRx, direction_affineSpan,
+      vectorSpan_singleton, finrank_bot, hn, AffineSubspace.affineSpan_singleton,
+      AffineSubspace.coe_singleton,
+      inter_eq_right.2 (singleton_subset_iff.2 (mem_ball_self hρ))]
+
+/-- **Weak convergence of the blow-ups of the perimeter measure.** Let `E` carry Lebesgue measure,
+and let `x` be a point of the reduced boundary of `s` in `Ω`, with outer normal `ν = ν_s x`. The
+perimeter measure `|Dχ_s|`, viewed on the ambient space, has approximate tangent space `ν^⊥` with
+multiplicity one at `x`: for every compactly supported continuous `φ`, with `n = dim E`,
+
+`r^(1-n) ∫ φ((y - x) / r) d|Dχ_s|(y) → ∫_{ν^⊥} φ dHⁿ⁻¹`     as `r → 0⁺`.
+
+That is, the rescaled perimeter measures of the blow-ups `(s - x) / r` converge vaguely to `Hⁿ⁻¹`
+on the hyperplane `ν^⊥`, the perimeter measure of the limiting half-space `{y | ⟪y, ν⟫ < 0}`. In
+dimension one the limit is the Dirac mass at the origin. By De Giorgi's theorem `|Dχ_s|` is `Hⁿ⁻¹`
+restricted to the reduced boundary (`TauCeti.variationMeasure_eq_comap_restrict_reducedBoundary`).
+-/
+theorem hasApproxTangentSpace_map_variationMeasure (hx : x ∈ reducedBoundary volume Ω s) :
+    ((variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E)).HasApproxTangentSpace x
+      (ℝ ∙ outerNormal volume Ω s x)ᗮ 1 := by
+  rcases lt_or_ge 1 (finrank ℝ E) with hn | hn
+  · exact hasApproxTangentSpace_map_variationMeasure_of_two_le_finrank hn hx
+  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hn with hn | hn
+  · simp [reducedBoundary_eq_empty_of_finrank_eq_zero hn] at hx
+  · exact hasApproxTangentSpace_map_variationMeasure_of_finrank_eq_one hn hx
 
 end TauCeti
