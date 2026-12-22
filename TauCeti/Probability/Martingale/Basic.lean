@@ -76,13 +76,13 @@ of its future increment (`MeasureTheory.Martingale.condExp_sq`), and the integra
 increment on an earlier event equals the integral of the difference of its squares
 (`MeasureTheory.Martingale.setIntegral_sub_sq`). For a real submartingale,
 multiplication by a nonnegative position known at an earlier date preserves the expectation
-inequality when both products are integrable (`MeasureTheory.Submartingale.integral_mul_le`),
-and a strategy holding one unit or nothing between times `r` and `t` gains on average at most the
-mean increment from `r` to `t` (`MeasureTheory.Submartingale.integral_sum_indicator_sub_le`).
-In particular, positions need not be bounded. For levels `b ≤ a`, the positive part of a real
-submartingale minus `a` lies below the conditional expectation of the positive part of its later
-value minus `b` (`MeasureTheory.Submartingale.max_sub_le_condExp`). A predictable height times a
-later martingale increment has mean zero when the product is integrable
+inequality when both products are integrable (`MeasureTheory.Submartingale.integral_mul_le`).
+In particular, positions need not be bounded. A strategy holding one unit or nothing between times
+`r` and `t` gains on average at most the mean increment of the submartingale from `r` to `t`
+(`MeasureTheory.Submartingale.integral_sum_indicator_sub_le`). For levels `b ≤ a`, the positive
+part of a real submartingale minus `a` lies below the conditional expectation of the positive part
+of its later value minus `b` (`MeasureTheory.Submartingale.max_sub_le_condExp`). A predictable
+height times a later martingale increment has mean zero when the product is integrable
 (`MeasureTheory.Martingale.integral_mul_sub_eq_zero`), with a Banach-valued scalar-action form
 `MeasureTheory.Martingale.integral_smul_sub_eq_zero` and a form for any continuous bilinear pairing
 `MeasureTheory.Martingale.integral_bilin_sub_eq_zero`. Martingale values inherit deterministic

@@ -72,8 +72,8 @@ section Pathwise
 
 variable {Ω : Type*}
 
-/-- Holding one unit until the first passage of `f` above `c` gains at least `c - f 0` if there is
-such a passage before `N`, and `f N - f 0` otherwise. -/
+/-- `c` times the indicator of a passage of `f` above `c` up to `N` is at most the gain of holding
+one unit until the first such passage, plus `f 0 + (f N)⁻`. -/
 private theorem indicator_exists_lt_le_sum (f : ℕ → Ω → ℝ) (c : ℝ) (N : ℕ) (ω : Ω) :
     {ω | ∃ k ≤ N, c < f k ω}.indicator (fun _ ↦ c) ω ≤
       ∑ k ∈ range N, {ω | ∀ j ≤ k, f j ω ≤ c}.indicator (fun ω ↦ f (k + 1) ω - f k ω) ω +
@@ -104,8 +104,8 @@ private theorem indicator_exists_lt_le_sum (f : ℕ → Ω → ℝ) (c : ℝ) (N
   simp only [Set.indicator_apply, Set.mem_ofPred_eq] at key ⊢
   split_ifs at key ⊢ <;> linarith [negPart_nonneg (f N ω), neg_le_negPart (f N ω)]
 
-/-- Holding one unit after the first passage of `f` below `-c` gains at least `c + f N` if there is
-such a passage before `N`, and nothing otherwise. -/
+/-- `c` times the indicator of a passage of `f` below `-c` up to `N` is at most the gain of holding
+one unit after the first such passage, plus `(f N)⁻`. -/
 private theorem indicator_exists_lt_neg_le_sum (f : ℕ → Ω → ℝ) (c : ℝ) (N : ℕ) (ω : Ω) :
     {ω | ∃ k ≤ N, f k ω < -c}.indicator (fun _ ↦ c) ω ≤
       ∑ k ∈ range N, {ω | ∃ j ≤ k, f j ω < -c}.indicator (fun ω ↦ f (k + 1) ω - f k ω) ω +
