@@ -18,7 +18,7 @@ import TauCeti.Condensed.Solid.Discrete
 Mathlib's predicate `CondensedMod.IsSolid R` asks that precomposition with the solidification
 maps `R[S] ⟶ R[S]^solid`, with `R[S]^solid = lim R[Sᵢ]` over the finite quotients `Sᵢ` of `S`,
 be bijective. As the docstring of `CondensedMod.IsSolid` explains, this is the right notion only
-for a finite type `ℤ`-algebra `R`. For a general ring `R`, Clausen and Scholze instead call a
+for a finite type `ℤ`-algebra `R`. For a general ring `R`, Scholze (with Clausen) instead calls a
 condensed `R`-module solid when, for every element `r ∈ R`, it is solid as a module over the
 polynomial ring `ℤ[X]` through the ring homomorphism `ℤ[X] →+* R` sending `X` to `r`.
 
@@ -28,6 +28,8 @@ its formal properties:
 
 * it suffices to test the evaluations `ℤ[X] →+* R` at the elements of `R`
   (`CondensedMod.isPolynomialSolid_iff_forall_isSolid`);
+* it is the infimum over `φ : ℤ[X] →+* R` of the inverse images of `CondensedMod.IsSolid` under
+  restriction of scalars along `φ` (`CondensedMod.isPolynomialSolid_eq_iInf`);
 * it is invariant under isomorphism, contains the zero objects, and is closed under limits of
   every small shape, in particular under products and kernels;
 * restriction of scalars along any ring homomorphism preserves it
@@ -45,8 +47,8 @@ The comparison with `CondensedMod.IsSolid R` for finite type `ℤ`-algebras `R` 
 
 ## References
 
-* D. Clausen and P. Scholze, *Lectures on condensed mathematics*, Lecture VII, Definition 7.1,
-  Examples 7.3 and footnote 14, and Proposition 7.8.
+* P. Scholze (joint work with D. Clausen), *Lectures on condensed mathematics*, Lecture VII,
+  Definition 7.1, Examples 7.3 and footnote 14, and Proposition 7.8.
 -/
 
 public section
@@ -64,7 +66,7 @@ variable (R : Type (u + 1)) [Ring R]
 is solid in the sense of `CondensedMod.IsSolid`. Since `ℤ[X]` is the free ring on `X`, this tests
 the action of every element `φ X` of `R`.
 
-This is the notion of a solid module over a general (discrete) ring of Clausen and Scholze,
+This is the notion of a solid module over a general (discrete) ring of Scholze (with Clausen),
 *Lectures on condensed mathematics*, Lecture VII; `CondensedMod.IsSolid R` is the right notion
 only for a finite type `ℤ`-algebra `R`. -/
 class IsPolynomialSolid (A : CondensedMod.{u} R) : Prop where
@@ -82,6 +84,16 @@ theorem isPolynomialSolid_iff (A : CondensedMod.{u} R) :
       ∀ φ : (ULift.{u + 1} ℤ)[X] →+* R, ((restrictScalars φ).obj A).IsSolid :=
   ⟨fun h ↦ h.isSolid_restrictScalars, fun h ↦ ⟨h⟩⟩
 
+variable (R) in
+/-- Polynomial solidity is the infimum, over the ring homomorphisms `φ : ℤ[X] →+* R`, of the
+inverse images of `CondensedMod.IsSolid` under restriction of scalars along `φ`. -/
+theorem isPolynomialSolid_eq_iInf :
+    (IsPolynomialSolid R : ObjectProperty (CondensedMod.{u} R)) =
+      ⨅ φ : (ULift.{u + 1} ℤ)[X] →+* R,
+        ObjectProperty.inverseImage (IsSolid _) (restrictScalars φ) := by
+  funext A
+  simp [isPolynomialSolid_iff]
+
 /-- A condensed `R`-module is polynomially solid if and only if, for every `r : R`, it is solid as
 a condensed `ℤ[X]`-module through the evaluation `ℤ[X] →+* R` at `r`. (For a noncommutative `R`
 the evaluation is still a ring homomorphism, since integers commute with `r`.) -/
@@ -97,8 +109,9 @@ theorem isPolynomialSolid_iff_forall_isSolid (A : CondensedMod.{u} R) :
   have : (ULift.up n : ULift.{u + 1} ℤ) = (n : ULift ℤ) := by ext; simp
   simp [this]
 
-instance : ObjectProperty.IsClosedUnderIsomorphisms (IsPolynomialSolid.{u} R) where
-  of_iso e _ := ⟨fun φ ↦ ObjectProperty.prop_of_iso _ ((restrictScalars φ).mapIso e) inferInstance⟩
+instance : ObjectProperty.IsClosedUnderIsomorphisms (IsPolynomialSolid.{u} R) := by
+  rw [isPolynomialSolid_eq_iInf]
+  infer_instance
 
 /-- Restriction of scalars along a ring homomorphism `f : S →+* R` preserves polynomial solidity:
 the polynomial test of the restricted module along `φ` is the test of `A` along `f.comp φ`. -/
@@ -122,13 +135,9 @@ instance : ObjectProperty.ContainsZero (IsPolynomialSolid.{u} R) where
   exists_zero := ⟨_, isZero_zero _, isPolynomialSolid_of_isZero (isZero_zero _)⟩
 
 instance (J : Type*) [Category* J] [Small.{u + 1} J] :
-    ObjectProperty.IsClosedUnderLimitsOfShape (IsPolynomialSolid.{u} R) J where
-  limitsOfShape_le := by
-    rintro A ⟨p⟩
-    refine ⟨fun φ ↦ ObjectProperty.prop_of_isLimit _ (isLimitOfPreserves (restrictScalars φ)
-      p.isLimit) fun j ↦ ?_⟩
-    have := p.prop_diag_obj j
-    exact IsPolynomialSolid.isSolid_restrictScalars φ
+    ObjectProperty.IsClosedUnderLimitsOfShape (IsPolynomialSolid.{u} R) J := by
+  rw [isPolynomialSolid_eq_iInf]
+  infer_instance
 
 instance : ObjectProperty.IsClosedUnderKernels (IsPolynomialSolid.{u} R) where
   kernels_le := by
@@ -141,6 +150,12 @@ instance isPolynomialSolid_limit {J : Type*} [Category* J] [Small.{u + 1} J]
     (F : J ⥤ CondensedMod.{u} R) [HasLimit F] [∀ j, (F.obj j).IsPolynomialSolid] :
     (limit F).IsPolynomialSolid :=
   ObjectProperty.prop_limit _ F fun _ ↦ inferInstance
+
+/-- A product of polynomially solid condensed modules, indexed by a small type, is polynomially
+solid. -/
+instance isPolynomialSolid_pi {ι : Type*} [Small.{u + 1} ι] (A : ι → CondensedMod.{u} R)
+    [HasProduct A] [∀ i, (A i).IsPolynomialSolid] : (∏ᶜ A).IsPolynomialSolid :=
+  ObjectProperty.prop_pi _ A fun _ ↦ inferInstance
 
 /-- The kernel of a morphism between polynomially solid condensed modules is polynomially
 solid. -/

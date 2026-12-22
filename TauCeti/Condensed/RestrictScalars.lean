@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Limits
-public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.Condensed.Discrete.Characterization
 public import Mathlib.Condensed.Module
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
 
 /-!
 # Restriction of scalars for condensed modules
@@ -27,6 +27,11 @@ rings, such as the polynomial ring `ℤ[X]` (`CondensedMod.IsPolynomialSolid`).
 * `CondensedMod.restrictScalarsId`: restriction along the identity is the identity functor.
 * `CondensedMod.restrictScalarsComp`: restriction along a composite is the composite of the
   restrictions.
+
+These two isomorphisms are the instances for condensed modules of the isomorphisms
+`CategoryTheory.GrothendieckTopology.sheafComposeRestrictScalarsIdIso` and
+`CategoryTheory.GrothendieckTopology.sheafComposeRestrictScalarsCompIso`, which hold for sheaves of
+modules on any site.
 * `CondensedMod.restrictScalarsCompForget`: restriction of scalars does not change the
   underlying condensed set.
 
@@ -68,47 +73,39 @@ variable (R) in
 /-- Restriction of scalars along the identity of `R` is isomorphic to the identity functor of
 condensed `R`-modules. -/
 noncomputable def restrictScalarsId : restrictScalars (RingHom.id R) ≅ 𝟭 (CondensedMod.{u} R) :=
-  NatIso.ofComponents (fun A ↦ (fullyFaithfulSheafToPresheaf _ _).preimageIso
-    (Functor.isoWhiskerLeft A.obj (ModuleCat.restrictScalarsId R) ≪≫ A.obj.rightUnitor))
-    -- Naturality holds on elements by definition: the components of
-    -- `ModuleCat.restrictScalarsId` are identity maps of the underlying abelian groups.
-    (fun _ ↦ by ext; rfl)
+  (coherentTopology CompHaus.{u}).sheafComposeRestrictScalarsIdIso.{_, _, _, u + 1} R
 
 @[simp]
 lemma restrictScalarsId_hom_app_hom_app (A : CondensedMod.{u} R) (X : CompHaus.{u}ᵒᵖ) :
     ((restrictScalarsId R).hom.app A).hom.app X =
       (ModuleCat.restrictScalarsId R).hom.app (A.obj.obj X) :=
-  (rfl)
+  GrothendieckTopology.sheafComposeRestrictScalarsIdIso_hom_app_hom_app _ R A X
 
 @[simp]
 lemma restrictScalarsId_inv_app_hom_app (A : CondensedMod.{u} R) (X : CompHaus.{u}ᵒᵖ) :
     ((restrictScalarsId R).inv.app A).hom.app X =
       (ModuleCat.restrictScalarsId R).inv.app (A.obj.obj X) :=
-  (rfl)
+  GrothendieckTopology.sheafComposeRestrictScalarsIdIso_inv_app_hom_app _ R A X
 
 /-- Restriction of scalars along a composite `g.comp f` is isomorphic to restriction along `g`
 followed by restriction along `f`. -/
 noncomputable def restrictScalarsComp (f : T →+* S) (g : S →+* R) :
     restrictScalars (g.comp f) ≅ restrictScalars g ⋙ restrictScalars.{u} f :=
-  NatIso.ofComponents (fun A ↦ (fullyFaithfulSheafToPresheaf _ _).preimageIso
-    (Functor.isoWhiskerLeft A.obj (ModuleCat.restrictScalarsComp f g)))
-    -- Naturality holds on elements by definition: the components of
-    -- `ModuleCat.restrictScalarsComp` are identity maps of the underlying abelian groups.
-    (fun _ ↦ by ext; rfl)
+  (coherentTopology CompHaus.{u}).sheafComposeRestrictScalarsCompIso.{_, _, _, _, _, u + 1} f g
 
 @[simp]
 lemma restrictScalarsComp_hom_app_hom_app (f : T →+* S) (g : S →+* R) (A : CondensedMod.{u} R)
     (X : CompHaus.{u}ᵒᵖ) :
     ((restrictScalarsComp f g).hom.app A).hom.app X =
       (ModuleCat.restrictScalarsComp f g).hom.app (A.obj.obj X) :=
-  (rfl)
+  GrothendieckTopology.sheafComposeRestrictScalarsCompIso_hom_app_hom_app _ f g A X
 
 @[simp]
 lemma restrictScalarsComp_inv_app_hom_app (f : T →+* S) (g : S →+* R) (A : CondensedMod.{u} R)
     (X : CompHaus.{u}ᵒᵖ) :
     ((restrictScalarsComp f g).inv.app A).hom.app X =
       (ModuleCat.restrictScalarsComp f g).inv.app (A.obj.obj X) :=
-  (rfl)
+  GrothendieckTopology.sheafComposeRestrictScalarsCompIso_inv_app_hom_app _ f g A X
 
 /-- Restriction of scalars does not change the underlying condensed set: its composite with the
 forgetful functor to condensed sets is the forgetful functor. -/
@@ -117,6 +114,16 @@ noncomputable def restrictScalarsCompForget (f : S →+* R) :
   -- Both functors send `A` to the sheaf of sets `X ↦ A(X)`: restriction of scalars keeps the
   -- underlying type of every section.
   Iso.refl _
+
+@[simp]
+lemma restrictScalarsCompForget_hom_app (f : S →+* R) (A : CondensedMod.{u} R) :
+    (restrictScalarsCompForget f).hom.app A = 𝟙 ((Condensed.forget R).obj A) :=
+  (rfl)
+
+@[simp]
+lemma restrictScalarsCompForget_inv_app (f : S →+* R) (A : CondensedMod.{u} R) :
+    (restrictScalarsCompForget f).inv.app A = 𝟙 ((Condensed.forget R).obj A) :=
+  (rfl)
 
 instance (f : S →+* R) : (restrictScalars.{u} f).Additive where
 
@@ -130,13 +137,8 @@ instance preservesLimitsOfShape_restrictScalars {J : Type*} [Category* J] [Small
     (f : S →+* R) : PreservesLimitsOfShape J (restrictScalars.{u} f) := by
   have : HasLimitsOfShape J (ModuleCat.{u + 1} R) := ModuleCat.hasLimitsOfShape
   have : PreservesLimitsOfShape J (ModuleCat.restrictScalars.{u + 1} f) := ⟨inferInstance⟩
-  refine ⟨fun {K} ↦ ?_⟩
-  -- After forgetting to presheaves, `restrictScalars f` is postcomposition with
-  -- `ModuleCat.restrictScalars f`, which preserves limits; `sheafToPresheaf` reflects them.
-  have : PreservesLimit K (restrictScalars f ⋙ sheafToPresheaf _ _) :=
-    inferInstanceAs (PreservesLimit K (sheafToPresheaf _ _ ⋙
-      (Functor.whiskeringRight _ _ _).obj (ModuleCat.restrictScalars.{u + 1} f)))
-  exact preservesLimit_of_reflects_of_preserves _ (sheafToPresheaf _ _)
+  exact inferInstanceAs
+    (PreservesLimitsOfShape J (sheafCompose _ (ModuleCat.restrictScalars.{u + 1} f)))
 
 /-- Restriction of scalars of a discrete condensed module is discrete: discreteness only depends on
 the underlying condensed set, which restriction of scalars does not change. -/
