@@ -59,7 +59,8 @@ under isomorphism exactly when its cohomology is concentrated in degree zero and
 private lemma exists_iso_singleFunctor_iff (P : ObjectProperty (ModuleCat.{u} (A ⧸ I)))
     [P.IsClosedUnderIsomorphisms] (D : DerivedCategory (ModuleCat.{u} (A ⧸ I))) :
     (∃ F, P F ∧ Nonempty (D ≅ (singleFunctor _ 0).obj F)) ↔
-      (∀ n : ℤ, n ≠ 0 → IsZero ((homologyFunctor _ n).obj D)) ∧ P ((homologyFunctor _ 0).obj D) := by
+      (∀ n : ℤ, n ≠ 0 → IsZero ((homologyFunctor _ n).obj D)) ∧
+        P ((homologyFunctor _ 0).obj D) := by
   refine ⟨fun ⟨F, hF, ⟨e⟩⟩ ↦ ⟨fun n hn ↦ ?_, ?_⟩, fun ⟨h, hP⟩ ↦ ⟨_, hP, ?_⟩⟩
   · refine IsZero.of_iso ?_ ((homologyFunctor _ n).mapIso e)
     rcases lt_or_gt_of_ne hn with hn | hn
