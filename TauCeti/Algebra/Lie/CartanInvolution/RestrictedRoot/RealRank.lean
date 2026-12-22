@@ -29,19 +29,17 @@ subspaces of `𝔭` are conjugate (`LieEquiv.IsMaximalAbelianInP.exists_lieEquiv
 have the same dimension (`LieEquiv.IsMaximalAbelianInP.finrank_eq`).
 
 Consequently the real rank is the dimension of the span of the restricted roots, that is the rank
-of the restricted root system; it vanishes exactly for the compact Lie algebras; and it is additive
-over a decomposition of `L` into ideals, in particular over the simple ideals of `L`. For the last
-statement, a maximal abelian subspace `𝔞` of `𝔭` is the direct sum of its intersections with the
-ideals, and these are maximal abelian in the `-1`-eigenspaces of the restrictions of `θ`.
+of the restricted root system, and it is additive over a decomposition of `L` into ideals, in
+particular over the simple ideals of `L`. For the last statement, a maximal abelian subspace `𝔞`
+of `𝔭` is the direct sum of its intersections with the ideals, and these are maximal abelian in the
+`-1`-eigenspaces of the restrictions of `θ`.
 
 ## Main results
 
 * `LieEquiv.IsMaximalAbelianInP.finrank_eq_realRank`: `finrank ℝ 𝔞` is the real rank, for every
   Cartan involution `θ` and every maximal abelian subspace `𝔞` of `𝔭`.
-* `LieEquiv.IsMaximalAbelianInP.finrank_rootSpan_restrictedRootPairing`: the real rank is the rank
-  of the restricted root system.
-* `LieAlgebra.realRank_eq_zero_iff`: the real rank is zero exactly when the Killing form is negative
-  definite.
+* `LieEquiv.IsMaximalAbelianInP.finrank_rootSpan_restrictedRootPairing_eq_realRank`: the real
+  rank is the rank of the restricted root system.
 * `LieEquiv.IsMaximalAbelianInP.comap_subtype_of_isInternal`,
   `LieEquiv.IsMaximalAbelianInP.finrank_eq_sum_of_isInternal`: maximal abelian subspaces of `𝔭`
   split along a decomposition into ideals.
@@ -74,7 +72,7 @@ theorem finrank_eq_realRank (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (hθ : θ.IsCa
 
 /-- **The real rank is the rank of the restricted root system**: the restricted roots of a maximal
 abelian subspace `𝔞` of `𝔭` span a space of dimension the real rank, namely the dual of `𝔞`. -/
-theorem finrank_rootSpan_restrictedRootPairing (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
+theorem finrank_rootSpan_restrictedRootPairing_eq_realRank (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
     (hθ : θ.IsCartanInvolution) :
     finrank ℝ ((hθ.restrictedRootPairing h𝔞).rootSpan ℝ) = realRank L := by
   have := hθ.finiteDimensional
@@ -151,12 +149,6 @@ end LieEquiv.IsMaximalAbelianInP
 namespace LieAlgebra
 
 variable [IsKilling ℝ L]
-
-/-- **Real rank zero is compactness.** A real Lie algebra with nondegenerate Killing form has real
-rank `0` exactly when its Killing form is negative definite. -/
-theorem realRank_eq_zero_iff : realRank L = 0 ↔ ∀ x : L, x ≠ 0 → killingForm ℝ L x x < 0 :=
-  let ⟨_, hθ⟩ := TauCeti.exists_isCartanInvolution L
-  realRank_eq_zero_iff_of_isCartanInvolution hθ
 
 /-- **The real rank is additive over ideals.** If a real Lie algebra with nondegenerate Killing form
 is the direct sum of the ideals `I i`, then its real rank is the sum of their real ranks. -/

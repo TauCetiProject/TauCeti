@@ -64,6 +64,8 @@ Cartan involutions) is `LieEquiv.IsMaximalAbelianInP.finrank_eq_realRank`, in
   Killing form (a compact one) has real rank `0`.
 * `LieAlgebra.realRank_eq_zero_iff_of_isCartanInvolution`: given a Cartan involution, the real
   rank is `0` exactly when the Killing form is negative definite.
+* `LieAlgebra.realRank_eq_zero_iff`: a real Lie algebra with nondegenerate Killing form has real
+  rank `0` exactly when the Killing form is negative definite.
 * `LieAlgebra.realRank_prod_le`: the real rank of a product is at most the sum of the real ranks.
 * `LieAlgebra.realRank_prod`: the real rank is additive over products of real Lie algebras with
   nondegenerate Killing form.
@@ -182,6 +184,13 @@ theorem realRank_eq_zero_iff_of_isCartanInvolution {θ : L ≃ₗ⁅ℝ⁆ L} (h
   rw [Submodule.finrank_eq_zero] at h𝔞0
   rw [h𝔞0] at hx𝔞
   exact hx𝔞
+
+/-- **Real rank zero is compactness.** A real Lie algebra with nondegenerate Killing form has real
+rank `0` exactly when its Killing form is negative definite. -/
+theorem realRank_eq_zero_iff [IsKilling ℝ L] :
+    realRank L = 0 ↔ ∀ x : L, x ≠ 0 → killingForm ℝ L x x < 0 :=
+  let ⟨_, hθ⟩ := TauCeti.exists_isCartanInvolution L
+  realRank_eq_zero_iff_of_isCartanInvolution hθ
 
 /-! ### Products -/
 
