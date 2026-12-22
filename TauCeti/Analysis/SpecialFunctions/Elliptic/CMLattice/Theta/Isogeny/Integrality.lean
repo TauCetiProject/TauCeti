@@ -26,6 +26,8 @@ Let `(L, t, a₁)` be a CM lattice for a squarefree `d ≡ 7 mod 8` (`PeriodPair
 * `PeriodPair.IsCMLattice.rescale_map_taylorSeries_translatedY_mem_substSubring`: if `L'` is also
   a CM lattice (`PeriodPair.IsCMLattice d t' a₁'`) and `a • Λ ≤ Λ'`, rescaling `y'` lies in
   `𝒪⟦y⟧`.
+* `PeriodPair.IsCMLattice.rescale_map_taylorSeries_translatedY_mem_substSubring_of_mem_leftOrder`:
+  rescaling `y` by a multiplier of `L` lies in `𝒪⟦y⟧`.
 * `PeriodPair.IsCMLattice.norm_map_le_one_of_smul_le`: if `L'` is also a CM lattice
   (`PeriodPair.IsCMLattice d t' a₁'`) and `a • Λ ≤ Λ'`, then `‖ι a‖ ≤ 1`.
 
@@ -145,13 +147,23 @@ theorem rescale_map_taylorSeries_translatedY_mem_substSubring (h : L.IsCMLattice
       exact h'.isNormalizedPointed.norm_twistedTranslate_cubicSection_zero_le_one ι
         (h'.norm_map_pow_four_sub_sixty_four_eq_one hd hsq ι) hn hnu
   rw [hcube_eq] at hcube
-  have hθ (P : PeriodPair) {s : ℂ} (hs : s ∉ P.lattice) :
-      constantCoeff ((taylorSeries (P.translatedTheta s) 0).map ι) = 1 := by
-    rw [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries, P.translatedTheta_zero hs,
-      map_one]
   exact PowerSeries.rescale_mem_substSubring_of_mul_pow
-    (hθ L h.isNormalizedPointed.notMem) (hθ L' h'.isNormalizedPointed.notMem)
+    (L.constantCoeff_map_taylorSeries_translatedTheta h.isNormalizedPointed.notMem ι)
+    (L'.constantCoeff_map_taylorSeries_translatedTheta h'.isNormalizedPointed.notMem ι)
     (h.exists_rescale_map_taylorSeries_translatedTheta_eq_pow_mul h'.isCMPoint hd hsq ι hiso) hcube
+
+/-- For a multiplier `α` of a CM lattice `L` (squarefree `d ≡ 7 mod 8`), the rescaled series of `y`
+lies in `𝒪⟦y⟧`: this is the pullback of `y` from `L` to itself. -/
+theorem rescale_map_taylorSeries_translatedY_mem_substSubring_of_mem_leftOrder
+    (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (hsq : Squarefree d) (ι : ℂ →+* K) {α : ℂ}
+    (hα : α ∈ L.lattice.leftOrder) :
+    ((taylorSeries (L.translatedY t a₁) 0).map ι).rescale (ι α) ∈
+      substSubring (Subring.unitClosedBall K) ((taylorSeries (L.translatedY t a₁) 0).map ι)
+        (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map
+          ι).constantCoeff_y := by
+  refine h.rescale_map_taylorSeries_translatedY_mem_substSubring h hd hsq ι fun _ hx ↦ ?_
+  obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
+  exact Submodule.mem_leftOrder_iff.1 hα l hl
 
 /-- **Isogeny multipliers between CM lattices are integral.** If `L` and `L'` are CM lattices for
 squarefree `d ≡ 7 mod 8` and `a • L.lattice ≤ L'.lattice`, then `‖ι a‖ ≤ 1` for every ring
@@ -179,10 +191,7 @@ theorem exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_
           (L.translatedTheta t)) 0).map ι).rescale (ι (conj δ)) =
         ((taylorSeries (L.translatedTheta t) 0).map ι) ^ N * u := by
   have hdisc := h.norm_map_pow_four_sub_sixty_four_eq_one hd hsq ι
-  have hN : conj δ * δ = N := by
-    have hnorm : ‖conj δ‖ ^ 2 = (N : ℝ) := mul_right_cancel₀
-      (ZLattice.covolume_pos L.lattice MeasureTheory.volume).ne' hiso.norm_sq_mul_covolume
-    rw [Complex.conj_mul', ← Complex.ofReal_pow, ← norm_conj, hnorm, Complex.ofReal_natCast]
+  have hN : conj δ * δ = N := by rw [← hiso.mul_conj_eq_degree, Complex.conj_conj]
   have hN_ne : N ≠ 0 := fun h0 ↦ by simp [h0, hδ] at hN
   have hNv : (N : ℂ) * v ∈ L.lattice := by rw [← hN, mul_assoc]; exact hiso.mul_mem hv
   have hres := h.isNormalizedPointed.exists_map_taylorSeries_eq_translatedTheta_pow_mul ι hdisc

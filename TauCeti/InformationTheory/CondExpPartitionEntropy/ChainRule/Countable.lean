@@ -52,9 +52,10 @@ theorem tsum_ofReal_condAtomProb_pair_ae_eq [Countable κ] {i : ι}
     simpa only [f, condAtomProb_def, preimage_prodMk_singleton] using
       (MeasureTheory.ofReal_condExp_indicator_ae_eq_condLExp (m := m)
         (A := (fun y ↦ (a y, b y)) ⁻¹' {(i, j)})
-        (by rw [preimage_prodMk_singleton]; exact hi.inter (hb j)))
+        (by rw [preimage_prodMk_singleton]; exact hi.inter (hb j)) (measure_ne_top _ _))
   filter_upwards [ae_all_iff.2 hpair, condLExp_tsum m hf,
-    MeasureTheory.ofReal_condExp_indicator_ae_eq_condLExp (m := m) hi] with x hj hcond hi'
+    MeasureTheory.ofReal_condExp_indicator_ae_eq_condLExp (m := m) hi (measure_ne_top _ _)]
+    with x hj hcond hi'
   rw [hsum, ENNReal.tsum_apply] at hcond
   rw [← condAtomProb_def] at hi'
   exact (tsum_congr hj).trans (hcond.symm.trans hi'.symm)
@@ -107,8 +108,8 @@ private theorem lintegral_condAtomRatio_row [Countable κ] {i : ι}
   congr 1
   refine tsum_congr fun j ↦ ?_
   simpa only [p, condAtomProb_def] using
-    (TauCeti.MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul (P := μ) hm hi
-      (hφm j).measurable.ennreal_ofReal).symm
+    (TauCeti.MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul (P := μ) hm
+      hi.nullMeasurableSet (measure_ne_top _ _) (hφm j).measurable.ennreal_ofReal).symm
 
 omit [IsFiniteMeasure μ] in
 private theorem measurable_ofReal_negMulLog_condAtomProb {η : Type*} (c : X → η) (k : η)
