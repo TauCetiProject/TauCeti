@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.Zigzag
 public import TauCeti.NumberTheory.EulerPolynomials.Basic
 import TauCeti.NumberTheory.EulerPolynomials.Difference
+import TauCeti.NumberTheory.EulerPolynomials.Multiplication
 
 /-!
 # The signed Euler numbers as values of the Euler polynomials
@@ -21,18 +22,22 @@ The generating function `(∑ Eₙ(t) Xⁿ/n!) (eˣ + 1) = 2 e^{tX}` of the Eule
 `2 eˣ`. The signed Euler numbers satisfy the same identity
 (`TauCeti.egf_eulerNumber_mul_rescale_two_exp_add_one`), and `e^{2X} + 1` is not a zero divisor in
 `ℚ⟦X⟧`, so the two series agree. The expansion is the translation formula
-`Polynomial.aeval_add_euler` at `x = 1/2`.
+`Polynomial.aeval_add_euler` at `x = 1/2`, and the sums of products of the signed Euler numbers
+are the product formula `Polynomial.sum_choose_mul_euler_mul_euler` at `x = h = 1/2`.
 
 ## Main results
 
 * `TauCeti.eulerNumber_eq_two_pow_mul_euler_eval`: `𝐄ₙ = 2ⁿ Eₙ(1/2)`.
 * `TauCeti.euler_eq_sum_eulerNumber`: the expansion of `Eₙ` at `1/2`.
+* `TauCeti.sum_choose_mul_eulerNumber_mul_eulerNumber`:
+  `∑_{k ≤ n} (n choose k) 𝐄ₖ 𝐄ₙ₋ₖ = -2^(n+1) Eₙ₊₁(0)`.
 
 ## References
 
 * [DLMF] K. Dilcher, Bernoulli and Euler Polynomials, Chapter 24 of F. W. J. Olver,
   D. W. Lozier, R. F. Boisvert and C. W. Clark (eds.), *NIST Handbook of Mathematical
-  Functions*, Cambridge University Press, 2010, 24.2.9 and 24.2.10, p. 588, and 24.4.28, p. 590.
+  Functions*, Cambridge University Press, 2010, 24.2.9 and 24.2.10, p. 588, 24.4.28, p. 590, and
+  24.14.4, p. 595.
 * S. Roman, *The Umbral Calculus*, Academic Press, 1984, §4.2.3, p. 102.
 -/
 
@@ -79,5 +84,27 @@ theorem euler_eq_sum_eulerNumber (n : ℕ) :
     rw [← algebraMap_eq, aeval_algebraMap_apply_eq_algebraMap_eval,
       eulerNumber_eq_two_pow_mul_euler_eval, mul_div_cancel_left₀ _ (by positivity)]
   simp [hv, mul_div_assoc]
+
+/-- **Sums of products of the signed Euler numbers** (DLMF 24.14.4):
+`∑_{k ≤ n} (n choose k) 𝐄ₖ 𝐄ₙ₋ₖ = -2^(n+1) Eₙ₊₁(0)`. -/
+theorem sum_choose_mul_eulerNumber_mul_eulerNumber (n : ℕ) :
+    ∑ k ∈ range (n + 1), (n.choose k : ℚ) * eulerNumber k * eulerNumber (n - k) =
+      -2 ^ (n + 1) * (euler (n + 1)).eval 0 := by
+  -- The product formula at `x = h = 1/2`, where `x + h - 1 = 0`.
+  have h := sum_choose_mul_euler_mul_euler (2⁻¹ : ℚ) 2⁻¹ n
+  have h2 : (2⁻¹ + 2⁻¹ : ℚ) = 1 := by norm_num
+  simp only [coe_aeval_eq_eval, h2, sub_self, zero_mul, sub_zero,
+    euler_eval_one (Nat.succ_ne_zero n)] at h
+  calc ∑ k ∈ range (n + 1), (n.choose k : ℚ) * eulerNumber k * eulerNumber (n - k)
+      = 2 ^ n * ∑ k ∈ range (n + 1), (n.choose k : ℚ) * (euler k).eval 2⁻¹ *
+          (euler (n - k)).eval 2⁻¹ := by
+        rw [mul_sum]
+        refine sum_congr rfl fun k hk => ?_
+        rw [eulerNumber_eq_two_pow_mul_euler_eval, eulerNumber_eq_two_pow_mul_euler_eval,
+          ← pow_mul_pow_sub (2 : ℚ) (Nat.lt_succ_iff.1 (mem_range.1 hk))]
+        ring
+    _ = -2 ^ (n + 1) * (euler (n + 1)).eval 0 := by
+        rw [h, pow_succ]
+        ring
 
 end TauCeti

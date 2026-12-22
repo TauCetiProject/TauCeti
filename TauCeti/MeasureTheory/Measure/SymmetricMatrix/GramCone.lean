@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Rank
-import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
+import TauCeti.LinearAlgebra.Matrix.InnerInverse
 
 /-!
 # Congruence images of bounded-rank positive-semidefinite cones
@@ -90,10 +90,7 @@ theorem isClosed_image_symmetricCongruenceLinearMap_setOf_posSemidef_rank_le
       {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
         (A : Matrix (Fin p) (Fin p) ℝ).PosSemidef ∧
           (A : Matrix (Fin p) (Fin p) ℝ).rank ≤ r}) := by
-  obtain ⟨f, hf⟩ := M.toLin'.exists_comp_comp_eq_self
-  let N := LinearMap.toMatrix' f
-  have hMNM : M * N * M = M := Matrix.toLin'.injective (by
-    simpa [Matrix.mulVecLin_mul, LinearMap.comp_assoc, N] using hf)
+  obtain ⟨N, hMNM⟩ := M.exists_mul_mul_eq_self
   rw [image_symmetricCongruenceLinearMap_setOf_posSemidef_rank_le M N hMNM]
   simpa only [← Set.ofPred_and, id_eq, and_assoc] using
     (isClosed_setOf_posSemidef_rank_le r).inter
