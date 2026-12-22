@@ -21,8 +21,9 @@ past-directed curves are the future-directed curves of the opposite orientation 
 Both classes are closed under restriction and concatenation, are invariant under increasing
 bi-Lipschitz changes of parameter, and are exchanged with the past-directed curves by reversal. They
 are the instances of `TauCeti.Manifold.IsLipschitzCurveIn` for the future-directed causal and
-timelike vectors. In a finite-dimensional manifold, the differentiability at almost every parameter
-is automatic by Rademacher's theorem.
+timelike vectors. Since these vectors are nonzero, the differentiability at almost every parameter
+follows from the condition on the velocity, in any dimension (`isFutureCausalCurve_iff` in the
+namespace `TauCeti.Manifold.LorentzianMetric.TimeOrientation`).
 
 The metric may be of any class `C^k`, continuous metrics included. Timelike Lipschitz curves do not
 replace piecewise `C¹` ones in the definition of the chronological future: for continuous metrics

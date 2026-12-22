@@ -17,8 +17,6 @@ point `b` lying between them, that is, with `d(x, b) + d(b, y) ≤ d(x, y)` for 
 (`LipschitzOnWith.union_of_edist_add_edist_le`). On the real line this applies when `b` is the
 greatest element of `s` and the least element of `u`
 (`LipschitzOnWith.union_of_isGreatest_of_isLeast`), for instance to two adjacent closed intervals.
-The file also records that a Lipschitz bound on `s` only depends on the values on `s`
-(`LipschitzOnWith.congr`).
 -/
 
 public section
@@ -27,13 +25,6 @@ open Set
 open scoped NNReal
 
 namespace LipschitzOnWith
-
-/-- A function equal on a set to a Lipschitz function is Lipschitz there. -/
-protected theorem congr {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y] {f g : X → Y}
-    {K : ℝ≥0} {s : Set X} (h : LipschitzOnWith K f s) (he : EqOn g f s) :
-    LipschitzOnWith K g s := fun x hx y hy ↦ by
-  rw [he hx, he hy]
-  exact h hx hy
 
 /-- A function that is Lipschitz on two sets with a common point `b` lying between them is Lipschitz
 on the union, with the larger of the two constants. -/

@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Lipschitz.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Minkowski
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Causal curves in Minkowski space parametrized by time
@@ -45,18 +46,16 @@ omit [FiniteDimensional ℝ E] in
 /-- The graph of a Lipschitz function is a locally Lipschitz curve. -/
 private theorem isLocallyLipschitzCurveOn_graph (hf : LipschitzOnWith K f (Icc a b)) :
     IsLocallyLipschitzCurveOn 𝓘(ℝ, ℝ × E) (fun s ↦ (s, f s)) (Icc a b) :=
-  isLocallyLipschitzCurveOn_modelSpace_iff.2 fun _ _ ↦
-    ⟨max 1 K, _, self_mem_nhdsWithin, LipschitzWith.id.lipschitzOnWith.prodMk hf⟩
+  isLocallyLipschitzCurveOn_modelSpace_iff.2
+    (LipschitzWith.id.lipschitzOnWith.prodMk hf).locallyLipschitzOn
 
 /-- Almost every velocity of the graph of a `K`-Lipschitz function is `(1, v)` with `‖v‖ ≤ K`. -/
 private theorem ae_deriv_graph (hf : LipschitzOnWith K f (Icc a b)) :
     ∀ᵐ t ∂volume.restrict (Icc a b),
       ∃ v : E, ‖v‖ ≤ K ∧ deriv (fun s ↦ (s, f s)) t = ((1, v) : ℝ × E) := by
-  rw [← restrict_Ioo_eq_restrict_Icc, ae_restrict_iff' measurableSet_Ioo]
-  filter_upwards [hf.ae_differentiableWithinAt_of_mem (μ := volume)] with t ht hmem
-  have hnhds := Icc_mem_nhds hmem.1 hmem.2
-  have hd := ((ht (Ioo_subset_Icc_self hmem)).differentiableAt hnhds).hasDerivAt
-  exact ⟨deriv f t, norm_deriv_le_of_lipschitzOn hnhds hf, ((hasDerivAt_id t).prodMk hd).deriv⟩
+  filter_upwards [hf.locallyLipschitzOn.ae_hasDerivAt_Icc] with t ⟨hmem, hd⟩
+  exact ⟨deriv f t, norm_deriv_le_of_lipschitzOn (Icc_mem_nhds hmem.1 hmem.2) hf,
+    ((hasDerivAt_id t).prodMk hd).deriv⟩
 
 /-- **Graphs of `1`-Lipschitz functions are causal curves**: if `f` is Lipschitz on `[a, b]`,
 `a < b`, with constant at most `1`, then `s ↦ (s, f s)` is a future-directed causal curve in

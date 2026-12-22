@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Deriv.LipschitzReparametrization
 public import TauCeti.Geometry.Manifold.LipschitzCurve
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Locally Lipschitz curves with velocities in a set of tangent vectors
@@ -101,10 +102,7 @@ theorem congr (h : IsLipschitzCurveIn C γ a b) (he : EqOn δ γ (Icc a b)) :
 /-- **Concatenation** of two curves, the second starting where the first one ends. -/
 theorem if_le (hγ : IsLipschitzCurveIn C γ a b) (hδ : IsLipschitzCurveIn C δ b c)
     (hb : γ b = δ b) : IsLipschitzCurveIn C (fun t ↦ if t ≤ b then γ t else δ t) a c :=
-  (hγ.congr fun _ ht ↦ ite_eq_left ht.2).trans <| hδ.congr fun t ht ↦ by
-    rcases ht.1.eq_or_lt with rfl | hbt
-    · simpa using hb
-    · exact ite_eq_right hbt.not_ge
+  (hγ.congr fun _ ht ↦ ite_eq_left ht.2).trans (hδ.congr (eqOn_if_le_right hb))
 
 /-- **Changes of parameter.** If `C` is closed under multiplication by positive scalars, then
 composing a curve with velocities in `C` with an increasing bi-Lipschitz change of parameter gives a
@@ -114,8 +112,8 @@ theorem comp (h : IsLipschitzCurveIn C γ (φ c) (φ d)) (hφ : IsIncreasingBiLi
       TotalSpace.mk' E x v ∈ C → TotalSpace.mk' E x (r • v) ∈ C) :
     IsLipschitzCurveIn C (γ ∘ φ) c d := by
   obtain ⟨K, hK⟩ := hφ.exists_lipschitzOnWith
-  refine ⟨hφ.lt, h.isLocallyLipschitzCurveOn.comp
-    (fun _ _ ↦ ⟨K, _, self_mem_nhdsWithin, hK⟩) hφ.bijOn.mapsTo, ?_⟩
+  refine ⟨hφ.lt, h.isLocallyLipschitzCurveOn.comp hK.locallyLipschitzOn
+    hφ.bijOn.mapsTo, ?_⟩
   filter_upwards [hφ.ae_comp h.ae_mem, hφ.ae_hasDerivAt] with t ⟨hd, hv⟩ ⟨hφt, hpos⟩
   refine ⟨hd.comp t hφt.differentiableAt.mdifferentiableAt, ?_⟩
   rw [curveVelocityLift_apply] at hv ⊢
@@ -191,15 +189,9 @@ theorem isLipschitzCurveIn_comp_iff (hφ : IsIncreasingBiLipschitzOn φ c d)
       TotalSpace.mk' E x v ∈ C → TotalSpace.mk' E x (r • v) ∈ C) :
     IsLipschitzCurveIn C (γ ∘ φ) c d ↔ IsLipschitzCurveIn C γ (φ c) (φ d) := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp hφ hC⟩
-  have hψ : LeftInvOn (Function.invFunOn φ (Icc c d)) φ (Icc c d) :=
-    hφ.strictMonoOn.injOn.leftInvOn_invFunOn
-  have hc := hψ (left_mem_Icc.2 hφ.lt.le)
-  have hd := hψ (right_mem_Icc.2 hφ.lt.le)
-  have h' : IsLipschitzCurveIn C (γ ∘ φ) (Function.invFunOn φ (Icc c d) (φ c))
-      (Function.invFunOn φ (Icc c d) (φ d)) := by rwa [hc, hd]
-  refine (h'.comp (hφ.of_leftInvOn hψ) hC).congr ?_
-  rw [← hφ.bijOn.image_eq]
-  rintro _ ⟨t, ht, rfl⟩
-  simp only [Function.comp_apply, hψ ht]
+  obtain ⟨ψ, hψ, hleft, hright⟩ := hφ.exists_inverse
+  have h' : IsLipschitzCurveIn C (γ ∘ φ) (ψ (φ c)) (ψ (φ d)) := by
+    rwa [hleft (left_mem_Icc.2 hφ.lt.le), hleft (right_mem_Icc.2 hφ.lt.le)]
+  exact (h'.comp hψ hC).congr fun r hr ↦ by simp only [Function.comp_apply, hright hr]
 
 end TauCeti.Manifold
