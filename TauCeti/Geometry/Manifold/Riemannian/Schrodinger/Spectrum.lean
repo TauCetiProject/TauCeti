@@ -41,8 +41,8 @@ smooth functions on which `⟨u, L u⟩ = ∫ ‖∇u‖² + V u²` is negative.
 * `TauCeti.Manifold.isLeast_isGreatest_rayleigh_smoothSchrodinger`: the **min–max formula**. In such
   a basis `μ n` is the least of the maxima of the Rayleigh quotient `(∫ ‖∇v‖² + V v²) / ∫ v²` over
   the nonzero elements of an `(n + 1)`-dimensional space of smooth functions. The version for
-  subspaces of `H¹(M)` is
-  `TauCeti.Manifold.isLeast_isGreatest_rayleigh_dirichletForm_add_potentialForm`.
+  subspaces of `H¹(M)`, for a potential in `L^∞(M)`, is
+  `TauCeti.Manifold.SobolevH1.isLeast_isGreatest_rayleigh_dirichletForm_add_potentialForm`.
 * `TauCeti.Manifold.negativeIndex_smoothSchrodingerForm_eq_encard`: the **index theorem**. The Morse
   index is the number of negative eigenvalues in an eigenbasis, that is counted with multiplicity.
   It is the same on `C^∞(M)` and on `H¹(M)`
@@ -320,22 +320,6 @@ theorem isLeast_isGreatest_rayleigh_smoothSchrodinger
     dirichletForm_add_potentialForm_ofSmooth (potentialClass_ae_eq V),
     smoothSchrodingerForm_apply_self] using h
 
-/-- **The min–max formula on `H¹(M)`.** In an eigenbasis of smooth functions with nondecreasing
-eigenvalues, `μ n` is also the least, over the `(n + 1)`-dimensional subspaces `W` of `H¹(M)`, of
-the maximum over nonzero `w ∈ W` of `(D(w, w) + ∫ V w²) / ‖w‖²_{L²}`, where `pV ∈ L^∞(M)` is the
-class of the potential. -/
-theorem isLeast_isGreatest_rayleigh_dirichletForm_add_potentialForm
-    {pV : Lp ℝ ∞ (riemannianVolume I M)} (hpV : pV =ᵐ[riemannianVolume I M] V)
-    (hu : ∀ k, toLp (ofSmooth (u k)) = b k)
-    (hμ : ∀ k, smoothSchrodinger I M V (u k) = μ k • u k) (hmono : Monotone μ) (n : ℕ) :
-    IsLeast {C | ∃ W : Submodule ℝ (SobolevH1 I M), finrank ℝ W = n + 1 ∧
-      IsGreatest ((fun w ↦ (dirichletForm w w + potentialForm pV w w) / ‖toLp w‖ ^ 2) ''
-        {w | w ∈ W ∧ w ≠ 0}) C} (μ n) := by
-  simpa only [schrodingerFormPair_energy, schrodingerFormPair_inclusion, LinearMap.id_apply] using
-    CompactFormPair.isLeast_isGreatest_rayleigh (P := schrodingerFormPair pV) LinearMap.id
-      Function.injective_id b (inclusion_schrodingerFormPair_ofSmooth hu _) hmono
-      (ofSmooth_mem_formEigenspace hpV hμ) n
-
 end MinMax
 
 /-! ### The index theorem -/
@@ -366,9 +350,7 @@ theorem negativeIndex_dirichletForm_add_potentialForm {V : C^∞⟮I, M; ℝ⟯}
         (smoothSchrodingerForm I M V).negativeIndex := by
   obtain ⟨s, b, μ, u, hu, hμ⟩ := exists_hilbertBasis_smoothSchrodinger_eq_smul V
   rw [negativeIndex_smoothSchrodingerForm_eq_encard b hu hμ]
-  exact (schrodingerFormPair pV).negativeIndex_eq_encard LinearMap.id
-    (fun _ _ ↦ (schrodingerFormPair_form_apply _ _ _).symm) b
-    (inclusion_schrodingerFormPair_ofSmooth hu _)
+  exact negativeIndex_dirichletForm_add_potentialForm_eq_encard b hu
     (ofSmooth_mem_formEigenspace hpV hμ)
 
 end TauCeti.Manifold

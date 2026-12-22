@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger
+public import TauCeti.LinearAlgebra.BilinearForm.NegativeIndex
+import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Core
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger.Rayleigh
 
@@ -22,15 +25,21 @@ injective, compact and of dense range, and the form plus `c ⟪·, ·⟫_{L²}` 
 operator `Δ⁺ + V`, `Δ⁺ = -div grad`. In particular, since `L²(M)` is infinite dimensional when `M`
 is nonempty of positive dimension (`TauCeti.not_finiteDimensional_Lp_riemannianVolume`), it
 has a Hilbert basis of weak eigenfunctions ordered by their eigenvalues
-(`TauCeti.CompactFormPair.exists_ordered_eigenbasis`), and these are given by the min–max formula
-(`TauCeti.CompactFormPair.eigenvalue_eq_rayleighMinMax`).
+(`TauCeti.CompactFormPair.exists_ordered_eigenbasis`).
+
+In a Hilbert basis of `L²(M)` formed by weak eigenfunctions, the eigenvalues are given by the
+min–max formula over subspaces of `H¹(M)`, with attainment
+(`TauCeti.Manifold.SobolevH1.isLeast_isGreatest_rayleigh_dirichletForm_add_potentialForm`), and the
+largest dimension of a subspace of `H¹(M)` on which the form is negative definite is the number of
+negative eigenvalues
+(`TauCeti.Manifold.SobolevH1.negativeIndex_dirichletForm_add_potentialForm_eq_encard`).
 -/
 
 public section
 
 noncomputable section
 
-open Bundle MeasureTheory
+open Bundle MeasureTheory Module
 open scoped ContDiff ENNReal InnerProductSpace Manifold
 
 namespace TauCeti.Manifold
@@ -89,6 +98,37 @@ theorem mem_formEigenspace_schrodingerFormPair_iff {V : Lp ℝ ∞ (riemannianVo
     w ∈ (schrodingerFormPair V).formEigenspace μ ↔
       ∀ v, dirichletForm w v + potentialForm V w v = μ * ⟪toLp w, toLp v⟫_ℝ := by
   simp [CompactFormPair.mem_formEigenspace]
+
+/-- **The min–max formula on `H¹(M)`.** Let `w k ∈ H¹(M)`, `k : ℕ`, be weak eigenfunctions of
+`Δ⁺ + V`, `V ∈ L^∞(M)`, with nondecreasing eigenvalues `μ k`, whose images form a Hilbert basis of
+`L²(M)`. Then `μ n` is the least, over the `(n + 1)`-dimensional subspaces `W` of `H¹(M)`, of the
+maximum over nonzero `v ∈ W` of the Rayleigh quotient `(D(v, v) + ∫ V v²) / ‖v‖²_{L²}`. -/
+theorem isLeast_isGreatest_rayleigh_dirichletForm_add_potentialForm
+    {V : Lp ℝ ∞ (riemannianVolume I M)} (b : HilbertBasis ℕ ℝ (Lp ℝ 2 (riemannianVolume I M)))
+    {w : ℕ → SobolevH1 I M} {μ : ℕ → ℝ} (hb : ∀ k, toLp (w k) = b k)
+    (hw : ∀ k, w k ∈ (schrodingerFormPair V).formEigenspace (μ k)) (hmono : Monotone μ) (n : ℕ) :
+    IsLeast {C | ∃ W : Submodule ℝ (SobolevH1 I M), finrank ℝ W = n + 1 ∧
+      IsGreatest ((fun v ↦ (dirichletForm v v + potentialForm V v v) / ‖toLp v‖ ^ 2) ''
+        {v | v ∈ W ∧ v ≠ 0}) C} (μ n) := by
+  simpa only [schrodingerFormPair_energy, schrodingerFormPair_inclusion, LinearMap.id_apply] using
+    CompactFormPair.isLeast_isGreatest_rayleigh (P := schrodingerFormPair V) LinearMap.id
+      Function.injective_id b
+      (fun k ↦ by rw [LinearMap.id_apply, schrodingerFormPair_inclusion, hb]) hmono hw n
+
+/-- **The index theorem on `H¹(M)`.** If the images in `L²(M)` of weak eigenfunctions
+`w i ∈ H¹(M)` of `Δ⁺ + V`, `V ∈ L^∞(M)`, form a Hilbert basis, then the largest dimension of a
+subspace of `H¹(M)` on which `D(v, v) + ∫ V v²` is negative definite is the number of negative
+eigenvalues `μ i`. -/
+theorem negativeIndex_dirichletForm_add_potentialForm_eq_encard {ι : Type*}
+    {V : Lp ℝ ∞ (riemannianVolume I M)} (b : HilbertBasis ι ℝ (Lp ℝ 2 (riemannianVolume I M)))
+    {w : ι → SobolevH1 I M} {μ : ι → ℝ} (hb : ∀ i, toLp (w i) = b i)
+    (hw : ∀ i, w i ∈ (schrodingerFormPair V).formEigenspace (μ i)) :
+    LinearMap.BilinForm.negativeIndex
+      (dirichletForm + potentialForm V : SobolevH1 I M →L[ℝ] SobolevH1 I M →L[ℝ] ℝ).toLinearMap₁₂ =
+        {i | μ i < 0}.encard :=
+  (schrodingerFormPair V).negativeIndex_eq_encard LinearMap.id
+    (fun _ _ ↦ (schrodingerFormPair_form_apply _ _ _).symm) b
+    (fun i ↦ by rw [LinearMap.id_apply, schrodingerFormPair_inclusion, hb]) hw
 
 end SobolevH1
 
