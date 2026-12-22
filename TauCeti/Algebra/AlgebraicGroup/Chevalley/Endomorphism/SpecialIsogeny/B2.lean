@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Elementary
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.CharacterMap
+public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Special
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.SpecialMap.RootPerm
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant.CharTwo
@@ -59,6 +61,11 @@ coordinate table `TauCeti.DynkinType.b2Root`:
 The square `τ ∘ τ` sends `x_γ(u)` to `x_γ(u ^ (q(γ) q(γ')))` with `q(γ) q(γ') = 2`, so it agrees
 with the Frobenius on the root elements, and hence on `E(K)`.
 
+On the torus of `G_sc(B₂)`, which lies in `E(K)`, the isogeny acts through the special isogeny
+`TauCeti.DynkinType.b2SpecialIsogeny` of the root datum: `τ` carries the simple coroot value
+`h_{α_i}(s)` to `h_{α_{σ i}}(s ^ e_i)`, read from the images of Steinberg's elements `n_{α_i}(s)`,
+so it pulls characters back by the weight map of that isogeny.
+
 ## Main definitions
 
 * `TauCeti.DynkinType.b2ChevalleySpecialIsogeny`: the exceptional isogeny `τ` of `E(K)`.
@@ -74,6 +81,8 @@ with the Frobenius on the root elements, and hence on `E(K)`.
   `TauCeti.DynkinType.b2ChevalleySpecialIsogeny_reflectionPerm_simpleIndex`: the pinned equations
   `τ (x_{±α_i}(u)) = x_{±α_{σ i}}(u ^ e_i)` on the simple root subgroups, for `σ` the special node
   permutation and `e_i` equal to `1` on the long and `2` on the short simple root.
+* `TauCeti.DynkinType.isCharacterMap_b2ChevalleySpecialIsogeny`: `τ` pulls characters of the
+  torus back by the weight map of `TauCeti.DynkinType.b2SpecialIsogeny`.
 
 ## References
 
@@ -554,6 +563,28 @@ theorem b2ChevalleySpecialIsogeny_reflectionPerm_simpleIndex {σ : Equiv.Perm (F
   simp only [b2ChevalleySpecialIsogeny_rootSubgroupPoints, b2SpecialRootPerm_reflectionPerm_self,
     b2SpecialRootExponent_reflectionPerm_self, b2SpecialRootPerm_simpleIndex ht hσ,
     b2SpecialRootExponent_simpleIndex]
+
+/-- **The character map of the exceptional isogeny of type `B₂`.** On the torus of `G_sc(B₂)` in
+its elementary subgroup, `τ` pulls characters back by the weight map of the special isogeny
+`TauCeti.DynkinType.b2SpecialIsogeny` of the root datum, which sends a character `χ` to the
+character with coordinates `χ₁` and `2 χ₀` in fundamental-weight coordinates. -/
+theorem isCharacterMap_b2ChevalleySpecialIsogeny :
+    IsCharacterMap ((B 2).scElementaryTorusPoints ht K) (b2ChevalleySpecialIsogeny ht K)
+      b2SpecialIsogeny.weightMap :=
+  -- The node permutation is applied as a permutation of `Fin (B 2).rank`, as in the pinned
+  -- equations `b2ChevalleySpecialIsogeny_simpleIndex`, rather than of `Fin 2`.
+  isCharacterMap_scElementaryTorusPoints_of_rootSubgroupPoints (b2ChevalleySpecialIsogeny ht K)
+    (DFunLike.coe (F := Equiv.Perm (Fin (B 2).rank)) lengthPermRankTwo) 1
+    (fun i => if (B 2).IsLongSimpleRoot i then 1 else 2)
+    (fun _ => by rw [CharTwo.neg_one_eq_one, one_pow])
+    (fun i u => (congrArg Subtype.val
+      (b2ChevalleySpecialIsogeny_simpleIndex ht K isSpecialNodePerm_B2 i u)).trans
+        (by rw [Pi.one_apply, Units.val_one, one_mul]))
+    (fun i u => (congrArg Subtype.val
+      (b2ChevalleySpecialIsogeny_reflectionPerm_simpleIndex ht K isSpecialNodePerm_B2 i u)).trans
+        (by rw [Pi.one_apply, inv_one, Units.val_one, one_mul]))
+    _ (fun χ i => (b2SpecialIsogeny_weightMap_apply χ i).trans
+      (congrArg (· * χ (lengthPermRankTwo i)) (by fin_cases i <;> simp [lengthPermRankTwo_apply])))
 
 end Isogeny
 

@@ -493,8 +493,8 @@ theorem dsupport_massRestrict_subset (hA : MeasurableSet A) :
     ⟨(dsupport T)ᶜ, fun φ hφ => massRestrict_apply_eq_zero_of_ae hA ?_,
       isClosed_dsupport.isOpen_compl, hx⟩
   by_cases hT : HasLocallyFiniteMass T
-  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 (massMeasure_compl_dsupport hT)] with y hy _
-    exact image_eq_zero_of_notMem_tsupport fun h => hφ h (not_not.1 hy)
+  · filter_upwards [ae_mem_dsupport_massMeasure hT] with y hy _
+    exact image_eq_zero_of_notMem_tsupport fun h => hφ h hy
   · simp [massMeasure_of_not_hasLocallyFiniteMass hT]
 
 /-- **Smooth multiples converge to the Borel restriction.** If smooth functions `fᵢ` are

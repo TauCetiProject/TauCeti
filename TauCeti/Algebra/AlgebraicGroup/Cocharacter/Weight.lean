@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # The weight filtration of a cocharacter
@@ -33,6 +34,11 @@ vectors. Both are finite sums of their weight components in the `V` factor
 (`BialgHom.eventually_sum_cocharacterWeightProj` and
 `BialgHom.eventually_sum_cocharacterWeightProj_rTensor`), even if infinitely many weights
 occur in `V`. All results hold for bialgebras over commutative semirings.
+
+A morphism of comodules `f : V → W` commutes with the projections
+(`BialgHom.map_cocharacterWeightProj`), so it induces linear maps `Fᵃ V → Fᵃ W`
+(`BialgHom.weightFiltrationMap`), functorial in `f`. Their exactness is proved in
+`TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact`.
 
 ## References
 
@@ -332,5 +338,69 @@ theorem cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration {a : ℤ} {v :
   rcases (Int.lt_add_one_iff.mp hi).eq_or_lt with rfl | hia
   · exact h
   · exact l.mem_weightFiltration_iff.mp hv i hia
+
+section Map
+
+variable {W X : Type*} [AddCommMonoid W] [Module R W] [Comodule R H W]
+  [AddCommMonoid X] [Module R X] [Comodule R H X]
+
+/-- A comodule morphism commutes with the projection onto each weight space. -/
+@[simp]
+theorem map_cocharacterWeightProj (f : Comodule.Hom R H V W) (a : ℤ) (v : V) :
+    f (l.cocharacterWeightProj V a v) = l.cocharacterWeightProj W a (f v) := by
+  rw [l.cocharacterWeightProj_def, l.cocharacterWeightProj_def, f.map_convolutionAction]
+
+/-- A comodule morphism sends vectors of weight `a` to vectors of weight `a`. -/
+theorem map_mem_cocharacterWeightSpace (f : Comodule.Hom R H V W) {a : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V a) : f v ∈ l.cocharacterWeightSpace W a := by
+  rw [cocharacterWeightSpace_def] at hv ⊢
+  exact map_mem_weightSpace _ f hv
+
+/-- A comodule morphism sends each step of the filtration into the step at the same cutoff. -/
+theorem map_mem_weightFiltration (f : Comodule.Hom R H V W) {a : ℤ} {v : V}
+    (hv : v ∈ l.weightFiltration V a) : f v ∈ l.weightFiltration W a := by
+  refine l.mem_weightFiltration_iff.mpr fun i hi ↦ ?_
+  rw [← l.map_cocharacterWeightProj, l.mem_weightFiltration_iff.mp hv i hi, map_zero]
+
+/-- The linear map `Fᵃ V → Fᵃ W` induced by a comodule morphism `V → W`. -/
+noncomputable def weightFiltrationMap (f : Comodule.Hom R H V W) (a : ℤ) :
+    l.weightFiltration V a →ₗ[R] l.weightFiltration W a :=
+  f.toLinearMap.restrict fun _ ↦ l.map_mem_weightFiltration f
+
+/-- The induced map on a filtration step is the restriction of the underlying linear map. -/
+theorem weightFiltrationMap_def (f : Comodule.Hom R H V W) (a : ℤ) :
+    l.weightFiltrationMap f a =
+      f.toLinearMap.restrict fun _ ↦ l.map_mem_weightFiltration f :=
+  (rfl)
+
+/-- The induced map on a filtration step agrees with the original morphism on vectors. -/
+@[simp]
+theorem coe_weightFiltrationMap_apply (f : Comodule.Hom R H V W) (a : ℤ)
+    (v : l.weightFiltration V a) : (l.weightFiltrationMap f a v : W) = f v :=
+  (rfl)
+
+variable (V) in
+/-- The identity morphism induces the identity on each filtration step. -/
+-- This is not a `simp` lemma, for the reason given at `TauCeti.Comodule.Hom.baseChange_id`.
+theorem weightFiltrationMap_id (a : ℤ) :
+    l.weightFiltrationMap (Comodule.Hom.id R H V) a = LinearMap.id := by
+  ext v
+  rw [coe_weightFiltrationMap_apply, Comodule.Hom.id_apply, LinearMap.id_apply]
+
+/-- The map induced by a composite is the composite of the induced maps. -/
+@[simp]
+theorem weightFiltrationMap_comp (g : Comodule.Hom R H W X) (f : Comodule.Hom R H V W) (a : ℤ) :
+    l.weightFiltrationMap (g.comp f) a =
+      l.weightFiltrationMap g a ∘ₗ l.weightFiltrationMap f a := by
+  simp only [weightFiltrationMap_def, Comodule.Hom.comp_toLinearMap]
+  exact LinearMap.restrict_comp _ _
+
+/-- An injective comodule morphism is injective on each filtration step. -/
+theorem weightFiltrationMap_injective {f : Comodule.Hom R H V W} (hf : Function.Injective f)
+    (a : ℤ) : Function.Injective (l.weightFiltrationMap f a) := by
+  rw [weightFiltrationMap_def]
+  exact LinearMap.injective_restrict hf _
+
+end Map
 
 end BialgHom

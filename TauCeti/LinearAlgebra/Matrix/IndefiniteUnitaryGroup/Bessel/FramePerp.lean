@@ -141,11 +141,8 @@ theorem det_besselFramePairGram {N : K} (hN : star N = N)
   have hZ (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
       Fᴴ * splitGram ϱ (middleGram N) * (g * F) = frameGram (middleGram N) g := by
     dsimp only [F]
-    rw [← Matrix.mul_assoc, Matrix.mul_assoc besselFrameMatrixᴴ, besselFrameMatrix,
-      conjTranspose_submatrix, conjTranspose_one, one_submatrix_mul, mul_submatrix_one]
-    simp only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
-    ext a b
-    simp only [submatrix_apply, id_eq, frameGram_apply]
+    rw [besselFrameMatrix_eq_submatrix]
+    exact frameColumns_gram (middleGram N) g
   have hF : Fᴴ * splitGram ϱ (middleGram N) * F = single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
     simpa only [Matrix.one_mul, frameGram_one, middleGram_inr_inr] using hZ 1
   rw [besselFramePairGram_def, besselFramePairMatrix_def,
