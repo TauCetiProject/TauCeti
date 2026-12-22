@@ -41,6 +41,12 @@ Adapted and generalized from `New.HasHeckePolyAt.rightRegular_ofSplitPlace_scala
 `grh/src/Lib/GaloisRep/Main/AttachedRepresentations.lean` of https://github.com/lsernau/grh-lean
 (commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC), from functions on `U(1)` to
 arbitrary representations over a commutative ring, with the statement in every rank added.
+The Hecke operators from the Hecke polynomial
+(`Representation.splitHeckeOperator_apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem`) are
+adapted from `New.heckeSplit_mem_of_heckePolyOp` in `src/Lib/Weil/Unramified/SplitHecke.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from grh-lean), there for complex representations.
 -/
 
 public section
