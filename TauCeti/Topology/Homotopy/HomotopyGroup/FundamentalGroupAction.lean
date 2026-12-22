@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
 public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
+import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 
 /-!
 # The action of the fundamental group on the higher homotopy groups
@@ -254,13 +255,9 @@ theorem pi1MulEquivFundamentalGroup_homotopyGroupTransport (p : Path x x') (a : 
         (HomotopyGroup.pi1MulEquivFundamentalGroup a) := by
   induction a using Quotient.inductionOn with
   | h f =>
-    -- Mathlib defines `pi1MulEquivFundamentalGroup` as a `Quotient.congr` along
-    -- `genLoopEquivOfUnique` and supplies no lemma computing it on a class, so isolate that one
-    -- definitional step here; `FundamentalGroup.fromPath` is an `abbrev` for `End.of` on
-    -- `Path.Homotopic.Quotient`, so no other unfolding is involved.
-    have hmk {z : X} (g : Ω^ (Fin 1) X z) : HomotopyGroup.pi1MulEquivFundamentalGroup ⟦g⟧ =
-        FundamentalGroup.fromPath (.mk (_root_.genLoopEquivOfUnique (Fin 1) g)) := rfl
-    rw [homotopyGroupTransport_mk, hmk, hmk, FundamentalGroup.fundamentalGroupMulEquivOfPath_apply,
+    rw [homotopyGroupTransport_mk, HomotopyGroup.pi1MulEquivFundamentalGroup_mk,
+      HomotopyGroup.pi1MulEquivFundamentalGroup_mk,
+      FundamentalGroup.fundamentalGroupMulEquivOfPath_apply,
       ← Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.eq.2
         (genLoopEquivOfUnique_trans_homotopic_transport p f), Path.Homotopic.Quotient.mk_trans,
       ← Path.Homotopic.Quotient.trans_assoc, Path.Homotopic.Quotient.symm_trans,

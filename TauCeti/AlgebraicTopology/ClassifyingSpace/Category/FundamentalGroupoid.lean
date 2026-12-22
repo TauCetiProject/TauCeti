@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
-public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.EdgeLoop
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Edge.Loop
 public import TauCeti.Geometry.Convex.ConvexSpace.PrefixSum
 public import TauCeti.Order.Fin.Basic
 
@@ -36,21 +36,24 @@ parallel arrow `b`.
 
 ## The covering space behind the lift
 
-The functor `F` is the monodromy of a covering space with group `G`. Its total space is the space
-of functions `(0, 1] → G`, with the distance of two functions given by the Lebesgue measure of the
-set on which they differ. Left multiplication by `g ≠ 1` moves every function by distance `1`, so
-the quotient map to the space of orbits is a covering map. A point of the `n`-simplex with weights
-`w₀, …, wₙ` cuts `(0, 1]` into consecutive intervals of lengths `w₀, …, wₙ`, and so sends a
-sequence `a₀, …, aₙ` in `G` to a step function. For a string of arrows `c₀ ⟶ ⋯ ⟶ cₙ` take for `aᵢ`
-the inverse of the value of `F` on `c₀ ⟶ cᵢ`. Passing to a face or a degeneracy multiplies the
-sequence on the left by an element of `G`, so these maps glue to a map from `BC` to the space of
-orbits.
+The functor `F` is the monodromy of a covering space with group `G`. Its total space is the space of
+functions `(0, 1] → G`, with the distance of two functions given by the Lebesgue measure of the set
+on which they differ. This is the construction with which Hartman and Mycielski embed a topological
+group in a connected one, for a discrete group `G`. Left multiplication by `g ≠ 1` moves every
+function by distance `1`, so the quotient map to the space of orbits is a covering map. A point of
+the `n`-simplex with weights `w₀, …, wₙ` cuts `(0, 1]` into consecutive intervals of lengths
+`w₀, …, wₙ`, and so sends a sequence `a₀, …, aₙ` in `G` to a step function. For a string of arrows
+`c₀ ⟶ ⋯ ⟶ cₙ` take for `aᵢ` the inverse of the value of `F` on `c₀ ⟶ cᵢ`. Passing to a face or a
+degeneracy multiplies the sequence on the left by an element of `G`, so these maps glue to a map
+from `BC` to the space of orbits.
 
 ## References
 
 * D. Quillen, *Higher algebraic K-theory: I*, Lecture Notes in Math. 341 (1973), §1,
   Proposition 1.
 * C. A. Weibel, *The K-book*, Grad. Stud. Math. 145 (2013), Chapter IV, Section 3.
+* S. Hartman and J. Mycielski, *On the imbedding of topological groups into connected topological
+  groups*, Colloq. Math. 5 (1958), 167--169, for the space of step functions.
 -/
 
 public section
@@ -64,23 +67,12 @@ namespace TauCeti
 
 /-! ### Cutting the interval by a point of a simplex -/
 
-/-- A property of the elements of `Fin m` which passes to smaller elements holds exactly below some
-`k : Fin (m + 1)`. -/
-private theorem exists_forall_lt_iff {m : ℕ} (Q : Fin m → Prop)
-    (hQ : ∀ ⦃i j⦄, i ≤ j → Q j → Q i) :
-    ∃ k : Fin (m + 1), ∀ j : Fin m, Q j ↔ j.val < k.val := by
-  obtain ⟨a, ha⟩ := Fin.isLowerSet_iff_exists_eq_setOf_val_lt.1
-    (show IsLowerSet {j | Q j} from fun _ _ h ↦ hQ h)
-  refine ⟨⟨min a m, by omega⟩, fun j ↦ (Set.ext_iff.1 ha j).trans ?_⟩
-  have := j.isLt
-  simp only [mem_ofPred_eq]
-  omega
-
 /-- For a point `w` of the `n`-simplex and `x ∈ (0, 1]`, there is an index `j` such that `j < k`
 exactly when `x` is at most the sum of the first `k` weights of `w`. -/
 private theorem exists_stepIndex {n : ℕ} (w : StdSimplex ℝ (Fin (n + 1))) (x : Ioc (0 : ℝ) 1) :
-    ∃ j : Fin (n + 1), ∀ k : Fin (n + 2), j.val < k.val ↔ (x : ℝ) ≤ w.prefixSum k := by
-  obtain ⟨k, hk⟩ := exists_forall_lt_iff (fun j : Fin (n + 2) ↦ ¬ (x : ℝ) ≤ w.prefixSum j)
+    ∃ j : Fin (n + 1), ∀ k : Fin (n + 2), j.castSucc < k ↔ (x : ℝ) ≤ w.prefixSum k := by
+  obtain ⟨k, hk⟩ := Fin.exists_forall_iff_val_lt (Q := fun j : Fin (n + 2) ↦
+    ¬ (x : ℝ) ≤ w.prefixSum j)
     fun i j hij h h' ↦ h (h'.trans (w.monotone_prefixSum hij))
   have h0 : 0 < k.val := (hk 0).1 (by simpa using x.property.1)
   have h1 : k.val ≤ n + 1 := by
@@ -88,7 +80,7 @@ private theorem exists_stepIndex {n : ℕ} (w : StdSimplex ℝ (Fin (n + 1))) (x
     exact (hk (Fin.last _)).2 (by simp; omega) (by simpa using x.property.2)
   refine ⟨⟨k.val - 1, by omega⟩, fun j ↦ ?_⟩
   have := hk j
-  simp only
+  simp only [Fin.lt_def, Fin.val_castSucc]
   by_cases hx : (x : ℝ) ≤ w.prefixSum j
   · have : ¬ j.val < k.val := fun h ↦ this.2 h hx
     exact ⟨fun _ ↦ hx, fun _ ↦ by omega⟩
@@ -103,28 +95,22 @@ private noncomputable def stepIndex {n : ℕ} (w : StdSimplex ℝ (Fin (n + 1)))
 
 private theorem stepIndex_lt_iff {n : ℕ} (w : StdSimplex ℝ (Fin (n + 1)))
     (x : Ioc (0 : ℝ) 1) (k : Fin (n + 2)) :
-    (stepIndex w x).val < k.val ↔ (x : ℝ) ≤ w.prefixSum k :=
+    (stepIndex w x).castSucc < k ↔ (x : ℝ) ≤ w.prefixSum k :=
   (exists_stepIndex w x).choose_spec k
-
-private theorem eq_of_forall_lt_iff {n : ℕ} {i j : Fin (n + 1)}
-    (h : ∀ k : Fin (n + 2), i.val < k.val ↔ j.val < k.val) : i = j := by
-  have h₁ := h i.succ
-  have h₂ := h j.succ
-  simp only [Fin.val_succ] at h₁ h₂
-  omega
 
 /-- A monotone map of vertices relabels the intervals. -/
 private theorem stepIndex_map {m n : ℕ} {g : Fin (m + 1) → Fin (n + 1)} (hg : Monotone g)
     (w : StdSimplex ℝ (Fin (m + 1))) (x : Ioc (0 : ℝ) 1) :
     stepIndex (w.map g) x = g (stepIndex w x) := by
-  refine eq_of_forall_lt_iff fun k ↦ ?_
-  obtain ⟨k', hk'⟩ := exists_forall_lt_iff (fun j ↦ (g j).val < k.val)
+  refine Fin.castSucc_injective _ (eq_of_forall_gt_iff fun k ↦ ?_)
+  obtain ⟨k', hk'⟩ := Fin.exists_forall_iff_val_lt (Q := fun j ↦ (g j).val < k.val)
     fun i j hij h ↦ lt_of_le_of_lt (hg hij) h
-  rw [stepIndex_lt_iff, StdSimplex.prefixSum_map_of_lt_iff w k k' hk', ← stepIndex_lt_iff, hk']
+  rw [stepIndex_lt_iff, StdSimplex.prefixSum_map_of_lt_iff w k k' hk', ← stepIndex_lt_iff,
+    Fin.lt_def, Fin.lt_def, Fin.val_castSucc, Fin.val_castSucc, hk']
 
 private theorem stepIndex_single {n : ℕ} (i : Fin (n + 1)) (x : Ioc (0 : ℝ) 1) :
     stepIndex (StdSimplex.single i) x = i := by
-  refine eq_of_forall_lt_iff fun k ↦ ?_
+  refine Fin.castSucc_injective _ (eq_of_forall_gt_iff fun k ↦ ?_)
   rw [stepIndex_lt_iff, StdSimplex.prefixSum_single]
   split_ifs with h
   · exact ⟨fun _ ↦ h, fun _ ↦ x.property.2⟩
@@ -177,9 +163,9 @@ private theorem edist_ofSimplex_le {n : ℕ} (a : Fin (n + 1) → G)
     rintro _ ⟨x, hx, rfl⟩
     have hne : stepIndex w x ≠ stepIndex w' x := fun h ↦ hx (congrArg a h)
     obtain ⟨k, hk⟩ : ∃ k : Fin (n + 2),
-        ¬ ((stepIndex w x).val < k.val ↔ (stepIndex w' x).val < k.val) := by
+        ¬ ((stepIndex w x).castSucc < k ↔ (stepIndex w' x).castSucc < k) := by
       by_contra hall
-      exact hne (eq_of_forall_lt_iff (by simpa using hall))
+      exact hne (Fin.castSucc_injective _ (eq_of_forall_gt_iff (by simpa using hall)))
     rw [stepIndex_lt_iff, stepIndex_lt_iff] at hk
     simp only [Finset.mem_univ, iUnion_true, mem_iUnion]
     refine ⟨k, mem_uIoc.2 ?_⟩
@@ -271,12 +257,13 @@ private theorem label_map {m n : ℕ} (θ : ⦋m⦌ ⟶ ⦋n⦌) (σ : (nerve C)
   have h : (nerve.objEquiv σ).map (homOfLE (Fin.zero_le (θ i))) =
       (nerve.objEquiv σ).map (homOfLE (Fin.zero_le (θ 0))) ≫
       (nerve.objEquiv σ).map (homOfLE (θ.toOrderHom.monotone (Fin.zero_le i))) := by
-    rw [← Functor.map_comp]; rfl
+    rw [← Functor.map_comp, homOfLE_comp]
   have h' := (congrArg F.map h).trans (F.map_comp _ _)
   rw [SingleObj.comp_as_mul] at h'
   have hθ : label F ((nerve C).map θ.op σ) i = (show G from F.map ((nerve.objEquiv σ).map
       (homOfLE (θ.toOrderHom.monotone (Fin.zero_le i)))))⁻¹ := by
     rw [label, nerve.objEquiv_map]
+    -- An arrow of a string restricted along `θ` is by definition the arrow between the images.
     rfl
   rw [hθ, label, label, inv_inv, h', mul_inv_rev, mul_inv_cancel_left]
 
@@ -291,6 +278,7 @@ private noncomputable def toOrbits :
     fun m n θ σ w ↦ by
       refine (StepFunction.isQuotientCoveringMap_proj.apply_eq_iff_mem_orbit).2
         ⟨(label F σ (θ 0))⁻¹, ?_⟩
+      -- Membership in the orbit is an equation `g • f = f'`; evaluate the two continuous maps.
       change (label F σ (θ 0))⁻¹ • StepFunction.ofSimplex (label F σ) (w.map θ) = _
       refine (congrArg _ (StepFunction.ofSimplex_map θ.toOrderHom.monotone _ w)).trans ?_
       rw [StepFunction.smul_ofSimplex]
@@ -327,10 +315,11 @@ private theorem monodromy_edge {X Y : C} (f : X ⟶ Y) :
   · refine Eq.symm ((congrArg (toOrbits F) ?_).trans (toOrbits_toTopObjMk F σ _))
     rw [edge_eq_toTopPath]
     exact (nerve.edgeMk f).toTopPath_apply t
-  · change StepFunction.ofSimplex (label F σ) (StdSimplex.homeomorphI.symm 0) = StepFunction.one
-    rw [StdSimplex.homeomorphI_symm_zero, StepFunction.ofSimplex_single, label_zero, one_smul]
-  · change StepFunction.ofSimplex (label F σ) (StdSimplex.homeomorphI.symm 1) = _
-    rw [StdSimplex.homeomorphI_symm_one, StepFunction.ofSimplex_single, label, nerve.objEquiv_eq]
+  · rw [ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.coe_mk,
+      StdSimplex.homeomorphI_symm_zero, StepFunction.ofSimplex_single, label_zero, one_smul]
+  · rw [ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.coe_mk,
+      StdSimplex.homeomorphI_symm_one, StepFunction.ofSimplex_single, label, nerve.objEquiv_eq]
+    -- The arrow from vertex `0` to vertex `1` of the edge of `f` is `f` by definition.
     rfl
 
 open Classical in
@@ -371,8 +360,7 @@ private theorem deck_trans {p q r : classifyingSpace C} (γ : Path.Homotopic.Quo
       hp.toPermFiber _ (deck F γ) (lift F q) := Subtype.ext ((deck_eq_iff F γ _).1 rfl)
   have hmap : (γ.trans δ).map (toOrbits F) = (γ.map (toOrbits F)).trans (δ.map (toOrbits F)) :=
     (FundamentalGroupoid.map (toOrbits F)).map_comp (X := ⟨p⟩) (Y := ⟨q⟩) (Z := ⟨r⟩) γ δ
-  rw [hmap, IsCoveringMap.monodromy_trans_apply, hγ, h]
-  rfl
+  rw [hmap, IsCoveringMap.monodromy_trans_apply, hγ, h, hp.toPermFiber_apply_apply_coe]
 
 /-! ### The functor on the fundamental groupoid -/
 
@@ -489,8 +477,8 @@ theorem mapOfEq_map_comp_inv {D : Type u} [Category.{v} D] (F : C ⥤ D) {X Y : 
   have key : (((edge a).trans (edge b).symm).map F.classifyingSpaceMap.hom.continuous).cast
       (F.classifyingSpaceMap_vertex X).symm (F.classifyingSpaceMap_vertex X).symm =
         (edge (F.map a)).trans (edge (F.map b)).symm := by
-    rw [Path.map_trans, ← Path.map_symm, map_edge, map_edge]
-    rfl
+    rw [Path.map_trans, ← Path.map_symm, map_edge, map_edge, ← Path.cast_symm, ← Path.cast_trans]
+    exact Path.ext (by rw [Path.cast_coe, Path.cast_coe])
   exact (FundamentalGroup.mapOfEq_apply _ _ _).trans
     (congrArg (fun γ ↦ FundamentalGroup.fromPath (.mk γ)) key)
 

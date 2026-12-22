@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.EilenbergMacLane
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.MapsToAspherical
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Desc
-public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Edge
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Edge.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Existence
 public import TauCeti.Geometry.Convex.ConvexSpace.LocallyPathConnectedSpaceStdSimplex
 
@@ -116,6 +116,7 @@ theorem exists_continuousMap_lift_of_edge (hp : IsCoveringMap p) (f : C(|X|, B))
     · refine (h₀ _).trans (Eq.trans ?_ (congrArg (φ x) (StdSimplex.map_single ..)).symm)
       rw [lift_single_eq hp f hℓ hedge x (h₀ x) (hφ x), ← ConcreteCategory.comp_apply,
         ← X.map_comp, ← op_comp, SimplexCategory.const_comp]
+      -- `θ` evaluated at `0`, as a morphism and as the underlying monotone map.
       rfl
   refine ⟨toTopDesc φ fun m n θ x w ↦ DFunLike.congr_fun (hcompat θ x) w, funext fun q ↦ ?_,
     fun v ↦ ?_⟩
@@ -123,53 +124,11 @@ theorem exists_continuousMap_lift_of_edge (hp : IsCoveringMap p) (f : C(|X|, B))
     simp [hφ]
   · rw [toTopPoint_eq_toTopObjMk v (.single 0), toTopDesc_toTopObjMk, h₀]
     congr 1
-    rw [Subsingleton.elim (SimplexCategory.const ⦋0⦌ ⦋0⦌ 0) (𝟙 _), op_id, X.map_id]
-    rfl
+    rw [Subsingleton.elim (SimplexCategory.const ⦋0⦌ ⦋0⦌ 0) (𝟙 _), op_id, X.map_id, types_id_apply]
 
 end Lift
 
 /-! ### Generation by edge loops -/
-
-/-- Two path classes with the same endpoint define the same point of the cover belonging to a
-subgroup `H` exactly when the loop along one and back along the other is in `H`. -/
-private theorem mk_trans_eq_mk_iff {B : Type w} [TopologicalSpace B] {b x y : B}
-    (H : Subgroup (FundamentalGroup B b)) (p : _root_.Path.Homotopic.Quotient b x)
-    (q : _root_.Path.Homotopic.Quotient x y) (r : _root_.Path.Homotopic.Quotient b y) :
-    (Quotient.mk'' (TauCeti.UniversalCover.mk y (p.trans q)) :
-        TauCeti.UniversalCover.SubgroupQuotient b H) =
-      Quotient.mk'' (TauCeti.UniversalCover.mk y r) ↔
-    fromPath (p.trans (q.trans r.symm)) ∈ H := by
-  rw [← TauCeti.UniversalCover.subgroupQuotientMap_apply,
-    ← TauCeti.UniversalCover.subgroupQuotientMap_apply,
-    TauCeti.UniversalCover.subgroupQuotientMap_eq_iff]
-  constructor
-  · rintro ⟨g, hg⟩
-    have hg' : g.val⁻¹.toPath.trans r = p.trans q :=
-      eq_of_heq ((TauCeti.UniversalCover.mk.injEq _ _ _ _).mp hg).2
-    rw [← Path.Homotopic.Quotient.trans_assoc, ← hg', Path.Homotopic.Quotient.trans_assoc,
-      Path.Homotopic.Quotient.trans_symm, Path.Homotopic.Quotient.trans_refl]
-    exact H.inv_mem g.property
-  · refine fun h ↦ ⟨⟨_, H.inv_mem h⟩, ?_⟩
-    change (fromPath (p.trans (q.trans r.symm)))⁻¹ • TauCeti.UniversalCover.mk y r = _
-    rw [TauCeti.UniversalCover.inv_smul_mk, ← Path.Homotopic.Quotient.trans_assoc,
-      Path.Homotopic.Quotient.trans_assoc, Path.Homotopic.Quotient.symm_trans,
-      Path.Homotopic.Quotient.trans_refl]
-
-/-- The homomorphism induced by a pointed map on the class of a loop written as `p · q · r⁻¹`. -/
-private theorem mapOfEq_fromPath_trans_symm {A : Type w} {B : Type w'} [TopologicalSpace A]
-    [TopologicalSpace B] (f : C(A, B)) {a a₁ a₂ : A} {b : B} (hf : f a = b)
-    (p : _root_.Path.Homotopic.Quotient a a₁) (q : _root_.Path.Homotopic.Quotient a₁ a₂)
-    (r : _root_.Path.Homotopic.Quotient a a₂) :
-    mapOfEq f hf (fromPath (p.trans (q.trans r.symm))) =
-      fromPath (((p.map f).cast hf.symm rfl).trans
-        ((q.map f).trans ((r.map f).cast hf.symm rfl).symm)) := by
-  subst hf
-  induction p, q using Path.Homotopic.Quotient.ind₂ with | mk p q => ?_
-  induction r using Path.Homotopic.Quotient.ind with | mk r => ?_
-  rw [mapOfEq_apply]
-  simp only [Path.Homotopic.Quotient.cast_rfl_rfl, ← Path.Homotopic.Quotient.mk_trans,
-    ← Path.Homotopic.Quotient.mk_symm, ← Path.Homotopic.Quotient.mk_map, Path.map_trans,
-    Path.map_symm]
 
 variable {x₀ : X _⦋0⦌}
 
@@ -180,10 +139,9 @@ theorem subgroup_eq_top_of_edge_mem (γ : ∀ x : X _⦋0⦌, _root_.Path (toTop
     (H : Subgroup (FundamentalGroup |X| (toTopPoint x₀)))
     (hH : ∀ ⦃x y : X _⦋0⦌⦄ (e : X.Edge x y),
       fromPath (.mk ((γ x).trans (e.toTopPath.trans (γ y).symm))) ∈ H) : H = ⊤ := by
-  have : PathConnectedSpace |X| := ⟨⟨toTopPoint x₀⟩, fun p q ↦ by
-    obtain ⟨x, hx⟩ := exists_joined_toTopPoint p
-    obtain ⟨y, hy⟩ := exists_joined_toTopPoint q
-    exact hx.symm.trans ((Joined.symm ⟨γ x⟩).trans (Joined.trans ⟨γ y⟩ hy))⟩
+  have hj (p : |X|) : Joined (toTopPoint x₀) p :=
+    (exists_joined_toTopPoint p).elim fun x hx ↦ Joined.trans ⟨γ x⟩ hx
+  have : PathConnectedSpace |X| := ⟨⟨toTopPoint x₀⟩, fun p q ↦ (hj p).symm.trans (hj q)⟩
   have := cwType_toTop X
   -- A map `f` to a `K(π₁, 1)` which is an isomorphism `φ` on fundamental groups.
   let π := FundamentalGroup |X| (toTopPoint x₀)
@@ -203,15 +161,17 @@ theorem subgroup_eq_top_of_edge_mem (γ : ∀ x : X _⦋0⦌, _root_.Path (toTop
   -- Since `H` contains the edge loops, `f` lifts to this covering.
   obtain ⟨F, hpF, hF⟩ := exists_continuousMap_lift_of_edge hp f
     (fun x ↦ Quotient.mk'' (.mk _ (c x))) hℓ fun x y e ↦ by
-      rw [TauCeti.UniversalCover.monodromy_subgroupQuotientProj_mk, mk_trans_eq_mk_iff]
+      rw [TauCeti.UniversalCover.monodromy_subgroupQuotientProj_mk,
+        TauCeti.UniversalCover.SubgroupQuotient.mk_eq_mk_iff, Path.Homotopic.Quotient.trans_assoc]
       have h := (hH' _).2 (hH e)
       rwa [Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_trans,
         Path.Homotopic.Quotient.mk_symm, mapOfEq_fromPath_trans_symm] at h
   -- So the monodromy of a loop fixes the point over `x₀`, and the loop is in `H` up to conjugation.
+  let q := Path.Homotopic.Quotient.mk (γ x₀)
   have key (δ : Path.Homotopic.Quotient (toTopPoint x₀) (toTopPoint x₀)) :
-      fromPath ((Path.Homotopic.Quotient.mk (γ x₀)).trans
-        (δ.trans (Path.Homotopic.Quotient.mk (γ x₀)).symm)) ∈ H := by
-    rw [← hH', mapOfEq_fromPath_trans_symm, ← mk_trans_eq_mk_iff,
+      fromPath (q.trans (δ.trans q.symm)) ∈ H := by
+    rw [← hH', mapOfEq_fromPath_trans_symm, ← Path.Homotopic.Quotient.trans_assoc,
+      ← TauCeti.UniversalCover.SubgroupQuotient.mk_eq_mk_iff,
       ← TauCeti.UniversalCover.monodromy_subgroupQuotientProj_mk]
     induction δ using Path.Homotopic.Quotient.ind with | mk δ => ?_
     have hδ := hp.monodromy_eq_apply_one (γ := δ.map f.continuous) (e := ⟨_, hℓ x₀⟩)
@@ -220,8 +180,7 @@ theorem subgroup_eq_top_of_edge_mem (γ : ∀ x : X _⦋0⦌, _root_.Path (toTop
     rw [← Path.Homotopic.Quotient.mk_map]
     exact hδ.trans ((congrArg F δ.target).trans (hF x₀))
   refine (Subgroup.eq_top_iff' H).2 fun g ↦ ?_
-  have h := key ((Path.Homotopic.Quotient.mk (γ x₀)).symm.trans
-    (g.toPath.trans (Path.Homotopic.Quotient.mk (γ x₀))))
+  have h := key (q.symm.trans (g.toPath.trans q))
   rwa [Path.Homotopic.Quotient.trans_assoc, Path.Homotopic.Quotient.trans_assoc,
     Path.Homotopic.Quotient.trans_symm, Path.Homotopic.Quotient.trans_refl,
     ← Path.Homotopic.Quotient.trans_assoc, Path.Homotopic.Quotient.trans_symm,

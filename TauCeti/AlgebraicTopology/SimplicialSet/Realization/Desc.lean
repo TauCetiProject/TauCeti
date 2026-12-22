@@ -23,7 +23,6 @@ for a space `T` in an arbitrary universe.
 ## Main results
 
 * `SSet.toTopDesc_toTopObjMk`: its value at the point of a simplex.
-* `SSet.toTop_continuousMap_ext`: maps out of `|X|` are determined on the points of simplices.
 -/
 
 public section
@@ -75,15 +74,9 @@ theorem toTopDesc_toTopObjMk (φ : ∀ ⦃n : ℕ⦄, X _⦋n⦌ → C(StdSimple
   simp only [toTopDesc, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
     toTopUliftHomeomorph_toTopObjMk]
   refine (congrArg ULift.down key).trans ?_
+  -- The singular simplex `descSingular φ h x` is defined as `ULift.up ∘ φ x.down`, carried through
+  -- `TopCat.toSSetObjEquiv`; unfold that definition at the point `w`.
   change φ (X.uliftFunctorObjEquiv.{w} (op ⦋n⦌) x).down w = φ x w
   rw [uliftFunctorObjEquiv_down]
-
-/-- Two continuous maps out of `|X|` agree once they agree on the points of all simplices. -/
-theorem toTop_continuousMap_ext {f g : C(|X|, T)}
-    (h : ∀ (n : ℕ) (x : X _⦋n⦌) (w : StdSimplex ℝ (Fin (n + 1))),
-      f (toTopObjMk x w) = g (toTopObjMk x w)) : f = g :=
-  ContinuousMap.ext fun p ↦ by
-    obtain ⟨n, x, w, rfl⟩ := exists_toTopObjMk p
-    exact h n x w
 
 end SSet
