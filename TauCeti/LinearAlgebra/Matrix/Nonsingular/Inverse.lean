@@ -21,6 +21,9 @@ matrix, provided `f` is a local homomorphism (`Matrix.map_nonsing_inv`). The inv
 commute with every ring homomorphism (`RingHom.map_det`, `RingHom.map_adjugate`), and a local
 homomorphism commutes with `Ring.inverse` (`map_ringInverse`). For the same reason a local
 homomorphism preserves and reflects invertibility of square matrices (`Matrix.isUnit_map_iff`).
+The determinant version is `Matrix.isUnit_det_map_iff`. For an endomorphism `f`,
+`Matrix.map_nonsing_inv_mul_eq_of_map_mul_eq` transforms `f(H) A = B H` into
+`f(H⁻¹) B = A H⁻¹`, including the case where the nonsingular inverse is zero.
 
 Locality is needed: `ℤ →+* ℚ` is not local, and the `1 × 1` matrix `2` over `ℤ` has inverse `0`,
 while its image in `ℚ` has inverse `1 / 2`. Every ring homomorphism from a field to a nontrivial
@@ -88,14 +91,36 @@ theorem map_nonsing_inv (f : F) [IsLocalHom f] (A : Matrix n n R) :
   ext i j
   simp
 
+/-- The determinant of the entrywise image under a local ring homomorphism is a unit
+if and only if the original determinant is a unit. -/
+@[simp]
+theorem isUnit_det_map_iff (f : F) [IsLocalHom f] (A : Matrix n n R) :
+    IsUnit (A.map f).det ↔ IsUnit A.det := by
+  have hdet : f A.det = (A.map f).det := RingHom.map_det (f : R →+* S) A
+  rw [← hdet, _root_.isUnit_map_iff]
+
 /-- A local ring homomorphism applied entrywise preserves and reflects invertibility of a square
 matrix. Every ring homomorphism from a field to a nontrivial ring is local, so this covers the
 casts `ℚ → ℝ` and `ℝ → ℂ`. -/
 @[simp]
 theorem isUnit_map_iff (f : F) [IsLocalHom f] (A : Matrix n n R) :
     IsUnit (A.map f) ↔ IsUnit A := by
-  have hdet : f A.det = (A.map f).det := RingHom.map_det (f : R →+* S) A
-  rw [isUnit_iff_isUnit_det, isUnit_iff_isUnit_det, ← hdet, _root_.isUnit_map_iff]
+  rw [isUnit_iff_isUnit_det, isUnit_iff_isUnit_det, isUnit_det_map_iff]
+
+/-- In a twisted intertwining equation `H.map f * A = B * H`, replacing `H` by its nonsingular
+inverse interchanges the two coefficient matrices (handling singular `H` via `H⁻¹ = 0`). -/
+theorem map_nonsing_inv_mul_eq_of_map_mul_eq {G : Type*} [FunLike G R R] [RingHomClass G R R]
+    (f : G) {A B H : Matrix n n R} (h : H.map f * A = B * H) :
+    H⁻¹.map f * B = A * H⁻¹ := by
+  by_cases hH : IsUnit H.det
+  · have hleft : H⁻¹.map f * H.map f = 1 := by
+      rw [← Matrix.map_mul, nonsing_inv_mul H hH, Matrix.map_one _ (map_zero f) (map_one f)]
+    calc
+      H⁻¹.map f * B = H⁻¹.map f * (B * H) * H⁻¹ := by
+        rw [Matrix.mul_assoc, Matrix.mul_nonsing_inv_cancel_right _ _ hH]
+      _ = A * H⁻¹ := by rw [← h, ← Matrix.mul_assoc, hleft, Matrix.one_mul]
+  · rw [nonsing_inv_apply_not_isUnit H hH, Matrix.map_zero _ (map_zero f),
+      Matrix.zero_mul, Matrix.mul_zero]
 
 omit [FunLike F R S] [RingHomClass F R S] in
 /-- A local ring homomorphism stays local when applied entrywise to square matrices
@@ -283,6 +308,16 @@ theorem smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul {P Q N : Matrix n 
   rw [← mulVec_mulVec, hNv, mulVec_smul, smul_comm, ← mulVec_smul, ← hQv,
     nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det Q).1 hQ)]
 
+/-- A common denominator for the difference between a matrix quotient and a scalar
+multiple of the identity over a field. -/
+theorem inv_smul_smul_mul_adjugate_sub_smul_one {K : Type*} [Field K]
+    (p dp : K) (P dP : Matrix n n K)
+    (hp : p ≠ 0) (hP : P.det ≠ 0) :
+    (p * P.det)⁻¹ • (p • (dP * P.adjugate) - (dp * P.det) • 1) =
+      dP * P⁻¹ - (dp / p) • 1 := by
+  rw [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.mul_smul, smul_sub, smul_smul, smul_smul]
+  congr 1 <;> congr 1 <;> field_simp
+
 end Matrix
 
 namespace LinearMap
@@ -339,6 +374,19 @@ theorem Matrix.abs_inv_sub_inv_apply_le {A B : Matrix ι ι R} {L d : R}
 
 end InverseBound
 
+/-- Composing a rectangular intertwiner with the inverse of an invertible intertwiner
+gives an intertwiner between their sources. -/
+public theorem Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul {m n l k R : Type*}
+    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Fintype l] [CommRing R]
+    {F : Matrix m m R} {F' : Matrix n n R} {A B : Matrix n m R}
+    {G : Matrix m k R} {G' : Matrix n l R} {C : Matrix l k R}
+    (hf : F' * B = A * F) (hg : G' * C = A * G) (hF : IsUnit F.det) (hF' : IsUnit F'.det) :
+    (F'⁻¹ * G') * C = B * (F⁻¹ * G) := by
+  have hinv := congrArg (fun M ↦ F'⁻¹ * M * F⁻¹) hf
+  rw [Matrix.nonsing_inv_mul_cancel_left _ _ hF', Matrix.mul_assoc _ (A * F),
+    Matrix.mul_nonsing_inv_cancel_right _ _ hF] at hinv
+  rw [Matrix.mul_assoc, hg, ← Matrix.mul_assoc, ← hinv, Matrix.mul_assoc]
+
 /-- If `G` is invertible, `S' * S = 1`, and both `G` and `A` are preserved under
 `M ↦ P * M * S'`, then `G⁻¹ * A` commutes with `S`. -/
 theorem Matrix.commute_inv_mul_of_mul_mul_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
@@ -351,11 +399,4 @@ theorem Matrix.commute_inv_mul_of_mul_mul_eq {ι R : Type*} [Fintype ι] [Decida
   have hA_comm : P * A = A * S := by
     calc P * A = (P * A * S') * S := by rw [Matrix.mul_assoc, hS, Matrix.mul_one]
       _ = A * S := by rw [hA_inv]
-  have hmul : G * (S * (G⁻¹ * A)) = G * ((G⁻¹ * A) * S) := by
-    calc G * (S * (G⁻¹ * A)) = (P * G) * (G⁻¹ * A) := by rw [← Matrix.mul_assoc, hG_comm]
-      _ = P * A := by simp only [Matrix.mul_assoc, ← Matrix.mul_assoc G,
-            Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
-      _ = (G * G⁻¹) * A * S := by rw [hA_comm, Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
-      _ = G * ((G⁻¹ * A) * S) := by simp only [Matrix.mul_assoc]
-  simpa only [← Matrix.mul_assoc, Matrix.nonsing_inv_mul G hG, Matrix.one_mul] using
-    (congrArg (G⁻¹ * ·) hmul).symm
+  exact Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul hG_comm.symm hA_comm.symm hG hG

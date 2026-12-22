@@ -35,7 +35,8 @@ particular, a single subsequence makes countably many sequences converge at once
 subsequence of each of them has a convergent further subsequence
 (`TauCeti.extraction_forall_exists_tendsto`). This is the compactness step of the Arzelà–Ascoli
 theorem. For finitely many properties of extractions, each preserved by further
-extraction, the same holds one property at a time (`TauCeti.extraction_forall_mem_finset`).
+extraction, the same holds one property at a time (`TauCeti.extraction_forall_mem_finset`,
+and `TauCeti.extraction_forall_of_finite` for properties indexed by a finite type).
 
 Finally, a sequence converges along `atTop` exactly when it does so along real (or other floor
 semiring) cutoffs `x ↦ u ⌊x⌋₊` (`TauCeti.tendsto_comp_natFloor_iff`). This compares limits of
@@ -206,6 +207,18 @@ theorem extraction_forall_mem_finset {ι : Type*} {s : Finset ι} {P : ι → (�
     obtain ⟨ψ', hψ', ha⟩ := h a (Finset.mem_insert_self a s) ψ hψ
     exact ⟨ψ ∘ ψ', hψ.comp hψ', (Finset.forall_mem_insert _ _ _).2
       ⟨ha, fun i hi ↦ hP i (Finset.mem_insert_of_mem hi) ψ ψ' hψ' (hs i hi)⟩⟩
+
+/-- **Common extraction for properties indexed by a finite type.** Let `P i` be properties of
+extractions `ψ : ℕ → ℕ`, for `i` in a finite type `ι`, each preserved by passing to a further
+extraction. If every extraction has, for each `i`, a further extraction with property `P i`, then
+a single extraction has every property `P i`. -/
+theorem extraction_forall_of_finite {ι : Type*} [Finite ι] {P : ι → (ℕ → ℕ) → Prop}
+    (h : ∀ i (ψ : ℕ → ℕ), StrictMono ψ → ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ P i (ψ ∘ ψ'))
+    (hP : ∀ i (ψ ψ' : ℕ → ℕ), StrictMono ψ' → P i ψ → P i (ψ ∘ ψ')) :
+    ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∀ i, P i ψ :=
+  have := Fintype.ofFinite ι
+  (extraction_forall_mem_finset (s := Finset.univ) (fun i _ ↦ h i) fun i _ ↦ hP i).imp
+    fun _ h ↦ ⟨h.1, fun i ↦ h.2 i (Finset.mem_univ i)⟩
 
 /-- A sequence `u` converges along `atTop` if and only if its values `u ⌊x⌋₊` at the natural
 floors of `x` converge as `x → ∞` in a floor semiring such as `ℝ`. -/

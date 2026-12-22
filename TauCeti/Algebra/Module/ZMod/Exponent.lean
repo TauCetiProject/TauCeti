@@ -20,7 +20,14 @@ that some other construction supplied. The additive form is the same statement, 
 `AddMonoid.exponent_additive`.
 
 In the other direction, the multiplicative copy of a `ZMod n`-module has exponent dividing `n`:
-the `n`-th power of each of its elements is trivial.
+the `n`-th power of each of its elements is trivial. Conversely, `Additive.zmodModule` is
+`AddCommGroup.zmodModule` for the additive copy of a commutative group written multiplicatively:
+it builds the module structure from the hypothesis `x ^ n = 1`.
+
+## Main definitions
+
+* `Additive.zmodModule`: the `ZMod n`-module structure on the additive copy of a commutative group
+  in which `x ^ n = 1` for all `x`.
 
 ## Main results
 
@@ -31,6 +38,14 @@ the `n`-th power of each of its elements is trivial.
 -/
 
 public section
+
+/-- The `ZMod n`-module structure on the additive copy `Additive G` of a commutative group `G` in
+which `x ^ n = 1` for all `x`. It is `AddCommGroup.zmodModule` for `Additive G`; for `n = 0` there
+is no condition, and it is the structure of `ℤ`-module.
+See note [reducible non-instances]. -/
+abbrev Additive.zmodModule {n : ℕ} {G : Type*} [CommGroup G] (h : ∀ x : G, x ^ n = 1) :
+    Module (ZMod n) (Additive G) :=
+  AddCommGroup.zmodModule fun x ↦ by rw [← ofMul_toMul x, ← ofMul_pow, h, ofMul_one]
 
 namespace TauCeti
 

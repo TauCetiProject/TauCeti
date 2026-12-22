@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.RamificationInertia.SeparableDegree
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.NumberTheory.RamificationInertia.DoubleCoset.Invariant.Basic
 import TauCeti.NumberTheory.RamificationInertia.Galois
+import TauCeti.RingTheory.IsGaloisGroup.FractionRing
 
 /-!
 # Hilbert theory over arbitrary residue fields
@@ -25,10 +26,10 @@ groups of a prime `P` of `B`.
   When the residue extension is separable, `[L : E] = e`.
 
 Now let `K`, `D` and `L` be the fraction fields of `A`, `𝓞D` and `B` respectively, with `L/K`
-Galois and compatible actions on `B` and `L`. Suppose `A` and `𝓞D` are integrally closed and `B`
-is finite and flat over both. The contraction of `P` to `𝓞D` has ramification index and residue
-degree one over `A`. Thus all the ramification and residue degree at `P` remain above `𝓞D`,
-including the inseparable part.
+Galois and compatible actions on `B` and `L`. Suppose `B` is finite over `A` and flat over both
+`A` and `𝓞D`. The contraction of `P` to `𝓞D` has ramification index and residue degree one over
+`A`, even when these rings are not integrally closed. Thus all the ramification and residue
+degree at `P` remain above `𝓞D`, including the inseparable part.
 
 ## References
 
@@ -125,7 +126,6 @@ variable (A K L : Type*) {B : Type*} [Field K] [Field L] [Algebra K L] [IsGalois
   (D 𝓞D : Type*) [Field D] [Algebra D L] [IsGaloisGroup (stabilizer Gal(L/K) P) D L]
   [CommRing 𝓞D] [Algebra 𝓞D D] [IsFractionRing 𝓞D D] [Algebra 𝓞D B] [Algebra 𝓞D L]
   [IsScalarTower 𝓞D D L] [IsScalarTower 𝓞D B L] [Algebra A 𝓞D] [IsScalarTower A 𝓞D B]
-  [IsIntegrallyClosed A] [IsIntegrallyClosed 𝓞D]
   [Module.Finite A B] [Module.Flat A B] [Module.Flat 𝓞D B]
 
 include K L D
@@ -140,8 +140,8 @@ private theorem ramificationIdx_and_inertiaDeg_under_eq_one :
   have : IsDomain 𝓞D := .of_faithfulSMul 𝓞D D
   have : IsDomain B := .of_faithfulSMul B L
   have : Module.Finite 𝓞D B := Module.Finite.right A 𝓞D B
-  have := IsGaloisGroup.of_isFractionRing Gal(L/K) A B K L
-  have := IsDecompositionRing.of_isFractionRing Gal(L/K) P 𝓞D L D
+  have := isGaloisGroup_of_isFractionRing_of_faithfullyFlat Gal(L/K) A B K L
+  have := isGaloisGroup_of_isFractionRing_of_faithfullyFlat (stabilizer Gal(L/K) P) 𝓞D B D L
   exact ⟨P.ramificationIdx_under_eq_one_of_stabilizer_le (H := stabilizer Gal(L/K) P) 𝓞D le_rfl,
     P.inertiaDeg_under_eq_one_of_stabilizer_le (H := stabilizer Gal(L/K) P) 𝓞D le_rfl⟩
 

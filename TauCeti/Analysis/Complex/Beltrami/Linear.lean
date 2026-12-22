@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cayley.Smooth
 public import TauCeti.Geometry.Symplectic.Complex.Line
-public import TauCeti.Analysis.Complex.Wirtinger.Basic
+public import TauCeti.Analysis.Complex.Wirtinger.Coefficients
 public import TauCeti.LinearAlgebra.Complex.LinearPart
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
@@ -78,6 +78,19 @@ theorem linearMap_apply (μ z : ℂ) : linearMap μ z = z + μ * conj z := (rfl)
 theorem linearMap_eq_wirtingerPartsCLM (μ : ℂ) : linearMap μ = wirtingerPartsCLM 1 μ := by
   ext z
   simp [mul_comm]
+
+/-- A real-linear map satisfying the scalar Beltrami coefficient equation is a complex
+multiple of the affine Beltrami map. -/
+theorem _root_.ContinuousLinearMap.apply_eq_complexCoeff_mul_beltramiLinearMap
+    (L : ℂ →L[ℝ] ℂ) {a : ℂ}
+    (hL : L.toLinearMap.conjCoeff = a * L.toLinearMap.complexCoeff) (v : ℂ) :
+    L v = L.toLinearMap.complexCoeff * linearMap a v := by
+  calc
+    L v = wirtingerPartsCLM L.toLinearMap.complexCoeff L.toLinearMap.conjCoeff v :=
+      DFunLike.congr_fun (L.toLinearMap.eq_wirtingerPartsCLM) v
+    _ = L.toLinearMap.complexCoeff * linearMap a v := by
+      simp only [wirtingerPartsCLM_apply, linearMap_apply, hL, smul_eq_mul]
+      ring
 
 @[simp]
 theorem linearMap_zero : linearMap 0 = ContinuousLinearMap.id ℝ ℂ := by

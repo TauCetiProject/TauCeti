@@ -120,6 +120,10 @@ variable (σ : F' ≃ₐ[F] F') (P : Place k F')
 by transport along `σ`, viewed as a `k`-algebra isomorphism of `F'` with itself. -/
 theorem smul_eq_map : σ • P = P.map (σ.restrictScalars k) := rfl
 
+/-- A `k`-automorphism acts on places of `F' / k` by transport along itself. -/
+theorem smul_eq_map_self (σ : F' ≃ₐ[k] F') (P : Place k F') : σ • P = P.map σ :=
+  Place.ext (Valuation.ext fun _ ↦ rfl)
+
 /-- **The defining property of the action**: the valuation of `σ • P` is the valuation of `P`
 composed with `σ⁻¹`. -/
 @[simp]
