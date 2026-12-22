@@ -41,6 +41,8 @@ The orientation is glued (`TauCeti.Manifold.Orientation.glue`) from two pieces:
   preserves orientations from the rounded orientation to the product orientation.
 * `TauCeti.eq_roundedOrientation_iff`: this property at the interior points characterizes the
   rounded orientation.
+* `TauCeti.roundedOrientation_neg_left`, `TauCeti.roundedOrientation_neg_right`: reversing
+  either factor reverses the rounded orientation.
 -/
 
 public noncomputable section
@@ -149,8 +151,6 @@ private theorem isOrientationPreservingAt_roundedSquareHomeomorph_symm {w : roun
     obtain ⟨e, he⟩ := hd _ h₀
     exact (isOrientationPreservingAt_or_isOrientationReversingAt _ _ _ _ e he).resolve_left h
 
-/-! ### Exchanging the middle factors -/
-
 variable {p q : ℕ} {k : WithTop ℕ∞} {M N : Type*}
   [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (p + 1)) M]
   [TopologicalSpace N] [ChartedSpace (EuclideanHalfSpace (q + 1)) N]
@@ -169,6 +169,20 @@ def roundedProdOrientation :
     Manifold.Orientation ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (M × N) (Fin (p + q + 1 + 1)) :=
   ((o₁.prod o₂).reindex (finCongr (by omega : p + 1 + (q + 1) = p + q + (1 + 1)))).reindex
     (finCongr (by omega))
+
+/-- Reversing the first factor reverses the product orientation of the rounded product. -/
+@[simp]
+theorem roundedProdOrientation_neg_left :
+    roundedProdOrientation (-o₁) o₂ = -roundedProdOrientation o₁ o₂ := by
+  simp only [roundedProdOrientation, Manifold.Orientation.prod_neg_left,
+    Manifold.Orientation.reindex_neg]
+
+/-- Reversing the second factor reverses the product orientation of the rounded product. -/
+@[simp]
+theorem roundedProdOrientation_neg_right :
+    roundedProdOrientation o₁ (-o₂) = -roundedProdOrientation o₁ o₂ := by
+  simp only [roundedProdOrientation, Manifold.Orientation.prod_neg_right,
+    Manifold.Orientation.reindex_neg]
 
 /-- The orientation of the domain of the corner chart: the product of the boundary orientations
 and of an orientation of the rounded square, with the signs that make the corner chart preserve
@@ -503,6 +517,30 @@ theorem eq_roundedOrientation_iff :
       ⟨ContinuousLinearEquiv.refl ℝ _, mfderiv_id.symm⟩ fun w hw ↦ ?_)
   exact (isOrientationPreservingAt_id_roundedOrientation c d hk o₁ o₂ (hint w hw)).of_comp
     (h w hw) mdifferentiableAt_id
+
+/-- Reversing the first factor reverses the orientation of the rounded product. -/
+theorem roundedOrientation_neg_left :
+    letI := roundedChartedSpace c d
+    haveI := (isManifold_roundedChartedSpace c d).of_le hk
+    roundedOrientation c d hk (-o₁) o₂ = -roundedOrientation c d hk o₁ o₂ := by
+  let _ := roundedChartedSpace c d
+  have := (isManifold_roundedChartedSpace c d).of_le hk
+  refine ((eq_roundedOrientation_iff c d hk (-o₁) o₂ _).2 fun z hz ↦ ?_).symm
+  rw [roundedProdOrientation_neg_left, isOrientationPreservingAt_neg_left,
+    isOrientationReversingAt_neg_right]
+  exact (eq_roundedOrientation_iff c d hk o₁ o₂ _).1 rfl z hz
+
+/-- Reversing the second factor reverses the orientation of the rounded product. -/
+theorem roundedOrientation_neg_right :
+    letI := roundedChartedSpace c d
+    haveI := (isManifold_roundedChartedSpace c d).of_le hk
+    roundedOrientation c d hk o₁ (-o₂) = -roundedOrientation c d hk o₁ o₂ := by
+  let _ := roundedChartedSpace c d
+  have := (isManifold_roundedChartedSpace c d).of_le hk
+  refine ((eq_roundedOrientation_iff c d hk o₁ (-o₂) _).2 fun z hz ↦ ?_).symm
+  rw [roundedProdOrientation_neg_right, isOrientationPreservingAt_neg_left,
+    isOrientationReversingAt_neg_right]
+  exact (eq_roundedOrientation_iff c d hk o₁ o₂ _).1 rfl z hz
 
 end Glue
 

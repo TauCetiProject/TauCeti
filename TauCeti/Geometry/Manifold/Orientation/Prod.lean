@@ -474,8 +474,7 @@ private theorem map_mfderivProdProdProdCommEquiv_orientationAt_prod
         (((oA.prod oB).prod (oS.prod oT)).orientationAt x) =
       (-1 : ℝˣ) ^ (b * s) • (((oA.prod oS).prod (oB.prod oT)).reindex
         (finCongr (by omega))).orientationAt (Equiv.prodProdProdComm A B S T x) := by
-  rw [orientationAt_reindex, orientationAt_prod, orientationAt_prod, orientationAt_prod,
-    orientationAt_prod, orientationAt_prod, orientationAt_prod]
+  simp only [orientationAt_reindex, orientationAt_prod]
   exact _root_.Orientation.map_prodProdProdComm_prod _ _ _ _ _ _ _ _
 
 /-- **Exchanging the middle factors.** If `b * s` is even, the map
