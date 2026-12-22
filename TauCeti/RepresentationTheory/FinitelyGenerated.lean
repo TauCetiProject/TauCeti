@@ -35,6 +35,8 @@ fixing `v_i`.
   representations is finitely generated.
 * `Representation.finite_asModule_ofMulAction`: a permutation representation `A[X]` with finitely
   many `G`-orbits on `X` is finitely generated; in particular so is `A[G ⧸ U]`.
+* `Representation.span_iUnion_range_apply_eq_top`: the translates of a generating set over `A[G]`
+  span the representation over `A`.
 * `Representation.IntertwiningMap.surjective_of_span_eq_top`: an intertwiner is surjective
   if its range contains a generating family of the target.
 * `Representation.IntertwiningMap.directSumToModule_surjective_of_span_eq_top`: intertwining
@@ -53,6 +55,29 @@ namespace Representation
 variable {A G V W : Type*} [CommSemiring A] [Monoid G]
   [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
   {ρ : Representation A G V} {σ : Representation A G W}
+
+/-- **The translates of generators span.** If a set `T` generates `V` over `A[G]`, then the
+translates `ρ g v`, `v ∈ T`, span `V` over `A`. -/
+theorem span_iUnion_range_apply_eq_top (ρ : Representation A G V) {T : Set ρ.asModule}
+    (hT : Submodule.span A[G] T = ⊤) :
+    Submodule.span A (⋃ v ∈ T, Set.range fun g ↦ ρ g (ρ.asModuleEquiv v)) = ⊤ := by
+  -- The span is stable under `G`, so it is a submodule over `A[G]`, and it contains `T`.
+  let W : Subrepresentation ρ :=
+    { toSubmodule := Submodule.span A (⋃ v ∈ T, Set.range fun g ↦ ρ g (ρ.asModuleEquiv v))
+      apply_mem_toSubmodule := fun g w hw ↦ by
+        refine (Submodule.map_span_le (ρ g) _ _).2 (fun x hx ↦ ?_) (Submodule.mem_map_of_mem hw)
+        simp only [Set.mem_iUnion, Set.mem_range] at hx
+        obtain ⟨v, hv, g', rfl⟩ := hx
+        refine Submodule.subset_span (Set.mem_biUnion hv ⟨g * g', ?_⟩)
+        exact LinearMap.congr_fun (map_mul ρ g g') (ρ.asModuleEquiv v) }
+  have hW : W.asSubmodule = ⊤ := top_le_iff.1 <| hT ▸ Submodule.span_le.2 fun v hv ↦
+    Subrepresentation.mem_asSubmodule_iff.2 <| Submodule.subset_span <|
+      Set.mem_biUnion hv ⟨1, LinearMap.congr_fun (map_one ρ) (ρ.asModuleEquiv v)⟩
+  refine eq_top_iff.2 fun w _ ↦ ?_
+  have h (x : ρ.asModule) : x ∈ W.asSubmodule := by
+    rw [hW]
+    exact Submodule.mem_top
+  exact (Subrepresentation.mem_asSubmodule_iff (σ := W) (v := w)).1 (h w)
 
 /-- **Finite generation passes to quotients.** -/
 theorem finite_asModule_of_surjective [Module.Finite A[G] ρ.asModule] (f : IntertwiningMap ρ σ)
