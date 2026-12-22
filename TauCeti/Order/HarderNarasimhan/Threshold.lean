@@ -14,6 +14,7 @@ import Mathlib.Tactic.Linarith
 
 Let `D` be a rank and degree on a lattice `L`, let `a ≤ b` and let `μ` be a number. The function
 `x ↦ degree x - μ * rank x` is supermodular, so its maximizers on `[a, b]` are closed under joins.
+The greatest maximizer of a supermodular function and this closure follow Stuhler and Grayson.
 The same holds for the elements `x` that maximize it on `[a, x]`. The greatest maximizer on `[a, b]`
 is the *threshold piece* of `[a, b]` at `μ`. For a Harder–Narasimhan series
 it is the end of the steps of slope at least `μ`. Threshold pieces are preserved by pairs of maps
@@ -22,27 +23,37 @@ this is the order-theoretic form of the functoriality of the Harder–Narasimhan
 
 ## Main definitions
 
-* `TauCeti.RankDegree.IsThreshold`: the threshold piece of an interval.
-* `TauCeti.RankDegree.threshold`: the threshold piece of `[a, b]` at `μ`, chosen by existence and
-  unique.
+* `TauCeti.RankDegree.IsThreshold`: `c` lies in `[a, b]`, maximizes `degree x - μ * rank x` on
+  `[a, b]`, and every maximizer in `[a, b]` lies below `c`.
+* `TauCeti.RankDegree.threshold`: for `a ≤ b`, a chosen threshold piece of `[a, b]` at `μ`. By
+  `IsThreshold.eq_threshold`, every threshold piece equals it.
 
 ## Main results
 
-* `TauCeti.RankDegree.forall_sub_mul_rank_le_sup`: closure under joins of the elements `x` that
-  maximize `degree z - μ * rank z` on `[a, x]`.
-* `TauCeti.RankDegree.isThreshold_iff_forall_le_and_forall_lt`: a local criterion.
-* `TauCeti.RankDegree.exists_isThreshold`: every interval has a threshold piece at every number.
-* `TauCeti.RankDegree.IsHNSeries.isThreshold_iff`: the threshold pieces are the terms of the
-  Harder–Narasimhan series.
-* `TauCeti.RankDegree.galoisConnection_of_rank_add_rank_inf`: compatibility with ranks makes `l`
-  and `u` a Galois connection.
-* `TauCeti.RankDegree.IsThreshold.map_le`: functoriality.
-* `TauCeti.RankDegree.Semistable.map_le_of_slope_lt_slope`: a map from a semistable interval to an
-  interval of smaller slopes is zero.
+* `TauCeti.RankDegree.forall_sub_mul_rank_le_sup`: if `x` maximizes `degree z - μ * rank z` on
+  `[a, x]` and `y` maximizes it on `[a, y]`, then `x ⊔ y` maximizes it on `[a, x ⊔ y]`.
+* `TauCeti.RankDegree.isThreshold_iff_forall_le_and_forall_lt`: for `a ≤ c ≤ b`, `c` is the
+  threshold piece of `[a, b]` at `μ` exactly when the values at `x` in `[a, c]` are at most the
+  value at `c`, and the values at `x` in `(c, b]` are strictly less.
+* `TauCeti.RankDegree.exists_isThreshold`: for `a ≤ b`, the interval `[a, b]` has a threshold
+  piece at every number `μ`.
+* `TauCeti.RankDegree.IsHNSeries.isThreshold_iff`: for a Harder–Narasimhan series `p` and a term
+  `p i`, `p i` is the threshold piece of `[p.head, p.last]` at `μ` exactly when each step up to
+  `p i` has slope at least `μ` and each later step has slope less than `μ`.
+* `TauCeti.RankDegree.galoisConnection_of_rank_add_rank_inf`: if the rank identity holds for all
+  `x` and `y`, then `l` and `u` form a Galois connection.
+* `TauCeti.RankDegree.IsThreshold.map_le`: for a threshold piece `c` at `ν` and a threshold piece
+  `d` at `μ` with `μ ≤ ν`, the rank and degree conditions, `l a ≤ a'` and `l b ≤ b'` give `l c ≤ d`.
+* `TauCeti.RankDegree.Semistable.map_le_of_slope_lt_slope`: if `[a, b]` is semistable and every
+  `[a', x]` with `x` in `(a', b']` has slope smaller than that of `[a, b]`, the rank and degree
+  conditions, `l a ≤ a'` and `l b ≤ b'` give `l b ≤ a'`.
 
 ## References
 
 * Y. André, *Slope filtrations*, Confluentes Math. 1 (2009), §1.
+* U. Stuhler, *Eine Bemerkung zur Reduktionstheorie quadratischer Formen*, Arch. Math. 27 (1976),
+  604–610.
+* D. R. Grayson, *Reduction theory using semistability*, Comment. Math. Helv. 59 (1984), 600–634.
 -/
 
 public section
