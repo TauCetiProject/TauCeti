@@ -169,7 +169,7 @@ theorem padicQuotientLevel_natCast_div_mul {m n : ℕ} (h : m ≤ n) (k : ℕ) :
     (ZMod.toRatAddCircle_natCast_div_mul (p ^ m) (pow_dvd_pow p h) k))
 
 /-- The order-`p ^ n` cyclic level is the subgroup killed by `p ^ n`. -/
-theorem padicQuotientLevel_range (n : ℕ) :
+theorem range_padicQuotientLevel (n : ℕ) :
     (padicQuotientLevel p n).range =
       AddSubgroup.torsionBy (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) ((p ^ n : ℕ) : ℤ) := by
   ext x
@@ -201,6 +201,6 @@ theorem exists_padicQuotientLevel_eq (x : ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ
   obtain ⟨n, hn⟩ := isAddPGroup_padicQuotient p x
   refine ⟨n, ?_⟩
   have hx := (AddSubgroup.torsionBy.nsmul_iff).mpr hn
-  rwa [← padicQuotientLevel_range, AddMonoidHom.mem_range] at hx
+  rwa [← range_padicQuotientLevel, AddMonoidHom.mem_range] at hx
 
 end TauCeti
