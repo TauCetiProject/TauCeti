@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.CompactUnitQuotient
-public import TauCeti.FieldTheory.FunctionField.Place.Completion.SemilocalTensor
+public import TauCeti.FieldTheory.FunctionField.Place.Completion.Semilocal.Tensor
 
 /-!
 # The units of the boundary algebra over a holomorphy ring

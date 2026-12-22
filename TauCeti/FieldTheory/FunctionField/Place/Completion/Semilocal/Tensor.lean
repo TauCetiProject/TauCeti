@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Pi
-public import TauCeti.FieldTheory.FunctionField.Place.Completion.Semilocal
+public import TauCeti.FieldTheory.FunctionField.Place.Completion.Semilocal.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Localization.BaseChange
@@ -118,6 +118,15 @@ end Hom
 
 section Equiv
 
+/-- `TensorProduct.piLeft` on a pure tensor. -/
+private theorem piLeft_tmul {R N : Type*} [CommSemiring R] [AddCommMonoid N] [Module R N]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)]
+    [∀ i, Module R (M i)] (a : ∀ i, M i) (b : N) :
+    TensorProduct.piLeft R N M (a ⊗ₜ b) = fun i ↦ a i ⊗ₜ b := by
+  ext i
+  simp [TensorProduct.piLeft, TensorProduct.piRight_apply, TensorProduct.piRightHom_tmul,
+    LinearEquiv.piCongrRight_apply]
+
 variable [Algebra.IsIntegral F F'] in
 /-- Reindexing the product over the places above `T` along the fibres of the restriction. -/
 private noncomputable def piFibreAddEquiv (T : Set (Place k F)) :
@@ -130,6 +139,14 @@ private noncomputable def piFibreAddEquiv (T : Set (Place k F)) :
     rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
+
+variable [Algebra.IsIntegral F F'] in
+/-- The component of `piFibreAddEquiv T c` at `P'` is the component of `c` at the fibre of `P'`. -/
+private theorem piFibreAddEquiv_apply (T : Set (Place k F))
+    (c : ∀ P : T, ∀ Q : {P' : Place k' F' // P'.restrict k F = P.val}, Q.val.Completion)
+    (P' : {P' : Place k' F' | P'.restrict k F ∈ T}) :
+    piFibreAddEquiv T c P' = c ⟨_, P'.prop⟩ ⟨P'.val, rfl⟩ :=
+  rfl
 
 variable [FiniteDimensional F F'] [Algebra.IsIntegral k k']
 
@@ -157,14 +174,20 @@ theorem piCompletionTensorHom_bijective (hT : T.Finite) :
   let e := (TensorProduct.piLeft R (integralClosure R F')
       fun P : T ↦ P.val.Completion).toAddEquiv.trans
     ((AddEquiv.piCongrRight fun P ↦ (hP P).equiv.toAddEquiv.trans
-      (Place.completionSemilocalEquiv k' F' P.val).toAddEquiv).trans (piFibreAddEquiv T))
+      (AddEquivClass.toAddEquiv (Place.completionSemilocalEquiv k' F' P.val))).trans
+        (piFibreAddEquiv T))
   -- On a pure tensor, the component of `e` at `P'` is the semilocal decomposition of `a_P ⊗ b`.
   have he_tmul (a : ∀ P : T, P.val.Completion) (b : integralClosure R F')
       (P' : {P' : Place k' F' | P'.restrict k F ∈ T}) :
       e (a ⊗ₜ b) P' = Place.completionSemilocalEquiv k' F' (⟨_, P'.prop⟩ : T).val
         (a ⟨_, P'.prop⟩ ⊗ₜ[F] (b : F')) ⟨P'.val, rfl⟩ := by
-    rw [← hPtmul]
-    rfl
+    simp only [e, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+      LinearEquiv.coe_addEquiv_apply, AddEquiv.coe_toAddEquiv, AddEquiv.piCongrRight_apply,
+      piFibreAddEquiv_apply, piLeft_tmul]
+    -- `hPtmul` matches this factor only up to unfolding the module structure on `F_P` that
+    -- `TensorProduct.piLeft` uses, so it is applied with `congrArg` rather than rewritten.
+    exact congrFun (congrArg (Place.completionSemilocalEquiv k' F' _)
+      (hPtmul ⟨_, P'.prop⟩ (a ⟨_, P'.prop⟩) b)) _
   have he (x) : piCompletionTensorHom k' F' R T x = e x := by
     induction x using TensorProduct.inductionOn with
     | add x y hx hy => rw [RingHom.map_add, e.map_add, hx, hy]
