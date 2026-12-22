@@ -26,8 +26,8 @@ of `KaehlerDifferential.map R R A B`, gives an extensionality criterion for `B`-
 * when `H¹(L_{B/A}) = 0` (for example, when `B` is formally smooth over `A`), the base-change map
   `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` is injective, and if in addition `B` is faithfully flat over `A` then
   `KaehlerDifferential.map R R A B : Ω[A⁄R] → Ω[B⁄R]` is injective;
-* when `S` is formally smooth over `R`, the first fundamental exact sequence splits, so
-  `KaehlerDifferential.mapBaseChange k R S` admits an `S`-linear retraction
+* when `B` is formally smooth over `A`, the first fundamental exact sequence splits, so
+  the base-change map `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` admits a `B`-linear retraction
   (`KaehlerDifferential.exists_retraction_mapBaseChange`).
 
 For a base change `B = S ⊗[R] A`, Mathlib's isomorphism `B ⊗[A] Ω[A⁄R] ≃ Ω[B⁄S]`
@@ -47,6 +47,8 @@ map `Ω[B⁄R] → Ω[B⁄S]` sending `d_R b` to `d_S b`.
   unramified over `A`, then `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` is surjective.
 * `KaehlerDifferential.isBaseChange_map`: for `B = S ⊗[R] A`, the map `Ω[A⁄R] → Ω[B⁄S]` is a base
   change along `A → B`.
+* `KaehlerDifferential.exists_retraction_mapBaseChange`: when `B` is formally smooth over `A`,
+  the base-change map `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` admits a `B`-linear retraction.
 * `TauCeti.finrank_kaehlerDifferential_le_of_formallyUnramified_mvPolynomial`: a field formally
   unramified over a polynomial ring `K[X_i]` has Kähler differentials over `K` of dimension at most
   the number of variables.
