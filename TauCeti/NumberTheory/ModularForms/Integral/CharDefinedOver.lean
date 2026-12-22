@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.Integral.Rational
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientFormula
+import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.RepresentationTheory.GaloisDescent.Coordinatewise
 
 /-!
@@ -159,11 +160,8 @@ theorem heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem_charDefinedOver (n :
   rw [qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0 hn]
   refine sum_mem fun d _ ↦
     mul_mem (mul_mem ?_ (zpow_mem (natCast_mem K d) _)) (mem_definedOver_iff.mp hf.1 _)
-  by_cases hd : IsUnit (d : ZMod N)
-  · obtain ⟨u, hu⟩ := hd
-    rw [← hu, MulChar.ofUnitHom_coe]
-    exact apply_mem_of_mem_charDefinedOver hf (by simpa using hf₀) u
-  · rw [MulChar.map_nonunit _ hd]
-    exact zero_mem K
+  refine MulChar.apply_mem_of_forall_unit _ K (fun u ↦ ?_) _
+  rw [MulChar.ofUnitHom_coe]
+  exact apply_mem_of_mem_charDefinedOver hf (by simpa using hf₀) u
 
 end TauCeti.CuspForm
