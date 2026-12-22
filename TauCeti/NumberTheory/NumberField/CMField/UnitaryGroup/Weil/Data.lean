@@ -93,6 +93,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.semichar_sq_of_forall_mem`, `TauCeti.WeilData.semichar_add_of_forall_mem`: on
   `Ôⁿ` the semicharacter takes the values `±1` and satisfies
   `semi(a + b) = semi(a) semi(b) ψ₀(½ b* a)`.
+* `TauCeti.WeilData.semichar_sumElim_comp_symm`: the semicharacter is multiplicative along a
+  splitting `n₁ ⊕ n₂ ≃ n` of the coordinates.
 * `TauCeti.WeilData.finitePart_adelicChar_apply`,
   `TauCeti.WeilData.integralUnits_le_ker_finitePart_adelicChar`,
   `TauCeti.WeilData.norm_finitePart_adelicChar_sq` and
@@ -300,6 +302,12 @@ theorem star_coe_scaleIdele :
   rw [coe_scaleIdele, star_mul, star_mul, star_star, ← algebraMap_star_comm, W.star_j, map_neg]
   ring
 
+/-- `t⁻¹` is purely imaginary too: `conj t⁻¹ = −t⁻¹`. -/
+theorem star_coe_scaleIdele_inv :
+    star (↑W.scaleIdele⁻¹ : FiniteAdeleRing (𝓞 E) E) = -↑W.scaleIdele⁻¹ := by
+  have h : star W.scaleIdele = -W.scaleIdele := Units.ext W.star_coe_scaleIdele
+  rw [← Units.coe_star_inv, h, inv_neg, Units.val_neg]
+
 /-- `ψ₀` is trivial on the elements `z + conj z`: `t = j α (conj α)` is purely imaginary, so
 `t (z + conj z)` is purely imaginary, and `ψ_f` is trivial on purely imaginary finite adeles. -/
 theorem selfDualAddChar_add_star (z : FiniteAdeleRing (𝓞 E) E) :
@@ -463,6 +471,12 @@ theorem integralUnits_le_ker_finitePart_adelicChar :
     integralUnits (𝓞 E) E ≤ W.adelicChar.finitePart.toMonoidHom.ker :=
   W.isSplitting.integralUnits_le_ker_finitePart_mul_normPow _
 
+/-- `χ_𝔸(x) = 1` for a unit `x` of `Ô`, as a finite idele with infinite part `1`. -/
+theorem finitePart_adelicChar_eq_one_of_mem_integralUnits {x : 𝔸ᶠ[E]ˣ}
+    (hx : x ∈ integralUnits (𝓞 E) E) :
+    W.adelicChar.finitePart x = 1 :=
+  MonoidHom.mem_ker.1 (W.integralUnits_le_ker_finitePart_adelicChar hx)
+
 /-- `|χ_𝔸(x)|² = [x]` on finite ideles. -/
 theorem norm_finitePart_adelicChar_sq (x : 𝔸ᶠ[E]ˣ) :
     ‖(W.adelicChar.finitePart x : ℂ)‖ ^ 2 = genIndex E (x : 𝔸ᶠ[E]) :=
@@ -585,6 +599,14 @@ theorem semichar_eq_finiteAdeleAddChar (z : n → 𝔸ᶠ[E]) :
 @[simp]
 theorem semichar_zero : W.semichar (0 : n → FiniteAdeleRing (𝓞 E) E) = 1 := by
   simp [semichar]
+
+/-- The semicharacter of a join is the product of the semicharacters. -/
+theorem semichar_sumElim_comp_symm {n₁ n₂ : Type*} [Fintype n₁] [Fintype n₂]
+    {e : n₁ ⊕ n₂ ≃ n} (z₁ : n₁ → 𝔸ᶠ[E]) (z₂ : n₂ → 𝔸ᶠ[E]) :
+    W.semichar (Sum.elim z₁ z₂ ∘ e.symm) = W.semichar z₁ * W.semichar z₂ := by
+  simp only [semichar_apply, ← AddChar.map_add_eq_mul, ← mul_add, Function.comp_apply]
+  rw [Equiv.sum_comp e.symm fun i ↦ star (Sum.elim z₁ z₂ i) * Sum.elim z₁ z₂ i]
+  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
 
 /-- The semicharacter is continuous. -/
 @[fun_prop, continuity]

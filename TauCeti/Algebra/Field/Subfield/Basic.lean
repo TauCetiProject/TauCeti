@@ -18,10 +18,10 @@ When `k` is an `R`-algebra and `S` is a subfield of `k` containing the image of
 `algebraMap R k`, codomain restriction equips `S` with an `R`-algebra structure forming a
 scalar tower `R → S → k`.
 
-`RingEquiv.subfieldCongr` identifies two equal subfields. This file also records that it keeps
-the underlying element of the ambient field, the subfield analogue of Mathlib's
-`RingEquiv.coe_subringCongr_apply`. Finally, the prime subfield is itself a prime field, and each
-of its elements is a quotient of coprime integers.
+`RingEquiv.subfieldCongr` identifies two equal subfields. This file also records that it, like
+`Subfield.inclusion`, keeps the underlying element of the ambient field, the subfield analogues of
+Mathlib's `RingEquiv.coe_subringCongr_apply` and `Subring.coe_inclusion`. Finally, the prime
+subfield is itself a prime field, and each of its elements is a quotient of coprime integers.
 
 ## Main definitions
 
@@ -33,6 +33,8 @@ of its elements is a quotient of coprime integers.
 
 * `Subfield.isScalarTower_restrictAlgebra`: the scalar tower `IsScalarTower R S k` for
   `S.restrictAlgebra`.
+* `Subfield.coe_inclusion`, `Subfield.subtype_comp_inclusion`: `Subfield.inclusion` keeps the
+  underlying element of the ambient field.
 * `RingEquiv.coe_subfieldCongr_apply`: `RingEquiv.subfieldCongr` keeps the underlying element
   of the ambient field.
 * `RingHom.botSubfieldEquiv_apply_coe`: the induced prime-subfield equivalence acts by the
@@ -65,6 +67,24 @@ theorem isScalarTower_restrictAlgebra (S : Subfield k)
   refine IsScalarTower.of_algebraMap_eq fun r ↦ ?_
   rw [Algebra.algebraMap_ofSubsemiring_apply, RingHom.algebraMap_toAlgebra,
     RingHom.codRestrict_apply]
+
+end Subfield
+
+namespace Subfield
+
+variable {K : Type*} [DivisionRing K] {S T : Subfield K}
+
+/-- `Subfield.inclusion` keeps the underlying element of the ambient division ring, the subfield
+analogue of Mathlib's `Subring.coe_inclusion`. -/
+@[simp]
+theorem coe_inclusion (h : S ≤ T) (x : S) : (inclusion h x : K) = x :=
+  rfl
+
+/-- Following `Subfield.inclusion` by the inclusion of the larger subfield is the inclusion of the
+smaller one. -/
+@[simp]
+theorem subtype_comp_inclusion (h : S ≤ T) : T.subtype.comp (inclusion h) = S.subtype :=
+  rfl
 
 end Subfield
 

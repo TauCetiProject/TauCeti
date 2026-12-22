@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Pullback
 import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Basic
-import TauCeti.AlgebraicGeometry.LineBundle.Finite.Pullback
+import TauCeti.AlgebraicGeometry.LineBundle.Finite.GroupScheme
 import TauCeti.Data.Int.MulPred
 
 /-!
@@ -27,7 +27,8 @@ If the structure morphism of `G` is proper, every morphism of `S`-schemes from `
 proper, and a proper morphism along which some class pulls back to an ample class is finite
 (`AlgebraicGeometry.Scheme.Hom.isFinite_of_isAmple_pullback`). Since `[n]` fixes the constant map
 `1`, the factor `(1^* c) ^ (1 - n²)` is cancelled by pulling back `c · (1^* c) ^ (n² - 1)` instead
-of `c`, so `[n]` is finite for every `n ≠ 0` without any condition along the unit section. This
+of `c` (`CategoryTheory.Over.Hom.isFinite_of_pullback_eq_mul_pullback_one_zpow`),
+so `[n]` is finite for every `n ≠ 0` without any condition along the unit section. This
 includes the characteristic of the base: on an abelian variety over a field of characteristic `p`,
 multiplication by `p` acts as zero on the tangent space, and its finiteness comes from the ample
 class rather than from the differential.
@@ -101,16 +102,8 @@ theorem IsAmple.pullback_zpow_id_left (hample : c.IsAmple) (hc : cubeClass c = 1
 cube.** If the structure morphism of `G` is proper and `G` carries an ample class with trivial
 cube class, then the `n`-th power map `[n] = 𝟙 G ^ n` is finite for every `n ≠ 0`. -/
 theorem isFinite_zpow_id_left_of_isAmple [IsProper G.hom] (hample : c.IsAmple)
-    (hc : cubeClass c = 1) {n : ℤ} (hn : n ≠ 0) : IsFinite (𝟙 G ^ n).left := by
-  -- `[n]` fixes the constant map `1`, so twisting `c` by a power of `1^* c` cancels the factor
-  -- `(1^* c) ^ (1 - n²)` of `[n]^* c`.
-  have hfix : pullback (𝟙 G ^ n).left (pullback (1 : G ⟶ G).left c) = pullback (1 : G ⟶ G).left c :=
-    by rw [pullback_comp, ← Over.comp_left, MonObj.comp_one]
-  refine Scheme.Hom.isFinite_of_isAmple_pullback _
-    (L := c * pullback (1 : G ⟶ G).left c ^ (n ^ 2 - 1)) ?_
-  rw [pullback_mul, pullback_zpow, hfix, pullback_zpow_id_left_of_cubeClass_eq_one hc,
-    _root_.mul_assoc, ← zpow_add, show 1 - n ^ 2 + (n ^ 2 - 1) = 0 by ring, zpow_zero,
-    _root_.mul_one]
-  exact isAmple_pow_mul_pullback_inv_pow hample hn
+    (hc : cubeClass c = 1) {n : ℤ} (hn : n ≠ 0) : IsFinite (𝟙 G ^ n).left :=
+  (𝟙 G ^ n).isFinite_of_pullback_eq_mul_pullback_one_zpow
+    (isAmple_pow_mul_pullback_inv_pow hample hn) (pullback_zpow_id_left_of_cubeClass_eq_one hc n)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

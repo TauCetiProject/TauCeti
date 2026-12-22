@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct
+public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.DeterminantVector
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary
 
 /-!
@@ -32,6 +32,8 @@ components of `(h, g)` with weights `(γ, -γ′)`.
 
 ## Main results
 
+* `TauCeti.realPairWeil_mk_one_eq`: the action of the first group does not depend on the weight of
+  the second.
 * `TauCeti.continuous_realPairWeil`: the action is jointly continuous.
 * `TauCeti.Fock.HasFiniteMoments.realPairWeil`: the action preserves finite moments.
 * `TauCeti.realPairWeil_piTensor`: it acts on external products place by place.
@@ -39,6 +41,8 @@ components of `(h, g)` with weights `(γ, -γ′)`.
   diagonal for the signs, the pair sends the polynomial vector `v_P` to a multiple of `v_{P′}`,
   for an explicit linear substitution `P′` of `P`.
 * `TauCeti.realPairWeil_vacuum_of_signBlocks`: such a pair multiplies the vacuum by the same scalar.
+* `TauCeti.realPairWeil_detVector_eq_self`: if every component of `h` is block diagonal, `(1, h)`
+  fixes the determinant vectors whose exponents match the weights.
 
 ## Attribution
 
@@ -62,6 +66,10 @@ components read through `Φ_w`.
 `TauCeti.Fock.HasFiniteMoments.realPairWeil` is adapted from
 `New.Exchange.isSchwartzVector_realPairWeil` in
 `src/New/Determinant/Exchange/TheoremForPartners.lean` of the community repository, same commit.
+
+`TauCeti.realPairWeil_detVector_eq_self` is ported from `New.realPairWeil_detVector` in
+`src/Lib/SiegelWeil/Tower/TestVector.lean` of the same community repository and commit. The source
+fixes the exponents and the weights; here they satisfy one equation for each place and sign.
 -/
 
 public noncomputable section
@@ -90,6 +98,11 @@ theorem realPairWeil_apply (p : infiniteAdelicUnitaryGroup E s × infiniteAdelic
     realPairWeil Φ s s' γ γ' p = piPairWeil s' s (InfinitePlace E) γ (-γ')
       (fun w ↦ fockUnitaryAt Φ w s' p.2, fun w ↦ fockUnitaryAt Φ w s p.1) :=
   (rfl)
+
+/-- The action of the first group alone does not depend on the weight `γ` of the second group. -/
+theorem realPairWeil_mk_one_eq (δ : InfinitePlace E → ℤ) (x : infiniteAdelicUnitaryGroup E s) :
+    realPairWeil Φ s s' γ γ' (x, 1) = realPairWeil Φ s s' δ γ' (x, 1) := by
+  simp [realPairWeil_apply, piPairWeil_def, piPairCharacter_apply, pairCharacter_apply]
 
 /-- The real Weil action is jointly continuous in the pair and the Fock vector. -/
 @[fun_prop]
@@ -167,5 +180,18 @@ theorem realPairWeil_vacuum_of_signBlocks (x : infiniteAdelicUnitaryGroup E s)
             (Fintype.card {i // s' i = -σ} - γ' w)) • ReproducingModel.vacuum := by
   rw [← polyVector_one, realPairWeil_polyVector_of_signBlocks Φ s s' γ γ' x y hx hy,
     map_one (MvPolynomial.linearSubst _)]
+
+/-- **Block diagonal real points fix determinant vectors.** Let every component of `y ∈ G_∞(s′)`,
+read through `Φ_w`, be block diagonal for the signs. If the exponents and the weights satisfy
+`γ_w + e w (s′_r) = #{i : s_i = -s′_r}` for all `w` and `r`, the real Weil action of `(1, y)` fixes
+every determinant vector with the exponents `e`. -/
+theorem realPairWeil_detVector_eq_self (e : InfinitePlace E → ℤˣ → ℕ)
+    (F : InfinitePlace E → Matrix n n' ℂ) (y : infiniteAdelicUnitaryGroup E s')
+    (hy : ∀ w i j, s' i ≠ s' j → ((fockUnitaryAt Φ w s' y : GL n' ℂ) : Matrix n' n' ℂ) i j = 0)
+    (he : ∀ w r, γ w + e w (s' r) = Fintype.card {i // s i = -s' r}) :
+    realPairWeil Φ s s' γ γ' (1, y) (detVector s' s e F) = detVector s' s e F := by
+  rw [realPairWeil_apply]
+  simp only [map_one]
+  exact piPairWeil_detVector_eq_self e F γ (-γ') (fun w ↦ fockUnitaryAt Φ w s' y) hy he
 
 end TauCeti

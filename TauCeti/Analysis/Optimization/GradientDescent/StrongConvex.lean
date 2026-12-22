@@ -9,7 +9,10 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Cocoercive
+import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.Optimization.ConvexSmooth
 import TauCeti.Analysis.Optimization.GradientDescent.PolyakLojasiewicz
 
 /-!
@@ -35,6 +38,15 @@ for `0 < μ ≤ K`. For `0 ≤ μ ≤ K` with `0 < K`, the step `2 / (μ + K)` g
 `f (x k) - f xstar ≤ (1 - μ / K) ^ k * (f x₀ - f xstar)`, through the Polyak–Łojasiewicz inequality
 of a strongly convex function; for `0 < μ ≤ K` its factor is `1 - 1 / κ`.
 
+For `0 ≤ μ`, `0 ≤ η` and `η * K ≤ 1`, a single gradient step also multiplies the squared distance
+between two points by at most `1 - η * μ`
+(`StrongConvexOn.norm_gradientStep_sub_gradientStep_sq_le`), in particular the squared distance to
+a minimizer (`StrongConvexOn.norm_gradientStep_sub_sq_le`).
+This restriction on the step does not involve `μ`, and the bound is linear in the squared distance,
+so it passes to expectations; it drives the rates of stochastic gradient descent. On a nontrivial
+space the moduli satisfy `μ ≤ K` (`StrongConvexOn.le_of_lipschitzSmoothWith`), so such a step also
+satisfies `η * μ ≤ 1`.
+
 ## References
 
 * Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.15
@@ -50,7 +62,7 @@ of a strongly convex function; for `0 < μ ≤ K` its factor is `1 - 1 / κ`.
 
 public section
 
-open scoped NNReal Gradient
+open scoped NNReal Gradient InnerProductSpace
 
 namespace TauCeti
 
@@ -146,5 +158,37 @@ theorem _root_.StrongConvexOn.apply_gradientDescent_rate (hs : StrongConvexOn Se
     · exact hs.polyakLojasiewicz hμ hf.differentiable
     · exact .of_nonpos hμ hbdd
   simpa only [hinf] using gradientDescent_polyakLojasiewicz_rate hf hpl x₀ k
+
+/-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ`, a gradient step with `0 ≤ η` and
+`η * K ≤ 1` multiplies the squared distance between any two points by at most `1 - η * μ`:
+`‖gradientStep f η x - gradientStep f η y‖ ^ 2 ≤ (1 - η * μ) * ‖x - y‖ ^ 2`. -/
+theorem _root_.StrongConvexOn.norm_gradientStep_sub_gradientStep_sq_le
+    (hμ : 0 ≤ μ) (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
+    (hη : 0 ≤ η) (hηK : η * K ≤ 1) (x y : E) :
+    ‖gradientStep f η x - gradientStep f η y‖ ^ 2 ≤ (1 - η * μ) * ‖x - y‖ ^ 2 := by
+  -- Strong monotonicity and cocoercivity of the gradient.
+  have hmono := hs.le_inner_gradient_sub_of_differentiableAt (Set.mem_univ x)
+    (Set.mem_univ y) (hf.differentiable x) (hf.differentiable y)
+  have hco := (strongConvexOn_zero.mp (hs.mono hμ)).norm_gradient_sub_sq_le_mul_inner hf x y
+  have hI : 0 ≤ ⟪∇ f x - ∇ f y, x - y⟫_ℝ := (mul_nonneg hμ (sq_nonneg _)).trans hmono
+  have heq : gradientStep f η x - gradientStep f η y = x + (-η) • (∇ f x - ∇ f y) - y := by
+    rw [gradientStep_def, gradientStep_def, neg_smul, smul_sub]
+    abel
+  rw [heq, norm_add_smul_sub_sq]
+  nlinarith [mul_le_mul_of_nonneg_left hco (sq_nonneg η), mul_le_mul_of_nonneg_left hmono hη,
+    mul_nonneg (mul_nonneg hη hI) (sub_nonneg.2 hηK)]
+
+/-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ` and minimizer `xstar`, a gradient
+step with `0 ≤ η` and `η * K ≤ 1` multiplies the squared distance to `xstar` by at most
+`1 - η * μ`: `‖gradientStep f η x - xstar‖ ^ 2 ≤ (1 - η * μ) * ‖x - xstar‖ ^ 2`. -/
+theorem _root_.StrongConvexOn.norm_gradientStep_sub_sq_le
+    (hμ : 0 ≤ μ) (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
+    (hmin : ∀ y, f xstar ≤ f y) (hη : 0 ≤ η) (hηK : η * K ≤ 1) (x : E) :
+    ‖gradientStep f η x - xstar‖ ^ 2 ≤ (1 - η * μ) * ‖x - xstar‖ ^ 2 := by
+  have hz := ((isMinOn_univ_iff.mpr hmin).isLocalMin Filter.univ_mem).hasGradientAt_eq_zero
+    hf.differentiable.differentiableAt.hasGradientAt
+  have hfix : gradientStep f η xstar = xstar := by
+    rw [gradientStep_def, hz, smul_zero, sub_zero]
+  simpa only [hfix] using hs.norm_gradientStep_sub_gradientStep_sq_le hμ hf hη hηK x xstar
 
 end TauCeti
