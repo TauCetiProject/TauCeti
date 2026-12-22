@@ -182,8 +182,7 @@ theorem algEquiv_apply_inclusion_hilbertClassField (𝔪 : Modulus K)
   have hinc : IntermediateField.inclusion (hilbertClassField_le_rayClassField 𝔪) h =
       algebraMap (hilbertClassField K) (rayClassField 𝔪) h' := by
     apply Subtype.ext
-    rw [IntermediateField.coe_inclusion, ← hh', AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, IntermediateField.coe_val]
+    simp [← hh']
   rw [hinc, AlgEquiv.commutes]
 
 /-- **Residue-unit reciprocity over the Hilbert class field**: when `𝔪.infinitePart = ∅`, the

@@ -119,11 +119,12 @@ theorem Units.comp_comp_eq_subtype_comp_cyclotomicConjugate {N : ℕ} [NeZero N]
     have hz' : (κ ⟨z, hzk⟩) ^ N = 1 :=
       ι.injective (by rw [map_pow, hκc, map_one]; exact hz)
     refine ⟨⟨z, hzk⟩, RingHom.mem_eqLocusField.mpr ?_, rfl⟩
-    rw [RingHom.comp_apply, RingHom.comp_apply, hσ _ hz', map_pow, hκc, RingHom.comp_apply,
-      Subfield.subtype_apply, d.coe_cyclotomicConjugate_of_pow_eq_one hz]
+    simp only [RingHom.comp_apply, Subfield.subtype_apply, hσ _ hz', map_pow, hκc,
+      d.coe_cyclotomicConjugate_of_pow_eq_one (c := ⟨z, hzk⟩) hz]
   ext c
   obtain ⟨c', hc', hcc'⟩ := hle c.property
-  rwa [← Subtype.ext hcc']
+  rw [← Subtype.ext hcc']
+  exact RingHom.mem_eqLocusField.mp hc'
 
 /-- Only `d = 1` fixes every cyclotomic constant, since `ζ_N ↦ ζ_N^d` fixes `ζ_N` only for
 `d = 1`. -/
