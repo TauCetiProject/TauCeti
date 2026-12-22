@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LocalLimit.TriangularArray
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # Two-point laws in the local limit theorem for triangular arrays
@@ -28,62 +29,44 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Examples.LocalLimitTriangularArray
 
-/-- The third absolute moment of a two-point law on `{x, y}` is at most `|x|³ + |y|³`. -/
-theorem lintegral_eNorm_pow_three_bernoulliMeasure_le (x y : ℤ) (p : I) :
-    ∫⁻ k, ‖(k : ℝ)‖ₑ ^ 3 ∂Ber(x, y, p) ≤ (‖(x : ℝ)‖₊ ^ 3 + ‖(y : ℝ)‖₊ ^ 3 : ℝ≥0) := by
-  rw [bernoulliMeasure_def, lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure,
-    lintegral_dirac, lintegral_dirac]
-  push_cast
-  have h (q : I) (a : ℝ≥0∞) : (unitInterval.toNNReal q : ℝ≥0∞) * a ≤ a :=
-    mul_le_of_le_one_left' (by exact_mod_cast q.property.2)
-  exact add_le_add (h _ _) (h _ _)
-
-/-- The uniform law on two integers at distance `2` has variance `1`. -/
-theorem variance_bernoulliMeasure_half {x y : ℤ} (h : x = y + 2) :
-    Var[fun k : ℤ ↦ (k : ℝ); Ber(x, y, half)] = 1 := by
-  rw [variance_eq_integral (by fun_prop), integral_bernoulliMeasure, integral_bernoulliMeasure, h]
-  simp [unitInterval.half]
-  ring
-
-/-- The success probability `j / (2j + 1)` of row `j`. -/
-private noncomputable def rowProb (j : ℕ) : I :=
-  ⟨j / (2 * j + 1), by positivity, div_le_one_of_le₀ (by linarith [j.cast_nonneg (α := ℝ)])
-    (by positivity)⟩
-
-/-- The success probabilities `j / (2j + 1)` tend to `1 / 2`. -/
-private theorem tendsto_rowProb : Tendsto rowProb atTop (𝓝 half) := by
-  rw [tendsto_subtype_rng]
-  have h := (tendsto_natCast_div_add_atTop (2⁻¹ : ℝ)).const_mul 2⁻¹
-  rw [mul_one] at h
-  refine h.congr' (.of_forall fun j ↦ ?_) |>.trans (by simp [unitInterval.half])
-  simp only [rowProb]
-  field_simp
-
 /-- Rows `(1 - p) δ₀ + p δ₂` with `p = j / (2j + 1)`: the sum of `2j + 1` terms equals its mean
 `2j` with probability equivalent to `2 / √(2π (2j + 1))`. -/
-example : Tendsto (fun j : ℕ ↦ √((2 * j + 1 : ℕ) : ℝ) *
-      (Ber((2 : ℤ), 0, rowProb j).convolutionPower (2 * j + 1)).real {(2 * j : ℤ)}) atTop
+example {p : ℕ → I} (hp : ∀ j, (p j : ℝ) = j / (2 * j + 1)) :
+    Tendsto (fun j : ℕ ↦ √((2 * j + 1 : ℕ) : ℝ) *
+      (Ber((2 : ℤ), 0, p j).convolutionPower (2 * j + 1)).real {(2 * j : ℤ)}) atTop
     (𝓝 (2 / √(2 * π))) := by
+  have hlim : Tendsto p atTop (𝓝 half) := by
+    rw [tendsto_subtype_rng]
+    have h := (tendsto_natCast_div_add_atTop (2⁻¹ : ℝ)).const_mul 2⁻¹
+    rw [mul_one] at h
+    refine h.congr' (.of_forall fun j ↦ ?_) |>.trans (by simp [unitInterval.half])
+    rw [hp]
+    field_simp
   have hν : Ber((2 : ℤ), 0, half).HasMaximalSpan 0 2 :=
     Measure.hasMaximalSpan_bernoulliMeasure_iff.2 (by norm_num [unitInterval.half])
   have h := tendsto_sqrt_mul_convolutionPower_of_eq_mean (l := atTop)
-    (N := fun j : ℕ ↦ 2 * j + 1) (μ := fun j ↦ Ber((2 : ℤ), 0, rowProb j))
+    (N := fun j : ℕ ↦ 2 * j + 1) (μ := fun j ↦ Ber((2 : ℤ), 0, p j))
     (K := fun j ↦ 2 * j) (tendsto_atTop_mono (fun j ↦ (by lia : j ≤ 2 * j + 1)) tendsto_id)
     (fun k ↦ ?_) hν (.of_forall fun j ↦ ?_)
-    (.of_forall fun j ↦ lintegral_eNorm_pow_three_bernoulliMeasure_le 2 0 _)
+    (C := ‖((2 : ℤ) : ℝ)‖₊ ^ 3 + ‖((0 : ℤ) : ℝ)‖₊ ^ 3)
+    (.of_forall fun _ ↦
+      (lintegral_bernoulliMeasure_le 2 0 _ _).trans_eq (by simp [eNorm_eq_nnNorm]))
     (.of_forall fun j ↦ by simp) (.of_forall fun j ↦ ?_)
-  · simpa [variance_bernoulliMeasure_half (x := 2) (y := 0) rfl] using h
+  · have hvar : Var[fun k : ℤ ↦ (k : ℝ); Ber((2 : ℤ), 0, half)] = 1 := by
+      rw [variance_bernoulliMeasure]
+      norm_num [unitInterval.half]
+    simpa [hvar] using h
   · classical
     simp only [bernoulliMeasure_apply _ (measurableSet_singleton k)]
     have h₁ := ENNReal.tendsto_coe.2
-      ((unitInterval.toNNReal_continuous.tendsto _).comp tendsto_rowProb)
+      ((unitInterval.toNNReal_continuous.tendsto _).comp hlim)
     have h₂ := ENNReal.tendsto_coe.2
-      (((unitInterval.toNNReal_continuous.comp continuous_symm).tendsto _).comp tendsto_rowProb)
+      (((unitInterval.toNNReal_continuous.comp continuous_symm).tendsto _).comp hlim)
     split_ifs
     exacts [tendsto_const_nhds, h₁, h₂, tendsto_const_nhds]
   · simp [bernoulliMeasure_def, ae_add_measure_iff, Measure.ae_smul_measure]
   · rw [integral_bernoulliMeasure]
-    simp only [rowProb, smul_eq_mul]
+    simp only [hp, smul_eq_mul]
     push_cast
     field_simp
     ring
@@ -99,9 +82,14 @@ example : Tendsto (fun j : ℕ ↦ √((2 * j : ℕ) : ℝ) *
     (N := fun j : ℕ ↦ 2 * j) (K := fun j ↦ 4 * j)
     (tendsto_atTop_mono (fun j ↦ (by lia : j ≤ 2 * j)) tendsto_id) (fun k ↦ tendsto_const_nhds) hν
     (.of_forall fun _ ↦ hν.ae_dvd_sub)
-    (.of_forall fun _ ↦ lintegral_eNorm_pow_three_bernoulliMeasure_le 3 1 _)
+    (C := ‖((3 : ℤ) : ℝ)‖₊ ^ 3 + ‖((1 : ℤ) : ℝ)‖₊ ^ 3)
+    (.of_forall fun _ ↦
+      (lintegral_bernoulliMeasure_le 3 1 _ _).trans_eq (by simp [eNorm_eq_nnNorm]))
     (.of_forall fun j ↦ ⟨j, by push_cast; ring⟩) (.of_forall fun j ↦ ?_)
-  · simpa [variance_bernoulliMeasure_half (x := 3) (y := 1) rfl] using h
+  · have hvar : Var[fun k : ℤ ↦ (k : ℝ); Ber((3 : ℤ), 1, half)] = 1 := by
+      rw [variance_bernoulliMeasure]
+      norm_num [unitInterval.half]
+    simpa [hvar] using h
   · rw [integral_bernoulliMeasure]
     simp [unitInterval.half]
     ring

@@ -42,6 +42,9 @@ any coset representative, and most of the API below is the case `d = 1` of the s
   and `MeasureTheory.Measure.measureReal_convolutionPower_add_mul`: for any measure on `c + dℤ`,
   the image under `k ↦ (k - c) / d` determines the measure, and the masses of its points and of
   the points of its convolution powers are those of the measure at the corresponding points.
+* `MeasureTheory.Measure.lintegral_eNorm_pow_three_map_sub_ediv_le`: the third absolute moment of
+  the image of any measure on `ℤ` under `k ↦ (k - c) / d` is bounded, uniformly in `d`, by the
+  third absolute moment of the measure, `|c|³` and the total mass.
 * `MeasureTheory.Measure.hasMaximalSpanOne_iff_exists_measure_singleton_ne_zero`: the condition
   in terms of atoms: every coset `b + hℤ`, `h ≥ 2`, misses an atom of `μ`.
 * `MeasureTheory.Measure.hasMaximalSpanOne_iff_closure_sub_eq_top`: `μ` has maximal span one if
@@ -174,6 +177,25 @@ theorem measureReal_convolutionPower_add_mul [SFinite μ] (hd : d ≠ 0)
   congr 1
   ext j
   simp [hd]
+
+/-- The third absolute moment of the image of a measure on `ℤ` under `k ↦ (k - c) / d` is at most
+`4 (∫ |k|³ dμ + |c|³ μ(ℤ))`, a bound that does not depend on `d`. -/
+theorem lintegral_eNorm_pow_three_map_sub_ediv_le (μ : Measure ℤ) (c d : ℤ) :
+    ∫⁻ j, ‖(j : ℝ)‖ₑ ^ 3 ∂(μ.map fun k ↦ (k - c) / d) ≤
+      4 * (∫⁻ k, ‖(k : ℝ)‖ₑ ^ 3 ∂μ + ‖(c : ℝ)‖ₑ ^ 3 * μ Set.univ) := by
+  have hpt (k : ℤ) : ‖(((k - c) / d : ℤ) : ℝ)‖ₑ ^ 3 ≤
+      4 * (‖(k : ℝ)‖ₑ ^ 3 + ‖(c : ℝ)‖ₑ ^ 3) := by
+    have h₁ : ‖(((k - c) / d : ℤ) : ℝ)‖ₑ ≤ ‖(k : ℝ)‖ₑ + ‖(c : ℝ)‖ₑ := by
+      refine le_trans (eNorm_le_iff_norm_le.2 ?_) (eNorm_sub_le (E := ℝ))
+      rw [Real.norm_eq_abs, Real.norm_eq_abs]
+      exact_mod_cast Int.abs_ediv_le_abs (k - c) d
+    have h₂ := ENNReal.rpow_add_le_mul_rpow_add_rpow ‖(k : ℝ)‖ₑ ‖(c : ℝ)‖ₑ
+      (by norm_num : (1 : ℝ) ≤ 3)
+    norm_num at h₂
+    exact (pow_le_pow_left h₁ 3).trans h₂
+  rw [lintegral_map .of_discrete .of_discrete]
+  refine (lintegral_mono hpt).trans_eq ?_
+  rw [lintegral_const_mul _ .of_discrete, lintegral_add_right _ measurable_const, lintegral_const]
 
 end Rescale
 

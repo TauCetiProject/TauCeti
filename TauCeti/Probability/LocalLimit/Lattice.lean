@@ -138,7 +138,10 @@ private theorem sqrt_mul_measureReal_sum_eq_integral [IsFiniteMeasure P] {X : �
   rw [hint, hsub, hφn, real_smul]
   ring
 
-/-- The error of the local approximation at `k` is bounded, independently of `k`, by
+/-- For independent identically distributed integer random variables `X 0, X 1, …` whose common
+characteristic function is `exp (i t m) χ(t)`, and `Sₙ = X 0 + ⋯ + X (n - 1)` with `n ≠ 0`, the
+error of the approximation of `√n · P(Sₙ = k)` by the density at `(k - n m) / √n` of the centred
+normal law of variance `v ≠ 0` is bounded, independently of `k`, by
 `(2π)⁻¹ ∫ ‖1_{|u| ≤ π√n} χ(u / √n)ⁿ - charFun (gaussianReal 0 v) u‖ du`. -/
 theorem _root_.ProbabilityTheory.iIndepFun.abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le
     {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)

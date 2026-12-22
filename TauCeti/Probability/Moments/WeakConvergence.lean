@@ -41,8 +41,9 @@ to its moments does not identify a weak limit.
 * `MeasureTheory.FiniteMeasure.memLp_of_tendsto_of_rpow_bound` and
   `MeasureTheory.ProbabilityMeasure.tendsto_variance_of_tendsto_of_rpow_bound` — for a continuous
   real function on a pseudometric space with an eventual uniform bound on its moment of order
-  `p`, the weak limit of finite measures has a finite moment of order `p > 0`, and the variances
-  along a weakly convergent family of probability measures converge if `p > 2`.
+  `p`, the weak limit of finite measures along a nontrivial filter has a finite moment of order
+  `p > 0`, and the variances along a weakly convergent family of probability measures converge if
+  `p > 2`.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_integral_pow_of_isMomentDeterminate` — the
   method of moments for a moment-determinate limit.
 * `MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_integral_pow_of_isMomentDeterminate` —

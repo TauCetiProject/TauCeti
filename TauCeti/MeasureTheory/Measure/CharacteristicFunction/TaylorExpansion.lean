@@ -47,7 +47,7 @@ third absolute central moments makes this expansion uniform over the rows of a t
 * `MeasureTheory.MemLp.norm_charFun_mul_exp_neg_sub_le_cube`: for a probability law with a
   finite third moment, removing the mean phase leaves `1 - t² Var[X] / 2` with error at most
   `|t|³ E|X - E[X]|³ / 6` for every real `t`.
-* `MeasureTheory.MemLp.norm_charFun_le_exp_of_cube`: for a probability law with a finite third
+* `MeasureTheory.MemLp.norm_charFun_le_exp_neg_mul_sq`: for a probability law with a finite third
   moment, `‖φ(t)‖ ≤ exp (-Var[X] t² / 4)` on an explicit window around `0` that depends only on
   the variance and the third absolute central moment.
 * `MeasureTheory.exists_eventually_forall_norm_charFun_le_exp`: for a family of probability laws
@@ -188,7 +188,7 @@ theorem MemLp.norm_charFun_mul_exp_neg_sub_le_cube {μ : Measure ℝ} [IsProbabi
 moment and variance `σ²`, the characteristic function satisfies `‖φ(t)‖ ≤ exp (-σ² t² / 4)`
 as soon as `σ² t² ≤ 2` and `|t|` times the third absolute central moment is at most `3 σ² / 2`.
 The window depends on `μ` only through these two moments. -/
-theorem MemLp.norm_charFun_le_exp_of_cube {μ : Measure ℝ} [IsProbabilityMeasure μ]
+theorem MemLp.norm_charFun_le_exp_neg_mul_sq {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : MemLp id 3 μ) {t : ℝ} (ht : t ^ 2 * Var[id; μ] ≤ 2)
     (ht' : |t| * ∫ x, |x - ∫ y, y ∂μ| ^ 3 ∂μ ≤ 3 / 2 * Var[id; μ]) :
     ‖charFun μ t‖ ≤ Real.exp (-(Var[id; μ] / 4) * t ^ 2) := by
@@ -228,12 +228,12 @@ theorem exists_eventually_forall_norm_charFun_le_exp {ι : Type*} {l : Filter ι
     ((by fun_prop : Continuous fun δ : ℝ ↦ δ * B).tendsto' 0 0 (by simp) |>.eventually
       (gt_mem_nhds (by positivity)))
   obtain ⟨δ, hδ, hδV, hδB⟩ := (eventually_mem_nhdsWithin.and (h₁.and h₂)).exists
-  have hδ : 0 < δ := hδ
+  have hδ : 0 < δ := Set.mem_Ioi.1 hδ
   refine ⟨δ, hδ, ?_⟩
   filter_upwards [hB, hvar.eventually (lt_mem_nhds (half_lt_self hV)),
     hvar.eventually (gt_mem_nhds (by linarith : V < 2 * V))] with i hi hlow hup t ht
   have ht2 : t ^ 2 ≤ δ ^ 2 := sq_le_sq' (abs_le.1 ht).1 (abs_le.1 ht).2
-  refine (hi.1.norm_charFun_le_exp_of_cube ?_ ?_).trans ?_
+  refine (hi.1.norm_charFun_le_exp_neg_mul_sq ?_ ?_).trans ?_
   · exact (mul_le_mul ht2 hup.le (ProbabilityTheory.variance_nonneg _ _) (sq_nonneg δ)).trans
       hδV.le
   · exact (mul_le_mul ht hi.2 (integral_nonneg fun _ ↦ by positivity) hδ.le).trans

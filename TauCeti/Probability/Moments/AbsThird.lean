@@ -29,9 +29,6 @@ since `E[m² (|X| - m)] = 0`. In Stein's method it turns a bound of the form
 Centring costs at most a constant factor: `E|X - E[X]|³ ≤ 8 E|X|³`. So a bound on third absolute
 moments, uniform over a family of laws, gives one on third absolute central moments.
 
-For a law on `ℤ`, the change of variable `k ↦ (k - c) / d` also keeps the third absolute moment
-bounded, in terms of `c` alone.
-
 ## Main results
 
 * `MeasureTheory.MemLp.integral_sq_mul_integral_abs_le_integral_abs_pow_three`:
@@ -39,8 +36,6 @@ bounded, in terms of `c` alone.
 * `MeasureTheory.MemLp.integral_abs_sub_integral_pow_three_le`: `E|X - E[X]|³ ≤ 8 E|X|³`.
 * `MeasureTheory.memLp_three_and_integral_abs_sub_integral_pow_three_le`: a bound `C` on the lower
   integral of `|X|³` gives a finite third moment and `E|X - E[X]|³ ≤ 8 C`.
-* `MeasureTheory.lintegral_eNorm_pow_three_map_sub_ediv_le`: the third absolute moment of the image
-  of a measure on `ℤ` under `k ↦ (k - c) / d`.
 -/
 
 public section
@@ -130,24 +125,5 @@ theorem memLp_three_and_integral_abs_sub_integral_pow_three_le {Ω : Type*}
   rw [h]
   gcongr
   exact ENNReal.toReal_mono ENNReal.coe_ne_top hC
-
-/-- The third absolute moment of the image of a measure on `ℤ` under `k ↦ (k - c) / d` is bounded
-in terms of `c`, the total mass and the third absolute moment of the measure. -/
-theorem lintegral_eNorm_pow_three_map_sub_ediv_le (μ : Measure ℤ) (c d : ℤ) :
-    ∫⁻ j, ‖(j : ℝ)‖ₑ ^ 3 ∂(μ.map fun k ↦ (k - c) / d) ≤
-      4 * (∫⁻ k, ‖(k : ℝ)‖ₑ ^ 3 ∂μ + ‖(c : ℝ)‖ₑ ^ 3 * μ Set.univ) := by
-  have hpt (k : ℤ) : ‖(((k - c) / d : ℤ) : ℝ)‖ₑ ^ 3 ≤
-      4 * (‖(k : ℝ)‖ₑ ^ 3 + ‖(c : ℝ)‖ₑ ^ 3) := by
-    have h₁ : ‖(((k - c) / d : ℤ) : ℝ)‖ₑ ≤ ‖(k : ℝ)‖ₑ + ‖(c : ℝ)‖ₑ := by
-      refine le_trans (eNorm_le_iff_norm_le.2 ?_) (eNorm_sub_le (E := ℝ))
-      rw [Real.norm_eq_abs, Real.norm_eq_abs]
-      exact_mod_cast Int.abs_ediv_le_abs (k - c) d
-    have h₂ := ENNReal.rpow_add_le_mul_rpow_add_rpow ‖(k : ℝ)‖ₑ ‖(c : ℝ)‖ₑ
-      (by norm_num : (1 : ℝ) ≤ 3)
-    norm_num at h₂
-    exact (pow_le_pow_left h₁ 3).trans h₂
-  rw [lintegral_map .of_discrete .of_discrete]
-  refine (lintegral_mono hpt).trans_eq ?_
-  rw [lintegral_const_mul _ .of_discrete, lintegral_add_right _ measurable_const, lintegral_const]
 
 end MeasureTheory

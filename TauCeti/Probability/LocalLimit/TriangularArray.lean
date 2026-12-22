@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Discrete
 import TauCeti.Probability.CentralLimitTheorem.CharFun
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
+import TauCeti.Probability.Distributions.Gaussian.Smooth
 import TauCeti.Probability.LocalLimit.Analytic
 import TauCeti.Probability.LocalLimit.CharFun
 import TauCeti.Probability.Moments.AbsThird
@@ -226,8 +227,7 @@ theorem localLimit_lattice_triangularArray_of_hasMaximalSpan [l.IsCountablyGener
     exact_mod_cast (by simp [f, Int.mul_ediv_cancel' hk] : k = c + d * f k)
   have hvar : Var[fun j : ℤ ↦ (j : ℝ); ν] = d ^ 2 * Var[fun j : ℤ ↦ (j : ℝ); ν.map f] := by
     rw [variance_congr (hcast hν.ae_dvd_sub), variance_const_add (by fun_prop),
-      variance_const_mul, variance_map (by fun_prop) hf]
-    rfl
+      variance_const_mul, variance_map (by fun_prop) hf, Function.comp_def]
   have hμ' (j : ℤ) : Tendsto (fun i ↦ (μ i).map f {j}) l (𝓝 (ν.map f {j})) := by
     rw [Measure.map_sub_ediv_singleton hd hν.ae_dvd_sub]
     refine (hμ (c + d * j)).congr' ?_
@@ -236,11 +236,10 @@ theorem localLimit_lattice_triangularArray_of_hasMaximalSpan [l.IsCountablyGener
   have hC' : ∀ᶠ i in l, ∫⁻ j, ‖(j : ℝ)‖ₑ ^ 3 ∂(μ i).map f ≤
       (4 * (C + ‖(c : ℝ)‖₊ ^ 3) : ℝ≥0) := by
     filter_upwards [hC] with i hi
-    refine (lintegral_eNorm_pow_three_map_sub_ediv_le (μ i) c d).trans ?_
-    rw [measure_univ, mul_one]
+    refine ((μ i).lintegral_eNorm_pow_three_map_sub_ediv_le c d).trans ?_
+    rw [measure_univ, mul_one, eNorm_eq_nnNorm (c : ℝ)]
     push_cast
     gcongr
-    exact le_rfl
   filter_upwards [localLimit_lattice_triangularArray hN hμ' hν.hasMaximalSpanOne_map_sub_ediv hC'
     (d * ε) (by positivity), hdvd, eventually_memLp_and_integral_abs_pow_three_le hC'] with
     i hi hdi hmem k
@@ -268,7 +267,7 @@ theorem tendsto_sqrt_mul_convolutionPower_of_hasMaximalSpan [l.IsCountablyGenera
     Tendsto (fun i ↦ √(N i) * ((μ i).convolutionPower (N i)).real {K i}) l
       (𝓝 (d * gaussianPDFReal 0 Var[fun j : ℤ ↦ (j : ℝ); ν].toNNReal x)) := by
   set g := gaussianPDFReal 0 Var[fun j : ℤ ↦ (j : ℝ); ν].toNNReal
-  have hg : Continuous g := by unfold g gaussianPDFReal; fun_prop
+  have hg : Continuous g := (contDiff_gaussianPDFReal 0 _ (n := 0)).continuous
   have hd : (d : ℝ) ≠ 0 := by exact_mod_cast hν.pos.ne'
   have hdiff : Tendsto (fun i ↦ √(N i) / d * ((μ i).convolutionPower (N i)).real {K i} -
       g ((K i - N i * ∫ j, (j : ℝ) ∂μ i) / √(N i))) l (𝓝 0) := by

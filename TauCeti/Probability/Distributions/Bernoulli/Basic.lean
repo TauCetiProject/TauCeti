@@ -30,6 +30,10 @@ This file computes the elementary moments and transforms of the real-valued Bern
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
 * `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
   `1 / 2`;
+* `variance_bernoulliMeasure`: the variance of `f` under `Ber(x, y, p)` is
+  `p (1 - p) (f x - f y)²`;
+* `lintegral_bernoulliMeasure_le`: the lower integral of `f` against `Ber(x, y, p)` is at most
+  `f x + f y`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
 * `lintegral_coe_bernoulliMeasure` gives the mean of a two-point law on `ℝ≥0` as an extended
   nonnegative integral;
@@ -277,13 +281,31 @@ theorem lintegral_coe_bernoulliMeasure (x y : NNReal) (p : I) :
     (Filter.Eventually.of_forall fun t ↦ t.coe_nonneg), integral_bernoulliMeasure]
   simp
 
+/-- The lower integral of a function against the two-point law `Ber(x, y, p)` is at most the sum
+of its values at the two points. -/
+theorem lintegral_bernoulliMeasure_le {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    (x y : α) (p : I) (f : α → ENNReal) : ∫⁻ z, f z ∂Ber(x, y, p) ≤ f x + f y := by
+  rw [bernoulliMeasure_def, lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure,
+    lintegral_dirac, lintegral_dirac]
+  have h (q : I) (a : ENNReal) : unitInterval.toNNReal q • a ≤ a :=
+    mul_le_of_le_one_left' (by exact_mod_cast q.property.2)
+  exact add_le_add (h _ _) (h _ _)
+
+/-- The variance of a real function `f` under the two-point law `Ber(x, y, p)` is
+`p (1 - p) (f x - f y)²`. -/
+theorem variance_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    (x y : α) (p : I) (f : α → ℝ) :
+    Var[f; Ber(x, y, p)] = p * (1 - p) * (f x - f y) ^ 2 := by
+  rw [variance_eq_integral (integrable_bernoulliMeasure x y p f).aemeasurable,
+    integral_bernoulliMeasure, integral_bernoulliMeasure]
+  simp only [smul_eq_mul]
+  ring
+
 /-- The variance of the real-valued Bernoulli law with success probability `p` is `p(1-p)`. -/
 @[simp]
 theorem variance_id_bernoulliMeasure (p : I) :
     Var[id; Ber((1 : ℝ), 0, p)] = (p : ℝ) * (1 - p) := by
-  rw [variance_eq_integral (by fun_prop), integral_bernoulliMeasure]
-  simp [integral_id_bernoulliMeasure]
-  ring_nf
+  simp [variance_bernoulliMeasure]
 
 /-- A real-valued Bernoulli random variable with success probability `p` has mean `p`. -/
 -- This cannot be a simp lemma because `p` does not occur on the left-hand side.
