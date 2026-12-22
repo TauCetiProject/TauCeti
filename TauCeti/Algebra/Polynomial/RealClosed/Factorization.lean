@@ -7,42 +7,45 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.FieldTheory.IsRealClosed.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Nat
-import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.Data.Multiset.Powerset
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Algebra.Order.Ring.Ordering.Semireal
+import TauCeti.Algebra.Polynomial.BudanFourier
 import TauCeti.Algebra.Polynomial.RealClosed.SumTwoSquares
 
 /-!
 # Factorizations with prescribed degree bounds over a real closed field
 
-Let `R` be a real closed field and `P ∈ R[X]` a polynomial of degree at most `D`. Read as a binary
-form of degree `D`, `P` has `#P.roots + (D - natDegree P)` roots on the projective line, counted
-with multiplicity: the roots of `P` in `R` and the point at infinity, counted
-`D - natDegree P` times. Given bounds `d_i` with `Σ_i d_i = D`, this file decides when `P` is a
-product `Π_i p_i` with `natDegree p_i ≤ d_i`.
+Let `R` be a real closed field and `P ∈ R[X]` a polynomial of degree at most `D`. Throughout we
+use the number `#P.roots + (D - natDegree P)`. When `P ≠ 0`, read as a binary form of degree `D`,
+this is the number of roots of `P` on the projective line, counted with multiplicity: the roots of
+`P` in `R` and the point at infinity, counted `D - natDegree P` times. The zero form vanishes on
+the whole projective line; for `P = 0` the number is `D`, a numerical convention rather than a
+root count, and every bound below holds for it trivially. Given a nonempty family of bounds `d_i`
+with `Σ_i d_i = D`, this file decides when `P` is a product `Π_i p_i` with `natDegree p_i ≤ d_i`.
 
-A factor `p_i` with `natDegree p_i ≤ d_i` is again a form of degree `d_i`, and the projective root
-counts add up along the product. A form of odd degree has a root on the projective line, because
-a polynomial of odd degree over `R` has a root. So such a product has at least as many projective
-roots as there are odd `d_i`. Conversely, a nonzero polynomial without roots in `R` is a product of
-quadratics, so it has a factor of every even degree up to its own; filling one bound `d_i` at a
-time with roots, points at infinity and such even-degree factors shows that this count is the
-only obstruction.
+A nonzero factor `p_i` with `natDegree p_i ≤ d_i` is again a form of degree `d_i`, and for a
+nonzero product the projective root counts add up along the product. A nonzero form of odd degree
+has a root on the projective line, because a polynomial of odd degree over `R` has a root. So such
+a product has at least as many projective roots as there are odd `d_i`. Conversely, a nonzero
+polynomial without roots in `R` is a product of quadratics, so it has a factor of every even degree
+up to its own; filling one bound `d_i` at a time with roots, points at infinity and such
+even-degree factors shows that this count is the only obstruction. The parity of the degree of the
+root-free part comes from `Polynomial.even_natDegree_sub_card_roots`.
 
 ## Main results
 
-* `Polynomial.even_natDegree_of_roots_eq_zero`: a polynomial without roots has even degree.
 * `Polynomial.exists_dvd_natDegree_eq_two_mul`: a polynomial without roots has a factor of every
   even degree up to its own.
 * `Polynomial.one_le_card_roots_add_sub_natDegree`: a polynomial of degree at most an odd `d`
   has a root on the projective line, as a form of degree `d`.
 * `Polynomial.card_filter_odd_le_card_roots_prod_add_sub`: a product of polynomials of degrees at
   most `d_i` has at least as many projective roots as there are odd `d_i`.
-* `Polynomial.exists_natDegree_le_and_prod_eq_iff`: a nonzero polynomial of degree at most
-  `Σ_i d_i` is such a product exactly when it has at least that many projective roots.
-* `Polynomial.forall_card_filter_odd_le_iff`: every nonzero polynomial of degree at most
-  `Σ_i d_i` has that many projective roots exactly when at most one `d_i` is odd.
+* `Polynomial.exists_natDegree_le_and_prod_eq_iff`: for a nonempty family of bounds `d_i`, a
+  polynomial of degree at most `Σ_i d_i` is such a product exactly when it has at least that many
+  projective roots.
+* `Polynomial.forall_card_filter_odd_le_iff`: every polynomial of degree at most `Σ_i d_i` has
+  that many projective roots exactly when at most one `d_i` is odd.
 
 ## References
 
@@ -58,15 +61,6 @@ open Finset
 namespace Polynomial
 
 variable {R : Type*} [Field R] [IsRealClosed R]
-
-/-- Over a real closed field, a polynomial without roots has even degree. -/
-theorem even_natDegree_of_roots_eq_zero {p : R[X]} (hp : p.roots = 0) : Even p.natDegree := by
-  by_contra h
-  obtain ⟨x, hx⟩ := IsRealClosed.exists_isRoot_of_odd_natDegree (Nat.not_even_iff_odd.mp h)
-  have hp0 : p ≠ 0 := by
-    rintro rfl
-    simp at h
-  simpa [hp] using (mem_roots hp0).2 hx
 
 /-- Over a real closed field, a polynomial without roots has a factor of every even degree up to
 its own. -/
@@ -144,39 +138,50 @@ theorem one_le_card_roots_add_sub_natDegree {p : R[X]} {d : ℕ} (hd : Odd d)
 
 variable {ι : Type*}
 
-/-- At most `Σ_i d_i` of the natural numbers `d_i` are odd. -/
-private theorem card_filter_odd_le_sum (s : Finset ι) (d : ι → ℕ) :
-    #{i ∈ s | Odd (d i)} ≤ ∑ i ∈ s, d i := by
-  rw [card_filter]
-  exact sum_le_sum fun i _ ↦ by split_ifs with h; exacts [h.pos, Nat.zero_le _]
+omit [IsRealClosed R] in
+/-- Additivity of projective root counts: a nonzero product of polynomials `p_i` of degrees at
+most `d_i`, read as a form of degree `Σ_i d_i`, has as many roots on the projective line as the
+forms `p_i` of degrees `d_i` together. -/
+private theorem card_roots_prod_add_sub_eq_sum {s : Finset ι} {d : ι → ℕ} {p : ι → R[X]}
+    (hp : ∀ i ∈ s, (p i).natDegree ≤ d i) (h0 : ∏ i ∈ s, p i ≠ 0) :
+    (∏ i ∈ s, p i).roots.card + (∑ i ∈ s, d i - (∏ i ∈ s, p i).natDegree) =
+      ∑ i ∈ s, ((p i).roots.card + (d i - (p i).natDegree)) := by
+  have hroots : (∏ i ∈ s, p i).roots.card = ∑ i ∈ s, (p i).roots.card := by
+    rw [roots_prod _ _ h0, Multiset.card_bind, ← sum_eq_multiset_sum]
+    rfl
+  have hdeg : ∑ i ∈ s, d i - (∏ i ∈ s, p i).natDegree = ∑ i ∈ s, (d i - (p i).natDegree) := by
+    rw [natDegree_prod _ _ (prod_ne_zero_iff.mp h0), sum_tsub_distrib _ hp]
+  rw [hroots, hdeg, sum_add_distrib]
 
 /-- Over a real closed field, a product of polynomials `p_i` of degrees at most `d_i`, read as a
 form of degree `Σ_i d_i`, has at least as many roots on the projective line as there are
-odd `d_i`. -/
-theorem card_filter_odd_le_card_roots_prod_add_sub (s : Finset ι) (d : ι → ℕ) {p : ι → R[X]}
+odd `d_i`. (For a zero product the right-hand side is the conventional value `Σ_i d_i`.) -/
+theorem card_filter_odd_le_card_roots_prod_add_sub {s : Finset ι} {d : ι → ℕ} {p : ι → R[X]}
     (hp : ∀ i ∈ s, (p i).natDegree ≤ d i) :
     #{i ∈ s | Odd (d i)} ≤
       (∏ i ∈ s, p i).roots.card + (∑ i ∈ s, d i - (∏ i ∈ s, p i).natDegree) := by
   by_cases h0 : ∏ i ∈ s, p i = 0
-  · simpa [h0] using card_filter_odd_le_sum s d
-  rw [roots_prod _ _ h0, Multiset.card_bind, ← sum_eq_multiset_sum,
-    natDegree_prod _ _ (prod_ne_zero_iff.mp h0), ← sum_tsub_distrib _ hp, ← sum_add_distrib,
-    card_filter]
+  · simpa [h0] using s.card_filter_odd_le_sum d
+  rw [card_roots_prod_add_sub_eq_sum hp h0, card_filter]
   exact sum_le_sum fun i hi ↦ by
     split_ifs with h
     exacts [one_le_card_roots_add_sub_natDegree h (hp i hi), Nat.zero_le _]
 
 /-- **Factorization with prescribed degree bounds** (Kohn–Merkh–Montúfar–Trager, Lemma 4.2).
-Over a real closed field, let `P` be a nonzero polynomial of degree at most `Σ_{i ∈ s} d_i`, with
-`s` nonempty. Then `P` is a product of polynomials `p_i` of degrees at most `d_i` if and only if,
-read as a form of degree `Σ_i d_i`, it has at least as many roots on the projective line as there
-are odd `d_i`. -/
+Over a real closed field, let `P` be a polynomial of degree at most `Σ_{i ∈ s} d_i`, with `s`
+nonempty. Then `P` is a product of polynomials `p_i` of degrees at most `d_i` if and only if, read
+as a form of degree `Σ_i d_i`, it has at least as many roots on the projective line as there are
+odd `d_i`. (For `P = 0` both sides hold: some factor is zero, and the count is the conventional
+value `Σ_i d_i`.) -/
 theorem exists_natDegree_le_and_prod_eq_iff {s : Finset ι} (hs : s.Nonempty) (d : ι → ℕ)
-    {P : R[X]} (hP : P ≠ 0) (hdeg : P.natDegree ≤ ∑ i ∈ s, d i) :
+    {P : R[X]} (hdeg : P.natDegree ≤ ∑ i ∈ s, d i) :
     (∃ p : ι → R[X], (∀ i ∈ s, (p i).natDegree ≤ d i) ∧ ∏ i ∈ s, p i = P) ↔
       #{i ∈ s | Odd (d i)} ≤ P.roots.card + (∑ i ∈ s, d i - P.natDegree) := by
-  refine ⟨fun ⟨p, hp, hpP⟩ ↦ hpP ▸ card_filter_odd_le_card_roots_prod_add_sub s d hp,
+  refine ⟨fun ⟨p, hp, hpP⟩ ↦ hpP ▸ card_filter_odd_le_card_roots_prod_add_sub hp,
     fun hcount ↦ ?_⟩
+  rcases eq_or_ne P 0 with rfl | hP
+  · obtain ⟨a, ha⟩ := hs
+    exact ⟨0, fun _ _ ↦ by simp, prod_eq_zero ha rfl⟩
   induction hs using Finset.Nonempty.cons_induction generalizing P with
   | singleton a => exact ⟨fun _ ↦ P, by simpa using hdeg, by simp⟩
   | cons a s ha _ ih =>
@@ -188,18 +193,19 @@ theorem exists_natDegree_le_and_prod_eq_iff {s : Finset ι} (hs : s.Nonempty) (d
       · rw [card_cons, Nat.odd_iff.mp had, add_comm]
       · rw [Nat.not_odd_iff.mp had, zero_add]
     rw [hodd] at hcount
-    have he := card_filter_odd_le_sum s d
+    have he := s.card_filter_odd_le_sum d
     -- The part of `P` without roots has even degree `2 * t`.
-    obtain ⟨Q, -, hQdeg, hQroots⟩ := exists_prod_multiset_X_sub_C_mul P
-    obtain ⟨t, ht⟩ := even_natDegree_of_roots_eq_zero hQroots
+    obtain ⟨o, ho⟩ := IsSemireal.exists_linearOrder (K := R)
+    obtain ⟨t, ht⟩ := even_natDegree_sub_card_roots P
+    have hcard := card_roots' P
     -- The factor for `a` takes `2 * j` degrees without roots and `b` roots; the rest of its
     -- degree bound `d a` is filled by points at infinity.
     set j := min t (d a / 2)
     set b := min (d a - 2 * j) P.roots.card
     obtain ⟨p, P', hpP, hpdeg, hroots, hdeg'⟩ :=
       exists_mul_eq hP (a := b) (j := j) (by omega) (by omega)
-    obtain ⟨p', hp', hprod⟩ := ih (P := P') (right_ne_zero_of_mul (hpP ▸ hP)) (by omega)
-      (by omega)
+    obtain ⟨p', hp', hprod⟩ := ih (P := P') (by omega) (by omega)
+      (right_ne_zero_of_mul (hpP ▸ hP))
     refine ⟨Function.update p' a p, fun i hi ↦ ?_, ?_⟩
     · rcases mem_cons.mp hi with rfl | hi
       · rw [Function.update_self]
@@ -211,14 +217,14 @@ theorem exists_natDegree_le_and_prod_eq_iff {s : Finset ι} (hs : s.Nonempty) (d
         hpP]
 
 /-- **The filling criterion** (Kohn–Merkh–Montúfar–Trager, Theorem 4.1). Over a real closed
-field, every nonzero polynomial of degree at most `Σ_{i ∈ s} d_i`, read as a form of that degree,
-has at least as many roots on the projective line as there are odd `d_i` if and only if at most one
-`d_i` is odd. -/
-theorem forall_card_filter_odd_le_iff (s : Finset ι) (d : ι → ℕ) :
-    (∀ P : R[X], P ≠ 0 → P.natDegree ≤ ∑ i ∈ s, d i →
+field, every polynomial of degree at most `Σ_{i ∈ s} d_i`, read as a form of that degree, has at
+least as many roots on the projective line as there are odd `d_i` if and only if at most one `d_i`
+is odd. (The zero polynomial always satisfies the bound, by the convention above.) -/
+theorem forall_card_filter_odd_le_iff {s : Finset ι} {d : ι → ℕ} :
+    (∀ P : R[X], P.natDegree ≤ ∑ i ∈ s, d i →
       #{i ∈ s | Odd (d i)} ≤ P.roots.card + (∑ i ∈ s, d i - P.natDegree)) ↔
       #{i ∈ s | Odd (d i)} ≤ 1 := by
-  refine ⟨fun h ↦ ?_, fun he P _ hdeg ↦ ?_⟩
+  refine ⟨fun h ↦ ?_, fun he P hdeg ↦ ?_⟩
   · -- `(X ^ 2 + 1) ^ (D / 2)` has no roots and degree `D` or `D - 1`.
     have hq : (X ^ 2 + 1 : R[X]).natDegree = 2 := by
       rw [← C_1, natDegree_X_pow_add_C]
@@ -227,9 +233,7 @@ theorem forall_card_filter_odd_le_iff (s : Finset ι) (d : ι → ℕ) :
       have hx := (mem_roots'.mp hx).2
       simp only [IsRoot.def, eval_add, eval_pow, eval_X, eval_one] at hx
       exact (IsSumSq.mul_self x).one_add_ne_zero (by rw [← hx]; ring)
-    have hne : (X ^ 2 + 1 : R[X]) ≠ 0 := fun h0 ↦ by simp [h0] at hq
-    have := h _ (pow_ne_zero ((∑ i ∈ s, d i) / 2) hne)
-      (by rw [natDegree_pow, hq]; omega)
+    have := h ((X ^ 2 + 1) ^ ((∑ i ∈ s, d i) / 2)) (by rw [natDegree_pow, hq]; omega)
     rw [roots_pow, hr, natDegree_pow, hq] at this
     simp only [smul_zero, Multiset.card_zero, zero_add] at this
     omega

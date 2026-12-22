@@ -14,9 +14,11 @@ import TauCeti.Algebra.Polynomial.RealClosed.Factorization
 # The function space of a linear convolutional network at stride one
 
 A filter `u : Fin k → K` has the filter polynomial `ofFn k u = Σ_j u_j X^j`, which we read as a
-binary form of degree `k - 1`. Its roots on the projective line are the roots of `ofFn k u` in
-`K` and the point at infinity, counted `k - 1 - natDegree (ofFn k u)` times; their number, with
-multiplicity, is `TauCeti.Neuromanifold.realRootCount u`.
+binary form of degree `k - 1`. For `u ≠ 0` its roots on the projective line are the roots of
+`ofFn k u` in `K` and the point at infinity, counted `k - 1 - natDegree (ofFn k u)` times; their
+number, with multiplicity, is `TauCeti.Neuromanifold.projectiveRootCount u`. The zero form vanishes
+on the whole projective line; for `u = 0` the same formula gives the conventional value `k - 1`,
+which is at least every bound considered below.
 
 Let `A` be a linear convolutional network over a real closed field `K` (for instance `ℝ`): bias
 free, with identity hidden activations, every stride `1`, positive filter lengths `k_i` and a
@@ -26,9 +28,10 @@ product of the layers' filter polynomials. Factoring forms over `K`
 (`Polynomial.exists_natDegree_le_and_prod_eq_iff`) identifies its function space:
 
 * `ConvolutionSpec.realizedFunctions_realizeWeights_of_stride_eq_one`: the network realizes
-  exactly the convolutions of filter length `k` whose filter is zero or has at least
-  `A.evenFilterCount` roots on the projective line, where `A.evenFilterCount` is the number of
-  layers of even filter length;
+  exactly the convolutions of filter length `k` whose filter `u` has
+  `A.evenFilterCount ≤ projectiveRootCount u`, where `A.evenFilterCount` is the number of
+  layers of even filter length: the zero filter, and the nonzero filters with at least that many
+  roots on the projective line;
 * `ConvolutionSpec.realizedFunctions_realizeWeights_eq_range_iff`: it realizes every convolution of
   filter length `k` (it is *filling*) if and only if at most one filter length is even.
 
@@ -45,25 +48,32 @@ open Polynomial Finset
 
 namespace TauCeti.Neuromanifold
 
-variable {K : Type*} [Field K] [DecidableEq K]
+variable {K : Type*}
 
-/-- The number of roots on the projective line, counted with multiplicity, of the binary form of
-degree `k - 1` attached to a filter `u : Fin k → K`: the roots of the filter polynomial `ofFn k u`
-in `K`, together with the point at infinity counted `k - 1 - natDegree (ofFn k u)` times. Over a
-real closed field such as `ℝ` these are the real roots of the form. -/
-noncomputable def realRootCount {k : ℕ} (u : Fin k → K) : ℕ :=
+section RootCount
+
+variable [CommRing K] [IsDomain K] [DecidableEq K]
+
+/-- The number of roots on the projective line `ℙ¹(K)`, counted with multiplicity, of the binary
+form of degree `k - 1` attached to a nonzero filter `u : Fin k → K`: the roots of the filter
+polynomial `ofFn k u` in `K`, together with the point at infinity counted
+`k - 1 - natDegree (ofFn k u)` times. Over `ℝ` these are the real roots of the form. For the zero
+filter, whose form vanishes everywhere, the value `k - 1` is a convention. -/
+noncomputable def projectiveRootCount {k : ℕ} (u : Fin k → K) : ℕ :=
   (ofFn k u).roots.card + (k - 1 - (ofFn k u).natDegree)
 
 /-- The projective root count of a filter, from its filter polynomial. -/
-theorem realRootCount_def {k : ℕ} (u : Fin k → K) :
-    realRootCount u = (ofFn k u).roots.card + (k - 1 - (ofFn k u).natDegree) :=
+theorem projectiveRootCount_def {k : ℕ} (u : Fin k → K) :
+    projectiveRootCount u = (ofFn k u).roots.card + (k - 1 - (ofFn k u).natDegree) :=
   (rfl)
 
 /-- The projective root count of the filter given by the first `k` coefficients of a polynomial
 of degree less than `k`. -/
-theorem realRootCount_toFn {k : ℕ} {P : K[X]} (hP : P.natDegree < k) :
-    realRootCount (toFn k P) = P.roots.card + (k - 1 - P.natDegree) := by
-  rw [realRootCount_def, ofFn_comp_toFn_eq_id_of_natDegree_lt hP]
+theorem projectiveRootCount_toFn {k : ℕ} {P : K[X]} (hP : P.natDegree < k) :
+    projectiveRootCount (toFn k P) = P.roots.card + (k - 1 - P.natDegree) := by
+  rw [projectiveRootCount_def, ofFn_comp_toFn_eq_id_of_natDegree_lt hP]
+
+end RootCount
 
 namespace ConvolutionSpec
 
@@ -78,6 +88,18 @@ theorem evenFilterCount_def {R : Type*} (A : ConvolutionSpec R L) :
     A.evenFilterCount = #{i | Even (A.filterLength i)} :=
   (rfl)
 
+/-- The empty network has no layer of even filter length. -/
+@[simp]
+theorem evenFilterCount_depth_zero {R : Type*} (A : ConvolutionSpec R 0) :
+    A.evenFilterCount = 0 := by
+  simp [evenFilterCount_def]
+
+/-- Splitting off layer `0`: the layers of even filter length of `A` are layer `0`, if its filter
+length is even, and those of `A.tail`. -/
+theorem evenFilterCount_succ {R : Type*} (A : ConvolutionSpec R (L + 1)) :
+    A.evenFilterCount = (if Even (A.filterLength 0) then 1 else 0) + A.tail.evenFilterCount := by
+  simp only [evenFilterCount_def, card_filter, Fin.sum_univ_succ, tail_filterLength]
+
 /-- With positive filter lengths, the layers of even filter length `k_i` are those whose filter
 polynomial has odd degree bound `k_i - 1`. -/
 private theorem evenFilterCount_eq_card_filter_odd {R : Type*} (A : ConvolutionSpec R L)
@@ -90,21 +112,22 @@ private theorem evenFilterCount_eq_card_filter_odd {R : Type*} (A : ConvolutionS
   rw [Nat.even_iff, Nat.odd_iff]
   omega
 
-variable [IsRealClosed K]
+variable [Field K] [IsRealClosed K]
 
 /-- **The function space of a linear convolutional network at stride one**
 (Kohn–Merkh–Montúfar–Trager, Corollary 2.7 and Lemma 4.2). Over a real closed field, a bias-free
 convolutional network with at least one layer, identity hidden activations, all strides `1`,
 positive filter lengths and a nonempty output realizes exactly the valid convolutions of filter
-length `compositeLength A` whose filter is zero or has at least `A.evenFilterCount` roots on the
-projective line. -/
-theorem realizedFunctions_realizeWeights_of_stride_eq_one (A : ConvolutionSpec K L) (hL : 0 < L)
-    (hact : ∀ j, A.activation j = id) (hs : ∀ i, A.stride i = 1)
+length `compositeLength A` whose filter `u` has `A.evenFilterCount ≤ projectiveRootCount u`: the
+zero filter (whose conventional count `compositeLength A - 1` is at least `A.evenFilterCount`),
+and the nonzero filters with at least `A.evenFilterCount` roots on the projective line. -/
+theorem realizedFunctions_realizeWeights_of_stride_eq_one [DecidableEq K] (A : ConvolutionSpec K L)
+    (hL : 0 < L) (hact : ∀ j, A.activation j = id) (hs : ∀ i, A.stride i = 1)
     (hk : ∀ i, 0 < A.filterLength i) (hm : 0 < A.width (Fin.last L)) :
     realizedFunctions A.realizeWeights =
       {f | ∃ u : Fin A.compositeLength → K,
         f = convolution (A.width_zero_eq_compositeLength hk hm) u ∧
-          (u = 0 ∨ A.evenFilterCount ≤ realRootCount u)} := by
+          A.evenFilterCount ≤ projectiveRootCount u} := by
   have hlen : A.compositeLength - 1 = ∑ i, (A.filterLength i - 1) := by
     rw [A.compositeLength_of_stride_eq_one hs, Nat.add_sub_cancel_left]
   have hdeg (w : A.Weights) (i : Fin L) :
@@ -116,27 +139,16 @@ theorem realizedFunctions_realizeWeights_of_stride_eq_one (A : ConvolutionSpec K
   constructor
   · rintro ⟨w, rfl⟩
     refine ⟨_, rfl, ?_⟩
-    by_cases hP : A.compositeFilterPoly w = 0
-    · exact .inl (by rw [hP, toFn_zero])
-    · refine .inr ?_
-      rw [realRootCount_toFn (A.natDegree_compositeFilterPoly_lt w), hlen,
-        A.compositeFilterPoly_of_stride_eq_one hs]
-      exact card_filter_odd_le_card_roots_prod_add_sub _ _ fun i _ ↦ hdeg w i
-  · rintro ⟨u, rfl, hu⟩
+    rw [projectiveRootCount_toFn (A.natDegree_compositeFilterPoly_lt w), hlen,
+      A.compositeFilterPoly_of_stride_eq_one hs]
+    exact card_filter_odd_le_card_roots_prod_add_sub fun i _ ↦ hdeg w i
+  · rintro ⟨u, rfl, hcount⟩
     have hne : (univ : Finset (Fin L)).Nonempty := ⟨⟨0, hL⟩, mem_univ _⟩
-    by_cases hu0 : u = 0
-    · -- The zero filter is realized by zero filters in every layer.
-      refine ⟨0, congrArg _ ?_⟩
-      rw [hu0, A.compositeFilterPoly_of_stride_eq_one hs,
-        prod_eq_zero (mem_univ ⟨0, hL⟩) (ofFn_zero _), toFn_zero]
-    have hP : ofFn A.compositeLength u ≠ 0 := (injective_ofFn _).ne_iff' (ofFn_zero _) |>.mpr hu0
     have hPdeg : (ofFn A.compositeLength u).natDegree ≤ ∑ i, (A.filterLength i - 1) := by
       have := ofFn_natDegree_lt A.compositeLength_pos u
       omega
-    have hcount := hu.resolve_left hu0
-    rw [realRootCount_def, hlen] at hcount
-    obtain ⟨p, hpdeg, hprod⟩ :=
-      (exists_natDegree_le_and_prod_eq_iff hne _ hP hPdeg).mpr hcount
+    rw [projectiveRootCount_def, hlen] at hcount
+    obtain ⟨p, hpdeg, hprod⟩ := (exists_natDegree_le_and_prod_eq_iff hne _ hPdeg).mpr hcount
     -- Layer `i` takes the coefficients of the factor `p i`.
     refine ⟨fun i ↦ toFn (A.filterLength i) (p i), congrArg _ ?_⟩
     rw [A.compositeFilterPoly_of_stride_eq_one hs,
@@ -144,7 +156,6 @@ theorem realizedFunctions_realizeWeights_of_stride_eq_one (A : ConvolutionSpec K
         (Nat.lt_of_le_sub_one (hk i) (hpdeg i (mem_univ i))),
       hprod, toFn_comp_ofFn_eq_id]
 
-omit [DecidableEq K] in
 /-- **The filling criterion at stride one** (Kohn–Merkh–Montúfar–Trager, Theorem 4.1). Over a real
 closed field, a bias-free convolutional network with at least one layer, identity hidden
 activations, all strides `1`, positive filter lengths and a nonempty output realizes every valid
@@ -160,7 +171,7 @@ theorem realizedFunctions_realizeWeights_eq_range_iff (A : ConvolutionSpec K L) 
   rw [A.realizedFunctions_realizeWeights_of_stride_eq_one hL hact hs hk hm]
   -- Since the output is nonempty, a convolution determines its filter.
   have hinj := convolution_injective (K := K) (A.width_zero_eq_compositeLength hk hm) hm
-  trans ∀ u : Fin A.compositeLength → K, u = 0 ∨ A.evenFilterCount ≤ realRootCount u
+  trans ∀ u : Fin A.compositeLength → K, A.evenFilterCount ≤ projectiveRootCount u
   · constructor
     · intro hS u
       obtain ⟨u', hu', hC⟩ := (Set.ext_iff.mp hS _).mpr (Set.mem_range_self u)
@@ -168,25 +179,21 @@ theorem realizedFunctions_realizeWeights_eq_range_iff (A : ConvolutionSpec K L) 
     · intro hC
       ext f
       exact ⟨fun ⟨u, hf, _⟩ ↦ ⟨u, hf.symm⟩, fun ⟨u, hf⟩ ↦ ⟨u, hf.symm, hC u⟩⟩
-  -- A nonzero filter is the coefficient list of its filter polynomial, of degree below `k`.
+  -- A filter is the coefficient list of its filter polynomial, of degree below `k`.
   have hlen : A.compositeLength - 1 = ∑ i, (A.filterLength i - 1) := by
     rw [A.compositeLength_of_stride_eq_one hs, Nat.add_sub_cancel_left]
-  rw [A.evenFilterCount_eq_card_filter_odd hk, ← forall_card_filter_odd_le_iff (R := K) univ]
+  rw [A.evenFilterCount_eq_card_filter_odd hk, ← forall_card_filter_odd_le_iff (R := K) (s := univ)]
   constructor
-  · intro hC P hP hdeg
+  · intro hC P hdeg
     have hlt : P.natDegree < A.compositeLength := by
       have := A.compositeLength_pos
       omega
-    have hu : toFn A.compositeLength P ≠ 0 := fun h0 ↦
-      hP (by rw [← ofFn_comp_toFn_eq_id_of_natDegree_lt hlt, h0, ofFn_zero])
-    have := (hC _).resolve_left hu
-    rwa [realRootCount_toFn hlt, hlen] at this
+    have := hC (toFn A.compositeLength P)
+    rwa [projectiveRootCount_toFn hlt, hlen] at this
   · intro hC u
-    by_cases hu0 : u = 0
-    · exact .inl hu0
-    have := hC _ ((injective_ofFn _).ne_iff' (ofFn_zero _) |>.mpr hu0)
+    have := hC (ofFn A.compositeLength u)
       (by have := ofFn_natDegree_lt A.compositeLength_pos u; omega)
-    exact .inr (by rwa [realRootCount_def, hlen])
+    rwa [projectiveRootCount_def, hlen]
 
 end ConvolutionSpec
 
