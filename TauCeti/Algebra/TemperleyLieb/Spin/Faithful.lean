@@ -623,39 +623,48 @@ private theorem streamRep_eq_zero {x : TemperleyLieb R δ n} (hx : spinRep q hδ
   have := congrFun (streamRep_apply q hδ x s f) fun i ↦ s i
   rwa [hx, Matrix.zero_mulVec, h] at this
 
+/-- The values of the action on nested cups at the Dyck words with `n` up steps. -/
+private def dyckEval (n : ℕ) :
+    TemperleyLieb R δ n →ₗ[R] {p : DyckWord // p.semilength = n} → R :=
+  LinearMap.pi fun p ↦ (LinearMap.proj (dyckSpins p.val ++ₛ .const false)).comp
+    ((LinearMap.applyₗ (nestedCup q n)).comp (streamRep q hδ n).toLinearMap)
+
+private theorem dyckEval_apply (x : TemperleyLieb R δ n)
+    (p : {p : DyckWord // p.semilength = n}) : dyckEval q hδ n x p =
+      streamRep q hδ n x (nestedCup q n) (dyckSpins p.val ++ₛ .const false) := rfl
+
+private theorem length_dyckSpins (p : {p : DyckWord // p.semilength = n}) :
+    (dyckSpins p.val).length = 2 * n := by
+  obtain ⟨p, rfl⟩ := p
+  rw [p.two_mul_semilength_eq_length]
+  exact List.length_map _
+
+private theorem dyckEval_surjective : Function.Surjective (dyckEval (n := n) q hδ) := by
+  rw [← LinearMap.range_eq_top]
+  refine eq_top_of_leading (dyckSpins_injective.comp Subtype.val_injective) _ fun i ↦ ?_
+  obtain ⟨v, hv, hu, hle⟩ :=
+    exists_isCupVector q n (dyckSpins i.val) (isBallot_dyckSpins _) (length_dyckSpins i)
+  obtain ⟨x, rfl⟩ := hv.mem_cupOrbit q hδ
+  exact ⟨dyckEval q hδ n x, ⟨x, rfl⟩, hu, fun j hj ↦ hle _ (length_dyckSpins j) hj⟩
+
+private theorem dyckEval_injective : Function.Injective (dyckEval (n := n) q hδ) := by
+  let E : JonesWord n ≃ {p : DyckWord // p.semilength = n} := Fintype.equivOfCardEq <| by
+    rw [card_jonesWord, DyckWord.card_dyckWord_semilength_eq_catalan]
+  let B := (basisJonesWord (linearIndependent_jonesWord_eval R δ n)).reindex E
+  have h := OrzechProperty.injective_of_surjective_endomorphism
+    ((dyckEval q hδ n).comp B.equivFun.symm.toLinearMap)
+    ((dyckEval_surjective q hδ).comp B.equivFun.symm.surjective)
+  intro x y hxy
+  refine B.equivFun.injective (h ?_)
+  simpa using hxy
+
 /-- **The spin model is faithful.** Over every commutative ring and for every unit `q`, the spin
 representation of the Temperley–Lieb algebra on `n` strands at the loop value `-(q + q⁻¹)` is
 injective. -/
 theorem spinRep_injective : Function.Injective (spinRep (n := n) q hδ) := by
-  let ι := {p : DyckWord // p.semilength = n}
-  let w (i : ι) : List Bool := dyckSpins i.val
-  have hw : Function.Injective w := dyckSpins_injective.comp Subtype.val_injective
-  have hlen (i : ι) : (w i).length = 2 * n := by
-    rw [← i.property, i.val.two_mul_semilength_eq_length]
-    exact List.length_map _
-  let ev : TemperleyLieb R δ n →ₗ[R] ι → R :=
-    LinearMap.pi fun i ↦ (LinearMap.proj (w i ++ₛ .const false)).comp
-      ((LinearMap.applyₗ (nestedCup q n)).comp (streamRep q hδ n).toLinearMap)
-  have hev (x) (i : ι) :
-      ev x i = streamRep q hδ n x (nestedCup q n) (w i ++ₛ .const false) := rfl
-  have hsurj : Function.Surjective ev := by
-    rw [← LinearMap.range_eq_top]
-    refine eq_top_of_leading hw _ fun i ↦ ?_
-    obtain ⟨v, hv, hu, hle⟩ := exists_isCupVector q n (w i) (isBallot_dyckSpins _) (hlen i)
-    obtain ⟨x, rfl⟩ := hv.mem_cupOrbit q hδ
-    exact ⟨ev x, ⟨x, rfl⟩, hu, fun j hj ↦ hle _ (hlen j) hj⟩
-  let E : JonesWord n ≃ ι := Fintype.equivOfCardEq <| by
-    rw [card_jonesWord, DyckWord.card_dyckWord_semilength_eq_catalan]
-  let B := (basisJonesWord (linearIndependent_jonesWord_eval R δ n)).reindex E
-  have hinj : Function.Injective ev := by
-    have := OrzechProperty.injective_of_surjective_endomorphism
-      (ev.comp B.equivFun.symm.toLinearMap) (hsurj.comp B.equivFun.symm.surjective)
-    intro x y hxy
-    refine B.equivFun.injective (this ?_)
-    simpa using hxy
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ hinj ?_
-  ext i
-  rw [hev, streamRep_eq_zero q hδ hx, map_zero]
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ dyckEval_injective q hδ ?_
+  ext p
+  rw [dyckEval_apply, streamRep_eq_zero q hδ hx, map_zero]
   rfl
 
 end Compare
