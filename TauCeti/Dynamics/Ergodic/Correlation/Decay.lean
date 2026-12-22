@@ -42,7 +42,7 @@ iterate, for which `TauCeti.IsCorrelationBound μ θ S b` bounds them by `b ‖f
 * `TauCeti.HasCorrelationBound.of_lipschitzWith`: the image of a flow with a correlation bound under
   a Lipschitz factor map has a bound with the same exponent, and `ρ` multiplied by a constant. So
   exponential mixing is invariant under bi-Lipschitz conjugacy
-  (`TauCeti.isExponentiallyMixing_congr`).
+  (`MeasureTheory.MeasurePreserving.isExponentiallyMixing_iff`).
 
 The passage to smaller exponents approximates a `θ`-Hölder function by Lipschitz functions
 (`TauCeti.HolderSpace.exists_norm_sub_le_and_norm_le`).
@@ -453,12 +453,28 @@ theorem IsExponentiallyMixing.of_measurableEquiv (h : IsExponentiallyMixing (X :
 
 /-- **Bi-Lipschitz invariance.** Exponential mixing on `θ`-Hölder observables is invariant under
 measure-preserving bi-Lipschitz conjugacy. -/
-theorem isExponentiallyMixing_congr (e : X ≃ᵐ Y) {K K' : ℝ≥0} (he : LipschitzWith K e)
-    (he' : LipschitzWith K' e.symm) (hμ : MeasurePreserving e μ ν)
-    (hconj : ∀ (t : ℝ) x, e (t +ᵥ x) = t +ᵥ e x) :
-    IsExponentiallyMixing (X := X) μ θ ↔ IsExponentiallyMixing (X := Y) ν θ :=
-  ⟨fun h ↦ h.of_measurableEquiv e he hμ hconj, fun h ↦ h.of_measurableEquiv e.symm he' (hμ.symm e)
-    fun t y ↦ by rw [MeasurableEquiv.symm_apply_eq, hconj, e.apply_symm_apply]⟩
+theorem _root_.MeasureTheory.MeasurePreserving.isExponentiallyMixing_iff {e : X ≃ᵐ Y}
+    (hμ : MeasurePreserving e μ ν) {K K' : ℝ≥0} (he : LipschitzWith K e)
+    (he' : LipschitzWith K' e.symm) (hconj : ∀ (t : ℝ) x, e (t +ᵥ x) = t +ᵥ e x) :
+    IsExponentiallyMixing (X := Y) ν θ ↔ IsExponentiallyMixing (X := X) μ θ :=
+  ⟨fun h ↦ h.of_measurableEquiv e.symm he' (hμ.symm e)
+    fun t y ↦ by rw [MeasurableEquiv.symm_apply_eq, hconj, e.apply_symm_apply],
+    fun h ↦ h.of_measurableEquiv e he hμ hconj⟩
+
+/-- A flow with a correlation bound for one exponent `θ ≤ 1`, preserving a probability measure, is
+mixing as `t → ∞`. -/
+theorem HasCorrelationBound.addMixingAlong_atTop [BorelSpace X] [IsProbabilityMeasure μ]
+    [MeasurableConstVAdd ℝ X] [VAddInvariantMeasure ℝ X μ]
+    (h : HasCorrelationBound (X := X) μ θ ρ) (hθ : θ ≤ 1) : AddMixingAlong ℝ X μ atTop :=
+  addMixingAlong_of_isCorrelationBound hθ h.1
+    ((eventually_ge_atTop 0).mono fun _ ht ↦ h.isCorrelationBound ht)
+
+/-- An exponentially mixing flow preserving a probability measure is mixing as `t → ∞`. -/
+theorem IsExponentiallyMixing.addMixingAlong_atTop [BorelSpace X] [IsProbabilityMeasure μ]
+    [MeasurableConstVAdd ℝ X] [VAddInvariantMeasure ℝ X μ]
+    (h : IsExponentiallyMixing (X := X) μ θ) (hθ : θ ≤ 1) : AddMixingAlong ℝ X μ atTop := by
+  obtain ⟨C, κ, -, h⟩ := isExponentiallyMixing_iff_exists_hasCorrelationBound.1 h
+  exact h.addMixingAlong_atTop hθ
 
 variable [OpensMeasurableSpace X] [IsProbabilityMeasure μ] [MeasurableConstVAdd ℝ X]
 
@@ -516,21 +532,11 @@ theorem HasCorrelationBound.addMixingAlong_cocompact (h : HasCorrelationBound (X
     exact hbound.of_leftInverse (measurePreserving_vadd (-t) μ)
       (measurable_const_vadd t) fun x ↦ vadd_neg_vadd t x
 
-/-- A measure-preserving flow with a correlation bound for one exponent `θ ≤ 1` is mixing. -/
-theorem HasCorrelationBound.addMixingAlong_atTop (h : HasCorrelationBound (X := X) μ θ ρ)
-    (hθ : θ ≤ 1) : AddMixingAlong ℝ X μ atTop :=
-  (h.addMixingAlong_cocompact hθ).mono atTop_le_cocompact
-
 /-- An exponentially mixing measure-preserving flow is mixing, in both directions of time. -/
 theorem IsExponentiallyMixing.addMixingAlong_cocompact (h : IsExponentiallyMixing (X := X) μ θ)
     (hθ : θ ≤ 1) : AddMixingAlong ℝ X μ (cocompact ℝ) := by
   obtain ⟨C, κ, -, h⟩ := isExponentiallyMixing_iff_exists_hasCorrelationBound.1 h
   exact h.addMixingAlong_cocompact hθ
-
-/-- An exponentially mixing measure-preserving flow is mixing as `t → ∞`. -/
-theorem IsExponentiallyMixing.addMixingAlong_atTop (h : IsExponentiallyMixing (X := X) μ θ)
-    (hθ : θ ≤ 1) : AddMixingAlong ℝ X μ atTop :=
-  (h.addMixingAlong_cocompact hθ).mono atTop_le_cocompact
 
 end Flow
 
@@ -665,12 +671,13 @@ theorem IsExponentiallyMixingMap.of_measurableEquiv (h : IsExponentiallyMixingMa
 
 /-- Exponential mixing of a map on `θ`-Hölder observables is invariant under measure-preserving
 bi-Lipschitz conjugacy. -/
-theorem isExponentiallyMixingMap_congr (e : X ≃ᵐ Y) {K K' : ℝ≥0} (he : LipschitzWith K e)
-    (he' : LipschitzWith K' e.symm) (hμ : MeasurePreserving e μ ν)
-    (hconj : Function.Semiconj e T T') :
-    IsExponentiallyMixingMap μ T θ ↔ IsExponentiallyMixingMap ν T' θ :=
-  ⟨fun h ↦ h.of_measurableEquiv e he hμ hconj, fun h ↦ h.of_measurableEquiv e.symm he' (hμ.symm e)
-    fun y ↦ by rw [MeasurableEquiv.symm_apply_eq, hconj, e.apply_symm_apply]⟩
+theorem _root_.MeasureTheory.MeasurePreserving.isExponentiallyMixingMap_iff {e : X ≃ᵐ Y}
+    (hμ : MeasurePreserving e μ ν) {K K' : ℝ≥0} (he : LipschitzWith K e)
+    (he' : LipschitzWith K' e.symm) (hconj : Function.Semiconj e T T') :
+    IsExponentiallyMixingMap ν T' θ ↔ IsExponentiallyMixingMap μ T θ :=
+  ⟨fun h ↦ h.of_measurableEquiv e.symm he' (hμ.symm e)
+    fun y ↦ by rw [MeasurableEquiv.symm_apply_eq, hconj, e.apply_symm_apply],
+    fun h ↦ h.of_measurableEquiv e he hμ hconj⟩
 
 variable [OpensMeasurableSpace X] [IsProbabilityMeasure μ]
 
