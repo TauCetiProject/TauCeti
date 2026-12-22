@@ -67,6 +67,7 @@ noncomputable abbrev quotientMultiplierKernel : _root_.CommHopfAlgCat.{u} R :=
 variable {R n} in
 /-- Transporting the kernel of the multiplier along an equality of Hopf ideals transports its
 quotient morphism from the coordinate Hopf algebra of `GLₙ × 𝔾_m`. -/
+@[reassoc]
 theorem mkQuotient_comp_mkQuotient_comp_eqToHom {I J : HopfIdeal R (ambientHopfAlgebra R n)}
     (h : I = J) :
     CommHopfAlgCat.mkQuotient _ I ≫
@@ -93,7 +94,7 @@ theorem mem_quotientPointsSubgroup_quotientMultiplierKernelHopfIdeal_iff
   rw [quotientMultiplierKernelHopfIdeal_def, ← CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff,
     ← MulEquiv.map_eq_one_iff MultiplicativeGroup.pointsMulEquiv, Units.ext_iff, Units.ext_iff,
     coe_ambientPointsMulEquiv_snd, CommHopfAlgCat.quotientPointsHom_apply_apply,
-    ← Ideal.Quotient.mkₐ_eq_mk R, ← CommHopfAlgCat.mkQuotient_apply]
+    ← CommHopfAlgCat.mkQuotient_apply]
   simp [MultiplicativeGroup.pointsMulEquiv_apply, multiplierCoord_def]
 
 /-- **The points of the kernel of the multiplier**: if `S` describes the points of the closed

@@ -67,11 +67,14 @@ end Matrix
 
 namespace Module.Basis
 
-variable {k V ι : Type*} [CommRing k] [AddCommGroup V] [Module k V] [Fintype ι] [DecidableEq ι]
+section ToMatrixGL
+
+variable {k V ι : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V] [Fintype ι]
+  [DecidableEq ι]
 
 /-- The invertible matrix of a change of basis. Its columns are the coordinates of the vectors of
 `b'` in the basis `b`. -/
-def toMatrixGL (b b' : Module.Basis ι k V) : GL ι k :=
+noncomputable def toMatrixGL (b b' : Module.Basis ι k V) : GL ι k :=
   ⟨b.toMatrix b', b'.toMatrix b, b.toMatrix_mul_toMatrix_flip b', b'.toMatrix_mul_toMatrix_flip b⟩
 
 @[simp]
@@ -93,6 +96,10 @@ theorem toMatrixGL_mul_toMatrixGL (b b' b'' : Module.Basis ι k V) :
     b.toMatrixGL b' * b'.toMatrixGL b'' = b.toMatrixGL b'' :=
   Units.ext <| by rw [Units.val_mul, coe_toMatrixGL, coe_toMatrixGL, coe_toMatrixGL,
     b.toMatrix_mul_toMatrix]
+
+end ToMatrixGL
+
+variable {k V ι : Type*} [CommRing k] [AddCommGroup V] [Module k V] [Fintype ι] [DecidableEq ι]
 
 /-- The invertible matrix of a linear automorphism in the basis `b`, as a group isomorphism
 between the linear automorphisms of `V` and `GL ι k`. -/

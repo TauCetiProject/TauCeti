@@ -80,8 +80,11 @@ private theorem toGL_mem_pointsSubgroup_iff
   rw [EquivariantSimilitude.mem_pointsSubgroup_iff, mem_similitudePoints_iff, and_comm, hform,
     ← (LinearMap.BilinForm.toMatrix (b.baseChange R)).injective.eq_iff,
     LinearMap.BilinForm.toMatrix_comp (b.baseChange R) (b.baseChange R), map_smul,
-    Module.Basis.coe_toGL, baseChange_def, LinearMap.BilinForm.toMatrix_baseChange, gramMatrix]
-  refine and_congr_left fun _ ↦ Set.forall_mem_range.trans (forall_congr' fun a ↦ ?_)
+    Module.Basis.coe_toGL, baseChange_def, LinearMap.BilinForm.toMatrix_baseChange,
+    gramMatrix_def]
+  refine and_congr_left fun _ ↦ ?_
+  simp only [mem_actionMatrices_iff, forall_exists_index, forall_apply_eq_imp_iff]
+  refine forall_congr' fun a ↦ ?_
   have hact : (LinearMap.toMatrix b b (DistribSMul.toLinearMap ℤ L.lattice a)).map
       (algebraMap ℤ R) = LinearMap.toMatrix (b.baseChange R) (b.baseChange R)
         ((DistribSMul.toLinearMap ℤ L.lattice a).baseChange R) := by
@@ -213,7 +216,8 @@ def isometryCoordinatePoints :
       obtain ⟨q, rfl⟩ := (L.similitudePointsEquivMatrix b).surjective p
       refine Subgroup.mem_map_equiv.trans ?_
       rw [MulEquiv.symm_apply_apply, mem_ker_similitudeMultiplier_iff,
-        EquivariantSimilitude.mem_ker_multiplierPoints_iff, coe_similitudePointsEquivMatrix])).symm.trans
+        EquivariantSimilitude.mem_ker_multiplierPoints_iff,
+        coe_similitudePointsEquivMatrix])).symm.trans
     (L.isometryPointsEquivKer R).symm
 
 variable {R}
@@ -223,8 +227,7 @@ theorem coe_isometryCoordinatePoints
     (f : HopfAlgebra.points (R := ℤ) (H := L.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
     (L.isometryCoordinatePoints b R f : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) =
       ((L.similitudePointsEquivMatrix b).symm (EquivariantSimilitude.isometryPointsMulEquiv ℤ n
-        (L.gramMatrix b) (L.actionMatrices b) (A := R) f) :
-          (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ).1 := by
+        (L.gramMatrix b) (L.actionMatrices b) (A := R) f)).val.1 := by
   rw [isometryCoordinatePoints, MulEquiv.trans_apply, MulEquiv.trans_apply,
     coe_isometryPointsEquivKer_symm, Subgroup.coe_congrOfMapEq_symm_apply]
 
@@ -349,12 +352,11 @@ theorem coordinateMap_isometryCoordinateIsoSymplectic_hom :
         ConstantFormSimilitude.kernelInclusionCoordinateMap ℤ (m + m) (JFin m ℤ) := by
   rw [ConstantFormSimilitude.kernelInclusionCoordinateMap_def,
     ConstantFormSimilitude.coordinateMap_def, EquivariantSimilitude.coordinateMap_def,
-    isometryCoordinateIsoSymplectic, Iso.trans_hom, Iso.symm_hom]
-  simp only [← Category.assoc]
-  congr 1
-  simpa only [Category.assoc, eqToIso.hom] using
-    ConstantFormSimilitude.mkQuotient_comp_mkQuotient_comp_eqToHom
-      (L.definingHopfIdeal_eq_symplecticSimilitude b hb)
+    isometryCoordinateIsoSymplectic]
+  -- `rw [Iso.trans_hom]` fails, since the source is written with `isometryHopfIdeal`, which is
+  -- only by definition the ideal in the general lemma; `exact` unfolds it.
+  exact ConstantFormSimilitude.mkQuotient_comp_mkQuotient_comp_eqToHom_assoc
+    (L.definingHopfIdeal_eq_symplecticSimilitude b hb) _
 
 end Symplectic
 

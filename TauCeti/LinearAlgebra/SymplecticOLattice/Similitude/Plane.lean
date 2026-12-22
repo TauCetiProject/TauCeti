@@ -21,8 +21,8 @@ whole automorphism group of the rank-two module `R ⊗ L`, that is, `GSp₂ = GL
 
 Two examples delimit these statements. Over a ring in which `d = 0` the form of `plane d` vanishes,
 so every unit is a multiplier of every automorphism: the multiplier is not determined by the
-automorphism over a ring which is not flat over `ℤ`. In rank four the automorphism `diag(2, 1, 1, 1)`
-is not a similitude for any multiplier.
+automorphism over a ring which is not flat over `ℤ`. In rank four the automorphism
+`diag(2, 1, 1, 1)` is not a similitude for any multiplier.
 
 ## Main declarations
 

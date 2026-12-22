@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.Algebra.Module.Equiv.AutCongr
 
 /-!
 # Extending linear automorphisms of a scalar extension along an algebra map
