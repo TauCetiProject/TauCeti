@@ -260,6 +260,7 @@ private theorem one_le_finrank_span_frobeniusAngles (P : ℤ[X]) :
   rw [← finrank_span_singleton (K := ℚ) (one_ne_zero (α := ℝ))]
   exact Submodule.finrank_mono (span_one_le_span_frobeniusAngles P)
 
+/-- If all Frobenius angles are rational, then they lie with `1` in the `ℚ`-line of `1`. -/
 private theorem span_insert_one_frobeniusAngles_le {P : ℤ[X]}
     (h : ∀ θ ∈ frobeniusAngles P, ∃ r : ℚ, θ = r) :
     Submodule.span ℚ (insert (1 : ℝ) {θ | θ ∈ frobeniusAngles P}) ≤ ℚ ∙ (1 : ℝ) := by

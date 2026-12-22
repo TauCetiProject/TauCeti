@@ -51,7 +51,8 @@ theorem Monic.forall_pow_dvd_coeff_sq_iff_forall_isIntegral [IsAlgClosed K] {P :
   have hdvd (j : ℕ) : q ^ (P.natDegree - j) ∣ P.coeff j ^ 2 ↔ IsIntegral R (S.coeff j) := by
     have hcoeff : S.coeff j ^ 2 =
         algebraMap R K (P.coeff j ^ 2) / algebraMap R K (q ^ (P.natDegree - j)) := by
-      rw [hS, coeff_scaleRoots, coeff_map, hP.natDegree_map, map_pow, map_pow, ← hs]
+      rw [hS, coeff_scaleRoots, coeff_map, hP.natDegree_map]
+      rw [map_pow, map_pow, ← hs]
       ring
     rw [← IsIntegral.pow_iff two_pos, hcoeff]
     refine ⟨?_, TauCeti.dvd_of_isIntegral_div (pow_ne_zero _ hq)⟩
