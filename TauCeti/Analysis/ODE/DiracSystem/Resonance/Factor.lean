@@ -9,16 +9,13 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.NormSin
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # The normalising factor of a resonance
 
-For `p > 0` put `γ(p) = √2 / √(sinh 2p)` (`TauCeti.resonanceFactor`). Near a point `s` where a
-Hermite–Biehler function `E(t, ·)` of a Dirac system has a zero `z₀ = x₀ - i p / t` at distance
-comparable to `1 / t`, the function is approximated by a unimodular multiple of
-`γ(p) sin (t (z - z₀))`, up to a constant depending only on `s`; for real `z` the argument of the
-sine is `a + i p` with `a` real. The factor `γ(p)` normalises these functions: the modulus of
+For `p > 0` put `γ(p) = √2 / √(sinh 2p)` (`TauCeti.resonanceFactor`). This is the factor that
+normalises the functions `a ↦ sin (a + i p)` of a real variable: the modulus of
 `γ(p) sin (a + i p)` tends to `1` as `p → ∞`, uniformly in `a`.
 
 ## Main results
@@ -91,24 +88,19 @@ theorem isEquivalent_resonanceFactor :
     rw [sub_pos, Real.exp_lt_one_iff]
     linarith
   have hsinh : Real.sinh (2 * p) = Real.exp p ^ 2 * (1 - Real.exp (-(4 * p))) / 2 := by
-    rw [Real.sinh_eq, ← Real.exp_natCast_mul, mul_sub, ← Real.exp_add]
-    push_cast
-    ring_nf
+    rw [Real.sinh_eq, ← Real.exp_natCast_mul, mul_one_sub, ← Real.exp_add, Nat.cast_ofNat,
+      show 2 * p + -(4 * p) = -(2 * p) by ring]
+  have h2 := (Real.sqrt_pos.2 h1).ne'
   rw [Pi.div_apply, resonanceFactor_def, hsinh, Real.sqrt_div (by positivity),
-    Real.sqrt_mul (by positivity), Real.sqrt_sq (Real.exp_pos p).le, Real.exp_neg p]
-  have h2 : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
-  have h3 := (Real.sqrt_pos.2 h1).ne'
-  have h4 := (Real.exp_pos p).ne'
-  generalize √(1 - Real.exp (-(4 * p))) = w at h3 ⊢
-  generalize Real.exp p = e at h4 ⊢
+    Real.sqrt_mul (by positivity), Real.sqrt_sq (Real.exp_pos p).le, Real.exp_neg p,
+    div_div_eq_mul_div, Real.mul_self_sqrt zero_le_two]
   field_simp
-  linear_combination -h2
 
 /-- For real `a` and `p ≥ 0`, `|γ(p) sin (a + ip)|² = 2 (sin² a + sinh² p) / sinh 2p`. -/
 theorem norm_resonanceFactor_mul_sin_sq (hp : 0 ≤ p) (a : ℝ) :
     ‖(resonanceFactor p : ℂ) * Complex.sin (a + p * Complex.I)‖ ^ 2 =
       2 * (Real.sin a ^ 2 + Real.sinh p ^ 2) / Real.sinh (2 * p) := by
-  rw [norm_mul, mul_pow, Complex.norm_sq_sin_eq, Complex.norm_real, Real.norm_eq_abs, sq_abs,
+  rw [norm_mul, mul_pow, Complex.sq_norm_sin, Complex.norm_real, Real.norm_eq_abs, sq_abs,
     resonanceFactor_sq hp, div_mul_eq_mul_div]
   simp
 

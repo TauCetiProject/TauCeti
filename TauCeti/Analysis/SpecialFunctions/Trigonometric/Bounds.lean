@@ -63,7 +63,8 @@ which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤
 This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.sin z.re|`
 (`Complex.norm_cot_le_two_div_abs_sin_re`). For `n : ℕ`, `‖sin (n z)‖ ≤ e^{n |Im z|}`
 (`Complex.norm_sin_natCast_mul_le`). The squared norm of the complex cosine is
-`Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`), so
+`Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`) and that of the complex sine is
+`Real.sin z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_sin`), so
 `|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`) and
 `|Real.sinh z.im| ≤ ‖Complex.sin z‖` (`Complex.abs_sinh_im_le_norm_sin`), and
 `‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
@@ -499,14 +500,17 @@ theorem sq_norm_cos (z : ℂ) : ‖cos z‖ ^ 2 = Real.cos z.re ^ 2 + Real.sinh 
     ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
   nlinarith [Real.cosh_sq z.im, Real.sin_sq_add_cos_sq z.re]
 
+/-- The squared norm of the complex sine is `Real.sin z.re ^ 2 + Real.sinh z.im ^ 2`. -/
+theorem sq_norm_sin (z : ℂ) : ‖sin z‖ ^ 2 = Real.sin z.re ^ 2 + Real.sinh z.im ^ 2 := by
+  have h := sq_norm_cos (π / 2 - z)
+  rw [cos_pi_div_two_sub] at h
+  simpa [Real.cos_pi_div_two_sub] using h
+
 /-- The squared norms of the complex cosine and sine add up to `Real.cosh (2 * z.im)`. -/
 theorem sq_norm_cos_add_sq_norm_sin (z : ℂ) :
     ‖cos z‖ ^ 2 + ‖sin z‖ ^ 2 = Real.cosh (2 * z.im) := by
-  rw [sq_norm_cos, Complex.sq_norm, sin_eq, normSq_apply, Real.cosh_two_mul]
-  simp only [add_re, mul_re, add_im, mul_im, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin,
-    ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
-  linear_combination (1 + Real.sinh z.im ^ 2) * Real.sin_sq_add_cos_sq z.re +
-    (Real.sin z.re ^ 2 - 1) * Real.cosh_sq z.im
+  rw [sq_norm_cos, sq_norm_sin, Real.cosh_two_mul]
+  linear_combination Real.sin_sq_add_cos_sq z.re - Real.cosh_sq z.im
 
 /-- The norm of the complex cosine is at least `|Real.sinh z.im|`. -/
 theorem abs_sinh_im_le_norm_cos (z : ℂ) : |Real.sinh z.im| ≤ ‖cos z‖ := by

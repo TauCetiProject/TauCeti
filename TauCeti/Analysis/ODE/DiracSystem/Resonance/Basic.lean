@@ -120,7 +120,7 @@ theorem IsDiracResonanceFree.exists_tendsto_atTop (h : IsDiracResonanceFree q s)
     ∃ c : ℝ → ℝ, Tendsto c atTop atTop ∧ ∀ᶠ t in atTop, ∀ z ∈ resonanceBox s (c t / t),
       diracHermiteBiehler q t z ≠ 0 ∧ diracHermiteBiehlerDirichlet q t z ≠ 0 := by
   obtain ⟨c, hc, hcF⟩ := exists_tendsto_atTop_forall_notMem_resonanceTimes (s := s)
-    (F := fun b : Bool ↦ if b then diracHermiteBiehler q else diracHermiteBiehlerDirichlet q)
+    (F := fun b ↦ cond b (diracHermiteBiehler q) (diracHermiteBiehlerDirichlet q))
     (Bool.forall_bool.2 ⟨fun C hC ↦ (h C hC).2, fun C hC ↦ (h C hC).1⟩)
   exact ⟨c, hc, hcF.mono fun t ht z hz ↦ ⟨ht true z hz, ht false z hz⟩⟩
 

@@ -62,6 +62,10 @@ theorem isDiracResonanceFree_zero (s : ℝ) : IsDiracResonanceFree 0 s :=
 
 /-! ### Heights of zeros -/
 
+private theorem re_ofReal_sub_ofReal_mul_I (x y : ℝ) : ((x : ℂ) - (y : ℂ) * I).re = x := by simp
+
+private theorem im_ofReal_sub_ofReal_mul_I (x y : ℝ) : ((x : ℂ) - (y : ℂ) * I).im = -y := by simp
+
 /-- A zero of `F(t, ·)` at `s - i / (2t)` puts `t` in `T₀(s, 1)` and outside `T₁(s, 1)`. -/
 theorem mem_resonanceTimes_diff_of_zero {F : ℝ → ℂ → ℂ} (ht : 0 < t)
     (h : F t (s - (1 / (2 * t) : ℝ) * I) = 0) :
@@ -69,11 +73,11 @@ theorem mem_resonanceTimes_diff_of_zero {F : ℝ → ℂ → ℂ} (ht : 0 < t)
   have hle : 1 / (2 * t) ≤ 1 / t := one_div_le_one_div_of_le ht (by linarith)
   have hpos : 0 < 1 / (2 * t) := by positivity
   refine mem_resonanceTimes_diff_lowResonanceTimes ht (mem_resonanceBox.2 ⟨?_, ?_⟩) h ?_
-  · rw [sub_re, re_ofReal_mul, ofReal_re, I_re, mul_zero, sub_zero, sub_self, abs_zero]
+  · rw [re_ofReal_sub_ofReal_mul_I, sub_self, abs_zero]
     positivity
-  · rw [sub_im, im_ofReal_mul, ofReal_im, I_im, mul_one, zero_sub, abs_neg, abs_of_pos hpos]
+  · rw [im_ofReal_sub_ofReal_mul_I, abs_neg, abs_of_pos hpos]
     exact hle
-  · rw [sub_im, im_ofReal_mul, ofReal_im, I_im, mul_one, zero_sub, neg_div]
+  · rw [im_ofReal_sub_ofReal_mul_I, neg_div]
     exact neg_le_neg hle
 
 /-- For the family `F(t, z) = z - (s - 2i / t)`, every time `t > 0` belongs to both `T₀(s, 3)` and
@@ -86,12 +90,12 @@ theorem resonanceTimes_inter_lowResonanceTimes_eq_Ioi (s : ℝ) :
   have hpos : 0 < 2 / t := by positivity
   refine ⟨mem_resonanceTimes.2 ⟨ht, s - (2 / t : ℝ) * I, mem_resonanceBox.2 ⟨?_, ?_⟩, sub_self _⟩,
     mem_lowResonanceTimes.2 ⟨ht, fun z _ hz ↦ ?_⟩⟩
-  · rw [sub_re, re_ofReal_mul, ofReal_re, I_re, mul_zero, sub_zero, sub_self, abs_zero]
+  · rw [re_ofReal_sub_ofReal_mul_I, sub_self, abs_zero]
     positivity
-  · rw [sub_im, im_ofReal_mul, ofReal_im, I_im, mul_one, zero_sub, abs_neg, abs_of_pos hpos]
+  · rw [im_ofReal_sub_ofReal_mul_I, abs_neg, abs_of_pos hpos]
     gcongr
     norm_num
-  · rw [sub_eq_zero.1 hz, sub_im, im_ofReal_mul, ofReal_im, I_im, mul_one, zero_sub, neg_div]
+  · rw [sub_eq_zero.1 hz, im_ofReal_sub_ofReal_mul_I, neg_div]
     exact neg_lt_neg (by gcongr; norm_num)
 
 /-! ### The normalising factor -/
@@ -134,25 +138,32 @@ theorem isDiracResonanceFree_indicator_const (c : ℂ) (T s : ℝ) :
 
 variable {c : ℝ}
 
-/-- For the constant potential `c > 0` and `κ ≠ 0` with `κ² = c² - z²`,
+/-- For a real constant potential `c` and `κ ≠ 0` with `κ² = c² - z²`,
 `E(t, z) = cosh κt + (c - iz) sinh κt / κ`. -/
-theorem diracHermiteBiehler_const (hc : 0 < c) {z κ : ℂ} (hκ : κ ≠ 0)
+theorem diracHermiteBiehler_const {z κ : ℂ} (hκ : κ ≠ 0)
     (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
     diracHermiteBiehler (fun _ ↦ (c : ℂ)) t z =
       cosh (t * κ) + (c - I * z) * (sinh (t * κ) / κ) := by
-  rw [diracHermiteBiehler_def, diracFundamentalMatrix_const _ _ hκ (by simpa [abs_of_pos hc])]
-  simp [diracCoeff_def]
+  rw [diracHermiteBiehler_def,
+    diracFundamentalMatrix_const _ _ hκ (by simpa [← ofReal_pow] using hκ2)]
+  simp only [diracCoeff_def, ofReal_re, ofReal_im, ofReal_zero, sub_zero, Matrix.add_apply,
+    Matrix.smul_apply, Matrix.one_apply_eq, Matrix.one_apply_ne, ne_eq, one_ne_zero,
+    not_false_eq_true, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul]
   ring
 
-/-- For the constant potential `c > 0` and `κ ≠ 0` with `κ² = c² - z²`,
+/-- For a real constant potential `c` and `κ ≠ 0` with `κ² = c² - z²`,
 `E~(t, z) = -i (cosh κt - (c + iz) sinh κt / κ)`. -/
-theorem diracHermiteBiehlerDirichlet_const (hc : 0 < c) {z κ : ℂ} (hκ : κ ≠ 0)
+theorem diracHermiteBiehlerDirichlet_const {z κ : ℂ} (hκ : κ ≠ 0)
     (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
     diracHermiteBiehlerDirichlet (fun _ ↦ (c : ℂ)) t z =
       -I * (cosh (t * κ) - (c + I * z) * (sinh (t * κ) / κ)) := by
   rw [diracHermiteBiehlerDirichlet_def,
-    diracFundamentalMatrix_const _ _ hκ (by simpa [abs_of_pos hc])]
-  simp [diracCoeff_def]
+    diracFundamentalMatrix_const _ _ hκ (by simpa [← ofReal_pow] using hκ2)]
+  simp only [diracCoeff_def, ofReal_re, ofReal_im, ofReal_zero, sub_zero, Matrix.add_apply,
+    Matrix.smul_apply, Matrix.one_apply_eq, Matrix.one_apply_ne, ne_eq, zero_ne_one,
+    not_false_eq_true, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul]
   linear_combination -(z * (sinh (t * κ) / κ)) * I_sq
 
 /-- Let `κ` and `w` be continuous at `s` with `Re κ(s) > 0` and `κ(s) + w(s) ≠ 0`. Then
@@ -216,44 +227,43 @@ private theorem kappa_facts (hs : |s| < c) :
   · rw [Real.sqrt_eq_rpow, ofReal_cpow hpos.le]
     simp
 
+/-- Let `|s| < c`, and let `F` be a nonzero multiple of `cosh κt + w sinh κt / κ`, for every square
+root `κ` of `c² - z²`, with `w` continuous at `s` and `√(c² - s²) + w(s) ≠ 0`. Then the sets
+`T₀(s, C)` of `F` are bounded. -/
+private theorem bddAbove_resonanceTimes_of_eq_cosh_add {F : ℝ → ℂ → ℂ} {w : ℂ → ℂ} {a : ℂ}
+    (hs : |s| < c) (ha : a ≠ 0) (hw : ContinuousAt w s)
+    (hsum : ((√(c ^ 2 - s ^ 2) : ℝ) : ℂ) + w s ≠ 0)
+    (hF : ∀ (t : ℝ) (z κ : ℂ), κ ≠ 0 → κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2 →
+      F t z = a * (cosh (t * κ) + w z * (sinh (t * κ) / κ))) (C : ℝ) :
+    BddAbove (resonanceTimes F s fun _ ↦ C) := by
+  obtain ⟨hκ, hκs, hκ0⟩ := kappa_facts hs
+  rw [bddAbove_resonanceTimes_iff]
+  have hne0 := hκ.eventually_ne (y := 0) (by rw [hκs]; exact ofReal_ne_zero.2 hκ0.ne')
+  filter_upwards [eventually_cosh_add_ne_zero hκ hw (by rw [hκs]; exact hκ0) (by rwa [hκs]) C,
+    eventually_resonanceBox_div_subset hne0 C] with t ht hsub z hz
+  rw [hF t z _ (hsub hz) (by rw [← cpow_nat_mul]; simp)]
+  exact mul_ne_zero ha (ht z hz)
+
 /-- For the constant potential `c > 0` and `|s| < c`, the set `T₀(s, C)` of `E` is bounded for
 every `C`. This includes `s = 0`. -/
 theorem bddAbove_resonanceTimes_diracHermiteBiehler_const (hs : |s| < c) (C : ℝ) :
     BddAbove (resonanceTimes (diracHermiteBiehler fun _ ↦ (c : ℂ)) s fun _ ↦ C) := by
-  have hc : 0 < c := (abs_nonneg s).trans_lt hs
-  obtain ⟨hκ, hκs, hκ0⟩ := kappa_facts hs
-  rw [bddAbove_resonanceTimes_iff]
-  have hne0 := hκ.eventually_ne (y := 0) (by rw [hκs]; exact ofReal_ne_zero.2 hκ0.ne')
-  have hsum : ((c : ℂ) ^ 2 - (s : ℂ) ^ 2) ^ (1 / 2 : ℂ) + (c - I * s) ≠ 0 := fun h ↦ by
-    have := congrArg re h
-    rw [hκs] at this
-    simp at this
-    linarith
-  filter_upwards [eventually_cosh_add_ne_zero (w := fun z ↦ c - I * z) hκ (by fun_prop)
-      (by rw [hκs]; exact hκ0) hsum C, eventually_resonanceBox_div_subset hne0 C]
-    with t ht hsub z hz
-  rw [diracHermiteBiehler_const hc (hsub hz) (by rw [← cpow_nat_mul]; simp)]
-  exact ht z hz
+  refine bddAbove_resonanceTimes_of_eq_cosh_add (w := fun z ↦ c - I * z) hs one_ne_zero
+    (by fun_prop) (fun h ↦ ?_)
+    (fun t z κ hκ hκ2 ↦ by rw [diracHermiteBiehler_const hκ hκ2, one_mul]) C
+  have hre : √(c ^ 2 - s ^ 2) + c = 0 := by simpa using congrArg re h
+  linarith [Real.sqrt_nonneg (c ^ 2 - s ^ 2), abs_nonneg s]
 
 /-- For the constant potential `c > 0` and `0 < |s| < c`, the set `T~₀(s, C)` of `E~` is bounded
 for every `C`. -/
 theorem bddAbove_resonanceTimes_diracHermiteBiehlerDirichlet_const (hs0 : s ≠ 0) (hs : |s| < c)
     (C : ℝ) :
     BddAbove (resonanceTimes (diracHermiteBiehlerDirichlet fun _ ↦ (c : ℂ)) s fun _ ↦ C) := by
-  have hc : 0 < c := (abs_nonneg s).trans_lt hs
-  obtain ⟨hκ, hκs, hκ0⟩ := kappa_facts hs
-  rw [bddAbove_resonanceTimes_iff]
-  have hne0 := hκ.eventually_ne (y := 0) (by rw [hκs]; exact ofReal_ne_zero.2 hκ0.ne')
-  have hsum : ((c : ℂ) ^ 2 - (s : ℂ) ^ 2) ^ (1 / 2 : ℂ) + -(c + I * s) ≠ 0 := fun h ↦ by
-    have := congrArg im h
-    rw [hκs] at this
-    simp [hs0] at this
-  filter_upwards [eventually_cosh_add_ne_zero (w := fun z ↦ -(c + I * z)) hκ (by fun_prop)
-      (by rw [hκs]; exact hκ0) hsum C, eventually_resonanceBox_div_subset hne0 C]
-    with t ht hsub z hz
-  rw [diracHermiteBiehlerDirichlet_const hc (hsub hz) (by rw [← cpow_nat_mul]; simp)]
-  refine mul_ne_zero (neg_ne_zero.2 I_ne_zero) ?_
-  simpa only [neg_mul, ← sub_eq_add_neg] using ht z hz
+  refine bddAbove_resonanceTimes_of_eq_cosh_add (w := fun z ↦ -(c + I * z)) hs
+    (neg_ne_zero.2 I_ne_zero) (by fun_prop) (fun h ↦ hs0 ?_)
+    (fun t z κ hκ hκ2 ↦ by
+      rw [diracHermiteBiehlerDirichlet_const hκ hκ2, neg_mul (c + I * z), ← sub_eq_add_neg]) C
+  simpa using congrArg im h
 
 /-- For the constant potential `c > 0`, the points `s` with `0 < |s| < c` are resonance-free. -/
 theorem isDiracResonanceFree_const (hs0 : s ≠ 0) (hs : |s| < c) :
@@ -301,8 +311,7 @@ private theorem cosh_sub_mul_sinh_div_nonpos {k y : ℝ} (hc : 0 < c) (hy0 : 0 <
   linarith
 
 /-- For the constant potential `c > 0` and `t ≥ 2 / c`, the function `E~(t, ·)` has a zero in
-`Q(0, 1 / t)`, on the negative imaginary axis: `i E~(t, -iy)` is real, positive at `y = 0`
-(where it is `e^{-ct}`) and nonpositive at `y = 1 / t`. -/
+`Q(0, 1 / t)`, so `t` belongs to the set `T~₀(0, 1)` of `E~`. -/
 theorem mem_resonanceTimes_diracHermiteBiehlerDirichlet_const (hc : 0 < c) (ht : 2 / c ≤ t) :
     t ∈ resonanceTimes (diracHermiteBiehlerDirichlet fun _ ↦ (c : ℂ)) 0 fun _ ↦ 1 := by
   have ht0 : 0 < t := (by positivity : 0 < 2 / c).trans_le ht
@@ -310,6 +319,8 @@ theorem mem_resonanceTimes_diracHermiteBiehlerDirichlet_const (hc : 0 < c) (ht :
   let κ (y : ℝ) : ℝ := √(c ^ 2 + y ^ 2)
   have hκ0 (y : ℝ) : 0 < κ y := Real.sqrt_pos.2 (by positivity)
   have hκ2 (y : ℝ) : κ y ^ 2 = c ^ 2 + y ^ 2 := Real.sq_sqrt (by positivity)
+  -- `g y = i E~(t, -iy)` is `e^{-ct}` at `y = 0` and nonpositive at `y = 1 / t`, so it has a zero
+  -- between them.
   let g (y : ℝ) : ℝ := Real.cosh (t * κ y) - (c + y) * (Real.sinh (t * κ y) / κ y)
   have hg : Continuous g := by
     have : Continuous κ := by fun_prop
@@ -327,7 +338,7 @@ theorem mem_resonanceTimes_diracHermiteBiehlerDirichlet_const (hc : 0 < c) (ht :
   refine mem_resonanceTimes.2 ⟨ht0, -(y * I), mem_resonanceBox.2 ⟨?_, ?_⟩, ?_⟩
   · simpa using ht0.le
   · simpa [abs_of_nonneg hy1] using hy2
-  · rw [diracHermiteBiehlerDirichlet_const hc (κ := (κ y : ℂ)) (ofReal_ne_zero.2 (hκ0 y).ne')
+  · rw [diracHermiteBiehlerDirichlet_const (κ := (κ y : ℂ)) (ofReal_ne_zero.2 (hκ0 y).ne')
       (by rw [← ofReal_pow, hκ2]; push_cast; linear_combination (y : ℂ) ^ 2 * I_sq)]
     have : (g y : ℂ) = 0 := by rw [hgy, ofReal_zero]
     simp only [g] at this
