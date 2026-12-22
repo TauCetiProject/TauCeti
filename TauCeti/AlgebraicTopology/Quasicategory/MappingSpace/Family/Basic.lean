@@ -116,9 +116,10 @@ lemma familyEquiv_comp_map_edge (p : X ⟶ Y) (a : K ⟶ (X.mappingSpace x y : S
 /-- The value at a vertex of `K` of the edge associated with a family of edges. -/
 lemma familyEquiv_map_evalAt_edge (a : K ⟶ (X.mappingSpace x y : SSet.{u})) (v : K _⦋0⦌) :
     ((familyEquiv K x y a).map (evalAt v X)).edge = (obj₀Equiv (a.app _ v)).edge := by
-  rw [Edge.map_edge, familyEquiv_apply_edge, ← yonedaEquiv_comp, ihomSwapEquiv_apply, curry_evalAt,
-    obj₀Equiv_apply_edge, lift_braiding_hom_assoc]
-  exact congrArg _ (ihomObj₀Equiv_app (a ≫ (X.mappingSpace x y).ι) v).symm
+  rw [Edge.map_edge, familyEquiv_apply_edge, ← yonedaEquiv_comp, ihomSwapEquiv_evalAt,
+    obj₀Equiv_apply_edge]
+  -- The inclusion of a subcomplex is the underlying simplex, by definition.
+  rfl
 
 /-- A constant family of edges is sent to a constant edge. -/
 lemma familyEquiv_const_edge (e : Edge x y) :

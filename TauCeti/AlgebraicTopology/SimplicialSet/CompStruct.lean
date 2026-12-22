@@ -67,6 +67,7 @@ lemma sigma_ext {x' y' : X _⦋0⦌} {e : Edge x y} {e' : Edge x' y'} (h : e.edg
   obtain rfl : x = x' := by rw [← e.src_eq, h, e'.src_eq]
   obtain rfl : y = y' := by rw [← e.tgt_eq, h, e'.tgt_eq]
   rw [Edge.ext h]
+
 /-- When `f ≫ g = h`, the image of an edge under `f` and then `g` has the same `1`-simplex as its
 image under `h`. -/
 lemma map_map_edge_of_comp_eq (e : Edge x y) {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}

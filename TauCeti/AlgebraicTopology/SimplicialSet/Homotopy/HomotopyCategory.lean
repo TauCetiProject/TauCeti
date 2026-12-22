@@ -90,14 +90,10 @@ categories induced by `f` and `g`. -/
 theorem mapHomotopyCategory_map_comp_homMk_component (H : SSet.Homotopy f g) {x x' : X _⦋0⦌}
     (θ : mk x ⟶ mk x') :
     (mapHomotopyCategory f).map θ ≫ homMk (H.component x') =
-      homMk (H.component x) ≫ (mapHomotopyCategory g).map θ := by
-  let c (a : X.HomotopyCategory) : (mapHomotopyCategory f).obj a ⟶ (mapHomotopyCategory g).obj a :=
-    homMk (H.component (objEquiv a))
-  exact hom_rec (motive := fun {a b} θ ↦
-    (mapHomotopyCategory f).map θ ≫ c b = c a ≫ (mapHomotopyCategory g).map θ)
-    (fun e ↦ H.homMk_map_comp_homMk_component e)
-    (fun φ ψ hφ hψ ↦ by
-      rw [Functor.map_comp, Category.assoc, hψ, reassoc_of% hφ, Functor.map_comp]) θ
+      homMk (H.component x) ≫ (mapHomotopyCategory g).map θ :=
+  (Truncated.HomotopyCategory.mkNatTrans (F := mapHomotopyCategory f) (G := mapHomotopyCategory g)
+    (fun x ↦ homMk (H.component x))
+    (fun _ _ e ↦ H.homMk_map_comp_homMk_component (Edge.ofTruncated e))).naturality θ
 
 /-- The homotopy between the maps `(ihom K).map f` and `(ihom K).map g` of functor simplicial sets
 induced by a homotopy from `f` to `g`. -/

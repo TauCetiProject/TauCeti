@@ -115,7 +115,7 @@ theorem existsUnique_map_eq_of_isPullback [Quasicategory Y] (sq : IsPullback j r
     refine ⟨yonedaEquiv (sq.lift (yonedaEquiv.symm s) (hP.from _)
       (hs.trans (map_comp_eq_const sq.w hP a _).symm)), ?_⟩
     rw [← yonedaEquiv_comp, sq.lift_fst, Equiv.apply_symm_apply]
-  have : Mono j := ⟨fun g h e ↦ sq.hom_ext e (hP.hom_ext _ _)⟩
+  have : Mono j := sq.mono_fst_of_mono (hP.mono_from t)
   have hj {n : ℕ} : Function.Injective (j.app (Opposite.op ⦋n⦌)) :=
     (CategoryTheory.mono_iff_injective _).1 inferInstance
   obtain ⟨e, rfl⟩ := homMk_surjective θ

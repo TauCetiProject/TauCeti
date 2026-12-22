@@ -617,15 +617,23 @@ private lemma ι_toIhom_pre_δ_zero :
   rw [Category.assoc, slice.toIhom_comp_pre_δ_zero, comp_const, const_comp]
   exact congrArg const (mappingSpace.obj₀Equiv_symm_apply_coe g).symm
 
+private lemma exists_toTriangleSpace :
+    ∃ τ : (postcompSpace x g : SSet.{u}) ⟶ (X.triangleSpace x y z : SSet.{u}),
+      τ ≫ (X.triangleSpace x y z).ι =
+          (postcompSpace x g).ι ≫ slice.toIhom (yonedaEquiv.symm g.edge) ∧
+        τ ≫ triangleSpace.edge₀₁ x y z = src x g ≫ toMappingSpace x y ∧
+        τ ≫ triangleSpace.edge₁₂ x y z = const (mappingSpace.obj₀Equiv.symm g) ∧
+        τ ≫ triangleSpace.edge₀₂ x y z = tgt x g ≫ toMappingSpace x z :=
+  triangleSpace.exists_lift _ _ _ _ (ι_toIhom_pre_δ_two x g) (ι_toIhom_pre_δ_zero x g)
+    (ι_toIhom_pre_δ_one x g)
+
 /-- The map sending a cone over an edge `g : y ⟶ z` with cone point `x` to the associated family of
 triangles on `x`, `y`, `z`. Its last edge is constant at `g`, and its other edges are the
-restrictions to the source and to the target of `g`. -/
+restrictions to the source and to the target of `g`. It is determined by its composite with the
+inclusion into `Fun(Δ[2], X)` (`toTriangleSpace_ι`). -/
 noncomputable def toTriangleSpace :
     (postcompSpace x g : SSet.{u}) ⟶ (X.triangleSpace x y z : SSet.{u}) :=
-  Subcomplex.lift ((postcompSpace x g).ι ≫ slice.toIhom (yonedaEquiv.symm g.edge)) (by
-    rw [range_le_triangleSpace_iff, ι_toIhom_pre_δ_two, ι_toIhom_pre_δ_zero]
-    exact ⟨(Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le,
-      (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le⟩)
+  (exists_toTriangleSpace x g).choose
 
 /-- The family of triangles of `toTriangleSpace x g` is the restriction to the cones over `g` with
 cone point `x` of the map from the slice to `Fun(Δ[2], X)`. -/
@@ -633,26 +641,23 @@ cone point `x` of the map from the slice to `Fun(Δ[2], X)`. -/
 lemma toTriangleSpace_ι :
     toTriangleSpace x g ≫ (X.triangleSpace x y z).ι =
       (postcompSpace x g).ι ≫ slice.toIhom (yonedaEquiv.symm g.edge) :=
-  Subcomplex.lift_ι _ _
+  (exists_toTriangleSpace x g).choose_spec.1
 
 @[reassoc (attr := simp)]
 lemma toTriangleSpace_edge₀₁ :
-    toTriangleSpace x g ≫ triangleSpace.edge₀₁ x y z = src x g ≫ toMappingSpace x y := by
-  rw [← cancel_mono (X.mappingSpace x y).ι, Category.assoc, triangleSpace.edge₀₁_ι,
-    ← ι_toIhom_pre_δ_two, toTriangleSpace, Subcomplex.lift_ι_assoc]
+    toTriangleSpace x g ≫ triangleSpace.edge₀₁ x y z = src x g ≫ toMappingSpace x y :=
+  (exists_toTriangleSpace x g).choose_spec.2.1
 
 @[reassoc (attr := simp)]
 lemma toTriangleSpace_edge₁₂ :
     toTriangleSpace x g ≫ triangleSpace.edge₁₂ x y z =
-      const (mappingSpace.obj₀Equiv.symm g) := by
-  rw [← cancel_mono (X.mappingSpace y z).ι, Category.assoc, triangleSpace.edge₁₂_ι,
-    ← ι_toIhom_pre_δ_zero, toTriangleSpace, Subcomplex.lift_ι_assoc]
+      const (mappingSpace.obj₀Equiv.symm g) :=
+  (exists_toTriangleSpace x g).choose_spec.2.2.1
 
 @[reassoc (attr := simp)]
 lemma toTriangleSpace_edge₀₂ :
-    toTriangleSpace x g ≫ triangleSpace.edge₀₂ x y z = tgt x g ≫ toMappingSpace x z := by
-  rw [← cancel_mono (X.mappingSpace x z).ι, Category.assoc, triangleSpace.edge₀₂_ι,
-    ← ι_toIhom_pre_δ_one, toTriangleSpace, Subcomplex.lift_ι_assoc]
+    toTriangleSpace x g ≫ triangleSpace.edge₀₂ x y z = tgt x g ≫ toMappingSpace x z :=
+  (exists_toTriangleSpace x g).choose_spec.2.2.2
 
 end postcompSpace
 

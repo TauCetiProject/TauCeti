@@ -11,6 +11,7 @@ import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Equivalence
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.ConstantFamily
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.MappingSpace
+import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Nerve
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
 
 /-!
@@ -84,16 +85,13 @@ theorem exists_inertProjectionLifts [InnerFibration p] (hp : IsSegal p) (n : Fin
   have hf (i : Fin n.len) : ∃ f : Edge ((fiber p n.vertex).ι.app _ a)
       ((fiber p (FinPointed.mk 1).vertex).ι.app _ (c' i)),
       f.IsCoCartesian p ∧ (f.map p).edge = (nerve.edgeMk (FinPointed.ρ i)).edge := by
-    obtain ⟨f, hf⟩ := homMk_surjective (homMk ((T i).toHomotopy.component a) ≫
-      homMk ((g' i).map (fiber p (FinPointed.mk 1).vertex).ι))
-    obtain ⟨d⟩ := (homMk_comp_homMk_eq_iff _ _ _).1 hf.symm
-    refine ⟨f, ((T i).isCoCartesian_component a).of_compStruct (((hg' i).map _).isCoCartesian p) d,
-      ?_⟩
     have hid : (((g' i).map (fiber p (FinPointed.mk 1).vertex).ι).map p).edge =
-        (Edge.id (FinPointed.mk 1).vertex).edge := by
-      rw [Edge.map_edge, Edge.map_edge, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
-        fiber.ι_comp, const_app_one]
-    exact ((d.map p).edge_eq_of_isStrictSegal hid).trans ((T i).component_map_edge a)
+        (nerve.edgeMk (𝟙 (FinPointed.mk 1))).edge := by
+      rw [nerve.edgeMk_id, Edge.map_edge, Edge.map_edge, ← ConcreteCategory.comp_apply,
+        ← NatTrans.comp_app, fiber.ι_comp, const_app_one]
+    simpa only [Category.comp_id] using nerve.exists_isCoCartesian_edgeMk_comp
+      ((T i).isCoCartesian_component a) (((hg' i).map _).isCoCartesian p)
+      ((T i).component_map_edge a) hid
   choose f hf hfp using hf
   exact ⟨_, ⟨by simp, _, f, hf, hfp⟩, rfl⟩
 
