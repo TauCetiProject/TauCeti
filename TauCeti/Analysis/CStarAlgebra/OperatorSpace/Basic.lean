@@ -116,7 +116,7 @@ private theorem norm_scalarRow_sq_le {m : ℕ} (s t : ℂ) :
     ‖ofMatrix (scalarRow m s t)‖ ^ 2 ≤
       ‖s‖ ^ 2 + ‖t‖ ^ 2 := by
   refine norm_ofMatrix_sq_le_of_orthogonal_rows (by positivity) (fun i j hij ↦ ?_) fun i ↦ ?_
-  · simp [scalarRow, Matrix.one_apply, Fintype.sum_sum_type, hij, hij.symm]
+  · simp [scalarRow, Matrix.one_apply, Fintype.sum_sum_type, hij.symm]
   · simp [scalarRow, Matrix.one_apply, Fintype.sum_sum_type, apply_ite norm, ite_pow]
 
 /-- The column `[s, t]` of scalar multiples of the identity matrix has norm at most
