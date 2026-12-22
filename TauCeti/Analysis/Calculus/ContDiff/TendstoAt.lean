@@ -48,6 +48,8 @@ composing with a fixed `C^n` map preserves `C^n` convergence on open sets
   fixed map and postcomposing with a fixed `C^n` map of the point and the value.
 * `TauCeti.tendstoContDiffAt_iff_tendstoLocallyUniformlyOn`: the comparison with locally uniform
   convergence of the derivatives.
+* `TauCeti.eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le`: `C¹` convergence on an
+  open set, read through a fixed `C¹` map, is uniform on compact sets.
 -/
 
 public section
@@ -342,5 +344,43 @@ theorem tendstoLocallyUniformly_iteratedFDeriv_comp
   tendstoLocallyUniformlyOn_univ.1
     (tendstoLocallyUniformlyOn_iteratedFDeriv_comp hs isOpen_univ hgs
       (Eventually.of_forall hf) hf₀ hg.contDiffOn hconv k hk)
+
+/-- **`C¹` convergence read through a fixed map, uniformly on a compact set.** If `f i → f₀` in
+`C¹` locally uniformly on an open set `s`, with `f₀` and every `f i` differentiable on `s`, and `g`
+is a `C¹` map sending a compact set `K` into `s`, then `f i ∘ g → f₀ ∘ g` in `C¹` uniformly on `K`:
+for every `ε > 0`, eventually `‖f i (g x) - f₀ (g x)‖ + ‖D(f i ∘ g)(x) - D(f₀ ∘ g)(x)‖ ≤ ε` for
+all `x ∈ K`. -/
+theorem eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le {f : ι → F → G}
+    {f₀ : F → G} {g : E → F} {s : Set F} (hs : IsOpen s) (hf : ∀ i, DifferentiableOn 𝕜 (f i) s)
+    (hf₀ : DifferentiableOn 𝕜 f₀ s) (hg : ContDiff 𝕜 1 g)
+    (hff₀ : TendstoLocallyUniformlyOn f f₀ l s)
+    (hdff₀ : TendstoLocallyUniformlyOn (fun i ↦ fderiv 𝕜 (f i)) (fderiv 𝕜 f₀) l s)
+    {K : Set E} (hK : IsCompact K) (hKs : MapsTo g K s) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ i in l, ∀ x ∈ K,
+      ‖(f i ∘ g) x - (f₀ ∘ g) x‖ + ‖fderiv 𝕜 (f i ∘ g) x - fderiv 𝕜 (f₀ ∘ g) x‖ ≤ ε := by
+  have hgK : IsCompact (g '' K) := hK.image hg.continuous
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
+    (hg.continuous_fderiv one_ne_zero).continuousOn
+  set M' := max M 0
+  have hη : 0 < ε / 2 / (M' + 1) := by positivity
+  filter_upwards [hff₀.eventually_forall_dist_lt hgK hKs.image_subset (half_pos hε),
+    hdff₀.eventually_forall_dist_lt hgK hKs.image_subset hη] with i h₁ h₂ x hx
+  have hd {h : F → G} (hh : DifferentiableOn 𝕜 h s) : DifferentiableAt 𝕜 h (g x) :=
+    hh.differentiableAt (hs.mem_nhds (hKs hx))
+  have hA := h₁ _ (mem_image_of_mem _ hx)
+  have hB := h₂ _ (mem_image_of_mem _ hx)
+  rw [dist_eq_norm] at hA hB
+  have hMx : ‖fderiv 𝕜 g x‖ ≤ M' := (hM x hx).trans (le_max_left _ _)
+  have hdg : DifferentiableAt 𝕜 g x := hg.differentiable one_ne_zero x
+  rw [Function.comp_apply, Function.comp_apply, fderiv_comp x (hd (hf i)) hdg,
+    fderiv_comp x (hd hf₀) hdg, ← ContinuousLinearMap.sub_comp]
+  -- The derivative of the difference is that of `f i - f₀` at `g x`, composed with `D g(x)`.
+  have hc := (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left hMx
+    (norm_nonneg (fderiv 𝕜 (f i) (g x) - fderiv 𝕜 f₀ (g x))))
+  have hM0 : 0 ≤ M' := le_max_right _ _
+  have h3 : ε / 2 / (M' + 1) * M' ≤ ε / 2 := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ (by linarith)]
+    nlinarith
+  nlinarith [mul_le_mul_of_nonneg_right hB.le hM0]
 
 end TauCeti

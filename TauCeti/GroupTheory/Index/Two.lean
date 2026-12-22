@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.ZMod.IntUnitsPower
 public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.GroupTheory.QuotientGroup.Basic
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.NthRewrite
 
@@ -98,7 +99,7 @@ theorem monoidHom_sq_eq_one_of_mem_of_conj_eq_inv {M : Type*} [CommMonoid M] {s 
   ext x
   have hx : x ^ 2 = 1 := Subtype.ext
       (by simpa using sq_eq_one_of_mem_of_conj_eq_inv hs hinv x.property)
-  rw [MonoidHom.pow_apply, ← map_pow, hx, map_one, MonoidHom.one_apply]
+  rw [pow_apply, ← map_pow, hx, map_one, one_apply]
 
 /-- **One inverting element outside a subgroup of index two makes every element outside it
 invert.**  If some `s ∉ N` satisfies `s * x * s⁻¹ = x⁻¹` for every `x ∈ N`, then so does every
@@ -278,5 +279,10 @@ theorem indexTwoCharacter_eq_one_iff (hN : N.index = 2) {γ : G} :
 @[simp]
 theorem ker_indexTwoCharacter (hN : N.index = 2) : (N.indexTwoCharacter hN).ker = N :=
   Subgroup.ext fun _ => (MonoidHom.mem_ker).trans (indexTwoCharacter_eq_one_iff hN)
+
+/-- A subgroup of relative index `2` in `K` is closed under conjugation by elements of `K`. -/
+theorem conj_mem_of_relIndex_eq_two {H K : Subgroup G} (hHK : H ≤ K)
+    (hidx : H.relIndex K = 2) {k h : G} (hk : k ∈ K) (hh : h ∈ H) : k * h * k⁻¹ ∈ H :=
+  (Subgroup.normal_of_index_eq_two hidx).conj_mem ⟨h, hHK hh⟩ hh ⟨k, hk⟩
 
 end Subgroup

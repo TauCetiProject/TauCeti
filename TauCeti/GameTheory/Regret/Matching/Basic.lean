@@ -8,6 +8,7 @@ module
 public import TauCeti.GameTheory.Regret.Basic
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Algebra.Order.Ring.PosPart.Sq
+import TauCeti.Data.Fin.Extend
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -18,7 +19,10 @@ uniform fallback. `TauCeti.regretMatchingRegret` accumulates the instantaneous r
 plays. `TauCeti.regretMatchingStrategy_of_forall_nonpos` gives uniform play when no regret is
 positive, `TauCeti.regretMatchingStrategy_mem_simplex` verifies that the strategy is a probability
 vector, and `TauCeti.regret_eq_regretMatchingRegret` identifies the recursive state with
-`TauCeti.regret`.
+`TauCeti.regret`. The state after `t` rounds depends only on the payoffs before `t`
+(`TauCeti.regretMatchingRegret_congr`), so regret matching is an online algorithm,
+`TauCeti.regretMatching`, which plays `regretMatchingStrategy (regretMatchingRegret u t)` against
+the payoff sequence `u` at time `t` (`TauCeti.regretMatching_play`).
 
 Against every payoff sequence of range `Δ` over `n` actions, the external regret of regret
 matching after `T` rounds is at most `Δ √(n T)`. The proof follows the quadratic potential
@@ -37,7 +41,8 @@ zero. So the potential grows by at most the squared norm of the instantaneous re
   the payoffs lie in an interval of length `Δ t`, the regret of regret matching is at most
   `√(n ∑_{t<T} Δ t ^ 2)`.
 * `TauCeti.regret_regretMatchingStrategy_regretMatchingRegret_le`: for payoffs of range `Δ`, the
-  regret of regret matching is at most `Δ √(n T)`.
+  regret of regret matching is at most `Δ √(n T)`; `TauCeti.regret_regretMatching_play_le` is the
+  same bound for the online algorithm `TauCeti.regretMatching`.
 
 ## References
 
@@ -124,6 +129,37 @@ theorem regret_eq_regretMatchingRegret (u : ℕ → ι → ℝ) (T : ℕ) (a : �
   | zero => simp only [regret_zero, regretMatchingRegret_zero, Pi.zero_apply]
   | succ t ih => rw [regret_succ, ih, regretMatchingRegret_succ]
 
+/-- The cumulative regret after `t` rounds depends only on the payoffs before `t`. -/
+theorem regretMatchingRegret_congr {u v : ℕ → ι → ℝ} {t : ℕ} (h : ∀ s < t, u s = v s) :
+    regretMatchingRegret u t = regretMatchingRegret v t := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    have hR := ih fun s hs ↦ h s (Nat.lt_succ_of_lt hs)
+    funext a
+    rw [regretMatchingRegret_succ, regretMatchingRegret_succ, hR, h t (Nat.lt_succ_self t)]
+
+/-! ### Regret matching as an online algorithm -/
+
+/-- Regret matching as an online algorithm: at time `t` it plays the regret-matching strategy of
+the cumulative regret of the payoffs of the rounds `s < t`. -/
+noncomputable def regretMatching : OnlineAlgorithm ι := fun t history ↦
+  regretMatchingStrategy (regretMatchingRegret (Function.extend Fin.val history 0) t)
+
+/-- Against the payoff sequence `u`, regret matching plays at time `t` the regret-matching
+strategy of the cumulative regret `regretMatchingRegret u t`. -/
+@[simp]
+theorem regretMatching_play (u : ℕ → ι → ℝ) (t : ℕ) :
+    regretMatching.play u t = regretMatchingStrategy (regretMatchingRegret u t) := by
+  rw [OnlineAlgorithm.play_def, regretMatching]
+  congr 1
+  exact regretMatchingRegret_congr fun s hs ↦ Fin.extend_val_apply_of_lt u 0 hs
+
+/-- On a nonempty action type, every strategy played by regret matching is a mixed strategy. -/
+theorem regretMatching_mem_simplex [Nonempty ι] (t : ℕ) (history : Fin t → ι → ℝ) :
+    regretMatching t history ∈ simplex ι :=
+  regretMatchingStrategy_mem_simplex _
+
 /-! ### The regret bound -/
 
 /-- The positive part of a cumulative regret vector `R` is orthogonal to the instantaneous regret
@@ -191,5 +227,12 @@ theorem regret_regretMatchingStrategy_regretMatchingRegret_le {Δ : ℝ} (u : �
   have : Nonempty ι := ⟨a⟩
   exact (regret_regretMatchingStrategy_regretMatchingRegret_le_of_ranges u (fun _ ↦ Δ)
     (fun t _ ↦ hu.sub_le t) a).trans_eq (sqrt_mul_sum_range_const_sq hu.nonneg _ _)
+
+/-- For payoffs of range `Δ`, the online algorithm `regretMatching` has regret at most `Δ √(n T)`
+against every action after `T` rounds, where `n` is the number of actions. -/
+theorem regret_regretMatching_play_le {Δ : ℝ} (u : ℕ → ι → ℝ) (hu : HasRange u Δ) (T : ℕ)
+    (a : ι) : regret (regretMatching.play u) u T a ≤ Δ * √(Fintype.card ι * T) := by
+  simpa only [← regretMatching_play] using
+    regret_regretMatchingStrategy_regretMatchingRegret_le u hu T a
 
 end TauCeti

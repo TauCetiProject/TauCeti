@@ -304,14 +304,14 @@ lemma overMapPullbackCompToTorsor_inv_app (a : V ⟶ U) (A : TorsorWithMap X U) 
 /-- The composition isomorphisms of the restriction are associative, as those of torsors are. -/
 lemma overMapPullbackCompSymm_assoc {U₀ U₁ U₂ U₃ : C} (a : U₁ ⟶ U₀) (b : U₂ ⟶ U₁) (c : U₃ ⟶ U₂)
     (ab : U₂ ⟶ U₀) (bc : U₃ ⟶ U₁) (abc : U₃ ⟶ U₀) (hab : b ≫ a = ab) (hbc : c ≫ b = bc)
-    (habc : c ≫ ab = abc) (habc' : bc ≫ a = abc) (A : TorsorWithMap X U₀) :
+    (habc : c ≫ ab = abc) (A : TorsorWithMap X U₀) :
     (overMapPullbackCompSymm X ab c abc habc).hom.app A ≫
         (overMapPullback c).map ((overMapPullbackCompSymm X a b ab hab).hom.app A) =
-      (overMapPullbackCompSymm X a bc abc habc').hom.app A ≫
+      (overMapPullbackCompSymm X a bc abc (by rw [← hbc, Category.assoc, hab, habc])).hom.app A ≫
         (overMapPullbackCompSymm X b c bc hbc).hom.app ((overMapPullback a).obj A) :=
   hom_ext (by
     simp only [comp_hom, overMapPullbackCompSymm_hom_app_hom, overMapPullback_map_hom]
-    exact Torsor.overMapPullbackCompSymm_assoc a b c ab bc abc hab hbc habc habc' A.torsor)
+    exact Torsor.overMapPullbackCompSymm_assoc a b c ab bc abc hab hbc habc A.torsor)
 
 /-- The unit law of the composition isomorphisms of the restriction for a composite `a ≫ 𝟙 U`. -/
 lemma overMapPullbackCompSymm_comp_id (a : V ⟶ U) (A : TorsorWithMap X U) :
@@ -594,7 +594,7 @@ the restriction `TorsorWithMap.overMapPullback`. It lies over the pseudofunctor 
     (fun f g fg h ↦ TorsorWithMap.overMapPullbackCompSymm X f.unop g.unop fg.unop (by simp [← h]))
     (fun f g h fg gh fgh hfg hgh hfgh A ↦ TorsorWithMap.overMapPullbackCompSymm_assoc f.unop
       g.unop h.unop fg.unop gh.unop fgh.unop (Quiver.Hom.op_inj hfg) (Quiver.Hom.op_inj hgh)
-      (Quiver.Hom.op_inj hfgh) (Quiver.Hom.op_inj (Category.comp_eq_of_comp_eq hfg hgh hfgh)) A)
+      (Quiver.Hom.op_inj hfgh) A)
     (fun f A ↦ TorsorWithMap.overMapPullbackCompSymm_comp_id f.unop A)
     (fun f A ↦ TorsorWithMap.overMapPullbackCompSymm_id_comp f.unop A)
 

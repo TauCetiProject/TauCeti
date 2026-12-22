@@ -18,8 +18,8 @@ fair bit at each positive time until its last split, and then stays flat. Its le
 agree with the bit-prefix sigma-algebras only up to null sets. Such a filtration can live on
 a finite probability space, which cannot carry an infinite independent fair-bit sequence.
 
-Every martingale on it has jump norms that are almost everywhere strongly measurable at the
-preceding level through its horizon: on a splitting step the two children carry opposite
+Every martingale on a cover for it has jump norms that are almost everywhere strongly measurable
+at the preceding level through its horizon: on a splitting step the two children carry opposite
 differences, and on a flat step the difference already has a measurable version at the
 earlier level. This supplies the predictable majorant for maximal
 transform estimates on finite binary tests. Paley–Walsh filtrations are finite binary
@@ -86,13 +86,13 @@ namespace BinaryFiltrationThrough
 
 variable {F : Filtration ℤ m} {b : ℤ}
 
-/-- Every jump through the horizon of a finite binary filtration has a norm that is almost
-everywhere strongly measurable at the preceding level, including after its last split and at
-nonpositive times. The underlying probability space
-may be finite, and the level sigma-algebras need only agree with the bit prefixes up to
-null sets. -/
+/-- Every jump through the horizon of a martingale on a cover for a finite binary filtration has a
+norm that is almost everywhere strongly measurable at the preceding level, including after its
+last split and at nonpositive times. The underlying probability space may be finite, the level
+sigma-algebras need only agree with the bit prefixes up to null sets, and the levels after the
+horizon are unrestricted. -/
 theorem aestronglyMeasurable_norm_sub
-    (hF : BinaryFiltrationThrough μ F b) {f : ℤ → Ω → E} (hf : Martingale f F μ)
+    (hF : BinaryFiltrationThrough μ F b) {f : ℤ → Ω → E} (hf : MartingaleOnCover f F μ)
     {j : ℤ} (hj : j ≤ b) :
     AEStronglyMeasurable[F (j - 1)] (fun ω ↦ ‖f j ω - f (j - 1) ω‖) μ := by
   obtain ⟨N, r, -, hr, hind, hfair, hlevel⟩ := hF.exists_independent_bits
@@ -100,6 +100,11 @@ theorem aestronglyMeasurable_norm_sub
   have hjj : j - 1 ≤ j := by omega
   have hj' : j - 1 ≤ b := hjj.trans hj
   let d : Ω → E := f j - f (j - 1)
+  -- The levels through the horizon are integrable, so the jump has conditional mean zero.
+  have hint {i : ℤ} (hi : i ≤ b) : Integrable (f i) μ :=
+    memLp_one_iff_integrable.1 (hF.memLp_of_stronglyAdapted hf.stronglyAdapted hi 1)
+  have hmean : μ[d | F (j - 1)] =ᵐ[μ] 0 :=
+    ((hf.isRelativeCondExp_sub hjj).ae_eq_condExp ((hint hj).sub (hint hj'))).symm
   -- Agreement of two sigma-algebras up to null sets is an inclusion into the completion of
   -- the other one, which does not change almost everywhere strong measurability.
   have hdm : AEStronglyMeasurable[MeasurableSpace.comap
@@ -111,8 +116,7 @@ theorem aestronglyMeasurable_norm_sub
       inferInstance] =ᵐ[μ] 0 :=
     (MeasureTheory.condExp_ae_eq_condExp_of_forall_exists_ae_eq (F.le (j - 1))
       (measurable_bitPrefix (fun k ↦ hr k)).comap_le (hlevel (j - 1) hj').1
-      (hlevel (j - 1) hj').2).symm.trans
-      (by simpa only [sub_self] using hf.condExp_sub_ae_eq le_rfl hjj)
+      (hlevel (j - 1) hj').2).symm.trans hmean
   refine MeasureTheory.aestronglyMeasurable_eventuallyMeasurableSpace_iff.mp
     (AEStronglyMeasurable.mono (hlevel (j - 1) hj').2 ?_)
   by_cases hsplit : 0 < j ∧ j ≤ N

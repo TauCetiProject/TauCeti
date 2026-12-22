@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
@@ -33,7 +34,7 @@ condition on the entries is again a condition on the entries, which is how the c
 of `GL₂(𝔸_f)` (`TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel`) are described.
 These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 (`Matrix.GeneralLinearGroup.mem_range_map_val_iff`,
-`Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`,
+`IsIdempotentElem.cutGL_mem_range_map_val`, `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`,
 `Matrix.GeneralLinearGroup.mem_map_map_val_iff`) and for an open embedding
 (`Topology.IsOpenEmbedding.generalLinearGroup_map`).
 
@@ -44,6 +45,9 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   (`IsDedekindDomain.FiniteAdeleRing.integralGL_def`).
 * `IsDedekindDomain.FiniteAdeleRing.mem_range_integralGL_iff`: its range is the set of matrices
   whose entries and inverse entries are integral.
+* `IsIdempotentElem.cutGL_mem_range_integralGL`: cutting along an idempotent finite adele
+  preserves `GL_n(Ô)`, and by `IsIdempotentElem.det_cutGL_mem_integralUnits` the determinant of
+  the cut is an everywhere-integral unit.
 * `IsDedekindDomain.FiniteAdeleRing.isOpenEmbedding_integralGL`: it is an open embedding.
 * `IsDedekindDomain.FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff`: a matrix of `GL_n(Ô)`
   carries a vector to an integral vector exactly when the vector is integral.
@@ -113,6 +117,14 @@ theorem integralGL_apply (g : GL ι (integralAdeles R K)) (i j : ι) :
       (g : Matrix ι ι (integralAdeles R K)) i j :=
   (rfl)
 
+/-- The image of an integral matrix is the matrix with the same entries, read in `𝔸_f`. Not a
+`simp` lemma: `integralGL_apply` already computes the entries. -/
+theorem coe_integralGL (g : GL ι (integralAdeles R K)) :
+    (integralGL K ι g : Matrix ι ι 𝔸ᶠ[R, K]) =
+      (g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom := by
+  ext i j
+  simp
+
 /-- The entries of the inverse of the image of an integral matrix. -/
 @[simp]
 theorem integralGL_inv_apply (g : GL ι (integralAdeles R K)) (i j : ι) :
@@ -151,6 +163,22 @@ theorem mem_range_integralGL_iff {g : GL ι 𝔸ᶠ[R, K]} :
       (∀ i j, (g : Matrix ι ι 𝔸ᶠ[R, K]) i j ∈ integralAdeles R K) ∧
         ∀ i j, (↑g⁻¹ : Matrix ι ι 𝔸ᶠ[R, K]) i j ∈ integralAdeles R K :=
   Matrix.GeneralLinearGroup.mem_range_map_val_iff (integralAdeles R K) g
+
+/-- Cutting a matrix of `GL_n(Ô)` along an idempotent finite adele `e` stays in `GL_n(Ô)`, as `e`
+is integral. -/
+theorem _root_.IsIdempotentElem.cutGL_mem_range_integralGL {e : 𝔸ᶠ[R, K]}
+    (he : IsIdempotentElem e) {g : GL ι 𝔸ᶠ[R, K]} (hg : g ∈ (integralGL K ι).range) :
+    he.cutGL g ∈ (integralGL K ι).range :=
+  he.cutGL_mem_range_map_val (mem_integralAdeles_of_isIdempotentElem he) hg
+
+/-- The determinant of the cut of a matrix of `GL_n(Ô)` along an idempotent finite adele is an
+everywhere-integral unit. -/
+theorem _root_.IsIdempotentElem.det_cutGL_mem_integralUnits {e : 𝔸ᶠ[R, K]}
+    (he : IsIdempotentElem e) {g : GL ι 𝔸ᶠ[R, K]} (hg : g ∈ (integralGL K ι).range) :
+    GeneralLinearGroup.det (he.cutGL g) ∈ integralUnits R K := by
+  obtain ⟨u, hu⟩ := he.cutGL_mem_range_integralGL hg
+  rw [← hu, integralGL_def]
+  exact det_map_mem_integralUnits u
 
 /-- **Integral matrices preserve integral vectors.** For `g ∈ GL_n(Ô)`, the vector `g v` is
 integral exactly when `v` is: the entries of `g` and of `g⁻¹` are integral. -/

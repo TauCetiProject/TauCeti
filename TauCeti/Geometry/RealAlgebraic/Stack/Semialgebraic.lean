@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.RealAlgebraic.CAD.Basic
 public import TauCeti.Geometry.RealAlgebraic.Stack.Delineation
-public import TauCeti.Geometry.RealAlgebraic.Stack.RootCount
+public import TauCeti.Geometry.RealAlgebraic.Stack.Root.Count
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.SharedRoots
 import Mathlib.FieldTheory.IsRealClosed.Real
 

@@ -14,9 +14,11 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLTGE
 
 For the canonical t-structure `DerivedCategory.TStructure.t` on the derived category `D(C)` of an
 abelian category, an object is `≥ n` (resp. `≤ n`) exactly when its cohomology vanishes in
-degrees `< n` (resp. `> n`) (Mathlib's `DerivedCategory.isGE_iff`, `DerivedCategory.isLE_iff`).
-This file records how the truncation functors act on cohomology and identifies the objects of the
-heart with the objects of `C`.
+degrees `< n` (resp. `> n`) (Mathlib's `DerivedCategory.isGE_iff`, `DerivedCategory.isLE_iff`),
+and it is zero exactly when its cohomology vanishes in every degree
+(`DerivedCategory.isZero_iff_forall_isZero_homologyFunctor_obj`). This file records how the
+truncation functors act on cohomology and identifies the objects of the heart with the objects of
+`C`.
 
 * The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`
   (`DerivedCategory.isIso_homologyFunctor_map_truncLTι_app`), and the map `X ⟶ τ_{≥n} X` induces an
@@ -50,7 +52,23 @@ namespace DerivedCategory
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 
-open TStructure
+open TStructure ZeroObject
+
+/-- An object of the derived category is zero exactly when its cohomology vanishes in every
+degree. -/
+lemma isZero_iff_forall_isZero_homologyFunctor_obj (X : DerivedCategory C) :
+    IsZero X ↔ ∀ n : ℤ, IsZero ((homologyFunctor C n).obj X) := by
+  refine ⟨fun h n ↦ (homologyFunctor C n).map_isZero h, fun h ↦ ?_⟩
+  have : IsIso (0 : X ⟶ 0) := (isIso_iff C _).2 fun n ↦
+    (h n).isIso ((homologyFunctor C n).map_isZero (isZero_zero _)) _
+  exact (isZero_zero _).of_iso (asIso (0 : X ⟶ 0))
+
+/-- An object with zero cohomology in every degree is zero. -/
+lemma isZero_of_isZero_homology {X : DerivedCategory C}
+    (h : ∀ i, IsZero ((homologyFunctor C i).obj X)) : IsZero X := by
+  have : X.IsLE 0 := (isLE_iff X 0).2 fun i _ ↦ h i
+  have : X.IsGE 1 := (isGE_iff X 1).2 fun i _ ↦ h i
+  exact t.isZero X 0 1
 
 /-- The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`. -/
 lemma isIso_homologyFunctor_map_truncLTι_app (X : DerivedCategory C) {q n : ℤ} (hqn : q < n) :

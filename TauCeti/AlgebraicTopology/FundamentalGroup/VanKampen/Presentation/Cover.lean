@@ -165,7 +165,7 @@ def vanKampenCoverQuotientEquiv (hCover : ∀ y, ∃ i, U i ∈ 𝓝 y)
     (Monoid.CoprodI (fun i ↦ FundamentalGroup (U i) ⟨x, hx i⟩)) ⧸
         vanKampenCoverRelations U x hx ≃* FundamentalGroup X x :=
   QuotientGroup.liftEquiv _ (vanKampenWideLift_surjective hCover hx
-    (fun i j ↦ by simpa only [Set.inter_assoc, Set.inter_self] using hTriple i j j))
+    (fun {i j} _ ↦ by simpa only [Set.inter_assoc, Set.inter_self] using hTriple i j j))
     (ker_vanKampenWideLift_of_isPathConnected_triple hCover hTriple).symm
 
 /-- On quotient representatives, the presentation map is induced by the inclusions of the

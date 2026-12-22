@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
+public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
-import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -196,6 +196,16 @@ theorem ofInfiniteIdele_map_mul_ofFiniteIdele_map (x : Kˣ) :
       unitEmbedding R K x :=
   Units.ext (Prod.ext (by simp) (by simp))
 
+variable {R K} in
+/-- An idele is the product of the idele with its infinite components and trivial finite
+components and the idele with its finite components and trivial infinite components. -/
+theorem prodUnits_symm_eq_ofInfiniteIdele_mul_ofFiniteIdele
+    (p : (InfiniteAdeleRing K)ˣ × (FiniteAdeleRing R K)ˣ) :
+    (ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) (FiniteAdeleRing R K)).symm p =
+      ofInfiniteIdele R K p.1 * ofFiniteIdele R K p.2 :=
+  Units.ext (Prod.ext (by simp [ContinuousMulEquiv.val_prodUnits_symm_apply])
+    (by simp [ContinuousMulEquiv.val_prodUnits_symm_apply]))
+
 /-- The finite component of an idele concentrated at an infinite place is trivial. -/
 @[simp]
 theorem toFiniteIdele_ofCompletion (w : NumberField.InfinitePlace K) (u : w.Completionˣ) :
@@ -278,6 +288,14 @@ theorem coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map (x : Kˣ) :
   rw [← QuotientGroup.mk_mul, IdeleGroup.ofInfiniteIdele_map_mul_ofFiniteIdele_map,
     QuotientGroup.eq_one_iff]
   exact MonoidHom.mem_range.2 ⟨x, rfl⟩
+
+/-- Every principal idele has trivial image in the idele class group. -/
+@[simp]
+theorem mk_principal {R : Type*} [CommRing R] [IsDedekindDomain R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    (γ : IdeleGroup.principalSubgroup R K) :
+    (QuotientGroup.mk (γ : IdeleGroup R K) : IdeleClassGroup R K) = 1 :=
+  (QuotientGroup.eq_one_iff _).mpr γ.property
 
 end NumberField.IdeleClassGroup
 

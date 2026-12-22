@@ -477,8 +477,8 @@ theorem rectangleIntegral_plumbedGluedDisc [IsManifold I 1 M] {φ : RoughForm I 
 /-- **The area over the inserted piece.** The area of `u` over the image under `ψ` of the part of
 the inserted pair of pants at height at most `L/2` on its end at `∞` is the area of `u ∘ ψ` over
 that part, which is integrable there; the image is measurable and lies in the plumbed sphere. -/
-private theorem setIntegral_image_plumbingMap [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M)
-    (hq : q ≠ inf) (hL : 0 < L) {u : ℝ × ℝ → M}
+theorem setIntegral_image_plumbingMap_eq_and_integrableOn_and_measurableSet_and_subset
+    [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M) (hq : q ≠ inf) (hL : 0 < L) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧
       Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
@@ -598,7 +598,8 @@ theorem setIntegral_plumbedSphere_eq_rectangleIntegral_plumbedGluedDisc
   have hL0 : 0 < L := by linarith
   have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
   have hφ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
-  obtain ⟨hcv, hAv, himm, hψB⟩ := setIntegral_image_plumbingMap ω hq hL0 hu hA
+  obtain ⟨hcv, hAv, himm, hψB⟩ :=
+    setIntegral_image_plumbingMap_eq_and_integrableOn_and_measurableSet_and_subset ω hq hL0 hu hA
   -- The plumbed sphere is its two pieces, which meet in a null set.
   have hU := plumbedSphere_eq_union (L := L) hq hL0
   have hd := aedisjoint_inter_image_plumbingMap (L := L) hq

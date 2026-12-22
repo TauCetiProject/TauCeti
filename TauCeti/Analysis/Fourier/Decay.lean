@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.FourierTransformDeriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
@@ -57,6 +58,10 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
 * `TauCeti.one_add_norm_pow_mul_norm_fourier_le_of_tsupport_subset`: if `f` is `C^N`, its closed
   support `tsupport f` is contained in any set `S` of finite outer volume and its derivatives of
   order at most `N` are bounded by `C`, then `(1 + ‖w‖) ^ N ‖𝓕 f w‖ ≤ 2 ^ N C vol(S)`.
+* `TauCeti.integrable_norm_pow_mul_norm_fourier_of_tsupport_subset`,
+  `TauCeti.integral_norm_pow_mul_norm_fourier_le_of_tsupport_subset`: under the same hypotheses
+  with `N = r + n + 1`, `n = dim V`, the moment `‖w‖ ^ r ‖𝓕 f w‖` is integrable, with integral at
+  most `2 ^ N C vol(S) ∫ (1 + ‖w‖) ^ (-(n + 1))`.
 * `TauCeti.norm_fourier_le_of_tsupport_subset`: the same bound when the derivatives are bounded by
   `C ⟨2π w⟩ ^ m` at the frequency `w`, in the form `‖𝓕 f w‖ ≤ C' ⟨w⟩ ^ (|m| - N)`.
 * `TauCeti.exists_norm_fourier_le_of_tsupport_subset`: for a family `f i w` with closed supports
@@ -78,6 +83,9 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
 * `TauCeti.summable_fourierCoeff_of_contDiff`: a `C²` function on the circle has summable Fourier
   coefficients, and `TauCeti.summable_fourierCoeffOn_circleMap_of_contDiff` states this for
   `θ ↦ φ(e^{iθ})` on `[0, 2π]`.
+* `TauCeti.hasSum_integral_cexp_mul_mul_cexp_of_contDiff`: a `C²` function `φ : ℝ → ℂ` with
+  `φ(x + T) = e(ν) φ(x)` is the sum `∑_{n ∈ ℤ} c_{ν + n} e((ν + n)x/T)` of its twisted Fourier
+  series, with `c_μ = T⁻¹ ∫₀^T e(-μt/T) φ(t) dt`.
 * `TauCeti.periodic_cexp_two_pi_mul_I_mul_div`: the Fourier monomial `z ↦ e^{2πinz/T}` on `ℂ` is
   `T`-periodic.
 * `TauCeti.integral_eq_integral_add_mul_I_of_differentiableOn_strip`: the integral over a period of
@@ -303,6 +311,67 @@ theorem norm_fourier_le_of_tsupport_subset {N : ℕ} (hf : ContDiff ℝ N f) {S 
           ((1 + ‖w‖ ^ 2) ^ (|m| / 2) * (1 + ‖w‖ ^ 2) ^ (-(N : ℝ) / 2)) := by ring
     _ = _ := by rw [hsplit]
 
+open MeasureTheory in
+/-- The pointwise bound behind `TauCeti.integral_norm_pow_mul_norm_fourier_le_of_tsupport_subset`:
+with `r + n + 1` bounded derivatives, `n = dim V`, the weighted transform `‖w‖ ^ r ‖𝓕 f w‖` is at
+most `2 ^ (r + n + 1) C vol(S)` times the integrable weight `(1 + ‖w‖) ^ (-(n + 1))`. -/
+private theorem norm_pow_mul_norm_fourier_le_of_tsupport_subset {r : ℕ}
+    (hf : ContDiff ℝ (r + Module.finrank ℝ V + 1) f) {S : Set V} (hS' : volume S ≠ ⊤)
+    (hfS : tsupport f ⊆ S) {C : ℝ}
+    (hC : ∀ p ≤ r + Module.finrank ℝ V + 1, ∀ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C) (w : V) :
+    ‖w‖ ^ r * ‖𝓕 f w‖ ≤ 2 ^ (r + Module.finrank ℝ V + 1) * (C * volume.real S) *
+      (1 + ‖w‖) ^ (-((Module.finrank ℝ V : ℝ) + 1)) := by
+  have h := one_add_norm_pow_mul_norm_fourier_le_of_tsupport_subset hf hS' hfS hC w
+  have hw : 0 < 1 + ‖w‖ := by positivity
+  have hpow : (1 + ‖w‖) ^ ((Module.finrank ℝ V : ℝ) + 1) = (1 + ‖w‖) ^ (Module.finrank ℝ V + 1) :=
+    by exact_mod_cast Real.rpow_natCast (1 + ‖w‖) (Module.finrank ℝ V + 1)
+  rw [Real.rpow_neg hw.le, hpow, ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+  calc ‖w‖ ^ r * ‖𝓕 f w‖ * (1 + ‖w‖) ^ (Module.finrank ℝ V + 1)
+      ≤ (1 + ‖w‖) ^ r * ‖𝓕 f w‖ * (1 + ‖w‖) ^ (Module.finrank ℝ V + 1) := by
+        gcongr
+        linarith
+    _ = (1 + ‖w‖) ^ (r + Module.finrank ℝ V + 1) * ‖𝓕 f w‖ := by ring
+    _ ≤ _ := h
+
+open MeasureTheory in
+/-- **Integrable moments of the Fourier transform.** If `f` is `C^(r + n + 1)`, `n = dim V`, its
+closed support is contained in a set `S` of finite outer volume and its derivatives of order at
+most `r + n + 1` are bounded, then the moment `w ↦ ‖w‖ ^ r ‖𝓕 f w‖` of its Fourier transform is
+integrable. -/
+theorem integrable_norm_pow_mul_norm_fourier_of_tsupport_subset {r : ℕ}
+    (hf : ContDiff ℝ (r + Module.finrank ℝ V + 1) f) {S : Set V} (hS' : volume S ≠ ⊤)
+    (hfS : tsupport f ⊆ S) {C : ℝ}
+    (hC : ∀ p ≤ r + Module.finrank ℝ V + 1, ∀ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C) :
+    Integrable fun w : V ↦ ‖w‖ ^ r * ‖𝓕 f w‖ := by
+  have hmeas : AEStronglyMeasurable (𝓕 f) volume := by
+    by_cases hfi : Integrable f
+    · exact hfi.continuous_fourier.aestronglyMeasurable
+    · rw [Real.fourier_eq_zero_of_not_integrable hfi]
+      exact aestronglyMeasurable_const
+  refine ((integrable_one_add_norm (μ := (volume : Measure V)) (r := (Module.finrank ℝ V : ℝ) + 1)
+    (by linarith)).const_mul (2 ^ (r + Module.finrank ℝ V + 1) * (C * volume.real S))).mono'
+    ((continuous_norm.pow r).aestronglyMeasurable.mul hmeas.norm) (ae_of_all _ fun w ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact norm_pow_mul_norm_fourier_le_of_tsupport_subset hf hS' hfS hC w
+
+open MeasureTheory in
+/-- **Moments of the Fourier transform.** If `f` is `C^(r + n + 1)`, `n = dim V`, its closed
+support is contained in a set `S` of finite outer volume and its derivatives of order at most
+`r + n + 1` are bounded by `C`, then
+`∫ ‖w‖ ^ r ‖𝓕 f w‖ dw ≤ 2 ^ (r + n + 1) C vol(S) ∫ (1 + ‖w‖) ^ (-(n + 1)) dw`. The constant
+depends on `f` only through `C` and `S`, so the bound is uniform over families of functions with
+common such data. -/
+theorem integral_norm_pow_mul_norm_fourier_le_of_tsupport_subset {r : ℕ}
+    (hf : ContDiff ℝ (r + Module.finrank ℝ V + 1) f) {S : Set V} (hS' : volume S ≠ ⊤)
+    (hfS : tsupport f ⊆ S) {C : ℝ}
+    (hC : ∀ p ≤ r + Module.finrank ℝ V + 1, ∀ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C) :
+    ∫ w, ‖w‖ ^ r * ‖𝓕 f w‖ ≤ 2 ^ (r + Module.finrank ℝ V + 1) * (C * volume.real S) *
+      ∫ w : V, (1 + ‖w‖) ^ (-((Module.finrank ℝ V : ℝ) + 1)) := by
+  rw [← integral_const_mul]
+  exact integral_mono (integrable_norm_pow_mul_norm_fourier_of_tsupport_subset hf hS' hfS hC)
+    ((integrable_one_add_norm (by linarith)).const_mul _)
+    (norm_pow_mul_norm_fourier_le_of_tsupport_subset hf hS' hfS hC)
+
 open MeasureTheory Real in
 /-- **Uniform Fourier decay of a family.** Let `f i w` be smooth functions with closed supports in
 a set `S` of finite outer volume, indexed by `i` and a frequency `w`. If for every order `p` their
@@ -466,6 +535,60 @@ theorem summable_fourierCoeff_of_contDiff {f : AddCircle T → ℂ}
   rw [pow_abs, abs_of_pos hn2] at this
   rw [mul_one_div, le_div_iff₀ hn2, mul_comm]
   exact this
+
+/-- **The Fourier expansion of a `C²` function with a multiplier.** Let `φ : ℝ → ℂ` be `C²` with
+`φ(x + T) = e(ν) φ(x)`, where `e(t) = exp(2πit)`. Then for every real `x`,
+`φ(x) = ∑_{n ∈ ℤ} c_{ν + n} e((ν + n)x/T)` with `c_μ = T⁻¹ ∫₀^T e(-μt/T) φ(t) dt`. Indeed
+`t ↦ e(-νt/T) φ(t)` is a `T`-periodic `C²` function, so its Fourier series converges absolutely
+(`summable_fourierCoeff_of_contDiff`). -/
+theorem hasSum_integral_cexp_mul_mul_cexp_of_contDiff {φ : ℝ → ℂ} (hφ : ContDiff ℝ 2 φ) {ν : ℝ}
+    (hper : ∀ x, φ (x + T) = cexp (2 * π * I * ν) * φ x) (x : ℝ) :
+    HasSum (fun n : ℤ ↦ ((T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T,
+      cexp (-(2 * π * I * (ν + n) * t / T)) * φ t) * cexp (2 * π * I * (ν + n) * x / T))
+      (φ x) := by
+  have hT0 : 0 < T := hT.out
+  set ψ : ℝ → ℂ := fun t ↦ cexp (-(2 * π * I * ν * t / T)) * φ t
+  have hψper : Function.Periodic ψ T := by
+    intro t
+    simp only [ψ, hper]
+    rw [← mul_assoc, ← Complex.exp_add]
+    congr 2
+    push_cast
+    field_simp
+    ring
+  have hψc : ContDiff ℝ 2 ψ :=
+    (((contDiff_const.mul ofRealCLM.contDiff).div_const _).neg).cexp.mul hφ
+  set F : AddCircle T → ℂ := hψper.lift
+  have hF : (fun t : ℝ ↦ F t) = ψ := funext fun t ↦ hψper.lift_coe t
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hT0 ψ n = AddCircle.fourierCoeff F n := by
+    have h := fourierCoeff_eq_fourierCoeffOn 0 F n
+    simp only [zero_add, hF] at h
+    exact h.symm
+  have hsum : Summable fun n ↦ ‖AddCircle.fourierCoeffOn hT0 ψ n‖ := by
+    simp only [hcoeff]
+    exact summable_norm_iff.mpr (summable_fourierCoeff_of_contDiff (hF ▸ hψc))
+  have hψper' : Function.Periodic ψ (T - 0) := by rwa [sub_zero]
+  have h := hψper'.hasSum_fourier_smul_fourierCoeffOn hT0 hψc.continuous.continuousOn hsum x
+  have hmode (n : ℤ) : AddCircle.fourierCoeffOn hT0 ψ n =
+      (T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, cexp (-(2 * π * I * (ν + n) * t / T)) * φ t := by
+    rw [fourierCoeffOn_eq_integral_exp, Complex.real_smul, sub_zero, ofReal_inv]
+    congr 1
+    refine intervalIntegral.integral_congr (μ := MeasureTheory.volume) fun t _ ↦ ?_
+    simp only [ψ, smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
+    congr 2
+    push_cast
+    ring
+  have hφx : φ x = cexp (2 * π * I * ν * x / T) * ψ x := by
+    simp only [ψ, ← mul_assoc, ← Complex.exp_add]
+    rw [show 2 * π * I * ν * x / T + -(2 * π * I * ν * x / T) = 0 by ring, Complex.exp_zero,
+      one_mul]
+  rw [hφx]
+  convert h.mul_left (cexp (2 * π * I * ν * x / T)) using 2 with n
+  rw [AddCircle.fourier_coe_apply, sub_zero, hmode, smul_eq_mul]
+  -- split the twisted mode `e((ν + n)x/T)` into the multiplier part and the `n`-th mode
+  rw [show 2 * π * I * (ν + n) * x / T = 2 * π * I * ν * x / T + 2 * π * I * n * x / T by ring,
+    Complex.exp_add]
+  ring
 
 omit hT in
 /-- The Fourier monomial `z ↦ e^{2πinz/T}`, extended to all of `ℂ`, is `T`-periodic. -/

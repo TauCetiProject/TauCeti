@@ -33,6 +33,8 @@ the everywhere-integral units together with the principal finite ideles.
   the local integers at every place, that is, the unit group of the integral finite adeles.
 * `IsDedekindDomain.FiniteAdeleRing.sIntegralUnits`: the finite ideles whose components are local
   units away from a prescribed set of places.
+* `IsDedekindDomain.FiniteAdeleRing.IsIntegralWithUnitsOn T a`: the finite idele `a` is integral
+  outside `T` and its components at the places of `T` are units of the local integers.
 * `Subgroup.levelUnits`: the base-ring units whose principal finite ideles lie in a given subgroup.
 * `IsDedekindDomain.FiniteAdeleRing.toClassGroup`: the induced homomorphism to `ClassGroup R`.
 
@@ -472,6 +474,27 @@ theorem mem_integralUnits_iff_val_mem_and_inv_mem {x : 𝔸ᶠ[R, K]ˣ} :
       (x : 𝔸ᶠ[R, K]) ∈ integralAdeles R K ∧ (↑x⁻¹ : 𝔸ᶠ[R, K]) ∈ integralAdeles R K := by
   rw [integralUnits_eq_units_integralAdeles]
   exact Submonoid.mem_units_iff _ _
+
+/-- The finite idele `a` is integral at every place outside `T`, and its components at the places
+of `T` are units of the local integers. -/
+def IsIntegralWithUnitsOn (T : Set (HeightOneSpectrum R)) (a : 𝔸ᶠ[R, K]ˣ) : Prop :=
+  (a : 𝔸ᶠ[R, K]) ∈ sIntegralAdeles R K T ∧ ∀ v ∈ T, Valued.v ((a : 𝔸ᶠ[R, K]) v) = 1
+
+/-- The defining conditions of `IsIntegralWithUnitsOn T a`: `T`-integrality, and valuation `1` at
+the places of `T`. -/
+theorem isIntegralWithUnitsOn_iff {T : Set (HeightOneSpectrum R)} {a : 𝔸ᶠ[R, K]ˣ} :
+    IsIntegralWithUnitsOn T a ↔
+      (a : 𝔸ᶠ[R, K]) ∈ sIntegralAdeles R K T ∧ ∀ v ∈ T, Valued.v ((a : 𝔸ᶠ[R, K]) v) = 1 :=
+  Iff.rfl
+
+/-- An everywhere-integral finite idele is integral outside `T`, with components at the places of
+`T` units of the local integers. -/
+theorem isIntegralWithUnitsOn_of_mem_integralUnits {T : Set (HeightOneSpectrum R)}
+    {u : 𝔸ᶠ[R, K]ˣ} (hu : u ∈ integralUnits R K) : IsIntegralWithUnitsOn T u :=
+  ⟨sIntegralAdeles_mono R K (Set.empty_subset T) <| by
+      rw [sIntegralAdeles_empty]
+      exact (mem_integralUnits_iff_val_mem_and_inv_mem.1 hu).1,
+    fun v _ ↦ mem_integralUnits_iff.1 hu v⟩
 
 /-- Every finite idele is `S`-integral for some finite set `S` of places. -/
 theorem exists_finset_mem_sIntegralUnits (x : 𝔸ᶠ[R, K]ˣ) :

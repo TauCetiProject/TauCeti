@@ -6,8 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope
-public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.AdicCompletion.Topology
+public import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 public import TauCeti.RingTheory.Ideal.Maps
 
@@ -46,14 +46,6 @@ noncomputable instance withIdeal : WithIdeal (periodPDEnvelopeCompletion p A ξ)
 theorem isAdic : IsAdic (Ideal.span {(p : periodPDEnvelopeCompletion p A ξ)}) :=
   rfl
 
-instance isAdicComplete :
-    IsAdicComplete (Ideal.span {(p : periodPDEnvelopeCompletion p A ξ)})
-      (periodPDEnvelopeCompletion p A ξ) := by
-  have h := (IsAdicComplete.map_algebraMap_iff (S := periodPDEnvelopeCompletion p A ξ)
-    (Ideal.span {(p : periodPDEnvelope p A ξ)}) (periodPDEnvelopeCompletion p A ξ)).mpr
-      (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _))
-  simpa only [Ideal.map_span_natCast] using h
-
 instance completeSpace : CompleteSpace (periodPDEnvelopeCompletion p A ξ) :=
   ((isAdic p A ξ).isAdicComplete_iff.mp inferInstance).1
 
@@ -62,14 +54,8 @@ instance t2Space : T2Space (periodPDEnvelopeCompletion p A ξ) :=
 
 /-- Multiplication by `p` remains injective after completing the principal envelope. -/
 theorem isSMulRegular_natCast :
-    IsSMulRegular (periodPDEnvelopeCompletion p A ξ) (p : periodPDEnvelopeCompletion p A ξ) := by
-  have h : IsSMulRegular (periodPDEnvelopeCompletion p A ξ)
-      (p : periodPDEnvelope p A ξ) :=
-    IsSMulRegular.adicCompletion (R := periodPDEnvelope p A ξ) (M := periodPDEnvelope p A ξ)
-      (fun x y hxy ↦ periodPDEnvelope.isSMulRegular_natCast p A ξ
-        (by simpa only [smul_eq_mul] using hxy))
-  have h' := (isSMulRegular_algebraMap_iff (periodPDEnvelopeCompletion p A ξ)).mpr h
-  simpa only [map_natCast] using h'
+    IsSMulRegular (periodPDEnvelopeCompletion p A ξ) (p : periodPDEnvelopeCompletion p A ξ) :=
+  Subalgebra.isSMulRegular_natCast_adicCompletion_localizationAway p (periodPDEnvelope p A ξ)
 
 end periodPDEnvelopeCompletion
 
