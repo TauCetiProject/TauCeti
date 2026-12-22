@@ -40,6 +40,8 @@ The reconstruction is total: entries after the last genuine visit use the junk v
   sequence never visits is constant, and repeats the cell the starting value indexes.
 * `TauCeti.apply_visitTime_of_infinite` and `TauCeti.visitTime_strictMono_of_infinite`: visit
   times are genuine and strictly increasing when the value occurs infinitely often.
+* `TauCeti.tendsto_visitCount_atTop_of_infinite`: visit counts tend to infinity when the value
+  occurs infinitely often.
 * `TauCeti.apply_visitTime_of_le` and `TauCeti.visitTime_lt_visitTime_of_le`: the same two facts
   below a visit that is known to exist.
 * `TauCeti.visitTime_lt_of_lt_visitCount`: a visit indexed below a visit count is realised before
@@ -431,6 +433,13 @@ theorem exists_visitCount_of_infinite (h : {n | x n = a}.Infinite) (m : ℕ) :
   refine ⟨visitTime x a m, apply_visitTime_of_infinite h m, ?_⟩
   apply (visitTime_strictMono_of_infinite h).injective
   rw [visitTime_visitCount (apply_visitTime_of_infinite h m)]
+
+/-- If `x` visits `a` infinitely often, its visit counts tend to infinity. -/
+theorem tendsto_visitCount_atTop_of_infinite (h : {n | x n = a}.Infinite) :
+    Filter.Tendsto (visitCount x a) Filter.atTop Filter.atTop :=
+  Filter.tendsto_atTop_atTop.2 fun b => by
+    obtain ⟨n, -, hn⟩ := exists_visitCount_of_infinite h b
+    exact ⟨n, fun m hnm => hn ▸ visitCount_monotone x a hnm⟩
 
 end Counting
 

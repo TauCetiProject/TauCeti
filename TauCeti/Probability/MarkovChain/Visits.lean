@@ -63,6 +63,9 @@ in `ℝ≥0∞`. In particular `y` satisfies `ρ_y = 1` exactly when `∑ n, (κ
 
 ## Main results
 
+* `MeasureTheory.Measure.ae_shift_iterate_hittingAfter_of_ae_dirac`: an almost-sure property of the
+  chain started at `y` holds, from every initial law, for the path after its first entrance to
+  `y`.
 * `MeasureTheory.Measure.markovChainLaw_setOf_successiveVisit_ne_top`: the geometric tail
   `ℙ_ν(visit k exists) = ℙ_ν(H_y < ∞) · ρ_y ^ k`.
 * `MeasureTheory.Measure.markovChainLaw_setOf_lt_encard_setOf_eq`: the same tail for the number
@@ -118,6 +121,33 @@ theorem markovChainLaw_restrict_map_successiveVisit_eq_smul
   have hlaw := markovChainLaw_restrict_map_stoppedValue_shift_iterate_eq_smul ν κ hσ
     MeasurableSet.univ (y := y) fun _ hx => stoppedValue_successiveVisit hx.2
   simpa only [Set.univ_inter] using hlaw
+
+/-- **First-entrance transfer.** A property of almost every path of the chain started at `y` holds,
+from every initial measure, for almost every path after its first entrance to `y`: if the path
+first enters `y` at time `m`, the path shifted by `m` has the property. No measurability of the
+property is needed. -/
+theorem ae_shift_iterate_hittingAfter_of_ae_dirac {y : α} (hy : MeasurableSet ({y} : Set α))
+    {p : (ℕ → α) → Prop} (hp : ∀ᵐ x ∂markovChainLaw (dirac y) κ, p x) :
+    ∀ᵐ x ∂markovChainLaw ν κ, ∀ m : ℕ, Function.hittingAfter x {y} 0 = m →
+      p ((shift α)^[m] x) := by
+  set σ := successiveVisit (fun n (x : ℕ → α) => x n) y 0
+  have hσ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α)) σ :=
+    Filtration.adapted_piLE.isStoppingTime_successiveVisit hy 0
+  have hθ : Measurable (stoppedValue (fun n => (shift α)^[n]) σ) :=
+    measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hσ.measurable'
+  have hS : MeasurableSet {x | σ x ≠ ⊤} :=
+    measurableSet_setOf_successiveVisit_ne_top (fun n => measurable_pi_apply n) hy 0
+  -- On entrance, the stopped future has the law of the chain started at `y`, scaled.
+  have hfuture : ∀ᵐ x ∂(markovChainLaw ν κ).restrict {x | σ x ≠ ⊤},
+      p (stoppedValue (fun n => (shift α)^[n]) σ x) := by
+    refine ae_of_ae_map hθ.aemeasurable ?_
+    rw [markovChainLaw_restrict_map_successiveVisit_eq_smul ν κ hy 0]
+    exact ae_smul_measure hp _
+  filter_upwards [(ae_restrict_iff' hS).1 hfuture] with x hx m hm
+  have hσx : σ x = m := by simpa only [σ, successiveVisit_zero] using hm
+  -- The stopped value at `σ x = m` is the `m`-fold shift: unfold `untopA` on the cast of `m`.
+  simpa only [stoppedValue, hσx, WithTop.untopA, ← ENat.some_eq_natCast, WithTop.untopD_coe]
+    using hx (hσx ▸ WithTop.coe_ne_top)
 
 /-- **The number of visits has a geometric tail.** For every initial measure `ν`, the path measure
 gives the event that the chain is at `y` more than `k` times the mass `ℙ_ν(H_y < ∞) · ρ_y ^ k`,
