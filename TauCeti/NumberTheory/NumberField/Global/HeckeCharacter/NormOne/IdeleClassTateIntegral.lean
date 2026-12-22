@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.FiniteTateIntegral
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.PartialLValue
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.PrincipalUnfolding
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.NumberTheory.NumberField.Global.Ideles.ArchimedeanZetaIntegral
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Haar
 import TauCeti.NumberTheory.NumberField.Global.Ideles.MeasurePreserving
 
@@ -50,8 +50,6 @@ would then express the constant term of a theta integral along such a line throu
 * `HeckeCharacter.integrable_and_differentiable_integral_and_integral_eq_of_poisson`:
   under Poisson's formula, the convergence of Tate's integral for every `s`, its holomorphy in
   `s`, and its values at `s` and `1 - s` for `Re s > 1`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.continuousOn_integral_mul_ideleNorm_cpow`: the
-  integral of `W |·|^x` is continuous in `x ∈ [1, b]` if it converges at `s = 1` and at `s = b`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.integral_eq_of_poisson_of_one_le`: for a nonzero
   weight, the values at `x` and `1 - x` for real `x ≥ 1`, through the partial L-value.
 
@@ -297,30 +295,6 @@ theorem integrable_and_differentiable_integral_and_integral_eq_of_poisson
     fun s hs ↦ ⟨(h_plus s hs).2, ?_⟩⟩
   rw [funext (h_dual s)]
   exact (h_minus s hs).2
-
-omit [IsCMField E] in
-/-- **Continuity of the local integral up to the exponent `1`.** Let `b > 1` be real. If
-`W |·|^s` is integrable over `Y₁ × Y₂ × (𝔸_∞^×)` for `s = 1` and for `s = b`, where `|·|` is the
-norm of the archimedean idele, then `x ↦ ∫ W |·|^x` is continuous on `[1, b]`. -/
-theorem continuousOn_integral_mul_ideleNorm_cpow {Y₁ Y₂ : Type*} [MeasurableSpace Y₁]
-    [MeasurableSpace Y₂] {m₁ : Measure Y₁} {m₂ : Measure Y₂} {η : Measure (InfiniteAdeleRing E)ˣ}
-    {W : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ → ℂ} {b : ℝ} (hb : 1 < b)
-    (hW₁ : Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ ↦
-      W q * (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) : ℂ))
-      (m₁.prod (m₂.prod η)))
-    (hW_b : Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ ↦
-      W q * (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) : ℂ) ^ (b : ℂ))
-      (m₁.prod (m₂.prod η))) :
-    ContinuousOn (fun x : ℝ ↦ ∫ q, W q *
-      (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) : ℂ) ^ (x : ℂ)
-      ∂m₁.prod (m₂.prod η)) (Set.Icc 1 b) := by
-  have h_pos (q : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ) :
-      0 < ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) :=
-    coe_ideleNorm_pos _
-  simp only [← Complex.ofReal_cpow (h_pos _).le] at hW_b
-  refine (continuousOn_integral_mul_cpow_of_integrable h_pos hb
-    (by simpa only [Real.rpow_one] using hW₁) hW_b).comp Complex.continuous_ofReal.continuousOn
-    fun y hy ↦ ⟨by simpa using hy.1, by simpa using hy.2⟩
 
 open Set in
 /-- **Tate's integral along a line at real exponents `x ≥ 1`.** Under the hypotheses of
