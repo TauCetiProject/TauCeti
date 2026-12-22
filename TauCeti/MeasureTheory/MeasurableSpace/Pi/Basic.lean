@@ -123,6 +123,7 @@ theorem measurable_blockRestriction (m n : ℕ) (r : Fin n) :
 /-- Extending a family `g : ι → α` along a map `f : ι → κ`, with the fixed default `e` off the
 range of `f`, is measurable in `g`. For `f = Subtype.val` this is extension of a subfamily by a
 default value. -/
+@[fun_prop]
 theorem measurable_extend {ι κ : Type*} (f : ι → κ) (e : κ → α) :
     Measurable fun g : ι → α ↦ Function.extend f g e := by
   refine Measurable.of_eval fun k ↦ ?_

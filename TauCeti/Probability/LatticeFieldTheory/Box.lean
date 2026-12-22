@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Pi.Interval
+public import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 
 /-!
@@ -39,20 +40,6 @@ noncomputable section
 
 open MeasureTheory
 open scoped ENNReal
-
-namespace TauCeti
-
-/-- Extension of functions on a subtype by a fixed function is measurable in the function being
-extended. -/
-@[fun_prop]
-theorem measurable_extend_val {α E : Type*} [MeasurableSpace E] {p : α → Prop} (j : α → E) :
-    Measurable fun φ : Subtype p → E ↦ Function.extend Subtype.val φ j := by
-  refine measurable_pi_iff.mpr fun x ↦ ?_
-  by_cases hx : p x
-  · simpa only [Function.extend_val_apply hx] using measurable_pi_apply _
-  · simp only [Function.extend_val_apply' hx, measurable_const]
-
-end TauCeti
 
 namespace TauCeti.LatticeFieldTheory
 

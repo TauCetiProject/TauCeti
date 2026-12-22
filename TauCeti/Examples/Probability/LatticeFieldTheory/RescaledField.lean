@@ -57,21 +57,12 @@ theorem integral_mul_boxGibbs_zero_rademacherMeasure {R : ℕ} {x y : Fin d → 
     (hx : x ∈ Finset.Icc (-(R : Fin d → ℤ)) R) (hy : y ∈ Finset.Icc (-(R : Fin d → ℤ)) R) :
     ∫ ω, ω x * ω y ∂boxGibbs d 0 rademacherMeasure R = if x = y then 1 else 0 := by
   rw [boxGibbs_zero_rademacherMeasure, integral_map (by fun_prop) (by fun_prop)]
-  have h (φ : Finset.Icc (-(R : Fin d → ℤ)) R → ℝ) :
-      Function.extend Subtype.val φ 0 x * Function.extend Subtype.val φ 0 y =
-        ∏ z, φ z ^ ((Pi.single ⟨x, hx⟩ 1 + Pi.single ⟨y, hy⟩ 1 :
-          Finset.Icc (-(R : Fin d → ℤ)) R → ℕ) z) := by
-    simp_rw [Pi.add_apply, pow_add, Finset.prod_mul_distrib, Pi.single_apply, pow_ite, pow_one,
-      pow_zero, Finset.prod_ite_eq', Finset.mem_univ, ite_true]
-    rw [Function.extend_val_apply hx, Function.extend_val_apply hy]
-  simp_rw [h]
-  rw [integral_fintype_prod_eq_prod (fun z t ↦ t ^ _)]
-  simp_rw [integral_pow_rademacherMeasure]
-  split_ifs with hxy
-  · subst hxy
-    exact Finset.prod_eq_one fun z _ ↦ ite_eq_left (by simp [← two_mul])
-  · refine Finset.prod_eq_zero (Finset.mem_univ ⟨x, hx⟩) (ite_eq_right ?_)
-    simp [hxy]
+  simp_rw [Function.extend_val_apply hx, Function.extend_val_apply hy]
+  have hε : HasKWiseIndepSigns
+      (Measure.pi fun _ : Finset.Icc (-(R : Fin d → ℤ)) R ↦ rademacherMeasure) (fun ω ↦ ω) 2 :=
+    .of_iIndepFun (ProbabilityTheory.iIndepFun_pi fun _ ↦ aemeasurable_id)
+      (fun z ↦ (measurePreserving_eval (fun _ ↦ rademacherMeasure) z).hasLaw) 2
+  exact (hε.integral_mul le_rfl ⟨x, hx⟩ ⟨y, hy⟩).trans (by simp only [Subtype.mk.injEq])
 
 /-- The block second moment of independent signs is the number of sites in the block. -/
 theorem blockSecondMoment_zero_rademacherMeasure {L : ℝ} {R : ℕ} (hR : ⌊L⌋₊ ≤ R) :
