@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.SpectralMeasure
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Density
-import TauCeti.Analysis.ODE.DiracSystem.ChainRule
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Bounds
 import TauCeti.Analysis.ODE.DiracSystem.RealAxis
 import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.CompactSupport
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LocallyIntegrable.Indicator
 
 /-!
 # The spectral measures of a compactly supported potential
@@ -141,22 +141,15 @@ theorem diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero
       (h.mono fun u hu hu' ↦ by simp [hu hu'])]
   simp_rw [norm_diracHermiteBiehler_neg_potential hq hT]
 
-
 /-! ### Truncated potentials -/
-
-/-- The potential cut off to `[0, T]` vanishes on `(T, ∞)`. -/
-private theorem ae_indicator_Icc_eq_zero (q : ℝ → ℂ) (T : ℝ) :
-    ∀ᵐ u, u ∈ Ioi T → (Icc 0 T).indicator q u = 0 :=
-  .of_forall fun _ hu ↦ indicator_of_notMem (s := Icc 0 T) (fun h ↦ h.2.not_gt hu) q
 
 /-- The Neumann spectral measure of the potential cut off to `[0, T]` is `dx / |E(T, x)|²`. -/
 theorem diracSpectralMeasure_indicator_Icc (hq : LocallyIntegrableOn q (Ici 0)) {T : ℝ}
     (hT : 0 ≤ T) : diracSpectralMeasure ((Icc 0 T).indicator q) =
       volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q T x‖ ^ 2)⁻¹ := by
   rw [diracSpectralMeasure_eq_withDensity_of_ae_eq_zero
-    ((hq.integrableOn_Icc_of_Ici T).locallyIntegrableOn_indicator
-      measurableSet_Icc.nullMeasurableSet) hT (ae_indicator_Icc_eq_zero q T)]
-  simp_rw [diracHermiteBiehler_def, diracFundamentalMatrix_indicator hT]
+    (hq.indicator_Icc T) hT (ae_indicator_Icc_eq_zero q 0 T)]
+  simp_rw [diracHermiteBiehler_indicator hT]
 
 /-- The Dirichlet spectral measure of the potential cut off to `[0, T]` is
 `dx / |E~(T, x)|²`. -/
@@ -165,29 +158,25 @@ theorem diracDirichletSpectralMeasure_indicator_Icc (hq : LocallyIntegrableOn q 
       volume.withDensity fun x : ℝ ↦
         ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q T x‖ ^ 2)⁻¹ := by
   rw [diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero
-    ((hq.integrableOn_Icc_of_Ici T).locallyIntegrableOn_indicator
-      measurableSet_Icc.nullMeasurableSet) hT (ae_indicator_Icc_eq_zero q T)]
-  simp_rw [diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_indicator hT]
+    (hq.indicator_Icc T) hT (ae_indicator_Icc_eq_zero q 0 T)]
+  simp_rw [diracHermiteBiehlerDirichlet_indicator hT]
 
 /-- For a truncated potential, `Im m_T = P[μ_T]`: there is no mass at infinity. -/
 theorem im_diracWeylFunction_indicator_Icc (hq : LocallyIntegrableOn q (Ici 0)) {T : ℝ} (hT : 0 ≤ T)
     {z : ℂ} (hz : 0 < z.im) :
     (diracWeylFunction ((Icc 0 T).indicator q) z).im =
       upperHalfPlanePoissonIntegral (diracSpectralMeasure ((Icc 0 T).indicator q)) z := by
-  have hqT : LocallyIntegrableOn ((Icc 0 T).indicator q) (Ici 0) :=
-    (hq.integrableOn_Icc_of_Ici T).locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet
-  rw [diracSpectralMeasure_eq_withDensity_of_ae_eq_zero hqT hT (ae_indicator_Icc_eq_zero q T),
-    im_diracWeylFunction_eq_of_ae_eq_zero hqT hT (ae_indicator_Icc_eq_zero q T) hz]
+  have h0 := ae_indicator_Icc_eq_zero (μ := volume) q 0 T
+  rw [diracSpectralMeasure_eq_withDensity_of_ae_eq_zero (hq.indicator_Icc T) hT h0,
+    im_diracWeylFunction_eq_of_ae_eq_zero (hq.indicator_Icc T) hT h0 hz]
 
 /-- For a truncated potential, `Im(-1 / m_T) = P[μ~_T]`: there is no mass at infinity. -/
 theorem im_neg_inv_diracWeylFunction_indicator_Icc (hq : LocallyIntegrableOn q (Ici 0)) {T : ℝ}
     (hT : 0 ≤ T) {z : ℂ} (hz : 0 < z.im) :
     (-(diracWeylFunction ((Icc 0 T).indicator q) z)⁻¹).im =
       upperHalfPlanePoissonIntegral (diracDirichletSpectralMeasure ((Icc 0 T).indicator q)) z := by
-  have hqT : LocallyIntegrableOn ((Icc 0 T).indicator q) (Ici 0) :=
-    (hq.integrableOn_Icc_of_Ici T).locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet
-  rw [diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero hqT hT
-      (ae_indicator_Icc_eq_zero q T),
-    im_neg_inv_diracWeylFunction_eq_of_ae_eq_zero hqT hT (ae_indicator_Icc_eq_zero q T) hz]
+  have h0 := ae_indicator_Icc_eq_zero (μ := volume) q 0 T
+  rw [diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero (hq.indicator_Icc T) hT h0,
+    im_neg_inv_diracWeylFunction_eq_of_ae_eq_zero (hq.indicator_Icc T) hT h0 hz]
 
 end TauCeti

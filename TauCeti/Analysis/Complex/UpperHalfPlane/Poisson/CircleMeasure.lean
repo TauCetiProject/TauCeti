@@ -10,11 +10,9 @@ public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import TauCeti.Analysis.Complex.Herglotz.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
-import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.Complex.Convex
-import Mathlib.Analysis.Complex.OpenMapping
 import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 import TauCeti.Analysis.Complex.Pick.Nevanlinna
+import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
 
 /-!
@@ -143,23 +141,12 @@ theorem IsPoissonFinite.eq_re_add_I_mul_herglotzTransform_toCircle (hμ : IsPois
     {z : ℂ} (hz : z ∈ upperHalfPlaneSet) :
     F z = (F I).re +
       I * (hμ.toCircle β : Measure Circle).herglotzTransform ((z - I) / (z + I)) := by
-  set H := fun z ↦ I * (hμ.toCircle β : Measure Circle).herglotzTransform ((z - I) / (z + I))
-  have hU := UpperHalfPlane.isOpen_upperHalfPlaneSet
-  have hI : I ∈ upperHalfPlaneSet := by simp [upperHalfPlaneSet]
-  have hH : DifferentiableOn ℂ H upperHalfPlaneSet :=
-    ((Measure.differentiableOn_herglotzTransform _).comp
+  refine UpperHalfPlane.eqOn_of_im_eq_of_re_I_eq hF ((differentiableOn_const _).add
+    (((Measure.differentiableOn_herglotzTransform _).comp
       (differentiableOn_sub_I_div_add_I.mono fun w hw ↦ add_I_ne_zero_of_im_nonneg (le_of_lt hw))
-      bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo).const_mul I
-  obtain ⟨c, hc⟩ := ((hF.sub hH).analyticOnNhd hU).eq_const_of_im_eq_const (c₀ := 0)
-    (fun w hw ↦ by simp [H, him w hw, hμ.re_herglotzTransform_toCircle β hw]) hU
-    ((convex_halfSpace_im_gt 0).isConnected ⟨I, hI⟩)
-  have hHI : (H I).re = 0 := by simp [H, Measure.herglotzTransform_zero]
-  have h0 : F I - H I = (F I).re := by
-    refine Complex.ext (by simp [hHI]) ?_
-    rw [sub_im, him I hI, I_mul_im, hμ.re_herglotzTransform_toCircle β hI]
-    simp
-  have h1 : F z - H z = F I - H I := (hc z hz).trans (hc I hI).symm
-  rw [← h0, ← h1, sub_add_cancel]
+      bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo).const_mul I)) (fun w hw ↦ ?_) ?_ hz
+  · simp [him w hw, hμ.re_herglotzTransform_toCircle β hw]
+  · simp [Measure.herglotzTransform_zero]
 
 /-- **Weak convergence from convergence of the harmonic functions**: if
 `βᵢ Im z + P[μᵢ](z) → β Im z + P[μ](z)` at every point of the upper half-plane, then the circle

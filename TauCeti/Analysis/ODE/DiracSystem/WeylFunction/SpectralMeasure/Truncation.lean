@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.CircleMeasure
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.SpectralMeasure
-public import TauCeti.MeasureTheory.Function.LocallyIntegrable
+public import TauCeti.MeasureTheory.Function.LocallyIntegrable.Indicator
 import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.CompactSupport
+import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.Holomorphic
 import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.SpectralMeasure.CompactSupport
 
 /-!
@@ -88,9 +89,7 @@ of the potential itself. On the circle, `C_*(dμ_T / (π (1 + x²)))` converges 
 theorem tendsto_toCircle_diracSpectralMeasure_indicator_Icc (hq : LocallyIntegrableOn q (Ici 0))
     {β : ℝ≥0} (hβ : ∀ z ∈ upperHalfPlaneSet, (diracWeylFunction q z).im =
       β * z.im + upperHalfPlanePoissonIntegral (diracSpectralMeasure q) z) :
-    Tendsto (fun T ↦ (isPoissonFinite_diracSpectralMeasure
-        ((hq.integrableOn_Icc_of_Ici T).locallyIntegrableOn_indicator
-          measurableSet_Icc.nullMeasurableSet)).toCircle 0)
+    Tendsto (fun T ↦ (isPoissonFinite_diracSpectralMeasure (hq.indicator_Icc T)).toCircle 0)
       atTop (𝓝 ((isPoissonFinite_diracSpectralMeasure hq).toCircle β)) := by
   refine IsPoissonFinite.tendsto_toCircle _ _ fun z hz ↦ ?_
   rw [← hβ z hz]
@@ -104,15 +103,15 @@ theorem tendsto_toCircle_diracDirichletSpectralMeasure_indicator_Icc
     (hq : LocallyIntegrableOn q (Ici 0))
     {β : ℝ≥0} (hβ : ∀ z ∈ upperHalfPlaneSet, (-(diracWeylFunction q z)⁻¹).im =
       β * z.im + upperHalfPlanePoissonIntegral (diracDirichletSpectralMeasure q) z) :
-    Tendsto (fun T ↦
-        (isPoissonFinite_diracDirichletSpectralMeasure
-          ((hq.integrableOn_Icc_of_Ici T).locallyIntegrableOn_indicator
-            measurableSet_Icc.nullMeasurableSet)).toCircle 0)
+    Tendsto
+      (fun T ↦ (isPoissonFinite_diracDirichletSpectralMeasure (hq.indicator_Icc T)).toCircle 0)
       atTop (𝓝 ((isPoissonFinite_diracDirichletSpectralMeasure hq).toCircle β)) := by
-  have h := tendsto_toCircle_diracSpectralMeasure_indicator_Icc hq.neg (β := β) fun z hz ↦ by
-    rw [diracWeylFunction_neg_potential hq hz, hβ z hz, diracSpectralMeasure_neg_potential hq]
-  simpa only [indicator_neg', diracSpectralMeasure_neg_potential hq,
-    diracSpectralMeasure_neg_potential ((hq.integrableOn_Icc_of_Ici _).locallyIntegrableOn_indicator
-      measurableSet_Icc.nullMeasurableSet)] using h
+  refine IsPoissonFinite.tendsto_toCircle _ _ fun z hz ↦ ?_
+  rw [← hβ z hz]
+  refine ((continuous_im.tendsto _).comp ((tendsto_diracWeylFunction_indicator_Icc hq hz).inv₀
+    (diracWeylFunction_ne_zero hq hz)).neg).congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with T hT
+  rw [NNReal.coe_zero, zero_mul, zero_add, ← im_neg_inv_diracWeylFunction_indicator_Icc hq hT hz,
+    Function.comp_apply]
 
 end TauCeti
