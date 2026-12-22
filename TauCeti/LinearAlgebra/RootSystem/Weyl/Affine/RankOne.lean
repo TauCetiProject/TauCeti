@@ -11,7 +11,8 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 # The affine Weyl group in semisimple rank one
 
 Let `P` be a root pairing whose base has a single simple root `α`. Its roots are `α` and `-α`, and
-its affine Weyl group consists of the translations by the integer multiples of `α^∨` and of their composites with the reflection `s_α`. So the orbit of `x` is
+its affine Weyl group consists of the translations by the integer multiples of `α^∨` and of
+their composites with the reflection `s_α`. So the orbit of `x` is
 `{x + m α^∨} ∪ {s_α x + m α^∨}`, for `m` an integer.
 
 The pairing need not be a root system: vectors on which `α` vanishes are allowed, as in the root
