@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Tactic.Positivity.Finset
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 
 /-!
 # The matrix bilinear form on Euclidean space
@@ -59,8 +60,8 @@ in `TauCeti.Analysis.PDE.Ellipticity.Basic`.
   `ηᵀ A ξ = ∑ⱼ ⟪η, cⱼ⟫ ξⱼ` with `cⱼ` the columns of `A`.
 * `TauCeti.PDE.le_of_mul_norm_sq_le_toQuadraticForm'_le`: two-sided bounds
   `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
-* `Matrix.IsSymm.abs_dotProduct_mulVec_le`: Cauchy–Schwarz for a symmetric matrix with
-  `0 ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²`, which gives `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖`.
+* `Matrix.IsSymm.abs_dotProduct_mulVec_le`: the quadratic bound `|ξᵀ A ξ| ≤ Λ ‖ξ‖²`
+  for a symmetric matrix gives the bilinear bound `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖`.
 * `TauCeti.PDE.mul_sq_mul_norm_sq_le_matrixBilinearForm_add`: the pointwise absorption
   estimate used in Caccioppoli inequalities.
 * `TauCeti.PDE.norm_matrixBilinearForm_smul`: the operator norm is absolutely homogeneous in
@@ -629,29 +630,33 @@ lemma abs_toQuadraticForm'_le_of_abs_dotProduct_mulVec_le {B : Matrix n n ℝ} {
   have h := hB ξ ξ
   simpa [sq, mul_assoc] using h
 
-/-- **Cauchy–Schwarz for a bounded nonnegative symmetric matrix.** If `A` is symmetric with
-`0 ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` for every `ξ`, then `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖`. -/
+/-- For a symmetric matrix, an absolute quadratic bound yields the corresponding
+bilinear bound. -/
 theorem _root_.Matrix.IsSymm.abs_dotProduct_mulVec_le {A : Matrix n n ℝ} {Lam : ℝ}
-    (hA : A.IsSymm) (h0 : ∀ ξ : EuclideanSpace ℝ n, 0 ≤ A.toQuadraticForm' ξ)
-    (h1 : ∀ ξ : EuclideanSpace ℝ n, A.toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2)
+    (hA : A.IsSymm) (h : ∀ ξ : EuclideanSpace ℝ n, |A.toQuadraticForm' ξ| ≤ Lam * ‖ξ‖ ^ 2)
     (η ξ : EuclideanSpace ℝ n) : |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖ := by
-  rcases eq_or_ne η 0 with rfl | hη
-  · simp
   rcases eq_or_ne ξ 0 with rfl | hξ
   · simp
-  have hL : 0 ≤ Lam := nonneg_of_mul_nonneg_left ((h0 ξ).trans (h1 ξ)) (by positivity)
-  have hpos (x : n → ℝ) : 0 ≤ Matrix.toBilin' A x x := by
-    simpa [Matrix.toBilin'_apply', toQuadraticForm'_apply] using h0 (WithLp.toLp 2 x)
-  have hcs := (Matrix.toBilin' A).apply_mul_apply_le_of_forall_zero_le hpos η ξ
-  simp only [Matrix.toBilin'_apply', hA.dotProduct_mulVec_comm (x := (ξ : n → ℝ))] at hcs
-  have h0ξ := h0 ξ
-  have h1η := h1 η
-  have h1ξ := h1 ξ
-  rw [toQuadraticForm'_apply] at h0ξ h1η h1ξ
-  refine abs_le_of_sq_le_sq ?_ (by positivity)
-  calc (η ⬝ᵥ (A *ᵥ ξ)) ^ 2 ≤ (η ⬝ᵥ (A *ᵥ η)) * (ξ ⬝ᵥ (A *ᵥ ξ)) := by rw [sq]; exact hcs
-    _ ≤ (Lam * ‖η‖ ^ 2) * (Lam * ‖ξ‖ ^ 2) := mul_le_mul h1η h1ξ h0ξ (by positivity)
-    _ = (Lam * ‖η‖ * ‖ξ‖) ^ 2 := by ring
+  classical
+  have hLam : 0 ≤ Lam :=
+    nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (h ξ)) (by positivity)
+  let T := Matrix.toEuclideanCLM (𝕜 := ℝ) A
+  have hT : T.IsSymmetric := by
+    intro x y
+    change inner ℝ (T x) y = inner ℝ x (T y)
+    rw [real_inner_comm y (T x)]
+    simpa only [T, Matrix.inner_toEuclideanCLM] using
+      hA.dotProduct_mulVec_comm (x := (y : n → ℝ)) (y := (x : n → ℝ))
+  have hnorm : ‖T‖ ≤ Lam :=
+    T.norm_le_of_forall_norm_eq_one_abs_re_inner_map_self_le hT hLam fun x hx ↦ by
+      rw [RCLike.re_to_real, real_inner_comm x (T x)]
+      simpa [T, Matrix.inner_toEuclideanCLM, toQuadraticForm'_apply, hx] using h x
+  rw [← Matrix.inner_toEuclideanCLM]
+  calc
+    |inner ℝ η (T ξ)| ≤ ‖η‖ * ‖T ξ‖ := abs_real_inner_le_norm _ _
+    _ ≤ ‖η‖ * (‖T‖ * ‖ξ‖) := mul_le_mul_of_nonneg_left (T.le_opNorm ξ) (norm_nonneg _)
+    _ ≤ ‖η‖ * (Lam * ‖ξ‖) := by gcongr
+    _ = Lam * ‖η‖ * ‖ξ‖ := by ring
 
 /-- A pointwise quadratic lower bound makes the associated matrix bilinear form coercive in
 Mathlib's Lax--Milgram sense. -/
