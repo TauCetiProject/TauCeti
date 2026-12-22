@@ -602,9 +602,9 @@ theorem continuous_algebraMap_residueField :
   exact (continuous_residue TauCeti.isOpen_maximalIdeal_integer).comp
     (continuous_induced_rng.2 continuous_subtypeVal)
 
-/-- The residue field of `PadicAlgCl p`, with the discrete topology, is a topological module over
-each coefficient ring. -/
-instance instContinuousSMulResidueField [DiscreteTopology 𝓀[PadicAlgCl p]] :
+/-- The residue field of `PadicAlgCl p`, with a topology for which multiplication is continuous, for
+instance the discrete one, is a topological module over each coefficient ring. -/
+instance instContinuousSMulResidueField [ContinuousMul 𝓀[PadicAlgCl p]] :
     ContinuousSMul O.val 𝓀[PadicAlgCl p] :=
   continuousSMul_of_algebraMap _ _ (continuous_algebraMap_residueField O)
 

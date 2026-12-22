@@ -40,7 +40,7 @@ the semisimple representation `ρ.residual` up to isomorphism.
 
 ## Main results
 
-* `TauCeti.ContinuousRep.nonempty_iso_residual_of_iso_baseChange`: `ρ.residual` is the
+* `TauCeti.ContinuousRep.nonempty_iso_residual_semisimplification_baseChange`: `ρ.residual` is the
   semisimplification of the reduction to `κ` of any form of `ρ` over a coefficient ring.
 * `TauCeti.ContinuousRep.nonempty_iso_residual_semisimplification_baseChange_reduction`: for such
   a form `τ` over `O`, `ρ.residual` is `(κ ⊗ (k ⊗ τ))^ss`, where `k` is the residue field of `O`.
@@ -104,7 +104,7 @@ private theorem exists_residual (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) :
 vector space of dimension `d` over `PadicAlgCl ℓ`: the semisimplification of the reduction of a
 representation in `GL_d(O)` whose extension of scalars is `ρ`, for a coefficient ring `O`. It is a
 representation on `κ^d`, where `κ` is the residue field of `PadicAlgCl ℓ`, and it is well defined up
-to isomorphism, by `TauCeti.ContinuousRep.nonempty_iso_residual_of_iso_baseChange`. -/
+to isomorphism, by `TauCeti.ContinuousRep.nonempty_iso_residual_semisimplification_baseChange`. -/
 def residual (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) :
     ContinuousRep Γ 𝓀[PadicAlgCl ℓ]
       (Fin (finrank (PadicAlgCl ℓ) V) → 𝓀[PadicAlgCl ℓ]) :=
@@ -201,7 +201,7 @@ theorem nonempty_iso_residual_semisimplification_iff [ContinuousAdd W]
 representation `ρ` is the extension of scalars of a representation `τ` on a finite free module
 over a coefficient ring `O`, then `ρ.residual` is the semisimplification of the reduction
 `κ ⊗[O] τ`. -/
-theorem nonempty_iso_residual_of_iso_baseChange (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V)
+theorem nonempty_iso_residual_semisimplification_baseChange (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V)
     {O : PadicAlgCl.CoeffRing ℓ} {M : Type*} [AddCommGroup M] [Module O.val M]
     [Module.Free O.val M] [Module.Finite O.val M] [TopologicalSpace M] [IsModuleTopology O.val M]
     [TopologicalSpace (PadicAlgCl ℓ ⊗[O.val] M)]
