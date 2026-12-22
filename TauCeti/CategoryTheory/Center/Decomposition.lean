@@ -35,6 +35,8 @@ subcategories. For an idempotent `p`, the family `![p, 1 - p]`
   between objects on which two orthogonal central elements act as the identity.
 * `CategoryTheory.CatCenter.decompositionFunctor`: the functor from `C` to the product of the
   subcategories. It is fully faithful if idempotents split in `C`.
+* `CategoryTheory.CatCenter.isBilimitImageBicone`: for a complete family, an object is a
+  biproduct of the images of the idempotents on it.
 * `CategoryTheory.CatCenter.decompositionEquivalence`: it is an equivalence if, in addition, `C` has
   biproducts indexed by the family. The inverse sends a family of objects to its biproduct
   (`CategoryTheory.CatCenter.biproductFunctor`).
@@ -44,7 +46,7 @@ it comes from an object of `C` only if the family has a biproduct in `C`.
 
 ## Implementation notes
 
-The definitions `imageFunctor`, `decompositionFunctor`, `biproductFunctor` and
+The definitions `imageFunctor`, `decompositionFunctor`, `imageBicone`, `biproductFunctor` and
 `decompositionEquivalence` are exposed. The statements of the lemmas on their morphisms have a type
 only if the values on objects are visible.
 The definition `imageFunctor` is also `implicit_reducible`: then `simp` and `rw` see that the
@@ -314,29 +316,12 @@ lemma imageBiproductIso_inv (Y : I → C) [HasBiproduct Y] (hY : ∀ i, (e i).is
     (j : I) : (imageBiproductIso he Y hY j).inv =
       biproduct.ι Y j ≫ imageπ (he.idem j) (⨁ Y) := (rfl)
 
-private lemma comp_lift_imageπ {X Y : C} [HasBiproduct fun i ↦ image (he.idem i) X]
-    [HasBiproduct fun i ↦ image (he.idem i) Y] (f : X ⟶ Y) :
-    f ≫ biproduct.lift (fun i ↦ imageπ (he.idem i) Y) =
-      biproduct.lift (fun i ↦ imageπ (he.idem i) X) ≫
-        biproduct.map (f := fun i ↦ image (he.idem i) X) (g := fun i ↦ image (he.idem i) Y)
-          fun i ↦ ((imageFunctor (he.idem i)).map f).hom := by
-  refine biproduct.hom_ext _ _ fun j ↦ ?_
-  simp only [Category.assoc, biproduct.lift_π, biproduct.map_π, biproduct.lift_π_assoc]
-  exact (imageπ_imageFunctor_map_hom (he.idem j) f).symm
-
 private lemma imageFunctor_map_biproductMap_hom_comp {Y Z : I → C} [HasBiproduct Y]
     [HasBiproduct Z] (g : ∀ i, Y i ⟶ Z i) (j : I) :
     ((imageFunctor (he.idem j)).map (biproduct.map g)).hom ≫
       imageι (he.idem j) (⨁ Z) ≫ biproduct.π Z j =
         (imageι (he.idem j) (⨁ Y) ≫ biproduct.π Y j) ≫ g j := by
   rw [imageFunctor_map_hom_imageι_assoc, biproduct.map_π, Category.assoc]
-
-private lemma imageFunctor_map_lift_hom_comp (X : C) [HasBiproduct fun i ↦ image (he.idem i) X]
-    (j : I) :
-    ((imageFunctor (he.idem j)).map (biproduct.lift fun i ↦ imageπ (he.idem i) X)).hom ≫
-      imageι (he.idem j) (⨁ fun i ↦ image (he.idem i) X) ≫ biproduct.π _ j =
-        𝟙 (image (he.idem j) X) := by
-  rw [imageFunctor_map_hom_imageι_assoc, biproduct.lift_π, imageι_imageπ]
 
 end Orthogonal
 
@@ -363,31 +348,65 @@ instance faithful_decompositionFunctor :
       ← sum_imageπ_imageFunctor_map_hom_imageι he g]
     simp only [h]
 
-/-- An object is the biproduct of the images of the idempotents on it. -/
-noncomputable def isoBiproductImage (X : C) [HasBiproduct fun i ↦ image (he.idem i) X] :
+/-- The object `X` with the projections to the images of the idempotents and the inclusions of these
+images, as a bicone. -/
+@[expose, simps]
+noncomputable def imageBicone (X : C) : Bicone fun i ↦ image (he.idem i) X where
+  pt := X
+  π i := imageπ (he.idem i) X
+  ι i := imageι (he.idem i) X
+  ι_π i j := by
+    split_ifs with hij
+    · subst hij
+      simp
+    · exact imageι_imageπ_of_ne he.toOrthogonalIdempotents hij X
+
+/-- An object is a biproduct of the images of the idempotents on it. -/
+noncomputable def isBilimitImageBicone (X : C) : (imageBicone he X).IsBilimit :=
+  have h : ∑ i, imageπ (he.idem i) X ≫ imageι (he.idem i) X = 𝟙 X := by
+    simp only [imageπ_imageι]
+    rw [← app_sum, he.complete, app_one]
+  -- The point of `imageBicone he X` is `X`, so `h` is the condition on the bicone.
+  isBilimitOfTotal _ h
+
+/-- The images of the idempotents on an object have a biproduct. This is not an instance, because
+instance search cannot find the hypothesis `he`. -/
+lemma hasBiproduct_image (X : C) : HasBiproduct fun i ↦ image (he.idem i) X :=
+  .mk ⟨imageBicone he X, isBilimitImageBicone he X⟩
+
+/-- An object is isomorphic to the biproduct of the images of the idempotents on it. -/
+noncomputable def isoBiproductImage (X : C) :
+    haveI := hasBiproduct_image he X
     X ≅ ⨁ fun i ↦ image (he.idem i) X :=
-  biproduct.uniqueUpToIso _ (b :=
-    { pt := X
-      π := fun i ↦ imageπ (he.idem i) X
-      ι := fun i ↦ imageι (he.idem i) X
-      ι_π := fun i j ↦ by
-        split_ifs with hij
-        · subst hij
-          simp
-        · exact imageι_imageπ_of_ne he.toOrthogonalIdempotents hij X })
-    (isBilimitOfTotal _ (by
-      simp only [imageπ_imageι]
-      rw [← app_sum, he.complete, app_one]))
+  haveI := hasBiproduct_image he X
+  biproduct.uniqueUpToIso _ (isBilimitImageBicone he X)
 
 @[simp]
-lemma isoBiproductImage_hom (X : C) [HasBiproduct fun i ↦ image (he.idem i) X] :
+lemma isoBiproductImage_hom (X : C) :
+    haveI := hasBiproduct_image he X
     (isoBiproductImage he X).hom = biproduct.lift fun i ↦ imageπ (he.idem i) X := (rfl)
 
 @[simp]
-lemma isoBiproductImage_inv (X : C) [HasBiproduct fun i ↦ image (he.idem i) X] :
+lemma isoBiproductImage_inv (X : C) :
+    haveI := hasBiproduct_image he X
     (isoBiproductImage he X).inv = biproduct.desc fun i ↦ imageι (he.idem i) X := (rfl)
 
 variable [HasBiproductsOfShape I C]
+
+private lemma comp_lift_imageπ {X Y : C} (f : X ⟶ Y) :
+    f ≫ biproduct.lift (fun i ↦ imageπ (he.idem i) Y) =
+      biproduct.lift (fun i ↦ imageπ (he.idem i) X) ≫
+        biproduct.map (f := fun i ↦ image (he.idem i) X) (g := fun i ↦ image (he.idem i) Y)
+          fun i ↦ ((imageFunctor (he.idem i)).map f).hom := by
+  refine biproduct.hom_ext _ _ fun j ↦ ?_
+  simp only [Category.assoc, biproduct.lift_π, biproduct.map_π, biproduct.lift_π_assoc]
+  exact (imageπ_imageFunctor_map_hom (he.idem j) f).symm
+
+private lemma imageFunctor_map_lift_hom_comp (X : C) (j : I) :
+    ((imageFunctor (he.idem j)).map (biproduct.lift fun i ↦ imageπ (he.idem i) X)).hom ≫
+      imageι (he.idem j) (⨁ fun i ↦ image (he.idem i) X) ≫ biproduct.π _ j =
+        𝟙 (image (he.idem j) X) := by
+  rw [imageFunctor_map_hom_imageι_assoc, biproduct.lift_π, imageι_imageπ]
 
 /-- **A finite complete orthogonal family of central idempotents decomposes a category.** If
 idempotents split in `C` and `C` has biproducts indexed by the family, then `C` is equivalent to the
@@ -400,7 +419,7 @@ noncomputable def decompositionEquivalence : C ≌ ∀ i, (e i).isIdentityOn.Ful
   unitIso := NatIso.ofComponents (fun X ↦ isoBiproductImage he X) fun f ↦ by
     simp only [Functor.id_map, Functor.comp_map, isoBiproductImage_hom, biproductFunctor_map,
       decompositionFunctor_map]
-    exact comp_lift_imageπ he.toOrthogonalIdempotents f
+    exact comp_lift_imageπ he f
   counitIso := NatIso.ofComponents
     (fun Y ↦ Pi.isoMk fun j ↦ (e j).isIdentityOn.isoMk
       (imageBiproductIso he.toOrthogonalIdempotents (fun i ↦ (Y i).obj)
@@ -418,7 +437,7 @@ noncomputable def decompositionEquivalence : C ≌ ∀ i, (e i).isIdentityOn.Ful
       ObjectProperty.FullSubcategory.id_hom, decompositionFunctor_map]
     -- The rest unfolds the composition in the full subcategory, `ObjectProperty.isoMk` and
     -- `isoBiproductImage`, whose value is `isoBiproductImage_hom`.
-    exact imageFunctor_map_lift_hom_comp he.toOrthogonalIdempotents X j
+    exact imageFunctor_map_lift_hom_comp he X j
 
 @[simp]
 lemma decompositionEquivalence_functor :
