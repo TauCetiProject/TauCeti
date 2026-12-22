@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.RepresentationTheory.Smooth.Basic
+public import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.RepresentationTheory.GaloisDescent.Discrete
@@ -21,7 +22,9 @@ Let `L / k` be a Galois extension, possibly of infinite degree, and let `A` be a
 `ρ σ (c • a) = σ c • ρ σ a` for `c ∈ L`, such that every element of `A` has an open stabilizer in
 the Krull topology. Its invariants `A₀` form a `k`-algebra, and multiplication is an equivariant
 isomorphism `L ⊗[k] A₀ ≃ₐ[L] A`. So the action descends the algebra `A` to `k`. No finiteness of
-`A` or of `L / k` is assumed, and `A` need not be commutative.
+`A` or of `L / k` is assumed, and `A` need not be commutative. The open stabilizer condition is
+joint continuity for the discrete topology on `A`, by
+`MonoidHom.continuous_action_iff_isOpen_stabilizer`.
 
 The action is a homomorphism `ρ` to the ring automorphisms of `A`. The associated
 `MulSemiringAction` is `ContinuousSemilinearAction.toMulSemiringAction`. It is not an instance,
@@ -40,8 +43,6 @@ since `A` can carry several actions. The invariants are its fixed points
 
 ## Main results
 
-* `MonoidHom.continuous_action_iff_isOpen_stabilizer`: open stabilizers are the same as joint
-  continuity for the discrete topology on `A`.
 * `TauCeti.ContinuousSemilinearAction.ρ_baseChangeEquiv`: the isomorphism is equivariant.
 * `AlgHom.comp_baseChangeEquiv` and `AlgHom.map_baseChangeEquiv`: the isomorphism is natural in
   equivariant maps of `L`-algebras.
@@ -61,17 +62,6 @@ public section
 open scoped TensorProduct
 
 universe u v w
-
-/-- The stabilizers of an action of a topological group by ring automorphisms are open exactly when
-the action is jointly continuous for the discrete topology on the ring. -/
-theorem MonoidHom.continuous_action_iff_isOpen_stabilizer {G A : Type*} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] [Semiring A] [TopologicalSpace A]
-    [DiscreteTopology A] (ρ : G →* RingAut A) :
-    (Continuous fun p : G × A => ρ p.1 p.2) ↔ ∀ a : A, IsOpen {g : G | ρ g a = a} := by
-  let : MulAction G A := MulAction.compHom A ρ
-  exact ⟨fun h a ↦ have : ContinuousSMul G A := ⟨h⟩
-      (continuousSMul_iff_stabilizer_isOpen.mp this a),
-    fun h ↦ (continuousSMul_iff_stabilizer_isOpen.mpr h).continuous_smul⟩
 
 namespace TauCeti
 

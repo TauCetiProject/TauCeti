@@ -19,8 +19,8 @@ Complex conjugation on the coefficients is a semilinear action of `Gal(ℂ/ℝ)`
 `ℂ ⊗[ℝ] A₀ ≃ₐ[ℂ] A`. The algebra `A` has a `ℂ`-point, but `A₀` has no `ℝ`-point, so `A₀` is not
 isomorphic to a real form with a real point.
 
-The action is defined for every field extension `L / k`, since the equation has integer
-coefficients.
+The action is defined for every commutative ring `L` that is an algebra over a commutative
+semiring `k`, since the equation has integer coefficients.
 -/
 
 public section
@@ -43,7 +43,7 @@ theorem conicIdeal_def (L : Type*) [CommRing L] :
 abbrev CoordinateRing (L : Type*) [CommRing L] : Type _ :=
   MvPolynomial (Fin 2) L ⧸ conicIdeal L
 
-variable (k L : Type*) [Field k] [Field L] [Algebra k L]
+variable (k L : Type*) [CommSemiring k] [CommRing L] [Algebra k L]
 
 private theorem map_conicIdeal (σ : L ≃ₐ[k] L) :
     conicIdeal L =
