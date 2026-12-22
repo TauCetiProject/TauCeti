@@ -45,17 +45,11 @@ attribute [local instance] Module.Flat.of_isSemisimpleRing
 
 variable {k : Type u} [Field k] {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 
-/-- Over a linearly reductive coalgebra, every monomorphism of finite-dimensional comodules
-splits. -/
-theorem IsLinearlyReductive.splitMonoCategory (h : IsLinearlyReductive.{u, v, u} k C) :
-    SplitMonoCategory (FGComoduleCat.{u, v, u} k C) :=
-  ⟨fun f _ ↦ FGComoduleCat.isSplitMono_of_isCompletelyReducible h.isCompletelyReducible f⟩
-
 /-- **Over a linearly reductive coalgebra, the category of finite-dimensional comodules is finite
 semisimple**: every finite-dimensional comodule is a finite direct sum of simple ones. -/
 theorem IsLinearlyReductive.isFiniteSemisimpleCategory (h : IsLinearlyReductive.{u, v, u} k C) :
     IsFiniteSemisimpleCategory (FGComoduleCat.{u, v, u} k C) :=
-  have := h.splitMonoCategory
+  have : SplitMonoCategory (FGComoduleCat.{u, v, u} k C) := h.splitMonoCategory
   .of_faithful (forget₂ (FGComoduleCat.{u, v, u} k C) (FGModuleCat.{u} k))
 
 /-- **A coalgebra over a field is linearly reductive if and only if its finite-dimensional
@@ -65,10 +59,7 @@ theorem isLinearlyReductive_iff_isFiniteSemisimpleCategory :
       IsFiniteSemisimpleCategory (FGComoduleCat.{u, v, u} k C) := by
   refine ⟨fun h ↦ h.isFiniteSemisimpleCategory, fun _ ↦ ?_⟩
   refine isLinearlyReductive_iff_forall_nonempty_splitting.mpr fun S hS ↦ ?_
-  have := hS.mono_f
-  have := hS.epi_g
-  have : IsSplitMono S.f := isSplitMono_of_mono S.f
-  exact ⟨.ofExactOfRetraction S hS.exact (retraction S.f) (IsSplitMono.id S.f) inferInstance⟩
+  exact ⟨hS.splittingOfInjective⟩
 
 end Coalgebra
 
