@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 public import Mathlib.Topology.Compactness.SigmaCompact
-import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 
 /-!
 # Extending smooth functions on `B × [0, ∞)` across the boundary
@@ -21,7 +21,7 @@ of it, agrees on that part of `K` with a `C^n` function on `B × ℝ`
 
 Near a point of height zero the function is extended in a chart of `B` by Seeley's extension
 (`TauCeti.HalfSpaceExtension.exists_contDiff_eqOn_upperHalfSpace`); the local extensions are patched
-by a partition of unity.
+by a partition of unity (`IsClosed.exists_contMDiffMap_eqOn`).
 
 ## References
 
@@ -82,27 +82,16 @@ theorem ContMDiffOn.exists_contMDiff_eqOn_prod_Ici [T2Space B] [SigmaCompactSpac
     (hf : ContMDiffOn (I.prod 𝓘(ℝ)) 𝓘(ℝ, F) n f (U ∩ univ ×ˢ Ici 0)) (hU : IsOpen U)
     (hK : IsClosed K) (hKU : K ⊆ U) :
     ∃ g : B × ℝ → F, ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ, F) n g ∧ EqOn g f (K ∩ univ ×ˢ Ici 0) := by
-  let t (z : B × ℝ) : Set F := {v | z ∈ K ∩ univ ×ˢ Ici 0 → v = f z}
-  have ht (z : B × ℝ) : Convex ℝ (t z) := by
-    by_cases hz : z ∈ K ∩ univ ×ˢ Ici 0
-    · rw [show t z = {f z} from Set.ext fun v ↦ by
-        simp only [t, hz, true_imp_iff, mem_ofPred_eq, mem_singleton_iff]]
-      exact convex_singleton _
-    · rw [show t z = univ from Set.ext fun v ↦ by
-        simp only [t, hz, false_imp_iff, mem_ofPred_eq, mem_univ]]
-      exact convex_univ
-  suffices hloc : ∀ z, ∃ V ∈ 𝓝 z, ∃ g : B × ℝ → F,
-      ContMDiffOn (I.prod 𝓘(ℝ)) 𝓘(ℝ, F) n g V ∧ ∀ y ∈ V, g y ∈ t y by
-    obtain ⟨g, hg⟩ := exists_contMDiffMap_forall_mem_convex_of_local (I.prod 𝓘(ℝ)) ht hloc
-    exact ⟨g, g.contMDiff, fun z hz ↦ hg z hz⟩
-  intro z
-  by_cases hz : z ∈ K ∩ univ ×ˢ Ici 0
-  · obtain ⟨b, s⟩ := z
-    rcases (show (0 : ℝ) ≤ s from hz.2.2).eq_or_lt with rfl | hs
-    · obtain ⟨V, hV, g, hg, hgf⟩ := hf.exists_eqOn_nhds_prod_Ici hU (hKU hz.1)
-      exact ⟨V, hV, g, hg, fun y hy hyK ↦ hgf ⟨hy, hyK.2⟩⟩
-    · exact ⟨U ∩ univ ×ˢ Ioi 0, (hU.inter (isOpen_univ.prod isOpen_Ioi)).mem_nhds
-        ⟨hKU hz.1, mem_univ _, hs⟩, f, hf.mono (inter_subset_inter_right _
-          (prod_mono_right Ioi_subset_Ici_self)), fun _ _ _ ↦ rfl⟩
-  · exact ⟨_, (hK.inter (isClosed_univ.prod isClosed_Ici)).isOpen_compl.mem_nhds hz, 0,
-      contMDiffOn_const, fun y hy hyK ↦ absurd hyK hy⟩
+  suffices hloc : ∀ z ∈ K ∩ univ ×ˢ Ici 0, ∃ V ∈ 𝓝 z, ∃ g : B × ℝ → F,
+      ContMDiffOn (I.prod 𝓘(ℝ)) 𝓘(ℝ, F) n g V ∧ EqOn g f ((K ∩ univ ×ˢ Ici 0) ∩ V) by
+    obtain ⟨G, hG, -⟩ := (hK.inter (isClosed_univ.prod isClosed_Ici)).exists_contMDiffMap_eqOn
+      isOpen_univ (subset_univ _) hloc
+    exact ⟨G, G.contMDiff, hG⟩
+  -- Near height zero use Seeley's extension in a chart; at positive height `f` itself.
+  rintro ⟨b, s⟩ hz
+  rcases (show (0 : ℝ) ≤ s from hz.2.2).eq_or_lt with rfl | hs
+  · obtain ⟨V, hV, g, hg, hgf⟩ := hf.exists_eqOn_nhds_prod_Ici hU (hKU hz.1)
+    exact ⟨V, hV, g, hg, fun y hy ↦ hgf ⟨hy.2, hy.1.2⟩⟩
+  · exact ⟨U ∩ univ ×ˢ Ioi 0, (hU.inter (isOpen_univ.prod isOpen_Ioi)).mem_nhds
+      ⟨hKU hz.1, mem_univ _, hs⟩, f, hf.mono (inter_subset_inter_right _
+        (prod_mono_right Ioi_subset_Ici_self)), fun _ _ ↦ rfl⟩

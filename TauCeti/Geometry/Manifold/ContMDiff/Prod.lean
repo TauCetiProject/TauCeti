@@ -38,8 +38,8 @@ slice.
   one of the last two factors of a three-factor product preserves joint regularity.
 * `ContMDiffAt.differentiableAt_slice_fst`: a jointly differentiable family is differentiable
   in its scalar variable at a fixed manifold parameter.
-* `ContMDiff.hasDerivAt_deriv_slice_snd`: a jointly differentiable function on `M × 𝕜` has
-  differentiable slices in its scalar variable.
+* `ContMDiffAt.hasDerivAt_deriv_slice_snd`: a function on `M × 𝕜` which is jointly
+  differentiable at a point is differentiable in its scalar variable there.
 * `ContMDiffAt.mdifferentiableAt_slice_right`, `ContMDiffAt.mdifferentiableAt_slice_left`: a
   jointly `C^n` family of maps, `n ≠ 0`, has differentiable slices in each variable.
 * `TauCeti.contMDiff_prod_prod_modelWithCornersSelf_iff`,
@@ -137,12 +137,13 @@ theorem ContMDiffAt.differentiableAt_slice_fst
     DifferentiableAt 𝕜 (fun s ↦ u s x) t :=
   (hu.comp t (contMDiffAt_id.prodMk contMDiffAt_const)).contDiffAt.differentiableAt hk
 
-/-- The slices `t ↦ F (x, t)` of a `C^k` function on `M × 𝕜`, `k ≠ 0`, are differentiable. -/
-theorem ContMDiff.hasDerivAt_deriv_slice_snd {F : M × 𝕜 → E₂} {k : ℕ∞ω}
-    (hF : ContMDiff (I'.prod 𝓘(𝕜)) 𝓘(𝕜, E₂) k F) (hk : k ≠ 0) (x : M) (t : 𝕜) :
+/-- The slice `t ↦ F (x, t)` of a function on `M × 𝕜` which is `C^k`, `k ≠ 0`, at `(x, t)` is
+differentiable at `t`. -/
+theorem ContMDiffAt.hasDerivAt_deriv_slice_snd {F : M × 𝕜 → E₂} {k : ℕ∞ω} {x : M} {t : 𝕜}
+    (hF : ContMDiffAt (I'.prod 𝓘(𝕜)) 𝓘(𝕜, E₂) k F (x, t)) (hk : k ≠ 0) :
     HasDerivAt (fun s ↦ F (x, s)) (deriv (fun s ↦ F (x, s)) t) t :=
-  ((contMDiff_iff_contDiff.1 (hF.comp (contMDiff_const.prodMk contMDiff_id))).differentiable
-    hk t).hasDerivAt
+  ((hF.comp t (contMDiffAt_const.prodMk contMDiffAt_id)).contDiffAt.differentiableAt
+    hk).hasDerivAt
 
 /-- A family `F` of maps which is jointly `C^n`, `n ≠ 0`, at `(x, y)` has its slice `F x`
 differentiable at `y`. -/

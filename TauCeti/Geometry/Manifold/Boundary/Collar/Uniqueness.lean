@@ -95,7 +95,8 @@ private theorem depthPoint_depth (t : normalIioOpens 1) :
     (mem_normalIioOpens.1 t.property))
 
 private theorem depthPoint_zero : depthPoint 0 = normalIioOpensZero one_pos :=
-  normalIioOpens_ext (by rw [depth_depthPoint le_rfl one_pos, coe_normalIioOpensZero]; rfl)
+  normalIioOpens_ext <| by
+    rw [depth_depthPoint le_rfl one_pos, coe_normalIioOpensZero, val_zero_apply]
 
 private theorem contMDiffOn_depthPoint : ContMDiffOn 𝓘(ℝ) (𝓡∂ 1) k depthPoint (Ico 0 1) :=
   (ContMDiffOn.subtypeVal_comp_iff _ _ _).1
@@ -132,7 +133,7 @@ private theorem exists_le_mul_depth (hr : ContMDiff (I.prod (𝓡∂ 1)) 𝓘(�
   refine ⟨|C| + 1, by positivity, fun p hp ↦ ?_⟩
   have hp0 : 0 ≤ (p.2 : EuclideanHalfSpace 1).val 0 := (p.2 : EuclideanHalfSpace 1).property
   have h := (convex_Icc (0 : ℝ) (1 / 2)).norm_image_sub_le_of_norm_deriv_le
-    (fun t _ ↦ (hF.hasDerivAt_deriv_slice_snd hk0 p.1 t).differentiableAt)
+    (fun t _ ↦ ((hF (p.1, t)).hasDerivAt_deriv_slice_snd hk0).differentiableAt)
     (fun t ht ↦ hC (p.1, t) ⟨mem_univ _, ht⟩) (left_mem_Icc.2 (by norm_num)) ⟨hp0, hp⟩
   rw [hFr _ _ ⟨hp0, hp⟩, hFr _ _ (left_mem_Icc.2 (by norm_num)), depthPoint_depth, depthPoint_zero,
     hr0, sub_zero, sub_zero, Real.norm_of_nonneg hp0] at h
@@ -195,7 +196,7 @@ private theorem deriv_slice_zero_mem {F : B × ℝ → ℝ} (hF : ContMDiff (I.p
     (hk : (k : WithTop ℕ∞) ≠ 0) {x : B} (hF0 : F (x, 0) = 0) {m η : ℝ} (hm : 0 < m) (hη : 0 < η)
     (hval : ∀ t ∈ Ioo 0 η, m * t ≤ F (x, t) ∧ F (x, t) ≤ t / 2) :
     deriv (fun t ↦ F (x, t)) 0 ∈ Ioo (0 : ℝ) 1 := by
-  have hlim := (hF.hasDerivAt_deriv_slice_snd hk x 0).tendsto_slope_zero_right
+  have hlim := ((hF (x, 0)).hasDerivAt_deriv_slice_snd hk).tendsto_slope_zero_right
   simp only [zero_add, hF0, sub_zero, smul_eq_mul] at hlim
   have hev : ∀ᶠ t in 𝓝[>] (0 : ℝ), t ∈ Ioo 0 η := Ioo_mem_nhdsGT hη
   refine ⟨hm.trans_le (ge_of_tendsto hlim (hev.mono fun t ht ↦ ?_)),
@@ -233,7 +234,7 @@ private theorem neg_mul_slice_sub_nonneg {F : B × ℝ → ℝ} (hF : ContMDiff 
     0 ≤ -t * (F (x, t) - t) := by
   have hanti : AntitoneOn (fun t ↦ F (x, t) - t) (Ioo (-b) b) := by
     have hd (t : ℝ) : HasDerivAt (fun t ↦ F (x, t) - t) (deriv (fun t ↦ F (x, t)) t - 1) t :=
-      (hF.hasDerivAt_deriv_slice_snd hk x t).sub (hasDerivAt_id' t)
+      ((hF (x, t)).hasDerivAt_deriv_slice_snd hk).sub (hasDerivAt_id' t)
     refine antitoneOn_of_deriv_nonpos (convex_Ioo _ _)
       (fun t _ ↦ (hd t).continuousAt.continuousWithinAt)
       (fun t _ ↦ (hd t).differentiableAt.differentiableWithinAt) fun t ht ↦ ?_
@@ -261,7 +262,7 @@ private theorem deriv_interpolation_depthCutoff_pos {F : B × ℝ → ℝ}
   rcases lt_or_ge |t| (2 * a) with ht | ht
   · obtain ⟨c, hc, hχ⟩ := exists_hasDerivAt_depthCutoff (a := a) t
     have hs0 := Real.smoothTransition.nonneg s
-    refine deriv_interpolation_pos (hF.hasDerivAt_deriv_slice_snd hk x t)
+    refine deriv_interpolation_pos ((hF (x, t)).hasDerivAt_deriv_slice_snd hk)
       (hχ.const_mul (Real.smoothTransition s)) (hD t ht).1
       (mul_nonneg hs0 (Real.smoothTransition.nonneg _))
       ((mul_le_of_le_one_left (Real.smoothTransition.nonneg _)
@@ -361,7 +362,8 @@ private theorem exists_forall_depth_lt_apply_mem (c : SmoothCollar n k M)
   obtain ⟨δ, hδ, hδ1, h⟩ := c.isCollar.exists_collarPart_subset isOpen_interior
     (by rw [Subtype.range_coe]; exact subset_interior_iff_mem_nhdsSet.2 hU)
   exact ⟨δ, hδ, hδ1, fun p hp ↦
-    interior_subset (h ⟨(p.1, homeomorphNormalIioOpens 1 p.2), by simpa using hp, by simp⟩)⟩
+    interior_subset (h (mem_collarPart_iff.2
+      ⟨(p.1, homeomorphNormalIioOpens 1 p.2), by simpa using hp, by simp⟩))⟩
 
 /-- The point of `∂M × [0, 1)` of depth less than `ε` is the image under the rescaling by `ε` of a
 point whose depth is `ε⁻¹` times as large. -/
@@ -412,7 +414,8 @@ private def slideDepth (a : ℝ) (s : unitInterval) (t : normalIioOpens 1) : ℝ
 
 private theorem slideDepth_nonneg (a : ℝ) (s : unitInterval) (t : normalIioOpens 1) :
     0 ≤ slideDepth a s t :=
-  mul_nonneg (mul_nonneg s.2.1 (Real.smoothTransition.nonneg _)) (t : EuclideanHalfSpace 1).property
+  mul_nonneg (mul_nonneg (unitInterval.nonneg s) (Real.smoothTransition.nonneg _))
+    (t : EuclideanHalfSpace 1).property
 
 private theorem slideDepth_of_ge {a : ℝ} (ha : 0 < a) (s : unitInterval) {t : normalIioOpens 1}
     (ht : 2 * a ≤ (t : EuclideanHalfSpace 1).val 0) : slideDepth a s t = 0 := by
@@ -424,7 +427,7 @@ private theorem slideDepth_lt {a : ℝ} (ha : 0 < a) (s : unitInterval) (t : nor
   · rw [slideDepth_of_ge ha s h]
     linarith
   · refine (mul_le_of_le_one_left (t : EuclideanHalfSpace 1).property ?_).trans_lt h
-    exact (mul_le_of_le_one_left (Real.smoothTransition.nonneg _) s.2.2).trans
+    exact (mul_le_of_le_one_left (Real.smoothTransition.nonneg _) (unitInterval.le_one s)).trans
       (Real.smoothTransition.le_one _)
 
 private theorem contMDiff_depthPoint_slideDepth {B : Type*} [TopologicalSpace B]
@@ -585,7 +588,6 @@ private theorem exists_shrink_depth_le (c c' : SmoothCollar n k M) (hk : 1 ≤ k
     c'.mem_opensRange.2 ((hq p).imp fun _ h ↦ h.1)
   refine ⟨e, he, he1, hmem, e / C', ε', by positivity, hε', fun p hp ↦ ?_, fun p ↦ ?_⟩
   · obtain ⟨q, hq, hqd⟩ := hq p
-    have hp0 : 0 ≤ (p.2 : EuclideanHalfSpace 1).val 0 := (p.2 : EuclideanHalfSpace 1).property
     obtain ⟨p', hp', hpd⟩ := hεC' q (by linarith)
     rw [hq, shrink_apply] at hp'
     rw [c.injective hp', normalCoord_normalIioOpensScale] at hpd
@@ -617,8 +619,9 @@ private theorem exists_diffeotopy_depth_eq (c c' : SmoothCollar n k M) (hk : 1 �
   obtain ⟨Φ, hΦ, hΦb, hΦK⟩ := c.exists_diffeotopy_extend Λ hΛ₀ (by norm_num) hΛfix
   have hΛs (x) : Λ.final.symm (x, normalIioOpensZero one_pos) = (x, normalIioOpensZero one_pos) :=
     Λ.final.symm_apply_eq.2 ((Λ.final_apply _).trans (hΛ₀ _ _)).symm
-  let d : SmoothCollar n k M := c.precomp Λ.final.symm hΛs
-  have hdp (p) : d p = c (Λ.final.symm p) := c.precomp_apply _ hΛs p
+  let d : SmoothCollar n k M := c.precomp Λ.final.symm Λ.final.symm.isLocalDiffeomorph
+    Λ.final.symm.injective hΛs
+  have hdp (p) : d p = c (Λ.final.symm p) := c.precomp_apply _ _ hΛs p
   have hdepth : Continuous fun p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 ↦
       (p.2 : EuclideanHalfSpace 1).val 0 :=
     (contMDiff_val_zero (k := 0)).continuous.comp (continuous_subtypeVal.comp continuous_snd)

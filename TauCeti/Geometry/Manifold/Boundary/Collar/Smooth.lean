@@ -46,10 +46,10 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
   `diffeomorphOpensRange`.
 * `TauCeti.SmoothCollar.opensRangeCongr`: the diffeomorphism between the images of two collars
   induced by a diffeomorphism of the boundaries, preserving depth.
+* `TauCeti.SmoothCollar.precomp`: the collar precomposed with an injective local diffeomorphism of
+  `∂M × [0, 1)` fixing the zero slice.
 * `TauCeti.SmoothCollar.reparam`: the collar precomposed with `id × ψ` for an injective local
-  diffeomorphism `ψ` of `[0, 1)` fixing `0`.
-* `TauCeti.SmoothCollar.precomp`: the collar precomposed with a diffeomorphism of `∂M × [0, 1)`
-  fixing the zero slice.
+  diffeomorphism `ψ` of `[0, 1)` fixing `0`, a special case of `precomp`.
 * `TauCeti.SmoothCollar.ofIsEmpty`: the empty collar of a manifold with empty boundary.
 
 ## Main results
@@ -326,17 +326,50 @@ theorem isClosed_image_depth_le [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).
   rw [heq, ← image_comp]
   exact h.isClosed
 
+/-- **Changing the coordinates of a collar.** Precomposing a smooth collar with an injective `C^k`
+local diffeomorphism of `∂M × [0, 1)` which fixes the zero slice gives a smooth collar. -/
+def precomp
+    (ψ : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 →
+      ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)
+    (hψ : IsLocalDiffeomorph ((𝓡 n).prod (𝓡∂ 1)) ((𝓡 n).prod (𝓡∂ 1)) k ψ) (hψi : Injective ψ)
+    (hψ0 : ∀ x, ψ (x, normalIioOpensZero one_pos) = (x, normalIioOpensZero one_pos)) :
+    SmoothCollar n k M where
+  toFun := c ∘ ψ
+  isLocalDiffeomorph' p := (hψ p).comp _ _ (c.isLocalDiffeomorph _)
+  injective' := c.injective.comp hψi
+  apply_zero' x := by rw [comp_apply, hψ0, c.apply_zero]
+
+section Precomp
+
+variable
+  {ψ : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 →
+    ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1}
+  (hψ : IsLocalDiffeomorph ((𝓡 n).prod (𝓡∂ 1)) ((𝓡 n).prod (𝓡∂ 1)) k ψ) (hψi : Injective ψ)
+  (hψ0 : ∀ x, ψ (x, normalIioOpensZero one_pos) = (x, normalIioOpensZero one_pos))
+
+/-- The precomposed collar evaluates the collar after `ψ`. -/
+@[simp]
+theorem precomp_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
+    c.precomp ψ hψ hψi hψ0 p = c (ψ p) := (rfl)
+
+/-- Precomposing with a surjective `ψ` does not change the image of a collar. -/
+theorem opensRange_precomp (hψs : Surjective ψ) :
+    (c.precomp ψ hψ hψi hψ0).opensRange = c.opensRange := by
+  ext y
+  simp only [SetLike.mem_coe, mem_opensRange, precomp_apply]
+  exact ⟨fun ⟨p, hp⟩ ↦ ⟨ψ p, hp⟩, fun ⟨p, hp⟩ ↦ by
+    obtain ⟨q, rfl⟩ := hψs p
+    exact ⟨q, hp⟩⟩
+
+end Precomp
+
 /-- **Reparametrizing the depth of a collar.** Precomposing a smooth collar with `id × ψ` for an
 injective `C^k` local diffeomorphism `ψ` of `[0, 1)` fixing `0` gives a smooth collar. -/
 def reparam (ψ : normalIioOpens 1 → normalIioOpens 1) (hψ : IsLocalDiffeomorph (𝓡∂ 1) (𝓡∂ 1) k ψ)
     (hψi : Injective ψ) (hψ0 : ψ (normalIioOpensZero one_pos) = normalIioOpensZero one_pos) :
-    SmoothCollar n k M where
-  toFun := c ∘ Prod.map id ψ
-  isLocalDiffeomorph' p :=
-    (((Diffeomorph.refl (𝓡 n) _ k).isLocalDiffeomorph.prodMap hψ) p).comp _ _
-      (c.isLocalDiffeomorph _)
-  injective' := c.injective.comp (injective_id.prodMap hψi)
-  apply_zero' x := by simp [hψ0]
+    SmoothCollar n k M :=
+  c.precomp (Prod.map id ψ) ((Diffeomorph.refl (𝓡 n) _ k).isLocalDiffeomorph.prodMap hψ)
+    (injective_id.prodMap hψi) fun x ↦ by simp [hψ0]
 
 variable {ψ : normalIioOpens 1 → normalIioOpens 1} (hψ : IsLocalDiffeomorph (𝓡∂ 1) (𝓡∂ 1) k ψ)
   (hψi : Injective ψ) (hψ0 : ψ (normalIioOpensZero one_pos) = normalIioOpensZero one_pos)
@@ -362,41 +395,8 @@ theorem range_reparam : range (c.reparam ψ hψ hψi hψ0) = c '' (univ ×ˢ ran
 
 /-- Reparametrizing the depth by a surjective `ψ` does not change the image of a collar. -/
 theorem opensRange_reparam (hψs : Surjective ψ) :
-    (c.reparam ψ hψ hψi hψ0).opensRange = c.opensRange := by
-  refine le_antisymm (c.opensRange_reparam_le hψ hψi hψ0) ?_
-  rintro _ ⟨⟨x, t⟩, rfl⟩
-  obtain ⟨s, rfl⟩ := hψs t
-  exact ⟨(x, s), rfl⟩
-
-/-- **Changing the coordinates of a collar.** Precomposing a smooth collar with a `C^k`
-diffeomorphism of `∂M × [0, 1)` which fixes the zero slice gives a smooth collar. -/
-def precomp (ψ : (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) ≃ₘ^k⟮(𝓡 n).prod (𝓡∂ 1),
-      (𝓡 n).prod (𝓡∂ 1)⟯ (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1))
-    (hψ : ∀ x, ψ (x, normalIioOpensZero one_pos) = (x, normalIioOpensZero one_pos)) :
-    SmoothCollar n k M where
-  toFun := c ∘ ψ
-  isLocalDiffeomorph' p := (ψ.isLocalDiffeomorph p).comp _ _ (c.isLocalDiffeomorph _)
-  injective' := c.injective.comp ψ.injective
-  apply_zero' x := by rw [comp_apply, hψ, c.apply_zero]
-
-/-- The precomposed collar evaluates the collar after the diffeomorphism. -/
-@[simp]
-theorem precomp_apply (ψ : (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)
-      ≃ₘ^k⟮(𝓡 n).prod (𝓡∂ 1), (𝓡 n).prod (𝓡∂ 1)⟯
-        (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1))
-    (hψ : ∀ x, ψ (x, normalIioOpensZero one_pos) = (x, normalIioOpensZero one_pos))
-    (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) : c.precomp ψ hψ p = c (ψ p) := (rfl)
-
-/-- Precomposing with a diffeomorphism of `∂M × [0, 1)` does not change the image of a collar. -/
-@[simp]
-theorem opensRange_precomp (ψ : (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)
-      ≃ₘ^k⟮(𝓡 n).prod (𝓡∂ 1), (𝓡 n).prod (𝓡∂ 1)⟯
-        (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1))
-    (hψ : ∀ x, ψ (x, normalIioOpensZero one_pos) = (x, normalIioOpensZero one_pos)) :
-    (c.precomp ψ hψ).opensRange = c.opensRange := by
-  ext y
-  simp only [SetLike.mem_coe, mem_opensRange, precomp_apply]
-  exact ⟨fun ⟨p, hp⟩ ↦ ⟨ψ p, hp⟩, fun ⟨p, hp⟩ ↦ ⟨ψ.symm p, by rw [ψ.apply_symm_apply, hp]⟩⟩
+    (c.reparam ψ hψ hψi hψ0).opensRange = c.opensRange :=
+  c.opensRange_precomp _ _ _ (surjective_id.prodMap hψs)
 
 /-! ### Depth and retraction on the image of a collar -/
 
