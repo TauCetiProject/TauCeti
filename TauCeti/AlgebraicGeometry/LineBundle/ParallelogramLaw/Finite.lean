@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.ParallelogramLaw
 import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Basic
-import TauCeti.AlgebraicGeometry.LineBundle.Finite.Pullback
+import TauCeti.AlgebraicGeometry.LineBundle.Finite.GroupScheme
 
 /-!
 # Integer multiplication is finite on a proper group scheme with an ample parallelogram class
@@ -19,9 +19,11 @@ Pullback along the `n`-th power map `[n] = 𝟙 G ^ n` is `c ^ (n ^ 2) · (1^* c
 `1 : G ⟶ G` is the constant map through the unit section
 (`TauCeti.AlgebraicGeometry.LineBundleClass.ParallelogramLaw.pullback_zpow_point`). Since `[n]`
 fixes `1`, the class `c · (1^* c) ^ (n ^ 2 - 1)` pulls back to `c ^ (n ^ 2)`, which is ample for
-an ample `c` and `n ≠ 0`. A proper morphism along which some class pulls back to an ample class is
-finite (`AlgebraicGeometry.Scheme.Hom.isFinite_of_isAmple_pullback`), so `[n]` is finite when the
-structure morphism of `G` is proper. No condition is put on the characteristic of the base.
+an ample `c` and `n ≠ 0`. A proper endomorphism along which some class pulls back to an ample
+class up to a power of `1^* c` is finite
+(`TauCeti.AlgebraicGeometry.LineBundleClass.isFinite_of_pullback_eq_mul_pullback_one_zpow`), so
+`[n]` is finite when the structure morphism of `G` is proper. No condition is put on the
+characteristic of the base.
 
 This is the parallelogram-law counterpart of
 `TauCeti.AlgebraicGeometry.LineBundleClass.isFinite_zpow_id_left_of_isAmple`, which assumes a
@@ -63,15 +65,11 @@ parallelogram law.** If the structure morphism of `G` is proper and `G` carries 
 the parallelogram law, then the `n`-th power map `[n] = 𝟙 G ^ n` is finite for every `n ≠ 0`. -/
 theorem isFinite_zpow_id_left_of_isAmple [IsProper G.hom] (hc : ParallelogramLaw c)
     (hample : c.IsAmple) {n : ℤ} (hn : n ≠ 0) : IsFinite (𝟙 G ^ n).left := by
-  -- `[n]` fixes the constant map `1`, so twisting `c` by a power of `1^* c` cancels the factor
-  -- `(1^* c) ^ (1 - n ^ 2)` of `[n]^* c`.
-  have hfix : pullback (𝟙 G ^ n).left (pullback (1 : G ⟶ G).left c) = pullback (1 : G ⟶ G).left c :=
-    by rw [pullback_comp, ← Over.comp_left, MonObj.comp_one]
-  refine Scheme.Hom.isFinite_of_isAmple_pullback _
-    (L := c * pullback (1 : G ⟶ G).left c ^ (n ^ 2 - 1)) ?_
-  rw [pullback_mul, pullback_zpow, hfix, hc.pullback_zpow_point (𝟙 G) n, Over.id_left, pullback_id,
-    _root_.mul_assoc, ← zpow_add, show 1 - n ^ 2 + (n ^ 2 - 1) = 0 by ring, zpow_zero,
-    _root_.mul_one, ← Int.natAbs_sq, ← Nat.cast_pow, zpow_natCast]
+  -- `[n]^* c = c ^ (n ^ 2) · (1^* c) ^ (1 - n ^ 2)`, and `c ^ (n ^ 2)` is ample.
+  have h := hc.pullback_zpow_point (𝟙 G) n
+  rw [Over.id_left, pullback_id] at h
+  refine isFinite_of_pullback_eq_mul_pullback_one_zpow _ ?_ h
+  rw [← Int.natAbs_sq, ← Nat.cast_pow, zpow_natCast]
   exact hample.pow (pow_pos (Int.natAbs_pos.mpr hn) 2)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass.ParallelogramLaw
