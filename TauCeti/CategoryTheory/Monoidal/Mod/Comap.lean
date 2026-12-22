@@ -40,6 +40,10 @@ namespace CategoryTheory.Mod
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalLeftAction C D]
 
+-- Mathlib's `comap_obj_X` and `comap_map_hom` simplify the projections. In naturality and
+-- triangle identities the objects also occur as implicit endpoints of composition, so we
+-- unfold `comap` when simplifying these composites in the underlying category.
+
 /-- Restricting scalars along the identity morphism of a monoid object is naturally isomorphic to
 the identity functor. -/
 @[to_additive /-- Restricting scalars along the identity morphism of an additive monoid object is
@@ -47,19 +51,19 @@ naturally isomorphic to the identity functor. -/]
 def comapId (A : C) [MonObj A] : comap (D := D) (𝟙 A) ≅ 𝟭 (Mod D A) :=
   NatIso.ofComponents
     (fun M ↦ isoOfSmulEq (scalarRestriction (𝟙 A) M.X) M.mod (by simp))
-    (fun _ ↦ by ext; dsimp only [comap]; simp)
+    (fun _ ↦ by ext; simp [comap])
 
+-- For each of the three natural isomorphisms, `NatIso.ofComponents` projects definitionally
+-- to `isoOfSmulEq`, so its two projection lemmas apply directly.
 @[to_additive (attr := simp)]
 lemma comapId_hom_app_hom (A : C) [MonObj A] (M : Mod D A) :
-    ((comapId A).hom.app M).hom = 𝟙 M.X := by
-  unfold comapId
-  exact isoOfSmulEq_hom_hom _ _ _
+    ((comapId A).hom.app M).hom = 𝟙 M.X :=
+  isoOfSmulEq_hom_hom _ _ _
 
-@[to_additive (attr := simp)]
+@[to_additive (attr := simp) AddMod.comapId_inv_app_hom]
 lemma comapId_inv_app_hom (A : C) [MonObj A] (M : Mod D A) :
-    ((comapId A).inv.app M).hom = 𝟙 M.X := by
-  unfold comapId
-  exact isoOfSmulEq_inv_hom _ _ _
+    ((comapId A).inv.app M).hom = 𝟙 M.X :=
+  isoOfSmulEq_inv_hom _ _ _
 
 variable {A B : C} [MonObj A] [MonObj B]
 
@@ -71,41 +75,35 @@ def comapCongr {f g : A ⟶ B} [IsMonHom f] [IsMonHom g] (h : f = g) :
     comap (D := D) f ≅ comap g :=
   NatIso.ofComponents
     (fun M ↦ isoOfSmulEq (scalarRestriction f M.X) (scalarRestriction g M.X) (by simp [h]))
-    (fun _ ↦ by ext; dsimp only [comap]; simp)
+    (fun _ ↦ by ext; simp [comap])
 
 @[to_additive (attr := simp)]
 lemma comapCongr_hom_app_hom {f g : A ⟶ B} [IsMonHom f] [IsMonHom g] (h : f = g) (M : Mod D B) :
-    ((comapCongr h).hom.app M).hom = 𝟙 M.X := by
-  unfold comapCongr
-  exact isoOfSmulEq_hom_hom _ _ _
+    ((comapCongr h).hom.app M).hom = 𝟙 M.X :=
+  isoOfSmulEq_hom_hom _ _ _
 
-@[to_additive (attr := simp)]
+@[to_additive (attr := simp) AddMod.comapCongr_inv_app_hom]
 lemma comapCongr_inv_app_hom {f g : A ⟶ B} [IsMonHom f] [IsMonHom g] (h : f = g) (M : Mod D B) :
-    ((comapCongr h).inv.app M).hom = 𝟙 M.X := by
-  unfold comapCongr
-  exact isoOfSmulEq_inv_hom _ _ _
+    ((comapCongr h).inv.app M).hom = 𝟙 M.X :=
+  isoOfSmulEq_inv_hom _ _ _
 
 @[to_additive (attr := simp)]
 lemma comapCongr_refl (f : A ⟶ B) [IsMonHom f] :
     comapCongr (D := D) (rfl : f = f) = Iso.refl (comap f) := by
   ext M
-  dsimp only [comap]
-  simp
+  exact comapCongr_hom_app_hom (rfl : f = f) M
 
 @[to_additive (attr := simp)]
 lemma comapCongr_symm {f g : A ⟶ B} [IsMonHom f] [IsMonHom g] (h : f = g) :
     (comapCongr (D := D) h).symm = comapCongr h.symm := by
-  ext M
+  subst g
   simp
-  rfl
 
 @[to_additive]
 lemma comapCongr_trans {f g k : A ⟶ B} [IsMonHom f] [IsMonHom g] [IsMonHom k]
     (h₁ : f = g) (h₂ : g = k) :
     comapCongr (D := D) (h₁.trans h₂) = comapCongr h₁ ≪≫ comapCongr h₂ := by
-  ext M
-  simp
-  dsimp only [comap]
+  subst g k
   simp
 
 /-- Restricting scalars along a composite `f ≫ g` of monoid morphisms is naturally isomorphic to
@@ -118,19 +116,17 @@ def comapComp {E : C} [MonObj E] (f : A ⟶ B) (g : B ⟶ E) [IsMonHom f] [IsMon
     (fun M ↦
       letI := scalarRestriction g M.X
       isoOfSmulEq (scalarRestriction (f ≫ g) M.X) (scalarRestriction f M.X) (by simp))
-    (fun _ ↦ by ext; dsimp only [comap]; simp)
+    (fun _ ↦ by ext; simp [comap])
 
 @[to_additive (attr := simp)]
 lemma comapComp_hom_app_hom {E : C} [MonObj E] (f : A ⟶ B) (g : B ⟶ E) [IsMonHom f] [IsMonHom g]
-    (M : Mod D E) : ((comapComp f g).hom.app M).hom = 𝟙 M.X := by
-  unfold comapComp
-  exact isoOfSmulEq_hom_hom _ _ _
+    (M : Mod D E) : ((comapComp f g).hom.app M).hom = 𝟙 M.X :=
+  isoOfSmulEq_hom_hom _ _ _
 
-@[to_additive (attr := simp)]
+@[to_additive (attr := simp) AddMod.comapComp_inv_app_hom]
 lemma comapComp_inv_app_hom {E : C} [MonObj E] (f : A ⟶ B) (g : B ⟶ E) [IsMonHom f] [IsMonHom g]
-    (M : Mod D E) : ((comapComp f g).inv.app M).hom = 𝟙 M.X := by
-  unfold comapComp
-  exact isoOfSmulEq_inv_hom _ _ _
+    (M : Mod D E) : ((comapComp f g).inv.app M).hom = 𝟙 M.X :=
+  isoOfSmulEq_inv_hom _ _ _
 
 /-- Restriction of scalars along an isomorphism `e : A ≅ B` of monoid objects is an equivalence
 between the categories of `B`-modules and of `A`-modules, with inverse the restriction along
@@ -145,11 +141,11 @@ def comapEquivalence (e : A ≅ B) [IsMonHom e.hom] : Mod D B ≌ Mod D A where
   inverse := comap e.inv
   unitIso := (comapId B).symm ≪≫ comapCongr e.inv_hom_id.symm ≪≫ comapComp e.inv e.hom
   counitIso := (comapComp e.hom e.inv).symm ≪≫ comapCongr e.hom_inv_id ≪≫ comapId A
+  -- Project the composite isomorphisms before reducing their components in `D`.
   functor_unitIso_comp M := by
     ext
-    simp
-    dsimp only [comap]
-    simp
+    simp only [Iso.trans_hom, Iso.symm_hom]
+    simp [comap]
 
 @[to_additive (attr := simp)]
 lemma comapEquivalence_functor (e : A ≅ B) [IsMonHom e.hom] :
@@ -161,33 +157,29 @@ lemma comapEquivalence_inverse (e : A ≅ B) [IsMonHom e.hom] :
     (comapEquivalence (D := D) e).inverse = comap e.inv :=
   (rfl)
 
-@[to_additive (attr := simp)]
+@[to_additive (attr := simp) AddMod.comapEquivalence_unitIso_hom_app_hom]
 lemma comapEquivalence_unitIso_hom_app_hom (e : A ≅ B) [IsMonHom e.hom] (M : Mod D B) :
     ((comapEquivalence e).unitIso.hom.app M).hom = 𝟙 M.X := by
-  simp [comapEquivalence]
-  dsimp only [comap]
-  simp
+  simp only [comapEquivalence, Iso.trans_hom, Iso.symm_hom]
+  simp [comap]
 
-@[to_additive (attr := simp)]
+@[to_additive (attr := simp) AddMod.comapEquivalence_unitIso_inv_app_hom]
 lemma comapEquivalence_unitIso_inv_app_hom (e : A ≅ B) [IsMonHom e.hom] (M : Mod D B) :
     ((comapEquivalence e).unitIso.inv.app M).hom = 𝟙 M.X := by
-  simp [comapEquivalence]
-  dsimp only [comap]
-  simp
+  simp only [comapEquivalence, Iso.trans_inv, Iso.symm_inv]
+  simp [comap]
 
 @[to_additive (attr := simp)]
 lemma comapEquivalence_counitIso_hom_app_hom (e : A ≅ B) [IsMonHom e.hom] (M : Mod D A) :
     ((comapEquivalence e).counitIso.hom.app M).hom = 𝟙 M.X := by
-  simp [comapEquivalence]
-  dsimp only [comap]
-  simp
+  simp only [comapEquivalence, Iso.trans_hom, Iso.symm_hom]
+  simp [comap]
 
-@[to_additive (attr := simp)]
+@[to_additive (attr := simp) AddMod.comapEquivalence_counitIso_inv_app_hom]
 lemma comapEquivalence_counitIso_inv_app_hom (e : A ≅ B) [IsMonHom e.hom] (M : Mod D A) :
     ((comapEquivalence e).counitIso.inv.app M).hom = 𝟙 M.X := by
-  simp [comapEquivalence]
-  dsimp only [comap]
-  simp
+  simp only [comapEquivalence, Iso.trans_inv, Iso.symm_inv]
+  simp [comap]
 
 /-- Restriction of scalars along an invertible morphism of monoid objects is an equivalence of
 categories. -/
