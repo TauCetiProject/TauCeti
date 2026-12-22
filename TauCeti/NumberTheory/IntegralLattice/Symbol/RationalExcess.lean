@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.NumberTheory.IntegralLattice.Symbol.Genus
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.Excess
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.BilinearForm.ValuationRing
@@ -76,32 +77,6 @@ public section
 open Module
 open scoped TensorProduct
 
-namespace TauCeti
-
-variable {p : ℕ} [Fact p.Prime]
-
-open Classical in
-/-- At an odd prime, four times the number of nonsquare units among `cᵢ`, `i ∈ s`, is four
-modulo eight exactly when their product is not a square: the unit square classes of `ℤ_p` form
-a group of order two. -/
-private theorem sum_ite_not_isSquare (hp : p ≠ 2) {ι : Type*} (s : Finset ι) {c : ι → ℤ_[p]}
-    (hc : ∀ i ∈ s, IsUnit (c i)) :
-    (∑ i ∈ s, if ¬IsSquare (c i) then (4 : ZMod 8) else 0) =
-      if ¬IsSquare (∏ i ∈ s, c i) then 4 else 0 := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    have hs : ∀ i ∈ s, IsUnit (c i) := fun i hi ↦ hc i (Finset.mem_insert_of_mem hi)
-    have hca : IsUnit (c a) := hc a (Finset.mem_insert_self a s)
-    rw [Finset.sum_insert ha, Finset.prod_insert ha, ih hs,
-      HenselianLocalRing.isSquare_mul_iff (PadicInt.isUnit_two hp) hca
-        (IsUnit.prod_iff.mpr hs)]
-    by_cases h₁ : IsSquare (c a) <;> by_cases h₂ : IsSquare (∏ i ∈ s, c i) <;>
-      simp only [h₁, h₂, not_true, not_false_eq_true, iff_self, iff_true, iff_false, ite_true,
-        ite_false] <;> decide
-
-end TauCeti
-
 namespace LinearMap.BilinForm
 
 open LinearMap (BilinForm)
@@ -135,8 +110,15 @@ private theorem IsJordanSplitting.excessAt_eq_sum_padicExcess (hp : p ≠ 2)
         (h.pow_smul_constituentForm i) e, he.det_toMatrix]
     simp only [hu]
   by_cases hi : Odd i
-  · simp only [hi, true_and, hsign]
-    exact (sum_ite_not_isSquare hp _ fun j _ ↦ (u j).isUnit).symm
+  · -- The number of nonsquare `uⱼ` is odd exactly when their product is not a square.
+    simp only [hi, true_and, hsign, HenselianLocalRing.isSquare_prod_iff (PadicInt.isUnit_two hp)
+      fun j _ ↦ (u j).isUnit, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const,
+      nsmul_eq_mul]
+    have h8 : (8 : ZMod 8) = 0 := rfl
+    rcases Nat.even_or_odd' (Finset.univ.filter fun j ↦ ¬IsSquare (u j : ℤ_[p])).card with
+      ⟨k, hk | hk⟩ <;> simp only [hk, Nat.even_add_one, even_two_mul, not_true_eq_false,
+        not_false_eq_true, ↓reduceIte, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one] <;>
+      linear_combination (-(k : ZMod 8)) * h8
   · simp [hi]
 
 /-- At an odd prime, orthogonal bases of the unimodular rescalings of the constituents of a
@@ -191,17 +173,15 @@ theorem IsJordanSplitting.oddPadicSymbol_excess_eq_sum_padicExcess (hp : p ≠ 2
   let _ : Fintype σ := Fintype.ofFinite σ
   -- Its base change is a diagonalization of `B` over `ℚ_p` by the `p ^ i u`, with `u` units.
   let u (x : σ) : ℤ_[p]ˣ := (hu x.fst x.snd).unit
-  have hbq (x y : σ) : B.baseChange ℚ_[p] (b.baseChange ℚ_[p] x) (b.baseChange ℚ_[p] y) =
-      (B (b x) (b y) : ℚ_[p]) := by
-    simp [Basis.baseChange_apply, Algebra.smul_def]
   have hbqo : (B.baseChange ℚ_[p]).iIsOrtho (b.baseChange ℚ_[p]) :=
-    iIsOrtho_def.mpr fun x y hxy ↦ by rw [hbq, iIsOrtho_def.mp hbo x y hxy, PadicInt.coe_zero]
+    funext (b.baseChange_apply ℚ_[p]) ▸ hbo.baseChange
   have hwu (x : σ) : B.baseChange ℚ_[p] (b.baseChange ℚ_[p] x) (b.baseChange ℚ_[p] x) =
       (p : ℚ_[p]) ^ x.fst * ((u x : ℤ_[p]) : ℚ_[p]) := by
     obtain ⟨i, j⟩ := x
     have hval : B (e i j) (e i j) = (p : ℤ_[p]) ^ i * h.constituentForm i (e i j) (e i j) := by
       simpa using (LinearMap.congr_fun₂ (h.pow_smul_constituentForm i) (e i j) (e i j)).symm
-    rw [hbq, show b ⟨i, j⟩ = (e i j : M) from congrFun (h.isInternal.collectedBasis_coe e) _,
+    rw [Basis.baseChange_apply, baseChange_one_tmul_one_tmul, PadicInt.algebraMap_apply,
+      show b ⟨i, j⟩ = (e i j : M) from congrFun (h.isInternal.collectedBasis_coe e) _,
       hval, IsUnit.unit_spec, PadicInt.coe_mul, PadicInt.coe_pow, PadicInt.coe_natCast]
   have hw0 (x : σ) : (p : ℚ_[p]) ^ x.fst * ((u x : ℤ_[p]) : ℚ_[p]) ≠ 0 :=
     mul_ne_zero (pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero))
@@ -272,15 +252,13 @@ theorem oddPadicExcess_eq_sum_padicExcess_of_iIsOrtho {L : IntegralLattice V} (h
     L.oddPadicExcess p =
       ∑ i, padicExcess p (Units.map (algebraMap ℚ ℚ_[p]).toMonoidHom (w i)) := by
   refine oddPadicExcess_eq_sum_padicExcess hp _ ?_
-  have hvq (i j : ι) : L.completedRationalForm p (v.baseChange ℚ_[p] i) (v.baseChange ℚ_[p] j) =
-      algebraMap ℚ ℚ_[p] (L.form (v i) (v j)) := by
-    rw [completedRationalForm_def, Basis.baseChange_apply, Basis.baseChange_apply,
-      LinearMap.BilinForm.baseChange_one_tmul_one_tmul]
   have hvqo : (L.completedRationalForm p).iIsOrtho (v.baseChange ℚ_[p]) :=
-    LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij ↦ by
-      rw [hvq, LinearMap.BilinForm.iIsOrtho_def.mp hv i j hij, map_zero]
+    completedRationalForm_def L p ▸ funext (v.baseChange_apply ℚ_[p]) ▸ hv.baseChange
   convert hvqo.equivalent_weightedSumSquares using 2
-  exact funext fun i ↦ by rw [hvq, ← hw]; simp
+  exact funext fun i ↦ by
+    rw [completedRationalForm_def, Basis.baseChange_apply,
+      LinearMap.BilinForm.baseChange_one_tmul_one_tmul, ← hw]
+    simp
 
 /-- **The oddity formula with the lattice's own odd-prime excesses.** Let `v` be an orthogonal
 basis of `V` for the form `B` of an integral lattice `L`, with nonzero self-pairings
