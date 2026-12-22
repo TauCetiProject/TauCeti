@@ -13,6 +13,20 @@ public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
 
 The algebraic identification `M_n(ℂ) ⊗[ℂ] A ≃ M_n(A)` extends to the minimal tensor
 product. Under this identification, a star homomorphism on the right factor acts entrywise.
+
+For two matrix algebras the identification becomes `M_m(ℂ) ⊗min M_n(ℂ) ≃ M_{m × n}(ℂ)`, which sends
+an elementary tensor to the Kronecker product.
+
+## Main definitions
+
+* `TauCeti.MinTensorProduct.cstarMatrixEquiv`: the isomorphism `M_n(ℂ) ⊗min A ≃ M_n(A)`.
+* `TauCeti.MinTensorProduct.kroneckerEquiv`: the isomorphism `M_m(ℂ) ⊗min M_n(ℂ) ≃ M_{m × n}(ℂ)`.
+
+## Main results
+
+* `TauCeti.MinTensorProduct.cstarMatrixEquiv_map`: a map on the right factor acts entrywise.
+* `TauCeti.MinTensorProduct.kroneckerEquiv_of_tmul`: `kroneckerEquiv` on an elementary tensor is
+  the Kronecker product.
 -/
 
 public section
@@ -68,5 +82,31 @@ theorem cstarMatrixEquiv_map {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder
       NonUnitalStarAlgHom.coe_id, id_eq, cstarMatrixTensorEquiv_apply_tmul, map_smul]
   simpa only [left, right, NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply]
     using DFunLike.congr_fun h x
+
+section Kronecker
+
+open scoped Kronecker
+
+variable (m n : Type*) [Fintype m] [DecidableEq m] [Fintype n]
+
+/-- The minimal tensor product `M_m(ℂ) ⊗min M_n(ℂ)` is the matrix algebra `M_{m × n}(ℂ)`. -/
+def kroneckerEquiv :
+    MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ) ≃⋆ₐ[ℂ]
+      CStarMatrix (m × n) (m × n) ℂ :=
+  (cstarMatrixEquiv m (CStarMatrix n n ℂ)).trans (CStarMatrix.compStarAlgEquiv ℂ m n ℂ)
+
+variable {m n}
+
+/-- `kroneckerEquiv` sends an elementary tensor to the Kronecker product. -/
+@[simp]
+theorem kroneckerEquiv_of_tmul (x : CStarMatrix m m ℂ) (y : CStarMatrix n n ℂ) :
+    kroneckerEquiv m n (of _ (x ⊗ₜ y)) =
+      CStarMatrix.ofMatrix (CStarMatrix.ofMatrix.symm x ⊗ₖ CStarMatrix.ofMatrix.symm y) := by
+  ext i j
+  rw [kroneckerEquiv, StarAlgEquiv.trans_apply, cstarMatrixEquiv_of,
+    CStarMatrix.compStarAlgEquiv_apply, cstarMatrixTensorEquiv_apply_tmul]
+  rfl
+
+end Kronecker
 
 end TauCeti.MinTensorProduct
