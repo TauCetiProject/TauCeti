@@ -400,72 +400,6 @@ def weightedAdjointActualSolutionBasisMatrix {s : ℕ}
     (y z : Fin s → ℍ → ℂ) : Matrix (Fin s) (Fin s) ℂ :=
   fun i j ↦ ModularForm.ChangingSerreOperator.concomitant L k (y i) (z j) x
 
-/-- Actual `Γ` continuation of a scalar solution basis and its weighted-adjoint basis is
-contragredient through their constant concomitant matrix.  Pairing invariance is derived here
-from the scalar equations and coefficient slash laws; it is not an independent hypothesis. -/
-theorem weightedAdjointActualContinuation_contragredient {s : ℕ}
-    (L : (Fin (s + 1) → ℍ → ℂ)) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
-    (hL : ∀ l, MDiff (L l)) (k : ℤ) (x : ℍ) (γ : SL(2, ℤ))
-    (y z : Fin s → ℍ → ℂ)
-    (hy : ∀ i, MDiff (y i)) (hz : ∀ j, MDiff (z j))
-    (hySol : ∀ i, (∑ l : Fin (s + 1), L l * 𝒟 k l (y i)) = 0)
-    (hzSol : ∀ j, ModularForm.ChangingSerreOperator.weightedAdjoint L k (z j) = 0)
-    (hLInv : ∀ l : Fin (s + 1),
-      L l ∣[((2 * (s - (l : ℕ)) : ℕ) : ℤ)] γ = L l)
-    (A B : Matrix (Fin s) (Fin s) ℂ) (hA : A.det ≠ 0)
-    (hyInit : ∀ i, (fun r : Fin s ↦ 𝒟 k r (y i) x) =
-      Pi.single i 1)
-    (hzInit : ∀ j, (fun r : Fin s ↦ 𝒟
-      (ModularForm.weightedAdjointWeight s k) r (z j) x) = Pi.single j.rev 1)
-    (hyγ : ∀ i, (fun r : Fin s ↦ 𝒟 k r
-      (y i ∣[k] γ) x) = ∑ a, A a i • Pi.single a 1)
-    (hzγ : ∀ j, (fun r : Fin s ↦ 𝒟
-      (ModularForm.weightedAdjointWeight s k) r
-      (z j ∣[2 - k - 2 * s] γ) x) = ∑ b, B b j • Pi.single b.rev 1) :
-    B = (weightedAdjointActualSolutionBasisMatrix L k x y z)⁻¹ *
-      Matrix.transpose (A⁻¹) * weightedAdjointActualSolutionBasisMatrix L k x y z := by
-  let β := ModularForm.ChangingSerreOperator.concomitantJetForm L (k : ℂ) x
-  let u : Fin s → (Fin s → ℂ) := fun i ↦ Pi.single i 1
-  let v : Fin s → (Fin s → ℂ) := fun j ↦ Pi.single j.rev 1
-  have hInv : ∀ i j,
-      β (∑ a, A a i • u a) (∑ b, B b j • v b) = β (u i) (v j) := by
-    intro i j
-    have hpair := ModularForm.ChangingSerreOperator.concomitant_slash_eq_of_solutions
-      L k hL (hy i) (hz j)
-      (hySol i) (hzSol j) hLInv x
-    have hzslash : MDiff (z j ∣[2 - k - 2 * s] γ) := (hz j).slash _ _
-    rw [ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing L
-        (y := y i ∣[k] γ)
-        (z := z j ∣[2 - k - 2 * s] γ) (k : ℂ) hL hzslash x,
-      ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing L
-        (y := y i) (z := z j)
-        (k : ℂ) hL (hz j) x] at hpair
-    rw [← ModularForm.ChangingSerreOperator.concomitantJetForm_apply L,
-      ← ModularForm.ChangingSerreOperator.concomitantJetForm_apply L] at hpair
-    dsimp only [β, u, v]
-    simpa only [hyγ i, hzγ j, hyInit i, hzInit j] using hpair
-  have hMatrix :=
-    LinearMap.BilinForm.transpose_mul_basisPairingMatrix_mul_eq β u v A B hInv
-  have hPactual : weightedAdjointActualSolutionBasisMatrix L k x y z =
-      ModularForm.ChangingSerreOperator.concomitantJetMatrix L k x := by
-    ext i j
-    rw [weightedAdjointActualSolutionBasisMatrix,
-      ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing L
-        (k : ℂ) hL (hz j) x,
-      ← ModularForm.ChangingSerreOperator.concomitantJetForm_apply L,
-      hyInit i, hzInit j]
-    exact ModularForm.ChangingSerreOperator.concomitantJetForm_single_rev L k x i j
-  have hP : LinearMap.toMatrix₂Aux ℂ u v β =
-      weightedAdjointActualSolutionBasisMatrix L k x y z := by
-    rw [hPactual]
-    ext i j
-    simp [β, u, v]
-  rw [hP] at hMatrix
-  apply ModularForm.contragredientMatrix_eq_of_pairing_invariant A B _ hA _ hMatrix
-  rw [hPactual]
-  exact ModularForm.ChangingSerreOperator.concomitantJetMatrix_det_ne_zero
-    L hLmonic k x
-
 /-- Actual `Γ` continuation is contragredient for arbitrary initial-jet bases.  The pairing
 matrix is nonsingular because the native concomitant jet form is nondegenerate; neither pairing
 invariance nor nonsingularity is an extra hypothesis. -/
@@ -528,6 +462,42 @@ theorem weightedAdjointActualBasisContinuation_contragredient {s : ℕ}
   exact (LinearMap.nondegenerate_toMatrix₂_iff u v).mpr
     (ModularForm.ChangingSerreOperator.concomitantJetForm_nondegenerate
       L hLmonic k x)
+
+/-- Actual `Γ` continuation of a scalar solution basis and its weighted-adjoint basis is
+contragredient through their constant concomitant matrix.  Pairing invariance is derived here
+from the scalar equations and coefficient slash laws; it is not an independent hypothesis. -/
+theorem weightedAdjointActualContinuation_contragredient {s : ℕ}
+    (L : (Fin (s + 1) → ℍ → ℂ)) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
+    (hL : ∀ l, MDiff (L l)) (k : ℤ) (x : ℍ) (γ : SL(2, ℤ))
+    (y z : Fin s → ℍ → ℂ)
+    (hy : ∀ i, MDiff (y i)) (hz : ∀ j, MDiff (z j))
+    (hySol : ∀ i, (∑ l : Fin (s + 1), L l * 𝒟 k l (y i)) = 0)
+    (hzSol : ∀ j, ModularForm.ChangingSerreOperator.weightedAdjoint L k (z j) = 0)
+    (hLInv : ∀ l : Fin (s + 1),
+      L l ∣[((2 * (s - (l : ℕ)) : ℕ) : ℤ)] γ = L l)
+    (A B : Matrix (Fin s) (Fin s) ℂ) (hA : A.det ≠ 0)
+    (hyInit : ∀ i, (fun r : Fin s ↦ 𝒟 k r (y i) x) =
+      Pi.single i 1)
+    (hzInit : ∀ j, (fun r : Fin s ↦ 𝒟
+      (ModularForm.weightedAdjointWeight s k) r (z j) x) = Pi.single j.rev 1)
+    (hyγ : ∀ i, (fun r : Fin s ↦ 𝒟 k r
+      (y i ∣[k] γ) x) = ∑ a, A a i • Pi.single a 1)
+    (hzγ : ∀ j, (fun r : Fin s ↦ 𝒟
+      (ModularForm.weightedAdjointWeight s k) r
+      (z j ∣[2 - k - 2 * s] γ) x) = ∑ b, B b j • Pi.single b.rev 1) :
+    B = (weightedAdjointActualSolutionBasisMatrix L k x y z)⁻¹ *
+      Matrix.transpose (A⁻¹) * weightedAdjointActualSolutionBasisMatrix L k x y z := by
+  let u : Basis (Fin s) ℂ (Fin s → ℂ) := Pi.basisFun ℂ (Fin s)
+  let v : Basis (Fin s) ℂ (Fin s → ℂ) := u.map (reverseJetLinearEquiv s)
+  have hu (i : Fin s) : u i = Pi.single i 1 := Pi.basisFun_apply _ _ _
+  have hv (j : Fin s) : v j = Pi.single j.rev 1 := by
+    simp [v, hu]
+  exact weightedAdjointActualBasisContinuation_contragredient
+    L hLmonic hL k x γ y z hy hz hySol hzSol hLInv u v A B hA
+    (fun i ↦ by simpa only [hu] using hyInit i)
+    (fun j ↦ by simpa only [hv] using hzInit j)
+    (fun i ↦ by simpa only [hu] using hyγ i)
+    (fun j ↦ by simpa only [hv] using hzγ j)
 
 /-- At every ordinary point, the actual operator and its normalized weighted adjoint admit
 convergent coefficient systems whose formal `s`-dimensional coefficient spaces are in perfect

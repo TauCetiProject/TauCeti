@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.Terry.WeightedAdjointPairing.LocalCalculus
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Finset.Interval
@@ -355,65 +356,24 @@ theorem serreDerivative_nsmul (a : ℂ) (n : ℕ) {f : ℍ → ℂ} (hf : MDiff 
   ext
   simp
 
-private theorem serreJet_mul (a b : ℂ) (r : ℕ) {f g : ℍ → ℂ}
-    (hf : MDiff f) (hg : MDiff g) :
-    𝒟 (a + b) r (f * g) =
-      ∑ j ∈ Finset.range (r + 1), r.choose j •
-        (𝒟 a (r - j) f * 𝒟 b j g) := by
-  have hjetF : ∀ q, MDiff (𝒟 a q f) := by
-    intro q
-    induction q with
-    | zero => exact hf
-    | succ q hq => exact serreDerivative_mdifferentiable _ hq
-  have hjetG : ∀ q, MDiff (𝒟 b q g) := by
-    intro q
-    induction q with
-    | zero => exact hg
-    | succ q hq => exact serreDerivative_mdifferentiable _ hq
-  induction r with
-  | zero => simp
-  | succ r ih =>
-      change serreDerivative (a + b + 2 * (r : ℂ)) (𝒟 (a + b) r (f * g)) = _
-      rw [ih]
-      rw [serreDerivative_finsetSum (Finset.range (r + 1))]
-      · calc
-          _ =
-              (∑ j ∈ Finset.range (r + 1), r.choose j •
-                (𝒟 a (r + 1 - j) f *
-                  𝒟 b j g)) +
-              ∑ j ∈ Finset.range (r + 1), r.choose j •
-                (𝒟 a (r - j) f *
-                  𝒟 b (j + 1) g) := by
-            rw [← Finset.sum_add_distrib]
-            apply Finset.sum_congr rfl
-            intro j hj
-            have hjle : j ≤ r := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
-            have hleft := hjetF (r - j)
-            have hright := hjetG j
-            have hweight :
-                (a + 2 * ((r - j : ℕ) : ℂ)) + (b + 2 * (j : ℂ)) =
-                  a + b + 2 * (r : ℂ) := by
-              push_cast [Nat.cast_sub hjle]
-              ring
-            rw [serreDerivative_nsmul _ _ (hleft.mul hright)]
-            rw [← hweight, serreDerivative_mul _ _ hleft hright]
-            rw [show serreDerivative (a + 2 * ((r - j : ℕ) : ℂ))
-                (𝒟 a (r - j) f) = 𝒟 a (r - j + 1) f by rfl]
-            rw [show serreDerivative (b + 2 * (j : ℂ)) (𝒟 b j g) =
-                𝒟 b (j + 1) g by rfl]
-            rw [nsmul_add]
-            have hindex : r - j + 1 = r + 1 - j := by omega
-            rw [hindex]
-          _ = ∑ j ∈ Finset.range (r + 2), (r + 1).choose j •
-              (𝒟 a (r + 1 - j) f *
-                𝒟 b j g) := by
-            symm
-            simpa only [Nat.add_sub_cancel] using
-              (Finset.sum_choose_succ_nsmul
-                (fun j q ↦ 𝒟 a q f * 𝒟 b j g) r)
-      · intro j _
-        exact mdifferentiable_nsmul _
-          ((hjetF (r - j)).mul (hjetG j))
+/-- Local Leibniz expansion of one term in the weighted adjoint. -/
+theorem ChangingSerreOperator.weightedAdjointTerm_eq_sum_local {s : ℕ}
+    (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) (l : Fin (s + 1)) {z : ℍ → ℂ}
+    {x : ℍ} (hL : MDiff (L l)) (hz : AnalyticAt ℂ (z ∘ ofComplex) (x : ℂ)) :
+    𝒟 (2 - k - 2 * (l : ℕ)) l (L l * z) x =
+      (∑ j ∈ Finset.range ((l : ℕ) + 1), (l : ℕ).choose j •
+        (𝒟 (2 * ((s - (l : ℕ) : ℕ) : ℂ)) ((l : ℕ) - j) (L l) *
+          𝒟 (weightedAdjointWeight s k) j z)) x := by
+  have hls : (l : ℕ) ≤ s := Nat.le_of_lt_succ l.isLt
+  have hweight :
+      2 * ((s - (l : ℕ) : ℕ) : ℂ) + weightedAdjointWeight s k =
+        2 - k - 2 * (l : ℕ) := by
+    rw [weightedAdjointWeight]
+    push_cast [Nat.cast_sub hls]
+    ring
+  rw [← hweight]
+  exact serreJet_mul_local _ _ (l : ℕ) ((UpperHalfPlane.mdifferentiable_iff.mp hL).analyticAt
+      (isOpen_upperHalfPlaneSet.mem_nhds x.im_pos)) hz
 
 /-- A weighted-adjoint summand expanded in derivatives of its coefficient and argument. -/
 theorem ChangingSerreOperator.weightedAdjointTerm_eq_sum {s : ℕ}
@@ -423,15 +383,10 @@ theorem ChangingSerreOperator.weightedAdjointTerm_eq_sum {s : ℕ}
       ∑ j ∈ Finset.range ((l : ℕ) + 1), (l : ℕ).choose j •
         (𝒟 (2 * ((s - (l : ℕ) : ℕ) : ℂ)) ((l : ℕ) - j) (L l) *
           𝒟 (weightedAdjointWeight s k) j z) := by
-  have hls : (l : ℕ) ≤ s := Nat.le_of_lt_succ l.isLt
-  have hweight :
-      2 * ((s - (l : ℕ) : ℕ) : ℂ) + weightedAdjointWeight s k =
-        2 - k - 2 * (l : ℕ) := by
-    rw [weightedAdjointWeight]
-    push_cast [Nat.cast_sub hls]
-    ring
-  rw [← hweight]
-  exact serreJet_mul _ _ (l : ℕ) hL hz
+  ext x
+  exact ChangingSerreOperator.weightedAdjointTerm_eq_sum_local L k l hL
+    ((UpperHalfPlane.mdifferentiable_iff.mp hz).analyticAt
+      (isOpen_upperHalfPlaneSet.mem_nhds x.im_pos))
 
 /-- Reindex a triangular sum over natural numbers as a square sum over finite indices, provided
 the summand vanishes above the triangle. -/
@@ -567,20 +522,19 @@ theorem ChangingSerreOperator.normalizedWeightedAdjointCoefficient_top {s : ℕ}
     simp [Nat.choose_eq_zero_of_lt hlt]
   · simp
 
-/-- The normalized weighted adjoint is the changing-weight operator with the explicit triangular
-coefficients above. -/
-theorem ChangingSerreOperator.normalizedWeightedAdjoint_eq_apply_coefficients {s : ℕ}
+/-- Local expansion of the normalized adjoint using its explicit coefficients. -/
+theorem ChangingSerreOperator.normalizedWeightedAdjoint_eq_apply_coefficients_local {s : ℕ}
     (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) {z : ℍ → ℂ}
-    (hL : ∀ l, MDiff (L l)) (hz : MDiff z) :
-    ChangingSerreOperator.normalizedWeightedAdjoint L k z =
-      ∑ j : Fin (s + 1), ChangingSerreOperator.normalizedWeightedAdjointCoefficient L j *
-        𝒟 (weightedAdjointWeight s k) j z := by
+    {x : ℍ} (hL : ∀ l, MDiff (L l)) (hz : AnalyticAt ℂ (z ∘ ofComplex) (x : ℂ)) :
+    ChangingSerreOperator.normalizedWeightedAdjoint L k z x =
+      (∑ j : Fin (s + 1), ChangingSerreOperator.normalizedWeightedAdjointCoefficient L j *
+        𝒟 (weightedAdjointWeight s k) j z) x := by
   classical
   rw [ChangingSerreOperator.normalizedWeightedAdjoint,
     ChangingSerreOperator.weightedAdjoint]
-  simp_rw [ChangingSerreOperator.weightedAdjointTerm_eq_sum L k _ (hL _) hz]
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp_rw [ChangingSerreOperator.weightedAdjointTerm_eq_sum_local L k _ (hL _) hz]
   unfold ChangingSerreOperator.normalizedWeightedAdjointCoefficient
-  ext x
   simp only [Pi.smul_apply, Pi.mul_apply, Finset.sum_apply, smul_eq_mul]
   have hsum := sum_fin_triangle s
     (fun l j ↦ (-1 : ℂ) ^ s * ((-1 : ℂ) ^ (l : ℕ) *
@@ -591,38 +545,26 @@ theorem ChangingSerreOperator.normalizedWeightedAdjoint_eq_apply_coefficients {s
       intro l j hlj
       simp [Nat.choose_eq_zero_of_lt hlj])
   convert hsum using 1
-  · conv_lhs => rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro l _
-    calc
-      _ = (-1 : ℂ) ^ s *
-          (∑ j ∈ Finset.range ((l : ℕ) + 1), (-1 : ℂ) ^ (l : ℕ) *
-            ((l : ℕ).choose j •
-              (𝒟 (2 * ((s - (l : ℕ) : ℕ) : ℂ)) ((l : ℕ) - j) (L l) x *
-                𝒟 (weightedAdjointWeight s k) j z x))) := by
-        apply congrArg (fun q ↦ (-1 : ℂ) ^ s * q)
-        simpa only using (Finset.mul_sum (s := Finset.range ((l : ℕ) + 1))
-          (f := fun j ↦ (l : ℕ).choose j •
-            (𝒟 (2 * ((s - (l : ℕ) : ℕ) : ℂ)) ((l : ℕ) - j) (L l) x *
-              𝒟 (weightedAdjointWeight s k) j z x)) ((-1 : ℂ) ^ (l : ℕ)))
-      _ = ∑ j ∈ Finset.range ((l : ℕ) + 1), (-1 : ℂ) ^ s *
-          ((-1 : ℂ) ^ (l : ℕ) * ((l : ℕ).choose j •
-            (𝒟 (2 * ((s - (l : ℕ) : ℕ) : ℂ)) ((l : ℕ) - j) (L l) x *
-              𝒟 (weightedAdjointWeight s k) j z x))) := by
-        simpa only using (Finset.mul_sum (s := Finset.range ((l : ℕ) + 1))
-          (f := fun j ↦ (-1 : ℂ) ^ (l : ℕ) * ((l : ℕ).choose j •
-            (𝒟 (2 * ((s - (l : ℕ) : ℕ) : ℂ)) ((l : ℕ) - j) (L l) x *
-              𝒟 (weightedAdjointWeight s k) j z x))) ((-1 : ℂ) ^ s))
-      _ = _ := by
-        apply Finset.sum_congr rfl
-        intro j _
-        ring
+  · simp only [Finset.mul_sum, nsmul_eq_mul]
   · apply Finset.sum_congr rfl
     intro j _
     rw [Finset.sum_mul]
     apply Finset.sum_congr rfl
     intro l _
     ring
+
+/-- The normalized weighted adjoint is the changing-weight operator with the explicit triangular
+coefficients above. -/
+theorem ChangingSerreOperator.normalizedWeightedAdjoint_eq_apply_coefficients {s : ℕ}
+    (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) {z : ℍ → ℂ}
+    (hL : ∀ l, MDiff (L l)) (hz : MDiff z) :
+    ChangingSerreOperator.normalizedWeightedAdjoint L k z =
+      ∑ j : Fin (s + 1), ChangingSerreOperator.normalizedWeightedAdjointCoefficient L j *
+        𝒟 (weightedAdjointWeight s k) j z := by
+  ext x
+  exact ChangingSerreOperator.normalizedWeightedAdjoint_eq_apply_coefficients_local L k hL
+    ((UpperHalfPlane.mdifferentiable_iff.mp hz).analyticAt
+      (isOpen_upperHalfPlaneSet.mem_nhds x.im_pos))
 
 /-- The bilinear concomitant associated to a changing-weight Serre operator. -/
 @[expose]
@@ -756,10 +698,10 @@ def ChangingSerreOperator.concomitantJetPairingBilinForm {s : ℕ}
       rw [hinner]
       ring_nf)
 
-/-- The analytic concomitant at a point is exactly its explicit finite initial-jet form. -/
-theorem ChangingSerreOperator.concomitant_apply_eq_jetPairing {s : ℕ}
+/-- The concomitant in initial-jet coordinates for a locally analytic adjoint representative. -/
+theorem ChangingSerreOperator.concomitant_apply_eq_jetPairing_local {s : ℕ}
     (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) {y z : ℍ → ℂ}
-    (hL : ∀ l, MDiff (L l)) (hz : MDiff z) (x : ℍ) :
+    (hL : ∀ l, MDiff (L l)) (x : ℍ) (hz : AnalyticAt ℂ (z ∘ ofComplex) (x : ℂ)) :
     ChangingSerreOperator.concomitant L k y z x = ChangingSerreOperator.concomitantJetPairing L k x
       (fun i ↦ 𝒟 k i y x)
       (fun i ↦ 𝒟 (weightedAdjointWeight s k) i z x) := by
@@ -788,7 +730,9 @@ theorem ChangingSerreOperator.concomitant_apply_eq_jetPairing {s : ℕ}
       exact congrArg
         (fun q ↦ (-1 : ℂ) ^ (j : ℕ) *
           (q * 𝒟 k (((l : ℕ) + 1) - 1 - (j : ℕ)) y x))
-        (congrFun (serreJet_mul _ _ (j : ℕ) (hL (Fin.succ l)) hz) x)
+        (serreJet_mul_local _ _ (j : ℕ)
+          ((UpperHalfPlane.mdifferentiable_iff.mp (hL (Fin.succ l))).analyticAt
+            (isOpen_upperHalfPlaneSet.mem_nhds x.im_pos)) hz)
     _ = _ := by
       simp only [Finset.sum_apply, Pi.mul_apply, nsmul_eq_mul]
       rw [← Fin.sum_univ_eq_sum_range]
@@ -800,6 +744,17 @@ theorem ChangingSerreOperator.concomitant_apply_eq_jetPairing {s : ℕ}
             (Nat.succ_le_of_lt l.isLt)) m : ℕ) = (m : ℕ) from rfl]
         simp only [Pi.natCast_apply]
         ring_nf
+
+/-- The analytic concomitant at a point is exactly its explicit finite initial-jet form. -/
+theorem ChangingSerreOperator.concomitant_apply_eq_jetPairing {s : ℕ}
+    (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) {y z : ℍ → ℂ}
+    (hL : ∀ l, MDiff (L l)) (hz : MDiff z) (x : ℍ) :
+    ChangingSerreOperator.concomitant L k y z x = ChangingSerreOperator.concomitantJetPairing L k x
+      (fun i ↦ 𝒟 k i y x)
+      (fun i ↦ 𝒟 (weightedAdjointWeight s k) i z x) := by
+  exact ChangingSerreOperator.concomitant_apply_eq_jetPairing_local L k hL x
+    ((UpperHalfPlane.mdifferentiable_iff.mp hz).analyticAt
+      (isOpen_upperHalfPlaneSet.mem_nhds x.im_pos))
 
 /-- The initial-jet matrix, with the adjoint jet coordinates put in reverse order. -/
 @[expose]
