@@ -201,10 +201,16 @@ private noncomputable def fracUnit {a : A} (ha : a ≠ 0) : Kˣ :=
 omit [IsDomain A] [Ring.KrullDimLE 2 A] [IsNoetherianRing A]
   [∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
     IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)] in
+private lemma coe_fracUnit {a : A} (ha : a ≠ 0) : (fracUnit K ha : K) = algebraMap A K a :=
+  Units.val_mk0 _
+
+omit [IsDomain A] [Ring.KrullDimLE 2 A] [IsNoetherianRing A]
+  [∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
+    IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)] in
 include hv in
 private lemma ord_fracUnit_eq_zero {q} {a : A} (ha : a ≠ 0) (haq : a ∉ q.val.asIdeal) :
     (v q).ord (fracUnit K ha : K) = 0 := by
-  rw [Valuation.ord_def, fracUnit, Units.val_mk0, (hv q).apply_algebraMap_eq_one_iff.2 haq,
+  rw [Valuation.ord_def, coe_fracUnit, (hv q).apply_algebraMap_eq_one_iff.2 haq,
     WithZero.log_one, neg_zero]
 
 omit [IsDomain A] [Ring.KrullDimLE 2 A] [IsNoetherianRing A]
@@ -212,7 +218,7 @@ omit [IsDomain A] [Ring.KrullDimLE 2 A] [IsNoetherianRing A]
     IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)] in
 private lemma eq_fracUnit_div {x : Kˣ} {a b : A} (ha : a ≠ 0) (hb : b ≠ 0)
     (h : (x : K) = algebraMap A K a / algebraMap A K b) : x = fracUnit K ha / fracUnit K hb :=
-  Units.ext (by rw [Units.val_div_eq_div_val, fracUnit, fracUnit, Units.val_mk0, Units.val_mk0, h])
+  Units.ext (by rw [Units.val_div_eq_div_val, coe_fracUnit, coe_fracUnit, h])
 
 /-- The order of the tame symbol of `a` and `b` at `q`, when `b` is a unit at `q`. -/
 private lemma residueOrd_tameSymbol_of_notMem (hsurj : ∀ q, Function.Surjective (v q)) (q)
@@ -221,10 +227,11 @@ private lemma residueOrd_tameSymbol_of_notMem (hsurj : ∀ q, Function.Surjectiv
       -((divisorTerm a b q.val).toNat : ℤ) := by
   have hmem : fracUnit K hb ∈ (v q).valuationSubring.unitGroup :=
     ((v q).mem_unitGroup_iff_ord_eq_zero _).2 (ord_fracUnit_eq_zero hv hb hbq)
-  have ho : (v q).ord (fracUnit K ha : K) = _ :=
-    (v q).ord_algebraMap_eq_toNat_ringOrd (hsurj q) (hv q) ha
+  have ho := (v q).ord_algebraMap_eq_toNat_ringOrd (hsurj q) (hv q) ha
+  rw [← coe_fracUnit (K := K) ha] at ho
   rw [(v q).tameSymbol_coe_right _ ⟨_, hmem⟩, residueOrd_zpow,
-    residueOrd_unitGroupToResidueFieldUnits hv q hbq _ rfl, ho, divisorTerm, ENat.toNat_mul]
+    residueOrd_unitGroupToResidueFieldUnits hv q hbq _ (coe_fracUnit hb), ho, divisorTerm,
+    ENat.toNat_mul]
   push_cast
   ring
 
