@@ -7,13 +7,11 @@ module
 
 public import TauCeti.NumericalAnalysis.ConservationLaws.RankineHugoniot
 
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -60,40 +58,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → E} {u₀ : ℝ → E}
   {u : ℝ → ℝ → E}
 
-omit [NormedSpace ℝ E] in
-/-- Measurability and essential boundedness of a solution on the half-plane pass to its
-composition with a quasi-measure-preserving map of the half-plane. -/
-private theorem regularity_comp {T : ℝ × ℝ → ℝ × ℝ}
-    (hT : QuasiMeasurePreserving T ((volume.restrict (Ioi 0)).prod volume)
-      ((volume.restrict (Ioi 0)).prod volume))
-    (hm : AEStronglyMeasurable (Function.uncurry u) ((volume.restrict (Ioi 0)).prod volume))
-    (hb : ∃ M : ℝ, ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), ‖u z.1 z.2‖ ≤ M) :
-    AEStronglyMeasurable (fun z ↦ u (T z).1 (T z).2) ((volume.restrict (Ioi 0)).prod volume) ∧
-      ∃ M : ℝ, ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), ‖u (T z).1 (T z).2‖ ≤ M :=
-  ⟨hm.comp_quasiMeasurePreserving hT, hb.imp fun _ h ↦ hT.ae h⟩
-
-/-- Adding a function with integral zero does not change an integral, whether or not the other
-summand is integrable. -/
-private theorem integral_add_of_integral_eq_zero {g h : ℝ → E} (hh : Integrable h)
-    (h0 : ∫ y, h y = 0) : ∫ y, (g y + h y) = ∫ y, g y := by
-  by_cases hg : Integrable g
-  · rw [integral_add hg hh, h0, add_zero]
-  · rw [integral_undef hg,
-      integral_undef fun h' ↦ hg ((h'.sub hh).congr (.of_forall fun y ↦ by simp))]
-
-/-- On each time slice, the space derivative of a compactly supported `C¹` function, times a
-constant vector, has integral zero. -/
-private theorem integral_fderiv_snd_smul_eq_zero {ψ : ℝ × ℝ → ℝ} (hψ : ContDiff ℝ 1 ψ)
-    (hψc : HasCompactSupport ψ) {t : ℝ} (hslice : Integrable fun x ↦ fderiv ℝ ψ (t, x) (0, 1))
-    (b : E) : ∫ x, fderiv ℝ ψ (t, x) (0, 1) • b = 0 := by
-  by_cases hE : CompleteSpace E
-  swap
-  · exact integral_of_not_completeSpace hE
-  rw [integral_smul_const, integral_eq_zero_of_hasDerivAt_of_integrable
-    (fun x ↦ hasDerivAt_slice_right ((hψ.differentiable one_ne_zero) (t, x))) hslice
-    ((hψ.continuous.comp (Continuous.prodMk_right t)).integrable_of_hasCompactSupport
-      (hψc.comp_prodMk_right t)), zero_smul]
-
 /-- **Translation and the moving frame.** If `u` is a weak solution of `∂ₜu + ∂ₓf(u) = 0` with
 datum `u₀`, then `u(t, x - (c + a t))` is a weak solution of the conservation law with flux
 `f(u) + a u + b` and datum `u₀(x - c)`. -/
@@ -101,51 +65,55 @@ theorem IsWeakConservationLaw.galilean (h : IsWeakConservationLaw f u₀ u) (a c
     IsWeakConservationLaw (fun w ↦ f w + a • w + b) (fun x ↦ u₀ (x - c))
       (fun t x ↦ u t (x - (c + a * t))) := by
   obtain ⟨h₀, hm, hb, hw⟩ := isWeakConservationLaw_iff.1 h
-  have hT : MeasurePreserving (fun z : ℝ × ℝ ↦ (z.1, z.2 - (c + a * z.1)))
-      ((volume.restrict (Ioi 0)).prod volume) ((volume.restrict (Ioi 0)).prod volume) :=
-    (MeasurePreserving.id _).skew_product (g := fun t x ↦ x - (c + a * t)) (by fun_prop)
-      (.of_forall fun t ↦ (measurePreserving_sub_right volume _).map_eq)
-  have hreg := regularity_comp hT.quasiMeasurePreserving hm hb
-  refine isWeakConservationLaw_iff.2 ⟨?_, hreg.1, hreg.2, fun φ hφ hφc ↦ ?_⟩
-  · have hmap : (volume : Measure ℝ).map (Homeomorph.subRight c) = volume :=
-      (measurePreserving_sub_right volume c).map_eq
-    exact (locallyIntegrable_map_homeomorph (Homeomorph.subRight c)).1 (hmap.symm ▸ h₀)
-  -- Pull `φ` back along the inverse map `S`.
-  let L : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
-    (ContinuousLinearMap.fst ℝ ℝ ℝ).prod (ContinuousLinearMap.snd ℝ ℝ ℝ +
-      a • ContinuousLinearMap.fst ℝ ℝ ℝ)
-  let S : ℝ × ℝ → ℝ × ℝ := fun p ↦ (p.1, p.2 + (c + a * p.1))
-  have hS (p : ℝ × ℝ) : HasFDerivAt S L p :=
-    (L.hasFDerivAt.add_const ((0 : ℝ), c)).congr_of_eventuallyEq
-      (.of_forall fun q ↦ by simp [S, L]; ring)
-  have hψ (p : ℝ × ℝ) : HasFDerivAt (φ ∘ S) ((fderiv ℝ φ (S p)).comp L) p :=
-    ((hφ.differentiable one_ne_zero) (S p)).hasFDerivAt.comp p (hS p)
-  have hψC : ContDiff ℝ 1 (φ ∘ S) := hφ.comp (by fun_prop)
-  have hψc : HasCompactSupport (φ ∘ S) :=
-    HasCompactSupport.intro (hφc.isCompact.image (f := fun z : ℝ × ℝ ↦ (z.1, z.2 - (c + a * z.1)))
-      (by fun_prop)) fun p hp ↦ image_eq_zero_of_notMem_tsupport (f := φ) (x := S p) fun h ↦
-        hp ⟨S p, h, by simp [S]⟩
-  have hd₁ (p : ℝ × ℝ) : fderiv ℝ (φ ∘ S) p (1, 0) =
-      fderiv ℝ φ (S p) (1, 0) + a * fderiv ℝ φ (S p) (0, 1) := by
-    have hv : L (1, 0) = ((1 : ℝ), (0 : ℝ)) + a • ((0 : ℝ), (1 : ℝ)) := by ext <;> simp [L]
-    rw [(hψ p).fderiv, ContinuousLinearMap.comp_apply, hv, map_add, map_smul, smul_eq_mul]
-  have hd₂ (p : ℝ × ℝ) : fderiv ℝ (φ ∘ S) p (0, 1) = fderiv ℝ φ (S p) (0, 1) := by
-    simp [(hψ p).fderiv, L]
-  rw [← hw (φ ∘ S) hψC hψc]
+  have hqmp := ((MeasurePreserving.id (volume.restrict (Ioi (0 : ℝ)))).skew_product
+    (g := fun t x ↦ x - (c + a * t)) (by fun_prop)
+    (.of_forall fun t ↦ (measurePreserving_sub_right volume _).map_eq)).quasiMeasurePreserving
+  refine isWeakConservationLaw_iff.2
+    ⟨?_, hm.comp_quasiMeasurePreserving hqmp, hb.imp fun _ h ↦ hqmp.ae h, fun φ hφ hφc ↦ ?_⟩
+  · exact (locallyIntegrable_map_homeomorph (Homeomorph.subRight c)).1
+      ((measurePreserving_sub_right volume c).map_eq.symm ▸ h₀)
+  -- Pull `φ` back along the space translation and the shear.
+  let φ₁ : ℝ × ℝ → ℝ := fun p ↦ φ (p.1, p.2 + c)
+  let ψ : ℝ × ℝ → ℝ := fun w ↦ φ₁ (w.1, w.2 + (a • ContinuousLinearMap.id ℝ ℝ) w.1)
+  have hψC : ContDiff ℝ 1 ψ := hφ.comp (by fun_prop)
+  have hψc : HasCompactSupport ψ :=
+    (hφc.comp_homeomorph ((Homeomorph.refl ℝ).prodCongr (Homeomorph.addRight c))).comp_homeomorph
+      ((ContinuousLinearEquiv.refl ℝ ℝ).skewProd (.refl ℝ ℝ)
+        (a • ContinuousLinearMap.id ℝ ℝ)).toHomeomorph
+  have hd₁ (p : ℝ × ℝ) : fderiv ℝ ψ p (1, 0) =
+      fderiv ℝ φ (p.1, p.2 + (a * p.1 + c)) (1, 0) +
+        a * fderiv ℝ φ (p.1, p.2 + (a * p.1 + c)) (0, 1) := by
+    rw [fderiv_comp_skewProd_apply_mk_zero]
+    simp only [φ₁, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one,
+      fderiv_comp_add_snd, add_assoc]
+    rw [show ((0 : ℝ), a) = a • ((0 : ℝ), (1 : ℝ)) by ext <;> simp, map_smul, smul_eq_mul]
+  have hd₂ (p : ℝ × ℝ) : fderiv ℝ ψ p (0, 1) = fderiv ℝ φ (p.1, p.2 + (a * p.1 + c)) (0, 1) := by
+    rw [fderiv_comp_skewProd_apply_zero_mk]
+    simp only [φ₁, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, fderiv_comp_add_snd,
+      add_assoc]
+  rw [← hw ψ hψC hψc]
   congr 1
   · refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    have hslice : Integrable fun x ↦ fderiv ℝ (φ ∘ S) (t, x) (0, 1) :=
-      ((hψC.continuous_fderiv one_ne_zero).clm_apply continuous_const |>.comp
-        (Continuous.prodMk_right t)).integrable_of_hasCompactSupport
-        ((hψc.fderiv_apply ℝ _).comp_prodMk_right t)
-    rw [← integral_add_right_eq_self (μ := volume) _ (c + a * t)]
+    have hgbC : ContDiff ℝ 1 (fun x ↦ ψ (t, x) • b) :=
+      (hψC.comp (contDiff_prodMk_right t)).smul contDiff_const
+    have hgbc : HasCompactSupport (fun x ↦ ψ (t, x) • b) := (hψc.comp_prodMk_right t).smul_right
+    have hgb_eq (x : ℝ) : fderiv ℝ (fun y ↦ ψ (t, y) • b) x 1 = fderiv ℝ ψ (t, x) (0, 1) • b := by
+      have hd := hψC.differentiable one_ne_zero (t, x)
+      have hds : DifferentiableAt ℝ (fun y ↦ ψ (t, y)) x :=
+        hd.comp x (hasFDerivAt_prodMk_right t x).differentiableAt
+      rw [fderiv_smul_const hds b, ContinuousLinearMap.smulRight_apply, fderiv_slice_right hd]
+      rfl
+    rw [← integral_add_right_eq_self (μ := volume) _ (a * t + c)]
     refine (integral_congr_ae (.of_forall fun x ↦ ?_)).trans
-      (integral_add_of_integral_eq_zero (hslice.smul_const b)
-        (integral_fderiv_snd_smul_eq_zero hψC hψc hslice b))
-    simp only [hd₁, hd₂, S, add_sub_cancel_right]
+      (integral_add_of_integral_eq_zero
+        (by simpa only [hgb_eq] using
+          integrable_fderiv_apply_of_hasCompactSupport (μ := volume) hgbC hgbc 1)
+        (by simpa only [hgb_eq] using
+          integral_fderiv_apply_eq_zero_of_hasCompactSupport (μ := volume) hgbC hgbc 1))
+    simp only [hd₁, hd₂, show x + (a * t + c) - (c + a * t) = x by ring]
     module
   · rw [← integral_add_right_eq_self (μ := volume) _ c]
-    simp [S]
+    simp [ψ, φ₁]
 
 /-- **Invariance under space translations.** `u(t, x - c)` is a weak solution of
 `∂ₜu + ∂ₓf(u) = 0` with datum `u₀(x - c)` exactly when `u` is one with datum `u₀`. -/
@@ -182,23 +150,20 @@ theorem IsWeakConservationLaw.comp_mul (h : IsWeakConservationLaw f u₀ u) {r :
     have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
     exact (Measure.quasiMeasurePreserving_smul volume hr.ne').restrict
       fun z hz ↦ ⟨mul_pos hr hz.1, mem_univ _⟩
-  have hreg := regularity_comp hT hm hb
-  refine isWeakConservationLaw_iff.2 ⟨h₀.comp_smul hr.ne', hreg.1, hreg.2, fun φ hφ hφc ↦ ?_⟩
+  refine isWeakConservationLaw_iff.2
+    ⟨h₀.comp_smul hr.ne', hm.comp_quasiMeasurePreserving hT, hb.imp fun _ h ↦ hT.ae h,
+      fun φ hφ hφc ↦ ?_⟩
   -- Pull `φ` back along `p ↦ r⁻¹ • p`.
   let ψ : ℝ × ℝ → ℝ := fun p ↦ φ (r⁻¹ • p)
-  have hψ (p : ℝ × ℝ) : HasFDerivAt ψ ((fderiv ℝ φ (r⁻¹ • p)).comp
-      (r⁻¹ • ContinuousLinearMap.id ℝ (ℝ × ℝ))) p :=
-    ((hφ.differentiable one_ne_zero) _).hasFDerivAt.comp p
-      ((ContinuousLinearMap.id ℝ (ℝ × ℝ)).hasFDerivAt.const_smul r⁻¹)
   have hψd (p v : ℝ × ℝ) : fderiv ℝ ψ p v = r⁻¹ * fderiv ℝ φ (r⁻¹ • p) v := by
-    simp [(hψ p).fderiv]
+    simp [ψ, fderiv_comp_smul]
   have hψC : ContDiff ℝ 1 ψ := hφ.comp (contDiff_const_smul _)
   have hψc : HasCompactSupport ψ := hφc.comp_homeomorph (Homeomorph.smulOfNeZero _
     (inv_ne_zero hr.ne'))
   set K : ℝ → ℝ → E := fun τ y ↦ fderiv ℝ ψ (τ, y) (1, 0) • u τ y +
     fderiv ℝ ψ (τ, y) (0, 1) • f (u τ y)
   have hpt (t x : ℝ) : r⁻¹ • ((r * t, r * x) : ℝ × ℝ) = (t, x) := by
-    ext <;> simp [← mul_assoc, inv_mul_cancel₀ hr.ne']
+    simpa only [Prod.smul_mk, smul_eq_mul] using inv_smul_smul₀ hr.ne' (t, x)
   have hin (t : ℝ) : ∫ x, (fderiv ℝ φ (t, x) (1, 0) • u (r * t) (r * x) +
       fderiv ℝ φ (t, x) (0, 1) • f (u (r * t) (r * x))) = ∫ y, K (r * t) y := by
     have hK (x : ℝ) : fderiv ℝ φ (t, x) (1, 0) • u (r * t) (r * x) +

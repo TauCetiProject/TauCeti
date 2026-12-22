@@ -60,6 +60,8 @@ for set and probability integrals.
 * `TauCeti.MeasureTheory.eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero`: a function `g` of
   integral zero lies at `L¹` distance at least `‖∫ f‖` from every function `f`, with no
   integrability assumption.
+* `TauCeti.integral_add_of_integral_eq_zero`: adding an integrable function with integral zero does
+  not change a Bochner integral, whether or not the other summand is integrable.
 
 ## Finite averages and weighted double sums
 
@@ -1295,6 +1297,15 @@ theorem aestronglyMeasurable_of_integrableOn_sub_pow_smul {E : Type*} [Seminorme
     (by fun_prop : Continuous fun t : ℝ ↦ (t - y) ^ m).aestronglyMeasurable
     (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : y < t)
         exact pow_ne_zero _ (sub_pos.mpr ht).ne')).mp hf.aestronglyMeasurable
+
+/-- Adding an integrable function with integral zero does not change an integral, whether or not
+the other summand is integrable. -/
+theorem integral_add_of_integral_eq_zero {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {g h : α → E} (hh : Integrable h μ)
+    (h0 : ∫ x, h x ∂μ = 0) : ∫ x, (g x + h x) ∂μ = ∫ x, g x ∂μ := by
+  by_cases hg : Integrable g μ
+  · rw [integral_add hg hh, h0, add_zero]
+  · rw [integral_undef hg, integral_undef (mt (integrable_add_iff_integrable_left' hh).mp hg)]
 
 end TauCeti
 

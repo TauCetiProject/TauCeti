@@ -206,17 +206,6 @@ private theorem integral_stationaryJump_space [CompleteSpace E] (hφ : ContDiff 
   rw [hsplit, hgs.integral_Iic_deriv_eq hgc 0, hgs.integral_Ioi_deriv_eq hgc 0]
   module
 
-/-- In the sheared coordinates the time derivative is the material derivative
-`∂ₜφ + s ∂ₓφ`, and the space derivative is unchanged. -/
-private theorem fderiv_comp_shear (s t x : ℝ) :
-    fderiv ℝ (φ ∘ shear s) (t, x) (1, 0) = fderiv ℝ φ (t, x + s * t) (1, 0) +
-      s * fderiv ℝ φ (t, x + s * t) (0, 1) ∧
-    fderiv ℝ (φ ∘ shear s) (t, x) (0, 1) = fderiv ℝ φ (t, x + s * t) (0, 1) := by
-  simp only [ContinuousLinearEquiv.comp_right_fderiv, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, shear_apply, mul_one, mul_zero, zero_add, add_zero, and_true]
-  rw [show ((1 : ℝ), s) = ((1 : ℝ), (0 : ℝ)) + s • ((0 : ℝ), (1 : ℝ)) by ext <;> simp, map_add,
-    map_smul, smul_eq_mul]
-
 /-- The weak residual of the jump from `l` to `r` with speed `s`, with fluxes `fl` and `fr` on the
 two sides, is the Rankine–Hugoniot defect `(fl - fr) - s • (l - r)` times the integral of the
 test function along the interface. -/
@@ -239,9 +228,15 @@ private theorem integral_jump_eq [CompleteSpace E] (hφ : ContDiff ℝ 1 φ)
     refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
     have hlt : x + s * t < s * t ↔ x < 0 := by constructor <;> intro h <;> linarith
     have h₁ : fderiv ℝ ψ (t, x) (1, 0) = fderiv ℝ φ (t, x + s * t) (1, 0) +
-        s * fderiv ℝ φ (t, x + s * t) (0, 1) := (fderiv_comp_shear s t x).1
+        s * fderiv ℝ φ (t, x + s * t) (0, 1) := by
+      have h := fderiv_comp_skewProd_apply_mk_zero (u := φ)
+        (s • ContinuousLinearMap.id ℝ ℝ) (t, x) 1
+      change fderiv ℝ ψ (t, x) (1, 0) = fderiv ℝ φ (t, x + s * t) (1, 0) +
+        fderiv ℝ φ (t, x + s * t) (0, s * 1) at h
+      rw [mul_one] at h
+      rw [h, show ((0 : ℝ), s) = s • ((0 : ℝ), (1 : ℝ)) by ext <;> simp, map_smul, smul_eq_mul]
     have h₂ : fderiv ℝ ψ (t, x) (0, 1) = fderiv ℝ φ (t, x + s * t) (0, 1) :=
-      (fderiv_comp_shear s t x).2
+      fderiv_comp_skewProd_apply_zero_mk (u := φ) (s • ContinuousLinearMap.id ℝ ℝ) (t, x) 1
     simp only [hlt, h₁, h₂]
     by_cases hx : x < 0 <;> simp only [hx, ite_true, ite_false] <;> module
   simp_rw [htranslate]
