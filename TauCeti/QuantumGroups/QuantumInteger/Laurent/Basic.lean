@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 import Mathlib.Tactic
+import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 /-!
 # Quantum integers as Laurent polynomials
@@ -45,7 +46,8 @@ classical specialization at `v = 1` at the same time.
   `q - q⁻¹ ≠ 0` is the quantum integer `[r]_q`.
 * `TauCeti.laurentEval_one_laurentQuantumInteger`: the value at `v = 1` is `r`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
-* `TauCeti.laurentQuantumInteger_mul`: `[m n]_v = [m]_(v^n) [n]_v`.
+* `Units.laurentEval_laurentQuantumInteger_mul`: the product formula
+  `[m n]_u = [m]_u [n]_{u^m}` at a unit `u` of a ring.
 * `TauCeti.qInt_add_inv_eq_laurentEval`: the value of `[n]_v` at a unit `u` of a commutative ring
   is the quantum integer `TauCeti.qInt` at the loop parameter `u + u⁻¹`.
 * `TauCeti.laurentQuantumInteger_natCast_eq_sum`: the expansion of `[n]_v` in monomials
@@ -129,22 +131,6 @@ theorem sub_inv_mul_laurentEval_laurentQuantumInteger {S : Type*} [Ring S] [Alge
   have h := congrArg (laurentEval (R := ℤ) u) (T_sub_T_neg_mul_laurentQuantumInteger r)
   simpa only [map_mul, map_sub, laurentEval_T, zpow_one, zpow_neg_one] using h
 
-/-- `[m n]_v = [m]_(v^n) [n]_v`. -/
-theorem laurentQuantumInteger_mul (m : ℤ) (n : ℕ) :
-    laurentQuantumInteger (m * n) =
-      laurentEval (genericUnit ℤ ^ n) (laurentQuantumInteger m) * laurentQuantumInteger n := by
-  have h := sub_inv_mul_laurentEval_laurentQuantumInteger (genericUnit ℤ ^ n) m
-  have e (r : ℤ) : (((genericUnit ℤ ^ n) ^ r : (ℤ[T;T⁻¹])ˣ) : ℤ[T;T⁻¹]) = T (r * n) := by
-    rw [← zpow_natCast, ← zpow_mul, mul_comm, genericUnit_zpow_val]
-  have e1 := e 1
-  have e2 := e (-1)
-  rw [zpow_one, one_mul] at e1
-  rw [zpow_neg_one, neg_one_mul] at e2
-  rw [e, e, e1, e2] at h
-  refine mul_left_cancel₀ (T_sub_T_ne_zero (R := ℤ) (m := 1) (n := -1) (by decide)) ?_
-  rw [T_sub_T_neg_mul_laurentQuantumInteger, mul_left_comm, T_sub_T_neg_mul_laurentQuantumInteger,
-    mul_comm (laurentEval _ _), h, neg_mul]
-
 /-- Evaluation at `v^n` in `ℤ[v, v⁻¹]`, followed by evaluation at `u`, is evaluation at `u^n`. -/
 theorem laurentEval_laurentEval_genericUnit_pow {S : Type*} [Ring S] (u : Sˣ) (n : ℕ)
     (p : ℤ[T;T⁻¹]) :
@@ -206,6 +192,26 @@ theorem laurentQuantumInteger_add (a b : ℤ) :
   refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
   simp only [map_add, map_mul, laurentEval_T, laurentEval_laurentQuantumInteger hu,
     Units.val_zpow_eq_zpow_val, quantumInteger_add]
+
+/-- **The product formula for quantum integers**: `[m n]_u = [m]_u [n]_{u^m}` at a unit `u` of a
+ring. -/
+theorem _root_.Units.laurentEval_laurentQuantumInteger_mul {A : Type*} [Ring A] (u : Aˣ)
+    (m n : ℤ) :
+    laurentEval (R := ℤ) u (laurentQuantumInteger (m * n)) =
+      laurentEval (R := ℤ) u (laurentQuantumInteger m) *
+        laurentEval (R := ℤ) (u ^ m) (laurentQuantumInteger n) := by
+  -- In `ℤ[v, v⁻¹]` this is `S_(mn-1) = S_(m-1) · (S_(n-1) ∘ C_m)`, since
+  -- `C_m(v + v⁻¹) = v^m + v^(-m)`.
+  have h : laurentQuantumInteger (m * n) = laurentQuantumInteger m *
+      Polynomial.eval₂ LaurentPolynomial.C (T m + T (-m)) (S ℤ (n - 1)) := by
+    rw [laurentQuantumInteger, laurentQuantumInteger, S_mul_sub_one, Polynomial.eval₂_mul,
+      Polynomial.eval₂_comp, eval₂_C_add_T_neg]
+  rw [h, map_mul]
+  congr 1
+  simp only [laurentQuantumInteger, ← AlgHom.coe_toRingHom, Polynomial.hom_eval₂]
+  congr 1
+  · exact RingHom.ext_int _ _
+  · simp
 
 /-! ### The image of `v` in a field -/
 

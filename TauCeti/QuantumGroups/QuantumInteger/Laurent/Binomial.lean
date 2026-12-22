@@ -341,8 +341,16 @@ theorem laurentQuantumBinomial_mul_left (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
   have h0 : laurentQuantumInteger ((r : ℤ) + 1) ≠ 0 := fun h =>
     laurentQuantumFactorial_ne_zero (r + 1) (by rw [laurentQuantumFactorial_succ, h, mul_zero])
   refine mul_right_cancel₀ h0 ?_
-  have h := laurentQuantumInteger_mul (m + 1 : ℕ) (r + 1)
-  rw [← Nat.cast_mul, hN] at h
+  have hid (p : ℤ[T;T⁻¹]) : laurentEval (R := ℤ) (genericUnit ℤ) p = p :=
+    (DFunLike.congr_fun (laurentEval_unique (genericUnit ℤ) (AlgHom.id ℤ _)
+      (genericUnit_val ℤ).symm) p).symm
+  have h : laurentQuantumInteger ((N + 1 : ℕ) : ℤ) =
+      laurentEval (genericUnit ℤ ^ (r + 1)) (laurentQuantumInteger (m + 1 : ℕ)) *
+        laurentQuantumInteger (r + 1 : ℕ) := by
+    rw [← hN, mul_comm (m + 1), Nat.cast_mul, mul_comm _ (laurentQuantumInteger (r + 1 : ℕ)),
+      ← zpow_natCast (genericUnit ℤ) (r + 1)]
+    exact (hid _).symm.trans (((genericUnit ℤ).laurentEval_laurentQuantumInteger_mul
+      (r + 1 : ℕ) (m + 1 : ℕ)).trans (congrArg (· * _) (hid _)))
   push_cast at h
   rw [Nat.succ_eq_add_one, hN, laurentQuantumBinomial_succ_succ_mul, h, Nat.add_sub_cancel,
     Nat.add_sub_cancel]
