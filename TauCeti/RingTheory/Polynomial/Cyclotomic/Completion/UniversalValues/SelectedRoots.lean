@@ -68,6 +68,7 @@ theorem evalRoot_eq_zero_iff {F K : Type*} [Field F] [Algebra R F] [FaithfulSMul
   obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
     (proj (⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩ : cycloIndex R S) x)
   rw [evalRoot_eq_aeval_of_proj_eq_mk hn ζ hζ dvd_rfl hp.symm, ← hp, AdjoinRoot.mk_eq_zero]
+  have := FaithfulSMul.trans R F K
   exact ⟨(cyclotomic.monic n R).dvd_of_aeval_eq_zero (F := F) (by rwa [map_cyclotomic]) hζ,
     fun ⟨q, hq⟩ ↦ by rw [hq, map_mul, hζ, zero_mul]⟩
 

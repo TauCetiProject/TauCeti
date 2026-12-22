@@ -60,8 +60,9 @@ the same condition as `New.IsKDominant` of the source.
 * `TauCeti.DiscreteSeries.holMinors`, `TauCeti.DiscreteSeries.holMinorsPi`: quotients of
   products of principal minors, with `holMinors_one`, `holMinorsPi_one`, `holMinorsPi_eq_div`,
   `holMinors_diagonal_mul`, and `holMinorsPi_diagTorus_mul`.
-* `TauCeti.DiscreteSeries.IsHolOfWeight.sum`, `TauCeti.DiscreteSeries.IsHolOfWeight.mul`:
-  closure of holomorphic functions of a weight under finite linear combinations and products.
+* `TauCeti.DiscreteSeries.IsHolOfWeight.add`, `TauCeti.DiscreteSeries.IsHolOfWeight.sum`,
+  `TauCeti.DiscreteSeries.IsHolOfWeight.mul`: closure of holomorphic functions of a weight under
+  sums, finite linear combinations and products.
 * `TauCeti.DiscreteSeries.IsHolOfWeight.continuousOn_blockDiagonalSubalgebra`,
   `TauCeti.DiscreteSeries.IsHolOfWeight.continuous`,
   `TauCeti.DiscreteSeries.IsHolOfWeight.apply_mul_diagTorus`: continuity on the `ε'`-block-diagonal
@@ -297,6 +298,17 @@ theorem holMinorsPi_def (ε : n → ℤˣ) (u : Φ → n → ℤ)
     (h : Φ → TauCeti.Fock.unitaryGroup ε) :
     holMinorsPi ε u h = ∏ τ : Φ, holMinors ε (u τ) ((h τ : GL n ℂ) : Matrix n n ℂ) :=
   (rfl)
+
+/-- The sum of two functions holomorphic of weight `u` is holomorphic of weight `u`, for any
+block-diagonal restriction `ε'`. -/
+theorem IsHolOfWeight.add {ε ε' : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    {F G : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ}
+    (hF : IsHolOfWeight ε o u F ε') (hG : IsHolOfWeight ε o u G ε') :
+    IsHolOfWeight ε o u (F + G) ε' := by
+  obtain ⟨F', hF'⟩ := hF
+  obtain ⟨G', hG'⟩ := hG
+  refine ⟨F' + G', fun h b hmem ↦ ⟨(hF' h b hmem).1.add (hG' h b hmem).1, ?_⟩⟩
+  simp only [Pi.add_apply, (hF' h b hmem).2, (hG' h b hmem).2, mul_add]
 
 /-- A finite complex linear combination of functions holomorphic of weight `u` is holomorphic of
 weight `u`, for any block-diagonal restriction `ε'`. -/

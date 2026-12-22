@@ -14,7 +14,9 @@ public import TauCeti.Topology.Order.OrderClosed
 A family tending to one along the cofinite filter in a seminormed group, or to zero in a
 seminormed additive group, is bounded. On a nonempty index type its largest norm is attained,
 including when every term has norm zero. This turns the non-strict ultrametric bound for infinite
-products and sums into two useful sharp statements.
+products and sums into two useful sharp statements. A family on a product `ι × κ` tends
+to one, or to zero, as soon as each row does and all but finitely many rows are bounded by a
+null family (`TauCeti.tendsto_cofinite_one_of_rows'`, `TauCeti.tendsto_cofinite_zero_of_rows`).
 
 For a family `f` with sum `a` in a seminormed ultrametric additive group,
 `HasSum.norm_lt_of_forall_norm_lt` shows that if every term has norm strictly less than a positive
@@ -61,6 +63,25 @@ theorem Filter.Tendsto.exists_norm_eq_ciSup' [Nonempty ι] {f : ι → E}
     (hf : Tendsto f cofinite (𝓝 1)) : ∃ i, ‖f i‖ = ⨆ j, ‖f j‖ := by
   obtain ⟨i, hi⟩ := hf.exists_forall_norm_le'
   exact ⟨i, le_antisymm (le_ciSup hf.norm'.bddAbove_range_of_cofinite i) (ciSup_le hi)⟩
+
+/-- **Joint decay.** A family on `ι × κ` tends to one along the cofinite filter if each row
+`j ↦ F (i, j)` does, and all but finitely many rows `i` are bounded in norm by `u i`, where
+`u` tends to zero along the cofinite filter. -/
+@[to_additive TauCeti.tendsto_cofinite_zero_of_rows /-- **Joint decay.** A family on `ι × κ`
+tends to zero along the cofinite filter if each row `j ↦ F (i, j)` does, and all but finitely
+many rows `i` are bounded in norm by `u i`, where `u` tends to zero along the cofinite filter. -/]
+theorem TauCeti.tendsto_cofinite_one_of_rows' {κ : Type*} {F : ι × κ → E} {u : ι → ℝ}
+    (hu : Tendsto u cofinite (𝓝 0)) (hle : ∀ᶠ i in cofinite, ∀ j, ‖F (i, j)‖ ≤ u i)
+    (hrow : ∀ i, Tendsto (fun j ↦ F (i, j)) cofinite (𝓝 1)) : Tendsto F cofinite (𝓝 1) := by
+  rw [NormedGroup.tendsto_nhds_one]
+  intro ε hε
+  -- Only finitely many rows can carry a term of norm at least `ε`, each only finitely many.
+  have hbig := eventually_cofinite.mp ((hu.eventually (gt_mem_nhds hε)).and hle)
+  have hfin (i : ι) : {j | ¬‖F (i, j)‖ < ε}.Finite :=
+    eventually_cofinite.mp (NormedGroup.tendsto_nhds_one.mp (hrow i) ε hε)
+  exact eventually_cofinite.mpr <| (hbig.biUnion fun i _ ↦ (hfin i).image (Prod.mk i)).subset
+    fun ij hij ↦ Set.mem_biUnion (x := ij.1) (fun h ↦ hij ((h.2 ij.2).trans_lt h.1))
+      ⟨ij.2, hij, rfl⟩
 
 end SeminormedGroup
 
