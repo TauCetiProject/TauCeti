@@ -401,7 +401,7 @@ theorem foldl_child_prune {d : List ℕ → ℕ} {u : List ℕ} (hu : IsAddress 
 
 /-- The subtree at a fixed address is a measurable function of the tree. -/
 @[fun_prop]
-theorem measurable_foldl_child (u : List ℕ) :
+theorem _root_.List.measurable_foldl_child (u : List ℕ) :
     Measurable fun T : LocallyFiniteTree ↦ u.foldl child T := by
   have h : Measurable fun T : LocallyFiniteTree ↦ (u.foldl child T).val := by
     refine measurable_pi_iff.2 fun v ↦ ?_
