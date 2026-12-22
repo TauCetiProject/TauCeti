@@ -341,7 +341,8 @@ theorem coord_apply {e : Trivialization F (π F E)} [e.IsLinear 𝕜]
   exact e.continuousLinearMapAt_apply_of_mem (R := 𝕜) hp _
 
 omit [VectorBundle 𝕜 F E] in
-/-- Reading a frame in a linear trivialization and applying the inverse fibre map gives the original frame. -/
+/-- Reading a frame in a linear trivialization and applying the inverse fibre map gives
+the original frame. -/
 theorem symmL_coord (τ : Trivialization F (π F E)) [τ.IsLinear 𝕜]
     (e : OrthonormalFrameBundle 𝕜 F E V) (he : e.proj ∈ τ.baseSet) (v : V) :
     τ.symmL 𝕜 e.proj (OrthonormalFrameBundle.coord τ e v) = e.frame v := by
