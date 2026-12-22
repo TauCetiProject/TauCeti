@@ -164,7 +164,7 @@ theorem isotypicEval_injective_of_surjective_algebraMap
   rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at hx
   have : v = 0 := by
     refine (injective_iff_map_eq_zero _).mp
-      (finsuppLsum_injective_of_linearIndependent hEnd b.linearIndependent) v ?_
+      (hEnd.finsuppLsum_injective_of_linearIndependent b.linearIndependent) v ?_
     simpa [Finsupp.lsum_apply, Finsupp.sum, map_sum] using hx
   rw [this, map_zero]
 

@@ -21,7 +21,7 @@ injective. Nothing is asked of the dimensions of `S` and `M`, or of the number o
 
 ## Main results
 
-* `TauCeti.finsuppLsum_injective_of_linearIndependent`: the injectivity.
+* `Function.Surjective.finsuppLsum_injective_of_linearIndependent`: the injectivity.
 -/
 
 public section
@@ -30,7 +30,8 @@ namespace TauCeti
 
 /-- If every `A`-endomorphism of the simple module `S` is a scalar, linearly independent maps
 `b i : S →ₗ[A] M` have independent ranges: `∑ i, b i (v i) = 0` only for `v = 0`. -/
-theorem finsuppLsum_injective_of_linearIndependent {ι k A S M : Type*} [Field k] [Ring A]
+theorem _root_.Function.Surjective.finsuppLsum_injective_of_linearIndependent
+    {ι k A S M : Type*} [Field k] [Ring A]
     [Algebra k A] [AddCommGroup S] [Module k S] [Module A S] [IsScalarTower k A S]
     [IsSimpleModule A S] [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
     (hEnd : Function.Surjective (algebraMap k (Module.End A S))) {b : ι → S →ₗ[A] M}
