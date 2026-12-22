@@ -14,8 +14,8 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 Let `U = QuantizedEnvelopingAlgebra D q` with `q ≠ 0`, and let `χ` be the bicharacter of `D`. The
 half algebras of `χ` and `χ⁻¹` are identified by `θᵢ ↦ θᵢ` (`halfEquivInv`), so the half algebra
 `f'` of `χ⁻¹` also maps to the two halves of `U`, by `θᵢ ↦ Eᵢ` and `θᵢ ↦ Fᵢ`. The skew derivatives
-`Lᵢ`, `Rᵢ` of `f'` differ from those of the half algebra of `χ`. In terms of them the commutators
-with the generators are, for `cᵢ = (qᵢ - qᵢ⁻¹)⁻¹`,
+`Lᵢ`, `Rᵢ` of `f'` differ in general from those of the half algebra of `χ`. In terms of them the
+commutators with the generators are, for `cᵢ = (qᵢ - qᵢ⁻¹)⁻¹`,
 
 `Eᵢ x⁻ - x⁻ Eᵢ = cᵢ (Rᵢ(x)⁻ Kᵢ - Kᵢ⁻¹ Lᵢ(x)⁻)`,
 `x⁺ Fᵢ - Fᵢ x⁺ = cᵢ (Kᵢ Lᵢ(x)⁺ - Rᵢ(x)⁺ Kᵢ⁻¹)`.
@@ -105,12 +105,6 @@ theorem negativeHalfInv_mem_gradedPiece {ν : ι →₀ ℕ} {x : H'}
       gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) :=
   negativeHalf_mem_gradedPiece (halfEquivInv_symm_mem_halfGradedPiece _ _ _ hx)
 
-omit [DecidableEq ι] in
-private theorem cartanBraiding_inv_eq (i j : ι) :
-    cartanBraiding D q⁻¹ i j = q ^ (-D.pairing (D.root j) (D.simpleTorus i)) := by
-  rw [cartanBraiding_symm, cartanBraiding_apply, D.pairing_root_simpleTorus, inv_pow, inv_zpow,
-    ← zpow_neg, ← zpow_natCast q, ← zpow_mul, mul_neg]
-
 /-- `Eᵢ x⁻ = x⁻ Eᵢ + (qᵢ - qᵢ⁻¹)⁻¹ (Rᵢ(x)⁻ Kᵢ - Kᵢ⁻¹ Lᵢ(x)⁻)`, with the skew derivatives of the
 inverse braiding. -/
 theorem e_mul_negativeHalfInv (i : ι) (x : H') :
@@ -123,13 +117,11 @@ theorem e_mul_negativeHalfInv (i : ι) (x : H') :
   have := lift_mul_sub_mul_lift (χ := cartanBraiding D q⁻¹) (e := f D q) (k := i)
     (κ := simpleK D q i) (κ' := simpleKInv D q i) (f := e D q i)
     (c := -(q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹)
-    (fun j => by rw [simpleK_def, k_mul_f, cartanBraiding_inv_eq])
-    (fun j => by rw [simpleKInv_def, f_mul_k, cartanBraiding_inv_eq, map_neg])
+    (fun j => by rw [simpleK_mul_f, cartanBraiding_apply, inv_pow, inv_zpow'])
+    (fun j => by rw [f_mul_simpleKInv, cartanBraiding_apply, inv_pow, inv_zpow'])
     (fun j => by
-      split_ifs with hij
-      · subst hij
-        rw [neg_smul, ← neg_eq_iff_eq_neg, neg_sub, e_mul_f_sub_f_mul_e_self]
-      · rw [← neg_eq_zero, neg_sub, e_mul_f_sub_f_mul_e_of_ne _ _ hij]) x
+      simpa only [neg_sub, neg_ite, neg_zero, neg_smul] using
+        congrArg Neg.neg (e_mul_f_sub_f_mul_e D q i j)) x
   simp only [halfRemove_halfMk, halfRemoveRight_halfMk, negativeHalfInv_halfMk]
   rw [neg_smul, sub_eq_iff_eq_add] at this
   rw [this]
@@ -143,19 +135,11 @@ theorem positiveHalfInv_mul_f (i : ι) (x : H') :
         (simpleK D q i * positiveHalfInv D hq (halfRemove _ (cartanBraiding_symm D q⁻¹) i x) -
           positiveHalfInv D hq (halfRemoveRight _ (cartanBraiding_symm D q⁻¹) i x) *
             simpleKInv D q i) := by
-  obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
-  have := lift_mul_sub_mul_lift (χ := cartanBraiding D q⁻¹) (e := e D q) (k := i)
-    (κ := simpleKInv D q i) (κ' := simpleK D q i) (f := f D q i)
-    (c := -(q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹)
-    (fun j => by rw [simpleKInv_def, k_mul_e, cartanBraiding_inv_eq, map_neg])
-    (fun j => by rw [simpleK_def, e_mul_k, cartanBraiding_inv_eq])
-    (fun j => by
-      split_ifs with hij
-      · subst hij
-        rw [e_mul_f_sub_f_mul_e_self, neg_smul, ← smul_neg, neg_sub]
-      · rw [e_mul_f_sub_f_mul_e_of_ne _ _ (Ne.symm hij)]) x
-  simp only [halfRemove_halfMk, halfRemoveRight_halfMk, positiveHalfInv_halfMk]
-  rw [neg_smul, sub_eq_iff_eq_add] at this
-  rw [this, ← smul_neg, neg_sub, add_comm]
+  have h := congrArg (chevalleyInvolution D q) (e_mul_negativeHalfInv hq i x)
+  simp only [negativeHalfInv_apply, simpleK_def, simpleKInv_def, map_add, map_sub, map_mul, map_smul,
+    chevalleyInvolution_e, chevalleyInvolution_k, chevalleyInvolution_negativeHalf, neg_neg] at h
+  simp only [positiveHalfInv_apply, simpleK_def, simpleKInv_def]
+  rw [h, add_assoc, ← smul_add]
+  simp
 
 end TauCeti.QuantizedEnvelopingAlgebra
