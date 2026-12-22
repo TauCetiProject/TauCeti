@@ -24,11 +24,19 @@ the error of linear interpolation.
 For inexact data, the error splits into the exact interpolation remainder and a polynomial
 controlled by the nodal errors and the Lebesgue constant on the reference interval.
 
+If the `#s`-th derivative vanishes on an interval, the error formula says that the function
+is equal to its interpolant there. If moreover the nodes and the values at the nodes are rational,
+it is a polynomial with rational coefficients.
+
 ## Main results
 
 * `TauCeti.exists_sub_eval_interpolate_eq`: the interpolation error for distinct nodes.
 * `ContDiffOn.abs_sub_eval_le_of_nodal_error_le`: a uniform bound on a cell for interpolation
   with inexact nodal values.
+* `ContDiffOn.eq_eval_interpolate_of_iteratedDeriv_eq_zero`: a function whose `#s`-th derivative
+  vanishes on an interval agrees there with its interpolant at any `#s` nodes.
+* `ContDiffOn.exists_forall_eq_eval₂_of_iteratedDeriv_eq_zero`: if in addition the nodes and the
+  values there are rational, the function is a polynomial with rational coefficients.
 * `TauCeti.exists_sub_linear_interpolation_eq`: for distinct `a, b ∈ [l, r]` and `x ∈ [l, r]`,
   `f x - (f b + (f b - f a) / (b - a) * (x - b)) = f'' (ξ) / 2 * ((x - a) * (x - b))` for some
   `ξ ∈ [l, r]`.
@@ -64,6 +72,68 @@ theorem exists_sub_eval_interpolate_eq {ι : Type*} [DecidableEq ι] {s : Finset
   obtain ⟨ξ, hξ, herr⟩ := exists_sub_eval_eq_hermite hv (fun _ ↦ 1) hvab
     (by simpa only [hcard] using hf) (by simpa only [hcard] using hdegree) hfit hx
   exact ⟨ξ, hξ, by simpa only [hcard, pow_one, eval_nodal] using herr⟩
+
+/-- **A vanishing derivative forces a polynomial.** If the `#s`-th derivative of a function `f`,
+`#s` times continuously differentiable on an interval `U` (possibly unbounded), vanishes on
+`U`, then on `U` the function `f` agrees with its Lagrange interpolant at any `#s` distinct nodes
+in `U`. -/
+theorem _root_.ContDiffOn.eq_eval_interpolate_of_iteratedDeriv_eq_zero {ι : Type*} [DecidableEq ι]
+    {s : Finset ι} {v : ι → ℝ} {f : ℝ → ℝ} {U : Set ℝ} [U.OrdConnected]
+    (hf : ContDiffOn ℝ s.card f U) (h0 : ∀ t ∈ U, iteratedDeriv s.card f t = 0)
+    (hv : InjOn v s) (hvU : ∀ i ∈ s, v i ∈ U) {x : ℝ} (hx : x ∈ U) :
+    f x = (interpolate s v (f ∘ v)).eval x := by
+  set S : Finset ℝ := insert x (s.image v)
+  have hS : S.Nonempty := Finset.insert_nonempty _ _
+  have hSU : ∀ y ∈ S, y ∈ U := by
+    simp only [S, Finset.mem_insert, Finset.mem_image]
+    rintro y (rfl | ⟨i, hi, rfl⟩)
+    exacts [hx, hvU i hi]
+  set a := S.min' hS
+  set b := S.max' hS
+  have hmem (y : ℝ) (hy : y ∈ S) : y ∈ Icc a b := ⟨S.min'_le y hy, S.le_max' y hy⟩
+  have hsub : Icc a b ⊆ U := OrdConnected.out ‹_› (hSU _ (S.min'_mem hS)) (hSU _ (S.max'_mem hS))
+  have hvS (i : ι) (hi : i ∈ s) : v i ∈ S := Finset.mem_insert_of_mem (Finset.mem_image_of_mem v hi)
+  have hxS : x ∈ S := Finset.mem_insert_self _ _
+  rcases (S.min'_le_max' hS).eq_or_lt with hab | hab
+  · -- If all the points coincide, `x` is a node, or there are no nodes and `f` vanishes at `x`.
+    rcases s.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+    · simpa using h0 x hx
+    · have hxi : x = v i := by
+        have h1 := hmem x hxS
+        have h2 := hmem _ (hvS i hi)
+        linarith [h1.1, h1.2, h2.1, h2.2]
+      rw [hxi, eval_interpolate_at_node _ hv hi, Function.comp_apply]
+  have huniq := uniqueDiffOn_Icc hab
+  -- The derivative within `[a, b]` vanishes inside, hence at the end points by continuity.
+  have hzero : EqOn (iteratedDerivWithin s.card f (Icc a b)) 0 (Icc a b) := by
+    refine EqOn.of_subset_closure (s := Ioo a b) (fun t ht ↦ ?_)
+      ((hf.mono hsub).continuousOn_iteratedDerivWithin le_rfl huniq) continuousOn_const
+      Ioo_subset_Icc_self (closure_Ioo hab.ne).ge
+    rw [iteratedDerivWithin_eq_iteratedDeriv huniq ((hf.mono hsub).contDiffAt
+      (Icc_mem_nhds ht.1 ht.2)) (Ioo_subset_Icc_self ht), h0 t (hsub (Ioo_subset_Icc_self ht)),
+      Pi.zero_apply]
+  obtain ⟨ξ, hξ, herr⟩ := exists_sub_eval_interpolate_eq (hf.mono hsub) hv
+    (fun i hi ↦ hmem _ (hvS i hi)) (hmem x hxS)
+  rwa [hzero hξ, Pi.zero_apply, zero_div, zero_mul, sub_eq_zero] at herr
+
+/-- **Rational polynomials from rational values.** Suppose the `#s`-th derivative of a function `f`,
+`#s` times continuously differentiable on an interval `U` (possibly unbounded), vanishes on
+`U`, and `f` takes rational values at `#s` distinct rational points of `U`. Then `f` agrees on `U`
+with a polynomial with rational coefficients. -/
+theorem _root_.ContDiffOn.exists_forall_eq_eval₂_of_iteratedDeriv_eq_zero {ι : Type*}
+    {s : Finset ι} {v : ι → ℚ} {f : ℝ → ℝ} {U : Set ℝ} [U.OrdConnected]
+    (hf : ContDiffOn ℝ s.card f U) (h0 : ∀ t ∈ U, iteratedDeriv s.card f t = 0)
+    (hv : InjOn v s) (hvU : ∀ i ∈ s, (v i : ℝ) ∈ U) (hfv : ∀ i ∈ s, ∃ q : ℚ, f (v i) = q) :
+    ∃ P : ℚ[X], ∀ t ∈ U, f t = P.eval₂ (algebraMap ℚ ℝ) t := by
+  classical
+  choose! r hr using hfv
+  refine ⟨interpolate s v r, fun t ht ↦ ?_⟩
+  rw [hf.eq_eval_interpolate_of_iteratedDeriv_eq_zero h0 (v := fun i ↦ (v i : ℝ))
+    (fun i hi j hj h ↦ hv hi hj (Rat.cast_injective h)) hvU ht, ← eval_map]
+  congr 1
+  simp only [interpolate_apply, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C,
+    map_basis, eq_ratCast, Function.comp_apply]
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [hr i hi]
 
 /-- **The error of linear interpolation.** Let `f` be twice continuously differentiable on
 `[l, r]` and let `a ≠ b` and `x` lie in `[l, r]`. The error at `x` of the line through

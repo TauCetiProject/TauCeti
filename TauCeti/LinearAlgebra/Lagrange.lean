@@ -78,7 +78,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   is nonnegative at and above all the nodes.
 * `Lagrange.pow_card_le_abs_eval_nodal`, `Lagrange.abs_eval_nodal_le` and
   `Lagrange.pow_card_sub_one_le_abs_eval_derivative_nodal`: bounds for `p` and `p'` from the
-  distances to the nodes.
+  distances to the nodes. `Lagrange.abs_prod_prod_erase_sub_le` bounds the product of all the
+  differences `v i - v j`, `i ≠ j`, from the distances between the nodes.
 * `Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictAnti` and
   `Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono`: positivity of
   `(-1) ^ i * (derivative (nodal univ x)).eval (x i)` and
@@ -108,6 +109,11 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   errs by exactly the nodal polynomial.
 * `Lagrange.modByMonic_nodal_eq_interpolate`: for `v` injective on `s`, the remainder
   `f %ₘ nodal s v` is the interpolant of `f` at the nodes.
+* `Lagrange.exists_map_eq_prod_prod_erase_sub_mul_eval_interpolate`: the product of all the
+  differences `v i - v j`, `i ≠ j`, clears the denominators of the values of the interpolant of
+  data coming from a commutative ring; for integer data,
+  `Lagrange.one_le_abs_prod_prod_erase_sub_mul_sub_eval_interpolate` deduces that a nonzero
+  interpolation error at an integer, times this product, is at least `1` in absolute value.
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
@@ -434,6 +440,17 @@ theorem abs_eval_nodal_le {D : K} (hc : ∀ i ∈ s, |c - v i| ≤ D) :
   rw [eval_nodal, ← prod_const]
   exact (map_prod (absHom (α := K)) _ _).trans_le (prod_le_prod₀ (fun i _ ↦ abs_nonneg _) hc)
 
+/-- If any two nodes are at distance at most `D`, the product of all the differences `v i - v j`
+over ordered pairs of distinct indices has modulus at most `D ^ (#s * (#s - 1))`. -/
+theorem abs_prod_prod_erase_sub_le [DecidableEq ι] {D : K}
+    (hv : ∀ i ∈ s, ∀ j ∈ s, |v i - v j| ≤ D) :
+    |∏ i ∈ s, ∏ j ∈ s.erase i, (v i - v j)| ≤ D ^ (#s * (#s - 1)) := by
+  rw [pow_mul', ← prod_const (b := D ^ (#s - 1))]
+  refine (map_prod (absHom (α := K)) _ _).trans_le
+    (prod_le_prod₀ (fun i _ ↦ abs_nonneg _) fun i hi ↦ ?_)
+  rw [← eval_nodal, ← card_erase_of_mem hi]
+  exact abs_eval_nodal_le fun j hj ↦ hv i hi j (mem_of_mem_erase hj)
+
 /-- If the other nodes are at distance at least `D ≥ 0` from the node `v i`, the derivative of the
 nodal polynomial has modulus at least `D ^ (#s - 1)` at `v i`. -/
 theorem pow_card_sub_one_le_abs_eval_derivative_nodal {D : K} (hD : 0 ≤ D) {i : ι} (hi : i ∈ s)
@@ -626,6 +643,61 @@ theorem modByMonic_nodal_eq_interpolate (hv : Set.InjOn v s) (f : F[X]) :
   rw [eval_add, eval_mul, eval_nodal_at_node hi, zero_mul, add_zero]
 
 end Interpolate
+
+section ClearDenominators
+
+variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι}
+
+/-- **Clearing the denominators of a Lagrange interpolant.** If the nodes, the values and the
+evaluation point come from a commutative ring `A` along `f : A →+* F`, then so does the value of the
+interpolant multiplied by the product of all the differences of nodes with distinct indices. If two
+nodes agree, that product is `0`. -/
+theorem exists_map_eq_prod_prod_erase_sub_mul_eval_interpolate {A : Type*} [CommRing A]
+    (f : A →+* F) (s : Finset ι) (v r : ι → A) (z : A) :
+    ∃ a : A, f a = (∏ i ∈ s, ∏ j ∈ s.erase i, (f (v i) - f (v j))) *
+      (interpolate s (fun i ↦ f (v i)) fun i ↦ f (r i)).eval (f z) := by
+  by_cases h0 : ∏ i ∈ s, ∏ j ∈ s.erase i, (f (v i) - f (v j)) = 0
+  · exact ⟨0, by rw [h0, zero_mul, map_zero]⟩
+  refine ⟨∑ i ∈ s, r i * (∏ j ∈ s.erase i, (z - v j)) *
+    ∏ k ∈ s.erase i, ∏ j ∈ s.erase k, (v k - v j), ?_⟩
+  rw [interpolate_apply, eval_finsetSum, Finset.mul_sum]
+  simp only [map_sum, map_mul, map_prod, map_sub]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hne := prod_ne_zero_iff.mp h0 i hi
+  rw [eval_mul, eval_C, Lagrange.eval_basis, ← Finset.mul_prod_erase s _ hi,
+    Finset.prod_div_distrib]
+  field_simp
+
+/-- **Interpolation errors at integers are not small.** Let the nodes be distinct integers, with
+integer values, and compare the interpolant at an integer with another integer value. The
+difference, multiplied by the product of all the differences of distinct nodes, is an integer; so
+it is at least `1` in absolute value unless it vanishes. -/
+theorem one_le_abs_prod_prod_erase_sub_mul_sub_eval_interpolate [LinearOrder F]
+    [IsStrictOrderedRing F] {v : ι → ℤ} (hv : Set.InjOn v s) {r : ι → F}
+    (hr : ∀ i ∈ s, ∃ k : ℤ, r i = k) {y : F} (hy : ∃ k : ℤ, y = k) {z : ℤ}
+    (hne : y ≠ (interpolate s (fun i ↦ (v i : F)) r).eval (z : F)) :
+    1 ≤ |(∏ i ∈ s, ∏ j ∈ s.erase i, ((v i : F) - v j)) *
+      (y - (interpolate s (fun i ↦ (v i : F)) r).eval (z : F))| := by
+  choose! k hk using hr
+  obtain ⟨m, rfl⟩ := hy
+  rw [interpolate_eq_of_values_eq_on r (fun i ↦ (k i : F)) hk] at hne ⊢
+  obtain ⟨a, ha⟩ := exists_map_eq_prod_prod_erase_sub_mul_eval_interpolate (Int.castRingHom F)
+    s v k z
+  simp only [eq_intCast] at ha
+  have hprod : (∏ i ∈ s, ∏ j ∈ s.erase i, ((v i : F) - v j)) ≠ 0 :=
+    prod_ne_zero_iff.mpr fun i hi ↦ prod_ne_zero_iff.mpr fun j hj ↦ sub_ne_zero.mpr fun h ↦
+      ne_of_mem_erase hj (hv (mem_of_mem_erase hj) hi (Int.cast_injective h.symm))
+  have hint : (∏ i ∈ s, ∏ j ∈ s.erase i, ((v i : F) - v j)) *
+      ((m : F) - (interpolate s (fun i ↦ (v i : F)) fun i ↦ (k i : F)).eval (z : F)) =
+        ((∏ i ∈ s, ∏ j ∈ s.erase i, (v i - v j)) * m - a : ℤ) := by
+    rw [mul_sub, ← ha]
+    push_cast
+    ring
+  have h0 := mul_ne_zero hprod (sub_ne_zero.mpr hne)
+  rw [hint] at h0 ⊢
+  exact_mod_cast Int.one_le_abs (by exact_mod_cast h0)
+
+end ClearDenominators
 
 section Aeval
 

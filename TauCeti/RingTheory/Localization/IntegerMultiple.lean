@@ -38,6 +38,9 @@ of polynomials, over the localization.
 * `TauCeti.IsLocalization.exists_polynomial_map_eq_smul`: some element of the submonoid multiplies
   every member of a finite family of polynomials over the localization into the image of the
   polynomials over the base ring.
+* `TauCeti.IsLocalization.exists_bivariate_map_eq_smul`: some element of the submonoid multiplies
+  a bivariate polynomial over the localization into the image of the bivariate polynomials over the
+  base ring.
 -/
 
 public section
@@ -119,6 +122,20 @@ lemma exists_polynomial_map_eq_smul (M : Submonoid A) [IsLocalization M S] {κ :
   refine ⟨⟨b, hb⟩, fun k ↦ ?_⟩
   obtain ⟨q', hq'⟩ := hq k
   exact ⟨q', by simpa [Algebra.smul_def, smul_eq_C_mul] using hq'⟩
+
+open Polynomial in
+/-- **Clearing the denominators of a bivariate polynomial.** Some element of `M` multiplies a
+bivariate polynomial over the localization `S` into the image of the bivariate polynomials
+over `A`. -/
+lemma exists_bivariate_map_eq_smul (M : Submonoid A) [IsLocalization M S] (P : S[X][X]) :
+    ∃ (b : M) (Q : A[X][X]), Q.map (mapRingHom (algebraMap A S)) = (b : A) • P := by
+  obtain ⟨b, hb⟩ := exists_polynomial_map_eq_smul M fun k : Fin (P.natDegree + 1) ↦ P.coeff k
+  choose q hq using hb
+  refine ⟨b, ∑ k : Fin (P.natDegree + 1), monomial k (q k), ?_⟩
+  conv_rhs => rw [P.as_sum_range, Finset.sum_range, Finset.smul_sum]
+  rw [Polynomial.map_sum]
+  exact Finset.sum_congr rfl fun k _ ↦ by
+    rw [map_monomial, coe_mapRingHom, hq, smul_monomial]
 
 end
 

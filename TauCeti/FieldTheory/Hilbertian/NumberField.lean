@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.Hilbertian.Basic
+import Mathlib.Algebra.Polynomial.Bivariate
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.IntegralNormalization
 import Mathlib.RingTheory.Polynomial.RationalRoot
+import TauCeti.Analysis.Polynomial.CauchyBound
 import TauCeti.Analysis.Polynomial.Puiseux.AtTop
 import TauCeti.FieldTheory.Hilbertian.RootFree
+import TauCeti.RingTheory.Localization.IntegerMultiple
+import TauCeti.RingTheory.Polynomial.Monic.Normalization
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.ScaleRoots
 
@@ -21,7 +26,9 @@ import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 This file proves Hilbert's irreducibility theorem over number fields:
 `TauCeti.isHilbertian_rat` shows that `ℚ` is Hilbertian, and `TauCeti.isHilbertian_of_numberField`
-transfers this to every number field through `TauCeti.IsHilbertian.of_finite_extension`.
+transfers this to every number field through `TauCeti.IsHilbertian.of_finite_extension`. The
+quantitative form behind it, `Irreducible.exists_eventually_card_le_of_eval_specialize_eq_zero`,
+bounds the number of integers `t` in a short window at which `p(t, Y)` has a rational root.
 
 ## Proof
 
@@ -31,15 +38,14 @@ revêtements de la droite*, Theorem 5.2.9) and Serre (*Lectures on the Mordell-W
 for finitely many irreducible separable `p ∈ ℚ(T)[Y]` of degree at least two, a parameter outside
 any finite set at which no specialization `p(t, Y)` has a rational root.
 
-* Clearing denominators turns `p` into a monic model `Q ∈ ℚ[T][Y]` whose coefficients are
-  integer valued at integers, with nonzero discriminant and no root in `ℚ[T]`; at all but finitely
-  many integers `t`, a rational root of `p(t, Y)` yields a root of `Q(t, Y)`, which is then an
-  integer.
-* By `TauCeti.exists_map_evalRingHom_eq_prod_X_sub_C_atTop`, for large real `t` the roots of
-  `Q(t, Y)` are Puiseux branches `t ^ D u_i(t ^ (-1 / N))`. No branch agrees with a polynomial in
-  `t`, since `Q` has no root in `ℚ[T]`, so by `TauCeti.eventually_card_le_of_branch` each branch
-  takes integer values at boundedly many integers in every window `[x, x + x ^ β]` with `x`
-  large.
+* Clearing denominators turns `p` into a monic model `Q` with coefficients in `ℤ[T]`, with nonzero
+  discriminant and no root in `ℚ[T]`; at all but finitely many integers `t`, a rational root of
+  `p(t, Y)` yields a rational root of `Q(t, Y)`, which is then an integer.
+* By `Polynomial.Monic.exists_map_evalRingHom_eq_prod_X_sub_C_atTop`, for large real `t` the roots
+  of `Q(t, Y)` are Puiseux branches `t ^ D u_i(t ^ (-1 / N))`. Since `Q` has no root in `ℚ[T]`, no
+  branch agrees for all large `t` with a polynomial with rational coefficients. So by
+  `AnalyticAt.eventually_card_le_of_branch` each branch takes integer values at boundedly many
+  integers in every window `[x, x + x ^ β]` with `x` large.
 * Hence the integers at which some `p(t, Y)` has a rational root meet every such window in a
   bounded number of points, while the window contains arbitrarily many integers.
 -/
@@ -54,131 +60,87 @@ open RationalSpecialization
 
 namespace HilbertianRat
 
-/-- A polynomial over `ℚ` becomes integer valued on `ℤ` after multiplication by a nonzero
-integer. -/
-private theorem exists_ne_zero_forall_mul_eval_eq_intCast (f : ℚ[X]) :
-    ∃ d : ℤ, d ≠ 0 ∧ ∀ t : ℤ, ∃ m : ℤ, (d : ℚ) * f.eval (t : ℚ) = m := by
-  obtain ⟨b, hb, hg⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors ℤ) f
-  refine ⟨b, nonZeroDivisors.ne_zero hb, fun t ↦
-    ⟨(IsLocalization.integerNormalization (nonZeroDivisors ℤ) f).eval t, ?_⟩⟩
-  have h := congrArg (eval (t : ℚ)) hg
-  rw [eval_intCast_map, eval_smul, zsmul_eq_mul] at h
-  simpa using h.symm
-
-/-- A polynomial over `ℚ[T]` becomes integer valued in its coefficients, at integer parameters,
-after multiplication by a nonzero integer. -/
-private theorem exists_ne_zero_forall_mul_eval_coeff_eq_intCast (P : ℚ[X][X]) :
-    ∃ e : ℤ, e ≠ 0 ∧ ∀ (k : ℕ) (t : ℤ), ∃ m : ℤ, (e : ℚ) * (P.coeff k).eval (t : ℚ) = m := by
-  classical
-  choose d hd0 hd using fun k ↦ exists_ne_zero_forall_mul_eval_eq_intCast (P.coeff k)
-  refine ⟨∏ k ∈ Finset.range (P.natDegree + 1), d k,
-    Finset.prod_ne_zero_iff.mpr fun k _ ↦ hd0 k, fun k t ↦ ?_⟩
-  by_cases hk : k ∈ Finset.range (P.natDegree + 1)
-  · obtain ⟨m, hm⟩ := hd k t
-    refine ⟨(∏ j ∈ (Finset.range (P.natDegree + 1)).erase k, d j) * m, ?_⟩
-    rw [← Finset.prod_erase_mul _ _ hk, Int.cast_mul, Int.cast_mul, mul_assoc, hm]
-  · rw [coeff_eq_zero_of_natDegree_lt (by simpa [Nat.lt_succ_iff] using hk)]
-    exact ⟨0, by simp⟩
-
-/-- **An integral model.** Every `p ∈ ℚ(T)[Y]` is a nonzero multiple `c p` of the image of some
-`p₂ ∈ ℚ[T][Y]` whose coefficients take integer values at integer parameters. At every parameter
-where the coefficients of `p` are regular, a root of `p(t, Y)` is a root of `p₂(t, Y)`. -/
+/-- **An integral model.** Every `p ∈ ℚ(T)[Y]` is, up to a nonzero factor `c`, the image of some
+`q ∈ ℤ[T][Y]`. At every parameter where the coefficients of `p` are regular, a root of `p(t, Y)`
+is a root of `q(t, Y)`. -/
 private theorem exists_map_eq_C_mul (p : (RatFunc ℚ)[X]) :
-    ∃ (p₂ : ℚ[X][X]) (c : RatFunc ℚ), c ≠ 0 ∧ p₂.map (algebraMap ℚ[X] (RatFunc ℚ)) = C c * p ∧
-      (∀ (k : ℕ) (t : ℤ), ∃ m : ℤ, (p₂.coeff k).eval (t : ℚ) = m) ∧
+    ∃ (q : ℤ[X][X]) (c : RatFunc ℚ), c ≠ 0 ∧
+      (q.map (mapRingHom (algebraMap ℤ ℚ))).map (algebraMap ℚ[X] (RatFunc ℚ)) = C c * p ∧
       ∀ t : ℚ, (∀ n, (p.coeff n).denom.eval t ≠ 0) → ∀ y : ℚ, (specialize t p).eval y = 0 →
-        (p₂.map (evalRingHom t)).eval y = 0 := by
+        (q.map (mapRingHom (algebraMap ℤ ℚ))).evalEval t y = 0 := by
   have hφ : Function.Injective (algebraMap ℚ[X] (RatFunc ℚ)) := IsFractionRing.injective _ _
   -- Clear the denominators of the coefficients in `ℚ[T]`, then in `ℤ`.
   obtain ⟨b, hb, hp₁⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors ℚ[X]) p
   set p₁ := IsLocalization.integerNormalization (nonZeroDivisors ℚ[X]) p
   rw [← algebraMap_smul (RatFunc ℚ) b p, smul_eq_C_mul] at hp₁
-  obtain ⟨e, he0, he⟩ := exists_ne_zero_forall_mul_eval_coeff_eq_intCast p₁
-  refine ⟨C (C (e : ℚ)) * p₁,
-    algebraMap ℚ[X] (RatFunc ℚ) (C (e : ℚ)) * algebraMap ℚ[X] (RatFunc ℚ) b,
-    mul_ne_zero ((map_ne_zero_iff _ hφ).mpr (C_ne_zero.mpr (by exact_mod_cast he0)))
-      ((map_ne_zero_iff _ hφ).mpr (nonZeroDivisors.ne_zero hb)), ?_, fun k t ↦ ?_,
-    fun t ht y hy ↦ ?_⟩
-  · rw [Polynomial.map_mul, map_C, hp₁, ← mul_assoc, ← C_mul]
-  · rw [coeff_C_mul, eval_mul, eval_C]
-    exact he k t
+  obtain ⟨e, q, hq⟩ := IsLocalization.exists_bivariate_map_eq_smul (nonZeroDivisors ℤ) p₁
+  have he0 : ((e : ℤ) : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (nonZeroDivisors.coe_ne_zero e)
+  have hq' : q.map (mapRingHom (algebraMap ℤ ℚ)) = C (C ((e : ℤ) : ℚ)) * p₁ := by
+    rw [hq, ← Int.cast_smul_eq_zsmul ℚ, ← algebraMap_smul ℚ[X], algebraMap_eq, smul_eq_C_mul]
+  refine ⟨q, algebraMap ℚ[X] (RatFunc ℚ) (C ((e : ℤ) : ℚ)) * algebraMap ℚ[X] (RatFunc ℚ) b,
+    mul_ne_zero ((map_ne_zero_iff _ hφ).mpr (C_ne_zero.mpr he0))
+      ((map_ne_zero_iff _ hφ).mpr (nonZeroDivisors.ne_zero hb)), ?_, fun t ht y hy ↦ ?_⟩
+  · rw [hq', Polynomial.map_mul, map_C, hp₁, ← mul_assoc, ← C_mul]
   · have hCreg (n : ℕ) :
         ((C (algebraMap ℚ[X] (RatFunc ℚ) b)).coeff n).denom.eval t ≠ 0 := by
       rw [coeff_C]
       split_ifs <;> simp [RatFunc.denom_algebraMap]
-    rw [Polynomial.map_mul, ← specialize_map_algebraMap t p₁, hp₁, specialize_mul hCreg ht, map_C,
-      eval_mul, eval_mul, hy, mul_zero, mul_zero]
+    rw [hq', evalEval_mul, ← map_evalRingHom_eval t y p₁, ← specialize_map_algebraMap t p₁, hp₁,
+      specialize_mul hCreg ht, eval_mul, hy, mul_zero, mul_zero]
 
-/-- Over a field, the integral normalization of a nonzero multiple of an irreducible polynomial
-of degree at least two has no root. -/
-private theorem eval_integralNormalization_C_mul_ne_zero {K : Type*} [Field K] {p : K[X]}
-    (hirr : Irreducible p) (hdeg : 2 ≤ p.natDegree) {c : K} (hc : c ≠ 0) (z : K) :
-    (integralNormalization (C c * p)).eval z ≠ 0 := by
-  intro h
-  have hr0 : (C c * p).leadingCoeff ≠ 0 :=
-    leadingCoeff_ne_zero.mpr (mul_ne_zero (C_ne_zero.mpr hc) hirr.ne_zero)
-  have h2 := integralNormalization_eval₂_leadingCoeff_mul (p := C c * p)
-    (by rw [natDegree_C_mul hc]; omega) (RingHom.id _) (z / (C c * p).leadingCoeff)
-  rw [RingHom.id_apply, mul_div_cancel₀ _ hr0, eval₂_id, eval₂_id, h, eq_comm,
-    mul_eq_zero, or_iff_right (pow_ne_zero _ hr0), eval_mul, eval_C,
-    mul_eq_zero, or_iff_right hc] at h2
-  have h1 := degree_eq_one_of_irreducible_of_root hirr h2
-  rw [degree_eq_natDegree hirr.ne_zero] at h1
-  norm_cast at h1
-  omega
-
-/-- **A monic integral model.** An irreducible separable `p ∈ ℚ(T)[Y]` of degree at least two
-has a monic model `Q ∈ ℚ[T][Y]` with nonzero discriminant and no root in `ℚ[T]`, whose
-coefficients take integer values at integer parameters, and such that, at every parameter where
-the coefficients of `p` are regular, a rational root of `p(t, Y)` gives a rational root of
-`Q(t, Y)`. The model is the integral normalization of the model of `exists_map_eq_C_mul`. -/
+/-- **A monic integral model.** An irreducible `p ∈ ℚ(T)[Y]` of degree at least two has a monic
+model `Q ∈ ℚ[T][Y]` with nonzero discriminant and no root in `ℚ[T]`, such that, at every integer
+`t` where the coefficients of `p` are regular, if `p(t, Y)` has a rational root then `Q(t, Y)` has
+an integer root. The model is the integral normalization of the model over `ℤ[T]` of
+`exists_map_eq_C_mul`. -/
 private theorem exists_monic_model {p : (RatFunc ℚ)[X]} (hirr : Irreducible p)
-    (hsep : p.Separable) (hdeg : 2 ≤ p.natDegree) :
+    (hdeg : 2 ≤ p.natDegree) :
     ∃ Q : ℚ[X][X], Q.Monic ∧ Q.discr ≠ 0 ∧ (∀ P : ℚ[X], Q.eval P ≠ 0) ∧
-      (∀ (k : ℕ) (t : ℤ), ∃ m : ℤ, (Q.coeff k).eval (t : ℚ) = m) ∧
-      ∀ t : ℚ, (∀ n, (p.coeff n).denom.eval t ≠ 0) → ∀ y : ℚ, (specialize t p).eval y = 0 →
-        ∃ z : ℚ, (Q.map (evalRingHom t)).eval z = 0 := by
+      ∀ t : ℤ, (∀ n, (p.coeff n).denom.eval (t : ℚ) ≠ 0) →
+        ∀ y : ℚ, (specialize (t : ℚ) p).eval y = 0 → ∃ m : ℤ, Q.evalEval (t : ℚ) (m : ℚ) = 0 := by
+  obtain ⟨q, c, hc, hq, hroot⟩ := exists_map_eq_C_mul p
+  have hι : Function.Injective (mapRingHom (algebraMap ℤ ℚ)) :=
+    map_injective _ (algebraMap ℤ ℚ).injective_int
   have hφ : Function.Injective (algebraMap ℚ[X] (RatFunc ℚ)) := IsFractionRing.injective _ _
-  obtain ⟨p₂, c, hc, hp₂, hint₂, hroot₂⟩ := exists_map_eq_C_mul p
-  have hr0 : (C c * p).leadingCoeff ≠ 0 :=
-    leadingCoeff_ne_zero.mpr (mul_ne_zero (C_ne_zero.mpr hc) hirr.ne_zero)
-  have hdeg₂ : p₂.natDegree = p.natDegree := by
-    rw [← natDegree_map_eq_of_injective hφ, hp₂, natDegree_C_mul hc]
-  have hp₂0 : p₂ ≠ 0 := fun h ↦ by
-    rw [h, natDegree_zero] at hdeg₂
+  -- The multiple `c p` is still irreducible, of the same degree.
+  have hirr' : Irreducible (C c * p) := (irreducible_isUnit_mul (isUnit_C.mpr hc.isUnit)).mpr hirr
+  have hdegq : q.natDegree = p.natDegree := by
+    rw [← natDegree_map_eq_of_injective hι, ← natDegree_map_eq_of_injective hφ, hq,
+      natDegree_C_mul hc]
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    rw [natDegree_zero] at hdegq
     omega
-  have hQ : (integralNormalization p₂).map (algebraMap ℚ[X] (RatFunc ℚ)) =
-      integralNormalization (C c * p) := by
-    rw [← hp₂, integralNormalization_map _ _
-      ((map_ne_zero_iff _ hφ).mpr (leadingCoeff_ne_zero.mpr hp₂0))]
-  have hQmonic := monic_integralNormalization hp₂0
-  refine ⟨integralNormalization p₂, hQmonic, ?_, fun P hP ↦ ?_, fun k t ↦ ?_,
-    fun t ht y hy ↦ ⟨p₂.leadingCoeff.eval t * y, ?_⟩⟩
+  have hlc : mapRingHom (algebraMap ℤ ℚ) q.leadingCoeff ≠ 0 :=
+    (map_ne_zero_iff _ hι).mpr (leadingCoeff_ne_zero.mpr hq0)
+  have hQ : ((integralNormalization q).map (mapRingHom (algebraMap ℤ ℚ))).map
+      (algebraMap ℚ[X] (RatFunc ℚ)) = integralNormalization (C c * p) := by
+    rw [← integralNormalization_map _ _ hlc, ← hq, ← integralNormalization_map (algebraMap _ _)]
+    rwa [leadingCoeff_map_of_leadingCoeff_ne_zero _ hlc, map_ne_zero_iff _ hφ]
+  have hmonic := monic_integralNormalization hq0
+  refine ⟨_, hmonic.map (mapRingHom (algebraMap ℤ ℚ)), ?_, fun P hP ↦ ?_, fun t ht y hy ↦ ?_⟩
   · -- Separability over `ℚ(T)` survives the integral normalization.
-    rw [hQmonic.discr_ne_zero_iff_separable_map (RatFunc ℚ), hQ]
+    rw [(hmonic.map _).discr_ne_zero_iff_separable_map (RatFunc ℚ), hQ]
     have h : (integralNormalization (C c * p) * C (C c * p).leadingCoeff).Separable := by
       rw [integralNormalization_mul_C_leadingCoeff]
-      exact (Separable.unit_mul (isUnit_C.mpr hc.isUnit) hsep).scaleRoots hr0.isUnit
+      exact hirr'.separable.scaleRoots (leadingCoeff_ne_zero.mpr hirr'.ne_zero).isUnit
     exact h.of_mul_left
-  · -- A root `P` of `Q` in `ℚ[T]` would give a root of `p` in `ℚ(T)`.
+  · -- A root `P` of `Q` in `ℚ[T]` would give a root of the normalization of `c p` in `ℚ(T)`.
     have h := congrArg (algebraMap ℚ[X] (RatFunc ℚ)) hP
     rw [map_zero, ← eval₂_hom, ← eval_map, hQ] at h
-    exact eval_integralNormalization_C_mul_ne_zero hirr hdeg hc _ h
-  · -- The coefficients stay integer valued.
-    rw [integralNormalization_coeff]
-    split_ifs
-    · exact ⟨1, by simp⟩
-    · obtain ⟨m₁, hm₁⟩ := hint₂ k t
-      obtain ⟨m₂, hm₂⟩ := hint₂ p₂.natDegree t
-      exact ⟨m₁ * m₂ ^ (p₂.natDegree - 1 - k), by
-        rw [eval_mul, eval_pow, hm₁, leadingCoeff, hm₂]
-        push_cast
-        rfl⟩
-  · -- Transfer the root through the integral normalization.
-    have h2 := integralNormalization_eval₂_leadingCoeff_mul (by omega) (evalRingHom t) y
-      (p := p₂)
-    rw [coe_evalRingHom] at h2
-    rw [eval_map, h2, ← eval_map, hroot₂ t ht y hy, mul_zero]
+    exact hirr'.eval_integralNormalization_ne_zero (by rw [natDegree_C_mul hc]; omega) _ h
+  · -- The root transfers to a rational root of the monic polynomial `Q(t, Y)` over `ℤ`.
+    have hcomp : (evalRingHom (t : ℚ)).comp (mapRingHom (algebraMap ℤ ℚ)) =
+        (algebraMap ℤ ℚ).comp (evalRingHom t) := by ext <;> simp
+    have h := hroot t ht y hy
+    rw [← map_evalRingHom_eval, eval_map, eval₂_map, hcomp] at h
+    have h2 := integralNormalization_eval₂_leadingCoeff_mul (p := q) (by omega)
+      ((algebraMap ℤ ℚ).comp (evalRingHom t)) y
+    rw [h, mul_zero, ← eval₂_map, ← aeval_def] at h2
+    obtain ⟨m, hm⟩ := isInteger_of_is_root_of_monic (hmonic.map _) h2
+    refine ⟨m, ?_⟩
+    rw [← map_evalRingHom_eval, eval_map, eval₂_map, hcomp, ← eval₂_map, ← aeval_def,
+      ← eq_intCast (algebraMap ℤ ℚ) m, hm, h2]
 
 /-! ### Sets of integers that are sparse in short windows -/
 
@@ -252,42 +214,17 @@ private theorem SparseInWindows.exists_notMem {B : Set ℤ} (h : SparseInWindows
 
 /-! ### Integer specializations with a rational root -/
 
-/-- Over `ℚ`, the specialization of a polynomial over `ℚ[T]` along `ℚ → ℂ` commutes with
-evaluation at rational parameters. -/
-private theorem map_map_evalRingHom_ratCast (Q : ℚ[X][X]) (q : ℚ) :
-    (Q.map (mapRingHom (algebraMap ℚ ℂ))).map (evalRingHom (q : ℂ)) =
-      (Q.map (evalRingHom q)).map (algebraMap ℚ ℂ) := by
-  rw [Polynomial.map_map, Polynomial.map_map]
-  congr 1
-  ext <;> simp
-
-/-- A monic polynomial over `ℚ[T]` whose discriminant is nonzero is separable at all complex
-parameters of large absolute value. -/
-private theorem exists_forall_separable_map_evalRingHom {Q : ℚ[X][X]} (hQ : Q.Monic)
-    (hdisc : Q.discr ≠ 0) : ∃ R : ℝ, ∀ t : ℂ, R < ‖t‖ →
-      ((Q.map (mapRingHom (algebraMap ℚ ℂ))).map (evalRingHom t)).Separable := by
-  set Δ : ℂ[X] := Q.discr.map (algebraMap ℚ ℂ)
-  have hΔ : Δ ≠ 0 := (Polynomial.map_ne_zero_iff (algebraMap ℚ ℂ).injective).mpr hdisc
-  refine ⟨∑ z ∈ Δ.roots.toFinset, ‖z‖, fun t ht ↦ ?_⟩
-  rw [Polynomial.map_map, separable_map_iff_map_discr_ne_zero _ _ (by simp [hQ.leadingCoeff])]
-  intro h0
-  have hmem : t ∈ Δ.roots.toFinset := by
-    rw [Multiset.mem_toFinset, mem_roots hΔ, IsRoot.def]
-    simpa [Δ] using h0
-  exact (ht.trans_le (Finset.single_le_sum (fun z _ ↦ norm_nonneg z) hmem)).false
-
-/-- A rational root of a monic polynomial over `ℚ[T]` with integer-valued coefficients,
-specialized at an integer, is an integer. -/
-private theorem exists_intCast_eq_of_eval_map_evalRingHom_eq_zero {Q : ℚ[X][X]} (hQ : Q.Monic)
-    (hint : ∀ (k : ℕ) (t : ℤ), ∃ m : ℤ, (Q.coeff k).eval (t : ℚ) = m) {t : ℤ} {z : ℚ}
-    (hz : (Q.map (evalRingHom (t : ℚ))).eval z = 0) : ∃ m : ℤ, (m : ℚ) = z := by
-  obtain ⟨q, hq, -, hqm⟩ := lifts_and_degree_eq_and_monic (f := algebraMap ℤ ℚ)
-    ((lifts_iff_coeff_lifts _).mpr fun k ↦ by
-      obtain ⟨m, hm⟩ := hint k t
-      exact ⟨m, by rw [coeff_map, coe_evalRingHom, hm]; simp⟩) (hQ.map _)
-  obtain ⟨m, hm⟩ := isInteger_of_is_root_of_monic hqm (r := z)
-    (by rw [aeval_def, ← eval_map, hq, hz])
-  exact ⟨m, by simpa using hm⟩
+/-- If `Q(t, Y)`, read over `ℂ`, is the product of the linear factors `Y - r i`, then the rational
+roots of `Q(t, Y)` are the rational numbers among the `r i`. -/
+private theorem evalEval_eq_zero_iff_exists_eq {Q : ℚ[X][X]} {n : ℕ} {r : Fin n → ℂ} {z : ℂ}
+    (hfac : (Q.map (mapRingHom (algebraMap ℚ ℂ))).map (evalRingHom z) = ∏ i, (X - C (r i)))
+    {t : ℚ} (hz : z = t) (y : ℚ) : Q.evalEval t y = 0 ↔ ∃ i, r i = y := by
+  have h := congrArg (eval (algebraMap ℚ ℂ y)) hfac
+  rw [map_evalRingHom_eval, hz, ← eq_ratCast (algebraMap ℚ ℂ) t, map_mapRingHom_evalEval,
+    eval_prod] at h
+  rw [← map_eq_zero (algebraMap ℚ ℂ), h, Finset.prod_eq_zero_iff]
+  simp only [Finset.mem_univ, true_and, eval_sub, eval_X, eval_C, eq_ratCast, sub_eq_zero]
+  exact exists_congr fun i ↦ eq_comm
 
 /-- If `Q` has no root in `ℚ[T]`, then none of its Puiseux branches at infinity agrees with a
 polynomial in `ℚ[T]` on a half-line: otherwise that polynomial would be a root of `Q` at
@@ -304,28 +241,26 @@ private theorem exists_branch_ne_eval₂ {Q : ℚ[X][X]} (hQ : ∀ P : ℚ[X], Q
     Nat.cast_injective.injOn).mono ?_)
   rintro _ ⟨k, hk, rfl⟩
   have hkT : max T T' < k := (Nat.le_ceil _).trans_lt (by exact_mod_cast hk)
-  have h := congrArg (eval (((P.eval (k : ℚ) : ℚ) : ℂ)))
-    (hfac k ((le_max_left _ _).trans_lt hkT))
-  rw [eval_prod, Finset.prod_eq_zero (Finset.mem_univ i) (by
-    rw [eval_sub, eval_X, eval_C, hc k ((le_max_right _ _).trans_lt hkT), sub_eq_zero,
-      show (k : ℝ) = algebraMap ℚ ℝ (k : ℚ) by simp, eval₂_hom]
-    simp)] at h
-  rw [show ((k : ℝ) : ℂ) = ((k : ℚ) : ℂ) by simp, map_map_evalRingHom_ratCast, eval_map,
-    show (((P.eval (k : ℚ) : ℚ) : ℂ)) = algebraMap ℚ ℂ (P.eval (k : ℚ)) from rfl, eval₂_hom,
-    map_eq_zero, eval_map] at h
-  change eval (k : ℚ) (eval₂ (RingHom.id _) P Q) = 0
-  rwa [← coe_evalRingHom, hom_eval₂, RingHom.comp_id]
+  have hPk : P.eval₂ (algebraMap ℚ ℝ) k = ((P.eval (k : ℚ) : ℚ) : ℝ) := by
+    rw [← map_natCast (algebraMap ℚ ℝ) k, eval₂_hom, eq_ratCast]
+  have h := (evalEval_eq_zero_iff_exists_eq (hfac k ((le_max_left _ _).trans_lt hkT)) (t := k)
+    (by simp) (P.eval (k : ℚ))).mpr
+      ⟨i, by rw [hc k ((le_max_right _ _).trans_lt hkT), hPk, Complex.ofReal_ratCast]⟩
+  rwa [← map_evalRingHom_eval, eval_map, ← coe_evalRingHom, eval₂_hom] at h
 
-/-- **Integers where `p(t, Y)` has a rational root are sparse in short windows.** Up to finitely
-many exceptions and a bounded set, such an integer `t` makes some Puiseux branch at infinity of
-the monic model of `p` take an integer value at `t`. -/
+/-- The integers `t` at which `p(t, Y)` has a rational root are sparse in short windows. For `t`
+large, outside the finite set where a coefficient of `p` has a pole, some Puiseux branch at infinity
+of the monic model of `p` takes an integer value at `t`. -/
 private theorem sparseInWindows_setOf_exists_eval_specialize_eq_zero {p : (RatFunc ℚ)[X]}
-    (hirr : Irreducible p) (hsep : p.Separable) (hdeg : 2 ≤ p.natDegree) :
+    (hirr : Irreducible p) (hdeg : 2 ≤ p.natDegree) :
     SparseInWindows {t : ℤ | ∃ y : ℚ, (specialize (t : ℚ) p).eval y = 0} := by
-  obtain ⟨Q, hQm, hdisc, hQroot, hint, htrans⟩ := exists_monic_model hirr hsep hdeg
-  obtain ⟨R, hsepc⟩ := exists_forall_separable_map_evalRingHom hQm hdisc
-  obtain ⟨N, D, T, u, -, hu, hfac⟩ := exists_map_evalRingHom_eq_prod_X_sub_C_atTop
-    (hQm.map (mapRingHom (algebraMap ℚ ℂ))) hsepc
+  obtain ⟨Q, hQm, hdisc, hQroot, hint⟩ := exists_monic_model hirr hdeg
+  have hQc := hQm.map (mapRingHom (algebraMap ℚ ℂ))
+  have hdiscc : (Q.map (mapRingHom (algebraMap ℚ ℂ))).discr ≠ 0 := by
+    rw [hQm.discr_map]
+    exact (Polynomial.map_ne_zero_iff (algebraMap ℚ ℂ).injective).mpr hdisc
+  obtain ⟨N, D, T, u, -, hu, hfac⟩ := hQc.exists_map_evalRingHom_eq_prod_X_sub_C_atTop
+    fun t ht ↦ hQc.separable_map_evalRingHom_of_cauchyBound_le_norm hdiscc ht.le
   have hE : {t : ℤ | ∃ n, (p.coeff n).denom.eval (t : ℚ) = 0}.Finite :=
     ((finite_setOf_exists_eval_denom_coeff_eq_zero_or_natDegree_ne p).preimage
       Int.cast_injective.injOn).subset fun t ht ↦ Or.inl ht
@@ -333,7 +268,7 @@ private theorem sparseInWindows_setOf_exists_eval_specialize_eq_zero {p : (RatFu
   have hbranch (i : Fin _) : SparseInWindows {t : ℤ | ∃ k : ℤ,
       ((t : ℝ) : ℂ) ^ D * u i (((t : ℝ) ^ (-(N : ℝ)⁻¹) : ℝ)) = k} :=
     ⟨(2 * ((D + 1 : ℕ) : ℝ) ^ 2)⁻¹, by positivity, D + 1,
-      eventually_card_le_of_branch (hu i) N D (exists_branch_ne_eval₂ hQroot hfac i)⟩
+      (hu i).eventually_card_le_of_branch N D (exists_branch_ne_eval₂ hQroot hfac i)⟩
   refine ((sparseInWindows_setOf_le T).union ((sparseInWindows_of_finite hE).union
     (sparseInWindows_biUnion Finset.univ fun i _ ↦ hbranch i))).mono ?_
   rintro t ⟨y, hy⟩
@@ -342,20 +277,25 @@ private theorem sparseInWindows_setOf_exists_eval_specialize_eq_zero {p : (RatFu
   by_cases hreg : ∃ n, (p.coeff n).denom.eval (t : ℚ) = 0
   · exact Or.inr (Or.inl hreg)
   refine Or.inr (Or.inr ?_)
-  -- The rational root `z` of the monic integral polynomial `Q(t, Y)` is an integer `m`.
-  obtain ⟨z, hz⟩ := htrans t (fun n h ↦ hreg ⟨n, h⟩) y hy
-  obtain ⟨m, hm⟩ := exists_intCast_eq_of_eval_map_evalRingHom_eq_zero hQm hint hz
-  have h := congrArg (eval (m : ℂ)) (hfac t (not_le.mp htT))
-  rw [show ((t : ℝ) : ℂ) = ((t : ℚ) : ℂ) by simp, map_map_evalRingHom_ratCast, eval_map,
-    show (m : ℂ) = algebraMap ℚ ℂ z by rw [← hm]; simp, eval₂_hom, hz, map_zero,
-    eval_prod, eq_comm, Finset.prod_eq_zero_iff] at h
-  obtain ⟨i, -, hi⟩ := h
-  rw [eval_sub, eval_X, eval_C, sub_eq_zero] at hi
-  exact Set.mem_iUnion₂.mpr ⟨i, Finset.mem_univ i, m, hi.symm.trans (by rw [← hm]; simp)⟩
+  obtain ⟨m, hm⟩ := hint t (fun n h ↦ hreg ⟨n, h⟩) y hy
+  obtain ⟨i, hi⟩ := (evalEval_eq_zero_iff_exists_eq (hfac t (not_le.mp htT)) (by simp) m).mp hm
+  exact Set.mem_iUnion₂.mpr ⟨i, Finset.mem_univ i, m, by simpa using hi⟩
 
 end HilbertianRat
 
 open HilbertianRat
+
+/-- **Hilbert–Dörge bound for specializations with a rational root.** Let `p ∈ ℚ(T)[Y]` be
+irreducible of degree at least two. There are `β > 0` and `M` such that, for every large `x`, at
+most `M` of the integers `t` in the window `[x, x + x ^ β]` are such that `p(t, Y)` has a rational
+root. -/
+theorem _root_.Irreducible.exists_eventually_card_le_of_eval_specialize_eq_zero
+    {p : (RatFunc ℚ)[X]} (hirr : Irreducible p) (hdeg : 2 ≤ p.natDegree) :
+    ∃ β : ℝ, 0 < β ∧ ∃ M : ℕ, ∀ᶠ x : ℝ in atTop, ∀ s : Finset ℤ,
+      (∀ t ∈ s, x ≤ t ∧ (t : ℝ) ≤ x + x ^ β ∧ ∃ y : ℚ, (specialize (t : ℚ) p).eval y = 0) →
+        s.card ≤ M := by
+  simpa only [SparseInWindows, Set.mem_ofPred_eq] using
+    sparseInWindows_setOf_exists_eval_specialize_eq_zero hirr hdeg
 
 /-- **Hilbert's irreducibility theorem over `ℚ`.** The rational numbers form a Hilbertian field.
 The proof follows Hilbert and Dörge as presented by Dèbes, Theorem 5.2.9 (see also Serre,
@@ -366,9 +306,8 @@ theorem isHilbertian_rat : IsHilbertian ℚ := by
   classical
   refine isHilbertian_iff_forall_exists_notMem_forall_eval_ne_zero.mpr fun s hs A hA ↦ ?_
   obtain ⟨t, ht⟩ := ((sparseInWindows_biUnion s fun p hp ↦
-    sparseInWindows_setOf_exists_eval_specialize_eq_zero (hs p hp).1 (hs p hp).2.1
-      (hs p hp).2.2).union (sparseInWindows_of_finite
-        (hA.preimage Int.cast_injective.injOn))).exists_notMem
+    sparseInWindows_setOf_exists_eval_specialize_eq_zero (hs p hp).1 (hs p hp).2.2).union
+      (sparseInWindows_of_finite (hA.preimage Int.cast_injective.injOn))).exists_notMem
   simp only [Set.mem_union, Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_preimage, not_or,
     not_exists] at ht
   exact ⟨t, ht.2, fun p hp y hy ↦ ht.1 p hp y hy⟩
