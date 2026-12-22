@@ -27,7 +27,9 @@ A ring is von Neumann regular when each element `a` has an inner inverse `b`
 satisfying `a * b * a = a`. The categorical criterion applies to both
 `SingleObj A` and `SingleObj Aᵐᵒᵖ`, the latter being the source category
 for left modules. In particular, regularity is preserved by reversing
-multiplication, and regular rings have zero Jacobson radical.
+multiplication, and regular rings have zero Jacobson radical. A ring without zero divisors is
+regular exactly when its nonzero elements are units
+(`TauCeti.isVonNeumannRegularRing_iff_forall_isUnit`).
 
 See T. Y. Lam, *A First Course in Noncommutative Rings*, §4, (4.23)–(4.24).
 
@@ -152,5 +154,19 @@ instance {A : Type*} [BooleanRing A] : IsVonNeumannRegularRing A := by
 instance (priority := 100) {A : Type*} [Ring A] [IsSemisimpleRing A] :
     IsVonNeumannRegularRing A :=
   ⟨IsSemisimpleRing.exists_mul_mul_eq_self⟩
+
+/-- A ring without zero divisors is von Neumann regular exactly when its nonzero elements are
+units, that is, when it is a division ring or the zero ring. -/
+theorem isVonNeumannRegularRing_iff_forall_isUnit {A : Type*} [Ring A] [NoZeroDivisors A] :
+    IsVonNeumannRegularRing A ↔ ∀ a : A, a ≠ 0 → IsUnit a := by
+  refine ⟨fun h a ha ↦ ?_, fun h ↦ ⟨fun a ↦ ?_⟩⟩
+  · -- Cancelling `a` on the left in `a * b * a = a` gives `b * a = 1`.
+    obtain ⟨b, hb⟩ := h.exists_mul_mul_eq_self a
+    have hba : b * a = 1 := mul_left_cancel₀ ha (by rw [← mul_assoc, hb, mul_one])
+    exact ⟨⟨a, b, mul_eq_one_comm.mp hba, hba⟩, rfl⟩
+  · obtain rfl | ha := eq_or_ne a 0
+    · exact ⟨0, by rw [mul_zero]⟩
+    · obtain ⟨u, rfl⟩ := h a ha
+      exact ⟨↑u⁻¹, by rw [Units.mul_inv, one_mul]⟩
 
 end TauCeti

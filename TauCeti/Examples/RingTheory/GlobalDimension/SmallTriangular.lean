@@ -659,10 +659,10 @@ theorem not_isVonNeumannRegularRing : ¬IsVonNeumannRegularRing (SmallTriangular
 `1`. Lam, *Lectures on modules and rings*, (5.62b). -/
 theorem weakGlobalDimension_eq_one [Small.{v} K] [IsPrincipalIdealRing D] :
     weakGlobalDimension.{v} (SmallTriangular D K) = 1 :=
-  ((weakGlobalDimension_le_globalDimension_mulOpposite _).trans
-      globalDimension_mulOpposite_le_one).antisymm
-    ((WithBot.one_le_iff_pos _).2 (lt_of_not_ge fun h ↦ not_isVonNeumannRegularRing
-      ((isVonNeumannRegularRing_iff_weakGlobalDimension_le_zero _).2 h)))
+  (weakGlobalDimension_mulOpposite _).symm.trans <|
+    (weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing _
+      globalDimension_mulOpposite_le_one).2
+        (IsVonNeumannRegularRing.mulOpposite_iff.not.2 not_isVonNeumannRegularRing)
 
 /-- When `D` is a principal ideal ring, the right global dimension of Small's triangular ring is
 `1`: the ring is right hereditary. Lam, *Lectures on modules and rings*, (2.33) (a) and (5.62b). -/

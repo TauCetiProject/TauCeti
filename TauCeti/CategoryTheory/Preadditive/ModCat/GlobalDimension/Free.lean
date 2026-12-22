@@ -183,22 +183,10 @@ variable [Nontrivial α]
 `1`: it is at most the global dimension, and it is positive as the category is not von Neumann
 regular. -/
 @[simp]
-theorem weakGlobalDimension_free : weakGlobalDimension (Free k α) = 1 := by
-  obtain ⟨a, b, hab⟩ := exists_pair_lt α
-  have h₀ : ¬ weakGlobalDimension (Free k α) ≤ 0 := fun h ↦
-    not_isVonNeumannRegularCategory_free k hab
-      (((isVonNeumannRegularCategory_tfae (Free k α)).out 1 2).2 h)
-  have h₁ := (weakGlobalDimension_le_globalDimension (Free k α)).trans
-    (globalDimension_free_le_one k α)
-  induction h : weakGlobalDimension (Free k α) using WithBot.recBotCoe with
-  | bot => exact absurd (h ▸ bot_le) h₀
-  | coe d =>
-    rw [h] at h₀ h₁
-    induction d with
-    | top => exact absurd h₁ (by decide)
-    | coe n =>
-      norm_cast at h₀ h₁ ⊢
-      lia
+theorem weakGlobalDimension_free : weakGlobalDimension (Free k α) = 1 :=
+  have ⟨_, _, hab⟩ := exists_pair_lt α
+  (weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory
+    (globalDimension_free_le_one k α)).2 (not_isVonNeumannRegularCategory_free k hab)
 
 /-- **The linearization of a nontrivial locally finite linear order has left global dimension
 `1`.** -/

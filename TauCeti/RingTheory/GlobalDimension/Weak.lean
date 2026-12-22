@@ -65,6 +65,12 @@ results are deduced from the theory over preadditive categories:
   those of the category `SingleObj Aᵐᵒᵖ` (`TauCeti.isVonNeumannRegularCategory_tfae`); in
   particular every left module over a von Neumann regular ring, in any universe, is flat
   (`TauCeti.IsVonNeumannRegularRing.balancedFlat`).
+* `TauCeti.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing` and
+  `TauCeti.globalDimension_eq_one_of_not_isVonNeumannRegularRing`: a ring of left global dimension
+  at most `1` has weak global dimension `1` exactly when it is not von Neumann regular, and then
+  its left global dimension is `1` as well. The first specializes the corresponding statement for
+  preadditive categories
+  (`TauCeti.ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory`).
 
 ## References
 
@@ -334,6 +340,30 @@ theorem isVonNeumannRegularRing_tfae :
     obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp (hae ▸ Ideal.mem_span_singleton_self a)
     exact ⟨x, by rw [mul_assoc, hx, ← hy, mul_assoc, he.eq]⟩⟩
   tfae_finish
+
+/-- **The weak global dimension of a left hereditary ring.** If `A` has left global dimension at
+most `1`, its weak global dimension is `1` exactly when `A` is not von Neumann regular. This is the
+case of the small model of the one-object category `SingleObj Aᵐᵒᵖ` in
+`TauCeti.ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory`. -/
+theorem weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing [Small.{v} A]
+    (h : globalDimension.{v} A ≤ 1) :
+    weakGlobalDimension.{v} A = 1 ↔ ¬ IsVonNeumannRegularRing A := by
+  let e := equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)
+  rw [weakGlobalDimension_eq_smallModel,
+    ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory
+      ((moduleCatEquivModCatSmallModel.{v} A).globalDimension_eq ▸ h),
+    ← isVonNeumannRegularCategory_singleObj_mulOpposite_iff]
+  exact not_congr ⟨fun _ ↦ e.functor.isVonNeumannRegularCategory_of_fullyFaithful,
+    fun _ ↦ e.inverse.isVonNeumannRegularCategory_of_fullyFaithful⟩
+
+/-- **A left hereditary ring that is not von Neumann regular has left global dimension `1`.** Its
+weak global dimension, a lower bound, is then `1`
+(`TauCeti.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing`). -/
+theorem globalDimension_eq_one_of_not_isVonNeumannRegularRing [Small.{v} A]
+    (h : globalDimension.{v} A ≤ 1) (hA : ¬ IsVonNeumannRegularRing A) :
+    globalDimension.{v} A = 1 :=
+  h.antisymm <| (weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing A h).2 hA ▸
+    weakGlobalDimension_le_globalDimension A
 
 end VonNeumannRegular
 
