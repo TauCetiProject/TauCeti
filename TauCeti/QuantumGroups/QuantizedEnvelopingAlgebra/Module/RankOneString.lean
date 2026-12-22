@@ -43,6 +43,8 @@ integrable modules behind Lusztig's braid operators on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_add_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_smul_eq_zero`: `Eᵢᵃ Fᵢᵇ` on a vector with
   `Eᵢm = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_smul`:
+  `Eᵢ^(p) Fᵢ^(p) m = m` for such a vector, with `p = ⟨λ, hᵢ⟩`.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_eq_zero_of_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
   vectors for the rank-one subalgebra.
@@ -110,6 +112,27 @@ theorem e_pow_smul_f_pow_smul_self (hm : m ∈ weightSpace D q M lam) (he : e D 
         quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j)) • m := by
   simpa using e_pow_smul_f_pow_add_smul i hm he a 0
 
+/-- If `m` has weight `λ`, `Eᵢ m = 0` and `p = ⟨λ, hᵢ⟩`, then `Eᵢ^(p) Fᵢ^(p) m = m`. -/
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul
+    (hq : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) {p : ℕ} (hp : D.pairing lam (D.coroot i) = p) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) p •
+      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) p • m = m := by
+  have h0 := quantumFactorial_ne_zero hq p
+  have h1 : ∏ j ∈ Finset.range p, quantumInteger (q ^ D.symmetrizer i) ((p : ℤ) - j) =
+      quantumFactorial (q ^ D.symmetrizer i) p := by
+    rw [quantumFactorial_def, ← Finset.prod_range_reflect]
+    refine Finset.prod_congr rfl fun j hj => ?_
+    have := Finset.mem_range.1 hj
+    congr 1
+    omega
+  have h2 : ∏ j ∈ Finset.range p, quantumInteger (q ^ D.symmetrizer i) ((j : ℤ) + 1) =
+      quantumFactorial (q ^ D.symmetrizer i) p :=
+    (quantumFactorial_def _ _).symm
+  rw [quantumDividedPower_def, quantumDividedPower_def, smul_assoc, smul_assoc,
+    smul_comm (e D q i ^ p), e_pow_smul_f_pow_smul_self i hm he, hp, Finset.prod_mul_distrib, h1,
+    h2, smul_smul, smul_smul]
+  rw [← mul_inv, inv_mul_cancel₀ (mul_ne_zero h0 h0), one_smul]
 
 omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
 /-- A combination of `Kᵢ` and `Kᵢ⁻¹` preserves the vectors killed by `Eᵢ`. -/

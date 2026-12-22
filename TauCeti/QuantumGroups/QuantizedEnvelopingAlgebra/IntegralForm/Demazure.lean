@@ -96,25 +96,25 @@ theorem integralFormPositiveSpan_le {m : M} {N : Submodule ℤ[T;T⁻¹] M} (hm 
   rintro _ ⟨⟨j, n⟩, rfl⟩ y hy
   exact hN j n y hy
 
+theorem quantumDividedPower_e_smul_mem_integralFormPositiveSpan {m z : M} (j : ι) (n : ℕ)
+    (hz : z ∈ integralFormPositiveSpan D K m) : E^(j, n) • z ∈ integralFormPositiveSpan D K m :=
+  smul_mem_integralFormPositiveSpan (quantumDividedPower_e_mem_integralFormPositive j n) hz
+
+theorem integralFormPositiveSpan_le_of_mem {m y : M} (hm : m ∈ integralFormPositiveSpan D K y) :
+    integralFormPositiveSpan D K m ≤ integralFormPositiveSpan D K y :=
+  integralFormPositiveSpan_le hm fun j n _ hz =>
+    quantumDividedPower_e_smul_mem_integralFormPositiveSpan j n hz
+
 /-! ### Weight vectors -/
 
 variable [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
   {lam : X} {m : M}
 
-omit [Module (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
-  [IsScalarTower ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
-  [IsScalarTower K (QuantizedEnvelopingAlgebra D (laurentParameter K)) M] in
-variable (D K M) in
-private theorem isScalarTower_laurent [Module U M] [IsScalarTower ℤ[T;T⁻¹] U M]
-    [IsScalarTower K U M] : IsScalarTower ℤ[T;T⁻¹] K M :=
-  ⟨fun a c m => by
-    rw [← smul_one_smul U (a • c) m, smul_assoc a c, smul_assoc a, smul_one_smul]⟩
-
 /-- An element of `U_A^0` acts on a weight vector by a scalar in `ℤ[v, v⁻¹]`. -/
-private theorem exists_smul_eq (hv : IsGenericQuantumParameter v)
+theorem exists_smul_eq_smul_of_mem_integralFormTorus (hv : IsGenericQuantumParameter v)
     (hm : m ∈ weightSpace D v M lam) {t : U} (ht : t ∈ integralFormTorus D K) :
     ∃ a : ℤ[T;T⁻¹], t • m = a • m := by
-  have := isScalarTower_laurent D K M
+  have : IsScalarTower ℤ[T;T⁻¹] K M := .to₁₂₄ _ _ U _
   rw [integralFormTorus_def] at ht
   induction ht using Algebra.adjoin_induction with
   | mem t ht =>
@@ -135,12 +135,6 @@ private theorem exists_smul_eq (hv : IsGenericQuantumParameter v)
     obtain ⟨b, hb⟩ := h₂
     exact ⟨b * a, by rw [mul_smul, hb, smul_comm, ha, mul_smul]⟩
 
-omit [Module ℤ[T;T⁻¹] M] [IsScalarTower ℤ[T;T⁻¹] U M] in
-private theorem quantumDividedPower_e_smul_mem_weightSpace (hm : m ∈ weightSpace D v M lam) (j : ι)
-    (n : ℕ) : E^(j, n) • m ∈ weightSpace D v M (lam + n • D.root j) := by
-  rw [quantumDividedPower_def, smul_assoc]
-  exact Submodule.smul_mem _ _ (e_pow_smul_mem_weightSpace hm j n)
-
 /-- To prove that a submodule contains `U_A^+ m`, for a weight vector `m`, one can use that the
 vectors obtained from `m` by words in the `Eⱼ^(n)` are weight vectors. -/
 private theorem integralFormPositiveSpan_le_of_weight (hm : m ∈ weightSpace D v M lam)
@@ -154,9 +148,8 @@ private theorem integralFormPositiveSpan_le_of_weight (hm : m ∈ weightSpace D 
     induction hz using Submodule.span_induction with
     | mem z hz =>
       obtain ⟨h1, h2, μ, h3⟩ := hz
-      exact Submodule.subset_span ⟨smul_mem_integralFormPositiveSpan
-        (quantumDividedPower_e_mem_integralFormPositive j n) h1, hN j n z μ h1 h3 h2, _,
-        quantumDividedPower_e_smul_mem_weightSpace h3 j n⟩
+      exact Submodule.subset_span ⟨quantumDividedPower_e_smul_mem_integralFormPositiveSpan j n h1,
+        hN j n z μ h1 h3 h2, _, quantumDividedPower_e_smul_mem_weightSpace h3 j n⟩
     | zero => rw [smul_zero]; exact zero_mem _
     | add x y _ _ hx hy => rw [smul_add]; exact add_mem hx hy
     | smul a x _ hx => rw [smul_comm]; exact Submodule.smul_mem _ a hx
@@ -170,18 +163,18 @@ theorem smul_mem_integralFormPositiveSpan_of_mem_integralFormTorus
   have hle : integralFormPositiveSpan D K m ≤
       (integralFormPositiveSpan D K m).comap (Algebra.lsmul ℤ[T;T⁻¹] ℤ[T;T⁻¹] M t) := by
     refine integralFormPositiveSpan_le_of_weight hm ?_ fun j n z μ hz hμ _ => ?_
-    · obtain ⟨a, ha⟩ := exists_smul_eq hv hm ht
+    · obtain ⟨a, ha⟩ := exists_smul_eq_smul_of_mem_integralFormTorus hv hm ht
       rw [Submodule.mem_comap, Algebra.lsmul_coe]
       beta_reduce
       rw [ha]
       exact Submodule.smul_mem _ a (self_mem_integralFormPositiveSpan D K m)
-    · obtain ⟨a, ha⟩ := exists_smul_eq hv
+    · obtain ⟨a, ha⟩ := exists_smul_eq_smul_of_mem_integralFormTorus hv
         (quantumDividedPower_e_smul_mem_weightSpace hμ j n) ht
       rw [Submodule.mem_comap, Algebra.lsmul_coe]
       beta_reduce
       rw [ha]
-      exact Submodule.smul_mem _ a (smul_mem_integralFormPositiveSpan
-        (quantumDividedPower_e_mem_integralFormPositive j n) hz)
+      exact Submodule.smul_mem _ a
+        (quantumDividedPower_e_smul_mem_integralFormPositiveSpan j n hz)
   exact hle hz
 
 /-! ### Stability under the divided powers of `Fᵢ` -/
@@ -201,7 +194,7 @@ private theorem quantumDividedPower_f_smul_e_smul_mem (hv : IsGenericQuantumPara
   rw [← sub_eq_iff_eq_add'] at h
   rw [← h]
   refine sub_mem (hN k _ (hmN n)) (sum_mem fun t ht => ?_)
-  obtain ⟨a, ha⟩ := exists_smul_eq hv
+  obtain ⟨a, ha⟩ := exists_smul_eq_smul_of_mem_integralFormTorus hv
     (quantumDividedPower_e_smul_mem_weightSpace hm i (k - (t + 1)))
     (toralBinomial_simpleTorus_mem_integralFormTorus D (i := i) (Or.inl hv)
       (2 * ((t + 1 : ℕ) : ℤ) - k - n) (t + 1))
@@ -229,37 +222,14 @@ theorem quantumDividedPower_f_smul_mem_integralFormPositiveSpan (hv : IsGenericQ
         exact zero_mem _
     · simp only [Submodule.mem_iInf, Submodule.mem_comap, Algebra.lsmul_coe] at hz ⊢
       intro n
-      have hE (k : ℕ) (j : ι) : ∀ z ∈ integralFormPositiveSpan D K m,
-          E^(j, k) • z ∈ integralFormPositiveSpan D K m := fun z hz =>
-        smul_mem_integralFormPositiveSpan (quantumDividedPower_e_mem_integralFormPositive j k) hz
       rcases eq_or_ne j i with rfl | hji
-      · exact quantumDividedPower_f_smul_e_smul_mem hv j (fun k => hE k j) hμ hz n k
+      · exact quantumDividedPower_f_smul_e_smul_mem hv j
+          (fun k _ => quantumDividedPower_e_smul_mem_integralFormPositiveSpan j k) hμ hz n k
       · rw [← mul_smul, ← quantumDividedPower_e_mul_quantumDividedPower_f_of_ne hji, mul_smul]
-        exact hE k j _ (hz n)
+        exact quantumDividedPower_e_smul_mem_integralFormPositiveSpan j k (hz n)
   simpa using (Submodule.mem_iInf _).1 (hle hz) n
 
 /-! ### The recursion -/
-
-omit [Module ℤ[T;T⁻¹] M] [IsScalarTower ℤ[T;T⁻¹] U M] in
-/-- If `m` has weight `λ`, `Eᵢ m = 0` and `p = ⟨λ, hᵢ⟩`, then `Eᵢ^(p) Fᵢ^(p) m = m`. -/
-theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul (hv : IsGenericQuantumParameter v)
-    (hm : m ∈ weightSpace D v M lam) {i : ι} (he : e D v i • m = 0) {p : ℕ}
-    (hp : D.pairing lam (D.coroot i) = p) : E^(i, p) • F^(i, p) • m = m := by
-  have h0 := quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) p
-  have h1 : ∏ j ∈ range p, quantumInteger (v ^ D.symmetrizer i) ((p : ℤ) - j) =
-      quantumFactorial (v ^ D.symmetrizer i) p := by
-    rw [quantumFactorial_def, ← prod_range_reflect]
-    refine prod_congr rfl fun j hj => ?_
-    have := mem_range.1 hj
-    congr 1
-    omega
-  have h2 : ∏ j ∈ range p, quantumInteger (v ^ D.symmetrizer i) ((j : ℤ) + 1) =
-      quantumFactorial (v ^ D.symmetrizer i) p :=
-    (quantumFactorial_def _ _).symm
-  rw [quantumDividedPower_def, quantumDividedPower_def, smul_assoc, smul_assoc,
-    smul_comm (e D v i ^ p), e_pow_smul_f_pow_smul_self i hm he, hp, prod_mul_distrib, h1, h2,
-    smul_smul, smul_smul]
-  rw [← mul_inv, inv_mul_cancel₀ (mul_ne_zero h0 h0), one_smul]
 
 /-- **The recursion for Demazure modules.** Let `m` be a vector of weight `λ` with `Eᵢ m = 0` and
 `Fᵢ^(p+1) m = 0`, where `p = ⟨λ, hᵢ⟩`. Then `U_A^+ Fᵢ^(p) m = ∑ₙ Fᵢ^(n) U_A^+ m`. -/
@@ -269,18 +239,14 @@ theorem integralFormPositiveSpan_quantumDividedPower_f_smul (hv : IsGenericQuant
     integralFormPositiveSpan D K (F^(i, p) • m) =
       ⨆ n : ℕ, (integralFormPositiveSpan D K m).map
         (Algebra.lsmul ℤ[T;T⁻¹] ℤ[T;T⁻¹] M F^(i, n)) := by
-  have hy : F^(i, p) • m ∈ weightSpace D v M (lam - p • D.root i) := by
-    rw [quantumDividedPower_def, smul_assoc]
-    exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i p)
+  have hy : F^(i, p) • m ∈ weightSpace D v M (lam - p • D.root i) :=
+    quantumDividedPower_f_smul_mem_weightSpace hm i p
   have hfy : f D v i • F^(i, p) • m = 0 := by
     rw [quantumDividedPower_def, smul_assoc, smul_comm, ← mul_smul, ← pow_succ', hf, smul_zero]
   have hmem (n : ℕ) {z : M} (hz : z ∈ integralFormPositiveSpan D K m) :
       F^(i, n) • z ∈ ⨆ n : ℕ, (integralFormPositiveSpan D K m).map
         (Algebra.lsmul ℤ[T;T⁻¹] ℤ[T;T⁻¹] M F^(i, n)) :=
     Submodule.mem_iSup_of_mem n ⟨z, hz, rfl⟩
-  have hE (j : ι) (k : ℕ) {z : M} (hz : z ∈ integralFormPositiveSpan D K m) :
-      E^(j, k) • z ∈ integralFormPositiveSpan D K m :=
-    smul_mem_integralFormPositiveSpan (quantumDividedPower_e_mem_integralFormPositive j k) hz
   refine le_antisymm (integralFormPositiveSpan_le
     (hmem p (self_mem_integralFormPositiveSpan D K m)) fun j k z hz => ?_)
     (iSup_le fun n => Submodule.map_le_iff_le_comap.2 fun z hz => ?_)
@@ -299,16 +265,16 @@ theorem integralFormPositiveSpan_quantumDividedPower_f_smul (hv : IsGenericQuant
       refine sum_mem fun t _ => ?_
       rw [mul_smul, mul_smul]
       exact hmem _ (smul_mem_integralFormPositiveSpan_of_mem_integralFormTorus hv hm
-        (toralBinomial_simpleTorus_mem_integralFormTorus D (Or.inl hv) _ t) (hE j _ hz))
+        (toralBinomial_simpleTorus_mem_integralFormTorus D (Or.inl hv) _ t)
+        (quantumDividedPower_e_smul_mem_integralFormPositiveSpan j _ hz))
     · rw [quantumDividedPower_e_mul_quantumDividedPower_f_of_ne hji, mul_smul]
-      exact hmem n (hE j k hz)
+      exact hmem n (quantumDividedPower_e_smul_mem_integralFormPositiveSpan j k hz)
   · have hmy : m ∈ integralFormPositiveSpan D K (F^(i, p) • m) := by
-      have h := smul_mem_integralFormPositiveSpan
-        (quantumDividedPower_e_mem_integralFormPositive (D := D) (K := K) i p)
+      have h := quantumDividedPower_e_smul_mem_integralFormPositiveSpan i p
         (self_mem_integralFormPositiveSpan D K (F^(i, p) • m))
-      rwa [quantumDividedPower_e_smul_quantumDividedPower_f_smul hv hm he hp] at h
+      rwa [quantumDividedPower_e_smul_quantumDividedPower_f_smul i
+        (hv.pow (D.symmetrizer_pos i)) hm he hp] at h
     exact quantumDividedPower_f_smul_mem_integralFormPositiveSpan hv hy hfy n
-      (integralFormPositiveSpan_le hmy (fun j k z hz => smul_mem_integralFormPositiveSpan
-        (quantumDividedPower_e_mem_integralFormPositive j k) hz) hz)
+      (integralFormPositiveSpan_le_of_mem hmy hz)
 
 end TauCeti.QuantizedEnvelopingAlgebra
