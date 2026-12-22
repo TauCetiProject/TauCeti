@@ -22,6 +22,8 @@ facts that make the Skorokhod space of càdlàg paths workable.
   `[tᵢ, tᵢ₊₁)` lie at distance less than `ε` (Billingsley's Lemma 1 of §12).
 * `IsCadlag.exists_partition_edist_lt`: the same partition lemma for paths valued in a
   pseudo-emetric space, with `edist (f s) (f r) < ε` on every cell.
+* `IsCadlag.exists_finset_forall_dist_lt`: before any horizon, a path has increments smaller than
+  `ε` over all intervals `(x, y]` which avoid a suitable finite set of times.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
   carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
@@ -111,6 +113,25 @@ theorem exists_partition_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T 
     exact WithTop.coe_le_coe.2 hs.1
   have := dist_triangle_right (f s) (f r) (f (τ i).untopA)
   linarith [hdist hs, hdist hr]
+
+/-- For `ε > 0` and every horizon `T`, there is a finite set of times such that the increment of a
+càdlàg path over `(x, y]`, with `y ≤ T`, has size less than `ε` as soon as `(x, y]` contains none
+of these times. -/
+theorem exists_finset_forall_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T : X) :
+    ∃ J : Finset X, ∀ x y, x ≤ y → y ≤ T → (∀ s ∈ J, s ∉ Ioc x y) → dist (f x) (f y) < ε := by
+  obtain ⟨v, p, hp0, hpT, -, hosc⟩ := hf.exists_partition_dist_lt hε T
+  refine ⟨Finset.univ.image p, fun x y hxy hyT hJ ↦ ?_⟩
+  obtain rfl | hlt := hxy.eq_or_lt
+  · simpa using hε
+  -- The last partition point `p m ≤ x` starts the cell containing both `x` and `y`.
+  obtain ⟨m, hm, hmax⟩ := (Finset.univ.filter (p · ≤ x)).exists_max_image id
+    ⟨0, by simp [hp0]⟩
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, id] at hm hmax
+  obtain ⟨i, rfl⟩ | rfl := m.eq_castSucc_or_eq_last
+  · have hx : x < p i.succ := not_le.1 fun h ↦ (hmax _ h).not_gt i.castSucc_lt_succ
+    have hy : y < p i.succ := not_le.1 fun h ↦ hJ _ (by simp) ⟨hx, h⟩
+    exact hosc i x ⟨hm, hx⟩ y ⟨hm.trans hxy, hy⟩
+  · exact absurd (hlt.trans_le (hyT.trans (hpT ▸ hm))) (lt_irrefl x)
 
 end Jumps
 

@@ -5,18 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Cover
 public import Mathlib.Order.Filter.AtTopBot.Tendsto
 
 /-!
-# Functions tending to infinity eventually exceed bounded sets
+# Limits at `atTop` and `atBot`
 
 A function `f` that tends to `atTop` along a filter `l` eventually exceeds every element of a set
 bounded above (`Filter.Tendsto.eventually_forall_lt_of_bddAbove`), and dually a function tending to
 `atBot` eventually lies below every element of a set bounded below. This is the uniform version of
 Mathlib's `Filter.Tendsto.eventually_gt_atTop` over a bounded set of thresholds.
+
+On `Iio b`, the filter `atTop` is concentrated at the predecessor of `b` when there is one
+(`CovBy.map_coe_Iio_atTop`). This complements Mathlib's `map_coe_Iio_atTop`, which identifies it
+with `𝓝[<] b` when `b` has no predecessor.
 -/
 
 public section
+
+/-- If `b` covers `a`, then the filter `atTop` on `Iio b` is concentrated at `a`. -/
+@[to_dual /-- If `b` covers `a`, then the filter `atBot` on `Ioi a` is concentrated at `b`. -/]
+theorem CovBy.map_coe_Iio_atTop {α : Type*} [LinearOrder α] {a b : α} (h : a ⋖ b) :
+    Filter.map ((↑) : Set.Iio b → α) Filter.atTop = pure a := by
+  have htop : IsTop (⟨a, h.lt⟩ : Set.Iio b) := fun x ↦ h.le_of_lt x.property
+  rw [htop.atTop_eq, htop.isMax.Ici_eq, Filter.principal_singleton, Filter.map_pure]
 
 namespace Filter
 
