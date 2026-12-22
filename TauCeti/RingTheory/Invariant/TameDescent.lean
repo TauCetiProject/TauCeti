@@ -13,7 +13,6 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Algebra.SMulDistribClass
-import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
@@ -39,6 +38,12 @@ Dedekind's theorem, different characters are linearly independent. If a linear f
 coefficient of the character `algebraMap B K` in this relation is the sum of `f (1 ⊗ₜ (g • n))` over
 the inertia group. If the inertia group acts trivially on the fibre, then this sum is `f (1 ⊗ₜ n)`
 times the order of the inertia group. If this order is also not zero in `K`, then `f = 0`.
+
+This adapts the proof of `TauCeti.GaloisDescent.mem_span_invariants_of_finiteIndex`, which is about
+semilinear representations over a field. There the sum runs over cosets, and different cosets give
+different characters. Here the sum runs over `G`, and the elements of the inertia group all give
+the character of `1`. So the group sum is grouped by characters, and this introduces the order of
+the inertia group.
 
 ## Main results
 
@@ -109,23 +114,28 @@ theorem span_tmul_fixedPoints_eq_top [Finite G]
   let χ (g : G) : B →* K := (algebraMap B K).toMonoidHom.comp (MulDistribMulAction.toMonoidHom B g)
   have hχ (g : G) : χ g = χ 1 ↔ g ∈ (RingHom.ker (algebraMap B K)).inertia G := by
     simp [χ, MonoidHom.ext_iff, RingHom.mem_ker, sub_eq_zero]
-  have hrel : ∑ ψ ∈ Finset.univ.image χ,
-      (∑ g with χ g = ψ, f (1 ⊗ₜ (g • n))) • (ψ : B → K) = 0 := by
+  -- The coefficients `f (1 ⊗ₜ (g • n))`, pushed forward along `χ`, are a relation of characters.
+  let c : G →₀ K := (Finsupp.linearEquivFunOnFinite K K G).symm fun g ↦ f (1 ⊗ₜ (g • n))
+  have hrel : Finsupp.linearCombination K (fun ψ : B →* K ↦ (ψ : B → K)) (c.mapDomain χ) = 0 := by
     ext a
     have hinv : ∑ g : G, g • (a • n) ∈ MulAction.fixedPoints G N :=
       fun h ↦ smul_sum_smul h (a • n)
     have h0 := hker (Submodule.subset_span ⟨_, hinv, rfl⟩)
     rw [LinearMap.mem_ker, TensorProduct.mk_apply, TensorProduct.tmul_sum, map_sum] at h0
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-    rw [← h0, sum_sum_filter_mul_eq_sum_mul_comp
-      (fun g _ ↦ Finset.mem_image_of_mem χ (Finset.mem_univ g))
-      (fun g ↦ f (1 ⊗ₜ (g • n))) (fun ψ ↦ ψ a)]
+    simp only [c, Finsupp.linearCombination_mapDomain,
+      Finsupp.linearCombination_eq_fintype_linearCombination_apply, Fintype.linearCombination_apply,
+      Finset.sum_apply, Pi.smul_apply, Function.comp_apply, smul_eq_mul, Pi.zero_apply]
+    rw [← h0]
     exact Finset.sum_congr rfl fun g _ ↦ by
       simp [χ, smul_distrib_smul, TensorProduct.tmul_smul, Algebra.smul_def, mul_comm]
-  have h1 := linearIndependent_iff'.1 (linearIndependent_monoidHom B K) _ _ hrel (χ 1)
-    (Finset.mem_image_of_mem χ (Finset.mem_univ 1))
-  rw [Finset.sum_congr rfl fun g hg ↦ by rw [h g ((hχ g).1 (Finset.mem_filter.1 hg).2) n],
-    Finset.sum_const, nsmul_eq_mul, mul_eq_zero] at h1
+  have h1 := DFunLike.congr_fun
+    ((linearIndependent_monoidHom B K).eq_zero_of_finsuppLinearCombination hrel) (χ 1)
+  rw [Finsupp.mapDomain_apply_eq_sum, Finsupp.zero_apply,
+    Finset.sum_subset (Finset.filter_subset_filter _ (Finset.subset_univ _)) fun g hg hg' ↦ by
+      simp_all,
+    Finset.sum_eq_card_nsmul (b := f (1 ⊗ₜ n)) fun g hg ↦ by
+      simp [c, h g ((hχ g).1 (Finset.mem_filter.1 hg).2) n],
+    nsmul_eq_mul, mul_eq_zero] at h1
   refine h1.resolve_left ?_
   rwa [← Nat.subtype_card (p := (· ∈ (RingHom.ker (algebraMap B K)).inertia G)) _ fun g ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, hχ]]
@@ -153,17 +163,18 @@ theorem span_fixedPoints_eq_top_iff [Finite G]
     Submodule.span B (MulAction.fixedPoints G N : Set N) = ⊤ ↔
       ∀ m : Ideal B, m.IsMaximal → ∀ g ∈ m.inertia G, ∀ n : N,
         (1 : B ⧸ m) ⊗ₜ[B] (g • n) = 1 ⊗ₜ n := by
-  have hker (m : Ideal B) : RingHom.ker (algebraMap B (B ⧸ m)) = m := by
-    rw [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]
   constructor
   · intro h m _ g hg n
-    refine one_tmul_smul_eq_of_span_tmul_fixedPoints_eq_top (B ⧸ m) ?_ (by rwa [hker]) n
+    refine one_tmul_smul_eq_of_span_tmul_fixedPoints_eq_top (B ⧸ m) ?_
+      (by rwa [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]) n
     rw [← Submodule.baseChange_span, h, Submodule.baseChange_top]
   · refine fun h ↦ Submodule.eq_top_of_forall_isMaximal_baseChange_eq_top fun m hm ↦ ?_
     let := Ideal.Quotient.field m
     rw [Submodule.baseChange_span]
-    refine span_tmul_fixedPoints_eq_top (B ⧸ m) ?_ (by simpa only [hker] using h m hm)
-    rw [hker, ← map_natCast (Ideal.Quotient.mk m), Ne, Ideal.Quotient.eq_zero_iff_mem]
+    refine span_tmul_fixedPoints_eq_top (B ⧸ m) ?_
+      (by simpa only [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker] using h m hm)
+    rw [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker, ← map_natCast (Ideal.Quotient.mk m), Ne,
+      Ideal.Quotient.eq_zero_iff_mem]
     exact hG m hm
 
 end TauCeti.MulSemiringAction
