@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Differential
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.BaseChange
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
 
 /-!
 # Separability of isogenies under base change
@@ -29,6 +31,8 @@ by its base change.
   pullback of the invariant differential.
 * `TauCeti.Isogeny.map_pullbackDifferential_invariantDifferential_eq_smul`: if `φ^*ω₂ = c ω₁`, the
   base change of `φ` along `f` pulls the invariant differential back to `f c` times it.
+* `TauCeti.Isogeny.Hom.map_pullbackDifferential_invariantDifferential_eq_smul`: the same for every
+  morphism `h : Hom W₁ W₂`, including the zero morphism.
 * `TauCeti.Isogeny.isSeparable_map_iff`: an isogeny is separable if and only if its base change is.
 * `TauCeti.Isogeny.isSeparable_baseChange`: the base change `φ.baseChange K` of a separable
   isogeny is separable, as an instance.
@@ -74,6 +78,29 @@ theorem map_pullbackDifferential_invariantDifferential_eq_smul (φ : Isogeny W�
     ← algebraMap_smul W₁.FunctionField c, (FunctionField.mapDifferential W₁ f).map_smulₛₗ,
     FunctionField.mapDifferential_invariantDifferential, FunctionField.map_algebraMap,
     algebraMap_smul]
+
+/-- **The scalar of a morphism on invariant differentials under base change**: if
+`h^*ω₂ = c ω₁` for a constant `c ∈ F`, then the base change of `h` along `f : F →+* K` pulls the
+invariant differential back to `f c` times the invariant differential. This extends
+`TauCeti.Isogeny.map_pullbackDifferential_invariantDifferential_eq_smul` from isogenies to all
+morphisms, including the zero morphism. -/
+theorem Hom.map_pullbackDifferential_invariantDifferential_eq_smul (h : Hom W₁ W₂)
+    (f : F →+* K) {c : F}
+    (hc : h.pullbackDifferential (invariantDifferential W₂) = c • invariantDifferential W₁) :
+    (h.map f).pullbackDifferential (invariantDifferential (W₂.map f)) =
+      f c • invariantDifferential (W₁.map f) := by
+  rcases Hom.eq_zero_or_exists_ofIsogeny h with rfl | ⟨φ, rfl⟩
+  · -- `c ω₁ = 0`, and carrying this along `f` gives `f c ω₁' = 0`.
+    rw [Hom.pullbackDifferential_zero, LinearMap.zero_apply] at hc
+    have h0 := congrArg (FunctionField.mapDifferential W₁ f) hc
+    rw [map_zero, ← algebraMap_smul W₁.FunctionField c,
+      (FunctionField.mapDifferential W₁ f).map_smulₛₗ,
+      FunctionField.mapDifferential_invariantDifferential, FunctionField.map_algebraMap,
+      algebraMap_smul] at h0
+    rw [Hom.zero_map, Hom.pullbackDifferential_zero, LinearMap.zero_apply, h0]
+  · rw [Hom.pullbackDifferential_ofIsogeny] at hc
+    rw [Hom.ofIsogeny_map, Hom.pullbackDifferential_ofIsogeny]
+    exact φ.map_pullbackDifferential_invariantDifferential_eq_smul f hc
 
 /-- **Separability is invariant under arbitrary field base change.** An isogeny is separable if
 and only if the isogeny obtained by carrying its coefficients along `f : F →+* K` is separable. -/
