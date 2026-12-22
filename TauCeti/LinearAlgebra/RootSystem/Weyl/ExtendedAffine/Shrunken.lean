@@ -337,17 +337,24 @@ points. Then `f` is shrunken exactly when `f(-A)` lies in a single shrunken cham
 def IsShrunken (f : N ≃ᵃ[R] N) : Prop :=
   f '' (-fundamentalAlcove P b) ⊆ shrunkenSet P b
 
+/-- `f` is shrunken exactly when it maps the base alcove `-A` into the shrunken set. This is the
+definition of `RootPairing.IsShrunken`, whose body is not exposed. -/
+theorem isShrunken_def {f : N ≃ᵃ[R] N} :
+    IsShrunken P b f ↔ f '' (-fundamentalAlcove P b) ⊆ shrunkenSet P b :=
+  Iff.rfl
+
 /-- `f` is shrunken exactly when `f(-x)` is shrunken for every point `x` of the fundamental
 alcove. -/
 lemma isShrunken_iff {f : N ≃ᵃ[R] N} :
     IsShrunken P b f ↔ ∀ x ∈ fundamentalAlcove P b, f (-x) ∈ shrunkenSet P b := by
-  simp only [IsShrunken, ← image_neg_eq_neg, image_image, subset_def, forall_mem_image]
+  simp only [isShrunken_def, ← image_neg_eq_neg, image_image, subset_def, forall_mem_image]
 
 /-- **An affine automorphism is shrunken exactly when it maps the base alcove into a single
 shrunken chamber.** -/
 theorem isShrunken_iff_exists_subset_shrunkenChamber {f : N ≃ᵃ[R] N} :
     IsShrunken P b f ↔
       ∃ x ∈ shrunkenSet P b, f '' (-fundamentalAlcove P b) ⊆ shrunkenChamber P b x := by
+  rw [isShrunken_def]
   refine ⟨fun hf ↦ ?_, fun ⟨x, _, hx⟩ ↦ hx.trans shrunkenChamber_subset_shrunkenSet⟩
   obtain ⟨x₀, hx₀⟩ := fundamentalAlcove_nonempty b
   have hmem : f (-x₀) ∈ f '' (-fundamentalAlcove P b) :=
@@ -376,7 +383,7 @@ theorem isShrunken_conj_coweightAffineHom_iff {g : P.Aut} (hg : g ∈ b.basedAut
   have hg' : P.coweightAffineHom g⁻¹ '' (-fundamentalAlcove P b) = -fundamentalAlcove P b :=
     image_coweightAffineHom_neg_fundamentalAlcove (inv_mem hg)
   rw [map_inv] at hg'
-  simp only [IsShrunken, AffineEquiv.coe_mul, image_comp, hg']
+  simp only [isShrunken_def, AffineEquiv.coe_mul, image_comp, hg']
   rw [← image_coweightAffineHom_shrunkenSet hg,
     image_subset_image_iff (P.coweightAffineHom g).injective,
     image_coweightAffineHom_shrunkenSet hg]
