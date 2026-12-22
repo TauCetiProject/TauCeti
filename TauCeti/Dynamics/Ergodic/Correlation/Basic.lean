@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.InnerLimit
 import TauCeti.Dynamics.Ergodic.Action.Mixing.L2
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Correlations of complex observables
@@ -108,6 +109,20 @@ theorem observableCorrelation_congr_ae (hS : QuasiMeasurePreserving S μ μ)
 theorem observableCorrelation_const_left [IsProbabilityMeasure μ] (c : ℂ) :
     observableCorrelation μ S (fun _ ↦ c) g = 0 := by
   simp [observableCorrelation, integral_const_mul, integral_conj]
+
+/-- A constant observable on a probability space has zero correlation with every observable, at
+every time of an action of `ℝ`. -/
+@[simp]
+theorem flowCorrelation_const_left [VAdd ℝ X] [IsProbabilityMeasure μ] (c : ℂ) (t : ℝ) :
+    flowCorrelation μ (fun _ ↦ c) g t = 0 := by
+  rw [flowCorrelation_eq_observableCorrelation, observableCorrelation_const_left]
+
+/-- A constant observable on a probability space has zero correlation with every observable, at
+every time of a map. -/
+@[simp]
+theorem mapCorrelation_const_left [IsProbabilityMeasure μ] (T : X → X) (c : ℂ) (n : ℕ) :
+    mapCorrelation μ T (fun _ ↦ c) g n = 0 := by
+  rw [mapCorrelation_eq_observableCorrelation, observableCorrelation_const_left]
 
 /-- Every observable has zero correlation with a constant one, for a measure-preserving map of a
 probability space. -/
@@ -228,26 +243,14 @@ private theorem norm_centeredPullback_le (hS : MeasurePreserving S μ μ) :
 
 private theorem inner_centeredPullback (hS : MeasurePreserving S μ μ) (F G : Lp ℂ 2 μ) :
     ⟪G, centeredPullback hS F⟫_ℂ = observableCorrelation μ S F G := by
-  have h1 := Lp.coeFn_const (p := 2) (μ := μ) (1 : ℂ)
   have hU : ⟪G, Lp.compMeasurePreservingₗᵢ ℂ S hS F⟫_ℂ = ∫ x, F (S x) * conj (G x) ∂μ := by
     rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [Lp.coeFn_compMeasurePreserving F hS] with x hx
     rw [RCLike.inner_apply]
     exact congrArg (· * _) hx
-  have hF : ⟪Lp.const 2 μ (1 : ℂ), F⟫_ℂ = ∫ x, F x ∂μ := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [h1] with x hx
-    rw [RCLike.inner_apply, hx, Function.const_apply, map_one, mul_one]
-  have hG : ⟪G, Lp.const 2 μ (1 : ℂ)⟫_ℂ = conj (∫ x, G x ∂μ) := by
-    rw [L2.inner_def, ← integral_conj]
-    refine integral_congr_ae ?_
-    filter_upwards [h1] with x hx
-    rw [RCLike.inner_apply, hx, Function.const_apply, one_mul]
-  rw [centeredPullback, _root_.sub_apply, ContinuousLinearMap.smulRight_apply,
-    innerSL_apply_apply, LinearIsometry.coe_toContinuousLinearMap, inner_sub_right,
-    inner_smul_right, hU, hF, hG, observableCorrelation_def]
+  simp [centeredPullback, inner_sub_right, inner_smul_right, hU, L2.inner_const_one,
+    L2.inner_const_right, observableCorrelation_def]
 
 end L2
 

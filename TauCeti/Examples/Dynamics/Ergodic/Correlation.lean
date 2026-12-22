@@ -91,6 +91,6 @@ example {θ : ℝ≥0} (hθ : θ ≤ 1) : ¬ IsExponentiallyMixing (volume : Mea
 /-- The correlation of the constant `1` with itself vanishes at every time. -/
 example {X : Type*} [MeasurableSpace X] [VAdd ℝ X] (μ : Measure X) [IsProbabilityMeasure μ]
     (t : ℝ) : flowCorrelation μ (fun _ ↦ 1) (fun _ ↦ 1) t = 0 := by
-  rw [flowCorrelation_eq_observableCorrelation, observableCorrelation_const_left]
+  simp
 
 end TauCeti

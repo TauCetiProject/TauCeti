@@ -44,39 +44,31 @@ namespace TauCeti.HolderSpace
 
 variable {𝕜 X : Type*} [RCLike 𝕜] [MetricSpace X] {θ : ℝ≥0}
 
-/-- The norm of `a + b I` is at most `|a| + |b|`. -/
-private theorem norm_ofReal_add_ofReal_mul_I_le (a b : ℝ) :
-    ‖(a + b * RCLike.I : 𝕜)‖ ≤ |a| + |b| := by
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_mul, RCLike.norm_ofReal, RCLike.norm_ofReal]
-  gcongr
-  exact mul_le_of_le_one_right (abs_nonneg b) RCLike.norm_I_le_one
-
-/-- The distance from `a + b I` to `a' + b' I` is at most `|a - a'| + |b - b'|`. -/
-private theorem norm_sub_ofReal_add_ofReal_mul_I_le (a b a' b' : ℝ) :
-    ‖(a + b * RCLike.I : 𝕜) - (a' + b' * RCLike.I)‖ ≤ |a - a'| + |b - b'| := by
-  refine le_of_eq_of_le ?_ (norm_ofReal_add_ofReal_mul_I_le (𝕜 := 𝕜) (a - a') (b - b'))
-  push_cast
-  ring_nf
-
 /-- Two real `L`-Lipschitz functions with values in `[-M, M]` are the real and imaginary parts of a
-bounded Lipschitz function. -/
+bounded Lipschitz function, whose distance to a scalar is bounded by the distances of the real and
+imaginary parts. -/
 private theorem exists_lipschitz_re_im {g₁ g₂ : X → ℝ} {L : ℝ≥0} {M : ℝ}
     (h₁ : LipschitzWith L g₁) (h₂ : LipschitzWith L g₂) (hM₁ : ∀ x, |g₁ x| ≤ M)
     (hM₂ : ∀ x, |g₂ x| ≤ M) (hM : 0 ≤ M) :
     ∃ g : HolderSpace 1 X 𝕜, (∀ x, g x = g₁ x + g₂ x * RCLike.I) ∧ (∀ x, ‖g x‖ ≤ 2 * M) ∧
+      (∀ x z, ‖z - g x‖ ≤ |RCLike.re z - g₁ x| + |RCLike.im z - g₂ x|) ∧
       ‖g‖ ≤ 2 * M + 2 * L := by
+  have hI (a b : ℝ) : ‖(a + b * RCLike.I : 𝕜)‖ ≤ |a| + |b| := by
+    refine (RCLike.norm_le_abs_re_add_abs_im _).trans ?_
+    simpa [abs_mul] using mul_le_of_le_one_right (abs_nonneg b)
+      ((RCLike.abs_im_le_norm (RCLike.I : 𝕜)).trans RCLike.norm_I_le_one)
   have hlip : LipschitzWith (2 * L) fun x ↦ (g₁ x + g₂ x * RCLike.I : 𝕜) := by
     refine .of_dist_le_mul fun x y ↦ ?_
     have h₁' := h₁.dist_le_mul x y
     have h₂' := h₂.dist_le_mul x y
     rw [Real.dist_eq] at h₁' h₂'
-    rw [dist_eq_norm]
-    refine (norm_sub_ofReal_add_ofReal_mul_I_le _ _ _ _).trans ?_
-    push_cast
-    linarith
+    calc dist (g₁ x + g₂ x * RCLike.I : 𝕜) (g₁ y + g₂ y * RCLike.I)
+        = ‖((g₁ x - g₁ y : ℝ) + (g₂ x - g₂ y : ℝ) * RCLike.I : 𝕜)‖ := by
+          rw [dist_eq_norm]; push_cast; ring_nf
+      _ ≤ |g₁ x - g₁ y| + |g₂ x - g₂ y| := hI _ _
+      _ ≤ ((2 * L : ℝ≥0) : ℝ) * dist x y := by push_cast; linarith
   have hnorm (x : X) : ‖(g₁ x + g₂ x * RCLike.I : 𝕜)‖ ≤ 2 * M :=
-    (norm_ofReal_add_ofReal_mul_I_le _ _).trans (by linarith [hM₁ x, hM₂ x])
+    (hI _ _).trans (by linarith [hM₁ x, hM₂ x])
   let φ : X →ᵇ 𝕜 := .ofNormedAddCommGroup _ hlip.continuous _ hnorm
   have hφ : (φ : X → 𝕜) = fun x ↦ (g₁ x + g₂ x * RCLike.I : 𝕜) :=
     BoundedContinuousFunction.coe_ofNormedAddCommGroup _ _ _ _
@@ -86,7 +78,12 @@ private theorem exists_lipschitz_re_im {g₁ g₂ : X → ℝ} {L : ℝ≥0} {M 
   have hbound (x : X) : ‖ofBoundedContinuousFunction φ hφ'.memHolder x‖ ≤ 2 * M := by
     rw [happly]
     exact hnorm x
-  refine ⟨ofBoundedContinuousFunction φ hφ'.memHolder, happly, hbound, ?_⟩
+  refine ⟨ofBoundedContinuousFunction φ hφ'.memHolder, happly, hbound, fun x z ↦ ?_, ?_⟩
+  · refine le_of_eq_of_le ?_ (hI _ _)
+    rw [happly]
+    nth_rw 1 [← RCLike.re_add_im z]
+    push_cast
+    ring_nf
   refine (norm_le_of_norm_le_of_holderWith (K := 2 * L) (by positivity) hbound ?_).trans_eq ?_
   · rwa [funext (ofBoundedContinuousFunction_apply φ hφ'.memHolder)]
   · push_cast
@@ -119,14 +116,13 @@ theorem exists_norm_sub_le_and_norm_le (f : HolderSpace θ X 𝕜) (hθ : θ ≤
   have himM (x : X) := abs_le.1 ((RCLike.abs_im_le_norm (f x)).trans (hM x))
   obtain ⟨g₁, hg₁, hle₁, hge₁, hm₁⟩ := hre.exists_lipschitzWith_le hθ (by exact_mod_cast hε)
   obtain ⟨g₂, hg₂, hle₂, hge₂, hm₂⟩ := him.exists_lipschitzWith_le hθ (by exact_mod_cast hε)
-  obtain ⟨g, hg, -, hgn⟩ := exists_lipschitz_re_im (𝕜 := 𝕜) hg₁ hg₂
+  obtain ⟨g, -, -, hgd, hgn⟩ := exists_lipschitz_re_im (𝕜 := 𝕜) hg₁ hg₂
     (fun x ↦ abs_le.2 ⟨hm₁ _ (fun y ↦ (hreM y).1) x, (hle₁ x).trans (hreM x).2⟩)
     (fun x ↦ abs_le.2 ⟨hm₂ _ (fun y ↦ (himM y).1) x, (hle₂ x).trans (himM x).2⟩) (norm_nonneg _)
   refine ⟨g, fun x ↦ ?_, hgn.trans ?_⟩
   · have hpos : (0 : ℝ) ≤ M * (ε : ℝ) ^ (θ : ℝ) := by positivity
-    have key := norm_sub_ofReal_add_ofReal_mul_I_le (𝕜 := 𝕜)
-      (RCLike.re (f x)) (RCLike.im (f x)) (g₁ x) (g₂ x)
-    rw [RCLike.re_add_im, ← hg, abs_of_nonneg (sub_nonneg.2 (hle₁ x)),
+    have key := hgd x (f x)
+    rw [abs_of_nonneg (sub_nonneg.2 (hle₁ x)),
       abs_of_nonneg (sub_nonneg.2 (hle₂ x))] at key
     rw [hfM]
     linarith [hge₁ x, hge₂ x]
@@ -164,7 +160,7 @@ theorem denseRange_toLp [MeasurableSpace X] [BorelSpace X] {μ : Measure X} [IsF
     exists_lipschitzWith_tendsto_comp f RCLike.lipschitzWith_one_re RCLike.abs_re_le_norm
   obtain ⟨g₂, hg₂, hb₂, ht₂⟩ :=
     exists_lipschitzWith_tendsto_comp f RCLike.lipschitzWith_one_im RCLike.abs_im_le_norm
-  choose g hg hbound _ using fun n ↦
+  choose g hg hbound _ _ using fun n ↦
     exists_lipschitz_re_im (𝕜 := 𝕜) (hg₁ n) (hg₂ n) (hb₁ n) (hb₂ n) (norm_nonneg f)
   have hlim (x : X) : Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)) := by
     simp only [hg]
