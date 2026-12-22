@@ -605,6 +605,13 @@ theorem measurePreserving_div_left_restrict [MeasurableInv G] (μ : Measure G) [
   simpa [hpre] using (μ.measurePreserving_div_left g).restrict_preimage_emb
     (MeasurableEquiv.divLeft g).measurableEmbedding s
 
+/-- For a left- and inversion-invariant measure on a group, the map `a ↦ a⁻¹ * x` preserves `μ`. -/
+@[to_additive /-- For a left- and negation-invariant measure on an additive group, the map
+`a ↦ -a + x` preserves `μ`. -/]
+theorem measurePreserving_inv_mul_right [MeasurableInv G] (μ : Measure G) [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] (x : G) : MeasurePreserving (fun a : G ↦ a⁻¹ * x) μ μ := by
+  simpa only [mul_inv_rev, inv_inv] using μ.measurePreserving_mul_right_inv x⁻¹
+
 end LeftInvariant
 
 end MeasureTheory.Measure

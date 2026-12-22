@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
@@ -51,3 +52,17 @@ theorem comp_add_left_restrict_Ici_of_nonneg (hf : MemLp f p (volume.restrict (I
     (Measure.restrict_mono (Ici_subset_Ici.2 (sub_le_self a hc)) le_rfl)
 
 end MeasureTheory.MemLp
+
+namespace MeasureTheory
+
+/-- Left-translation invariance of `eLpNorm` for a left-invariant measure. -/
+@[to_additive /-- Left-translation invariance of `eLpNorm` for a left-addition-invariant
+measure. -/]
+theorem eLpNorm_comp_mul_left_eq {G E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
+    [TopologicalSpace E] [ContinuousENorm E] {μ : Measure G} [μ.IsMulLeftInvariant]
+    (h : G → E) (p : ENNReal) (g : G) :
+    eLpNorm (fun y ↦ h (g * y)) p μ = eLpNorm h p μ := by
+  simpa only [Function.comp_def, map_mul_left_eq_self μ g] using
+    ((measurableEmbedding_mulLeft g).eLpNorm_map_measure (μ := μ) (g := h) (p := p)).symm
+
+end MeasureTheory

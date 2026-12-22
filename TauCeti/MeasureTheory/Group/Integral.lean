@@ -134,6 +134,18 @@ theorem continuous_integral_apply_mul {G E : Type*} [Group G] [TopologicalSpace 
   have h := continuous_integral_apply_inv_mul (μ := μ.inv) hf hs
   simpa only [integral_inv_measure, inv_inv] using h
 
+/-- For a strongly measurable function `f₀ : G → E` and an `s`-finite measure `ν` on `G`, the
+function `x ↦ ∫ y, f₀ (y⁻¹ * x) ∂ν` is strongly measurable. -/
+@[to_additive /-- For a strongly measurable function `f₀ : G → E` and an `s`-finite measure `ν` on
+`G`, the function `x ↦ ∫ y, f₀ (-y + x) ∂ν` is strongly measurable. -/]
+theorem stronglyMeasurable_integral_inv_mul {G E : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] [MeasurableInv G] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {ν : Measure G} [SFinite ν] {f₀ : G → E} (hf₀m : StronglyMeasurable f₀) :
+    StronglyMeasurable (fun x : G ↦ ∫ y, f₀ (y⁻¹ * x) ∂ν) := by
+  have h : StronglyMeasurable (Function.uncurry fun x y : G ↦ f₀ (y⁻¹ * x)) :=
+    hf₀m.comp_measurable (measurable_snd.inv.mul measurable_fst)
+  exact h.integral_prod_right
+
 /-- For a measure invariant under right addition, integrating the translate `y ↦ f (y + a)` over
 `ball x₀ R` is integrating `f` over the translated ball `ball (x₀ + a) R`. No integrability
 hypothesis is needed. -/

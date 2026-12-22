@@ -10,9 +10,13 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Convex.Mul
+import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.L1Space.SumNormPow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Distributions.Rademacher.Khintchine
 import TauCeti.Probability.Independence.Symmetrization
 
@@ -198,5 +202,145 @@ theorem integral_norm_sum_pow_le_pow_mul_integral {Ω : Type*} [MeasurableSpace 
   have h₂ (ω : Ω) : ∑ i : s, ‖X i ω‖ ^ 2 = ∑ i ∈ s, ‖X i ω‖ ^ 2 :=
     sum_coe_sort s fun i ↦ ‖X i ω‖ ^ 2
   simpa only [h₁, h₂] using key
+
+section SampleMoments
+
+open scoped ENNReal
+
+/-- Centering a random vector in `L^{2m}` increases its `2m`-th moment by at most `4 ^ m`. -/
+theorem lintegral_enorm_sub_integral_pow_le {Ω F : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {ν : Measure Ω} [IsProbabilityMeasure ν]
+    {m : ℕ} (hm : 1 ≤ m) {Z : Ω → F} (hZ : MemLp Z (2 * m) ν) :
+    ∫⁻ a, ‖Z a - ∫ b, Z b ∂ν‖ₑ ^ (2 * m) ∂ν ≤ (4 : ℝ≥0∞) ^ m * ∫⁻ a, ‖Z a‖ₑ ^ (2 * m) ∂ν := by
+  have hp0 : (2 * m : ℝ≥0∞) ≠ 0 := by positivity
+  have h1p : (1 : ℝ≥0∞) ≤ 2 * m := by exact_mod_cast (show 1 ≤ 2 * m by omega)
+  have hμ0 : ν ≠ 0 := IsProbabilityMeasure.ne_zero ν
+  have heLp : eLpNorm (fun a ↦ Z a - ∫ b, Z b ∂ν) (2 * m) ν ≤ 2 * eLpNorm Z (2 * m) ν := by
+    have htri : eLpNorm (fun a ↦ Z a - ∫ b, Z b ∂ν) (2 * m) ν ≤
+        eLpNorm Z (2 * m) ν + eLpNorm (fun _ : Ω ↦ ∫ b, Z b ∂ν) (2 * m) ν := eLpNorm_sub_le h1p
+    have hconst : eLpNorm (fun _ : Ω ↦ ∫ b, Z b ∂ν) (2 * m) ν ≤ eLpNorm Z (2 * m) ν := by
+      calc eLpNorm (fun _ : Ω ↦ ∫ b, Z b ∂ν) (2 * m) ν
+          = ‖∫ b, Z b ∂ν‖ₑ := by
+            rw [eLpNorm_const _ hp0 hμ0, measure_univ, ENNReal.one_rpow, mul_one]
+        _ ≤ ∫⁻ b, ‖Z b‖ₑ ∂ν := eNorm_integral_le_lintegral_eNorm Z
+        _ = eLpNorm Z 1 ν := (eLpNorm_one_eq_lintegral_eNorm hZ.aestronglyMeasurable).symm
+        _ ≤ eLpNorm Z (2 * m) ν := eLpNorm_le_eLpNorm_of_exponent_le h1p
+    exact (htri.trans (add_le_add_right hconst _)).trans_eq (two_mul _).symm
+  have hpow : eLpNorm (fun a ↦ Z a - ∫ b, Z b ∂ν) (2 * m) ν ^ (2 * m) ≤
+      (2 * eLpNorm Z (2 * m) ν) ^ (2 * m) := pow_le_pow_left heLp (2 * m)
+  have hsub_eq : eLpNorm (fun a ↦ Z a - ∫ b, Z b ∂ν) (2 * m) ν ^ (2 * m) =
+      ∫⁻ a, ‖Z a - ∫ b, Z b ∂ν‖ₑ ^ (2 * m) ∂ν := by
+    simpa only [Nat.cast_mul, Nat.cast_ofNat] using
+      (TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * m) (by omega)
+        (f := fun a ↦ Z a - ∫ b, Z b ∂ν)
+        (hZ.aestronglyMeasurable.sub aestronglyMeasurable_const)).symm
+  have hZ_eq : eLpNorm Z (2 * m) ν ^ (2 * m) = ∫⁻ a, ‖Z a‖ₑ ^ (2 * m) ∂ν := by
+    simpa only [Nat.cast_mul, Nat.cast_ofNat] using
+      (TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * m) (by omega)
+        hZ.aestronglyMeasurable).symm
+  have h4 : (2 : ℝ≥0∞) ^ (2 * m) = (4 : ℝ≥0∞) ^ m := by rw [pow_mul]; norm_num
+  rw [mul_pow, h4, hsub_eq, hZ_eq] at hpow
+  exact hpow
+
+/-- Marcinkiewicz–Zygmund bound for `k` i.i.d. mean-zero random vectors in a real inner product
+space. -/
+theorem integral_norm_sum_iid_pow_le {Ω : Type*} [MeasurableSpace Ω] [CompleteSpace E]
+    {ν : Measure Ω} [IsProbabilityMeasure ν] {m k : ℕ} (hm : 1 ≤ m)
+    {Y : Ω → E} (hY : MemLp Y (2 * m) ν) (hYmean : ∫ b, Y b ∂ν = 0) :
+    ∫ a, ‖∑ i : Fin k, Y (a i)‖ ^ (2 * m) ∂Measure.pi (fun _ : Fin k ↦ ν) ≤
+      (4 * (m : ℝ)) ^ m * (k : ℝ) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
+  set P := Measure.pi (fun _ : Fin k ↦ ν)
+  have hYi (i : Fin k) : MemLp (fun a : Fin k → Ω ↦ Y (a i)) (2 * m : ℕ) P := by
+    exact_mod_cast hY.comp_measurePreserving (measurePreserving_eval (fun _ : Fin k ↦ ν) i)
+  have hsq_int : Integrable (fun a : Fin k → Ω ↦ ∑ i : Fin k, ‖Y (a i)‖ ^ (2 * m)) P :=
+    integrable_finsetSum univ fun i _ ↦ (hYi i).integrable_norm_pow'
+  have hsum_sq_int : Integrable (fun a : Fin k → Ω ↦ (∑ i : Fin k, ‖Y (a i)‖ ^ 2) ^ m) P :=
+    TauCeti.integrable_sum_norm_sq_pow univ fun i _ ↦ by exact_mod_cast hYi i
+  have hmz : ∫ a, ‖∑ i : Fin k, Y (a i)‖ ^ (2 * m) ∂P ≤
+      (4 * (m : ℝ)) ^ m * ∫ a, (∑ i : Fin k, ‖Y (a i)‖ ^ 2) ^ m ∂P :=
+    integral_norm_sum_pow_le_pow_mul_integral
+      (iIndepFun_pi fun _ ↦ hY.aestronglyMeasurable.aemeasurable) univ
+      (fun i _ ↦ (integral_comp_eval hY.aestronglyMeasurable).trans hYmean) m
+      (fun i _ ↦ by exact_mod_cast hYi i)
+  have hpm : ∫ a, (∑ i : Fin k, ‖Y (a i)‖ ^ 2) ^ m ∂P ≤
+      (k : ℝ) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
+    have heval (i : Fin k) : ∫ a, ‖Y (a i)‖ ^ (2 * m) ∂P = ∫ b, ‖Y b‖ ^ (2 * m) ∂ν :=
+      integral_comp_eval (μ := fun _ : Fin k ↦ ν) (i := i) (f := fun b ↦ ‖Y b‖ ^ (2 * m))
+        (hY.aestronglyMeasurable.norm.pow (2 * m))
+    calc ∫ a, (∑ i : Fin k, ‖Y (a i)‖ ^ 2) ^ m ∂P
+        ≤ ∫ a, (k : ℝ) ^ (m - 1) * ∑ i : Fin k, ‖Y (a i)‖ ^ (2 * m) ∂P :=
+          integral_mono hsum_sq_int (hsq_int.const_mul _) fun a ↦ by
+            have h := pow_sum_le_card_mul_sum_pow (s := univ) (f := fun i : Fin k ↦ ‖Y (a i)‖ ^ 2)
+              (fun _ _ ↦ sq_nonneg _) (m - 1)
+            simpa only [Nat.sub_add_cancel hm, card_fin, ← pow_mul] using h
+      _ = (k : ℝ) ^ (m - 1) * ((k : ℝ) * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν) := by
+          rw [integral_const_mul, integral_finsetSum univ fun i _ ↦ (hYi i).integrable_norm_pow']
+          simp_rw [heval, sum_const, card_fin, nsmul_eq_mul]
+      _ = (k : ℝ) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
+          obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (by omega : m ≠ 0)
+          simp only [Nat.add_sub_cancel, pow_succ]; ring
+  rw [mul_assoc]
+  exact hmz.trans (mul_le_mul_of_nonneg_left hpm (by positivity))
+
+/-- Lower-integral empirical sampling bound for a single random vector `Z ∈ L^{2m}(ν)` in a real
+inner product space. -/
+theorem lintegral_enorm_avg_sub_integral_pow_le {Ω : Type*} [MeasurableSpace Ω] [CompleteSpace E]
+    {ν : Measure Ω} [IsProbabilityMeasure ν] {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k)
+    {Z : Ω → E} (hZ : MemLp Z (2 * m) ν) :
+    ∫⁻ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - ∫ b, Z b ∂ν‖ₑ ^ (2 * m)
+        ∂Measure.pi (fun _ : Fin k ↦ ν) ≤
+      ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν := by
+  set P := Measure.pi (fun _ : Fin k ↦ ν)
+  set c := ∫ b, Z b ∂ν
+  set Y : Ω → E := fun b ↦ Z b - c
+  have hY : MemLp Y (2 * m) ν := hZ.sub (memLp_const c)
+  have hYmean : ∫ b, Y b ∂ν = 0 := by
+    have hZint := hZ.integrable (by exact_mod_cast (show 1 ≤ 2 * m by omega))
+    simp [Y, integral_sub hZint (integrable_const c), c]
+  have hnorm (a : Fin k → Ω) :
+      ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ ^ (2 * m) =
+        ((k : ℝ) ^ (2 * m))⁻¹ * ‖∑ i : Fin k, Y (a i)‖ ^ (2 * m) := by
+    have hk0 : (k : ℝ) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
+    have hrew : (k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c = (k : ℝ)⁻¹ • ∑ i : Fin k, Y (a i) := by
+      simp only [Y, sum_sub_distrib, sum_const, card_fin, smul_sub, ← Nat.cast_smul_eq_nsmul ℝ,
+        inv_smul_smul₀ hk0]
+    rw [hrew, norm_smul, norm_inv, Real.norm_natCast, mul_pow, inv_pow]
+  have hreal : ∫ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ ^ (2 * m) ∂P ≤
+      (4 * (m : ℝ) / k) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
+    rw [integral_congr_ae (.of_forall hnorm), integral_const_mul]
+    calc ((k : ℝ) ^ (2 * m))⁻¹ * ∫ a, ‖∑ i : Fin k, Y (a i)‖ ^ (2 * m) ∂P
+        ≤ ((k : ℝ) ^ (2 * m))⁻¹ * ((4 * (m : ℝ)) ^ m * (k : ℝ) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν) :=
+          mul_le_mul_of_nonneg_left (integral_norm_sum_iid_pow_le hm hY hYmean) (by positivity)
+      _ = (4 * (m : ℝ) / k) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
+          rw [div_pow, show 2 * m = m + m by ring, pow_add]; field_simp
+  have hlhs_int : Integrable (fun a ↦ ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ ^ (2 * m)) P := by
+    have hZsum : MemLp (fun a : Fin k → Ω ↦ (k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c) (2 * m : ℕ) P :=
+      by
+        have h := ((memLp_finsetSum univ fun i _ ↦
+          hZ.comp_measurePreserving (measurePreserving_eval (fun _ : Fin k ↦ ν) i)).const_smul
+          (k : ℝ)⁻¹).sub (memLp_const c)
+        convert h using 1
+        · rfl
+        · push_cast; rfl
+    exact hZsum.integrable_norm_pow'
+  have hYint : Integrable (fun b ↦ ‖Y b‖ ^ (2 * m)) ν :=
+    (by exact_mod_cast hY : MemLp Y (2 * m : ℕ) ν).integrable_norm_pow'
+  calc ∫⁻ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ₑ ^ (2 * m) ∂P
+      = ENNReal.ofReal (∫ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ ^ (2 * m) ∂P) :=
+        TauCeti.lintegral_enorm_pow_eq_ofReal_integral hlhs_int
+    _ ≤ ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν) :=
+        ENNReal.ofReal_le_ofReal hreal
+    _ = ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Y b‖ₑ ^ (2 * m) ∂ν := by
+        rw [ENNReal.ofReal_mul (by positivity),
+          TauCeti.lintegral_enorm_pow_eq_ofReal_integral hYint]
+    _ ≤ ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m) * ((4 : ℝ≥0∞) ^ m * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν) := by
+        gcongr; exact lintegral_enorm_sub_integral_pow_le hm hZ
+    _ = ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν := by
+        rw [← mul_assoc, show (4 : ℝ≥0∞) ^ m = ENNReal.ofReal ((4 : ℝ) ^ m) by
+          rw [ENNReal.ofReal_pow (by norm_num)]; norm_num,
+          ← ENNReal.ofReal_mul (by positivity), ← mul_pow]
+        congr 3; ring
+
+end SampleMoments
 
 end TauCeti.Probability

@@ -18,6 +18,16 @@ public section
 namespace MeasureTheory
 
 open MulOpposite in
+/-- The canonical map `MulOpposite.op : G → Gᵐᵒᵖ` is a measurable embedding. -/
+@[to_additive measurableEmbedding_addOp /-- The canonical map `AddOpposite.op : G → Gᵃᵒᵖ` is a
+measurable embedding. -/]
+theorem measurableEmbedding_op {G : Type*} [MeasurableSpace G] :
+    MeasurableEmbedding (op : G → Gᵐᵒᵖ) :=
+  .of_measurable_inverse measurable_mul_op
+    (by rw [Set.range_eq_univ.2 op_surjective]; exact MeasurableSet.univ)
+    measurable_mul_unop unop_op
+
+open MulOpposite in
 /-- Sending a right-invariant measure to the opposite magma makes it left-invariant. -/
 @[to_additive /-- Sending a right-addition-invariant measure to the additive opposite makes it
 left-addition-invariant. -/]
