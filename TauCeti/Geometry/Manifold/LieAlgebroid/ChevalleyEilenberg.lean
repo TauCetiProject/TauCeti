@@ -15,7 +15,6 @@ public import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 import TauCeti.Algebra.Lie.AlternatingMap
 import TauCeti.Algebra.Lie.Cohomology.Cup
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
-import TauCeti.LinearAlgebra.Alternating.Alternatization
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
@@ -569,7 +568,7 @@ private theorem toLieCochain_wedge {k l : ℕ} (φ : Ω[k]) (ψ : Ω[l]) :
           ((MultilinearMap.domCoprod (A.toLieCochain k φ : (Fin k → A.Sections) →ₘₗ[ℝ] _)
             (A.toLieCochain l ψ : (Fin l → A.Sections) →ₘₗ[ℝ] _)).domDomCongr
               finSumFinEquiv)) := by
-    rw [AlternatingMap.alternatization_domCoprod_eq_pairedWedge, ← Nat.cast_smul_eq_nsmul ℝ,
+    rw [AlternatingMap.alternatization_domCoprod_eq_smul_pairedWedge, ← Nat.cast_smul_eq_nsmul ℝ,
       Nat.cast_mul]
   rw [← inv_smul_smul₀ hc (AlternatingMap.pairedWedge _ _ _), key]
   ext s

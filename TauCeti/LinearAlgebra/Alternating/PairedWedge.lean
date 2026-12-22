@@ -46,7 +46,7 @@ The continuous real counterpart with the same normalization is
 underlying alternating map is this paired wedge
 (`ContinuousAlternatingMap.pairedWedge_toAlternatingMap_eq_pairedWedge`), because alternatizing the
 paired product of two alternating maps counts each shuffle `k! l!` times
-(`AlternatingMap.alternatization_domCoprod_eq_pairedWedge`).
+(`AlternatingMap.alternatization_domCoprod_eq_smul_pairedWedge`).
 
 ## References
 
@@ -178,7 +178,7 @@ theorem pairedWedge_alternatization (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k
 
 /-- Alternatizing the paired product of two alternating maps gives `k! l!` times their paired
 wedge: each shuffle is counted once for every permutation within the two blocks. -/
-theorem alternatization_domCoprod_eq_pairedWedge (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k l : ℕ}
+theorem alternatization_domCoprod_eq_smul_pairedWedge (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k l : ℕ}
     (φ : E [⋀^Fin k]→ₗ[R] F₁) (ψ : E [⋀^Fin l]→ₗ[R] F₂) :
     alternatization ((TensorProduct.lift μ).compMultilinearMap
         (((φ : (Fin k → E) →ₘₗ[R] F₁).domCoprod (ψ : (Fin l → E) →ₘₗ[R] F₂)).domDomCongr

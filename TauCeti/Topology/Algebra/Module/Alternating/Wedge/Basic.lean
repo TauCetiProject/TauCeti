@@ -215,7 +215,7 @@ theorem pairedWedge_toAlternatingMap_eq_pairedWedge {k l : ℕ} (μ : F₁ →L[
       AlternatingMap.pairedWedge ((ContinuousLinearMap.coeLM ℝ).comp μ.toLinearMap)
         φ.toAlternatingMap ψ.toAlternatingMap := by
   rw [pairedWedge_toAlternatingMap, wedgeWithUnalternated_def, pairingLinear,
-    AlternatingMap.alternatization_domCoprod_eq_pairedWedge, ← Nat.cast_smul_eq_nsmul ℝ,
+    AlternatingMap.alternatization_domCoprod_eq_smul_pairedWedge, ← Nat.cast_smul_eq_nsmul ℝ,
     smul_smul, Nat.cast_mul, inv_mul_cancel₀ (by positivity), one_smul]
 
 /-- **The paired wedge of alternatizations is the alternatization of the paired product**: if `φ`
