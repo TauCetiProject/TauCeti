@@ -71,7 +71,8 @@ to manifolds, including manifolds with boundary or corners.
   points and regular values.
 * `IsLocalDiffeomorphAt.isRegularPoint_comp_iff`, `IsLocalDiffeomorph.isRegularValue_comp_iff`,
   `Diffeomorph.isRegularPoint_comp_iff`, `Diffeomorph.isRegularValue_comp_iff`: precomposing
-  with a `C^n` local diffeomorphism (surjective, for regular values) or diffeomorphism (`n ≠ 0`)
+  with a `C^n` local diffeomorphism (whose range contains the fibre, for regular values) or
+  diffeomorphism (`n ≠ 0`)
   preserves regular points and regular values.
 * `IsLocalDiffeomorph.isRegularValue_comp`: a regular value stays regular after precomposing with
   a `C^n` local diffeomorphism (`n ≠ 0`), surjective or not.
@@ -186,14 +187,21 @@ theorem isRegularValue_iff_notMem_range_of_subsingleton [Subsingleton E] [Nontri
   ⟨fun h ⟨x, hx⟩ ↦ not_isRegularPoint_of_subsingleton (h x hx), isRegularValue_of_notMem_range⟩
 
 /-- Read in the extended charts at `x₀` and `y₀`, whose sources contain `x` and `f x`, a point
-`x` at which `f` is differentiable is regular exactly when the Fréchet derivative within
-`range I` of the coordinate expression of `f` is surjective at the chart image of `x`. The charts
-need not be centred at `x` and `f x`. -/
+`x` at which `f` is continuous is regular exactly when the Fréchet derivative within `range I` of
+the coordinate expression of `f` is surjective at the chart image of `x`. The charts need not be
+centred at `x` and `f x`. -/
 theorem isRegularPoint_iff_surjective_fderivWithin [IsManifold I 1 M] [IsManifold J 1 N]
-    {x₀ : M} {y₀ : N} (hf : MDifferentiableAt I J f x) (hx : x ∈ (chartAt H x₀).source)
+    {x₀ : M} {y₀ : N} (hc : ContinuousAt f x) (hx : x ∈ (chartAt H x₀).source)
     (hfx : f x ∈ (chartAt H' y₀).source) :
     IsRegularPoint I J f x ↔ Surjective (fderivWithin 𝕜
       (extChartAt J y₀ ∘ f ∘ (extChartAt I x₀).symm) (range I) (extChartAt I x₀ x)) := by
+  by_cases hf : MDifferentiableAt I J f x
+  swap
+  · -- Then the coordinate expression is not differentiable either, and both derivatives are `0`.
+    have hd := fun hd ↦ hf ((mdifferentiableAt_iff_of_mem_source hx hfx).2 ⟨hc, hd⟩)
+    rw [isRegularPoint_iff, mfderiv_zero_of_not_mdifferentiableAt hf,
+      fderivWithin_zero_of_not_differentiableWithinAt hd]
+    constructor <;> intro h v <;> obtain ⟨_, hv⟩ := h v <;> exact ⟨0, hv⟩
   have hx' : x ∈ (extChartAt I x₀).source := by rwa [extChartAt_source]
   have hfx' : f x ∈ (extChartAt J y₀).source := by rwa [extChartAt_source]
   have hmem : extChartAt I x₀ x ∈ range I :=
@@ -230,11 +238,13 @@ theorem isRegularPoint_iff_mvfderiv_ne_zero {g : M → 𝕜} :
     IsRegularPoint I 𝓘(𝕜) g x ↔ mvfderiv I g x ≠ 0 := by
   rw [isRegularPoint_iff_surjective_mvfderiv, ContinuousLinearMap.surjective_iff_ne_zero]
 
-/-- The manifold derivative of a scalar function does not vanish on a regular level. -/
-theorem IsRegularValue.mfderiv_ne_zero {g : M → 𝕜} {c : 𝕜} (hc : IsRegularValue I 𝓘(𝕜) g c)
-    (hx : g x = c) : mfderiv I 𝓘(𝕜) g x ≠ 0 := fun h ↦
-  isRegularPoint_iff_mvfderiv_ne_zero.1 (hc.isRegularPoint hx) (by simp only [mvfderiv, h,
-    ContinuousLinearMap.comp_zero])
+/-- The manifold derivative of a map into a manifold with nonzero model space, for instance of a
+scalar function, does not vanish on a regular level. -/
+theorem IsRegularValue.mfderiv_ne_zero [Nontrivial E'] (hy : IsRegularValue I J f y)
+    (hx : f x = y) : mfderiv I J f x ≠ 0 := fun h ↦
+  have : Nontrivial (TangentSpace J (f x)) := inferInstanceAs (Nontrivial E')
+  LinearMap.ne_zero_of_surjective (isRegularPoint_iff.1 (hy.isRegularPoint hx))
+    (congrArg ContinuousLinearMap.toLinearMap h)
 
 /-- For a map between normed spaces, a regular point is a point at which the Fréchet derivative
 is surjective. -/
@@ -267,12 +277,15 @@ theorem isRegularPoint_iff_injective_mfderiv [FiniteDimensional 𝕜 E] [FiniteD
   isRegularPoint_iff.trans (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (f := (mfderiv I J f x : TangentSpace I x →ₗ[𝕜] TangentSpace J (f x))) hdim).symm
 
-/-- Between manifolds modelled on finite-dimensional spaces of the same dimension over a complete
-field, a point is regular exactly when the manifold derivative there is invertible. -/
+/-- Over a complete field, between manifolds whose model spaces have the same `Module.finrank`, the
+source one being finite-dimensional, a point is regular exactly when the manifold derivative there
+is invertible. -/
 theorem isRegularPoint_iff_isInvertible_mfderiv [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E]
-    [FiniteDimensional 𝕜 E'] (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E') :
+    (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E') :
     IsRegularPoint I J f x ↔ (mfderiv I J f x).IsInvertible := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.surjective⟩
+  have : FiniteDimensional 𝕜 (TangentSpace I x) := inferInstanceAs (FiniteDimensional 𝕜 E)
+  have : FiniteDimensional 𝕜 E' := Module.Finite.of_surjective (mfderiv I J f x).toLinearMap h
   -- A bijective linear map out of a finite-dimensional space is a continuous linear equivalence.
   exact ⟨(LinearEquiv.ofBijective (mfderiv I J f x : TangentSpace I x →ₗ[𝕜] TangentSpace J (f x))
     ⟨(isRegularPoint_iff_injective_mfderiv hdim).1 h, h⟩).toContinuousLinearEquiv,
@@ -484,15 +497,15 @@ section Boundaryless
 variable [I.Boundaryless]
 
 /-- On a boundaryless source, read in the extended charts at `x₀` and `y₀`, whose sources contain
-`x` and `f x`, a point `x` at which `f` is differentiable is regular exactly when the Fréchet
+`x` and `f x`, a point `x` at which `f` is continuous is regular exactly when the Fréchet
 derivative of the coordinate expression of `f` is surjective at the chart image of `x`. -/
 theorem isRegularPoint_iff_surjective_fderiv_extChartAt [IsManifold I 1 M] [IsManifold J 1 N]
-    {x₀ : M} {y₀ : N} (hf : MDifferentiableAt I J f x) (hx : x ∈ (chartAt H x₀).source)
+    {x₀ : M} {y₀ : N} (hc : ContinuousAt f x) (hx : x ∈ (chartAt H x₀).source)
     (hfx : f x ∈ (chartAt H' y₀).source) :
     IsRegularPoint I J f x ↔ Surjective (fderiv 𝕜
       (extChartAt J y₀ ∘ f ∘ (extChartAt I x₀).symm) (extChartAt I x₀ x)) := by
   simpa only [I.range_eq_univ, fderivWithin_univ] using
-    isRegularPoint_iff_surjective_fderivWithin hf hx hfx
+    isRegularPoint_iff_surjective_fderivWithin (I := I) (J := J) hc hx hfx
 
 /-- At a regular point of a map into a normed space on a boundaryless manifold, the coordinate
 expression in the preferred extended chart has surjective derivative. -/
@@ -590,13 +603,14 @@ theorem _root_.IsLocalDiffeomorph.isRegularValue_comp {φ : M' → M} {f : M →
     IsRegularValue I' J (f ∘ φ) y :=
   isRegularValue_iff.2 fun x hx ↦ ((hφ x).isRegularPoint_comp_iff hn).2 (hy.isRegularPoint hx)
 
-/-- Precomposing a map with a surjective `C^n` local diffeomorphism (`n ≠ 0`) preserves regular
-values. -/
+/-- A value `y` of `f` is regular exactly when it is regular for `f ∘ φ`, for a `C^n` local
+diffeomorphism `φ` (`n ≠ 0`) whose range contains the fibre of `f` over `y`, for instance a
+surjective one. -/
 theorem _root_.IsLocalDiffeomorph.isRegularValue_comp_iff {φ : M' → M} {f : M → N} {y : N}
-    (hφ : IsLocalDiffeomorph I' I n φ) (hsurj : Surjective φ) (hn : n ≠ 0) :
+    (hφ : IsLocalDiffeomorph I' I n φ) (hfib : f ⁻¹' {y} ⊆ range φ) (hn : n ≠ 0) :
     IsRegularValue I' J (f ∘ φ) y ↔ IsRegularValue I J f y := by
   refine ⟨fun h ↦ isRegularValue_iff.2 fun z hz ↦ ?_, hφ.isRegularValue_comp hn⟩
-  obtain ⟨x, rfl⟩ := hsurj z
+  obtain ⟨x, rfl⟩ := hfib hz
   exact ((hφ x).isRegularPoint_comp_iff hn).1 (h.isRegularPoint hz)
 
 /-- Precomposing a map with a `C^n` diffeomorphism (`n ≠ 0`) preserves regular points. No manifold
@@ -610,7 +624,7 @@ theorem _root_.Diffeomorph.isRegularPoint_comp_iff (Φ : M' ≃ₘ^n⟮I', I⟯ 
 theorem _root_.Diffeomorph.isRegularValue_comp_iff (Φ : M' ≃ₘ^n⟮I', I⟯ M) (hn : n ≠ 0)
     {f : M → N} {y : N} :
     IsRegularValue I' J (f ∘ Φ) y ↔ IsRegularValue I J f y :=
-  Φ.isLocalDiffeomorph.isRegularValue_comp_iff Φ.surjective hn
+  Φ.isLocalDiffeomorph.isRegularValue_comp_iff (Φ.surjective.range_eq ▸ subset_univ _) hn
 
 /-- A continuous linear change of source model coordinates preserves regular points, including on
 manifolds with boundary or corners. -/
