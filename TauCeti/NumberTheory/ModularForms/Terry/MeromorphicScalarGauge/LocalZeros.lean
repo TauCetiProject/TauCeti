@@ -428,7 +428,7 @@ private theorem regularScalarLowerTerms_order
       (show ((n - (s : ℤ) + 1 : ℤ) : WithTop ℤ) ≤
           ((n - j : ℤ) : WithTop ℤ) by
         norm_cast
-        have hjs : (j : ℤ) ≤ (s : ℤ) := by exact_mod_cast hj.le
+        have _hjs : (j : ℤ) ≤ (s : ℤ) := by exact_mod_cast hj.le
         omega)
     simpa [add_comm] using add_le_add_right hc ((n - j : ℤ) : WithTop ℤ)
   exact ⟨MeromorphicAt.sum fun j hj ↦ hmero_term j (Finset.mem_range.mp hj),
@@ -676,7 +676,7 @@ theorem Problem.mem_conjugateEquationAnalyticSolutions_iff
   constructor
   · intro hy
     have hlocal := P.mem_conjugateLocalAnalyticSolutions_of_regular G hg hgerm hregular hy
-    obtain ⟨f, hf, hdiv, hmul⟩ :=
+    obtain ⟨f, hf, _hdiv, hmul⟩ :=
       P.exists_oldLocalAnalyticSolution_of_conjugate G hg hgerm hlocal
     exact ⟨hy.1, f, hf, hmul.symm⟩
   · rintro ⟨hy, f, hf, hmul⟩
@@ -795,13 +795,12 @@ theorem LaurentRegularSingularOperator.conjugateCoeff_leadingCoeff
   rw [LaurentRegularSingularOperator.conjugateCoeff]
   rw [HahnSeries.coeff_sum]
   apply Finset.sum_congr rfl
-  intro i hi
+  intro i _hi
   rw [principalGaugeJetLaurentCoeff]
   rw [HahnSeries.coeff_mul_single]
   congr 1
   · rw [LaurentRegularSingularOperator.leadingCoeff]
     congr 1
-    push_cast
     ring
   · simp
 
@@ -856,7 +855,7 @@ theorem LaurentRegularSingularOperator.coefficientConjugateIndicialPolynomial_eq
           ((principalGaugeJetLaurentCoeff r i j).coeff ((j : ℤ) - i) *
             (descPochhammer ℂ j).eval x) := by
       apply Finset.sum_congr rfl
-      intro j hj
+      intro j _hj
       ring
     _ = L.leadingCoeff i * ∑ j ∈ Finset.range (L.order + 1),
         (principalGaugeJetLaurentCoeff r i j).coeff ((j : ℤ) - i) *
@@ -1006,7 +1005,7 @@ theorem nativeGaugeCoeff_comp_ofComplex_eventuallyEq
           Pi.add_apply]
         rw [hs, hcv, hcj]
         simp only [hj]
-        simp
+        simp only [↓reduceIte, Function.comp_apply, add_right_inj]
         exact hpj
 
 /-- The local covariant derivative of a meromorphic function is meromorphic. -/
@@ -1214,7 +1213,7 @@ theorem NativeMonicOperator.conjugateCoeff_comp_ofComplex_hasPoleOrderAtMost
     simp [NativeMonicOperator.conjugateCoeff, Function.comp_apply]
   rw [heq]
   apply hasPoleOrderAtMost_sum
-  · intro i hi
+  · intro i _hi
     exact (hcoeff i).meromorphicAt.mul
       (nativeGaugeCoeff_comp_ofComplex_meromorphicAt ha hg l i j)
   · intro i hi

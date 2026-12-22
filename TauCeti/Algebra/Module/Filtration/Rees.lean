@@ -138,7 +138,7 @@ theorem coe_shift_apply (x : Finsupp.submodule F) (p : ℤ) :
 theorem shift_single (p : ℤ) (m : F p) :
     shift hF (single F p m) = single F (p + 1) ⟨m, hF (Int.le_add_one le_rfl) m.property⟩ := by
   ext q
-  simp [Finsupp.single_apply, eq_sub_iff_add_eq]
+  simp [Finsupp.single_apply, sub_eq_iff_eq_add]
 
 /-- An element of `R_F M` is divisible by `z` exactly when each coefficient `m_p` lies in
 `F_{p-1} M`. -/

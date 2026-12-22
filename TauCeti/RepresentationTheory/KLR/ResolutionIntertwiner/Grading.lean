@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Word
 public import TauCeti.RepresentationTheory.KLR.Grading
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Degrees of cyclotomic resolution intertwiners

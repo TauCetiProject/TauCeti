@@ -59,9 +59,17 @@ algebraic closedness, and the answer names the basis vectors involved.
   by the basis vectors it contains.
 * `Module.Basis.exists_apply_eq_and_mem_span_singleton`: a nonzero eigenvector of `f` is a
   multiple of a single basis vector, whose eigenvalue is its eigenvalue.
+* `Module.Basis.iSup_eigenspace_eq_top` gives the spanning identity indexed by all scalars.
+* `Module.Basis.mem_eigenspace_iff_of_apply_eq_smul` characterizes membership by vanishing of
+  coordinates at other eigenvalues. `Module.Basis.pos_of_hasEigenvalue` transfers positivity of
+  the diagonal entries to every eigenvalue.
 * `Module.Basis.eigenspace_eq_span_image` and `Module.Basis.finrank_eigenspace_eq_card`: with
   repeated eigenvalues allowed, the `μ`-eigenspace is spanned by the basis vectors of eigenvalue
   `μ`, and its dimension is their number.
+* `Module.Basis.iInf_eigenspace_eq_span_image` and
+  `Module.Basis.finrank_iInf_eigenspace_eq_natCard`: for a family of endomorphisms diagonal in the
+  same basis, the joint eigenspace of joint eigenvalue `c` is spanned by the basis vectors of joint
+  eigenvalue `c`, and its dimension is their number, with no finiteness assumption.
 * `LinearMap.charpoly_eq_prod_of_apply_eq_smul`, `LinearMap.roots_charpoly_of_apply_eq_smul`: the
   characteristic polynomial of an endomorphism diagonal in a basis is `∏ i, (X - a i)`, with roots
   the eigenvalues `a i` counted with multiplicity; consequently a mapped sum over the roots is
@@ -87,7 +95,7 @@ by `q(a i)`. -/
 theorem _root_.Module.Basis.repr_aeval_apply_of_apply_basis (b : Module.Basis ι K V)
     (hf : ∀ i, f (b i) = a i • b i) (q : K[X]) (w : V) (i : ι) :
     b.repr (aeval f q w) i = q.eval (a i) * b.repr w i := by
-  let F := Finsupp.lapply i ∘ₗ (b.repr : V →ₗ[K] ι →₀ K)
+  let F := FunLike.evalLinearMap _ _ i ∘ₗ (b.repr : V →ₗ[K] ι →₀ K)
   have h : algebraMap K (Module.End K K) (a i) ∘ₗ F = F ∘ₗ f :=
     LinearMap.ext fun v ↦ by
       rw [LinearMap.comp_apply, Module.algebraMap_end_apply]
@@ -112,7 +120,7 @@ theorem _root_.Module.Basis.repr_eq_zero_of_weight_ne (b : Module.Basis ι K V)
   obtain ⟨j, hj⟩ := Function.ne_iff.mp hi
   have hcoord := b.repr_apply_eq_mul_of_apply_eq_smul b (g := f j) (w := fun k => a k j)
     (fun k => hf k j) w i
-  rw [hw j, map_smul, Finsupp.smul_apply, smul_eq_mul] at hcoord
+  rw [hw j, map_smul, smul_apply, smul_eq_mul] at hcoord
   by_contra hne
   exact hj (mul_right_cancel₀ hne hcoord).symm
 
@@ -131,7 +139,7 @@ theorem _root_.Module.Basis.aeval_apply_eq_zero_iff_repr_mem_supported (b : Modu
     (hf : ∀ i, f (b i) = a i • b i) {q : K[X]} {S : Set ι} (hq : ∀ i, q.eval (a i) = 0 ↔ i ∈ S)
     (w : V) : aeval f q w = 0 ↔ b.repr w ∈ Finsupp.supported K K S := by
   rw [← b.repr.map_eq_zero_iff, Finsupp.mem_supported', Finsupp.ext_iff]
-  simp only [b.repr_aeval_apply_of_apply_basis hf, Finsupp.coe_zero, Pi.zero_apply, mul_eq_zero,
+  simp only [b.repr_aeval_apply_of_apply_basis hf, FunLike.coe_zero, Pi.zero_apply, mul_eq_zero,
     hq, or_iff_not_imp_left]
 
 end NoZeroDivisors
@@ -147,7 +155,7 @@ coordinate and multiplies the `k`-th one by `a k - a j`. -/
 private theorem repr_sub_smul_apply (b : Module.Basis ι K V) (hf : ∀ i, f (b i) = a i • b i)
     (w : V) (j k : ι) :
     b.repr (f w - a j • w) k = (a k - a j) * b.repr w k := by
-  rw [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply,
+  rw [map_sub, map_smul, sub_apply, smul_apply,
     b.repr_apply_eq_mul_of_apply_eq_smul b hf, smul_eq_mul, sub_mul]
 
 /-- The cleared vector has strictly smaller support: it loses the `j`-th coordinate and gains
@@ -161,6 +169,17 @@ private theorem support_repr_sub_smul_subset [DecidableEq ι] (b : Module.Basis 
   refine Finset.mem_erase.2 ⟨?_, Finsupp.mem_support_iff.2 (right_ne_zero_of_mul hk0)⟩
   rintro rfl
   exact hk0 (by rw [sub_self, zero_mul])
+
+/-- The eigenspaces indexed by an eigenbasis span the whole module. -/
+theorem _root_.Module.End.iSup_eigenspace_eq_top_of_basis
+    (b : Module.Basis ι K V)
+    {d : ι → K} (hb : ∀ i, f (b i) = d i • b i) :
+    (⨆ i, Module.End.eigenspace f (d i)) = ⊤ := by
+  rw [← top_le_iff, ← b.span_eq]
+  apply Submodule.span_le.mpr
+  rintro _ ⟨i, rfl⟩
+  exact (le_iSup (fun i ↦ Module.End.eigenspace f (d i)) i)
+    (Module.End.mem_eigenspace_iff.mpr (hb i))
 
 end CoordinateSubtraction
 
@@ -270,11 +289,11 @@ theorem _root_.Module.Basis.exists_apply_eq_and_mem_span_singleton (b : Module.B
   classical
   have hcoord : ∀ k : ι, a k * b.repr w k = c * b.repr w k := by
     intro k
-    rw [← b.repr_apply_eq_mul_of_apply_eq_smul b hf, hfw, map_smul, Finsupp.smul_apply,
+    rw [← b.repr_apply_eq_mul_of_apply_eq_smul b hf, hfw, map_smul, smul_apply,
       smul_eq_mul]
   have hrne : b.repr w ≠ 0 := fun h => hw (b.repr.map_eq_zero_iff.1 h)
   obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 hrne
-  rw [Finsupp.coe_zero, Pi.zero_apply] at hi
+  rw [FunLike.coe_zero, Pi.zero_apply] at hi
   have hci : a i = c := mul_right_cancel₀ hi (hcoord i)
   refine ⟨i, hci, ?_⟩
   have hsupp : (b.repr w).support ⊆ {i} := fun k hk =>
@@ -289,8 +308,45 @@ end CancelMulZero
 
 section Eigenspace
 
-variable [CommRing K] [IsCancelMulZero K] [AddCommGroup V] [Module K V] {f : Module.End K V}
+variable [CommRing K] [AddCommGroup V] [Module K V] {f : Module.End K V}
   {a : ι → K}
+
+/-- If a basis diagonalizes an endomorphism, its eigenspaces span the module. -/
+theorem _root_.Module.Basis.iSup_eigenspace_eq_top (b : Module.Basis ι K V)
+    (hf : ∀ i, f (b i) = a i • b i) : (⨆ r : K, Module.End.eigenspace f r) = ⊤ :=
+  (Submodule.eq_top_iff_forall_basis_mem b).mpr fun i ↦
+    Submodule.mem_iSup_of_mem (a i) (Module.End.mem_eigenspace_iff.mpr (hf i))
+
+variable [IsCancelMulZero K]
+
+/-- **The joint eigenspaces of a family of endomorphisms diagonal in a basis are coordinate
+subspaces**: if `f j (b i) = a i j • b i`, the joint eigenspace `⨅ j, (f j).eigenspace (c j)` is
+spanned by the basis vectors of joint eigenvalue `c`. The joint eigenvalues need not be pairwise
+distinct. -/
+theorem _root_.Module.Basis.iInf_eigenspace_eq_span_image {κ : Type*} {f : κ → Module.End K V}
+    {a : ι → κ → K} (b : Module.Basis ι K V) (hf : ∀ i j, f j (b i) = a i j • b i) (c : κ → K) :
+    ⨅ j, (f j).eigenspace (c j) = Submodule.span K (b '' {i | a i = c}) := by
+  refine le_antisymm (fun w hw => b.mem_span_image.mpr fun i hi => ?_) (Submodule.span_le.mpr ?_)
+  · by_contra hic
+    refine Finsupp.mem_support_iff.mp hi (b.repr_eq_zero_of_weight_ne hf (fun j => ?_) hic)
+    exact Module.End.mem_eigenspace_iff.mp (Submodule.mem_iInf _ |>.mp hw j)
+  · rintro _ ⟨i, hi, rfl⟩
+    refine (Submodule.mem_iInf _).mpr fun j => ?_
+    rw [Module.End.mem_eigenspace_iff, hf i j, Set.mem_ofPred_eq.mp hi]
+
+/-- **The joint eigenspace dimensions of a family of endomorphisms diagonal in a basis count basis
+vectors**: if `f j (b i) = a i j • b i`, the joint eigenspace `⨅ j, (f j).eigenspace (c j)` has
+dimension the number of basis vectors of joint eigenvalue `c`. When there are infinitely many such
+basis vectors both sides are `0`. -/
+theorem _root_.Module.Basis.finrank_iInf_eigenspace_eq_natCard [Nontrivial K] {κ : Type*}
+    {f : κ → Module.End K V} {a : ι → κ → K} (b : Module.Basis ι K V)
+    (hf : ∀ i j, f j (b i) = a i j • b i) (c : κ → K) :
+    Module.finrank K ↥(⨅ j, (f j).eigenspace (c j)) = Nat.card {i // a i = c} := by
+  have hli : LinearIndependent K (b ∘ ((↑) : {i // a i = c} → ι)) :=
+    b.linearIndependent.comp _ Subtype.val_injective
+  rw [b.iInf_eigenspace_eq_span_image hf c, ← Subtype.range_coe_subtype, ← Set.range_comp,
+    Module.finrank, rank_span hli]
+  exact Nat.card_range_of_injective hli.injective
 
 /-- **The eigenspaces of an endomorphism diagonal in a basis are coordinate subspaces**: the
 `μ`-eigenspace is spanned by the basis vectors of eigenvalue `μ`. The eigenvalues need not be
@@ -298,23 +354,40 @@ pairwise distinct. -/
 theorem _root_.Module.Basis.eigenspace_eq_span_image (b : Module.Basis ι K V)
     (hf : ∀ i, f (b i) = a i • b i) (μ : K) :
     f.eigenspace μ = Submodule.span K (b '' {i | a i = μ}) := by
-  refine le_antisymm (fun w hw => b.mem_span_image.mpr fun i hi => ?_) (Submodule.span_le.mpr ?_)
-  · have h := b.repr_apply_eq_mul_of_apply_eq_smul b hf w i
-    rw [Module.End.mem_eigenspace_iff.mp hw, map_smul, Finsupp.smul_apply, smul_eq_mul] at h
-    exact (mul_right_cancel₀ (Finsupp.mem_support_iff.mp hi) h).symm
-  · rintro _ ⟨i, hi, rfl⟩
-    rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff, hf i, Set.mem_ofPred_eq.mp hi]
+  simpa [funext_iff] using b.iInf_eigenspace_eq_span_image (κ := Unit) (f := fun _ => f)
+    (a := fun i _ => a i) (fun i _ => hf i) fun _ => μ
+
+/-- A vector belongs to the eigenspace of `r` if and only if its coordinates
+at all other eigenvalues vanish. -/
+theorem _root_.Module.Basis.mem_eigenspace_iff_of_apply_eq_smul (b : Module.Basis ι K V)
+    (hf : ∀ i, f (b i) = a i • b i) {r : K} {x : V} :
+    x ∈ f.eigenspace r ↔ ∀ i, a i ≠ r → b.repr x i = 0 := by
+  rw [b.eigenspace_eq_span_image hf, b.mem_span_image]
+  simp [Set.subset_def, not_imp_comm]
+
+/-- If each basis vector has positive weight, every eigenvalue is positive. -/
+theorem _root_.Module.Basis.pos_of_hasEigenvalue [LT K] (b : Module.Basis ι K V)
+    (hf : ∀ i, f (b i) = a i • b i) (hpos : ∀ i, 0 < a i)
+    (r : K) (hr : f.HasEigenvalue r) : 0 < r := by
+  obtain ⟨x, hx⟩ := hr.exists_hasEigenvector
+  obtain ⟨he, hne⟩ := Module.End.hasEigenvector_iff.mp hx
+  by_contra h
+  apply hne
+  refine b.forall_coord_eq_zero_iff.mp fun i ↦ ?_
+  apply (b.mem_eigenspace_iff_of_apply_eq_smul hf).mp he i
+  intro hi
+  exact h (hi ▸ hpos i)
 
 /-- **The eigenspace dimensions of an endomorphism diagonal in a basis count basis vectors**: the
-`μ`-eigenspace has dimension the number of basis vectors of eigenvalue `μ`. Only that fibre has
-to be finite. -/
+`μ`-eigenspace has dimension the number of basis vectors of eigenvalue `μ`. When there are
+infinitely many such basis vectors both sides are `0`. -/
 theorem _root_.Module.Basis.finrank_eigenspace_eq_card [Nontrivial K] (b : Module.Basis ι K V)
-    (hf : ∀ i, f (b i) = a i • b i) (μ : K) [Finite {i // a i = μ}] :
+    (hf : ∀ i, f (b i) = a i • b i) (μ : K) :
     Module.finrank K (f.eigenspace μ) = Nat.card {i // a i = μ} := by
-  have := Fintype.ofFinite {i // a i = μ}
-  rw [b.eigenspace_eq_span_image hf μ, ← Subtype.range_coe_subtype, ← Set.range_comp,
-    finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective),
-    Nat.card_eq_fintype_card]
+  have h := b.finrank_iInf_eigenspace_eq_natCard (κ := Unit) (f := fun _ => f)
+    (a := fun i _ => a i) (fun i _ => hf i) fun _ => μ
+  simp only [funext_iff, forall_const] at h
+  rwa [iInf_const] at h
 
 end Eigenspace
 

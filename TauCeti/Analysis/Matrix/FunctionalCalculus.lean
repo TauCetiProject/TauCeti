@@ -20,7 +20,9 @@ import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -74,9 +76,14 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 
 ## Main results
 
+* `Matrix.cfc_sqrt_mul_cfc_mul_cfc_sqrt`, `Matrix.cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt` —
+  congruence by `A^(1/2)` or `A^(-1/2)` multiplies or divides the scalar function by the identity;
 * `Matrix.IsHermitian.cfc_mul_eq_mul_cfc` — `A * V = V * B` implies `cfc f A * V = V * cfc f B`;
 * `Matrix.cfc_transpose`, `Matrix.cfc_reindex` — the functional calculus commutes with
   transposition and with reindexing;
+* `Matrix.cfc_mul_mul_conjTranspose` — `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for an isometry `V`
+  and `f 0 = 0`;
+* `Matrix.cfc_diagonal_ofReal` — the functional calculus of a real diagonal matrix;
 * `Matrix.cfc_fromBlocks_zero₁₂_zero₂₁` — the functional calculus of a block diagonal Hermitian
   matrix is block diagonal, with the functional calculi of the blocks on the diagonal;
 * `Matrix.cfc_blockDiagonal` — the functional calculus of a block-diagonal Hermitian matrix acts
@@ -96,6 +103,9 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.trace_cfc`, `Matrix.IsHermitian.trace_cfc_eq_sum_eigenvalues₀`,
   `Matrix.IsHermitian.trace_cfc_mul_cfc` and `Matrix.IsHermitian.re_trace_cfc_mul_cfc` — the
   traces of `cfc f A` and of `cfc f A * cfc g B` in terms of eigenvalues and eigenvector overlaps;
+* `Matrix.IsHermitian.trace_cfc_mul_mul_cfc_mul_conjTranspose` and
+  `Matrix.IsHermitian.re_trace_cfc_mul_mul_cfc_mul_conjTranspose` — the trace of
+  `cfc f A * K * cfc g B * Kᴴ` and its real part for rectangular `K`;
 * `TauCeti.re_trace_sum_cfc_mul_cfc_nonneg` — scalar inequalities on pairs of spectral points
   lift to nonnegative traces of sums of products of functional calculi;
 * `Matrix.IsHermitian.frobenius_norm_cfc_sq`,
@@ -106,6 +116,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   Hermitian matrices;
 * `TauCeti.tendsto_matrix_cfc_fun` — pointwise convergence of functions gives convergence of
   their functional calculi at every matrix;
+* `TauCeti.tendsto_matrix_cfc_smul_nhds_one` — for `f` continuous at the nonzero eigenvalues of
+  `A`, `cfc f (c • A) → cfc f A` as `c → 1`;
 * `TauCeti.measurable_matrix_cfc` — for continuous `f`, `A ↦ cfc f A` is measurable;
 * `TauCeti.measurable_matrix_cfc_of_tendsto` — the same for pointwise limits of continuous `f`;
 * `TauCeti.measurable_matrix_cfc_indicator` — for closed `Ω`, the spectral projector
@@ -139,6 +151,25 @@ scalar function by the identity. -/
 theorem IsHermitian.cfc_mul (hA : A.IsHermitian) (f : ℝ → ℝ) :
     cfc f A * A = cfc (fun x ↦ f x * x) A :=
   (TauCeti.cfc_mul_id f A (A.finite_real_spectrum.continuousOn _) hA.isSelfAdjoint).symm
+
+/-- Congruence by `A^(1/2)` multiplies the scalar function by the identity:
+`A^(1/2) u(A) A^(1/2) = cfc (fun x ↦ x * u x) A` for `A` with spectrum in `[0, ∞)`. -/
+theorem cfc_sqrt_mul_cfc_mul_cfc_sqrt (hA : spectrum ℝ A ⊆ Set.Ici 0) (u : ℝ → ℝ) :
+    cfc Real.sqrt A * cfc u A * cfc Real.sqrt A = cfc (fun x ↦ x * u x) A := by
+  have hc (v : ℝ → ℝ) : ContinuousOn v (spectrum ℝ A) := A.finite_real_spectrum.continuousOn _
+  rw [← cfc_mul _ _ A (hc _) (hc _), ← cfc_mul _ _ A (hc _) (hc _)]
+  refine cfc_congr fun x hx ↦ ?_
+  rw [mul_comm, ← mul_assoc, Real.mul_self_sqrt (hA hx)]
+
+/-- Congruence by `A^(-1/2)` divides the scalar function by the identity:
+`A^(-1/2) u(A) A^(-1/2) = cfc (fun x ↦ u x / x) A` for `A` with spectrum in `[0, ∞)`. -/
+theorem cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt (hA : spectrum ℝ A ⊆ Set.Ici 0) (u : ℝ → ℝ) :
+    cfc (fun x ↦ (Real.sqrt x)⁻¹) A * cfc u A * cfc (fun x ↦ (Real.sqrt x)⁻¹) A =
+      cfc (fun x ↦ u x / x) A := by
+  have hc (v : ℝ → ℝ) : ContinuousOn v (spectrum ℝ A) := A.finite_real_spectrum.continuousOn _
+  rw [← cfc_mul _ _ A (hc _) (hc _), ← cfc_mul _ _ A (hc _) (hc _)]
+  refine cfc_congr fun x hx ↦ ?_
+  rw [mul_comm, ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (hA hx), div_eq_inv_mul]
 
 /-- **The functional calculus preserves intertwiners.** If a rectangular matrix `V` intertwines
 the Hermitian matrices `A` and `B`, that is `A * V = V * B`, then `cfc f A * V = V * cfc f B` for
@@ -235,6 +266,52 @@ theorem cfc_blockDiagonal {m o : Type*} [Fintype m] [DecidableEq m] [Fintype o] 
     (i, k') j
   rw [Matrix.mul_apply, Matrix.mul_apply] at h
   by_cases hk : k' = k <;> simpa [V, blockDiagonal_apply, hk] using h
+
+/-- **The functional calculus of an isometric conjugate.** For `V` with `Vᴴ * V = 1` and a real
+function `f` with `f 0 = 0`, `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for every square `X`. -/
+theorem cfc_mul_mul_conjTranspose {m : Type*} [Fintype m] [DecidableEq m] {X : Matrix m m 𝕜}
+    {V : Matrix n m 𝕜} (hV : Vᴴ * V = 1) {f : ℝ → ℝ} (hf : f 0 = 0) :
+    cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ := by
+  by_cases hX : X.IsHermitian
+  swap
+  · -- Then `V * X * Vᴴ` is not Hermitian either, and both sides are `0`.
+    have hX' := mul_mul_mul_mul_of_mul_eq_one hV X
+    have hVX : ¬IsSelfAdjoint (V * X * Vᴴ) := fun h ↦ hX <| by
+      simpa only [hX'] using isHermitian_conjTranspose_mul_mul V h.isHermitian
+    rw [cfc_apply_of_not_predicate X (mt IsSelfAdjoint.isHermitian hX),
+      cfc_apply_of_not_predicate _ hVX, Matrix.mul_zero, Matrix.zero_mul]
+  have hA : (V * X * Vᴴ).IsHermitian := isHermitian_mul_mul_conjTranspose V hX
+  have h1 : V * X * Vᴴ * V = V * X := by rw [Matrix.mul_assoc, hV, Matrix.mul_one]
+  have h2 : V * X * Vᴴ * (1 - V * Vᴴ) = (1 - V * Vᴴ) * (0 : Matrix n n 𝕜) := by
+    rw [Matrix.mul_zero, Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, h1, sub_self]
+  have hc1 := hA.cfc_mul_eq_mul_cfc hX h1 f
+  have hc2 := hA.cfc_mul_eq_mul_cfc isHermitian_zero h2 f
+  rw [cfc_apply_zero, hf, map_zero, Matrix.mul_zero] at hc2
+  calc cfc f (V * X * Vᴴ)
+        = cfc f (V * X * Vᴴ) * (V * Vᴴ) + cfc f (V * X * Vᴴ) * (1 - V * Vᴴ) := by
+        rw [← Matrix.mul_add, add_sub_cancel, Matrix.mul_one]
+    _ = V * cfc f X * Vᴴ := by rw [hc2, add_zero, ← Matrix.mul_assoc, hc1]
+
+/-- **The functional calculus of a real diagonal matrix** is the diagonal matrix of the values:
+`cfc f (diagonal d) = diagonal (f ∘ d)`. -/
+@[simp]
+theorem cfc_diagonal_ofReal (f : ℝ → ℝ) (d : n → ℝ) :
+    cfc f (diagonal fun i ↦ (d i : 𝕜)) = diagonal fun i ↦ (f (d i) : 𝕜) := by
+  have hD := isHermitian_diagonal_ofReal (𝕜 := 𝕜) d
+  ext i j
+  -- The `j`-th matrix unit intertwines `diagonal d` with the scalar `d j`.
+  have h : (diagonal fun i ↦ (d i : 𝕜)) * single j j 1 =
+      single j j 1 * algebraMap ℝ (Matrix n n 𝕜) (d j) := by
+    rw [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.mul_one]
+    ext a b
+    simp only [diagonal_mul, Matrix.smul_apply, single_apply]
+    split_ifs with h1 <;> simp_all [RCLike.real_smul_eq_coe_mul]
+  have key := hD.cfc_mul_eq_mul_cfc (IsSelfAdjoint.algebraMap _ (.all (d j))).isHermitian h f
+  rw [cfc_algebraMap] at key
+  have hij := congr_fun₂ key i j
+  rw [mul_single_apply_same, mul_one] at hij
+  rw [hij]
+  by_cases hi : i = j <;> simp [hi, Algebra.algebraMap_eq_smul_one]
 
 /-- For symmetric `C` and positive `ε`, `(C² + ε I)⁻¹ C` is the functional calculus of
 `x ↦ x / (x² + ε)` at `C`, including when `C` is singular. -/
@@ -388,6 +465,49 @@ theorem IsHermitian.star_eigenvectorUnitary_mul_eigenvectorUnitary_apply {B : Ma
       ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 := by
   simp [Matrix.mul_apply, EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm]
 
+/-- The trace of `f(A) K g(B) Kᴴ` is a sum of products of eigenvalue functions weighted by
+the squared norms of the entries of the rectangular matrix `K` in the two eigenbases. -/
+theorem IsHermitian.trace_cfc_mul_mul_cfc_mul_conjTranspose {m : Type*}
+    [Fintype m] [DecidableEq m] {B : Matrix m m 𝕜} (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (K : Matrix n m 𝕜) (f g : ℝ → ℝ) :
+    (cfc f A * K * cfc g B * Kᴴ).trace =
+      ∑ i, ∑ j, ((f (hA.eigenvalues i) * g (hB.eigenvalues j) *
+        ‖(star (hA.eigenvectorUnitary : Matrix n n 𝕜) * K *
+          (hB.eigenvectorUnitary : Matrix m m 𝕜)) i j‖ ^ 2 : ℝ) : 𝕜) := by
+  -- Adapt the proof of Matrix.IsHermitian.trace_cfc_mul_cfc at TauCeti commit
+  -- 59c6e4584d9d4582b7963d3556b436844110024f to the change of basis Uᴴ K V.
+  let U : Matrix n n 𝕜 := ↑hA.eigenvectorUnitary
+  let V : Matrix m m 𝕜 := ↑hB.eigenvectorUnitary
+  let W := star U * K * V
+  have key : (cfc f A * K * cfc g B * Kᴴ).trace =
+      (diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues) * W *
+        diagonal (RCLike.ofReal ∘ g ∘ hB.eigenvalues) * Wᴴ).trace := by
+    rw [hA.cfc_eq, hB.cfc_eq, IsHermitian.cfc, IsHermitian.cfc,
+      Unitary.conjStarAlgAut_apply, Unitary.conjStarAlgAut_apply]
+    simp only [W, U, V, star_eq_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose,
+      Matrix.mul_assoc]
+    rw [trace_mul_comm (hA.eigenvectorUnitary : Matrix n n 𝕜)]
+    simp only [Matrix.mul_assoc]
+  rw [key, trace]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [diag_apply, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [mul_diagonal, diagonal_mul, conjTranspose_apply, Function.comp_apply, RCLike.star_def]
+  push_cast
+  rw [← RCLike.mul_conj]
+  dsimp only [W, U, V]
+  ring
+
+/-- The real part of the spectral expansion of `Tr (f(A) K g(B) Kᴴ)`. -/
+theorem IsHermitian.re_trace_cfc_mul_mul_cfc_mul_conjTranspose {m : Type*}
+    [Fintype m] [DecidableEq m] {B : Matrix m m 𝕜} (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (K : Matrix n m 𝕜) (f g : ℝ → ℝ) :
+    RCLike.re (cfc f A * K * cfc g B * Kᴴ).trace =
+      ∑ i, ∑ j, f (hA.eigenvalues i) * g (hB.eigenvalues j) *
+        ‖(star (hA.eigenvectorUnitary : Matrix n n 𝕜) * K *
+          (hB.eigenvectorUnitary : Matrix m m 𝕜)) i j‖ ^ 2 := by
+  simp only [hA.trace_cfc_mul_mul_cfc_mul_conjTranspose hB, map_sum, RCLike.ofReal_re]
+
 /-- **The trace of a product of two functional calculi.** For Hermitian `A` and `B` with
 eigenvalues `aᵢ`, `bⱼ` and orthonormal eigenvectors `uᵢ`, `vⱼ`,
 `Tr (f(A) g(B)) = ∑ᵢ ∑ⱼ f(aᵢ) g(bⱼ) ‖⟪uᵢ, vⱼ⟫‖²`. The weights `‖⟪uᵢ, vⱼ⟫‖²` form a doubly
@@ -398,27 +518,9 @@ theorem IsHermitian.trace_cfc_mul_cfc {B : Matrix n n 𝕜} (hA : A.IsHermitian)
     (hB : B.IsHermitian) (f g : ℝ → ℝ) :
     (cfc f A * cfc g B).trace = ∑ i, ∑ j, ((f (hA.eigenvalues i) * g (hB.eigenvalues j) *
       ‖⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) := by
-  set U : Matrix n n 𝕜 := ↑hA.eigenvectorUnitary with hU
-  set V : Matrix n n 𝕜 := ↑hB.eigenvectorUnitary with hV
-  set W := star U * V with hW
-  have hUU : star U * U = 1 := Unitary.coe_star_mul_self _
-  have hUU' : U * star U = 1 := Unitary.coe_mul_star_self _
-  -- Conjugating by `U` reduces the trace to `Tr (D_f W D_g W⋆)` with `W = U⋆ V`.
-  have key : U * diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues) * star U *
-      (V * diagonal (RCLike.ofReal ∘ g ∘ hB.eigenvalues) * star V) =
-      U * (diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues) * W *
-        diagonal (RCLike.ofReal ∘ g ∘ hB.eigenvalues) * star W) * star U := by
-    simp only [hW, star_mul, star_star, mul_assoc, hUU', mul_one]
-  rw [hA.cfc_eq, hB.cfc_eq, IsHermitian.cfc, IsHermitian.cfc, Unitary.conjStarAlgAut_apply,
-    Unitary.conjStarAlgAut_apply, key, trace_mul_cycle, hUU, one_mul, trace]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [diag_apply, Matrix.mul_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [mul_diagonal, diagonal_mul, star_apply, Function.comp_apply, hW]
-  rw [hU, hV, star_eigenvectorUnitary_mul_eigenvectorUnitary_apply, RCLike.star_def]
-  push_cast
-  rw [← RCLike.mul_conj]
-  ring
+  simpa only [conjTranspose_one, Matrix.mul_one,
+    hA.star_eigenvectorUnitary_mul_eigenvectorUnitary_apply hB] using
+    hA.trace_cfc_mul_mul_cfc_mul_conjTranspose hB 1 f g
 
 /-- The real part of the trace formula `Matrix.IsHermitian.trace_cfc_mul_cfc`:
 `re Tr (f(A) g(B)) = ∑ᵢ ∑ⱼ f(aᵢ) g(bⱼ) ‖⟪uᵢ, vⱼ⟫‖²`, as an identity of real numbers. -/
@@ -499,6 +601,14 @@ theorem tendsto_matrix_cfc_fun {ι : Type*} {l : Filter ι} {F : ι → ℝ → 
     (hFf : ∀ t, Tendsto (fun k ↦ F k t) l (𝓝 (f t))) (A : Matrix n n 𝕜) :
     Tendsto (fun k ↦ cfc (F k) A) l (𝓝 (cfc f A)) :=
   tendsto_cfc_fun_of_finite_spectrum Matrix.finite_real_spectrum fun t _ ↦ hFf t
+
+/-- If `f` is continuous at every nonzero real eigenvalue of a square matrix `A`, then
+`cfc f (c • A) → cfc f A` as `c → 1`. No continuity at `0` is needed, since scaling fixes the
+eigenvalue `0`. (For a non-Hermitian `A` both sides are the junk value `0` near `c = 1`.) -/
+theorem tendsto_matrix_cfc_smul_nhds_one {f : ℝ → ℝ} {A : Matrix n n 𝕜}
+    (hf : ∀ t ∈ spectrum ℝ A, t ≠ 0 → ContinuousAt f t) :
+    Tendsto (fun c : ℝ ↦ cfc f (c • A)) (𝓝 1) (𝓝 (cfc f A)) :=
+  tendsto_cfc_smul_nhds_one_of_finite_spectrum A.finite_real_spectrum hf
 
 /-- **Measurability of the Hermitian functional calculus.** For a continuous `f : ℝ → ℝ`, the
 map `A ↦ cfc f A` is Borel measurable on `Matrix n n 𝕜`. It is continuous on the closed set of

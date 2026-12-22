@@ -210,7 +210,7 @@ theorem NativeMonicOperator.gaugeEval_eq_mul_eval_inv_mul
   simp only [Finset.sum_apply, Pi.mul_apply]
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
-  intro i hi
+  intro i _hi
   ring
 
 /-- Pointwise two-way solution equivalence away from the scalar zero locus. -/
@@ -251,10 +251,9 @@ theorem nativeGaugeCoeff_eq_zero_of_lt (q : ℍ → ℂ) {n j : ℕ} (h : n < j)
       have hDzero : Derivative.normalizedDerivOfComplex (0 : ℍ → ℂ) = 0 := by
         change Derivative.normalizedDerivOfComplex (fun _ : ℍ ↦ (0 : ℂ)) = 0
         exact Derivative.normalizedDerivOfComplex_const 0
-      simp [nativeGaugeCoeff, ih hnj, ih hpred, Derivative.serreDerivative_eq, hj,
-        hDzero]
-      funext z
-      rfl
+      rw [nativeGaugeCoeff, ih hnj, ih hpred]
+      ext z
+      simp [Derivative.serreDerivative_eq, hj, hDzero]
 
 /-- The leading native triangular coefficient is the constant function one. -/
 theorem nativeGaugeCoeff_self (q : ℍ → ℂ) (n : ℕ) :
@@ -267,9 +266,10 @@ theorem nativeGaugeCoeff_self (q : ℍ → ℂ) (n : ℕ) :
       have hDzero : Derivative.normalizedDerivOfComplex (0 : ℍ → ℂ) = 0 := by
         change Derivative.normalizedDerivOfComplex (fun _ : ℍ ↦ (0 : ℂ)) = 0
         exact Derivative.normalizedDerivOfComplex_const 0
-      simp [nativeGaugeCoeff, hz, ih, Derivative.serreDerivative_eq, hDzero]
-      funext z
-      rfl
+      simp only [nativeGaugeCoeff, hz, Nat.add_sub_cancel, ih,
+        Nat.add_one_ne_zero, ite_false]
+      ext z
+      simp [Derivative.serreDerivative_eq, hDzero]
 
 /-- Every native recurrence coefficient is holomorphic when the logarithmic derivative is. -/
 theorem nativeGaugeCoeff_mdifferentiable {q : ℍ → ℂ} (hq : MDiff q) (n j : ℕ) :
@@ -303,9 +303,9 @@ private theorem serreDerivative_sum {ι : Type*} (w : ℂ) (s : Finset ι)
       have hDzero : Derivative.normalizedDerivOfComplex (0 : ℍ → ℂ) = 0 := by
         change Derivative.normalizedDerivOfComplex (fun _ : ℍ ↦ (0 : ℂ)) = 0
         exact Derivative.normalizedDerivOfComplex_const 0
-      simp [Derivative.serreDerivative_eq, hDzero]
-      funext z
-      rfl
+      simp only [Finset.sum_empty]
+      ext z
+      simp [hDzero]
   | @insert a s ha ih =>
       rw [Finset.sum_insert ha, Finset.sum_insert ha,
         Derivative.serreDerivative_add w (hf a (Finset.mem_insert_self a s))
@@ -351,9 +351,9 @@ private theorem nativeGaugeCoeff_main_sum_extend
     change Derivative.normalizedDerivOfComplex (fun _ : ℍ ↦ (0 : ℂ)) = 0
     exact Derivative.normalizedDerivOfComplex_const 0
   rw [show n + 2 = (n + 1) + 1 by omega, Finset.sum_range_succ]
-  simp [nativeGaugeCoeff_eq_zero_of_lt, Derivative.serreDerivative_eq, hDzero]
+  rw [nativeGaugeCoeff_eq_zero_of_lt q (Nat.lt_succ_self n)]
   ext z
-  simp
+  simp [Derivative.serreDerivative_eq, hDzero]
 
 private theorem native_sum_range_succ_shift {R : Type*} [AddCommMonoid R]
     (f : ℕ → R) (n : ℕ) :
@@ -372,7 +372,7 @@ private theorem nativeGaugeCoeff_shift_sum (k l : ℤ) {q F : ℍ → ℂ} (n : 
           nativeSerreIterate (k + l) j F := by
   rw [native_sum_range_succ_shift]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   by_cases hzero : j = 0
   · simp [hzero]
   · simp only [hzero, ite_false]
@@ -405,10 +405,10 @@ theorem nativeGaugeJet_eq_sum_nativeGaugeCoeff
                 · rw [Finset.mul_sum, ← Finset.sum_sub_distrib,
                     ← Finset.sum_add_distrib]
                   apply Finset.sum_congr rfl
-                  intro j hj
+                  intro j _hj
                   rw [serreDerivative_nativeGaugeCoeff_mul_iterate k l hq hF]
                   ring
-                · intro j hj
+                · intro j _hj
                   exact (nativeGaugeCoeff_mdifferentiable hq n j).mul
                     (nativeSerreIterate_mdifferentiable hF j)
         _ = ∑ j ∈ Finset.range (n + 2),
@@ -416,7 +416,7 @@ theorem nativeGaugeJet_eq_sum_nativeGaugeCoeff
                 rw [← nativeGaugeCoeff_main_sum_extend k l,
                   nativeGaugeCoeff_shift_sum k l, ← Finset.sum_add_distrib]
                 apply Finset.sum_congr rfl
-                intro j hj
+                intro j _hj
                 rw [nativeGaugeCoeff]
                 ring
 
@@ -467,7 +467,7 @@ theorem NativeMonicOperator.conjugate_eval_eq_gaugeEval
         ∑ j ∈ Finset.range (L.order + 1),
           nativeGaugeCoeff q i j * nativeSerreIterate (k + l) j F := by
     apply Finset.sum_subset (Finset.range_mono (Finset.mem_range.mp hi))
-    intro j hjL hji
+    intro j _hjL hji
     rw [nativeGaugeCoeff_eq_zero_of_lt q]
     · simp
     · have hj : i + 1 ≤ j := by simpa [Finset.mem_range] using hji
@@ -488,13 +488,13 @@ theorem NativeMonicOperator.conjugate_eval_eq_gaugeEval
   simp_rw [Finset.mul_sum]
   rw [Finset.sum_comm, NativeMonicOperator.eval]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   change
     (∑ i ∈ Finset.range (L.order + 1), L.coeff i * nativeGaugeCoeff q i j) *
         nativeSerreIterate (k + l) j F = _
   rw [Finset.sum_mul]
   apply Finset.sum_congr rfl
-  intro i hi
+  intro i _hi
   ring
 
 /-- Full actual operator identity for the recurrence-constructed native conjugate coefficients. -/
@@ -515,12 +515,12 @@ def NativeHasWeight (Γ : Subgroup SL(2, ℤ)) (w : ℤ) (f : ℍ → ℂ) : Pro
 
 theorem NativeHasWeight.zero (Γ : Subgroup SL(2, ℤ)) (w : ℤ) :
     NativeHasWeight Γ w 0 := by
-  intro γ hγ
+  intro γ _hγ
   simp
 
 theorem NativeHasWeight.one (Γ : Subgroup SL(2, ℤ)) :
     NativeHasWeight Γ 0 1 := by
-  intro γ hγ
+  intro γ _hγ
   ext z
   simp [_root_.ModularForm.SL_slash_apply]
 
@@ -620,7 +620,7 @@ theorem NativeMonicOperator.conjugateCoeff_hasWeight
     NativeHasWeight Γ (2 * ((L.order : ℤ) - (j : ℤ))) (L.conjugateCoeff q j) := by
   rw [NativeMonicOperator.conjugateCoeff]
   apply NativeHasWeight.sum
-  intro i hi
+  intro i _hi
   by_cases hji : j ≤ i
   · have hc := nativeGaugeCoeff_hasWeight hq hqw hji
     have hmul := (hL i).mul hc
@@ -650,14 +650,6 @@ theorem WeightedDerivation.deriv_sum {ι : Type*} (D : WeightedDerivation R) (w 
   induction s using Finset.induction_on with
   | empty => simp [D.deriv_zero]
   | @insert a s ha ih => simp [ha, D.deriv_add, ih]
-
-/-- Reindexing a finite sum by the successor map. -/
-private theorem sum_range_succ_shift (f : ℕ → R) (n : ℕ) :
-    (∑ j ∈ Finset.range (n + 1), f j) =
-      ∑ j ∈ Finset.range (n + 2), if j = 0 then 0 else f (j - 1) := by
-  symm
-  rw [show n + 2 = (n + 1) + 1 by omega, Finset.sum_range_succ']
-  simp
 
 /-- The changing-weight iterate of a weighted derivation. -/
 def WeightedDerivation.iterate (D : WeightedDerivation R) (k : ℤ) : ℕ → R → R
@@ -855,9 +847,9 @@ private theorem gaugeCoeff_shift_sum (D : WeightedDerivation R) (k l : ℤ)
       ∑ j ∈ Finset.range (n + 2),
         (if j = 0 then 0 else gaugeCoeff D q n (j - 1)) *
           D.iterate (k + l) j y := by
-  rw [sum_range_succ_shift]
+  rw [native_sum_range_succ_shift]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   by_cases hzero : j = 0
   · simp [hzero]
   · simp only [hzero, ite_false]
@@ -886,7 +878,7 @@ theorem gaugeJet_eq_sum_gaugeCoeff (D : WeightedDerivation R) (k l : ℤ)
                 rw [D.deriv_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
                   ← Finset.sum_add_distrib]
                 apply Finset.sum_congr rfl
-                intro j hj
+                intro j _hj
                 rw [deriv_gaugeCoeff_mul_iterate]
                 ring
         _ = ∑ j ∈ Finset.range (n + 2),
@@ -894,7 +886,7 @@ theorem gaugeJet_eq_sum_gaugeCoeff (D : WeightedDerivation R) (k l : ℤ)
                 rw [← gaugeCoeff_main_sum_extend D k l q y n,
                   gaugeCoeff_shift_sum D k l q y n, ← Finset.sum_add_distrib]
                 apply Finset.sum_congr rfl
-                intro j hj
+                intro j _hj
                 rw [gaugeCoeff]
                 ring
 
@@ -983,7 +975,7 @@ theorem MonicOperator.gauge_eval_eq_gaugeEval (L : MonicOperator R)
         ∑ j ∈ Finset.range (L.order + 1),
           MeromorphicScalarGauge.gaugeCoeff D q i j * D.iterate (k + l) j y := by
     apply Finset.sum_subset (Finset.range_mono (Finset.mem_range.mp hi))
-    intro j hjL hji
+    intro j _hjL hji
     rw [gaugeCoeff_eq_zero_of_lt D q]
     · simp
     · have hj : i + 1 ≤ j := by
@@ -1006,14 +998,14 @@ theorem MonicOperator.gauge_eval_eq_gaugeEval (L : MonicOperator R)
   rw [Finset.sum_comm]
   rw [MonicOperator.eval]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   change
     (∑ i ∈ Finset.range (L.order + 1),
         L.coeff i * MeromorphicScalarGauge.gaugeCoeff D q i j) *
           D.iterate (k + l) j y = _
   rw [Finset.sum_mul]
   apply Finset.sum_congr rfl
-  intro i hi
+  intro i _hi
   ring
 
 /-- The finite gauge recurrence realizes the full scalar-conjugation identity. -/
@@ -1022,7 +1014,7 @@ theorem MonicOperator.gaugeEval_eq_mul_eval_inv_mul (L : MonicOperator R)
     L.gaugeEval D k l (logDerivative D l g) y = g * L.eval D k (g⁻¹ * y) := by
   rw [MonicOperator.gaugeEval, MonicOperator.eval, Finset.mul_sum]
   apply Finset.sum_congr rfl
-  intro i hi
+  intro i _hi
   rw [gaugeJet_eq_mul_iterate_inv_mul D k l g y hg i]
   ring
 

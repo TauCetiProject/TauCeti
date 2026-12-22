@@ -25,6 +25,9 @@ of `Φₙ` (Mathlib's `IsPrimitiveRoot.isRoot_cyclotomic`, with `Polynomial.cycl
 
 ## Main results
 
+* `TauCeti.ne_zero_of_sq_eq_neg_one`, `TauCeti.sub_one_ne_zero_of_sq_eq_neg_one`,
+  `TauCeti.add_one_ne_zero_of_sq_eq_neg_one`: a square root of `-1` lies outside `{0, 1, -1}`
+  (the last two when `2 ≠ 0`).
 * `TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one`: a square root of `-1` is a primitive fourth
   root of unity.
 * `TauCeti.pow_eq_self_iff_of_sq_eq_neg_one`: for a square root `θ` of `-1`, `θ ^ p = θ` exactly
@@ -40,6 +43,29 @@ of `Φₙ` (Mathlib's `IsPrimitiveRoot.isRoot_cyclotomic`, with `Polynomial.cycl
 public section
 
 namespace TauCeti
+
+section Ring
+
+variable {R : Type*} [Ring R] {θ : R}
+
+/-- In a nontrivial ring, a square root of `-1` is nonzero. -/
+theorem ne_zero_of_sq_eq_neg_one [Nontrivial R] (h : θ ^ 2 = -1) : θ ≠ 0 := by
+  rintro rfl
+  simp at h
+
+/-- In a ring where `2 ≠ 0`, a square root of `-1` is not `1`: otherwise `1 = -1`. -/
+theorem sub_one_ne_zero_of_sq_eq_neg_one [NeZero (2 : R)] (h : θ ^ 2 = -1) : θ - 1 ≠ 0 := by
+  intro h1
+  rw [sub_eq_zero.mp h1, one_pow] at h
+  exact NeZero.ne (2 : R) (by rw [← one_add_one_eq_two]; exact eq_neg_iff_add_eq_zero.mp h)
+
+/-- In a ring where `2 ≠ 0`, a square root of `-1` is not `-1`: otherwise `1 = -1`. -/
+theorem add_one_ne_zero_of_sq_eq_neg_one [NeZero (2 : R)] (h : θ ^ 2 = -1) : θ + 1 ≠ 0 := by
+  intro h1
+  rw [eq_neg_of_add_eq_zero_left h1, neg_one_sq] at h
+  exact NeZero.ne (2 : R) (by rw [← one_add_one_eq_two]; exact eq_neg_iff_add_eq_zero.mp h)
+
+end Ring
 
 variable {R : Type*} [CommRing R]
 

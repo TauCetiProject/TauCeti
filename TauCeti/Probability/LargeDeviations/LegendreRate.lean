@@ -9,13 +9,14 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Basic
-public import TauCeti.Analysis.Convex.Conjugate
+public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Probability.LargeDeviations.Basic
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Convex.EffectiveDomain.Cover
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Topology.Instances.EReal.Lemmas
 
@@ -33,7 +34,9 @@ The law of the mean of `n + 1` independent observations from `ν` is `ν.sampleM
 The Legendre transform of any `Λ` is lower semicontinuous with a convex epigraph, and in finite
 dimension it is a good rate function as soon as `Λ` is finite near `0`; `ν.logMGF` has a convex
 epigraph by Hölder's inequality. For an integrable probability law the transform of `ν.logMGF`
-vanishes at the mean, by Jensen's inequality.
+vanishes at the mean, by Jensen's inequality. A bound on `⟪t, v⟫` throughout the effective
+domain of `Λ` controls how much its transform can increase under translation by `v`,
+subject to the truncation at zero.
 
 ## Main definitions
 
@@ -50,9 +53,14 @@ vanishes at the mean, by Jensen's inequality.
 * `TauCeti.Probability.legendreRate_le_iff`, `TauCeti.Probability.coe_legendreRate_le_iff`,
   `TauCeti.Probability.legendreRate_eq_zero_iff`: upper bounds on the Legendre transform, and its
   zeros, through the terms `⟪t, x⟫ - Λ t`.
+* `TauCeti.Probability.coe_legendreRate_add_le_of_forall_inner_le`: if `⟪t, v⟫ ≤ r` whenever
+  `Λ t ≠ ⊤`, then `legendreRate Λ y + r` bounds the rate at `y + v` whenever the bound is
+  nonnegative.
 * `TauCeti.Probability.isGoodRateFunction_legendreRate`: in finite dimension, if `0` is an
   interior point of `{t | Λ t < ⊤}`, then `legendreRate Λ` is a good rate function.
 * `MeasureTheory.Measure.convex_epigraph_logMGF`: `ν.logMGF` has a convex epigraph.
+* `TauCeti.Probability.convex_epigraph_inv_mul_log_lintegral_exp`: each normalized logarithmic
+  moment generating function has a convex real epigraph.
 * `MeasureTheory.Measure.lowerSemicontinuous_legendreRate_logMGF`,
   `MeasureTheory.Measure.isGoodRateFunction_legendreRate_logMGF`: these facts for the Cramér rate
   `legendreRate ν.logMGF`.
@@ -129,6 +137,17 @@ theorem sub_le_coe_legendreRate (Λ : E → EReal) (t x : E) :
     (⟪t, x⟫ : EReal) - Λ t ≤ legendreRate Λ x :=
   (coe_legendreRate_le_iff.1 le_rfl).2 t
 
+/-- If `⟪t, v⟫ ≤ r` throughout the effective domain of `Λ`, then `legendreRate Λ y + r`
+bounds the rate at `y + v` whenever this bound is nonnegative. -/
+theorem coe_legendreRate_add_le_of_forall_inner_le {Λ : E → EReal} {v : E} {r : ℝ} (y : E)
+    (hr : 0 ≤ (legendreRate Λ y : EReal) + r) (h : ∀ t, Λ t ≠ ⊤ → ⟪t, v⟫ ≤ r) :
+    (legendreRate Λ (y + v) : EReal) ≤ (legendreRate Λ y : EReal) + r := by
+  refine coe_legendreRate_le_iff.2 ⟨hr, fun t ↦ ?_⟩
+  by_cases ht : Λ t = ⊤
+  · simp [ht]
+  rw [inner_add_right, EReal.coe_add, sub_eq_add_neg, add_right_comm, ← sub_eq_add_neg]
+  exact add_le_add (sub_le_coe_legendreRate Λ t y) (EReal.coe_le_coe_iff.2 (h t ht))
+
 /-- An extended nonnegative real `α` bounds the Legendre transform at `x` exactly when it
 bounds `⟪t, x⟫ - Λ t` for every `t`. -/
 theorem legendreRate_le_iff {Λ : E → EReal} {x : E} {α : ℝ≥0∞} :
@@ -179,34 +198,14 @@ theorem isGoodRateFunction_legendreRate {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {Λ : E → EReal}
     (h0 : (0 : E) ∈ interior {t | Λ t < ⊤}) : IsGoodRateFunction (legendreRate Λ) := by
   refine ⟨lowerSemicontinuous_legendreRate Λ, fun α hα ↦ ?_⟩
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 h0)
-  set b := stdOrthonormalBasis ℝ E
-  set δ := ε / 2
-  -- Real upper bounds for `Λ` at the points `±δ bᵢ` of the ball.
-  have hfin (v : E) (hv : ‖v‖ = δ) : ∃ r : ℝ, Λ v ≤ r := by
-    obtain ⟨r, hr, -⟩ := EReal.lt_iff_exists_real_btwn.1
-      (hball (mem_ball_zero_iff.2 (by rw [hv]; exact half_lt_self hε)))
-    exact ⟨r, hr.le⟩
-  have hnorm (i) : ‖δ • b i‖ = δ := by
-    rw [norm_smul, b.orthonormal.1 i, mul_one, Real.norm_of_nonneg (by positivity)]
-  choose r hr using fun i ↦ hfin _ (hnorm i)
-  choose r' hr' using fun i ↦ hfin _ ((norm_neg _).trans (hnorm i))
-  -- On the sublevel set, each coordinate `⟪bᵢ, x⟫` is bounded.
-  have hcoord (x : E) (hx : legendreRate Λ x ≤ α) (i) :
-      |⟪b i, x⟫| ≤ (|r i| + |r' i| + α.toReal) / δ := by
-    have h1 := inner_le_add_of_legendreRate_le (hr i) hα hx
-    have h2 := inner_le_add_of_legendreRate_le (hr' i) hα hx
-    rw [real_inner_smul_left] at h1
-    rw [inner_neg_left, real_inner_smul_left] at h2
-    rw [le_div_iff₀ (by positivity)]
-    rcases abs_cases ⟪b i, x⟫ with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;>
-      nlinarith [le_abs_self (r i), le_abs_self (r' i), abs_nonneg (r i), abs_nonneg (r' i)]
-  refine (isCompact_closedBall 0 (∑ i, (|r i| + |r' i| + α.toReal) / δ)).of_isClosed_subset
+  obtain ⟨J, _, R, w, r, hr, hcover⟩ :=
+    exists_closedBall_compl_subset_iUnion_inner h0 (α.toReal + 1)
+  refine (isCompact_closedBall 0 R).of_isClosed_subset
     ((lowerSemicontinuous_legendreRate Λ).isClosed_preimage α) fun x hx ↦ ?_
-  rw [mem_closedBall_zero_iff, ← b.sum_repr' x]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [norm_smul, b.orthonormal.1 i, mul_one, Real.norm_eq_abs]
-  exact hcoord x hx i
+  by_contra hout
+  obtain ⟨j, hj⟩ := mem_iUnion.1 (hcover hout)
+  rw [mem_ofPred_eq] at hj
+  linarith [inner_le_add_of_legendreRate_le (hr j) hα hx]
 
 end TauCeti.Probability
 
@@ -300,25 +299,36 @@ variable (ν) in
 `{p : E × ℝ | ν.logMGF p.1 ≤ p.2}` for any measure `ν`. -/
 theorem convex_epigraph_logMGF :
     Convex ℝ {p : E × ℝ | ν.logMGF p.1 ≤ p.2} := by
-  rintro ⟨t, r⟩ ht ⟨s, u⟩ hs a b ha hb hab
-  simp only [mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
-    smul_eq_mul, EReal.coe_add, EReal.coe_mul] at ht hs ⊢
-  rw [logMGF_le_coe_iff] at ht hs
-  rw [← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add, logMGF_le_coe_iff]
+  refine TauCeti.convex_epigraph_iff.2 fun t s r u ht hs a b ha hb hab ↦ ?_
+  rw [logMGF_le_coe_iff] at ht hs ⊢
   have hpow (c : ℝ) {a : ℝ} (ha : 0 ≤ a) :
       ENNReal.ofReal (Real.exp c) ^ a = ENNReal.ofReal (Real.exp (a * c)) := by
     rw [ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos c).le ha, ← Real.exp_mul, mul_comm]
   calc ∫⁻ x, ENNReal.ofReal (Real.exp ⟪a • t + b • s, x⟫) ∂ν
-      = ∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ^ a * ENNReal.ofReal (Real.exp ⟪s, x⟫) ^ b ∂ν := by
-        refine lintegral_congr fun x ↦ ?_
-        rw [hpow _ ha, hpow _ hb, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add,
-          inner_add_left, real_inner_smul_left, real_inner_smul_left]
-    _ ≤ (∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν) ^ a *
-          (∫⁻ x, ENNReal.ofReal (Real.exp ⟪s, x⟫) ∂ν) ^ b :=
-        ENNReal.lintegral_mul_norm_pow_le (by fun_prop) (by fun_prop) ha hb hab
+      ≤ (∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν) ^ a *
+          (∫⁻ x, ENNReal.ofReal (Real.exp ⟪s, x⟫) ∂ν) ^ b := by
+        simpa only [inner_add_left, real_inner_smul_left] using
+          TauCeti.lintegral_ofReal_exp_mul_add_mul_le (by fun_prop) (by fun_prop) ha hb hab
     _ ≤ ENNReal.ofReal (Real.exp r) ^ a * ENNReal.ofReal (Real.exp u) ^ b := by gcongr
     _ = ENNReal.ofReal (Real.exp (a * r + b * u)) := by
         rw [hpow _ ha, hpow _ hb, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+
+/-- For `c ≥ 0`, the normalized logarithmic moment generating function
+`t ↦ c⁻¹ log ∫ exp (c ⟪t, x⟫) dν(x)` of any measure `ν` has a convex real epigraph. For `c = 0`
+this is the zero function, since `c⁻¹ = 0`. -/
+theorem _root_.TauCeti.Probability.convex_epigraph_inv_mul_log_lintegral_exp
+    {c : ℝ} (hc : 0 ≤ c) (ν : Measure E) :
+    Convex ℝ {p : E × ℝ | ((c⁻¹ : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (c * ⟪p.1, x⟫)) ∂ν) ≤ p.2} := by
+  obtain rfl | hc := hc.eq_or_lt
+  · simpa using (convex_halfSpace_ge (LinearMap.snd ℝ E ℝ).isLinear 0)
+  -- The epigraph is the preimage of the epigraph of `ν.logMGF` under the scaling by `c`.
+  convert (ν.convex_epigraph_logMGF).linear_preimage (c • LinearMap.id : E × ℝ →ₗ[ℝ] E × ℝ)
+    using 1
+  ext ⟨t, r⟩
+  simp only [mem_ofPred_eq, mem_preimage, LinearMap.smul_apply, LinearMap.id_apply,
+    Prod.smul_mk, smul_eq_mul, Measure.logMGF_def, real_inner_smul_left]
+  rw [EReal.coe_mul, EReal.le_coe_mul_iff_coe_inv_mul_le hc]
 
 variable (ν) in
 /-- **The Cramér rate is a convex rate function.** For a measure of total mass at most `1`,

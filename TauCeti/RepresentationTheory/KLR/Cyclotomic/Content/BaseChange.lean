@@ -18,6 +18,11 @@ with the quotient map from `R(ν)` and allows finite generation, projectivity an
 individual cyclotomic block to pass to every coefficient specialization. All commutative coefficient
 rings and parameter families are allowed; neither flatness nor homogeneity is required.
 
+Along a surjective coefficient map, `contentQuotientKerEquiv` identifies the specialized block
+with the original block modulo the coefficient kernel times that block. Its representative
+formula agrees with ambient coefficient change. The construction follows the ambient
+`CyclotomicQuiverHeckeAlgebra.quotientKerEquiv`.
+
 ## References
 
 * S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
@@ -132,5 +137,79 @@ theorem contentBaseChangeAlgEquiv_contentMkAlgHom (ν : I →₀ ℕ)
       apply Subtype.ext
       simp [f, g])
   exact RingHom.congr_fun h x
+
+section SurjectiveScalarExtension
+
+variable (hf : Function.Surjective (algebraMap k k')) (ν : I →₀ ℕ)
+  [Module k (isIdempotentElem_mkAlgHom_contentIdempotent
+    (P := P') (n := n) (Λ := Λ) ν).Corner]
+  [IsScalarTower k k' (isIdempotentElem_mkAlgHom_contentIdempotent
+    (P := P') (n := n) (Λ := Λ) ν).Corner]
+
+/-- Along a surjective coefficient map, the fixed-content cyclotomic algebra reduces modulo
+exactly the coefficient kernel times that block. No flatness assumption is required. -/
+def contentQuotientKerEquiv :
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner ⧸
+      (RingHom.ker (algebraMap k k') • ⊤ : Submodule k
+        (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner))
+      ≃ₗ[k] (isIdempotentElem_mkAlgHom_contentIdempotent
+        (P := P') (n := n) (Λ := Λ) ν).Corner :=
+  (TensorProduct.quotTensorEquivQuotSMul _ _).symm ≪≫ₗ
+    (Ideal.quotientKerAlgEquivOfSurjective
+      (f := Algebra.ofId k k') hf).toLinearEquiv.rTensor _ ≪≫ₗ
+    (contentBaseChangeAlgEquiv (Λ := Λ) hP ν).toLinearEquiv.restrictScalars k
+
+/-- On representatives the block reduction agrees with ambient coefficient change. -/
+@[simp]
+theorem val_contentQuotientKerEquiv_mk
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner) :
+    (contentQuotientKerEquiv hP hf ν (Submodule.Quotient.mk x)).val =
+      map (algebraMap k k') hP x.val := by
+  rw [contentQuotientKerEquiv, LinearEquiv.trans_apply]
+  erw [LinearEquiv.trans_apply, TensorProduct.quotTensorEquivQuotSMul_symm_mk,
+    LinearEquiv.rTensor_tmul]
+  simp only [LinearEquiv.restrictScalars_apply, AlgEquiv.toLinearEquiv_apply,
+    val_contentBaseChangeAlgEquiv_tmul]
+  erw [AlgEquiv.toLinearEquiv_apply, map_one, one_smul]
+
+/-- The inverse block reduction sends a compressed coefficient image to the class of
+the compressed original element. -/
+@[simp]
+theorem contentQuotientKerEquiv_symm_compress_map (z : CyclotomicQuiverHeckeAlgebra P n Λ) :
+    (contentQuotientKerEquiv hP hf ν).symm
+        ((isIdempotentElem_mkAlgHom_contentIdempotent ν).compress
+          (map (algebraMap k k') hP z)) =
+      Submodule.Quotient.mk ((isIdempotentElem_mkAlgHom_contentIdempotent ν).compress z) := by
+  apply (contentQuotientKerEquiv hP hf ν).injective
+  apply Subtype.ext
+  simp [IsIdempotentElem.val_compress]
+
+end SurjectiveScalarExtension
+
+omit [Algebra k k'] in
+/-- Coefficient change kills a block element exactly when it belongs to the coefficient
+kernel times that block, rather than merely to the kernel times the ambient algebra. -/
+theorem map_val_eq_zero_iff (f : k →+* k') (hP : P.map f = P')
+    (hf : Function.Surjective f) (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner) :
+    map f hP x.val = 0 ↔
+      x ∈ (RingHom.ker f • ⊤ : Submodule k
+        (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner) := by
+  let : Algebra k k' := f.toAlgebra
+  let : Module k (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P') (n := n) (Λ := Λ) ν).Corner := Module.compHom _ (algebraMap k k')
+  let : IsScalarTower k k' (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P') (n := n) (Λ := Λ) ν).Corner :=
+    IsScalarTower.of_compHom k k' _
+  have hx := val_contentQuotientKerEquiv_mk (k := k) (k' := k') hP hf ν x
+  simp only [RingHom.algebraMap_toAlgebra] at hx
+  rw [← hx]
+  have hz (z : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P') (n := n) (Λ := Λ) ν).Corner) : z.val = 0 ↔ z = 0 := by
+    rw [← IsIdempotentElem.Corner.val_zero (he :=
+      isIdempotentElem_mkAlgHom_contentIdempotent (P := P') (n := n) (Λ := Λ) ν)]
+    exact Subtype.val_inj
+  rw [hz, _root_.map_eq_zero_iff _ (contentQuotientKerEquiv hP hf ν).injective]
+  exact Submodule.Quotient.mk_eq_zero _
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

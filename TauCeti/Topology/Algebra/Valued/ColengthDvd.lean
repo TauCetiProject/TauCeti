@@ -24,34 +24,42 @@ open scoped NormedField Valued
 colength bounds for `(a) × 𝔪` have norms with supremum the norm of `a`. -/
 theorem Valuation.Integers.isLUB_norm_colengthDvd_top_prod_span_maximalIdeal {K O : Type*}
     [DenselyNormedField K] [IsUltrametricDist K] [CommRing O]
-    [IsLocalRing O] [Algebra O K] (hv : (NormedField.valuation (K := K)).Integers O) (a : O) :
+    [Algebra O K] (hv : (NormedField.valuation (K := K)).Integers O) (a : O) :
+    let _ := hv.isDomain
+    let _ := ValuationRing.of_integers _ hv
     IsLUB ((fun z : O ↦ ‖algebraMap O K z‖) '' {z | (⊤ : Submodule O (O × O)).ColengthDvd
       (Submodule.prod (Ideal.span {a}) (maximalIdeal O)) z}) ‖algebraMap O K a‖ := by
-  let := hv.hom_inj.isDomain
-  let := ValuationRing.of_integers _ hv
-  simp only [Ideal.colengthDvd_top_prod_iff_mem_mul, Ideal.mem_span_singleton_mul]
-  refine ⟨?_, ?_⟩
-  · rintro _ ⟨_, ⟨c, hc, rfl⟩, rfl⟩
-    simp only [map_mul, _root_.norm_mul]
-    exact mul_le_of_le_one_right (_root_.norm_nonneg _) (hv.norm_algebraMap_lt_one_iff.mpr hc).le
-  · intro b hb
-    have hz : 0 ≤ b := by
-      have := hb ⟨0, ⟨0, (maximalIdeal O).zero_mem, mul_zero a⟩, rfl⟩
-      simpa using this
-    by_contra! h
-    have ha : 0 < ‖algebraMap O K a‖ := hz.trans_lt h
-    obtain ⟨c, hc, hc'⟩ := NormedField.exists_lt_norm_lt K (div_nonneg hz ha.le)
-      ((div_lt_one ha).2 h)
-    obtain ⟨u, hu⟩ := hv.exists_of_le_one (r := c)
-      (by simpa [← NNReal.coe_le_one] using hc'.le)
-    have hum : u ∈ maximalIdeal O := hv.norm_algebraMap_lt_one_iff.mp (hu ▸ hc')
-    have hle : ‖algebraMap O K (a * u)‖ ≤ b := hb ⟨a * u, ⟨u, hum, rfl⟩, rfl⟩
-    exact ((div_lt_iff₀ ha).mp hc).not_ge
-      (by simpa [map_mul, hu, _root_.norm_mul, mul_comm] using hle)
+  intro _ _
+  have hmem (x : O) : ‖algebraMap O K x‖ < 1 ↔ x ∈ maximalIdeal O := by
+    simpa only [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] using
+      (hv.norm_algebraMap_lt_one_iff (x := x))
+  have hunit : IsLUB ((fun x : O ↦ ‖algebraMap O K x‖) '' (maximalIdeal O : Set O)) 1 := by
+    refine ⟨?_, ?_⟩
+    · rintro _ ⟨u, hu, rfl⟩
+      exact ((hmem u).2 hu).le
+    · intro b hb
+      have hz : 0 ≤ b := by
+        have h : ‖algebraMap O K 0‖ ≤ b := hb ⟨0, (maximalIdeal O).zero_mem, rfl⟩
+        simpa using h
+      by_contra! h
+      obtain ⟨c, hbc, hc⟩ := NormedField.exists_lt_norm_lt K hz h
+      obtain ⟨u, hu⟩ := hv.exists_of_le_one (r := c)
+        (by simpa [← NNReal.coe_le_one] using hc.le)
+      have hum : u ∈ maximalIdeal O := (hmem u).mp (hu ▸ hc)
+      have hle : ‖algebraMap O K u‖ ≤ b := hb ⟨u, hum, rfl⟩
+      exact hbc.not_ge (by simpa only [hu] using hle)
+  have hset : {z | (⊤ : Submodule O (O × O)).ColengthDvd
+      (Submodule.prod (Ideal.span {a}) (maximalIdeal O)) z} =
+      (fun x : O ↦ a * x) '' (maximalIdeal O : Set O) := by
+    ext z
+    exact (Ideal.colengthDvd_top_prod_iff_mem_mul _ _ _).trans Ideal.mem_span_singleton_mul
+  rw [hset]
+  simpa only [Set.image_image, map_mul, _root_.norm_mul, mul_one] using
+    (IsLUB.mul_left (_root_.norm_nonneg (algebraMap O K a)) hunit)
 
 /-- In the integer subring of a densely normed ultrametric field the norms of the colength
 bounds for `(a) × 𝓂[K]` have supremum `‖a‖`. -/
-theorem TauCeti.isLUB_norm_colengthDvd_top_prod_span_maximalIdeal {K : Type*}
+theorem Valued.integer.isLUB_norm_colengthDvd_top_prod_span_maximalIdeal {K : Type*}
     [DenselyNormedField K] [IsUltrametricDist K] (a : 𝒪[K]) :
     IsLUB ((fun z : 𝒪[K] ↦ ‖(z : K)‖) '' {z |
       (⊤ : Submodule 𝒪[K] (𝒪[K] × 𝒪[K])).ColengthDvd (Submodule.prod (Ideal.span {a}) 𝓂[K]) z})

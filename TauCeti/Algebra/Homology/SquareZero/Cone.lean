@@ -436,7 +436,7 @@ theorem exact_homologyMap_fst_homologyMap [CharP S 2] :
     refine ⟨Submodule.Quotient.mk ⟨(m, -c), ?_⟩, ?_⟩
     · simp [mem_ker.mp hm, hc]
     · rw [homologyMap_mk]
-      exact congrArg _ (Subtype.ext (fst_apply _))
+      exact congrArg _ (Subtype.ext (fst_apply _ _ _ _))
   · rintro ⟨c, hc⟩
     obtain ⟨⟨⟨a, b⟩, hab⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ c
     rw [homologyMap_mk, Submodule.Quotient.eq, mem_boundariesInKer] at hc

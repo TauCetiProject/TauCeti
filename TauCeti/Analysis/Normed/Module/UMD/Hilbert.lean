@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Burkholder.LowerBound
 import TauCeti.Probability.Martingale.PaleyWalsh.Hilbert
-import TauCeti.Probability.Martingale.PaleyWalsh.Subordination
+import TauCeti.Probability.Martingale.PaleyWalsh.Subordination.Basic
 
 /-!
 # Hilbert-space UMD cube bounds

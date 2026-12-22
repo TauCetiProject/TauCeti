@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+public import Mathlib.Geometry.Manifold.Diffeomorph
+import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Topology.VectorBundle.Coordinates
 
@@ -25,11 +28,19 @@ smooth family of fixed complementary coordinates for that normal bundle.
 
 Pointwise, `MDifferentiableAt.trivializationAt_mfderiv_apply` reads the differential at `x`
 in the target tangent trivialization at `f x₀` as the Fréchet derivative of the coordinate
-expression `writtenInExtChartAt I I' x₀ f` at the chart image of `x`.
+expression `writtenInExtChartAt I I' x₀ f` at the chart image of `x`, and
+`MDifferentiableAt.fderiv_writtenInExtChartAt_trivializationAt_snd` says the same with the source
+vector also given in the tangent trivialization at `x₀`.
 
 On a boundaryless source this operator family is the derivative of the coordinate expression of
 `f` in the charts at `x₀` and `f x₀`, at every point of the chart overlap
 (`MDifferentiableAt.fderiv_writtenInExtChartAt_eq_inTangentCoordinates`).
+
+For a diffeomorphism `h`, conjugating an endomorphism of `T_(h y) M'` by the differential of `h` at
+`y` reads, in the tangent charts at `x₀` and `h x₀`, as composition with the differentials of `h`
+and of `h⁻¹` in these charts (`Diffeomorph.inCoordinates_inverse_mfderiv_comp`). When `h` is
+`C^(m+1)` this composition is a `C^m` family of linear maps on the chart overlap
+(`Diffeomorph.contMDiffOn_compL_inTangentCoordinates`).
 
 Reuse Mathlib's `ContMDiffAt.mfderiv_const` for regularity in charts centred at
 the evaluation point, and its smooth tangent-bundle transitions to change centres.
@@ -131,6 +142,25 @@ theorem MDifferentiableAt.trivializationAt_mfderiv_apply [IsManifold I 1 M] [IsM
     (DFunLike.congr_fun
       (TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt (f := extChartAt I' (f x₀) ∘ f) hx hd) w)
 
+/-- The derivative of the coordinate expression `writtenInExtChartAt I I' x₀ f` at the chart image
+of `x` sends the coordinates of a tangent vector `w` at `x` in the tangent trivialization at `x₀`
+to the coordinates of `mfderiv f x w` in the tangent trivialization at `f x₀`. -/
+theorem MDifferentiableAt.fderiv_writtenInExtChartAt_trivializationAt_snd [IsManifold I 1 M]
+    [IsManifold I' 1 M'] (hf : MDifferentiableAt I I' f x) (hx : x ∈ (extChartAt I x₀).source)
+    (hfx : f x ∈ (chartAt H' (f x₀)).source)
+    (hd : DifferentiableAt 𝕜 (writtenInExtChartAt I I' x₀ f) (extChartAt I x₀ x))
+    (w : TangentSpace I x) :
+    fderiv 𝕜 (writtenInExtChartAt I I' x₀ f) (extChartAt I x₀ x)
+        (trivializationAt E (TangentSpace I) x₀ ⟨x, w⟩).2 =
+      (trivializationAt E' (TangentSpace I') (f x₀) ⟨f x, mfderiv I I' f x w⟩).2 := by
+  have hx' : x ∈ (chartAt H x₀).source := by rwa [← extChartAt_source I]
+  -- The tangent trivialization at `x₀` reads `w` as the derivative of the chart at `x₀`.
+  have hT : (trivializationAt E (TangentSpace I) x₀ ⟨x, w⟩).2 =
+      mfderiv I 𝓘(𝕜, E) (extChartAt I x₀) x w := by
+    rw [← Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ (by simpa using hx') w]
+    exact congrArg (· w) (TangentBundle.continuousLinearMapAt_trivializationAt hx')
+  rw [hT, hf.trivializationAt_mfderiv_apply hx hfx hd]
+
 section Chart
 
 variable [IsManifold I 1 M] [IsManifold I' 1 M'] [I.Boundaryless]
@@ -172,3 +202,56 @@ theorem MDifferentiableAt.fderiv_writtenInExtChartAt_eq_inTangentCoordinates
   exact congr($key v)
 
 end Chart
+
+namespace Diffeomorph
+
+/-- Read in the tangent charts at `x₀` and `h x₀`, the conjugate `(dh_y)⁻¹ ∘ S ∘ dh_y` of an
+endomorphism `S` of `T_(h y) M'` is `C ∘ S' ∘ B`, where `S'` is `S` read in the chart at `h x₀` and
+`B`, `C` are the differentials of `h` at `y` and of `h⁻¹` at `h y` read in these charts. -/
+theorem inCoordinates_inverse_mfderiv_comp [IsManifold I 1 M] [IsManifold I' 1 M']
+    (h : M ≃ₘ^n⟮I, I'⟯ M') (hn : n ≠ 0) {y : M}
+    (hy : h y ∈ (trivializationAt E' (TangentSpace I') (h x₀)).baseSet)
+    (S : TangentSpace I' (h y) →L[𝕜] TangentSpace I' (h y)) :
+    ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I) x₀ y x₀ y
+        ((mfderiv I I' h y).inverse ∘L S ∘L mfderiv I I' h y) =
+      inTangentCoordinates I' I id h.symm (mfderiv I' I h.symm) (h x₀) (h y) ∘L
+        ContinuousLinearMap.inCoordinates E' (TangentSpace I') E' (TangentSpace I')
+          (h x₀) (h y) (h x₀) (h y) S ∘L
+        inTangentCoordinates I I' id h (mfderiv I I' h) x₀ y := by
+  have hinv (w : TangentSpace I' (h y)) :
+      (mfderiv I I' h y).inverse w = mfderiv I' I h.symm (h y) w := by
+    conv_lhs => rw [← h.mfderiv_apply_mfderiv_symm_apply hn y w]
+    exact (h.isInvertible_mfderiv hn).inverse_apply_self _
+  ext v
+  simp only [ContinuousLinearMap.comp_apply, inTangentCoordinates,
+    ContinuousLinearMap.inCoordinates, id, Trivialization.symmL_continuousLinearMapAt _ hy, hinv,
+    h.symm_apply_apply]
+  -- The remaining base point `h⁻¹ (h y)` indexes the tangent space of the vector it acts on.
+  rw [h.symm_apply_apply]
+
+/-- The family `y ↦ (T ↦ C y ∘ T ∘ B y)` of linear maps `End(E') → End(E)`, where `B y` and `C y`
+are the differentials of `h` at `y` and of `h⁻¹` at `h y` read in the tangent charts at `x₀` and
+`h x₀`, is `C^m` on the overlap of these charts when `h` is `C^n` with `m + 1 ≤ n`. -/
+theorem contMDiffOn_compL_inTangentCoordinates (h : M ≃ₘ^n⟮I, I'⟯ M') (hmn : m + 1 ≤ n)
+    (x₀ : M) :
+    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    haveI : IsManifold I' 1 M' := .of_le (n := m + 1) le_add_self
+    ContMDiffOn I 𝓘(𝕜, (E' →L[𝕜] E') →L[𝕜] (E →L[𝕜] E)) m
+      (fun y ↦ (ContinuousLinearMap.compL 𝕜 E E' E
+          (inTangentCoordinates I' I id h.symm (mfderiv I' I h.symm) (h x₀) (h y))).comp
+        ((ContinuousLinearMap.compL 𝕜 E E' E').flip
+          (inTangentCoordinates I I' id h (mfderiv I I' h) x₀ y)))
+      ((chartAt H x₀).source ∩ h ⁻¹' (chartAt H' (h x₀)).source) := by
+  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  have : IsManifold I' 1 M' := .of_le (n := m + 1) le_add_self
+  have hB := h.contMDiff.mfderiv_inTangentCoordinates hmn x₀
+  have hC : ContMDiffOn I 𝓘(𝕜, E' →L[𝕜] E) m
+      (fun y ↦ inTangentCoordinates I' I id h.symm (mfderiv I' I h.symm) (h x₀) (h y))
+      ((chartAt H x₀).source ∩ h ⁻¹' (chartAt H' (h x₀)).source) := by
+    refine (h.symm.contMDiff.mfderiv_inTangentCoordinates hmn (h x₀)).comp
+      (h.contMDiff.of_le (le_self_add.trans hmn)).contMDiffOn fun y hy ↦ ?_
+    simpa using And.symm hy
+  exact ((ContinuousLinearMap.compL 𝕜 E E' E).contMDiff.comp_contMDiffOn hC).clm_comp
+    ((ContinuousLinearMap.compL 𝕜 E E' E').flip.contMDiff.comp_contMDiffOn hB)
+
+end Diffeomorph
