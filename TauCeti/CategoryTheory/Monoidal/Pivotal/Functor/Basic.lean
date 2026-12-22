@@ -41,6 +41,8 @@ between symmetric rigid categories is pivotal for their canonical pivotal struct
 * `CategoryTheory.Functor.isPivotal_id`, `CategoryTheory.Functor.isPivotal_id_iff_eq`, and
   `CategoryTheory.Functor.isPivotal_comp`: identities and composites of pivotal functors are
   pivotal, and `𝟭 C` is pivotal between two pivotal structures on `C` iff they agree;
+* `CategoryTheory.Functor.eq_of_isPivotal`: a faithful functor is pivotal for at most one pivotal
+  structure on its source;
 * `CategoryTheory.Functor.rightTrace_map` and `CategoryTheory.Functor.leftTrace_map`: a pivotal
   functor preserves the two traces, with the corollaries `CategoryTheory.Functor.rightDim_map`,
   `CategoryTheory.Functor.leftDim_map`, `CategoryTheory.Functor.trace_map` and
@@ -134,6 +136,21 @@ theorem isPivotal_id_iff_eq {C : Type*} [Category* C] [MonoidalCategory C] [Rigi
   · rintro rfl
     let := P
     infer_instance
+
+omit [PivotalCategory C] in
+/-- A faithful strong monoidal functor is pivotal for at most one pivotal structure on its
+source. -/
+theorem eq_of_isPivotal [F.Faithful] (P Q : PivotalCategory C)
+    (hP : @IsPivotal C _ _ D _ _ _ P _ _ F _) (hQ : @IsPivotal C _ _ D _ _ _ Q _ _ F _) :
+    P = Q := by
+  have hP := (@isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom
+    C _ _ D _ _ _ P _ _ F _).mp hP
+  have hQ := (@isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom
+    C _ _ D _ _ _ Q _ _ F _).mp hQ
+  refine PivotalCategory.ext (Iso.ext (NatTrans.ext (funext fun X => F.map_injective ?_)))
+  exact (congrArg F.map (@pivotalIso_hom_app C _ _ _ P X)).trans
+    (((cancel_mono (F.mapDoubleRightDualIso X).hom).mp ((hP X).trans (hQ X).symm)).trans
+      (congrArg F.map (@pivotalIso_hom_app C _ _ _ Q X)).symm)
 
 /-- A composite of pivotal functors is pivotal. -/
 instance isPivotal_comp {E : Type*} [Category* E] [MonoidalCategory E] [RigidCategory E]

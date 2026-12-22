@@ -109,28 +109,25 @@ theorem pivotalIsoApp_pivotalCategoryOfFullyFaithful (X : C) :
   rw [← pivotalIso_hom_app, preimageIso_hom, map_preimage]
   exact F.map_restrictPivotalIso_hom_app X
 
+/-- A fully faithful functor is pivotal for the restricted pivotal structure. -/
+theorem isPivotal_pivotalCategoryOfFullyFaithful :
+    letI := F.pivotalCategoryOfFullyFaithful
+    F.IsPivotal := by
+  let := F.pivotalCategoryOfFullyFaithful
+  rw [isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom]
+  intro X
+  rw [← Iso.eq_comp_inv, ← pivotalIso_hom_app]
+  exact F.map_restrictPivotalIso_hom_app X
+
 /-- A fully faithful functor `F` is pivotal for a pivotal structure `P` on its source if and only
 if `P` is the restricted pivotal structure. The simp priority is low so that
 `CategoryTheory.Functor.isPivotal_id_iff_eq` applies first to the identity functor. -/
 @[simp low]
 theorem isPivotal_iff_eq_pivotalCategoryOfFullyFaithful (P : PivotalCategory C) :
     F.IsPivotal ↔ P = F.pivotalCategoryOfFullyFaithful := by
-  rw [isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom]
-  refine ⟨fun h => PivotalCategory.ext (Iso.ext (NatTrans.ext (funext fun X => ?_))), ?_⟩
-  · rw [pivotalIso_hom_app]
-    exact F.map_injective (((Iso.eq_comp_inv _).mpr (h X)).trans
-      (F.map_restrictPivotalIso_hom_app X).symm)
-  · rintro rfl X
-    let := F.pivotalCategoryOfFullyFaithful
-    rw [← Iso.eq_comp_inv, ← pivotalIso_hom_app]
-    exact F.map_restrictPivotalIso_hom_app X
-
-/-- A fully faithful functor is pivotal for the restricted pivotal structure. -/
-theorem isPivotal_pivotalCategoryOfFullyFaithful :
-    letI := F.pivotalCategoryOfFullyFaithful
-    F.IsPivotal :=
-  letI := F.pivotalCategoryOfFullyFaithful
-  (F.isPivotal_iff_eq_pivotalCategoryOfFullyFaithful _).mpr rfl
+  refine ⟨fun h => F.eq_of_isPivotal _ _ h F.isPivotal_pivotalCategoryOfFullyFaithful, ?_⟩
+  rintro rfl
+  exact F.isPivotal_pivotalCategoryOfFullyFaithful
 
 end Rigid
 
