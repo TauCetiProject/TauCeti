@@ -296,10 +296,14 @@ theorem flowOf_eventuallyEq_transverseDilation_of_eqOn (hu : ℓ u = 1) (hΨ : C
     have := hΨ.continuous
     unfold transverseDilation
     fun_prop
-  have hev : ∀ᶠ x in 𝓝 z, ∀ τ ∈ uIcc 0 t, transverseDilation u ℓ Ψ τ x ∈ U :=
-    isCompact_uIcc.eventually_forall_of_forall_eventually fun τ hτ ↦
-      (hc.tendsto (z, τ)).eventually (hU.mem_nhds (hzU τ hτ))
-  filter_upwards [hev] with x hx using (flowOf_eq_transverseDilation_of_eqOn hu hΨ hU hWU hx).2
+  have hev := eventually_flowOf_eq_of_eqOn_of_continuousAt
+    (contMDiff_transverseDilationField hΨ) hU hWU
+    (x := z) (t := t) (Eventually.of_forall
+      ((isCompleteVectorField_transverseDilationField hu hΨ).mem_flowDomain t))
+    (fun τ _ ↦ by simpa only [flowOf_transverseDilationField hu hΨ] using
+      (hc.continuousAt (x := (z, τ))))
+    (fun τ hτ ↦ by simpa only [flowOf_transverseDilationField hu hΨ] using hzU τ hτ)
+  filter_upwards [hev] with x hx using hx.2.trans (flowOf_transverseDilationField hu hΨ t x)
 
 /-- **The derivative under locality.** A field agreeing with the transverse dilation field of
 a `C²` profile on an open set containing the axis segment from `s • u` to `(s + t) • u` has a

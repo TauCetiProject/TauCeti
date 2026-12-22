@@ -304,7 +304,7 @@ private theorem forall_mem_flowDomain_and_isNondegenerateReturn
       ∀ t ∈ Ioc 0 T, flowOf X t x = x → IsNondegenerateReturn X t x := by
   obtain ⟨τ, hτ, hτper, hτmaps, hxL⟩ := hx
   have hτD := mem_flowDomain_of_mapsTo hX hK hτ.1.le hτmaps
-  exact ⟨mem_flowDomain_of_flowOf_eq_of_ne_zero hX hτD hτper hτ.1.ne',
+  exact ⟨mem_flowDomain_of_flowOf_eq_of_ne_zero hτD hτper hτ.1.ne',
     fun t ht hper ↦ hXT x t ht hper
       ((mapsTo_flowOf_univ hX hτ.1 hτD hτper hτmaps).mono_left (subset_univ _)) hxL⟩
 

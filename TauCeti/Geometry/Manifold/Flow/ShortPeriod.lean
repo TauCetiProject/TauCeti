@@ -200,7 +200,7 @@ theorem exists_pos_forall_flowOf_eq_self_iff_of_isCompact
   have hγ : IsMIntegralCurve (fun s ↦ flowOf v s x) v := by
     have hγ := isMIntegralCurveOn_flowOf hv x
     rwa [show {s | (s, x) ∈ flowDomain v} = univ from
-        eq_univ_of_forall (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hdom hfix ht),
+        eq_univ_of_forall (mem_flowDomain_of_flowOf_eq_of_ne_zero hdom hfix ht),
       ← isMIntegralCurve_iff_isMIntegralCurveOn] at hγ
   -- A periodic flow line of period at most `T₀` is constant, so `x` is a rest point.
   have hconst := h _ hγ (by rwa [flowOf_zero]) |t| (abs_pos.2 ht) htT₀ hper'

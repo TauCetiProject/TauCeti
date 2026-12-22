@@ -123,7 +123,7 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
     ∀ᶠ z in 𝓝 (flowOf V s p), ∀ t ∈ Ioc 0 B, flowOf V t z = z →
       ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z → mvfderiv I g z (V z) ≠ 0 →
         ¬(returnDerivative V g t z).HasEigenvalue 1 := by
-  have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hV hP hp hT.ne'
+  have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hP hp hT.ne'
   have hret : returnDerivative w g T p = returnDerivative V g T p :=
     returnDerivative_eq_of_eqOn hV hw hU hVw hP (fun t _ ↦ hpU t)
   have hnd := hpow 1 one_ne_zero
@@ -277,7 +277,7 @@ theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul_
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have hv1 : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) := hv.of_le (by simp)
   obtain ⟨F, hF, hdisj, hrep⟩ := exists_finset_forall_flowOf_eq_of_isCompact hv1 hK hdom hnd
-  have hdomy (y : F) := mem_flowDomain_of_flowOf_eq_of_ne_zero hv1
+  have hdomy (y : F) := mem_flowDomain_of_flowOf_eq_of_ne_zero
     (hdom _ (hF _ y.property).2.1 _ (Ioc_subset_Icc_self (hF _ y.property).1))
     (hF _ y.property).2.2.1 (hF _ y.property).1.1.ne'
   obtain ⟨W, hW, hWK, hWorb, C, hC, hgood⟩ :=

@@ -902,10 +902,10 @@ end Relative
 
 section Transport
 
-variable [TopologicalSpace.PseudoMetrizableSpace M] [SigmaCompactSpace M]
+variable [SigmaCompactSpace M]
   {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] [IsManifold J ∞ S]
-  [BoundarylessManifold J S] [TopologicalSpace.PseudoMetrizableSpace S] {ι : S → M}
+  [BoundarylessManifold J S] {ι : S → M}
 
 /-- **Solving the Reeb-direction equation from a transverse slice.** Let `α_t` be a smooth family
 of contact forms on a boundaryless σ-compact manifold `M`, and let `ι : S → M` be a smooth

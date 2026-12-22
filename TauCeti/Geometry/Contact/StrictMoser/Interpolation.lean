@@ -117,8 +117,6 @@ theorem exists_partialDiffeomorph_mpullback_eq_of_forall_isContactFormAt [SigmaC
     {K : Set M} (hKι : K ⊆ range ι) (hval : ∀ x ∈ K, α₁.val x = α₀.val x) :
     ∃ φ : PartialDiffeomorph I I M M ∞, K ⊆ φ.source ∧ K ⊆ φ.target ∧ (∀ x ∈ K, φ x = x) ∧
       ∀ x ∈ φ.source, TauCeti.mpullback I I φ α₁.val x = α₀.val x := by
-  have := Manifold.metrizableSpace I M
-  have := hind.pseudoMetrizableSpace
   -- The segment, reparametrized by the smooth step function, is a smooth family `α_t` of contact
   -- forms whose Reeb fields are transverse to the hypersurface.
   set α := lineMapFamily α₀ α₁ (Real.smoothTransition.contDiff (n := ⊤))
@@ -277,7 +275,6 @@ private theorem exists_partialDiffeomorph_mpullback_eq_of_isOpen [SigmaCompactSp
       ∀ x ∈ φ.source, TauCeti.mpullback I I φ α₁.val x = α₀.val x := by
   set W : TopologicalSpace.Opens M := ⟨U, hU⟩
   have := Manifold.sigmaCompactSpace_opens I W
-  have := Manifold.metrizableSpace I W
   set res : SmoothForm I M ℝ 1 →ₗ[ℝ] SmoothForm I W ℝ 1 :=
     mpullback (Subtype.val : W → M) contMDiff_subtypeVal
   have hres (u : ℝ) : res α₀ + u • (res α₁ - res α₀) = res (α₀ + u • (α₁ - α₀)) := by

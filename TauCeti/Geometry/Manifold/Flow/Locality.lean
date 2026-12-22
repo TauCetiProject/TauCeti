@@ -42,6 +42,9 @@ transitions whose last leg runs where the fields agree
 * `TauCeti.flowOf_eq_of_eqOn`: fields agreeing on an open set containing the trajectory
   of `x` from time `0` to `t` have the same flow at `(t, x)`.
 
+* `TauCeti.eventually_flowOf_eq_of_eqOn_of_continuousAt`: for fixed time, joint continuity
+  along the segment and existence at nearby initial points give agreement nearby.
+
 On a boundaryless manifold with complete model space there are also neighbourhood results.
 
 * `TauCeti.eventually_mem_flowDomain_and_mapsTo_flowOf`: the trajectories of the points near a
@@ -108,7 +111,7 @@ theorem flowOf_eq_of_forall_mem_Icc_eq (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ :
   obtain ⟨a, b, hseg, -⟩ := isOpen_univ.exists_Ioo_subset_of_uIcc_subset
     (subset_univ (uIcc 0 t))
   exact flowOf_eq_of_forall_mem_Ioo hv (fun s _ ↦ (horbit (mem_univ s)).1) (hseg left_mem_uIcc)
-    (fun s _ ↦ mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hx hT₀.ne' s)
+    (fun s _ ↦ mem_flowDomain_of_flowOf_eq_of_ne_zero hP hx hT₀.ne' s)
     (fun s _ ↦ (horbit (mem_univ s)).2) (hseg right_mem_uIcc)
 
 /-- Let `w` agree with `v` on an open set `U` containing the trajectory of `x` under `v` from
@@ -128,6 +131,21 @@ theorem flowOf_eq_of_eqOn
   intro s hs
   apply (hv _).congr_of_eventuallyEq
   filter_upwards [hU.mem_nhds (hab hs).2] with y hy using by rw [hvw hy]
+
+/-- **Fixed-time locality of the flow.** If the reference flow is jointly continuous at each
+point of a trajectory segment and exists up to time `t` from nearby points, any field agreeing
+with the reference field on an open set around the segment has the same time map nearby. -/
+theorem eventually_flowOf_eq_of_eqOn_of_continuousAt
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (hU : IsOpen U) (hvw : EqOn w v U) (ht : ∀ᶠ y in 𝓝 x, (t, y) ∈ flowDomain v)
+    (hc : ∀ s ∈ uIcc 0 t, ContinuousAt (fun q : M × ℝ ↦ flowOf v q.2 q.1) (x, s))
+    (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
+    ∀ᶠ y in 𝓝 x, (t, y) ∈ flowDomain w ∧ flowOf w t y = flowOf v t y := by
+  have hev : ∀ᶠ y in 𝓝 x, ∀ s ∈ uIcc 0 t, flowOf v s y ∈ U :=
+    isCompact_uIcc.eventually_forall_of_forall_eventually fun s hs ↦
+      (hc s hs).eventually (hU.mem_nhds (htU hs))
+  filter_upwards [ht, hev] with y hy hyU using
+    flowOf_eq_of_eqOn hv hU hvw hy (fun s hs ↦ hyU s hs)
 
 variable [BoundarylessManifold I M]
 

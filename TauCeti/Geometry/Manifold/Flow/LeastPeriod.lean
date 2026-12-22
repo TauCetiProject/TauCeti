@@ -62,7 +62,7 @@ times `s` and `t`. -/
 theorem flowOf_flowOf_eq_flowOf_add_of_flowOf_eq (hP : (T, p) ∈ flowDomain v)
     (hp : flowOf v T p = p) (hT : T ≠ 0) (s t : ℝ) :
     flowOf v t (flowOf v s p) = flowOf v (s + t) p := by
-  have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hp hT
+  have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hP hp hT
   exact (flowOf_add hv (hdom s) ((mem_flowDomain_flowOf_iff hv (hdom s)).2 (hdom _))).2
 
 /-- **The trajectory of a closed orbit is continuous.** If `p` returns to itself at a nonzero
@@ -70,7 +70,7 @@ time, its trajectory `t ↦ flowOf v t p` is continuous on all of `ℝ`. -/
 theorem continuous_flowOf_of_flowOf_eq (hP : (T, p) ∈ flowDomain v)
     (hp : flowOf v T p = p) (hT : T ≠ 0) : Continuous fun t ↦ flowOf v t p :=
   continuousOn_univ.1 ((isMIntegralCurveOn_flowOf hv p).continuousOn.mono fun t _ ↦
-    mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hp hT t)
+    mem_flowDomain_of_flowOf_eq_of_ne_zero hP hp hT t)
 
 /-- **The returns of a point of an orbit are returns of the orbit.** If `p` returns to itself at
 a nonzero time, every return of a point `flowOf v s p` of its trajectory to itself at time `t` is a
@@ -80,7 +80,7 @@ theorem flowOf_eq_self_of_flowOf_flowOf_eq (hP : (T, p) ∈ flowDomain v) (hp : 
   have h₂ := flowOf_flowOf_eq_flowOf_add_of_flowOf_eq hv hP hp hT (s + t) (-s)
   rw [show s + t + -s = t by ring] at h₂
   rw [← h₂, ← flowOf_flowOf_eq_flowOf_add_of_flowOf_eq hv hP hp hT s t, h,
-    flowOf_neg_flowOf hv (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hp hT s)]
+    flowOf_neg_flowOf hv (mem_flowDomain_of_flowOf_eq_of_ne_zero hP hp hT s)]
 
 /-- A point outside a finite family of closed orbits has a neighbourhood disjoint from all
 of them. Only the orbits indexed by `S` need a nonzero return time. -/

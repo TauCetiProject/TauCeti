@@ -680,9 +680,8 @@ theorem mem_timeDependentFlowDomain_sub_iff (hX'X : ∀ u y, X' u y = -X (θ - u
   have h := ((Diffeomorph.subLeft ℝ 1 θ).prodCongr
     (Diffeomorph.refl I M 1)).mem_flowDomain_apply_iff one_ne_zero
     (mfderiv_clockReflection hX'X) (t := t - s) (x := (s, x))
-  rw [← h, mem_flowDomain_smul_iff, mul_neg_one, neg_sub, sub_sub_sub_cancel_left,
-    Diffeomorph.coe_prodCongr, Diffeomorph.coe_subLeft, Diffeomorph.coe_refl,
-    or_iff_right (by norm_num : (-1 : ℝ) ≠ 0)]
+  rw [← h, neg_one_smul, mem_flowDomain_neg_iff, neg_sub, sub_sub_sub_cancel_left,
+    Diffeomorph.coe_prodCongr, Diffeomorph.coe_subLeft, Diffeomorph.coe_refl]
   rfl
 
 /-- **Reversing time.** For a jointly C¹ field `X` on a Hausdorff manifold, flowing the

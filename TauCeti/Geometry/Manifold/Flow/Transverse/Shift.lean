@@ -295,10 +295,14 @@ theorem flowOf_eventuallyEq_transverseShift_of_eqOn (hu : ℓ u = 1) (hΨ : Cont
     flowOf (I := 𝓘(ℝ, E)) W t =ᶠ[𝓝 z] transverseShift u ℓ Ψ w t := by
   have hc : Continuous (fun p : E × ℝ ↦ transverseShift u ℓ Ψ w p.2 p.1) :=
     (contDiff_transverseShift_uncurry hΨ).continuous.comp (continuous_const.prodMk continuous_swap)
-  have hev : ∀ᶠ x in 𝓝 z, ∀ τ ∈ uIcc 0 t, transverseShift u ℓ Ψ w τ x ∈ U :=
-    isCompact_uIcc.eventually_forall_of_forall_eventually fun τ hτ ↦
-      (hc.tendsto (z, τ)).eventually (hU.mem_nhds (hzU τ hτ))
-  filter_upwards [hev] with x hx using (flowOf_eq_transverseShift_of_eqOn hu hΨ hU hWU hx).2
+  have hev := eventually_flowOf_eq_of_eqOn_of_continuousAt
+    (contMDiff_transverseShiftField hΨ w) hU hWU
+    (x := z) (t := t) (Eventually.of_forall
+      ((isCompleteVectorField_transverseShiftField hu hΨ w).mem_flowDomain t))
+    (fun τ _ ↦ by simpa only [flowOf_transverseShiftField hu hΨ] using
+      (hc.continuousAt (x := (z, τ))))
+    (fun τ hτ ↦ by simpa only [flowOf_transverseShiftField hu hΨ] using hzU τ hτ)
+  filter_upwards [hev] with x hx using hx.2.trans (flowOf_transverseShiftField hu hΨ w t x)
 
 end Flow
 

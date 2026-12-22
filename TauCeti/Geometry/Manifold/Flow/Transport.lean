@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Transverse
+import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.Flow.Integral
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -28,16 +29,11 @@ to a smooth function on all of `N`, still solving the equation near the image of
 (`TauCeti.exists_contMDiff_mvfderiv_eq_of_isTransverseAlong`).
 
 The solution is given by the method of characteristics: along the trajectory `φ_t (ι s)` of `Z`,
-`h (φ_t (ι s)) = ∫₀ᵗ g (φ_u (ι s)) du`. The proof adjoins this integral as a coordinate.
-On `ℝ × N`, the trajectories of the vector field `(y, x) ↦ (g x, Z x)` starting at
-`(0, ι s)` follow the trajectories of `Z` in the second component, while their first component is
-the integral of `g` along them. Write `F (t, s)` for the point at time `t` on the trajectory
-through `(0, ι s)`. Its spatial part `(t, s) ↦ (F (t, s)).2` has differential
+`h (φ_t (ι s)) = ∫₀ᵗ g (φ_u (ι s)) du`. The flow-out `(t, s) ↦ φ_t (ι s)` has differential
 `(a, w) ↦ a Z (ι s) + dι w` at `(0, s)`, which is invertible by transversality, and it restricts to
-`ι` on `{0} × S`. Since `ι` is an embedding, the spatial part is therefore a diffeomorphism `Ψ`
+`ι` on `{0} × S`. Since `ι` is an embedding, the flow-out is therefore a diffeomorphism `Ψ`
 from an open neighbourhood of `{0} × S` onto an open neighbourhood `U` of the image of `ι`
-(`IsLocalDiffeomorphOn.exists_partialDiffeomorph_near_section`). The identity
-`TauCeti.flowOf_integralField` identifies `Ψ` with the base flow on its source, so
+(`IsLocalDiffeomorphOn.exists_partialDiffeomorph_near_section`). On this chart
 `TauCeti.exists_mvfderiv_apply_eq_of_flowOut` gives a solution on `U`.
 
 The equation is the Reeb-direction equation `R_α h = β (R_α)` of the strict contact-Moser method,
@@ -73,85 +69,55 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 variable (hZ : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, Z x⟩ : TangentBundle I N)))
   (hg : ContMDiff I 𝓘(ℝ) ∞ g)
-include hZ hg
+include hZ
 
 variable {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] {ι : S → N}
   (hι : ContMDiff J I ∞ ι)
 include hι
 
-/-- The trajectories of `(g, Z)` through the points `(0, ι s)` depend smoothly on time and on `s`
-wherever they are defined. -/
-private theorem contMDiffOn_flowOf_integralField :
-    ContMDiffOn (𝓘(ℝ).prod J) (𝓘(ℝ).prod I) ∞
-      (fun q : ℝ × S ↦ flowOf (integralField Z g) q.1 ((0 : ℝ), ι q.2))
-      {q | (q.1, ((0 : ℝ), ι q.2)) ∈ flowDomain (integralField Z g)} := fun _ hq ↦
-  (contMDiffAt_flowOf_comp le_top (contMDiff_integralField hZ hg)
-    (f := fun q : ℝ × S ↦ ((0 : ℝ), ι q.2)) contMDiffAt_fst
-    (contMDiffAt_const.prodMk (hι.contMDiffAt.comp _ contMDiffAt_snd)) hq).contMDiffWithinAt
-
-/-- The parameters `(t, s)` for which the trajectory of `(g, Z)` through `(0, ι s)` is defined at
-time `t` form an open set. -/
-private theorem isOpen_setOf_mem_flowDomain_integralField :
-    IsOpen {q : ℝ × S | (q.1, ((0 : ℝ), ι q.2)) ∈ flowDomain (integralField Z g)} :=
-  isOpen_setOf_mem_flowDomain ((contMDiff_integralField hZ hg).of_le (by simp)) continuous_fst
-    (continuous_const.prodMk (hι.continuous.comp continuous_snd))
-
-/-- At time zero, the spatial part of the trajectories of `(g, Z)` through the points `(0, ι s)` has
-differential `v ↦ v.1 Z (ι s) + dι v.2`. -/
-private theorem mfderiv_snd_flowOf_integralField_zero_apply (s : S)
+/-- At time zero the flow-out differentiates to the field in the time direction and
+to the derivative of the section in the other directions. -/
+private theorem mfderiv_flowOf_comp_zero_apply (s : S)
     (v : TangentSpace (𝓘(ℝ).prod J) ((0 : ℝ), s)) :
-    mfderiv (𝓘(ℝ).prod J) I (fun q : ℝ × S ↦ (flowOf (integralField Z g) q.1 (0, ι q.2)).2)
+    mfderiv (𝓘(ℝ).prod J) I (fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2))
         (0, s) v = v.1 • Z (ι s) + mfderiv J I ι s v.2 := by
-  have hZg := (contMDiff_integralField hZ hg).of_le (show (1 : WithTop ℕ∞) ≤ ∞ by simp)
-  have hf : MDifferentiableAt J (𝓘(ℝ).prod I) (fun y : S ↦ ((0 : ℝ), ι y)) s :=
-    mdifferentiableAt_const.prodMk (hι.mdifferentiableAt (by simp))
-  have h0 : ((0 : ℝ), ((0 : ℝ), ι s)) ∈ flowDomain (integralField Z g) :=
-    mem_flowDomain_zero (hZg _)
-  have hF : MDifferentiableAt (𝓘(ℝ).prod J) (𝓘(ℝ).prod I)
-      (fun q : ℝ × S ↦ flowOf (integralField Z g) q.1 ((0 : ℝ), ι q.2)) ((0 : ℝ), s) :=
-    ((contMDiffOn_flowOf_integralField hZ hg hι).contMDiffAt
-      ((isOpen_setOf_mem_flowDomain_integralField hZ hg hι).mem_nhds h0)).mdifferentiableAt
-        (by simp)
-  have h := mfderiv_flowOf_comp_apply hZg (p := ((0 : ℝ), s)) hf h0 v
-  rw [show flowOf (integralField Z g) 0 = id from funext (flowOf_zero _), mfderiv_id,
-    mfderiv_prodMk mdifferentiableAt_const (hι.mdifferentiableAt (by simp))] at h
-  have hcomp := mfderiv_comp_apply ((0 : ℝ), s) mdifferentiableAt_snd hF v
-  rw [mfderiv_snd] at hcomp
-  refine hcomp.trans ((congrArg Prod.snd h).trans ?_)
-  simp only [integralField_apply, id]
-  -- The second components of `v.1 • (g (ι s), Z (ι s))` and of `(0, dι v.2)` are `v.1 • Z (ι s)`
-  -- and `dι v.2`, by the definitions of the operations on `ℝ × E`.
-  rfl
+  have hv := hZ.of_le (m := 1) (by simp)
+  have h := mfderiv_flowOf_comp_apply hv (p := ((0 : ℝ), s))
+    (hι.mdifferentiableAt (by simp)) (mem_flowDomain_zero (hv _)) v
+  refine h.trans (congrArg₂ (· + ·) ?_ (mfderiv_flowOf_zero_apply_eq_self Z _ _))
+  -- Read both tangent spaces in the model space to rewrite the base point.
+  change v.1 • (Z (flowOf Z 0 (ι s)) : E) = v.1 • (Z (ι s) : E)
+  rw [flowOf_zero]
 
 variable [BoundarylessManifold J S]
 
 /-- If `Z` is transverse to the immersion `ι` at `s`, and `S` has one dimension less than `N`,
-the spatial part of the trajectories of `(g, Z)` through the points `(0, ι s)` is a local
-diffeomorphism at `(0, s)`. -/
-private theorem isLocalDiffeomorphAt_snd_flowOf_integralField [IsManifold J ∞ S] {s : S}
+the flow-out is a local diffeomorphism at `(0, s)`. -/
+private theorem isLocalDiffeomorphAt_flowOf_comp_zero [IsManifold J ∞ S] {s : S}
     (himm : Injective (mfderiv J I ι s)) (htr : Z (ι s) ∉ (mfderiv J I ι s).range)
     (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
     IsLocalDiffeomorphAt (𝓘(ℝ).prod J) I ∞
-      (fun q : ℝ × S ↦ (flowOf (integralField Z g) q.1 ((0 : ℝ), ι q.2)).2) ((0 : ℝ), s) := by
+      (fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)) ((0 : ℝ), s) := by
   have : FiniteDimensional ℝ E' := by
     have : FiniteDimensional ℝ (TangentSpace I (ι s)) := inferInstanceAs (FiniteDimensional ℝ E)
     exact FiniteDimensional.of_injective (mfderiv J I ι s).toLinearMap himm
   -- Transversality makes the differential `(a, w) ↦ a Z (ι s) + dι w` injective.
   have hinj : Injective (mfderiv (𝓘(ℝ).prod J) I
-      (fun q : ℝ × S ↦ (flowOf (integralField Z g) q.1 ((0 : ℝ), ι q.2)).2) ((0 : ℝ), s)) :=
+      (fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)) ((0 : ℝ), s)) :=
     fun v v' hv ↦ (injective_smul_add_mfderiv_iff_notMem_range himm).2 htr
-      ((mfderiv_snd_flowOf_integralField_zero_apply hZ hg hι s v).symm.trans
-        (hv.trans (mfderiv_snd_flowOf_integralField_zero_apply hZ hg hι s v')))
+      ((mfderiv_flowOf_comp_zero_apply hZ hι s v).symm.trans
+        (hv.trans (mfderiv_flowOf_comp_zero_apply hZ hι s v')))
+  have hv := hZ.of_le (m := 1) (by simp)
   exact isLocalDiffeomorphAt_of_injective_mfderiv
-    ((contMDiff_snd.contMDiffOn (s := univ)).comp (contMDiffOn_flowOf_integralField hZ hg hι)
-      fun _ _ ↦ mem_univ _)
-    (isOpen_setOf_mem_flowDomain_integralField hZ hg hι)
-    (mem_flowDomain_zero ((contMDiff_integralField hZ hg).contMDiffAt.of_le (by simp)))
+    (fun q hq ↦ (contMDiffAt_flowOf_comp le_top hZ contMDiffAt_fst
+      (hι.contMDiffAt.comp q contMDiffAt_snd) hq).contMDiffWithinAt)
+    (isOpen_setOf_mem_flowDomain hv continuous_fst (hι.continuous.comp continuous_snd))
+    (mem_flowDomain_zero (hv _))
     BoundarylessManifold.isInteriorPoint (by simp) hinj
     (by rw [Module.finrank_prod, finrank_self, ← hdim, add_comm])
 
-omit hg in
+omit [FiniteDimensional ℝ E] in
 /-- **Transversality to a hypersurface is an open condition.** Let `Z` be a smooth vector field on
 a finite-dimensional boundaryless manifold `N`, and let `ι : S → N` be a smooth immersion of a
 boundaryless manifold of one dimension less. Then the points `s` at which `Z (ι s)` is transverse
@@ -162,20 +128,20 @@ point the flow-out is a local diffeomorphism, hence so it is nearby. -/
 theorem isOpen_setOf_notMem_range_mfderiv_of_finrank_add_one_eq [IsManifold J ∞ S]
     (himm : ∀ s, Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
     IsOpen {s | Z (ι s) ∉ (mfderiv J I ι s).range} := by
-  have hg : ContMDiff I 𝓘(ℝ) ∞ (0 : N → ℝ) := contMDiff_const
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   refine isOpen_iff_mem_nhds.2 fun s hs ↦ ?_
-  -- The flow-out of `(0, Z)` is a local diffeomorphism at `(0, s)`, hence at `(0, s')` for `s'`
+  -- The flow-out of `Z` is a local diffeomorphism at `(0, s)`, hence at `(0, s')` for `s'`
   -- near `s`, and there its differential `(a, w) ↦ a Z (ι s') + dι w` is injective.
   have hev := ((continuous_const.prodMk continuous_id).tendsto s).eventually
-    (isLocalDiffeomorphAt_snd_flowOf_integralField hZ hg hι (himm s) hs hdim).eventually
+    (isLocalDiffeomorphAt_flowOf_comp_zero hZ hι (himm s) hs hdim).eventually
   filter_upwards [hev] with s' hs'
   exact (injective_smul_add_mfderiv_iff_notMem_range (himm s')).1 fun v v' hv ↦
     (hs'.isInvertible_mfderiv (by simp)).injective
-      ((mfderiv_snd_flowOf_integralField_zero_apply hZ hg hι s' v).trans
-        (hv.trans (mfderiv_snd_flowOf_integralField_zero_apply hZ hg hι s' v').symm))
+      ((mfderiv_flowOf_comp_zero_apply hZ hι s' v).trans
+        (hv.trans (mfderiv_flowOf_comp_zero_apply hZ hι s' v').symm))
 
-variable [IsManifold J ∞ S] [TopologicalSpace.PseudoMetrizableSpace N]
-  [TopologicalSpace.PseudoMetrizableSpace S]
+variable [IsManifold J ∞ S]
+include hg
 
 omit [FiniteDimensional ℝ E] in
 /-- **The transport equation near a transverse hypersurface.** Let `Z` be a smooth vector field and
@@ -183,8 +149,9 @@ omit [FiniteDimensional ℝ E] in
 smooth embedding of a boundaryless manifold of one dimension less, to which `Z` is transverse. Then
 there are an open neighbourhood `U` of the image of `ι` and a function `h`, smooth on `U` and
 vanishing on the image of `ι`, with `Z h = g` on `U`. No completeness of `Z` and no compactness of
-`S` is needed; `S` and `N` are pseudometrizable, as second countable Hausdorff manifolds are. -/
+`S` is needed. We assume `N` is pseudometrizable, as second countable Hausdorff manifolds are. -/
 theorem exists_contMDiffOn_mvfderiv_eq_of_isTransverseAlong
+    [TopologicalSpace.PseudoMetrizableSpace N]
     (himm : ∀ s, Injective (mfderiv J I ι s)) (hind : Topology.IsInducing ι)
     (htr : IsTransverseAlong J Z ι) (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
     ∃ U : Set N, IsOpen U ∧ range ι ⊆ U ∧ ∃ h : N → ℝ, ContMDiffOn I 𝓘(ℝ) ∞ h U ∧
@@ -193,37 +160,29 @@ theorem exists_contMDiffOn_mvfderiv_eq_of_isTransverseAlong
   rcases isEmpty_or_nonempty S with hS | hS
   · exact ⟨∅, isOpen_empty, by simp [range_eq_empty], 0, contMDiffOn_empty, isEmptyElim,
       by simp⟩
-  set F := fun q : ℝ × S ↦ flowOf (integralField Z g) q.1 ((0 : ℝ), ι q.2)
-  have hF0 (y : S) : F (0, y) = (0, ι y) := flowOf_zero _ _
-  -- The spatial part of `F` is a local diffeomorphism near `{0} × S`, where it restricts to the
-  -- embedding `ι`; so it is a diffeomorphism `Ψ` from a neighbourhood of `{0} × S` onto an open
-  -- neighbourhood of the image of `ι`.
+  have : TopologicalSpace.PseudoMetrizableSpace S := hind.pseudoMetrizableSpace
+  have hZ₁ := hZ.of_le (m := 1) (by simp)
+  set Φ := fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)
+  have hF0 (y : S) : Φ (0, y) = ι y := flowOf_zero _ _
+  -- Restrict the flow-out to an open chart through the embedded section.
   obtain ⟨Ψ, hsΨ, hΨD, -, hΨ⟩ := IsLocalDiffeomorphOn.exists_partialDiffeomorph_near_section
-    (f := fun q ↦ (F q).2) (O := {q | (q.1, ((0 : ℝ), ι q.2)) ∈ flowDomain (integralField Z g)} ∩
-      {q | IsLocalDiffeomorphAt (𝓘(ℝ).prod J) I ∞ (fun q ↦ (F q).2) q}) (fun q ↦ q.property.2)
-    ((isOpen_setOf_mem_flowDomain_integralField hZ hg hι).inter
+    (f := Φ) (O := {q | (q.1, ι q.2) ∈ flowDomain Z} ∩
+      {q | IsLocalDiffeomorphAt (𝓘(ℝ).prod J) I ∞ Φ q}) (fun q ↦ q.property.2)
+    ((isOpen_setOf_mem_flowDomain hZ₁ continuous_fst (hι.continuous.comp continuous_snd)).inter
       (isOpen_iff_mem_nhds.2 fun _ hq ↦ IsLocalDiffeomorphAt.eventually hq))
     (s := fun y : S ↦ ((0 : ℝ), y))
     (by
       rintro _ ⟨y, rfl⟩
-      exact ⟨mem_flowDomain_zero ((contMDiff_integralField hZ hg).contMDiffAt.of_le (by simp)),
-        isLocalDiffeomorphAt_snd_flowOf_integralField hZ hg hι (himm y)
-          (isTransverseAlong_iff.1 htr y) hdim⟩)
+      exact ⟨mem_flowDomain_zero (hZ₁ _), isLocalDiffeomorphAt_flowOf_comp_zero hZ hι
+        (himm y) (isTransverseAlong_iff.1 htr y) hdim⟩)
     (continuous_const.prodMk continuous_id) Prod.snd continuous_snd (fun _ ↦ rfl)
     (by simpa only [Function.comp_def, hF0] using hind)
-  -- Identify this chart with the base flow to apply the transport equation on a flow-out.
-  have he (q : ℝ × S) (hq : q ∈ Ψ.source) :
-      (q.1, ι q.2) ∈ flowDomain Z ∧ Ψ q = flowOf Z q.1 (ι q.2) := by
-    have ht := (mem_flowDomain_integralField_iff hg.continuous).mp (hΨD hq).1
-    refine ⟨ht, ?_⟩
-    rw [congrFun hΨ q]
-    simp only [F, flowOf_integralField (hZ.of_le (by simp)) hg.continuous ht]
-  obtain ⟨h, hh, -, hzero, hderiv⟩ :=
-    exists_mvfderiv_apply_eq_of_flowOut (by simp) hZ hg Ψ he
+  obtain ⟨h, hh, -, hzero, hderiv⟩ := exists_mvfderiv_apply_eq_of_flowOut (by simp) hZ hg (ι := ι) Ψ
+    fun q hq ↦ ⟨(hΨD hq).1, congrFun hΨ q⟩
   refine ⟨Ψ.target, Ψ.open_target, ?_, h, hh, fun y ↦ hzero y (hsΨ ⟨y, rfl⟩), hderiv⟩
   rintro _ ⟨y, rfl⟩
-  have h0 : Ψ (0, y) = ι y := by rw [congrFun hΨ, hF0]
-  exact h0 ▸ Ψ.map_source (hsΨ ⟨y, rfl⟩)
+  rw [← hF0 y, ← hΨ]
+  exact Ψ.map_source (hsΨ ⟨y, rfl⟩)
 
 omit [FiniteDimensional ℝ E] in
 /-- **The transport equation near a closed transverse hypersurface.** Let `Z` be a smooth vector
@@ -238,6 +197,7 @@ theorem exists_contMDiff_mvfderiv_eq_of_isTransverseAlong [SigmaCompactSpace N]
     ∃ U : Set N, IsOpen U ∧ range ι ⊆ U ∧ ∃ h : N → ℝ, ContMDiff I 𝓘(ℝ) ∞ h ∧
       (∀ s, h (ι s) = 0) ∧ ∀ x ∈ U, mvfderiv I h x (Z x) = g x := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
+  have := Manifold.metrizableSpace I N
   obtain ⟨U, hU, hιU, h, hh, h0, hZh⟩ :=
     exists_contMDiffOn_mvfderiv_eq_of_isTransverseAlong hZ hg hι himm hind htr hdim
   -- Cut `h` off by a smooth function `χ` supported in `U` and equal to `1` near the image of `ι`.

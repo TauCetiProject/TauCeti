@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # The maximal flow of a vector field
@@ -58,7 +59,9 @@ compact set.
 * `TauCeti.mem_flowDomain_smul_iff` and `TauCeti.flowOf_smul`: scaling the vector field scales
   time. For the zero multiple the domain is all times, even if the original field has no solution.
 * `TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`: a trajectory with a nonzero return time is
-  defined for all real time, and (`TauCeti.periodic_flowOf_of_flowOf_eq`) is periodic with that
+  defined for all real time even without uniqueness. This follows from
+  `TauCeti.mem_flowDomain_of_mem_iff_flowOf` by gluing continuations. Under uniqueness
+  (`TauCeti.periodic_flowOf_of_flowOf_eq`) the trajectory is periodic with that
   period, so (`TauCeti.mapsTo_flowOf_univ`) a closed orbit that stays in a set up to a positive
   return time stays in it at all times.
 * `TauCeti.exists_natCast_mul_eq_of_flowOf_eq`: the positive return times of a point of least
@@ -291,6 +294,82 @@ zero multiple always admits the constant solution. No regularity or separation i
   simpa only [neg_one_smul, mul_neg_one, or_iff_right (by norm_num : (-1 : ℝ) ≠ 0)] using
     (mem_flowDomain_smul_iff (v := v) (c := -1) (t := t) (x := x))
 
+/-- Append a continuation through the later point to the given trajectory. Transfer of forward
+existence between the two points allows this operation to be iterated. -/
+private theorem nonneg_mem_flowDomain_of_transfer {v : (x : M) → TangentSpace I x}
+    {γ : ℝ → M} {a b u w : ℝ} (hγ : IsMIntegralCurveOn γ v (Ioo a b)) (hu : u ∈ Ioo a b)
+    (hw : w ∈ Ioo a b) (huw : u < w)
+    (h : ∀ t ≥ 0, (t, γ u) ∈ flowDomain v → (t, γ w) ∈ flowDomain v) {t : ℝ} (ht : 0 ≤ t) :
+    (t, γ u) ∈ flowDomain v := by
+  have hmul (n : ℕ) : (n * (w - u), γ u) ∈ flowDomain v := by
+    induction n with
+    | zero =>
+      simpa using hγ.sub_mem_maximalIntegralCurveInterval hu hu
+    | succ n ih =>
+      have hn₀ : 0 ≤ n * (w - u) := mul_nonneg (by positivity) (sub_nonneg.2 huw.le)
+      obtain ⟨δ, l, r, hδ, hδ₀, h0, hn, -⟩ :=
+        exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 (h _ hn₀ ih))
+      obtain ⟨c, hac, hcu⟩ := exists_between hu.1
+      obtain ⟨d, hnd, hdr⟩ := exists_between hn.2
+      have hd := hn₀.trans_lt hnd
+      let ε := fun s ↦ if s ≤ w then γ s else δ (s + -w)
+      have hleft : IsMIntegralCurveOn ε v (Icc c w) :=
+        (hγ.mono (Icc_subset_Ioo hac hw.2)).congr fun _ hs ↦ ite_eq_left hs.2
+      have hright : IsMIntegralCurveOn ε v (Icc w (w + d)) := by
+        refine ((hδ.comp_add (-w)).mono ?_).congr ?_
+        · rintro s ⟨hs, hs'⟩
+          change s + -w ∈ Ioo l r
+          constructor <;> linarith [h0.1]
+        · exact (eqOn_ite_le_Ici (f := γ) (g := fun s ↦ δ (s + -w))
+            (by simp [hδ₀])).mono Icc_subset_Ici_self
+      have hfull := hleft.union_of_isClosed hright isClosed_Icc isClosed_Icc
+      rw [Icc_union_Icc_eq_Icc (hcu.trans huw).le (le_add_of_nonneg_right hd.le)] at hfull
+      have hs := (hfull.mono Ioo_subset_Icc_self).sub_mem_maximalIntegralCurveInterval
+        (t := u) (u := w + n * (w - u)) ⟨hcu, huw.trans (lt_add_of_pos_right w hd)⟩
+        ⟨(hcu.trans huw).trans_le (le_add_of_nonneg_right hn₀), add_lt_add_right hnd w⟩
+      rw [mem_flowDomain, Nat.cast_succ, add_one_mul, show n * (w - u) + (w - u) =
+        w + n * (w - u) - u by ring]
+      simpa only [ε, ite_eq_left huw.le] using hs
+  obtain ⟨n, hn⟩ := exists_nat_ge (t / (w - u))
+  exact uIcc_subset_setOf_mem_flowDomain (hmul n)
+    (Icc_subset_uIcc ⟨ht, (div_le_iff₀ (sub_pos.2 huw)).1 hn⟩)
+
+/-- If the flow exists at a nonzero time and the endpoint admits exactly the same flow times as
+the initial point, the trajectory is defined at all times. The selected values need not be
+periodic, since solutions can fail to be unique. -/
+theorem mem_flowDomain_of_mem_iff_flowOf {v : (x : M) → TangentSpace I x} {s : ℝ} {x : M}
+    (hs : (s, x) ∈ flowDomain v) (hs0 : s ≠ 0)
+    (h : ∀ t, (t, x) ∈ flowDomain v ↔ (t, flowOf v s x) ∈ flowDomain v) (t : ℝ) :
+    (t, x) ∈ flowDomain v := by
+  obtain ⟨γ, a, b, hγ, hx, h0, hs', he⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 hs)
+  have hboth {u w : ℝ} (hu : u ∈ Ioo a b) (hw : w ∈ Ioo a b) (huw : u < w)
+      (heq : ∀ r, (r, γ u) ∈ flowDomain v ↔ (r, γ w) ∈ flowDomain v) :
+      (t, γ u) ∈ flowDomain v := by
+    rcases le_total 0 t with ht | ht
+    · exact nonneg_mem_flowDomain_of_transfer hγ hu hw huw (fun r _ ↦ (heq r).mp) ht
+    have hrev : IsMIntegralCurveOn (fun r ↦ γ (-r)) (-v) (Ioo (-b) (-a)) :=
+      hγ.comp_neg.mono fun r hr ↦ ⟨neg_lt_neg_iff.mp (by simpa using hr.2),
+        neg_lt_neg_iff.mp (by simpa using hr.1)⟩
+    apply (heq t).mpr
+    have hneg := nonneg_mem_flowDomain_of_transfer hrev
+      ⟨neg_lt_neg hw.2, neg_lt_neg hw.1⟩ ⟨neg_lt_neg hu.2, neg_lt_neg hu.1⟩
+      (neg_lt_neg huw) (fun r _ ↦ by simpa only [neg_neg, mem_flowDomain_neg_iff] using
+        (heq (-r)).mpr) (neg_nonneg.2 ht)
+    simpa only [neg_neg, mem_flowDomain_neg_iff] using hneg
+  simp only [flowOf_apply, he] at h
+  rw [← hx] at h ⊢
+  rcases hs0.lt_or_gt with hlt | hgt
+  · exact (h t).mpr (hboth hs' h0 hlt fun r ↦ (h r).symm)
+  · exact hboth h0 hs' hgt h
+
+/-- If `x` returns to itself at a nonzero time `s` in its flow domain, then its trajectory is
+defined for all real time. -/
+theorem mem_flowDomain_of_flowOf_eq_of_ne_zero {v : (x : M) → TangentSpace I x} {s : ℝ} {x : M}
+    (hs : (s, x) ∈ flowDomain v) (hx : flowOf v s x = x) (hs0 : s ≠ 0) (t : ℝ) :
+    (t, x) ∈ flowDomain v :=
+  mem_flowDomain_of_mem_iff_flowOf hs hs0 (fun _ ↦ by rw [hx]) t
+
 /-- **Trajectories cross a level only upwards.** If a continuous function `f` has `df(v) > 0`
 on the level `f⁻¹(c)` and `c ≤ f x`, then `c < f (φₜ x)` at every positive time `t` in the flow
 domain. This only needs a solution attaining the selected endpoint, without uniqueness. -/
@@ -484,10 +563,9 @@ theorem range_flowOf_eq_of_flowOf_eq
   by_cases hs : (s, x) ∈ flowDomain v
   · have h {t : ℝ} {y : M} (ht : (t, y) ∈ flowDomain v) :
         (range fun r ↦ flowOf v r (flowOf v t y)) ⊆ range fun r ↦ flowOf v r y := by
-      rintro _ ⟨r, rfl⟩
-      by_cases hr : (r, flowOf v t y) ∈ flowDomain v
-      · exact ⟨t + r, (flowOf_add hv ht hr).2.symm⟩
-      · exact ⟨t, (flowOf_of_notMem hr).symm⟩
+      rintro q ⟨r, hr⟩
+      obtain ⟨u, hu, he⟩ := exists_mem_flowDomain_of_flowOf_eq (neg_mem_flowDomain_flowOf ht) hr
+      exact ⟨t + u, (flowOf_add hv ht hu).2.symm.trans he⟩
     refine Subset.antisymm (h hs) ?_
     simpa only [flowOf_neg_flowOf hv hs] using h (neg_mem_flowDomain_flowOf hs)
   · rw [flowOf_of_notMem hs]
@@ -506,28 +584,6 @@ theorem flowOf_natCast_mul_of_flowOf_eq
     rw [hkx, hx] at heq
     simpa only [Nat.cast_succ, add_one_mul] using ⟨hmem, heq.symm⟩
 
-/-- If `x` returns to itself at a nonzero time `s` in its flow domain, then its trajectory is
-defined for all real time. -/
-theorem mem_flowDomain_of_flowOf_eq_of_ne_zero
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {s : ℝ} {x : M}
-    (hs : (s, x) ∈ flowDomain v) (hx : flowOf v s x = x) (hs0 : s ≠ 0) (t : ℝ) :
-    (t, x) ∈ flowDomain v := by
-  have hneg_dom : (-s, x) ∈ flowDomain v := hx ▸ neg_mem_flowDomain_flowOf hs
-  have hneg_eq : flowOf v (-s) x = x := by
-    have h := flowOf_neg_flowOf hv hs
-    rwa [hx] at h
-  obtain ⟨k, hk⟩ := exists_nat_gt (|t| / |s|)
-  have hkt : |t| < (k : ℝ) * |s| := (div_lt_iff₀ (abs_pos.mpr hs0)).mp hk
-  have hpos := (flowOf_natCast_mul_of_flowOf_eq hv hs hx k).1
-  have hneg := (flowOf_natCast_mul_of_flowOf_eq hv hneg_dom hneg_eq k).1
-  refine (ordConnected_setOf_mem_flowDomain v x).uIcc_subset hneg hpos ?_
-  rw [mem_uIcc]
-  rcases le_or_gt 0 s with hle | hlt
-  · rw [abs_of_nonneg hle, abs_lt] at hkt
-    exact Or.inl ⟨by linarith, hkt.2.le⟩
-  · rw [abs_of_neg hlt, abs_lt] at hkt
-    exact Or.inr ⟨by linarith, by linarith⟩
-
 /-- If `x` returns to itself at a time `s` in its flow domain, then so does `flowOf v t x` for
 every time `t`. When `s ≠ 0`, the trajectory through `x` is defined for all real time; when
 `s = 0` and `(t, x) ∉ flowDomain v`, the junk value is `x`. -/
@@ -541,10 +597,8 @@ theorem flowOf_flowOf_of_flowOf_eq
       (mem_flowDomain_flowOf_iff hv ht).2 (by rwa [add_comm])
     refine ⟨hs', ?_⟩
     rw [(flowOf_add hv ht hs').2, add_comm, ← heq, hx]
-  · rcases eq_or_ne s 0 with rfl | hs0
-    · rw [flowOf_of_notMem ht]
-      exact ⟨hs, flowOf_zero v x⟩
-    · exact absurd (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hs hx hs0 t) ht
+  · rw [flowOf_of_notMem ht]
+    exact ⟨hs, hx⟩
 
 /-- If `x` returns to itself at a time `s` in its flow domain, its trajectory is `s`-periodic. -/
 theorem periodic_flowOf_of_flowOf_eq
@@ -557,7 +611,7 @@ theorem periodic_flowOf_of_flowOf_eq
     rw [← (flowOf_add hv ht hs').2, heq]
   · rcases eq_or_ne s 0 with rfl | hs0
     · rw [add_zero]
-    · exact absurd (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hs hx hs0 t) ht
+    · exact absurd (mem_flowDomain_of_flowOf_eq_of_ne_zero hs hx hs0 t) ht
 
 /-- A closed orbit that stays in a set `K` up to a positive return time stays in `K` at all
 times. -/
@@ -1089,7 +1143,7 @@ theorem exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne
   have hbx := hbound x (mem_of_mem_nhds hU)
   -- The trajectory through `x` is defined for all time, so it is continuous.
   have hdom (s : ℝ) : (s, x) ∈ flowDomain v :=
-    mem_flowDomain_of_flowOf_eq_of_ne_zero hv hx hper ht.ne' s
+    mem_flowDomain_of_flowOf_eq_of_ne_zero hx hper ht.ne' s
   have hcont : Continuous fun s : ℝ ↦ flowOf v s x := continuous_iff_continuousAt.2 fun s ↦
     (isMIntegralCurveAt_flowOf hv (hdom s)).continuousAt
   -- The least return time is the least element of the closed set of returns in `[ε, t]`.
