@@ -74,6 +74,11 @@ Let moreover `u`, `v` be isotropic with `u* J₀ v = 1`, and `det T ≠ 0`.
 * `TauCeti.IsotropicSplitting.centerCoeff_eq_zero_of_shiftedMean_eq_zero`,
   `TauCeti.IsotropicSplitting.shiftedMean_symm_eq_zero`: if `φ⁺_g = 0`, then `f_{D,T}(g) = 0` and
   `φ⁻_g = 0`.
+* `TauCeti.IsotropicSplitting.shiftedMean_add_eq_of_forall`: if `ψ(tr(-T a* b)) = 1` wherever
+  `φ⁻_g(b) ≠ 0`, then `a` is a period of `φ⁺_g`. It rests on
+  `TauCeti.IsotropicSplitting.shiftedMean_symm_adelicLineShift_mul`:
+  `φ⁻_{n_v(a) g}(b) = ψ(tr(-T a* b)) φ⁻_g(b)`, while `φ⁺_{n_v(a) g}` is `φ⁺_g` translated by `a`
+  (`TauCeti.IsotropicSplitting.shiftedMean_adelicLineShift_mul`).
 
 ## Attribution
 
@@ -91,10 +96,17 @@ The laws of the coefficients and partial means follow
 `New.Space.Splitting.centreCoeff_eq_mul_of_shiftedMean_eq_smul`,
 `New.Space.Splitting.shiftedMean_symm_eq_smul`,
 `New.Space.Splitting.centreCoeff_eq_zero_of_shiftedMean_eq_zero` and
-`New.Space.Splitting.shiftedMean_symm_eq_zero` in
+`New.Space.Splitting.shiftedMean_symm_eq_zero`,
+`New.Space.Splitting.partialMean_radicalCentre_mul`,
+`New.Space.Splitting.partialMean_lineShift_symm_mul`,
+`New.Space.Splitting.shiftedMean_lineShift_mul` and
+`New.Space.Splitting.shiftedMean_symm_lineShift_mul` in
 `src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of
 leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends from
-grh-lean.
+grh-lean. The periods of the shifted mean are the argument of
+`New.Exchange.StraightPoint.shiftedMean_add_of_isIntMatrix` in
+`src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of the same revision, separated
+here from straight points and integrality.
 -/
 
 public section
@@ -368,6 +380,14 @@ In this section `u` and `v` are isotropic columns of the core with `u* J₀ v = 
 partial mean along `u` and `φ⁺_g(a) = f⁺(n_v(a) g)` its shifted mean; exchanging `u` and `v` gives
 `f⁻` and `φ⁻_g`. -/
 
+omit hΓ hf in
+/-- The hermitian pairing of the core is symmetric on a pair with value `1`: `u* J₀ v = 1` gives
+`v* J₀ u = 1`. -/
+private theorem conjTranspose_mul_gram_mul_eq_one {u v : Matrix n₀ Unit E}
+    (huv : uᴴ * V₀.gram * v = 1) : vᴴ * V₀.gram * u = 1 := by
+  simpa [conjTranspose_mul, Matrix.mul_assoc, V₀.isHermitian_gram.eq] using
+    congrArg conjTranspose huv
+
 variable {u v : Matrix n₀ Unit E} (hu : uᴴ * V₀.gram * u = 0) (hv : vᴴ * V₀.gram * v = 0)
   (huv : uᴴ * V₀.gram * v = 1)
 
@@ -408,9 +428,7 @@ private theorem shiftedMean_rat_add (T : Matrix p p E) (g : adelicUnitaryGroup E
       (principalMatrixProdSubgroup E Unit p).quotientMean fun b ↦
         (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) *
           D.centerCoeff T f (D.adelicLineShift hj u b * (D.adelicLineShift hj v a * g)) := by
-  have hvu : vᴴ * V₀.gram * u = 1 := by
-    simpa [conjTranspose_mul, Matrix.mul_assoc, V₀.isHermitian_gram.eq] using
-      congrArg conjTranspose huv
+  have hvu := conjTranspose_mul_gram_mul_eq_one huv
   rw [shiftedMean_def, partialMean_def, D.adelicLineShift_add hj hv]
   congr with b
   rw [← mul_assoc, ← mul_assoc,
@@ -479,6 +497,78 @@ theorem shiftedMean_symm_eq_zero {T : Matrix p p E} (hT : T.det ≠ 0)
     D.shiftedMean hj v u T f g = 0 := by
   simpa using D.shiftedMean_symm_eq_smul hj hΓ hf hu hv huv hT (g := g) (g' := g) (c := 0)
     (by simp [h])
+
+/-! ### Periods of the shifted means -/
+
+omit hf hu hv huv in
+/-- **The centre passes through the partial mean.** For any column `u` of the core,
+`f⁺(z_D(N) g) = ψ(-T, N) f⁺(g)`, as `z_D(N)` commutes with the line shifts. -/
+theorem partialMean_adelicCenter_mul (u : Matrix n₀ Unit E) (T : Matrix p p E)
+    (N : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (g : adelicUnitaryGroup E s) :
+    D.partialMean hj u T f (D.adelicCenter N * g) =
+      adeleAddChar E (matrixProdTracePairing (-T) N) * D.partialMean hj u T f g := by
+  have hcomm (b : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
+      D.adelicLineShift hj u b * (D.adelicCenter N * g) =
+        D.adelicCenter N * (D.adelicLineShift hj u b * g) := by
+    rw [← mul_assoc, ← mul_assoc, adelicLineShift_def,
+      (D.commute_adelicCenter_adelicUnipotent hj N _ 0).eq]
+  simp only [partialMean_def, hcomm, D.centerCoeff_adelicCenter_mul hΓ]
+  rw [← smul_eq_mul, ← AddSubgroup.quotientMean_smul, Pi.smul_def]
+  simp only [smul_eq_mul]
+
+omit hf hv huv in
+/-- **The partial mean absorbs its own line shifts.** `f⁺(n_u(a) g) = f⁺(g)` for every adelic
+row `a`. -/
+theorem partialMean_adelicLineShift_mul (T : Matrix p p E)
+    (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E])
+    (g : adelicUnitaryGroup E s) :
+    D.partialMean hj u T f (D.adelicLineShift hj u a * g) = D.partialMean hj u T f g := by
+  simp only [partialMean_def, ← mul_assoc, ← D.adelicLineShift_add hj hu]
+  exact AddSubgroup.quotientMean_comp_add_right _
+    (F := fun b ↦ D.centerCoeff T f (D.adelicLineShift hj u b * g))
+    (fun b h hh ↦ D.centerCoeff_adelicLineShift_add hj hΓ hu T g b h hh) a
+
+omit hΓ hf hu huv in
+/-- Translating `g` by `n_v(a)` translates the shifted mean: `φ⁺_{n_v(a) g}(y) = φ⁺_g(y + a)`. -/
+theorem shiftedMean_adelicLineShift_mul (T : Matrix p p E)
+    (a y : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E])
+    (g : adelicUnitaryGroup E s) :
+    D.shiftedMean hj u v T f (D.adelicLineShift hj v a * g) y =
+      D.shiftedMean hj u v T f g (y + a) := by
+  rw [shiftedMean_def, shiftedMean_def, ← mul_assoc, ← D.adelicLineShift_add hj hv]
+
+omit hf in
+/-- Translating `g` by `n_v(a)` multiplies the opposite shifted mean by a character:
+`φ⁻_{n_v(a) g}(b) = ψ(-T, a* b) φ⁻_g(b)`. -/
+theorem shiftedMean_symm_adelicLineShift_mul (T : Matrix p p E)
+    (a b : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E])
+    (g : adelicUnitaryGroup E s) :
+    D.shiftedMean hj v u T f (D.adelicLineShift hj v a * g) b =
+      adeleAddChar E (matrixProdTracePairing (-T) (a.1ᴴ * b.1, a.2ᴴ * b.2)) *
+        D.shiftedMean hj v u T f g b := by
+  have hvu := conjTranspose_mul_gram_mul_eq_one huv
+  rw [shiftedMean_def, shiftedMean_def, ← mul_assoc,
+    D.adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul hj hv hu hvu, mul_assoc, mul_assoc,
+    D.partialMean_adelicCenter_mul hj hΓ, D.partialMean_adelicLineShift_mul hj hΓ hv]
+
+/-- **Periods of the shifted mean.** Let `det T ≠ 0`. If `ψ(-T, a* b) = 1` at every `b` where
+`φ⁻_g(b) ≠ 0`, then `a` is a period of `φ⁺_g`: `φ⁺_g(y + a) = φ⁺_g(y)` for every `y`. -/
+theorem shiftedMean_add_eq_of_forall {T : Matrix p p E} (hT : T.det ≠ 0)
+    {g : adelicUnitaryGroup E s} {a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]}
+    (ha : ∀ b, D.shiftedMean hj v u T f g b ≠ 0 →
+      adeleAddChar E (matrixProdTracePairing (-T) (a.1ᴴ * b.1, a.2ᴴ * b.2)) = 1)
+    (y : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
+    D.shiftedMean hj u v T f g (y + a) = D.shiftedMean hj u v T f g y := by
+  have hvu := conjTranspose_mul_gram_mul_eq_one huv
+  have h_minus : D.shiftedMean hj v u T f (D.adelicLineShift hj v a * g) =
+      (1 : ℂ) • D.shiftedMean hj v u T f g := by
+    funext b
+    rw [D.shiftedMean_symm_adelicLineShift_mul hj hΓ hu hv huv, Pi.smul_apply, one_smul]
+    rcases eq_or_ne (D.shiftedMean hj v u T f g b) 0 with hb | hb
+    · rw [hb, mul_zero]
+    · rw [ha b hb, Circle.coe_one, one_mul]
+  have h_plus := D.shiftedMean_symm_eq_smul hj hΓ hf hv hu hvu hT h_minus
+  rw [← D.shiftedMean_adelicLineShift_mul hj hv, h_plus, one_smul]
 
 end IsotropicSplitting
 
