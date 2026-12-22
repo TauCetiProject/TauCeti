@@ -147,12 +147,9 @@ theorem rescale_map_taylorSeries_translatedY_mem_substSubring (h : L.IsCMLattice
       exact h'.isNormalizedPointed.norm_twistedTranslate_cubicSection_zero_le_one ι
         (h'.norm_map_pow_four_sub_sixty_four_eq_one hd hsq ι) hn hnu
   rw [hcube_eq] at hcube
-  have hθ (P : PeriodPair) {s : ℂ} (hs : s ∉ P.lattice) :
-      constantCoeff ((taylorSeries (P.translatedTheta s) 0).map ι) = 1 := by
-    rw [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries, P.translatedTheta_zero hs,
-      map_one]
   exact PowerSeries.rescale_mem_substSubring_of_mul_pow
-    (hθ L h.isNormalizedPointed.notMem) (hθ L' h'.isNormalizedPointed.notMem)
+    (L.constantCoeff_map_taylorSeries_translatedTheta h.isNormalizedPointed.notMem ι)
+    (L'.constantCoeff_map_taylorSeries_translatedTheta h'.isNormalizedPointed.notMem ι)
     (h.exists_rescale_map_taylorSeries_translatedTheta_eq_pow_mul h'.isCMPoint hd hsq ι hiso) hcube
 
 /-- For a multiplier `α` of a CM lattice `L` (squarefree `d ≡ 7 mod 8`), the rescaled series of `y`
