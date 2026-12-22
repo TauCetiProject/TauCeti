@@ -37,8 +37,6 @@ contributions of the internal label cancel. So it changes no F-matrix.
 
 public section
 
-open scoped Kronecker
-
 namespace TauCeti.FusionRules.gaugeGroup
 
 universe u v
