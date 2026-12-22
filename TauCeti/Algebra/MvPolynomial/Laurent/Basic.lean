@@ -131,6 +131,14 @@ theorem X_pow (i : K) (n : ℕ) :
     (X i : LaurentRing R K) ^ n = single (Finsupp.single i (n : ℤ)) 1 := by
   simpa using val_unitX_zpow (R := R) i n
 
+/-- A monoid map from the Laurent ring to a division monoid sends `xᵢ ^ n` to the `n`-th power of
+the image of `xᵢ`, for every integer `n`. -/
+theorem apply_single_single_one {F M : Type*} [DivisionMonoid M] [FunLike F (LaurentRing R K) M]
+    [MonoidHomClass F (LaurentRing R K) M] (f : F) (i : K) (n : ℤ) :
+    f (single (Finsupp.single i n) 1) = f (X i) ^ n := by
+  rw [← val_unitX_zpow, ← val_unitX, ← MonoidHom.coe_ofClass f, ← Units.coe_map, map_zpow,
+    Units.val_zpow_eq_zpow_val, Units.coe_map]
+
 /-- Coefficient maps fix the variables. -/
 @[simp]
 theorem mapRingHom_X {S : Type*} [Semiring S] (φ : R →+* S) (i : K) :

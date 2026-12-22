@@ -70,16 +70,6 @@ theorem initialForm_def (ν : K → ℤ) (f : LaurentRing R K) :
 
 variable {ν : K → ℤ} {f g : LaurentRing R K} {α : K →₀ ℤ}
 
-/-- An exponent of `f` has the least weight among the exponents of `f` exactly when its weight is
-the least degree of `f` for the weight grading. -/
-private theorem weight_eq_minDeg_iff (hα : α ∈ f.coeff.support) :
-    Finsupp.weight ν α = minDeg (gradeBy R (Finsupp.weight ν)) f ↔
-      ∀ β ∈ f.coeff.support, Finsupp.weight ν α ≤ Finsupp.weight ν β := by
-  refine ⟨fun h β hβ ↦ h ▸ minDeg_gradeBy_le_of_mem_support _ hβ, fun h ↦ ?_⟩
-  obtain ⟨β, hβ, hβα⟩ := exists_mem_support_minDeg_gradeBy (Finsupp.weight ν) (x := f)
-    (by rintro rfl; simp at hα)
-  exact le_antisymm (hβα ▸ h β hβ) (minDeg_gradeBy_le_of_mem_support _ hα)
-
 /-- The coefficient of the initial form at an exponent `α` is the coefficient of `f` if no exponent
 of `f` has smaller weight than `α`, and `0` otherwise. -/
 theorem coeff_initialForm [Decidable (∀ β ∈ f.coeff.support,
@@ -89,7 +79,7 @@ theorem coeff_initialForm [Decidable (∀ β ∈ f.coeff.support,
       else 0 := by
   rw [initialForm, minHomogPart_def, coeff_decompose_gradeBy]
   by_cases hα : α ∈ f.coeff.support
-  · exact if_congr (weight_eq_minDeg_iff hα) rfl rfl
+  · exact if_congr (eq_minDeg_gradeBy_iff_forall_le _ hα) rfl rfl
   · rw [Finsupp.notMem_support_iff.1 hα]
     simp
 
@@ -157,19 +147,13 @@ theorem initialForm_zero_left (f : LaurentRing R K) : initialForm (0 : K → ℤ
 /-- The initial form of a Laurent polynomial all of whose exponents have the same weight is the
 polynomial itself. -/
 theorem initialForm_eq_self_of_forall_weight_eq {d : ℤ}
-    (h : ∀ β ∈ f.coeff.support, Finsupp.weight ν β = d) : initialForm ν f = f := by
-  ext α
-  by_cases hα : α ∈ f.coeff.support
-  · exact coeff_initialForm_of_forall_le fun β hβ ↦ (h α hα).trans (h β hβ).symm |>.le
-  · rw [Finsupp.notMem_support_iff.1 hα, Finsupp.notMem_support_iff.1
-      fun h' ↦ hα (support_initialForm_subset h')]
+    (h : ∀ β ∈ f.coeff.support, Finsupp.weight ν β = d) : initialForm ν f = f :=
+  minHomogPart_of_mem _ ((mem_gradeBy_iff ..).2 fun β hβ ↦ h β (Finset.mem_coe.1 hβ))
 
 @[simp]
 theorem initialForm_single (m : K →₀ ℤ) (r : R) :
     initialForm ν (single m r : LaurentRing R K) = single m r :=
-  initialForm_eq_self_of_forall_weight_eq (d := Finsupp.weight ν m) fun β hβ ↦ by
-    rw [coeff_single, Finsupp.mem_support_single] at hβ
-    rw [hβ.1]
+  minHomogPart_of_mem _ (single_mem_gradeBy _ m r)
 
 @[simp]
 theorem initialForm_initialForm (f : LaurentRing R K) :
@@ -177,8 +161,7 @@ theorem initialForm_initialForm (f : LaurentRing R K) :
   minHomogPart_of_mem _ (minHomogPart_mem _ f)
 
 /-- Over a semiring without zero divisors, the initial form of a product is the product of the
-initial forms: the weights of exponents add under multiplication, and the product of the two
-initial forms is nonzero. -/
+initial forms. -/
 @[simp]
 theorem initialForm_mul [NoZeroDivisors R] (f g : LaurentRing R K) :
     initialForm ν (f * g) = initialForm ν f * initialForm ν g :=

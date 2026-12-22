@@ -92,22 +92,16 @@ theorem branchWeight_apply (φ : LaurentRing R K →ₐ[k] LaurentSeries k) (i :
 `φ xᵢ`, a point of the torus `(kˣ)^K`. -/
 noncomputable def branchLeadingCoeff (φ : LaurentRing R K →ₐ[k] LaurentSeries k) : K → kˣ :=
   fun i ↦ Units.mk0 (φ (X i)).leadingCoeff
-    (HahnSeries.leadingCoeff_ne_zero.2 (by simpa [X_def] using apply_single_one_ne_zero φ _))
+    (HahnSeries.leadingCoeff_ne_zero.2 ((isUnit_X i).map φ).ne_zero)
 
 @[simp]
 theorem val_branchLeadingCoeff (φ : LaurentRing R K →ₐ[k] LaurentSeries k) (i : K) :
     (branchLeadingCoeff φ i : k) = (φ (X i)).leadingCoeff :=
   (rfl)
 
-/-- A branch sends `xᵢ ^ n` to the `n`-th power of the image of `xᵢ`, for every integer `n`. -/
-private theorem apply_single_single_one (φ : LaurentRing R K →ₐ[k] LaurentSeries k) (i : K)
-    (n : ℤ) : φ (single (Finsupp.single i n) 1) = φ (X i) ^ n := by
-  rw [← val_unitX_zpow, ← val_unitX]
-  exact (Units.coe_map (φ : LaurentRing R K →* LaurentSeries k) _).symm.trans <| by
-    rw [map_zpow, Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass]
-
 /-- A branch `φ` sends the monomial `x^α` to a Laurent series of order `⟨ν, α⟩`, where `ν` is the
 weight of the branch. -/
+@[simp]
 theorem order_apply_single_one (φ : LaurentRing R K →ₐ[k] LaurentSeries k) (α : K →₀ ℤ) :
     (φ (single α 1)).order = Finsupp.weight (branchWeight φ) α := by
   induction α using Finsupp.induction_linear with
@@ -121,6 +115,7 @@ theorem order_apply_single_one (φ : LaurentRing R K →ₐ[k] LaurentSeries k) 
 
 /-- A branch `φ` sends the monomial `x^α` to a Laurent series whose leading coefficient is the
 value of `x^α` at the leading coefficients of the branch. -/
+@[simp]
 theorem leadingCoeff_apply_single_one (φ : LaurentRing R K →ₐ[k] LaurentSeries k) (α : K →₀ ℤ) :
     (φ (single α 1)).leadingCoeff = ((α.prod fun i n ↦ branchLeadingCoeff φ i ^ n : kˣ) : k) := by
   induction α using Finsupp.induction_linear with
@@ -224,7 +219,8 @@ theorem aeval_initialForm_eq_zero_of_apply_eq_zero (φ : LaurentRing k K →ₐ[
 polynomial to a power series, that is to a Laurent series of nonnegative order. -/
 theorem branchWeight_eq_zero_iff (φ : LaurentRing k K →ₐ[k] LaurentSeries k) :
     branchWeight φ = 0 ↔ ∀ g, 0 ≤ (φ g).order := by
-  refine ⟨fun h g ↦ ?_, fun h ↦ funext fun i ↦ le_antisymm ?_ (h (X i))⟩
+  refine ⟨fun h g ↦ ?_, fun h ↦ funext fun i ↦ le_antisymm ?_
+    (by simpa [branchWeight_apply] using h (X i))⟩
   · induction g using AddMonoidAlgebra.induction_linear with
     | zero => simp
     | add f g hf hg =>
