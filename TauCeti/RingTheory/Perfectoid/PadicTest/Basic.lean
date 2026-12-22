@@ -515,7 +515,7 @@ theorem genericRingMap_genericStructureMap (f : c ⟶ d)
 
 /-- `genericStructureMap` sends the image of `r ∈ R` in `R[1/p]` to the image of
 `structureMap r ∈ S` in `S[1/p]`. -/
-theorem genericStructureMap_algebraMap_eq (r : R) :
+theorem genericStructureMap_algebraMap' (r : R) :
     c.genericStructureMap (algebraMap R (Localization.Away (p : R)) r) =
       algebraMap c.ProdRing c.GenericRing (c.structureMap r) := by
   rw [genericStructureMap_algebraMap, IsScalarTower.algebraMap_apply R c.ProdRing,
@@ -534,7 +534,7 @@ theorem genericStructureMap_eq_awayNatCastMap :
     c.genericStructureMap = Localization.awayNatCastMap p c.structureMap := by
   apply IsLocalization.ringHom_ext (Submonoid.powers (p : R))
   ext r
-  rw [RingHom.comp_apply, RingHom.comp_apply, genericStructureMap_algebraMap_eq,
+  rw [RingHom.comp_apply, RingHom.comp_apply, genericStructureMap_algebraMap',
     Localization.awayNatCastMap_algebraMap]
 
 section GenericAlgFunctor

@@ -67,7 +67,7 @@ theorem thickeningι_twist (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
       fontaineThetaInvertP c.ProdRing p x =
       fontaineThetaInvertP c.ProdRing p (algebraMap _ _
         (WittVector.map (PreTilt.map p c.structureMap) a) * x) := by
-    rw [map_mul, fontaineThetaInvertP_algebraMap, theta_natural, genericStructureMap_algebraMap_eq]
+    rw [map_mul, fontaineThetaInvertP_algebraMap, theta_natural, genericStructureMap_algebraMap']
   have hw (w : WittVector p (PreTilt R p)) :
       WittVector.map (PreTilt.map p (c.twist g).structureMap) w =
         WittVector.map (PreTilt.map p c.structureMap) (WittVector.map (PreTilt.map p g) w) := by

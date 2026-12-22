@@ -225,7 +225,8 @@ private def pairRingMapFst {P Q : HodgeTatePair p R} (f : P ⟶ Q) :
       rw [snd_mul, op_smul_eq_smul, map_add, map_add, LinearEquiv.map_smul,
         LinearEquiv.map_smul, LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, Prod.fst_add,
         Prod.smul_fst, Prod.smul_fst, smul_eq_mul, smul_eq_mul]
-      -- the two sides differ only by the coercion of `genericRingMap f` to a ring map
+      -- The two sides differ only by the coercion of the `AlgHom` `genericRingMap f` to a ring
+      -- map; `rw [AlgHom.coe_toRingHom]` fails here because `f.modHom` is semilinear over it.
       rfl
     change thickeningMap f.testHom (x.val.1 * y.val.1) + Q.test.thickeningι hker hτ _ =
       (thickeningMap f.testHom x.val.1 + Q.test.thickeningι hker hτ _) *
@@ -283,13 +284,13 @@ theorem pairRingMap_id (P : HodgeTatePair p R) :
 theorem pairRingMap_comp {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W) :
     pairRingMap hker hτ (f ≫ g) = (pairRingMap hker hτ g).comp (pairRingMap hker hτ f) := by
   refine RingHom.ext fun x ↦ Subtype.ext (Prod.ext ?_ ?_)
-  · have h : thickeningMap (f ≫ g).testHom x.val.1 =
-        thickeningMap g.testHom (thickeningMap f.testHom x.val.1) :=
-      thickeningMap_comp_apply f.testHom g.testHom _
-    rw [RingHom.comp_apply, pairRingMap_apply_val_fst, pairRingMap_apply_val_fst,
+  · rw [RingHom.comp_apply, pairRingMap_apply_val_fst, pairRingMap_apply_val_fst,
       pairRingMap_apply_val_fst, pairRingMap_apply_val_snd, snd_sqZeroMap,
-      LinearEquiv.apply_symm_apply, h]
-    simp only [comp_modHom_apply, map_add, thickeningMap_thickeningι, add_assoc]
+      LinearEquiv.apply_symm_apply]
+    -- `(f ≫ g).modHom` is semilinear over `(f ≫ g).testHom`, so it is rewritten first.
+    simp only [comp_modHom_apply]
+    rw [comp_testHom, comp_def, thickeningMap_comp_apply]
+    simp only [map_add, thickeningMap_thickeningι, add_assoc]
   · rw [RingHom.comp_apply, pairRingMap_apply_val_snd, pairRingMap_apply_val_snd,
       pairRingMap_apply_val_snd, sqZeroMap_comp, RingHom.comp_apply]
 
@@ -336,15 +337,14 @@ theorem pairRingToGeneric_pairRingAlgebraMap (P : HodgeTatePair p R) (t : k) :
   exact P.test.thickeningProj_thickeningStructureMap (ρ t)
 
 /-- Maps of pairs commute with the `k`-algebra structures. -/
+@[simp]
 theorem pairRingMap_pairRingAlgebraMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) (t : k) :
     pairRingMap hker hτ f (pairRingAlgebraMap ρ P t) = pairRingAlgebraMap ρ Q t := by
   refine Subtype.ext (Prod.ext ?_ ?_)
-  · rw [pairRingMap_apply_val_fst, pairRingAlgebraMap_apply_val, pairRingAlgebraMap_apply_val,
-      snd_inl, map_zero, map_zero, Prod.fst_zero, map_zero, add_zero,
-      thickeningMap_thickeningStructureMap]
-  · rw [pairRingMap_apply_val_snd, pairRingAlgebraMap_apply_val, pairRingAlgebraMap_apply_val,
-      sqZeroMap_apply, fst_inl, snd_inl, map_zero, map_zero, Prod.snd_zero, map_zero, inr_zero,
-      add_zero, genericRingMap_genericStructureMap]
+  · simp only [pairRingMap_apply_val_fst, pairRingAlgebraMap_apply_val, snd_inl, map_zero,
+      Prod.fst_zero, add_zero, thickeningMap_thickeningStructureMap]
+  · simp only [pairRingMap_apply_val_snd, pairRingAlgebraMap_apply_val, sqZeroMap_apply, fst_inl,
+      snd_inl, map_zero, Prod.snd_zero, inr_zero, add_zero, genericRingMap_genericStructureMap]
 
 omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
   [Perfectoid.IsIntegralPerfectoid p R] in

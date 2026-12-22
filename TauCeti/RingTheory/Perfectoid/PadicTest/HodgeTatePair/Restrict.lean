@@ -141,6 +141,12 @@ theorem restrictToPairs_apply (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (n : 
 def PairRestrictBijective (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) : Prop :=
   ∀ n, Function.Bijective (restrictComparison.{t, w} hker hτ ρ N n)
 
+/-- `PairRestrictBijective` unfolded: restriction is bijective in every degree. -/
+theorem pairRestrictBijective_iff (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) :
+    PairRestrictBijective.{t, w} hker hτ ρ N ↔
+      ∀ n, Function.Bijective (restrictComparison.{t, w} hker hτ ρ N n) :=
+  Iff.rfl
+
 variable {hker hτ ρ}
 
 /-- If restriction to pairs is bijective in every degree, the map to total cohomology on pairs is

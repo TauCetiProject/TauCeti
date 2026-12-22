@@ -52,7 +52,8 @@ closure of `ℚ_p`, a lift `ρ` of `k → ℂ_p` exists by `TauCeti.existsUnique
   `TauCeti.PadicTest.thickeningProj_thickeningStructureMap`: functoriality and naturality.
 * `TauCeti.PadicTest.thickeningProj_surjective`, `TauCeti.PadicTest.sq_ker_thickeningProj`:
   `B_S → T` is onto with kernel of square zero; in particular `B_S` is nontrivial.
-* `TauCeti.PadicTest.thickeningSquareZero_π`, `TauCeti.PadicTest.thickeningSquareZero_ι_apply`: the
+* `TauCeti.PadicTest.thickeningSquareZero_π_apply`,
+  `TauCeti.PadicTest.thickeningSquareZero_ι_apply`: the
   projection and inclusion of the extension are `thickeningProj` and `thickeningι`.
 * `TauCeti.PadicTest.thickeningι_fontaineThetaInvertP`,
   `TauCeti.PadicTest.exact_thickeningι_thickeningProj`, `TauCeti.PadicTest.mul_thickeningι`,
@@ -290,7 +291,7 @@ def thickeningSquareZero (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
 
 /-- The projection of `thickeningSquareZero` is `thickeningProj`. -/
 @[simp]
-theorem thickeningSquareZero_π (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
+theorem thickeningSquareZero_π_apply (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
     (hτ : IsUnit (algebraMap R (Localization.Away (p : R)) (fontaineTheta R p τ)))
     (x : c.Thickening) :
     (c.thickeningSquareZero hker hτ).π x = c.thickeningProj x :=
@@ -333,7 +334,7 @@ theorem exact_thickeningι_thickeningProj (hker : RingHom.ker (fontaineTheta R p
     (hτ : IsUnit (algebraMap R (Localization.Away (p : R)) (fontaineTheta R p τ))) :
     Function.Exact (c.thickeningι hker hτ) c.thickeningProj := by
   intro x
-  rw [← c.thickeningSquareZero_π hker hτ x]
+  rw [← c.thickeningSquareZero_π_apply hker hτ x]
   exact (c.thickeningSquareZero hker hτ).exact x
 
 /-- The inclusion `ι : T → B_S` lands in the kernel of the projection `B_S → T`. -/
@@ -352,7 +353,7 @@ theorem mul_thickeningι (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
   have h : x * c.thickeningι hker hτ t =
       c.thickeningι hker hτ ((c.thickeningSquareZero hker hτ).π x • t) :=
     (c.thickeningSquareZero hker hτ).mul_ι x t
-  rw [h, smul_eq_mul, thickeningSquareZero_π]
+  rw [h, smul_eq_mul, thickeningSquareZero_π_apply]
 
 /-- The image of `ι : T → B_S` has square zero. -/
 @[simp]
