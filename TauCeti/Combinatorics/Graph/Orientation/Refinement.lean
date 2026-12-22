@@ -106,9 +106,9 @@ theorem subdivideRefineOffset_add_lt {e : G.edgeSet} {i i' j : ℕ} (hii' : i < 
 /-- The refined pieces of distinct pieces, or distinct refined pieces of one piece, are at
 distinct positions. -/
 theorem subdivideRefineOffset_add_inj {e : G.edgeSet} {i i' j j' : ℕ} (hj : j ≤ m e i)
-    (hj' : j' ≤ m e i')
-    (h : subdivideRefineOffset m e i + j = subdivideRefineOffset m e i' + j') :
-    i = i' ∧ j = j' := by
+    (hj' : j' ≤ m e i') :
+    subdivideRefineOffset m e i + j = subdivideRefineOffset m e i' + j' ↔ i = i' ∧ j = j' := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
   rcases lt_trichotomy i i' with hlt | rfl | hgt
   · have := subdivideRefineOffset_add_lt m hlt hj
     omega
@@ -134,12 +134,12 @@ theorem exists_subdivideRefineOffset_add_eq {e : G.edgeSet} {N n : ℕ}
 first `N` pieces. -/
 theorem sum_range_subdivideRefineOffset {M : Type*} [AddCommMonoid M] (e : G.edgeSet)
     (f : ℕ → M) (N : ℕ) :
-    ∑ i ∈ range N, ∑ j ∈ range (m e i + 1), f (subdivideRefineOffset m e i + j) =
-      ∑ n ∈ range (subdivideRefineOffset m e N), f n := by
+    ∑ n ∈ range (subdivideRefineOffset m e N), f n =
+      ∑ i ∈ range N, ∑ j ∈ range (m e i + 1), f (subdivideRefineOffset m e i + j) := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [sum_range_succ, ih, subdivideRefineOffset_succ, add_assoc,
+    rw [sum_range_succ, ← ih, subdivideRefineOffset_succ, add_assoc,
       sum_range_add f (subdivideRefineOffset m e N) (m e N + 1)]
 
 end Offset
@@ -237,12 +237,12 @@ theorem subdivideRefineVertex_subdivideNode (a : (subdivide tail head k).edgeSet
 
 variable {tail head k m} in
 /-- The vertices of the twice subdivided graph go to vertices of the common refinement. -/
-private theorem subdivideRefineVertex_mem
-    {x : (V ⊕ (G.edgeSet × ℕ)) ⊕ ((subdivide tail head k).edgeSet × ℕ)}
-    (hx : x ∈ (subdivide (subdivideOrientation tail head k).tail
-      (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2)).vertexSet) :
-    subdivideRefineVertex tail head k m x ∈
+private theorem subdivideRefineVertex_mapsTo :
+    Set.MapsTo (subdivideRefineVertex tail head k m)
+      (subdivide (subdivideOrientation tail head k).tail
+        (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2)).vertexSet
       (subdivide tail head (subdivideRefineCount k m)).vertexSet := by
+  intro x hx
   rw [mem_subdivide_vertexSet] at hx
   rw [mem_subdivide_vertexSet]
   rcases hx with ⟨y, hy, rfl⟩ | ⟨⟨a, j⟩, ⟨hj₁, hj₂⟩, rfl⟩
@@ -281,7 +281,8 @@ private theorem subdivideRefineVertex_injOn :
     · simp only [subdivideRefineVertex_inl_inr, subdivideRefineVertex_inr, Sum.inr.injEq,
         Prod.mk.injEq] at h
       obtain ⟨rfl, h⟩ := h
-      have := (subdivideRefineOffset_add_inj m (j := 0) (Nat.zero_le _) hj₂' (by simpa using h)).2
+      have := ((subdivideRefineOffset_add_inj m (j := 0) (Nat.zero_le _) hj₂').1
+        (by simpa using h)).2
       omega
   · rw [mem_subdivide_vertexSet] at hy'
     rcases hy' with ⟨v', -, rfl⟩ | ⟨⟨e', i'⟩, -, rfl⟩
@@ -290,7 +291,8 @@ private theorem subdivideRefineVertex_injOn :
         Prod.mk.injEq] at h
       obtain ⟨he, h⟩ := h
       subst he
-      have := (subdivideRefineOffset_add_inj m (j' := 0) hj₂ (Nat.zero_le _) (by simpa using h)).2
+      have := ((subdivideRefineOffset_add_inj m (j' := 0) hj₂ (Nat.zero_le _)).1
+        (by simpa using h)).2
       omega
   · simp only [subdivideRefineVertex_inr, Sum.inr.injEq, Prod.mk.injEq] at h
     obtain ⟨he, h⟩ := h
@@ -298,7 +300,7 @@ private theorem subdivideRefineVertex_injOn :
     obtain ⟨⟨e', i'⟩, hi'⟩ := a'
     dsimp only at he h hj₂ hj₂'
     subst he
-    obtain ⟨rfl, rfl⟩ := subdivideRefineOffset_add_inj m hj₂ hj₂' h
+    obtain ⟨rfl, rfl⟩ := (subdivideRefineOffset_add_inj m hj₂ hj₂').1 h
     rfl
 
 /-- A position at most `subdivideRefineCount k m e` lies in the refined chain of a piece of `e`. -/
@@ -362,7 +364,7 @@ private theorem subdivideRefineEdge_bijective :
     have h := congrArg Subtype.val h
     simp only [coe_subdivideRefineEdge, Prod.mk.injEq] at h hj hj'
     obtain ⟨rfl, h⟩ := h
-    obtain ⟨rfl, rfl⟩ := subdivideRefineOffset_add_inj m hj hj' h
+    obtain ⟨rfl, rfl⟩ := (subdivideRefineOffset_add_inj m hj hj').1 h
     rfl
   · obtain ⟨⟨e, n⟩, hn⟩ := b
     replace hn : n ≤ subdivideRefineCount k m e := (mem_subdivide_edgeSet _ _ _ _).1 hn
@@ -375,12 +377,8 @@ noncomputable def subdivideRefineVertexEquiv :
     (subdivide (subdivideOrientation tail head k).tail
       (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2)).vertexSet ≃
       (subdivide tail head (subdivideRefineCount k m)).vertexSet :=
-  Equiv.ofBijective
-    (fun x ↦ ⟨subdivideRefineVertex tail head k m x, subdivideRefineVertex_mem x.property⟩)
-    ⟨fun x x' h ↦ Subtype.ext (subdivideRefineVertex_injOn x.property x'.property
-      (congrArg Subtype.val h)), fun y ↦ by
-        obtain ⟨x, hx, hxy⟩ := subdivideRefineVertex_surjOn y.property
-        exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩
+  Set.BijOn.equiv (subdivideRefineVertex tail head k m)
+    ⟨subdivideRefineVertex_mapsTo, subdivideRefineVertex_injOn, subdivideRefineVertex_surjOn⟩
 
 @[simp]
 theorem coe_subdivideRefineVertexEquiv
@@ -440,6 +438,100 @@ theorem subdivideRefineVertexEquiv_subdivideVertex (v : G.vertexSet) :
       subdivideVertex tail head (subdivideRefineCount k m) v :=
   Subtype.ext (by simp)
 
+/-- The isomorphism sends the new vertex `subdivideInterior e i` of the first subdivision, between
+the pieces `(e, i)` and `(e, i + 1)`, to the refined node `subdivideRefineOffset m e (i + 1)`. -/
+@[simp]
+theorem subdivideRefineVertexEquiv_subdivideVertex_subdivideInterior (e : G.edgeSet)
+    (i : Fin (k e)) :
+    subdivideRefineVertexEquiv tail head k m
+        (subdivideVertex (subdivideOrientation tail head k).tail
+          (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2)
+          (subdivideInterior tail head k e i)) =
+      subdivideInterior tail head (subdivideRefineCount k m) e
+        ⟨subdivideRefineOffset m e i + m e i, by
+          have := subdivideRefineOffset_add_le k m (e := e) (i := i + 1) (j := 0) i.isLt
+            (Nat.zero_le _)
+          rw [subdivideRefineOffset_succ] at this
+          omega⟩ :=
+  Subtype.ext (by simp [subdivideRefineOffset_succ])
+
+/-- The isomorphism sends the new vertex `subdivideInterior a j` on the piece `a = (e, i)` to the
+refined node `subdivideRefineOffset m e i + j + 1`. -/
+@[simp]
+theorem subdivideRefineVertexEquiv_subdivideInterior (a : (subdivide tail head k).edgeSet)
+    (j : Fin (m a.val.1 a.val.2)) :
+    subdivideRefineVertexEquiv tail head k m
+        (subdivideInterior (subdivideOrientation tail head k).tail
+          (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2) a j) =
+      subdivideInterior tail head (subdivideRefineCount k m) a.val.1
+        ⟨subdivideRefineOffset m a.val.1 a.val.2 + j, by
+          have := subdivideRefineOffset_add_le k m (subdivide_edgeSet_snd_le tail head k a) j.isLt
+          omega⟩ :=
+  Subtype.ext (by simp [add_assoc])
+
+/-- The inverse isomorphism fixes the old vertices. -/
+@[simp]
+theorem subdivideRefineVertexEquiv_symm_subdivideVertex (v : G.vertexSet) :
+    (subdivideRefineVertexEquiv tail head k m).symm
+        (subdivideVertex tail head (subdivideRefineCount k m) v) =
+      subdivideVertex (subdivideOrientation tail head k).tail
+        (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2)
+        (subdivideVertex tail head k v) := by
+  rw [Equiv.symm_apply_eq, subdivideRefineVertexEquiv_subdivideVertex]
+
+/-- The inverse isomorphism sends the refined node `subdivideRefineOffset m e (i + 1)` to the new
+vertex `subdivideInterior e i` of the first subdivision. -/
+@[simp]
+theorem subdivideRefineVertexEquiv_symm_subdivideInterior_eq_subdivideVertex (e : G.edgeSet)
+    (i : Fin (k e)) (h : subdivideRefineOffset m e i + m e i < subdivideRefineCount k m e) :
+    (subdivideRefineVertexEquiv tail head k m).symm
+        (subdivideInterior tail head (subdivideRefineCount k m) e
+          ⟨subdivideRefineOffset m e i + m e i, h⟩) =
+      subdivideVertex (subdivideOrientation tail head k).tail
+        (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2)
+        (subdivideInterior tail head k e i) := by
+  rw [Equiv.symm_apply_eq, subdivideRefineVertexEquiv_subdivideVertex_subdivideInterior]
+
+/-- The inverse isomorphism sends the refined node `subdivideRefineOffset m e i + j + 1` to the new
+vertex `subdivideInterior a j` on the piece `a = (e, i)`. -/
+@[simp]
+theorem subdivideRefineVertexEquiv_symm_subdivideInterior (a : (subdivide tail head k).edgeSet)
+    (j : Fin (m a.val.1 a.val.2))
+    (h : subdivideRefineOffset m a.val.1 a.val.2 + j < subdivideRefineCount k m a.val.1) :
+    (subdivideRefineVertexEquiv tail head k m).symm
+        (subdivideInterior tail head (subdivideRefineCount k m) a.val.1
+          ⟨subdivideRefineOffset m a.val.1 a.val.2 + j, h⟩) =
+      subdivideInterior (subdivideOrientation tail head k).tail
+        (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2) a j := by
+  rw [Equiv.symm_apply_eq, subdivideRefineVertexEquiv_subdivideInterior]
+
+/-- The isomorphism sends the piece `j` of the chain of the piece `a = (e, i)` to the refined piece
+`subdivideRefineOffset m e i + j` of `e`. -/
+@[simp]
+theorem subdivideRefineEdge_subdivideEdge (a : (subdivide tail head k).edgeSet)
+    (j : Fin (m a.val.1 a.val.2 + 1)) :
+    subdivideRefineEdge tail head k m
+        (subdivideEdge (subdivideOrientation tail head k).tail
+          (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2) a j) =
+      subdivideEdge tail head (subdivideRefineCount k m) a.val.1
+        ⟨subdivideRefineOffset m a.val.1 a.val.2 + j, Nat.lt_succ_of_le
+          (subdivideRefineOffset_add_le k m (subdivide_edgeSet_snd_le tail head k a)
+            (Nat.le_of_lt_succ j.isLt))⟩ :=
+  Subtype.ext (by simp)
+
+/-- The inverse isomorphism sends the refined piece `subdivideRefineOffset m e i + j` of `e` to the
+piece `j` of the chain of the piece `a = (e, i)`. -/
+@[simp]
+theorem subdivideRefineIso_edgeEquiv_symm_subdivideEdge (a : (subdivide tail head k).edgeSet)
+    (j : Fin (m a.val.1 a.val.2 + 1))
+    (h : subdivideRefineOffset m a.val.1 a.val.2 + j < subdivideRefineCount k m a.val.1 + 1) :
+    (subdivideRefineIso tail head k m).edgeEquiv.symm
+        (subdivideEdge tail head (subdivideRefineCount k m) a.val.1
+          ⟨subdivideRefineOffset m a.val.1 a.val.2 + j, h⟩) =
+      subdivideEdge (subdivideOrientation tail head k).tail
+        (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2) a j := by
+  rw [Equiv.symm_apply_eq, subdivideRefineIso_edgeEquiv, subdivideRefineEdge_subdivideEdge]
+
 /-- The isomorphism sends the tail of a piece to the tail of the corresponding refined piece. -/
 theorem subdivideRefineIso_vertexEquiv_tail
     (a : (subdivide (subdivideOrientation tail head k).tail
@@ -488,17 +580,17 @@ def subdivideRefinePiece (subpiece : G.edgeSet → ℕ → ℕ → ℚ) (e : G.e
     if subdivideRefineOffset m e i + j = n then subpiece e i j else 0
 
 /-- The refined piece `subdivideRefineOffset m e i + j` has length `subpiece e i j`. -/
-theorem subdivideRefinePiece_offset_add (subpiece : G.edgeSet → ℕ → ℕ → ℚ) {e : G.edgeSet}
-    {i j : ℕ} (hi : i ≤ k e) (hj : j ≤ m e i) :
+theorem subdivideRefinePiece_subdivideRefineOffset_add (subpiece : G.edgeSet → ℕ → ℕ → ℚ)
+    {e : G.edgeSet} {i j : ℕ} (hi : i ≤ k e) (hj : j ≤ m e i) :
     subdivideRefinePiece k m subpiece e (subdivideRefineOffset m e i + j) = subpiece e i j := by
   rw [subdivideRefinePiece, sum_eq_single_of_mem i (mem_range.2 (Nat.lt_succ_of_le hi)),
     sum_eq_single_of_mem j (mem_range.2 (Nat.lt_succ_of_le hj)), ite_eq_left rfl]
   · intro j' hj' hjj'
-    exact ite_eq_right fun h ↦ hjj' (subdivideRefineOffset_add_inj m
-      (Nat.le_of_lt_succ (mem_range.1 hj')) hj h).2
+    exact ite_eq_right fun h ↦ hjj' ((subdivideRefineOffset_add_inj m
+      (Nat.le_of_lt_succ (mem_range.1 hj')) hj).1 h).2
   · intro i' _ hii'
     refine sum_eq_zero fun j' hj' ↦ ite_eq_right fun h ↦ hii' ?_
-    exact (subdivideRefineOffset_add_inj m (Nat.le_of_lt_succ (mem_range.1 hj')) hj h).1
+    exact ((subdivideRefineOffset_add_inj m (Nat.le_of_lt_succ (mem_range.1 hj')) hj).1 h).1
 
 /-- The isomorphism preserves the lengths of the pieces. -/
 theorem subdivideLength_subdivideRefineIso_edgeEquiv (subpiece : G.edgeSet → ℕ → ℕ → ℚ)
@@ -510,8 +602,8 @@ theorem subdivideLength_subdivideRefineIso_edgeEquiv (subpiece : G.edgeSet → �
         (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2)
         (fun a j ↦ subpiece a.val.1 a.val.2 j) a := by
   simp only [subdivideRefineIso_edgeEquiv, subdivideLength_apply, coe_subdivideRefineEdge]
-  exact subdivideRefinePiece_offset_add k m subpiece (subdivide_edgeSet_snd_le _ _ _ a.val.1)
-    (subdivide_edgeSet_snd_le _ _ _ a)
+  exact subdivideRefinePiece_subdivideRefineOffset_add k m subpiece
+    (subdivide_edgeSet_snd_le _ _ _ a.val.1) (subdivide_edgeSet_snd_le _ _ _ a)
 
 /-- A sum over the pieces of `e` in the common refinement is a sum over the refined pieces of the
 pieces of `e`. -/
@@ -524,7 +616,7 @@ theorem sum_subdivideRefineCount {M : Type*} [AddCommMonoid M] (e : G.edgeSet)
   have hf : ∑ n, f n = ∑ n ∈ range (subdivideRefineOffset m e (k e + 1)), F n := by
     rw [subdivideRefineOffset_self_add_one, ← Fin.sum_univ_eq_sum_range F]
     exact sum_congr rfl fun n _ ↦ by simp only [F, n.isLt, ↓reduceDIte]
-  rw [hf, ← sum_range_subdivideRefineOffset, ← Fin.sum_univ_eq_sum_range]
+  rw [hf, sum_range_subdivideRefineOffset, ← Fin.sum_univ_eq_sum_range]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [← Fin.sum_univ_eq_sum_range (fun j ↦ F (subdivideRefineOffset m e i + j))]
   exact sum_congr rfl fun j _ ↦ dite_eq_left _
@@ -540,7 +632,7 @@ theorem sum_subdivideRefinePiece {length : G.edgeSet → ℚ} {piece : G.edgeSet
       length e := by
   rw [sum_subdivideRefineCount k m e, ← hsum e]
   refine sum_congr rfl fun i _ ↦ ?_
-  simp_rw [subdivideRefinePiece_offset_add k m subpiece (Nat.le_of_lt_succ i.isLt)
+  simp_rw [subdivideRefinePiece_subdivideRefineOffset_add k m subpiece (Nat.le_of_lt_succ i.isLt)
     (Nat.le_of_lt_succ (Fin.isLt _))]
   exact hsub e i
 
@@ -571,8 +663,8 @@ theorem subdivideExtend_subdivideExtend [CharZero K] (length : G.edgeSet → ℚ
     simpa using hpiece _ (subdivideEdgeIndex tail head k a.val.1)
   simp only [Function.comp_apply, subdivideExtend_apply, subdivideLength_apply,
     subdivideRefineIso_edgeEquiv, coe_subdivideRefineEdge,
-    subdivideRefinePiece_offset_add k m subpiece (subdivide_edgeSet_snd_le _ _ _ a.val.1)
-      (subdivide_edgeSet_snd_le _ _ _ a), Rat.cast_div]
+    subdivideRefinePiece_subdivideRefineOffset_add k m subpiece
+      (subdivide_edgeSet_snd_le _ _ _ a.val.1) (subdivide_edgeSet_snd_le _ _ _ a), Rat.cast_div]
   field_simp
 
 /-- **Successive restriction is restriction along the common refinement.** Adding the jumps of a
