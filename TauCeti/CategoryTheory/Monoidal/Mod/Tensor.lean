@@ -45,6 +45,8 @@ transported to `Mod C A` along the fully faithful functor `Mod.toBimod` by Mathl
   `Mod.tensorπ_rightUnitor_hom_hom`: the monoidal structure on representatives in `M.X ⊗ N.X`.
 * The instance `(Mod.toBimod (A := A)).Monoidal`: `Mod.toBimod` is a monoidal functor, with
   structure maps `Mod.toBimod_μ`, `Mod.toBimod_δ`, `Mod.toBimod_ε` and `Mod.toBimod_η`.
+* `Mod.forgetLaxMonoidal`: the forgetful functor to `C` is lax monoidal, with tensorator the
+  quotient map `Mod.tensorπ` (`Mod.forget_μ`) and unit comparison the unit of `A` (`Mod.forget_ε`).
 
 ## References
 
@@ -344,6 +346,31 @@ theorem tensorπ_rightUnitor_hom_hom (M : Mod C A) :
   -- As for the left unitor, `whiskerLeft_id` is applied up to unfolding the carriers.
   exact (congrArg (· ≫ (β_ A M.X).inv ≫ γ[A, M.X]) (whiskerLeft_id M.X A)).trans
     (Category.id_comp _)
+
+/-- The forgetful functor from modules over a commutative monoid object to the ambient category is
+lax monoidal: its tensorator is the quotient map onto the balanced tensor product, and its unit
+comparison is the unit of the monoid. The ambient category has coequalizers, and tensoring on either
+side preserves universe-`0` small colimits. -/
+noncomputable instance forgetLaxMonoidal : (forget (D := C) A).LaxMonoidal where
+  «ε» := η[A]
+  «μ» M N := tensorπ M N
+  μ_natural_left f N := (tensorπ_whiskerRight_hom f N).symm
+  μ_natural_right M g := (tensorπ_whiskerLeft_hom M g).symm
+  associativity M N P := tensorπ_associator_hom_hom M N P
+  left_unitality M :=
+    (ModObj.one_smul_self A M.X).symm.trans (_ ≫= (tensorπ_leftUnitor_hom_hom M).symm)
+  right_unitality M :=
+    (toBimod.obj M).actRight_one.symm.trans (_ ≫= (tensorπ_rightUnitor_hom_hom M).symm)
+
+/-- The unit comparison of the forgetful functor is the unit of `A`. -/
+@[simp]
+lemma forget_ε : Functor.LaxMonoidal.ε (forget (D := C) A) = η[A] := (rfl)
+
+/-- The tensorator of the forgetful functor is the quotient map onto the balanced tensor
+product. -/
+@[simp]
+lemma forget_μ (M N : Mod C A) :
+    Functor.LaxMonoidal.μ (forget (D := C) A) M N = tensorπ M N := (rfl)
 
 end Mod
 

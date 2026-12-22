@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.InternalHom
 public import TauCeti.CategoryTheory.Monoidal.Mod.Tensor
-import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 
 /-!
 # The free module functor is strong monoidal
@@ -23,8 +23,8 @@ closed. Only `Mod.tensorLeftFreeIso`, which does not involve the balanced tensor
 braiding, commutativity or colimit hypotheses.
 
 The coherence conditions come from the adjunction. The quotient maps `M ⊗ N ⟶ M ⊗_A N` and the
-unit of `A` make the forgetful functor lax monoidal, so its left adjoint is oplax monoidal, and it
-remains to check that the oplax comparison maps are invertible.
+unit of `A` make the forgetful functor lax monoidal (`Mod.forgetLaxMonoidal`), so its left adjoint
+is oplax monoidal, and it remains to check that the oplax comparison maps are invertible.
 
 ## Main definitions
 
@@ -32,20 +32,23 @@ remains to check that the oplax comparison maps are invertible.
   product of generators.
 * `Mod.tensorFreeIso M` and `Mod.tensorRightFreeIso V`: the comparison `M ⊗_A (A ⊗ V) ≅ M ⊗ V`,
   natural in `V` and in `M`.
-* `Mod.forgetLaxMonoidal`: the forgetful functor is lax monoidal.
-* `Mod.freeModMonoidal`: the free module functor is strong monoidal.
+* `TauCeti.freeModMonoidal`: the free module functor is strong monoidal.
 
 ## Main statements
 
 * `Mod.tensorπ_tensorFreeIso_hom`: on representatives, `M ⊗_A (A ⊗ V) ⟶ M ⊗ V` is the right action
   of `A` on `M`.
-* `Mod.freeModAdjunction_isMonoidal`: the free-forgetful adjunction is monoidal.
-* `Mod.freeModι_tensorπ_μ_hom`: the tensorator of the free module functor on generators.
+* `TauCeti.freeModAdjunction_isMonoidal`: the free-forgetful adjunction is monoidal.
+* `TauCeti.freeModι_tensorπ_μ_hom`: the tensorator of the free module functor on generators.
 
 ## References
 
 * A. Kirillov Jr. and V. Ostrik, *On a q-analog of the McKay correspondence and the ADE
   classification of `sl₂` conformal field theories*, Adv. Math. 171 (2002), Theorem 1.6.
+* The comparison `(A ⊗ X) ⊗_A (A ⊗ Y) ≅ A ⊗ (X ⊗ Y)` as the composite of `Mod.tensorFreeIso` and
+  `Mod.tensorLeftFreeIso`, and its value on the free generators, come from `freeTensorIso` and
+  `freeTensor_inv` in `FusionImpliesPivotal/FreeTensor.lean`, part of the Lean project
+  `fusion-implies-pivotal`.
 -/
 
 public section
@@ -64,29 +67,27 @@ def tensorLeftFreeIso (V : C) :
     Mod.tensorLeft ((freeMod A).obj V) ≅
       MonoidalCategory.tensorLeft V ⋙ freeMod A :=
   NatIso.ofComponents (fun K ↦
-    { hom := Hom.mk' (M := (Mod.tensorLeft ((freeMod A).obj V)).obj K)
-        (N := (freeMod A).obj (V ⊗ K)) (α_ A V K).hom (by
+    mkIso (M := (Mod.tensorLeft ((freeMod A).obj V)).obj K) (N := (freeMod A).obj (V ⊗ K))
+      (α_ A V K) (by
         rw [tensorLeft_smul, freeMod_smul A (V ⊗ K), freeMod_smul A V]
         simp only [selfLeftAction_actionHomRight, Category.assoc, comp_whiskerRight]
         rw [associator_naturality_left]
-        monoidal)
-      inv := Hom.mk' (M := (freeMod A).obj (V ⊗ K))
-        (N := (Mod.tensorLeft ((freeMod A).obj V)).obj K) (α_ A V K).inv (by
-        rw [tensorLeft_smul, freeMod_smul A (V ⊗ K), freeMod_smul A V]
-        simp only [selfLeftAction_actionHomRight, Category.assoc, comp_whiskerRight]
-        rw [associator_inv_naturality_left]
-        monoidal) })
+        monoidal))
     (by intro K L f; ext; simp)
 
 /-- The free tensor comparison is the ambient associator. -/
 @[simp]
 lemma tensorLeftFreeIso_hom_app_hom (V K : C) :
-    ((tensorLeftFreeIso (A := A) V).hom.app K).hom = (α_ A V K).hom := by rfl
+    ((tensorLeftFreeIso (A := A) V).hom.app K).hom = (α_ A V K).hom :=
+  mkIso_hom_hom (M := (Mod.tensorLeft ((freeMod A).obj V)).obj K)
+    (N := (freeMod A).obj (V ⊗ K)) (α_ A V K) _
 
 /-- The inverse free tensor comparison is the inverse ambient associator. -/
 @[simp]
 lemma tensorLeftFreeIso_inv_app_hom (V K : C) :
-    ((tensorLeftFreeIso (A := A) V).inv.app K).hom = (α_ A V K).inv := by rfl
+    ((tensorLeftFreeIso (A := A) V).inv.app K).hom = (α_ A V K).inv :=
+  mkIso_inv_hom (M := (Mod.tensorLeft ((freeMod A).obj V)).obj K)
+    (N := (freeMod A).obj (V ⊗ K)) (α_ A V K) _
 
 variable [BraidedCategory C] [IsCommMonObj A] [HasCoequalizers C]
   [∀ X : C, PreservesColimitsOfSize.{0, 0} (MonoidalCategory.tensorLeft X)]
@@ -148,17 +149,6 @@ private lemma smul_freeModι_tensorπ :
   rw [tensorLeft_smul, whiskerLeft_comp, Category.assoc, Category.assoc,
     whiskerLeft_tensorπ_smul, associator_inv_naturality_right_assoc, whisker_exchange_assoc]
 
-/-- The map `M ⊗_A (A ⊗ V) ⟶ M ⊗ V` is `A`-linear, as the inverse of a linear map. -/
-private lemma smul_tensorFreeHom :
-    (M ⊗ (freeMod A).obj V).mod.smul ≫ tensorFreeHom M V =
-      A ◁ tensorFreeHom M V ≫ ((Mod.tensorLeft M).obj V).mod.smul := by
-  have h : A ◁ tensorFreeHom M V ≫ A ◁ (M.X ◁ freeModι A V ≫ tensorπ M ((freeMod A).obj V)) =
-      𝟙 _ := by
-    rw [← whiskerLeft_comp, tensorFreeHom_freeModι_tensorπ, whiskerLeft_id]
-  refine (Category.id_comp _).symm.trans ((h.symm =≫ _).trans ?_)
-  rw [Category.assoc, ← reassoc_of% smul_freeModι_tensorπ M V, freeModι_tensorπ_tensorFreeHom,
-    Category.comp_id]
-
 end TensorFree
 
 /-- Balanced tensoring with a free module is tensoring with its generating object,
@@ -167,19 +157,16 @@ tensoring on either side preserves universe-`0` small colimits. -/
 noncomputable def tensorFreeIso (M : Mod C A) :
     freeMod A ⋙ MonoidalCategory.tensorLeft M ≅ Mod.tensorLeft M :=
   (NatIso.ofComponents (fun V ↦
-    { hom := Hom.mk' (M := (Mod.tensorLeft M).obj V) (N := M ⊗ (freeMod A).obj V)
-        (M.X ◁ freeModι A V ≫ tensorπ M ((freeMod A).obj V)) (smul_freeModι_tensorπ M V)
-      inv := Hom.mk' (M := M ⊗ (freeMod A).obj V) (N := (Mod.tensorLeft M).obj V)
-        (tensorFreeHom M V) (smul_tensorFreeHom M V)
-      hom_inv_id := Mod.hom_ext _ _ (by
-        simpa using freeModι_tensorπ_tensorFreeHom M V)
-      inv_hom_id := by
-        apply Mod.hom_ext
-        exact tensorFreeHom_freeModι_tensorπ M V })
+    mkIso (M := (Mod.tensorLeft M).obj V) (N := M ⊗ (freeMod A).obj V)
+      { hom := M.X ◁ freeModι A V ≫ tensorπ M ((freeMod A).obj V)
+        inv := tensorFreeHom M V
+        hom_inv_id := by simpa using freeModι_tensorπ_tensorFreeHom M V
+        inv_hom_id := tensorFreeHom_freeModι_tensorπ M V }
+      (smul_freeModι_tensorπ M V))
     (fun {V W} f ↦ by
       apply Mod.hom_ext
-      simp only [comp_hom', Hom.mk'_hom, Functor.comp_map, curriedTensor_obj_map, Category.assoc,
-        tensorπ_whiskerLeft_hom]
+      simp only [comp_hom', mkIso_hom_hom, Hom.mk'_hom, Functor.comp_map, curriedTensor_obj_map,
+        Category.assoc, tensorπ_whiskerLeft_hom]
       rw [← whiskerLeft_comp_assoc, ← whiskerLeft_comp_assoc, freeModι_naturality]
       rfl)).symm
 
@@ -187,22 +174,27 @@ noncomputable def tensorFreeIso (M : Mod C A) :
 @[simp]
 lemma tensorFreeIso_inv_app_hom (M : Mod C A) (V : C) :
     ((tensorFreeIso M).inv.app V).hom =
-      M.X ◁ freeModι A V ≫ tensorπ M ((freeMod A).obj V) := (rfl)
+      M.X ◁ freeModι A V ≫ tensorπ M ((freeMod A).obj V) :=
+  mkIso_hom_hom _ _
+
+private lemma tensorFreeIso_hom_app_hom (M : Mod C A) (V : C) :
+    ((tensorFreeIso M).hom.app V).hom = tensorFreeHom M V :=
+  mkIso_inv_hom _ _
 
 /-- The balanced comparison sends the class of `m ⊗ (a ⊗ v)` to `m a ⊗ v`, for the right action of
 `A` on `M` given by the inverse braiding. -/
 @[reassoc]
 lemma tensorπ_tensorFreeIso_hom (M : Mod C A) (V : C) :
     tensorπ M ((freeMod A).obj V) ≫ ((tensorFreeIso M).hom.app V).hom =
-      (α_ M.X A V).inv ≫ ((β_ A M.X).inv ≫ γ[A, M.X]) ▷ V :=
-  tensorπ_tensorFreeHom M V
+      (α_ M.X A V).inv ≫ ((β_ A M.X).inv ≫ γ[A, M.X]) ▷ V := by
+  rw [tensorFreeIso_hom_app_hom, tensorπ_tensorFreeHom]
 
 /-- On generators, the free balanced tensor comparison is the identity on `M.X ⊗ V`. -/
 @[simp↓, reassoc (attr := simp↓)]
 lemma freeModι_tensorπ_tensorFreeIso_hom (M : Mod C A) (V : C) :
     M.X ◁ freeModι A V ≫ tensorπ M ((freeMod A).obj V) ≫
-      ((tensorFreeIso M).hom.app V).hom = 𝟙 (M.X ⊗ V) :=
-  freeModι_tensorπ_tensorFreeHom M V
+      ((tensorFreeIso M).hom.app V).hom = 𝟙 (M.X ⊗ V) := by
+  rw [tensorFreeIso_hom_app_hom, freeModι_tensorπ_tensorFreeHom]
 
 /-- The balanced free comparison is natural in the other module as well. -/
 noncomputable def tensorRightFreeIso (V : C) :
@@ -230,32 +222,16 @@ constructed by fixing the module. -/
 lemma tensorRightFreeIso_inv_app (V : C) (M : Mod C A) :
     (tensorRightFreeIso (A := A) V).inv.app M = (tensorFreeIso M).inv.app V := by rfl
 
-section Monoidal
+end CategoryTheory.Mod
 
-/-- The forgetful functor from modules over a commutative monoid object to the ambient category is
-lax monoidal: its tensorator is the quotient map onto the balanced tensor product, and its unit
-comparison is the unit of the monoid. The ambient category has coequalizers, and tensoring on either
-side preserves universe-`0` small colimits. -/
-noncomputable instance forgetLaxMonoidal : (Mod.forget (D := C) A).LaxMonoidal where
-  «ε» := η[A]
-  «μ» M N := tensorπ M N
-  μ_natural_left f N := (tensorπ_whiskerRight_hom f N).symm
-  μ_natural_right M g := (tensorπ_whiskerLeft_hom M g).symm
-  associativity M N P := tensorπ_associator_hom_hom M N P
-  left_unitality M :=
-    (ModObj.one_smul_self A M.X).symm.trans (_ ≫= (tensorπ_leftUnitor_hom_hom M).symm)
-  right_unitality M :=
-    (toBimod.obj M).actRight_one.symm.trans (_ ≫= (tensorπ_rightUnitor_hom_hom M).symm)
+open CategoryTheory CategoryTheory.Mod MonoidalCategory MonObj Limits
 
-/-- The unit comparison of the forgetful functor is the unit of `A`. -/
-@[simp]
-lemma forget_ε : Functor.LaxMonoidal.ε (Mod.forget (D := C) A) = η[A] := (rfl)
+namespace TauCeti
 
-/-- The tensorator of the forgetful functor is the quotient map onto the balanced tensor
-product. -/
-@[simp]
-lemma forget_μ (M N : Mod C A) :
-    Functor.LaxMonoidal.μ (Mod.forget (D := C) A) M N = tensorπ M N := (rfl)
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {A : C} [MonObj A]
+  [BraidedCategory C] [IsCommMonObj A] [HasCoequalizers C]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (MonoidalCategory.tensorLeft X)]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (MonoidalCategory.tensorRight X)]
 
 /-- The map `A ⊗ (X ⊗ Y) ⟶ (A ⊗ X) ⊗_A (A ⊗ Y)` extending the inclusion of the generators is the
 inverse of the comparison given by `tensorFreeIso` and `tensorLeftFreeIso`. -/
@@ -359,6 +335,4 @@ lemma freeMod_ε_hom :
   rw [comp_hom', freeMod_η_hom] at h
   exact (Iso.eq_comp_inv (ρ_ A)).2 h |>.trans (Category.id_comp _)
 
-end Monoidal
-
-end CategoryTheory.Mod
+end TauCeti
