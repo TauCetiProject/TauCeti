@@ -445,6 +445,11 @@ lemma equivalenceOfIsEquivalence_hom :
 lemma equivalenceOfIsEquivalence_inv_app (a : B) :
     η.equivalenceOfIsEquivalence.inv.app a = (η.app a).toFunctor.inv.toCatHom := (rfl)
 
+/-- Every component of the inverse strong transformation is an equivalence. -/
+instance (a : B) : (η.equivalenceOfIsEquivalence.inv.app a).toFunctor.IsEquivalence := by
+  rw [equivalenceOfIsEquivalence_inv_app, Functor.toCatHom_toFunctor]
+  infer_instance
+
 -- Keep the unit/counit component equations named: their dependent carriers do not have a
 -- robust common simp normal form in importing modules.
 /-- The forward unit component is the chosen component unit. -/

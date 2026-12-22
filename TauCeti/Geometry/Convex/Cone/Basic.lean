@@ -40,6 +40,8 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
   therefore salient; `PointedCone.eq_zero_of_add_eq_zero_of_mem_hull` is the additive form.
 * `PointedCone.hull_image_le_hull_insert`: the cone hull of the image of a set lies in the cone hull
   of the image of one index together with the image of the other members of the set.
+* `PointedCone.finrank_span_coe_eq_zero_iff`: in a finite-dimensional space, a pointed cone
+  spans a zero-dimensional subspace exactly when it is the zero cone.
 * `PointedCone.finrank_span_coe_hull_singleton`: the cone hull of a nonzero vector spans a line.
 * `PointedCone.finrank_span_coe_prod_bot` and `PointedCone.finrank_span_coe_bot_prod`:
   multiplying a pointed cone by the zero cone leaves the dimension of the span of the cone
@@ -93,7 +95,7 @@ theorem salient_hull_singleton (x : V) : (hull R {x} : ConvexCone R V).Salient :
   obtain ⟨t, ht0, ht⟩ := mem_hull_singleton.1 hny
   have hrt : (r + t) • x = 0 := by rw [add_smul, ht, add_neg_cancel]
   rcases eq_zero_or_eq_zero_of_smul_eq_zero hrt with h | rfl
-  · simp [((add_eq_zero_iff_of_nonneg hr0 ht0).1 h).1] at hy0
+  · simp [((add_eq_zero_iff_of_nonneg_left hr0 ht0).1 h).1] at hy0
   · simp at hy0
 
 end HullSalient
@@ -128,7 +130,7 @@ theorem eq_zero_of_mem_hull_of_apply_eq_zero (hs : ∀ y ∈ s, 0 < f y) (hx : x
   | zero => rfl
   | add x y hxs hys hx hy =>
     rw [map_add] at h
-    have := (add_eq_zero_iff_of_nonneg (apply_nonneg_of_mem_hull hs' hxs)
+    have := (add_eq_zero_iff_of_nonneg_left (apply_nonneg_of_mem_hull hs' hxs)
       (apply_nonneg_of_mem_hull hs' hys)).mp h
     rw [hx this.1, hy this.2, add_zero]
   | smul c x hxs hx =>
@@ -188,6 +190,13 @@ section HullSpan
 
 variable {R V : Type*} [DivisionRing R] [PartialOrder R] [IsOrderedRing R]
   [AddCommGroup V] [Module R V]
+
+/-- In a finite-dimensional space, a pointed cone spans a zero-dimensional subspace exactly
+when it is the zero cone. -/
+theorem finrank_span_coe_eq_zero_iff [FiniteDimensional R V] {C : PointedCone R V} :
+    Module.finrank R (Submodule.span R (C : Set V)) = 0 ↔ C = ⊥ := by
+  rw [Submodule.finrank_eq_zero, Submodule.span_eq_bot, eq_bot_iff]
+  simp only [IsMemLE.le_iff_mem_imp_mem, SetLike.mem_coe, Submodule.mem_bot]
 
 /-- The linear span of the cone hull of a nonzero vector is the line it spans, of dimension one.
 Passing from the cone hull to the linear span extends scalars from the nonnegative elements of the

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.SpectralPower
 import TauCeti.Analysis.Normed.Algebra.Spectrum
 
@@ -21,6 +22,7 @@ Its spectrum over `ℂ` is finite, so this is equivalent to a spectral radius be
 (`Matrix.isSchurStable_iff_spectralRadius_lt_one`).
 By `Matrix.isSchurStable_iff_isTopologicallyNilpotent`, it is also equivalent to convergence
 of the powers of the matrix to zero.
+Transposition preserves Schur stability (`Matrix.isSchurStable_transpose`).
 
 ## References
 
@@ -42,6 +44,10 @@ def IsSchurStable (A : Matrix n n ℝ) : Prop :=
 theorem isSchurStable_iff :
     A.IsSchurStable ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), ‖μ‖ < 1 :=
   Iff.rfl
+
+/-- A real matrix is Schur stable exactly when its transpose is Schur stable. -/
+@[simp] theorem isSchurStable_transpose : Aᵀ.IsSchurStable ↔ A.IsSchurStable := by
+  rw [isSchurStable_iff, transpose_map, spectrum_transpose, isSchurStable_iff]
 
 /-- Every complex eigenvalue of a Schur stable matrix has norm less than one. -/
 theorem IsSchurStable.norm_lt_one (hA : A.IsSchurStable) {μ : ℂ}

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.UpperLower.Closure
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
 public import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 
@@ -108,6 +109,37 @@ theorem IsGroebnerBasis.mem_standardMonomials_iff (h : m.IsGroebnerBasis G I) :
   refine ⟨fun hc g hg ↦ hc g (h.subset hg), fun hc p hp hp0 hpc ↦ ?_⟩
   obtain ⟨g, hgG, hg0, hgp⟩ := h.exists_degree_le_degree hp hp0
   exact hc g hgG hg0 (hgp.trans hpc)
+
+variable (m) in
+/-- The leading exponents of nonzero elements of an ideal are nonstandard. -/
+theorem image_degree_subset_compl_standardMonomials
+    (hGI : G ⊆ I) (hG : ∀ g ∈ G, g ≠ 0) :
+    m.degree '' G ⊆ (m.standardMonomials I)ᶜ := by
+  rintro _ ⟨g, hg, rfl⟩ hc
+  exact hc g (hGI hg) (hG g hg) le_rfl
+
+/-- The nonzero elements of a Gröbner basis generate all nonstandard monomials
+by divisibility of their leading monomials. -/
+theorem IsGroebnerBasis.upperClosure_image_degree_sdiff_singleton_zero
+    (h : m.IsGroebnerBasis G I) :
+    (upperClosure (m.degree '' (G \ {0})) : Set (σ →₀ ℕ)) = (m.standardMonomials I)ᶜ := by
+  refine Set.Subset.antisymm
+    (upperClosure_min (m.image_degree_subset_compl_standardMonomials
+      (Set.sdiff_subset.trans h.subset) (fun _ hg ↦ hg.2))
+      (m.isLowerSet_standardMonomials I).compl) ?_
+  intro c hc
+  rw [Set.mem_compl_iff, h.mem_standardMonomials_iff] at hc
+  push Not at hc
+  obtain ⟨g, hg, hg0, hle⟩ := hc
+  exact mem_upperClosure.mpr ⟨_, ⟨g, ⟨hg, hg0⟩, rfl⟩, hle⟩
+
+/-- The leading exponents of a Gröbner basis without zero generate the upper set
+of nonstandard monomials under divisibility. -/
+theorem IsGroebnerBasis.upperClosure_image_degree
+    (h : m.IsGroebnerBasis G I) (hG : ∀ g ∈ G, g ≠ 0) :
+    (upperClosure (m.degree '' G) : Set (σ →₀ ℕ)) = (m.standardMonomials I)ᶜ := by
+  simpa only [Set.sdiff_singleton_eq_self (show 0 ∉ G from fun hg ↦ hG 0 hg rfl)] using
+    h.upperClosure_image_degree_sdiff_singleton_zero
 
 /-- A polynomial is its own remainder on division by a Gröbner basis of `I` exactly when it is
 supported on the standard monomials of `I`. -/

@@ -65,17 +65,25 @@ variable {E V P H G M N : Type*}
 
 /-- **Smooth tubular neighbourhood theorem.** The entire intrinsic normal bundle of a
 smooth embedding is diffeomorphic to an arbitrarily small open neighbourhood of its image,
-with the zero section sent to the embedding. No Riemannian metric is part of the input or
-output, and the image need not be closed or compact. -/
+with the zero section sent to the embedding. Along the zero section the differential of the
+diffeomorphism sends a vertical vector `v` over `x` to a tangent vector of normal class `c x • v`,
+for a positive function `c`, so it preserves every orientation of the normal bundle. No Riemannian
+metric is part of the input or output, and the image need not be closed or compact. -/
 theorem exists_diffeomorph_normalBundle_subset
     (f : SmoothEmbedding I J ∞ M N)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
     {O : Set N} (hO : IsOpen O) (hfO : range f ⊆ O) :
     let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
     letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
     ∃ W : TopologicalSpace.Opens N, (W : Set N) ⊆ O ∧
       ∃ Φ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W,
-        ∀ x, (Φ (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) : N) = f x := by
+        (∀ x, (Φ (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) : N) = f x) ∧
+        ∃ c : M → ℝ, (∀ x, 0 < c x) ∧ ∀ (x : M) (v : f.isImmersion.NormalSpace x hn),
+          f.isImmersion.normalClass x hn
+            (mfderiv (I.prod 𝓘(ℝ, P)) J (fun p ↦ (Φ p : N))
+              (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x)
+              ((Bundle.zeroSectionTangentEquiv (I := I) x).symm (0, v))) = c x • v := by
   have : LocallyCompactSpace G := J.locallyCompactSpace
   have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
   obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := J) (n := ⊤) (F := V)
@@ -101,7 +109,7 @@ theorem exists_contMDiffOn_retraction [Nonempty M] (f : SmoothEmbedding I J ∞ 
     finrank_euclideanSpace_fin
   let := f.normalSpaceFiberBundle hn hdim
   -- A tubular neighbourhood `Φ` of `f`; the retraction is its base projection.
-  obtain ⟨W, hWO, Φ, hΦ⟩ := f.exists_diffeomorph_normalBundle_subset (P := P) hdim hO hfO
+  obtain ⟨W, hWO, Φ, hΦ, -⟩ := f.exists_diffeomorph_normalBundle_subset (P := P) hdim hO hfO
   let r : N → M := fun y ↦ if h : y ∈ W then (Φ.symm ⟨y, h⟩).proj else Classical.arbitrary M
   have hrW (w : W) : r w = (Φ.symm w).proj := by simp [r, w.property]
   have hfW (x : M) : f x ∈ W := by
@@ -129,7 +137,7 @@ theorem exists_isTubularNeighborhood_subset
   intro hn
   let := f.normalSpaceFiberBundle hn hdim
   have := f.normalSpaceVectorBundle hn hdim
-  obtain ⟨W, hWO, Φ, hΦ⟩ := f.exists_diffeomorph_normalBundle_subset (P := P) hdim hO hfO
+  obtain ⟨W, hWO, Φ, hΦ, -⟩ := f.exists_diffeomorph_normalBundle_subset (P := P) hdim hO hfO
   refine ⟨fun v ↦ Φ v, ⟨isOpen_univ, fun _ ↦ mem_univ _, fun x ↦ ?_, ?_, f.isEmbedding,
     fun x ↦ hΦ x, ?_⟩, ?_⟩
   · simpa using starConvex_univ (𝕜 := ℝ) (0 : f.isImmersion.NormalSpace x hn)

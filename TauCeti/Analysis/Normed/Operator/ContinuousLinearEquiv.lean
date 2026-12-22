@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
@@ -18,7 +19,8 @@ import TauCeti.Analysis.Real.Sqrt
 The file also bounds the inverse of a continuous linear equivalence from a quadratic lower
 bound on the equivalence itself. `ContinuousLinearEquiv.isBounded_image_iff` shows that
 continuous semilinear equivalences over isometrically isomorphic fields preserve and reflect
-norm-bounded sets, using their Lipschitz bounds in both directions.
+norm-bounded sets, using their Lipschitz bounds in both directions. A linear isometric change of
+coordinates preserves a pointwise inverse bound (`ContinuousLinearEquiv.norm_symm_conj_apply_le`).
 
 Rescaling a continuous linear equivalence `T` between normed spaces by a nonzero scalar does not
 change `‖T‖ * ‖T⁻¹‖`. Using Mathlib's `rescale_to_shell`, every equivalence
@@ -151,6 +153,16 @@ theorem norm_symm_apply_le_inv_sqrt_mul_norm (e : E ≃L[𝕜] F) {lam : ℝ} (h
   rw [← Real.sqrt_inv]
   exact (Real.le_sqrt_of_sq_le hsq).trans_eq
     (by rw [Real.sqrt_mul_sq, abs_norm])
+
+/-- Conjugating a continuous linear automorphism by a linear isometric equivalence preserves
+any pointwise norm bound on its inverse. -/
+theorem norm_symm_conj_apply_le (e : E ≃L[𝕜] E) (j : E ≃ₗᵢ[𝕜] F) {C : ℝ}
+    (h : ∀ x, ‖e.symm x‖ ≤ C * ‖x‖) (y : F) :
+    ‖((j.toContinuousLinearEquiv.symm.trans e).trans j.toContinuousLinearEquiv).symm y‖ ≤
+      C * ‖y‖ := by
+  simpa only [symm_trans_apply, symm_symm, LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map]
+    using h (j.symm y)
 
 end ContinuousLinearEquiv
 

@@ -15,8 +15,9 @@ public import TauCeti.Geometry.Manifold.IsManifold.Pi
 public import Mathlib.Topology.Algebra.Projectivization
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.Torus
 import TauCeti.Geometry.Manifold.Morse.Projectivization
+import TauCeti.Topology.Homotopy.LusternikSchnirelmann.ComplexProjective
 import TauCeti.Topology.Homotopy.LusternikSchnirelmann.RealProjective
-import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.FundamentalGroup.Basic
+import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Geometry.Manifold.Morse.LocalDiffeomorph
@@ -51,21 +52,24 @@ compact boundaryless manifold of dimension `m` homeomorphic to `Sᵐ`
 boundaryless manifold with at least two points which is not homeomorphic to `Sᵐ` has `3 ≤ c(M)`
 (`TauCeti.three_le_minCriticalCount_of_isEmpty_homeomorph`), in particular when `m ≥ 2` and `M`
 is nonempty and not simply connected
-(`TauCeti.three_le_minCriticalCount_of_not_simplyConnectedSpace`). On real projective space
-`ℝPⁿ`, `n ≥ 2`, whose fundamental group has two elements, this gives `3 ≤ c(ℝPⁿ)`
-(`TauCeti.three_le_minCriticalCount_projectivization_real`), while a moment function with
+(`TauCeti.three_le_minCriticalCount_of_not_simplyConnectedSpace`). A moment function with
 distinct weights has `n + 1` critical points on `ℝPⁿ` and on `ℂPⁿ`, so `c(ℝPⁿ) ≤ n + 1` and
-`c(ℂPⁿ) ≤ n + 1` (`TauCeti.minCriticalCount_projectivization_le`).
-So `c(ℝP²) = 3` (`TauCeti.minCriticalCount_projectivization_real_fin_three`): every smooth
-function on the real projective plane has at least three critical points, and the moment function
-has exactly three. On the torus `Tᵐ` the Lusternik–Schnirelmann count is `m + 1`
+`c(ℂPⁿ) ≤ n + 1` (`TauCeti.minCriticalCount_projectivization_le`). Both bounds are sharp: the cup
+length of `ℝPⁿ` over `ZMod 2` is `n` (`TauCeti.lsCupLength_projectivization_real_zmod_two`), and so
+is that of `ℂPⁿ` over any nontrivial commutative ring
+(`TauCeti.lsCupLength_projectivization_complex`). So both Lusternik–Schnirelmann counts are `n + 1`
+(`TauCeti.lsCategoryCount_univ_projectivization_real`,
+`TauCeti.lsCategoryCount_univ_projectivization_complex`), as are `c(ℝPⁿ)` and `c(ℂPⁿ)`
+(`TauCeti.minCriticalCount_projectivization_real`,
+`TauCeti.minCriticalCount_projectivization_complex`): every smooth function on `ℝPⁿ` or `ℂPⁿ`,
+degenerate or not, has at least `n + 1` critical points
+(`TauCeti.add_one_le_totalCriticalCount_projectivization_real`,
+`TauCeti.add_one_le_totalCriticalCount_projectivization_complex`), the classical bound of Lusternik
+and Schnirelmann. On the torus `Tᵐ` the Lusternik–Schnirelmann count is `m + 1`
 (`TauCeti.lsCategoryCount_univ_pi_addCircle`), so every
 smooth function on `Tᵐ`, degenerate or not, has at least `m + 1` critical points
 (`TauCeti.card_add_one_le_totalCriticalCount_torus` and
-`TauCeti.card_add_one_le_minCriticalCount_torus`). On the real projective plane the
-Lusternik–Schnirelmann count is `3`
-(`TauCeti.lsCategoryCount_univ_projectivization_real_fin_three`): its cup length over `ZMod 2` is
-`2`, and the moment function with three distinct weights has three critical points.
+`TauCeti.card_add_one_le_minCriticalCount_torus`).
 
 The minimum is additive over a finite cover by pairwise disjoint open sets
 (`TauCeti.minCriticalCount_eq_sum`), in particular over the connected components of a locally
@@ -97,7 +101,14 @@ components (`TauCeti.two_mul_card_connectedComponents_le_totalCriticalCount`), h
 * `TauCeti.three_le_minCriticalCount_of_isEmpty_homeomorph` and
   `TauCeti.three_le_minCriticalCount_of_not_simplyConnectedSpace`: `3 ≤ c(M)` when `M` is not
   homeomorphic to a sphere, in particular when it is not simply connected and `dim M ≥ 2`.
-* `TauCeti.minCriticalCount_projectivization_real_fin_three`: `c(ℝP²) = 3`.
+* `TauCeti.lsCategoryCount_univ_projectivization_real`,
+  `TauCeti.minCriticalCount_projectivization_real` and
+  `TauCeti.add_one_le_totalCriticalCount_projectivization_real`: the Lusternik–Schnirelmann count
+  of `ℝPⁿ` is `n + 1`, so `c(ℝPⁿ) = n + 1` and every smooth function on `ℝPⁿ` has at least `n + 1`
+  critical points.
+* `TauCeti.lsCategoryCount_univ_projectivization_complex`,
+  `TauCeti.minCriticalCount_projectivization_complex` and
+  `TauCeti.add_one_le_totalCriticalCount_projectivization_complex`: the same for `ℂPⁿ`.
 * `TauCeti.minCriticalCount_eq_sum` and `TauCeti.minCriticalCount_eq_sum_connectedComponents`:
   the minimum is additive over finite disjoint open covers and over connected components.
 * `TauCeti.minCriticalCount_sum` and `TauCeti.minCriticalCount_sum_sphere`: the minimum is
@@ -107,13 +118,13 @@ components (`TauCeti.two_mul_card_connectedComponents_le_totalCriticalCount`), h
 * `TauCeti.card_add_one_le_totalCriticalCount_torus` and
   `TauCeti.card_add_one_le_minCriticalCount_torus`: every smooth function on the torus `Tᵐ` has at
   least `m + 1` critical points.
-* `TauCeti.lsCategoryCount_univ_projectivization_real_fin_three`: the Lusternik–Schnirelmann
-  count of the real projective plane is `3`.
 
 ## References
 
 * O. Cornea, G. Lupton, J. Oprea and D. Tanré, *Lusternik–Schnirelmann Category*, Mathematical
   Surveys and Monographs 103, American Mathematical Society, 2003, Chapter 1.
+* L. Lusternik and L. Schnirelmann, *Méthodes topologiques dans les problèmes variationnels*,
+  Hermann, Paris, 1934.
 * J. Milnor, *Sommes de variétés différentiables et structures différentiables des sphères*,
   Bull. Soc. Math. France 87 (1959), 439–444, Corollary 1: a compact space covered by two open
   sets homeomorphic to `ℝᵐ` is homeomorphic to `Sᵐ`, which gives Reeb's theorem that a closed
@@ -356,16 +367,6 @@ open scoped LinearAlgebra.Projectivization
 
 variable {n : ℕ}
 
-/-- **At least three critical points on `ℝPⁿ`.** For `n ≥ 2`, every smooth function on real
-projective space `ℝPⁿ` has at least three critical points, since `ℝPⁿ` is not simply
-connected. -/
-theorem three_le_minCriticalCount_projectivization_real (hn : 2 ≤ n) :
-    3 ≤ minCriticalCount 𝓘(ℝ, Fin n → ℝ) (ℙ ℝ (Fin (n + 1) → ℝ)) := by
-  have : Nonempty (ℙ ℝ (Fin (n + 1) → ℝ)) := ⟨mk ℝ (Pi.single 0 1) (by simp)⟩
-  refine three_le_minCriticalCount_of_not_simplyConnectedSpace (by simpa using hn) fun h ↦ ?_
-  exact RealProjectiveSpace.not_simplyConnectedSpace n hn
-    (RealProjectiveSpace.homeomorphProjectivization n).toHomotopyEquiv.simplyConnectedSpace
-
 /-- Some smooth function on the projective space `𝕜Pⁿ`, `𝕜 = ℝ` or `ℂ`, a moment function with
 distinct weights, has exactly `n + 1` critical points, so `c(𝕜Pⁿ) ≤ n + 1`. -/
 theorem minCriticalCount_projectivization_le {𝕜 : Type*} [RCLike 𝕜] :
@@ -373,13 +374,63 @@ theorem minCriticalCount_projectivization_le {𝕜 : Type*} [RCLike 𝕜] :
   (minCriticalCount_le (contMDiff_projectiveMomentFunction (𝕜 := 𝕜) fun i ↦ (i : ℝ))).trans_eq
     (totalCriticalCount_projectiveMomentFunction fun _ _ h ↦ Fin.ext (by exact_mod_cast h))
 
-/-- **The minimal number of critical points of the real projective plane is `3`.** Every smooth
-function on `ℝP²` has at least three critical points, degenerate or not, and a moment function
-with distinct weights has exactly three. -/
-theorem minCriticalCount_projectivization_real_fin_three :
-    minCriticalCount 𝓘(ℝ, Fin 2 → ℝ) (ℙ ℝ (Fin 3 → ℝ)) = 3 :=
+/-- **The Lusternik–Schnirelmann count of `ℝPⁿ` is `n + 1`**: `n + 1` open subsets of
+`ℙ ℝ (Fin (n + 1) → ℝ)` whose inclusions are nullhomotopic cover it, and `n` do not. The lower
+bound is the cup length `n` over `ZMod 2` plus one, and the upper bound is the number of critical
+points of a moment function with distinct weights. -/
+@[simp]
+theorem lsCategoryCount_univ_projectivization_real :
+    lsCategoryCount (ℙ ℝ (Fin (n + 1) → ℝ)) univ = n + 1 :=
+  le_antisymm ((lsCategoryCount_univ_le_minCriticalCount (I := 𝓘(ℝ, Fin n → ℝ))).trans
+      minCriticalCount_projectivization_le)
+    (add_one_le_lsCategoryCount_univ_realProjectiveSpace.trans_eq
+      (RealProjectiveSpace.homeomorphProjectivization n).toHomotopyEquiv.lsCategoryCount_univ_eq)
+
+/-- **The minimal number of critical points of `ℝPⁿ` is `n + 1`.** Every smooth function on real
+projective space `ℝPⁿ` has at least `n + 1` critical points, degenerate or not, and a moment
+function with distinct weights has exactly `n + 1`. -/
+@[simp]
+theorem minCriticalCount_projectivization_real :
+    minCriticalCount 𝓘(ℝ, Fin n → ℝ) (ℙ ℝ (Fin (n + 1) → ℝ)) = n + 1 :=
   le_antisymm minCriticalCount_projectivization_le
-    (three_le_minCriticalCount_projectivization_real le_rfl)
+    (lsCategoryCount_univ_projectivization_real.symm.trans_le
+      lsCategoryCount_univ_le_minCriticalCount)
+
+/-- **The Lusternik–Schnirelmann bound on `ℝPⁿ`.** Every smooth function on real projective space
+`ℝPⁿ` has at least `n + 1` critical points, degenerate or not. -/
+theorem add_one_le_totalCriticalCount_projectivization_real {f : ℙ ℝ (Fin (n + 1) → ℝ) → ℝ}
+    (hf : ContMDiff 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ) ∞ f) :
+    (n + 1 : ℕ∞) ≤ totalCriticalCount 𝓘(ℝ, Fin n → ℝ) f :=
+  minCriticalCount_projectivization_real.symm.trans_le (minCriticalCount_le hf)
+
+/-- **The Lusternik–Schnirelmann count of `ℂPⁿ` is `n + 1`**: `n + 1` open subsets of
+`ℙ ℂ (Fin (n + 1) → ℂ)` whose inclusions are nullhomotopic cover it, and `n` do not. The lower
+bound is the cup length `n` plus one, and the upper bound is the number of critical points of a
+moment function with distinct weights. -/
+@[simp]
+theorem lsCategoryCount_univ_projectivization_complex :
+    lsCategoryCount (ℙ ℂ (Fin (n + 1) → ℂ)) univ = n + 1 :=
+  le_antisymm ((lsCategoryCount_univ_le_minCriticalCount (I := 𝓘(ℝ, Fin n → ℂ))).trans
+      minCriticalCount_projectivization_le)
+    (add_one_le_lsCategoryCount_univ_complexProjectiveSpace.trans_eq
+      (ComplexProjectiveSpace.homeomorphProjectivization n).toHomotopyEquiv.lsCategoryCount_univ_eq)
+
+/-- **The minimal number of critical points of `ℂPⁿ` is `n + 1`.** Every smooth function on
+complex projective space `ℂPⁿ` has at least `n + 1` critical points, degenerate or not, and a
+moment function with distinct weights has exactly `n + 1`. -/
+@[simp]
+theorem minCriticalCount_projectivization_complex :
+    minCriticalCount 𝓘(ℝ, Fin n → ℂ) (ℙ ℂ (Fin (n + 1) → ℂ)) = n + 1 :=
+  le_antisymm minCriticalCount_projectivization_le
+    (lsCategoryCount_univ_projectivization_complex.symm.trans_le
+      lsCategoryCount_univ_le_minCriticalCount)
+
+/-- **The Lusternik–Schnirelmann bound on `ℂPⁿ`.** Every smooth function on complex projective
+space `ℂPⁿ` has at least `n + 1` critical points, degenerate or not. -/
+theorem add_one_le_totalCriticalCount_projectivization_complex {f : ℙ ℂ (Fin (n + 1) → ℂ) → ℝ}
+    (hf : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ) ∞ f) :
+    (n + 1 : ℕ∞) ≤ totalCriticalCount 𝓘(ℝ, Fin n → ℂ) f :=
+  minCriticalCount_projectivization_complex.symm.trans_le (minCriticalCount_le hf)
 
 end Projectivization
 
@@ -405,24 +456,5 @@ theorem card_add_one_le_minCriticalCount_torus (p : ι → ℝ) [∀ i, Fact (0 
   le_minCriticalCount_iff.2 fun _ ↦ card_add_one_le_totalCriticalCount_torus
 
 end Torus
-
-section RealProjectivePlane
-
-open scoped LinearAlgebra.Projectivization
-
-/-- **The Lusternik–Schnirelmann count of the real projective plane is `3`**: three open subsets of
-`ℙ ℝ (Fin 3 → ℝ)` whose inclusions are nullhomotopic cover it, and two do not. -/
-theorem lsCategoryCount_univ_projectivization_real_fin_three :
-    lsCategoryCount (ℙ ℝ (Fin 3 → ℝ)) univ = 3 := by
-  have hw : Injective fun i : Fin 3 ↦ (i : ℝ) := Nat.cast_injective.comp Fin.val_injective
-  refine le_antisymm ((lsCategoryCount_univ_le_totalCriticalCount (I := 𝓘(ℝ, Fin 2 → ℝ))
-    (contMDiff_projectiveMomentFunction (𝕜 := ℝ) fun i : Fin 3 ↦ (i : ℝ))).trans_eq ?_)
-    (le_of_eq_of_le ?_ (lsCupLength_add_one_le_lsCategoryCount_univ (R := ZMod 2)))
-  · rw [totalCriticalCount_projectiveMomentFunction hw]
-    norm_num
-  · rw [lsCupLength_projectivization_real_fin_three_zmod_two]
-    norm_num
-
-end RealProjectivePlane
 
 end TauCeti

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
@@ -78,6 +79,7 @@ def pullbackSections : Γ(M, U) →ₛₗ[(g.app U).hom]
 /-- Pullback of sections is the component of the pullback--pushforward adjunction unit. -/
 lemma pullbackSections_apply (s : Γ(M, U)) :
     pullbackSections g M U s = ((pullbackPushforwardAdjunction g).unit.app M).app U s := (rfl)
+
 /-- Pullback of sections is natural in the coefficient sheaf. -/
 lemma pullbackSections_naturality {N : X.Modules} (f : M ⟶ N) (s : Γ(M, U)) :
     ((pullback g).map f).app (g ⁻¹ᵁ U) (pullbackSections g M U s) =
@@ -690,5 +692,24 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.restrictPullbackIso_inv_app_pull
   simp only [Iso.app_hom, Iso.app_inv] at hcancel
   rw [hcomp, Scheme.Hom.pullbackSectionsLE_naturality,
     ← restrictFunctorIsoPullback_hom_app_restrictAppIso_inv, hcancel, hu]
+
+/-- Pull sections back and apply a module morphism, restricting scalars to the source. -/
+noncomputable def appPullbackSectionsLEₗ {N : Y.Modules} (α : (pullback g).obj M ⟶ N)
+    {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U) [Algebra Γ(X, U) Γ(Y, V)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)] :
+    Γ(M, U) →ₗ[Γ(X, U)] Γ(N, V) :=
+  ((α.appₗ V).comp (g.pullbackSectionsLE M U V hVU)).toLinearMapOfCompHom fun r m ↦ by
+    rw [← algebraMap_smul Γ(Y, V) r m, hA r]
+
+/-- Evaluation of the restricted linear pullback of sections. -/
+@[simp] theorem appPullbackSectionsLEₗ_apply {N : Y.Modules}
+    (α : (pullback g).obj M ⟶ N) {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U)
+    [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)] (s : Γ(M, U)) :
+    g.appPullbackSectionsLEₗ M α hVU hA s = α.app V (g.pullbackSectionsLE M U V hVU s) :=
+  by
+    rw [appPullbackSectionsLEₗ, LinearMap.coe_toLinearMapOfCompHom, LinearMap.comp_apply,
+      Scheme.Modules.Hom.appₗ_apply]
 
 end AlgebraicGeometry.Scheme.Hom
