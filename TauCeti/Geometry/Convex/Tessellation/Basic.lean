@@ -45,8 +45,8 @@ compact set with nonempty interior, so `E` is locally compact (Riesz). The numbe
 
 * `TauCeti.IsTessellation.exists_finset_eq_convexHull`: every cell of a tessellation is the
   convex hull of finitely many points (Schneider–Weil, Lemma 10.1.1). It follows from
-  `TauCeti.IsTessellation.isConvexPolyhedron`: a cell is cut out by the finitely many
-  half-spaces separating it from the cells it meets, and it is bounded.
+  `TauCeti.IsTessellation.isConvexPolyhedron` (a cell is a convex polyhedron) together with
+  boundedness of the cell.
 * `TauCeti.IsTessellation.exists_separating_of_ne`: two distinct cells lie on the two sides of a
   closed hyperplane, the interior of the first strictly.
 * `TauCeti.faces_finrank` and `TauCeti.IsTessellation.tessFaces_finrank`: in a space of
@@ -348,8 +348,7 @@ private theorem exists_lineMap_mem_of_notMem (hT : IsTessellation T) (hK : K ∈
   rintro rfl
   exact hnotK t₁ ht₁ hpt₁
 
-/-- Every cell of a tessellation is a convex polyhedron: it is cut out by the finitely many
-half-spaces separating it from the cells it meets. -/
+/-- Every cell of a tessellation is a convex polyhedron. -/
 theorem isConvexPolyhedron (hT : IsTessellation T) (hK : K ∈ T) :
     IsConvexPolyhedron (K : Set E) := by
   set N := {L ∈ T | L ≠ K ∧ ((L : Set E) ∩ K).Nonempty}
@@ -359,6 +358,7 @@ theorem isConvexPolyhedron (hT : IsTessellation T) (hK : K ∈ T) :
       (∀ x ∈ (K : Set E), f x ≤ u) ∧ ∀ x ∈ ((L : NonemptyCompacts E) : Set E), u ≤ f x :=
     hT.exists_separating_of_ne hK L.property.1 L.property.2.1.symm
   choose f u hlt hle hge using hsep
+  -- `K` is cut out by the half-spaces separating it from the finitely many cells it meets.
   have hKeq : (K : Set E) = {x | ∀ L : N, f L x ≤ u L} := by
     refine Subset.antisymm (fun x hx L ↦ hle L x hx) fun x hx ↦ ?_
     by_contra hxK
