@@ -272,7 +272,7 @@ theorem not_isAmbientStable_cliffordCone [FiniteDimensional ℝ E] [FiniteDimens
         (sphereProdMetric hab ha ha).cone.toContinuousRiemannianMetric
     ¬ IsAmbientStable (I := IClifford) ∇₀ (parametrization (incl ∘ sphereProdMap hab))
       (riemannianVolume IClifford (radiusDomain × (SE × SF))) := by
-  exact fun h ↦ absurd
-    ((isAmbientStable_parametrization_sphereProdMap_iff hab ha ha rfl one_ne_zero).1 h) (by norm_num)
+  rw [isAmbientStable_parametrization_sphereProdMap_iff hab ha ha rfl one_ne_zero]
+  norm_num
 
 end TauCeti.Manifold.Cone
