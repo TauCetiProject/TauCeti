@@ -93,6 +93,7 @@ private def formsPetersson :
     V.formsOfTypeOfLevel μ e K →ₗ⋆[ℂ] V.formsOfTypeOfLevel μ e K →ₗ[ℂ] ℂ :=
   (V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ))).domRestrict₁₂ _ _
 
+@[simp]
 private theorem formsPetersson_apply (v w : V.formsOfTypeOfLevel μ e K) :
     V.formsPetersson v w =
       petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) v.val w.val :=
@@ -142,7 +143,7 @@ theorem peterssonForm_levelAverage
     (V.boundedAutomorphicRepresentation.comp K.toSubgroup.subtype) (hasUnitProOrder_of_algebra ℚ)
     (V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ)))
     (fun k F F' ↦ peterssonForm_boundedAutomorphicRepresentation k.val F F') F v
-  rw [← V.levelAverage_def hK, V.levelAverage_of_mem hK hv] at h
+  rw [← V.levelAverage_def hK, V.levelAverage_apply_of_mem hK hv] at h
   exact h
 
 section Basis

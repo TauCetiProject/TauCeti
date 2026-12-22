@@ -26,9 +26,9 @@ the action of `a` where `π(a)` preserves the level.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.levelAverage_mem` and
-  `TauCeti.FramedHermitianSpace.levelAverage_of_mem`: `e_K` is a projection of the forms of type `e`
-  onto those of level `K`.
+* `TauCeti.FramedHermitianSpace.levelAverage_apply_mem` and
+  `TauCeti.FramedHermitianSpace.levelAverage_apply_of_mem`: `e_K` is a projection of the forms of
+  type `e` onto those of level `K`.
 * `TauCeti.FramedHermitianSpace.coe_levelOperator_apply_of_mem`: `levelOperator` is the action of
   `a` where this has level `K`.
 
@@ -72,7 +72,7 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
 
 variable {μ e} in
 /-- The average over `K` maps forms of type `e` to forms of type `e` and level `K`. -/
-theorem levelAverage_mem {F : V.BoundedAutomorphicFunction} (hF : F ∈ V.formsOfType μ e) :
+theorem levelAverage_apply_mem {F : V.BoundedAutomorphicFunction} (hF : F ∈ V.formsOfType μ e) :
     V.levelAverage hK F ∈ V.formsOfTypeOfLevel μ e K := by
   have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
   let σ : Representation ℂ K.toSubgroup V.BoundedAutomorphicFunction :=
@@ -86,7 +86,7 @@ theorem levelAverage_mem {F : V.BoundedAutomorphicFunction} (hF : F ∈ V.formsO
 
 variable {μ e} in
 /-- The average over `K` fixes the forms of type `e` and level `K`. -/
-theorem levelAverage_of_mem {F : V.BoundedAutomorphicFunction}
+theorem levelAverage_apply_of_mem {F : V.BoundedAutomorphicFunction}
     (hF : F ∈ V.formsOfTypeOfLevel μ e K) : V.levelAverage hK F = F := by
   have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
   refine smoothAverage_apply_of_mem_invariants _ (hasUnitProOrder_of_algebra ℚ) fun k ↦ ?_
@@ -103,9 +103,10 @@ def levelOperator (a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)) :
     -- `π(a)` preserves the subrepresentation of forms of type `e`
     have h := (V.formsOfType μ e).coe_toRepresentation_asAlgebraHom_apply a
       ⟨F, ((mem_formsOfTypeOfLevel_iff _ _).1 hF).1⟩
-    exact V.levelAverage_mem hK (h ▸ Subtype.property _)
+    exact V.levelAverage_apply_mem hK (h ▸ Subtype.property _)
 
 /-- `levelOperator` averages the action of `a` over `K`. -/
+@[simp]
 theorem coe_levelOperator_apply (a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι))
     (F : V.formsOfTypeOfLevel μ e K) :
     (V.levelOperator hK μ e a F : V.BoundedAutomorphicFunction) =
@@ -119,6 +120,6 @@ theorem coe_levelOperator_apply_of_mem {a : MonoidAlgebra ℂ (finiteAdelicUnita
     (h : V.boundedAutomorphicRepresentation.asAlgebraHom a F ∈ V.formsOfTypeOfLevel μ e K) :
     (V.levelOperator hK μ e a F : V.BoundedAutomorphicFunction) =
       V.boundedAutomorphicRepresentation.asAlgebraHom a F :=
-  V.levelAverage_of_mem hK h
+  V.levelAverage_apply_of_mem hK h
 
 end TauCeti.FramedHermitianSpace
