@@ -16,6 +16,7 @@ public import TauCeti.Topology.KrullDimension.Irreducible
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Subscheme
 import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 
 /-!
 # The conductor as the annihilator of the structure-sheaf cokernel
@@ -320,8 +321,8 @@ theorem subsingleton_globalSections_cokernel_unitToPushforwardObjUnit_iff_isIso
       (fun V ↦ Scheme.Modules.finite_sections_of_isAffineOpen _ V.val V.property)]
     exact Scheme.Modules.annihilator_eq_top_of_subsingleton_sections _ _ fun U ↦
       ModuleCat.subsingleton_of_isZero ((Scheme.Modules.sectionsFunctor U.val).map_isZero hzeroQ)
-  · have hker : i.ker = ⊤ := f.conductor.ker_subschemeι.trans f.conductor_eq_top
-    have : IsEmpty f.conductor.subscheme := i.ker_eq_top_iff_isEmpty.mp hker
+  · have : IsEmpty f.conductor.subscheme :=
+      f.conductor.isEmpty_subscheme_iff_eq_top.mpr f.conductor_eq_top
     have : IsEmpty (i ⁻¹ᵁ ⊤ : f.conductor.subscheme.Opens) := ⟨fun ⟨x, _⟩ ↦ IsEmpty.false x⟩
     have : Subsingleton Γ((Scheme.Modules.pushforward i).obj G, ⊤) :=
       ⟨fun s t ↦ Scheme.Modules.section_ext_of_isEmpty (M := G) (U := i ⁻¹ᵁ ⊤) s t⟩

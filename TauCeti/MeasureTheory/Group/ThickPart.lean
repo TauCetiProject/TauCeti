@@ -12,7 +12,11 @@ import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
-# Compactness of the thick part
+# Measurability and compactness of the thick part
+
+For a continuous action on a Hausdorff space, the points fixed by a
+nonidentity element in a prescribed set form a measurable set when
+the nonidentity elements form a countable union of compact sets.
 
 For a continuous transitive action with a finite nonzero invariant measure,
 `isCompact_compl_thinPart` gives compactness of the thick part for each open
@@ -27,6 +31,40 @@ open Filter MeasureTheory MulAction Set
 open scoped Topology ENNReal Pointwise
 
 namespace MeasureTheory
+
+/-- Fixed points for some nonidentity element of a set form a measurable set
+if the nonidentity elements are a countable union of compact sets. -/
+theorem measurableSet_thinPart {V X : Type*} [One V] [TopologicalSpace V]
+    [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [SMul V X] [ContinuousSMul V X] {U : Set V} (hU : IsSigmaCompact (U \ {1})) :
+    MeasurableSet (thinPart X U) := by
+  obtain ⟨K, hK, h⟩ := hU
+  let E (n : ℕ) : Set X := {x | ∃ v ∈ K n, v • x = x}
+  have hE (n : ℕ) : IsClosed (E n) := by
+    have : CompactSpace (K n) := isCompact_iff_compactSpace.mp (hK n)
+    have hc : IsClosed {p : X × K n | (p.2 : V) • p.1 = p.1} :=
+      isClosed_eq ((continuous_subtypeVal.comp continuous_snd).smul continuous_fst)
+        continuous_fst
+    convert isClosedMap_fst_of_compactSpace _ hc using 1
+    ext x
+    constructor
+    · rintro ⟨v, hv, he⟩
+      exact ⟨(x, ⟨v, hv⟩), he, rfl⟩
+    · rintro ⟨⟨y, v⟩, he, rfl⟩
+      exact ⟨v, v.property, he⟩
+  have heq : thinPart X U = ⋃ n, E n := by
+    ext x
+    rw [mem_thinPart_iff, mem_iUnion]
+    constructor
+    · rintro ⟨v, hv, hn, he⟩
+      have hv' : v ∈ ⋃ n, K n := h.symm ▸ (show v ∈ U \ {1} from ⟨hv, hn⟩)
+      obtain ⟨n, hk⟩ := mem_iUnion.mp hv'
+      exact ⟨n, v, hk, he⟩
+    · rintro ⟨n, v, hv, he⟩
+      have hv' : v ∈ U \ {1} := h ▸ mem_iUnion.mpr ⟨n, hv⟩
+      exact ⟨v, hv'.1, hv'.2, he⟩
+  rw [heq]
+  exact MeasurableSet.iUnion fun n ↦ (hE n).measurableSet
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [TopologicalSpace X] [MulAction G X] [ContinuousSMul G X]

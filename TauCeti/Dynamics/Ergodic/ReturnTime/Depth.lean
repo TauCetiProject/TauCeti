@@ -57,6 +57,33 @@ theorem returnDepth_eq_of_mem {x : X} (hx : x ∈ s) :
     returnDepth T s x = (TauCeti.positiveReturnTime T s x).toNat + 1 :=
   indicator_of_mem hx _
 
+/-- At each positive time there is a previous visit whose depth still
+controls the current time. -/
+theorem exists_lt_returnDepth_of_frequently {B : Set X} {x : X}
+    (hx : x ∈ B) (ho : ∃ᶠ n in atTop, T^[n] x ∈ B)
+    {n : ℕ} (hn : 0 < n) :
+    ∃ j < n, T^[j] x ∈ B ∧ n - j < returnDepth T B (T^[j] x) := by
+  classical
+  let P (i : ℕ) := T^[i] x ∈ B
+  let j := Nat.findGreatest P (n - 1)
+  have hj : j < n := by
+    have : j ≤ n - 1 := Nat.findGreatest_le _
+    omega
+  have hmem : T^[j] x ∈ B := Nat.findGreatest_spec (Nat.zero_le _) (show P 0 from hx)
+  refine ⟨j, hj, hmem, ?_⟩
+  obtain ⟨m, hnm, hm⟩ := frequently_atTop.mp ho n
+  have hfin : TauCeti.positiveReturnTime T B (T^[j] x) ≠ ⊤ := by
+    refine TauCeti.positiveReturnTime_ne_top_iff.mpr ⟨m - j, by omega, ?_⟩
+    rw [← Function.iterate_add_apply, Nat.sub_add_cancel (by omega)]
+    exact hm
+  have hlt : ((n - 1 - j : ℕ) : ℕ∞) < positiveReturnTime T B (T^[j] x) := by
+    refine lt_positiveReturnTime_iff.mpr fun i hi hle hret ↦ ?_
+    rw [← Function.iterate_add_apply] at hret
+    exact Nat.findGreatest_is_greatest (P := P) (show j < i + j by omega) (by omega) hret
+  rw [← ENat.natCast_toNat hfin, Nat.cast_lt] at hlt
+  rw [returnDepth_eq_of_mem hmem]
+  omega
+
 /-- The future visits to `s` determine the depth. -/
 theorem returnDepth_eq_of_iff {x y : X} (h : ∀ n : ℕ, T^[n] x ∈ s ↔ T^[n] y ∈ s) :
     returnDepth T s x = returnDepth T s y := by

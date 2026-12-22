@@ -26,8 +26,9 @@ and it is positive definite when `Mᴴ M` is, in particular when `M` has indepen
 imaginary part `Im (Mᴴ M)`, the matrix of the symplectic form `Im ⟪·, ·⟫` on the columns,
 transforms by the same congruence. For a symmetric complex matrix `Ω`, the imaginary part is
 `Im Ω = (Ω - Ωᴴ) / 2i`, and the purely imaginary scalar matrix `i·1` has `(i·1)ᴴ = -(i·1)`. The
-real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ Y = Yᵀ X`, and if
-`X + i Y` is invertible then so is `X + s Y` for some real `s`.
+real and imaginary parts `X` and `Y` of a matrix `X + i Y` with real Gram matrix, in particular of
+a unitary matrix, satisfy `Xᵀ Y = Yᵀ X`, and if `X + i Y` is invertible then so is `X + s Y` for
+some real `s`.
 
 ## Main results
 
@@ -38,8 +39,10 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
 * `Matrix.map_ofReal_mem_unitaryGroup`: an orthogonal real matrix is unitary.
 * `Matrix.conjTranspose_map_ofReal` and `Matrix.conjTranspose_map_ofReal_transpose`: on real
   matrices the complex adjoint acts as the transpose.
-* `Matrix.transpose_mul_eq_transpose_mul_of_mem_unitaryGroup`: the real and imaginary parts of a
-  unitary frame `X + i Y` satisfy `Xᵀ Y = Yᵀ X`, so the frame spans a Lagrangian.
+* `Matrix.transpose_mul_eq_transpose_mul_of_conjTranspose_mul_self_eq`,
+  `Matrix.transpose_mul_eq_transpose_mul_of_mem_unitaryGroup`: the real and imaginary parts of a
+  frame `X + i Y` with real Gram matrix `(X + i Y)ᴴ (X + i Y)`, for instance a unitary frame,
+  satisfy `Xᵀ Y = Yᵀ X`, so the frame spans a Lagrangian.
 * `Matrix.IsHermitian.map_ofReal`: a real symmetric matrix is Hermitian.
 * `Matrix.IsHermitian.map_re_map_ofReal`: a Hermitian symmetric complex matrix is real.
 * `Matrix.map_im_map_ofReal_of_transpose_eq`: for a symmetric complex matrix `Ω`, the complex
@@ -52,6 +55,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
   `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
   preserves the identity and commutes with the trace.
+* `Matrix.map_ofReal_mulVec_map_ofReal_mulVec`: acting on a complex vector by two complexified
+  real matrices in turn is acting by the complexification of their product.
 * `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
   complex vector separately.
 * `Matrix.norm_re_map_ofReal_mulVec_le`: for the `L∞` operator norm, a real matrix `A` scales the
@@ -139,21 +144,31 @@ theorem conjTranspose_map_ofReal_transpose (X : Matrix m n ℝ) :
     (Xᵀ.map ((↑) : ℝ → ℂ))ᴴ = X.map ((↑) : ℝ → ℂ) := by
   rw [conjTranspose_map_ofReal, ← transpose_map, transpose_transpose]
 
+/-- **A frame with real Gram matrix spans a Lagrangian.** If the Gram matrix `(X + i Y)ᴴ (X + i Y)`
+of the columns of `X + i Y`, with `X` and `Y` real, is real, then `Xᵀ Y = Yᵀ X`: the imaginary part
+of the Gram matrix is `Xᵀ Y - Yᵀ X`. -/
+theorem transpose_mul_eq_transpose_mul_of_conjTranspose_mul_self_eq [Fintype n]
+    {X Y N : Matrix n n ℝ}
+    (h : (X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ))ᴴ *
+      (X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ)) = N.map (↑)) :
+    Xᵀ * Y = Yᵀ * X := by
+  ext i j
+  have h₂ := congrArg Complex.im (congrFun (congrFun h i) j)
+  simp only [Matrix.mul_apply, conjTranspose_apply, Matrix.add_apply, Matrix.smul_apply,
+    Matrix.map_apply, Complex.im_sum, Complex.ofReal_im] at h₂
+  simp only [Matrix.mul_apply, transpose_apply]
+  rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
+  simpa [Complex.mul_im, sub_eq_add_neg] using h₂
+
 /-- **A unitary frame spans a Lagrangian.** If `X + i Y` is unitary, with `X` and `Y` real, then
 `Xᵀ Y = Yᵀ X`. -/
 theorem transpose_mul_eq_transpose_mul_of_mem_unitaryGroup [Fintype n] [DecidableEq n]
     {X Y : Matrix n n ℝ}
     (h : X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ) ∈ unitaryGroup n ℂ) :
-    Xᵀ * Y = Yᵀ * X := by
-  have h₁ := mem_unitaryGroup_iff'.1 h
-  ext i j
-  have h₂ := congrArg Complex.im (congrFun (congrFun h₁ i) j)
-  rw [Matrix.one_apply] at h₂
-  simp only [Matrix.mul_apply, star_eq_conjTranspose, conjTranspose_apply, Matrix.add_apply,
-    Matrix.smul_apply, Matrix.map_apply, Complex.im_sum] at h₂
-  simp only [Matrix.mul_apply, transpose_apply]
-  rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
-  simpa [Complex.mul_im, apply_ite, sub_eq_add_neg] using h₂
+    Xᵀ * Y = Yᵀ * X :=
+  transpose_mul_eq_transpose_mul_of_conjTranspose_mul_self_eq (N := 1) <| by
+    rw [map_ofReal_one, ← star_eq_conjTranspose]
+    exact mem_unitaryGroup_iff'.1 h
 
 /-- A real symmetric matrix is Hermitian as a complex matrix. -/
 theorem IsHermitian.map_ofReal {A : Matrix n n ℝ} (hA : A.IsHermitian) :
@@ -198,6 +213,13 @@ theorem I_smul_add_mul_neg_I_smul_add [Fintype n] {C D : Matrix n n ℂ} (h : C 
 theorem map_ofReal_mulVec [Fintype n] (X : Matrix m n ℝ) (z : n → ℝ) :
     X.map ((↑) : ℝ → ℂ) *ᵥ (fun i ↦ (z i : ℂ)) = fun i ↦ ((X *ᵥ z) i : ℂ) :=
   funext fun i ↦ (RingHom.map_mulVec Complex.ofRealHom X z i).symm
+
+/-- Applying the complexifications of two real matrices in turn is applying the complexification
+of their product. -/
+theorem map_ofReal_mulVec_map_ofReal_mulVec [Fintype m] [Fintype n] (X : Matrix l m ℝ)
+    (Y : Matrix m n ℝ) (z : n → ℂ) :
+    X.map (↑) *ᵥ (Y.map (↑) *ᵥ z) = (X * Y).map ((↑) : ℝ → ℂ) *ᵥ z := by
+  rw [mulVec_mulVec, map_ofReal_mul]
 
 /-- A real matrix sends the real parts of a complex vector `z` to the real parts of its image
 `X z`, with `X` viewed as a complex matrix. -/

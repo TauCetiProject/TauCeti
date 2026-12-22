@@ -1,0 +1,327 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.ODE.CenterEquation.WeightedSpace
+import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.Deriv.Const
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Asymptotics
+
+/-!
+# Smooth sections of the weighted space of a degenerate end
+
+The weighted space `W_u` of a degenerate end (`TauCeti.DegenerateEndWeight.weightedSobolev`) is the
+completion of the compactly supported smooth sections in the norm
+
+`‖ξ‖_{W_u} = ‖σ^{1/2} ξ‖_{L^q} + ‖(σ^{1/2} ξ)'‖_{L^q} + ‖σ (P ξ)'‖_{L^q}`,
+
+realized as the closure of the embedded test functions in a sum of three copies of `L^q(ℝ, E)`.
+The tangent data that an affine chart around a reference germ has to absorb, such as translation
+variations and the differences between reference germs, are smooth sections that are not
+compactly supported. This file shows when such a section defines an element of `W_u`.
+
+* **Truncation.** Let `f` be smooth, with `σ^{1/2} f`, `(σ^{1/2} f)'` and `σ (P f)'` in `L^q`,
+  and with `(1 + |s|)⁻¹ σ P f` in `L^q`, for `q < ∞`. Then the triple of these three classes lies in
+  `W_u` (`TauCeti.DegenerateEndWeight.mem_weightedSobolev_of_ae_eq`,
+  `TauCeti.DegenerateEndWeight.exists_mem_weightedSobolev_ae_eq`). The approximating test functions
+  are the truncations `ρ_n f` by cutoffs `ρ_n` equal to one on `[-(n + 1), n + 1]` with
+  `|ρ_n'| ≤ C (1 + |s|)⁻¹`. Differentiating, `σ (P (ρ_n f))' = ρ_n σ (P f)' + ρ_n' σ P f`, so the
+  last condition is what makes the error term `ρ_n' σ P f` tend to zero; for `(σ^{1/2} f)'` the
+  error term `ρ_n' σ^{1/2} f` is already controlled by `σ^{1/2} f`.
+* **Sections of translation order at a degenerate tail.** For the tail weight and the longitudinal
+  projections of a trajectory whose velocity `v` satisfies the fold estimates `s⁻² = O(‖v‖)` and
+  `v' = O(s⁻³)` (`TauCeti.DegenerateEndWeight.ofVelocity`), every smooth section vanishing on a
+  left half-line with `f = O(s⁻²)` and `f' = O(s⁻³)` at `+∞` defines an element of `W_u`
+  (`TauCeti.DegenerateEndWeight.exists_mem_weightedSobolev_ofVelocity`). These are the decay
+  rates of the translation variation `u_s` of the trajectory, and of a change of origin of a
+  polynomial reference germ. Since `σ = O(s²)`, `σ^{1/2} = O(s)`, `(σ^{1/2})' = O(1)` and
+  `σ ‖P'‖ = O(s)`, all four functions of the truncation criterion are `O(s⁻¹)` at `+∞`.
+
+## Main results
+
+* `TauCeti.DegenerateEndWeight.mem_weightedSobolev_of_ae_eq`: a triple of classes of the weighted
+  components of a smooth section lies in `W_u`.
+* `TauCeti.DegenerateEndWeight.exists_mem_weightedSobolev_ae_eq`: the same, constructing the triple.
+* `TauCeti.DegenerateEndWeight.exists_mem_weightedSobolev_ofVelocity`: sections decaying like the
+  translation variation at a degenerate tail lie in `W_u`.
+
+## References
+
+* Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori,
+  I*, arXiv:math/0111313, §§5–6 (the weighted spaces at a degenerate end).
+-/
+
+public section
+
+noncomputable section
+
+open Filter Asymptotics MeasureTheory TopologicalSpace Distributions LineDeriv Set
+open scoped ENNReal ContDiff Topology
+
+namespace TauCeti
+
+/-! ### Truncation of smooth sections -/
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+namespace DegenerateEndWeight
+
+/-- The test functions on the line. -/
+local notation:max "𝓓ℝ" => 𝓓((⊤ : Opens ℝ), E)
+
+variable (w : DegenerateEndWeight E) (q : ℝ≥0∞) [Fact (1 ≤ q)]
+
+/-- **The weighted components of a truncation.** For a test function `φ = ρ f`, the three
+components `σ^{1/2} φ`, `(σ^{1/2} φ)'` and `σ (P φ)'` of its embedding into `W_u` are
+`ρ σ^{1/2} f`, `ρ (σ^{1/2} f)' + ρ' σ^{1/2} f` and `ρ σ (P f)' + ρ' σ P f`. -/
+private lemma coe_weightedSobolevEmbedding_smul {ρ : ℝ → ℝ} {f : ℝ → E} (hρ : Differentiable ℝ ρ)
+    (hf : ContDiff ℝ ∞ f) {φ : 𝓓ℝ} (hφ : ⇑φ = fun s ↦ ρ s • f s) :
+    ⇑(w.sqrtWeightSMul φ) = (fun s ↦ ρ s • (√(w.weight s) • f s)) ∧
+    ⇑(lineDerivOpCLM ℝ 𝓓ℝ (1 : ℝ) (w.sqrtWeightSMul φ)) = (fun s ↦
+      ρ s • deriv (fun s ↦ √(w.weight s) • f s) s + deriv ρ s • (√(w.weight s) • f s)) ∧
+    ⇑(w.weightSMul (lineDerivOpCLM ℝ 𝓓ℝ (1 : ℝ) (w.projApply φ))) = fun s ↦
+      ρ s • (w.weight s • deriv (fun s ↦ w.proj s (f s)) s) +
+        deriv ρ s • (w.weight s • w.proj s (f s)) := by
+  have hg : Differentiable ℝ fun s ↦ √(w.weight s) • f s :=
+    (w.contDiff_sqrt_weight.smul hf).differentiable (by simp)
+  have hPf : Differentiable ℝ fun s ↦ w.proj s (f s) :=
+    (w.contDiff_proj.clm_apply hf).differentiable (by simp)
+  have h₀ : ⇑(w.sqrtWeightSMul φ) = fun s ↦ ρ s • (√(w.weight s) • f s) := by
+    ext s
+    simp only [coe_sqrtWeightSMul, hφ, smul_comm (√(w.weight s)) (ρ s)]
+  refine ⟨h₀, ?_, ?_⟩
+  · ext s
+    rw [lineDerivOpCLM_apply, TestFunction.lineDerivOp_one_apply_eq_deriv, h₀]
+    exact ((hρ s).hasDerivAt.smul (hg s).hasDerivAt).deriv
+  · ext s
+    rw [weightSMul_apply, lineDerivOpCLM_apply, TestFunction.lineDerivOp_one_apply_eq_deriv,
+      coe_projApply]
+    have : (fun s ↦ w.proj s (φ s)) = fun s ↦ ρ s • w.proj s (f s) := by
+      ext s
+      simp only [hφ, map_smul]
+    rw [this, show deriv (fun s ↦ ρ s • w.proj s (f s)) s = _ from
+      ((hρ s).hasDerivAt.smul (hPf s).hasDerivAt).deriv]
+    simp only [smul_add, smul_comm (w.weight s) (ρ s), smul_comm (w.weight s) (deriv ρ s)]
+
+/-- **Smooth sections of `W_u`.** Let `f` be a smooth section, `q < ∞`, and let
+`x = (x₀, x₁, x₂)` be classes in `L^q` of the three weighted components `σ^{1/2} f`,
+`(σ^{1/2} f)'` and `σ (P f)'` of `f`. If moreover `(1 + |s|)⁻¹ σ P f` lies in `L^q`, then `x`
+lies in `W_u`: it is the limit of the embeddings of the truncations of `f`. -/
+theorem mem_weightedSobolev_of_ae_eq (hq : q ≠ ⊤) {f : ℝ → E} (hf : ContDiff ℝ ∞ f)
+    (hPf : MemLp (fun s ↦ (1 + |s|)⁻¹ • w.weight s • w.proj s (f s)) q volume)
+    {x : PiLp 1 (fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ))}
+    (h₀ : x 0 =ᵐ[volume] fun s ↦ √(w.weight s) • f s)
+    (h₁ : x 1 =ᵐ[volume] deriv fun s ↦ √(w.weight s) • f s)
+    (h₂ : x 2 =ᵐ[volume] fun s ↦ w.weight s • deriv (fun s ↦ w.proj s (f s)) s) :
+    x ∈ w.weightedSobolev q := by
+  obtain ⟨C, ρ, hρc, hρs, hρ, hρ', hlim⟩ := exists_expanding_cutoff_abs_deriv_le
+  -- the truncations `ρ n f` are test functions
+  let φ : ℕ → 𝓓ℝ := fun n ↦ ⟨fun s ↦ ρ n s • f s, (hρc n).smul hf, (hρs n).smul_right, by simp⟩
+  have hφ (n : ℕ) := w.coe_weightedSobolevEmbedding_smul ((hρc n).differentiable (by simp)) hf
+    (φ := φ n) rfl
+  -- each component of their embeddings tends to the corresponding component of `x`
+  have hg : MemLp (fun s ↦ √(w.weight s) • f s) q volume := (Lp.memLp (x 0)).ae_eq h₀
+  have hgk : MemLp (fun s ↦ (1 + |s|)⁻¹ • √(w.weight s) • f s) q volume :=
+    hg.of_le (((continuous_const.add continuous_abs).inv₀ fun s ↦
+      (show (0 : ℝ) < 1 + |s| by positivity).ne').aestronglyMeasurable.smul
+        hg.aestronglyMeasurable) (ae_of_all _ fun s ↦ by
+      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+      exact mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ (by
+        linarith [abs_nonneg s])))
+  have hρm (n : ℕ) := (hρc n).continuous.aestronglyMeasurable (μ := volume)
+  have hρ'm (n : ℕ) := ((hρc n).continuous_deriv (by simp)).aestronglyMeasurable (μ := volume)
+  have hto (F : ℕ → ℝ≥0∞) (hF : Tendsto F atTop (𝓝 0)) :
+      Tendsto (fun n ↦ (F n).toReal) atTop (𝓝 0) :=
+    (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hF
+  have key₀ := hto _ (tendsto_eLpNorm_smul_sub_of_ae_tendsto_one hq hg
+    (Eventually.of_forall fun n ↦ (hρc n).continuous.aestronglyMeasurable)
+    (Eventually.of_forall fun n ↦ ae_of_all _ fun s ↦ (Real.norm_eq_abs _).trans_le (hρ n s))
+    (ae_of_all _ fun s ↦ tendsto_const_nhds.congr' ((hlim s).mono fun n hn ↦ hn.1.symm)))
+  have key₁ := hto _ (tendsto_eLpNorm_cutoff_smul_add_sub hq hρm hρ'm hρ hρ' hlim
+    ((Lp.memLp (x 1)).ae_eq h₁) hgk)
+  have key₂ := hto _ (tendsto_eLpNorm_cutoff_smul_add_sub hq hρm hρ'm hρ hρ' hlim
+    ((Lp.memLp (x 2)).ae_eq h₂) hPf)
+  rw [mem_weightedSobolev_iff]
+  refine mem_closure_of_tendsto (b := (atTop : Filter ℕ))
+    (f := fun n ↦ w.weightedSobolevEmbedding q (φ n)) ?_
+    (Eventually.of_forall fun n ↦ mem_range_self _)
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  simp_rw [PiLp.norm_eq_of_L1, PiLp.sub_apply, Fin.sum_univ_three,
+    weightedSobolevEmbedding_apply_zero, weightedSobolevEmbedding_apply_one,
+    weightedSobolevEmbedding_apply_two]
+  refine ((key₀.add key₁).add key₂).congr' (Eventually.of_forall fun n ↦ ?_) |>.trans_eq
+    (by simp)
+  rw [TestFunction.norm_ambientToLp_sub_of_ae_eq (.of_eq (hφ n).1) h₀,
+    TestFunction.norm_ambientToLp_sub_of_ae_eq (.of_eq (hφ n).2.1) h₁,
+    TestFunction.norm_ambientToLp_sub_of_ae_eq (.of_eq (hφ n).2.2) h₂]
+
+/-- **Smooth sections of `W_u`, constructed.** Let `f` be a smooth section and `q < ∞`. If the
+weighted components `σ^{1/2} f`, `(σ^{1/2} f)'` and `σ (P f)'` of `f`, and `(1 + |s|)⁻¹ σ P f`, lie
+in `L^q`, then there is an element of `W_u` whose three components are the classes of the weighted
+components of `f`. -/
+theorem exists_mem_weightedSobolev_ae_eq (hq : q ≠ ⊤) {f : ℝ → E} (hf : ContDiff ℝ ∞ f)
+    (h₀ : MemLp (fun s ↦ √(w.weight s) • f s) q volume)
+    (h₁ : MemLp (deriv fun s ↦ √(w.weight s) • f s) q volume)
+    (h₂ : MemLp (fun s ↦ w.weight s • deriv (fun s ↦ w.proj s (f s)) s) q volume)
+    (hPf : MemLp (fun s ↦ (1 + |s|)⁻¹ • w.weight s • w.proj s (f s)) q volume) :
+    ∃ x ∈ w.weightedSobolev q, x 0 =ᵐ[volume] (fun s ↦ √(w.weight s) • f s) ∧
+      x 1 =ᵐ[volume] (deriv fun s ↦ √(w.weight s) • f s) ∧
+      x 2 =ᵐ[volume] fun s ↦ w.weight s • deriv (fun s ↦ w.proj s (f s)) s := by
+  set x : PiLp 1 (fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) :=
+    WithLp.toLp 1 ![h₀.toLp _, h₁.toLp _, h₂.toLp _]
+  have hx₀ : x 0 =ᵐ[volume] fun s ↦ √(w.weight s) • f s := h₀.coeFn_toLp
+  have hx₁ : x 1 =ᵐ[volume] deriv fun s ↦ √(w.weight s) • f s := h₁.coeFn_toLp
+  have hx₂ : x 2 =ᵐ[volume] fun s ↦ w.weight s • deriv (fun s ↦ w.proj s (f s)) s :=
+    h₂.coeFn_toLp
+  exact ⟨x, w.mem_weightedSobolev_of_ae_eq q hq hf hPf hx₀ hx₁ hx₂, hx₀, hx₁, hx₂⟩
+
+end DegenerateEndWeight
+
+/-! ### Sections of translation order at a degenerate tail -/
+
+section Decay
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {v f : ℝ → E} {c a : ℝ}
+
+/-- Under the fold estimate `s⁻² = O(‖v‖)`, `‖Π_L f‖ ≤ ‖f‖` and `σ = O(s²)` give
+`(1 + |s|)⁻¹ σ Π_L f = O(s⁻¹)` for `f = O(s⁻²)`. -/
+private lemma isBigO_inv_smul_tailWeight_smul_starProjection
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
+    (hfO : f =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹) :
+    (fun s ↦ (1 + |s|)⁻¹ • tailWeight v c a s • (ℝ ∙ v s).starProjection (f s)) =O[atTop]
+      fun s ↦ s⁻¹ := by
+  have hinv : (fun s : ℝ ↦ (1 + |s|)⁻¹) =O[atTop] fun s ↦ s⁻¹ :=
+    IsBigO.of_bound 1 ((eventually_gt_atTop 0).mono fun s hs ↦ by
+      rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+      exact inv_anti₀ hs (by linarith [le_abs_self s]))
+  have hPfO : (fun s ↦ (ℝ ∙ v s).starProjection (f s)) =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹ :=
+    (IsBigO.of_bound 1 (Eventually.of_forall fun s ↦ by
+      rw [one_mul]; exact (ℝ ∙ v s).norm_starProjection_apply_le _)).trans hfO
+  refine (hinv.smul ((isBigO_tailWeight hfold).smul hPfO)).trans_eventuallyEq
+    ((eventually_gt_atTop 0).mono fun s hs ↦ ?_)
+  simp only [smul_eq_mul]
+  rw [mul_inv_cancel₀ (pow_ne_zero 2 hs.ne'), mul_one]
+
+/-- Under the fold estimates, `(σ^{1/2} f)' = (σ^{1/2})' f + σ^{1/2} f' = O(s⁻¹)` for
+`f = O(s⁻²)` and `f' = O(s⁻³)`. -/
+private lemma isBigO_deriv_sqrt_tailWeight_smul (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0)
+    (hc : 0 < c) (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hf : Differentiable ℝ f)
+    (hfO : f =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹) (hf'O : deriv f =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    (deriv fun s ↦ √(tailWeight v c a s) • f s) =O[atTop] fun s ↦ s⁻¹ := by
+  have hρ : Differentiable ℝ fun s ↦ √(tailWeight v c a s) :=
+    ((contDiff_tailWeight hv fun s _ ↦ hne s).sqrt fun s ↦
+      (tailWeight_pos hc (fun s _ ↦ hne s) s).ne').differentiable (by simp)
+  have hderiv : (deriv fun s ↦ √(tailWeight v c a s) • f s) = fun s ↦
+      deriv (fun s ↦ √(tailWeight v c a s)) s • f s + √(tailWeight v c a s) • deriv f s := by
+    ext s
+    rw [show deriv (fun s ↦ √(tailWeight v c a s) • f s) s = _ from
+      ((hρ s).hasDerivAt.smul (hf s).hasDerivAt).deriv, add_comm]
+  rw [hderiv]
+  refine IsBigO.add (((isBigO_deriv_sqrt_tailWeight (Eventually.of_forall fun s ↦
+    (hv.differentiable (by simp) s).hasDerivAt) hfold hfold').smul hfO).trans ?_)
+    (((isBigO_sqrt_tailWeight hfold).smul hf'O).trans ?_)
+  · simpa only [pow_zero, one_mul, one_smul] using
+      isBigO_pow_mul_inv_pow_atTop (show 0 < 2 by norm_num)
+  · simpa only [pow_one, smul_eq_mul] using isBigO_pow_mul_inv_pow_atTop (show 1 < 3 by norm_num)
+
+/-- Under the fold estimates, `σ (Π_L f)' = (σ Π_L') f + σ Π_L f' = O(s⁻¹)` for `f = O(s⁻²)` and
+`f' = O(s⁻³)`, since `σ ‖Π_L'‖ = O(s)` and `σ = O(s²)`. -/
+private lemma isBigO_tailWeight_smul_deriv_starProjection (hv : ContDiff ℝ ∞ v)
+    (hne : ∀ s, v s ≠ 0) (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hf : Differentiable ℝ f)
+    (hfO : f =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹) (hf'O : deriv f =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    (fun s ↦ tailWeight v c a s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (f s)) s) =O[atTop]
+      fun s ↦ s⁻¹ := by
+  have hP' : (fun s ↦ tailWeight v c a s • starProjectionSpanSingletonFDeriv (v s) (deriv v s))
+      =O[atTop] fun s ↦ s :=
+    (isBigO_inv_norm_smul_starProjectionSpanSingletonFDeriv hfold hfold').congr'
+      (tailWeight_eventuallyEq_atTop.mono fun s hs ↦ by dsimp only; rw [hs]) EventuallyEq.rfl
+  have hPfO : (fun s ↦ (ℝ ∙ v s).starProjection (deriv f s)) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ :=
+    (IsBigO.of_bound 1 (Eventually.of_forall fun s ↦ by
+      rw [one_mul]; exact (ℝ ∙ v s).norm_starProjection_apply_le _)).trans hf'O
+  have hderiv : (fun s ↦
+      tailWeight v c a s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (f s)) s) = fun s ↦
+      (tailWeight v c a s • starProjectionSpanSingletonFDeriv (v s) (deriv v s)) (f s) +
+        tailWeight v c a s • (ℝ ∙ v s).starProjection (deriv f s) := by
+    ext s
+    rw [(((hv.differentiable (by simp) s).hasDerivAt).starProjection_span_singleton_apply
+      (hne s) (hf s).hasDerivAt).deriv, smul_add, smul_apply]
+  rw [hderiv]
+  refine IsBigO.add ((hP'.clm_apply hfO).trans ?_) (((isBigO_tailWeight hfold).smul hPfO).trans ?_)
+  · simpa only [pow_one] using isBigO_pow_mul_inv_pow_atTop (show 1 < 2 by norm_num)
+  · simpa only [smul_eq_mul] using isBigO_pow_mul_inv_pow_atTop (show 2 < 3 by norm_num)
+
+end Decay
+
+namespace DegenerateEndWeight
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {v : ℝ → E} {c a : ℝ}
+  (q : ℝ≥0∞) [Fact (1 ≤ q)]
+
+/-- **Sections of translation order at a degenerate tail lie in `W_u`.** Let the velocity `v` of
+a trajectory be smooth and never vanish, with the fold estimates `s⁻² = O(‖v s‖)` and
+`v' = O(s⁻³)` at `+∞`, and take its tail weight `σ` and longitudinal projections `Π_L`
+(`TauCeti.DegenerateEndWeight.ofVelocity`). Let `f` be a smooth section vanishing on `(-∞, b)`
+with `f = O(s⁻²)` and `f' = O(s⁻³)` at `+∞`, the decay of the translation variation `u_s`. Then,
+for `1 < q < ∞`, there is an element of `W_u` whose components are the classes of `σ^{1/2} f`,
+`(σ^{1/2} f)'` and `σ (Π_L f)'`. -/
+theorem exists_mem_weightedSobolev_ofVelocity (hq : 1 < q) (hq' : q ≠ ⊤) (hv : ContDiff ℝ ∞ v)
+    (hne : ∀ s, v s ≠ 0) (hc : 0 < c)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) {f : ℝ → E} (hf : ContDiff ℝ ∞ f)
+    {b : ℝ} (hfb : ∀ s < b, f s = 0) (hfO : f =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hf'O : deriv f =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    ∃ x ∈ (ofVelocity v c a hv hne hc).weightedSobolev q,
+      x 0 =ᵐ[volume] (fun s ↦ √(tailWeight v c a s) • f s) ∧
+      x 1 =ᵐ[volume] (deriv fun s ↦ √(tailWeight v c a s) • f s) ∧
+      x 2 =ᵐ[volume] fun s ↦
+        tailWeight v c a s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (f s)) s := by
+  have hσ : ContDiff ℝ ∞ (tailWeight v c a) := contDiff_tailWeight hv fun s _ ↦ hne s
+  have hPf : ContDiff ℝ ∞ fun s ↦ (ℝ ∙ v s).starProjection (f s) :=
+    (hv.starProjection_span_singleton hne).clm_apply hf
+  have hg : ContDiff ℝ ∞ fun s ↦ √(tailWeight v c a s) • f s :=
+    (hσ.sqrt fun s ↦ (tailWeight_pos hc (fun s _ ↦ hne s) s).ne').smul hf
+  have hfd : Differentiable ℝ f := hf.differentiable (by simp)
+  -- the four weighted components of `f` are continuous, vanish on `(-∞, b)` and are `O(s⁻¹)`
+  have h₀ : MemLp (fun s ↦ √(tailWeight v c a s) • f s) q volume :=
+    hg.continuous.continuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_inv (b := b)
+      (fun s hs ↦ by simp [hfb s hs])
+      (((isBigO_sqrt_tailWeight hfold).smul hfO).trans (by
+        simpa only [pow_one, smul_eq_mul] using
+          isBigO_pow_mul_inv_pow_atTop (show 1 < 2 by norm_num)))
+      hq hq'
+  have h₁ : MemLp (deriv fun s ↦ √(tailWeight v c a s) • f s) q volume :=
+    (hg.continuous_deriv (by simp)).continuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_inv (b := b)
+      (fun s hs ↦ deriv_eq_zero_of_forall_lt_eq (c := 0) (fun r hr ↦ by simp [hfb r hr]) hs)
+      (isBigO_deriv_sqrt_tailWeight_smul hv hne hc hfold hfold' hfd hfO hf'O) hq hq'
+  have h₂ : MemLp (fun s ↦
+      tailWeight v c a s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (f s)) s) q volume :=
+    ContinuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_inv (b := b) (f := fun s ↦
+        tailWeight v c a s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (f s)) s)
+      (hσ.continuous.smul (hPf.continuous_deriv (by simp))).continuousOn (fun s hs ↦ by
+        rw [deriv_eq_zero_of_forall_lt_eq (c := 0) (fun r hr ↦ by simp [hfb r hr]) hs, smul_zero])
+      (isBigO_tailWeight_smul_deriv_starProjection hv hne hfold hfold' hfd hfO hf'O) hq hq'
+  have h₃ : MemLp (fun s ↦ (1 + |s|)⁻¹ • tailWeight v c a s • (ℝ ∙ v s).starProjection (f s)) q
+      volume :=
+    ContinuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_inv (b := b)
+      (f := fun s ↦ (1 + |s|)⁻¹ • tailWeight v c a s • (ℝ ∙ v s).starProjection (f s))
+      (((by fun_prop : Continuous fun s : ℝ ↦ 1 + |s|).inv₀
+      fun s ↦ (show (0 : ℝ) < 1 + |s| by positivity).ne').smul
+        (hσ.continuous.smul hPf.continuous)).continuousOn (fun s hs ↦ by simp [hfb s hs])
+      (isBigO_inv_smul_tailWeight_smul_starProjection hfold hfO) hq hq'
+  obtain ⟨x, hx, hx₀, hx₁, hx₂⟩ := (ofVelocity v c a hv hne hc).exists_mem_weightedSobolev_ae_eq q
+    hq' hf (by simpa only [ofVelocity_weight] using h₀) (by simpa only [ofVelocity_weight] using h₁)
+    (by simpa only [ofVelocity_weight, ofVelocity_proj] using h₂)
+    (by simpa only [ofVelocity_weight, ofVelocity_proj] using h₃)
+  simp only [ofVelocity_weight, ofVelocity_proj] at hx₀ hx₁ hx₂
+  exact ⟨x, hx, hx₀, hx₁, hx₂⟩
+
+end DegenerateEndWeight
+
+end TauCeti

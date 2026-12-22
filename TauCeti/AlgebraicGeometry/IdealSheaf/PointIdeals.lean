@@ -21,7 +21,9 @@ For a scheme `X` over `Spec R`, assign an ideal of `A` to each morphism `Spec A 
 `Spec R`. If these ideals commute with extension along `R`-algebra homomorphisms, they glue to
 an ideal sheaf on `X`. Its pullback along any affine-valued point is the ideal sheaf generated
 by the assigned ideal. Consequently that point factors through the associated closed subscheme
-exactly when its ideal vanishes.
+exactly when its ideal vanishes, and the affine-valued points of the closed subscheme are the
+affine-valued points of `X` whose ideal vanishes
+(`AlgebraicGeometry.Scheme.Hom.idealSheafOfAffinePointsSubschemeHomEquiv`).
 
 If the point ideals are finitely generated, the closed inclusion is of finite presentation,
 by the affine-local criterion for closed immersions (Stacks Project, Tag 01TV).
@@ -141,5 +143,49 @@ theorem idealSheafOfAffinePoints_le_ker_iff {A : Type u} [CommRing A] [Algebra R
         rw [comap_idealSheafOfAffinePoints, ofIdealTop_eq_bot_iff]
       _ ↔ I g = ⊥ := Ideal.map_eq_bot_iff_of_injective
         (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of A)).inv).1
+
+/-- **Affine points of the closed subscheme cut out by point ideals.** A morphism from `Spec A`
+over `Spec R` to the closed subscheme of `π.idealSheafOfAffinePoints I hI` is the same as an
+affine-valued point `g` of `X` over `Spec R` whose ideal `I g` vanishes: compose with the closed
+immersion, and conversely lift along it. -/
+noncomputable def idealSheafOfAffinePointsSubschemeHomEquiv {A : Type u} [CommRing A]
+    [Algebra R A] :
+    (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+        Over.mk ((π.idealSheafOfAffinePoints I hI).subschemeι ≫ π)) ≃
+      {g : {g : Spec (.of A) ⟶ X // g ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))} //
+        I g = ⊥} where
+  toFun g := ⟨⟨g.left ≫ (π.idealSheafOfAffinePoints I hI).subschemeι,
+    (Category.assoc _ _ _).trans (Over.w g)⟩, by
+      rw [← π.idealSheafOfAffinePoints_le_ker_iff I hI]
+      exact (ker_subschemeι _).symm.trans_le (Scheme.Hom.le_ker_comp _ _)⟩
+  invFun g := Over.homMk (IsClosedImmersion.lift (π.idealSheafOfAffinePoints I hI).subschemeι
+    g.val.val ((ker_subschemeι _).trans_le
+      ((π.idealSheafOfAffinePoints_le_ker_iff I hI g.val).2 g.property)))
+    ((IsClosedImmersion.lift_fac_assoc _ _ _ _).trans g.val.property)
+  left_inv g := Over.OverMorphism.ext <|
+    (cancel_mono (π.idealSheafOfAffinePoints I hI).subschemeι).1 (IsClosedImmersion.lift_fac _ _ _)
+  right_inv g := Subtype.ext <| Subtype.ext <| IsClosedImmersion.lift_fac _ _ _
+
+/-- The affine point of `X` attached to an affine point of the closed subscheme is its composite
+with the closed immersion. -/
+@[simp]
+theorem coe_coe_idealSheafOfAffinePointsSubschemeHomEquiv_apply {A : Type u} [CommRing A]
+    [Algebra R A]
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+      Over.mk ((π.idealSheafOfAffinePoints I hI).subschemeι ≫ π)) :
+    (π.idealSheafOfAffinePointsSubschemeHomEquiv I hI g).val.val =
+      g.left ≫ (π.idealSheafOfAffinePoints I hI).subschemeι :=
+  (rfl)
+
+/-- The lift of an affine point of `X` with vanishing ideal, followed by the closed immersion, is
+that point. -/
+@[reassoc (attr := simp)]
+theorem idealSheafOfAffinePointsSubschemeHomEquiv_symm_apply_left_comp {A : Type u}
+    [CommRing A] [Algebra R A]
+    (g : {g : {g : Spec (.of A) ⟶ X // g ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))} //
+      I g = ⊥}) :
+    ((π.idealSheafOfAffinePointsSubschemeHomEquiv I hI).symm g).left ≫
+        (π.idealSheafOfAffinePoints I hI).subschemeι = g.val.val :=
+  IsClosedImmersion.lift_fac _ _ _
 
 end AlgebraicGeometry.Scheme.Hom

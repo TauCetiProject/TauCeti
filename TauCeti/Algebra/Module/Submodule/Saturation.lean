@@ -189,9 +189,24 @@ theorem saturation_induction {P : Submodule R X} {s : Set R} {motive : X → Pro
 
 end CommSemiring
 
+section Quotient
+
+variable {R X : Type*} [CommSemiring R] [AddCommGroup X] [Module R X]
+
+/-- Saturation commutes with a quotient by a submodule contained in the given submodule. -/
+theorem saturation_map_of_surjective {Y : Type*} [AddCommGroup Y] [Module R Y]
+    {f : X →ₗ[R] Y} (hf : Function.Surjective f) {P : Submodule R X} (hk : LinearMap.ker f ≤ P)
+    (T : Submonoid R) : saturation T (P.map f) = (saturation T P).map f := by
+  calc
+    _ = ((saturation T (P.map f)).comap f).map f := (map_comap_eq_of_surjective hf _).symm
+    _ = _ := by rw [comap_saturation, comap_map_eq_self hk]
+
+end Quotient
+
 section CommRing
 
 variable {R X : Type*} [CommRing R] [AddCommGroup X] [Module R X]
+
 
 /-- Over a commutative ring, `saturation M P` is the preimage of the `M`-torsion submodule of
 `X ⧸ P` under the quotient map. -/

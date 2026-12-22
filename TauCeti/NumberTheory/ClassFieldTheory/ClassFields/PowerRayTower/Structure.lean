@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PowerRayTower.Filtration
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Free
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Split
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
 
 /-!
@@ -23,6 +24,12 @@ then topologically isomorphic to `ℤ_p ^ [K : ℚ]`
 imaginary quadratic field `K` this says that the torsion-free quotient of the CM ray group is
 `ℤ_p²`, for every prime `p`, `p = 2` and `p = 3` included
 (`nonempty_continuousMulEquiv_quotient_torsion_rayTowerField_of_isTotallyComplex`).
+The quotient map `G → G ⧸ Δ ≅ ℤ_p ^ [K : ℚ]` has a continuous homomorphic section
+(`ContinuousMonoidHom.exists_continuousMonoidHom_comp_eq_id_pi_padicInt`), so `Δ` has a
+complement and `G ≃ₜ* Δ × ℤ_p ^ [K : ℚ]`
+(`TauCeti.ClassFieldTheory.exists_continuousMulEquiv_torsion_prod_rayTowerField`); for an
+imaginary quadratic field, `G ≃ₜ* Δ × (ℤ_p × ℤ_p)`
+(`exists_continuousMulEquiv_torsion_prod_rayTowerField_of_isTotallyComplex`).
 
 The subgroup `Uₘ` is open, and its quotients `Uₘ ⧸ Uₙ` have exponent dividing `p ^ (n - m)`
 (`TauCeti.ClassFieldTheory.pow_pow_mem_ker_restrictNormalHom_rayTowerField`), so `Uₘ` is pro-`p`
@@ -53,6 +60,12 @@ scoped instances of `IsMulCommutative` put on the abelian Galois group `G`.
   has finitely many units, `Gal(K(p^∞ 𝔣)/K) ⧸ Δ ≃ₜ* ℤ_p ^ [K : ℚ]`.
 * `nonempty_continuousMulEquiv_quotient_torsion_rayTowerField_of_isTotallyComplex`: for `K`
   imaginary quadratic, `Gal(K(p^∞ 𝔣)/K) ⧸ Δ ≃ₜ* ℤ_p²`.
+* `TauCeti.ClassFieldTheory.exists_continuousMulEquiv_torsion_prod_rayTowerField`: if `𝓞 K` has
+  finitely many units, `Gal(K(p^∞ 𝔣)/K) ≃ₜ* Δ × ℤ_p ^ [K : ℚ]`, by an isomorphism that is the
+  inclusion on `Δ`.
+* `exists_continuousMulEquiv_torsion_prod_rayTowerField_of_isTotallyComplex`: for `K` imaginary
+  quadratic, `Gal(K(p^∞ 𝔣)/K) ≃ₜ* Δ × (ℤ_p × ℤ_p)`, by an isomorphism that is the inclusion on
+  `Δ`.
 
 ## References
 
@@ -199,6 +212,39 @@ theorem nonempty_continuousMulEquiv_quotient_torsion_rayTowerField_of_isTotallyC
   have := TauCeti.NumberField.Units.finite_units_of_isTotallyComplex hK
   rw [← hK]
   exact nonempty_continuousMulEquiv_quotient_torsion_rayTowerField
+
+/-- **The torsion of `Gal(K(p^∞ 𝔣)/K)` has a complement `ℤ_p ^ [K : ℚ]`**, when `𝓞 K` has finitely
+many units and `p` is prime: `Gal(K(p^∞ 𝔣)/K)` is topologically isomorphic to `Δ × ℤ_p ^ [K : ℚ]`,
+for its torsion subgroup `Δ`, by an isomorphism that is the inclusion on `Δ`. -/
+theorem exists_continuousMulEquiv_torsion_prod_rayTowerField [Finite (𝓞 K)ˣ] :
+    ∃ g : Gal(rayTowerField p 𝔣/K) ≃ₜ*
+        CommGroup.torsion Gal(rayTowerField p 𝔣/K) ×
+          Multiplicative (Fin (Module.finrank ℚ K) → ℤ_[p]),
+      ∀ δ : CommGroup.torsion Gal(rayTowerField p 𝔣/K), g δ = (δ, 1) := by
+  obtain ⟨e⟩ := nonempty_continuousMulEquiv_quotient_torsion_rayTowerField (p := p) (𝔣 := 𝔣)
+  obtain ⟨g, hg, -⟩ := e.exists_continuousMulEquiv_prod_pi_padicInt_of_quotient
+  exact ⟨g, hg⟩
+
+/-- **The CM ray group is `Δ × ℤ_p²`.** For an imaginary quadratic field `K`, a prime `p`
+(`p = 2` and `p = 3` included) and a modulus `𝔣`, `Gal(K(p^∞ 𝔣)/K)` is topologically isomorphic
+to `Δ × (ℤ_p × ℤ_p)`, for its finite torsion subgroup `Δ`, by an isomorphism that is the
+inclusion on `Δ`. The preimage of `ℤ_p × ℤ_p` is a chosen complement `Γ ≅ ℤ_p²` of `Δ`. -/
+theorem exists_continuousMulEquiv_torsion_prod_rayTowerField_of_isTotallyComplex
+    [IsTotallyComplex K] (hK : Module.finrank ℚ K = 2) :
+    ∃ g : Gal(rayTowerField p 𝔣/K) ≃ₜ* CommGroup.torsion Gal(rayTowerField p 𝔣/K) ×
+        (Multiplicative ℤ_[p] × Multiplicative ℤ_[p]),
+      ∀ δ : CommGroup.torsion Gal(rayTowerField p 𝔣/K), g δ = (δ, 1) := by
+  have := TauCeti.NumberField.Units.finite_units_of_isTotallyComplex hK
+  have h := exists_continuousMulEquiv_torsion_prod_rayTowerField (p := p) (𝔣 := 𝔣)
+  rw [hK] at h
+  obtain ⟨g, hg⟩ := h
+  -- Identify `ℤ_p ^ Fin 2` with `ℤ_p × ℤ_p`.
+  let t : Multiplicative (Fin 2 → ℤ_[p]) ≃ₜ*
+      Multiplicative ℤ_[p] × Multiplicative ℤ_[p] :=
+    (ContinuousLinearEquiv.finTwoArrow ℤ_[p] ℤ_[p] |>.toContinuousAddEquiv.toMultiplicative.trans
+      (ContinuousMulEquiv.prodMultiplicative ℤ_[p] ℤ_[p]))
+  refine ⟨g.trans ((ContinuousMulEquiv.refl _).prodCongr t), fun δ ↦ ?_⟩
+  simp [hg]
 
 end PadicInt
 

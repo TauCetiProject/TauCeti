@@ -64,7 +64,8 @@ The case `α = 1` (DLMF 2.6.46), where logarithms appear, is not treated here.
   Cauchy's formula rests on the Fubini step `TauCeti.integral_Ioi_integral_Ioi_pow_smul` of
   `TauCeti.MeasureTheory.Integral.Prod`, and the repeated integrals of `f_n` converge by
   `TauCeti.integrableOn_Ioi_sub_pow_smul` of `TauCeti.MeasureTheory.Integral.Asymptotics`.
-* `TauCeti.fractionalIntegral_one`: `I^1 g(x) = ∫₀^x g(t) dt`.
+* `TauCeti.fractionalIntegral_one`: `I^1 g(x) = ∫₀^x g(t) dt`; `TauCeti.fractionalIntegral_zero`:
+  `I^0 g = 0`, through Mathlib's `Γ(0)⁻¹ = 0`.
 * `TauCeti.fractionalIntegral_rpow`: the Beta integral
   `I^μ(t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)`.
 
@@ -473,6 +474,12 @@ theorem fractionalIntegral_smul_const [CompleteSpace E] (μ : ℝ) (g : ℝ → 
 @[simp]
 theorem fractionalIntegral_one (g : ℝ → E) (x : ℝ) :
     fractionalIntegral 1 g x = ∫ t in (0 : ℝ)..x, g t := by
+  simp [fractionalIntegral_def]
+
+/-- The fractional integral of order `0` vanishes identically, because Mathlib's Gamma function
+has `Γ(0) = 0` and so `Γ(0)⁻¹ = 0`. -/
+@[simp]
+theorem fractionalIntegral_zero (g : ℝ → E) (x : ℝ) : fractionalIntegral 0 g x = 0 := by
   simp [fractionalIntegral_def]
 
 /-- The fractional integral of a power is a Beta integral:

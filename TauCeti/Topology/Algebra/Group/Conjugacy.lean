@@ -73,6 +73,15 @@ theorem continuous_conjugacyOrbitMap [ContinuousMul G] [ContinuousInv G]
   simp only [Function.comp_def, Quotient.mk', conjugacyOrbitMap_mk]
   fun_prop
 
+/-- A continuous family of conjugations acts continuously on each element of a normal subgroup. -/
+theorem continuous_conjNormal_comp {E X : Type*} [Group E] [TopologicalSpace E]
+    [IsTopologicalGroup E] [TopologicalSpace X] (K : Subgroup E) [K.Normal]
+    (f : X → E) (hf : Continuous f) (k : K) :
+    Continuous fun x ↦ (MulAut.conjNormal : E →* MulAut K) (f x) k := by
+  apply continuous_induced_rng.2
+  simpa only [Function.comp_def, MulAut.conjNormal_apply] using
+    (IsTopologicalGroup.continuous_conj' (k : E)).comp hf
+
 variable [SeparatelyContinuousMul G]
 
 /-- Conjugation by an element of the normalizer of `H` is continuous on `H`. -/

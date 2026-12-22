@@ -34,6 +34,8 @@ B-splines are defined by the Cox–de Boor recurrence with the convention `x / 0
 
 * `TauCeti.monotone_insertKnot`: inserting `u ∈ [t l, t (l + 1)]` keeps a knot sequence
   nondecreasing.
+* `TauCeti.insertKnot_le`, `TauCeti.le_insertKnot_add_one`: the refined knots interlace the
+  coarse ones, `t' i ≤ t i ≤ t' (i + 1)`.
 * `TauCeti.boehmWeight_mem_Icc`: for `u ∈ [t l, t (l + 1)]`, the weights lie in `[0, 1]`.
 * `TauCeti.bSpline_eq_boehm`: Boehm's knot insertion formula.
 * `TauCeti.sum_mul_bSpline_eq_sum_insertKnot`: the coefficients of a spline after knot
@@ -96,6 +98,26 @@ theorem monotone_insertKnot {t : ℕ → ℝ} (ht : Monotone t) {l : ℕ} {u : �
       exact hu.2
     · rw [insertKnot_add_one_of_lt t u hm]
       exact ht (Nat.le_succ m)
+
+/-- For `u ≤ t (l + 1)` and nondecreasing `t`, each knot of `insertKnot t l u` is at most the knot
+of `t` with the same index. -/
+theorem insertKnot_le {t : ℕ → ℝ} (ht : Monotone t) {l : ℕ} {u : ℝ} (hu : u ≤ t (l + 1))
+    (i : ℕ) : insertKnot t l u i ≤ t i := by
+  rw [insertKnot_def]
+  split_ifs with h₁ h₂
+  · exact le_rfl
+  · exact h₂ ▸ hu
+  · exact ht (Nat.sub_le i 1)
+
+/-- For `t l ≤ u` and nondecreasing `t`, each knot of `t` is at most the next knot of
+`insertKnot t l u`. Together with `TauCeti.insertKnot_le`, the two sequences interlace. -/
+theorem le_insertKnot_add_one {t : ℕ → ℝ} (ht : Monotone t) {l : ℕ} {u : ℝ} (hu : t l ≤ u)
+    (i : ℕ) : t i ≤ insertKnot t l u (i + 1) := by
+  rw [insertKnot_def]
+  split_ifs with h₁ h₂
+  · exact ht (Nat.le_succ i)
+  · rwa [show i = l by omega]
+  · simp
 
 /-- Boehm's weight of the B-spline `j` of degree `k` for inserting `u ∈ [t l, t (l + 1))`:
 `1` for `j + k ≤ l`, `0` for `j > l`, and `(u - t j) / (t (j + k) - t j)` in between. -/
