@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantumInteger.Binomial
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.RingTheory.LocalRing.LeadingZPow
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.RingHom
 
 /-!
 # Leading terms of quantum integers over a local ring
@@ -50,25 +51,24 @@ variable {O K : Type*} [CommRing O] [IsLocalRing O] [Field K] [Algebra O K] {t :
 
 /-- An element of `𝔪` with nonzero image in `K` gives a generic quantum parameter of `K`. -/
 theorem isGenericQuantumParameter_algebraMap_of_mem_maximalIdeal (ht : algebraMap O K t ≠ 0)
-    (htm : t ∈ maximalIdeal O) : IsGenericQuantumParameter (algebraMap O K t) := by
-  refine isGenericQuantumParameter_iff.mpr ⟨ht, fun n hn h => ?_⟩
-  have h1 : IsUnit (1 - t ^ n) := isUnit_one_sub_self_of_mem_nonunits _
-    ((mem_maximalIdeal _).mp (Ideal.pow_mem_of_mem _ htm n hn))
-  exact (h1.map (algebraMap O K)).ne_zero (by rw [map_sub, map_one, map_pow, h, sub_self])
+    (htm : t ∈ maximalIdeal O) : IsGenericQuantumParameter (algebraMap O K t) :=
+  isGenericQuantumParameter_iff.mpr ⟨ht, fun n hn h =>
+    (algebraMap O K).map_ne_one_of_mem_maximalIdeal (Ideal.pow_mem_of_mem _ htm n hn)
+      (by rw [map_pow, h])⟩
 
-/-- `[n choose k]_t` has leading term `t ^ (-k(n-k))` for `k ≤ n`. -/
+/-- For `t ∈ 𝔪`, `[n choose k]_t` has leading term `t ^ (-k(n-k))` for `k ≤ n`. -/
 theorem hasLeadingZPow_quantumBinomial (htm : t ∈ maximalIdeal O) {n k : ℕ} (hk : k ≤ n) :
     HasLeadingZPow t (-(k * (n - k) : ℤ)) (quantumBinomial (algebraMap O K t) n k) := by
   induction n generalizing k with
   | zero =>
     obtain rfl : k = 0 := by omega
-    simpa using HasLeadingZPow.one t
+    simp
   | succ n ih =>
     rcases k with _ | k
-    · simpa using HasLeadingZPow.one t
+    · simp
     rcases hk.eq_or_lt with h | h
     · obtain rfl : k = n := by omega
-      simpa using HasLeadingZPow.one t
+      simp
     have hkn : k + 1 ≤ n := by omega
     rw [quantumBinomial_succ_succ']
     rcases eq_or_ne (algebraMap O K t) 0 with ht | ht
@@ -91,7 +91,7 @@ section Quantum
 variable (ht : algebraMap O K t ≠ 0) (htm : t ∈ maximalIdeal O)
 include ht htm
 
-/-- `[n + 1]_t` has leading term `t ^ (-n)`. -/
+/-- For `t ∈ 𝔪` with nonzero image in `K`, `[n + 1]_t` has leading term `t ^ (-n)`. -/
 theorem hasLeadingZPow_quantumInteger (n : ℕ) :
     HasLeadingZPow t (-n : ℤ) (quantumInteger (algebraMap O K t) (n + 1)) := by
   have h := hasLeadingZPow_quantumBinomial (K := K) htm (n := n + 1) (k := 1) (by omega)
@@ -99,11 +99,11 @@ theorem hasLeadingZPow_quantumInteger (n : ℕ) :
     (isGenericQuantumParameter_algebraMap_of_mem_maximalIdeal ht htm).sub_inv_ne_zero] at h
   simpa using h
 
-/-- `[n]_t!` has leading term `t ^ (-n(n-1)/2)`. -/
+/-- For `t ∈ 𝔪` with nonzero image in `K`, `[n]_t!` has leading term `t ^ (-n(n-1)/2)`. -/
 theorem hasLeadingZPow_quantumFactorial (n : ℕ) :
     HasLeadingZPow t (-(n.choose 2 : ℤ)) (quantumFactorial (algebraMap O K t) n) := by
   induction n with
-  | zero => simpa using HasLeadingZPow.one t
+  | zero => simp
   | succ n ih =>
     rw [quantumFactorial_succ, Nat.choose_succ_succ' n 1, Nat.choose_one_right]
     convert ih.mul ht (hasLeadingZPow_quantumInteger ht htm n) using 1

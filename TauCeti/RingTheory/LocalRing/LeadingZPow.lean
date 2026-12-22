@@ -7,16 +7,18 @@ module
 
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.RingHom
 
 /-!
 # Leading terms over a local ring
 
 Let `O` be a local ring with maximal ideal `𝔪`, let `K` be a field that is an `O`-algebra, and let
 `t ∈ O`. An element `x` of `K` has *leading term* `t ^ d`, for an integer `d`, if `x = t ^ d * u`
-with `u` the image of an element of the group `1 + 𝔪` of principal units. Leading terms multiply,
-and `x⁻¹` has leading term `t ^ (-d)`. The elements with leading term `t ^ 0` are the images of the
-elements of `1 + 𝔪`. If `t ∈ 𝔪` has nonzero image in `K`, an element with leading term `t ^ d` comes
-from `O` if and only if `d ≥ 0`, and from `𝔪` if and only if `d > 0`.
+with `u` the image of an element of the group `1 + 𝔪` of principal units. Then `x⁻¹` has leading
+term `t ^ (-d)`, and when `t` has nonzero image in `K`, leading terms multiply. The elements with
+leading term `t ^ 0` are the images of the elements of `1 + 𝔪`. If `t ∈ 𝔪` has nonzero image in `K`,
+an element with leading term `t ^ d` comes from `O` if and only if `d ≥ 0`, and from `𝔪` if and only
+if `d > 0`.
 
 ## Main definitions
 
@@ -26,8 +28,9 @@ from `O` if and only if `d ≥ 0`, and from `𝔪` if and only if `d > 0`.
 
 * `TauCeti.HasLeadingZPow.mul`, `TauCeti.HasLeadingZPow.inv`, `TauCeti.HasLeadingZPow.zpow`,
   `TauCeti.HasLeadingZPow.prod`: products, inverses and powers.
-* `TauCeti.HasLeadingZPow.add_of_lt`: adding a term with a larger exponent.
-* `TauCeti.HasLeadingZPow.unique`: the exponent is unique.
+* `TauCeti.HasLeadingZPow.add_of_lt`: for `t ∈ 𝔪` with nonzero image in `K`, adding a term with a
+  larger exponent.
+* `TauCeti.HasLeadingZPow.unique`: for such `t`, the exponent is unique.
 * `TauCeti.HasLeadingZPow.exists_algebraMap_eq_iff`,
   `TauCeti.HasLeadingZPow.exists_mem_maximalIdeal_iff`, `TauCeti.hasLeadingZPow_zero_iff`: the
   elements that come from `O`, from `𝔪` and from `1 + 𝔪`.
@@ -67,14 +70,16 @@ theorem hasLeadingZPow_zero_iff :
 namespace HasLeadingZPow
 
 /-- `t ^ d` has leading term `t ^ d`. -/
+@[simp]
 theorem self (t : O) (d : ℤ) : HasLeadingZPow t d (algebraMap O K t ^ d) :=
   ⟨1, one_mem _, by simp⟩
 
 /-- `1` has leading term `t ^ 0`. -/
+@[simp]
 theorem one (t : O) : HasLeadingZPow t 0 (1 : K) := by
   simpa using self (K := K) t 0
 
-/-- Leading terms multiply. -/
+/-- Leading terms multiply when `t` has nonzero image in `K`. -/
 theorem mul (ht : algebraMap O K t ≠ 0) (hx : HasLeadingZPow t d x) (hy : HasLeadingZPow t e y) :
     HasLeadingZPow t (d + e) (x * y) := by
   obtain ⟨u, hu, rfl⟩ := hx
@@ -86,8 +91,8 @@ theorem inv (hx : HasLeadingZPow t d x) : HasLeadingZPow t (-d) x⁻¹ := by
   obtain ⟨u, hu, rfl⟩ := hx
   exact ⟨u⁻¹, inv_mem hu, by rw [mul_inv, zpow_neg, ← map_units_inv]⟩
 
-/-- The quotient of elements with leading terms `t ^ d` and `t ^ e` has leading term
-`t ^ (d - e)`. -/
+/-- When `t` has nonzero image in `K`, the quotient of elements with leading terms `t ^ d` and
+`t ^ e` has leading term `t ^ (d - e)`. -/
 theorem div (ht : algebraMap O K t ≠ 0) (hx : HasLeadingZPow t d x) (hy : HasLeadingZPow t e y) :
     HasLeadingZPow t (d - e) (x / y) := by
   rw [div_eq_mul_inv, sub_eq_add_neg]
@@ -106,19 +111,19 @@ theorem zpow (hx : HasLeadingZPow t d x) (n : ℤ) : HasLeadingZPow t (n * d) (x
   · simpa using hx.pow n
   · simpa using (hx.pow n).inv
 
-/-- Leading terms multiply in finite products. -/
+/-- Leading terms multiply in finite products when `t` has nonzero image in `K`. -/
 theorem prod (ht : algebraMap O K t ≠ 0) {κ : Type*} (s : Finset κ) {d : κ → ℤ} {x : κ → K}
     (h : ∀ j ∈ s, HasLeadingZPow t (d j) (x j)) :
     HasLeadingZPow t (∑ j ∈ s, d j) (∏ j ∈ s, x j) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using one t
+  | empty => simp
   | insert j s hj ih =>
     rw [Finset.sum_insert hj, Finset.prod_insert hj]
     exact (h j (Finset.mem_insert_self j s)).mul ht
       (ih fun k hk => h k (Finset.mem_insert_of_mem hk))
 
-/-- An element with a leading term is nonzero. -/
+/-- If `t` has nonzero image in `K`, an element with a leading term is nonzero. -/
 theorem ne_zero (ht : algebraMap O K t ≠ 0) (hx : HasLeadingZPow t d x) : x ≠ 0 := by
   obtain ⟨u, -, rfl⟩ := hx
   exact mul_ne_zero (zpow_ne_zero d ht) (u.isUnit.map (algebraMap O K)).ne_zero
@@ -132,12 +137,6 @@ theorem exists_mem_maximalIdeal (htm : t ∈ maximalIdeal O) (hd : 0 < d)
   exact ⟨t ^ d * u, Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ htm d (by exact_mod_cast hd)),
     by simp⟩
 
-/-- The image in `K` of an element of `𝔪` is not `1`. -/
-private theorem algebraMap_ne_one {a : O} (ha : a ∈ maximalIdeal O) : algebraMap O K a ≠ 1 := by
-  intro h
-  have hu := isUnit_one_sub_self_of_mem_nonunits a ((mem_maximalIdeal a).mp ha)
-  exact (hu.map (algebraMap O K)).ne_zero (by rw [map_sub, map_one, h, sub_self])
-
 /-- Let `t ∈ 𝔪` have nonzero image in `K`. An element with leading term `t ^ d` is the image of an
 element of `O` if and only if `d ≥ 0`. -/
 theorem exists_algebraMap_eq_iff (ht : algebraMap O K t ≠ 0) (htm : t ∈ maximalIdeal O)
@@ -145,7 +144,7 @@ theorem exists_algebraMap_eq_iff (ht : algebraMap O K t ≠ 0) (htm : t ∈ maxi
   refine ⟨fun ⟨a, ha⟩ => ?_, fun hd => ?_⟩
   · by_contra! hd
     obtain ⟨c, hc, hcx⟩ := hx.inv.exists_mem_maximalIdeal htm (neg_pos.mpr hd)
-    exact algebraMap_ne_one (K := K) (Ideal.mul_mem_left _ a hc)
+    exact (algebraMap O K).map_ne_one_of_mem_maximalIdeal (Ideal.mul_mem_left _ a hc)
       (by rw [map_mul, ha, hcx, mul_inv_cancel₀ (hx.ne_zero ht)])
   · obtain ⟨u, -, rfl⟩ := hx
     lift d to ℕ using hd
@@ -159,7 +158,7 @@ theorem exists_mem_maximalIdeal_iff (ht : algebraMap O K t ≠ 0) (htm : t ∈ m
   refine ⟨fun ⟨a, ham, ha⟩ => ?_, fun hd => hx.exists_mem_maximalIdeal htm hd⟩
   by_contra! hd
   obtain ⟨c, hcx⟩ := (hx.inv.exists_algebraMap_eq_iff ht htm).mpr (neg_nonneg.mpr hd)
-  exact algebraMap_ne_one (K := K) (Ideal.mul_mem_right c _ ham)
+  exact (algebraMap O K).map_ne_one_of_mem_maximalIdeal (Ideal.mul_mem_right c _ ham)
     (by rw [map_mul, ha, hcx, mul_inv_cancel₀ (hx.ne_zero ht)])
 
 /-- For `t ∈ 𝔪` with nonzero image in `K`, the exponent of a leading term is unique. -/
@@ -170,9 +169,11 @@ theorem unique (ht : algebraMap O K t ≠ 0) (htm : t ∈ maximalIdeal O)
     · exact h
     · exact (this he hd h).symm
   obtain ⟨a, ha, hax⟩ := (hd.div ht he).exists_mem_maximalIdeal htm (sub_pos.mpr hde)
-  exact absurd (hax.trans (div_self (hd.ne_zero ht))) (algebraMap_ne_one ha)
+  exact absurd (hax.trans (div_self (hd.ne_zero ht)))
+    ((algebraMap O K).map_ne_one_of_mem_maximalIdeal ha)
 
-/-- Adding an element with a leading term of larger exponent does not change the leading term. -/
+/-- Let `t ∈ 𝔪` have nonzero image in `K`. Adding an element with a leading term of larger exponent
+does not change the leading term. -/
 theorem add_of_lt (ht : algebraMap O K t ≠ 0) (htm : t ∈ maximalIdeal O) (hde : d < e)
     (hx : HasLeadingZPow t d x) (hy : HasLeadingZPow t e y) : HasLeadingZPow t d (x + y) := by
   obtain ⟨a, ha, hax⟩ := (hy.div ht hx).exists_mem_maximalIdeal htm (sub_pos.mpr hde)
