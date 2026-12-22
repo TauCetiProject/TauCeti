@@ -124,7 +124,10 @@ theorem highestShortRoot_rationalBase_eq {j : Fin t.numRoots}
 
 end General
 
-/-! ### `B₂` at `ℓ = 7` -/
+/-! ### `B₂` at `ℓ = 7`
+
+The rank of `B 2` reduces to `2`. The `change` steps below replace sums and quantifiers over
+`Fin (B 2).rank` by those over `Fin 2`. -/
 
 section B2
 
@@ -137,8 +140,7 @@ instance : Nonempty (Fin (B 2).numRoots) := ⟨b2RootIndex 0⟩
 `α₁`. -/
 theorem highestRoot_rationalBase_B_two : ((B 2).rationalBase ht).highestRoot = b2RootIndex 3 := by
   refine highestRoot_rationalBase_eq _ ht ![2, 3 / 2] (fun k ↦ ?_) fun i ↦ ?_
-  · -- the rank of `B 2` reduces to `2`
-    change Fin 2 at k
+  · change Fin 2 at k
     have h (k m : Fin 2) : CartanMatrix.B 2 k m = !![2, -2; -1, 2] k m := by
       fin_cases k <;> fin_cases m <;> rfl
     refine (Finset.sum_congr rfl fun m _ ↦
@@ -221,7 +223,10 @@ theorem ncard_levelAlcove_B_two_seven :
 
 end B2
 
-/-! ### `F₄` at `ℓ = 26` -/
+/-! ### `F₄` at `ℓ = 26`
+
+The rank of `F4` reduces to `4` and its number of roots to `48`. The `change` steps below replace
+sums and quantifiers over `Fin F4.rank` and `Fin F4.numRoots` by those over `Fin 4` and `Fin 48`. -/
 
 section F4
 
