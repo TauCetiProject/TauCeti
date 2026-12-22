@@ -31,7 +31,9 @@ mutual distance at least `δ`, the distances from any point to the two sets add 
 complement is bounded (`Bornology.IsBounded.exists_forall_infDist_compl_le`), and at a point of an
 open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
 The distance from the center to a nonempty sphere is its radius
-(`Metric.infDist_center_sphere`).
+(`Metric.infDist_center_sphere`). For an increasing family of sets `s i`, the distances from a point
+of the closure of `⋃ i, s i` to the sets `s i` tend to `0`
+(`Metric.tendsto_infDist_of_mem_closure_iUnion`).
 
 Hausdorff convergence to zero passes along chains of sets: if `A i` approaches `B i` and `B i`
 approaches `Z` in the Hausdorff extended distance, then `A i` approaches `Z`
@@ -154,6 +156,17 @@ theorem le_mul_infDist_add_mul_infDist {X Y : Type*} [PseudoMetricSpace X]
     have := le_mul_infDist hs fun y hy ↦ sub_le_iff_le_add.2 (h y hy y' hy')
     linarith
   linarith [le_mul_infDist ht h']
+
+/-- For an increasing family of sets `s i`, the distances from a point of the closure of the union
+to the sets `s i` tend to `0`. -/
+theorem tendsto_infDist_of_mem_closure_iUnion {X ι : Type*} [PseudoMetricSpace X] [Preorder ι]
+    {s : ι → Set X} (hs : Monotone s) {x : X} (hx : x ∈ closure (⋃ i, s i)) :
+    Tendsto (fun i ↦ infDist x (s i)) atTop (𝓝 0) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun i ↦ ha.trans_le infDist_nonneg, fun ε hε ↦ ?_⟩
+  obtain ⟨y, hy, hxy⟩ := Metric.mem_closure_iff.1 hx ε hε
+  obtain ⟨i, hi⟩ := mem_iUnion.1 hy
+  filter_upwards [eventually_ge_atTop i] with j hj
+  exact (infDist_le_dist_of_mem (hs hj hi)).trans_lt hxy
 
 /-- If every point of a nonempty set `s` is at distance at least `δ` from every point of a nonempty
 set `t`, then every point `x` is at total distance at least `δ` from the two sets:
