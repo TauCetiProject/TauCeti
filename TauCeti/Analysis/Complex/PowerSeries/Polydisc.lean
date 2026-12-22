@@ -440,9 +440,8 @@ theorem _root_.DifferentiableOn.norm_mvTaylorCoeff_le_mul_prod
       z + s * (u ∘ e) ∈ univ.pi fun i ↦ ball (z i) (r i) := by
     rw [mem_ball_zero_iff, pi_norm_lt_iff one_pos] at hu
     intro i _
-    rw [mem_ball, dist_eq_norm, Pi.add_apply, add_sub_cancel_left, Pi.mul_apply, norm_mul,
-      Complex.norm_real, Real.norm_of_nonneg (hr i).le]
-    simpa using mul_lt_mul_of_pos_left (hu (e i)) (hr i)
+    simpa [s, dist_eq_norm, norm_mul, abs_of_pos (hr i)] using
+      mul_lt_mul_of_pos_left (hu (e i)) (hr i)
   have hg : DifferentiableOn ℂ (fun u ↦ f (z + s * (u ∘ e))) (ball 0 1) :=
     hf.comp (by fun_prop) hmaps
   have hcoeff := hg.norm_mvTaylorCoeff_le one_pos (fun u hu ↦ hM _ (hmaps u hu)) (α ∘ e.symm)
@@ -450,13 +449,14 @@ theorem _root_.DifferentiableOn.norm_mvTaylorCoeff_le_mul_prod
     (hf.analyticAt_of_finiteDimensional
       (set_pi_mem_nhds finite_univ fun i _ ↦ ball_mem_nhds (z i) (hr i))).comp_of_eq
         (analyticAt_const.add analyticAt_id) (by simp)
-  rw [mvTaylorCoeff_comp_reindex e (fun y ↦ f (z + s * y)), han.mvTaylorCoeff_comp_mul_left,
+  rw [e.mvTaylorCoeff_comp (fun y ↦ f (z + s * y)), han.mvTaylorCoeff_comp_mul_left,
     mvTaylorCoeff_comp_add_left] at hcoeff
-  simp only [inv_one, one_pow, mul_one, norm_smul, norm_prod, norm_pow, s, Complex.norm_real,
-    Real.norm_of_nonneg (hr _).le] at hcoeff
-  rw [Function.comp_assoc, e.symm_comp_self, Function.comp_id] at hcoeff
-  rw [← le_div_iff₀' (Finset.prod_pos fun i _ ↦ pow_pos (hr i) _)] at hcoeff
-  simpa [div_eq_mul_inv, Finset.prod_inv_distrib, inv_pow] using hcoeff
+  have hscaled : (∏ i, r i ^ α i) * ‖mvTaylorCoeff f z α‖ ≤ M := by
+    simpa [s, norm_smul, norm_prod, abs_of_pos (hr _), Function.comp_assoc] using hcoeff
+  calc ‖mvTaylorCoeff f z α‖ ≤ M / ∏ i, r i ^ α i :=
+        (le_div_iff₀' (Finset.prod_pos fun i _ ↦ pow_pos (hr i) _)).2 hscaled
+    _ = M * ∏ i, (r i)⁻¹ ^ α i := by
+        simp [div_eq_mul_inv, Finset.prod_inv_distrib, inv_pow]
 
 /-- **Cauchy's inequality for iterated partial derivatives on a polydisc.** If `f` is complex
 differentiable on the open polydisc `univ.pi fun i ↦ ball (z i) (r i)` of `ι → ℂ`, with positive
@@ -471,15 +471,16 @@ theorem _root_.DifferentiableOn.norm_iteratedFDeriv_apply_single_le [DecidableEq
       M * ∏ i, ((α i).factorial : ℝ) / r i ^ α i := by
   have han := hf.analyticAt_of_finiteDimensional
     (set_pi_mem_nhds finite_univ fun i _ ↦ ball_mem_nhds (z i) (hr i))
-  rw [← han.prod_factorial_smul_mvTaylorCoeff α v hv, ← Nat.cast_smul_eq_nsmul ℂ, norm_smul,
-    Complex.norm_natCast, Nat.cast_prod, Finset.prod_div_distrib, div_eq_mul_inv,
-    ← Finset.prod_inv_distrib]
-  calc (∏ i, ((α i).factorial : ℝ)) * ‖mvTaylorCoeff f z α‖
-      ≤ (∏ i, ((α i).factorial : ℝ)) * (M * ∏ i, (r i)⁻¹ ^ α i) := by
+  rw [← han.prod_factorial_smul_mvTaylorCoeff α v hv]
+  calc ‖(∏ i, (α i).factorial) • mvTaylorCoeff f z α‖
+      = (∏ i, ((α i).factorial : ℝ)) * ‖mvTaylorCoeff f z α‖ := by
+        simp [← Nat.cast_smul_eq_nsmul ℂ, norm_smul]
+    _ ≤ (∏ i, ((α i).factorial : ℝ)) * (M * ∏ i, (r i)⁻¹ ^ α i) := by
         gcongr
         exact hf.norm_mvTaylorCoeff_le_mul_prod hr hM α
-    _ = M * ((∏ i, ((α i).factorial : ℝ)) * ∏ i, (r i ^ α i)⁻¹) := by
-        simp only [inv_pow]
+    _ = M * ∏ i, ((α i).factorial : ℝ) / r i ^ α i := by
+        rw [Finset.prod_div_distrib]
+        simp only [inv_pow, Finset.prod_inv_distrib]
         ring
 
 omit [Fintype ι] in

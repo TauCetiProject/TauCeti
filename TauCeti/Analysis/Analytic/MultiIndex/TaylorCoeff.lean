@@ -49,7 +49,7 @@ not.
   coefficients by such an expansion.
 * `AnalyticAt.mvTaylorCoeff_comp_update`: fixing a coordinate at any value retains exactly the
   coefficients with exponent zero in that coordinate, based at the updated center.
-* `AnalyticAt.mvTaylorCoeff_comp_mul_left` and `TauCeti.mvTaylorCoeff_comp_reindex`: rescaling
+* `AnalyticAt.mvTaylorCoeff_comp_mul_left` and `Equiv.mvTaylorCoeff_comp`: rescaling
   the coordinates multiplies the coefficient of index `α` by `∏ i, s i ^ α i`, and reindexing the
   coordinates along an equivalence reindexes the multi-indices.
 * `TauCeti.mvTaylorCoeff_prod_pow_smul`, `TauCeti.mvTaylorCoeff_prod_pow`,
@@ -444,8 +444,9 @@ theorem _root_.AnalyticAt.mvTaylorCoeff_comp_mul_left {f : (ι → 𝕜) → F} 
   have hρ : 0 < ρ := div_pos hr (by positivity)
   have hsρ : ‖s‖ * ρ < r := by
     have hr' : (0 : ℝ) < r := hr
-    rw [hρ_def, NNReal.coe_div, NNReal.coe_add, coe_nnNorm, NNReal.coe_one, mul_div_assoc',
-      div_lt_iff₀ (by positivity)]
+    rw [hρ_def]
+    push_cast
+    rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
     nlinarith [norm_nonneg s]
   refine mvTaylorCoeff_eq_of_hasSum (f := fun z ↦ f (s * z)) (x := x)
     (c := fun β ↦ (∏ i, s i ^ β i) • mvTaylorCoeff f (s * x) β) hρ ?_ (fun y hy ↦ ?_) α
@@ -471,9 +472,10 @@ theorem _root_.AnalyticAt.mvTaylorCoeff_comp_mul_left {f : (ι → 𝕜) → F} 
 around `x` gives the Taylor coefficients of `f` around `x ∘ e`, with the multi-index reindexed
 along `e`, whether or not `f` is analytic at `x ∘ e`. -/
 @[simp]
-theorem mvTaylorCoeff_comp_reindex {κ : Type*} [Fintype κ] (e : ι ≃ κ) (f : (ι → 𝕜) → F)
+theorem _root_.Equiv.mvTaylorCoeff_comp {κ : Type*} [Fintype κ] (e : ι ≃ κ) (f : (ι → 𝕜) → F)
     (x : κ → 𝕜) (α : κ → ℕ) :
-    mvTaylorCoeff (fun y : κ → 𝕜 ↦ f (y ∘ e)) x α = mvTaylorCoeff f (x ∘ e) (α ∘ e) := by
+    TauCeti.mvTaylorCoeff (fun y : κ → 𝕜 ↦ f (y ∘ e)) x α =
+      TauCeti.mvTaylorCoeff f (x ∘ e) (α ∘ e) := by
   by_cases hf : AnalyticAt 𝕜 f (x ∘ e)
   · obtain ⟨r, hr, hc, hsum⟩ := hf.exists_hasSum_mvTaylorCoeff
     let E : (κ → ℕ) ≃ (ι → ℕ) := (e.arrowCongr (Equiv.refl ℕ)).symm
