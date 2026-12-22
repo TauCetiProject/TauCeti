@@ -32,8 +32,8 @@ namespace TauCeti
 variable {n : ℕ}
 
 /-- The **`j`-skeleton of the cubical grid of side `ε`** in `ℝⁿ`: the points at least `n - j` of
-whose coordinates are multiples of `ε`. It is the union of the closed grid cubes of
-dimension `j`. -/
+whose coordinates are multiples of `ε`. It contains every closed grid cube of
+dimension `j` (`TauCeti.dsupport_gridCubeCurrent_subset_gridSkeleton`). -/
 def gridSkeleton (ε : ℝ) (j : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
   {y | ∃ S : Finset (Fin n), n ≤ j + S.card ∧ ∀ i ∈ S, y i ∈ AddSubgroup.zmultiples ε}
 

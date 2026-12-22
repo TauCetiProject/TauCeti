@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Geometry.Euclidean.CubicalGrid.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Norm
+import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Topology.UnitInterval
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Algebra.Order.Interval.Set.ProjIcc
@@ -191,8 +191,9 @@ theorem gridStretch_eq {z : ℤ} (hr : 0 < r) (hrε : r ≤ ε / 2)
     ring
 
 /-- The clamp in `TauCeti.gridStretch` is the projection to `[-1, 1]`. -/
-private theorem clamp_mem_Icc (a : ℝ) : max (-1) (min 1 a) ∈ Icc (-1 : ℝ) 1 :=
-  (projIcc (-1 : ℝ) 1 (by norm_num) a).property
+private theorem clamp_mem_Icc (a : ℝ) : max (-1) (min 1 a) ∈ Icc (-1 : ℝ) 1 := by
+  rw [← coe_projIcc (-1 : ℝ) 1 (by norm_num)]
+  exact Subtype.property _
 
 /-- The stretch preserves every closed cell of the grid. -/
 theorem gridStretch_mem_Icc {z : ℤ} (hr : 0 < r) (hrε : r ≤ ε / 2)
@@ -269,8 +270,8 @@ private theorem gridStretch_sub_le (hr : 0 < r) (hrε : r ≤ ε / 2) (hst : s �
     rw [gridStretch_eq hr hrε hs, gridStretch_eq hr hrε ht, add_sub_add_left_eq_sub,
       ← mul_sub, abs_mul, abs_of_pos (by positivity : 0 < ε / 2)]
     -- The projection to `[-1, 1]` is `1`-Lipschitz.
-    refine (mul_le_mul_of_nonneg_left (abs_projIcc_sub_projIcc (a := (-1 : ℝ)) (b := 1)
-      (by norm_num)) (by positivity)).trans_eq ?_
+    simp only [← coe_projIcc (-1 : ℝ) 1 (by norm_num)]
+    refine (mul_le_mul_of_nonneg_left (abs_projIcc_sub_projIcc _) (by positivity)).trans_eq ?_
     rw [← sub_div, abs_div, abs_of_pos hr, sub_sub_sub_cancel_right]
     field
   have hs := mem_Icc_mul_floor_div hε s
@@ -308,7 +309,7 @@ private theorem abs_gridStretch_sub_radius_le (hε : 0 < ε) (hr : 0 < r) (hrr' 
     abs_of_pos (by positivity : 0 < ε / 2)]
   set u := t - (ε * ⌊t / ε⌋ + ε / 2)
   have h : u / r' = r / r' * (u / r) := by field
-  rw [h]
+  simp only [h, ← coe_projIcc (-1 : ℝ) 1 (by norm_num)]
   calc _ ≤ ε / 2 * (1 - r / r') := by
         gcongr
         exact abs_projIcc_sub_projIcc_mul_le (by positivity) ((div_le_one hr').2 hrr') _
@@ -487,19 +488,12 @@ theorem lineMap_gridRetraction_mem_gridSkeleton (hε : 0 < ε) (hx : 0 < gridDua
   rw [h]
   exact hxS i hi
 
-/-- The coordinatewise form of `PiLp.norm_le_sqrt_card_mul_norm_ofLp`. -/
-private theorem norm_le_sqrt_mul {c : ℝ} (hc : 0 ≤ c) (v : EuclideanSpace ℝ (Fin n))
-    (hv : ∀ i, |v i| ≤ c) : ‖v‖ ≤ √n * c := by
-  refine (PiLp.norm_le_sqrt_card_mul_norm_ofLp v).trans ?_
-  rw [Fintype.card_fin]
-  gcongr
-  exact (pi_norm_le_iff_of_nonneg hc).2 hv
-
 /-- The retraction moves points by at most `√n ε / 2`, half the diameter of a cube of the grid. -/
 theorem norm_gridRetraction_sub_self_le (hε : 0 < ε) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
     ‖gridRetraction ε j x - x‖ ≤ √n * (ε / 2) :=
-  norm_le_sqrt_mul (by positivity) _ fun i ↦ by
-    simpa using abs_gridStretch_sub_self_le hε (gridDualDist_nonneg ε j x) (x i)
+  (PiLp.norm_le_sqrt_card_mul_of_forall_norm_le fun i ↦ by
+    simpa using abs_gridStretch_sub_self_le hε (gridDualDist_nonneg ε j x) (x i)).trans_eq
+    (by rw [Fintype.card_fin])
 
 /-- **The Lipschitz estimate for the retraction**: on the points at sup-norm distance at
 least `m > 0` from the dual skeleton its Lipschitz constant is at most `√n ε / m`. -/
@@ -507,8 +501,9 @@ theorem lipschitzOnWith_gridRetraction (hε : 0 < ε) (j : Fin n) {m : ℝ} (hm 
     LipschitzOnWith (√n * (ε / m)).toNNReal (gridRetraction ε j) {x | m ≤ gridDualDist ε j x} := by
   refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
   rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, mul_assoc]
-  refine norm_le_sqrt_mul (by positivity) _ fun i ↦ ?_
-  rw [PiLp.sub_apply, gridRetraction_apply, gridRetraction_apply]
+  refine (PiLp.norm_le_sqrt_card_mul_of_forall_norm_le fun i ↦ ?_).trans_eq
+    (by rw [Fintype.card_fin])
+  rw [Real.norm_eq_abs, PiLp.sub_apply, gridRetraction_apply, gridRetraction_apply]
   refine (abs_gridStretch_sub_le (hm.trans_le hx) (hm.trans_le hy) (gridDualDist_le hε j x)
     (gridDualDist_le hε j y) (x i) (y i)).trans ?_
   have h1 : |x i - y i| ≤ dist x y := (Real.dist_eq _ _).symm.trans_le (PiLp.dist_apply_le x y i)
