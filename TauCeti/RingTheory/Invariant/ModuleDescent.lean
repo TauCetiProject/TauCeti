@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
 public import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
-import TauCeti.RepresentationTheory.NormInvariants
+public import TauCeti.RepresentationTheory.NormInvariants
 import TauCeti.RingTheory.Invariant.Basic
 
 /-!
@@ -34,7 +34,11 @@ where it is not already found. The two constructions are
   `N ↦ Nᴳ`  and  `M ↦ B ⊗[A] M`, with `G` acting on the left factor.
 
 Mathlib's action on the left factor of `B ⊗[A] M` asks for `SMulCommClass A G B`, the symmetric
-form of `SMulCommClass G A B`; the statements about `B ⊗[A] M` assume both.
+form of `SMulCommClass G A B`; the comparison isomorphisms with `B ⊗[A] M` assume both.
+The equivariance of `B ⊗[A] Nᴳ → N`
+(`TauCeti.MulSemiringAction.liftBaseChange_subtype_invariants_smul`) and the description of the
+invariants of `B ⊗[A] M` (`TauCeti.MulSemiringAction.exists_one_tmul_eq_of_forall_smul_eq`) need
+only `SMulCommClass A G B`.
 
 The descent isomorphisms are
 
@@ -77,17 +81,37 @@ open TensorProduct
 
 namespace TauCeti.MulSemiringAction
 
-variable {A B G : Type*} [CommRing A] [CommRing B] [Algebra A B] [Group G]
-  [MulSemiringAction G B] [SMulCommClass G A B]
+section Equivariance
 
-section BaseChangeInvariants
+variable {A B G N : Type*} [CommRing A] [CommSemiring B] [Algebra A B] [Group G]
+  [MulSemiringAction G B] [SMulCommClass A G B] [AddCommGroup N] [Module A N] [Module B N]
+  [IsScalarTower A B N] [DistribMulAction G N] [SMulDistribClass G B N] [SMulCommClass G A N]
 
-variable (A B G) (N : Type*) [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N]
+/-- The map `B ⊗[A] Nᴳ → N`, `b ⊗ n ↦ b • n`, is equivariant, where `G` acts on the left factor of
+`B ⊗[A] Nᴳ` and semilinearly on the `B`-module `N`. -/
+theorem liftBaseChange_subtype_invariants_smul (g : G)
+    (z : B ⊗[A] (Representation.ofDistribMulAction A G N).invariants) :
+    (Representation.ofDistribMulAction A G N).invariants.subtype.liftBaseChange B (g • z) =
+      g • ((Representation.ofDistribMulAction A G N).invariants.subtype.liftBaseChange B z :
+        N) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul b n =>
+    have hn : g • (n : N) = n := by simpa using n.property g
+    simp [TensorProduct.smul_tmul', smul_distrib_smul, hn]
+  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+
+end Equivariance
+
+section Trace
+
+variable (A B G : Type*) [CommRing A] [Semiring B] [Algebra A B] [Group G] [MulSemiringAction G B]
+  (N : Type*) [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N]
   [DistribMulAction G N] [SMulDistribClass G B N] [SMulCommClass G A N]
 
-omit [SMulCommClass G A B] in
-/-- The trace of `b • m` for an invariant `m` is `a • m`, where `a ∈ A` is the trace of `b`. -/
-private theorem trace_smul_of_mem_invariants [Fintype G] [Algebra.IsInvariant A B G] (b : B)
+/-- Let a finite group `G` act on `B` with ring of invariants the image of `A`, and semilinearly
+on `N`. For an invariant `m`, the trace of `b • m` is `a • m`, where `a ∈ A` has as image the trace
+of `b`. -/
+theorem trace_smul_of_mem_invariants [Fintype G] [Algebra.IsInvariant A B G] (b : B)
     {m : N} (hm : m ∈ (Representation.ofDistribMulAction A G N).invariants) :
     ∃ a : A, algebraMap A B a = ∑ g : G, g • b ∧
       (Representation.ofDistribMulAction A G N).normInvariants (b • m) = a • ⟨m, hm⟩ := by
@@ -97,6 +121,48 @@ private theorem trace_smul_of_mem_invariants [Fintype G] [Algebra.IsInvariant A 
   simp only [Representation.coe_normInvariants_apply, Representation.norm_ofDistribMulAction_eq,
     smul_distrib_smul, hm', Submodule.coe_smul, ← algebraMap_smul B a m, ha,
     Finset.sum_smul]
+
+end Trace
+
+section InvariantTensors
+
+variable {A B G : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B] [Group G]
+  [MulSemiringAction G B] [SMulCommClass A G B]
+
+/-- Let a finite group `G` act on `B` with ring of invariants the image of `A`, with an element of
+trace `1`. Then every invariant of `B ⊗[A] M`, with `G` acting on the left factor, has the form
+`1 ⊗ m`. The map `A → B` need not be injective. -/
+theorem exists_one_tmul_eq_of_forall_smul_eq [Fintype G]
+    [Algebra.IsInvariant A B G] {M : Type*} [AddCommMonoid M] [Module A M]
+    (hc : ∃ c : B, ∑ g : G, g • c = 1) {z : B ⊗[A] M} (hz : ∀ g : G, g • z = z) :
+    ∃ m : M, (1 : B) ⊗ₜ[A] m = z := by
+  obtain ⟨c, hc⟩ := hc
+  have h (w : B ⊗[A] M) : ∃ m : M, (1 : B) ⊗ₜ[A] m = ∑ g : G, g • (c • w) := by
+    induction w using TensorProduct.inductionOn with
+    | tmul b m =>
+      obtain ⟨a, ha⟩ :=
+        Algebra.IsInvariant.isInvariant (A := A) _ (smul_sum_smul (G := G) · (c * b))
+      refine ⟨a • m, ?_⟩
+      simp only [TensorProduct.smul_tmul', smul_eq_mul, ← TensorProduct.sum_tmul, ← ha,
+        Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
+    | add x y hx hy =>
+      obtain ⟨m, hm⟩ := hx
+      obtain ⟨m', hm'⟩ := hy
+      refine ⟨m + m', ?_⟩
+      simp only [TensorProduct.tmul_add, smul_add, Finset.sum_add_distrib, hm, hm']
+  obtain ⟨m, hm⟩ := h z
+  refine ⟨m, hm.trans ?_⟩
+  simp only [smul_distrib_smul, hz, ← Finset.sum_smul, hc, one_smul]
+
+end InvariantTensors
+
+variable {A B G : Type*} [CommRing A] [CommRing B] [Algebra A B] [Group G]
+  [MulSemiringAction G B] [SMulCommClass G A B]
+
+section BaseChangeInvariants
+
+variable (A B G) (N : Type*) [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N]
+  [DistribMulAction G N] [SMulDistribClass G B N] [SMulCommClass G A N]
 
 variable {A B G N}
 
@@ -158,32 +224,6 @@ section InvariantsBaseChange
 /- `G` acts on the left factor of `B ⊗[A] M` through Mathlib's `TensorProduct.leftHasSMul`,
 which asks for the commutation of `A` and `G` in this order. -/
 variable [SMulCommClass A G B]
-
-omit [SMulCommClass G A B] in
-/-- Let a finite group `G` act on `B` with ring of invariants the image of `A`, with an element of
-trace `1`. Then every invariant of `B ⊗[A] M`, with `G` acting on the left factor, has the form
-`1 ⊗ m`. The map `A → B` need not be injective. -/
-theorem exists_one_tmul_eq_of_forall_smul_eq [Fintype G]
-    [Algebra.IsInvariant A B G] {M : Type*} [AddCommMonoid M] [Module A M]
-    (hc : ∃ c : B, ∑ g : G, g • c = 1) {z : B ⊗[A] M} (hz : ∀ g : G, g • z = z) :
-    ∃ m : M, (1 : B) ⊗ₜ[A] m = z := by
-  obtain ⟨c, hc⟩ := hc
-  have h (w : B ⊗[A] M) : ∃ m : M, (1 : B) ⊗ₜ[A] m = ∑ g : G, g • (c • w) := by
-    induction w using TensorProduct.inductionOn with
-    | tmul b m =>
-      obtain ⟨a, ha⟩ :=
-        Algebra.IsInvariant.isInvariant (A := A) _ (smul_sum_smul (G := G) · (c * b))
-      refine ⟨a • m, ?_⟩
-      simp only [TensorProduct.smul_tmul', smul_eq_mul, ← TensorProduct.sum_tmul, ← ha,
-        Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
-    | add x y hx hy =>
-      obtain ⟨m, hm⟩ := hx
-      obtain ⟨m', hm'⟩ := hy
-      refine ⟨m + m', ?_⟩
-      simp only [TensorProduct.tmul_add, smul_add, Finset.sum_add_distrib, hm, hm']
-  obtain ⟨m, hm⟩ := h z
-  refine ⟨m, hm.trans ?_⟩
-  simp only [smul_distrib_smul, hz, ← Finset.sum_smul, hc, one_smul]
 
 variable (A B G) (M : Type*) [AddCommGroup M] [Module A M]
 

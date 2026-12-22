@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Changing scalars on projective modules
@@ -35,29 +36,30 @@ public section
 
 open scoped TensorProduct
 
-namespace Module.Projective
+namespace LinearMap
 
 /-- Let `S` be an algebra over `R` with an `R`-linear map `r : S → R` such that `r 1 = 1`. If
 `S ⊗[R] M` is a projective `S`-module, then `M` is a projective `R`-module. The algebra `S` need
 not be flat over `R`, and `M` need not be finite. -/
-theorem of_projective_tensorProduct_of_linearMap {R S M : Type*} [CommSemiring R]
+theorem projective_of_projective_tensorProduct {R S M : Type*} [CommSemiring R]
     [Semiring S] [Algebra R S] [AddCommMonoid M] [Module R M] (r : S →ₗ[R] R) (hr : r 1 = 1)
     [Module.Projective S (S ⊗[R] M)] : Module.Projective R M := by
-  let q : (M →₀ R) →ₗ[R] M := Finsupp.linearCombination R id
+  refine .of_lifting_property'' fun q hq ↦ ?_
   obtain ⟨t, ht⟩ := Module.projective_lifting_property (q.baseChange S) LinearMap.id
-    (LinearMap.lTensor_surjective S (Finsupp.linearCombination_id_surjective R M))
-  let ρF : S ⊗[R] (M →₀ R) →ₗ[R] (M →₀ R) :=
-    (TensorProduct.lid R (M →₀ R)).toLinearMap ∘ₗ r.rTensor (M →₀ R)
-  let ρM : S ⊗[R] M →ₗ[R] M := (TensorProduct.lid R M).toLinearMap ∘ₗ r.rTensor M
-  have hρ : q ∘ₗ ρF = ρM ∘ₗ (q.baseChange S).restrictScalars R :=
-    TensorProduct.ext' fun s x ↦ by simp [ρF, ρM]
-  refine .of_split (ρF ∘ₗ t.restrictScalars R ∘ₗ TensorProduct.mk R S M 1) q
-    (LinearMap.ext fun m ↦ ?_)
-  have h := LinearMap.congr_fun hρ (t (1 ⊗ₜ m))
-  have ht' := LinearMap.congr_fun ht (1 ⊗ₜ m)
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearMap.id_apply] at h ht'
-  rw [ht'] at h
-  simpa [ρF, ρM, hr] using h
+    (q.baseChange_surjective S hq)
+  refine ⟨(TensorProduct.lid R (M →₀ R)).toLinearMap ∘ₗ r.rTensor (M →₀ R) ∘ₗ
+    t.restrictScalars R ∘ₗ TensorProduct.mk R S M 1, LinearMap.ext fun m ↦ ?_⟩
+  have h : q.lTensor S (t (1 ⊗ₜ m)) = 1 ⊗ₜ m := by
+    rw [← LinearMap.baseChange_eq_ltensor]
+    exact LinearMap.congr_fun ht (1 ⊗ₜ m)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.restrictScalars_apply,
+    TensorProduct.mk_apply, LinearMap.id_apply, ← LinearMap.lid_lTensor_apply,
+    LinearMap.lTensor_rTensor_comm, h]
+  simp [hr]
+
+end LinearMap
+
+namespace Module.Projective
 
 variable {R S P : Type*} [Semiring R] [Semiring S] [Module R S] [IsScalarTower R S S]
   [AddCommMonoid P] [Module S P] [Module R P] [IsScalarTower R S P]

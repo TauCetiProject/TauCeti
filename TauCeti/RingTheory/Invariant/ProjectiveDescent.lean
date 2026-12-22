@@ -10,16 +10,18 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.RingTheory.Invariant.ModuleDescent
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Average
 import TauCeti.Algebra.Module.Projective.RestrictScalars
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Descent of projective modules along a finite group with an element of trace `1`
 
-Let a finite group `G` act on a commutative ring `B` with ring of invariants `A`, and semilinearly
-on a `B`-module `N`. Suppose that some `c : B` has trace `∑ g, g • c = 1`, for example because the
-order of `G` is invertible in `A`, and that the invariants `Nᴳ` generate `N`. The action need not be
-free, and `B` need not be flat over `A`. This file shows that `N` descends: `Nᴳ` is finite or
-projective over `A` if `N` is so over `B`. In the projective case `N` is the base change of `Nᴳ`.
+Let a finite group `G` act on a commutative ring `B` with ring of invariants the image of `A`, and
+semilinearly on a `B`-module `N`. Suppose that some `c : B` has trace `∑ g, g • c = 1`, for example
+because the order of `G` is invertible in `A`, and that the invariants `Nᴳ` generate `N`. The action
+need not be free, and `B` need not be flat over `A`. This file shows that `N` descends: `Nᴳ` is
+finite or projective over `A` if `N` is so over `B`. In the projective case `N` is the base change
+of `Nᴳ`.
 
 For the base change, the map `B ⊗[A] Nᴳ → N` is surjective and equivariant. Since `N` is projective,
 it has a linear section, and the average of the section against `c` is an equivariant section `t`.
@@ -45,16 +47,15 @@ open scoped TensorProduct
 
 namespace TauCeti.MulSemiringAction
 
-variable {A B G : Type*} [CommRing A] [CommRing B] [Algebra A B] [Group G]
-  [MulSemiringAction G B] [SMulCommClass G A B]
+section Finite
 
-variable (A) {N : Type*} [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N]
+variable (A : Type*) {B G N : Type*} [CommRing A] [Semiring B] [Algebra A B] [Group G]
+  [MulSemiringAction G B] [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N]
   [DistribMulAction G N] [SMulDistribClass G B N] [SMulCommClass G A N] [Algebra.IsInvariant A B G]
 
-omit [SMulCommClass G A B] in
-/-- Let a finite group `G` act semilinearly on a finite `B`-module `N`, with an element of `B` of
-trace `1`. If the invariants of `N` generate `N`, then they form a finite module over the ring of
-invariants `A`. -/
+/-- Let a finite group `G` act on `B` with ring of invariants the image of `A`, with an element of
+`B` of trace `1`, and semilinearly on a finite `B`-module `N`. If the invariants of `N` generate
+`N`, then they form a finite `A`-module. The ring `B` need not be commutative. -/
 theorem finite_invariants_of_span_fixedPoints_eq_top [Fintype G] [Module.Finite B N]
     (hc : ∃ c : B, ∑ g : G, g • c = 1)
     (h : Submodule.span B (MulAction.fixedPoints G N : Set N) = ⊤) :
@@ -63,31 +64,34 @@ theorem finite_invariants_of_span_fixedPoints_eq_top [Fintype G] [Module.Finite 
   obtain ⟨s, hs, hspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1
     (h ▸ Module.Finite.fg_top)
   rw [h, eq_comm] at hspan
-  have htr (n : N) (hn : n ∈ Submodule.span B (s : Set N)) :
-      ∀ b : B, ∑ g : G, g • (b • n) ∈ Submodule.span A (s : Set N) := by
-    induction hn using Submodule.span_induction with
-    | mem x hx =>
-      intro b
-      obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := A) _ (smul_sum_smul (G := G) · b)
-      have hx' (g : G) : g • x = x := hs hx g
-      simp only [smul_distrib_smul, hx', ← Finset.sum_smul, ← ha, algebraMap_smul]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span hx)
-    | zero => simp
-    | add x y _ _ hx hy =>
-      intro b
-      simpa only [smul_add, Finset.sum_add_distrib] using add_mem (hx b) (hy b)
-    | smul b' x _ hx =>
-      intro b
-      simpa only [mul_smul] using hx (b * b')
   refine Module.Finite.iff_fg.2 ⟨s, le_antisymm (Submodule.span_le.2 fun x hx ↦ ?_) fun n hn ↦ ?_⟩
   · exact (Representation.mem_invariants _ _).2 fun g ↦ hs hx g
   · have hn' (g : G) : g • n = n := by simpa using hn g
-    simpa only [smul_distrib_smul, hn', ← Finset.sum_smul, hc, one_smul] using
-      htr n (hspan ▸ Submodule.mem_top) c
+    have hcn : ((Representation.ofDistribMulAction A G N).normInvariants (c • n) : N) = n := by
+      simp only [Representation.coe_normInvariants_apply,
+        Representation.norm_ofDistribMulAction_eq, smul_distrib_smul, hn', ← Finset.sum_smul, hc,
+        one_smul]
+    obtain ⟨f, -, hf⟩ := Submodule.mem_span_finset.1
+      (hspan ▸ Submodule.mem_top : c • n ∈ Submodule.span B (s : Set N))
+    rw [← hcn, ← hf, map_sum, AddSubmonoidClass.coe_finsetSum]
+    refine sum_mem fun x hx ↦ ?_
+    obtain ⟨a, -, ha⟩ := trace_smul_of_mem_invariants A B G N (f x)
+      ((Representation.mem_invariants _ _).2 fun g ↦ hs hx g)
+    rw [ha]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span hx)
+
+end Finite
+
+variable {A B G : Type*} [CommRing A] [CommRing B] [Algebra A B] [Group G]
+  [MulSemiringAction G B] [SMulCommClass G A B]
+
+variable (A) {N : Type*} [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N]
+  [DistribMulAction G N] [SMulDistribClass G B N] [SMulCommClass G A N] [Algebra.IsInvariant A B G]
 
 /-- Let a finite group `G` act semilinearly on a projective `B`-module `N`, with an element of `B`
 of trace `1`. If the invariants of `N` generate `N`, then the map `B ⊗[A] Nᴳ → N`,
-`b ⊗ n ↦ b • n`, is bijective, where `A` is the ring of invariants. -/
+`b ⊗ n ↦ b • n`, is bijective, where the image of `A` in `B` is the ring of invariants of `B`. The
+map `A → B` need not be injective. -/
 theorem bijective_liftBaseChange_subtype_invariants_of_projective [Fintype G]
     [Module.Projective B N] (hc : ∃ c : B, ∑ g : G, g • c = 1)
     (h : Submodule.span B (MulAction.fixedPoints G N : Set N) = ⊤) :
@@ -99,17 +103,11 @@ theorem bijective_liftBaseChange_subtype_invariants_of_projective [Fintype G]
     rw [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange, Submodule.range_subtype, ← h]
     exact congrArg _ (Set.ext fun n ↦ by simp)
   set μ := (Representation.ofDistribMulAction A G N).invariants.subtype.liftBaseChange B
-  have hμG (g : G) (z) : μ (g • z) = g • μ z := by
-    induction z using TensorProduct.inductionOn with
-    | tmul b n =>
-      have hn : g • (n : N) = n := by simpa using n.property g
-      simp [μ, TensorProduct.smul_tmul', smul_distrib_smul, hn]
-    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
   obtain ⟨σ, hσ⟩ := Module.projective_lifting_property μ LinearMap.id hμ
-  obtain ⟨t, ht, htG⟩ := LinearMap.exists_equivariant_section_of_sum_smul_eq_one hc hμG hσ
+  obtain ⟨t, ht, htG⟩ := LinearMap.exists_equivariant_section_of_sum_smul_eq_one hc
+    liftBaseChange_subtype_invariants_smul hσ
   have htμ : t ∘ₗ μ = LinearMap.id := by
-    refine TensorProduct.AlgebraTensorModule.curry_injective
-      (LinearMap.ext_ring (LinearMap.ext fun n ↦ ?_))
+    refine LinearMap.ext_one_tmul fun n ↦ ?_
     have hn (g : G) : g • (n : N) = n := by simpa using n.property g
     obtain ⟨m, hm⟩ := exists_one_tmul_eq_of_forall_smul_eq (A := A) hc (z := t n)
       fun g ↦ by rw [← htG, hn]
@@ -117,27 +115,18 @@ theorem bijective_liftBaseChange_subtype_invariants_of_projective [Fintype G]
     simp [μ, ← hm, Subtype.ext hmn]
   exact ⟨Function.LeftInverse.injective (LinearMap.congr_fun htμ), hμ⟩
 
-/-- The case of `bijective_liftBaseChange_subtype_invariants_of_projective` where the order of `G`
-is invertible in the ring of invariants `A`. -/
-theorem bijective_liftBaseChange_subtype_invariants_of_isUnit_card [Finite G]
-    [Module.Projective B N] (hG : IsUnit (Nat.card G : A))
-    (h : Submodule.span B (MulAction.fixedPoints G N : Set N) = ⊤) :
-    Function.Bijective
-      ((Representation.ofDistribMulAction A G N).invariants.subtype.liftBaseChange B) :=
-  have := Fintype.ofFinite G
-  bijective_liftBaseChange_subtype_invariants_of_projective A
-    (exists_sum_smul_eq_one_of_isUnit_card hG) h
-
 variable (B G N) in
 /-- **Descent of projective modules.** Let a finite group `G` act semilinearly on a projective
 `B`-module `N`, with an element of `B` of trace `1`. If the invariants of `N` generate `N`, then `N`
-is the base change of its invariants: `B ⊗[A] Nᴳ ≃ₗ[B] N`, `b ⊗ n ↦ b • n`. -/
+is the base change of its invariants: `B ⊗[A] Nᴳ ≃ₗ[B] N`, `b ⊗ n ↦ b • n`. Here the image of
+`A` in `B` is the ring of invariants of `B`. The map `A → B` need not be injective. -/
 noncomputable def baseChangeInvariantsEquivOfProjective [Fintype G] [Module.Projective B N]
     (hc : ∃ c : B, ∑ g : G, g • c = 1)
     (h : Submodule.span B (MulAction.fixedPoints G N : Set N) = ⊤) :
     B ⊗[A] (Representation.ofDistribMulAction A G N).invariants ≃ₗ[B] N :=
   .ofBijective _ (bijective_liftBaseChange_subtype_invariants_of_projective A hc h)
 
+/-- The descent equivalence sends `b ⊗ n` to `b • n`. -/
 @[simp]
 theorem baseChangeInvariantsEquivOfProjective_tmul [Fintype G] [Module.Projective B N]
     (hc : ∃ c : B, ∑ g : G, g • c = 1)
@@ -146,6 +135,7 @@ theorem baseChangeInvariantsEquivOfProjective_tmul [Fintype G] [Module.Projectiv
     baseChangeInvariantsEquivOfProjective A B G N hc h (b ⊗ₜ n) = b • (n : N) := by
   simp [baseChangeInvariantsEquivOfProjective]
 
+/-- The inverse of the descent equivalence sends an invariant `n` to `1 ⊗ n`. -/
 @[simp]
 theorem baseChangeInvariantsEquivOfProjective_symm_coe [Fintype G] [Module.Projective B N]
     (hc : ∃ c : B, ∑ g : G, g • c = 1)
@@ -153,6 +143,15 @@ theorem baseChangeInvariantsEquivOfProjective_symm_coe [Fintype G] [Module.Proje
     (n : (Representation.ofDistribMulAction A G N).invariants) :
     (baseChangeInvariantsEquivOfProjective A B G N hc h).symm n = 1 ⊗ₜ n := by
   simp [LinearEquiv.symm_apply_eq]
+
+/-- The descent equivalence is equivariant, where `G` acts on the left factor of `B ⊗[A] Nᴳ`. -/
+theorem baseChangeInvariantsEquivOfProjective_apply_smul [SMulCommClass A G B] [Fintype G]
+    [Module.Projective B N] (hc : ∃ c : B, ∑ g : G, g • c = 1)
+    (h : Submodule.span B (MulAction.fixedPoints G N : Set N) = ⊤) (g : G)
+    (z : B ⊗[A] (Representation.ofDistribMulAction A G N).invariants) :
+    baseChangeInvariantsEquivOfProjective A B G N hc h (g • z) =
+      g • baseChangeInvariantsEquivOfProjective A B G N hc h z :=
+  liftBaseChange_subtype_invariants_smul g z
 
 variable [FaithfulSMul A B]
 
@@ -166,7 +165,7 @@ theorem projective_invariants_of_span_fixedPoints_eq_top [Fintype G] [Module.Pro
   have : Module.Projective B (B ⊗[A] (Representation.ofDistribMulAction A G N).invariants) :=
     .of_equiv (baseChangeInvariantsEquivOfProjective A B G N hc h).symm
   obtain ⟨c, hc⟩ := hc
-  refine .of_projective_tensorProduct_of_linearMap (S := B) (traceCoord G c)
+  refine LinearMap.projective_of_projective_tensorProduct (S := B) (traceCoord G c)
     (FaithfulSMul.algebraMap_injective A B ?_)
   simp [hc]
 

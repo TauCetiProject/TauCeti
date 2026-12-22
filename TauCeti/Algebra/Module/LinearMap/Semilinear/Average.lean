@@ -59,7 +59,7 @@ namespace LinearMap
 semilinearly on `M` and `N`, and let `c : R` satisfy `∑ g, g • c = 1`. If an equivariant linear map
 `p : M → N` has a linear section, then it has an equivariant linear section. -/
 theorem exists_equivariant_section_of_sum_smul_eq_one {G R M N : Type*} [Group G]
-    [Fintype G] [CommSemiring R] [MulSemiringAction G R] [AddCommMonoid M] [Module R M]
+    [Fintype G] [CommSemiring R] [MulAction G R] [AddCommMonoid M] [Module R M]
     [DistribMulAction G M] [SMulDistribClass G R M] [AddCommMonoid N] [Module R N]
     [DistribMulAction G N] [SMulDistribClass G R N] (hc : ∃ c : R, ∑ g : G, g • c = 1)
     {p : M →ₗ[R] N} (hp : ∀ (g : G) (x : M), p (g • x) = g • p x) {s : N →ₗ[R] M}
