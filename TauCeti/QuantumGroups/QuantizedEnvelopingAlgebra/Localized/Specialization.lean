@@ -18,8 +18,8 @@ field under `R`, that is, a field with a chosen nonzero element `q` that is not 
 This file proves that `L ⊗_R U_R` is the quantized enveloping algebra over `L` at `q`, generator
 for generator.
 
-The map `R → L` need not be injective, so `L` can have positive characteristic, and `q` can be
-algebraic.
+The map `R → L` need not be injective: `L` can have positive characteristic, and in characteristic
+zero `q` can be algebraic.
 
 The generators of `L ⊗_R U_R` satisfy the relations of the quantized enveloping algebra `U_L`;
 for the relations in the two halves this is the specialization of the half algebra. The resulting
