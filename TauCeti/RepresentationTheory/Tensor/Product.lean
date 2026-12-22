@@ -24,6 +24,10 @@ compatibly with `g` (`TauCeti.DiagonalTensorProduct.basisAddEquiv_smul_of_forall
 is the step from Hilbert 90 for a finite power of the units to Hilbert 90 for a torus split by a
 Galois extension `E/K`, with `g` in the subgroup fixing `E`.
 
+For a submonoid `S` of `G` that acts trivially on a finite free `ℤ`-module `X`, the `S`-invariants
+of the product are `X ⊗[ℤ] U^S` (`TauCeti.DiagonalTensorProduct.tensorFixedPointsAddEquiv`). For
+the torus this is the step from the invariants of `(Kˢ)ˣ` to the points `S(E) = X ⊗ Eˣ`.
+
 When `G` carries a topology and acts continuously on the discrete modules `X` and `U`, the
 product with the discrete topology is again a discrete `G`-module
 (`TauCeti.DiagonalTensorProduct.continuousSMul`).
@@ -34,12 +38,20 @@ product with the discrete topology is again a discrete `G`-module
 * `TauCeti.DiagonalTensorProduct.equiv`: its identification with `X ⊗[ℤ] U`.
 * `TauCeti.DiagonalTensorProduct.basisAddEquiv`: the identification with `ι → U` given by a basis
   of `X` indexed by a finite type `ι`.
+* `TauCeti.DiagonalTensorProduct.fixedPointsAddEquivPi`: the invariants under a submonoid acting
+  trivially on `X`, in a basis of `X`: `(X ⊗[ℤ] U)^S ≃+ (ι → U^S)`.
+* `TauCeti.DiagonalTensorProduct.tensorFixedPointsAddEquiv`: for `X` finite free and a submonoid
+  `S` acting trivially on `X`, `X ⊗[ℤ] U^S ≃+ (X ⊗[ℤ] U)^S`.
 
 ## Main results
 
 * `TauCeti.DiagonalTensorProduct.smul_tmul`: the action is diagonal on pure tensors.
 * `TauCeti.DiagonalTensorProduct.basisAddEquiv_smul_of_forall_smul_eq`: the identification with
   `ι → U` commutes with every element that acts trivially on `X`.
+* `TauCeti.DiagonalTensorProduct.mem_fixedPoints_addSubgroup_iff_basisAddEquiv`: a tensor is
+  invariant under a submonoid acting trivially on `X` if and only if its coordinates are.
+* `TauCeti.DiagonalTensorProduct.coe_tensorFixedPointsAddEquiv_tmul`: the isomorphism
+  `X ⊗[ℤ] U^S ≃+ (X ⊗[ℤ] U)^S` sends `x ⊗ u` to `x ⊗ u`.
 * `TauCeti.DiagonalTensorProduct.continuousSMul`: the product of two discrete `G`-modules is a
   discrete `G`-module.
 
@@ -177,6 +189,90 @@ instance continuousSMul : ContinuousSMul G (DiagonalTensorProduct G X U) := by
     exact hs.add hs'
 
 end Topology
+
+/-! ### Invariants under elements acting trivially on `X` -/
+
+section FixedPoints
+
+variable {S : Submonoid G}
+
+section Basis
+
+variable {ι : Type*} [Finite ι] [DecidableEq ι]
+
+/-- **A tensor is invariant if and only if its coordinates are**: for a basis `b` of `X` indexed
+by a finite type `ι` and a submonoid `S` of `G` that acts trivially on `X`, an element `t` of
+`X ⊗[ℤ] U` is fixed by `S` if and only if each coordinate `basisAddEquiv b t i` is fixed by `S`. -/
+theorem mem_fixedPoints_addSubgroup_iff_basisAddEquiv (b : Module.Basis ι ℤ X)
+    (hS : ∀ g ∈ S, ∀ x : X, g • x = x) {t : DiagonalTensorProduct G X U} :
+    t ∈ FixedPoints.addSubgroup S (DiagonalTensorProduct G X U) ↔
+      ∀ i, basisAddEquiv b t i ∈ FixedPoints.addSubgroup S U := by
+  simp only [FixedPoints.mem_addSubgroup, Submonoid.smul_def]
+  refine ⟨fun h i g ↦ ?_, fun h g ↦ (basisAddEquiv b).injective ?_⟩
+  · rw [← Pi.smul_apply, ← basisAddEquiv_smul_of_forall_smul_eq b (hS g g.property), h g]
+  · rw [basisAddEquiv_smul_of_forall_smul_eq b (hS g g.property)]
+    ext i
+    exact h i g
+
+/-- **The invariants of `X ⊗[ℤ] U` in a basis**: for a basis `b` of `X` indexed by a finite type
+`ι` and a submonoid `S` of `G` that acts trivially on `X`, `basisAddEquiv b` identifies the
+`S`-invariants of `X ⊗[ℤ] U` with `ι → U^S`. -/
+noncomputable def fixedPointsAddEquivPi (b : Module.Basis ι ℤ X)
+    (hS : ∀ g ∈ S, ∀ x : X, g • x = x) :
+    FixedPoints.addSubgroup S (DiagonalTensorProduct G X U) ≃+
+      (ι → FixedPoints.addSubgroup S U) where
+  toFun t i := ⟨basisAddEquiv b (t : DiagonalTensorProduct G X U) i,
+    (mem_fixedPoints_addSubgroup_iff_basisAddEquiv b hS).1 t.property i⟩
+  invFun f := ⟨(basisAddEquiv (G := G) b).symm fun i ↦ (f i : U),
+    (mem_fixedPoints_addSubgroup_iff_basisAddEquiv b hS).2 fun i ↦ by simp⟩
+  left_inv t := by ext; simp
+  right_inv f := by ext; simp
+  map_add' s t := by ext; simp
+
+/-- The coordinates of an invariant tensor are its coordinates in the basis `b`. -/
+@[simp]
+theorem coe_fixedPointsAddEquivPi_apply (b : Module.Basis ι ℤ X)
+    (hS : ∀ g ∈ S, ∀ x : X, g • x = x)
+    (t : FixedPoints.addSubgroup S (DiagonalTensorProduct G X U)) (i : ι) :
+    (fixedPointsAddEquivPi b hS t i : U) = basisAddEquiv b (t : DiagonalTensorProduct G X U) i := by
+  simp [fixedPointsAddEquivPi]
+
+/-- The invariant tensor with invariant coordinates `f` is `(basisAddEquiv b).symm f`. -/
+@[simp]
+theorem coe_fixedPointsAddEquivPi_symm_apply (b : Module.Basis ι ℤ X)
+    (hS : ∀ g ∈ S, ∀ x : X, g • x = x) (f : ι → FixedPoints.addSubgroup S U) :
+    ((fixedPointsAddEquivPi b hS).symm f : DiagonalTensorProduct G X U) =
+      (basisAddEquiv b).symm fun i ↦ (f i : U) := by
+  simp [fixedPointsAddEquivPi]
+
+end Basis
+
+variable [Module.Free ℤ X] [Module.Finite ℤ X]
+
+/-- **The invariants of `X ⊗[ℤ] U` are `X ⊗[ℤ] U^S`**: for a finite free `ℤ`-module `X` and a
+submonoid `S` of `G` that acts trivially on `X`, the map `x ⊗ u ↦ x ⊗ u` is an isomorphism from
+`X ⊗[ℤ] U^S` onto the `S`-invariants of `X ⊗[ℤ] U` with the diagonal action
+(`TauCeti.DiagonalTensorProduct.coe_tensorFixedPointsAddEquiv_tmul`). -/
+noncomputable def tensorFixedPointsAddEquiv (hS : ∀ g ∈ S, ∀ x : X, g • x = x) :
+    X ⊗[ℤ] FixedPoints.addSubgroup S U ≃+
+      FixedPoints.addSubgroup S (DiagonalTensorProduct G X U) := by
+  classical
+  exact ((TensorProduct.equivFinsuppOfBasisLeft (Module.Free.chooseBasis ℤ X)).toAddEquiv.trans
+    (Finsupp.linearEquivFunOnFinite ℤ _ _).toAddEquiv).trans
+      (fixedPointsAddEquivPi (Module.Free.chooseBasis ℤ X) hS).symm
+
+/-- `TauCeti.DiagonalTensorProduct.tensorFixedPointsAddEquiv` sends `x ⊗ u` to `x ⊗ u`. -/
+@[simp]
+theorem coe_tensorFixedPointsAddEquiv_tmul (hS : ∀ g ∈ S, ∀ x : X, g • x = x) (x : X)
+    (u : FixedPoints.addSubgroup S U) :
+    (tensorFixedPointsAddEquiv hS (x ⊗ₜ u) : DiagonalTensorProduct G X U) =
+      equiv G X U (x ⊗ₜ (u : U)) := by
+  classical
+  apply (basisAddEquiv (Module.Free.chooseBasis ℤ X)).injective
+  ext i
+  simp [tensorFixedPointsAddEquiv, TensorProduct.equivFinsuppOfBasisLeft_apply_tmul]
+
+end FixedPoints
 
 end DiagonalTensorProduct
 

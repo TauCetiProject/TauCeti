@@ -27,8 +27,18 @@ H¹(N, X ⊗ (Kˢ)ˣ) = 0.
 For `N` normal, inflation from `G_K ⧸ N` is then bijective on `H¹` and injective on `H²`. For
 `N = G_E` this is the statement that `H¹(Gal(E/K), S(E)) → H¹(K, S)` is an isomorphism.
 
+For an embedding `σ : L →ₐ[K] Kˢ` of a field such that `Gal(Kˢ/σ(L))` acts trivially on `X`, the
+`Gal(Kˢ/σ(L))`-invariants of `X ⊗ (Kˢ)ˣ` are `X ⊗ Lˣ`
+(`TauCeti.tensorEmbeddedUnitsEquivInvariants`). For `L = E` these are the points `S(E)`.
+
+## Main definitions
+
+* `TauCeti.tensorEmbeddedUnitsEquivInvariants`: `X ⊗ Lˣ ≃+ (X ⊗ (Kˢ)ˣ)^{Gal(Kˢ/σ(L))}`.
+
 ## Main results
 
+* `TauCeti.coe_tensorEmbeddedUnitsEquivInvariants_tmul`: the isomorphism
+  `X ⊗ Lˣ ≃+ (X ⊗ (Kˢ)ˣ)^{Gal(Kˢ/σ(L))}` sends `x ⊗ b` to `x ⊗ σ(b)`.
 * `TauCeti.subsingleton_H1_diagonalTensorProduct_unitsCoeff`: `H¹(N, X ⊗ (Kˢ)ˣ) = 0`.
 * `TauCeti.explicitInfl1_bijective_diagonalTensorProduct_unitsCoeff`: inflation
   `H¹(G_K ⧸ N, (X ⊗ (Kˢ)ˣ)^N) → H¹(G_K, X ⊗ (Kˢ)ˣ)` is bijective.
@@ -45,7 +55,40 @@ public section
 
 namespace TauCeti
 
-open ContCohomology
+open ContCohomology TensorProduct
+
+section Invariants
+
+variable {K : Type*} [Field K] {X : Type*} [AddCommGroup X] [Module.Free ℤ X] [Module.Finite ℤ X]
+  [DistribMulAction (AbsoluteGaloisGroup K) X]
+
+/-- **The invariants of a split torus are `X ⊗ Lˣ`.** Let `X` be a finite free `ℤ`-module with
+an action of `G_K`, and let `σ : L →ₐ[K] Kˢ` be an embedding of a field `L` such that the
+subgroup `Gal(Kˢ/σ(L))` acts trivially on `X`. Then `x ⊗ b ↦ x ⊗ σ(b)` is an isomorphism from
+`X ⊗[ℤ] Lˣ` onto the `Gal(Kˢ/σ(L))`-invariants of `X ⊗[ℤ] (Kˢ)ˣ` with the diagonal action
+(`TauCeti.coe_tensorEmbeddedUnitsEquivInvariants_tmul`). -/
+noncomputable def tensorEmbeddedUnitsEquivInvariants {L : Type*} [Field L] [Algebra K L]
+    (σ : L →ₐ[K] SeparableClosure K)
+    (hX : ∀ g ∈ σ.fieldRange.fixingSubgroup, ∀ x : X, g • x = x) :
+    X ⊗[ℤ] Additive Lˣ ≃+ H0 σ.fieldRange.fixingSubgroup
+      (DiagonalTensorProduct (AbsoluteGaloisGroup K) X (UnitsCoeff K)) :=
+  ((embeddedUnitsEquivInvariants K L σ).toIntLinearEquiv.lTensor X).toAddEquiv.trans
+    (DiagonalTensorProduct.tensorFixedPointsAddEquiv
+      (S := σ.fieldRange.fixingSubgroup.toSubmonoid) hX)
+
+/-- `TauCeti.tensorEmbeddedUnitsEquivInvariants` sends `x ⊗ b` to `x ⊗ σ(b)`. -/
+@[simp]
+theorem coe_tensorEmbeddedUnitsEquivInvariants_tmul {L : Type*} [Field L] [Algebra K L]
+    (σ : L →ₐ[K] SeparableClosure K)
+    (hX : ∀ g ∈ σ.fieldRange.fixingSubgroup, ∀ x : X, g • x = x) (x : X) (b : Additive Lˣ) :
+    (tensorEmbeddedUnitsEquivInvariants σ hX (x ⊗ₜ b) :
+        DiagonalTensorProduct (AbsoluteGaloisGroup K) X (UnitsCoeff K)) =
+      DiagonalTensorProduct.equiv _ X _
+        (x ⊗ₜ Additive.ofMul (Units.map σ.toRingHom.toMonoidHom b.toMul)) := by
+  rw [← toMul_coe_embeddedUnitsInvariants, ofMul_toMul, ← embeddedUnitsEquivInvariants_apply]
+  exact DiagonalTensorProduct.coe_tensorFixedPointsAddEquiv_tmul hX x _
+
+end Invariants
 
 variable {K : Type*} [Field K] {X : Type*} [AddCommGroup X] [Module.Free ℤ X] [Module.Finite ℤ X]
   [DistribMulAction (AbsoluteGaloisGroup K) X] [TopologicalSpace X] [DiscreteTopology X]
