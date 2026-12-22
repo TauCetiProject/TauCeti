@@ -116,4 +116,5 @@ theorem Subgroup.lintegral_prod_cutoffMeasure_tsum {G₁ G₂ : Type*}
         ∂(Γ₁.cutoffMeasure μ₁).prod (Γ₂.cutoffMeasure μ₂) = ∫⁻ x, f x ∂μ₁.prod μ₂ := by
   have : Countable Γ₁ := Γ₁.countable_of_discreteTopology
   have : Countable Γ₂ := Γ₂.countable_of_discreteTopology
-  exact MeasureTheory.lintegral_prod_cutoffMeasure_tsum hf
+  simpa only [Subgroup.smul_def, smul_eq_mul] using
+    MeasureTheory.lintegral_prod_cutoffMeasure_tsum (H₁ := Γ₁) (H₂ := Γ₂) hf
