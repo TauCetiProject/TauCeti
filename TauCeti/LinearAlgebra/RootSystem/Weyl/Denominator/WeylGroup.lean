@@ -179,7 +179,7 @@ theorem coeff_weylDenominator_dotAction (w : P.weylGroup) (x : M) :
   -- Expose `Finsupp.mapDomain` to evaluate the coefficient at the injective image of `x`.
   change (Finsupp.mapDomain (w • ·) (weylDenominator P b).coeff) (w • x) = _ at h
   rw [Finsupp.mapDomain_apply_of_injective (MulAction.injective w)] at h
-  simp only [AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul,
+  simp only [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
     AddMonoidAlgebra.coeff_single_mul_apply, one_mul] at h
   have harg : -(weylVector P b - w • weylVector P b) + w • x = dotAction P b w x := by
     rw [dotAction_def, smul_add]

@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Preadditive.Semiperfect
 public import TauCeti.RingTheory.Jacobson.LeftPerfect
 public import TauCeti.RingTheory.Jacobson.Semiperfect
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.TNilpotent.SingleObj
+import TauCeti.CategoryTheory.Preadditive.Radical.Functor
 import TauCeti.CategoryTheory.Preadditive.Radical.Nilpotent
 import TauCeti.CategoryTheory.Preadditive.Radical.SingleObj
 import TauCeti.RingTheory.Jacobson.MulOpposite
@@ -48,6 +49,8 @@ right perfect; in particular left Artinian rings are perfect on both sides.
 
 ## Main results
 
+* `CategoryTheory.Functor.isLeftPerfectCategory_of_fullyFaithful`: a fully faithful additive
+  functor reflects left perfectness.
 * `TauCeti.IsLeftPerfectCategory.of_pow_eq_bot`, `TauCeti.IsLeftPerfectCategory.op_of_pow_eq_bot`:
   a semilocal category with nilpotent radical is left and right perfect.
 * `TauCeti.IsLeftPerfectCategory.isNilpotent_of_mem_jacobson`: radical endomorphisms in a left
@@ -90,6 +93,29 @@ class IsLeftPerfectCategory : Prop extends IsSemilocalCategory C where
 variable {C}
 
 namespace IsLeftPerfectCategory
+
+/-- **A fully faithful additive functor reflects left perfectness**: a preadditive category that
+embeds fully faithfully into a left perfect one is left perfect. -/
+theorem _root_.CategoryTheory.Functor.isLeftPerfectCategory_of_fullyFaithful {D : Type*}
+    [Category* D] [Preadditive D] (F : C ⥤ D) [F.Additive] [F.Full] [F.Faithful]
+    [IsLeftPerfectCategory D] : IsLeftPerfectCategory C where
+  toIsSemilocalCategory := F.isSemilocalCategory_of_fullyFaithful
+  isTNilpotent := LeftMorphismIdeal.isTNilpotent_iff.2 fun c f hf ↦ by
+    have hmap (n : ℕ) : F.map ((Functor.ofSequence f).map (homOfLE (Nat.zero_le n))) =
+        (Functor.ofSequence fun i ↦ F.map (f i)).map (homOfLE (Nat.zero_le n)) := by
+      induction n with
+      | zero => simp
+      | succ n ih =>
+        rw [Functor.ofSequence_map_homOfLE_le_succ _ (Nat.zero_le n), F.map_comp, ih,
+          Functor.ofSequence_map_homOfLE_le_succ _ (Nat.zero_le n)]
+    obtain ⟨n, hn⟩ := LeftMorphismIdeal.isTNilpotent_iff.1 (isTNilpotent (C := D)) _
+        (fun i ↦ F.map (f i)) fun i ↦ by
+        have hi := hf i
+        rw [MorphismIdeal.toLeftMorphismIdeal_hom, jacobsonRadicalIdeal_hom] at hi ⊢
+        exact F.map_mem_jacobsonRadical hi
+    -- The image of a sequence of radical morphisms is radical, so its initial composites in `D`
+    -- eventually vanish, and faithfulness pulls this vanishing back to `C`.
+    exact ⟨n, F.map_injective (by rw [hmap, hn, F.map_zero])⟩
 
 /-- **A semilocal category with nilpotent radical is left perfect.** -/
 theorem of_pow_eq_bot [IsSemilocalCategory C] {n : ℕ} (h : jacobsonRadicalIdeal C ^ n = ⊥) :

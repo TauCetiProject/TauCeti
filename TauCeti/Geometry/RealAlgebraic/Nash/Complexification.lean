@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.RealAlgebraic.Nash.Graph
 public import TauCeti.Analysis.Analytic.Complexification.Basic
 public import TauCeti.Analysis.Complex.Euclidean.Space
-import TauCeti.Analysis.Analytic.Polynomial
+import TauCeti.Analysis.Analytic.Polynomial.Basic
 import TauCeti.Order.Filter.Germ.Complex
 
 /-!

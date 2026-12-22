@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
-import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
-import Mathlib.LinearAlgebra.Transvection.Basic
 
 /-!
 # The standard representation of the special linear group
@@ -38,8 +36,6 @@ theory.
 * `TauCeti.SpecialLinear.isFaithful_standardComodule`: the standard representation is faithful.
 * `TauCeti.SpecialLinear.mulVec_mem`: a standard subcomodule is stable under every determinant-one
   matrix.
-* `TauCeti.SpecialLinear.exists_specialLinearGroup_mulVec`: for `m ≥ 2`, the determinant-one
-  matrices act transitively on the nonzero vectors of `k^m`.
 * `TauCeti.SpecialLinear.instIsSimpleOrderSubcomodule`: over a field, the standard comodule is
   simple in every positive rank.
 
@@ -49,8 +45,8 @@ theory.
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
 
 The construction and the invariant-subspace argument extend
-`TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule`; the determinant-correction step
-is new here.
+`TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule`, with the determinant correction
+supplied by `TauCeti.exists_specialLinearGroup_smul_eq_of_ne_zero`.
 
 Faithfulness and simplicity are the representation-theoretic inputs for proving that `SL_n` is
 reductive.
@@ -268,57 +264,6 @@ section Simple
 
 variable (k : Type u) [Field k] (m : ℕ) [NeZero m]
 
-omit [NeZero m] in
-/-- For `m ≥ 2`, every nonzero vector of `k^m` is the image of every other one under a
-determinant-one matrix. -/
-theorem exists_specialLinearGroup_mulVec {v w : Fin m → k} (hm : 2 ≤ m)
-    (hv : v ≠ 0) (hw : w ≠ 0) :
-    ∃ g : Matrix.SpecialLinearGroup (Fin m) k,
-      (g : Matrix (Fin m) (Fin m) k) *ᵥ w = v := by
-  obtain ⟨g, hg⟩ := TauCeti.exists_smul_eq_of_ne_zero hw hv
-  let φ : (Fin m → k) ≃ₗ[k] (Fin m → k) := (Matrix.GeneralLinearGroup.toLin g).toLinearEquiv
-  have hφw : φ w = v := by
-    simpa [φ, Units.smul_def, ← Matrix.mulVecLin_apply, ← Matrix.GeneralLinearGroup.coe_toLin]
-      using hg
-  -- A second direction modulo `k · v` gives a rank-one correction that fixes `v` and has
-  -- determinant inverse to that of `φ`.
-  obtain ⟨f', z, hf'z, hf'ker⟩ :=
-    Submodule.exists_dual_apply_eq_one_of_ne_top
-      (span_lt_top_of_card_lt_finrank (R := k) (s := {v}) (by
-        simp only [Set.toFinset_singleton, Finset.card_singleton, Module.finrank_pi,
-          Fintype.card_fin]
-        omega)).ne
-  have hf'v : f' v = 0 := hf'ker (Submodule.mem_span_singleton_self v)
-  let d := LinearEquiv.det φ
-  let z' : Fin m → k := ((↑d⁻¹ : k) - 1) • z
-  have hf'z' : f' z' = (↑d⁻¹ : k) - 1 := by
-    simp [z', hf'z]
-  have hunit : IsUnit (1 + f' z') := by
-    rw [hf'z']
-    have heq : 1 + ((↑d⁻¹ : k) - 1) = (↑d⁻¹ : k) := by ring
-    rw [heq]
-    exact Units.isUnit _
-  let ψ : (Fin m → k) ≃ₗ[k] (Fin m → k) := LinearEquiv.dilatransvection hunit
-  have hψv : ψ v = v := by
-    rw [LinearEquiv.dilatransvection.apply]
-    simp [hf'v]
-  have hψdet : LinearEquiv.det ψ = d⁻¹ := by
-    apply Units.ext
-    rw [LinearEquiv.coe_det]
-    rw [LinearEquiv.dilatransvection.coe_toLinearMap, LinearMap.transvection.det, hf'z']
-    simp
-  let θ := ψ * φ
-  have hθdet : LinearEquiv.det θ = 1 := by
-    simp [θ, hψdet, d]
-  have hθw : θ w = v := by
-    simp [θ, hφw, hψv]
-  -- Read the corrected equivalence as a determinant-one matrix.
-  refine ⟨⟨LinearMap.toMatrix' (θ : (Fin m → k) →ₗ[k] Fin m → k), ?_⟩, ?_⟩
-  · rw [LinearMap.det_toMatrix', ← LinearEquiv.coe_det, hθdet]
-    rfl
-  · rw [← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
-    exact hθw
-
 /-- **The standard comodule of `SL_m` over a field is simple** for `m ≠ 0`: its only
 subcomodules are the zero comodule and the whole column space. -/
 instance instIsSimpleOrderSubcomodule :
@@ -347,16 +292,16 @@ instance instIsSimpleOrderSubcomodule :
           have hx : x ∈ N.toSubmodule ↔ x ∈ (⊤ : Submodule k (Fin m → k)) :=
             SetLike.ext_iff.mp hN x
           exact hx
-  · have hm2 : 2 ≤ m := by
-      have hm0 : m ≠ 0 := NeZero.ne m
-      omega
-    refine Subcomodule.isSimpleOrder_of_transitive
+  · refine Subcomodule.isSimpleOrder_of_transitive
       (Pi.single (0 : Fin m) (1 : k) : Fin m → k) ?_
       (fun (g : Matrix.SpecialLinearGroup (Fin m) k) w ↦
         (g : Matrix (Fin m) (Fin m) k) *ᵥ w) ?_ ?_
     · intro h
       simpa using congrFun h (0 : Fin m)
-    · exact fun hv hw ↦ exists_specialLinearGroup_mulVec k m hm2 hv hw
+    · intro v w hv hw
+      obtain ⟨g, hg⟩ := TauCeti.exists_specialLinearGroup_smul_eq_of_ne_zero
+        (by rwa [Fintype.card_fin]) hw hv
+      exact ⟨g, by rwa [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec] at hg⟩
     · exact fun N g _ hw ↦ mulVec_mem k m N g hw
 
 end Simple

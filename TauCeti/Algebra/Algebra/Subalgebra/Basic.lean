@@ -33,7 +33,8 @@ subalgebra.
 Any subalgebra contained in the range of an injective algebra homomorphism lifts uniquely to
 a homomorphism into the source algebra (`Subalgebra.codRestrictOfInjective`).
 An injective algebra homomorphism is an equivalence onto any subalgebra equal to its range
-(`AlgHom.equivOfRangeEq`).
+(`AlgHom.equivOfRangeEq`). Two algebra homomorphisms agree on the range of a homomorphism `f`
+exactly when they agree after composition with `f` (`AlgHom.comp_val_range_eq_iff`).
 
 Right translates of a basis of a subalgebra `O` span the right translate of `O`.
 
@@ -46,6 +47,8 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
   different base rings, with the same underlying set.
 * `Subalgebra.coe_ringEquivOfSetEq_apply` and `Subalgebra.coe_ringEquivOfSetEq_symm_apply`: the
   isomorphism and its inverse commute with the inclusions into `A`.
+* `Subalgebra.inclusion_comp_inclusion`: successive subalgebra inclusions compose to the
+  inclusion given by transitivity.
 * `Subalgebra.natCast_mul_mem_iff`: if `(m : K)` is a unit, a `K`-subalgebra contains `m * t`
   exactly when it contains `t`.
 * `Subalgebra.isSMulRegular_of_coe`: an element of a subalgebra which is regular in the ambient
@@ -54,6 +57,8 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
   algebra homomorphism into the source algebra.
 * `AlgHom.equivOfRangeEq`: an injective homomorphism gives an equivalence with a specified
   subalgebra equal to its range.
+* `AlgHom.comp_val_range_eq_iff`: two homomorphisms agree on the range of `f` exactly when
+  they agree after composition with `f`.
 * `Module.Basis.mem_span_range_mul_iff`: for a basis `b` of a subalgebra `O`, the span of the
   products `b i * μ` is `O * μ`.
 -/
@@ -61,6 +66,14 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
 public section
 
 namespace Subalgebra
+
+/-- Two subalgebra inclusions compose to the inclusion given by transitivity. -/
+@[simp]
+theorem inclusion_comp_inclusion {R B : Type*} [CommSemiring R] [Semiring B]
+    [Algebra R B] {A C D : Subalgebra R B} (hAC : A ≤ C) (hCD : C ≤ D) :
+    (Subalgebra.inclusion hCD).comp (Subalgebra.inclusion hAC) =
+      Subalgebra.inclusion (hAC.trans hCD) :=
+  AlgHom.ext (Subalgebra.inclusion_inclusion hAC hCD)
 
 section Transport
 
@@ -219,6 +232,13 @@ noncomputable def equivOfRangeEq (f : A →ₐ[R] B) (hf : Function.Injective f)
 theorem coe_equivOfRangeEq_apply (f : A →ₐ[R] B) (hf : Function.Injective f)
     {S : Subalgebra R B} (hS : f.range = S) (x : A) :
     (f.equivOfRangeEq hf hS x : B) = f x := (rfl)
+
+/-- Two algebra homomorphisms agree on the range of an algebra homomorphism `f` exactly when
+they agree after composition with `f`. -/
+theorem comp_val_range_eq_iff {C : Type*} [Semiring C] [Algebra R C] {f : A →ₐ[R] B}
+    {g g' : B →ₐ[R] C} :
+    g.comp f.range.val = g'.comp f.range.val ↔ g.comp f = g'.comp f := by
+  rw [← cancel_right f.rangeRestrict_surjective, comp_assoc, comp_assoc, val_comp_rangeRestrict]
 
 end AlgHom
 

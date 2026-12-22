@@ -116,6 +116,80 @@ def transportIso : StrictDoubleIso D (D.transport e) :=
       exact congrArg e (congrArg₂ D.vComp (e.symm_apply_apply α).symm
         (e.symm_apply_apply β).symm))
 
+/-- Transporting a cell and applying the inverse comparison recovers the original cell. -/
+@[simp]
+theorem transportIso_inv_map_hom_map {a b c d : O} {p : Edge H a b} {q : Edge H c d}
+    {l : Edge V a c} {r : Edge V b d} (α : D.Cell p q l r) :
+    (D.transportIso e).inv.map ((D.transportIso e).hom.map α) = α :=
+  e.symm_apply_apply α
+
+/-- Applying the inverse comparison and transporting back recovers the transported cell. -/
+@[simp]
+theorem transportIso_hom_map_inv_map {a b c d : O} {p : Edge H a b} {q : Edge H c d}
+    {l : Edge V a c} {r : Edge V b d} (α : C p q l r) :
+    (D.transportIso e).hom.map ((D.transportIso e).inv.map α) = α :=
+  e.apply_symm_apply α
+
+/-- The transport isomorphism preserves horizontal identity cells without boundary casts. -/
+@[simp↓]
+theorem transportIso_hom_map_hId {a b : O} (f : Edge V a b) :
+    (D.transportIso e).hom.map (D.hId f) = (D.transport e).hId f :=
+  (rfl)
+
+/-- The transport isomorphism preserves vertical identity cells without boundary casts. -/
+@[simp↓]
+theorem transportIso_hom_map_vId {a b : O} (f : Edge H a b) :
+    (D.transportIso e).hom.map (D.vId f) = (D.transport e).vId f :=
+  (rfl)
+
+/-- The transport isomorphism preserves horizontal pasting without boundary casts. -/
+@[simp↓]
+theorem transportIso_hom_map_hComp {a b c d e' f : O} {p : Edge H a b} {q : Edge H b c}
+    {r : Edge H d e'} {t : Edge H e' f} {l : Edge V a d} {m : Edge V b e'} {n : Edge V c f}
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    (D.transportIso e).hom.map (D.hComp α β) =
+      (D.transport e).hComp ((D.transportIso e).hom.map α) ((D.transportIso e).hom.map β) :=
+  congrArg e (congrArg₂ D.hComp (e.symm_apply_apply α).symm (e.symm_apply_apply β).symm)
+
+/-- The transport isomorphism preserves vertical pasting without boundary casts. -/
+@[simp↓]
+theorem transportIso_hom_map_vComp {a b c d e' f : O} {p : Edge H a b} {q : Edge H c d}
+    {r : Edge H e' f} {l : Edge V a c} {m : Edge V b d} {n : Edge V c e'} {t : Edge V d f}
+    (α : D.Cell p q l m) (β : D.Cell q r n t) :
+    (D.transportIso e).hom.map (D.vComp α β) =
+      (D.transport e).vComp ((D.transportIso e).hom.map α) ((D.transportIso e).hom.map β) :=
+  congrArg e (congrArg₂ D.vComp (e.symm_apply_apply α).symm (e.symm_apply_apply β).symm)
+
+/-- The inverse of the transport isomorphism preserves horizontal identity cells without casts. -/
+@[simp↓]
+theorem transportIso_inv_map_hId {a b : O} (f : Edge V a b) :
+    (D.transportIso e).inv.map ((D.transport e).hId f) = D.hId f :=
+  e.symm_apply_apply (D.hId f)
+
+/-- The inverse of the transport isomorphism preserves vertical identity cells without casts. -/
+@[simp↓]
+theorem transportIso_inv_map_vId {a b : O} (f : Edge H a b) :
+    (D.transportIso e).inv.map ((D.transport e).vId f) = D.vId f :=
+  e.symm_apply_apply (D.vId f)
+
+/-- The inverse of the transport isomorphism preserves horizontal pasting without casts. -/
+@[simp↓]
+theorem transportIso_inv_map_hComp {a b c d e' f : O} {p : Edge H a b} {q : Edge H b c}
+    {r : Edge H d e'} {t : Edge H e' f} {l : Edge V a d} {m : Edge V b e'} {n : Edge V c f}
+    (α : C p r l m) (β : C q t m n) :
+    (D.transportIso e).inv.map ((D.transport e).hComp α β) =
+      D.hComp ((D.transportIso e).inv.map α) ((D.transportIso e).inv.map β) :=
+  e.symm_apply_apply (D.hComp (e.symm α) (e.symm β))
+
+/-- The inverse of the transport isomorphism preserves vertical pasting without casts. -/
+@[simp↓]
+theorem transportIso_inv_map_vComp {a b c d e' f : O} {p : Edge H a b} {q : Edge H c d}
+    {r : Edge H e' f} {l : Edge V a c} {m : Edge V b d} {n : Edge V c e'} {t : Edge V d f}
+    (α : C p q l m) (β : C q r n t) :
+    (D.transportIso e).inv.map ((D.transport e).vComp α β) =
+      D.vComp ((D.transportIso e).inv.map α) ((D.transportIso e).inv.map β) :=
+  e.symm_apply_apply (D.vComp (e.symm α) (e.symm β))
+
 end StrictDoubleCategory
 
 end TauCeti

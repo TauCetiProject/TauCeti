@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 -- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map_quotientMk`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # Change of scalars on general linear groups
@@ -42,6 +43,11 @@ all of which a construction transporting a group of matrices along a change of s
   submonoid whenever every summand of `y⁻¹ * x⁻¹` at that entry does.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
 * `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
+* `Matrix.GeneralLinearGroup.map_mul_mul_eq_mul_mul` and
+  `Matrix.GeneralLinearGroup.map_inv_mul_eq_mul_inv`:
+  invertible horizontal matrices satisfying `σ(G) A = B G` compose and invert.
+* `Matrix.GeneralLinearGroup.val_map_inv_mul_eq_mul_val_inv_of_gauge_eq` gives the
+  inverse horizontal equation in matrices from a gauge identity in the group.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
 * `Matrix.inv_mulVec_mulVec_comp`: for any invertible matrix `U : (Matrix ι ι K)ˣ` satisfying
@@ -73,10 +79,48 @@ namespace Matrix.GeneralLinearGroup
 
 variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
 
+/-- Equality to a unit from a monoid homomorphism after a change of scalars
+is equivalent to equality of the underlying matrices. -/
+theorem map_eq_toHomUnits_iff {M : Type*} [Group M] {f : R →+* S} {F : M →* Matrix n n S}
+    {x : GeneralLinearGroup n R} {z : M} :
+    map f x = F.toHomUnits z ↔ f.mapMatrix x.val = F z := by
+  rw [Units.ext_iff, val_map_apply, MonoidHom.coe_toHomUnits, RingHom.mapMatrix_apply]
+
 /-- Change of scalars `map f` is `Units.map` of the entrywise ring hom `f.mapMatrix`; this lets a
-lemma stated with `Units.map`, such as `map_inverseTranspose`, be applied to `map f`. -/
+lemma stated with `Units.map`, such as `RingHom.map_inverseTranspose`, be applied to `map f`. -/
 theorem map_eq_unitsMap (f : R →+* S) :
     map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
+
+/-- Entrywise transport of an invertible matrix cancels with the inverse transport. -/
+@[simp]
+theorem unitsMap_mapMatrix_symm_apply_apply {A B : Type*} [Semiring A] [Semiring B]
+    (σ : A ≃+* B) (G : GL n A) :
+    Units.map (RingHom.mapMatrix (m := n) (σ.symm : B →+* A) : Matrix n n B →* Matrix n n A)
+      (Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix n n A →* Matrix n n B) G) =
+        G :=
+  (Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv).symm_apply_apply G
+
+/-- Forward transport cancels inverse transport on invertible matrices. -/
+@[simp]
+theorem unitsMap_mapMatrix_apply_symm_apply {A B : Type*} [Semiring A] [Semiring B]
+    (σ : A ≃+* B) (G : GL n B) :
+    Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix n n A →* Matrix n n B)
+      (Units.map (RingHom.mapMatrix (m := n) (σ.symm : B →+* A) : Matrix n n B →* Matrix n n A) G) =
+        G :=
+  unitsMap_mapMatrix_symm_apply_apply σ.symm G
+
+
+/-- After change of scalars along `f`, the matrix of `g` factors as `F (F⁻¹ g)` for any `F`. -/
+theorem map_val_eq_mul_inv_mul (F : GL n S) (f : R →+* S) (g : GL n R) :
+    (g : Matrix n n R).map f = (F : Matrix n n S) * ((F⁻¹ * map f g : GL n S) : Matrix n n S) := by
+  rw [← Units.val_mul, mul_inv_cancel_left, val_map_apply]
+
+/-- The entry `(i, j)` of `F g`, `g` read along `f`, is the coordinate `i` of `F` applied to the
+column `j` of `g` read along `f`. -/
+theorem mul_map_apply (F : GL n S) (f : R →+* S) (g : GL n R) (i j : n) :
+    ((F * map f g : GL n S) : Matrix n n S) i j =
+      ((F : Matrix n n S) *ᵥ (f ∘ (g : Matrix n n R).col j)) i := by
+  rw [← col_map, ← val_map_apply, ← col_mul_eq_mulVec_col, col_apply, Units.val_mul]
 
 /-- The component of an invertible matrix over a product of rings is its image under the
 corresponding evaluation homomorphism. -/
@@ -303,10 +347,103 @@ theorem map_iterate (σ : R →+* R) (l : ℕ) (g : GL n R) :
     rw [Function.iterate_succ_apply', ih, ← MonoidHom.comp_apply, ← map_comp, ← RingHom.mul_def,
       ← pow_succ']
 
+/-- Horizontal invertible matrices compose: if `σ(G) A = B G` and `σ(H) B = D H`, then
+`σ(H G) A = D (H G)`. -/
+theorem map_mul_mul_eq_mul_mul {σ : R →+* R} {A B D G H : GL n R}
+    (hG : map σ G * A = B * G) (hH : map σ H * B = D * H) :
+    map σ (H * G) * A = D * (H * G) := by
+  rw [map_mul, mul_assoc, hG, ← mul_assoc, hH, mul_assoc]
+
+/-- The inverse of a horizontal invertible matrix is horizontal in the reverse direction: if
+`σ(G) A = B G`, then `σ(G⁻¹) B = A G⁻¹`. -/
+theorem map_inv_mul_eq_mul_inv {σ : R →+* R} {A B G : GL n R}
+    (hG : map σ G * A = B * G) :
+    map σ G⁻¹ * B = A * G⁻¹ := by
+  rw [map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, hG]
+
+/-- A gauge equality in the general linear group gives the inverse horizontal equation
+for the underlying matrices. -/
+theorem val_map_inv_mul_eq_mul_val_inv_of_gauge_eq {σ : R →+* R} {B C G : GL n R}
+    (h : map σ G * B * G⁻¹ = C) :
+    G⁻¹.val.map σ * C.val = B.val * G⁻¹.val := by
+  simpa only [Units.val_mul, val_map_apply] using
+    congrArg Units.val (map_inv_mul_eq_mul_inv (mul_inv_eq_iff_eq_mul.mp h))
+
 /-- Coercion to `S` of the determinant of `Matrix.GeneralLinearGroup.map f x` is `f (x.det : R)`. -/
 theorem val_det_map {S : Type*} [CommRing S] (f : R →+* S) (x : GL n R) :
     ((map f x).det : S) = f (x.det : R) := by
   simpa [Units.coe_map] using congrArg Units.val (Matrix.GeneralLinearGroup.map_det f x)
+
+/-- An algebra homomorphism sends an invertible matrix from the base ring to its scalar
+extension in the target algebra. -/
+@[simp]
+theorem map_algHom_map_algebraMap {R S T n : Type*} [CommRing R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] [Fintype n] [DecidableEq n] (f : S →ₐ[R] T) (C : GL n R) :
+    GeneralLinearGroup.map (f : S →+* T) (GeneralLinearGroup.map (algebraMap R S) C) =
+      GeneralLinearGroup.map (algebraMap R T) C :=
+  by rw [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp, AlgHom.comp_algebraMap]
+
+/-- Conjugating the constant coefficient by `G` changes the horizontal matrix by right
+multiplication by the image of `G⁻¹`. -/
+theorem map_mul_map_algebraMap_conj_eq_mul {K S n : Type*} [CommRing K] [CommRing S]
+    [Algebra K S] [Fintype n] [DecidableEq n] (σ : S →ₐ[K] S) (G : GL n K)
+    {F A : GL n S} {C : GL n K}
+    (hF : GeneralLinearGroup.map (σ : S →+* S) F *
+      GeneralLinearGroup.map (algebraMap K S) C = A * F) :
+    GeneralLinearGroup.map (σ : S →+* S) (F * GeneralLinearGroup.map (algebraMap K S) G⁻¹) *
+      GeneralLinearGroup.map (algebraMap K S) (G * C * G⁻¹) =
+        A * (F * GeneralLinearGroup.map (algebraMap K S) G⁻¹) := by
+  rw [map_mul, map_algHom_map_algebraMap, mul_assoc, ← map_mul,
+    show G⁻¹ * (G * C * G⁻¹) = C * G⁻¹ by simp [mul_assoc],
+    map_mul, ← mul_assoc, hF, mul_assoc]
+
+/-- An inverse eigenvector scalar cancels the eigenvalue in a gauge equation. -/
+theorem scalar_map_inv_mul_scalar_mul_eq_mul_scalar_inv {K R n : Type*} [CommRing K] [CommRing R]
+    [Algebra K R] [Fintype n] [DecidableEq n]
+    {σ : R →+* R} {q : Kˣ} {c : Rˣ} (hq : σ c = algebraMap K R (q : K) * (c : R))
+    (C : GL n R) :
+    GeneralLinearGroup.scalar n (Units.map (σ : R →* R) c⁻¹) *
+        (GeneralLinearGroup.scalar n (Units.map (algebraMap K R : K →* R) q) * C) =
+      C * GeneralLinearGroup.scalar n c⁻¹ := by
+  have hc : Units.map (σ : R →* R) c = Units.map (algebraMap K R : K →* R) q * c := by
+    apply Units.ext
+    simpa only [Units.val_mul, Units.coe_map, ← RingHom.toMonoidHom_eq_coe,
+      RingHom.coe_toMonoidHom] using hq
+  have hs : Units.map (σ : R →* R) c⁻¹ * Units.map (algebraMap K R : K →* R) q = c⁻¹ := by
+    rw [map_inv, inv_mul_eq_iff_eq_mul, hc, mul_assoc, mul_inv_cancel, mul_one]
+  rw [← mul_assoc, ← map_mul, hs]
+  exact GeneralLinearGroup.scalar_commute _ _
+
+/-- If `σ c = q c` for a unit scalar `c`, right multiplication of the gauge by `c⁻¹` changes the
+constant matrix from `C` to `q C`. -/
+theorem map_mul_scalar_inv_mul_map_algebraMap_scalar_mul_eq_mul
+    {K R n : Type*} [CommRing K] [CommRing R] [Algebra K R]
+    [Fintype n] [DecidableEq n] (σ : R →+* R) {q : Kˣ} {c : Rˣ}
+    (hq : σ c = algebraMap K R (q : K) * (c : R)) {F A : GL n R} {C : GL n K}
+    (hF : map σ F * map (algebraMap K R) C = A * F) :
+    map σ (F * scalar n c⁻¹) * map (algebraMap K R) (scalar n q * C) =
+      A * (F * scalar n c⁻¹) := by
+  rw [map_mul, map_mul, map_scalar, map_scalar, mul_assoc,
+    scalar_map_inv_mul_scalar_mul_eq_mul_scalar_inv hq, ← mul_assoc, hF, mul_assoc]
+
+/-- Transport a matrix equation along an algebra homomorphism intertwining two endomorphisms. -/
+theorem map_map_mul_map_algebraMap_eq_of_semiconj {K R S T n : Type*}
+    [CommRing K] [CommRing R] [CommRing S] [CommRing T]
+    [Algebra K R] [Algebra K S] [Algebra K T] [Fintype n] [DecidableEq n]
+    (ρ : S →ₐ[K] T) (σS : S →ₐ[K] S) (σT : T →ₐ[K] T) (ιR : R →ₐ[K] S) (ιT : R →ₐ[K] T)
+    (hσ : Function.Semiconj ρ σS σT) (hι : ∀ x, ρ (ιR x) = ιT x)
+    {A : GL n R} {C : GL n K} {F : GL n S}
+    (hF : GeneralLinearGroup.map (σS : S →+* S) F *
+      GeneralLinearGroup.map (algebraMap K S) C = GeneralLinearGroup.map (ιR : R →+* S) A * F) :
+    GeneralLinearGroup.map (σT : T →+* T) (GeneralLinearGroup.map (ρ : S →+* T) F) *
+      GeneralLinearGroup.map (algebraMap K T) C =
+      GeneralLinearGroup.map (ιT : R →+* T) A * GeneralLinearGroup.map (ρ : S →+* T) F := by
+  have hσ' : (ρ : S →+* T).comp (σS : S →+* S) =
+      (σT : T →+* T).comp (ρ : S →+* T) := RingHom.ext fun x => hσ x
+  have hι' : (ρ : S →+* T).comp (ιR : R →+* S) = (ιT : R →+* T) := RingHom.ext hι
+  have h := congrArg (GeneralLinearGroup.map (ρ : S →+* T)) hF
+  simp only [map_mul, map_algHom_map_algebraMap] at h
+  simpa only [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp, hσ', hι'] using h
 
 end Matrix.GeneralLinearGroup
 
@@ -430,3 +567,15 @@ used for instance for integral levels extended to `ℚ` and then to `ℝ`. -/
   exact congrArg (Subgroup.map · G) (MonoidHom.ext fun g ↦ Matrix.SpecialLinearGroup.map_mapGL g)
 
 end Subgroup
+
+namespace Matrix
+
+variable {R : Type*} [Semiring R]
+
+/-- The inverse of an invertible horizontal matrix is horizontal in the opposite direction. -/
+theorem map_inv_mul_eq_mul_inv {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : R →+* R)
+    {A B : Matrix ι ι R} {G : GL ι R} (h : G.val.map σ * A = B * G.val) :
+    (G⁻¹).val.map σ * B = A * (G⁻¹).val :=
+  map_mul_eq_mul_of_mul_eq_one σ (Units.inv_mul G) (Units.mul_inv G) h
+
+end Matrix

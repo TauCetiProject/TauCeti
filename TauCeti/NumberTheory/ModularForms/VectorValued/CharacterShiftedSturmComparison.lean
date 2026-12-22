@@ -9,7 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.NumberTheory.ModularForms.SturmBound
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.SturmBound
+public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import Mathlib.Algebra.Order.Floor.Div
 
 /-!
@@ -34,21 +36,8 @@ theorem exists_unique_normalized_shift (t : ℕ+) (r : ℝ)
     (hr0 : 0 ≤ r) (hr1 : r < 1)
     (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ (t : ℕ) = 1) :
     ∃! u : ℤ, (t : ℝ) * r = u ∧ 0 ≤ u ∧ u < t := by
-  obtain ⟨z, hz⟩ := Complex.exp_eq_one_iff.mp (by
-    rw [← Complex.exp_natCast_mul] at h
-    convert h using 1)
-  have hfac : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by
-    exact mul_ne_zero (mul_ne_zero (by norm_num)
-      (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero
-  have hzr : (t : ℝ) * r = z := by
-    have hzr' : ((t : ℝ) * r : ℂ) = (z : ℂ) := mul_left_cancel₀ hfac (by
-      calc
-        2 * (Real.pi : ℂ) * Complex.I * ((t : ℂ) * (r : ℂ)) =
-            (z : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) := by
-              convert hz using 1; ring
-        _ = 2 * (Real.pi : ℂ) * Complex.I * (z : ℂ) := by ring)
-    apply Complex.ofReal_injective
-    simpa using hzr'
+  obtain ⟨z, hzr⟩ :=
+    Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ) r h
   refine ⟨z, ⟨hzr, ?_, ?_⟩, ?_⟩
   · exact_mod_cast (show (0 : ℝ) ≤ z by rw [← hzr]; positivity)
   · exact_mod_cast (show (z : ℝ) < t by rw [← hzr]; nlinarith [show (0 : ℝ) < t by positivity])
@@ -86,20 +75,9 @@ private theorem diagonal_entry_pow_eq_one
   have hD : P * R * P⁻¹ = D := by
     apply Units.ext
     simpa [D, e] using hdiag
-  have hconj : ∀ q : ℕ, (P * R * P⁻¹) ^ q = P * R ^ q * P⁻¹ := by
-    intro q
-    induction q with
-    | zero => simp
-    | succ q ih =>
-        rw [pow_succ, pow_succ, ih]
-        group
-  have hDpow : D ^ n = 1 := by
-    rw [← hD, hconj, hpow]
-    simp
-  have hepow : e ^ n = 1 := by
-    apply Matrix.GeneralLinearGroup.diagonal_injective
-    simpa [D] using hDpow
-  exact congrArg Units.val (congrFun hepow j)
+  have hepow : e j ^ n = 1 :=
+    Matrix.GeneralLinearGroup.diagonal_entry_pow_eq_one R P e n hD hpow j
+  exact congrArg Units.val hepow
 
 /-- The independent congruence kernel and diagonalized width monodromy determine the unique
 normalized integral residue of every actual character. -/
@@ -216,46 +194,6 @@ theorem testLength_le_sturmLength (B m N : ℕ) (t : ℕ+) (u : ℤ) :
     simpa [testLength] using Int.toNat_le_toNat (show
       upperCutoff B m N u t - lowerCutoff m N u t + 1 ≤ (B : ℤ) + 1 by omega)
 
-/-- An explicit common exponent simultaneously clears a uniform pole bound and makes the
-cleared scalar weight nonnegative. -/
-def uniformClearingExponent (k : ℤ) (N pmax : ℕ) : ℕ :=
-  max ((pmax + N - 1) / N) (((-k).toNat + 12 - 1) / 12)
-
-/-- The explicit uniform exponent clears every pole of size at most `pmax` and makes the
-discriminant-shifted weight nonnegative. -/
-theorem uniformClearingExponent_spec (k : ℤ) (N pmax : ℕ) (hN : 0 < N) :
-    pmax ≤ uniformClearingExponent k N pmax * N ∧
-      0 ≤ k + 12 * (uniformClearingExponent k N pmax : ℤ) := by
-  have hpceil : pmax ≤ N * ((pmax + N - 1) / N) := by
-    rw [← Nat.ceilDiv_eq_add_pred_div]
-    exact (ceilDiv_le_iff_le_mul hN).mp le_rfl
-  have hkceil : (-k).toNat ≤ 12 * (((-k).toNat + 12 - 1) / 12) := by
-    rw [← Nat.ceilDiv_eq_add_pred_div]
-    exact (ceilDiv_le_iff_le_mul (by omega)).mp le_rfl
-  have hpmax : (pmax + N - 1) / N ≤ uniformClearingExponent k N pmax :=
-    le_max_left _ _
-  have hkmax : ((-k).toNat + 12 - 1) / 12 ≤ uniformClearingExponent k N pmax :=
-    le_max_right _ _
-  constructor
-  · rw [mul_comm]
-    exact hpceil.trans (Nat.mul_le_mul_left N hpmax)
-  · by_cases hk : 0 ≤ k
-    · positivity
-    · have hkcast : ((-k).toNat : ℤ) = -k := by
-        rw [Int.toNat_of_nonneg (by omega)]
-      have hkmul : ((12 * (((-k).toNat + 12 - 1) / 12) : ℕ) : ℤ) ≤
-          12 * (uniformClearingExponent k N pmax : ℤ) := by
-        exact_mod_cast Nat.mul_le_mul_left 12 hkmax
-      have hkceilInt : ((-k).toNat : ℤ) ≤
-          ((12 * (((-k).toNat + 12 - 1) / 12) : ℕ) : ℤ) := by
-        exact_mod_cast hkceil
-      calc
-        0 = k + ((-k).toNat : ℤ) := by rw [hkcast]; ring
-        _ ≤ k + ((12 * (((-k).toNat + 12 - 1) / 12) : ℕ) : ℤ) :=
-          add_le_add_right hkceilInt k
-        _ ≤ k + 12 * (uniformClearingExponent k N pmax : ℤ) :=
-          add_le_add_right hkmul k
-
 /-- A coordinate after the fixed invertible change of basis. -/
 def mixedComponent {d : ℕ} (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ)
     (j : Fin d) (τ : ℍ) : ℂ :=
@@ -266,6 +204,73 @@ def characterGauge {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) (τ : ℍ) : ℂ :=
   Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) *
     mixedComponent P F j τ
+
+/-- Evaluate a mixed coordinate using the underlying matrix action. -/
+theorem mixedComponent_apply {d : ℕ} (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ)
+    (j : Fin d) (τ : ℍ) :
+    mixedComponent P F j τ = ((P : Matrix (Fin d) (Fin d) ℂ) *ᵥ F τ) j := rfl
+
+/-- The identity change of basis returns the original coordinate. -/
+@[simp] theorem mixedComponent_one {d : ℕ} (F : ℍ → Fin d → ℂ) (j : Fin d) :
+    mixedComponent 1 F j = fun τ ↦ F τ j := by
+  funext τ
+  simp [mixedComponent]
+
+/-- Mixing preserves the zero vector-valued function. -/
+@[simp] theorem mixedComponent_zero {d : ℕ} (P : GL (Fin d) ℂ) (j : Fin d) :
+    mixedComponent P 0 j = 0 := by
+  funext τ
+  simp [mixedComponent]
+
+/-- Mixing preserves pointwise addition. -/
+theorem mixedComponent_add {d : ℕ} (P : GL (Fin d) ℂ)
+    (F G : ℍ → Fin d → ℂ) (j : Fin d) :
+    mixedComponent P (F + G) j = mixedComponent P F j + mixedComponent P G j := by
+  funext τ
+  simp [mixedComponent, Matrix.mulVec_add]
+
+/-- Mixing preserves pointwise subtraction. -/
+theorem mixedComponent_sub {d : ℕ} (P : GL (Fin d) ℂ)
+    (F G : ℍ → Fin d → ℂ) (j : Fin d) :
+    mixedComponent P (F - G) j = mixedComponent P F j - mixedComponent P G j := by
+  funext τ
+  simp [mixedComponent, Matrix.mulVec_sub]
+
+/-- Evaluate the character gauge as the exponential factor times the mixed coordinate. -/
+theorem characterGauge_apply {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+    (F : ℍ → Fin d → ℂ) (j : Fin d) (τ : ℍ) :
+    characterGauge w r P F j τ =
+      Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) *
+        mixedComponent P F j τ := rfl
+
+/-- The identity basis gauges the original coordinate by the exponential character factor. -/
+@[simp] theorem characterGauge_one {d : ℕ} (w : ℕ+) (r : ℝ)
+    (F : ℍ → Fin d → ℂ) (j : Fin d) :
+    characterGauge w r 1 F j = fun τ ↦
+      Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) * F τ j := by
+  funext τ
+  simp [characterGauge, mixedComponent]
+
+/-- A zero character shift leaves the mixed coordinate unchanged. -/
+@[simp] theorem characterGauge_zero_shift {d : ℕ} (w : ℕ+) (P : GL (Fin d) ℂ)
+    (F : ℍ → Fin d → ℂ) (j : Fin d) :
+    characterGauge w 0 P F j = mixedComponent P F j := by
+  funext τ
+  simp [characterGauge]
+
+/-- Gauging preserves the zero function. -/
+@[simp] theorem characterGauge_zero {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+    (j : Fin d) : characterGauge w r P 0 j = 0 := by
+  funext τ
+  simp [characterGauge]
+
+/-- Gauging preserves pointwise addition. -/
+theorem characterGauge_add {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+    (F G : ℍ → Fin d → ℂ) (j : Fin d) :
+    characterGauge w r P (F + G) j =
+      characterGauge w r P F j + characterGauge w r P G j := by
+  funext τ
+  simp [characterGauge, mixedComponent_add, mul_add]
 
 /-- Diagonalized translation covariance of an actual mixed coordinate. -/
 theorem mixedComponent_vadd_width
@@ -352,6 +357,7 @@ private theorem isBigO_characterGauge_exp
       UpperHalfPlane.coe_im]
   refine (hexp.mul hF).congr' (Eventually.of_forall fun τ ↦ rfl)
     (Eventually.of_forall fun τ ↦ ?_)
+  -- Convert only the pointwise product of the two real exponential functions.
   change Real.exp ((2 * Real.pi * (r / (w : ℝ))) * τ.im) *
       Real.exp (C * τ.im) = _
   rw [← Real.exp_add]
@@ -385,6 +391,37 @@ def characterGaugeSeries {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
 def characterGaugeCoeff {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) : ℂ :=
   (characterGaugeSeries w r P F j).coeff n
+
+/-- The gauge series is the Laurent expansion in the original width parameter. -/
+theorem characterGaugeSeries_def {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+    (F : ℍ → Fin d → ℂ) (j : Fin d) :
+    characterGaugeSeries w r P F j =
+      UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j) := rfl
+
+/-- Coefficient extraction from the gauge series is the character-gauge coefficient. -/
+@[simp] theorem characterGaugeSeries_coeff {d : ℕ} (w : ℕ+) (r : ℝ)
+    (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
+    (characterGaugeSeries w r P F j).coeff n = characterGaugeCoeff w r P F j n := rfl
+
+/-- The coefficient is extracted directly from the Laurent expansion of the gauge. -/
+theorem characterGaugeCoeff_def {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+    (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
+    characterGaugeCoeff w r P F j n =
+      (UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j)).coeff n := rfl
+
+/-- The trivial character specializes to the Laurent series of the mixed coordinate. -/
+@[simp] theorem characterGaugeSeries_zero_shift {d : ℕ} (w : ℕ+)
+    (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ) (j : Fin d) :
+    characterGaugeSeries w 0 P F j =
+      UpperHalfPlane.laurentQExpansion (w : ℝ) (mixedComponent P F j) := by
+  simp [characterGaugeSeries]
+
+/-- With the identity basis and trivial character, the coefficient is the original one. -/
+@[simp] theorem characterGaugeCoeff_one_zero_shift {d : ℕ} (w : ℕ+)
+    (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
+    characterGaugeCoeff w 0 1 F j n =
+      (UpperHalfPlane.laurentQExpansion (w : ℝ) (fun τ ↦ F τ j)).coeff n := by
+  simp [characterGaugeCoeff, characterGaugeSeries]
 
 /-- Undoing the gauge places the actual mixed coordinate in residue class `u` at width `t*w`. -/
 theorem qParam_zpow_mul_characterGauge
@@ -433,6 +470,7 @@ theorem laurentQExpansion_mixedComponent_eq_shifted_expand
     ((t : ℕ) * ((w : ℕ) : ℝ))
   have hg' := UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
     (by exact_mod_cast w.pos) hper hmer t
+  -- This exposes function multiplication so the native Laurent product theorem applies.
   change UpperHalfPlane.laurentQExpansion ((t : ℕ) * ((w : ℕ) : ℝ))
       (((fun τ : ℍ ↦ Periodic.qParam ((t : ℕ) * ((w : ℕ) : ℝ)) τ) ^ u) *
         characterGauge w r P F j) = _
@@ -487,86 +525,6 @@ private theorem isWeakForm_mixedComponent
   funext τ
   simp [mixedComponent, Matrix.mulVec_apply, dotProduct, smul_eq_mul]
 
-/-- The exact Laurent pole bounds imply all-cusp boundedness after multiplying by the supplied
-power of the discriminant.  This is the analytic clearing stage of the shifted comparison. -/
-private theorem isBoundedAtImInfty_discriminant_pow_mul_of_pole_bounds
-    {N : ℕ} [NeZero N] (k : ℤ) (m : ℕ) (f g : ℍ → ℂ)
-    (hfg : IsWeakForm (Gamma N) k (f - g))
-    (p : SL(2, ℤ) → ℕ)
-    (hpole : ∀ γ, ((-(p γ : ℤ) : ℤ) : WithTop ℤ) ≤
-      (UpperHalfPlane.laurentQExpansion (N : ℝ) ((f - g) ∣[k] γ)).orderTop)
-    (hclear : ∀ γ, p γ ≤ m * N) :
-    ∀ γ : SL(2, ℤ), IsBoundedAtImInfty
-      ((((f - g) * discriminant ^ m : ℍ → ℂ) ∣[k + 12 * (m : ℤ)] γ)) := by
-  have hNpos : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
-  have hΔm := isWeakForm_discriminant.pow m
-  have hweight : k + 12 * (m : ℤ) = k + (m : ℤ) * 12 := by ring
-  intro γ
-  rw [hweight, mul_slash_SL2, hΔm.slash_eq γ (Subgroup.mem_top γ)]
-  have hper : Periodic ((((f - g) ∣[k] γ : ℍ → ℂ)) ∘ ofComplex) (N : ℝ) := by
-    simpa [CongruenceSubgroup.strictLevel_Gamma] using
-      periodic_slash_comp_ofComplex hfg.slash_eq γ
-  have hmer : MeromorphicAt (cuspFunction (N : ℝ) ((f - g) ∣[k] γ)) 0 := by
-    simpa only [CongruenceSubgroup.strictLevel_Gamma] using
-      hfg.meromorphicAt_cuspFunction_slash γ
-  let Np : ℕ+ := ⟨N, hNpos⟩
-  have hΔ : IsWeakForm (Gamma 1) 12 discriminant :=
-    isWeakForm_discriminant.mono le_top
-  have hΔper1 : Periodic (discriminant ∘ ofComplex) (1 : ℝ) := by
-    simpa using hΔ.periodic_level
-  have hΔmer1 : MeromorphicAt (cuspFunction (1 : ℝ) discriminant) 0 := by
-    convert hΔ.meromorphicAt_cuspFunction_level using 1
-    norm_num
-  have hΔmer : MeromorphicAt (cuspFunction (N : ℝ) discriminant) 0 := by
-    simpa [Np] using UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul one_pos
-      hΔper1 hΔmer1 Np
-  have hΔper : Periodic (discriminant ∘ ofComplex) (N : ℝ) := by
-    convert hΔper1.nsmul N using 1
-    norm_num [nsmul_eq_mul]
-  have hΔan : AnalyticAt ℂ (cuspFunction (1 : ℝ) discriminant) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL
-  have hΔorder :
-      (UpperHalfPlane.laurentQExpansion (N : ℝ) discriminant).orderTop =
-        ((N : ℤ) : WithTop ℤ) := by
-    rw [show (N : ℝ) = (Np : ℕ) * (1 : ℝ) by simp [Np],
-      UpperHalfPlane.laurentQExpansion_pnat_mul hΔper1 hΔmer1 Np,
-      LaurentSeries.orderTop_expand,
-      UpperHalfPlane.laurentQExpansion_of_analyticAt hΔan,
-      PowerSeries.orderTop_coe, ModularForm.discriminant_qExpansion_order]
-    simp [Np]
-  let A := UpperHalfPlane.laurentQExpansion (N : ℝ) ((f - g) ∣[k] γ)
-  let D := UpperHalfPlane.laurentQExpansion (N : ℝ) discriminant
-  have hseries : UpperHalfPlane.laurentQExpansion (N : ℝ)
-      (((f - g) ∣[k] γ) * discriminant ^ m) = A * D ^ m := by
-    dsimp [A, D]
-    rw [UpperHalfPlane.laurentQExpansion_mul hmer
-      (UpperHalfPlane.meromorphicAt_cuspFunction_pow hΔmer m),
-      UpperHalfPlane.laurentQExpansion_pow hΔmer m]
-  have hnonneg : 0 ≤ (UpperHalfPlane.laurentQExpansion (N : ℝ)
-      (((f - g) ∣[k] γ) * discriminant ^ m)).orderTop := by
-    rw [hseries, HahnSeries.orderTop_mul, HahnSeries.orderTop_pow, hΔorder]
-    cases hA : A.orderTop using WithTop.recTopCoe with
-    | top => simp
-    | coe a =>
-        have hp := hpole γ
-        have hc := hclear γ
-        change ((-(p γ : ℤ) : ℤ) : WithTop ℤ) ≤ A.orderTop at hp
-        rw [hA] at hp
-        norm_cast at hp ⊢
-        simp only [nsmul_eq_mul] at *
-        omega
-  have hprodper : Periodic
-      (((((f - g) ∣[k] γ) * discriminant ^ m : ℍ → ℂ) ∘ ofComplex)) (N : ℝ) := by
-    intro z
-    exact congrArg₂ (· * ·) (hper z) (congrArg (· ^ m) (hΔper z))
-  have hprodmer : MeromorphicAt
-      (cuspFunction (N : ℝ) (((f - g) ∣[k] γ) * discriminant ^ m)) 0 :=
-    UpperHalfPlane.meromorphicAt_cuspFunction_mul hmer
-      (UpperHalfPlane.meromorphicAt_cuspFunction_pow hΔmer m)
-  exact Tendsto.isBigO_one ℝ (UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero
-    (by exact_mod_cast hNpos) hprodper hprodmer hnonneg)
-
 /-- End-to-end finite-window comparison once the analytically derived width-change identities
 have identified each actual mixed component with its shifted Laurent series.  The pole hypotheses
 are on the actual cusp slashes and are converted to boundedness inside the proof. -/
@@ -600,152 +558,36 @@ theorem eq_of_character_shifted_coefficients
     have hf : IsWeakForm (Gamma N) k f := hFweak j
     have hg : IsWeakForm (Gamma N) k g := hGweak j
     have hfg : IsWeakForm (Gamma N) k (f - g) := hf.sub hg
-    have hbounded : ∀ γ : SL(2, ℤ), IsBoundedAtImInfty
-        ((((f - g) * discriminant ^ m : ℍ → ℂ) ∣[k + 12 * (m : ℤ)] γ)) := by
-      exact isBoundedAtImInfty_discriminant_pow_mul_of_pole_bounds k m f g hfg (p j)
-        (hpole j) (hclear j)
-    have hΔw : IsWeakForm (Gamma N) 12 discriminant :=
-      isWeakForm_discriminant.mono le_top
-    have hprodw : IsWeakForm (Gamma N) (k + 12 * (m : ℤ))
-        ((f - g) * discriminant ^ m) := by
-      convert hfg.mul (hΔw.pow m) using 1
-      ring
-    obtain ⟨H, hH⟩ := exists_modularForm_coe_eq_iff.mpr ⟨hprodw, hbounded⟩
-    have hhan : AnalyticAt ℂ
-        (cuspFunction N ((f - g) * discriminant ^ m)) 0 := by
-      rw [← hH]
-      simpa only [CongruenceSubgroup.strictLevel_Gamma, SlashAction.slash_one] using
-        (ModularFormClass.analyticAt_cuspFunction_slash H 1)
-    let A := UpperHalfPlane.laurentQExpansion (N : ℝ) (f - g)
-    let D := UpperHalfPlane.laurentQExpansion (N : ℝ) discriminant
-    have hseries : UpperHalfPlane.laurentQExpansion (N : ℝ)
-        ((f - g) * discriminant ^ m) = A * D ^ m := by
-      dsimp [A, D]
-      rw [UpperHalfPlane.laurentQExpansion_mul hfg.meromorphicAt_cuspFunction_level
-        (UpperHalfPlane.meromorphicAt_cuspFunction_pow
-          hΔw.meromorphicAt_cuspFunction_level m),
-        UpperHalfPlane.laurentQExpansion_pow hΔw.meromorphicAt_cuspFunction_level m]
-    have hNpos : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
-    let Np : ℕ+ := ⟨N, hNpos⟩
-    have hΔ1 : IsWeakForm (Gamma 1) 12 discriminant :=
-      isWeakForm_discriminant.mono le_top
-    have hΔper1 : Periodic (discriminant ∘ ofComplex) (1 : ℝ) := by
-      simpa using hΔ1.periodic_level
-    have hΔmer1 : MeromorphicAt (cuspFunction (1 : ℝ) discriminant) 0 := by
-      convert hΔ1.meromorphicAt_cuspFunction_level using 1
-      norm_num
-    have hΔan : AnalyticAt ℂ (cuspFunction (1 : ℝ) discriminant) 0 :=
-      ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-        one_mem_strictPeriods_SL
-    have hDorder : D.orderTop = ((N : ℤ) : WithTop ℤ) := by
-      dsimp [D]
-      rw [show (N : ℝ) = (Np : ℕ) * (1 : ℝ) by simp [Np],
-        UpperHalfPlane.laurentQExpansion_pnat_mul hΔper1 hΔmer1 Np,
-        LaurentSeries.orderTop_expand,
-        UpperHalfPlane.laurentQExpansion_of_analyticAt hΔan,
-        PowerSeries.orderTop_coe, ModularForm.discriminant_qExpansion_order]
-      simp [Np]
-    have hDpow : (D ^ m).orderTop =
-        (((m : ℤ) * (N : ℤ)) : WithTop ℤ) := by
-      rw [HahnSeries.orderTop_pow, hDorder]
-      norm_cast
-    have hsnonneg : 0 ≤ (UpperHalfPlane.laurentQExpansion (N : ℝ)
-        ((f - g) * discriminant ^ m)).orderTop :=
-      (UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg
-        hprodw.meromorphicAt_cuspFunction_level).mp hhan
-    rw [hseries, HahnSeries.orderTop_mul, hDpow] at hsnonneg
-    have hAlower : (((-((m : ℤ) * (N : ℤ))) : ℤ) : WithTop ℤ) ≤ A.orderTop := by
-      cases hAo : A.orderTop using WithTop.recTopCoe with
-      | top => exact le_top
-      | coe a =>
-          rw [hAo] at hsnonneg
-          norm_cast at hsnonneg ⊢
+    have hbounded := hfg.isBoundedAtImInfty_discriminant_pow_mul_of_pole_bounds
+      m (p j) (hpole j) (hclear j)
+    have hzero : f - g = 0 := by
+      apply hfg.eq_zero_of_sturm_bound m hbounded
+      intro ell hl hu
+      rw [UpperHalfPlane.laurentQExpansion_sub
+        hf.meromorphicAt_cuspFunction_level hg.meromorphicAt_cuspFunction_level,
+        HahnSeries.coeff_sub]
+      have coeff_shift (a : LaurentSeries ℂ) :
+          (HahnSeries.single (u j) 1 * LaurentSeries.expand ℂ t a).coeff ell =
+            if (t : ℤ) ∣ ell - u j then a.coeff ((ell - u j) / t) else 0 := by
+        rw [HahnSeries.coeff_single_mul, one_mul]
+        split_ifs with h
+        · obtain ⟨n, hn⟩ := h
+          rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero)]
+          simp
+        · exact LaurentSeries.coeff_expand_of_not_dvd t a h
+      rw [hFtransport j, hGtransport j, coeff_shift, coeff_shift]
+      split_ifs with hdiv
+      · have ht : (t : ℤ) * ((ell - u j) / t) + u j = ell := by
+          obtain ⟨n, hn⟩ := hdiv
+          rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero)]
           omega
-    let cutoff : ℤ := (B : ℤ) - (m : ℤ) * (N : ℤ)
-    have hAcut : (((cutoff + 1 : ℤ) : WithTop ℤ)) ≤ A.orderTop := by
-      rw [HahnSeries.le_orderTop_iff_forall]
-      intro ell hell
-      norm_cast at hell
-      by_cases hlow : ell < -((m : ℤ) * (N : ℤ))
-      · exact HahnSeries.coeff_eq_zero_of_lt_orderTop
-          ((WithTop.coe_lt_coe.mpr hlow).trans_le hAlower)
-      · dsimp [A]
-        rw [UpperHalfPlane.laurentQExpansion_sub
-          hf.meromorphicAt_cuspFunction_level hg.meromorphicAt_cuspFunction_level,
-          HahnSeries.coeff_sub]
-        have coeff_shift (a : LaurentSeries ℂ) :
-            (HahnSeries.single (u j) 1 * LaurentSeries.expand ℂ t a).coeff ell =
-              if (t : ℤ) ∣ ell - u j then a.coeff ((ell - u j) / t) else 0 := by
-          rw [HahnSeries.coeff_single_mul, one_mul]
-          split_ifs with h
-          · obtain ⟨n, hn⟩ := h
-            rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero)]
-            simp
-          · exact LaurentSeries.coeff_expand_of_not_dvd t a h
-        rw [hFtransport j, hGtransport j, coeff_shift, coeff_shift]
-        split_ifs with hdiv
-        · rw [hcoeff j]
-          · exact sub_self _
-          · exact (supported_index_mem_window_iff B m N t (u j)
-              ((ell - u j) / t)).mp (by
-                have ht : (t : ℤ) * ((ell - u j) / t) + u j = ell := by
-                  obtain ⟨n, hn⟩ := hdiv
-                  rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero)]
-                  omega
-                simpa [ht] using And.intro (le_of_not_gt hlow)
-                  (show ell ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) by
-                    dsimp [cutoff] at hell
-                    omega)) |>.1
-          · exact (supported_index_mem_window_iff B m N t (u j)
-              ((ell - u j) / t)).mp (by
-                have ht : (t : ℤ) * ((ell - u j) / t) + u j = ell := by
-                  obtain ⟨n, hn⟩ := hdiv
-                  rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero)]
-                  omega
-                simpa [ht] using And.intro (le_of_not_gt hlow)
-                  (show ell ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) by
-                    dsimp [cutoff] at hell
-                    omega)) |>.2
-        · exact sub_self _
-    have hprodBound : ((((B + 1 : ℕ) : ℤ) : WithTop ℤ)) ≤
-        (A * D ^ m).orderTop := by
-      rw [HahnSeries.orderTop_mul, hDpow]
-      cases hAo : A.orderTop using WithTop.recTopCoe with
-      | top => simp
-      | coe a =>
-          rw [hAo] at hAcut
-          norm_cast at hAcut ⊢
-          dsimp [cutoff] at hAcut
-          omega
-    have hlaurentBound : ((((B + 1 : ℕ) : ℤ) : WithTop ℤ)) ≤
-        (UpperHalfPlane.laurentQExpansion (N : ℝ)
-          ((f - g) * discriminant ^ m)).orderTop := by
-      rw [hseries]
-      exact hprodBound
-    have hqcoeff : ∀ i : ℕ, i ≤ B →
-        (qExpansion (N : ℝ) ((f - g) * discriminant ^ m)).coeff i = 0 := by
-      intro i hi
-      have hz := HahnSeries.coeff_eq_zero_of_lt_orderTop
-        ((WithTop.coe_lt_coe.mpr (show (i : ℤ) < (B + 1 : ℕ) by omega)).trans_le
-          hlaurentBound)
-      simpa [UpperHalfPlane.laurentQExpansion_of_analyticAt hhan] using hz
-    have hqorder : ((B : ℕ) : ENat) <
-        (qExpansion (N : ℝ) ((f - g) * discriminant ^ m)).order := by
-      have hn := PowerSeries.nat_le_order
-        (qExpansion (N : ℝ) ((f - g) * discriminant ^ m)) (B + 1)
-        (fun i hi ↦ hqcoeff i (Nat.le_of_lt_succ hi))
-      exact (show ((B : ℕ) : ENat) < ((B + 1 : ℕ) : ENat) by
-        exact_mod_cast Nat.lt_succ_self B).trans_le hn
-    have hHzero : H = 0 := by
-      apply ModularForm.sturm_bound_finiteIndex_SL2Z H
-      simpa [CongruenceSubgroup.strictWidthInfty_Gamma, hH, hB] using hqorder
-    funext τ
-    have hzero : (f τ - g τ) * discriminant τ ^ m = 0 := by
-      have hval := congrFun hH τ
-      rw [hHzero] at hval
-      simpa using hval.symm
-    exact sub_eq_zero.mp ((mul_eq_zero.mp hzero).resolve_right
-      (pow_ne_zero m (discriminant_ne_zero τ)))
+        have hwindow := (supported_index_mem_window_iff B m N t (u j)
+          ((ell - u j) / t)).mp (by
+            simpa [ht, hB, Int.cast_natCast] using And.intro hl hu)
+        rw [hcoeff j _ hwindow.1 hwindow.2]
+        exact sub_self _
+      · exact sub_self _
+    exact sub_eq_zero.mp hzero
   funext τ j
   have hv : (P : Matrix (Fin d) (Fin d) ℂ) *ᵥ F τ =
       (P : Matrix (Fin d) (Fin d) ℂ) *ᵥ G τ := by

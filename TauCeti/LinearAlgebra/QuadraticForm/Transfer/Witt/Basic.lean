@@ -33,6 +33,10 @@ supplied by `TauCeti.invertibleTwoOfBaseField`.
 
 * `TauCeti.WittRing.scharlauTransfer_wittClass`: the descended map agrees with form transfer.
 * `TauCeti.WittRing.scharlauTransfer_baseChange_mul`: the projection formula on Witt rings.
+* `TauCeti.WittRing.scharlauTransfer_comp_mul`: changing the functional by a unit `u` multiplies
+  the input by `⟨u⟩`; in particular the transfer depends on the functional only up to squares.
+* `TauCeti.WittRing.scharlauTransfer_smul`: replacing `s` by `c • s` for a unit `c` of the base
+  field multiplies the transfer by `⟨c⟩`.
 * `TauCeti.WittRing.scharlauTransfer_comp`: transfers compose in a tower of extensions.
 * `TauCeti.WittRing.traceTransfer_eq_scharlauTransfer`: trace transfer is Scharlau transfer along
   the algebra trace.
@@ -228,6 +232,68 @@ theorem WittRing.scharlauTransferLinear_apply (s : L →ₗ[K] K) (hs : s ≠ 0)
   let _ : Invertible (2 : L) := invertibleTwoOfBaseField K L
   intro x
   rfl
+
+/-- **Change of functional on Witt rings.** Transfer along the functional `x ↦ s (u * x)` is
+transfer along `s` after multiplying by the Witt class of the rank-one form `⟨u⟩`. -/
+theorem WittRing.scharlauTransfer_comp_mul (s : L →ₗ[K] K) (hs : s ≠ 0) (u : Lˣ)
+    (hsu : s.comp (LinearMap.mul K L (u : L)) ≠ 0) :
+    letI : Invertible (2 : L) := invertibleTwoOfBaseField K L
+    ∀ x : WittRing L,
+    WittRing.scharlauTransfer (s.comp (LinearMap.mul K L (u : L))) hsu x =
+      WittRing.scharlauTransfer s hs
+        (wittClass (Quotient.mk (regularFormSetoid L) ⟨1, fun _ ↦ u⟩) * x) := by
+  let _ : Invertible (2 : L) := invertibleTwoOfBaseField K L
+  intro x
+  obtain ⟨c, rfl⟩ := wittClass_surjective x
+  have h := RegularFormClass.scharlauTransfer_comp_mul s hs u hsu c
+  -- The class-level statement uses the transported instance.
+  rw [Subsingleton.elim ((Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm)
+    (invertibleTwoOfBaseField K L)] at h
+  rw [← map_mul, WittRing.scharlauTransfer_wittClass, WittRing.scharlauTransfer_wittClass, h]
+
+/-- Scharlau transfer on Witt rings depends on the functional only up to nonzero squares:
+transfer along `x ↦ s (y * y * x)` is transfer along `s`. -/
+theorem WittRing.scharlauTransfer_comp_mul_mul_self (s : L →ₗ[K] K) (hs : s ≠ 0) {y : L}
+    (hsy : s.comp (LinearMap.mul K L (y * y)) ≠ 0) :
+    letI : Invertible (2 : L) := invertibleTwoOfBaseField K L
+    WittRing.scharlauTransfer (s.comp (LinearMap.mul K L (y * y))) hsy =
+      WittRing.scharlauTransfer s hs := by
+  let _ : Invertible (2 : L) := invertibleTwoOfBaseField K L
+  have hy : y ≠ 0 := by
+    rintro rfl
+    exact hsy (by simp)
+  ext x
+  -- The coercion of `Units.mk0 y hy * Units.mk0 y hy` to `L` is `y * y` by `Units.val_mul`.
+  have h := WittRing.scharlauTransfer_comp_mul s hs (Units.mk0 y hy * Units.mk0 y hy) hsy x
+  rwa [← RegularFormClass.mk_rankOne_mul_mk_rankOne, RegularFormClass.mk_rankOne_mul_self,
+    map_one, one_mul] at h
+
+/-- **Rescaling the functional on Witt rings.** Transfer along `c • s` for a unit `c` of the base
+field is transfer along `s` followed by multiplication by the Witt class of `⟨c⟩`. -/
+theorem WittRing.scharlauTransfer_smul (s : L →ₗ[K] K) (hs : s ≠ 0) (c : Kˣ)
+    (hcs : (c : K) • s ≠ 0) :
+    letI : Invertible (2 : L) := invertibleTwoOfBaseField K L
+    ∀ x : WittRing L,
+    WittRing.scharlauTransfer ((c : K) • s) hcs x =
+      wittClass (Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ c⟩) *
+        WittRing.scharlauTransfer s hs x := by
+  let _ : Invertible (2 : L) := invertibleTwoOfBaseField K L
+  intro x
+  let u : Lˣ := Units.map (algebraMap K L).toMonoidHom c
+  have he : (c : K) • s = s.comp (LinearMap.mul K L (u : L)) := by
+    ext y
+    rw [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.mul_apply', smul_eq_mul]
+    -- The coercion of `u` to `L` is `algebraMap K L c`.
+    rw [show (u : L) = algebraMap K L c from rfl, ← Algebra.smul_def, map_smul, smul_eq_mul]
+  have hsu : s.comp (LinearMap.mul K L (u : L)) ≠ 0 := he ▸ hcs
+  have hcongr : ∀ (t : L →ₗ[K] K) (ht : t ≠ 0), t = s.comp (LinearMap.mul K L (u : L)) →
+      WittRing.scharlauTransfer t ht x =
+        WittRing.scharlauTransfer (s.comp (LinearMap.mul K L (u : L))) hsu x := by
+    rintro t ht rfl
+    rfl
+  rw [hcongr _ hcs he, WittRing.scharlauTransfer_comp_mul s hs u hsu,
+    ← WittRing.scharlauTransfer_baseChange_mul, WittRing.baseChange_wittClass,
+    RegularFormClass.baseChange_mk, RegularFormPresentation.baseChange_def]
 
 /-- Scharlau transfer along the identity functional is the identity on the Witt ring. -/
 @[simp]

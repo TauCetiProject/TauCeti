@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.ConjugacyClasses
-import TauCeti.RepresentationTheory.SU2.Euler
+import TauCeti.RepresentationTheory.SU2.Euler.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -235,7 +235,6 @@ theorem ker_le_center_of_mfderiv_ne_zero {E H G : Type*} [NormedAddCommGroup E]
     φ.ker ≤ Subgroup.center SU2 := by
   refine ker_le_center fun hφ ↦ h ?_
   subst hφ
-  simp only [MonoidHom.one_apply]
   exact mfderiv_const
 
 end SU2

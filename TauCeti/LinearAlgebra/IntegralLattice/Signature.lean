@@ -74,6 +74,14 @@ vectors under the rational bilinear form. -/
 theorem mem_radical_iff (x : V) : x ∈ L.radical ↔ ∀ y : V, L.form x y = 0 := by
   simp only [radical, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.zero_apply]
 
+/-- A lattice vector belongs to the radical exactly when its integral pairing with every
+lattice vector vanishes. -/
+theorem mem_radical_iff_forall_integralForm (x : L) :
+    (x : V) ∈ L.radical ↔ ∀ y : L, L.integralForm x y = 0 := by
+  rw [radical, LinearMap.mem_ker, Submodule.linearMap_eq_zero_iff_of_span_eq_top _
+    (Submodule.IsFullLattice.span_eq_top (A := ℚ) (M := L.carrier))]
+  exact forall_congr' fun y ↦ by rw [← L.integralForm_cast, Int.cast_eq_zero]
+
 /-- The radical of the quadratic form associated to a lattice is its bilinear radical. -/
 @[simp]
 theorem radical_toQuadraticMap : L.form.toQuadraticMap.radical = L.radical :=

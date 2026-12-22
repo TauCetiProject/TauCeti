@@ -35,6 +35,8 @@ denominator clearing across a `Finset` of nonnegative rationals
 * `Rat.num_dvd_of_intCast_eq_mul_intCast`: `a' = r * a` implies `r.num ∣ a'`.
 * `Rat.den_dvd_iff_exists_eq_intCast_div`: for `n ≠ 0`, `r.den ∣ n` exactly when `r = k / n` for
   an integer `k`.
+* `Rat.intCast_num_mul_div_den_div`: if `r.den ∣ n ≠ 0`, then `r = (r.num * (n / r.den)) / n`.
+* `Rat.natCast_div_den_mul_num`: for `n ≠ 0`, `m = (n / (m / n).den) * (m / n).num`.
 * `Rat.den_dvd_iff_exists_mul_intCast_eq`: `r.den ∣ a` exactly when `r * a` is an integer.
 * `Rat.exists_mul_factorial_eq_intCast`: `q * n !` is an integer when `q.den ≤ n`.
 * `Rat.den_dvd_iff_exists_mul_natCast_eq`: for `0 ≤ r`, `r.den ∣ n` exactly when `r * n` is a
@@ -85,6 +87,23 @@ theorem den_dvd_iff_exists_eq_intCast_div {r : ℚ} {n : ℕ} (hn : n ≠ 0) :
   · have h : ((k : ℤ) : ℚ) = r * (n : ℤ) := by
       rw [hk, Int.cast_natCast, div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr hn)]
     exact Int.natCast_dvd_natCast.mp (den_dvd_of_intCast_eq_mul_intCast r h)
+
+/-- If `r.den ∣ n` with `n ≠ 0`, then `r = (r.num * (n / r.den)) / n`: the fraction `r` written
+over the denominator `n`. -/
+theorem intCast_num_mul_div_den_div {r : ℚ} {n : ℕ} (h : r.den ∣ n) (hn : n ≠ 0) :
+    ((r.num * (n / r.den : ℕ) : ℤ) : ℚ) / n = r := by
+  obtain ⟨c, rfl⟩ := h
+  have hc : (c : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (right_ne_zero_of_mul hn)
+  rw [Nat.mul_div_cancel_left c r.den_pos]
+  push_cast
+  rw [mul_div_mul_right _ _ hc, num_div_den]
+
+/-- For `n ≠ 0`, the integer `m` is `n / (m / n).den` times the numerator of `m / n`. -/
+theorem natCast_div_den_mul_num (m : ℤ) {n : ℕ} (hn : n ≠ 0) :
+    ((n / ((m : ℚ) / n).den : ℕ) : ℤ) * ((m : ℚ) / n).num = m := by
+  obtain ⟨c, hm, hn'⟩ := exists_eq_mul_div_num_and_eq_mul_div_den m (d := n) (by exact_mod_cast hn)
+  rw [Int.cast_natCast] at hm hn'
+  rw [Int.natCast_div, hn', Int.mul_ediv_cancel _ (by exact_mod_cast den_ne_zero _), ← hm]
 
 /-- **A rational multiple of an integer is an integer exactly when the denominator divides it**:
 `r.den ∣ a` if and only if `r * a` is an integer. -/

@@ -138,6 +138,31 @@ noncomputable def signedMorseTreeHomotopy (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (h
 
 variable {R : Type*} [CommRing R]
 
+/-- **The associativity homotopy only depends on the tree counts in `R`.** If two tree counts `τ`
+and `τ'` have the same image in `R` at every `(p, q, r, s)` with
+`ind p + 1 = ind q + ind r + ind s`, their associativity homotopies with coefficients in `R` are
+equal. -/
+theorem signedMorseTreeHomotopy_congr {hf₁ : IsMorse 𝓘(ℝ, E) f₁} {hf₂ : IsMorse 𝓘(ℝ, E) f₂}
+    {hf₃ : IsMorse 𝓘(ℝ, E) f₃}
+    {τ' : criticalPoints 𝓘(ℝ, E) f₀ → criticalPoints 𝓘(ℝ, E) f₁ →
+      criticalPoints 𝓘(ℝ, E) f₂ → criticalPoints 𝓘(ℝ, E) f₃ → ℤ}
+    (h : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁)
+      (r : criticalPoints 𝓘(ℝ, E) f₂) (s : criticalPoints 𝓘(ℝ, E) f₃),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+      manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s →
+      (τ p q r s : R) = τ' p q r s) :
+    signedMorseTreeHomotopy hf₁ hf₂ hf₃ τ R = signedMorseTreeHomotopy hf₁ hf₂ hf₃ τ' R := by
+  have hc (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁)
+      (r : criticalPoints 𝓘(ℝ, E) f₂) (s : criticalPoints 𝓘(ℝ, E) f₃) :
+      (signedMorseTreeCoeff τ p q r s : R) = signedMorseTreeCoeff τ' p q r s := by
+    by_cases hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+        manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s
+    · rw [signedMorseTreeCoeff_of_manifoldMorseIndex_eq hind,
+        signedMorseTreeCoeff_of_manifoldMorseIndex_eq hind, h p q r s hind]
+    · rw [signedMorseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne hind,
+        signedMorseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne hind]
+  simp only [signedMorseTreeHomotopy, hc]
+
 /-- **The associativity homotopy on a critical point.** The value of `H(a, b, c)` at a critical
 point `p` of `f₀` is the sum, over the critical points `q`, `r` and `s` of `f₁`, `f₂` and `f₃`, of
 the coefficient `signedMorseTreeCoeff` times `a q * b r * c s`. -/

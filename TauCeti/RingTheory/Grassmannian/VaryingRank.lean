@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Grassmannian.StableLocus
 public import TauCeti.RingTheory.Grassmannian.Localization
 public import TauCeti.RingTheory.Spectrum.Prime.Rank.Fiber
 
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.BaseChange
+
 /-!
 # Quotient Grassmannian points on the clopen rank factors
 
@@ -19,7 +21,9 @@ under an endomorphism is preserved.
 These points supply the affine pieces of the classifying morphism to the finite coproduct of
 stable Grassmannians, including for nonreduced coefficient algebras. Conversely, compatible stable
 kernels with finite projective quotients on a standard Zariski cover glue uniquely, without
-requiring a common quotient rank. This applies in particular to disjoint clopen rank pieces.
+requiring a common quotient rank. In particular, stable kernels on the clopen fibres of any
+locally constant function glue uniquely, even when some fibres are empty
+(`Module.Grassmannian.existsUnique_stable_quotient_of_fiberRing`).
 
 ## References
 
@@ -101,5 +105,85 @@ theorem existsUnique_stable_quotient_of_isLocalized_span (hs : Ideal.span s = �
   exact (eq_glueSubmodule_iff N hs hN K).mpr hK.2.2.2
 
 end Glue
+
+section FiberRing
+
+open LocallyConstant
+
+variable {R : Type u} {M : Type v} {A : Type w} [CommRing R] [AddCommGroup M] [Module R M]
+  [CommRing A] [Algebra R A] {ι : Type*} (f : LocallyConstant (PrimeSpectrum A) ι)
+  (N : ∀ i, Submodule (f.fiberRing i) (f.fiberRing i ⊗[R] M))
+
+/-- Indexed by their idempotents through a choice of labels, kernels on the fibre rings are
+compatible on the overlaps: the overlap of a fibre ring with itself is that ring, and distinct
+fibres do not overlap. -/
+private theorem glueCompatible_fiberRing
+    {σ : Set.range (fiberIdempotent f.isLocallyConstant) → ι}
+    (hσ : ∀ y, fiberIdempotent f.isLocallyConstant (σ y) = y.val) :
+    GlueCompatible (B := fun y ↦ f.fiberRing (σ y)) fun y ↦ N (σ y) := by
+  refine (glueCompatible_iff _).2 fun y y' ↦ ?_
+  by_cases hyy : y = y'
+  · -- a quotient of `A` has a single structure map into its tensor square
+    subst hyy
+    have hinc : (Algebra.TensorProduct.includeLeft :
+          f.fiberRing (σ y) →ₐ[R] f.fiberRing (σ y) ⊗[A] f.fiberRing (σ y)) =
+        (Algebra.TensorProduct.includeRight :
+          f.fiberRing (σ y) →ₐ[A] f.fiberRing (σ y) ⊗[A] f.fiberRing (σ y)).restrictScalars
+          R := by
+      refine AlgHom.ext fun b ↦ ?_
+      obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
+      simp only [Algebra.TensorProduct.includeLeft_apply, AlgHom.restrictScalars_apply,
+        Algebra.TensorProduct.includeRight_apply, ← Ideal.Quotient.algebraMap_eq,
+        Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
+    rw [hinc]
+  · -- distinct fibres are disjoint, so their tensor product vanishes
+    have := f.subsingleton_fiberRing_tensorProduct fun h ↦
+      hyy (Subtype.ext ((hσ y).symm.trans ((congrArg _ h).trans (hσ y'))))
+    exact Subsingleton.elim _ _
+
+/-- **Stable quotients glue along a clopen decomposition.** Let `f` be a locally constant
+function on `Spec A`. Stable kernels with finite projective quotients on its fibre rings glue
+uniquely to a stable kernel with finite projective quotient over `A`. The quotient ranks may
+differ between fibres, empty fibres are allowed, and `A` may be nonreduced. -/
+theorem existsUnique_stable_quotient_of_fiberRing
+    [∀ i, Module.Finite (f.fiberRing i) ((f.fiberRing i ⊗[R] M) ⧸ N i)]
+    [∀ i, Module.Projective (f.fiberRing i) ((f.fiberRing i ⊗[R] M) ⧸ N i)]
+    {t : Module.End R M}
+    (hst : ∀ i, N i ∈ Module.End.invtSubmodule (t.baseChange (f.fiberRing i))) :
+    ∃! K : Submodule A (A ⊗[R] M),
+      Module.Finite A ((A ⊗[R] M) ⧸ K) ∧ Module.Projective A ((A ⊗[R] M) ⧸ K) ∧
+        K ∈ Module.End.invtSubmodule (t.baseChange A) ∧
+          ∀ i, (baseChangeMkQ (f.fiberRing i) K).ker = N i := by
+  let e i := fiberIdempotent f.isLocallyConstant i
+  -- Index the fibres by the set of their idempotents, choosing a label for each idempotent.
+  -- Labels with empty fibres share the idempotent `0`.
+  choose σ hσ using fun y : Set.range e ↦ y.property
+  have (y : Set.range e) : IsLocalization.Away y.val (f.fiberRing (σ y)) := by
+    rw [← hσ y]
+    infer_instance
+  obtain ⟨K, ⟨hfin, hproj, hK, hker⟩, huniq⟩ :=
+    existsUnique_stable_quotient_of_isLocalized_span (B := fun y ↦ f.fiberRing (σ y))
+      (fun y ↦ N (σ y)) (span_range_fiberIdempotent f.isLocallyConstant)
+      (glueCompatible_fiberRing f N hσ) fun y ↦ hst (σ y)
+  refine ⟨K, ⟨hfin, hproj, hK, fun i ↦ ?_⟩,
+    fun K' hK' ↦ huniq K' ⟨hK'.1, hK'.2.1, hK'.2.2.1, fun y ↦ hK'.2.2.2 (σ y)⟩⟩
+  have key (j : ι) (hj : σ ⟨e i, i, rfl⟩ = j) : (baseChangeMkQ (f.fiberRing j) K).ker = N j := by
+    subst hj
+    exact hker _
+  by_cases hi : σ ⟨e i, i, rfl⟩ = i
+  · exact key i hi
+  · -- otherwise the fibre over `i` is empty, so its fibre ring is zero
+    have h0 : e i = 0 := by
+      have hσi : e (σ ⟨e i, i, rfl⟩) = e i := hσ _
+      calc e i = e i * e i := (isIdempotentElem_fiberIdempotent f.isLocallyConstant i).eq.symm
+        _ = e (σ ⟨e i, i, rfl⟩) * e i := by rw [hσi]
+        _ = 0 := fiberIdempotent_mul_fiberIdempotent_of_ne _ hi
+    have : Subsingleton (f.fiberRing i) := by
+      rw [Ideal.Quotient.subsingleton_iff, Ideal.span_singleton_eq_top]
+      simp only [e] at h0
+      simp [h0]
+    exact Subsingleton.elim _ _
+
+end FiberRing
 
 end Module.Grassmannian

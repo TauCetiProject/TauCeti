@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!
@@ -47,10 +48,9 @@ uniformly in `R`, in the namespace `TauCeti.SymplecticForm`:
 These are the statements that `TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing` proves for
 broken Floer cylinders, here for the cylindrical metric of the pair of pants. The Newton iteration
 reads the derivative of the reference map at every point of the plane, including the two punctures
-of `S`, where `w_R` need not be differentiable; the statements on the pair of pants, such as
-`TauCeti.SymplecticForm.`
-`exists_rightInverse_fderiv_floerConformalSection_of_thricePuncturedSphereReal` and its companions
-in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton`, only need
+of `S`, where `w_R` need not be differentiable; the statements off finitely many punctures, such as
+`TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerConformalSection_of_finite_compl` and its
+companions in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Puncture`, only need
 the bound on `ρ^(-1/2) ∂t w_R` on `S`, which
 `TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le` gives
 uniformly in `R`. The uniform right inverses on `W^{1,p}_0(S)` themselves are a hypothesis here, as
@@ -60,7 +60,7 @@ Transversality and local surjectivity hold more generally for Floer data `(J, K_
 Hamiltonians depend on the gluing parameter `R`, given the pre-gluing error as a hypothesis, as
 for the Newton step in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing`
 (the theorems with the suffix `_of_error`). These are the family statements of
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family` for the pre-glued maps
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family` on `S` for the pre-glued maps
 `w_R`. The statements above are the case of data independent of `R`; the pair of pants with a
 continuation cylinder glued into an end, whose continuation neck moves with `R`, is another
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.Pregluing.GluedSolution`).
@@ -326,8 +326,9 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueEnd_o
   obtain ⟨hw, B', hwB⟩ := eventually_continuousOn_and_exists_eventually_norm_le_preglueEnd hx hxp hu
     hv hvp hκ huB hvB hux hdux hvx
   obtain ⟨CF, hCF⟩ := hF
-  exact ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConformalSection hκ hw
-    hwB hp hpt hCF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+  exact ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConformalSection
+    hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hκ hw hwB hp hpt hCF
+    hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
 
 /-- **Near the pre-glued pair of pants, the solutions form a graph over the kernel, from the
 pre-gluing error.** Let `(J, K_s^R, K_t^R)` be Floer data on `S` whose Hamiltonians may depend on
@@ -460,8 +461,9 @@ exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_add_sub_a
   obtain ⟨hw, B', hwB⟩ := eventually_continuousOn_and_exists_eventually_norm_le_preglueEnd hx hxp hu
     hv hvp hκ huB hvB hux hdux hvx
   obtain ⟨CF, hCF⟩ := hF
-  exact ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq hκ hw hwB hp
-    hpt hCF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+  exact ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq
+    hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hκ hw hwB hp hpt hCF
+    hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
 
 /-- **The glued pairs of pants are transversal.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, there
