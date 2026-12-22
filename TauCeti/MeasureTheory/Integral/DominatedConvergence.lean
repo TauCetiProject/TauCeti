@@ -79,6 +79,9 @@ the paired sum.
   `HasSum` series of Bochner integrals under a uniform integrable bound on finite partial sums.
 * `MeasureTheory.hasSum_integral_apply_of_ae_hasSum`: if the partial sums of `‖fᵢ‖` are bounded
   by `G` and `‖φ‖ G` is integrable, the integrals `∫ φ(x) (fᵢ(x)) dμ` sum to `∫ φ(x) (F(x)) dμ`.
+* `TendstoUniformlyOn.intervalIntegrable` and `TendstoUniformlyOn.tendsto_intervalIntegral`:
+  uniform limits preserve interval integrability and commute with interval integration
+  for eventually interval-integrable families along nontrivial filters.
 * `TendstoUniformlyOn.tendsto_intervalIntegral_comp`: if `F i → f` uniformly on `[[a, b]]`, then
   `∫ g(t, F i t) dt → ∫ g(t, f t) dt` over `a..b` for every jointly continuous `g`.
 -/
@@ -577,6 +580,52 @@ theorem tendsto_intervalIntegral_norm_sub_of_dominated {Z F : Type*} [Topologica
         (tendsto_nhdsWithin_iff.2 ⟨hv, Eventually.of_forall hvU⟩)))
 
 end TauCeti
+
+section
+
+open Filter MeasureTheory Topology Interval
+
+variable {ι E : Type*} [NormedAddCommGroup E] {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+  {l : Filter ι} {F : ι → ℝ → E} {f : ℝ → E} {a b : ℝ}
+
+/-- A uniform limit on a closed interval is interval integrable if the approximants
+are frequently interval integrable. -/
+theorem TendstoUniformlyOn.intervalIntegrable (h : TendstoUniformlyOn F f l [[a, b]])
+    (hF : ∃ᶠ i in l, IntervalIntegrable (F i) μ a b) : IntervalIntegrable f μ a b := by
+  -- A sequence suffices for measurability even when the filter is not countably generated.
+  choose i hi hdist using fun n : ℕ =>
+    (hF.and_eventually
+      (Metric.tendstoUniformlyOn_iff.mp h (1 / (n + 1 : ℝ)) (by positivity))).exists
+  rw [intervalIntegrable_iff]
+  have hint := fun n => intervalIntegrable_iff.mp (hi n)
+  refine ((hint 0).norm.add
+    (intervalIntegrable_iff.mp (intervalIntegrable_const (c := (1 : ℝ))))).mono' ?_ ?_
+  · apply aestronglyMeasurable_of_tendsto_ae atTop (fun n => (hint n).aestronglyMeasurable)
+    filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
+    apply tendsto_iff_dist_tendsto_zero.mpr
+    exact squeeze_zero (fun n => dist_nonneg)
+      (fun n => (dist_comm _ _).le.trans (hdist n t (Set.uIoc_subset_uIcc ht)).le)
+      tendsto_one_div_add_atTop_nhds_zero_nat
+  · filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
+    apply norm_le_norm_add_const_of_dist_le
+    simpa using (hdist 0 t (Set.uIoc_subset_uIcc ht)).le
+
+/-- Uniform convergence on a closed interval implies convergence of the interval integrals
+when the approximants are eventually interval integrable. -/
+theorem TendstoUniformlyOn.tendsto_intervalIntegral [NormedSpace ℝ E]
+    (h : TendstoUniformlyOn F f l [[a, b]]) (hF : ∀ᶠ i in l, IntervalIntegrable (F i) μ a b) :
+    Tendsto (fun i ↦ ∫ t in a..b, F i t ∂μ) l (𝓝 (∫ t in a..b, f t ∂μ)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hf := h.intervalIntegrable hF.frequently
+  have hsub := h.sub (TauCeti.tendstoUniformlyOn_const f l [[a, b]])
+  rw [sub_self] at hsub
+  refine tendsto_sub_nhds_zero_iff.mp
+    ((hsub.tendsto_intervalIntegral_nhds_zero (μ := μ)).congr' ?_)
+  filter_upwards [hF] with i hi
+  simp only [Pi.sub_apply, intervalIntegral.integral_sub hi hf]
+
+end
 
 open Filter MeasureTheory Topology Set Function Interval in
 /-- **Integrals along uniformly convergent paths.** If continuous paths `F i` converge uniformly on

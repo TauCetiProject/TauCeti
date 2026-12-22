@@ -153,13 +153,7 @@ theorem exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_standard
   | zero =>
     have : IsEmpty n := Fintype.card_eq_zero_iff.1 hm
     have hnorm : ‖θ (W.dataVacuum 1)‖ = 1 := by
-      have h1 := hθ.integral_norm_sq_eq_one
-      have h0 (q : ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸
-          (FramedHermitianSpace.standard E n).rationalVectors.range) :
-          Quotient.out q = 0 := Subsingleton.elim _ _
-      simp only [h0, HeisenbergDatum.Representation.zero_apply, ← dataVacuum_eq,
-        integral_const, probReal_univ, one_smul] at h1
-      nlinarith [norm_nonneg (θ (W.dataVacuum 1))]
+      rw [dataVacuum_eq, hθ.norm_apply_vacuum]
     exact ⟨θ (W.dataVacuum 1), hnorm, fun y ↦ by
       simp [Subsingleton.elim y 0, dataHeisenbergRep_eq]⟩
   | succ m ih =>
