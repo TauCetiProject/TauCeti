@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.Dual
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # Testing multiples of a short dual vector
@@ -25,6 +26,20 @@ public section
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {L : Submodule ℤ E} {x w : E} {H ε : ℝ}
 
+/-- Subtracting a subgroup element preserves near-integrality of a dual pairing. -/
+theorem exists_abs_inner_sub_intCast_le_of_mem {y z : E} (hy : y ∈ dual L) (hz : z ∈ L)
+    {m : ℤ} (hm : |⟪y, x⟫ - m| ≤ ε) : ∃ m' : ℤ, |⟪y, x - z⟫ - m'| ≤ ε := by
+  obtain ⟨a, ha⟩ := mem_dual.mp hy z hz
+  exact ⟨m - a, by simpa [inner_sub_right, ha] using hm⟩
+
+/-- Subtracting a subgroup element preserves all dual tests at the same radius and tolerance. -/
+theorem forall_dual_sub_of_mem {z : E} (hz : z ∈ L)
+    (htest : ∀ y ∈ dual L, ‖y‖ ≤ H → ∃ m : ℤ, |⟪y, x⟫ - m| ≤ ε) :
+    ∀ y ∈ dual L, ‖y‖ ≤ H → ∃ m : ℤ, |⟪y, x - z⟫ - m| ≤ ε := by
+  intro y hy hyH
+  obtain ⟨m, hm⟩ := htest y hy hyH
+  exact exists_abs_inner_sub_intCast_le_of_mem hy hz hm
+
 /-- Once the pairing with a dual vector is small, every tested natural multiple has
 small pairing with the same point, without subtracting any integer. -/
 theorem abs_inner_nsmul_le_of_forall_dual (hw : w ∈ dual L) (hε : 3 * ε < 1)
@@ -36,7 +51,7 @@ theorem abs_inner_nsmul_le_of_forall_dual (hw : w ∈ dual L) (hε : 3 * ε < 1)
   | succ n ih =>
     obtain ⟨m, hm⟩ := htest _ ((dual L).nsmul_mem hw (n + 1)) hn
     have hprev : ‖n • w‖ ≤ H := by
-      simp only [← Nat.cast_smul_eq_nsmul ℝ, norm_smul, Real.norm_natCast] at hn ⊢
+      simp only [RCLike.norm_nsmul ℝ, nsmul_eq_mul] at hn ⊢
       exact le_trans (by gcongr; omega) hn
     have hsmall : |⟪(n + 1) • w, x⟫| ≤ ε + ε := by
       rw [succ_nsmul, inner_add_left]
@@ -48,9 +63,9 @@ theorem abs_inner_nsmul_le_of_forall_dual (hw : w ∈ dual L) (hε : 3 * ε < 1)
     have hm0 : m = 0 := Int.abs_lt_one_iff.mp (by exact_mod_cast hm')
     simpa [hm0] using hm
 
-/-- Translating along a subgroup vector pairing to one with a short dual vector
-preserves all dual tests and bounds the normal component by twice the tolerance
-divided by the test radius. The unscaled pairing also stays within the tolerance. -/
+/-- If a short dual vector pairs to one with a subgroup element, some subgroup translation
+preserves all dual tests and bounds the normal component by twice the tolerance divided by
+the test radius. The unscaled pairing also stays within the tolerance. -/
 theorem exists_mem_abs_inner_sub_le_of_forall_dual (hw : w ∈ dual L) (hwH : ‖w‖ ≤ H)
     {u : E} (hu : u ∈ L) (hwu : ⟪w, u⟫ = 1) (hε : 3 * ε < 1)
     (htest : ∀ y ∈ dual L, ‖y‖ ≤ H → ∃ m : ℤ, |⟪y, x⟫ - m| ≤ ε) :
@@ -61,24 +76,18 @@ theorem exists_mem_abs_inner_sub_le_of_forall_dual (hw : w ∈ dual L) (hwH : �
   have hz : z ∈ L := L.smul_mem k hu
   have hx : |⟪w, x - z⟫| ≤ ε := by
     simpa [z, inner_sub_right, ← Int.cast_smul_eq_zsmul ℝ, inner_smul_right, hwu] using hk
-  have hsub : ∀ y ∈ dual L, ‖y‖ ≤ H → ∃ m : ℤ, |⟪y, x - z⟫ - m| ≤ ε := by
-    intro y hy hyH
-    obtain ⟨m, hm⟩ := htest y hy hyH
-    obtain ⟨a, ha⟩ := mem_dual.mp hy z hz
-    exact ⟨m - a, by simpa [inner_sub_right, ha] using hm⟩
+  have hsub := forall_dual_sub_of_mem hz htest
   refine ⟨z, hz, hx, ?_, hsub⟩
   have hwpos : 0 < ‖w‖ := norm_pos_iff.mpr (by rintro rfl; simp at hwu)
   let n := ⌊H / ‖w‖⌋₊
-  have hn : 1 ≤ n := Nat.le_floor (by simpa using (one_le_div hwpos).mpr hwH)
   have hnH : ‖n • w‖ ≤ H := by
-    rw [← Nat.cast_smul_eq_nsmul ℝ, norm_smul, Real.norm_natCast]
+    rw [RCLike.norm_nsmul ℝ, nsmul_eq_mul]
     exact (le_div_iff₀ hwpos).mp (Nat.floor_le (div_nonneg (hwpos.le.trans hwH) hwpos.le))
   have hmul := abs_inner_nsmul_le_of_forall_dual hw hε hx hsub n hnH
   rw [← Nat.cast_smul_eq_nsmul ℝ, real_inner_smul_left, abs_mul, Nat.abs_cast] at hmul
   have hH : H ≤ (2 * n) * ‖w‖ := by
-    apply (div_le_iff₀ hwpos).mp
-    have hn' : 1 ≤ (n : ℝ) := by exact_mod_cast hn
-    exact (Nat.lt_floor_add_one _).le.trans (by linarith)
+    have hhalf := Nat.div_two_lt_floor ((one_le_div hwpos).mpr hwH)
+    exact (div_le_iff₀ hwpos).mp ((div_le_iff₀' (by norm_num : (0 : ℝ) < 2)).mp hhalf.le)
   calc
     _ ≤ 2 * (n * |⟪w, x - z⟫|) * ‖w‖ := by
       rw [← mul_assoc, mul_right_comm (2 * (n : ℝ))]
