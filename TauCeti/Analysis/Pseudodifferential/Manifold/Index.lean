@@ -197,12 +197,11 @@ theorem IsClassicalElliptic.index_chartSobolevExtension_add_of_mem :
 end Perturbation
 
 /-- **The index depends only on the principal symbol.** On a compact manifold, if `P` is an
-elliptic classical pseudodifferential operator of order `m` and `Q` a classical pseudodifferential
-operator of order `m` with the same principal symbol, then the extensions of `Q` and `P` to
-`H^s(M) → H^{s - m}(M)` have the same index: `Q - P` has order `m - 1`. -/
+elliptic classical pseudodifferential operator of order `m` and `Q` an operator with the same
+principal symbol of order `m`, then the extensions of `Q` and `P` to `H^s(M) → H^{s - m}(M)` have
+the same index: `Q` is then elliptic, so classical of order `m`, and `Q - P` has order `m - 1`. -/
 theorem IsClassicalElliptic.index_chartSobolevExtension_eq_of_classicalPrincipalSymbol_eq
     (hPe : IsClassicalElliptic m P)
-    (hQ : Q ∈ classicalPseudodifferentialOperators m)
     (h : ∀ x ξ, classicalPrincipalSymbol m Q x ξ = classicalPrincipalSymbol m P x ξ)
     (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
     (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1) (s : ℝ) :
@@ -210,6 +209,11 @@ theorem IsClassicalElliptic.index_chartSobolevExtension_eq_of_classicalPrincipal
       (chartSobolevExtension hc ψ hc' φ P s (s - m)).index := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  have hQe : IsClassicalElliptic m Q :=
+    isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
+      rw [h]
+      exact isClassicalEllipticAt_iff.1 (isClassicalElliptic_iff.1 hPe x) ξ hξ
+  have hQ := hQe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace Q)
   simpa using hPe.index_chartSobolevExtension_add_of_mem
     (sub_mem_classicalPseudodifferentialOperators_of_classicalPrincipalSymbol_eq hQ hP h)
     (sub_one_lt m) hψ hφ s
@@ -341,20 +345,28 @@ theorem isLocallyConstant_index_chartSobolevExtension_sum_smul {X : Type*}
   exact Continuous.isLocallyConstant_index (by fun_prop) fun x ↦
     hext x ▸ (he x).isFredholm_chartSobolevExtension hψ hφ s
 
-/-- **Homotopy invariance of the index.** On a compact manifold, let `P` and `Q` be classical
-pseudodifferential operators of order `m` whose principal symbols are joined by a straight-line
-homotopy of elliptic symbols: `(1 - t) σ_m(P)(x, ξ) + t σ_m(Q)(x, ξ) ≠ 0` for every `t ∈ [0, 1]`
-and every nonzero covector `ξ`. Then the extensions of `P` and `Q` to `H^s(M) → H^{s - m}(M)` have
-the same index. -/
+/-- **Homotopy invariance of the index.** On a compact manifold, let `P` and `Q` be operators whose
+principal symbols of order `m` are joined by a straight-line homotopy of elliptic symbols:
+`(1 - t) σ_m(P)(x, ξ) + t σ_m(Q)(x, ξ) ≠ 0` for every `t ∈ [0, 1]` and every nonzero covector `ξ`.
+Then `P` and `Q` are elliptic, hence classical of order `m`, and their extensions to
+`H^s(M) → H^{s - m}(M)` have the same index. -/
 theorem index_chartSobolevExtension_eq_of_segment
-    (hP : P ∈ classicalPseudodifferentialOperators m)
-    (hQ : Q ∈ classicalPseudodifferentialOperators m)
     (h : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x ξ, ξ ≠ 0 →
       (1 - t : ℂ) * classicalPrincipalSymbol m P x ξ + t * classicalPrincipalSymbol m Q x ξ ≠ 0)
     (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
     (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1) (s : ℝ) :
     (chartSobolevExtension hc ψ hc' φ P s (s - m)).index =
       (chartSobolevExtension hc ψ hc' φ Q s (s - m)).index := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
+  -- The ends of the homotopy say that `P` and `Q` are elliptic, hence classical of order `m`.
+  have hPe : IsClassicalElliptic m P :=
+    isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
+      simpa using h 0 (by simp) x ξ hξ
+  have hQe : IsClassicalElliptic m Q :=
+    isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
+      simpa using h 1 (by simp) x ξ hξ
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  have hQ := hQe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace Q)
   -- The family `t ↦ (1 - t) P + t Q` over the unit interval, written as a sum over `Fin 2`.
   let A : Fin 2 → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ := ![P, Q]
@@ -384,7 +396,6 @@ operator `R` of order `m / 2`. Then `R ∘ R` has the principal symbol of `P`, s
 twice that of `R`. -/
 private theorem two_pow_dvd_index_chartSobolevExtension_of_mem_slitPlane
     (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1) (k : ℕ)
-    (hP : P ∈ classicalPseudodifferentialOperators m)
     (hσ : ∀ x ξ, ξ ≠ 0 → classicalPrincipalSymbol m P x ξ ∈ Complex.slitPlane) (s : ℝ) :
     (2 : ℤ) ^ k ∣ (chartSobolevExtension hc ψ hc ψ P s (s - m)).index := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
@@ -418,36 +429,38 @@ private theorem two_pow_dvd_index_chartSobolevExtension_of_mem_slitPlane
     have hcomp := hRe.index_chartSobolevExtension_comp hRe hψ hψ hψ s
     rw [hRe.index_chartSobolevExtension_eq hψ hψ s (s - m * 2⁻¹),
       show s - m * 2⁻¹ - m * 2⁻¹ = s - m by ring] at hcomp
-    rw [← hPe.index_chartSobolevExtension_eq_of_classicalPrincipalSymbol_eq hRR hRRσ hψ hψ s,
+    rw [← hPe.index_chartSobolevExtension_eq_of_classicalPrincipalSymbol_eq hRRσ hψ hψ s,
       hcomp, ← two_mul, pow_succ']
-    exact mul_dvd_mul_left 2 (ih hR hRslit)
+    exact mul_dvd_mul_left 2 (ih hRslit)
 
 /-- **Operators with principal symbol in the slit plane have index zero.** On a compact manifold,
-let `P` be a classical pseudodifferential operator of order `m` whose principal symbol takes values
-in the slit plane `ℂ \ (-∞, 0]` at nonzero covectors, for instance a real positive principal
-symbol. Then `P` is elliptic (`TauCeti.isClassicalElliptic_of_mem_slitPlane`), and its extension
+let `P` be an operator whose principal symbol of order `m` takes values in the slit plane
+`ℂ \ (-∞, 0]` at nonzero covectors, for instance a real positive principal symbol. Then `P` is
+elliptic (`TauCeti.isClassicalElliptic_of_mem_slitPlane`), hence classical of order `m`, and its
+extension
 `H^s(M) → H^{s - m}(M)` has index `0`, for every real `s`. -/
 theorem index_chartSobolevExtension_eq_zero_of_mem_slitPlane
-    (hP : P ∈ classicalPseudodifferentialOperators m)
     (hσ : ∀ x ξ, ξ ≠ 0 → classicalPrincipalSymbol m P x ξ ∈ Complex.slitPlane)
     (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
     (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1) (s : ℝ) :
     (chartSobolevExtension hc ψ hc' φ P s (s - m)).index = 0 := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
+  have hP := (isClassicalElliptic_of_mem_slitPlane hσ).mem_of_isProperlySupported
+    (isProperlySupported_of_compactSpace P)
   -- The index is divisible by `2 ^ k` for `k` its absolute value, which exceeds it.
   rw [← index_chartSobolevExtension_partitions_eq_of_mem hP hψ hψ hφ hψ le_rfl]
   set i := (chartSobolevExtension hc ψ hc ψ P s (s - m)).index
   exact Int.eq_zero_of_dvd_of_natAbs_lt_natAbs
-    (two_pow_dvd_index_chartSobolevExtension_of_mem_slitPlane hψ i.natAbs hP hσ s)
+    (two_pow_dvd_index_chartSobolevExtension_of_mem_slitPlane hψ i.natAbs hσ s)
     (by simpa [Int.natAbs_pow] using Nat.lt_two_pow_self)
 
 /-- **Changing the order keeps the index.** On a compact manifold, let `P` be an elliptic classical
-pseudodifferential operator of order `m` and `Q` a classical pseudodifferential operator of order
-`m'` whose principal symbol takes values in the slit plane `ℂ \ (-∞, 0]` at nonzero covectors.
+pseudodifferential operator of order `m` and `Q` an operator whose principal symbol of order `m'`
+takes values in the slit plane `ℂ \ (-∞, 0]` at nonzero covectors.
 Then the extension of `P ∘ Q` to `H^s(M) → H^{s - m' - m}(M)` has the same index as that of `P` to
 `H^{s - m'}(M) → H^{s - m' - m}(M)`, since the extension of `Q` has index `0`. -/
 theorem IsClassicalElliptic.index_chartSobolevExtension_comp_of_mem_slitPlane
     (hPe : IsClassicalElliptic m P)
-    (hQ : Q ∈ classicalPseudodifferentialOperators m')
     (hσ : ∀ x ξ, ξ ≠ 0 → classicalPrincipalSymbol m' Q x ξ ∈ Complex.slitPlane)
     (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
     (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1)
@@ -455,7 +468,7 @@ theorem IsClassicalElliptic.index_chartSobolevExtension_comp_of_mem_slitPlane
     (chartSobolevExtension hc ψ hc'' χ (P ∘ₗ Q) s (s - m' - m)).index =
       (chartSobolevExtension hc' φ hc'' χ P (s - m') (s - m' - m)).index := by
   rw [hPe.index_chartSobolevExtension_comp (isClassicalElliptic_of_mem_slitPlane hσ) hψ hφ hχ s,
-    index_chartSobolevExtension_eq_zero_of_mem_slitPlane hQ hσ hψ hφ s, add_zero]
+    index_chartSobolevExtension_eq_zero_of_mem_slitPlane hσ hψ hφ s, add_zero]
 
 /-- **Every order carries the same indices.** On a compact manifold, let `P` be an elliptic
 classical pseudodifferential operator of order `m`. For every real `k` there is an elliptic
@@ -484,7 +497,7 @@ theorem IsClassicalElliptic.exists_index_chartSobolevExtension_eq
   rw [hk] at hPQ hPQe
   refine ⟨P ∘ₗ Q, hPQ, hPQe, fun s t ↦ ?_⟩
   -- The extension of `P ∘ Q` to `H^t(M)` has the index of that of `P` to `H^{t - (k - m)}(M)`.
-  have h := hPe.index_chartSobolevExtension_comp_of_mem_slitPlane hQ hQslit hψ hψ hφ t
+  have h := hPe.index_chartSobolevExtension_comp_of_mem_slitPlane hQslit hψ hψ hφ t
   rw [show t - (k - m) - m = t - k by ring] at h
   rw [h, ← hPe.index_chartSobolevExtension_eq hψ hφ s (t - (k - m)),
     show t - (k - m) - m = t - k by ring]
@@ -498,10 +511,10 @@ variable {X : Type*} [TopologicalSpace X] {σ : X → homogeneousCotangentSymbol
 /-- **The index is locally constant along continuous families of elliptic symbols.** On a compact
 manifold, let `y ↦ σ y` be a family of smooth positively homogeneous functions of degree `m` on the
 cotangent bundle, nonzero at every nonzero covector, whose readings in every chart of the maximal
-atlas, localized by every cutoff, depend continuously on `y` as homogeneous symbols. If the `P y`
-are classical pseudodifferential operators of order `m` with principal symbols `σ y`, then the
-index of the extension of `P y` to `H^s(M) → H^{s - m}(M)` is a locally constant function of `y`.
-No continuity of `y ↦ P y` is assumed. -/
+atlas, localized by every cutoff, depend continuously on `y` as homogeneous symbols. If the
+operators `P y` have principal symbols `σ y` of order `m` (so each `P y` is elliptic, hence
+classical of order `m`), then the index of the extension of `P y` to `H^s(M) → H^{s - m}(M)` is a
+locally constant function of `y`. No continuity of `y ↦ P y` is assumed. -/
 theorem isLocallyConstant_index_chartSobolevExtension_of_classicalPrincipalSymbol_eq
     (hσ : ∀ (e : OpenPartialHomeomorph M (CoordinateSpace n))
       (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -511,7 +524,6 @@ theorem isLocallyConstant_index_chartSobolevExtension_of_classicalPrincipalSymbo
       (σ y : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ) x ξ ≠ 0)
     {P : X → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hP : ∀ y, P y ∈ classicalPseudodifferentialOperators m)
     (hPσ : ∀ y, classicalPrincipalSymbol m (P y) = σ y)
     (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
     (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1) (s : ℝ) :
@@ -526,7 +538,7 @@ theorem isLocallyConstant_index_chartSobolevExtension_of_classicalPrincipalSymbo
       exact hσe y x ξ hξ
   have hindex : (fun y ↦ (chartSobolevExtension hc ψ hc' φ (P y) s (s - m)).index) =
       fun y ↦ (chartSobolevExtension hc ψ hc' φ (Q (σ y)) s (s - m)).index :=
-    funext fun y ↦ (hQe y).index_chartSobolevExtension_eq_of_classicalPrincipalSymbol_eq (hP y)
+    funext fun y ↦ (hQe y).index_chartSobolevExtension_eq_of_classicalPrincipalSymbol_eq
       (fun x ξ ↦ by rw [hPσ, hQσ]) hψ hφ s
   rw [hindex]
   exact Continuous.isLocallyConstant_index (hQc hψ le_rfl hσ) fun y ↦
@@ -536,9 +548,9 @@ theorem isLocallyConstant_index_chartSobolevExtension_of_classicalPrincipalSymbo
 `y ↦ σ y` be a family over a preconnected space, for instance the unit interval, of smooth
 positively homogeneous functions of degree `m` on the cotangent bundle, nonzero at every nonzero
 covector, whose readings in every chart of the maximal atlas, localized by every cutoff, depend
-continuously on `y` as homogeneous symbols. If classical pseudodifferential operators `P` and `Q`
-of order `m` have principal symbols `σ y₀` and `σ y₁`, then their extensions to
-`H^s(M) → H^{s - m}(M)` have the same index. -/
+continuously on `y` as homogeneous symbols. If operators `P` and `Q` have principal symbols `σ y₀`
+and `σ y₁` of order `m` (so both are elliptic, hence classical of order `m`), then their extensions
+to `H^s(M) → H^{s - m}(M)` have the same index. -/
 theorem index_chartSobolevExtension_eq_of_homotopy [PreconnectedSpace X]
     (hσ : ∀ (e : OpenPartialHomeomorph M (CoordinateSpace n))
       (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -546,14 +558,18 @@ theorem index_chartSobolevExtension_eq_of_homotopy [PreconnectedSpace X]
       Continuous fun y ↦ e.chartHomogeneousSymbol he θ (σ y).property)
     (hσe : ∀ y x ξ, ξ ≠ 0 →
       (σ y : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ) x ξ ≠ 0)
-    (hP : P ∈ classicalPseudodifferentialOperators m)
-    (hQ : Q ∈ classicalPseudodifferentialOperators m) {y₀ y₁ : X}
+    {y₀ y₁ : X}
     (hPσ : classicalPrincipalSymbol m P = σ y₀) (hQσ : classicalPrincipalSymbol m Q = σ y₁)
     (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
     (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1) (s : ℝ) :
     (chartSobolevExtension hc ψ hc' φ P s (s - m)).index =
       (chartSobolevExtension hc ψ hc' φ Q s (s - m)).index := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
+  have hPe : IsClassicalElliptic m P :=
+    isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
+      rw [hPσ]
+      exact hσe y₀ x ξ hξ
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   -- Lift `σ` to a continuous family `A` of operators with `A y₀ = P`, and compare `A y₁` with `Q`.
   obtain ⟨A, -, hAσ, hA₀, hAc⟩ :=
     exists_classicalPrincipalSymbol_eq_and_continuous_chartSobolevExtension hσ y₀ hP hPσ
@@ -563,7 +579,7 @@ theorem index_chartSobolevExtension_eq_of_homotopy [PreconnectedSpace X]
       exact hσe y x ξ hξ
   rw [← hA₀, (hAc hψ le_rfl).index_eq_of_preconnectedSpace
     (fun y ↦ (hAe y).isFredholm_chartSobolevExtension hψ hφ s) y₀ y₁]
-  exact (hAe y₁).index_chartSobolevExtension_eq_of_classicalPrincipalSymbol_eq hQ
+  exact (hAe y₁).index_chartSobolevExtension_eq_of_classicalPrincipalSymbol_eq
     (fun x ξ ↦ by rw [hAσ, hQσ]) hψ hφ s |>.symm
 
 end Homotopy
