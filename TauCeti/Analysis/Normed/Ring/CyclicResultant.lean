@@ -33,9 +33,12 @@ polynomial with the `X ^ m - 1` give a product of the factors `[1] - [α]` over 
 group ring, and unique factorization there (Lemma 2.5, by comparing the terms of lowest degree and
 induction) gives back the roots. Here the norm takes the place of the degree. Since the roots have
 norm greater than `1`, no pair `α`, `α⁻¹` occurs and the multiset is determined completely, whereas
-in Hillar's Theorem 1.1 the polynomial is determined only up to exchanging `α` and `α⁻¹`. Hillar,
-Section 5, states that a generic monic polynomial of degree `d` is determined by its first
-`2 ^ (d + 1)` cyclic resultants.
+in Hillar's Theorem 1.1 the polynomial is determined only up to exchanging `α` and `α⁻¹`.
+
+Hillar and Levine prove that a generic monic polynomial of degree `d` is determined by its first
+`2 ^ (d + 1)` cyclic resultants; see also Hillar, Section 5. The bound `2 ^ s.card + 2 ^ t.card`
+here is the same number when `s` and `t` both have `d` elements.
+
 The comparison of coefficients follows `PowerSeries.coeff_prod_map_one_sub_X_pow_of_le` and
 `Multiset.eq_of_prod_map_one_sub_X_pow_eq`.
 
@@ -47,6 +50,8 @@ The comparison of coefficients follows `PowerSeries.coeff_prod_map_one_sub_X_pow
 ## References
 
 * C. J. Hillar, *Cyclic resultants*, Journal of Symbolic Computation, arXiv:math/0401220v3.
+* C. J. Hillar, L. Levine, *Polynomial recurrences and cyclic resultants*, Proceedings of the
+  American Mathematical Society, arXiv:math/0411414v4.
 -/
 
 public section
