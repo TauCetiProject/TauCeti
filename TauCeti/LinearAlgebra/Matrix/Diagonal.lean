@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # Diagonal matrices: products with matrix units, and commutation
@@ -19,14 +20,20 @@ This file records generic identities about diagonal matrices. Multiplying a rect
 unit on one or both sides by diagonal matrices of the corresponding row and column sizes rescales
 its one nonzero entry. And a matrix commuting with a diagonal matrix has no entry away from the
 diagonal wherever that diagonal matrix separates two coordinates, so a matrix commuting with a
-diagonal matrix of pairwise distinct entries is itself diagonal.
+diagonal matrix of pairwise distinct entries is itself diagonal. More generally, a possibly
+rectangular matrix `g` with `g * diagonal t = diagonal t' * g` has `g i j = 0` wherever
+`t' i ≠ t j`; and when `g` is square with nonzero determinant, some permutation `e` has
+`t' (e j) = t j` for every `j`. Combined with `Matrix.mul_eq_mul_iff_of_inv_mul_mul_eq`, this says
+that if `E⁻¹ B E = diagonal t` and `E'⁻¹ B' E' = diagonal t'`, the matrices `P` with `P B = B' P`
+are those for which `E'⁻¹ P E` has this vanishing pattern.
 
-Neither statement needs a unit or an associative multiplication in the entries: the first holds
-over a `NonUnitalNonAssocSemiring`, and the second adds commutativity and cancellation by nonzero
-elements, which is what forces the off-diagonal entries to vanish. Its converse, that a matrix
-vanishing wherever the diagonal matrix separates two coordinates commutes with it, needs only
-commutativity. Over any ring in which two is a non-zero-divisor, the matrices commuting with
-`diag(1, -1, …, -1)` are described explicitly as well.
+The products with matrix units and the vanishing test need no unit or associative multiplication
+in the entries: the former hold over a `NonUnitalNonAssocSemiring`, and the vanishing test adds
+commutativity and cancellation by nonzero elements, which is what forces the off-diagonal entries
+to vanish. Its converse, that a matrix vanishing wherever the diagonal matrices separate two
+coordinates semiconjugates them, needs only commutativity. The permutation matching needs a
+commutative ring, for the determinant. Over any ring in which two is a non-zero-divisor, the
+matrices commuting with `diag(1, -1, …, -1)` are described explicitly as well.
 
 For linear maps between based modules, the coordinate matrix is diagonal exactly when each source
 basis vector maps to the corresponding scalar multiple of the target basis vector.
@@ -58,6 +65,12 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `v i` is nonzero.
 * `Matrix.isUnit_det_diagonal_iff`: the determinant of `diagonal v` is a unit exactly when every
   `v i` is a unit.
+* `TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul`,
+  `TauCeti.mul_diagonal_eq_diagonal_mul_of_apply_eq_zero`,
+  `TauCeti.mul_diagonal_eq_diagonal_mul_iff`: a possibly rectangular `g` satisfies
+  `g * diagonal t = diagonal t' * g` exactly when `g i j = 0` wherever `t' i ≠ t j`.
+* `TauCeti.exists_perm_apply_eq_of_mul_diagonal_eq_diagonal_mul`: a square `g` with nonzero
+  determinant and `g * diagonal t = diagonal t' * g` matches `t` with `t'` by a permutation.
 * `TauCeti.apply_eq_zero_of_commute_diagonal`: a matrix commuting with a diagonal matrix has
   vanishing `(i, j)` entry wherever that diagonal matrix separates `i` from `j`.
 * `TauCeti.commute_diagonal_of_apply_eq_zero`: conversely, a matrix vanishing wherever a diagonal
@@ -200,30 +213,50 @@ theorem diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv {K : Type*} [Semifield K
 
 section Commute
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 variable {k : Type*} [NonUnitalNonAssocCommSemiring k]
+
+/-- A matrix `g` whose `(i, j)` entry vanishes whenever `t' i ≠ t j` satisfies
+`g * diagonal t = diagonal t' * g`. The matrix `g` may be rectangular. -/
+theorem mul_diagonal_eq_diagonal_mul_of_apply_eq_zero {t : ι → k} {t' : κ → k}
+    {g : Matrix κ ι k} (hg : ∀ i j, t' i ≠ t j → g i j = 0) :
+    g * diagonal t = diagonal t' * g := by
+  ext i j
+  rw [Matrix.mul_diagonal, Matrix.diagonal_mul]
+  by_cases hij : t' i = t j
+  · rw [hij, mul_comm]
+  · rw [hg i j hij, mul_zero, zero_mul]
 
 /-- A matrix whose `(i, j)` entry vanishes whenever the diagonal matrix `diagonal t` separates the
 coordinates `i` and `j` commutes with `diagonal t`. -/
 theorem commute_diagonal_of_apply_eq_zero {t : ι → k} {g : Matrix ι ι k}
-    (hg : ∀ i j, t i ≠ t j → g i j = 0) : Commute (Matrix.diagonal t) g := by
-  rw [commute_iff_eq]
-  ext i j
-  rw [Matrix.diagonal_mul, Matrix.mul_diagonal]
-  by_cases hij : t i = t j
-  · rw [hij, mul_comm]
-  · rw [hg i j hij, mul_zero, zero_mul]
+    (hg : ∀ i j, t i ≠ t j → g i j = 0) : Commute (Matrix.diagonal t) g :=
+  (mul_diagonal_eq_diagonal_mul_of_apply_eq_zero hg).symm
 
 variable [IsLeftCancelMulZero k]
+
+/-- If `g * diagonal t = diagonal t' * g`, then the `(i, j)` entry of `g` vanishes whenever
+`t' i ≠ t j`. The matrix `g` may be rectangular. -/
+theorem apply_eq_zero_of_mul_diagonal_eq_diagonal_mul {t : ι → k} {t' : κ → k}
+    {g : Matrix κ ι k} (hg : g * diagonal t = diagonal t' * g) {i : κ} {j : ι}
+    (hij : t' i ≠ t j) : g i j = 0 := by
+  have hentry := congr_fun₂ hg i j
+  rw [Matrix.mul_diagonal, Matrix.diagonal_mul, mul_comm (t' i)] at hentry
+  -- `hentry : g i j * t j = g i j * t' i`; cancelling a nonzero `g i j` would give `t j = t' i`.
+  exact of_not_not fun h ↦ hij (mul_left_cancel₀ h hentry).symm
+
+/-- A matrix `g` satisfies `g * diagonal t = diagonal t' * g` exactly when its `(i, j)` entry
+vanishes wherever `t' i ≠ t j`. The matrix `g` may be rectangular. -/
+theorem mul_diagonal_eq_diagonal_mul_iff {t : ι → k} {t' : κ → k} {g : Matrix κ ι k} :
+    g * diagonal t = diagonal t' * g ↔ ∀ i j, t' i ≠ t j → g i j = 0 :=
+  ⟨fun hg _ _ ↦ apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hg,
+    mul_diagonal_eq_diagonal_mul_of_apply_eq_zero⟩
 
 /-- A matrix commuting with a diagonal matrix has vanishing `(i, j)` entry whenever the diagonal
 matrix separates the coordinates `i` and `j`. -/
 theorem apply_eq_zero_of_commute_diagonal {t : ι → k} {g : Matrix ι ι k}
-    (hg : Commute (Matrix.diagonal t) g) {i j : ι} (hij : t i ≠ t j) : g i j = 0 := by
-  have hentry := congr_fun₂ hg.eq i j
-  rw [Matrix.diagonal_mul, Matrix.mul_diagonal, mul_comm] at hentry
-  -- `hentry : g i j * t i = g i j * t j`; cancelling a nonzero `g i j` would give `t i = t j`.
-  exact of_not_not fun h ↦ hij (mul_left_cancel₀ h hentry)
+    (hg : Commute (Matrix.diagonal t) g) {i j : ι} (hij : t i ≠ t j) : g i j = 0 :=
+  apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hg.eq.symm hij
 
 /-- **A matrix commuting with a diagonal matrix of pairwise distinct entries is diagonal.** -/
 theorem isDiag_of_commute_diagonal {t : ι → k} (ht : Function.Injective t)
@@ -234,7 +267,16 @@ theorem isDiag_of_commute_diagonal {t : ι → k} (ht : Function.Injective t)
 that diagonal matrix separates the coordinates `i` and `j`. -/
 theorem commute_diagonal_iff {t : ι → k} {g : Matrix ι ι k} :
     Commute (Matrix.diagonal t) g ↔ ∀ i j, t i ≠ t j → g i j = 0 :=
-  ⟨fun hg _ _ ↦ apply_eq_zero_of_commute_diagonal hg, commute_diagonal_of_apply_eq_zero⟩
+  (commute_iff_eq _ _).trans (eq_comm.trans mul_diagonal_eq_diagonal_mul_iff)
+
+/-- **Matching diagonal entries.** If a square matrix `g` with nonzero determinant satisfies
+`g * diagonal t = diagonal t' * g`, then `t` and `t'` agree up to a permutation: some permutation
+`e` has `t' (e j) = t j` for every `j`. -/
+theorem exists_perm_apply_eq_of_mul_diagonal_eq_diagonal_mul {R : Type*} [CommRing R]
+    [IsLeftCancelMulZero R] {t t' : ι → R} {g : Matrix ι ι R} (hdet : g.det ≠ 0)
+    (hg : g * diagonal t = diagonal t' * g) : ∃ e : Equiv.Perm ι, ∀ j, t' (e j) = t j := by
+  obtain ⟨e, he⟩ := Matrix.exists_perm_forall_ne_zero_of_det_ne_zero hdet
+  exact ⟨e, fun j ↦ of_not_not fun h ↦ he j (apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hg h)⟩
 
 end Commute
 
