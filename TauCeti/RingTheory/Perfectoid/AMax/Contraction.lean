@@ -105,15 +105,12 @@ theorem AMax.natCast_pow_dvd_algebraMap_iff {k : ℕ} {a : WittVector p S} :
       exact ⟨d, (mul_cancel_left_mem_nonZeroDivisors
         (pow_mem (natCast_mem_nonZeroDivisors p ε) k)).mp hd⟩
     rw [natCast_dvd_iff_reductionModP_eq_zero p ε hξ, reductionModP_aeval] at hdvd
-    refine sum_mem fun i hi ↦ ?_
-    have hci : c i ∈ Ideal.span {(p : WittVector p S), xi p ε} := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem]
-      have hcoeff := congrArg (fun q : (WittVector p S ⧸
-        Ideal.span {(p : WittVector p S), xi p ε})[X] ↦ q.coeff i) hdvd
-      simpa [hPdef, coeff_X_pow, Finset.mem_range.mp hi] using hcoeff
-    rw [mul_assoc, pow_succ']
-    exact Ideal.mul_mem_mul hci (Ideal.pow_sub_mul_pow_mem_span_pair_pow _ _
-      (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)))
+    rw [pow_succ']
+    refine Ideal.sum_mul_pow_sub_mul_pow_mem_mul_span_pair_pow _ _ fun i hi ↦ ?_
+    rw [← Ideal.Quotient.eq_zero_iff_mem]
+    have hcoeff := congrArg (fun q : (WittVector p S ⧸
+      Ideal.span {(p : WittVector p S), xi p ε})[X] ↦ q.coeff i) hdvd
+    simpa [hPdef, coeff_X_pow, Nat.lt_succ_iff.mpr hi] using hcoeff
 
 namespace BMaxPlus
 

@@ -121,11 +121,7 @@ private theorem map_ne_zero_of_notMem_pow_succ (hxy : IsWeaklyRegular A [x, y]) 
   rw [algebraMap_pow_mul_aeval_affineBlowupChartRatio S hq] at hqf
   rw [pow_succ', ← Ideal.algebraMap_affineBlowup_injective
     (isLeftRegular_iff.mpr ((isWeaklyRegular_cons_iff A x [y]).1 hxy).1) hqf]
-  -- each term lies in `𝔪 𝔪ʳ`
-  refine sum_mem fun i hi ↦ ?_
-  rw [mul_assoc]
-  exact Ideal.mul_mem_mul (hc i) (Ideal.pow_sub_mul_pow_mem_span_pair_pow x y
-    (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)))
+  exact Ideal.sum_mul_pow_sub_mul_pow_mem_mul_span_pair_pow x y fun i _ ↦ hc i
 
 variable [(Ideal.span {x, y}).IsMaximal]
 
