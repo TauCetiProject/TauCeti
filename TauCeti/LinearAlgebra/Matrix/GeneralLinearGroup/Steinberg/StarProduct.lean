@@ -343,6 +343,13 @@ theorem steinbergSymbol_mul_right {u v₁ v₂ : Rˣ} (h₁₂ : Commute v₁ v�
   rw [← inv_inv (steinbergSymbol u (v₁ * v₂) _), steinbergSymbol_inv,
     steinbergSymbol_mul_left h₁₂ h₁.symm h₂.symm, mul_inv, steinbergSymbol_inv, steinbergSymbol_inv]
 
+/-- The Steinberg symbol `{-1, -1}` squares to `1`, over any ring. -/
+@[simp]
+theorem steinbergSymbol_neg_one_neg_one_sq :
+    steinbergSymbol (-1 : Rˣ) (-1) (Commute.refl _) ^ 2 = 1 := by
+  rw [sq, ← steinbergSymbol_mul_left (Commute.refl _)]
+  simp
+
 end SteinbergSymbol
 
 /-! ## Symbols at arbitrary indices -/
