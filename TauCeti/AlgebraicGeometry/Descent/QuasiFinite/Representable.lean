@@ -70,6 +70,49 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_nonempty_representableBy_of_locallyQ
 
 namespace TauCeti.AlgebraicGeometry
 
+/-! Instance search does not find the locality and stability of the intersection of the three
+properties, because they are not written as bundled morphism properties; it is supplied by name. -/
+
+private theorem isZariskiLocalAtTarget_inf_isSeparated :
+    IsZariskiLocalAtTarget (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated :
+      MorphismProperty Scheme.{u}) :=
+  have : IsZariskiLocalAtTarget @LocallyOfFiniteType.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFiniteType
+  have : IsZariskiLocalAtTarget @LocallyQuasiFinite.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyQuasiFinite
+  have : IsZariskiLocalAtTarget
+      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite : MorphismProperty Scheme.{u}) := .inf _ _
+  .inf _ _
+
+private theorem isStableUnderBaseChange_inf_isSeparated :
+    MorphismProperty.IsStableUnderBaseChange (@LocallyOfFiniteType.{u} ⊓
+      @LocallyQuasiFinite ⊓ @IsSeparated : MorphismProperty Scheme.{u}) :=
+  have : MorphismProperty.IsStableUnderBaseChange @LocallyOfFiniteType.{u} :=
+    HasRingHomProperty.isStableUnderBaseChange RingHom.finiteType_isStableUnderBaseChange
+  have : MorphismProperty.IsStableUnderBaseChange @LocallyQuasiFinite.{u} :=
+    HasRingHomProperty.isStableUnderBaseChange RingHom.QuasiFinite.isStableUnderBaseChange
+  have : MorphismProperty.IsStableUnderBaseChange
+      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite : MorphismProperty Scheme.{u}) := .inf
+  .inf
+
+/-- An fppf covering assembles into a single surjective flat morphism locally of finite
+presentation `∐ Sᵢ ⟶ S`. -/
+private theorem sigmaDesc_of_fppfCover {S : Scheme.{u}}
+    (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S) :
+    Surjective (Sigma.desc 𝒰.f) ∧ Flat (Sigma.desc 𝒰.f) ∧
+      LocallyOfFinitePresentation (Sigma.desc 𝒰.f) := by
+  have : IsZariskiLocalAtSource @Flat.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
+  have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
+  refine ⟨?_, IsZariskiLocalAtSource.sigmaDesc (P := @Flat) fun i ↦ (𝒰.map_prop i).1,
+    IsZariskiLocalAtSource.sigmaDesc (P := @LocallyOfFinitePresentation) fun i ↦
+      (𝒰.map_prop i).2⟩
+  -- `Scheme.fppfPrecoverage` is the precoverage of jointly surjective families of flat morphisms
+  -- locally of finite presentation; instance search does not unfold it.
+  let 𝒱 : Scheme.Cover.{u} (Scheme.precoverage (@Flat ⊓ @LocallyOfFinitePresentation)) S := 𝒰
+  exact inferInstanceAs (Surjective (Sigma.desc 𝒱.f))
+
 /-- **Fppf descent of separated locally quasi-finite morphisms** (Stacks, Lemma 37.57.1 (02W8) and
 Lemma 80.5.2 (046J)). Let `F` be an fppf sheaf on schemes with a morphism `f : F ⟶ h_S`, and let `𝒰`
 be an fppf covering of `S`. If the base changes of `f` to the members of `𝒰` are representable by
@@ -84,40 +127,13 @@ theorem quasiFiniteDescent {S : Scheme.{u}} {F : Scheme.{u}ᵒᵖ ⥤ Type u}
     MorphismProperty.presheaf
       (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated : MorphismProperty Scheme.{u})
       f := by
-  -- Instance search does not find the locality and stability of the intersection, because the
-  -- three classes are not written as bundled morphism properties; it is supplied by name.
-  have : IsZariskiLocalAtTarget @LocallyOfFiniteType.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFiniteType
-  have : IsZariskiLocalAtTarget @LocallyQuasiFinite.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyQuasiFinite
-  have : IsZariskiLocalAtTarget
-      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite : MorphismProperty Scheme.{u}) := .inf _ _
-  have : IsZariskiLocalAtTarget (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated :
-      MorphismProperty Scheme.{u}) := .inf _ _
-  have : MorphismProperty.IsStableUnderBaseChange @LocallyOfFiniteType.{u} :=
-    HasRingHomProperty.isStableUnderBaseChange RingHom.finiteType_isStableUnderBaseChange
-  have : MorphismProperty.IsStableUnderBaseChange @LocallyQuasiFinite.{u} :=
-    HasRingHomProperty.isStableUnderBaseChange RingHom.QuasiFinite.isStableUnderBaseChange
-  have : MorphismProperty.IsStableUnderBaseChange
-      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite : MorphismProperty Scheme.{u}) := .inf
-  have : MorphismProperty.IsStableUnderBaseChange (@LocallyOfFiniteType.{u} ⊓
-      @LocallyQuasiFinite ⊓ @IsSeparated : MorphismProperty Scheme.{u}) := .inf
+  have := isZariskiLocalAtTarget_inf_isSeparated.{u}
+  have := isStableUnderBaseChange_inf_isSeparated.{u}
   -- The members of the covering assemble into a single morphism `p : ∐ Sᵢ ⟶ S`.
   let p : ∐ 𝒰.X ⟶ S := Sigma.desc 𝒰.f
   have hp (i : 𝒰.I₀) : Sigma.ι 𝒰.X i ≫ p = 𝒰.f i := Sigma.ι_comp_desc _ _
-  -- `Scheme.fppfPrecoverage` is the precoverage of jointly surjective families of flat morphisms
-  -- locally of finite presentation; instance search does not unfold it.
-  have : Surjective p :=
-    let 𝒱 : Scheme.Cover.{u} (Scheme.precoverage (@Flat ⊓ @LocallyOfFinitePresentation)) S := 𝒰
-    inferInstanceAs (Surjective (Sigma.desc 𝒱.f))
-  have : IsZariskiLocalAtSource @Flat.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
-  have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
-  have : Flat p :=
-    IsZariskiLocalAtSource.sigmaDesc (P := @Flat) fun i ↦ (𝒰.map_prop i).1
-  have : LocallyOfFinitePresentation p :=
-    IsZariskiLocalAtSource.sigmaDesc (P := @LocallyOfFinitePresentation) fun i ↦ (𝒰.map_prop i).2
+  obtain ⟨_, _, _⟩ : Surjective p ∧ Flat p ∧ LocallyOfFinitePresentation p :=
+    sigmaDesc_of_fppfCover 𝒰
   -- The sheaf on schemes over `S` attached to `f`.
   let Φ : Sheaf (Scheme.fppfTopology.over S) (Type u) :=
     ⟨(overYonedaEquivPresheafOver S).functor.obj (Over.mk f),

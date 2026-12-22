@@ -7,11 +7,14 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.Fpqc
 public import TauCeti.AlgebraicGeometry.Descent.LocallyQuasiFinite
+public import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 public import TauCeti.AlgebraicGeometry.Descent.QuasiAffine
 public import TauCeti.AlgebraicGeometry.Descent.Saturation
 public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
+import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Descent.Proper
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.KernelPair
 
 /-!
 # Descent of separated locally quasi-finite morphisms
