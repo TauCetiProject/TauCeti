@@ -273,7 +273,7 @@ private theorem setLIntegral_iSup_lt_tsub_le (hf : Martingale f F μ) {j n : ℕ
     refine (hf.setLIntegral_iSup_eNorm_sub_le_jumpNorm_two (m + 1) (n - (m + 1))
       ((hf.stronglyMeasurable m).mono (F.mono m.le_succ)) (hf.integrable m) hs).trans ?_
     gcongr with ω
-    exact jumpNorm_restart_le f hjn ω
+    exact jumpNorm_restart_le f zero_le_two hjn ω
 
 variable {κ : Type*} [Countable κ]
 

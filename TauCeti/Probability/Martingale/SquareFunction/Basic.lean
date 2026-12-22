@@ -24,10 +24,11 @@ subordination estimate to the original martingale and its lift, in both orders, 
 gives the two square-function estimates with the same constant. The construction and its
 norm identities themselves work in arbitrary seminormed spaces.
 
-Two pointwise facts about the square function `jumpNorm f N 2` itself are recorded here: for a
-path starting at `0` it is the Euclidean norm of the first `N` increments
+Two pointwise facts about the jump norms themselves are recorded here: for a path starting at `0`
+the square function `jumpNorm f N 2` is the Euclidean norm of the first `N` increments
 (`TauCeti.jumpNorm_two_eq_ofReal_sqrt`), and restarting the path at a later time from its previous
-value can only decrease it (`TauCeti.jumpNorm_restart_le`).
+value can only decrease the jump norm `jumpNorm f N s` of any exponent `s ≥ 0`
+(`TauCeti.jumpNorm_restart_le`).
 
 ## References
 
@@ -183,12 +184,13 @@ theorem jumpNorm_two_eq_ofReal_sqrt (f : ℕ → Ω → E) (n : ℕ) (ω : Ω) (
     Fin.sum_univ_succ]
   simp [jumpDiff_zero, jumpDiff_succ, h0]
 
-/-- The square function of the path restarted at time `m + 1` from its value at time `m` is at
-most the square function of the whole path. -/
-theorem jumpNorm_restart_le (f : ℕ → Ω → E) {m n : ℕ} (hmn : m + 1 ≤ n) (ω : Ω) :
-    jumpNorm (fun t ω ↦ f (m + 1 + t) ω - f m ω) (n - (m + 1)) 2 ω ≤ jumpNorm f n 2 ω := by
+/-- For every exponent `s ≥ 0`, the jump norm of the path restarted at time `m + 1` from its value
+at time `m` is at most the jump norm of the whole path. -/
+theorem jumpNorm_restart_le (f : ℕ → Ω → E) {s : ℝ} (hs : 0 ≤ s) {m n : ℕ} (hmn : m + 1 ≤ n)
+    (ω : Ω) :
+    jumpNorm (fun t ω ↦ f (m + 1 + t) ω - f m ω) (n - (m + 1)) s ω ≤ jumpNorm f n s ω := by
   rw [jumpNorm_eq_sum_jumpTerm, jumpNorm_eq_sum_jumpTerm]
-  refine ENNReal.rpow_le_rpow ?_ (by norm_num)
+  refine ENNReal.rpow_le_rpow ?_ (one_div_nonneg.2 hs)
   have hterm (t : ℕ) : jumpTerm (fun t ω ↦ f (m + 1 + t) ω - f m ω) ω t =
       jumpTerm f ω (m + 1 + t) := by
     cases t with
@@ -197,7 +199,7 @@ theorem jumpNorm_restart_le (f : ℕ → Ω → E) {m n : ℕ} (hmn : m + 1 ≤ 
       rw [jumpTerm_succ, sub_sub_sub_cancel_right, show m + 1 + (t + 1) = m + 1 + t + 1 by omega,
         jumpTerm_succ]
   simp_rw [hterm]
-  have hIco := Finset.sum_Ico_eq_sum_range (fun i ↦ jumpTerm f ω i ^ (2 : ℝ)) (m + 1) (n + 1)
+  have hIco := Finset.sum_Ico_eq_sum_range (fun i ↦ jumpTerm f ω i ^ s) (m + 1) (n + 1)
   rw [show n + 1 - (m + 1) = n - (m + 1) + 1 by omega] at hIco
   rw [← hIco]
   exact Finset.sum_le_sum_of_subset (fun i hi ↦ by simp at hi ⊢; omega)

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Probability.Distributions.Rademacher.Moment
 import TauCeti.Probability.RandomSums.SquareFunction
 
@@ -80,12 +81,7 @@ theorem tsum_ofReal_sqrt_sum_sq_le_kahaneConst_mul_eLpNorm {ι α : Type*} [Fint
   refine eLpNorm_mono_eNorm StronglyMeasurable.of_discrete.aestronglyMeasurable fun ε ↦ ?_
   rw [eNorm_eq_self, eLpNorm_one_eq_lintegral_eNorm
     StronglyMeasurable.of_discrete.aestronglyMeasurable, lintegral_count]
-  calc ∑' k : t, ‖∑ i, ((ε i : ℤ) : ℝ) • x i k‖ₑ
-      ≤ ∑' k, ‖(∑ i, ε i • x i) k‖ₑ := by
-        refine le_of_eq_of_le ?_
-          (tsum_comp_le_tsum_of_injective (Subtype.val_injective (p := (· ∈ t))) _)
-        simp [Units.smul_def]
-    _ = ‖∑ i, ε i • x i‖ₑ := by
-        simpa using (lp.enorm_rpow_eq_tsum (by simp) (∑ i, ε i • x i)).symm
+  simpa [Units.smul_def] using
+    lp.tsum_enorm_rpow_comp_le (by simp) (∑ i, ε i • x i) (Subtype.val_injective (p := (· ∈ t)))
 
 end TauCeti
