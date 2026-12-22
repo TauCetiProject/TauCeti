@@ -110,23 +110,15 @@ theorem sum_coeff_smul_map_monomial_truncatedExponent {f : MvPolynomial σ R →
     (hf : ∀ P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ q), f P = 0)
     (P : MvPolynomial σ R) :
     ∑ b, P.coeff (truncatedExponent σ q b) • f (monomial (truncatedExponent σ q b) 1) = f P := by
-  induction P using MvPolynomial.induction_on' with
-  | monomial d c =>
-    by_cases hd : d ∈ Set.range (truncatedExponent σ q)
-    · -- The monomial `d` is one of the monomials in the sum.
-      obtain ⟨e, rfl⟩ := hd
-      simp only [coeff_monomial, (truncatedExponent σ q).injective.eq_iff, ite_smul, zero_smul,
-        Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-      rw [← map_smul, smul_monomial_one]
-    · -- The monomial `d` is in the ideal, so both sides are zero.
-      obtain ⟨i, hi⟩ : ∃ i, q ≤ d i := by
-        simpa only [Set.mem_range, exists_truncatedExponent_eq_iff, not_forall, not_lt] using hd
-      rw [hf _ (monomial_mem_ideal_span_range_X_pow (n := fun _ ↦ q) hi c)]
-      exact Finset.sum_eq_zero fun b _ ↦ by
-        rw [coeff_monomial, ite_eq_right fun h ↦ hd ⟨b, h⟩, zero_smul]
-  | add P Q hP hQ =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, add_smul, Finset.sum_add_distrib, hP,
-      hQ]
+  rw [linearMap_apply_eq_sum_coeff_smul P f]
+  refine (Finset.sum_map Finset.univ (truncatedExponent σ q)
+    fun d ↦ P.coeff d • f (monomial d 1)).symm.trans <| Finset.sum_congr_of_eq_on_inter
+      (fun d _ hd ↦ by rw [notMem_support_iff.mp hd, zero_smul]) (fun d _ hd ↦ ?_) fun _ _ _ ↦ rfl
+  -- The monomial `d` is not in the first sum, so it is in the ideal.
+  obtain ⟨i, hi⟩ : ∃ i, q ≤ d i := by
+    simpa only [Finset.mem_map, Finset.mem_univ, true_and, exists_truncatedExponent_eq_iff,
+      not_forall, not_lt] using hd
+  rw [hf _ (monomial_mem_ideal_span_range_X_pow (n := fun _ ↦ q) hi 1), smul_zero]
 
 end Expansion
 
