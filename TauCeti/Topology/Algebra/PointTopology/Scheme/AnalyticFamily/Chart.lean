@@ -82,6 +82,10 @@ into the charted space, holomorphic over `ℂ`.
   differential there.
 * `TauCeti.SchemePointTopology.exists_openPartialHomeomorph_isAnalyticFamilyAt`: every point lies
   in the source of a chart given by a regular function, whose inverse is an analytic family.
+* `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.analyticAt_comp_of_eqOn_sectionValue`,
+  `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.analyticAt_comp_of_eqOn_sectionValue_pi`: a
+  function agreeing on an open set with the value of a regular function, or with a tuple of such
+  values, is analytic along analytic families of points through that set.
 * `TauCeti.SchemePointTopology.isManifold_of_analyticAt_comp`: an atlas whose charts are analytic
   along analytic families, with analytic families as inverses, is analytic.
 * `TauCeti.SchemePointTopology.isManifold_of_eq_sectionValue_pi_of_isAnalyticFamilyAt`,
@@ -137,6 +141,38 @@ open scoped ContDiff Manifold
 variable {k 𝕜 : Type u} [CommRing k] [NontriviallyNormedField 𝕜] [Algebra k 𝕜] {X : Scheme.{u}}
   {f : X ⟶ Spec (.of k)}
 
+section Family
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {φ : E → Points (R := 𝕜) f} {w : E}
+  {S : Set (Points (R := 𝕜) f)} {U : X.Opens}
+
+/-- **Functions given by a regular function are analytic along analytic families.** Let `F` be a
+function on the `𝕜`-points of `X` that agrees, on an open set `S`, with the value of a regular
+function `s` on an open `U`. If `φ` is a family of points analytic at `w`, with `φ w` in `S` and its
+underlying point in `U`, then `F ∘ φ` is analytic at `w`: near `w` it is the value of `s`
+along `φ`. -/
+theorem IsAnalyticFamilyAt.analyticAt_comp_of_eqOn_sectionValue {F : Points (R := 𝕜) f → 𝕜}
+    {s : Γ(X, U)} (hφ : IsAnalyticFamilyAt φ w) (hS : IsOpen S) (hw : φ w ∈ S)
+    (hU : (φ w).val (closedPoint 𝕜) ∈ U) (hF : Set.EqOn F (fun p ↦ p.val.sectionValue s) S) :
+    AnalyticAt 𝕜 (fun z ↦ F (φ z)) w :=
+  (isAnalyticFamilyAt_iff.mp hφ U hU s).congr
+    ((hF.eventuallyEq_of_mem (hS.mem_nhds hw)).comp_tendsto hφ.continuousAt).symm
+
+/-- **Functions given by tuples of regular functions are analytic along analytic families.** Let
+`F` be a function on the `𝕜`-points of `X` with values in `𝕜` to the power `ι` that agrees, on an
+open set `S`, with the tuple of values of regular functions `s i` on an open `U`. If `φ` is a family
+of points analytic at `w`, with `φ w` in `S` and its underlying point in `U`, then `F ∘ φ` is
+analytic at `w`. -/
+theorem IsAnalyticFamilyAt.analyticAt_comp_of_eqOn_sectionValue_pi {ι : Type*} [Fintype ι]
+    {F : Points (R := 𝕜) f → ι → 𝕜} {s : ι → Γ(X, U)} (hφ : IsAnalyticFamilyAt φ w)
+    (hS : IsOpen S) (hw : φ w ∈ S) (hU : (φ w).val (closedPoint 𝕜) ∈ U)
+    (hF : Set.EqOn F (fun p i ↦ p.val.sectionValue (s i)) S) :
+    AnalyticAt 𝕜 (fun z ↦ F (φ z)) w :=
+  analyticAt_pi_iff.mpr fun i ↦
+    hφ.analyticAt_comp_of_eqOn_sectionValue hS hw hU fun _ hp ↦ congrFun (hF hp) i
+
+end Family
+
 /-- **Charts analytic along analytic families form an analytic atlas.** Suppose every chart of an
 atlas on the `𝕜`-points of `X`, modelled on a normed space `E`, is analytic along every analytic
 family of points that passes through its source, and its inverse is an analytic family of points at
@@ -171,11 +207,8 @@ theorem isManifold_of_eq_sectionValue_pi_of_isAnalyticFamilyAt
     IsManifold 𝓘(𝕜, ι → 𝕜) ω (Points (R := 𝕜) f) := by
   refine isManifold_of_analyticAt_comp (fun e he φ w hφ hw ↦ ?_) han
   obtain ⟨U, s, hes⟩ := hs e he
-  -- near `w`, the chart along `φ` is the tuple of values of `s`
-  refine (analyticAt_pi_iff.mpr fun i ↦
-    isAnalyticFamilyAt_iff.mp hφ U (hes _ hw).left (s i)).congr ?_
-  filter_upwards [hφ.continuousAt.preimage_mem_nhds (e.open_source.mem_nhds hw)] with w' hw'
-  exact (funext (hes _ hw').right).symm
+  exact hφ.analyticAt_comp_of_eqOn_sectionValue_pi e.open_source hw (hes _ hw).left
+    fun p hp ↦ funext (hes p hp).right
 
 end Pi
 
@@ -194,10 +227,8 @@ theorem isManifold_of_eq_sectionValue_of_isAnalyticFamilyAt
     IsManifold 𝓘(𝕜) ω (Points (R := 𝕜) f) := by
   refine isManifold_of_analyticAt_comp (fun e he φ w hφ hw ↦ ?_) han
   obtain ⟨U, s, hes⟩ := hs e he
-  -- near `w`, the chart along `φ` is the value of `s`
-  refine (isAnalyticFamilyAt_iff.mp hφ U (hes _ hw).left s).congr ?_
-  filter_upwards [hφ.continuousAt.preimage_mem_nhds (e.open_source.mem_nhds hw)] with w' hw'
-  exact (hes _ hw').right.symm
+  exact hφ.analyticAt_comp_of_eqOn_sectionValue e.open_source hw (hes _ hw).left
+    fun p hp ↦ (hes p hp).right
 
 /-- **Analytic families of points are differentiable maps.** For an atlas on the `𝕜`-points of `X`
 whose charts are, on their sources, values of regular functions on opens containing the underlying
@@ -210,12 +241,9 @@ theorem IsAnalyticFamilyAt.mdifferentiableAt
     (hφ : IsAnalyticFamilyAt φ w) : MDifferentiableAt 𝓘(𝕜, E) 𝓘(𝕜) φ w := by
   obtain ⟨U, s, hes⟩ := hs _ (chart_mem_atlas 𝕜 (φ w))
   rw [mdifferentiableAt_iff_target, mdifferentiableAt_iff_differentiableAt]
-  -- near `w`, the chart at `φ w` along `φ` is the value of a regular function along `φ`
-  refine ⟨hφ.continuousAt, (isAnalyticFamilyAt_iff.mp hφ U
-    (hes _ (mem_chart_source 𝕜 (φ w))).left s).differentiableAt.congr_of_eventuallyEq ?_⟩
-  filter_upwards [hφ.continuousAt.preimage_mem_nhds
-    ((chartAt 𝕜 (φ w)).open_source.mem_nhds (mem_chart_source 𝕜 (φ w)))] with w' hw'
-  exact (hes _ hw').right
+  exact ⟨hφ.continuousAt, (hφ.analyticAt_comp_of_eqOn_sectionValue (chartAt 𝕜 (φ w)).open_source
+    (mem_chart_source 𝕜 (φ w)) (hes _ (mem_chart_source 𝕜 (φ w))).left
+    fun p hp ↦ (hes p hp).right).differentiableAt⟩
 
 end Manifold
 
@@ -323,8 +351,12 @@ theorem exists_openPartialHomeomorph_of_isEtaleCoordinates [LocallyOfFinitePrese
     (Scheme.preimage_eq_top_of_closedPoint_mem _ hxU)
     (fun i ↦ inl (x.val.sectionValue (z i)) + inr (Pi.single j 1 i)) fun i ↦ by simp
   refine ⟨⟨y, hyf⟩, Subtype.ext (by rw [mapAlgHom_val]; exact hyx), ?_⟩
-  simpa only [hyz, snd_add, snd_inl, snd_inr, zero_add, Pi.single_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true, Pi.zero_apply] using hj
+  -- only the `j`-th summand survives, and it is `c j`
+  have hsnd (i : ι) : (y.sectionValue (z i)).snd = (Pi.single j 1 : ι → K) i := by
+    rw [hyz, snd_add, snd_inl, snd_inr, zero_add]
+  rw [Fintype.sum_eq_single j fun i hi ↦ by rw [hsnd, Pi.single_eq_of_ne hi, mul_zero], hsnd,
+    Pi.single_eq_same, mul_one]
+  exact hj
 
 /-- **Analytic charts of a smooth scheme.** On a scheme `X` smooth of relative dimension `n` over
 `Spec K`, every `K`-point `x` lies in the source of a chart given by `n` étale coordinates `z i` on
@@ -374,7 +406,8 @@ theorem exists_openPartialHomeomorph_sectionValue {x : Points (R := K) f} {U : X
     infer_instance
   obtain ⟨e, hxe, he, han⟩ := exists_openPartialHomeomorph_sectionValue_pi hx
     (z := fun _ : Unit ↦ t) fun c hc ↦ ⟨y, rfl, by
-      simpa using ⟨fun h ↦ hc (funext fun _ ↦ h), hyt⟩⟩
+      rw [Fintype.sum_unique]
+      exact mul_ne_zero (fun h ↦ hc (funext fun _ ↦ h)) hyt⟩
   let u := ContinuousLinearEquiv.funUnique Unit K K
   exact ⟨e.transHomeomorph u.toHomeomorph, hxe, fun p hp ↦ (he p hp).right (), fun w hw ↦
     (han (u.symm w) hw).comp_analyticAt ((u.symm : K →L[K] Unit → K).analyticAt w)⟩

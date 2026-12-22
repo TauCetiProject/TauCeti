@@ -76,8 +76,6 @@ through the unit then follow from its definition by regular functions. So every 
 * `TauCeti.AlgebraicGeometry.AbelianScheme.exists_isUniformization`: every abelian scheme over
   `Spec ℂ` is uniformised by `ℂᵍ`, for `g` its relative dimension. The version
   `exists_isUniformization_of_smoothOfRelativeDimension` takes `g` as an argument.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.exists_isUniformization_of_relativeDimension_one`: an
-  abelian scheme over `Spec ℂ` smooth of relative dimension one is uniformised by `ℂ`.
 
 ## References
 
@@ -284,23 +282,18 @@ theorem exists_isUniformization_of_smoothOfRelativeDimension (A : AbelianScheme 
     exists_isEtaleCoordinates_openPartialHomeomorph (f := A.toOver.hom) g
       (1 : Points (R := ℂ) A.toOver.hom)
   have hU := (hc 1 h1).left
-  -- near `w`, the chart along a family through the unit at `w` is the tuple of values of the `z i`
-  have hev (P : Type) [NormedAddCommGroup P] [NormedSpace ℂ P]
-      (γ : P → Points (R := ℂ) A.toOver.hom) (w : P) (hγ : IsAnalyticFamilyAt γ w)
-      (hγ1 : γ w = 1) : (fun p ↦ c (γ p)) =ᶠ[𝓝 w] fun p i ↦ (γ p).val.sectionValue (z i) := by
-    filter_upwards [hγ.continuousAt.preimage_mem_nhds
-      (c.open_source.mem_nhds (hγ1 ▸ h1 : γ w ∈ c.source))] with p hp
-    exact funext (hc _ hp).right
-  have hval (P : Type) [NormedAddCommGroup P] [NormedSpace ℂ P]
-      (γ : P → Points (R := ℂ) A.toOver.hom) (w : P) (hγ : IsAnalyticFamilyAt γ w)
-      (hγ1 : γ w = 1) (i) : AnalyticAt ℂ (fun p ↦ (γ p).val.sectionValue (z i)) w :=
-    isAnalyticFamilyAt_iff.mp hγ U (hγ1 ▸ hU) (z i)
+  have hcz : Set.EqOn c (fun p i ↦ p.val.sectionValue (z i)) c.source :=
+    fun p hp ↦ funext (hc p hp).right
   obtain ⟨e, he⟩ := A.exists_isUniformization_of_chart c h1 (hsymm _ (c.map_source h1))
     (fun P _ _ γ w hγ hγ1 ↦
-      (analyticAt_pi_iff.mpr (hval P γ w hγ hγ1)).congr (hev P γ w hγ hγ1).symm)
+      hγ.analyticAt_comp_of_eqOn_sectionValue_pi c.open_source (hγ1 ▸ h1) (hγ1 ▸ hU) hcz)
     fun P _ _ γ w hγ hγ1 v hv ↦ by
-      rw [(hev P γ w hγ hγ1).fderiv_eq,
-        fderiv_pi fun i ↦ (hval P γ w hγ hγ1 i).differentiableAt]
+      -- near `w`, the chart along `γ` is the tuple of values of the `z i`
+      have hev : (fun p ↦ c (γ p)) =ᶠ[𝓝 w] fun p i ↦ (γ p).val.sectionValue (z i) :=
+        (hcz.eventuallyEq_of_mem (c.open_source.mem_nhds (hγ1 ▸ h1))).comp_tendsto
+          hγ.continuousAt
+      rw [hev.fderiv_eq, fderiv_pi fun i ↦
+        (isAnalyticFamilyAt_iff.mp hγ U (hγ1 ▸ hU) (z i)).differentiableAt]
       exact funext fun i ↦ isFirstOrderConstAt_iff.1 hv U (hγ1 ▸ hU) (z i)
   exact ⟨_, he.comp_continuousLinearEquiv
     (ContinuousLinearEquiv.piCongrLeft ℂ (fun _ ↦ ℂ) Equiv.ulift.symm)⟩
@@ -314,13 +307,5 @@ theorem exists_isUniformization (A : AbelianScheme (Spec (.of ℂ))) :
   have := (A.smoothOfRelativeDimension_iff _).mpr fun s ↦
     congrArg A.relativeDimension (Subsingleton.elim s (IsLocalRing.closedPoint ℂ))
   exact A.exists_isUniformization_of_smoothOfRelativeDimension _
-
-/-- **Uniformisation of a complex abelian scheme of relative dimension one.** An abelian scheme
-over `Spec ℂ` that is smooth of relative dimension one is uniformised by `ℂ`. -/
-theorem exists_isUniformization_of_relativeDimension_one (A : AbelianScheme (Spec (.of ℂ)))
-    [SmoothOfRelativeDimension 1 A.toOver.hom] :
-    ∃ e : ℂ →+ Additive (Points (R := ℂ) A.toOver.hom), IsUniformization e := by
-  obtain ⟨e, he⟩ := A.exists_isUniformization_of_smoothOfRelativeDimension 1
-  exact ⟨_, he.comp_continuousLinearEquiv (ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ).symm⟩
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
