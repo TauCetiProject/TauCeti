@@ -27,14 +27,13 @@ against every weight of moderate growth.
 
 The condition concerns the columns of `(k | ι)`, which span the orthogonal complement of the
 isotropic space spanned by `k`. In the coordinates of `V · g` they form the matrix
-`c = (x_V g)⁻¹ (k | ι)`. Let `φ` be a ring homomorphism from the finite adeles to a nonzero
-semiring. If `f` is supported on finite adelic matrices `y` for which the transpose `φ(y c)ᵀ` has a
-left inverse, the terms decay; if the semiring is commutative, the condition says that `φ(y c)` has
-a right inverse. Each term
-is invariant under the Heisenberg translations by the maps `z ⟨c_j, ·⟩`. When `h` has large height,
-the lattice of `T · h` has a short isotropic vector `d ≠ 0`, and by the support condition the maps
-`d ⟨c_j, ·⟩` pair nontrivially with the support of `f`: the `c_j` and `d` form a short pair
-(`TauCeti.WeilData.IsShortPair`) for all terms at once.
+`B = (x_V g)⁻¹ (k | ι)`, with columns `b_j`. Let `φ` be a ring homomorphism from the finite adeles
+to a nonzero semiring. If `f` is supported on finite adelic matrices `y` for which the transpose
+`φ(y B)ᵀ` has a left inverse, the terms decay; if the semiring is commutative, the condition says
+that `φ(y B)` has a right inverse. Each term is invariant under the Heisenberg translations by the
+maps `z ⟨b_j, ·⟩`. When `h` has large height, the lattice of `T · h` has a short isotropic vector
+`d ≠ 0`, and by the support condition the maps `d ⟨b_j, ·⟩` pair nontrivially with the support of
+`f`: the `b_j` and `d` form a short pair (`TauCeti.WeilData.IsShortPair`) for all terms at once.
 
 ## Main results
 
@@ -44,8 +43,8 @@ the lattice of `T · h` has a short isotropic vector `d ≠ 0`, and by the suppo
   integrable terms against weights of moderate growth, for every finite measure.
 * `TauCeti.IsotropicSplitting.hasIntegrableTerms_localDatum`: the case of a local datum.
 * `TauCeti.IsotropicSplitting.hasIntegrableTerms_localDatum_adelicUnipotent_mul_adelicLevi`: for
-  `g = n(c, z) m(m, g₀)` in the parabolic subgroup of `D`, the support condition does not depend
-  on `g`.
+  `g = n(c, r) m(m, g₀)` in the parabolic subgroup of `D`, the support condition may be checked on
+  the adelic frames of `D`, independently of `g`.
 
 ## Attribution
 
@@ -54,9 +53,9 @@ Ported from `New.Space.Splitting.exists_isShortPair_sum_homSlice`,
 `New.Space.Splitting.hasIntegrableTerms_integrated_schrodingerOp` in
 `src/Lib/Weil/DualPair/ThetaIntegrals.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0,
-Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). There the sum of the terms is shown to be
-bounded in `h`; here it decays faster than every power of the height, so that weights of moderate
-growth are allowed.
+Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). There the
+sum of the terms is shown to be bounded in `h`; here it decays faster than every power of the
+height, so that weights of moderate growth are allowed.
 -/
 
 public section
@@ -89,7 +88,7 @@ variable {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} (θ₀ : W.spaceOfD
   {R : Type*} [Semiring R] [Nontrivial R]
 
 /-- **A short pair for all terms at once.** Let `Ψ` be supported on finite adelic `n′ × n` matrices
-`y` for which `φ(y c)ᵀ` has a left inverse, where `c = (x_V g)⁻¹ (k | ι)`. Let `m ≠ 0` be such that
+`y` for which `φ(y B)ᵀ` has a left inverse, where `B = (x_V g)⁻¹ (k | ι)`. Let `m ≠ 0` be such that
 the multiples by `m` of the columns of `(k | ι)` lie in the lattice of `V · g` and have length at
 most `Z`. If `T` has height greater than two at `h`, these multiples and a shortest vector of the
 lattice of `T · h` form a short pair of size `2 Z / ht_T(h)` for every linear combination of the
@@ -167,8 +166,8 @@ variable {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} {θ₀ : W.spaceOfD
 include hθ hθ₀ in
 /-- **Rapid decay of the sum of the terms.** Fix `g ∈ G(s)`. Let `P` be disjoint from its conjugate,
 `Ψ` Schwartz-Bruhat above `P` on finite adelic `n′ × n` matrices, and `f₀` a finite datum. Suppose
-that, for a ring homomorphism `φ` from the finite adeles to a nonzero semiring, `φ(y c)ᵀ` has a left
-inverse whenever `Ψ(y) ≠ 0`, where `c = (x_V g)⁻¹ (k | ι)`. For every `N` there are `M` and `C` with
+that, for a ring homomorphism `φ` from the finite adeles to a nonzero semiring, `φ(y B)ᵀ` has a left
+inverse whenever `Ψ(y) ≠ 0`, where `B = (x_V g)⁻¹ (k | ι)`. For every `N` there are `M` and `C` with
 `(∑_ξ |θ_ξ(v ⊗ Ψ·f₀; g, h)|) ht_T(h)^N ≤ C M_M(v)` for all `h ∈ G(s′)` and all Fock vectors `v` of
 finite moment `M_M(v)`, the sum running over the rational `n′ × p` matrices `ξ`. Here `θ` is
 invariant under the rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for
@@ -260,8 +259,8 @@ theorem hasIntegrableTerms_realIntegrated_schrodingerOp (φ : 𝔸ᶠ[E] →+* R
 include hθ hθ₀ hy in
 /-- **Local data with integrable terms.** Let `π : 𝔸_f → F` read the components at a set `A` of
 places disjoint from its conjugate, and let `Ψ` be locally constant with compact support on the
-`n′ × n` matrices over the nonzero ring `F`. If `(z π(c))ᵀ` has a left inverse whenever
-`Ψ(z) ≠ 0`, where `c = (x_V g)⁻¹ (k | ι)`, then the local datum `v ⊗ (Ψ ∘ π)·vac` of a Fock vector
+`n′ × n` matrices over the nonzero ring `F`. If `(z π(B))ᵀ` has a left inverse whenever
+`Ψ(z) ≠ 0`, where `B = (x_V g)⁻¹ (k | ι)`, then the local datum `v ⊗ (Ψ ∘ π)·vac` of a Fock vector
 `v` of finite moments has integrable terms at `g` against every weight of moderate growth, for every
 finite measure on `G(s′)`. -/
 theorem hasIntegrableTerms_localDatum {F : Type*} [Ring F] [Nontrivial F] [TopologicalSpace F]

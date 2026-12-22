@@ -52,7 +52,7 @@ these conditions on `g` follow from conditions on its rational coordinates `x g 
   agrees with `ι (x₀ g₀ x₀⁻¹)` on the core modulo that span, `g` acts on the core modulo `k` by
   `g₀`.
 * `IsotropicSplitting.inv_frame_snd_adelicUnipotent_mul_adelicLevi_smul_mul_fromCols_mul_fromBlocks`
-  says that, at `g = n(c, b) m(a, g₀)`, the finite coordinates `(x g)⁻¹ (k | ι)` differ from the
+  says that, at `g = n(c, b) m(m, g₀)`, the finite coordinates `(x g)⁻¹ (k | ι)` differ from the
   adelic frames `(x⁻¹ k | x⁻¹ ι x₀)` by a block triangular factor on the right.
 
 ## References
