@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Completion
 public import TauCeti.Analysis.Normed.Algebra.Completion
 public import TauCeti.Analysis.StarAlgebra.GNS.AutomaticContinuity
 public import TauCeti.Analysis.StarAlgebra.GNS.Bounded
-import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.StarAlgebra.GNS.Uniqueness
 
 /-!
 # The GNS representation of a continuous positive functional on a normed star algebra
@@ -116,9 +116,8 @@ private theorem norm_hilbertClassMap_completion_coe (a : A) :
 GNS space of a continuous positive functional `φ` onto that of its extension to the completion
 of `A`, sending the class of `a` to the class of `a`. -/
 def hilbertGNSCompletionEquiv : φ.HilbertGNS ≃ₗᵢ[ℂ] (φ.completion hφ).HilbertGNS :=
-  (LinearEquiv.refl ℂ A).extendOfIsometry φ.hilbertClassMap
+  φ.hilbertGNSEquivOfDenseRange
     ((φ.completion hφ).hilbertClassMap ∘ₗ (Completion.toComplL (S := ℂ)).toLinearMap)
-    φ.denseRange_hilbertClassMap
     ((φ.completion hφ).denseRange_hilbertClassMap.comp Completion.denseRange_coe
       ((φ.completion hφ).continuous_hilbertClassMap (φ.continuous_completion hφ)))
     (φ.norm_hilbertClassMap_completion_coe hφ)
@@ -128,32 +127,30 @@ def hilbertGNSCompletionEquiv : φ.HilbertGNS ≃ₗᵢ[ℂ] (φ.completion hφ)
 theorem hilbertGNSCompletionEquiv_hilbertClassMap (a : A) :
     φ.hilbertGNSCompletionEquiv hφ (φ.hilbertClassMap a) =
       (φ.completion hφ).hilbertClassMap (a : Completion A) :=
-  LinearEquiv.extendOfIsometry_eq _ _ _ _ _ _ a
+  φ.hilbertGNSEquivOfDenseRange_hilbertClassMap _ _ _ a
 
 /-- The inverse GNS unitary of the completion sends the class of `a` to the class of `a`. -/
 @[simp]
 theorem hilbertGNSCompletionEquiv_symm_hilbertClassMap (a : A) :
     (φ.hilbertGNSCompletionEquiv hφ).symm ((φ.completion hφ).hilbertClassMap (a : Completion A)) =
-      φ.hilbertClassMap a := by
-  rw [LinearIsometryEquiv.symm_apply_eq, hilbertGNSCompletionEquiv_hilbertClassMap]
+      φ.hilbertClassMap a :=
+  φ.hilbertGNSEquivOfDenseRange_symm_apply _ _ _ a
 
 /-- A linear isometric equivalence sending the class of each `a` to the class of `a` is the GNS
 unitary of the completion. -/
 theorem eq_hilbertGNSCompletionEquiv (U : φ.HilbertGNS ≃ₗᵢ[ℂ] (φ.completion hφ).HilbertGNS)
     (hU : ∀ a : A, U (φ.hilbertClassMap a) = (φ.completion hφ).hilbertClassMap (a : Completion A)) :
     U = φ.hilbertGNSCompletionEquiv hφ :=
-  LinearIsometryEquiv.ext fun v => congrFun (φ.denseRange_hilbertClassMap.equalizer U.continuous
-    (φ.hilbertGNSCompletionEquiv hφ).continuous (funext fun a => by simp [hU])) v
+  φ.eq_hilbertGNSEquivOfDenseRange _ _ _ U hU
 
 /-- The GNS unitary of the completion intertwines bounded GNS left multiplication by `a` on the
 GNS space of `φ` with bounded GNS left multiplication by `a` on that of its extension. -/
 theorem hilbertGNSCompletionEquiv_hilbertLeftMul {a : A} (ha : Continuous (φ.leftMul a))
     (ha' : Continuous ((φ.completion hφ).leftMul (a : Completion A))) (v : φ.HilbertGNS) :
     φ.hilbertGNSCompletionEquiv hφ (φ.hilbertLeftMul ha v) =
-      (φ.completion hφ).hilbertLeftMul ha' (φ.hilbertGNSCompletionEquiv hφ v) := by
-  refine φ.denseRange_hilbertClassMap.induction_on v
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun b => ?_
-  simp [Completion.coe_mul']
+      (φ.completion hφ).hilbertLeftMul ha' (φ.hilbertGNSCompletionEquiv hφ v) :=
+  φ.hilbertGNSEquivOfDenseRange_hilbertLeftMul _ _ _ ha
+    ((φ.completion hφ).hilbertLeftMul ha').continuous (fun b => by simp [Completion.coe_mul']) v
 
 end HilbertGNS
 
