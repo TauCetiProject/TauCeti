@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.CompositionSeries
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.CompositionSeries.Diamond
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Solvable.Composition.Series
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.QuotientInf
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Quotient.Inf
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Transport
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.PGroup
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Step
@@ -101,7 +102,7 @@ private theorem exists_glaubermanStep_inf_eq (hle₁ : U₁ ≤ T) (hle₂ : U�
   have hcop₁ := hcop.coprime_dvd_right (card_dvd_of_le hle₁)
   have hT₁ : T ≤ normalizer U₁ := (normal_subgroupOf_iff_le_normalizer hle₁).1 inferInstance
   have : ((U₁ ⊓ U₂).subgroupOf T).Normal := by
-    rw [show (U₁ ⊓ U₂).subgroupOf T = U₁.subgroupOf T ⊓ U₂.subgroupOf T from comap_inf _ _ _]
+    rw [inf_subgroupOf]
     infer_instance
   have hTI : T ≤ normalizer (U₁ ⊓ U₂ : Subgroup S) :=
     (normal_subgroupOf_iff_le_normalizer (inf_le_left.trans hle₁)).1 inferInstance
@@ -144,14 +145,14 @@ private theorem glaubermanStep_inf_eq_of_relIndex_eq {p : ℕ} [Fact p.Prime] (h
   have hν := glaubermanStep_mem_irreducibleCharacters (inf_le_left : U₁ ⊓ U₂ ≤ U₁)
     (hcop.coprime_dvd_right (card_dvd_of_le hle₁))
     (glaubermanStep_mem_irreducibleCharacters hle₁ hcop hμ)
-  refine eq_of_map_eq_mul_of_mem_irreducibleCharacters φ
-    (fun h' ↦ (Fact.out : p.Prime).ne_one <| Nat.eq_one_of_dvd_coprimes hcop
-      (h'.trans (card_subgroup_dvd_card _)) (h₁ ▸ (U₁.subgroupOf T).index_dvd_card)) hμ hμ'
-    (((ε * ε' : ℤˣ) : ℤ) : F) fun x u u' hu hu' ↦ ?_
-  have key := (hε x ⟨_, isIntegral_apply_of_mem_irreducibleCharacters hν
-    ⟨x, fixedPoints_subgroup_antitone S Γ (inf_le_left.trans hle₁) x.property⟩⟩ u rfl hu).symm.trans
-      (hε' x _ u' rfl hu')
-  rcases Int.units_eq_one_or ε with rfl | rfl <;> simpa [neg_eq_iff_eq_neg] using key
+  -- Both composites are `± μ` and `± μ'` modulo `p`; invert the first sign.
+  have hsq : ((ε : ℤ) : F) * ((ε : ℤ) : F) = 1 := by
+    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
+  exact restrict_eq_of_map_eq_mul_of_map_eq_mul φ (Fact.out : p.Prime).ne_one hcop
+    (h₁ ▸ (U₁.subgroupOf T).index_dvd_card) hμ hμ'
+    (fun x ↦ isIntegral_apply_of_mem_irreducibleCharacters hν
+      ⟨x, fixedPoints_subgroup_antitone S Γ (inf_le_left.trans hle₁) x.property⟩) _ _
+    (fun x u v hu hv ↦ by rw [hε x v u hv hu, ← mul_assoc, hsq, one_mul]) hε'
 
 end Diamond
 
@@ -178,7 +179,7 @@ private theorem glaubermanStep_inf_eq [Group.IsSolvable S] {U₁ U₂ T : Subgro
   · exact glaubermanStep_inf_eq_of_relIndex_eq h₁.lt.le h₂.lt.le
       (sup_eq_of_isCompositionStep_of_ne h₁ h₂ hne) rfl hpq.symm hcop hμ
   · -- Different primes: `T ⧸ (U₁ ⊓ U₂)` is cyclic.
-    have hinf : (U₁ ⊓ U₂).subgroupOf T = U₁.subgroupOf T ⊓ U₂.subgroupOf T := comap_inf _ _ _
+    have hinf := inf_subgroupOf U₁ U₂ T
     have : ((U₁ ⊓ U₂).subgroupOf T).Normal := by rw [hinf]; infer_instance
     have := isCyclic_quotient_inf ((Nat.coprime_primes hp₁ hp₂).2 hpq)
     have : IsCyclic (T ⧸ (U₁ ⊓ U₂).subgroupOf T) :=
@@ -200,7 +201,9 @@ private theorem exists_glaubermanChain
     (s : RelSeries {p : Subgroup S × Subgroup S | p.1.IsCompositionStep p.2}) (h0 : s.head = ⊥)
     (i : Fin (s.length + 1)) (μ : Γ → k) : ∃ ν, GlaubermanChain (s i) μ ν := by
   induction i using Fin.induction generalizing μ with
-  | zero => exact ⟨μ, by rw [show s 0 = ⊥ from h0]; exact .bot μ⟩
+  | zero =>
+    rw [RelSeries.head] at h0
+    exact ⟨μ, by rw [h0]; exact .bot μ⟩
   | succ i ih =>
     obtain ⟨ν, hν⟩ := ih (@glaubermanStep k Γ S _ _ _ _ _ _ (s.step i).normal μ)
     exact ⟨ν, .step (s.step i) hν⟩
@@ -244,7 +247,8 @@ private theorem GlaubermanChain.eq [Finite S] [Group.IsSolvable S]
           (bot_le : (⊥ : Subgroup S) ≤ U₁ ⊓ U₂) inferInstance
         obtain ⟨ν'', hν''⟩ := exists_glaubermanChain s hs0 (Fin.last _)
           (glaubermanStep (U₁ ⊓ U₂) U₁ (glaubermanStep U₁ T μ))
-        rw [show s (Fin.last _) = U₁ ⊓ U₂ from hsl] at hν''
+        rw [RelSeries.last] at hsl
+        rw [hsl] at hν''
         rw [ih _ (hcard h₁.lt) hη₁ hν (.step hs₁ hν'') rfl]
         rw [glaubermanStep_inf_eq h₁ h₂ hne (hcopT T) hμ] at hν''
         exact (ih _ (hcard h₂.lt) hη₂ hν' (.step hs₂ hν'') rfl).symm

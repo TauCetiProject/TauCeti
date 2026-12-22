@@ -211,17 +211,12 @@ variable {G : Type*} [Group G] {A' A B' B : Subgroup G} [(A'.subgroupOf A).Norma
 @[to_additive /-- The map `A ⧸ A' → B ⧸ B'` induced by `A ≤ B` and `A' ≤ B'` is injective when
 `B' ⊓ A ≤ A'`. -/]
 theorem quotientMapSubgroupOfOfLe_injective (h' : A' ≤ B') (h : A ≤ B) (hle : B' ⊓ A ≤ A') :
-    Function.Injective (quotientMapSubgroupOfOfLe h' h) := by
-  rw [injective_iff_map_eq_one]
-  intro q hq
-  induction q using QuotientGroup.induction_on with
-  | H a =>
-    rw [quotientMapSubgroupOfOfLe_mk, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf] at hq
-    exact (QuotientGroup.eq_one_iff _).2 (hle ⟨hq, a.property⟩)
+    Function.Injective (quotientMapSubgroupOfOfLe h' h) :=
+  (map_injective_iff _ _ _ _).2 fun a ha ↦ hle ⟨ha, a.property⟩
 
 omit [(A'.subgroupOf A).Normal] in
-/-- The map `A ⧸ A' → A ⧸ B'` induced by `A' ≤ B'` is surjective. -/
-@[to_additive /-- The map `A ⧸ A' → A ⧸ B'` induced by `A' ≤ B'` is surjective. -/]
+/-- The map `B ⧸ A' → B ⧸ B'` induced by `A' ≤ B'` is surjective. -/
+@[to_additive /-- The map `B ⧸ A' → B ⧸ B'` induced by `A' ≤ B'` is surjective. -/]
 theorem quotientMapSubgroupOfOfLe_surjective [(A'.subgroupOf B).Normal] (h' : A' ≤ B') :
     Function.Surjective (quotientMapSubgroupOfOfLe h' (le_refl B)) :=
   QuotientGroup.map_surjective_of_surjective _ _ _
