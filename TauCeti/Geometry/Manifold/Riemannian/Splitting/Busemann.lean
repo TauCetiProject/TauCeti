@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Lipschitz.Basic
 public import TauCeti.Topology.MetricSpace.Busemann.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.SphereIncrement
 import TauCeti.Geometry.Manifold.Riemannian.LengthSpace
 import TauCeti.Topology.MetricSpace.Length.Proper
@@ -58,5 +59,15 @@ theorem norm_mgradient_busemann_eq_one [ProperSpace M]
     let : IsGeodesicSpace M := isGeodesicSpace_of_properSpace
     have hp : ∀ᶠ r : ℝ in 𝓝[>] 0, r ∈ Ioi 0 := self_mem_nhdsWithin
     exact (hp.mono fun r hr ↦ exists_dist_eq_and_busemann_eq_add hγ x hr).frequently
+
+/-- At a point of differentiability of a Busemann function on a complete Riemannian
+manifold, the gradient has inner product one with itself. -/
+theorem _root_.Isometry.inner_mgradient_busemann_self_eq_one [CompleteSpace M]
+    {γ : Ici (0 : ℝ) → M} (hγ : Isometry γ) {x : M}
+    (hb : MDifferentiableAt I 𝓘(ℝ) (busemann γ) x) :
+    inner ℝ (mgradient I (busemann γ) x) (mgradient I (busemann γ) x) = 1 := by
+  let : ProperSpace M := properSpace_of_completeSpace I
+  exact inner_self_eq_one_of_norm_eq_one
+    (norm_mgradient_busemann_eq_one hγ hb)
 
 end TauCeti.Manifold
