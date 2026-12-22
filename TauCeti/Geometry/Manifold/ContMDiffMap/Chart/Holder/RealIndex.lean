@@ -15,8 +15,11 @@ import TauCeti.Algebra.Order.Floor.Semiring
 
 Let `A` be a compact chart atlas of a manifold `M` and `r ≥ 0` a real number. This file defines the
 space `C^r(M, F)` as the Hölder space `C^{k,α}(M, F)` of `A` with `k = ⌊r⌋` and `α = r - ⌊r⌋`
-(`TauCeti.CompactChartAtlas.CrHolderSpace`). For `β < 1`, this is `C^{k,β}(M, F)` whenever
-`r = k + β` (`TauCeti.CompactChartAtlas.CrHolderSpace.equivOfEq`).
+(`TauCeti.CompactChartAtlas.CrHolderSpace`). The definition makes sense over any nontrivially normed
+field. The results below are over `ℝ` or `ℂ`, for a locally compact model space and complete `F`.
+
+For `β < 1`, the space `C^r(M, F)` is `C^{k,β}(M, F)` whenever `r = k + β`
+(`TauCeti.CompactChartAtlas.CrHolderSpace.equivCkHolderSpace`).
 
 For a natural number `r = k` the exponent is zero, and `C^r(M, F)` is the space of all `C^k` maps,
 with the topology of the finite-atlas `C^k` norm, which is the weak Whitney topology
@@ -32,7 +35,7 @@ and finite-dimensional `F`
 
 * `TauCeti.CompactChartAtlas.CrHolderSpace`: the space `C^r(M, F)` for real `r ≥ 0`.
 * `TauCeti.CompactChartAtlas.CrHolderSpace.inclusionL`: the inclusion `C^r(M, F) → C^s(M, F)`.
-* `TauCeti.CompactChartAtlas.CrHolderSpace.equivOfEq`: `C^{k+β}(M, F)` is `C^{k,β}(M, F)`.
+* `TauCeti.CompactChartAtlas.CrHolderSpace.equivCkHolderSpace`: `C^{k+β}(M, F)` is `C^{k,β}(M, F)`.
 * `TauCeti.CompactChartAtlas.CrHolderSpace.equivContMDiffMap`: for natural `k`, the space
   `C^k(M, F)` of the scale is the space of `C^k` maps with the weak Whitney topology.
 -/
@@ -50,7 +53,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
 /-- **The space `C^r(M, F)` of real order `r ≥ 0`** of a compact chart atlas: the Hölder space
-`C^{k,α}(M, F)` with `k = ⌊r⌋` and `α = r - ⌊r⌋`. For natural `r` this is the space of `C^r` maps
+`C^{k,α}(M, F)` with `k = ⌊r⌋` and `α = r - ⌊r⌋`. Over `ℝ` or `ℂ`, when the model space is locally
+compact and `F` is complete, this is the space of `C^r` maps for natural `r`
 (`TauCeti.CompactChartAtlas.CrHolderSpace.equivContMDiffMap`). -/
 abbrev CrHolderSpace (A : CompactChartAtlas I M) (r : ℝ≥0) (F : Type*) [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] [IsManifold I ⌊r⌋₊ M] : Type _ :=
@@ -67,10 +71,11 @@ section Inclusion
 variable [CompleteSpace F]
 
 variable (A F) in
-/-- **The inclusions of the real scale.** For `s ≤ r`, every element of `C^r(M, F)` lies in
-`C^s(M, F)`, and the inclusion is a continuous linear map. -/
+/-- **The inclusions of the real scale.** Over `ℝ` or `ℂ`, when the model space is locally compact
+and `F` is complete, every element of `C^r(M, F)` lies in `C^s(M, F)` for `s ≤ r`, and the inclusion
+is a continuous linear map. -/
 noncomputable def inclusionL (h : s ≤ r) : A.CrHolderSpace r F →L[𝕜] A.CrHolderSpace s F :=
-  CkHolderSpace.inclusionOrderL A F (Nat.floor_mono h) (Nat.self_tsub_floor_le_one s)
+  CkHolderSpace.inclusionOrderL A F (Nat.floor_mono h) (Nat.self_tsub_floor_lt_one s).le
     (by rwa [Nat.floor_add_self_tsub_floor zero_le, Nat.floor_add_self_tsub_floor zero_le])
 
 @[simp]
@@ -91,44 +96,48 @@ theorem inclusionL_comp_inclusionL {t : ℝ≥0} [IsManifold I ⌊t⌋₊ M] (ht
     (inclusionL A F hts).comp (inclusionL A F hsr) = inclusionL A F (hts.trans hsr) :=
   ContinuousLinearMap.ext fun _ ↦ CkHolderSpace.ext fun _ ↦ by simp
 
-/-- **Compactness of the inclusions of the real scale.** For `s < r` and finite-dimensional `F`,
-the inclusion `C^r(M, F) → C^s(M, F)` is a compact operator. -/
+/-- **Compactness of the inclusions of the real scale.** Over `ℝ` or `ℂ`, when the model space is
+locally compact and `F` is finite-dimensional, the inclusion `C^r(M, F) → C^s(M, F)` is a compact
+operator for `s < r`. -/
 theorem isCompactOperator_inclusionL [FiniteDimensional 𝕜 F] (h : s < r) :
     IsCompactOperator (inclusionL A F h.le) :=
-  CkHolderSpace.isCompactOperator_inclusionOrderL _ (Nat.self_tsub_floor_le_one r) _
+  CkHolderSpace.isCompactOperator_inclusionOrderL _ (Nat.self_tsub_floor_lt_one r).le _
     (by rwa [Nat.floor_add_self_tsub_floor zero_le, Nat.floor_add_self_tsub_floor zero_le])
 
 variable (A F) in
 /-- For `r = k + β` with `k` a natural number and `β < 1`, the space `C^r(M, F)` is the Hölder space
-`C^{k,β}(M, F)`. -/
-noncomputable def equivOfEq {k : ℕ} {β : ℝ≥0} [IsManifold I k M] (hβ : β < 1) (h : r = k + β) :
+`C^{k,β}(M, F)`, over `ℝ` or `ℂ` and when the model space is locally compact and `F` is complete. -/
+noncomputable def equivCkHolderSpace {k : ℕ} {β : ℝ≥0} [IsManifold I k M] (hβ : β < 1)
+    (h : r = k + β) :
     A.CrHolderSpace r F ≃L[𝕜] A.CkHolderSpace k β F :=
   have hk : ⌊r⌋₊ = k := (Nat.floor_eq_iff zero_le).2 ⟨h ▸ le_self_add, h ▸ by gcongr⟩
   .ofContinuousLinearMap
     (CkHolderSpace.inclusionOrderL A F hk.ge hβ.le
       (by rw [Nat.floor_add_self_tsub_floor zero_le, h]))
-    (CkHolderSpace.inclusionOrderL A F hk.le (Nat.self_tsub_floor_le_one r)
+    (CkHolderSpace.inclusionOrderL A F hk.le (Nat.self_tsub_floor_lt_one r).le
       (by rw [Nat.floor_add_self_tsub_floor zero_le, h]))
     (ContinuousLinearMap.ext fun _ ↦ CkHolderSpace.ext fun _ ↦ by simp)
     (ContinuousLinearMap.ext fun _ ↦ CkHolderSpace.ext fun _ ↦ by simp)
 
 @[simp]
-theorem coe_equivOfEq {k : ℕ} {β : ℝ≥0} [IsManifold I k M] (hβ : β < 1) (h : r = k + β)
-    (f : A.CrHolderSpace r F) : ⇑(equivOfEq A F hβ h f) = f :=
+theorem coe_equivCkHolderSpace {k : ℕ} {β : ℝ≥0} [IsManifold I k M] (hβ : β < 1) (h : r = k + β)
+    (f : A.CrHolderSpace r F) : ⇑(equivCkHolderSpace A F hβ h f) = f :=
   CkHolderSpace.coe_inclusionOrderL _ _ _ f
 
 @[simp]
-theorem coe_equivOfEq_symm {k : ℕ} {β : ℝ≥0} [IsManifold I k M] (hβ : β < 1) (h : r = k + β)
-    (f : A.CkHolderSpace k β F) : ⇑((equivOfEq A F hβ h).symm f) = f :=
+theorem coe_equivCkHolderSpace_symm {k : ℕ} {β : ℝ≥0} [IsManifold I k M] (hβ : β < 1)
+    (h : r = k + β)
+    (f : A.CkHolderSpace k β F) : ⇑((equivCkHolderSpace A F hβ h).symm f) = f :=
   CkHolderSpace.coe_inclusionOrderL _ _ _ f
 
 variable (A F) in
 /-- **Natural orders of the real scale.** For a natural number `k`, the space `C^k(M, F)` of the
 real scale is the space of `C^k` maps with the weak Whitney topology, which is that of the
-finite-atlas `C^k` norm. -/
+finite-atlas `C^k` norm. This is over `ℝ` or `ℂ`, when the model space is locally compact and `F` is
+complete. -/
 noncomputable def equivContMDiffMap (k : ℕ) [IsManifold I k M] [IsManifold I ⌊(k : ℝ≥0)⌋₊ M] :
     A.CrHolderSpace k F ≃L[𝕜] C^k⟮I, M; 𝓘(𝕜, F), F⟯ :=
-  (equivOfEq A F one_pos (add_zero _).symm).trans (CkHolderSpace.equivContMDiffMap A k F)
+  (equivCkHolderSpace A F one_pos (add_zero _).symm).trans (CkHolderSpace.equivContMDiffMap A k F)
 
 @[simp]
 theorem coe_equivContMDiffMap (k : ℕ) [IsManifold I k M] [IsManifold I ⌊(k : ℝ≥0)⌋₊ M]

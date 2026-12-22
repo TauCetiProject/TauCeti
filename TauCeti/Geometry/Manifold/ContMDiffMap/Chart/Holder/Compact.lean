@@ -28,8 +28,8 @@ finite-dimensional space, so by the Arzelà–Ascoli compactness of the Hölder 
 functions (`TauCeti.HolderSpace.isCompactOperator_inclusionL`) the restricted derivative is a
 compact operator into the `β`-Hölder functions on the piece. These finitely many compact operators
 dominate the norm of `C^{k,β}(M, F)`. The pieces need not be convex. This is the form over the
-pieces of an atlas of the proof for a compact convex subset of a normed space,
-`TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionL_of_convex`.
+pieces of an atlas of the proof for a totally bounded convex open subset of a finite-dimensional
+space, `TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionL_of_convex`.
 
 The hypothesis on `F` cannot be dropped: on a nonempty manifold the constant maps embed `F`
 isometrically in every `C^{k,α}(M, F)`.
