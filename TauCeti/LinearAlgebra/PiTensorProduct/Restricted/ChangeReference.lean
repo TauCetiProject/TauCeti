@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Set.Finite
 public import TauCeti.LinearAlgebra.PiTensorProduct.Restricted
 
 /-!
@@ -53,21 +54,12 @@ variable {ι : Type*} [DecidableEq ι] {R : Type*} [CommSemiring R]
   {W'' : ι → Type*} [∀ i, AddCommMonoid (W'' i)] [∀ i, Module R (W'' i)]
   {w : ∀ i, W i} {w' : ∀ i, W' i} {w'' : ∀ i, W'' i}
 
-omit [DecidableEq ι] [∀ i, AddCommMonoid (W i)] in
-/-- Families which agree almost everywhere with a third one agree almost everywhere. -/
-theorem finite_setOf_ne_trans {f u v : ∀ i, W i} (h : {i | f i ≠ u i}.Finite)
-    (h' : {i | u i ≠ v i}.Finite) : {i | f i ≠ v i}.Finite :=
-  (h.union h').subset fun i hi ↦ by
-    by_contra hn
-    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at hn
-    exact hi (hn.1.trans hn.2)
-
 omit [DecidableEq ι] in
 /-- If `f i` sends `w i` to `w' i` for almost all `i`, then it sends a family which is almost
 everywhere equal to `w` to a family which is almost everywhere equal to `w'`. -/
 theorem finite_setOf_map_ne (f : ∀ i, W i →ₗ[R] W' i) (hf : {i | f i (w i) ≠ w' i}.Finite)
     {g : ∀ i, W i} (hg : {i | g i ≠ w i}.Finite) : {i | f i (g i) ≠ w' i}.Finite :=
-  finite_setOf_ne_trans (hg.subset fun i hi h ↦ hi (congrArg (f i) h)) hf
+  Set.Finite.setOf_ne_trans (hg.subset fun i hi h ↦ hi (congrArg (f i) h)) hf
 
 variable (R) in
 /-- The map underlying `changeRef`: an element of the stage `S` is moved to the stage `S ∪ E`, where
@@ -84,7 +76,7 @@ private def changeRefHom (w v : ∀ i, W i) (h : {i | w i ≠ v i}.Finite) :
 
 private theorem changeRefHom_tprod {v : ∀ i, W i} (h : {i | w i ≠ v i}.Finite) (f : ∀ i, W i)
     (hf : {i | f i ≠ w i}.Finite) :
-    changeRefHom R w v h (tprod R w f hf) = tprod R v f (finite_setOf_ne_trans hf h) := by
+    changeRefHom R w v h (tprod R w f hf) = tprod R v f (hf.setOf_ne_trans h) := by
   have hfw (i : ι) (hi : i ∉ hf.toFinset) : f i = w i := by simpa using hi
   rw [tprod_eq_ofFinite (w := v) f _ (hf.toFinset ∪ h.toFinset) fun i hi ↦ ?_,
     tprod_eq_ofFinite f hf hf.toFinset hfw, changeRefHom, lift_ofFinite, LinearMap.comp_apply,
@@ -111,7 +103,7 @@ def changeRef (w v : ∀ i, W i) (h : {i | w i ≠ v i}.Finite) :
 @[simp]
 theorem changeRef_tprod {v : ∀ i, W i} (h : {i | w i ≠ v i}.Finite) (f : ∀ i, W i)
     (hf : {i | f i ≠ w i}.Finite) :
-    changeRef R w v h (tprod R w f hf) = tprod R v f (finite_setOf_ne_trans hf h) :=
+    changeRef R w v h (tprod R w f hf) = tprod R v f (hf.setOf_ne_trans h) :=
   changeRefHom_tprod h f hf
 
 /-- The change of references is the identity on the stages containing the places where the
@@ -145,7 +137,7 @@ theorem changeRef_refl (h : {i | w i ≠ w i}.Finite) :
 theorem changeRef_trans {u v : ∀ i, W i} (h : {i | w i ≠ v i}.Finite)
     (h' : {i | v i ≠ u i}.Finite) :
     (changeRef R w v h).trans (changeRef R v u h') =
-      changeRef R w u (finite_setOf_ne_trans h h') :=
+      changeRef R w u (h.setOf_ne_trans h') :=
   LinearEquiv.toLinearMap_injective <| hom_ext_tprod fun f hf ↦ by simp
 
 /-! ### Maps preserving almost all references -/

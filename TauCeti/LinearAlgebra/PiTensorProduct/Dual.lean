@@ -40,6 +40,7 @@ public section
 namespace PiTensorProduct
 
 open Module
+open scoped TensorProduct
 
 variable {ι R : Type*} [Finite ι] [CommSemiring R]
   {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, Projective R (M i)]
