@@ -61,8 +61,8 @@ of a separably closed field are unique
   ends have the same image in `Spec k`.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_rationalPointSection`: `rationalPointSection` is a
   section.
-* `TauCeti.FiniteEtaleScheme.exists_rationalPointSection_eq_conj`: another path changes the
-  section by conjugation by an element of `π₁(X_K, x)`.
+* `TauCeti.FiniteEtaleScheme.rationalPointSection_eq_conj`: another path `γ'` changes the
+  section by conjugation by the image of the loop `γ⁻¹γ'` of `X_K`.
 
 ## References
 
@@ -206,15 +206,14 @@ theorem mapAutFiber_rationalPointSection
 
 /-- **The section of a rational point is unique up to conjugation by the geometric fundamental
 group.** For a fixed rational point `a`, replacing the étale path `γ` in `X_K` by `γ'` changes the
-section `s_a` by conjugation by the image of an element of `π₁(X_K, x)`. -/
-theorem exists_rationalPointSection_eq_conj
+section `s_a` by conjugation by the image in `π₁(X, x)` of the loop `γ⁻¹γ'` of `X_K` at `x`. -/
+theorem rationalPointSection_eq_conj
     (γ γ' : fiber (Limits.pullbackSection p g (g ≫ a)
-      (by rw [Category.assoc, ha, Category.comp_id])) ≅ fiber x) :
-    ∃ δ : Aut (fiber x), ∀ σ : Aut (fiber y),
-      rationalPointSection p g a ha hx hy γ' σ =
-        mapAutFiber (Limits.pullback.fst p g) hx δ * rationalPointSection p g a ha hx hy γ σ *
-          (mapAutFiber (Limits.pullback.fst p g) hx δ)⁻¹ := by
-  refine ⟨.of (γ.symm ≪≫ γ'), fun σ ↦ ?_⟩
+      (by rw [Category.assoc, ha, Category.comp_id])) ≅ fiber x) (σ : Aut (fiber y)) :
+    rationalPointSection p g a ha hx hy γ' σ =
+      mapAutFiber (Limits.pullback.fst p g) hx (.of (γ.symm ≪≫ γ')) *
+        rationalPointSection p g a ha hx hy γ σ *
+          (mapAutFiber (Limits.pullback.fst p g) hx (.of (γ.symm ≪≫ γ')))⁻¹ := by
   have hδ : mapAutFiber (Limits.pullback.fst p g) hx (.of (γ.symm ≪≫ γ')) =
       .of ((mapFiberIso (Limits.pullback.fst p g) (Limits.pullbackSection_fst p g _ _) hx γ).symm
         ≪≫ mapFiberIso (Limits.pullback.fst p g) (Limits.pullbackSection_fst p g _ _) hx γ') := by
