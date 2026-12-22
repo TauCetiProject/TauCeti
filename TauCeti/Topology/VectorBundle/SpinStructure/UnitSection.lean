@@ -39,8 +39,8 @@ corrects `p` to the adapted local section `p • g`; and the adapted points are 
 
 So the fibres of the adapted points form a principal bundle with that structure group
 (`TauCeti.SpinCStructure.principalBundle_sectionPoints`, by
-`TauCeti.IsLocallyTrivialReduction.principalBundle`). The frames of `W` they carry are not
-constructed here.
+`TauCeti.IsLocallyTrivialReduction.principalBundle`). The `Spinᶜ` structure on `W` they carry,
+with structure group `Spinᶜ(n)` and the frames of `W`, is `TauCeti.SpinCStructure.restrict`.
 
 ## Main definitions
 

@@ -74,6 +74,24 @@ theorem continuous_realCliffordSpinCInclusion :
   rw [realCliffordSpinCInclusion_eq_spinCGroupMap]
   exact (realCliffordSpinInclusionIsometry n).continuous_spinCGroupMap _ _
 
+/-- The inclusion `Spinᶜ(n) → Spinᶜ(n + 1)` as a continuous homomorphism. -/
+@[expose] def realCliffordSpinCInclusionContinuousMonoidHom :
+    realCliffordSpinCGroupZero n →ₜ* realCliffordSpinCGroupZero (n + 1) where
+  toMonoidHom := realCliffordSpinCInclusion n
+  continuous_toFun := continuous_realCliffordSpinCInclusion n
+
+@[simp]
+theorem realCliffordSpinCInclusionContinuousMonoidHom_apply (x : realCliffordSpinCGroupZero n) :
+    realCliffordSpinCInclusionContinuousMonoidHom n x = realCliffordSpinCInclusion n x :=
+  (rfl)
+
+/-- The underlying homomorphism of the continuous inclusion is the inclusion. -/
+@[simp]
+theorem coe_realCliffordSpinCInclusionContinuousMonoidHom :
+    (realCliffordSpinCInclusionContinuousMonoidHom n : realCliffordSpinCGroupZero n →*
+      realCliffordSpinCGroupZero (n + 1)) = realCliffordSpinCInclusion n :=
+  (rfl)
+
 /-- **The inclusion `Spinᶜ(n) → Spinᶜ(n + 1)` is a closed embedding**: it is a continuous
 injection from a compact space to a Hausdorff space. -/
 theorem isClosedEmbedding_realCliffordSpinCInclusion :
