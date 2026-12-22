@@ -16,9 +16,12 @@ import TauCeti.RepresentationTheory.Symmetric.Three.Character
 # Regression examples: the central-character criterion for blocks
 
 * The criterion `TauCeti.exists_blockIdempotent_iff_centralCharacter_congr` holds over a complete
-  discrete valuation ring `O` with `CharZero O` and its fraction ring.
-* For `S₃` over such an `O` with residue characteristic `2`, the trivial and the sign representation
-  lie in one block, and the trivial and the standard representation do not. On the class of the
+  discrete valuation ring `O` with `CharZero O` and its fraction ring, when the fraction ring
+  contains a primitive root of unity of order the exponent of `G`.
+* Let `O` be an integrally closed Henselian local ring with maximal ideal `m` and `2 ∈ m`, whose
+  fraction field `K` has characteristic zero and contains a primitive root of unity of order `6`,
+  the exponent of `S₃`. Then the trivial and the sign representation of `S₃` over `K` lie in one
+  block of `O[S₃]`, and the trivial and the standard representation do not. On the class of the
   three transpositions the values of the central characters are `3`, `-3` and `0`, and `3 ≡ -3`,
   `3 ≢ 0` modulo `2`.
 -/
@@ -84,8 +87,7 @@ example (hζ : IsPrimitiveRoot ζ (Monoid.exponent S₃)) (h2 : (2 : O) ∈ maxi
   · exact ⟨0, zero_mem _, by simp [h]⟩
   · refine ⟨Nat.card (ConjClasses.mk g).carrier * 2, Ideal.mul_mem_left _ _ h2, ?_⟩
     rw [map_mul, map_natCast, map_ofNat]
-    simp [h]
-    norm_num
+    norm_num [h]
 
 -- The trivial and the standard representation do not lie in one block.
 example (hζ : IsPrimitiveRoot ζ (Monoid.exponent S₃)) (h2 : (2 : O) ∈ maximalIdeal O) :
@@ -103,7 +105,7 @@ example (hζ : IsPrimitiveRoot ζ (Monoid.exponent S₃)) (h2 : (2 : O) ∈ maxi
     simp [Representation.char_trivial]
   refine (Ideal.ne_top_iff_one _).mp (maximalIdeal.isMaximal O).ne_top ?_
   have := sub_mem (h3 ▸ hm) h2
-  norm_num at this
+  rwa [show (3 : O) - 2 = 1 by norm_num] at this
 
 end S₃
 
