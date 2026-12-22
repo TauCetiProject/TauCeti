@@ -109,20 +109,20 @@ private theorem map_dataWeilRep_ofFinite_dataVacuum (hL : W.ScalesTranslations s
     simp only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, Subalgebra.smul_def,
       mulVec_smul, hk, scalar_apply, mulVec_diagonal, Pi.smul_apply, smul_eq_mul, hb]
     ring
-  have hcomm : g * k = k * g := by
+  have hcomm : Commute g k := by
     refine Subtype.ext (Units.ext ?_)
     simp only [Subgroup.coe_mul, Units.val_mul, hk]
     exact (scalar_commute _ (Commute.all _) _).symm
   have hright : W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (L (W.dataVacuum s)) =
       c • W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s k)
         (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (W.dataVacuum s)) := by
-    rw [hc, map_smul, ← mul_apply_eq_comp, ← map_mul, ← map_mul, hcomm, map_mul, map_mul,
-      mul_apply_eq_comp]
+    have hω := (hcomm.map (adelicUnitaryGroup.ofFinite E s)).map (W.dataWeilRep s h₄ h₇)
+    rw [hc, map_smul, ← mul_apply_eq_comp, hω.eq, mul_apply_eq_comp]
   have : Fintype (Ôⁿ ⧸ (Ôⁿ.comap ((g : GL n 𝔸ᶠ[E]) :
       Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ) :=
     AddSubgroup.fintypeOfIndexNeZero <| by
-      have h := finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g
-      rwa [finiteAdelicUnitaryGroup.relIndexLattice_def, AddSubgroup.relIndex] at h
+      rw [finiteAdelicUnitaryGroup.index_addSubgroupOf_comap_piIntegralAdeles]
+      exact finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g
   -- expand `ω_V(g) vac` over representatives `y_q` on the left, and over the `a y_q` on the right:
   -- both sides are multiples of `Σ_q ϱ_f(b g y_q) (L vac)`
   rw [hright]
@@ -153,13 +153,19 @@ theorem map_dataWeilRep_ofFinite (hL : W.ScalesTranslations s σ b L)
   | mem f hf =>
     obtain ⟨z, rfl⟩ := hf
     -- both sides turn `ϱ_f(z)` into `ϱ_f(b g z)`
+    have hleft : L (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)
+        (W.finHeisenbergOp s z (W.dataVacuum s))) = W.finHeisenbergOp s (b • g • z)
+          (L (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (W.dataVacuum s))) := by
+      rw [dataWeilRep_finHeisenbergOp, adelicUnitaryGroup.finitePart_ofFinite,
+        hL.map_finHeisenbergOp (W.dataWeilRep_ofFinite_mem_finitePart h₄ h₇ g
+          (W.dataVacuum_mem_finitePart s))]
+    have hright : W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)
+        (L (W.finHeisenbergOp s z (W.dataVacuum s))) = W.finHeisenbergOp s (b • g • z)
+          (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (L (W.dataVacuum s))) := by
+      rw [hL.map_finHeisenbergOp (W.dataVacuum_mem_finitePart s), dataWeilRep_finHeisenbergOp,
+        adelicUnitaryGroup.finitePart_ofFinite, hsmul]
     dsimp only
-    rw [dataWeilRep_finHeisenbergOp, adelicUnitaryGroup.finitePart_ofFinite,
-      hL.map_finHeisenbergOp (W.dataWeilRep_ofFinite_mem_finitePart h₄ h₇ g
-        (W.dataVacuum_mem_finitePart s)),
-      hL.map_dataWeilRep_ofFinite_dataVacuum h₄ h₇ g,
-      hL.map_finHeisenbergOp (W.dataVacuum_mem_finitePart s), dataWeilRep_finHeisenbergOp,
-      adelicUnitaryGroup.finitePart_ofFinite, map_smul, hsmul]
+    rw [hleft, hright, hL.map_dataWeilRep_ofFinite_dataVacuum h₄ h₇ g, map_smul]
   | zero => simp only [map_zero, smul_zero]
   | add f f' _ _ hf hf' => simp only [map_add, hf, hf', smul_add]
   | smul t f _ hf => rw [map_smul, map_smulₛₗ, hf, map_smulₛₗ, map_smul, smul_comm]

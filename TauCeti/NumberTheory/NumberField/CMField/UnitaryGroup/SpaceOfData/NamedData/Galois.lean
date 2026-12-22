@@ -95,13 +95,14 @@ theorem exists_map_schrodingerOp_dataVacuum (hL : W.ScalesTranslations s σ b L)
     induction d using Finsupp.induction_linear with
     | zero => simp
     | add d d' hd hd' =>
-      rw [Finsupp.mapRange_add (map_add σ), Finsupp.mapDomain_add, map_add, map_add,
-        _root_.add_apply, _root_.add_apply, map_add, map_add, hd, hd', smul_add]
+      simp only [Finsupp.mapRange_add (map_add σ), Finsupp.mapDomain_add, map_add,
+        _root_.add_apply, hd, hd', smul_add]
     | single y t =>
-      rw [Finsupp.mapRange_single, Finsupp.mapDomain_single, heisenbergCombination_single_apply,
-        heisenbergCombination_single_apply, projOn_dataVacuum, map_smulₛₗ,
-        hL.map_dataHeisenbergRep_finVec (W.dataVacuum_mem_finitePart s), hc, map_smul, map_smul,
-        dataWeilRep_dataHeisenbergRep, hvec, smul_comm c]
+      simp only [Finsupp.mapRange_single, Finsupp.mapDomain_single,
+        heisenbergCombination_single_apply, projOn_dataVacuum, map_smulₛₗ, RingHom.id_apply,
+        hL.map_dataHeisenbergRep_finVec (W.dataVacuum_mem_finitePart s), hc,
+        dataWeilRep_dataHeisenbergRep, hvec]
+      exact smul_comm _ _ _
   obtain ⟨d, rfl⟩ := W.mem_range_schrodingerCombination hS hΨ
   have hrange : (⟨σ ∘ W.schrodingerCombination S d,
       W.mem_range_schrodingerCombination hS (hΨ.comp_left (map_zero σ))⟩ :

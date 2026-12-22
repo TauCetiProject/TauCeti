@@ -271,7 +271,7 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
     rw [← hK, AddSubgroup.mem_addSubgroupOf,
       finiteAdelicUnitaryGroup.mem_comap_piIntegralAdeles_iff]
   have hidx : K.index = finiteAdelicUnitaryGroup.relIndexLattice g := by
-    rw [← hK, finiteAdelicUnitaryGroup.relIndexLattice_def, AddSubgroup.relIndex]
+    rw [← hK, finiteAdelicUnitaryGroup.index_addSubgroupOf_comap_piIntegralAdeles]
   let : Fintype (Ôⁿ ⧸ K) := AddSubgroup.fintypeOfIndexNeZero <| by
     rw [hidx]
     exact finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g
