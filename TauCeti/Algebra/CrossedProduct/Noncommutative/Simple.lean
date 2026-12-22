@@ -15,11 +15,11 @@ public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
 Let `c` be a crossed system of a monoid `G` with coefficients in a commutative ring `S`, which may
 have zero divisors. The action of `G` on `S` is called free here if for each `g ≠ 1` the only
-`x : S` with `x * (g s - s) = 0` for all `s` is `0`. Under this assumption we compute the centralizer of
-`S`, show that each nonzero two-sided ideal of the crossed product meets `S`, characterize
-simplicity by the `G`-stable ideals of `S`, and compute the centre. The coefficient ideals, the
-centralizer and the centre are treated for a monoid `G`; the results on ideals meeting `S` and on
-simplicity need a group.
+`x : S` with `x * (g s - s) = 0` for all `s` is `0`. Under this assumption we compute the
+centralizer of `S`, show that each nonzero two-sided ideal of the crossed product meets `S`,
+characterize simplicity by the `G`-stable ideals of `S`, and compute the centre. The coefficient
+ideals, the centralizer and the centre are treated for a monoid `G`; the results on ideals meeting
+`S` and on simplicity need a group.
 
 ## Main results
 
