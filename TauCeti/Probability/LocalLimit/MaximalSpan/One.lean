@@ -154,10 +154,11 @@ theorem HasMaximalSpan.hasMaximalSpanOne_map_sub_ediv {c : ℤ} {d : ℕ}
   exact hk ⟨i, by push_cast; linear_combination hj + (d : ℤ) * hi⟩
 
 /-- An integer random variable `X` is almost everywhere measurable if the image of its law under
-some map `g` has maximal span one: otherwise its law would be zero or a point mass. -/
+some map `g` has maximal span one. -/
 theorem HasMaximalSpanOne.aemeasurable_of_map_map {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℤ} {g : ℤ → ℤ} (hX : ((P.map X).map g).HasMaximalSpanOne) :
     AEMeasurable X P := by
+  -- Otherwise the law of `X` would be zero or a point mass.
   by_contra hXm
   have hP : P ≠ 0 := by
     rintro rfl

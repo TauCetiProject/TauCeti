@@ -121,10 +121,10 @@ theorem IsSimpleRandomWalk.ae_hittingAfter_ne_top (h : IsSimpleRandomWalk P ξ) 
   exact ((ENNReal.toReal_eq_zero_iff _).1 (le_antisymm h0 ENNReal.toReal_nonneg)).resolve_right
     (measure_ne_top _ _)
 
-/-- The simple random walk is not at `1` at an even time, so it does not first reach `1` at an
-even time. -/
+/-- The simple random walk first reaches `1` at an even time `n` with probability `0`. -/
 theorem IsSimpleRandomWalk.measure_hittingAfter_eq_eq_zero_of_even (h : IsSimpleRandomWalk P ξ)
     {n : ℕ} (hn : Even n) : P {ω | Function.hittingAfter (partialSum ξ · ω) {1} 0 = n} = 0 := by
+  -- The walk is not at `1` at an even time.
   refine measure_mono_null (fun ω hω ↦ ?_) (t := {ω | partialSum ξ n ω = 1})
     (h.measure_partialSum_eq_eq_zero_of_odd_add ((Int.even_natCast n).2 hn).add_one)
   rw [Set.mem_ofPred_eq] at hω

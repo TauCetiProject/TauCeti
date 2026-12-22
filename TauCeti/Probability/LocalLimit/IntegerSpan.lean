@@ -41,12 +41,13 @@ namespace MeasureTheory.Measure
 variable {μ : Measure ℤ} {c : ℤ} {d : ℕ}
 
 /-- A measure with atoms at `k` and `k + d`, carried by `c + dℤ` with `d > 0`, has maximal span
-`d` on `c + dℤ`: the difference `d` of two atoms generates `dℤ`. -/
+`d` on `c + dℤ`. -/
 theorem hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero {k : ℤ}
     (hd : 0 < d) (hc : μ {j : ℤ | ¬ (d : ℤ) ∣ j - c} = 0) (hk : μ {k} ≠ 0)
     (hkd : μ {k + d} ≠ 0) : μ.HasMaximalSpan c d := by
   rw [hasMaximalSpan_iff_exists_measure_singleton_ne_zero]
   refine ⟨hd, ae_iff_of_countable.1 (ae_iff.2 hc), fun b h hdh ↦ ?_⟩
+  -- A coset `b + hℤ` that contains both atoms gives `h ∣ d`.
   by_contra! hb
   have hdvd : (h : ℤ) ∣ d := by
     simpa only [sub_sub_sub_cancel_right, add_sub_cancel_left] using dvd_sub (hb _ hkd) (hb _ hk)
@@ -58,10 +59,11 @@ theorem ae_eq_add_mul_sub_ediv_of_measure_setOfPred_not_dvd_sub_eq_zero {h : ℤ
   filter_upwards [ae_iff.2 hc] with k hk
   rw [Int.mul_ediv_cancel' hk, add_sub_cancel]
 
-/-- An integer random variable `X` whose law has a maximal span is almost everywhere measurable,
-since the image of its law under `k ↦ (k - c) / d` has maximal span one. -/
+/-- An integer random variable `X` whose law has a maximal span is almost everywhere
+measurable. -/
 theorem HasMaximalSpan.aemeasurable_of_map {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → ℤ} (hX : (P.map X).HasMaximalSpan c d) : AEMeasurable X P :=
+  -- The image of the law under `k ↦ (k - c) / d` has maximal span one.
   HasMaximalSpanOne.aemeasurable_of_map_map hX.hasMaximalSpanOne_map_sub_ediv
 
 /-- If the law of an integer random variable `X` has maximal span `d` on `c + dℤ`, then
