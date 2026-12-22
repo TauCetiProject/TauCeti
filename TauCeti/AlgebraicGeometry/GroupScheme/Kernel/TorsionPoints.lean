@@ -13,12 +13,12 @@ public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 
 /-!
-# Closed conditions on the kernel of a finite flat homomorphism are tested at torsion points
+# Closed conditions on a finite flat kernel are tested at torsion points
 
-Let `f : G ⟶ H` be a homomorphism of group schemes over a ring `V` whose underlying morphism is
-finite and flat, and let `K ⊇ V` be an algebraically closed field of characteristic zero. The
-kernel of `f` is finite and flat over `Spec V` (`TauCeti.GroupScheme.isFinite_kernel_hom`,
-`TauCeti.GroupScheme.flat_kernel_hom`), so it is `Spec S` for a finite flat `V`-algebra `S`. Its
+Let `f : G ⟶ H` be a homomorphism of group schemes over a ring `V` whose kernel is finite and flat
+over `Spec V`, as it is when `f` is finite and flat (`TauCeti.GroupScheme.isFinite_kernel_hom`,
+`TauCeti.GroupScheme.flat_kernel_hom`), and let `K ⊇ V` be an algebraically closed field of
+characteristic zero. The kernel is `Spec S` for a finite flat `V`-algebra `S`. Its
 `K`-points are the `V`-algebra maps `S → K`, finitely many, so each has finite order. A closed
 condition on the kernel, given by a morphism `r` from `G` and a closed immersion `j : Z ⟶ Y`, is
 cut out on `Spec S` by an ideal `I`. If it holds at every `K`-point of finite order, then `I`
@@ -29,8 +29,7 @@ every point of the kernel, with values in any scheme over `V`.
 ## Main results
 
 * `TauCeti.GroupScheme.exists_comp_eq_comp_of_forall_isOfFinOrder`: a closed condition that holds
-  at the `K`-points of finite order of the kernel of a finite flat homomorphism holds at every
-  point of the kernel.
+  at the `K`-points of finite order of a finite flat kernel holds at every point of the kernel.
 
 ## References
 
@@ -53,12 +52,13 @@ variable {V K : Type u} [CommRing V] [Field K] [CharZero K] [IsAlgClosed K] [Alg
   [FaithfulSMul V K]
 
 /-- **Cartier density for kernels.** Let `V ⊆ K` with `K` algebraically closed of characteristic
-zero, and `f : G ⟶ H` a homomorphism of group schemes over `Spec V` whose underlying morphism is
-finite and flat. Let `r : G.X.left ⟶ Y` be a morphism of schemes and `j : Z ⟶ Y` a closed
-immersion. If `r` maps every `K`-point of finite order of the kernel of `f` into `Z`, then it maps
-every point of the kernel, with values in any scheme over `V`, into `Z`. -/
+zero, and `f : G ⟶ H` a homomorphism of group schemes over `Spec V` whose kernel is finite and
+flat over `Spec V`, for instance when `f` is finite and flat. Let `r : G.X.left ⟶ Y` be a
+morphism of schemes and `j : Z ⟶ Y` a closed immersion. If `r` maps every `K`-point of finite
+order of the kernel of `f` into `Z`, then it maps every point of the kernel, with values in any
+scheme over `V`, into `Z`. -/
 theorem exists_comp_eq_comp_of_forall_isOfFinOrder {G H : Grp (Over (Spec (.of V)))} (f : G ⟶ H)
-    [IsFinite f.hom.hom.left] [Flat f.hom.hom.left] {Y Z : Scheme.{u}} (j : Z ⟶ Y)
+    [IsFinite (kernel f).X.hom] [Flat (kernel f).X.hom] {Y Z : Scheme.{u}} (j : Z ⟶ Y)
     [IsClosedImmersion j] (r : G.X.left ⟶ Y)
     (hr : ∀ s : Over.mk (Spec.algebraMap V K) ⟶ G.X, IsOfFinOrder s → s ≫ f.hom.hom = 1 →
       ∃ l : Spec (.of K) ⟶ Z, l ≫ j = s.left ≫ r)
