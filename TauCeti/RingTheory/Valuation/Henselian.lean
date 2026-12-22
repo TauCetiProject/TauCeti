@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Trace.Defs
 public import Mathlib.RingTheory.Valuation.RamificationGroup
+public import Mathlib.RingTheory.Valuation.ValuativeRel.Basic
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Trace.Basic
 import Mathlib.RingTheory.Valuation.LocalSubring
@@ -21,6 +22,7 @@ import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
 
 /-!
 # Henselian valuation subrings
@@ -29,7 +31,9 @@ A henselian valuation subring `A` of `K` admits a unique prolongation to each al
 extension `L / K`: the unique valuation subring whose pullback to `K` is `A` is the
 integral closure of `A` in `L`. Uniqueness means equality of valuation subrings, independent
 of value groups or normalizations. This applies in particular to complete discrete valuation
-rings. In a finite extension, the trace maps the prolongation into `A`
+rings. For a valuative relation on `L` extending one on `K` whose valuation subring is henselian,
+the prolongation is the valuation subring of `L` (`TauCeti.eq_valuationSubring_of_comap_eq`).
+In a finite extension, the trace maps the prolongation into `A`
 (`ValuationSubring.trace_mem_of_comap_eq`). Every `K`-automorphism of `L` preserves the
 prolongation, so the decomposition group for its ramification action is the full group. When
 every ideal of `A` is principal and `L / K` is finite separable, the prolongation is free of rank
@@ -236,3 +240,29 @@ theorem natCard_quotient_span_singleton_of_comap_eq (B : ValuationSubring L)
     TauCeti.natCard_quotient_span_singleton_algebraMap, IsIntegralClosure.rank A K L C]
 
 end ValuationSubring
+
+namespace TauCeti
+
+open ValuativeRel
+
+variable {K L : Type*} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L] [Algebra K L]
+  [ValuativeExtension K L]
+
+/-- **The prolongation of a henselian valuation subring is the valuation subring.** Let `L` be an
+algebraic extension of `K`, with a valuative relation extending that of `K`, and suppose the
+valuation subring of `K` is henselian. A valuation subring `B` of `L` lying over the valuation
+subring of `K` is the valuation subring of `L`: the valuation subring of `K` has only one
+prolongation to `L`, and the valuation subring of `L` lies over it. -/
+theorem eq_valuationSubring_of_comap_eq [HenselianLocalRing (valuation K).valuationSubring]
+    [Algebra.IsAlgebraic K L] {B : ValuationSubring L}
+    (hB : B.comap (algebraMap K L) = (valuation K).valuationSubring) :
+    B = (valuation L).valuationSubring := by
+  have hL : (valuation L).valuationSubring.comap (algebraMap K L) =
+      (valuation K).valuationSubring := by
+    ext x
+    rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff,
+      Valuation.mem_valuationSubring_iff, ValuativeExtension.valuation_algebraMap_le_one_iff]
+  exact (ValuationSubring.existsUnique_comap_eq_of_henselianRing
+    (L := L) (valuation K).valuationSubring).unique hB hL
+
+end TauCeti

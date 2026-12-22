@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LocalField.Herbrand.AbsoluteFiltration
 public import TauCeti.RingTheory.LocalRing.Herbrand.AbsoluteGaloisGroup
 import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.Valuation.Henselian
-import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
 
 /-!
 # The absolute upper filtration of a local field relative to a valuation subring
@@ -27,8 +26,9 @@ The comparison happens at a finite level. The valuation subring of a local field
 so it has a unique prolongation to every algebraic extension `L` with a compatible valuative
 relation, namely the valuation subring of `L` (`TauCeti.eq_valuationSubring_of_comap_eq`). Its
 decomposition group is all of `L ≃ₐ[K] L` and its carrier is `𝒪[L]`, so for a finite extension `L`
-the lower and upper ramification groups of the decomposition group acting on any prolongation are
-the local-field ones (`lowerRamificationGroup_eq_map_ramificationGroup_decompositionSubgroup` and
+the lower ramification groups of the decomposition group acting on any prolongation are the
+local-field ones, and hence so are the upper ones for a finite Galois `L`
+(`lowerRamificationGroup_eq_map_ramificationGroup_decompositionSubgroup` and
 `upperRamificationGroup_eq_map_upperRamificationGroup_decompositionSubgroup`, in the namespace
 `TauCeti.LocalFieldsRamification`).
 Applying this at every finite Galois level identifies `G_K^v` relative to `O` with
@@ -41,13 +41,10 @@ local-field filtration.
 
 ## Main results
 
-* `TauCeti.eq_valuationSubring_of_comap_eq`: over a local field, a valuation subring of an algebraic
-  extension lying over the valuation subring of the base is the valuation subring of the extension.
-* `lowerRamificationGroup_eq_map_ramificationGroup_decompositionSubgroup`,
-  `upperRamificationGroup_eq_map_upperRamificationGroup_decompositionSubgroup`, in the namespace
-  `TauCeti.LocalFieldsRamification`: at a finite level, the lower and upper ramification groups
-  of a local-field extension are those of the decomposition group of any prolongation of the
-  valuation subring of the base.
+* `upperRamificationGroup_eq_map_upperRamificationGroup_decompositionSubgroup`, in the namespace
+  `TauCeti.LocalFieldsRamification`: at a finite Galois level, the upper ramification groups of a
+  local-field extension are those of the decomposition group of any prolongation of the valuation
+  subring of the base.
 * `ValuationSubring.absoluteUpperRamificationGroup_eq_localAbsoluteUpperRamificationGroup`:
   `G_K^v` relative to `O` is the local-field absolute upper ramification group.
 * `ValuationSubring.map_restrictNormalHom_absoluteUpperRamificationGroup_eq_upperRamificationGroup`:
@@ -76,66 +73,12 @@ open ValuativeRel TauCeti.IsLocalRing
 
 namespace TauCeti
 
-section Prolongation
-
-variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [Algebra K L] [ValuativeExtension K L]
-
-/-- **The prolongation of the valuation subring of a local field.** Let `L` be an algebraic
-extension of a nonarchimedean local field `K`, with a valuative relation extending that of `K`.
-A valuation subring `B` of `L` lying over the valuation subring of `K` is the valuation subring of
-`L`: the valuation subring of `K` is henselian, so it has only one prolongation to `L`. -/
-theorem eq_valuationSubring_of_comap_eq [Algebra.IsAlgebraic K L] {B : ValuationSubring L}
-    (hB : B.comap (algebraMap K L) = (valuation K).valuationSubring) :
-    B = (valuation L).valuationSubring := by
-  have hL : (valuation L).valuationSubring.comap (algebraMap K L) =
-      (valuation K).valuationSubring := by
-    ext x
-    rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff,
-      Valuation.mem_valuationSubring_iff, ValuativeExtension.valuation_algebraMap_le_one_iff]
-  exact (ValuationSubring.existsUnique_comap_eq_of_henselianRing
-    (L := L) (valuation K).valuationSubring).unique hB hL
-
-end Prolongation
-
 namespace LocalFieldsRamification
 
 variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [Module.Finite K L]
   {B : ValuationSubring L}
-
-/-- The inclusion of the decomposition group of a prolongation `B` of the valuation subring of `K`
-into `L ≃ₐ[K] L` is bijective, and it pulls back the lower ramification groups on `𝒪[L]` to those
-on `B`. -/
-private theorem bijective_subtype_and_ramificationGroup_decompositionSubgroup_eq_comap
-    (hB : B.comap (algebraMap K L) = (valuation K).valuationSubring) :
-    Function.Bijective (B.decompositionSubgroup K).subtype ∧
-      ∀ i : ℤ, ramificationGroup (B.decompositionSubgroup K) B i =
-        (ramificationGroup (L ≃ₐ[K] L) 𝒪[L] i).comap (B.decompositionSubgroup K).subtype := by
-  obtain rfl := eq_valuationSubring_of_comap_eq hB
-  have hD := decompositionSubgroup_valuationSubring_eq_top K L
-  refine ⟨⟨Subtype.val_injective, fun σ ↦ ⟨⟨σ, hD ▸ Subgroup.mem_top σ⟩, rfl⟩⟩, fun i ↦ ?_⟩
-  -- `Valuation.valuationSubring` is built on `Valuation.integer`, so the valuation subring of `L`
-  -- and `𝒪[L]` are the same subring of `L`, and both actions apply the automorphism to elements
-  -- of `L`.
-  exact ramificationGroup_eq_comap_of_ringEquiv
-    (φ := ((valuation L).valuationSubring.decompositionSubgroup K).subtype)
-    (e := RingEquiv.refl 𝒪[L])
-    (fun _ _ ↦ rfl) i
-
-/-- **The lower filtration through a prolongation of the valuation subring.** Let `L` be a finite
-extension of a nonarchimedean local field `K`, and `B` a valuation subring of `L` lying over the
-valuation subring of `K` (necessarily that of `L`). Then the lower ramification group `G_i` of
-`L / K` is the image of the lower ramification group of the decomposition group of `B` (here all
-of `L ≃ₐ[K] L`) acting on `B`. -/
-theorem lowerRamificationGroup_eq_map_ramificationGroup_decompositionSubgroup
-    (hB : B.comap (algebraMap K L) = (valuation K).valuationSubring) (i : ℤ) :
-    lowerRamificationGroup K L i =
-      (ramificationGroup (B.decompositionSubgroup K) B i).map
-        (B.decompositionSubgroup K).subtype := by
-  obtain ⟨hφ, he⟩ := bijective_subtype_and_ramificationGroup_decompositionSubgroup_eq_comap hB
-  rw [he i, Subgroup.map_comap_eq_self_of_surjective hφ.2, lowerRamificationGroup_def]
 
 /-- **The upper filtration through a prolongation of the valuation subring.** Let `L` be a finite
 Galois extension of a nonarchimedean local field `K`, and `B` a valuation subring of `L` lying over
@@ -148,7 +91,16 @@ theorem upperRamificationGroup_eq_map_upperRamificationGroup_decompositionSubgro
     upperRamificationGroup K L v =
       (IsLocalRing.upperRamificationGroup (B.decompositionSubgroup K) B v).map
         (B.decompositionSubgroup K).subtype := by
-  obtain ⟨hφ, he⟩ := bijective_subtype_and_ramificationGroup_decompositionSubgroup_eq_comap hB
+  have hφ : Function.Bijective (B.decompositionSubgroup K).subtype := by
+    refine ⟨Subtype.val_injective, fun σ ↦ ⟨⟨σ, ?_⟩, rfl⟩⟩
+    rw [eq_valuationSubring_of_comap_eq hB, decompositionSubgroup_valuationSubring_eq_top]
+    exact Subgroup.mem_top σ
+  -- the lower groups of the decomposition group are the preimages of those of `L / K`
+  have he (i : ℤ) : ramificationGroup (B.decompositionSubgroup K) B i =
+      (ramificationGroup (L ≃ₐ[K] L) 𝒪[L] i).comap (B.decompositionSubgroup K).subtype := by
+    rw [← lowerRamificationGroup_def,
+      lowerRamificationGroup_eq_map_ramificationGroup_decompositionSubgroup hB,
+      Subgroup.comap_map_eq_self_of_injective hφ.1]
   rw [upperRamificationGroup_eq_isLocalRing_upperRamificationGroup,
     upperRamificationGroup_eq_comap_of_ramificationGroup_eq_comap hφ he,
     Subgroup.map_comap_eq_self_of_surjective hφ.2]
