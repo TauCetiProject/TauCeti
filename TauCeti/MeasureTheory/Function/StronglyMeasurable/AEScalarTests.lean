@@ -36,7 +36,9 @@ space agree a.e. if their entries in countable bases do
 (`TauCeti.ae_eq_of_forall_inner_apply_ae_eq`). They also detect a.e. norm bounds: over `ℝ` or
 `ℂ`, an a.e. strongly measurable function is bounded a.e. by `b` once the real parts of all its
 scalar tests of norm at most one are
-(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_ae_abs_re_le`).
+(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_ae_abs_re_le`). This holds uniformly over
+an arbitrary, possibly uncountable, family of functions with values in one separable set
+(`TauCeti.ae_forall_norm_le_of_forall_ae_abs_re_le`).
 
 The proofs apply the pointwise Pettis criteria to the null-measurable σ-algebra and then
 use Mathlib's `aestronglyMeasurable_iff_nullMeasurable_separable` to return to the original
@@ -364,6 +366,29 @@ end SubSigmaAlgebra
 
 end TauCeti
 
+/-- **Scalar tests detect uniform a.e. norm bounds.** Let `g t`, for `t` in an arbitrary index type,
+be functions which almost everywhere all take values in one separable set. If for every scalar test
+`l` with `‖l‖ ≤ 1`, almost everywhere, the absolute value of the real part of `l ∘ g t` is bounded
+by `b t` for all `t` simultaneously, then almost everywhere `‖g t‖` is bounded by `b t` for all `t`
+simultaneously. The exceptional null set may depend on the test, and no measurability is needed:
+countably many real functionals recover the norm on the separable set, and each is the real part of
+a `𝕜`-linear functional of the same norm. -/
+theorem TauCeti.ae_forall_norm_le_of_forall_ae_abs_re_le {𝕜 X S T : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] [MeasurableSpace S] {μ : Measure S} {K : Set X}
+    (hK : IsSeparable K) {g : T → S → X} {b : T → S → ℝ} (hgK : ∀ᵐ s ∂μ, ∀ t, g t s ∈ K)
+    (h : ∀ l : StrongDual 𝕜 X, ‖l‖ ≤ 1 → ∀ᵐ s ∂μ, ∀ t, |RCLike.re (l (g t s))| ≤ b t s) :
+    ∀ᵐ s ∂μ, ∀ t, ‖g t s‖ ≤ b t s := by
+  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+  have := IsScalarTower.restrictScalars ℝ 𝕜 X
+  -- A real functional `ψ` is the real part of its `𝕜`-linear extension, of the same norm.
+  obtain ⟨C, hCc, hC₁, hCn⟩ := hK.exists_countable_dual_norming (𝕜 := ℝ)
+  have hC : ∀ ψ ∈ C, ∀ᵐ s ∂μ, ∀ t, ‖ψ (g t s)‖ ≤ b t s := fun ψ hψ ↦ by
+    filter_upwards [h ψ.extendRCLike ((StrongDual.norm_extendRCLike ψ).trans_le (hC₁ ψ hψ))]
+      with s hs t
+    simpa only [StrongDual.re_extendRCLike_apply, ← Real.norm_eq_abs] using hs t
+  filter_upwards [hgK, (ae_ball_iff hCc).2 hC] with s hs hs' t
+  exact (hCn _ (hs t)).2 fun _ ⟨ψ, hψ, hψt⟩ ↦ hψt ▸ hs' ψ hψ t
+
 namespace MeasureTheory.AEStronglyMeasurable
 
 variable {𝕜 X S : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
@@ -379,15 +404,7 @@ theorem ae_norm_le_of_forall_ae_abs_re_le {g : S → X} {b : S → ℝ}
     (h : ∀ l : StrongDual 𝕜 X, ‖l‖ ≤ 1 → ∀ᵐ t ∂μ, |RCLike.re (l (g t))| ≤ b t) :
     ∀ᵐ t ∂μ, ‖g t‖ ≤ b t := by
   obtain ⟨K, hK, hgK⟩ := hg.isSeparable_ae_range
-  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
-  have := IsScalarTower.restrictScalars ℝ 𝕜 X
-  -- A real functional `ψ` is the real part of its `𝕜`-linear extension, of the same norm.
-  obtain ⟨C, hCc, hC₁, hCn⟩ := hK.exists_countable_dual_norming (𝕜 := ℝ)
-  have hC : ∀ ψ ∈ C, ∀ᵐ t ∂μ, ‖ψ (g t)‖ ≤ b t := fun ψ hψ ↦ by
-    filter_upwards [h ψ.extendRCLike ((StrongDual.norm_extendRCLike ψ).trans_le (hC₁ ψ hψ))]
-      with t ht
-    rwa [StrongDual.re_extendRCLike_apply, ← Real.norm_eq_abs] at ht
-  filter_upwards [hgK, (ae_ball_iff hCc).2 hC] with t ht ht'
-  exact (hCn _ ht).2 fun _ ⟨ψ, hψ, hψt⟩ ↦ hψt ▸ ht' ψ hψ
+  simpa using TauCeti.ae_forall_norm_le_of_forall_ae_abs_re_le (T := Unit) hK
+    (hgK.mono fun _ ht _ ↦ ht) fun l hl ↦ (h l hl).mono fun _ ht _ ↦ ht
 
 end MeasureTheory.AEStronglyMeasurable
