@@ -210,11 +210,11 @@ theorem isSemisimpleRepresentation_of_baseChange (ρ : Representation k G V)
   refine S.exists_equivariant_projection_of_retract (fun g ↦ ρ.baseChange L g)
     (TensorProduct.mk k L V 1) π
     ((R.toSubmodule.subtype.restrictScalars k) ∘ₗ (Q.restrictScalars k)) (by simp [hπ, hl])
-    (fun g v ↦ by simp) hπG (fun g x ↦ hQG g x)
-    (fun s hs ↦ congrArg Subtype.val (hQid ⟨1 ⊗ₜ s, 1 ⊗ₜ ⟨s, hs⟩, by simp⟩)) fun v ↦ ?_
+    (fun g v ↦ by simp) hπG (fun g x ↦ by simpa using hQG g x)
+    (fun s hs ↦ by simpa using congrArg Subtype.val (hQid ⟨1 ⊗ₜ s, 1 ⊗ₜ ⟨s, hs⟩, by simp⟩))
+    fun v ↦ ?_
   obtain ⟨y, hy⟩ := (Q (1 ⊗ₜ v)).property
-  rw [LinearMap.comp_apply _ (Q.restrictScalars k), LinearMap.restrictScalars_apply,
-    LinearMap.restrictScalars_apply, Submodule.subtype_apply, TensorProduct.mk_apply, ← hy]
-  exact hπS y
+  rw [IntertwiningMap.toLinearMap_apply] at hy
+  simpa [← hy] using hπS y
 
 end Representation

@@ -189,15 +189,13 @@ theorem isSemisimpleRepresentation_of_ind {G' : Type*} [Group G'] {φ : G' →* 
     (IndV.retract hφ ρ) (ι.range.toSubmodule.subtype ∘ₗ Q)
     (fun a ↦ by simpa using IndV.retract_mk hφ ρ 1 a)
     (fun g a ↦ (ind_apply_map_mk_one φ ρ g a).symm) (IndV.retract_ind_apply hφ ρ)
-    (fun g x ↦ hQG (φ g) x) (fun a ha ↦ ?_) fun a ↦ ?_
+    (fun g x ↦ by simpa using hQG (φ g) x) (fun a ha ↦ ?_) fun a ↦ ?_
   · have hι : ι (IndV.mk φ _ 1 ⟨a, ha⟩) = IndV.mk φ ρ 1 a := by
       rw [IntertwiningMap.ind_mk, Subrepresentation.coe_subtype]
-    exact congrArg Subtype.val (hQid ⟨IndV.mk φ ρ 1 a, IndV.mk φ _ 1 ⟨a, ha⟩, hι⟩)
+    simpa using congrArg Subtype.val (hQid ⟨IndV.mk φ ρ 1 a, IndV.mk φ _ 1 ⟨a, ha⟩, hι⟩)
   -- The retraction is natural, so it carries the image of `Ind S` into `S`.
   obtain ⟨y, hy⟩ := (Q (IndV.mk φ ρ 1 a)).property
   rw [LinearMap.comp_apply, Submodule.subtype_apply, ← hy]
-  have := IntertwiningMap.retract_ind hφ S.subtype y
-  rw [Subrepresentation.coe_subtype] at this
-  exact this ▸ (IndV.retract hφ _ y).property
+  simp [ι, IntertwiningMap.retract_ind]
 
 end Representation
