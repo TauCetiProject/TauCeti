@@ -12,20 +12,19 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
 
 Let `R` be a Dedekind domain with fraction field `K` and `S` a finite set of height one primes of
 `R`. The integers `O = ∏_{v ∈ S} 𝒪_v` (`IsDedekindDomain.FiniteAdeleRing.piIntegers K S`) of
-`A = ∏_{v ∈ S} K_v` are open in `A`, and their units are open in `O`, because an element of `O` is
-a unit exactly when its reduction (`IsDedekindDomain.FiniteAdeleRing.piIntegersResidue`) is, and
-the reduction is locally constant. `O` is compact when every `𝒪_v` is, as for a number field.
-With the valuation pair property of `O` in `A` and the finiteness of its maximal spectrum
-(`IsDedekindDomain.FiniteAdeleRing.finite_maximalSpectrum_piIntegers`), these are the conditions
-on the integers of `A` under which a linear functional of matrix functions over `A`, equivariant
-for `GL_n(A)`, factors through the same-section partner
+`A = ∏_{v ∈ S} K_v` are open in `A` (`(TauCeti.readsAt_restrictAt hS).isOpen`), and their units
+are open in `O`, because an element of `O` is a unit exactly when its reduction
+(`IsDedekindDomain.FiniteAdeleRing.piIntegersResidue`) is, and the reduction is locally constant.
+`O` is compact when every `𝒪_v` is, as for a number field. With the valuation pair property of `O`
+in `A` and the finiteness of its maximal spectrum
+(`IsDedekindDomain.FiniteAdeleRing.finite_maximalSpectrum_piIntegers`), these are the conditions on
+the integers of `A` under which a linear functional of matrix functions over `A`, equivariant for
+`GL_n(A)`, factors through the same-section partner
 (`TauCeti.sameSectionPairs.exists_linear_factor`).
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.isOpen_piIntegers`,
-  `IsDedekindDomain.FiniteAdeleRing.isCompact_piIntegers`: for finite `S`, `O` is open in `A`, and
-  it is compact when every `𝒪_v` is.
+* `IsDedekindDomain.FiniteAdeleRing.isCompact_piIntegers`: `O` is compact when every `𝒪_v` is.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_setOf_isUnit_piIntegers`: for finite `S`, the units of
   `O` form an open subset of `O`.
 
@@ -48,20 +47,7 @@ namespace IsDedekindDomain.FiniteAdeleRing
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Algebra R K]
   [IsFractionRing R K] (S : Set (HeightOneSpectrum R))
 
-/-- `∏_{v ∈ S} 𝒪_v` is the product of the sets `𝒪_v`. -/
-theorem coe_piIntegers_eq_pi : (piIntegers K S : Set (∀ v : S, v.val.adicCompletion K)) =
-    Set.univ.pi fun v : S ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)) := by
-  ext x
-  simp
-
 variable {K S}
-
-/-- For a finite set `S`, `∏_{v ∈ S} 𝒪_v` is open in `∏_{v ∈ S} K_v`. -/
-theorem isOpen_piIntegers (hS : S.Finite) :
-    IsOpen (piIntegers K S : Set (∀ v : S, v.val.adicCompletion K)) := by
-  have := hS.to_subtype
-  rw [coe_piIntegers_eq_pi]
-  exact isOpen_set_pi Set.finite_univ fun _ _ ↦ Valued.isOpen_valuationSubring _
 
 /-- `∏_{v ∈ S} 𝒪_v` is compact when every `𝒪_v` with `v ∈ S` is, as for the ring of integers of
 a number field. -/

@@ -17,7 +17,7 @@ Let `R` be a Dedekind domain with fraction field `K` and `S` a finite set of hei
 `A = ∏_{v ∈ S} K_v` have finitely many maximal ideals: the reduction `O → ∏_{v ∈ S} k_v`
 (`IsDedekindDomain.FiniteAdeleRing.piIntegersResidue`) is a surjective local homomorphism onto a
 finite product of fields, so `O` is semilocal. With the valuation pair property of `O` in `A` and
-the topological properties of `O` (`IsDedekindDomain.FiniteAdeleRing.isOpen_piIntegers`,
+the topological properties of `O` (`(TauCeti.readsAt_restrictAt hS).isOpen`,
 `IsDedekindDomain.FiniteAdeleRing.isOpen_setOf_isUnit_piIntegers`), this is one of the conditions
 on the integers of `A` under which a linear functional of matrix functions over `A`, equivariant
 for `GL_n(A)`, factors through the same-section partner
