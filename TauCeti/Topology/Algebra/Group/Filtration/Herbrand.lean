@@ -68,6 +68,7 @@ steps of index `t ≥ 0` and carries `H` onto `H'` identifies `ψ_H` with `ψ_{H
 * `TauCeti.GroupFiltration.herbrandPsi_eq_id`: `ψ_H` is the identity when `[G : G(t)·H] = f_H`
   for every `t ≥ 0`; in particular `ψ_G` is the identity (`herbrandPsi_top`). The same holds for
   the order automorphism (`herbrandPsiOrderIso_eq_refl`, `herbrandPsiOrderIso_top`).
+* `TauCeti.GroupFiltration.image_herbrandPsi_Ici_zero`: `ψ_H` maps `[0, ∞)` onto itself.
 * `TauCeti.GroupFiltration.herbrandPsi_congr`: `ψ_H` depends only on the indices
   `[G : G(t)·H]`, `t ≥ 0`.
 * `TauCeti.IsFiltered.herbrandPsi_eq`: an isomorphism filtered on `[0, ∞)` and carrying `H` onto
@@ -358,6 +359,20 @@ every `t ≥ 0`, then `herbrandPsiOrderIso` is the identity order isomorphism. -
 theorem herbrandPsiOrderIso_eq_refl (h : ∀ t, 0 ≤ t → (F t ⊔ H).index = (F 0 ⊔ H).index) :
     F.herbrandPsiOrderIso H = OrderIso.refl ℝ :=
   OrderIso.ext (herbrandPsi_eq_id h)
+
+/-- `ψ_H` maps `[0, ∞)` onto `[0, ∞)` when every `G(t)·H` has finite index. -/
+@[simp]
+theorem image_herbrandPsi_Ici_zero : F.herbrandPsi H '' Ici 0 = Ici 0 := by
+  ext w
+  refine ⟨?_, fun hw ↦
+    ⟨(F.herbrandPsiOrderIso H).symm w, ?_, herbrandPsi_herbrandPsiOrderIso_symm w⟩⟩
+  · rintro ⟨u, hu, rfl⟩
+    exact (mem_Ici.1 hu).trans (le_herbrandPsi hu)
+  · by_contra hneg
+    have hlt : (F.herbrandPsiOrderIso H).symm w < 0 := lt_of_not_ge hneg
+    have h := herbrandPsi_herbrandPsiOrderIso_symm (F := F) (H := H) w
+    rw [herbrandPsi_of_nonpos hlt.le] at h
+    exact absurd (mem_Ici.1 hw) (not_le.2 (h ▸ hlt))
 
 end FiniteIndexSup
 
