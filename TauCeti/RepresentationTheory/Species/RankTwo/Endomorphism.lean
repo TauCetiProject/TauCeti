@@ -37,7 +37,7 @@ variable {M : Arrow.{u}} (h : M.FiniteLeft) (hf : Finite (M.IndecomposableClasse
 of the target division ring of the `k`th right dual. -/
 theorem nonempty_endRingEquiv_of_index {X : Comma (M.tensorFunctor h) (𝟭 _)}
     (hX : Indecomposable X) (k : ℕ)
-    (hk : k = (indecomposableIndex h hf (toSkeleton ⟨X, hX⟩)).val) :
+    (hk : k = (indecomposableIndexEquiv h hf (toSkeleton ⟨X, hX⟩)).val) :
     Nonempty (End X ≃+* (rightDual^[k] M).leftᵐᵒᵖ) := by
   obtain ⟨e⟩ := nonempty_iso_atSink_rightDualReflection_obj h hf hX k hk
   have he := (forall_lt_epi_rightDualReflection_obj_iff h hf hX k).mpr hk.le
@@ -64,7 +64,7 @@ theorem nonempty_ringEquiv_right_left_rightDualIterate (k : ℕ)
   let X : Comma F (𝟭 _) := ⟨of M.right M.right, 0, 0⟩
   have hX : Indecomposable X :=
     indecomposable_of_epi_of_left_regular (F := F) (0 : F.obj (of M.right M.right) ⟶ 0)
-  have hi := indecomposableIndex_add_one_eq_card_of_dimensionVector_eq_source h hf hX
+  have hi := indecomposableIndexEquiv_add_one_eq_card_of_dimensionVector_eq_source h hf hX
     (by simp [X, Prod.ext_iff])
   obtain ⟨e⟩ := nonempty_endRingEquiv_of_index h hf hX k (Nat.succ.inj (hk.trans hi.symm))
   have hz : IsZero X.right := isZero_zero _

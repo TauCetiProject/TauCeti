@@ -31,7 +31,7 @@ namespace TauCeti.Species.Arrow
 variable {M : Arrow.{u}} (h : M.FiniteLeft) (hf : Finite (M.IndecomposableClasses h))
 
 /-- The position of an indecomposable class in determinant order, starting at zero. -/
-noncomputable def indecomposableIndex :
+noncomputable def indecomposableIndexEquiv :
     M.IndecomposableClasses h ≃ Fin (Nat.card (M.IndecomposableClasses h)) := by
   let seq := isReflectionSequence_rightDimensions h hf (card_indecomposable_pos h hf)
   have hl : (indecomposableVectors (M.tensorFunctor h)).ncard ≤
@@ -45,43 +45,43 @@ noncomputable def indecomposableIndex :
 
 /-- The index of a representative is the number of strict predecessors of its vector. -/
 @[simp]
-theorem indecomposableIndex_toSkeleton
+theorem indecomposableIndexEquiv_toSkeleton
     (X : ObjectProperty.FullSubcategory (Indecomposable (C := Comma (M.tensorFunctor h) (𝟭 _)))) :
-    (indecomposableIndex h hf (toSkeleton X)).val =
+    (indecomposableIndexEquiv h hf (toSkeleton X)).val =
       branchIndex (indecomposableVectors (M.tensorFunctor h)) X.obj.dimensionVector := by
-  simp only [indecomposableIndex, SetLike.coe_sort_coe, Equiv.trans_apply, Equiv.ofBijective_apply,
-    finCongr_apply, Fin.cast_mk]
+  simp only [indecomposableIndexEquiv, SetLike.coe_sort_coe, Equiv.trans_apply,
+    Equiv.ofBijective_apply, finCongr_apply, Fin.cast_mk]
   rw [Set.equivOfEq_apply]
   simp
 
 /-- The sink simple occupies position zero. -/
-theorem indecomposableIndex_atSink :
-    (indecomposableIndex h hf (toSkeleton ⟨_, indecomposable_atSink⟩)).val = 0 := by
+theorem indecomposableIndexEquiv_atSink :
+    (indecomposableIndexEquiv h hf (toSkeleton ⟨_, indecomposable_atSink⟩)).val = 0 := by
   simp
 
 /-- Only the sink simple occupies position zero. -/
-theorem indecomposableIndex_eq_zero_iff (x : M.IndecomposableClasses h) :
-    (indecomposableIndex h hf x).val = 0 ↔ x = toSkeleton ⟨_, indecomposable_atSink⟩ := by
-  rw [← indecomposableIndex_atSink h hf, Fin.val_inj, Equiv.apply_eq_iff_eq]
+theorem indecomposableIndexEquiv_eq_zero_iff (x : M.IndecomposableClasses h) :
+    (indecomposableIndexEquiv h hf x).val = 0 ↔ x = toSkeleton ⟨_, indecomposable_atSink⟩ := by
+  rw [← indecomposableIndexEquiv_atSink h hf, Fin.val_inj, Equiv.apply_eq_iff_eq]
 
 /-- The horizontal unit vector occupies the last position. -/
-theorem indecomposableIndex_add_one_eq_card_of_dimensionVector_eq_source
+theorem indecomposableIndexEquiv_add_one_eq_card_of_dimensionVector_eq_source
     {X : Comma (M.tensorFunctor h) (𝟭 _)}
     (hX : Indecomposable X) (hv : X.dimensionVector = (1, 0)) :
-    (indecomposableIndex h hf (toSkeleton ⟨X, hX⟩)).val + 1 =
+    (indecomposableIndexEquiv h hf (toSkeleton ⟨X, hX⟩)).val + 1 =
       Nat.card (M.IndecomposableClasses h) := by
   have seq := isReflectionSequence_rightDimensions h hf (card_indecomposable_pos h hf)
-  rw [indecomposableIndex_toSkeleton, seq.card_indecomposable_eq_ncard (by
+  rw [indecomposableIndexEquiv_toSkeleton, seq.card_indecomposable_eq_ncard (by
     rw [length_rightDimensions]
     exact ncard_indecomposableVectors_le_card hf)]
   exact hv.symm ▸ branchIndex_source_indecomposableVectors (finite_indecomposableVectors hf)
 
 /-- Positive position is precisely the domain of the ordinary sink reflection
 on indecomposables, where the structure map is epic. -/
-theorem indecomposableIndex_pos_iff_epi {X : Comma (M.tensorFunctor h) (𝟭 _)}
+theorem indecomposableIndexEquiv_pos_iff_epi {X : Comma (M.tensorFunctor h) (𝟭 _)}
     (hX : Indecomposable X) :
-    0 < (indecomposableIndex h hf (toSkeleton ⟨X, hX⟩)).val ↔ Epi X.hom := by
-  rw [Nat.pos_iff_ne_zero, ne_eq, indecomposableIndex_eq_zero_iff,
+    0 < (indecomposableIndexEquiv h hf (toSkeleton ⟨X, hX⟩)).val ↔ Epi X.hom := by
+  rw [Nat.pos_iff_ne_zero, ne_eq, indecomposableIndexEquiv_eq_zero_iff,
     ObjectProperty.toSkeleton_eq_toSkeleton_iff_nonempty_iso,
     FGModuleCat.epi_iff_not_iso_atSink _ hX]
 
