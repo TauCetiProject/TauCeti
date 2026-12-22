@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.PlanarMatching.Tensor
+public import TauCeti.Combinatorics.PlanarMatching.Generator
 public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Algebra.Ring.NegOnePow
+import TauCeti.Combinatorics.PlanarMatching.DyckWord
 import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.Order.Fin.SkipPair
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.Ring
 
@@ -34,8 +35,10 @@ and on a closed circle. For the tensor product it is multiplicative up to a cobo
 
 for `f : n → m` and `g : n' → m'` (`TauCeti.TLDiagram.sign_tensor`), and
 `u b c * u a (b + c) = (-1) ^ (a * b * c) * (u (a + b) c * u a b)`
-(`TauCeti.TLDiagram.tensorSign_mul_tensorSign`). So the sign is a monoidal functor to signs only
-after the associator is twisted by the 3-cocycle `(-1) ^ (a * b * c)` of `ℤ/2`.
+(`TauCeti.TLDiagram.tensorSign_mul_tensorSign`).
+These two identities are what is needed to make multiplication by the sign a monoidal functor into a
+category whose associator is twisted by the 3-cocycle `(-1) ^ (a * b * c)` of `ℤ/2`. No such
+category or functor is constructed in this file.
 
 ## Main definitions
 
@@ -57,27 +60,10 @@ namespace TauCeti
 
 namespace PlanarMatching
 
+open Fin (exists_skipPair_eq skipPair skipPair_def skipPair_ne_castSucc skipPair_ne_succ
+  strictMono_skipPair val_skipPair)
+
 variable {k l : ℕ}
-
-private theorem even_sub_of_lt (x : PlanarMatching k) {i : Fin k} (_ : i < x.val.val i) :
-    Even ((x.val.val i : ℕ) - i - 1) := by
-  rw [← Fin.card_Ioo]
-  refine x.val.prop.even_card_of_mapsTo fun j hj => ?_
-  rw [Finset.mem_Ioo] at hj ⊢
-  exact x.val_apply_mem_Ioo hj.1 hj.2
-
-/-- **The two ends of an arc of a planar matching have opposite parities**: the points between them
-are matched among themselves, so their number is even. -/
-theorem odd_val_add_val_apply (x : PlanarMatching k) (i : Fin k) :
-    Odd ((i : ℕ) + x.val.val i) := by
-  rcases lt_or_gt_of_ne (x.val.apply_ne i) with h | h
-  · have h' := x.even_sub_of_lt (i := x.val.val i) (by rwa [x.val.apply_apply])
-    rw [x.val.apply_apply] at h'
-    have := Fin.lt_def.mp h
-    grind
-  · have h' := x.even_sub_of_lt h
-    have := Fin.lt_def.mp h
-    grind
 
 /-- The **opening sign** of a planar matching: the product of `(-1) ^ p` over the arcs `{p, q}`
 with `p < q`, where the boundary points are numbered from `0`. -/
@@ -105,37 +91,9 @@ theorem openingSign_append (x : PlanarMatching k) (y : PlanarMatching l) :
 
 section Contract
 
-/-- The boundary points of `Fin (k + 2)` other than `a` and `a + 1`, in order. -/
-private def skipPair (a : Fin (k + 1)) (i : Fin k) : Fin (k + 2) :=
-  a.castSucc.succAbove (a.succAbove i)
-
-private theorem succAbove_succAbove_eq_skipPair (a : Fin (k + 1)) (i : Fin k) :
-    a.castSucc.succAbove (a.succAbove i) = skipPair a i := rfl
-
-private theorem skipPair_strictMono (a : Fin (k + 1)) : StrictMono (skipPair a) :=
-  (Fin.strictMono_succAbove a.castSucc).comp (Fin.strictMono_succAbove a)
-
-private theorem skipPair_ne_castSucc (a : Fin (k + 1)) (i : Fin k) : skipPair a i ≠ a.castSucc :=
-  Fin.succAbove_ne _ _
-
-private theorem skipPair_ne_succ (a : Fin (k + 1)) (i : Fin k) : skipPair a i ≠ a.succ := by
-  rw [← Fin.succAbove_castSucc_self]
-  exact Fin.succAbove_right_injective.ne (Fin.succAbove_ne a i)
-
-private theorem exists_skipPair_eq (a : Fin (k + 1)) {j : Fin (k + 2)} (h₁ : j ≠ a.castSucc)
-    (h₂ : j ≠ a.succ) : ∃ i, skipPair a i = j := by
-  obtain ⟨j', rfl⟩ := Fin.exists_succAbove_eq h₁
-  obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq (x := j') (y := a) fun h =>
-    h₂ (by rw [h, Fin.succAbove_castSucc_self])
-  exact ⟨i, rfl⟩
-
 private theorem neg_one_pow_skipPair (a : Fin (k + 1)) (i : Fin k) :
     (-1 : ℤˣ) ^ (skipPair a i : ℕ) = (-1) ^ (i : ℕ) := by
-  have h : (skipPair a i : ℕ) = if (i : ℕ) < a then (i : ℕ) else i + 2 := by
-    simp only [skipPair, Fin.succAbove, Fin.lt_def]
-    split_ifs <;> simp_all
-    omega
-  rw [h]
+  rw [val_skipPair]
   split_ifs
   · rfl
   · simp [pow_add]
@@ -151,20 +109,26 @@ private theorem openingSign_eq_mul_restSign : x.openingSign =
       ((if a.succ < x.val.val a.succ then (-1) ^ ((a : ℕ) + 1) else 1) * restSign x a) := by
   rw [openingSign_def, Fin.prod_univ_succAbove _ a.castSucc, Fin.prod_univ_succAbove _ a,
     Fin.succAbove_castSucc_self]
-  simp only [succAbove_succAbove_eq_skipPair, neg_one_pow_skipPair, Fin.val_castSucc, Fin.val_succ,
+  simp only [← skipPair_def, neg_one_pow_skipPair, Fin.val_castSucc, Fin.val_succ,
     restSign]
 
 private theorem openingSign_contract_eq_prod : (x.contract a).openingSign =
     ∏ i, if skipPair a i < skipPair a ((x.contract a).val.val i) then (-1) ^ (i : ℕ) else 1 := by
-  simp only [openingSign_def, (skipPair_strictMono a).lt_iff_lt]
+  simp only [openingSign_def, (strictMono_skipPair a).lt_iff_lt]
+
+/-- `succAbove_succAbove_contract_val` in terms of `Fin.skipPair`. -/
+private theorem skipPair_contract_val (i : Fin k) : skipPair a ((x.contract a).val.val i) =
+    if x.val.val (skipPair a i) = a.castSucc then x.val.val a.succ
+    else if x.val.val (skipPair a i) = a.succ then x.val.val a.castSucc
+    else x.val.val (skipPair a i) := by
+  simpa only [← skipPair_def] using x.succAbove_succAbove_contract_val a i
 
 /-- When `a` and `a + 1` are partners, contracting them leaves the other arcs unchanged. -/
 private theorem openingSign_contract_of_eq (hx : x.val.val a.castSucc = a.succ) :
     (x.contract a).openingSign = x.openingSign * (-1) ^ (a : ℕ) := by
   have hx' : x.val.val a.succ = a.castSucc := x.val.apply_eq_of_apply_eq hx
   have h (i) : skipPair a ((x.contract a).val.val i) = x.val.val (skipPair a i) := by
-    refine (x.succAbove_succAbove_contract_val a i).trans ?_
-    rw [succAbove_succAbove_eq_skipPair, ite_eq_right, ite_eq_right]
+    rw [skipPair_contract_val, ite_eq_right, ite_eq_right]
     · exact fun h => skipPair_ne_castSucc a i (by rw [← x.val.apply_eq_of_apply_eq h, hx'])
     · exact fun h => skipPair_ne_succ a i (by rw [← x.val.apply_eq_of_apply_eq h, hx])
   rw [openingSign_eq_mul_restSign x a, openingSign_contract_eq_prod, hx, hx',
@@ -223,7 +187,7 @@ private theorem openingSign_contract_of_ne (hx : x.val.val a.castSucc ≠ a.succ
       if x.val.val (skipPair a i) = a.castSucc then x.val.val a.succ
       else if x.val.val (skipPair a i) = a.succ then x.val.val a.castSucc
       else x.val.val (skipPair a i) :=
-    x.succAbove_succAbove_contract_val a i
+    skipPair_contract_val x a i
   have hc₀ : skipPair a ((x.contract a).val.val i₀) = skipPair a i₁ := by
     rw [hc, ite_eq_left hx₀, hi₁]
   have hc₁ : skipPair a ((x.contract a).val.val i₁) = skipPair a i₀ := by
@@ -237,11 +201,11 @@ private theorem openingSign_contract_of_ne (hx : x.val.val a.castSucc ≠ a.succ
     rw [openingSign_contract_eq_prod, restSign, ← Finset.prod_mul_distrib]
     refine Fintype.prod_eq_mul i₀ i₁ h₀₁ fun i hi => ?_
     have h₁ : x.val.val (skipPair a i) ≠ a.castSucc := fun h =>
-      hi.1 ((skipPair_strictMono a).injective (by rw [hi₀, x.val.apply_eq_of_apply_eq h]))
+      hi.1 ((strictMono_skipPair a).injective (by rw [hi₀, x.val.apply_eq_of_apply_eq h]))
     have h₂ : x.val.val (skipPair a i) ≠ a.succ := fun h =>
-      hi.2 ((skipPair_strictMono a).injective (by rw [hi₁, x.val.apply_eq_of_apply_eq h]))
+      hi.2 ((strictMono_skipPair a).injective (by rw [hi₁, x.val.apply_eq_of_apply_eq h]))
     rw [hc, ite_eq_right h₁, ite_eq_right h₂, Int.units_mul_self]
-  have hsign := reconnect_sign x a hx₀ hx₁ ((skipPair_strictMono a).injective.ne h₀₁)
+  have hsign := reconnect_sign x a hx₀ hx₁ ((strictMono_skipPair a).injective.ne h₀₁)
     (skipPair_ne_succ a i₀)
   simp only [neg_one_pow_skipPair] at hsign
   rw [hc₀, hc₁, hx₀, hx₁, mul_mul_mul_comm, hsign] at hratio
@@ -265,7 +229,9 @@ theorem openingSign_contract :
 
 end Contract
 
-/-- **The opening sign and gluing across the middle.** -/
+/-- **The opening sign and gluing across the middle.** Gluing the `m` points after the first `n` to
+the next `m` points multiplies the opening sign by `(-1) ^ (m * n + (m + 1).choose 2)`, and by a
+further `-1` for each circle that is closed. -/
 theorem openingSign_glueMiddle {n p : ℕ} (m : ℕ) (x : PlanarMatching (n + m + (m + p))) :
     (glueMiddle m x).openingSign = x.openingSign *
       (-1) ^ (m * n + (m + 1).choose 2 + glueMiddleCircles m x) := by
@@ -282,18 +248,7 @@ theorem openingSign_glueMiddle {n p : ℕ} (m : ℕ) (x : PlanarMatching (n + m 
 /-- Half of the points of a planar matching are the first end of their arc. -/
 private theorem prod_ite_lt_neg_one (y : PlanarMatching l) :
     (∏ i : Fin l, if i < y.val.val i then (-1 : ℤˣ) else 1) = (-1) ^ (l / 2) := by
-  have h : #{i | i < y.val.val i} = #{i | ¬ i < y.val.val i} := by
-    refine Finset.card_bij' (fun i _ => y.val.val i) (fun i _ => y.val.val i) ?_ ?_ ?_ ?_
-    · intro i hi
-      simpa using (Finset.mem_filter.mp hi).2.le
-    · intro i hi
-      have h₁ := not_lt.mp (Finset.mem_filter.mp hi).2
-      simpa using lt_of_le_of_ne h₁ (y.val.apply_ne i)
-    · simp
-    · simp
-  have h' := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin l)))
-    (fun i => i < y.val.val i)
-  rw [← h, Finset.card_univ, Fintype.card_fin] at h'
+  have h := y.two_mul_card_filter_lt_apply
   rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, mul_one]
   congr 1
   omega
@@ -467,12 +422,22 @@ theorem sign_tensor (f : TLDiagram n m) (g : TLDiagram n' m') :
   simp only [pow_add]
   ac_rfl
 
-/-- The sign is multiplicative for the tensor product of diagrams with as many bottom points as top
+/-- The sign of `f.tensor g` is the product of the signs if `g` has as many bottom points as top
 points. -/
-theorem sign_tensor_of_endo (f : TLDiagram n n) (g : TLDiagram m m) :
-    (f.tensor g).sign = f.sign * g.sign :=
-  mul_right_cancel (sign_tensor f g)
+theorem sign_tensor_of_endo (f : TLDiagram n m) (g : TLDiagram n' n') :
+    (f.tensor g).sign = f.sign * g.sign := by
+  have hf : Even (n + m) := nonempty_iff.mp ⟨f⟩
+  have h : tensorSign n n' = tensorSign m n' := by
+    rw [tensorSign_def, tensorSign_def, pow_mul, pow_mul, neg_one_pow_congr (Nat.even_add.mp hf)]
+  exact mul_right_cancel ((sign_tensor f g).trans (by rw [h]))
 
 end TLDiagram
+
+/-- Every generator diagram has sign `-1`. -/
+@[simp]
+theorem TLDiagCat.sign_diagram_e (n : ℕ) (i : Fin (n - 1)) : (e n i).diagram.sign = -1 := by
+  rw [diagram_e, TLDiagram.sign_cast, TLDiagram.sign_tensor_of_endo,
+    TLDiagram.sign_tensor_of_endo]
+  simp
 
 end TauCeti
