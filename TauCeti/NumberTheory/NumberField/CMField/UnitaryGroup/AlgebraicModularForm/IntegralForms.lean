@@ -42,7 +42,7 @@ finite adelic group itself. The gauge needs no such action, so `j` need not be s
 * `TauCeti.CMType.mem_integralFormsAt_of_apply_eq_nsmul`: integrality at `d` is kept by
   pointwise multiplication by natural numbers.
 * `TauCeti.CMType.coind_apply_mem_integralFormsAt`,
-  `TauCeti.CMType.integralFormsAt_of_mem_integralOn`,
+  `TauCeti.CMType.integralFormsAt_eq_one_of_mem_integralOn`,
   `TauCeti.CMType.coind_apply_mem_integralFormsAt_one`: right translation by `k` carries
   integrality at `d` to integrality at `k * d`, and integrality at a base point integral at the
   induced primes is integrality at `1`.
@@ -147,7 +147,7 @@ theorem coind_apply_mem_integralFormsAt {k d : finiteAdelicUnitaryGroup E (Fin n
 
 /-- At a base point integral at the primes induced by the embeddings, integrality is integrality
 at `1`. -/
-theorem integralFormsAt_of_mem_integralOn {k : finiteAdelicUnitaryGroup E (Fin n)}
+theorem integralFormsAt_eq_one_of_mem_integralOn {k : finiteAdelicUnitaryGroup E (Fin n)}
     (hk : k ∈ integralOn E (Fin n) 𝔓) :
     Φ.integralFormsAt μ e p j k = Φ.integralFormsAt μ e p j 1 := by
   ext φ
@@ -162,7 +162,7 @@ theorem coind_apply_mem_integralFormsAt_one {k : finiteAdelicUnitaryGroup E (Fin
     (hφ : φ ∈ Φ.integralFormsAt μ e p j 1) :
     coind (X).finiteRationalEmbedding ((X).coefficientRep ρ) k φ ∈ Φ.integralFormsAt μ e p j 1 := by
   have h := Φ.coind_apply_mem_integralFormsAt μ e p j (k := k) hφ
-  rwa [mul_one, Φ.integralFormsAt_of_mem_integralOn μ e p j hk] at h
+  rwa [mul_one, Φ.integralFormsAt_eq_one_of_mem_integralOn μ e p j hk] at h
 
 variable (K : Subgroup (finiteAdelicUnitaryGroup E (Fin n)))
 

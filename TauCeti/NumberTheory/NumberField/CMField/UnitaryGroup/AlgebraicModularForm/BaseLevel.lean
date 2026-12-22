@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.TaylorWilesPlaces
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
@@ -13,54 +12,52 @@ public import TauCeti.RepresentationTheory.Level.LocalOperators
 import TauCeti.RepresentationTheory.Coinduced.Higman
 
 /-!
-# Taylor–Wiles places, base data and Higman operators
+# Base data, forms of principal level and Higman operators
 
 Let `E` be a CM field and `V` a hermitian space over `E` with an adelic frame, with finite adelic
 unitary group `G_f`, maximal level `K₀ ⊆ G_f` and finite rational points `Γ_f`. Fix a
 representation `ρ` of the archimedean group on a module `W` over a commutative ring `R`, so that
 the functions coinduced from `ρ` carry the action of `G_f` by right translation.
 
-*Taylor–Wiles places* of modulus `m` (`TauCeti.GaloisRep.TaylorWilesPlaces`) are Frobenius data
-at split places `w j` (each distinct from its conjugate), no two equal or conjugate, with
-`m ∣ q_{w j} - 1`. *Base data*
-(`TauCeti.FramedHermitianSpace.BaseLevel`) are a finite conjugation-stable set `S` of places, a
-module `D` of forms of a fixed type at `S` (kept by every operator on coinduced functions that
-keeps the algebraic modular forms and commutes with the integral elements supported on `S`, and
-acted on by an open subgroup through a character of its components at `S`), and an integer `c`
+*Base data* (`TauCeti.FramedHermitianSpace.BaseLevel`) are a finite conjugation-stable set `S` of
+places, a module `D` of forms of a fixed type at `S` (kept by every operator on coinduced functions
+that keeps the algebraic modular forms and commutes with the integral elements supported on `S`,
+and acted on by an open subgroup through a character of its components at `S`), and an integer `c`
 divisible by `|Γ_f ∩ g K₀ g⁻¹|` for every `g`.
 
-For Taylor–Wiles places off `S`, let `K_S ⊆ K₀` be the integral elements supported away from `S`.
-Reduction at the places `w j` maps `K_S` onto `∏_j GL_n(k_{w j})`. The forms of `D` fixed by its
-kernel are the forms of principal level at the `w j`
-(`TauCeti.FramedHermitianSpace.BaseLevel.formsOfLevel`); the product of the residue groups acts on
-them (`TauCeti.FramedHermitianSpace.BaseLevel.residueRep`), and its fixed forms are those fixed by
-all of `K_S`, the forms of base level
+Let `w : J → places` be a family of places and `K_S ⊆ K₀` the integral elements supported away
+from `S`. The forms of `D` fixed by the kernel of reduction `K_S → ∏_j GL_n(k_{w j})` are the forms
+of principal level at the `w j` (`TauCeti.FramedHermitianSpace.BaseLevel.formsOfLevel`). Reduction
+is onto when the `w j` are distinct, split, pairwise non-conjugate and off `S`
+(`TauCeti.FramedHermitianSpace.BaseLevel.residueHom_surjective`), as for Taylor–Wiles places.
+The product of the residue groups then acts on the forms of principal level
+(`TauCeti.FramedHermitianSpace.BaseLevel.residueRep`), and its fixed forms are those fixed by all
+of `K_S`, the forms of base level
 (`TauCeti.FramedHermitianSpace.BaseLevel.mem_formsOfBaseLevel_iff_forall_residueRep_eq`).
 
-The main result is `TauCeti.FramedHermitianSpace.BaseLevel.exists_higman_operator`: for every
-finite group `Δ` with an injective homomorphism `ψ` into `∏_j GL_n(k_{w j})`, there is an operator
-`Ψ` on the forms of principal level with `∑_{d ∈ Δ} ψ(d)⁻¹ Ψ ψ(d) = c`. It multiplies a form
-pointwise by a function `G_f → ℕ`, so it keeps every lattice of forms cut out by ultrametric
-conditions on values, such as the integral forms.
+The main result is `TauCeti.FramedHermitianSpace.BaseLevel.exists_higman_operator`: for finitely
+many places `w j` off `S` and every finite group `Δ` with an injective homomorphism `ψ` into
+`∏_j GL_n(k_{w j})`, there is an operator `Ψ` on the forms of principal level with
+`∑_{d ∈ Δ} ψ(d)⁻¹ Ψ ψ(d) = c`. It multiplies a form pointwise by a function `G_f → ℕ`, so it keeps
+every lattice of forms cut out by ultrametric conditions on values, such as the integral forms.
 
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.BaseLevel V ρ c`: base data;
   `TauCeti.FramedHermitianSpace.BaseLevel.ofAlgebraicModularForms`: those of all forms.
 * `TauCeti.FramedHermitianSpace.BaseLevel.awayLevel`: the subgroup `K_S`.
+* `TauCeti.FramedHermitianSpace.BaseLevel.residueHom`: reduction `K_S → ∏_j GL_n(k_{w j})`.
 * `TauCeti.FramedHermitianSpace.BaseLevel.formsOfLevel`,
   `TauCeti.FramedHermitianSpace.BaseLevel.formsOfBaseLevel`: the forms of principal level at the
-  places of `Q` and the forms of base level.
+  places `w j` and the forms of base level.
 * `TauCeti.FramedHermitianSpace.BaseLevel.residueRep`: the action of `∏_j GL_n(k_{w j})`.
 
 ## Main results
 
-* `TauCeti.GaloisRep.TaylorWilesPlaces.residuePi_surjective`: reduction at Taylor–Wiles places is
-  surjective.
+* `TauCeti.FramedHermitianSpace.BaseLevel.residueHom_surjective`: reduction at distinct split
+  places off `S`, no two conjugate, is surjective on `K_S`.
 * `TauCeti.FramedHermitianSpace.BaseLevel.mem_formsOfBaseLevel_iff_forall_residueRep_eq`: the
   fixed forms of the residue action are the forms of base level.
-* `TauCeti.FramedHermitianSpace.BaseLevel.residueRep_apply_mem`: the residue action keeps every
-  lattice kept by `K_S`.
 * `TauCeti.FramedHermitianSpace.BaseLevel.exists_higman_operator`: the Higman operator.
 
 ## References
@@ -79,7 +76,7 @@ Adapted from `New.Patching.BaseLevel`, `New.Patching.BaseLevel.formsOfLevel`,
 [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
 at `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC; descended from
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean)). There the forms are complex forms of a
-weight on the standard definite space; here the space, the coefficients and the lattice are
+weight on the standard definite space; here the space, the coefficients and the places are
 arbitrary, and the operators come from `Representation.quotientToInvariantsInf` and
 `MonoidHom.exists_higman_operator_coind`.
 -/
@@ -93,32 +90,6 @@ open IsLocalRing Representation
 
 namespace TauCeti
 
-namespace GaloisRep
-
-namespace TaylorWilesPlaces
-
-variable {E J : Type*} [Field E] [NumberField E] [IsCMField E] {m : ℕ}
-  (Q : TaylorWilesPlaces E J m)
-
-/-- **Reduction at Taylor–Wiles places is surjective**, already on the integral elements supported
-on the places `w j` and their conjugates. -/
-theorem exists_mem_supportedOn_residuePi_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (x : ∀ j, GL ι (ResidueField ((Q.place j).adicCompletionIntegers E))) :
-    ∃ g : integralAdelicUnitaryGroup E ι,
-      (g : finiteAdelicUnitaryGroup E ι) ∈
-          finiteAdelicUnitaryGroup.supportedOn E ι (⋃ j, {Q.place j, (Q.place j).conjPlace}) ∧
-        integralAdelicUnitaryGroup.residuePi E ι Q.place g = x :=
-  integralAdelicUnitaryGroup.exists_mem_supportedOn_residuePi_eq Q.injective_place Q.conjPlace_ne x
-
-/-- **Reduction at Taylor–Wiles places is surjective.** -/
-theorem residuePi_surjective {ι : Type*} [Fintype ι] [DecidableEq ι] :
-    Function.Surjective (integralAdelicUnitaryGroup.residuePi E ι Q.place) :=
-  integralAdelicUnitaryGroup.residuePi_surjective Q.injective_place Q.conjPlace_ne
-
-end TaylorWilesPlaces
-
-end GaloisRep
-
 namespace FramedHermitianSpace
 
 open finiteAdelicUnitaryGroup integralAdelicUnitaryGroup
@@ -127,22 +98,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
   {R W : Type*} [CommRing R] [AddCommGroup W] [Module R W]
   (ρ : Representation R (infiniteAdelicUnitaryGroup E s) W) (c : ℕ)
-
-/-- An operator on coinduced functions that commutes with right translation by an open subgroup
-keeps the algebraic modular forms. -/
-theorem algebraicModularForms_le_comap_of_commute
-    {T : Module.End R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))}
-    (L : OpenSubgroup (finiteAdelicUnitaryGroup E ι))
-    (hT : ∀ u ∈ L, Commute (coind V.finiteRationalEmbedding (V.coefficientRep ρ) u) T) :
-    (V.algebraicModularForms ρ).toSubmodule ≤ (V.algebraicModularForms ρ).toSubmodule.comap T := by
-  intro f hf
-  obtain ⟨U, hU⟩ := (V.mem_algebraicModularForms_iff ρ).1 hf
-  refine (V.mem_algebraicModularForms_iff ρ).2 ⟨U ⊓ L, fun u hu g ↦ ?_⟩
-  have hfix : coind V.finiteRationalEmbedding (V.coefficientRep ρ) u f = f :=
-    Subtype.ext (funext fun x ↦ by rw [coe_coind_apply]; exact hU u (OpenSubgroup.mem_inf.1 hu).1 x)
-  have h := LinearMap.congr_fun (hT u (OpenSubgroup.mem_inf.1 hu).2).eq f
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, hfix] at h
-  rw [← coe_coind_apply, h]
 
 /-- **Base data** for the coinduced functions of coefficients `ρ` on `V`: a finite set `places` of
 finite places, stable under conjugation; a module `forms` of algebraic modular forms of a fixed
@@ -231,42 +186,43 @@ theorem apply_mem_forms (k : D.awayLevel)
     (fun _ hk ↦ (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right
       hk.2 (D.mem_awayLevel_iff.1 k.property).2).map 𝒞) hf
 
-variable {J : Type*} {m : ℕ} (Q : GaloisRep.TaylorWilesPlaces E J m)
+variable {J : Type*} (w : J → HeightOneSpectrum (𝓞 E))
 
-/-- Reduction at the places of `Q` on the subgroup `K_S`. -/
-def residueHom : D.awayLevel →* ∀ j, GL ι (ResidueField ((Q.place j).adicCompletionIntegers E)) :=
-  (residuePi E ι Q.place).comp (Subgroup.inclusion D.awayLevel_le)
+/-- Reduction at the places `w j` on the subgroup `K_S`. -/
+def residueHom : D.awayLevel →* ∀ j, GL ι (ResidueField ((w j).adicCompletionIntegers E)) :=
+  (residuePi E ι w).comp (Subgroup.inclusion D.awayLevel_le)
 
-/-- `residueHom` is reduction at the places of `Q` of the element of `K₀`. -/
+/-- `residueHom` is reduction at the places `w j` of the element of `K₀`. -/
 theorem residueHom_apply (k : D.awayLevel) :
-    D.residueHom Q k = residuePi E ι Q.place (Subgroup.inclusion D.awayLevel_le k) :=
+    D.residueHom w k = residuePi E ι w (Subgroup.inclusion D.awayLevel_le k) :=
   (rfl)
 
-/-- If no place of `Q` is a place of the type, reduction at `Q` is surjective on `K_S`. -/
-theorem residueHom_surjective (hQ : ∀ j, Q.place j ∉ D.places) :
-    Function.Surjective (D.residueHom Q) := fun x ↦ by
-  obtain ⟨g, hg, rfl⟩ := Q.exists_mem_supportedOn_residuePi_eq (ι := ι) x
-  -- `residueHom` is `residuePi` read on `K₀` (`residueHom_apply`), so the last goal is `rfl`
-  refine ⟨⟨g, g.property, supportedOn_mono (fun v hv ↦ ?_) hg⟩, rfl⟩
+variable {w} in
+/-- Reduction at distinct split places `w j`, no two conjugate and none a place of the type, is
+surjective on `K_S`. -/
+theorem residueHom_surjective (hw : Function.Injective w) (hconj : ∀ i j, (w i).conjPlace ≠ w j)
+    (hS : ∀ j, w j ∉ D.places) : Function.Surjective (D.residueHom w) := fun x ↦ by
+  obtain ⟨g, hg, rfl⟩ := exists_mem_supportedOn_residuePi_eq (ι := ι) hw hconj x
+  refine ⟨⟨g, g.property, supportedOn_mono (fun v hv ↦ ?_) hg⟩, D.residueHom_apply w _⟩
   obtain ⟨j, hj⟩ := Set.mem_iUnion.1 hv
   rcases hj with rfl | rfl
-  · exact hQ j
+  · exact hS j
   · rw [Set.mem_compl_iff, ← Set.mem_preimage, D.preimage_conjPlace_places]
-    exact hQ j
+    exact hS j
 
-/-- The **forms of principal level** at the places of `Q`: the forms of the type fixed by the
-elements of `K_S` that reduce to `1` at every place of `Q`. -/
+/-- The **forms of principal level** at the places `w j`: the forms of the type fixed by the
+elements of `K_S` that reduce to `1` at every `w j`. -/
 def formsOfLevel : Submodule R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) :=
-  D.forms ⊓ invariants ((𝒞).comp ((D.residueHom Q).ker.map D.awayLevel.subtype).subtype)
+  D.forms ⊓ invariants ((𝒞).comp ((D.residueHom w).ker.map D.awayLevel.subtype).subtype)
 
 /-- The **forms of base level**: the forms of the type fixed by `K_S`. -/
 def formsOfBaseLevel : Submodule R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) :=
   D.forms ⊓ invariants ((𝒞).comp D.awayLevel.subtype)
 
 /-- A form lies in the forms of principal level when it is a form of the type fixed by the
-elements of `K_S` that reduce to `1` at the places of `Q`. -/
+elements of `K_S` that reduce to `1` at the places `w j`. -/
 theorem mem_formsOfLevel_iff {f : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)} :
-    f ∈ D.formsOfLevel Q ↔ f ∈ D.forms ∧ ∀ k : D.awayLevel, D.residueHom Q k = 1 → 𝒞 k f = f := by
+    f ∈ D.formsOfLevel w ↔ f ∈ D.forms ∧ ∀ k : D.awayLevel, D.residueHom w k = 1 → 𝒞 k f = f := by
   simp only [formsOfLevel, Submodule.mem_inf, mem_invariants, MonoidHom.comp_apply,
     Subgroup.coe_subtype]
   exact and_congr_right fun _ ↦ ⟨fun h k hk ↦ h ⟨k, k, hk, rfl⟩,
@@ -279,70 +235,62 @@ theorem mem_formsOfBaseLevel_iff {f : coindV V.finiteRationalEmbedding (V.coeffi
     Subgroup.coe_subtype]
 
 /-- The forms of base level are forms of principal level. -/
-theorem formsOfBaseLevel_le_formsOfLevel : D.formsOfBaseLevel ≤ D.formsOfLevel Q := fun _ hf ↦
-  (D.mem_formsOfLevel_iff Q).2 ⟨(D.mem_formsOfBaseLevel_iff.1 hf).1,
+theorem formsOfBaseLevel_le_formsOfLevel : D.formsOfBaseLevel ≤ D.formsOfLevel w := fun _ hf ↦
+  (D.mem_formsOfLevel_iff w).2 ⟨(D.mem_formsOfBaseLevel_iff.1 hf).1,
     fun k _ ↦ (D.mem_formsOfBaseLevel_iff.1 hf).2 k⟩
 
-/-- The **action of `∏_j GL_n(k_{w j})`** on the forms of principal level at the places of `Q`:
-an element acts by right translation by any of its lifts to `K_S`. -/
-noncomputable def residueRep (hQ : ∀ j, Q.place j ∉ D.places) :
-    Representation R (∀ j, GL ι (ResidueField ((Q.place j).adicCompletionIntegers E)))
-      (D.formsOfLevel Q) :=
-  (𝒞).quotientToInvariantsInf (D.residueHom Q) (D.residueHom_surjective Q hQ) D.forms
-    D.apply_mem_forms
+/-- The **action of `∏_j GL_n(k_{w j})`** on the forms of principal level at the places `w j`,
+when reduction maps `K_S` onto it: an element acts by right translation by any of its lifts to
+`K_S`. -/
+noncomputable def residueRep (hsurj : Function.Surjective (D.residueHom w)) :
+    Representation R (∀ j, GL ι (ResidueField ((w j).adicCompletionIntegers E)))
+      (D.formsOfLevel w) :=
+  (𝒞).quotientToInvariantsInf (D.residueHom w) hsurj D.forms D.apply_mem_forms
 
-variable {Q} (hQ : ∀ j, Q.place j ∉ D.places)
+variable {w}
 
 /-- The reduction of `k ∈ K_S` acts as right translation by `k`. -/
 @[simp]
-theorem coe_residueRep_residueHom_apply (k : D.awayLevel) (y : D.formsOfLevel Q) :
-    (D.residueRep Q hQ (D.residueHom Q k) y : coindV _ _) = 𝒞 k y :=
+theorem coe_residueRep_residueHom_apply (hsurj : Function.Surjective (D.residueHom w))
+    (k : D.awayLevel) (y : D.formsOfLevel w) :
+    (D.residueRep w hsurj (D.residueHom w k) y : coindV _ _) = 𝒞 k y :=
   (𝒞).quotientToInvariantsInf_apply_apply _ _ _ _ k y
 
 /-- **The fixed forms of the residue action are the forms of base level.** -/
-theorem mem_formsOfBaseLevel_iff_forall_residueRep_eq (y : D.formsOfLevel Q) :
+theorem mem_formsOfBaseLevel_iff_forall_residueRep_eq
+    (hsurj : Function.Surjective (D.residueHom w)) (y : D.formsOfLevel w) :
     (y : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) ∈ D.formsOfBaseLevel ↔
-      ∀ x, D.residueRep Q hQ x y = y :=
+      ∀ x, D.residueRep w hsurj x y = y :=
   (𝒞).mem_inf_invariants_iff_forall_quotientToInvariantsInf_eq _ _ _ _ y
 
-/-- The residue action keeps every lattice of coinduced functions that `K_S` keeps. -/
-theorem residueRep_apply_mem {R' : Type*} [CommSemiring R'] [Module R' (coindV
-    V.finiteRationalEmbedding (V.coefficientRep ρ))]
-    {Λ : Submodule R' (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))}
-    (hΛ : ∀ k : D.awayLevel, ∀ f ∈ Λ, 𝒞 k f ∈ Λ) (x) {y : D.formsOfLevel Q}
-    (hy : (y : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) ∈ Λ) :
-    (D.residueRep Q hQ x y : coindV _ _) ∈ Λ := by
-  obtain ⟨k, rfl⟩ := D.residueHom_surjective Q hQ x
-  rw [coe_residueRep_residueHom_apply]
-  exact hΛ k _ hy
-
-include hQ in
-/-- An integral element supported on the places of the type reduces to `1` at the places of
-`Q`. -/
-theorem residuePi_eq_one {k : finiteAdelicUnitaryGroup E ι}
+/-- An integral element supported on the places of the type reduces to `1` at places `w j` that
+are not places of the type. -/
+theorem residuePi_eq_one (hS : ∀ j, w j ∉ D.places) {k : finiteAdelicUnitaryGroup E ι}
     (hk : k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι D.places) :
-    residuePi E ι Q.place ⟨k, hk.1⟩ = 1 := by
-  have h := inf_supportedOn_compl_le_residueLevel (H := ⊥) (w := Q.place)
-    ⟨hk.1, supportedOn_mono (show D.places ⊆ (Set.range Q.place)ᶜ by
+    residuePi E ι w ⟨k, hk.1⟩ = 1 := by
+  have h := inf_supportedOn_compl_le_residueLevel (H := ⊥) (w := w)
+    ⟨hk.1, supportedOn_mono (show D.places ⊆ (Set.range w)ᶜ by
       rintro v hv ⟨j, rfl⟩
-      exact hQ j hv) hk.2⟩
+      exact hS j hv) hk.2⟩
   exact Subgroup.mem_bot.1 (coe_mem_residueLevel_iff.1 h)
 
-/-- **Higman operator at Taylor–Wiles places.** Let no place of `Q` be a place of the type, and
-let `ψ` be an injective homomorphism from a finite group `Δ` into `∏_j GL_n(k_{w j})`. Some
-operator `Ψ` on the forms of principal level at `Q` has `∑_{d ∈ Δ} ψ(d⁻¹) Ψ ψ(d) = c` for the
-residue action. It multiplies a form pointwise by a function `u : G_f → ℕ`. -/
-theorem exists_higman_operator [Finite J] {Δ : Type*} [Group Δ] [Fintype Δ]
-    {ψ : Δ →* ∀ j, GL ι (ResidueField ((Q.place j).adicCompletionIntegers E))}
+/-- **Higman operator at finitely many places.** Let no place `w j` be a place of the type, let
+reduction map `K_S` onto `∏_j GL_n(k_{w j})`, and let `ψ` be an injective homomorphism from a
+finite group `Δ` into it. Some operator `Ψ` on the forms of principal level at the `w j` has
+`∑_{d ∈ Δ} ψ(d⁻¹) Ψ ψ(d) = c` for the residue action. It multiplies a form pointwise by a
+function `u : G_f → ℕ`. -/
+theorem exists_higman_operator [Finite J] (hS : ∀ j, w j ∉ D.places)
+    (hsurj : Function.Surjective (D.residueHom w)) {Δ : Type*} [Group Δ] [Fintype Δ]
+    {ψ : Δ →* ∀ j, GL ι (ResidueField ((w j).adicCompletionIntegers E))}
     (hψ : Function.Injective ψ) :
-    ∃ (u : finiteAdelicUnitaryGroup E ι → ℕ) (Ψ : Module.End R (D.formsOfLevel Q)),
+    ∃ (u : finiteAdelicUnitaryGroup E ι → ℕ) (Ψ : Module.End R (D.formsOfLevel w)),
       (∀ y g, (Ψ y : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)).val g =
         u g • (y : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)).val g) ∧
-      ∑ d : Δ, D.residueRep Q hQ (ψ d⁻¹) * Ψ * D.residueRep Q hQ (ψ d) = c := by
+      ∑ d : Δ, D.residueRep w hsurj (ψ d⁻¹) * Ψ * D.residueRep w hsurj (ψ d) = c := by
   -- the stabilisers of `K₀` on `G_f ⧸ Γ_f` have orders dividing `c`
   have h_dvd (q : finiteAdelicUnitaryGroup E ι ⧸ V.finiteRationalEmbedding.range) :
       Nat.card (((MulAction.stabilizer (integralAdelicUnitaryGroup E ι) q).map
-        (residuePi E ι Q.place)).comap ψ) ∣ c := by
+        (residuePi E ι w)).comap ψ) ∣ c := by
     induction q using QuotientGroup.induction_on with
     | H g =>
       have h := D.natCard_mackeySubgroup_dvd g⁻¹
@@ -352,32 +300,32 @@ theorem exists_higman_operator [Finite J] {Δ : Type*} [Group Δ] [Fintype Δ]
     MonoidHom.exists_higman_operator_coind _ (V.coefficientRep ρ) _ h_dvd
   -- `Ψ₀` commutes with the kernel of reduction, an open subgroup, so it keeps smoothness
   have hamf := V.algebraicModularForms_le_comap_of_commute ρ
-    ⟨residueLevel E ι Q.place ⊥, (isUnitaryLevel_residueLevel (Set.finite_range _)).isOpen⟩
+    ⟨residueLevel E ι w ⊥, (isUnitaryLevel_residueLevel (Set.finite_range _)).isOpen⟩
     fun u hu ↦ by
       obtain ⟨hu₀, hu₁⟩ := mem_residueLevel_iff.1 hu
       exact hcomm ⟨u, hu₀⟩ (MonoidHom.mem_ker.2 (Subgroup.mem_bot.1 hu₁))
   -- and it commutes with the kernel of reduction, so it keeps the forms of principal level
-  have hmaps (y) (hy : y ∈ D.formsOfLevel Q) : Ψ₀ y ∈ D.formsOfLevel Q := by
+  have hmaps (y) (hy : y ∈ D.formsOfLevel w) : Ψ₀ y ∈ D.formsOfLevel w := by
     rw [mem_formsOfLevel_iff] at hy ⊢
-    refine ⟨D.forms_le_comap Ψ₀ hamf (fun k hk ↦ hcomm ⟨k, hk.1⟩ (D.residuePi_eq_one hQ hk)) hy.1,
+    refine ⟨D.forms_le_comap Ψ₀ hamf (fun k hk ↦ hcomm ⟨k, hk.1⟩ (D.residuePi_eq_one hS hk)) hy.1,
       fun k hk ↦ ?_⟩
     have h := LinearMap.congr_fun (hcomm (Subgroup.inclusion D.awayLevel_le k)
-      (MonoidHom.mem_ker.2 ((D.residueHom_apply Q k).symm.trans hk))).eq y
+      (MonoidHom.mem_ker.2 ((D.residueHom_apply w k).symm.trans hk))).eq y
     rw [Subgroup.coe_inclusion, mul_apply_eq_comp, mul_apply_eq_comp, hy.2 k hk] at h
     exact h
-  let Ψ : Module.End R (D.formsOfLevel Q) := Ψ₀.restrict hmaps
+  let Ψ : Module.End R (D.formsOfLevel w) := Ψ₀.restrict hmaps
   refine ⟨u, Ψ, fun y g ↦ hΨ₀ y g, ?_⟩
   -- lift each `ψ d` to `K_S` and compare with the identity of `Ψ₀`
-  choose lift hlift using fun d ↦ D.residueHom_surjective Q hQ (ψ d)
+  choose lift hlift using fun d ↦ hsurj (ψ d)
   have h := hsum (fun d ↦ Subgroup.inclusion D.awayLevel_le (lift d))
-    fun d ↦ (D.residueHom_apply Q _).symm.trans (hlift d)
+    fun d ↦ (D.residueHom_apply w _).symm.trans (hlift d)
   refine LinearMap.ext fun y ↦ Subtype.ext ?_
   have hy := LinearMap.congr_fun h (y : coindV _ _)
   rw [LinearMap.sum_apply, natCast_apply_eq_smul] at hy
   rw [LinearMap.sum_apply, Submodule.coe_sum, natCast_apply_eq_smul, Submodule.coe_smul_of_tower,
     ← hy]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rw [show ψ d⁻¹ = D.residueHom Q (lift d)⁻¹ by rw [map_inv, map_inv, hlift], ← hlift d]
+  rw [show ψ d⁻¹ = D.residueHom w (lift d)⁻¹ by rw [map_inv, map_inv, hlift], ← hlift d]
   simp only [mul_apply_eq_comp, coe_residueRep_residueHom_apply, Ψ, LinearMap.restrict_apply,
     Subgroup.coe_inclusion, Subgroup.coe_inv]
 
