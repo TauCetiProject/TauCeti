@@ -188,17 +188,15 @@ theorem mem_flowBowenEntourage_iff_dynamicalDistance_le (hε : 0 ≤ ε) :
 
 /-! ### Comparison with the time-`t` map -/
 
-/-- The iterates of the time-`t` map are the time-`k * t` maps. -/
-private theorem iterate_apply (t : ℝ) (k : ℕ) (x : X) : (g t)^[k] x = g (k * t) x := by
-  rw [← nsmul_eq_mul, g.map_nsmul]
-
 /-- The dynamical distance of the time-`t` map over `n` steps is at most that of the flow over the
 horizon `n * t`. -/
 theorem dynamicalDistance_map_le (ht : 0 ≤ t) (n : ℕ) (x y : X) :
     TauCeti.dynamicalDistance (g t) n x y ≤ g.dynamicalDistance (n * t) x y := by
-  refine (TauCeti.dynamicalDistance_le_iff (g.dynamicalDistance_nonneg _ x y)).2 fun k hk ↦ ?_
-  rw [g.iterate_apply, g.iterate_apply]
-  exact g.dist_apply_le_dynamicalDistance ⟨by positivity, by gcongr⟩ x y
+  have hd := g.dynamicalDistance_nonneg (n * t) x y
+  rw [TauCeti.dynamicalDistance_le_iff hd]
+  simpa only [Dynamics.mem_dynEntourage, mem_ofPred_eq] using
+    g.flowBowenEntourage_subset_dynEntourage _ ht n
+      ((g.mem_flowBowenEntourage_iff_dynamicalDistance_le hd).2 le_rfl)
 
 /-- If `δ`-close points stay less than `ε` apart during the time `[0, t]`, then two points less than
 `δ` apart for the dynamical distance of the time-`t` map over `n ≥ 1` steps are less than `ε` apart
@@ -207,23 +205,10 @@ is then `0` for all points. -/
 theorem dynamicalDistance_natCast_mul_lt {δ : ℝ} {n : ℕ} (hn : 0 < n) (hδ : 0 < δ) (hε : 0 < ε)
     (h : ∀ y z, dist y z < δ → ∀ s ∈ Icc 0 t, dist (g s y) (g s z) < ε)
     (hxy : TauCeti.dynamicalDistance (g t) n x y < δ) :
-    g.dynamicalDistance (n * t) x y < ε := by
-  refine (g.dynamicalDistance_lt_iff hε).2 fun s hs ↦ ?_
-  -- some `k < n` has `k * t ≤ s ≤ k * t + t`
-  obtain ⟨k, hk, hks, hsk⟩ : ∃ k < n, k * t ≤ s ∧ s ≤ k * t + t := by
-    by_contra! hcon
-    have key (k : ℕ) (hk : k ≤ n) (hk₀ : 0 < k) : k * t < s := by
-      induction k, hk₀ using Nat.le_induction with
-      | base => simpa using hcon 0 hn (by simpa using hs.1)
-      | succ k _ ih =>
-        have := hcon k (by lia) (ih (by lia)).le
-        push_cast
-        linarith
-    exact (key n le_rfl hn).not_ge hs.2
-  have hdist := (TauCeti.dynamicalDistance_lt_iff hδ).1 hxy k hk
-  rw [g.iterate_apply, g.iterate_apply] at hdist
-  have := h _ _ hdist (s - k * t) ⟨by linarith, by linarith⟩
-  rwa [← g.map_add, ← g.map_add, sub_add_cancel] at this
+    g.dynamicalDistance (n * t) x y < ε :=
+  (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt hε).1 <|
+    g.dynEntourage_subset_flowBowenEntourage (V := {p | dist p.1 p.2 < δ}) h hn <|
+      Dynamics.mem_dynEntourage.2 <| (TauCeti.dynamicalDistance_lt_iff hδ).1 hxy
 
 /-- On a compact space, points close for the dynamical distance of the time-`t` map over `n ≥ 1`
 steps are close for that of the flow over the horizon `n * t`, uniformly in `n`. -/
@@ -287,20 +272,18 @@ theorem apply_mem_twoSidedBowenBall_iff (s : ℝ) :
   simp only [mem_twoSidedBowenBall_iff, ← g.map_add]
   exact ⟨fun h t ↦ by simpa using h (t - s), fun h t ↦ h (t + s)⟩
 
-/-- Reversing time does not change two-sided Bowen balls. -/
-@[simp]
-theorem twoSidedBowenBall_reverse (x : X) (ε : ℝ) :
-    g.reverse.twoSidedBowenBall x ε = g.twoSidedBowenBall x ε := by
-  ext y
-  simp only [mem_twoSidedBowenBall_iff, reverse_apply]
-  exact ⟨fun h t ↦ by simpa using h (-t), fun h t ↦ h (-t)⟩
-
 /-- Changing time by a nonzero factor does not change two-sided Bowen balls. -/
 theorem twoSidedBowenBall_timeChange {a : ℝ} (ha : a ≠ 0) (x : X) (ε : ℝ) :
     (g.timeChange a).twoSidedBowenBall x ε = g.twoSidedBowenBall x ε := by
   ext y
   simp only [mem_twoSidedBowenBall_iff, timeChange_apply]
   exact ⟨fun h t ↦ by simpa [mul_div_cancel₀ _ ha] using h (t / a), fun h t ↦ h (a * t)⟩
+
+/-- Reversing time does not change two-sided Bowen balls. -/
+@[simp]
+theorem twoSidedBowenBall_reverse (x : X) (ε : ℝ) :
+    g.reverse.twoSidedBowenBall x ε = g.twoSidedBowenBall x ε := by
+  rw [g.reverse_eq_timeChange_neg_one, g.twoSidedBowenBall_timeChange (by simp)]
 
 /-- The two-sided Bowen balls of a flow by isometries are the closed balls. -/
 theorem twoSidedBowenBall_of_isometry (hg : ∀ s, Isometry (g s)) (x : X) (ε : ℝ) :

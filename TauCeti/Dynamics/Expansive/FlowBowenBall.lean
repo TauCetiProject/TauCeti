@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Expansive.Flow
 public import TauCeti.Dynamics.Flow.DynamicalDistance
 public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
-import TauCeti.Dynamics.TopologicalEntropy.Basic
+import TauCeti.Dynamics.Entropy.FlowOrbitSegment
 import Mathlib.Dynamics.TopologicalEntropy.Subset
 
 /-!
@@ -17,7 +17,8 @@ import Mathlib.Dynamics.TopologicalEntropy.Subset
 For a Bowen–Walters expansive flow `g`, the points whose orbit stays close to that of `x` at all
 real times lie on a short orbit segment through `x`
 (`TauCeti.IsExpansiveFlow.exists_twoSidedBowenBall_subset`). On a compact space every time-`t` map
-has topological entropy `0` on such a segment, hence on the two-sided Bowen balls of small radius.
+has topological entropy `0` on such a segment (`Flow.coverEntropy_image_eq_zero`), hence on the
+two-sided Bowen balls of small radius.
 
 The file also contains the stability of expansiveness under time reversal and constant time
 changes, and the theorem that the fixed points of an expansive flow are isolated points of the
@@ -83,10 +84,7 @@ theorem isExpansiveFlow_timeChange_iff {a : ℝ} (ha : a ≠ 0) :
 
 /-- A flow is expansive iff its time reversal is. -/
 theorem isExpansiveFlow_reverse_iff : IsExpansiveFlow g.reverse ↔ IsExpansiveFlow g := by
-  have : g.reverse = g.timeChange (-1) := by
-    ext t x
-    simp
-  rw [this, isExpansiveFlow_timeChange_iff (by simp)]
+  rw [g.reverse_eq_timeChange_neg_one, isExpansiveFlow_timeChange_iff (by simp)]
 
 /-- A flow by isometries is not expansive if points off the orbit of `x` accumulate at `x`. For
 instance a linear flow on the torus of dimension at least two is not expansive. -/
@@ -98,30 +96,6 @@ theorem not_isExpansiveFlow_of_isometry (hg : ∀ s, Isometry (g s)) {x : X}
   refine hy (image_subset_range _ _ (hsub x ?_))
   rwa [g.twoSidedBowenBall_of_isometry hg]
 
-/-- On a compact space the time-`t` maps have topological entropy `0` on every orbit segment
-`g^[a, b] x` with `a ≤ b`. -/
-theorem coverEntropy_flow_image_Icc_eq_zero [CompactSpace X] (g : Flow ℝ X) (t : ℝ) (x : X)
-    {a b : ℝ} (hab : a ≤ b) : coverEntropy (g t) ((fun u ↦ g u x) '' Icc a b) = 0 := by
-  classical
-  refine le_antisymm (iSup₂_le fun U hU ↦ ?_)
-    (coverEntropy_nonneg _ ((nonempty_Icc.2 hab).image _))
-  -- the flow moves all points by little in a short time
-  have hcont : UniformContinuousOn (fun p : ℝ × X ↦ g p.1 p.2) (Icc a b ×ˢ univ) :=
-    (isCompact_Icc.prod isCompact_univ).uniformContinuousOn_of_continuous g.cont'.continuousOn
-  obtain ⟨ε, hε, hεU⟩ := Metric.mem_uniformity_dist.1 hU
-  obtain ⟨δ, hδ, hδε⟩ := Metric.uniformContinuousOn_iff.1 hcont ε hε
-  obtain ⟨J, hJ, hJfin, hcov⟩ := (isCompact_Icc (a := a) (b := b)).finite_cover_balls hδ
-  refine coverEntropyEntourage_nonpos_of_coverMincard_le (b := (hJfin.toFinset.image
-    fun u ↦ g u x).card) fun n ↦ IsDynCoverOf.coverMincard_le_card ?_
-  rintro _ ⟨u, hu, rfl⟩
-  obtain ⟨v, hv, huv⟩ := mem_iUnion₂.1 (hcov hu)
-  refine ⟨g v x, by simpa using ⟨v, hv, rfl⟩, mem_dynEntourage.2 fun k _ ↦ hεU ?_⟩
-  have key (w : ℝ) : (g t)^[k] (g w x) = g w (g (k * t) x) := by
-    rw [← g.map_nsmul, nsmul_eq_mul, ← g.map_add, ← g.map_add, add_comm]
-  rw [key, key]
-  exact hδε (u, _) ⟨hu, mem_univ _⟩ (v, _) ⟨hJ hv, mem_univ _⟩
-    (by simpa [Prod.dist_eq, hδ] using huv)
-
 /-- **An expansive flow has no entropy on two-sided Bowen balls of small radius.** For an expansive
 flow on a compact space there is `ε > 0` such that every time-`t` map has topological entropy `0`
 on every set `g.twoSidedBowenBall x ε`. -/
@@ -132,7 +106,7 @@ theorem IsExpansiveFlow.exists_coverEntropy_twoSidedBowenBall_eq_zero [CompactSp
   refine ⟨ε, hε, fun t x ↦ le_antisymm ?_
     (coverEntropy_nonneg _ ⟨x, g.mem_twoSidedBowenBall_self hε.le x⟩)⟩
   exact (coverEntropy_monotone _ (hsub x)).trans
-    (coverEntropy_flow_image_Icc_eq_zero g t x (by norm_num)).le
+    (g.coverEntropy_image_eq_zero isCompact_Icc (nonempty_Icc.2 (by norm_num)) x t).le
 
 end Pseudo
 
