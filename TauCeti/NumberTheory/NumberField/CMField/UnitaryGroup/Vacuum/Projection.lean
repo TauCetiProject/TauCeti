@@ -199,6 +199,11 @@ theorem projOn_dataVacuum : W.projOn s S (W.dataVacuum s) = W.dataVacuum s :=
   W.map_projOn_eq_const (.id ℂ _) fun _ hy ↦
     W.finHeisenbergOp_dataVacuum s (projectPlaces_mem_piIntegralAdeles _ hy)
 
+/-- On the zero space the vacuum projections are the identity. -/
+@[simp]
+theorem projOn_of_isEmpty [IsEmpty n] (f : W.spaceOfData s) : W.projOn s S f = f := by
+  rw [ReproducingModel.eq_apply_zero_smul_vacuum f, map_smul, ← dataVacuum_eq, projOn_dataVacuum]
+
 /-- The vacuum projection commutes with the Heisenberg operators of the real vectors. -/
 theorem projOn_dataHeisenbergRep_realVec (y : InfinitePlace E × n → ℂ) (f : W.spaceOfData s) :
     W.projOn s S (W.dataHeisenbergRep s (W.realVec y) f) =
