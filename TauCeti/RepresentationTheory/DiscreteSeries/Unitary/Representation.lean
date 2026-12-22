@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Complex.Order
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 public import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
@@ -58,6 +59,11 @@ to show that a representation vanishes when its coefficients are orthogonal to t
   operators that are skew for `B`.
 * `TauCeti.DiscreteSeries.IsDerivedAction.form_apply_eq`: for a hermitian involution `J`, the
   adjoint of `ρ Z` for `B` is `ρ (J * Zᴴ * J)`.
+* `TauCeti.DiscreteSeries.IsDerivedAction.ker_le_comap`: if `j : X → H` carries `B` to an inner
+  product, the kernel of `j ∘ ι` is stable under `ρ`, so that `ρ` descends to the range of `j ∘ ι`
+  as `LieHom.onRange`.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.exists_innerProductSpace`: `B` is the inner product of an
+  inner product space linearly isomorphic to `X`, on which every `π g` is an isometry.
 * `TauCeti.DiscreteSeries.isCoeffMap_mulVecLin`: the defining representation `g ↦ (v ↦ g *ᵥ v)` is a
   coefficient map for the `𝔤𝔩_n`-module `n → ℂ` with `Y` acting by `v ↦ Y *ᵥ v`.
 * `TauCeti.DiscreteSeries.integrable_smul_apply_of_norm_le`: for a strongly continuous
@@ -73,8 +79,8 @@ to show that a representation vanishes when its coefficients are orthogonal to t
 
 Adapted from `New.IsUnitaryRep`, `New.IsDerivedAction` and `New.GlModule.IsCoeffMap` in
 `src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean`,
-`New.IsDerivedAction.isCoeffMap`, `New.IsUnitaryRep.form_apply_eq_form_inv_apply` and
-`New.IsDerivedAction.form_E_eq_sign_mul` in
+`New.IsDerivedAction.isCoeffMap`, `New.IsUnitaryRep.form_apply_eq_form_inv_apply`,
+`New.IsDerivedAction.form_E_eq_sign_mul` and `New.IsUnitaryRep.exists_innerProductSpace` in
 `src/Lib/DiscreteSeries/Rigidity/HighestVectorsAndFiltration.lean`, and `New.integrable_smul_rep`
 and `New.map_integratedRep` in `src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean`, of the
 community Riemann hypothesis repository
@@ -87,7 +93,8 @@ Lie homomorphism rather than the source's bundled `GlModule`, and `π(f)` is the
 rather than the source's `New.integratedRep` for the Haar measure. The source's
 `New.IsDerivedAction.form_E_eq_sign_mul`, stated for the matrix units and a sign matrix, is
 `TauCeti.DiscreteSeries.IsDerivedAction.form_apply_eq` for every complex matrix and every hermitian
-involution `J`.
+involution `J`. The stability of the kernel of `j ∘ ι` is a step of the proof of
+`New.exists_isUnitaryCasimirGe_generatedModule` in `KernelFixes.lean`.
 -/
 
 public section
@@ -202,7 +209,7 @@ end Basic
 
 section Adjoint
 
-open scoped ComplexOrder
+open scoped ComplexOrder InnerProductSpace
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
   {X M : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [AddCommGroup M] [Module ℂ M]
@@ -263,15 +270,65 @@ theorem IsDerivedAction.form_apply_eq (hJ : Jᴴ = J) (hJJ : J * J = 1) (hπ : I
     (Matrix.mem_unitaryLieAlgebraOf_iff' hJJ).1 Y.property
   have h_adj : J * ((Y₁ : Matrix n n ℂ) + Complex.I • (Y₂ : Matrix n n ℂ))ᴴ * J =
       -(Y₁ : Matrix n n ℂ) + Complex.I • (Y₂ : Matrix n n ℂ) := by
-    rw [conjTranspose_add, conjTranspose_smul, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
-      Matrix.smul_mul, hY, hY, Complex.star_def, Complex.conj_I, smul_neg, neg_smul, neg_neg]
+    simp [Matrix.mul_add, Matrix.add_mul, hY]
   rw [h_adj]
   simp only [map_add, map_smul, map_neg, LinearMap.add_apply, LinearMap.smul_apply,
     LinearMap.neg_apply, map_smulₛₗ, add_apply, smul_apply, hd.form_apply_eq_neg hπ,
     Complex.conj_I, smul_eq_mul]
   ring
 
+/-- Let `ρ` be the derivative along `ι` of a unitary representation `π` of `U(J)` with invariant
+form `B`, for a hermitian involution `J`, and let `j : X → H` carry `B` to the inner product of
+`H`. Then the kernel of `j ∘ ι` is stable under every `ρ Y`, since `ρ Y` has the adjoint
+`ρ (J * Yᴴ * J)` for `B`. -/
+theorem IsDerivedAction.ker_le_comap {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    (hJ : Jᴴ = J) (hJJ : J * J = 1) (hπ : IsUnitaryRep A π B)
+    (hd : IsDerivedAction π ι ρ) (j : X →ₗ[ℂ] H) (hj : ∀ x y : X, ⟪j x, j y⟫_ℂ = B x y)
+    (Y : Matrix n n ℂ) : LinearMap.ker (j ∘ₗ ι) ≤ (LinearMap.ker (j ∘ₗ ι)).comap (ρ Y) := by
+  intro w hw
+  rw [LinearMap.mem_ker, LinearMap.comp_apply] at hw
+  rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.comp_apply, ← inner_self_eq_zero (𝕜 := ℂ),
+    hj, hd.form_apply_eq hJ hJJ hπ, ← hj, hw, inner_zero_left]
+
 end Adjoint
+
+section InnerProductSpace
+
+universe u
+
+open scoped InnerProductSpace
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+  {X : Type u} [NormedAddCommGroup X] [NormedSpace ℂ X]
+  {A : ℕ} {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ}
+
+/-- The invariant form `B` of a unitary representation `π` is the inner product of an inner product
+space `H`, in the universe of `X` and linearly isomorphic to `X` by `j`, and every `π g` is an
+isometry for its norm: `⟪j x, j y⟫ = B x y` and `‖j (π g x)‖ = ‖j x‖`. The space `H` need not be
+complete, and `j` need not be continuous. -/
+theorem IsUnitaryRep.exists_innerProductSpace (hπ : IsUnitaryRep A π B) :
+    ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℂ H) (j : X ≃ₗ[ℂ] H),
+      (∀ x y : X, ⟪j x, j y⟫_ℂ = B x y) ∧
+        ∀ (g : Matrix.unitaryGroupOf J) (x : X), ‖j (π g x)‖ = ‖j x‖ := by
+  -- take `X` itself, with the inner product `B`, and `j = 1`
+  let core : InnerProductSpace.Core ℂ X :=
+    { inner x y := B x y
+      conj_inner_symm x y := hπ.conj_symm y x
+      re_inner_nonneg x := by
+        rcases eq_or_ne x 0 with rfl | hx
+        · simp
+        · exact (hπ.pos x hx).le
+      add_left x y z := by simp
+      smul_left x y r := by simp
+      definite x hx := by_contra fun h ↦ by simpa [hx] using hπ.pos x h }
+  -- The space `X` with the instances built from `core` and `j = 1`: by the construction of
+  -- `InnerProductSpace.ofCore`, `⟪x, y⟫ = B x y` and `‖x‖ = √(re (B x x))` hold by `rfl`.
+  refine ⟨X, InnerProductSpace.Core.toNormedAddCommGroup (cd := core), .ofCore _, 1,
+    fun x y ↦ rfl, fun g x ↦ ?_⟩
+  -- so the isometry is the invariance of `B`
+  exact congrArg Real.sqrt (congrArg Complex.re (hπ.invariant g x x))
+
+end InnerProductSpace
 
 section DefiningRep
 

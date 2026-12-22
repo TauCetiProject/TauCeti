@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
-public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation
+public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.SignatureAdjoint
 import TauCeti.RepresentationTheory.DiscreteSeries.CircleMean
 import TauCeti.RepresentationTheory.DiscreteSeries.HighestVectorExtension
 
@@ -31,8 +31,6 @@ minors `m_ν` on `K_ε`.
 
 ## Main results
 
-* `TauCeti.DiscreteSeries.IsDerivedAction.form_map_single_eq_mul`: the adjoint of `ρ (E a b)` for
-  `B` is `ε a ε b • ρ (E b a)`.
 * `TauCeti.IsKHighest.form_map_single_eq_mul_form`: if `ε a = ε b` and `l b < l a`, then
   `B (ι (E b a v)) (ι (E b a v)) = (ν a - ν b) * B (ι v) (ι v)`.
 * `TauCeti.IsKHighest.weight_le_of_isDerivedAction`: if `ι v ≠ 0`, then `ν b ≤ ν a` in the order
@@ -46,9 +44,7 @@ minors `m_ν` on `K_ε`.
 
 ## Provenance
 
-Adapted from `New.IsDerivedAction.form_E_eq_sign_mul` in
-`src/Lib/DiscreteSeries/Rigidity/HighestVectorsAndFiltration.lean`, and from
-`New.HCParam.IsKHighest.isKDominant_of_isUnitaryRep` and
+Adapted from `New.HCParam.IsKHighest.isKDominant_of_isUnitaryRep` and
 `New.HCParam.IsKHighest.integral_conj_weightMinors_mul` in
 `src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean`, of the community Riemann hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
@@ -70,29 +66,6 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
   {X M : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [AddCommGroup M] [Module ℂ M]
   {A : ℕ} {π : TauCeti.Fock.unitaryGroup ε →* X →L[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ}
   {ι : M →ₗ[ℂ] X} {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M}
-
-namespace TauCeti.DiscreteSeries
-
-/-- The adjoint of a matrix unit for the invariant form: if `ρ` is the derivative of `π` along `ι`,
-then `B (ι (ρ (E a b) v)) (ι w) = ε a ε b * B (ι v) (ι (ρ (E b a) w))`. -/
-theorem IsDerivedAction.form_map_single_eq_mul (hπ : IsUnitaryRep A π B)
-    (hd : IsDerivedAction π ι ρ) (a b : n) (v w : M) :
-    B (ι (ρ (single a b 1) v)) (ι w) =
-      (((ε a * ε b : ℤˣ) : ℤ) : ℂ) * B (ι v) (ι (ρ (single b a 1) w)) := by
-  have h_adj : Fock.signMatrix ε * (single a b (1 : ℂ))ᴴ * Fock.signMatrix ε =
-      (((ε a * ε b : ℤˣ) : ℤ) : ℂ) • single b a 1 := by
-    ext i j
-    simp only [Fock.signMatrix_eq_diagonal, conjTranspose_single, star_one, diagonal_mul,
-      mul_diagonal, single_apply, Matrix.smul_apply, smul_eq_mul]
-    split_ifs with h
-    · obtain ⟨rfl, rfl⟩ := h
-      push_cast
-      ring
-    · simp
-  rw [hd.form_apply_eq Fock.conjTranspose_signMatrix Fock.signMatrix_mul_signMatrix hπ, h_adj,
-    map_smul, LinearMap.smul_apply, map_smul, map_smul, smul_eq_mul]
-
-end TauCeti.DiscreteSeries
 
 namespace TauCeti.IsKHighest
 
@@ -117,8 +90,8 @@ theorem form_map_single_eq_mul_form (hπ : IsUnitaryRep A π B) (hd : IsDerivedA
       sub_zero] at h
     rw [sub_smul]
     exact h.symm
-  rw [hd.form_map_single_eq_mul hπ, hab, Int.units_mul_self, Units.val_one, Int.cast_one, one_mul,
-    h_comm, map_smul, map_smul, smul_eq_mul]
+  rw [hd.form_map_single_eq_mul hπ, hab, h_comm]
+  simp
 
 /-- The weight of a `K`-highest vector with nonzero image is dominant: if `v` is `K`-highest of
 weight `ν` for the order of `l` and `ι v ≠ 0`, then `ν b ≤ ν a` in the order of `ℂ` whenever
@@ -162,6 +135,8 @@ theorem integral_coeff_mul_conj_principalMinorProd {l ν : n → ℤ} (hl : Func
     (ρ := fun _ ↦ ρ) (x := fun _ ↦ v) (c := fun _ g ↦ (φ ∘L π g).toLinearMap ∘ₗ ι)
     (neg_injective.comp hl) (fun _ ↦ by simpa using hv) (fun _ ↦ hd.isCoeffMap φ)
     (fun _ y ↦ φ.continuous.comp (hcont (ι y))) (ContinuousMultilinearMap.mkPiAlgebra ℂ Unit ℂ)
+  -- `simpa` evaluates `mkPiAlgebra ℂ Unit ℂ` at the single coordinate, uses `π 1 = 1`, and unfolds
+  -- the composites `φ ∘L π g` and `toLinearMap ∘ₗ ι`.
   simpa using hF.integral_mul_conj_principalMinorProd (neg_injective.comp hl) hν
 
 end TauCeti.IsKHighest
