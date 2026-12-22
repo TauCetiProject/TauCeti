@@ -11,6 +11,7 @@ public import TauCeti.Analysis.AbsoluteValue.ResidueField
 public import TauCeti.FieldTheory.Place.Basic
 
 import Mathlib.Analysis.Normed.Field.Ultra
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.AbsoluteValue.FiniteOrder
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -66,6 +67,10 @@ and `𝔽_p(t)`.
   one member has finite residue field (`AbsoluteValue.HasFiniteResidueField`), and
   `TauCeti.IsProductFormulaFamily.constants_eq_algebraicClosure`: it is then the algebraic closure
   in `K` of any finite subfield.
+* `TauCeti.IsProductFormulaFamily.mem_constants_iff_isIntegral`: a finite field of constants is the
+  integral closure of `ℤ` in `K`, that is, the relative algebraic closure of the prime field in
+  `K`; it is also the integral closure of every finite ring
+  (`TauCeti.IsProductFormulaFamily.mem_constants_iff_isIntegral_of_finite`).
 * `TauCeti.IsProductFormulaFamily.exists_not_isNonarchimedean`: in characteristic zero, a family
   with a member of finite residue field has an archimedean member.
 * `TauCeti.IsProductFormulaFamily.finite_setOf_not_isNonarchimedean`: a product formula family has
@@ -301,6 +306,27 @@ theorem constants_eq_algebraicClosure (F : Type*) [Field F] [Finite F] [Algebra 
   · have hfin : IsOfFinOrder (⟨x, hx⟩ : h.constants hv) :=
       (isUnit_iff_ne_zero.2 fun h0 ↦ hx0 (congrArg Subtype.val h0)).isOfFinOrder
     exact ((h.constants hv).subtype.toMonoidHom.isOfFinOrder hfin).isAlgebraic F
+
+/-- An element integral over `ℤ` lies in the field of constants. -/
+theorem mem_constants_of_isIntegral {x : K} (hx : IsIntegral ℤ x) : x ∈ h.constants hv :=
+  (h.mem_constants_iff hv).2 fun i ↦ AbsoluteValue.apply_le_one_of_isIntegral_int (hv i) hx
+
+/-- **A finite field of constants is the integral closure of `ℤ`**: in characteristic `p` it is
+the relative algebraic closure of the prime field in `K`. The field of constants is finite as soon
+as one member has finite residue field (`TauCeti.IsProductFormulaFamily.finite_constants`). -/
+theorem mem_constants_iff_isIntegral [Finite (h.constants hv)] {x : K} :
+    x ∈ h.constants hv ↔ IsIntegral ℤ x :=
+  ⟨fun hx ↦ (Algebra.IsIntegral.isIntegral (R := ℤ) (⟨x, hx⟩ : h.constants hv)).algebraMap,
+    h.mem_constants_of_isIntegral hv⟩
+
+/-- **A finite field of constants is the integral closure of every finite ring**, for instance of
+the prime field `ZMod p` or of the field of constants itself. The field of constants is finite as
+soon as one member has finite residue field
+(`TauCeti.IsProductFormulaFamily.finite_constants`). -/
+theorem mem_constants_iff_isIntegral_of_finite (R : Type*) [CommRing R] [Finite R] [Algebra R K]
+    [Finite (h.constants hv)] {x : K} : x ∈ h.constants hv ↔ IsIntegral R x := by
+  rw [h.mem_constants_iff_isIntegral hv]
+  exact ⟨IsIntegral.tower_top, isIntegral_trans x⟩
 
 /-- In characteristic zero, a product formula family with a member of finite residue field has
 an archimedean member. Otherwise every member is at most `1` at the natural numbers, which would
