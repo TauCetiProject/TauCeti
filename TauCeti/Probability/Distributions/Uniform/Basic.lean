@@ -423,11 +423,12 @@ theorem mgf_id_uniformMeasure_pos {a b : ℝ} (hab : a < b) (t : ℝ) :
   exact mgf_pos integrable_exp_mul_id_uniformMeasure
 
 /-- The cumulant generating function of the uniform law at `0` is `0`. No hypothesis on the
-endpoints is needed: for `b ≤ a` the law is the zero measure, whose cgf vanishes. -/
+endpoints is needed: the law is a conditional measure, so it is zero or a probability measure. -/
+@[simp]
 theorem cgf_id_uniformMeasure_zero {a b : ℝ} : cgf id (uniformMeasure a b) 0 = 0 := by
-  rcases lt_or_ge a b with hab | hba
-  · rw [cgf, mgf_id_uniformMeasure_zero hab, Real.log_one]
-  · rw [uniformMeasure_eq_zero_of_le hba, cgf_zero_measure, Pi.zero_apply]
+  have : IsZeroOrProbabilityMeasure (uniformMeasure a b) :=
+    inferInstanceAs (IsZeroOrProbabilityMeasure (cond volume (Set.Ioc a b)))
+  exact cgf_zero
 
 /-- **The cumulant generating function of the uniform law**, including at zero and for equal
 endpoints. -/
@@ -438,7 +439,7 @@ theorem cgf_id_uniformMeasure {a b t : ℝ} (hab : a ≤ b) :
   rcases hab.eq_or_lt with rfl | hab
   · simp [mgf]
   rcases eq_or_ne t 0 with rfl | ht
-  · rw [← cgf, cgf_id_uniformMeasure_zero]
+  · rw [mgf_id_uniformMeasure_zero hab]
     simp
   · rw [mgf_id_uniformMeasure hab.le ht]
 
@@ -461,7 +462,7 @@ theorem charFun_uniformMeasure {a b t : ℝ} (hab : a ≤ b) (ht : t ≠ 0) :
       = (Complex.exp (Complex.I * b * t) - Complex.exp (Complex.I * a * t))
           / (Complex.I * ((b - a : ℝ)) * t) := by
   rcases hab.eq_or_lt with rfl | hab
-  · simp [charFun]
+  · simp
   have hba : (0 : ℝ) < b - a := sub_pos.mpr hab
   have hc : (Complex.I * t) ≠ 0 := by
     simp [Complex.I_ne_zero, Complex.ofReal_ne_zero.mpr ht]
