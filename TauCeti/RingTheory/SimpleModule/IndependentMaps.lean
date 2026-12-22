@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
 
 import TauCeti.LinearAlgebra.Finsupp.Supported
