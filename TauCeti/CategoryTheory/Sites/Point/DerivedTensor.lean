@@ -59,7 +59,7 @@ instance preservesFiniteLimits_tensorLeft_sheafFiber_freeCover_obj
   (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).mp (Φ.flat_sheafFiber_obj _)
 
 variable [HasDerivedCategory.{w₁} (Sheaf J (ModuleCat.{w} Λ))]
-  [HasDerivedCategory.{w₂} (ModuleCat.{w} Λ)]
+  [HasDerivedCategory.{w₂} (ModuleCat.{w} Λ)] [BraidedCategory (Sheaf J (ModuleCat.{w} Λ))]
 
 /-- The canonical comparison `M_Φ ⊗ᴸ N_Φ ⟶ (M ⊗ᴸ N)_Φ` is invertible. -/
 instance isIso_mapDerivedTensorComparison_sheafFiber :
@@ -83,8 +83,6 @@ lemma derivedSheafFiberTensorIso_hom :
       (Φ.sheafFiber (A := ModuleCat.{w} Λ)).mapDerivedTensorComparison
         (Φ.sheafFiber (A := ModuleCat.{w} Λ)).mapCochainTensorCurriedIso.hom :=
   (rfl)
-
-variable [BraidedCategory (Sheaf J (ModuleCat.{w} Λ))]
 
 /-- The isomorphism `Λ_Φ ⊗ᴸ M_Φ ≅ (Λ ⊗ᴸ M)_Φ` is compatible with the left unitors, through the
 identification of `Λ_Φ` with `Λ`. -/
