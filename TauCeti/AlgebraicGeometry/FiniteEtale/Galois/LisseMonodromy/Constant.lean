@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.LisseMonodromy.Basic
-import TauCeti.CategoryTheory.Sites.ConstantSheaf
+import TauCeti.CategoryTheory.Sites.Point.ConstantSheaf
 
 /-!
 # Constant sheaves have trivial monodromy
@@ -60,32 +60,20 @@ theorem constantModuleSheaf_obj (M : ModuleCat.{u} Λ) [Finite M] :
 theorem monodromyRepresentation_constantModuleSheaf (M : ModuleCat.{u} Λ) [Finite M]
     (σ : EtaleFundamentalGroup x) (a : (etaleStalk Λ x).obj (constantModuleSheaf S M).obj) :
     monodromyRepresentation x (constantModuleSheaf S M) σ a = a := by
-  let J := Scheme.smallEtaleTopology S
-  let c := toSheafify J ((Functor.const _).obj M)
-  -- The germ of a section `s` is the germ of a section `c m` of the constant presheaf.
-  obtain ⟨U, u, s, rfl⟩ := (Scheme.pointSmallEtale x).toPresheafFiber_jointly_surjective
-    (P := (constantModuleSheaf S M).obj.obj) a
-  obtain ⟨V, f, ⟨m, hm⟩, v, rfl⟩ := (Scheme.pointSmallEtale x).jointly_surjective _
-    (Presheaf.imageSieve_mem J c s) u
-  -- This section extends to the terminal finite étale `S`-scheme, whose fibre is a point.
+  -- The geometric fibre of the terminal finite étale `S`-scheme is a point.
   let T : FiniteEtaleScheme S := ⊤_ _
-  let g : V ⟶ (toEtale S).obj T :=
-    (IsTerminal.isTerminalObj (toEtale S) T terminalIsTerminal).from V
-  have : Subsingleton ((fiber x).obj T) :=
-    (Types.isTerminalEquivUnique _ (IsTerminal.isTerminalObj (fiber x ⋙ FintypeCat.incl) T
-      terminalIsTerminal)).instSubsingleton
-  obtain ⟨p, hp⟩ := ((fiberCompInclIso x).app T).toEquiv.surjective
-    ((Scheme.pointSmallEtale x).fiber.map g v)
-  have key : (Scheme.pointSmallEtale x).toPresheafFiber U ((Scheme.pointSmallEtale x).fiber.map f v)
-      (constantModuleSheaf S M).obj.obj s =
-        germ x p (constantModuleSheaf S M).obj (c.app (op ((toEtale S).obj T)) m) := by
-    refine (GrothendieckTopology.Point.toPresheafFiber_w_apply _ f v _ s).symm.trans ?_
-    refine (congrArg _ (hm.symm.trans (toSheafify_app_const_map_apply J M g.op m).symm)).trans ?_
-    refine (GrothendieckTopology.Point.toPresheafFiber_w_apply _ g v _ _).trans ?_
-    exact congrArg (fun q : (Scheme.pointSmallEtale x).fiber.obj ((toEtale S).obj T) ↦
-      (Scheme.pointSmallEtale x).toPresheafFiber _ q (constantModuleSheaf S M).obj.obj
-        (c.app (op ((toEtale S).obj T)) m)) hp.symm
-  exact (congrArg _ key).trans
-    ((monodromyRepresentation_germ_of_subsingleton _ σ p _).trans key.symm)
+  have : Unique ((fiber x).obj T) :=
+    Types.isTerminalEquivUnique _ (IsTerminal.isTerminalObj (fiber x ⋙ FintypeCat.incl) T
+      terminalIsTerminal)
+  let p : (fiber x).obj T := default
+  -- Every element of the stalk of the constant sheaf is the germ there of a constant section.
+  obtain ⟨m, rfl⟩ : ∃ m : M, germ x p (constantModuleSheaf S M).obj
+      ((toSheafify (Scheme.smallEtaleTopology S) ((Functor.const _).obj M)).app
+        (op ((toEtale S).obj T)) m) = a :=
+    ⟨((Scheme.pointSmallEtale x).sheafFiberConstantSheafIso M).hom a,
+      (ConcreteCategory.congr_hom ((Scheme.pointSmallEtale x).sheafFiberConstantSheafIso_inv M
+        ((toEtale S).obj T) ((fiberCompInclIso x).hom.app T p)).symm _).trans
+        (Iso.hom_inv_id_apply _ a)⟩
+  exact monodromyRepresentation_germ_of_subsingleton _ σ _ _
 
 end TauCeti.FiniteEtaleScheme
