@@ -94,8 +94,9 @@ Read at a single prime `p`, the denominator bound with `L = lcm(1, …, k)` says
   `(∑ i, w_{l i} ℓ i) ^ v`, since the products `∏ i, Δ(X i; τ i)` span the polynomials of
   bounded total degree.
 * `TauCeti.norm_sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_le`: its approximate form in an
-  ultrametric normed ring: if `‖∑_l d_l ∏ i, Δ(w_{l i}; τ i)‖ ≤ ε` for `∑ i, τ i ≤ N` and
-  `‖ℓ i‖ ≤ ϑ`, the system with the factors `(∑ i, w_{l i} ℓ i) ^ v` is bounded by `ϑ ^ v ε`.
+  ultrametric seminormed ring with `‖1‖ = 1`: if `‖∑_l d_l ∏ i, Δ(w_{l i}; τ i)‖ ≤ ε` for
+  `∑ i, τ i ≤ N` and `‖ℓ i‖ ≤ ϑ`, the system with the factors `(∑ i, w_{l i} ℓ i) ^ v` is bounded
+  by `ϑ ^ v ε` for `∑ i, τ i + v ≤ N`.
 * `TauCeti.l1Norm_taylor_multichoose_X_add_one_le`: the coefficient length of `Δ(X + x; k)` is
   at most `(n + k + 1 choose k)` when `|x| ≤ n`.
 * `TauCeti.abs_eval_hasseDeriv_multichoose_X_add_one_pow_le`: the size bound.
