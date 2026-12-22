@@ -168,11 +168,9 @@ theorem Subgroup.HeckeFunctionAlgebra.compInv_symm : (compInv K A).symm = compIn
 @[simp]
 theorem Subgroup.HeckeFunctionAlgebra.compInv_indicatorDoubleCoset (g : G) :
     compInv K A (indicatorDoubleCoset K A g) = indicatorDoubleCoset K A g⁻¹ := by
-  classical
   ext x
-  have h : x⁻¹ ∈ doubleCoset g (K : Set G) K ↔ x ∈ doubleCoset g⁻¹ (K : Set G) K := by
-    rw [← inv_mem_doubleCoset_inv_iff, inv_inv]
-  simp only [compInv_apply, coe_indicatorDoubleCoset, Set.indicator_apply, h, Pi.one_apply]
+  rw [compInv_apply, coe_indicatorDoubleCoset, coe_indicatorDoubleCoset]
+  exact congrFun (DoubleCoset.indicator_doubleCoset_inv_map K K g id rfl rfl) x
 
 /-- **A Hecke function is a combination of double-coset indicators**: the indicator of a double
 coset `d` has as coefficient the value on `d`. The sum is finite by
@@ -183,13 +181,11 @@ theorem Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset
   classical
   obtain ⟨hinv, hfin⟩ := isHeckeFunction_iff_finite_doubleCoset.1 f.isHeckeFunction
   ext x
-  -- `map_finsum` for evaluation at `x`, which is additive since the operations are pointwise.
-  let ev : K.HeckeFunctionAlgebra A →+ A :=
-    { toFun f := f x, map_zero' := rfl, map_add' _ _ := rfl }
   have hsum : (∑ᶠ d : DoubleCoset.Quotient (K : Set G) K,
       f d.out • indicatorDoubleCoset K A d.out) x =
         ∑ᶠ d : DoubleCoset.Quotient (K : Set G) K, (f d.out • indicatorDoubleCoset K A d.out) x :=
-    map_finsum ev (hfin.subset fun d hd h ↦ hd (by simp [h]))
+    map_finsum (FunLike.evalAddMonoidHom (K.HeckeFunctionAlgebra A) x)
+      (hfin.subset fun d hd h ↦ hd (by simp [h]))
   -- `DoubleCoset.quotToDoubleCoset K K d` is `doubleCoset d.out K K` by definition.
   have hmem (d : DoubleCoset.Quotient (K : Set G) K) :
       x ∈ doubleCoset d.out (K : Set G) K ↔ DoubleCoset.mk K K x = d :=

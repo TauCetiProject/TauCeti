@@ -225,9 +225,17 @@ instance : One (K.HeckeFunctionAlgebra A) :=
 instance : Mul (K.HeckeFunctionAlgebra A) :=
   ⟨fun f f' ↦ ⟨K.heckeConv f f', f.isHeckeFunction.heckeConv f'.isHeckeFunction⟩⟩
 
-@[simp] theorem coe_zero : ⇑(0 : K.HeckeFunctionAlgebra A) = 0 := (rfl)
+theorem coe_zero : ⇑(0 : K.HeckeFunctionAlgebra A) = 0 := (rfl)
 
-@[simp] theorem coe_add (f f' : K.HeckeFunctionAlgebra A) : ⇑(f + f') = f + f' := (rfl)
+theorem coe_add (f f' : K.HeckeFunctionAlgebra A) : ⇑(f + f') = f + f' := (rfl)
+
+/-- The zero Hecke function evaluates pointwise, as required by Mathlib's `FunLike` API. With
+`IsAddApply`, this provides the `simp` lemmas `FunLike.coe_zero` and `FunLike.coe_add`, which
+supersede `coe_zero` and `coe_add` as `simp` lemmas. -/
+instance : IsZeroApply (K.HeckeFunctionAlgebra A) where
+
+/-- Addition of Hecke functions evaluates pointwise, as required by Mathlib's `FunLike` API. -/
+instance : IsAddApply (K.HeckeFunctionAlgebra A) where
 
 @[simp] theorem coe_smul (c : A) (f : K.HeckeFunctionAlgebra A) : ⇑(c • f) = c • ⇑f := (rfl)
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.HeckeAlgebra.Corner
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.DoubleCoset
 
@@ -19,39 +18,35 @@ coset of `g`. So the convolution of two indicators is given by Shimura's multipl
 
 `1_{K g₁ K} * 1_{K g₂ K} = ∑_D m(K g₁ K, K g₂ K; D) 1_D`.
 
-If `G` is a locally profinite group, `K` is compact open and `μ` is an `A`-valued Haar measure with
-`μ(K) = 1`, then `𝓗(G, K; A)` is the corner `e_K H(G, A) e_K` of the convolution algebra of `G`, by
-`Subgroup.HeckeFunctionAlgebra.toCornerAlgEquiv`. This gives isomorphisms of the corner with the
-Hecke algebra `H(G, K; A) = End_G(A[G ⧸ K])` of level `K` and with the double-coset Hecke ring.
+The isomorphism is the composite of `Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv` with the
+comparison `TauCeti.HeckeAlgebraLevel.toHeckeRingAlgEquiv` of the Hecke algebra
+`H(G, K; A) = End_G(A[G ⧸ K])` of level `K` with the Hecke ring.
 
 On the `K`-invariants of a representation, the right action of the double coset of `g` is the Hecke
 operator of the indicator of `K g⁻¹ K`.
+
+For a locally profinite group, the corner forms of these isomorphisms are in
+`TauCeti.RepresentationTheory.HeckeAlgebra.Corner.HeckeRing`.
 
 ## Main definitions
 
 * `Subgroup.HeckeFunctionAlgebra.toHeckeRingAlgEquiv K A`: the isomorphism
   `𝓗(G, K; A) ≃ₐ[A] 𝕋 (⊤ : Submonoid G) K A`.
-* `Subgroup.HeckeFunctionAlgebra.cornerLevelAlgEquiv U hU μ hμ`: the isomorphism
-  `e_U H(G, A) e_U ≃ₐ[A] H(G, U; A)`.
-* `Subgroup.HeckeFunctionAlgebra.cornerHeckeRingAlgEquiv U hU μ hμ`: the isomorphism
-  `e_U H(G, A) e_U ≃ₐ[A] 𝕋 (⊤ : Submonoid G) U A`.
 
 ## Main results
 
 * `Subgroup.HeckeFunctionAlgebra.toHeckeRingAlgEquiv_indicatorDoubleCoset`: the indicator of `K g K`
   goes to the double coset of `g`.
+* `TauCeti.HeckeAlgebraLevel.toHeckeRingAlgEquiv_toLevelAlgEquiv`: the isomorphism is the composite
+  through the Hecke algebra of level `K`.
 * `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset`: the convolution of
   two indicators in terms of multiplicities.
-* `Subgroup.HeckeFunctionAlgebra.toHeckeAlgebra_indicatorDoubleCoset_mul_apply`: the same for the
-  convolution of test functions on a locally profinite group.
-* `Subgroup.HeckeFunctionAlgebra.coe_rightAction_toHeckeRingAlgEquiv_symm_single_mk`: the right
+* `TauCeti.HeckeAlgebraLevel.coe_rightAction_toHeckeRingAlgEquiv_symm_single_mk`: the right
   action of a double coset on invariants as a Hecke operator.
 
 ## References
 
 * G. Shimura, *Introduction to the arithmetic theory of automorphic functions*, Chapter 3, §3.1.
-* C. J. Bushnell and G. Henniart, *The Local Langlands Conjecture for GL(2)*, Grundlehren der
-  mathematischen Wissenschaften 335, Springer, 2006, §4.1, Proposition, pp. 34–35.
 -/
 
 public section
@@ -75,6 +70,31 @@ the algebra of Hecke functions `𝓗(G, K; A)`, with convolution as product, is 
 Shimura's Hecke ring of the double cosets of `K`. The coefficient of `K g K` is the value at `g`. -/
 def toHeckeRingAlgEquiv : K.HeckeFunctionAlgebra A ≃ₐ[A] 𝕋 (⊤ : Submonoid G) K A :=
   (toLevelAlgEquiv K A).trans (HeckeAlgebraLevel.toHeckeRingAlgEquiv G K A)
+
+/-- The comparison of the Hecke algebra of level `K` with the Hecke ring, applied to the kernel of
+a Hecke function, is the isomorphism of Hecke functions with the Hecke ring. -/
+@[simp]
+theorem _root_.TauCeti.HeckeAlgebraLevel.toHeckeRingAlgEquiv_toLevelAlgEquiv
+    (f : K.HeckeFunctionAlgebra A) :
+    HeckeAlgebraLevel.toHeckeRingAlgEquiv G K A (toLevelAlgEquiv K A f) =
+      toHeckeRingAlgEquiv K A f :=
+  (rfl)
+
+/-- The coefficients of the Hecke function of a kernel `h` are those of `h`. -/
+@[simp]
+theorem toHeckeRingAlgEquiv_toLevelAlgEquiv_symm (h : HeckeAlgebraLevel G K A) :
+    toHeckeRingAlgEquiv K A ((toLevelAlgEquiv K A).symm h) =
+      HeckeAlgebraLevel.toHeckeRingAlgEquiv G K A h := by
+  rw [← HeckeAlgebraLevel.toHeckeRingAlgEquiv_toLevelAlgEquiv, AlgEquiv.apply_symm_apply]
+
+/-- The kernel of the Hecke function with coefficients `T` is the element of the Hecke algebra of
+level `K` with coefficients `T`. -/
+@[simp]
+theorem toLevelAlgEquiv_toHeckeRingAlgEquiv_symm (T : 𝕋 (⊤ : Submonoid G) K A) :
+    toLevelAlgEquiv K A ((toHeckeRingAlgEquiv K A).symm T) =
+      (HeckeAlgebraLevel.toHeckeRingAlgEquiv G K A).symm T := by
+  rw [AlgEquiv.eq_symm_apply, HeckeAlgebraLevel.toHeckeRingAlgEquiv_toLevelAlgEquiv,
+    AlgEquiv.apply_symm_apply]
 
 /-- The coefficient of the double coset `K g K` is the value of the Hecke function at `g`. -/
 @[simp]
@@ -129,103 +149,16 @@ theorem indicatorDoubleCoset_mul_indicatorDoubleCoset (g₁ g₂ : G) :
 /-- **The right action of a double coset on invariants.** On a `K`-invariant vector of a
 representation `ρ`, the right action of the element of `H(G, K; A)` given by the double coset
 `K g K` is the Hecke operator of the indicator of `K g⁻¹ K`. -/
-theorem coe_rightAction_toHeckeRingAlgEquiv_symm_single_mk {V : Type*} [AddCommGroup V] [Module A V]
-    (ρ : Representation A G V) (g : G) (v : Representation.invariants (ρ.comp K.subtype)) :
-    (HeckeAlgebraLevel.rightAction ρ (MulOpposite.op (toLevelAlgEquiv K A
-        ((toHeckeRingAlgEquiv K A).symm (HeckeCosetModule.single A
-          (HeckeCoset.mk K K ⟨g, Submonoid.mem_top g⟩) 1)))) v : V) =
+theorem _root_.TauCeti.HeckeAlgebraLevel.coe_rightAction_toHeckeRingAlgEquiv_symm_single_mk
+    {V : Type*} [AddCommGroup V] [Module A V] (ρ : Representation A G V) (g : G)
+    (v : Representation.invariants (ρ.comp K.subtype)) :
+    (HeckeAlgebraLevel.rightAction ρ (MulOpposite.op
+        ((HeckeAlgebraLevel.toHeckeRingAlgEquiv G K A).symm (HeckeCosetModule.single A
+          (HeckeCoset.mk K K ⟨g, Submonoid.mem_top g⟩) 1))) v : V) =
       ρ.heckeOp K (indicatorDoubleCoset K A g⁻¹) v := by
-  rw [toHeckeRingAlgEquiv_symm_single_mk, one_smul, ← coe_rightAction_toLevelAlgEquiv_compInv,
-    compInv_indicatorDoubleCoset, inv_inv]
+  rw [← toLevelAlgEquiv_toHeckeRingAlgEquiv_symm, toHeckeRingAlgEquiv_symm_single_mk, one_smul,
+    ← coe_rightAction_toLevelAlgEquiv_compInv, compInv_indicatorDoubleCoset, inv_inv]
 
 end HeckeRing
-
-section Corner
-
-variable {A : Type*} [CommRing A] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
-  [ContinuousConstSMul G G]
-  (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) (μ : HaarMeasureWithValues A G)
-  (hμ : μ (U.toCompactOpens hU) = 1)
-
-/-- **The corner of the Hecke algebra is the Hecke algebra of level `U`.** For a compact open
-subgroup `U` with `μ(U) = 1`, the corner `e_U H(G, A) e_U` of the convolution algebra is isomorphic
-to `H(G, U; A) = End_G(A[G ⧸ U])`. -/
-def cornerLevelAlgEquiv [FiniteStabilizerOrbits G (G ⧸ (U : Subgroup G))] :
-    (isIdempotentElem_normalizedIndicatorOne U hU μ hμ).Corner ≃ₐ[A]
-      HeckeAlgebraLevel G (U : Subgroup G) A :=
-  (toCornerAlgEquiv U hU μ hμ).symm.trans (toLevelAlgEquiv (U : Subgroup G) A)
-
-/-- The kernel of a function `F` in the corner is `(x U, y U) ↦ F (x⁻¹ y)`. -/
-@[simp]
-theorem cornerLevelAlgEquiv_apply_mk [FiniteStabilizerOrbits G (G ⧸ (U : Subgroup G))]
-    (F : (isIdempotentElem_normalizedIndicatorOne U hU μ hμ).Corner) (x y : G) :
-    (cornerLevelAlgEquiv U hU μ hμ F : (G ⧸ (U : Subgroup G)) × (G ⧸ (U : Subgroup G)) → A)
-        ((x : G ⧸ (U : Subgroup G)), (y : G ⧸ (U : Subgroup G))) =
-      F.val.toCompactlySupported.val (x⁻¹ * y) := by
-  rw [cornerLevelAlgEquiv, AlgEquiv.trans_apply, toLevelAlgEquiv_apply_mk,
-    toCornerAlgEquiv_symm_apply]
-
-/-- The inverse isomorphism: the function of the corner attached to a kernel `h` is
-`x ↦ h (U, x U)`. -/
-@[simp]
-theorem cornerLevelAlgEquiv_symm_apply [FiniteStabilizerOrbits G (G ⧸ (U : Subgroup G))]
-    (h : HeckeAlgebraLevel G (U : Subgroup G) A) (x : G) :
-    ((cornerLevelAlgEquiv U hU μ hμ).symm h).val.toCompactlySupported.val x =
-      (h : (G ⧸ (U : Subgroup G)) × (G ⧸ (U : Subgroup G)) → A)
-        (((1 : G) : G ⧸ (U : Subgroup G)), (x : G ⧸ (U : Subgroup G))) := by
-  rw [cornerLevelAlgEquiv, AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, toCornerAlgEquiv_apply,
-    toHeckeAlgebra_apply, toLevelAlgEquiv_symm_apply]
-
-variable [IsHeckeTriple (⊤ : Submonoid G) (U : Subgroup G) U]
-
-/-- **The corner of the Hecke algebra is the double-coset Hecke ring.** For a compact open
-subgroup `U` with `μ(U) = 1`, the corner `e_U H(G, A) e_U` of the convolution algebra is isomorphic
-to Shimura's Hecke ring of the double cosets of `U`. The coefficient of `U g U` is the value at `g`.
-The instance `IsHeckeTriple (⊤ : Submonoid G) U U` is
-`IsHeckeTriple.top_of_isCompact_of_isOpen`. -/
-def cornerHeckeRingAlgEquiv :
-    (isIdempotentElem_normalizedIndicatorOne U hU μ hμ).Corner ≃ₐ[A]
-      𝕋 (⊤ : Submonoid G) (U : Subgroup G) A :=
-  (toCornerAlgEquiv U hU μ hμ).symm.trans (toHeckeRingAlgEquiv (U : Subgroup G) A)
-
-/-- The coefficient of the double coset `U g U` is the value at `g`. -/
-@[simp]
-theorem cornerHeckeRingAlgEquiv_apply_mk
-    (F : (isIdempotentElem_normalizedIndicatorOne U hU μ hμ).Corner) (g : G) :
-    cornerHeckeRingAlgEquiv U hU μ hμ F (HeckeCoset.mk _ _ ⟨g, Submonoid.mem_top g⟩) =
-      F.val.toCompactlySupported.val g := by
-  rw [cornerHeckeRingAlgEquiv, AlgEquiv.trans_apply, toHeckeRingAlgEquiv_apply_mk,
-    toCornerAlgEquiv_symm_apply]
-
-/-- The inverse isomorphism: the value at `x` is the coefficient of the double coset `U x U`. -/
-@[simp]
-theorem cornerHeckeRingAlgEquiv_symm_apply (T : 𝕋 (⊤ : Submonoid G) (U : Subgroup G) A) (x : G) :
-    ((cornerHeckeRingAlgEquiv U hU μ hμ).symm T).val.toCompactlySupported.val x =
-      T (HeckeCoset.mk _ _ ⟨x, Submonoid.mem_top x⟩) := by
-  rw [cornerHeckeRingAlgEquiv, AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm,
-    toCornerAlgEquiv_apply, toHeckeAlgebra_apply, toHeckeRingAlgEquiv_symm_apply]
-
-/-- The inverse isomorphism sends `c` times the double coset of `g` to `c` times the indicator of
-`U g U`. -/
-@[simp]
-theorem coe_cornerHeckeRingAlgEquiv_symm_single_mk (g : G) (c : A) :
-    ((cornerHeckeRingAlgEquiv U hU μ hμ).symm (HeckeCosetModule.single A
-        (HeckeCoset.mk _ _ ⟨g, Submonoid.mem_top g⟩) c)).val =
-      c • (indicatorDoubleCoset (U : Subgroup G) A g).toHeckeAlgebra U hU μ := by
-  rw [cornerHeckeRingAlgEquiv, AlgEquiv.symm_trans_apply, toHeckeRingAlgEquiv_symm_single_mk,
-    AlgEquiv.symm_symm, toCornerAlgEquiv_apply, toHeckeAlgebra_smul]
-
-include hμ in
-/-- **The convolution of the indicators of two double cosets** `U g₁ U` and `U g₂ U` in the Hecke
-algebra of `G`, for `μ(U) = 1`, takes at `x` the value `m(U g₁ U, U g₂ U; U x U)`, Shimura's
-multiplicity. -/
-theorem toHeckeAlgebra_indicatorDoubleCoset_mul_apply (g₁ g₂ x : G) :
-    ((indicatorDoubleCoset (U : Subgroup G) A g₁).toHeckeAlgebra U hU μ *
-        (indicatorDoubleCoset (U : Subgroup G) A g₂).toHeckeAlgebra U hU μ).toCompactlySupported.val
-          x = (multiplicity (U : Subgroup G) (U : Subgroup G) (U : Subgroup G) g₁ g₂ x : A) := by
-  rw [← toHeckeAlgebra_mul U hU μ hμ, toHeckeAlgebra_apply,
-    indicatorDoubleCoset_mul_indicatorDoubleCoset_apply]
-
-end Corner
 
 end Subgroup.HeckeFunctionAlgebra
