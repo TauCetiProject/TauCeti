@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.Linear
+public import Mathlib.Algebra.Homology.LinearYonedaObj
 public import Mathlib.Algebra.Ring.NegOnePow
 public import TauCeti.Algebra.Homology.LinearHomComplex.ChainDual
 public import TauCeti.Algebra.Module.Involution.FormDual
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.Algebra.Homology.LinearYoneda
 
 /-!
 # The dual complex with coefficients in a module with involution
@@ -56,6 +59,8 @@ chosen projective model of a complex.
 
 ## Main results
 
+* `TauCeti.ModuleWithInvolution.exactAt_formDualComplex_iff`: `DC` is exact in degree `p` if and
+  only if the complex `Hom(C, M)` is exact in degree `-p`.
 * `TauCeti.ModuleWithInvolution.formDualComplexEval_naturality` and
   `TauCeti.ModuleWithInvolution.formDualComplexEval_comp_formDualComplexMap_formDualComplexEval`:
   naturality and the triangle identity of the bidual map.
@@ -136,6 +141,42 @@ theorem isZero_formDualComplex_X {p : ℤ} (h : IsZero (K.X (-p))) :
   rw [ModuleCat.isZero_iff_subsingleton] at h ⊢
   refine ⟨fun f g ↦ FormDual.ext (J := J) fun x ↦ ?_⟩
   rw [Subsingleton.elim x 0, map_zero, map_zero]
+
+variable (J K) in
+/-- The dual complex `DK` is exact in degree `p` if and only if `Hom(K, M)` is exact in degree `-p`.
+The two complexes have the same terms up to regrading, and differentials equal up to sign. -/
+theorem exactAt_formDualComplex_iff (p : ℤ) :
+    (J.formDualComplex K).ExactAt p ↔
+      (K.linearYonedaObj ℤ (ModuleCat.of R M)).ExactAt (-p) := by
+  rw [exactAt_iff' _ (p + 1) p (p - 1) ((down ℤ).prev_eq' rfl) ((down ℤ).next_eq' (by simp)),
+    ShortComplex.moduleCat_exact_iff,
+    K.exactAt_linearYonedaObj_iff ℤ _ (j := -(p + 1)) (h := -(p - 1)) (by ring) (by ring)]
+  -- The terms of the short complex of `DK` are the coefficient duals of the terms of `K`.
+  change (∀ f : J.FormDual (K.X (-p)), ((J.formDualComplex K).d p (p - 1)).hom f = 0 →
+    ∃ g : J.FormDual (K.X (-(p + 1))), ((J.formDualComplex K).d (p + 1) p).hom g = f) ↔ _
+  have hd {p q : ℤ} (f : J.FormDual (K.X (-p))) (f' : J.FormDual (K.X (-q))) :
+      ((J.formDualComplex K).d p q).hom f = f' ↔
+        ∀ x, (p + 1).negOnePow • f ((K.d (-q) (-p)).hom x) = f' x := by
+    refine ⟨fun h x ↦ ?_, fun h ↦ FormDual.ext (J := J) fun x ↦ ?_⟩
+    · rw [← h, formDualComplex_d_apply]
+    · rw [formDualComplex_d_apply, h]
+  constructor
+  · intro H f hf
+    obtain ⟨g, hg⟩ := H (FormDual.ofLinearMap J f.hom) <| (hd _ _).2 fun x ↦ by
+      have hx : f.hom ((K.d (-(p - 1)) (-p)).hom x) = 0 := congr($(hf).hom x)
+      simp [hx]
+    refine ⟨(p + 1 + 1).negOnePow • ModuleCat.ofHom ((FormDual.ofLinearMap J).symm g),
+      ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_⟩
+    simpa [Units.smul_def] using (hd _ _).1 hg x
+  · intro H f hf
+    obtain ⟨g, hg⟩ := H (ModuleCat.ofHom ((FormDual.ofLinearMap J).symm f)) <|
+      ModuleCat.hom_ext <| LinearMap.ext fun x ↦ by
+        simpa [smul_eq_zero_iff_eq] using (hd _ _).1 hf x
+    refine ⟨FormDual.ofLinearMap J (((p + 1 + 1).negOnePow : ℤ) • g.hom), (hd _ _).2 fun x ↦ ?_⟩
+    have hx : g.hom ((K.d (-p) (-(p + 1))).hom x) = (FormDual.ofLinearMap J).symm f x :=
+      congr($(hg).hom x)
+    simp only [FormDual.ofLinearMap_apply, LinearMap.smul_apply, hx, Units.smul_def, smul_smul,
+      Int.units_coe_mul_self, one_smul, FormDual.ofLinearMap_symm_apply]
 
 variable (J) in
 /-- The dual `DL ⟶ DK` of a morphism of chain complexes `φ : K ⟶ L`, precomposing functionals

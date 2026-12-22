@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
+public import TauCeti.CategoryTheory.ObjectProperty.Stably
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
 import Mathlib.CategoryTheory.Adjunction.Limits
 
@@ -39,7 +40,8 @@ to stable equivalence, giving `TauCeti.StableClasses.shift`.
   `TauCeti.StableClasses.shift_add`, `TauCeti.StableClasses.shift_zero`,
   `TauCeti.StableClasses.zero_shift`, and `TauCeti.StableClasses.shift_shift`.
 * `TauCeti.StableClasses.mk_eq_zero_of_prop`: every object satisfying `A` has zero stable class
-  modulo `A`.
+  modulo `A`, and `TauCeti.StableClasses.mk_eq_zero_iff_stably`: an object has zero stable class
+  modulo `A` exactly when it is stably in `A`.
 * `TauCeti.StableClasses.lift_mk` and `TauCeti.StableClasses.lift_unique`: computation and
   uniqueness for the universal property of `TauCeti.StableClasses A`.
 -/
@@ -243,6 +245,13 @@ theorem mk_eq_zero_of_prop {X : C} (hX : A X) : mk A X = 0 := by
   exact (stableEquiv_iff A X 0).mpr ⟨A.arbitrary, X ⊞ A.arbitrary, A.prop_arbitrary,
     A.prop_biprod_of_isClosedUnderBinaryProducts hX A.prop_arbitrary,
     ⟨isoZeroBiprod (isZero_zero C)⟩⟩
+
+/-- The stable class of `X` modulo `A` is zero if and only if `X` is stably in `A`. -/
+theorem mk_eq_zero_iff_stably {X : C} : mk A X = 0 ↔ A.stably X := by
+  rw [← mk_zero, mk_eq_iff, stableEquiv_iff, A.stably_iff]
+  exact exists₂_congr fun _ _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
+    ⟨fun ⟨e⟩ ↦ ⟨e ≪≫ (isoZeroBiprod (isZero_zero C)).symm⟩,
+      fun ⟨e⟩ ↦ ⟨e ≪≫ isoZeroBiprod (isZero_zero C)⟩⟩
 
 /-- Two additive homomorphisms out of `TauCeti.StableClasses A` agreeing on object classes are
 equal. -/

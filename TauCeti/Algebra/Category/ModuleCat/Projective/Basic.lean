@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Projective
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.RingTheory.Finiteness.Basic
 
@@ -25,7 +26,8 @@ as an object of `ModuleCat`.
   that is the image of a projective module gives `Module.Projective`.
 * `CategoryTheory.Retract.moduleFinite`, `CategoryTheory.Retract.moduleProjective`: a retract of a
   finitely generated, respectively projective, module is finitely generated, respectively
-  projective.
+  projective. `ModuleCat.isStableUnderRetracts_finite_projective` states both for the class of
+  finitely generated projective modules.
 * `ModuleCat.projective_of_linearEquiv`: a module linearly equivalent to the ring is projective.
 -/
 
@@ -63,6 +65,12 @@ theorem moduleProjective {M N : ModuleCat.{v} R} (h : Retract M N) [Module.Proje
   .of_split h.i.hom h.r.hom (by rw [← ModuleCat.hom_comp, h.retract, ModuleCat.hom_id])
 
 end CategoryTheory.Retract
+
+/-- The class of finitely generated projective modules is stable under retracts. -/
+instance ModuleCat.isStableUnderRetracts_finite_projective :
+    ObjectProperty.IsStableUnderRetracts
+      fun M : ModuleCat.{v} R ↦ Module.Finite R M ∧ Module.Projective R M where
+  of_retract r := fun ⟨_, _⟩ ↦ ⟨r.moduleFinite, r.moduleProjective⟩
 
 /-- A module linearly equivalent to its ring of scalars is projective as an object of `ModuleCat`:
 the preimage of `1` is a basis. -/
