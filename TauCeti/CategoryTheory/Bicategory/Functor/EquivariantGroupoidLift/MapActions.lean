@@ -82,7 +82,6 @@ the fiber comparison of `L` followed by `φ p : actions p ⟶ actions' p`. -/
   isEquivalence_comparison p := by
     have := L.isEquivalence_comparison p
     have := hφ p
-    rw [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor]
     infer_instance
 
 variable (L : EquivariantGroupoidLift Γ actions) (φ : ∀ p, actions p ⟶ actions' p)
