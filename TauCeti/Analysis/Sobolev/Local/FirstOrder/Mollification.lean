@@ -12,6 +12,8 @@ public import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Sobolev.Mollification.Interior
+import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.MemLpLoc.Convolution
 import TauCeti.Topology.MetricSpace.Thickening
 
@@ -35,6 +37,10 @@ radii tend to `0`:
   `TauCeti.HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_sub`);
 * if `u` is continuous on `Ω`, then `φ i ⋆ u → u` uniformly on `s`
   (`ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn`, with no weak derivative).
+
+The derivatives of the mollifications are bounded locally by `Du`: on a ball `B(x, t)`, the `Lᵖ`
+norm of `D(φ ⋆ u)` is at most that of `Du` on `B(x, r) ⊆ Ω` once `φ` has outer radius at most
+`r - t` (`TauCeti.HasWeakFDerivOn.eLpNorm_fderiv_normed_convolution_ball_le`).
 
 In particular `u` is the limit in `W^{1,p}(s)` of functions that are smooth on all of `E`, and also
 the uniform limit on `s` if `u` is continuous (`TauCeti.MemW1pLoc.exists_seq_contDiff_tendsto`).
@@ -94,8 +100,8 @@ theorem MemW1pLoc.tendsto_eLpNorm_normed_convolution_sub (hu : MemW1pLoc p Ω u 
 
 /-- **The derivatives of the mollifications converge in `Lᵖ(s)`.** For `p < ∞` and a map `u` with
 a weak derivative `Du ∈ Lᵖ_loc(Ω)`, the derivatives of the mollifications of `u` converge to `Du` in
-`Lᵖ(s)`, for every set `s` with compact closure in `Ω`. No power of `u` itself needs to be locally
-integrable. -/
+`Lᵖ(s)`, for every set `s` with compact closure in `Ω`. Beyond the local integrability of `u`, which
+is part of weak differentiability, no `Lᵖ` condition on `u` is needed. -/
 theorem HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_sub
     (h : HasWeakFDerivOn μ Ω u Du) (hDu : MemLpLoc p Ω Du μ) (hp : p ≠ ∞)
     (hφ : Tendsto (fun i ↦ (φ i).rOut) l (𝓝 0)) (hs : IsCompact (closure s)) (hsΩ : closure s ⊆ Ω) :
@@ -122,6 +128,30 @@ theorem HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_sub
 
 end Eventually
 
+/-- **The derivatives of the mollifications are bounded on smaller balls.** Let `Du` be a weak
+derivative of `u` on `Ω`, let `ball x r ⊆ Ω`, and let `φ` be a bump of outer radius at most `r - t`.
+For `1 ≤ p < ∞`, the derivative of the mollification of `u` by `φ` is bounded in `Lᵖ` on `ball x t`
+by `Du` in `Lᵖ` on `ball x r`. -/
+theorem HasWeakFDerivOn.eLpNorm_fderiv_normed_convolution_ball_le (h : HasWeakFDerivOn μ Ω u Du)
+    (φ : ContDiffBump (0 : E)) {x : E} {r t : ℝ} (hB : ball x r ⊆ Ω) (hp : 1 ≤ p) (hp' : p ≠ ∞)
+    (hr : φ.rOut ≤ r - t) :
+    eLpNorm (fderiv ℝ (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u)) p (μ.restrict (ball x t)) ≤
+      eLpNorm Du p (μ.restrict (ball x r)) := by
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  have hφ (y : E) (hy : y ∈ ball x t) : closedBall y φ.rOut ⊆ Ω := fun z hz ↦ hB <| by
+    rw [mem_closedBall] at hz
+    rw [mem_ball] at hy ⊢
+    linarith [dist_triangle z y x]
+  calc eLpNorm (fderiv ℝ (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u)) p (μ.restrict (ball x t))
+      = eLpNorm (φ.normed μ ⋆[lsmul ℝ ℝ, μ] Du) p (μ.restrict (ball x t)) :=
+        eLpNorm_congr_ae ((ae_restrict_mem measurableSet_ball).mono fun y hy ↦
+          (h.hasFDerivAt_normed_convolution φ (hφ y hy)).fderiv)
+    _ ≤ eLpNorm Du p (μ.restrict (thickening (r - t) (ball x t))) :=
+        eLpNorm_normed_convolution_restrict_le hp' φ hr Du
+    _ ≤ eLpNorm Du p (μ.restrict (ball x r)) := by
+        refine eLpNorm_mono_measure _ (Measure.restrict_mono ?_ le_rfl)
+        exact (Metric.thickening_ball _ _ _).trans (ball_subset_ball (by linarith))
+
 omit [μ.IsAddHaarMeasure] in
 /-- **Truncation to an integrable map.** Let `u ∈ W^{1,p}_loc(Ω; F)` have the weak derivative `Du`,
 and let `s` have compact closure in `Ω`. On some open neighbourhood `W ⊆ Ω` of the closure of `s`,
@@ -132,13 +162,11 @@ theorem MemW1pLoc.exists_integrable_indicator (hu : MemW1pLoc p Ω u μ)
     ∃ W : Opens E, closure s ⊆ W ∧ W ≤ Ω ∧ MemW1pLoc p W ((W : Set E).indicator u) μ ∧
       HasWeakFDerivOn μ W ((W : Set E).indicator u) Du ∧
         Integrable ((W : Set E).indicator u) μ := by
-  obtain ⟨W, hWo, hsW, hWΩ, hWc⟩ := exists_open_between_and_isCompact_closure hs Ω.isOpen hsΩ
-  have hWu : EqOn (W.indicator u) u W := fun x hx ↦ indicator_of_mem hx u
-  have hle : (⟨W, hWo⟩ : Opens E) ≤ Ω := subset_closure.trans hWΩ
-  exact ⟨⟨W, hWo⟩, hsW, hle, hu.congr_mono hWu hle, (hDu.mono hle).congr_ae
-    (ae_restrict_of_forall_mem hWo.measurableSet fun x hx ↦ (hWu hx).symm),
-    (integrable_indicator_iff hWo.measurableSet).2
-      ((hu.locallyIntegrableOn.integrableOn_compact_subset hWΩ hWc).mono_set subset_closure)⟩
+  obtain ⟨-, -, W, hsW, hle, -, -, -, hint, -, -⟩ := hDu.exists_open_memLp_indicator hs hsΩ
+  have hWu : EqOn ((W : Set E).indicator u) u W := fun x hx ↦ indicator_of_mem hx u
+  exact ⟨W, hsW, hle, hu.congr_mono hWu hle, (hDu.mono hle).congr_ae
+    (ae_restrict_of_forall_mem W.isOpen.measurableSet fun x hx ↦ (hWu hx).symm),
+    memLp_one_iff_integrable.1 hint⟩
 
 /-- **Local approximation by smooth functions.** Let `p < ∞`, `u ∈ W^{1,p}_loc(Ω; F)` with weak
 derivative `Du`, and `s` a set with compact closure in `Ω`. There are functions `v n`,

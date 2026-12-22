@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 
 /-!
 # Interior mollification of domain Sobolev functions
@@ -127,26 +128,21 @@ theorem HasWeakFDerivOn.hasFDerivAt_normed_convolution
     (phi : ContDiffBump (0 : E)) {x : E} (hx : Metric.closedBall x phi.rOut ⊆ Omega) :
     HasFDerivAt (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] u)
       ((phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] U) x) x := by
-  -- On an open `W` with compact closure in `Omega`, both `u` and `U` are integrable.
-  obtain ⟨W, hWo, hxW, hWOmega, hWc⟩ :=
-    exists_open_between_and_isCompact_closure (isCompact_closedBall x phi.rOut) Omega.isOpen hx
-  have hW : HasWeakFDerivOn mu ⟨W, hWo⟩ u U := h.mono (subset_closure.trans hWOmega)
-  have hu : MemLp u 1 (mu.restrict W) := memLp_one_iff_integrable.2
-    ((h.locallyIntegrableOn.integrableOn_compact_subset hWOmega hWc).mono_set subset_closure)
-  have hU : MemLp U 1 (mu.restrict W) := memLp_one_iff_integrable.2
-    ((h.locallyIntegrableOn_deriv.integrableOn_compact_subset hWOmega hWc).mono_set subset_closure)
-  have key := hW.hasFDerivAt_indicator_convolution_normed (Omega := ⟨W, hWo⟩) hu hU le_rfl le_rfl
+  -- On an open `W ⊆ Omega` containing the `δ`-balls around `closedBall x phi.rOut`, both `u` and
+  -- `U` are integrable.
+  obtain ⟨δ, hδ, W, hxW, hWOmega, hball, hu, hU, -⟩ :=
+    h.exists_open_memLp_indicator (isCompact_closedBall x phi.rOut) hx
+  have key := (h.mono hWOmega).hasFDerivAt_indicator_convolution_normed hu hU le_rfl le_rfl
     phi x hxW
   rw [convolution_flip, convolution_flip] at key
   -- Near `x`, the mollifications read `u` and `U` on `W` only.
-  obtain ⟨δ, hδ, hδW⟩ := (isCompact_closedBall x phi.rOut).exists_thickening_subset_open hWo hxW
   have hread (y : E) (hy : y ∈ Metric.ball x δ) (t : E)
       (ht : t ∈ Function.support (phi.normed mu)) : y - t ∈ W := by
     rw [phi.support_normed_eq, mem_ball_zero_iff] at ht
-    refine hδW (Metric.mem_thickening_iff.2 ⟨x - t, ?_, ?_⟩)
+    refine hball (x - t) ?_ ?_
     · simpa [dist_eq_norm] using ht.le
-    · rwa [dist_sub_right]
-  rw [Opens.coe_mk, convolution_indicator_eq_of_forall_sub_mem _
+    · rwa [Metric.mem_ball, dist_sub_right]
+  rw [convolution_indicator_eq_of_forall_sub_mem _
     (hread x (Metric.mem_ball_self hδ))] at key
   exact key.congr_of_eventuallyEq <| Filter.eventually_of_mem (Metric.ball_mem_nhds x hδ) fun y hy ↦
     (convolution_indicator_eq_of_forall_sub_mem _ (hread y hy)).symm

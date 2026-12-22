@@ -14,7 +14,6 @@ import TauCeti.Analysis.Sobolev.Local.FirstOrder.Mollification
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompactExhaustion
 import TauCeti.MeasureTheory.Function.MemLpLoc.Convolution
@@ -88,24 +87,6 @@ private theorem tendsto_ofReal_wirtinger_const (hr : 0 < r) {s : ℕ → ℝ}
   rw [this]
   exact ENNReal.tendsto_ofReal (tendsto_const_nhds.div (hs.pow _) (by positivity))
 
-/-- If the derivative of `φ ⋆ u` on `B_t` is `φ ⋆ Du`, and `φ` has radius at most `r - t`, then the
-derivative of `φ ⋆ u` on `B_t` is bounded in `Lᵖ` by `Du` on `B_r`. -/
-private theorem eLpNorm_fderiv_normed_convolution_ball_le (φ : ContDiffBump (0 : E)) {t : ℝ}
-    (hφ : ∀ y ∈ ball x t, HasFDerivAt (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u)
-      ((φ.normed μ ⋆[lsmul ℝ ℝ, μ] Du) y) y)
-    (hp : 1 ≤ p) (hp' : p ≠ ∞) (hr : φ.rOut ≤ r - t) :
-    eLpNorm (fderiv ℝ (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u)) p (μ.restrict (ball x t)) ≤
-      eLpNorm Du p (μ.restrict (ball x r)) := by
-  have : Fact (1 ≤ p) := ⟨hp⟩
-  calc eLpNorm (fderiv ℝ (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u)) p (μ.restrict (ball x t))
-      = eLpNorm (φ.normed μ ⋆[lsmul ℝ ℝ, μ] Du) p (μ.restrict (ball x t)) :=
-        eLpNorm_congr_ae ((ae_restrict_mem measurableSet_ball).mono fun y hy ↦ (hφ y hy).fderiv)
-    _ ≤ eLpNorm Du p (μ.restrict (thickening (r - t) (ball x t))) :=
-        eLpNorm_normed_convolution_restrict_le hp' φ hr Du
-    _ ≤ eLpNorm Du p (μ.restrict (ball x r)) := by
-        refine eLpNorm_mono_measure _ (Measure.restrict_mono ?_ le_rfl)
-        exact (Metric.thickening_ball _ _ _).trans (ball_subset_ball (by linarith))
-
 /-- The Poincaré–Wirtinger inequality on a ball, for averages over a smaller concentric ball `B_s`
 and with the derivative on a larger concentric ball. The proof applies the `C¹` inequality to the
 mollifications of `u`, whose derivatives on `B_t` are bounded by that of `u` on `B_r`. -/
@@ -152,7 +133,7 @@ private theorem eLpNorm_sub_setAverage_ball_le_of_lt (h : HasWeakFDerivOn μ Ω 
   · rw [← ofReal_wirtinger_const (μ := μ) (x := x) hs]
     gcongr
     exact (diam_ball ht.le).trans (by gcongr)
-  · exact eLpNorm_fderiv_normed_convolution_ball_le (φ k) (fun y hy ↦ (hk y hy).2) hp hp' hkr
+  · exact h.eLpNorm_fderiv_normed_convolution_ball_le (φ k) hB hp hp' hkr
 
 /-- The case `p < ∞` of the Poincaré–Wirtinger inequality on balls. -/
 private theorem eLpNorm_sub_setAverage_ball_le_of_ne_top (h : HasWeakFDerivOn μ Ω u Du)
