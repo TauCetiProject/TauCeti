@@ -48,7 +48,9 @@ The parameter `α` lies in any field of characteristic zero.
 * `TauCeti.gammaRatioLogCoeff_add_one`: `dⱼ(α + 1) = dⱼ(α) + (-1) ^ (j + 1) * α ^ j / j`.
 * `TauCeti.standardScaleCoeff_add_one`: `eₖ₊₁(α + 1) = eₖ₊₁(α) + α * eₖ(α)`.
 * `TauCeti.mk_standardScaleCoeff_natCast`: `∑ k, eₖ(m) w ^ k = ∏ i < m, (1 + i w)`.
-* `TauCeti.standardScaleCoeff_natCast_eq_zero`: `eₖ(m) = 0` for natural numbers `m ≤ k`, `k ≠ 0`.
+* `TauCeti.standardScaleCoeff_natCast_eq_zero`: `eₖ(m) = 0` for natural numbers `m ≤ k`, `k ≠ 0`;
+  in particular `eₖ(0) = eₖ(1) = 0` for `k ≠ 0` (`TauCeti.standardScaleCoeff_zero_left`,
+  `TauCeti.standardScaleCoeff_one_left`).
 * `TauCeti.succ_mul_standardScaleCoeff_succ`: the recurrence
   `(k + 1) eₖ₊₁ = ∑ i + j = k, (i + 1) dᵢ₊₁ eⱼ`.
 * `TauCeti.exists_aeval_eq_standardScaleCoeff`: `eₖ` is a polynomial in `α` with rational
@@ -197,6 +199,7 @@ theorem standardScaleCoeff_add_one (α : K) (k : ℕ) :
     congrArg (PowerSeries.coeff (k + 1)) (mk_standardScaleCoeff_add_one α)
 
 /-- `eₖ(0) = 0` for `k ≠ 0`. -/
+@[simp]
 theorem standardScaleCoeff_zero_left {k : ℕ} (hk : k ≠ 0) : standardScaleCoeff (0 : K) k = 0 := by
   have h : PowerSeries.mk (gammaRatioLogCoeff (0 : K)) = 0 := by ext; simp
   rw [standardScaleCoeff, h, subst_zero_eq_C_constantCoeff]
@@ -225,6 +228,11 @@ theorem standardScaleCoeff_natCast_eq_zero {m k : ℕ} (hk : k ≠ 0) (hmk : m �
     rcases eq_or_ne k 0 with rfl | hk0
     · simp [show m = 0 by omega]
     · rw [ih hk0 (by omega), mul_zero]
+
+/-- `eₖ(1) = 0` for `k ≠ 0`. -/
+@[simp]
+theorem standardScaleCoeff_one_left {k : ℕ} (hk : k ≠ 0) : standardScaleCoeff (1 : K) k = 0 := by
+  simpa using standardScaleCoeff_natCast_eq_zero (K := K) (m := 1) hk (by omega)
 
 /-- **The recurrence in the index**: `(k + 1) eₖ₊₁ = ∑ i + j = k, (i + 1) dᵢ₊₁ eⱼ`. It is the
 differential equation `E' = D' E` of `E = exp D`. -/
