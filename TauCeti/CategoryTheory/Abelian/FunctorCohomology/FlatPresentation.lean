@@ -25,6 +25,9 @@ coproduct preservation of whiskering by `AddCommGrpCat.free`, this yields both:
 * `CategoryTheory.Abelian.exists_flat_projective_shortExact`: a short exact sequence
   `0 → K → P → M → 0` with `P` projective and both `P` and `K` having flat values.
 
+It also records the instance `CategoryTheory.Functor.hasFlatValues_comp_free`: a free abelian
+functor `ℤ[V]` has flat values.
+
 ## References
 
 * `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
@@ -38,6 +41,11 @@ public section
 open CategoryTheory Limits
 
 universe w v u
+
+/-- The free abelian functor `ℤ[V]` on a functor to types has flat values. -/
+instance CategoryTheory.Functor.hasFlatValues_comp_free {C : Type u} [Category.{v} C]
+    (V : C ⥤ Type w) : (V ⋙ AddCommGrpCat.free).HasFlatValues :=
+  ⟨fun c ↦ Module.Flat.of_linearEquiv (FreeAddCommGroup.equivFinsupp (V.obj c)).toIntLinearEquiv⟩
 
 namespace CategoryTheory.Abelian
 
@@ -99,8 +107,7 @@ lemma exists_flat_projective_shortExact {C : Type u} [Category.{v} C]
   let W := (Functor.whiskeringRight C (Type (max u v w)) AddCommGrpCat.{max u v w}).obj
     AddCommGrpCat.free
   let P : C ⥤ AddCommGrpCat.{max u v w} := ∐ fun i : ι ↦ R i ⋙ AddCommGrpCat.free
-  have hfree_flat : (W.obj (∐ R)).HasFlatValues := ⟨fun c ↦
-    Module.Flat.of_linearEquiv (FreeAddCommGroup.equivFinsupp ((∐ R).obj c)).toIntLinearEquiv⟩
+  have hfree_flat : (W.obj (∐ R)).HasFlatValues := Functor.hasFlatValues_comp_free (∐ R)
   have hP_flat : P.HasFlatValues :=
     Functor.HasFlatValues.of_mono (PreservesCoproduct.iso W R).inv
   exact ⟨kernel p, P, kernel.ι p, p, kernel.condition p,
