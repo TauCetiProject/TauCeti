@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
+public import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
 
 /-!
 # Extending orthonormal rows to a unitary matrix
@@ -20,6 +22,8 @@ rows, so `M = T * Q.submatrix e id` for a unitary `Q`. This is the `LQ` decompos
 of full row rank, and it is what factors a congruence by such a matrix into a rotation followed by
 a coordinate selection.
 
+Through the same identification, the matrices with orthonormal rows form a compact set.
+
 ## Main results
 
 * `Matrix.exists_mul_conjTranspose_eq_one_and_submatrix_eq` — a matrix with orthonormal rows
@@ -28,6 +32,8 @@ a coordinate selection.
   square factor of its Gram matrix times such a row selection.
 * `Matrix.exists_orthogonal_mul_eq_mul_submatrix_one` — the same over `ℝ`, with the row selection
   written as a submatrix of the identity matrix times an invertible orthogonal matrix.
+* `Matrix.isCompact_setOf_mul_conjTranspose_eq_one` — the matrices with orthonormal rows form a
+  compact set.
 -/
 
 public section
@@ -89,5 +95,32 @@ theorem exists_orthogonal_mul_eq_mul_submatrix_one {m n : Type*} [Fintype m] [De
   have hsel : (1 : Matrix n n ℝ).submatrix e id * Q = Q.submatrix e id := by
     simpa using one_submatrix_mul e (Equiv.refl n) Q
   rw [hsel, hQfac]
+
+omit [DecidableEq n] in
+/-- The matrices `V` with orthonormal rows, `V * Vᴴ = 1`, form a compact set: the conjugated rows
+identify it with the compact set of orthonormal `m`-tuples in `EuclideanSpace 𝕜 n`. -/
+theorem isCompact_setOf_mul_conjTranspose_eq_one :
+    IsCompact {V : Matrix m n 𝕜 | V * Vᴴ = 1} := by
+  have key : ∀ V : Matrix m n 𝕜,
+      V * Vᴴ = 1 ↔ Orthonormal 𝕜 fun i ↦ WithLp.toLp 2 (star (V i)) := fun V ↦ by
+    rw [← gram_eq_one_iff_orthonormal]
+    have : gram 𝕜 (fun i ↦ WithLp.toLp 2 (star (V i))) = V * Vᴴ := by
+      ext i j
+      simp [gram_apply, EuclideanSpace.inner_toLp_toLp, Matrix.mul_apply, dotProduct, mul_comm]
+    rw [this]
+  have hK : {V : Matrix m n 𝕜 | V * Vᴴ = 1} =
+      (fun v : m → EuclideanSpace 𝕜 n ↦ Matrix.of fun i j ↦ star (v i j)) ''
+        {v | Orthonormal 𝕜 v} := by
+    ext V
+    refine ⟨fun hV ↦ ⟨_, (key V).1 hV, by ext; simp⟩, ?_⟩
+    rintro ⟨v, hv, rfl⟩
+    have hv' : (fun i ↦ WithLp.toLp 2 (star ((Matrix.of fun i j ↦ star (v i j)) i))) = v := by
+      funext i
+      ext j
+      simp
+    rw [Set.mem_ofPred_eq, key, hv']
+    exact hv
+  rw [hK]
+  exact TauCeti.isCompact_setOfPred_orthonormal.image (by fun_prop)
 
 end Matrix
