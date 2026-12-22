@@ -93,7 +93,9 @@ theorem eq_polarAntiunitary_iff {e : H ≃ₗᵢ⋆[ℂ] F} :
     exact A.polarAntiunitary_modulus_apply hi hd ha
   · intro h
     let u := e.toIsometryEquiv.toRealLinearIsometryEquivOfMapZero e.map_zero
-    have hu : ⇑u = e := rfl
+    have hu : ⇑u = e :=
+      (e.toIsometryEquiv.coe_toRealLinearIsometryEquivOfMapZero e.map_zero).trans
+        e.coe_toIsometryEquiv
     have he : u = A.polarIsometryEquiv hi hd := by
       rw [eq_polarIsometryEquiv_iff]
       ext x

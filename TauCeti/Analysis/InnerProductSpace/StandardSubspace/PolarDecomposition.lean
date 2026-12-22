@@ -156,8 +156,6 @@ complement of `K`. The projection onto `iK` is written in the simp normal form o
 `K.mulI.toSubmodule` given by `ClosedSubmodule.mapEquiv_apply`. -/
 @[simp]
 public theorem modularConjugation_starProjection_mulI_apply (x : H) :
-    letI : ((K).toSubmodule.map (scalarSMulCLE H UnitI).toLinearMap).HasOrthogonalProjection :=
-      inferInstanceAs (K).mulI.toSubmodule.HasOrthogonalProjection
     J (((K).toSubmodule.map (scalarSMulCLE H UnitI).toLinearMap).starProjection x) =
       J x - p (J x) := by
   -- Since `ClosedSubmodule.mapEquiv_apply` is rfl, the projection onto the map above is

@@ -52,6 +52,11 @@ instance instHasOrthogonalProjectionMulI : K.mulI.toSubmodule.HasOrthogonalProje
   rw [← K.map_toSubmodule_smulILinearIsometryEquiv]
   infer_instance
 
+/-- The projection onto `iK` in the simp normal form of `K.mulI.toSubmodule`. -/
+instance instHasOrthogonalProjectionMapUnitI :
+    (K.toSubmodule.map (scalarSMulCLE H UnitI).toLinearMap).HasOrthogonalProjection :=
+  inferInstanceAs K.mulI.toSubmodule.HasOrthogonalProjection
+
 /-- Conjugating the projection onto `K` by multiplication by `i` gives the projection onto `iK`. -/
 theorem starProjection_mulI_apply (x : H) :
     K.mulI.toSubmodule.starProjection x = -(I • K.toSubmodule.starProjection (I • x)) := by
