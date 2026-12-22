@@ -109,6 +109,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   cochain cocycles and of the parametrized cochain cocycle.
 * `morseDirectCochainCocycle_ν_eq_map_transpose`: the cochain continuation cocycle of the direct map
   has the matrix of the transposed direct cocycle, carried back by the reversal of loops.
+* `morseDirectCochainCocycle_ν_eq_zero_of_mapsTo`: if `φ` maps `{f₀ ≤ a}` into `{f₁ ≤ b}`, the
+  cochain continuation cocycle never runs from the critical points above `b` to the sublevel
+  `{f₀ ≤ a}`.
 * `morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero`: the entry into a critical point of index
   `0` of `f₀` vanishes with the chain of `T`.
 * `barraudCorneaCochainCocycle_m_eq_zero_of_le`: the cochain cocycle runs up `f`.
@@ -489,6 +492,18 @@ theorem morseDirectCochainCocycle_ν (z : criticalPoints 𝓘(ℝ, E') f₁)
             hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν x z)) := by
   simp only [morseDirectCochainCocycle, ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν,
     map_zsmul_unit, loopChainOpReversal_op]
+
+/-- **The cochain continuation cocycle of a map of sublevels.** If `φ` maps `{f₀ ≤ a}` into
+`{f₁ ≤ b}`, the entry of the cochain continuation cocycle from a critical point `z` of `f₁` with
+`b < f₁ z` to a critical point `x` of `f₀` with `f₀ x ≤ a` vanishes. -/
+theorem morseDirectCochainCocycle_ν_eq_zero_of_mapsTo {a b : ℝ}
+    (hab : MapsTo φ {m | f₀ m ≤ a} {m | f₁ m ≤ b}) {z : criticalPoints 𝓘(ℝ, E') f₁}
+    {x : criticalPoints 𝓘(ℝ, E) f₀} (hz : b < f₁ z) (hx : f₀ x ≤ a) :
+    (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+      T).ν z x = 0 := by
+  rw [morseDirectCochainCocycle_ν, morseDirectCocycle_ν_eq_zero_of_mapsTo hX₀ φ hX₁ h₀ h₁ hf₀ hf₁
+    hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hab hx hz]
+  simp
 
 /-- **The entry of the cochain continuation cocycle into a minimum vanishes along a vanishing
 chain.** If the chain of `T` from a critical point `p` of index `0` of `f₀` to `r` vanishes, as when

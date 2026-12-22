@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalFramePeriod
 import TauCeti.LinearAlgebra.Matrix.Block.Congruence
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
 
 /-!
@@ -17,6 +18,12 @@ In an orthogonal sum, the last columns of a rational unitary matrix give a frame
 isometric to the second summand. Conjugation by the matrix identifies the rational
 points of the first summand with the stabilizer used in the unfolded Gram period.
 Witt extension supplies such a matrix for every frame with the prescribed Gram matrix.
+
+The stabilizer of the first columns `(1; 0)` of the identity consists of the rational points of the
+second summand, without conjugation. This follows `New.Exchange.mem_map_sum_iff_fixes_cols` in
+`src/New/Determinant/Exchange/LargeTriple.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -92,5 +99,35 @@ theorem exists_conj_rationalFrameStabilizer_of_gram_eq
   rw [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def, ← h1,
     ← toCols₂_mul, Matrix.mul_one]
   exact ⟨rfl, V.mem_rationalFrameStabilizer_toCols₂_iff W γ⟩
+
+/-- The rational stabilizer of the first columns `(1; 0)` in an orthogonal sum `V ⊕ W` consists of
+the rational points of the second summand `W`. -/
+theorem rationalFrameStabilizer_fromRows_one_zero :
+    (V.sum W).rationalFrameStabilizer (fromRows 1 0 : Matrix (ι ⊕ κ) ι E) =
+      W.rationalPoints.map ((adelicUnitaryGroup.sumHom E s t).comp (MonoidHom.inr _ _)) := by
+  have h_cols (γ : GL (ι ⊕ κ) E) : (γ : Matrix (ι ⊕ κ) (ι ⊕ κ) E) *
+      (fromRows 1 0 : Matrix (ι ⊕ κ) ι E) = (γ : Matrix (ι ⊕ κ) (ι ⊕ κ) E).toCols₁ := by
+    ext i j
+    simp [Matrix.mul_apply, Matrix.one_apply]
+  have hA : IsLeftRegular V.gram := V.isUnit_gram.isRegular.left
+  ext g
+  rw [mem_rationalFrameStabilizer_iff, rationalPoints_def]
+  constructor
+  · rintro ⟨γ, hγ, rfl⟩
+    rw [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def, h_cols] at hγ
+    obtain ⟨u, hu⟩ := (unitaryGroupOf.mem_range_fromBlocksInr_iff hA
+      (g := ⟨γ, by rw [← gram_sum V W]; exact γ.property⟩)).2 hγ
+    refine ⟨_, ⟨u, rfl⟩, ?_⟩
+    have h := rationalEmbedding_sum V W (δ := γ) (γ := 1) (γ' := u)
+      ((congrArg Subtype.val hu).symm.trans (unitaryGroupOf.coe_fromBlocksInr u))
+    rw [h, map_one]
+    rfl
+  · rintro ⟨_, ⟨u, rfl⟩, rfl⟩
+    refine ⟨⟨fromBlocksGL (1, u), by
+      rw [gram_sum]; exact fromBlocksGL_mem_unitaryGroupOf_iff.2 ⟨one_mem _, u.property⟩⟩, ?_, ?_⟩
+    · rw [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def]
+      simp [fromBlocks_mul_fromRows]
+    · rw [rationalEmbedding_sum V W (γ := 1) (γ' := u) rfl, map_one]
+      rfl
 
 end TauCeti.FramedHermitianSpace
