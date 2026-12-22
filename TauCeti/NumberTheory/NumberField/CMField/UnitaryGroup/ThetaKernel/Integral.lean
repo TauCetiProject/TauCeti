@@ -50,7 +50,7 @@ it is continuous and left invariant under `Γ_S`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.integral_thetaIntegral_eq_integral_swap_thetaIntegral`:
   for finite measures on groups on which the constant functions decay rapidly, the theta integrals
   over the two groups have the same integral over the other group.
-* `TauCeti.FramedHermitianSpace.ThetaKernel.measureReal_univ_mul_eq_of_thetaIntegral_eq`:
+* `TauCeti.FramedHermitianSpace.ThetaKernel.measureReal_univ_mul_eq_of_thetaIntegral_ae_eq`:
   under the same hypotheses, if both theta integrals are constant almost everywhere, the constants
   agree up to the volumes of the two groups.
 
@@ -67,8 +67,8 @@ and the measure is a parameter. The bound on compact sets modulo rational points
 bound in `New.Exchange.integral_thetaIntegral_lineRadical` in
 `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same repository and revision.
 The comparison of two constant theta integrals
-(`TauCeti.FramedHermitianSpace.ThetaKernel.measureReal_univ_mul_eq_of_thetaIntegral_eq`) is adapted
-from `New.Exchange.eq_mul_of_integral_pairTheta` in
+(`TauCeti.FramedHermitianSpace.ThetaKernel.measureReal_univ_mul_eq_of_thetaIntegral_ae_eq`) is
+adapted from `New.Exchange.eq_mul_of_integral_pairTheta` in
 `src/New/Determinant/Exchange/TheoremForPartners.lean` of the same repository and revision, where
 the two spaces are the same definite space.
 -/
@@ -298,7 +298,7 @@ theorem integral_thetaIntegral_eq_integral_swap_thetaIntegral
 rapidly on both groups. If the theta integral over `G(t)` is a constant `a` almost everywhere on
 `G(s)` and the theta integral over `G(s)` is a constant `b` almost everywhere on `G(t)`, then `a`
 and `b` agree up to the volumes: `μ(G(s)) a = ν(G(t)) b`. -/
-theorem measureReal_univ_mul_eq_of_thetaIntegral_eq
+theorem measureReal_univ_mul_eq_of_thetaIntegral_ae_eq
     (hS : S.HasRapidDecay (1 : adelicUnitaryGroup E s → ℂ))
     (hT : T.HasRapidDecay (1 : adelicUnitaryGroup E t → ℂ)) {φ : X} {a b : ℂ}
     (ha : Θ.thetaIntegral ν φ =ᵐ[μ] fun _ ↦ a) (hb : Θ.swap.thetaIntegral μ φ =ᵐ[ν] fun _ ↦ b) :
