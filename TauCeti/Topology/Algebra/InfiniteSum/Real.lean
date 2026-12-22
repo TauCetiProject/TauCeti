@@ -35,9 +35,11 @@ the original family weighted by those multiplicities.
 A sum of two nonnegative real families is summable exactly when both are, so for nonnegative
 `μ` and `ν` the weights `μᵢ + νⱼ + 1` are square summable against a family exactly when `μᵢ + 1`
 and `νⱼ + 1` both are. If `x n + ∑_{i<n} z i` converges for nonnegative sequences `x` and `z`,
-then so do `x` and `∑ z`. A summable real family times a bounded one is summable, so a
-summable real family is square summable. Mixing families `ν i`, each nonnegative and summing
-to one, with nonnegative weights `a i` summing to `A` gives a family summing to `A`.
+then so do `x` and `∑ z`. If `∑ a` diverges and `∑ a i * b i` converges, then `|b i| < ε`
+for infinitely many `i`, for every `ε > 0`. A summable real family times a bounded one is
+summable, so a summable real family is square summable. Mixing families `ν i`, each
+nonnegative and summing to one, with nonnegative weights `a i` summing to `A` gives a family
+summing to `A`.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
 positive parts of the differences sum to the uncapped sum minus the sum of the minima.
@@ -235,6 +237,23 @@ theorem Summable.tsum_max_sub_zero_eq {ι : Type*} {f c : ι → ℝ} (hf : Summ
   · rw [max_eq_right (sub_nonpos.mpr h), min_eq_left h, sub_self]
   · rw [max_eq_left (sub_nonneg.mpr h), min_eq_right h]
 
+namespace TauCeti
+
+/-- If `∑ i, a i * b i` converges while `∑ i, a i` diverges, then `|b i| < ε` for infinitely many
+`i`, for every `ε > 0`: otherwise `|a i| ≤ |a i * b i| / ε` for all but finitely many `i`, and
+`∑ i, a i` would converge. With weights `a`, the factor `b` thus has `liminf |b i| = 0`; unlike
+`Antitone.tendsto_zero_of_summable_mul`, no monotonicity of `b` is assumed, and `b` need not tend
+to `0`. -/
+theorem frequently_abs_lt_of_summable_mul {ι : Type*} {a b : ι → ℝ} (ha : ¬ Summable a)
+    (hab : Summable fun i ↦ a i * b i) {ε : ℝ} (hε : 0 < ε) : ∃ᶠ i in cofinite, |b i| < ε := by
+  by_contra h
+  refine ha ((hab.abs.mul_left ε⁻¹).of_norm_bounded_eventually ?_)
+  filter_upwards [not_frequently.1 h] with i hi
+  rw [Real.norm_eq_abs, abs_mul, le_inv_mul_iff₀ hε, mul_comm]
+  exact mul_le_mul_of_nonneg_left (not_lt.1 hi) (abs_nonneg _)
+
+end TauCeti
+
 /-- If `b` is antitone and `∑ n, a n * b n` converges while `∑ n, a n` diverges, then `b n → 0`:
 otherwise `|b n|` stays above a positive constant, which makes `∑ n, |a n|` converge. Adapted,
 with the sign hypotheses dropped, from `tendsto_zero_of_antitone_of_not_summable` in B. Braams,
@@ -250,11 +269,8 @@ theorem Antitone.tendsto_zero_of_summable_mul {a b : ℕ → ℝ} (hb : Antitone
         rintro rfl
         exact h hl
       exact ⟨|l| / 2, by positivity, hl.abs.eventually_const_le (half_lt_self (abs_pos.2 hl0))⟩
-  refine ha ((hab.abs.mul_left c⁻¹).of_norm_bounded_eventually ?_)
-  rw [Nat.cofinite_eq_atTop]
-  filter_upwards [hev] with n hn
-  rw [Real.norm_eq_abs, abs_mul, le_inv_mul_iff₀ hc, mul_comm]
-  exact mul_le_mul_of_nonneg_left hn (abs_nonneg _)
+  rw [← Nat.cofinite_eq_atTop] at hev
+  exact TauCeti.frequently_abs_lt_of_summable_mul ha hab hc (hev.mono fun _ hn ↦ not_lt.2 hn)
 
 /-- If a nonnegative sequence `d` decreases by at least `a n * b n` at each step, with `a n ≥ 0`,
 `b n ≥ 0`, `b` antitone and `∑ n, a n` divergent, then `b n → 0`: telescoping makes
