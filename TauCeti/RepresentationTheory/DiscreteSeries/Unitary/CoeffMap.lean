@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.OnRange
 public import TauCeti.Algebra.Lie.Prod
 public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Lie
 public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation
