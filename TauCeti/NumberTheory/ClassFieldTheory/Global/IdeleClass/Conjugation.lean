@@ -298,7 +298,10 @@ theorem symmetrize_comp_apply_of_mk_eq {C : Type*} [CommMonoid C]
         (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _)) g =
       μ (finiteIdeleArtinMap E a) * μ (finiteIdeleArtinMap E (star a)) := by
   -- The two factors are `μ` at the classes of `g` and of `g^c`, which represent `Art_E(a)` and
-  -- `Art_E(star a)`.
+  -- `Art_E(star a)`. The term below uses that `(μ.comp (QuotientGroup.mk' _)) g` is `μ ↑g` by
+  -- definition (`MonoidHom.comp_apply`, `QuotientGroup.mk'_apply`); these lemmas cannot be used
+  -- with `rw` or `simp`, because `Field.absoluteGaloisGroup E` and `Gal(AlgebraicClosure E/E)` in
+  -- the statement agree only up to unfolding `Field.absoluteGaloisGroup`.
   exact (TauCeti.NumberField.symmetrize_apply hc _ g).trans
     (congrArg₂ (· * ·) (congrArg μ hg) (congrArg μ (finiteIdeleArtinMap_star_of_mk_eq hc hg)))
 

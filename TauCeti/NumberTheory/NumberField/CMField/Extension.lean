@@ -47,6 +47,13 @@ complex conjugations of an algebraic closure of `ℚ` fixes it pointwise
 * `TauCeti.NumberField.IsCMField.induction_on_type`: a statement about a CM field follows from its
   proof for the CM fields in `Type` isomorphic to it.
 
+## Provenance
+
+`isCMField_fixedField` generalises the instance `IsCMField (New.QZChar.stepField χ)` in
+`grh/src/Lib/ClassField/Grunwald.lean` of https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), through
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`.
+
 ## References
 
 * J. S. Milne, *Complex Multiplication*, Chapter I, Corollary 1.5 and Remark 1.6.
