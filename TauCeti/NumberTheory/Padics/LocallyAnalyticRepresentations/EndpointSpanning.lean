@@ -74,6 +74,15 @@ theorem blockTransportRelations_le_iff {S : Submodule R (⨁ _ : Perm (Fin n), F
   simp only [blockTransportRelations_def, iSup_le_iff, Submodule.map_le_iff_le_comap]
   simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_comap, LinearMap.sub_apply]
 
+/-- Moving a block tuple between refinements by a permutation within its two blocks
+produces a block transport relation. -/
+theorem lof_sub_lof_mem_blockTransportRelations {j : ℕ} {w σ : Perm (Fin n)} {ψ : Fin n → M}
+    (hj : j ∈ Set.Ioo 0 n) (hσ : σ ∈ fiberSubgroup (fun i : Fin n ↦ decide (i.val < j)))
+    (hψ : ψ ∈ LinearMap.range (blockTuple R M n j)) :
+    lof R _ (fun _ ↦ Fin n → M) w ψ - lof R _ (fun _ ↦ Fin n → M) (σ * w) ψ ∈
+      blockTransportRelations R M n :=
+  blockTransportRelations_le_iff.mp le_rfl j hj w σ hσ ψ hψ
+
 variable (R M) in
 /-- The endpoint summands generate the refinement parameter sum modulo block transport.
 In rank one there are no cuts, but the only summand is already an endpoint. -/
@@ -99,8 +108,7 @@ theorem iSup_range_lof_endpoint_sup_blockTransportRelations (n : ℕ) :
   have hσ' : σ ∈ fiberSubgroup (fun i : Fin (n + 1) ↦ decide (i.val < j)) := by
     simpa only [mem_fiberSubgroup, decide_eq_decide, MulAction.mem_stabilizer_set,
       Perm.smul_def, Set.mem_ofPred_eq] using hσ
-  have hd := blockTransportRelations_le_iff.mp
-    (le_refl (blockTransportRelations R M (n + 1))) j hj w σ hσ' ψ hψ
+  have hd := lof_sub_lof_mem_blockTransportRelations (w := w) hj hσ' hψ
   rw [Submodule.mem_comap]
   exact Submodule.mem_sup.mpr ⟨ι (σ * w) ψ,
     Submodule.mem_iSup_of_mem (σ * w) (Submodule.mem_iSup_of_mem he
