@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.SubMulAction
+import TauCeti.Logic.Equiv.PartialEquiv
 import TauCeti.Topology.Algebra.GroupAction.OpenPartialHomeomorph
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Maps.IsEmbedding
@@ -216,9 +217,9 @@ private theorem range_orbitRelQuotientMap_restrictMulActionHom :
     -- `[1, 0, v]` is a translate of `y'`, so it lies in the invariant target of `Φ`.
     obtain ⟨g, hg⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.exact hq'))
     have hT : BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), (v : V)) ∈
-        Φ.target := by
-      rw [← hg, ← Φ.right_inv hy', ← hΦe g _ (Φ.map_target hy')]
-      exact Φ.map_source (hΦs g _ (Φ.map_target hy'))
+        Φ.target :=
+      hg ▸ (Φ.symm_map_of_intertwines (f := (g • ·)) (A := (g • ·))
+        (fun x hx ↦ ⟨hΦs g x hx, hΦe g x hx⟩) hy').1
     have hx := Φ.map_target hT
     have hxZ : Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) (0, (v : V))) ∈ Z :=
       (hZ _ hx).2 ⟨1, v, v.property, Φ.right_inv hT⟩

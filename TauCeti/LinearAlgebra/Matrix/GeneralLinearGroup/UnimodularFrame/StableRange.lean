@@ -40,8 +40,8 @@ what remains to its standard position.
 
 ## Main results
 
-* `TauCeti.HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq_submatrix_one`: in the stable
-  range, an elementary matrix carries a given `k`-frame of `Rⁿ` to a standard frame.
+* `TauCeti.HasStableRangeLE.exists_mem_elementarySubgroup_mul_eq_submatrix_one`: the matrix
+  multiplication form of transitivity over arbitrary rings.
 * `TauCeti.HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq`: in the stable range, `E_n(R)`
   acts transitively on the `k`-frames of `Rⁿ`.
 * `TauCeti.HasStableRangeLE.orbit_eq_unimodularFrames`: in the stable range, the orbit under
@@ -193,6 +193,19 @@ private theorem exists_mem_inf_mul_eq_submatrix_one (hR : HasStableRangeLE R s) 
     · rw [hgS j hj]
       exact (mem_columnRowFixingSubgroup_iff_mulVec.1 hg'.2).1 (f j) (Or.inr ⟨j, hj, rfl⟩)
 
+/-- **Transitivity on frames in the stable range.** Over a ring of Bass stable range at
+most `s`, every unimodular `k`-frame of `Rⁿ` with `|k| + s ≤ |n|` is moved to the standard frame
+`e_f` of an injective `f : k → n` by an element of the elementary subgroup. -/
+theorem HasStableRangeLE.exists_mem_elementarySubgroup_mul_eq_submatrix_one
+    (hR : HasStableRangeLE R s) {f : k → n} (hf : Function.Injective f)
+    (hk : Fintype.card k + s ≤ Fintype.card n) {A : Matrix n k R}
+    (hA : A ∈ unimodularFrames R n k) :
+    ∃ g ∈ elementarySubgroup n R, (g : Matrix n n R) * A = (1 : Matrix n n R).submatrix id f := by
+  obtain ⟨B, hB⟩ := hA
+  obtain ⟨g, hg, hgA⟩ := exists_mem_inf_mul_eq_submatrix_one hR ∅ hf (fun _ ↦ id)
+    (by simpa using hk) hB (fun _ _ ↦ False.elim)
+  exact ⟨g, hg.1, hgA⟩
+
 end Ring
 
 variable {R : Type*} [CommRing R]
@@ -223,19 +236,6 @@ theorem HasStableRangeLE.exists_mem_inf_columnRowFixingSubgroup_smul_eq_submatri
   · rintro j _ ⟨a, rfl⟩
     simpa [Matrix.mul_apply, Matrix.one_apply] using hBe (.inr j) (.inl a)
 
-/-- **Transitivity on frames in the stable range.** Over a commutative ring of Bass stable range at
-most `s`, every unimodular `k`-frame of `Rⁿ` with `|k| + s ≤ |n|` is moved to the standard frame
-`e_f` of an injective `f : k → n` by an elementary matrix. -/
-theorem HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq_submatrix_one
-    (hR : HasStableRangeLE R s) {f : k → n} (hf : Function.Injective f)
-    (hk : Fintype.card k + s ≤ Fintype.card n) {A : Matrix n k R}
-    (hA : A ∈ unimodularFrames R n k) :
-    ∃ g ∈ elementarySubgroup n R, g • A = (1 : Matrix n n R).submatrix id f := by
-  obtain ⟨B, hB⟩ := hA
-  obtain ⟨g, hg, hgA⟩ := exists_mem_inf_mul_eq_submatrix_one hR ∅ hf (fun _ ↦ id)
-    (by simpa using hk) hB (fun _ _ ↦ False.elim)
-  exact ⟨g, hg.1, hgA⟩
-
 /-- Over a commutative ring of Bass stable range at most `s`, the elementary subgroup of `GL n R`
 acts transitively on the unimodular `k`-frames of `Rⁿ` as soon as `|k| + s ≤ |n|`. -/
 theorem HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq (hR : HasStableRangeLE R s)
@@ -244,10 +244,12 @@ theorem HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq (hR : HasStableRa
     ∃ g ∈ elementarySubgroup n R, g • A = A' := by
   obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le (show Fintype.card k ≤ Fintype.card n by
     omega)
-  obtain ⟨g, hg, hgA⟩ := hR.exists_mem_elementarySubgroup_smul_eq_submatrix_one f.injective hk hA
+  obtain ⟨g, hg, hgA⟩ := hR.exists_mem_elementarySubgroup_mul_eq_submatrix_one f.injective hk hA
   obtain ⟨g', hg', hg'A'⟩ :=
-    hR.exists_mem_elementarySubgroup_smul_eq_submatrix_one f.injective hk hA'
-  exact ⟨g'⁻¹ * g, mul_mem (inv_mem hg') hg, by rw [mul_smul, hgA, ← hg'A', inv_smul_smul]⟩
+    hR.exists_mem_elementarySubgroup_mul_eq_submatrix_one f.injective hk hA'
+  refine ⟨g'⁻¹ * g, mul_mem (inv_mem hg') hg, ?_⟩
+  rw [mul_smul, inv_smul_eq_iff, GeneralLinearGroup.smul_def,
+    GeneralLinearGroup.smul_def, hgA, hg'A']
 
 /-- Over a commutative ring of Bass stable range at most `s`, the orbit under `GL n R` of a
 unimodular `k`-frame of `Rⁿ` with `|k| + s ≤ |n|` is the set of all unimodular `k`-frames. -/

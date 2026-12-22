@@ -77,5 +77,6 @@ theorem HasFPowerSeriesOnBall.hasSum_torusIntegral_cauchyCoeff
     HasSum (fun k ↦ ∯ z in T(c, R), (∏ i, (z i - c i) ^ (m i + 1))⁻¹ •
       p k (fun _ ↦ z - c))
       (∯ z in T(c, R), (∏ i, (z i - c i) ^ (m i + 1))⁻¹ • f z) := by
-  exact hf.hasSum_torusIntegral_smul hs (fun i ↦ (abs_of_pos (hR i)).symm ▸ hRs i) _
-    (TauCeti.continuous_inv_prod_sub_pow (fun i ↦ (hR i).ne') m)
+  refine hf.hasSum_torusIntegral_smul hs (fun i ↦ (abs_of_pos (hR i)).symm ▸ hRs i) _ ?_
+  exact Continuous.inv₀ (by fun_prop) fun z ↦ Finset.prod_ne_zero_iff.mpr fun i _ ↦
+    pow_ne_zero _ (sub_ne_zero.mpr (ne_of_mem_sphere (z i).property (abs_ne_zero.mpr (hR i).ne')))

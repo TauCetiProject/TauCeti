@@ -10,15 +10,20 @@ public import TauCeti.RingTheory.PowerSeries.Jet
 public import Mathlib.RingTheory.PowerSeries.Derivative
 
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
-# Finite big Witt power-series comparison
+# The big Witt power-series comparison
 
 For a commutative ring `R` and `N : ℕ`, `TauCeti.BigWitt.truncatedPowerSeriesEquiv` is the group
 isomorphism from the additive group of big Witt vectors indexed by `{1, …, N}` to the
 multiplicative group of constant-one units of `R[X]/(X ^ (N + 1))`, sending `(a_d)` to the class
-of `∏_{d = 1}^N (1 - a_d X ^ d)⁻¹`.
+of `∏_{d = 1}^N (1 - a_d X ^ d)⁻¹`. These finite comparisons are compatible with reduction to
+smaller `N` and natural in `R`, and in the limit they give
+`TauCeti.BigWitt.powerSeriesEquiv`, the group isomorphism from the additive group of big Witt
+vectors indexed by all positive integers to the multiplicative group of power series with constant
+coefficient one, sending `(a_d)` to `∏_{d ≥ 1} (1 - a_d X ^ d)⁻¹`.
 
 The coordinates are recovered from the product one degree at a time, which gives the bijection
 over every ring. Witt addition becomes multiplication because `X` times the logarithmic
@@ -27,6 +32,11 @@ ghost series `∑_{n = 1}^N w_n(a) X ^ n`, and ghost components turn Witt additi
 Over the integral polynomial ring `ℤ[X_r : r ∈ R]` a constant-one series is determined below
 degree `N + 1` by its logarithmic derivative there, so the multiplicativity holds there, and it
 specializes to `R` along `MvPolynomial.counit`. No hypothesis on `R` is needed.
+
+In the infinite product the factor of index `d` changes no coefficient of degree below `d`, so the
+coefficient of degree `n` is that of the finite product up to `n`; the reductions of the product
+modulo `X ^ (N + 1)` are then the finite comparisons of the restrictions to `{1, …, N}`, and the
+group law, injectivity and surjectivity follow from the finite ones.
 
 ## Main results
 
@@ -39,10 +49,21 @@ specializes to `R` along `MvPolynomial.counit`. No hypothesis on `R` is needed.
   `(W_{{1, …, N}}(R), +) ≃ (1 + X R[X]/(X ^ (N + 1)))ˣ`.
 * `TauCeti.BigWitt.truncatedPowerSeriesEquiv_teichmuller_inv`: the Teichmüller representative of
   `r` corresponds to `(1 - r X)⁻¹`.
+* `TauCeti.BigWitt.algHomOfDvd_truncatedPowerSeriesEquiv` and
+  `TauCeti.BigWitt.map_truncatedPowerSeriesEquiv`: the finite comparison commutes with reduction
+  modulo `X ^ (M + 1)`, `M ≤ N`, and with coefficient maps.
+* `TauCeti.BigWitt.powerSeriesEquiv`: the group isomorphism
+  `(W_{{1, 2, …}}(R), +) ≃ (1 + X R⟦X⟧)ˣ`, with the product formula
+  `TauCeti.BigWitt.coe_powerSeriesEquiv_inv`, its coefficients
+  `TauCeti.BigWitt.coeff_powerSeriesEquiv_inv` and `TauCeti.BigWitt.jet_powerSeriesEquiv_inv`,
+  its reductions
+  `TauCeti.BigWitt.jet_powerSeriesEquiv`, its naturality `TauCeti.BigWitt.map_powerSeriesEquiv`
+  and the Teichmüller value `TauCeti.BigWitt.powerSeriesEquiv_teichmuller_inv`.
 
 ## References
 
-* L. Hesselholt, *The big de Rham–Witt complex*, arXiv:1006.3125v3, Proposition 1.14, pp. 14–15.
+* L. Hesselholt, *The big de Rham–Witt complex*, arXiv:1006.3125v3, Proposition 1.14 and
+  Addendum 1.16, pp. 14–15.
 -/
 
 public section
@@ -198,17 +219,11 @@ private theorem eulerProduct_injective (N : ℕ) :
     Function.Injective (fun x : BigWittVector (TruncationSet.Ioc N) R ↦
       jet R (N + 1) (prodOneSubCMulXPow N x.coeff)) := by
   intro x y h
-  apply BigWittVector.ext
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    by_cases hn : n ∈ TruncationSet.Ioc N
-    · obtain ⟨h₀, hN⟩ := TruncationSet.mem_Ioc.mp hn
-      have hc := jet_eq_jet_iff.mp h n (Nat.lt_succ_of_le hN)
-      rw [coeff_prodOneSubCMulXPow _ n h₀ hN, coeff_prodOneSubCMulXPow _ n h₀ hN,
-        prodOneSubCMulXPow_congr (n - 1) fun d hd ↦ ih d (by have := (mem_Ioc.mp hd).2; lia)] at hc
-      exact sub_right_inj.mp hc
-    · rw [x.coeff_eq_zero_of_notMem _ hn, y.coeff_eq_zero_of_notMem _ hn]
+  refine BigWittVector.ext fun n ↦ ?_
+  by_cases hn : n ∈ TruncationSet.Ioc N
+  · obtain ⟨h₀, hN⟩ := TruncationSet.mem_Ioc.mp hn
+    exact jet_prodOneSubCMulXPow_eq_jet_iff.mp h n h₀ hN
+  · rw [x.coeff_eq_zero_of_notMem _ hn, y.coeff_eq_zero_of_notMem _ hn]
 
 private noncomputable def eulerUnit (N : ℕ) (x : BigWittVector (TruncationSet.Ioc N) R) :
     jetOneUnits R N := by
@@ -310,5 +325,195 @@ theorem truncatedPowerSeriesEquiv_teichmuller_inv (N : ℕ) (r : R) :
   rw [prod_eq_single_of_mem 1 (by simp) fun d _ hd1 ↦ by
     simp [BigWittVector.coeff_teichmuller_of_ne_one hd1]]
   simp [jet_apply, BigWittVector.coeff_one_teichmuller]
+
+/-! ### Reduction and coefficient maps -/
+
+/-- On a big Witt vector indexed by a truncation set containing `{1, …, N}`, the Euler product up
+to `N` only sees the coordinates of the restriction to `{1, …, N}`. -/
+private theorem prodOneSubCMulXPow_coeff_restrict {S : TruncationSet} {N : ℕ}
+    (h : TruncationSet.Ioc N ≤ S) (x : BigWittVector S R) :
+    prodOneSubCMulXPow N (BigWittVector.restrict h x).coeff = prodOneSubCMulXPow N x.coeff :=
+  prodOneSubCMulXPow_congr N fun _ hd ↦
+    BigWittVector.coeff_restrict_of_mem h x (TruncationSet.mem_Ioc.mpr (mem_Ioc.mp hd))
+
+/-- A ring map of jet algebras sending the Euler denominators of `x` to those of `y` sends the
+image of `x` under `truncatedPowerSeriesEquiv` to the image of `y`. -/
+private theorem apply_truncatedPowerSeriesEquiv_of_apply_prod {R' : Type*} [CommRing R'] {M N : ℕ}
+    (φ : AdjoinRoot (Polynomial.X ^ (N + 1) : R[X]) →+* AdjoinRoot (Polynomial.X ^ (M + 1) : R'[X]))
+    (x : BigWittVector (TruncationSet.Ioc N) R) (y : BigWittVector (TruncationSet.Ioc M) R')
+    (h : φ (jet R (N + 1) (prodOneSubCMulXPow N x.coeff)) =
+      jet R' (M + 1) (prodOneSubCMulXPow M y.coeff)) :
+    φ (truncatedPowerSeriesEquiv R N x).toMul.val =
+      (truncatedPowerSeriesEquiv R' M y).toMul.val := by
+  refine Units.mul_inv_eq_one.mp ?_
+  rw [truncatedPowerSeriesEquiv_apply_inv, ← jet_prodOneSubCMulXPow, ← h,
+    jet_prodOneSubCMulXPow, ← truncatedPowerSeriesEquiv_apply_inv, ← map_mul, Units.mul_inv,
+    map_one]
+
+/-- **Reduction of the finite power-series comparison.** For `M ≤ N`, the reduction modulo
+`X ^ (M + 1)` of the image of `x` is the image of the restriction of `x` to `{1, …, M}`. -/
+@[simp] theorem algHomOfDvd_truncatedPowerSeriesEquiv {M N : ℕ} (h : M ≤ N)
+    (x : BigWittVector (TruncationSet.Ioc N) R) :
+    AdjoinRoot.algHomOfDvd R (Polynomial.X ^ (N + 1) : R[X]) (Polynomial.X ^ (M + 1))
+        (pow_dvd_pow Polynomial.X (Nat.succ_le_succ h))
+        (truncatedPowerSeriesEquiv R N x).toMul.val =
+      (truncatedPowerSeriesEquiv R M
+        (BigWittVector.restrict (TruncationSet.monotone_Ioc h) x)).toMul.val := by
+  refine apply_truncatedPowerSeriesEquiv_of_apply_prod
+    (AdjoinRoot.algHomOfDvd R _ _ (pow_dvd_pow Polynomial.X (Nat.succ_le_succ h))).toRingHom x _ ?_
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, algHomOfDvd_jet (Nat.succ_le_succ h),
+    jet_prodOneSubCMulXPow_of_le h, prodOneSubCMulXPow_coeff_restrict]
+
+/-- **Naturality of the finite power-series comparison.** Applying a ring homomorphism `f` to the
+coefficients of the image of `x` gives the image of `W(f)(x)`. -/
+@[simp] theorem map_truncatedPowerSeriesEquiv {R' : Type*} [CommRing R'] (f : R →+* R') (N : ℕ)
+    (x : BigWittVector (TruncationSet.Ioc N) R) :
+    AdjoinRoot.map f (Polynomial.X ^ (N + 1) : R[X]) (Polynomial.X ^ (N + 1)) (by simp)
+        (truncatedPowerSeriesEquiv R N x).toMul.val =
+      (truncatedPowerSeriesEquiv R' N (BigWittVector.map f x)).toMul.val := by
+  refine apply_truncatedPowerSeriesEquiv_of_apply_prod _ x _ ?_
+  rw [map_jet, map_prodOneSubCMulXPow, prodOneSubCMulXPow_eq_prod]
+  simp [BigWittVector.coeff_map]
+
+/-! ### The infinite comparison -/
+
+private theorem jet_tprodOneSubCMulXPow_coeff_eq_inv (N : ℕ) (x : BigWittVector ⊤ R) :
+    jet R (N + 1) (tprodOneSubCMulXPow x.coeff) =
+      ↑((truncatedPowerSeriesEquiv R N (BigWittVector.restrict le_top x)).toMul.val⁻¹) := by
+  rw [jet_tprodOneSubCMulXPow, truncatedPowerSeriesEquiv_apply_inv, ← jet_prodOneSubCMulXPow,
+    prodOneSubCMulXPow_coeff_restrict]
+
+private theorem tprodOneSubCMulXPow_coeff_add (x y : BigWittVector ⊤ R) :
+    tprodOneSubCMulXPow (x + y).coeff =
+      tprodOneSubCMulXPow x.coeff * tprodOneSubCMulXPow y.coeff :=
+  eq_of_forall_jet_succ_eq fun n ↦ by
+    rw [map_mul, jet_tprodOneSubCMulXPow_coeff_eq_inv, jet_tprodOneSubCMulXPow_coeff_eq_inv,
+      jet_tprodOneSubCMulXPow_coeff_eq_inv, map_add, map_add, toMul_add, Subgroup.coe_mul, mul_inv,
+      Units.val_mul]
+
+private theorem tprodOneSubCMulXPow_coeff_injective :
+    Function.Injective fun x : BigWittVector ⊤ R ↦ tprodOneSubCMulXPow x.coeff := by
+  intro x y h
+  refine BigWittVector.ext fun n ↦ ?_
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [x.coeff_eq_zero_of_notMem 0 (TruncationSet.zero_notMem _),
+      y.coeff_eq_zero_of_notMem 0 (TruncationSet.zero_notMem _)]
+  · exact tprodOneSubCMulXPow_eq_iff.mp h n hn
+
+private theorem exists_tprodOneSubCMulXPow_coeff_eq (f : R⟦X⟧) (hf : constantCoeff f = 1) :
+    ∃ x : BigWittVector ⊤ R, tprodOneSubCMulXPow x.coeff = f := by
+  obtain ⟨a, rfl⟩ := exists_tprodOneSubCMulXPow f hf
+  exact ⟨BigWittVector.mk' a, tprodOneSubCMulXPow_eq_iff.mpr fun d hd ↦
+    BigWittVector.coeff_mk'_of_mem _ (TruncationSet.mem_top.mpr hd)⟩
+
+private noncomputable def eulerSeriesUnit (x : BigWittVector ⊤ R) :
+    (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker :=
+  ⟨(isUnit_iff_constantCoeff.mpr
+      ((constantCoeff_tprodOneSubCMulXPow x.coeff).symm ▸ isUnit_one)).unit, by
+    rw [Units.mem_ker_map, MonoidHom.coe_ofClass, IsUnit.unit_spec,
+      constantCoeff_tprodOneSubCMulXPow]⟩
+
+private theorem coe_eulerSeriesUnit (x : BigWittVector ⊤ R) :
+    ((eulerSeriesUnit x).val : R⟦X⟧) = tprodOneSubCMulXPow x.coeff :=
+  IsUnit.unit_spec _
+
+/-- The map `(a_d) ↦ ∏_{d ≥ 1} (1 - a_d X ^ d)⁻¹`, as an additive homomorphism. -/
+private noncomputable def eulerSeriesHom :
+    BigWittVector ⊤ R →+ Additive (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker :=
+  AddMonoidHom.mk' (fun x ↦ Additive.ofMul (eulerSeriesUnit x)⁻¹) fun x y ↦ by
+    rw [← ofMul_mul, ← mul_inv]
+    congr 2
+    exact Subtype.ext (Units.ext (by
+      simp only [Subgroup.coe_mul, Units.val_mul, coe_eulerSeriesUnit,
+        tprodOneSubCMulXPow_coeff_add]))
+
+private theorem eulerSeriesHom_bijective : Function.Bijective (eulerSeriesHom (R := R)) := by
+  refine ⟨fun x y h ↦ tprodOneSubCMulXPow_coeff_injective ?_, fun u ↦ ?_⟩
+  · simp only [eulerSeriesHom, AddMonoidHom.mk'_apply] at h
+    simpa only [coe_eulerSeriesUnit] using congrArg (fun z ↦ (z.val.val : R⟦X⟧))
+      (inv_injective (Additive.ofMul.injective h))
+  obtain ⟨v, hv⟩ : ∃ v, u.toMul⁻¹ = v := ⟨_, rfl⟩
+  obtain ⟨x, hx⟩ := exists_tprodOneSubCMulXPow_coeff_eq _
+    (Units.mem_ker_map.mp v.property)
+  refine ⟨x, Additive.toMul.injective (inv_injective (Subtype.ext (Units.ext ?_)))⟩
+  simp only [eulerSeriesHom, AddMonoidHom.mk'_apply, toMul_ofMul, inv_inv, coe_eulerSeriesUnit,
+    hx, hv]
+
+/-- **The infinite big Witt power-series comparison.** The group isomorphism from the additive
+group of big Witt vectors indexed by all positive integers to the multiplicative group of power
+series with constant coefficient one, sending `(a_d)` to `∏_{d ≥ 1} (1 - a_d X ^ d)⁻¹`
+(Hesselholt, Proposition 1.14): the reciprocal of the image is the infinite Euler product
+`PowerSeries.tprodOneSubCMulXPow` of the coordinates (`coe_powerSeriesEquiv_inv`), so its
+coefficient of degree `N` is that of the finite product up to `N` (`coeff_powerSeriesEquiv_inv`),
+and the reduction modulo `X ^ (N + 1)` is the finite comparison `truncatedPowerSeriesEquiv` of the
+restriction to `{1, …, N}` (`jet_powerSeriesEquiv`). -/
+noncomputable def powerSeriesEquiv (R : Type*) [CommRing R] :
+    BigWittVector ⊤ R ≃+ Additive (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker :=
+  AddEquiv.ofBijective eulerSeriesHom eulerSeriesHom_bijective
+
+-- Not `@[simp]`, so that the simp lemmas below keep the equivalence in their statements.
+/-- **The product formula of the infinite comparison.** The reciprocal of the image of `x` is the
+infinite Euler product `∏_{d ≥ 1} (1 - x_d X ^ d)`. -/
+theorem coe_powerSeriesEquiv_inv (x : BigWittVector ⊤ R) :
+    (↑((powerSeriesEquiv R x).toMul.val⁻¹) : R⟦X⟧) = tprodOneSubCMulXPow x.coeff := by
+  rw [powerSeriesEquiv, AddEquiv.ofBijective_apply, eulerSeriesHom, AddMonoidHom.mk'_apply,
+    toMul_ofMul, Subgroup.coe_inv, inv_inv, coe_eulerSeriesUnit]
+
+/-- The coefficient of degree `n` of the reciprocal of the image of `x` is that of the finite
+Euler product `∏_{d = 1}^n (1 - x_d X ^ d)`. -/
+@[simp] theorem coeff_powerSeriesEquiv_inv (n : ℕ) (x : BigWittVector ⊤ R) :
+    coeff n (↑((powerSeriesEquiv R x).toMul.val⁻¹) : R⟦X⟧) =
+      coeff n (prodOneSubCMulXPow n x.coeff) := by
+  rw [coe_powerSeriesEquiv_inv, coeff_tprodOneSubCMulXPow]
+
+/-- Modulo `X ^ (N + 1)`, the reciprocal of the image of `x` is the finite Euler product
+`∏_{d = 1}^N (1 - x_d X ^ d)`. -/
+@[simp] theorem jet_powerSeriesEquiv_inv (N : ℕ) (x : BigWittVector ⊤ R) :
+    jet R (N + 1) (↑((powerSeriesEquiv R x).toMul.val⁻¹) : R⟦X⟧) =
+      jet R (N + 1) (prodOneSubCMulXPow N x.coeff) := by
+  rw [coe_powerSeriesEquiv_inv, jet_tprodOneSubCMulXPow]
+
+/-- **The infinite comparison reduces to the finite ones.** The reduction modulo `X ^ (N + 1)` of
+the image of `x` under `powerSeriesEquiv` is the image under `truncatedPowerSeriesEquiv` of the
+restriction of `x` to `{1, …, N}`. A power series is determined by these reductions, so they
+characterize `powerSeriesEquiv`. -/
+@[simp] theorem jet_powerSeriesEquiv (N : ℕ) (x : BigWittVector ⊤ R) :
+    jet R (N + 1) ((powerSeriesEquiv R x).toMul.val : R⟦X⟧) =
+      ((truncatedPowerSeriesEquiv R N (BigWittVector.restrict le_top x)).toMul.val :
+        AdjoinRoot (Polynomial.X ^ (N + 1) : R[X])) := by
+  refine Units.mul_inv_eq_one.mp ?_
+  rw [← jet_tprodOneSubCMulXPow_coeff_eq_inv, ← coe_powerSeriesEquiv_inv, ← map_mul, Units.mul_inv,
+    map_one]
+
+/-- The inverse of `powerSeriesEquiv` recovers exactly the coordinates whose finite Euler
+products agree with the reciprocal of the given series modulo every power of `X`. -/
+theorem powerSeriesEquiv_symm_apply_eq_iff
+    {u : Additive (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker} {x : BigWittVector ⊤ R} :
+    (powerSeriesEquiv R).symm u = x ↔ ∀ N, jet R (N + 1) (↑(u.toMul.val⁻¹) : R⟦X⟧) =
+      jet R (N + 1) (prodOneSubCMulXPow N x.coeff) := by
+  rw [AddEquiv.symm_apply_eq]
+  refine ⟨fun h N ↦ by rw [h, jet_powerSeriesEquiv_inv], fun h ↦
+    Additive.toMul.injective (Subtype.ext (inv_injective (Units.ext
+      (eq_of_forall_jet_succ_eq fun N ↦ by rw [h, jet_powerSeriesEquiv_inv]))))⟩
+
+/-- **Naturality of the infinite power-series comparison.** Applying a ring homomorphism `f` to the
+coefficients of the image of `x` gives the image of `W(f)(x)`. -/
+@[simp] theorem map_powerSeriesEquiv {R' : Type*} [CommRing R'] (f : R →+* R')
+    (x : BigWittVector ⊤ R) :
+    PowerSeries.map f ((powerSeriesEquiv R x).toMul.val : R⟦X⟧) =
+      (powerSeriesEquiv R' (BigWittVector.map f x)).toMul.val := by
+  refine eq_of_forall_jet_succ_eq fun n ↦ ?_
+  rw [← map_jet, jet_powerSeriesEquiv, jet_powerSeriesEquiv, map_truncatedPowerSeriesEquiv,
+    BigWittVector.map_restrict]
+
+/-- **The power series of a Teichmüller representative.** The Teichmüller representative of `r`
+corresponds to `(1 - r X)⁻¹`. -/
+@[simp] theorem powerSeriesEquiv_teichmuller_inv (r : R) :
+    (↑((powerSeriesEquiv R (BigWittVector.teichmuller _ r)).toMul.val⁻¹) : R⟦X⟧) =
+      1 - C r * X := by
+  refine eq_of_forall_jet_succ_eq fun n ↦ ?_
+  rw [coe_powerSeriesEquiv_inv, jet_tprodOneSubCMulXPow_coeff_eq_inv,
+    BigWittVector.restrict_teichmuller, truncatedPowerSeriesEquiv_teichmuller_inv, map_sub, map_one,
+    map_mul, jet_C, jet_X]
 
 end TauCeti.BigWitt
