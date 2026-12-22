@@ -66,6 +66,8 @@ jointly measurable family of conditioning events. In particular, conditioning be
 moving endpoints in a second-countable preorder with measurable open sets and closed order
 graph is measurable for all four endpoint conventions.
 
+Conditioning a probability measure on the complement of an event of mass different from one
+gives a probability measure, even if the event is nonmeasurable.
 Conditioning a probability measure away from a measurable singleton `{a}` removes the atom
 there and rescales the remaining measure by `1 / (1 - μ {a})`. If the singleton is not
 measurable, restriction to its complement leaves the measure unchanged. For finite measures,
@@ -104,14 +106,15 @@ elementary coupling bound between a law and its conditioning.
 * `Measurable.cond`, `Measurable.cond_const`, and `Measurable.cond_preimage_Ioc` (with the
   corresponding `Icc`, `Ioo`, and `Ico` forms)
 * `ProbabilityTheory.integrable_cond_iff` and `ProbabilityTheory.integrable_cond_of_norm_le`
-* `ProbabilityTheory.isProbabilityMeasure_cond_compl` and
-  `ProbabilityTheory.isProbabilityMeasure_cond_compl_of_ne_one`
+* `ProbabilityTheory.isProbabilityMeasure_cond_compl_of_ne_one`
 * `MeasurableEmbedding.map_cond_preimage` and `MeasurableEmbedding.map_cond`
 * `ProbabilityTheory.map_cond_preimage`
 * `ProbabilityTheory.cond_univ_restrict`
 * `MeasureTheory.Measure.support_cond`
 * `MeasureTheory.Measure.cond_inter_le_add_compl`,
   `MeasureTheory.Measure.cond_le_inter_add_compl` — comparing conditioning on `s` and on `s ∩ E`
+* `ProbabilityTheory.lintegral_cond_compl_singleton_of_eq_zero` and
+  `MeasureTheory.Measure.lintegral_div_cond_compl_zero` — integrals away from a point
 * `ProbabilityTheory.cond_compl_singleton_real`,
   `ProbabilityTheory.cond_compl_singleton_real_singleton`,
   `ProbabilityTheory.integrable_cond_compl_singleton_iff`,
@@ -423,17 +426,11 @@ theorem _root_.MeasureTheory.Measure.sum_meas_smul_cond_fiber_of_countable
   rw [← Measure.restrict_iUnion_ae (pairwise_disjoint_fiber f).aedisjoint hfib,
     ← preimage_iUnion, iUnion_of_singleton, preimage_univ, Measure.restrict_univ]
 
-/-- Conditioning outside an event of less than full mass gives a probability measure
-when the complement has finite mass. No measurability assumption is needed. -/
-theorem isProbabilityMeasure_cond_compl {μ : Measure Ω} {s : Set Ω} (h : μ s ≠ μ univ)
-    (hfin : μ sᶜ ≠ ∞ := by finiteness) : IsProbabilityMeasure μ[|sᶜ] :=
-  cond_isProbabilityMeasure_of_finite (fun h' ↦ h (measure_of_measure_compl_eq_zero h')) hfin
-
 /-- Conditioning a probability measure outside an event of mass different from one
 gives a probability measure. The event need not be measurable. -/
 theorem isProbabilityMeasure_cond_compl_of_ne_one {μ : Measure Ω} [IsProbabilityMeasure μ]
     {s : Set Ω} (h : μ s ≠ 1) : IsProbabilityMeasure μ[|sᶜ] :=
-  isProbabilityMeasure_cond_compl (h.trans_eq measure_univ.symm)
+  cond_isProbabilityMeasure fun h' ↦ h ((measure_of_measure_compl_eq_zero h').trans measure_univ)
 
 /-! ### Conditioning away from a point -/
 
@@ -455,7 +452,7 @@ theorem integrable_cond_compl_singleton_iff [IsFiniteMeasure μ] {E : Type*}
       (integrableOn_const (measure_ne_top μ {a}) hfa).congr_fun (by simp [Set.EqOn]) ha
     refine ⟨fun h ↦ ?_, fun h ↦ h.integrableOn⟩
     simpa using Integrable.piecewise ha.nullMeasurableSet hatom h
-  · rw [IntegrableOn, μ.restrict_compl_singleton_eq_self ha]
+  · rw [IntegrableOn, μ.restrict_compl_singleton_of_not_measurableSet ha]
 
 /-- Conditioning away from a point rescales the nonnegative integral of a function vanishing
 there by the reciprocal retained mass. This identity includes infinite integrals and arbitrary
@@ -468,8 +465,8 @@ theorem lintegral_cond_compl_singleton_of_eq_zero {f : Ω → ℝ≥0∞} (hf : 
       intro h
       exact hx (h ▸ hf)), smul_eq_mul]
 
-/-- Removing zero increments and dividing by a nonzero spacing rescales the extended mean by
-the reciprocal spacing and reciprocal retained mass. No normalization hypothesis is needed. -/
+/-- For a measure on `ℝ≥0`, the integral of `t ↦ t / a` conditional on `t ≠ 0` is the first
+moment of `μ` divided by `a * μ {0}ᶜ`. The measure and its first moment may be infinite. -/
 theorem _root_.MeasureTheory.Measure.lintegral_div_cond_compl_zero
     (μ : Measure ℝ≥0) {a : ℝ≥0} (ha : a ≠ 0) :
     ∫⁻ t, (t / a : ℝ≥0) ∂μ[|{0}ᶜ] =

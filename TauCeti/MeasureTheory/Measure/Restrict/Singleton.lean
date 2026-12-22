@@ -16,7 +16,7 @@ that restriction therefore gives the Dirac mass at `x`
 (`MeasureTheory.Measure.inv_smul_restrict_singleton`).
 
 If `{x}` is not measurable, restriction to its complement leaves the measure unchanged
-(`MeasureTheory.Measure.restrict_compl_singleton_eq_self`).
+(`MeasureTheory.Measure.restrict_compl_singleton_of_not_measurableSet`).
 -/
 
 public section
@@ -33,8 +33,8 @@ theorem inv_smul_restrict_singleton {α : Type*} [MeasurableSpace α] (μ : Meas
 
 /-- Restriction to the complement of a nonmeasurable singleton leaves the measure unchanged. -/
 @[simp]
-theorem restrict_compl_singleton_eq_self {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    {a : α} (ha : ¬ MeasurableSet ({a} : Set α)) :
+theorem restrict_compl_singleton_of_not_measurableSet {α : Type*} [MeasurableSpace α]
+    (μ : Measure α) {a : α} (ha : ¬ MeasurableSet ({a} : Set α)) :
     μ.restrict {a}ᶜ = μ := by
   refine Measure.ext fun s hs ↦ ?_
   rw [restrict_apply hs, ← Set.sdiff_eq]
