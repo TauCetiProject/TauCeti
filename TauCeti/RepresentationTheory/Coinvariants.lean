@@ -87,6 +87,9 @@ complexes of representations of `G ⧸ S`.
   system, such as the orientation system of a non-orientable bundle.
 * `Representation.mem_range_ofMulAction_sub_id_iff`: an element of `k[X]` lies in the range of
   `ρ g - 1` if and only if its coefficient sums along the orbits of `⟨g⟩` vanish.
+* `Representation.mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero`: if multiplication by `n` is
+  injective on `k` and `∑ i < n, g ^ i • v = 0` in `k[X]`, then `v` lies in the range of
+  `ρ g - 1`.
 * `MonoidAlgebra.coeff_mapDomainLinearMap_orbitRel_sum_single`: the orbit sums of
   `∑ x ∈ s, single x r` are all equal to `r` when the finset `s` is a set of orbit representatives.
 * `Rep.toCoinvariants_hom_ext`, `Rep.toCoinvariantsHomEquiv`,
@@ -503,6 +506,27 @@ theorem mem_range_ofMulAction_sub_id_iff [CommRing k] [Group G] [MulAction G X] 
   rw [← ofMulAction_subgroup (Subgroup.zpowers g) ⟨g, Subgroup.mem_zpowers g⟩,
     ← coinvariantsKer_eq_range_of_forall_mem_zpowers _ _ hg, coinvariantsKer_ofMulAction_eq_ker,
     LinearMap.mem_ker]
+
+/-- If multiplication by `n` is injective on the coefficient ring and the sum of the first `n`
+translates `g ^ i • v` of `v : k[X]` vanishes, then `v` lies in the range of `ρ g - 1`. Neither the
+group nor the order of `g` needs to be finite. -/
+theorem mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero [CommRing k] [Group G] [MulAction G X]
+    (g : G) {n : ℕ} (hn : IsSMulRegular k n) {v : k[X]}
+    (h : ∑ i ∈ Finset.range n, ofMulAction k G X (g ^ i) v = 0) :
+    v ∈ LinearMap.range (ofMulAction k G X g - LinearMap.id) := by
+  rw [mem_range_ofMulAction_sub_id_iff]
+  -- each translate of `v` by a power of `g` has the orbit sums of `v`
+  have hpow (i : ℕ) : mapDomainLinearMap k k (Quotient.mk (orbitRel (Subgroup.zpowers g) X))
+      (ofMulAction k G X (g ^ i) v) =
+        mapDomainLinearMap k k (Quotient.mk (orbitRel (Subgroup.zpowers g) X)) v := by
+    rw [← ofMulAction_subgroup (Subgroup.zpowers g) ⟨g ^ i, Subgroup.npow_mem_zpowers g i⟩,
+      mapDomainLinearMap_orbitRel_mk_ofMulAction]
+  have hsum := congrArg (mapDomainLinearMap k k (Quotient.mk (orbitRel (Subgroup.zpowers g) X))) h
+  simp only [map_sum, hpow, Finset.sum_const, Finset.card_range, map_zero] at hsum
+  ext ω
+  have hω := congr($(hsum).coeff ω)
+  simp only [coeff_zero, FunLike.coe_zero, Pi.zero_apply, coeff_smul_apply] at hω
+  exact hn (hω.trans (smul_zero _).symm)
 
 end OrbitSum
 

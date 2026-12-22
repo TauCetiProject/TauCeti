@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Dedekind.Basic
 
+import TauCeti.RingTheory.FractionalIdeal.Operations
+
 /-!
 # The Weil divisor of an invertible fractional ideal
 
@@ -38,7 +40,9 @@ We also connect it to the order system already built: the divisor of the princip
 principal fractional ideals to the principal divisors. This is the compatibility on principal
 elements needed before passing to quotient-level statements, which are not proved in this file.
 The divisor of a prime `v` is the point divisor `[v]`, the sanity check that rules out a
-vacuous map.
+vacuous map. Transport of fractional ideals along a ring equivalence of Dedekind domains pushes
+the divisor forward along the induced map of height-one spectra
+(`fractionalIdealDivisor_ringEquivOfRingEquiv`).
 
 This file reuses Mathlib's `FractionalIdeal.count` factorization API (`count_mul`,
 `count_finsuppProd`, `finprod_heightOneSpectrum_factorization'`, `count_maximal_coprime`) and Tau
@@ -204,6 +208,45 @@ lemma fractionalIdealDivisor_unitOfPrime (v : HeightOneSpectrum R) :
   · subst h
     rw [FractionalIdeal.count_self, coeff_ofPoint_self]
   · rw [FractionalIdeal.count_maximal_coprime K w h, coeff_ofPoint_of_ne (Ne.symm h)]
+
+/-- Transport of an invertible fractional ideal along a ring equivalence `σ : R ≃+* S` pushes its
+divisor forward along the induced equivalence of height-one spectra. -/
+theorem fractionalIdealDivisor_ringEquivOfRingEquiv {S : Type*} [CommRing S] [IsDedekindDomain S]
+    (L : Type*) [Field L] [Algebra S L] [IsFractionRing S L] (σ : R ≃+* S)
+    (J : (FractionalIdeal R⁰ K)ˣ) :
+    fractionalIdealDivisor S L (Additive.ofMul
+        (Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L σ).toMulEquiv J)) =
+      pushforward (HeightOneSpectrum.equivOfRingEquiv σ)
+        (fractionalIdealDivisor R K (Additive.ofMul J)) := by
+  -- the transport sends the prime `v` to the prime `equivOfRingEquiv σ v`
+  have hσ (v : HeightOneSpectrum R) :
+      Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L σ).toMulEquiv (v.unitOfPrime K) =
+        (HeightOneSpectrum.equivOfRingEquiv σ v).unitOfPrime L := by
+    refine Units.ext ?_
+    simp only [Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv,
+      coe_unitOfPrime, FractionalIdeal.ringEquivOfRingEquiv_coeIdeal]
+    exact congrArg _ (Ideal.map_comap_of_equiv σ)
+  -- it suffices to treat the ideal of a divisor `D`, and then the generators of `D`
+  suffices key : ∀ D : WeilDivisor (HeightOneSpectrum R),
+      fractionalIdealDivisor S L (Additive.ofMul
+          (Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L σ).toMulEquiv
+            ((fractionalIdealDivisorAddEquiv R K).symm D).toMul)) =
+        pushforward (HeightOneSpectrum.equivOfRingEquiv σ) D by
+    have hJ : (fractionalIdealDivisorAddEquiv R K).symm
+        (fractionalIdealDivisor R K (Additive.ofMul J)) = Additive.ofMul J := by
+      rw [← fractionalIdealDivisorAddEquiv_apply, AddEquiv.symm_apply_apply]
+    simpa only [hJ, toMul_ofMul] using key (fractionalIdealDivisor R K (Additive.ofMul J))
+  intro D
+  induction D using Finsupp.induction_linear with
+  | zero => simp only [map_zero, toMul_zero, map_one, ofMul_one]
+  | add D E hD hE => simp only [map_add, toMul_add, map_mul, ofMul_mul, hD, hE]
+  | single v m =>
+    have hv : (fractionalIdealDivisorAddEquiv R K).symm (ofPoint v) =
+        Additive.ofMul (v.unitOfPrime K) := by
+      rw [AddEquiv.symm_apply_eq, fractionalIdealDivisorAddEquiv_apply,
+        fractionalIdealDivisor_unitOfPrime]
+    simp only [single_eq_zsmul_ofPoint, map_zsmul, hv, toMul_zsmul, map_zpow, ofMul_zpow,
+      toMul_ofMul, hσ, fractionalIdealDivisor_unitOfPrime, pushforward_ofPoint]
 
 end WeilDivisor
 
