@@ -246,6 +246,16 @@ theorem coeffZeroEquiv_symm_coeff_zero (a : limPerfection p A) :
     (coeffZeroEquiv hA).symm (coeff p A 0 a) = a := by
   rw [RingEquiv.symm_apply_eq, coeffZeroEquiv_apply]
 
+/-- `coeffZeroEquiv` is a `δ`-map. -/
+theorem isDeltaMap_coeffZeroEquiv :
+    IsDeltaMap p (coeffZeroEquiv hA : limPerfection p A →+* A) :=
+  isDeltaMap_coeff p A 0
+
+/-- The inverse of `coeffZeroEquiv` is a `δ`-map. -/
+theorem isDeltaMap_coeffZeroEquiv_symm :
+    IsDeltaMap p ((coeffZeroEquiv hA).symm : A →+* limPerfection p A) :=
+  (lift p A hA ⟨RingHom.id A, isDeltaMap_id p A⟩).property
+
 end Perfect
 
 end limPerfection
