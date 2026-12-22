@@ -46,7 +46,7 @@ theorem map_iInf_ker_eq_top_of_surjective_prod {f : ∀ i, G →* H i} {i : ι}
     have hj : ⊤ ≤ (f j).ker.map (f i) := by
       intro y _
       obtain ⟨x, hx⟩ := hp j (Set.mem_insert j s) (y, 1)
-      simp only [prod_apply, Prod.mk.injEq] at hx
+      simp only [MonoidHom.prod_apply, Prod.mk.injEq] at hx
       exact ⟨x, mem_ker.mpr hx.2, hx.1⟩
     have hrest := ih (fun k hk ↦ hp k (Set.mem_insert_of_mem j hk))
     let N := ⨅ k ∈ s, (f k).ker

@@ -46,8 +46,9 @@ invariant under every `g` with `Ad*_g ν = ν`
 (`ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm`); for `ν` fixed by the coadjoint action
 it is `G`-invariant. These are the two properties asked of the one-form that shifts the
 level `μ⁻¹(ν)` of the cotangent moment map to its zero level in magnetic cotangent reduction at a
-coadjoint-fixed value. Since connection forms exist when `M` is σ-compact, so does, for every `ν`,
-a one-form invariant under the coadjoint stabilizer of `ν` and pairing every `ξ_M` with `-ν(ξ)`
+coadjoint-fixed value. Since connection forms exist when `M` is σ-compact
+(`ProperSMul.exists_isConnectionForm_orbitRelFiber`), so does, for every `ν`, a one-form invariant
+under the coadjoint stabilizer of `ν` and pairing every `ξ_M` with `-ν(ξ)`
 (`ProperSMul.exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg`).
 
 The curvature `F_A = dA + ½ [A ∧ A]` of `A` is read on `M` as the curvature of `A_M`
@@ -60,7 +61,10 @@ fundamental vector fields with constants, `⟨ν, F_(A_M)⟩` is the pullback al
 of a unique two-form on `M ⧸ G`, which is closed
 (`ProperSMul.existsUnique_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`,
 `ProperSMul.isClosed_of_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`). This two-form is the
-magnetic term of cotangent reduction at `ν` for the connection `A`.
+magnetic term of cotangent reduction at `ν` for the connection `A`. On a σ-compact `M`, one
+connection form gives such descended curvature pairings for all coadjoint-fixed `ν` at once
+(`ProperSMul.exists_isConnectionForm_and_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`), for
+instance for every `ν` when `G` is commutative.
 
 ## Main definitions
 
@@ -78,12 +82,17 @@ magnetic term of cotangent reduction at `ν` for the connection `A`.
   `(g • ·)^* ⟨ν, A_M⟩ = ⟨Ad*_(g⁻¹) ν, A_M⟩`.
 * `ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm`: the one-form `⟨ν, A_M⟩` is invariant
   under every `g` fixing `ν`.
+* `ProperSMul.exists_isConnectionForm_orbitRelFiber`: on a σ-compact `M`, the bundle of orbits has
+  a connection form.
 * `ProperSMul.exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg`: on a σ-compact
   `M`, a one-form invariant under the coadjoint stabilizer of `ν` and pairing every fundamental
   vector field with `-ν` exists.
 * `ProperSMul.existsUnique_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`,
   `ProperSMul.isClosed_of_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`: the curvature pairing
   `⟨ν, F_(A_M)⟩` descends to a unique two-form on `M ⧸ G`, which is closed.
+* `ProperSMul.exists_isConnectionForm_and_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`: on a
+  σ-compact `M`, one connection form whose curvature pairings with all coadjoint-fixed covectors
+  descend to closed two-forms on `M ⧸ G`.
 
 ## References
 
@@ -298,12 +307,31 @@ theorem mpullback_smul_mapCoeff_orbitConnectionForm
   Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq
     (mpullback_smul_orbitConnectionForm hA g) hν
 
+/-- **The bundle of orbits has a connection form.** On a σ-compact manifold `M`, the orbit space
+`M ⧸ G` is Hausdorff and σ-compact, so the bundle of orbits `M → M ⧸ G` has a connection form
+(`TauCeti.PrincipalBundle.exists_isConnectionForm`). -/
+theorem exists_isConnectionForm_orbitRelFiber [SigmaCompactSpace M] :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    letI := orbitRelFiberBundle I G I' M
+    haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
+    ∃ A : SmoothForm (𝓘(ℝ, QuotientModelSpace E E').prod I)
+        (ManifoldTotalSpace G (orbitRelFiber G M)) E 1, PrincipalBundle.IsConnectionForm A := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  let _ := orbitRelFiberBundle I G I' M
+  have := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
+  have := principalBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
+  have : SigmaCompactSpace (MulAction.orbitRel.Quotient G M) :=
+    isSigmaCompact_univ_iff.1 ((Quotient.mk_surjective (s := MulAction.orbitRel G M)).range_eq ▸
+      isSigmaCompact_range continuous_quotient_mk')
+  exact PrincipalBundle.exists_isConnectionForm (B := MulAction.orbitRel.Quotient G M)
+    (G := G) (IB := 𝓘(ℝ, QuotientModelSpace E E')) (IG := I) (P := orbitRelFiber G M)
+
 /-- **A stabilizer-invariant one-form pairing the fundamental vector fields with `-ν` exists.** On
 a σ-compact manifold `M` and for any `ν ∈ 𝔤*`, some one-form `α` on `M` is invariant under the
 coadjoint stabilizer `G_ν` of `ν` and pairs every fundamental vector field with `-ν`. It is the
 pairing `α = ⟨ν, A_M⟩` with a connection form `A` of the bundle of orbits, read on `M`
 (`ProperSMul.orbitConnectionForm`), which exists by
-`TauCeti.PrincipalBundle.exists_isConnectionForm`. -/
+`ProperSMul.exists_isConnectionForm_orbitRelFiber`. -/
 theorem exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg [SigmaCompactSpace M]
     (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
     ∃ α : SmoothForm I' M ℝ 1,
@@ -311,16 +339,7 @@ theorem exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg [SigmaC
         SmoothForm.mpullback (fun x : M ↦ g • x) (ContMDiffSMul.contMDiff_const_smul (I := I) g)
           α = α) ∧
       ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = -ν ξ := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  let _ := orbitRelFiberBundle I G I' M
-  have := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
-  have := principalBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
-  -- The orbit space is Hausdorff and σ-compact, so the bundle of orbits has a connection form.
-  have : SigmaCompactSpace (MulAction.orbitRel.Quotient G M) :=
-    isSigmaCompact_univ_iff.1 ((Quotient.mk_surjective (s := MulAction.orbitRel G M)).range_eq ▸
-      isSigmaCompact_range continuous_quotient_mk')
-  obtain ⟨A, hA⟩ := PrincipalBundle.exists_isConnectionForm (B := MulAction.orbitRel.Quotient G M)
-    (G := G) (IB := 𝓘(ℝ, QuotientModelSpace E E')) (IG := I) (P := orbitRelFiber G M)
+  obtain ⟨A, hA⟩ := exists_isConnectionForm_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
   exact ⟨_, fun g hg ↦ mpullback_smul_mapCoeff_orbitConnectionForm hA
     (Representation.mem_stabilizer.1 hg),
     mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA ν⟩
@@ -365,6 +384,31 @@ theorem isClosed_of_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature
       b.IsClosed := by
   rw [Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hν]
   exact isClosed_of_mpullback_quotientMk_eq_mextDerivₗ
+
+/-- **A connection whose curvature pairings descend.** On a σ-compact manifold `M`, the bundle of
+orbits has a connection form `A` such that for every covector `ν ∈ 𝔤*` fixed by the coadjoint
+action, the pairing `⟨ν, F⟩` of `ν` with the curvature `F` of `A_M` is the pullback along the orbit
+projection `M → M ⧸ G` of a closed two-form on `M ⧸ G`. For a commutative `G` every `ν` is
+coadjoint-fixed. -/
+theorem exists_isConnectionForm_and_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature
+    [SigmaCompactSpace M] (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    letI := orbitRelFiberBundle I G I' M
+    haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
+    ∃ A : SmoothForm (𝓘(ℝ, QuotientModelSpace E E').prod I)
+        (ManifoldTotalSpace G (orbitRelFiber G M)) E 1,
+      PrincipalBundle.IsConnectionForm A ∧ ∀ ν : Module.Dual ℝ (GroupLieAlgebra I G),
+        (∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) →
+        ∃ b : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G M) ℝ 2,
+          b.IsClosed ∧
+            SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G M))
+                (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) b =
+              SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
+                (gaugeCurvature β (orbitConnectionForm A)) := by
+  obtain ⟨A, hA⟩ := exists_isConnectionForm_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
+  refine ⟨A, hA, fun ν hν ↦ ?_⟩
+  obtain ⟨b, hb, -⟩ := existsUnique_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature hA hβ hν
+  exact ⟨b, isClosed_of_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature hβ hν hb, hb⟩
 
 end ConnectionForm
 
