@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.RatFunc.LaurentRegular
+import TauCeti.FieldTheory.RatFunc.NumDenom
 
 /-!
 # Functions regular at zero and at infinity: checks
@@ -21,6 +22,8 @@ regular at `v = ∞` (the valuation ring of `TauCeti.Place.infty K`), and the su
   `v ↦ v⁻¹`, and lies neither in `A₀` nor in `A_∞`.
 * Its inverse `[2]⁻¹ = v/(1 + v²)` lies in `v A₀ ∩ v⁻¹ A_∞`, which is stated as
   `v⁻¹ [2]⁻¹ ∈ A₀` and `v [2]⁻¹ ∈ A_∞`.
+
+The formula for `[2]⁻¹` and the membership of `[2]` in `A` hold over every integral domain `K`.
 -/
 
 public section
@@ -30,57 +33,9 @@ open scoped LaurentPolynomial
 
 namespace TauCeti.LaurentRegularChecks
 
-variable (K : Type*) [Field K]
+section Domain
 
-private theorem one_add_X_sq_ne_zero : (1 + RatFunc.X ^ 2 : RatFunc K) ≠ 0 := by
-  have h : (1 + X ^ 2 : K[X]) ≠ 0 := fun h ↦ by simpa using congrArg (eval 0) h
-  simpa using RatFunc.algebraMap_ne_zero h
-
-private theorem one_sub_X_sq_ne_zero : (1 - RatFunc.X ^ 2 : RatFunc K) ≠ 0 := by
-  have h : (1 - X ^ 2 : K[X]) ≠ 0 := fun h ↦ by simpa using congrArg (eval 0) h
-  simpa using RatFunc.algebraMap_ne_zero h
-
-private theorem inv_one_add_X_sq_mem_regularSubring_zero :
-    (1 + RatFunc.X ^ 2 : RatFunc K)⁻¹ ∈ regularSubring 0 := by
-  have h : (1 + X ^ 2 : K[X]) ≠ 0 := fun h ↦ by simpa using congrArg (eval 0) h
-  simpa using (inv_algebraMap_mem_regularSubring_iff (t := (0 : K)) h).2 (by simp)
-
-private theorem one_sub_X_sq_div_one_sub_X_pow_four :
-    ((1 - RatFunc.X ^ 2) / (1 - RatFunc.X ^ 4) : RatFunc K) = (1 + RatFunc.X ^ 2)⁻¹ := by
-  have h₁ := one_sub_X_sq_ne_zero K
-  have h₂ := one_add_X_sq_ne_zero K
-  have h : (1 - RatFunc.X ^ 4 : RatFunc K) = (1 - RatFunc.X ^ 2) * (1 + RatFunc.X ^ 2) := by ring
-  rw [h]
-  field_simp
-
-/-- `(1 − v²)/(1 − v⁴)` is regular at `0`. -/
-theorem one_sub_X_sq_div_one_sub_X_pow_four_mem_regularSubring_zero :
-    ((1 - RatFunc.X ^ 2) / (1 - RatFunc.X ^ 4) : RatFunc K) ∈ regularSubring 0 := by
-  rw [one_sub_X_sq_div_one_sub_X_pow_four]
-  exact inv_one_add_X_sq_mem_regularSubring_zero K
-
-/-- `(1 − v²)/(1 − v⁴)` has value `1` at `0`. -/
-theorem regularEval_zero_one_sub_X_sq_div_one_sub_X_pow_four :
-    regularEval 0 ⟨_, one_sub_X_sq_div_one_sub_X_pow_four_mem_regularSubring_zero K⟩ = 1 := by
-  have hX : (1 + RatFunc.X ^ 2 : RatFunc K) ∈ regularSubring 0 := by
-    have h := algebraMap_mem_regularSubring (0 : K) (1 + X ^ 2)
-    rwa [map_add, map_one, map_pow, RatFunc.algebraMap_X] at h
-  have hval : regularEval (0 : K) ⟨_, hX⟩ = 1 := by
-    have h := regularEval_algebraMap (0 : K) (1 + X ^ 2)
-    simpa using h
-  have hmul : (⟨_, one_sub_X_sq_div_one_sub_X_pow_four_mem_regularSubring_zero K⟩ :
-      regularSubring (0 : K)) * ⟨_, hX⟩ = 1 :=
-    Subtype.ext <|
-      (congrArg (· * (1 + RatFunc.X ^ 2)) (one_sub_X_sq_div_one_sub_X_pow_four K)).trans
-      (inv_mul_cancel₀ (one_add_X_sq_ne_zero K))
-  have h := congrArg (regularEval (0 : K)) hmul
-  rwa [map_mul, hval, mul_one, map_one] at h
-
-/-- `v⁻¹` is not regular at `0`. -/
-theorem inv_X_notMem_regularSubring_zero : (RatFunc.X : RatFunc K)⁻¹ ∉ regularSubring 0 := by
-  have h := inv_algebraMap_mem_regularSubring_iff (t := (0 : K)) X_ne_zero
-  rw [RatFunc.algebraMap_X] at h
-  simp [h]
+variable (K : Type*) [CommRing K] [IsDomain K]
 
 /-- `[2] = v + v⁻¹` lies in the image of `ℤ[v, v⁻¹]` in `K(v)`. -/
 theorem X_add_inv_X_mem_range : (RatFunc.X + RatFunc.X⁻¹ : RatFunc K) ∈
@@ -88,8 +43,53 @@ theorem X_add_inv_X_mem_range : (RatFunc.X + RatFunc.X⁻¹ : RatFunc K) ∈
       (AddMonoidAlgebra.mapRingHom ℤ (Int.castRingHom K))).range :=
   ⟨LaurentPolynomial.T 1 + LaurentPolynomial.T (-1), by simp⟩
 
+/-- `[2]⁻¹ = v/(1 + v²)`. -/
+theorem inv_X_add_inv_X :
+    (RatFunc.X + RatFunc.X⁻¹ : RatFunc K)⁻¹ = RatFunc.X / (1 + RatFunc.X ^ 2) := by
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := by
+    simpa using RatFunc.algebraMap_ne_zero (K := K) X_ne_zero
+  have h : (RatFunc.X + RatFunc.X⁻¹ : RatFunc K) = (1 + RatFunc.X ^ 2) / RatFunc.X := by
+    field_simp
+    ring
+  rw [h, inv_div]
+
+end Domain
+
+variable (K : Type*) [Field K]
+
+private theorem eval_zero_one_sub_X_sq_div_one_sub_X_pow_four :
+    RatFunc.eval (RingHom.id K) 0 ((1 - RatFunc.X ^ 2) / (1 - RatFunc.X ^ 4)) = 1 := by
+  have h := RingHom.eval_algebraMap_div_algebraMap (RingHom.id K) (a := 0)
+    (p := 1 - X ^ 2) (q := 1 - X ^ 4) (by simp)
+  simp only [map_sub, map_one, map_pow, RatFunc.algebraMap_X, eval₂_id] at h
+  simp [h]
+
+private theorem inv_one_add_X_sq_mem_regularSubring_zero :
+    (1 + RatFunc.X ^ 2 : RatFunc K)⁻¹ ∈ regularSubring 0 := by
+  have h : (1 + X ^ 2 : K[X]) ≠ 0 := by
+    simpa [add_comm] using X_pow_add_C_ne_zero two_pos (1 : K)
+  simpa using (inv_algebraMap_mem_regularSubring_iff (t := (0 : K)) h).2 (by simp)
+
+/-- `(1 − v²)/(1 − v⁴)` is regular at `0`. -/
+theorem one_sub_X_sq_div_one_sub_X_pow_four_mem_regularSubring_zero :
+    ((1 - RatFunc.X ^ 2) / (1 - RatFunc.X ^ 4) : RatFunc K) ∈ regularSubring 0 := by
+  have h := RatFunc.eval₂_denom_ne_zero
+    ((eval_zero_one_sub_X_sq_div_one_sub_X_pow_four K).trans_ne one_ne_zero)
+  rwa [eval₂_id, ← mem_regularSubring_iff] at h
+
+/-- `(1 − v²)/(1 − v⁴)` has value `1` at `0`. -/
+theorem regularEval_zero_one_sub_X_sq_div_one_sub_X_pow_four :
+    regularEval 0 ⟨_, one_sub_X_sq_div_one_sub_X_pow_four_mem_regularSubring_zero K⟩ = 1 := by
+  rw [regularEval_apply, eval_zero_one_sub_X_sq_div_one_sub_X_pow_four]
+
+/-- `v⁻¹` is not regular at `0`. -/
+theorem inv_X_notMem_regularSubring_zero : (RatFunc.X : RatFunc K)⁻¹ ∉ regularSubring 0 := by
+  have h := inv_algebraMap_mem_regularSubring_iff (t := (0 : K)) X_ne_zero
+  rw [RatFunc.algebraMap_X] at h
+  simp [h]
+
 /-- `[2] = v + v⁻¹` is fixed by `v ↦ v⁻¹`. -/
-theorem branchPointAut_X_add_inv_X :
+theorem branchPointAut_swap_zero_two_X_add_inv_X :
     RatFunc.branchPointAut K (swap 0 2) (RatFunc.X + RatFunc.X⁻¹) = RatFunc.X + RatFunc.X⁻¹ := by
   simp [add_comm]
 
@@ -104,17 +104,8 @@ theorem X_add_inv_X_notMem_regularSubring_zero :
 theorem X_add_inv_X_notMem_integers_infty :
     (RatFunc.X + RatFunc.X⁻¹ : RatFunc K) ∉ (Place.infty K).integers := by
   rw [← RatFunc.branchPointAut_swap_zero_two_mem_regularSubring_zero_iff,
-    branchPointAut_X_add_inv_X]
+    branchPointAut_swap_zero_two_X_add_inv_X]
   exact X_add_inv_X_notMem_regularSubring_zero K
-
-/-- `[2]⁻¹ = v/(1 + v²)`. -/
-theorem inv_X_add_inv_X :
-    (RatFunc.X + RatFunc.X⁻¹ : RatFunc K)⁻¹ = RatFunc.X / (1 + RatFunc.X ^ 2) := by
-  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
-  have h : (RatFunc.X + RatFunc.X⁻¹ : RatFunc K) = (1 + RatFunc.X ^ 2) / RatFunc.X := by
-    field_simp
-    ring
-  rw [h, inv_div]
 
 /-- `[2]⁻¹` lies in `v A₀`. -/
 theorem inv_X_mul_inv_X_add_inv_X_mem_regularSubring_zero :
@@ -126,7 +117,7 @@ theorem inv_X_mul_inv_X_add_inv_X_mem_regularSubring_zero :
 theorem X_mul_inv_X_add_inv_X_mem_integers_infty :
     (RatFunc.X * (RatFunc.X + RatFunc.X⁻¹)⁻¹ : RatFunc K) ∈ (Place.infty K).integers := by
   rw [← RatFunc.branchPointAut_swap_zero_two_mem_regularSubring_zero_iff, map_mul, map_inv₀,
-    branchPointAut_X_add_inv_X, RatFunc.branchPointAut_swap_zero_two_X]
+    branchPointAut_swap_zero_two_X_add_inv_X, RatFunc.branchPointAut_swap_zero_two_X]
   exact inv_X_mul_inv_X_add_inv_X_mem_regularSubring_zero K
 
 end TauCeti.LaurentRegularChecks
