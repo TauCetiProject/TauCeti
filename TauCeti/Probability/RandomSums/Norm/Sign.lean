@@ -140,26 +140,27 @@ theorem lawNorm_indicator_le [SigmaFinite ν] (hp : 1 ≤ p) (s : Set ι) (x : �
       rw [h2, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
 
 /-- A subtuple along an injection has at most the random norm of the whole tuple, for a
-probability coefficient law invariant under negation and `1 ≤ p ≤ ∞`. No finite moment is
-needed. -/
+probability coefficient law over `ℝ` or `ℂ` invariant under negation and `1 ≤ p ≤ ∞`. No finite
+moment is needed. -/
 theorem lawNorm_comp_embedding_le [IsProbabilityMeasure ν] (hp : 1 ≤ p) {κ : Type*} [Fintype κ]
     (e : κ ↪ ι) (x : ι → E) : lawNorm ν p (x ∘ e) ≤ lawNorm ν p x := by
   classical
   have h : Function.extend e (x ∘ e) 0 = (Set.range e).indicator x := by
     funext j
-    by_cases hj : ∃ i, e i = j
+    by_cases hj : j ∈ Set.range e
     · obtain ⟨i, rfl⟩ := hj
       simp [e.injective.extend_apply]
-    · simp [Function.extend_apply' _ _ _ hj, Set.indicator_of_notMem (show j ∉ Set.range e from hj)]
+    · simp [Function.extend_apply' _ _ _ (Set.mem_range.not.1 hj), Set.indicator_of_notMem hj]
   rw [← lawNorm_extend_zero e, h]
   exact lawNorm_indicator_le hp _ x
 
 /-- Each block of a doubly indexed tuple has at most the random norm of the concatenation, for a
-probability coefficient law invariant under negation and `1 ≤ p ≤ ∞`. No finite moment is
-needed. -/
+probability coefficient law over `ℝ` or `ℂ` invariant under negation and `1 ≤ p ≤ ∞`. No finite
+moment is needed. -/
 theorem lawNorm_le_lawNorm_uncurry [IsProbabilityMeasure ν] (hp : 1 ≤ p) {κ : Type*} [Fintype κ]
-    (x : κ → ι → E) (k : κ) : lawNorm ν p (x k) ≤ lawNorm ν p (Function.uncurry x) :=
-  lawNorm_comp_embedding_le hp (Function.Embedding.sectR k ι) (Function.uncurry x)
+    (x : κ → ι → E) (k : κ) : lawNorm ν p (x k) ≤ lawNorm ν p (Function.uncurry x) := by
+  simpa only [Function.comp_def, Function.Embedding.sectR_apply, Function.uncurry_apply_pair]
+    using lawNorm_comp_embedding_le hp (Function.Embedding.sectR k ι) (Function.uncurry x)
 
 end RCLike
 
