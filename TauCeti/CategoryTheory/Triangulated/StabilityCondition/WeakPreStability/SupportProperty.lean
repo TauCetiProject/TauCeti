@@ -51,8 +51,8 @@ zero-charge part contains only zero objects
 
 ## Main results
 
-* `TauCeti.WeakPreStabilityCondition.SupportProperty.one_tmul_eq_zero_of_mem`: an object `E` of a
-  slice with central charge zero has `1 ⊗ v[E] = 0` in `Λ_ℝ`.
+* `TauCeti.WeakPreStabilityCondition.SupportProperty.one_tmul_eq_zero_of_mem_of_map_eq_zero`: an
+  object `E` of a slice with central charge zero has `1 ⊗ v[E] = 0` in `Λ_ℝ`.
 * `TauCeti.WeakStabilityCondition.one_tmul_eq_zero_of_zeroCharge`,
   `TauCeti.WeakStabilityCondition.isOfFinAddOrder_map_of_of_zeroCharge`,
   `TauCeti.WeakStabilityCondition.map_of_eq_zero_of_zeroCharge`: the classes of the objects of
@@ -93,7 +93,7 @@ torsion-freeness, and instance search derives it from `Module.Free ℤ Λ` and f
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Support/` (MIT licence). Its
   `class_eq_zero_of_zeroCharge`, stated there for a weak stability function on a heart and the norm
   form of the support property, is followed by
-  `TauCeti.WeakPreStabilityCondition.SupportProperty.one_tmul_eq_zero_of_mem`.
+  `TauCeti.WeakPreStabilityCondition.SupportProperty.one_tmul_eq_zero_of_mem_of_map_eq_zero`.
 -/
 
 public section
@@ -138,7 +138,7 @@ theorem supportProperty_iff {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)} :
 
 /-- **Objects of central charge zero have class zero in `ℝ ⊗[ℤ] Λ`** (BLMNPS, Remark 14.9). Under
 the support property, an object `E` of a slice with `Z(v[E]) = 0` has `1 ⊗ v[E] = 0`. -/
-theorem SupportProperty.one_tmul_eq_zero_of_mem {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)}
+theorem SupportProperty.one_tmul_eq_zero_of_mem_of_map_eq_zero {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)}
     (hQ : σ.SupportProperty Q) {φ : ℝ} {E : C} (hE : σ.slicing.P φ E)
     (hZ : σ.Z (v (TriangulatedK0.of E)) = 0) : (1 : ℝ) ⊗ₜ[ℤ] v (TriangulatedK0.of E) = 0 := by
   by_contra h
@@ -201,7 +201,7 @@ of the zero-charge part `A⁰(σ)` of a weak stability condition has `1 ⊗ v[E]
 theorem one_tmul_eq_zero_of_zeroCharge (hE : σ.zeroCharge E) :
     (1 : ℝ) ⊗ₜ[ℤ] v (TriangulatedK0.of E) = 0 :=
   σ.exists_supportProperty.elim fun _ hQ ↦
-    hQ.one_tmul_eq_zero_of_mem (σ.zeroCharge_def.1 hE).1 (σ.zeroCharge_def.1 hE).2
+    hQ.one_tmul_eq_zero_of_mem_of_map_eq_zero (σ.zeroCharge_def.1 hE).1 (σ.zeroCharge_def.1 hE).2
 
 /-- Every object `E` of the zero-charge part `A⁰(σ)` of a weak stability condition has a class
 `v[E]` of finite order in `Λ`. -/
