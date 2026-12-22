@@ -32,6 +32,10 @@ flat.
 
 * `TauCeti.ModuleConnection.dualTensorHomEquiv_dual`: characterizes `c.dual` under
   `dualTensorHomEquiv A M Ω`.
+* `TauCeti.ModuleConnection.isHorizontal_moduleConnection_iff`: a linear functional is horizontal
+  into `d.moduleConnection` iff it is a horizontal section of `c.dual`.
+* `TauCeti.ModuleConnection.IsHorizontal.dualMap`: dualizing a horizontal map gives a horizontal
+  map between the dual connections.
 * `TauCeti.ModuleConnection.contract_dual_apply`: contraction formula for `c.dual` with any
   `φ : Ω →ₗ[A] A`.
 * `TauCeti.ModuleConnection.evalDerivation_dual_apply`,
@@ -102,6 +106,38 @@ theorem dualTensorHomEquiv_dual [Module.Projective A M] [Module.Finite A M] {d :
   have hdef : c.dual f = (dualTensorHomEquiv A M Ω).symm (dualHom c f) := rfl
   rw [hdef, LinearEquiv.apply_symm_apply]
   rfl
+
+/-- A linear functional `f : Module.Dual A M` is horizontal from `c` to the canonical scalar
+connection `d.moduleConnection` if and only if it is a horizontal section of `c.dual`. -/
+theorem isHorizontal_moduleConnection_iff [Module.Projective A M] [Module.Finite A M]
+    {d : Derivation R A Ω} (c : ModuleConnection d M) (f : Module.Dual A M) :
+    c.IsHorizontal d.moduleConnection f ↔ c.dual f = 0 := by
+  rw [isHorizontal_iff, ← (dualTensorHomEquiv A M Ω).map_eq_zero_iff, LinearMap.ext_iff]
+  refine forall_congr' fun m ↦ ?_
+  rw [dualTensorHomEquiv_dual, LinearMap.zero_apply, sub_eq_zero,
+    Derivation.moduleConnection_apply, ← (TensorProduct.lid A Ω).injective.eq_iff,
+    TensorProduct.lid_tmul, one_smul]
+
+/-- Dualizing a horizontal map `f : M →ₗ[A] N` yields a horizontal map
+`f.dualMap : Module.Dual A N →ₗ[A] Module.Dual A M` from `c'.dual` to `c.dual`. -/
+theorem IsHorizontal.dualMap {N : Type*} [AddCommMonoid N] [Module A N]
+    [Module.Projective A M] [Module.Finite A M] [Module.Projective A N] [Module.Finite A N]
+    {d : Derivation R A Ω} {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) :
+    c'.dual.IsHorizontal c.dual f.dualMap := by
+  have hcompat (u : Module.Dual A N ⊗[A] Ω) (m : M) :
+      dualTensorHomEquiv A M Ω (f.dualMap.rTensor Ω u) m =
+        dualTensorHomEquiv A N Ω u (f m) := by
+    induction u using TensorProduct.inductionOn with
+    | tmul g ω => simp
+    | add u₁ u₂ ih₁ ih₂ => simp [map_add, ih₁, ih₂]
+  rw [isHorizontal_iff] at hf ⊢
+  intro g
+  apply (dualTensorHomEquiv A M Ω).injective
+  ext m
+  have hfg : f.dualMap g = g.comp f := rfl
+  simp only [dualTensorHomEquiv_dual, hcompat, hf m, hfg, LinearMap.comp_apply,
+    LinearMap.rTensor_comp_apply]
 
 end DualDef
 

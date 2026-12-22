@@ -48,8 +48,8 @@ theorem add_pCurvature_dual_apply [Module.Projective A M] [Module.Finite A M]
   · simp
   · have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
     have hpow := iterate_apply_dual c D p f m
-    rw [p.sum_range_choose_nsmul_eq_add (B := A) hp (fun j ↦
-      (c.dual.evalDerivation D ^ j) f ((c.evalDerivation D ^ (p - j)) m))] at hpow
+    rw [p.sum_range_choose_nsmul_eq_add hp (fun j ↦ by
+      rw [← Nat.cast_smul_eq_nsmul A p, CharP.cast_eq_zero A p, zero_smul])] at hpow
     have hDpow : (D.pPow p) (f m) =
         f ((c.evalDerivation D ^ p) m) + (c.dual.evalDerivation D ^ p) f m := by
       simpa only [Derivation.pPow_apply, pow_zero, one_apply_eq_self, Nat.sub_zero,
