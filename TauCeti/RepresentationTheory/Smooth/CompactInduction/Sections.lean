@@ -163,7 +163,8 @@ theorem isOpen_stabilizer_of_mem_coindSections (hs : s ∈ σ.coindSections Z)
     simpa only [mem_preimage, e] using x.property
   have e : (σ.stabilizer (s x) : Set H) =
       (fun h : H ↦ (⟨h * x, hx h⟩ : H.invCosetPreimage Z)) ⁻¹' {y | s y = s x} := ext fun h ↦ by
-    rw [SetLike.mem_coe, mem_stabilizer, mem_preimage, mem_setOf_eq, hs.2 h x _ rfl]
+    rw [SetLike.mem_coe, mem_stabilizer, mem_preimage, mem_ofPred_eq,
+      hs.2 h x ⟨h * x, hx h⟩ rfl]
   rw [e]
   exact (hs.1.isOpen_fiber _).preimage (by fun_prop)
 
