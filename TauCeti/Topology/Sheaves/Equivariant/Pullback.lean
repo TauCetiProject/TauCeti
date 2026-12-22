@@ -64,7 +64,7 @@ private theorem mk_pullbackToPushforwardOfCompEq_eq_id {X : TopCat.{u}} {π : X 
     (hh : h ≫ π = π) (e : h = 𝟙 X) :
     @Eq ((⟨X, ((TopCat.Sheaf.pullback A π).obj F).presheaf⟩ : PresheafedSpace.{u, v, u} A) ⟶
         ⟨X, ((TopCat.Sheaf.pullback A π).obj F).presheaf⟩)
-      (PresheafedSpace.Hom.mk h (TopCat.Sheaf.pullbackToPushforwardOfCompEq π F h hh).hom)
+      (PresheafedSpace.Hom.mk h (TopCat.Sheaf.pullbackToPushforwardOfCompEq hh F).hom)
       (𝟙 _) := by
   subst e
   exact congrArg (PresheafedSpace.Hom.mk _)
@@ -77,17 +77,17 @@ private theorem mk_pullbackToPushforwardOfCompEq_eq_comp {X : TopCat.{u}} {π : 
     (e : h = h₁ ≫ h₂) :
     @Eq ((⟨X, ((TopCat.Sheaf.pullback A π).obj F).presheaf⟩ : PresheafedSpace.{u, v, u} A) ⟶
         ⟨X, ((TopCat.Sheaf.pullback A π).obj F).presheaf⟩)
-      (PresheafedSpace.Hom.mk h (TopCat.Sheaf.pullbackToPushforwardOfCompEq π F h hh).hom)
+      (PresheafedSpace.Hom.mk h (TopCat.Sheaf.pullbackToPushforwardOfCompEq hh F).hom)
       (CategoryStruct.comp (obj := PresheafedSpace.{u, v, u} A)
         (X := ⟨X, ((TopCat.Sheaf.pullback A π).obj F).presheaf⟩)
         (Y := ⟨X, ((TopCat.Sheaf.pullback A π).obj F).presheaf⟩)
         (Z := ⟨X, ((TopCat.Sheaf.pullback A π).obj F).presheaf⟩)
-        (PresheafedSpace.Hom.mk h₁ (TopCat.Sheaf.pullbackToPushforwardOfCompEq π F h₁ hh₁).hom)
+        (PresheafedSpace.Hom.mk h₁ (TopCat.Sheaf.pullbackToPushforwardOfCompEq hh₁ F).hom)
         (PresheafedSpace.Hom.mk h₂
-          (TopCat.Sheaf.pullbackToPushforwardOfCompEq π F h₂ hh₂).hom)) := by
+          (TopCat.Sheaf.pullbackToPushforwardOfCompEq hh₂ F).hom)) := by
   subst e
   exact congrArg (PresheafedSpace.Hom.mk _)
-    (congrArg (·.hom) (TopCat.Sheaf.pullbackToPushforwardOfCompEq_comp π F h₁ h₂ hh₁ hh₂))
+    (congrArg (·.hom) (TopCat.Sheaf.pullbackToPushforwardOfCompEq_comp hh₁ hh₂ F))
 
 /-- **The canonical action on an inverse image.** For an action `T` of `Γ` on a space `X` and an
 invariant map `π : X ⟶ Y`, the group `Γ` acts on `X` together with the inverse image `π^* F` of a
@@ -96,7 +96,7 @@ sheaf on `Y`: the element `g` acts by its map `X ⟶ X` and the coefficient morp
 @[expose, simps]
 def pullbackAction : SingleObj Γ ⥤ PresheafedSpace.{u, v, u} A where
   obj _ := ⟨T.obj (SingleObj.star Γ), ((TopCat.Sheaf.pullback A π).obj F).presheaf⟩
-  map g := ⟨T.map g, (TopCat.Sheaf.pullbackToPushforwardOfCompEq π F (T.map g) (hπ g)).hom⟩
+  map g := ⟨T.map g, (TopCat.Sheaf.pullbackToPushforwardOfCompEq (hπ g) F).hom⟩
   map_id X := by
     obtain rfl : X = SingleObj.star Γ := rfl
     exact mk_pullbackToPushforwardOfCompEq_eq_id F _ _ (T.map_id _)
@@ -126,8 +126,8 @@ theorem unit_comp_pushforwardAction_pullbackAction_map
   exact (congrArg (((TopCat.Sheaf.pullbackPushforwardAdjunction A π).unit.app F).hom.app U ≫ ·)
     hg).trans <|
     (Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ _) (TopCat.Sheaf.unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app π F
-      (T.map (inv g)) (hπ (inv g)) U.unop)).trans
+    (congrArg (· ≫ _) (TopCat.Sheaf.unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app
+      (hπ (inv g)) F U.unop)).trans
       (Functor.comp_map_comp_map_eq_self (F := ((TopCat.Sheaf.pullback A π).obj F).presheaf) _ _ _)
 
 variable [HasLimitsOfShape (SingleObj Γ) A]

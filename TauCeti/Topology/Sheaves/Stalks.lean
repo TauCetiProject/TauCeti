@@ -20,9 +20,7 @@ Compatible additive maps on sections of an additive-group-valued presheaf induce
 map from each stalk. Its value on a germ is the prescribed value of the section map.
 The canonical map `(f_* F)_{f(x)} ⟶ F_x` is natural in the presheaf
 (`TopCat.Presheaf.stalkPushforward_naturality`), permitting transport of complexes through the
-stalk comparison for an embedding. A morphism `F ⟶ f_* G` from a sheaf, along a surjection `f`,
-which is injective on the induced maps `F_(f x) ⟶ G_x` is injective on sections
-(`TopCat.Presheaf.app_injective_of_stalkFunctor_map_comp_stalkPushforward_injective`).
+stalk comparison for an embedding.
 
 For a presheaf valued in a concrete category whose forgetful functor preserves filtered
 colimits, the points at which two sections have the same germ form an open set
@@ -234,26 +232,6 @@ theorem stalkPushforward_naturality (α : F ⟶ G) (x : X) :
     ((congrArg (_ ≫ ·) (stalkPushforward_germ C f G U x hxU)).trans
       ((stalkFunctor_map_germ _ x hxU α).symm.trans
         (stalkPushforward_germ_assoc C f F U x hxU _).symm))
-
-variable {FC : C → C → Type*} {CC : C → Type u} [∀ A B, FunLike (FC A B) (CC A) (CC B)]
-  [ConcreteCategory.{u} C FC] [PreservesFilteredColimits (forget C)] [HasLimits C]
-  [PreservesLimits (forget C)] [(forget C).ReflectsIsomorphisms]
-
-variable {f}
-
-/-- A morphism `α : F ⟶ f_* G` from a sheaf on `Y`, along a surjective map `f : X ⟶ Y`, is
-injective on sections when the induced maps `F_(f x) ⟶ G_x` on stalks are injective. -/
-theorem app_injective_of_stalkFunctor_map_comp_stalkPushforward_injective
-    (hf : Function.Surjective f) {F : Y.Presheaf C} (hF : F.IsSheaf)
-    (α : F ⟶ (pushforward C f).obj G)
-    (h : ∀ x, Function.Injective ((stalkFunctor C (f x)).map α ≫ G.stalkPushforward C f x))
-    (V : Opens Y) : Function.Injective (α.app (op V)) :=
-  app_injective_of_stalkFunctor_map_injective (F := ⟨F, hF⟩) α V fun y _ ↦ by
-    -- every point is an image, and the stalk map at `f x` is the first factor of `h x`
-    obtain ⟨x, rfl⟩ := hf y
-    have hx := h x
-    rw [ConcreteCategory.coe_comp] at hx
-    exact hx.of_comp
 
 end Pushforward
 

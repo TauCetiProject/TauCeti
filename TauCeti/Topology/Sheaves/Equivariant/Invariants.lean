@@ -36,8 +36,7 @@ and this is the first map `F ≅ (π_* π^* F)^Γ` of Pardon's Lemma A.4.9; see
 `TauCeti.Topology.Sheaves.Equivariant.Pullback`.
 
 The proof is local on `Y`. Injectivity of `u` on sections only needs `π` surjective and `u`
-injective on stalks
-(`TopCat.Presheaf.app_injective_of_stalkFunctor_map_comp_stalkPushforward_injective`). For
+injective on stalks (`TopCat.Presheaf.app_injective_of_stalkFunctor_map_injective`). For
 surjectivity onto the invariant sections, let `σ` be an invariant section of `Q` over `π⁻¹ V` and
 `y = π x ∈ V`. The germ of `σ` at `x` is the image of the germ at `y` of a section `t` of `F`, so
 `u t` and `σ` have the same germ at `x`. Both are invariant, and an element `g` carries germs at
@@ -110,6 +109,19 @@ private theorem germ_eq_of_pushforwardAction {V : Opens Y}
 
 variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
   [(CategoryTheory.forget A).ReflectsIsomorphisms]
+
+/-- Injectivity of `u` on sections: every point of `Y` is some `π x`, and the map of `u` on stalks
+at `π x` is the first factor of the map `F_(π x) ⟶ Q_x`. -/
+private theorem app_injective_of_stalkPushforward_injective (hF : F.IsSheaf)
+    (hsurj : Function.Surjective π)
+    (hstalk : ∀ x, Function.Injective
+      ((stalkFunctor A (π x)).map u ≫ (E.obj (SingleObj.star Γ)).presheaf.stalkPushforward A π x))
+    (V : Opens Y) : Function.Injective (u.app (op V)) :=
+  app_injective_of_stalkFunctor_map_injective (F := ⟨F, hF⟩) u V fun y _ ↦ by
+    obtain ⟨x, rfl⟩ := hsurj y
+    have hx := hstalk x
+    rw [ConcreteCategory.coe_comp] at hx
+    exact hx.of_comp
 
 include hu in
 /-- Local surjectivity of `u` onto the invariant sections: an invariant section `σ` of `π_* Q`
@@ -186,8 +198,7 @@ private theorem exists_app_eq_of_pushforwardAction_of_bijective (hF : F.IsSheaf)
     (hσ : ∀ g : SingleObj.star Γ ⟶ SingleObj.star Γ,
       ((pushforwardAction E π hπ).map g).app (op V) σ = σ) :
     ∃ t : ToType (F.obj (op V)), u.app (op V) t = σ := by
-  have hinj := app_injective_of_stalkFunctor_map_comp_stalkPushforward_injective hsurj hF u
-    fun x ↦ (hstalk x).1
+  have hinj := app_injective_of_stalkPushforward_injective u hF hsurj fun x ↦ (hstalk x).1
   have hloc : ∀ y : V, ∃ (W : Opens Y) (_ : y.val ∈ W) (hWV : W ≤ V) (t : ToType (F.obj (op W))),
       u.app (op W) t = ((TopCat.Presheaf.pushforward A π).obj
         (E.obj (SingleObj.star Γ)).presheaf).map (homOfLE hWV).op σ := fun y ↦ by
@@ -231,8 +242,8 @@ def isLimitPushforwardActionCone [HasLimitsOfShape (SingleObj Γ) A]
       obtain ⟨t, ht⟩ := exists_app_eq_of_pushforwardAction_of_bijective u hu hF hQ hcl hsurj htrans
         hstalk (V := V.unop) (s (SingleObj.star Γ)) fun g ↦ hs g
       refine ⟨t, fun j ↦ ?_, fun t' ht' ↦
-        app_injective_of_stalkFunctor_map_comp_stalkPushforward_injective hsurj hF u
-          (fun x ↦ (hstalk x).1) V.unop ((ht' (SingleObj.star Γ)).trans ht.symm)⟩
+        app_injective_of_stalkPushforward_injective u hF hsurj (fun x ↦ (hstalk x).1) V.unop
+          ((ht' (SingleObj.star Γ)).trans ht.symm)⟩
       obtain rfl : j = SingleObj.star Γ := rfl
       exact ht
 
