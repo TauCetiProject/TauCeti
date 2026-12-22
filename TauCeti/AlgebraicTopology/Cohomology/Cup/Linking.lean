@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Bockstein
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
+import TauCeti.Algebra.Category.ModuleCat.Injective.Divisible
 import TauCeti.Algebra.Module.Torsion.Free.Quotient
 import TauCeti.AlgebraicTopology.Cohomology.Cup.Bockstein
 import TauCeti.GroupTheory.Divisible.Extension
