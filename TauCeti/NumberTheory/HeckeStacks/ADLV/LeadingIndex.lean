@@ -940,6 +940,14 @@ theorem superbasicPhi_def : M.superbasicPhi v σ π m a =
     sSup ((↑) '' {n : ℕ | ∃ x ∈ M, leadingIndex v x = a ∧
       superbasicFrobenius m σ (algebraMap R K π) x ∈ π ^ n • M}) := (rfl)
 
+/-- Outside the leading indices of `M`, Viehmann's function `φ_M` is `⊥`. -/
+theorem superbasicPhi_eq_bot_of_not_mem (ha : a ∉ leadingIndices v (M : Set (Fin h → K))) :
+    M.superbasicPhi v σ π m a = ⊥ := by
+  rw [superbasicPhi_def, eq_bot_iff]
+  apply csSup_le'
+  rintro _ ⟨_, ⟨x, hx, hi, _⟩, rfl⟩
+  exact (ha (mem_leadingIndices.mpr ⟨x, hx, hi⟩)).elim
+
 variable (hπ : v (algebraMap R K π) = 1) (hσ : ∀ c, v (σ c) = v c)
   (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
 
@@ -1005,17 +1013,12 @@ its leading indices. -/
 @[simp] theorem superbasicPhi_eq_bot_iff
     (hF : ∀ x ∈ M, superbasicFrobenius m σ (algebraMap R K π) x ∈ M) :
     M.superbasicPhi v σ π m a = ⊥ ↔ a ∉ leadingIndices v (M : Set (Fin h → K)) := by
-  rw [mem_leadingIndices]
-  constructor
-  · rintro he ⟨x, hx, hi⟩
-    have hn := (coe_le_superbasicPhi_iff (n := 0) hπ hσ hbdd).mpr
-      ⟨x, hx, hi, by simpa using hF x hx⟩
-    simp [he] at hn
-  · intro ha
-    by_contra hne
-    obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp hne
-    obtain ⟨x, hx, hi, _⟩ := (coe_le_superbasicPhi_iff hπ hσ hbdd).mp hk.le
-    exact ha ⟨x, hx, hi⟩
+  refine ⟨?_, superbasicPhi_eq_bot_of_not_mem⟩
+  intro he ha
+  obtain ⟨x, hx, hi⟩ := mem_leadingIndices.mp ha
+  have hn := (coe_le_superbasicPhi_iff (n := 0) hπ hσ hbdd).mpr
+    ⟨x, hx, hi, by simpa using hF x hx⟩
+  simp [he] at hn
 
 /-- If `σ` fixes the uniformizer, then `φ_M(a) + 1 ≤ φ_M(a + h)`: Frobenius divisibility
 grows by at least one under translation by `h`. -/
