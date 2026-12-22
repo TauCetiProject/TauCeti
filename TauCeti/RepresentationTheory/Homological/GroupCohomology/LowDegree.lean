@@ -151,6 +151,8 @@ theorem isZero_H1_of_surjective_invariantsFunctor_map {X : ShortComplex (Rep k G
     have h : Epi (map (MonoidHom.id G) X.g 0) := by
       rw [(Iso.eq_comp_inv _).2 (map_id_comp_H0Iso_hom X.g)]
       infer_instance
+    -- `mapShortComplex₃` is an abbreviation, and Mathlib states no lemma for its first map. That
+    -- map is `map (MonoidHom.id G) X.g 0` by unfolding the abbreviation.
     exact h
   exact (mapShortComplex₁_exact hX (i := 0) (j := 1) rfl).isZero_X₂
     ((mapShortComplex₃_exact hX (i := 0) (j := 1) rfl).epi_f_iff.1 h0) (h₂.eq_of_tgt _ _)

@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro
 import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
-# Cohomology with coefficients in the maps out of a transitive permutation representation
+# Cohomology of permutation representations and of the maps out of them
 
 Let a group `G` act transitively on a set `X`, let `x` be a point of `X`, and let `M` be a
 representation of `G`. The representation `Hom(k[X], M)` is coinduced from the restriction of `M` to
@@ -161,11 +161,16 @@ theorem isZero_H1_ofMulAction [Finite G] [IsAddTorsionFree k] :
     have hmh : m (h⁻¹ • y) = c (γ y * h) (r y) := by
       simp only [m, hrh]
       refine hwd _ _ _ ?_
-      rw [← hrh, hγ, hrh, mul_inv_rev, mul_smul, hγ]
+      have h₁ := hγ (h⁻¹ • y)
+      rw [hrh] at h₁
+      have h₂ : (γ y * h)⁻¹ • r y = h⁻¹ • y := by
+        rw [mul_inv_rev, mul_smul, hγ]
+      exact h₁.trans h₂.symm
     have key : m (h⁻¹ • y) - m y = c h y := by
       rw [hmh, hc, hγ, add_sub_cancel_right]
-    rw [d₀₁_hom_apply]
-    simpa [Representation.coeff_ofMulAction, Finsupp.ofSupportFinite_coe, c] using key
+    rw [d₀₁_hom_apply, MonoidAlgebra.coeff_sub, sub_apply]
+    rw [Representation.coeff_ofMulAction, MonoidAlgebra.coeff_ofCoeff, Finsupp.ofSupportFinite_coe]
+    exact key
   exact ModuleCat.isZero_of_subsingleton _
 
 end groupCohomology
