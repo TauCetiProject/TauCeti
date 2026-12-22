@@ -31,6 +31,8 @@ coherence `assoc_pentagon`) and the unit equivalences `lid` and `rid` are the na
 tensor-product equivalences, which are `H`-linear by coassociativity and the two counit laws.
 Together with the trivial module these are the data of the monoidal structure on modules over a
 bialgebra; see C. Kassel, *Quantum Groups*, Chapter III.
+
+The effect of `assoc` on sets of pure tensors is `assoc_image_image2_tmul`.
 -/
 
 public section
@@ -451,6 +453,14 @@ variable {M N P}
 @[simp] theorem assoc_symm_tmul (m : M) (n : N) (p : P) :
     (assoc R H M N P).symm (tmul R H m (tmul R H n p)) = tmul R H (tmul R H m n) p := by
   rw [LinearEquiv.symm_apply_eq, assoc_tmul]
+
+/-- The associativity equivalence sends the vectors `(x ⊗ y) ⊗ z` with `x ∈ s`, `y ∈ t` and `z ∈ u`
+to the vectors `x ⊗ (y ⊗ z)`. -/
+theorem assoc_image_image2_tmul (s : Set M) (t : Set N) (u : Set P) :
+    assoc R H M N P '' Set.image2 (tmul R H) (Set.image2 (tmul R H) s t) u =
+      Set.image2 (tmul R H) s (Set.image2 (tmul R H) t u) := by
+  rw [Set.image_image2]
+  exact Set.image2_assoc fun x y z => assoc_tmul R H x y z
 
 section Naturality
 

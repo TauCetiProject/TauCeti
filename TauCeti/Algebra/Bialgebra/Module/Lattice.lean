@@ -24,10 +24,9 @@ of two crystal bases.
 
 ## Main results
 
-* `TauCeti.BialgebraModule.assoc_image_image2_tmul`: the associativity equivalence sends the vectors
-  `(x ⊗ y) ⊗ z` to the vectors `x ⊗ (y ⊗ z)`.
 * `TauCeti.BialgebraModule.map_assoc_map₂_mk`: the associativity equivalence sends
-  `(L ⊗ L') ⊗ L''` onto `L ⊗ (L' ⊗ L'')`.
+  `(L ⊗ L') ⊗ L''` onto `L ⊗ (L' ⊗ L'')`. The corresponding statement for sets of pure tensors is
+  `TauCeti.BialgebraModule.assoc_image_image2_tmul`.
 
 ## References
 
@@ -46,14 +45,6 @@ variable (R H : Type*) [CommSemiring R] [Semiring H] [Bialgebra R H]
   {M N P : Type*} [AddCommMonoid M] [Module R M] [Module H M] [IsScalarTower R H M]
   [AddCommMonoid N] [Module R N] [Module H N] [IsScalarTower R H N]
   [AddCommMonoid P] [Module R P] [Module H P] [IsScalarTower R H P]
-
-/-- The associativity equivalence sends the vectors `(x ⊗ y) ⊗ z` with `x ∈ s`, `y ∈ t` and `z ∈ u`
-to the vectors `x ⊗ (y ⊗ z)`. -/
-theorem assoc_image_image2_tmul (s : Set M) (t : Set N) (u : Set P) :
-    assoc R H M N P '' Set.image2 (tmul R H) (Set.image2 (tmul R H) s t) u =
-      Set.image2 (tmul R H) s (Set.image2 (tmul R H) t u) := by
-  rw [Set.image_image2]
-  exact Set.image2_assoc fun x y z => assoc_tmul R H x y z
 
 variable {O : Type*} [CommSemiring O] [Algebra O R] [Module O M] [IsScalarTower O R M]
   [Module O N] [IsScalarTower O R N] [Module O P] [IsScalarTower O R P]
