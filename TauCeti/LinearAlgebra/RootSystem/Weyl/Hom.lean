@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.Weyl.ReflectionPerm
 
 /-!
 # The Weyl group along a morphism of root pairings
@@ -15,24 +17,28 @@ A morphism `f : P.Hom Q` of root pairings consists of transposed maps of weight 
 matching roots with roots and coroots with coroots along a bijection of the index types. Its weight
 map need be neither injective nor surjective: the restriction of the characters of a maximal torus
 to that of the derived subgroup, and the inclusion of the character lattice of an adjoint group into
-that of a cover, are both of this form. Since the Weyl group of a finite crystallographic root
-pairing over a domain of characteristic zero acts faithfully on the roots, `f` induces an
-isomorphism of Weyl groups. For equivalences of root pairings this is
-`RootPairing.Equiv.weylGroupEquiv`, which needs none of these hypotheses.
+that of a cover, are both of this form. Since the Weyl group of a finite anisotropic root
+pairing over a domain acts faithfully on the roots, `f` induces an isomorphism of Weyl groups. This
+covers finite crystallographic root pairings over a domain of characteristic zero. For equivalences
+of root pairings the isomorphism is `RootPairing.Equiv.weylGroupEquiv`, which needs none of these
+hypotheses.
 
 ## Main definitions
 
 * `RootPairing.Hom.weylGroupEquiv`: the isomorphism `P.weylGroup ≃* Q.weylGroup` induced by a
-  morphism of finite crystallographic root pairings over a domain of characteristic zero.
+  morphism from a finite anisotropic root pairing over a domain.
 
 ## Main results
 
-* `RootPairing.weylGroupToPerm_injective_of_isCrystallographic`: the Weyl group of a finite
-  crystallographic root pairing over a domain of characteristic zero acts faithfully on the root
-  indices.
+* `RootPairing.weylGroupToPerm_injective_of_isAnisotropic`: the Weyl group of a finite anisotropic
+  root pairing over a domain acts faithfully on the root indices.
+* `RootPairing.Hom.isAnisotropic`: the target of a morphism from a finite anisotropic root pairing
+  is anisotropic.
 * `RootPairing.Hom.weylGroupEquiv_ofIdx`: the isomorphism matches the reflections in corresponding
   roots.
 * `RootPairing.Hom.weylGroupEquiv_smul_weightMap`: the weight map is equivariant.
+* `RootPairing.Equiv.weylGroupEquiv_toHom`: for an equivalence of root pairings the isomorphism is
+  `RootPairing.Equiv.weylGroupEquiv`.
 * `RootPairing.Hom.isPos_indexEquiv_iff`: a morphism sending simple roots to simple roots preserves
   and reflects positivity.
 * `RootPairing.Hom.mem_inversions_weylGroupEquiv_iff` and
@@ -57,60 +63,58 @@ variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂}
 
-/-- The Weyl group of a finite crystallographic root pairing over a domain of characteristic zero
-acts faithfully on the root indices. The roots need not span the weight space. -/
-theorem weylGroupToPerm_injective_of_isCrystallographic [Finite ι] [CharZero R] [IsDomain R]
-    [P.IsCrystallographic] :
+/-- The Weyl group of a finite anisotropic root pairing over a domain acts faithfully on the root
+indices. The roots need not span the weight space. -/
+theorem weylGroupToPerm_injective_of_isAnisotropic [Fintype ι] [IsDomain R] [P.IsAnisotropic] :
     Function.Injective P.weylGroupToPerm := by
-  have := Fintype.ofFinite ι
   refine (injective_iff_map_eq_one _).mpr fun w hw ↦
     weylGroup.eq_one_of_forall_smul_root_eq fun i ↦ ?_
   rw [P.weylGroup_apply_root, hw, Equiv.Perm.one_apply]
 
 namespace Hom
 
+/-- The target of a morphism from a finite anisotropic root pairing is anisotropic: a morphism
+preserves the pairings of roots with coroots, and the values of the root form at a root and of the
+coroot form at a coroot are sums of squares of these. -/
+theorem isAnisotropic [Fintype ι] [Fintype ι₂] [P.IsAnisotropic] (f : P.Hom Q) :
+    Q.IsAnisotropic where
+  rootForm_root_ne_zero i := by
+    obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
+    have h := IsAnisotropic.rootForm_root_ne_zero (P := P) i
+    rw [rootForm_apply_apply] at h ⊢
+    rw [← f.indexEquiv.sum_comp]
+    simpa only [root_coroot'_eq_pairing, f.pairing] using h
+  corootForm_coroot_ne_zero i := by
+    obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
+    have h := IsAnisotropic.corootForm_coroot_ne_zero (P := P) i
+    rw [corootForm_apply_apply] at h ⊢
+    rw [← f.indexEquiv.sum_comp]
+    simpa only [root'_coroot_eq_pairing, f.pairing] using h
+
 section WeylGroup
 
-variable (f : P.Hom Q)
-
-/-- The index bijection of a morphism conjugates the permutations of the roots induced by one Weyl
-group into those induced by the other. -/
-private lemma map_range_weylGroupToPerm :
-    P.weylGroupToPerm.range.map (f.indexEquiv.permCongrHom : Equiv.Perm ι →* Equiv.Perm ι₂) =
-      Q.weylGroupToPerm.range := by
-  rw [range_weylGroupToPerm, range_weylGroupToPerm, MonoidHom.map_closure, ← Set.range_comp,
-    ← f.indexEquiv.surjective.range_comp Q.reflectionPerm]
-  congr 2
-  ext i j
-  simp [Equiv.permCongr_apply]
-
-variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]
+variable [Fintype ι] [IsDomain R] [P.IsAnisotropic] (f : P.Hom Q)
 
 include f in
-/-- The Weyl group of the target of a morphism from a finite crystallographic root pairing also acts
-faithfully on the root indices, because the target is finite and crystallographic too. -/
+/-- The Weyl group of the target of a morphism from a finite anisotropic root pairing also acts
+faithfully on the root indices, because the target is finite and anisotropic too. -/
 private lemma weylGroupToPerm_target_injective : Function.Injective Q.weylGroupToPerm :=
-  have := Finite.of_equiv ι f.indexEquiv
-  have : Q.IsCrystallographic := f.isValuedIn ℤ
-  weylGroupToPerm_injective_of_isCrystallographic
+  let _ := Fintype.ofEquiv ι f.indexEquiv
+  have := f.isAnisotropic
+  weylGroupToPerm_injective_of_isAnisotropic
 
-/-- **The isomorphism of Weyl groups induced by a morphism of root pairings**, for finite
-crystallographic root pairings over a domain of characteristic zero. It sends the
-reflection in a root to the reflection in the corresponding root
-(`RootPairing.Hom.weylGroupEquiv_ofIdx`). The weight map of the morphism need be neither injective
-nor surjective. -/
+/-- **The isomorphism of Weyl groups induced by a morphism of root pairings**, for a finite
+anisotropic source over a domain. It sends the reflection in a root to the reflection in the
+corresponding root (`RootPairing.Hom.weylGroupEquiv_ofIdx`). The weight map of the morphism need be
+neither injective nor surjective. -/
 def weylGroupEquiv : P.weylGroup ≃* Q.weylGroup :=
-  (MonoidHom.ofInjective weylGroupToPerm_injective_of_isCrystallographic).trans <|
-    (f.indexEquiv.permCongrHom.subgroupMap _).trans <|
-      (MulEquiv.subgroupCongr f.map_range_weylGroupToPerm).trans
-        (MonoidHom.ofInjective f.weylGroupToPerm_target_injective).symm
+  weylGroupEquivOfIndexEquiv P Q f.indexEquiv f.indexEquiv_reflectionPerm
+    weylGroupToPerm_injective_of_isAnisotropic f.weylGroupToPerm_target_injective
 
 /-- The isomorphism of Weyl groups is compatible with the actions on root indices. -/
 theorem weylGroupToPerm_weylGroupEquiv (w : P.weylGroup) :
-    Q.weylGroupToPerm (f.weylGroupEquiv w) = f.indexEquiv.permCongr (P.weylGroupToPerm w) := by
-  simp only [weylGroupEquiv, MulEquiv.trans_apply, MonoidHom.apply_ofInjective_symm,
-    MulEquiv.subgroupCongr_apply, MulEquiv.coe_subgroupMap_apply, MonoidHom.ofInjective_apply,
-    Equiv.permCongrHom_coe]
+    Q.weylGroupToPerm (f.weylGroupEquiv w) = f.indexEquiv.permCongr (P.weylGroupToPerm w) :=
+  weylGroupToPerm_weylGroupEquivOfIndexEquiv ..
 
 /-- The isomorphism of Weyl groups is compatible with the actions on root indices, pointwise. -/
 theorem weylGroupToPerm_weylGroupEquiv_indexEquiv (w : P.weylGroup) (i : ι) :
@@ -122,11 +126,15 @@ theorem weylGroupToPerm_weylGroupEquiv_indexEquiv (w : P.weylGroup) (i : ι) :
 corresponding root. -/
 @[simp]
 theorem weylGroupEquiv_ofIdx (i : ι) :
-    f.weylGroupEquiv (weylGroup.ofIdx P i) = weylGroup.ofIdx Q (f.indexEquiv i) := by
-  refine f.weylGroupToPerm_target_injective (_root_.Equiv.ext fun j ↦ ?_)
-  obtain ⟨j, rfl⟩ := f.indexEquiv.surjective j
-  rw [weylGroupToPerm_weylGroupEquiv_indexEquiv, weylGroupToPerm_ofIdx_apply,
-    weylGroupToPerm_ofIdx_apply, f.indexEquiv_reflectionPerm]
+    f.weylGroupEquiv (weylGroup.ofIdx P i) = weylGroup.ofIdx Q (f.indexEquiv i) :=
+  weylGroupEquivOfIndexEquiv_ofIdx ..
+
+/-- For an equivalence of root pairings, the isomorphism of Weyl groups induced by the underlying
+morphism is `RootPairing.Equiv.weylGroupEquiv`. -/
+theorem _root_.RootPairing.Equiv.weylGroupEquiv_toHom (e : P.Equiv Q) :
+    e.toHom.weylGroupEquiv = e.weylGroupEquiv :=
+  MulEquiv.ext fun w ↦ e.toHom.weylGroupToPerm_target_injective <| by
+    rw [weylGroupToPerm_weylGroupEquiv, Equiv.weylGroupToPerm_weylGroupEquiv]
 
 /-- The weight map of a morphism of root pairings is equivariant for the isomorphism of Weyl
 groups. -/
@@ -139,11 +147,16 @@ theorem weylGroupEquiv_smul_weightMap (w : P.weylGroup) (x : M) :
   induction hg using weylGroup.induction with
   | mem i =>
     intro x
+    -- This element is the definition of `weylGroup.ofIdx P i`.
     have h : (⟨Equiv.reflection P i, P.reflection_mem_weylGroup i⟩ : P.weylGroup) =
       weylGroup.ofIdx P i := rfl
     rw [h, weylGroupEquiv_ofIdx, weylGroup.ofIdx_smul, weylGroup.ofIdx_smul,
       Equiv.reflection_smul, Equiv.reflection_smul, f.weightMap_reflection]
-  | one => intro x; simp [show (⟨1, one_mem _⟩ : P.weylGroup) = 1 from rfl]
+  | one =>
+    intro x
+    -- This element is the definition of the identity of the subgroup `P.weylGroup`.
+    have h : (⟨1, one_mem _⟩ : P.weylGroup) = 1 := rfl
+    simp [h]
   | mul a b ha hb iha ihb =>
     intro x
     rw [← Submonoid.mk_mul_mk _ _ _ ha hb, map_mul, mul_smul, mul_smul, ihb, iha]
@@ -175,7 +188,7 @@ theorem isPos_indexEquiv_iff (i : ι) : b'.IsPos (f.indexEquiv i) ↔ b.IsPos i 
   rw [f.indexEquiv_reflectionPerm, isPos_reflectionPerm_self_iff_mem_negRoots, mem_negRoots] at this
   exact this h
 
-variable [Finite ι] [IsDomain R] [P.IsCrystallographic]
+variable [Fintype ι] [IsDomain R] [P.IsAnisotropic]
 
 /-- **A morphism of root pairings sending simple roots to simple roots preserves and reflects
 inversions.** -/
@@ -188,7 +201,7 @@ end Base
 
 /-- The isomorphism of Weyl groups induced by a morphism of root pairings preserves the sign
 character, whatever the bases. -/
-theorem weylSign_weylGroupEquiv [Finite ι] [Finite ι₂] [CharZero R] [IsDomain R]
+theorem weylSign_weylGroupEquiv [Fintype ι] [Finite ι₂] [CharZero R] [IsDomain R]
     [P.IsCrystallographic] [P.IsReduced] [Q.IsCrystallographic] [Q.IsReduced]
     (b : P.Base) (b' : Q.Base) (f : P.Hom Q) (w : P.weylGroup) :
     weylSign Q b' (f.weylGroupEquiv w) = weylSign P b w :=

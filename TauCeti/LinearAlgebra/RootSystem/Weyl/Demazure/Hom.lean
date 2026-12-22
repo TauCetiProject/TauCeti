@@ -20,11 +20,11 @@ weight map `M → M'` need be neither injective nor surjective. The induced ring
 `ℤ[M] → ℤ[M']`, `e^x ↦ e^{f x}`, carries the Weyl denominator, the dot alternatization `J` and the
 Weyl characters `χ(λ)` of `P` to those of `Q`.
 
-Consequently the coefficients of `J(χ(λ) χ(μ))`, which at the dominant weights are the
-multiplicities of the Weyl characters in `χ(λ) χ(μ)`, can be computed for `Q`: the coefficient at
-`ν` vanishes unless `λ + μ - ν` is a sum of roots, and it is then the coefficient for `Q` at `f ν`.
-The condition on `ν` cannot be dropped, since `f` may identify `ν` with a weight in another coset of
-the root lattice.
+Consequently the coefficients of `J(χ(λ) χ(μ))` can be computed for `Q`: the coefficient at `ν`
+vanishes unless `λ + μ - ν ∈ ℤΦ`, and it is then the coefficient for `Q` at `f ν`. At the dominant
+weights these coefficients are the multiplicities of the Weyl characters in `χ(λ) χ(μ)`; this is not
+proved here. The condition on `ν` cannot be dropped, since `f` may identify `ν` with a weight in
+another coset of the root lattice.
 
 ## Main results
 
@@ -117,8 +117,8 @@ theorem sub_mem_rootSpan_of_coeff_weylCharacter_ne_zero {lam x : M}
   (Submodule.Quotient.eq _).mp (weylCharacter_mem_cosetPart P b lam x
     (Finsupp.mem_support_iff.mpr h)).symm
 
-/-- **The coefficient of `J(χ(λ) χ(μ))` at `ν` vanishes unless `λ + μ - ν` is a sum of roots.** At a
-dominant weight `ν` this coefficient is the multiplicity of `χ(ν)` in `χ(λ) χ(μ)`. -/
+/-- **The coefficient of `J(χ(λ) χ(μ))` at `ν` vanishes unless `λ + μ - ν` lies in the
+root lattice `ℤΦ`.** -/
 theorem coeff_dotAlternatization_weylCharacter_mul_eq_zero {lam mu nu : M}
     (h : lam + mu - nu ∉ P.rootSpan ℤ) :
     (dotAlternatization P b (weylCharacter P b lam * weylCharacter P b mu)).coeff nu = 0 := by
@@ -163,6 +163,7 @@ theorem mapDomain_dotAlternatization [Fintype P.weylGroup] [Fintype Q.weylGroup]
     (g : AddMonoidAlgebra ℤ M) :
     mapDomain f.weightMap (dotAlternatization P b g) =
       dotAlternatization Q b' (mapDomain f.weightMap g) := by
+  let _ := Fintype.ofFinite ι
   have hshift (w : P.weylGroup) : f.weightMap (∑ i ∈ inversionsFinset P b w⁻¹, P.root i) =
       ∑ i ∈ inversionsFinset Q b' (f.weylGroupEquiv w)⁻¹, Q.root i := by
     rw [map_sum, ← map_inv]
@@ -190,10 +191,10 @@ theorem mapDomain_weylCharacter (lam : M) :
   rw [eq_weylCharacter_iff, ← f.mapDomain_weylDenominator hb, ← mapDomain_mul,
     weylDenominator_mul_weylCharacter, f.mapDomain_dotAlternatization hb, mapDomain_single]
 
-/-- **The multiplicities in a product of Weyl characters do not change along a morphism of root
-data** sending simple roots to simple roots: if `λ + μ - ν` is a sum of roots, then the coefficient
-of `J(χ(λ) χ(μ))` at `ν` is the coefficient of `J(χ(f λ) χ(f μ))` at `f ν`. If `λ + μ - ν` is not a
-sum of roots, the first coefficient is zero
+/-- **The coefficients of `J(χ(λ) χ(μ))` along a morphism of root data** sending simple roots to
+simple roots: if `λ + μ - ν` lies in the root lattice `ℤΦ`, then the coefficient of `J(χ(λ) χ(μ))`
+at `ν` is the coefficient of `J(χ(f λ) χ(f μ))` at `f ν`. If `λ + μ - ν` does not lie in `ℤΦ`, the
+first coefficient is zero
 (`RootPairing.coeff_dotAlternatization_weylCharacter_mul_eq_zero`). -/
 theorem coeff_dotAlternatization_weylCharacter_mul [Fintype P.weylGroup] [Fintype Q.weylGroup]
     {lam mu nu : M} (h : lam + mu - nu ∈ P.rootSpan ℤ) :
