@@ -49,16 +49,23 @@ variable [Finite D]
 noncomputable def relationIdeal : Ideal (pathAlgebra k G.Node) :=
   (TwoSidedIdeal.span {x | G.Relation k x}).asIdeal
 
+theorem relationIdeal_eq_span :
+    G.relationIdeal k = (TwoSidedIdeal.span {x | G.Relation k x}).asIdeal := (rfl)
+
 instance : (G.relationIdeal k).IsTwoSided := by
   unfold relationIdeal
   infer_instance
 
 variable {G k}
 
+theorem mem_relationIdeal_iff {x : pathAlgebra k G.Node} :
+    x ∈ G.relationIdeal k ↔ x ∈ TwoSidedIdeal.span {y | G.Relation k y} := by
+  rw [relationIdeal_eq_span, TwoSidedIdeal.mem_asIdeal]
+
 /-- Each defining relation belongs to the ideal. -/
 theorem Relation.mem {x : pathAlgebra k G.Node} (h : G.Relation k x) :
     x ∈ G.relationIdeal k :=
-  TwoSidedIdeal.subset_span (s := {x | G.Relation k x}) h
+  mem_relationIdeal_iff.mpr (TwoSidedIdeal.subset_span h)
 
 /-- Test containment of the relation ideal on the three families of generators. -/
 theorem relationIdeal_le_iff {I : Ideal (pathAlgebra k G.Node)} [I.IsTwoSided] :

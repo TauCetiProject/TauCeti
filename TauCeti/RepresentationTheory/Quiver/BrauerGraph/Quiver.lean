@@ -88,24 +88,11 @@ theorem incoming_injective (j : G.Node) :
   rintro ⟨_, d, hd, rfl, ht⟩ ⟨_, e, he, rfl, hu⟩ (rfl : d = e)
   rfl
 
-/-- An injectively labelled family of incidences at an edge has size at most two. -/
-private theorem card_le_two {A : Type*} {f : A → D} (hf : Function.Injective f)
-    (i : G.Node) (hi : ∀ a, G.node (f a) = i) : ENat.card A ≤ 2 := by
-  classical
-  have h (a : A) : f a = i.edge.out ∨ f a = G.map.α i.edge.out :=
-    G.map.edgeOf_eq_edgeOf_iff.mp
-      ((G.map.edgeOf_out i.edge).trans (congrArg Node.edge (hi a)).symm)
-  have hinj : Function.Injective fun a => decide (f a = i.edge.out) := by
-    intro a b hab
-    apply hf
-    rcases h a with ha | ha <;> rcases h b with hb | hb <;>
-      simp_all [G.map.α_free]
-  exact (ENat.card_le_card_of_injective hinj).trans (by
-    simp [ENat.card_eq_coe_fintype_card])
-
 /-- The two darts at an edge bound both stars of the corresponding quiver vertex. -/
 theorem hasTwoBranches (G : BrauerGraph D) : PathAlgebra.HasTwoBranches G.Node where
-  outgoing i := card_le_two (outgoing_injective i) i fun a => a.2.src
-  incoming i := card_le_two (G.map.σ.injective.comp (incoming_injective i)) i fun a => a.2.tgt
+  outgoing i := G.map.card_le_two_of_edgeOf_eq (outgoing_injective i) i.edge
+    fun a => congrArg Node.edge a.2.src
+  incoming i := G.map.card_le_two_of_edgeOf_eq
+    (G.map.σ.injective.comp (incoming_injective i)) i.edge fun a => congrArg Node.edge a.2.tgt
 
 end TauCeti.BrauerGraph

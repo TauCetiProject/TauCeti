@@ -12,9 +12,10 @@ import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 /-!
 # Successor cycles in the Brauer quiver
 
-Iterate the rotation on active darts and append an arrow at every step. A full turn uses
-the period of the dart, since returning to the same edge can happen earlier at a loop.
-The multiplicity power gives the path used in the relations.
+Iterate the rotation on active darts and append an arrow at every step. For a periodic dart,
+a full turn uses its period, since returning to the same edge can happen earlier at a loop.
+On an infinite rotation orbit the minimal period is zero, so both the cycle and its
+multiplicity power are empty.
 
 ## References
 
@@ -31,9 +32,7 @@ open _root_.Quiver
 variable {D : Type*} {G : BrauerGraph D} {d : D}
 
 theorem active_iterate (h : G.Active d) (n : ℕ) : G.Active (G.map.σ^[n] d) := by
-  induction n with
-  | zero => exact h
-  | succ n ih => rwa [Function.iterate_succ_apply', G.active_rotate]
+  exact (Function.iterate_iff G.active_rotate n d).2 h
 
 /-- The first `n` successor arrows starting at a dart, traversed in rotation order. -/
 def walk (h : G.Active d) : (n : ℕ) → Path (G.node d) (G.node (G.map.σ^[n] d))
@@ -54,7 +53,8 @@ theorem length_walk (h : G.Active d) (n : ℕ) : (walk h n).length = n := by
   | zero => rfl
   | succ n ih => simp [walk, ih]
 
-/-- A full turn about the incident graph vertex. -/
+/-- A full turn about the incident graph vertex for a periodic dart, or the empty path
+on an infinite rotation orbit. -/
 noncomputable def cycle (h : G.Active d) : Path (G.node d) (G.node d) :=
   Path.cast rfl (congrArg G.node (Function.isPeriodicPt_minimalPeriod G.map.σ d))
     (walk h (Function.minimalPeriod G.map.σ d))
@@ -67,7 +67,8 @@ theorem cycle_def (h : G.Active d) :
 theorem length_cycle (h : G.Active d) : (cycle h).length = G.map.vertexDegree d := by
   simp [cycle, G.map.vertexDegree_def]
 
-/-- The cycle repeated according to the multiplicity at its vertex. -/
+/-- The cycle repeated according to the multiplicity at its vertex. It remains empty
+on an infinite rotation orbit. -/
 noncomputable def poweredCycle (h : G.Active d) : Path (G.node d) (G.node d) :=
   (cycle h).loopPow (G.mult (G.map.vertexOf d))
 
@@ -82,13 +83,9 @@ theorem length_poweredCycle (h : G.Active d) :
 /-- On an exceptional edge the powered cycle is the one extra arrow. -/
 theorem poweredCycle_exceptional (h : G.Active d) (he : G.Exceptional d) :
     (⟨_, _, poweredCycle h⟩ : TauCeti.Quiver.TotalPath G.Node) = ⟨_, _, (arrow h).toPath⟩ := by
-  have totalPath_cast_target {i j l : G.Node} (p : Path i j) (e : j = l) :
-      (⟨i, l, Path.cast rfl e p⟩ : TauCeti.Quiver.TotalPath G.Node) = ⟨i, j, p⟩ := by
-    subst e
-    rfl
   obtain ⟨hd, hm⟩ := (G.truncated_iff_degree_mult d).mp ((G.truncated_iff_of_active h).mpr he)
-  rw [poweredCycle, hm, Path.loopPow_one, cycle, totalPath_cast_target,
-    ← G.map.vertexDegree_def, hd, walk, totalPath_cast_target]
+  rw [poweredCycle, hm, Path.loopPow_one, cycle, Quiver.TotalPath.mk_cast_target,
+    ← G.map.vertexDegree_def, hd, walk, Quiver.TotalPath.mk_cast_target]
   rfl
 
 variable [Finite D]

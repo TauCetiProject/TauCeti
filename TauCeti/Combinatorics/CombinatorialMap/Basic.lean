@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Graph.Basic
+public import Mathlib.Data.Set.Card
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.Combinatorics.PermutationTriple.Basic
 import TauCeti.GroupTheory.Perm.Basic
@@ -182,6 +183,15 @@ theorem vertexOf_out (v : M.Vertex) : M.vertexOf v.out = v := Quotient.out_eq v
 /-- The representative `e.out` of an edge `e` lies in `e`. -/
 @[simp]
 theorem edgeOf_out (e : M.Edge) : M.edgeOf e.out = e := Quotient.out_eq e
+
+/-- An injectively labelled family of incidences at an edge has size at most two. -/
+theorem card_le_two_of_edgeOf_eq {A : Type*} {f : A → D} (hf : Injective f)
+    (e : M.Edge) (he : ∀ a, M.edgeOf (f a) = e) : ENat.card A ≤ 2 := by
+  rw [← hf.encard_range, ← Set.encard_pair (M.α_free e.out).symm]
+  apply Set.encard_mono
+  rintro _ ⟨a, rfl⟩
+  rw [Set.mem_insert_iff, Set.mem_singleton_iff]
+  exact M.edgeOf_eq_edgeOf_iff.mp ((M.edgeOf_out e).trans (he a).symm)
 
 /-- The representative `f.out` of a face `f` lies in `f`. -/
 @[simp]
