@@ -455,6 +455,14 @@ theorem reverseOpEquiv_unop_reverseOpEquiv (a : QuiverHeckeAlgebra P n) :
   simpa only [reverseOpEquiv_symm_apply, unop_op] using
     (reverseOpEquiv P n).apply_symm_apply (op a)
 
+/-- Horizontal reflection reverses a product of crossings:
+`ω(ψ_{r₁} ⋯ ψ_{rₗ}) = ψ_{rₗ} ⋯ ψ_{r₁}`. -/
+theorem unop_reverseOpEquiv_psi_prod (w : List (Fin (n - 1))) :
+    unop (reverseOpEquiv P n (w.map psi).prod) = (w.map psi).reverse.prod := by
+  rw [map_list_prod, MulOpposite.unop_list_prod, List.map_map, List.map_map]
+  congr 2
+  exact List.map_congr_left fun r _ ↦ by simp
+
 /-- Horizontal reflection fixes a power of a dot multiplied by a sequence idempotent. -/
 theorem unop_reverseOpEquiv_y_pow_mul_e (r : Fin n) (m : ℕ) (i : Fin n → I) :
     unop (reverseOpEquiv P n (y r ^ m * e i)) = y r ^ m * e i := by

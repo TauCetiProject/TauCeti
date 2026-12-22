@@ -504,6 +504,17 @@ theorem concat_zeroStrand_tmul_right (n : ℕ) (z : QuiverHeckeAlgebra P n)
   rw [concat_tmul]
   simp
 
+/-- Horizontal reflection of a concatenated pure tensor reflects each tensor factor. -/
+theorem unop_reverseOpEquiv_concat_tmul {n m : ℕ} (z : QuiverHeckeAlgebra P n)
+    (w : QuiverHeckeAlgebra P m) :
+    MulOpposite.unop (reverseOpEquiv P (n + m) (concat P n m (z ⊗ₜ[k] w))) =
+      concat P n m (MulOpposite.unop (reverseOpEquiv P n z) ⊗ₜ[k]
+        MulOpposite.unop (reverseOpEquiv P m w)) := by
+  rw [concat_tmul, concat_tmul, map_mul, MulOpposite.unop_mul, unop_reverseOpEquiv_blockMap,
+    unop_reverseOpEquiv_blockMap]
+  exact (commute_blockMap (P := P) (a := 0) (b := n) (n := n) (n' := m) (m := n + m) (by omega)
+    (by omega) (by omega) _ _).eq.symm
+
 /-- Horizontal reflection preserves the image of concatenation. -/
 theorem unop_reverseOpEquiv_mem_range_concat {n m : ℕ} {c : QuiverHeckeAlgebra P (n + m)}
     (hc : c ∈ (concat P n m).range) :
@@ -511,12 +522,7 @@ theorem unop_reverseOpEquiv_mem_range_concat {n m : ℕ} {c : QuiverHeckeAlgebra
   obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp hc
   clear hc
   induction x using TensorProduct.inductionOn with
-  | tmul z w =>
-    refine (AlgHom.mem_range _).mpr
-      ⟨MulOpposite.unop (reverseOpEquiv P n z) ⊗ₜ MulOpposite.unop (reverseOpEquiv P m w), ?_⟩
-    rw [concat_tmul, concat_tmul, map_mul, MulOpposite.unop_mul, unop_reverseOpEquiv_blockMap,
-      unop_reverseOpEquiv_blockMap]
-    exact (commute_blockMap (P := P) (a := 0) (b := n) (by omega) (by omega) (by omega) _ _).eq
+  | tmul z w => exact ⟨_, (unop_reverseOpEquiv_concat_tmul z w).symm⟩
   | add x x' hx hx' =>
     rw [map_add, map_add, MulOpposite.unop_add]
     exact add_mem hx hx'
