@@ -155,12 +155,15 @@ private theorem hasDerivAt_integral_smoothedDensity_mul_log (hμ : MemLp id 2 μ
     (integrable_smoothedDensity_mul_log hμ √t) ?_, hd⟩
   simpa only [div_mul_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using hi.mul_const 2
 
-/-- At positive variance the Gaussian smoothing of a finite measure with finite second
-moment has finite location Fisher information. -/
-theorem locationFisherInformation_smoothedDensity_ne_top (hμ : MemLp id 2 μ) (ht : 0 < t) :
-    locationFisherInformation (smoothedDensity μ 1 √t) ≠ ⊤ := by
+/-- At any nonzero noise level `s`, the Gaussian smoothing of a finite measure with finite
+second moment has finite location Fisher information. -/
+theorem locationFisherInformation_smoothedDensity_ne_top (hμ : MemLp id 2 μ) (hs : s ≠ 0) :
+    locationFisherInformation (smoothedDensity μ 1 s) ≠ ⊤ := by
+  have hp : smoothedDensity μ 1 √(s ^ 2) = smoothedDensity μ 1 s := by
+    funext y
+    rw [smoothedDensity_apply, sq_sqrt (sq_nonneg s), smoothedDensity_apply]
   apply EReal.coe_ennreal_eq_top_iff.not.mp
-  rw [(hasDerivAt_integral_smoothedDensity_mul_log hμ ht).1]
+  rw [← hp, (hasDerivAt_integral_smoothedDensity_mul_log hμ (sq_pos_of_ne_zero hs)).1]
   exact EReal.coe_ne_top _
 
 /-- **De Bruijn's identity.** For any finite measure with a finite second moment, the
