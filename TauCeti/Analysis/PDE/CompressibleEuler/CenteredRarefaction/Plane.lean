@@ -24,8 +24,9 @@ The domain of the right state is `𝒟₀ = {x¹ > λ_r t}`, the acoustical func
 `u′ = λ_r - x¹ / t`, the spacing of the fronts is `κ′ = t`, and their null generator is
 `L = ∂ₜ + (x¹ / t) ∂₁`.
 
-The plane fronts of the constant state are not centered: `u = λ_r t - x¹` has spacing `1`, and
-`1 / t → ∞` as `t → 0`.
+The normalisation `κ′ / t → 1` depends on the choice of the acoustical function: the function
+`u = λ_r t - x¹`, an acoustical function of the constant state `U_r`, has spacing `1`, and
+`1 / t → ∞` as `t → 0`. So this parametrisation of the plane fronts of `U_r` does not satisfy it.
 
 The main results are:
 
@@ -36,8 +37,8 @@ The main results are:
   `TauCeti.CompressibleEuler.nullGenerator_planeRarefaction`: `u′`, `κ′` and `L`;
 * `TauCeti.CompressibleEuler.isCenteredRarefaction_planeRarefaction`: the plane wave is a family
   of centered rarefaction waves;
-* `TauCeti.CompressibleEuler.tendsto_frontSpacing_const_div_atTop`: the fronts of the constant
-  state are not centered.
+* `TauCeti.CompressibleEuler.tendsto_frontSpacing_const_div_atTop`: the spacing `κ` of the
+  function `σ t - x¹` satisfies `κ / t → ∞` as `t → 0`.
 
 See Tian-Wen Luo and Pin Yu, *On the stability of multi-dimensional rarefaction waves I: the
 energy estimates*, Ann. of Math. 202 (2025), §1 (arXiv:2302.09714), and part *II: existence of
@@ -129,8 +130,11 @@ theorem rightFront_const (hc : 0 < e.soundSpeed (ρ, s)) :
   simp only [sub_neg, sub_eq_zero] at h
   rw [rightFront_def, rightDomain_const hc, h]
 
-/-- **The plane fronts of a constant state are not centered.** The acoustical function
-`u = (v + c) t - x¹` of a constant state has spacing `κ = 1`, so `κ / t → ∞` as `t → 0`. -/
+/-- **The spacing of parallel plane fronts.** The function `u = σ t - x¹` has spacing `κ = 1` within
+any set `W` of unique differentiability, so `κ / t → ∞` as `t → 0` along every curve `x` with
+`(t, x(t)) ∈ W`. For `σ = w¹ + c` it is an acoustical function of the constant state with velocity
+`w` and sound speed `c`, and its level sets are plane fronts; this parametrisation of them does not
+satisfy the condition `κ / t → 1` of `TauCeti.CompressibleEuler.IsCenteredRarefaction`. -/
 theorem tendsto_frontSpacing_const_div_atTop {W : Set (ℝ × EuclideanSpace ℝ (Fin (m + 1)))}
     (hW : UniqueDiffOn ℝ W) (σ : ℝ) {x : ℝ → EuclideanSpace ℝ (Fin (m + 1))}
     (hx : ∀ᶠ t in 𝓝[>] 0, (t, x t) ∈ W) :
