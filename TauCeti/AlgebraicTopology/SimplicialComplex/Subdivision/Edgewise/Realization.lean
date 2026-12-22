@@ -129,6 +129,7 @@ theorem continuous_edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)}
 
 /-- The edgewise face map carries a segment of the closed simplex on `ρ` to the segment between the
 images of its endpoints: it is linear in barycentric coordinates. -/
+@[simp]
 theorem edgewiseSubdivisionFaceMap_lineMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
     (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) (b x : StandardSimplex ρ) (t : unitInterval) :
     edgewiseSubdivisionFaceMap hρσ (StandardSimplex.lineMap b x t) =

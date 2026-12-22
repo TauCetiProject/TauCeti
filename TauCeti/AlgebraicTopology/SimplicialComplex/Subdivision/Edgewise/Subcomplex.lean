@@ -66,6 +66,7 @@ theorem EdgewiseVertex.coe_map (h : L.map e ≤ K) (u : L.EdgewiseVertex k) :
 
 /-- The relabelling of vertices of the edgewise subdivision is monotone for the coordinatewise
 order, and reflects it. -/
+@[simp]
 theorem EdgewiseVertex.map_le_map_iff (h : L.map e ≤ K) {u w : L.EdgewiseVertex k} :
     EdgewiseVertex.map h u ≤ EdgewiseVertex.map h w ↔ u ≤ w :=
   ⟨fun huw l => e.le_iff_le.mp (huw l), fun huw l => e.monotone (huw l)⟩
@@ -102,10 +103,10 @@ theorem mem_map_edgewiseSubdivision_iff [DecidableEq (K.EdgewiseVertex k)] (h : 
     ρ ∈ (L.edgewiseSubdivision k).toPreAbstractSimplicialComplex.map (EdgewiseVertex.map h) ↔
       ρ ∈ K.edgewiseSubdivision k ∧ ρ.biUnion (fun u => univ.image u.val) ∈ L.map e := by
   constructor
-  · rintro ⟨ρ', hρ', rfl⟩
+  · intro hρ
+    obtain ⟨ρ', hρ', rfl⟩ := mem_map_iff.mp hρ
     obtain ⟨hne, hL, hchain, hcross⟩ := mem_edgewiseSubdivision_iff.mp hρ'
     have hL' := mem_map_iff.mpr ⟨_, hL, (biUnion_image_map h ρ').symm⟩
-    beta_reduce
     rw [← map_eq_image]
     refine ⟨mem_edgewiseSubdivision_iff.mpr ⟨hne.map, h hL', ?_, ?_⟩, hL'⟩
     · rw [coe_map]
@@ -114,8 +115,8 @@ theorem mem_map_edgewiseSubdivision_iff [DecidableEq (K.EdgewiseVertex k)] (h : 
     · simp only [mem_map]
       rintro _ ⟨u, hu, rfl⟩ _ ⟨w, hw, rfl⟩ j j' hjj'
       exact e.monotone (hcross u hu w hw j j' hjj')
-  · rintro ⟨hρK, σ, hσ, hσρ⟩
-    replace hσρ : σ.image e = ρ.biUnion fun u => univ.image u.val := hσρ
+  · rintro ⟨hρK, hρL⟩
+    obtain ⟨σ, hσ, hσρ⟩ := mem_map_iff.mp hρL
     obtain ⟨hne, -, hchain, hcross⟩ := mem_edgewiseSubdivision_iff.mp hρK
     -- Every vertex of `ρ` has its entries in the image of `σ`, so it comes from `L`.
     have hrange : ∀ u ∈ ρ, u ∈ Set.range (EdgewiseVertex.map (k := k) h) := fun u hu =>

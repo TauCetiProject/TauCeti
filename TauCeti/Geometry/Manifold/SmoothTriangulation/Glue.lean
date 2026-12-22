@@ -17,7 +17,9 @@ together with it along a common subcomplex
 (`TauCeti.IsStarImmersion.eventually_exists_isStarImmersion_and_space_eq_union`). This file supplies
 the gluing used after fitting, once the fitted complex has been subdivided compatibly with the
 triangulation of the overlap: the embedded complex and the polyhedron together are again one
-embedded complex, a single injective star immersion of one complex.
+embedded complex, a single injective star immersion of one complex. It also supplies the patching
+which carries a change made inside one chart back to the whole embedded complex, after the part of
+the complex over that chart has been modified there.
 
 Injective star immersions represent the embedded complexes used here. A star immersion
 (`TauCeti.IsStarImmersion`) is an immersion on every closed simplex whose differential at every
@@ -26,7 +28,11 @@ Being an immersion on every closed simplex is a condition on one simplex at a
 time and glues freely; injectivity on stars does not. Two edges leaving a common vertex, embedded
 in the plane as `t ↦ (t, t ^ 2)` and `t ↦ (t, -t ^ 2)`, are each star immersions and meet only at
 the vertex, but the glued map is not a star immersion: its differential identifies the two edges.
-The gluing theorems therefore ask that the closed star of every point lies in one of the pieces.
+The two-piece and polyhedral gluing theorems therefore ask that the closed star of every point lies
+in one of the pieces. The patching theorem
+`TauCeti.IsStarMImmersion.exists_isStarMImmersion_comp_realizationMap_eq` replaces this condition
+by agreement of the two maps near every closed simplex that does not come from the relabelled
+complex.
 
 The general form glues two injective star immersions `GA : |A| → M` and `GB : |B| → M` into a
 manifold (`TauCeti.IsStarMImmersion`), defined on two subcomplexes of a complex `K`, the
