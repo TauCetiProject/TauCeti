@@ -82,6 +82,41 @@ theorem smulRight_mul_self_of_apply_eq_zero {R M : Type*} [CommSemiring R] [AddC
   ext x
   simp [hu]
 
+section
+
+open Submodule
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- Recover the unique functional on the quotient defining a transvection along a vector
+with trivial annihilator. -/
+theorem existsUnique_transvection_of_sub_mem_span {v : M}
+    (hv : Function.Injective fun r : R ↦ r • v) {g : M →ₗ[R] M} (hfix : g v = v)
+    (h : ∀ x, g x - x ∈ R ∙ v) :
+    ∃! f : (M ⧸ R ∙ v) →ₗ[R] R, g = transvection (f.comp (R ∙ v).mkQ) v := by
+  let i := toSpanSingleton R M v
+  let b := g - (LinearMap.id : M →ₗ[R] M)
+  have hr : ∀ x, b x ∈ LinearMap.range i := by
+    simpa [b, i, range_toSpanSingleton] using h
+  -- The bundled codRestrictOfInjective requires commutative scalars.
+  let e := LinearEquiv.ofInjective i hv
+  let d := e.symm.toLinearMap.comp (b.codRestrict (LinearMap.range i) hr)
+  have hd (x : M) : d x • v = g x - x := by
+    -- The underlying map of e sends a coefficient to its multiple of v.
+    exact congrArg Subtype.val
+      (e.apply_symm_apply (b.codRestrict (LinearMap.range i) hr x))
+  have hdv : d v = 0 := hv (by simp only [hd, hfix, sub_self, zero_smul])
+  refine ⟨liftQSpanSingleton v d hdv, ?_, ?_⟩
+  · ext x
+    rw [transvection.apply, comp_apply, mkQ_apply, liftQSpanSingleton_apply, hd, add_sub_cancel]
+  · intro f hf
+    ext x
+    apply hv
+    simp only [comp_apply, mkQ_apply, liftQSpanSingleton_apply, hd, hf, transvection.apply,
+      add_sub_cancel_left]
+
+end
+
 namespace transvection
 
 section Ring
@@ -217,6 +252,31 @@ end CommRing
 end transvection
 
 end LinearMap
+
+namespace MonoidHom
+
+open Multiplicative LinearMap
+
+variable {M A : Type*} [AddCommGroup M] [DivisionMonoid A]
+
+/-- Pulling a character back by an integral transvection multiplies each value by a power
+of the value on the direction vector. -/
+theorem map_ofAdd_transvection (a : Multiplicative M →* A) (f : M →ₗ[ℤ] ℤ) (v x : M) :
+    a (ofAdd (transvection f v x)) = a (ofAdd x) * a (ofAdd v) ^ f x := by
+  rw [transvection.apply, ofAdd_add, map_mul, ofAdd_zsmul, map_zpow]
+
+/-- When the period along the direction vector has infinite order, the transformed
+character determines the translating functional. -/
+theorem map_ofAdd_transvection_injective (a : Multiplicative M →* A) {v : M}
+    (ha : Function.Injective fun n : ℤ ↦ a (ofAdd v) ^ n) :
+    Function.Injective fun f : M →ₗ[ℤ] ℤ ↦ fun x ↦ a (ofAdd (transvection f v x)) := by
+  intro f g h
+  ext x
+  apply ha
+  exact ((Group.isUnit (ofAdd x)).map a).mul_left_cancel (by
+    simpa only [map_ofAdd_transvection] using congrFun h x)
+
+end MonoidHom
 
 namespace LinearEquiv
 
