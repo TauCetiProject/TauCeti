@@ -47,7 +47,9 @@ whether `D_N` is onto or injective:
 
 The normal Chern number is written, as in
 `TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber`, as the first Chern class of
-`(N, J_N)` evaluated on the fundamental class of `S` for its complex orientation.
+`(N, J_N)` evaluated on the fundamental class of `S` for its complex orientation;
+`TauCeti.SmoothEmbedding.evalFundamentalClass_complexEulerClass_normal` converts it to the complex
+Euler class form taken by the line-bundle results.
 
 ## References
 
@@ -87,6 +89,20 @@ local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
 local notation "hNs" => (f.contMDiffVectorBundle_normalComplexStructure hn J ℂ
   (m := ∞) (by simp) hdim hJ)
 
+omit [I'.Boundaryless] [ConnectedSpace S] in
+/-- The degree `c₁(N)[S]` of the complex normal bundle, written through its first Chern class, is
+the degree through its complex Euler class, the form taken by the line-bundle results. -/
+theorem evalFundamentalClass_complexEulerClass_normal :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
+      (complexEulerClass ℂ (JN).Fiber (r := 0) (finrank_self ℂ))).down =
+    ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
+      (firstChernClass ℂ (JN).Fiber)).down := by
+  rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), lineFirstChernClass_def]
+
 variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
 
@@ -120,7 +136,7 @@ theorem sobolevL_normalCauchyRiemannOperator_surjective_of_evalFundamentalClass_
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
   have := hNs
-  rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), lineFirstChernClass_def] at hpos
+  rw [← evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ] at hpos
   exact IsRealCauchyRiemannOperator.sobolevL_surjective_of_evalFundamentalClass_add_eulerChar_pos
     A _ _ hp hp_top hpos
 
@@ -186,7 +202,7 @@ theorem eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_evalFundamentalClass_l
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
   have := hNs
-  rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), lineFirstChernClass_def] at hlt
+  rw [← evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ] at hlt
   exact IsRealCauchyRiemannOperator.eq_zero_of_evalFundamentalClass_complexEulerClass_lt_ncard
     (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P ℂ
       (by simp) hdim hf)

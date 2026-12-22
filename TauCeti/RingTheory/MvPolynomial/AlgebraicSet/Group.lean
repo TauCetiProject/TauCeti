@@ -28,8 +28,9 @@ section Multiplication
 
 variable {G ι R : Type*} [MulOneClass G] [CommSemiring R] {c : G → ι → R}
 
-/-- If `M` contains `S * S` and lies in the algebraic closure of `S`, then
-the product of any two elements of the algebraic set `M` belongs to `M`. -/
+/-- Suppose translations have algebraic preimages, `M` is algebraic, and `S * S ⊆ M`.
+If every polynomial that vanishes on `S` vanishes on `M`, then `M` is closed under multiplication.
+The polynomial condition says that `M` lies in the Zariski closure of `S`. -/
 theorem mul_mem_of_coordVanishingIdeal_le {M S : Set G} (hM : IsAlgebraicSet c M)
     (ha : HasAlgebraicTranslates c) (he : coordVanishingIdeal c S ≤ coordVanishingIdeal c M)
     (h : S * S ⊆ M) : ∀ a ∈ M, ∀ b ∈ M, a * b ∈ M := by

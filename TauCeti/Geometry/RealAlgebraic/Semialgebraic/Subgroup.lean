@@ -106,7 +106,9 @@ variable [TopologicalSpace R] [IsTopologicalRing R] [OrderTopology R]
   [TopologicalSpace G] [IsTopologicalGroup G]
 
 include hm in
-/-- There is an algebraic subgroup `H` whose identity component lies in `F`.
+/-- Suppose `c` is continuous and injective. Assume that translations have algebraic preimages
+of algebraic sets and that products preserve semialgebraic coordinate images.
+Then there is an algebraic subgroup `H` whose identity component lies in `F`.
 Finitely many left cosets of `H` cover each semialgebraic piece of `F`.
 Every algebraic set that contains `F` also contains `H`. -/
 theorem exists_isAlgebraicSet_subgroup_of_isSemialgebraic

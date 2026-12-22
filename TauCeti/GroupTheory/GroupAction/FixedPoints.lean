@@ -50,9 +50,13 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   quotient action of `G ⧸ H` exactly when it is fixed by `G`.
 * `TauCeti.mem_fixedPoints_iff_of_coe_eq_image`: for a subgroup `K` given as an image `f '' S`,
   fixed points only need to be tested against the elements `f a` with `a ∈ S`.
-* `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`:
-  points fixed by a monoid are fixed by any monoid acting through it, and the fixed points of a
-  componentwise action on a product are the pairs of fixed points.
+* `TauCeti.smul_mem_fixedPoints_map_conj_iff`: `a • x` is fixed by the conjugate subgroup
+  `a K a⁻¹` exactly when `x` is fixed by `K`.
+* `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq`,
+  `TauCeti.fixedPoints_eq_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`: points
+  fixed by a monoid are fixed by any monoid acting through it, with equality when it acts through
+  a surjection, and the fixed points of a componentwise action on a product are the pairs of fixed
+  points.
 * `TauCeti.distribMulActionFixedPointsAddSubmonoid`: the distributive `G`-action on the fixed
   points of a normal `H`, with its `AddSubgroup` form; the coercion lemmas
   `TauCeti.coe_smul_fixedPoints_addSubgroup` and `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`
@@ -166,16 +170,23 @@ theorem mem_fixedPoints_iff_of_coe_eq_image (hK : (K : Set G) = f '' S) {y : α}
     exact hy a ha
 
 variable {G α} {K : Subgroup G} in
-/-- An element normalizing the subgroup `K` carries the fixed set `α^K` into itself: `k • a • x`
-is `a • (a⁻¹ k a) • x`, and `a⁻¹ k a ∈ K` fixes `x`. This generalizes
+/-- **Fixed points of a conjugate subgroup.** The point `a • x` is fixed by the conjugate subgroup
+`a K a⁻¹` exactly when `x` is fixed by `K`, since the stabilizer of `a • x` is the conjugate of that
+of `x`. -/
+theorem smul_mem_fixedPoints_map_conj_iff (a : G) {x : α} :
+    a • x ∈ fixedPoints (K.map (MulAut.conj a).toMonoidHom) α ↔ x ∈ fixedPoints K α := by
+  rw [mem_fixedPoints_iff_le_stabilizer, mem_fixedPoints_iff_le_stabilizer,
+    stabilizer_smul_eq_stabilizer_map_conj,
+    Subgroup.map_le_map_iff_of_injective (MulAut.conj a).injective]
+
+variable {G α} {K : Subgroup G} in
+/-- An element normalizing the subgroup `K` carries the fixed set `α^K` into itself. This is
+`TauCeti.smul_mem_fixedPoints_map_conj_iff` for `a K a⁻¹ = K`, and generalizes
 `smul_mem_fixedPoints_of_normal` from normal subgroups to the normalizer of any subgroup. -/
 theorem smul_mem_fixedPoints_of_mem_normalizer {a : G} (ha : a ∈ Subgroup.normalizer (K : Set G))
-    {x : α} (hx : x ∈ fixedPoints K α) : a • x ∈ fixedPoints K α := fun k ↦ by
-  have hk : a⁻¹ * k * a ∈ K := (Subgroup.mem_normalizer_iff''.1 ha k).1 k.property
-  -- `K` acts on `α` through the action of `G`.
-  have hfix : (a⁻¹ * k * a) • x = x := by simpa only [Subgroup.smul_def] using hx ⟨_, hk⟩
-  rw [Subgroup.smul_def, smul_smul, show (k : G) * a = a * (a⁻¹ * k * a) by
-    rw [mul_assoc, mul_inv_cancel_left], mul_smul, hfix]
+    {x : α} (hx : x ∈ fixedPoints K α) : a • x ∈ fixedPoints K α := by
+  have h := (smul_mem_fixedPoints_map_conj_iff (K := K) a).2 hx
+  rwa [MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_normalizer_iff_map_conj_eq.1 ha] at h
 
 end FixedPoints
 
@@ -188,6 +199,15 @@ by `G` is fixed by `K`. This applies to a subgroup, or a group acting through a 
 theorem fixedPoints_subset_fixedPoints_of_smul_eq [MulAction G α] [MulAction K α] (f : K → G)
     (h : ∀ (k : K) (a : α), k • a = f k • a) : fixedPoints G α ⊆ fixedPoints K α :=
   fun a ha k ↦ (h k a).trans (ha (f k))
+
+/-- If `K` acts on `α` through a surjective map `f : K → G`, that is `k • a = f k • a`, then `G`
+and `K` have the same fixed points. -/
+theorem fixedPoints_eq_fixedPoints_of_smul_eq [MulAction G α] [MulAction K α] {f : K → G}
+    (hf : Function.Surjective f) (h : ∀ (k : K) (a : α), k • a = f k • a) :
+    fixedPoints G α = fixedPoints K α := by
+  refine (fixedPoints_subset_fixedPoints_of_smul_eq f h).antisymm fun a ha g ↦ ?_
+  obtain ⟨k, rfl⟩ := hf g
+  exact (h k a).symm.trans (ha k)
 
 /-- **Fixed points of a product action.** If `G × K` acts on `α × β` componentwise,
 `(g, k) • (a, b) = (g • a, k • b)`, then its fixed points are the pairs of fixed points. -/

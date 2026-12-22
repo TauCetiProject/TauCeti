@@ -99,7 +99,12 @@ theorem exists_basis_completion_of_covolumeLE {V m ι : Type*} [AddCommGroup V] 
       (of fun a i ↦ coord (b i) a).CovolumeLE G (c + k * h) := by
   classical
   intro k
-  obtain ⟨b, hinl, hinr⟩ := hy.exists_basis_sum_fin_of_span_union_eq_top hS
+  obtain ⟨b₀, hinl₀, hinr₀⟩ := hy.exists_basis_sum_fin_of_span_union_eq_top hS
+  have hk : Module.finrank ℂ V - Nat.card ι = k := by simp [k]
+  let e := Equiv.sumCongr (Equiv.refl ι) (finCongr hk)
+  let b := b₀.reindex e
+  have hinl : ∀ i, b (.inl i) = y i := fun i ↦ by simp [b, e, hinl₀]
+  have hinr : ∀ j, b (.inr j) ∈ S := fun j ↦ by simpa [b, e] using hinr₀ _
   refine ⟨b, hinl, hinr, ?_⟩
   let A : Matrix m ι ℂ := of fun a i ↦ coord (y i) a
   let C : Matrix m (Fin k) ℂ := of fun a j ↦ coord (b (.inr j)) a

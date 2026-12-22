@@ -7,12 +7,16 @@ module
 
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.Topology.NoetherianSpace.Decomposition
 
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.Topology.Sober
 
 /-!
 # The scheme of generic points
@@ -33,6 +37,8 @@ morphisms from spectra of residue fields.
 * `AlgebraicGeometry.Scheme.genericPointScheme`: the disjoint union of the residue-field
   spectra at the component-generic points of an arbitrary scheme.
 * `AlgebraicGeometry.Scheme.fromGenericPointScheme`: its dominant monomorphism to the scheme.
+* `AlgebraicGeometry.Scheme.quasiCompact_fromGenericPointScheme`: quasi-compactness over a
+  locally Noetherian scheme.
 * `AlgebraicGeometry.Scheme.Hom.range_pullback_fst_fromGenericPointScheme`: the first projection
   from its pullback has image the points mapping to component-generic points.
 -/
@@ -137,6 +143,29 @@ instance (X : Scheme.{u}) [Finite (irreducibleComponents X)] :
 instance (X : Scheme.{u}) : IsDominant X.fromGenericPointScheme := by
   rw [isDominant_iff, DenseRange, range_fromGenericPointScheme, dense_iff_closure_eq]
   exact genericPoints.closure
+
+/-- The map from the scheme of generic points of a locally Noetherian scheme is
+quasi-compact: each affine open meets only finitely many generic points. -/
+instance quasiCompact_fromGenericPointScheme (P : Scheme.{u}) [IsLocallyNoetherian P] :
+    QuasiCompact P.fromGenericPointScheme := by
+  rw [quasiCompact_iff_forall_isAffineOpen]
+  intro U hU
+  have : IsNoetherianRing Γ(P, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have : NoetherianSpace U := noetherianSpace_of_isAffineOpen U hU
+  have hfinite : (genericPoints U).Finite := genericPoints.finite
+    NoetherianSpace.finite_irreducibleComponents
+  have hpre : (P.fromGenericPointScheme ⁻¹' (genericPoints P ∩ (U : Set P))) =
+      (P.fromGenericPointScheme ⁻¹' (U : Set P)) := by
+    rw [← Scheme.range_fromGenericPointScheme, Set.preimage_range_inter]
+  have hf := (hfinite.image (Subtype.val : U → P))
+  have hset : (Subtype.val : U → P) '' genericPoints U = genericPoints P ∩ (U : Set P) := by
+    have hj : Topology.IsOpenEmbedding (Subtype.val : ↥(U : Set P) → P) :=
+      U.isOpen.isOpenEmbedding_subtypeVal
+    have hr : range (Subtype.val : ↥(U : Set P) → P) = (U : Set P) := Subtype.range_coe
+    rw [← hr]
+    exact hj.image_genericPoints
+  rw [hset] at hf
+  exact (hpre ▸ hf.preimage P.fromGenericPointScheme.injective.injOn).isCompact
 
 end Scheme
 
