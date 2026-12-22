@@ -186,7 +186,6 @@ theorem smul_mem_principalSubgroup (σ : L ≃ₐ[K] L) {x : IdeleGroup (𝓞 L)
   exact ⟨σ • a, (smul_unitEmbedding σ a).symm⟩
 
 /-- An idele `σ • x` is principal if and only if `x` is. -/
-@[simp]
 theorem smul_mem_principalSubgroup_iff (σ : L ≃ₐ[K] L) {x : IdeleGroup (𝓞 L) L} :
     σ • x ∈ IdeleGroup.principalSubgroup (𝓞 L) L ↔ x ∈ IdeleGroup.principalSubgroup (𝓞 L) L :=
   ⟨fun h ↦ by simpa using smul_mem_principalSubgroup σ⁻¹ h, smul_mem_principalSubgroup σ⟩
