@@ -171,8 +171,7 @@ theorem exists_of_forall_factor [IsTriangulated C] {Q : ℝ → ObjectProperty C
       exact (h hj c b).trans_eq hc
     refine ⟨H', ?_⟩
     rw [hH', hH]
-    ext x
-    simp [Fin.castSucc_lt_succ_iff, le_iff_lt_or_eq, or_and_right, exists_or]
+    simp only [Fin.castSucc_lt_castSucc_iff, Fin.castSucc_lt_succ_iff, Set.biUnion_le]
 
 /-- Every map into the step `Eᵢ₊₁` of a Harder–Narasimhan filtration from an object with no
 nonzero map to `P φᵢ` factors through `Eᵢ → Eᵢ₊₁`. -/
