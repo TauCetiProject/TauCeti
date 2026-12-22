@@ -34,6 +34,8 @@ value on `ℚ`.
 * `AbsoluteValue.IsEquiv.eq_of_isStandard`: equivalent absolute values agreeing on natural-number
   casts with standard absolute values on `ℚ` are equal.
 * `Rat.AbsoluteValue.not_isNonarchimedean_real`: the real absolute value on `ℚ` is archimedean.
+* `AbsoluteValue.under_isEquiv_real_iff`: an absolute value on a field of characteristic zero is
+  archimedean exactly when it restricts to `ℚ` as an absolute value equivalent to the real one.
 * `AbsoluteValue.isNontrivial_of_forall_natCast_eq`: agreement on natural-number casts transfers
   nontriviality from an absolute value on `ℚ` to one on a semiring.
 -/
@@ -117,6 +119,18 @@ theorem _root_.Rat.AbsoluteValue.not_isNonarchimedean_real :
     ¬ IsNonarchimedean Rat.AbsoluteValue.real := fun h ↦ by
   have := h 1 1
   norm_num at this
+
+/-- An absolute value on a field of characteristic zero is archimedean exactly when its restriction
+to `ℚ` is equivalent to the real absolute value. The forward direction is Mathlib's
+`Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean`, from Ostrowski's theorem. -/
+theorem _root_.AbsoluteValue.under_isEquiv_real_iff {K : Type*} [Field K] [CharZero K]
+    {v : AbsoluteValue K ℝ} :
+    (v.under ℚ).IsEquiv Rat.AbsoluteValue.real ↔ ¬ IsNonarchimedean v := by
+  refine ⟨fun h hv ↦ ?_, Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean⟩
+  have h2 : v.under ℚ 2 ≤ 1 := by
+    simpa [one_add_one_eq_two] using hv 1 1
+  have := h.le_one_iff.1 h2
+  norm_num [Rat.AbsoluteValue.real_eq_abs] at this
 
 /-- A standard absolute value on `ℚ` is nontrivial. -/
 theorem _root_.Rat.AbsoluteValue.IsStandard.isNontrivial {a : AbsoluteValue ℚ ℝ}

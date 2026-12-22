@@ -28,6 +28,8 @@ explicit argument, as in `AbsoluteValue.nonarchRpow`, rather than an instance.
 
 * `AbsoluteValue.valuationSubring`: the valuation subring `{x | w x ≤ 1}` of a nonarchimedean
   absolute value `w` on a field.
+* `AbsoluteValue.HasFiniteResidueField`: the elements with `w x ≤ 1` fall into finitely many
+  classes modulo those with `w x < 1`.
 
 ## Main results
 
@@ -41,6 +43,10 @@ explicit argument, as in `AbsoluteValue.nonarchRpow`, rather than an instance.
 * `AbsoluteValue.residue_eq_zero_iff`, `AbsoluteValue.charP_residueField`: the residue map kills
   exactly the elements with `w x < 1`, so the residue field has characteristic `p` when
   `w p < 1` for a prime `p`.
+* `AbsoluteValue.hasFiniteResidueField_iff_finite_residueField`: the elementary condition
+  `AbsoluteValue.HasFiniteResidueField`, finitely many classes of `{x | w x ≤ 1}` modulo
+  `{x | w x < 1}`, is finiteness of the residue field; it is invariant under equivalence
+  (`AbsoluteValue.IsEquiv.hasFiniteResidueField_iff`).
 * `AbsoluteValue.valuationSubring_eq_top_iff`: the valuation subring is the whole field if and only
   if `w` is trivial.
 * `AbsoluteValue.isEquiv_iff_valuationSubring`: two nonarchimedean absolute values are equivalent
@@ -73,6 +79,27 @@ open IsLocalRing
 open scoped NNReal
 
 namespace AbsoluteValue
+
+/-- An absolute value has **finite residue field** if the elements with `v x ≤ 1` fall into
+finitely many classes modulo the elements with `v x < 1`: there is a finite set `s` such that every
+`x` with `v x ≤ 1` has `v (x - y) < 1` for some `y ∈ s`. For a nonarchimedean absolute value on a
+field this is finiteness of the residue field of its valuation subring
+(`AbsoluteValue.hasFiniteResidueField_iff_finite_residueField`). -/
+def HasFiniteResidueField {R S : Type*} [Ring R] [Semiring S] [PartialOrder S]
+    (v : AbsoluteValue R S) : Prop :=
+  ∃ s : Finset R, ∀ x, v x ≤ 1 → ∃ y ∈ s, v (x - y) < 1
+
+/-- The defining condition of `AbsoluteValue.HasFiniteResidueField`. -/
+theorem hasFiniteResidueField_iff {R S : Type*} [Ring R] [Semiring S] [PartialOrder S]
+    {v : AbsoluteValue R S} :
+    v.HasFiniteResidueField ↔ ∃ s : Finset R, ∀ x, v x ≤ 1 → ∃ y ∈ s, v (x - y) < 1 :=
+  Iff.rfl
+
+/-- Equivalent absolute values have finitely many residue classes simultaneously. -/
+theorem IsEquiv.hasFiniteResidueField_iff {R S : Type*} [Ring R] [Nontrivial R] [Semiring S]
+    [PartialOrder S] [IsDomain S] {v w : AbsoluteValue R S} (h : v.IsEquiv w) :
+    v.HasFiniteResidueField ↔ w.HasFiniteResidueField := by
+  simp only [HasFiniteResidueField, h.le_one_iff, h.lt_one_iff]
 
 section Field
 
@@ -164,6 +191,31 @@ theorem IsEquiv.valuationSubring_eq {v : AbsoluteValue K S} (h : v.IsEquiv w)
     (hv : IsNonarchimedean v) (hw : IsNonarchimedean w) :
     v.valuationSubring hv = w.valuationSubring hw :=
   (isEquiv_iff_valuationSubring hv hw).1 h
+
+/-- For a nonarchimedean absolute value, having finitely many residue classes is finiteness of the
+residue field of its valuation subring. -/
+theorem hasFiniteResidueField_iff_finite_residueField (hw : IsNonarchimedean w) :
+    w.HasFiniteResidueField ↔ Finite (ResidueField (w.valuationSubring hw)) := by
+  have hres {a b : w.valuationSubring hw} : residue _ a = residue _ b ↔ w (a - b : K) < 1 := by
+    rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, AddSubgroupClass.coe_sub]
+  constructor
+  · -- Every residue class has a representative in the finite set of integral elements of `s`.
+    rintro ⟨s, hs⟩
+    refine Finite.of_surjective
+      (fun y : {y : s // w y ≤ 1} ↦ residue (w.valuationSubring hw) ⟨y.val, y.property⟩) fun r ↦ ?_
+    obtain ⟨a, rfl⟩ := residue_surjective r
+    obtain ⟨y, hy, hay⟩ := hs a a.property
+    have hy₁ : w y ≤ 1 := by
+      simpa using sub_mem a.property ((mem_valuationSubring_iff hw).2 hay.le)
+    exact ⟨⟨⟨y, hy⟩, hy₁⟩, (hres.2 hay).symm⟩
+  · -- Take one representative of every residue class.
+    intro hfin
+    classical
+    have := Fintype.ofFinite (ResidueField (w.valuationSubring hw))
+    let r (c : ResidueField (w.valuationSubring hw)) := (residue_surjective c).choose
+    refine ⟨Finset.univ.image fun c ↦ (r c : K), fun x hx ↦ ⟨r (residue _ ⟨x, hx⟩),
+      Finset.mem_image_of_mem _ (Finset.mem_univ _), ?_⟩⟩
+    exact hres.1 (residue_surjective (residue _ ⟨x, hx⟩)).choose_spec.symm
 
 /-- Restricting a nonarchimedean absolute value along a field homomorphism pulls back its
 valuation subring. -/

@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 public import TauCeti.FieldTheory.Place.Basic
 
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -33,6 +36,8 @@ invariance under reindexing and under the changes of representative `(v i, e i) 
 with `w i` equivalent to `v i` and `w i ^ f i = v i ^ e i`, the field of constants of a family of
 nonarchimedean absolute values, and the restriction of a family to a subfield, which is how the
 characterization of global fields reduces to the rational function fields `ℚ` and `𝔽_p(t)`.
+When one member has finite residue field, the field of constants is finite: distinct constants lie
+in distinct residue classes of that member.
 
 ## Main definitions
 
@@ -54,6 +59,13 @@ characterization of global fields reduces to the rational function fields `ℚ` 
 * `TauCeti.IsProductFormulaFamily.mem_constants_iff_eq_zero_or`: the field of constants is
   `{0} ∪ {x | ∀ i, v i x = 1}`, and `TauCeti.IsProductFormulaFamily.constants_eq_top_iff`: it is
   all of `K` only for the empty family.
+* `TauCeti.IsProductFormulaFamily.finite_constants` and
+  `TauCeti.IsProductFormulaFamily.mem_constants_iff_isIntegral`: if one member has finite residue
+  field, the field of constants is finite and is the integral closure of `ℤ` in `K`, that is, the
+  algebraic closure of the prime field; it is also the integral closure of every finite ring
+  (`TauCeti.IsProductFormulaFamily.mem_constants_iff_isIntegral_of_finite`).
+* `TauCeti.IsProductFormulaFamily.finite_setOf_not_isNonarchimedean`: a product formula family has
+  only finitely many archimedean members.
 * `TauCeti.IsProductFormulaFamily.exists_isProductFormulaFamily_comap`: the restriction of a
   product formula family on `K` to a field `K₀ → K`. Its members are the places `p` of `K₀` below
   some member, and the valuation at `p` is the product of the valuations of the members above `p`;
@@ -236,6 +248,57 @@ theorem constants_eq_top_iff : h.constants hv = ⊤ ↔ IsEmpty ι := by
   · obtain ⟨x, hx⟩ := (h.isNontrivial i).exists_abv_gt_one
     exact (((h.mem_constants_iff hv).1 (htop ▸ Subfield.mem_top x)) i).not_gt hx
   · exact eq_top_iff.2 fun x _ ↦ (h.mem_constants_iff hv).2 isEmptyElim
+
+/-- **The field of constants is finite** as soon as one member has finite residue field: distinct
+constants lie in distinct residue classes of every member. -/
+theorem finite_constants {i : ι} (hi : (v i).HasFiniteResidueField) :
+    Finite (h.constants hv) := by
+  obtain ⟨s, hs⟩ := AbsoluteValue.hasFiniteResidueField_iff.1 hi
+  choose f hfs hf using fun x : h.constants hv ↦ hs x ((h.mem_constants_iff hv).1 x.property i)
+  refine Finite.of_injective (fun x ↦ (⟨f x, hfs x⟩ : s)) fun x y hxy ↦ ?_
+  have hxy' : f x = f y := congrArg Subtype.val hxy
+  by_contra hne
+  have hone := h.apply_sub_eq_one_of_mem_constants hv x.property y.property
+    (Subtype.val_injective.ne hne) i
+  have hsub : (x : K) - y = (x - f x) + -(y - f y) := by rw [hxy']; ring
+  have hlt := hv i (x - f x) (-(y - f y))
+  rw [← hsub, map_neg_eq_map] at hlt
+  exact hone.not_lt (hlt.trans_lt (max_lt (hf x) (hf y)))
+
+/-- An element integral over `ℤ` lies in the field of constants. -/
+theorem mem_constants_of_isIntegral {x : K} (hx : IsIntegral ℤ x) : x ∈ h.constants hv :=
+  (h.mem_constants_iff hv).2 fun i ↦ AbsoluteValue.apply_le_one_of_isIntegral_int (hv i) hx
+
+/-- **The field of constants is the integral closure of `ℤ`** as soon as one member has finite
+residue field: in characteristic `p` it is the algebraic closure of the prime field in `K`. -/
+theorem mem_constants_iff_isIntegral {i : ι} (hi : (v i).HasFiniteResidueField) {x : K} :
+    x ∈ h.constants hv ↔ IsIntegral ℤ x := by
+  refine ⟨fun hx ↦ ?_, h.mem_constants_of_isIntegral hv⟩
+  have := h.finite_constants hv hi
+  exact (Algebra.IsIntegral.isIntegral (R := ℤ) (⟨x, hx⟩ : h.constants hv)).algebraMap
+
+/-- **The field of constants is the integral closure of every finite ring**, for instance of the
+prime field `ZMod p` or of a finite field of constants, as soon as one member has finite residue
+field. -/
+theorem mem_constants_iff_isIntegral_of_finite (R : Type*) [CommRing R] [Finite R] [Algebra R K]
+    {i : ι} (hi : (v i).HasFiniteResidueField) {x : K} :
+    x ∈ h.constants hv ↔ IsIntegral R x := by
+  rw [h.mem_constants_iff_isIntegral hv hi]
+  exact ⟨IsIntegral.tower_top, isIntegral_trans x⟩
+
+/-! ### Archimedean members -/
+
+/-- **A product formula family has finitely many archimedean members.** In characteristic zero they
+are the members restricting to `ℚ` as the real absolute value
+(`AbsoluteValue.under_isEquiv_real_iff`), which is not `1` at `2`. -/
+theorem finite_setOf_not_isNonarchimedean : {i | ¬ IsNonarchimedean (v i)}.Finite := by
+  by_cases hK : CharZero K
+  · refine (h.hasFiniteMulSupport (two_ne_zero (α := K))).subset fun i hi ↦ ?_
+    have h2 := (AbsoluteValue.under_isEquiv_real_iff.2 hi).eq_one_iff (x := 2)
+    simp only [AbsoluteValue.under_apply, map_ofNat, Rat.AbsoluteValue.real_eq_abs] at h2
+    norm_num at h2
+    exact h2
+  · exact Set.finite_empty.subset fun i hi ↦ hK (AbsoluteValue.charZero_of_not_isNonarchimedean hi)
 
 /-! ### Restriction to a subfield -/
 
