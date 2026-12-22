@@ -37,8 +37,9 @@ This file develops matrix-unit identities for `CStarMatrix`:
   projection), `CStarMatrix.norm_matrixUnit`: `‖e_ij‖ = 1`, and
   `CStarMatrix.ofMatrix_of_matrixUnit_nonneg`: the block matrix `[e_ij]_ij` is positive.
 * `CStarMatrix.singleNonUnitalStarAlgHom`: the corner embedding `a ↦ a eᵢᵢ` of a complex star
-  algebra into its C⋆-matrices, as a star homomorphism, with the entries `CStarMatrix.singleNonUnitalStarAlgHom_apply_apply`; it commutes
-  with entrywise star homomorphisms (`CStarMatrix.mapₙₐ_comp_singleNonUnitalStarAlgHom`).
+  algebra into its C⋆-matrices, as a star homomorphism, with the entries
+  `CStarMatrix.singleNonUnitalStarAlgHom_apply_apply`; it commutes with entrywise star
+  homomorphisms (`CStarMatrix.mapₙₐ_comp_singleNonUnitalStarAlgHom`).
 -/
 
 public section
