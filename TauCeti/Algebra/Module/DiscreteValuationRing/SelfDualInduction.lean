@@ -113,10 +113,11 @@ private theorem pow_smul_map_ne_zero {ϖ : R} (hϖ : Irreducible ϖ) (hg : Funct
     simp [← map_smul, hm, Prod.mk_zero_zero]
   have h2 := congrArg Prod.fst h1
   rw [Prod.smul_fst, Prod.fst_zero, ← map_one (Ideal.Quotient.mk _),
-    Ideal.Quotient.smul_mk_eq_zero_iff, mul_one, show k - a = k - a - 1 + 1 by omega,
-    ← one_mul (ϖ ^ _)] at h2
+    Ideal.Quotient.smul_mk_eq_zero_iff, mul_one] at h2
+  have h3 : 1 * ϖ ^ (k - a - 1) ∈ maximalIdeal R ^ (k - a - 1 + 1) := by
+    rwa [one_mul, Nat.sub_add_cancel (by omega : 1 ≤ k - a)]
   exact (maximalIdeal.isMaximal R).ne_top ((Ideal.eq_top_iff_one _).2
-    (mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hϖ h2))
+    (mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hϖ h3))
 
 /-- The annihilator of the image of `(1, 0)` lies in `𝔪 ^ (k - a)`. -/
 private theorem mem_maximalIdeal_pow_of_smul_map_eq_zero (hg : Function.Surjective g)
