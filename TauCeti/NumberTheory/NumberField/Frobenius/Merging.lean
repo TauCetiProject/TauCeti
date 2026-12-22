@@ -19,12 +19,13 @@ or the partition admits a `y`-merging into the full cycle type of a permutation 
 `TauCeti.badTransitive`. This is a necessary condition, not a converse: the same permutation
 can lie in several different transitive subgroups.
 
-* `TauCeti.galois_merging_certificate` gives the witness in the actual Galois image, using
+* `Polynomial.Monic.galois_merging_certificate` gives the witness in the actual Galois image, using
   `TauCeti.NumberField.exists_gal_equalPartMerging_factorDegrees_fullCycleType` even at primes
   dividing the discriminant.
-* `TauCeti.badGaloisImage_subset_maxFactorMultiplicity_union_preimage` separates the two
-  exceptional events for a family of polynomials. The second is a preimage from partitions of
-  a fixed degree, so it can be estimated using just the distribution of those partitions.
+* `TauCeti.badGaloisImage_subset_maxFactorMultiplicity_union_preimage_union_compl`
+  separates the two exceptional events for a family of polynomials, allowing a failure set.
+  The second event is a preimage from partitions of a fixed degree, so it can be estimated
+  using just the distribution of those partitions.
 
 The action is the intrinsic `Polynomial.Gal.galActionAux` on the roots in the splitting field.
 
@@ -48,15 +49,19 @@ open scoped Classical in
 acts on the roots as neither the alternating nor the symmetric group. At any prime `p` where
 all factor multiplicities are at most `y`, its image contains a permutation in `badTransitive`
 whose full cycle type is a `y`-merging of the factor degrees modulo `p`. -/
-theorem galois_merging_certificate {f : ℤ[X]} (hf : f.Monic)
+theorem _root_.Polynomial.Monic.galois_merging_certificate {f : ℤ[X]} (hf : f.Monic)
     (hirr : Irreducible (f.map (Int.castRingHom ℚ))) {y : ℝ}
-    (hy : (maxFactorMultiplicity (f.map (Int.castRingHom (ZMod p))) : ℝ) ≤ y) :
-    let g := f.map (Int.castRingHom ℚ)
-    let G := (toPermHom g.Gal (g.rootSet g.SplittingField)).range
-    G ≠ alternatingGroup (g.rootSet g.SplittingField) → G ≠ ⊤ →
-      ∃ σ ∈ G, EqualPartMerging y (f.factorDegrees p) σ.fullCycleType ∧
-        σ ∈ badTransitive (g.rootSet g.SplittingField) := by
-  intro g G hA hS
+    (hy : (maxFactorMultiplicity (f.map (Int.castRingHom (ZMod p))) : ℝ) ≤ y)
+    (hA : (toPermHom (f.map (Int.castRingHom ℚ)).Gal
+      ((f.map (Int.castRingHom ℚ)).rootSet (f.map (Int.castRingHom ℚ)).SplittingField)).range ≠
+        alternatingGroup _)
+    (hS : (toPermHom (f.map (Int.castRingHom ℚ)).Gal
+      ((f.map (Int.castRingHom ℚ)).rootSet (f.map (Int.castRingHom ℚ)).SplittingField)).range ≠ ⊤) :
+    ∃ σ ∈ (toPermHom (f.map (Int.castRingHom ℚ)).Gal
+        ((f.map (Int.castRingHom ℚ)).rootSet (f.map (Int.castRingHom ℚ)).SplittingField)).range,
+      EqualPartMerging y (f.factorDegrees p) σ.fullCycleType ∧ σ ∈ badTransitive _ := by
+  let g := f.map (Int.castRingHom ℚ)
+  let G := (toPermHom g.Gal (g.rootSet g.SplittingField)).range
   have : IsPretransitive G (g.rootSet g.SplittingField) :=
     (isPretransitive_range_toPermHom_iff _ _).mpr (Gal.galActionAux_isPretransitive hirr)
   obtain ⟨τ, hτ⟩ := NumberField.exists_gal_equalPartMerging_factorDegrees_fullCycleType
@@ -74,20 +79,23 @@ Taking `s = Set.univ` leaves just the two exceptional events. For a monic family
 `n`, construct `ρ ω` from `(f ω).factorDegrees p` using `Polynomial.pos_of_mem_factorDegrees`
 and `Polynomial.Monic.sum_factorDegrees`. For a restricted family the failure event `sᶜ` is
 allowed, and `ρ` need not describe the reduction outside `s`. -/
-theorem badGaloisImage_subset_maxFactorMultiplicity_union_preimage {Ω : Type*} {n : ℕ}
-    (f : Ω → ℤ[X]) (ρ : Ω → n.Partition) (s : Set Ω) (y : ℝ)
+theorem badGaloisImage_subset_maxFactorMultiplicity_union_preimage_union_compl
+    {Ω : Type*} {n : ℕ} (f : Ω → ℤ[X]) (ρ : Ω → n.Partition) (s : Set Ω) (y : ℝ)
     (hf : ∀ ω ∈ s, (f ω).Monic)
     (hirr : ∀ ω ∈ s, Irreducible ((f ω).map (Int.castRingHom ℚ)))
     (hρ : ∀ ω ∈ s, (ρ ω).parts = (f ω).factorDegrees p) :
-    {ω | let g := (f ω).map (Int.castRingHom ℚ)
-         let G := (toPermHom g.Gal (g.rootSet g.SplittingField)).range
-         G ≠ alternatingGroup (g.rootSet g.SplittingField) ∧ G ≠ ⊤} ⊆
+    {ω | (toPermHom ((f ω).map (Int.castRingHom ℚ)).Gal
+          (((f ω).map (Int.castRingHom ℚ)).rootSet
+            ((f ω).map (Int.castRingHom ℚ)).SplittingField)).range ≠ alternatingGroup _ ∧
+        (toPermHom ((f ω).map (Int.castRingHom ℚ)).Gal
+          (((f ω).map (Int.castRingHom ℚ)).rootSet
+            ((f ω).map (Int.castRingHom ℚ)).SplittingField)).range ≠ ⊤} ⊆
       {ω | y < (maxFactorMultiplicity ((f ω).map (Int.castRingHom (ZMod p))) : ℝ)} ∪
         ρ ⁻¹' {π | ∃ σ ∈ badTransitive (Fin n), σ ∈ mergePerms (Fin n) y π} ∪ sᶜ := by
   rw [Set.subset_union_compl_iff_inter_subset]
   rintro ω ⟨⟨hA, hS⟩, hω⟩
   refine or_iff_not_imp_left.mpr fun hle => ?_
-  obtain ⟨σ, -, hm, hb⟩ := galois_merging_certificate (hf ω hω) (hirr ω hω)
+  obtain ⟨σ, -, hm, hb⟩ := (hf ω hω).galois_merging_certificate (hirr ω hω)
     (le_of_not_gt hle) hA hS
   have hσ : σ ∈ mergePerms _ y (ρ ω) := by
     rw [mem_mergePerms, hρ ω hω]
