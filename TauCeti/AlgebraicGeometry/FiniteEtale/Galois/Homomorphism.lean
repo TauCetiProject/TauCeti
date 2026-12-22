@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Functoriality
 public import TauCeti.CategoryTheory.Galois.Homomorphism
 public import TauCeti.CategoryTheory.Galois.Transport
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 
 /-!
 # Surjectivity and injectivity of homomorphisms of étale fundamental groups
@@ -38,6 +40,8 @@ right says that base change to `X` of a finite separable field extension of `k` 
 
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_surjective_iff`: `mapAutFiber f h` is surjective if and
   only if base change along `f` preserves connectedness.
+* `TauCeti.FiniteEtaleScheme.mapAutFiber_surjective_of_geometricallyConnected`: a universally
+  open geometrically connected morphism to a connected scheme induces a surjection on `π₁`.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_injective_iff`: `mapAutFiber f h` is injective if and
   only if every connected finite étale `T`-scheme is a quotient of a subobject of a base change.
 
@@ -88,5 +92,18 @@ theorem mapAutFiber_injective_iff (f : T ⟶ S) {x : Spec (.of Ω) ⟶ T} {y : S
   rw [← mapAut_whiskeringLeft_injective_iff (pullback f) (fiber x),
     show ⇑(mapAutFiber f h) = _ ∘ _ from funext (mapAutFiber_eq_conjAut f h),
     Function.Injective.of_comp_iff (Iso.conjAut _).injective]
+
+omit [ConnectedSpace T] in
+/-- **Surjectivity for geometrically connected morphisms.** A universally open geometrically
+connected morphism `f : T ⟶ S` to a connected scheme induces a surjection
+`π₁(T, x) → π₁(S, y)`. -/
+theorem mapAutFiber_surjective_of_geometricallyConnected (f : T ⟶ S) [GeometricallyConnected f]
+    [UniversallyOpen f] {x : Spec (.of Ω) ⟶ T} {y : Spec (.of Ω) ⟶ S} (h : x ≫ f = y) :
+    Function.Surjective (mapAutFiber f h) := by
+  have : ConnectedSpace T := GeometricallyConnected.connectedSpace f f.isOpenMap
+  refine (mapAutFiber_surjective_iff f h).2 ⟨fun {Y} hY ↦ ?_⟩
+  have := (isConnected_iff_connectedSpace Y).1 hY
+  exact (isConnected_iff_connectedSpace _).2
+    (inferInstanceAs (ConnectedSpace ↥(Limits.pullback Y.obj.hom f)))
 
 end TauCeti.FiniteEtaleScheme
