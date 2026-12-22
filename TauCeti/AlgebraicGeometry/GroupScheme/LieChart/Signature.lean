@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.SignatureCondition
 public import TauCeti.AlgebraicGeometry.TangentSpace.SplitSquareZero
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Torsion
 
 /-!
@@ -31,8 +30,8 @@ Consequently, if `d` is coprime to `b` with `χ d = 0`, the kernel `K` of `ρ d`
 of tangent vectors at each point: a tangent vector `v` of `K` at `o` differs from the constant one
 by a tangent vector `w` of `G` at the unit killed by `ρ d`, so `w = ρ c (ρ b w)` lies in the line,
 and `v` is a substitution `ε ↦ e ε` of one fixed tangent vector `v₀`
-(`TauCeti.GroupScheme.IsTangentLine.exists_forall_tangent_eq_comp`). This uses only the tangent
-line, not the chart.
+(`TauCeti.GroupScheme.IsTangentLine.exists_forall_eq_dualNumberScale_comp`). This uses only the
+tangent line, not the chart.
 
 ## Main results
 
@@ -43,9 +42,9 @@ line, not the chart.
   such that `ρ b` maps every tangent vector into the image of `L`.
 * `TauCeti.GroupScheme.IsLieChart.exists_isTangentLine_of_hasSignature`: under the signature
   condition with `χ b' = 0`, a Lie chart has such a tangent line.
-* `TauCeti.GroupScheme.IsTangentLine.exists_forall_tangent_eq_comp`: for `d` coprime to `b` with
-  `χ d = 0`, every tangent vector of the kernel of `ρ d` at a point `o` is obtained from one of
-  them by a substitution `ε ↦ e ε`.
+* `TauCeti.GroupScheme.IsTangentLine.exists_forall_eq_dualNumberScale_comp`: for `d` coprime to
+  `b` with `χ d = 0`, every tangent vector of the kernel of `ρ d` at a point `o` is obtained from
+  one of them by a substitution `ε ↦ e ε`.
 
 ## Implementation notes
 
@@ -63,7 +62,8 @@ universal property of the kernel.
 public section
 
 open CategoryTheory AlgebraicGeometry TrivSqZeroExt
-open TauCeti.AlgebraicGeometry (dualNumberScale dualNumberScale_left
+open TauCeti.AlgebraicGeometry (tangentTestReduction tangentTestReduction_left
+  dualNumberScale dualNumberScale_left
   specMap_fstHom_comp_dualNumberScale_left dualNumberScale_comp_homMk_specMap_inlHom_assoc)
 open scoped Matrix CategoryTheory.MonObj
 
@@ -194,7 +194,7 @@ killed by `ρ d` through which every point killed by `ρ d` factors, for instanc
 `ρ d`. Then at each point `o` of `K` over `s` there is a tangent vector `v₀` of `K` over
 `Spec B[ε]` such that every tangent vector `v` at `o` is obtained from `v₀` by a substitution
 `ε ↦ e ε`. -/
-theorem IsTangentLine.exists_forall_tangent_eq_comp {s : Spec B ⟶ S} {χ : O → B} {b : O} {L}
+theorem IsTangentLine.exists_forall_eq_dualNumberScale_comp {s : Spec B ⟶ S} {χ : O → B} {b : O} {L}
     (hL : IsTangentLine ρ s χ b L) {d c r : O} (hd : χ d = 0) (hrc : r * d + c * b = 1)
     {K : Over S} (j : K ⟶ G) [Mono j] (hj : j ≫ (ρ d).asHom.hom.hom.hom = 1)
     (h_lift : ∀ ⦃T : Over S⦄ (w : T ⟶ G), w ≫ (ρ d).asHom.hom.hom.hom = 1 → ∃ u, u ≫ j = w)
@@ -208,8 +208,8 @@ theorem IsTangentLine.exists_forall_tangent_eq_comp {s : Spec B ⟶ S} {χ : O �
   let π := CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)
   -- `π` is a `B`-algebra retraction of `ε`
   have hπε : Spec.map π ≫ Spec.map ε = 𝟙 _ := by
-    simp only [π, ε, ← algebraMap_eq_inlHom]
-    exact Spec.map_algHom_comp_map_algebraMap_self (TrivSqZeroExt.fstHom B B B)
+    simpa only [tangentTestReduction_left, AlgHom.toRingHom_eq_coe, Over.mk_hom,
+      algebraMap_eq_inlHom] using Over.w (tangentTestReduction B B)
   -- `p` is the constant tangent vector at `o`, and `v₀` lifts its translate by `L 1`.
   let p : Over.mk (Spec.map ε ≫ s) ⟶ G :=
     Over.homMk (U := Over.mk (Spec.map ε ≫ s)) (V := Over.mk s) (Spec.map ε) ≫ o ≫ j
