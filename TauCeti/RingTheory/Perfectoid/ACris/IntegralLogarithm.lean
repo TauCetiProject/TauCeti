@@ -81,20 +81,16 @@ private theorem presentation_logTeichmuller_symm (hξ : kerθ = span {ξ}) (x : 
 
 /-- The integral Tate logarithm in the completed envelope of Fontaine's kernel.
 Principality is used only to verify linearity. -/
-def tateLogarithm (h : (kerθ).IsPrincipal) : T →ₗ[ℤ_[p]] D where
-  toFun x := logTeichmuller p ((tateModuleEquiv O p).symm x)
-  map_add' x y := by
+def tateLogarithm (h : (kerθ).IsPrincipal) : T →ₗ[ℤ_[p]] D :=
+  IsLinearMap.mk' (fun x ↦ logTeichmuller p ((tateModuleEquiv O p).symm x)) (by
     obtain ⟨⟨ξ, hξ⟩⟩ := h
-    apply (presentation p hξ).injective
-    rw [map_add (presentation p hξ)]
-    simp only [presentation_logTeichmuller_symm, map_add (Perfectoid.tateLogarithm p hξ)]
-  map_smul' a x := by
-    obtain ⟨⟨ξ, hξ⟩⟩ := h
-    apply (presentation p hξ).injective
-    rw [RingHom.id_apply, presentation_logTeichmuller_symm, map_smul,
-      ← IsScalarTower.algebraMap_smul W a (logTeichmuller (O := O) p _),
-      map_smul (presentation p hξ), presentation_logTeichmuller_symm,
-      IsScalarTower.algebraMap_smul]
+    let L := ((presentation p hξ).symm.restrictScalars ℤ_[p]).toLinearMap.comp
+      (Perfectoid.tateLogarithm p hξ)
+    have he : (fun x ↦ logTeichmuller p ((tateModuleEquiv O p).symm x)) = L := by
+      funext x
+      exact (presentation p hξ).eq_symm_apply.mpr (presentation_logTeichmuller_symm p hξ x)
+    rw [he]
+    exact L.isLinear)
 
 /-- The Tate logarithm is the series for the corresponding tilt unit. -/
 theorem tateLogarithm_apply (h : (kerθ).IsPrincipal) (x : T) :
@@ -109,18 +105,41 @@ theorem tateLogarithm_tateModuleEquiv (h : (kerθ).IsPrincipal)
 
 /-- Every generator identifies the integral Tate map with the principal one. -/
 @[simp]
-theorem presentation_tateLogarithm (h : (kerθ).IsPrincipal) (hξ : kerθ = span {ξ}) (x : T) :
-    presentation p hξ (tateLogarithm p h x) = Perfectoid.tateLogarithm p hξ x :=
+theorem presentation_tateLogarithm (hξ : kerθ = span {ξ}) (x : T) :
+    presentation p hξ (tateLogarithm p ⟨⟨ξ, hξ⟩⟩ x) = Perfectoid.tateLogarithm p hξ x :=
   presentation_logTeichmuller_symm p hξ x
 
-/-- A primitive system whose cyclotomic element generates the kernel detects
-injectivity of the generator-independent Tate map. -/
-theorem tateLogarithm_injective [IsDomain O] (h : (kerθ).IsPrincipal)
-    {ε : PreTilt O p} (hε : PreTilt.IsPrimitiveRootSystem ε)
-    (hker : kerθ = span {xi p ε}) : Function.Injective (tateLogarithm p h) := by
-  intro x y hxy
-  apply Perfectoid.tateLogarithm_injective p hker hε hker
-  rw [← presentation_tateLogarithm p h hker, ← presentation_tateLogarithm p h hker, hxy]
+/-- Over a domain with principal Fontaine kernel the integral Tate logarithm is injective. -/
+theorem tateLogarithm_injective [IsDomain O] (h : (kerθ).IsPrincipal) :
+    Function.Injective (tateLogarithm p h) := by
+  by_cases he : ∃ ε : PreTilt O p, PreTilt.IsPrimitiveRootSystem ε
+  · obtain ⟨ε, hε⟩ := he
+    have hp := hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
+    have hker : kerθ = span {xi p ε} := by
+      obtain ⟨⟨g, hg⟩⟩ := h
+      have hg₀ := coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta
+        (hg ▸ mem_span_singleton_self g : g ∈ kerθ)
+      have hx : xi p ε ∈ kerθ := RingHom.mem_ker.mpr (ε.fontaineTheta_xi_eq_zero hp)
+      have hd := ε.isDistinguished_xi hp.pow_eq_one
+      obtain ⟨y, hy⟩ := mem_span_singleton'.mp (hg ▸ hx)
+      rw [← hy] at hd ⊢
+      rw [hg, span_singleton_mul_left_unit
+        ((isDistinguished_mul_iff_of_coeff_zero_mem_jacobson hg₀ y).mp hd).1]
+    intro x y hxy
+    apply Perfectoid.tateLogarithm_injective p hker hε hker
+    rw [← presentation_tateLogarithm p hker, ← presentation_tateLogarithm p hker, hxy]
+  · -- Without a primitive system every successive root still has untilt one.
+    have hu (x : Additive (tateSubgroup O p)) (n : ℕ) :
+        (((frobeniusEquiv (PreTilt O p) p).symm^[n]) x.toMul.val.val).untilt = 1 := by
+      induction n with
+      | zero => exact mem_tateSubgroup.mp x.toMul.property
+      | succ n ih =>
+        rw [Function.iterate_succ_apply']
+        exact of_not_not fun hn ↦ he ⟨_, ih, hn⟩
+    intro x y _
+    apply (tateModuleEquiv O p).symm.injective
+    exact Additive.toMul.injective <| Subtype.ext <| Units.ext <|
+      PreTilt.ext_untilt_iterate fun n ↦ (hu _ n).trans (hu _ n).symm
 
 local notation "φ" => _root_.WittVector.frobenius (p := p) (R := PreTilt O p)
 local notation "hφ" => _root_.WittVector.isFrobeniusLift_frobenius p (PreTilt O p)
@@ -130,19 +149,16 @@ termwise `p`-th power, even without assuming the kernel is principal. -/
 @[simp]
 theorem frobeniusLift_logTeichmuller (x : Additive (tateSubgroup O p)) :
     frobeniusLift p kerθ φ hφ (logTeichmuller p x) = logTeichmuller p (p • x) := by
-  have hc : Continuous (frobeniusLift p kerθ φ hφ) := by
-    apply ((isAdic p kerθ).continuous_iff_exists_pos_pow_map_le (isAdic p kerθ)).mpr
-    exact ⟨1, one_pos, by simp⟩
   have hm := algebraMap_mem_pdIdeal p kerθ (RingHom.mem_ker.mpr
     (x.toMul.val.val.fontaineTheta_mu_eq_zero (mem_tateSubgroup.mp x.toMul.property)))
-  refine ((hasSum_logTeichmuller p x).map _ hc).unique ?_
+  refine ((hasSum_logTeichmuller p x).map _ (continuous_frobeniusLift p kerθ φ hφ)).unique ?_
   refine (hasSum_logTeichmuller p (p • x)).congr_fun fun n ↦ ?_
   simp only [Function.comp_apply, map_mul, map_pow, map_natCast, map_neg, map_one,
     (isDPMorphism_frobeniusLift p kerθ φ hφ).map_dpow hm, frobeniusLift_algebraMap]
   simp [mu_eq]
 
 /-- Frobenius acts by multiplication by `p` on the entire integral Tate image. -/
-@[simp]
+@[simp↓]
 theorem frobeniusLift_tateLogarithm (h : (kerθ).IsPrincipal) (x : T) :
     frobeniusLift p kerθ φ hφ (tateLogarithm p h x) = p * tateLogarithm p h x := by
   obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x

@@ -133,6 +133,14 @@ theorem continuous_presentation (h : I = span {ξ}) : Continuous (presentation p
     (isAdic p I) (periodPDEnvelopeCompletion.isAdic p A ξ)).2 ⟨1, one_pos, ?_⟩
   rw [pow_one, Ideal.map_span_natCast]
 
+/-- The inverse presentation is continuous for the two `p`-adic topologies. -/
+@[fun_prop]
+theorem continuous_presentation_symm (h : I = span {ξ}) :
+    Continuous (presentation p h).symm := by
+  refine (IsAdic.continuous_iff_exists_pos_pow_map_le (f := (presentation p h).symm.toRingHom)
+    (periodPDEnvelopeCompletion.isAdic p A ξ) (isAdic p I)).2 ⟨1, one_pos, ?_⟩
+  rw [pow_one, Ideal.map_span_natCast]
+
 @[simp]
 theorem presentation_algebraMap (h : I = span {ξ}) (x : D) :
     presentation p h (ι x) = algebraMap P Phat (e h x) := by
