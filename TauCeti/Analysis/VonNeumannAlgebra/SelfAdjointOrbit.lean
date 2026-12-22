@@ -10,39 +10,41 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 /-!
 # Closed self-adjoint orbits
 
-Evaluating the self-adjoint part of a complex star subalgebra at a vector gives a real
-subspace. Its closure can be tested against closed real subspaces and real orthogonal
-complements before imposing cyclicity or any closure condition on the algebra.
+On a real or complex Hilbert space, evaluating the self-adjoint elements of a star
+subalgebra at a vector gives a real subspace. Its closure can be tested against closed
+real subspaces and real orthogonal complements without assuming cyclicity or any
+closure condition on the algebra.
 -/
 
 namespace StarSubalgebra
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-local notation "Op" => H →L[ℂ] H
-variable {M : StarSubalgebra ℂ (H →L[ℂ] H)} {Ω : H}
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+  [CompleteSpace H]
+local notation "Op" => H →L[𝕜] H
+variable {M : StarSubalgebra 𝕜 (H →L[𝕜] H)} {Ω : H}
 
 section
 variable [NormedSpace ℝ H]
 
 /-- The real subspace obtained by evaluating the self-adjoint part of `M` at `Ω`. -/
-private noncomputable def selfAdjointOrbit (M : StarSubalgebra ℂ Op) (Ω : H) : Submodule ℝ H :=
+private noncomputable def selfAdjointOrbit (M : StarSubalgebra 𝕜 Op) (Ω : H) : Submodule ℝ H :=
   (M.toSubalgebra.toSubmodule.restrictScalars ℝ ⊓
     selfAdjoint.submodule ℝ Op).map
-      ((ContinuousLinearMap.apply ℂ H Ω).toLinearMap.restrictScalars ℝ)
+      ((ContinuousLinearMap.apply 𝕜 H Ω).toLinearMap.restrictScalars ℝ)
 
 /-- The norm closure of the self-adjoint orbit of `Ω` under `M`, as a closed real subspace. -/
-public noncomputable def selfAdjointOrbitClosure (M : StarSubalgebra ℂ Op) (Ω : H) :
+public noncomputable def selfAdjointOrbitClosure (M : StarSubalgebra 𝕜 Op) (Ω : H) :
     ClosedSubmodule ℝ H :=
   (M.selfAdjointOrbit Ω).closure
 
-private theorem coe_selfAdjointOrbit (M : StarSubalgebra ℂ Op) (Ω : H) :
+private theorem coe_selfAdjointOrbit (M : StarSubalgebra 𝕜 Op) (Ω : H) :
     (M.selfAdjointOrbit Ω : Set H) = {y : H | ∃ a ∈ M, IsSelfAdjoint a ∧ a Ω = y} := by
   ext y
   simp [selfAdjointOrbit, ← Submodule.mem_toAddSubgroup (selfAdjoint.submodule ℝ Op),
     selfAdjoint.mem_iff, isSelfAdjoint_iff, and_assoc]
 
 /-- The closed real orbit is the closed real span of self-adjoint orbit vectors. -/
-public theorem selfAdjointOrbitClosure_eq_closure_span (M : StarSubalgebra ℂ Op) (Ω : H) :
+public theorem selfAdjointOrbitClosure_eq_closure_span (M : StarSubalgebra 𝕜 Op) (Ω : H) :
     M.selfAdjointOrbitClosure Ω =
       (Submodule.span ℝ {y : H | ∃ a ∈ M, IsSelfAdjoint a ∧ a Ω = y}).closure := by
   rw [← coe_selfAdjointOrbit, Submodule.span_eq, selfAdjointOrbitClosure]
@@ -59,7 +61,7 @@ public theorem mem_selfAdjointOrbitClosure_iff {x : H} :
   mem_selfAdjointOrbitClosure_iff.mpr (subset_closure ⟨a, ha, sa, rfl⟩)
 
 /-- The vector itself belongs to the closed real orbit. -/
-@[simp] public theorem mem_selfAdjointOrbitClosure_self (M : StarSubalgebra ℂ Op) (Ω : H) :
+@[simp] public theorem mem_selfAdjointOrbitClosure_self (M : StarSubalgebra 𝕜 Op) (Ω : H) :
     Ω ∈ M.selfAdjointOrbitClosure Ω := by
   simpa using mem_selfAdjointOrbitClosure (Ω := Ω) (a := (1 : Op)) (one_mem M)
     (IsSelfAdjoint.one _)
