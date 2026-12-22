@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.LinearAlgebra.Matrix.Determinant.RowCompletion
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -35,6 +36,11 @@ The standard data and partner assertion follow [ShortProof], `lsernau/grh-lean` 
 Its column-support input is `New.IsValuationPair.exists_firstCols_iff` in
 [grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean).
 The proofs here are independent.
+
+`Subring.standardColDatum_add_mul` is adapted from
+`New.Exchange.IntegralFrame.stdColDatum_shear_of_isIntMatrix` in
+`src/New/Determinant/Exchange/StableSpacesStandardData.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -209,6 +215,37 @@ theorem standardColDatum_mul_right (y : Matrix m b O) (t : Matrix b b O) :
     O.standardColDatum χ r ((y * t).map Subtype.val) =
       (χ t.det)⁻¹ * O.standardColDatum χ r (y.map Subtype.val) := by
   simp only [standardColDatum_map, ← Matrix.mul_assoc, det_mul, map_mul, _root_.mul_inv_rev]
+
+variable {s} in
+omit [DecidableEq a] in
+/-- If `s v = 0` with `v` integral, the standard column datum of `s` is invariant under the shear
+`y ↦ y + v s y`. -/
+theorem standardColDatum_add_mul {v : Matrix (b ⊕ a) b O}
+    (hv : s * v = 0) (y : Matrix (b ⊕ a) b A) :
+    O.standardColDatum χ s (y + v.map Subtype.val * (s.map Subtype.val * y)) =
+      O.standardColDatum χ s y := by
+  -- the shear by `w` of an integral matrix is integral
+  have hmap (w : Matrix (b ⊕ a) b O) (y₀ : Matrix (b ⊕ a) b O) :
+      y₀.map Subtype.val + w.map Subtype.val * (s.map Subtype.val * y₀.map Subtype.val) =
+        (y₀ + w * (s * y₀)).map Subtype.val := by
+    ext i j
+    simp [Matrix.mul_apply]
+  by_cases hy : ∃ y₀ : Matrix (b ⊕ a) b O, y₀.map Subtype.val = y
+  · obtain ⟨y₀, rfl⟩ := hy
+    rw [hmap, standardColDatum_map, standardColDatum_map, Matrix.mul_add, ← Matrix.mul_assoc, hv,
+      Matrix.zero_mul, add_zero]
+  · rw [O.standardColDatum_eq_zero_of_not_integral χ s hy,
+      O.standardColDatum_eq_zero_of_not_integral χ s]
+    rintro ⟨y₁, hy₁⟩
+    -- the shear by `-v` recovers `y`
+    refine hy ⟨y₁ + -v * (s * y₁), ?_⟩
+    have hsv : s.map Subtype.val * v.map Subtype.val = (0 : Matrix b b A) := by
+      rw [← Matrix.map_val_mul, hv, Matrix.map_zero _ (ZeroMemClass.coe_zero O)]
+    have hneg : (-v).map Subtype.val = -(v.map Subtype.val : Matrix (b ⊕ a) b A) := by
+      ext
+      simp
+    rw [← hmap, hy₁, hneg, Matrix.mul_add (s.map Subtype.val), ← Matrix.mul_assoc (s.map _),
+      hsv, Matrix.zero_mul, add_zero, Matrix.neg_mul, add_neg_cancel_right]
 
 omit s in
 /-- The row datum of the standard first rows takes value one on the standard last rows. -/
