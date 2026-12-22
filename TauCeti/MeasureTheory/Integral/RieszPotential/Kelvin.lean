@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Inversion
 public import TauCeti.Geometry.Euclidean.Inversion
 
 /-!

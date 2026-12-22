@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.Geometry.Euclidean.Inversion.Calculus
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 /-!
@@ -51,7 +50,6 @@ of one orientation class give an oriented atlas.
 * `TauCeti.inversion_eq_conj_reciprocal`: inversion in an `RCLike` field is
   `z ↦ c + R ^ 2 / conj (z - c)`.
 * `EuclideanGeometry.contDiffAt_inversion`: inversion is analytic away from its centre.
-* `EuclideanGeometry.measurable_inversion`: inversion in a sphere is Borel measurable.
 * `EuclideanGeometry.eNorm_inversion_sub_inversion` and
   `EuclideanGeometry.eNorm_inversion_sub_center`: distances involving inverted points, as extended
   nonnegative norms.
@@ -96,17 +94,6 @@ end EuclideanGeometry
 variable {V V₂ P P₂ : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
   [NormedAddTorsor V P] [NormedAddCommGroup V₂] [InnerProductSpace ℝ V₂] [MetricSpace P₂]
   [NormedAddTorsor V₂ P₂]
-
-namespace EuclideanGeometry
-
-/-- Inversion in a sphere is Borel measurable. -/
-@[fun_prop]
-theorem measurable_inversion [MeasurableSpace P] [BorelSpace P] (c : P) (R : ℝ) :
-    Measurable (inversion c R) := by
-  refine measurable_of_continuousOn_compl_singleton c ?_
-  exact continuousOn_const.inversion continuousOn_const continuousOn_id fun _ hy ↦ hy
-
-end EuclideanGeometry
 
 /-- An affine isometry carries the inversion in the sphere of centre `c` and radius `R` to the
 inversion in the sphere of centre `f c` and radius `R`. -/
