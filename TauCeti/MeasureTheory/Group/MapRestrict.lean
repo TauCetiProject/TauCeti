@@ -45,8 +45,9 @@ measure on the vectors over the product of local fields.
   `η K • π_*(μ|_O) = μ (π ⁻¹' K ∩ O) • η.inv`.
 * `MeasureTheory.Measure.measure_smul_map_restrict_eq_smul`:
   `η K • π_*(μ|_O) = μ (π ⁻¹' K ∩ O) • η`.
-* `MeasureTheory.Measure.isMulRightInvariant_of_hasStableLifts`: if `0 < μ (π ⁻¹' K ∩ O) < ∞` for
-  some measurable `K`, every s-finite left invariant measure on `G` is right invariant.
+* `MeasureTheory.Measure.isMulRightInvariant_of_hasStableLifts`: if `π_*(μ|_O)` is s-finite and
+  `0 < μ (π ⁻¹' K ∩ O) < ∞` for some measurable `K`, every s-finite left invariant measure on `G`
+  is right invariant.
 
 ## Attribution
 
@@ -245,18 +246,19 @@ section Descent
 variable [Group G] [MeasurableSpace Z] [MeasurableMul Z]
   [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G] {π : Z →* G} {O : Set Z}
 
-/-- **Right invariance descends along lifts.** Let `μ` be an s-finite measure on `Z` invariant
-under left and right translations, `π : Z →* G` measurable with `MonoidHom.HasStableLifts π O`, and
-`K` a measurable subset of `G` with `0 < μ (π ⁻¹' K ∩ O) < ∞`. Then every s-finite left invariant
-measure on `G` is right invariant. -/
-@[to_additive /-- **Right invariance descends along lifts.** Let `μ` be an s-finite measure on `Z`
-invariant under left and right translations, `π : Z →+ G` measurable with
-`AddMonoidHom.HasAddStableLifts π O`, and `K` a measurable subset of `G` with
-`0 < μ (π ⁻¹' K ∩ O) < ∞`. Then every s-finite left invariant measure on `G` is right
-invariant. -/]
-theorem isMulRightInvariant_of_hasStableLifts (μ : Measure Z) [SFinite μ] [μ.IsMulLeftInvariant]
-    [μ.IsMulRightInvariant] (hπ : Measurable π) (h_lift : π.HasStableLifts O) {K : Set G}
-    (hK : MeasurableSet K) (h_ne : μ (π ⁻¹' K ∩ O) ≠ 0) (h_top : μ (π ⁻¹' K ∩ O) ≠ ⊤)
+/-- **Right invariance descends along lifts.** Let `μ` be a measure on `Z` invariant under left and
+right translations, `π : Z →* G` measurable with `MonoidHom.HasStableLifts π O` and s-finite
+pushforward of `μ.restrict O`, and `K` a measurable subset of `G` with `0 < μ (π ⁻¹' K ∩ O) < ∞`.
+Then every s-finite left invariant measure on `G` is right invariant. -/
+@[to_additive /-- **Right invariance descends along lifts.** Let `μ` be a measure on `Z` invariant
+under left and right translations, `π : Z →+ G` measurable with
+`AddMonoidHom.HasAddStableLifts π O` and s-finite pushforward of `μ.restrict O`, and `K` a
+measurable subset of `G` with `0 < μ (π ⁻¹' K ∩ O) < ∞`. Then every s-finite left invariant measure
+on `G` is right invariant. -/]
+theorem isMulRightInvariant_of_hasStableLifts (μ : Measure Z) [μ.IsMulLeftInvariant]
+    [μ.IsMulRightInvariant] [SFinite ((μ.restrict O).map π)] (hπ : Measurable π)
+    (h_lift : π.HasStableLifts O) {K : Set G} (hK : MeasurableSet K)
+    (h_ne : μ (π ⁻¹' K ∩ O) ≠ 0) (h_top : μ (π ⁻¹' K ∩ O) ≠ ⊤)
     (η : Measure G) [SFinite η] [η.IsMulLeftInvariant] : η.IsMulRightInvariant := by
   -- `η` is a multiple of the pushforward of `μ.restrict O`, which is right invariant.
   have := isMulRightInvariant_map_restrict μ hπ h_lift.exists_right
