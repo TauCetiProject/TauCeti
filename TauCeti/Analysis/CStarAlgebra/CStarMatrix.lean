@@ -241,8 +241,9 @@ instance instModuleFinite {m : Type*} [Finite m] [Finite n] [Semiring R] [AddCom
     [Module R A] [Module.Finite R A] : Module.Finite R (CStarMatrix m n A) :=
   inferInstanceAs (Module.Finite R (m → n → A))
 
-/-- The star algebra equivalence `ofMatrixStarAlgEquiv` is `ofMatrix`. -/
-@[simp]
+/-- The star algebra equivalence `ofMatrixStarAlgEquiv` is `ofMatrix`. This is not a simp lemma,
+since `ofMatrix` is only an equivalence of types: rewriting to it would keep `simp` from using
+`map_add`, `map_smul` and `map_mul` for the algebra equivalence. -/
 lemma ofMatrixStarAlgEquiv_apply [Fintype n] [SMul ℂ A] [NonUnitalNonAssocSemiring A]
     [StarRing A] (M : Matrix n n A) : ofMatrixStarAlgEquiv M = ofMatrix M :=
   (rfl)
