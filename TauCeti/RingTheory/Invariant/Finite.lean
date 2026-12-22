@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Localization.Integer
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.RingTheory.Localization.FiniteDimensional
 
 /-!
 # Finiteness over a Noetherian ring of invariants
@@ -56,31 +57,6 @@ private theorem exists_algebraMap_eq_trace {R A G : Type*} [CommRing R]
       exact (Algebra.trace K L (algebraMap A L a)).property h
   exact ⟨r, by rw [hr, ht]⟩
 
-/-- `L = Frac A` has a basis over the fixed field of `G` consisting of elements of `A`. -/
-private theorem exists_basis_algebraMap (A G L : Type*)
-    [CommRing A] [Group G] [Finite G] [MulSemiringAction G A] [Field L] [Algebra A L]
-    [IsFractionRing A L] [MulSemiringAction G L] [SMulDistribClass G A L] :
-    ∃ (n : ℕ) (b : Module.Basis (Fin n) (FixedPoints.subfield G L) L) (c : Fin n → A),
-      ∀ i, algebraMap A L (c i) = b i := by
-  have : IsDomain A := (IsFractionRing.injective A L).isDomain _
-  have := Fintype.ofFinite G
-  let K := FixedPoints.subfield G L
-  let b := Module.finBasis K L
-  obtain ⟨s, hs⟩ := IsLocalization.exist_integer_multiples_of_finite A⁰ b
-  choose c hc using hs
-  obtain ⟨t, ht⟩ : (s : A) ∣ ∏ g : G, g • (s : A) := by
-    simpa using Finset.dvd_prod_of_mem (fun g : G ↦ g • (s : A)) (Finset.mem_univ 1)
-  let w : K := ⟨algebraMap A L (∏ g : G, g • (s : A)), fun h ↦ by
-    rw [← algebraMap.smul', Finset.smul_prod_perm]⟩
-  have hw : w ≠ 0 := by
-    rw [Ne, Subtype.ext_iff]
-    simp [w, Finset.prod_eq_zero_iff, smul_eq_zero_iff_eq]
-  refine ⟨_, b.isUnitSMul (w := fun _ ↦ w) fun _ ↦ hw.isUnit, fun i ↦ t * c i, fun i ↦ ?_⟩
-  have hst : (w : L) = algebraMap A L s * algebraMap A L t := by rw [← map_mul, ← ht]
-  rw [Module.Basis.isUnitSMul_apply, map_mul, hc, Subfield.smul_def, hst, Algebra.smul_def,
-    smul_eq_mul]
-  ring
-
 /-- **Finiteness over a Noetherian ring of invariants.** Let a finite group `G` act on a domain `A`,
 and let `A` be an algebra over a Noetherian ring `R` whose image contains every invariant of `G`.
 Then `A` is a finite `R`-module. Neither faithfulness of the action, nor its compatibility with
@@ -88,16 +64,22 @@ Then `A` is a finite `R`-module. Neither faithfulness of the action, nor its com
 theorem moduleFinite (R A G : Type*) [CommRing R] [IsNoetherianRing R]
     [CommRing A] [IsDomain A] [Algebra R A] [Group G] [Finite G] [MulSemiringAction G A]
     [Algebra.IsInvariant R A G] : Module.Finite R A := by
+  classical
   let L := FractionRing A
   let := IsFractionRing.mulSemiringAction G A L
-  obtain ⟨n, b, c, hc⟩ := exists_basis_algebraMap A G L
+  let K := FixedPoints.subfield G L
+  have hspan := (span_range_algebraMap_eq_top (B := A) (L := L) K).ge
+  let b := Module.Basis.ofSpan hspan
+  have hb : Set.range b ⊆ Set.range (algebraMap A L) := Module.Basis.ofSpan_subset hspan
+  choose c hc using fun i ↦ hb (Set.mem_range_self i)
+  have := FiniteDimensional.fintypeBasisIndex b
   obtain ⟨s, hs⟩ := IsLocalization.exist_integer_multiples_of_finite A⁰ b.traceDual
   choose d hd using hs
   have := isNoetherian_span_of_finite R (Set.finite_range d)
   refine .of_injective (LinearMap.codRestrict (Submodule.span R (Set.range d))
     (LinearMap.mulLeft R (s : A)) fun a ↦ ?_) ?_
   · choose r hr using fun i ↦ exists_algebraMap_eq_trace (R := R) (G := G) L (a * c i)
-    have hcoord (i : Fin n) : (b.traceDual.repr (algebraMap A L a) i : L) =
+    have hcoord i : (b.traceDual.repr (algebraMap A L a) i : L) =
         algebraMap A L (algebraMap R A (r i)) := by
       rw [Module.Basis.traceDual_repr_apply, Algebra.traceForm_apply, ← hc, ← map_mul, hr]
     have hsum : (s : A) * a = ∑ i, r i • d i := IsFractionRing.injective A L <| by
