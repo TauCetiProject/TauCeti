@@ -68,8 +68,11 @@ lemma abelianBanding_mulEquiv_apply_hom (L : InvertibleSheaf X) (n : ℕ)
     (U : Over X) (R : Root ((InvertibleSheaf.pullback U.hom).obj L) n)
     (a : rootsOfUnity n Γ(U.left, ⊤)) :
     ((abelianBanding L n J).mulEquiv U R a).asIso.hom.left.iso.hom.hom =
-      R.lineBundle.obj.globalSectionsSmul (a : Γ(U.left, ⊤)ˣ) :=
-  R.rootsOfUnityMulEquivAut_apply_hom a
+      R.lineBundle.obj.globalSectionsSmul (a : Γ(U.left, ⊤)ˣ) := by
+  rw [abelianBanding_mulEquiv]
+  -- The goal still composes in the fibre of the pseudofunctor, which is by definition the groupoid
+  -- `Root`; `rw` does not unfold this category instance.
+  exact R.rootsOfUnityMulEquivAut_apply_hom a
 
 end
 

@@ -77,6 +77,15 @@ lemma rootsOfUnityMulEquivAut_apply_hom (R : Root L n) (a : rootsOfUnity n Γ(X,
     InvertibleSheaf.unitsGlobalSectionsMulEquivCoreAut_apply_hom] using
     congrArg (fun e : Aut R.left ↦ e.asIso.hom.iso.hom.hom) h
 
+/-- The inverse of the root automorphism attached to a root of unity acts by the inverse scalar on
+its line bundle. -/
+@[simp]
+lemma rootsOfUnityMulEquivAut_apply_inv (R : Root L n) (a : rootsOfUnity n Γ(X, ⊤)) :
+    (R.rootsOfUnityMulEquivAut a).asIso.inv.left.iso.hom.hom =
+      R.lineBundle.obj.globalSectionsSmul ↑(a : Γ(X, ⊤)ˣ)⁻¹ := by
+  rw [← InvMemClass.coe_inv, ← rootsOfUnityMulEquivAut_apply_hom, map_inv, Aut.inv_asIso,
+    Iso.symm_hom]
+
 /-- An automorphism of a root is multiplication by the root of unity corresponding to it. -/
 @[simp]
 lemma globalSectionsSmul_rootsOfUnityMulEquivAut_symm (R : Root L n) (g : Aut R) :

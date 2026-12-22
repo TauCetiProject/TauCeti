@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 
 /-!
 # Global scalar multiplication on tensor products of modules
 
 The tensor product of multiplication by two global functions is multiplication by their
-product.
+product. In particular, multiplying one factor of a tensor product by a global function multiplies
+the tensor product by it, and the `n`-th tensor power of multiplication by `r` is multiplication by
+`r ^ n`.
 -/
 
 public section
@@ -47,5 +50,30 @@ lemma tensorHom_globalSectionsSmul (M N : X.Modules) (r s : Γ(X, ⊤)) :
   -- `tmulRight`.
   rw [tmulRight_apply] at h
   exact h
+
+/-- Scalar multiplication on the left factor of a tensor product is scalar multiplication on the
+tensor product. -/
+@[simp]
+lemma globalSectionsSmul_whiskerRight (M N : X.Modules) (r : Γ(X, ⊤)) :
+    M.globalSectionsSmul r ▷ N = (M ⊗ N).globalSectionsSmul r := by
+  rw [← tensorHom_id, ← globalSectionsSmul_one, tensorHom_globalSectionsSmul, mul_one]
+
+/-- Scalar multiplication on the right factor of a tensor product is scalar multiplication on the
+tensor product. -/
+@[simp]
+lemma whiskerLeft_globalSectionsSmul (M N : X.Modules) (r : Γ(X, ⊤)) :
+    M ◁ N.globalSectionsSmul r = (M ⊗ N).globalSectionsSmul r := by
+  rw [← id_tensorHom, ← globalSectionsSmul_one, tensorHom_globalSectionsSmul, one_mul]
+
+/-- The `n`-th tensor power of multiplication by a global function `r` is multiplication by
+`r ^ n`. -/
+@[simp]
+lemma tensorPowMap_globalSectionsSmul (M : X.Modules) (r : Γ(X, ⊤)) (n : ℕ) :
+    TauCeti.tensorPowMap (M.globalSectionsSmul r) n =
+      (TauCeti.tensorPow M n).globalSectionsSmul (r ^ n) := by
+  induction n with
+  | zero => rw [TauCeti.tensorPowMap_zero, pow_zero, globalSectionsSmul_one]
+  | succ n ih =>
+    rw [TauCeti.tensorPowMap_succ, ih, tensorHom_globalSectionsSmul, pow_succ']
 
 end AlgebraicGeometry.Scheme.Modules

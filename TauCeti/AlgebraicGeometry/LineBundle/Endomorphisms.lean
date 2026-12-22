@@ -310,26 +310,6 @@ def unitsGlobalSectionsMulEquivCoreAut (M : InvertibleSheaf X) :
     ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful M).symm).trans
       (Core.autMulEquiv (Core.mk M)).symm
 
-/-- On the underlying sheaf, the core automorphism of a global unit is scalar multiplication. -/
-@[simp]
-lemma unitsGlobalSectionsMulEquivCoreAut_apply_hom (M : InvertibleSheaf X) (a : Γ(X, ⊤)ˣ) :
-    (unitsGlobalSectionsMulEquivCoreAut M a).asIso.hom.iso.hom.hom =
-      M.obj.globalSectionsSmul a := by
-  let e := ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful M).symm
-    (Scheme.Modules.unitsGlobalSectionsMulEquivAut M.obj a)
-  have h := Core.autMulEquiv_symm_apply_asIso (Core.mk M) e
-  calc
-    _ = e.asIso.hom.hom :=
-      (congrArg (fun i : Core.mk M ≅ Core.mk M ↦ i.hom.iso.hom.hom) h).trans
-        (congrArg (fun i : M ≅ M ↦ i.hom.hom) (Core.isoMk_hom_iso e.asIso))
-    _ = _ := by
-      have h' := MulEquiv.apply_symm_apply
-        ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful M)
-        (Scheme.Modules.unitsGlobalSectionsMulEquivAut M.obj a)
-      simpa only [Functor.FullyFaithful.autMulEquivOfFullyFaithful_apply_asIso_hom,
-        ObjectProperty.ι_map, Scheme.Modules.unitsGlobalSectionsMulEquivAut_apply_hom, e] using
-        congrArg (fun e : Aut M.obj ↦ e.asIso.hom) h'
-
 /-- An automorphism in the core of invertible sheaves is multiplication by the global unit
 corresponding to it. -/
 @[simp]
@@ -337,7 +317,26 @@ lemma globalSectionsSmul_unitsGlobalSectionsMulEquivCoreAut_symm (M : Invertible
     (g : Aut (Core.mk M)) :
     M.obj.globalSectionsSmul (M.unitsGlobalSectionsMulEquivCoreAut.symm g) =
       g.asIso.hom.iso.hom.hom := by
-  rw [← unitsGlobalSectionsMulEquivCoreAut_apply_hom, MulEquiv.apply_symm_apply]
+  simp only [unitsGlobalSectionsMulEquivCoreAut, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
+    Scheme.Modules.globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm]
+  -- The full inclusion of line bundles into modules forgets the line-bundle structure.
+  exact ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful_apply_asIso_hom
+    _ _).trans (congrArg (fun e ↦ e.hom.hom) (Core.autMulEquiv_apply_asIso _ g))
+
+/-- On the underlying sheaf, the core automorphism of a global unit is scalar multiplication. -/
+@[simp]
+lemma unitsGlobalSectionsMulEquivCoreAut_apply_hom (M : InvertibleSheaf X) (a : Γ(X, ⊤)ˣ) :
+    (unitsGlobalSectionsMulEquivCoreAut M a).asIso.hom.iso.hom.hom =
+      M.obj.globalSectionsSmul a := by
+  rw [← globalSectionsSmul_unitsGlobalSectionsMulEquivCoreAut_symm, MulEquiv.symm_apply_apply]
+
+/-- On the underlying sheaf, the inverse of the core automorphism of a global unit is scalar
+multiplication by the inverse unit. -/
+@[simp]
+lemma unitsGlobalSectionsMulEquivCoreAut_apply_inv (M : InvertibleSheaf X) (a : Γ(X, ⊤)ˣ) :
+    (unitsGlobalSectionsMulEquivCoreAut M a).asIso.inv.iso.hom.hom =
+      M.obj.globalSectionsSmul ↑a⁻¹ := by
+  rw [← unitsGlobalSectionsMulEquivCoreAut_apply_hom, map_inv, Aut.inv_asIso, Iso.symm_hom]
 
 end
 

@@ -72,26 +72,6 @@ open Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry
   TauCeti.AlgebraicGeometry.Descent TauCeti.AlgebraicGeometry.SheafOfModules
 open Functor.LaxMonoidal Functor.OplaxMonoidal
 
-section Unitors
-
-variable {X : Scheme.{u}} {P : X.Modules}
-
-/-- Multiplying the factor `𝒪_X` of `𝒪_X ⊗ P` by a global function is multiplying `P` by it,
-through the left unitor. -/
-private lemma leftUnitor_inv_comp_whiskerRight_globalSectionsSmul (r : Γ(X, ⊤)) :
-    (λ_ P).inv ≫ globalSectionsSmul (𝟙_ X.Modules) r ▷ P = globalSectionsSmul P r ≫ (λ_ P).inv := by
-  rw [← tensorHom_id, ← globalSectionsSmul_one, tensorHom_globalSectionsSmul, mul_one,
-    globalSectionsSmul_naturality]
-
-/-- Multiplying the factor `𝒪_X` of `P ⊗ 𝒪_X` by a global function is multiplying `P` by it,
-through the right unitor. -/
-private lemma rightUnitor_inv_comp_whiskerLeft_globalSectionsSmul (r : Γ(X, ⊤)) :
-    (ρ_ P).inv ≫ P ◁ globalSectionsSmul (𝟙_ X.Modules) r = globalSectionsSmul P r ≫ (ρ_ P).inv := by
-  rw [← id_tensorHom, ← globalSectionsSmul_one, tensorHom_globalSectionsSmul, one_mul,
-    globalSectionsSmul_naturality]
-
-end Unitors
-
 section Tensor
 
 variable {S T : Scheme.{u}} (h : T ⟶ S) {M N : S.Modules}
@@ -117,30 +97,18 @@ lemma frameTensor_globalSectionsSmul_comp_left (r : Γ(T, ⊤))
     (φ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj M)
     (ψ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj N) :
     frameTensor h (globalSectionsSmul _ r ≫ φ) ψ = globalSectionsSmul _ r ≫ frameTensor h φ ψ := by
-  have key : (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ ≫
-      globalSectionsSmul _ r ▷ _ =
-        globalSectionsSmul _ r ≫ (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ := by
-    simp only [Functor.Monoidal.map_leftUnitor_inv, Category.assoc, Functor.Monoidal.μ_δ_assoc,
-      Functor.Monoidal.μ_δ, Category.comp_id]
-    rw [← comp_whiskerRight, ← globalSectionsSmul_naturality, comp_whiskerRight,
-      reassoc_of% leftUnitor_inv_comp_whiskerRight_globalSectionsSmul]
   rw [frameTensor, frameTensor, ← Category.id_comp ψ, ← tensorHom_comp_tensorHom, Category.id_comp,
-    tensorHom_id, Category.assoc, reassoc_of% key]
+    tensorHom_id, globalSectionsSmul_whiskerRight, Category.assoc,
+    ← globalSectionsSmul_naturality_assoc, ← globalSectionsSmul_naturality_assoc]
 
 /-- Multiplying the second frame by a global function multiplies their tensor product by it. -/
 lemma frameTensor_globalSectionsSmul_comp_right (r : Γ(T, ⊤))
     (φ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj M)
     (ψ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj N) :
     frameTensor h φ (globalSectionsSmul _ r ≫ ψ) = globalSectionsSmul _ r ≫ frameTensor h φ ψ := by
-  have key : (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ ≫
-      _ ◁ globalSectionsSmul _ r =
-        globalSectionsSmul _ r ≫ (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ := by
-    simp only [unitors_inv_equal, Functor.Monoidal.map_rightUnitor_inv, Category.assoc,
-      Functor.Monoidal.μ_δ_assoc, Functor.Monoidal.μ_δ, Category.comp_id]
-    rw [← whiskerLeft_comp, ← globalSectionsSmul_naturality, whiskerLeft_comp,
-      reassoc_of% rightUnitor_inv_comp_whiskerLeft_globalSectionsSmul]
   rw [frameTensor, frameTensor, ← Category.id_comp φ, ← tensorHom_comp_tensorHom, Category.id_comp,
-    id_tensorHom, Category.assoc, reassoc_of% key]
+    id_tensorHom, whiskerLeft_globalSectionsSmul, Category.assoc,
+    ← globalSectionsSmul_naturality_assoc, ← globalSectionsSmul_naturality_assoc]
 
 /-- Restricting the tensor product of two frames along `g` gives the tensor product of their
 restrictions. -/

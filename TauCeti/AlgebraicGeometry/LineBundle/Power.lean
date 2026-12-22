@@ -113,15 +113,13 @@ lemma tensorPowMap_hom_eq_globalSectionsSmul {M : InvertibleSheaf X} {f : M ⟶ 
     (h : f.hom = M.obj.globalSectionsSmul r) (n : ℕ) :
     (TauCeti.tensorPowMap f n).hom =
       (TauCeti.tensorPow M n).obj.globalSectionsSmul (r ^ n) := by
-  induction n with
-  | zero =>
-    rw [TauCeti.tensorPowMap_zero, pow_zero, Scheme.Modules.globalSectionsSmul_one,
-      ObjectProperty.FullSubcategory.id_hom]
-  | succ n ih =>
-    rw [TauCeti.tensorPowMap_succ, ObjectProperty.tensorHom_def, h, ih,
-      Scheme.Modules.tensorHom_globalSectionsSmul, pow_succ']
-    -- The module underlying `tensorPow M (n + 1)` is by definition `M.obj ⊗ (tensorPow M n).obj`.
-    rfl
+  -- The inclusion into `X.Modules` is monoidal, so it carries tensor powers of line bundles to
+  -- tensor powers of the underlying modules.
+  let c : (TauCeti.tensorPow M n).obj ≅ TauCeti.tensorPow M.obj n :=
+    (SheafOfModules.isInvertible X).ι.mapTensorPowIso M n
+  rw [← cancel_mono c.hom, Scheme.Modules.globalSectionsSmul_naturality,
+    ← Scheme.Modules.tensorPowMap_globalSectionsSmul, ← h]
+  exact (SheafOfModules.isInvertible X).ι.mapTensorPowIso_hom_naturality f n
 
 end InvertibleSheaf
 
