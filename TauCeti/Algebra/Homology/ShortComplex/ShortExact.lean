@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Abelian.DiagramLemmas.KernelCokernelComp
 public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import TauCeti.Algebra.Homology.ShortComplex.Biproduct
+import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.Algebra.Homology.ShortComplex.Exact
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
@@ -57,6 +58,8 @@ simultaneously.
   `0 ⟶ image g ⟶ Y ⟶ cokernel g ⟶ 0` of a morphism `g : X ⟶ Y` is short exact.
 * `CategoryTheory.ShortComplex.ShortExact.biprod`: a componentwise binary direct sum of short
   exact sequences is short exact.
+* `CategoryTheory.ShortComplex.ShortExact.biprod_map_id`: adding an object to the first two terms
+  of a short exact sequence keeps it short exact.
 * `CategoryTheory.ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono`: precomposing the first map
   of an exact sequence with an epimorphism and postcomposing the second with a monomorphism keeps
   it exact.
@@ -341,6 +344,18 @@ lemma ShortExact.biprod {S T : ShortComplex C} (hS : S.ShortExact) (hT : T.Short
     (S.biprod T).ShortExact :=
   ((TauCeti.IsKernelCokernelPair.of_shortExact hS).biprod
     (TauCeti.IsKernelCokernelPair.of_shortExact hT)).shortExact
+
+/-- Adding an object `U` to the first two terms of a short exact sequence `0 → X₁ → X₂ → X₃ → 0`
+gives the short exact sequence `0 → X₁ ⊞ U → X₂ ⊞ U → X₃ → 0`. -/
+lemma ShortExact.biprod_map_id {S : ShortComplex C} (hS : S.ShortExact) (U : C) :
+    (ShortComplex.mk (biprod.map S.f (𝟙 U)) (biprod.fst ≫ S.g) (by ext <;> simp)).ShortExact := by
+  have := hS.mono_f
+  refine ShortExact.mk' ?_ inferInstance (have := hS.epi_g; inferInstance)
+  rw [exact_iff_exact_up_to_refinements]
+  intro A x₂ hx₂
+  obtain ⟨A', π, hπ, x₁, hx₁⟩ :=
+    hS.exact.exact_up_to_refinements (x₂ ≫ biprod.fst) (by simpa using hx₂)
+  exact ⟨A', π, hπ, biprod.lift x₁ (π ≫ x₂ ≫ biprod.snd), by ext <;> simp [hx₁]⟩
 
 /-- Exactness of a short complex of functors is checked objectwise. -/
 lemma exact_of_forall_evaluation {J : Type*} [Category* J] (S : ShortComplex (J ⥤ C))
