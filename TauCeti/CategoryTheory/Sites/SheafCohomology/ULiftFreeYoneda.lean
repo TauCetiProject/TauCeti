@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Adjunction.Whiskering
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.Algebra.Homology.Ext.Basic
 
+import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.CategoryTheory.Sites.FreeYoneda
 
 /-!
@@ -40,6 +41,10 @@ which composes the sheafification adjunction, the coefficient adjunction, and Ma
   into abelian sheaves of the universe `max w v`;
 * `TauCeti.CategoryTheory.uliftFreeYonedaSheafSectionsEquiv`: morphisms out of `ℤ[ULift (yoneda U)]`
   are sections over `U`, with naturality in `U` and in the coefficient sheaf;
+* `TauCeti.CategoryTheory.isZero_uliftFreeYonedaSheaf_of_bot_mem`: the free sheaf on an object
+  covered by the empty sieve is zero;
+* `TauCeti.CategoryTheory.mono_uliftFreeYonedaSheafFunctor_map`: a monomorphism of site objects
+  induces a monomorphism of free sheaves;
 * `TauCeti.CategoryTheory.extZeroUliftFreeYonedaSheafEquiv`: degree-zero `Ext` out of
   `ℤ[ULift (yoneda U)]` is the group of sections over `U`, again naturally in both variables.
 -/
@@ -136,7 +141,35 @@ lemma uliftFreeYonedaSheafSectionsEquiv_symm_comp_eq_map_comp {U V : C} (i : U �
   simpa only [uliftFreeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply]
     using hq
 
+/-- The free abelian sheaf on an object `U` covered by the empty sieve is zero: morphisms out of it
+are the sections over `U` of a sheaf, and these are trivial. -/
+lemma isZero_uliftFreeYonedaSheaf_of_bot_mem {U : C} (hU : ⊥ ∈ J U) :
+    IsZero ((uliftFreeYonedaSheafFunctor.{w} J).obj U) := by
+  refine (IsZero.iff_id_eq_zero _).2 ((uliftFreeYonedaSheafSectionsEquiv J U _).injective ?_)
+  have := AddCommGrpCat.subsingleton_of_isZero
+    (Sheaf.isTerminalOfBotCover ((uliftFreeYonedaSheafFunctor.{w} J).obj U) U hU).isZero
+  exact Subsingleton.elim _ _
+
 end Sections
+
+section Mono
+
+variable [HasSheafify J AddCommGrpCat.{max w v}]
+
+/-- A monomorphism of site objects induces a monomorphism between the corresponding free abelian
+sheaves on universe-lifted representables. -/
+instance mono_uliftFreeYonedaSheafFunctor_map {U V : C} (i : U ⟶ V) [Mono i] :
+    Mono ((uliftFreeYonedaSheafFunctor.{w} J).map i) := by
+  have : Mono (uliftYoneda.{w}.map i) := by
+    rw [NatTrans.mono_iff_mono_app]
+    intro W
+    rw [mono_iff_injective]
+    intro f g h
+    exact ULift.down_injective ((cancel_mono i).1 (ULift.up_injective h))
+  dsimp only [uliftFreeYonedaSheafFunctor, Functor.comp_map]
+  infer_instance
+
+end Mono
 
 section Ext
 
