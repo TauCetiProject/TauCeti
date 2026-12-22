@@ -23,8 +23,11 @@ between such morphisms and when they are local equivalences.
   section `g` of `G` with `g • f x = f x'` is `τ h` for a unique `h` with `h • x = x'`, and every
   section of `Y` is locally of the form `g • f x`.
 
-These are the homotopies and the equivalence criterion of Behrend and Fantechi for presentations
-`[C/E]` of cone stacks by an action of a vector bundle `E` on a cone `C`.
+These are the analogues, for actions of sheaves of groups, of the homotopies and the equivalence
+criterion of Behrend and Fantechi for presentations `[C/E]` of cone stacks by an action of a vector
+bundle `E` on a cone `C` (Proposition 1.7). The criterion here asks that the whole square of
+`H × X ⟶ G × Y` over `X × X ⟶ Y × Y` is cartesian, whereas Proposition 1.7 asks this only of the
+square of `E ⟶ C` over `F ⟶ D`; the statements are not yet transported to `[C/E]`.
 
 ## Main declarations
 
@@ -79,9 +82,15 @@ def homotopy {τ' : H ⟶ G} {f' : X.sheaf ⟶ Y.sheaf}
         ext x
         · exact NatTrans.naturality_apply a φ x
         · exact NatTrans.naturality_apply f.hom φ x }
-  s_hom _ _ := rfl
-  t_hom U x := (ha U x).symm
-  homR_c_hom U r := Prod.ext (haτ U r.1 r.2) rfl
+  s_hom _ _ := by
+    rw [hom_homX, s_app_apply]
+    rfl
+  t_hom U x := by
+    rw [hom_homX, t_app_apply]
+    exact (ha U x).symm
+  homR_c_hom U r := by
+    rw [c_apply, c_apply, hom_homR_app_apply, hom_homR_app_apply]
+    exact Prod.ext (haτ U r.1 r.2) rfl
 
 /-- The morphism of action groupoids induced by `(τ, f)` exhibits the action groupoid of `H` on `X`
 as a restriction if and only if every section `g` of `G` which moves `f x` to `f x'` is the image of
@@ -92,17 +101,31 @@ theorem isRestriction_hom_iff :
         g • f.hom.app U x = f.hom.app U x' →
           ∃! h : H.obj.obj U, τ.hom.app U h = g ∧ h • x = x' := by
   rw [GroupoidObject.Hom.isRestriction_iff]
-  refine ⟨fun h U x x' g hg ↦ ?_, fun h U x x' (r : G.obj.obj U × Y.sheaf.obj.obj U)
-    (hs : r.2 = f.hom.app U x) (ht : r.1 • r.2 = f.hom.app U x') ↦ ?_⟩
-  · obtain ⟨(r : H.obj.obj U × X.sheaf.obj.obj U),
-      ⟨h₀, (h₁ : r.2 = x), (h₂ : r.1 • r.2 = x')⟩, hu⟩ := h x x' (g, f.hom.app U x) rfl hg
-    exact ⟨r.1, ⟨congrArg (fun z : G.obj.obj U × Y.sheaf.obj.obj U ↦ z.1) h₀, h₁ ▸ h₂⟩,
-      fun a ⟨ha, hx⟩ ↦ congrArg (fun z : H.obj.obj U × X.sheaf.obj.obj U ↦ z.1)
-        (hu (a, x) ⟨Prod.ext ha rfl, rfl, hx⟩)⟩
-  · obtain ⟨a, ⟨ha, hx⟩, hu⟩ := h x x' r.1 (hs ▸ ht)
-    exact ⟨(a, x), ⟨Prod.ext ha hs.symm, rfl, hx⟩,
-      fun (q : H.obj.obj U × X.sheaf.obj.obj U) ⟨h₀, (h₁ : q.2 = x), (h₂ : q.1 • q.2 = x')⟩ ↦
-        Prod.ext (hu q.1 ⟨congrArg (fun z : G.obj.obj U × Y.sheaf.obj.obj U ↦ z.1) h₀, h₁ ▸ h₂⟩) h₁⟩
+  refine ⟨fun h U x x' g hg ↦ ?_, fun h U x x' r hs ht ↦ ?_⟩
+  · obtain ⟨r, ⟨h₀, h₁, h₂⟩, hu⟩ := h x x' (g, f.hom.app U x)
+      (by rw [s_app_apply, hom_homX]) (by rw [t_app_apply, hom_homX]; exact hg)
+    rw [hom_homR_app_apply] at h₀
+    rw [s_app_apply] at h₁
+    rw [t_app_apply, h₁] at h₂
+    refine ⟨r.1, ⟨congrArg (fun z : G.obj.obj U × Y.sheaf.obj.obj U ↦ z.1) h₀, h₂⟩, fun a ⟨ha, hx⟩ ↦
+      congrArg (fun z : H.obj.obj U × X.sheaf.obj.obj U ↦ z.1) (hu (a, x) ⟨?_, ?_, ?_⟩)⟩
+    · rw [hom_homR_app_apply, ha]
+    · rw [s_app_apply]
+    · rw [t_app_apply]
+      exact hx
+  · rw [s_app_apply, hom_homX] at hs
+    rw [t_app_apply, hom_homX, hs] at ht
+    obtain ⟨a, ⟨ha, hx⟩, hu⟩ := h x x' r.1 ht
+    refine ⟨(a, x), ⟨?_, ?_, ?_⟩, fun q ⟨h₀, h₁, h₂⟩ ↦ ?_⟩
+    · rw [hom_homR_app_apply]
+      exact Prod.ext ha hs.symm
+    · rw [s_app_apply]
+    · rw [t_app_apply]
+      exact hx
+    · rw [hom_homR_app_apply] at h₀
+      rw [s_app_apply] at h₁
+      rw [t_app_apply, h₁] at h₂
+      exact Prod.ext (hu q.1 ⟨congrArg (fun z : G.obj.obj U × Y.sheaf.obj.obj U ↦ z.1) h₀, h₂⟩) h₁
 
 /-- **The equivalence criterion for actions.** The morphism of action groupoids induced by `(τ, f)`
 is a local equivalence if and only if every section `g` of `G` which moves `f x` to `f x'` is the
@@ -120,13 +143,14 @@ theorem isLocalEquivalence_hom_iff (J' : GrothendieckTopology C) :
   refine ⟨fun h ↦ ⟨h.isRestriction, fun U y ↦ ?_⟩, fun ⟨h, hJ⟩ ↦ ⟨h, fun {U} y ↦ ?_⟩⟩
   · obtain ⟨S, hS, hy⟩ := h.exists_covering y
     refine ⟨S, hS, fun V φ hφ ↦ ?_⟩
-    obtain ⟨x, (r : G.obj.obj (op V) × Y.sheaf.obj.obj (op V)), (hs : r.2 = f.hom.app _ x), ht⟩ :=
-      hy φ hφ
-    exact ⟨r.1, x, hs ▸ ht⟩
+    obtain ⟨x, r, hs, ht⟩ := hy φ hφ
+    rw [hom_homX, s_app_apply] at hs
+    rw [t_app_apply, hs] at ht
+    exact ⟨r.1, x, ht⟩
   · obtain ⟨S, hS, hy⟩ := hJ y
     refine ⟨S, hS, fun V φ hφ ↦ ?_⟩
     obtain ⟨g, x, hx⟩ := hy φ hφ
-    exact ⟨x, (g, f.hom.app _ x), rfl, hx⟩
+    exact ⟨x, (g, f.hom.app _ x), by rw [hom_homX, s_app_apply], by rw [t_app_apply, hx]⟩
 
 end
 

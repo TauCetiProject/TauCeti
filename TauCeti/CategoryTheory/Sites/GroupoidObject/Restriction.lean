@@ -29,8 +29,8 @@ Let `F : (X, R) ⟶ (X', R')` be a morphism of groupoid objects in presheaves of
   `X ×_{X', s} R' ⟶ X'`, `(x, r) ↦ t r`, is locally surjective.
 
 These are the conditions for the morphism of quotient stacks `[X/R] ⟶ [X'/R']` to be fully faithful
-and to be an equivalence (Stacks, Lemmas 78.25.1 (046S) and 78.25.2 (046T)), which is proved in
-`TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.LocalEquivalence`.
+and, if `[X/R]` is a stack, to be an equivalence (Stacks, Lemmas 78.25.1 (046S) and 78.25.2 (046T)),
+which is proved in `TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.LocalEquivalence`.
 
 ## Main declarations
 

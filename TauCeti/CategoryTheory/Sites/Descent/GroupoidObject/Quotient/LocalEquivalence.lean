@@ -17,12 +17,13 @@ pseudofunctors are prestacks. This file determines when the induced morphism of 
 and describes the 2-morphisms between two such morphisms.
 
 * The invertible modifications between the morphisms `[X/R] ⟶ [X'/R']` induced by `F` and `F'` are
-  the homotopies from `F` to `F'` (`TauCeti.Stack.quotient.homotopyEquiv`).
+  the homotopies from `F` to `F'` (`TauCeti.Stack.quotient.homotopyEquivMapIso`).
 * `[X/R] ⟶ [X'/R']` is fully faithful if and only if `(X, R)` is the restriction of `(X', R')`,
   that is, the square of `R ⟶ X × X` over `R' ⟶ X' × X'` is cartesian (Stacks, Lemma 78.25.1
   (046S)).
-* `[X/R] ⟶ [X'/R']` is an equivalence if and only if moreover the morphism
-  `X ×_{X', s} R' ⟶ X'`, `(x, r) ↦ t r`, is locally surjective (Stacks, Lemma 78.25.2 (046T)).
+* If `[X/R]` is a stack, then `[X/R] ⟶ [X'/R']` is an equivalence if and only if moreover the
+  morphism `X ×_{X', s} R' ⟶ X'`, `(x, r) ↦ t r`, is locally surjective (Stacks, Lemma 78.25.2
+  (046T)).
 
 For the action groupoids of two group actions the last statement is the criterion of Behrend and
 Fantechi for a morphism of presentations `[C/E] ⟶ [D/F]` to be an equivalence (*The intrinsic normal
@@ -30,7 +31,7 @@ cone*, Proposition 1.7), with the condition on the arrows stated on the whole of
 
 ## Main declarations
 
-* `TauCeti.Stack.quotient.homotopyEquiv`: homotopies are the 2-morphisms between morphisms of
+* `TauCeti.Stack.quotient.homotopyEquivMapIso`: homotopies are the 2-morphisms between morphisms of
   quotient stacks induced by morphisms of groupoid objects.
 * `TauCeti.Stack.quotient.nonempty_fullyFaithful_map_app_iff`: the criterion for `[X/R] ⟶ [X'/R']`
   to be fully faithful.
@@ -66,10 +67,10 @@ variable {F F' : Hom G G'}
 
 variable (F F') in
 /-- **The 2-morphisms of quotient stacks are homotopies.** The invertible modifications between the
-morphisms `[X/R] ⟶ [X'/R']` induced by `F` and `F'` are the homotopies from `F` to `F'`: such a
-modification is determined by its restriction to the prestack of `G`, which takes values in the
-prestack of `G'`. -/
-def homotopyEquiv : Homotopy F F' ≃ (map J F ≅ map J F') :=
+morphisms `[X/R] ⟶ [X'/R']` induced by `F` and `F'` are the homotopies from `F` to `F'`. -/
+def homotopyEquivMapIso : Homotopy F F' ≃ (map J F ≅ map J F') :=
+  -- such a modification is determined by its restriction to the prestack of `G`, which takes values
+  -- in the prestack of `G'`
   have := faithful_precomp_toStackification.{w, w, w} J (F := toPseudofunctor G) (quotient J G')
   have := full_precomp_toStackification.{w, w, w} J (F := toPseudofunctor G) (quotient J G')
   let e : (F.toPseudofunctorMap ≅ F'.toPseudofunctorMap) ≃
@@ -86,12 +87,12 @@ def homotopyEquiv : Homotopy F F' ≃ (map J F ≅ map J F') :=
 
 /-- The 2-morphism corresponding to a homotopy is its stackification. -/
 @[simp]
-lemma homotopyEquiv_apply (η : Homotopy F F') :
-    homotopyEquiv J F F' η = mapIsoOfHomotopy J η := by
+lemma homotopyEquivMapIso_apply (η : Homotopy F F') :
+    homotopyEquivMapIso J F F' η = mapIsoOfHomotopy J η := by
   have := faithful_precomp_toStackification.{w, w, w} J (F := toPseudofunctor G) (quotient J G')
   -- Both sides have the same restriction to the prestack of `G`.
   apply (precomp (quotient J G') (unit J G)).mapIso_injective
-  simp only [homotopyEquiv, Equiv.trans_apply, Homotopy.equivToPseudofunctorMapIso_apply]
+  simp only [homotopyEquivMapIso, Equiv.trans_apply, Homotopy.equivToPseudofunctorMapIso_apply]
   refine (Equiv.apply_symm_apply (Functor.FullyFaithful.isoEquiv _) _).trans ?_
   apply Iso.ext
   have h := precomp_map_mapIsoOfHomotopy_hom_comp_unitCompMapIso_hom J η

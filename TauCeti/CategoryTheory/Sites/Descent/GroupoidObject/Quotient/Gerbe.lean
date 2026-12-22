@@ -94,6 +94,28 @@ homotopy: the stackification of the modification between the prestacks. -/
 def mapIsoOfHomotopy (η : Homotopy F F') : map J F ≅ map J F' :=
   (stackificationMapFunctor.{w} J _ _).mapIso η.toPseudofunctorMapIso
 
+/-- The constant homotopy induces the identity 2-morphism. -/
+@[simp]
+lemma mapIsoOfHomotopy_refl (F : Hom G G') : mapIsoOfHomotopy J (Homotopy.refl F) = Iso.refl _ := by
+  rw [mapIsoOfHomotopy, Homotopy.toPseudofunctorMapIso_refl, Functor.mapIso_refl]
+  rfl
+
+/-- The inverse homotopy induces the inverse 2-morphism. -/
+@[simp]
+lemma mapIsoOfHomotopy_symm (η : Homotopy F F') :
+    mapIsoOfHomotopy J η.symm = (mapIsoOfHomotopy J η).symm := by
+  rw [mapIsoOfHomotopy, mapIsoOfHomotopy, Homotopy.toPseudofunctorMapIso_symm,
+    Functor.mapIso_symm]
+  rfl
+
+/-- The composite of two homotopies induces the composite of the 2-morphisms. -/
+@[simp]
+lemma mapIsoOfHomotopy_trans {F'' : Hom G G'} (η : Homotopy F F') (θ : Homotopy F' F'') :
+    mapIsoOfHomotopy J (η.trans θ) = mapIsoOfHomotopy J η ≪≫ mapIsoOfHomotopy J θ := by
+  rw [mapIsoOfHomotopy, mapIsoOfHomotopy, mapIsoOfHomotopy, Homotopy.toPseudofunctorMapIso_trans,
+    Functor.mapIso_trans]
+  rfl
+
 /-- The 2-morphism `mapIsoOfHomotopy J η` extends the modification between the prestacks given by
 the homotopy `η`. -/
 @[reassoc]

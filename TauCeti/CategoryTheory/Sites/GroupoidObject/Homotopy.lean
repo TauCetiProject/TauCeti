@@ -17,7 +17,7 @@ composite of `F r` followed by `η y` is the composite of `η x` followed by `F'
 it is a family of natural transformations between the functors on groupoids of sections which
 commutes with restriction. Homotopies are the 2-morphisms of groupoid objects, and they induce
 2-morphisms between the induced morphisms of quotient stacks
-(`TauCeti.Stack.quotient.homotopyEquiv`).
+(`TauCeti.Stack.quotient.homotopyEquivMapIso`).
 
 ## Main declarations
 

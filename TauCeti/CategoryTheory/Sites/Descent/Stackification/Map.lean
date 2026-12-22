@@ -246,7 +246,7 @@ lemma mapFunctor₂_app_comp_toObjFunctorCompMapFunctorIso_hom_app {φ φ' : F �
     DescentData.hom_self _ _ _ rfl, mapPullHom_id]
   have h := congrArg (fun m ↦ m.toNatTrans.app M) (Γ.as.naturality (𝟙 U).op.toLoc)
   simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app] at h
-  erw [Category.comp_id]
+  rw [Category.comp_id]
   exact (Functor.map_comp _ _ _).symm.trans ((congrArg _ h).trans (Functor.map_comp _ _ _))
 
 /-- `mapFunctor₂` sends identity modifications to identities. -/

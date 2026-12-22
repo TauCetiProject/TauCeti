@@ -28,35 +28,24 @@ open scoped Pseudofunctor.StrongTrans
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {E F G : B ⥤ᵖ Cat.{v, u}} (β : F ⟶ G)
 
-/-- The components of a modification whiskered with `β` are the images of its components. -/
-lemma whiskerRight_as_app_toNatTrans_app {φ φ' : E ⟶ F} (Γ : φ ⟶ φ') (a : B) (x : E.obj a) :
-    ((Γ ▷ β).as.app a).toNatTrans.app x =
-      (β.app a).toFunctor.map ((Γ.as.app a).toNatTrans.app x) :=
-  (rfl)
-
 section
 
 variable {β} (hβ : ∀ a, (β.app a).toFunctor.FullyFaithful) {φ φ' : E ⟶ F} (Γ : φ ≫ β ⟶ φ' ≫ β)
 
-/-- The preimage under `β` of the component at `x` of a modification `φ ≫ β ⟶ φ' ≫ β`. -/
-private def preimageApp {a : B} (x : E.obj a) :
-    (φ.app a).toFunctor.obj x ⟶ (φ'.app a).toFunctor.obj x :=
-  (hβ a).preimage ((Γ.as.app a).toNatTrans.app x)
+/-- The preimage under `β` of the component at `a` of a modification `φ ≫ β ⟶ φ' ≫ β`. -/
+-- The type is stated so that the components of `Γ`, which are morphisms between values of the
+-- composites `φ ≫ β` and `φ' ≫ β`, are read as morphisms between values of `β`.
+private def preimageApp (a : B) : (φ.app a).toFunctor ⟶ (φ'.app a).toFunctor :=
+  ((hβ a).whiskeringRight (E.obj a)).preimage (Γ.as.app a).toNatTrans
 
-private lemma map_preimageApp {a : B} (x : E.obj a) :
-    (β.app a).toFunctor.map (preimageApp hβ Γ x) = (Γ.as.app a).toNatTrans.app x :=
-  (hβ a).map_preimage _
-
-private lemma preimageApp_naturality {a : B} {x y : E.obj a} (f : x ⟶ y) :
-    (φ.app a).toFunctor.map f ≫ preimageApp hβ Γ y =
-      preimageApp hβ Γ x ≫ (φ'.app a).toFunctor.map f :=
-  (hβ a).map_injective <| by
-    rw [Functor.map_comp, Functor.map_comp, map_preimageApp, map_preimageApp]
-    exact (Γ.as.app a).toNatTrans.naturality f
+private lemma map_preimageApp_app {a : B} (x : E.obj a) :
+    (β.app a).toFunctor.map ((preimageApp hβ Γ a).app x) = (Γ.as.app a).toNatTrans.app x :=
+  NatTrans.congr_app (((hβ a).whiskeringRight (E.obj a)).map_preimage _) x
 
 private lemma preimageApp_comp_naturality {a b : B} (f : a ⟶ b) (x : E.obj a) :
-    preimageApp hβ Γ ((E.map f).toFunctor.obj x) ≫ (φ'.naturality f).hom.toNatTrans.app x =
-      (φ.naturality f).hom.toNatTrans.app x ≫ (F.map f).toFunctor.map (preimageApp hβ Γ x) := by
+    (preimageApp hβ Γ b).app ((E.map f).toFunctor.obj x) ≫ (φ'.naturality f).hom.toNatTrans.app x =
+      (φ.naturality f).hom.toNatTrans.app x ≫
+        (F.map f).toFunctor.map ((preimageApp hβ Γ a).app x) := by
   -- after composition with the naturality isomorphism of `β` at `φ' x`, this is the compatibility
   -- of `Γ` with the naturality isomorphisms of `φ ≫ β` and `φ' ≫ β`
   refine (hβ b).map_injective
@@ -64,10 +53,9 @@ private lemma preimageApp_comp_naturality {a b : B} (f : a ⟶ b) (x : E.obj a) 
   have h := app_comp_naturalityObjIso_hom Γ f x
   rw [naturalityObjIso_hom, naturalityObjIso_hom, comp_naturality_hom_app,
     comp_naturality_hom_app] at h
-  have h' := β.naturalityObjIso_hom_naturality f (preimageApp hβ Γ x)
-  rw [map_preimageApp, naturalityObjIso_hom, naturalityObjIso_hom] at h'
-  rw [Functor.map_comp, Functor.map_comp, map_preimageApp,
-    naturalityObjIso_hom]
+  have h' := β.naturalityObjIso_hom_naturality f ((preimageApp hβ Γ a).app x)
+  rw [map_preimageApp_app, naturalityObjIso_hom, naturalityObjIso_hom] at h'
+  rw [Functor.map_comp, Functor.map_comp, map_preimageApp_app, naturalityObjIso_hom]
   -- the components of `Γ` are morphisms between values of `φ ≫ β` and `φ' ≫ β`, which are values of
   -- `β` only after unfolding the composites, so associativity is applied by unification
   exact (Category.assoc _ _ _).trans <| h.trans <| (Category.assoc _ _ _).trans <|
@@ -84,16 +72,14 @@ def fullyFaithfulPostcomp (hβ : ∀ a, (β.app a).toFunctor.FullyFaithful) :
     (postcomp E β).FullyFaithful where
   preimage {φ φ'} Γ :=
     { as :=
-      { app a := NatTrans.toCatHom₂
-          { app x := preimageApp hβ (φ := φ) (φ' := φ') Γ x
-            naturality _ _ f := preimageApp_naturality hβ Γ f }
+      { app a := NatTrans.toCatHom₂ (preimageApp hβ Γ a)
         naturality f := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _
           (preimageApp_comp_naturality hβ Γ f) } }
   map_preimage {φ φ'} Γ := by
     ext a x
-    exact map_preimageApp hβ (φ := φ) (φ' := φ') Γ x
+    exact map_preimageApp_app hβ (φ := φ) (φ' := φ') Γ x
   preimage_map {φ φ'} Γ := by
     ext a x
-    exact (hβ a).preimage_map _
+    exact NatTrans.congr_app (((hβ a).whiskeringRight (E.obj a)).preimage_map _) x
 
 end CategoryTheory.Pseudofunctor.StrongTrans
