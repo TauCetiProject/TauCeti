@@ -20,8 +20,9 @@ it is `a` times the number of a-places in `Φ(Λ)`.
 
 A theta lift evaluated at a neighbour, an element that is `diag(p · 1_J, 1)` on sets `J 𝔩` of
 indices at the primes `𝔩 ∈ Λ`, its conjugate-inverse at the conjugates and `1` elsewhere, weights
-the box with index `b` at the label `σ` by `p` to the power `-neighborExponent`: the exponent is
-`1` on the marked indices if `w_σ ∈ Λ`, `-1` on them if `w_σ.conjPlace ∈ Λ`, and `0` otherwise. The
+the box with index `b` at the label `σ` by `p` to the power `-neighborExponent`. The exponent is `0`
+off the marked indices; on them it is the indicator of `w_σ ∈ Λ` minus the indicator of
+`w_σ.conjPlace ∈ Λ`, so it is `1` or `-1` if exactly one of these holds and `0` if both do. The
 divisibility of the jets is then counted with charges (`neighborCharge`). At a label inducing a
 prime of `Λ`, exponents and charges together cost one per column of height one and at most
 `#(J 𝔩)` per other column; elsewhere they cancel.
@@ -40,8 +41,11 @@ prime of `Λ`, exponents and charges together cost one per column of height one 
 
 * `TauCeti.OneSidedBound.AdmissibleData.sum_heckeScalingExponent`: `∑_{𝔩 ∈ Λ} A_𝔩` is `a`
   times the number of a-places in `Φ(Λ)`.
+* `TauCeti.OneSidedBound.AdmissibleData.neighborExponent_add_neighborCharge_of_mem`: at a label
+  inducing a prime of `Λ`, exponent plus charge is `1` on the marked indices and on the boxes of
+  columns of height one, and `0` elsewhere.
 * `TauCeti.OneSidedBound.AdmissibleData.sum_neighborExponent_add_neighborCharge_le`: if each
-  `J 𝔩`, `𝔩 ∈ Λ`, has at most `r` indices and every label
+  `J 𝔩`, `𝔩 ∈ Λ`, has at most `r` indices and every label of `Φ(Λ)`
   has at most `a` columns of height one, and none outside the a-places, then the exponents plus
   charges of the boxes of fillings with injective columns add up to at most
   `∑_{𝔩 ∈ Λ} A_𝔩 + r ·` the number of columns of height other than one at the labels of `Φ(Λ)`.
@@ -126,15 +130,34 @@ def markedIndices (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ �
   else J (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace
 
 open Classical in
+/-- Unfolding `markedIndices`. -/
+theorem markedIndices_def (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ →+* F)
+    (Λ : Finset (HeightOneSpectrum (𝓞 E))) (J : HeightOneSpectrum (𝓞 E) → Finset n)
+    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : D.markedIndices p ι Λ J σ =
+      if P.hostPadicPrime (22 * D.e) p ι σ ∈ Λ then J (P.hostPadicPrime (22 * D.e) p ι σ)
+      else J (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace :=
+  (rfl)
+
+open Classical in
 /-- The exponent of `p` dividing the box with index `b` at the label `σ` at the neighbour given
-by `J`: `1` on the marked indices if `w_σ ∈ Λ`, `-1` on them if `w_σ.conjPlace ∈ Λ`, and
-`0` otherwise. -/
+by `J`. Off the marked indices it is `0`. On them it is the indicator of `w_σ ∈ Λ` minus the
+indicator of `w_σ.conjPlace ∈ Λ`; in particular it is `0` if both primes lie in `Λ`. -/
 def neighborExponent (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ →+* F)
     (Λ : Finset (HeightOneSpectrum (𝓞 E))) (J : HeightOneSpectrum (𝓞 E) → Finset n)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) (b : n) : ℤ :=
   (if P.hostPadicPrime (22 * D.e) p ι σ ∈ Λ ∧ b ∈ D.markedIndices p ι Λ J σ then 1 else 0) -
     if (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace ∈ Λ ∧ b ∈ D.markedIndices p ι Λ J σ
     then 1 else 0
+
+open Classical in
+/-- Unfolding `neighborExponent`. -/
+theorem neighborExponent_def (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ →+* F)
+    (Λ : Finset (HeightOneSpectrum (𝓞 E))) (J : HeightOneSpectrum (𝓞 E) → Finset n)
+    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) (b : n) : D.neighborExponent p ι Λ J σ b =
+      (if P.hostPadicPrime (22 * D.e) p ι σ ∈ Λ ∧ b ∈ D.markedIndices p ι Λ J σ then 1 else 0) -
+        if (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace ∈ Λ ∧ b ∈ D.markedIndices p ι Λ J σ
+        then 1 else 0 :=
+  (rfl)
 
 open Classical in
 /-- The charge of the box with index `b` in a column of height `h` at the label `σ`: `1` if
@@ -147,7 +170,32 @@ def neighborCharge (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ 
       (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace ∈ Λ ∧ b ∈ D.markedIndices p ι Λ J σ
   then 1 else 0
 
+open Classical in
+/-- Unfolding `neighborCharge`. -/
+theorem neighborCharge_def (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ →+* F)
+    (Λ : Finset (HeightOneSpectrum (𝓞 E))) (J : HeightOneSpectrum (𝓞 E) → Finset n)
+    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) (h : ℕ) (b : n) : D.neighborCharge p ι Λ J σ h b =
+      if P.hostPadicPrime (22 * D.e) p ι σ ∈ Λ ∧ h = 1 ∧ b ∉ D.markedIndices p ι Λ J σ ∨
+          (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace ∈ Λ ∧ b ∈ D.markedIndices p ι Λ J σ
+      then 1 else 0 :=
+  (rfl)
+
 variable {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] F] {ι : ℂ →+* F}
+
+/-- At a label whose induced prime `w_σ` lies in `Λ`, the marked indices are `J w_σ`. -/
+@[simp] theorem markedIndices_of_mem {Λ : Finset (HeightOneSpectrum (𝓞 E))}
+    (J : HeightOneSpectrum (𝓞 E) → Finset n) {σ : (ZMod (P.q₁ (22 * D.e)))ˣ}
+    (hσ : P.hostPadicPrime (22 * D.e) p ι σ ∈ Λ) :
+    D.markedIndices p ι Λ J σ = J (P.hostPadicPrime (22 * D.e) p ι σ) := by
+  simp [markedIndices_def, hσ]
+
+/-- At a label whose induced prime `w_σ` does not lie in `Λ`, the marked indices are
+`J w_σ.conjPlace`. -/
+@[simp] theorem markedIndices_of_notMem {Λ : Finset (HeightOneSpectrum (𝓞 E))}
+    (J : HeightOneSpectrum (𝓞 E) → Finset n) {σ : (ZMod (P.q₁ (22 * D.e)))ˣ}
+    (hσ : P.hostPadicPrime (22 * D.e) p ι σ ∉ Λ) :
+    D.markedIndices p ι Λ J σ = J (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace := by
+  simp [markedIndices_def, hσ]
 
 /-- At a label `σ` that induces no prime of `Λ`, the exponent and the charge of every box
 cancel. -/
@@ -156,49 +204,55 @@ theorem neighborExponent_add_neighborCharge_eq_zero {Λ : Finset (HeightOneSpect
     (hσ : P.hostPadicPrime (22 * D.e) p ι σ ∉ Λ) (h : ℕ) (b : n) :
     D.neighborExponent p ι Λ J σ b + D.neighborCharge p ι Λ J σ h b = 0 := by
   classical
-  simp only [neighborExponent, neighborCharge, hσ, false_and, false_or]
+  simp only [neighborExponent_def, neighborCharge_def, hσ, false_and, false_or]
   split_ifs <;> simp_all
 
-/-- At a label `σ` whose induced prime `w_σ` lies in `Λ`, with `#(J w_σ) ≤ r`, the exponents
-plus charges of the boxes of a family of columns with injective fillings cost `1` per column of
-height one and at most `r` per other column. -/
-theorem sum_neighborExponent_add_neighborCharge_le_of_mem {C : Type*} [Fintype C]
+open Classical in
+/-- At a label `σ` whose induced prime `w_σ` lies in `Λ`, the exponent plus the charge of a box is
+`1` if its index is in `J w_σ` or its column has height one, and `0` otherwise. This does not depend
+on whether `w_σ.conjPlace` also lies in `Λ`. -/
+theorem neighborExponent_add_neighborCharge_of_mem {Λ : Finset (HeightOneSpectrum (𝓞 E))}
+    {J : HeightOneSpectrum (𝓞 E) → Finset n} {σ : (ZMod (P.q₁ (22 * D.e)))ˣ}
+    (hσ : P.hostPadicPrime (22 * D.e) p ι σ ∈ Λ) (h : ℕ) (b : n) :
+    (D.neighborExponent p ι Λ J σ b + D.neighborCharge p ι Λ J σ h b : ℤ) =
+      if b ∈ J (P.hostPadicPrime (22 * D.e) p ι σ) ∨ h = 1 then 1 else 0 := by
+  by_cases hc : (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace ∈ Λ <;>
+    by_cases hb : b ∈ J (P.hostPadicPrime (22 * D.e) p ι σ) <;>
+    simp [neighborExponent_def, neighborCharge_def, hσ, hc, hb]
+
+/-- At any label `σ`, if `#(J w_σ) ≤ r` when the induced prime `w_σ` lies in `Λ`, the exponents
+plus charges of the boxes of a family of columns with injective fillings cost at most `1` per column
+of height one and at most `r` per other column. -/
+theorem sum_columns_neighborExponent_add_neighborCharge_le {C : Type*} [Fintype C]
     {Λ : Finset (HeightOneSpectrum (𝓞 E))}
     {J : HeightOneSpectrum (𝓞 E) → Finset n} {r : ℕ} {σ : (ZMod (P.q₁ (22 * D.e)))ˣ}
-    (hσ : P.hostPadicPrime (22 * D.e) p ι σ ∈ Λ)
-    (hJ : #(J (P.hostPadicPrime (22 * D.e) p ι σ)) ≤ r) (ht : C → ℕ)
-    (fill : (c : C) → Fin (ht c) → n) (hfill : ∀ c, Injective (fill c)) :
+    (hJ : P.hostPadicPrime (22 * D.e) p ι σ ∈ Λ → #(J (P.hostPadicPrime (22 * D.e) p ι σ)) ≤ r)
+    (ht : C → ℕ) (fill : (c : C) → Fin (ht c) → n) (hfill : ∀ c, Injective (fill c)) :
     ∑ c : C, ∑ b : Fin (ht c), (D.neighborExponent p ι Λ J σ (fill c b) +
         D.neighborCharge p ι Λ J σ (ht c) (fill c b) : ℤ) ≤
       #{c | ht c = 1} + r * #{c | ht c ≠ 1} := by
   classical
-  set I := J (P.hostPadicPrime (22 * D.e) p ι σ)
-  have hbox (h : ℕ) (b : n) :
-      (D.neighborExponent p ι Λ J σ b + D.neighborCharge p ι Λ J σ h b : ℤ) =
-        (if b ∈ I then 1 else 0) + if h = 1 ∧ b ∉ I then 1 else 0 := by
-    by_cases hc : (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace ∈ Λ <;>
-      by_cases hb : b ∈ I <;> simp [neighborExponent, neighborCharge, markedIndices, hσ, hc, hb, I]
+  by_cases hσ : P.hostPadicPrime (22 * D.e) p ι σ ∈ Λ
+  swap
+  · simp only [D.neighborExponent_add_neighborCharge_eq_zero hσ, sum_const_zero]
+    positivity
   -- A column of height one costs exactly `1`; another costs its number of marked boxes.
   have hcol (c : C) : ∑ b, (D.neighborExponent p ι Λ J σ (fill c b) +
       D.neighborCharge p ι Λ J σ (ht c) (fill c b) : ℤ) ≤ if ht c = 1 then 1 else (r : ℤ) := by
-    simp only [hbox]
+    simp only [D.neighborExponent_add_neighborCharge_of_mem hσ]
     split_ifs with h1
-    · have h (b : Fin (ht c)) : ((if fill c b ∈ I then 1 else 0) +
-          if ht c = 1 ∧ fill c b ∉ I then 1 else 0 : ℤ) = 1 := by
-        by_cases hb : fill c b ∈ I <;> simp [hb, h1]
-      rw [sum_congr rfl fun b _ ↦ h b]
-      simp [h1]
-    · simp only [h1, false_and, ite_false, add_zero, sum_boole]
+    · simp [h1]
+    · simp only [h1, or_false, sum_boole]
       exact_mod_cast (card_le_card_of_injOn (fill c) (by simp [Set.MapsTo])
-        (hfill c).injOn).trans hJ
+        (hfill c).injOn).trans (hJ hσ)
   refine (sum_le_sum fun c _ ↦ hcol c).trans_eq ?_
   rw [sum_ite]
   simp [mul_comm]
 
 /-- **Neighbour charges are counted by long rows and low columns.** Suppose that each `J 𝔩`,
-`𝔩 ∈ Λ`, has at most `r` indices, and that at each label `σ` there are at most `a = x · b`
-columns of height one, and none unless `σ` is an a-place. Then over a family of columns with
-injective fillings at every label, the exponents plus the charges of all boxes add up to at most
+`𝔩 ∈ Λ`, has at most `r` indices, and that at each label `σ` of `Φ(Λ)` the fillings of the columns
+are injective and there are at most `a = x · b` columns of height one, and none unless `σ` is an
+a-place. Then the exponents plus the charges of all boxes, over all labels, add up to at most
 `∑_{𝔩 ∈ Λ} A_𝔩` plus `r` times the number of columns of height other than one at the labels of
 `Φ(Λ)`. -/
 theorem sum_neighborExponent_add_neighborCharge_le {C : Type*} [Fintype C]
@@ -206,30 +260,32 @@ theorem sum_neighborExponent_add_neighborCharge_le {C : Type*} [Fintype C]
     {J : HeightOneSpectrum (𝓞 E) → Finset n} {r : ℕ}
     (hJ : ∀ l ∈ Λ, #(J l) ≤ r) (ht : (ZMod (P.q₁ (22 * D.e)))ˣ → C → ℕ)
     (fill : (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) → (c : C) → Fin (ht σ c) → n)
-    (hfill : ∀ σ c, Injective (fill σ c))
-    (hone : ∀ σ, #{c | ht σ c = 1} ≤ if σ ∈ D.aPlaces then x * D.b else 0) :
+    (hfill : ∀ σ ∈ D.placesInducing p ι Λ, ∀ c, Injective (fill σ c))
+    (hone : ∀ σ ∈ D.placesInducing p ι Λ,
+      #{c | ht σ c = 1} ≤ if σ ∈ D.aPlaces then x * D.b else 0) :
     ∑ σ : (ZMod (P.q₁ (22 * D.e)))ˣ, ∑ c : C, ∑ b : Fin (ht σ c),
       (D.neighborExponent p ι Λ J σ (fill σ c b) +
         D.neighborCharge p ι Λ J σ (ht σ c) (fill σ c b) : ℤ) ≤
       ∑ l ∈ Λ, D.heckeScalingExponent p ι l +
         r * ∑ σ ∈ D.placesInducing p ι Λ, #{c | ht σ c ≠ 1} := by
   classical
+  have h_count : ∑ l ∈ Λ, D.heckeScalingExponent p ι l =
+      ∑ σ ∈ D.placesInducing p ι Λ, if σ ∈ D.aPlaces then x * D.b else 0 := by
+    simp [sum_heckeScalingExponent, sum_ite_mem, inter_comm, mul_comm, -mem_aPlaces]
   rw [← sum_subset (subset_univ (D.placesInducing p ι Λ)) fun σ _ hσ ↦ by
     simp [D.neighborExponent_add_neighborCharge_eq_zero (D.mem_placesInducing.not.1 hσ)]]
   calc _ ≤ ∑ σ ∈ D.placesInducing p ι Λ,
         ((#{c | ht σ c = 1} : ℤ) + r * #{c | ht σ c ≠ 1}) :=
-        sum_le_sum fun σ hσ ↦ D.sum_neighborExponent_add_neighborCharge_le_of_mem
-          (D.mem_placesInducing.1 hσ)
-          (hJ _ (D.mem_placesInducing.1 hσ)) (ht σ) (fill σ) (hfill σ)
+        sum_le_sum fun σ hσ ↦ D.sum_columns_neighborExponent_add_neighborCharge_le
+          (hJ _) (ht σ) (fill σ) (hfill σ hσ)
     _ ≤ ∑ σ ∈ D.placesInducing p ι Λ,
         (((if σ ∈ D.aPlaces then x * D.b else 0 : ℕ) : ℤ) + r * #{c | ht σ c ≠ 1}) := by
-        gcongr with σ
-        exact_mod_cast hone σ
+        gcongr with σ hσ
+        exact_mod_cast hone σ hσ
     _ = _ := by
-        rw [sum_add_distrib, ← mul_sum, sum_heckeScalingExponent, ← Nat.cast_sum, sum_ite_mem,
-          sum_const, inter_comm, smul_eq_mul]
+        rw [h_count, sum_add_distrib, ← mul_sum]
         push_cast
-        ring
+        rfl
 
 end Neighbor
 
