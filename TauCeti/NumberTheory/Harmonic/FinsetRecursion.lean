@@ -20,13 +20,17 @@ nonempty finite set `B` satisfies `#B * f B ≤ ∑ y ∈ B, f (B.erase y) + t`.
 The proof is an induction on `#B`: if each `f (B.erase y)` is at most `t * H_(k - 1)`, then
 `k * f B ≤ k * t * H_(k - 1) + t = k * t * H_k`.
 
-This recursion is the combinatorial step of Matthews' bound on the mean cover time of a Markov
-chain, where `f B` is the mean time to visit each state of `B`.
+Dually, if each nonempty finite set `B` satisfies `∑ y ∈ B, f (B.erase y) + t ≤ #B * f B`, then
+`t * H_#B ≤ f B`, by the same induction with the inequalities reversed.
+
+These recursions are the combinatorial steps of Matthews' upper and lower bounds on the mean cover
+time of a Markov chain, where `f B` is the mean time to visit each state of `B`.
 
 ## Main statements
 
 * `TauCeti.ofReal_harmonic_succ`: the recursion `H_(n + 1) = H_n + 1 / (n + 1)`, read in `ℝ≥0∞`.
 * `TauCeti.le_mul_harmonic_card_of_card_mul_le_sum_erase`: the bound `f B ≤ t * H_#B`.
+* `TauCeti.mul_harmonic_card_le_of_sum_erase_le_card_mul`: the bound `t * H_#B ≤ f B`.
 -/
 
 public section
@@ -77,5 +81,39 @@ theorem le_mul_harmonic_card_of_card_mul_le_sum_erase {α : Type*} [DecidableEq 
       _ ≤ ((n + 1 : ℕ) : ℝ≥0∞) * (t * ENNReal.ofReal (harmonic n)) + t := by gcongr
       _ = ((n + 1 : ℕ) : ℝ≥0∞) * (t * ENNReal.ofReal (harmonic (n + 1))) := by
         rw [ofReal_harmonic_succ, mul_add t, mul_add, hk]
+
+/-- **A harmonic lower bound from a recursion over finite sets.** If every nonempty finite set `B`
+satisfies `∑ y ∈ B, f (B.erase y) + t ≤ #B * f B`, then `t * H_#B ≤ f B` for every finite set
+`B`. -/
+theorem mul_harmonic_card_le_of_sum_erase_le_card_mul {α : Type*} [DecidableEq α]
+    {f : Finset α → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : ∀ B : Finset α, B.Nonempty → ∑ y ∈ B, f (B.erase y) + t ≤ (#B : ℝ≥0∞) * f B)
+    (B : Finset α) : t * ENNReal.ofReal (harmonic #B) ≤ f B := by
+  suffices key : ∀ n : ℕ, ∀ B : Finset α, #B = n → t * ENNReal.ofReal (harmonic n) ≤ f B from
+    key _ B rfl
+  intro n
+  induction n with
+  | zero =>
+    intro B _
+    simp
+  | succ n ih =>
+    intro B hB
+    have hsum : ((n + 1 : ℕ) : ℝ≥0∞) * (t * ENNReal.ofReal (harmonic n)) ≤ ∑ y ∈ B, f (B.erase y) :=
+      calc ((n + 1 : ℕ) : ℝ≥0∞) * (t * ENNReal.ofReal (harmonic n))
+          = ∑ _y ∈ B, t * ENNReal.ofReal (harmonic n) := by rw [sum_const, hB, nsmul_eq_mul]
+        _ ≤ ∑ y ∈ B, f (B.erase y) :=
+            sum_le_sum fun y hy => ih _ (by rw [card_erase_of_mem hy, hB, Nat.add_sub_cancel])
+    have hk : ((n + 1 : ℕ) : ℝ≥0∞) * (t * ((n + 1 : ℕ) : ℝ≥0∞)⁻¹) = t := by
+      rw [mul_left_comm, ENNReal.mul_inv_cancel (by exact_mod_cast n.succ_ne_zero)
+        (ENNReal.natCast_ne_top _), mul_one]
+    refine (ENNReal.mul_le_mul_iff_right (a := ((n + 1 : ℕ) : ℝ≥0∞))
+      (by exact_mod_cast n.succ_ne_zero) (ENNReal.natCast_ne_top _)).mp ?_
+    calc ((n + 1 : ℕ) : ℝ≥0∞) * (t * ENNReal.ofReal (harmonic (n + 1)))
+        = ((n + 1 : ℕ) : ℝ≥0∞) * (t * ENNReal.ofReal (harmonic n)) + t := by
+          rw [ofReal_harmonic_succ, mul_add t, mul_add, hk]
+      _ ≤ ∑ y ∈ B, f (B.erase y) + t := by gcongr
+      _ ≤ ((n + 1 : ℕ) : ℝ≥0∞) * f B := by
+          rw [← hB]
+          exact h B (card_pos.mp (by omega))
 
 end TauCeti
