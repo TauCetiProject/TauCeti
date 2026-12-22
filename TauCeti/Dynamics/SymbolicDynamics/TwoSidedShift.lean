@@ -91,12 +91,18 @@ noncomputable def twoSidedMetricSpace : MetricSpace (ℤ → A) :=
 
 attribute [local instance] twoSidedMetricSpace
 
+/-- The distance of two-sided sequences is Mathlib's distance `PiNat.dist` of the folded sequences.
+This holds by definition: pulling back a metric along an embedding only replaces the topology by an
+equal one, and leaves the distance unchanged. -/
+private theorem dist_twoSided_eq (x y : ℤ → A) :
+    dist x y = (PiNat.dist (E := fun _ : ℕ ↦ A × A)).dist (fun k ↦ (x k, x (-k)))
+      (fun k ↦ (y k, y (-k))) :=
+  rfl
+
 /-- Two sequences are `(1/2)^n`-close exactly when they agree at every `i` with `|i| < n`. -/
 theorem dist_twoSided_le_iff {x y : ℤ → A} {n : ℕ} :
     dist x y ≤ (1 / 2) ^ n ↔ ∀ i : ℤ, i.natAbs < n → x i = y i := by
-  let := PiNat.metricSpace (E := fun _ : ℕ ↦ A × A)
-  change dist (fun k : ℕ ↦ (x k, x (-k))) (fun k : ℕ ↦ (y k, y (-k))) ≤ (1 / 2) ^ n ↔ _
-  rw [← PiNat.mem_cylinder_iff_dist_le, PiNat.mem_cylinder_iff]
+  rw [dist_twoSided_eq, ← PiNat.mem_cylinder_iff_dist_le, PiNat.mem_cylinder_iff]
   simp only [Prod.mk.injEq]
   refine ⟨fun h i hi ↦ ?_, fun h k hk ↦ ⟨h k (by omega), h (-k) (by omega)⟩⟩
   rcases i.natAbs_eq with hi' | hi' <;> rw [hi']
@@ -107,9 +113,9 @@ theorem dist_twoSided_le_iff {x y : ℤ → A} {n : ℕ} :
 theorem exists_dist_twoSided_eq {x y : ℤ → A} (h : x ≠ y) :
     ∃ i : ℤ, x i ≠ y i ∧ (∀ j : ℤ, j.natAbs < i.natAbs → x j = y j) ∧
       dist x y = (1 / 2) ^ i.natAbs := by
-  let := PiNat.metricSpace (E := fun _ : ℕ ↦ A × A)
   have hdist : dist x y = (1 / 2) ^ PiNat.firstDiff (fun k : ℕ ↦ (x k, x (-k)))
-      (fun k : ℕ ↦ (y k, y (-k))) := PiNat.dist_eq_of_ne (isEmbedding_fold.injective.ne h)
+      (fun k : ℕ ↦ (y k, y (-k))) := by
+    rw [dist_twoSided_eq, PiNat.dist_eq_of_ne (isEmbedding_fold.injective.ne h)]
   set N := PiNat.firstDiff (fun k : ℕ ↦ (x k, x (-k))) (fun k : ℕ ↦ (y k, y (-k)))
   have hlt := dist_twoSided_le_iff.1 hdist.le
   obtain ⟨i, hi, hxy⟩ : ∃ i : ℤ, i.natAbs < N + 1 ∧ x i ≠ y i := by

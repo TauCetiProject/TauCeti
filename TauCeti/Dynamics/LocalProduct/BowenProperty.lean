@@ -13,7 +13,7 @@ public import TauCeti.Dynamics.LocalProduct
 
 Let `f` be a homeomorphism with hyperbolic local product structure (Bowen's axioms (A2) and (A3),
 `Homeomorph.HasHyperbolicLocalProductStructure`). Two orbit segments of `f` of length `n` that stay
-close to each other are exponentially close towards both ends: the bracket `z = [x, y]` of their
+close to each other are exponentially close away from both ends: the bracket `z = [x, y]` of their
 initial points follows the orbit of `x` with an error decaying in forward time, and the orbit of
 `y` with an error decaying in backward time from the end of the segment. Hence the Birkhoff sums of
 a Hölder potential along the two segments differ by a constant independent of `n`: every Hölder
@@ -30,7 +30,7 @@ No compactness is needed: only the two axioms are used.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_geometric_tracking`: the exponential
   estimates for this point `z`.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_dist_iterate_le_pow_min`: close orbit
-  segments are exponentially close towards both ends.
+  segments are exponentially close away from both ends.
 * `Homeomorph.HasHyperbolicLocalProductStructure.hasBowenProperty`: Hölder potentials have the
   Bowen property.
 
@@ -111,8 +111,9 @@ theorem exists_geometric_tracking (hf : f.HasHyperbolicLocalProductStructure) :
       _ ≤ c * r ^ (n - 1 - j) * δ := by gcongr; exact dist_le_of_mem_localUnstableSet hlast
       _ = c * δ * r ^ (n - 1 - j) := by ring
 
-/-- For a homeomorphism with hyperbolic local product structure, orbit segments that stay close to
-each other are exponentially close towards both ends. -/
+/-- For a homeomorphism with hyperbolic local product structure, orbit segments of length `n` that
+stay close to each other are exponentially close away from both ends: their distance at the time
+`j` is at most `B * r ^ min j (n - 1 - j)`. -/
 theorem exists_dist_iterate_le_pow_min (hf : f.HasHyperbolicLocalProductStructure) :
     ∃ ε > (0 : ℝ), ∃ B ≥ (0 : ℝ), ∃ r ∈ Ioo (0 : ℝ) 1,
       ∀ (n : ℕ) ⦃x y : X⦄, (∀ j < n, dist (f^[j] x) (f^[j] y) ≤ ε) →
