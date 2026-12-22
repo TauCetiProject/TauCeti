@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.Mixing
 public import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Basic
 public import TauCeti.MeasureTheory.Group.Action
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Dynamics.Ergodic.Action.Koopman
 import TauCeti.Dynamics.Ergodic.Action.Mixing.Eigenfunction
 import TauCeti.Dynamics.Ergodic.Action.TimeMap
@@ -71,11 +72,6 @@ public section
 
 open Filter MeasureTheory Set Topology
 
-/-- The character `t ↦ exp (2πiat)` has values of norm `1`. -/
-private theorem norm_exp_two_pi_mul_mul_mul_I (a t : ℝ) :
-    ‖Complex.exp (2 * Real.pi * a * t * Complex.I)‖ = 1 := by
-  exact_mod_cast Complex.norm_exp_ofReal_mul_I (2 * Real.pi * a * t)
-
 namespace MeasureTheory.Measure
 
 variable {X : Type*} [MeasurableSpace X] [AddAction ℝ X] [MeasurableVAdd₂ ℝ X] {μ : Measure X}
@@ -101,7 +97,7 @@ theorem IsWeaklyMixing.exists_ae_eq_const_of_eigenfunction {X : Type*} [Measurab
   have : IsProbabilityMeasure μ := ⟨(ENNReal.toReal_eq_one_iff _).1 h1⟩
   have := h.ergodicVAdd
   refine (TauCeti.weakMixingVAdd_iff.2 h.ergodicVAdd_prod).exists_ae_eq_const_of_ae_eq_mul hf
-    (norm_exp_two_pi_mul_mul_mul_I a) heig
+    (Complex.norm_exp_two_pi_mul_ofReal_mul_ofReal_mul_I a) heig
 
 /-- **The eigenfunction criterion for weak mixing.** A jointly measurable action of `ℝ` preserving
 a probability measure `μ` is weakly mixing exactly when every a.e. strongly measurable
@@ -158,7 +154,8 @@ when the deviations `|μ((t +ᵥ ·)⁻¹' A ∩ B) - μ(A) μ(B)|` of the corre
 to `0` in Cesàro mean. -/
 theorem weakMixingVAdd_real_iff_isWeaklyMixing : WeakMixingVAdd ℝ X μ ↔ IsWeaklyMixing μ := by
   refine ⟨fun h ↦ isWeaklyMixing_of_forall_eigenfunction fun f hf a heig ↦
-    h.exists_ae_eq_const_of_ae_eq_mul hf (norm_exp_two_pi_mul_mul_mul_I a) heig, fun h ↦ ?_⟩
+    h.exists_ae_eq_const_of_ae_eq_mul hf
+      (Complex.norm_exp_two_pi_mul_ofReal_mul_ofReal_mul_I a) heig, fun h ↦ ?_⟩
   have := h.ergodicVAdd
   exact weakMixingVAdd_iff.2 h.ergodicVAdd_prod
 
