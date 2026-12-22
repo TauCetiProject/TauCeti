@@ -146,14 +146,8 @@ private theorem root_sub_root_mem_posRootCone_of_isRootSystem [P.IsRootSystem] {
     exact (hi _ B.highestRoot.property).not_gt hlt
   have h := B.root_highestRoot_sub_mem_posRootCone ⟨j, hj⟩
   rw [← hθ] at h
-  obtain ⟨f, hf⟩ := (mem_posRootCone _ B).mp h
-  have hf' := congrArg Subtype.val hf
-  simp only [Submodule.coe_sub, Submodule.coe_sum, AddSubmonoidClass.coe_nsmul,
-    coe_componentPairing_root] at hf'
-  rw [hf']
-  exact sum_mem fun k hk ↦ nsmul_mem (root_mem_posRootCone_of_mem_posRoots P b
-    ((mem_posRoots P b _).mpr (b.isPos_of_mem_support
-      ((b.mem_support_componentBase _).mp hk)))) _
+  rw [posRootCone_def] at h ⊢
+  simpa using (b.mem_closure_root_componentBase_iff _).mp h
 
 /-- A root of maximal height in its component lies above every root of that component. -/
 private theorem root_sub_root_mem_posRootCone_of_forall_height_le {i j : ι}
@@ -241,16 +235,8 @@ theorem mul_coroot'_le_mul_coroot'_componentHighestRoot [PartialOrder K] [IsOrde
     (d j : K) * P.coroot' j y ≤
       d (b.componentHighestRoot C) * P.coroot' (b.componentHighestRoot C) y := by
   obtain ⟨ψ, hψ⟩ := hd.exists_linearMap b
-  -- `⟨y, ψ ·⟩` takes the value `d_β ⟨y, β^∨⟩` at `β` and is nonnegative on the simple roots
-  have hg (i : ι) : P.toLinearMap y (ψ (P.root i)) = d i * P.coroot' i y := by
-    simp [hψ, coroot']
-  obtain ⟨f, hf⟩ := (mem_posRootCone P b).mp (b.root_componentHighestRoot_sub_mem_posRootCone hj)
-  have h : 0 ≤ P.toLinearMap y (ψ (P.root (b.componentHighestRoot C) - P.root j)) := by
-    rw [hf, map_sum, map_sum]
-    refine Finset.sum_nonneg fun i hi ↦ ?_
-    rw [map_nsmul, map_nsmul, hg]
-    exact nsmul_nonneg (mul_nonneg (Nat.cast_nonneg _) (hy i hi)) _
-  rwa [map_sub, map_sub, hg, hg, sub_nonneg] at h
+  exact b.mul_coroot'_le_mul_coroot'_of_sub_mem_posRootCone (d := fun i ↦ (d i : K)) hψ
+    (fun _ _ ↦ Nat.cast_nonneg _) hy (b.root_componentHighestRoot_sub_mem_posRootCone hj)
 
 end Order
 
@@ -280,19 +266,9 @@ theorem coe_highestShortRoot_componentBase :
   rw [highestShortRoot_def,
     b.eq_componentHighestShortRoot_iff (b.componentBase C).flip.highestRoot.property]
   intro j hj
-  obtain ⟨f, hf⟩ := (mem_posRootCone _ _).mp
-    ((b.componentBase C).flip.root_highestRoot_sub_mem_posRootCone ⟨j, hj⟩)
-  have hf' := congrArg Subtype.val hf
-  simp only [Submodule.coe_sub, Submodule.coe_sum, AddSubmonoidClass.coe_nsmul, flip_root,
-    coe_componentPairing_coroot] at hf'
-  rw [hf']
-  refine sum_mem fun k hk ↦ nsmul_mem ?_ _
-  rw [flip_support] at hk
-  have hk' : (k : ι) ∈ b.flip.support := by
-    rw [flip_support]
-    exact (b.mem_support_componentBase C).mp hk
-  exact root_mem_posRootCone_of_mem_posRoots P.flip b.flip
-    ((mem_posRoots _ _ _).mpr (b.flip.isPos_of_mem_support hk'))
+  have h := (b.componentBase C).flip.root_highestRoot_sub_mem_posRootCone ⟨j, hj⟩
+  rw [posRootCone_def, flip_root, flip_support] at h ⊢
+  simpa using (b.mem_closure_coroot_componentBase_iff _).mp h
 
 end ComponentBase
 

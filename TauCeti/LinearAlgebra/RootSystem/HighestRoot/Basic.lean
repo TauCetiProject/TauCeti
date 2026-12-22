@@ -64,7 +64,8 @@ root system is reduced and irreducible, and in particular show it does not depen
   root is nonnegative, the highest root takes the largest value of all roots.
 * `RootPairing.Base.mul_coroot'_le_mul_coroot'_highestRoot`: for weights `d` with `d_β β^∨ = ψ(β)`
   for a linear map `ψ`, `d_θ ⟨y, θ^∨⟩` is the largest of the `d_β ⟨y, β^∨⟩` at a weight `y` where
-  the simple coroots are nonnegative.
+  the simple coroots are nonnegative. The same bound for any two comparable roots is
+  `RootPairing.Base.mul_coroot'_le_mul_coroot'_of_sub_mem_posRootCone`.
 * `RootPairing.Base.coroot'_le_coroot'_highestRoot`: at such a weight, `θ^∨` dominates every simple
   coroot.
 
@@ -93,6 +94,27 @@ namespace RootPairing.Base
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] {P : RootPairing ι R M N} [CharZero R] (b : P.Base)
+
+omit [CharZero R] in
+/-- **The symmetrized bound for comparable roots**: if `ψ` sends each root `β` to `d_β β^∨` and the
+`dᵢ` of the simple roots are nonnegative, then at a weight `y` where every simple coroot is
+nonnegative, `d_β ⟨y, β^∨⟩ ≤ d_α ⟨y, α^∨⟩` for all roots `α`, `β` such that `α - β` is a natural
+combination of the simple roots. -/
+theorem mul_coroot'_le_mul_coroot'_of_sub_mem_posRootCone [PartialOrder R] [IsOrderedRing R]
+    {d : ι → R} {ψ : M →ₗ[R] N} (hψ : ∀ i, ψ (P.root i) = d i • P.coroot i)
+    (hd : ∀ i ∈ b.support, 0 ≤ d i) {y : M} (hy : ∀ i ∈ b.support, 0 ≤ P.coroot' i y) {i j : ι}
+    (h : P.root i - P.root j ∈ TauCeti.posRootCone P b) :
+    d j * P.coroot' j y ≤ d i * P.coroot' i y := by
+  -- `g = ⟨y, ψ ·⟩` takes the value `d_β ⟨y, β^∨⟩` at `β` and is nonnegative on the simple roots
+  let g : M →ₗ[R] R := (P.toLinearMap y).comp ψ
+  have hg : ∀ i, g (P.root i) = d i * P.coroot' i y := fun i ↦ by simp [g, hψ, coroot']
+  obtain ⟨f, hf⟩ := (TauCeti.mem_posRootCone P b).mp h
+  have hnn : 0 ≤ g (P.root i - P.root j) := by
+    rw [hf, map_sum]
+    refine Finset.sum_nonneg fun k hk ↦ ?_
+    rw [map_nsmul, hg]
+    exact nsmul_nonneg (mul_nonneg (hd k hk) (hy k hk)) _
+  rwa [map_sub, hg, hg, sub_nonneg] at hnn
 
 section HighestRoot
 
@@ -390,17 +412,9 @@ combination of the simple roots. -/
 theorem mul_coroot'_le_mul_coroot'_highestRoot [PartialOrder R] [IsOrderedRing R] {d : ι → R}
     {ψ : M →ₗ[R] N} (hψ : ∀ i, ψ (P.root i) = d i • P.coroot i)
     (hd : ∀ i ∈ b.support, 0 ≤ d i) {y : M} (hy : ∀ i ∈ b.support, 0 ≤ P.coroot' i y) (j : ι) :
-    d j * P.coroot' j y ≤ d b.highestRoot * P.coroot' b.highestRoot y := by
-  -- `g = ⟨y, ψ ·⟩` takes the value `d_β ⟨y, β^∨⟩` at `β` and is nonnegative on the simple roots
-  let g : M →ₗ[R] R := (P.toLinearMap y).comp ψ
-  have hg : ∀ i, g (P.root i) = d i * P.coroot' i y := fun i ↦ by simp [g, hψ, coroot']
-  obtain ⟨f, hf⟩ := (TauCeti.mem_posRootCone P b).mp (b.root_highestRoot_sub_mem_posRootCone j)
-  have hnn : 0 ≤ g (P.root b.highestRoot - P.root j) := by
-    rw [hf, map_sum]
-    refine Finset.sum_nonneg fun i hi ↦ ?_
-    rw [map_nsmul, hg]
-    exact nsmul_nonneg (mul_nonneg (hd i hi) (hy i hi)) _
-  rwa [map_sub, hg, hg, sub_nonneg] at hnn
+    d j * P.coroot' j y ≤ d b.highestRoot * P.coroot' b.highestRoot y :=
+  b.mul_coroot'_le_mul_coroot'_of_sub_mem_posRootCone hψ hd hy
+    (b.root_highestRoot_sub_mem_posRootCone j)
 
 variable {b} in
 /-- **The coroot of the highest root dominates the simple coroots** at a weight where every simple
