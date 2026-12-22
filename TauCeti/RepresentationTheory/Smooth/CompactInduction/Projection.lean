@@ -55,17 +55,15 @@ variable {A G V V' W W' : Type*} [CommRing A] [Group G] [TopologicalSpace G]
   (σ : Representation A H V) [IsSmooth σ] (π : Representation A G W) [IsSmooth π]
 
 /-- The linear equivalence underlying `compactInductionTprodEquiv`. -/
-private noncomputable def compactInductionTprodLEquiv (hH : IsOpen (H : Set G))
-    [IsSmooth (π.comp H.subtype)] :
+private noncomputable def compactInductionTprodLEquiv (hH : IsOpen (H : Set G)) :
     σ.compactInduction.toSubmodule ⊗[A] W ≃ₗ[A]
       (σ.tprod (π.comp H.subtype)).compactInduction.toSubmodule :=
   (TensorProduct.congr (compactInductionEquivInd (σ := σ) hH).toLinearEquiv (.refl A W)) ≪≫ₗ
     (indProjectionLEquiv H.subtype σ π).symm ≪≫ₗ
     (compactInductionEquivInd (σ := σ.tprod (π.comp H.subtype)) hH).symm.toLinearEquiv
 
-omit [IsSmooth π] in
 private theorem compactInductionTprodLEquiv_tmul (hH : IsOpen (H : Set G))
-    [IsSmooth (π.comp H.subtype)] (f : σ.compactInduction.toSubmodule) (v : W) :
+    (f : σ.compactInduction.toSubmodule) (v : W) :
     compactInductionTprodLEquiv σ π hH (f ⊗ₜ v) = indToCompactInduction hH
       (indProjectionInv H.subtype σ π (compactInductionToInd hH f ⊗ₜ v)) :=
   have h : TensorProduct.congr (compactInductionEquivInd (σ := σ) hH).toLinearEquiv (.refl A W)
@@ -74,9 +72,8 @@ private theorem compactInductionTprodLEquiv_tmul (hH : IsOpen (H : Set G))
   (congrFun (coe_compactInductionEquivInd_symm (σ := σ.tprod (π.comp H.subtype)) hH) _).trans <|
     congrArg _ <| (indProjectionLEquiv_symm_apply H.subtype σ π _).trans (congrArg _ h)
 
-omit [IsSmooth π] in
 private theorem compactInductionTprodLEquiv_tmul_val_val (hH : IsOpen (H : Set G))
-    [IsSmooth (π.comp H.subtype)] (f : σ.compactInduction.toSubmodule) (v : W) (g : G) :
+    (f : σ.compactInduction.toSubmodule) (v : W) (g : G) :
     (compactInductionTprodLEquiv σ π hH (f ⊗ₜ v)).val.val g = f.val.val g ⊗ₜ[A] π g v := by
   classical
   rw [compactInductionTprodLEquiv_tmul]
@@ -98,9 +95,7 @@ private theorem compactInductionTprodLEquiv_tmul_val_val (hH : IsOpen (H : Set G
     ).trans (indToCompactInduction_mk hH x (w ⊗ₜ[A] π x v))
   refine (congrArg ev' h₂).trans
     (Eq.trans ?_ (congrArg (fun u ↦ ev u ⊗ₜ[A] π g v) h₁).symm)
-  change ((σ.tprod (π.comp H.subtype)).compactInduction.toRepresentation x⁻¹
-      (compactInductionUnit hH (w ⊗ₜ[A] π x v))).val.val g =
-    (σ.compactInduction.toRepresentation x⁻¹ (compactInductionUnit hH w)).val.val g ⊗ₜ[A] π g v
+  simp only [ev, ev', LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply]
   rw [compactInduction_apply_apply, compactInduction_apply_apply,
     compactInductionUnit_apply_val_val, compactInductionUnit_apply_val_val]
   split_ifs with hx
@@ -113,7 +108,6 @@ representations `σ` of `H` and `π` of `G`, the representations `(c-Ind_H^G σ)
 noncomputable def compactInductionTprodEquiv (hH : IsOpen (H : Set G)) :
     (σ.compactInduction.toRepresentation.tprod π).Equiv
       (σ.tprod (π.comp H.subtype)).compactInduction.toRepresentation :=
-  have : IsSmooth (π.comp H.subtype) := .comp continuous_subtypeVal
   Representation.Equiv.mk (compactInductionTprodLEquiv σ π hH) fun x ↦
     TensorProduct.ext' fun f v ↦ Subtype.ext <| Subtype.ext <| funext fun g ↦ by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tprod_apply,
@@ -125,13 +119,12 @@ noncomputable def compactInductionTprodEquiv (hH : IsOpen (H : Set G)) :
 theorem compactInductionTprodEquiv_tmul_val_val (hH : IsOpen (H : Set G))
     (f : σ.compactInduction.toSubmodule) (v : W) (g : G) :
     (compactInductionTprodEquiv σ π hH (f ⊗ₜ v)).val.val g = f.val.val g ⊗ₜ[A] π g v :=
-  have : IsSmooth (π.comp H.subtype) := .comp continuous_subtypeVal
   compactInductionTprodLEquiv_tmul_val_val σ π hH f v g
 
 /-- The projection formula sends the tensor product of the identity-coset vector of `w` with `v` to
 the identity-coset vector of `w ⊗ v`. -/
 theorem compactInductionTprodEquiv_compactInductionUnit_tmul (hH : IsOpen (H : Set G))
-    [IsSmooth (π.comp H.subtype)] (w : V) (v : W) :
+    (w : V) (v : W) :
     compactInductionTprodEquiv σ π hH (compactInductionUnit hH w ⊗ₜ v) =
       compactInductionUnit hH (w ⊗ₜ[A] v) := by
   classical
@@ -146,14 +139,14 @@ theorem compactInductionTprodEquiv_compactInductionUnit_tmul (hH : IsOpen (H : S
 product of the identity-coset vector of `w` with `v`. -/
 @[simp]
 theorem compactInductionTprodEquiv_symm_compactInductionUnit (hH : IsOpen (H : Set G))
-    [IsSmooth (π.comp H.subtype)] (w : V) (v : W) :
+    (w : V) (v : W) :
     (compactInductionTprodEquiv σ π hH).symm (compactInductionUnit hH (w ⊗ₜ[A] v)) =
       compactInductionUnit hH w ⊗ₜ v := by
   rw [← compactInductionTprodEquiv_compactInductionUnit_tmul, Equiv.symm_apply_apply]
 
 /-- The projection formula corresponds to the projection formula for algebraic induction. -/
 theorem compactInductionToInd_compactInductionTprodEquiv (hH : IsOpen (H : Set G))
-    [IsSmooth (π.comp H.subtype)] (z : σ.compactInduction.toSubmodule ⊗[A] W) :
+    (z : σ.compactInduction.toSubmodule ⊗[A] W) :
     indProjectionEquiv H.subtype σ π
         (compactInductionToInd hH (compactInductionTprodEquiv σ π hH z)) =
       TensorProduct.map (compactInductionToInd hH).toLinearMap .id z := by
@@ -165,26 +158,24 @@ theorem compactInductionToInd_compactInductionTprodEquiv (hH : IsOpen (H : Set G
       (congrArg (compactInductionToInd hH) (compactInductionTprodLEquiv_tmul σ π hH f v)).trans
         (compactInductionToInd_indToCompactInduction hH _)
     rw [h, indProjectionEquiv_apply, ← indProjectionLEquiv_symm_apply, ← indProjectionLEquiv_apply,
-      LinearEquiv.apply_symm_apply]
-    rfl
+      LinearEquiv.apply_symm_apply, TensorProduct.map_tmul, IntertwiningMap.toLinearMap_apply,
+      LinearMap.id_apply]
 
 variable {σ π} {σ' : Representation A H V'} [IsSmooth σ'] {π' : Representation A G W'}
   [IsSmooth π']
 
-/-- The projection formula is natural in `σ` and `π`. The map `ψ'` is `ψ`, seen as an intertwining
-map of the restrictions to `H`. -/
+/-- The projection formula is natural in `σ` and `π`. -/
 theorem compactInductionTprodEquiv_natural (hH : IsOpen (H : Set G)) (φ : σ.IntertwiningMap σ')
-    (ψ : π.IntertwiningMap π') (ψ' : IntertwiningMap (π.comp H.subtype) (π'.comp H.subtype))
-    (hψ : ∀ v, ψ' v = ψ v) (z : σ.compactInduction.toSubmodule ⊗[A] W) :
+    (ψ : π.IntertwiningMap π') (z : σ.compactInduction.toSubmodule ⊗[A] W) :
     compactInductionTprodEquiv σ' π' hH ((compactInductionMap φ).tensor ψ z) =
-      compactInductionMap (φ.tensor ψ') (compactInductionTprodEquiv σ π hH z) := by
+      compactInductionMap (φ.tensor (ψ.res H.subtype)) (compactInductionTprodEquiv σ π hH z) := by
   induction z with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul f v =>
     refine Subtype.ext (Subtype.ext (funext fun g ↦ ?_))
     rw [IntertwiningMap.tensor_apply, compactInductionTprodEquiv_tmul_val_val,
       compactInductionMap_apply_apply, compactInductionMap_apply_apply,
-      compactInductionTprodEquiv_tmul_val_val, IntertwiningMap.tensor_apply, hψ,
-      IntertwiningMap.isIntertwining]
+      compactInductionTprodEquiv_tmul_val_val, IntertwiningMap.tensor_apply,
+      IntertwiningMap.coe_res, IntertwiningMap.isIntertwining]
 
 end Representation

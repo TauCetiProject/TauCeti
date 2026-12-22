@@ -5,19 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import TauCeti.GroupTheory.Coset.SubgroupOf
 
 /-!
-# The coset space of a subgroup inside the coset space of the group
+# The topology of the coset space of a subgroup inside the coset space of the group
 
-For subgroups `H` and `K` of a group `G`, the inclusion of `H` induces an injective map
-`H ⧸ K.subgroupOf H → G ⧸ K`, sending the coset of `h` to the coset of `h`. For a topological group
-the map is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G`.
-
-## Main definitions
-
-* `Subgroup.quotientSubgroupOfToQuotient`: the map `H ⧸ K.subgroupOf H → G ⧸ K`.
+For subgroups `H` and `K` of a topological group `G`, the injective map
+`Subgroup.quotientSubgroupOfToQuotient : H ⧸ K.subgroupOf H → G ⧸ K` induced by the inclusion of `H`
+is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G`.
 
 ## Main results
 
@@ -31,29 +27,7 @@ open Topology
 
 namespace Subgroup
 
-variable {G : Type*} [Group G]
-
-/-- The map `H ⧸ K.subgroupOf H → G ⧸ K` induced by the inclusion of a subgroup `H` of `G`. -/
-def quotientSubgroupOfToQuotient (K H : Subgroup G) (q : H ⧸ K.subgroupOf H) : G ⧸ K :=
-  Quotient.map' (fun h : H ↦ (h : G)) (fun a b h ↦ by
-    rw [QuotientGroup.leftRel_apply] at h ⊢
-    simpa [mem_subgroupOf] using h) q
-
-/-- The induced map sends the coset of `h` to the coset of `h`. -/
-@[simp]
-theorem quotientSubgroupOfToQuotient_mk (K H : Subgroup G) (h : H) :
-    quotientSubgroupOfToQuotient K H (h : H ⧸ K.subgroupOf H) = ((h : G) : G ⧸ K) :=
-  (rfl)
-
-/-- The map `H ⧸ K.subgroupOf H → G ⧸ K` is injective. -/
-theorem quotientSubgroupOfToQuotient_injective (K H : Subgroup G) :
-    Function.Injective (quotientSubgroupOfToQuotient K H) := by
-  intro a b
-  induction a using QuotientGroup.induction_on with | _ a
-  induction b using QuotientGroup.induction_on with | _ b
-  simp [QuotientGroup.eq, mem_subgroupOf]
-
-variable [TopologicalSpace G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- The map `H ⧸ K.subgroupOf H → G ⧸ K` is continuous. -/
 @[continuity, fun_prop]
