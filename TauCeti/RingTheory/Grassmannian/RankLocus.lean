@@ -10,10 +10,9 @@ public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import TauCeti.RingTheory.Grassmannian.Basic
 
 import TauCeti.RingTheory.FittingIdeal.Content
+import TauCeti.RingTheory.FittingIdeal.Projective.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.RingTheory.LocalProperties.Basic
 import TauCeti.RingTheory.FittingIdeal.Span
-import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # Rank conditions on the Grassmannian
@@ -206,18 +205,10 @@ theorem rankLocus_map (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (F : Submodu
 theorem rankLocus_eq_bot_of_le (N : G(k, A ⊗[R] M; A)) (F : Submodule R M) {s : ℕ}
     (hs : k ≤ s) :
     N.rankLocus F s = ⊥ := by
-  refine ideal_eq_bot_of_localization' _ fun J hJ ↦ ?_
-  have := hJ.isPrime
-  let B := Localization.AtPrime J
-  set N' := map (IsScalarTower.toAlgHom R A B) N
-  have hmap : Ideal.map (algebraMap A B) (N.rankLocus F s) = N'.rankLocus F s :=
-    (rankLocus_map (IsScalarTower.toAlgHom R A B) N F s).symm
-  rw [hmap, rankLocus_def]
-  have := N'.finite_quotient; have := N'.projective_quotient
-  have : Module.Free B ((B ⊗[R] M) ⧸ N'.toSubmodule) := Module.free_of_flat_of_isLocalRing
-  let b := Module.finBasis B ((B ⊗[R] M) ⧸ N'.toSubmodule)
-  exact Submodule.minorsIdeal_eq_bot_of_le_span_range (by rw [b.span_eq]; exact le_top) <| by
-    rw [Nat.card_fin, TauCeti.Module.finrank_eq_of_rankAtStalk_eq (funext N'.rankAtStalk_eq)]; omega
+  have := N.finite_quotient; have := N.projective_quotient
+  exact eq_bot_iff.2 ((Submodule.minorsIdeal_mono le_top _).trans
+    ((Submodule.minorsIdeal_top_eq_bot_iff_forall_rankAtStalk_lt).2 fun p ↦ by
+      rw [N.rankAtStalk_eq]; omega).le)
 
 section Field
 

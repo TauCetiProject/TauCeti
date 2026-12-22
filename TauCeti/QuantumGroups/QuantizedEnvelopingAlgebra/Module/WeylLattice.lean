@@ -360,8 +360,8 @@ instance [FaithfulSMul ℤ[T;T⁻¹] K] :
 theorem span_weylLattice_eq_top
     (hv : ∀ i, v ^ D.symmetrizer i - (v ^ D.symmetrizer i)⁻¹ ≠ 0) :
     Submodule.span K (weylLattice D K lam : Set (IrreducibleIntegrable D v lam)) = ⊤ := by
-  refine eq_top_iff.mpr ((span_list_prod_f_smul_highestVector_eq_top
-    (laurentParameter_ne_zero K)).symm.le.trans (Submodule.span_mono ?_))
+  refine eq_top_iff.mpr (span_list_prod_f_smul_highestVector_eq_top.symm.le.trans
+    (Submodule.span_mono ?_))
   rintro _ ⟨l, rfl⟩
   refine mem_weylLattice_iff.mpr ⟨_, ?_, rfl⟩
   exact Subalgebra.list_prod_mem _ fun x hx => by
