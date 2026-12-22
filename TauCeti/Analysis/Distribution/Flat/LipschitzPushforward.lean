@@ -11,7 +11,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Distribution.Flat.Pushforward
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
 
 /-!
 # Pushforward of normal currents along Lipschitz maps
@@ -47,8 +46,8 @@ support, such sequences exist with derivatives bounded by `L` on the support
 * `Distribution.mass_lipschitzPushforward_le`: `M(f_# T) ≤ L ^ k M(T)`;
 * `Distribution.mass_lipschitzPushforward_le_lintegral`: `M(f_# T) ≤ ∫ ρ ^ k d‖T‖`, where `‖T‖` is
   the mass measure and `ρ(x)` bounds the Lipschitz constants of `f` near `x`;
-* `Distribution.mass_lipschitzPushforward_le_lintegral_fderiv`: `M(f_# T) ≤ ∫ ‖Df‖ ^ k d‖T‖` for
-  `f` of class `C¹` at the points of the support;
+* `Distribution.mass_lipschitzPushforward_le_lintegral_of_hasStrictFDerivAt`:
+  `M(f_# T) ≤ ∫ ‖Df‖ ^ k d‖T‖` for `f` strictly differentiable at the points of the support;
 * `Distribution.lipschitzPushforward_comp_extDerivCLM`: `∂ (f_# T) = f_# (∂ T)`;
 * `Distribution.dsupport_lipschitzPushforward_subset`: `spt (f_# T) ⊆ f (spt T)`;
 * `Distribution.isNormal_lipschitzPushforward`: `f_# T` is normal;
@@ -656,13 +655,15 @@ theorem mass_lipschitzPushforward_le_lintegral [MeasurableSpace E] [BorelSpace E
         gcongr
         exact eNorm_le_coe.2 hj
 
-/-- **The mass of a `C¹` pushforward as an integral**: if `f` is of class `C¹` at every point of the
-support of `T`, then `M(f_# T) ≤ ∫ ‖Df‖ ^ k d‖T‖`. -/
-theorem mass_lipschitzPushforward_le_lintegral_fderiv [MeasurableSpace E] [BorelSpace E]
-    (hf : ∀ x ∈ dsupport T, ContDiffAt ℝ 1 f x) :
+/-- **The mass of a pushforward along a strictly differentiable map as an integral**: if `f` has
+strict derivative `f' x` at every point `x` of the support of `T`, then
+`M(f_# T) ≤ ∫ ‖f' x‖ ^ k d‖T‖(x)`. A map of class `C¹` at the points of the support satisfies the
+hypothesis with `f' = fderiv ℝ f`, by `ContDiffAt.hasStrictFDerivAt_fderiv`. -/
+theorem mass_lipschitzPushforward_le_lintegral_of_hasStrictFDerivAt [MeasurableSpace E]
+    [BorelSpace E] {f' : E → E →L[ℝ] E'} (hf : ∀ x ∈ dsupport T, HasStrictFDerivAt f (f' x) x) :
     mass (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ≤
-      ∫⁻ x, ‖fderiv ℝ f x‖ₑ ^ k ∂massMeasure T :=
-  mass_lipschitzPushforward_le_lintegral (ρ := fun x ↦ ‖fderiv ℝ f x‖₊)
+      ∫⁻ x, ‖f' x‖ₑ ^ k ∂massMeasure T :=
+  mass_lipschitzPushforward_le_lintegral (ρ := fun x ↦ ‖f' x‖₊)
     fun x hx K hK ↦ (hf x hx).exists_lipschitzOnWith_of_nnNorm_lt K hK
 
 /-- **The mass of a Lipschitz pushforward**: if `f` is `L`-Lipschitz on a neighbourhood of the
