@@ -54,8 +54,10 @@ bundle along such a morphism is
   product on products of global sections; for lifts to the structure sheaf, a lift from `M ⊗ N`
   to the structure sheaf which is the product of functions.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_smul`,
+  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_base_smul_of_comp_eq`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_base_smul`: a lift of `f` is semilinear over
-  `f.appTop`, and linear over `R` when `f` is a morphism over `Spec R`.
+  `f.appTop`, semilinear over `φ : R → K` when `f` is a morphism over `Spec φ`, and linear over
+  `R` when `f` is a morphism over `Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.injective`: a lift along a quasi-compact
   scheme-theoretically dominant morphism, from an invertible sheaf, is injective.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.apply_eq_appLE_smul`: if `f` maps into an open `U`
@@ -363,6 +365,28 @@ theorem exists_apply_eq_base_smul_of_comp_eq
 
 end Proportional
 
+section Semilinear
+
+open Scheme.Modules
+
+variable {R K : Type u} [CommRing R] [CommRing K] [X.Over (Spec (.of R))]
+  [X'.Over (Spec (.of K))]
+
+/-- A lift of a morphism `f : X' ⟶ X` over a ring homomorphism `φ : R → K` is semilinear over
+`φ`. -/
+theorem map_base_smul_of_comp_eq {φ : R →+* K} (hΦ : f.IsSectionLift M M' Φ)
+    (hf : f ≫ X ↘ Spec (.of R) = X' ↘ Spec (.of K) ≫ Spec.map (CommRingCat.ofHom φ))
+    (r : R) (s : Γ(M, ⊤)) : Φ (r • s) = φ r • Φ s := by
+  -- `f` carries the function given by `r : R` to the function given by `φ r`
+  have hr : f.appTop (baseRingToGlobalSections R X r) = baseRingToGlobalSections K X' (φ r) := by
+    rw [baseRingToGlobalSections_apply, baseRingToGlobalSections_apply,
+      ← CommRingCat.comp_apply, ← comp_appTop, hf, comp_appTop, CommRingCat.comp_apply,
+      ← CommRingCat.comp_apply (ΓSpecIso _).inv, ← Scheme.ΓSpecIso_inv_naturality,
+      CommRingCat.comp_apply, CommRingCat.ofHom_apply]
+  rw [base_smul_globalSections, hΦ.map_smul, hr, base_smul_globalSections]
+
+end Semilinear
+
 section Base
 
 open Scheme.Modules
@@ -372,11 +396,9 @@ variable {R : Type u} [CommRing R] [X.Over (Spec (.of R))] [X'.Over (Spec (.of R
 
 /-- A lift of a morphism over `Spec R` is linear over `R`. -/
 theorem map_base_smul (hΦ : f.IsSectionLift M M' Φ) (r : R) (s : Γ(M, ⊤)) :
-    Φ (r • s) = r • Φ s := by
-  have hr : f.appTop (baseRingToGlobalSections R X r) = baseRingToGlobalSections R X' r := by
-    rw [baseRingToGlobalSections_apply, baseRingToGlobalSections_apply,
-      ← CommRingCat.comp_apply, ← comp_appTop, HomIsOver.comp_over]
-  rw [base_smul_globalSections, hΦ.map_smul, hr, base_smul_globalSections]
+    Φ (r • s) = r • Φ s :=
+  hΦ.map_base_smul_of_comp_eq (φ := RingHom.id R)
+    (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, HomIsOver.comp_over]) r s
 
 variable (R) in
 /-- A lift of a morphism over `Spec R`, as an `R`-linear map of global sections. -/
