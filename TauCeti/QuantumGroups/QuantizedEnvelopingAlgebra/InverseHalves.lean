@@ -33,6 +33,9 @@ for the quantum Casimir and the quasi-`R`-matrix.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.e_mul_negativeHalfInv`,
   `TauCeti.QuantizedEnvelopingAlgebra.positiveHalfInv_mul_f`: the commutators with `Eᵢ` and `Fᵢ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.chevalleyInvolution_negativeHalfInv`,
+  `TauCeti.QuantizedEnvelopingAlgebra.chevalleyInvolution_positiveHalfInv`: the Chevalley involution
+  exchanges the two maps.
 
 ## References
 
@@ -91,6 +94,18 @@ theorem negativeHalfInv_generator (i : ι) :
     negativeHalfInv D hq (halfGenerator _ (cartanBraiding_symm D q⁻¹) i) = f D q i := by
   simp [negativeHalfInv_apply]
 
+/-- The Chevalley involution exchanges `x⁻` and `x⁺`. -/
+@[simp]
+theorem chevalleyInvolution_negativeHalfInv (x : H') :
+    chevalleyInvolution D q (negativeHalfInv D hq x) = positiveHalfInv D hq x := by
+  rw [negativeHalfInv_apply, positiveHalfInv_apply, chevalleyInvolution_negativeHalf]
+
+/-- The Chevalley involution exchanges `x⁺` and `x⁻`. -/
+@[simp]
+theorem chevalleyInvolution_positiveHalfInv (x : H') :
+    chevalleyInvolution D q (positiveHalfInv D hq x) = negativeHalfInv D hq x := by
+  rw [negativeHalfInv_apply, positiveHalfInv_apply, chevalleyInvolution_positiveHalf]
+
 /-- `x⁺` has degree `ν` if `x` has multidegree `ν`. -/
 theorem positiveHalfInv_mem_gradedPiece {ν : ι →₀ ℕ} {x : H'}
     (hx : x ∈ halfGradedPiece _ (cartanBraiding_symm D q⁻¹) ν) :
@@ -136,11 +151,10 @@ theorem positiveHalfInv_mul_f (i : ι) (x : H') :
           positiveHalfInv D hq (halfRemoveRight _ (cartanBraiding_symm D q⁻¹) i x) *
             simpleKInv D q i) := by
   have h := congrArg (chevalleyInvolution D q) (e_mul_negativeHalfInv hq i x)
-  simp only [negativeHalfInv_apply, simpleK_def, simpleKInv_def, map_add, map_sub, map_mul,
-    map_smul, chevalleyInvolution_e, chevalleyInvolution_k, chevalleyInvolution_negativeHalf,
+  simp only [simpleK_def, simpleKInv_def, map_add, map_sub, map_mul, map_smul,
+    chevalleyInvolution_e, chevalleyInvolution_k, chevalleyInvolution_negativeHalfInv,
     neg_neg] at h
-  simp only [positiveHalfInv_apply, simpleK_def, simpleKInv_def]
-  rw [h, add_assoc, ← smul_add]
+  rw [simpleK_def, simpleKInv_def, h, add_assoc, ← smul_add]
   simp
 
 end TauCeti.QuantizedEnvelopingAlgebra
