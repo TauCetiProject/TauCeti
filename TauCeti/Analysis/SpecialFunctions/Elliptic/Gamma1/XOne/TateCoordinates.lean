@@ -174,6 +174,16 @@ theorem evalFiniteOn_tateCoordinateHom (hN : 4 ≤ N) (z : ℍ) (r : UniversalTa
     (Set.mem_range_self (Quotient.mk _ z))).toRingHom.comp (tateCoordinateHom hN)) ?_)
   rw [← map_map, tateCoordinateHom, UniversalTate.map_lift, map_evalFiniteOn_tateNormalForm]
 
+/-- The value of the meromorphic function `r(a, b)` at the image of `z ∈ ℍ`, as a point of the
+Riemann sphere, is `r` at the coefficients of the Tate normal form of `(E_z, 1 / N)`. -/
+@[simp]
+theorem tateCoordinateHom_apply_ofQuotient_mk (hN : 4 ≤ N) (r : UniversalTate.Ring) (z : ℍ) :
+    (tateCoordinateHom hN r).val (ofQuotient (Quotient.mk _ z)) =
+      (UniversalTate.lift (PointedWeierstrassCurve.isUnit_Δ_of_mem_tateNormalFormExactOrder
+        (tateNormalFormCoeffs_pointedWeierstrassCurve_mem_tateNormalFormExactOrder hN z)) r :
+          ℂ) := by
+  rw [← evalFiniteOn_tateCoordinateHom, coe_evalFiniteOn]
+
 /-- The finite part of `r(a, b)` at the image of `z ∈ ℍ`, for `r ∈ ℤ[A, B][Δ⁻¹]`, is `r` at the
 coefficients of the Tate normal form of `(E_z, 1 / N)`. -/
 @[simp]

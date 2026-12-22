@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.XOne.FunctionField.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.Affine.Product
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
@@ -108,15 +109,6 @@ private theorem exists_evalFiniteOn_eq_sectionValue (hN : 4 ≤ N)
     obtain ⟨f, hf⟩ := hx
     obtain ⟨g, hg⟩ := hy
     exact ⟨f * g, fun z ↦ by simp only [map_mul, hf, hg, Scheme.Hom.sectionValue_mul]⟩
-
-/-- Two functions on `X₁(N)` without poles on the image of `ℍ` are equal when their values at the
-images of all `z ∈ ℍ` are. -/
-private theorem ext_of_evalFiniteOn
-    {f g : holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R)))}
-    (h : ∀ z, evalFiniteOn (Set.mem_range_self (Quotient.mk _ z)) f =
-      evalFiniteOn (Set.mem_range_self (Quotient.mk _ z)) g) : f = g := by
-  refine Subtype.ext (meromorphicFunction_ext fun z ↦ ?_)
-  rw [← coe_evalFiniteOn (Set.mem_range_self _), h, coe_evalFiniteOn]
 
 /-- **Regular functions on `Y₁(N)_ℂ` are meromorphic functions on `X₁(N)`.** For `N ≥ 4`, the
 homomorphism sending a regular function `t` to the meromorphic function without poles on the image
@@ -289,12 +281,10 @@ theorem complexYOneFunctionFieldEquiv_germToFunctionField_apply (hN : 4 ≤ N)
   have hη {V : (complexYOne N).Opens} [Nonempty V] (s : Γ(complexYOne N, V)) :
       ((complexYOne N).fromSpecStalk (genericPoint _)).sectionValue s =
         (complexYOne N).germToFunctionField V s :=
-    Scheme.Hom.sectionValue_fromSpecStalk (((genericPoint_spec _).mem_open_set_iff V.isOpen).2
-      (by simpa using! Set.nonempty_coe_sort.1 ‹Nonempty V›)) s
-  have hgerm := hab ((complexYOne N).fromSpecStalk (genericPoint _))
-    (Scheme.preimage_eq_top_of_closedPoint_mem _ ((complexYOne N).fromSpecStalk_closedPoint.symm ▸
-      ((genericPoint_spec (complexYOne N)).mem_open_set_iff
-        ((complexYOne N).basicOpen a).isOpen).2 ⟨_, trivial, ha⟩))
+    Scheme.Hom.sectionValue_fromSpecStalk (AlgebraicGeometry.Scheme.genericPoint_mem V) s
+  have : Nonempty ((complexYOne N).basicOpen a) := ⟨⟨_, ha⟩⟩
+  have hgerm := hab _ (Scheme.fromSpecFunctionField_preimage _ ((complexYOne N).basicOpen a))
+  rw [Scheme.fromSpecFunctionField_def] at hgerm
   rw [hη, hη, hη] at hgerm
   replace hgerm := congrArg (complexYOneFunctionFieldEquiv hN) hgerm
   rw [map_mul, map_pow, complexYOneFunctionFieldEquiv_germToFunctionField,

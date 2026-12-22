@@ -280,13 +280,15 @@ theorem sectionValue_eq_descResidueField_evaluation {K : Type u} [Field K] (x : 
       (X.residue_descResidueField (stalkClosedPointTo x)).symm)
 
 /-- On a reduced scheme, two regular functions on an open subset with the same values at a family
-of points with values in a field `K` are equal, if the images of these points are dense. -/
-theorem ext_of_sectionValue_of_denseRange [AlgebraicGeometry.IsReduced X] {K : Type u} [Field K]
-    {ι : Type*} {x : ι → (Spec (.of K) ⟶ X)} (hx : DenseRange fun i ↦ x i default) {s t : Γ(X, U)}
+of points with values in fields `K i` are equal, if the images of these points are dense. The
+fields may vary with the point, as for the closed points of `Spec ℤ`. -/
+theorem ext_of_sectionValue_of_denseRange [AlgebraicGeometry.IsReduced X] {ι : Type*}
+    {K : ι → Type u} [∀ i, Field (K i)] {x : ∀ i, Spec (.of (K i)) ⟶ X}
+    (hx : DenseRange fun i ↦ x i default) {s t : Γ(X, U)}
     (hst : ∀ i, (x i).sectionValue s = (x i).sectionValue t) : s = t := by
-  have hx' : DenseRange fun i ↦ x i (closedPoint K) :=
+  have hx' : DenseRange fun i ↦ x i (closedPoint (K i)) :=
     (funext fun i ↦ congrArg (x i) (Subsingleton.elim _ _) :
-      (fun i ↦ x i default) = fun i ↦ x i (closedPoint K)) ▸ hx
+      (fun i ↦ x i default) = fun i ↦ x i (closedPoint (K i))) ▸ hx
   refine sub_eq_zero.1 (X.eq_zero_of_evaluation_eq_zero_on_dense (s - t) hx' ?_)
   rintro _ ⟨i, rfl⟩ hU
   refine (map_eq_zero_iff _ (X.descResidueField (stalkClosedPointTo (x i))).hom.injective).1 ?_

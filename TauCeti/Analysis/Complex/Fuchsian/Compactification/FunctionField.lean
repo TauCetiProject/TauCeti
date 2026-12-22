@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
-public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField
+public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Holomorphic
 
 /-!
 # Meromorphic functions on a compactified Fuchsian quotient, read on the upper half-plane
@@ -25,6 +25,8 @@ at `q = 0`.
 
 * `Subgroup.CompactifiedQuotient.meromorphicFunction_ext`: meromorphic functions on the
   compactified quotient are determined by their values on the coarse quotient.
+* `Subgroup.CompactifiedQuotient.ext_of_evalFiniteOn`: the same for functions without poles on the
+  coarse quotient, in terms of their complex values there.
 * `Subgroup.CompactifiedQuotient.periodic_finitePart`: the pullback read in the scaling of `D` has
   the width of `D` as a period.
 * `Subgroup.CompactifiedQuotient.meromorphicAt_cuspFunction_finitePart`: its cusp function is
@@ -50,6 +52,16 @@ theorem meromorphicFunction_ext {F G : MeromorphicFunction Γ.CompactifiedQuotie
     rintro _ ⟨p, rfl⟩
     induction p using Quotient.inductionOn with
     | h z => exact h z
+
+/-- Two meromorphic functions on the compactified quotient without poles on the coarse quotient are
+equal when their complex values at the orbit of every point of the upper half-plane are. -/
+theorem ext_of_evalFiniteOn
+    {f g : MeromorphicFunction.holomorphicSubalgebra (Set.range (ofQuotient (Γ := Γ)))}
+    (h : ∀ z : ℍ, MeromorphicFunction.evalFiniteOn (Set.mem_range_self (Quotient.mk _ z)) f =
+      MeromorphicFunction.evalFiniteOn (Set.mem_range_self (Quotient.mk _ z)) g) : f = g := by
+  refine Subtype.ext (meromorphicFunction_ext fun z ↦ ?_)
+  rw [← MeromorphicFunction.coe_evalFiniteOn (Set.mem_range_self _), h,
+    MeromorphicFunction.coe_evalFiniteOn]
 
 variable (D : Γ.CuspDatum)
 

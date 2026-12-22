@@ -97,11 +97,8 @@ in `A` without poles on `s` takes pairwise distinct values at the points of `s`.
 theorem exists_mem_forall_ne_infty_and_injOn (A : IntermediateField ℂ (MeromorphicFunction X))
     (hs : s.Finite) (hsep : s.Pairwise fun x y ↦ ∃ g ∈ A, g x ≠ g y) :
     ∃ f ∈ A, (∀ x ∈ s, f x ≠ ∞) ∧ s.InjOn f := by
-  let ι := {q : X × X // q.1 ∈ s ∧ q.2 ∈ s ∧ q.1 ≠ q.2}
-  have := (hs.prod hs).to_subtype
-  have : Finite ι := Finite.of_injective (fun q : ι ↦ (⟨q.val, q.property.1,
-      q.property.2.1⟩ : ↥(s ×ˢ s)))
-    fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h :)
+  let ι := ↥s.offDiag
+  have : Finite ι := hs.offDiag.to_subtype
   -- The linear form `f ↦ f(x) - f(y)` attached to a pair `x ≠ y` of points of `s`, on the
   -- functions in `A` without poles on `s`.
   let V := holomorphicSubalgebra s ⊓ A.toSubalgebra
