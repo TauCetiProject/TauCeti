@@ -108,6 +108,17 @@ theorem ofContinuousFamily_apply
     (ofContinuousFamily F hF hFs h0).toContinuousMap (t, y) = F t y :=
   (rfl)
 
+/-- Each time slice of `ofContinuousFamily F` is `F t`. -/
+@[simp]
+theorem homeomorph_ofContinuousFamily
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) (t : I) :
+    (ofContinuousFamily F hF hFs h0).homeomorph t = F t := by
+  ext y
+  rw [homeomorph_apply, ofContinuousFamily_apply]
+
 variable {E : Type*} [NormedAddCommGroup E]
 
 /-- Convert sphere-fixing for an ambient isotopy to sphere-fixing for its bundled time slices. -/
@@ -152,9 +163,8 @@ theorem homeomorph_extendClosedBall
       Φ.toContinuousMap (t, x) = x) (t : I) :
     (Φ.extendClosedBall hΦ).homeomorph t =
       (Φ.homeomorph t).extendClosedBall
-        (Φ.homeomorph_apply_eq_self_of_norm_eq_one hΦ t) := by
-  ext x
-  simp only [homeomorph_apply, extendClosedBall, ofContinuousFamily_apply]
+        (Φ.homeomorph_apply_eq_self_of_norm_eq_one hΦ t) :=
+  homeomorph_ofContinuousFamily _ _ _ _ t
 
 /-- Extending the inverse ambient isotopy gives the inverse ambient extension. -/
 @[simp]
