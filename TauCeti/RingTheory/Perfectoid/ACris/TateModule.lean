@@ -15,8 +15,7 @@ import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 # The rational Tate logarithm in crystalline plus periods
 
 The integral and rational logarithms commute with maps of untilts. In particular,
-isomorphisms preserve the nonzero elements of the rational image, so they preserve
-the generators of the denominator monoid for crystalline localization.
+isomorphisms preserve the nonzero elements of the image of the rational Tate logarithm.
 
 Over a domain, the image of the rationalization of `tateLogarithm` is the span of the
 logarithm of any primitive root system `ε`. This span is one-dimensional if `xi p ε`
@@ -86,8 +85,8 @@ theorem BCrisPlus.map_rationalTateLogarithm (x : ℚ_[p] ⊗[ℤ_[p]] T) :
   | tmul a x => simp [Algebra.smul_def]
   | add x y hx hy => simp only [map_add, hx, hy]
 
-/-- An isomorphism of untilts preserves the nonzero rational periods used as
-denominators in the crystalline localization. -/
+/-- An isomorphism of untilts sends nonzero elements of the range of the rational Tate
+logarithm to nonzero elements of the corresponding range in the target. -/
 theorem BCrisPlus.mapsTo_nonzero_rationalTateLogarithm (e : O ≃+* R) :
     Set.MapsTo (BCrisPlus.map p hξ hζ e.toRingHom)
       {x | x ∈ LinearMap.range (rationalTateLogarithm p hξ) ∧ x ≠ 0}
