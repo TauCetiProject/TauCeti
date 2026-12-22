@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
 import TauCeti.Algebra.BigOperators.Multiset.PowSum
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale.Basic
 
 /-!
 # Deformations of the Hall inner product by power-sum weights
