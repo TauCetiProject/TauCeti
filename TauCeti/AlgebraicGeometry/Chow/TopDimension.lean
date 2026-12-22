@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.AlgebraicGeometry.Chow.Basic
-import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.LocallyFinsupp.Finsupp
@@ -53,6 +53,16 @@ open AlgebraicGeometry Order TopologicalSpace
 universe u
 
 namespace TauCeti.AlgebraicGeometry.Chow
+
+open AlgebraicGeometry.Scheme.IdealSheafData in
+/-- The generic point of the reduced closure of a point of dimension `d` has dimension `d`. -/
+theorem genericPoint_subscheme_vanishingIdeal_closure_mem_pointsOfDimension
+    {X : Scheme.{u}} {d : ℤ} {x : X} (hx : x ∈ pointsOfDimension X d) :
+    genericPoint (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subscheme ∈
+      pointsOfDimension (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subscheme d := by
+  rwa [mem_pointsOfDimension,
+    ← (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι.height_apply_eq_height,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton, ← mem_pointsOfDimension]
 
 open AlgebraicGeometry.Scheme.IdealSheafData in
 /-- The reduced closure of a point of dimension `d` is a closed subscheme of Krull
