@@ -77,6 +77,12 @@ theorem SymmetricLaw.of_identDistrib [MeasurableConstSMul 𝕜 E] {Ω' : Type*} 
     (h' : SymmetricLaw 𝕜 Z' P') : SymmetricLaw 𝕜 Z P := fun a ha ↦
   ((h.comp (measurable_const_smul a)).trans (h' a ha)).trans h.symm
 
+/-- A field-symmetric law, such as a unit law or a standard Gaussian law on the scalars, is
+invariant under negation. -/
+theorem SymmetricLaw.isNegInvariant {ν : Measure E} (hν : SymmetricLaw 𝕜 (id : E → E) ν) :
+    ν.IsNegInvariant :=
+  ⟨by simpa [Measure.neg_def, neg_one_smul] using (hν (-1 : 𝕜) (by simp)).map_eq⟩
+
 /-- Real field symmetry is precisely measurability up to null sets and invariance of the
 law under negation. This also applies to complex vectors with their real scalar action. -/
 @[simp] theorem symmetricLaw_real_iff {E : Type*} [AddCommGroup E] [Module ℝ E]
