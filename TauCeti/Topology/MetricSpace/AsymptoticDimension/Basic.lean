@@ -219,6 +219,10 @@ theorem asdimLE_zero_iff : AsdimLE X 0 ↔ ∀ r : ℝ≥0, HasDimZeroAtScale (u
 noncomputable def asdim (X : Type*) [PseudoMetricSpace X] : ℕ∞ :=
   ⨅ (n : ℕ) (_ : AsdimLE X n), (n : ℕ∞)
 
+/-- Unfolds `Metric.asdim` as an infimum. -/
+theorem asdim_def : asdim X = ⨅ (n : ℕ) (_ : AsdimLE X n), (n : ℕ∞) :=
+  (rfl)
+
 /-- The asymptotic dimension is at most `n` if and only if `Metric.AsdimLE X n`. -/
 @[simp]
 theorem asdim_le_iff : asdim X ≤ n ↔ AsdimLE X n := by
@@ -270,6 +274,7 @@ theorem asdim_eq_zero_of_boundedSpace [BoundedSpace X] : asdim X = 0 :=
 
 /-- The integers have dimension zero at scale `r` exactly when `r < 1`: below `1` the singletons
 are `r`-disjoint, and from `1` on every integer is joined to `0` by a chain of unit steps. -/
+@[simp]
 theorem hasDimZeroAtScale_univ_int_iff : HasDimZeroAtScale (univ : Set ℤ) r ↔ r < 1 := by
   constructor
   · intro h
@@ -295,6 +300,7 @@ theorem hasDimZeroAtScale_univ_int_iff : HasDimZeroAtScale (univ : Set ℤ) r �
     exact (NNReal.coe_lt_one.2 hr).trans_le (Int.pairwise_one_le_dist hmn)
 
 /-- The integers do not have asymptotic dimension `0`. -/
+@[simp]
 theorem not_asdimLE_int_zero : ¬AsdimLE ℤ 0 := fun h ↦
   (lt_irrefl (1 : ℝ≥0)) (hasDimZeroAtScale_univ_int_iff.1 (asdimLE_zero_iff.1 h 1))
 
@@ -337,6 +343,7 @@ private theorem hasDimZeroAtScale_int_setOf_ediv {R : ℕ} (hR : (r : ℝ) < R) 
 
 /-- The integers have asymptotic dimension at most `1`: at scale `r`, colour `m` by the parity
 of `m / R` for an integer `R > r`. -/
+@[simp]
 theorem asdimLE_int_one : AsdimLE ℤ 1 := by
   intro r
   obtain ⟨R, hR⟩ := exists_nat_gt (r : ℝ)
