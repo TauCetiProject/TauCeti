@@ -61,7 +61,7 @@ theorem cocharEquiv_twoWeylCocharacter_diagonalRootBase_apply (n : ℕ)
       n - 2 * (a.down : ℕ) := by
   rw [RootPairing.cocharEquiv_twoWeylCocharacter_eq_sum _ (diagonalRootDatum_toLinearMap _),
     Finset.sum_apply,
-    ← twoWeylVector_diagonalRootBase_apply, twoWeylVector_def, Finsupp.finsetSum_apply]
+    ← twoWeylVector_diagonalRootBase_apply, twoWeylVector_def, sum_apply]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [diagonalRootDatum_coroot, diagonalRootDatum_root, coe_diagonalRoot]
 

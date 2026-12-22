@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Embedding.DownNatAdd
+public import TauCeti.Algebra.Homology.Embedding.Add
 public import TauCeti.Algebra.Homology.Embedding.Extend
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Sequence
 public import TauCeti.Algebra.Homology.TotalComplex.Basic
@@ -34,7 +34,11 @@ homotopy K-sheaves are closed under extensions
 (`CategoryTheory.ShortComplex.ShortExact.isHomotopyKSheaf_X₂`) and shifts
 (`TopCat.KPresheaf.IsHomotopyKSheaf.comp_shiftFunctor`). The same statement for the
 Mayer–Vietoris axiom alone (`TopCat.KPresheaf.mayerVietorisProperty_totalComplex`) needs no
-colimit assumptions; it is used for the total Čech complexes of finite compact covers.
+colimit assumptions; it is used for the total Čech complexes of finite compact covers. The same
+statement for the colimit axiom alone
+(`TopCat.KPresheaf.colimitAxiomProperty_totalComplex`) applies to totals of complexes of
+K-presheaves which are not homotopy K-sheaves, such as the degree `0` cohomology of pure homotopy
+K-sheaves in Pardon's Proposition A.5.4.
 
 **First-quadrant bicomplexes.** The flag totals of interval diagrams are total complexes of
 bicomplexes indexed by `ℕ × ℕ` with homological differentials, read in cochain degrees `N - •`
@@ -52,6 +56,7 @@ sequence `row 0 ⟶ Tot ⟶ Tot (rows ≥ 1)[1]` (`HomologicalComplex₂.rowZero
 * `TopCat.KPresheaf.isHomotopyKSheaf_totalComplex`: the total complex of a K-presheaf of double
   complexes with finitely many nonzero columns, all homotopy K-sheaves, is a homotopy K-sheaf.
 * `TopCat.KPresheaf.mayerVietorisProperty_totalComplex`: the same for the Mayer–Vietoris axiom.
+* `TopCat.KPresheaf.colimitAxiomProperty_totalComplex`: the same for the colimit axiom.
 * `TopCat.KPresheaf.isHomotopyKSheaf_comp_homologicalComplex₂TotalFunctor_comp_extendFunctor`:
   the same for first-quadrant bicomplexes with finitely many nonzero rows, read in cochain
   degrees.
@@ -104,6 +109,21 @@ theorem isHomotopyKSheaf_totalComplex
       (((isHomotopyKSheafProperty_iff _).1 h).comp_shiftFunctor n)) F a b hF
     fun p hp hp' ↦ (isHomotopyKSheafProperty_iff _).2 (hcol p hp hp')
 
+/-- **Pardon's Lemma A.2.11 for the colimit axiom.** Let `F` be a K-presheaf of double complexes
+indexed by `ℤ × ℤ` with `F_p = (F -).X p = 0` for `p ∉ [a, b]`. If every `F_p` with `a ≤ p ≤ b`
+satisfies the colimit axiom, then so does the total complex `K ↦ Tot (F K)`: for every compact
+set `K`, the map to `Tot (F K)` from a colimit over the compact neighbourhoods of `K` is a
+quasi-isomorphism. -/
+theorem colimitAxiomProperty_totalComplex
+    (F : KPresheaf (HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)) X)
+    [∀ K, (F.obj K).HasTotal (ComplexShape.up ℤ)] (a b : ℤ)
+    (hF : ∀ K p, p < a ∨ b < p → IsZero ((F.obj K).X p))
+    (hcol : ∀ p, a ≤ p → p ≤ b →
+      colimitAxiomProperty X C (F ⋙ HomologicalComplex.eval _ _ p)) :
+    colimitAxiomProperty X C (F.totalComplex (ComplexShape.up ℤ)) :=
+  (colimitAxiomProperty X C).prop_totalComplex
+    (fun _ n h ↦ colimitAxiomProperty_comp_shiftFunctor h n) F a b hF hcol
+
 /-! ### First-quadrant bicomplexes read in cochain degrees -/
 
 section FirstQuadrant
@@ -120,7 +140,7 @@ private noncomputable def rowZeroKShortComplex : ShortComplex (KPresheaf (ChainC
   X₁ := G ⋙ (HomologicalComplex.eval C (down ℕ) 0).mapHomologicalComplex (down ℕ)
   X₂ := G ⋙ totalFunctor C (down ℕ) (down ℕ) (down ℕ)
   X₃ := G ⋙ rowsSuccFunctor C ⋙ totalFunctor C (down ℕ) (down ℕ) (down ℕ) ⋙
-    (embeddingDownNatAdd 1).extendFunctor C
+    (embeddingDownAdd 1).extendFunctor C
   f := { app K := rowZeroι (G.obj K), naturality _ _ h := rowZeroι_naturality (G.map h) }
   g := { app K := dropRowZero (G.obj K), naturality _ _ h := dropRowZero_naturality (G.map h) }
   zero := by
@@ -165,9 +185,9 @@ theorem isHomotopyKSheaf_comp_homologicalComplex₂TotalFunctor_comp_extendFunct
   | succ n ih =>
     -- The rows `≥ 1`, placed one degree higher and read in degrees `N - •`, are read in degrees
     -- `N - 1 - •`, where the induction hypothesis applies to them.
-    have he : ∀ m : ℕ, (embeddingUpIntLE N).f ((embeddingDownNatAdd 1).f m) =
+    have he : ∀ m : ℕ, (embeddingUpIntLE N).f ((embeddingDownAdd 1).f m) =
         (embeddingUpIntLE (N - 1)).f m := fun m ↦ by
-      simp only [embeddingDownNatAdd_f, embeddingUpIntLE_f]
+      simp only [embeddingDownAdd_f, embeddingUpIntLE_f]
       push_cast
       ring
     have h₃ := ih (G ⋙ rowsSuccFunctor C) (N - 1)

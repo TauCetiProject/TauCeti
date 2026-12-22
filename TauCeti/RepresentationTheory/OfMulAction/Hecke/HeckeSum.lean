@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.Representation
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Level
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Normal
 public import TauCeti.NumberTheory.HeckeRing.Multiplicity.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
@@ -62,12 +63,12 @@ variable {G : Type*} [Group G] {U : Subgroup G} {A : Type*} [CommRing A]
 
 /-- The linear map `q_v : A[G] → V`, `δ_x ↦ ρ(x)⁻¹ v`. -/
 def heckeTestMap (v : V) : MonoidAlgebra A G →ₗ[A] V :=
-  Finsupp.linearCombination A (fun x ↦ ρ x⁻¹ v) ∘ₗ (MonoidAlgebra.coeffLinearEquiv A).toLinearMap
+  (MonoidAlgebra.basis G A).constr A fun x ↦ ρ x⁻¹ v
 
 @[simp]
 theorem heckeTestMap_single (v : V) (x : G) (c : A) :
     heckeTestMap ρ v (MonoidAlgebra.single x c) = c • ρ x⁻¹ v := by
-  simp [heckeTestMap]
+  rw [heckeTestMap, MonoidAlgebra.basis_constr_single]
 
 /-- **`q_v` is `U`-invariant** for the left regular representation, for `v` a `U`-invariant
 vector. -/

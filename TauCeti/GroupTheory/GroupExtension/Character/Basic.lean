@@ -38,7 +38,7 @@ on the kernel need not be trivial, provided its characters are equivariant.
 ## References
 
 * G. Karpilovsky, *Projective Representations of Finite Groups* (1985), Chapters 2–3.
-* Mathlib's `Module.Baer.of_divisible` and `Module.Baer.extension_property_addMonoidHom`
+* Mathlib's `Module.Baer.of_isDivisibleBy` and `Module.Baer.extension_property_addMonoidHom`
   extend characters from the kernel image in the abelianization.
 -/
 
@@ -76,7 +76,7 @@ noncomputable def characterTransgression :
       (α.map (equivariantCharacterEquiv G M A χ.toMul)).toCocycles₂ (g, h) +
       (α.map (equivariantCharacterEquiv G M A χ'.toMul)).toCocycles₂ (g, h)
     simp only [coe_toCocycles₂, map_apply, equivariantCharacterEquiv_apply, toMul_add,
-      Subgroup.coe_mul, MonoidHom.mul_apply, ofMul_mul]
+      Subgroup.coe_mul]
     rfl
 
 @[simp]
@@ -185,9 +185,9 @@ injective exactly when the extension kernel lies in the commutator subgroup, pro
 divisible and the finite kernel has enough roots of unity in `k`. This applies over any
 algebraically closed field: the ambient extension need not be finite, and the characteristic may
 divide the order of the quotient. For central extensions, this detects the stem condition. -/
-theorem characterTransgression_injective_iff_range_inl_le_commutator_of_rootableBy
+theorem characterTransgression_injective_iff_range_inl_le_commutator_of_isRootableBy
     {k : Type} [CommMonoid k] [MulDistribMulAction G kˣ] (hk : ∀ (g : G) (a : kˣ), g • a = a)
-    [RootableBy kˣ ℕ] [Finite M] [HasEnoughRootsOfUnity k (Monoid.exponent M)] :
+    [IsRootableBy kˣ ℕ] [Finite M] [HasEnoughRootsOfUnity k (Monoid.exponent M)] :
     Function.Injective (α.characterTransgression (A := kˣ)) ↔
       (inl α).range ≤ commutator α.Extension := by
   apply characterTransgression_injective_iff_range_inl_le_commutator_of_separates α hk
@@ -201,12 +201,9 @@ theorem characterTransgression_injective_iff_range_inl_le_commutator_of_rootable
       (MonoidHom.exponent_dvd f.rangeRestrict_surjective)
   obtain ⟨χ, hχ⟩ := CommGroup.exists_apply_ne_one_of_hasEnoughRootsOfUnity f.range k
     (a := f.rangeRestrict a) (fun h ↦ hx (congrArg Subtype.val h))
-  let : DivisibleBy (Additive kˣ) ℕ :=
-    divisibleByOfSMulRightSurj _ _ fun {n} hn a ↦ by
-      obtain ⟨b, hb⟩ := RootableBy.surjective_pow kˣ ℕ hn a.toMul
-      exact ⟨Additive.ofMul b, congrArg Additive.ofMul hb⟩
-  let : DivisibleBy (Additive kˣ) ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
-  obtain ⟨ψ, hψ⟩ := (Module.Baer.of_divisible (Additive kˣ)).extension_property_addMonoidHom
+  have : IsDivisibleBy (Additive kˣ) ℕ := ⟨fun a _ hn ↦
+    (IsRootableBy.exists_root a.toMul hn).imp fun _ hb ↦ congrArg Additive.ofMul hb⟩
+  obtain ⟨ψ, hψ⟩ := (Module.Baer.of_isDivisibleBy (Additive kˣ)).extension_property_addMonoidHom
     f.range.subtype.toAdditive Subtype.coe_injective χ.toAdditive
   refine ⟨AddMonoidHom.toMultiplicativeLeft ψ, ?_⟩
   intro h

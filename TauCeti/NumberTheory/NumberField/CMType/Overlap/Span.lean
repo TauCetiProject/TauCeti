@@ -7,10 +7,10 @@ module
 
 public import Mathlib.RingTheory.Etale.Finite
 public import TauCeti.NumberTheory.NumberField.CMType.Overlap.Descent
-import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.LinearAlgebra.Countable
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.RingTheory.Etale.Basic
 
 /-!
 # The span of CM overlap characters
@@ -73,7 +73,6 @@ theorem CMType.galoisAverageOverlap_mem_overlapGenerators
     Φ.galoisAverageOverlap Ω ∈ CMClassFunction.overlapGenerators Ω := by
   have : Countable E := Countable.of_moduleFinite (R := ℚ)
   let e := (Shrink.algEquiv.{0} ℚ E).symm
-  have : Algebra.Etale ℚ (Shrink.{0} E) := Algebra.Etale.of_equiv e
   have : CMType.StarCompCommute (Shrink.{0} E) := CMType.StarCompCommute.of_ringEquiv e.toRingEquiv
   refine CMClassFunction.mem_overlapGenerators_iff.mpr
     ⟨CommAlgCat.FiniteEtale.of ℚ (Shrink.{0} E), ‹_›, Φ.induced (e.toRingEquiv : E →+* _), ?_⟩

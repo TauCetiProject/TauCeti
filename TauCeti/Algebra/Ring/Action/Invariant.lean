@@ -18,7 +18,8 @@ submonoid, or to any other submonoid-like subobject such as a subgroup. This ins
 constructions such as ramification groups be applied directly to a subgroup of the acting group.
 
 `FixedPoints.mem_subring` and `FixedPoints.coe_subring` describe the fixed subring
-`FixedPoints.subring B G`. We also record the canonical equivalences between fixed-point subobjects
+`FixedPoints.subring B G`, and `TauCeti.fixedPoints_subring_bot` shows that the trivial subgroup
+fixes all of `B`. We also record the canonical equivalences between fixed-point subobjects
 (`TauCeti.fixedPointsSubmonoidEquivSubsemiring`, `TauCeti.fixedPointsSubsemiringEquivSubring`,
 `TauCeti.fixedPointsSubsemiringEquivSubalgebra`, `TauCeti.fixedPointsSubringEquivSubalgebra`),
 that inclusions from `FixedPoints.subring B G` and `FixedPoints.subalgebra A B G` into `B` reflect
@@ -32,6 +33,13 @@ and the tower infrastructure `B^G ≤ B^H` (`TauCeti.fixedPoints_subalgebra_le`,
 -/
 
 public section
+
+/-- Coercing the action on an invariant subring gives the ambient action. -/
+@[simp low, norm_cast] -- Prefer specialized rules such as `TauCeti.coe_smul_integer`.
+theorem IsInvariantSubring.coe_smul {M R : Type*} [Monoid M] [Ring R] [MulSemiringAction M R]
+    {S : Subring R} [IsInvariantSubring M S] (g : M) (a : S) :
+    ((g • a : S) : R) = g • (a : R) :=
+  (rfl)
 
 namespace Submonoid
 
@@ -143,6 +151,13 @@ theorem coe_fixedPointsSubringEquivSubalgebra_symm_apply
   (rfl)
 
 end FixedPointsEquiv
+
+/-- The trivial subgroup fixes every element, so its fixed subring is everything. -/
+@[simp]
+theorem fixedPoints_subring_bot (B G : Type*) [Ring B] [Group G] [MulSemiringAction G B] :
+    FixedPoints.subring B (⊥ : Subgroup G) = ⊤ := by
+  ext
+  simp
 
 /-- Inclusion `FixedPoints.subring B G →+* B` reflects and preserves units. -/
 @[simp]
