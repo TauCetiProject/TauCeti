@@ -45,10 +45,8 @@ variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing �
 /-! ### Values of forward paths -/
 
 omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Module 𝕜 V] in
-private theorem snd_sum (l : List (𝕜 × V)) : l.sum.2 = (l.map Prod.snd).sum := by
-  induction l with
-  | nil => rfl
-  | cons x l ih => simp [ih]
+private theorem snd_sum (l : List (𝕜 × V)) : l.sum.2 = (l.map Prod.snd).sum :=
+  map_list_sum (AddMonoidHom.snd 𝕜 V) l
 
 /-- A path in `𝕜 × V` is *forward* if every segment has positive first coordinate. It is then the
 graph of a parametrized path in `V`. -/
@@ -152,6 +150,11 @@ theorem IsForward.mul (hp : p.IsForward) (hq : q.IsForward) : (p * q).IsForward 
   rw [← ofSegments_segments p, ← ofSegments_segments q, ← ofSegments_append]
   exact isForward_ofSegments fun x hx =>
     Or.inl ((List.mem_append.1 hx).elim (isForward_iff.1 hp x) (isForward_iff.1 hq x))
+
+theorem IsForward.pow (hp : p.IsForward) (n : ℕ) : (p ^ n).IsForward := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ]; exact ih.mul hp
 
 /-- A concatenation runs through the first path and then, from its final time on, through the
 second. -/

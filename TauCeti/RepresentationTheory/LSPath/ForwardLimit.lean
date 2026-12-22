@@ -18,8 +18,8 @@ converges to a forward path if its values converge uniformly in time under every
 (`TauCeti.PLPath.IsUniformLimit`). The limit is unique. Lowering operators and concatenation are
 compatible with limits.
 
-For an archimedean field, the straight path from `x` to `y` is the limit of the zigzag paths whose
-steps are in turn `y / n` and `-x / n`, each taken `n` times
+For an archimedean field, the straight path along `y - x` is the limit of the zigzag paths whose
+steps are in turn `y / (n + 1)` and `-x / (n + 1)`, each taken `n + 1` times
 (`TauCeti.PLPath.isUniformLimit_zigzag`).
 
 ## Main definitions
@@ -164,18 +164,6 @@ theorem isUniformLimit_straight {d : 𝕜} (hd : 0 < d) {v : ℕ → V} {w : V}
       map_sub] at this
     exact this.trans (hN n hn)
 
-private theorem IsForward.pow {p : PLPath 𝕜 (𝕜 × V)} (hp : p.IsForward) (n : ℕ) :
-    (p ^ n).IsForward := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ]; exact ih.mul hp
-
-private theorem endpoint_pow (p : PLPath 𝕜 (𝕜 × V)) (n : ℕ) :
-    (p ^ n).endpoint = n • p.endpoint := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, endpoint_mul, ih, succ_nsmul]
-
 private theorem abs_evalAt_pow_sub_le {p q : PLPath 𝕜 (𝕜 × V)} (hp : p.IsForward)
     (hq : q.IsForward) (he : p.endpoint = q.endpoint) {l : Dual 𝕜 V} {δ : 𝕜}
     (h : ∀ t, |l (p.evalAt t) - l (q.evalAt t)| ≤ δ) (n : ℕ) (t : 𝕜) :
@@ -202,7 +190,7 @@ private theorem abs_evalAt_step_sub_le {N : 𝕜} (hN : 0 < N) (x y : V) (l : Du
   rw [evalAt_mul, endpoint_straight, map_add, abs_le, mul_add, mul_add]
   constructor <;> linarith
 
-/-- **Zigzags converge to straight paths.** The straight path from `x` to `y`, run in time `1`, is
+/-- **Zigzags converge to straight paths.** The straight path along `y - x`, run in time `1`, is
 the uniform limit of the paths that take in turn the steps `y / (n + 1)` and `-x / (n + 1)`, each
 `n + 1` times. -/
 theorem isUniformLimit_zigzag [Archimedean 𝕜] (x y : V) :
