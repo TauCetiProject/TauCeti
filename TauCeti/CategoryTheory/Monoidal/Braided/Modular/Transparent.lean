@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Braided.Modular.SMatrix
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor
 
 /-!
 # Transparent simple objects and the S-matrix
@@ -25,7 +23,7 @@ isomorphic to the tensor unit.
 * `CategoryTheory.Iso.sMatrix_eq_simpleDim_mul_simpleDim_of_iso`: `S_ij = d_i * d_j` when
   representatives of the simple classes `i` and `j` centralize each other;
 * `TauCeti.sMatrix_eq_simpleDim_smul`: the row of the S-matrix at a transparent simple class;
-* `TauCeti.nonempty_iso_tensorUnit_of_isUnit_sMatrix`: if the S-matrix is invertible, every
+* `IsUnit.nonempty_iso_tensorUnit_of_sMatrix`: if the S-matrix is invertible, every
   transparent simple object is isomorphic to the tensor unit.
 
 ## References
@@ -67,7 +65,7 @@ theorem sMatrix_eq_simpleDim_smul {i : SimpleClasses C}
 
 /-- If the S-matrix is invertible, the tensor unit is the only transparent simple object: every
 simple object with trivial double braiding with all simple objects is isomorphic to `𝟙_ C`. -/
-theorem nonempty_iso_tensorUnit_of_isUnit_sMatrix [Fintype (SimpleClasses C)]
+theorem _root_.IsUnit.nonempty_iso_tensorUnit_of_sMatrix [Fintype (SimpleClasses C)]
     [DecidableEq (SimpleClasses C)] (hS : IsUnit (sMatrix k C)) {X : C} [Simple X]
     (hX : ∀ Y : C, Simple Y → (β_ X Y).hom ≫ (β_ Y X).hom = 𝟙 (X ⊗ Y)) :
     Nonempty (X ≅ 𝟙_ C) := by
