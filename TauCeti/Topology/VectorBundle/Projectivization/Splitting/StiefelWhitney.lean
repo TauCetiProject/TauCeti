@@ -35,8 +35,6 @@ subbundle and its orthogonal complement, `w(E) = w(W) w(Wᗮ)`
 
 ## Main results
 
-* `TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom`: the projection `P(E) → B` is
-  injective on mod `2` cohomology in positive rank.
 * `TauCeti.exists_isOrthogonalLineSplitting_modTwo`: the splitting principle for mod `2`
   cohomology.
 * `TauCeti.IsOrthogonalLineSplitting.totalStiefelWhitneyClass_eq_prod`: `w(E) = ∏ (1 + w₁(Lᵢ))` for
@@ -72,18 +70,6 @@ private abbrev modTwoSplittingMaps : MorphismProperty TopCat.{0} :=
   MorphismProperty.surjective TopCat ⊓
     TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
       (𝟙_ (ModuleCat.{0} (ZMod 2)))
-
-/-- **The projection of a projectivization is injective on mod `2` cohomology.** For a real vector
-bundle `E` of positive rank over a compact base `B`, the projection `P(E) → B` induces injective
-maps `Hⁿ(B; 𝔽₂) → Hⁿ(P(E); 𝔽₂)` in every degree, by the Leray–Hirsch theorem for the line class. -/
-theorem ProjectiveBundle.singularCohomologyInjective_projHom {V : Type} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [CompleteSpace V] [FiniteDimensional ℝ V]
-    [Fact (finrank ℝ V = finrank ℝ F)] (h : 0 < finrank ℝ F) :
-    TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
-      (𝟙_ (ModuleCat.{0} (ZMod 2))) (projHom ℝ F E V) :=
-  (TopCat.singularCohomologyInjective_iff _).2 <|
-    injective_singularCohomologyMap_projHom (Nat.succ_pred_eq_of_pos h).symm
-      (modTwoLineClass F E V) span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top
 
 /-- The projection of the projectivization of a bundle of positive rank over a compact base is
 surjective and injective on mod `2` cohomology. -/
