@@ -9,7 +9,12 @@ public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MatchedPoly
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Level
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+public import
+  TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Determinant
+-- Non-public: `Matrix.kronecker_mulVec_uncurry` reads the Kronecker action on matrices.
+import TauCeti.LinearAlgebra.Matrix.Vec
+-- Non-public: `χ ∘ det` is a sum of point indicators.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SumSingle
 
 /-!
 # Determinant kernels and their periods
@@ -27,9 +32,14 @@ in `Ψ`, and for `k ∈ K₀` with reduction `[k]` modulo `𝔪`,
 Let `χ` be a multiplicative character of `R` with `α(det k) = χ(det [k])` for `k ∈ K₀`. Then
 `K^det_{χ∘det}` is right invariant under `K₀`, and its class sum over `Γ \ G_f / K₀`, `Γ` the
 rational points of a space `V` with an adelic frame, is the **period** `P(𝔪)`
-(`TauCeti.WeilData.detPeriod`). Since `χ ∘ det` is the sum over `y ∈ GL_n(R)` of `χ(det y)` times
-the indicator of `y`, and translation by a lift `t(y) ∈ K₀` of `y` moves the indicator of `1` to
-`χ(det y)` times that of `y`, `K^det_{χ∘det}(g) = ∑_{y ∈ GL_n(R)} K^det_{1[x = 1]}(g · t(y))`; so
+(`TauCeti.WeilData.detPeriod`). If moreover all the signs are one sign, `θ` is invariant under the
+rational vectors of `Hom(V, V)` and `α` has weight `−c`, then `K^det_Ψ` is left invariant under
+`Γ`, so the period is the sum of `K^det_{χ∘det}` over any representatives of `Γ \ G_f / K₀`, each
+weighted by the inverse order of its stabiliser in `Γ`.
+
+Since `χ ∘ det` is the sum over `y ∈ GL_n(R)` of `χ(det y)` times the indicator of `y`, and
+translation by a lift `t(y) ∈ K₀` of `y` moves the indicator of `1` to `χ(det y)` times that of
+`y`, `K^det_{χ∘det}(g) = ∑_{y ∈ GL_n(R)} K^det_{1[x = 1]}(g · t(y))`; so
 `P(𝔪)` is the class sum of `g ↦ ∑_y K^det_{1[x = 1]}(g · t(y))`.
 
 ## Main definitions
@@ -44,6 +54,11 @@ the indicator of `y`, and translation by a lift `t(y) ∈ K₀` of `y` moves the
 * `TauCeti.WeilData.detKernel_mulChar_det_mul`: `K^det_{χ∘det}` is right invariant under `K₀`.
 * `TauCeti.WeilData.detKernel_mulChar_det_eq_finsum`:
   `K^det_{χ∘det}(g) = ∑_{y ∈ GL_n(R)} K^det_{1[x = 1]}(g · t(y))`.
+* `TauCeti.WeilData.detKernel_mul_left_of_mem_finiteRationalPoints`: if all the signs are one
+  sign, `θ` is invariant under the rational vectors of `Hom(V, V)` and `α` has weight `−c`, then
+  `K^det_Ψ` is left invariant under `Γ_V`.
+* `TauCeti.WeilData.detPeriod_eq_finsum`: under these hypotheses, the period is the sum over any
+  representatives of the double cosets.
 * `TauCeti.WeilData.detPeriod_eq_doubleCosetClassSum_finsum`: the period is the class sum of
   `g ↦ ∑_y K^det_{1[x = 1]}(g · t(y))`.
 
@@ -69,24 +84,6 @@ open scoped Kronecker
 namespace TauCeti
 
 open ReproducingModel adelicUnitaryGroup
-
-/-- A function on square matrices over a finite ring that vanishes off `GL_n` is the sum over
-`y ∈ GL_n` of its value at `y` times the indicator of `y`. -/
-private theorem eq_sum_smul_single_of_isUnit {n R : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] [Fintype R] [DecidableEq R] (f : Matrix n n R → ℂ)
-    (hf : ∀ x, ¬IsUnit x → f x = 0) :
-    f = ∑ y : GL n R, f (y : Matrix n n R) • Pi.single (y : Matrix n n R) 1 := by
-  funext x
-  simp only [Finset.sum_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one,
-    mul_zero]
-  by_cases hx : IsUnit x
-  · obtain ⟨u, rfl⟩ := hx
-    simp only [Units.val_inj]
-    rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
-  · rw [hf x hx]
-    refine (Finset.sum_eq_zero fun y _ ↦ ite_eq_right ?_).symm
-    rintro rfl
-    exact hx y.isUnit
 
 namespace WeilData
 
@@ -143,10 +140,13 @@ theorem detKernel_mul
       (r : n × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) :
       (Matrix.of fun i j ↦ ((A ⊗ₖ (1 : Matrix n n _)) *ᵥ r) (i, j)) =
         A * Matrix.of fun i j ↦ r (i, j) := by
-    have hr : r = vec (Matrix.of fun i j ↦ r (i, j))ᵀ := rfl
+    have h := kronecker_mulVec_uncurry A (Function.curry r) (1 : Matrix n n _)
+    rw [Function.uncurry_curry, transpose_one, Matrix.mul_one] at h
     ext i j
-    rw [Matrix.of_apply, hr, kronecker_mulVec_vec, Matrix.one_mul, vec, ← transpose_mul,
-      transpose_apply, ← hr]
+    rw [Matrix.of_apply, h]
+    -- `Function.uncurry M (i, j)` is `M i j`, and `Function.curry r` is the matrix
+    -- `Matrix.of fun i j ↦ r (i, j)`.
+    rfl
   rw [detKernel_apply, hp, W.modKernel_mul_ofFinite_right α α h₄ h₇ h𝔪 θ k.property,
     modKernel_smul_left, detKernel_apply]
   simp only [hkron]
@@ -155,6 +155,7 @@ variable {W α h₄ h₇ θ h𝔪 c} in
 /-- **The determinant kernel of a character of the determinant is right invariant under `K₀`.**
 If `χ` is a multiplicative character of `Ô ⧸ 𝔪 Ô` with `α(det k) = χ(det [k])` for `k ∈ K₀`, then
 `K^det_{χ∘det}(h k) = K^det_{χ∘det}(h)` for `k ∈ K₀`. -/
+@[simp]
 theorem detKernel_mulChar_det_mul
     {χ : MulChar (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) ℂ}
     (hα : ∀ k : integralAdelicUnitaryGroup E n, (α.val (det E s (ofFinite E s k)) : ℂ) =
@@ -200,17 +201,43 @@ theorem detKernel_mulChar_det_eq_finsum
   have : Finite (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) :=
     finite_quotient_completedIdeal E 𝔪.finitePart_ne_bot
   let _ : Fintype (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) := Fintype.ofFinite _
-  rw [finsum_eq_sum_of_fintype, eq_sum_smul_single_of_isUnit (fun x ↦ χ x.det)
+  rw [finsum_eq_sum_of_fintype, Matrix.eq_sum_smul_single_of_isUnit (fun x ↦ χ x.det)
     fun x hx ↦ χ.map_nonunit fun h ↦ hx ((isUnit_iff_isUnit_det x).2 h), map_sum,
     Finset.sum_apply]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   rw [detKernel_single_mul, ht y, mul_one, hα, ht y, mul_detKernel_apply]
 
+variable {W α h₄ h₇ θ h𝔪 c} in
+/-- **Left invariance of the determinant kernel under `Γ_{V,f}`**: if all the signs are one sign,
+`θ` is invariant under the rational vectors of `Hom(V, V)` and `α` has weight `−c`, then
+`K^det_Ψ(γ h) = K^det_Ψ(h)` for `γ` in the finite rational points `Γ_{V,f}` of `V`. -/
+theorem detKernel_mul_left_of_mem_finiteRationalPoints {V : FramedHermitianSpace E s}
+    (hθ : IsLatticeInvariant (V.hom V).rationalVectors θ) {e : InfinitePlace E → ℤ}
+    (hαe : ∀ u : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (α.val u : ℂ) = Φ.normOneWeightCharacter e u)
+    (he : ∀ w, e w = -c w) {ε : ℤˣ} (hs : ∀ i, s i = ε)
+    (Ψ : Matrix n n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    {γ : finiteAdelicUnitaryGroup E n} (hγ : γ ∈ V.finiteRationalPoints)
+    (h : finiteAdelicUnitaryGroup E n) :
+    W.detKernel α h₄ h₇ θ h𝔪 c Ψ (γ * h) = W.detKernel α h₄ h₇ θ h𝔪 c Ψ h := by
+  rw [V.finiteRationalPoints_eq_map] at hγ
+  obtain ⟨γ, hγ, rfl⟩ := hγ
+  have key := W.modKernel_prod_variableMinor_ofFinite_finitePart_mul_of_eq_neg
+    (h₄ := h₄) (h₇ := h₇) h𝔪 hθ hαe hαe hs hs (fun r ↦ Ψ (Matrix.of fun i j ↦ r (i, j))) he he
+    V.rationalPoints.one_mem hγ 1 h
+  simp only [map_one, one_mul] at key
+  rw [detKernel_apply, detKernel_apply, key]
+
 variable (V : FramedHermitianSpace E s)
 
-/-- The **period** `P(𝔪)` of the determinant kernel: the class sum of `K^det_{χ∘det}` over
-`Γ_V \ G_f / K₀`, `Γ_V` the finite rational points of `V` and `K₀` the integral points of the
-finite adelic unitary group. -/
+/-- The **period** `P(𝔪)` of the determinant kernel: for a multiplicative character `χ` of
+`Ô ⧸ 𝔪 Ô`, the class sum of `K^det_{χ∘det}` over `Γ_V \ G_f / K₀`, `Γ_V` the finite rational
+points of `V` and `K₀` the integral points of the finite adelic unitary group. It is meant for `χ`
+with `α(det k) = χ(det [k])` for `k ∈ K₀`, which makes `K^det_{χ∘det}` right invariant under `K₀`
+(`TauCeti.WeilData.detKernel_mulChar_det_mul`), and every result about it assumes this. Under
+the hypotheses of `TauCeti.WeilData.detKernel_mul_left_of_mem_finiteRationalPoints` the kernel is
+also left invariant under `Γ_V`, and the period does not depend on the representatives of the
+double cosets (`TauCeti.WeilData.detPeriod_eq_finsum`). -/
 def detPeriod (χ : MulChar (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) ℂ) : ℂ :=
   doubleCosetClassSum V.finiteRationalPoints (integralAdelicUnitaryGroup E n)
     (W.detKernel α h₄ h₇ θ h𝔪 c fun x ↦ χ x.det)
@@ -223,8 +250,30 @@ theorem detPeriod_def (χ : MulChar (integralAdeles (𝓞 E) E ⧸ completedIdea
   (rfl)
 
 variable {W α h₄ h₇ θ h𝔪 c V} in
-/-- **The period as a class sum of sums over `GL_n`.** If `χ` is a multiplicative character of
-`Ô ⧸ 𝔪 Ô` with `α(det k) = χ(det [k])` for `k ∈ K₀`, and `t` is a right inverse of the reduction
+/-- **The period as a sum over any representatives.** If all the signs are one sign, `θ` is
+invariant under the rational vectors of `Hom(V, V)` and `α` has weight `−c`, then for any choice
+of representatives `r(q)` of the double cosets `q ∈ Γ_V \ G_f / K₀`,
+`P(𝔪) = ∑_q |Γ_V ∩ r(q) K₀ r(q)⁻¹|⁻¹ · K^det_{χ∘det}(r(q))`. -/
+theorem detPeriod_eq_finsum
+    {χ : MulChar (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) ℂ}
+    (hα : ∀ k : integralAdelicUnitaryGroup E n, (α.val (det E s (ofFinite E s k)) : ℂ) =
+      χ (integralAdelicUnitaryReduction E n 𝔪.finitePart k : Matrix n n _).det)
+    (hθ : IsLatticeInvariant (V.hom V).rationalVectors θ) {e : InfinitePlace E → ℤ}
+    (hαe : ∀ u : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (α.val u : ℂ) = Φ.normOneWeightCharacter e u)
+    (he : ∀ w, e w = -c w) {ε : ℤˣ} (hs : ∀ i, s i = ε)
+    (r : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E n))
+      (integralAdelicUnitaryGroup E n) → finiteAdelicUnitaryGroup E n)
+    (hr : ∀ q, DoubleCoset.mk V.finiteRationalPoints (integralAdelicUnitaryGroup E n) (r q) = q) :
+    W.detPeriod α h₄ h₇ θ h𝔪 c V χ =
+      ∑ᶠ q, (Nat.card (mackeySubgroup (r q) (integralAdelicUnitaryGroup E n)
+          V.finiteRationalPoints) : ℚ)⁻¹ • W.detKernel α h₄ h₇ θ h𝔪 c (fun x ↦ χ x.det) (r q) :=
+  doubleCosetClassSum_eq_finsum
+    (fun _ hγ ↦ detKernel_mul_left_of_mem_finiteRationalPoints hθ hαe he hs _ hγ)
+    (fun k hk g ↦ detKernel_mulChar_det_mul hα g ⟨k, hk⟩) r hr
+
+variable {W α h₄ h₇ θ h𝔪 c V} in
+/-- **The period as a class sum of sums over `GL_n`.** If `t` is a right inverse of the reduction
 `K₀ → GL_n(Ô ⧸ 𝔪 Ô)`, then `P(𝔪)` is the class sum of
 `g ↦ ∑_{y ∈ GL_n(Ô ⧸ 𝔪 Ô)} K^det_{1[x = 1]}(g · t(y))`. -/
 theorem detPeriod_eq_doubleCosetClassSum_finsum
