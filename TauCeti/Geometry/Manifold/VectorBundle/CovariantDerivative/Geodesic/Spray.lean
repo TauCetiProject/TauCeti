@@ -36,8 +36,8 @@ formula holds in every other tangent-bundle chart as well
 cancels the inhomogeneous term in `TauCeti.Manifold.christoffelMap_coordChange`.
 
 The geodesic spray of a Riemannian metric is the spray of its Levi-Civita connection,
-`(leviCivitaConnection I M).geodesicSpray`. Like `CovariantDerivative.IsGeodesicOn`, the spray is stated for a
-finite-dimensional model space, on which the Christoffel map is defined.
+`(leviCivitaConnection I M).geodesicSpray`. Like `CovariantDerivative.IsGeodesicOn`, the spray is
+stated for a finite-dimensional model space, on which the Christoffel map is defined.
 
 ## Main definitions and results
 

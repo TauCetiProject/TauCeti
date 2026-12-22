@@ -82,8 +82,8 @@ theorem contMDiff_geodesicSpray [IsManifold I 2 M] [IsManifold I m M]
     (hm : n + 2 ≤ m) (hk : n + 1 ≤ k) :
     ContMDiff I.tangent I.tangent.tangent n
       (fun z : TangentBundle I M ↦
-        TotalSpace.mk' (E × E) z ((leviCivitaConnection I M).geodesicSpray z)) := by
-  exact contMDiff_geodesicSpray_of_forall_baseSet (leviCivitaConnection I M) hm fun x ↦
+        TotalSpace.mk' (E × E) z ((leviCivitaConnection I M).geodesicSpray z)) :=
+  contMDiff_geodesicSpray_of_forall_baseSet (leviCivitaConnection I M) hm fun x ↦
     contMDiffCovariantDerivativeOn_leviCivitaConnection (I := I) (M := M)
       (trivializationAt E (TangentSpace I) x).open_baseSet hm hk
 
