@@ -25,7 +25,7 @@ coordinate from the corresponding facts for the circle (`AddCircle.exists_contin
 `AddCircle.exists_int_forall_eq_add_mul_of_lift`).
 
 Applied to a continuous map `g : UnitAddTorus ι → UnitAddTorus κ`, composed with the reduction
-`ι → ℝ → UnitAddTorus ι` modulo integer vectors, this gives a continuous lift
+`(ι → ℝ) → UnitAddTorus ι` modulo integer vectors, this gives a continuous lift
 `H : (ι → ℝ) → κ → ℝ` with `H y ≡ g y` modulo integer vectors. Translating the argument of `H` by
 an integer vector `v` translates its value by an integer vector that does not depend on the point
 and is additive in `v`, so it is `C v` for an integer matrix `C`
@@ -39,9 +39,9 @@ matrix the linear lift has `C` equal to that matrix.
   path-connected spaces into the torus lift to `κ → ℝ`.
 * `TauCeti.UnitAddTorus.exists_forall_eq_add_intCast_of_lift`: two continuous lifts of the same
   map on a preconnected space differ by a constant integer vector.
-* `TauCeti.UnitAddTorus.exists_matrix_forall_add_intCast_eq`: a continuous map `ι → ℝ → κ → ℝ`
-  that commutes modulo integer vectors with integer translations is affine along them,
-  `H (y + v) = H y + C v` for an integer matrix `C`.
+* `TauCeti.UnitAddTorus.exists_matrix_forall_add_intCast_eq`: a continuous map
+  `H : (ι → ℝ) → κ → ℝ` that commutes modulo integer vectors with integer translations is affine
+  along them, `H (y + v) = H y + C v` for an integer matrix `C`.
 * `TauCeti.UnitAddTorus.exists_continuous_lift_add_mulVec`: every continuous map of tori lifts to
   a continuous map `H` with `H (y + v) = H y + C v` for an integer matrix `C`.
 

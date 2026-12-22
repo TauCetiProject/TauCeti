@@ -52,7 +52,7 @@ of `W`, and the two subspaces are complementary
 * `LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic`: a hyperbolic invertible map has
   no nonzero bounded two-sided orbits.
 * `LinearMap.eq_zero_of_semiconj_of_hyperbolic`: a bounded map intertwining a surjective self-map
-  of a type with a hyperbolic invertible map vanishes.
+  of a type with a hyperbolic linear map vanishes.
 * `LinearMap.exists_isCompl_tendsto_pow_apply_iff_of_hyperbolic`: the stable and unstable
   subspaces of a hyperbolic invertible map are complementary.
 -/
@@ -110,10 +110,10 @@ theorem eq_zero_of_forall_exists_norm_le_pow_apply_eq_of_aroots_lt_one (f : End 
   rw [lt_div_iff₀ (by positivity)] at hk
   nlinarith [hbound k, pow_pos hr0 k, mul_nonneg hC.le (pow_pos hr0 k).le]
 
-/-- **Bounded two-sided orbits of a hyperbolic linear map are trivial.** If no complex
-characteristic root of `f` has modulus `1`, the forward orbit `fᵏ v` stays bounded, and for every
-`k` the vector `v` is the image under `fᵏ` of a vector of norm at most `M`, then `v = 0`. The map
-`f` need not be invertible. -/
+/-- **A hyperbolic linear map has no nonzero vector with bounded forward orbit and bounded
+`fᵏ`-preimages.** If no complex characteristic root of `f` has modulus `1`, the forward orbit
+`fᵏ v` stays bounded, and for every `k` the vector `v` is the image under `fᵏ` of a vector of norm
+at most `M`, then `v = 0`. The map `f` need not be invertible. -/
 theorem eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_pow_apply_eq {f : End ℝ E}
     (hf : ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ ≠ 1) {v : E} {M : ℝ}
     (hfv : ∀ k : ℕ, ‖(f ^ k) v‖ ≤ M) (hbv : ∀ k : ℕ, ∃ a : E, ‖a‖ ≤ M ∧ (f ^ k) a = v) :
@@ -164,12 +164,12 @@ theorem eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic {f g : End ℝ E} (hfg
 
 /-- **Bounded maps intertwining a surjection with a hyperbolic linear map vanish.** Let `T` be a
 surjective self-map of a type `X` and `ψ : X → E` a bounded map with `ψ (T x) = f (ψ x)` for every
-`x`. If no complex characteristic root of `f` has modulus `1`, then `ψ = 0`: the forward orbit of
-`ψ x` under `f` is `ψ` of the orbit of `x` under `T`, and `ψ x` is the image under `fᵏ` of `ψ` of
-a preimage of `x` under the `k`-th iterate of `T`. -/
+`x`. If no complex characteristic root of `f` has modulus `1`, then `ψ = 0`. -/
 theorem eq_zero_of_semiconj_of_hyperbolic {X : Type*} {T : X → X} (hT : Function.Surjective T)
     {f : End ℝ E} (hf : ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ ≠ 1) {ψ : X → E}
     (hψ : Function.Semiconj ψ T f) {M : ℝ} (hM : ∀ x, ‖ψ x‖ ≤ M) : ψ = 0 := by
+  -- The forward orbit of `ψ x` under `f` is `ψ` of the orbit of `x` under `T`, and `ψ x` is the
+  -- image under `fᵏ` of `ψ` of a preimage of `x` under the `k`-th iterate of `T`.
   funext x
   refine eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_pow_apply_eq hf (M := M)
     (fun k ↦ ?_) fun k ↦ ?_
