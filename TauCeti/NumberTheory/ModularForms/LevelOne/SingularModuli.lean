@@ -410,8 +410,10 @@ theorem natDegree_mul_eq_sum_of_aeval_j_eq_eval_cyclicIsogenyPolynomial (hn : ¬
     {R : Type*} [CommSemiring R] [Algebra R ℂ] [FaithfulSMul R ℂ] {P : R[X]}
     (hP : ∀ τ, aeval (j τ) P = (cyclicIsogenyPolynomial n j τ).eval (j τ)) :
     P.natDegree * n = ∑ A ∈ primitiveReps (n : ℤ), max n ((A.val 0 0).natAbs ^ 2) := by
+  have hj : (laurentQExpansion 1 j).orderTop = ((-1 : ℤ) : WithTop ℤ) :=
+    orderTop_laurentQExpansion_j
   have hLo : (laurentQExpansion 1 j).orderTop < 0 := by
-    rw [orderTop_laurentQExpansion_j]
+    rw [hj]
     exact WithTop.coe_lt_coe.mpr (by norm_num)
   have hinj : Function.Injective (algebraMap R ℂ) := FaithfulSMul.algebraMap_injective _ _
   have hexp := laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j_of_aeval_j_eq hP
@@ -421,8 +423,9 @@ theorem natDegree_mul_eq_sum_of_aeval_j_eq_eval_cyclicIsogenyPolynomial (hn : ¬
         WithTop ℤ) := by
     rw [laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j_eq_prod, HahnSeries.orderTop_prod,
       Finset.sum_congr rfl fun A hA ↦ orderTop_laurentQExpansion_sub_j_toGLReal_smul hn
-        (mem_primitiveReps.1 hA).1,
-      ← WithTop.coe_sum, WithTop.coe_eq_coe, Finset.sum_neg_distrib, Nat.cast_sum]
+        (mem_primitiveReps.1 hA).1]
+    norm_cast
+    simp
   -- this order is finite, so `P ≠ 0`
   have hP0 : P.map (algebraMap R ℂ) ≠ 0 := fun h0 ↦ by
     rw [hexp, h0, eval₂_zero, map_zero, HahnSeries.orderTop_zero] at h2
@@ -431,10 +434,9 @@ theorem natDegree_mul_eq_sum_of_aeval_j_eq_eval_cyclicIsogenyPolynomial (hn : ¬
   have h1 : (laurentQExpansion n fun τ ↦ (cyclicIsogenyPolynomial n j τ).eval (j τ)).orderTop =
       ((-(P.natDegree * n : ℕ) : ℤ) : WithTop ℤ) := by
     rw [hexp, LaurentSeries.orderTop_expand, LaurentSeries.orderTop_eval₂_C hLo hP0,
-      natDegree_map_eq_of_injective hinj, orderTop_laurentQExpansion_j]
+      natDegree_map_eq_of_injective hinj, hj]
     norm_cast
     simp [nPNat, mul_comm]
-    norm_cast
   have h := h1.symm.trans h2
   rw [WithTop.coe_eq_coe, neg_inj] at h
   exact_mod_cast h
