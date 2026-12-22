@@ -148,30 +148,26 @@ section Dilation
 
 variable [DecidableEq n] (φ : A →CP CStarMatrix n n ℂ)
 
-/-- `φ` as a completely positive map into the operators on `ℂᵏ`. -/
-private def toOp : A →CP (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n) :=
-  (CompletelyPositiveMap.ofClass
-    (toEuclideanCLM (n := n))).comp φ
-
-private theorem toOp_apply (a : A) : toOp φ a = toEuclideanCLM (φ a) := by
-  simp [toOp]
-
 /-- The operator `1 - VV⋆` on the Stinespring space. -/
-private def defectProj : (toOp φ).Stinespring →L[ℂ] (toOp φ).Stinespring :=
-  1 - (toOp φ).stinespringOp ∘L (toOp φ).stinespringOp.adjoint
+private def defectProj :
+    φ.compToEuclideanCLM.Stinespring →L[ℂ] φ.compToEuclideanCLM.Stinespring :=
+  1 - φ.compToEuclideanCLM.stinespringOp ∘L φ.compToEuclideanCLM.stinespringOp.adjoint
 
 /-- The operator `S = (1 - VV⋆)^{1/2}` on the Stinespring space. -/
-private def defectSqrt : (toOp φ).Stinespring →L[ℂ] (toOp φ).Stinespring :=
+private def defectSqrt :
+    φ.compToEuclideanCLM.Stinespring →L[ℂ] φ.compToEuclideanCLM.Stinespring :=
   CFC.sqrt (defectProj φ)
 
 /-- The defect operator `T(a) = Sπ(a)V`. -/
-private def defectOp : A →ₗ[ℂ] (EuclideanSpace ℂ n →L[ℂ] (toOp φ).Stinespring) where
-  toFun a := defectSqrt φ ∘L (toOp φ).stinespringHom a ∘L (toOp φ).stinespringOp
+private def defectOp : A →ₗ[ℂ] (EuclideanSpace ℂ n →L[ℂ] φ.compToEuclideanCLM.Stinespring) where
+  toFun a :=
+    defectSqrt φ ∘L φ.compToEuclideanCLM.stinespringHom a ∘L φ.compToEuclideanCLM.stinespringOp
   map_add' a b := by simp [ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add]
   map_smul' c a := by simp [ContinuousLinearMap.smul_comp]
 
 private theorem defectOp_apply (a : A) :
-    defectOp φ a = defectSqrt φ ∘L (toOp φ).stinespringHom a ∘L (toOp φ).stinespringOp :=
+    defectOp φ a =
+      defectSqrt φ ∘L φ.compToEuclideanCLM.stinespringHom a ∘L φ.compToEuclideanCLM.stinespringOp :=
   (rfl)
 
 private theorem adjoint_defectSqrt : (defectSqrt φ).adjoint = defectSqrt φ := by
@@ -180,32 +176,35 @@ private theorem adjoint_defectSqrt : (defectSqrt φ).adjoint = defectSqrt φ := 
 
 private theorem stinespring_eq' (c : A) :
     toEuclideanCLM (φ c) =
-      (toOp φ).stinespringOp.adjoint ∘L (toOp φ).stinespringHom c ∘L (toOp φ).stinespringOp := by
-  rw [← toOp_apply]
-  exact ((toOp φ).stinespring_eq c).symm
+      φ.compToEuclideanCLM.stinespringOp.adjoint ∘L φ.compToEuclideanCLM.stinespringHom c ∘L
+        φ.compToEuclideanCLM.stinespringOp := by
+  rw [← compToEuclideanCLM_apply]
+  exact (φ.compToEuclideanCLM.stinespring_eq c).symm
 
 variable {φ} (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖)
 include hφ
 
-private theorem norm_toContinuousLinearMap_toOp_le : ‖(toOp φ).toContinuousLinearMap‖ ≤ 1 :=
+private theorem norm_toContinuousLinearMap_compToEuclideanCLM_le :
+    ‖φ.compToEuclideanCLM.toContinuousLinearMap‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun a => by
-    rw [one_mul, toContinuousLinearMap_apply, toOp_apply, norm_toEuclideanCLM]
+    rw [one_mul, toContinuousLinearMap_apply, compToEuclideanCLM_apply, norm_toEuclideanCLM]
     exact hφ a
 
-private theorem norm_stinespringOp_toOp_le : ‖(toOp φ).stinespringOp‖ ≤ 1 := by
-  have h1 := norm_toContinuousLinearMap_toOp_le hφ
-  have h2 := (toOp φ).norm_stinespringOp_sq
-  nlinarith [norm_nonneg (toOp φ).stinespringOp]
+private theorem norm_stinespringOp_compToEuclideanCLM_le :
+    ‖φ.compToEuclideanCLM.stinespringOp‖ ≤ 1 := by
+  have h1 := norm_toContinuousLinearMap_compToEuclideanCLM_le hφ
+  have h2 := φ.compToEuclideanCLM.norm_stinespringOp_sq
+  nlinarith [norm_nonneg φ.compToEuclideanCLM.stinespringOp]
 
 private theorem defectProj_nonneg : 0 ≤ defectProj φ := by
-  set V := (toOp φ).stinespringOp
+  set V := φ.compToEuclideanCLM.stinespringOp
   have hpos : 0 ≤ V ∘L V.adjoint :=
     (ContinuousLinearMap.nonneg_iff_isPositive).mpr V.isPositive_self_comp_adjoint
   have hnorm : ‖V ∘L V.adjoint‖ ≤ 1 := by
     have h := ContinuousLinearMap.norm_adjoint_comp_self V.adjoint
     rw [ContinuousLinearMap.adjoint_adjoint, ContinuousLinearMap.adjoint.norm_map] at h
     rw [h]
-    have := norm_stinespringOp_toOp_le hφ
+    have := norm_stinespringOp_compToEuclideanCLM_le hφ
     nlinarith [norm_nonneg V]
   rw [defectProj, sub_nonneg]
   exact (CStarAlgebra.norm_le_one_iff_of_nonneg _ hpos).mp hnorm
@@ -225,7 +224,7 @@ private theorem norm_defectSqrt_le : ‖defectSqrt φ‖ ≤ 1 := by
   have hP : ‖defectProj φ‖ ≤ 1 := by
     rw [CStarAlgebra.norm_le_one_iff_of_nonneg _ (defectProj_nonneg hφ), defectProj,
       sub_le_self_iff, ContinuousLinearMap.nonneg_iff_isPositive]
-    exact (toOp φ).stinespringOp.isPositive_self_comp_adjoint
+    exact φ.compToEuclideanCLM.stinespringOp.isPositive_self_comp_adjoint
   have h := ContinuousLinearMap.norm_adjoint_comp_self (defectSqrt φ)
   rw [adjoint_defectSqrt_comp_self hφ] at h
   nlinarith [norm_nonneg (defectSqrt φ)]
@@ -233,10 +232,11 @@ private theorem norm_defectSqrt_le : ‖defectSqrt φ‖ ≤ 1 := by
 omit hφ in
 /-- `‖Sπ(a)X‖ ≤ ‖a‖` for operators `S` and `X` of norm at most `1`. -/
 private theorem norm_comp_stinespringHom_comp_le {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℂ E] {S : (toOp φ).Stinespring →L[ℂ] (toOp φ).Stinespring}
-    {X : E →L[ℂ] (toOp φ).Stinespring} (hS : ‖S‖ ≤ 1) (hX : ‖X‖ ≤ 1) (a : A) :
-    ‖S ∘L (toOp φ).stinespringHom a ∘L X‖ ≤ ‖a‖ := by
-  calc _ ≤ ‖S‖ * (‖(toOp φ).stinespringHom a‖ * ‖X‖) :=
+    [InnerProductSpace ℂ E]
+    {S : φ.compToEuclideanCLM.Stinespring →L[ℂ] φ.compToEuclideanCLM.Stinespring}
+    {X : E →L[ℂ] φ.compToEuclideanCLM.Stinespring} (hS : ‖S‖ ≤ 1) (hX : ‖X‖ ≤ 1) (a : A) :
+    ‖S ∘L φ.compToEuclideanCLM.stinespringHom a ∘L X‖ ≤ ‖a‖ := by
+  calc _ ≤ ‖S‖ * (‖φ.compToEuclideanCLM.stinespringHom a‖ * ‖X‖) :=
         (ContinuousLinearMap.opNorm_comp_le _ _).trans
           (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
     _ ≤ 1 * (‖a‖ * 1) := by
@@ -245,20 +245,21 @@ private theorem norm_comp_stinespringHom_comp_le {E : Type*} [NormedAddCommGroup
     _ = ‖a‖ := by ring
 
 private theorem norm_defectSqrt_comp_le (a : A) :
-    ‖defectSqrt φ ∘L (toOp φ).stinespringHom a ∘L defectSqrt φ‖ ≤ ‖a‖ :=
+    ‖defectSqrt φ ∘L φ.compToEuclideanCLM.stinespringHom a ∘L defectSqrt φ‖ ≤ ‖a‖ :=
   norm_comp_stinespringHom_comp_le (norm_defectSqrt_le hφ) (norm_defectSqrt_le hφ) a
 
 private theorem norm_defectOp_le (a : A) : ‖defectOp φ a‖ ≤ ‖a‖ :=
-  norm_comp_stinespringHom_comp_le (norm_defectSqrt_le hφ) (norm_stinespringOp_toOp_le hφ) a
+  norm_comp_stinespringHom_comp_le (norm_defectSqrt_le hφ)
+    (norm_stinespringOp_compToEuclideanCLM_le hφ) a
 
 /-- The defect identity `φ(a⋆b) - φ(a)⋆φ(b) = T(a)⋆T(b)`. -/
 private theorem toEuclideanCLM_map_star_mul_sub (a b : A) :
     toEuclideanCLM (φ (star a * b) - star (φ a) * φ b) =
       (defectOp φ a).adjoint ∘L defectOp φ b := by
-  -- The rewrites below produce the unabbreviated `(toOp φ).stinespringOp` and
-  -- `(toOp φ).stinespringHom`; `hV` and `hπ` unfold `V` and `π` to match them.
-  set V := (toOp φ).stinespringOp with hV
-  set π := (toOp φ).stinespringHom with hπ
+  -- The rewrites below produce the unabbreviated `φ.compToEuclideanCLM.stinespringOp` and
+  -- `φ.compToEuclideanCLM.stinespringHom`; `hV` and `hπ` unfold `V` and `π` to match them.
+  set V := φ.compToEuclideanCLM.stinespringOp with hV
+  set π := φ.compToEuclideanCLM.stinespringHom with hπ
   calc toEuclideanCLM (φ (star a * b) - star (φ a) * φ b)
       = V.adjoint ∘L π (star a) ∘L π b ∘L V -
           (V.adjoint ∘L π (star a) ∘L V) ∘L (V.adjoint ∘L π b ∘L V) := by
@@ -284,10 +285,10 @@ private theorem map_star_mul_sub_eq (a b : A) :
 /-- The product rule for the defect operator: `T(ab) = T(a)φ(b) + Sπ(a)S T(b)`. -/
 private theorem defectOp_mul (a b : A) :
     defectOp φ (a * b) = defectOp φ a ∘L toEuclideanCLM (φ b) +
-      (defectSqrt φ ∘L (toOp φ).stinespringHom a ∘L defectSqrt φ) ∘L defectOp φ b := by
+      (defectSqrt φ ∘L φ.compToEuclideanCLM.stinespringHom a ∘L defectSqrt φ) ∘L defectOp φ b := by
   rw [stinespring_eq']
-  simp only [defectOp_apply, map_mul (toOp φ).stinespringHom, ContinuousLinearMap.mul_def,
-    ContinuousLinearMap.comp_assoc]
+  simp only [defectOp_apply, map_mul φ.compToEuclideanCLM.stinespringHom,
+    ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_assoc]
   rw [← ContinuousLinearMap.comp_assoc (defectSqrt φ) (defectSqrt φ), defectSqrt_comp_self hφ,
     defectProj]
   simp only [ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_sub,
@@ -324,8 +325,10 @@ include hφ
 `φ(a)⋆φ(a) ≤ φ(a⋆a)`. -/
 theorem star_map_mul_map_le_of_norm_map_le (a : A) : star (φ a) * φ a ≤ φ (star a * a) := by
   classical
-  rw [← toEuclideanCLM_le_toEuclideanCLM_iff, map_mul, map_star, ← toOp_apply, ← toOp_apply]
-  exact (toOp φ).star_map_mul_map_le_of_opNorm_le_one (norm_toContinuousLinearMap_toOp_le hφ) a
+  rw [← toEuclideanCLM_le_toEuclideanCLM_iff, map_mul, map_star, ← compToEuclideanCLM_apply,
+    ← compToEuclideanCLM_apply]
+  exact φ.compToEuclideanCLM.star_map_mul_map_le_of_opNorm_le_one
+    (norm_toContinuousLinearMap_compToEuclideanCLM_le hφ) a
 
 /-- The 2-norm defect is nonnegative. -/
 theorem twoNormDefect_nonneg (a : A) : 0 ≤ φ.twoNormDefect a := by
@@ -384,7 +387,7 @@ theorem sqrt_normDefect_add_le (a b : A) :
     √(φ.normDefect (a + b)) ≤ √(φ.normDefect a) + √(φ.normDefect b) := by
   classical
   simp only [sqrt_normDefect_eq hφ, map_add]
-  exact norm_add_le (E := EuclideanSpace ℂ n →L[ℂ] (toOp φ).Stinespring) _ _
+  exact norm_add_le (E := EuclideanSpace ℂ n →L[ℂ] φ.compToEuclideanCLM.Stinespring) _ _
 
 /-- Subadditivity of `d₂(φ, ·)^{1/2}`. -/
 theorem sqrt_twoNormDefect_add_le (a b : A) :
@@ -400,7 +403,7 @@ theorem sqrt_normDefect_mul_le (a b : A) :
   classical
   simp only [sqrt_normDefect_eq hφ]
   rw [defectOp_mul hφ]
-  refine (norm_add_le (E := EuclideanSpace ℂ n →L[ℂ] (toOp φ).Stinespring) _ _).trans
+  refine (norm_add_le (E := EuclideanSpace ℂ n →L[ℂ] φ.compToEuclideanCLM.Stinespring) _ _).trans
     (add_le_add ?_ ?_)
   · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
     rw [norm_toEuclideanCLM, mul_comm ‖b‖]

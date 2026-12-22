@@ -10,6 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -23,13 +24,17 @@ dimensions (`CStarMatrix.finrank_range_toEuclideanCLM`), and the order
 (`CStarMatrix.toEuclideanCLM_le_toEuclideanCLM_iff`), and sends the matrix product `x⋆y` to the
 composition `x† ∘L y` of operators (`CStarMatrix.toEuclideanCLM_symm_adjoint_comp`), together with
 the rank-one Gram identity `CStarMatrix.star_toEuclideanCLM_symm_rankOne_mul_self`.
+
+`CompletelyPositiveMap.compToEuclideanCLM` reads the values of a completely positive map into
+`CStarMatrix m m ℂ` as operators on `EuclideanSpace ℂ m`, the form of a completely positive map
+into `B(H)` to which Stinespring's theorem applies.
 -/
 
 public section
 
 noncomputable section
 
-open scoped ComplexOrder InnerProductSpace
+open scoped CStarAlgebra ComplexOrder InnerProductSpace
 
 namespace CStarMatrix
 
@@ -106,3 +111,22 @@ theorem star_toEuclideanCLM_symm_rankOne_mul_self (η ξ : EuclideanSpace ℂ n)
     ContinuousLinearMap.mul_def, InnerProductSpace.rankOne_comp_rankOne]
 
 end CStarMatrix
+
+namespace CompletelyPositiveMap
+
+variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- A completely positive map into `M_m(ℂ)`, with its values read as operators on `ℂ^m` through
+`CStarMatrix.toEuclideanCLM`. -/
+def compToEuclideanCLM (φ : A →CP CStarMatrix m m ℂ) :
+    A →CP (EuclideanSpace ℂ m →L[ℂ] EuclideanSpace ℂ m) :=
+  (CompletelyPositiveMap.ofClass CStarMatrix.toEuclideanCLM).comp φ
+
+/-- `φ.compToEuclideanCLM a` is the operator of the matrix `φ a`. -/
+@[simp]
+theorem compToEuclideanCLM_apply (φ : A →CP CStarMatrix m m ℂ) (a : A) :
+    φ.compToEuclideanCLM a = CStarMatrix.toEuclideanCLM (φ a) := by
+  rw [compToEuclideanCLM, comp_apply, CompletelyPositiveMap.coe_ofClass]
+
+end CompletelyPositiveMap

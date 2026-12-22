@@ -36,6 +36,8 @@ operators of a completely positive map is the rank of its Choi matrix.
   Choi matrix.
 * `TauCeti.exists_krausMap_eq_iff`: Kraus decompositions with operators indexed by `ι` exist
   exactly when the Choi matrix is positive semidefinite of rank at most `Fintype.card ι`.
+* `TauCeti.rank_choiMatrix_krausMap_eq_card_iff`: a Kraus family uses exactly as many operators
+  as the rank of the Choi matrix when it is linearly independent.
 * `LinearMap.isNPositive_choiMatrix_tfae`: Choi's theorem.
 * `TauCeti.isNPositive_card_iff_forall_isNPositive`: an `n`-positive map on `M_n(ℂ)` is
   completely positive.
@@ -111,6 +113,23 @@ theorem exists_krausMap_eq_iff {φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix
       choiMatrix_krausMapLinearMap_eq_conjTranspose_mul_self, hA]
     ext p q
     simp [Matrix.mul_apply]
+
+/-- The Choi matrix of the Kraus map of `V : ι → Matrix n m ℂ` has rank `Fintype.card ι`, the
+least possible number of Kraus operators, exactly when the family `V` is linearly independent. -/
+theorem rank_choiMatrix_krausMap_eq_card_iff (V : ι → Matrix n m ℂ) :
+    (choiMatrix (ofMatrix.symm ∘ Matrix.krausMap V ∘ ofMatrix)).rank = Fintype.card ι ↔
+      LinearIndependent ℂ V := by
+  rw [choiMatrix_krausMap, choiMatrix_krausMapLinearMap_eq_conjTranspose_mul_self,
+    Matrix.rank_conjTranspose_mul_self, ← Matrix.finrank_span_range_row, eq_comm, ← Set.finrank,
+    ← linearIndependent_iff_card_eq_finrank_span]
+  -- The rows of the Gram factor are the images of the Kraus operators under the linear
+  -- equivalence `X ↦ Xᵀ.vec`.
+  let e := (Matrix.transposeLinearEquiv n m ℂ ℂ).trans (Matrix.vecLinearEquiv (m := m) ℂ)
+  have hrow : (Matrix.of fun k => (V k)ᵀ.vec).row = e ∘ V := by
+    ext k p
+    simp [e, Matrix.row]
+  rw [hrow]
+  exact e.toLinearMap.linearIndependent_iff e.ker
 
 /-- A linear map `φ : M_n(ℂ) → M_m(ℂ)` has a positive semidefinite Choi matrix exactly when it is
 a Kraus map with `Fintype.card (n × m)` Kraus operators. -/
