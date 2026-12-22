@@ -319,7 +319,8 @@ theorem IsBesselNegativeFrame.besselFrameVolumeRatio_eq {hi : i ≤ r} {j : ℕ}
   have hq : (D⁻¹ * A).submatrix id e = 1 := by
     rw [hsub D⁻¹ A, ← hD_def, nonsing_inv_mul _ hD]
   -- `Q Γ x'` and `Q 1 x` are the products of `γ f x' = f x` with `y (1 - J) f`.
-  have hN {x x' : Fin (r + 1) → ℂ} (hshare : besselFrameMatrix *ᵥ x = Γ.submatrix id besselFrame *ᵥ x') :
+  have hN {x x' : Fin (r + 1) → ℂ}
+      (hshare : besselFrameMatrix *ᵥ x = Γ.submatrix id besselFrame *ᵥ x') :
       N *ᵥ x' = x := by
     have hQ (g : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
         Q g = ((1 - J) * Y).submatrix besselFrame id * g.submatrix id besselFrame :=
@@ -331,7 +332,8 @@ theorem IsBesselNegativeFrame.besselFrameVolumeRatio_eq {hi : i ≤ r} {j : ℕ}
   have h_det := norm_det_eq_norm_det_mul_submatrix (N := N) hq fun b hb ↦ by
     obtain ⟨x, x', hshare, hxlast, hnorm, hx'b, habove⟩ :=
       hγ.exists_mulVec_eq_of_notMem_range_besselSubframe hij hb
-    exact ⟨x, x', hN (by simpa [besselFrameMatrix_eq_submatrix] using hshare), by rw [← mulVec_mulVec, horth x x' hxlast hshare, mulVec_zero],
+    exact ⟨x, x', hN (by simpa [besselFrameMatrix_eq_submatrix] using hshare),
+      by rw [← mulVec_mulVec, horth x x' hxlast hshare, mulVec_zero],
       hnorm, hx'b, habove⟩
   have hD' : (ωᴴ * J).submatrix id (besselFrame ∘ e) = D := by
     rw [hD_def, hA_def, submatrix_submatrix, Function.comp_id]
