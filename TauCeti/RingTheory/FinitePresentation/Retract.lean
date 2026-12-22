@@ -37,7 +37,7 @@ theorem Algebra.FinitePresentation.of_retract [Algebra R A] [Algebra R B]
       AlgHom.ext_of_adjoin_eq_top hs fun y hy ↦ Ideal.Quotient.eq.mpr
         (Ideal.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hy)))
     have hxJ := DFunLike.congr_fun hJ x
-    have hx : r x = 0 := hx
+    have hx : r x = 0 := RingHom.mem_ker.mp hx
     rw [AlgHom.comp_apply, AlgHom.comp_apply, hx, map_zero, map_zero] at hxJ
     exact Ideal.Quotient.eq_zero_iff_mem.mp hxJ.symm
 

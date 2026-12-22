@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
-import TauCeti.AlgebraicGeometry.Descent.Fppf
-import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FunctorOfPoints
@@ -36,12 +34,12 @@ soon as they exist, with no rational point. It follows that each `Picᵈ` of the
 (`isProper_picardComponent_of_field`).
 
 The proof uses the functor of points. By
-`AlgebraicGeometry.locallyOfFinitePresentation_of_representableBy` it is enough to show that a
-section of the Picard sheaf over a cofiltered limit `T = lim Tᵢ` of affine schemes comes from some
-`Tᵢ`. If `T ×_S X ⟶ T` has a section, then a section of the sheaf is the class of a line bundle on
-`T ×_S X = lim Tᵢ ×_S X`, which descends to some `Tᵢ ×_S X`. In general, `X ×_S X ⟶ X` has the
-diagonal as a section, so the base change of the Picard scheme to `X` is locally of finite
-presentation, and local finite presentation descends along the fppf covering `f`.
+`AlgebraicGeometry.locallyOfFinitePresentation_of_representableBy_of_map` it is enough to show that
+a section of the Picard sheaf over a cofiltered limit `T = lim Tᵢ` of affine schemes comes from some
+`Tᵢ`, when `T` lies over `X`. If `T ×_S X ⟶ T` has a section, then a section of the sheaf is the
+class of a line bundle on `T ×_S X = lim Tᵢ ×_S X`, which descends to some `Tᵢ ×_S X`. When `T`
+lies over `X`, the diagonal of `X ×_S X ⟶ X` gives such a section. That lemma then uses that local
+finite presentation descends along the fppf covering `f`.
 
 ## References
 
@@ -58,7 +56,7 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 
-universe w u
+universe u
 
 noncomputable section
 
@@ -121,7 +119,7 @@ theorem exists_relativePicardDegreeFppfSubfunctor_map_π_app_eq [IsProper f]
     exact ha.ge (Set.mem_univ t)
   · refine Eq.trans ?_ hτ
     rw [← c.w a, op_comp, Functor.map_comp_apply]
-    rfl
+    simp only [Subfunctor.toFunctor_map, TypeCat.ofHom_apply, Functor.comp_map]
 
 end Limit
 
@@ -156,26 +154,6 @@ theorem relativePicardToFppfSheaf_app_map_surjective_of_surjective_appTop (T : O
   exact ⟨_, (relativePicardFppfSheafBaseChangeIso_hom_app_toFppfSheaf_mk f f a).symm⟩
 
 variable [Flat f] [LocallyOfFinitePresentation f] [Surjective f]
-
-/-- A scheme representing a functor `F` over `S` is locally of finite presentation if `F` commutes
-with cofiltered limits of affine test schemes which factor through a flat surjection `f : X ⟶ S`
-locally of finite presentation. -/
-private theorem locallyOfFinitePresentation_of_representableBy_of_map
-    {F : (Over S)ᵒᵖ ⥤ Type w} {P : Over S} (r : F.RepresentableBy P)
-    (h : ∀ (I : Type u) [SmallCategory I] [IsCofiltered I] (D : I ⥤ Over S) (c : Cone D),
-      IsLimit c → (∀ i, IsAffine (D.obj i).left) →
-        (∃ T : Over X, c.pt = (Over.map f).obj T) → ∀ x : F.obj (op c.pt),
-          ∃ (i : I) (y : F.obj (op (D.obj i))), F.map (c.π.app i).op y = x) :
-    LocallyOfFinitePresentation P.hom := by
-  refine MorphismProperty.of_pullback_snd_of_descendsAlong
-    (P := @LocallyOfFinitePresentation) (Q := @Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)
-    (f := P.hom) (g := f) ⟨⟨‹_›, ‹_›⟩, ‹_›⟩ ?_
-  refine locallyOfFinitePresentation_of_representableBy
-    ((Over.mapPullbackAdj f).representableByComp r) fun I _ _ D c hc hD x ↦ ?_
-  have : IsConnected I := IsCofiltered.isConnected I
-  have hc' : IsLimit ((Over.map f).mapCone c) :=
-    isLimitOfReflects (Over.forget S) (isLimitOfPreserves (Over.forget X) hc)
-  exact h I (D ⋙ Over.map f) _ hc' hD ⟨c.pt, rfl⟩ x
 
 include hΓ in
 /-- **The Picard scheme is locally of finite presentation.** Let `f : X ⟶ S` be flat, surjective,

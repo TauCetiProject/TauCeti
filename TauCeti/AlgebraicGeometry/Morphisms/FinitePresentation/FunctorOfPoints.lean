@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.CategoryTheory.Filtered.Connected
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.Opposites
 import TauCeti.Algebra.Category.Ring.Approximation
+import TauCeti.AlgebraicGeometry.Descent.Fppf
+import TauCeti.CategoryTheory.Adjunction.Representable
 import TauCeti.RingTheory.FinitePresentation.Retract
 
 /-!
@@ -28,7 +31,10 @@ retract of `Aᵢ` as an `R`-algebra.
 In terms of a functor `F` represented by a scheme `P` over `S`, the condition is that every section
 of `F` over `lim Tᵢ` comes from some `Tᵢ`
 (`AlgebraicGeometry.locallyOfFinitePresentation_of_representableBy`). This proves local finite
-presentation of a moduli scheme from its moduli functor.
+presentation of a moduli scheme from its moduli functor. Since local finite presentation descends
+along fppf coverings, it is enough to test limits whose limit point lies over a flat surjection
+`X ⟶ S` locally of finite presentation
+(`AlgebraicGeometry.locallyOfFinitePresentation_of_representableBy_of_map`).
 
 ## References
 
@@ -137,5 +143,27 @@ theorem locallyOfFinitePresentation_of_representableBy {F : (Over S)ᵒᵖ ⥤ T
     obtain ⟨i, y, hy⟩ := h I D c hc hD (r.homEquiv a)
     refine ⟨i, r.homEquiv.symm y, r.homEquiv.injective ?_⟩
     rw [r.homEquiv_comp, Equiv.apply_symm_apply, hy]
+
+/-- A scheme representing a functor `F` over `S` is locally of finite presentation if, for every
+cofiltered limit `c.pt = lim Tᵢ` of affine schemes over `S` whose limit point factors through the
+flat surjection `f : X ⟶ S` locally of finite presentation, every section of `F` over `c.pt` comes
+from some `Tᵢ`. -/
+theorem locallyOfFinitePresentation_of_representableBy_of_map (f : X ⟶ S) [Flat f]
+    [LocallyOfFinitePresentation f] [Surjective f] {F : (Over S)ᵒᵖ ⥤ Type w} {P : Over S}
+    (r : F.RepresentableBy P)
+    (h : ∀ (I : Type u) [SmallCategory I] [IsCofiltered I] (D : I ⥤ Over S) (c : Cone D),
+      IsLimit c → (∀ i, IsAffine (D.obj i).left) →
+        (∃ T : Over X, c.pt = (Over.map f).obj T) → ∀ x : F.obj (op c.pt),
+          ∃ (i : I) (y : F.obj (op (D.obj i))), F.map (c.π.app i).op y = x) :
+    LocallyOfFinitePresentation P.hom := by
+  refine MorphismProperty.of_pullback_snd_of_descendsAlong
+    (P := @LocallyOfFinitePresentation) (Q := @Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)
+    (f := P.hom) (g := f) ⟨⟨‹_›, ‹_›⟩, ‹_›⟩ ?_
+  refine locallyOfFinitePresentation_of_representableBy
+    ((Over.mapPullbackAdj f).representableByComp r) fun I _ _ D c hc hD x ↦ ?_
+  have : IsConnected I := IsCofiltered.isConnected I
+  have hc' : IsLimit ((Over.map f).mapCone c) :=
+    isLimitOfReflects (Over.forget S) (isLimitOfPreserves (Over.forget X) hc)
+  exact h I (D ⋙ Over.map f) _ hc' hD ⟨c.pt, rfl⟩ x
 
 end AlgebraicGeometry
