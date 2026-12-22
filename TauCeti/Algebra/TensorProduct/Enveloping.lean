@@ -68,15 +68,15 @@ variable {k A}
 
 /-- The swap on pure tensors. -/
 @[simp]
-theorem envelopingOpEquiv_op_tmul (a b : A) :
-    envelopingOpEquiv k A (op (a ⊗ₜ op b)) = b ⊗ₜ op a := by
+theorem envelopingOpEquiv_op_tmul (a : A) (b : Aᵐᵒᵖ) :
+    envelopingOpEquiv k A (op (a ⊗ₜ b)) = b.unop ⊗ₜ op a := by
   simp [envelopingOpEquiv]
 
 /-- The inverse of the swap on pure tensors. -/
 @[simp]
-theorem envelopingOpEquiv_symm_tmul (a b : A) :
-    (envelopingOpEquiv k A).symm (a ⊗ₜ op b) = op (b ⊗ₜ op a) := by
-  rw [AlgEquiv.symm_apply_eq, envelopingOpEquiv_op_tmul]
+theorem envelopingOpEquiv_symm_tmul (a : A) (b : Aᵐᵒᵖ) :
+    (envelopingOpEquiv k A).symm (a ⊗ₜ b) = op (b.unop ⊗ₜ op a) := by
+  rw [AlgEquiv.symm_apply_eq, envelopingOpEquiv_op_tmul, unop_op, op_unop]
 
 end Swap
 
@@ -105,9 +105,9 @@ theorem envelopingRightModule_smul_def (e : (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ) (m :
   (rfl)
 
 /-- The right action of a pure tensor of the enveloping algebra is `m (a ⊗ op b) = b m a`. -/
-theorem envelopingRightModule_op_tmul_smul (a b : A) (m : M) :
+theorem envelopingRightModule_op_tmul_smul (a : A) (b : Aᵐᵒᵖ) (m : M) :
     let := envelopingRightModule k A M
-    op (a ⊗ₜ[k] op b) • m = b • op a • m := by
+    op (a ⊗ₜ[k] b) • m = b.unop • op a • m := by
   intro
   rw [envelopingRightModule_smul_def, envelopingOpEquiv_op_tmul, TensorProduct.Algebra.smul_def]
 
@@ -202,11 +202,10 @@ private theorem mulMk_balanced (e : A ⊗[k] Aᵐᵒᵖ) (m : M) (x : A) :
     mulMk k A M (op e • m) x = mulMk k A M m (e • x) := by
   induction e using TensorProduct.inductionOn with
   | tmul a b =>
-    induction b using MulOpposite.rec' with | _ b
-    -- `[(b (m a)) x] = [b ((m a) x)] = [((m a) x) b] = [m (a x b)]`
+    -- For `b = op c`: `[(c (m a)) x] = [c ((m a) x)] = [((m a) x) c] = [m (a x c)]`.
     rw [envelopingRightModule_op_tmul_smul, TensorProduct.Algebra.smul_def, mulMk_apply,
-      mulMk_apply, ← smul_comm b (op x), ← mk_op_smul_eq_mk_smul]
-    simp only [smul_smul, op_smul_eq_mul, smul_eq_mul, op_mul, mul_assoc]
+      mulMk_apply, ← smul_comm b.unop (op x), ← mk_op_smul_eq_mk_smul]
+    simp only [smul_smul, smul_eq_mul_unop, smul_eq_mul, op_mul, op_unop, mul_assoc]
   | add e f he hf => simp [add_smul, he, hf]
 
 private theorem op_smul_tmul_one (a : A) (m : M) :
