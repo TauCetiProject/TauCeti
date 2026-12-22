@@ -44,27 +44,12 @@ variable {G : Type*} [Group G]
 
 variable {A : Type*} [SeminormedRing A] [MulSemiringAction G A]
 
-/-- The two fixed-point carriers have the same elements and addition. -/
-private def fixedPointsAddEquivSubring (H : Subgroup G) :
-    FixedPoints.addSubgroup H A ≃+ FixedPoints.subring A H :=
-  AddEquiv.refl _
-
-private theorem fixedPointsAddEquivSubring_coe (H : Subgroup G)
+private theorem fixedPointsAddSubgroupEquivSubring_norm (H : Subgroup G)
     (x : FixedPoints.addSubgroup H A) :
-    (fixedPointsAddEquivSubring H x : A) = (x : A) := (rfl)
-
-private theorem fixedPointsAddEquivSubring_norm (H : Subgroup G)
-    (x : FixedPoints.addSubgroup H A) :
-    ‖fixedPointsAddEquivSubring H x‖ = ‖x‖ := (rfl)
-
-attribute [local instance] Subgroup.fixedPointsSubringQuotientAction in
-private theorem fixedPointsAddEquivSubring_smul (H : Subgroup G) [H.Normal]
-    (q : G ⧸ H) (x : FixedPoints.addSubgroup H A) :
-    fixedPointsAddEquivSubring H (q • x) = q • fixedPointsAddEquivSubring H x := by
-  -- Evaluate the equality of the two inherited additive actions on the common carrier.
-  exact congrArg (fun ρ : DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H A) ↦
-    @SMul.smul _ _ ρ.toSMul q x) (H.fixedPointsSubringQuotientAction_toDistribMulAction
-      (A := A)).symm
+    ‖fixedPointsAddSubgroupEquivSubring A H x‖ = ‖x‖ := by
+  -- Both norms are induced from the norm on the ambient ring.
+  change ‖(fixedPointsAddSubgroupEquivSubring A H x : A)‖ = ‖(x : A)‖
+  rw [coe_fixedPointsAddSubgroupEquivSubring_apply]
 
 variable [IsUltrametricDist A]
 
@@ -115,10 +100,10 @@ private theorem exists_bounded_quotient_trace_homotopy (H : Subgroup G) [H.Norma
   let B := FixedPoints.subring A H
   let Q := G ⧸ H
   let := H.fixedPointsSubringQuotientAction (A := A)
-  let e := fixedPointsAddEquivSubring (A := A) H
+  let e := fixedPointsAddSubgroupEquivSubring A H
   let αB := e α
   let aB : Q → B := fun q ↦ e (a q)
-  have hαsmul (q : Q) : e (q • α) = q • αB := fixedPointsAddEquivSubring_smul H q α
+  have hαsmul (q : Q) : e (q • α) = q • αB := H.fixedPointsAddSubgroupEquivSubring_smul q α
   have hsum : ∑ q : Q, q • αB = 1 := by
     apply B.subtype_injective
     simp only [map_sum, map_one, Subring.coe_subtype]
@@ -127,27 +112,27 @@ private theorem exists_bounded_quotient_trace_homotopy (H : Subgroup G) [H.Norma
         apply Finset.sum_congr rfl
         intro q _
         exact (congrArg (fun x : B ↦ (x : A)) (hαsmul q).symm).trans
-          (fixedPointsAddEquivSubring_coe H (q • α))
+          (coe_fixedPointsAddSubgroupEquivSubring_apply (q • α))
       _ = 1 := hα
   have hαB (q : Q) : ‖q • αB‖ ≤ C := by
-    rw [← hαsmul, fixedPointsAddEquivSubring_norm]
+    rw [← hαsmul, fixedPointsAddSubgroupEquivSubring_norm]
     exact hαbound q
   have haB (q : Q) : ‖aB q‖ ≤ R := by
-    exact (fixedPointsAddEquivSubring_norm H (a q)).le.trans (ha q)
+    exact (fixedPointsAddSubgroupEquivSubring_norm H (a q)).le.trans (ha q)
   have hdaB (q r : Q) : ‖d1 Q B aB (q, r)‖ ≤ D := by
     have he : e (d1 Q (FixedPoints.addSubgroup H A) a (q, r)) = d1 Q B aB (q, r) :=
-      map_d1_apply e.toAddMonoidHom (fixedPointsAddEquivSubring_smul H) a q r
-    rw [← he, fixedPointsAddEquivSubring_norm]
+      map_d1_apply e.toAddMonoidHom H.fixedPointsAddSubgroupEquivSubring_smul a q r
+    rw [← he, fixedPointsAddSubgroupEquivSubring_norm]
     exact hda q r
   obtain ⟨b, hb, hdefect⟩ := exists_bounded_subring_trace_homotopy H αB hsum hαB aB haB hdaB
   let b₀ := e.symm b
   have hb₀ : e b₀ = b := e.apply_symm_apply b
   refine ⟨b₀, ?_, fun q ↦ ?_⟩
-  · rw [AddSubgroup.norm_coe, ← fixedPointsAddEquivSubring_norm H b₀, hb₀]
+  · rw [AddSubgroup.norm_coe, ← fixedPointsAddSubgroupEquivSubring_norm H b₀, hb₀]
     exact hb
   · have he : e (d0 Q (FixedPoints.addSubgroup H A) b₀ q) = d0 Q B (e b₀) q :=
-      map_d0_apply e.toAddMonoidHom (fixedPointsAddEquivSubring_smul H) b₀ q
-    rw [← fixedPointsAddEquivSubring_norm H, map_sub, he, hb₀]
+      map_d0_apply e.toAddMonoidHom H.fixedPointsAddSubgroupEquivSubring_smul b₀ q
+    rw [← fixedPointsAddSubgroupEquivSubring_norm H, map_sub, he, hb₀]
     exact hdefect q
 
 end Quotient
