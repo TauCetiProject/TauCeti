@@ -38,6 +38,9 @@ numbers, which is the group-theoretic half of the statement that the permutation
   space of `J` acting on `G ⧸ Γ`, by `Γ g J ↦ J • g⁻¹ Γ`.
 * `TauCeti.orbitRelQuotientEquivOrbitRelQuotient`: the orbits of `J` on `G ⧸ Γ` correspond to
   the orbits of `Γ` on `G ⧸ J`, by `J • gΓ ↦ Γ • g⁻¹J`.
+* `TauCeti.doubleCosetStabilizerEquivOrbitRelQuotient`: the double cosets
+  `Γ \ G / stabilizer G p` are the `Γ`-orbits on the `G`-orbit of `p`, by
+  `Γ g Stab(p) ↦ Γ • (g • p)`.
 * `TauCeti.orbitOfCosetTranslate`: the `𝒢`-orbit a class in `ℋ ⧸ 𝒢.subgroupOf ℋ` translates a
   point into — the index map along which a coset sum is regrouped into an orbit sum.
 * `Subgroup.orbitOfRightCoset`: for a subgroup `Γ` and a point `v`, the map `Γ g ↦ Γ (g • v)`
@@ -354,6 +357,37 @@ theorem orbitRel_smul_iff_mem_doubleCoset_stabilizer (K : Subgroup G) (p : α) (
   · rintro ⟨a, ha, b, hb, rfl⟩
     refine ⟨⟨a, ha⟩, ?_⟩
     rw [Subgroup.smul_def, mul_smul, mul_smul, mem_stabilizer_iff.mp (SetLike.mem_coe.mp hb)]
+
+/-- **The orbits of a subgroup inside one orbit are double cosets**: for `Γ ≤ G` and a point `p`,
+the double cosets `Γ \ G / stabilizer G p` are the `Γ`-orbits on the `G`-orbit of `p`, by
+`Γ g Stab(p) ↦ Γ • (g • p)`. -/
+noncomputable def doubleCosetStabilizerEquivOrbitRelQuotient (Γ : Subgroup G) (p : α) :
+    DoubleCoset.Quotient (Γ : Set G) (stabilizer G p : Set G) ≃
+      orbitRel.Quotient Γ (orbit G p) :=
+  (Quotient.congrRight fun a b ↦ by
+    have h : orbitRel Γ (orbit G p) ⟨b • p, mem_orbit p b⟩ ⟨a • p, mem_orbit p a⟩ ↔
+        orbitRel Γ α (b • p) (a • p) := by
+      simp [orbitRel_apply, mem_orbit_iff, Subtype.ext_iff, Subgroup.smul_def]
+    rw [DoubleCoset.rel_iff, Setoid.ker_def, Quotient.eq'', Setoid.comm']
+    rw [h, orbitRel_smul_iff_mem_doubleCoset_stabilizer, DoubleCoset.mem_doubleCoset]
+    simp only [SetLike.mem_coe]).trans
+    (Setoid.quotientKerEquivOfSurjective
+      (fun g : G ↦ (Quotient.mk'' ⟨g • p, mem_orbit p g⟩ : orbitRel.Quotient Γ (orbit G p)))
+      fun q ↦ q.inductionOn fun ⟨_, g, hg⟩ ↦ ⟨g, by subst hg; rfl⟩)
+
+/-- The double coset of `g` corresponds to the `Γ`-orbit of `g • p`. -/
+@[simp]
+theorem doubleCosetStabilizerEquivOrbitRelQuotient_mk (Γ : Subgroup G) (p : α) (g : G) :
+    doubleCosetStabilizerEquivOrbitRelQuotient Γ p (DoubleCoset.mk Γ (stabilizer G p) g) =
+      Quotient.mk'' ⟨g • p, mem_orbit p g⟩ :=
+  (rfl)
+
+/-- The `Γ`-orbit of `g • p` corresponds to the double coset of `g`. -/
+@[simp]
+theorem doubleCosetStabilizerEquivOrbitRelQuotient_symm_mk (Γ : Subgroup G) (p : α) (g : G) :
+    (doubleCosetStabilizerEquivOrbitRelQuotient Γ p).symm
+        (Quotient.mk'' ⟨g • p, mem_orbit p g⟩) = DoubleCoset.mk Γ (stabilizer G p) g := by
+  rw [Equiv.symm_apply_eq, doubleCosetStabilizerEquivOrbitRelQuotient_mk]
 
 /-- **The `𝒢`-orbit that a coset translates a point into.** For `𝒢 ≤ ℋ ≤ G` acting on `α` and a
 point `p`, a class in `ℋ ⧸ 𝒢.subgroupOf ℋ` determines the `𝒢`-orbit of `h⁻¹ • p`, independently
