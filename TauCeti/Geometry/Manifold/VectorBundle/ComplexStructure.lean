@@ -427,6 +427,8 @@ theorem contMDiff_hom_fiberMapOfIntertwines
   let := VectorBundle.restrictScalars ℝ ℂ G' K.Fiber
   exact fun b ↦ ((K.contMDiff_hom_fiberEquiv_symm G' hK b).clm_bundle_comp ((hLn b).clm_bundle_comp
     (J.contMDiffAt_hom_fiberEquiv G (hJ b)))).congr_of_eventuallyEq (.of_forall fun b ↦
-      congrArg (TotalSpace.mk b) (ContinuousLinearMap.ext (J.fiberMapOfIntertwines_apply K L hL b)))
+      congrArg (TotalSpace.mk b) (ContinuousLinearMap.ext fun v ↦ by
+        simp only [ContinuousLinearMap.coe_restrictScalars', fiberMapOfIntertwines_apply,
+          ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, id_eq]))
 
 end TauCeti.Bundle.ContinuousComplexStructure

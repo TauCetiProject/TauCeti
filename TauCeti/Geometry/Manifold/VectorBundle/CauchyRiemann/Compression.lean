@@ -41,27 +41,6 @@ open SmoothAlmostComplexStructure
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
-section Pointwise
-
-variable {V : M → Type*} [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
-  {W : M → Type*} [∀ x, TopologicalSpace (W x)] [∀ x, AddCommGroup (W x)]
-  [∀ x, Module ℂ (W x)] [∀ x, Module ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
-  {i : Π x : M, V x →L[ℂ] W x} {r : Π x : M, W x →L[ℂ] V x}
-  {D : (Π x : M, W x) → Π x : M, TangentSpace I x →L[ℝ] W x}
-
-/-- Where `D (i σ)` takes values in the image of `i`, the compression of `D` along a left inverse
-`r` of `i` is the restriction of `D`: it is the one-form whose image under `i` is `D (i σ)`. -/
-theorem comp_operatorCompression (hr : ∀ x v, r x (i x v) = v) {σ : Π x : M, V x} {x : M}
-    (h : ∀ v, D (fun y ↦ i y (σ y)) x v ∈ range (i x)) :
-    ((i x).restrictScalars ℝ).comp (operatorCompression i r D σ x) =
-      D (fun y ↦ i y (σ y)) x := by
-  ext v
-  obtain ⟨w, hw⟩ := h v
-  simp [← hw, hr]
-
-end Pointwise
-
 section Bundle
 
 variable [IsManifold I ∞ M] {j : SmoothAlmostComplexStructure I M}

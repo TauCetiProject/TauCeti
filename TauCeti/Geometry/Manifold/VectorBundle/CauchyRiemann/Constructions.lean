@@ -45,7 +45,9 @@ no Fredholm or index statements.
   are (`ContMDiffCovariantDerivativeOn.sectionProdMap`).
 * `TauCeti.IsRealCauchyRiemannOperator.compression`: the compression `σ ↦ r ∘ D (i σ)`
   (`TauCeti.operatorCompression`) of a real Cauchy–Riemann operator along a left inverse `r` of a
-  map `i` preserving differentiability of sections is a real Cauchy–Riemann operator.
+  map `i` preserving differentiability of sections is a real Cauchy–Riemann operator. Where
+  `D (i σ)` takes values in the image of `i`, the compression is the restriction of `D`
+  (`TauCeti.comp_operatorCompression`).
 * `TauCeti.IsRealCauchyRiemannOperator.transport`: the transport of a real Cauchy–Riemann operator
   along a fibrewise complex linear isomorphism `Φ` whose inverse preserves differentiability of
   sections is a real Cauchy–Riemann operator. When both `Φ` and `Φ⁻¹` preserve differentiability
@@ -391,6 +393,17 @@ def operatorCompression (σ : Π x : M, V x) (x : M) : TangentSpace I x →L[ℝ
 theorem operatorCompression_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace I x) :
     operatorCompression i r D σ x v = r x (D (fun y ↦ i y (σ y)) x v) :=
   (rfl)
+
+variable {i r D} in
+/-- Where `D (i σ)` takes values in the image of `i`, the compression of `D` along a left inverse
+`r` of `i` is the restriction of `D`: it is the one-form whose image under `i` is `D (i σ)`. -/
+theorem comp_operatorCompression (hr : ∀ x v, r x (i x v) = v) {σ : Π x : M, V x} {x : M}
+    (h : ∀ v, D (fun y ↦ i y (σ y)) x v ∈ Set.range (i x)) :
+    ((i x).restrictScalars ℝ).comp (operatorCompression i r D σ x) =
+      D (fun y ↦ i y (σ y)) x := by
+  ext v
+  obtain ⟨w, hw⟩ := h v
+  simp [← hw, hr]
 
 /-- The compression `operatorCompression i r D` applied to a function multiple `g • σ` is `r`
 composed with `D` applied to the function multiple `g • i σ`. -/

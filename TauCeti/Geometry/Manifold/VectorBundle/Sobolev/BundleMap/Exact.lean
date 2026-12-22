@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Basic
 
 /-!
 # Split exact sequences of Sobolev sections
@@ -54,9 +54,9 @@ theorem mapL_mapL_eq_zero (hgf : ∀ s, g (f s) = 0) (w : C₁.sobolevSections �
       C₃.coord i (0 : S₃) := by
     rw [← hgf s]
     exact chartValueL_mapL_ae_coord (chartValueL_mapL_ae_coord hs)
-  have h₀ := fun i ↦ chartValueL_smul_ae_coord (0 : ℝ) (h i)
-  simp only [zero_smul] at h₀
-  exact eq_of_ae_eq_coord (s := 0) h h₀
+  exact eq_of_ae_eq_coord h fun i ↦ by
+    rw [ZeroMemClass.coe_zero]
+    exact C₃.chartValueL_zero_ae_coord i
 
 /-- If the maps of sections `f : S₁ → S₂`, `r : S₂ → S₁`, `g : S₂ → S₃` and `s : S₃ → S₂` satisfy
 `f r + s g = 1`, then so do their actions on Sobolev sections. -/
