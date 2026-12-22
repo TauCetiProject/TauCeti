@@ -103,10 +103,11 @@ private theorem map_chartGrassmannianIso_hom {U V : X.AffineZariskiSite} (i : U 
   have hE := E.isBaseChange_sectionsRestrictionLinearMap V.property U.property h fun _ ↦ rfl
   -- `toProj` intertwines the base change of Grassmannians, which is `grassmannianChartMap` by
   -- `grassmannianChartMap_eq`, with `Proj.map` of the restriction `Sym Γ(E, V) → Sym Γ(E, U)`
-  have key := IsBaseChange.grassmannianSchemeHom_comp_toProj hE _ (fun m ↦
-    (projectiveBundle.restrictSymmetricAlgebraGradedHom_ι F U.property V.property j m).trans
-      (congrArg _ (sectionsRestrictionLinearMap_apply _ _ _ _).symm))
-    (projectiveBundle.irrelevant_le_map_restrictSymmetricAlgebraGradedHom F i)
+  have key := IsBaseChange.grassmannianSchemeHom_comp_toProj hE _
+    (fun m ↦ (LinearMap.symmetricAlgebraGradedMapₛₗ_apply _ _).trans <|
+      (SymmetricAlgebra.mapₛₗ_ι _ m).trans
+        (congrArg _ (E.sectionsRestrictionLinearMap_apply h (fun _ ↦ rfl) m).symm))
+    (projectiveBundle.irrelevant_le_map_symmetricAlgebraGradedMapₛₗ_restrict F i)
   -- under `toProj`, both sides are `Proj.map` of the restriction after `sectionsProjIso`
   refine (cancel_mono (toProj Γ(X, V.toOpens) (M := Γ(E, V.toOpens)))).1 <|
     (Category.assoc _ _ _).trans <| (congrArg _ (chartGrassmannianIso_hom_toProj E _)).trans <|

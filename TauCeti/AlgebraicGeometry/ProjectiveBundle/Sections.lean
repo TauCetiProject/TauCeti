@@ -68,60 +68,62 @@ theorem sectionsProjIso_hom_toSpecCoeff :
   rw [← Iso.eq_inv_comp, sectionsProjIso_inv,
     Proj.map_toSpecCoeff _ _ _ (gradedSymmetricAlgebraSectionsGradedHom_algebraMap F hU)]
 
-/-- The graded ring map `Sym Γ(F, V) → Sym Γ(F, U)` induced by the restriction of sections along
-`U ⟶ V`, for affine opens `U` and `V`, read through the graded rings of sections. -/
-def restrictSymmetricAlgebraGradedHom {U V : S.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V)
-    (j : U ⟶ V) :
-    TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, V)
-        ((Scheme.Modules.sectionsFunctor V).obj F.obj) →+*ᵍ
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U)
-        ((Scheme.Modules.sectionsFunctor U).obj F.obj) :=
-  (gradedSymmetricAlgebraSectionsGradedHomInv F hU).comp
-    ((((gradedSymmetricAlgebra S).obj F).obj.restrictGradedSectionsGradedHom j).comp
-      (gradedSymmetricAlgebraSectionsGradedHom F hV))
-
-/-- On generators, the restriction map `Sym Γ(F, V) → Sym Γ(F, U)` is the restriction of
-sections. -/
-theorem restrictSymmetricAlgebraGradedHom_ι {U V : S.Opens} (hU : IsAffineOpen U)
-    (hV : IsAffineOpen V) (j : U ⟶ V) (m : (Scheme.Modules.sectionsFunctor V).obj F.obj) :
-    restrictSymmetricAlgebraGradedHom F hU hV j (SymmetricAlgebra.ι Γ(S, V) _ m) =
-      SymmetricAlgebra.ι Γ(S, U) ((Scheme.Modules.sectionsFunctor U).obj F.obj)
-        ((Scheme.Modules.presheaf F.obj).map j.op m) := by
+/-- Under the identifications of the sections of `Sym F` with `Sym Γ(F, -)` over affine opens,
+restriction of sections along `j : U ⟶ V` is the graded ring map induced by the semilinear
+restriction `Γ(F, V) → Γ(F, U)`. -/
+private theorem sectionsGradedHom_comp_eq_symmetricAlgebraGradedMapₛₗ {U V : S.Opens}
+    (hU : IsAffineOpen U) (hV : IsAffineOpen V) (j : U ⟶ V) :
+    (gradedSymmetricAlgebraSectionsGradedHomInv F hU).comp
+        ((((gradedSymmetricAlgebra S).obj F).obj.restrictGradedSectionsGradedHom j).comp
+          (gradedSymmetricAlgebraSectionsGradedHom F hV)) =
+      LinearMap.symmetricAlgebraGradedMapₛₗ
+        ((ModuleCat.semilinearMapAddEquiv (S.presheaf.map j.op).hom _ _).symm
+          (PresheafOfModulesOfCommRing.map (R := S.presheaf) F.obj.val j.op)) := by
+  refine GradedRingHom.ext fun x ↦ ?_
   refine (gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU _).trans ?_
   refine (AlgEquiv.symm_apply_eq _).2 ?_
   refine (((gradedSymmetricAlgebra S).obj F).obj.restrictGradedSectionsGradedHom_apply j _).trans ?_
   refine (congrArg _ (gradedSymmetricAlgebraSectionsGradedHom_apply F hV _)).trans ?_
-  refine (gradedSymmetricAlgebraSectionsEquiv_restrict F hV hU j _).trans (congrArg _ ?_)
-  exact SymmetricAlgebra.mapₛₗ_ι _ m
+  exact (gradedSymmetricAlgebraSectionsEquiv_restrict F hV hU j _).trans
+    (congrArg _ (LinearMap.symmetricAlgebraGradedMapₛₗ_apply _ x).symm)
 
-/-- The restriction map `Sym Γ(F, V) → Sym Γ(F, U)` to a basic open `U` of `V` maps the irrelevant
-ideal onto the irrelevant ideal, so that it induces a morphism of projective spectra. -/
-theorem irrelevant_le_map_restrictSymmetricAlgebraGradedHom {U V : S.AffineZariskiSite}
+/-- The map `Sym Γ(F, V) → Sym Γ(F, U)` induced by restriction of sections to a basic open `U` of
+`V` maps the irrelevant ideal onto the irrelevant ideal, so that it induces a morphism of projective
+spectra. -/
+theorem irrelevant_le_map_symmetricAlgebraGradedMapₛₗ_restrict {U V : S.AffineZariskiSite}
     (i : U ⟶ V) :
     HomogeneousIdeal.irrelevant (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U.toOpens)
         ((Scheme.Modules.sectionsFunctor U.toOpens).obj F.obj)) ≤
       (HomogeneousIdeal.irrelevant (TauCeti.SymmetricAlgebra.homogeneousSubmodule
         Γ(S, V.toOpens) ((Scheme.Modules.sectionsFunctor V.toOpens).obj F.obj))).map
-        (restrictSymmetricAlgebraGradedHom F U.property V.property
-          ((Scheme.AffineZariskiSite.toOpensFunctor S).map i)) :=
-  HomogeneousIdeal.irrelevant_le_map_comp
+        (LinearMap.symmetricAlgebraGradedMapₛₗ
+          ((ModuleCat.semilinearMapAddEquiv
+            (S.presheaf.map ((Scheme.AffineZariskiSite.toOpensFunctor S).map i).op).hom _ _).symm
+            (PresheafOfModulesOfCommRing.map (R := S.presheaf) F.obj.val
+              ((Scheme.AffineZariskiSite.toOpensFunctor S).map i).op))) := by
+  refine (HomogeneousIdeal.irrelevant_le_map_comp
     (HomogeneousIdeal.irrelevant_le_map_comp
       (HomogeneousIdeal.irrelevant_le_map_of_surjective _
         (gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse F V.property).surjective)
       (CommMon.irrelevant_le_map_restrictGradedSections_toOpensFunctor _ i))
-    (irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv F U.property)
+    (irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv F U.property)).trans_eq ?_
+  exact congrArg (HomogeneousIdeal.map · _)
+    (sectionsGradedHom_comp_eq_symmetricAlgebraGradedMapₛₗ F U.property V.property _)
 
 /-- **The transition maps of the charts of `P(F)`.** Under `sectionsProjIso`, the transition map
 from the chart of `P(F)` over a basic open `U` of `V` to the chart over `V` is the morphism of
-projective spectra induced by the restriction map `Sym Γ(F, V) → Sym Γ(F, U)`. -/
+projective spectra induced by the restriction of sections `Γ(F, V) → Γ(F, U)`. -/
 @[reassoc]
 theorem relativeProjGluingData_map_sectionsProjIso_inv {U V : S.AffineZariskiSite} (i : U ⟶ V) :
     ((gradedSymmetricAlgebra S).obj F).obj.relativeProjGluingData.functor.map i ≫
         (sectionsProjIso F V.property).inv =
       (sectionsProjIso F U.property).inv ≫
-        Proj.map (restrictSymmetricAlgebraGradedHom F U.property V.property
-          ((Scheme.AffineZariskiSite.toOpensFunctor S).map i))
-          (irrelevant_le_map_restrictSymmetricAlgebraGradedHom F i) := by
+        Proj.map (LinearMap.symmetricAlgebraGradedMapₛₗ
+          ((ModuleCat.semilinearMapAddEquiv
+            (S.presheaf.map ((Scheme.AffineZariskiSite.toOpensFunctor S).map i).op).hom _ _).symm
+            (PresheafOfModulesOfCommRing.map (R := S.presheaf) F.obj.val
+              ((Scheme.AffineZariskiSite.toOpensFunctor S).map i).op)))
+          (irrelevant_le_map_symmetricAlgebraGradedMapₛₗ_restrict F i) := by
   have hV := HomogeneousIdeal.irrelevant_le_map_of_surjective _
     (gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse F V.property).surjective
   have hU := HomogeneousIdeal.irrelevant_le_map_of_surjective _
@@ -131,6 +133,11 @@ theorem relativeProjGluingData_map_sectionsProjIso_inv {U V : S.AffineZariskiSit
   rw [sectionsProjIso_inv, sectionsProjIso_inv]
   refine (Proj.map_comp _ _ hV hr).symm.trans (Eq.trans ?_ (Proj.map_comp _ _ _ hU))
   refine Proj.map_congr (GradedRingHom.ext fun x ↦ ?_) _ _
-  exact (gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse F U.property _).symm
+  refine (((gradedSymmetricAlgebra S).obj F).obj.restrictGradedSectionsGradedHom_apply _ _).trans ?_
+  refine (congrArg _ (gradedSymmetricAlgebraSectionsGradedHom_apply F V.property _)).trans ?_
+  refine (gradedSymmetricAlgebraSectionsEquiv_restrict F V.property U.property _ _).trans ?_
+  refine (congrArg _ (LinearMap.symmetricAlgebraGradedMapₛₗ_apply _ x).symm).trans ?_
+  exact (gradedSymmetricAlgebraSectionsGradedHom_apply F U.property _).symm.trans
+    (GradedRingHom.comp_apply _ _ x).symm
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
