@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Volume
 public import TauCeti.LinearAlgebra.Span.LeadingPairs
 import TauCeti.LinearAlgebra.Matrix.Determinant.SharedColumns
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The volume ratio of two Bessel frames modulo their shared vectors
@@ -32,6 +33,9 @@ perfectly with the subframe (`TauCeti.IsBesselNegativeFrame.besselFrameVolumeRat
   vectors at the frame indices outside the subframe.
 * `TauCeti.IsBesselNegativeFrame`: the columns of `ω` lie in `y V₋`, are orthogonal to `A ∩ γ A`
   and pair perfectly with the subframe.
+* `TauCeti.apply_last_eq_zero_of_besselFrame_mulVec_eq`: a vector `f x = γ f x'` with no `z`
+  coefficient in `x` has none in `x'`, through `TauCeti.star_dotProduct_besselFrame_selfGram_mulVec`
+  and `TauCeti.conjTranspose_mul_splitGram_mul_mul_besselFrame`.
 * `TauCeti.conjTranspose_mul_splitGram_mul_submatrix_besselFrame`: the products of `ω` with a frame
   `g f` factor through the matrix `fᴴ (1 - J) y⁻¹ g f`.
 * `TauCeti.conjTranspose_mul_splitGram_submatrix`, `TauCeti.submatrix_splitGram_mul_eq_neg`: the
@@ -166,6 +170,41 @@ lemma exists_eq_one_sub_splitGram_mul_submatrix {m : Type*} {W : Matrix (BesselI
       simpa [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] using h (.inl b) l
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, Fin.sum_univ_castSucc, hb]
 
+/-- The value of the form of the Gram matrix `Fᴴ J F` of the frame at `v` is `-|v_z|²`. -/
+theorem star_dotProduct_besselFrame_selfGram_mulVec (v : Fin (r + 1) → ℂ) :
+    star v ⬝ᵥ (((1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame)ᴴ * J *
+      (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame) *ᵥ v =
+      -(star (v (Fin.last r)) * v (Fin.last r)) := by
+  have h := besselFrame_selfGram (R := ℂ) (ϱ := r) (κ := κ) (N := 1)
+  simp only [Equiv.coe_refl] at h
+  rw [h, single_mulVec]
+  simp [dotProduct, Function.update_apply]
+
+/-- An isometry `γ` preserves the Gram matrix of the frame: `(γ F)ᴴ J (γ F) = Fᴴ J F`. -/
+theorem conjTranspose_mul_splitGram_mul_mul_besselFrame (γ : G) :
+    (γ.val.val * (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame)ᴴ * J *
+      (γ.val.val * (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame) =
+      ((1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame)ᴴ * J *
+        (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame := by
+  rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+    unitaryGroupOf.conjTranspose_mul_mul_mul_cancel, ← Matrix.mul_assoc]
+
+/-- If a combination `f x` of the frame with no `z` coefficient is a combination `γ f x'` of its
+image under `γ`, then `x'` has no `z` coefficient either: the vectors `f x` of the orthogonality
+condition of `TauCeti.IsBesselNegativeFrame` are images of combinations of `e₀, …, e_{r-1}`. -/
+theorem apply_last_eq_zero_of_besselFrame_mulVec_eq {γ : G} {x x' : Fin (r + 1) → ℂ}
+    (hx : x (Fin.last r) = 0)
+    (hshare : (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame *ᵥ x =
+      (γ.val.val * (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame) *ᵥ
+        x') :
+    x' (Fin.last r) = 0 := by
+  have h := star_dotProduct_besselFrame_selfGram_mulVec (r := r) (κ := κ) x
+  rw [Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, hshare,
+    ← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec,
+    conjTranspose_mul_splitGram_mul_mul_besselFrame,
+    star_dotProduct_besselFrame_selfGram_mulVec] at h
+  simpa [hx] using h
+
 /-- **The products of `ω` with a frame `g f`.** Let `y` be an isometry of `J` and let
 `y⁻¹ ω = (1 - J) f c`. Then the products `ωᴴ J g f` of the columns of `ω` with the frame `g f` are
 `-cᴴ` times the matrix `fᴴ (1 - J) y⁻¹ g f`. -/
@@ -192,7 +231,7 @@ theorem conjTranspose_mul_splitGram_mul_submatrix_besselFrame {m : Type*} {y : G
       = (-cᴴ * (Fᴴ * ((1 - J) * y⁻¹.val.val * g))).submatrix id besselFrame := by
         congr 1
         rw [hω, conjTranspose_mul, Matrix.mul_assoc _ (y.val.val)ᴴ, hyJ, hc]
-        simp [Matrix.mul_assoc, conjTranspose_splitGram_middleGram_one, h1J]
+        simp [Matrix.mul_assoc, h1J]
     _ = -cᴴ * ((1 - J) * y⁻¹.val.val * g).submatrix besselFrame besselFrame := by
         rw [submatrix_mul _ _ id id besselFrame Function.bijective_id,
           conjTranspose_submatrix_one_besselFrame_mul]
@@ -233,8 +272,7 @@ theorem IsBesselNegativeFrame.besselFrameVolumeRatio_eq {hi : i ≤ r} {j : ℕ}
   -- `N = (Q 1)⁻¹ Q γ` writes the projection of `γ f` in the basis given by the projection of `f`.
   -- The products of `ω` with any `g f` factor through `Q g`, and the shared vectors reduce
   -- `det N` to a determinant on the subframe.
-  have hvol := besselFrameVolume_pos y
-  rw [besselFrameVolume_def, norm_pos_iff] at hvol
+  have hvol := isUnit_det_submatrix_one_sub_mul y
   rw [besselFrameVolumeRatio_eq_norm_det_div, besselFrameVolume_def]
   obtain ⟨hV, horth, hdet⟩ := hω
   obtain ⟨c, hc⟩ := exists_eq_one_sub_splitGram_mul_submatrix hV
@@ -246,7 +284,7 @@ theorem IsBesselNegativeFrame.besselFrameVolumeRatio_eq {hi : i ≤ r} {j : ℕ}
   set e := besselSubframe hi
   let Q (g : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ :=
     ((1 - J) * Y * g).submatrix besselFrame besselFrame
-  have hQ1 : IsUnit (Q 1).det := by simpa [Q] using hvol.isUnit
+  have hQ1 : IsUnit (Q 1).det := by simpa [Q] using hvol
   -- `A` holds the products of `ω` with the frame, `D` those with the subframe.
   set A := (ωᴴ * J).submatrix id besselFrame with hA_def
   have hA : A = -cᴴ * Q 1 := by simpa [Q] using h_key 1

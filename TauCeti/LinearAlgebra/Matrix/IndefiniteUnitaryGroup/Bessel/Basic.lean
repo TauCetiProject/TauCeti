@@ -275,6 +275,7 @@ theorem splitGram_middleGram_one_mul_self {R : Type*} [Ring R] {ϱ : ℕ} {κ : 
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- The split form with middle Gram matrix `diag(1_κ, -1)` is its own conjugate transpose. -/
+@[simp]
 theorem conjTranspose_splitGram_middleGram_one {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
     {κ : Type*} [DecidableEq κ] :
     (splitGram ϱ (middleGram (κ := κ) (1 : R)))ᴴ = splitGram ϱ (middleGram (κ := κ) (1 : R)) :=

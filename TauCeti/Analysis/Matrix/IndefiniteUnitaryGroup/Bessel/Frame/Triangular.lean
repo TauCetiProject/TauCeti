@@ -183,8 +183,8 @@ theorem det_ne_zero {y : G} (h : IsBesselTriangularFrame y P ω L) : L.det ≠ 0
     h.mul_mulVec_injective (by rw [← mulVec_mulVec, ← mulVec_mulVec, huv])
   exact ((isUnit_iff_isUnit_det L).1 (mulVec_injective_iff_isUnit.1 hL)).ne_zero
 
-/-- **The products determine the frame.** The matrix `P` of products of a triangular frame has
-independent columns. -/
+/-- **The products of a triangular frame are independent.** The matrix `P` of products of a
+triangular frame has independent columns. -/
 theorem mulVec_injective {y : G} (h : IsBesselTriangularFrame y P ω L) :
     Function.Injective P.mulVec := by
   have hL : IsUnit L.det := isUnit_iff_ne_zero.2 h.det_ne_zero
@@ -298,29 +298,6 @@ private theorem frame_selfGram :
     Fᴴ * J * F = single (Fin.last r) (Fin.last r) (-1 : ℂ) := by
   simpa only [Equiv.coe_refl] using besselFrame_selfGram (R := ℂ) (ϱ := r) (κ := κ) (N := 1)
 
-/-- The value of the form of `Fᴴ J F` at `v` is `-|v_z|²`. -/
-private theorem star_dotProduct_frame_selfGram_mulVec (v : Fin (r + 1) → ℂ) :
-    star v ⬝ᵥ (Fᴴ * J * F) *ᵥ v = -(star (v (Fin.last r)) * v (Fin.last r)) := by
-  rw [frame_selfGram, single_mulVec]
-  simp [dotProduct, Function.update_apply]
-
-/-- `γ` preserves the Gram matrix of the frame: `(γ F)ᴴ J (γ F) = Fᴴ J F`. -/
-private theorem conjTranspose_mul_splitGram_mul_frame (γ : G) :
-    (γ.val.val * F)ᴴ * J * (γ.val.val * F) = Fᴴ * J * F := by
-  rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
-    unitaryGroupOf.conjTranspose_mul_mul_mul_cancel, ← Matrix.mul_assoc]
-
-/-- If a combination `f x` of the frame with no `z` coefficient is a combination `γ f x'` of its
-image under `γ`, then `x'` has no `z` coefficient either. -/
-private theorem last_eq_zero_of_mulVec_eq {γ : G} {x x' : Fin (r + 1) → ℂ}
-    (hx : x (Fin.last r) = 0) (hshare : F *ᵥ x = (γ.val.val * F) *ᵥ x') :
-    x' (Fin.last r) = 0 := by
-  have h := star_dotProduct_frame_selfGram_mulVec (r := r) (κ := κ) x
-  rw [Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, hshare,
-    ← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, conjTranspose_mul_splitGram_mul_frame,
-    star_dotProduct_frame_selfGram_mulVec] at h
-  simpa [hx] using h
-
 /-- **A triangular frame for the dual products is a negative frame.** Let `Z = fᴴ J γ f` be the
 matrix of products of the frame `f` with its image under `γ`, with block `B` at the subframe
 `e₀, …, e_{i-1}, z`. A triangular frame at `y` whose products with `f` are the columns of `Z` at
@@ -346,14 +323,14 @@ theorem IsBesselTriangularFrame.isBesselNegativeFrame {hi : i ≤ r} {γ y : G}
   refine ⟨h.splitGram_mul, fun x x' hx hshare ↦ ?_, ?_⟩
   · -- `Zᴴ x` is the product of `γ f` with `f x = γ f x'`, that is `(fᴴ J f) x' = 0`.
     rw [← Matrix.mul_one γ.val.val, ← mul_submatrix_id_left] at hshare
-    have hx' := last_eq_zero_of_mulVec_eq hx hshare
+    have hx' := apply_last_eq_zero_of_besselFrame_mulVec_eq hx hshare
     have hZx : Zᴴ *ᵥ x = 0 := by
       have hZc : Zᴴ = (γ.val.val * F)ᴴ * J * F := by
         rw [hZ_def, frameGram_eq]
-        simp only [conjTranspose_mul, conjTranspose_conjTranspose,
-          conjTranspose_splitGram_middleGram_one, Matrix.mul_assoc]
-      rw [hZc, ← mulVec_mulVec, hshare, mulVec_mulVec, conjTranspose_mul_splitGram_mul_frame,
-        frame_selfGram, single_mulVec, hx', mul_zero]
+        simp [Matrix.mul_assoc]
+      rw [hZc, ← mulVec_mulVec, hshare, mulVec_mulVec,
+        conjTranspose_mul_splitGram_mul_mul_besselFrame, frame_selfGram, single_mulVec, hx',
+        mul_zero]
       simp
     have hZsub : (Z.submatrix id (besselSubframe hi))ᴴ *ᵥ x = 0 := by
       rw [conjTranspose_submatrix, submatrix_id_mulVec, hZx, Pi.zero_comp]
@@ -402,7 +379,8 @@ theorem IsBesselTriangularFrame.norm_det_mul_le_besselFrameVolumeRatio {hi : i �
   -- The image of the subframe is nonpositive: its Gram matrix is `-1` at `z` and `0` elsewhere.
   have hV_neg : (-(Vᴴ * J * V)).PosSemidef := by
     have h_gram : Vᴴ * J * V = Eᴴ * single (Fin.last r) (Fin.last r) (-1 : ℂ) * E := by
-      rw [hV, ← frame_selfGram (r := r) (κ := κ), ← conjTranspose_mul_splitGram_mul_frame γ]
+      rw [hV, ← frame_selfGram (r := r) (κ := κ),
+        ← conjTranspose_mul_splitGram_mul_mul_besselFrame γ]
       simp only [conjTranspose_mul, Matrix.mul_assoc]
     rw [h_gram, ← single_neg, Matrix.mul_neg, Matrix.neg_mul, neg_neg, ← diagonal_single]
     exact (PosSemidef.diagonal (Pi.single_nonneg.2 zero_le_one)).conjTranspose_mul_mul_same E
