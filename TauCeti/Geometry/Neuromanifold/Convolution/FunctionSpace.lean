@@ -48,9 +48,10 @@ bound `k - 1` itself, so the root condition asks for all roots on the projective
 * `ConvolutionSpec.realizedFunctions_realizeWeights_of_filterLength_le_two`: such a network
   realizes exactly the convolutions whose filter polynomial splits over `K`. Four layers of
   length `2` realize the quartic forms with all roots real (over `ℝ`).
-* `ConvolutionSpec.realizedFunctions_realizeWeights_depth_two`: over an ordered real closed field,
-  two such layers realize exactly the convolutions whose filter polynomial `c X² + b X + a` has
-  nonnegative discriminant `b² - 4ca` (Kohn–Merkh–Montúfar–Trager, Example 2.4).
+* `ConvolutionSpec.realizedFunctions_realizeWeights_depth_two_of_filterLength_le_two`: over an
+  ordered real closed field, two such layers realize exactly the convolutions whose filter
+  polynomial `c X² + b X + a` has nonnegative discriminant `b² - 4ca`
+  (Kohn–Merkh–Montúfar–Trager, Example 2.4).
 
 ## References
 
@@ -264,9 +265,10 @@ convolutions of filter length `compositeLength A` whose filter polynomial `c X²
 nonnegative discriminant `b² - 4ca`. For two filters of length `2` these are the binary quadratic
 forms with a root on the projective line: the quadratics with a root in `K`, and those with
 `c = 0`, whose discriminant `b²` is nonnegative. -/
-theorem realizedFunctions_realizeWeights_depth_two [DecidableEq K] [LinearOrder K]
-    [IsStrictOrderedRing K] (A : ConvolutionSpec K 2) (hact : ∀ j, A.activation j = id)
-    (hs : ∀ i, A.stride i = 1) (hk : ∀ i, 0 < A.filterLength i) (h2 : ∀ i, A.filterLength i ≤ 2)
+theorem realizedFunctions_realizeWeights_depth_two_of_filterLength_le_two [DecidableEq K]
+    [LinearOrder K] [IsStrictOrderedRing K] (A : ConvolutionSpec K 2)
+    (hact : ∀ j, A.activation j = id) (hs : ∀ i, A.stride i = 1)
+    (hk : ∀ i, 0 < A.filterLength i) (h2 : ∀ i, A.filterLength i ≤ 2)
     (hm : 0 < A.width (Fin.last 2)) :
     realizedFunctions A.realizeWeights =
       {f | ∃ u : Fin A.compositeLength → K,
