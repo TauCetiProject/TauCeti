@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Compact.Averaging
 public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Topology.Circle.Normalize
-import TauCeti.Topology.ContinuousMap.Extension
+import TauCeti.Topology.TietzeExtension
 
 /-!
 # Character averages and local triviality of free torus actions
