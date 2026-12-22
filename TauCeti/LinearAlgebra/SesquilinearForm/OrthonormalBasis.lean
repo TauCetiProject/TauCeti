@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Trace
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 
 /-!
 # Orthonormal bases of a sesquilinear form
@@ -34,9 +35,9 @@ variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {σ : 
 `h (b i) v`. -/
 theorem repr_apply_eq_of_orthonormal (hb : ∀ i j, h (b i) (b j) = if i = j then 1 else 0) (v : M)
     (i : ι) : b.repr v i = h (b i) v := by
-  have h_coord : b.coord i = h (b i) := b.ext fun j ↦ by
-    simp [hb, Finsupp.single_apply, eq_comm (a := i)]
-  rw [← h_coord, b.coord_apply]
+  -- `b` is dual to itself for the flipped form
+  simpa only [flip_apply] using b.repr_apply_eq_apply_of_dual (B := h.flip) (v := b)
+    (fun i j ↦ by simp only [flip_apply, hb, eq_comm]) v i
 
 variable [Fintype ι]
 
