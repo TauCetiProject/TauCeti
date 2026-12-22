@@ -259,12 +259,13 @@ private theorem inner_sphereProdMap_normal (hab : a ^ 2 + b ^ 2 = 1) (z : SE × 
 @[simp]
 theorem mvfderiv_coe_sphereProdNormal (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF) :
     mvfderiv (𝓡 n) ((↑) : SW → W) (sphereProdMap hab z) (sphereProdNormal hab z) =
-      WithLp.toLp 2 (b • (z.1 : E), -a • (z.2 : F)) := by
-  rw [sphereProdNormal, mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv,
-    sphereTangentEquiv_sphereTangentProj, Submodule.coe_orthogonalProjectionOnto_apply,
-    Submodule.starProjection_eq_self_iff, Submodule.mem_orthogonal_singleton_iff_inner_right]
-  exact inner_sphereProdMap_normal hab z
+      WithLp.toLp 2 (b • (z.1 : E), -a • (z.2 : F)) :=
+  mvfderiv_subtypeVal_sphereTangentProj_of_inner_eq_zero (inner_sphereProdMap_normal hab z)
 
+/-- The normal field `TauCeti.Manifold.sphereProdNormal` has length `1`. The high priority makes
+`simp` use this before `TauCeti.norm_tangentSpace_sphere`, which rewrites the norm of every tangent
+vector to the sphere. -/
+@[simp high]
 theorem norm_sphereProdNormal (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF) :
     ‖sphereProdNormal (n := n) hab z‖ = 1 := by
   rw [norm_tangentSpace_sphere, mvfderiv_coe_sphereProdNormal, ← sq_eq_sq₀ (norm_nonneg _)
@@ -424,8 +425,7 @@ theorem isMinimalImmersion_sphereProdMap_iff (hab : a ^ 2 + b ^ 2 = 1) (ha : a �
   have hH (z : SE × SF) : immersionMeanCurvatureVector (I := Ipq) (leviCivitaConnection (𝓡 n) SW)
       (sphereProdMap hab) z = 0 ↔ p * b ^ 2 = q * a ^ 2 := by
     have hν : sphereProdNormal (n := n) hab z ≠ 0 := by
-      rw [← norm_ne_zero_iff, norm_sphereProdNormal]
-      exact one_ne_zero
+      simp [← norm_ne_zero_iff]
     rw [immersionMeanCurvatureVector_sphereProdMap hab ha hb z, smul_eq_zero_iff_left hν,
       div_eq_zero_iff]
     have hpq : ((p : ℝ) + q = 0) → p * b ^ 2 = q * a ^ 2 := fun h ↦ by

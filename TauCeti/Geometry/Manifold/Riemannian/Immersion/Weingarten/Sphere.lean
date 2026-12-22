@@ -78,10 +78,7 @@ theorem inner_mvfderiv_immersionSecondFundamentalFormAt_sphere {x : M}
   let S : Π y : M, TangentSpace (𝓡 n) (f y) := fun y ↦ sphereTangentProj (f y) (N y)
   have hS : ∀ᶠ y in 𝓝 x, mvfderiv (𝓡 n) incl (f y) (S y) = N y := by
     filter_upwards [hfN] with y hy
-    rw [mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv, sphereTangentEquiv_sphereTangentProj,
-      Submodule.coe_orthogonalProjectionOnto_apply, Submodule.starProjection_eq_self_iff,
-      Submodule.mem_orthogonal_singleton_iff_inner_right]
-    exact hy
+    exact mvfderiv_subtypeVal_sphereTangentProj_of_inner_eq_zero hy
   have hT : ContMDiff ((𝓡 n).prod 𝓘(ℝ, F)) (𝓡 n).tangent 1 fun p : sphere (0 : F) 1 × F ↦
       (⟨p.1, sphereTangentProj p.1 p.2⟩ : TangentBundle (𝓡 n) (sphere (0 : F) 1)) :=
     contMDiff_sphereTangentProj contMDiff_fst contMDiff_snd
