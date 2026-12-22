@@ -27,6 +27,9 @@ That `e` and `f` shift them by `2` and `-2` is
 
 ## Main results
 
+* `TauCeti.IsSl2TripleOrZero.exists_int_of_lie_h_eq_smul`: integrality for a nonzero eigenvector
+  killed by a power of `e`, when `f` acts locally nilpotently, without a finiteness hypothesis.
+
 * `TauCeti.IsSl2TripleOrZero.exists_int_of_hasEigenvalue` and
   `TauCeti.IsSl2TripleOrZero.eigenspace_toEnd_eq_bot_of_forall_ne_intCast`: the eigenvalues of `h`
   are integers.
@@ -49,6 +52,37 @@ namespace TauCeti
 namespace IsSl2TripleOrZero
 
 /-! ### Integrality of the eigenvalues -/
+
+section LocalNilpotence
+
+variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+  {h e f : L} {a : K} {v : M}
+
+/-- A nonzero eigenvector of the neutral element has an integer eigenvalue if a power of the
+raising operator kills it and the lowering operator acts locally nilpotently. No finiteness
+hypothesis on the module is needed. -/
+theorem exists_int_of_lie_h_eq_smul (t : IsSl2TripleOrZero h e f)
+    (he : ∃ n : ℕ, (toEnd K L M e ^ n) v = 0)
+    (hf : ∀ m : M, ∃ n : ℕ, (toEnd K L M f ^ n) m = 0)
+    (hv : ⁅h, v⁆ = a • v) (hv0 : v ≠ 0) : ∃ z : ℤ, a = (z : K) := by
+  by_cases hh : h = 0
+  · refine ⟨0, ?_⟩
+    simpa only [Int.cast_zero] using
+      (smul_eq_zero.mp (by simpa [hh] using hv.symm)).resolve_right hv0
+  · have ht := t.isSl2Triple hh
+    obtain ⟨k, hk, hk'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+      (by simpa using hv0) he
+    have P : ht.HasPrimitiveVectorWith ((toEnd K L M e ^ k) v) (a + 2 * k) :=
+      ⟨hk, ht.lie_h_pow_toEnd_e hv k,
+        by simpa [pow_succ', mul_apply_eq_comp] using hk'⟩
+    obtain ⟨n, hn⟩ := hf ((toEnd K L M e ^ k) v)
+    obtain ⟨N, hN⟩ := P.exists_nat_of_pow_toEnd_f_eq_zero hn
+    refine ⟨(N : ℤ) - 2 * k, ?_⟩
+    push_cast at hN ⊢
+    linear_combination hN
+
+end LocalNilpotence
 
 section Domain
 

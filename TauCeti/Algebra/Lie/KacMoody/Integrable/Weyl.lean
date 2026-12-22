@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.KacMoody.Integrable
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
 import TauCeti.Algebra.Lie.Sl2.Lefschetz
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
 
 /-!
 # Weyl symmetry of the weight multiplicities of integrable Kac–Moody modules
@@ -61,27 +62,14 @@ section SimpleReflection
 
 variable {i : I}
 
-attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- If `eᵢ` and `fᵢ` act locally nilpotently, the eigenvalue of any nonzero `hᵢ`-eigenvector
 is an integer (compare Kac, §3.6). -/
 theorem exists_eq_intCast_of_lie_cartanElement_coroot_eq_smul (hdiag : A i i = 2)
     (he : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) m = 0)
     (hf : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0)
     {a : K} {v : M} (hv : ⁅cartanElement R (R.coroot i), v⁆ = a • v) (hv0 : v ≠ 0) :
-    ∃ z : ℤ, a = z := by
-  obtain ⟨k, hk, hk'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
-    (by simpa using hv0) (he v)
-  have ht := (isSl2TripleOrZero_generators (R := R) hdiag).map
-    (toEnd K (PresentedLieAlgebra R) M)
-  have hweight := Sl2.e_pow_apply_mem_eigenspace ht.lie_h_e_nsmul
-    (Module.End.mem_eigenspace_iff.mpr hv) k
-  obtain ⟨n, hn⟩ := hf ((toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ k) v)
-  obtain ⟨N, hN⟩ := exists_nat_of_pow_negativeGenerator_eq_zero hdiag hk
-    (Module.End.mem_eigenspace_iff.mp hweight)
-    (by simpa [pow_succ', mul_apply_eq_comp] using hk') hn
-  refine ⟨(N : ℤ) - 2 * k, ?_⟩
-  push_cast at hN ⊢
-  linear_combination hN
+    ∃ z : ℤ, a = z :=
+  (isSl2TripleOrZero_generators (R := R) hdiag).exists_int_of_lie_h_eq_smul (he v) hf hv hv0
 
 /-- **Integrality of weights.** If `eᵢ` and `fᵢ` act locally nilpotently, every weight `μ` of `M`
 takes an integral value on the simple coroot `hᵢ` (compare Kac, §3.6). -/
