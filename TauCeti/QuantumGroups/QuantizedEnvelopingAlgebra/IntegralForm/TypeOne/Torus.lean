@@ -20,8 +20,9 @@ on `M_μ` through the character `e_y ↦ v^⟨μ, y⟩`, whose values on the tor
 ## Main results
 
 * `SatisfiesWeightLaws.exists_torus_smul`: the action of the torus of `U_A` on `M_μ`.
-* `SatisfiesWeightLaws.toralBinomial_pow_smul`: the toral binomial `[K_(d y); c choose t]` in the
-  parameter `v^d` acts on `M_μ` by the Gaussian binomial `[⟨μ, y⟩ + c choose t]` at `q^d`.
+* `SatisfiesWeightLaws.toralBinomial_pow_smul`: for `d > 0`, the toral binomial
+  `[K_(d y); c choose t]` in the parameter `v^d` acts on `M_μ` by the Gaussian binomial
+  `[⟨μ, y⟩ + c choose t]` at `q^d`.
 
 ## References
 
@@ -113,8 +114,9 @@ theorem SatisfiesWeightLaws.exists_torus_smul (h : SatisfiesWeightLaws D M w) {�
       exact congrArg _ (Subtype.ext (map_mul _ _ _))
     rw [this, mul_smul, hb', smul_algebra_smul_comm, ha', smul_smul, map_mul, mul_comm]
 
-/-- On vectors of weight `μ`, the toral factor `[K_(d y); c choose t]` in `v^d` acts by
-`[⟨μ, y⟩ + c choose t]` at `q^d`. -/
+/-- For `d > 0`, the toral factor `[K_(d y); c choose t]` in `v^d` acts on vectors of weight `μ` by
+`[⟨μ, y⟩ + c choose t]` at `q^d`. For `d = 0` the toral factor is `0` when `t > 0`, since `v^0 = 1`
+makes its denominator vanish. -/
 theorem SatisfiesWeightLaws.toralBinomial_pow_smul (h : SatisfiesWeightLaws D M w) {μ : X}
     {m : M} (hm : m ∈ w μ) {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (t : ℕ) :
     ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, toralBinomial_pow_mem_integralForm D d y c t⟩ : integralForm D K₀) :
