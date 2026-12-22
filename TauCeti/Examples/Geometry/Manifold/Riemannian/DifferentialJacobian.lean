@@ -13,20 +13,20 @@ import TauCeti.Analysis.Complex.Determinant
 /-!
 # Examples: Jacobians of maps between oriented Riemannian manifolds
 
-Values of `TauCeti.mfderivJacobian` that fix its normalizations.
+Values of `TauCeti.orientedJacobianAlong` that fix its normalizations.
 
 * The identity from `(M, o)` to `(M, -o)` has Jacobian `-1`
-  (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_id_neg`).
+  (`TauCeti.DifferentialJacobianCheck.orientedJacobianAlong_id_neg`).
 * A holomorphic function `f` on the flat plane has Jacobian `|f'|²`
-  (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_of_hasDerivAt`), so `z ↦ z²` has
-  Jacobian `4 |z|²` (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_sq`).
+  (`TauCeti.DifferentialJacobianCheck.orientedJacobianAlong_of_hasDerivAt`), so `z ↦ z²` has
+  Jacobian `4 |z|²` (`TauCeti.DifferentialJacobianCheck.orientedJacobianAlong_sq`).
 * The identity from the line with `dt²` to the line with `w(t)² dt²` has Jacobian `w`, the length
   stretch, by the change of metrics
-  (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_id_rescaledMetric`). It is `2` for the metric
-  `4 dt²` (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_id_four`).
+  (`TauCeti.DifferentialJacobianCheck.orientedJacobianAlong_id_rescaledMetric`). It is `2` for the
+  metric `4 dt²` (`TauCeti.DifferentialJacobianCheck.orientedJacobianAlong_id_four`).
 * By the chart formula, the identity from the line with `dt²` to the line with `e²ᵗ dt²` has
-  Jacobian `eᵗ` (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_id_exp`): in the chart of the
-  line it is positively oriented, its chart expression has determinant `1`, and the coordinate
+  Jacobian `eᵗ` (`TauCeti.DifferentialJacobianCheck.orientedJacobianAlong_id_exp`): in the chart of
+  the line it is positively oriented, its chart expression has determinant `1`, and the coordinate
   density of `e²ᵗ dt²` is `eᵗ` times that of `dt²`.
 -/
 
@@ -41,33 +41,33 @@ namespace TauCeti.DifferentialJacobianCheck
 
 /-- The identity from an oriented Riemannian manifold to the same manifold with the reversed
 orientation has Jacobian `-1`. -/
-theorem mfderivJacobian_id_neg {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem orientedJacobianAlong_id_neg {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
     [RiemannianBundle fun x : M ↦ TangentSpace I x] {n : ℕ}
     (o : Manifold.Orientation I M (Fin n)) (x : M) :
-    mfderivJacobian o (-o) id (fun x ↦ mfderiv I I id x) x = -1 := by
-  simp only [mfderivJacobian_neg_right, Pi.neg_apply, mfderiv_id, mfderivJacobian_id]
+    orientedJacobianAlong o (-o) id (fun x ↦ mfderiv I I id x) x = -1 := by
+  simp only [orientedJacobianAlong_neg_right, Pi.neg_apply, mfderiv_id, orientedJacobianAlong_id]
 
 /-- A function `f` with complex derivative `f'` at `z` has Jacobian `|f'|²` there, for the flat
 metric and either orientation of the plane. -/
-theorem mfderivJacobian_of_hasDerivAt (o : Orientation ℝ ℂ (Fin 2)) {f : ℂ → ℂ} {z f' : ℂ}
+theorem orientedJacobianAlong_of_hasDerivAt (o : Orientation ℝ ℂ (Fin 2)) {f : ℂ → ℂ} {z f' : ℂ}
     (hf : HasDerivAt f f' z) :
-    mfderivJacobian (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) o (by simp))
+    orientedJacobianAlong (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) o (by simp))
       (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) o (by simp)) f
       (fun z ↦ mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f z) z = ‖f'‖ ^ 2 := by
-  rw [mfderivJacobian_model, mfderiv_eq_fderiv,
+  rw [orientedJacobianAlong_model, mfderiv_eq_fderiv,
     (hf.hasFDerivAt.restrictScalars ℝ).fderiv]
   exact ContinuousLinearMap.det_restrictScalars_smulRight_one f'
 
 /-- The map `z ↦ z²` of the flat plane has Jacobian `4 |z|²`. -/
-theorem mfderivJacobian_sq (o : Orientation ℝ ℂ (Fin 2)) (z : ℂ) :
-    mfderivJacobian (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) o (by simp))
+theorem orientedJacobianAlong_sq (o : Orientation ℝ ℂ (Fin 2)) (z : ℂ) :
+    orientedJacobianAlong (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) o (by simp))
       (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) o (by simp)) (fun z ↦ z ^ 2)
       (fun z ↦ mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun z : ℂ ↦ z ^ 2) z) z = 4 * ‖z‖ ^ 2 := by
   have h : HasDerivAt (fun z : ℂ ↦ z ^ 2) (2 * z) z := by
     simpa [pow_two, two_mul] using (hasDerivAt_id' z).fun_mul (hasDerivAt_id' z)
-  rw [mfderivJacobian_of_hasDerivAt o h, norm_mul, Complex.norm_ofNat]
+  rw [orientedJacobianAlong_of_hasDerivAt o h, norm_mul, Complex.norm_ofNat]
   ring
 
 /-- The metric `w(t)² dt²` on the real line. -/
@@ -132,11 +132,11 @@ theorem det_chartTangentHom_id (t : ℝ) :
     mdifferentiableAt_id, hid, fderiv_id, ContinuousLinearMap.det, ContinuousLinearMap.coe_id,
     LinearMap.det_id]
 
-/-- `mfderivJacobian` for the metrics `g₁` on the source and `g₂` on the target. -/
-local notation "J[" g₁ ", " g₂ "]" => mfderivJacobian (gM := g₁) (gN := g₂)
+/-- `orientedJacobianAlong` for the metrics `g₁` on the source and `g₂` on the target. -/
+local notation "J[" g₁ ", " g₂ "]" => orientedJacobianAlong (gM := g₁) (gN := g₂)
 
 /-- The identity from the line with `dt²` to the line with `w(t)² dt²` has Jacobian `w`. -/
-theorem mfderivJacobian_id_rescaledMetric (w : ℝ → ℝ) (hw : ContDiff ℝ ω w)
+theorem orientedJacobianAlong_id_rescaledMetric (w : ℝ → ℝ) (hw : ContDiff ℝ ω w)
     (hpos : ∀ t, 0 < w t) (t : ℝ) :
     J[⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩,
         ⟨(rescaledMetric w hw hpos).toRiemannianMetric⟩]
@@ -144,22 +144,22 @@ theorem mfderivJacobian_id_rescaledMetric (w : ℝ → ℝ) (hw : ContDiff ℝ �
       (fun t ↦ mfderiv 𝓘(ℝ) 𝓘(ℝ) id t) t = w t := by
   let g : RiemannianBundle fun t : ℝ ↦ TangentSpace 𝓘(ℝ) t :=
     ⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩
-  refine (mfderivJacobian_eq_div_mul_of_riemannianVolumeForm_eq (ρM := 1) (ρN := w t) g g g _
+  refine (orientedJacobianAlong_eq_div_mul_of_riemannianVolumeForm_eq (ρM := 1) (ρN := w t) g g g _
     (one_smul ℝ _).symm (riemannianVolumeForm_rescaledMetric w hw hpos t)).trans ?_
-  simp only [mfderiv_id, mfderivJacobian_id, div_one, mul_one]
+  simp only [mfderiv_id, orientedJacobianAlong_id, div_one, mul_one]
 
 /-- The identity from the line with `dt²` to the line with `4 dt²` has Jacobian `2`. -/
-theorem mfderivJacobian_id_four (t : ℝ) :
+theorem orientedJacobianAlong_id_four (t : ℝ) :
     J[⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩,
         ⟨(rescaledMetric (fun _ ↦ 2) contDiff_const fun _ ↦ two_pos).toRiemannianMetric⟩]
       Manifold.Orientation.real Manifold.Orientation.real id
       (fun t ↦ mfderiv 𝓘(ℝ) 𝓘(ℝ) id t) t = 2 :=
-  mfderivJacobian_id_rescaledMetric _ _ _ t
+  orientedJacobianAlong_id_rescaledMetric _ _ _ t
 
 /-- **The chart formula on the line.** The identity from the line with `dt²` to the line with
 `e²ᵗ dt²` has Jacobian `eᵗ`: in the chart of the line at `t` the chart expression has determinant
 `1` and the ratio of the coordinate densities is `eᵗ`. -/
-theorem mfderivJacobian_id_exp (t : ℝ) :
+theorem orientedJacobianAlong_id_exp (t : ℝ) :
     J[⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩,
         ⟨(rescaledMetric Real.exp Real.contDiff_exp Real.exp_pos).toRiemannianMetric⟩]
       Manifold.Orientation.real Manifold.Orientation.real id
@@ -169,7 +169,7 @@ theorem mfderivJacobian_id_exp (t : ℝ) :
       ⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩;
       chartVolumeDensity (I := 𝓘(ℝ)) t t) ≠ 0 :=
     (chartVolumeDensity_pos t (by simp)).ne'
-  rw [mfderivJacobian_eq_det_chartTangentHom_mul
+  rw [orientedJacobianAlong_eq_det_chartTangentHom_mul
     (gM := ⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩)
     (gN := ⟨(rescaledMetric Real.exp Real.contDiff_exp Real.exp_pos).toRiemannianMetric⟩)
     hx hx (isOrientationPreservingAt_extChartAt t) (isOrientationPreservingAt_extChartAt t),

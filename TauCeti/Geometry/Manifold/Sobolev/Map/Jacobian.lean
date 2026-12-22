@@ -18,27 +18,27 @@ import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 
 Let `M` and `N` be oriented Riemannian manifolds of the same dimension `n`, and let `Df` be a weak
 differential of a map `f : M → N`. This file studies the Jacobian
-`TauCeti.mfderivJacobian oM oN f Df`, written `J_f` below, of such a `Df`.
+`TauCeti.orientedJacobianAlong oM oN f Df`, written `J_f` below, of such a `Df`.
 
 ## Main results
 
-* `TauCeti.IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivJacobian`: measurability, in
-  particular for a weak differential.
-* `TauCeti.HasWeakMFDerivMap.mfderivJacobian_ae_eq`: `J_f` does not depend on the choice of the
-  weak differential, almost everywhere, and
-  `TauCeti.HasWeakMFDerivMap.mfderivJacobian_ae_eq_mfderiv`: for a `C¹` map it is almost
+* `TauCeti.IsChartMeasurableMFDeriv.isChartAEMeasurableMap_orientedJacobianAlong`: measurability,
+  in particular for a weak differential.
+* `TauCeti.HasWeakMFDerivMap.orientedJacobianAlong_ae_eq`: `J_f` does not depend on the choice of
+  the weak differential, almost everywhere, and
+  `TauCeti.HasWeakMFDerivMap.orientedJacobianAlong_ae_eq_mfderiv`: for a `C¹` map it is almost
   everywhere the Jacobian of `mfderiv f`.
-* `TauCeti.HasWeakMFDerivMap.mfderivJacobian_comp_ae_eq`: `J_{g ∘ f} = J_g(f) J_f` almost
+* `TauCeti.HasWeakMFDerivMap.orientedJacobianAlong_comp_ae_eq`: `J_{g ∘ f} = J_g(f) J_f` almost
   everywhere, for a `C¹` map `g` and arbitrary weak differentials of `f` and `g ∘ f`.
-* `TauCeti.IsSobolevMap.memLpLocM_mfderivJacobian`: for `f` in `W^{1,p}_loc(M, N)`, `J_f` is locally
-  `L^q` whenever `q n ≤ p`, and `TauCeti.IsSobolevMap.integrableOn_mfderivJacobian`: it is
-  integrable on compact sets for the Riemannian volume if `n ≤ p`.
+* `TauCeti.IsSobolevMap.memLpLocM_orientedJacobianAlong`: for `f` in `W^{1,p}_loc(M, N)`, `J_f` is
+  locally `L^q` whenever `q n ≤ p`, and `TauCeti.IsSobolevMap.integrableOn_orientedJacobianAlong`:
+  it is integrable on compact sets for the Riemannian volume if `n ≤ p`.
 
 ## Implementation notes
 
 Neither the frame of a chart nor the two charts need be positively oriented for measurability: on
 the part of a chart that `f` maps into a chart, `J_f` is a continuous function times the determinant
-of the chart expression of `Df` (`TauCeti.exists_mfderivJacobian_extChartAt_symm_eq`).
+of the chart expression of `Df` (`TauCeti.exists_orientedJacobianAlong_extChartAt_symm_eq`).
 -/
 
 public section
@@ -69,14 +69,14 @@ variable [I.Boundaryless] [IsContinuousRiemannianBundle E fun x : M ↦ TangentS
 /-- **Measurability.** For continuous metrics, a continuous map `f` and a chart measurable family
 `Df` along `f`, in particular a weak differential, the Jacobian is chart almost-everywhere
 measurable. -/
-theorem IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivJacobian
+theorem IsChartMeasurableMFDeriv.isChartAEMeasurableMap_orientedJacobianAlong
     (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f) :
-    IsChartAEMeasurableMap I (mfderivJacobian oM oN f Df) := by
+    IsChartAEMeasurableMap I (orientedJacobianAlong oM oN f Df) := by
   refine isChartAEMeasurableMap_iff.2 fun x₀ ↦ ?_
-  have hpart (y₀ : N) : AEMeasurable (mfderivJacobian oM oN f Df ∘ (extChartAt I x₀).symm)
+  have hpart (y₀ : N) : AEMeasurable (orientedJacobianAlong oM oN f Df ∘ (extChartAt I x₀).symm)
       (volume.restrict (chartPreimageDomain I J x₀ y₀ f)) := by
     have hΩ := (isOpen_chartPreimageDomain (I := I) (J := J) hf x₀ y₀).measurableSet
-    obtain ⟨C, r, hr, h⟩ := exists_mfderivJacobian_extChartAt_symm_eq oM oN hf x₀ y₀
+    obtain ⟨C, r, hr, h⟩ := exists_orientedJacobianAlong_extChartAt_symm_eq oM oN hf x₀ y₀
     have hT := isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀
     exact ((hr.aestronglyMeasurable hΩ).mul
       ((ContinuousLinearMap.continuous_det.comp
@@ -100,56 +100,58 @@ variable [(volume : Measure E).IsAddHaarMeasure]
 
 /-- The Jacobian of a weak differential does not depend, almost everywhere, on the choice of the
 weak differential. -/
-theorem HasWeakMFDerivMap.mfderivJacobian_ae_eq (h : HasWeakMFDerivMap I J f Df)
+theorem HasWeakMFDerivMap.orientedJacobianAlong_ae_eq (h : HasWeakMFDerivMap I J f Df)
     (h' : HasWeakMFDerivMap I J f Df') (hf : Continuous f) :
-    mfderivJacobian oM oN f Df =ᶠ[Manifold.ae I M] mfderivJacobian oM oN f Df' := by
+    orientedJacobianAlong oM oN f Df =ᶠ[Manifold.ae I M] orientedJacobianAlong oM oN f Df' := by
   filter_upwards [h.ae_eq hf h'] with x hx
-  rw [mfderivJacobian_apply, mfderivJacobian_apply, hx]
+  rw [orientedJacobianAlong_apply, orientedJacobianAlong_apply, hx]
 
 /-- For a `C¹` map, the Jacobian of every weak differential is that of `mfderiv f`, almost
 everywhere. -/
-theorem HasWeakMFDerivMap.mfderivJacobian_ae_eq_mfderiv (h : HasWeakMFDerivMap I J f Df)
+theorem HasWeakMFDerivMap.orientedJacobianAlong_ae_eq_mfderiv (h : HasWeakMFDerivMap I J f Df)
     (hf : ContMDiff I J 1 f) :
-    mfderivJacobian oM oN f Df =ᶠ[Manifold.ae I M]
-      mfderivJacobian oM oN f fun x ↦ mfderiv I J f x :=
+    orientedJacobianAlong oM oN f Df =ᶠ[Manifold.ae I M]
+      orientedJacobianAlong oM oN f fun x ↦ mfderiv I J f x :=
   have := FiniteDimensional.completeSpace ℝ E'
-  h.mfderivJacobian_ae_eq hf.hasWeakMFDerivMap_mfderiv hf.continuous
+  h.orientedJacobianAlong_ae_eq hf.hasWeakMFDerivMap_mfderiv hf.continuous
 
 variable [I.Boundaryless] [J.Boundaryless]
 
 /-- **The chain rule for Jacobians.** If `g` is `C¹`, then for all weak differentials `Df` of `f`
 and `D` of `g ∘ f`, the Jacobian of `D` is `J_g (f x) * J_f x` for almost every `x`. -/
-theorem HasWeakMFDerivMap.mfderivJacobian_comp_ae_eq {E'' H'' P : Type*} [NormedAddCommGroup E'']
-    [NormedSpace ℝ E''] [FiniteDimensional ℝ E''] [TopologicalSpace H'']
+theorem HasWeakMFDerivMap.orientedJacobianAlong_comp_ae_eq {E'' H'' P : Type*}
+    [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E''] [TopologicalSpace H'']
     {K : ModelWithCorners ℝ E'' H''} [K.Boundaryless] [TopologicalSpace P] [ChartedSpace H'' P]
     [IsManifold K 1 P] [RiemannianBundle fun z : P ↦ TangentSpace K z]
     {oP : Manifold.Orientation K P (Fin n)} {g : N → P}
     {D : (x : M) → TangentSpace I x →L[ℝ] TangentSpace K (g (f x))}
     (h : HasWeakMFDerivMap I J f Df) (hD : HasWeakMFDerivMap I K (g ∘ f) D) (hf : Continuous f)
     (hg : ContMDiff J K 1 g) :
-    mfderivJacobian oM oP (g ∘ f) D =ᶠ[Manifold.ae I M] fun x ↦
-      mfderivJacobian oN oP g (fun y ↦ mfderiv J K g y) (f x) * mfderivJacobian oM oN f Df x := by
+    orientedJacobianAlong oM oP (g ∘ f) D =ᶠ[Manifold.ae I M] fun x ↦
+      orientedJacobianAlong oN oP g (fun y ↦ mfderiv J K g y) (f x) *
+        orientedJacobianAlong oM oN f Df x := by
   have := FiniteDimensional.completeSpace ℝ E''
-  exact (hD.mfderivJacobian_ae_eq (h.contMDiff_comp hf hg le_rfl) (hg.continuous.comp hf)).trans
-    (Eventually.of_forall fun x ↦ mfderivJacobian_comp _ x)
+  exact (hD.orientedJacobianAlong_ae_eq (h.contMDiff_comp hf hg le_rfl)
+    (hg.continuous.comp hf)).trans (Eventually.of_forall fun x ↦ orientedJacobianAlong_comp _ x)
 
 variable [IsContinuousRiemannianBundle E fun x : M ↦ TangentSpace I x]
   [IsContinuousRiemannianBundle E' fun y : N ↦ TangentSpace J y] {p q : ℝ≥0∞}
 
 /-- **Local integrability of the Jacobian.** For `f` in `W^{1,p}_loc(M, N)`, the Jacobian of a weak
 differential is locally `L^q` whenever `q * n ≤ p`. -/
-theorem IsSobolevMap.memLpLocM_mfderivJacobian (hf : IsSobolevMap I J p f)
+theorem IsSobolevMap.memLpLocM_orientedJacobianAlong (hf : IsSobolevMap I J p f)
     (hDf : HasWeakMFDerivMap I J f Df) (hq : q * n ≤ p) :
-    MemLpLocM I q (mfderivJacobian oM oN f Df) := by
+    MemLpLocM I q (orientedJacobianAlong oM oN f Df) := by
   have := FiniteDimensional.completeSpace ℝ E'
-  have hmeas := (hDf.isChartMeasurableMFDeriv hf.continuous).isChartAEMeasurableMap_mfderivJacobian
-    (oM := oM) (oN := oN) hf.continuous
+  have hmeas :=
+    (hDf.isChartMeasurableMFDeriv hf.continuous).isChartAEMeasurableMap_orientedJacobianAlong
+      (oM := oM) (oN := oN) hf.continuous
   refine memLpLocM_iff.2 fun x₀ ↦ memLpLoc_iff_locally.2 fun y hy ↦ ?_
   set y₀ := f ((extChartAt I x₀).symm y)
   have hΩ := isOpen_chartPreimageDomain (I := I) (J := J) hf.continuous x₀ y₀
   refine ⟨_, mem_nhdsWithin_of_mem_nhds (hΩ.mem_nhds
     (mem_chartPreimageDomain.2 ⟨hy, mem_extChartAt_source _⟩)), ?_⟩
-  obtain ⟨C, r, hr, h⟩ := exists_mfderivJacobian_extChartAt_symm_eq oM oN hf.continuous x₀ y₀
+  obtain ⟨C, r, hr, h⟩ := exists_orientedJacobianAlong_extChartAt_symm_eq oM oN hf.continuous x₀ y₀
   have hT : MemLpLoc (q * n) (chartPreimageDomain I J x₀ y₀ f)
       (chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) f Df) :=
     ((hf.memLpLoc_chartTangentHom hDf (IsManifold.chart_mem_maximalAtlas x₀)
@@ -184,13 +186,13 @@ theorem IsSobolevMap.memLpLocM_mfderivJacobian (hf : IsSobolevMap I J p f)
 
 /-- **Integrability of the Jacobian on compact sets.** For `f` in `W^{1,p}_loc(M, N)` with `n ≤ p`,
 the Jacobian of a weak differential is integrable on compact sets for the Riemannian volume. -/
-theorem IsSobolevMap.integrableOn_mfderivJacobian [T2Space M] [SecondCountableTopology M]
+theorem IsSobolevMap.integrableOn_orientedJacobianAlong [T2Space M] [SecondCountableTopology M]
     [MeasurableSpace M] [BorelSpace M] (hf : IsSobolevMap I J p f)
     (hDf : HasWeakMFDerivMap I J f Df) (hp : n ≤ p) {K : Set M} (hK : IsCompact K) :
-    IntegrableOn (mfderivJacobian oM oN f Df) K (riemannianVolume I M) :=
+    IntegrableOn (orientedJacobianAlong oM oN f Df) K (riemannianVolume I M) :=
   memLp_one_iff_integrable.1 <| memLpLoc_iff.1
     (isPositiveDensityMeasure_riemannianVolume.memLpLocM_iff.1
-      (hf.memLpLocM_mfderivJacobian hDf (q := 1) (by rwa [one_mul]))) K (subset_univ K) hK
+      (hf.memLpLocM_orientedJacobianAlong hDf (q := 1) (by rwa [one_mul]))) K (subset_univ K) hK
 
 end Haar
 
