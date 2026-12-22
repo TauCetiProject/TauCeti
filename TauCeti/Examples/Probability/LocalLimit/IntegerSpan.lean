@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LocalLimit.IntegerSpan
+public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 public import TauCeti.Probability.RandomWalk.FirstPassage
 
 /-!
@@ -44,7 +44,8 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → 
     | coe n =>
       rw [WithTop.untopD_coe]
       simp
-  refine hasMaximalSpan_of_measure_singleton_ne_zero (k := 1) (l := 3) (by decide) rfl ?_ ?_ ?_
+  refine hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_ne_zero (k := 1) (l := 3)
+    (by decide) rfl ?_ ?_ ?_
   · rw [Measure.map_apply_of_aemeasurable hτ MeasurableSet.of_discrete]
     refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 h.ae_exists_odd_hittingAfter_eq)
     rintro ⟨n, ⟨r, rfl⟩, hτ⟩

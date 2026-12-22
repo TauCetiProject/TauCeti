@@ -42,8 +42,9 @@ variable `k ↦ (k - c) / d` reduces maximal span `d` to maximal span one.
 * `MeasureTheory.Measure.hasMaximalSpan_iff_closure_sub_eq_zmultiples`: `μ` has maximal span `d`
   on `c + dℤ` if and only if its atoms lie in `c + dℤ` and their differences generate `dℤ`.
 * `MeasureTheory.Measure.not_hasMaximalSpan_dirac`: a point mass has no maximal span.
-* `MeasureTheory.Measure.hasMaximalSpan_of_measure_singleton_ne_zero`: a measure carried by
-  `c + dℤ` with atoms at `k ≠ l`, where `d = |k - l|`, has maximal span `d` on `c + dℤ`.
+* `hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_ne_zero`, in the namespace
+  `MeasureTheory.Measure`: a measure carried by `c + dℤ` with atoms at `k ≠ l`, where
+  `d = |k - l|`, has maximal span `d` on `c + dℤ`.
 * `MeasureTheory.Measure.hasMaximalSpan_bernoulliMeasure_iff`: the Bernoulli law `Ber(x, y, p)`
   has maximal span `d` on `c + dℤ` if and only if `x ≠ y`, `0 < p < 1`, `d = |x - y|` and
   `c ≡ x (mod d)`.
@@ -184,13 +185,13 @@ theorem hasMaximalSpan_iff_closure_sub_eq_zmultiples :
 
 /-- A measure with atoms at `k ≠ l`, carried by `c + dℤ` with `d = |k - l|`, has maximal span `d`
 on `c + dℤ`. -/
-theorem hasMaximalSpan_of_measure_singleton_ne_zero {k l : ℤ} (hkl : k ≠ l)
-    (hd : d = (k - l).natAbs) (hc : μ {j : ℤ | ¬ (d : ℤ) ∣ j - c} = 0) (hk : μ {k} ≠ 0)
-    (hl : μ {l} ≠ 0) : μ.HasMaximalSpan c d := by
+theorem hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_ne_zero {k l : ℤ}
+    (hkl : k ≠ l) (hd : d = (k - l).natAbs) (hc : μ {j : ℤ | ¬ (d : ℤ) ∣ j - c} = 0)
+    (hk : μ {k} ≠ 0) (hl : μ {l} ≠ 0) : μ.HasMaximalSpan c d := by
   have hpos : 0 < d := hd ▸ Int.natAbs_pos.2 (sub_ne_zero.2 hkl)
   rw [hasMaximalSpan_iff_exists_measure_singleton_ne_zero]
   refine ⟨hpos, ae_iff_of_countable.1 (ae_iff.2 hc), fun b h hh ↦ ?_⟩
-  -- A coset `b + hℤ` that contains both atoms gives `h ∣ d`.
+  -- A coset `b + hℤ` that contains both atoms gives `h ∣ k - l`.
   by_contra! H
   have hdvd : (h : ℤ) ∣ k - l := by simpa using dvd_sub (H k hk) (H l hl)
   exact absurd (Nat.le_of_dvd hpos (hd ▸ Int.natAbs_dvd_natAbs.2 hdvd)) (not_le.2 hh)
@@ -199,7 +200,7 @@ theorem hasMaximalSpan_of_measure_singleton_ne_zero {k l : ℤ} (hkl : k ≠ l)
 `|x - y|`, carried by `x + |x - y| ℤ`. -/
 theorem hasMaximalSpan_bernoulliMeasure {x y : ℤ} {p : I} (hxy : x ≠ y) (hp₀ : 0 < (p : ℝ))
     (hp₁ : (p : ℝ) < 1) : Ber(x, y, p).HasMaximalSpan x (x - y).natAbs := by
-  refine hasMaximalSpan_of_measure_singleton_ne_zero hxy rfl
+  refine hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_ne_zero hxy rfl
     (ae_iff.1 (ae_iff_of_countable.2 fun k hk ↦ ?_))
     (bernoulliMeasure_singleton_left_ne_zero hp₀) (bernoulliMeasure_singleton_right_ne_zero hp₁)
   -- The atoms of `Ber(x, y, p)` are among `x` and `y`.
