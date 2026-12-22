@@ -39,6 +39,8 @@ of `R \ p` is the localization of `B` at `q`
   `1 ⊗ b` to the class of `b` (`Ideal.Fiber.algEquivQuotientLocalizationAtPrime_one_tmul`).
 * `Ideal.Fiber.algEquivQuotientMap`: for a maximal ideal `p`, the fibre ring `κ(p) ⊗[R] B` is
   `B ⧸ p B`, sending `1 ⊗ b` to the class of `b` (`Ideal.Fiber.algEquivQuotientMap_one_tmul`).
+* `Ideal.exists_isPrime_comap_includeRight_eq`: every prime over `p` is the contraction of a prime
+  of the fibre ring.
 * `Ideal.primesOverResidueFieldFiberEquiv`: corresponding primes of the source and fibre have
   isomorphic residue fields over `κ(p)`. The equivalence sends the value of `b` to the value of
   `1 ⊗ b` (`Ideal.primesOverResidueFieldFiberEquiv_apply_algebraMap`).
@@ -161,6 +163,13 @@ theorem comap_includeRight_primesOverOrderIsoFiber_apply (q : p.primesOver B) :
     (PrimeSpectrum.primesOverOrderIsoFiber R B p q).asIdeal.comap
       (Algebra.TensorProduct.includeRight : B →ₐ[R] p.Fiber B) = q.val := by
   rw [← PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply, OrderIso.symm_apply_apply]
+
+/-- Every prime `q` of `B` over `p` is the contraction of a prime of the fibre `κ(p) ⊗[R] B`. -/
+theorem exists_isPrime_comap_includeRight_eq (q : Ideal B) [q.IsPrime] [q.LiesOver p] :
+    ∃ Q : Ideal (p.Fiber B), Q.IsPrime ∧
+      Q.comap (Algebra.TensorProduct.includeRight : B →ₐ[R] p.Fiber B) = q :=
+  ⟨_, (PrimeSpectrum.primesOverOrderIsoFiber R B p (Ideal.primesOver.mk p q)).isPrime,
+    p.comap_includeRight_primesOverOrderIsoFiber_apply (Ideal.primesOver.mk p q)⟩
 
 private noncomputable def primesOverResidueFieldHom (q : p.primesOver B) :
     letI := Localization.AtPrime.algebraOfLiesOver p q.val

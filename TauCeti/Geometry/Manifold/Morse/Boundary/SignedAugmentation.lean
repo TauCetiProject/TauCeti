@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Augmentation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
+import TauCeti.Geometry.Manifold.Morse.Stable.OneDimensional
 
 /-!
 # The augmentation of the integral Morse complex
@@ -67,6 +68,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `trajectorySign_eq_signBasis`: the sign of a trajectory from a critical point of index `1` to one
   of index `0`, measured against the positive orientation at its end, compares the orientation at
   its start with the direction in which `f` increases along the unstable manifold.
+* `trajectorySign_eq_signBasis_mul_sign`: the sign of a trajectory from a critical point `x` of
+  index `1` to one of index `0`, measured against the positive orientation at its end, is the sign
+  of the orientation at `x` relative to any basis `C` of the line of coordinates of negative weight
+  times the side of the trajectory, the sign of the derivative of `f` along the unstable frame of
+  the vector of `C`.
 * `trajectorySign_eq_neg_of_notMem_orbit`: two different trajectories leaving a critical point of
   index `1` carry opposite signs, measured against the orientations of the empty basis at their
   ends.
@@ -74,6 +80,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   index `1` to one `q` of index `0`, measured against the orientation data at `p`
   (`indexOneTrajectorySign`), add up to the augmentation sign of `q` times the boundary
   coefficient.
+* `augmentationSign_mul_augmentationSign_mul_signedMorseBoundaryCoeff`: at a critical point of
+  index `1`, each boundary coefficient is recovered from its product with the augmentation sign.
+* `IsMorseSmale.exists_augmentationSign_mul_signedMorseBoundaryCoeff_eq`: the two trajectories
+  leaving a critical point of index `1` end at critical points `b 0` and `b 1` of index `0`, and the
+  boundary coefficients, weighted by the augmentation signs, are `±(δ_{b 0} - δ_{b 1})`.
 * `IsMorseSmale.finsum_augmentationSign_mul_signedMorseBoundaryCoeff`: the boundary coefficients of
   a critical point, weighted by the augmentation signs, add up to zero.
 * `IsMorseSmale.sum_augmentationSign_mul_signedMorseBoundaryCoeff_eq_zero`: the same sum, over the
@@ -312,37 +323,46 @@ theorem trajectorySign_eq_signBasis {p q : M} {φp : MorseChart E f p}
     rw [(C.orientation_eq_or_eq_neg op).resolve_left h, Orientation.signBasis_neg,
       Orientation.signBasis_orientation, Units.val_neg, Units.val_one]
 
-/-- **Different trajectories leave a critical point of index `1` in opposite directions.** If
-`y₁` and `y₂` are points of `W^u(p)` on different orbits, away from the critical points, the
-unstable frames at
-`y₁` and `y₂` send to their velocities two vectors `a₁ ≠ 0` and `a₂ = κ a₁` with `κ < 0`. -/
-private theorem exists_unstableFrame_eq_of_morseIndex_eq_one (hf : IsMorse 𝓘(ℝ, E) f) {p : M}
-    {φp : MorseChart E f p}
-    (hφp : ∀ y ∈ φp.toChart.source,
-      φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X y)) =
-        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
-    (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) {y₁ y₂ : M} (hy₁ : y₁ ∈ hX.flow.unstableSet p)
-    (hy₂ : y₂ ∈ hX.flow.unstableSet p) (hX₁ : X y₁ ≠ 0) (hX₂ : X y₂ ≠ 0)
-    (hne : y₂ ∉ hX.flow.orbit y₁) :
-    ∃ a₁ a₂ : {i // φp.weight i < 0} → ℝ, ∃ κ : ℝ, κ < 0 ∧ a₁ ≠ 0 ∧ κ • a₁ = a₂ ∧
-      hX.unstableFrame φp y₁ a₁ = X y₁ ∧ hX.unstableFrame φp y₂ a₂ = X y₂ := by
-  obtain ⟨T₁, hT₁⟩ := (hX.eventually_mem_linearBackwardTimes hφp hf hy₁).exists
-  obtain ⟨T₂, hT₂⟩ := (hX.eventually_mem_linearBackwardTimes hφp hf hy₂).exists
-  have ha₁ := unstableFrame_exp_smul_negativeCoord hφp hf hy₁ hT₁
-  have ha₂ := unstableFrame_exp_smul_negativeCoord hφp hf hy₂ hT₂
-  set a₁ := Real.exp T₁ • φp.negativeCoord (φp.toChart (hX.flow (-T₁) y₁))
-  set a₂ := Real.exp T₂ • φp.negativeCoord (φp.toChart (hX.flow (-T₂) y₂))
-  have ha₁0 : a₁ ≠ 0 := fun h ↦ hX₁ (by rw [← ha₁, h, map_zero])
-  -- The line `W^u(p)` is one-dimensional, so `a₂ = κ a₁`; a positive `κ` would put `y₂` on the
-  -- orbit of `y₁`, and `κ = 0` would make `X y₂` vanish.
-  obtain ⟨κ, hκ⟩ := exists_smul_eq_of_finrank_eq_one (φp.finrank_negativeWeight_fun.trans hp)
-    ha₁0 a₂
-  refine ⟨a₁, a₂, κ, ?_, ha₁0, hκ, ha₁, ha₂⟩
-  rcases lt_trichotomy κ 0 with h | rfl | h
-  · exact h
-  · exact absurd (ha₂.symm.trans (by rw [← hκ, zero_smul, map_zero])) hX₂
-  · exact (hne (hX.flow.mem_orbit_iff.2
-      ⟨_, flow_log_eq_of_exp_smul_negativeCoord_eq hφp hf hy₁ hy₂ hT₁ hT₂ h hκ.symm⟩)).elim
+/-- **The side of a trajectory gives its sign.** On a one-dimensional unstable manifold, the sign
+of a trajectory from `x` to a critical point `q` of index `0` through `y ≠ x`, measured against an
+orientation `op` of the line of coordinates of negative weight and the positive orientation of the
+point `W^u(q)`, is the sign of `op` relative to a basis `C` of that line times the sign of the
+derivative of `f` along the frame of its vector. This extends `trajectorySign_eq_signBasis` from the
+bases along which `f` increases to all bases. -/
+theorem trajectorySign_eq_signBasis_mul_sign {x q : M} {φ : MorseChart E f x}
+    {φq : MorseChart E f q}
+    (hφ : ∀ y ∈ φ.toChart.source,
+      φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+        fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    (hf : IsMorse 𝓘(ℝ, E) f) (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0)
+    (hxq : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    (op : Orientation ℝ ({i // φ.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)))
+    (C : Module.Basis (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) ℝ ({i // φ.weight i < 0} → ℝ))
+    (j : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) {y : M} (hy : y ∈ hX.flow.unstableSet x)
+    (hyx : y ≠ x) :
+    hX.trajectorySign φ φq op
+        (Module.finBasisOfFinrankEq ℝ _ φq.finrank_negativeWeight_fun).orientation hxq y =
+      (op.signBasis C : ℤ) * (SignType.sign (mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φ y (C j))) :
+        ℤ) := by
+  have hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 1 := by omega
+  have : Subsingleton (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) := by rw [hx]; infer_instance
+  have hD := mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx hy hyx
+    (C.ne_zero j)
+  rcases hD.lt_or_gt with hneg | hpos
+  · -- Along `-C j` the function `f` increases, and negating `C j` reverses the orientation.
+    set C' := C.unitsSMul (update (1 : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x) → ℝˣ) j (-1))
+      with hC'
+    have hC'j (j' : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) : C' j' = -C j := by
+      rw [hC', Module.Basis.unitsSMul_apply, Subsingleton.elim j' j, update_self, Units.smul_def,
+        Units.val_neg, Units.val_one, neg_one_smul]
+    rw [trajectorySign_eq_signBasis hq hxq op C' fun j' ↦ by
+        rw [hC'j, map_neg, map_neg]; linarith,
+      Orientation.signBasis_eq_neg_of_orientation_eq_neg op C C' (C.orientation_neg_single j),
+      (sign_eq_neg_one_iff).2 hneg]
+    simp
+  · rw [trajectorySign_eq_signBasis hq hxq op C fun j' ↦ by rwa [Subsingleton.elim j' j],
+      (sign_eq_one_iff).2 hpos]
+    simp
 
 /-- **Two trajectories leaving a critical point of index `1` carry opposite signs.** Let `p` be a
 critical point of index `1` and `y₁`, `y₂` points of `W^u(p)` on different orbits, other than `p`.
@@ -365,34 +385,22 @@ theorem trajectorySign_eq_neg_of_notMem_orbit (hf : IsMorse 𝓘(ℝ, E) f)
         (Module.finBasisOfFinrankEq ℝ _ φq₂.finrank_negativeWeight_fun).orientation hpq₂ y₂ =
       -hX.trajectorySign φp φq₁ op
         (Module.finBasisOfFinrankEq ℝ _ φq₁.finrank_negativeWeight_fun).orientation hpq₁ y₁ := by
-  have hrank : finrank ℝ ({i // φp.weight i < 0} → ℝ) = 1 := φp.finrank_negativeWeight_fun.trans hp
-  -- Along each trajectory, `f` decreases in the direction `X`.
-  have hdf₁ := hX.mvfderiv_apply_lt_zero y₁ hy₁₀
-  have hdf₂ := hX.mvfderiv_apply_lt_zero y₂ hy₂₀
-  -- The directions `aᵢ` in which the trajectories leave `p` are opposite, and the frame sends
-  -- them to `X yᵢ`.
-  obtain ⟨a₁, a₂, κ, hκ0, ha₁0, hκ, ha₁, ha₂⟩ := exists_unstableFrame_eq_of_morseIndex_eq_one hf hφp
-    hp hy₁ hy₂ (hX.ne_zero_of_mfderiv_ne_zero hy₁₀) (hX.ne_zero_of_mfderiv_ne_zero hy₂₀) hne
-  -- Bases of the line of coordinates of negative weight at `p`, along `-a₁` and `-a₂`.
-  have : Unique (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)) := by rw [hp]; infer_instance
-  set C₁ := FiniteDimensional.basisSingleton (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)) hrank (-a₁)
-    (neg_ne_zero.2 ha₁0)
-  have hC₁ (j) : C₁ j = -a₁ := FiniteDimensional.basisSingleton_apply _ _ _ _ j
-  set C₂ := C₁.unitsSMul fun _ ↦ Units.mk0 κ hκ0.ne with hC₂def
-  have hC₂ (j) : C₂ j = -a₂ := by
-    rw [hC₂def, Module.Basis.unitsSMul_apply, hC₁, Units.smul_def, Units.val_mk0, smul_neg, hκ]
-  have hor : C₂.orientation = -C₁.orientation := by
-    rw [hC₂def, Module.Basis.orientation_unitsSMul]
-    refine Module.Ray.units_smul_of_neg _ ?_ _
-    rw [Units.val_inv_eq_inv_val, Units.coe_prod, Finset.prod_const, Finset.card_univ,
-      Fintype.card_fin, hp, pow_one, Units.val_mk0]
-    exact inv_lt_zero.2 hκ0
-  -- Each sign compares `op` with the basis along `-aᵢ`, along which `f` increases.
-  rw [trajectorySign_eq_signBasis (by omega) hpq₂ op C₂
-      fun j ↦ by rw [hC₂, map_neg, ha₂, map_neg]; linarith,
-    trajectorySign_eq_signBasis (by omega) hpq₁ op C₁
-      fun j ↦ by rw [hC₁, map_neg, ha₁, map_neg]; linarith,
-    Orientation.signBasis_eq_neg_of_orientation_eq_neg op C₁ C₂ hor, Units.val_neg]
+  have hy₁p : y₁ ≠ p := fun he ↦ hy₁₀ (by rw [he]; exact hX.mfderiv_eq_zero_of_mem_unstableSet hy₁)
+  have hy₂p : y₂ ≠ p := fun he ↦ hy₂₀ (by rw [he]; exact hX.mfderiv_eq_zero_of_mem_unstableSet hy₂)
+  -- Both signs are the sign of `op` relative to one basis `C` times the side of the trajectory.
+  set C := Module.finBasisOfFinrankEq ℝ _ φp.finrank_negativeWeight_fun
+  set j : Fin (manifoldMorseIndex 𝓘(ℝ, E) f p) := ⟨0, by omega⟩
+  rw [trajectorySign_eq_signBasis_mul_sign hφp hf (by omega) hpq₂ op C j hy₂ hy₂p,
+    trajectorySign_eq_signBasis_mul_sign hφp hf (by omega) hpq₁ op C j hy₁ hy₁p, ← mul_neg]
+  congr 1
+  -- The two sides are nonzero, and they differ: equal sides would put `y₂` on the orbit of `y₁`.
+  have hs := mt (mem_orbit_of_sign_mvfderiv_unstableFrame_eq hφp hf hp hy₁ hy₂ hy₁p hy₂p
+    (C.ne_zero j)) hne
+  rcases (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφp hf hp hy₁ hy₁p
+      (C.ne_zero j)).lt_or_gt with h₁ | h₁ <;>
+    rcases (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφp hf hp hy₂ hy₂p
+      (C.ne_zero j)).lt_or_gt with h₂ | h₂ <;>
+    simp_all [sign_eq_neg_one_iff.2, sign_eq_one_iff.2]
 
 /-! ### Signs of the trajectories from a critical point of index `1` -/
 
@@ -445,6 +453,34 @@ theorem finsum_mem_indexOneTrajectorySign
 
 end IndexOne
 
+/-- If the trajectories from `p` to every point `q ≠ p` cross the middle level at the points `w i`
+with `b i = q`, then every point `q ≠ p` reached by a trajectory from `p` is one of the `b i`. -/
+private theorem exists_eq_of_morseTrajectorySlice_eq_image {p : M} {w b : Fin 2 → M}
+    (hslice : ∀ q, p ≠ q → hX.morseTrajectorySlice p q = w '' {i | b i = q}) {q : M} (hpq : p ≠ q)
+    (hy : (hX.flow.unstableSet p ∩ hX.flow.stableSet q).Nonempty) : ∃ i, q = b i := by
+  -- A trajectory from `p` to `q` crosses the middle level at one of the points `w i`.
+  obtain ⟨y, hy⟩ := hy
+  obtain ⟨t, ht, -⟩ := hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet hpq hy
+  have hmem : hX.flow t y ∈ hX.morseTrajectorySlice p q :=
+    hX.mem_morseTrajectorySlice.2 ⟨(Flow.apply_mem_unstableSet_iff _ t).2 hy.1,
+      (Flow.apply_mem_stableSet_iff _ t).2 hy.2, ht⟩
+  rw [hslice _ hpq] at hmem
+  obtain ⟨i, hi, -⟩ := hmem
+  exact ⟨i, hi.symm⟩
+
+/-- **The boundary of a critical point of index `1` from its weighted coefficients.** For a
+critical point `p` of index `1`, each boundary coefficient is recovered from its product with the
+augmentation sign: `ε(q) (ε(q) ∂(p)_q) = ∂(p)_q`, as `ε(q)² = 1` at index `0` and `∂(p)_q = 0` at
+every other index. -/
+theorem augmentationSign_mul_augmentationSign_mul_signedMorseBoundaryCoeff
+    (𝔬 : MorseOrientation f X) {p : criticalPoints 𝓘(ℝ, E) f}
+    (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) (q : criticalPoints 𝓘(ℝ, E) f) :
+    𝔬.augmentationSign q * (𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q) =
+      hX.signedMorseBoundaryCoeff 𝔬 p q := by
+  by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0
+  · rcases 𝔬.augmentationSign_eq_one_or_eq_neg_one hq with h | h <;> simp [h]
+  · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by omega), mul_zero, mul_zero]
+
 /-! ### The augmentation vanishes on boundaries -/
 
 namespace IsMorseSmale
@@ -452,22 +488,21 @@ namespace IsMorseSmale
 variable (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) (𝔬 : MorseOrientation f X)
 include h hf
 
-/-- **The augmentation of the boundary of a critical point vanishes.** For every critical point
-`p`, the coefficients of the integral boundary of `p`, weighted by the augmentation signs, add up
-to zero. Only a critical point `p` of index `1` has nonzero coefficients at critical points of
-index `0`; its two trajectories leave `p` in opposite directions and cancel. -/
-theorem finsum_augmentationSign_mul_signedMorseBoundaryCoeff (p : criticalPoints 𝓘(ℝ, E) f) :
-    ∑ᶠ q, 𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
+/-- **The boundary of a critical point of index `1`.** The two trajectories leaving a critical
+point `p` of index `1` end at critical points `b 0` and `b 1` of index `0`, possibly equal, and
+every critical point `q ≠ p` reached by a trajectory from `p` is one of them. They count with
+opposite signs: there is `s = ±1` such that, weighted by the augmentation sign `ε`, the boundary
+coefficients of `p` are `ε(q) ∂(p)_q = s (δ_{b 0, q} - δ_{b 1, q})`. -/
+theorem exists_augmentationSign_mul_signedMorseBoundaryCoeff_eq {p : criticalPoints 𝓘(ℝ, E) f}
+    (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) :
+    ∃ (b : Fin 2 → criticalPoints 𝓘(ℝ, E) f) (s : ℤ), (s = 1 ∨ s = -1) ∧
+      (∀ i, manifoldMorseIndex 𝓘(ℝ, E) f (b i) = 0 ∧
+        (hX.flow.unstableSet (p : M) ∩ hX.flow.stableSet (b i : M)).Nonempty) ∧
+      (∀ q : criticalPoints 𝓘(ℝ, E) f, q ≠ p →
+        (hX.flow.unstableSet (p : M) ∩ hX.flow.stableSet (q : M)).Nonempty → q = b 0 ∨ q = b 1) ∧
+      ∀ q, 𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q =
+        s * (Finsupp.single (b 0) 1 q - Finsupp.single (b 1) 1 q) := by
   classical
-  have := hf.finite_criticalPoints.fintype
-  rw [finsum_eq_sum_of_fintype]
-  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = 1
-  swap
-  · -- Away from index `1`, no critical point of index `0` appears in the boundary.
-    refine Finset.sum_eq_zero fun q _ ↦ ?_
-    by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0
-    · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by omega), mul_zero]
-    · rw [𝔬.augmentationSign_of_morseIndex_ne_zero hq, zero_mul]
   -- The two trajectories leaving `p` cross the middle levels at `w i` and end at `bc i`.
   obtain ⟨w, b, hb, hwmem, hw1, hwinj, hslice⟩ :=
     h.exists_morseTrajectorySlice_eq_image_of_morseIndex_eq_one hf
@@ -486,6 +521,9 @@ theorem finsum_augmentationSign_mul_signedMorseBoundaryCoeff (p : criticalPoints
   have hs : s 1 = -s 0 :=
     trajectorySign_eq_neg_of_notMem_orbit hf (𝔬.coord_mfderiv_chart p) (𝔬.orientation p) hp
       (hpbc 0) (hpbc 1) (hwmem 0).1 (hwmem 1).1 (hcrit 0) (hcrit 1) hw1
+  have hs0 : s 0 = 1 ∨ s 0 = -1 :=
+    trajectorySign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart (bc 0))
+      h hf (hwmem 0)
   -- The weighted coefficient at `q` is the sum of the signs of the trajectories ending at `q`.
   have hq (q : criticalPoints 𝓘(ℝ, E) f) :
       𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q =
@@ -503,8 +541,34 @@ theorem finsum_augmentationSign_mul_signedMorseBoundaryCoeff (p : criticalPoints
     refine Finset.sum_congr (by ext; simp [bc, Subtype.ext_iff]) fun i hi ↦ ?_
     obtain rfl : bc i = q := by simpa using hi
     exact signBasis_mul_trajectorySign _ _
-  rw [Finset.sum_congr rfl fun q _ ↦ hq q, Finset.sum_fiberwise, Fin.sum_univ_two, hs,
-    add_neg_cancel]
+  refine ⟨bc, s 0, hs0, fun i ↦ ⟨(hb i).2, w i, hwmem i⟩, fun q hqp hy ↦ ?_, fun q ↦ ?_⟩
+  · obtain ⟨i, hi⟩ := hX.exists_eq_of_morseTrajectorySlice_eq_image hslice
+      (fun he ↦ hqp (Subtype.ext he.symm)) hy
+    fin_cases i
+    exacts [.inl (Subtype.ext hi), .inr (Subtype.ext hi)]
+  rw [hq q, Finset.sum_filter, Fin.sum_univ_two, hs]
+  by_cases h0 : bc 0 = q <;> by_cases h1 : bc 1 = q <;>
+    simp [h0, h1, eq_comm (a := q)]
+
+/-- **The augmentation of the boundary of a critical point vanishes.** For every critical point
+`p`, the coefficients of the integral boundary of `p`, weighted by the augmentation signs, add up
+to zero. Only a critical point `p` of index `1` has nonzero coefficients at critical points of
+index `0`; its two trajectories leave `p` in opposite directions and cancel. -/
+theorem finsum_augmentationSign_mul_signedMorseBoundaryCoeff (p : criticalPoints 𝓘(ℝ, E) f) :
+    ∑ᶠ q, 𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
+  classical
+  have := hf.finite_criticalPoints.fintype
+  rw [finsum_eq_sum_of_fintype]
+  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = 1
+  swap
+  · -- Away from index `1`, no critical point of index `0` appears in the boundary.
+    refine Finset.sum_eq_zero fun q _ ↦ ?_
+    by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0
+    · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by omega), mul_zero]
+    · rw [𝔬.augmentationSign_of_morseIndex_ne_zero hq, zero_mul]
+  -- The two ends of `p` contribute `s` and `-s`.
+  obtain ⟨b, s, -, -, -, hq⟩ := h.exists_augmentationSign_mul_signedMorseBoundaryCoeff_eq hf 𝔬 hp
+  simp [hq, ← Finset.mul_sum, Finset.sum_sub_distrib, Finsupp.single_apply]
 
 /-- **The augmentation of the boundary of a critical point vanishes, over the critical points of
 index `0`.** The boundary coefficients of a critical point, weighted by the augmentation signs, add

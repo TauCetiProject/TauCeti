@@ -42,6 +42,8 @@ hypothesis is needed.
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `morseTrajectorySlice`: the points of the trajectories from `p` to `q` on the middle level.
+* `eq_of_flow_eq_flow`: trajectories through points of middle-level slices that meet are the same
+  trajectory, through the same point.
 * `neg_morseTrajectorySlice`: reversing the pseudo-gradient reverses the trajectories.
 * `morseTrajectorySlice_eq_image_of_stableSet_subset`: the trajectories into `q` read off a
   decomposition of the stable set of `q` into orbits.
@@ -109,6 +111,25 @@ theorem value_lt_of_mem_morseTrajectorySlice {p q z : M}
   rw [mem_morseTrajectorySlice] at hz
   have h := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq ⟨hz.1, hz.2.1⟩
   exact h.1.trans h.2
+
+/-- **Meeting trajectories coincide.** If the trajectory through a point `y` of the middle-level
+slice from `p` to `q ≠ p` meets the trajectory through a point `y'` of the middle-level slice from
+`p'` to `q'`, then `p = p'`, `q = q'` and `y = y'`. -/
+theorem eq_of_flow_eq_flow {p q p' q' y y' : M} (hpq : p ≠ q)
+    (hy : y ∈ hX.morseTrajectorySlice p q) (hy' : y' ∈ hX.morseTrajectorySlice p' q') {s s' : ℝ}
+    (h : hX.flow s y = hX.flow s' y') : p = p' ∧ q = q' ∧ y = y' := by
+  rw [mem_morseTrajectorySlice] at hy hy'
+  have hy'eq : y' = hX.flow (-s' + s) y := by
+    rw [Flow.map_add, h, ← Flow.map_add, neg_add_cancel, Flow.map_zero_apply]
+  have hu : y' ∈ hX.flow.unstableSet p := hy'eq ▸ (Flow.apply_mem_unstableSet_iff _ _).2 hy.1
+  have hs : y' ∈ hX.flow.stableSet q := hy'eq ▸ (Flow.apply_mem_stableSet_iff _ _).2 hy.2.1
+  obtain rfl : p = p' := by
+    by_contra hne
+    exact (Flow.disjoint_unstableSet hne).ne_of_mem hu hy'.1 rfl
+  obtain rfl : q = q' := by
+    by_contra hne
+    exact (Flow.disjoint_stableSet hne).ne_of_mem hs hy'.2.1 rfl
+  exact ⟨rfl, rfl, hX.eq_of_flow_eq_of_value_eq hpq ⟨hy.1, hy.2.1⟩ h (hy.2.2.trans hy'.2.2.symm)⟩
 
 /-- **Reversing the pseudo-gradient reverses the trajectories.** The middle-level slice of the
 trajectories of `-X` from `q` to `p` is the middle-level slice of the trajectories of `X` from `p`
@@ -252,7 +273,7 @@ theorem bijOn_levelPoint_morseTrajectorySlice_source {α : Type*} (Q : M → Pro
       ⟨⟨hz.1, hz.2.1⟩, hz.2.2⟩ ⟨⟨hz'.1, hz'.2.1⟩, hz'.2.2⟩ heq
     rw [Subtype.ext ha]
   · rintro ⟨u, y⟩ ⟨a, hpa, hQ, hu, huc, hy⟩
-    have ha := mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_eq_zero_of_mem_stableSet hu.2)
+    have ha := hX.mem_criticalPoints_of_mem_stableSet hu.2
     obtain ⟨hpa', hac⟩ := hX.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa hu
     -- `u` is the level point of a point of the middle-level slice.
     obtain ⟨z, hz, hzu⟩ := (hX.bijOn_levelPoint_midpoint hpa' hac hc).surjOn ⟨hu, huc⟩

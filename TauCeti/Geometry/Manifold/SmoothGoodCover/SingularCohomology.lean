@@ -27,8 +27,8 @@ covers
 `homologyMap_cechComplexMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`) and natural
 under pullback along continuous maps
 (`TauCeti.SmoothGoodCover.`
-`homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`), so the
-singular class of a Čech class does not depend on the good cover through which it is read.
+`homologyMap_cechComplexPullbackAlong_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`).
+Thus the associated singular class does not depend on the good cover.
 
 ## References
 
@@ -120,13 +120,18 @@ coefficients and singular cohomology carry the pullback map of Čech cohomology,
 locally constant functions with `f` and restricts along `φ`, to the pullback `f^*` on singular
 cohomology. -/
 @[reassoc]
-theorem homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
+theorem
+    homologyMap_cechComplexPullbackAlong_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
     {C' : SmoothGoodCover IN (M := N)} {f : N → M} (hf : Continuous f)
     (φ : Limits.FormalCoproduct.mk _ C'.openSet ⟶ Limits.FormalCoproduct.mk _
       fun i ↦ (Opens.map (_root_.TopCat.ofHom ⟨f, hf⟩)).obj (C.openSet i))
     (R : Type) [Ring R] (n : ℕ) :
-    HomologicalComplex.homologyMap (TopCat.Hom.cechComplexPullback (_root_.TopCat.ofHom ⟨f, hf⟩)
-          C.openSet ((_root_.TopCat.ofHom ⟨f, hf⟩).locallyConstantAddCommGrpComap R) ≫
+    HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong
+          (Opens.map (_root_.TopCat.ofHom ⟨f, hf⟩)) C.openSet
+          ((_root_.TopCat.of N).locallyConstantAddCommGrpSheaf R).obj
+          (fun p a ↦ TopCat.Hom.isIso_piComparison_opens_map
+            (_root_.TopCat.ofHom ⟨f, hf⟩) C.openSet p a)
+          ((_root_.TopCat.ofHom ⟨f, hf⟩).locallyConstantAddCommGrpComap R) ≫
         CategoryTheory.cechComplexMap
           (_root_.TopCat.locallyConstantAddCommGrpSheaf (_root_.TopCat.of N) R).obj φ) n ≫
         (C'.cechHomologyLocallyConstantIsoSingularCohomology R n).hom =
@@ -134,7 +139,10 @@ theorem homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingu
         (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map
           (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of ℤ ℤ) (k := ℤ)
             (M := ModuleCat.of ℤ R) (_root_.TopCat.ofHom ⟨f, hf⟩) n) :=
-  TopCat.homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
+  open _root_.TauCeti.TopCat renaming
+    homologyMap_cechComplexPullbackAlong_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
+    → pullbackComparison in
+  pullbackComparison
     (U := C.openSet) (W := C'.openSet) R (_root_.TopCat.ofHom ⟨f, hf⟩) φ C.iUnion_openSet
     (fun _ a ↦ C.contractibleSpace_openCoverTupleIntersection a) C'.iUnion_openSet
     (fun _ a ↦ C'.contractibleSpace_openCoverTupleIntersection a) n

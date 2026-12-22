@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Basic
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.BigOperators.Finset.Pairs

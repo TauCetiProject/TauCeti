@@ -1,0 +1,99 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import TauCeti.Analysis.Optimization.GradientDescent.Basic
+import TauCeti.Analysis.Calculus.Gradient.LocalExtr
+import TauCeti.Analysis.Convex.Cocoercive
+import TauCeti.Analysis.InnerProductSpace.Dual
+
+/-!
+# Gradient descent for strongly convex smooth functions
+
+Let `f` be a differentiable, `μ`-strongly convex function on a real Hilbert space with
+`K`-Lipschitz gradient. For `0 ≤ η` and `η * (μ + K) ≤ 2`, the gradient step is Lipschitz with
+constant `max (1 - η * μ) 0` (`StrongConvexOn.lipschitzWith_gradientStep`), and
+`StrongConvexOn.norm_gradientDescent_sub_le` bounds the distance to any stationary point after
+`k` steps by `(max (1 - η * μ) 0) ^ k` times the initial distance. For `0 < μ ≤ K` and
+`η = 2 / (μ + K)`, the factor per step is `(K - μ) / (K + μ)`.
+
+For `0 ≤ μ` and `K`-smooth `f`, `TauCeti.gradientDescent_strongConvex_rate` bounds the
+squared distance to a minimizer under the same step restriction. Its factor per step is
+`1 - 2 * η * μ * K / (μ + K)`. It lies in `[0, 1)` when `η`, `μ` and `K` are all positive
+and equals one if any of them vanishes.
+
+## References
+
+* Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.15
+  (squared-distance rate for positive modulus and step size).
+* A. S. Dalalyan, *Further and stronger analogy between sampling and optimization: Langevin Monte
+  Carlo and gradient descent*, COLT 2017, Lemma 1 (the one-step bound
+  `StrongConvexOn.lipschitzWith_sub_smul`).
+-/
+
+public section
+
+open scoped NNReal Gradient
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {K : ℝ≥0} {μ η : ℝ} {f : E → ℝ} {xstar : E}
+
+/-- **The gradient step is Lipschitz.** For a differentiable, `μ`-strongly convex function with
+`K`-Lipschitz gradient, `0 ≤ η` and `η * (μ + K) ≤ 2`, the gradient step with step size `η` is
+`(1 - η * μ)`-Lipschitz, where `(1 - η * μ).toNNReal` is `max (1 - η * μ) 0`. The modulus `μ` may
+be any real number. -/
+theorem _root_.StrongConvexOn.lipschitzWith_gradientStep
+    (hs : StrongConvexOn Set.univ μ f) (hf : Differentiable ℝ f) (hL : LipschitzWith K (∇ f))
+    (hη : 0 ≤ η) (hηK : η * (μ + K) ≤ 2) :
+    LipschitzWith (1 - η * μ).toNNReal (gradientStep f η) := by
+  rw [funext (gradientStep_def f η)]
+  refine hs.lipschitzWith_sub_smul (fun x ↦ ?_) hL hη hηK
+  rw [hasFDerivAt_iff_hasGradientAt, InnerProductSpace.toDual_symm_innerSL]
+  exact (hf x).hasGradientAt
+
+/-- For a differentiable, `μ`-strongly convex function with `K`-Lipschitz gradient, gradient descent
+with `0 ≤ η` and `η * (μ + K) ≤ 2` multiplies the distance to any stationary point `xstar`
+by at most `(max (1 - η * μ) 0) ^ k` in `k` steps. The modulus `μ` may be any real number. -/
+theorem _root_.StrongConvexOn.norm_gradientDescent_sub_le
+    (hs : StrongConvexOn Set.univ μ f) (hf : Differentiable ℝ f) (hL : LipschitzWith K (∇ f))
+    (hz : ∇ f xstar = 0) (hη : 0 ≤ η) (hηK : η * (μ + K) ≤ 2) (x₀ : E) (k : ℕ) :
+    ‖gradientDescent f η x₀ k - xstar‖ ≤
+      ((1 - η * μ).toNNReal : ℝ) ^ k * ‖x₀ - xstar‖ := by
+  have hstep := hs.lipschitzWith_gradientStep hf hL hη hηK
+  have hfix : gradientStep f η xstar = xstar := by
+    rw [gradientStep_def, hz, smul_zero, sub_zero]
+  simpa only [gradientDescent_def, Function.iterate_fixed hfix, NNReal.coe_pow] using
+    lipschitzWith_iff_norm_sub_le.mp (hstep.iterate k) x₀ xstar
+
+/-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ` and minimizer `xstar`,
+gradient descent with `0 ≤ η` and `η * (μ + K) ≤ 2` bounds the squared distance to `xstar`
+by `(1 - 2 * η * μ * K / (μ + K)) ^ k` times the initial squared distance after `k` steps. -/
+theorem gradientDescent_strongConvex_rate
+    (hμ : 0 ≤ μ) (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
+    (hmin : ∀ y, f xstar ≤ f y) (hη : 0 ≤ η) (hηK : η * (μ + K) ≤ 2) (x₀ : E) (k : ℕ) :
+    ‖gradientDescent f η x₀ k - xstar‖ ^ 2 ≤
+      (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖x₀ - xstar‖ ^ 2 := by
+  have hz := ((isMinOn_univ_iff.mpr hmin).isLocalMin Filter.univ_mem).hasGradientAt_eq_zero
+    hf.differentiable.differentiableAt.hasGradientAt
+  have hnorm := hs.norm_gradientDescent_sub_le hf.differentiable hf.lipschitzWith_gradient hz hη
+    hηK x₀ k
+  -- For μ > 0 the difference of the factors is ημ²(2 - η(μ + K)) / (μ + K).
+  have hfactor : (1 - η * μ) ^ 2 ≤ 1 - 2 * η * μ * K / (μ + K) := by
+    rcases hμ.eq_or_lt with rfl | hμ
+    · simp
+    field_simp
+    linear_combination η * μ ^ 2 * hηK
+  refine (pow_le_pow_left₀ (norm_nonneg _) hnorm 2).trans ?_
+  rw [mul_pow, pow_right_comm]
+  refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (sq_nonneg _) ?_ k) (sq_nonneg _)
+  refine le_trans ?_ hfactor
+  rw [sq_le_sq, NNReal.abs_eq]
+  exact Real.coe_toNNReal_le _
+
+end TauCeti

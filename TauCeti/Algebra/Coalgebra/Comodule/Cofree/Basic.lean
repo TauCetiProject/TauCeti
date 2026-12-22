@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Coalgebra.Hom
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+
 /-!
 # Cofree comodules
 
@@ -569,5 +571,60 @@ theorem cofree_coact_tmul (m : M) (c : C) :
 end ComoduleCat
 
 end TauCeti
+
+end
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+namespace TauCeti.ComoduleCat
+
+universe u v w
+
+section Retractions
+
+attribute [local instance] Comodule.cofree
+
+variable {k : Type u} [CommSemiring k]
+variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
+
+/-- The cofree unit is a monomorphism because the underlying coaction is injective. -/
+instance mono_cofreeUnit (M : Type (max v w)) [AddCommMonoid M] [Module k M] [Comodule k C M] :
+    Mono (ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) M)) :=
+  ConcreteCategory.mono_of_injective _ fun x y h ↦ by
+    rw [ofHom_apply, ofHom_apply, Comodule.Hom.cofreeUnit_apply,
+      Comodule.Hom.cofreeUnit_apply] at h
+    exact Comodule.coact_injective (R := k) (C := C) (M := M) h
+
+/-- A comodule retraction of the coaction exhibits the comodule as a retract of
+the cofree comodule on its underlying module. -/
+noncomputable def retractCofreeOfRetraction (V : ComoduleCat.{u, v, max v w} k C)
+    (r : Comodule.Hom k C (V ⊗[k] C) V)
+    (hr : ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x) :
+    Retract V (cofree k C V) where
+  i := ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
+  r := ofHom (R := k) (C := C) r
+  retract := ComoduleCat.hom_ext k C fun x ↦ by
+    rw [ComoduleCat.comp_apply, ComoduleCat.ofHom_apply, ComoduleCat.ofHom_apply,
+      Comodule.Hom.cofreeUnit_apply, hr, ComoduleCat.id_apply]
+
+@[simp]
+theorem retractCofreeOfRetraction_i (V : ComoduleCat.{u, v, max v w} k C)
+    (r : Comodule.Hom k C (V ⊗[k] C) V)
+    (hr : ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x) :
+    (retractCofreeOfRetraction V r hr).i =
+      ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V) := (rfl)
+
+@[simp]
+theorem retractCofreeOfRetraction_r (V : ComoduleCat.{u, v, max v w} k C)
+    (r : Comodule.Hom k C (V ⊗[k] C) V)
+    (hr : ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x) :
+    (retractCofreeOfRetraction V r hr).r = ofHom (R := k) (C := C) r := (rfl)
+
+end Retractions
+
+end TauCeti.ComoduleCat
 
 end

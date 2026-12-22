@@ -144,6 +144,7 @@ theorem movingEndCoord_some_eq_fst_positiveEndCoord (c a : ι → ℂ) (i : ι) 
     movingEndCoord_some]
 
 /-- The longitudinal coordinate of an end of a sphere with moving input ends is measurable. -/
+@[fun_prop]
 theorem measurable_movingEndCoord (c a : ι → ℂ) (e : Option ι) :
     Measurable (movingEndCoord c a e) := by
   cases e with
@@ -630,6 +631,25 @@ theorem subset_preimage_puncturedSphereTruncation_union (ha : ∀ i, a i ≠ 0) 
       exact (lt_fst_positiveEndCoord_inf_iff hw0).2 hout
     · rw [endCenter_inf]
       exact norm_pos_iff.1 (lt_of_le_of_lt (by positivity) hout)
+
+/-- Two functions on the plane that agree beyond the height `T` in the chart
+`realChart (z ↦ c i + a i φ₀(z))` of every input end and in the positive end chart of the output
+end agree at every point of the plane minus the centers off the truncation `Σ_T`. -/
+theorem eq_of_notMem_preimage_puncturedSphereTruncation {X : Type*} (ha : ∀ i, a i ≠ 0)
+    {T : ℝ} {f f' : ℝ × ℝ → X}
+    (hf : ∀ i (ζ : ℝ × ℝ), T < ζ.1 →
+      f (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) =
+        f' (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ))
+    (hfout : ∀ ζ : ℝ × ℝ, T < ζ.1 → f (positiveEndChart inf ζ) = f' (positiveEndChart inf ζ))
+    {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
+    (hzK : z ∉ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T) :
+    f z = f' z := by
+  rcases subset_preimage_puncturedSphereTruncation_union ha T hz with hK | (hin | hout)
+  · exact absurd hK hzK
+  · obtain ⟨i, ζ, hζ, rfl⟩ := mem_iUnion.1 hin
+    exact hf i ζ hζ.1
+  · obtain ⟨ζ, hζ, rfl⟩ := hout
+    exact hfout ζ hζ.1
 
 /-! ### Ends read through affine maps far out -/
 

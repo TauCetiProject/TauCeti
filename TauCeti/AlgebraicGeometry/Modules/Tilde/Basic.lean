@@ -703,6 +703,12 @@ theorem tilde_map_smul_id (M : ModuleCat.{u} R) (r : R) :
 
 end GlobalSections
 
+/-- At a sheaf of modules on an affine scheme, the adjunction counit is the canonical map from
+its associated sheaf of global sections. -/
+@[simp]
+lemma tilde_adjunction_counit_app {R : CommRingCat.{u}} (E : (Spec R).Modules) :
+    (tilde.adjunction (R := R)).counit.app E = E.fromTildeΓ := (rfl)
+
 end
 
 end AlgebraicGeometry

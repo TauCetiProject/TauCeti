@@ -16,7 +16,8 @@ A three-party coordinate tensor is an array `T : Fin a → Fin b → Fin c → F
 is how bilinear maps are written as tensors (the coefficient of `x_i y_j` in the `k`-th output),
 and it lets the three factor matrices of a decomposition be named separately: a decomposition with
 `r` terms is a triple of matrices `A`, `B`, `C` with `r` columns and
-`T i j k = ∑ l, A i l * B j l * C k l`.
+`T i j k = ∑ l, A i l * B j l * C k l`. For a `2 × 2 × 2` array with two terms, eliminating
+either term gives a determinant identity relating the two output slices.
 
 In this form the parties are easy to permute. Rotating the parties, `(i, j, k) ↦ (j, k, i)`, and
 exchanging the first two, `(i, j, k) ↦ (j, i, k)`, permute the factor matrices, so they keep the
@@ -24,6 +25,11 @@ decompositions and the tensor rank. Relabelling the indices of each party by bij
 equivalent tensor for restriction. The direct sum places the two arrays in disjoint blocks and
 vanishes on mixed triples. The Kronecker product multiplies their coordinates, its indices read
 as pairs by `Fin.divNat` and `Fin.modNat`.
+
+Over a commutative semiring, a degree-`h` approximation of `T` amounts to an exact decomposition
+of a polynomial array with coefficient `T` at degree `h` and zero coefficients below it.
+Rotating the parties or exchanging the first two preserves both conditions and the number
+of terms.
 
 For border rank, choosing rows at one party and pairs of indices at the other two lets us
 test for an identity submatrix directly in the array.
@@ -36,10 +42,16 @@ test for an identity submatrix directly in the array.
 
 * `TauCeti.CoordTensor.hasDecomposition_ofArray3_iff`: a decomposition of `ofArray3 F a b c T`
   with `r` terms is a triple of factor matrices with `r` columns.
+* `TauCeti.CoordTensor.slice_det_identity_of_two_term_decomposition`: the determinant identity
+  for two terms, written without subtraction over a commutative semiring.
 * `TauCeti.CoordTensor.hasDecomposition_ofArray3_equiv_iff`: the factors may use arbitrary
   index types equivalent to the three coordinate ranges and any finite type of terms.
 * `TauCeti.CoordTensor.tensorRank_ofArray3_rotate`, `TauCeti.CoordTensor.tensorRank_ofArray3_swap`:
   rotating the parties and exchanging the first two keep the tensor rank.
+* `TauCeti.CoordTensor.hasBorderDecomposition_ofArray3_iff`,
+  `TauCeti.CoordTensor.hasBorderDecomposition_ofArray3_rotate_iff`,
+  `TauCeti.CoordTensor.hasBorderDecomposition_ofArray3_swap_iff`: the polynomial array
+  criterion and invariance under party permutations at fixed degree and number of terms.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_ofArray3`,
   `TauCeti.CoordTensor.tensorRank_ofArray3_equiv`: relabelling the indices by bijections gives an
   equivalent tensor, of the same tensor rank.
@@ -52,6 +64,10 @@ test for an identity submatrix directly in the array.
 
 * M. Bläser, *Fast matrix multiplication*, Theory of Computing Library, Graduate Surveys 5 (2013),
   §4–§5.
+  See Definition 6.1 for approximate decompositions and Theorem 6.6 for the use of rotation
+  in Bini's theorem.
+* D. Bini, *Relations between exact and approximate bilinear algorithms. Applications*,
+  Calcolo 17 (1980), 87–97.
 -/
 
 public section
@@ -136,6 +152,19 @@ theorem hasDecomposition_ofArray3_iff {T : Fin a → Fin b → Fin c → F} {r :
     simp only [Fin.prod_univ_three]
     rfl
 
+/-- Write `Sₖ i j = T i j k` for the output slices of a `2 × 2 × 2` array. In a two-term
+decomposition over a commutative ring, `C 0 l • S₁ - C 1 l • S₀` has determinant zero,
+since term `l` cancels and the other term is a scaled outer product. The expanded identity
+holds over any commutative semiring. -/
+theorem slice_det_identity_of_two_term_decomposition {T : Fin 2 → Fin 2 → Fin 2 → F}
+    {A B C : Matrix (Fin 2) (Fin 2) F}
+    (h : ∀ i j k, T i j k = ∑ t, A i t * B j t * C k t) (l : Fin 2) :
+    C 0 l ^ 2 * (T 0 1 1 * T 1 0 1) + C 1 l ^ 2 * (T 0 1 0 * T 1 0 0) +
+        C 0 l * C 1 l * (T 0 0 1 * T 1 1 0 + T 0 0 0 * T 1 1 1) =
+      C 0 l ^ 2 * (T 0 0 1 * T 1 1 1) + C 1 l ^ 2 * (T 0 0 0 * T 1 1 0) +
+        C 0 l * C 1 l * (T 0 1 1 * T 1 0 0 + T 0 1 0 * T 1 0 1) := by
+  fin_cases l <;> simp only [h, Fin.sum_univ_two, Fin.zero_eta, Fin.mk_one] <;> ring
+
 /-- A decomposition of a relabelled array with `Fintype.card κ` terms is equivalent to
 three factors on the original index types, with terms indexed by `κ`. -/
 theorem hasDecomposition_ofArray3_equiv_iff {α β γ : Type*} (κ : Type*) [Fintype κ]
@@ -171,6 +200,40 @@ theorem hasDecomposition_ofArray3_rotate_iff {T : Fin a → Fin b → Fin c → 
   · rintro ⟨A, B, C, h⟩
     exact ⟨B, C, A, fun j k i => by rw [h i j k]; simp only [mul_comm, mul_left_comm]⟩
 
+open Polynomial in
+/-- A three-party array admits a degree-`h` approximation with `r` terms if and only if some
+polynomial array with an exact `r`-term decomposition has the given array as its coefficient
+at degree `h` and vanishing lower coefficients. -/
+theorem hasBorderDecomposition_ofArray3_iff {T : Fin a → Fin b → Fin c → F} {h r : ℕ} :
+    (ofArray3 F a b c T).HasBorderDecomposition h r ↔
+      ∃ P : Fin a → Fin b → Fin c → F[X], (ofArray3 F[X] a b c P).HasDecomposition r ∧
+        ∀ i j k, (P i j k).coeff h = T i j k ∧ ∀ d < h, (P i j k).coeff d = 0 := by
+  -- Evaluate both arrays on the same triples. Write 2 as a successor so that
+  -- `Fin.cons_succ` also evaluates the last component of each dependent tuple.
+  simp only [hasBorderDecomposition_iff, hasDecomposition_iff, funext_iff, coeff_ofArray3]
+  simp only [dim_ofArray3, Fin.forall_fin_succ_pi, Fin.forall_fin_zero_pi,
+    ← Fin.succ_one_eq_two, Fin.cons_zero, Fin.cons_one, Fin.cons_succ]
+  constructor
+  · rintro ⟨A, hA⟩
+    -- Take the polynomial array given by the sum of products of the same factors.
+    exact ⟨_, ⟨A, fun _ _ _ => rfl⟩, hA⟩
+  · rintro ⟨P, ⟨A, hA⟩, hP⟩
+    exact ⟨A, fun i j k => by simpa only [hA] using hP i j k⟩
+
+/-- Rotating the parties of an array preserves approximate decompositions of each degree
+and term count. -/
+theorem hasBorderDecomposition_ofArray3_rotate_iff {T : Fin a → Fin b → Fin c → F} {h r : ℕ} :
+    (ofArray3 F b c a fun j k i => T i j k).HasBorderDecomposition h r ↔
+      (ofArray3 F a b c T).HasBorderDecomposition h r := by
+  simp only [hasBorderDecomposition_ofArray3_iff]
+  constructor
+  · rintro ⟨P, hP, hc⟩
+    exact ⟨fun i j k => P j k i, hasDecomposition_ofArray3_rotate_iff.mp hP,
+      fun i j k => hc j k i⟩
+  · rintro ⟨P, hP, hc⟩
+    exact ⟨fun j k i => P i j k, hasDecomposition_ofArray3_rotate_iff.mpr hP,
+      fun j k i => hc i j k⟩
+
 /-- Exchanging the first two parties of an array, `(i, j, k) ↦ (j, i, k)`, keeps its
 decompositions: the first two factor matrices are exchanged. -/
 theorem hasDecomposition_ofArray3_swap_iff {T : Fin a → Fin b → Fin c → F} {r : ℕ} :
@@ -182,6 +245,16 @@ theorem hasDecomposition_ofArray3_swap_iff {T : Fin a → Fin b → Fin c → F}
     exact ⟨A, B, C, fun i j k => by rw [h j i k]; simp only [mul_comm]⟩
   · rintro ⟨A, B, C, h⟩
     exact ⟨B, A, C, fun j i k => by rw [h i j k]; simp only [mul_comm]⟩
+
+/-- Exchanging the first two parties of an array preserves approximate decompositions of
+each degree and term count. -/
+theorem hasBorderDecomposition_ofArray3_swap_iff {T : Fin a → Fin b → Fin c → F} {h r : ℕ} :
+    (ofArray3 F b a c fun j i k => T i j k).HasBorderDecomposition h r ↔
+      (ofArray3 F a b c T).HasBorderDecomposition h r := by
+  simp only [hasBorderDecomposition_ofArray3_iff]
+  -- `piComm` sends the polynomial witness `P` to `fun i j k => P j i k`.
+  refine (Equiv.piComm fun _ _ => _).exists_congr fun P => ?_
+  exact and_congr hasDecomposition_ofArray3_swap_iff forall_comm
 
 /-- Rotating the parties of an array, `(i, j, k) ↦ (j, k, i)`, keeps its tensor rank. -/
 theorem tensorRank_ofArray3_rotate (T : Fin a → Fin b → Fin c → F) :

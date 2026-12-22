@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.RingHom.Flat
@@ -33,6 +34,7 @@ nonzero scalar becomes a nonzerodivisor.
   injectively into it.
 * `Module.Flat.not_quotient_of_mem_nonZeroDivisors`: the quotient `R ⧸ I` by a proper ideal `I`
   containing a nonzerodivisor is not flat over `R`.
+* `TauCeti.not_flat_int_zmod`: `ZMod n` is not flat over `ℤ` for `n > 1`.
 -/
 
 public section
@@ -80,6 +82,14 @@ theorem not_quotient_of_mem_nonZeroDivisors {I : Ideal R} (hI : I ≠ ⊤) {r : 
   exact zero_notMem_nonZeroDivisors h0
 
 end Module.Flat
+
+/-- `ZMod n` is not flat over `ℤ` for `n > 1`: the nonzerodivisor `n` of `ℤ` maps to zero in the
+nonzero ring `ZMod n`. -/
+theorem TauCeti.not_flat_int_zmod {n : ℕ} (hn : 1 < n) : ¬ Module.Flat ℤ (ZMod n) := fun _ ↦ by
+  have : Fact (1 < n) := ⟨hn⟩
+  have h := Module.Flat.algebraMap_mem_nonZeroDivisors (A := ZMod n)
+    (mem_nonZeroDivisors_of_ne_zero (by omega : (n : ℤ) ≠ 0))
+  exact zero_notMem_nonZeroDivisors (by simpa using h)
 
 /-- A flat ring homomorphism sends nonzerodivisors to nonzerodivisors. -/
 theorem RingHom.Flat.map_mem_nonZeroDivisors {R S : Type*} [CommRing R] [CommRing S]

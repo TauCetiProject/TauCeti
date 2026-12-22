@@ -40,6 +40,8 @@ bounded: the leading coefficient of `E` is a unit of `W(k)`, so `p` is a nonzero
 ## Main results
 
 * `TauCeti.Prism.breuilKisin_ideal`: the ideal of the Breuil–Kisin prism is `(E)`.
+* `TauCeti.Prism.map_ideal_breuilKisin_le_iff`: a ring map out of `W(k)⟦u⟧` carries `(E)` into `J`
+  exactly when it sends `E` into `J`.
 * `TauCeti.Prism.isOrientable_breuilKisin`: it is orientable.
 * `TauCeti.Prism.isTransversal_breuilKisin`, `TauCeti.Prism.isBounded_breuilKisin`: it is
   transversal (`p` is a nonzerodivisor on `W(k)⟦u⟧ ⧸ (E)`), hence bounded.
@@ -84,6 +86,12 @@ def breuilKisin : Prism p (WittVector p k)⟦X⟧ :=
 theorem breuilKisin_ideal :
     (breuilKisin hE hE₀).ideal = Ideal.span {(E : (WittVector p k)⟦X⟧)} :=
   ofIsDistinguished_ideal _ _ _
+
+/-- A ring homomorphism out of `W(k)⟦u⟧` carries the ideal `(E)` of the Breuil–Kisin prism into an
+ideal `J` exactly when it sends `E` into `J`. -/
+theorem map_ideal_breuilKisin_le_iff {B : Type*} [CommRing B] (f : (WittVector p k)⟦X⟧ →+* B)
+    (J : Ideal B) : (breuilKisin hE hE₀).ideal.map f ≤ J ↔ f E ∈ J := by
+  simp [Ideal.map_span, Ideal.span_le]
 
 /-- The orientation `E` of the Breuil–Kisin prism. -/
 def Orientation.breuilKisin : Orientation (breuilKisin hE hE₀) :=

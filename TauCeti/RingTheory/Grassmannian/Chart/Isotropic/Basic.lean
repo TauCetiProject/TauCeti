@@ -90,8 +90,8 @@ change of `ω` exactly when `ω_A` vanishes on every pair of its graph vectors. 
 theorem isotropicLocus_chartBasisEquiv_symm_eq_bot_iff (Φ : Matrix ι (Fin k) A) :
     ((chartBasisEquiv b A).symm Φ).val.isotropicLocus ω = ⊥ ↔
       ∀ l l', ω.baseChange A (chartGraphVector b Φ l) (chartGraphVector b Φ l') = 0 := by
-  rw [isotropicLocus_def, toSubmodule_chartBasisEquiv_symm, Submodule.map₂_span_span,
-    Submodule.span_eq_bot]
+  rw [isotropicLocus_eq_pairingLocus, pairingLocus_def, toSubmodule_chartBasisEquiv_symm,
+    Submodule.map₂_span_span, Submodule.span_eq_bot]
   simp only [Set.forall_mem_image2, Set.forall_mem_range]
 
 /-- The values of the base change of `ω` on the graph vectors, in terms of the matrix `Φ` and the

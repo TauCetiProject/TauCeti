@@ -72,6 +72,7 @@ closed under all limits that exist in `D(A)`, in particular products, and under 
 * `TauCeti.derivedComplete_iff_le`: `M` is derived `I`-complete iff `I ≤ derivedCompleteIdeal M`.
 * `TauCeti.derivedComplete_span_iff`: derived completeness can be tested on generators.
 * `TauCeti.derivedComplete_radical_iff`: derived completeness depends only on the radical.
+* `TauCeti.derivedComplete_sup`: completeness for `I ⊔ J` is completeness for `I` and for `J`.
 * `TauCeti.derivedComplete_singleFunctor_iff`: a module placed in one degree is derived
   `I`-complete iff it is a derived `I`-complete module.
 * `TauCeti.derivedComplete_iff_isDerivedComplete_homology`: `M` is derived `I`-complete iff every
@@ -382,6 +383,13 @@ theorem derivedComplete_eq_of_radical_eq {I J : Ideal A} (h : I.radical = J.radi
 /-- A larger ideal has fewer derived complete objects. -/
 theorem derivedComplete_antitone : Antitone (derivedComplete (A := A)) :=
   fun _ _ h _ hM ↦ derivedComplete_iff_le.2 (h.trans (derivedComplete_iff_le.1 hM))
+
+/-- An object is derived complete with respect to `I ⊔ J` if and only if it is derived complete with
+respect to both `I` and `J`. -/
+theorem derivedComplete_sup (I J : Ideal A) :
+    derivedComplete (I ⊔ J) = derivedComplete (A := A) I ⊓ derivedComplete J := by
+  ext M
+  simp only [ObjectProperty.prop_inf_iff, derivedComplete_iff_le, sup_le_iff]
 
 /-- Every object is derived complete with respect to the zero ideal. -/
 @[simp]

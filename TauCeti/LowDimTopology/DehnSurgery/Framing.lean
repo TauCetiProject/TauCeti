@@ -44,8 +44,11 @@ exterior is specified by a slope. The longitude determined by `Φ` is generally 
 
 ## Main results
 
-* `TauCeti.FramedBoundaryTorus.coord_torusCurveClass`: the class of the `(p, q)` curve has
-  coordinates `(p, q)`.
+* `TauCeti.FramedBoundaryTorus.coord_torusCurveClass`,
+  `TauCeti.FramedBoundaryTorus.circleProdFirstHomologyEquiv_torusCurveClass`: the class of the
+  `(p, q)` curve has coordinates `(p, q)`.
+* `TauCeti.FramedBoundaryTorus.torusCurveClass_eq_zero_iff`: the class of the `(p, q)` curve
+  vanishes exactly when `p = q = 0`.
 * `TauCeti.FramedBoundaryTorus.ofHomeomorph_basis_zero`,
   `TauCeti.FramedBoundaryTorus.ofHomeomorph_basis_one`: the meridian and longitude classes are
   those of the two coordinate circles.
@@ -105,6 +108,21 @@ theorem torusCurveClass_def (p q : ℤ) :
       H₁AddEquivHomology ℤ (TopCat.of Y) (loopClass ℤ ((torusCurve p q).map e.continuous)) :=
   singularHomologyMap_torusClass e.toContinuousMap p q
 
+/-- The identification `TauCeti.circleProdFirstHomologyEquiv` of the first homology of the torus
+framed by `e` with `ℤ²` sends the class of the `(p, q)` curve to `(p, q)`. -/
+@[simp]
+theorem circleProdFirstHomologyEquiv_torusCurveClass (p q : ℤ) :
+    circleProdFirstHomologyEquiv e (torusCurveClass e p q) = ![p, q] :=
+  circleProdFirstHomologyEquiv_singularHomologyMap_torusClass e p q
+
+/-- The class of the `(p, q)` curve on the torus framed by `e` vanishes exactly when `p = 0` and
+`q = 0`. -/
+@[simp]
+theorem torusCurveClass_eq_zero_iff (p q : ℤ) : torusCurveClass e p q = 0 ↔ p = 0 ∧ q = 0 := by
+  refine (circleProdFirstHomologyEquiv e).map_eq_zero_iff.symm.trans ?_
+  rw [circleProdFirstHomologyEquiv_torusCurveClass]
+  simp
+
 /-- **The coordinates of the `(p, q)` curve.** For the torus framed by a parametrization `e`, the
 homology class of the curve `t ↦ e (exp (2πipt), exp (2πiqt))` has `(μ, λ)`-coordinates
 `(p, q)`. -/
@@ -114,7 +132,7 @@ theorem coord_torusCurveClass (p q : ℤ) :
   have hE : (ofHomeomorph e).basis.equivFun (torusCurveClass e p q) = ![p, q] :=
     (congrArg (· (torusCurveClass e p q))
       (Module.Basis.equivFun_ofEquivFun (circleProdFirstHomologyEquiv e))).trans
-      (circleProdFirstHomologyEquiv_singularHomologyMap_torusClass e p q)
+      (circleProdFirstHomologyEquiv_torusCurveClass e p q)
   rw [← LinearEquiv.eq_symm_apply, coord_symm_apply]
   apply (ofHomeomorph e).basis.equivFun.injective
   rw [hE]

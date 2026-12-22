@@ -43,6 +43,8 @@ Smoothness of `X`, as for a homogeneous variety, in particular supplies its redu
   quotient projection `G ⟶ X` is the orbit map.
 * `TauCeti.SchemeAction.modObj_eq_representedQuotientModObj`: the action of `G` on `X` is the
   action on the quotient `G/N`.
+* `CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_iff_isIso_hom`: the stabilizer is the whole group
+  exactly when `X` is the base point.
 
 ## References
 
@@ -143,5 +145,14 @@ theorem _root_.CommHopfAlgCat.isIso_hom_of_stabilizerHopfIdeal_eq_bot
     simpa only [Over.comp_left, Over.toUnit_left, ← Category.assoc, Over.w,
       Category.comp_id] using (congrArg Over.Hom.left hconstant).symm
   exact ⟨⟨x.left, hx, by simp⟩⟩
+
+include htrans in
+/-- **The stabilizer is everything exactly at the base point.** A reduced homogeneous scheme is
+the base point as a scheme exactly when the scheme-theoretic stabilizer of a rational point is
+the whole acting group. -/
+theorem _root_.CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_iff_isIso_hom :
+    stabilizerHopfIdeal H x = ⊥ ↔ IsIso X.hom :=
+  ⟨CommHopfAlgCat.isIso_hom_of_stabilizerHopfIdeal_eq_bot H x htrans,
+    fun _ ↦ CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_of_isIso_hom H x⟩
 
 end TauCeti.SchemeAction

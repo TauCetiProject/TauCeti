@@ -23,8 +23,10 @@ of the sphere, of Maslov index `μ = 2c` and multiplicity `c` at every basepoint
 * the Maslov and Alexander gradings `0` form a knot grading
   (`TauCeti.HeegaardRegionSystem.isKnotGrading_genusZero`): `μ - 2 n_w = 0` and `n_z - n_w = 0`
   on every domain;
-* no domain has Maslov index one, so the hat differential vanishes
-  (`TauCeti.HeegaardRegionSystem.hatDifferential_genusZero`);
+* no domain has Maslov index one, so no domain is counted by the minus differentials
+  (`TauCeti.HeegaardRegionSystem.minusDomains_genusZero`), the specialized full differentials
+  vanish (`TauCeti.HeegaardRegionSystem.aevalFullDifferential_genusZero`) and the hat differential
+  vanishes (`TauCeti.HeegaardRegionSystem.hatDifferential_genusZero`);
 * the hat knot Floer homology `HFK̂` of the unknot has rank one
   (`TauCeti.HeegaardRegionSystem.finrank_hatHomology_genusZero`), in bigrading `(0, 0)`, and its
   graded Euler characteristic is `1`
@@ -124,6 +126,26 @@ theorem maslovIndex_genusZero (x y : (genusZero B).Generator) (D : Unit → ℤ)
     (genusZero B).maslovIndex (fun _ => 2) x y D = 2 * D () := by
   simp [maslovIndex_apply, eulerMeasure_apply, mul_comm]
 
+/-- **The minus differentials of the genus-zero diagram count no domain**: with region Euler
+characteristic `2`, every domain has even Maslov index `2 D`, never one. -/
+@[simp]
+theorem minusDomains_genusZero (x y : (genusZero B).Generator) :
+    (genusZero B).minusDomains (fun _ => 2) x y = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun D hD => ?_
+  have hμ := (mem_minusDomains_iff.mp hD).2.2
+  rw [maslovIndex_genusZero] at hμ
+  have : 2 * D () = 1 := by exact_mod_cast hμ
+  omega
+
+/-- **The specialized full differentials of the genus-zero diagram vanish**: with region Euler
+characteristic `2`, no domain is counted. -/
+@[simp]
+theorem aevalFullDifferential_genusZero [Fintype B] {S : Type*} [CommRing S] [Algebra (ZMod 2) S]
+    (gB : B → S) : (genusZero B).aevalFullDifferential (fun _ => 2) gB = 0 :=
+  Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by
+    rw [aevalFullDifferential_single_apply, fullCoefficient_def, minusDomains_genusZero,
+      finsum_mem_empty, map_zero, mul_zero, LinearMap.zero_apply, _root_.zero_apply]
+
 /-- **The zero gradings of the unknot.** In the genus-zero diagram, whose single region is a
 sphere, the Maslov and Alexander gradings `0` form a knot grading for any two basepoints. -/
 theorem isKnotGrading_genusZero (w z : B) :
@@ -156,8 +178,8 @@ so the homology is the chain group, spanned by the single generator. -/
 theorem finrank_hatHomology_genusZero :
     Module.finrank (ZMod 2)
       ((genusZero B).hatHomology (fun _ => 2) hatDifferential_genusZero_comp_self_eq_zero) = 1 := by
-  rw [(((genusZero B).hatDifferential fun _ => 2).homologyEquivOfEqZero _
-      hatDifferential_genusZero).finrank_eq, Module.finrank_finsupp_self, Fintype.card_unique]
+  rw [finrank_hatHomology_of_hatDifferential_eq_zero hatDifferential_genusZero,
+    Fintype.card_unique]
 
 /-- **The graded Euler characteristic of `HFK̂` of the unknot is `1`**, its Alexander polynomial:
 the single generator has Maslov and Alexander gradings `0`. -/
@@ -174,14 +196,9 @@ theorem finsum_finrank_hatHomologyGrading_piece_smul_genusZero (w z : B) :
 Maslov index `2 D`, never one, so no domain is counted. -/
 @[simp]
 theorem knotMinusDifferential_genusZero (w z : B) :
-    (genusZero B).knotMinusDifferential (fun _ => 2) w z = 0 := by
-  refine knotMinusDifferential_eq_zero_iff.mpr fun x y => ?_
-  refine knotMinusCoefficient_eq_zero_of_minusDomains_eq_empty ?_
-  refine Set.eq_empty_of_forall_notMem fun D hD => ?_
-  have hμ := (mem_minusDomains_iff.mp hD).2.2
-  rw [maslovIndex_genusZero] at hμ
-  have : 2 * D () = 1 := by exact_mod_cast hμ
-  omega
+    (genusZero B).knotMinusDifferential (fun _ => 2) w z = 0 :=
+  knotMinusDifferential_eq_zero_iff.mpr fun x y =>
+    knotMinusCoefficient_eq_zero_of_minusDomains_eq_empty (minusDomains_genusZero x y)
 
 /-- The minus knot differential of the genus-zero diagram squares to zero, since it vanishes. -/
 theorem knotMinusDifferential_genusZero_comp_self_eq_zero (w z : B) :

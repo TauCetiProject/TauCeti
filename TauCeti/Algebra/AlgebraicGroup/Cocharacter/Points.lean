@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors, Richard Eager
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
+
+/-!
+# Point actions on cocharacter weights
+
+Let `l` be a cocharacter of an affine monoid over a commutative semiring. Its generic point
+`l(T)` acts on the weight space of weight `n` by multiplication by `Tⁿ`
+(`BialgHom.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace`). On an arbitrary
+vector, taking the coefficient of `Tʲ` after applying `l(T)` to `a Tᵏ ⊗ v` gives
+`a ⊗ pⱼ₋ₖ(v)`, where `pⱼ₋ₖ` is the weight projection
+(`BialgHom.rTensor_coeff_endOfPoint_genericPoint_tmul`).
+
+For a Hopf algebra, `l(T)⁻¹` acts on a vector of weight `n` by multiplication by `T⁻ⁿ`
+(`BialgHom.endOfPoint_genericPoint_inv_tmul_of_mem_cocharacterWeightSpace`). Thus the
+conjugate of a point `g` acts on this vector by applying `l(T) g` after multiplication
+by `T⁻ⁿ` (`BialgHom.endOfPoint_conjugate_one_tmul_of_mem_cocharacterWeightSpace`).
+The coefficient formula then computes the action of conjugation on each weight component.
+Over the base, the value `l(s)` at a unit `s` acts on a vector of weight `m` by `s ^ m`
+(`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace`).
+-/
+
+public section
+
+open WithConv TauCeti TauCeti.Cocharacter
+open scoped TensorProduct
+
+namespace BialgHom
+
+section GenericPoint
+
+variable {R H V : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+
+/-- **The generic point of a cocharacter acts on a weight vector by a power of the parameter.**
+The point `l(T)` with values in `A[T, T⁻¹]` multiplies a vector of weight `n` by `Tⁿ`. -/
+theorem endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {A : Type*} [CommSemiring A] [Algebra R A] (a : LaurentPolynomial A) {n : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V n) :
+    Comodule.endOfPoint V (genericPoint A l).ofConv (a ⊗ₜ[R] v) =
+      (a * LaurentPolynomial.T n) ⊗ₜ[R] v := by
+  rw [genericPoint_ofConv, l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ a hv,
+    LaurentPolynomial.mapAlgHom_T]
+
+/-- **The coefficients of the action of the generic point.** For a vector `v`, the coefficient of
+`Tʲ` in `l(T) · (a Tᵏ ⊗ v)` is `a ⊗ p(v)`, with `p` the projection onto the weight space of weight
+`j - k`. -/
+theorem rTensor_coeff_endOfPoint_genericPoint_tmul (l : H →ₐc[R] LaurentPolynomial R)
+    {A : Type*} [CommSemiring A] [Algebra R A] (a : A) (k j : ℤ) (v : V) :
+    (FunLike.evalLinearMap R (ℤ →₀ A) j ∘ₗ
+      (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap).rTensor V
+        (Comodule.endOfPoint V (genericPoint A l).ofConv
+          ((LaurentPolynomial.C a * LaurentPolynomial.T k) ⊗ₜ[R] v)) =
+      a ⊗ₜ[R] l.cocharacterWeightProj V (j - k) v := by
+  have hv : v ∈ ⨆ i, l.cocharacterWeightSpace V i := by simp
+  induction hv using Submodule.iSup_induction' with
+  | mem m v hv =>
+    rw [l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace _ hv,
+      LinearMap.rTensor_tmul, mul_assoc, ← LaurentPolynomial.T_add]
+    by_cases hm : j - k = m
+    · subst hm
+      simp [l.cocharacterWeightProj_of_mem hv]
+    · rw [l.cocharacterWeightProj_of_mem_of_ne hm hv, TensorProduct.tmul_zero]
+      have hkm : j ≠ k + m := by omega
+      simp [hkm]
+  | zero => simp
+  | add v w _ _ hv hw => simp only [TensorProduct.tmul_add, map_add, hv, hw]
+
+end GenericPoint
+
+section Conjugate
+
+variable {R H V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+
+/-- The inverse generic point `l(T)⁻¹` multiplies a vector of weight `n` by `T⁻ⁿ`. -/
+theorem endOfPoint_genericPoint_inv_tmul_of_mem_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {A : Type*} [CommSemiring A] [Algebra R A] (a : LaurentPolynomial A) {n : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V n) :
+    Comodule.endOfPoint V (genericPoint A l)⁻¹.ofConv (a ⊗ₜ[R] v) =
+      (a * LaurentPolynomial.T (-n)) ⊗ₜ[R] v := by
+  have h := congrArg (Comodule.endOfPoint V (genericPoint A l)⁻¹.ofConv)
+    (l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace (a * LaurentPolynomial.T (-n)) hv)
+  rw [← LinearMap.comp_apply, Comodule.endOfPoint_inv_comp] at h
+  simpa only [LinearMap.id_apply, mul_assoc, ← LaurentPolynomial.T_add, neg_add_cancel,
+    LaurentPolynomial.T_zero, mul_one] using h.symm
+
+/-- **The conjugate of a point by the generic point, on a weight vector.** On a vector `v` of
+weight `n`, the point `l(T) g l(T)⁻¹` acts as `l(T) g` on `T⁻ⁿ v`. -/
+theorem endOfPoint_conjugate_one_tmul_of_mem_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {A : Type*} [CommSemiring A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) {n : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V n) :
+    Comodule.endOfPoint V (conjugate A l g).ofConv (1 ⊗ₜ[R] v) =
+      Comodule.endOfPoint V (genericPoint A l).ofConv
+        (Comodule.endOfPoint V (constPoint A g).ofConv (LaurentPolynomial.T (-n) ⊗ₜ[R] v)) := by
+  simp only [conjugate_apply, Comodule.endOfPoint_convMul, LinearMap.comp_apply,
+    l.endOfPoint_genericPoint_inv_tmul_of_mem_cocharacterWeightSpace _ hv, one_mul]
+
+end Conjugate
+
+/-- A point `l(s)` of a cocharacter `l : H →ₐc[R] R[T;T⁻¹]` acts on the `m`-weight space of
+`l` by multiplication by `s ^ m`. -/
+theorem basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace
+    {R H V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+    [AddCommMonoid V] [Module R V] [Comodule R H V]
+    (l : H →ₐc[R] LaurentPolynomial R) (s : Rˣ) {m : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V m) :
+    Comodule.basePointsRepresentation (H := H) V (Cocharacter.pointsHom R l s) v =
+      ((s ^ m : Rˣ) : R) • v := by
+  rw [Comodule.basePointsRepresentation_apply, Cocharacter.pointsHom_apply,
+    BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
+    l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ 1 hv]
+  simp
+
+end BialgHom
