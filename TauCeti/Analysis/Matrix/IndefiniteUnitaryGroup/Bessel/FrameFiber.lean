@@ -89,11 +89,6 @@ local notation "F" => (Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselI
   (Sum.elim Sum.inl fun i : κ ↦ Sum.inr (Sum.inl (Sum.inl i))) :
     Matrix (BesselIndex ϱ κ) (Fin ϱ ⊕ κ) ℂ)
 
-/-- The Gram matrix of the Bessel basis is an involution. -/
-private theorem splitGram_mul_self : J * J = 1 := by
-  ext (a | (i | ⟨⟩) | a) (b | (j | ⟨⟩) | b) <;>
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-
 section Dual
 
 variable [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
@@ -108,8 +103,8 @@ private theorem isLeFiberMeasure_dual (hJ : (J).IsHermitian) :
       ((((2 : ℝ≥0∞) ^ ϱ)⁻¹ • besselU0Volume ϱ κ 1).map
         fun u : besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)) ↦ mat(u.val) * 𝔼*) := by
   have hE : (J * 𝔼)ᴴ * (J * 𝔼) = 1 := by
-    rw [conjTranspose_mul, hJ.eq, Matrix.mul_assoc, ← Matrix.mul_assoc J, splitGram_mul_self,
-      Matrix.one_mul]
+    rw [conjTranspose_mul, hJ.eq, Matrix.mul_assoc, ← Matrix.mul_assoc J,
+      splitGram_middleGram_one_mul_self, Matrix.one_mul]
     ext i j
     induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
       simp [Matrix.mul_apply, Matrix.one_apply, Fin.castSucc_ne_last,
@@ -276,8 +271,8 @@ private theorem isLeFiberMeasure_splitInclusion (hJ : (J).IsHermitian) {k : ℕ}
     ← Measure.map_smul _ (continuous_const.matrix_mul continuous_val).measurable.aemeasurable,
     smul_smul, mul_assoc, ENNReal.mul_inv_cancel
       (ENNReal.ofReal_pos.2 (unitaryGroupVolume_pos k)).ne' ENNReal.ofReal_ne_top, mul_one]
-  exact isLeFiberMeasure_prod_gram_mul_cayleyMeasure hJ splitGram_mul_self hE hR hER hJR
-    (by simpa using Fintype.card_congr (frameDualEquiv (ϱ := ϱ) τ))
+  exact isLeFiberMeasure_prod_gram_mul_cayleyMeasure hJ splitGram_middleGram_one_mul_self hE hR
+    hER hJR (by simpa using Fintype.card_congr (frameDualEquiv (ϱ := ϱ) τ))
 
 variable [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
   [BorelSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
@@ -296,7 +291,7 @@ private theorem isLeFiberMeasure_mconv_besselU0Volume (hJ : (J).IsHermitian)
   have hmul (A : Matrix (BesselIndex ϱ κ) (Fin ϱ) ℂ) :
       Measurable fun g : unitaryGroupOf J ↦ mat(g) * A :=
     (continuous_val.matrix_mul continuous_const).measurable
-  refine isLeFiberMeasure_gram_mconv hJ (IsUnit.of_mul_eq_one _ splitGram_mul_self)
+  refine isLeFiberMeasure_gram_mconv hJ (IsUnit.of_mul_eq_one _ splitGram_middleGram_one_mul_self)
     (E₂ := 𝔼*) finSumFinEquiv (by ext i (j | j) <;> simp) hm ?_ (Measure.ae_smul_measure ?_ _)
   · rw [← Measure.map_smul _ hval.aemeasurable, Measure.map_map (hmul _) hval]
     exact isLeFiberMeasure_dual hJ
@@ -334,8 +329,8 @@ theorem mconv_besselU0Volume_mconv_splitInclusion_le {r : ℕ} (e : BesselIndex 
   let ε : Fin (ϱ + 1 + ϱ) ⊕ Fin k ≃ Fin r := (frameDualEquiv τ).trans e
   -- Appending the dual vectors and the `x_i` to the frame gives a basis.
   have hle := le_inv_two_pow_smul_cayleyMeasure_of_isLeFiberMeasure_submatrix hJ
-    splitGram_mul_self e <| isLeFiberMeasure_gram_mconv hJ
-      (IsUnit.of_mul_eq_one _ splitGram_mul_self) ε
+    splitGram_middleGram_one_mul_self e <| isLeFiberMeasure_gram_mconv hJ
+      (IsUnit.of_mul_eq_one _ splitGram_middleGram_one_mul_self) ε
       (by
         rw [← submatrix_frameDualEquiv τ, submatrix_submatrix]
         exact congrArg _ (funext fun j ↦ e.symm_apply_apply _))
