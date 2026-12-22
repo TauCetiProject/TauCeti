@@ -436,7 +436,9 @@ theorem isLocal_derivedCompleteAt_singleFunctor_map_of_isLocalizedModule {T : Su
     exact ⟨t, hST s hs t t.property, Subtype.ext ht⟩
   · obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
     obtain ⟨⟨y, t⟩, h⟩ := IsLocalizedModule.surj T f.hom z
-    exact ⟨t, hST s hs t t.property, (Submodule.Quotient.mk_eq_zero _).2 ⟨y, h.symm⟩⟩
+    refine ⟨t, hST s hs t t.property, ?_⟩
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, ← Submonoid.smul_def, h]
+    exact LinearMap.mem_range_self _ y
 
 /-- **The universal property of the cone of evaluation at `1`.** For a complex `J` and a derived
 `S`-complete `N`, precomposition with `J ⟶ Cone(Hom_A(S⁻¹A, J) ⟶ J)` is a bijection from maps

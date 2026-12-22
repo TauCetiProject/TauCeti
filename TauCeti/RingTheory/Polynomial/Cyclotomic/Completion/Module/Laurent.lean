@@ -82,6 +82,8 @@ theorem fromLaurent_toLaurent (v : PolynomialModule R M) :
 theorem fromLaurent_tmul (p : R[T;T⁻¹]) (m : M) :
     fromLaurent R S M (p ⊗ₜ m) =
       CycloCompletion.fromLaurent R S p • of _ _ (PolynomialModule.single R 0 m) := by
+  -- Write `p * T ^ n = q` with `q` a polynomial. As `X ^ n` acts invertibly on `M[q]^S`, it is
+  -- enough to compare the two sides after multiplying by it, where both are the image of `q • m`.
   obtain ⟨n, q, hq⟩ := p.exists_T_pow
   refine ((Module.End.isUnit_iff _).1 (isUnit_algebraMap_X_pow n)).1 ?_
   rw [Module.algebraMap_end_apply, Module.algebraMap_end_apply, ← map_smul]
@@ -89,11 +91,10 @@ theorem fromLaurent_tmul (p : R[T;T⁻¹]) (m : M) :
       PolynomialModule.toLaurent R M (q • PolynomialModule.single R 0 m) := by
     rw [map_smul, PolynomialModule.toLaurent_single, smul_tmul', smul_tmul']
     simp [Algebra.smul_def, hq, mul_comm]
-  rw [h1, fromLaurent_toLaurent, map_smul, ← fromPoly_smul, ← fromPoly_smul (X ^ n), smul_smul]
-  congr 1
-  rw [← CycloCompletion.fromLaurent_toLaurent, ← CycloCompletion.fromLaurent_toLaurent, hq,
-    ← map_mul]
-  simp [mul_comm]
+  have h2 : CycloCompletion.fromPoly R S q =
+      CycloCompletion.fromPoly R S (X ^ n) * CycloCompletion.fromLaurent R S p := by
+    simp only [← CycloCompletion.fromLaurent_toLaurent, hq, map_mul, toLaurent_X_pow, mul_comm]
+  rw [h1, fromLaurent_toLaurent, map_smul, ← fromPoly_smul, h2, mul_smul, fromPoly_smul]
 
 /-- The Laurent map is semilinear over the Laurent map `R[q,q⁻¹] → R[q]^S` of the completed ring. -/
 @[simp]

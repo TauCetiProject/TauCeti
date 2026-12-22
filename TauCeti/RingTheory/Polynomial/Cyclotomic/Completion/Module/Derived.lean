@@ -166,7 +166,10 @@ theorem isLocal_singleFunctor_map_ofHom : (derivedCompleteAt (xPowSubOneSubmonoi
       (smul_mem_range_of_iff (hmul s) (hreg s)).1 hx, fun x ↦ ?_⟩
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     obtain ⟨n, y, rfl⟩ := exists_of_add_smul_eq s x
-    refine ⟨Submodule.Quotient.mk y, (Submodule.Quotient.eq _).2 ⟨-n, ?_⟩⟩
+    refine ⟨Submodule.Quotient.mk y, ?_⟩
+    beta_reduce
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.eq]
+    refine ⟨-n, ?_⟩
     rw [map_neg]
     exact (sub_add_cancel_right _ _).symm
 

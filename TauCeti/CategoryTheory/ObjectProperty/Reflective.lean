@@ -191,9 +191,11 @@ noncomputable def isoOfIsLocal (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal 
 `f`. -/
 @[reassoc (attr := simp)]
 theorem unit_app_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
-    adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f :=
-  (ObjectProperty.isLocal.homEquiv
-    (fun _ hZ ↦ ObjectProperty.bijective_unit_app_comp adj X hZ) Y hY).apply_symm_apply f
+    adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f := by
+  rw [isoOfIsLocal, asIso_hom]
+  -- `hunit` is the locality of the unit, proved in the definition of `isoOfIsLocal`.
+  generalize_proofs hunit
+  rw [← hunit.homEquiv_apply Y hY, Equiv.apply_symm_apply]
 
 /-- The inverse of the identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends
 `f` to the unit. -/
