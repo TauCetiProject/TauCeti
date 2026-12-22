@@ -230,7 +230,8 @@ noncomputable def hochschildBarComplexRestrictScalarsIso :
         (hochschildBarComplex k A) ≅
       hochschildChainComplex k A (InnerBimodule k A) :=
   HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ ModuleCat.restrictScalarsAlgebraMapIso (hochschildBarChains k A n)) (by
+    (fun n ↦ ModuleCat.restrictScalarsAlgebraMapIso (R := k) (S := A ⊗[k] Aᵐᵒᵖ)
+      (hochschildBarChains k A n)) (by
       rintro _ n rfl
       refine ModuleCat.hom_ext (LinearMap.ext fun (x : hochschildBarChains k A (n + 1)) ↦ ?_)
       have hx := ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := A ⊗[k] Aᵐᵒᵖ) _ x
@@ -241,18 +242,20 @@ noncomputable def hochschildBarComplexRestrictScalarsIso :
       exact congr(ModuleCat.Hom.hom
           $(hochschildChainComplex_d k A (InnerBimodule k A) n) $hx).trans <|
         (hochschildBarBoundary_apply k A n x).symm.trans <| hb.symm.trans <|
-          congrArg (ModuleCat.restrictScalarsAlgebraMapIso (hochschildBarChains k A n)).hom
+          congrArg (ModuleCat.restrictScalarsAlgebraMapIso (R := k) (S := A ⊗[k] Aᵐᵒᵖ)
+              (hochschildBarChains k A n)).hom
             congr(ModuleCat.Hom.hom $(hochschildBarComplex_d k A n) x).symm)
 
 /-- In each degree, the comparison with the Hochschild chain complex is the identity. -/
-@[simp]
+-- Not a simp lemma, and neither are the two evaluation lemmas for the inverse and for
+-- `hochschildBarComplexMap`: `Functor.mapHomologicalComplex_obj_X` rewrites the types in the
+-- left-hand sides.
 theorem hochschildBarComplexRestrictScalarsIso_hom_f_hom_apply (n : ℕ)
     (x : hochschildBarChains k A n) :
     ((hochschildBarComplexRestrictScalarsIso k A).hom.f n).hom x = x :=
   ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := A ⊗[k] Aᵐᵒᵖ) _ x
 
 /-- In each degree, the inverse comparison with the Hochschild chain complex is the identity. -/
-@[simp]
 theorem hochschildBarComplexRestrictScalarsIso_inv_f_hom_apply (n : ℕ)
     (x : hochschildBarChains k A n) :
     ((hochschildBarComplexRestrictScalarsIso k A).inv.f n).hom x = x :=
@@ -356,7 +359,6 @@ theorem hochschildBarComplexMap_comp_hochschildBarComplexRestrictScalarsIso_hom 
   simp only [hochschildBarComplexMap, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- In degree `n`, the chain map of bar complexes is the map of bar chains. -/
-@[simp]
 theorem hochschildBarComplexMap_f_hom_apply (n : ℕ) (x : hochschildBarChains k A n) :
     ((hochschildBarComplexMap φ).f n).hom x = hochschildBarChainsMap φ n x :=
   (hochschildBarComplexRestrictScalarsIso_inv_f_hom_apply k B n _).trans
