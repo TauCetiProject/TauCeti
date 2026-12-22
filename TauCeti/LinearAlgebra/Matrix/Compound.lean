@@ -17,6 +17,7 @@ public import TauCeti.Order.Hom.PowersetCard
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 import TauCeti.Order.Hom.Basic
+import Mathlib.Tactic.FinCases
 
 /-!
 # Compound matrices and higher adjugates
@@ -44,6 +45,9 @@ finite free module `F`, `LinearMap.det φ` multiplies `⋀[R]^r F` into
   column index types.
 * `Matrix.higherAdjugate`: the `r`-th higher adjugate of a square matrix `A` on a finite linearly
   ordered index type.
+* `Matrix.exteriorSquare`: the exterior square of a `3 × 3` matrix in the basis `x₁₂, x₁₃, x₂₃`,
+  the second compound matrix with its index sets listed by `Matrix.exteriorSquareIndex`, as a
+  monoid morphism.
 
 ## Main results
 
@@ -75,6 +79,11 @@ finite free module `F`, `LinearMap.det φ` multiplies `⋀[R]^r F` into
 * `Matrix.submatrix_higherAdjugate_ofSingleton`, `Matrix.reindex_ofSingleton_symm_higherAdjugate`,
   and `Matrix.higherAdjugate_ofSingleton`: for `r = 1`, the higher adjugate agrees with
   `Matrix.adjugate` on any finite linearly ordered index type.
+* `Matrix.exteriorSquare_apply`, `Matrix.det_exteriorSquare`,
+  `Matrix.exteriorSquare_exteriorSquare`: the entries of the exterior square of a `3 × 3` matrix
+  are its increasing `2 × 2` minors, its determinant is `(det A)²`, and Jacobi's identity
+  `∧²(∧²A) = det A • A` holds; `Matrix.exists_eq_smul_one_of_exteriorSquare_eq_smul_one`: a
+  `3 × 3` matrix whose exterior square is a unit scalar `r` is a scalar `c` with `c² = r`.
 * `LinearMap.det_smul_mem_range_exteriorPower_map`: for an endomorphism `φ` of a finite free
   module `F`, `LinearMap.det φ` multiplies `⋀[R]^r F` into
   `LinearMap.range (exteriorPower.map r φ)`.
@@ -830,5 +839,106 @@ theorem compound_mul_revPerm_eq_sign_mul_topBlock {R : Type*} [CommRing R] {N a 
     omega
   rw [hsub, ← Matrix.det_transpose, Matrix.transpose_submatrix, Matrix.det_permute,
     Matrix.det_transpose]
+
+end Matrix
+
+/-! ### The exterior square of a `3 × 3` matrix -/
+
+namespace Matrix
+
+variable {R : Type*} [CommRing R]
+
+/-- The increasing pairs `(0, 1)`, `(0, 2)`, `(1, 2)` of indices of `Fin 3`, which label the basis
+`x₁₂, x₁₃, x₂₃` of the exterior square of a free module of rank three. -/
+def exteriorSquarePair : Fin 3 → Fin 3 × Fin 3 :=
+  ![(0, 1), (0, 2), (1, 2)]
+
+@[simp] theorem exteriorSquarePair_zero : exteriorSquarePair 0 = (0, 1) := (rfl)
+@[simp] theorem exteriorSquarePair_one : exteriorSquarePair 1 = (0, 2) := (rfl)
+@[simp] theorem exteriorSquarePair_two : exteriorSquarePair 2 = (1, 2) := (rfl)
+
+theorem exteriorSquarePair_fst_lt_snd (k : Fin 3) :
+    (exteriorSquarePair k).1 < (exteriorSquarePair k).2 := by
+  fin_cases k <;> decide
+
+/-- Every increasing pair of indices of `Fin 3` is one of the pairs `Matrix.exteriorSquarePair`. -/
+theorem exists_exteriorSquarePair_eq {p : Fin 3 × Fin 3} (hp : p.1 < p.2) :
+    ∃ k, exteriorSquarePair k = p := by
+  revert p
+  decide
+
+/-- The two-element subsets `{1, 2}`, `{1, 3}`, `{2, 3}` of `Fin 3`, in this order: the index
+sets of the second compound matrix of a `3 × 3` matrix, listed by `Matrix.exteriorSquarePair`. -/
+noncomputable def exteriorSquareIndex : Fin 3 ≃ Set.powersetCard (Fin 3) 2 :=
+  (Equiv.ofBijective (fun k ↦ ⟨exteriorSquarePair k, exteriorSquarePair_fst_lt_snd k⟩)
+    (by decide)).trans ofLtPair
+
+@[simp]
+theorem val_exteriorSquareIndex (k : Fin 3) :
+    (exteriorSquareIndex k).val = {(exteriorSquarePair k).1, (exteriorSquarePair k).2} :=
+  val_ofLtPair _
+
+/-- The matrix of the increasing `2 × 2` minors of a `3 × 3` matrix is its second compound
+matrix, with the index sets listed by `Matrix.exteriorSquareIndex`. -/
+private theorem of_pairMinor_eq_submatrix_compound (A : Matrix (Fin 3) (Fin 3) R) :
+    (of fun k l ↦ A.pairMinor (exteriorSquarePair k) (exteriorSquarePair l)) =
+      (A.compound 2).submatrix exteriorSquareIndex exteriorSquareIndex := by
+  ext k l
+  exact (compound_two_eq_pairMinor A (exteriorSquarePair_fst_lt_snd k)
+    (exteriorSquarePair_fst_lt_snd l) (val_exteriorSquareIndex k) (val_exteriorSquareIndex l)).symm
+
+variable (R) in
+/-- **The exterior square of a `3 × 3` matrix** `A`, written in the basis `x₁₂, x₁₃, x₂₃`: its
+entries are the `2 × 2` minors of `A` on the increasing pairs `Matrix.exteriorSquarePair`. It is
+the second compound matrix `A.compound 2` with its index sets listed as `{1, 2}, {1, 3}, {2, 3}`
+(`Matrix.exteriorSquare_eq_submatrix_compound`), hence multiplicative by the Cauchy–Binet formula
+`Matrix.compound_mul`. -/
+def exteriorSquare : Matrix (Fin 3) (Fin 3) R →* Matrix (Fin 3) (Fin 3) R where
+  toFun A := of fun k l ↦ A.pairMinor (exteriorSquarePair k) (exteriorSquarePair l)
+  map_one' := by rw [of_pairMinor_eq_submatrix_compound, compound_one, submatrix_one_equiv]
+  map_mul' A B := by
+    simp only [of_pairMinor_eq_submatrix_compound, compound_mul, submatrix_mul_equiv]
+
+@[simp]
+theorem exteriorSquare_apply (A : Matrix (Fin 3) (Fin 3) R) (k l : Fin 3) :
+    exteriorSquare R A k l = A.pairMinor (exteriorSquarePair k) (exteriorSquarePair l) :=
+  (rfl)
+
+/-- The exterior square of a `3 × 3` matrix is its second compound matrix, with the index sets
+listed as `{1, 2}, {1, 3}, {2, 3}`. -/
+theorem exteriorSquare_eq_submatrix_compound (A : Matrix (Fin 3) (Fin 3) R) :
+    exteriorSquare R A = (A.compound 2).submatrix exteriorSquareIndex exteriorSquareIndex :=
+  of_pairMinor_eq_submatrix_compound A
+
+/-- The exterior square is homogeneous of degree two. -/
+theorem exteriorSquare_smul (c : R) (A : Matrix (Fin 3) (Fin 3) R) :
+    exteriorSquare R (c • A) = c ^ 2 • exteriorSquare R A := by
+  ext k l
+  simp only [exteriorSquare_eq_submatrix_compound, compound_smul, submatrix_apply,
+    Matrix.smul_apply]
+
+/-- **The determinant of the exterior square** of a `3 × 3` matrix is the square of its
+determinant. -/
+theorem det_exteriorSquare (A : Matrix (Fin 3) (Fin 3) R) :
+    (exteriorSquare R A).det = A.det ^ 2 := by
+  simp [det_fin_three, pairMinor_eq]
+  ring
+
+/-- **Jacobi's identity in dimension three**: the exterior square of the exterior square of a
+`3 × 3` matrix `A` is `det A • A`. -/
+theorem exteriorSquare_exteriorSquare (A : Matrix (Fin 3) (Fin 3) R) :
+    exteriorSquare R (exteriorSquare R A) = A.det • A := by
+  ext k l
+  fin_cases k <;> fin_cases l <;> simp [pairMinor_eq, det_fin_three] <;> ring
+
+/-- **A `3 × 3` matrix with scalar exterior square is scalar**: if `∧²A = r • 1` for a unit `r`,
+then `A = c • 1` with `c² = r`. This is `Matrix.exists_eq_smul_one_of_pairMinor_lt_eq_mul`, whose
+increasing minors are the entries of the exterior square. -/
+theorem exists_eq_smul_one_of_exteriorSquare_eq_smul_one {A : Matrix (Fin 3) (Fin 3) R} {r : R}
+    (hr : IsUnit r) (h : exteriorSquare R A = r • 1) : ∃ c : R, c ^ 2 = r ∧ A = c • 1 := by
+  refine exists_eq_smul_one_of_pairMinor_lt_eq_mul (by simp) hr fun p q hp hq ↦ ?_
+  obtain ⟨k, rfl⟩ := exists_exteriorSquarePair_eq hp
+  obtain ⟨l, rfl⟩ := exists_exteriorSquarePair_eq hq
+  rw [← exteriorSquare_apply, ← exteriorSquare_apply, h, map_one, Matrix.smul_apply, smul_eq_mul]
 
 end Matrix

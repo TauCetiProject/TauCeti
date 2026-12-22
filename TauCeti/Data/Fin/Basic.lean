@@ -49,7 +49,8 @@ with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
   `Fin.succ_add_one_of_add_one_ne_zero`: cyclic successor endpoint identities on `Fin n`.
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
 * `Fin.castAdd_ne_natAdd`, `Fin.natAdd_ne_castAdd`: the first `m` and the last `n` indices of
-  `Fin (m + n)` are distinct.
+  `Fin (m + n)` are distinct; `Fin.castAdd_ne_addNat` and `Fin.addNat_ne_castAdd` are the same
+  facts for the two halves of `Fin (n + n)`, with the second half written via `Fin.addNat`.
 * `Fin.addNat_induction`: induction principle splitting `Fin (n + k)` into the indices below `k`
   and the shifts `i.addNat k`.
 * `Fin.natAdd_comp_finProdFinEquiv_injective`: listing `Fin n × Fin k` as `Fin (n * k)` after
@@ -211,6 +212,17 @@ theorem castAdd_ne_natAdd {m n : ℕ} (i : Fin m) (j : Fin n) : castAdd n i ≠ 
 @[simp]
 theorem natAdd_ne_castAdd {m n : ℕ} (i : Fin m) (j : Fin n) : natAdd m j ≠ castAdd n i :=
   (castAdd_ne_natAdd i j).symm
+
+/-- The first `n` indices of `Fin (n + n)` are distinct from the shifts `j.addNat n`. -/
+@[simp]
+theorem castAdd_ne_addNat {n : ℕ} (i j : Fin n) : castAdd n i ≠ addNat j n := by
+  simp only [ne_eq, Fin.ext_iff, val_castAdd, val_addNat]
+  omega
+
+/-- The shifts `j.addNat n` in `Fin (n + n)` are distinct from the first `n` indices. -/
+@[simp]
+theorem addNat_ne_castAdd {n : ℕ} (i j : Fin n) : addNat j n ≠ castAdd n i :=
+  (castAdd_ne_addNat i j).symm
 
 /-- Induction principle for `Fin (n + k)`: a property of its elements holds for all of them once
 it holds for those below `k` and for the shifts `i.addNat k` of the elements `i` of `Fin n`. -/

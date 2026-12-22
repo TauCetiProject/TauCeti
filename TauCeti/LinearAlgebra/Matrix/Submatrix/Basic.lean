@@ -12,6 +12,8 @@ public import Mathlib.Data.Matrix.Mul
 -- `Subgroup` and the group structure on `Equiv.Perm` are used by `TauCeti.matrixSymmetryGroup`.
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.GroupTheory.Perm.Basic
+-- `Fin.sum_univ_add` splits the sum in `Matrix.submatrix_mul_of_natAdd_eq_zero`.
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Permutations preserving a square matrix
@@ -51,6 +53,10 @@ indices `e (β)` of a splitting `e : β ⊕ α ≃ ν` only sees the columns `e 
   `(1 : Matrix n n α).submatrix id f` is injective over any non-associative semiring `α`.
 * `Matrix.submatrix_mul_submatrix_eq_one`: a left inverse restricts to any injectively indexed
   family of columns.
+* `Matrix.submatrix_mul_of_natAdd_eq_zero`: when the last `n` rows of `N` vanish on the selected
+  columns, a block of `M * N` only involves the first `m` columns of `M`; in particular the
+  upper-left block of a product whose right factor has vanishing lower-left block is the product
+  of the upper-left blocks.
 * `Matrix.submatrix_one_mul_apply_eq_zero`, `Matrix.mul_submatrix_one_apply_eq_zero`,
   `Matrix.apply_eq_zero_of_sub_one_eq_submatrix_one_mul`,
   `Matrix.diagonal_mul_submatrix_one_eq_zero`: row/column support vanishing and diagonal
@@ -185,6 +191,17 @@ theorem mulVec_eq_mulVec_comp_of_comp_eq_zero {A ν β α m : Type*} [NonUnitalN
       exact (congrFun hx b).symm
     · exact hinj.extend_apply _ _ a
   rw [← mulVec_extend_zero hinj, hext]
+
+/-- A product `M * N`, where the rows `Fin.natAdd m i` of `N` vanish on the selected columns `g`,
+only involves the first `m` columns of `M` and rows of `N` there. For square matrices with vanishing
+lower-left block, this says that the upper-left block of `M * N` is the product of the upper-left
+blocks. -/
+theorem submatrix_mul_of_natAdd_eq_zero {A l o l' o' : Type*} [NonUnitalNonAssocSemiring A]
+    {m n : ℕ} (M : Matrix l (Fin (m + n)) A) {N : Matrix (Fin (m + n)) o A} (f : l' → l)
+    (g : o' → o) (hN : ∀ i j, N (Fin.natAdd m i) (g j) = 0) :
+    (M * N).submatrix f g = M.submatrix f (Fin.castAdd n) * N.submatrix (Fin.castAdd n) g := by
+  ext i j
+  simp [Matrix.mul_apply, Fin.sum_univ_add, hN]
 
 /-- Mapping the coefficients of a submatrix of the identity preserves that submatrix. -/
 theorem map_submatrix_one {k m n R S F : Type*} [DecidableEq k]
