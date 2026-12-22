@@ -300,9 +300,8 @@ theorem mkOfFintype_diagGL (t : ι → Aˣ) :
   have h : (mkOfFintype A ι).comp GeneralLinearGroup.diagonal =
       ∏ i, (ofUnits A).comp (Pi.evalMonoidHom (fun _ ↦ Aˣ) i) :=
     MonoidHom.pi_ext fun i a ↦ by
-      simp [mkOfFintype_diagGL_mulSingle, MonoidHom.finsetProd_apply, Pi.mulSingle_apply,
-        apply_ite]
-  simpa [MonoidHom.finsetProd_apply] using DFunLike.congr_fun h t
+      simp [mkOfFintype_diagGL_mulSingle, Pi.mulSingle_apply, apply_ite]
+  simpa [prod_apply] using DFunLike.congr_fun h t
 
 /-- **The class of a scalar matrix**: the class of the scalar matrix `a • 1` over `ι` is
 `[a]ⁿ`, where `n` is the number of elements of `ι`. In particular, over an index type with exactly

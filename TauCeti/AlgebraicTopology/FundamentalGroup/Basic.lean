@@ -262,7 +262,7 @@ theorem FundamentalGroup.map_range_eq_bot_iff {Y : Type*} [TopologicalSpace Y] (
         _root_.FundamentalGroup.fromPath ⟦Path.refl (f base)⟧ := by
       simp only [Path.Homotopic.Quotient.mk''_eq_mk]
       rw [← FundamentalGroup.map_fromPath f base γ, h]
-      simp only [MonoidHom.one_apply, _root_.FundamentalGroup.one_def,
+      simp only [one_apply, _root_.FundamentalGroup.one_def,
         Path.Homotopic.Quotient.mk_refl]
     exact (FundamentalGroupoid.fromPath_eq_iff_homotopic _ _).mp (congrArg End.asHom h_map)
   · intro h
@@ -273,7 +273,7 @@ theorem FundamentalGroup.map_range_eq_bot_iff {Y : Type*} [TopologicalSpace Y] (
       congrArg End.of ((FundamentalGroupoid.fromPath_eq_iff_homotopic _ _).mpr (h γ))
     simp only [Path.Homotopic.Quotient.mk''_eq_mk] at hnull ⊢
     rw [FundamentalGroup.map_fromPath f base γ, hnull]
-    simp only [MonoidHom.one_apply, _root_.FundamentalGroup.one_def,
+    simp only [one_apply, _root_.FundamentalGroup.one_def,
       Path.Homotopic.Quotient.mk_refl]
 
 /-- If the source fundamental group is subsingleton, the range of any induced map from it is

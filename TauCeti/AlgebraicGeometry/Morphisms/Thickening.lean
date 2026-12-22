@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -14,6 +14,7 @@ import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -53,6 +54,8 @@ module of homomorphisms into `I`.
   scheme is of this form up to isomorphism.
 * `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_fstHom`: the closed immersion
   `Spec R ⟶ Spec (TrivSqZeroExt R M)` given by the projection to `R` is a first-order thickening.
+* `TauCeti.AlgebraicGeometry.isUniversalHomeomorphism_SpecMap_algebraMap_trivSqZeroExt`:
+  the projection `Spec (TrivSqZeroExt R M) ⟶ Spec R` is a universal homeomorphism.
 * `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_quotient_factor_iff` and
   `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_quotient_factor_pow_succ`: for ideals
   `J ≤ I`, `Spec (R ⧸ I) ⟶ Spec (R ⧸ J)` is a first-order thickening if and only if `I ^ 2 ≤ J`,
@@ -312,6 +315,27 @@ instance SpecMap_fstHom {R M : Type u} [CommRing R] [AddCommGroup M] [Module R M
       (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom R R M : TrivSqZeroExt R M →+* R))) :=
   (SpecMap_iff _ TrivSqZeroExt.fst_surjective).2 <|
     (pow_two _).symm.trans (TrivSqZeroExt.kerIdeal_sq R M)
+
+end IsFirstOrderThickening
+
+/-- The projection of the spectrum of a trivial square-zero extension onto the
+original spectrum is a universal homeomorphism: its zero section is surjective. -/
+instance isUniversalHomeomorphism_SpecMap_algebraMap_trivSqZeroExt {R M : Type u}
+    [CommRing R] [AddCommGroup M] [Module R M] [Module Rᵐᵒᵖ M] [IsCentralScalar R M] :
+    IsUniversalHomeomorphism (Spec.map (CommRingCat.ofHom (algebraMap R (TrivSqZeroExt R M)))) := by
+  let i := Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom R R M : TrivSqZeroExt R M →+* R))
+  have hi : i ≫ Spec.map (CommRingCat.ofHom (algebraMap R (TrivSqZeroExt R M))) =
+      𝟙 (Spec (.of R)) := Spec.map_algHom_comp_map_algebraMap_self (TrivSqZeroExt.fstHom R R M)
+  -- The zero section is the first-order thickening from `SpecMap_fstHom`.
+  let : Surjective i := inferInstanceAs (Surjective
+    (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom R R M : TrivSqZeroExt R M →+* R))))
+  let : IsUniversalHomeomorphism (i ≫ Spec.map (CommRingCat.ofHom
+      (algebraMap R (TrivSqZeroExt R M)))) := by
+    rw [hi]
+    infer_instance
+  exact IsUniversalHomeomorphism.of_comp_surjective i _
+
+namespace IsFirstOrderThickening
 
 /-- A first-order thickening `i : T ⟶ T'` with `T'` affine is, up to isomorphisms of source and
 target, the closed immersion `Spec (B ⧸ I) ⟶ Spec B` for `B = Γ(T', ⊤)` and an ideal `I` of `B`

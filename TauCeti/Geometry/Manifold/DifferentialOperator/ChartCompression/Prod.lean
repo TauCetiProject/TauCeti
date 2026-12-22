@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Sc
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 
 /-!
@@ -25,12 +26,15 @@ chart, where `(z₁, z₂) = Φ⁻¹ z`. Pulled back to `M × N` it is the produ
 pullbacks of `ψ` and `φ` (`OpenPartialHomeomorph.cutoffPullback_prodEuclideanCutoff_one_apply`).
 So families of cutoffs whose pullbacks add up to `1` on `M` and on `N` give, indexed by pairs, a
 family of product cutoffs whose pullbacks add up to `1` on `M × N`
-(`OpenPartialHomeomorph.sum_cutoffPullback_prodEuclideanCutoff_one_apply`), and the chart reading
-`z ↦ θ z · u (e.prodEuclidean e')⁻¹ z` of a product function `u (x, y) = f x g y` through a
-product cutoff is the tensor product of the readings of `f` and `g`, read through `Φ⁻¹`
-(`OpenPartialHomeomorph.cutoffPushforwardSchwartz_prodEuclideanCutoff_apply`). Conversely, a
-function `z ↦ f z₁ g z₂` on `ℝⁿ⁺ᵐ` pulled back to `M × N` through a product cutoff is the product
-of the pullbacks of `f` through `ψ` and of `g` through `φ`
+(`OpenPartialHomeomorph.sum_cutoffPullback_prodEuclideanCutoff_one_apply`). Cutoffs `Ξ₁` and `Ξ₂`
+equal to `1` on the supports of `ψ` and `φ` give a product cutoff equal to `1` on the support of
+the product of `ψ` and `φ` (`OpenPartialHomeomorph.exists_prodEuclideanCutoff_eqOn_one`), also
+when pulled back to `M × N` (`OpenPartialHomeomorph.cutoffPullback_prodEuclideanCutoff_eq_one`).
+The chart reading `z ↦ θ z · u (e.prodEuclidean e')⁻¹ z` of a product function
+`u (x, y) = f x g y` through a product cutoff is the tensor product of the readings of `f` and `g`,
+read through `Φ⁻¹` (`OpenPartialHomeomorph.cutoffPushforwardSchwartz_prodEuclideanCutoff_apply`).
+Conversely, a function `z ↦ f z₁ g z₂` on `ℝⁿ⁺ᵐ` pulled back to `M × N` through a product cutoff
+is the product of the pullbacks of `f` through `ψ` and of `g` through `φ`
 (`OpenPartialHomeomorph.complexCutoffPullback_prodEuclideanCutoff_apply`).
 
 These are the chart data, cutoffs and readings in which operators on `M` and on `N`, read in
@@ -100,6 +104,32 @@ theorem tsupport_prodEuclideanCutoff_subset (ψ : 𝓓(⟨e.target, e.open_targe
   rw [h, tsupport_comp_eq_preimage]
   exact preimage_mono (TestFunction.tsupport_prodSMulCLM_subset ψ)
 
+/-- For cutoffs `ψ` and `φ` in the targets of `e` and `e'` there are cutoffs `Ξ₁` and `Ξ₂` equal
+to `1` on their supports, and the product cutoff of `Ξ₁` and `Ξ₂` is then `1` on the support of
+that of `ψ` and `φ`. -/
+theorem exists_prodEuclideanCutoff_eqOn_one (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (φ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
+    ∃ (Ξ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (Ξ₂ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)),
+      (∀ y ∈ tsupport ψ, Ξ₁ y = 1) ∧ (∀ y ∈ tsupport φ, Ξ₂ y = 1) ∧
+        EqOn (e.prodEuclideanCutoff e' Ξ₁ Ξ₂) 1
+          (Function.support (e.prodEuclideanCutoff e' ψ φ)) := by
+  obtain ⟨Ξ₁, hΞ₁⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) fun _ : Unit ↦ ψ
+  obtain ⟨Ξ₂, hΞ₂⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) fun _ : Unit ↦ φ
+  refine ⟨Ξ₁ (), Ξ₂ (), hΞ₁ (), hΞ₂ (), fun z hz ↦ ?_⟩
+  rw [Function.mem_support, prodEuclideanCutoff_apply] at hz
+  rw [prodEuclideanCutoff_apply, Pi.one_apply,
+    hΞ₁ () _ (subset_tsupport _ (left_ne_zero_of_mul hz)),
+    hΞ₂ () _ (subset_tsupport _ (right_ne_zero_of_mul hz)), mul_one]
+
+/-- If the product chart carries the support of the product cutoff into `s`, then every point of
+its source at which the product cutoff is nonzero lies in `s`. -/
+theorem mem_of_prodEuclideanCutoff_ne_zero {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {φ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} {s : Set (M × N)}
+    (hs : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' ψ φ) ⊆ s) {p : M × N}
+    (hp : p ∈ (e.prodEuclidean e').source) (h : ψ (e p.1) * φ (e' p.2) ≠ 0) : p ∈ s :=
+  hs ⟨e.prodEuclidean e' p, subset_tsupport _ (by simpa [prodEuclidean_apply] using h),
+    (e.prodEuclidean e').left_inv hp⟩
+
 variable [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace m) N]
 
 attribute [local instance] prodEuclideanChartedSpace
@@ -150,6 +180,27 @@ theorem complexCutoffPullback_prodEuclideanCutoff_apply (ψ : 𝓓(⟨e.target, 
     rcases not_and_or.1 (mem_prod.not.1 hp) with h | h
     · rw [complexCutoffPullback_apply_of_notMem he _ _ h, zero_mul]
     · rw [complexCutoffPullback_apply_of_notMem he' _ _ h, mul_zero]
+
+/-- If cutoffs `Ξ₁` and `Ξ₂` equal `1` on the supports of `ψ` and `φ`, then their product cutoff,
+pulled back to `M × N`, equals `1` wherever the pullbacks of `ψ` and `φ` to `M` and `N` do not
+vanish. -/
+theorem cutoffPullback_prodEuclideanCutoff_eq_one {ψ Ξ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {φ Ξ₂ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hΞ₁ : ∀ y ∈ tsupport ψ, Ξ₁ y = 1)
+    (hΞ₂ : ∀ y ∈ tsupport φ, Ξ₂ y = 1) {p : M × N} (hψ : e.cutoffPullback he ψ 1 p.1 ≠ 0)
+    (hφ : e'.cutoffPullback he' φ 1 p.2 ≠ 0) :
+    (e.prodEuclidean e').cutoffPullback (prodEuclidean_mem_maximalAtlas he he')
+      (e.prodEuclideanCutoff e' Ξ₁ Ξ₂) 1 p = 1 := by
+  have h₁ : p.1 ∈ e.source := by
+    by_contra h
+    exact hψ (cutoffPullback_apply_of_notMem he _ _ h)
+  have h₂ : p.2 ∈ e'.source := by
+    by_contra h
+    exact hφ (cutoffPullback_apply_of_notMem he' _ _ h)
+  rw [cutoffPullback_one_apply_of_mem he _ h₁] at hψ
+  rw [cutoffPullback_one_apply_of_mem he' _ h₂] at hφ
+  rw [cutoffPullback_prodEuclideanCutoff_one_apply he he', cutoffPullback_one_apply_of_mem he _ h₁,
+    cutoffPullback_one_apply_of_mem he' _ h₂, hΞ₁ _ (subset_tsupport _ hψ),
+    hΞ₂ _ (subset_tsupport _ hφ), mul_one]
 
 /-- **Products of partitions of unity.** If the pullbacks of the cutoffs `ψ i` in charts `e i` of
 `M` add up to `1`, and those of the cutoffs `φ j` in charts `e' j` of `N` do too, then the
