@@ -148,9 +148,9 @@ private theorem mul_inv_fromBlocksGL_mul_fromRows {R : Type*} [CommRing R] [Alge
     simp only [Prod.inv_mk, coe_fromBlocksGL, fromBlocks_mul_fromRows, fromRows_mul,
       Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one, Matrix.mul_assoc]
     rw [Units.inv_mul_cancel_left, Units.inv_mul]
-  rw [h1, Matrix.mul_assoc A, Matrix.mul_assoc A, ← Matrix.mul_assoc _ _ (scalar κ c), h2]
-  ext i j
-  simp [Matrix.mul_apply, diagonal_apply, mul_comm c]
+  rw [h1, Matrix.mul_assoc A, Matrix.mul_assoc A, ← Matrix.mul_assoc _ _ (scalar κ c), h2,
+    ← Matrix.mul_assoc, ← toCols₂_one, ← toCols₂_mul, Matrix.mul_one, scalar_apply,
+    ← smul_eq_mul_diagonal]
 
 /-- **The columns of a point are a moved frame.** For the frame `(0, 1)` of the second summand and
 `m = x′ g′ α`, the frame moved by `diag(1, g′) k` consists of the right columns of `k⁻¹`, scaled by
@@ -215,17 +215,13 @@ theorem WeilData.toAdeleMatrix_inv_inr_eq_away_of_forall_adelicHeisenbergDatum_e
       exact h Z hy
   rw [map_add, map_add, adelicUncurry_scaledInvToCols₂, adelicUncurry_scaledInvToCols₂] at h₁ h₂
   have two_cancel {R : Type _} [CommRing R] [Algebra E R] {x y : R} (hxy : x + x = y + y) :
-      x = y := by
-    have h2 : IsUnit (algebraMap E R 2) := (IsUnit.mk0 (2 : E) two_ne_zero).map _
-    refine h2.mul_left_cancel ?_
-    rwa [map_ofNat, two_mul, two_mul]
+      x = y :=
+    smul_right_injective R (two_ne_zero (α := E)) (by simpa only [two_smul] using hxy)
   refine ⟨two_cancel ?_, fun w hw ↦ ?_⟩
   · simpa only [Prod.fst_add, Pi.add_apply] using congrFun h₁ (i, j)
   · have h_ij := congrArg (fun x : 𝔸ᶠ[E] ↦ x w) (congrFun h₂ (i, j))
     simp only [projectPlaces_apply, Set.mem_compl_iff, hw, not_false_eq_true, ite_true] at h_ij
-    have h_unit : IsUnit ((W.α : 𝔸ᶠ[E]) w) := by
-      simpa only [FiniteAdeleRing.proj_apply] using W.α.isUnit.map (FiniteAdeleRing.proj E w)
-    refine h_unit.mul_left_cancel (two_cancel ?_)
+    refine mul_left_cancel₀ (coe_units_apply_ne_zero W.α w) (two_cancel ?_)
     simpa only [Prod.snd_add, Pi.add_apply, FiniteAdeleRing.add_apply, FiniteAdeleRing.mul_apply]
       using h_ij
 
