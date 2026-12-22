@@ -76,6 +76,12 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 local notation "qi" => q ^ D.symmetrizer i
 local notation "S" => qCommString qi a (e D q i) w
 
+/-- Weights add in products: if `k x = c x k` and `k y = d y k`, then `k (x y) = c d (x y) k`. -/
+private theorem mul_mul_of_mul_eq_smul_mul {A : Type*} [Ring A] [Algebra K A] {k x y : A} {c d : K}
+    (hx : k * x = c • (x * k)) (hy : k * y = d • (y * k)) :
+    k * (x * y) = (c * d) • (x * y * k) := by
+  rw [← mul_assoc, hx, smul_mul_assoc, mul_assoc x k y, hy, mul_smul_comm, smul_smul, mul_assoc]
+
 /-- `s_r` has weight `a + 2r` for `Kᵢ`. -/
 theorem simpleK_mul_qCommString (hq : q ≠ 0)
     (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ) :
@@ -90,9 +96,8 @@ theorem simpleK_mul_qCommString (hq : q ≠ 0)
   have ht : t ≤ r := Nat.lt_succ_iff.mp (mem_range.mp ht)
   rw [mul_smul_comm, smul_mul_assoc, smul_comm (qi ^ (a + 2 * r))]
   congr 1
-  rw [← mul_assoc, ← mul_assoc, hE, smul_mul_assoc, mul_assoc _ (simpleK D q i) w, hK,
-    mul_smul_comm, smul_smul, smul_mul_assoc, ← mul_assoc, mul_assoc _ (simpleK D q i), hE,
-    mul_smul_comm, smul_smul, ← mul_assoc, ← zpow_add₀ hqi, ← zpow_add₀ hqi]
+  rw [mul_mul_of_mul_eq_smul_mul (mul_mul_of_mul_eq_smul_mul (hE (r - t)) hK) (hE t),
+    ← zpow_add₀ hqi, ← zpow_add₀ hqi]
   congr 2
   push_cast [Nat.cast_sub ht]
   ring

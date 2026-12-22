@@ -43,6 +43,8 @@ comparisons of quantum divided-power relations at opposite parameters.
   rules, obtained from each other by `q ↦ q⁻¹`.
 * `TauCeti.quantumBinomial_succ_right_eq`: the absorption identity
   `[n choose k + 1]_q [k + 1]_q = [n choose k]_q [n - k]_q`.
+* `TauCeti.quantumInteger_succ_mul_quantumBinomial`: the absorption identity
+  `[n + 1]_q [n choose k]_q = [n + 1 choose k + 1]_q [k + 1]_q`.
 * `TauCeti.quantumBinomial_inv` and `TauCeti.quantumBinomial_symm`: invariance under `q ↦ q⁻¹`,
   and under `k ↦ n - k` for `k ≤ n`.
 * `TauCeti.quantumBinomial_neg_left`: the sign change
@@ -231,6 +233,16 @@ theorem quantumBinomial_succ_right_eq (q : K) (n k : ℕ) :
       rw [show (n : ℤ) + 1 - (k + 1) = n - k by ring]
       linear_combination q ^ ((n : ℤ) - k) * ih₀ + q ^ (-((k : ℤ) + 1 + 1)) * ih₁ -
         quantumBinomial q n (k + 1) * (h₂ - h₁)
+
+/-- The absorption identity `[n + 1]_q [n choose k]_q = [n + 1 choose k + 1]_q [k + 1]_q`. -/
+theorem quantumInteger_succ_mul_quantumBinomial (q : K) (n k : ℕ) :
+    quantumInteger q (n + 1) * quantumBinomial q n k =
+      quantumBinomial q (n + 1) (k + 1) * quantumInteger q (k + 1) := by
+  have h := quantumInteger_add q ((n : ℤ) - k) ((k : ℤ) + 1)
+  rw [show (n : ℤ) - k + (k + 1) = n + 1 by ring] at h
+  rw [quantumBinomial_succ_succ_zpow]
+  linear_combination quantumBinomial q n k * h -
+    q ^ (-((k : ℤ) + 1)) * quantumBinomial_succ_right_eq q n k
 
 /-- The second Pascal rule
 `[n+1 choose k+1]_q = q^(-(n-k)) [n choose k]_q + q^(k+1) [n choose k+1]_q`, the image of the
