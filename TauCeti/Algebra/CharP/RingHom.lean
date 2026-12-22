@@ -16,14 +16,14 @@ zero.
 
 ## Main results
 
-* `RingHom.isEmpty_of_charZero_of_charP`: there is no such homomorphism.
+* `TauCeti.isEmpty_ringHom_of_charZero_of_charP`: there is no such homomorphism.
 -/
 
 public section
 
 /-- There is no ring homomorphism from a division ring of characteristic zero to a nontrivial
 semiring of positive characteristic. -/
-theorem RingHom.isEmpty_of_charZero_of_charP (F K : Type*) [DivisionRing F] [CharZero F]
+theorem TauCeti.isEmpty_ringHom_of_charZero_of_charP (F K : Type*) [DivisionRing F] [CharZero F]
     [NonAssocSemiring K] [Nontrivial K] (p : ℕ) [CharP K p] (hp : p ≠ 0) : IsEmpty (F →+* K) :=
   ⟨fun g => have := charZero_of_injective_ringHom g.injective
     Nat.cast_ne_zero.2 hp (CharP.cast_eq_zero K p)⟩

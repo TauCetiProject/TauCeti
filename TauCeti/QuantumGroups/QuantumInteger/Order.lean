@@ -16,11 +16,23 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 For positive parameters with nonzero defining denominator, positive-index symmetric quantum
 integers are positive. This ensures positivity of the diagonal metrics on ladder modules.
 For loop parameters at least two, the recurrence-defined quantum integers are positive as well.
+An element greater than one of an ordered semiring, for example the rational number `2`, is a
+generic quantum parameter.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- An element greater than one of an ordered semiring is a generic quantum parameter. -/
+theorem isGenericQuantumParameter_of_one_lt {R : Type*} [Semiring R] [PartialOrder R]
+    [IsStrictOrderedRing R] {q : R} (hq : 1 < q) : IsGenericQuantumParameter q :=
+  isGenericQuantumParameter_iff.mpr
+    ⟨(zero_lt_one.trans hq).ne', fun _ hn => (one_lt_pow₀ hq hn.ne').ne'⟩
+
+/-- The number `2` is a generic quantum parameter in `ℚ`. -/
+theorem isGenericQuantumParameter_two : IsGenericQuantumParameter (2 : ℚ) :=
+  isGenericQuantumParameter_of_one_lt one_lt_two
 
 /-- Positive-index quantum integers are positive at positive parameters with nonzero
 quantum-integer denominator. -/
