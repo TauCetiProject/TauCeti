@@ -83,40 +83,12 @@ theorem lTensor_conjugationCoeff_coact_of_mem_cocharacterWeightSpace
     (hv : v ∈ l.cocharacterWeightSpace V n) (j : ℤ) :
     (conjugationCoeff l j).lTensor V (Comodule.coact v) =
       (l.cocharacterWeightProj V (n + j)).rTensor H (Comodule.coact v) := by
-  set c : LaurentPolynomial H →ₗ[R] H :=
-    FunLike.evalLinearMap R (ℤ →₀ H) j ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap
-  have hc (p : LaurentPolynomial H) : c p = p.coeff j := by simp [c]
-  -- The universal point `g` gives the map `h ↦ C h` over `H[T, T⁻¹]`.
-  set g : WithConv (H →ₐ[R] H) := toConv (AlgHom.id R H) with hg
-  have hk (h : H) : (constPoint H g).ofConv h = LaurentPolynomial.C h := by
-    simp [hg, constPoint_apply, ← LaurentPolynomial.C_eq_algebraMap]
-  -- The coefficient of `Tʲ` in the action of the universal conjugate.
-  have hl (s : V ⊗[R] H) : c.rTensor V (TensorProduct.comm R V (LaurentPolynomial H)
-      ((conjugate H l g).ofConv.toLinearMap.lTensor V s)) =
-        TensorProduct.comm R V H ((conjugationCoeff l j).lTensor V s) := by
-    induction s with
-    | tmul w h => simp [hc, coeff_conjugate, hg, -conjugate_apply]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  -- The coefficient of `Tʲ` in the action of `l(T)` after `T⁻ⁿ` times the universal point.
-  have hr (s : V ⊗[R] H) : c.rTensor V (Comodule.endOfPoint V (genericPoint H l).ofConv
-      ((LaurentPolynomial.T (-n) : LaurentPolynomial H) •
-        TensorProduct.comm R V (LaurentPolynomial H)
-          ((constPoint H g).ofConv.toLinearMap.lTensor V s))) =
-      TensorProduct.comm R V H ((l.cocharacterWeightProj V (n + j)).rTensor H s) := by
-    induction s with
-    | tmul w h =>
-      have hT : (LaurentPolynomial.T (-n) : LaurentPolynomial H) •
-          ((constPoint H g).ofConv h ⊗ₜ[R] w) =
-            (LaurentPolynomial.C h * LaurentPolynomial.T (-n)) ⊗ₜ[R] w := by
-        rw [TensorProduct.smul_tmul', smul_eq_mul, mul_comm, hk]
-      simp [hT, rTensor_coeff_endOfPoint_genericPoint_tmul, c, add_comm,
-        -Comodule.endOfPoint_tmul]
-    | add x y hx hy => simp only [map_add, smul_add, hx, hy]
-  have h := l.endOfPoint_conjugate_one_tmul_of_mem_cocharacterWeightSpace g hv
-  rw [Comodule.endOfPoint_tmul V (conjugate H l g).ofConv, one_smul,
-    Comodule.endOfPoint_tmul V (constPoint H g).ofConv] at h
+  -- Apply the formula for the weight components of `g · v` to the universal point.
+  have h := l.baseChange_cocharacterWeightProj_endOfPoint_of_coeff_conjugate_eq
+    (g := toConv (AlgHom.id R H)) (j := j) (f := conjugationCoeff l j)
+    (fun h ↦ by simp [coeff_conjugate, -conjugate_apply]) hv
   apply (TensorProduct.comm R V H).injective
-  rw [← hl, ← hr, h]
+  simpa [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_comm] using h.symm
 
 variable {N : Type*} [AddCommMonoid N] [Module R N]
 
