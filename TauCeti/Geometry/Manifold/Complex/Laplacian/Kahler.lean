@@ -38,12 +38,21 @@ The kernel of `Δ_κ` on a compact connected manifold, which holds for every Her
 
 * `TauCeti.SmoothTwoForm.Compatible.two_mul_complexLaplacian_eq_laplaceBeltrami_of_isClosed`:
   `2 Δ_κ u = Δ_g u` for `dκ = 0`.
-* `TauCeti.SmoothTwoForm.Compatible.hodgeLaplacian_ofFunction_eq_neg_two_mul_complexLaplacian`:
+* `SmoothTwoForm.Compatible.hodgeLaplacian_ofFunction_apply_zero_eq_neg_two_mul_complexLaplacian`:
   the Hodge Laplacian on functions is `-2 Δ_κ` for `dκ = 0`.
 * `TauCeti.SmoothTwoForm.Compatible.formPowIntegral_mul_complexLaplacian`: Green's identity.
 * `TauCeti.SmoothTwoForm.Compatible.formPowIntegral_mul_complexLaplacian_comm`: `Δ_κ` is symmetric.
 * `TauCeti.SmoothTwoForm.Compatible.formPowIntegral_mul_complexLaplacian_self_nonpos`: `Δ_κ` is
   nonpositive.
+
+## References
+
+* J.-P. Demailly, *Complex Analytic and Differential Geometry*, version of 21 June 2012,
+  Corollary VI.6.5 (`Δ_d = 2Δ_∂bar` on a Kähler manifold; on functions `Δ_∂bar = -Δ_κ` in our
+  normalization).
+* V. Tosatti, Y. Wang, B. Weinkove, X. Yang, *`C^{2,α}` estimates for nonlinear elliptic equations
+  in complex and almost complex geometry*, Calc. Var. 54 (2015), for the normalization
+  `Δ_κ u = n i ∂∂bar u ∧ κ^{n-1} / κⁿ` of the complex Laplacian.
 -/
 
 public section
@@ -78,7 +87,7 @@ theorem two_mul_complexLaplacian_eq_laplaceBeltrami_of_isClosed (hκ : κ.Compat
 
 /-- If the fundamental form `κ` of a Hermitian metric is closed, the Hodge Laplacian
 `d* d + d d*` of a smooth function `u` is `-2 Δ_κ u`. -/
-theorem hodgeLaplacian_ofFunction_eq_neg_two_mul_complexLaplacian (hκ : κ.Compatible J)
+theorem hodgeLaplacian_ofFunction_apply_zero_eq_neg_two_mul_complexLaplacian (hκ : κ.Compatible J)
     (hdκ : κ.IsClosed) {m l : ℕ} (o : Manifold.Orientation 𝓘(ℝ, E) X (Fin m)) (hl : 0 + l = m)
     (u : C^∞⟮𝓘(ℝ, E), X; 𝓘(ℝ), ℝ⟯) (x : X) :
     letI : RiemannianBundle (fun y : X ↦ TangentSpace 𝓘(ℝ, E) y) :=
@@ -138,17 +147,47 @@ theorem formPowIntegral_mul_complexLaplacian (hκ : κ.Compatible J) (hdκ : κ.
   rw [h2, integral_const_mul] at hg
   linear_combination (2⁻¹ * ((finrank ℂ E).factorial : ℝ)) * hg
 
-/-- **The Kähler Laplacian is symmetric** for `κⁿ` on compactly supported `C²` functions. -/
+/-- **The Kähler Laplacian is symmetric** for `κⁿ`: `∫ u Δ_κ v κⁿ = ∫ v Δ_κ u κⁿ` for `C²`
+functions `u` and `v`, with `v` compactly supported. -/
 theorem formPowIntegral_mul_complexLaplacian_comm (hκ : κ.Compatible J) (hdκ : κ.IsClosed)
-    (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) (huc : HasCompactSupport u)
-    (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 v) (hvc : HasCompactSupport v) :
+    (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 v)
+    (hvc : HasCompactSupport v) :
     formPowIntegral κ (fun x ↦ u x * complexLaplacian E κ v x) =
       formPowIntegral κ (fun x ↦ v x * complexLaplacian E κ u x) := by
   let _ : RiemannianBundle (fun y : X ↦ TangentSpace 𝓘(ℝ, E) y) :=
     ⟨hκ.metric.toRiemannianMetric⟩
-  rw [hκ.formPowIntegral_mul_complexLaplacian hdκ (hu.of_le (by norm_num)) huc hv,
-    hκ.formPowIntegral_mul_complexLaplacian hdκ (hv.of_le (by norm_num)) hvc hu]
-  simp only [real_inner_comm]
+  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun y : X ↦ TangentSpace 𝓘(ℝ, E) y) :=
+    Bundle.instIsContMDiffRiemannianBundle hκ.metric
+  let _ : IsContinuousRiemannianBundle E (fun y : X ↦ TangentSpace 𝓘(ℝ, E) y) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
+  let _ : MeasurableSpace X := borel X
+  have : BorelSpace X := ⟨rfl⟩
+  have hL : ∀ {w : X → ℝ}, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 w →
+      complexLaplacian E κ w = fun x ↦ 2⁻¹ * Manifold.laplaceBeltrami 𝓘(ℝ, E) w x := by
+    intro w hw
+    funext x
+    rw [← hκ.two_mul_complexLaplacian_eq_laplaceBeltrami_of_isClosed hdκ (hw x)]
+    ring
+  have hcont : ∀ {w : X → ℝ}, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 w →
+      Continuous (complexLaplacian E κ w) := fun hw ↦
+    continuous_iff_continuousAt.2 fun x ↦ hκ.continuousAt_complexLaplacian (hw x)
+  have hvL : HasCompactSupport (complexLaplacian E κ v) := by
+    rw [hL hv]
+    exact (hvc.laplaceBeltrami (I := 𝓘(ℝ, E))).mul_left
+  rw [hκ.formPowIntegral_eq_factorial_mul_integral (f := fun x ↦ u x * complexLaplacian E κ v x)
+      (hu.continuous.mul (hcont hv)) hvL.mul_left,
+    hκ.formPowIntegral_eq_factorial_mul_integral (f := fun x ↦ v x * complexLaplacian E κ u x)
+      (hv.continuous.mul (hcont hu)) hvc.mul_right, hL hu, hL hv]
+  have hg := Manifold.integral_mul_laplaceBeltrami_right_eq_left hv hvc hu
+  have h1 : (fun x ↦ u x * (2⁻¹ * Manifold.laplaceBeltrami 𝓘(ℝ, E) v x)) =
+      fun x ↦ 2⁻¹ * (Manifold.laplaceBeltrami 𝓘(ℝ, E) v x * u x) := by
+    funext x
+    ring
+  have h2 : (fun x ↦ v x * (2⁻¹ * Manifold.laplaceBeltrami 𝓘(ℝ, E) u x)) =
+      fun x ↦ 2⁻¹ * (v x * Manifold.laplaceBeltrami 𝓘(ℝ, E) u x) := by
+    funext x
+    ring
+  rw [h1, h2, integral_const_mul, integral_const_mul, hg]
 
 /-- **The energy identity of the Kähler Laplacian**: `∫ u Δ_κ u κⁿ = -(1/2) ∫ |∇u|²_g κⁿ` for a
 compactly supported `C²` function `u`. Mathematically the right-hand side is `-∫ |∂u|²_κ κⁿ`,
