@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
+import Mathlib.GroupTheory.GroupAction.Blocks
 
 /-!
 # The dominant representative of a Weyl orbit
@@ -73,11 +74,6 @@ theorem dominantRepresentative_mem_dominantChamber (x : M) :
     P.dominantRepresentative b x ∈ dominantChamber P b :=
   (existsUnique_mem_orbit_inter_dominantChamber P b x).choose_spec.1.2
 
-/-- Some Weyl-group element carries a weight to its dominant representative. -/
-theorem exists_weylGroup_smul_eq_dominantRepresentative (x : M) :
-    ∃ w : P.weylGroup, w • x = P.dominantRepresentative b x :=
-  P.dominantRepresentative_mem_orbit b x
-
 variable {P b}
 
 /-- **Characterization of the dominant representative**: it is the dominant weight in the Weyl
@@ -127,9 +123,8 @@ dominant for `b` to the representative dominant for `b.map g`. -/
 theorem dominantRepresentative_map_smul (g : P.Aut) (x : M) :
     P.dominantRepresentative (b.map g) (g • x) = g • P.dominantRepresentative b x := by
   refine (eq_dominantRepresentative_iff.mpr ⟨?_, ?_⟩).symm
-  · obtain ⟨w, hw⟩ := P.exists_weylGroup_smul_eq_dominantRepresentative b x
-    refine ⟨⟨g * w * g⁻¹, (inferInstance : P.weylGroup.Normal).conj_mem _ w.property g⟩, ?_⟩
-    simp only [Subgroup.smul_def, mul_smul, inv_smul_smul, ← hw]
+  · rw [← smul_orbit_eq_orbit_smul]
+    exact Set.smul_mem_smul_set (P.dominantRepresentative_mem_orbit b x)
   · rw [← smul_dominantChamber]
     exact Set.smul_mem_smul_set (P.dominantRepresentative_mem_dominantChamber b x)
 
@@ -172,10 +167,10 @@ variable [IsStrictOrderedRing R] (P : RootPairing ι R M N) [P.IsCrystallographi
 /-- Taking the dominant representative commutes with nonnegative scaling. -/
 theorem dominantRepresentative_smul_of_nonneg {t : R} (ht : 0 ≤ t) (x : M) :
     P.dominantRepresentative b (t • x) = t • P.dominantRepresentative b x := by
-  obtain ⟨w, hw⟩ := P.exists_weylGroup_smul_eq_dominantRepresentative b x
+  obtain ⟨w, hw⟩ := P.dominantRepresentative_mem_orbit b x
   refine (eq_dominantRepresentative_iff.mpr ⟨⟨w, ?_⟩, smul_mem_dominantChamber P b ht
     (P.dominantRepresentative_mem_dominantChamber b x)⟩).symm
-  simp only [smul_comm w t x, hw]
+  exact (smul_comm w t x).trans congr(t • $hw)
 
 /-- **The dominant representative of `-x`** is the opposition automorphism `-w₀` applied to the
 dominant representative of `x`. -/

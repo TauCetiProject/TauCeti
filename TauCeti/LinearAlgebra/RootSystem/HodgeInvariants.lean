@@ -257,7 +257,7 @@ orbit. -/
 @[simp]
 theorem hodgeSharp_dominantRepresentative [Finite ι] [P.flip.IsReduced] (b : P.Base) (x : N) :
     hodgeSharp μ (P.flip.dominantRepresentative b.flip x) = hodgeSharp μ x := by
-  obtain ⟨w, hw⟩ := P.flip.exists_weylGroup_smul_eq_dominantRepresentative b.flip x
+  obtain ⟨w, hw⟩ := P.flip.dominantRepresentative_mem_orbit b.flip x
   rw [← hw, hodgeSharp_weylGroup_smul]
 
 end Sharp
@@ -372,12 +372,11 @@ theorem baseChange_mkQ_hodgeDiamond (x : N) :
     (P.corootSpan ℤ).mkQ.baseChange ℚ (hodgeDiamond b μ x) =
       (fundamentalGroupRepresentation μ).coinvariantsAverage
         (hasUnitProOrder_of_algebra ℚ) (hodgeSharp μ x) := by
-  rw [← hodgeSharp_dominantRepresentative μ b, hodgeSharp_apply, coinvariantsAverage_mk,
-    hodgeDiamond, ← toLinearMap_fundamentalGroupMk μ]
-  simpa only [← IntertwiningMap.toLinearMap_baseChange, IntertwiningMap.coe_toLinearMap,
-    IntertwiningMap.baseChange_tmul, fundamentalGroupMk_apply]
-    using IntertwiningMap.map_smoothAverage _ (hasUnitProOrder_of_algebra ℚ)
-      ((fundamentalGroupMk μ).baseChange ℚ) (1 ⊗ₜ P.flip.dominantRepresentative b.flip x)
+  rw [← hodgeSharp_dominantRepresentative μ b]
+  simpa only [Coinvariants.map_mk, coinvariantsAverage_mk, fundamentalGroupMk_apply,
+    toLinearMap_fundamentalGroupMk, ← hodgeSharp_apply, hodgeDiamond] using
+    ((dualGaloisRepresentation μ).coinvariantsAverage_map (hasUnitProOrder_of_algebra (A := ℚ) ℚ)
+      (fundamentalGroupMk μ) (Coinvariants.mk _ (P.flip.dominantRepresentative b.flip x))).symm
 
 /-- **What the rational invariant forgets**: the integral invariant `x^♯` is torsion exactly when
 `x^◇` vanishes in `ℚ ⊗ π₁`. -/
@@ -425,13 +424,12 @@ theorem hodgeDiamond_neg (x : N) :
   have hcomm (σ : Γ) : Commute
       ((DistribSMul.toLinearMap ℤ N (oppositionAut P.flip b.flip)).baseChange ℚ)
       ((dualGaloisRepresentation μ).baseChange ℚ σ) := by
-    have h := commute_oppositionAut_of_mem_basedAut (dualGaloisAction_preserves_dualBase hμ σ)
-    rw [baseChange_apply, commute_iff_eq, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
-      ← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp]
-    congr 1
-    ext y
-    simp only [LinearMap.comp_apply, DistribSMul.toLinearMap_apply, dualGaloisRepresentation_apply,
-      ← mul_smul, h.eq]
+    have hσ : dualGaloisRepresentation μ σ =
+        Representation.ofDistribMulAction ℤ P.flip.Aut N (dualGaloisAction μ σ) :=
+      LinearMap.ext (dualGaloisRepresentation_apply μ σ)
+    rw [baseChange_apply, hσ]
+    exact ((commute_oppositionAut_of_mem_basedAut (dualGaloisAction_preserves_dualBase hμ σ)).map
+      (Representation.ofDistribMulAction ℤ P.flip.Aut N)).map (Module.End.baseChangeHom ℤ ℚ N)
   have h := congr($((commute_smoothAverage _ (hasUnitProOrder_of_algebra ℚ) hcomm).eq)
     (1 ⊗ₜ P.flip.dominantRepresentative b.flip x))
   rw [mul_apply_eq_comp, mul_apply_eq_comp, LinearMap.baseChange_tmul,

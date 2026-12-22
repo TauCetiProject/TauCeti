@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
+import TauCeti.Examples.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.RootSystem.Neg
 
 /-!
@@ -37,22 +39,6 @@ end Zero
 
 namespace TauCeti.Examples.HodgeInvariants
 
-/-- A surjection from cocharacters with the same kernel as `x ↦ x^♯` computes the coinvariants of
-the algebraic fundamental group. -/
-private theorem exists_linearEquiv_hodgeSharp_eq {ι M N Γ A : Type*} [AddCommGroup M]
-    [AddCommGroup N] [AddCommGroup A] {P : RootPairing ι ℤ M N} [Monoid Γ] {μ : Γ →* P.Aut}
-    (f : N →ₗ[ℤ] A) (hf : Function.Surjective f)
-    (hker : LinearMap.ker (hodgeSharp μ) = LinearMap.ker f) :
-    ∃ e : Coinvariants (fundamentalGroupRepresentation μ) ≃ₗ[ℤ] A,
-      ∀ x, e (hodgeSharp μ x) = f x := by
-  refine ⟨((hodgeSharp μ).quotKerEquivOfSurjective (hodgeSharp_surjective μ)).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ hker ≪≫ₗ f.quotKerEquivOfSurjective hf, fun x ↦ ?_⟩
-  have hx : ((hodgeSharp μ).quotKerEquivOfSurjective (hodgeSharp_surjective μ)).symm
-      (hodgeSharp μ x) = Submodule.Quotient.mk x := by
-    rw [LinearEquiv.symm_apply_eq, LinearMap.quotKerEquivOfSurjective_apply_mk]
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, hx, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
-
 section GL2
 
 /-- The cocharacter `t ↦ diag(t, 1)` of the diagonal torus of `GL₂`, with coordinates `(1, 0)`. -/
@@ -70,8 +56,6 @@ theorem glTwoCocharacter_mem_dominantChamber :
   fin_cases i
   simp [glTwoCocharacter]
 
-instance : (diagonalRootDatum.{0} 2).flip.IsReduced := flip_isReduced _
-
 /-- For split `GL₂`, `(1, 0)^◇ = (1, 0)`. -/
 example {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul Γ] [CompactSpace Γ] :
     hodgeDiamond (diagonalRootBase.{0} 1) (1 : Γ →* (diagonalRootDatum.{0} 2).Aut)
@@ -84,27 +68,16 @@ example {Γ : Type*} [Monoid Γ] :
     ∃ e : Coinvariants (fundamentalGroupRepresentation
         (1 : Γ →* (diagonalRootDatum.{0} 2).Aut)) ≃ₗ[ℤ] ℤ,
       (∀ x, e (hodgeSharp 1 x) = x ⟨0⟩ + x ⟨1⟩) ∧ e (hodgeSharp 1 glTwoCocharacter) = 1 := by
-  obtain ⟨e, he⟩ := exists_linearEquiv_hodgeSharp_eq (μ := (1 : Γ →* (diagonalRootDatum.{0} 2).Aut))
-    (LinearMap.proj ⟨0⟩ + LinearMap.proj ⟨1⟩) (fun n ↦ ⟨fun a ↦ ![n, 0] a.down, by simp⟩) <| by
-      rw [ker_hodgeSharp]
-      refine le_antisymm (sup_le (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_))
-        fun x hx ↦ Submodule.mem_sup_left ?_
-      · rintro _ ⟨p, rfl⟩
-        obtain ⟨⟨⟨i⟩, ⟨j⟩⟩, hij⟩ := p
-        fin_cases i <;> fin_cases j <;> simp_all [diagonalRootDatum_coroot, diagonalCoroot_apply]
-      · rintro _ ⟨⟨σ, y⟩, rfl⟩
-        simp
-      · -- A cocharacter `(a, -a)` is `a` times the simple coroot `(1, -1)`.
-        have h : x = x ⟨0⟩ • (diagonalRootDatum.{0} 2).coroot (diagonalSimpleRootIndex 1 0) := by
-          have hx' : x ⟨0⟩ + x ⟨1⟩ = 0 := by simpa using hx
-          ext ⟨k⟩
-          rw [Pi.smul_apply, diagonalRootDatum_coroot_diagonalSimpleRootIndex_apply]
-          fin_cases k
-          · simp
-          · simp; omega
-        rw [h]
-        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
-  exact ⟨e, fun x ↦ by simp [he], by simp [he, glTwoCocharacter]⟩
+  let f : (ULift.{0} (Fin 2) → ℤ) →ₗ[ℤ] ℤ := LinearMap.proj ⟨0⟩ + LinearMap.proj ⟨1⟩
+  have hker : LinearMap.ker (hodgeSharp (1 : Γ →* (diagonalRootDatum.{0} 2).Aut)) =
+      LinearMap.ker f := by
+    have : (dualGaloisRepresentation (1 : Γ →* (diagonalRootDatum.{0} 2).Aut)).IsTrivial :=
+      ⟨fun σ ↦ by ext; simp⟩
+    rw [ker_hodgeSharp, coinvariantsKer_eq_bot, sup_bot_eq]
+    exact Submodule.ext fun x ↦ mem_corootSpan_diagonalRootDatum_two_iff
+  have he := LinearMap.equivOfSurjectiveOfKerEq_apply (hodgeSharp 1) f (hodgeSharp_surjective 1)
+    (fun n ↦ ⟨fun a ↦ ![n, 0] a.down, by simp [f]⟩) hker
+  exact ⟨_, he, (he _).trans (by simp [f, glTwoCocharacter])⟩
 
 end GL2
 
@@ -143,26 +116,23 @@ example :
     ∃ e : Coinvariants (fundamentalGroupRepresentation (normOneTorusAction P)) ≃ₗ[ℤ] ZMod 2,
       (∀ x : ℤ, e (hodgeSharp (normOneTorusAction P) x) = x) ∧
         hodgeSharp (normOneTorusAction P) 1 ≠ 0 := by
-  obtain ⟨e, he⟩ := exists_linearEquiv_hodgeSharp_eq (μ := normOneTorusAction P)
-    (Int.castAddHom (ZMod 2)).toIntLinearMap ZMod.intCast_surjective <| by
-      rw [ker_hodgeSharp]
-      refine le_antisymm (sup_le (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_))
-        fun x hx ↦ Submodule.mem_sup_right ?_
-      · rintro _ ⟨i, rfl⟩
-        exact isEmptyElim i
-      · rintro _ ⟨⟨σ, y⟩, rfl⟩
-        rcases Int.units_eq_one_or σ with rfl | rfl
-        · simp
-        · simp [dualGaloisRepresentation_normOneTorusAction_neg_one, CharTwo.neg_eq]
-      · obtain ⟨k, rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd x 2).mp hx
-        have h := Coinvariants.sub_mem_ker (ρ := dualGaloisRepresentation (normOneTorusAction P))
-          (-1) (-k)
-        rw [dualGaloisRepresentation_normOneTorusAction_neg_one] at h
-        simpa [two_mul] using h
-  refine ⟨e, fun x ↦ by simp [he], fun h ↦ ?_⟩
+  let f : ℤ →ₗ[ℤ] ZMod 2 := (Int.castAddHom (ZMod 2)).toIntLinearMap
+  have hker : LinearMap.ker (hodgeSharp (normOneTorusAction P)) = LinearMap.ker f := by
+    have h := dualGaloisRepresentation_normOneTorusAction_neg_one P
+    have hP : P.corootSpan ℤ = ⊥ := by simp [corootSpan]
+    rw [ker_hodgeSharp, hP, bot_sup_eq, coinvariantsKer_eq_span_two_smul_top (fun u ↦ ?_) h]
+    · ext x
+      rw [smul_eq_mul, Ideal.mul_top, Ideal.mem_span_singleton, LinearMap.mem_ker]
+      exact (ZMod.intCast_zmod_eq_zero_iff_dvd x 2).symm
+    · rcases Int.units_eq_one_or u with rfl | rfl
+      · exact .inl (map_one _)
+      · exact .inr h
+  have he := LinearMap.equivOfSurjectiveOfKerEq_apply (hodgeSharp (normOneTorusAction P)) f
+    (hodgeSharp_surjective _) ZMod.intCast_surjective hker
+  refine ⟨_, he, fun h ↦ ?_⟩
   have h1 := he 1
   rw [h, map_zero] at h1
-  simp at h1
+  simp [f] at h1
 
 end NormOneTorus
 
