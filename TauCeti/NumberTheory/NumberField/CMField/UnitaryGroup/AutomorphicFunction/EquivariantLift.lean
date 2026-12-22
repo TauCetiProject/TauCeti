@@ -55,7 +55,7 @@ open scoped NumberField.AdeleRing
 
 namespace TauCeti
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {m b : Type*} [Fintype m] [DecidableEq m] [Fintype b] [DecidableEq b] {s : m → ℤˣ}
 
 namespace FramedHermitianSpace
