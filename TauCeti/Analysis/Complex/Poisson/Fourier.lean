@@ -68,14 +68,11 @@ theorem poissonDilation_re_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1
     (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
   have hk := continuous_poissonKernel_toCircle (T := (1 : ℝ)) hr
   ext x
-  have hi : Integrable (fun t : UnitAddCircle ↦
-      poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) • AddCircle.fourier n (x - t))
-      AddCircle.haarAddCircle :=
-    hk.integrable_smul_sub_haarAddCircle (AddCircle.fourier n).continuous x
   calc
     _ = (poissonDilation ρ (AddCircle.fourier n : UnitAddCircle → ℂ) x).re := by
       rw [poissonDilation_apply hρ, poissonDilation_apply hρ]
-      simpa only [RCLike.smul_re, RCLike.re_eq_complex_re, smul_eq_mul] using integral_re hi
+      exact Complex.reCLM.integral_smul_sub_haarAddCircle_comp hk
+        (AddCircle.fourier n).continuous x
     _ = _ := by
       rw [poissonDilation_fourier hρ0 hρ1]
       simp only [← Complex.ofReal_pow, Complex.re_ofReal_mul]

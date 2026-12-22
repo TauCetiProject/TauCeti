@@ -99,22 +99,27 @@ theorem sq_mul_sub_le_of_eLpNorm_poissonDilation_le {E : Type*}
   simpa only [poissonDilation_smul_const, hf'.eLpNorm_smul_const,
     hd.eLpNorm_smul_const, hv', mul_one] using h (fun x ↦ f x • v) (hf.smul continuous_const)
 
-/-- For `q > 1`, Poisson dilation contracts `L¹` into `L^q` on a nonzero Banach
-space exactly at radius zero, where it is averaging. -/
+/-- For `q > 1`, including `q = ∞`, Poisson dilation contracts `L¹` into `L^q` on a
+nonzero Banach space exactly at radius zero, where it is averaging. -/
 theorem forall_eLpNorm_poissonDilation_le_iff_of_one {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Nontrivial E]
-    {q ρ : ℝ} (hq : 1 < q) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
+    {q : ℝ≥0∞} {ρ : ℝ} (hq : 1 < q) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
     (∀ f : UnitAddCircle → E, AEStronglyMeasurable f AddCircle.haarAddCircle →
-      eLpNorm (poissonDilation ρ f) (ENNReal.ofReal q) AddCircle.haarAddCircle ≤
+      eLpNorm (poissonDilation ρ f) q AddCircle.haarAddCircle ≤
         eLpNorm f 1 AddCircle.haarAddCircle) ↔ ρ = 0 := by
   constructor
   · intro h
-    have ht := sq_mul_sub_le_of_eLpNorm_poissonDilation_le zero_lt_one (zero_lt_one.trans hq)
-      hρ0 hρ1 (fun f hf ↦ by simpa only [ENNReal.ofReal_one] using h f hf.aestronglyMeasurable)
+    obtain ⟨r, _, hr1, hrq⟩ := ENNReal.lt_iff_exists_real_btwn.mp hq
+    have hr : 1 < r := by simpa using hr1
+    have ht := sq_mul_sub_le_of_eLpNorm_poissonDilation_le zero_lt_one (zero_lt_one.trans hr)
+      hρ0 hρ1 (fun f hf ↦ by
+        simpa only [ENNReal.ofReal_one] using
+          (eLpNorm_le_eLpNorm_of_exponent_le hrq.le).trans
+            (h f hf.aestronglyMeasurable))
     have hsq : ρ ^ 2 ≤ 0 :=
-      nonpos_of_mul_nonpos_left (by simpa using ht) (sub_pos.mpr hq)
+      nonpos_of_mul_nonpos_left (by simpa using ht) (sub_pos.mpr hr)
     nlinarith [sq_nonneg ρ]
   · rintro rfl f hf
-    exact eLpNorm_poissonDilation_zero_le hf le_rfl (by simpa using (zero_lt_one.trans hq))
+    exact eLpNorm_poissonDilation_zero_le hf le_rfl (zero_lt_one.trans hq).ne'
 
 end TauCeti

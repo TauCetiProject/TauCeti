@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Asymptotics.SecondOrder
@@ -27,6 +28,11 @@ The moment estimate uses the uniform binomial remainder
 `TauCeti.exists_abs_one_add_rpow_sub_sum_le`; taking the root and comparing coefficients
 use `Asymptotics.IsLittleO.rpow_sub_one_add_mul` and
 `Asymptotics.IsLittleO.sq_mul_le_of_le`.
+
+The norm expansion and threshold comparison adapt the affine-phase argument in
+`TauCeti.Probability.isLittleO_eLpNorm_one_add_mul_phaseLaw_sub` and the two-point
+argument in `TauCeti.isLittleO_twoPointNorm_one_sub`, together with their threshold
+comparisons, to arbitrary centered essentially bounded real random variables.
 
 ## References
 
@@ -50,13 +56,10 @@ theorem isBigO_integral_abs_one_add_mul_rpow_sub (hX : MemLp X ∞ μ) (p : ℝ)
     (fun t : ℝ ↦ (∫ ω, |1 + t * X ω| ^ p ∂μ) -
       (1 + p * t * (∫ ω, X ω ∂μ) + p * (p - 1) / 2 * t ^ 2 * (∫ ω, X ω ^ 2 ∂μ)))
       =O[𝓝 0] fun t ↦ t ^ 3 := by
-  obtain ⟨C, hC⟩ := eLpNormEssSup_lt_top_iff_isBoundedUnder.mp
-    ((eLpNorm_exponent_top hX.aestronglyMeasurable) ▸ hX.eLpNorm_lt_top)
-  have hC : ∀ᵐ ω ∂μ, ‖X ω‖₊ ≤ C := hC
-  let M : ℝ := max (C : ℝ) 1
+  let M : ℝ := max (lpNorm X ∞ μ) 1
   have hM : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
-  have hXM : ∀ᵐ ω ∂μ, |X ω| ≤ M := hC.mono fun ω hω ↦
-    (by exact_mod_cast hω : |X ω| ≤ (C : ℝ)).trans (le_max_left _ _)
+  have hXM : ∀ᵐ ω ∂μ, |X ω| ≤ M := (ae_le_lpNorm_exponent_top hX).mono fun ω hω ↦
+    (Real.norm_eq_abs (X ω) ▸ hω).trans (le_max_left _ _)
   obtain ⟨A, ε, hε, hA⟩ := TauCeti.exists_abs_one_add_rpow_sub_sum_le p 3
   refine IsBigO.of_bound (|A| * M ^ 3) ?_
   filter_upwards [Metric.ball_mem_nhds (0 : ℝ) (div_pos (lt_min one_pos hε) hM)] with t ht
