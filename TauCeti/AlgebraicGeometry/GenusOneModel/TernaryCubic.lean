@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Subrepresentation
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
@@ -22,14 +22,14 @@ twelve (Fisher, §4).
 The central torus `t ↦ [t⁻³, t I₃]` lies in the kernel of the determinant and acts trivially on
 ternary cubics, since substituting `t x` multiplies a cubic by `t³`.
 
-The action is a representation `TernaryCubic.rep` of `𝒢₃(R)` on all polynomials in three
-variables, and the ternary cubics form the subrepresentation `TernaryCubic.models`.
+The action is the representation `TernaryCubic.rep` of `𝒢₃(R)` on the ternary cubic forms, the
+twist of the action of `GL₃(R)` on cubic forms (`TauCeti.polynomialRep`) by the character
+`[μ, M] ↦ μ` (`Representation.charTwist`).
 
 ## Main definitions
 
 * `TauCeti.GenusOneModel.TernaryCubic.rep`: the representation `[μ, M] ↦ (U ↦ μ U(Mᵀx))` of
-  `Rˣ × GL₃(R)`.
-* `TauCeti.GenusOneModel.TernaryCubic.models`: the subrepresentation of ternary cubic forms.
+  `Rˣ × GL₃(R)` on ternary cubic forms.
 * `TauCeti.GenusOneModel.TernaryCubic.det`: the determinant character `[μ, M] ↦ μ det M`.
 * `TauCeti.GenusOneModel.TernaryCubic.scalar`: the central torus `t ↦ [t⁻³, t I₃]`.
 
@@ -40,9 +40,8 @@ variables, and the ternary cubics form the subrepresentation `TernaryCubic.model
   cubic.
 * `TauCeti.GenusOneModel.TernaryCubic.scalar_mem_center`,
   `TauCeti.GenusOneModel.TernaryCubic.scalar_injective`: it is a central copy of `Rˣ`.
-* `TauCeti.GenusOneModel.TernaryCubic.map_rep`, `TauCeti.GenusOneModel.TernaryCubic.det_map`,
-  `TauCeti.GenusOneModel.TernaryCubic.map_mem_models`: the action, the determinant and the
-  models commute with base change along a ring homomorphism.
+* `TauCeti.GenusOneModel.TernaryCubic.map_rep`, `TauCeti.GenusOneModel.TernaryCubic.det_map`: the
+  action and the determinant commute with base change along a ring homomorphism.
 
 ## References
 
@@ -62,34 +61,20 @@ section CommSemiring
 
 variable (R : Type*) [CommSemiring R]
 
-/-- The action of `𝒢₃(R) = Rˣ × GL₃(R)` on polynomials in three variables: `[μ, M]` multiplies
-by `μ` after substituting `xⱼ ← ∑ᵢ mᵢⱼ xᵢ`, so a cubic `U` goes to `μ U(Mᵀx)`. -/
-noncomputable def rep : Representation R (Rˣ × GL (Fin 3) R) (MvPolynomial (Fin 3) R) where
-  toFun g := (g.1 : R) • (polynomialAction (g.2 : Matrix (Fin 3) (Fin 3) R)).toLinearMap
-  map_one' := LinearMap.ext fun p ↦ by simp
-  map_mul' g h := LinearMap.ext fun p ↦ by
-    simpa [polynomialAction_mul_apply, mul_smul] using smul_comm _ _ _
+/-- The **genus-one models of degree three**: the action of `𝒢₃(R) = Rˣ × GL₃(R)` on ternary
+cubic forms, where `[μ, M]` multiplies by `μ` after substituting `xⱼ ← ∑ᵢ mᵢⱼ xᵢ`, so a cubic `U`
+goes to `μ U(Mᵀx)`. -/
+noncomputable def rep : Representation R (Rˣ × GL (Fin 3) R) (homogeneousSubmodule (Fin 3) R 3) :=
+  Representation.charTwist (MonoidHom.fst _ _)
+    ((polynomialRep (Fin 3) R 3).comp (MonoidHom.snd _ _))
 
 variable {R}
 
 @[simp]
-theorem rep_apply (g : Rˣ × GL (Fin 3) R) (p : MvPolynomial (Fin 3) R) :
-    rep R g p = (g.1 : R) • polynomialAction (g.2 : Matrix (Fin 3) (Fin 3) R) p :=
-  (rfl)
-
-variable (R) in
-/-- The **genus-one models of degree three**, the ternary cubic forms, as a subrepresentation of
-`TernaryCubic.rep`. -/
-noncomputable def models : Subrepresentation (rep R) where
-  toSubmodule := homogeneousSubmodule (Fin 3) R 3
-  apply_mem_toSubmodule g p hp := by
-    rw [mem_homogeneousSubmodule] at hp ⊢
-    simpa [smul_eq_C_mul] using (isHomogeneous_C (Fin 3) (g.1 : R)).mul
-      (hp.polynomialAction (g.2 : Matrix (Fin 3) (Fin 3) R))
-
-@[simp]
-theorem mem_models_iff {p : MvPolynomial (Fin 3) R} : p ∈ models R ↔ p.IsHomogeneous 3 :=
-  mem_homogeneousSubmodule 3 p
+theorem coe_rep_apply (g : Rˣ × GL (Fin 3) R) (U : homogeneousSubmodule (Fin 3) R 3) :
+    (rep R g U : MvPolynomial (Fin 3) R) =
+      (g.1 : R) • polynomialAction (g.2 : Matrix (Fin 3) (Fin 3) R) U := by
+  simp [rep]
 
 variable (R) in
 /-- The **central torus** `t ↦ [t⁻³, t I₃]` of `𝒢₃(R)`. It fixes every ternary cubic
@@ -102,22 +87,17 @@ theorem scalar_apply (t : Rˣ) : scalar R t = (t⁻¹ ^ 3, GeneralLinearGroup.sc
   (rfl)
 
 /-- The central torus `[t⁻³, t I₃]` fixes every ternary cubic. -/
-theorem rep_scalar_apply (t : Rˣ) {p : MvPolynomial (Fin 3) R} (hp : p ∈ models R) :
-    rep R (scalar R t) p = p := by
-  rw [mem_models_iff] at hp
-  simp only [rep_apply, scalar_apply, GeneralLinearGroup.coe_scalar, hp.polynomialAction_scalar]
+theorem rep_scalar_apply (t : Rˣ) (U : homogeneousSubmodule (Fin 3) R 3) :
+    rep R (scalar R t) U = U := by
+  have hU := (mem_homogeneousSubmodule 3 _).mp U.property
+  ext1
+  simp only [coe_rep_apply, scalar_apply, GeneralLinearGroup.coe_scalar, hU.polynomialAction_scalar]
   simp [smul_smul, ← mul_pow]
 
 /-- The central torus is a copy of `Rˣ` in `𝒢₃(R)`. -/
 theorem scalar_injective : Function.Injective (scalar R) := fun s t h ↦ by
   have h := congrArg (fun g : Rˣ × GL (Fin 3) R ↦ (g.2 : Matrix (Fin 3) (Fin 3) R) 0 0) h
   simpa [Units.ext_iff] using h
-
-/-- Base change along a ring homomorphism sends ternary cubics to ternary cubics. -/
-theorem map_mem_models {S : Type*} [CommSemiring S] (φ : R →+* S) {p : MvPolynomial (Fin 3) R}
-    (hp : p ∈ models R) : MvPolynomial.map φ p ∈ models S := by
-  rw [mem_models_iff] at hp ⊢
-  exact hp.map φ
 
 end CommSemiring
 
@@ -146,9 +126,10 @@ theorem scalar_mem_center (t : Rˣ) : scalar R t ∈ Subgroup.center (Rˣ × GL 
 
 /-- Base change along a ring homomorphism commutes with the action of `𝒢₃`. -/
 theorem map_rep {S : Type*} [CommRing S] (φ : R →+* S) (g : Rˣ × GL (Fin 3) R)
-    (p : MvPolynomial (Fin 3) R) :
-    MvPolynomial.map φ (rep R g p) =
-      rep S (Units.map (φ : R →* S) g.1, GeneralLinearGroup.map φ g.2) (MvPolynomial.map φ p) := by
+    (U : homogeneousSubmodule (Fin 3) R 3) :
+    MvPolynomial.map φ (rep R g U : MvPolynomial (Fin 3) R) =
+      rep S (Units.map (φ : R →* S) g.1, GeneralLinearGroup.map φ g.2)
+        ⟨MvPolynomial.map φ U, ((mem_homogeneousSubmodule 3 _).mp U.property).map φ⟩ := by
   simp [map_polynomialAction, smul_eq_C_mul]
 
 /-- Base change along a ring homomorphism commutes with the determinant character. -/
