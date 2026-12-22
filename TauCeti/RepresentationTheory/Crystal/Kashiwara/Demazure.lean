@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Option.Iterate
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
 
 /-!
@@ -12,11 +13,11 @@ public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
 
 Let `B` be a Kashiwara crystal over a Cartan datum and `u ∈ B`. For a word `w = (i₁, …, iᵣ)` in the
 simple roots, the *Demazure subset* of `w` consists of the elements `f_(i₁)^(a₁) ⋯ f_(iᵣ)^(aᵣ) u`.
-Suppose that `eᵢ u = 0` for every `i`, and that for every `j` there is a strict embedding
-`Ψⱼ : B → B ⊗ Bⱼ` into the tensor product with the elementary crystal `Bⱼ`, with the properties of
-Kashiwara's embeddings for the crystal `B(∞)`. Then every `i`-string of `B` meets a Demazure subset
-in the whole string, in its highest element alone, or not at all. The word need not be reduced, and
-the Cartan datum is arbitrary.
+Suppose that `eᵢ u = 0` for every `i`, and that for every letter `j` of `w` there is a strict
+embedding `Ψⱼ : B → B ⊗ Bⱼ` into the tensor product with the elementary crystal `Bⱼ`, with the
+properties of Kashiwara's embeddings for the crystal `B(∞)`. Then every `i`-string of `B` meets a
+Demazure subset in the whole string, in its highest element alone, or not at all. The word need not
+be reduced, and the Cartan datum is arbitrary.
 
 The proof is an induction on the length of the word from its right end: an element is in the
 Demazure subset of `(i₁, …, iᵣ)` if and only if the first component of its image under `Ψ_(iᵣ)` is
@@ -33,6 +34,8 @@ in that of `(i₁, …, i_(r-1))`.
 
 * `TauCeti.KashiwaraCrystal.HasStringProperty.trichotomy`: a string meets a set with the string
   property in the whole string, in its highest element, or not at all.
+* `TauCeti.KashiwaraCrystal.hasStringProperty_iff`: the string property is this trichotomy, together
+  with the existence of highest elements.
 * `TauCeti.KashiwaraCrystal.mem_demazureSubset_append_singleton_iff`: the Demazure subset of a word
   and the embedding for its last letter.
 * `TauCeti.KashiwaraCrystal.hasStringProperty_demazureSubset`: Demazure subsets have the string
@@ -68,6 +71,24 @@ variable {c} {i : ι} {S : Set B} {u x y : B} {w : List ι}
 theorem mem_stringClosure :
     y ∈ c.stringClosure i S ↔ ∃ x ∈ S, ReflTransGen (fun a b => c.f i a = some b) x y :=
   Iff.rfl
+
+theorem mem_stringClosure_iff_exists_iterate :
+    y ∈ c.stringClosure i S ↔ ∃ x ∈ S, ∃ n, Option.iterate (c.f i) n x = some y := by
+  refine exists_congr fun x => and_congr_right fun _ => ⟨fun h => ?_, fun h => ?_⟩
+  · induction h with
+    | refl => exact ⟨0, Option.iterate_zero _ _⟩
+    | tail _ hab ih =>
+      obtain ⟨n, hn⟩ := ih
+      exact ⟨n + 1, by rw [Option.iterate_succ', hn, Option.bind_some, hab]⟩
+  · obtain ⟨n, hn⟩ := h
+    induction n generalizing y with
+    | zero =>
+      rw [Option.iterate_zero, Option.some_inj] at hn
+      exact hn ▸ .refl
+    | succ n ih =>
+      rw [Option.iterate_succ'] at hn
+      obtain ⟨z, hz, hzy⟩ := Option.bind_eq_some_iff.1 hn
+      exact (ih hz).tail hzy
 
 theorem subset_stringClosure : S ⊆ c.stringClosure i S := fun x hx => ⟨x, hx, .refl⟩
 
@@ -109,8 +130,9 @@ theorem mem_of_reflTransGen (hS : c.HasStringProperty S)
   | refl => exact hy
   | tail _ hab ih => exact ih (hS.mem_of_e_eq_some hy (c.f_eq_some_iff.1 hab))
 
-/-- **The string property as a trichotomy.** An `i`-string with highest element `x` is contained in
-`S`, or meets `S` in `x` alone, or does not meet `S`. -/
+/-- **The string property as a trichotomy.** The part `{fᵢⁿ x}` of an `i`-string below an element
+`x` is contained in `S`, or meets `S` in `x` alone, or does not meet `S`. If `x` is the highest
+element, this part is the whole string. -/
 theorem trichotomy (hS : c.HasStringProperty S) (i : ι) (x : B) :
     {y | ReflTransGen (fun a b => c.f i a = some b) x y} ⊆ S ∨
       {y | ReflTransGen (fun a b => c.f i a = some b) x y} ∩ S = {x} ∨
@@ -140,6 +162,39 @@ theorem trichotomy (hS : c.HasStringProperty S) (i : ι) (x : B) :
 
 end HasStringProperty
 
+/-- **Characterization of the string property.** A set `S` has the string property if and only if
+every element of `S` lies in an `i`-string with a highest element, for every `i`, and every such
+string is contained in `S`, or meets `S` in its highest element alone, or does not meet `S`. -/
+theorem hasStringProperty_iff :
+    c.HasStringProperty S ↔
+      (∀ i, ∀ x ∈ S, ∃ h, c.e i h = none ∧ ReflTransGen (fun a b => c.f i a = some b) h x) ∧
+        ∀ i h, c.e i h = none →
+          {y | ReflTransGen (fun a b => c.f i a = some b) h y} ⊆ S ∨
+            {y | ReflTransGen (fun a b => c.f i a = some b) h y} ∩ S = {h} ∨
+              {y | ReflTransGen (fun a b => c.f i a = some b) h y} ∩ S = ∅ := by
+  refine ⟨fun hS => ⟨fun i _ hx => hS.exists_highest i hx, fun i h _ => hS.trichotomy i h⟩,
+    fun ⟨hhigh, htri⟩ => ?_⟩
+  -- the string of an element of `S` that is not the highest one is contained in `S`
+  have key {i : ι} {x y : B} (hx : x ∈ S) (hxy : c.e i x = some y) :
+      ∃ h, {y | ReflTransGen (fun a b => c.f i a = some b) h y} ⊆ S ∧ c.e i h = none ∧
+        ReflTransGen (fun a b => c.f i a = some b) h x := by
+    obtain ⟨h, hh, hchain⟩ := hhigh i x hx
+    rcases htri i h hh with hsub | heq | hempty
+    · exact ⟨h, hsub, hh, hchain⟩
+    · have hxh : x ∈ ({h} : Set B) := heq ▸ ⟨hchain, hx⟩
+      rw [Set.mem_singleton_iff.1 hxh, hh] at hxy
+      cases hxy
+    · exact absurd (hempty ▸ ⟨hchain, hx⟩ : x ∈ (∅ : Set B)) (Set.notMem_empty x)
+  refine ⟨fun {i x y} hx hxy => ?_, fun {i x y z} hx hxy hxz => ?_, fun i _ hx => hhigh i _ hx⟩
+  · obtain ⟨h, hsub, hh, hchain⟩ := key hx hxy
+    rcases hchain.cases_tail with rfl | ⟨z, hz, hzx⟩
+    · rw [hh] at hxy
+      cases hxy
+    · rw [c.f_eq_some_iff, hxy, Option.some_inj] at hzx
+      exact hsub (hzx ▸ hz)
+  · obtain ⟨h, hsub, -, hchain⟩ := key hx hxy
+    exact hsub (hchain.tail hxz)
+
 theorem hasStringProperty_singleton (hu : ∀ i, c.e i u = none) : c.HasStringProperty {u} where
   mem_of_e_eq_some {i x y} hx h := by
     rw [Set.mem_singleton_iff.1 hx, hu] at h
@@ -163,12 +218,12 @@ private theorem apply_of_e_eq_some (hψ : ψ.IsStrict) (hne : ∀ x, ψ x ≠ no
   have h1 := hψ.map_e i x
   rw [h, hx, Option.bind_some, Option.bind_some, tensor_e] at h1
   split_ifs at h1
-  · obtain ⟨b', hb, hy⟩ := Option.map_eq_some_iff.1
+  · obtain ⟨b', hb, -⟩ := Option.map_eq_some_iff.1
       (h1.symm.trans (Option.ne_none_iff_exists'.1 (hne y)).choose_spec)
-    exact .inr ⟨b', hb, by rw [h1, hb]; rfl⟩
-  · obtain ⟨m', hm, hy⟩ := Option.map_eq_some_iff.1
+    exact .inr ⟨b', hb, by rw [h1, hb, Option.map_some]⟩
+  · obtain ⟨m', hm, -⟩ := Option.map_eq_some_iff.1
       (h1.symm.trans (Option.ne_none_iff_exists'.1 (hne y)).choose_spec)
-    exact .inl ⟨m', by rw [h1, hm]; rfl⟩
+    exact .inl ⟨m', by rw [h1, hm, Option.map_some]⟩
 
 /-- If `fᵢ x = y`, then the first component of `ψ y` is that of `ψ x`, or `fᵢ` of it. In the second
 case `eᵢ` acts on the first component of `ψ x`. -/
@@ -179,12 +234,12 @@ private theorem apply_of_f_eq_some (hψ : ψ.IsStrict) (hne : ∀ x, ψ x ≠ no
   have h1 := hψ.map_f i x
   rw [h, hx, Option.bind_some, Option.bind_some, tensor_f] at h1
   split_ifs at h1 with hlt
-  · obtain ⟨b', hb, hy⟩ := Option.map_eq_some_iff.1
+  · obtain ⟨b', hb, -⟩ := Option.map_eq_some_iff.1
       (h1.symm.trans (Option.ne_none_iff_exists'.1 (hne y)).choose_spec)
-    exact .inr ⟨b', hb, by rw [h1, hb]; rfl, hlt.le⟩
-  · obtain ⟨m', hm, hy⟩ := Option.map_eq_some_iff.1
+    exact .inr ⟨b', hb, by rw [h1, hb, Option.map_some], hlt.le⟩
+  · obtain ⟨m', hm, -⟩ := Option.map_eq_some_iff.1
       (h1.symm.trans (Option.ne_none_iff_exists'.1 (hne y)).choose_spec)
-    exact .inl ⟨m', by rw [h1, hm]; rfl⟩
+    exact .inl ⟨m', by rw [h1, hm, Option.map_some]⟩
 
 /-- If `eᵢ` acts on the second component of `ψ x`, it raises it by one. -/
 private theorem exists_e_eq_some_of_lt (hψ : ψ.IsStrict) (hx : ψ x = some (b, m))
@@ -272,15 +327,14 @@ private theorem mem_stringClosure_singleton_iff (hψ : ψ.IsStrict) (hemb : ψ.I
     (hle : ∀ x b m, ψ x = some (b, m) → m ≤ 0)
     (hu : ψ u = some (u, 0)) (hφ : c.φ j u = 0) (hx : ψ x = some (b, m)) :
     x ∈ c.stringClosure j {u} ↔ b = u := by
-  obtain ⟨hne, hinj⟩ := Hom.isEmbedding_iff.1 hemb
+  have hinj := (Hom.isEmbedding_iff.1 hemb).2
   -- `f_j` acts on the second component of `(u, m)` for `m ≤ 0`
   have hf {y : B} {m : ℤ} (hy : ψ y = some (u, m)) :
       (c.f j y).bind ψ = some (u, m - 1) := by
     have hm := hle _ _ _ hy
-    rw [hψ.map_f, hy, Option.bind_some, tensor_f_of_le, elementary_f_self]
-    · rfl
-    · rw [hφ, elementary_ε_self]
-      exact_mod_cast neg_nonneg.2 hm
+    rw [hψ.map_f, hy, Option.bind_some, tensor_f_of_le, elementary_f_self, Option.map_some]
+    rw [hφ, elementary_ε_self]
+    exact_mod_cast neg_nonneg.2 hm
   constructor
   · rintro ⟨y, hy, hchain⟩
     rw [Set.mem_singleton_iff.1 hy] at hchain
@@ -350,19 +404,25 @@ theorem mem_demazureSubset_append_singleton_iff {j : ι} {ψ : Hom c (c.tensor (
     exact mem_stringClosure_iff_of_embedding hψ (Hom.isEmbedding_iff.1 hemb).1 hle
       (fun _ _ _ h => ih h) hx
 
-/-- **The string property of Demazure subsets** (Kashiwara 1993, Theorem 3.3.3). Suppose that every
-`eᵢ` is `0` on `u`, and that for every `j` there is a strict embedding `Ψⱼ : B → B ⊗ Bⱼ` with
-`Ψⱼ u = u ⊗ bⱼ(0)` and `φⱼ u = 0`, such that the second components of its image are among the
-`bⱼ(m)` with `m ≤ 0`. Then the Demazure subset of every word has the string property. -/
-theorem hasStringProperty_demazureSubset (hψ : ∀ j, (ψ j).IsStrict)
-    (hemb : ∀ j, (ψ j).IsEmbedding) (hle : ∀ j x b m, ψ j x = some (b, m) → m ≤ 0)
-    (hu : ∀ j, ψ j u = some (u, 0)) (hφ : ∀ j, c.φ j u = 0) (he : ∀ i, c.e i u = none)
-    (w : List ι) : c.HasStringProperty (c.demazureSubset u w) := by
+/-- **The string property of Demazure subsets** (an abstract form of Kashiwara 1993, Theorem 3.3.3).
+Suppose that every `eᵢ` is `0` on `u`, and that for every letter `j` of the word `w` there is a
+strict embedding `Ψⱼ : B → B ⊗ Bⱼ` with `Ψⱼ u = u ⊗ bⱼ(0)` and `φⱼ u = 0`, such that the second
+components of its image are among the `bⱼ(m)` with `m ≤ 0`. Then the Demazure subset of `w` has the
+string property. -/
+theorem hasStringProperty_demazureSubset (he : ∀ i, c.e i u = none) (w : List ι)
+    (hψ : ∀ j ∈ w, (ψ j).IsStrict) (hemb : ∀ j ∈ w, (ψ j).IsEmbedding)
+    (hle : ∀ j ∈ w, ∀ x b m, ψ j x = some (b, m) → m ≤ 0) (hu : ∀ j ∈ w, ψ j u = some (u, 0))
+    (hφ : ∀ j ∈ w, c.φ j u = 0) : c.HasStringProperty (c.demazureSubset u w) := by
   induction w using List.reverseRecOn with
   | nil => exact hasStringProperty_singleton he
   | append_singleton w j ih =>
-    exact ih.of_embedding (hψ j) (Hom.isEmbedding_iff.1 (hemb j)).1 (hle j) fun _ _ _ hx =>
-      mem_demazureSubset_append_singleton_iff (hψ j) (hemb j) (hle j) (hu j) (hφ j) hx
+    have hj : j ∈ w ++ [j] := List.mem_append_right w (List.mem_singleton_self j)
+    have hw {k : ι} (hk : k ∈ w) : k ∈ w ++ [j] := List.mem_append_left [j] hk
+    exact (ih (fun k hk => hψ k (hw hk)) (fun k hk => hemb k (hw hk)) (fun k hk => hle k (hw hk))
+      (fun k hk => hu k (hw hk)) (fun k hk => hφ k (hw hk))).of_embedding (hψ j hj)
+        (Hom.isEmbedding_iff.1 (hemb j hj)).1 (hle j hj) fun _ _ _ hx =>
+          mem_demazureSubset_append_singleton_iff (hψ j hj) (hemb j hj) (hle j hj) (hu j hj)
+            (hφ j hj) hx
 
 end Main
 
