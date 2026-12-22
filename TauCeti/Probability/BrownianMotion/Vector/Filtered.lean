@@ -7,25 +7,34 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Filtered
 public import TauCeti.Probability.BrownianMotion.Vector.Basic
+public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 
 /-!
-# Coordinate vector pre-Brownian motion relative to a filtration
+# Vector pre-Brownian motion relative to a filtration
 
-A family `B : ι → ℝ≥0 → Ω → ℝ` of independent pre-Brownian coordinates
+A pre-Brownian motion `W : ℝ≥0 → Ω → E` in a real inner-product space
+(`TauCeti.Probability.IsPreBrownian`) is a **pre-Brownian motion relative to the filtration `ℱ`**
+(`TauCeti.Probability.IsFilteredPreBrownian ℱ W P`) if it is adapted to `ℱ` and, for `s ≤ t`, the
+increment `W t - W s` is independent of `ℱ s`; then every normalized projection
+`‖u‖⁻¹ ⟪u, W⟫` is a scalar pre-Brownian motion relative to `ℱ`.
+
+In coordinates, a family `B : ι → ℝ≥0 → Ω → ℝ` of independent pre-Brownian coordinates
 (`TauCeti.Probability.IsPreBrownianVector`) is a **vector pre-Brownian motion relative to the
 filtration `ℱ`** (`TauCeti.Probability.IsFilteredPreBrownianVector ℱ B P`) if every coordinate is
 adapted to `ℱ` and, for `s ≤ t`, the whole vector increment `(B i t - B i s)ᵢ` is independent of
 `ℱ s`. This is the vector form of `TauCeti.Probability.IsFilteredPreBrownianReal`. Independence
 of the joint increment, and not merely of each coordinate increment, is what stochastic calculus
 with several driving coordinates needs: the mixed terms `(B i t - B i s) (B j t - B j s)` of a
-multidimensional Taylor expansion are only controlled relative to `ℱ s` through it.
+multidimensional Taylor expansion are only controlled relative to `ℱ s` through it. Expanding
+the coordinates along an orthonormal basis turns the coordinate predicate into the basis-free one.
 
 ## Main declarations
 
-* `TauCeti.Probability.IsFilteredPreBrownianVector`: the predicate.
+* `TauCeti.Probability.IsFilteredPreBrownian`: the basis-free predicate.
+* `TauCeti.Probability.IsFilteredPreBrownian.isFilteredPreBrownianReal_norm_inv_mul_inner`: for
+  `u ≠ 0`, the normalized projection `‖u‖⁻¹ ⟪u, W⟫` is a pre-Brownian motion relative to `ℱ`.
+* `TauCeti.Probability.IsFilteredPreBrownianVector`: the coordinate predicate.
 * `TauCeti.Probability.IsFilteredPreBrownianVector.isFilteredPreBrownianReal`: each coordinate
   is a pre-Brownian motion relative to `ℱ`.
 * `TauCeti.Probability.IsFilteredPreBrownianVector.precomp`: restricting to a subfamily of
@@ -33,6 +42,8 @@ multidimensional Taylor expansion are only controlled relative to `ℱ s` throug
 * `TauCeti.Probability.IsFilteredPreBrownianVector.isFilteredPreBrownianReal_sum_mul`: for a
   finite index type and `∑ i, u i ^ 2 = 1`, the linear combination `∑ i, u i * B i` is a
   pre-Brownian motion relative to `ℱ`.
+* `TauCeti.Probability.IsFilteredPreBrownianVector.isFilteredPreBrownian_sum_smul`: expanding the
+  coordinates along a finite orthonormal basis gives a pre-Brownian motion relative to `ℱ`.
 * `TauCeti.Probability.IsPreBrownianVector.isFilteredPreBrownianVector_natural`: a vector
   pre-Brownian motion with countably many coordinates is a vector pre-Brownian motion relative to
   its natural filtration.
@@ -50,8 +61,40 @@ open scoped NNReal RealInnerProductSpace
 
 namespace TauCeti.Probability
 
-variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {B : ι → ℝ≥0 → Ω → ℝ}
+
+section InnerProduct
+
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] {W : ℝ≥0 → Ω → E}
+
+/-- `W : ℝ≥0 → Ω → E` is a **pre-Brownian motion relative to the filtration `ℱ`** in the real
+inner-product space `E` under `P`: it is a vector pre-Brownian motion, it is adapted to `ℱ`, and
+for `s ≤ t` the increment `W t - W s` is independent of `ℱ s`. -/
+structure IsFilteredPreBrownian (ℱ : Filtration ℝ≥0 mΩ) (W : ℝ≥0 → Ω → E)
+    (P : Measure Ω := by volume_tac) : Prop extends IsPreBrownian W P where
+  /-- `W t` is `ℱ t`-measurable. -/
+  adapted : Adapted ℱ W
+  /-- The increment `W t - W s` is independent of `ℱ s`. -/
+  indep_sub ⦃s t : ℝ≥0⦄ : s ≤ t → Indep (.comap (W t - W s) inferInstance) (ℱ s) P
+
+/-- For `u ≠ 0`, the normalized projection `‖u‖⁻¹ * ⟪u, W⟫` of a pre-Brownian motion relative to
+`ℱ` is a scalar pre-Brownian motion relative to `ℱ`. -/
+theorem IsFilteredPreBrownian.isFilteredPreBrownianReal_norm_inv_mul_inner
+    [OpensMeasurableSpace E] (hW : IsFilteredPreBrownian ℱ W P) {u : E} (hu : u ≠ 0) :
+    IsFilteredPreBrownianReal ℱ (fun t ω ↦ ‖u‖⁻¹ * ⟪u, W t ω⟫) P where
+  toIsPreBrownianReal := hW.toIsPreBrownian.isPreBrownianReal_norm_inv_mul_inner hu
+  adapted t := (by fun_prop : Measurable fun x : E ↦ ‖u‖⁻¹ * ⟪u, x⟫).comp (hW.adapted t)
+  indep_sub s t hst := by
+    refine indep_of_indep_of_le_left (hW.indep_sub hst) ?_
+    have hfun : ((fun ω ↦ ‖u‖⁻¹ * ⟪u, W t ω⟫) - fun ω ↦ ‖u‖⁻¹ * ⟪u, W s ω⟫) =
+        (fun x : E ↦ ‖u‖⁻¹ * ⟪u, x⟫) ∘ (W t - W s) := by
+      funext ω
+      simp [inner_sub_right, mul_sub]
+    rw [hfun, ← MeasurableSpace.comap_comp]
+    exact MeasurableSpace.comap_mono (by fun_prop : Measurable fun x : E ↦ ‖u‖⁻¹ * ⟪u, x⟫).comap_le
+
+end InnerProduct
 
 /-- `B` is a **coordinate vector pre-Brownian motion relative to the filtration `ℱ`** under `P`:
 its coordinates are independent pre-Brownian motions, each coordinate is adapted to `ℱ`, and for
@@ -104,19 +147,7 @@ relative to `ℱ`. -/
 theorem isFilteredPreBrownianReal_sum_mul [Fintype ι] (hB : IsFilteredPreBrownianVector ℱ B P)
     {u : ι → ℝ} (hu : ∑ i, u i ^ 2 = 1) :
     IsFilteredPreBrownianReal ℱ (fun t ω ↦ ∑ i, u i * B i t ω) P where
-  toIsPreBrownianReal := by
-    -- Realize the coordinates in `EuclideanSpace ℝ ι`, where the combination is the projection
-    -- onto the unit vector `u`.
-    have hnorm : ‖WithLp.toLp 2 u‖ = 1 := by
-      simp [EuclideanSpace.norm_eq, hu]
-    have h := (hB.isPreBrownian_sum_smul
-      (EuclideanSpace.basisFun ι ℝ)).isPreBrownianReal_inner_of_norm_eq_one hnorm
-    have hinner : (fun t ω ↦
-        ⟪WithLp.toLp 2 u, ∑ i, B i t ω • EuclideanSpace.basisFun ι ℝ i⟫) =
-          fun t ω ↦ ∑ i, u i * B i t ω := by
-      funext t ω
-      simp only [inner_sum, inner_smul_right, EuclideanSpace.inner_basisFun_real, mul_comm]
-    rwa [hinner] at h
+  toIsPreBrownianReal := hB.toIsPreBrownianVector.isPreBrownianReal_sum_mul hu
   adapted t := Finset.measurable_sum _ fun i _ ↦ (hB.adapted i t).const_mul (u i)
   indep_sub s t hst := by
     have h := hB.indep_comp_sub hst (f := fun x ↦ ∑ i, u i * x i) (by fun_prop)
@@ -124,6 +155,24 @@ theorem isFilteredPreBrownianReal_sum_mul [Fintype ι] (hB : IsFilteredPreBrowni
         fun ω ↦ ∑ i, u i * (B i t ω - B i s ω) := by
       funext ω
       simp [mul_sub, Finset.sum_sub_distrib]
+    rwa [hfun]
+
+/-- Expanding the coordinates of a finite vector pre-Brownian motion relative to `ℱ` along an
+orthonormal basis `b` of `E` gives a pre-Brownian motion relative to `ℱ` in `E`. -/
+theorem isFilteredPreBrownian_sum_smul [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (hB : IsFilteredPreBrownianVector ℱ B P)
+    (b : OrthonormalBasis ι ℝ E) :
+    IsFilteredPreBrownian ℱ (fun t ω ↦ ∑ i, B i t ω • b i) P where
+  toIsPreBrownian := hB.toIsPreBrownianVector.isPreBrownian_sum_smul b
+  adapted t := (by fun_prop : Continuous fun x : ι → ℝ ↦ ∑ i, x i • b i).measurable.comp
+    ((@measurable_pi_iff _ _ _ (ℱ t) _ _).2 fun i ↦ hB.adapted i t)
+  indep_sub s t hst := by
+    have h := hB.indep_comp_sub hst
+      (by fun_prop : Continuous fun x : ι → ℝ ↦ ∑ i, x i • b i).measurable
+    have hfun : ((fun ω ↦ ∑ i, B i t ω • b i) - fun ω ↦ ∑ i, B i s ω • b i) =
+        fun ω ↦ ∑ i, (B i t ω - B i s ω) • b i := by
+      funext ω
+      simp [sub_smul, Finset.sum_sub_distrib]
     rwa [hfun]
 
 end IsFilteredPreBrownianVector
