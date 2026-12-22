@@ -17,7 +17,6 @@ import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.Algebra.Module.Equiv.Length
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
-import TauCeti.RingTheory.Length
 
 /-!
 # Stalks at a generization
