@@ -65,19 +65,8 @@ theorem algHom_mem_ideal_span_range_X_pow_of_forall_mem_span_range_X {R σ τ : 
     φ P ∈ Ideal.span (Set.range fun j ↦ (X j : MvPolynomial τ R) ^ p ^ r) := by
   have hpow {Q : MvPolynomial τ R} (hQ : Q ∈ Ideal.span (Set.range (X : τ → MvPolynomial τ R))) :
       Q ^ p ^ r ∈ Ideal.span (Set.range fun j ↦ (X j : MvPolynomial τ R) ^ p ^ r) := by
-    induction hQ using Submodule.span_induction with
-    | mem _ h =>
-      obtain ⟨j, rfl⟩ := h
-      exact Ideal.subset_span ⟨j, rfl⟩
-    | zero =>
-      rw [zero_pow (pow_ne_zero r (expChar_ne_zero R p))]
-      exact zero_mem _
-    | add _ _ _ _ h₁ h₂ =>
-      rw [add_pow_expChar_pow]
-      exact add_mem h₁ h₂
-    | smul a _ _ h =>
-      rw [smul_eq_mul, mul_pow]
-      exact Ideal.mul_mem_left _ _ h
+    simpa only [Ideal.map_span, ← Set.range_comp', iterateFrobenius_def] using
+      Ideal.mem_map_of_mem (iterateFrobenius (MvPolynomial τ R) p r) hQ
   have h : Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ p ^ r) ≤
       (Ideal.span (Set.range fun j ↦ (X j : MvPolynomial τ R) ^ p ^ r)).comap φ :=
     Ideal.span_le.mpr ?_

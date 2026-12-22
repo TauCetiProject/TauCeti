@@ -31,9 +31,9 @@ Truncated polynomial algebras are the coordinate rings of the Frobenius kernels 
 group and of the Witt vector groups, so this basis computes the orders of those finite group
 schemes and shows that the maps between them are faithfully flat.
 
-A linear operator on `R[X_i : i ∈ σ]` has a matrix of coefficients at the monomials with all
-exponents below `q`. For operators that preserve the ideal `(X_i ^ q)` it is the matrix of the
-induced operator on the truncated algebra, so it is multiplicative.
+A linear map `R[X_i : i ∈ σ] → R[Y_j : j ∈ τ]` has a matrix of coefficients at the monomials with
+all exponents below `q`. For maps that take the ideal `(X_i ^ q)` into `(Y_j ^ q)` it is the matrix
+of the induced map of the truncated algebras, so it is multiplicative.
 
 ## Main declarations
 
@@ -46,13 +46,15 @@ induced operator on the truncated algebra, so it is multiplicative.
 * `TauCeti.MvPolynomial.truncatedExponent`: the exponent vector of an exponent function
   `σ → Fin q`, with its range `TauCeti.MvPolynomial.exists_truncatedExponent_eq_iff` and its
   monomial `TauCeti.MvPolynomial.prod_X_pow_eq_monomial_truncatedExponent`.
-* `TauCeti.MvPolynomial.truncatedMatrix`: the matrix of a linear operator at the monomials with
+* `TauCeti.MvPolynomial.sum_coeff_smul_map_monomial_truncatedExponent`: a linear map that is zero on
+  `(X_i ^ q)` is determined by its values at the monomials with exponents below `q`.
+* `TauCeti.MvPolynomial.truncatedMatrix`: the matrix of a linear map at the monomials with
   exponents below `q`, with its entries `TauCeti.MvPolynomial.truncatedMatrix_apply`,
   `TauCeti.MvPolynomial.sum_truncatedMatrix_mul_coeff` for its action on coefficients,
   `TauCeti.MvPolynomial.truncatedMatrix_id` for the identity and
   `TauCeti.MvPolynomial.truncatedMatrix_comp` for composites.
 * `TauCeti.MvPolynomial.toMatrix_truncatedBasis_eq_truncatedMatrix`: `truncatedMatrix L` is the
-  matrix of the operator that `L` induces on the truncated algebra.
+  matrix of the map that `L` induces on the truncated algebras.
 -/
 
 public section
@@ -96,29 +98,62 @@ theorem prod_X_pow_eq_monomial_truncatedExponent {σ R : Type*} [Fintype σ] [Co
 
 end Exponent
 
+section Expansion
+
+variable {σ R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {q : ℕ} [Fintype σ]
+  [DecidableEq σ]
+
+/-- A linear map on polynomials that is zero on the ideal of the `q`-th powers depends only on the
+coefficients at the monomials with all exponents less than `q`: its value is the sum of its values
+at these monomials, multiplied by the coefficients. -/
+theorem sum_coeff_smul_map_monomial_truncatedExponent {f : MvPolynomial σ R →ₗ[R] M}
+    (hf : ∀ P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ q), f P = 0)
+    (P : MvPolynomial σ R) :
+    ∑ b, P.coeff (truncatedExponent σ q b) • f (monomial (truncatedExponent σ q b) 1) = f P := by
+  induction P using MvPolynomial.induction_on' with
+  | monomial d c =>
+    by_cases hd : d ∈ Set.range (truncatedExponent σ q)
+    · -- The monomial `d` is one of the monomials in the sum.
+      obtain ⟨e, rfl⟩ := hd
+      simp only [coeff_monomial, (truncatedExponent σ q).injective.eq_iff, ite_smul, zero_smul,
+        Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+      rw [← map_smul, smul_monomial_one]
+    · -- The monomial `d` is in the ideal, so both sides are zero.
+      obtain ⟨i, hi⟩ : ∃ i, q ≤ d i := by
+        simpa only [Set.mem_range, exists_truncatedExponent_eq_iff, not_forall, not_lt] using hd
+      rw [hf _ (monomial_mem_ideal_span_range_X_pow (n := fun _ ↦ q) hi c)]
+      exact Finset.sum_eq_zero fun b _ ↦ by
+        rw [coeff_monomial, ite_eq_right fun h ↦ hd ⟨b, h⟩, zero_smul]
+  | add P Q hP hQ =>
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, add_smul, Finset.sum_add_distrib, hP,
+      hQ]
+
+end Expansion
+
 section Matrix
 
-variable {σ R : Type*} [CommSemiring R] {q : ℕ}
+variable {ρ σ τ R : Type*} [CommSemiring R] {q : ℕ}
 
 section Finite
 
-variable [Finite σ]
+variable [Finite σ] [Finite τ]
 
-/-- The matrix of a linear operator on polynomials at the monomials with all exponents less than
-`q`, linear in the operator. -/
+/-- The matrix of a linear map between polynomial algebras at the monomials with all exponents less
+than `q`, linear in the map. -/
 noncomputable def truncatedMatrix :
-    (MvPolynomial σ R →ₗ[R] MvPolynomial σ R) →ₗ[R] Matrix (σ → Fin q) (σ → Fin q) R :=
+    (MvPolynomial σ R →ₗ[R] MvPolynomial τ R) →ₗ[R] Matrix (τ → Fin q) (σ → Fin q) R :=
   (Matrix.ofLinearEquiv R).toLinearMap ∘ₗ LinearMap.pi fun i ↦ LinearMap.pi fun j ↦
-    lcoeff R (truncatedExponent σ q i) ∘ₗ
+    lcoeff R (truncatedExponent τ q i) ∘ₗ
       LinearMap.applyₗ (monomial (truncatedExponent σ q j) 1)
 
 variable (q) in
 /-- The entries of `truncatedMatrix L` are the coefficients of the values of `L` at the monomials
 with all exponents less than `q`. -/
 @[simp]
-theorem truncatedMatrix_apply (L : MvPolynomial σ R →ₗ[R] MvPolynomial σ R) (i j : σ → Fin q) :
+theorem truncatedMatrix_apply (L : MvPolynomial σ R →ₗ[R] MvPolynomial τ R) (i : τ → Fin q)
+    (j : σ → Fin q) :
     truncatedMatrix L i j =
-      (L (monomial (truncatedExponent σ q j) 1)).coeff (truncatedExponent σ q i) :=
+      (L (monomial (truncatedExponent σ q j) 1)).coeff (truncatedExponent τ q i) :=
   (rfl)
 
 end Finite
@@ -136,43 +171,30 @@ theorem truncatedMatrix_id :
 
 -- The sums and matrix products over `σ → Fin q` in the statements below need the instance
 -- `Fintype (σ → Fin q)`, which uses `DecidableEq σ`.
-variable [DecidableEq σ]
+variable [DecidableEq σ] [Finite τ]
 
-/-- For an operator `L` that preserves the ideal of `q`-th powers, `truncatedMatrix L` computes the
-coefficients of `L P` with all exponents less than `q` from those of `P`. -/
-theorem sum_truncatedMatrix_mul_coeff {L : MvPolynomial σ R →ₗ[R] MvPolynomial σ R}
+/-- For a linear map `L` that maps the ideal of `q`-th powers into the corresponding ideal,
+`truncatedMatrix L` computes the coefficients of `L P` with all exponents less than `q` from those
+of `P`. -/
+theorem sum_truncatedMatrix_mul_coeff {L : MvPolynomial σ R →ₗ[R] MvPolynomial τ R}
     (hL : ∀ P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ q),
-      L P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ q))
-    (a : σ → Fin q) (P : MvPolynomial σ R) :
+      L P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial τ R) ^ q))
+    (a : τ → Fin q) (P : MvPolynomial σ R) :
     ∑ b, truncatedMatrix L a b * P.coeff (truncatedExponent σ q b) =
-      (L P).coeff (truncatedExponent σ q a) := by
-  induction P using MvPolynomial.induction_on' with
-  | monomial d c =>
-    by_cases hd : d ∈ Set.range (truncatedExponent σ q)
-    · -- The monomial `d` is one of the monomials that index the matrix.
-      obtain ⟨e, rfl⟩ := hd
-      rw [← smul_monomial_one _ c, map_smul, smul_eq_C_mul, smul_eq_C_mul, coeff_C_mul]
-      simp only [coeff_C_mul, coeff_monomial, (truncatedExponent σ q).injective.eq_iff, mul_ite,
-        mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, truncatedMatrix_apply]
-      exact mul_comm _ _
-    · -- The monomial `d` is in the ideal, so both sides are zero.
-      obtain ⟨i, hi⟩ : ∃ i, q ≤ d i := by
-        simpa only [Set.mem_range, exists_truncatedExponent_eq_iff, not_forall, not_lt] using hd
-      have h := (mem_ideal_span_range_X_pow_iff_coeff_eq_zero (n := fun _ ↦ q)).mp
-        (hL _ (monomial_mem_ideal_span_range_X_pow (n := fun _ ↦ q) hi c))
-        (truncatedExponent σ q a) ((exists_truncatedExponent_eq_iff q).mp ⟨a, rfl⟩)
-      rw [h]
-      exact Finset.sum_eq_zero fun b _ ↦ by
-        rw [coeff_monomial, ite_eq_right fun h ↦ hd ⟨b, h⟩, mul_zero]
-  | add P Q hP hQ =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, mul_add, Finset.sum_add_distrib, hP,
-      hQ]
+      (L P).coeff (truncatedExponent τ q a) := by
+  have h := sum_coeff_smul_map_monomial_truncatedExponent (q := q)
+    (f := lcoeff R (truncatedExponent τ q a) ∘ₗ L) (fun P hP ↦
+      (mem_ideal_span_range_X_pow_iff_coeff_eq_zero (n := fun _ ↦ q)).mp (hL P hP) _
+        ((exists_truncatedExponent_eq_iff q).mp ⟨a, rfl⟩)) P
+  simpa only [truncatedMatrix_apply, LinearMap.comp_apply, lcoeff_apply, smul_eq_mul, mul_comm]
+    using h
 
-/-- If the operator `L` preserves the ideal of `q`-th powers, `truncatedMatrix` takes the composite
-`L ∘ₗ M` to the product of the matrices. -/
-theorem truncatedMatrix_comp {L M : MvPolynomial σ R →ₗ[R] MvPolynomial σ R}
+/-- If the linear map `L` maps the ideal of `q`-th powers into the corresponding ideal,
+`truncatedMatrix` takes the composite `L ∘ₗ M` to the product of the matrices. -/
+theorem truncatedMatrix_comp [Finite ρ] {L : MvPolynomial σ R →ₗ[R] MvPolynomial τ R}
+    {M : MvPolynomial ρ R →ₗ[R] MvPolynomial σ R}
     (hL : ∀ P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ q),
-      L P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ q)) :
+      L P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial τ R) ^ q)) :
     truncatedMatrix (q := q) (L ∘ₗ M) = truncatedMatrix L * truncatedMatrix M := by
   ext a b
   simp only [Matrix.mul_apply, truncatedMatrix_apply q M, truncatedMatrix_apply q (L ∘ₗ M),
@@ -250,35 +272,28 @@ are its coefficients at the monomials with all exponents less than `q`. -/
 theorem truncatedBasis_repr_mk (P : MvPolynomial σ R) (e : σ → Fin q) :
     (truncatedBasis σ R q).repr (Ideal.Quotient.mk _ P) e = P.coeff (truncatedExponent σ q e) := by
   classical
-  induction P using MvPolynomial.induction_on' with
-  | monomial d c =>
-    by_cases hd : d ∈ Set.range (truncatedExponent σ q)
-    · obtain ⟨b, rfl⟩ := hd
-      have h : Ideal.Quotient.mk (Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)))
-          (monomial (truncatedExponent σ q b) c) = c • truncatedBasis σ R q b := by
-        rw [truncatedBasis_apply, prod_X_pow_eq_monomial_truncatedExponent,
-          ← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul, smul_monomial_one]
-      rw [h, map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
-        Finsupp.single_apply, coeff_monomial]
-      exact if_congr (truncatedExponent σ q).injective.eq_iff.symm rfl rfl
-    · obtain ⟨i, hi⟩ : ∃ i, q ≤ d i := by
-        simpa only [Set.mem_range, exists_truncatedExponent_eq_iff, not_forall, not_lt] using hd
-      rw [Ideal.Quotient.eq_zero_iff_mem.mpr
-        (monomial_mem_ideal_span_range_X_pow (n := fun _ ↦ q) hi c), map_zero, coeff_monomial,
-        ite_eq_right fun h ↦ hd ⟨e, h⟩, zero_apply]
-  | add P Q hP hQ =>
-    simp only [map_add, add_apply, AddMonoidAlgebra.coeff_add, hP, hQ]
+  let f : MvPolynomial σ R →ₗ[R] R :=
+    (truncatedBasis σ R q).coord e ∘ₗ (Ideal.Quotient.mkₐ R _).toLinearMap
+  have hf (P) : f P = (truncatedBasis σ R q).repr (Ideal.Quotient.mk _ P) e :=
+    Module.Basis.coord_apply ..
+  have hb (b) : f (monomial (truncatedExponent σ q b) 1) = if e = b then 1 else 0 := by
+    rw [hf, ← prod_X_pow_eq_monomial_truncatedExponent, ← truncatedBasis_apply,
+      Module.Basis.repr_self, Finsupp.single_apply]
+  rw [← hf, ← sum_coeff_smul_map_monomial_truncatedExponent (q := q) (f := f) fun P hP ↦ by
+    rw [hf, Ideal.Quotient.eq_zero_iff_mem.mpr hP, map_zero, zero_apply]]
+  simp only [hb, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
+    ↓reduceIte]
 
 variable {σ R q} in
-/-- If a linear operator `L` on polynomials induces the operator `T` on the truncated polynomial
-algebra, then `truncatedMatrix L` is the matrix of `T` in the basis
+/-- If a linear map `L` between polynomial algebras induces the linear map `T` between the truncated
+polynomial algebras, then `truncatedMatrix L` is the matrix of `T` in the bases
 `TauCeti.MvPolynomial.truncatedBasis`. -/
-theorem toMatrix_truncatedBasis_eq_truncatedMatrix [DecidableEq σ]
-    {L : MvPolynomial σ R →ₗ[R] MvPolynomial σ R}
+theorem toMatrix_truncatedBasis_eq_truncatedMatrix [DecidableEq σ] {τ : Type*} [Fintype τ]
+    {L : MvPolynomial σ R →ₗ[R] MvPolynomial τ R}
     {T : (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R))) →ₗ[R]
-      (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)))}
+      (MvPolynomial τ R ⧸ Ideal.span (Set.range fun i : τ ↦ (X i ^ q : MvPolynomial τ R)))}
     (h : ∀ P, T (Ideal.Quotient.mk _ P) = Ideal.Quotient.mk _ (L P)) :
-    LinearMap.toMatrix (truncatedBasis σ R q) (truncatedBasis σ R q) T = truncatedMatrix L := by
+    LinearMap.toMatrix (truncatedBasis σ R q) (truncatedBasis τ R q) T = truncatedMatrix L := by
   ext a b
   rw [LinearMap.toMatrix_apply, truncatedBasis_apply, h, truncatedBasis_repr_mk,
     prod_X_pow_eq_monomial_truncatedExponent, truncatedMatrix_apply]
