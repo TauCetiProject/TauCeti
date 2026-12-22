@@ -70,14 +70,8 @@ theorem det_conjTranspose_fromCols_mul_splitGram_mul_fromCols_add_fromBlocks {ϱ
     rw [Matrix.one_mul] at h1
     rw [h1, frameGram_one, middleGram_inr_inr]
     ext a b
-    rw [submatrix_apply, Matrix.neg_apply, Matrix.single_apply]
-    rcases eq_or_ne a b with rfl | hab
-    · rw [show D a a = if ι a = Fin.last ϱ then N else 0 from diagonal_apply_eq _ a]
-      by_cases ha : ι a = Fin.last ϱ
-      · rw [ite_eq_left ⟨ha.symm, ha.symm⟩, ite_eq_left ha]
-      · rw [ite_eq_right fun h ↦ ha h.1.symm, ite_eq_right ha, neg_zero]
-    · rw [show D a b = 0 from diagonal_apply_ne _ hab, neg_zero,
-        ite_eq_right fun h ↦ hab (hι (h.1.symm.trans h.2))]
+    simp only [D, submatrix_apply, Matrix.neg_apply, Matrix.single_apply, Matrix.diagonal_apply]
+    grind [hι.eq_iff]
   have h := det_conjTranspose_fromCols_mul_mul_fromCols_sub_fromBlocks
     (isHermitian_hyperbolicGram (isHermitian_middleGram hN)) F (γ * F) (-D)
   rwa [frameColumns_submatrix_gram, hD, sub_eq_add_neg, fromBlocks_neg,
