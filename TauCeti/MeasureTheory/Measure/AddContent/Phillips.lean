@@ -310,7 +310,8 @@ private theorem norm_le_abs_re_add_abs_im (z : 𝕜) : ‖z‖ ≤ |RCLike.re z|
   conv_lhs => rw [← RCLike.re_add_im z]
   refine (norm_add_le _ _).trans ?_
   rw [norm_mul, RCLike.norm_ofReal, RCLike.norm_ofReal]
-  exact add_le_add_right (mul_le_of_le_one_right (abs_nonneg _) (by grind [RCLike.norm_I_of_ne_zero, norm_eq_zero])) _
+  gcongr
+  exact mul_le_of_le_one_right (abs_nonneg _) (by rw [RCLike.norm_I]; split_ifs <;> simp)
 
 /-- **Phillips' lemma.** If uniformly bounded finitely additive real or complex measures `μ n` on
 the subsets of `ℕ` converge to zero on every subset, then `∑ k, ‖μ n {k}‖ → 0`. -/
