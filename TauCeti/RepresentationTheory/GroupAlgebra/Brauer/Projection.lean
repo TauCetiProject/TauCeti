@@ -65,6 +65,13 @@ is nonzero; this is not formalized here.
   `Br_P(f x) = 0 ↔ Br_P(x) = 0`.
 * `TauCeti.brauerProjection_sSup_ne_zero_of_directedOn`: if `Br_Q(x) ≠ 0` for every `Q` in a
   nonempty directed family `c`, then `Br_{sSup c}(x) ≠ 0`.
+* `TauCeti.brauerProjection_mapDomainRingHom_subtype`: `Br_P` is a retraction of the inclusion
+  `R[C_G(P)] → R[G]`.
+* `TauCeti.brauerProjection_mapDomainRingHom_brauerProjection`: `Br_P ∘ Br_Q = Br_P` for `Q ≤ P`.
+* `TauCeti.brauerProjection_mem_center`: `Br_P` sends central elements to central elements.
+* `TauCeti.mapDomainRingHom_brauerProjection_map_domCongr`: `Br_{σ(P)}(σ x) = σ(Br_P(x))` for a
+  group isomorphism `σ`, read in the group algebras of the whole groups;
+  `TauCeti.mapDomainRingHom_brauerProjection_conj` is the case of conjugation.
 * `TauCeti.brauerProjection_conj_eq_zero_iff`: `Br_{gPg⁻¹}(g x g⁻¹) = 0 ↔ Br_P(x) = 0`.
 * `TauCeti.brauerProjection_map_domCongr_eq_zero_iff`: `Br_{σ(P)}(σ x) = 0 ↔ Br_P(x) = 0` for a
   group isomorphism `σ`.
@@ -132,6 +139,26 @@ theorem brauerProjection_eq_zero_iff {P : Subgroup G} {x : MonoidAlgebra R G} :
     ext c
     simpa using h c c.property
 
+/-- `Br_P(x)`, read in `R[G]`, vanishes exactly when `Br_P(x)` does. -/
+theorem mapDomainRingHom_brauerProjection_eq_zero_iff {P : Subgroup G} {x : MonoidAlgebra R G} :
+    mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype (brauerProjection P x) = 0 ↔
+      brauerProjection P x = 0 :=
+  map_eq_zero_iff _ (mapDomain_injective (Subgroup.subtype_injective _))
+
+/-- **The Brauer projection in a subgroup.** For `P ≤ N ≤ G` and `x ∈ R[N]`, the Brauer projection
+of `x` at `P` vanishes when that of `x`, read in `R[G]`, does, as `C_N(P) ≤ C_G(P)`. -/
+theorem brauerProjection_eq_zero_of_mapDomainRingHom_subtype {N : Subgroup G} {P : Subgroup N}
+    {x : MonoidAlgebra R N}
+    (h : brauerProjection (P.map N.subtype) (mapDomainRingHom R N.subtype x) = 0) :
+    brauerProjection P x = 0 := by
+  refine brauerProjection_eq_zero_iff.2 fun c hc => ?_
+  have hc' : (c : G) ∈ Subgroup.centralizer ((P.map N.subtype : Subgroup G) : Set G) := by
+    refine Subgroup.mem_centralizer_iff.2 ?_
+    rintro _ ⟨g, hg, rfl⟩
+    exact congrArg Subtype.val (Subgroup.mem_centralizer_iff.1 hc g hg)
+  rw [← brauerProjection_eq_zero_iff.1 h c hc', mapDomainRingHom_apply, coeff_mapDomain]
+  exact (Finsupp.mapDomain_apply_of_injective (Subgroup.subtype_injective N) _ c).symm
+
 /-- The Brauer projection commutes with a change of coefficients: `Br_P(f x) = f(Br_P(x))`. -/
 @[simp]
 theorem brauerProjection_mapRingHom {S : Type*} [CommSemiring S] (f : R →+* S) (P : Subgroup G)
@@ -146,13 +173,19 @@ theorem brauerProjection_mapRingHom_eq_zero_iff {S : Type*} [CommSemiring S] {f 
     brauerProjection P (mapRingHom G f x) = 0 ↔ brauerProjection P x = 0 := by
   simp only [brauerProjection_eq_zero_iff, coeff_mapRingHom, map_eq_zero_iff f hf]
 
-/-- `Br_1(x) = 0` exactly when `x = 0`, since the trivial subgroup is centralized by all of `G`. -/
+/-- `Br_1(x)`, read in `R[G]`, is `x`, since the trivial subgroup is centralized by all of `G`. -/
+theorem mapDomainRingHom_brauerProjection_bot (x : MonoidAlgebra R G) :
+    mapDomainRingHom R (Subgroup.centralizer ((⊥ : Subgroup G) : Set G)).subtype
+      (brauerProjection ⊥ x) = x := by
+  classical
+  ext g
+  rw [coeff_mapDomainRingHom_brauerProjection,
+    ite_eq_left (by simp [Subgroup.mem_centralizer_iff])]
+
+/-- `Br_1(x) = 0` exactly when `x = 0`. -/
 theorem brauerProjection_bot_eq_zero_iff {x : MonoidAlgebra R G} :
     brauerProjection (⊥ : Subgroup G) x = 0 ↔ x = 0 := by
-  rw [brauerProjection_eq_zero_iff]
-  refine ⟨fun h => ?_, fun h c _ => by simp [h]⟩
-  ext c
-  simpa using h c (by simp [Subgroup.mem_centralizer_iff])
+  rw [← mapDomainRingHom_brauerProjection_eq_zero_iff, mapDomainRingHom_brauerProjection_bot]
 
 /-- **The Brauer projection at a directed supremum.** If `Br_Q(x) ≠ 0` for every member `Q` of a
 nonempty directed family `c` of subgroups, for instance of a chain, then `Br_{sSup c}(x) ≠ 0`. -/
@@ -184,17 +217,39 @@ theorem brauerProjection_sSup_ne_zero_of_directedOn {c : Set (Subgroup G)} (hne 
   obtain ⟨T, hT, hgT⟩ := (Subgroup.mem_sSup_of_directedOn hne hc).1 hg
   exact Subgroup.mem_centralizer_iff.1 (hall T hT) g hgT
 
-/-- **The Brauer projection under a group isomorphism.** `Br_{σ(P)}(σ x) = 0` exactly when
-`Br_P(x) = 0`, because `σ` carries `C_G(P)` onto `C_{G'}(σ(P))`. -/
-theorem brauerProjection_map_domCongr_eq_zero_iff {G' : Type*} [Group G'] (σ : G ≃* G')
-    {P : Subgroup G} {x : MonoidAlgebra R G} :
-    brauerProjection (P.map σ.toMonoidHom) (domCongr R R σ x) = 0 ↔ brauerProjection P x = 0 := by
+/-- **The Brauer projection under a group isomorphism.** An isomorphism `σ` carries `Br_P(x)`, read
+in `R[G]`, to `Br_{σ(P)}(σ x)`, read in `R[G']`, because it carries `C_G(P)` onto
+`C_{G'}(σ(P))`. -/
+theorem mapDomainRingHom_brauerProjection_map_domCongr {G' : Type*} [Group G'] (σ : G ≃* G')
+    (P : Subgroup G) (x : MonoidAlgebra R G) :
+    mapDomainRingHom R (Subgroup.centralizer (P.map σ.toMonoidHom : Set G')).subtype
+        (brauerProjection (P.map σ.toMonoidHom) (domCongr R R σ x)) =
+      domCongr R R σ (mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype
+        (brauerProjection P x)) := by
+  classical
   have hC : Subgroup.centralizer (P.map σ.toMonoidHom : Set G') =
       (Subgroup.centralizer (P : Set G)).map σ.toMonoidHom := by
     simpa using (σ.map_centralizer P).symm
-  rw [brauerProjection_eq_zero_iff, brauerProjection_eq_zero_iff, hC]
-  simp only [Subgroup.mem_map_equiv, coeff_domCongr]
-  exact ⟨fun h c hc ↦ by simpa using h (σ c) (by simpa using hc), fun h c hc ↦ h _ hc⟩
+  ext c
+  simp only [coeff_domCongr, coeff_mapDomainRingHom_brauerProjection, hC, Subgroup.mem_map_equiv]
+
+/-- `Br_{σ(P)}(σ x) = 0` exactly when `Br_P(x) = 0`, for a group isomorphism `σ`. -/
+theorem brauerProjection_map_domCongr_eq_zero_iff {G' : Type*} [Group G'] (σ : G ≃* G')
+    {P : Subgroup G} {x : MonoidAlgebra R G} :
+    brauerProjection (P.map σ.toMonoidHom) (domCongr R R σ x) = 0 ↔ brauerProjection P x = 0 := by
+  rw [← mapDomainRingHom_brauerProjection_eq_zero_iff,
+    mapDomainRingHom_brauerProjection_map_domCongr, EmbeddingLike.map_eq_zero_iff,
+    mapDomainRingHom_brauerProjection_eq_zero_iff]
+
+/-- Conjugation by `g` carries the Brauer projection at `P`, read in `R[G]`, to the Brauer
+projection at `gPg⁻¹`. -/
+theorem mapDomainRingHom_brauerProjection_conj (g : G) (P : Subgroup G) (x : MonoidAlgebra R G) :
+    mapDomainRingHom R (Subgroup.centralizer ((MulAut.conj g • P : Subgroup G) : Set G)).subtype
+        (brauerProjection (MulAut.conj g • P) (conjRepresentation R G g x)) =
+      conjRepresentation R G g (mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype
+        (brauerProjection P x)) := by
+  rw [conjRepresentation_apply, conjRepresentation_apply, Subgroup.pointwise_smul_def]
+  exact mapDomainRingHom_brauerProjection_map_domCongr (MulAut.conj g) P x
 
 /-- **Conjugation and the Brauer projection.** `Br_{gPg⁻¹}(g x g⁻¹) = 0` exactly when
 `Br_P(x) = 0`. -/
@@ -332,5 +387,76 @@ theorem smul_eq_mapDomainRingHom_brauerProjection_smul [Finite G] {p : ℕ} [Fac
       simp [of_apply, single_mul_single]
     rw [(mem_conjInvariants_iff_coeff.1 hx) g hg a, hconj, mul_smul, mul_smul, hM _ (inv_mem hg),
       hM g hg]
+
+/-! ### The Brauer projection and the inclusion of the centralizer -/
+
+/-- The Brauer projection is a retraction of the inclusion `R[C_G(P)] → R[G]`. -/
+theorem brauerProjection_mapDomainRingHom_subtype (P : Subgroup G)
+    (x : MonoidAlgebra R (Subgroup.centralizer (P : Set G))) :
+    brauerProjection P (mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype x) = x := by
+  induction x using MonoidAlgebra.induction_on with
+  | of c => simp [of_apply]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | smul r x hx => rw [mapDomainRingHom_apply, mapDomain_smul, map_smul,
+      ← mapDomainRingHom_apply, hx]
+
+/-- For `Q ≤ P`, projecting to `C_G(Q)` first does not change the Brauer projection to
+`C_G(P) ≤ C_G(Q)`. -/
+theorem brauerProjection_mapDomainRingHom_brauerProjection {Q P : Subgroup G} (hQP : Q ≤ P)
+    (x : MonoidAlgebra R G) :
+    brauerProjection P (mapDomainRingHom R (Subgroup.centralizer (Q : Set G)).subtype
+      (brauerProjection Q x)) = brauerProjection P x := by
+  classical
+  ext c
+  rw [coeff_brauerProjection, coeff_mapDomainRingHom_brauerProjection,
+    ite_eq_left (Subgroup.centralizer_le (SetLike.coe_subset_coe.2 hQP) c.property),
+    coeff_brauerProjection]
+
+/-- Conjugation by `g ∈ P` does not change the Brauer projection at `P`, as `g` commutes with
+`C_G(P)`. -/
+theorem brauerProjection_conjRepresentation_of_mem {P : Subgroup G} {g : G} (hg : g ∈ P)
+    (x : MonoidAlgebra R G) :
+    brauerProjection P (conjRepresentation R G g x) = brauerProjection P x := by
+  ext c
+  rw [coeff_brauerProjection, coeff_brauerProjection, coeff_conjRepresentation, mul_assoc,
+    ← Subgroup.mem_centralizer_iff.1 c.property g hg, inv_mul_cancel_left]
+
+/-- Elements of `R[C_G(P)]`, read in `R[G]`, are fixed by conjugation by `P`. -/
+theorem mapDomainRingHom_centralizer_subtype_mem_conjInvariants {P : Subgroup G}
+    (x : MonoidAlgebra R (Subgroup.centralizer (P : Set G))) :
+    mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype x ∈ conjInvariants R P := by
+  refine mem_conjInvariants_iff_commute.2 fun h hh => ?_
+  induction x using MonoidAlgebra.induction_on with
+  | of c => simp [of_apply, Subgroup.mem_centralizer_iff.1 c.property h hh]
+  | add x y hx hy => rw [map_add, mul_add, add_mul, hx, hy]
+  | smul r x hx => rw [mapDomainRingHom_apply, mapDomain_smul, ← mapDomainRingHom_apply,
+      mul_smul_comm, smul_mul_assoc, hx]
+
+/-- For `H ≤ N_G(P)` and `x ∈ R[G]^H`, the Brauer projection `Br_P(x)`, read in `R[G]`, is again
+fixed by conjugation by `H`. -/
+theorem mapDomainRingHom_brauerProjection_mem_conjInvariants {P H : Subgroup G}
+    (hH : H ≤ Subgroup.normalizer (P : Set G)) {x : MonoidAlgebra R G}
+    (hx : x ∈ conjInvariants R H) :
+    mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype (brauerProjection P x) ∈
+      conjInvariants R H := by
+  classical
+  refine mem_conjInvariants_iff_coeff.2 fun h hh g => ?_
+  have hC : h * g * h⁻¹ ∈ Subgroup.centralizer (P : Set G) ↔
+      g ∈ Subgroup.centralizer (P : Set G) := by
+    have hN := (Subgroup.normal_subgroupOf_iff (Subgroup.centralizer_le_normalizer (P : Set G))).1
+      inferInstance
+    refine ⟨fun hg => ?_, fun hg => hN g h hg (hH hh)⟩
+    simpa [mul_assoc] using hN _ h⁻¹ hg (inv_mem (hH hh))
+  simp only [coeff_mapDomainRingHom_brauerProjection, hC, mem_conjInvariants_iff_coeff.1 hx h hh]
+
+/-- The Brauer projection at `P` of an element fixed by conjugation by `C_G(P)`, for instance of a
+central element, is central in `R[C_G(P)]`. -/
+theorem brauerProjection_mem_center {P : Subgroup G} {x : MonoidAlgebra R G}
+    (hx : x ∈ conjInvariants R (Subgroup.centralizer (P : Set G))) :
+    brauerProjection P x ∈ Subalgebra.center R (MonoidAlgebra R (Subgroup.centralizer
+      (P : Set G))) := by
+  rw [← conjInvariants_top, mem_conjInvariants_iff_coeff]
+  intro h _ c
+  simpa using mem_conjInvariants_iff_coeff.1 hx h h.property c
 
 end TauCeti
