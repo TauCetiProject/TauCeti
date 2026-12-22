@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Monoidal.AssociatorTwist
 public import TauCeti.CategoryTheory.Monoidal.Linear
+public import TauCeti.RingTheory.Idempotents.SquareRootOne
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 
@@ -18,9 +19,12 @@ Let `C` be an `R`-linear monoidal category, where `2` is invertible in `R`, and 
 monoidal natural endomorphism of the identity functor with `z ≫ z = 𝟙`. Then
 `p X = ⅟2 • (𝟙 - z X)` is an idempotent on each object `X`, the projection onto the part on which
 `z` acts by `-1`, and `𝟙 - 2 • (p X ⊗ p Y ⊗ p Z)` is a twist of the associator of `C`,
-`CategoryTheory.AssociatorTwist.ofInvolution`. It multiplies the associator by `(-1) ^ (a * b * c)`
+`TauCeti.AssociatorTwist.ofInvolution`. It multiplies the associator by `(-1) ^ (a * b * c)`
 on the parts of parities `a`, `b`, `c`; the pentagon identity holds because
 `(a, b, c) ↦ a * b * c` is a 3-cocycle of `ℤ/2`.
+
+A linear monoidal functor that carries `z` to an involution `z'` is monoidal between the two twists
+(`TauCeti.AssociatorTwist.monoidalMapTwistedOfInvolution`).
 
 The parts themselves need not exist in `C`: the definition uses only the idempotents.
 
@@ -29,13 +33,13 @@ The parts themselves need not exist in `C`: the definition uses only the idempot
 * P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*, §2.3, for `Vec_G^ω`.
 -/
 
-public section
+public noncomputable section
 
 open CategoryTheory MonoidalCategory
 
-universe v u w
+universe v v' u u' w
 
-namespace CategoryTheory
+namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] {R : Type w} [CommRing R] [Linear R C]
 
@@ -43,45 +47,73 @@ section OddPart
 
 variable (R) [Invertible (2 : R)] (z : 𝟭 C ⟶ 𝟭 C)
 
-/-- The endomorphism `⅟2 • (𝟙 - z)` of the identity functor. When `z ≫ z = 𝟙` it is idempotent, and
-it projects each object onto the part on which `z` acts by `-1`. -/
+/-- The endomorphism `⅟2 • (𝟙 X - z.app X)` of `X`, the component at `X` of `⅟2 • (𝟙 - z)`; it is
+natural in `X` (`oddPart_naturality`). When `z ≫ z = 𝟙` it is idempotent and projects `X` onto the
+part on which `z` acts by `-1`. It is `TauCeti.halfOneAdd` in the endomorphism algebra of `X`. -/
 def oddPart (X : C) : X ⟶ X :=
-  letI zX : X ⟶ X := z.app X
-  (⅟2 : R) • (𝟙 X + (-1 : R) • zX)
+  (halfOneAdd R (-End.of (z.app X)) : End X).asHom
 
 theorem oddPart_def (X : C) :
     letI zX : X ⟶ X := z.app X
-    oddPart R z X = (⅟2 : R) • (𝟙 X + (-1 : R) • zX) := (rfl)
+    oddPart R z X = (⅟2 : R) • (𝟙 X - zX) := by
+  rw [oddPart, halfOneAdd_def, End.smul_asHom, End.add_asHom, End.neg_asHom, End.one_asHom,
+    ← sub_eq_add_neg]
+
+/-- `oddPart_def` with a scalar in place of the subtraction, for computations with scalars. -/
+private theorem oddPart_eq (X : C) :
+    letI zX : X ⟶ X := z.app X
+    oddPart R z X = (⅟2 : R) • (𝟙 X + (-1 : R) • zX) := by
+  rw [oddPart_def, neg_one_smul, ← sub_eq_add_neg]
 
 variable {z}
 
 @[reassoc]
 theorem oddPart_naturality {X Y : C} (f : X ⟶ Y) : f ≫ oddPart R z Y = oddPart R z X ≫ f := by
   have h : f ≫ (z.app Y : Y ⟶ Y) = (z.app X : X ⟶ X) ≫ f := z.naturality f
-  simp only [oddPart_def, Linear.comp_smul, Linear.smul_comp, Preadditive.comp_add,
+  simp only [oddPart_eq, Linear.comp_smul, Linear.smul_comp, Preadditive.comp_add,
     Preadditive.add_comp, Category.comp_id, Category.id_comp, h]
 
 theorem oddPart_comp_oddPart (hz : z ≫ z = 𝟙 _) (X : C) :
     oddPart R z X ≫ oddPart R z X = oddPart R z X := by
-  have h : z.app X ≫ z.app X = 𝟙 X := congrArg (fun t : 𝟭 C ⟶ 𝟭 C => t.app X) hz
-  have h2 : (⅟2 : R) * 2 = 1 := invOf_mul_self 2
-  simp only [oddPart_def, Linear.comp_smul, Linear.smul_comp, Preadditive.comp_add,
-    Preadditive.add_comp, Category.comp_id, Category.id_comp, h, smul_add, smul_smul]
-  match_scalars
-  · linear_combination (⅟2 : R) * h2
-  · linear_combination (-⅟2 : R) * h2
+  have h : (End.of (z.app X) : End X) * (End.of (z.app X) : End X) = 1 :=
+    End.ext (congrArg (fun t : 𝟭 C ⟶ 𝟭 C => t.app X) hz)
+  exact congrArg End.asHom (isIdempotentElem_halfOneAdd_neg R h)
+
+private theorem smul_comp_self {X : C} {t : X ⟶ X} (h : t ≫ t = 𝟙 X) :
+    ((⅟2 : R) • (𝟙 X + (-1 : R) • t)) ≫ t = -((⅟2 : R) • (𝟙 X + (-1 : R) • t)) := by
+  simp only [Linear.smul_comp, Preadditive.add_comp, Category.id_comp, h]
+  module
+
+/-- `z` acts by `-1` on the odd part. -/
+@[reassoc]
+theorem oddPart_comp_app (hz : z ≫ z = 𝟙 _) (X : C) :
+    oddPart R z X ≫ (z.app X : X ⟶ X) = -oddPart R z X := by
+  rw [oddPart_eq]
+  exact smul_comp_self R (congrArg (fun t : 𝟭 C ⟶ 𝟭 C => t.app X) hz)
+
+/-- `z` acts by `-1` on the odd part. -/
+@[reassoc]
+theorem app_comp_oddPart (hz : z ≫ z = 𝟙 _) (X : C) :
+    (z.app X : X ⟶ X) ≫ oddPart R z X = -oddPart R z X :=
+  (oddPart_naturality R (z.app X : X ⟶ X)).trans (oddPart_comp_app R hz X)
 
 /-- On an object on which `z` acts by `-1`, the odd part is everything. -/
-theorem oddPart_of_app_eq_neg {X : C} (h : z.app X = -𝟙 X) : oddPart R z X = 𝟙 X := by
+theorem oddPart_eq_id_of_app_eq_neg_id {X : C} (h : z.app X = -𝟙 X) : oddPart R z X = 𝟙 X := by
   have h2 : (⅟2 : R) * 2 = 1 := invOf_mul_self 2
-  rw [oddPart_def, h]
+  rw [oddPart_eq, h]
   match_scalars
   linear_combination h2
 
 /-- On an object on which `z` acts by `1`, the odd part is zero. -/
-theorem oddPart_of_app_eq_id {X : C} (h : z.app X = 𝟙 X) : oddPart R z X = 0 := by
-  rw [oddPart_def, h]
+theorem oddPart_eq_zero_of_app_eq_id {X : C} (h : z.app X = 𝟙 X) : oddPart R z X = 0 := by
+  rw [oddPart_eq, h]
   module
+
+/-- A linear functor that carries `z` to `z'` carries the odd part for `z` to that for `z'`. -/
+theorem map_oddPart {D : Type u'} [Category.{v'} D] [Preadditive D] [Linear R D] {z' : 𝟭 D ⟶ 𝟭 D}
+    (F : C ⥤ D) [F.Additive] [F.Linear R] {X : C} (h : F.map (z.app X) = z'.app (F.obj X)) :
+    F.map (oddPart R z X) = oddPart R z' (F.obj X) := by
+  rw [oddPart_eq, oddPart_eq, F.map_smul, F.map_add, F.map_smul, ← h, F.map_id]
 
 end OddPart
 
@@ -96,7 +128,7 @@ theorem oddPart_tensor (X Y : C) :
   have h : z.app (X ⊗ Y) = z.app X ⊗ₘ z.app Y := by
     simpa using NatTrans.IsMonoidal.tensor (τ := z) X Y
   have h2 : (⅟2 : R) * 2 = 1 := invOf_mul_self 2
-  simp only [oddPart_def, h, smul_tensorHom, tensorHom_smul, MonoidalPreadditive.add_tensor,
+  simp only [oddPart_eq, h, smul_tensorHom, tensorHom_smul, MonoidalPreadditive.add_tensor,
     MonoidalPreadditive.tensor_add, smul_add, smul_smul, id_tensorHom_id]
   match_scalars
   · linear_combination (⅟2 : R) * h2
@@ -107,7 +139,7 @@ theorem oddPart_tensor (X Y : C) :
 omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 /-- The unit object is even. -/
 theorem oddPart_tensorUnit : oddPart R z (𝟙_ C) = 0 :=
-  oddPart_of_app_eq_id R <| by simpa using NatTrans.IsMonoidal.unit (τ := z)
+  oddPart_eq_zero_of_app_eq_id R <| by simpa using NatTrans.IsMonoidal.unit (τ := z)
 
 namespace AssociatorTwist
 
@@ -124,16 +156,15 @@ omit [Preadditive C] [MonoidalPreadditive C] in
 private theorem move₁ {W X Y : C} (Z : C) (f : W ⟶ W) (g : X ⟶ X) (h : Y ⟶ Y) :
     (f ⊗ₘ g ⊗ₘ h) ▷ Z ≫ (α_ W (X ⊗ Y) Z).hom ≫ W ◁ (α_ X Y Z).hom =
       ((α_ W (X ⊗ Y) Z).hom ≫ W ◁ (α_ X Y Z).hom) ≫ (f ⊗ₘ g ⊗ₘ h ⊗ₘ 𝟙 Z) := by
-  rw [← tensorHom_id, associator_naturality_assoc, Category.assoc, ← id_tensorHom,
-    tensorHom_comp_tensorHom, tensorHom_comp_tensorHom, associator_naturality, Category.comp_id,
-    Category.id_comp]
+  simp only [← tensorHom_id, ← id_tensorHom, tensorHom_comp_tensorHom, associator_naturality,
+    associator_naturality_assoc, Category.assoc, Category.comp_id, Category.id_comp]
 
 omit [Preadditive C] [MonoidalPreadditive C] in
 private theorem move₂ {W X Y Z : C} (f : W ⟶ W) (g : X ⟶ X) (h : Y ⟶ Y) (k : Z ⟶ Z) :
     (f ⊗ₘ (g ⊗ₘ h) ⊗ₘ k) ≫ W ◁ (α_ X Y Z).hom =
       W ◁ (α_ X Y Z).hom ≫ (f ⊗ₘ g ⊗ₘ h ⊗ₘ k) := by
-  rw [← id_tensorHom, tensorHom_comp_tensorHom, tensorHom_comp_tensorHom, associator_naturality,
-    Category.comp_id, Category.id_comp]
+  simp only [← id_tensorHom, tensorHom_comp_tensorHom, associator_naturality, Category.comp_id,
+    Category.id_comp]
 
 /-- The left side of the pentagon for the twisted associator, with the signs moved to the right. -/
 private theorem pentagon_left (W X Y Z : C) :
@@ -153,9 +184,9 @@ private theorem pentagon_left (W X Y Z : C) :
       (α_ W (X ⊗ Y) Z).hom ≫ W ◁ (α_ X Y Z).hom =
       ((α_ W (X ⊗ Y) Z).hom ≫ W ◁ (α_ X Y Z).hom) ≫ (𝟙 _ + (-2 : R) •
         (oddPart R z W ⊗ₘ oddPart R z X ⊗ₘ oddPart R z Y ⊗ₘ 𝟙 Z)) := by
-    rw [MonoidalPreadditive.add_whiskerRight, MonoidalLinear.smul_whiskerRight, id_whiskerRight,
-      Preadditive.add_comp, Preadditive.comp_add, Linear.smul_comp, Linear.comp_smul, move₁,
-      Category.id_comp, Category.comp_id]
+    simp only [MonoidalPreadditive.add_whiskerRight, MonoidalLinear.smul_whiskerRight,
+      id_whiskerRight, Preadditive.add_comp, Preadditive.comp_add, Linear.smul_comp,
+      Linear.comp_smul, move₁, Category.id_comp, Category.comp_id]
   have h₂ : (𝟙 _ + (-2 : R) •
       (oddPart R z W ⊗ₘ oddPart R z (X ⊗ Y) ⊗ₘ oddPart R z Z)) ≫ W ◁ (α_ X Y Z).hom =
       W ◁ (α_ X Y Z).hom ≫ (𝟙 _ + (-2 : R) •
@@ -233,22 +264,68 @@ def ofInvolution (hz : z ≫ z = 𝟙 _) : AssociatorTwist C where
   app_unit X Y := by
     have h : oddPart R z X ⊗ₘ oddPart R z (𝟙_ C) ⊗ₘ oddPart R z Y = 0 := by
       rw [oddPart_tensorUnit, MonoidalPreadditive.zero_tensor, MonoidalPreadditive.tensor_zero]
-    change 𝟙 _ + (-2 : R) • (oddPart R z X ⊗ₘ oddPart R z (𝟙_ C) ⊗ₘ oddPart R z Y) = 𝟙 _
-    rw [h, smul_zero, add_zero]
+    simp only [h, smul_zero, add_zero]
 
 @[simp]
 theorem ofInvolution_app_hom (hz : z ≫ z = 𝟙 _) (X Y Z : C) :
     ((ofInvolution R z hz).app X Y Z).hom =
       𝟙 _ + (-2 : R) • (oddPart R z X ⊗ₘ oddPart R z Y ⊗ₘ oddPart R z Z) := (rfl)
 
+@[simp]
+theorem ofInvolution_app_inv (hz : z ≫ z = 𝟙 _) (X Y Z : C) :
+    ((ofInvolution R z hz).app X Y Z).inv =
+      𝟙 _ + (-2 : R) • (oddPart R z X ⊗ₘ oddPart R z Y ⊗ₘ oddPart R z Z) := (rfl)
+
 /-- On three odd objects the twist is `-1`. -/
-theorem ofInvolution_app_hom_of_odd (hz : z ≫ z = 𝟙 _) {X Y Z : C} (hX : z.app X = -𝟙 X)
+theorem ofInvolution_app_hom_eq_neg_id_of_odd (hz : z ≫ z = 𝟙 _) {X Y Z : C} (hX : z.app X = -𝟙 X)
     (hY : z.app Y = -𝟙 Y) (hZ : z.app Z = -𝟙 Z) :
     ((ofInvolution R z hz).app X Y Z).hom = -𝟙 _ := by
-  rw [ofInvolution_app_hom, oddPart_of_app_eq_neg R hX, oddPart_of_app_eq_neg R hY,
-    oddPart_of_app_eq_neg R hZ, id_tensorHom_id, id_tensorHom_id]
+  rw [ofInvolution_app_hom, oddPart_eq_id_of_app_eq_neg_id R hX,
+    oddPart_eq_id_of_app_eq_neg_id R hY, oddPart_eq_id_of_app_eq_neg_id R hZ, id_tensorHom_id,
+    id_tensorHom_id]
   module
+
+section Map
+
+variable {D : Type u'} [Category.{v'} D] [Preadditive D] [Linear R D] [MonoidalCategory D]
+  [MonoidalPreadditive D] [MonoidalLinear R D] {z' : 𝟭 D ⟶ 𝟭 D} [NatTrans.IsMonoidal z']
+
+omit [Preadditive C] [MonoidalPreadditive C] [Preadditive D] [MonoidalPreadditive D] in
+open Functor.LaxMonoidal in
+private theorem map_μ_μ (F : C ⥤ D) [F.Monoidal] {X Y Z : C} (f : X ⟶ X) (g : Y ⟶ Y)
+    (h : Z ⟶ Z) :
+    (F.map f ⊗ₘ F.map g ⊗ₘ F.map h) ≫ F.obj X ◁ μ F Y Z ≫ μ F X (Y ⊗ Z) =
+      F.obj X ◁ μ F Y Z ≫ μ F X (Y ⊗ Z) ≫ F.map (f ⊗ₘ g ⊗ₘ h) := by
+  rw [← μ_natural, ← id_tensorHom, tensorHom_comp_tensorHom_assoc, tensorHom_comp_tensorHom_assoc,
+    μ_natural, Category.comp_id, Category.id_comp]
+
+/-- A linear monoidal functor that carries `z` to `z'` carries the twist by `z` to the twist by
+`z'`. -/
+theorem ofInvolution_app_hom_comp_μ (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 𝟙 _) (F : C ⥤ D)
+    [F.Monoidal] [F.Additive] [F.Linear R] (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X))
+    (X Y Z : C) :
+    ((ofInvolution R z' hz').app (F.obj X) (F.obj Y) (F.obj Z)).hom ≫
+        F.obj X ◁ Functor.LaxMonoidal.μ F Y Z ≫ Functor.LaxMonoidal.μ F X (Y ⊗ Z) =
+      F.obj X ◁ Functor.LaxMonoidal.μ F Y Z ≫ Functor.LaxMonoidal.μ F X (Y ⊗ Z) ≫
+        F.map ((ofInvolution R z hz).app X Y Z).hom := by
+  have e : F.map ((ofInvolution R z hz).app X Y Z).hom =
+      𝟙 _ + (-2 : R) • F.map (oddPart R z X ⊗ₘ oddPart R z Y ⊗ₘ oddPart R z Z) := by
+    rw [ofInvolution_app_hom, F.map_add, F.map_smul, F.map_id]
+  rw [e, ofInvolution_app_hom, ← map_oddPart R F (h X), ← map_oddPart R F (h Y),
+    ← map_oddPart R F (h Z)]
+  simp only [Preadditive.add_comp, Preadditive.comp_add, Linear.smul_comp, Linear.comp_smul,
+    Category.id_comp, Category.comp_id, map_μ_μ]
+
+/-- **A linear monoidal functor that carries `z` to `z'` is monoidal between the twists** by these
+involutions, with the same structure morphisms. -/
+@[implicit_reducible]
+def monoidalMapTwistedOfInvolution (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 𝟙 _) (F : C ⥤ D)
+    [F.Monoidal] [F.Additive] [F.Linear R] (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X)) :
+    (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F).Monoidal :=
+  monoidalMapTwisted F (ofInvolution_app_hom_comp_μ R hz hz' F h)
+
+end Map
 
 end AssociatorTwist
 
-end CategoryTheory
+end TauCeti

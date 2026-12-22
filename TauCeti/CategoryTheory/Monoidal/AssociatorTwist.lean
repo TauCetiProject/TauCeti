@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 /-!
 # Twisting the associator of a monoidal category
 
-Let `C` be a monoidal category. A `CategoryTheory.AssociatorTwist C` is a natural automorphism
+Let `C` be a monoidal category. A `TauCeti.AssociatorTwist C` is a natural automorphism
 `w X Y Z` of `X ⊗ (Y ⊗ Z)` for which the composites `(α_ X Y Z).hom ≫ w X Y Z` satisfy the pentagon
 and triangle identities. These identities say that `w` is a normalized 3-cocycle on `C`, with values
 in automorphisms. The **twisted monoidal category** `w.Twisted` is a type synonym of `C` with the
@@ -38,7 +38,7 @@ open CategoryTheory MonoidalCategory
 
 universe v v' u u'
 
-namespace CategoryTheory
+namespace TauCeti
 
 variable (C : Type u) [Category.{v} C] [MonoidalCategory C]
 
@@ -63,6 +63,19 @@ structure AssociatorTwist where
 namespace AssociatorTwist
 
 variable {C}
+
+/-- Two twists of the associator are equal if their automorphisms have the same underlying
+morphisms. -/
+@[ext]
+theorem ext {w w' : AssociatorTwist C} (h : ∀ X Y Z, (w.app X Y Z).hom = (w'.app X Y Z).hom) :
+    w = w' := by
+  have happ : w.app = w'.app := by
+    funext X Y Z
+    exact Iso.ext (h X Y Z)
+  obtain ⟨a, _, _, _⟩ := w
+  obtain ⟨b, _, _, _⟩ := w'
+  obtain rfl : a = b := happ
+  rfl
 
 /-- The monoidal category with the associator of `C` multiplied by `w`: a type synonym of `C`. -/
 @[expose, nolint unusedArguments]
@@ -105,10 +118,12 @@ instance instMonoidalCategory : MonoidalCategory w.Twisted where
   pentagon W X Y Z := w.pentagon W X Y Z
   triangle X Y := by exact w.triangle' X Y
 
+@[simp]
 theorem associator_hom (X Y Z : w.Twisted) :
     (α_ X Y Z).hom = (MonoidalCategoryStruct.associator (C := C) X Y Z).hom ≫ (w.app X Y Z).hom :=
   (rfl)
 
+@[simp]
 theorem associator_inv (X Y Z : w.Twisted) :
     (α_ X Y Z).inv = (w.app X Y Z).inv ≫ (MonoidalCategoryStruct.associator (C := C) X Y Z).inv :=
   (rfl)
@@ -156,15 +171,16 @@ private theorem map_associativity (F : C ⥤ D) [F.Monoidal]
         F.obj X ◁ μ F Y Z ≫ μ F X (Y ⊗ Z) := by
   rw [Functor.map_comp, associativity_assoc, Category.assoc, h]
 
+variable (F : C ⥤ D) [F.Monoidal]
+  (h : ∀ X Y Z : C, (w'.app (F.obj X) (F.obj Y) (F.obj Z)).hom ≫
+      F.obj X ◁ Functor.LaxMonoidal.μ F Y Z ≫ Functor.LaxMonoidal.μ F X (Y ⊗ Z) =
+    F.obj X ◁ Functor.LaxMonoidal.μ F Y Z ≫ Functor.LaxMonoidal.μ F X (Y ⊗ Z) ≫
+      F.map (w.app X Y Z).hom)
+
 /-- **A monoidal functor that is compatible with the twists is monoidal between the twisted
 categories**, with the same structure morphisms. -/
 @[implicit_reducible]
-def monoidalMapTwisted (F : C ⥤ D) [F.Monoidal]
-    (h : ∀ X Y Z : C, (w'.app (F.obj X) (F.obj Y) (F.obj Z)).hom ≫
-        F.obj X ◁ Functor.LaxMonoidal.μ F Y Z ≫ Functor.LaxMonoidal.μ F X (Y ⊗ Z) =
-      F.obj X ◁ Functor.LaxMonoidal.μ F Y Z ≫ Functor.LaxMonoidal.μ F X (Y ⊗ Z) ≫
-        F.map (w.app X Y Z).hom) :
-    (mapTwisted w w' F).Monoidal :=
+def monoidalMapTwisted : (mapTwisted w w' F).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
     { εIso := w'.toTwisted.mapIso (Functor.Monoidal.εIso F)
       μIso := fun X Y => w'.toTwisted.mapIso (Functor.Monoidal.μIso F (X : C) (Y : C))
@@ -175,6 +191,22 @@ def monoidalMapTwisted (F : C ⥤ D) [F.Monoidal]
       associativity := fun X Y Z => by exact map_associativity F h X Y Z
       left_unitality := fun X => by exact Functor.LaxMonoidal.left_unitality F (C := C) X
       right_unitality := fun X => by exact Functor.LaxMonoidal.right_unitality F (C := C) X }
+
+theorem monoidalMapTwisted_ε :
+    letI := monoidalMapTwisted F h
+    Functor.LaxMonoidal.ε (mapTwisted w w' F) = Functor.LaxMonoidal.ε F := (rfl)
+
+theorem monoidalMapTwisted_μ (X Y : C) :
+    letI := monoidalMapTwisted F h
+    Functor.LaxMonoidal.μ (mapTwisted w w' F) X Y = Functor.LaxMonoidal.μ F X Y := (rfl)
+
+theorem monoidalMapTwisted_η :
+    letI := monoidalMapTwisted F h
+    Functor.OplaxMonoidal.η (mapTwisted w w' F) = Functor.OplaxMonoidal.η F := (rfl)
+
+theorem monoidalMapTwisted_δ (X Y : C) :
+    letI := monoidalMapTwisted F h
+    Functor.OplaxMonoidal.δ (mapTwisted w w' F) X Y = Functor.OplaxMonoidal.δ F X Y := (rfl)
 
 end Map
 
@@ -206,4 +238,4 @@ end Linear
 
 end AssociatorTwist
 
-end CategoryTheory
+end TauCeti
