@@ -54,17 +54,23 @@ variable (R n) in
 `s` and `t` is `1` when `s = t ∘ σ⁻¹`, and `0` otherwise. In the basis of `(R²)^⊗n` indexed by spin
 configurations it moves the tensor factor `i` to the position `σ i`. -/
 def spinPerm : Perm (Fin n) →* Matrix (Fin n → Bool) (Fin n → Bool) R where
-  toFun σ := Matrix.of fun s t ↦ if s = t ∘ σ.symm then 1 else 0
-  map_one' := by
-    ext s t
-    simp [Matrix.one_apply, Perm.one_def]
+  toFun σ := permMatrixHom (piCongrLeft' (fun _ ↦ Bool) σ)
+  map_one' := (congrArg permMatrixHom (Equiv.ext fun _ ↦ rfl)).trans (map_one permMatrixHom)
   map_mul' σ τ := by
-    ext s t
-    simp [Matrix.mul_apply, Function.comp_assoc, Perm.mul_def]
-    rfl
+    rw [← map_mul]
+    exact congrArg permMatrixHom (Equiv.ext fun _ ↦ rfl)
+
+/-- `spinPerm` is the permutation matrix of the action on spin configurations. -/
+theorem spinPerm_eq_permMatrixHom (σ : Perm (Fin n)) :
+    spinPerm R n σ = permMatrixHom (piCongrLeft' (fun _ ↦ Bool) σ) := (rfl)
 
 theorem spinPerm_apply (σ : Perm (Fin n)) (s t : Fin n → Bool) :
-    spinPerm R n σ s t = if s = t ∘ σ.symm then 1 else 0 := (rfl)
+    spinPerm R n σ s t = if s = t ∘ σ.symm then 1 else 0 := by
+  have h : t = (piCongrLeft' (fun _ ↦ Bool) σ).symm s ↔ s = t ∘ σ.symm :=
+    (Equiv.eq_symm_apply _).trans eq_comm
+  rw [spinPerm_eq_permMatrixHom, permMatrixHom_apply, Perm.permMatrix,
+    PEquiv.toMatrix_toPEquiv_apply, Pi.single_apply]
+  exact ite_congr (propext h) (fun _ ↦ rfl) fun _ ↦ rfl
 
 /-- **At `q = 1` a generator of the spin model is a transposition minus the identity**: the matrix
 `cup ⊗ cap` on two strands is the flip of the two tensor factors minus the identity. -/
@@ -170,12 +176,8 @@ theorem toLin_spinPerm (σ : Perm (Fin n)) :
     Matrix.toLin (Basis.piTensorProduct fun _ : Fin n ↦ Pi.basisFun R Bool)
         (Basis.piTensorProduct fun _ : Fin n ↦ Pi.basisFun R Bool) (spinPerm R n σ) =
       PiTensorProduct.reindexRepresentation R (Bool → R) (Fin n) σ := by
-  refine Module.Basis.ext (Basis.piTensorProduct fun _ : Fin n ↦ Pi.basisFun R Bool) fun t ↦ ?_
-  rw [Matrix.toLin_self, Finset.sum_eq_single (t ∘ σ.symm)]
-  · simp [spinPerm_apply, Basis.piTensorProduct_apply]
-  · intro s _ hs
-    rw [spinPerm_apply, ite_eq_right hs, zero_smul]
-  · simp
+  rw [spinPerm_eq_permMatrixHom,
+    ← PiTensorProduct.toMatrix_reindexRepresentation (Pi.basisFun R Bool), Matrix.toLin_toMatrix]
 
 /-- **The Jones–Wenzl projection is the symmetrizer of the tensor power.** In the basis of
 `(R²)^⊗n` of tensor products of standard basis vectors, the Jones–Wenzl projection at loop value
