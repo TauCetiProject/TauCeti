@@ -26,7 +26,7 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
 * `TauCeti.qCommString`: the string.
 * `TauCeti.mul_qCommString_sub`: `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁`.
 * `TauCeti.quantumDividedPower_mul_eq_sum_qCommString`: `z^(c) w` as a sum of the products
-  `sₜ z^(c-t)`.
+  `sₜ z^(c-t)`, for `[c]_q! ≠ 0`.
 * `TauCeti.commutator_twistedComm_left`, `TauCeti.commutator_twistedComm_right`: twisted
   Leibniz rules for commutators with a twisted commutator.
 * `TauCeti.unop_qCommString_op_eq_smul`: read backwards, a string in the parameter `q` is a
@@ -162,8 +162,8 @@ private theorem mul_qCommString_mul_quantumDividedPower {q : K} (a : ℤ) (z w :
       show ((c + 1 - t : ℕ) : ℤ) = ((c - t : ℕ) : ℤ) + 1 by omega]
   · push_cast; ring_nf
 
-/-- Left multiplication by a divided power, in the terms of a `q`-commutator string:
-`z^(c) w = ∑_t q^((c-t)(a+t)) s_t z^(c-t)`. -/
+/-- Left multiplication by a divided power, in the terms of a `q`-commutator string: when
+`[c]_q! ≠ 0`, `z^(c) w = ∑_t q^((c-t)(a+t)) s_t z^(c-t)`. -/
 theorem quantumDividedPower_mul_eq_sum_qCommString {q : K} (a : ℤ) (z w : A) {c : ℕ}
     (hc : quantumFactorial q c ≠ 0) :
     quantumDividedPower q z c * w = ∑ t ∈ range (c + 1),

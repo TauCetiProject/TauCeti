@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
+import TauCeti.Algebra.Algebra.ScalarCommute
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
@@ -29,7 +30,7 @@ the braid images.
 * `adStringE_serreLength_eq_zero`: `x_(1 - aᵢⱼ) = 0` for `i ≠ j` with `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, the
   quantum Serre relation.
 * `qCommString_succ_mul_f_sub`: for the string `sᵣ` under `Eᵢ` of any `w` which commutes with `Fᵢ`
-  and has weight `a` for `Kᵢ`, `sᵣ₊₁ Fᵢ - Fᵢ sᵣ₊₁ = -[-a - r]ᵢ sᵣ Kᵢ⁻¹`.
+  and has weight `a` for `Kᵢ`, `sᵣ₊₁ Fᵢ - Fᵢ sᵣ₊₁ = -[-a - r]ᵢ sᵣ Kᵢ⁻¹` when `[r + 1]ᵢ! ≠ 0`.
 * `adStringE_succ_mul_f_sub`: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹`, and its Chevalley
   image `adStringF_succ_mul_e_sub`.
 * `adStringE_one_eq_reverse`, `adStringF_one_eq_reverse`: the strings of length one of `j` over
@@ -76,13 +77,7 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 local notation "qi" => q ^ D.symmetrizer i
 local notation "S" => qCommString qi a (e D q i) w
 
-/-- Weights add in products: if `k x = c x k` and `k y = d y k`, then `k (x y) = c d (x y) k`. -/
-private theorem mul_mul_of_mul_eq_smul_mul {A : Type*} [Ring A] [Algebra K A] {k x y : A} {c d : K}
-    (hx : k * x = c • (x * k)) (hy : k * y = d • (y * k)) :
-    k * (x * y) = (c * d) • (x * y * k) := by
-  rw [← mul_assoc, hx, smul_mul_assoc, mul_assoc x k y, hy, mul_smul_comm, smul_smul, mul_assoc]
-
-/-- `s_r` has weight `a + 2r` for `Kᵢ`. -/
+/-- For `q ≠ 0`, if `w` has weight `a` for `Kᵢ`, then `s_r` has weight `a + 2r` for `Kᵢ`. -/
 theorem simpleK_mul_qCommString (hq : q ≠ 0)
     (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ) :
     simpleK D q i * S r = qi ^ (a + 2 * r) • (S r * simpleK D q i) := by
@@ -102,7 +97,7 @@ theorem simpleK_mul_qCommString (hq : q ≠ 0)
   push_cast [Nat.cast_sub ht]
   ring
 
-/-- `s_r` has weight `-(a + 2r)` for `Kᵢ⁻¹`. -/
+/-- For `q ≠ 0`, if `w` has weight `a` for `Kᵢ`, then `s_r` has weight `-(a + 2r)` for `Kᵢ⁻¹`. -/
 theorem simpleKInv_mul_qCommString (hq : q ≠ 0)
     (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ) :
     simpleKInv D q i * S r = qi ^ (-(a + 2 * r)) • (S r * simpleKInv D q i) := by
@@ -157,7 +152,8 @@ private theorem qCommString_succ_mul_f_sub_step
     hcomm, hB, hsub, smul_smul]
   module
 
-/-- The commutator of a string term with `Fᵢ`: `[s_(r+1), Fᵢ] = -[-a-r] s_r Kᵢ⁻¹`. -/
+/-- The commutator of a string term with `Fᵢ`: if `w` commutes with `Fᵢ` and has weight `a` for
+`Kᵢ`, and `[r+1]ᵢ! ≠ 0`, then `[s_(r+1), Fᵢ] = -[-a-r]ᵢ s_r Kᵢ⁻¹`. -/
 theorem qCommString_succ_mul_f_sub (hF : w * f D q i = f D q i * w)
     (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ)
     (hr : quantumFactorial qi (r + 1) ≠ 0) :
