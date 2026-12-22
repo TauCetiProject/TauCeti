@@ -11,10 +11,10 @@ public import TauCeti.Probability.Process.TendstoUcp
 /-!
 # Continuity of the elementary integral uniformly on compacts in probability
 
-For a fixed simple process `V`, the supremum over `t ≤ T` of the elementary integral `V ●[B] X` is
-at most a constant times the supremum of `X` over the same times, with a constant which depends on
-neither `X`, `T` nor `ω`. Hence the elementary integral of `V` is continuous in the integrator for
-the convergence uniformly on compacts in probability.
+For a fixed simple process `V`, the supremum over `t ≤ T` of the norm of the elementary integral
+`V ●[B] X` is at most a constant times the supremum of the norm of `X` over the same times, with a
+constant which depends on neither `X`, `T` nor `ω`. Hence the elementary integral of `V` is
+continuous in the integrator for the convergence uniformly on compacts in probability.
 
 ## Main statements
 
@@ -45,7 +45,7 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableS
 /-- For every simple process `V` there is a finite constant `c` such that
 `sup_{t ≤ T} ‖(V ●[B] X) t ω‖ ≤ c * sup_{t ≤ T} ‖X t ω‖` for all processes `X`, all `T` and all
 `ω`. -/
-theorem exists_iSup_eNorm_integral_le (B : E →L[ℝ] F →L[ℝ] G) (V : SimpleProcess E 𝓕) :
+theorem exists_iSup_eNorm_integral_le (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G) :
     ∃ c : ℝ≥0, ∀ (X : ι → Ω → F) (T : ι) (ω : Ω),
       ⨆ t ≤ T, ‖(V ●[B] X) t ω‖ₑ ≤ c * ⨆ t ≤ T, ‖X t ω‖ₑ := by
   obtain ⟨C, hC⟩ := V.exists_norm_value_le
@@ -53,12 +53,10 @@ theorem exists_iSup_eNorm_integral_le (B : E →L[ℝ] F →L[ℝ] G) (V : Simpl
   have hX (s : ι) : ‖X (min s t) ω‖ₑ ≤ ⨆ t ≤ T, ‖X t ω‖ₑ :=
     le_iSup₂_of_le (min s t) ((min_le_right s t).trans ht) le_rfl
   calc ‖(V ●[B] X) t ω‖ₑ
-      ≤ ∑ p ∈ V.value.support, ‖B (V.value p ω) (X (min p.2 t) ω - X (min p.1 t) ω)‖ₑ := by
-        rw [integral_apply]
-        exact eNorm_sum_le _ _
-    _ ≤ ∑ _p ∈ V.value.support, ‖B‖ₑ * ENNReal.ofReal C *
+      ≤ ∑ _p ∈ V.value.support, ‖B‖ₑ * ENNReal.ofReal C *
           ((⨆ t ≤ T, ‖X t ω‖ₑ) + ⨆ t ≤ T, ‖X t ω‖ₑ) := by
-        refine Finset.sum_le_sum fun p _ ↦ (B.le_opENorm₂ _ _).trans ?_
+        rw [integral_apply]
+        refine eNorm_sum_le_of_le _ fun p _ ↦ (B.le_opENorm₂ _ _).trans ?_
         gcongr
         · rw [← ofReal_norm]
           exact ENNReal.ofReal_le_ofReal (hC p ω)
@@ -72,7 +70,7 @@ theorem exists_iSup_eNorm_integral_le (B : E →L[ℝ] F →L[ℝ] G) (V : Simpl
 /-- **The elementary integral is continuous in the integrator** for the convergence uniformly on
 compacts in probability: if `Y n → Z` uniformly on compacts in probability, then
 `V ●[B] Y n → V ●[B] Z` uniformly on compacts in probability, for every simple process `V`. -/
-theorem tendstoUcp_integral (B : E →L[ℝ] F →L[ℝ] G) (V : SimpleProcess E 𝓕) {Y : ℕ → ι → Ω → F}
+theorem tendstoUcp_integral (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G) {Y : ℕ → ι → Ω → F}
     {Z : ι → Ω → F} (h : TendstoUcp P Y Z) :
     TendstoUcp P (fun n ↦ V ●[B] Y n) (V ●[B] Z) := by
   obtain ⟨c, hc⟩ := V.exists_iSup_eNorm_integral_le B

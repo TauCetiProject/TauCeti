@@ -11,20 +11,24 @@ public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
 # Convergence of processes uniformly on compacts in probability
 
-A sequence of processes `Y n : ι → Ω → G`, with values in a normed group, converges to a process
-`Z` *uniformly on compacts in probability* (ucp) if for every time `T` the random variables
-`sup_{t ≤ T} ‖Y n t - Z t‖` converge to `0` in probability. This is the mode of convergence in which
-stochastic integrals depend continuously on their integrand: the dominated convergence theorem for
-stochastic integrals gives convergence in ucp, and an integral is determined by its values on simple
-processes because limits in ucp are unique up to indistinguishability.
+A sequence of processes `Y n : ι → Ω → G`, with values in a seminormed group, converges to a process
+`Z` *uniformly on compacts in probability* (ucp) if for every time `T` the pathwise suprema
+`sup_{t ≤ T} ‖Y n t - Z t‖` converge to `0` in outer probability. This is the mode of convergence in
+which stochastic integrals depend continuously on their integrand: the dominated convergence theorem
+for stochastic integrals gives convergence in ucp, and an integral is determined by its values on
+simple processes because limits in ucp are unique up to indistinguishability, for values in a normed
+group and a directed time index with countably generated `atTop`, such as `ℕ` or `ℝ≥0`.
 
 No measurability is assumed. The supremum over an uncountable set of times need not be measurable,
 and the definition uses the outer measure of the events `{ε ≤ sup_{t ≤ T} ‖Y n t - Z t‖}`. The
-suprema are taken in `[0, ∞]`. The measure is arbitrary, and the time index is any preorder.
+suprema are taken in `[0, ∞]`. In the definition, the measure is arbitrary and the time index is any
+preorder; the results on subsequences and on uniqueness of limits need the assumptions on the time
+index stated below.
 
 ## Main definitions
 
@@ -41,9 +45,11 @@ suprema are taken in `[0, ∞]`. The measure is arbitrary, and the time index is
 * `TauCeti.TendstoUcp.uniformContinuous_comp`, `TauCeti.TendstoUcp.prodMk`: convergence in ucp is
   preserved by uniformly continuous maps and by pairing, hence by sums, differences and continuous
   linear maps.
-* `TauCeti.TendstoUcp.exists_subseq_ae_tendstoUniformlyOn`: a sequence converging in ucp has a
-  subsequence which converges almost surely, uniformly on every interval `Iic T`.
-* `TauCeti.TendstoUcp.indist`: limits in ucp are unique up to indistinguishability.
+* `TauCeti.TendstoUcp.exists_subseq_ae_tendstoUniformlyOn`: if the time index is directed and its
+  `atTop` filter is countably generated, a sequence converging in ucp has a subsequence which
+  converges almost surely, uniformly on every interval `Iic T`.
+* `TauCeti.TendstoUcp.indist`: under the same assumptions on the time index, limits in ucp of
+  processes with values in a normed group are unique up to indistinguishability.
 * `TauCeti.TendstoUcp.stronglyAdapted`: a limit in ucp of processes adapted to a complete filtration
   is adapted.
 
@@ -99,16 +105,6 @@ theorem tendstoUcp_iff : TendstoUcp P Y Z ↔ ∀ (T : ι) (ε : ℝ≥0∞), 0 
     Tendsto (fun n ↦ P {ω | ε ≤ ⨆ t ≤ T, ‖Y n t ω - Z t ω‖ₑ}) atTop (𝓝 0) :=
   Iff.rfl
 
-/-- To prove the convergence uniformly on compacts in probability, it suffices to consider finite
-levels `ε`. -/
-theorem tendstoUcp_of_ne_top (h : ∀ (T : ι) (ε : ℝ≥0∞), 0 < ε → ε ≠ ∞ →
-    Tendsto (fun n ↦ P {ω | ε ≤ ⨆ t ≤ T, ‖Y n t ω - Z t ω‖ₑ}) atTop (𝓝 0)) :
-    TendstoUcp P Y Z := by
-  intro T ε hε
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (h T (min ε 1) (lt_min hε one_pos) (min_lt_of_right_lt ENNReal.one_lt_top).ne)
-    (fun _ ↦ zero_le) fun n ↦ measure_mono fun ω hω ↦ (min_le_left ε 1).trans hω
-
 /-- Convergence uniformly on compacts in probability is convergence in measure, for every time `T`,
 of the paths restricted to `Iic T` in the space `Iic T →ᵤ G` of uniform convergence. -/
 theorem tendstoUcp_iff_tendstoInMeasure_uniformFun : TendstoUcp P Y Z ↔ ∀ T : ι,
@@ -119,6 +115,14 @@ theorem tendstoUcp_iff_tendstoInMeasure_uniformFun : TendstoUcp P Y Z ↔ ∀ T 
     simp [UniformFun.edist_def, iSup_subtype, eDist_eq_eNorm_sub]
   simp only [TendstoUcp, TendstoInMeasure, h]
 
+/-- To prove the convergence uniformly on compacts in probability, it suffices to consider finite
+levels `ε`. -/
+theorem tendstoUcp_of_ne_top (h : ∀ (T : ι) (ε : ℝ≥0∞), 0 < ε → ε ≠ ∞ →
+    Tendsto (fun n ↦ P {ω | ε ≤ ⨆ t ≤ T, ‖Y n t ω - Z t ω‖ₑ}) atTop (𝓝 0)) :
+    TendstoUcp P Y Z :=
+  tendstoUcp_iff_tendstoInMeasure_uniformFun.2 fun T ↦ tendstoInMeasure_of_ne_top fun ε hε hε_top ↦
+    by simpa [UniformFun.edist_def, iSup_subtype, eDist_eq_eNorm_sub] using h T ε hε hε_top
+
 /-- A constant sequence of processes converges uniformly on compacts in probability. -/
 theorem tendstoUcp_const (Z : ι → Ω → G) : TendstoUcp P (fun _ ↦ Z) Z :=
   tendstoUcp_iff_tendstoInMeasure_uniformFun.2 fun _ ↦ tendstoInMeasure_const _
@@ -128,12 +132,9 @@ namespace TendstoUcp
 /-- Convergence uniformly on compacts in probability implies convergence in measure at each
 time. -/
 protected theorem tendstoInMeasure (h : TendstoUcp P Y Z) (t : ι) :
-    TendstoInMeasure P (fun n ↦ Y n t) atTop (Z t) := by
-  rw [tendstoInMeasure_iff_eNorm]
-  intro ε hε _
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h t ε hε)
-    (fun _ ↦ zero_le) fun n ↦ measure_mono fun ω hω ↦ ?_
-  exact hω.trans (le_iSup₂ (f := fun s (_ : s ≤ t) ↦ ‖Y n s ω - Z s ω‖ₑ) t le_rfl)
+    TendstoInMeasure P (fun n ↦ Y n t) atTop (Z t) :=
+  (tendstoUcp_iff_tendstoInMeasure_uniformFun.1 h t).uniformContinuous_comp
+    (UniformFun.uniformContinuous_eval G (⟨t, le_rfl⟩ : Iic t))
 
 /-- Every sequence of indices tending to infinity, in particular every subsequence, preserves the
 convergence uniformly on compacts in probability. -/
@@ -144,20 +145,18 @@ protected theorem comp (h : TendstoUcp P Y Z) {φ : ℕ → ℕ} (hφ : Tendsto 
 /-- Convergence uniformly on compacts in probability is unaffected by replacing the processes of
 the sequence by indistinguishable ones. -/
 protected theorem congr {Y' : ℕ → ι → Ω → G} (h : TendstoUcp P Y Z)
-    (h_eq : ∀ n, Y n ≡ᵐ[P] Y' n) : TendstoUcp P Y' Z := by
-  intro T ε hε
-  refine (h T ε hε).congr fun n ↦ measure_congr ?_
-  filter_upwards [h_eq n] with ω hω
-  simp_rw [hω]
+    (h_eq : ∀ n, Y n ≡ᵐ[P] Y' n) : TendstoUcp P Y' Z :=
+  tendstoUcp_iff_tendstoInMeasure_uniformFun.2 fun T ↦
+    (tendstoUcp_iff_tendstoInMeasure_uniformFun.1 h T).congr_left fun n ↦
+      (h_eq n).ae_eq.fun_comp fun f ↦ UniformFun.ofFun fun t : Iic T ↦ f t
 
 /-- Convergence uniformly on compacts in probability is unaffected by replacing the limit by an
 indistinguishable process. -/
 theorem congr_right {Z' : ι → Ω → G} (h : TendstoUcp P Y Z) (h_eq : Z ≡ᵐ[P] Z') :
-    TendstoUcp P Y Z' := by
-  intro T ε hε
-  refine (h T ε hε).congr fun n ↦ measure_congr ?_
-  filter_upwards [h_eq] with ω hω
-  simp_rw [hω]
+    TendstoUcp P Y Z' :=
+  tendstoUcp_iff_tendstoInMeasure_uniformFun.2 fun T ↦
+    (tendstoUcp_iff_tendstoInMeasure_uniformFun.1 h T).congr_right <|
+      h_eq.ae_eq.fun_comp fun f ↦ UniformFun.ofFun fun t : Iic T ↦ f t
 
 /-- Convergence uniformly on compacts in probability under `P` implies the convergence under every
 finite measure `Q ≪ P`. -/
@@ -242,8 +241,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup G
 /-- For a continuous linear map `L` and processes with `g = L ∘ f` up to indistinguishability,
 `P (ε ≤ sup_{t ≤ T} ‖g_t‖) ≤ P (ε / ‖L‖ ≤ sup_{t ≤ T} ‖f_t‖)`. The bound is uniform over the pairs
 `(f, g)`. For `L = 0` and `ε ≠ 0`, the level `ε / ‖L‖` is `∞`. -/
-theorem measure_le_iSup_eNorm_le_of_indist_comp (L : G →L[𝕜] G') {f : ι → Ω → G} {g : ι → Ω → G'}
-    (h : g ≡ᵐ[P] fun t ω ↦ L (f t ω)) (T : ι) (ε : ℝ≥0∞) :
+theorem _root_.ContinuousLinearMap.measure_le_iSup_eNorm_le_of_indist_comp (L : G →L[𝕜] G')
+    {f : ι → Ω → G} {g : ι → Ω → G'} (h : g ≡ᵐ[P] fun t ω ↦ L (f t ω)) (T : ι) (ε : ℝ≥0∞) :
     P {ω | ε ≤ ⨆ t ≤ T, ‖g t ω‖ₑ} ≤ P {ω | ε / ‖L‖ₑ ≤ ⨆ t ≤ T, ‖f t ω‖ₑ} := by
   refine measure_mono_ae ?_
   filter_upwards [h] with ω hω hmem
@@ -265,9 +264,9 @@ section Subsequence
 
 variable [IsDirectedOrder ι] [(atTop : Filter ι).IsCountablyGenerated]
 
-/-- A sequence of processes converging uniformly on compacts in probability has a subsequence which
-converges almost surely, uniformly on every interval `Iic T`. The almost sure event does not depend
-on `T`. -/
+/-- If the time index is directed and its `atTop` filter is countably generated, a sequence of
+processes converging uniformly on compacts in probability has a subsequence which converges almost
+surely, uniformly on every interval `Iic T`. The almost sure event does not depend on `T`. -/
 theorem TendstoUcp.exists_subseq_ae_tendstoUniformlyOn [SeminormedAddCommGroup G]
     {Y : ℕ → ι → Ω → G} {Z : ι → Ω → G} (h : TendstoUcp P Y Z) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧
@@ -280,13 +279,10 @@ theorem TendstoUcp.exists_subseq_ae_tendstoUniformlyOn [SeminormedAddCommGroup G
   -- most `2⁻ᵏ`
   obtain ⟨φ, hφ, hφ_le⟩ := extraction_forall_of_eventually fun k ↦
     (h (u k) (2⁻¹ ^ k) (he_pos k)).eventually (ge_mem_nhds (he_pos k))
-  have h_sum : ∑' k, P {ω | 2⁻¹ ^ k ≤ ⨆ t ≤ u k, ‖Y (φ k) t ω - Z t ω‖ₑ} ≠ ∞ := by
-    refine ne_top_of_le_ne_top ?_ (tsum_le_tsum hφ_le)
-    rw [ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv]
-    exact ENNReal.ofNat_ne_top
   refine ⟨φ, hφ, ?_⟩
   -- by the Borel-Cantelli lemma, almost surely only finitely many of these events occur
-  filter_upwards [ae_eventually_notMem h_sum] with ω hω T
+  filter_upwards [TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measure_le
+    (tsum_geometric_lt_top.2 (by norm_num)) (Eventually.of_forall hφ_le)] with ω hω T
   refine EMetric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
   filter_upwards [hω, hu.eventually_ge_atTop T,
     (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
@@ -295,7 +291,9 @@ theorem TendstoUcp.exists_subseq_ae_tendstoUniformlyOn [SeminormedAddCommGroup G
   exact (le_iSup₂ (f := fun s (_ : s ≤ u k) ↦ ‖Y (φ k) s ω - Z s ω‖ₑ) t
     (ht.trans hkT)).trans_lt ((not_le.1 hk).trans hkε)
 
-/-- Limits uniformly on compacts in probability are unique up to indistinguishability. -/
+/-- If the time index is directed and its `atTop` filter is countably generated, limits uniformly on
+compacts in probability of processes with values in a normed group are unique up to
+indistinguishability. -/
 protected theorem TendstoUcp.indist [NormedAddCommGroup G] {Y : ℕ → ι → Ω → G}
     {Z Z' : ι → Ω → G} (h : TendstoUcp P Y Z) (h' : TendstoUcp P Y Z') : Z ≡ᵐ[P] Z' := by
   obtain ⟨φ, hφ, hφ_lim⟩ := h.exists_subseq_ae_tendstoUniformlyOn
