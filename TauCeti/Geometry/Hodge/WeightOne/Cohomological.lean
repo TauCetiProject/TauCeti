@@ -134,7 +134,7 @@ the lattice, and all other Hodge numbers vanish. -/
 theorem two_mul_cohomological_hodgeNumber (p : ℤ) :
     2 * (cohomological J hℂ).hodgeNumber p =
       if p = 0 ∨ p = 1 then Module.finrank ℤ V else 0 := by
-  rw [cohomological_def, Hodge.HodgeStructure.hodgeNumber_dual, two_mul_homological_hodgeNumber]
+  rw [cohomological_def, Hodge.HodgeStructure.dual_hodgeNumber, two_mul_homological_hodgeNumber]
   exact if_congr (by omega) rfl rfl
 
 section Hom

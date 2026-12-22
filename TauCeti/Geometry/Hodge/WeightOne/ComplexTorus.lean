@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.BaseChange
+public import TauCeti.Geometry.Hodge.WeightOne.Cohomological
 public import TauCeti.Geometry.Hodge.WeightOne.Lattice.Morphism
 public import TauCeti.Geometry.Hodge.WeightOne.RiemannForm.Basic
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
@@ -37,6 +38,8 @@ forms (`TauCeti.AlmostComplexStructure.IsRiemannForm`) and the weight-one Hodge 
   `E_ℝ(i v, i w) = E_ℝ(v, w)` and `E_ℝ(i v, v) > 0` for `v ≠ 0`.
 * `TauCeti.ComplexTorus.hodgeNumber_latticeHodgeStructure`: the Hodge numbers of the associated
   weight-one Hodge structure are `h^{1,0} = h^{0,1} = dim_ℂ E`.
+* `TauCeti.ComplexTorus.hodgeNumber_homological`, `TauCeti.ComplexTorus.hodgeNumber_cohomological`:
+  the two nonzero Hodge numbers of the structures on `H₁ = Λ` and `H¹ = Hom(Λ, ℤ)` are `dim_ℂ E`.
 * `TauCeti.ComplexTorus.isComplexLinearMap_baseChange`: a complex-linear map `f : E → E'` with
   `f(Λ) ⊆ Λ'` is complex linear for the two structures `J` on the realifications.
 * `TauCeti.ComplexTorus.hodgeHom`: such a map is a morphism of the weight-one Hodge structures of
@@ -123,6 +126,33 @@ theorem hodgeNumber_latticeHodgeStructure {Λℂ : Type*} [AddCommGroup Λℂ] [
       if p = 0 ∨ p = 1 then finrank ℂ E else 0 := by
   have := ZLattice.module_free ℝ Λ
   have h := (almostComplexStructure Λ).two_mul_latticeHodgeStructure_hodgeNumber hℂ p
+  rw [ZLattice.finrank_eq_two_mul_finrank_complex] at h
+  split_ifs at h ⊢ <;> omega
+
+/-- **The Hodge numbers of `H₁` of a complex torus**: the homological Hodge structure on `Λ` has
+`h^{-1,0} = h^{0,-1} = dim_ℂ E`, and all other Hodge numbers vanish. -/
+theorem hodgeNumber_homological {Λℂ : Type*} [AddCommGroup Λℂ] [Module ℂ Λℂ]
+    {ιℂ : Λ →ₗ[ℤ] Λℂ} (hℂ : IsBaseChange ℂ ιℂ) (p : ℤ) :
+    (AlmostComplexStructure.RiemannForm.homological (almostComplexStructure Λ) hℂ).hodgeNumber p =
+      if p = -1 ∨ p = 0 then finrank ℂ E else 0 := by
+  have := ZLattice.module_free ℝ Λ
+  have h := AlmostComplexStructure.RiemannForm.two_mul_homological_hodgeNumber
+    (almostComplexStructure Λ) hℂ p
+  rw [ZLattice.finrank_eq_two_mul_finrank_complex] at h
+  split_ifs at h ⊢ <;> omega
+
+/-- **The Hodge numbers of `H¹` of a complex torus**: the cohomological Hodge structure on
+`Hom(Λ, ℤ)` has `h^{1,0} = h^{0,1} = dim_ℂ E`, and all other Hodge numbers vanish. -/
+theorem hodgeNumber_cohomological {Λℂ : Type*} [AddCommGroup Λℂ] [Module ℂ Λℂ]
+    {ιℂ : Λ →ₗ[ℤ] Λℂ} (hℂ : IsBaseChange ℂ ιℂ) (p : ℤ) :
+    haveI := ZLattice.module_free ℝ Λ
+    haveI := ZLattice.module_finite ℝ Λ
+    (AlmostComplexStructure.RiemannForm.cohomological (almostComplexStructure Λ) hℂ).hodgeNumber p =
+      if p = 0 ∨ p = 1 then finrank ℂ E else 0 := by
+  have := ZLattice.module_free ℝ Λ
+  have := ZLattice.module_finite ℝ Λ
+  have h := AlmostComplexStructure.RiemannForm.two_mul_cohomological_hodgeNumber
+    (almostComplexStructure Λ) hℂ p
   rw [ZLattice.finrank_eq_two_mul_finrank_complex] at h
   split_ifs at h ⊢ <;> omega
 

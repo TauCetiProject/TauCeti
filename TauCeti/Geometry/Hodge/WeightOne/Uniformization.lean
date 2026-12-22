@@ -149,12 +149,10 @@ theorem hodgeNumber_homologicalHodgeStructure (h : IsUniformization e) (hℂ : I
     (p : ℤ) :
     (h.homologicalHodgeStructure hℂ).hodgeNumber p =
       if p = -1 ∨ p = 0 then finrank ℂ V else 0 := by
-  have := h.free_toIntSubmodule_ker
-  have := h.finite_toIntSubmodule_ker
-  have h2 := RiemannForm.two_mul_homological_hodgeNumber h.almostComplexStructure hℂ p
-  rw [h.finrank_toIntSubmodule_ker] at h2
-  rw [homologicalHodgeStructure_def]
-  split_ifs at h2 ⊢ <;> omega
+  have := h.discreteTopology_ker
+  have := h.isZLattice_toIntSubmodule_ker
+  rw [homologicalHodgeStructure_def, almostComplexStructure_def,
+    ComplexTorus.hodgeNumber_homological]
 
 /-- **The Hodge numbers of `H¹`**: `h^{1,0}` and `h^{0,1}` are the complex dimension of the
 uniformising space, and all other Hodge numbers vanish. -/
@@ -162,12 +160,10 @@ theorem hodgeNumber_cohomologicalHodgeStructure (h : IsUniformization e)
     (hℂ : IsBaseChange ℂ ιℂ) (p : ℤ) :
     (h.cohomologicalHodgeStructure hℂ).hodgeNumber p =
       if p = 0 ∨ p = 1 then finrank ℂ V else 0 := by
-  have := h.free_toIntSubmodule_ker
-  have := h.finite_toIntSubmodule_ker
-  have h2 := RiemannForm.two_mul_cohomological_hodgeNumber h.almostComplexStructure hℂ p
-  rw [h.finrank_toIntSubmodule_ker] at h2
-  rw [cohomologicalHodgeStructure_def]
-  split_ifs at h2 ⊢ <;> omega
+  have := h.discreteTopology_ker
+  have := h.isZLattice_toIntSubmodule_ker
+  rw [cohomologicalHodgeStructure_def, almostComplexStructure_def,
+    ComplexTorus.hodgeNumber_cohomological]
 
 section Hom
 
