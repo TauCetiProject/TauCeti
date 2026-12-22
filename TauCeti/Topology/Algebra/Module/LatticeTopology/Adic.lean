@@ -54,7 +54,7 @@ open Filter Topology Pointwise
 namespace TauCeti
 
 variable {R M V : Type*} [CommRing R] {S : Submonoid R}
-  [AddCommGroup M] [Module R M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [AddCommGroup M] [Module R M] [TopologicalSpace M] [SeparatelyContinuousAdd M]
   [AddCommGroup V] [Module R V] {f : M →ₗ[R] V} [IsLocalizedModule S f]
 
 /-- **The image of an adic module is an open lattice.** If every `s • M` with `s ∈ S` is a
@@ -80,8 +80,11 @@ every `s • M` with `s ∈ S` is a neighbourhood of zero in `M`. -/
 theorem isOpen_range_latticeTopology
     (hM : ∀ s : S, (((s : R) • ⊤ : Submodule R M) : Set M) ∈ 𝓝 (0 : M)) :
     IsOpen[latticeTopology S f] (Set.range f) := by
-  rw [← LinearMap.coe_range]
-  exact ((isOpenLattice_iff S f).1 (isOpenLattice_range hM)).2
+  let _ := latticeTopology S f
+  have := isTopologicalAddGroup_latticeTopology S f
+  rw [← LinearMap.coe_range, ← Submodule.coe_toAddSubgroup]
+  exact AddSubgroup.isOpen_of_mem_nhds _
+    ((hasBasis_nhds_zero_latticeTopology S f).mem_of_mem (isOpenLattice_range hM))
 
 /-- **The lattice topology of an adic module.** If the submodules `s • M` with `s ∈ S` form a
 basis of neighbourhoods of zero in `M`, then the submodules `s • f(M)` form a basis of
@@ -144,10 +147,10 @@ theorem isModuleTopology_latticeTopology (K : Type*) [NontriviallyNormedField K]
   have := t2Space_latticeTopology (f := f) hM hs₀ hj
   -- generators of `f(M)` over `R` span `V` over `K`
   have : FiniteDimensional K V := by
-    obtain ⟨t, ht⟩ := Module.Finite.iff_fg.1 ‹Module.Finite R (LinearMap.range f)›
-    refine ⟨t, ?_⟩
-    rw [← Submodule.span_span_of_tower R, ht, LinearMap.coe_range, ← Set.image_univ]
-    exact span_eq_top_of_isLocalizedModule (Rₛ := K) S f Submodule.span_univ
+    have hspan : Submodule.span K (LinearMap.range f : Set V) = ⊤ := by
+      rw [LinearMap.coe_range, ← Set.image_univ]
+      exact span_eq_top_of_isLocalizedModule (Rₛ := K) S f Submodule.span_univ
+    exact Module.finite_def.2 (hspan ▸ (Module.Finite.iff_fg.1 ‹_›).span (A := K))
   exact isModuleTopologyOfFiniteDimensional
 
 end TauCeti
