@@ -60,15 +60,6 @@ namespace IsMihlinFamily
 variable {p : ℝ} {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ}
   {D : Finset ι → EuclideanSpace ℝ ι → X →L[ℂ] Y} {C : Finset ι → ℝ≥0} {k : ℤ} {s : ι → Fin 4}
 
-/-- The points of an open Whitney cube with no coordinate on a cut of the cube are regular. -/
-theorem toLp_mem_mihlinRegularSet (hs : s ∈ dyadicWhitneyShapes) {x : ι → ℝ}
-    (hx : x ∈ univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
-      ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ)) :
-    WithLp.toLp 2 x ∈ mihlinRegularSet cuts :=
-  mem_mihlinRegularSet.2 ⟨k, s, hs, by
-    rw [interior_dyadicCube]
-    exact fun i hi ↦ (hx i hi).1, fun i ↦ by simpa using (hx i (mem_univ i)).2⟩
-
 /-- On a Whitney cube of side `2 ^ k`, the derivative `D A` is bounded by
 `C A / (2 ^ k) ^ |A|`. -/
 private theorem norm_le_of_mem_pi (hp : 0 < p) (hD : IsMihlinFamily p cuts D C)

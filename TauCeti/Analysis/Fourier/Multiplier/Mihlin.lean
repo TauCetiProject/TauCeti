@@ -100,6 +100,16 @@ theorem mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) → ι → Finset �
         ∀ i, ξ i ∉ cuts k s i :=
   Iff.rfl
 
+/-- The points of an open Whitney cube with no coordinate on a cut of the cube are regular. -/
+theorem toLp_mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ}
+    {k : ℤ} {s : ι → Fin 4} (hs : s ∈ dyadicWhitneyShapes) {x : ι → ℝ}
+    (hx : x ∈ univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
+      ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ)) :
+    WithLp.toLp 2 x ∈ mihlinRegularSet cuts :=
+  mem_mihlinRegularSet.2 ⟨k, s, hs, by
+    rw [interior_dyadicCube]
+    exact fun i hi ↦ (hx i hi).1, fun i ↦ by simpa using (hx i (mem_univ i)).2⟩
+
 /-- More cuts leave fewer regular points. -/
 theorem mihlinRegularSet_anti : Antitone (mihlinRegularSet (ι := ι)) := by
   rintro cuts cuts' h ξ ⟨k, s, hs, hξ, hcut⟩

@@ -142,7 +142,7 @@ theorem ae_radBound_extendFrom_piecewise (hp : 1 ≤ p) (hD : IsMihlinFamily p c
           (A.piecewise (fun i ↦ (dyadicWhitneyPosition s i : ℝ) * 2 ^ k + 2 ^ k * t i)
             fun i ↦ (dyadicWhitneyPosition s i : ℝ) * 2 ^ k)) (C A) := by
   classical
-  have hregular (k : ℤ) := ae_piecewise_mem_cutTraceSet (c := cuts k s)
+  have hregular (k : ℤ) := ae_piecewise_mem_Icc_and_mem_Ioo_sdiff (c := cuts k s)
     (fun i ↦ mul_lt_mul_of_pos_right (lt_add_one (dyadicWhitneyPosition s i : ℝ))
       (zpow_pos two_pos k)) A
   have hside (i : ι) (k : ℤ) :
