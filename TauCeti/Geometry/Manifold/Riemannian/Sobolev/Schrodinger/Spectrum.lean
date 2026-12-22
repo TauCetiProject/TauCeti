@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Bas
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger
 public import TauCeti.LinearAlgebra.BilinearForm.NegativeIndex
-import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Core
+import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Index
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger.Rayleigh
 
