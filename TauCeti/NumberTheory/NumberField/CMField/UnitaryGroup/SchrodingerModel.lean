@@ -84,6 +84,9 @@ triviality of `ψ₀` on the elements `z + conj z` (`TauCeti.WeilData.selfDualAd
 * `TauCeti.WeilData.schrodingerCombination_mul_comp`: along `e : n₁ ⊕ n₂ ≃ n`, the product
   `Ψ₁(x₁) Ψ₂(x₂)` of two combinations is the combination with the joined translates and the
   products of the coefficients (`TauCeti.WeilData.mul_comp_mem_range_schrodingerCombination`).
+* `TauCeti.WeilData.comp_schrodingerAct`, `TauCeti.WeilData.comp_schrodingerCombination`: a ring
+  endomorphism `σ` of `ℂ` that acts on `ψ₀` as multiplication by `a * star a` takes `ρ(y) Ψ` to
+  `ρ(a y) (σ ∘ Ψ)`, if `a` is `1` at the places of `S`.
 
 ## Provenance
 
@@ -100,6 +103,15 @@ follow grh-lean's, reducing each law to a scalar identity in `e`,
 `conj e`, `½` and `c₀` and to the triviality of `ψ₀` on `Ô` and on the elements `z + conj z`.
 For the spanning statement grh-lean evaluates the average over a coset by integrating the
 character over `Ôⁿ`; here it is a finite sum over a quotient of `Ôⁿ`.
+
+`comp_schrodingerAct` and `comp_schrodingerCombination` are adapted from
+`New.map_schrodingerAct_boxIndicator` and a step of
+`New.Space.ScalesTranslations.map_schrodingerOp_of_map_vacElem` in
+`src/Lib/Weil/DualPair/GaloisLaw.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from https://github.com/lsernau/grh-lean).
+There the first is stated for the box indicator; here for every function depending only on its
+projection to `S`.
 
 ## References
 
@@ -556,6 +568,62 @@ theorem indicator_scaledIntegralBox_sub_mem_span
   simp only [← sub_eq_add_neg] at h
   rw [← range_schrodingerCombination]
   exact W.mem_range_schrodingerCombination hc h
+
+section RingHom
+
+variable {S : Set (HeightOneSpectrum (𝓞 E))} {σ : ℂ →+* ℂ} {a : FiniteAdeleRing (𝓞 E) E}
+
+/-- **Ring endomorphisms of `ℂ` and Schrödinger operators.** Let `σ` be a ring endomorphism of `ℂ`
+with `σ(ψ₀(z)) = ψ₀(a * star a * z)` for all `z`, where `a` is `1` at the places of `S`. On a
+function `Ψ` depending only on its projection to `S`, `σ ∘ ρ(y) Ψ = ρ(a y) (σ ∘ Ψ)` for the
+Schrödinger operators `ρ` above `S`. -/
+theorem comp_schrodingerAct
+    (hσ : ∀ z, σ (W.selfDualAddChar z) = W.selfDualAddChar (a * star a * z))
+    (ha : indicatorOne S * a = indicatorOne S) {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ}
+    (hΨ : ∀ x, Ψ (projectPlaces S x) = Ψ x) (y : n → FiniteAdeleRing (𝓞 E) E) :
+    σ ∘ W.schrodingerAct (indicatorOne S) y Ψ =
+      W.schrodingerAct (indicatorOne S) (a • y) (σ ∘ Ψ) := by
+  funext x
+  -- `x + y` and `x + a y` have the same projection to `S`.
+  have hproj : Ψ (x + a • y) = Ψ (x + y) := by
+    rw [← hΨ (x + a • y), ← hΨ (x + y)]
+    simp only [projectPlaces_eq_smul, smul_add, smul_smul, ha]
+  rw [Function.comp_apply, schrodingerAct_apply, schrodingerAct_apply, Function.comp_apply, map_mul,
+    hσ, hproj]
+  congr 3
+  simp only [star_smul, smul_dotProduct, dotProduct_add, dotProduct_smul, two_nsmul, smul_eq_mul]
+  linear_combination (star a * algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ *
+    (2 * (star y ⬝ᵥ x))) * ha
+
+/-- Let `σ` be a ring endomorphism of `ℂ` with `σ(ψ₀(z)) = ψ₀(a * star a * z)` for all `z`, where
+`a` is `1` at the places of `S`. Then `σ` takes the combination `Σ_y c_y ρ(y) 1_{B_S}` to
+`Σ_y σ(c_y) ρ(a y) 1_{B_S}`. -/
+theorem comp_schrodingerCombination
+    (hσ : ∀ z, σ (W.selfDualAddChar z) = W.selfDualAddChar (a * star a * z))
+    (ha : indicatorOne S * a = indicatorOne S) (c : (n → FiniteAdeleRing (𝓞 E) E) →₀ ℂ) :
+    σ ∘ W.schrodingerCombination S c =
+      W.schrodingerCombination S ((c.mapRange σ (map_zero σ)).mapDomain (a • ·)) := by
+  classical
+  induction c using Finsupp.induction_linear with
+  | zero => ext; simp
+  | add c d hc hd =>
+    rw [Finsupp.mapRange_add (map_add σ), Finsupp.mapDomain_add, map_add, map_add, ← hc, ← hd]
+    ext
+    simp
+  | single y r =>
+    have hbox : σ ∘ ((integralBox (K := E) (ι := n) S).toAddSubgroup :
+        Set (n → FiniteAdeleRing (𝓞 E) E)).indicator (fun _ ↦ 1) =
+          ((integralBox (K := E) (ι := n) S).toAddSubgroup :
+            Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ 1 := by
+      ext x
+      simp [Set.indicator_apply, apply_ite σ]
+    rw [Finsupp.mapRange_single, Finsupp.mapDomain_single, schrodingerCombination_single,
+      schrodingerCombination_single, ← hbox,
+      ← W.comp_schrodingerAct hσ ha (isSchwartzBruhatAbove_integralBox S).project_eq y, hbox]
+    ext
+    simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, map_mul]
+
+end RingHom
 
 section Products
 

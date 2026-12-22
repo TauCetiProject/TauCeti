@@ -181,6 +181,16 @@ theorem relIndexLattice_ne_zero (g : finiteAdelicUnitaryGroup E ι) :
   rw [FiniteAdeleRing.coe_piIntegralAdeles]
   exact isCompact_univ_pi fun _ ↦ FiniteAdeleRing.isCompact_integralAdeles
 
+/-- The quotient `L / (L ∩ g⁻¹L)` is finite: its order is the lattice index of `g`. -/
+theorem finite_quotient_comap (g : finiteAdelicUnitaryGroup E ι) :
+    Finite (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι ⧸
+      ((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).addSubgroupOf
+          (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι)) := by
+  refine Nat.finite_of_card_ne_zero ?_
+  rw [← AddSubgroup.index, ← AddSubgroup.relIndex, ← relIndexLattice_def]
+  exact relIndexLattice_ne_zero g
+
 /-- The lattice index is positive: it is a finite index, hence nonzero
 (`relIndexLattice_ne_zero`). -/
 theorem relIndexLattice_pos (g : finiteAdelicUnitaryGroup E ι) :

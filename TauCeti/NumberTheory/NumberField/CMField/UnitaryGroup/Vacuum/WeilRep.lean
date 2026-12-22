@@ -47,7 +47,8 @@ multiple of `ω_V(g) vac`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup`:
   `K₀` fixes the vacuum.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum`: `ω_V(g) vac` as a sum over
-  `Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`.
+  `Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`; in `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum_smul` the
+  representatives are multiplied by a unit of the integral finite adeles.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum`:
   `ω_V(g) (ϱ_f(x) (c • vac))` as `Δ_f(g⁻¹)⁻¹ • ϱ_f(g x) (Σ_q ϱ_f(g (r q)) (c • vac))`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_mem_finitePart`,
@@ -74,6 +75,10 @@ through the component of `g` on `S ∪ conj S`; here through the cut of `g_f` al
 `grh/src/New/Derivatives/Vacuum/JetIntegrality.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC), generalized from the integral vacuum to any scalar multiple `c • W.dataVacuum s`.
+
+`dataWeilRep_ofFinite_dataVacuum_eq_finsum_smul` is adapted from
+`New.Space.finsum_finHeisenbergOp_unit_smul` in `src/Lib/Weil/DualPair/GaloisLaw.lean` of the
+community repository at the same commit.
 -/
 
 public section
@@ -309,6 +314,48 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
     norm_finMultiplier_sq_eq_relIndexLattice, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul,
     Complex.ofReal_natCast, div_mul_cancel₀ _
       (Nat.cast_ne_zero.2 (finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g))]
+
+/-- **The moved vacuum as a sum over a finite quotient, with representatives scaled by a unit.** For
+`g ∈ G_f`, a unit `a` of the integral finite adeles, and representatives `r q ∈ Ôⁿ` of the classes
+`q ∈ Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`,
+`ω_V(g) vac = (Δ_f(g) / |Δ_f(g)|²) · Σ_q ϱ_f(g (a (r q))) vac`: multiplication by `a` permutes the
+classes. -/
+theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum_smul (a : (integralAdeles (𝓞 E) E)ˣ)
+    (g : finiteAdelicUnitaryGroup E n)
+    {r : Ôⁿ ⧸ (Ôⁿ.comap
+      ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ → Ôⁿ}
+    (hr : ∀ q, (r q : Ôⁿ ⧸ (Ôⁿ.comap
+      ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ) = q) :
+    W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (W.dataVacuum s) =
+      (W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
+          ((‖W.finMultiplier (g : GL n 𝔸ᶠ[E])‖ ^ 2 : ℝ) : ℂ)) •
+        ∑ᶠ q, W.finHeisenbergOp s (g • (a : 𝔸ᶠ[E]) • (r q : n → 𝔸ᶠ[E])) (W.dataVacuum s) := by
+  let K := (Ôⁿ.comap ((g : GL n 𝔸ᶠ[E]) :
+    Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ
+  have hmemK (x : Ôⁿ) : x ∈ K ↔ g • (x : n → 𝔸ᶠ[E]) ∈ Ôⁿ := by
+    rw [AddSubgroup.mem_addSubgroupOf, finiteAdelicUnitaryGroup.mem_comap_piIntegralAdeles_iff]
+  have hfin : Finite (Ôⁿ ⧸ K) := finiteAdelicUnitaryGroup.finite_quotient_comap g
+  have hsmul (c : integralAdeles (𝓞 E) E) {y : n → 𝔸ᶠ[E]} (hy : y ∈ Ôⁿ) :
+      (c : 𝔸ᶠ[E]) • y ∈ Ôⁿ :=
+    mem_piIntegralAdeles.mpr fun i ↦ mul_mem c.property (mem_piIntegralAdeles.mp hy i)
+  have hinv : ((↑a⁻¹ : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) * (a : 𝔸ᶠ[E]) = 1 :=
+    congrArg Subtype.val a.inv_mul
+  -- Multiplication by `a` on representatives is injective on the finite quotient.
+  let m (q : Ôⁿ ⧸ K) : Ôⁿ := ⟨(a : 𝔸ᶠ[E]) • (r q : n → 𝔸ᶠ[E]), hsmul _ (r q).property⟩
+  have hinj : Function.Injective fun q ↦ (m q : Ôⁿ ⧸ K) := fun q q' h ↦ by
+    have h₁ : g • (a : 𝔸ᶠ[E]) • (-(r q : n → 𝔸ᶠ[E]) + r q') ∈ Ôⁿ := by
+      simpa only [m, AddSubgroup.coe_add, AddSubgroup.coe_neg, smul_add, smul_neg] using
+        (hmemK _).1 (QuotientAddGroup.eq.1 h)
+    rw [← hr q, ← hr q']
+    refine QuotientAddGroup.eq.2 ((hmemK _).2 ?_)
+    rw [Subgroup.smul_def, Units.smul_def, smul_eq_mulVec, mulVec_smul] at h₁
+    simpa only [smul_smul, hinv, one_smul, Subgroup.smul_def, Units.smul_def, smul_eq_mulVec,
+      AddSubgroup.coe_add, AddSubgroup.coe_neg] using hsmul ↑a⁻¹ h₁
+  let p := Equiv.ofBijective _ (Finite.injective_iff_bijective.1 hinj)
+  have h := W.dataWeilRep_ofFinite_dataVacuum_eq_finsum (s := s) h₄ h₇ g
+    (r := fun q ↦ m (p.symm q)) fun q ↦ p.apply_symm_apply q
+  rw [← finsum_comp_equiv p] at h
+  simpa only [Equiv.symm_apply_apply, m] using h
 
 /-- **The Weil operator on a Heisenberg translate of a scaled vacuum**: for `g ∈ G_f`,
 `x ∈ 𝔸_fⁿ`, `c ∈ ℂ`, and representatives `r q ∈ Ôⁿ` of the classes `q ∈ Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`,

@@ -33,7 +33,8 @@ the kernel of the projection. The coefficients are values at distinct representa
 support. Taking the subgroup to be a scaled integral box gives the box-coset expansion.
 Translates, and products with locally constant functions depending only on the projection, are
 again Schwartz–Bruhat above `S` (`IsSchwartzBruhatAbove.comp_add`,
-`IsSchwartzBruhatAbove.mul_left`), and the product of Schwartz–Bruhat functions above `S` and
+`IsSchwartzBruhatAbove.mul_left`), and so are the functions `φ ∘ f` for `φ : ℂ → ℂ` with `φ 0 = 0`
+(`IsSchwartzBruhatAbove.comp_left`), and the product of Schwartz–Bruhat functions above `S` and
 above `T` is Schwartz–Bruhat above `S ∪ T` (`IsSchwartzBruhatAbove.mul`).
 
 Consequently such a function lies in every subspace that contains the indicators of the cosets
@@ -432,6 +433,13 @@ theorem smul (hf : IsSchwartzBruhatAbove S f) (c : ℂ) : IsSchwartzBruhatAbove 
   · simp [hc]
   · refine ⟨hf.isLocallyConstant.comp (fun z ↦ c • z), fun x ↦ by simp [hf.project_eq], ?_⟩
     simpa only [support_const_smul_of_ne_zero c f hc] using hf.isCompact_image_support
+
+/-- Applying a map `φ : ℂ → ℂ` with `φ 0 = 0` to the values of a Schwartz–Bruhat function above
+`S` gives a Schwartz–Bruhat function above `S`. No continuity of `φ` is needed. -/
+theorem comp_left (hf : IsSchwartzBruhatAbove S f) {φ : ℂ → ℂ} (hφ : φ 0 = 0) :
+    IsSchwartzBruhatAbove S (φ ∘ f) :=
+  isSchwartzBruhatAbove_iff.2 ⟨hf.isLocallyConstant.comp φ, fun x ↦ congrArg φ (hf.project_eq x),
+    _, hf.isCompact_image_support, image_mono (support_comp_subset hφ f)⟩
 
 /-- A translate of a Schwartz–Bruhat function above `S` is Schwartz–Bruhat above `S`. -/
 theorem comp_add (hf : IsSchwartzBruhatAbove S f) (y : ι → FiniteAdeleRing R K) :
