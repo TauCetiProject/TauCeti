@@ -26,8 +26,10 @@ Worked cases of `TauCeti.Probability.tiltedLaw` and of the criterion for a criti
 * `w_k = k!`: the radius of convergence is `0`, and no tilted law has a positive mean.
 * `w_0 = w_1 = 1` and `w_k = 0` for `k ≥ 2`: the supremum of the means is `1`, but it is not
   attained. The hypothesis that `w` charges some `k ≥ 2` is needed for the existence.
+* `w_2 = 1` and `w_k = 0` for `k ≠ 2`: the supremum of the means is `2`, but no tilted law has mean
+  `1`. The hypothesis `w_0 ≠ 0` is needed for the existence.
 * `w_1 = 1` and `w_k = 0` for `k ≠ 1`: every parameter `0 < t < ∞` is critical, and no tree has
-  positive weight. The hypothesis `w_0 ≠ 0` is needed for the uniqueness.
+  positive weight. When both hypotheses on the support of `w` are dropped, uniqueness can fail.
 
 ## References
 
@@ -208,12 +210,36 @@ theorem offspringMean_tiltedLaw_ite_le_one_ne_one (t : ℝ≥0∞) :
   rw [offspringMean_tiltedLaw, hΦ', hN, ENNReal.div_eq_one_iff (by simp) (by simp [ht])] at h
   exact (ENNReal.lt_add_right ht one_ne_zero).ne (h.trans (add_comm 1 t))
 
-/-- For `w_1 = 1` and `w_k = 0` for `k ≠ 1`, every parameter `0 < t < ∞` is critical. -/
-theorem offspringMean_tiltedLaw_ite_eq_one {t : ℝ≥0∞} (ht0 : t ≠ 0) (ht : t ≠ ∞) :
-    (tiltedLaw (fun k ↦ if k = 1 then 1 else 0) t).offspringMean = 1 := by
-  rw [offspringMean_tiltedLaw, tsum_eq_single 1 (by simp +contextual),
-    tsum_eq_single 1 (by simp +contextual)]
-  simp [ENNReal.div_self ht0 ht]
+/-- For `w_m = 1` and `w_k = 0` for `k ≠ m`, the tilted law at every parameter `0 < t < ∞` has
+mean `m`. For `m = 1`, every such parameter is critical. -/
+theorem offspringMean_tiltedLaw_ite_eq (m : ℕ) {t : ℝ≥0∞} (ht0 : t ≠ 0) (ht : t ≠ ∞) :
+    (tiltedLaw (fun k ↦ if k = m then 1 else 0) t).offspringMean = m := by
+  rw [offspringMean_tiltedLaw, tsum_eq_single m (by simp +contextual),
+    tsum_eq_single m (by simp +contextual)]
+  simp [ENNReal.mul_div_cancel_right (pow_ne_zero m ht0) (ENNReal.pow_ne_top ht)]
+
+/-- For `w_2 = 1` and `w_k = 0` for `k ≠ 2`, the supremum of the means of the tilted laws is
+`2`. -/
+theorem iSup_offspringMean_tiltedLaw_ite_eq_two :
+    ⨆ t, (tiltedLaw (fun k ↦ if k = 2 then 1 else 0) t).offspringMean = 2 := by
+  rw [iSup_offspringMean_tiltedLaw_eq_iSup]
+  · simp
+  · intro t ht
+    rw [tsum_eq_single 2 (by simp +contextual)]
+    simp [ht]
+
+/-- For `w_2 = 1` and `w_k = 0` for `k ≠ 2`, no tilted law has mean one, although the supremum of
+the means is `2`. -/
+theorem offspringMean_tiltedLaw_ite_eq_two_ne_one (t : ℝ≥0∞) :
+    (tiltedLaw (fun k ↦ if k = 2 then 1 else 0) t).offspringMean ≠ 1 := by
+  intro h
+  obtain ⟨ht0, -, hΦ⟩ := ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero
+    (h.trans_ne one_ne_zero)
+  have ht : t ≠ ∞ := by
+    rintro rfl
+    exact hΦ (tsum_eq_top_of_eq_top ⟨2, by simp⟩)
+  rw [offspringMean_tiltedLaw_ite_eq 2 ht0 ht] at h
+  norm_num at h
 
 /-- For `w_1 = 1` and `w_k = 0` for `k ≠ 1`, every partition function vanishes, since a finite
 tree has a leaf. -/
