@@ -13,8 +13,8 @@ import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 # Nonempty manifolds of positive dimension are infinite
 
 A nonempty manifold modelled, through a model with corners, on a nontrivial real normed space has
-infinitely many points (`ModelWithCorners.infinite_of_nontrivial`). For manifolds modelled on the
-normed space itself this is `TauCeti.infinite_of_nontrivial_model`.
+infinitely many points (`ModelWithCorners.infinite_of_nontrivial`). For a manifold modelled on the
+normed space `E` itself, take the model with corners `𝓘(ℝ, E)`.
 -/
 
 public section

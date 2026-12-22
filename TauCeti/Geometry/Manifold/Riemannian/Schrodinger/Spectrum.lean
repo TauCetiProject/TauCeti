@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Variational.Form.Index
 import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.GroundState
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger.Rayleigh
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InfiniteDimensional
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -38,9 +39,9 @@ smooth functions on which `⟨u, L u⟩ = ∫ ‖∇u‖² + V u²` is negative.
   dimension, `L²(M)` has a Hilbert basis of smooth eigenfunctions `L u k = μ k u k`, `k : ℕ`, with
   `μ` nondecreasing and tending to `+∞`.
 * `TauCeti.Manifold.isLeast_isGreatest_rayleigh_smoothSchrodinger`: the **min–max formula**. In such
-  a basis `μ n` is the least of the maxima of the Rayleigh quotient `∫ ‖∇v‖² + V v² / ∫ v²` over the
-  nonzero elements of an `(n + 1)`-dimensional space of smooth functions. The version for subspaces
-  of `H¹(M)` is
+  a basis `μ n` is the least of the maxima of the Rayleigh quotient `(∫ ‖∇v‖² + V v²) / ∫ v²` over
+  the nonzero elements of an `(n + 1)`-dimensional space of smooth functions. The version for
+  subspaces of `H¹(M)` is
   `TauCeti.Manifold.isLeast_isGreatest_rayleigh_dirichletForm_add_potentialForm`.
 * `TauCeti.Manifold.negativeIndex_smoothSchrodingerForm_eq_encard`: the **index theorem**. The Morse
   index is the number of negative eigenvalues in an eigenbasis, that is counted with multiplicity.
@@ -85,6 +86,16 @@ private theorem potentialClass_ae_eq (V : C^∞⟮I, M; ℝ⟯) :
     potentialClass V =ᵐ[riemannianVolume I M] V :=
   ContinuousMap.coeFn_toLp _ _
 
+private theorem potentialForm_potentialClass_ofSmooth (V u v : C^∞⟮I, M; ℝ⟯) :
+    potentialForm (potentialClass V) (ofSmooth u) (ofSmooth v) =
+      ∫ x, V x * u x * v x ∂riemannianVolume I M := by
+  rw [potentialForm_ofSmooth]
+  exact integral_congr_ae ((potentialClass_ae_eq V).mono fun x hx ↦ by simp only [hx])
+
+private theorem integrable_mul_mul (V u v : C^∞⟮I, M; ℝ⟯) :
+    Integrable (fun x ↦ V x * u x * v x) (riemannianVolume I M) :=
+  (((map_continuous V).mul (map_continuous u)).mul (map_continuous v)).integrable_of_compactSpace
+
 variable (I M) in
 /-- The bilinear form `(u, v) ↦ ∫ ⟪∇u, ∇v⟫ + V u v` of the Schrödinger operator `-Δ + V` on the
 smooth functions of a closed manifold (`TauCeti.Manifold.smoothSchrodingerForm_apply`). Its negative
@@ -92,21 +103,22 @@ index is the Morse index of `-Δ + V`. -/
 def smoothSchrodingerForm (V : C^∞⟮I, M; ℝ⟯) : LinearMap.BilinForm ℝ C^∞⟮I, M; ℝ⟯ :=
   (dirichletForm + potentialForm (potentialClass V)).toLinearMap₁₂.compl₁₂ ofSmooth ofSmooth
 
+private theorem smoothSchrodingerForm_eq_add (V u v : C^∞⟮I, M; ℝ⟯) :
+    smoothSchrodingerForm I M V u v = dirichletForm (ofSmooth u) (ofSmooth v) +
+      potentialForm (potentialClass V) (ofSmooth u) (ofSmooth v) := by
+  simp only [smoothSchrodingerForm, LinearMap.compl₁₂_apply,
+    ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, add_apply]
+
 /-- The form `(u, v) ↦ ∫ ⟪∇u, ∇v⟫ + V u v`. -/
 @[simp]
 theorem smoothSchrodingerForm_apply (V u v : C^∞⟮I, M; ℝ⟯) :
     smoothSchrodingerForm I M V u v =
       ∫ x, ⟪mgradient I u x, mgradient I v x⟫_ℝ + V x * u x * v x ∂riemannianVolume I M := by
-  have hP : ∫ x, potentialClass V x * u x * v x ∂riemannianVolume I M =
-      ∫ x, V x * u x * v x ∂riemannianVolume I M :=
-    integral_congr_ae ((potentialClass_ae_eq V).mono fun x hx ↦ by simp only [hx])
-  have hint : Integrable (fun x ↦ V x * u x * v x) (riemannianVolume I M) :=
-    (((map_continuous V).mul (map_continuous u)).mul (map_continuous v)).integrable_of_compactSpace
-  have hint' : Integrable (fun x ↦ ⟪mgradient I u x, mgradient I v x⟫_ℝ) (riemannianVolume I M) :=
+  have hint : Integrable (fun x ↦ ⟪mgradient I u x, mgradient I v x⟫_ℝ) (riemannianVolume I M) :=
     (continuous_inner_mgradient (u.contMDiff.of_le (by simp))
       (v.contMDiff.of_le (by simp))).integrable_of_compactSpace
-  rw [integral_add hint' hint, ← hP, ← dirichletForm_ofSmooth, ← potentialForm_ofSmooth]
-  rfl
+  rw [integral_add hint (integrable_mul_mul V u v), smoothSchrodingerForm_eq_add,
+    dirichletForm_ofSmooth, potentialForm_potentialClass_ofSmooth]
 
 /-- On `C^∞(M)`, the Schrödinger form on `H¹(M)` of the class `pV ∈ L^∞(M)` of a smooth potential
 `V` is `smoothSchrodingerForm I M V`. -/
@@ -116,7 +128,7 @@ theorem dirichletForm_add_potentialForm_ofSmooth {V : C^∞⟮I, M; ℝ⟯}
     dirichletForm (ofSmooth u) (ofSmooth v) + potentialForm pV (ofSmooth u) (ofSmooth v) =
       smoothSchrodingerForm I M V u v := by
   obtain rfl : pV = potentialClass V := Lp.ext (hpV.trans (potentialClass_ae_eq V).symm)
-  rfl
+  exact (smoothSchrodingerForm_eq_add V u v).symm
 
 /-- The quadratic form `u ↦ ∫ ‖∇u‖² + V u²` of the Schrödinger operator. -/
 theorem smoothSchrodingerForm_apply_self (V u : C^∞⟮I, M; ℝ⟯) :
@@ -156,27 +168,13 @@ theorem smoothSchrodingerForm_eq_integral_mul (V u v : C^∞⟮I, M; ℝ⟯) :
   have hD : ∫ x, toLp (ofSmooth v) x * -laplaceBeltrami I u x ∂riemannianVolume I M =
       ∫ x, -laplaceBeltrami I u x * v x ∂riemannianVolume I M :=
     integral_congr_ae ((toLp_ofSmooth_ae_eq v).mono fun x hx ↦ by simp only [hx, mul_comm])
-  have hP : ∫ x, potentialClass V x * u x * v x ∂riemannianVolume I M =
-      ∫ x, V x * u x * v x ∂riemannianVolume I M :=
-    integral_congr_ae ((potentialClass_ae_eq V).mono fun x hx ↦ by simp only [hx])
-  have hint : Integrable (fun x ↦ V x * u x * v x) (riemannianVolume I M) :=
-    (((map_continuous V).mul (map_continuous u)).mul (map_continuous v)).integrable_of_compactSpace
-  have hint' : Integrable (fun x ↦ -laplaceBeltrami I u x * v x) (riemannianVolume I M) :=
+  have hint : Integrable (fun x ↦ -laplaceBeltrami I u x * v x) (riemannianVolume I M) :=
     (hu.neg.mul (map_continuous v)).integrable_of_compactSpace
   simp only [smoothSchrodinger_apply, add_mul]
-  rw [integral_add hint' hint, ← hD, ← hP, ← dirichletForm_ofSmooth_right, dirichletForm_comm,
-    ← potentialForm_ofSmooth]
-  rfl
+  rw [integral_add hint (integrable_mul_mul V u v), ← hD, ← dirichletForm_ofSmooth_right,
+    smoothSchrodingerForm_eq_add, dirichletForm_comm, potentialForm_potentialClass_ofSmooth]
 
 /-! ### Smooth and weak eigenfunctions -/
-
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [I.Boundaryless] [T2Space M] in
-/-- The eigenfunctions of `-Δ + V` are the smooth solutions of `-Δu + V u = μ u`. -/
-theorem mem_eigenspace_smoothSchrodinger_iff {V u : C^∞⟮I, M; ℝ⟯} {μ : ℝ} :
-    u ∈ End.eigenspace (smoothSchrodinger I M V) μ ↔
-      ∀ x, -laplaceBeltrami I u x + V x * u x = μ * u x := by
-  simp only [End.mem_eigenspace_iff, ContMDiffMap.ext_iff, smoothSchrodinger_apply,
-    ContMDiffMap.coe_smul, Pi.smul_apply, smul_eq_mul]
 
 section Pair
 
@@ -228,20 +226,15 @@ theorem exists_hilbertBasis_smoothSchrodinger_eq_smul (V : C^∞⟮I, M; ℝ⟯)
       (b : HilbertBasis s ℝ (Lp ℝ 2 (riemannianVolume I M))) (μ : s → ℝ) (u : s → C^∞⟮I, M; ℝ⟯),
       (∀ x, toLp (ofSmooth (u x)) = b x) ∧ ∀ x, smoothSchrodinger I M V (u x) = μ x • u x := by
   set pV := potentialClass V
-  have hc := lt_add_one ‖pV‖
-  have hB (w v : SobolevH1 I M) :
-      toLp.shiftedForm (dirichletForm + potentialForm pV) (‖pV‖ + 1) w v =
-        dirichletForm w v + potentialForm pV w v + (‖pV‖ + 1) * ⟪toLp w, toLp v⟫_ℝ := by
-    simp [ContinuousLinearMap.shiftedForm_apply]
-  obtain ⟨s, b, κ, w, hb, -, -, hw, heq, -⟩ :=
+  obtain ⟨s, b, μ, w, hb, -, hw, heq, -, -⟩ :=
     (isCoercive_shiftedForm_dirichletForm_add_potentialForm pV
-      hc).exists_hilbertBasis_forall_apply_eq_smul_inner isCompactOperator_toLp denseRange_toLp
-      fun w v ↦ by
-        rw [hB, hB, dirichletForm_comm, potentialForm_comm, real_inner_comm]
-  have hmem (x : s) : w x ∈ (schrodingerFormPair pV).formEigenspace (κ x - (‖pV‖ + 1)) :=
-    mem_formEigenspace_schrodingerFormPair_iff.2 fun v ↦ by
-      linear_combination (hB (w x) v).symm.trans (heq x v)
-  refine ⟨s, b, fun x ↦ κ x - (‖pV‖ + 1), fun x ↦
+      (lt_add_one ‖pV‖)).exists_hilbertBasis_formOperator (Q := dirichletForm + potentialForm pV)
+      (c := ‖pV‖ + 1) isCompactOperator_toLp denseRange_toLp
+      (fun w v ↦ by simp [ContinuousLinearMap.shiftedForm_apply])
+      fun w v ↦ by simp [dirichletForm_comm w v, potentialForm_comm pV w v]
+  have hmem (x : s) : w x ∈ (schrodingerFormPair pV).formEigenspace (μ x) :=
+    mem_formEigenspace_schrodingerFormPair_iff.2 fun v ↦ by simpa using heq x v
+  refine ⟨s, b, μ, fun x ↦
     (eigenspaceSmoothSchrodingerEquiv (potentialClass_ae_eq V) _).symm ⟨w x, hmem x⟩,
     fun x ↦ ?_, fun x ↦ End.mem_eigenspace_iff.1 (Subtype.property _)⟩
   rw [ofSmooth_eigenspaceSmoothSchrodingerEquiv_symm_apply, hw, hb]
@@ -318,7 +311,8 @@ theorem isLeast_isGreatest_rayleigh_smoothSchrodinger
         (∫ x, ‖mgradient I v x‖ ^ 2 + V x * v x ^ 2 ∂riemannianVolume I M) /
           ∫ x, v x ^ 2 ∂riemannianVolume I M) '' {v | v ∈ W ∧ v ≠ 0}) C} (μ n) := by
   have h := CompactFormPair.isLeast_isGreatest_rayleigh
-    (P := schrodingerFormPair (potentialClass V)) ofSmooth ofSmooth_injective b (inclusion_schrodingerFormPair_ofSmooth hu _) hmono
+    (P := schrodingerFormPair (potentialClass V)) ofSmooth ofSmooth_injective b
+    (inclusion_schrodingerFormPair_ofSmooth hu _) hmono
     (ofSmooth_mem_formEigenspace (potentialClass_ae_eq V) hμ) n
   simpa only [schrodingerFormPair_energy, schrodingerFormPair_inclusion, norm_toLp_ofSmooth_sq,
     dirichletForm_add_potentialForm_ofSmooth (potentialClass_ae_eq V),

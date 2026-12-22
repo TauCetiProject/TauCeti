@@ -8,11 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger
-import TauCeti.Geometry.Manifold.Infinite
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger.Rayleigh
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
-import TauCeti.MeasureTheory.Function.Lp.InfiniteDimensional
 
 /-!
 # The compact form pair of a Schrödinger operator on a closed manifold
@@ -23,7 +20,7 @@ are a compact form pair (`TauCeti.Manifold.SobolevH1.schrodingerFormPair`): the 
 injective, compact and of dense range, and the form plus `c ⟪·, ·⟫_{L²}` is coercive for
 `c > ‖V‖_∞`. So the variational spectral theory of compact form pairs applies to the Schrödinger
 operator `Δ⁺ + V`, `Δ⁺ = -div grad`. In particular, since `L²(M)` is infinite dimensional when `M`
-is nonempty of positive dimension (`TauCeti.Manifold.not_finiteDimensional_Lp_riemannianVolume`), it
+is nonempty of positive dimension (`TauCeti.not_finiteDimensional_Lp_riemannianVolume`), it
 has a Hilbert basis of weak eigenfunctions ordered by their eigenvalues
 (`TauCeti.CompactFormPair.exists_ordered_eigenbasis`), and these are given by the min–max formula
 (`TauCeti.CompactFormPair.eigenvalue_eq_rayleighMinMax`).
@@ -42,15 +39,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M]
   [MeasurableSpace M] [BorelSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-variable (I M) in
-/-- The `Lᵖ` spaces of the Riemannian volume of a nonempty compact manifold of positive dimension
-are infinite dimensional. -/
-theorem not_finiteDimensional_Lp_riemannianVolume [IsManifold I 1 M] [T2Space M]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [Nonempty M] [Nontrivial E]
-    (p : ℝ≥0∞) : ¬ FiniteDimensional ℝ (Lp ℝ p (riemannianVolume I M)) :=
-  have := I.infinite_of_nontrivial (M := M)
-  not_finiteDimensional_Lp_of_infinite ℝ _ p
 
 namespace SobolevH1
 

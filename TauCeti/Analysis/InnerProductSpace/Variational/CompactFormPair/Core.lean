@@ -60,8 +60,7 @@ theorem isLeast_isGreatest_rayleigh {S : Type*} [AddCommGroup S] [Module 𝕜 S]
   constructor
   · set W : Submodule 𝕜 S := span 𝕜 (range fun i : Fin (n + 1) ↦ s i)
     have hW : W.map φ = span 𝕜 (range fun i : Fin (n + 1) ↦ φ (s i)) := by
-      rw [map_span, ← range_comp]
-      rfl
+      rw [map_span, ← range_comp, Function.comp_def]
     refine ⟨W, ?_, ⟨s n, ⟨subset_span ⟨Fin.last n, rfl⟩, fun h ↦ hu.ne_zero n (by simp [h])⟩, ?_⟩,
       ?_⟩
     · rw [← finrank_span_eq_of_orthonormal hu n, ← hW]
@@ -96,8 +95,8 @@ theorem negativeIndex_eq_encard {V H : Type*} [NormedAddCommGroup V] [InnerProdu
   let J : S →ₗ[ℝ] H := (P.inclusion : V →ₗ[ℝ] H) ∘ₗ φ
   let B : LinearMap.BilinForm ℝ S := Q + ω • (innerₛₗ ℝ).compl₁₂ J J
   have hB (s t : S) : B s t = Q s t + ω * ⟪J s, J t⟫_ℝ := by
-    simp only [B, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.compl₁₂_apply, smul_eq_mul]
-    rfl
+    simp only [B, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.compl₁₂_apply, smul_eq_mul,
+      innerₛₗ_apply_apply]
   have hfin : {k | lam k < 0}.Finite :=
     (P.finite_setOf_eigenvalue_le (orthonormal_inclusion_of_hilbertBasis b hb) heq 0).subset
       fun _ hk ↦ le_of_lt (mem_ofPred_eq ▸ hk)
