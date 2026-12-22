@@ -10,7 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The split hermitian form, levels, floors, and the Bessel subgroups
@@ -41,6 +43,8 @@ products of the frame with its image under `γ`.
 * `TauCeti.extend_floor_apply_e`, `TauCeti.extend_floor_apply_eStar`: zero-extension of a vector
   supported on floors strictly above `a` vanishes at `e_a` and `e*_a`.
 * `TauCeti.besselSubframe`: the indices of the subframe `e₀, …, e_{i-1}, z` in the frame.
+* `TauCeti.besselSubframe_injective`, `TauCeti.besselSubframe_self`: the subframe indices are
+  distinct, and at `i = ϱ` they are all the indices of the frame.
 * `Matrix.frameGram`: the frame Gram matrix of a matrix `γ` for the split form of `T`.
 * `TauCeti.besselU`, `TauCeti.frameFixingSubgroup`, `TauCeti.besselU0`,
   `TauCeti.floorFixingSubgroup`: the unipotent Bessel group `U` of isometries that are block
@@ -70,6 +74,8 @@ products of the frame with its image under `γ`.
 * `Matrix.frameColumns_submatrix_gram`: the same for the frame vectors picked by any `ι`.
 * `TauCeti.besselFrame_selfGram`: for the split form of `middleGram N`, the Gram matrix of the
   standard frame has the single entry `-N`.
+* `TauCeti.star_mulVec_dotProduct_splitGram_mulVec_besselFrame`: the value of that form at a
+  combination `E x` of the frame is `-(star x_z * N * x_z)`.
 * `TauCeti.mem_frameFixingSubgroup_iff_mul_frameColumns`,
   `TauCeti.frameGram_mul_of_mem_frameFixingSubgroup`: the frame stabilizer fixes the frame
   columns and preserves the frame Gram matrix under left and right multiplication.
@@ -566,6 +572,16 @@ lemma mem_range_besselSubframe_iff (hi : i ≤ ϱ) {b : Fin (ϱ + 1)} :
     Set.range (besselSubframe hi) = {b : Fin (ϱ + 1) | (b : ℕ) < i ∨ b = Fin.last ϱ} :=
   Set.ext fun _ ↦ mem_range_besselSubframe_iff hi
 
+/-- The indices of the subframe `e₀, …, e_{i-1}, z` in the frame are distinct. -/
+lemma besselSubframe_injective (hi : i ≤ ϱ) : Function.Injective (besselSubframe hi) :=
+  Fin.snoc_injective_of_injective ((Fin.castSucc_injective _).comp (Fin.castLE_injective hi))
+    (by simpa using hi)
+
+/-- At `i = ϱ` the subframe `e₀, …, e_{i-1}, z` is the whole frame. -/
+@[simp] lemma besselSubframe_self (hi : ϱ ≤ ϱ) : besselSubframe hi = id := by
+  ext l
+  induction l using Fin.lastCases <;> simp
+
 end Subframe
 
 /-! ### Rows of the split form -/
@@ -861,6 +877,15 @@ its last diagonal entry is `-N` and all others are zero. -/
 theorem besselFrame_selfGram {N : R} :
     Eᴴ * splitGram ϱ (middleGram N) * E = single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
   simpa only [middleGram_inr_inr] using frameColumns_gram_self (ϱ := ϱ) (middleGram (κ := κ) N)
+
+/-- The value of the split form of `middleGram N` at a combination `E x` of the frame is
+`-(star x_z * N * x_z)`. -/
+theorem star_mulVec_dotProduct_splitGram_mulVec_besselFrame {N : R} (x : Fin (ϱ + 1) → R) :
+    star (E *ᵥ x) ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ E *ᵥ x =
+      -(star (x (Fin.last ϱ)) * N * x (Fin.last ϱ)) := by
+  rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, besselFrame_selfGram, single_mulVec_eq,
+    Pi.smul_single_one, dotProduct_single]
+  simp [mul_assoc]
 
 end FrameSelfGram
 
