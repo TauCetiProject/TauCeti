@@ -33,7 +33,11 @@ Products of one-variable stages land in the stage in several variables: for `c�
 `TauCeti.MvAnalyticStage.prodSMul e`, a continuous multilinear map of norm at most `‖e‖`; it
 evaluates to `z ↦ (∏ᵢ eval cᵢ (zᵢ)) • e`, by the product formula
 `TauCeti.hasSum_prod_of_nonarchimedean` for series in `ℚ_p`, and a coordinate vector of the
-stage is the product of one-variable coordinate vectors. Amice's density theorem in several
+stage is the product of one-variable coordinate vectors. With coefficients in a complete
+ultrametric normed commutative ring `R`, the same outer product `(a, n) ↦ ∏ᵢ cᵢ(aᵢ, nᵢ)` of
+`cᵢ ∈ LA_h(R)` is `TauCeti.MvAnalyticStage.prod`, the coefficient vector of `z ↦ ∏ᵢ fᵢ(zᵢ)`; it
+expresses a function of several variables that factors over the variables, such as a character
+of `ℤ_pᶥ`, through its one-variable factors. Amice's density theorem in several
 variables is deduced from these facts in
 `TauCeti.NumberTheory.Padics.Distribution.Amice.MvPolynomial`.
 
@@ -43,6 +47,8 @@ variables is deduced from these facts in
 * `TauCeti.MvAnalyticStage.eval`: its evaluation `LA_h(ℤ_pᶥ, E) →L C(ℤ_pᶥ, E)`.
 * `TauCeti.MvAnalyticStage.prodSMul`: the coefficient family of `z ↦ (∏ᵢ fᵢ(zᵢ)) • e` from
   one-variable coefficient vectors of the `fᵢ`.
+* `TauCeti.MvAnalyticStage.prod`: the coefficient family of `z ↦ ∏ᵢ fᵢ(zᵢ)` from one-variable
+  coefficient vectors of functions `fᵢ` with values in a commutative ring.
 
 ## Main results
 
@@ -51,6 +57,7 @@ variables is deduced from these facts in
 * `TauCeti.MvAnalyticStage.eval_prodSMul`: the evaluation of a product.
 * `TauCeti.MvAnalyticStage.prodSMul_single`: a coordinate vector is a product of one-variable
   coordinate vectors.
+* `TauCeti.MvAnalyticStage.eval_prod`: the evaluation of a product with values in a ring.
 
 ## References
 
@@ -203,6 +210,52 @@ theorem eval_prodSMul (e : E) (c : ι → AnalyticStage p h ℚ_[p]) :
       ← smul_assoc]
 
 end Product
+
+/-! ### Products of one-variable functions with values in a ring -/
+
+section RingProduct
+
+variable [Fintype ι] {R : Type*} [NormedCommRing R]
+
+/-- The **product of one-variable coefficient vectors with values in a commutative ring**: for
+`cᵢ ∈ LA_h(R)`, one for each variable, the coefficient vector `(a, n) ↦ ∏ᵢ cᵢ(aᵢ, nᵢ)` in
+`LA_h(ℤ_pᶥ, R)`. It is the coefficient vector of the function `z ↦ ∏ᵢ fᵢ(zᵢ)`, where `fᵢ` is the
+function defined by `cᵢ` (`TauCeti.MvAnalyticStage.eval_prod`). It is the outer product
+`ZeroAtInftyContinuousMap.piProd`, reindexed along
+`(ι → ZMod (pʰ) × ℕ) ≃ (ι → ZMod (pʰ)) × ℕᶥ`. -/
+noncomputable def prod (c : ι → AnalyticStage p h R) : MvAnalyticStage p ι h R :=
+  ZeroAtInftyContinuousMap.congrLeft R R (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ ZMod (p ^ h))
+    (fun _ ↦ ℕ)).toHomeomorphOfDiscrete (ZeroAtInftyContinuousMap.piProd c)
+
+omit hp in
+/-- The coefficients of `prod c` are `∏ᵢ cᵢ(aᵢ, nᵢ)`. -/
+@[simp]
+theorem prod_apply (c : ι → AnalyticStage p h R) (x : (ι → ZMod (p ^ h)) × (ι → ℕ)) :
+    prod c x = ∏ i, c i (x.1 i, x.2 i) := by
+  simp [prod, Equiv.toHomeomorphOfDiscrete]
+
+omit hp in
+/-- The product of one-variable coefficient vectors has norm at most `∏ᵢ ‖cᵢ‖`. -/
+theorem norm_prod_le [NormOneClass R] (c : ι → AnalyticStage p h R) : ‖prod c‖ ≤ ∏ i, ‖c i‖ := by
+  rw [prod, LinearIsometryEquiv.norm_map]
+  exact ZeroAtInftyContinuousMap.norm_piProd_le c
+
+variable [Algebra ℤ_[p] R] [IsBoundedSMul ℤ_[p] R] [IsUltrametricDist R] [CompleteSpace R]
+  (S : Type*) [Semiring S] [Module S R] [ContinuousConstSMul S R] [SMulCommClass ℤ_[p] S R]
+
+/-- **Evaluation of a product with values in a ring**: the coefficient vector `prod c` defines
+the function `z ↦ ∏ᵢ fᵢ(zᵢ)`, where `fᵢ` is the function on `ℤ_p` defined by `cᵢ`. -/
+theorem eval_prod (c : ι → AnalyticStage p h R) :
+    eval S (prod c) =
+      ∏ i, (AnalyticStage.eval S (c i)).comp (ContinuousMap.eval i : C(ι → ℤ_[p], ℤ_[p])) := by
+  ext z
+  have hprod := hasSum_prod_of_nonarchimedean fun i ↦
+    AnalyticStage.hasSum_eval_apply S (c i) (z i)
+  rw [(hasSum_eval_apply S _ z).unique (hprod.congr_fun fun n ↦ ?_)]
+  · simp
+  · simp only [prod_apply, Algebra.smul_def, Finset.prod_mul_distrib, ← map_prod]
+
+end RingProduct
 
 end MvAnalyticStage
 
