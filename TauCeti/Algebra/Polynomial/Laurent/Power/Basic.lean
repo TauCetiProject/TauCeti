@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
-import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
@@ -24,8 +23,10 @@ By contrast, over a nonzero coefficient ring `R` no power `T n` with `n ≠ 0` i
 
 A ring homomorphism between algebras over Laurent polynomial rings that sends `T` to `Tⁿ` sends
 `T ^ m` to `T ^ (n m)` (`LaurentPolynomial.map_algebraMap_T`) and is semilinear for the monomials
-(`LaurentPolynomial.map_T_smul`). For `n > 0` the monomials `T ^ k`, `k < n`, are independent over
-the image of `T ↦ Tⁿ` (`LaurentPolynomial.eq_zero_of_sum_mapDomain_mul_T`).
+(`LaurentPolynomial.map_T_smul`). For `n > 0`, division of the exponent by `n` reduces the action of
+every monomial on the image to that of the `T ^ k`, `k < n` (`LaurentPolynomial.exists_T_smul_eq`),
+and these are independent over the image of `T ↦ Tⁿ`
+(`LaurentPolynomial.eq_zero_of_sum_mapDomain_mul_T`).
 -/
 
 public section
@@ -104,6 +105,18 @@ theorem symm_T_smul {e : Q₀ ≃+* Q}
   have hm := map_T_smul (ψ := (e : Q₀ →+* Q)) h m (e.symm x)
   rw [RingEquiv.symm_apply_eq]
   simpa using hm.symm
+
+/-- Division of the exponent by `c > 0`, for a ring homomorphism `ψ` that sends `T` to `T ^ c`: the
+action of `T ^ n` on `ψ x` is that of `T ^ k` on `ψ (T ^ q x)`, where `n = c q + k` and `k < c`. -/
+theorem exists_T_smul_eq {c : ℕ} [NeZero c] {ψ : Q₀ →+* Q}
+    (h : ψ (algebraMap A[T;T⁻¹] Q₀ (T 1)) = algebraMap A'[T;T⁻¹] Q (T c)) (n : ℤ) :
+    ∃ (k : Fin c) (q : ℤ), n = c * q + ((k : ℕ) : ℤ) ∧ ∀ x,
+      (T n : A'[T;T⁻¹]) • ψ x = (T ((k : ℕ) : ℤ) : A'[T;T⁻¹]) • ψ ((T q : A[T;T⁻¹]) • x) := by
+  obtain ⟨⟨q, k⟩, rfl⟩ := (Int.divModEquiv c).symm.surjective n
+  have hn : (Int.divModEquiv c).symm (q, k) = c * q + ((k : ℕ) : ℤ) := by
+    rw [Int.divModEquiv_symm_apply, mul_comm]
+  refine ⟨k, q, hn, fun x => ?_⟩
+  rw [map_T_smul h, smul_smul, ← T_add, hn, add_comm]
 
 end Map
 

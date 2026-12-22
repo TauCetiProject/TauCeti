@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Laurent.Power.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
@@ -69,7 +70,7 @@ private theorem exists_half_ringHom (j : K₀ →+* K) (hχ : ∀ i i', χ i i' 
   · have ht' : LinearIndependent K₀ t := Fintype.linearIndependent_iff.2 fun a ha =>
       congrFun <| ht a <| (Finset.sum_congr rfl fun k _ =>
         (mul_comm _ _).trans (Algebra.smul_def (a k) (t k)).symm).trans ha
-    exact eq_zero_of_sum_smul_halfMap_eq_zero ht' hz
+    exact ht'.eq_zero_of_sum_smul_halfMap_eq_zero hz
 
 variable [Algebra ℤ[T;T⁻¹] K₀] [IsFractionRing ℤ[T;T⁻¹] K₀] [Algebra ℤ[T;T⁻¹] K]
   [FaithfulSMul ℤ[T;T⁻¹] K] [Ring B₀] [Algebra K₀ B₀] [Algebra ℤ[T;T⁻¹] B₀]
@@ -159,18 +160,18 @@ private theorem exists_isPowerExtension {d₀ d : ι → ℕ} (hd : ∀ i, d i =
     | mul x y hx hy ihx ihy => exact (map_mul F ⟨x, hx⟩ ⟨y, hy⟩) ▸ mul_mem ihx ihy
   refine ⟨F.codRestrict _ hF, isPowerExtension_of_adjoin_eq_top ?_ ?_ fun x hx => ?_, hFd⟩
   · exact Subtype.ext ((hFT 1).trans (by rw [mul_one, Subalgebra.coe_algebraMap]))
-  · refine (Subalgebra.map_injective (f := (dividedPowerSubalgebra h d θ).val)
-      Subtype.val_injective) (le_antisymm (Subalgebra.map_mono le_top) ?_)
-    rw [Algebra.map_top, Subalgebra.range_val, AlgHom.map_adjoin]
-    refine Algebra.adjoin_mono ?_
+  · refine top_le_iff.1 ((Algebra.adjoin_range_subtype_mk_eq_top (R := ℤ[T;T⁻¹])
+      fun p : ι × ℕ => quantumDividedPower (laurentParameter K ^ d p.1)
+        (θ (halfGenerator χ h p.1)) p.2).ge.trans (Algebra.adjoin_mono ?_))
     rintro _ ⟨⟨i, n⟩, rfl⟩
-    exact ⟨_, ⟨⟨_, Algebra.subset_adjoin ⟨(i, n), rfl⟩⟩, rfl⟩, hFd i n _⟩
+    exact ⟨⟨_, Algebra.subset_adjoin ⟨(i, n), rfl⟩⟩, Subtype.ext (hFd i n _)⟩
   · have hz : (fun k => g (x k)) = 0 := by
       refine hΨ _ (hθ ?_)
       rw [map_zero, map_sum]
       refine (Finset.sum_congr rfl fun k _ => ?_).trans
         ((map_sum (dividedPowerSubalgebra h d θ).val _ _).symm.trans (congrArg Subtype.val hx))
       rw [map_smul, algebraMap_smul, ← hF_apply]
+      -- By definition, `F.codRestrict` followed by the inclusion of the subalgebra is `F`.
       rfl
     funext k
     exact Subtype.ext ((hg (x k)).symm.trans ((congrArg θ₀ (congrFun hz k)).trans (map_zero θ₀)))
