@@ -15,7 +15,7 @@ import TauCeti.RingTheory.Idempotents.Combination
 # Delsarte designs in association schemes
 
 A Delsarte `t`-design in a symmetric association scheme is a subset whose inner distribution
-has vanishing transform on the first `t` primitive idempotents. This file defines
+has vanishing transform on the primitive idempotents `E_1, …, E_t`. This file defines
 `TauCeti.IsDesign` and characterizes designs by an orthogonality condition on the column space of
 `E_0 + ⋯ + E_t`.
 

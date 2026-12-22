@@ -59,9 +59,9 @@ contain.
   and for `j = 0`.
 * `TauCeti.adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec`: that scalar on
   `U_(j + 1) / U_j` is `eberlein n k i (j + 1)`.
-* `TauCeti.isDesign_johnson_iff`: for `2k ≤ |α|`, `t ≤ k` and idempotents in standard order, a
-  family of `k`-subsets is a Delsarte `t`-design exactly when every `t`-subset lies in the same
-  number of members of the family.
+* `TauCeti.isDesign_johnson_iff`: for `2k ≤ |α|`, `t ≤ k` and primitive idempotents in standard
+  order (the column space of `E_0 + ⋯ + E_j` is `U_j`), a family of `k`-subsets is a Delsarte
+  `t`-design exactly when every `t`-subset lies in the same number of members of the family.
 
 ## References
 
@@ -743,11 +743,13 @@ theorem adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec [Fintype
     pairVec_apply_eq_one p ha hb, smul_eq_mul, mul_one, Fintype.card_fin] at hB
   exact hB ▸ hc v hv
 
-/-- **Designs in the Johnson scheme.** For `2k ≤ |α|`, `t ≤ k` and the idempotents of the
-Johnson scheme in their standard order, a family `Y` of `k`-subsets of a finite type `α` is a
-Delsarte `t`-design exactly when every `t`-subset lies in the same number of members of `Y`. The
-hypothesis `2 * k ≤ Fintype.card α` makes the Johnson relations an association scheme, and
-`t ≤ k` is needed to index the primitive idempotents in `Fin (k + 1)`. -/
+/-- **Designs in the Johnson scheme.** For `2k ≤ |α|`, `t ≤ k` and the primitive idempotents of
+the Johnson scheme in their standard order, meaning that the column space of `E_0 + ⋯ + E_j` is
+`U_j`, the span of the vectors `T.containsVec k` with `#T = j`, a family `Y` of `k`-subsets of a
+finite type `α` is a Delsarte `t`-design exactly when every `t`-subset lies in the same number of
+members of `Y`. The hypothesis `2 * k ≤ Fintype.card α` makes the Johnson relations an association
+scheme. The hypothesis `t ≤ k` is necessary: for `t > k` no `t`-subset lies in any block, so the
+count condition holds vacuously for every `Y`. -/
 theorem isDesign_johnson_iff {α : Type*} [Fintype α] [DecidableEq α] {k t : ℕ}
     (hn : 2 * k ≤ Fintype.card α) (ht : t ≤ k)
     {E : Fin (k + 1) → Matrix (Set.powersetCard α k) (Set.powersetCard α k) ℝ}
