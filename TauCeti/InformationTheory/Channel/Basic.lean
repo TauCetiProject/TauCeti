@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.InformationTheory.Channel.Defs
@@ -29,6 +30,7 @@ file defines the joint law of input and output, the output law and the informati
 
 ## Main statements
 
+* `TauCeti.isChannel_iff`: `IsChannel W` as the conjunction of its two conditions.
 * `TauCeti.sum_indicator_le_jointMeasure_real`: the sum of the masses `p a * W a b` over a set
   is at most the joint measure of the set, for every measurable structure on `A` and `B`.
 * `TauCeti.jointMeasure_singleton`: with measurable singletons, the joint law gives `(a, b)`
@@ -55,6 +57,11 @@ open MeasureTheory Finset
 namespace TauCeti
 
 variable {A B : Type*}
+
+/-- A matrix is a channel exactly when its entries are nonnegative and each row sums to `1`. -/
+theorem isChannel_iff [Fintype B] {W : A → B → ℝ} :
+    IsChannel W ↔ (∀ a b, 0 ≤ W a b) ∧ ∀ a, ∑ b, W a b = 1 :=
+  ⟨fun h => ⟨h.nonneg, h.sum_eq_one⟩, fun h => ⟨h.1, h.2⟩⟩
 
 section jointMeasure
 

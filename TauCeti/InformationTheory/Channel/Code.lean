@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.InformationTheory.Channel.Defs
 import Mathlib.Algebra.Order.BigOperators.Expect
 import TauCeti.Algebra.Order.BigOperators.Expect
