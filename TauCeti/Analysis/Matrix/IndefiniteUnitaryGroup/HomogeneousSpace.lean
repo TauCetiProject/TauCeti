@@ -20,7 +20,7 @@ with the block-diagonal subgroup `U(1) × U(q)` as the stabilizer of the centre
 (`TauCeti.Matrix.indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry`). This file proves that
 the orbit map of the centre is a homeomorphism of
 `U(1, q) ⧸ (U(1) × U(q))` with the open ball: its inverse is the class of the continuous section
-`w ↦ boost ((1 - ‖w‖²)^(-1/2) • w)`.
+`w ↦ boost ((1 - ‖w‖²)^(-1/2) • w)` (`TauCeti.Matrix.indefiniteUnitaryGroup.ballSection`).
 
 It then passes to `G = PU(1, q)`, which acts faithfully on the open ball
 (`TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballHomeomorph`). The stabilizer `K` of the
@@ -32,6 +32,8 @@ every element of `G` is a product `k₁ * [exp (t Y_v)] * k₂` with `k₁, k₂
 ## Main definitions
 
 * `TauCeti.Matrix.indefiniteUnitaryGroup.origin`: the centre of the open unit ball.
+* `TauCeti.Matrix.indefiniteUnitaryGroup.ballSection`: the section `w ↦ g_w` of the orbit map
+  `g ↦ g · 0` of `U(1, q)` on the open unit ball.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.quotientHomeomorphBall`: the homeomorphism of
   `U(1, q) ⧸ (U(1) × U(q))` with the open unit ball.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.originStabilizer`: the stabilizer `K` of the
@@ -43,6 +45,9 @@ every element of `G` is a product `k₁ * [exp (t Y_v)] * k₂` with `k₁, k₂
 
 ## Main results
 
+* `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_ballSection` and
+  `TauCeti.Matrix.indefiniteUnitaryGroup.ballHomeomorph_ballSection`: `w ↦ g_w` is continuous and
+  `g_w · 0 = w`.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.exists_eq_mul_boost_mul` and
   `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.norm_ballHomeomorph_zero_eq_tanh_abs`: the
   Cartan decomposition of `PU(1, q)` and its parameter.
@@ -78,12 +83,28 @@ omit [DecidableEq q] in
 theorem coe_origin : ((origin : ball (0 : EuclideanSpace 𝕜 q) 1) : EuclideanSpace 𝕜 q) = 0 :=
   (rfl)
 
-/-- The section `w ↦ boost ((1 - ‖w‖²)^(-1/2) • w)` of the orbit map of the origin. -/
-private noncomputable def ballSection (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+/-- **The section `w ↦ g_w` of the orbit map** `g ↦ g · 0` of `U(1, q)` on the open unit ball:
+`g_w` is the boost of parameter `(1 - ‖w‖²)^(-1/2) • w`. It is continuous
+(`continuous_ballSection`) and `g_w · 0 = w` (`ballHomeomorph_ballSection`). -/
+noncomputable def ballSection (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
     indefiniteUnitaryGroup (Fin 1) q 𝕜 :=
   boost (((√(1 - ‖(w : EuclideanSpace 𝕜 q)‖ ^ 2))⁻¹ : 𝕜) • (w : EuclideanSpace 𝕜 q))
 
-private theorem continuous_ballSection :
+/-- The section of the orbit map as a boost. -/
+theorem ballSection_def (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+    ballSection w =
+      boost (((√(1 - ‖(w : EuclideanSpace 𝕜 q)‖ ^ 2))⁻¹ : 𝕜) • (w : EuclideanSpace 𝕜 q)) :=
+  (rfl)
+
+/-- The section of the orbit map takes the value `1` at the centre. -/
+@[simp]
+theorem ballSection_origin :
+    ballSection (origin : ball (0 : EuclideanSpace 𝕜 q) 1) = 1 := by
+  rw [ballSection_def, coe_origin, smul_zero, boost_zero]
+
+/-- The section of the orbit map is continuous. -/
+@[fun_prop, continuity]
+theorem continuous_ballSection :
     Continuous (ballSection : ball (0 : EuclideanSpace 𝕜 q) 1 → _) := by
   have h : Continuous fun w : ball (0 : EuclideanSpace 𝕜 q) 1 ↦
       ((√(1 - ‖(w : EuclideanSpace 𝕜 q)‖ ^ 2) : ℝ) : 𝕜)⁻¹ := by
@@ -93,10 +114,17 @@ private theorem continuous_ballSection :
     nlinarith [norm_nonneg (w : EuclideanSpace 𝕜 q), mem_ball_zero_iff.1 w.property]
   exact continuous_boost.comp (h.smul continuous_subtypeVal)
 
-private theorem ballHomeomorph_ballSection (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+/-- The matrix `g_w` moves the origin to `w`. -/
+@[simp]
+theorem ballMap_ballSection_zero (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+    ballMap (ballSection w : GL (Fin 1 ⊕ q) 𝕜) 0 = w :=
+  ballMap_boost_smul_zero (mem_ball_zero_iff.1 w.property)
+
+/-- `ballSection` is a section of the orbit map of the centre: `g_w · 0 = w`. -/
+@[simp]
+theorem ballHomeomorph_ballSection (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
     ballHomeomorph 𝕜 q (ballSection w) origin = w :=
-  Subtype.ext ((coe_ballHomeomorph_apply _ _).trans
-    (ballMap_boost_smul_zero (mem_ball_zero_iff.1 w.property)))
+  Subtype.ext ((coe_ballHomeomorph_apply _ _).trans (ballMap_ballSection_zero w))
 
 private theorem ballHomeomorph_origin_eq_origin_iff {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
     ballHomeomorph 𝕜 q g origin = origin ↔ g ∈ (fromBlocksHom (Fin 1) q 𝕜).range := by
@@ -134,13 +162,10 @@ theorem coe_quotientHomeomorphBall_mk (g : indefiniteUnitaryGroup (Fin 1) q 𝕜
     (quotientHomeomorphBall 𝕜 q g : EuclideanSpace 𝕜 q) = ballMap (g : GL (Fin 1 ⊕ q) 𝕜) 0 := by
   rw [quotientHomeomorphBall_mk, coe_ballHomeomorph_apply, coe_origin]
 
-/-- The inverse of `quotientHomeomorphBall` is the class of a boost. -/
+/-- The inverse of `quotientHomeomorphBall` is the class of the section `ballSection`. -/
 theorem quotientHomeomorphBall_symm_apply (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
-    (quotientHomeomorphBall 𝕜 q).symm w =
-      (boost (((√(1 - ‖(w : EuclideanSpace 𝕜 q)‖ ^ 2))⁻¹ : 𝕜) • (w : EuclideanSpace 𝕜 q)) :
-        indefiniteUnitaryGroup (Fin 1) q 𝕜) := by
-  rw [Homeomorph.symm_apply_eq, quotientHomeomorphBall_mk]
-  exact (ballHomeomorph_ballSection w).symm
+    (quotientHomeomorphBall 𝕜 q).symm w = (ballSection w : indefiniteUnitaryGroup (Fin 1) q 𝕜) := by
+  rw [Homeomorph.symm_apply_eq, quotientHomeomorphBall_mk, ballHomeomorph_ballSection]
 
 /-- `quotientHomeomorphBall` is equivariant for the action of `U(1, q)`. -/
 theorem quotientHomeomorphBall_smul (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
@@ -319,13 +344,12 @@ theorem quotientHomeomorphBall_mk (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1)
     quotientHomeomorphBall 𝕜 q γ = ballHomeomorph 𝕜 q γ origin :=
   isQuotientMap_mk_ballHomeomorph_origin.quotientGroupHomeomorph_mk _ γ
 
-/-- The inverse of `quotientHomeomorphBall` is the class of a boost. -/
+/-- The inverse of `quotientHomeomorphBall` is the class of the section `ballSection`. -/
 theorem quotientHomeomorphBall_symm_apply (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
     (quotientHomeomorphBall 𝕜 q).symm w =
-      ((boost (((√(1 - ‖(w : EuclideanSpace 𝕜 q)‖ ^ 2))⁻¹ : 𝕜) • (w : EuclideanSpace 𝕜 q)) :
-        indefiniteUnitaryGroup (Fin 1) q 𝕜) : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) := by
-  rw [Homeomorph.symm_apply_eq, quotientHomeomorphBall_mk, ballHomeomorph_mk]
-  exact (ballHomeomorph_ballSection w).symm
+      (ballSection w : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) := by
+  rw [Homeomorph.symm_apply_eq, quotientHomeomorphBall_mk, ballHomeomorph_mk,
+    ballHomeomorph_ballSection]
 
 /-- `quotientHomeomorphBall` is equivariant for the action of `PU(1, q)`. -/
 theorem quotientHomeomorphBall_smul (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
