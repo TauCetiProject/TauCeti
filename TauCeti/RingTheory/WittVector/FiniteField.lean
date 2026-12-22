@@ -52,6 +52,8 @@ roots, and there are at most `q - 1` roots.
   free by Mathlib's instance `Module.free_of_finite_type_torsion_free'`.
 * `TauCeti.WittVector.natCard_eq_pow_finrank_padicInt`: `#k = p ^ rank_{ℤ_p} 𝕎 k`.
 * `TauCeti.WittVector.finrank_padicInt_eq_of_natCard_eq`: if `#k = p ^ a`, the rank is `a`.
+* `TauCeti.WittVector.finrank_padicInt_eq_finrank_zmod`: the rank is the dimension of `k` over
+  `𝔽_p`.
 * `RingHom.exists_lift_of_comp_padicIntHom`: any ring map `χ : 𝕎 k →+* L` into a domain
   such that `ι.comp ψ = χ.comp (padicIntHom p k)` for a supplied `ψ : ℤ_[p] →+* K` (with `K`
   algebraically closed and `ι : K →+* L`) takes values in `ι.range`.
@@ -133,6 +135,13 @@ theorem finrank_padicInt_eq_of_natCard_eq {a : ℕ} (h : Nat.card k = p ^ a) :
   have : Finite k := Nat.finite_of_card_ne_zero (h ▸ pow_ne_zero a (NeZero.ne p))
   exact Nat.pow_right_injective (Fact.out : p.Prime).two_le
     ((natCard_eq_pow_finrank_padicInt p k).symm.trans h)
+
+/-- **The rank of `𝕎 k` over `ℤ_p` is the dimension of `k` over `𝔽_p`**, for `k` a finite perfect
+ring of characteristic `p`. -/
+theorem finrank_padicInt_eq_finrank_zmod [Algebra (ZMod p) k] :
+    finrank ℤ_[p] (𝕎 k) = finrank (ZMod p) k :=
+  finrank_padicInt_eq_of_natCard_eq p k <| by
+    rw [Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod]
 
 end Rank
 
