@@ -141,9 +141,9 @@ theorem IsPartitionFamily.finite_setOf_weight_eq (hw : R.IsPartitionFamily w) (�
     have h := weight_sub_weight_mem hw (Finsupp.single_le_iff.mpr le_rfl :
       Finsupp.single i (n i) ≤ n)
     rwa [hn, Finsupp.weight_single] at h
+  have := HasUniqueDiv.of_isTorsionFree K (Dual K H)
   have hfin : ∀ i, {k : ℕ | k • w i ∈ D}.Finite := fun i ↦
-    hD.preimage fun a _ b _ hab ↦ Nat.cast_injective (R := K) (smul_left_injective K
-      (hw.ne_zero i) (by simpa only [Nat.cast_smul_eq_nsmul] using hab))
+    hD.preimage (IsAddTorsionFree.nsmul_left_injective (hw.ne_zero i)).injOn
   classical
   refine ((hw.finite_setOf_sub_mem ν).toFinset.finsupp fun i ↦ (hfin i).toFinset).finite_toSet
     |>.subset fun n hn ↦ Finset.mem_finsupp_iff.mpr ⟨fun i hi ↦ ?_, fun i _ ↦ ?_⟩
@@ -393,7 +393,8 @@ theorem partitionSeries_mul_eulerProduct (hw : R.IsPartitionFamily w) :
     intro j hj
     obtain ⟨γ, rfl⟩ : ∃ γ : Dual K H, j = toConeExponent (-γ) := ⟨-j.ofConeExponent, by simp⟩
     rw [toConeExponent_le_toConeExponent_iff, neg_sub_neg] at hj
-    exact coeff_eulerProduct S hw fun i hi ↦ hs i (sub_add_sub_cancel ν γ (w i) ▸ add_mem hj hi)
+    exact coeff_eulerProduct S hw fun i hi ↦
+      hs i (rootLE_iff.mp ((rootLE_iff.mpr hi).trans (rootLE_iff.mpr hj)))
   rw [HahnSeries.coeff_mul_eq_of_forall_le (fun i hi ↦ support_partitionSeries_subset S hw hi)
       hagree, partitionSeries, avoidingSeries_empty_mul_prod, coeff_avoidingSeries, neg_neg,
     card_avoiding_of_forall hw hs, ← map_one (R.formalExp S), ← ofAdd_zero, coeff_formalExp]
@@ -401,7 +402,7 @@ theorem partitionSeries_mul_eulerProduct (hw : R.IsPartitionFamily w) :
 
 /-- The Euler product is a unit of the character ring. -/
 theorem isUnit_eulerProduct (hw : R.IsPartitionFamily w) : IsUnit (eulerProduct S hw) :=
-  IsUnit.of_mul_eq_one _ ((mul_comm _ _).trans (partitionSeries_mul_eulerProduct S hw))
+  IsUnit.of_mul_eq_one_right _ (partitionSeries_mul_eulerProduct S hw)
 
 /-- The inverse of the Euler product is the partition series:
 `∏ᵢ (1 - e^{-wᵢ})⁻¹ = ∑_ν p(ν) e^{-ν}`. -/
