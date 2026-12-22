@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.FunctionalCalculus
 public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -850,10 +851,7 @@ theorem le_pointSpectralSubspace_of_pointSpectrumIn (hA : A.IsSymmetric) (hU : �
   -- `U` is spanned by the eigenvectors of the restriction of `A` to `U`
   set hB := hA.restrict_invariant hU
   set b := hB.eigenvectorBasis rfl
-  have hspan : U = Submodule.span 𝕜 (Set.range (U.subtype ∘ b)) := by
-    rw [Set.range_comp, Submodule.span_image, ← b.coe_toBasis, b.toBasis.span_eq,
-      Submodule.map_subtype_top]
-  rw [hspan, Submodule.span_le, Set.range_subset_iff]
+  rw [← b.toBasis.span_range_coe, Submodule.span_le, Set.range_subset_iff]
   exact fun i ↦ Module.End.eigenspace_le_pointSpectralSubspace
     (h (hA.eigenvalues_restrict_mem hU i))
     (Module.End.mem_eigenspace_iff.mpr (congrArg Subtype.val (hB.apply_eigenvectorBasis rfl i)))

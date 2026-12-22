@@ -13,8 +13,8 @@ public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 
 Let `M` be a symmetric operator on a real inner product space and `u` a leading unit eigenvector
 of `M`, so that `b = ⟪u, M u⟫` is the largest eigenvalue of `M`. The leading unit eigenvector is
-unique up to sign exactly when `b` is a simple eigenvalue, that is, when the eigenvalues of `M`
-that are at least `b` are carried by the line through `u`:
+unique up to sign exactly when `b` is a simple eigenvalue, that is, when every eigenvector of `M`
+with eigenvalue at least `b` lies in the line through `u`:
 `M.pointSpectralSubspace (Set.Ici b) = ℝ ∙ u`.
 
 Uniqueness up to sign is what Davis–Kahan perturbation bounds deliver for the leading eigenvector
@@ -54,15 +54,13 @@ theorem pointSpectrumIn_orthogonal_Iio (hu : M.IsLeadingUnitEigenvector u)
       simpa [real_inner_comm] using hu.inner_self_apply_le x) y Submodule.mem_top hy0 μ hμ
   rw [RCLike.ofReal_real_eq_id, id_eq] at hμ
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right] at hy
-  have hyM : ⟪y, M y⟫ = μ * ‖y‖ ^ 2 := by
-    rw [hμ, inner_smul_right, real_inner_self_eq_norm_sq]
   refine lt_of_le_of_ne hμb fun hμb' ↦ ?_
   -- the normalization `v` of `y` is a leading unit eigenvector orthogonal to `u`
   set v := ‖y‖⁻¹ • y
-  have hv1 : ‖v‖ = 1 := by simp [v, norm_smul, norm_ne_zero_iff.mpr hy0]
+  have hv1 : ‖v‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hy0
+  have hMv : M v = μ • v := by rw [map_smul, hμ, smul_comm]
   have hvM : ⟪v, M v⟫ = ⟪u, M u⟫ := by
-    simp only [v, map_smul, inner_smul_left, inner_smul_right, conj_trivial, hyM, ← hμb']
-    field_simp
+    simpa [hv1, hμb'] using inner_product_apply_eigenvector hMv
   have hv : M.IsLeadingUnitEigenvector v :=
     .of_norm_eq_one_of_le hv1 fun w ↦ hvM ▸ hu.inner_self_apply_le w
   have hvu : ⟪u, v⟫ = 0 := by simp [v, inner_smul_right, hy]
@@ -71,8 +69,9 @@ theorem pointSpectrumIn_orthogonal_Iio (hu : M.IsLeadingUnitEigenvector u)
 
 /-- **The leading eigenvalue is simple exactly when the leading unit eigenvector is unique up to
 sign.** For a symmetric operator `M` on a real inner product space with a leading unit
-eigenvector `u`, every leading unit eigenvector of `M` is `u` or `-u` exactly when the eigenvalues
-of `M` that are at least the largest eigenvalue `⟪u, M u⟫` are carried by the line through `u`. -/
+eigenvector `u`, every leading unit eigenvector of `M` is `u` or `-u` exactly when every
+eigenvector of `M` with eigenvalue at least the largest eigenvalue `⟪u, M u⟫` lies in the line
+through `u`. -/
 theorem pointSpectralSubspace_Ici_eq_span_singleton_iff (hM : M.IsSymmetric)
     (hu : M.IsLeadingUnitEigenvector u) :
     Module.End.pointSpectralSubspace M (Set.Ici ⟪u, M u⟫) = ℝ ∙ u ↔
