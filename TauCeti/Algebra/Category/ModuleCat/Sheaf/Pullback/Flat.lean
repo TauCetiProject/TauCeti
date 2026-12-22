@@ -116,14 +116,13 @@ theorem shortExact_map_pullback_of_flat_X₃
   intro y
   let := stalkAlgebra φ y
   rw [injective_stalkMapCommRing_pullback_map_iff, LinearMap.baseChange_eq_lTensor]
-  -- The stalk maps carry the module structure of the stalks of the underlying presheaves of
-  -- modules, for which `h` gives flatness of the stalk of `G₃` through `flat_stalk_of_eq_val`.
-  have := h y
-  have := SheafOfModules.flat_stalk_of_eq_val (x := f y) (N := S.X₃.val) rfl
-  exact LinearMap.lTensor_injective_of_exact_of_flat _
+  -- `h y` is flatness for the module structure `SheafOfModules.stalkModule`. The stalk maps use
+  -- that of the stalks of the underlying presheaves of modules, which is the same by definition.
+  -- Instance search does not identify the two, so `h y` is passed explicitly.
+  exact @LinearMap.lTensor_injective_of_exact_of_flat _ _ _ _ _ _ _ _ _ _ _ (h y) _
     (SheafOfModules.stalkMapCommRing_surjective_of_epi S.g (f y)) _
     ((mono_iff_forall_injective_stalkMapCommRing S.f).1 hS.mono_f (f y))
-    (SheafOfModules.exact_stalkMapCommRing_of_exact hS.exact (f y)) _
+    (SheafOfModules.exact_stalkMapCommRing_of_exact hS.exact (f y)) _ _ _
 
 end SheafOfModules
 

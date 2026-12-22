@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
-public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.GeneratingSections
@@ -23,11 +23,8 @@ The stalk of a sheaf of modules over a sheaf of rings is a module over the ring 
 For commutative coefficient rings, it also retains the module action
 of the original commutative ring stalk when the coefficient sheaf forgets commutativity.
 The instance `SheafOfModules.stalkModule` exposes Mathlib's commutative presheaf stalk module
-structure independently of the internal Hom construction. Instance search does not identify it
-with the module structure of the stalk of the underlying presheaf of modules, which the stalk maps
-`PresheafOfModules.stalkMapCommRing` carry, so `SheafOfModules.flat_stalk_of_eq_val` transfers
-flatness from one to the other. For ordinary ring coefficients, Mathlib's presheaf stalk instance
-applies directly to the underlying presheaf of modules.
+structure independently of the internal Hom construction. For ordinary ring coefficients,
+Mathlib's presheaf stalk instance applies directly to the underlying presheaf of modules.
 
 The linear equivalence `PresheafOfModules.sheafificationStalkEquiv` identifies a module
 presheaf stalk with its sheafification stalk, preserving the original commutative-ring
@@ -67,17 +64,6 @@ instance stalkModule (P : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatShea
   let Q : PresheafOfModules.{u} (R.obj ⋙ forget₂ CommRingCat RingCat.{u}) := P.val
   inferInstanceAs (Module ↑(TopCat.Presheaf.stalk R.obj x)
     ↑(TopCat.Presheaf.stalk Q.presheaf x))
-
-/-- The module structure `SheafOfModules.stalkModule` on the stalk of `P` is by definition that of
-the stalk of the underlying presheaf of modules, which `PresheafOfModules.stalkMapCommRing` uses,
-but instance search does not identify the two. A presheaf of modules `N` equal to `P.val` carries
-the second structure, and flatness of the stalk of `P` is flatness of the stalk of `N`. -/
-theorem flat_stalk_of_eq_val {P : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)}
-    {x : X} [Module.Flat ↑(TopCat.Presheaf.stalk R.obj x) ↑(TopCat.Presheaf.stalk P.val.presheaf x)]
-    {N : PresheafOfModules.{u} (R.obj ⋙ forget₂ CommRingCat RingCat.{u})} (hN : N = P.val) :
-    Module.Flat ↑(TopCat.Presheaf.stalk R.obj x) ↑(TopCat.Presheaf.stalk N.presheaf x) := by
-  subst hN
-  exact ‹_›
 
 end SheafOfModules
 
