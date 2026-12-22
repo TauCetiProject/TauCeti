@@ -205,7 +205,7 @@ noncomputable def ofGroupSchemePointsEquiv {S G : Scheme.{u}} (f : G ⟶ S) [Grp
     (T : Over S) : (T ⟶ Over.mk f) ≃* ((Over.post yoneda).obj T ⟶ (ofGroupScheme f).obj) :=
   (Functor.FullyFaithful.ofFullyFaithful (Over.post yoneda)).homMulEquiv
 
-@[simp]
+/-- The points of `ofGroupSchemePointsEquiv` are given by the Yoneda embedding. -/
 theorem ofGroupSchemePointsEquiv_apply {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)]
     {T : Over S} (g : T ⟶ Over.mk f) :
     ofGroupSchemePointsEquiv f T g = (Over.post yoneda).map g :=
