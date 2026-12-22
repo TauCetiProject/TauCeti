@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.PrimeAvoidance
 import TauCeti.RingTheory.Length.PrincipalDivisor
+import TauCeti.RingTheory.OrderOfVanishing
 import TauCeti.RingTheory.Valuation.Discrete.SteinbergPairing
 
 /-!
@@ -43,6 +44,7 @@ disjoint one by the Steinberg relation
 
 * `TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero`: the reciprocity law, for any surjective
   valuations `v q : K → ℤᵐ⁰` centred at the primes `q` of height one.
+* `TauCeti.finite_support_log_ordFrac_tameSymbol`: the sum in the reciprocity law is finite.
 * `TauCeti.finsum_log_ordFrac_tameSymbol_fractionRing_eq_zero`: the reciprocity law for the
   valuations of the discrete valuation rings `A_q` on `FractionRing A`.
 
@@ -50,6 +52,9 @@ disjoint one by the Steinberg relation
 
 * A. Kresch, *Canonical rational equivalence of intersections of divisors*, Invent. Math. 136
   (1999), 483-496.
+* [Stacks, Lemma 42.6.3 (0EAX)](https://stacks.math.columbia.edu/tag/0EAX), the key lemma on tame
+  symbols. The proof here goes through the commutativity of the intersection of principal
+  divisors and the Steinberg relation.
 -/
 
 public section
@@ -69,8 +74,8 @@ private lemma forall_mem_minimalPrimes_notMem {a : A} (ha : a ≠ 0) :
 /-- Only finitely many primes of height one contain a given nonzero element. -/
 private lemma finite_setOf_mem {a : A} (ha : a ≠ 0) :
     {q : {q : PrimeSpectrum A // q.asIdeal.height = 1} | a ∈ q.val.asIdeal}.Finite :=
-  ((finite_setOf_mem_of_height_eq_one ha).preimage Subtype.val_injective.injOn).subset
-    fun q hq ↦ ⟨q.property, hq⟩
+  ((finite_setOf_mem_of_height_eq_one (forall_mem_minimalPrimes_notMem ha)).preimage
+    Subtype.val_injective.injOn).subset fun q hq ↦ ⟨q.property, hq⟩
 
 /-- The term `ord_{A_q}(a) · ord_{A/q}(b)` at a prime `q` of the intersection number of the
 divisors of `a` and `b`. -/
@@ -83,6 +88,12 @@ private lemma divisorTerm_eq_zero {a : A} (b : A) {q : PrimeSpectrum A} (ha : a 
     divisorTerm a b q = 0 := by
   rw [divisorTerm, Ring.ord_of_isUnit (IsLocalization.map_units (M := q.asIdeal.primeCompl) _
     ⟨a, ha⟩), zero_mul]
+
+private lemma finite_support_toNat_divisorTerm {a : A} (ha : a ≠ 0) (b : A) :
+    (Function.support fun q : {q : PrimeSpectrum A // q.asIdeal.height = 1} ↦
+      (divisorTerm a b q.val).toNat).Finite :=
+  (finite_setOf_mem ha).subset fun q hq ↦
+    not_not.1 fun h ↦ hq (by simp [divisorTerm_eq_zero b h])
 
 /-- The intersection number of the divisors of `a` and `b`, as a sum over the primes of height
 one. -/
@@ -133,8 +144,8 @@ private lemma finsum_toNat_divisorTerm_comm {a b : A} (ha : a ≠ 0) (hb : b ≠
       a ∉ q.val.asIdeal ∨ b ∉ q.val.asIdeal) :
       ((∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, (divisorTerm a b q.val).toNat : ℕ) :
         ℕ∞) = ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, divisorTerm a b q.val := by
-    refine ((Nat.castAddMonoidHom ℕ∞).map_finsum ((finite_setOf_mem ha).subset fun q hq ↦
-      not_not.1 fun h ↦ hq (by simp [divisorTerm_eq_zero b h]))).trans (finsum_congr fun q ↦ ?_)
+    refine ((Nat.castAddMonoidHom ℕ∞).map_finsum (finite_support_toNat_divisorTerm ha b)).trans
+      (finsum_congr fun q ↦ ?_)
     exact ENat.natCast_toNat (divisorTerm_ne_top ha q (hab q))
   have hdim {a : A} (ha : a ≠ 0) : Ring.KrullDimLE 1 (A ⧸ span {a}) :=
     krullDimLE_quotient_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha)
@@ -186,24 +197,6 @@ private lemma residueOrd_unitGroupToResidueFieldUnits (q) {a : A} (ha : a ∉ q.
     exact congrArg _ (congrArg (residue _) (Subtype.ext hu))
   rw [residueOrd, h, Ring.log_ordFrac_algebraMap (mt Ideal.Quotient.eq_zero_iff_mem.1 ha)]
 
-omit [Ring.KrullDimLE 2 A] [∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
-    IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)] in
-include hv in
-/-- Only finitely many of the valuations `v q` are nontrivial at a given element. -/
-private lemma finite_setOf_ord_ne_zero (x : Kˣ) : {q | (v q).ord (x : K) ≠ 0}.Finite := by
-  obtain ⟨a, b, hb, hx⟩ := IsFractionRing.div_surjective (A := A) (x : K)
-  have hb₀ := nonZeroDivisors.ne_zero hb
-  have ha₀ : a ≠ 0 := by
-    rintro rfl
-    exact x.ne_zero (by rw [← hx, map_zero, zero_div])
-  refine ((finite_setOf_mem ha₀).union (finite_setOf_mem hb₀)).subset fun q hq ↦ ?_
-  by_contra h
-  simp only [Set.mem_union, Set.mem_ofPred_eq, not_or] at h
-  refine hq ?_
-  rw [Valuation.ord_def, ← hx, map_div₀, (hv q).apply_algebraMap_eq_one_iff.2 h.1,
-    (hv q).apply_algebraMap_eq_one_iff.2 h.2]
-  simp
-
 variable (K) in
 /-- A nonzero element of `A` as a unit of `K`. -/
 private noncomputable def fracUnit {a : A} (ha : a ≠ 0) : Kˣ :=
@@ -226,7 +219,7 @@ private lemma residueOrd_tameSymbol_of_notMem (hsurj : ∀ q, Function.Surjectiv
   have hmem : fracUnit K hb ∈ (v q).valuationSubring.unitGroup :=
     ((v q).mem_unitGroup_iff_ord_eq_zero _).2 (ord_fracUnit_eq_zero hv hb hbq)
   have ho : (v q).ord (fracUnit K ha : K) = _ :=
-    Valuation.ord_algebraMap_eq_toNat_ringOrd (hsurj q) (hv q) ha
+    (v q).ord_algebraMap_eq_toNat_ringOrd (hsurj q) (hv q) ha
   rw [(v q).tameSymbol_coe_right _ ⟨_, hmem⟩, residueOrd_zpow,
     residueOrd_unitGroupToResidueFieldUnits hv q hbq _ rfl, ho, divisorTerm, ENat.toNat_mul]
   push_cast
@@ -246,19 +239,14 @@ private lemma finsum_residueOrd_tameSymbol_of_disjoint (hsurj : ∀ q, Function.
       simp
     · rw [residueOrd_tameSymbol_of_notMem hv hsurj q ha hb hbq, divisorTerm_eq_zero a hbq]
       simp
-  have hfin {a : A} (ha : a ≠ 0) (b : A) :
-      (Function.support fun q : {q : PrimeSpectrum A // q.asIdeal.height = 1} ↦
-        (divisorTerm a b q.val).toNat).Finite :=
-    (finite_setOf_mem ha).subset fun q hq ↦
-      not_not.1 fun h ↦ hq (by simp [divisorTerm_eq_zero b h])
   have hcast {a : A} (ha : a ≠ 0) (b : A) :
       ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, ((divisorTerm a b q.val).toNat : ℤ) =
         ((∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, (divisorTerm a b q.val).toNat : ℕ) :
-          ℤ) := ((Nat.castAddMonoidHom ℤ).map_finsum (hfin ha b)).symm
+          ℤ) := ((Nat.castAddMonoidHom ℤ).map_finsum (finite_support_toNat_divisorTerm ha b)).symm
   simp_rw [hterm]
   rw [finsum_sub_distrib, hcast ha, hcast hb, finsum_toNat_divisorTerm_comm ha hb hab, sub_self]
-  · exact (hfin hb a).subset fun q hq h ↦ hq (by simpa using h)
-  · exact (hfin ha b).subset fun q hq h ↦ hq (by simpa using h)
+  · exact (finite_support_toNat_divisorTerm hb a).subset fun q hq h ↦ hq (by simpa using h)
+  · exact (finite_support_toNat_divisorTerm ha b).subset fun q hq h ↦ hq (by simpa using h)
 
 omit [Ring.KrullDimLE 2 A] [IsNoetherianRing A] in
 include hv in
@@ -310,14 +298,11 @@ private lemma exists_fracUnit_ord_eq_one (hsurj : ∀ q, Function.Surjective (v 
       ∀ p ∈ T, p ≠ q → a ∉ p.val.asIdeal := by
   -- the ideal of the elements of order at least two at `q`
   let I : Ideal A :=
-    { carrier := {a | v q (algebraMap A K a) < WithZero.exp (-1)}
-      add_mem' := fun ha hb ↦ by
-        rw [Set.mem_ofPred_eq, map_add]
-        exact (v q).map_add_lt ha hb
-      zero_mem' := by simp
-      smul_mem' := fun c a ha ↦ by
-        rw [Set.mem_ofPred_eq, smul_eq_mul, map_mul, map_mul]
-        exact (mul_le_of_le_one_left' ((hv q).apply_algebraMap_le_one c)).trans_lt ha }
+    ((v q).ltIdeal (Units.mk0 (WithZero.exp (-1)) WithZero.exp_ne_zero)).comap
+      ((algebraMap A K).codRestrict (v q).integer
+        fun a ↦ (Valuation.mem_integer_iff _ _).2 ((hv q).apply_algebraMap_le_one a))
+  have hI (a : A) : a ∈ I ↔ v q (algebraMap A K a) < WithZero.exp (-1) := by
+    rw [mem_comap, Valuation.mem_ltIdeal_iff, Units.val_mk0, RingHom.codRestrict_apply]
   -- `q` is contained neither in `I` nor in the other primes
   obtain ⟨a, haq, haI, haT⟩ := exists_mem_notMem_of_finite (I := q.val.asIdeal) (J := I)
     (hT.subset Set.sdiff_subset : (T \ {q}).Finite) (fun p _ ↦ p.val.isPrime) (fun hle ↦ by
@@ -325,13 +310,13 @@ private lemma exists_fracUnit_ord_eq_one (hsurj : ∀ q, Function.Surjective (v 
       have hx1 : v q x < 1 := by rw [hx, ← WithZero.exp_zero, WithZero.exp_lt_exp]; omega
       obtain ⟨a, s, hs, rfl⟩ := (hv q).exists_eq_mul_inv hx1.le
       rw [map_mul, map_inv₀, (hv q).apply_algebraMap_eq_one_iff.2 hs, inv_one, mul_one] at hx hx1
-      exact (hle ((hv q).apply_algebraMap_lt_one_iff.1 hx1)).ne hx)
+      exact ((hI a).1 (hle ((hv q).apply_algebraMap_lt_one_iff.1 hx1))).ne hx)
     fun p hp hle ↦ by
       refine hp.2 (Subtype.ext (PrimeSpectrum.ext ?_))
       refine (eq_of_le_of_height_le_one (fun h ↦ ?_) hle p.property.le).symm
       rw [IsDomain.minimalPrimes_eq_singleton_bot] at h
       exact ne_bot_of_height_eq_one q.property h
-  replace haI : ¬ v q (algebraMap A K a) < WithZero.exp (-1) := haI
+  rw [hI] at haI
   have ha₀ : a ≠ 0 := by
     rintro rfl
     exact haI (by simp)
@@ -343,11 +328,22 @@ private lemma exists_fracUnit_ord_eq_one (hsurj : ∀ q, Function.Surjective (v 
   rw [← WithZero.exp_log ha₂, ← WithZero.exp_zero, WithZero.exp_lt_exp] at ha₁
   omega
 
+/-- The sum in the reciprocity law `TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero` is finite: the
+tame symbol of `x` and `y` has order of vanishing zero in `A ⧸ q` for all but finitely many primes
+`q` of height one. -/
+theorem finite_support_log_ordFrac_tameSymbol (x y : Kˣ) :
+    (Function.support fun q ↦ WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
+      ((hv q).residueFieldEquiv.symm
+        ((v q).tameSymbol x y : ResidueField (v q).valuationSubring)))).Finite :=
+  (finite_setOf_tameSymbol_ne_one (finite_setOf_ord_ne_zero_of_isCenteredAt hv) x y).subset
+    fun q hq h ↦ hq ((congrArg (residueOrd hv q) h).trans (residueOrd_one hv q))
+
 /-- **Tame reciprocity on a two-dimensional domain.** Let `A` be a Noetherian domain of dimension
 at most two whose localization `A_q` at every prime `q` of height one is a discrete valuation ring,
 and let `K` be its fraction field. Let `v q : K → ℤᵐ⁰` be surjective and centred at `q`, so that it
 is the valuation of `A_q`. Then for `x, y ∈ Kˣ` the orders of vanishing in `A ⧸ q` of the tame
-symbols `∂_q{x, y} ∈ κ(q)ˣ` add up to zero over all `q`. -/
+symbols `∂_q{x, y} ∈ κ(q)ˣ` add up to zero over all `q`. The sum is finite by
+`TauCeti.finite_support_log_ordFrac_tameSymbol`. -/
 theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjective (v q))
     (x y : Kˣ) :
     ∑ᶠ q, WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal) ((hv q).residueFieldEquiv.symm
@@ -355,8 +351,7 @@ theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjectiv
   let c (x y : Kˣ) : ℤ := ∑ᶠ q, residueOrd hv q ((v q).tameSymbol x y)
   have hfin (x y : Kˣ) :
       (Function.support fun q ↦ residueOrd hv q ((v q).tameSymbol x y)).Finite :=
-    (finite_setOf_tameSymbol_ne_one (finite_setOf_ord_ne_zero hv) x y).subset fun q hq h ↦
-      hq ((congrArg _ h).trans (residueOrd_one hv q))
+    finite_support_log_ordFrac_tameSymbol hv x y
   have hc : IsSteinbergPairing c :=
     { map_mul_left x x' y := by
         simp only [c, Valuation.tameSymbol_mul_left, residueOrd_mul]
@@ -368,14 +363,15 @@ theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjectiv
       map_one_right x := by simp [c, residueOrd_one]
       map_add_eq_one x y h := by
         simp [c, Valuation.tameSymbol_of_add_eq_one _ h, residueOrd_one] }
-  refine hc.eq_zero_of_forall_ord_eq_zero_or_ord_eq_zero (v := v) (finite_setOf_ord_ne_zero hv)
+  have hord := finite_setOf_ord_ne_zero_of_isCenteredAt hv
+  refine hc.eq_zero_of_forall_ord_eq_zero_or_ord_eq_zero (v := v) hord
     (fun T q hT ↦ ?_) (fun x y hxy ↦ ?_) x y
   · obtain ⟨a, ha, haq, haT⟩ := exists_fracUnit_ord_eq_one hv hsurj hT q
     refine ⟨fracUnit K ha, fun p ↦ ?_, haq, fun p hp hpq ↦ ?_⟩
-    · exact (Valuation.ord_algebraMap_eq_toNat_ringOrd (hsurj p) (hv p) ha).symm ▸ by positivity
+    · exact ((v p).ord_algebraMap_eq_toNat_ringOrd (hsurj p) (hv p) ha).symm ▸ by positivity
     · exact ord_fracUnit_eq_zero hv ha (haT p hp hpq)
   · -- write `x = a / b` and `y = d / e` with numerators and denominators without common zeros
-    obtain ⟨a, b, ha, hb, rfl, hab⟩ := exists_eq_fracUnit_div hv x (finite_setOf_ord_ne_zero hv y)
+    obtain ⟨a, b, ha, hb, rfl, hab⟩ := exists_eq_fracUnit_div hv x (hord y)
       fun q hq ↦ (hxy q).resolve_right hq
     -- the case of a numerator or denominator of `x`
     have key {a : A} (ha : a ≠ 0) (h : ∀ q, (v q).ord (y : K) ≠ 0 → a ∉ q.val.asIdeal) :
@@ -402,13 +398,14 @@ theorem finsum_log_ordFrac_tameSymbol_fractionRing_eq_zero
       IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)] (x y : (FractionRing A)ˣ) :
     ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
       WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
-        ((Valuation.isCenteredAt_valuationSubring_of_isLocalization (FractionRing A) q.val.asIdeal
+        ((IsDiscreteValuationRing.isCenteredAt_valuationSubring_valuation_maximalIdeal
+          (FractionRing A) q.val.asIdeal
           (Localization.AtPrime q.val.asIdeal)).residueFieldEquiv.symm
           (((IsDiscreteValuationRing.maximalIdeal (Localization.AtPrime q.val.asIdeal)).valuation
             (FractionRing A)).tameSymbol x y).val)) = 0 :=
   finsum_log_ordFrac_tameSymbol_eq_zero
-    (fun q ↦ Valuation.isCenteredAt_valuationSubring_of_isLocalization (FractionRing A)
-      q.val.asIdeal (Localization.AtPrime q.val.asIdeal))
+    (fun q ↦ IsDiscreteValuationRing.isCenteredAt_valuationSubring_valuation_maximalIdeal
+      (FractionRing A) q.val.asIdeal (Localization.AtPrime q.val.asIdeal))
     (fun _ ↦ IsDedekindDomain.HeightOneSpectrum.valuation_surjective _ _) x y
 
 end TauCeti

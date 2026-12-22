@@ -82,16 +82,6 @@ theorem length_torsionBy_quotient_span_singleton_comm {a b : R} (ha : a ∈ R⁰
   rw [(LinearEquiv.ofInjective _ hinj).length_eq, ← LinearMap.exact_iff.1 hex, hker]
   exact congrArg (fun J : Ideal R ↦ Module.length R (torsionBy R (R ⧸ J) a)) hspan
 
-/-- The torsion of `R ⧸ I` has the same length over `R` and over `R ⧸ I`. -/
-private lemma length_torsionBy_quotient_self (I : Ideal R) (b : R) :
-    Module.length (R ⧸ I) (torsionBy (R ⧸ I) (R ⧸ I) (Ideal.Quotient.mk I b)) =
-      Module.length R (torsionBy R (R ⧸ I) b) := by
-  rw [← Module.length_eq_of_surjective (S := R) (R := R ⧸ I) Ideal.Quotient.mk_surjective]
-  exact LinearEquiv.length_eq
-    { toFun x := ⟨x, x.property⟩, invFun x := ⟨x, x.property⟩
-      map_add' _ _ := rfl
-      map_smul' r x := Subtype.ext (algebraMap_smul (R ⧸ I) r (x : R ⧸ I)) }
-
 /-- **The length of `R ⧸ (a, b)`.** Let `R` be a Noetherian ring and `a`, `b` elements such that
 `R ⧸ aR` has dimension at most one and `b` lies in no minimal prime of `aR`. Then
 `ℓ_R(R ⧸ (a, b)) = ℓ_R((R ⧸ aR)[b]) + Σ_q ℓ_{R_q}(R_q ⧸ aR_q) · ord_{R/q}(b)`, the sum running
@@ -119,7 +109,8 @@ theorem length_quotient_span_singleton_sup_span_singleton [IsNoetherianRing R] {
     rw [(Submodule.quotEquivOfEq _ _ hspan).length_eq,
       ← Module.length_eq_of_surjective (S := R) (R := R ⧸ span {a}) hπ]
     exact (DoubleQuot.quotQuotEquivQuotSupₐ R (span {a}) (span {b})).toLinearEquiv.length_eq
-  rw [← hl, h, ← length_torsionBy_quotient_self]
+  rw [← hl, h, ← length_torsionBy_algebraMap_of_surjective (S := R ⧸ span {a}) hπ,
+    Ideal.Quotient.algebraMap_eq]
   congr 1
   -- reindex the sum along the primes of `R ⧸ aR`
   refine finsum_mem_eq_of_bijOn (M := ℕ∞) (s := {q | q.asIdeal ∈ minimalPrimes (R ⧸ span {a})})
@@ -165,7 +156,8 @@ theorem finsum_length_mul_ord_comm [IsNoetherianRing R] {a b : R} (ha : a ∈ R�
   rw [sup_comm, length_quotient_span_singleton_sup_span_singleton hba,
     ← length_torsionBy_quotient_span_singleton_comm ha hb] at h
   have hfin : Module.length R (torsionBy R (R ⧸ span {a}) b) ≠ ⊤ := by
-    rw [← length_torsionBy_quotient_self, Module.length_ne_top_iff]
+    rw [← length_torsionBy_algebraMap_of_surjective (S := R ⧸ span {a})
+      Ideal.Quotient.mk_surjective, Module.length_ne_top_iff]
     refine isFiniteLength_torsionBy_of_notMem_minimalPrimes fun q hq hbq ↦
       hab (q.comap (Ideal.Quotient.mk (span {a}))) ?_ hbq
     exact Ideal.minimalPrimes_eq_comap (I := span {a}) ▸ Set.mem_image_of_mem _ hq

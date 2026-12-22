@@ -262,7 +262,7 @@ theorem eq_valuationSubringAtPrime (h : A.IsCenteredAt P) [P.IsPrime]
 
 /-- **The residue field of a valuation subring centred at `P` is the residue field of `P`**, when
 the localization at `P` is a valuation ring. -/
-theorem bijective_residueFieldMap [P.IsPrime] [PreValuationRing (Localization.AtPrime P)]
+theorem residueFieldMap_bijective [P.IsPrime] [PreValuationRing (Localization.AtPrime P)]
     (h : A.IsCenteredAt P) :
     Function.Bijective h.residueFieldMap := by
   refine ⟨h.residueFieldMap.injective, fun y ↦ ?_⟩
@@ -281,7 +281,7 @@ the localization at `P` is a valuation ring. -/
 noncomputable def residueFieldEquiv [P.IsPrime] [PreValuationRing (Localization.AtPrime P)]
     (h : A.IsCenteredAt P) :
     P.ResidueField ≃+* IsLocalRing.ResidueField A :=
-  .ofBijective h.residueFieldMap h.bijective_residueFieldMap
+  .ofBijective h.residueFieldMap h.residueFieldMap_bijective
 
 /-- The isomorphism of residue fields is `ValuationSubring.IsCenteredAt.residueFieldMap`. -/
 @[simp]
