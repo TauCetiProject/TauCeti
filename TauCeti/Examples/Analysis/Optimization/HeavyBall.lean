@@ -9,9 +9,10 @@ public import TauCeti.Analysis.Optimization.HeavyBall
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Matrix.Hermitian
-import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Tactic.NormNum.RealSqrt
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Gradient
+import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # Examples: the heavy-ball method on quadratic functions
@@ -56,37 +57,31 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Diagonal operators -/
 
-/-- The diagonal operator `diag d` multiplies the `i`-th coordinate by `d i`. -/
-theorem toEuclideanCLM_diagonal_apply (d : ι → ℝ) (x : EuclideanSpace ℝ ι) (i : ι) :
-    Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) x i = d i * x i := by
-  simp [Matrix.mulVec_diagonal]
-
 /-- A real diagonal operator is symmetric. -/
 theorem isSymmetric_toEuclideanCLM_diagonal (d : ι → ℝ) :
     (Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) :
       EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι).IsSymmetric :=
   Matrix.isSymmetric_toEuclideanLin_iff.2 (Matrix.isHermitian_diagonal d)
 
-/-- The quadratic form of the diagonal operator `diag d` is `∑ i, d i * v i ^ 2`. -/
-theorem inner_toEuclideanCLM_diagonal_self (d : ι → ℝ) (v : EuclideanSpace ℝ ι) :
-    ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) v, v⟫_ℝ = ∑ i, d i * v i ^ 2 := by
-  simp only [PiLp.inner_apply, toEuclideanCLM_diagonal_apply, RCLike.inner_apply,
-    conj_trivial]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
-
 /-- A diagonal operator whose entries are at least `μ` has quadratic form at least `μ ‖v‖²`. -/
 theorem mul_norm_sq_le_inner_toEuclideanCLM_diagonal {d : ι → ℝ} {μ : ℝ} (h : ∀ i, μ ≤ d i)
     (v : EuclideanSpace ℝ ι) :
     μ * ‖v‖ ^ 2 ≤ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) v, v⟫_ℝ := by
-  rw [inner_toEuclideanCLM_diagonal_self, EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ ↦ by gcongr; exact h i
+  rw [real_inner_comm, ← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin,
+    TauCeti.inner_self_toEuclideanLin_diagonal_apply, EuclideanSpace.real_norm_sq_eq,
+    Finset.mul_sum]
+  exact Finset.sum_le_sum fun i _ ↦ by
+    rw [Real.norm_eq_abs, RCLike.ofReal_real_eq_id, id, sq_abs, mul_comm]; gcongr; exact h i
 
 /-- A diagonal operator whose entries are at most `K` has quadratic form at most `K ‖v‖²`. -/
 theorem inner_toEuclideanCLM_diagonal_le_mul_norm_sq {d : ι → ℝ} {K : ℝ} (h : ∀ i, d i ≤ K)
     (v : EuclideanSpace ℝ ι) :
     ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) v, v⟫_ℝ ≤ K * ‖v‖ ^ 2 := by
-  rw [inner_toEuclideanCLM_diagonal_self, EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ ↦ by gcongr; exact h i
+  rw [real_inner_comm, ← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin,
+    TauCeti.inner_self_toEuclideanLin_diagonal_apply, EuclideanSpace.real_norm_sq_eq,
+    Finset.mul_sum]
+  exact Finset.sum_le_sum fun i _ ↦ by
+    rw [Real.norm_eq_abs, RCLike.ofReal_real_eq_id, id, sq_abs, mul_comm]; gcongr; exact h i
 
 /-- **The heavy-ball method on a diagonal quadratic, coordinate by coordinate.** Let `f` be the
 quadratic function of the diagonal operator `A = diag d`, with `A x⋆ = b`. If `u` solves the scalar
@@ -103,7 +98,7 @@ theorem heavyBall_diagonal_sub_apply {d : ι → ℝ} {b xstar : EuclideanSpace 
         ⟪b, x⟫_ℝ) α x j = x j - α * (d j * x j - d j * xstar j) := by
     rw [gradientStep_def, LinearMap.IsSymmetric.gradient_inner_apply_self_div_two_sub_inner
       (isSymmetric_toEuclideanCLM_diagonal d), ← hstar]
-    simp [toEuclideanCLM_diagonal_apply]
+    simp [Matrix.mulVec_diagonal]
   induction k using Nat.twoStepInduction with
   | zero => simp [h₀]
   | one =>
@@ -163,12 +158,12 @@ theorem norm_gradientDescent_diagonal_one_hundred_sub {b xstar : EuclideanSpace 
   have h₁ := heavyBall_diagonal_sub_apply hstar (α := 2 / 101) (β := 0) x₀ 1
     (u := fun k ↦ (-(99 / 101) : ℝ) ^ k) (by simp) (by norm_num)
     (fun k ↦ by norm_num [pow_succ]; ring) k
-  refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-  rw [mul_pow, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
-  have hneg : ((-(99 / 101) : ℝ) ^ k) ^ 2 = ((99 / 101 : ℝ) ^ k) ^ 2 := by
-    rw [pow_right_comm, neg_sq, pow_right_comm]
-  simp only [Fin.sum_univ_two, h₀, h₁, mul_pow, hneg]
-  ring
+  rw [← norm_smul_of_nonneg (by positivity)]
+  refine PiLp.norm_eq_of_forall_norm_eq (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
+  · rw [h₀]
+    simp [norm_mul]
+  · rw [h₁]
+    simp [norm_mul]
 
 /-- From some step on, the heavy-ball method with Polyak's parameters on `diag (1, 100)` is closer
 to the minimizer than gradient descent with its best step size, whatever the starting point: the
@@ -182,9 +177,8 @@ example {b xstar : EuclideanSpace ℝ (Fin 2)}
           x⟫_ℝ / 2 - ⟪b, x⟫_ℝ) (2 / 101) x₀ k - xstar‖ := by
   -- `9 / 11 = (101 / 121) * (99 / 101)`, and `2 (k + 1) (101 / 121) ^ k → 0`.
   have hlim : Tendsto (fun k : ℕ ↦ 2 * ((k + 1) * (101 / 121 : ℝ) ^ k)) atTop (𝓝 0) := by
-    simpa [add_mul] using ((tendsto_self_mul_const_pow_of_lt_one (r := 101 / 121) (by norm_num)
-      (by norm_num)).add (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (101 / 121 : ℝ))
-        (by norm_num) (by norm_num))).const_mul 2
+    simpa using (TauCeti.tendsto_add_pow_mul_pow_of_norm_lt_one 1 1 (r := (101 / 121 : ℝ))
+      (by norm_num)).const_mul 2
   filter_upwards [hlim.eventually (Iic_mem_nhds one_pos)] with k hk x₀
   rw [norm_gradientDescent_diagonal_one_hundred_sub hstar]
   refine (norm_heavyBall_diagonal_one_hundred_sub_le hstar x₀ k).trans ?_
@@ -246,21 +240,12 @@ example {b xstar : EuclideanSpace ℝ (Fin 2)}
     2 / 3 * (k + 1) * (1 / 3) ^ k * ‖x₀ - xstar‖ ≤
       ‖heavyBall (fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal ![1, 4]) x,
         x⟫_ℝ / 2 - ⟪b, x⟫_ℝ) (4 / 9) (1 / 9) x₀ k - xstar‖ := by
-  refine (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).1 ?_
-  rw [heavyBall_diagonal_one_four_sub hstar, mul_pow, EuclideanSpace.real_norm_sq_eq,
-    EuclideanSpace.real_norm_sq_eq]
-  have hneg : ((-(1 / 3) : ℝ) ^ k) ^ 2 = ((1 / 3 : ℝ) ^ k) ^ 2 := by
-    rw [pow_right_comm, neg_sq, pow_right_comm]
-  simp only [Fin.sum_univ_two, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_pow, hneg]
-  have h₀ : (2 / 3 * (k + 1) : ℝ) ^ 2 ≤ (1 + 2 * k / 3) ^ 2 := by
-    gcongr; linarith [k.cast_nonneg (α := ℝ)]
-  have h₁ : (2 / 3 * (k + 1) : ℝ) ^ 2 ≤ (1 + 4 * k / 3) ^ 2 := by
-    gcongr; linarith [k.cast_nonneg (α := ℝ)]
-  have ha := mul_le_mul_of_nonneg_right h₀
-    (by positivity : (0 : ℝ) ≤ ((1 / 3) ^ k) ^ 2 * (x₀ - xstar) 0 ^ 2)
-  have hc := mul_le_mul_of_nonneg_right h₁
-    (by positivity : (0 : ℝ) ≤ ((1 / 3) ^ k) ^ 2 * (x₀ - xstar) 1 ^ 2)
-  linear_combination ha + hc
+  rw [← norm_smul_of_nonneg (by positivity), heavyBall_diagonal_one_four_sub hstar]
+  refine PiLp.norm_mono (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;>
+    simp only [PiLp.smul_apply, smul_eq_mul, norm_mul, norm_pow, norm_neg,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] <;>
+    gcongr <;>
+    rw [← norm_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)] <;>
+    linarith [k.cast_nonneg (α := ℝ)]
 
 end TauCeti.Examples.HeavyBall
