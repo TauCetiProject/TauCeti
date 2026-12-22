@@ -43,50 +43,7 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-variable {R : Type u} [CommRing R]
-
-/-- A chain map from `P` to the extension by zero of `K`, inducing isomorphisms on homology before
-and after extension of scalars, identifies the base change maps on the homology of `P` and `K`. -/
-private lemma exists_linearEquiv_comp_homologyBaseChange_eq
-    {P : CochainComplex (ModuleCat.{u} R) ℤ} {K : CochainComplex (ModuleCat.{u} R) ℕ}
-    (χ : P ⟶ K.extend embeddingUpNat) (n : ℕ) [QuasiIsoAt χ (n : ℤ)]
-    (S : Type u) [CommRing S] [Algebra R S]
-    [QuasiIsoAt (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex
-      (.up ℤ)).map χ) (n : ℤ)] :
-    ∃ e : (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex _).obj P).homology
-        (n : ℤ) ≃ₗ[S]
-        (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex _).obj K).homology n,
-      e.toLinearMap ∘ₗ P.homologyBaseChange (CochainComplex.prev ℤ (n : ℤ))
-          (CochainComplex.next ℤ (n : ℤ)) S =
-        K.homologyBaseChange (rfl : (ComplexShape.up ℕ).prev n = _) (CochainComplex.next ℕ n) S ∘ₗ
-          ((asIso (HomologicalComplex.homologyMap χ (n : ℤ)) ≪≫
-            K.extendHomologyIso embeddingUpNat (embeddingUpNat_f n)).toLinearEquiv.baseChange
-              R S _ _).toLinearMap := by
-  let F := ModuleCat.extendScalars (algebraMap R S)
-  let ι := K.extendHomologyIso embeddingUpNat (embeddingUpNat_f n)
-  let ι' := HomologicalComplex.extendHomologyIso ((F.mapHomologicalComplex _).obj K)
-    embeddingUpNat (embeddingUpNat_f n)
-  let A := HomologicalComplex.homologyMapIso
-    (HomologicalComplex.mapExtendIso F K embeddingUpNat) (n : ℤ)
-  let χ' := asIso (HomologicalComplex.homologyMap ((F.mapHomologicalComplex _).map χ) (n : ℤ))
-  refine ⟨(χ' ≪≫ A ≪≫ ι').toLinearEquiv, LinearMap.ext_one_tmul fun x ↦ ?_⟩
-  -- Combine naturality for `χ` with compatibility of base change and extension by zero.
-  have h₁ := LinearMap.congr_fun (P.homologyBaseChange_naturality
-    (CochainComplex.prev ℤ (n : ℤ)) (CochainComplex.next ℤ (n : ℤ)) χ S) (1 ⊗ₜ x)
-  have h₂ := LinearMap.congr_fun (K.homologyBaseChange_extend embeddingUpNat (embeddingUpNat_f n)
-    rfl (CochainComplex.next ℕ n) (CochainComplex.prev ℤ (n : ℤ))
-    (CochainComplex.next ℤ (n : ℤ)) S)
-    (1 ⊗ₜ ι.hom (HomologicalComplex.homologyMap χ (n : ℤ) x))
-  simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul] at h₁ h₂
-  have h₃ : ι.inv (ι.hom (HomologicalComplex.homologyMap χ (n : ℤ) x)) =
-      HomologicalComplex.homologyMap χ (n : ℤ) x := ι.toLinearEquiv.symm_apply_apply _
-  replace h₂ := congrArg ι'.hom
-    ((congrArg (fun y ↦ A.hom ((K.extend embeddingUpNat).homologyBaseChange _ _ S (1 ⊗ₜ y)))
-      h₃.symm).trans h₂)
-  exact (congrArg (fun y ↦ ι'.hom (A.hom y)) h₁).trans
-    (h₂.trans (ι'.toLinearEquiv.apply_symm_apply _))
-
-variable [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] [CompactSpace X]
+variable {R : Type u} [CommRing R] [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] [CompactSpace X]
   [IsAffineHom (pullback.diagonal (terminal.from X))] (M : X.Modules) [M.IsQuasicoherent]
 
 /-- **A finite projective complex computing the canonical base change maps.** Let `R` be a
@@ -133,7 +90,7 @@ theorem exists_finite_projective_complex_cohomologyBaseChange
         θ hθ)
     rw [Functor.map_comp]
     infer_instance
-  obtain ⟨e₁, he₁⟩ := exists_linearEquiv_comp_homologyBaseChange_eq χ n R'
+  obtain ⟨e₁, he₁⟩ := HomologicalComplex.exists_linearEquiv_comp_homologyBaseChange_eq χ n R'
   let d := homologyCechComplexLinearEquiv (S := R) U hU hcover M n
   obtain ⟨e₂, he₂⟩ : ∃ e₂ : (((ModuleCat.extendScalars (algebraMap R R')).mapHomologicalComplex
       _).obj K).homology n ≃ₗ[R'] Cohomology ((Scheme.Modules.pullback g).obj M) n,

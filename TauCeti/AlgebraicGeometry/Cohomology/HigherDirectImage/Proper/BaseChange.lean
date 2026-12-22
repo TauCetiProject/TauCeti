@@ -15,6 +15,8 @@ import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Surjective
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Affine
+import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 import TauCeti.AlgebraicGeometry.VectorBundle.FreeLocus
 
 /-!
@@ -58,57 +60,48 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X S : Scheme.{u}} {s : S}
-
-/-- The inclusion of the residue field of `s` factors through every open neighbourhood of `s`. -/
-private lemma top_le_fromSpecResidueField_preimage {V : S.Opens} (hs : s ∈ V) :
-    ⊤ ≤ S.fromSpecResidueField s ⁻¹ᵁ V := fun x _ ↦ by
-  change S.fromSpecResidueField s x ∈ V
-  rwa [Scheme.fromSpecResidueField_apply]
-
-/-- A function on `V` pulls back to a unit on `W` if `W` maps into its basic open. -/
-private lemma isUnit_appLE_of_le_preimage_basicOpen {T : Scheme.{u}} (g : T ⟶ S) {V : S.Opens}
-    (a : Γ(S, V)) {W : T.Opens} (hWV : W ≤ g ⁻¹ᵁ V) (hW : W ≤ g ⁻¹ᵁ S.basicOpen a) :
-    IsUnit (g.appLE V W hWV a) := by
-  rw [← g.map_appLE hW (homOfLE (S.basicOpen_le a)).op, CommRingCat.comp_apply]
-  exact (RingedSpace.isUnit_res_basicOpen _ a).map (g.appLE (S.basicOpen a) W hW).hom
-
-/-- For an affine open `V` containing `s`, the global functions on `Spec κ(s)` form an algebra over
-the residue field of the prime of `Γ(S, V)` corresponding to `s`, compatibly with restriction of
-functions along `Spec κ(s) ⟶ S`. -/
-private lemma exists_algebra_residueField_primeIdealOf {V : S.Opens} (hV : IsAffineOpen V)
-    (hs : s ∈ V) :
-    letI := ((S.fromSpecResidueField s).appLE V ⊤
-      (top_le_fromSpecResidueField_preimage hs)).hom.toAlgebra
-    ∃ _ : Algebra (hV.primeIdealOf ⟨s, hs⟩).asIdeal.ResidueField Γ(Spec (S.residueField s), ⊤),
-      IsScalarTower Γ(S, V) (hV.primeIdealOf ⟨s, hs⟩).asIdeal.ResidueField
-        Γ(Spec (S.residueField s), ⊤) := by
-  let p := hV.primeIdealOf ⟨s, hs⟩
-  let g := S.fromSpecResidueField s
-  have hle := top_le_fromSpecResidueField_preimage hs
-  let φ := g.appLE V ⊤ hle
-  have h₀ : p.asIdeal ≤ RingHom.ker φ.hom := fun a ha ↦ by
-    have hs' : s ∉ S.basicOpen a := fun h ↦
-      (hV.mem_basicOpen_iff_notMem_primeIdealOf ⟨s, hs⟩ a).mp h ha
-    refine (basicOpen_eq_bot_iff (φ a)).mp ?_
-    rw [Scheme.basicOpen_appLE, ← le_bot_iff]
-    intro x hx
-    refine hs' ?_
-    rw [← S.fromSpecResidueField_apply s x]
-    exact hx.2
-  have h₁ : p.asIdeal.primeCompl ≤ (IsUnit.submonoid _).comap φ.hom := fun a ha ↦
-    isUnit_appLE_of_le_preimage_basicOpen g a hle (top_le_fromSpecResidueField_preimage
-      ((hV.mem_basicOpen_iff_notMem_primeIdealOf ⟨s, hs⟩ a).mpr ha))
-  let := φ.hom.toAlgebra
-  let := (Ideal.ResidueField.lift p.asIdeal φ.hom h₀ h₁).toAlgebra
-  exact ⟨this, .of_algebraMap_eq fun r ↦ (Ideal.ResidueField.lift_algebraMap _ _ h₀ h₁ r).symm⟩
-
-variable (f : X ⟶ S) [IsProper f] [IsLocallyNoetherian S] (M : X.Modules) [M.IsFinitePresentation]
+  (f : X ⟶ S) [IsProper f] [IsLocallyNoetherian S] (M : X.Modules) [M.IsFinitePresentation]
   (hM : ∀ x : X, letI := Module.compHom (M.presheaf.stalk x) (f.stalkMap x).hom
     Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
   {Z : Scheme.{u}} {i : Z ⟶ X} {fs : Z ⟶ Spec (S.residueField s)}
   (H : IsPullback i fs f (S.fromSpecResidueField s))
 
 include hM H
+
+/-- Reduction to an affine open neighbourhood `V` of `s`. Over `V`, the base change maps
+`φ^q(s)` are the base change maps of the cohomology of `f ⁻¹ᵁ V` over the Noetherian ring
+`Γ(S, V)`, to a nonzero algebra over the residue field of the prime corresponding to `s`, so the
+statements of `Cohomology.BaseChange.Surjective` apply to them. -/
+private lemma affine_reduction {P : Prop}
+    (k : ∀ (V : S.Opens) (hV : IsAffineOpen V) (hs : s ∈ V),
+      let _ := f.preimageOverAffineOpen hV
+      let _ := ((S.fromSpecResidueField s).appLE V ⊤
+        (Scheme.fromSpecResidueField_preimage_eq_top s hs).ge).hom.toAlgebra
+      let _ := fs.preimageOverAffineOpen (isAffineOpen_top _)
+      ∀ [IsNoetherianRing Γ(S, V)] [CompactSpace (f ⁻¹ᵁ V)] [(f ⁻¹ᵁ V).toScheme.IsSeparated]
+        [Algebra (hV.primeIdealOf ⟨s, hs⟩).asIdeal.ResidueField Γ(Spec (S.residueField s), ⊤)]
+        [IsScalarTower Γ(S, V) (hV.primeIdealOf ⟨s, hs⟩).asIdeal.ResidueField
+          Γ(Spec (S.residueField s), ⊤)],
+        (∀ x, Module.Flat Γ(S, V)
+          (((Scheme.Modules.pullback (f ⁻¹ᵁ V).ι).obj M).presheaf.stalk x)) →
+        (∀ n, Module.Finite Γ(S, V)
+          (Cohomology ((Scheme.Modules.pullback (f ⁻¹ᵁ V).ι).obj M) n)) →
+        (∀ q, Function.Surjective (((higherDirectImageBaseChange H.w q).app M).app ⊤) ↔
+          Function.Surjective (cohomologyBaseChange (H.isPullback_resLE_preimage hV
+            (isAffineOpen_top _) (Scheme.fromSpecResidueField_preimage_eq_top s hs).ge)
+            ((Scheme.Modules.pullback (f ⁻¹ᵁ V).ι).obj M) q)) → P) : P := by
+  obtain ⟨V, hV, hs, -⟩ := exists_isAffineOpen_mem_and_subset (x := s) (U := ⊤) trivial
+  let := f.preimageOverAffineOpen hV
+  obtain ⟨_, _, _, hN, hfin⟩ :=
+    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
+      M hV hM
+  have hle := (Scheme.fromSpecResidueField_preimage_eq_top s hs).ge
+  let := ((S.fromSpecResidueField s).appLE V ⊤ hle).hom.toAlgebra
+  let := fs.preimageOverAffineOpen (isAffineOpen_top _)
+  obtain ⟨_, _⟩ := hV.exists_algebra_residueField_primeIdealOf hs hle
+  exact k V hV hs hN hfin fun q ↦
+    H.surjective_higherDirectImageBaseChange_app_app_iff_surjective_cohomologyBaseChange q M hV
+      (isAffineOpen_top _) hle
 
 /-- **Cohomology and base change: the comparison is an isomorphism near a point where it is
 surjective.** Let `f : X ⟶ S` be a proper morphism to a locally Noetherian scheme and `M` a coherent
@@ -120,20 +113,10 @@ theorem exists_isIso_higherDirectImageBaseChange_app_of_surjective (q : ℕ)
     ∃ U : S.Opens, s ∈ U ∧ ∀ {T Y : Scheme.{u}} {g : T ⟶ S} {f' : Y ⟶ T} {g' : Y ⟶ X}
       (H' : IsPullback g' f' f g), g ⁻¹ᵁ U = ⊤ →
         IsIso ((higherDirectImageBaseChange H'.w q).app M) := by
-  obtain ⟨V, hV, hs, -⟩ := exists_isAffineOpen_mem_and_subset (x := s) (U := ⊤) trivial
-  let := f.preimageOverAffineOpen hV
-  obtain ⟨_, _, _, hN, hfin⟩ :=
-    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hV hM
-  have hle := top_le_fromSpecResidueField_preimage hs
-  have hsurj :=
-    (H.surjective_higherDirectImageBaseChange_app_app_iff_surjective_cohomologyBaseChange q M hV
-      (isAffineOpen_top _) hle).1 h
-  let := ((S.fromSpecResidueField s).appLE V ⊤ hle).hom.toAlgebra
-  let := fs.preimageOverAffineOpen (isAffineOpen_top _)
-  obtain ⟨_, _⟩ := exists_algebra_residueField_primeIdealOf hV hs
+  refine f.affine_reduction M hM H ?_
+  intro V hV hs _ _ _ _ _ _ _ _ hN hfin hsurj
   obtain ⟨a, ha, hbij⟩ := exists_notMem_forall_bijective_cohomologyBaseChange _ hN hfin
-    (hV.primeIdealOf ⟨s, hs⟩) (H.isPullback_resLE_preimage hV (isAffineOpen_top _) hle) hsurj
+    (hV.primeIdealOf ⟨s, hs⟩) _ ((hsurj q).1 h)
   refine ⟨S.basicOpen a, ?_, fun {T Y g f' g'} H' hg ↦ ?_⟩
   · exact (hV.mem_basicOpen_iff_notMem_primeIdealOf ⟨s, hs⟩ a).mpr ha
   refine H'.isIso_higherDirectImageBaseChange_app_of_forall_affineOpens q M (fun _ : Unit ↦ V)
@@ -142,7 +125,7 @@ theorem exists_isIso_higherDirectImageBaseChange_app_of_surjective (q : ℕ)
     exact g.preimage_mono (S.basicOpen_le a)
   let := (g.appLE V W hWV).hom.toAlgebra
   let := f'.preimageOverAffineOpen hW
-  exact hbij Γ(T, W) (isUnit_appLE_of_le_preimage_basicOpen g a hWV (le_top.trans hg.ge)) _ _
+  exact hbij Γ(T, W) (g.isUnit_appLE_of_le_preimage_basicOpen a hWV (le_top.trans hg.ge)) _ _
     (H'.isPullback_resLE_preimage hV hW hWV)
 
 /-- If the base change map `R^q f_* M ⊗ κ(s) ⟶ H^q(X_s, M_s)` is surjective, it is an
@@ -153,7 +136,7 @@ theorem isIso_higherDirectImageBaseChange_fromSpecResidueField_app_of_surjective
     IsIso ((higherDirectImageBaseChange H.w q).app M) := by
   obtain ⟨U, hs, hU⟩ :=
     f.exists_isIso_higherDirectImageBaseChange_app_of_surjective M hM H q h
-  exact hU H (top_unique (top_le_fromSpecResidueField_preimage hs))
+  exact hU H (Scheme.fromSpecResidueField_preimage_eq_top s hs)
 
 omit H in
 /-- For a proper morphism `f : X ⟶ S` to a locally Noetherian scheme and a coherent sheaf `M` on `X`
@@ -167,7 +150,7 @@ theorem isOpen_setOf_surjective_higherDirectImageBaseChange_fromSpecResidueField
     (IsPullback.of_hasPullback f (S.fromSpecResidueField s)) q h
   refine ⟨U, fun t ht ↦ ?_, U.isOpen, hs⟩
   have := hU (IsPullback.of_hasPullback f (S.fromSpecResidueField t))
-    (top_unique (top_le_fromSpecResidueField_preimage ht))
+    (Scheme.fromSpecResidueField_preimage_eq_top t ht)
   exact (ConcreteCategory.bijective_of_isIso (((higherDirectImageBaseChange
     (IsPullback.of_hasPullback f (S.fromSpecResidueField t)).w q).app M).app ⊤)).surjective
 
@@ -203,19 +186,10 @@ private lemma surjective_iff_and_exists_isFiniteLocallyFree_restrict :
     (Function.Surjective (((higherDirectImageBaseChange H.w 0).app M).app ⊤) →
       ∃ U : S.Opens, s ∈ U ∧
         isFiniteLocallyFree U.toScheme (((f.higherDirectImage 0).obj M).restrict U.ι)) := by
-  obtain ⟨V, hV, hs, -⟩ := exists_isAffineOpen_mem_and_subset (x := s) (U := ⊤) trivial
-  let := f.preimageOverAffineOpen hV
-  obtain ⟨_, _, _, hN, hfin⟩ :=
-    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hV hM
-  have hle := top_le_fromSpecResidueField_preimage hs
-  have hsurj (n : ℕ) :=
-    H.surjective_higherDirectImageBaseChange_app_app_iff_surjective_cohomologyBaseChange n M hV
-      (isAffineOpen_top _) hle
-  let := ((S.fromSpecResidueField s).appLE V ⊤ hle).hom.toAlgebra
-  let := fs.preimageOverAffineOpen (isAffineOpen_top _)
-  obtain ⟨_, _⟩ := exists_algebra_residueField_primeIdealOf hV hs
-  have H₀ := H.isPullback_resLE_preimage hV (isAffineOpen_top _) hle
+  refine f.affine_reduction M hM H ?_
+  intro V hV hs _ _ _ _ _ _ _ _ hN hfin hsurj
+  have H₀ := H.isPullback_resLE_preimage hV (isAffineOpen_top _)
+    (Scheme.fromSpecResidueField_preimage_eq_top s hs).ge
   have hfree := f.exists_isFiniteLocallyFree_restrict_higherDirectImage_iff M hM hV hs
   exact ⟨fun q h ↦ ((hsurj q).trans (surjective_cohomologyBaseChange_iff_mem_freeLocus _ hN hfin
       (hV.primeIdealOf ⟨s, hs⟩) H₀ ((hsurj (q + 1)).1 h))).trans (hfree (q + 1)).symm,

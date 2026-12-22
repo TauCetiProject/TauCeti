@@ -30,22 +30,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X : Scheme.{u}} (M : X.Modules)
-
-/-- The restriction of `M` to an affine open `U` is finite locally free if and only if its pullback
-along the chart `Spec Γ(X, U) ⟶ X` is. -/
-theorem isFiniteLocallyFree_restrict_iff_pullback_fromSpec {U : X.Opens} (hU : IsAffineOpen U) :
-    isFiniteLocallyFree U.toScheme (M.restrict U.ι) ↔
-      isFiniteLocallyFree (Spec Γ(X, U)) ((pullback hU.fromSpec).obj M) := by
-  rw [(isFiniteLocallyFree U.toScheme).prop_iff_of_iso
-    ((restrictFunctorIsoPullback U.ι).app M)]
-  constructor <;> intro h
-  · have := isFiniteLocallyFree_pullback hU.isoSpec.inv h
-    rwa [← isFiniteLocallyFree_pullback_comp_iff] at this
-  · have := isFiniteLocallyFree_pullback hU.isoSpec.hom h
-    rwa [← isFiniteLocallyFree_pullback_comp_iff, hU.isoSpec_hom_fromSpec] at this
-
-variable [M.IsQuasicoherent] {V : X.Opens} (hV : IsAffineOpen V)
+variable {X : Scheme.{u}} (M : X.Modules) [M.IsQuasicoherent] {V : X.Opens} (hV : IsAffineOpen V)
   [Module.FinitePresentation Γ(X, V) Γ(M, V)]
 
 include hV
@@ -92,13 +77,13 @@ theorem exists_isFiniteLocallyFree_restrict_iff_mem_freeLocus (p : PrimeSpectrum
       p ∈ Module.freeLocus Γ(X, V) Γ(M, V) := by
   have hmem (a : Γ(X, V)) : hV.fromSpec p ∈ X.basicOpen a ↔ p ∈ PrimeSpectrum.basicOpen a := by
     rw [← hV.fromSpec_preimage_basicOpen]
-    rfl
+    exact (hV.fromSpec.mem_preimage).symm
   constructor
   · rintro ⟨U, hpU, hU⟩
     -- Shrink the neighbourhood to a basic open of `V`.
     obtain ⟨_, ⟨a, rfl⟩, hpa, haU⟩ :=
       PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open
-        (show p ∈ SetLike.coe (hV.fromSpec ⁻¹ᵁ U) from hpU) (hV.fromSpec ⁻¹ᵁ U).isOpen
+        (SetLike.mem_coe.2 hpU) (hV.fromSpec ⁻¹ᵁ U).isOpen
     have hle : X.basicOpen a ≤ U := by
       rw [← hV.fromSpec_image_basicOpen]
       exact (hV.fromSpec.image_mono haU).trans (hV.fromSpec.image_preimage_le U)
