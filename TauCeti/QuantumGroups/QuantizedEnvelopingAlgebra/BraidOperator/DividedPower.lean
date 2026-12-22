@@ -93,17 +93,13 @@ theorem braidOperator_quantumDividedPower_f_of_ne {i j : ι} (hij : i ≠ j) (p 
   generalize (-D.cartan i j).toNat = n at *
   rw [hn] at h0 ⊢
   rw [← qCommString_quantumDividedPower p (quantumFactorial_ne_zero (hgen i) _) h0,
-    qCommString_def, smul_sum, ← sum_range_reflect]
-  refine sum_congr rfl fun r hr => ?_
-  obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.mp (mem_range.mp hr))
-  have hq : q ^ D.symmetrizer i ≠ 0 := (hgen i).ne_zero
-  rw [Nat.add_sub_cancel, Nat.sub_sub_self (by omega), smul_smul, ← pow_mul, ht,
-    Nat.add_sub_cancel_left]
-  congr 1
-  rw [show (t : ℤ) * (-((r + t : ℕ) : ℤ) + ((r + t : ℕ) : ℤ) - 1) = -t by ring, neg_pow, pow_add,
-    pow_add, zpow_neg, zpow_natCast]
-  field_simp
-  rw [← pow_mul, mul_comm t, pow_mul, neg_one_sq, one_pow]
+    ← pow_mul]
+  -- the string in `qᵢ` is the reversed string in `qᵢ⁻¹`
+  have h := unop_qCommString_op_eq_smul (inv_ne_zero (hgen i).ne_zero) (-(n * m : ℕ)) (f D q i)
+    (quantumDividedPower p (f D q j) m) (n * m)
+  simp only [unop_qCommString_op, inv_inv, neg_add_cancel, zero_sub, mul_neg_one, inv_zpow',
+    neg_neg, zpow_natCast, quantumDividedPower_inv] at h
+  rw [h, neg_pow]
 
 /-- `Tᵢ⁻¹(Eⱼ^(m)) = ∑_(r ≤ nm) (-1)^r qᵢ^(-r) Eᵢ^(r) Eⱼ^(m) Eᵢ^(nm-r)` for `j ≠ i`, `n = -aᵢⱼ`.
 The divided powers of `Eⱼ` may be taken in any parameter `p`. -/
@@ -135,11 +131,8 @@ theorem braidOperator_symm_quantumDividedPower_f_of_ne {i j : ι} (hij : i ≠ j
 /-- `Tᵢ([K_y; c choose m]_u) = [K_(sᵢy); c choose m]_u`. -/
 @[simp] theorem braidOperator_toralBinomial (i : ι) (u : K) (y : Y) (c : ℤ) (m : ℕ) :
     braidOperator hgen i (toralBinomial D q u y c m) =
-      toralBinomial D q u (D.coreflection i y) c m := by
-  have hu : Units.map ((braidOperator hgen i).toAlgHom : _ →* _) (kUnitsHom D q (.ofAdd y)) =
-      kUnitsHom D q (.ofAdd (D.coreflection i y)) := Units.ext (by simp)
-  rw [toralBinomial_def, toralBinomial_def, ← hu, ← comp_laurentEval, AlgHom.comp_apply,
-    AlgEquiv.coe_toAlgHom]
+      toralBinomial D q u (D.coreflection i y) c m :=
+  map_toralBinomial_of_map_k (braidOperator hgen i).toAlgHom (by simp) u c m
 
 /-- `Tᵢ⁻¹([K_y; c choose m]_u) = [K_(sᵢy); c choose m]_u`. -/
 @[simp] theorem braidOperator_symm_toralBinomial (i : ι) (u : K) (y : Y) (c : ℤ) (m : ℕ) :

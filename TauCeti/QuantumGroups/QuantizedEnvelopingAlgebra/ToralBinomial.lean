@@ -37,6 +37,8 @@ enter the integral form: the simple-coroot binomials `[Kᵢ; 0 choose m]` in the
 * `toralBinomial_add_one`: the shift `[K; c+1 choose t+1] = u^(t+1) [K; c choose t+1] +
   u^(t-c) K⁻¹ [K; c choose t]`.
 * `toralBinomial_neg`: `[K⁻¹; c choose m] = (-1)^m [K; m-1-c choose m]`.
+* `map_toralBinomial_of_map_k`, `map_toralBinomial_of_map_k_eq_op`: the image of `[K_y; c choose m]`
+  under a homomorphism to `U` or to its opposite is determined by the image of `K_y`.
 * `antipodeLinearEquiv_toralBinomial`, `chevalleyInvolution_toralBinomial`: both send
   `[K_y; c choose m]` to `[K_(-y); c choose m]`.
 * `counitAlgHom_toralBinomial`: the counit value
@@ -171,35 +173,55 @@ theorem toralBinomial_neg (u : K) (y : Y) (c : ℤ) (m : ℕ) :
     ← toralBinomial_def]
   simp
 
+section Map
+
+variable {D q} {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] [DecidableEq ι']
+  {D' : CartanDatum ι' X' Y'} {q' : K}
+
+/-- An algebra homomorphism sending `K_y` to `K_(y')` sends `[K_y; c choose m]_u` to
+`[K_(y'); c choose m]_u`. -/
+theorem map_toralBinomial_of_map_k
+    (φ : QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebra D' q') {y : Y} {y' : Y'}
+    (h : φ (k D q y) = k D' q' y') (u : K) (c : ℤ) (m : ℕ) :
+    φ (toralBinomial D q u y c m) = toralBinomial D' q' u y' c m := by
+  have hu : Units.map (φ : _ →* _) (kUnitsHom D q (.ofAdd y)) = kUnitsHom D' q' (.ofAdd y') :=
+    Units.ext (by simpa using h)
+  rw [toralBinomial_def, toralBinomial_def, ← hu, ← comp_laurentEval, AlgHom.comp_apply]
+
+open MulOpposite in
+/-- An algebra homomorphism to the opposite algebra sending `K_y` to `K_(y')` sends
+`[K_y; c choose m]_u` to `[K_(y'); c choose m]_u`. -/
+theorem map_toralBinomial_of_map_k_eq_op
+    (φ : QuantizedEnvelopingAlgebra D q →ₐ[K] (QuantizedEnvelopingAlgebra D' q')ᵐᵒᵖ) {y : Y}
+    {y' : Y'} (h : φ (k D q y) = op (k D' q' y')) (u : K) (c : ℤ) (m : ℕ) :
+    φ (toralBinomial D q u y c m) = op (toralBinomial D' q' u y' c m) := by
+  have hφ : φ.comp (laurentEval (kUnitsHom D q (.ofAdd y))) =
+      (laurentEval (kUnitsHom D' q' (.ofAdd y'))).toOpposite
+        (commute_laurentEval_kUnitsHom D' q' _ _) := by
+    rw [comp_laurentEval]
+    exact (laurentEval_unique _ _ (by simp [h])).symm
+  rw [toralBinomial_def, ← AlgHom.comp_apply, hφ, AlgHom.toOpposite_apply, Function.comp_apply,
+    toralBinomial_def]
+
+end Map
+
 /-- The Chevalley involution sends `[K_y; c choose m]_u` to `[K_(-y); c choose m]_u`. -/
 @[simp] theorem chevalleyInvolution_toralBinomial (u : K) (y : Y) (c : ℤ) (m : ℕ) :
-    chevalleyInvolution D q (toralBinomial D q u y c m) = toralBinomial D q u (-y) c m := by
-  have hu : Units.map ((chevalleyInvolution D q).toAlgHom : _ →* _) (kUnitsHom D q (.ofAdd y)) =
-      kUnitsHom D q (.ofAdd (-y)) := Units.ext (by simp)
-  rw [toralBinomial_def, toralBinomial_def, ← hu, ← comp_laurentEval, AlgHom.comp_apply,
-    AlgEquiv.coe_toAlgHom]
+    chevalleyInvolution D q (toralBinomial D q u y c m) = toralBinomial D q u (-y) c m :=
+  map_toralBinomial_of_map_k (chevalleyInvolution D q).toAlgHom (by simp) u c m
 
 /-- The antipode sends `[K_y; c choose m]_u` to `[K_(-y); c choose m]_u`. -/
 @[simp] theorem antipodeLinearEquiv_toralBinomial (u : K) (y : Y) (c : ℤ) (m : ℕ) :
     antipodeLinearEquiv D q (toralBinomial D q u y c m) = toralBinomial D q u (-y) c m := by
-  have h : (antipodeOp D q).comp (laurentEval (kUnitsHom D q (.ofAdd y))) =
-      (laurentEval (kUnitsHom D q (.ofAdd (-y)))).toOpposite
-        (commute_laurentEval_kUnitsHom D q _ _) := by
-    rw [comp_laurentEval]
-    exact (laurentEval_unique _ _ (by simp)).symm
-  rw [antipodeLinearEquiv_apply, toralBinomial_def, ← AlgHom.comp_apply, h,
-    AlgHom.toOpposite_apply, Function.comp_apply, MulOpposite.unop_op, toralBinomial_def]
+  rw [antipodeLinearEquiv_apply,
+    map_toralBinomial_of_map_k_eq_op (antipodeOp D q) (y' := -y) (by simp), MulOpposite.unop_op]
 
 /-- The anti-involution `reverse` sends `[K_y; c choose m]_u` to `[K_(-y); c choose m]_u`. -/
 @[simp] theorem reverse_toralBinomial (u : K) (y : Y) (c : ℤ) (m : ℕ) :
     reverse D q (toralBinomial D q u y c m) = toralBinomial D q u (-y) c m := by
-  have h : ((reverseOpEquiv D q).toAlgHom).comp (laurentEval (kUnitsHom D q (.ofAdd y))) =
-      (laurentEval (kUnitsHom D q (.ofAdd (-y)))).toOpposite
-        (commute_laurentEval_kUnitsHom D q _ _) := by
-    rw [comp_laurentEval]
-    exact (laurentEval_unique _ _ (by simp)).symm
-  rw [reverse_apply, toralBinomial_def, ← AlgEquiv.coe_toAlgHom, ← AlgHom.comp_apply, h,
-    AlgHom.toOpposite_apply, Function.comp_apply, MulOpposite.unop_op, toralBinomial_def]
+  rw [reverse_apply, ← AlgEquiv.coe_toAlgHom,
+    map_toralBinomial_of_map_k_eq_op (reverseOpEquiv D q).toAlgHom (y' := -y) (by simp),
+    MulOpposite.unop_op]
 
 /-- The counit of `[K_y; c choose m]_u` is
 `∏_{s=1}^m (u^(c-s+1) - u^(-c+s-1)) / (u^s - u^(-s))`. -/
