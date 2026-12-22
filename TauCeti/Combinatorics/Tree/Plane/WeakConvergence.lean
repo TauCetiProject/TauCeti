@@ -65,7 +65,7 @@ theorem tendsto_iff_forall_tendsto_truncate {ι : Type*} {l : Filter ι} [l.IsCo
   · intro h
     apply isPiSystem_range_setOf_truncate_eq.tendsto_probabilityMeasure_of_tendsto_of_mem
     · rintro _ ⟨⟨height, t⟩, rfl⟩
-      exact (isClopen_setOf_truncate_eq height t).2.measurableSet
+      exact measurableSet_setOf_truncate_eq height t
     · intro u hu T hT
       have hb := countable_and_isTopologicalBasis_range_setOf_truncate_eq.2
       obtain ⟨s, hs, hTs, hsu⟩ := hb.isOpen_iff.1 hu T hT
