@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Staircase
 public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.LowestKType
 
 /-!
@@ -75,10 +76,8 @@ theorem isJointHarmonic_staircaseProd (K : Type*) [Field K] [NeZero (2 : K)]
       card_lt_univ_of_notMem (x := c) (by simp)
     have hsum : ∑ j ∈ Ioo #{d | l c < l d} (card I), (κ j : K) =
         ∑ j ∈ Ioo #{d | l c < l d} (card I'), (κ j : K) + κ (card I') := by
-      rw [sum_Ioo_add_eq_sum_Ioc (f := fun j ↦ (κ j : K)) hpos]
-      refine (sum_subset (Ioc_subset_Ioo_right hlt) fun j hj hj' ↦ ?_).symm
-      simp only [mem_Ioo, mem_Ioc, not_and, not_le] at hj hj'
-      simp [hκ j (hj' hj.1) hj.2]
+      rw [sum_Ioo_add_eq_sum_Ioc (f := fun j ↦ (κ j : K)) hpos,
+        sum_Ioo_eq_sum_Ioc_of_forall_eq_zero hlt fun j hj hj' ↦ by simp [hκ j hj hj']]
     simp [hl.lowestKType_const, columnHighestWeight_def, hsum]
     ring
 

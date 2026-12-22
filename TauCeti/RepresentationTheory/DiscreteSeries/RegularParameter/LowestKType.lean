@@ -44,10 +44,8 @@ highest weight `columnHighestWeight (card ι) κ e` at the position of `i` in th
 theorem lowestKType_const {ι α : Type*} [Fintype ι] [DecidableEq α] {κ : ℕ → ℕ} {e : ℤ}
     {l : ι → ℤ} (h : IsDoubledHCParameter κ e l) (s : α) (i : ι) :
     lowestKType (fun _ ↦ s) l i = columnHighestWeight (card ι) κ e #{j | l i < l j} := by
-  classical
-  have hcard : #{j | l j < l i} + #{j | l i < l j} + 1 = card ι := by
-    simpa [filter_image, card_image_of_injective _ h.injective] using
-      card_filter_lt_add_card_filter_gt_add_one (mem_image_of_mem l (mem_univ i))
+  have hcard : #{j | l j < l i} + #{j | l i < l j} + 1 = card ι :=
+    card_filter_apply_lt_add_card_filter_apply_gt_add_one h.injective.injOn (mem_univ i)
   have h₁ := two_mul_lowestKType (fun _ ↦ s) h.injective i (h.even_add_card_sub_one i)
   have h₂ := h.eq_doubledHCParameter_card_filter i
   rw [doubledHCParameter_def] at h₂

@@ -92,12 +92,11 @@ theorem prod_staircaseMinor_colLen_eq_staircaseProd (R : Type*) [CommRing R] (l'
     ∏ j : Fin (μ.rowLen 0), staircaseMinor (fun _ ↦ true) l' l R (μ.colLen j) =
       staircaseProd (fun _ ↦ true) l' l R fun η p ↦
         if η then #{j : Fin (μ.rowLen 0) | μ.colLen j = p} else 0 := by
-  rw [staircaseProd_def, ← prod_fiberwise_of_maps_to (t := range (Fintype.card (Fin N')))
-    (g := fun j : Fin (μ.rowLen 0) ↦ μ.colLen j) fun j _ ↦ by
-      simpa using (μ.colLen_anti 0 j (Nat.zero_le _)).trans_lt hμ]
-  simp only [↓reduceIte, Bool.false_eq_true, pow_zero, prod_const_one, mul_one]
-  refine prod_congr rfl fun p _ ↦ ?_
-  rw [prod_congr rfl fun j hj ↦ by rw [(mem_filter.1 hj).2], prod_const]
+  rw [staircaseProd_def, ← prod_fiberwise_of_maps_to' (t := range (Fintype.card (Fin N')))
+    (g := fun j : Fin (μ.rowLen 0) ↦ μ.colLen j) (fun j _ ↦ by
+      simpa using (μ.colLen_anti 0 j (Nat.zero_le _)).trans_lt hμ)
+    (staircaseMinor (fun _ ↦ true) l' l R)]
+  simp only [↓reduceIte, Bool.false_eq_true, pow_zero, prod_const_one, mul_one, prod_const]
 
 end Minor
 
