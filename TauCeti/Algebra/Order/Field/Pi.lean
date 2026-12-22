@@ -18,6 +18,8 @@ Over a linearly ordered field, finitely many strict inequalities `ε * c i < d i
 hold for every small enough positive `ε` (`TauCeti.exists_pos_forall_mul_lt`). This is the
 perturbation step of genericity arguments: a strict inequality that holds at `ε = 0` survives a
 small perturbation. It follows from Mathlib's `Pi.exists_forall_pos_add_lt`.
+
+`TauCeti.exists_pos_forall_pos_add_mul` also allows initial zeros with positive slope.
 -/
 
 public section
@@ -36,5 +38,17 @@ theorem exists_pos_forall_mul_lt (c : ι → 𝕜) {d : ι → 𝕜} (hd : ∀ i
   refine ⟨δ, hδ, fun ε hε hεδ i => ?_⟩
   have h1 : ε * (|c i| + 1) < d i := (lt_div_iff₀ (hc i)).1 (hεδ.trans (by simpa using h i))
   nlinarith [le_abs_self (c i)]
+
+/-- A single positive step makes every affine function in a finite family positive
+if it starts positive or starts at zero with positive slope. -/
+theorem exists_pos_forall_pos_add_mul (b a : ι → 𝕜) :
+    ∃ t : 𝕜, 0 < t ∧ ∀ i, (0 < b i ∨ b i = 0 ∧ 0 < a i) → 0 < b i + t * a i := by
+  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_mul_lt (fun i : {i // 0 < b i} ↦ -a i)
+    (d := fun i ↦ b i) (fun i ↦ i.property)
+  obtain ⟨t, ht, htδ⟩ := exists_between hδ
+  refine ⟨t, ht, fun i hi ↦ ?_⟩
+  rcases hi with hi | ⟨hi, ha⟩
+  · simpa only [mul_neg, sub_neg_eq_add] using sub_pos.mpr (h t ht htδ ⟨i, hi⟩)
+  simpa only [hi, zero_add] using mul_pos ht ha
 
 end TauCeti

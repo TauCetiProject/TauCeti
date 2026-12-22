@@ -13,6 +13,8 @@ public import Mathlib.Algebra.Homology.ConcreteCategory
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
+import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Cycles and homology of homological complexes of modules
@@ -62,7 +64,9 @@ Cycles are elements of the kernel of the outgoing differential
 (`HomologicalComplex.moduleCatKerHomologyClass`), surjective and compatible with chain maps
 (`HomologicalComplex.homologyMap_moduleCatKerHomologyClass`), and the image of the incoming
 differential, the kernel and the homology form an exact sequence
-(`HomologicalComplex.exact_inclusion_moduleCatKerHomologyClass`). So the homology vanishes where
+(`HomologicalComplex.exact_inclusion_moduleCatKerHomologyClass`). If the homology and the next term
+are torsion-free, then the cokernel of the incoming differential is torsion-free
+(`HomologicalComplex.isTorsionFree_quotient_range_d`). The homology vanishes where
 the outgoing differential is injective (`HomologicalComplex.isZero_homology_of_injective_d`), and
 it is linearly equivalent to the target of any surjective linear map on that kernel which vanishes
 exactly on the image of the incoming differential
@@ -677,6 +681,26 @@ theorem exact_inclusion_moduleCatKerHomologyClass {p : ι} (hp : c.prev n = p) :
     exact ⟨⟨_, y, rfl⟩, Subtype.ext hy⟩
   · rintro ⟨⟨_, y, rfl⟩, rfl⟩
     exact ⟨y, rfl⟩
+
+include hm in
+/-- If the homology in degree `n` and the next term `K.X m` of a complex of modules are
+torsion-free, then the cokernel of the incoming differential `K.d p n` is torsion-free. -/
+theorem isTorsionFree_quotient_range_d {p : ι} (hp : c.prev n = p)
+    [hX : Module.IsTorsionFree R (K.X m)] [Module.IsTorsionFree R (K.homology n)] :
+    Module.IsTorsionFree R (K.X n ⧸ LinearMap.range (K.d p n).hom) := by
+  refine Submodule.isTorsionFree_quotient_iff.mpr fun r y hr hy ↦ ?_
+  have : Module.IsTorsionFree R (K.sc' p n m).X₃ := hX
+  -- The differential of `y` is killed by `r`, so `y` is a cycle.
+  let z : LinearMap.ker (K.d n m).hom :=
+    ⟨y, ShortComplex.mem_ker_g_of_smul_mem_range_f (S := K.sc' p n m) hr hy⟩
+  -- The class of `y` is killed by `r`, so it is zero and `y` is a boundary.
+  have hz : r • K.moduleCatKerHomologyClass hm z = 0 := by
+    rw [← map_smul]
+    exact (K.exact_inclusion_moduleCatKerHomologyClass hm hp (r • z)).mpr ⟨⟨r • y, hy⟩, rfl⟩
+  obtain ⟨w, hw⟩ := (K.exact_inclusion_moduleCatKerHomologyClass hm hp z).mp
+    (hr.smul_eq_zero_iff_right.mp hz)
+  obtain ⟨x, hx⟩ := w.property
+  exact ⟨x, hx.trans (congrArg Subtype.val hw)⟩
 
 /-- If every element of the term of degree `p` vanishes, the image of the differential `K.d p n`
 is zero. -/

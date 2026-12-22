@@ -66,7 +66,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
   conjugation, `TauCeti.NumberField.IsCMField.exists_star_ne_self`: it is not the identity, and
   `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
-* `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`.
+* `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`, and
+  `TauCeti.NumberField.IsCMField.mul_complexConj_ne_neg_one`: it is never `-1`.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
 * `NumberField.IsCMField.map_complexConj`: field homomorphisms of CM fields commute with complex
@@ -196,6 +197,18 @@ theorem _root_.RingHom.map_star_mul_self (φ : K →+* ℂ) (z : K) :
     φ (star z * z) = ((‖φ z‖ ^ 2 : ℝ) : ℂ) := by
   rw [map_mul, star_eq_complexConj, complexEmbedding_complexConj, Complex.conj_mul',
     Complex.ofReal_pow]
+
+variable {K} in
+/-- In a CM field, `x · conj x` is never `-1`: under a complex embedding `φ` it is `‖φ x‖ ^ 2`. -/
+theorem _root_.TauCeti.NumberField.IsCMField.mul_complexConj_ne_neg_one (x : K) :
+    x * complexConj K x ≠ -1 := by
+  intro h
+  obtain ⟨φ⟩ := (inferInstance : Nonempty (K →+* ℂ))
+  have h' : φ (star x * x) = φ (-1) := by rw [star_eq_complexConj, mul_comm, h]
+  rw [RingHom.map_star_mul_self, map_neg, map_one] at h'
+  have h'' := congrArg Complex.re h'
+  rw [Complex.ofReal_re, Complex.neg_re, Complex.one_re] at h''
+  linarith [sq_nonneg ‖φ x‖]
 
 variable {K} in
 /-- An element of a CM field fixed by complex conjugation is real under every complex

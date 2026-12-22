@@ -10,7 +10,10 @@ public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueDegree
@@ -74,6 +77,8 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
 * `coheight_add_height_eq_topologicalKrullDim`: for `X` irreducible, `codim x + dim {x}⁻ = dim X`.
 * `exists_coheight_height`: on an irreducible scheme of finite dimension `n`, every point has
   finite codimension `c` and finite height `d` with `c + d = n`.
+* `coheight_add_height_subschemeι_vanishingIdeal_closure_singleton`: on the reduced closure `V`
+  of a point `ξ`, `codim_V x' + dim {x'}⁻ = dim {ξ}⁻`.
 * `AlgebraicGeometry.Scheme.Hom.height_apply_eq_of_isClosedMap_of_generalizingMap`:
   a closed generalizing morphism to an irreducible target preserves heights if the source has
   dimension at most that of the target.
@@ -240,6 +245,27 @@ theorem exists_coheight_height [IrreducibleSpace X] {n : ℕ}
   lift Order.coheight x to ℕ using hc with c hc
   lift Order.height x to ℕ using hd with d hd
   exact ⟨c, d, rfl, rfl, by exact_mod_cast h⟩
+
+open Scheme.IdealSheafData in
+include k in
+/-- **Dimension formula on a point closure.** On the reduced closure `V` of a point `ξ` of a scheme
+locally of finite type over a field, the codimension in `V` of a point `x'` and the dimension of
+the closure of its image in `X` add up to the dimension of the closure of `ξ`. -/
+theorem coheight_add_height_subschemeι_vanishingIdeal_closure_singleton (ξ : X)
+    (x' : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme) :
+    (Order.coheight x' : WithBot ℕ∞) +
+      Order.height ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι x') =
+      Order.height ξ := by
+  let _ : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme.Over (Spec (.of k)) :=
+    ⟨(vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι ≫ X ↘ Spec (.of k)⟩
+  have : LocallyOfFiniteType
+      ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme ↘ Spec (.of k)) :=
+    inferInstanceAs (LocallyOfFiniteType
+      ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι ≫ X ↘ Spec (.of k)))
+  rw [Scheme.Hom.height_apply_eq_height, coheight_add_height_eq_topologicalKrullDim k x',
+    ← (genericPoint_spec _).height_eq_topologicalKrullDim, ← Scheme.Hom.height_apply_eq_height
+      (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton]
 
 attribute [local instance] specializationOrder in
 /-- A closed generalizing morphism to an irreducible scheme locally of finite type over a field
