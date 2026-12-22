@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.TruncatedFrame
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.WittOrbit
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Isotropic frames in a truncated dual basis
@@ -74,10 +75,8 @@ theorem exists_formDualOff_mul_eq (h : V.IsNondegenerateIsotropicOn M t)
     exact isUnit_star.1 hdet.1
   -- The columns of `M` in `t` are an isotropic frame, so orthogonal to some `γ k`.
   let X : Matrix n t E := M.submatrix id (↑)
-  have hX : M⁻¹.submatrix (Subtype.val : t → n) id * X = 1 := by
-    simp only [X]
-    rw [← submatrix_mul _ _ _ id _ Function.bijective_id, nonsing_inv_mul _ hM,
-      submatrix_one _ Subtype.val_injective]
+  have hX : M⁻¹.submatrix (Subtype.val : t → n) id * X = 1 :=
+    submatrix_mul_submatrix_eq_one Subtype.val_injective (nonsing_inv_mul _ hM)
   have hXX : Xᴴ * V.gram * X = 0 := by
     have hcol (j : t) : X.col j = fun k ↦ M k j := by
       ext k
@@ -115,15 +114,14 @@ theorem exists_isTruncatedFrame (h : V.IsNondegenerateIsotropicOn M t)
   have hγ : star ((γ : GL n E) : Matrix n n E) * V.gram * ((γ : GL n E) : Matrix n n E) = V.gram :=
     mem_unitaryGroupOf_iff.1 γ.property
   refine ⟨R, ⟨D.kCoord * ((γ⁻¹ : GL n E) : Matrix n n E) * V.formDual M, ?_⟩, ?_⟩
-  · -- `k* γ⁻¹ (W_t R) = k* γ⁻¹ (γ k) = 1`, where `k*` is the left inverse `D.kCoord` of `k`.
+  · -- `D.kCoord` is a left inverse of `k`, so `D.kCoord γ⁻¹ (W_t R) = D.kCoord γ⁻¹ (γ k) = 1`.
     calc _ = D.kCoord * (((γ⁻¹ : GL n E) : Matrix n n E) * (V.formDualOff M t * R)) := by
           simp only [formDualOff_def, Matrix.mul_assoc]
       _ = 1 := by
           rw [hR, ← Matrix.mul_assoc _ _ D.k, Units.inv_mul, Matrix.one_mul, D.kCoord_mul_k]
-  · calc _ = (V.formDualOff M t * R)ᴴ * V.gram * (V.formDualOff M t * R) := by
-          simp only [conjTranspose_mul, Matrix.mul_assoc]
-      _ = 0 := by
-          rw [hR, conjTranspose_mul_mul_mul_of_star_mul_mul_eq hγ, D.gram_kk]
+  · rw [← star_eq_conjTranspose (V.formDualOff M t),
+      ← conjTranspose_mul_mul_mul_of_star_mul_mul_eq rfl, hR,
+      conjTranspose_mul_mul_mul_of_star_mul_mul_eq hγ, D.gram_kk]
 
 end IsNondegenerateIsotropicOn
 
@@ -140,8 +138,7 @@ theorem _root_.Matrix.IsTruncatedFrame.exists_mul_k_eq_formDualOff_mul {R : Matr
     rw [formDualOff_def, formDual_def, Matrix.mul_assoc L, Matrix.mul_assoc _⁻¹,
       mul_nonsing_inv_cancel_left _ _ hM, hL]
   have hiso : (V.formDualOff M t * R)ᴴ * V.gram * (V.formDualOff M t * R) = 0 := by
-    rw [← hR.isotropic]
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
+    rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq rfl, star_eq_conjTranspose, hR.isotropic]
   obtain ⟨γ, hγ⟩ := D.exists_mul_k_submatrix_eq
     (TauCeti.NumberField.IsCMField.exists_star_ne_self E) (Function.Embedding.refl p)
     (mulVec_injective_of_mul_eq_one hleft) hiso

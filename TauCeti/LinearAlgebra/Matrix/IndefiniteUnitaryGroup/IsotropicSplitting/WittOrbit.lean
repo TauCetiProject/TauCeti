@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplit
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.RowCol
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
 
 /-!
@@ -95,9 +96,8 @@ theorem exists_mul_k_submatrix_eq (hσ : ∃ z : K, star z ≠ z) {X : Matrix n 
     (e : m ↪ p) (hX : Function.Injective X.mulVec) (hXX : Xᴴ * A * X = 0) :
     ∃ g : unitaryGroupOf A, ((g : GL n K) : Matrix n n K) * D.k.submatrix id e = X := by
   classical
-  have hk : D.kCoord.submatrix e id * D.k.submatrix id e = 1 := by
-    rw [← submatrix_mul _ _ e id e Function.bijective_id, D.kCoord_mul_k,
-      submatrix_one _ e.injective]
+  have hk : D.kCoord.submatrix e id * D.k.submatrix id e = 1 :=
+    submatrix_mul_submatrix_eq_one e.injective D.kCoord_mul_k
   have hkk : (D.k.submatrix id e)ᴴ * A * D.k.submatrix id e = 0 := by
     rw [conjTranspose_submatrix_id_mul_mul_submatrix_id, D.gram_kk]
     simp
@@ -138,9 +138,8 @@ theorem exists_conjTranspose_mul_mul_mul_k_eq_zero (hσ : ∃ z : K, star z ≠ 
     simp
   · -- `g k` consists of some columns of `X`.
     obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hcard
-    have hcol : (X.submatrix id e).col = X.col ∘ e := by
-      ext i j
-      simp
+    have hcol : (X.submatrix id e).col = X.col ∘ e :=
+      funext fun j ↦ by rw [col_submatrix_eq_comp, Function.comp_id, Function.comp_apply]
     have hXe : Function.Injective (X.submatrix id e).mulVec := by
       rw [mulVec_injective_iff, hcol]
       exact (mulVec_injective_iff.1 hX).comp e e.injective
@@ -149,12 +148,8 @@ theorem exists_conjTranspose_mul_mul_mul_k_eq_zero (hσ : ∃ z : K, star z ≠ 
       simp
     rw [Function.Embedding.coe_refl, submatrix_id_id] at hg
     refine ⟨g, ?_⟩
-    calc _ = Xᴴ * A * X.submatrix id e := by rw [hg]
-      _ = (Xᴴ * A * X).submatrix id e := by
-          rw [submatrix_mul _ _ id id e Function.bijective_id, submatrix_id_id]
-      _ = 0 := by
-          rw [hXX]
-          simp
+    rw [hg, mul_submatrix_id_left, hXX]
+    simp
 
 /-- **The totally isotropic frames form one orbit.** Over a field whose involution is not the
 identity, the orbit of the frame `k` of the splitting under the unitary group `U(A)` is the set of
