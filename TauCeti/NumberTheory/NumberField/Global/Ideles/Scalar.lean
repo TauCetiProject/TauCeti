@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar.Prod
 
 /-!
 # Scalar matrices of ideles
@@ -43,23 +44,24 @@ variable (R K) in
 component. -/
 def ideleScalar (p : Type*) [Fintype p] [DecidableEq p] :
     IdeleGroup R K →* GL p (InfiniteAdeleRing K) × GL p (FiniteAdeleRing R K) :=
-  ((GeneralLinearGroup.scalar p).comp
-      (Units.map (MonoidHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing R K)))).prod
-    ((GeneralLinearGroup.scalar p).comp (IdeleGroup.toFiniteIdele R K))
+  (prodEquivGL p (InfiniteAdeleRing K) (FiniteAdeleRing R K)).toMonoidHom.comp
+    (GeneralLinearGroup.scalar p)
 
 variable {p : Type*} [Fintype p] [DecidableEq p]
 
 /-- The archimedean component of the scalar matrix of `x` is the scalar matrix of `x_∞`. -/
 @[simp]
 theorem coe_ideleScalar_fst (x : IdeleGroup R K) :
-    ((ideleScalar R K p x).1 : Matrix p p _) = scalar p (x : AdeleRing R K).1 :=
-  (rfl)
+    ((ideleScalar R K p x).1 : Matrix p p _) = scalar p (x : AdeleRing R K).1 := by
+  rw [ideleScalar, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, prodEquivGL_apply_fst]
+  simp [Matrix.diagonal_map]
 
 /-- The finite component of the scalar matrix of `x` is the scalar matrix of `x_f`. -/
 @[simp]
 theorem coe_ideleScalar_snd (x : IdeleGroup R K) :
-    ((ideleScalar R K p x).2 : Matrix p p _) = scalar p (x : AdeleRing R K).2 :=
-  congrArg (scalar p) (IdeleGroup.coe_toFiniteIdele R K x)
+    ((ideleScalar R K p x).2 : Matrix p p _) = scalar p (x : AdeleRing R K).2 := by
+  rw [ideleScalar, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, prodEquivGL_apply_snd]
+  simp [Matrix.diagonal_map]
 
 /-- The product of the scalar matrices of an idele `x`, an adele `α` and an idele `y` is the scalar
 matrix of `α x y`. -/
@@ -80,8 +82,7 @@ theorem ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar
     IdeleGroup.ofInfiniteIdele R K (GeneralLinearGroup.det (ideleScalar R K p x).1) *
         IdeleGroup.ofFiniteIdele R K (GeneralLinearGroup.det (ideleScalar R K p x).2) =
       x ^ Fintype.card p := by
-  simp only [ideleScalar, MonoidHom.prod_apply, MonoidHom.comp_apply,
-    GeneralLinearGroup.det_scalar, map_pow, ← mul_pow]
-  rw [IdeleGroup.ofInfiniteIdele_mul_ofFiniteIdele_toFiniteIdele]
+  rw [← GeneralLinearGroup.det_prodEquivGL_symm_adeleRing, ideleScalar, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply, GeneralLinearGroup.det_scalar]
 
 end TauCeti.GlobalNumberFields
