@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Analysis.InnerProductSpace.Spectrum
@@ -46,10 +45,7 @@ eigenvectors is `SimpleGraph.adjMatrix_mulVec_comp_symm`.
 
 * `SimpleGraph.toEuclideanLin_adjEigenspaceProjection`: `adjEigenspaceProjection θ` is the
   matrix of `P_θ`.
-* `SimpleGraph.adjMatrix_mul_adjEigenspaceProjection`: `A P_θ = θ P_θ`.
 * `SimpleGraph.adjMatrix_pow_eq_sum_adjEigenspaceProjection`: `Aʰ = ∑_θ θʰ P_θ`.
-* `SimpleGraph.smul_one_sub_adjMatrix_mul_sum`: `(t I - A) ∑_θ (t - θ)⁻¹ P_θ = I`.
-* `SimpleGraph.inv_smul_one_sub_adjMatrix`: `(t I - A)⁻¹ = ∑_θ (t - θ)⁻¹ P_θ`.
 * `SimpleGraph.walkCount_eq_sum_mainAngle`: `N_h = n ∑_θ β_θ² θʰ`.
 * `SimpleGraph.sum_mainAngle_sq`: on a nonempty vertex type, `∑_θ β_θ² = 1`.
 * `SimpleGraph.card_filter_isMainEigenvalue_eq_one_iff`: on a nonempty vertex type, `G` is
@@ -221,10 +217,9 @@ theorem adjEigenspaceProjection_eq_zero_of_notMem_adjSpectrum {θ : ℝ} (hθ : 
 identity matrix. -/
 theorem sum_adjEigenspaceProjection :
     ∑ θ ∈ G.adjSpectrum.toFinset, G.adjEigenspaceProjection θ = 1 := by
-  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
-  simp_rw [map_sum, LinearMap.sum_apply, toEuclideanLin_adjEigenspaceProjection,
-    ContinuousLinearMap.coe_coe, sum_starProjection_adjEigenspace_apply, toLpLin_one,
-    LinearMap.id_apply]
+  rw [adjSpectrum_toFinset_eq_image_eigenvalues]
+  exact (G.isHermitian_adjMatrix ℝ).sum_eigenspaceProjection fun i ↦
+    mem_image_of_mem _ (mem_univ i)
 
 /-- **Spectral decomposition of the powers of the adjacency matrix.** `Aʰ = ∑ θʰ • P_θ`, the sum
 over the distinct eigenvalues `θ`, where `P_θ = adjEigenspaceProjection θ`. -/
@@ -233,38 +228,6 @@ theorem adjMatrix_pow_eq_sum_adjEigenspaceProjection (h : ℕ) :
   refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
   simp_rw [toEuclideanLin_adjMatrix_pow_apply_eq_sum, map_sum, LinearMap.sum_apply, map_smul,
     LinearMap.smul_apply, toEuclideanLin_adjEigenspaceProjection, ContinuousLinearMap.coe_coe]
-
-/-- The adjacency matrix acts on the range of `P_θ = adjEigenspaceProjection θ` as
-multiplication by `θ`: `A P_θ = θ P_θ`. Both sides are `0` when `θ` is not an eigenvalue. -/
-@[simp]
-theorem adjMatrix_mul_adjEigenspaceProjection (θ : ℝ) :
-    G.adjMatrix ℝ * G.adjEigenspaceProjection θ = θ • G.adjEigenspaceProjection θ := by
-  simpa only [adjEigenspaceProjection, RCLike.ofReal_real_eq_id, id_eq] using
-    (G.isHermitian_adjMatrix ℝ).mul_eigenspaceProjection θ
-
-/-- The distinct adjacency eigenvalues are the image of the eigenvalue enumeration. -/
-theorem adjSpectrum_toFinset_eq_image_eigenvalues :
-    G.adjSpectrum.toFinset = univ.image (G.isHermitian_adjMatrix ℝ).eigenvalues := by
-  ext θ
-  simp [mem_adjSpectrum_iff, (G.isHermitian_adjMatrix ℝ).spectrum_real_eq_range_eigenvalues,
-    Set.mem_range]
-
-/-- For a real `t` that is not an adjacency eigenvalue, `∑_θ (t - θ)⁻¹ P_θ`, the sum over the
-distinct eigenvalues, is a right inverse of `t I - A`. -/
-theorem smul_one_sub_adjMatrix_mul_sum {t : ℝ} (ht : t ∉ G.adjSpectrum) :
-    (t • 1 - G.adjMatrix ℝ) *
-      ∑ θ ∈ G.adjSpectrum.toFinset, (t - θ)⁻¹ • G.adjEigenspaceProjection θ = 1 := by
-  simpa only [adjSpectrum_toFinset_eq_image_eigenvalues, adjEigenspaceProjection_def,
-    RCLike.ofReal_real_eq_id, id_eq] using
-    (G.isHermitian_adjMatrix ℝ).smul_one_sub_mul_sum_eigenspaceProjection
-      (mt G.mem_adjSpectrum_iff.mpr ht)
-
-/-- **The resolvent of the adjacency matrix.** For a real `t` that is not an eigenvalue,
-`(t I - A)⁻¹ = ∑_θ (t - θ)⁻¹ P_θ`, the sum over the distinct eigenvalues. -/
-theorem inv_smul_one_sub_adjMatrix {t : ℝ} (ht : t ∉ G.adjSpectrum) :
-    (t • 1 - G.adjMatrix ℝ)⁻¹ =
-      ∑ θ ∈ G.adjSpectrum.toFinset, (t - θ)⁻¹ • G.adjEigenspaceProjection θ :=
-  inv_eq_right_inv (G.smul_one_sub_adjMatrix_mul_sum ht)
 
 /-! ### Main eigenvalues and main angles -/
 

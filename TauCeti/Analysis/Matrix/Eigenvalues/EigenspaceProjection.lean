@@ -112,6 +112,17 @@ theorem mul_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
     ContinuousLinearMap.coe_coe]
   exact mem_eigenspace_iff.mp (Submodule.starProjection_apply_mem _ v)
 
+/-- The spectral projections sum to the identity over any finite set containing every
+eigenvalue of a Hermitian matrix. -/
+theorem sum_eigenspaceProjection (hA : A.IsHermitian) {s : Finset ℝ}
+    (hs : ∀ i, hA.eigenvalues i ∈ s) :
+    ∑ μ ∈ s, hA.eigenspaceProjection μ = 1 := by
+  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
+  simp_rw [map_sum, LinearMap.sum_apply, eigenspaceProjection,
+    hA.toEuclideanLin_sum_vecMulVec_eigenvectorBasis, ContinuousLinearMap.coe_coe,
+    toLpLin_one, LinearMap.id_apply]
+  exact hA.sum_starProjection_eigenspace_toEuclideanLin_apply hs v
+
 /-- The weighted sum of spectral projections is a right inverse of `t I - A`. -/
 theorem smul_one_sub_mul_sum_eigenspaceProjection (hA : A.IsHermitian) {t : 𝕜}
     (ht : t ∉ spectrum 𝕜 A) :
@@ -128,13 +139,7 @@ theorem smul_one_sub_mul_sum_eigenspaceProjection (hA : A.IsHermitian) {t : 𝕜
         exact ht (hA.spectrum_eq_image_range ▸ Set.mem_image_of_mem _ (Set.mem_range_self i))
       rw [Matrix.mul_smul, Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul,
         hA.mul_eigenspaceProjection, ← sub_smul, inv_smul_smul₀ h]
-    _ = 1 := by
-      refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
-      simp_rw [map_sum, LinearMap.sum_apply, eigenspaceProjection,
-        hA.toEuclideanLin_sum_vecMulVec_eigenvectorBasis, ContinuousLinearMap.coe_coe,
-        toLpLin_one, LinearMap.id_apply]
-      exact hA.sum_starProjection_eigenspace_toEuclideanLin_apply
-        (fun i ↦ mem_image_of_mem _ (mem_univ i)) v
+    _ = 1 := hA.sum_eigenspaceProjection fun i ↦ mem_image_of_mem _ (mem_univ i)
 
 /-- The resolvent of a Hermitian matrix as a sum over its distinct eigenvalues. -/
 theorem inv_smul_one_sub_eq_sum_eigenspaceProjection (hA : A.IsHermitian) {t : 𝕜}

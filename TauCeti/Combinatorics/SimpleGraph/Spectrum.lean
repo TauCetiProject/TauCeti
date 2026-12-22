@@ -205,6 +205,13 @@ theorem mem_adjSpectrum_iff {θ : ℝ} : θ ∈ G.adjSpectrum ↔ θ ∈ spectru
   rw [adjSpectrum_eq_roots_charpoly, mem_roots (charpoly_monic _).ne_zero,
     mem_spectrum_iff_isRoot_charpoly]
 
+/-- The distinct adjacency eigenvalues are the image of the eigenvalue enumeration. -/
+theorem adjSpectrum_toFinset_eq_image_eigenvalues :
+    G.adjSpectrum.toFinset = univ.image (G.isHermitian_adjMatrix ℝ).eigenvalues := by
+  ext θ
+  simp [mem_adjSpectrum_iff, (G.isHermitian_adjMatrix ℝ).spectrum_real_eq_range_eigenvalues,
+    Set.mem_range]
+
 /-- The empty graph on `n` vertices has adjacency spectrum `0` with multiplicity `n`. -/
 @[simp]
 theorem adjSpectrum_bot :

@@ -12,7 +12,13 @@ import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 # Characteristic polynomial of a principal submatrix
 
 Deleting one row and the corresponding column of a Hermitian matrix gives a principal
-minor of `t I - A` that can be computed from the diagonal of the resolvent.
+minor of `t I - A` that can be computed from the diagonal of the resolvent. For adjacency
+matrices this gives the vertex-deleted characteristic polynomial formula.
+
+## References
+
+* D. Cvetković, P. Rowlinson and S. Simić, *Eigenspaces of Graphs*, Encyclopedia of Mathematics
+  and its Applications 66, Cambridge University Press (1997), §4.2, (4.2.7)–(4.2.8), pp. 82–83.
 -/
 
 public section
