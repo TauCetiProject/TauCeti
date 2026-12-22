@@ -77,10 +77,9 @@ theorem quotient_span_singleton_of_map_ne_zero {g : MvPolynomial (Fin (n + 1)) R
   rw [← ringKrullDim_eq_of_ringEquiv e.toRingEquiv]
   exact ringKrullDim_le_of_field n p.ResidueField _
 
-/-- **Blowup charts along a fibrewise nonzero polynomial are syntomic.** Let `ϖ ∈ R` and
-`q ∈ R[T]` have nonzero image in `κ(p)[T]` for every prime `p` containing `ϖ`. Then
-`R[T, X] ⧸ (ϖX - q)` is standard syntomic of relative dimension one over `R`; here `T` and `X` are
-the variables `0` and `1` of `R[X₀, X₁]`. -/
+/-- **The equation `ϖX - q` is syntomic.** Let `ϖ ∈ R` and `q ∈ R[T]` have nonzero image in
+`κ(p)[T]` for every prime `p` containing `ϖ`. Then `R[T, X] ⧸ (ϖX - q)` is standard syntomic of
+relative dimension one over `R`; here `T` and `X` are the variables `0` and `1` of `R[X₀, X₁]`. -/
 theorem quotient_span_C_mul_X_sub_toMvPolynomial {ϖ : R} {q : Polynomial R}
     (hq : ∀ (p : Ideal R) [p.IsPrime], ϖ ∈ p → q.map (algebraMap R p.ResidueField) ≠ 0) :
     IsStandardSyntomicOfRelativeDimension 1 R
@@ -90,19 +89,11 @@ theorem quotient_span_C_mul_X_sub_toMvPolynomial {ϖ : R} {q : Polynomial R}
   -- in `κ(p)` give `-q = 0` and `ϖ - q = 0`.
   have key (c : p.ResidueField) : Polynomial.C c * Polynomial.C (algebraMap R _ ϖ) =
       q.map (algebraMap R p.ResidueField) := by
-    have := congrArg (aeval ![Polynomial.X, Polynomial.C c]) hg
-    rw [aeval_map_algebraMap, map_zero, map_sub, map_mul, aeval_C, aeval_X,
-      aeval_toMvPolynomial, sub_eq_zero] at this
-    rw [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero,
-      ← Polynomial.aeval_map_algebraMap p.ResidueField, Polynomial.aeval_X_left_apply,
-      Polynomial.algebraMap_apply] at this
-    rw [← this, mul_comm]
-  have hq0 := key 0
-  rw [map_zero, zero_mul] at hq0
-  have hϖ := key 1
-  rw [map_one, one_mul, ← hq0, Polynomial.C_eq_zero, ← RingHom.mem_ker,
-    Ideal.ker_algebraMap_residueField] at hϖ
-  exact hq p hϖ hq0.symm
+    simpa [aeval_map_algebraMap, aeval_toMvPolynomial, sub_eq_zero, mul_comm,
+      ← Polynomial.aeval_map_algebraMap p.ResidueField] using
+      congrArg (aeval ![Polynomial.X, Polynomial.C c]) hg
+  have hq0 : q.map (algebraMap R p.ResidueField) = 0 := by simpa using (key 0).symm
+  exact hq p (by simpa [hq0, ← RingHom.mem_ker] using key 1) hq0
 
 /-- `R[T, X] ⧸ (ϖX - q)` is standard syntomic of relative dimension one over `R` for every
 `ϖ ∈ R` and every monic `q ∈ R[T]`; here `T` and `X` are the variables `0` and `1` of
