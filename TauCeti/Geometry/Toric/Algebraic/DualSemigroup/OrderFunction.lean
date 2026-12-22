@@ -142,12 +142,7 @@ theorem orderFunction_zero (G : Finset (N →+ ℤ)) : orderFunction hi G 0 = 0 
 /-- The order function is positively homogeneous. -/
 theorem orderFunction_smul (G : Finset (N →+ ℤ)) {t : ℝ} (ht : 0 ≤ t) (x : V) :
     orderFunction hi G (t • x) = t * orderFunction hi G x := by
-  rcases G.eq_empty_or_nonempty with rfl | hG
-  · simp
-  obtain ⟨g, hg, hgx⟩ := exists_mem_orderFunction_eq (hi := hi) hG x
-  refine le_antisymm ?_ ((le_orderFunction_iff hG).mpr fun g' hg' ↦ ?_)
-  · simpa [hgx] using orderFunction_le (hi := hi) hg (t • x)
-  · simpa using mul_le_mul_of_nonneg_left (orderFunction_le hg' x) ht
+  simp only [orderFunction_def, map_smul, smul_eq_mul, Real.mul_iInf_of_nonneg ht]
 
 /-- The order function is superadditive. -/
 theorem add_le_orderFunction_add (G : Finset (N →+ ℤ)) (x y : V) :
