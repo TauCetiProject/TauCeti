@@ -38,13 +38,15 @@ polynomial part `(T^L h₁) /ₘ h₂` of `T^L h₁ / h₂`, so they are polynom
 
 ## Main results
 
-* `TauCeti.fractionFrequency_eq_iff_inftyValuation_le`: `fractionFrequency L h₁ h₂` is the
-  unique `b` whose frequency agrees with `h₁ / h₂` through `T^(-L)`.
-* `TauCeti.isFrequencyPadeApproximant_iff_fractionFrequency_eq`: a fraction whose denominator has
-  degree exactly `m` is a Padé approximant of level `m` of `b` exactly when `b` is its fraction
-  frequency.
-* `TauCeti.forall_fractionFrequency_notMem_hankelArc_iff`: for `2 m ≤ L + 1`, the fraction
-  frequency of `h₁ / h₂` lies outside `A_(m-1)` exactly when `h₁` and `h₂` are coprime.
+* `TauCeti.fractionFrequency_eq_iff_inftyValuation_le`: for monic `h₂` with `deg h₁ < deg h₂`,
+  `fractionFrequency L h₁ h₂` is the unique `b` whose frequency agrees with `h₁ / h₂` through
+  `T^(-L)`.
+* `TauCeti.isFrequencyPadeApproximant_iff_fractionFrequency_eq`: a fraction `h₁ / h₂` with `h₂`
+  monic of degree exactly `m` and `deg h₁ < m` is a Padé approximant of level `m` of `b` exactly
+  when `b` is its fraction frequency.
+* `TauCeti.forall_fractionFrequency_notMem_hankelArc_iff`: for `2 m ≤ L + 1`, `h₂` monic of
+  degree `m` and `deg h₁ < m`, the fraction frequency of `h₁ / h₂` lies outside `A_(m-1)` exactly
+  when `h₁` and `h₂` are coprime.
 * `TauCeti.image_fractionFrequency_reducedFractionPairs`: for `2 m ≤ L + 1`, `U_m` is the image
   of the reduced pairs.
 * `TauCeti.bijOn_fractionFrequency`: for `2 m ≤ L`, the fraction frequency is a bijection from
@@ -158,8 +160,8 @@ theorem fractionFrequency_eq_iff_inftyValuation_le [DecidableEq (RatFunc K)] (hm
   · simpa using h.inftyValuation_le
   · simpa using h
 
-/-- A fraction with monic denominator of degree `≤ m` is a Padé approximant of level `m` of its
-fraction frequency. -/
+/-- A fraction `h₁ / h₂` with `h₂` monic of degree `≤ m` and `deg h₁ < deg h₂` is a Padé
+approximant of level `m` of its fraction frequency. -/
 theorem isFrequencyPadeApproximant_fractionFrequency [DecidableEq (RatFunc K)] (hmon : h₂.Monic)
     (hdeg : h₂.natDegree ≤ m) (h₁deg : h₁.degree < h₂.natDegree) :
     IsFrequencyPadeApproximant m (fractionFrequency L h₁ h₂) h₁ h₂ :=
