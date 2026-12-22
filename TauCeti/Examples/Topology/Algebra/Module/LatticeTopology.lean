@@ -22,9 +22,10 @@ lattice topology is a topological `ℚ_p`-vector space with the universal proper
 `ℤ_p`-linear maps from `M`, and a jointly continuous representation of a compact group on `M`
 gives one on `ℚ_p ⊗[ℤ_p] M`.
 
-If `M` is finitely generated and every `p ^ n • M` is a neighbourhood of zero, as for the `p`-adic
-topology, then the image of `M` is open in `ℚ_p ⊗[ℤ_p] M`, and the lattice topology is the module
-topology of this finite-dimensional `ℚ_p`-vector space, as `p` lies in the maximal ideal of `ℤ_p`.
+If every `p ^ n • M` is a neighbourhood of zero, as for the `p`-adic topology, then the image of
+`M` is open in `ℚ_p ⊗[ℤ_p] M`. If moreover `M` is finitely generated, then the lattice topology is
+the module topology of this finite-dimensional `ℚ_p`-vector space, as `p` lies in the maximal ideal
+of `ℤ_p`.
 -/
 
 public section
@@ -68,18 +69,18 @@ example {G : Type*} [Group G] [TopologicalSpace G] [CompactSpace G] (ρ : Contin
     ρ.latticeBaseChange (.powers (p : ℤ_[p])) ℚ_[p] g = (ρ g).baseChange ℚ_[p] :=
   ContinuousRep.latticeBaseChange_apply _ ℚ_[p] ρ g
 
--- For a finitely generated `M` in which every `p ^ n • M` is a neighbourhood of zero, the image of
--- `M` is open in `ℚ_p ⊗[ℤ_p] M`.
-example [Module.Finite ℤ_[p] M]
+-- If every `p ^ n • M` is a neighbourhood of zero, the image of `M` is open in
+-- `ℚ_p ⊗[ℤ_p] M`.
+example
     (hM : ∀ s : Submonoid.powers (p : ℤ_[p]),
       (((s : ℤ_[p]) • ⊤ : Submodule ℤ_[p] M) : Set M) ∈ 𝓝 0) :
     IsOpen[latticeTopology (.powers (p : ℤ_[p])) (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)]
       (Set.range (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)) :=
   isOpen_range_latticeTopology hM
 
--- For such an `M`, the lattice topology is the module topology of the finite-dimensional
--- `ℚ_p`-vector space `ℚ_p ⊗[ℤ_p] M`, so continuous representations on `M` give continuous
--- representations on a finite-dimensional `ℚ_p`-vector space with its module topology.
+-- If moreover `M` is finitely generated, the lattice topology is the module topology of the
+-- finite-dimensional `ℚ_p`-vector space `ℚ_p ⊗[ℤ_p] M`, so continuous representations on `M` give
+-- continuous representations on a finite-dimensional `ℚ_p`-vector space with its module topology.
 example [Module.Finite ℤ_[p] M]
     (hM : ∀ s : Submonoid.powers (p : ℤ_[p]),
       (((s : ℤ_[p]) • ⊤ : Submodule ℤ_[p] M) : Set M) ∈ 𝓝 0) :

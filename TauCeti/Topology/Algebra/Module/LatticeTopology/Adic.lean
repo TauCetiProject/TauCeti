@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.Int
 public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Localization.Finiteness
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -16,18 +17,19 @@ public import TauCeti.Topology.Algebra.Module.LatticeTopology.Basic
 Let `f : M → V` be a localization of an `R`-module `M` at a submonoid `S` of `R`, and give `V` the
 lattice topology `TauCeti.latticeTopology S f`. In general the image of `M` need not be open in
 `V`, and `V` need not be Hausdorff. This file shows that both defects disappear when `M` carries
-its `S`-adic topology and is finitely generated, as for a finitely generated `ℤ_ℓ`-module with its
+its `S`-adic topology, `R` is noetherian, the image of `M` is finitely generated and some element
+of `S` lies in the Jacobson radical of `R`, as for a finitely generated `ℤ_ℓ`-module with its
 `ℓ`-adic topology and its rationalization `V = M[1/ℓ]`:
 
 * if every `s • M` with `s ∈ S` is a neighbourhood of zero in `M`, then the image of `M` is an
   open lattice (`TauCeti.isOpenLattice_range`), so it is open in `V`
   (`TauCeti.isOpen_range_latticeTopology`);
 * if the `s • M` form a basis of neighbourhoods of zero in `M`, then the `s • f(M)` form a basis of
-  neighbourhoods of zero in `V` (`TauCeti.hasBasis_nhds_zero_latticeTopology_smul_range`);
-* if moreover `R` is noetherian, `M` is finitely generated and some element of `S` lies in the
-  Jacobson radical of `R` (for instance `ℓ ∈ ℤ_ℓ`), then `V` is Hausdorff
-  (`TauCeti.t2Space_latticeTopology`), by Krull's intersection theorem for the finitely generated
-  module `f(M)`;
+  neighbourhoods of zero in `V` (`Filter.HasBasis.nhds_zero_latticeTopology_smul_range`);
+* if moreover `R` is noetherian, `f(M)` is finitely generated (for instance if `M` is) and some
+  element of `S` lies in the Jacobson radical of `R` (for instance `ℓ ∈ ℤ_ℓ`), then `V` is
+  Hausdorff (`TauCeti.t2Space_latticeTopology`), by Krull's intersection theorem for the finitely
+  generated module `f(M)`;
 * if finally `V` is a vector space over a complete nontrivially normed field `K`, a localization
   of `R` at `S` in which `R` is a neighbourhood of zero (for instance `ℚ_ℓ`), then `V` is
   finite-dimensional and the lattice topology is its module topology
@@ -37,10 +39,10 @@ its `S`-adic topology and is finitely generated, as for a finitely generated `�
 ## Main results
 
 * `TauCeti.isOpenLattice_range`: the image of an adic module is an open lattice.
-* `TauCeti.hasBasis_nhds_zero_latticeTopology_smul_range`: the lattice topology is the topology
+* `Filter.HasBasis.nhds_zero_latticeTopology_smul_range`: the lattice topology is the topology
   with the `s • f(M)` as basic neighbourhoods of zero.
-* `TauCeti.t2Space_latticeTopology`: the lattice topology of a finitely generated adic module is
-  Hausdorff.
+* `TauCeti.t2Space_latticeTopology`: the lattice topology of a finitely generated adic module over
+  a noetherian ring is Hausdorff, if some element of `S` lies in the Jacobson radical.
 * `TauCeti.isModuleTopology_latticeTopology`: it is the module topology of the finite-dimensional
   vector space `V`.
 -/
@@ -60,9 +62,7 @@ neighbourhood of zero in `M`, then the image of `M` in its localization `V` is a
 theorem isOpenLattice_range
     (hM : ∀ s : S, (((s : R) • ⊤ : Submodule R M) : Set M) ∈ 𝓝 (0 : M)) :
     IsOpenLattice S f (LinearMap.range f) where
-  exists_smul_mem v := by
-    obtain ⟨⟨m, s⟩, rfl⟩ := IsLocalizedModule.mk'_surjective S f v
-    exact ⟨s, IsLocalizedModule.mk'_cancel' f m s ▸ LinearMap.mem_range_self f m⟩
+  exists_smul_mem v := IsLocalizedModule.exists_integer_multiple S f v
   isOpen_setOf_mk'_mem s := by
     -- the submodule `{m | f m / s ∈ f(M)}` contains the neighbourhood `s • M` of zero
     rw [← IsLocalizedModule.coe_comap_mk'LinearMap]
@@ -86,7 +86,7 @@ theorem isOpen_range_latticeTopology
 /-- **The lattice topology of an adic module.** If the submodules `s • M` with `s ∈ S` form a
 basis of neighbourhoods of zero in `M`, then the submodules `s • f(M)` form a basis of
 neighbourhoods of zero in the localization `V` with the lattice topology. -/
-theorem hasBasis_nhds_zero_latticeTopology_smul_range
+theorem _root_.Filter.HasBasis.nhds_zero_latticeTopology_smul_range
     (hM : (𝓝 (0 : M)).HasBasis (fun _ : S ↦ True) fun s ↦ ((s : R) • ⊤ : Submodule R M)) :
     (@nhds V (latticeTopology S f) 0).HasBasis (fun _ : S ↦ True)
       fun s ↦ ((s : R) • LinearMap.range f : Submodule R V) := by
@@ -94,16 +94,15 @@ theorem hasBasis_nhds_zero_latticeTopology_smul_range
     fun s _ ↦ ⟨_, (isOpenLattice_range fun t ↦ hM.mem_of_mem trivial).smul s, subset_rfl⟩
   -- the open preimage `f⁻¹(Ω)` contains some `s • M`, so `Ω` contains `s • f(M)`
   obtain ⟨s, -, hs⟩ := hM.mem_iff.1 (hΩ.isOpen_preimage.mem_nhds (by simp))
-  refine ⟨s, trivial, fun v hv ↦ ?_⟩
-  obtain ⟨_, ⟨m, rfl⟩, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hv
-  rw [← map_smul]
-  exact hs (Submodule.smul_mem_pointwise_smul m (s : R) ⊤ Submodule.mem_top)
+  refine ⟨s, trivial, ?_⟩
+  rw [LinearMap.range_eq_map, ← Submodule.map_pointwise_smul]
+  exact Submodule.map_le_iff_le_comap.2 hs
 
 /-- **The lattice topology of a finitely generated adic module is Hausdorff.** Let `R` be
-noetherian, `M` finitely generated, and suppose every `s • M` with `s ∈ S` is a neighbourhood of
-zero in `M` and some `s₀ ∈ S` lies in the Jacobson radical of `R`. Then the localization `V` of `M`
-at `S` is Hausdorff for the lattice topology. -/
-theorem t2Space_latticeTopology [IsNoetherianRing R] [Module.Finite R M]
+noetherian, the image `f(M)` finitely generated (for instance `M` finitely generated), and suppose
+every `s • M` with `s ∈ S` is a neighbourhood of zero in `M` and some `s₀ ∈ S` lies in the Jacobson
+radical of `R`. Then the localization `V` of `M` at `S` is Hausdorff for the lattice topology. -/
+theorem t2Space_latticeTopology [IsNoetherianRing R] [Module.Finite R (LinearMap.range f)]
     (hM : ∀ s : S, (((s : R) • ⊤ : Submodule R M) : Set M) ∈ 𝓝 (0 : M)) {s₀ : R} (hs₀ : s₀ ∈ S)
     (hj : s₀ ∈ Ring.jacobson R) : @T2Space V (latticeTopology S f) := by
   let _ := latticeTopology S f
@@ -121,31 +120,34 @@ theorem t2Space_latticeTopology [IsNoetherianRing R] [Module.Finite R M]
   have hmem : (⟨v, hvM⟩ : LinearMap.range f) ∈ (⨅ i : ℕ, Ideal.span {s₀} ^ i • ⊤ :
       Submodule R (LinearMap.range f)) := by
     refine Submodule.mem_iInf _ |>.2 fun n ↦ ?_
-    obtain ⟨_, ⟨m, rfl⟩, hm⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 (h n)
-    have : (⟨v, hvM⟩ : LinearMap.range f) = s₀ ^ n • ⟨f m, LinearMap.mem_range_self f m⟩ :=
-      Subtype.ext hm.symm
-    rw [this, Ideal.span_singleton_pow]
-    exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top
+    rw [Submodule.mem_smul_top_iff, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
+    exact h n
   rw [hK, Submodule.mem_bot] at hmem
   exact hv (congrArg Subtype.val hmem)
 
-/-- **The rationalization of a finitely generated adic module.** Let `R` be noetherian, `M`
-finitely generated, every `s • M` with `s ∈ S` a neighbourhood of zero in `M`, and some element of
-`S` in the Jacobson radical of `R`. Let `K` be a complete nontrivially normed field which is a
-localization of `R` at `S` in which the image of `R` is a neighbourhood of zero, such as
-`ℤ_ℓ ⊆ ℚ_ℓ`. Then the localization `V` of `M`, a finite-dimensional `K`-vector space
-(`Module.Finite.of_isLocalizedModule`), carries its module topology as lattice topology: this is
-its unique Hausdorff topology making it a topological `K`-vector space. -/
+/-- **The rationalization of a finitely generated adic module.** Let `R` be noetherian, the image
+`f(M)` finitely generated (for instance `M` finitely generated), every `s • M` with `s ∈ S` a
+neighbourhood of zero in `M`, and some element of `S` in the Jacobson radical of `R`. Let `K` be a
+complete nontrivially normed field which is a localization of `R` at `S` in which the image of `R`
+is a neighbourhood of zero, such as `ℤ_ℓ ⊆ ℚ_ℓ`. Then the localization `V` of `M`, a
+finite-dimensional `K`-vector space spanned by generators of `f(M)`, carries its module topology as
+lattice topology: this is its unique Hausdorff topology making it a topological `K`-vector space. -/
 theorem isModuleTopology_latticeTopology (K : Type*) [NontriviallyNormedField K] [CompleteSpace K]
     [Algebra R K] [IsLocalization S K] [Module K V] [IsScalarTower R K V]
-    (hK : Set.range (algebraMap R K) ∈ 𝓝 (0 : K)) [IsNoetherianRing R] [Module.Finite R M]
+    (hK : Set.range (algebraMap R K) ∈ 𝓝 (0 : K)) [IsNoetherianRing R]
+    [Module.Finite R (LinearMap.range f)]
     (hM : ∀ s : S, (((s : R) • ⊤ : Submodule R M) : Set M) ∈ 𝓝 (0 : M)) {s₀ : R} (hs₀ : s₀ ∈ S)
     (hj : s₀ ∈ Ring.jacobson R) : @IsModuleTopology K _ V _ _ (latticeTopology S f) := by
   let _ := latticeTopology S f
   have := isTopologicalAddGroup_latticeTopology S f
   have := continuousSMul_latticeTopology S f K hK
   have := t2Space_latticeTopology (f := f) hM hs₀ hj
-  have : FiniteDimensional K V := Module.Finite.of_isLocalizedModule S (Rₚ := K) f
+  -- generators of `f(M)` over `R` span `V` over `K`
+  have : FiniteDimensional K V := by
+    obtain ⟨t, ht⟩ := Module.Finite.iff_fg.1 ‹Module.Finite R (LinearMap.range f)›
+    refine ⟨t, ?_⟩
+    rw [← Submodule.span_span_of_tower R, ht, LinearMap.coe_range, ← Set.image_univ]
+    exact span_eq_top_of_isLocalizedModule (Rₛ := K) S f Submodule.span_univ
   exact isModuleTopologyOfFiniteDimensional
 
 end TauCeti
