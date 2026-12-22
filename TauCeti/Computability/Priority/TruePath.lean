@@ -89,7 +89,7 @@ outcome of `β`. -/
 def decisionStages (δ : ℕ → List O) (β : List O) : Set ℕ := {s | β <+: δ s ∧ β ≠ δ s}
 
 /-- Membership in `TauCeti.Priority.TruePath.decisionStages`. -/
-theorem mem_decisionStages : s ∈ decisionStages δ β ↔ β <+: δ s ∧ β ≠ δ s := Iff.rfl
+@[simp] theorem mem_decisionStages : s ∈ decisionStages δ β ↔ β <+: δ s ∧ β ≠ δ s := Iff.rfl
 
 /-- The decision stages of `β` are the visits to the nodes `β ⌢ o`. -/
 theorem mem_decisionStages_iff_exists : s ∈ decisionStages δ β ↔ ∃ o, s ∈ visits δ (β ++ [o]) := by
@@ -112,7 +112,7 @@ theorem decisionStages_union_terminalVisits (δ : ℕ → List O) (β : List O) 
   ext s
   by_cases h : δ s = β
   · simp [h]
-  · simp [mem_decisionStages, h, Ne.symm h]
+  · simp [h, Ne.symm h]
 
 /-- **A node with finitely many terminal visits and infinitely many visits has infinitely many
 decision stages.** -/
@@ -138,7 +138,7 @@ variable [LT O]
 def leftVisits (δ : ℕ → List O) (β : List O) (o : O) : Set ℕ := {s | ∃ o' < o, β ++ [o'] <+: δ s}
 
 /-- Membership in `TauCeti.Priority.TruePath.leftVisits`. -/
-theorem mem_leftVisits : s ∈ leftVisits δ β o ↔ ∃ o' < o, β ++ [o'] <+: δ s := Iff.rfl
+@[simp] theorem mem_leftVisits : s ∈ leftVisits δ β o ↔ ∃ o' < o, β ++ [o'] <+: δ s := Iff.rfl
 
 /-- `o` is a **liminf outcome** of `β`: `β ⌢ o` is visited infinitely often, and the nodes `β ⌢ o'`,
 for all `o' < o` together, only finitely often. -/

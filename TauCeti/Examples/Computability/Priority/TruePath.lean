@@ -6,22 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Parity
-public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.WithBot
+public import TauCeti.Computability.Priority.TruePath
+import Mathlib.Order.Filter.AtTopBot.ModEq
+import Mathlib.Order.Filter.Cofinite
 import Mathlib.Order.Preorder.Finite
-import TauCeti.Computability.Priority.TruePath
 
 /-!
 # Regression examples: trees of strategies and the true path
 
-The outcomes are `WithBot ℕᵒᵈ`, the order `∞ < ⋯ < 2 < 1 < 0` with `∞ = ⊥`, and every guess has
-length one, so only the outcomes of the root matter.
+The first two examples take outcomes in `WithBot ℕᵒᵈ`, the order `∞ < ⋯ < 2 < 1 < 0` with `∞ = ⊥`,
+and guesses of length one, which only record outcomes of the root.
 
 * The least outcome taken infinitely often need not be a liminf outcome: the outcomes to its left
   must be taken finitely often in total.
 * When each outcome is taken once, no outcome is taken infinitely often, and the liminf `∞` in the
   sense of the order is never taken.
-* A node to the right of the true path may be initialized infinitely often.
+
+The guesses `TauCeti.Examples.TruePath.alternating o` alternate at the root between the least
+outcome `⊥` and `o`, and continue with ever longer tails of `⊥`. Every node visited infinitely often
+has the liminf outcome `⊥`, so the true path is `⊥, ⊥, …`.
+
+* The node `[o]`, to the right of the true path, is visited and initialized infinitely often.
 -/
 
 public section
@@ -33,22 +39,24 @@ namespace TauCeti.Examples.TruePath
 /-- The outcome `n`, in the order in which larger numbers lie further left. -/
 abbrev fin (n : ℕ) : WithBot ℕᵒᵈ := (OrderDual.toDual n : ℕᵒᵈ)
 
-/-- A set containing the even numbers is infinite. -/
-theorem infinite_of_even {S : Set ℕ} (h : ∀ s, Even s → s ∈ S) : S.Infinite :=
-  Set.infinite_of_forall_exists_gt fun n => ⟨2 * (n + 1), h _ (even_two_mul _), by omega⟩
+/-- A set containing the even stages is infinite. -/
+private theorem infinite_of_even {S : Set ℕ} (h : ∀ s, Even s → s ∈ S) : S.Infinite :=
+  Infinite.mono (s := {s | Even s}) (fun s hs => h s hs)
+    (Nat.frequently_atTop_iff_infinite.1 Nat.frequently_even)
 
-/-- A set containing the odd numbers is infinite. -/
-theorem infinite_of_not_even {S : Set ℕ} (h : ∀ s, ¬ Even s → s ∈ S) : S.Infinite :=
-  Set.infinite_of_forall_exists_gt fun n => ⟨2 * n + 1, h _ (by simp), by omega⟩
+/-- A set containing the odd stages is infinite. -/
+private theorem infinite_of_not_even {S : Set ℕ} (h : ∀ s, ¬ Even s → s ∈ S) : S.Infinite :=
+  Infinite.mono (s := {s | Odd s}) (fun s hs => h s (Nat.not_even_iff_odd.2 hs))
+    (Nat.frequently_atTop_iff_infinite.1 Nat.frequently_odd)
 
 -- With the root's outcomes `0, 1, 0, 2, 0, 3, …`, the outcome `0` is the only one taken infinitely
 -- often, but infinitely many guesses lie to its left, so the root has no liminf outcome.
 example :
     let δ : ℕ → List (WithBot ℕᵒᵈ) := fun s => if Even s then [fin 0] else [fin (s / 2 + 1)]
-    (visits δ [fin 0]).Infinite ∧ (∀ o ≠ fin 0, (visits δ [o]).Finite) ∧ ¬ HasLiminfs δ := by
+    (visits δ [fin 0]).Infinite ∧ (∀ o ≠ fin 0, (visits δ [o]).Finite) ∧
+      (leftVisits δ [] (fin 0)).Infinite ∧ ¬ ∃ o, IsLiminfOutcome δ [] o := by
   intro δ
-  have h₀ : (visits δ [fin 0]).Infinite :=
-    infinite_of_even fun s hs => by simp [δ, hs]
+  have h₀ : (visits δ [fin 0]).Infinite := infinite_of_even fun s hs => by simp [δ, hs]
   have h₁ : ∀ o ≠ fin 0, (visits δ [o]).Finite := by
     refine fun o ho => Set.Subsingleton.finite fun s hs t ht => ?_
     by_cases hse : Even s
@@ -57,40 +65,90 @@ example :
     · simp [δ, hte, ho] at ht
     simp only [mem_visits, δ, hse, hte, ite_false, List.cons_prefix_cons, List.nil_prefix,
       and_true] at hs ht
-    have h : s / 2 + 1 = t / 2 + 1 := by simpa [fin] using hs.symm.trans ht
+    have h : s / 2 + 1 = t / 2 + 1 := OrderDual.toDual_inj.1 (WithBot.coe_inj.1 (hs.symm.trans ht))
     have := Nat.not_even_iff.1 hse
     have := Nat.not_even_iff.1 hte
     omega
-  refine ⟨h₀, h₁, fun h => ?_⟩
-  obtain ⟨o, ho⟩ := hasLiminfs_iff.1 h [] (by simpa using infinite_univ)
+  have h₂ : (leftVisits δ [] (fin 0)).Infinite := infinite_of_not_even fun s hs =>
+    mem_leftVisits.2 ⟨fin (s / 2 + 1), WithBot.coe_lt_coe.2 (OrderDual.toDual_lt_toDual.2
+      (Nat.succ_pos _)), by simp [δ, hs]⟩
+  refine ⟨h₀, h₁, h₂, fun ⟨o, ho⟩ => ?_⟩
   obtain ⟨ho, hl⟩ := isLiminfOutcome_iff.1 ho
   by_cases h' : o = fin 0
-  · subst h'
-    exact infinite_of_not_even (fun s hs =>
-      mem_leftVisits.2 ⟨fin (s / 2 + 1), by simp [fin], by simp [δ, hs]⟩) hl
+  · exact h₂ (h' ▸ hl)
   · exact ho (h₁ o h')
 
--- With the root's outcomes `0, 1, 2, …`, no outcome is taken infinitely often.
-example : ¬ HasLiminfs fun s => [fin s] := by
-  intro h
-  obtain ⟨o, ho⟩ := hasLiminfs_iff.1 h [] (by simpa using infinite_univ)
+-- With the root's outcomes `0, 1, 2, …`, no outcome is taken infinitely often, so the root has no
+-- liminf outcome.
+example : ¬ ∃ o, IsLiminfOutcome (fun s => [fin s]) [] o := by
+  rintro ⟨o, ho⟩
   refine (isLiminfOutcome_iff.1 ho).1 (Set.Subsingleton.finite fun s hs t ht => ?_)
   simp only [List.nil_append, mem_visits, List.cons_prefix_cons, List.nil_prefix, and_true] at hs ht
   simpa [fin] using hs.symm.trans ht
 
--- With guesses alternating between `∞` and `0` at the root, `∞` is the liminf outcome, and the node
--- `0` to its right is visited and initialized infinitely often.
-example :
-    let δ : ℕ → List (WithBot ℕᵒᵈ) := fun s => if Even s then [⊥] else [fin 0]
-    IsLiminfOutcome δ [] ⊥ ∧ (visits δ [fin 0]).Infinite ∧
-      {s | InitializedAt δ [fin 0] s}.Infinite := by
-  intro δ
-  refine ⟨isLiminfOutcome_iff.2 ⟨infinite_of_even fun s hs => by simp [δ, hs], ?_⟩,
-    infinite_of_not_even fun s hs => by simp [δ, hs],
-    infinite_of_even fun s hs => initializedAt_iff.2 (leftOf_iff.2
-      ⟨[], fin 0, ⊥, WithBot.bot_lt_coe _, by simp [δ, hs], by simp⟩)⟩
-  convert finite_empty
-  exact eq_empty_of_forall_notMem fun s hs =>
-    (mem_leftVisits.1 hs).elim fun o ho => not_lt_bot ho.1
+/-! ### Alternating guesses with growing tails -/
+
+section Alternating
+
+variable {O : Type*} [LinearOrder O] [OrderBot O] {o : O}
+
+/-- The guesses `[⊥], [o, ⊥], [⊥, ⊥, ⊥], [o, ⊥, ⊥, ⊥], …`: at the root they alternate between the
+least outcome and `o`, and they continue with a tail of least outcomes whose length is the stage. -/
+def alternating (o : O) (s : ℕ) : List O := (if Even s then ⊥ else o) :: List.replicate s ⊥
+
+/-- Unfolding lemma for `TauCeti.Examples.TruePath.alternating`. -/
+theorem alternating_def (o : O) (s : ℕ) :
+    alternating o s = (if Even s then ⊥ else o) :: List.replicate s ⊥ :=
+  (rfl)
+
+/-- Every node visited infinitely often has the liminf outcome `⊥`. -/
+theorem isLiminfOutcome_alternating {β : List O} (hβ : (visits (alternating o) β).Infinite) :
+    IsLiminfOutcome (alternating o) β ⊥ := by
+  have hl : leftVisits (alternating o) β ⊥ = ∅ := by ext; simp
+  refine isLiminfOutcome_iff.2 ⟨?_, hl ▸ finite_empty⟩
+  cases β with
+  | nil => exact infinite_of_even fun s hs => by simp [alternating_def, hs]
+  | cons a t =>
+    -- once the tail is longer than `t`, a guess that extends `a :: t` continues it with `⊥`
+    refine (hβ.sdiff (finite_le_nat t.length)).mono ?_
+    rintro s ⟨hs, hts⟩
+    simp only [mem_visits, alternating_def, List.cons_append, List.cons_prefix_cons,
+      List.prefix_replicate_iff, List.length_append, List.length_singleton] at hs ⊢
+    refine ⟨hs.1, by simpa [Nat.succ_le_iff] using hts, ?_⟩
+    rw [List.replicate_succ', ← hs.2.2]
+
+/-- The alternating guesses have a true path. -/
+theorem hasLiminfs_alternating (o : O) : HasLiminfs (alternating o) :=
+  hasLiminfs_iff.2 fun _ hβ => ⟨⊥, isLiminfOutcome_alternating hβ⟩
+
+/-- The true path of the alternating guesses is `⊥, ⊥, …`. -/
+@[simp] theorem node_alternating (n : ℕ) :
+    node (hasLiminfs_alternating o) n = List.replicate n ⊥ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [node_succ, ih, List.replicate_succ', (isLiminfOutcome_truePath _ n).unique
+      (isLiminfOutcome_alternating (infinite_visits_node _ n))]
+
+/-- The node `[o]` is initialized exactly at the even stages. -/
+theorem initializedAt_alternating_iff (ho : ⊥ < o) {s : ℕ} :
+    InitializedAt (alternating o) [o] s ↔ Even s := by
+  rw [initializedAt_iff, leftOf_iff]
+  refine ⟨fun ⟨η, a, b, hlt, h₁, h₂⟩ => of_not_not fun hs => ?_, fun hs =>
+    ⟨[], o, ⊥, ho, by simp [alternating_def, hs], by simp⟩⟩
+  -- the branching node is the root, where an odd stage takes the outcome `o`
+  obtain rfl : η = [] := List.eq_nil_of_length_eq_zero (by simpa using h₂.length_le)
+  simp only [alternating_def, hs, ite_false, List.nil_append, List.cons_prefix_cons] at h₁ h₂
+  exact hlt.ne (h₁.1.trans h₂.1.symm)
+
+-- The node `[o]` lies to the right of the true path, and is visited and initialized infinitely
+-- often.
+example (ho : ⊥ < o) : LeftOf (node (hasLiminfs_alternating o) 1) [o] ∧
+    (visits (alternating o) [o]).Infinite ∧ {s | InitializedAt (alternating o) [o] s}.Infinite := by
+  refine ⟨leftOf_iff.2 ⟨[], o, ⊥, ho, by simp, by simp⟩, ?_, ?_⟩
+  · exact infinite_of_not_even fun s hs => by simp [alternating_def, hs]
+  · exact infinite_of_even fun s hs => (initializedAt_alternating_iff ho).2 hs
+
+end Alternating
 
 end TauCeti.Examples.TruePath
