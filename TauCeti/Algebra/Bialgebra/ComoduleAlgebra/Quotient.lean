@@ -89,7 +89,7 @@ end Quotient
 section Kernel
 
 variable {R H A B : Type*} [CommRing R] [Ring H] [Bialgebra R H] [Module.Flat R H]
-  [CommRing A] [Algebra R A] [ComoduleAlgebra R H A] [Ring B] [Algebra R B] [Comodule R H B]
+  [Ring A] [Algebra R A] [ComoduleAlgebra R H A] [Ring B] [Algebra R B] [Comodule R H B]
 
 /-- **The kernel of an equivariant algebra map is a stable ideal**, for a flat bialgebra `H` over a
 commutative ring. -/
