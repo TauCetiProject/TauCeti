@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.TiltedLaw.Critical
 import TauCeti.Analysis.PSeries
 import TauCeti.Probability.Distributions.Geometric.Basic
@@ -17,7 +18,7 @@ Worked cases of `TauCeti.Probability.tiltedLaw` and of the criterion for a criti
 
 * Poisson weights `w_k = 1/k!`: the tilted law at `r` has mean `r`, so the critical parameter is
   `1`, and all Poisson offspring laws of positive mean have the same size-conditioned trees. For
-  mean `0` the size-conditioned law is zero from size `2` on.
+  mean `0` the size-conditioned law is zero at every size other than `1`.
 * Constant weights: the critical parameter is `½`, and the critical law is geometric, with mass
   `2^(-k-1)` at `k`.
 * `w_k = (k + 1)⁻²`: at the radius of convergence `1` the tilted law is a probability measure of
@@ -70,20 +71,12 @@ theorem sizeConditionedLaw_poissonMeasure {r : ℝ≥0} (hr : r ≠ 0) (n : ℕ)
   rw [key r hr, key 1 one_ne_zero]
 
 /-- The Poisson law of mean `0` is the point mass at `0`: its tree has one vertex, and the law
-conditioned on a size `n ≥ 2`, for instance `n = 3`, is zero. -/
-theorem sizeConditionedLaw_poissonMeasure_zero {n : ℕ} (hn : 2 ≤ n) :
+conditioned on a size `n ≠ 1`, for instance `n = 3`, is zero. -/
+theorem sizeConditionedLaw_poissonMeasure_zero {n : ℕ} (hn : n ≠ 1) :
     (poissonMeasure 0).sizeConditionedLaw n = 0 := by
   rw [Measure.sizeConditionedLaw_def, PlaneTree.simplyGeneratedLaw_eq_zero_iff]
-  refine Or.inl ?_
-  rw [PlaneTree.partitionFunction_def, tsum_eq_zero_iff]
-  rintro ⟨t, ht⟩
-  have hsum := t.sum_degrees_add_one
-  obtain ⟨k, hk, hk0⟩ : ∃ k ∈ t.degrees, k ≠ 0 := by
-    by_contra! h
-    have := List.sum_eq_zero h
-    lia
-  rw [PlaneTree.weight_def]
-  exact List.prod_eq_zero (List.mem_map.2 ⟨k, hk, by simp [poissonMeasure_singleton, hk0]⟩)
+  exact Or.inl (PlaneTree.partitionFunction_eq_zero_of_forall_ne_zero
+    (fun k hk ↦ by simp [poissonMeasure_singleton, hk]) hn)
 
 /-! ### Constant weights -/
 
@@ -196,25 +189,27 @@ supremum of the means is `1`. -/
 theorem offspringMean_tiltedLaw_ite_le_one_ne_one (t : ℝ≥0∞) :
     (tiltedLaw (fun k ↦ if k ≤ 1 then 1 else 0) t).offspringMean ≠ 1 := by
   intro h
-  obtain ⟨-, -, hΦ⟩ := ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero
-    (h.trans_ne one_ne_zero)
-  have hΦ' : ∑' k, (if k ≤ 1 then 1 else 0) * t ^ k = 1 + t := by
+  have hΦ : ∑' k, (if k ≤ 1 then 1 else 0) * t ^ k = 1 + t := by
     rw [tsum_eq_sum (s := Finset.range 2) (by simp +contextual [Nat.lt_iff_add_one_le])]
     simp [Finset.sum_range_succ]
   have hN : ∑' k : ℕ, (k : ℝ≥0∞) * (if k ≤ 1 then 1 else 0) * t ^ k = t := by
     rw [tsum_eq_single 1 (by intro k hk; rcases k with _ | _ | k <;> simp_all)]
     simp
-  have ht : t ≠ ∞ := fun ht ↦ hΦ (by rw [hΦ', ht, add_top])
-  rw [offspringMean_tiltedLaw, hΦ', hN, ENNReal.div_eq_one_iff (by simp) (by simp [ht])] at h
+  have ht : t ≠ ∞ := by
+    rintro rfl
+    simp at h
+  rw [offspringMean_tiltedLaw, hΦ, hN, ENNReal.div_eq_one_iff (by simp) (by simp [ht])] at h
   exact (ENNReal.lt_add_right ht one_ne_zero).ne (h.trans (add_comm 1 t))
 
 /-- For `w_m = 1` and `w_k = 0` for `k ≠ m`, the tilted law at every parameter `0 < t < ∞` has
 mean `m`. For `m = 1`, every such parameter is critical. -/
 theorem offspringMean_tiltedLaw_ite_eq (m : ℕ) {t : ℝ≥0∞} (ht0 : t ≠ 0) (ht : t ≠ ∞) :
     (tiltedLaw (fun k ↦ if k = m then 1 else 0) t).offspringMean = m := by
-  rw [offspringMean_tiltedLaw, tsum_eq_single m (by simp +contextual),
-    tsum_eq_single m (by simp +contextual)]
-  simp [ENNReal.mul_div_cancel_right (pow_ne_zero m ht0) (ENNReal.pow_ne_top ht)]
+  have hΦ : ∑' k, (if k = m then 1 else 0) * t ^ k = t ^ m := by
+    rw [tsum_eq_single m (by simp +contextual)]
+    simp
+  exact offspringMean_tiltedLaw_eq_natCast (by simp +contextual)
+    (hΦ ▸ pow_ne_zero m ht0) (hΦ ▸ ENNReal.pow_ne_top ht)
 
 /-- For `w_2 = 1` and `w_k = 0` for `k ≠ 2`, the supremum of the means of the tilted laws is
 `2`. -/
@@ -231,28 +226,19 @@ the means is `2`. -/
 theorem offspringMean_tiltedLaw_ite_eq_two_ne_one (t : ℝ≥0∞) :
     (tiltedLaw (fun k ↦ if k = 2 then 1 else 0) t).offspringMean ≠ 1 := by
   intro h
-  obtain ⟨ht0, -, hΦ⟩ := ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero
-    (h.trans_ne one_ne_zero)
+  have ht0 : t ≠ 0 := by
+    rintro rfl
+    simp at h
   have ht : t ≠ ∞ := by
     rintro rfl
-    exact hΦ (tsum_eq_top_of_eq_top ⟨2, by simp⟩)
+    simp at h
   rw [offspringMean_tiltedLaw_ite_eq 2 ht0 ht] at h
   norm_num at h
 
 /-- For `w_1 = 1` and `w_k = 0` for `k ≠ 1`, every partition function vanishes, since a finite
 tree has a leaf. -/
 theorem partitionFunction_ite_eq_one (n : ℕ) :
-    PlaneTree.partitionFunction (fun k ↦ if k = 1 then 1 else 0) n = 0 := by
-  rw [PlaneTree.partitionFunction_def, tsum_eq_zero_iff]
-  rintro ⟨t, -⟩
-  have hleaf : 0 ∈ t.degrees := by
-    by_contra h
-    have h1 : t.degrees.length ≤ t.degrees.sum :=
-      List.length_le_sum_of_one_le _ fun k hk ↦ Nat.one_le_iff_ne_zero.2 fun h0 ↦ h (h0 ▸ hk)
-    have h2 := t.sum_degrees_add_one
-    rw [t.length_degrees] at h1
-    lia
-  rw [PlaneTree.weight_def]
-  exact List.prod_eq_zero (List.mem_map.2 ⟨0, hleaf, by simp⟩)
+    PlaneTree.partitionFunction (fun k ↦ if k = 1 then 1 else 0) n = 0 :=
+  PlaneTree.partitionFunction_eq_zero_of_apply_zero_eq_zero (by simp) n
 
 end TauCeti.Examples.TiltedLaw

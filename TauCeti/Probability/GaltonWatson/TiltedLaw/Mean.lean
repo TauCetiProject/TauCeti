@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.TiltedLaw.Basic
 import TauCeti.Analysis.Analytic.ENNRealSeries
+import TauCeti.Analysis.Complex.PowerSeries.Moments
 
 /-!
 # The mean of the tilted laws of a weight sequence
@@ -64,115 +65,14 @@ namespace TauCeti.Probability
 
 variable {w : ℕ → ℝ≥0∞} {s t T : ℝ≥0∞}
 
-/-! ### Degenerate parameters -/
-
-/-- The tilted law at `0` has mean zero: it is the point mass at `0`, or the zero measure when
-`w_0` is `0` or `∞`. -/
-@[simp]
-theorem offspringMean_tiltedLaw_zero (w : ℕ → ℝ≥0∞) : (tiltedLaw w 0).offspringMean = 0 := by
-  have h (k : ℕ) : (k : ℝ≥0∞) * w k * 0 ^ k = 0 := by cases k <;> simp
-  simp [offspringMean_tiltedLaw, h]
-
-/-- Where `Φ(t) = ∞`, the tilted law is the zero measure and its mean is zero. -/
-theorem offspringMean_tiltedLaw_of_tsum_eq_top (h : ∑' k, w k * t ^ k = ∞) :
-    (tiltedLaw w t).offspringMean = 0 := by
-  rw [offspringMean_tiltedLaw, h, ENNReal.div_top]
-
-/-- A tilted law of nonzero mean has a parameter `t ≠ 0` with `0 < Φ(t) < ∞`; in particular it is
-a probability measure. -/
-theorem ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero
-    (h : (tiltedLaw w t).offspringMean ≠ 0) :
-    t ≠ 0 ∧ ∑' k, w k * t ^ k ≠ 0 ∧ ∑' k, w k * t ^ k ≠ ∞ := by
-  refine ⟨?_, fun h0 ↦ h ?_, fun htop ↦ h (offspringMean_tiltedLaw_of_tsum_eq_top htop)⟩
-  · rintro rfl
-    exact h (offspringMean_tiltedLaw_zero w)
-  · have hk : ∀ k, w k * t ^ k = 0 := by simpa using h0
-    simp [offspringMean_tiltedLaw, mul_assoc, hk]
-
-/-- The mean of the tilted law at `t` is zero when `w` charges no positive integer. -/
-theorem offspringMean_tiltedLaw_eq_zero (h : ∀ k ≠ 0, w k = 0) (t : ℝ≥0∞) :
-    (tiltedLaw w t).offspringMean = 0 := by
-  have hk (k : ℕ) : (k : ℝ≥0∞) * w k * t ^ k = 0 := by
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    · simp [h k hk]
-  simp [offspringMean_tiltedLaw, hk]
+/-! ### Monotonicity -/
 
 /-- The mean of the tilted law at `t` is nonzero when `t ≠ 0`, `Φ(t) < ∞` and `w` charges a
 positive integer. -/
 theorem offspringMean_tiltedLaw_ne_zero {k : ℕ} (hk : k ≠ 0) (hwk : w k ≠ 0) (ht : t ≠ 0)
     (h : ∑' j, w j * t ^ j ≠ ∞) : (tiltedLaw w t).offspringMean ≠ 0 := by
   rw [offspringMean_tiltedLaw, ENNReal.div_ne_zero]
-  refine ⟨fun h0 ↦ ?_, h⟩
-  have := tsum_eq_zero_iff.1 h0 k
-  simp [hk, hwk, ht] at this
-
-/-! ### Monotonicity -/
-
-/-- The symmetrized comparison of the terms of `(∑ k w_k s^k) Φ(t)` and `(∑ k w_k t^k) Φ(s)`. -/
-private theorem natCast_mul_pow_mul_pow_add_le (hst : s ≤ t) (j k : ℕ) :
-    (k : ℝ≥0∞) * (s ^ k * t ^ j) + j * (s ^ j * t ^ k) ≤
-      k * (t ^ k * s ^ j) + j * (t ^ j * s ^ k) := by
-  wlog hjk : j ≤ k generalizing j k
-  · simpa only [add_comm] using this k j (le_of_not_ge hjk)
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hjk
-  calc ((j + d : ℕ) : ℝ≥0∞) * (s ^ (j + d) * t ^ j) + j * (s ^ j * t ^ (j + d))
-      = (s * t) ^ j * (j * s ^ d + j * t ^ d + d * s ^ d) := by push_cast; ring
-    _ ≤ (s * t) ^ j * (j * s ^ d + j * t ^ d + d * t ^ d) := by gcongr
-    _ = _ := by push_cast; ring
-
-/-- The symmetrized comparison is strict for distinct indices. -/
-private theorem natCast_mul_pow_mul_pow_add_lt (hs : s ≠ 0) (ht : t ≠ ∞) (hst : s < t)
-    {j k : ℕ} (hjk : j ≠ k) :
-    (k : ℝ≥0∞) * (s ^ k * t ^ j) + j * (s ^ j * t ^ k) <
-      k * (t ^ k * s ^ j) + j * (t ^ j * s ^ k) := by
-  wlog h : j < k generalizing j k
-  · simpa only [add_comm] using this hjk.symm (lt_of_le_of_ne (not_lt.1 h) hjk.symm)
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h.le
-  have hd : d ≠ 0 := by lia
-  have hs' : s ≠ ∞ := hst.ne_top
-  have ht' : t ≠ 0 := hst.ne_bot
-  calc ((j + d : ℕ) : ℝ≥0∞) * (s ^ (j + d) * t ^ j) + j * (s ^ j * t ^ (j + d))
-      = (s * t) ^ j * (j * s ^ d + j * t ^ d + d * s ^ d) := by push_cast; ring
-    _ < (s * t) ^ j * (j * s ^ d + j * t ^ d + d * t ^ d) := by
-      refine ENNReal.mul_lt_mul_right (by positivity) (by finiteness) ?_
-      refine ENNReal.add_lt_add_left (by finiteness) ?_
-      exact ENNReal.mul_lt_mul_right (by exact_mod_cast hd) (by finiteness)
-        (ENNReal.pow_lt_pow_left hd hst)
-    _ = _ := by push_cast; ring
-
-/-- The double series whose terms are compared above is twice a product of two series. -/
-private theorem tsum_prod_eq_add_self (w : ℕ → ℝ≥0∞) (s t : ℝ≥0∞) :
-    ∑' p : ℕ × ℕ, w p.1 * w p.2 * (p.2 * (s ^ p.2 * t ^ p.1) + p.1 * (s ^ p.1 * t ^ p.2)) =
-      (∑' k, k * w k * s ^ k) * (∑' k, w k * t ^ k) +
-        (∑' k, k * w k * s ^ k) * (∑' k, w k * t ^ k) := by
-  simp only [mul_add, tsum_add]
-  congr 1
-  · rw [tsum_prod', tsum_comm, ← ENNReal.tsum_mul_right]
-    refine tsum_congr fun k ↦ ?_
-    rw [← ENNReal.tsum_mul_left]
-    exact tsum_congr fun j ↦ by ring
-  · rw [tsum_prod', ← ENNReal.tsum_mul_right]
-    refine tsum_congr fun k ↦ ?_
-    rw [← ENNReal.tsum_mul_left]
-    exact tsum_congr fun j ↦ by ring
-
-/-- Where `Φ` is finite, the mean of the tilted law of `w` at `t` is monotone in `t`. -/
-theorem monotoneOn_offspringMean_tiltedLaw (w : ℕ → ℝ≥0∞) :
-    MonotoneOn (fun t ↦ (tiltedLaw w t).offspringMean) {t | ∑' k, w k * t ^ k ≠ ∞} := by
-  intro s _ t ht hst
-  by_cases h0 : (tiltedLaw w s).offspringMean = 0
-  · simp [h0]
-  obtain ⟨-, hΦs, -⟩ := ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero h0
-  have hΦt : ∑' k, w k * t ^ k ≠ 0 :=
-    (hΦs.bot_lt.trans_le (ENNReal.monotone_tsum_mul_pow w hst)).ne'
-  simp only [offspringMean_tiltedLaw]
-  refine ENNReal.div_le_of_le_mul ?_
-  rw [← ENNReal.mul_div_right_comm, ENNReal.le_div_iff_mul_le (Or.inl hΦt) (Or.inl ht)]
-  by_contra! hlt
-  refine (ENNReal.add_lt_add hlt hlt).not_ge ?_
-  rw [← tsum_prod_eq_add_self, ← tsum_prod_eq_add_self]
-  exact tsum_le_tsum fun p ↦ mul_le_mul' le_rfl (natCast_mul_pow_mul_pow_add_le hst _ _)
+  exact ⟨ENNReal.tsum_mul_pow_ne_zero (a := fun j ↦ j * w j) (k := k) (by simp [hk, hwk]) ht, h⟩
 
 /-- The mean of the tilted law at `s` is finite when `Φ` is finite at some `T > s`. -/
 theorem offspringMean_tiltedLaw_lt_top (hs : s < T) (h : ∑' k, w k * T ^ k ≠ ∞) :
@@ -198,23 +98,49 @@ theorem strictMonoOn_offspringMean_tiltedLaw {i j : ℕ} (hij : i ≠ j) (hi : w
   have htop : t ≠ ∞ := by
     rintro rfl
     exact ne_top_of_tsum_ne_top ht k (by simp [hk, hwk])
-  have hterm (n : ℕ) : w n ≠ ∞ := fun hn ↦
-    ne_top_of_tsum_ne_top hs n (by simp [hn, hs0])
-  have hN := ENNReal.tsum_natCast_mul_mul_pow_ne_top hst ht
+  by_cases hN : ∑' n : ℕ, n * w n * t ^ n = ∞
+  · -- the mean at `t` is infinite, and the mean at `s` is finite
+    simpa only [offspringMean_tiltedLaw w t, hN, ENNReal.top_div_of_ne_top ht] using
+      offspringMean_tiltedLaw_lt_top hst ht
+  have hΦs := ENNReal.tsum_mul_pow_ne_zero hwk hs0
+  have hΦt := ENNReal.tsum_mul_pow_ne_zero hwk hst.ne_bot
+  have hNs := ENNReal.tsum_natCast_mul_mul_pow_ne_top hst ht
+  have hw (n : ℕ) : w n ≠ ∞ := fun hn ↦ ne_top_of_tsum_ne_top hs n (by simp [hn, hs0])
+  -- the comparison of the two cross products is the one of real power series
+  have key := tsum_natCast_mul_mul_pow_mul_tsum_lt (a := fun n ↦ (w n).toReal)
+    (fun _ ↦ ENNReal.toReal_nonneg) (ENNReal.toReal_pos hs0 hst.ne_top)
+    ((ENNReal.toReal_lt_toReal hst.ne_top htop).2 hst)
+    (by simpa using ENNReal.summable_toReal hN) hij (ENNReal.toReal_ne_zero.2 ⟨hi, hw i⟩)
+    (ENNReal.toReal_ne_zero.2 ⟨hj, hw j⟩)
+  have hlt : (∑' n : ℕ, n * w n * s ^ n) * ∑' n, w n * t ^ n <
+      (∑' n : ℕ, n * w n * t ^ n) * ∑' n, w n * s ^ n := by
+    rw [← ENNReal.toReal_lt_toReal (ENNReal.mul_ne_top hNs ht) (ENNReal.mul_ne_top hN hs)]
+    simpa [ENNReal.toReal_mul, ENNReal.tsum_toReal_eq, ne_top_of_tsum_ne_top hs,
+      ne_top_of_tsum_ne_top ht, ne_top_of_tsum_ne_top hNs, ne_top_of_tsum_ne_top hN] using key
   simp only [offspringMean_tiltedLaw]
-  rw [ENNReal.div_lt_iff (Or.inl (ENNReal.tsum_mul_pow_ne_zero hwk hs0)) (Or.inl hs),
-    ← ENNReal.mul_div_right_comm,
-    ENNReal.lt_div_iff_mul_lt (Or.inl (ENNReal.tsum_mul_pow_ne_zero hwk hst.ne_bot)) (Or.inl ht)]
-  by_contra! hle
-  refine (add_le_add hle hle).not_gt ?_
-  have hfin := ENNReal.mul_ne_top hN ht
-  rw [← tsum_prod_eq_add_self, ← tsum_prod_eq_add_self]
-  refine ENNReal.tsum_lt_tsum (i := (i, j)) ?_ (fun p ↦
-    mul_le_mul' le_rfl (natCast_mul_pow_mul_pow_add_le hst.le _ _)) ?_
-  · rw [tsum_prod_eq_add_self]
-    exact ENNReal.add_ne_top.2 ⟨hfin, hfin⟩
-  · exact ENNReal.mul_lt_mul_right (mul_ne_zero hi hj) (ENNReal.mul_ne_top (hterm i) (hterm j))
-      (natCast_mul_pow_mul_pow_add_lt hs0 htop hst hij)
+  rwa [ENNReal.div_lt_iff (Or.inl hΦs) (Or.inl hs), ← ENNReal.mul_div_right_comm,
+    ENNReal.lt_div_iff_mul_lt (Or.inl hΦt) (Or.inl ht)]
+
+/-- Where `Φ` is finite, the mean of the tilted law of `w` at `t` is monotone in `t`. -/
+theorem monotoneOn_offspringMean_tiltedLaw (w : ℕ → ℝ≥0∞) :
+    MonotoneOn (fun t ↦ (tiltedLaw w t).offspringMean) {t | ∑' k, w k * t ^ k ≠ ∞} := by
+  by_cases h : ∃ i j, i ≠ j ∧ w i ≠ 0 ∧ w j ≠ 0
+  · obtain ⟨i, j, hij, hi, hj⟩ := h
+    exact (strictMonoOn_offspringMean_tiltedLaw hij hi hj).monotoneOn
+  -- otherwise `w` charges at most one integer `m`, and every nonzero mean is `m`
+  intro s hs t ht hst
+  by_cases h0 : (tiltedLaw w s).offspringMean = 0
+  · simp [h0]
+  have hΦs := (ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero h0).2.1
+  obtain ⟨m, hm⟩ : ∃ m, w m ≠ 0 := by
+    by_contra! hw
+    simp [hw] at hΦs
+  have hw (k : ℕ) (hk : k ≠ m) : w k = 0 := by
+    by_contra hwk
+    exact h ⟨k, m, hk, hwk, hm⟩
+  have hΦt := (hΦs.bot_lt.trans_le (ENNReal.monotone_tsum_mul_pow w hst)).ne'
+  exact ((offspringMean_tiltedLaw_eq_natCast hw hΦs hs).trans
+    (offspringMean_tiltedLaw_eq_natCast hw hΦt ht).symm).le
 
 /-- If `w` charges two distinct integers, then tilted laws of `w` with the same nonzero mean have
 the same parameter. -/

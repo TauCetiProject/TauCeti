@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.TiltedLaw.Mean
 import TauCeti.Analysis.Analytic.ENNRealSeries
 
@@ -19,7 +18,8 @@ Bienaymé–Galton–Watson (BGW) trees, namely the simply generated trees of `w
 one of them is critical, that is, has mean one, exactly when the supremum of their means is at least
 one, and that the critical parameter `τ` is then unique (Janson, Theorem 7.1 (i)). The simply
 generated trees of `w` are then the size-conditioned trees of a critical offspring law, to which
-limit theorems for conditioned critical BGW trees apply.
+limit theorems for conditioned critical BGW trees apply. The identification of the trees is in
+`TauCeti.Probability.GaltonWatson.ConditionedTree`, for every tilted law of nonzero mean.
 
 For finite weights, the supremum `⨆ t, (tiltedLaw w t).offspringMean` is Janson's `ν(w)`. Let `ρ` be
 the radius of convergence of `Φ`. The supremum is the one over `t < ρ`, by
@@ -35,20 +35,16 @@ When `ρ = 0` it is zero, by `TauCeti.Probability.iSup_offspringMean_tiltedLaw_e
 * `TauCeti.Probability.existsUnique_mem_Ioc_offspringMean_tiltedLaw_eq_one`: for finite weights,
   the critical parameter `τ` lies in `(0, ρ]`, with `ρ` the radius of convergence of `Φ`, and
   `0 < Φ(τ) < ∞`.
-* `TauCeti.Probability.sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero`: a tilted law of
-  nonzero mean, in particular the critical one, is a probability measure, and its size-conditioned
-  trees are the simply generated trees of `w`.
 
 ## References
 
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
-  condensation*, arXiv:1112.0510v1 (2011), Lemma 3.1, p. 8, Remark 4.3, p. 12, and Theorem 7.1,
-  p. 20.
+  condensation*, arXiv:1112.0510v1 (2011), Lemma 3.1, p. 8, and Theorem 7.1, p. 20.
 -/
 
 public section
 
-open MeasureTheory Set
+open Set
 open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
@@ -119,15 +115,5 @@ theorem existsUnique_mem_Ioc_offspringMean_tiltedLaw_eq_one {w : ℕ → ℝ≥0
     (hτ.trans_ne one_ne_zero)
   exact ⟨τ, ⟨⟨hτ0.bot_lt, ENNReal.le_radius_of_tsum_coe_mul_pow_ne_top hΦ⟩,
     ⟨hΦ0.bot_lt, hΦ.lt_top⟩, hτ⟩, fun s hs ↦ huniq s hs.2.2⟩
-
-/-- A tilted law of `w` of nonzero mean, in particular a critical one, is a probability measure, and
-its size-conditioned trees are the simply generated trees of `w` (Janson, Remark 4.3). -/
-theorem sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero {τ : ℝ≥0∞}
-    (h : (tiltedLaw w τ).offspringMean ≠ 0) (n : ℕ) :
-    IsProbabilityMeasure (tiltedLaw w τ) ∧
-      (tiltedLaw w τ).sizeConditionedLaw n = PlaneTree.simplyGeneratedLaw w n := by
-  obtain ⟨hτ, hΦ0, hΦ⟩ := ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero h
-  exact ⟨(sizeConditionedLaw_tiltedLaw w hτ hΦ0 hΦ n).1,
-    (sizeConditionedLaw_tiltedLaw w hτ hΦ0 hΦ n).2.1⟩
 
 end TauCeti.Probability
