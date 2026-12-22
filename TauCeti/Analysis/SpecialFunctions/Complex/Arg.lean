@@ -59,6 +59,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_pow_div_pi_eq_toIocMod`: `arg (z ^ n) / π` is the representative of
   `n * (arg z / π)` modulo `2` in `(-1, 1]`.
 * `Complex.exists_arg_div_pi_eq_intCast_iff`: `arg z / π` is an integer exactly when `z` is real.
+* `Complex.fract_mul_arg_div_pi_eq_zero_iff`: `n * (arg z / π)` has fractional part zero exactly
+  when `z ^ n` is real.
 * `Complex.arg_pos_of_im_pos`: a point of the open upper half-plane has positive argument.
 * `Complex.arg_pos_iff`: a complex number has positive argument exactly when it lies in the open
   upper half-plane or on the negative real axis.
@@ -236,6 +238,16 @@ theorem exists_arg_div_pi_eq_intCast_iff (z : ℂ) : (∃ n : ℤ, arg z / π = 
     · rw [← norm_mul_sin_arg z, mul_eq_zero, or_iff_right (norm_ne_zero_iff.mpr hz)]
   rw [h, Real.sin_eq_zero_iff]
   exact exists_congr fun n => by rw [div_eq_iff pi_ne_zero, eq_comm]
+
+/-- The multiple `n * (arg z / π)` of the argument of `z`, in units of `π`, has fractional part
+zero exactly when `z ^ n` is real. -/
+theorem fract_mul_arg_div_pi_eq_zero_iff (z : ℂ) (n : ℕ) :
+    Int.fract (n * (arg z / π)) = 0 ↔ (z ^ n).im = 0 := by
+  obtain ⟨k, hk⟩ := exists_arg_pow_div_pi_eq z n
+  rw [Int.fract_eq_zero_iff, ← exists_arg_div_pi_eq_intCast_iff, hk]
+  simp only [Set.mem_range, eq_comm (b := (n : ℝ) * (arg z / π))]
+  exact ⟨fun ⟨m, hm⟩ => ⟨m + 2 * k, by simp [hm]⟩,
+    fun ⟨m, hm⟩ => ⟨m - 2 * k, by push_cast; linarith⟩⟩
 
 /-- A point of the open upper half-plane has positive argument. -/
 theorem arg_pos_of_im_pos {z : ℂ} (hz : 0 < z.im) : 0 < arg z :=

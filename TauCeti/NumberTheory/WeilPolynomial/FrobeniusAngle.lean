@@ -344,18 +344,10 @@ theorem frobeniusAngles_weilPower {P : ℤ[X]} (hP : P.Monic) (r : ℕ) :
   let h (w : ℂ) : Multiset ℝ := if 0 ≤ w.im then {arg w / Real.pi} else 0
   have hh (s : Multiset ℂ) : (s.filter fun w => 0 ≤ w.im).map (fun w => arg w / Real.pi) =
       s.bind h := by
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons w s ih => by_cases hw : 0 ≤ w.im <;> simp [h, hw, ← ih]
+    rw [← Multiset.bind_singleton, Multiset.bind_filter]
   have habs (α : ℂ) : |toIocMod two_pos (-1) (r * (arg α / Real.pi))| =
       |arg (α ^ r)| / Real.pi := by
     rw [← arg_pow_div_pi_eq_toIocMod, abs_div, abs_of_pos Real.pi_pos]
-  have hint (α : ℂ) : Int.fract (r * (arg α / Real.pi)) = 0 ↔ (α ^ r).im = 0 := by
-    obtain ⟨k, hk⟩ := exists_arg_pow_div_pi_eq α r
-    rw [Int.fract_eq_zero_iff, ← exists_arg_div_pi_eq_intCast_iff, hk]
-    simp only [Set.mem_range, eq_comm (b := (r : ℝ) * (arg α / Real.pi))]
-    exact ⟨fun ⟨n, hn⟩ => ⟨n + 2 * k, by simp [hn]⟩,
-      fun ⟨n, hn⟩ => ⟨n - 2 * k, by push_cast; linarith⟩⟩
   have hsplit := aroots_eq_filter_add (P.map (algebraMap ℤ ℝ))
   rw [aroots_map] at hsplit
   set U := (P.aroots ℂ).filter fun z => 0 < z.im
@@ -370,7 +362,8 @@ theorem frobeniusAngles_weilPower {P : ℤ[X]} (hP : P.Monic) (r : ℕ) :
   · refine Multiset.bind_congr fun α hα => ?_
     have hθ := (arg_div_pi_mem_Ioo_iff (Multiset.mem_filter.mp hα).2.le).mpr
       (Multiset.mem_filter.mp hα).2
-    simp only [h, hθ, hint, habs, true_and, ← map_pow, conj_im, Left.nonneg_neg_iff]
+    simp only [h, hθ, fract_mul_arg_div_pi_eq_zero_iff, habs, true_and, ← map_pow,
+      conj_im, Left.nonneg_neg_iff]
     rcases lt_trichotomy (α ^ r).im 0 with him | him | him
     · have harg := arg_neg_iff.mpr him
       have hconj : arg (starRingEnd ℂ (α ^ r)) = -arg (α ^ r) := by
