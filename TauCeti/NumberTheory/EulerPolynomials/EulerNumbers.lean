@@ -100,9 +100,8 @@ theorem sum_choose_mul_eulerNumber_mul_eulerNumber (n : ℕ) :
           (euler (n - k)).eval 2⁻¹ := by
         rw [mul_sum]
         refine sum_congr rfl fun k hk => ?_
-        have hpow : (2 : ℚ) ^ n = 2 ^ k * 2 ^ (n - k) := by
-          rw [← pow_add, Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (mem_range.1 hk))]
-        rw [eulerNumber_eq_two_pow_mul_euler_eval, eulerNumber_eq_two_pow_mul_euler_eval, hpow]
+        rw [eulerNumber_eq_two_pow_mul_euler_eval, eulerNumber_eq_two_pow_mul_euler_eval,
+          ← pow_mul_pow_sub (2 : ℚ) (Nat.lt_succ_iff.1 (mem_range.1 hk))]
         ring
     _ = -2 ^ (n + 1) * (euler (n + 1)).eval 0 := by
         rw [h, pow_succ]

@@ -83,8 +83,8 @@ theorem euler_comp_mul_of_odd (n : ℕ) {m : ℕ} (hm : Odd m) :
   -- For odd `m` the alternating sum telescopes to `Eₙ(X) + Eₙ(X + 1) = 2 Xⁿ`.
   rw [mul_comp, C_comp, ← mul_add,
     sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add hm.pos.ne', hm.neg_one_pow,
-    neg_one_mul, sub_neg_eq_add, add_comm, euler_comp_X_add_one_add, mul_pow, ← C_pow]
-  ring
+    mul_pow, ← C_pow]
+  linear_combination C ((m : ℚ) ^ n) * euler_comp_X_add_one_add n
 
 /-- **Product formula for the Euler polynomials**:
 `∑_{k ≤ n} (n choose k) Eₖ(h) Eₙ₋ₖ(x) = 2 (Eₙ₊₁(x + h) - (x + h - 1) Eₙ(x + h))` in every
