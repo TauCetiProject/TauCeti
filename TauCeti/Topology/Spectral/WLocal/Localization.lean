@@ -108,7 +108,7 @@ theorem specializes_diagonal (p : WLocalization X) : p ⤳ diagonal p.componentL
 
 /-- The fibre with label `x` has exactly the original subspace topology on the
 generalizations of `x`. -/
-def componentFibre (x : WithConstructibleTopology X) :
+def componentFiber (x : WithConstructibleTopology X) :
     {p : WLocalization X // p.componentLabel = x} ≃ₜ {y : X // y ⤳ x.ofTopology} where
   toFun p := ⟨p.val.toBase, by simpa only [p.property] using p.val.specializes⟩
   invFun y := ⟨⟨(x, y.val), y.property⟩, rfl⟩
@@ -118,14 +118,14 @@ def componentFibre (x : WithConstructibleTopology X) :
   continuous_invFun := by fun_prop
 
 @[simp]
-theorem componentFibre_apply (x : WithConstructibleTopology X)
+theorem componentFiber_apply (x : WithConstructibleTopology X)
     (p : {p : WLocalization X // p.componentLabel = x}) :
-    (componentFibre x p).val = p.val.toBase := (rfl)
+    (componentFiber x p).val = p.val.toBase := (rfl)
 
 @[simp]
-theorem toBase_componentFibre_symm (x : WithConstructibleTopology X)
+theorem toBase_componentFiber_symm (x : WithConstructibleTopology X)
     (y : {y : X // y ⤳ x.ofTopology}) :
-    ((componentFibre x).symm y).val.toBase = y.val := (rfl)
+    ((componentFiber x).symm y).val.toBase = y.val := (rfl)
 
 section Prespectral
 
@@ -207,7 +207,7 @@ section Spectral
 variable [SpectralSpace X]
 
 /-- The specialization condition is pro-constructible even in the mixed product. -/
-theorem isProConstructible : IsProConstructible (pairs X) := by
+theorem isProConstructible_pairs : IsProConstructible (pairs X) := by
   have hs : IsSpectralMap (Prod.snd : WithConstructibleTopology X × X → X) :=
     isProperMap_snd_of_compactSpace.isSpectralMap
   apply isProConstructible_iff_isClosed.mpr
@@ -216,11 +216,11 @@ theorem isProConstructible : IsProConstructible (pairs X) := by
       (hs.continuous_withConstructibleTopology.prodMk
         (continuous_ofTopology_withConstructibleTopology _).fst)
 
-instance : SpectralSpace (WLocalization X) := isProConstructible.spectralSpace
+instance : SpectralSpace (WLocalization X) := isProConstructible_pairs.spectralSpace
 
 /-- The counit is a spectral map. -/
 theorem isSpectralMap_toBase : IsSpectralMap (toBase (X := X)) :=
-  isProConstructible.isSpectralMap_snd
+  isProConstructible_pairs.isSpectralMap_snd
 
 /-- The pair space is w-local: each component has its diagonal point as unique closed point,
 and these points form a closed subset. -/
@@ -308,7 +308,8 @@ end Lift
 
 /-- The right-adjoint property: a spectral map from a w-local space lifts uniquely through
 `toBase` as a spectral map preserving closed points. -/
-theorem universal [SpectralSpace X] (hY : IsWLocalSpace Y) {f : Y → X} (hf : IsSpectralMap f) :
+theorem existsUnique_isWLocalMap_lift [SpectralSpace X] (hY : IsWLocalSpace Y) {f : Y → X}
+    (hf : IsSpectralMap f) :
     ∃! g : Y → WLocalization X, IsWLocalMap g ∧ toBase ∘ g = f :=
   ⟨lift hY hf, ⟨isWLocalMap_lift hY hf, toBase_comp_lift hY hf⟩,
     fun _ h ↦ lift_unique hY hf h.1 h.2⟩
@@ -346,7 +347,7 @@ theorem map_comp_lift (hX : IsWLocalSpace X) (hg : IsSpectralMap g) (hf : IsSpec
     map hg.continuous ∘ lift hX hf = lift hX (hg.comp hf) := (rfl)
 
 /-- Naturality of the counit. -/
-theorem toBase_naturality (hf : Continuous f) : toBase ∘ map hf = f ∘ toBase := (rfl)
+theorem toBase_comp_map (hf : Continuous f) : toBase ∘ map hf = f ∘ toBase := (rfl)
 
 /-- The label projection commutes with the induced function between patch spaces. -/
 theorem componentLabel_comp_map (hf : Continuous f) :
@@ -364,7 +365,7 @@ theorem val_comp_map (hf : Continuous f) :
 theorem isWLocalMap_map [SpectralSpace X] [SpectralSpace Y] (hf : IsSpectralMap f) :
     IsWLocalMap (map hf.continuous) := by
   refine ⟨?_, fun p hp ↦ ?_⟩
-  · rw [isSpectralMap_iff, componentLabel_comp_map, toBase_naturality]
+  · rw [isSpectralMap_iff, componentLabel_comp_map, toBase_comp_map]
     exact ⟨hf.continuous_withConstructibleTopology.comp continuous_componentLabel,
       hf.comp isSpectralMap_toBase⟩
   · simp only [mem_closedPoints_iff, toBase_map, componentLabel_map,
