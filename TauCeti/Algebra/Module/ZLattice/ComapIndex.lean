@@ -299,8 +299,8 @@ theorem relIndex_comap_eq_abs_det (L : Submodule ℤ V) [L.IsFullLattice ℚ] {f
     obtain ⟨t, ht⟩ : ∃ t : ℚ, t = (2 * N * e.coord i v)⁻¹ := ⟨_, rfl⟩
     -- `t • v ∈ f⁻¹ L`, so `N • t • v ∈ L`
     have hmem : t • v ∈ (L.comap (f.restrictScalars ℤ)).toAddSubgroup := by
-      change f (t • v) ∈ L
-      rw [map_smul, LinearMap.mem_ker.mp hv, smul_zero]
+      rw [Submodule.mem_toAddSubgroup, Submodule.mem_comap, LinearMap.restrictScalars_apply,
+        map_smul, LinearMap.mem_ker.mp hv, smul_zero]
       exact L.zero_mem
     have hL : ((N : ℚ) * t) • v ∈ L := by
       rw [← smul_smul, Nat.cast_smul_eq_nsmul]

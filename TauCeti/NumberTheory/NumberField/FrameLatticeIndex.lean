@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.Algebra.Module.Lattice.Full
-import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.Algebraic.Integral
@@ -17,7 +16,6 @@ import Mathlib.RingTheory.Localization.Module
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.ZLattice.ComapIndex
-import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
@@ -105,6 +103,13 @@ theorem relIndex_comap_mulVec_eq_abs_norm_det {g : GL n (FiniteAdeleRing (𝓞 K
   rw [← hfL, ← hL, Submodule.relIndex_comap_eq_abs_det L fun y hy ↦ hB y hy,
     LinearMap.det_restrictScalars, Matrix.det_mulVecLin]
 
+omit [NumberField K] in
+/-- `(1 - 2 β z) y = y - 2 (β z) y`, with the `-2` acting through `ℤ`. -/
+private theorem one_sub_two_mul_smul_mulVec (β : 𝓞 K) (z : Matrix n n K) (y : n → K) :
+    (1 - (2 * (β : K)) • z) *ᵥ y = y + (-2 : ℤ) • (((β : K) • z) *ᵥ y) := by
+  rw [sub_mulVec, one_mulVec, smul_mulVec, smul_mulVec]
+  module
+
 /-- If `z ∈ M_n(K)` is integral in the frame `g` (`g⁻¹ z g` has integral entries) and `β` is an
 integer of `K`, then `B = 1 - 2 β z` maps `Λ = Kⁿ ∩ g Ôⁿ` into itself. -/
 theorem mulVec_one_sub_two_mul_smul_mem_frameLattice {g : GL n (FiniteAdeleRing (𝓞 K) K)}
@@ -117,10 +122,7 @@ theorem mulVec_one_sub_two_mul_smul_mem_frameLattice {g : GL n (FiniteAdeleRing 
   have hzy : ((β : K) • z) *ᵥ y ∈ g.frameLattice := by
     rw [smul_mulVec, algebraMap_smul]
     exact g.frameLattice.smul_mem β (mulVec_mem_frameLattice hz hy)
-  have hBy : (1 - (2 * (β : K)) • z) *ᵥ y = y + (-2 : ℤ) • (((β : K) • z) *ᵥ y) := by
-    rw [sub_mulVec, one_mulVec, smul_mulVec, smul_mulVec]
-    module
-  rw [hBy]
+  rw [one_sub_two_mul_smul_mulVec]
   exact g.frameLattice.add_mem hy (g.frameLattice.toAddSubgroup.zsmul_mem hzy _)
 
 /-- If `z ∈ M_n(K)` is integral in the frame `g` and `β` is an integer of `K`, then
@@ -145,12 +147,9 @@ theorem det_one_sub_two_mul_smul_ne_zero {g : GL n (FiniteAdeleRing (𝓞 K) K)}
   -- on `L`, `f = 1 - 2 A`, whose determinant over `ℤ` is odd
   have hG : (f.restrictScalars ℤ).restrict hf = 1 + (-2 : ℤ) • A := by
     refine LinearMap.ext fun y ↦ Subtype.ext ?_
-    -- on `L`, `restrict`, `restrictScalars` and `mulVecLin` are evaluation of `mulVec`; the
-    -- dependent `restrict hf` blocks rewriting `f` under it, so the unfolding is stated here
-    change (1 - (2 * (β : K)) • z) *ᵥ (y : n → K) =
-      (y : n → K) + (-2 : ℤ) • (((β : K) • z) *ᵥ (y : n → K))
-    rw [sub_mulVec, one_mulVec, smul_mulVec, smul_mulVec]
-    module
+    simp only [LinearMap.add_apply, LinearMap.smul_apply, one_apply_eq_self, Submodule.coe_add,
+      Submodule.coe_smul, f, A]
+    exact one_sub_two_mul_smul_mulVec β z y
   have hdetZ : LinearMap.det ((f.restrictScalars ℤ).restrict hf) ≠ 0 := by
     let b := Module.Free.chooseBasis ℤ L
     rw [hG, ← LinearMap.det_toMatrix b, map_add, LinearMap.toMatrix_one, map_smul,
