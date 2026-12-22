@@ -107,6 +107,15 @@ theorem rayTowerModulus_infinitePart (𝔣 : Modulus K) (n : ℕ) :
   -- The product of moduli forms this union with `Classical.decEq`, so we pass that instance.
   exact @Finset.empty_union _ (Classical.decEq _) 𝔣.infinitePart
 
+/-- The finite part of `pⁿ 𝔣` is the product of the ideal `(pⁿ)` with the finite part of `𝔣`. -/
+theorem rayTowerModulus_finitePart (𝔣 : Modulus K) (n : ℕ) :
+    (rayTowerModulus p 𝔣 n).finitePart = Ideal.span {(p : 𝓞 K) ^ n} * 𝔣.finitePart := by
+  rw [rayTowerModulus_def, Modulus.mul_finitePart, Modulus.spanNat_finitePart, Nat.cast_pow]
+
+/-- `𝔣` divides `pⁿ 𝔣`. -/
+theorem dvd_rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : 𝔣 ∣ rayTowerModulus p 𝔣 n :=
+  Modulus.dvd_mul_left 𝔣 _
+
 /-- The exponent of a finite place `v` in `pⁿ 𝔣` is `n` times its exponent in `(p)` plus its
 exponent in `𝔣`. -/
 theorem rayTowerModulus_exponent (𝔣 : Modulus K) (n : ℕ) (v : HeightOneSpectrum (𝓞 K)) :

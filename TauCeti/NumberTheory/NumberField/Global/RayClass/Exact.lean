@@ -61,6 +61,10 @@ the input to the ray class number formula.
   restricting signs commutes with transition of ray class groups.
 * `TauCeti.GlobalNumberFields.unitsResidueSignHom_fst`: the finite component of
   `unitsResidueSignHom` is reduction modulo `𝔪.finitePart`.
+* `TauCeti.GlobalNumberFields.unitsResidueSignHom_snd_apply` and
+  `TauCeti.GlobalNumberFields.finiteUnitsMap_unitsResidueSignHom_fst`: its infinite component
+  records the signs of the unit, and its finite component is compatible with reduction to a
+  divisor of the finite part.
 * `TauCeti.GlobalNumberFields.ker_unitsResidueSignHom`,
   `TauCeti.GlobalNumberFields.ker_residueSignRayClass` and
   `TauCeti.GlobalNumberFields.range_residueSignRayClass`: the three nontrivial exactness statements
@@ -300,6 +304,24 @@ theorem unitsResidueSignHom_fst (𝔪 : Modulus K) (u : (𝓞 K)ˣ) :
   rw [coe_residueHom, Units.coe_map, MonoidHom.coe_ofClass,
     residue_eq _ (a := (u : 𝓞 K)) (b := 1) (by simp)
       (by simp [coe_unitsToPrimeToSubgroup])]
+
+/-- The sign of an integer unit at a real place of the modulus, as recorded by
+`unitsResidueSignHom`. -/
+theorem unitsResidueSignHom_snd_apply (𝔪 : Modulus K) (u : (𝓞 K)ˣ) (w : 𝔪.infinitePart) :
+    (unitsResidueSignHom 𝔪 u).2 w =
+      signHom (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) w.val := by
+  rw [unitsResidueSignHom_apply, residueSignHom_snd, modulusSignHom_apply,
+    coe_unitsToPrimeToSubgroup]
+
+/-- Reducing the residue of an integer unit modulo a divisor of the finite part gives its residue
+there. -/
+theorem finiteUnitsMap_unitsResidueSignHom_fst {𝔪 𝔫 : Modulus K}
+    (h : 𝔪.finitePart ∣ 𝔫.finitePart) (u : (𝓞 K)ˣ) :
+    finiteUnitsMap h (unitsResidueSignHom 𝔫 u).1 = (unitsResidueSignHom 𝔪 u).1 := by
+  rw [unitsResidueSignHom_fst, unitsResidueSignHom_fst]
+  refine Units.ext ?_
+  rw [coe_finiteUnitsMap, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass,
+    MonoidHom.coe_ofClass, Ideal.Quotient.factor_mk]
 
 /-- **Exactness at the integer units**: a unit has trivial residue and trivial signs exactly when
 it is congruent to one modulo `𝔪`. -/
