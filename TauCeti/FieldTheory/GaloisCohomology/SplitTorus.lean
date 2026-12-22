@@ -17,19 +17,24 @@ Galois group `G_K` of a field `K` for the discrete topology on `X`. The discrete
 points of the torus with cocharacter lattice `X`. Let `N` be a closed subgroup of `G_K` that acts
 trivially on `X`, for example the subgroup fixing a Galois extension `E/K` that splits the torus.
 A basis of `X` identifies `X ⊗ (Kˢ)ˣ` with a finite power of `(Kˢ)ˣ` compatibly with `N`
-(`TauCeti.DiagonalTensorProduct.basisAddEquiv_smul_of_forall_smul_eq`), so Hilbert 90 for split
+(`Module.Basis.diagonalTensorProductAddEquiv_smul_of_forall_smul_eq`), so Hilbert 90 for split
 tori (`TauCeti.subsingleton_H1_of_addEquiv_pi_unitsCoeff`) applies:
 
 ```text
 H¹(N, X ⊗ (Kˢ)ˣ) = 0.
 ```
 
-For `N` normal, inflation from `G_K ⧸ N` is then bijective on `H¹` and injective on `H²`. For
-`N = G_E` this is the statement that `H¹(Gal(E/K), S(E)) → H¹(K, S)` is an isomorphism.
+For `N` normal, inflation `H¹(G_K ⧸ N, (X ⊗ (Kˢ)ˣ)^N) → H¹(G_K, X ⊗ (Kˢ)ˣ)` is then bijective,
+and inflation on `H²` is injective. The coefficients of these results are the invariants
+`(X ⊗ (Kˢ)ˣ)^N`, not the points of the torus.
 
 For an embedding `σ : L →ₐ[K] Kˢ` of a field such that `Gal(Kˢ/σ(L))` acts trivially on `X`, the
-`Gal(Kˢ/σ(L))`-invariants of `X ⊗ (Kˢ)ˣ` are `X ⊗ Lˣ`
-(`TauCeti.tensorEmbeddedUnitsEquivInvariants`). For `L = E` these are the points `S(E)`.
+`Gal(Kˢ/σ(L))`-invariants of `X ⊗ (Kˢ)ˣ` are `X ⊗ Lˣ` as abelian groups
+(`TauCeti.tensorEmbeddedUnitsEquivInvariants`). For `L = E` and `N = G_E` these are the points
+`S(E) = X ⊗ Eˣ`. The statement that `H¹(Gal(E/K), S(E)) → H¹(K, S)` is an isomorphism follows from
+the inflation result after two further identifications: of `G_K ⧸ G_E` with `Gal(E/K)`, and of
+the invariants with `S(E)` compatibly with the actions of these groups. This file does not
+establish that the isomorphism `X ⊗ Eˣ ≃+ (X ⊗ (Kˢ)ˣ)^{G_E}` is `Gal(E/K)`-equivariant.
 
 ## Main definitions
 
@@ -103,17 +108,15 @@ theorem subsingleton_H1_diagonalTensorProduct_unitsCoeff
     Subsingleton (H1 N (DiagonalTensorProduct (AbsoluteGaloisGroup K) X (UnitsCoeff K))) := by
   classical
   exact subsingleton_H1_of_addEquiv_pi_unitsCoeff hN
-    (DiagonalTensorProduct.basisAddEquiv (Module.Free.chooseBasis ℤ X))
-    fun n hn ↦ DiagonalTensorProduct.basisAddEquiv_smul_of_forall_smul_eq _ (hX n hn)
+    (Module.Free.chooseBasis ℤ X).diagonalTensorProductAddEquiv
+    fun n hn ↦ (Module.Free.chooseBasis ℤ X).diagonalTensorProductAddEquiv_smul_of_forall_smul_eq
+      (hX n hn)
 
 /-- **Inflation is bijective on `H¹` for a split torus.** Let `X` be a finite free `ℤ`-module
 with a continuous action of `G_K` for the discrete topology on `X`, and let `N` be a closed normal
-subgroup of `G_K` that acts trivially on `X`, such that `G_K ⧸ N` acts continuously on the
-`N`-invariants of `M = X ⊗ (Kˢ)ˣ`. Then inflation `H¹(G_K ⧸ N, M ^ N) → H¹(G_K, M)` is
-bijective. -/
+subgroup of `G_K` that acts trivially on `X`, and let `M = X ⊗ (Kˢ)ˣ`. Then inflation
+`H¹(G_K ⧸ N, M ^ N) → H¹(G_K, M)` is bijective. -/
 theorem explicitInfl1_bijective_diagonalTensorProduct_unitsCoeff [N.Normal]
-    [ContinuousSMul (AbsoluteGaloisGroup K ⧸ N) (FixedPoints.addSubgroup N
-      (DiagonalTensorProduct (AbsoluteGaloisGroup K) X (UnitsCoeff K)))]
     (hN : IsClosed (N : Set (AbsoluteGaloisGroup K))) (hX : ∀ n ∈ N, ∀ x : X, n • x = x) :
     Function.Bijective (explicitInfl1 (AbsoluteGaloisGroup K)
       (DiagonalTensorProduct (AbsoluteGaloisGroup K) X (UnitsCoeff K)) N) :=
@@ -122,12 +125,9 @@ theorem explicitInfl1_bijective_diagonalTensorProduct_unitsCoeff [N.Normal]
 
 /-- **Inflation is injective on `H²` for a split torus.** Let `X` be a finite free `ℤ`-module
 with a continuous action of `G_K` for the discrete topology on `X`, and let `N` be a closed normal
-subgroup of `G_K` that acts trivially on `X`, such that `G_K ⧸ N` acts continuously on the
-`N`-invariants of `M = X ⊗ (Kˢ)ˣ`. Then inflation `H²(G_K ⧸ N, M ^ N) → H²(G_K, M)` is
-injective. -/
+subgroup of `G_K` that acts trivially on `X`, and let `M = X ⊗ (Kˢ)ˣ`. Then inflation
+`H²(G_K ⧸ N, M ^ N) → H²(G_K, M)` is injective. -/
 theorem explicitInfl2_injective_diagonalTensorProduct_unitsCoeff [N.Normal]
-    [ContinuousSMul (AbsoluteGaloisGroup K ⧸ N) (FixedPoints.addSubgroup N
-      (DiagonalTensorProduct (AbsoluteGaloisGroup K) X (UnitsCoeff K)))]
     (hN : IsClosed (N : Set (AbsoluteGaloisGroup K))) (hX : ∀ n ∈ N, ∀ x : X, n • x = x) :
     Function.Injective (explicitInfl2 (AbsoluteGaloisGroup K)
       (DiagonalTensorProduct (AbsoluteGaloisGroup K) X (UnitsCoeff K)) N) :=
