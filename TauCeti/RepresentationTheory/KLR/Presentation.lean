@@ -939,6 +939,23 @@ theorem commute_map_of_commute {B : Type*} [Ring B] [Algebra k B]
   rintro _ ⟨_, (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩, rfl⟩
   exacts [(he i).symm, (hy r).symm, (hpsi r).symm]
 
+/-- Two representations are intertwined by `X`, `f z * X = X * g z`, as soon as they are on the
+generators `e(i)`, `yᵣ` and `ψᵣ`. -/
+theorem map_mul_eq_mul_map_of_generators {B : Type*} [Ring B] [Algebra k B]
+    (f g : QuiverHeckeAlgebra P n →ₐ[k] B) (X : B)
+    (he : ∀ i, f (e i) * X = X * g (e i)) (hy : ∀ r, f (y r) * X = X * g (y r))
+    (hpsi : ∀ r, f (psi r) * X = X * g (psi r)) (z : QuiverHeckeAlgebra P n) :
+    f z * X = X * g z := by
+  have hz : z ∈ Algebra.adjoin k (Set.range (e (P := P) (n := n)) ∪ Set.range y ∪ Set.range psi) :=
+    by rw [adjoin_range_e_union_range_y_union_range_psi]; trivial
+  induction hz using Algebra.adjoin_induction with
+  | mem z hz =>
+    rcases hz with (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩
+    exacts [he i, hy r, hpsi r]
+  | algebraMap a => simp [Algebra.commutes]
+  | add a b _ _ ha hb => rw [map_add, map_add, add_mul, mul_add, ha, hb]
+  | mul a b _ _ ha hb => rw [map_mul, map_mul, mul_assoc, hb, ← mul_assoc, ha, mul_assoc]
+
 /-- A diagonal element whose weights are invariant under permuting the colour sequence is
 central, since it commutes with every sequence idempotent, dot and crossing. -/
 theorem isMulCentral_diagonal (g : (Fin n → I) → k)
