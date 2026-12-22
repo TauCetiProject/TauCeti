@@ -97,15 +97,19 @@ section BanachAlgebra
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] {a : A} {U : Set ℂ}
 
-/-- **Naturality**: when `U` is open and its frontier misses the spectrum of `a`, continuous
-homomorphisms of Banach algebras preserve the Riesz idempotent of the part of the spectrum in
-`U`. -/
+/-- **Naturality**: when the frontier of `U` misses the spectrum of `a`, continuous homomorphisms of
+Banach algebras preserve the Riesz idempotent of the part of the spectrum in `U`. For `U` not open
+both idempotents are `0`. -/
 theorem ContinuousAlgHom.map_rieszIdempotent_spectrumOpenClopens {B : Type*} [NormedRing B]
-    [NormedAlgebra ℂ B] [CompleteSpace B] (φ : A →A[ℂ] B) (hU : IsOpen U)
+    [NormedAlgebra ℂ B] [CompleteSpace B] (φ : A →A[ℂ] B)
     (h : Disjoint (frontier U) (spectrum ℂ a)) :
     φ (rieszIdempotent a (spectrumOpenClopens a U)) =
-      rieszIdempotent (φ a) (spectrumOpenClopens (φ a) U) :=
-  φ.map_rieszIdempotent a fun x ↦ by
+      rieszIdempotent (φ a) (spectrumOpenClopens (φ a) U) := by
+  by_cases hU : IsOpen U
+  swap
+  · rw [spectrumOpenClopens_eq_bot_of_not_isOpen hU, spectrumOpenClopens_eq_bot_of_not_isOpen hU,
+      rieszIdempotent_bot, rieszIdempotent_bot, map_zero]
+  exact φ.map_rieszIdempotent a fun x ↦ by
     rw [mem_spectrumOpenClopens hU (h.mono_right (AlgHom.spectrum_apply_subset φ a)),
       mem_spectrumOpenClopens hU h]
 
@@ -114,7 +118,7 @@ namespace TauCeti
 /-- Continuity of the Riesz idempotent of the part of the spectrum in `U` in families over a compact
 space, by naturality for the evaluations of the Banach algebra `C(X, A)`. -/
 private theorem continuous_rieszIdempotent_spectrumOpenClopens_of_compactSpace {X : Type*}
-    [TopologicalSpace X] [CompactSpace X] {f : X → A} (hf : Continuous f) (hU : IsOpen U)
+    [TopologicalSpace X] [CompactSpace X] {f : X → A} (hf : Continuous f)
     (h : ∀ x, Disjoint (frontier U) (spectrum ℂ (f x))) :
     Continuous fun x ↦ rieszIdempotent (f x) (spectrumOpenClopens (f x) U) := by
   let F : C(X, A) := ⟨f, hf⟩
@@ -128,14 +132,14 @@ private theorem continuous_rieszIdempotent_spectrumOpenClopens_of_compactSpace {
   have hFx (x : X) : F x = f x := rfl
   have heval (x : X) : rieszIdempotent (f x) (spectrumOpenClopens (f x) U) =
       rieszIdempotent F (spectrumOpenClopens F U) x := by
-    have := (ev x).map_rieszIdempotent_spectrumOpenClopens hU hF
+    have := (ev x).map_rieszIdempotent_spectrumOpenClopens hF
     rwa [hev, hev, hFx, eq_comm] at this
   simpa only [heval] using (rieszIdempotent F (spectrumOpenClopens F U)).continuous
 
-/-- **Continuity of Riesz idempotents**: when `U` is open and its frontier misses the spectrum of
-`a`, the Riesz idempotent of the part of the spectrum in `U` depends continuously on the element,
-at `a`. -/
-theorem continuousAt_rieszIdempotent_spectrumOpenClopens (hU : IsOpen U)
+/-- **Continuity of Riesz idempotents**: when the frontier of `U` misses the spectrum of `a`, the
+Riesz idempotent of the part of the spectrum in `U` depends continuously on the element, at `a`. For
+`U` not open it is `0` for every element. -/
+theorem continuousAt_rieszIdempotent_spectrumOpenClopens
     (h : Disjoint (frontier U) (spectrum ℂ a)) :
     ContinuousAt (fun b ↦ rieszIdempotent b (spectrumOpenClopens b U)) a := by
   -- the frontier of `U` misses the spectra of the elements near `a` too
@@ -160,19 +164,19 @@ theorem continuousAt_rieszIdempotent_spectrumOpenClopens (hU : IsOpen U)
       split_ifs with hn
       exacts [hn, h]
   refine ((OnePoint.continuous_iff_from_nat _).1
-    (continuous_rieszIdempotent_spectrumOpenClopens_of_compactSpace hv hU hvU)).congr' ?_
+    (continuous_rieszIdempotent_spectrumOpenClopens_of_compactSpace hv hvU)).congr' ?_
   filter_upwards [hvu] with n hn
   exact congrArg (fun b ↦ rieszIdempotent b (spectrumOpenClopens b U)) hn
 
 end TauCeti
 
-/-- **Continuity of Riesz idempotents** in families: if `f` is continuous, `U` is open and its
-frontier misses the spectrum of every `f x`, then the Riesz idempotents of the parts of the spectra
-in `U` form a continuous family. -/
+/-- **Continuity of Riesz idempotents** in families: if `f` is continuous and the frontier of
+`U` misses the spectrum of every `f x`, then the Riesz idempotents of the parts of the spectra in
+`U` form a continuous family. -/
 theorem Continuous.rieszIdempotent_spectrumOpenClopens {X : Type*} [TopologicalSpace X] {f : X → A}
-    (hf : Continuous f) (hU : IsOpen U) (h : ∀ x, Disjoint (frontier U) (spectrum ℂ (f x))) :
+    (hf : Continuous f) (h : ∀ x, Disjoint (frontier U) (spectrum ℂ (f x))) :
     Continuous fun x ↦ rieszIdempotent (f x) (spectrumOpenClopens (f x) U) :=
   continuous_iff_continuousAt.2 fun x ↦
-    (continuousAt_rieszIdempotent_spectrumOpenClopens hU (h x)).comp hf.continuousAt
+    (continuousAt_rieszIdempotent_spectrumOpenClopens (h x)).comp hf.continuousAt
 
 end BanachAlgebra

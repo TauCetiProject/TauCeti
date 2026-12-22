@@ -285,7 +285,7 @@ theorem continuousAt_rieszIdempotent_spectrumBallClopens {a : A} {μ : ℂ} {r :
     (h : Disjoint (sphere μ r) (spectrum ℂ a)) :
     ContinuousAt (fun b ↦ rieszIdempotent b (spectrumBallClopens b μ r)) a := by
   simpa only [spectrumBallClopens_def] using continuousAt_rieszIdempotent_spectrumOpenClopens
-    isOpen_ball (h.mono_left frontier_ball_subset_sphere)
+    (h.mono_left frontier_ball_subset_sphere)
 
 end Algebra
 

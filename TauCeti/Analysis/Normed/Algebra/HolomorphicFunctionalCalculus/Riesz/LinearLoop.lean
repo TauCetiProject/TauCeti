@@ -235,15 +235,14 @@ theorem _root_.ContinuousAlgHom.map_linearLoopIdempotent {B : Type*} [NormedRing
     (h : ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2) :
     φ (linearLoopIdempotent a) = linearLoopIdempotent (φ a) := by
   simpa only [linearLoopIdempotent_def, spectrumHalfPlaneClopens_def] using
-    φ.map_rieszIdempotent_spectrumOpenClopens (isOpen_lt continuous_const continuous_re)
-      (disjoint_frontier_halfPlane_spectrum_iff.2 h)
+    φ.map_rieszIdempotent_spectrumOpenClopens (disjoint_frontier_halfPlane_spectrum_iff.2 h)
 
 /-- **Continuity of the idempotent of a linear loop**: where the linear loop `1 + (z - 1) a` is
 invertible, its idempotent depends continuously on `a`. -/
 theorem continuousAt_linearLoopIdempotent {a : A} (h : ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2) :
     ContinuousAt linearLoopIdempotent a := by
   simpa only [← linearLoopIdempotent_def, ← spectrumHalfPlaneClopens_def] using
-    continuousAt_rieszIdempotent_spectrumOpenClopens (isOpen_lt continuous_const continuous_re)
+    continuousAt_rieszIdempotent_spectrumOpenClopens
       (disjoint_frontier_halfPlane_spectrum_iff.2 h)
 
 /-- **Continuity of the idempotent of a linear loop** in families: if `f` is continuous and all
