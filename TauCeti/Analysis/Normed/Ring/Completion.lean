@@ -34,6 +34,8 @@ of norm at most one (`TauCeti.Huber.IsPseudoUniformizer.isPowerBounded_iff_norm_
   ring is a nonunital normed ring.
 * `UniformSpace.Completion.isBounded_coeRingHom`: the embedding of a seminormed ring into its
   completion is a bounded ring homomorphism.
+* `UniformSpace.Completion.instNormedAlgebraOfSeminormedRing`: the completion of a seminormed
+  algebra, commutative or not, is a normed algebra.
 -/
 
 public section
@@ -83,3 +85,9 @@ preserves norms. -/
 theorem UniformSpace.Completion.isBounded_coeRingHom {R : Type*} [SeminormedRing R] :
     (Completion.coeRingHom : R →+* Completion R).IsBounded :=
   ⟨1, one_pos, fun a => by simp⟩
+
+/-- **The completion of a seminormed algebra is a normed algebra.** Mathlib provides this for
+commutative rings only; the scalar action is the one of the completed normed space. -/
+noncomputable instance UniformSpace.Completion.instNormedAlgebraOfSeminormedRing {𝕜 R : Type*}
+    [NormedField 𝕜] [SeminormedRing R] [NormedAlgebra 𝕜 R] : NormedAlgebra 𝕜 (Completion R) where
+  norm_smul_le := norm_smul_le
