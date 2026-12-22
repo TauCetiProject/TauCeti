@@ -20,7 +20,8 @@ for instance `g_{a/N}^e` itself (Shin, Remark 2.2). This file computes the right
 `(aᵢ, mᵢ)` to the unit of `(bᵢ, mᵢ)` for any integral vectors `bᵢ ≡ aᵢ γ` modulo `N`, the row
 vectors being multiplied on the right by `γ`
 (`TauCeti.ModularForm.coe_unop_modularFunctionFieldGLAction_siegelMeromorphicFunction`). In
-particular the values of the image at a point `τ` of the upper half-plane are
+particular, when the family satisfies the Kubert–Lang conditions (equivalently, no `aᵢ` lies in
+`N ℤ²`), the values of the image at the orbit of a point `τ` of the upper half-plane are
 `∏ g_{bᵢ/N}(τ)^{mᵢ}`
 (`TauCeti.ModularForm.unop_modularFunctionFieldGLAction_siegelMeromorphicFunction_apply_ofQuotient`).
 For example `GL(2, ℤ/2ℤ)` permutes the twelfth powers `g_{(0, 1/2)}¹²`, `g_{(1/2, 0)}¹²` and
@@ -84,9 +85,6 @@ theorem coe_unop_modularFunctionFieldGLAction_siegelMeromorphicFunction
   obtain ⟨e, hcop, heo, hed⟩ := ZMod.exists_odd_unitOfCoprime_eq (det γ)
   have he : ((e : ℤ) : ZMod N) = det γ := by
     rw [← hed, ZMod.coe_unitOfCoprime, Int.cast_natCast]
-  have h12 : (12 : ℤ) ∣ ∑ i ∈ s, m i := Finset.dvd_sum fun i hi ↦
-    (Int.natCast_dvd_natCast.mpr (Nat.mul_div_assoc 12 (Nat.gcd_dvd_right 6 N) ▸
-      dvd_mul_right 12 (N / Nat.gcd 6 N))).trans (hm i hi)
   set c : ι → Fin 2 → ℤ := fun i ↦ a i ᵥ* (γ₀ : Matrix (Fin 2) (Fin 2) ℤ)
   -- The fractional linear part sends the unit of `(aᵢ, mᵢ)` to that of `(aᵢ γ₀, mᵢ)`.
   have hSL : unop (modularFunctionFieldActionZMod N γ.slFactor)
@@ -94,7 +92,8 @@ theorem coe_unop_modularFunctionFieldGLAction_siegelMeromorphicFunction
       ⟨siegelMeromorphicFunction N s c m, siegelMeromorphicFunction_mem_modularFunctionField hm⟩ :=
     Subtype.ext <| by
       rw [coe_unop_modularFunctionFieldActionZMod_apply, ← hγ₀, modularFunctionActionZMod_map,
-        unop_modularFunctionAction_siegelMeromorphicFunction_of_twelve_dvd h12]
+        unop_modularFunctionAction_siegelMeromorphicFunction_of_twelve_dvd
+          (twelve_dvd_sum_of_forall_dvd hm)]
   conv_lhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
   rw [map_mul, unop_mul, RingAut.mul_apply, modularFunctionFieldGLAction_toGL, hSL,
     unop_modularFunctionFieldGLAction_diagGL,
@@ -104,12 +103,8 @@ theorem coe_unop_modularFunctionFieldGLAction_siegelMeromorphicFunction
   have hγ : (γ : Matrix (Fin 2) (Fin 2) (ZMod N)) =
       (γ₀ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom (ZMod N)) *
         Matrix.diagonal ![1, (det γ : ZMod N)] := by
-    conv_lhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
-    rw [Units.val_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply,
-      Matrix.SpecialLinearGroup.coe_GL_coe_matrix, ← hγ₀, Matrix.SpecialLinearGroup.map_apply_coe]
-    congr 2
-    funext k
-    fin_cases k <;> rfl
+    rw [Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal γ, ← hγ₀,
+      Matrix.SpecialLinearGroup.map_apply_coe]
   have hc : (fun k ↦ (a i k : ZMod N)) ᵥ*
       (γ₀ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom (ZMod N)) =
       fun k ↦ (c i k : ZMod N) :=

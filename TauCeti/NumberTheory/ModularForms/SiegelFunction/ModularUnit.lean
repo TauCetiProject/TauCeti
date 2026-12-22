@@ -58,7 +58,7 @@ level `M k` are weaker than those of level `M`.
 * `TauCeti.ModularForm.siegelMeromorphicFunction_ne_zero_iff`: it is not the zero function
   exactly when the conditions hold.
 * `TauCeti.ModularForm.exists_unop_modularFunctionAction_siegelMeromorphicFunction`: `γ` sends the
-  unit of `(aᵢ, mᵢ)` to a twelfth root of unity times the unit of `(aᵢ γ, mᵢ)`;
+  unit of `(aᵢ, mᵢ)` to `ε ^ ∑ mᵢ` times the unit of `(aᵢ γ, mᵢ)`, for a twelfth root of unity `ε`;
   `TauCeti.ModularForm.unop_modularFunctionAction_siegelMeromorphicFunction_of_twelve_dvd`: when
   `12` divides `∑ mᵢ`, exactly to the unit of `(aᵢ γ, mᵢ)`.
 * `TauCeti.ModularForm.isSiegelUnitData_iff_of_forall_dvd`,
@@ -362,6 +362,25 @@ theorem IsSiegelUnitData.natCast_smul {M k : ℕ} (hk : k ≠ 0) (h : IsSiegelUn
     rw [hc, mul_comm _ c, mul_assoc]
     exact dvd_mul_of_dvd_right h.twelve_dvd _
 
+/-- If every exponent `mᵢ` is a multiple of `12 N / gcd(6, N) = 2 N (6 / gcd(6, N))`, then `2 N`
+divides `∑ mᵢ fᵢ` for every family of integers `fᵢ`. -/
+theorem two_mul_dvd_sum_mul_of_forall_dvd
+    (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i) (f : ι → ℤ) :
+    (2 * N : ℤ) ∣ ∑ i ∈ s, m i * f i := by
+  have h2N : (2 * N : ℤ) ∣ ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) := by
+    rw [show 12 * N = 2 * N * 6 by ring, Nat.mul_div_assoc _ (Nat.gcd_dvd_left 6 N)]
+    exact_mod_cast Nat.dvd_mul_right _ _
+  exact Finset.dvd_sum fun i hi ↦ (h2N.trans (hm i hi)).mul_right _
+
+/-- If every exponent `mᵢ` is a multiple of `12 N / gcd(6, N) = 12 (N / gcd(6, N))`, then `12`
+divides `∑ mᵢ`. -/
+theorem twelve_dvd_sum_of_forall_dvd (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i) :
+    (12 : ℤ) ∣ ∑ i ∈ s, m i := by
+  have h12 : (12 : ℤ) ∣ ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) := by
+    rw [Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N)]
+    exact_mod_cast Nat.dvd_mul_right _ _
+  exact Finset.dvd_sum fun i hi ↦ h12.trans (hm i hi)
+
 /-- **The Kubert–Lang conditions for exponents divisible by `12 N / gcd(6, N)`.** When every
 exponent `mᵢ` is a multiple of `12 N / gcd(6, N) = 2 N (6 / gcd(6, N))`, which `gcd(2, N) N`, `N`
 and `12` all divide, the quadratic and degree conditions hold automatically, and the family
@@ -370,18 +389,12 @@ theorem isSiegelUnitData_iff_of_forall_dvd
     (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i) :
     IsSiegelUnitData N s a m ↔ ∀ i ∈ s, ¬ ∀ j, (N : ℤ) ∣ a i j := by
   refine ⟨IsSiegelUnitData.not_dvd, fun ha ↦ ?_⟩
-  have h2N : 12 * N / Nat.gcd 6 N = 2 * N * (6 / Nat.gcd 6 N) := by
-    rw [show 12 * N = 2 * N * 6 by ring, Nat.mul_div_assoc _ (Nat.gcd_dvd_left 6 N)]
-  have hdvd {c : ℕ} (hc : c ∣ 12 * N / Nat.gcd 6 N) (f : ι → ℤ) :
-      (c : ℤ) ∣ ∑ i ∈ s, m i * f i :=
-    Finset.dvd_sum fun i hi ↦ ((Int.natCast_dvd_natCast.mpr hc).trans (hm i hi)).mul_right _
-  have hsq : Nat.gcd 2 N * N ∣ 12 * N / Nat.gcd 6 N :=
-    h2N ▸ (Nat.mul_dvd_mul_right (Nat.gcd_dvd_left 2 N) N).trans (dvd_mul_right _ _)
-  refine ⟨ha, hdvd hsq _, hdvd hsq _, hdvd (h2N ▸ (dvd_mul_left N 2).mul_right _) _,
-    dvd_mul_of_dvd_right ?_ _⟩
-  have h12 := hdvd (Nat.mul_div_assoc 12 (Nat.gcd_dvd_right 6 N) ▸ dvd_mul_right 12 _) fun _ ↦ 1
-  simp only [mul_one] at h12
-  exact_mod_cast h12
+  have hsq : ((Nat.gcd 2 N * N : ℕ) : ℤ) ∣ 2 * N := by
+    exact_mod_cast Nat.mul_dvd_mul_right (Nat.gcd_dvd_left 2 N) N
+  exact ⟨ha, hsq.trans (two_mul_dvd_sum_mul_of_forall_dvd hm _),
+    hsq.trans (two_mul_dvd_sum_mul_of_forall_dvd hm _),
+    (dvd_mul_left _ 2).trans (two_mul_dvd_sum_mul_of_forall_dvd hm _),
+    dvd_mul_of_dvd_right (twelve_dvd_sum_of_forall_dvd hm) _⟩
 
 /-! ### The exponent group of level `N` -/
 
@@ -522,10 +535,13 @@ theorem siegelMeromorphicFunction_ne_zero_iff :
   ⟨fun h0 ↦ of_not_not fun h ↦ h0 (siegelMeromorphicFunction_of_not h),
     siegelMeromorphicFunction_ne_zero⟩
 
-/-- The action of `γ ∈ SL(2, ℤ)` sends the unit of `(aᵢ, mᵢ)` to `ε ^ ∑ mᵢ` times the unit of
-`(aᵢ γ, mᵢ)`, where `ε` is the twelfth root of unity with `g_r(γ τ) = ε g_{r γ}(τ)`. -/
-private theorem exists_unop_modularFunctionAction_siegelMeromorphicFunction_eq_zpow_mul
-    (γ : SL(2, ℤ)) :
+/-- **`SL(2, ℤ)` permutes the Siegel modular units up to roots of unity.** The action of
+`γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends the unit of `(aᵢ, mᵢ)` to `ε ^ ∑ mᵢ` times
+the unit of `(aᵢ γ, mᵢ)`, where `ε` is the twelfth root of unity with `g_r(γ τ) = ε g_{r γ}(τ)`.
+The family `(aᵢ γ, mᵢ)` satisfies the Kubert–Lang conditions exactly when `(aᵢ, mᵢ)` does
+(`TauCeti.ModularForm.isSiegelUnitData_vecMul_iff`), so no hypothesis is needed: otherwise both
+sides are `0`. -/
+theorem exists_unop_modularFunctionAction_siegelMeromorphicFunction (γ : SL(2, ℤ)) :
     ∃ ε : ℂ, ε ^ 12 = 1 ∧ unop (modularFunctionAction N γ) (siegelMeromorphicFunction N s a m) =
       algebraMap ℂ _ (ε ^ ∑ i ∈ s, m i) *
         siegelMeromorphicFunction N s (fun i ↦ a i ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) m := by
@@ -541,20 +557,6 @@ private theorem exists_unop_modularFunctionAction_siegelMeromorphicFunction_eq_z
       siegelMeromorphicFunction_of_not (mt (isSiegelUnitData_vecMul_iff γ).mp h), map_zero,
       mul_zero]
 
-/-- **`SL(2, ℤ)` permutes the Siegel modular units up to roots of unity.** The action of
-`γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends the unit of `(aᵢ, mᵢ)` to a twelfth root of
-unity times the unit of `(aᵢ γ, mᵢ)`. The family `(aᵢ γ, mᵢ)` satisfies the Kubert–Lang
-conditions exactly when `(aᵢ, mᵢ)` does (`TauCeti.ModularForm.isSiegelUnitData_vecMul_iff`), so
-no hypothesis is needed: otherwise both sides are `0`. -/
-theorem exists_unop_modularFunctionAction_siegelMeromorphicFunction (γ : SL(2, ℤ)) :
-    ∃ ζ : ℂ, ζ ^ 12 = 1 ∧ unop (modularFunctionAction N γ) (siegelMeromorphicFunction N s a m) =
-      algebraMap ℂ _ ζ *
-        siegelMeromorphicFunction N s (fun i ↦ a i ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) m := by
-  obtain ⟨ε, hε12, hε⟩ := exists_unop_modularFunctionAction_siegelMeromorphicFunction_eq_zpow_mul
-    (N := N) (s := s) (a := a) (m := m) γ
-  exact ⟨ε ^ ∑ i ∈ s, m i, by rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul,
-    zpow_natCast, hε12, _root_.one_zpow], hε⟩
-
 /-- **`SL(2, ℤ)` permutes the Siegel modular units with exponent sum divisible by `12`.** When
 `12` divides `∑ mᵢ`, the action of `γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends the unit
 of `(aᵢ, mᵢ)` exactly to the unit of `(aᵢ γ, mᵢ)`, with no root of unity. This applies for instance
@@ -563,7 +565,7 @@ theorem unop_modularFunctionAction_siegelMeromorphicFunction_of_twelve_dvd
     (hm : (12 : ℤ) ∣ ∑ i ∈ s, m i) (γ : SL(2, ℤ)) :
     unop (modularFunctionAction N γ) (siegelMeromorphicFunction N s a m) =
       siegelMeromorphicFunction N s (fun i ↦ a i ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) m := by
-  obtain ⟨ε, hε12, hε⟩ := exists_unop_modularFunctionAction_siegelMeromorphicFunction_eq_zpow_mul
+  obtain ⟨ε, hε12, hε⟩ := exists_unop_modularFunctionAction_siegelMeromorphicFunction
     (N := N) (s := s) (a := a) (m := m) γ
   obtain ⟨k, hk⟩ := hm
   rw [hε, hk, _root_.zpow_mul, zpow_ofNat, hε12, _root_.one_zpow, map_one, one_mul]
