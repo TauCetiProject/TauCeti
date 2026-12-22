@@ -219,14 +219,18 @@ theorem gerstenhaberComp_two_two_apply (f : (Fin 2 → M) →ₘₗ[R] N) (g : (
     rw [compAt_apply]
     refine congrArg f (funext fun j ↦ ?_)
     fin_cases j
-    · exact congrArg g (funext fun l ↦ by fin_cases l <;> rfl)
-    · rfl
+    · simp only [Fin.zero_eta, Fin.val_zero, lt_self_iff_false, ↓reduceDIte,
+        Matrix.cons_val_zero]
+      exact congrArg g (funext fun l ↦ by fin_cases l <;> simp)
+    · simp
   have h₁ : f.compAt 1 g rfl a = f ![a 0, g ![a 1, a 2]] := by
     rw [compAt_apply]
     refine congrArg f (funext fun j ↦ ?_)
     fin_cases j
-    · rfl
-    · exact congrArg g (funext fun l ↦ by fin_cases l <;> rfl)
+    · simp
+    · simp only [Fin.mk_one, Fin.val_one, lt_self_iff_false, ↓reduceDIte, Matrix.cons_val_one,
+        Matrix.cons_val_fin_one]
+      exact congrArg g (funext fun l ↦ by fin_cases l <;> simp)
   rw [gerstenhaberComp_apply, Fin.sum_univ_two, h₀, h₁]
   simp [sub_eq_add_neg, pow_succ]
 

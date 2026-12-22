@@ -59,12 +59,12 @@ example : hochschildCupProduct R _ 1 1 2 rfl (partialCochain R 0) (partialCochai
 /-- `∂₀ ∪ ∂₁` is `1` at `(x₀, x₁)`. -/
 example : hochschildCupProduct R _ 1 1 2 rfl (partialCochain R 0) (partialCochain R 1)
     ![MvPolynomial.X 0, MvPolynomial.X 1] = 1 := by
-  simp [hochschildCupProduct_apply, Fin.natAdd, Fin.castAdd, Fin.castLE]
+  simp [hochschildCupProduct_apply]
 
 /-- `∂₁ ∪ ∂₀` is `0` at `(x₀, x₁)`. -/
 example : hochschildCupProduct R _ 1 1 2 rfl (partialCochain R 1) (partialCochain R 0)
     ![MvPolynomial.X 0, MvPolynomial.X 1] = 0 := by
-  simp [hochschildCupProduct_apply, Fin.natAdd, Fin.castAdd, Fin.castLE]
+  simp [hochschildCupProduct_apply]
 
 end PartialDerivative
 
