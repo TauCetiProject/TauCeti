@@ -62,18 +62,18 @@ theorem eventually_trivializationAt_tangentSpace_opens_eq {U : Opens M} (x : U) 
     ∀ᶠ y in 𝓝 x, ∀ v : E,
       (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2 =
         (trivializationAt E (TangentSpace I : M → Type _) (x : M) ⟨(y : M), v⟩).2 := by
-  filter_upwards [eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x,
-    (trivializationAt E (TangentSpace I : U → Type _) x).open_baseSet.mem_nhds
+  filter_upwards [(trivializationAt E (TangentSpace I : U → Type _) x).open_baseSet.mem_nhds
       (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) x),
     continuousAt_subtypeVal.eventually
       ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M)))]
-    with y hs hyU hyM v
+    with y hyU hyM v
   -- The ambient inverse trivialization sends the coordinates of `v` in `U` back to `v`, so the
   -- ambient trivialization sends `v` to them.
   have h₁ := Trivialization.symm_apply_apply_mk
     (trivializationAt E (TangentSpace I : U → Type _) x) hyU (v : TangentSpace I y)
-  have h := hs (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2
+  have h := tangentSpaceOpenEquiv_symmL_trivializationAt (I := I) x y
+    (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2
   rw [Trivialization.symmL_apply _ hyU, Trivialization.symmL_apply _ hyM, h₁] at h
   -- `tangentSpaceOpenEquiv y` is the identity of the model space `E`.
   have h' : v = (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symm (y : M)
@@ -257,18 +257,16 @@ theorem eventually_inCoordinates_openTangentSpaceHom_eq {U : Opens M} {V : Opens
           (A.comp (tangentSpaceOpenEquiv (I := I) q.1).toContinuousLinearMap)) =
       ContinuousLinearMap.inCoordinates E (TangentSpace I : M → Type _) F
         (TangentSpace I' : N → Type _) (x : M) (q.1 : M) (x' : N) (q.2 : N) A := by
-  filter_upwards [continuousAt_fst.eventually
-    (eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x),
-    continuousAt_snd.eventually
-      (eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I') x'),
-    continuousAt_snd.eventually
+  filter_upwards [continuousAt_snd.eventually
       ((trivializationAt F (TangentSpace I' : V → Type _) x').open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt F (TangentSpace I' : V → Type _) x')),
     (continuousAt_subtypeVal.comp continuousAt_snd).eventually
       ((trivializationAt F (TangentSpace I' : N → Type _) (x' : N)).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt F (TangentSpace I' : N → Type _) (x' : N)))]
-      with q hs ht hqV hqN
-  exact fun A ↦ inCoordinates_openTangentSpaceHom_eq A hqV hqN hs ht
+      with q hqV hqN
+  exact fun A ↦ inCoordinates_openTangentSpaceHom_eq A hqV hqN
+    (tangentSpaceOpenEquiv_symmL_trivializationAt x q.1)
+    (tangentSpaceOpenEquiv_symmL_trivializationAt x' q.2)
 
 /-- Restrict a tangent Hom field on a product to open submanifolds in both factors. -/
 def restrictOpenTangentSpaceHom
@@ -375,15 +373,15 @@ theorem contMDiff_restrictOpenTangentSpaceEnd {n : ℕ∞ω}
   rw [contMDiffAt_hom_bundle]
   refine ⟨contMDiffAt_snd, ha.2.congr_of_eventuallyEq ?_⟩
   filter_upwards [continuousAt_snd.eventually
-    (eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) q.2),
-    continuousAt_snd.eventually
       ((trivializationAt E (TangentSpace I : U → Type _) q.2).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) q.2)),
     (continuousAt_subtypeVal.comp continuousAt_snd).eventually
       ((trivializationAt E (TangentSpace I : M → Type _) (q.2 : M)).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (q.2 : M)))]
-      with y hs hyU hyM
-  exact inCoordinates_openTangentSpaceHom_eq (A (y.1, y.2)) hyU hyM hs hs
+      with y hyU hyM
+  exact inCoordinates_openTangentSpaceHom_eq (A (y.1, y.2)) hyU hyM
+    (tangentSpaceOpenEquiv_symmL_trivializationAt q.2 y.2)
+    (tangentSpaceOpenEquiv_symmL_trivializationAt q.2 y.2)
 
 end Endomorphism
 
@@ -403,15 +401,15 @@ theorem contMDiffAt_restrictOpen_vectorField {n : ℕ∞ω} {X : Π x : M, Tange
       (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) x),
     continuousAt_subtypeVal.eventually
       ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M))),
-    eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x] with y hyU hyM hsymm
+        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M)))] with y hyU hyM
   -- Both sides read the same vector in trivializations which agree under the identification.
   have hw : (tangentSpaceOpenEquiv (I := I) y).symm (X y) =
       (trivializationAt E (TangentSpace I : U → Type _) x).symmL 𝕜 y
         ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).continuousLinearMapAt 𝕜
           (y : M) (X y)) := by
     apply (tangentSpaceOpenEquiv (I := I) y).injective
-    rw [ContinuousLinearEquiv.apply_symm_apply, hsymm,
+    rw [ContinuousLinearEquiv.apply_symm_apply,
+      tangentSpaceOpenEquiv_symmL_trivializationAt,
       Trivialization.symmL_continuousLinearMapAt _ hyM]
   rw [hw, ← congrFun (Trivialization.coe_linearMapAt_of_mem (R := 𝕜) _ hyU),
     ← congrFun (Trivialization.coe_linearMapAt_of_mem (R := 𝕜) _ hyM)]

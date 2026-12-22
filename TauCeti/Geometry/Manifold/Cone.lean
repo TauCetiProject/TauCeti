@@ -136,11 +136,11 @@ theorem contMDiff_radialVector {k : ℕ∞ω} :
   rw [contMDiffAt_section_iff]
   apply (contMDiffAt_const (c := (1 : ℝ))).congr_of_eventuallyEq
   let t := trivializationAt ℝ (TangentSpace 𝓘(ℝ) : radiusDomain → Type) r
-  filter_upwards [eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := 𝓘(ℝ)) r,
-    t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt ℝ _ r)] with s hs hst
+  filter_upwards [t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt ℝ _ r)] with s hst
   have hr : radialVector s = t.symmL ℝ s 1 := by
     apply (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) s).injective
-    rw [radialVector, ContinuousLinearEquiv.apply_symm_apply, hs]
+    rw [radialVector, ContinuousLinearEquiv.apply_symm_apply,
+      tangentSpaceOpenEquiv_symmL_trivializationAt]
     simp only [TangentBundle.symmL_model_space]
     -- The model-space tangent equivalence and the identity linear map both act as identity.
     rfl

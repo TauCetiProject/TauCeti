@@ -130,8 +130,9 @@ changes and trivializations. For disjoint unions see
   bundle. It is an instance in the `TauCeti` scope, for model spaces `H` whose Hausdorffness is
   not already an instance; over a Hausdorff manifold the tangent bundle is Hausdorff by the general
   instance `TauCeti.FiberBundle.t2Space_totalSpace`.
-* `TauCeti.Manifold.eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq`: near a point, the
-  inverse tangent-bundle trivializations agree through this equivalence.
+* `TauCeti.Manifold.tangentSpaceOpenEquiv_symmL_trivializationAt`: the inverse tangent-bundle
+  trivializations of the open submanifold and of the ambient manifold agree through this
+  equivalence.
 * `TauCeti.Manifold.restrictOpenTangentSpaceBilinear`: restriction of a field of bilinear maps on
   the tangent spaces to an open submanifold, and
   `TauCeti.Manifold.contMDiffAt_restrictOpenTangentSpaceBilinear`: restriction preserves `C^n`
@@ -902,41 +903,30 @@ theorem comp_tangentSpaceOpenEquiv_symm_comp {U : Opens M} (x : U) {G : Type*} [
     ContinuousLinearMap.comp_id]
 
 /-- In inherited charts, the tangent-bundle coordinate changes of an open submanifold and its
-ambient manifold agree locally. -/
-private theorem eventually_tangentBundleCore_coordChange_open_eq
-    [IsManifold I 1 M] {U : Opens M} (x : U) :
-    ∀ᶠ y in nhds x,
-      (tangentBundleCore I U).coordChange (achart H x) (achart H y) y =
-        (tangentBundleCore I M).coordChange
-          (achart H (x : M)) (achart H (y : M)) (y : M) := by
-  rcases mem_nhds_iff.mp
-      (Opens.chartAt_subtypeVal_symm_eventuallyEq (H := H) U (x := x)) with
-    ⟨V, hV, hVopen, hxV⟩
-  have hxV' : chartAt H x x ∈ V := by
-    simpa [Opens.chartAt_eq] using hxV
-  have hVevent : ∀ᶠ y in nhds x, chartAt H x y ∈ V :=
-    ((chartAt H x).continuousAt (by simp)).eventually (hVopen.mem_nhds hxV')
-  filter_upwards [hVevent] with y hyV
-  have hinv : (chartAt H (x : M)).symm =ᶠ[nhds (chartAt H (x : M) (y : M))]
+ambient manifold agree at every point of the chart source. -/
+private theorem tangentBundleCore_coordChange_open_eq
+    [IsManifold I 1 M] {U : Opens M} {x y : U} (hy : (y : M) ∈ (chartAt H (x : M)).source) :
+    (tangentBundleCore I U).coordChange (achart H x) (achart H y) y =
+      (tangentBundleCore I M).coordChange
+        (achart H (x : M)) (achart H (y : M)) (y : M) := by
+  -- The restricted chart has open target, on which its inverse is the ambient inverse chart.
+  have hinv : (chartAt H (x : M)).symm =ᶠ[𝓝 (chartAt H (x : M) (y : M))]
       Subtype.val ∘ (chartAt H x).symm :=
-    Filter.eventuallyEq_of_mem (hVopen.mem_nhds hyV) hV
-  have hIsymm : Tendsto I.symm
-      (nhds (I (chartAt H (x : M) (y : M))))
-      (nhds (chartAt H (x : M) (y : M))) := by
-    have hc : Tendsto I.symm
-        (nhds (I (chartAt H (x : M) (y : M))))
-        (nhds (I.symm (I (chartAt H (x : M) (y : M))))) :=
-      I.continuous_symm.continuousAt
-    simpa only [I.left_inv] using hc
-  have htrans := Filter.EventuallyEq.comp_tendsto
-    (hinv.fun_comp (↑I ∘ chartAt H (y : M))) hIsymm
+    Filter.eventuallyEq_of_mem
+      (((chartAt H (x : M)).subtypeRestr ⟨x⟩).open_target.mem_nhds
+        ((chartAt H (x : M)).map_subtype_source ⟨x⟩ hy))
+      ((chartAt H (x : M)).subtypeRestr_symm_eqOn ⟨x⟩)
+  have hIsymm : Tendsto I.symm (𝓝 (I (chartAt H (x : M) (y : M))))
+      (𝓝 (chartAt H (x : M) (y : M))) := by
+    simpa only [I.left_inv] using
+      (I.continuous_symm.continuousAt (x := I (chartAt H (x : M) (y : M)))).tendsto
   have hd : fderivWithin 𝕜
       (((↑I ∘ chartAt H (y : M)) ∘ (chartAt H (x : M)).symm) ∘ I.symm)
         (Set.range I) (I (chartAt H (x : M) (y : M))) =
       fderivWithin 𝕜
         (((↑I ∘ chartAt H (y : M)) ∘ Subtype.val ∘ (chartAt H x).symm) ∘ I.symm)
           (Set.range I) (I (chartAt H (x : M) (y : M))) :=
-    htrans.fderivWithin_eq_of_nhds
+    ((hinv.fun_comp (↑I ∘ chartAt H (y : M))).comp_tendsto hIsymm).fderivWithin_eq_of_nhds
   ext z
   simpa [tangentBundleCore_coordChange_achart, Function.comp_def, Opens.chartAt_eq,
     tangentSpaceOpenEquiv_apply] using DFunLike.congr_fun hd.symm z
@@ -1116,35 +1106,25 @@ theorem instT2SpaceTangentBundleModelSpace :
 
 scoped[TauCeti] attribute [instance] Manifold.instT2SpaceTangentBundleModelSpace
 
-/-- Near a point of an open submanifold, its inverse tangent-bundle trivialization agrees with the
-ambient inverse trivialization under the canonical tangent-space identification. -/
-theorem eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq
-    [IsManifold I 1 M] {U : Opens M} (x : U) :
-    ∀ᶠ y in nhds x, ∀ z : E,
-      tangentSpaceOpenEquiv (I := I) y
-          ((trivializationAt E (TangentSpace I : U → Type _) x).symmL 𝕜 y z) =
-        (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symmL 𝕜 (y : M) z := by
-  filter_upwards [
-    (trivializationAt E (TangentSpace I : U → Type _) x).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) x),
-    continuousAt_subtypeVal.eventually
-      ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M))),
-    eventually_tangentBundleCore_coordChange_open_eq (I := I) x] with y hyU hyM hcoord
-  intro z
-  have hyU' : y ∈ (chartAt H x).source := by
-    simpa using hyU
-  have hyM' : (y : M) ∈ (chartAt H (x : M)).source := by
-    exact hyM
-  rw [TangentBundle.symmL_trivializationAt_eq_core hyU',
-    TangentBundle.symmL_trivializationAt_eq_core hyM']
-  -- The preceding rewrites identify the two `symmL` maps with core coordinate changes, but their
-  -- applications still use the definitional identification `TangentSpace I b = E`. The following
-  -- `change` intentionally unfolds those map coercions and the local `tangentSpaceOpenEquiv`; no
-  -- application-level rewrite lemma exposes this conversion.
-  change (tangentBundleCore I U).coordChange (achart H x) (achart H y) y z =
-    (tangentBundleCore I M).coordChange (achart H (x : M)) (achart H (y : M)) (y : M) z
-  exact DFunLike.congr_fun hcoord z
+/-- The inverse tangent-bundle trivialization of an open submanifold at `x` agrees, at every point,
+with the ambient inverse trivialization under the canonical tangent-space identification. Off the
+base set both are `0`. -/
+theorem tangentSpaceOpenEquiv_symmL_trivializationAt
+    [IsManifold I 1 M] {U : Opens M} (x y : U) (z : E) :
+    tangentSpaceOpenEquiv (I := I) y
+        ((trivializationAt E (TangentSpace I : U → Type _) x).symmL 𝕜 y z) =
+      (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symmL 𝕜 (y : M) z := by
+  by_cases hyM : (y : M) ∈ (chartAt H (x : M)).source
+  · have hyU : y ∈ (chartAt H x).source := by simpa [Opens.chartAt_eq] using hyM
+    rw [TangentBundle.symmL_trivializationAt_eq_core hyU,
+      TangentBundle.symmL_trivializationAt_eq_core hyM, tangentSpaceOpenEquiv_apply]
+    exact DFunLike.congr_fun (tangentBundleCore_coordChange_open_eq hyM) z
+  · have hyM' : (y : M) ∉ (trivializationAt E (TangentSpace I : M → Type _) (x : M)).baseSet := by
+      simpa using hyM
+    have hyU' : y ∉ (trivializationAt E (TangentSpace I : U → Type _) x).baseSet := by
+      simpa [Opens.chartAt_eq] using hyM
+    rw [Trivialization.symmL_apply_of_notMem _ hyU', Trivialization.symmL_apply_of_notMem _ hyM',
+      map_zero]
 
 section RestrictOpenBilin
 
@@ -1188,8 +1168,7 @@ theorem contMDiffAt_restrictOpenTangentSpaceBilinear [IsManifold I 1 M] {n : ℕ
       (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) x),
     continuousAt_subtypeVal.eventually
       ((trivializationAt E (TangentSpace I : M → Type _) x.val).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) x.val)),
-    eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x] with y hyU hyM hsymm
+        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) x.val))] with y hyU hyM
   have hyU' : y ∈ (chartAt H x).source := by simpa using hyU
   have hyM' : (y : M) ∈ (chartAt H (x : M)).source := hyM
   have hyUhom : y ∈ (trivializationAt (E →L[𝕜] F)
@@ -1211,7 +1190,8 @@ theorem contMDiffAt_restrictOpenTangentSpaceBilinear [IsManifold I 1 M] {n : ℕ
       tangentSpaceOpenEquiv (I := I) y
           ((trivializationAt E (TangentSpace I : U → Type _) x).symm y z) =
         (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symmL 𝕜 (y : M) z := by
-    simpa only [Trivialization.symmL_apply _ hyU] using hsymm z
+    simpa only [Trivialization.symmL_apply _ hyU] using
+      tangentSpaceOpenEquiv_symmL_trivializationAt (I := I) x y z
   rw [hsymm' v, hsymm' w, Trivialization.symmL_apply _ hyM, Trivialization.symmL_apply _ hyM]
 
 end RestrictOpenBilin

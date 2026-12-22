@@ -140,16 +140,12 @@ The tangent-space identifications read the result in the Euclidean model. -/
   field_simp [(height_pos x).ne'] at h ⊢
   linarith
 
-private theorem eventually_symmL_eq_constantField (x : UpperHalfSpace E) :
-    ∀ᶠ y in 𝓝 x, ∀ v : P,
-      (trivializationAt P (TangentSpace J) x).symmL ℝ y v = constantField v y := by
-  have h := TauCeti.Manifold.eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq
-    (I := J) (show upperHalfSpaceOpens E from x)
-  filter_upwards [h] with y hy
-  intro v
-  have h' := hy v
-  rw [TangentBundle.symmL_model_space] at h'
-  exact h'
+private theorem symmL_eq_constantField (x y : UpperHalfSpace E) (v : P) :
+    (trivializationAt P (TangentSpace J) x).symmL ℝ y v = constantField v y := by
+  have h := TauCeti.Manifold.tangentSpaceOpenEquiv_symmL_trivializationAt
+    (I := J) (show upperHalfSpaceOpens E from x) (show upperHalfSpaceOpens E from y) v
+  rw [TangentBundle.symmL_model_space] at h
+  exact h
 
 private theorem frameCovariantDerivative_constantField {ι : Type*} [Fintype ι]
     (b : Module.Basis ι ℝ P)
@@ -161,10 +157,9 @@ private theorem frameCovariantDerivative_constantField {ι : Type*} [Fintype ι]
   have hcoeff (i : ι) :
       (fun y => e.localFrameCoeff J b i y (constantField v y)) =ᶠ[𝓝 x]
         fun _ => b.repr v i := by
-    filter_upwards [eventually_symmL_eq_constantField x, e.open_baseSet.mem_nhds hx]
-      with y hy hybase
+    filter_upwards [e.open_baseSet.mem_nhds hx] with y hybase
     have hread : e.continuousLinearMapAt ℝ y (constantField v y) = v := by
-      rw [← hy v]
+      rw [← symmL_eq_constantField x y v]
       exact e.continuousLinearMapAt_symmL hybase v
     rw [Bundle.Trivialization.localFrameCoeff_eq_coeff e hybase]
     rw [Bundle.Trivialization.continuousLinearMapAt_apply_of_mem ℝ e hybase] at hread
@@ -206,7 +201,7 @@ value and the second input `u` is the direction of differentiation. -/
   have hmap := TauCeti.Manifold.christoffelMap_apply (x := x) b
     (cov.isCovariantDerivativeOn (s := e.baseSet)) v u
   have he (a : P) : e.symmL ℝ x a = constantField a x := by
-    exact (eventually_symmL_eq_constantField x).self_of_nhds a
+    exact symmL_eq_constantField x x a
   rw [he v, he u, ← hc] at hmap
   have hread (a : TangentSpace J x) : e.continuousLinearMapAt ℝ x a = tangentSpaceCastModel J x a :=
     TauCeti.Manifold.continuousLinearMapAt_trivializationAt_self x a

@@ -389,8 +389,9 @@ theorem tangentSpaceCastModel_symm_trivializationAt (α x : UpperHalfSpace E)
   rw [trivializationAt_eq α x]
   -- `h` is stated for the open subset `upperHalfSpaceOpens E`, of which `UpperHalfSpace E` is a
   -- type synonym.
-  have h := (TauCeti.Manifold.eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq
-    (I := 𝓘(ℝ, WithLp 2 (E × ℝ))) (𝕜 := ℝ) (show upperHalfSpaceOpens E from x)).self_of_nhds v
+  have h := TauCeti.Manifold.tangentSpaceOpenEquiv_symmL_trivializationAt
+    (I := 𝓘(ℝ, WithLp 2 (E × ℝ))) (𝕜 := ℝ) (show upperHalfSpaceOpens E from x)
+    (show upperHalfSpaceOpens E from x) v
   rw [TauCeti.Manifold.tangentSpaceOpenEquiv_apply, TangentBundle.symmL_model_space,
     Bundle.Trivialization.symmL_apply _ (FiberBundle.mem_baseSet_trivializationAt' _)] at h
   exact h

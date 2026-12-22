@@ -63,10 +63,10 @@ theorem fderiv_metric_opens_apply {ι : Type*} [Fintype ι]
       |>.mdifferentiableAt (e.open_baseSet.mem_nhds hb)
   have hloc (a c : E) : (fun y ↦ inner ℝ (e.symm y a) (e.symm y c)) =ᶠ[𝓝 p]
       (fun y : U ↦ G y.val a c) := by
-    filter_upwards [eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := IP) p,
-      e.open_baseSet.mem_nhds hb] with y hy hyb
+    filter_upwards [e.open_baseSet.mem_nhds hb] with y hyb
     rw [hmetric, ← e.symmL_apply (R := ℝ) hyb, ← e.symmL_apply (R := ℝ) hyb,
-      hy a, hy c]
+      tangentSpaceOpenEquiv_symmL_trivializationAt p y a,
+      tangentSpaceOpenEquiv_symmL_trivializationAt p y c]
     simp only [TangentBundle.symmL_model_space]
     -- The model-space tangent identification and identity linear map both reduce to identity.
     rfl
