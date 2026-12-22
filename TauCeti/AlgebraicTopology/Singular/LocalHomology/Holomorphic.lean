@@ -363,7 +363,10 @@ end HomologicalOrientation
 
 end TauCeti
 
-/-! ## Complex normal coordinate changes -/
+/-! ## Complex normal coordinate changes
+
+Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean).
+-/
 
 universe w v u
 
