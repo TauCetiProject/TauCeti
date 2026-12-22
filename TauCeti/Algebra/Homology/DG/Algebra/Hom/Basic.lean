@@ -14,8 +14,8 @@ public import TauCeti.RingTheory.GradedAlgebra.AlgHom
 
 A morphism of differential graded algebras is a graded algebra homomorphism that commutes with the
 differentials.  This file bundles those maps as `TauCeti.DGAlgHom` and supplies their
-extensionality, identity, and composition API; the induced maps on cycles and cohomology are built
-on top of it in `TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology`.
+extensionality, identity, composition, and inverse API; the induced maps on cycles and cohomology
+are built on top of it in `TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology`.
 
 For unital DG algebras, forgetting preservation of the unit gives a nonunital DG algebra morphism.
 This forgetful operation preserves identities and composition.
@@ -28,6 +28,8 @@ differentials, since each homogeneous target element has a homogeneous preimage.
 * `TauCeti.DGAlgHom`: a graded algebra homomorphism commuting with the differentials.
 * `TauCeti.DGAlgHom.id` and `TauCeti.DGAlgHom.comp`: the identity morphism and the composition of
   two morphisms of differential graded algebras.
+* `TauCeti.DGAlgHom.inverse`: the inverse of a bijective DG algebra morphism, as a DG algebra
+  morphism.
 * `TauCeti.DGAlgHom.toNonUnitalDGAlgHom`: forget that a DG algebra morphism preserves units.
 * `TauCeti.IsDGAlgebra.of_surjective`: descent of the DG laws along a surjective graded map.
 
@@ -192,6 +194,55 @@ theorem comp_assoc {D : Type*} [Ring D] [Algebra R D]
     (f : DGAlgHom hA hB) : (k.comp g).comp f = k.comp (g.comp f) := by
   ext a
   simp only [comp_apply]
+
+/-- A bijective morphism undoes the inverse of its underlying algebra equivalence: the
+statement of `AlgEquiv.ofBijective_apply_symm_apply` with the coercion of the DG morphism. -/
+private theorem apply_ofBijective_symm_apply (f : DGAlgHom hA hB) (hf : Function.Bijective f)
+    (b : B) : f ((AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm b) = b :=
+  AlgEquiv.ofBijective_apply_symm_apply (f.toGradedAlgHom : A →ₐ[R] B) hf b
+
+/-- The inverse of a bijective morphism of differential graded algebras, as a morphism of
+differential graded algebras. -/
+noncomputable def inverse (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
+    DGAlgHom hB hA where
+  toAlgHom := (AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm
+  map_mem {_ b} hb := (Graded.map_mem_iff_of_injective f hf.1).1 <| by
+    rwa [AlgHom.toRingHom_eq_coe, AlgEquiv.toAlgHom_toRingHom, RingHom.coe_coe,
+      apply_ofBijective_symm_apply]
+  map_d' b := hf.1 <| by
+    rw [GradedAlgHom.coe_mk, AlgEquiv.coe_toAlgHom, ← f.map_d, apply_ofBijective_symm_apply,
+      apply_ofBijective_symm_apply]
+
+/-- A bijective morphism undoes its inverse. -/
+@[simp]
+theorem apply_inverse_apply (f : DGAlgHom hA hB) (hf : Function.Bijective f) (b : B) :
+    f (f.inverse hf b) = b :=
+  f.apply_ofBijective_symm_apply hf b
+
+/-- The inverse of a bijective morphism undoes it. -/
+@[simp]
+theorem inverse_apply_apply (f : DGAlgHom hA hB) (hf : Function.Bijective f) (a : A) :
+    f.inverse hf (f a) = a :=
+  (AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm_apply_apply a
+
+/-- A bijective morphism composed with its inverse is the identity of the target. -/
+@[simp]
+theorem comp_inverse_cancel (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
+    f.comp (f.inverse hf) = DGAlgHom.id hB := by
+  ext b
+  rw [comp_apply, apply_inverse_apply, id_apply]
+
+/-- The inverse of a bijective morphism composed with it is the identity of the source. -/
+@[simp]
+theorem inverse_comp_cancel (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
+    (f.inverse hf).comp f = DGAlgHom.id hA := by
+  ext a
+  rw [comp_apply, inverse_apply_apply, id_apply]
+
+/-- The inverse of a bijective morphism is bijective. -/
+theorem inverse_bijective (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
+    Function.Bijective (f.inverse hf) :=
+  (AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm.bijective
 
 end DGAlgHom
 

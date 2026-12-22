@@ -33,6 +33,10 @@ is bijective (`TauCeti.HopfIdeal.canonicalMap_bijective_of_isLinearlyReductive`)
 identification of the homogeneous space `G / N` with the affine scheme `Spec B` when `N` is
 linearly reductive; faithful flatness of `H` over `B` is a separate statement.
 
+In particular a linearly reductive `N` is the whole group `G` exactly when the constants are the
+only functions on `G` invariant under right translation by `N`
+(`TauCeti.HopfIdeal.coinvariants_eq_bot_iff_of_isLinearlyReductive`).
+
 No normality, smoothness, connectedness or finite-type assumption is made: linear reductivity
 enters only through exactness of invariants.
 
@@ -243,6 +247,29 @@ theorem canonicalMap_bijective_of_isLinearlyReductive
   ⟨(canonicalMap_injective_iff_toIdeal_eq_span_coinvariants_counit_eq_zero I).mpr
       (toIdeal_eq_span_coinvariants_counit_eq_zero_of_isLinearlyReductive I hlr),
     canonicalMap_surjective I⟩
+
+variable {I} in
+/-- **A linearly reductive closed subgroup with only constant invariant functions is the whole
+group.** If the closed subgroup `N` of `G = Spec H` cut out by the Hopf ideal `I` is linearly
+reductive and every function on `G` invariant under right translation by `N` is constant, then
+`I = ⊥`, that is `N = G`. The subgroup need not be normal. -/
+theorem eq_bot_of_coinvariants_eq_bot_of_isLinearlyReductive
+    (hlr : Coalgebra.IsLinearlyReductive.{u, v, u} k (H ⧸ I.toIdeal))
+    (h : I.coinvariants = ⊥) : I = ⊥ := by
+  rw [← toIdeal_eq_bot_iff,
+    toIdeal_eq_span_coinvariants_counit_eq_zero_of_isLinearlyReductive I hlr, Ideal.span_eq_bot]
+  rintro x ⟨hx, hε⟩
+  obtain ⟨c, rfl⟩ := Algebra.mem_bot.mp (h ▸ hx)
+  rw [Bialgebra.counit_algebraMap] at hε
+  rw [hε, map_zero]
+
+variable {I} in
+/-- A linearly reductive closed subgroup is the whole group exactly when its only invariant
+functions are the constants. -/
+theorem coinvariants_eq_bot_iff_of_isLinearlyReductive
+    (hlr : Coalgebra.IsLinearlyReductive.{u, v, u} k (H ⧸ I.toIdeal)) :
+    I.coinvariants = ⊥ ↔ I = ⊥ :=
+  ⟨eq_bot_of_coinvariants_eq_bot_of_isLinearlyReductive hlr, fun h ↦ h ▸ coinvariants_bot⟩
 
 end Field
 

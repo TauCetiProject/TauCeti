@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # The standardization of a word
@@ -27,6 +28,8 @@ are ranked from left to right. It is the inverse of Mathlib's stable sort `Tuple
   `w x < w y` implies `(i x, x) < (i y, y)`.
 * `Tuple.standardize_eq_one_iff`: the standardization of `i` is the identity exactly when `i` is
   monotone.
+* `Tuple.standardize_comp_eq_self_iff`: for a monotone `g`, the standardization of `g ∘ w` is the
+  permutation `w` exactly when `w⁻¹` is increasing on the level sets of `g`.
 * `Tuple.monotone_comp_standardize_inv`: the word `i ∘ (standardize i)⁻¹` is monotone.
 * `Tuple.standardize_comp_of_strictMono`: the standardization depends only on the order of the
   letters.
@@ -78,6 +81,15 @@ theorem standardize_eq_iff {i : Fin n → α} {w : Equiv.Perm (Fin n)} :
 theorem standardize_eq_one_iff {i : Fin n → α} : standardize i = 1 ↔ Monotone i := by
   rw [standardize_def, inv_eq_one]
   exact sort_eq_refl_iff_monotone
+
+/-- For a monotone `g`, a permutation `w` is recovered as the standardization of the word `g ∘ w`
+exactly when its inverse is increasing on every level set of `g`. -/
+theorem standardize_comp_eq_self_iff {g : Fin n → α} (hg : Monotone g) {w : Equiv.Perm (Fin n)} :
+    standardize (g ∘ w) = w ↔ ∀ ⦃a b : Fin n⦄, a < b → g a = g b → w⁻¹ a < w⁻¹ b := by
+  have hcomp : (g ∘ w) ∘ ⇑w⁻¹ = g := by rw [Equiv.Perm.inv_def, Equiv.comp_symm_eq]
+  rw [standardize_def, inv_eq_iff_eq_inv, eq_comm, eq_sort_iff, hcomp, and_iff_right hg]
+  -- What remains is stability, with weak inequalities.
+  simpa [IsStable] using w⁻¹.injective.forall_le_imp_le_iff_forall_lt_imp_lt (f := g)
 
 /-- The word `i` read in the order of the inverse of its standardization is monotone. -/
 theorem monotone_comp_standardize_inv (i : Fin n → α) : Monotone (i ∘ ⇑(standardize i)⁻¹) := by

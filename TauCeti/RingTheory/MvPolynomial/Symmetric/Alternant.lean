@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
@@ -69,6 +70,8 @@ sign appears: that is the dual Pieri rule.
   `(∏ i, X i) ^ c`.
 * `TauCeti.alternant_fin_val_eq_vandermonde`: for the exponents `0, 1, …, n - 1` the alternant
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
+* `TauCeti.aeval_snoc_zero_alternant_fin_val`: setting the last of `n + 1` variables to `0` turns
+  the alternant of `0, 1, …, n` into `(-1) ^ n ∏ i, X i` times the alternant of `0, 1, …, n - 1`.
 * `TauCeti.rename_equiv_alternant` and `TauCeti.alternant_card_lt_eq_prod`: renaming along a
   bijection of alphabets, and the Vandermonde product for an arbitrary injective order `l`: the
   alternant of the exponents `#{b | l b < l a}` is `∏ (X a - X b)` over the pairs `l b < l a`.
@@ -82,6 +85,10 @@ sign appears: that is the dual Pieri rule.
   the same identities evaluated at a point `x : σ → R`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
+* `MvPolynomial.isHomogeneous_vandermonde`: the Vandermonde product is homogeneous of degree
+  `n (n - 1) / 2`.
+* `MvPolynomial.X_sub_X_dvd_vandermonde`: the difference of two distinct variables divides the
+  Vandermonde product.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
 * `TauCeti.psum_mul_alternant`: the power-sum multiplication rule `p_r · a_α = ∑_j a_{α + r e_j}`.
 * `TauCeti.psum_mul_alternant_eq_sum_filter`: for `r > 0`, only the exponent moves onto a free
@@ -260,6 +267,18 @@ Vandermonde product `∏_{i < j} (X_j - X_i)`. -/
 theorem alternant_fin_val_eq_vandermonde (n : ℕ) :
     alternant (Fin n) R (fun j => (j : ℕ)) = ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i) :=
   Matrix.det_vandermonde (X : Fin n → MvPolynomial (Fin n) R)
+
+/-- **Restriction of the Vandermonde alternant**: setting the last of `n + 1` variables to `0`
+turns the alternant of the exponents `0, 1, …, n` into `(-1) ^ n ∏ i, X i` times the alternant of
+the exponents `0, 1, …, n - 1`. -/
+@[simp]
+theorem aeval_snoc_zero_alternant_fin_val (n : ℕ) :
+    aeval (Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0)
+        (alternant (Fin (n + 1)) R fun j => (j : ℕ)) =
+      (-1) ^ n * (∏ i, X i) * alternant (Fin n) R fun j => (j : ℕ) := by
+  simp only [alternant_fin_val_eq_vandermonde, map_prod, map_sub, aeval_X]
+  rw [prod_prod_Ioi_snoc fun a b => b - a]
+  simp [prod_neg, mul_comm]
 
 /-- Renaming the variables along a bijection `e` of alphabets turns the alternant of `α` into
 the alternant of `α ∘ e.symm`. -/
@@ -592,6 +611,27 @@ theorem vandermonde_ne_zero [Nontrivial R] :
   rw [← TauCeti.alternant_fin_val_eq_vandermonde]
   exact TauCeti.alternant_ne_zero_of_injective Fin.val_injective
 
+/-- The Vandermonde product is homogeneous of degree `n (n - 1) / 2`. -/
+theorem isHomogeneous_vandermonde :
+    (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R)).IsHomogeneous
+      (n * (n - 1) / 2) := by
+  have h := TauCeti.isHomogeneous_alternant (σ := Fin n) (R := R) (fun i : Fin n => (i : ℕ))
+  rw [TauCeti.alternant_fin_val_eq_vandermonde] at h
+  convert h using 1
+  rw [Fin.sum_univ_eq_sum_range (fun i => i) n, Finset.sum_range_id]
+
+/-- The difference of any two distinct variables divides the Vandermonde product. -/
+theorem X_sub_X_dvd_vandermonde {i j : Fin n} (h : i ≠ j) :
+    X i - X j ∣ ∏ a : Fin n, ∏ b ∈ Ioi a, (X b - X a : MvPolynomial (Fin n) R) := by
+  have ordered (a b : Fin n) (hab : a < b) :
+      X b - X a ∣ ∏ u : Fin n, ∏ v ∈ Ioi u, (X v - X u : MvPolynomial (Fin n) R) :=
+    (dvd_prod_of_mem (fun v ↦ X v - X a) (mem_Ioi.2 hab)).trans
+      (dvd_prod_of_mem (fun u ↦ ∏ v ∈ Ioi u, (X v - X u)) (mem_univ a))
+  rcases h.lt_or_gt with h | h
+  · rw [← neg_sub, neg_dvd]
+    exact ordered i j h
+  · exact ordered j i h
+
 end MvPolynomial
 
 namespace TauCeti
@@ -614,15 +654,10 @@ theorem prodVandermonde_eq_prod :
 Vandermonde product. -/
 theorem X_sub_X_dvd_prodVandermonde (τ : Φ) {i j : Fin N} (hij : i ≠ j) :
     X (τ, j) - X (τ, i) ∣ prodVandermonde Φ N R := by
-  have ordered (a b : Fin N) (hab : a < b) :
-      X (τ, b) - X (τ, a) ∣ prodVandermonde Φ N R := by
-    rw [prodVandermonde_eq_prod]
-    exact (dvd_prod_of_mem (fun v ↦ X (τ, v) - X (τ, a)) (mem_Ioi.2 hab)).trans <|
-      (dvd_prod_of_mem (fun u ↦ ∏ v ∈ Ioi u, (X (τ, v) - X (τ, u))) (mem_univ a)).trans <|
-        dvd_prod_of_mem _ (mem_univ τ)
-  rcases hij.lt_or_gt with h | h
-  · exact ordered i j h
-  · simpa only [← neg_sub (X (τ, i)) (X (τ, j)), neg_dvd] using ordered j i h
+  have h := map_dvd (rename (Prod.mk τ)) (X_sub_X_dvd_vandermonde (R := R) hij.symm)
+  simp only [map_sub, rename_X, map_prod] at h
+  rw [prodVandermonde_eq_prod]
+  exact h.trans (dvd_prod_of_mem _ (mem_univ τ))
 
 open scoped Classical in
 /-- Renaming the variables along a label-preserving permutation multiplies the labelwise
@@ -646,8 +681,8 @@ theorem rename_prodVandermonde {w : Perm (Φ × Fin N)} (hw : ∀ v, (w v).1 = v
 theorem isHomogeneous_prodVandermonde :
     (prodVandermonde Φ N R).IsHomogeneous (Fintype.card Φ * (N * (N - 1) / 2)) := by
   have hδ : (alternant (Fin N) R Fin.val).IsHomogeneous (N * (N - 1) / 2) := by
-    rw [← sum_range_id, ← Fin.sum_univ_eq_sum_range]
-    exact isHomogeneous_alternant _
+    rw [alternant_fin_val_eq_vandermonde]
+    exact MvPolynomial.isHomogeneous_vandermonde
   simpa [prodVandermonde] using IsHomogeneous.prod (univ : Finset Φ)
     (fun τ ↦ rename (Prod.mk τ) (alternant (Fin N) R Fin.val))
     (fun _ ↦ N * (N - 1) / 2) fun _ _ ↦ hδ.rename_isHomogeneous

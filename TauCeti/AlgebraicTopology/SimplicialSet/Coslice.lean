@@ -40,7 +40,8 @@ simplicial set on these edges.
 * `SSet.coslice.map i g h`: the map of coslices `C_{p/} ⟶ D_{q/}` induced by `i : L ⟶ K` and
   `g : C ⟶ D` with `i ≫ p ≫ g = q`, restricting along `i` and composing with `g`; it is functorial
   (`SSet.coslice.map_id`, `SSet.coslice.map_comp`), and depends only on the underlying maps
-  (`SSet.coslice.map_eq_map`, `SSet.coslice.map_comp_map_eq`).
+  (`SSet.coslice.map_eq_map`, `SSet.coslice.map_comp_map_eq`). The restriction to a diagram equal
+  to `i ≫ p` has the properties of the restriction to `i ≫ p` (`SSet.coslice.map_mem_iff`).
 * `SSet.coslice.restrictionMap i p σ`: for `p : X ⟶ S` and `σ : K ⟶ X`, the map
   `X_{σ/} ⟶ X_{i ≫ σ/} ×_{S_{i ≫ σ ≫ p/}} S_{σ ≫ p/}`, dual to `SSet.slice.restrictionMap`.
 * `SSet.coslice.pullbackConstHomEquiv x y`: maps to the fibre `{x} ×_C C_{y/}` are the maps
@@ -88,6 +89,8 @@ simplicial set on these edges.
   relative coslice map for `j` (`SSet.slice.forall_hasLiftingProperty_restrictionMap_iff`).
 * `SSet.coslice.forall_hasLiftingProperty_map_id_iff`: the map `i` lifts against
   `X_{τ/} ⟶ S_{τ ≫ p/}` for every `τ : K ⟶ X` exactly when `K ⋆ i` lifts against `p`.
+* `SSet.coslice.rlp_map_of_rlp_monomorphisms`: postcomposition with a trivial fibration
+  induces a trivial fibration of coslices.
 
 ## References
 
@@ -335,6 +338,15 @@ lemma objEquiv_map_app_coe {n : SimplexCategory} (i : L ⟶ K) (g : C ⟶ D) (h 
 @[simp]
 lemma map_id (h : 𝟙 K ≫ p ≫ 𝟙 C = p) : map (𝟙 K) (𝟙 C) h = 𝟙 (coslice p) :=
   hom_ext (by rw [← Category.id_comp (map _ _ h), homEquiv_comp_map_coe]; simp)
+
+/-- The restriction of cocones along `i` to a diagram `r` equal to `i ≫ p` is a copy of the
+restriction to `i ≫ p`, so the two have the same properties. -/
+lemma map_mem_iff (W : MorphismProperty SSet.{u}) (i : L ⟶ K) {r : L ⟶ C}
+    (h : i ≫ p ≫ 𝟙 C = r) :
+    W (map i (𝟙 C) h) ↔
+      W (map i (𝟙 C) (by rw [Category.comp_id]) : coslice p ⟶ coslice (i ≫ p)) := by
+  obtain rfl : i ≫ p = r := by simpa using h
+  rfl
 
 /-- Maps of coslices compose by composing the restrictions and the postcompositions. -/
 @[reassoc]
@@ -654,6 +666,20 @@ theorem forall_hasLiftingProperty_map_id_iff (i : A ⟶ B) (p : X ⟶ S) :
     calc join.inl K B ≫ sq'.lift = join.inl K A ≫ join.map (𝟙 K) i ≫ sq'.lift := by
           rw [join.inl_map_assoc, Category.id_comp]
       _ = τ := by rw [sq'.fac_left, (homEquiv a).property]
+
+open MorphismProperty in
+/-- Postcomposition with a trivial fibration induces a trivial fibration of coslices,
+for arbitrary simplicial sets and any fixed diagram shape. -/
+lemma rlp_map_of_rlp_monomorphisms {X Y : SSet.{u}} (p : K ⟶ X) (f : X ⟶ Y)
+    (hf : (monomorphisms SSet.{u}).rlp f) {q : K ⟶ Y} (h : 𝟙 K ≫ p ≫ f = q) :
+    (monomorphisms SSet.{u}).rlp
+      (map (𝟙 K) f h : coslice p ⟶ coslice q) := by
+  rw [Category.id_comp] at h
+  subst q
+  intro A B i hi
+  have : Mono i := hi
+  exact (forall_hasLiftingProperty_map_id_iff i f).mpr
+    (hf _ (monomorphisms.infer_property _)) p
 
 end coslice
 

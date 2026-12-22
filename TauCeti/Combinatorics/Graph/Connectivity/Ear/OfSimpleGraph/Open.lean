@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Ear.OfSimpleGraph
-public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Vertex.Connectivity
 
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Ear.Open
 

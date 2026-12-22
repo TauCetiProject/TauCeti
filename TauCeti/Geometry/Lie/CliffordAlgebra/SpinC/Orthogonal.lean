@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.Orthogonal
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Projection
+import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 
 /-!
@@ -58,10 +59,21 @@ circle bundle with a unitary connection, lifts to a connection form on a princip
 * `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp`:
   the differential of the rotation part `Spinᶜ(n) → O(n)` is the first component of the
   isomorphism of tangent Lie algebras.
+* `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det`: the differential of the
+  determinant `Spinᶜ(n) → U(1)` is its second component.
 * `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv_def`: the isomorphism of
   tangent Lie algebras is the one induced by the local diffeomorphism
   (`MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt`), on which the generic `Spinᶜ`
   connection form is built.
+* `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_chargeConj_comp_self`,
+  `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj`,
+  `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det_comp_chargeConj`: the differential `dχ` of
+  charge conjugation `χ : [s, z] ↦ [s, z⁻¹]` is an involution of `spinᶜ(n)` that preserves the
+  rotation part and negates the determinant part, `dπ ∘ dχ = dπ` and `d det ∘ dχ = -d det`. These
+  are the identities that relate the `Spinᶜ` connection of a `Spinᶜ` structure to that of its
+  charge conjugate.
+  Their pointwise forms are the `_apply` lemmas, `dχ (dχ ξ) = ξ`, `dπ (dχ ξ) = dπ ξ` and
+  `d det (dχ ξ) = -d det ξ`.
 
 ## References
 
@@ -242,5 +254,126 @@ theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp :
   -- The two sides differ only in how the factors of the Lie algebra of `O(n) × U(1)` are written:
   -- as Lie algebras of the factors, or as their model spaces, which they are by definition.
   rfl
+
+/-- **The determinant is the second component.** The determinant character `[s, z] ↦ z²` of
+`Spinᶜ(n)` is the second component of `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/
+theorem snd_comp_realToOrthogonalProdDetSmooth :
+    (MonoidHom.snd EuclideanOrthogonal(n) Circle).comp
+        (realToOrthogonalProdDetSmooth n hQ : G →* EuclideanOrthogonal(n) × Circle) =
+      det (realCliffordForm n 0) hQ :=
+  MonoidHom.ext fun g ↦ congrArg Prod.snd (realToOrthogonalProdDetSmooth_apply n hQ g)
+
+/-- **The differential of the determinant.** The differential at the identity of the
+determinant character `Spinᶜ(n) → U(1)` is the second component of the isomorphism
+`spinᶜ(n) ≃ o(n) × u(1)`. -/
+theorem groupLieAlgebraMap_det :
+    (det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1) =
+      (ContinuousLinearMap.snd ℝ _ _).comp
+        (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ :
+          GroupLieAlgebra IC G →L[ℝ] GroupLieAlgebra IO (EuclideanOrthogonal(n) × Circle)) := by
+  have hsnd : MDifferentiableAt IO (𝓡 1) (MonoidHom.snd EuclideanOrthogonal(n) Circle) 1 := by
+    rw [MonoidHom.coe_snd]
+    exact mdifferentiableAt_snd
+  have hφ : MDifferentiableAt IC IO
+      (realToOrthogonalProdDetSmooth n hQ : G →* EuclideanOrthogonal(n) × Circle) 1 :=
+    (realToOrthogonalProdDetSmooth n hQ).contMDiff_toFun.mdifferentiableAt (by simp)
+  rw [← snd_comp_realToOrthogonalProdDetSmooth, MonoidHom.groupLieAlgebraMap_comp _ _ hsnd hφ,
+    MonoidHom.groupLieAlgebraMap_snd, coe_realToOrthogonalProdDetGroupLieAlgebraEquiv]
+  -- As for the rotation part, the two sides differ only in how the factors of the Lie algebra of
+  -- `O(n) × U(1)` are written: as Lie algebras of the factors, or as their model spaces.
+  rfl
+
+/-! ### The differential of charge conjugation -/
+
+/-- Charge conjugation `χ : [s, z] ↦ [s, z⁻¹]` of `Spinᶜ(n)` is differentiable at the identity. -/
+private theorem mdifferentiableAt_chargeConj :
+    MDifferentiableAt IC IC (MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)) 1 :=
+  (contMDiff_realChargeConj n hQ).mdifferentiableAt (by simp)
+
+/-- **The differential of charge conjugation is an involution**: `dχ ∘ dχ = id` on `spinᶜ(n)`,
+since `χ ∘ χ = id`. -/
+theorem groupLieAlgebraMap_chargeConj_comp_self :
+    ((MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC).comp
+        ((MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC) =
+      ContinuousLinearMap.id ℝ (GroupLieAlgebra IC G) := by
+  rw [← MonoidHom.groupLieAlgebraMap_comp _ _ (mdifferentiableAt_chargeConj n hQ)
+    (mdifferentiableAt_chargeConj n hQ), ← MonoidHom.groupLieAlgebraMap_id (I := IC)]
+  exact congrArg (MonoidHom.groupLieAlgebraMap · IC IC)
+    (MonoidHom.ext fun g ↦ chargeConj_chargeConj (realCliffordForm n 0) hQ g)
+
+/-- **The differential of charge conjugation is an involution**, pointwise: `dχ (dχ ξ) = ξ`. -/
+@[simp]
+theorem groupLieAlgebraMap_chargeConj_comp_self_apply (ξ : GroupLieAlgebra IC G) :
+    (MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC
+        ((MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC ξ) =
+      ξ :=
+  DFunLike.congr_fun (groupLieAlgebraMap_chargeConj_comp_self n hQ) ξ
+
+/-- **Charge conjugation preserves the differential of the rotation part**: `dπ ∘ dχ = dπ` for the
+rotation part `π : Spinᶜ(n) → O(n)`, since `π ∘ χ = π`. -/
+theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj :
+    (((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))).comp
+        ((MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC) =
+      ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) := by
+  rw [← MonoidHom.groupLieAlgebraMap_comp _ _
+    ((contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange
+      n hQ).mdifferentiableAt (by simp)) (mdifferentiableAt_chargeConj n hQ)]
+  refine congrArg (MonoidHom.groupLieAlgebraMap · IC _) (MonoidHom.ext fun g ↦ ?_)
+  -- The rotation part of `χ g` is that of `g`.
+  have hrange : realToSpecialOrthogonalRange n hQ (chargeConj (realCliffordForm n 0) hQ g) =
+      realToSpecialOrthogonalRange n hQ g :=
+    Subtype.ext (by rw [coe_realToSpecialOrthogonalRange_apply,
+      coe_realToSpecialOrthogonalRange_apply, toSpecialOrthogonal_chargeConj])
+  exact congrArg (realCliffordSpecialOrthogonalToOrthogonal n) hrange
+
+/-- **Charge conjugation preserves the differential of the rotation part**, pointwise:
+`dπ (dχ ξ) = dπ ξ`. -/
+theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj_apply
+    (ξ : GroupLieAlgebra IC G) :
+    ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+        ((MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC ξ) =
+      ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) ξ :=
+  DFunLike.congr_fun
+    (groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj n hQ) ξ
+
+/-- **Charge conjugation negates the differential of the determinant**: `d det ∘ dχ = -d det` for
+the determinant character `det : Spinᶜ(n) → U(1)`, since `det (χ g) = (det g)⁻¹` and inversion
+has differential `-1` at the identity. -/
+theorem groupLieAlgebraMap_det_comp_chargeConj :
+    ((det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1)).comp
+        ((MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC) =
+      -(det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1) := by
+  have hdet : MDifferentiableAt IC (𝓡 1) (det (realCliffordForm n 0) hQ) 1 :=
+    (contMDiff_realDet n hQ).mdifferentiableAt (by simp)
+  have hinv : MDifferentiableAt (𝓡 1) (𝓡 1) (invMonoidHom : Circle →* Circle) 1 :=
+    (contMDiff_inv (𝓡 1) 1).mdifferentiableAt one_ne_zero
+  -- `det ∘ χ = inv ∘ det`.
+  have hcomp : (det (realCliffordForm n 0) hQ).comp
+      (MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)) =
+      invMonoidHom.comp (det (realCliffordForm n 0) hQ) :=
+    MonoidHom.ext fun g ↦ det_chargeConj (realCliffordForm n 0) hQ g
+  rw [← MonoidHom.groupLieAlgebraMap_comp _ _ hdet (mdifferentiableAt_chargeConj n hQ), hcomp,
+    MonoidHom.groupLieAlgebraMap_comp _ _ hinv hdet]
+  ext ξ
+  rw [ContinuousLinearMap.comp_apply, MonoidHom.groupLieAlgebraMap_apply, coe_invMonoidHom,
+    GroupLieAlgebra.mfderiv_inv_one_apply]
+  simp
+
+/-- **Charge conjugation negates the differential of the determinant**, pointwise:
+`d det (dχ ξ) = -d det ξ`. -/
+@[simp]
+theorem groupLieAlgebraMap_det_comp_chargeConj_apply (ξ : GroupLieAlgebra IC G) :
+    (det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1)
+        ((MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC ξ) =
+      -(det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1) ξ :=
+  DFunLike.congr_fun (groupLieAlgebraMap_det_comp_chargeConj n hQ) ξ
 
 end CliffordAlgebra.spinCGroup

@@ -10,10 +10,12 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.TorsionBy
+public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import Mathlib.RepresentationTheory.Rep.Basic
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Quotient
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -59,6 +61,8 @@ case.
   `Representation.biSup_invariants_eq_top_iff_isSmooth`: for any basis of neighbourhoods of `1`
   made of subgroups, `V^∞` is the supremum of their invariants.
 * `Representation.le_smoothVectors_iff`: `V^∞` is the largest smooth subrepresentation.
+* `Representation.mem_smoothVectors_comp_subtype_iff`: for an open subgroup `K`, a vector is smooth
+  for `G` exactly when it is smooth for `K`.
 * `Representation.smoothVectors_eq_top_iff`: `V^∞ = V` exactly when the representation is smooth.
 * `Representation.isSmooth_of_iSup_range_eq_top`: a representation spanned by the images of
   intertwining maps out of smooth representations is smooth.
@@ -66,7 +70,8 @@ case.
   passes to subrepresentations and quotients, and equivalent representations are smooth together
   (`Representation.Equiv.isSmooth_iff`).
 * `Representation.IsSmooth.finiteIndex_stabilizer`: for a smooth representation of a compact group,
-  every stabilizer has finite index.
+  every stabilizer has finite index, and over a commutative ring every vector is fixed by an open
+  normal subgroup (`Representation.exists_openNormalSubgroup_mem_invariants`).
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
   to the restriction along a continuous homomorphism (in particular to subgroups), and descends
   iff it holds on `G ⧸ S` for a trivially acting normal subgroup `S`.
@@ -336,6 +341,20 @@ theorem coe_smoothVectors (ρ : Representation A G V) :
 theorem mem_smoothVectors_iff_exists_openSubgroup {v : V} :
     v ∈ ρ.smoothVectors ↔ ∃ U : OpenSubgroup G, (U : Subgroup G) ≤ ρ.stabilizer v :=
   ⟨fun hv ↦ ⟨⟨ρ.stabilizer v, hv⟩, le_rfl⟩, fun ⟨_, hU⟩ ↦ Subgroup.isOpen_of_openSubgroup _ hU⟩
+
+variable (ρ) in
+/-- **Smooth vectors under restriction to an open subgroup.** For an open subgroup `K` of `G`, a
+vector is smooth for the restriction of `ρ` to `K` exactly when it is smooth for `ρ`: its
+stabilizer in `K` is open in `K` exactly when its stabilizer in `G` is open in `G`. -/
+theorem mem_smoothVectors_comp_subtype_iff {K : Subgroup G} (hK : IsOpen (K : Set G)) {v : V} :
+    v ∈ smoothVectors (ρ.comp K.subtype) ↔ v ∈ ρ.smoothVectors := by
+  rw [mem_smoothVectors_iff, mem_smoothVectors_iff, stabilizer_comp]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.preimage continuous_subtypeVal⟩
+  -- the stabilizer in `G` contains the open subgroup `ρ.stabilizer v ⊓ K`
+  refine Subgroup.isOpen_mono (inf_le_left : ρ.stabilizer v ⊓ K ≤ _) ?_
+  convert hK.isOpenMap_subtypeVal _ h using 1
+  ext g
+  exact ⟨fun hg ↦ ⟨⟨g, hg.2⟩, hg.1, rfl⟩, by rintro ⟨k, hk, rfl⟩; exact ⟨hk, k.property⟩⟩
 
 /-- Translates of smooth vectors are smooth. -/
 theorem apply_mem_smoothVectors {v : V} (hv : v ∈ ρ.smoothVectors) (g : G) :
@@ -652,6 +671,16 @@ theorem coe_coe_invariantsSmoothVectorsEquiv_symm_apply {U : Subgroup G}
     (hU : IsOpen (U : Set G)) (v : invariants (ρ.comp U.subtype)) :
     ((ρ.invariantsSmoothVectorsEquiv hU).symm v : V) = v.val :=
   (rfl)
+
+variable (ρ) in
+/-- Every vector of a smooth representation of a compact group is fixed by an open normal
+subgroup, the normal core of its stabilizer. -/
+theorem exists_openNormalSubgroup_mem_invariants [CompactSpace G] [IsSmooth ρ] (v : V) :
+    ∃ N : OpenNormalSubgroup G, v ∈ invariants (ρ.comp N.toSubgroup.subtype) := by
+  let U : OpenSubgroup G := ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
+  have : U.toSubgroup.FiniteIndex := IsSmooth.finiteIndex_stabilizer v
+  obtain ⟨N, hN, -⟩ := U.exists_openNormalSubgroup_le
+  exact ⟨N, fun g ↦ mem_stabilizer.1 (hN g.property)⟩
 
 end TopologicalGroup
 

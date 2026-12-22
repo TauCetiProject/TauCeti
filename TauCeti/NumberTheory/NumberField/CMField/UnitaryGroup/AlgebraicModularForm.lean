@@ -233,7 +233,7 @@ theorem algebraicModularFormsOfLevel_one_of_isOpen {K : Subgroup (finiteAdelicUn
     V.algebraicModularFormsOfLevel ρ K 1 =
       weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) 1 := by
   refine inf_eq_right.2 fun φ hφ ↦ (V.mem_algebraicModularForms_iff ρ).2 ⟨⟨K, hK⟩, fun u hu g ↦ ?_⟩
-  simpa only [MonoidHom.one_apply, one_smul] using
+  simpa only [one_apply, one_smul] using
     mem_weightSpace_coind_comp_subtype_iff.1 hφ ⟨u, hu⟩ g
 
 /-- Forms of level `(K, χ)` are forms of level `(K', χ|_{K'})` for every `K' ≤ K`. -/
@@ -306,7 +306,7 @@ theorem apply_eq_coefficientRep_classRationalPart
     φ.val g = V.coefficientRep ρ (V.classRationalPart J hc g)
       (φ.val (c (DoubleCoset.mk V.finiteRationalPoints J g))) := by
   conv_lhs => rw [← V.finiteRationalEmbedding_classRationalPart_mul_rep_mul J hc g]
-  rw [((V.mem_algebraicModularFormsOfLevel_iff ρ).mp hφ).2, MonoidHom.one_apply, one_smul]
+  rw [((V.mem_algebraicModularFormsOfLevel_iff ρ).mp hφ).2, one_apply, one_smul]
   exact mem_coindV.mp φ.property _ _
 
 end Class

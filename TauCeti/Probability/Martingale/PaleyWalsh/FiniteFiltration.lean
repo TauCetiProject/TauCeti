@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
+public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Martingale.Transform.Basic
 public import TauCeti.Probability.Martingale.Difference.Finite
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
 import TauCeti.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.HasLaw
@@ -30,7 +33,13 @@ levels agreeing with the bit-prefix sigma-algebras up to null sets. Equivalently
 (`TauCeti.binaryFiltrationThrough_iff`), at most `b.toNat` bits have uniform joint law and,
 up to null sets, generate each level `j` from the bits with index less than `j`. Paley–Walsh
 filtrations and stopped binary filtrations are examples, and the notion passes to earlier
-horizons.
+horizons. Each level through the horizon is a dyadic level
+(`TauCeti.BinaryFiltrationThrough.dyadicLevel`), so adapted processes lie in every `Lᵖ` there.
+The levels up to time zero are trivial up to null sets: conditioning on them is integration
+(`TauCeti.BinaryFiltrationThrough.condExp_ae_eq_integral`), functions measurable for them are
+almost everywhere constant (`TauCeti.BinaryFiltrationThrough.ae_eq_integral_of_stronglyMeasurable`),
+and a martingale on a cover does not move up to time zero
+(`TauCeti.BinaryFiltrationThrough.ae_eq_of_nonpos`).
 
 ## References
 
@@ -70,19 +79,8 @@ theorem uniformOn_finiteWordBits_preimage_singleton {n k : ℕ} (hk : k < n) (b 
 as the equal-mass cells. -/
 theorem dyadicLevel_comap_bitPrefix (j : ℕ)
     (hmass : ∀ e : Fin j → Bool, μ (bitPrefix r j ⁻¹' {e}) = 2⁻¹ ^ j) :
-    DyadicLevel μ (MeasurableSpace.comap (bitPrefix r j) inferInstance) := by
-  classical
-  refine DyadicLevel.of_fintype (ι := Fin j → Bool) (by simp)
-    (D := fun e ↦ bitPrefix r j ⁻¹' {e})
-    (fun e ↦ ⟨(comap_measurable _) (measurableSet_singleton e),
-      hmass e⟩) ?_ ?_ ?_
-  · intro e f hef
-    exact Disjoint.preimage _ (disjoint_singleton.mpr hef)
-  · ext ω
-    simp
-  · intro A hA
-    obtain ⟨I, _, rfl⟩ := hA
-    exact ⟨I, .of_forall fun ω ↦ by simp⟩
+    DyadicLevel μ (MeasurableSpace.comap (bitPrefix r j) inferInstance) :=
+  dyadicLevel_comap (by simp) hmass
 
 /-- Stopping a Paley–Walsh path at the last of finitely many independent fair bits gives
 a martingale for the prefix filtration sampled at natural times. Later bits need only be
@@ -279,6 +277,65 @@ also when there are no splits. -/
 theorem isProbabilityMeasure (hF : BinaryFiltrationThrough μ F b) : IsProbabilityMeasure μ := by
   obtain ⟨_, _, _, _, hind, _, _⟩ := hF
   exact hind.isProbabilityMeasure
+
+/-- Every level of a finite binary filtration through its horizon is a dyadic level, also after
+the last split. -/
+theorem dyadicLevel (hF : BinaryFiltrationThrough μ F b) {j : ℤ} (hj : j ≤ b) :
+    DyadicLevel μ (F j) := by
+  obtain ⟨N, r, -, -, hind, hfair, hlevel⟩ := hF.exists_independent_bits
+  exact dyadicLevel_of_exists_ae_eq_bitPrefix hind hfair (min_le_right _ _) (hlevel j hj).1
+    (hlevel j hj).2
+
+/-- A process adapted to a finite binary filtration lies in every `Lᵖ`, including `L∞`, at every
+time through the horizon, since those levels are dyadic levels. -/
+theorem memLp_of_stronglyAdapted {E : Type*} [NormedAddCommGroup E]
+    (hF : BinaryFiltrationThrough μ F b) {g : ℤ → Ω → E} (hg : StronglyAdapted F g) {j : ℤ}
+    (hj : j ≤ b) (p : ℝ≥0∞) : MemLp (g j) p μ :=
+  (hF.dyadicLevel hj).memLp (F.le j) (hg j).aestronglyMeasurable p
+
+section TrivialLevels
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- Conditioning on a level of a finite binary filtration up to time zero and through the horizon
+is integration, since such a level is trivial up to null sets. -/
+theorem condExp_ae_eq_integral (hF : BinaryFiltrationThrough μ F b) {j : ℤ} (hj : j ≤ 0)
+    (hjb : j ≤ b) (g : Ω → E) : μ[g | F j] =ᵐ[μ] fun _ ↦ ∫ ω, g ω ∂μ := by
+  have := hF.isProbabilityMeasure
+  obtain ⟨N, r, -, hr, -, -, hlevel⟩ := hF.exists_independent_bits
+  have h := MeasureTheory.condExp_ae_eq_condExp_of_forall_exists_ae_eq (F.le j)
+    (measurable_bitPrefix fun i ↦ hr i).comap_le (hlevel j hjb).1 (hlevel j hjb).2 (f := g)
+  rw [show min j.toNat N = 0 by omega] at h
+  -- With no bits, the prefix map has a single possible value.
+  have hbot : MeasurableSpace.comap (bitPrefix r 0) inferInstance = ⊥ := by
+    rw [show bitPrefix r 0 = fun _ ↦ default from funext fun _ ↦ Subsingleton.elim _ _]
+    exact MeasurableSpace.comap_const _
+  rwa [hbot, condExp_bot] at h
+
+/-- A function measurable for a level of a finite binary filtration up to time zero and through
+the horizon is almost everywhere equal to its integral, since such a level is trivial up to null
+sets. -/
+theorem ae_eq_integral_of_stronglyMeasurable (hF : BinaryFiltrationThrough μ F b) {j : ℤ}
+    (hj : j ≤ 0) (hjb : j ≤ b) {g : Ω → E} (hg : StronglyMeasurable[F j] g) :
+    g =ᵐ[μ] fun _ ↦ ∫ ω, g ω ∂μ := by
+  have := hF.isProbabilityMeasure
+  have hint : Integrable g μ :=
+    ((hF.dyadicLevel hjb).memLp (F.le j) hg.aestronglyMeasurable 1).integrable le_rfl
+  calc g = μ[g | F j] := (condExp_of_stronglyMeasurable (F.le j) hg hint).symm
+    _ =ᵐ[μ] _ := hF.condExp_ae_eq_integral hj hjb g
+
+/-- A martingale on a cover for a finite binary filtration through a nonnegative horizon is
+almost everywhere constant up to time zero, since the levels up to time zero are trivial up to
+null sets. -/
+theorem ae_eq_of_nonpos (hF : BinaryFiltrationThrough μ F b) (hb : 0 ≤ b) {f : ℤ → Ω → E}
+    (hf : MartingaleOnCover f F μ) {j : ℤ} (hj : j ≤ 0) : f j =ᵐ[μ] f 0 := by
+  have := hF.isProbabilityMeasure
+  have h0 := (hf.sigmaIntegrable le_rfl).integrable_of_dyadicLevel (hF.dyadicLevel hb)
+  exact ((hf.isRelativeCondExp hj).ae_eq_condExp h0).trans <|
+    (hF.condExp_ae_eq_integral hj (hj.trans hb) (f 0)).trans
+      (hF.ae_eq_integral_of_stronglyMeasurable le_rfl hb (hf.stronglyAdapted 0)).symm
+
+end TrivialLevels
 
 end BinaryFiltrationThrough
 

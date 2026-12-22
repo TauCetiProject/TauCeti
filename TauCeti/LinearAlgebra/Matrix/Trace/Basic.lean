@@ -34,6 +34,8 @@ the sum of the entries `N a (t a)`.
 
 ## Main results
 
+* `Matrix.trace_mul_mul_of_mul_eq_one`: if `A * B = 1`, then `B * X * A` has the same trace as `X`.
+* `Matrix.trace_mul_diagonal`: right multiplication by a diagonal matrix weights the trace.
 * `Matrix.trace_add_mul_add_mul`: the expansion of `trace ((M + N) * S * (M + N) * S)` into the
   two pure terms and twice the mixed term.
 * `Matrix.trace_two_mul_sub_one`: `trace (2 P - 1) = 2 trace P - n` for an `n × n` matrix `P`.
@@ -52,6 +54,8 @@ the sum of the entries `N a (t a)`.
   the traces of its powers.
 * `Matrix.trace_smul_map_algebraMap_pow`: the traces of the powers of `a • B` for a matrix `B` over
   `R` mapped into an `R`-algebra are `tr (Bᵏ) • aᵏ`.
+* `Matrix.trace_map_mul_scalar`: `trace (M.map f * scalar n e) = f (trace M) * e` for a ring
+  homomorphism `f`.
 * `Matrix.sum_trace_prod_update_lie`: the trace of an ordered product is invariant under
   simultaneous infinitesimal conjugation.
 * `Matrix.trace_mul_mul_one_sub_mul_eq_zero`: if `P` is idempotent and commutes with `D`, then
@@ -60,6 +64,7 @@ the sum of the entries `N a (t a)`.
   matrices is fixed by `star`.
 * `Matrix.sum_map_mul_comm`: the trace property for rectangular matrices over a possibly
   noncommutative ring, through an additive map `f` with `f (a * b) = f (b * a)`.
+* `Matrix.map_trace_mul_comm`: `f (trace (u * v)) = f (trace (v * u))` for such an `f`.
 * `Matrix.trace_submatrix_mul_mul_eq_sum`: if `Z * w = 1` and `Y * v = w * N`, then
   `trace (v.submatrix id t * Z * Y) = ∑ a, N a (t a)`.
 -/
@@ -67,6 +72,19 @@ the sum of the entries `N a (t a)`.
 public section
 
 namespace Matrix
+
+/-- If `A` is a left inverse of `B`, then `X ↦ B * X * A` preserves the trace. -/
+theorem trace_mul_mul_of_mul_eq_one {R m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
+    [DecidableEq n] {A : Matrix n m R} {B : Matrix m n R} (h : A * B = 1) (X : Matrix n n R) :
+    (B * X * A).trace = X.trace := by
+  rw [trace_mul_cycle, h, Matrix.one_mul]
+
+/-- The trace of a matrix weighted by a diagonal matrix on the right:
+`tr (A * diagonal d) = ∑ i, A i i * d i`. -/
+theorem trace_mul_diagonal {R n : Type*} [NonUnitalNonAssocSemiring R] [Fintype n]
+    [DecidableEq n] (A : Matrix n n R) (d : n → R) :
+    (A * diagonal d).trace = ∑ i, A i i * d i := by
+  simp only [trace, diag, mul_diagonal]
 
 variable {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R]
 
@@ -153,6 +171,19 @@ theorem trace_smul_map_algebraMap_pow {R S : Type*} [DecidableEq n] [CommSemirin
   rw [_root_.smul_pow, trace_smul, ← RingHom.map_trace_pow, smul_eq_mul, Algebra.smul_def,
     mul_comm]
 
+/-- Mapping a square matrix along a ring homomorphism `f` and multiplying on the right by the
+scalar matrix of `e` multiplies the mapped trace by `e`: `trace (M.map f * scalar n e) =
+f (trace M) * e`. -/
+theorem trace_map_mul_scalar {R E : Type*} [DecidableEq n] [Semiring R] [Semiring E]
+    (f : R →+* E) (M : Matrix n n R) (e : E) :
+    trace (M.map f * scalar n e) = f (trace M) * e := by
+  -- Multiplying on the right by a scalar matrix multiplies every entry by `e`.
+  have h : M.map f * scalar n e = M.map ((AddMonoidHom.mulRight e).comp f.toAddMonoidHom) := by
+    ext
+    simp [scalar_apply, mul_diagonal]
+  rw [h]
+  exact (AddMonoidHom.map_trace ((AddMonoidHom.mulRight e).comp f.toAddMonoidHom) M).symm
+
 /-- The trace of an ordered product is invariant under the simultaneous infinitesimal
 conjugation action on all its arguments. -/
 theorem sum_trace_prod_update_lie {A : Type*} [CommRing A] [DecidableEq n] {k : ℕ}
@@ -184,6 +215,14 @@ theorem sum_map_mul_comm {R M F : Type*} [AddCommMonoid R] [Mul R] [AddCommMonoi
   simp only [Matrix.mul_apply, map_sum]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ hf _ _
+
+/-- **Trace property through a cyclic map.** If an additive map `f` satisfies
+`f (a * b) = f (b * a)`, then `f (trace (u * v)) = f (trace (v * u))` for `u : Matrix m n R` and
+`v : Matrix n m R`. -/
+theorem map_trace_mul_comm {R M F : Type*} [AddCommMonoid R] [Mul R] [AddCommMonoid M]
+    [FunLike F R M] [AddMonoidHomClass F R M] (f : F) (hf : ∀ a b, f (a * b) = f (b * a))
+    (u : Matrix m n R) (v : Matrix n m R) : f (trace (u * v)) = f (trace (v * u)) := by
+  simpa only [trace, diag, map_sum] using sum_map_mul_comm f hf u v
 
 /-- If `Z` is a left inverse of `w` and `Y` maps the columns of `v` into the span of the columns
 of `w` with matrix `N`, then `tr (v_t Z Y) = ∑ N_{a, t a}` for the columns
