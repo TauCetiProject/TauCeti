@@ -59,6 +59,27 @@ theorem order_mul (φ ψ : meromorphicGerms 𝕜 a) : order (φ * ψ) = order φ
   obtain ⟨g, hg, rfl⟩ := exists_mk ψ
   rw [← mk_mul, order_mk, order_mk, order_mk, meromorphicOrderAt_mul hf hg]
 
+/-- The unit germ `1` has order zero. -/
+@[simp]
+theorem order_one : order (1 : meromorphicGerms 𝕜 a) = 0 := by
+  classical
+  rw [← mk_one, order_mk, meromorphicOrderAt_const]
+  simp
+
+/-- The order of a finite product of meromorphic germs is the sum of their orders. -/
+theorem order_prod {ι : Type*} (s : Finset ι) (w : ι → meromorphicGerms 𝕜 a) :
+    order (∏ j ∈ s, w j) = ∑ j ∈ s, order (w j) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih => rw [Finset.prod_insert hj, order_mul, ih, Finset.sum_insert hj]
+
+/-- The order of the inverse of a meromorphic germ is the negative of its order. -/
+@[simp]
+theorem order_inv (φ : meromorphicGerms 𝕜 a) : order φ⁻¹ = -order φ := by
+  obtain ⟨f, hf, rfl⟩ := exists_mk φ
+  rw [← mk_inv, order_mk, order_mk, meromorphicOrderAt_inv]
+
 /-- Addition cannot decrease order below the smaller of the two orders. -/
 theorem min_order_le_order_add (φ ψ : meromorphicGerms 𝕜 a) :
     min (order φ) (order ψ) ≤ order (φ + ψ) := by

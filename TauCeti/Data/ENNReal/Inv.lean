@@ -52,6 +52,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.inv_lt_inv_add_inv_of_le`: `b⁻¹ < c⁻¹ + a⁻¹` for `0 < a ≤ b` and finite `c`.
 * `ENNReal.natCast_div_toReal_mem_Icc`: for `n ≤ p`, the exponent `n / p.toReal`, such as `d / p`
   for the dimension `d`, lies in `[0, 1]`.
+* `ENNReal.natCast_add_one_lt_of_le_one_sub_div`: if `0 < β ≤ 1 - (n + 1) / q` with `q ≠ 0`, then
+  `n + 1 < q`. These are the exponent conditions of the `C^{1,β}` estimates with an `L^q` datum.
 * `ENNReal.natCast_lt_natCast_mul_iff`: `(n : ℝ≥0∞) < k * p ↔ (n : ℝ) * p.toReal⁻¹ < k` for
   `p ≠ 0`.
 * `ENNReal.toNNReal_one_sub_div_pos`: `0 < (1 - a / b).toNNReal` for `a < b`.
@@ -95,6 +97,13 @@ public section
 open scoped ENNReal NNReal
 
 namespace ENNReal
+
+/-- Compare two quotients by cross multiplication when both denominators are finite
+and nonzero. -/
+theorem div_le_div_iff {a b c d : ℝ≥0∞} (hb : b ≠ 0) (hb' : b ≠ ∞)
+    (hd : d ≠ 0) (hd' : d ≠ ∞) : a / b ≤ c / d ↔ a * d ≤ c * b := by
+  rw [ENNReal.div_le_iff_le_mul (.inl hb) (.inl hb'), mul_comm (_ / _),
+    ← mul_div_assoc, ENNReal.le_div_iff_mul_le (.inl hd) (.inl hd'), mul_comm b c]
 
 /-- A positive finite denominator cancels from the ratio of two quotients. -/
 theorem div_div_div_cancel_right {u v t : ℝ≥0∞} (ht : t ≠ 0) (ht' : t ≠ ∞) :
@@ -282,6 +291,17 @@ theorem natCast_div_toReal_mem_Icc {n : ℕ} {p : ℝ≥0∞} (hnp : (n : ℝ≥
   rcases eq_or_ne p ∞ with rfl | hpt
   · simp
   · exact div_le_one_of_le₀ (by simpa using toReal_mono hpt hnp) toReal_nonneg
+
+/-- If `0 < β ≤ 1 - (n + 1) / q` with `q ≠ 0`, then `n + 1 < q`, where `(n + 1) / ∞ = 0`. These are
+the exponent conditions of the `C^{1,β}` estimates with a datum in `L^q` in dimension `n + 1`. -/
+theorem natCast_add_one_lt_of_le_one_sub_div (n : ℕ) {β : ℝ} (hβ : 0 < β) {q : ℝ≥0∞}
+    (hq : q ≠ 0) (hβq : β ≤ 1 - ((n : ℝ) + 1) / q.toReal) : (n : ℝ≥0∞) + 1 < q := by
+  rcases eq_or_ne q ⊤ with rfl | hqt
+  · simp
+  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hqt
+    refine (ENNReal.toReal_lt_toReal (by simp) hqt).1 ?_
+    rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
+    exact (div_lt_one hq0).1 (by linarith)
 
 /-- For `p ≠ 0` in `ℝ≥0∞` and natural numbers `n` and `k`, `(n : ℝ≥0∞) < k * p` holds if and only
 if `(n : ℝ) * p.toReal⁻¹ < k` (with `∞.toReal⁻¹ = 0`). -/

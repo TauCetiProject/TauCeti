@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Assembly
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Map
 -- A polygonal path is indexed by the supports. The wall fields compute here so that
@@ -18,11 +19,14 @@ import TauCeti.Geometry.ScatteringDiagram.Path.Restriction.Consistency
 A fixed-degree map of the homogeneous wall spaces acts on each indexed wall. At each order,
 the mapped diagram keeps just the walls with nonidentity projected labels when computing
 transport. Its transport along a path for the original diagram is the image of the original
-transport. This gives functoriality and preservation of consistency and outgoing completions.
+transport. This gives functoriality and preservation of consistency, transport equivalence and
+outgoing completions.
 
-Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Map/Basic.lean` in
-[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
-`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Map/Basic.lean` and
+`DirectedDiagram/Map/Equivalence.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commits
+`b8e87a259d4a511370e5f8365cc9bc604614d979` and `89e818a8131530bb5a695081c1a5b01653ff6fea`
+(Apache 2.0).
 Original copyright (c) 2026 Mei contributors. Original author: Codex.
 -/
 
@@ -190,5 +194,49 @@ theorem IsOutgoingCompletion.map {E : DirectedDiagram (d := d) h H (ι ⊕ κ)}
   wall_inl j := by simp only [map_wall, hE.wall_inl]
   outgoing j := by simpa only [map_wall, DirectedWall.outgoing_map_iff] using hE.outgoing j
   consistent := hE.consistent.map f hf
+
+private theorem exists_mapTransportShift {E : DirectedDiagram (d := d) h H κ} (k : ℕ)
+    (x : WallComplement ((D.map f hf).levelSupport k))
+    (x' : WallComplement ((E.map f hf).levelSupport k)) (hx : x.val = x'.val) :
+    ∃ (zD : WallComplement (D.levelSupport k)) (zE : WallComplement (E.levelSupport k))
+      (p : AdmissiblePLPath x ((D.mapLevelPath f hf k).obj zD))
+      (q : AdmissiblePLPath x' ((E.mapLevelPath f hf k).obj zE)),
+      zD.val = zE.val ∧ (D.map f hf).levelPathProduct k p = 1 ∧
+        (E.map f hf).levelPathProduct k q = 1 := by
+  obtain ⟨z, u, v, p, q, hu, hv, hp, hq⟩ :=
+    (D.map f hf).exists_levelTransportShift (Sum.elim (D.levelSupport k) (E.levelSupport k))
+      (Sum.rec
+        (D.affineSpan_levelSupport_ne_top k)
+        (E.affineSpan_levelSupport_ne_top k)) (E.map f hf) k x x' hx
+  let zD : WallComplement (D.levelSupport k) := ⟨z.val, fun j => z.notMem (Sum.inl j)⟩
+  let zE : WallComplement (E.levelSupport k) := ⟨z.val, fun j => z.notMem (Sum.inr j)⟩
+  have hu' : u = (D.mapLevelPath f hf k).obj zD := WallComplement.ext hu
+  have hv' : v = (E.mapLevelPath f hf k).obj zE := WallComplement.ext hv.symm
+  subst u v
+  exact ⟨zD, zE, p, q, rfl, hp, hq⟩
+
+variable {D} in
+/-- Changing coefficients preserves finite-order transport equivalence, even when some labels
+become trivial and open new admissible paths. -/
+theorem LevelTransportEquiv.map {E : DirectedDiagram (d := d) h H κ} {k : ℕ}
+    (hDE : D.LevelTransportEquiv E k) (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
+    (hf : ∀ n m, ∀ x ∈ H.wall n m, f x ∈ H'.wall n m) :
+    (D.map f hf).LevelTransportEquiv (E.map f hf) k := by
+  have hD := ((D.levelTransportEquiv_self_iff k).mp (hDE.trans hDE.symm)).map f hf
+  have hE := ((E.levelTransportEquiv_self_iff k).mp (hDE.symm.trans hDE)).map f hf
+  refine levelTransportEquiv_of_mapPath (D.mapLevelPath f hf k) (E.mapLevelPath f hf k)
+    hD hE (D.exists_mapTransportShift f hf k) ?_
+  intro _ _ _ _ p q hx hy
+  rw [← D.map_levelPathProduct f hf k p, ← E.map_levelPathProduct f hf k q,
+    (D.levelTransportEquiv_iff E k).mp hDE p q hx hy]
+
+variable {D} in
+/-- Changing coefficients preserves transport equivalence at every cutoff. -/
+theorem TransportEquiv.map {E : DirectedDiagram (d := d) h H κ} (hDE : D.TransportEquiv E)
+    (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
+    (hf : ∀ n m, ∀ x ∈ H.wall n m, f x ∈ H'.wall n m) :
+    (D.map f hf).TransportEquiv (E.map f hf) :=
+  ((D.map f hf).transportEquiv_iff (E.map f hf)).mpr fun k =>
+    ((D.transportEquiv_iff E).mp hDE k).map f hf
 
 end TauCeti.DirectedDiagram

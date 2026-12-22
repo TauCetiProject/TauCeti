@@ -45,7 +45,7 @@ variable {n R B : Type*} [Fintype n] [DecidableEq n] [CommSemiring R] [StarRing 
 private theorem map_single_mul_map_single_mul (φ : Matrix n n R →⋆ₙₐ[R] B) (i j k l : n)
     (x : B) : φ (single i j 1) * (φ (single k l 1) * x) =
       if j = k then φ (single i l 1) * x else 0 := by
-  rw [← mul_assoc, map_single_mul_map_single, ite_mul, zero_mul]
+  rw [← mul_assoc, map_single_mul_map_single, mul_one, ite_mul, zero_mul]
 
 variable (φ ψ : Matrix n n R →⋆ₙₐ[R] B) (i : n) {v : B}
 
@@ -83,9 +83,9 @@ private theorem star_sum_mul_sum (hv : IsStarPartialIsometry v)
   have hψv (y : B) : ψ (single i i 1) * (v * y) = v * y := by
     rw [← mul_assoc, ← hvψ, hv.mul_star_mul_self]
   have hvv (y : B) : star v * (v * y) = φ (single i i 1) * y := by rw [← mul_assoc, hvφ]
-  simp only [star_sum, star_mul, star_map_single, Finset.sum_mul, Finset.mul_sum, mul_assoc,
-    map_single_mul_map_single_mul, map_single_mul_map_single, hψv, hvv, mul_ite, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  simp only [star_sum, star_mul, star_map_single, star_one, Finset.sum_mul, Finset.mul_sum,
+    mul_assoc, map_single_mul_map_single_mul, map_single_mul_map_single, mul_one, hψv, hvv,
+    mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   rw [← map_sum, sum_single_one]
 
 /-- The final projection of `V = ∑ₖ ψ(Eₖᵢ) v φ(Eᵢₖ)` is `ψ 1`: `star V` is the element built

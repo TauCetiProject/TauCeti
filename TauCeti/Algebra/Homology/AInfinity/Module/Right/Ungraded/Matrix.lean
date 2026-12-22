@@ -51,8 +51,10 @@ the matrix module over `X` of the matrix module of `Y`
 (`TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`).
 
 The matrix module of a strictly unital module is strictly unital for the diagonal matrices of
-units (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix`). Along a matrix `β`, the
-`z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon as `ι s` is a right
+units (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix`); more generally its higher
+operations vanish when one input matrix has only units and zeros as entries
+(`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix_act_eq_zero`). Along a matrix `β`,
+the `z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon as `ι s` is a right
 unit for the column `z` of `β` and fixes the `z`-component of the input; see
 `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_matrix_twistedDifferential_apply`.
 
@@ -572,31 +574,40 @@ theorem matrixAct_one_diagonal_apply (v : X → A) (φ : X → M) (z : X) :
 
 variable {S : Type*} {ι : S → A} {Mm}
 
-/-- **The matrix module of a strictly unital module is strictly unital** for the diagonal
-matrices of units. -/
-theorem IsStrictlyUnital.matrix (hMm : Mm.IsStrictlyUnital ι) :
-    (Mm.matrix X).IsStrictlyUnital fun e : X → S => Matrix.diagonal fun x => ι (e x) := by
-  refine (isStrictlyUnital_iff _).2 fun n hn F i e hFi => ?_
+/-- **Units and zeros kill the higher operations of the matrix module.** For a strictly unital
+module `M`, the operation `m_{n+1}`, `n ≥ 2`, of its matrix module vanishes as soon as one input
+matrix has only units `ι s` and zeros as entries: along every path, that entry kills the operation
+of `M`, by strict unitality or by multilinearity. -/
+theorem IsStrictlyUnital.matrix_act_eq_zero (hMm : Mm.IsStrictlyUnital ι) {n : ℕ} (hn : 2 ≤ n)
+    {F : Fin n → Matrix X X A} {i : Fin n} (hFi : ∀ x x', F i x x' = 0 ∨ ∃ s, F i x x' = ι s) :
+    (Mm.matrix X).act n F = 0 := by
   refine LinearMap.ext fun φ => funext fun z => ?_
   rw [matrix_act, matrixAct_apply, LinearMap.zero_apply, Pi.zero_apply]
   refine Finset.sum_eq_zero fun x _ => ?_
   split_ifs
-  · by_cases hx : x i.castSucc = x i.succ
-    · rw [hMm.act_eq_zero hn (i := i) (s := e (x i.castSucc)) (by simp [hFi, ← hx]),
-        LinearMap.zero_apply]
-    · rw [(Mm.act n).map_coord_zero i (by simp [hFi, Matrix.diagonal_apply_ne _ hx]),
-        LinearMap.zero_apply]
+  · rcases hFi (x i.castSucc) (x i.succ) with h | ⟨s, h⟩
+    · rw [(Mm.act n).map_coord_zero i h, LinearMap.zero_apply]
+    · rw [hMm.act_eq_zero hn h, LinearMap.zero_apply]
   · rfl
 
-/-- **Twisting the matrix module preserves the summands of the units.** For a strictly unital
-module over a ring of characteristic two, let the unit `ι s` be a cycle and a right unit for the
-column `z` of `β`, `β y z * ι s = β y z`. If `m₂(φ z, ι s) = φ z`, then also the `z`-component of
-`∂^β φ` is fixed by `m₂(·, ι s)`: the term of length zero commutes with `m₂(·, ι s)` by
-`TauCeti.UngradedAInfinityRightModule.act_one_act_zero`, and along every path ending at `z` the
-others are fixed by `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_act`. -/
-theorem IsStrictlyUnital.act_one_matrix_twistedDifferential_apply [CharP R 2]
-    (hMm : Mm.IsStrictlyUnital ι) {s : S} (hs : d (ι s) = 0) {β : Matrix X X A} {z : X}
-    (hβ : ∀ y, β y z * ι s = β y z) {φ : X → M} (hφ : Mm.act 1 (fun _ => ι s) (φ z) = φ z) :
+/-- **The matrix module of a strictly unital module is strictly unital** for the diagonal
+matrices of units. -/
+theorem IsStrictlyUnital.matrix (hMm : Mm.IsStrictlyUnital ι) :
+    (Mm.matrix X).IsStrictlyUnital fun e : X → S => Matrix.diagonal fun x => ι (e x) :=
+  (isStrictlyUnital_iff _).2 fun _ hn _ _ e hFi => hMm.matrix_act_eq_zero X hn fun x x' => by
+    rw [hFi]
+    by_cases hx : x = x'
+    · exact Or.inr ⟨e x, by rw [hx, Matrix.diagonal_apply_eq]⟩
+    · exact Or.inl (Matrix.diagonal_apply_ne _ hx)
+
+/-- Suppose the operations of `M` with algebra inputs agree with those of a strictly unital
+module for which `ι s` is a cycle. If `ι s` fixes the column `z` on the right and fixes the
+length-zero contribution at `z`, it fixes the whole twisted differential there. -/
+theorem IsStrictlyUnital.act_one_matrix_twistedDifferential_apply_of_act_succ_eq [CharP R 2]
+    {d' : A →ₗ[R] A} {Mm' : UngradedAInfinityRightModule d' M} (hMm' : Mm'.IsStrictlyUnital ι)
+    (hact : ∀ n, Mm.act (n + 1) = Mm'.act (n + 1)) {s : S} (hs : d' (ι s) = 0)
+    {β : Matrix X X A} {z : X} (hβ : ∀ y, β y z * ι s = β y z) {φ : X → M}
+    (hφ : ∀ a, Mm.act 1 (fun _ => ι s) (Mm.act 0 a (φ z)) = Mm.act 0 a (φ z)) :
     Mm.act 1 (fun _ => ι s) ((Mm.matrix X).twistedDifferential β φ z) =
       (Mm.matrix X).twistedDifferential β φ z := by
   rw [twistedDifferential_def]
@@ -610,13 +621,23 @@ theorem IsStrictlyUnital.act_one_matrix_twistedDifferential_apply [CharP R 2]
       | zero =>
         rw [Fin.last_zero] at hx
         subst hx
-        rw [Mm.act_one_act_zero hs, hφ]
+        exact hφ _
       | succ n =>
         have h := hβ (x (Fin.last n).castSucc)
         rw [← hx, ← Fin.succ_last] at h
-        rw [hMm.act_one_act hs, h, Function.update_eq_self]
+        rw [hact 0, hact n, hMm'.act_one_act hs, h, Function.update_eq_self]
     · exact map_zero _
   · rw [finsum_of_infinite_support hfin, LinearMap.zero_apply, Pi.zero_apply, map_zero]
+
+/-- For a strictly unital module in characteristic two, if a cycle `ι s` fixes the column
+`z` of `β` on the right and fixes `φ z`, it also fixes the `z`-component of `∂^β φ`. -/
+theorem IsStrictlyUnital.act_one_matrix_twistedDifferential_apply [CharP R 2]
+    (hMm : Mm.IsStrictlyUnital ι) {s : S} (hs : d (ι s) = 0) {β : Matrix X X A} {z : X}
+    (hβ : ∀ y, β y z * ι s = β y z) {φ : X → M} (hφ : Mm.act 1 (fun _ => ι s) (φ z) = φ z) :
+    Mm.act 1 (fun _ => ι s) ((Mm.matrix X).twistedDifferential β φ z) =
+      (Mm.matrix X).twistedDifferential β φ z :=
+  hMm.act_one_matrix_twistedDifferential_apply_of_act_succ_eq X (fun _ => rfl) hs hβ
+    fun a => by rw [Mm.act_one_act_zero hs, hφ]
 
 end Matrix
 
