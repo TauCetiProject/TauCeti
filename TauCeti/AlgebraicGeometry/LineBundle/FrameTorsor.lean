@@ -216,6 +216,16 @@ lemma frameSheafObjEquiv_map_hom {T T' : Over S} (f : T ⟶ T')
         (f₂ := T'.hom) (frameSheafObjEquiv M T' e).hom f.left T.hom T.hom (Over.w f) (Over.w f) :=
   modulesPseudofunctor.isomSubfunctorObjEquiv_map_hom _ _ f e
 
+/-- The identity frames of the structure sheaf are compatible with restriction. -/
+lemma frameSheaf_map_frameSheafObjEquiv_symm_refl {T T' : (Over S)ᵒᵖ} (f : T ⟶ T') :
+    (frameSheaf (𝟙_ S.Modules) hJ).obj.map f
+        ((frameSheafObjEquiv (𝟙_ S.Modules) T.unop).symm (Iso.refl _)) =
+      (frameSheafObjEquiv (𝟙_ S.Modules) T'.unop).symm (Iso.refl _) := by
+  refine (frameSheafObjEquiv (𝟙_ S.Modules) T'.unop).injective (Iso.ext ?_)
+  refine (frameSheafObjEquiv_map_hom (𝟙_ S.Modules) f.unop _).trans ?_
+  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  exact Pseudofunctor.pullHom_id_self _ _ _ _
+
 /-- The action of `𝔾_m` on frames commutes with restriction. -/
 lemma frameSheaf_map_smul {T T' : Over S} (f : T ⟶ T') (g : (GmGrp S J hJ).obj.obj (op T'))
     (e : (frameSheaf M hJ).obj.obj (op T')) :
@@ -278,6 +288,13 @@ lemma frameSheafObjEquiv_frameMapOfIso (ι : M ≅ N) (T : Over S)
     frameSheafObjEquiv N T (frameMapOfIso ι T e) =
       frameSheafObjEquiv M T e ≪≫ (pullback T.hom).mapIso ι :=
   Equiv.apply_symm_apply _ _
+
+/-- The identity isomorphism induces the identity map on frames. -/
+@[simp]
+lemma frameMapOfIso_refl (T : Over S) (e : (frameSheaf M hJ).obj.obj (op T)) :
+    frameMapOfIso (Iso.refl M) T e = e := by
+  refine (frameSheafObjEquiv M T).injective ?_
+  rw [frameSheafObjEquiv_frameMapOfIso, Functor.mapIso_refl, Iso.trans_refl]
 
 /-- The map of frames induced by an isomorphism commutes with restriction. -/
 lemma frameSheaf_map_frameMapOfIso (ι : M ≅ N) {T T' : Over S} (f : T ⟶ T')
@@ -442,12 +459,9 @@ global frame. -/
 @[simp]
 lemma mk_frameTorsor_tensorUnit :
     Sheaf.NonabelianH1.mk (frameTorsor (𝟙_ S.Modules) hJ hZ) = 1 := by
-  refine (Sheaf.NonabelianH1.mk_eq_one_iff _).2
-    ⟨fun T ↦ (frameSheafObjEquiv (hJ := hJ) _ T.unop).symm (Iso.refl _), fun {T T'} f ↦ ?_⟩
-  refine (frameSheafObjEquiv (hJ := hJ) _ T'.unop).injective (Iso.ext ?_)
-  refine (frameSheafObjEquiv_map_hom (hJ := hJ) _ f.unop _).trans ?_
-  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-  exact Pseudofunctor.pullHom_id_self _ _ _ _
+  exact (Sheaf.NonabelianH1.mk_eq_one_iff _).2
+    ⟨fun T ↦ (frameSheafObjEquiv (hJ := hJ) _ T.unop).symm (Iso.refl _),
+      fun f ↦ frameSheaf_map_frameSheafObjEquiv_symm_refl f⟩
 
 variable {M} [isInvertible S M]
 
