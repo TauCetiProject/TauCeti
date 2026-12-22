@@ -162,10 +162,15 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
     have h := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hsnd.cauchy_map)
     exact h.congr fun p ↦ (hdist p.1 p.2).symm
-  obtain ⟨hx, hy⟩ := A.exists_mem_domain_tendsto_of_cauchy_graph_map hBD hB x hC
+  have hC' : Cauchy (Filter.map
+      (fun s : T.domain ↦ B ⟨s, hBD s.property⟩) M) := by
+    simpa only [zB, Submodule.inclusion_apply] using hC
+  obtain ⟨hx, hy⟩ := A.exists_mem_domain_tendsto_of_cauchy_graph_map hBD hB x hC'
+  have hy' : Tendsto (fun s : T.domain ↦ B (zB s)) M (𝓝 (B ⟨x, hx⟩)) := by
+    simpa only [zB, Submodule.inclusion_apply] using hy
   have hnorm_lim : Tendsto (fun s : T.domain ↦ ‖B (zB s)‖) M (𝓝 ‖A x‖) :=
     hsnd.norm.congr fun s ↦ (hnorm' s).symm
-  exact ⟨hx, tendsto_nhds_unique hy.norm hnorm_lim⟩
+  exact ⟨hx, tendsto_nhds_unique hy'.norm hnorm_lim⟩
 
 /-- Equal norms on a restriction graph-dense for both closed maps identify their entire
 original domains and action norms when both targets are complete. -/

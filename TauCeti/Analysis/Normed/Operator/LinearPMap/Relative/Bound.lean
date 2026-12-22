@@ -145,7 +145,8 @@ theorem cauchy_map_apply (h : V.IsRelativelyBounded A a b) {ι : Type*} {l : Fil
     simpa only [map_sub, map_zero, sub_zero, dist_eq_norm] using hF
   let v : A.domain →ₗ[R] V.domain := Submodule.inclusion h.domain_le
   have hV : Tendsto (fun p : ι × ι ↦ V (v (z p.1 - z p.2)))
-      (l ×ˢ l) (𝓝 (V (v 0))) := h.tendsto_apply hu hAu
+      (l ×ˢ l) (𝓝 (V (v 0))) := by
+    simpa only [v, Submodule.inclusion_apply] using h.tendsto_apply hu hAu
   apply cauchy_map_iff'.mpr
   apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
   have hv := hV.norm
