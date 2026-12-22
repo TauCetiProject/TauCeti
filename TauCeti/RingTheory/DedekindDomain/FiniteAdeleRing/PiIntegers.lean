@@ -138,6 +138,7 @@ def piIntegersExtendByZero : piIntegers K S →ₙ+* integralAdeles R K :=
       if hv : v ∈ S then (piIntegersEval K S ⟨v, hv⟩ : _ →ₙ+* v.adicCompletionIntegers K) else 0
 
 /-- At a place `v ∈ S`, the extension by zero of `y` has the component of `y`. -/
+@[simp]
 theorem integralProj_piIntegersExtendByZero_of_mem (y : piIntegers K S)
     {v : HeightOneSpectrum R} (hv : v ∈ S) :
     integralProj K v (piIntegersExtendByZero K S y) = piIntegersEval K S ⟨v, hv⟩ y := by
@@ -148,6 +149,7 @@ theorem integralProj_piIntegersExtendByZero_of_mem (y : piIntegers K S)
   rfl
 
 /-- At a place `v ∉ S`, the extension by zero of `y` has component `0`. -/
+@[simp]
 theorem integralProj_piIntegersExtendByZero_of_notMem (y : piIntegers K S)
     {v : HeightOneSpectrum R} (hv : v ∉ S) :
     integralProj K v (piIntegersExtendByZero K S y) = 0 := by

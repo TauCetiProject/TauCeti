@@ -111,7 +111,6 @@ theorem quotientCompletedIdealResidue_piIntegersQuotient {v : HeightOneSpectrum 
 
 /-- For a nonzero ideal `N` and a place `v` dividing `N`, the residue at `v` of the reduction of `y`
 modulo `NÔ`, read in `R ⧸ N ≃ Ô ⧸ NÔ`, is the residue of the component `y_v`. -/
-@[simp]
 theorem quotientResidue_piIntegersQuotient (hN₀ : N ≠ ⊥) {v : HeightOneSpectrum R}
     (hv : N ≤ v.asIdeal) (y : piIntegers K S) :
     v.quotientResidue K hv ((quotientEquivQuotientCompletedIdeal K hN₀).symm

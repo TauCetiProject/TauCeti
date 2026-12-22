@@ -154,7 +154,6 @@ theorem continuous_comp_integralUnitsReduction {M : Type*} [MulOneClass M] [Topo
 
 /-- For a place `v` dividing a nonzero ideal `𝔪`, the residue at `v` of the class in `R ⧸ 𝔪` of
 `x ∈ Ô`, read through `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`, is the residue of the component `x_v`. -/
-@[simp]
 theorem quotientResidue_quotientEquivQuotientCompletedIdeal_symm_mk (v : HeightOneSpectrum R)
     {𝔪 : Ideal R} (h𝔪 : 𝔪 ≠ ⊥) (h : 𝔪 ≤ v.asIdeal) (x : integralAdeles R K) :
     v.quotientResidue K h ((quotientEquivQuotientCompletedIdeal K h𝔪).symm
@@ -173,6 +172,7 @@ theorem quotientResidue_quotientEquivQuotientCompletedIdeal_symm_mk (v : HeightO
 
 /-- For a place `v` dividing a nonzero ideal `𝔪`, the residue maps at `v` of `R ⧸ 𝔪` and of
 `Ô ⧸ 𝔪Ô` agree under `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`. -/
+@[simp]
 theorem quotientResidue_quotientEquivQuotientCompletedIdeal_symm (v : HeightOneSpectrum R)
     {𝔪 : Ideal R} (h𝔪 : 𝔪 ≠ ⊥) (h : 𝔪 ≤ v.asIdeal)
     (x : integralAdeles R K ⧸ completedIdeal K 𝔪) :
