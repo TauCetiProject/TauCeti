@@ -312,8 +312,8 @@ theorem LocallyOfFinitePresentation.finitePresentation_of_discreteTopology {A B 
 `Pair.discrete A` and `Pair.discrete B`. -/
 @[simp]
 theorem locallyOfFinitePresentation_comapOfPair_discrete_iff {A B : Type u} [CommRing A]
-    [TopologicalSpace A] [IsTopologicalRing A] [DiscreteTopology A] [CommRing B]
-    [TopologicalSpace B] [IsTopologicalRing B] [DiscreteTopology B]
+    [TopologicalSpace A] [DiscreteTopology A] [CommRing B] [TopologicalSpace B]
+    [DiscreteTopology B]
     (hS : IsSheafyForEveryPresentation (Pair.discrete A).plus)
     (hT : IsSheafyForEveryPresentation (Pair.discrete B).plus)
     (φ : Pair.Hom (Pair.discrete A) (Pair.discrete B)) :
