@@ -23,7 +23,9 @@ parameter order `L ≥ 1` remains of finite type:
   `TauCeti.SymmetrizableDatum.isFiniteType_modifiedDatum_iff`);
 * the diagram of any finite-type Cartan matrix is acyclic and hence bipartite, so the odd-cycle
   clause of `TauCeti.SymmetrizableDatum.LusztigConditions` holds automatically in finite type
-  (`TauCeti.SymmetrizableDatum.lusztigConditions_iff_of_isFiniteType`);
+  (`TauCeti.SymmetrizableDatum.lusztigConditions_iff_of_isFiniteType`), and both conditions hold
+  when `L` is odd and coprime to the symmetrizers
+  (`TauCeti.SymmetrizableDatum.Nondivisible.lusztigConditions_of_isFiniteType`);
 * for an indecomposable finite-type datum, whenever `dᵢ ≤ dⱼ` and `L > 0`, one has `dᵢ ∣ dⱼ`,
   `ℓⱼ ∣ ℓᵢ`, and `ℓᵢ / ℓⱼ = gcd(L, dⱼ) / gcd(L, dᵢ) ∈ {1, dⱼ / dᵢ}`
   (`TauCeti.SymmetrizableDatum.symmetrizer_dvd_and_frobeniusOrder_div_mem_of_isFiniteType`);
@@ -139,6 +141,38 @@ theorem lusztigConditions_iff_of_isFiniteType (h : IsFiniteType A.cartan) (L : �
       ∀ i j, i ≠ j → 2 ≤ A.frobeniusOrder L j → 1 - A.cartan i j ≤ A.frobeniusOrder L i := by
   rw [lusztigConditions_def]
   exact and_iff_right h.isAcyclic_diagramGraph.isBipartite
+
+/-- **In finite type, Lusztig's conditions hold for `L` odd and coprime to the symmetrizers.** For
+type `G₂` and `L = 2`, with symmetrizers `1` and `3`, they do not hold, although `L` is coprime to
+the symmetrizers. -/
+theorem Nondivisible.lusztigConditions_of_isFiniteType {A : SymmetrizableDatum I} {L : ℕ}
+    (hL : A.Nondivisible L) (h : IsFiniteType A.cartan) (hodd : Odd L) :
+    A.LusztigConditions L := by
+  refine (A.lusztigConditions_iff_of_isFiniteType h L).2 fun i j hij hj ↦ ?_
+  rw [hL.frobeniusOrder_eq] at hj ⊢
+  obtain ⟨r, rfl⟩ := hodd
+  have ha := A.isGeneralizedCartan.offDiag_nonpos i j hij
+  have hb := A.isGeneralizedCartan.offDiag_nonpos j i hij.symm
+  have hab : A.cartan i j * A.cartan j i ≤ 3 := by
+    have := h.apply_mul_apply_mem_of_ne hij
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at this
+    omega
+  by_cases h2 : -2 ≤ A.cartan i j
+  · omega
+  have hb0 : A.cartan j i ≠ 0 := fun h0 ↦ by
+    have := (A.isGeneralizedCartan.zero_comm j i).1 h0
+    omega
+  have hb1 : A.cartan j i = -1 := le_antisymm (by omega) (by nlinarith)
+  have ha3 : A.cartan i j = -3 := by rw [hb1] at hab; omega
+  have hd := A.symmetrizes i j
+  rw [ha3, hb1] at hd
+  have h3 : 3 ∣ A.symmetrizer j := ⟨A.symmetrizer i, by omega⟩
+  have hr : r ≠ 1 := by
+    rintro rfl
+    have := Nat.Coprime.eq_one_of_dvd ((A.nondivisible_def _).1 hL j) h3
+    omega
+  rw [ha3]
+  omega
 
 /-! ### Short/long Frobenius order ratios and the same-vs-dual dichotomy -/
 
