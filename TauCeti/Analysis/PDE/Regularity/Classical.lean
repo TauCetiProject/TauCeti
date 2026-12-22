@@ -330,8 +330,8 @@ theorem setIntegral_matrixBilinearForm_eq_zero_of_forall_contDiff [DecidableEq �
 /-- **Classical weak solutions are `H¹` weak solutions on balls.** Let `u` be `C¹` on the open
 set `U` with `∫_U ⟨a ∇u, ∇φ⟩ = 0` for every smooth `φ` with compact support in `U`, and let `a`
 be almost everywhere strongly measurable and essentially bounded on a ball `B` whose closure
-lies in `U`. Then `u` is represented by `w ∈ H¹(B)` with weak gradient `∇u`, and `w` solves the weak equation against every `H¹₀(B)`
-test. -/
+lies in `U`. Then `u` is represented by `w ∈ H¹(B)` with weak gradient `∇u`, and `w` solves
+the weak equation against every `H¹₀(B)` test. -/
 theorem exists_w1p_ball_forall_energyFormH1_eq_zero_of_contDiffOn [DecidableEq ι]
     {x₀ : EuclideanSpace ℝ ι} {R Lam : ℝ} (hsub : closedBall x₀ R ⊆ U) (hu : ContDiffOn ℝ 1 u U)
     (ha : AEStronglyMeasurable a (mu.restrict (ball x₀ R)))
