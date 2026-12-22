@@ -18,9 +18,9 @@ import TauCeti.Analysis.Convex.Superlinear
 /-!
 # Spatial derivatives and minimizers of the Hopf–Lax formula
 
-Fix a time `t > 0`, a `K`-Lipschitz datum `g` and a continuous Lagrangian `L` on a
-finite-dimensional real inner product space. Assume `L` grows at least linearly with
-slope greater than `K`. For `u x = inf_y (g y + t L ((x - y) / t))`,
+Fix a time `t > 0`, a `K`-Lipschitz datum `g` and a lower semicontinuous Lagrangian `L`
+on a finite-dimensional real inner product space. Assume `L` grows at least linearly
+with slope greater than `K`. For `u x = inf_y (g y + t L ((x - y) / t))`,
 the spatial derivative encodes the starting point of a minimizing segment. For `L = H*`
 and a convex superlinear Hamiltonian `H` differentiable at `∇u x`, this point must be
 `x - t • ∇H (∇u x)` whenever `u` is differentiable at `x`.
@@ -86,11 +86,11 @@ section Seminormed
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
   {g L : E → ℝ} {K : ℝ≥0} {t : ℝ} {x y : E}
 
-/-- If the continuous Lagrangian grows at least linearly with slope greater than the
-Lipschitz constant of the datum, any local selection of Hopf–Lax minimizers is continuous
+/-- If the lower semicontinuous Lagrangian grows at least linearly with slope greater
+than the Lipschitz constant of the datum, any local selection of Hopf–Lax minimizers is continuous
 at each endpoint where the minimizer is unique. -/
 theorem _root_.LipschitzWith.continuousAt_of_isMinOn_hopfLax [ProperSpace E]
-    (hg : LipschitzWith K g) (hLc : Continuous L) {K' M : ℝ}
+    (hg : LipschitzWith K g) (hLc : LowerSemicontinuous L) {K' M : ℝ}
     (hK : (K : ℝ) < K') (hL : ∀ w, K' * ‖w‖ - M ≤ L w) (ht : 0 < t) {Y : E → E}
     (hY : ∀ᶠ z in 𝓝 x, IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (z - a))) univ (Y z))
     (hu : ∃! a, IsMinOn (fun b ↦ g b + t * L (t⁻¹ • (x - b))) univ a) :
@@ -102,14 +102,19 @@ theorem _root_.LipschitzWith.continuousAt_of_isMinOn_hopfLax [ProperSpace E]
       (add_le_add (hg.dist_le_of_isMinOn_hopfLax hK hL ht hmin) (Metric.mem_closedBall.1 hz)))
   intro a _ ha
   obtain ⟨z, hYz, hz⟩ := ha.exists_seq_tendsto
-  have hc : Continuous fun w : E × E ↦ g w.2 + t * L (t⁻¹ • (w.1 - w.2)) := by
-    have := hg.continuous
-    fun_prop
-  refine hu.unique (isMinOn_univ_iff.2 fun b ↦ ?_) hY.self_of_nhds
-  exact le_of_tendsto_of_tendsto
-    ((hc.tendsto (x, a)).comp (hz.prodMk_nhds hYz))
-    ((hc.tendsto (x, b)).comp (hz.prodMk_nhds tendsto_const_nhds))
-    ((hz.eventually hY).mono fun _ hmin ↦ isMinOn_univ_iff.1 hmin b)
+  -- The value is continuous by translation of competitors, so the limiting velocity
+  -- and cost still lie in the closed epigraph of the Lagrangian.
+  have hLK (w : E) : K * ‖w‖ - M ≤ L w :=
+    (sub_le_sub (mul_le_mul_of_nonneg_right hK.le (norm_nonneg w)) le_rfl).trans (hL w)
+  have huval := (hg.lipschitzWith_hopfLax hLK ht).continuous.continuousAt.tendsto.comp hz
+  have hvel := (hz.sub hYz).const_smul t⁻¹
+  have hcost := (huval.sub (hg.continuous.continuousAt.tendsto.comp hYz)).div_const t
+  refine hu.unique (isMinOn_univ_iff.2 ?_) hY.self_of_nhds
+  rw [← le_hopfLax_iff (hg.bddBelow_range_hopfLax_penalty hLK ht x),
+    ← le_sub_iff_add_le', ← le_div_iff₀' ht]
+  refine hLc.isClosed_epigraph.mem_of_tendsto (hvel.prodMk_nhds hcost) ?_
+  filter_upwards [hz.eventually hY] with n hmin
+  exact (le_div_iff₀' ht).2 (le_sub_iff_add_le'.2 (le_hopfLax (isMinOn_univ_iff.1 hmin)))
 
 /-- If a local selection of minimizers is continuous at `x`, the spatial Hopf–Lax value inherits
 the strict derivative of the Lagrangian at the selected velocity. -/
@@ -150,11 +155,11 @@ theorem hasStrictFDerivAt_hopfLax_of_continuousAt {Y : E → E} {p : E →L[ℝ]
   rw [map_sub]
   linarith
 
-/-- Suppose the continuous Lagrangian grows at least linearly with slope greater than the
-Lipschitz constant of the datum. At a point with a unique minimizer, the Hopf–Lax value
+/-- Suppose the lower semicontinuous Lagrangian grows at least linearly with slope greater
+than the Lipschitz constant of the datum. At a point with a unique minimizer, the Hopf–Lax value
 inherits the strict derivative of the Lagrangian at the minimizing velocity. -/
 theorem _root_.LipschitzWith.hasStrictFDerivAt_hopfLax_of_unique [ProperSpace E]
-    (hg : LipschitzWith K g) (hLc : Continuous L) {K' M : ℝ}
+    (hg : LipschitzWith K g) (hLc : LowerSemicontinuous L) {K' M : ℝ}
     (hK : (K : ℝ) < K') (hL : ∀ w, K' * ‖w‖ - M ≤ L w) (ht : 0 < t)
     (hy : IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (x - a))) univ y)
     (hu : ∀ z, IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (x - a))) univ z → z = y)
@@ -221,7 +226,8 @@ theorem _root_.LipschitzWith.isMinOn_hopfLax_legendreTransformToReal_iff
         (by simpa only [EReal.toReal_coe] using hdH)
     rw [hgrad, smul_inv_smul₀ ht.ne', sub_sub_cancel]
   refine ⟨heq y, fun h ↦ ?_⟩
-  obtain ⟨z, hz, -⟩ := hg.exists_isMinOn_hopfLax (continuous_legendreTransformToReal hfin)
+  obtain ⟨z, hz, -⟩ := hg.exists_isMinOn_hopfLax
+    (continuous_legendreTransformToReal hfin).lowerSemicontinuous
     (hc.upperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop hfin) ht x
   rwa [h.trans (heq z hz).symm]
 
@@ -240,10 +246,10 @@ theorem _root_.LipschitzWith.hasGradientAt_hopfLax_legendreTransformToReal_of_un
   have hfin := hc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hHs
   have hLs := hc.upperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop hfin
   have hL := hH.contDiff_legendreTransformToReal_of_superlinear hHs
-  obtain ⟨M, hM⟩ := hL.continuous.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear
-    hLs ((K : ℝ) + 1)
+  have hLc := hL.continuous.lowerSemicontinuous
+  obtain ⟨M, hM⟩ := hLc.exists_forall_mul_norm_sub_le_of_superlinear hLs ((K : ℝ) + 1)
   rw [hasGradientAt_iff_hasFDerivAt, toDual_gradient]
-  exact (hg.hasStrictFDerivAt_hopfLax_of_unique hL.continuous (lt_add_one _) hM ht hy hu
+  exact (hg.hasStrictFDerivAt_hopfLax_of_unique hLc (lt_add_one _) hM ht hy hu
     (hL.contDiffAt.hasStrictFDerivAt_fderiv one_ne_zero)).hasFDerivAt
 
 /-- If the strictly convex superlinear Hamiltonian is differentiable at the spatial gradient

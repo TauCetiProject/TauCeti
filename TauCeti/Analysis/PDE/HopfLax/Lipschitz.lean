@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Analysis.PDE.HopfLax.Basic
-import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Convex.Superlinear
 
 /-!
@@ -41,8 +40,8 @@ convex `L`:
   open half-space `t > 0` of `ℝ × E`;
 * by the general lemmas, the formula is monotone in the datum and the Lagrangian, commutes with
   adding constants to the datum, and is a contraction for the supremum distance of data;
-* on a proper space, the infimum is attained if `L` is continuous and grows at least linearly
-  with slope strictly greater than `K`.
+* on a proper space, the infimum is attained if `L` is lower semicontinuous and grows at least
+  linearly with slope strictly greater than `K`.
 
 ## Main results
 
@@ -236,35 +235,43 @@ theorem _root_.LipschitzWith.lipschitzOnWith_uncurry_hopfLax (hg : LipschitzWith
   linarith [mul_le_mul_of_nonneg_left hd₁ K.coe_nonneg, mul_le_mul_of_nonneg_left hd₂ hC]
 
 /-- **Attainment in the Hopf–Lax formula.** On a proper space, the infimum at time `t > 0`
-is attained if the continuous Lagrangian grows at least linearly with slope greater than
-the Lipschitz constant of the datum. -/
+is attained if the lower semicontinuous Lagrangian grows at least linearly with slope
+greater than the Lipschitz constant of the datum. -/
 theorem _root_.LipschitzWith.exists_isMinOn_hopfLax_of_mul_norm_sub_le [ProperSpace E]
-    (hg : LipschitzWith K g) (hLc : Continuous L) {K' : ℝ}
+    (hg : LipschitzWith K g) (hLc : LowerSemicontinuous L) {K' : ℝ}
     (hK : (K : ℝ) < K') (hL : ∀ w, K' * ‖w‖ - M ≤ L w) (ht : 0 < t)
     (x : E) : ∃ y, IsMinOn (fun z ↦ g z + t * L (t⁻¹ • (x - z))) univ y ∧
       hopfLax L g t x = g y + t * L (t⁻¹ • (x - y)) := by
-  have hf : Continuous fun z ↦ g z + t * L (t⁻¹ • (x - z)) :=
-    hg.continuous.add (continuous_const.mul
-      (hLc.comp (continuous_const.smul (continuous_const.sub continuous_id))))
-  have hcoe : Tendsto (fun z ↦ g z + t * L (t⁻¹ • (x - z))) (cocompact E) atTop := by
+  let f := fun z ↦ g z + t * L (t⁻¹ • (x - z))
+  have hf : LowerSemicontinuous f :=
+    hg.continuous.lowerSemicontinuous.add <|
+      (continuous_const.mul continuous_id).comp_lowerSemicontinuous
+        (hLc.comp (continuous_const.smul (continuous_const.sub continuous_id)))
+        (fun _ _ h ↦ mul_le_mul_of_nonneg_left h ht.le)
+  have hcoe : Tendsto f (cocompact E) atTop := by
     refine tendsto_atTop_mono (fun z ↦ ?_)
       (tendsto_atTop_add_const_left _ (g x - t * M)
         ((tendsto_dist_left_cocompact_atTop x).const_mul_atTop (sub_pos.mpr hK)))
     rw [dist_eq_norm, sub_add_eq_add_sub]
     exact add_mul_sub_mul_le_penalty_of_lipschitzWith hg hL ht x z
-  obtain ⟨y, hy⟩ := hf.exists_forall_le hcoe
+  obtain ⟨s, hs, hfar⟩ := mem_cocompact.1 (hcoe.eventually_ge_atTop (f x))
+  obtain ⟨y, _, hmin⟩ := (hf.lowerSemicontinuousOn _).exists_isMinOn
+    (insert_nonempty x s) (hs.insert x)
+  have hy (z : E) : f y ≤ f z := by
+    by_cases hz : z ∈ s
+    · exact hmin (Or.inr hz)
+    · exact (hmin (Or.inl rfl)).trans (hfar hz)
   refine ⟨y, isMinOn_univ_iff.2 hy, le_antisymm
     (hopfLax_le ⟨_, forall_mem_range.2 hy⟩ y)
     (le_hopfLax hy)⟩
 
-/-- On a proper space, a continuous superlinear Lagrangian ensures attainment of the
-Hopf–Lax infimum for every Lipschitz datum at positive times. -/
+/-- On a proper space, a lower semicontinuous superlinear Lagrangian ensures attainment
+of the Hopf–Lax infimum for every Lipschitz datum at positive times. -/
 theorem _root_.LipschitzWith.exists_isMinOn_hopfLax [ProperSpace E] (hg : LipschitzWith K g)
-    (hLc : Continuous L) (hLs : Tendsto (fun w ↦ L w / ‖w‖) (cocompact E) atTop) (ht : 0 < t)
-    (x : E) : ∃ y, IsMinOn (fun z ↦ g z + t * L (t⁻¹ • (x - z))) univ y ∧
+    (hLc : LowerSemicontinuous L) (hLs : Tendsto (fun w ↦ L w / ‖w‖) (cocompact E) atTop)
+    (ht : 0 < t) (x : E) : ∃ y, IsMinOn (fun z ↦ g z + t * L (t⁻¹ • (x - z))) univ y ∧
       hopfLax L g t x = g y + t * L (t⁻¹ • (x - y)) := by
-  obtain ⟨M, hM⟩ := hLc.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hLs
-    ((K : ℝ) + 1)
+  obtain ⟨M, hM⟩ := hLc.exists_forall_mul_norm_sub_le_of_superlinear hLs ((K : ℝ) + 1)
   exact hg.exists_isMinOn_hopfLax_of_mul_norm_sub_le hLc (lt_add_one _) hM ht x
 
 /-- If `L w ≥ K' * ‖w‖ - M` with `K'` greater than the Lipschitz constant `K` of the datum,
