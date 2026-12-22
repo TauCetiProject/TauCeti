@@ -29,6 +29,9 @@ For a finite family the direct sum is also the product `TauCeti.Comodule.pi`.
   family of comodule morphisms.
 * `TauCeti.Comodule.directSum_hom_ext`: a comodule morphism out of the direct sum is determined
   by its values on the summands.
+* `TauCeti.Comodule.directSumComponent`: the projection onto a summand, as a comodule morphism.
+* `TauCeti.Comodule.sum_directSumLof_directSumComponent`: an element of the direct sum is the sum
+  of its components.
 -/
 
 public section
@@ -220,6 +223,19 @@ theorem directSumComponent_apply (i : ι) (m : ⨁ j, M j) :
   let := directSum (R := R) (C := C) M
   rw [DirectSum.apply_eq_component R m i, ← directSumComponent_toLinearMap (C := C),
     Hom.coe_toLinearMap]
+
+/-- An element of a direct sum of comodules is the sum of its components over each finite set of
+indices that contains its support. -/
+theorem sum_directSumLof_directSumComponent [∀ i (x : M i), Decidable (x ≠ 0)] {t : Finset ι}
+    (m : ⨁ i, M i) (h : m.support ⊆ t) :
+    letI := directSum (R := R) (C := C) M
+    ∑ i ∈ t, directSumLof (R := R) (C := C) M i
+      (directSumComponent (R := R) (C := C) M i m) = m := by
+  let := directSum (R := R) (C := C) M
+  simp only [directSumComponent_apply, directSumLof_apply, DirectSum.lof_eq_of]
+  refine Eq.trans (Finset.sum_subset h ?_).symm (DirectSum.sum_support_of m)
+  intro i _ hi
+  rw [DFinsupp.notMem_support_iff.mp hi, map_zero]
 
 end
 

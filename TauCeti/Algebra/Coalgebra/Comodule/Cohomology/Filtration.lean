@@ -75,7 +75,7 @@ private theorem exists_cochainsMap_subtype_eq {ι : Type*} (F : ι → Subcomodu
               ((cochainsMap.{u, v, w} (Subcomodule.inclusion hl) n).rTensor H x) =
             (cochainsMap.{u, v, w} (F l).subtype n).rTensor H x := by
         rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, ← cochainsMap_comp,
-          Subcomodule.subtype_comp_inclusion_hom]
+          Subcomodule.subtype_comp_inclusion]
       refine ⟨k, (cochainsMap.{u, v, w} (Subcomodule.inclusion hik) n).rTensor H c' +
         (cochainsMap.{u, v, w} (Subcomodule.inclusion hjk) n).rTensor H d', ?_⟩
       rw [map_add, key, key, hc', hd']

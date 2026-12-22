@@ -61,32 +61,18 @@ private theorem exists_sum_cochainsMap_eq (j : ∀ i, Hom R H (N i) M) (p : ∀ 
       simp only [LinearMap.rTensor_tmul]
       rw [← TensorProduct.sum_tmul, hs t ht]
 
-/-- The summands reconstruct an element once the finite sum includes its support. -/
-private theorem exists_sum_directSumComponent [DecidableEq ι] :
-    letI := directSum (R := R) (C := H) N
-    ∀ m : ⨁ i, N i, ∃ s : Finset ι, ∀ t, s ⊆ t →
-      ∑ i ∈ t, directSumLof (R := R) (C := H) N i
-        (directSumComponent (R := R) (C := H) N i m) = m := by
-  let := directSum (R := R) (C := H) N
-  intro m
-  classical
-  refine ⟨m.support, fun t ht ↦ ?_⟩
-  simp only [directSumComponent_apply, directSumLof_apply, DirectSum.lof_eq_of]
-  refine Eq.trans (Finset.sum_subset ht ?_).symm (DirectSum.sum_support_of m)
-  intro i _ hi
-  rw [DFinsupp.notMem_support_iff.mp hi, map_zero]
-
 /-- **A direct sum of comodules without cohomology in degree `n + 1` has no cohomology in this
 degree.** -/
 theorem isZero_cohomology_succ_directSum [DecidableEq ι] (n : ℕ)
     (h : ∀ i, Limits.IsZero (cohomology.{u, v, w} R H (N i) (n + 1))) :
     letI := directSum (R := R) (C := H) N
     Limits.IsZero (cohomology.{u, v, w} R H (⨁ i, N i) (n + 1)) := by
+  classical
   let := directSum (R := R) (C := H) N
   let p := directSumComponent (R := R) (C := H) N
-  have hp := exists_sum_directSumComponent (R := R) (H := H) N
   refine (isZero_cohomology_succ_iff n).mpr fun z hz ↦ ?_
-  obtain ⟨s, hs⟩ := exists_sum_cochainsMap_eq (directSumLof (R := R) (C := H) N) p hp (n + 1) z
+  obtain ⟨s, hs⟩ := exists_sum_cochainsMap_eq (directSumLof (R := R) (C := H) N) p
+    (fun m ↦ ⟨m.support, fun _ ht ↦ sum_directSumLof_directSumComponent N m ht⟩) (n + 1) z
   have hc (i : ι) : ∃ c : hochschildCochains.{u, v, max v w} R H (N i) n,
       hochschildDifferential R H (N i) n c = cochainsMap.{u, v, w} (p i) (n + 1) z := by
     refine (isZero_cohomology_succ_iff n).mp (h i) _ ?_

@@ -250,7 +250,7 @@ theorem coe_inclusion (h : N ≤ P) (m : N) :
 
 /-- Following an inclusion by the ambient comodule morphism recovers the original subtype. -/
 -- Not `@[simp]`: the simpNF linter rewrites the left-hand side with `ComoduleCat.ofHom_comp`.
-theorem subtype_comp_inclusion_hom (h : N ≤ P) :
+theorem subtype_comp_inclusion (h : N ≤ P) :
     P.subtype.comp (inclusion h) = N.subtype := by
   apply Comodule.Hom.ext
   intro m
@@ -263,8 +263,9 @@ theorem inclusion_injective (h : N ≤ P) : Function.Injective (inclusion h) := 
   simpa only [coe_inclusion] using congrArg (fun m : P ↦ (m : M)) hab
 
 
-/-- Following an inclusion of subcomodules by the ambient subtype gives the original subtype. -/
-theorem subtype_comp_inclusion (h : N ≤ P) :
+/-- On underlying linear maps, following an inclusion of subcomodules by the ambient subtype gives
+the original subtype. -/
+theorem subtype_comp_inclusion_toLinearMap (h : N ≤ P) :
     (SMulMemClass.subtype P).comp (inclusion h).toLinearMap = SMulMemClass.subtype N := by
   rw [inclusion_toLinearMap]
   exact Submodule.subtype_comp_inclusion N.toSubmodule P.toSubmodule h
