@@ -82,7 +82,10 @@ noncomputable instance instLocallyDirectedOpenCoverOfIsBasis :
       exact (openCoverOfIsBasis_le_iff hP).symm)
     (by
       simp only [opensRange_openCoverOfIsBasis_f]
-      exact (Subtype.range_val (s := {U : S.Opens | P U})).symm ▸ hP)
+      -- The index type of the cover is `Subtype P` (`openCoverOfIsBasis_I₀`), so the range is
+      -- that of `Subtype.val` on `Subtype P`.
+      convert hP using 1
+      exact Subtype.range_val_subtype)
 
 /-- The transition maps of the cover by the members of a basis are the inclusions. -/
 @[simp]

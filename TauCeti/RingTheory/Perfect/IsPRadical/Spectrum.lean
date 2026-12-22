@@ -323,7 +323,7 @@ theorem _root_.IsPRadical.of_isIntegral_of_bijective_comap_of_residueField {A B 
     rw [← Algebra.adjoin_adjoin_coe_preimage (R := A) (s := {b})]
     congr 1
     ext x
-    exact Subtype.ext_iff
+    simp [c, Subtype.ext_iff]
   suffices h : ∃ (n : ℕ) (a : A), algebraMap A C a = c ^ p ^ n by
     obtain ⟨n, a, h⟩ := h
     exact ⟨n, a, congrArg Subtype.val h⟩
