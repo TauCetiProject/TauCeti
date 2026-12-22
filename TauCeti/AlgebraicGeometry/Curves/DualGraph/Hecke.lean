@@ -53,7 +53,7 @@ component groups
 At an index in the exceptional set of a matching nothing is asserted. A matching of bipartite
 families is in addition required to preserve each labelled family of vertices; it gives a matching
 of the associated Hecke families on the bipartite doubles
-(`TauCeti.WeightedGraph.BipartiteHeckeFamily.Matching.toMatching`).
+(`TauCeti.WeightedGraph.BipartiteHeckeFamily.Matching.toHeckeFamily`).
 
 ## References
 
@@ -380,7 +380,7 @@ variable {F : G.BipartiteHeckeFamily ι} {F' : G'.BipartiteHeckeFamily ι}
 /-- A matching of Hecke families in bipartite presentations is a matching of the associated Hecke
 families on the bipartite doubles, through the isomorphism of the doubles acting by the same
 bijection on both copies of the vertices. -/
-def Matching.toMatching (M : F.Matching F') : F.toHeckeFamily.Matching F'.toHeckeFamily where
+def Matching.toHeckeFamily (M : F.Matching F') : F.toHeckeFamily.Matching F'.toHeckeFamily where
   toIso := M.toIso.bipartiteDouble
   exceptional := M.exceptional
   finite_exceptional := M.finite_exceptional
@@ -391,12 +391,12 @@ def Matching.toMatching (M : F.Matching F') : F.toHeckeFamily.Matching F'.toHeck
     rw [Iso.bipartiteDouble_vertexEquiv, toHeckeFamily_vertexOp, toHeckeFamily_vertexOp,
       Finsupp.conj_sumMapEnd, M.conj_srcOp i hi, M.conj_tgtOp i hi]
 
-@[simp] theorem Matching.toMatching_toIso (M : F.Matching F') :
-    M.toMatching.toIso = M.toIso.bipartiteDouble :=
+@[simp] theorem Matching.toHeckeFamily_toIso (M : F.Matching F') :
+    M.toHeckeFamily.toIso = M.toIso.bipartiteDouble :=
   (rfl)
 
-@[simp] theorem Matching.toMatching_exceptional (M : F.Matching F') :
-    M.toMatching.exceptional = M.exceptional :=
+@[simp] theorem Matching.toHeckeFamily_exceptional (M : F.Matching F') :
+    M.toHeckeFamily.exceptional = M.exceptional :=
   (rfl)
 
 end BipartiteHeckeFamily
