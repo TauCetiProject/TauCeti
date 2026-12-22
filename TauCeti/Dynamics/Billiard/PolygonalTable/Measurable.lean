@@ -9,14 +9,15 @@ public import TauCeti.Dynamics.Billiard.PolygonalTable.ForwardRegular
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Group.Circle
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 
 /-!
 # Polygonal billiard trajectories are measurable
 
 The collision data of a polygonal billiard table depend measurably on the initial state. For a
-closed set `F ⊆ ℂ` and a compact set `K` of times, the states `(x, v)` with `x + t v ∈ F` for some
-`t ∈ K` form a closed set, so for an open interval of times they form a countable union of closed
-sets. This gives the measurability of the free flight time
+closed set `F ⊆ ℂ` and an open interval of times, the states `(x, v)` with `x + t v ∈ F` for some
+`t` in the interval are the projection of a closed set along a σ-compact set, so they form a Borel
+set. This gives the measurability of the free flight time
 (`TauCeti.PolygonalTable.measurable_flightTime`) and of the set of inward states
 (`TauCeti.PolygonalTable.measurableSet_setOf_pointsInward`), and then of the collision states and
 times, of the trajectory jointly in time and state
@@ -34,37 +35,14 @@ namespace PolygonalTable
 
 variable {T : PolygonalTable}
 
-/-- The states whose straight line meets a closed set at some time of a compact set of times form a
-closed set. -/
-private theorem isClosed_setOf_exists_mem {F : Set ℂ} (hF : IsClosed F) {K : Set ℝ}
-    (hK : IsCompact K) : IsClosed {q : ℂ × Circle | ∃ t ∈ K, q.1 + t * (q.2 : ℂ) ∈ F} := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have hc : IsClosed {p : K × (ℂ × Circle) | p.2.1 + ((p.1 : ℝ) : ℂ) * (p.2.2 : ℂ) ∈ F} :=
-    hF.preimage (by fun_prop)
-  convert isClosedMap_snd_of_compactSpace _ hc using 1
-  ext q
-  simp
-
-/-- The states whose straight line meets a closed set at some time of an open interval form a Borel
-set. -/
+/-- The states of the plane whose straight line meets a closed set at some time of an open interval
+form a Borel set. -/
 private theorem measurableSet_setOf_exists_mem_Ioo {F : Set ℂ} (hF : IsClosed F) (a b : ℝ) :
     MeasurableSet {q : ℂ × Circle | ∃ t ∈ Ioo a b, q.1 + t * (q.2 : ℂ) ∈ F} := by
-  have h : {q : ℂ × Circle | ∃ t ∈ Ioo a b, q.1 + t * (q.2 : ℂ) ∈ F} =
-      ⋃ m : ℕ, {q : ℂ × Circle | ∃ t ∈ Icc (a + 1 / ((m : ℝ) + 1)) (b - 1 / ((m : ℝ) + 1)),
-        q.1 + t * (q.2 : ℂ) ∈ F} := by
-    ext q
-    simp only [mem_ofPred_eq, mem_iUnion]
-    constructor
-    · rintro ⟨t, ht, hf⟩
-      obtain ⟨m, hm⟩ := exists_nat_one_div_lt (lt_min (sub_pos.2 ht.1) (sub_pos.2 ht.2))
-      have h₁ := hm.trans_le (min_le_left _ _)
-      have h₂ := hm.trans_le (min_le_right _ _)
-      exact ⟨m, t, ⟨by linarith, by linarith⟩, hf⟩
-    · rintro ⟨m, t, ht, hf⟩
-      have : (0 : ℝ) < 1 / ((m : ℝ) + 1) := by positivity
-      exact ⟨t, ⟨by linarith [ht.1], by linarith [ht.2]⟩, hf⟩
-  rw [h]
-  exact MeasurableSet.iUnion fun m => (isClosed_setOf_exists_mem hF isCompact_Icc).measurableSet
+  have : LocallyCompactSpace (Ioo a b) := isOpen_Ioo.locallyCompactSpace
+  exact (isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance).measurableSet_setOf_exists_mem
+    (hF.preimage (by fun_prop : Continuous fun p : ℝ × (ℂ × Circle) =>
+      p.2.1 + (p.1 : ℂ) * (p.2.2 : ℂ)))
 
 /-- **The inward states form a Borel set.** -/
 theorem measurableSet_setOf_pointsInward :

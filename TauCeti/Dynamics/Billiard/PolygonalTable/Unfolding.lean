@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Billiard.PolygonalTable.ForwardRegular
 public import Mathlib.Geometry.Euclidean.Projection
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 
 /-!
 # Unfolding a billiard trajectory in a polygonal table
@@ -70,6 +71,7 @@ theorem linearIsometryEquiv_sideLineReflection (s : T.Side) :
   have hcongr (K : Submodule ℝ ℂ) (z : ℂ) (hK : K = ℝ ∙ (s.direction : ℂ)) :
       K.reflection z = (ℝ ∙ (s.direction : ℂ)).reflection z := by
     subst hK
+    -- The two orthogonal projection instances on the same subspace are proofs of a proposition.
     rfl
   ext z
   have h := (sideLineReflection s).map_vadd s.start z
@@ -116,13 +118,6 @@ instance instCountableUnfoldingGroup : Countable T.unfoldingGroup := by
   rw [unfoldingGroup_def, ← FreeGroup.range_lift_eq_closure]
   exact (MonoidHom.rangeRestrict_surjective _).countable
 
-/-- An affine isometry moves along the image of a direction by its linear part. -/
-private theorem affineIsometryEquiv_add_mul (g : ℂ ≃ᵃⁱ[ℝ] ℂ) (x : ℂ) (t : ℝ) (w : ℂ) :
-    g (x + t * w) = g x + t * g.linearIsometryEquiv w := by
-  have h := g.map_vadd x ((t : ℂ) * w)
-  rw [vadd_eq_add, vadd_eq_add, add_comm, ← Complex.real_smul, map_smul, Complex.real_smul] at h
-  rw [h, add_comm, Complex.real_smul]
-
 /-- **The unfolded trajectory.** Until the trajectory of an inward state `(x, v)` reaches a
 vertex, its `n`-th collision state is the image `(g (x + T_n v), g₀ v)` of the state of the
 straight line at the collision time `T_n`, under an element `g` of the unfolding group with linear
@@ -134,7 +129,7 @@ theorem PointsInward.exists_mem_unfoldingGroup_collisionState {q : ℂ × Circle
       (T.collisionState q n).1 = g (q.1 + T.collisionTime q n * (q.2 : ℂ)) ∧
       ((T.collisionState q n).2 : ℂ) = g.linearIsometryEquiv q.2 := by
   induction n with
-  | zero => exact ⟨1, one_mem _, by simp, by rw [collisionState_zero]; rfl⟩
+  | zero => exact ⟨1, one_mem _, by simp, by simp⟩
   | succ n ih =>
     have hv' : ∀ k < n, (T.collisionState q (k + 1)).1 ∉ T.vertexSet :=
       fun k hk => hv k (hk.trans n.lt_succ_self)
@@ -144,12 +139,13 @@ theorem PointsInward.exists_mem_unfoldingGroup_collisionState {q : ℂ × Circle
     refine ⟨sideLineReflection s * g, mul_mem (sideLineReflection_mem_unfoldingGroup s) hg, ?_, ?_⟩
     · have hy : (T.collisionState q (n + 1)).1 = g (q.1 + T.collisionTime q (n + 1) * q.2) := by
         rw [collisionTime_succ, Complex.ofReal_add, add_mul, ← add_assoc,
-          affineIsometryEquiv_add_mul, ← h₁, ← h₂, collisionState_succ_fst]
+          ← Complex.real_smul (z := (q.2 : ℂ)) (x := T.flightTime _ _), g.map_add_smul, ← h₁, ← h₂,
+          collisionState_succ_fst, Complex.real_smul]
       rw [AffineIsometryEquiv.coe_mul, Function.comp_apply, ← hy,
         sideLineReflection_eq_self (T.sideInterior_subset_side s hs)]
     · rw [collisionState_succ_snd_of_mem_sideInterior hs, Billiard.coe_directionReflection, h₂,
-        ← linearIsometryEquiv_sideLineReflection]
-      rfl
+        AffineIsometryEquiv.linearIsometryEquiv_mul, linearIsometryEquiv_sideLineReflection,
+        LinearIsometryEquiv.coe_mul, Function.comp_apply]
 
 /-- **The unfolded trajectory between collisions.** For an inward state `(x, v)` whose first `n`
 collision points are not vertices, one element `g` of the unfolding group with linear part `g₀`
@@ -167,7 +163,8 @@ theorem PointsInward.exists_mem_unfoldingGroup_collisionState_succ {q : ℂ × C
   obtain ⟨g, hg, h₁, h₂⟩ := h.exists_mem_unfoldingGroup_collisionState hv
   have key (r : ℝ) : (T.collisionState q n).1 + r * ((T.collisionState q n).2 : ℂ) =
       g (q.1 + ((T.collisionTime q n + r : ℝ) : ℂ) * q.2) := by
-    rw [Complex.ofReal_add, add_mul, ← add_assoc, affineIsometryEquiv_add_mul, ← h₁, ← h₂]
+    rw [Complex.ofReal_add, add_mul, ← add_assoc, ← Complex.real_smul (x := r),
+      ← Complex.real_smul (x := r), g.map_add_smul, ← h₁, ← h₂]
   refine ⟨g, hg, by rw [collisionState_succ_fst, key, collisionTime_succ], fun t ht => ?_⟩
   rw [trajectory_eq ht, key, add_sub_cancel]
   exact ⟨rfl, h₂⟩

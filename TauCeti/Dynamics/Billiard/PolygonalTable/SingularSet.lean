@@ -37,9 +37,9 @@ of its trajectory is a vertex.
   and its reversal are forward regular (`TauCeti.PolygonalTable.IsForwardRegular`), so its
   trajectory is defined for all times `t ≥ 0` in both directions.
 * `TauCeti.PolygonalTable.measurableSet_singularSet`: the singular set is Borel.
-* `TauCeti.PolygonalTable.liouville_singularSet`: **the singular set is `μ_P`-null.** A state with
-  interior position whose trajectory reaches the vertex `c` lies on the line in its own direction
-  through `g⁻¹ c`, for one of the countably many elements `g` of the unfolding group
+* `TauCeti.PolygonalTable.liouville_singularSet_eq_zero`: **the singular set is `μ_P`-null.** A
+  state with interior position whose trajectory reaches the vertex `c` lies on the line in its own
+  direction through `g⁻¹ c`, for one of the countably many elements `g` of the unfolding group
   (`TauCeti.PolygonalTable.unfoldingGroup`); for a fixed direction these are countably many lines,
   so Fubini's theorem applies.
 * `TauCeti.PolygonalTable.mk_trajectory_notMem_singularSet`: the complement of the singular set is
@@ -128,12 +128,8 @@ theorem mk_notMem_forwardSingularSet_iff {p : T.carrier × Circle} :
     rw [← hrep] at hreg
     rcases h with h | ⟨s, hs, h⟩ | ⟨hin, n, hn⟩
     · exact hv (hpos ▸ h)
-    · have hnot := not_pointsInward_of_mem_sideInterior hs h
-      have hin := hreg.pointsInward
-      rw [inwardRep_of_not_pointsInward (q := ((p'.1 : ℂ), p'.2)) hnot,
-        reflectAt_of_mem_sideInterior hs] at hin
-      refine not_pointsInward_of_mem_sideInterior hs ?_ hin
-      rw [Billiard.im_conj_mul_directionReflection, h, neg_zero]
+    · exact (pointsInward_inwardRep_iff (q := ((p'.1 : ℂ), p'.2)) p'.1.property (hpos ▸ hv)).1
+        (by simpa using hreg.pointsInward) s hs h
     · rw [PointsInward.inwardRep_eq (q := ((p'.1 : ℂ), p'.2)) hin] at hreg
       exact hreg.collisionState_notMem_vertexSet _ hn
   · intro hreg
@@ -150,15 +146,10 @@ theorem mk_notMem_forwardSingularSet_iff {p : T.carrier × Circle} :
       | succ n =>
         exact ⟨(p.1, (T.inwardRep ((p.1 : ℂ), p.2)).2), PhaseSpace.mk_inwardRep p,
           Or.inr (Or.inr ⟨hin, n, hn⟩)⟩
-    · have hnot : ¬ T.PointsInward p.1 p.2 := fun h =>
-        hin (by rwa [PointsInward.inwardRep_eq (q := ((p.1 : ℂ), p.2)) h])
-      have hfr : (p.1 : ℂ) ∈ frontier T.carrier :=
-        ⟨subset_closure p.1.property, fun hi => hnot (pointsInward_of_mem_interior hi _)⟩
-      obtain ⟨s, hs, -⟩ := T.existsUnique_mem_sideInterior hfr hv
-      refine mk_mem_forwardSingularSet_of_mem_sideInterior hs (by_contra fun h => hnot ?_)
-      rw [pointsInward_iff_not_pointsInward_directionReflection hs h,
-        ← reflectAt_of_mem_sideInterior hs]
-      rwa [inwardRep_of_not_pointsInward (q := ((p.1 : ℂ), p.2)) hnot] at hin
+    · have hside := mt (pointsInward_inwardRep_iff (q := ((p.1 : ℂ), p.2)) p.1.property hv).2 hin
+      push Not at hside
+      obtain ⟨s, hs, h⟩ := hside
+      exact mk_mem_forwardSingularSet_of_mem_sideInterior hs h
 
 /-- A state is regular exactly when the inward representatives of the state and of its reversal are
 forward regular. -/
@@ -232,13 +223,13 @@ private theorem prod_setOf_im_conj_mul_eq_zero (a : ℂ) :
   refine Filter.Eventually.of_forall fun v => ?_
   -- For a fixed direction, this is a translated line.
   let L : ℂ →ₗ[ℝ] ℝ := Complex.imLm ∘ₗ LinearMap.mulLeft ℝ (conj (v : ℂ))
-  have hL (z : ℂ) : L z = (conj (v : ℂ) * z).im := rfl
+  have hL (z : ℂ) : L z = (conj (v : ℂ) * z).im := by simp [L]
   have hne : LinearMap.ker L ≠ ⊤ := by
     intro htop
     have h : L (Complex.I * v) = 0 := LinearMap.mem_ker.1 (htop ▸ Submodule.mem_top)
     rw [hL, mul_left_comm, Circle.conj_coe_mul_self] at h
     simp at h
-  change volume.comap ((↑) : T.carrier → ℂ) {x | (conj (v : ℂ) * ((x : ℂ) - a)).im = 0} = 0
+  simp only [preimage_ofPred_eq, Pi.zero_apply]
   rw [comap_subtypeVal_apply T.isClosed_carrier.measurableSet]
   refine measure_mono_null (t := (fun z => z - a) ⁻¹' (LinearMap.ker L : Set ℂ)) ?_ ?_
   · rintro _ ⟨x, hx, rfl⟩
@@ -248,7 +239,7 @@ private theorem prod_setOf_im_conj_mul_eq_zero (a : ℂ) :
 
 variable (T) in
 /-- **The singular set is `μ_P`-null.** -/
-theorem liouville_singularSet : T.liouville T.singularSet = 0 := by
+theorem liouville_singularSet_eq_zero : T.liouville T.singularSet = 0 := by
   have : Countable T.vertexSet := T.finite_vertexSet.countable.to_subtype
   set A : Set (T.carrier × Circle) := ⋃ (g : T.unfoldingGroup) (c : T.vertexSet),
     {p | (conj (p.2 : ℂ) * ((p.1 : ℂ) - (g : ℂ ≃ᵃⁱ[ℝ] ℂ).symm c)).im = 0}

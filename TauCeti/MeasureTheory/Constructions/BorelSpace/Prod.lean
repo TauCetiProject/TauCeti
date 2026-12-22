@@ -36,6 +36,9 @@ multiplication itself is measurable for the product Borel σ-algebra.
 The lemmas `OpensMeasurableSpace.of_prod_left` and `OpensMeasurableSpace.of_prod_right` show that
 if the product σ-algebra contains the open sets of `X × Y`, then each factor has measurable open
 sets provided the other factor is nonempty.
+
+The projection to `Y` of the part of a closed subset of `X × Y` over a σ-compact subset of `X` is
+measurable (`IsSigmaCompact.measurableSet_setOf_exists_mem`): over a compact set it is closed.
 -/
 
 public section
@@ -136,3 +139,24 @@ theorem OpensMeasurableSpace.of_prod_right {X Y : Type*} [TopologicalSpace X] [M
     opensMeasurableSpace_iff_forall_measurableSet.2 fun s hs ↦
       measurableSet_swap_iff.1 (hs.preimage continuous_swap).measurableSet
   exact OpensMeasurableSpace.of_prod_left (Y := X)
+
+/-- **Projection along a σ-compact set.** For a closed set `S ⊆ X × Y` and a σ-compact set
+`K ⊆ X`, the set of the `y` with `(x, y) ∈ S` for some `x ∈ K` is measurable, being a countable
+union of closed sets. -/
+theorem IsSigmaCompact.measurableSet_setOf_exists_mem {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] {K : Set X}
+    (hK : IsSigmaCompact K) {S : Set (X × Y)} (hS : IsClosed S) :
+    MeasurableSet {y | ∃ x ∈ K, (x, y) ∈ S} := by
+  obtain ⟨C, hC, rfl⟩ := hK
+  have hclosed (n : ℕ) : IsClosed {y | ∃ x ∈ C n, (x, y) ∈ S} := by
+    have := isCompact_iff_compactSpace.1 (hC n)
+    convert isClosedMap_snd_of_compactSpace _ (hS.preimage
+      (by fun_prop : Continuous fun p : C n × Y => ((p.1 : X), p.2))) using 1
+    ext y
+    simp
+  have heq : {y | ∃ x ∈ ⋃ n, C n, (x, y) ∈ S} = ⋃ n, {y | ∃ x ∈ C n, (x, y) ∈ S} := by
+    ext y
+    simp only [mem_iUnion, mem_ofPred_eq]
+    tauto
+  rw [heq]
+  exact .iUnion fun n => (hclosed n).measurableSet

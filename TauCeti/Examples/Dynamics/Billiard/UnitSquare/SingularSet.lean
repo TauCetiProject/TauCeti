@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.SingularSet
-public import TauCeti.Examples.Dynamics.Billiard.UnitSquare
+public import TauCeti.Examples.Dynamics.Billiard.UnitSquare.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
@@ -18,7 +18,7 @@ the open unit square is singular exactly when the line `x + ℝ v` contains a la
 (`TauCeti.Examples.UnitSquare.mk_mem_singularSet_iff`). In particular:
 
 * `((1 + i)/2, exp(iπ/4))` is singular: it reaches the vertex `1 + i`
-  (`TauCeti.Examples.UnitSquare.mk_center_mem_singularSet`).
+  (`TauCeti.Examples.UnitSquare.mk_centerPoint_mem_singularSet`).
 * `(1/2 + i/4, exp(iπ/4))` is not singular
   (`TauCeti.Examples.UnitSquare.mk_quarterPoint_notMem_singularSet`).
 * Every state with direction `1` and position on the bottom side is singular
@@ -74,11 +74,11 @@ private theorem isLatticePoint_apply_iff {g : ℂ ≃ᵃⁱ[ℝ] ℂ} (hg : g �
     refine ⟨fun h => ?_, himp z⟩
     have h' := himp _ h
     rwa [sideLineReflection_def, EuclideanGeometry.reflection_reflection] at h'
-  | one => rfl
+  | one => rw [AffineIsometryEquiv.coe_one, id]
   | mul g g' _ _ ih ih' => rw [AffineIsometryEquiv.coe_mul, Function.comp_apply, ih, ih']
   | inv g _ ih =>
-    rw [← ih, ← Function.comp_apply (f := g), ← AffineIsometryEquiv.coe_mul, mul_inv_cancel]
-    rfl
+    rw [← ih, ← Function.comp_apply (f := g), ← AffineIsometryEquiv.coe_mul, mul_inv_cancel,
+      AffineIsometryEquiv.coe_one, id]
 
 /-- The vertices of the unit square are its lattice points. -/
 theorem mem_vertexSet_unitSquareTable_iff {z : ℂ} (hz : z ∈ unitSquareTable.carrier) :
@@ -168,31 +168,26 @@ private theorem mem_interior_of_mem_Ioo {x y : ℝ} (hx : x ∈ Ioo 0 1) (hy : y
 
 /-- The center of the unit square, as a point of the table. -/
 def centerPoint : unitSquareTable.carrier :=
-  ⟨((1 / 2 : ℝ) : ℂ) + ((1 / 2 : ℝ) : ℂ) * I,
-    interior_subset (mem_interior_of_mem_Ioo (by norm_num) (by norm_num))⟩
+  ⟨center, interior_subset center_mem_interior⟩
 
 /-- The point `1/2 + i/4` of the unit square. -/
 def quarterPoint : unitSquareTable.carrier :=
   ⟨((1 / 2 : ℝ) : ℂ) + ((1 / 4 : ℝ) : ℂ) * I,
     interior_subset (mem_interior_of_mem_Ioo (by norm_num) (by norm_num))⟩
 
-/-- The direction `exp(iπ/4)` has equal real and imaginary parts. -/
-private theorem coe_exp_pi_div_four :
-    ((Circle.exp (Real.pi / 4) : Circle) : ℂ) =
-      ((√2 / 2 : ℝ) : ℂ) + ((√2 / 2 : ℝ) : ℂ) * I := by
-  rw [Circle.coe_exp, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_four,
-    Real.sin_pi_div_four]
-
 /-- **From the center, the diagonal direction `exp(iπ/4)` is singular**: the trajectory reaches the
 vertex `1 + i`. -/
-theorem mk_center_mem_singularSet :
+theorem mk_centerPoint_mem_singularSet :
     PhaseSpace.mk (centerPoint, Circle.exp (Real.pi / 4)) ∈ unitSquareTable.singularSet := by
-  refine (mk_mem_singularSet_iff (mem_interior_of_mem_Ioo (by norm_num) (by norm_num))).2
-    ⟨√2 / 2, 1, 1, ?_⟩
+  refine (mk_mem_singularSet_iff center_mem_interior).2 ⟨√2 / 2, 1, 1, ?_⟩
   have h2 : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
-  dsimp only [centerPoint]
-  rw [coe_exp_pi_div_four]
-  apply Complex.ext <;> simp <;> nlinarith
+  have hdiag : √2 / 2 * (√2 / 2) = 1 / 2 := by linarith
+  dsimp only [centerPoint, center]
+  refine Complex.ext ?_ ?_
+  · rw [add_re, re_ofReal_mul, Circle.coe_exp, exp_ofReal_mul_I_re, Real.cos_pi_div_four, hdiag]
+    norm_num
+  · rw [add_im, im_ofReal_mul, Circle.coe_exp, exp_ofReal_mul_I_im, Real.sin_pi_div_four, hdiag]
+    norm_num
 
 /-- **From `1/2 + i/4`, the direction `exp(iπ/4)` is regular**: the points `x + iy` of its line
 satisfy `x − y = 1/4`, so none is a lattice point. -/
@@ -201,9 +196,12 @@ theorem mk_quarterPoint_notMem_singularSet :
   rw [mk_mem_singularSet_iff (mem_interior_of_mem_Ioo (by norm_num) (by norm_num))]
   rintro ⟨t, a, b, h⟩
   dsimp only [quarterPoint] at h
-  rw [coe_exp_pi_div_four] at h
   have hre := congrArg re h
   have him := congrArg im h
+  rw [add_re _ (_ * _), re_ofReal_mul, Circle.coe_exp, exp_ofReal_mul_I_re,
+    Real.cos_pi_div_four] at hre
+  rw [add_im _ (_ * _), im_ofReal_mul, Circle.coe_exp, exp_ofReal_mul_I_im,
+    Real.sin_pi_div_four] at him
   have hab : (4 * (a - b) : ℝ) = 1 := by
     simp only [add_re, add_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, intCast_re,
       intCast_im] at hre him
