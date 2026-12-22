@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import TauCeti.Algebra.Lie.Matrix.NegTranspose
 import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut.InverseTranspose
 
 /-!
 # The group `𝒢_n` of Clozel, Harris and Taylor
@@ -62,6 +62,8 @@ as the image of a complex conjugation under an odd polarized representation must
 * `TauCeti.CHTGroup.inl_one_mul_inl_mul_j_mul_inv`: conjugation by `(1, a)`.
 * `TauCeti.CHTGroup.map_id`, `TauCeti.CHTGroup.map_comp`, `TauCeti.CHTGroup.multiplier_map`
   and `TauCeti.CHTGroup.adjoint_map`: functoriality in the coefficient ring.
+* `TauCeti.CHTGroup.mem_ker_map_iff`: the kernel of `𝒢_n(R) → 𝒢_n(S)` consists of the elements
+  of the identity component whose components both map to `1`.
 * `TauCeti.CHTGroup.mem_invariants_adjoint_iff`: the invariants of `Mₙ(R)` are the scalars `a · 1`
   with `2a = 0`; hence `TauCeti.CHTGroup.invariants_adjoint_eq_bot` when `2` is not a zero divisor
   and `TauCeti.CHTGroup.scalar_mem_invariants_adjoint` when `2 = 0`.
@@ -279,6 +281,14 @@ theorem left_map (f : R →+* S) (x : CHTGroup n R) :
     (map f x).left = (GeneralLinearGroup.map f x.left.1, Units.map (f : R →* S) x.left.2) :=
   (rfl)
 
+/-- An element lies in the kernel of `map f` exactly when it lies in the identity component and
+`f` sends both of its components to `1`. -/
+theorem mem_ker_map_iff (f : R →+* S) {x : CHTGroup n R} :
+    x ∈ (map f).ker ↔ x.right = 1 ∧ GeneralLinearGroup.map f x.left.1 = 1 ∧
+      Units.map (f : R →* S) x.left.2 = 1 := by
+  rw [MonoidHom.mem_ker, SemidirectProduct.ext_iff, left_map, right_map, one_left, one_right,
+    Prod.ext_iff, Prod.fst_one, Prod.snd_one, and_comm]
+
 /-- The multiplier is natural in the coefficient ring. -/
 @[simp]
 theorem multiplier_map (f : R →+* S) (x : CHTGroup n R) :
@@ -327,8 +337,7 @@ private theorem conjHom_apply (x : GL n R × Rˣ) (X : Matrix n n R) :
 /-- Conjugation by `μ (g⁻¹)ᵀ` is conjugation by `g` intertwined with transpose. -/
 private theorem conjHom_smul_inverseTranspose (x : GL n R × Rˣ) (X : Matrix n n R) :
     conjHom n R (x.2 • inverseTranspose x.1, x.2) X = (conjHom n R x Xᵀ)ᵀ := by
-  simp [conjHom_apply, Units.smul_def, Matrix.mul_assoc, transpose_mul, smul_smul, ← map_inv,
-    coe_inverseTranspose]
+  rw [conjHom_apply, conjHom_apply, innerAut_units_smul, innerAut_inverseTranspose_apply]
 
 variable (n R) in
 /-- The adjoint representation of `𝒢_n(R)` on `Mₙ(R) = Lie GL_n`: `(g, μ)` acts by conjugation by
