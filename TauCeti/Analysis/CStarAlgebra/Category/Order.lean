@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+public import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.CategoryTheory.Linear.Endomorphism
@@ -22,6 +23,9 @@ partial order `CStarAlgebra.spectralOrder (End X)`. This file proves:
   `CategoryTheory.End.dagger_comp_self_comp_le` in `End X` (whose specializations
   `self_comp_dagger_comp_le f (dagger g)` and `dagger_comp_self_comp_le (dagger f) g` give the
   categorical Cauchy–Schwarz inequalities);
+* `CategoryTheory.End.scalarPart`: when the endomorphisms of an object are exactly the scalars, the
+  identification of them with `ℂ`, as a positive functional; it is unital, multiplicative and
+  isometric, and sends a positive endomorphism to its norm;
 * `TauCeti.CStarCategory.self_comp_dagger_eq_norm_sq_smul_id` and
   `TauCeti.CStarCategory.dagger_comp_self_eq_norm_sq_smul_id`: when the source (respectively
   target) of `f` has scalar endomorphisms, `f ≫ dagger f` (respectively `dagger f ≫ f`) is
@@ -85,6 +89,54 @@ theorem dagger_comp_self_comp_le (f : X ⟶ Y) (g : Y ⟶ Z) :
     End.of (dagger (f ≫ g) ≫ (f ≫ g)) ≤ (‖f‖ ^ 2) • End.of (dagger g ≫ g) := by
   simpa only [dagger_comp, dagger_dagger, CStarCategory.norm_dagger] using
     self_comp_dagger_comp_le (dagger g) (dagger f)
+
+/-! ### The scalar part of an endomorphism -/
+
+section ScalarPart
+
+open scoped ComplexOrder
+
+variable {Z : C}
+
+/-- If the endomorphisms of `Z` are exactly the scalars, the positive functional on `End Z`
+sending `c • 𝟙 Z` to `c`. -/
+def scalarPart (hZ : Function.Bijective (algebraMap ℂ (End Z))) : End Z →ₚ[ℂ] ℂ :=
+  .ofClass (StarAlgEquiv.ofBijective (StarAlgHom.ofId ℂ (End Z)) hZ).symm
+
+variable (hZ : Function.Bijective (algebraMap ℂ (End Z)))
+
+/-- An endomorphism is its scalar part times the identity. -/
+@[simp] theorem algebraMap_scalarPart (a : End Z) : algebraMap ℂ (End Z) (scalarPart hZ a) = a :=
+  (StarAlgEquiv.ofBijective (StarAlgHom.ofId ℂ (End Z)) hZ).apply_symm_apply a
+
+/-- The scalar part of a scalar is that scalar. -/
+@[simp] theorem scalarPart_algebraMap (c : ℂ) : scalarPart hZ (algebraMap ℂ (End Z) c) = c :=
+  hZ.1 (algebraMap_scalarPart hZ _)
+
+/-- The scalar part of the identity is `1`. -/
+@[simp] theorem scalarPart_one : scalarPart hZ 1 = 1 := by
+  rw [← map_one (algebraMap ℂ (End Z)), scalarPart_algebraMap]
+
+/-- The scalar part is multiplicative. -/
+@[simp] theorem scalarPart_mul (a b : End Z) :
+    scalarPart hZ (a * b) = scalarPart hZ a * scalarPart hZ b :=
+  hZ.1 (by simp only [map_mul, algebraMap_scalarPart])
+
+/-- The scalar part vanishes only at zero. -/
+@[simp] theorem scalarPart_eq_zero_iff {a : End Z} : scalarPart hZ a = 0 ↔ a = 0 := by
+  rw [← hZ.1.eq_iff, algebraMap_scalarPart, map_zero]
+
+/-- Taking the scalar part preserves norms. -/
+@[simp] theorem norm_scalarPart (a : End Z) : ‖scalarPart hZ a‖ = ‖a‖ := by
+  have := hZ.1.nontrivial
+  conv_rhs => rw [← algebraMap_scalarPart hZ a, norm_algebraMap']
+
+/-- The scalar part of a positive endomorphism is its norm. -/
+theorem scalarPart_of_nonneg {a : End Z} (ha : 0 ≤ a) : scalarPart hZ a = (‖a‖ : ℂ) := by
+  rw [← norm_scalarPart hZ a]
+  exact (RCLike.norm_of_nonneg' (map_nonneg _ ha)).symm
+
+end ScalarPart
 
 end CategoryTheory.End
 

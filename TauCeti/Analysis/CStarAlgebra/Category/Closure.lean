@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal
 public import TauCeti.CategoryTheory.Dagger.Standard
-import TauCeti.Analysis.CStarAlgebra.Category.Order
+public import TauCeti.Analysis.CStarAlgebra.Category.Order
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
@@ -21,19 +20,18 @@ or of `X ⊗ A` gives an endomorphism of `A`. These four maps are positive linea
 endomorphism C*-algebras, bounded by the squared norm of the cup, and they are faithful: a
 positive endomorphism with zero closure is zero. No condition on the tensor unit is needed.
 
-All four have the form `a ↦ g ≫ F.map a ≫ dagger g` for a linear dagger functor `F` (tensoring
-with an object) and an arrow `g : A ⟶ F.obj Z`. We construct this positive map once, as
-`CategoryTheory.Functor.compression`. It is faithful as soon as `g ≫ F.map k = 0` forces `k = 0`,
-which for the four closures is the bijectivity of transposition along the pairing.
+All four are instances of `CategoryTheory.Functor.compression`, the positive map
+`a ↦ g ≫ F.map a ≫ dagger g` for a linear dagger functor `F` (here tensoring with an object) and
+an arrow `g : A ⟶ F.obj Z`. It is faithful as soon as `g ≫ F.map k = 0` forces `k = 0`, which for
+the four closures is the bijectivity of transposition along the pairing.
 
-When the unit is nonzero and its endomorphisms are the scalars, composing with `End.scalarPart`
-makes the closures complex-valued: they are faithful positive functionals on `End X` whose values
-at the identity are the squared norms of the cups. The two closures agree exactly when the pairing
-is standard.
+When the unit is nonzero and its endomorphisms are the scalars, composing with
+`CategoryTheory.End.scalarPart` makes the closures complex-valued: they are
+faithful positive functionals on `End X` whose values at the identity are the squared norms of the
+cups. The two closures agree exactly when the pairing is standard.
 
 ## Main declarations
 
-* `CategoryTheory.Functor.compression`: the positive map `a ↦ g ≫ F.map a ≫ dagger g`;
 * `CategoryTheory.ExactPairing.coevaluationClosure`,
   `CategoryTheory.ExactPairing.evaluationClosure`: the closures `End X → End (𝟙_ C)`;
 * `CategoryTheory.ExactPairing.partialCoevaluationClosure`,
@@ -41,8 +39,6 @@ is standard.
   `End (A ⊗ X) → End A` and `End (X ⊗ A) → End A`;
 * `CategoryTheory.ExactPairing.isStandard_iff_coevaluationClosure_eq`: a pairing is standard
   exactly when its two closures agree;
-* `CategoryTheory.End.scalarPart`: the identification of the scalar endomorphisms of an object
-  with `ℂ`, as a positive functional;
 * `CategoryTheory.ExactPairing.coevaluationFunctional`,
   `CategoryTheory.ExactPairing.evaluationFunctional`: the scalar-valued closures.
 
@@ -60,73 +56,7 @@ noncomputable section
 open CategoryTheory MonoidalCategory TauCeti
 open scoped ComplexOrder
 
-universe v v' u u'
-
-/-! ### Compression along a dagger functor -/
-
-namespace CategoryTheory.Functor
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [CategoryTheory.Linear ℂ C]
-  [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
-  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
-variable {D : Type u'} [Category.{v'} D] [Preadditive D] [CategoryTheory.Linear ℂ D]
-  [DaggerCategory D] [DaggerPreadditive D] [DaggerLinear ℂ D]
-  [∀ X Y : D, Norm (X ⟶ Y)] [CStarCategory D]
-variable (F : C ⥤ D) [F.Additive] [F.Linear ℂ] [F.PreservesDagger] {Z : C} {A : D}
-
-/-- For a linear dagger functor `F` between C*-categories and an arrow `g : A ⟶ F.obj Z`, the
-positive linear map `End Z → End A` sending `a` to `g ≫ F.map a ≫ dagger g`. -/
-def compression (g : A ⟶ F.obj Z) : End Z →ₚ[ℂ] End A :=
-  .mk₀
-    { toFun a := End.of (g ≫ F.map a.asHom ≫ dagger g)
-      map_add' a b := by ext; simp
-      map_smul' c a := by ext; simp }
-    fun a ha => by
-      obtain ⟨W, f, rfl⟩ := End.nonneg_iff.1 ha
-      simpa using End.self_comp_dagger_nonneg (g ≫ F.map f)
-
-variable (g : A ⟶ F.obj Z)
-
-/-- The defining formula of the compression. -/
-@[simp] theorem compression_asHom (a : End Z) :
-    (F.compression g a).asHom = g ≫ F.map a.asHom ≫ dagger g := (rfl)
-
-/-- The compression of the identity is `g ≫ dagger g`. -/
-theorem compression_one : F.compression g 1 = End.of (g ≫ dagger g) := by
-  ext; simp
-
-/-- The compression of the identity has norm `‖g‖ ^ 2`. -/
-theorem norm_compression_one : ‖F.compression g 1‖ = ‖g‖ ^ 2 := by
-  rw [compression_one, End.norm_of, CStarCategory.norm_self_comp_dagger]
-
-/-- The compression along `g` is bounded by `‖g‖ ^ 2`. -/
-theorem norm_compression_apply_le (a : End Z) : ‖F.compression g a‖ ≤ ‖g‖ ^ 2 * ‖a‖ := by
-  rw [End.norm_def, End.norm_def, compression_asHom]
-  calc ‖g ≫ F.map a.asHom ≫ dagger g‖ ≤ ‖g‖ * (‖F.map a.asHom‖ * ‖dagger g‖) :=
-        (CStarCategory.norm_comp_le _ _).trans <|
-          mul_le_mul_of_nonneg_left (CStarCategory.norm_comp_le _ _) (CStarCategory.norm_nonneg _)
-    _ ≤ ‖g‖ * (‖a.asHom‖ * ‖g‖) := by
-        rw [CStarCategory.norm_dagger]
-        have := CStarCategory.norm_nonneg g
-        gcongr
-        exact F.norm_map_le _
-    _ = ‖g‖ ^ 2 * ‖a.asHom‖ := by ring
-
-variable {F g}
-
-/-- The compression along `g` is faithful on positive endomorphisms when `g ≫ F.map k = 0` only
-for `k = 0`. -/
-theorem compression_eq_zero_iff
-    (hg : ∀ {W : C} (k : Z ⟶ W), g ≫ F.map k = 0 → k = 0) {a : End Z} (ha : 0 ≤ a) :
-    F.compression g a = 0 ↔ a = 0 := by
-  refine ⟨fun h => ?_, fun h => by rw [h, map_zero]⟩
-  obtain ⟨W, f, rfl⟩ := End.nonneg_iff.1 ha
-  have h0 : (g ≫ F.map f) ≫ dagger (g ≫ F.map f) = 0 := by
-    simpa using congrArg End.asHom h
-  rw [hg f (CStarCategory.self_comp_dagger_eq_zero.1 h0)]
-  ext; simp
-
-end CategoryTheory.Functor
+universe v u
 
 namespace CategoryTheory.ExactPairing
 
@@ -154,7 +84,8 @@ def evaluationClosure (_P : ExactPairing X Y) : End X →ₚ[ℂ] End (𝟙_ C) 
 
 /-- The defining formula of the coevaluation closure. -/
 @[simp] theorem coevaluationClosure_asHom (a : End X) :
-    (P.coevaluationClosure a).asHom = η_ X Y ≫ a.asHom ▷ Y ≫ dagger (η_ X Y) := (rfl)
+    (P.coevaluationClosure a).asHom = η_ X Y ≫ a.asHom ▷ Y ≫ dagger (η_ X Y) := by
+  simp [coevaluationClosure]
 
 /-- The defining formula of the evaluation closure. -/
 @[simp] theorem evaluationClosure_asHom (a : End X) :
@@ -162,11 +93,11 @@ def evaluationClosure (_P : ExactPairing X Y) : End X →ₚ[ℂ] End (𝟙_ C) 
   simp [evaluationClosure]
 
 /-- The coevaluation closure of the identity has norm `‖η‖ ^ 2`. -/
-theorem norm_coevaluationClosure_one : ‖P.coevaluationClosure 1‖ = ‖η_ X Y‖ ^ 2 :=
+@[simp] theorem norm_coevaluationClosure_one : ‖P.coevaluationClosure 1‖ = ‖η_ X Y‖ ^ 2 :=
   (tensorRight Y).norm_compression_one _
 
 /-- The evaluation closure of the identity has norm `‖ε‖ ^ 2`. -/
-theorem norm_evaluationClosure_one : ‖P.evaluationClosure 1‖ = ‖ε_ X Y‖ ^ 2 := by
+@[simp] theorem norm_evaluationClosure_one : ‖P.evaluationClosure 1‖ = ‖ε_ X Y‖ ^ 2 := by
   rw [← CStarCategory.norm_dagger (ε_ X Y)]
   exact (tensorLeft Y).norm_compression_one _
 
@@ -331,55 +262,11 @@ theorem partialEvaluationClosure_eq_zero_iff {a : End (X ⊗ A)} (ha : 0 ≤ a) 
 
 end Partial
 
-end CategoryTheory.ExactPairing
-
 /-! ### Scalar-valued closures -/
 
-namespace CategoryTheory.End
+section Functional
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear ℂ C]
-  [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
-  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C] {Z : C}
-
-/-- If the endomorphisms of `Z` are exactly the scalars, the positive functional on `End Z`
-sending `c • 𝟙 Z` to `c`. -/
-def scalarPart (hZ : Function.Bijective (algebraMap ℂ (End Z))) : End Z →ₚ[ℂ] ℂ :=
-  .ofClass (StarAlgEquiv.ofBijective (StarAlgHom.ofId ℂ (End Z)) hZ).symm
-
-variable (hZ : Function.Bijective (algebraMap ℂ (End Z)))
-
-/-- An endomorphism is its scalar part times the identity. -/
-@[simp] theorem algebraMap_scalarPart (a : End Z) : algebraMap ℂ (End Z) (scalarPart hZ a) = a :=
-  (StarAlgEquiv.ofBijective (StarAlgHom.ofId ℂ (End Z)) hZ).apply_symm_apply a
-
-/-- The scalar part of a scalar is that scalar. -/
-@[simp] theorem scalarPart_algebraMap (c : ℂ) : scalarPart hZ (algebraMap ℂ (End Z) c) = c :=
-  hZ.1 (algebraMap_scalarPart hZ _)
-
-/-- The scalar part vanishes only at zero. -/
-@[simp] theorem scalarPart_eq_zero_iff {a : End Z} : scalarPart hZ a = 0 ↔ a = 0 := by
-  rw [← hZ.1.eq_iff, algebraMap_scalarPart, map_zero]
-
-/-- Taking the scalar part preserves norms. -/
-@[simp] theorem norm_scalarPart (a : End Z) : ‖scalarPart hZ a‖ = ‖a‖ := by
-  have := hZ.1.nontrivial
-  conv_rhs => rw [← algebraMap_scalarPart hZ a, norm_algebraMap']
-
-/-- The scalar part of a positive endomorphism is its norm. -/
-theorem scalarPart_of_nonneg {a : End Z} (ha : 0 ≤ a) : scalarPart hZ a = (‖a‖ : ℂ) := by
-  rw [← norm_scalarPart hZ a]
-  exact (RCLike.norm_of_nonneg' (map_nonneg _ ha)).symm
-
-end CategoryTheory.End
-
-namespace CategoryTheory.ExactPairing
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear ℂ C]
-  [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
-  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
-  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C]
-  [DaggerMonoidalCategory C] {X Y : C}
-  (P : ExactPairing X Y) (hC : Function.Bijective (algebraMap ℂ (End (𝟙_ C))))
+variable (P : ExactPairing X Y) (hC : Function.Bijective (algebraMap ℂ (End (𝟙_ C))))
 
 /-- Over a scalar unit, the coevaluation closure as a positive functional on `End X`. -/
 def coevaluationFunctional : End X →ₚ[ℂ] ℂ := (End.scalarPart hC).comp P.coevaluationClosure
@@ -396,12 +283,14 @@ theorem evaluationFunctional_apply (a : End X) :
     P.evaluationFunctional hC a = End.scalarPart hC (P.evaluationClosure a) := (rfl)
 
 /-- The coevaluation functional takes the value `‖η‖ ^ 2` at the identity. -/
-theorem coevaluationFunctional_one : P.coevaluationFunctional hC 1 = (‖η_ X Y‖ : ℂ) ^ 2 := by
+@[simp] theorem coevaluationFunctional_one :
+    P.coevaluationFunctional hC 1 = (‖η_ X Y‖ : ℂ) ^ 2 := by
   rw [coevaluationFunctional_apply, End.scalarPart_of_nonneg hC (map_nonneg _ zero_le_one),
     P.norm_coevaluationClosure_one, Complex.ofReal_pow]
 
 /-- The evaluation functional takes the value `‖ε‖ ^ 2` at the identity. -/
-theorem evaluationFunctional_one : P.evaluationFunctional hC 1 = (‖ε_ X Y‖ : ℂ) ^ 2 := by
+@[simp] theorem evaluationFunctional_one :
+    P.evaluationFunctional hC 1 = (‖ε_ X Y‖ : ℂ) ^ 2 := by
   rw [evaluationFunctional_apply, End.scalarPart_of_nonneg hC (map_nonneg _ zero_le_one),
     P.norm_evaluationClosure_one, Complex.ofReal_pow]
 
@@ -435,5 +324,7 @@ variable {P}
 theorem IsStandard.coevaluationFunctional_eq (hP : P.IsStandard) :
     P.coevaluationFunctional hC = P.evaluationFunctional hC := by
   rw [coevaluationFunctional, P.isStandard_iff_coevaluationClosure_eq.1 hP, evaluationFunctional]
+
+end Functional
 
 end CategoryTheory.ExactPairing
