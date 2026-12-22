@@ -138,21 +138,13 @@ theorem map_snd_adelicFrameInvMul (X : Matrix ι p E) :
 theorem adelicFrameInvMul_eq (X : Matrix ι p E) :
     V.adelicFrameInvMul X =
       ((V.adelicFrame⁻¹ : GL ι 𝔸[E]) : Matrix ι ι 𝔸[E]) * X.map (algebraMap E 𝔸[E]) := by
-  rw [adelicFrameInvMul, Equiv.symm_apply_eq]
-  refine Prod.ext ?_ ?_
-  · have h := Matrix.map_mul (L := ((V.adelicFrame⁻¹ : GL ι 𝔸[E]) : Matrix ι ι 𝔸[E]))
-      (M := X.map (algebraMap E 𝔸[E])) (f := RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E])
-    rw [RingHom.coe_fst] at h
-    rw [rationalFrameCoords_fst, Matrix.prodEquiv_apply, h, ← coe_units_inv,
-      ← map_fst_adelicFrame, ← map_inv]
+  -- Compare the infinite and the finite parts, given by the two lemmas above.
+  refine (Matrix.mul_eq_of_map_fst_of_map_snd ?_ ?_).symm
+  · rw [map_fst_adelicFrameInvMul, ← map_fst_adelicFrame, ← map_inv]
     -- Both factors agree entrywise by `GeneralLinearGroup.map_apply` and
     -- `AdeleRing.algebraMap_fst_def`, which hold by `rfl`.
     congr 1
-  · have h := Matrix.map_mul (L := ((V.adelicFrame⁻¹ : GL ι 𝔸[E]) : Matrix ι ι 𝔸[E]))
-      (M := X.map (algebraMap E 𝔸[E])) (f := RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E])
-    rw [RingHom.coe_snd] at h
-    rw [rationalFrameCoords_snd, Matrix.prodEquiv_apply, h, ← coe_units_inv,
-      ← map_snd_adelicFrame, ← map_inv]
+  · rw [map_snd_adelicFrameInvMul, ← map_snd_adelicFrame, ← map_inv]
     -- Both factors agree entrywise by `GeneralLinearGroup.map_apply` and
     -- `AdeleRing.algebraMap_snd_def`, which hold by `rfl`.
     congr 1
