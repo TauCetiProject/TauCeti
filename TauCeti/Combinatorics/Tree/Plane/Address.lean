@@ -34,8 +34,10 @@ vertex, the vertices are closed under prefixes, and `u ++ [j]` is a vertex exact
 `1 ≤ j ≤ t.degreeAt u` (`TauCeti.PlaneTree.append_singleton_mem_vertices_iff`); that `vertices`
 lists `t.size` addresses in strictly increasing lexicographic order; the identity
 `∑_{v ∈ t} k_v(t) + 1 = |t|` between degrees and size, with its forest form; the recursions
-of the generation sizes and the height over the children of the root; and the behaviour of
-fringe subtrees and grafting under concatenation of addresses and on sizes.
+of the generation sizes and the height over the children of the root; the splitting of a product
+over the vertices into the ancestors of a given vertex and the other vertices
+(`TauCeti.PlaneTree.prod_range_take_mul_prod_filter`); and the behaviour of fringe subtrees and
+grafting under concatenation of addresses and on sizes.
 
 Labels play no role in addresses, degrees, heights or generation sizes, so all definitions are
 made for arbitrary labels; unlabelled plane trees are the case `α = Unit`. These are the finite
@@ -98,6 +100,13 @@ theorem mem_verticesFrom {ts : PlaneForest α} {i : ℕ} {u : List ℕ} :
         simp only [List.getElem?_cons_zero, Option.mem_def, Option.some.injEq] at hs
         exact .inl ⟨v, hs ▸ hv, by simp⟩
       | succ k => exact .inr ⟨k, s, by simpa using hs, v, hv, by grind⟩
+
+/-- An address in a forest numbered from `i` is a nonempty word whose first letter is at least
+`i`. -/
+theorem exists_eq_cons_of_mem_verticesFrom {ts : PlaneForest α} {i : ℕ} {u : List ℕ}
+    (hu : u ∈ verticesFrom ts i) : ∃ k v, i ≤ k ∧ u = k :: v := by
+  obtain ⟨k, -, -, v, -, rfl⟩ := mem_verticesFrom.1 hu
+  exact ⟨i + k, v, Nat.le_add_right i k, rfl⟩
 
 /-- Dropping the first letter of each address of a forest gives the addresses of its trees,
 one tree after another. -/
@@ -216,6 +225,17 @@ theorem mem_vertices_of_append_mem {t : PlaneTree α} {u v : List ℕ}
     (h : u ++ v ∈ t.vertices) : u ∈ t.vertices := by
   rw [mem_vertices_iff_isSome_fringe?, fringe?_append] at h
   exact mem_vertices_iff_isSome_fringe?.2 (Option.isSome_of_isSome_bind h)
+
+/-- A prefix of a vertex is a vertex. -/
+theorem take_mem_vertices {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) (k : ℕ) :
+    u.take k ∈ t.vertices :=
+  mem_vertices_of_append_mem (v := u.drop k) (by rwa [List.take_append_drop])
+
+/-- The parent of a vertex is a vertex. -/
+theorem dropLast_mem_vertices {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) :
+    u.dropLast ∈ t.vertices := by
+  rw [List.dropLast_eq_take]
+  exact take_mem_vertices hu _
 
 /-- A fringe subtree has at most as many vertices as the whole tree. -/
 theorem size_le_size_of_fringe?_eq_some {t s : PlaneTree α} {u : List ℕ}
@@ -482,7 +502,7 @@ theorem pairwise_lt_vertices (t : PlaneTree α) : t.vertices.Pairwise (· < ·) 
   | step a ts ih =>
     rw [vertices_node, List.pairwise_cons]
     refine ⟨fun u hu ↦ ?_, ?_⟩
-    · obtain ⟨k, -, -, v, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hu
+    · obtain ⟨k, v, -, rfl⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom hu
       exact List.nil_lt_cons _ _
     · suffices ∀ i, (PlaneForest.verticesFrom ts i).Pairwise (· < ·) from this 1
       clear a
@@ -495,12 +515,37 @@ theorem pairwise_lt_vertices (t : PlaneTree α) : t.vertices.Pairwise (· < ·) 
           ih' (fun s hs ↦ ih s (by simp [hs])) _, ?_⟩
         intro u hu w hw
         obtain ⟨v, -, rfl⟩ := List.mem_map.1 hu
-        obtain ⟨k, -, -, x, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hw
-        exact List.cons_lt_cons_of_lt (by omega)
+        obtain ⟨k, x, hk, rfl⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom hw
+        exact List.cons_lt_cons_of_lt hk
 
 /-- No address is listed twice. -/
 theorem nodup_vertices (t : PlaneTree α) : t.vertices.Nodup :=
   t.pairwise_lt_vertices.imp ne_of_lt
+
+/-! ### Products over ancestors -/
+
+/-- The product over the vertices of `t` of depth less than `h` splits into the product over the
+strict ancestors `v.take i`, `i < h`, of a vertex `v` of depth `h`, and the product over the other
+vertices. -/
+theorem prod_range_take_mul_prod_filter {M : Type*} [CommMonoid M] (g : List ℕ → M)
+    {h : ℕ} {t : PlaneTree α} {v : List ℕ} (hv : v ∈ t.vertices) (hvh : v.length = h) :
+    (∏ i ∈ Finset.range h, g (v.take i)) *
+        ∏ u ∈ (t.vertices.filter fun u ↦ u.length < h).toFinset with u ≠ v.take u.length, g u =
+      ((t.vertices.filter fun u ↦ u.length < h).map g).prod := by
+  rw [← List.prod_toFinset _ (t.nodup_vertices.filter _),
+    ← Finset.prod_filter_mul_prod_filter_not (t.vertices.filter fun u ↦ u.length < h).toFinset
+      (fun u ↦ u = v.take u.length) g]
+  congr 1
+  refine Finset.prod_nbij' (fun i ↦ v.take i) List.length ?_ ?_ ?_ ?_ fun _ _ ↦ rfl
+  · intro i hi
+    have hi' := Finset.mem_range.1 hi
+    simp [take_mem_vertices hv, hvh, hi', hi'.le]
+  · intro u hu
+    simpa using (List.mem_filter.1 (List.mem_toFinset.1 (Finset.mem_filter.1 hu).1)).2
+  · intro i hi
+    simp [hvh, (Finset.mem_range.1 hi).le]
+  · intro u hu
+    exact (Finset.mem_filter.1 hu).2.symm
 
 /-! ### Grafting -/
 

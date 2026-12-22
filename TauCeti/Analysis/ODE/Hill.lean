@@ -43,7 +43,8 @@ assumed where needed:
 * characteristic API, linearity, complex conjugation, real-valued reduction, translation,
   reflection, and linear rescaling (`TauCeti.isHillSolution_comp_const_mul_iff`);
 * global existence and uniqueness from Cauchy data at any point (`TauCeti.exists_isHillSolution`,
-  `TauCeti.IsHillSolution.eq_of_eq_of_deriv_eq`), and constancy of the Wronskian
+  `TauCeti.IsHillSolution.eq_of_eq_of_deriv_eq`), positivity of `∫ₐᵇ ‖w‖²` for a nonzero
+  solution (`TauCeti.IsHillSolution.integral_norm_sq_pos`), and constancy of the Wronskian
   (`TauCeti.IsHillSolution.wronskian_eq`);
 * the fundamental pair `TauCeti.hillWI Q λ` (`w(0) = 1`, `w'(0) = 0`) and `TauCeti.hillWII Q λ`
   (`w(0) = 0`, `w'(0) = 1`), the basis expansion (`TauCeti.IsHillSolution.eq_add`), and the unit
@@ -111,6 +112,11 @@ theorem IsHillSolution.contDiff (hw : IsHillSolution Q lam w) : ContDiff ℝ 2 w
 theorem IsHillSolution.eq (hw : IsHillSolution Q lam w) (x : ℝ) :
     deriv (deriv w) x + (lam + Q x) * w x = 0 :=
   hw.2 x
+
+/-- A solution at `μ` for the potential `Q` is a solution at `μ + c` for `Q − c`. -/
+theorem IsHillSolution.sub_potential {μ : ℂ} {w : ℝ → ℂ} (hw : IsHillSolution Q μ w)
+    (c : ℝ) : IsHillSolution (fun x ↦ Q x - c) (μ + c) w :=
+  isHillSolution_iff.2 ⟨hw.contDiff, fun x ↦ by push_cast; linear_combination hw.eq x⟩
 
 /-- A Hill solution is differentiable with derivative `deriv w`. -/
 theorem IsHillSolution.hasDerivAt (hw : IsHillSolution Q lam w) (x : ℝ) :
@@ -335,6 +341,19 @@ theorem IsHillSolution.eq_zero_of_eq_zero (hQ : Continuous Q) (hw : IsHillSoluti
     {x₀ : ℝ} (h₀ : w x₀ = 0) (h₁ : deriv w x₀ = 0) : w = 0 :=
   hw.eq_of_eq_of_deriv_eq hQ (isHillSolution_zero Q lam) h₀ (by simpa using h₁)
 
+/-- For continuous `Q`, a nonzero solution of Hill's equation has `∫ₐᵇ ‖w‖² > 0` whenever
+`a < b`: it cannot vanish on an open interval. -/
+theorem IsHillSolution.integral_norm_sq_pos (hQ : Continuous Q) (hw : IsHillSolution Q lam w)
+    (hw0 : w ≠ 0) {a b : ℝ} (hab : a < b) : 0 < ∫ x in a..b, ‖w x‖ ^ 2 := by
+  obtain ⟨x, hx, hwx⟩ : ∃ x ∈ Ioo a b, w x ≠ 0 := by
+    by_contra! h
+    have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
+    have hev : w =ᶠ[nhds ((a + b) / 2)] 0 :=
+      Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hm) h
+    exact hw0 (hw.eq_zero_of_eq_zero hQ (h _ hm) (by rw [hev.deriv_eq]; simp))
+  exact intervalIntegral.integral_pos hab (hw.continuous.norm.pow 2).continuousOn
+    (fun _ _ ↦ by positivity) ⟨x, Ioo_subset_Icc_self hx, by positivity⟩
+
 /-- **Constancy of the Wronskian.** The Wronskian `u w' - u' w` of two Hill solutions is
 independent of `x`, with no regularity assumption on `Q`. -/
 theorem IsHillSolution.wronskian_eq (hu : IsHillSolution Q lam u)
@@ -345,6 +364,22 @@ theorem IsHillSolution.wronskian_eq (hu : IsHillSolution Q lam u)
   exact wronskian_eq_of_iteratedDeriv_eq_mul (𝕜 := ℝ) (𝔸 := ℂ) isOpen_univ
     isPreconnected_univ huq.1.contDiffOn (fun t _ ↦ by simpa [neg_mul] using huq.2 t)
     hwq.1.contDiffOn (fun t _ ↦ by simpa [neg_mul] using hwq.2 t) (mem_univ x) (mem_univ y)
+
+/-- **The Wronskian of solutions at two values of `λ`.** For a solution `u` of Hill's equation at
+`λ` and a solution `w` at `μ`, `(u w′ − u′ w)′ = (λ − μ) u w`, so
+`[u w′ − u′ w]ₐᵇ = (λ − μ) ∫ₐᵇ u w`. No regularity of `Q` is needed. -/
+theorem IsHillSolution.wronskian_sub_wronskian_eq_integral {lam μ : ℂ} {u w : ℝ → ℂ}
+    (hu : IsHillSolution Q lam u) (hw : IsHillSolution Q μ w) (a b : ℝ) :
+    u b * deriv w b - deriv u b * w b - (u a * deriv w a - deriv u a * w a) =
+      (lam - μ) * ∫ x in a..b, u x * w x := by
+  rw [← intervalIntegral.integral_const_mul]
+  refine (intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := fun x ↦ u x * deriv w x - deriv u x * w x) (fun x _ ↦ ?_)
+    (Continuous.intervalIntegrable (u := fun x ↦ (lam - μ) * (u x * w x))
+      (continuous_const.mul (hu.continuous.mul hw.continuous)) _ _)).symm
+  convert ((hu.hasDerivAt x).mul (hw.hasDerivAt_deriv x)).sub
+    ((hu.hasDerivAt_deriv x).mul (hw.hasDerivAt x)) using 1
+  ring
 
 end ExistenceUniqueness
 
@@ -559,11 +594,11 @@ theorem IsHillSolution.exists_eq_smul_add_smul (hu : IsHillSolution Q lam u)
     field_simp
     ring
 
-/-- Two nonzero Hill solutions with distinct multipliers along the same shift have nonzero
-Wronskian. -/
+/-- Two nonzero Hill solutions with distinct multipliers along the same map `f` (for instance a
+shift `x ↦ x + T` or a reflection) have nonzero Wronskian. -/
 theorem IsHillSolution.wronskian_ne_zero_of_ne (hQ : Continuous Q) (hu : IsHillSolution Q lam u)
-    (hw : IsHillSolution Q lam w) (hu0 : u ≠ 0) (hw0 : w ≠ 0) {T : ℝ} {ρ σ : ℂ} (hρσ : ρ ≠ σ)
-    (hmu : ∀ x, u (x + T) = ρ * u x) (hmw : ∀ x, w (x + T) = σ * w x) :
+    (hw : IsHillSolution Q lam w) (hu0 : u ≠ 0) (hw0 : w ≠ 0) {f : ℝ → ℝ} {ρ σ : ℂ} (hρσ : ρ ≠ σ)
+    (hmu : ∀ x, u (f x) = ρ * u x) (hmw : ∀ x, w (f x) = σ * w x) :
     u 0 * deriv w 0 - deriv u 0 * w 0 ≠ 0 := by
   intro hW
   obtain ⟨k, rfl⟩ := hu.exists_eq_smul_of_wronskian_eq_zero hQ hw hu0 hW

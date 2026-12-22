@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
-import TauCeti.Analysis.InnerProductSpace.Complex
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -154,23 +154,10 @@ private theorem complexInnerSection_apply_eq_sum
         ((e ik.1).cutoffPullback (he ik.1) (ψ ik.1) 1 x : ℂ) *
           (t ik.1).cutoffFrameCoeff (ρ ik.1) (hρ ik.1) (b.coord ik.2).toContinuousLinearMap u x⟫_ℂ
     := by
-  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
-  have hΨρ (i : ι) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
-    obtain ⟨y, hy, rfl⟩ :=
-      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
-    exact hρψ i y hy
-  -- `u = ∑ᵢ Ψᵢ u`, and `Ψᵢ u` expands in the cut-off frame of `tᵢ`.
-  have hu : u = ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) • u := by
-    rw [← Finset.sum_smul]
-    ext y
-    rw [ContMDiffSection.smul_apply_of_normedAlgebra]
-    simp [← Complex.ofReal_sum, hψ y]
-  conv_lhs => rw [hu]
+  -- `u` expands in the cut-off frames of the `tᵢ`.
+  conv_lhs => rw [u.eq_sum_mulLeft_cutoffFrameCoeff_smul_cutoffFrameSection hψ t hρ hρψ b]
   simp only [map_sum, ContMDiffMap.coe_sum, Finset.sum_apply, Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u,
-    map_sum, ContMDiffMap.coe_sum, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
   rw [ContMDiffSection.complexInnerSection_smul_function_of_normedAlgebra, ContMDiffMap.coe_mul,
     Pi.mul_apply, RCLike.inner_apply, ContMDiffMap.conj_apply]
   simp only [LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply,

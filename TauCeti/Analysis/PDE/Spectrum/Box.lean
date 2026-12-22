@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Spectrum.Basic
 public import TauCeti.Analysis.PDE.ClassicalSolution
 public import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
-import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
 import TauCeti.Analysis.Calculus.Deriv.Second
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
+import TauCeti.LinearAlgebra.QuadraticForm.IntegerPoints
 import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
@@ -54,7 +55,7 @@ over its sides (`TauCeti.PDE.setIntegral_boxDomain_eq_intervalIntegral`).
 
 The passage from classical to weak eigenfunctions uses
 `TauCeti.PDE.exists_value_ae_eq_and_energyFormH1_eq_of_laplacian_eq`.
-The coordinate calculation uses `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single`.
+The coordinate calculation uses `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_self`.
 
 ## References
 
@@ -285,7 +286,7 @@ theorem laplacian_boxSineMode (a b : ι → ℝ) (k : ι → ℕ) (x : Euclidean
       rw [EuclideanSpace.basisFun_apply, PiLp.coe_continuousLinearEquiv]
       exact PiLp.ofLp_single 2 i 1
     simp only [iteratedFDeriv_two_apply, hb, Matrix.cons_val_zero, Matrix.cons_val_one]
-    rw [fderiv_fderiv_prod_comp_eval_apply_single_single
+    rw [fderiv_fderiv_prod_comp_eval_apply_single_single_self
       (φ := fun j t ↦ Real.sin ((k j * Real.pi / (b j - a j)) * (t - a j)))
       (fun j ↦ by fun_prop) i]
     rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Function.update_self]
@@ -425,32 +426,19 @@ theorem ae_eq_zero_of_forall_setIntegral_mul_boxSineMode_eq_zero {a b : ι → �
   exact (hTΩ.symm T).quasiMeasurePreserving.ae_eq_comp hzero
 
 omit [DecidableEq ι] in
-/-- Only finitely many positive multi-indices give the same separated eigenvalue: `κ` bounds
-each index, since `kᵢ ≤ kᵢ² ≤ κ ((bᵢ - aᵢ) / π)²`. -/
+/-- Only finitely many positive multi-indices give the same separated eigenvalue `κ`: they are
+integer points of the ellipsoid `∑ᵢ (π kᵢ / (bᵢ - aᵢ))² = κ`. -/
 private theorem finite_setOf_forall_pos_and_sum_sq_eq {a b : ι → ℝ} (hab : ∀ i, a i < b i)
     (kappa : ℝ) :
     {k : ι → ℕ | (∀ i, 0 < k i) ∧
       ∑ i, (k i * Real.pi / (b i - a i)) ^ 2 = kappa}.Finite := by
-  obtain ⟨N, hN⟩ := exists_nat_ge (kappa * ∑ i, ((b i - a i) / Real.pi) ^ 2)
-  refine (Set.Finite.pi fun _ ↦ Set.finite_Iic N).subset fun k hk ↦
-    Set.mem_univ_pi.2 fun i ↦ Set.mem_Iic.2 ?_
-  have hL : 0 < b i - a i := sub_pos.2 (hab i)
-  have hk1 : (1 : ℝ) ≤ k i := by exact_mod_cast hk.1 i
-  have hκ : 0 ≤ kappa := hk.2 ▸ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  have h3 : (k i * Real.pi / (b i - a i)) ^ 2 ≤ kappa :=
-    hk.2 ▸ Finset.single_le_sum (fun j _ ↦ sq_nonneg (k j * Real.pi / (b j - a j)))
-      (Finset.mem_univ i)
-  have h4 : ((b i - a i) / Real.pi) ^ 2 ≤ ∑ j, ((b j - a j) / Real.pi) ^ 2 :=
-    Finset.single_le_sum (fun j _ ↦ sq_nonneg ((b j - a j) / Real.pi)) (Finset.mem_univ i)
-  have hsq : (k i : ℝ) ^ 2 =
-      (k i * Real.pi / (b i - a i)) ^ 2 * ((b i - a i) / Real.pi) ^ 2 := by
-    field_simp
-  have : (k i : ℝ) ≤ N := calc
-    (k i : ℝ) ≤ (k i : ℝ) ^ 2 := by nlinarith
-    _ ≤ kappa * ((b i - a i) / Real.pi) ^ 2 := by rw [hsq]; gcongr
-    _ ≤ kappa * ∑ j, ((b j - a j) / Real.pi) ^ 2 := by gcongr
-    _ ≤ N := hN
-  exact_mod_cast this
+  have hinj : Function.Injective fun (k : ι → ℕ) i ↦ (k i : ℤ) :=
+    fun _ _ h ↦ funext fun i ↦ Nat.cast_injective (congrFun h i)
+  refine ((finite_setOf_sum_mul_intCast_add_sq_le (w := fun i ↦ (Real.pi / (b i - a i)) ^ 2)
+    (fun i ↦ pow_pos (div_pos Real.pi_pos (sub_pos.2 (hab i))) 2) 0 kappa).preimage
+      hinj.injOn).subset fun k hk ↦ ?_
+  rw [Set.mem_preimage, Set.mem_ofPred_eq, ← hk.2]
+  exact (Finset.sum_congr rfl fun i _ ↦ by rw [Pi.zero_apply]; push_cast; ring).le
 
 /-- Given `H¹₀` realizations `φ k` of the separated modes, an eigenfunction with eigenvalue `κ`
 lies in the span of the realizations whose eigenvalue is `κ`. Its orthogonal projection onto that

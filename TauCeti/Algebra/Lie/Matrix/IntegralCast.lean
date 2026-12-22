@@ -104,22 +104,4 @@ theorem intCastLieHom_mulVec_mem_coordinateLattice (M : Matrix n n ℤ) {v : n �
 
 end
 
-variable {m n : Type*} [Fintype m] [Fintype n]
-
-/-- An integral matrix acts on a coordinate-lattice basis vector by its corresponding column. -/
-theorem intCast_mulVec_coordinateLatticeBasis_eq_sum (M : Matrix m n ℤ) (s : n) :
-    M.map (Int.castRingHom ℚ) *ᵥ
-        ((coordinateLatticeBasis n s : coordinateLattice n) : n → ℚ) =
-      ∑ r, M r s • ((coordinateLatticeBasis m r : coordinateLattice m) : m → ℚ) := by
-  classical
-  rw [coe_coordinateLatticeBasis, Pi.basisFun_apply, Matrix.mulVec_single_one]
-  ext a
-  simp only [Matrix.col_apply, Finset.sum_apply, Pi.smul_apply, coe_coordinateLatticeBasis,
-    Pi.basisFun_apply, Pi.single_apply, Matrix.map_apply, Int.coe_castRingHom]
-  rw [Finset.sum_eq_single a]
-  · simp
-  · intro b _ hba
-    simp [Ne.symm hba]
-  · simp
-
 end Matrix

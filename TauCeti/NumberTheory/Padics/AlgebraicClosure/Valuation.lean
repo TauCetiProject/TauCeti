@@ -18,6 +18,7 @@ The existing `AddValuation.ofNorm` at base `p` is normalized by `v(p) = 1`. A pr
 ## Main results
 
 * `PadicAlgCl.ofNorm_p`: the normalization at `p`.
+* `PadicAlgCl.ofNorm_eq_half_of_sq_eq_prime`: a square root of `p` has valuation one half.
 * `PadicAlgCl.ofNorm_sub_one`: the valuation of a shifted primitive prime-power root.
 
 ## Provenance
@@ -49,6 +50,17 @@ theorem ofNorm_p :
       (p : PadicAlgCl p) = 1 := by
   rw [← WithTop.coe_one, AddValuation.ofNorm_eq_coe_iff, Real.rpow_neg_one,
     ← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)), norm_extends, Padic.norm_p]
+
+variable {p} in
+/-- A square root of the residue prime has normalized additive valuation one half. -/
+theorem ofNorm_eq_half_of_sq_eq_prime {a : PadicAlgCl p} (ha : a ^ 2 = p) :
+    AddValuation.ofNorm (p : ℝ) (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt) a =
+      ((1 / 2 : ℝ) : WithTop ℝ) := by
+  let v := AddValuation.ofNorm (R := PadicAlgCl p) (p : ℝ)
+    (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt)
+  have hv : v (a ^ 2) = ((1 : ℝ) : WithTop ℝ) := by
+    simpa only [ha, WithTop.coe_one] using (ofNorm_p p)
+  simpa [v] using v.eq_div_of_map_pow_eq_coe (n := 2) (by decide) hv
 
 /-- The base-`p` additive valuation of a primitive `p ^ h`-th root minus one is `1 / φ(p ^ h)`
 for `h ≥ 1`. -/

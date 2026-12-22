@@ -137,6 +137,15 @@ theorem psi_mul_orderedProdEval_y_mul_e (r : Fin (n - 1)) (p : MvPolynomial (Fin
             rw [hmove]
             noncomm_ring
 
+/-- A polynomial in the dots that is symmetric in two adjacent strands commutes with the
+crossing of those strands. -/
+theorem commute_psi_orderedProdEval_of_rename_swap_eq (r : Fin (n - 1))
+    {p : MvPolynomial (Fin n) k} (hp : rename (Equiv.swap (strand r) (strandSucc r)) p = p) :
+    Commute (psi (P := P) r) (orderedProdEval y p) := by
+  refine eq_of_forall_mul_e_eq fun i => ?_
+  rw [psi_mul_orderedProdEval_y_mul_e, hp, (demazure_eq_zero_iff _).mpr hp, map_zero, zero_mul,
+    ite_self, sub_zero, mul_assoc]
+
 /-- A sum of elements cut by sequence idempotents, multiplied by one of the idempotents. -/
 private theorem sum_mul_e_mul_e (a : (Fin n → I) → QuiverHeckeAlgebra P n) (i : Fin n → I) :
     (∑ j, a j * e j) * e i = a i * e i := by

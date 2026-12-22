@@ -31,7 +31,7 @@ norm-one idele (`TauCeti.finiteAdelicUnitaryGroup.ofNormOne`) pulls it back to `
 pullback is trivial on the principal ideles, as `Γ` contains the rational points, and continuous,
 as `K` contains the open principal level. On integral ideles it is trivial on the kernel of
 reduction at `S`, so it is the product of residue characters at the places of `S`
-(`MonoidHom.exists_comp_eq_iff_ker_le_ker_of_rootableBy`).
+(`MonoidHom.exists_comp_eq_iff_ker_le_ker_of_isRootableBy`).
 
 ## Main results
 
@@ -81,18 +81,14 @@ theorem exists_normOneTameCharacter_apply_detNormOneIdele
   -- The values of `χ` are roots of unity, of order dividing the index of `H`.
   have hnorm (g) : (χ g : ℂ) ∈ Submonoid.unitSphere ℂ := by
     have hg : g ^ Nat.card (_ ⧸ H) ∈ H := by
-      rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, pow_card_eq_one']
+      simpa only [Subgroup.index_eq_card] using H.pow_index_mem g
     refine mem_sphere_zero_iff_norm.2 (Complex.norm_eq_one_of_pow_eq_one ?_
       (Nat.card_pos (α := finiteAdelicUnitaryGroup E Unit ⧸ H)).ne')
     rw [← Units.val_pow_eq_pow_val, ← map_pow, hχ hg, Units.val_one]
   -- The pullback `χ₀ = χ ∘ ofNormOne` as a `Circle`-valued character, and its evaluation rule.
-  let f (x : normOneIdeles (maximalRealSubfield E) E) : Circle := ⟨χ (ofNormOne E x), hnorm _⟩
-  have hf (x) : (f x : ℂ) = χ (ofNormOne E x) := rfl
   let χ₀ : normOneIdeles (maximalRealSubfield E) E →* Circle :=
-    { toFun := f
-      map_one' := Circle.ext (by simp [hf])
-      map_mul' x y := Circle.ext (by simp [hf]) }
-  have hχ₀_apply (x) : (χ₀ x : ℂ) = χ (ofNormOne E x) := hf x
+    (((Units.coeHom ℂ).comp χ).codRestrict (Submonoid.unitSphere ℂ) hnorm).comp (ofNormOne E)
+  have hχ₀_apply (x) : (χ₀ x : ℂ) = χ (ofNormOne E x) := rfl
   have hχ₀ (x) (hx : ofNormOne E x ∈ H) : χ₀ x = 1 :=
     Circle.ext (by rw [hχ₀_apply, MonoidHom.mem_ker.mp (hχ hx), Units.val_one, Circle.coe_one])
   -- `χ₀` is trivial on the preimage of the open principal level, so it is continuous.
@@ -103,7 +99,7 @@ theorem exists_normOneTameCharacter_apply_detNormOneIdele
       ((isOpen_principalUnitaryLevel hN).mem_nhds (by simp))] with x hx
     exact (map_one χ₀).trans (hχ₀ x (hK hx)).symm
   -- On integral ideles, `χ₀` factors through the reduction at the places of `S`.
-  obtain ⟨F, hF⟩ := (MonoidHom.exists_comp_eq_iff_ker_le_ker_of_rootableBy
+  obtain ⟨F, hF⟩ := (MonoidHom.exists_comp_eq_iff_ker_le_ker_of_isRootableBy
     (normOneResidueReduction (maximalRealSubfield E) E S)
     (χ₀.comp (normOneIntegralIdeles _ E).subtype)).2 fun x hx ↦
       hχ₀ x (hK (ofNormOne_mem_principalUnitaryLevel x hx))

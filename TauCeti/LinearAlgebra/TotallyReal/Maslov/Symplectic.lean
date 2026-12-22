@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Normed.Operator.DeterminantLoop
-public import TauCeti.Analysis.Normed.Operator.RotationLoop
+public import TauCeti.Analysis.Normed.Operator.Rotation.Loop
 public import TauCeti.LinearAlgebra.TotallyReal.Graph
 public import TauCeti.LinearAlgebra.TotallyReal.Maslov.Map
 import Mathlib.Analysis.Normed.Module.FiniteDimension

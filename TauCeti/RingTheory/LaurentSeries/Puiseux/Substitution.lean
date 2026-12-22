@@ -72,7 +72,7 @@ formal-coordinate automorphisms `LaurentSeries.substAlgEquiv φ` from `K⸨X⸩`
 * `TauCeti.puiseuxField.exists_continuousAlgHom_apply_algebraMap_substAlgHom`,
   `TauCeti.puiseuxField.exists_continuousAlgEquiv_apply_algebraMap_substAlgEquiv`: existence of
   continuous substitution endomorphisms and bicontinuous coordinate automorphisms when
-  `[RootableBy Kˣ ℕ]`, in arbitrary characteristic.
+  `[IsRootableBy Kˣ ℕ]`, in arbitrary characteristic.
 -/
 
 public section
@@ -426,16 +426,16 @@ private noncomputable def substCocone (leg : ℕ+ → (K⸨X⸩ →ₐ[K] puiseu
         exact hleg_compat f.le }
 
 /-- **Existence of continuous substitution endomorphisms**: over a field `K` with
-`[RootableBy Kˣ ℕ]` (in arbitrary characteristic), every nonzero power series `φ` with
+`[IsRootableBy Kˣ ℕ]` (in arbitrary characteristic), every nonzero power series `φ` with
 `constantCoeff φ = 0` lifts to a continuous `K`-algebra endomorphism of `puiseuxField K` extending
 `LaurentSeries.substAlgHom`. -/
-theorem exists_continuousAlgHom_apply_algebraMap_substAlgHom [RootableBy Kˣ ℕ]
+theorem exists_continuousAlgHom_apply_algebraMap_substAlgHom [IsRootableBy Kˣ ℕ]
     {φ : K⟦X⟧} (hφ : PowerSeries.constantCoeff φ = 0) (hφ₀ : φ ≠ 0) :
     ∃ ρ : puiseuxField K →A[K] puiseuxField K,
       ∀ f, ρ (algebraMap K⸨X⸩ (puiseuxField K) f) =
         algebraMap K⸨X⸩ (puiseuxField K) (LaurentSeries.substAlgHom hφ hφ₀ f) := by
   obtain ⟨y, hy1, hy_pow⟩ :=
-    TauCeti.exists_apply_one_eq_and_forall_pow_eq_of_rootableBy_units
+    TauCeti.exists_apply_one_eq_and_forall_pow_eq_of_isRootableBy_units
       (algebraMap K⸨X⸩ (puiseuxField K) (φ : K⸨X⸩))
   have hy_self : ∀ n : ℕ+, y n ^ (n : ℕ) = algebraMap K⸨X⸩ (puiseuxField K) (φ : K⸨X⸩) := fun n ↦ by
     simpa [hy1] using hy_pow 1 n
@@ -476,10 +476,10 @@ theorem exists_continuousAlgHom_apply_algebraMap_substAlgHom [RootableBy Kˣ ℕ
   exact ⟨continuousAlgHomOfSubstAlgHom ρ₀ hφ hφ₀ hρ₀, hρ₀⟩
 
 /-- **Existence of bicontinuous coordinate automorphisms**: over a field `K` with
-`[RootableBy Kˣ ℕ]` (in arbitrary characteristic), every formal coordinate `φ` lifts to a
+`[IsRootableBy Kˣ ℕ]` (in arbitrary characteristic), every formal coordinate `φ` lifts to a
 bicontinuous `K`-algebra automorphism of `puiseuxField K` extending
 `LaurentSeries.substAlgEquiv φ`. -/
-theorem exists_continuousAlgEquiv_apply_algebraMap_substAlgEquiv [RootableBy Kˣ ℕ]
+theorem exists_continuousAlgEquiv_apply_algebraMap_substAlgEquiv [IsRootableBy Kˣ ℕ]
     (φ : FormalCoordinate K) :
     ∃ ρ : puiseuxField K ≃A[K] puiseuxField K,
       ∀ f, ρ (algebraMap K⸨X⸩ (puiseuxField K) f) =

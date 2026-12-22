@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Algebra.Polynomial.Taylor
 
 import Mathlib.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Coefficient maps, variable swaps, and evaluation of bivariate polynomials
@@ -17,7 +18,7 @@ import Mathlib.Algebra.Polynomial.BigOperators
 Evaluating a bivariate polynomial at a point `(x, y)` is `eval₂` of the evaluation at `x`
 of its coefficients, read at `y`. The bivariate-to-multivariate equivalence also commutes
 with coefficient maps, evaluation, and total-degree bounds. The coefficients of `f(X + Y)` are
-binomial multiples of those of `f`.
+binomial multiples of those of `f`, and the coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`.
 
 This file also provides coefficient and natural-degree formulas for `Bivariate.swap`, and a
 rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agrees with nested
@@ -30,13 +31,18 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   injectivity `Polynomial.Bivariate.ofFn_injective`, range characterization
   `Polynomial.Bivariate.mem_range_ofFn_iff`, and natural-degree bounds
   `Polynomial.Bivariate.natDegree_ofFn_le` and `Polynomial.Bivariate.natDegree_coeff_ofFn_le`.
+* `Polynomial.evalEval_X_pow_sub_C_eq_zero`: `Y ^ n - C f` vanishes at `(a, b)` if `b ^ n = f(a)`.
 * `Polynomial.aevalAeval_eq_eval₂`: `φ(x, y) = eval₂ (aeval x) y φ`.
+* `Polynomial.evalEval_eq_zero_iff_exists_eq_of_map_eq_prod`: if `Q(x, Y)` splits into linear
+  factors after an injective ring homomorphism `f`, its roots are the `y` with `f y` among the roots
+  of the factors.
 * `Polynomial.Bivariate.eval_equivMvPolynomial`: evaluating `equivMvPolynomial R F` at `v`
   evaluates `F` at `(v 0, v 1)` via `Polynomial.evalEval`.
 * `Polynomial.Bivariate.totalDegree_equivMvPolynomial_le`: total-degree bound for
   `equivMvPolynomial R F` from outer and coefficient natural-degree bounds.
 * `Polynomial.coeff_coeff_aeval_C_X_add_Y`: the coefficient of `X ^ a * Y ^ b` in `f(X + Y)` is
   `(a + b).choose b * f_{a+b}`.
+* `Polynomial.coeff_aeval_C_X_mul_Y`: the coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`.
 * `Polynomial.eval_iterate_derivative_map_monomial_monomial`: the `j`-th outer derivative of
   `a * z' ^ s * z ^ r` evaluated at `(z, z')`.
 * `Polynomial.coeff_coeff_swap`: coefficients of `Bivariate.swap P` swap indices.
@@ -164,6 +170,11 @@ theorem Bivariate.natDegree_coeff_ofFn_le {R : Type*} [Semiring R] (m n : ℕ)
   natDegree_le_iff_coeff_eq_zero.mpr fun j hj ↦
     Bivariate.coeff_coeff_ofFn_eq_zero_of_ge m n c i (by omega)
 
+/-- The polynomial `y ^ n - f(x)` vanishes at `(a, b)` if `b ^ n = f(a)`. -/
+theorem evalEval_X_pow_sub_C_eq_zero {R : Type*} [Ring R] {n : ℕ} {f : R[X]} {a b : R}
+    (h : b ^ n = f.eval a) : (X ^ n - C f).evalEval a b = 0 := by
+  simp only [evalEval, eval_sub, eval_X_pow, ← map_pow, eval_C, h, sub_self]
+
 /-- Evaluating a bivariate polynomial at `(x, y)` evaluates its coefficients at `x` and the
 resulting polynomial at `y`. -/
 theorem aevalAeval_eq_eval₂ {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
@@ -190,6 +201,18 @@ theorem aevalAeval_algHom_apply {R A B : Type*} [CommSemiring R] [CommSemiring A
   suffices h : aevalAeval (g x) (g y) = g.comp (aevalAeval x y) from DFunLike.congr_fun h p
   apply (aevalAevalEquiv R B).symm.injective
   simp [aevalAevalEquiv_symm_apply]
+
+/-- If a specialization `Q(x, Y)` becomes a product of linear factors `Y - r i` after applying an
+injective ring homomorphism `f` to a domain, then `Q(x, y) = 0` exactly when `f y` is one of the
+`r i`. -/
+theorem evalEval_eq_zero_iff_exists_eq_of_map_eq_prod {R S ι : Type*} [CommSemiring R] [CommRing S]
+    [IsDomain S] {f : R →+* S} (hf : Function.Injective f) {Q : R[X][Y]} {x : R} {s : Finset ι}
+    {r : ι → S}
+    (h : (Q.map (mapRingHom f)).map (evalRingHom (f x)) = ∏ i ∈ s, (X - C (r i))) (y : R) :
+    Q.evalEval x y = 0 ↔ ∃ i ∈ s, r i = f y := by
+  rw [← map_eq_zero_iff f hf, ← map_mapRingHom_evalEval, ← map_evalRingHom_eval, h, ← IsRoot.def,
+    isRoot_prod]
+  simp only [root_X_sub_C]
 
 /-- The bivariate-to-multivariate equivalence commutes with coefficient maps. -/
 @[simp]
@@ -261,10 +284,16 @@ theorem coeff_coeff_aeval_C_X_add_Y {R : Type*} [CommSemiring R] (f : R[X]) (a b
       ((a + b).choose b : R) * f.coeff (a + b) := by
   -- `f(X + Y)` is the Taylor expansion of `f(Y)` at `X`, whose coefficients are the Hasse
   -- derivatives of `f`.
-  have h : aeval (C X + Y : R[X][Y]) f = taylor X (f.map C) := by
-    rw [taylor_apply, comp, eval₂_map, aeval_def, add_comm,
-      IsScalarTower.algebraMap_eq R R[X] R[X][X], algebraMap_eq, algebraMap_eq]
-  rw [h, taylor_coeff, hasseDeriv_map, eval_map, eval₂_C_X, hasseDeriv_coeff]
+  rw [aeval_eq_map_algebraMap_comp, algebraMap_eq, add_comm, ← taylor_apply, taylor_coeff,
+    hasseDeriv_map, eval_map, eval₂_C_X, hasseDeriv_coeff]
+
+/-- The coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`. -/
+@[simp]
+theorem coeff_aeval_C_X_mul_Y {R : Type*} [CommSemiring R] (f : R[X]) (n : ℕ) :
+    (aeval (C X * Y : R[X][Y]) f).coeff n = monomial n (f.coeff n) := by
+  -- `f(X * Y)` is `f(Y)` with `Y` scaled by `X`.
+  rw [aeval_eq_map_algebraMap_comp, algebraMap_eq, comp_C_mul_X_coeff, coeff_map,
+    C_mul_X_pow_eq_monomial]
 
 /-- Evaluation of the `j`-th outer derivative of the bivariate monomial `a * z' ^ s * z ^ r` over
 any commutative semiring. -/

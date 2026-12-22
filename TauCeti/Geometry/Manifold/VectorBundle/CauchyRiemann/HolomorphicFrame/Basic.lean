@@ -114,7 +114,7 @@ theorem IsNonvanishingHolomorphicOn.mdifferentiableAt {σ : Π x : M, V x} {U : 
 /-- A local kernel frame depends only on its values on an open set. The original real
 Cauchy–Riemann law supplies locality of the operator, so this does not hold for arbitrary
 nonlocal operators on global sections. -/
-theorem IsNonvanishingHolomorphicOn.congr [IsManifold I ∞ M] [VectorBundle ℝ F V]
+theorem IsNonvanishingHolomorphicOn.congr [IsManifold I ∞ M]
     [∀ x, Module ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)]
     [∀ x, ContinuousSMul ℝ (V x)]
     {j : SmoothAlmostComplexStructure I M} {σ τ : Π x : M, V x} {U : Set M}
@@ -142,7 +142,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
-  [VectorBundle ℂ F V] [VectorBundle ℝ F V]
+  [VectorBundle ℂ F V]
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x}
 
 namespace IsRealCauchyRiemannOperator
@@ -179,61 +179,43 @@ theorem forall_apply_smul_eq_zero_iff {σ : Π x : M, V x} {U : Set M}
       (hσ.apply_eq_zero x hx) ((hf x hx).mdifferentiableAt (hU.mem_nhds hx))).2
       ((h x hx).mdifferentiableAt (hU.mem_nhds hx))
 
-end IsRealCauchyRiemannOperator
-
-end ComplexManifold
-
 /-! ### Line bundles -/
-
-section LineBundle
-
-open scoped TauCeti.ComplexManifold
-open SmoothAlmostComplexStructure
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-  {V : M → Type*} [TopologicalSpace (TotalSpace ℂ V)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle ℂ V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)]
-  [∀ x, Module ℝ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
-  [VectorBundle ℂ ℂ V] [VectorBundle ℝ ℂ V]
-  {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x}
-
-namespace IsRealCauchyRiemannOperator
-
-variable (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold E M) D)
-  (hDℂ : IsComplexLinearOperator ℂ D)
-include hD hDℂ
 
 /-- **The kernel is the space of holomorphic sections.** If `σ` is a holomorphic frame of a complex
 linear real Cauchy–Riemann operator on a line bundle over a complex manifold, on an open set `U`,
 every section `τ` differentiable on `U` and in the kernel of `D` on `U` is `h • σ` on `U` for a
 function `h` holomorphic on `U`. -/
-theorem exists_mdifferentiableOn_eq_smul {σ τ : Π x : M, V x} {U : Set M}
-    (hσ : IsNonvanishingHolomorphicOn ℂ D σ U) (hU : IsOpen U)
-    (hτ : ∀ x ∈ U, MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, ℂ)) (T% τ) x)
+theorem exists_mdifferentiableOn_eq_smul (hF : Module.finrank ℂ F = 1)
+    {σ τ : Π x : M, V x} {U : Set M}
+    (hσ : IsNonvanishingHolomorphicOn F D σ U) (hU : IsOpen U)
+    (hτ : ∀ x ∈ U, MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% τ) x)
     (hDτ : ∀ x ∈ U, D τ x = 0) :
     ∃ h : M → ℂ, MDifferentiableOn 𝓘(ℂ, E) 𝓘(ℂ, ℂ) h U ∧ ∀ x ∈ U, τ x = h x • σ x := by
-  let h : M → ℂ := fun x ↦ (trivializationAt ℂ V x).coordRatio (σ x) (τ x)
-  have hτh : ∀ x ∈ U, τ x = h x • σ x := fun x hx ↦
-    Trivialization.eq_coordRatio_smul _ (mem_baseSet_trivializationAt ℂ V x) (hσ.ne_zero x hx) _
+  classical
+  let h : M → ℂ := fun x ↦
+    if hx : x ∈ U then VectorBundle.lineCoord hF (hσ.ne_zero x hx) (τ x) else 0
+  have hτh (x : M) (hx : x ∈ U) : τ x = h x • σ x := by
+    simp only [h, dite_eq_left hx, VectorBundle.lineCoord_smul_self]
   refine ⟨h, fun x₀ hx₀ ↦ ?_, hτh⟩
-  set e₀ := trivializationAt ℂ V x₀
-  have hx₀e : x₀ ∈ e₀.baseSet := mem_baseSet_trivializationAt ℂ V x₀
-  -- Near `x₀`, `h` is the ratio of the coordinates of `τ` and `σ` in the trivialization at `x₀`.
-  have hloc : h =ᶠ[𝓝 x₀] fun x ↦ (e₀ ⟨x, τ x⟩).2 / (e₀ ⟨x, σ x⟩).2 := by
-    filter_upwards [hU.mem_nhds hx₀, e₀.open_baseSet.mem_nhds hx₀e] with x hx hxe
-    rw [← e₀.coordRatio_eq_div_snd hxe]
-    exact (e₀.coordRatio_eq_of_eq_smul hxe (hσ.ne_zero x hx) (hτh x hx)).symm
+  have : FiniteDimensional ℂ F := .of_finrank_pos (by rw [hF]; exact Nat.zero_lt_one)
+  let b : F ≃L[ℂ] ℂ := ContinuousLinearEquiv.ofFinrankEq
+    (by simpa only [Module.finrank_self] using hF)
+  let e := trivializationAt F V x₀
+  have hx₀e : x₀ ∈ e.baseSet := mem_baseSet_trivializationAt F V x₀
+  -- In a fixed trivialization, the coordinate along `σ` is the quotient of two scalar functions.
+  have hden0 (x : M) (hx : x ∈ U) (he : x ∈ e.baseSet) : b (e ⟨x, σ x⟩).2 ≠ 0 := by
+    -- The second coordinate on the base set is the fibre equivalence applied to `σ x`.
+    exact b.map_ne_zero_iff.2 <|
+      (e.continuousLinearEquivAt ℂ x he).map_ne_zero_iff.2 (hσ.ne_zero x hx)
+  have hloc : h =ᶠ[𝓝 x₀] fun x ↦ b (e ⟨x, τ x⟩).2 / b (e ⟨x, σ x⟩).2 := by
+    filter_upwards [hU.mem_nhds hx₀, e.open_baseSet.mem_nhds hx₀e] with x hx he
+    rw [eq_div_iff (hden0 x hx he), hτh x hx, (e.linear ℂ he).map_smul, map_smul, smul_eq_mul]
+  have hb := (b.toContinuousLinearMap.restrictScalars ℝ).mdifferentiable
   have hnum := (mdifferentiableAt_section_iff 𝓘(ℝ, E) τ).1 (hτ x₀ hx₀)
   have hden := (mdifferentiableAt_section_iff 𝓘(ℝ, E) σ).1 (hσ.mdifferentiableAt hU hx₀)
-  have hden0 : (e₀ ⟨x₀, σ x₀⟩).2 ≠ 0 := by
-    rw [← e₀.continuousLinearMapAt_apply_of_mem (R := ℂ) hx₀e]
-    intro h0
-    apply hσ.ne_zero x₀ hx₀
-    rw [← e₀.symmL_continuousLinearMapAt (R := ℂ) hx₀e (σ x₀), h0, map_zero]
   have hhR : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, ℂ) h x₀ :=
-    (hnum.div hden hden0).congr_of_eventuallyEq hloc
+    ((hb.mdifferentiableAt.comp x₀ hnum).div (hb.mdifferentiableAt.comp x₀ hden)
+      (hden0 x₀ hx₀ hx₀e)).congr_of_eventuallyEq hloc
   -- `h • σ` agrees with `τ` near `x₀`, so it is in the kernel of `D` at `x₀`.
   have hker : D (h • σ) x₀ = 0 := by
     rw [hD.apply_eq_of_eventuallyEq (σ := h • σ) (hτ x₀ hx₀)
@@ -245,12 +227,13 @@ theorem exists_mdifferentiableOn_eq_smul {σ τ : Π x : M, V x} {U : Set M}
 /-- **Holomorphic transition functions.** Two holomorphic frames of a complex linear real
 Cauchy–Riemann operator on a line bundle over a complex manifold differ, on the overlap of their
 open domains, by a nowhere-zero holomorphic function. -/
-theorem exists_mdifferentiableOn_eq_smul_of_isNonvanishingHolomorphicOn {σ σ' : Π x : M, V x}
-    {U U' : Set M} (hσ : IsNonvanishingHolomorphicOn ℂ D σ U)
-    (hσ' : IsNonvanishingHolomorphicOn ℂ D σ' U') (hU : IsOpen U) (hU' : IsOpen U') :
+theorem exists_mdifferentiableOn_eq_smul_of_isNonvanishingHolomorphicOn
+    (hF : Module.finrank ℂ F = 1) {σ σ' : Π x : M, V x} {U U' : Set M}
+    (hσ : IsNonvanishingHolomorphicOn F D σ U)
+    (hσ' : IsNonvanishingHolomorphicOn F D σ' U') (hU : IsOpen U) (hU' : IsOpen U') :
     ∃ h : M → ℂ, MDifferentiableOn 𝓘(ℂ, E) 𝓘(ℂ, ℂ) h (U ∩ U') ∧
       ∀ x ∈ U ∩ U', h x ≠ 0 ∧ σ' x = h x • σ x := by
-  obtain ⟨h, hh, hσ'h⟩ := hD.exists_mdifferentiableOn_eq_smul hDℂ
+  obtain ⟨h, hh, hσ'h⟩ := hD.exists_mdifferentiableOn_eq_smul hDℂ hF
     (hσ.mono inter_subset_left) (hU.inter hU') (fun x hx ↦ hσ'.mdifferentiableAt hU' hx.2)
     (fun x hx ↦ hσ'.apply_eq_zero x hx.2)
   refine ⟨h, hh, fun x hx ↦ ⟨fun h0 ↦ hσ'.ne_zero x hx.2 ?_, hσ'h x hx⟩⟩
@@ -258,7 +241,7 @@ theorem exists_mdifferentiableOn_eq_smul_of_isNonvanishingHolomorphicOn {σ σ' 
 
 end IsRealCauchyRiemannOperator
 
-end LineBundle
+end ComplexManifold
 
 /-! ### Holomorphic frames on complex curves -/
 
@@ -381,7 +364,7 @@ variable (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
   (hDℂ : IsComplexLinearOperator F D)
 include hD hDℂ
 
-omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] in
+omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [VectorBundle ℝ F V] in
 private theorem apply_exp_smul_localFrame_one_eq_zero (x₀ : M) {G : ℂ → ℂ} {z : ℂ}
     (hz : z ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).target)
     (hze : (extChartAt 𝓘(ℝ, ℂ) x₀).symm z ∈ (trivializationAt F V x₀).baseSet)
@@ -412,7 +395,8 @@ private theorem apply_exp_smul_localFrame_one_eq_zero (x₀ : M) {G : ℂ → �
     -- its model `ℂ`, before applying the chain rule to the displayed composition.
     change mvfderiv 𝓘(ℝ, ℂ) (H ∘ φ) y (L w) = _
     rw [mvfderiv_comp_apply_of_differentiableAt hhy hφ,
-      mvfderiv_apply_eq_mfderiv_apply, φ.right_inv hz]
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      φ.right_inv hz]
     exact congrArg (fderiv ℝ H z)
       congr($(mfderiv_extChartAt_comp_mfderivWithin_extChartAt_symm (I := 𝓘(ℝ, ℂ)) hz) w)
   have hdI : mvfderiv 𝓘(ℝ, ℂ) f y (ofComplexManifold ℂ M y (L (1 : ℂ))) =

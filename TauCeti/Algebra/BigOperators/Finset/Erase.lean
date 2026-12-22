@@ -26,11 +26,17 @@ replacing the factor at `a` by `1` gives the product over `s.erase a`, with or w
 * `Finset.prod_ite_eq_prod_erase`, `Finset.sum_ite_eq_sum_erase`: replacing the factor (term) at
   `a` by `1` (`0`) gives the product (sum) over `s.erase a`. With `Finset.sum_erase_eq_sub`, a sum
   over the indices `i ≠ a` of a finite type is the full sum minus the term at `a`.
+* `Finset.prod_ite_eq_mul_prod_erase`, `Finset.sum_ite_eq_add_sum_erase`: a product (sum) over `s`
+  that takes `f k` at one index `k ∈ s` and `g j` elsewhere is `f k` times (plus) the product (sum)
+  of `g` over `s.erase k`.
 * `Finset.prod_erase_mul_units_inv`: `(∏_{j ∈ s, j ≠ a} f j) / ∏_{j ∈ s} f j = 1 / f a` in a
   commutative monoid, when the full product and `f a` are units.
 * `Finset.prod_eq_of_eq_outside_two`, `Finset.sum_eq_of_eq_outside_two`: two functions on a finite
   set that agree outside `{a, b}` and have equal products (sums) on `{a, b}` have equal products
   (sums) on the whole set.
+* `Finset.prod_mul_mul_eq_prod_mul_mul_of_eq_outside_two`,
+  `Finset.sum_add_add_eq_sum_add_add_of_eq_outside_two`: for distinct `a, b ∈ s` and two functions
+  that agree outside `{a, b}`, the products (sums) on `s` differ only by the values at `a` and `b`.
 * `Fintype.prod_smul_eq_smul_prod_erase_smul`, `Fintype.sum_vadd_eq_vadd_sum_erase_vadd`: scaling
   a family `x` by the product of all entries of `m` scales each `xᵢ` by `mᵢ` and by the product of
   the other entries of `m`.
@@ -60,6 +66,15 @@ theorem prod_ite_eq_prod_erase {ι M : Type*} [CommMonoid M] [DecidableEq ι] (s
     (f : ι → M) : (∏ i ∈ s, if i = a then 1 else f i) = ∏ i ∈ s.erase a, f i := by
   rw [← filter_ne', prod_filter]
   simp only [ne_eq, ite_not]
+
+/-- A product over `s` of `f` at the index `k ∈ s` and `g` at the other indices is `f k` times the
+product of `g` over `s.erase k`. -/
+@[to_additive /-- A sum over `s` of `f` at the index `k ∈ s` and `g` at the other indices is `f k`
+plus the sum of `g` over `s.erase k`. -/]
+theorem prod_ite_eq_mul_prod_erase {ι M : Type*} [CommMonoid M] [DecidableEq ι] {s : Finset ι}
+    {k : ι} (hk : k ∈ s) (f g : ι → M) :
+    ∏ j ∈ s, (if j = k then f j else g j) = f k * ∏ j ∈ s.erase k, g j := by
+  rw [prod_ite, filter_eq', filter_ne', ite_eq_left hk, prod_singleton]
 
 /-- **Dividing a product with one factor removed by the full product.** If `u` is a unit with
 value `∏ j ∈ s, f j` and `v` is a unit with value `f a` for some `a ∈ s`, then
@@ -103,6 +118,25 @@ theorem prod_eq_of_eq_outside_two {ι M : Type*} [CommMonoid M] {s : Finset ι}
   refine prod_congr rfl fun i hi ↦ ?_
   rw [mem_erase, mem_erase] at hi
   exact hout i hi.2.2 hi.2.1 hi.1
+
+/-- For distinct elements `a ≠ b` of a finite set `s`, two functions that agree on `s` outside
+`{a, b}` have products on `s` that differ only by their values at `a` and `b`:
+`(∏ i ∈ s, f i) * (g a * g b) = (∏ i ∈ s, g i) * (f a * f b)`. -/
+@[to_additive
+/-- For distinct elements `a ≠ b` of a finite set `s`, two functions that agree on `s` outside
+`{a, b}` have sums on `s` that differ only by their values at `a` and `b`:
+`∑ i ∈ s, f i + (g a + g b) = ∑ i ∈ s, g i + (f a + f b)`. -/]
+theorem prod_mul_mul_eq_prod_mul_mul_of_eq_outside_two {ι M : Type*} [CommMonoid M]
+    {s : Finset ι} {a b : ι} (ha : a ∈ s) (hb : b ∈ s) (hab : a ≠ b) {f g : ι → M}
+    (hout : ∀ i ∈ s, i ≠ a → i ≠ b → f i = g i) :
+    (∏ i ∈ s, f i) * (g a * g b) = (∏ i ∈ s, g i) * (f a * f b) := by
+  classical
+  have hb' : b ∈ s.erase a := mem_erase.mpr ⟨hab.symm, hb⟩
+  rw [← mul_prod_erase s f ha, ← mul_prod_erase (s.erase a) f hb',
+    ← mul_prod_erase s g ha, ← mul_prod_erase (s.erase a) g hb',
+    prod_congr rfl fun i hi ↦ hout i (mem_of_mem_erase (mem_of_mem_erase hi))
+      (ne_of_mem_erase (mem_of_mem_erase hi)) (ne_of_mem_erase hi)]
+  ac_rfl
 
 end Finset
 

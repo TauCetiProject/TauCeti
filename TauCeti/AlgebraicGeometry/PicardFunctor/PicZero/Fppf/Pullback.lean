@@ -1,0 +1,331 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Jie Xu, Shitan Xu
+-/
+module
+
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
+public import Mathlib.CategoryTheory.Whiskering
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Component
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.BaseChange
+public import TauCeti.AlgebraicGeometry.Pullback.Over
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+public import TauCeti.CategoryTheory.Yoneda
+import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Zero
+import TauCeti.AlgebraicGeometry.Pullback.FieldValued
+import TauCeti.CategoryTheory.Sites.Continuous
+import TauCeti.CategoryTheory.Sites.EpiMono
+
+/-!
+# Pullback of the degree-zero relative Picard sheaf
+
+Every morphism between smooth proper families with geometrically connected curve
+fibres pulls back degree-zero sections to degree-zero sections. This gives a
+morphism of additive fppf sheaves and, when represented, a morphism of the
+representing schemes. In particular this gives Picard pullback for finite flat
+maps of curves, as used in modular Jacobian correspondences.
+
+## References
+
+* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 7.3.
+-/
+
+public noncomputable section
+
+open CategoryTheory Limits Opposite AlgebraicGeometry
+open CategoryTheory.Functor (whiskerRight)
+open AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry
+
+universe u
+
+variable {S : Scheme.{u}} {X Y : Over S}
+
+variable [IsProper X.hom] [SmoothOfRelativeDimension 1 X.hom] [GeometricallyConnected X.hom]
+  [IsProper Y.hom] [SmoothOfRelativeDimension 1 Y.hom] [GeometricallyConnected Y.hom]
+
+section FiberDegree
+
+open scoped FieldValuedPullback
+
+private lemma eulerDegree_pullback_baseChange_eq_zero {K : Type u} [Field K]
+    (h : X ⟶ Y) (g : Spec (.of K) ⟶ S) (a : LineBundleClass (pullback g Y.hom)) :
+    LineBundleClass.eulerDegree K a = 0 →
+      LineBundleClass.eulerDegree K (LineBundleClass.pullback (Over.pullbackLeftMap g h) a) =
+          0 := by
+  have := SmoothOfRelativeDimension.smooth 1 X.hom
+  have := SmoothOfRelativeDimension.smooth 1 Y.hom
+  have : (Over.pullbackLeftMap g h).IsOver (Spec (.of K)) := ⟨Over.pullbackLeftMap_fst g h⟩
+  exact LineBundleClass.eulerDegree_pullback_eq_zero K (Over.pullbackLeftMap g h) a
+
+/-- Pullback along any morphism of the families preserves degree zero at a geometric
+point of the parameter scheme. -/
+theorem relativePicardFppfSheafFiberDegree_pullback_eq_zero {K : Type u} [Field K]
+    [IsAlgClosed K] (h : X ⟶ Y) {T : (Over S)ᵒᵖ} (ξ : Spec (.of K) ⟶ T.unop.left)
+    (σ : (relativePicardFppfSheaf Y.hom).obj.obj T)
+    (hσ : relativePicardFppfSheafFiberDegree Y.hom ξ σ = 0) :
+    relativePicardFppfSheafFiberDegree X.hom ξ
+      ((relativePicardFppfSheafPullback h).hom.app T σ) = 0 := by
+  let g := ξ ≫ T.unop.hom
+  obtain ⟨a, ha, hb⟩ := exists_relativePicardFppfSheafFiberDegree_pullback_eq_eulerDegree h ξ σ
+  rw [hb]
+  rw [ha] at hσ
+  exact eulerDegree_pullback_baseChange_eq_zero h g a hσ
+
+end FiberDegree
+
+private def degreeZeroPullbackApp
+    (h : X ⟶ Y)
+    (T : (Over S)ᵒᵖ) (a : (relativePicardDegreeZeroFppfSheaf Y.hom).obj.obj T) :
+    (relativePicardDegreeZeroFppfSheaf X.hom).obj.obj T :=
+  let y := (relativePicardDegreeZeroFppfSheafIso Y.hom).hom.app T a
+  (relativePicardDegreeZeroFppfSheafIso X.hom).inv.app T
+    ⟨(relativePicardFppfSheafPullback h).hom.app T y.val, by
+      apply (mem_relativePicardDegreeFppfSubfunctor_obj_iff X.hom _).mpr
+      intro K _ _ ξ
+      exact relativePicardFppfSheafFiberDegree_pullback_eq_zero h ξ y.val
+        ((mem_relativePicardDegreeFppfSubfunctor_obj_iff Y.hom _).mp y.property K ξ)⟩
+
+private lemma degreeZeroPullbackApp_ι
+    (h : X ⟶ Y)
+    (T : (Over S)ᵒᵖ) (a : (relativePicardDegreeZeroFppfSheaf Y.hom).obj.obj T) :
+    (relativePicardDegreeZeroFppfSheafι X.hom).hom.app T (degreeZeroPullbackApp h T a) =
+      (relativePicardFppfSheafPullback h).hom.app T
+        ((relativePicardDegreeZeroFppfSheafι Y.hom).hom.app T a) := by
+  rw [degreeZeroPullbackApp,
+    relativePicardDegreeZeroFppfSheafι_hom_app_relativePicardDegreeZeroFppfSheafIso_inv_app]
+  exact congrArg ((relativePicardFppfSheafPullback h).hom.app T)
+    (relativePicardDegreeZeroFppfSheafIso_hom_app_val Y.hom a)
+
+/-- A morphism of the families induces pullback on the degree-zero relative Picard
+fppf sheaves, preserving the addition given by tensor product of line bundles. -/
+def relativePicardDegreeZeroFppfSheafPullback (h : X ⟶ Y) :
+    relativePicardDegreeZeroFppfSheaf Y.hom ⟶ relativePicardDegreeZeroFppfSheaf X.hom :=
+  ⟨{
+    app T := AddCommGrpCat.ofHom {
+      toFun := degreeZeroPullbackApp h T
+      map_zero' := by
+        apply Sheaf.injective_app_of_mono (relativePicardDegreeZeroFppfSheafι X.hom) T
+        rw [degreeZeroPullbackApp_ι, map_zero, map_zero, map_zero]
+      map_add' a b := by
+        apply Sheaf.injective_app_of_mono (relativePicardDegreeZeroFppfSheafι X.hom) T
+        simp only [degreeZeroPullbackApp_ι, map_add] }
+    naturality T T' φ := by
+      ext a
+      apply Sheaf.injective_app_of_mono (relativePicardDegreeZeroFppfSheafι X.hom) T'
+      simp only [AddCommGrpCat.coe_comp, Function.comp_apply, AddCommGrpCat.hom_ofHom,
+        AddMonoidHom.coe_mk, ZeroHom.coe_mk, degreeZeroPullbackApp_ι, NatTrans.naturality_apply]
+  }⟩
+
+/-- On sections, the inclusion of the degree-zero pullback is the pullback of the inclusion. -/
+@[simp]
+theorem relativePicardDegreeZeroFppfSheafι_hom_app_relativePicardDegreeZeroFppfSheafPullback
+    (h : X ⟶ Y)
+    (T : (Over S)ᵒᵖ) (a : (relativePicardDegreeZeroFppfSheaf Y.hom).obj.obj T) :
+    (relativePicardDegreeZeroFppfSheafι X.hom).hom.app T
+        ((relativePicardDegreeZeroFppfSheafPullback h).hom.app T a) =
+      (relativePicardFppfSheafPullback h).hom.app T
+        ((relativePicardDegreeZeroFppfSheafι Y.hom).hom.app T a) :=
+  degreeZeroPullbackApp_ι h T a
+
+/-- The degree-zero pullback agrees with the full relative Picard pullback under the inclusions. -/
+@[reassoc (attr := simp)]
+theorem relativePicardDegreeZeroFppfSheafPullback_comp_ι (h : X ⟶ Y) :
+    relativePicardDegreeZeroFppfSheafPullback h ≫ relativePicardDegreeZeroFppfSheafι X.hom =
+      relativePicardDegreeZeroFppfSheafι Y.hom ≫ relativePicardFppfSheafPullback h := by
+  ext T a
+  exact relativePicardDegreeZeroFppfSheafι_hom_app_relativePicardDegreeZeroFppfSheafPullback h T a
+
+/-- Pullback along the identity acts as the identity on the degree-zero Picard sheaf. -/
+@[simp]
+theorem relativePicardDegreeZeroFppfSheafPullback_id :
+    relativePicardDegreeZeroFppfSheafPullback (𝟙 X) =
+      𝟙 (relativePicardDegreeZeroFppfSheaf X.hom) := by
+  apply (cancel_mono (relativePicardDegreeZeroFppfSheafι X.hom)).mp
+  rw [relativePicardDegreeZeroFppfSheafPullback_comp_ι, relativePicardFppfSheafPullback_id,
+    Category.comp_id, Category.id_comp]
+
+/-- Pullback on degree-zero Picard sheaves reverses composition. -/
+theorem relativePicardDegreeZeroFppfSheafPullback_comp {Z : Over S}
+    [IsProper Z.hom] [SmoothOfRelativeDimension 1 Z.hom] [GeometricallyConnected Z.hom]
+    (h : X ⟶ Y) (k : Y ⟶ Z) :
+    relativePicardDegreeZeroFppfSheafPullback (h ≫ k) =
+      relativePicardDegreeZeroFppfSheafPullback k ≫
+        relativePicardDegreeZeroFppfSheafPullback h := by
+  apply (cancel_mono (relativePicardDegreeZeroFppfSheafι X.hom)).mp
+  rw [relativePicardDegreeZeroFppfSheafPullback_comp_ι, relativePicardFppfSheafPullback_comp,
+    Category.assoc, relativePicardDegreeZeroFppfSheafPullback_comp_ι,
+    relativePicardDegreeZeroFppfSheafPullback_comp_ι_assoc]
+
+/-- When both degree-zero Picard sheaves are represented, their pullback is a morphism of
+representing schemes over the common base. -/
+def relativePicardDegreeZeroRepresentedPullback (h : X ⟶ Y) {P Q : Over S}
+    (eP : ((relativePicardDegreeZeroFppfSheaf X.hom).obj ⋙ forget AddCommGrpCat).RepresentableBy P)
+    (eQ : ((relativePicardDegreeZeroFppfSheaf Y.hom).obj ⋙ forget AddCommGrpCat).RepresentableBy Q)
+    : Q ⟶ P :=
+  eQ.homOfNatTrans eP (whiskerRight (relativePicardDegreeZeroFppfSheafPullback h).hom
+    (forget AddCommGrpCat))
+
+/-- The class of the represented pullback is the pullback of the universal degree-zero class. -/
+@[simp↓]
+theorem homEquiv_relativePicardDegreeZeroRepresentedPullback (h : X ⟶ Y) {P Q : Over S}
+    (eP : ((relativePicardDegreeZeroFppfSheaf X.hom).obj ⋙ forget AddCommGrpCat).RepresentableBy P)
+    (eQ : ((relativePicardDegreeZeroFppfSheaf Y.hom).obj ⋙ forget AddCommGrpCat).RepresentableBy Q)
+    : eP.homEquiv (relativePicardDegreeZeroRepresentedPullback h eP eQ) =
+      (relativePicardDegreeZeroFppfSheafPullback h).hom.app (op Q) (eQ.homEquiv (𝟙 Q)) :=
+  eQ.homEquiv_homOfNatTrans eP
+    (whiskerRight (relativePicardDegreeZeroFppfSheafPullback h).hom (forget AddCommGrpCat))
+
+/-- On test points, the represented morphism computes pullback of degree-zero Picard sections. -/
+@[simp↓]
+theorem homEquiv_comp_relativePicardDegreeZeroRepresentedPullback (h : X ⟶ Y) {P Q T : Over S}
+    (eP : ((relativePicardDegreeZeroFppfSheaf X.hom).obj ⋙ forget AddCommGrpCat).RepresentableBy P)
+    (eQ : ((relativePicardDegreeZeroFppfSheaf Y.hom).obj ⋙ forget AddCommGrpCat).RepresentableBy Q)
+    (a : T ⟶ Q) :
+    eP.homEquiv (a ≫ relativePicardDegreeZeroRepresentedPullback h eP eQ) =
+      (relativePicardDegreeZeroFppfSheafPullback h).hom.app (op T) (eQ.homEquiv a) :=
+  eQ.homEquiv_comp_homOfNatTrans eP
+    (whiskerRight (relativePicardDegreeZeroFppfSheafPullback h).hom (forget AddCommGrpCat)) a
+
+/-- The representing morphism for pullback along the identity is the identity. -/
+@[simp]
+theorem relativePicardDegreeZeroRepresentedPullback_id {P : Over S}
+    (e : ((relativePicardDegreeZeroFppfSheaf X.hom).obj ⋙ forget AddCommGrpCat).RepresentableBy P) :
+    relativePicardDegreeZeroRepresentedPullback (𝟙 X) e e = 𝟙 P := by
+  rw [relativePicardDegreeZeroRepresentedPullback, relativePicardDegreeZeroFppfSheafPullback_id]
+  exact e.homOfNatTrans_id
+
+/-- Represented degree-zero pullback reverses composition. -/
+theorem relativePicardDegreeZeroRepresentedPullback_comp {Z : Over S}
+    [IsProper Z.hom] [SmoothOfRelativeDimension 1 Z.hom] [GeometricallyConnected Z.hom]
+    (h : X ⟶ Y) (k : Y ⟶ Z) {P Q R : Over S}
+    (eP : ((relativePicardDegreeZeroFppfSheaf X.hom).obj ⋙ forget AddCommGrpCat).RepresentableBy P)
+    (eQ : ((relativePicardDegreeZeroFppfSheaf Y.hom).obj ⋙ forget AddCommGrpCat).RepresentableBy Q)
+    (eR : ((relativePicardDegreeZeroFppfSheaf Z.hom).obj ⋙ forget AddCommGrpCat).RepresentableBy R)
+    :
+    relativePicardDegreeZeroRepresentedPullback (h ≫ k) eP eR =
+      relativePicardDegreeZeroRepresentedPullback k eQ eR ≫
+        relativePicardDegreeZeroRepresentedPullback h eP eQ := by
+  simp only [relativePicardDegreeZeroRepresentedPullback,
+    relativePicardDegreeZeroFppfSheafPullback_comp, ObjectProperty.FullSubcategory.comp_hom,
+    Functor.whiskerRight_comp]
+  exact eR.homOfNatTrans_comp eQ eP _ _
+
+/-- Represented degree-zero pullback preserves the group laws transported from the sheaves. -/
+theorem isMonHom_relativePicardDegreeZeroRepresentedPullback (h : X ⟶ Y) {P Q : Over S}
+    (eP : ((relativePicardDegreeZeroFppfSheaf X.hom).obj ⋙
+      forget AddCommGrpCat).RepresentableBy P)
+    (eQ : ((relativePicardDegreeZeroFppfSheaf Y.hom).obj ⋙
+      forget AddCommGrpCat).RepresentableBy Q) :
+    letI := CommGrpObj.ofRepresentableBy P _ eP.toMultiplicative
+    letI := CommGrpObj.ofRepresentableBy Q _ eQ.toMultiplicative
+    IsMonHom (relativePicardDegreeZeroRepresentedPullback h eP eQ) := by
+  let ePm := eP.toMultiplicative
+  let eQm := eQ.toMultiplicative
+  let α := whiskerRight (relativePicardDegreeZeroFppfSheafPullback h).hom
+    ((AddCommGrpCat.toCommGrp ⋙ forget₂ CommGrpCat GrpCat) ⋙ forget₂ GrpCat MonCat)
+  have heq : eQm.homOfNatTrans ePm (whiskerRight α (forget MonCat)) =
+      relativePicardDegreeZeroRepresentedPullback h eP eQ := by
+    apply ePm.homEquiv.injective
+    rw [eQm.homEquiv_homOfNatTrans]
+    have hQ : eQm.homEquiv (𝟙 Q) = Multiplicative.ofAdd (eQ.homEquiv (𝟙 Q)) :=
+      eQ.toMultiplicative_homEquiv' _
+    have hP : ePm.homEquiv (relativePicardDegreeZeroRepresentedPullback h eP eQ) =
+        Multiplicative.ofAdd (eP.homEquiv (relativePicardDegreeZeroRepresentedPullback h eP eQ)) :=
+      eP.toMultiplicative_homEquiv' _
+    rw [hQ, hP]
+    simp only [α, Functor.whiskerRight_app, Functor.comp_map]
+    -- After forgetting to types, `AddCommGrpCat.toCommGrp.map f` is definitionally
+    -- `Multiplicative.ofAdd ∘ f ∘ Multiplicative.toAdd`. On `ofAdd a` this is `ofAdd (f a)`.
+    exact congrArg Multiplicative.ofAdd (homEquiv_relativePicardDegreeZeroRepresentedPullback
+      h eP eQ).symm
+  rw [← heq]
+  exact eQm.isMonHom_homOfNatTrans ePm α
+
+section BaseChange
+
+variable {S' : Scheme.{u}}
+
+/-- The canonical base-change comparison commutes with pullback on degree-zero fppf sheaves. -/
+@[reassoc]
+theorem relativePicardDegreeZeroFppfSheafPullback_comp_baseChangeIso_hom
+    (g : S' ⟶ S) (h : X ⟶ Y) :
+    relativePicardDegreeZeroFppfSheafPullback (Over.pullbackLeftHom g h) ≫
+        (relativePicardDegreeZeroFppfSheafBaseChangeIso X.hom g).hom =
+      (relativePicardDegreeZeroFppfSheafBaseChangeIso Y.hom g).hom ≫
+        ((Over.map g).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+          (Scheme.fppfTopology.over S') (Scheme.fppfTopology.over S)).map
+          (relativePicardDegreeZeroFppfSheafPullback h) := by
+  apply (cancel_mono (((Over.map g).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+    (Scheme.fppfTopology.over S') (Scheme.fppfTopology.over S)).map
+      (relativePicardDegreeZeroFppfSheafι X.hom))).mp
+  have hι := congrArg
+    ((Over.map g).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+      (Scheme.fppfTopology.over S') (Scheme.fppfTopology.over S)).map
+    (relativePicardDegreeZeroFppfSheafPullback_comp_ι h)
+  simp only [Functor.map_comp] at hι
+  have hpullback :=
+    relativePicardDegreeZeroFppfSheafPullback_comp_ι_assoc (Over.pullbackLeftHom g h)
+      (relativePicardFppfSheafBaseChangeIso X.hom g).hom
+  simp only [Over.mk_hom] at hpullback
+  simp only [Category.assoc, hι,
+    relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_comp_ι,
+    relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_comp_ι_assoc,
+    hpullback,
+    relativePicardFppfSheafPullback_comp_baseChangeIso_hom]
+
+/-- On each test scheme, the pullback and base-change maps on degree-zero sections commute. -/
+theorem relativePicardDegreeZeroFppfSheafPullback_comp_baseChangeIso_hom_apply
+    (g : S' ⟶ S) (h : X ⟶ Y) (T : (Over S')ᵒᵖ)
+    (c : (relativePicardDegreeZeroFppfSheaf (pullback.fst g Y.hom)).obj.obj T) :
+    (relativePicardDegreeZeroFppfSheafBaseChangeIso X.hom g).hom.hom.app T
+        ((relativePicardDegreeZeroFppfSheafPullback (Over.pullbackLeftHom g h)).hom.app T c) =
+      (relativePicardDegreeZeroFppfSheafPullback h).hom.app ((Over.map g).op.obj T)
+        ((relativePicardDegreeZeroFppfSheafBaseChangeIso Y.hom g).hom.hom.app T c) := by
+  have hw := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (congrArg (fun α ↦ α.hom)
+      (relativePicardDegreeZeroFppfSheafPullback_comp_baseChangeIso_hom g h)) T) c
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    Functor.sheafPushforwardContinuous_map_hom_app, AddCommGrpCat.comp_apply, Over.mk_hom] at hw
+  exact hw
+
+/-- A represented degree-zero Picard pullback agrees with base change of the original map. -/
+theorem relativePicardDegreeZeroRepresentedPullback_baseChange
+    (g : S' ⟶ S) (h : X ⟶ Y) {P Q : Over S}
+    (eP : ((relativePicardDegreeZeroFppfSheaf X.hom).obj ⋙
+      forget AddCommGrpCat).RepresentableBy P)
+    (eQ : ((relativePicardDegreeZeroFppfSheaf Y.hom).obj ⋙
+      forget AddCommGrpCat).RepresentableBy Q) :
+    relativePicardDegreeZeroRepresentedPullback (Over.pullbackLeftHom g h)
+        (relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy X.hom g eP)
+        (relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy Y.hom g eQ) =
+      (Over.pullback g).map (relativePicardDegreeZeroRepresentedPullback h eP eQ) := by
+  let eP' := relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy X.hom g eP
+  let eQ' := relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy Y.hom g eQ
+  apply eP'.homEquiv.injective
+  apply Sheaf.injective_app_of_mono (relativePicardDegreeZeroFppfSheafBaseChangeIso X.hom g).hom _
+  dsimp only [eP', eQ']
+  let T := (Over.pullback g).obj Q
+  rw [relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy_homEquiv X.hom g eP
+      ((Over.pullback g).map (relativePicardDegreeZeroRepresentedPullback h eP eQ)),
+    homEquiv_relativePicardDegreeZeroRepresentedPullback (Over.pullbackLeftHom g h) eP' eQ',
+    relativePicardDegreeZeroFppfSheafPullback_comp_baseChangeIso_hom_apply,
+    relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy_homEquiv]
+  have hmap :
+      ((Over.mapPullbackAdj g).homEquiv T P).symm
+          ((Over.pullback g).map (relativePicardDegreeZeroRepresentedPullback h eP eQ)) =
+        ((Over.mapPullbackAdj g).homEquiv T Q).symm (𝟙 T) ≫
+          relativePicardDegreeZeroRepresentedPullback h eP eQ := by
+    simpa only [Category.id_comp] using
+      (Over.mapPullbackAdj g).homEquiv_naturality_right_symm (𝟙 T)
+        (relativePicardDegreeZeroRepresentedPullback h eP eQ)
+  exact (homEquiv_comp_relativePicardDegreeZeroRepresentedPullback h eP eQ _).symm.trans
+    (congrArg eP.homEquiv hmap.symm)
+
+end BaseChange
+
+end TauCeti.AlgebraicGeometry

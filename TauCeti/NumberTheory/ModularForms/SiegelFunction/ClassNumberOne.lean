@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
 # Siegel function estimates for the class number one problem

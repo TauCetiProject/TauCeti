@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
-public import Mathlib.RingTheory.Valuation.Basic
+public import Mathlib.Algebra.Polynomial.Lifts
+public import Mathlib.RingTheory.Valuation.Integers
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.RingTheory.Valuation.Polynomial.Weighted
 
@@ -39,6 +40,9 @@ a valuation `Valuation.gauss v r` on `R[X]`.
   `Valuation.gauss_at_zero`, `Valuation.supp_gauss`, `Valuation.le_gauss_iff`: restriction to
   constants, coefficient pullback, value-monoid change, radius-zero pullback, support ideal at
   nonzero radius, and pointwise maximality characterization.
+* `Valuation.gaussValuation_le_one_iff_mem_lifts`: for a valuation `v` with values in a group with
+  zero, a polynomial has radius-`1` Gauss valuation at most `1` iff it has coefficients in
+  `v.integer`.
 
 ## References
 
@@ -326,6 +330,25 @@ theorem le_gauss_iff {v : Valuation R Γ₀} {r : Γ₀} {w : Valuation R[X] Γ�
     _ ≤ p.gaussValuation v r :=
       Polynomial.gaussValuation_mono_val v r
         (fun a ↦ by simpa [Valuation.comap_apply] using hwC a) p
+
+section Integer
+
+variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀)
+
+/-- A polynomial over `R` has radius-`1` Gauss valuation at most `1` iff all of its coefficients
+lie in `v.integer`, that is, iff it lifts to a polynomial over `v.integer`. -/
+theorem gaussValuation_le_one_iff_mem_lifts {p : R[X]} :
+    p.gaussValuation v 1 ≤ 1 ↔ p ∈ lifts v.integer.subtype := by
+  simp only [gaussValuation_le_iff, one_pow, mul_one, lifts_iff_coeff_lifts, Subring.coe_subtype,
+    Subtype.range_coe_subtype, Set.mem_ofPred_eq, mem_integer_iff]
+
+/-- A polynomial with coefficients in `v.integer` has radius-`1` Gauss valuation at most `1`. -/
+@[simp↓]
+theorem gaussValuation_map_integer_subtype_le_one (q : v.integer[X]) :
+    (q.map v.integer.subtype).gaussValuation v 1 ≤ 1 :=
+  v.gaussValuation_le_one_iff_mem_lifts.mpr ((mem_lifts _).mpr ⟨q, rfl⟩)
+
+end Integer
 
 end Valuation
 

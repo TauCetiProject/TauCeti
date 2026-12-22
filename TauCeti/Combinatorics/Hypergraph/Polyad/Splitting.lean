@@ -150,8 +150,6 @@ private theorem splitOct_nonneg (f : Set.powersetCard V 3 → ι) (A B C : Finse
   sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦
     sq_nonneg _
 
-variable [Nonempty ι]
-
 private theorem abs_tripleDev_le_one (f : Set.powersetCard V 3 → ι) (x y z : V) :
     |tripleDev H c i f x y z| ≤ 1 := by
   unfold tripleDev
@@ -159,7 +157,7 @@ private theorem abs_tripleDev_le_one (f : Set.powersetCard V 3 → ι) (x y z : 
   · exact Fintype.abs_labelDev_le_one ..
   · simp
 
-variable [Fintype V]
+variable [Nonempty ι] [Fintype V]
 
 /-- One octahedron `(x, x') × (y, y') × (z, z')` contributes nothing on average unless one of
 `x'`, `y'` and `z'` lies in `{x, y, z}`. -/
