@@ -160,6 +160,7 @@ theorem indexIdeal_comp_linearEquiv (e : L' ≃ₗ[R] L) :
   f.indexIdeal_comp_of_surjective e.surjective
 
 /-- Scaling a map by `c` multiplies its index ideal by the principal ideal `(c)`. -/
+@[simp]
 theorem indexIdeal_smul (c : R) : (c • f).indexIdeal = Ideal.span {c} * f.indexIdeal := by
   refine le_antisymm ((indexIdeal_le_iff _).2 fun φ x ↦ ?_) ?_
   · rw [LinearMap.smul_apply, map_smul, smul_eq_mul]

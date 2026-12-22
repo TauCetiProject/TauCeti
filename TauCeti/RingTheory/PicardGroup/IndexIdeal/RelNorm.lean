@@ -74,17 +74,12 @@ theorem indexIdeal_exteriorPower_map_subtype_span_singleton (b : B) :
     (exteriorPower.map (finrank A B) ((span {b}).subtype.restrictScalars A)).indexIdeal =
       span {Algebra.norm A b} := by
   nontriviality A
-  rcases em' (Module.Finite A B) with hfin | hfin
-  · -- In degree `0` every map induces an isomorphism `A ≃ A` of exterior powers.
-    have : Module.Invertible A (⋀[A]^0 B) := .congr (exteriorPower.zeroEquiv A B).symm
-    rw [finrank_of_not_finite hfin, Algebra.norm_eq_one_of_not_module_finite hfin,
-      span_singleton_one]
-    refine LinearMap.indexIdeal_eq_top_of_surjective _ fun x ↦
-      ⟨(exteriorPower.zeroEquiv A _).symm (exteriorPower.zeroEquiv A B x),
-        (exteriorPower.zeroEquiv A B).injective ?_⟩
-    simpa using LinearMap.congr_fun (exteriorPower.zeroEquiv_naturality
-      ((span {b}).subtype.restrictScalars A)) ((exteriorPower.zeroEquiv A _).symm
-        (exteriorPower.zeroEquiv A B x))
+  -- The top exterior power of `B` is a line; in infinite rank it is `⋀⁰ B ≃ A`.
+  have : Module.Invertible A (⋀[A]^(finrank A B) B) := by
+    by_cases hfin : Module.Finite A B
+    · exact .congr (Module.finBasis A B).exteriorPowerFinrankEquiv.symm
+    · rw [finrank_of_not_finite hfin]
+      exact .congr (exteriorPower.zeroEquiv A B).symm
   -- Multiplication by `b` maps `B` onto `bB`; followed by the inclusion it is `x ↦ b * x`, which
   -- acts on the top exterior power by its determinant `N(b)`.
   let f : B →ₗ[A] span {b} := ((LinearMap.mulLeft B b).codRestrict (span {b}) fun x ↦ by
@@ -97,8 +92,6 @@ theorem indexIdeal_exteriorPower_map_subtype_span_singleton (b : B) :
   have hcomp : (span {b}).subtype.restrictScalars A ∘ₗ f = Algebra.lmul A B b := by
     ext x
     simp [hf, Algebra.coe_lmul_eq_mul]
-  have : Module.Invertible A (⋀[A]^(finrank A B) B) :=
-    .congr (Module.finBasis A B).exteriorPowerFinrankEquiv.symm
   rw [← LinearMap.indexIdeal_comp_of_surjective _ (exteriorPower.map_surjective hsurj),
     ← exteriorPower.map_comp, hcomp, LinearMap.map_exteriorPower_finrank_eq_det_smul,
     ← Algebra.norm_apply, LinearMap.indexIdeal_smul, LinearMap.indexIdeal_id, mul_top]
