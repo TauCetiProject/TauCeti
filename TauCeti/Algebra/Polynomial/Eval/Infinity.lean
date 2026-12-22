@@ -23,9 +23,9 @@ to the right, and the sign of `leadingCoeff * (-1) ^ natDegree` to the left. The
 elements of the field itself, so no Archimedean or topological assumption is needed. In
 particular a polynomial that is nonnegative everywhere has nonnegative leading coefficient, and a
 polynomial of odd degree takes values of opposite signs at two points. Over an Archimedean field
-the sign at infinity is already seen at large natural numbers, so inequalities between
-polynomials holding at all large natural numbers bound their degrees and top coefficients. The
-`List` versions
+the sign at infinity is already seen at large natural numbers, so an inequality between
+polynomials of degree at most `d` holding at all large natural numbers compares their coefficients
+of `X ^ d`. The `List` versions
 give a single bound working for every polynomial in a list, as needed for sign variations of Sturm
 chains at infinity.
 -/
@@ -132,18 +132,6 @@ theorem coeff_le_coeff_of_eventually_natCast_eval_le {p q : R[X]} {d : ℕ}
   rcases ((natDegree_sub_le_of_le hq hp).trans_eq (max_self d)).lt_or_eq with hlt | heq
   · rw [coeff_eq_zero_of_natDegree_lt hlt]
   · rwa [← heq]
-
-/-- Over an Archimedean ordered field, if `0 ≤ p ≤ q` at all large natural numbers, then `p` has
-degree at most that of `q`. -/
-theorem natDegree_le_natDegree_of_eventually_natCast_eval_le {p q : R[X]}
-    (hp : ∀ᶠ n : ℕ in atTop, 0 ≤ p.eval (n : R))
-    (h : ∀ᶠ n : ℕ in atTop, p.eval (n : R) ≤ q.eval (n : R)) : p.natDegree ≤ q.natDegree := by
-  by_contra! hlt
-  have hle := coeff_le_coeff_of_eventually_natCast_eval_le le_rfl hlt.le h
-  rw [coeff_eq_zero_of_natDegree_lt hlt, coeff_natDegree] at hle
-  have hp0 := leadingCoeff_eq_zero.mp
-    (le_antisymm hle (leadingCoeff_nonneg_of_eventually_natCast_eval_nonneg hp))
-  simp [hp0] at hlt
 
 end Archimedean
 

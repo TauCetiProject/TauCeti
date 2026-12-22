@@ -66,6 +66,8 @@ Lemma 3.27).
 * `Ideal.exists_pow_add_smul_inf_eq_pow_smul`: for `N₀` finitely generated and a submodule `L`,
   one shift `k` gives `I ^ (n + k) • N₀ ⊓ L = I ^ n • (I ^ k • N₀ ⊓ L)` for all `n`; this is the
   form used to compare natural topologies of finite modules over Huber rings.
+* `Ideal.exists_comap_subtype_pow_add_smul_top_le`: for a submodule `N` of a finite module `M`,
+  one shift `k` gives `(I ^ (n + k) • ⊤).comap N.subtype ≤ I ^ n • ⊤` for all `n`.
 * `Ideal.exists_inf_pow_add_le_pow_smul`: one shift `k` gives `J ⊓ I ^ (n + k) ≤ I ^ n • J` for
   ideals `I` and `J` and all `n`, so the `I`-adic topology of `R` induces that of `J`.
 * `Ideal.exists_mem_pow_smul_top_of_range_le`: there is a shift `k` such that a linear map between
@@ -167,6 +169,21 @@ theorem exists_pow_add_smul_inf_eq_pow_smul [IsNoetherianRing R] (I : Ideal R)
   have h := congrArg (Submodule.map N₀.subtype) (hk (n + k) (Nat.le_add_left k n))
   rwa [Submodule.map_subtype_smul_top_inf_comap, Nat.add_sub_cancel, Submodule.map_smul'',
     Submodule.map_subtype_smul_top_inf_comap] at h
+
+/-- **Artin–Rees for a submodule of a finite module.** Over a noetherian ring, for a submodule
+`N` of a finite module `M` there is a shift `k` such that the filtration that `M` induces on `N`
+lies in the `I`-adic filtration of `N` up to that shift: `(I ^ (n + k) • ⊤).comap N.subtype` is
+contained in `I ^ n • ⊤` for every `n`. -/
+theorem exists_comap_subtype_pow_add_smul_top_le [IsNoetherianRing R] [Module.Finite R M]
+    (I : Ideal R) (N : Submodule R M) :
+    ∃ k : ℕ, ∀ n : ℕ,
+      (I ^ (n + k) • (⊤ : Submodule R M)).comap N.subtype ≤ I ^ n • (⊤ : Submodule R N) := by
+  obtain ⟨k, hk⟩ := I.exists_pow_add_smul_inf_eq_pow_smul (Module.Finite.fg_top (R := R)) N
+  refine ⟨k, fun n x hx ↦ ?_⟩
+  rw [← Submodule.comap_subtype_smul, Submodule.mem_comap]
+  have hx' : (x : M) ∈ I ^ (n + k) • (⊤ : Submodule R M) ⊓ N := ⟨hx, x.property⟩
+  rw [hk n] at hx'
+  exact Submodule.smul_mono le_rfl inf_le_right hx'
 
 /-- **Artin–Rees for an ideal.** For ideals `I` and `J` of a noetherian ring there is a shift `k`
 such that `J ⊓ I ^ (n + k) ≤ I ^ n • J` for every `n`: the `I`-adic topology of `R` induces the

@@ -18,6 +18,7 @@ import TauCeti.Algebra.Module.GradedModule.HilbertSerre
 import TauCeti.Algebra.Polynomial.Eval.Infinity
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.RingTheory.Filtration.AssociatedGraded
 import TauCeti.RingTheory.Ideal.ArtinRees
 import TauCeti.RingTheory.Ideal.Operations
@@ -61,9 +62,10 @@ the polynomial ring, and the Hilbert–Serre theorem
 The Hilbert–Samuel multiplicity `e_I^d(M)` in dimension `d` is `d!` times the coefficient of
 `X ^ d` in the polynomial. Whenever the polynomial has degree at most `d` this is a natural
 number, since the polynomial takes natural-number values at all large natural numbers and its
-`d`-th forward difference is `d!` times that coefficient. It is positive exactly in the top
-degree of a module with `IM ≠ M`, and it is additive on submodules and quotients under a common
-degree bound.
+`d`-th forward difference is `d!` times that coefficient. For `I` finitely generated and `M / IM` of
+finite length it is positive exactly in the top degree of a module with `IM ≠ M`; over a noetherian
+ring and for `M` finite it is moreover additive on submodules and quotients under a common degree
+bound.
 Additivity rests on the Artin–Rees lemma: for `N ≤ M`, the length of `M / I ^ (n + 1) M` is that
 of `(M / N) / I ^ (n + 1) (M / N)` plus that of the image of `N`, and the filtration of `N` cut
 out by `I ^ (n + 1) M` lies between `I ^ (n + 1) N` and `I ^ (n + 1 - k) N` for a fixed `k`. The
@@ -98,10 +100,11 @@ polynomial of `N`, which share their coefficient of `X ^ d`.
 * `Ideal.hilbertSamuelMultiplicity_pos_iff`: `e_I^d(M)` is positive exactly when `IM ≠ M` and the
   polynomial has degree `d`.
 * `Ideal.natDegree_hilbertSamuelPoly_quotient_le` and
-  `Ideal.natDegree_hilbertSamuelPoly_submodule_le`: quotients and, over a noetherian ring,
-  submodules of a finite module have Hilbert–Samuel polynomials of no larger degree.
-* `Ideal.hilbertSamuelMultiplicity_eq_add`: over a noetherian ring and for `M` finite,
-  `e_I^d(M) = e_I^d(N) + e_I^d(M / N)` whenever `d` bounds the degree for `M`.
+  `Ideal.natDegree_hilbertSamuelPoly_submodule_le`: for `I` finitely generated and `M / IM` of
+  finite length, quotients and, over a noetherian ring with `M` finite, submodules of `M` have
+  Hilbert–Samuel polynomials of no larger degree.
+* `Ideal.hilbertSamuelMultiplicity_eq_add`: over a noetherian ring, for `M` finite with `M / IM`
+  of finite length, `e_I^d(M) = e_I^d(N) + e_I^d(M / N)` whenever `d` bounds the degree for `M`.
 
 ## References
 
@@ -470,8 +473,9 @@ open scoped Nat
 variable (M) in
 /-- The **Hilbert–Samuel multiplicity** `e_I^d(M)` of `M` with respect to `I` in dimension `d`:
 `d!` times the coefficient of `X ^ d` in the Hilbert–Samuel polynomial, so that
-`ℓ(M / I ^ (n + 1) M) = e_I^d(M) n ^ d / d! + O(n ^ (d - 1))` when the polynomial has degree at
-most `d`. In that case this rational number is a natural number
+`ℓ(M / I ^ (n + 1) M) = e_I^d(M) n ^ d / d! + O(n ^ (d - 1))` when `I` is finitely generated,
+`M / IM` has finite length and the polynomial has degree at most `d`. If the polynomial has degree
+at most `d`, then `d!` times that coefficient is a natural number
 (`Ideal.natCast_hilbertSamuelMultiplicity`); if moreover `I` is finitely generated and `M / IM`
 has finite length, it is positive exactly when the polynomial has degree `d` and `IM ≠ M`
 (`Ideal.hilbertSamuelMultiplicity_pos_iff`). When the polynomial has degree greater than `d`, the
@@ -500,7 +504,7 @@ theorem natCast_hilbertSamuelMultiplicity {d : ℕ} (hd : (I.hilbertSamuelPoly M
 
 /-- The multiplicity vanishes in every dimension above the degree of the Hilbert–Samuel
 polynomial. -/
-theorem hilbertSamuelMultiplicity_of_natDegree_lt {d : ℕ}
+theorem hilbertSamuelMultiplicity_eq_zero_of_natDegree_lt {d : ℕ}
     (hd : (I.hilbertSamuelPoly M).natDegree < d) : I.hilbertSamuelMultiplicity M d = 0 := by
   simp [hilbertSamuelMultiplicity_def, Polynomial.coeff_eq_zero_of_natDegree_lt hd]
 
@@ -534,58 +538,16 @@ section Additivity
 
 variable (N : Submodule R M)
 
-/-- The length of `M / I ^ j M` is that of the image of `N` in it plus that of
-`(M / N) / I ^ j (M / N)`. -/
-private theorem length_quotient_pow_smul_top_eq_add (j : ℕ) :
-    Module.length R (M ⧸ (I ^ j • (⊤ : Submodule R M))) =
-      Module.length R (↥N ⧸ (I ^ j • (⊤ : Submodule R M)).comap N.subtype) +
-        Module.length R ((M ⧸ N) ⧸ (I ^ j • (⊤ : Submodule R (M ⧸ N)))) := by
-  have h : (I ^ j • (⊤ : Submodule R (M ⧸ N))).comap N.mkQ = I ^ j • ⊤ ⊔ N := by
-    rw [← Submodule.range_mkQ N, ← Submodule.map_top, ← Submodule.map_smul'',
-      Submodule.comap_map_mkQ, sup_comm]
-  rw [TauCeti.length_quotient_eq_length_map_add_length_quotient_sup N, TauCeti.length_map_mkQ,
-    ← LinearMap.length_quotient_comap_of_surjective N.mkQ N.mkQ_surjective, h]
-
-/-- The `I`-adic filtration of `N` is contained in the filtration that `M` induces on it. -/
-private theorem pow_smul_top_le_comap_subtype (j : ℕ) :
-    I ^ j • (⊤ : Submodule R N) ≤ (I ^ j • (⊤ : Submodule R M)).comap N.subtype := by
-  rw [← Submodule.comap_subtype_smul]
-  exact Submodule.comap_mono (Submodule.smul_mono le_rfl le_top)
-
-/-- **Artin–Rees.** Over a noetherian ring and for `M` finite, the filtration that `M` induces on
-`N` is contained in a shift of the `I`-adic filtration of `N`. -/
-private theorem exists_comap_subtype_pow_add_smul_top_le [IsNoetherianRing R] [Module.Finite R M] :
-    ∃ k : ℕ, ∀ n : ℕ,
-      (I ^ (n + k) • (⊤ : Submodule R M)).comap N.subtype ≤ I ^ n • (⊤ : Submodule R N) := by
-  obtain ⟨k, hk⟩ := I.exists_pow_add_smul_inf_eq_pow_smul (Module.Finite.fg_top (R := R)) N
-  refine ⟨k, fun n x hx ↦ ?_⟩
-  rw [← Submodule.comap_subtype_smul, Submodule.mem_comap]
-  have hx' : (x : M) ∈ I ^ (n + k) • (⊤ : Submodule R M) ⊓ N := ⟨hx, x.property⟩
-  rw [hk n] at hx'
-  exact Submodule.smul_mono le_rfl inf_le_right hx'
-
-/-- If `M / IM` has finite length, so does `(M / N) / I (M / N)`. -/
-theorem isFiniteLength_quotient_quotient_smul_top
-    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
-    IsFiniteLength R ((M ⧸ N) ⧸ (I • (⊤ : Submodule R (M ⧸ N)))) := by
-  rw [← Module.length_ne_top_iff] at hM ⊢
-  have h := I.length_quotient_pow_smul_top_eq_add N 1
-  rw [pow_one] at h
-  exact ne_top_of_le_ne_top hM (h ▸ le_add_self)
-
-/-- Over a noetherian ring, for `M` finite with `M / IM` of finite length, every submodule `N` has
-`N / IN` of finite length. This is a consequence of the Artin–Rees lemma. -/
-theorem isFiniteLength_submodule_quotient_smul_top [IsNoetherianRing R] [Module.Finite R M]
-    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
-    IsFiniteLength R (↥N ⧸ (I • (⊤ : Submodule R N))) := by
-  obtain ⟨k, hk⟩ := I.exists_comap_subtype_pow_add_smul_top_le N
-  have hfin := Module.length_ne_top_iff.mpr
-    (I.isFiniteLength_quotient_pow_smul_top (IsNoetherian.noetherian I) hM (1 + k))
-  rw [I.length_quotient_pow_smul_top_eq_add N] at hfin
-  rw [← Module.length_ne_top_iff]
-  refine ne_top_of_le_ne_top (WithTop.add_ne_top.mp hfin).1 ?_
-  have h := TauCeti.length_quotient_anti (hk 1)
-  rwa [pow_one] at h
+/-- Over `ℚ`, if `0 ≤ p ≤ q` at all large natural numbers, then `p` has degree at most that of
+`q`: the case of `Polynomial.degree_le_of_eventually_norm_eval_natCast_le` used below. -/
+private theorem natDegree_le_natDegree_of_eventually_eval_le {p q : Polynomial ℚ}
+    (hp : ∀ᶠ n : ℕ in atTop, 0 ≤ p.eval (n : ℚ))
+    (h : ∀ᶠ n : ℕ in atTop, p.eval (n : ℚ) ≤ q.eval (n : ℚ)) : p.natDegree ≤ q.natDegree :=
+  Polynomial.natDegree_le_natDegree (Polynomial.degree_le_of_eventually_norm_eval_natCast_le
+    ((hp.and h).mono fun _ hn ↦ by
+      rw [← Rat.norm_cast_real, ← Rat.norm_cast_real, Real.norm_of_nonneg (by exact_mod_cast hn.1),
+        Real.norm_of_nonneg (by exact_mod_cast hn.1.trans hn.2)]
+      exact_mod_cast hn.2))
 
 /-- For `I` finitely generated and `M / IM` of finite length, the difference `P_M - P_{M/N}` of
 Hilbert–Samuel polynomials eventually gives the length of the image of `N` in `M / I ^ (n + 1) M`.
@@ -596,11 +558,14 @@ private theorem eventually_eval_hilbertSamuelPoly_sub (hI : I.FG)
       (Module.length R (↥N ⧸ (I ^ (n + 1) • (⊤ : Submodule R M)).comap N.subtype)).toNat := by
   filter_upwards [I.eventually_eval_hilbertSamuelPoly hI hM, I.eventually_eval_hilbertSamuelPoly
     hI (I.isFiniteLength_quotient_quotient_smul_top N hM)] with n hM' hQ'
-  have h := I.length_quotient_pow_smul_top_eq_add N (n + 1)
-  have hne := Module.length_ne_top_iff.mpr (I.isFiniteLength_quotient_pow_smul_top hI hM (n + 1))
-  rw [h] at hne
-  rw [Polynomial.eval_sub, hM', hQ', h, ENat.toNat_add (WithTop.add_ne_top.mp hne).1
-    (WithTop.add_ne_top.mp hne).2]
+  have hfin := I.isFiniteLength_quotient_pow_smul_top hI hM (n + 1)
+  rw [Polynomial.eval_sub, hM', hQ',
+    (I ^ (n + 1)).length_quotient_smul_top_eq_length_quotient_comap_subtype_add N,
+    ENat.toNat_add
+      (Module.length_ne_top_iff.mpr
+        ((I ^ (n + 1)).isFiniteLength_quotient_comap_subtype_smul_top N hfin))
+      (Module.length_ne_top_iff.mpr
+        ((I ^ (n + 1)).isFiniteLength_quotient_quotient_smul_top N hfin))]
   push_cast
   ring
 
@@ -609,7 +574,7 @@ a quotient of `M` has degree at most that of `M`. -/
 theorem natDegree_hilbertSamuelPoly_quotient_le (hI : I.FG)
     (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
     (I.hilbertSamuelPoly (M ⧸ N)).natDegree ≤ (I.hilbertSamuelPoly M).natDegree :=
-  Polynomial.natDegree_le_natDegree_of_eventually_natCast_eval_le
+  natDegree_le_natDegree_of_eventually_eval_le
     (I.eventually_nonneg_eval_hilbertSamuelPoly (M := M ⧸ N))
     ((I.eventually_eval_hilbertSamuelPoly_sub N hI hM).mono fun _ hn ↦ by
       rw [Polynomial.eval_sub, sub_eq_iff_eq_add] at hn
@@ -633,7 +598,10 @@ private theorem exists_eventually_hilbertSamuelPoly_sub [IsNoetherianRing R] [Mo
   · -- The image of `N` in `M / I ^ (n + 1) M` is a quotient of `N / I ^ (n + 1) N`.
     filter_upwards [hc, I.eventually_eval_hilbertSamuelPoly hI hN] with n hn hn'
     rw [hn, hn', Nat.cast_le]
-    exact ENat.toNat_le_toNat (TauCeti.length_quotient_anti (I.pow_smul_top_le_comap_subtype N _))
+    have hle : I ^ (n + 1) • (⊤ : Submodule R N) ≤
+        (I ^ (n + 1) • (⊤ : Submodule R M)).comap N.subtype := by
+      simpa using Submodule.smul_comap_le_comap_smul N.subtype ⊤ (I ^ (n + 1))
+    exact ENat.toNat_le_toNat (TauCeti.length_quotient_anti hle)
       (Module.length_ne_top_iff.mpr (I.isFiniteLength_quotient_pow_smul_top hI hN _))
   · -- By Artin–Rees, `N / I ^ (m + 1) N` is a quotient of the image of `N` in
     -- `M / I ^ (m + k + 1) M`.
@@ -644,10 +612,9 @@ private theorem exists_eventually_hilbertSamuelPoly_sub [IsNoetherianRing R] [Mo
       Nat.cast_le]
     have hle := TauCeti.length_quotient_anti (hk (m + 1))
     rw [add_right_comm] at hle
-    have hne := Module.length_ne_top_iff.mpr
-      (I.isFiniteLength_quotient_pow_smul_top hI hM (m + k + 1))
-    rw [I.length_quotient_pow_smul_top_eq_add N] at hne
-    exact ENat.toNat_le_toNat hle (WithTop.add_ne_top.mp hne).1
+    exact ENat.toNat_le_toNat hle (Module.length_ne_top_iff.mpr
+      ((I ^ (m + k + 1)).isFiniteLength_quotient_comap_subtype_smul_top N
+        (I.isFiniteLength_quotient_pow_smul_top hI hM (m + k + 1))))
 
 /-- Over a noetherian ring, for `M` finite with `M / IM` of finite length, the Hilbert–Samuel
 polynomial of a submodule of `M` has degree at most that of `M`. -/
@@ -662,7 +629,7 @@ theorem natDegree_hilbertSamuelPoly_submodule_le [IsNoetherianRing R] [Module.Fi
     obtain ⟨m, rfl⟩ : ∃ m, n = m + k := ⟨n - k, by omega⟩
     rw [Polynomial.taylor_eval, Nat.cast_add, add_neg_cancel_right]
     exact hn₀ m (by omega)
-  have h := Polynomial.natDegree_le_natDegree_of_eventually_natCast_eval_le hT hk
+  have h := natDegree_le_natDegree_of_eventually_eval_le hT hk
   rw [Polynomial.natDegree_taylor] at h
   exact h.trans ((Polynomial.natDegree_sub_le _ _).trans (max_le le_rfl
     (I.natDegree_hilbertSamuelPoly_quotient_le N (IsNoetherian.noetherian I) hM)))
