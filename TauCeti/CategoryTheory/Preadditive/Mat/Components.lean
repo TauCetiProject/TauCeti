@@ -23,7 +23,9 @@ biproduct. In these terms the extension acts on morphisms by matrix multiplicati
   `CategoryTheory.Functor.liftToBiproducts_hom_ext'`: morphisms to and from the image of a family
   are determined by their components.
 * `CategoryTheory.Functor.liftToBiproducts_map_comp_π`,
-  `CategoryTheory.Functor.liftToBiproductsι_map`: the components of the image of a morphism.
+  `CategoryTheory.Functor.liftToBiproductsι_map`,
+  `CategoryTheory.Functor.liftToBiproductsι_map_comp_π`: the components and the entries of the image
+  of a morphism.
 -/
 
 public section
@@ -54,19 +56,6 @@ theorem liftToBiproductsObjIso_hom_comp_π (X : Mat_ C) (i : X.ι) :
 theorem ι_comp_liftToBiproductsObjIso_inv (X : Mat_ C) (i : X.ι) :
     biproduct.ι (fun i ↦ F.obj (X.X i)) i ≫ (F.liftToBiproductsObjIso X).inv =
       F.liftToBiproductsι X i := (rfl)
-
-/-- On the image of a one-term family, `embeddingLiftToBiproductsIso` is the only projection. -/
-theorem embeddingLiftToBiproductsIso_hom_app_eq_π (X : C) :
-    F.embeddingLiftToBiproductsIso.hom.app X =
-      F.liftToBiproductsπ ((Mat_.embedding C).obj X) PUnit.unit :=
-  F.embeddingLiftToBiproductsIso_hom_app X
-
-/-- On the image of a one-term family, the inverse of `embeddingLiftToBiproductsIso` is the only
-inclusion. -/
-theorem embeddingLiftToBiproductsIso_inv_app_eq_ι (X : C) :
-    F.embeddingLiftToBiproductsIso.inv.app X =
-      F.liftToBiproductsι ((Mat_.embedding C).obj X) PUnit.unit :=
-  F.embeddingLiftToBiproductsIso_inv_app X
 
 variable {F}
 
@@ -99,6 +88,7 @@ theorem liftToBiproductsι_π_ne (X : Mat_ C) {i j : X.ι} (h : i ≠ j) :
   simp [liftToBiproductsι, liftToBiproductsπ, biproduct.ι_π_ne _ h]
 
 /-- The image of a finite family is the direct sum of the images of its terms. -/
+@[simp]
 theorem liftToBiproducts_total (X : Mat_ C) :
     ∑ i, F.liftToBiproductsπ X i ≫ F.liftToBiproductsι X i = 𝟙 _ := by
   calc _ = (F.liftToBiproductsObjIso X).hom ≫ (∑ i, biproduct.π (fun i ↦ F.obj (X.X i)) i ≫
@@ -128,6 +118,18 @@ theorem liftToBiproductsι_map {X Y : Mat_ C} (f : X ⟶ Y) (i : X.ι) :
   simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id, biproduct.ι_matrix_assoc,
     biproduct.lift_eq, Preadditive.sum_comp] at h
   simpa only [liftToBiproductsι, Category.assoc] using h
+
+/-- The entries of the image of a morphism are the images of its entries. This is a simplification
+rule that applies before the two rules above, which expand the composite into a sum. -/
+@[reassoc (attr := simp↓)]
+theorem liftToBiproductsι_map_comp_π {X Y : Mat_ C} (f : X ⟶ Y) (i : X.ι) (j : Y.ι) :
+    F.liftToBiproductsι X i ≫ F.liftToBiproducts.map f ≫ F.liftToBiproductsπ Y j =
+      F.map (f i j) := by
+  rw [liftToBiproducts_map_comp_π, Preadditive.comp_sum, Finset.sum_eq_single i]
+  · exact F.liftToBiproductsι_π_self_assoc X i _
+  · intro k _ hk
+    rw [liftToBiproductsι_π_ne_assoc F X hk.symm, zero_comp]
+  · simp
 
 /-- The component of the image of a monomial isomorphism. -/
 @[reassoc]
