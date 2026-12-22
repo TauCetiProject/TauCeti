@@ -29,23 +29,18 @@ namespace TauCeti
 
 variable {F : Type*} [Field F] [NumberField F] [IsCMField F]
 
-omit [IsCMField F] in
-/-- The trace of `1` from `F` to `ℚ` is the degree `[F : ℚ]`. -/
-theorem quasiSplitLattice_example_trace_one : Algebra.trace ℚ F 1 = finrank ℚ F := by
-  simpa using Algebra.trace_algebraMap (R := ℚ) (S := F) 1
-
 example (n : ℕ) (y : Fin (n + n) → F) : quasiSplitPairing F n 0 y = 0 := by
   simp
 
-/-- The form pairs `e₀` with `e₁` to `tr_{F/ℚ} 1 = [F : ℚ]`. -/
-example : quasiSplitPairing F 1 (Pi.single 0 1) (Pi.single 1 1) = finrank ℚ F := by
-  simpa [quasiSplitLattice_example_trace_one] using
-    quasiSplitPairing_single_addNat (F := F) (Pi.single 0 1) (0 : Fin 1) 1
-
-/-- Exchanging `e₀` and `e₁` changes the sign. -/
-example : quasiSplitPairing F 1 (Pi.single 1 1) (Pi.single 0 1) = -finrank ℚ F := by
-  simpa [quasiSplitLattice_example_trace_one] using
-    quasiSplitPairing_single_castAdd (F := F) (Pi.single 1 1) (0 : Fin 1) 1
+/-- The form pairs `e₀` with `e₁` to `tr_{F/ℚ} 1 = [F : ℚ]`, and exchanging the two vectors changes
+the sign. -/
+example : quasiSplitPairing F 1 (Pi.single 0 1) (Pi.single 1 1) = finrank ℚ F ∧
+    quasiSplitPairing F 1 (Pi.single 1 1) (Pi.single 0 1) = -finrank ℚ F := by
+  have h : Algebra.trace ℚ F 1 = finrank ℚ F := by
+    simpa using Algebra.trace_algebraMap (R := ℚ) (S := F) 1
+  constructor
+  · simpa [h] using quasiSplitPairing_single_addNat (F := F) (Pi.single 0 1) (0 : Fin 1) 1
+  · simpa [h] using quasiSplitPairing_single_castAdd (F := F) (Pi.single 1 1) (0 : Fin 1) 1
 
 example : (Pi.single 0 1 : Fin (1 + 1) → F) ∈ (quasiSplitLattice F 1).toSubmodule := by
   rw [mem_quasiSplitLattice]

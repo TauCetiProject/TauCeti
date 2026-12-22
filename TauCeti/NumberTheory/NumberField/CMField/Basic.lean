@@ -78,6 +78,9 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.under_complexConj_smul`: conjugation commutes with ideal contraction.
 * `NumberField.IsCMField.ringOfIntegersComplexConj_apply_apply`: complex conjugation of the ring of
   integers is an involution.
+* `NumberField.IsCMField.instStarRingRingOfIntegers`: complex conjugation as the star structure of
+  the ring of integers, and `NumberField.RingOfIntegers.coe_star`: it is the restriction of the
+  star structure of the field.
 * `NumberField.IsCMField.unitsComplexConj_apply_apply`: so is its action on units, and
   `NumberField.IsCMField.units_map_mapRingEquiv_complexConj` identifies that action with the unit
   map of complex conjugation.
@@ -305,6 +308,27 @@ theorem ringOfIntegersComplexConj_apply_apply (x : 𝓞 K) :
     ringOfIntegersComplexConj K (ringOfIntegersComplexConj K x) = x := by
   refine RingOfIntegers.ext ?_
   rw [coe_ringOfIntegersComplexConj, coe_ringOfIntegersComplexConj, complexConj_apply_apply]
+
+/-- Complex conjugation as the star structure of the ring of integers of a CM field, the
+restriction of `NumberField.IsCMField.starRing`. -/
+noncomputable instance instStarRingRingOfIntegers : StarRing (𝓞 K) where
+  star := ringOfIntegersComplexConj K
+  star_involutive := ringOfIntegersComplexConj_apply_apply K
+  star_mul _ _ := by rw [map_mul, mul_comm]
+  star_add _ _ := map_add _ _ _
+
+variable {K} in
+/-- The star structure of the ring of integers of a CM field is its complex conjugation. -/
+@[simp]
+theorem star_eq_ringOfIntegersComplexConj (x : 𝓞 K) : star x = ringOfIntegersComplexConj K x :=
+  (rfl)
+
+variable {K} in
+/-- The star operation on the ring of integers is the restriction of the one on the field. -/
+@[norm_cast]
+theorem _root_.NumberField.RingOfIntegers.coe_star (x : 𝓞 K) :
+    ((star x : 𝓞 K) : K) = star (x : K) := by
+  simp
 
 variable {K} in
 /-- The unit map induced by complex conjugation is `unitsComplexConj K`. -/
