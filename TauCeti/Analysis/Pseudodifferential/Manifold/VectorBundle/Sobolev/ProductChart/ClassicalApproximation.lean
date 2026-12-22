@@ -89,17 +89,6 @@ private theorem exists_pos_forall_mul_rpow_le {C δ m : ℝ} (hC : 0 ≤ C) (hδ
         mul_le_mul (by linarith) hεm (by positivity) (by positivity)
     _ = δ / 2 := by field_simp
 
-/-- If `ι` does not increase norms, then `ι A + C` is within `‖B - A‖ + ‖C - D‖` of `ι B + D`. -/
-private theorem norm_comp_add_sub_comp_add_le {X Y Z : Type*} [SeminormedAddCommGroup X]
-    [NormedSpace ℂ X] [SeminormedAddCommGroup Y] [NormedSpace ℂ Y] [SeminormedAddCommGroup Z]
-    [NormedSpace ℂ Z] (ι : Y →L[ℂ] Z) (hι : ∀ y, ‖ι y‖ ≤ ‖y‖) (A B : X →L[ℂ] Y)
-    (C D : X →L[ℂ] Z) : ‖ι ∘L A + C - (ι ∘L B + D)‖ ≤ ‖B - A‖ + ‖C - D‖ := by
-  have h : ι ∘L A + C - (ι ∘L B + D) = ι ∘L (A - B) + (C - D) := by
-    rw [comp_sub]; abel
-  rw [h, norm_sub_rev B A]
-  refine (norm_add_le _ _).trans (add_le_add ?_ le_rfl)
-  exact opNorm_le_bound _ (norm_nonneg _) fun x ↦ (hι _).trans ((A - B).le_opNorm x)
-
 variable {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (CoordinateSpace n) X]
   [T2Space X] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ X]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
@@ -124,8 +113,8 @@ variable {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (CoordinateSpa
 
 /-- Let `T : H^r(E) → H^q(F)` be `ι Tc + (T - ι Tc)` for the inclusion `ι : H^{r - m} ⊆ H^q`. If
 `Tc` is within `a` of the extension of a classical operator `Q` of order `m` to
-`H^r → H^{r - m}`, and `T - ι Tc` within less than `b` of that of an operator `K` of order `-∞` to
-`H^r → H^q`, then `T` is within less than `a + b` of the extension of `Q + K`. -/
+`H^r → H^{r - m}`, and `T - ι Tc` within less than `c` of that of an operator `K` of order `-∞` to
+`H^r → H^q`, then `T` is within less than `a + c` of the extension of `Q + K`. -/
 private theorem norm_sectionChartSobolevExtension_add_sub_lt {m r q a c : ℝ}
     {Q K : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
@@ -149,10 +138,11 @@ private theorem norm_sectionChartSobolevExtension_add_sub_lt {m r q a c : ℝ}
       (T - sectionChartSobolevInclusion he' φ t' χ hχ b' hqr ∘L Tc) := (add_sub_cancel _ _).symm
   rw [sectionChartSobolevExtension_add_of_mem hQ
     (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators m
-      hK) hψ hρψ hqr hqr, hinc, hT]
-  exact (norm_comp_add_sub_comp_add_le _
-    (norm_sectionChartSobolevInclusion_apply_le he' φ t' χ hχ b' hqr) _ _ _ _).trans_lt
-    (add_lt_add_of_le_of_lt hTc hTK)
+      hK) hψ hρψ hqr hqr, hinc, hT, add_sub_add_comm, ← comp_sub, ← neg_sub Tc, comp_neg]
+  refine (opNorm_add_le _ _).trans_lt (add_lt_add_of_le_of_lt ?_ hTK)
+  rw [opNorm_neg]
+  exact (opNorm_comp_le _ _).trans (mul_le_of_le_one_left (opNorm_nonneg _)
+    (norm_sectionChartSobolevInclusion_le he' φ t' χ hχ b' hqr) |>.trans hTc)
 
 end Estimates
 
@@ -286,6 +276,8 @@ private theorem
   simp only [hσ', LinearMap.sub_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
     ContMDiffSection.prodEuclideanChartedSpace_apply, ContMDiffSection.externalTensorComplex_apply,
     LinearMap.id_coe, id_eq]
+  -- The sides differ only in whether the fibres are written `ExternalTensor ℂ E₁ F₀ p` or
+  -- `E₁ p.1 ⊗[ℂ] F₀ p.2`, which `rfl` unfolds.
   exact (by rw [← TensorProduct.sub_tmul, sub_sub_cancel] :
     ((P s) p.1 ⊗ₜ[ℂ] u p.2 - ((P s) p.1 - (S s) p.1) ⊗ₜ[ℂ] u p.2 : E₁ p.1 ⊗[ℂ] F₀ p.2) =
       (S s) p.1 ⊗ₜ[ℂ] u p.2)
@@ -513,6 +505,8 @@ private theorem
   simp only [hσ', LinearMap.sub_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
     ContMDiffSection.prodEuclideanChartedSpace_apply, ContMDiffSection.externalTensorComplex_apply,
     LinearMap.id_coe, id_eq]
+  -- The sides differ only in whether the fibres are written `ExternalTensor ℂ E₀ F₁ p` or
+  -- `E₀ p.1 ⊗[ℂ] F₁ p.2`, which `rfl` unfolds.
   exact (by rw [← TensorProduct.tmul_sub, sub_sub_cancel] :
     (s p.1 ⊗ₜ[ℂ] (P u) p.2 - s p.1 ⊗ₜ[ℂ] ((P u) p.2 - (S u) p.2) : E₀ p.1 ⊗[ℂ] F₁ p.2) =
       s p.1 ⊗ₜ[ℂ] (S u) p.2)
