@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -18,8 +17,10 @@ theorem, and positive-semidefinite matrices form a closed cone. The index type m
 
 ## Main declarations
 
-* `Matrix.PosSemidef.tsum_mul_pow`: the entrywise sum `∑' p, cₚ K a b ^ p` of a
-  positive-semidefinite matrix `K` is positive semidefinite.
+* `Matrix.PosSemidef.of_hasSum_mul_pow`: a matrix whose entries are the sums
+  `∑ p, cₚ K a b ^ p` for a positive-semidefinite matrix `K` is positive semidefinite;
+  `Matrix.PosSemidef.tsum_mul_pow` is its form with `tsum`. The entrywise exponential
+  (`Matrix.PosSemidef.map_cexp`) is the case `cₚ = 1 / p!`.
 
 ## References
 
@@ -32,12 +33,19 @@ public section
 open scoped ComplexOrder
 
 /-- **Power series with nonnegative coefficients preserve positive semidefiniteness.** If `K` is
-positive semidefinite, the coefficients `c p` are nonnegative and the series `∑ c p K a b ^ p`
-converges at every entry, then the matrix of its sums is positive semidefinite. -/
+positive semidefinite, the coefficients `c p` are nonnegative and the series `∑ c p K a b ^ p` sums
+to `g a b` at every entry, then `g` is positive semidefinite. -/
+theorem Matrix.PosSemidef.of_hasSum_mul_pow {α 𝕜 : Type*} [RCLike 𝕜] {K : Matrix α α 𝕜}
+    (hK : K.PosSemidef) {c : ℕ → 𝕜} (hc : ∀ p, 0 ≤ c p) {g : Matrix α α 𝕜}
+    (hs : ∀ a b, HasSum (fun p ↦ c p * K a b ^ p) (g a b)) : g.PosSemidef :=
+  PosSemidef.of_hasSum (f := fun p ↦ c p • Matrix.of fun a b ↦ K a b ^ p)
+    (Matrix.hasSum_iff.2 hs)
+    fun p ↦ (hK.hadamard_pow p).smul (hc p)
+
+/-- **Power series with nonnegative coefficients preserve positive semidefiniteness**, in the form
+of the matrix of the sums `∑' p, c p * K a b ^ p` of series that converge at every entry. -/
 theorem Matrix.PosSemidef.tsum_mul_pow {α 𝕜 : Type*} [RCLike 𝕜] {K : Matrix α α 𝕜}
     (hK : K.PosSemidef) {c : ℕ → 𝕜} (hc : ∀ p, 0 ≤ c p)
     (hs : ∀ a b, Summable fun p ↦ c p * K a b ^ p) :
     (Matrix.of fun a b ↦ ∑' p, c p * K a b ^ p).PosSemidef :=
-  PosSemidef.of_hasSum (f := fun p ↦ c p • Matrix.of fun a b ↦ K a b ^ p)
-    (Pi.hasSum.2 fun a ↦ Pi.hasSum.2 fun b ↦ (hs a b).hasSum)
-    fun p ↦ (hK.hadamard_pow p).smul (hc p)
+  hK.of_hasSum_mul_pow hc fun a b ↦ (hs a b).hasSum

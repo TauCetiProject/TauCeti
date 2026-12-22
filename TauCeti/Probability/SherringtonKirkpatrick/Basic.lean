@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
+public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Overlap
 public import TauCeti.Probability.Distributions.Gibbs.Basic
 
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Matrix.PosSemidef.PowerSeries
+import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 
 /-!
 # The Sherrington–Kirkpatrick model and the mixed `p`-spin models
@@ -21,9 +20,9 @@ A configuration of spins on a finite set `ι` of `N` sites is `x : ι → Bool`,
 `σ_i = spin x i = ±1`. In a mixed `p`-spin model the energies `H(x)` of the `2^N` configurations
 form a centred Gaussian vector of covariance `E H(x) H(y) = N ξ(R(x, y))`, where
 `R(x, y) = (1/N) Σ_i σ_i(x) σ_i(y)` is the overlap and `ξ(t) = Σ_p β_p² t^p`. Together with
-independent external fields `h_i` of law `κ`, a configuration has Gibbs weight
-`exp(H(x) + Σ_i h_i σ_i(x))`, with a plus sign. The Sherrington–Kirkpatrick model at inverse
-temperature `β` is the mixture `ξ(t) = β² t² / 2`.
+independent external fields `h_i` of law `κ` (a probability measure on `ℝ`), a configuration has
+Gibbs weight `exp(H(x) + Σ_i h_i σ_i(x))`, with a plus sign. The Sherrington–Kirkpatrick model at
+inverse temperature `β` is the mixture `ξ(t) = β² t² / 2`.
 
 This file defines the objects of the model and proves that its covariance is a covariance.
 
@@ -36,23 +35,24 @@ This file defines the objects of the model and proves that its covariance is a c
   is Mathlib's `deriv`.
 * `TauCeti.SherringtonKirkpatrick.Mixture.sherringtonKirkpatrick β` is the
   Sherrington–Kirkpatrick mixture, with `ξ(t) = β² t² / 2` and `ξ'(t) = β² t`.
-* `TauCeti.SherringtonKirkpatrick.overlap`, with values in `[-1, 1]`
-  (`TauCeti.SherringtonKirkpatrick.abs_overlap_le_one`) and, when there is at least one site,
-  equal to `1` on the diagonal.
+* The overlap `R(x, y)` is `TauCeti.spinOverlap`, shared with the Hopfield model.
 * `TauCeti.SherringtonKirkpatrick.energyCovariance ξ ι` is the matrix `(N ξ(R(x, y)))_{x, y}`,
   and `TauCeti.SherringtonKirkpatrick.disorderLaw ξ κ ι` is the law of the disorder `(H, h)`: the
-  Gaussian law of covariance `energyCovariance ξ ι` times the product of `N` copies of `κ`.
+  Gaussian law of covariance `energyCovariance ξ ι` times the product of `N` copies of `κ`. When
+  `κ` is a probability measure, `H` and `h` are independent with these marginals.
 * `TauCeti.SherringtonKirkpatrick.exponent`, the exponent `H(x) + Σ_i h_i σ_i(x)` of the Gibbs
   weight; `TauCeti.SherringtonKirkpatrick.partitionFunction`; the Gibbs law
   `TauCeti.SherringtonKirkpatrick.gibbsLaw` (`TauCeti.gibbs` applied to
   `-(H(x) + Σ_i h_i σ_i(x))` at inverse temperature `1`); and the free energy
-  `TauCeti.SherringtonKirkpatrick.freeEnergy ξ κ N = (1/N) E log Z_N` on the sites `Fin N`.
+  `TauCeti.SherringtonKirkpatrick.freeEnergy ξ κ N = (1/N) E log Z_N` on the sites `Fin N`. This
+  is the expected log partition function when `log Z_N` is integrable (for a probability measure
+  `κ` with a finite first moment); otherwise the Bochner integral is `0`.
 
 ## Main results
 
 * `TauCeti.SherringtonKirkpatrick.posSemidef_energyCovariance`: the matrix `N ξ(R)` is positive
   semidefinite. The overlap matrix is `1/N` times a Gram matrix
-  (`TauCeti.SherringtonKirkpatrick.posSemidef_overlap`), and a power series with nonnegative
+  (`TauCeti.posSemidef_spinOverlap`), and a power series with nonnegative
   coefficients applied entrywise keeps it positive semidefinite
   (`Matrix.PosSemidef.tsum_mul_pow`).
 * `TauCeti.SherringtonKirkpatrick.covariance_energy_disorderLaw`: so under the disorder law the
@@ -86,6 +86,8 @@ structure Mixture where
 
 namespace Mixture
 
+attribute [simp] coeff_zero
+
 variable (ξ : Mixture)
 
 /-- The covariance function `ξ(t) = Σ_p β_p² t^p` of the mixture: the energies of two
@@ -94,6 +96,12 @@ def covarianceFunction (t : ℝ) : ℝ := ∑' p, ξ.coeff p ^ 2 * t ^ p
 
 theorem covarianceFunction_def (t : ℝ) : ξ.covarianceFunction t = ∑' p, ξ.coeff p ^ 2 * t ^ p :=
   (rfl)
+
+/-- The covariance function vanishes at zero overlap, since `β_0 = 0`. -/
+@[simp]
+theorem covarianceFunction_zero : ξ.covarianceFunction 0 = 0 := by
+  rw [covarianceFunction_def, tsum_eq_single 0 fun p hp ↦ by simp [hp]]
+  simp
 
 /-- The series of `ξ(t)` converges absolutely for `|t| ≤ 2`. -/
 theorem summable_coeff_sq_mul_pow {t : ℝ} (ht : |t| ≤ 2) :
@@ -113,14 +121,15 @@ theorem hasDerivAt_covarianceFunction {t : ℝ} (ht : |t| < 2) :
     funext ξ.covarianceFunction_def]
   exact hasDerivAt_tsum_mul_pow _ (ht2.trans_le hrad)
 
-/-- The Sherrington–Kirkpatrick mixture at inverse temperature `β`: the only nonzero coefficient
-is `β_2 = β / √2`, so that `ξ(t) = β² t² / 2`. -/
+/-- The Sherrington–Kirkpatrick mixture at inverse temperature `β`: the only possibly nonzero
+coefficient is `β_2 = β / √2`, so that `ξ(t) = β² t² / 2`. -/
 def sherringtonKirkpatrick (β : ℝ) : Mixture where
   coeff p := if p = 2 then β / √2 else 0
   coeff_zero := by simp
   summable := summable_of_ne_finset_zero (s := {2}) fun p hp ↦ by
     simp [show p ≠ 2 by simpa using hp]
 
+@[simp]
 theorem sherringtonKirkpatrick_coeff (β : ℝ) (p : ℕ) :
     (sherringtonKirkpatrick β).coeff p = if p = 2 then β / √2 else 0 :=
   (rfl)
@@ -148,57 +157,28 @@ end Mixture
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The overlap `R(x, y) = (1/N) Σ_i σ_i(x) σ_i(y)` of two configurations of the `N` sites `ι`, the
-normalized dot product of their spin vectors; it is `0` when there are no sites. -/
-def overlap (x y : ι → Bool) : ℝ := spin x ⬝ᵥ spin y / Fintype.card ι
-
-theorem overlap_def (x y : ι → Bool) : overlap x y = spin x ⬝ᵥ spin y / Fintype.card ι :=
-  (rfl)
-
-theorem overlap_comm (x y : ι → Bool) : overlap x y = overlap y x := by
-  rw [overlap_def, overlap_def, dotProduct_comm]
-
-@[simp]
-theorem overlap_self [Nonempty ι] (x : ι → Bool) : overlap x x = 1 := by
-  simp [overlap_def, dotProduct, Fintype.card_ne_zero]
-
-theorem abs_overlap_le_one (x y : ι → Bool) : |overlap x y| ≤ 1 := by
-  rw [overlap_def, abs_div, Nat.abs_cast, dotProduct]
-  refine div_le_one_of_le₀ ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (Nat.cast_nonneg _)
-  simp [abs_mul, abs_spin]
-
-/-- The overlap matrix `(R(x, y))_{x, y}` is positive semidefinite: it is `1/N` times the Gram
-matrix of the spin vectors. -/
-theorem posSemidef_overlap : (Matrix.of fun x y : ι → Bool ↦ overlap x y).PosSemidef := by
-  let A : Matrix ι (ι → Bool) ℝ := Matrix.of fun i x ↦ spin x i
-  have h : (Matrix.of fun x y : ι → Bool ↦ overlap x y) =
-      ((Fintype.card ι : ℝ)⁻¹) • (Aᴴ * A) := by
-    ext x y
-    simp [A, overlap_def, dotProduct, Matrix.mul_apply, div_eq_inv_mul]
-  rw [h]
-  exact (posSemidef_conjTranspose_mul_self A).smul (by positivity)
-
 /-- The covariance matrix `N ξ(R(x, y))` of the energy field. -/
 def energyCovariance (ξ : Mixture) (ι : Type*) [Fintype ι] :
     Matrix (ι → Bool) (ι → Bool) ℝ :=
-  Matrix.of fun x y ↦ Fintype.card ι * ξ.covarianceFunction (overlap x y)
+  Matrix.of fun x y ↦ Fintype.card ι * ξ.covarianceFunction (spinOverlap x y)
 
+@[simp]
 theorem energyCovariance_apply (ξ : Mixture) (x y : ι → Bool) :
-    energyCovariance ξ ι x y = Fintype.card ι * ξ.covarianceFunction (overlap x y) :=
+    energyCovariance ξ ι x y = Fintype.card ι * ξ.covarianceFunction (spinOverlap x y) :=
   (rfl)
 
 /-- **The covariance of the energy field is positive semidefinite**, so that a centred Gaussian
 energy field with this covariance exists. -/
 theorem posSemidef_energyCovariance (ξ : Mixture) : (energyCovariance ξ ι).PosSemidef := by
   have h : energyCovariance ξ ι = Matrix.of fun x y ↦
-      ∑' p, (Fintype.card ι * ξ.coeff p ^ 2) * overlap x y ^ p := by
+      ∑' p, (Fintype.card ι * ξ.coeff p ^ 2) * spinOverlap x y ^ p := by
     ext x y
     simp only [energyCovariance_apply, Matrix.of_apply, Mixture.covarianceFunction_def, mul_assoc,
       tsum_mul_left]
   rw [h]
-  refine posSemidef_overlap.tsum_mul_pow (fun p ↦ by positivity) fun x y ↦ ?_
+  refine posSemidef_spinOverlap.tsum_mul_pow (fun p ↦ by positivity) fun x y ↦ ?_
   simp only [mul_assoc]
-  exact (ξ.summable_coeff_sq_mul_pow ((abs_overlap_le_one x y).trans one_le_two)).mul_left _
+  exact (ξ.summable_coeff_sq_mul_pow ((abs_spinOverlap_le_one x y).trans one_le_two)).mul_left _
 
 /-- A realisation of the disorder on the sites `ι`: the energy field `H`, indexed by the
 configurations, and the external fields `h`. -/
@@ -216,8 +196,9 @@ theorem exponent_def (ω : Disorder ι) (x : ι → Bool) :
 
 variable [DecidableEq ι]
 
-/-- The law of the disorder: a centred Gaussian field of covariance `N ξ(R)` and independent
-external fields of law `κ`. -/
+/-- The law of the disorder: the product of the centred Gaussian law of covariance `N ξ(R)` for
+the energy field and of `N` copies of `κ` for the external fields. When `κ` is a probability
+measure, the energy field and the external fields are independent with these laws. -/
 def disorderLaw (ξ : Mixture) (κ : Measure ℝ) (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Measure (Disorder ι) :=
   (multivariateGaussian 0 (energyCovariance ξ ι)).prod (Measure.pi fun _ ↦ κ)
@@ -236,7 +217,7 @@ configurations have covariance `N ξ(R(x, y))`. -/
 theorem covariance_energy_disorderLaw (ξ : Mixture) (κ : Measure ℝ) [IsProbabilityMeasure κ]
     (x y : ι → Bool) :
     cov[fun ω : Disorder ι ↦ ω.1 x, fun ω ↦ ω.1 y; disorderLaw ξ κ ι] =
-      Fintype.card ι * ξ.covarianceFunction (overlap x y) := by
+      Fintype.card ι * ξ.covarianceFunction (spinOverlap x y) := by
   have hfst : (disorderLaw ξ κ ι).map Prod.fst =
       multivariateGaussian 0 (energyCovariance ξ ι) := by
     simp [disorderLaw_def]
@@ -252,7 +233,7 @@ theorem partitionFunction_def (ω : Disorder ι) :
   (rfl)
 
 theorem partitionFunction_pos (ω : Disorder ι) : 0 < partitionFunction ω :=
-  Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) ⟨fun _ ↦ false, Finset.mem_univ _⟩
+  Finset.univ.sum_exp_pos Finset.univ_nonempty (exponent ω)
 
 /-- The Gibbs law, of mass proportional to `exp(H(x) + Σ_i h_i σ_i(x))`. -/
 def gibbsLaw (ω : Disorder ι) : Measure (ι → Bool) := gibbs (fun x ↦ -exponent ω x) 1
@@ -268,7 +249,9 @@ theorem gibbsLaw_real_singleton (ω : Disorder ι) (x : ι → Bool) :
     (gibbsLaw ω).real {x} = Real.exp (exponent ω x) / partitionFunction ω := by
   simp only [gibbsLaw_def, gibbs_real_singleton, partitionFunction_def, one_mul, neg_neg]
 
-/-- The free energy `F_N = (1/N) E log Z_N` of the model on `N` sites. -/
+/-- The free energy `F_N = (1/N) E log Z_N` of the model on `N` sites. It is the expected log
+partition function when `log Z_N` is integrable, for instance when `κ` is a probability measure
+with a finite first moment; otherwise the Bochner integral, and hence `F_N`, is `0`. -/
 def freeEnergy (ξ : Mixture) (κ : Measure ℝ) (N : ℕ) : ℝ :=
   (∫ ω, Real.log (partitionFunction ω) ∂disorderLaw ξ κ (Fin N)) / N
 
