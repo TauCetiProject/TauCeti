@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.Ring.LocallyConstant
 public import TauCeti.Algebra.Category.Ring.TestRing
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.PartitionDescent
 
 import TauCeti.CategoryTheory.Types.Basic
 import TauCeti.RingTheory.Idempotents.Product
@@ -30,7 +31,11 @@ has dense image if the image of its restriction to test rings is dense for `LC_�
 On test rings the coefficient functor `LC_Λ` splits along idempotents
 (`CategoryTheory.HasPartitions`): an idempotent `e` of a test ring `A` is killed universally by the
 quotient map `A ⟶ A ⧸ (e)`, whose target is again a test ring, and two maps that identify `A` with
-a product `B₁ × B₂` identify `LC_Λ(A)` with `LC_Λ(B₁) × LC_Λ(B₂)`.
+a product `B₁ × B₂` identify `LC_Λ(A)` with `LC_Λ(B₁) × LC_Λ(B₂)`. As any two elements of a test
+ring become comparable for divisibility after splitting along an idempotent, `LC_Λ` has Zariski
+descent when `Λ` lives in a universe containing `TestRingCat`
+(`TauCeti.TestRingCat.hasZariskiDescent_locallyConstant`, from
+`CategoryTheory.HasPartitions.hasZariskiDescent`).
 
 The functor `Hom(B, -)` represented by a test ring `B`, restricted to test rings, is corepresented
 by `B` itself, and so is every functor on test rings with a map to it that is bijective at every
@@ -53,6 +58,8 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
 
 * `TauCeti.TestRingCat.hasPartitions_locallyConstant`: `LC_Λ` has partitions for the inclusion of
   test rings into rings.
+* `TauCeti.TestRingCat.hasZariskiDescent_locallyConstant`: `LC_Λ` has Zariski descent for the
+  inclusion of test rings into rings, for `Λ` in a universe containing `TestRingCat`.
 * `TauCeti.TestRingCat.isCohomologyEquiv_of_bijective`: a map bijective at every test ring is a
   `Λ`-equivalence.
 * `TauCeti.TestRingCat.subsingleton_ext_of_bijective` and
@@ -76,13 +83,17 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   (`New.Variety.IsAcyclicOver.of_bijective`, `New.Variety.bijective_const_of_isDomain`,
   `New.Variety.IsAcyclicOver.isCohomEquiv`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
   definitions and statements are adapted from these declarations.
+* `riemann-hypothesis`, https://github.com/leanprover-community/riemann-hypothesis at commit
+  `bc0e48a9c6`, file `src/Lib/Cohomology/Etale/ProperFunctors.lean`, where the Zariski descent of
+  `LC_Λ` (`hasZariskiDescent_locallyConstant` here) is the step `h_zar`, an application of
+  `New.Variety.HasPartitions.hasZariskiDescent`; Apache 2.0, Copyright 2026 Anthropic, PBC.
 -/
 
 public section
 
 open CategoryTheory Abelian Opposite
 
-universe t w u
+universe t t' w u
 
 namespace TauCeti.TestRingCat
 
@@ -334,5 +345,20 @@ lemma HasDenseImage.of_surjective (u : X ⟶ Y)
   exact Subfunctor.isDenseFor_top _
 
 end Cohomology
+
+/-- `LC_Λ` has Zariski descent for the inclusion of test rings into rings: it has partitions
+(`TauCeti.TestRingCat.hasPartitions_locallyConstant`), and in a test ring any two elements become
+comparable for divisibility after splitting along an idempotent. The coefficients `Λ` live in a
+universe containing `TestRingCat.{u}`, as the density calculus behind Zariski descent needs. -/
+theorem hasZariskiDescent_locallyConstant (Λ : Type (max (u + 1) w)) [AddCommGroup Λ]
+    [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max (u + 1) w})]
+    [∀ X : TestRingCat.{u} ⥤ Type (max (u + 1) w),
+      HasExt.{t'} (X.Elements ⥤ AddCommGrpCat.{max (u + 1) w})] :
+    HasZariskiDescent.{t} CommRingCat.isTestRing.ι (locallyConstant.{max (u + 1) w, u} Λ) :=
+  HasPartitions.hasZariskiDescent.{t, t', w, u, u, u + 1} (hasPartitions_locallyConstant Λ)
+    (𝟙 _) (fun _ _ _ h ↦ by simpa using h) fun A a b ↦ by
+      have : IsTestRing (CommRingCat.isTestRing.ι.obj A) :=
+        (CommRingCat.isTestRing_iff _).1 A.property
+      simpa using IsTestRing.exists_isIdempotentElem_dvd_mul a b
 
 end TauCeti.TestRingCat
