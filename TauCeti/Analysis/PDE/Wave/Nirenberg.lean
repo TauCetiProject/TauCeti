@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Wave.NullForm
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.Gradient
 
 /-!
@@ -118,8 +119,7 @@ theorem exists_waveOp_eq_nullFormQ₀_iff_exists_pos_freeWave {I : Set ℝ} (hI 
       ContDiffAt ℝ 2 (fun s ↦ w s x) t ∧ ContDiffAt ℝ 2 (w t) x := by
     have h : ContDiffAt ℝ 2 (Function.uncurry w) (t, x) :=
       hw.contDiffAt ((hI.prod isOpen_univ).mem_nhds ⟨ht, Set.mem_univ x⟩)
-    exact ⟨h.comp t (contDiffAt_id.prodMk contDiffAt_const),
-      h.comp x (contDiffAt_const.prodMk contDiffAt_id)⟩
+    exact ⟨h.comp t (contDiffAt_id.prodMk contDiffAt_const), h.uncurry_left⟩
   constructor
   · rintro ⟨u, hu, hP, hf, hg⟩
     refine ⟨fun t x ↦ Real.exp (-u t x), hu.neg.exp,
