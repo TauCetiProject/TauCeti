@@ -14,6 +14,7 @@ import TauCeti.Order.WithBot
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The variation process of a stochastic process
@@ -27,8 +28,8 @@ path between two times and dominate the increments of the path, it has the same 
 taking the variation process from the initial time (`TauCeti.variationProcess_stopIndicator`).
 
 Let the time index be second-countable with its order topology, and let `X` be strongly adapted with
-right-continuous paths. Taking the variation does not introduce future information, for the raw
-filtration:
+paths that are right-continuous on the set of times where the variation is taken. Taking the
+variation does not introduce future information, for the raw filtration:
 
 * for every starting time `a`, the extended variation on `[a, t]` is strongly adapted
   (`MeasureTheory.StronglyAdapted.eVariationOn_Icc`);
@@ -37,8 +38,8 @@ filtration:
   it depends on the path up to `a`, so strong adaptedness is proved only for the process starting
   at `⊥`, on an index with a least element (`MeasureTheory.StronglyAdapted.variationProcess`).
 
-Right continuity is required for every path; an arbitrary modification on a null set need not remain
-adapted to an incomplete filtration.
+This right continuity is required for every path; an arbitrary modification on a null set need not
+remain adapted to an incomplete filtration.
 
 On `ℝ≥0`, if the paths are continuous with locally bounded variation, the variation process is
 moreover predictable, and a real process decomposes, after subtracting its initial value, as the
@@ -201,8 +202,8 @@ theorem eVariationOn_le_eVariationOn_variationProcess
     (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) (u : Set ι) :
     eVariationOn (X · ω) u ≤ eVariationOn (variationProcess X a · ω) u := by
   refine eVariationOn.le_of_edist_le fun x _ y _ hxy ↦ ?_
-  rw [edist_comm (variationProcess X a x ω), edist_dist (variationProcess X a y ω), Real.dist_eq,
-    abs_of_nonneg (sub_nonneg.2 (hX.monotone_variationProcess a hxy))]
+  rw [edist_comm (variationProcess X a x ω),
+    Real.edist_eq_ofReal_sub_of_le (hX.monotone_variationProcess a hxy)]
   exact hX.edist_le_ofReal_variationProcess_sub a hxy
 
 /-- The variation process of a path of locally bounded variation has the same total variation as
@@ -242,24 +243,28 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology
   [SecondCountableTopology ι] {m : MeasurableSpace Ω} {ℱ : Filtration ι m}
   [PseudoEMetricSpace E] {X : ι → Ω → E}
 
-/-- The extended accumulated variation of a strongly adapted process with right-continuous paths is
-strongly adapted, without any finiteness assumption on the variation. -/
-theorem eVariationOn_Icc (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsRightContinuous (X · ω)) (a : ι) :
+/-- The extended variation accumulated from time `a` by a strongly adapted process whose paths are
+right-continuous on `[a, ∞)` is strongly adapted, without any finiteness assumption on the
+variation. -/
+theorem eVariationOn_Icc (hX : StronglyAdapted ℱ X) {a : ι}
+    (hc : ∀ ω, IsRightContinuousOn (X · ω) (Ici a)) :
     StronglyAdapted ℱ fun t ω ↦ eVariationOn (X · ω) (Icc a t) := by
   intro t
   let : MeasurableSpace Ω := ℱ t
   exact (TauCeti.measurable_eVariationOn_of_isRightContinuousOn
     (fun _ (hs : _ ∈ Icc a t) ↦ hX.stronglyMeasurable_le hs.2)
-    fun ω ↦ (hc ω).isRightContinuousOn).stronglyMeasurable
+    fun ω ↦ (hc ω).mono Icc_subset_Ici_self).stronglyMeasurable
 
-/-- The variation process from any starting time `a` of a strongly adapted process with
-right-continuous paths is measurable at every time `t ≥ a` with respect to the information at time
-`t`. -/
-theorem measurable_variationProcess (hX : StronglyAdapted ℱ X)
-    (hc : ∀ ω, IsRightContinuous (X · ω)) {a t : ι} (h : a ≤ t) :
+/-- The variation process from any starting time `a` of a strongly adapted process is measurable at
+a time `t ≥ a` with respect to the information at time `t`, when the paths are right-continuous on
+`[a, t]`. -/
+theorem measurable_variationProcess (hX : StronglyAdapted ℱ X) {a t : ι}
+    (hc : ∀ ω, IsRightContinuousOn (X · ω) (Icc a t)) (h : a ≤ t) :
     Measurable[ℱ t] (TauCeti.variationProcess X a t) := by
+  let : MeasurableSpace Ω := ℱ t
   simpa only [← TauCeti.variationProcess_of_le (X := X) h] using
-    ((hX.eVariationOn_Icc hc a) t).measurable.ennreal_toReal
+    (TauCeti.measurable_eVariationOn_of_isRightContinuousOn
+      (fun _ (hs : _ ∈ Icc a t) ↦ hX.stronglyMeasurable_le hs.2) hc).ennreal_toReal
 
 /-- The variation process from the initial time of a strongly adapted process with right-continuous
 paths is strongly adapted. For paths of locally bounded variation its values are the finite
@@ -267,7 +272,8 @@ variations of the path, not an infinite-value fallback. -/
 theorem variationProcess [OrderBot ι] (hX : StronglyAdapted ℱ X)
     (hc : ∀ ω, IsRightContinuous (X · ω)) :
     StronglyAdapted ℱ (TauCeti.variationProcess X ⊥) :=
-  fun _ ↦ (hX.measurable_variationProcess hc bot_le).stronglyMeasurable
+  fun _ ↦ (hX.measurable_variationProcess (fun ω ↦ (hc ω).isRightContinuousOn)
+    bot_le).stronglyMeasurable
 
 /-- The variation process, starting at time zero, of a continuous strongly adapted process with
 locally bounded variation is predictable on the original filtration. No usual-conditions hypothesis
