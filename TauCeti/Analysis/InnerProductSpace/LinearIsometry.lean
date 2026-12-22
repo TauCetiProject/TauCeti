@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -51,7 +52,9 @@ diffeomorphisms.
 * `TauCeti.prodEuclideanIsometry`: a linear isometry of the `L²` product `ℝ × E` onto the Euclidean
   space of dimension `dim E + 1`.
 * `LinearIsometry.orthogonalLeftInverse`: the contractive left inverse obtained by orthogonal
-  projection onto the range, without completeness of the ambient space.
+  projection onto the range, without completeness of the ambient space. Between
+  finite-dimensional spaces it is the adjoint (`LinearIsometry.adjoint_eq_orthogonalLeftInverse`,
+  `LinearIsometry.coe_adjoint_toLinearMap`).
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
   `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
 * `LinearIsometry.orthogonalComplementSingletonMap`: the restriction of a linear isometry to a map
@@ -182,6 +185,26 @@ theorem norm_orthogonalLeftInverse_apply_le (f : E →ₗᵢ[𝕜] F) (v : F) :
     ‖f.orthogonalLeftInverse v‖ ≤ ‖v‖ := by
   rw [orthogonalLeftInverse_apply, LinearIsometryEquiv.norm_map]
   exact (LinearMap.range f.toLinearMap).norm_orthogonalProjectionOnto_apply_le v
+
+/-- Between finite-dimensional spaces, the adjoint of a linear isometry is its orthogonal left
+inverse: the orthogonal projection onto its range followed by the inverse of the isometry. -/
+theorem adjoint_eq_orthogonalLeftInverse [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    (f : E →ₗᵢ[𝕜] F) :
+    LinearMap.adjoint f.toLinearMap = f.orthogonalLeftInverse.toLinearMap := by
+  refine LinearMap.ext fun y ↦ ext_inner_right 𝕜 fun x ↦ ?_
+  rw [LinearMap.adjoint_inner_left, ContinuousLinearMap.coe_coe, orthogonalLeftInverse_apply,
+    ← f.equivRange.inner_map_map, LinearIsometryEquiv.apply_symm_apply,
+    Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right, f.equivRange_apply_coe,
+    f.coe_toLinearMap]
+
+/-- Between finite-dimensional spaces, the adjoint of a linear isometry is the orthogonal
+projection onto its range followed by the inverse of the isometry, as a function. -/
+theorem coe_adjoint_toLinearMap [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    (f : E →ₗᵢ[𝕜] F) :
+    ⇑(LinearMap.adjoint f.toLinearMap) =
+      f.equivRange.symm ∘ (LinearMap.range f.toLinearMap).orthogonalProjectionOnto := by
+  rw [f.adjoint_eq_orthogonalLeftInverse, ContinuousLinearMap.coe_coe]
+  exact funext f.orthogonalLeftInverse_apply
 
 /-- A linear isometry `f : E →ₗᵢ[𝕜] F` out of a complete space identifies the product of `E` with
 the orthogonal complement of the range of `f` with `F`, by `(u, w) ↦ f u + w`. -/
