@@ -13,6 +13,7 @@ import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Statistics.Samples.EmpiricalMean
 
 /-!
 # Permutation sampling of the Shapley value
@@ -50,21 +51,23 @@ namespace TauCeti
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The permutation-sampling estimator of the Shapley value: the mean, over a sample `s` of `m`
-orders, of the marginal contributions of the player `i`. For `m = 0` it is `0`. -/
+orders, of the marginal contributions of the player `i`, as a `TauCeti.empiricalMean`. For `m = 0`
+it is `0`. -/
 def permutationEstimator (v : Finset ι → ℝ) {m : ℕ} (s : Fin m → ι ≃ Fin (Fintype.card ι))
     (i : ι) : ℝ :=
-  (∑ k, marginalVector v (s k) i) / m
+  empiricalMean (fun σ ↦ marginalVector v σ i) s
 
 /-- The defining formula of the permutation-sampling estimator. -/
 theorem permutationEstimator_def (v : Finset ι → ℝ) {m : ℕ}
     (s : Fin m → ι ≃ Fin (Fintype.card ι)) (i : ι) :
-    permutationEstimator v s i = (∑ k, marginalVector v (s k) i) / m := (rfl)
+    permutationEstimator v s i = (∑ k, marginalVector v (s k) i) / m :=
+  empiricalMean_def _ s
 
 /-- For the empty sample, the estimator is `0`. -/
 @[simp]
 theorem permutationEstimator_fin_zero (v : Finset ι → ℝ) (s : Fin 0 → ι ≃ Fin (Fintype.card ι))
-    (i : ι) : permutationEstimator v s i = 0 := by
-  rw [permutationEstimator_def, Nat.cast_zero, div_zero]
+    (i : ι) : permutationEstimator v s i = 0 :=
+  empiricalMean_fin_zero _ s
 
 /-- For a sample of one order, the estimator is the marginal contribution in that order. -/
 @[simp]
