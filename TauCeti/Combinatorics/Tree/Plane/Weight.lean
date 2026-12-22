@@ -20,11 +20,13 @@ import TauCeti.Combinatorics.Tree.Plane.Vervaat
 
 The product weight of a plane tree multiplies a weight indexed by the number of children over
 all vertices. The partition function sums these weights over the unlabelled trees of a fixed
-size. The marked-tree form of the discrete Vervaat transform identifies the partition function
-multiplied by the tree size with a sum over degree words. Tilting the weights by `a * b ^ k`
-multiplies `Z_n` by `a ^ n * b ^ (n - 1)`. Every tree has weight one for the constant weight
-sequence one, whose partition function at positive size `n` is `catalan (n - 1)`. Mirroring
-a tree permutes its degrees and so preserves every product weight.
+size. The marked-tree form of the discrete Vervaat transform turns sums over trees with a marked
+index into sums over degree words (`TauCeti.PlaneTree.tsum_degrees_rotate_eq_tsum`), and so
+identifies the partition function multiplied by the tree size with a sum over degree words.
+
+Tilting the weights by `a * b ^ k` multiplies `Z_n` by `a ^ n * b ^ (n - 1)`. Every tree has
+weight one for the constant weight sequence one, whose partition function at positive size `n` is
+`catalan (n - 1)`. Mirroring a tree permutes its degrees and so preserves every product weight.
 
 ## References
 
@@ -139,10 +141,10 @@ theorem partitionFunction_one {n : ℕ} (hn : 1 ≤ n) :
       rw [ENNReal.tsum_one, ENat.card_eq_coe_natCard, ENat.toENNReal_coe]
     _ = _ := by rw [card_planeTree_size hn]
 
-/-- Reindex a weighted sum over admissible degree lists as one over finite degree words. -/
-private theorem tsum_list_prod_eq_tsum_fin_prod (w : ℕ → ℝ≥0∞) (n : ℕ) :
-    (∑' x : {x : List ℕ // x.length = n ∧ x.sum + 1 = n}, (x.val.map w).prod) =
-      ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) := by
+/-- Reindex a sum over admissible degree lists as one over finite degree words. -/
+private theorem tsum_list_eq_tsum_fin (F : List ℕ → ℝ≥0∞) (n : ℕ) :
+    (∑' x : {x : List ℕ // x.length = n ∧ x.sum + 1 = n}, F x.val) =
+      ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, F (List.ofFn x.val) := by
   have hlist (x : Fin n → ℕ) :
       ((Equiv.vectorEquivFin ℕ n).symm x).val = List.ofFn x := by
     -- This pin has no `vectorEquivFin_symm_apply`; the inverse is definitionally `ofFn`.
@@ -168,9 +170,18 @@ private theorem tsum_list_prod_eq_tsum_fin_prod (w : ℕ → ℝ≥0∞) (n : �
           rw [Equiv.subtypeEquiv_apply]
         rw [hv, hlist]
   symm
-  simpa only [degreeWordEquiv_apply, List.map_ofFn, List.prod_ofFn,
-    Function.comp_apply] using
-    (Equiv.tsum_eq degreeWordEquiv (fun x => (x.val.map w).prod))
+  simpa only [degreeWordEquiv_apply] using
+    (Equiv.tsum_eq degreeWordEquiv (fun x => F x.val))
+
+/-- Summing a function of the degree word rotated by a mark, over the plane trees with `n` vertices
+and the marks `i < n`, gives its sum over all words of `n` numbers adding up to `n - 1`: each such
+word is the rotated degree word of exactly one marked tree. At `n = 0` both sums are empty. -/
+theorem tsum_degrees_rotate_eq_tsum (F : List ℕ → ℝ≥0∞) (n : ℕ) :
+    (∑' p : {t : PlaneTree Unit // t.size = n} × Fin n, F (p.1.val.degrees.rotate p.2)) =
+      ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, F (List.ofFn x.val) := by
+  rw [← tsum_list_eq_tsum_fin F n]
+  simpa only [markedTreeEquivRotatedDegrees_apply] using
+    Equiv.tsum_eq (markedTreeEquivRotatedDegrees n) fun x ↦ F x.val
 
 /-- `(n : ℝ≥0∞) * partitionFunction w n` equals
 `∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i)`.
@@ -187,12 +198,8 @@ theorem mul_partitionFunction_eq_tsum_prod (w : ℕ → ℝ≥0∞) (n : ℕ) :
       funext t
       rw [tsum_fintype]
       simp [nsmul_eq_mul]
-    _ = ∑' x : {x : List ℕ // x.length = n ∧ x.sum + 1 = n}, (x.val.map w).prod := by
-      simpa only [weight_def, markedTreeEquivRotatedDegrees_apply, List.map_rotate,
-        List.prod_rotate] using
-        (Equiv.tsum_eq (markedTreeEquivRotatedDegrees n)
-          (fun x : {x : List ℕ // x.length = n ∧ x.sum + 1 = n} => (x.val.map w).prod))
-    _ = ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) :=
-      tsum_list_prod_eq_tsum_fin_prod w n
+    _ = ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) := by
+      simpa only [weight_def, List.map_rotate, List.prod_rotate, List.map_ofFn, List.prod_ofFn,
+        Function.comp_apply] using tsum_degrees_rotate_eq_tsum (fun x ↦ (x.map w).prod) n
 
 end TauCeti.PlaneTree

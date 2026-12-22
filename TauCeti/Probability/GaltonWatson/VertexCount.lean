@@ -1,0 +1,176 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.Tree.Plane.Weight
+public import TauCeti.Probability.GaltonWatson.Kernel
+public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.Probability.Independence.ConvolutionPower
+
+/-!
+# The number of vertices of a Bienaymé–Galton–Watson tree
+
+Let `T` be the Bienaymé–Galton–Watson (BGW) tree with offspring law `ν`, of law
+`MeasureTheory.Measure.bgwLaw ν`, and let `|T|` be its number of vertices. The probability that
+`|T| = n` is the partition function of the weights `k ↦ ν {k}` on the plane trees with `n`
+vertices. By the discrete Vervaat transform it is also `1 / n` times the probability that `n`
+independent offspring numbers add up to `n - 1` (Kemperman's formula). So the sizes of positive
+probability are read off the support of `ν`: they are all `1` modulo the span `d` of `ν`, and when
+`ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
+
+## Main results
+
+* `MeasureTheory.Measure.bgwLaw_vertexCount`: `P(|T| = n)` is a partition function.
+* `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount`: **Kemperman's formula**
+  `n P(|T| = n) = P(ξ₁ + ⋯ + ξₙ = n - 1)` for independent `ξᵢ` of law `ν`.
+* `MeasureTheory.Measure.bgwLaw_vertexCount_ne_zero_iff`: `P(|T| = n) ≠ 0` exactly when `n - 1` is
+  a sum of `n` values charged by `ν`.
+* `MeasureTheory.Measure.modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero` and
+  `MeasureTheory.Measure.eventually_bgwLaw_vertexCount_ne_zero`: the span condition.
+
+## References
+
+* S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
+  condensation*, arXiv:1112.0510v1 (2011), (2.6), p. 6, Theorem 14.5, p. 63, and Corollary 14.6,
+  p. 64.
+* J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006),
+  (6.14), p. 128.
+* R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
+  arXiv:1506.05571, Lemma 3.22, p. 24, and (35), p. 23.
+-/
+
+public section
+
+open MeasureTheory TauCeti
+open scoped ENNReal
+
+namespace MeasureTheory.Measure
+
+/-- On the event that the BGW tree has `n` vertices, its law is the sum over the plane trees `t`
+with `n` vertices of the point masses at `t`, weighted by `∏ ν {k_v(t)}`. -/
+theorem restrict_vertexCount_bgwLaw (ν : Measure ℕ) [IsProbabilityMeasure ν] (n : ℕ) :
+    (bgwLaw ν).restrict {T : LocallyFiniteTree | T.vertexCount = n} =
+      Measure.sum fun t : {t : PlaneTree Unit // t.size = n} ↦
+        t.val.weight (fun k ↦ ν {k}) • dirac t.val.toLocallyFinite := by
+  have hset : {T : LocallyFiniteTree | T.vertexCount = n} =
+      ⋃ t : {t : PlaneTree Unit // t.size = n}, {t.val.toLocallyFinite} := by
+    ext T
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_singleton_iff]
+    constructor
+    · intro hT
+      have hfin : T.IsFinite := by
+        rw [← LocallyFiniteTree.vertexCount_ne_top_iff, hT]
+        exact ENat.natCast_ne_top n
+      obtain ⟨t, rfl⟩ : T ∈ Set.range (PlaneTree.toLocallyFinite : PlaneTree Unit → _) := by
+        rwa [PlaneTree.range_toLocallyFinite]
+      rw [PlaneTree.vertexCount_toLocallyFinite] at hT
+      exact ⟨⟨t, Nat.cast_injective hT⟩, rfl⟩
+    · rintro ⟨⟨t, rfl⟩, rfl⟩
+      exact PlaneTree.vertexCount_toLocallyFinite t
+  rw [hset, restrict_iUnion _ fun _ ↦ measurableSet_singleton _]
+  · simp only [restrict_singleton, bgwLaw_singleton, PlaneTree.weight_def]
+  · intro s t hst
+    simpa [Function.onFun, Subtype.val_inj] using hst
+
+/-- The BGW tree has `n` vertices with probability `∑_{|t| = n} ∏_v ν {k_v(t)}`, the partition
+function of the weights `k ↦ ν {k}` (Janson, (2.6)). -/
+theorem bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure ν] (n : ℕ) :
+    bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} =
+      PlaneTree.partitionFunction (fun k ↦ ν {k}) n := by
+  rw [← restrict_apply_self, restrict_vertexCount_bgwLaw, sum_apply_of_countable,
+    PlaneTree.partitionFunction_def]
+  refine tsum_congr fun t ↦ ?_
+  simp [t.property]
+
+/-- The number `n` times the partition function of the weights `k ↦ ν {k}` is the probability that
+`n` independent numbers of law `ν` add up to `n - 1`. The condition is written `∑ i, x i + 1 = n`,
+which fails for the empty word. -/
+theorem natCast_mul_partitionFunction_eq_pi (ν : Measure ℕ) [SigmaFinite ν] (n : ℕ) :
+    (n : ℝ≥0∞) * PlaneTree.partitionFunction (fun k ↦ ν {k}) n =
+      Measure.pi (fun _ : Fin n ↦ ν) {x : Fin n → ℕ | ∑ i, x i + 1 = n} := by
+  rw [PlaneTree.mul_partitionFunction_eq_tsum_prod, ← setLIntegral_one,
+    lintegral_countable _ (Set.to_countable _)]
+  simp only [pi_singleton, one_mul]
+  -- The two sums range over the subtype and over the corresponding set of words.
+  rfl
+
+/-- **Kemperman's formula.** For `n ≥ 1`, `n` times the probability that the BGW tree has `n`
+vertices is the probability that `n` independent offspring numbers add up to `n - 1`. The
+hypothesis excludes `n = 0`, where the left side is `0` and the right side is `1`. -/
+theorem natCast_mul_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure ν] {n : ℕ}
+    (hn : 1 ≤ n) :
+    (n : ℝ≥0∞) * bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} =
+      ν.convolutionPower n {n - 1} := by
+  rw [bgwLaw_vertexCount, natCast_mul_partitionFunction_eq_pi,
+    ← (hasLaw_sum_pi_convolutionPower ν n).map_eq,
+    map_apply (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i) (measurableSet_singleton _)]
+  congr 1
+  ext x
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
+  omega
+
+/-- The BGW tree has `n` vertices with positive probability exactly when there are `n` values
+charged by `ν` that add up to `n - 1`. -/
+theorem bgwLaw_vertexCount_ne_zero_iff (ν : Measure ℕ) [IsProbabilityMeasure ν] {n : ℕ} :
+    bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} ≠ 0 ↔
+      ∃ x : Fin n → ℕ, ∑ i, x i + 1 = n ∧ ∀ i, ν {x i} ≠ 0 := by
+  have hn : PlaneTree.partitionFunction (fun k ↦ ν {k}) n ≠ 0 ↔
+      (n : ℝ≥0∞) * PlaneTree.partitionFunction (fun k ↦ ν {k}) n ≠ 0 := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · simp [hn]
+  rw [bgwLaw_vertexCount, hn, PlaneTree.mul_partitionFunction_eq_tsum_prod, ne_eq,
+    tsum_eq_zero_iff]
+  simp [Finset.prod_eq_zero_iff]
+
+/-- **The span condition, necessity.** If the BGW tree has `n` vertices with positive probability,
+then `n ≡ 1` modulo the span of the offspring law (Janson, Corollary 14.6). -/
+theorem modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] {n : ℕ}
+    (h : bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} ≠ 0) :
+    n ≡ 1 [MOD ν.offspringSpan] := by
+  obtain ⟨x, hx, hν⟩ := (bgwLaw_vertexCount_ne_zero_iff ν).1 h
+  have hdvd : ν.offspringSpan ∣ ∑ i, x i := Finset.dvd_sum fun i _ ↦ offspringSpan_dvd (hν i)
+  rw [← hx]
+  simpa using (Nat.modEq_zero_iff_dvd.2 hdvd).add_right 1
+
+/-- **The span condition, sufficiency.** If `ν {0} ≠ 0`, then the BGW tree has `d * j + 1` vertices
+with positive probability for all large `j`, where `d` is the span of the offspring law `ν`
+(Janson, Corollary 14.6). The hypothesis is necessary: a finite tree has a leaf. When `ν = δ₀`, the
+span is `0` and the size `1` has probability one. -/
+theorem eventually_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (h0 : ν {0} ≠ 0) :
+    ∀ᶠ j : ℕ in Filter.atTop,
+      bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)} ≠ 0 := by
+  have hword (l : List ℕ) (hl : l.sum + 1 = l.length) (hν : ∀ k ∈ l, ν {k} ≠ 0) :
+      bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = l.length} ≠ 0 :=
+    (bgwLaw_vertexCount_ne_zero_iff ν).2
+      ⟨fun i ↦ l[i], by simpa using hl, fun i ↦ hν _ (l.getElem_mem i.isLt)⟩
+  -- A sum `m` of charged values `k ≠ 0` has at most `m` summands, and zeros complete them to
+  -- `m + 1` charged values.
+  have key {m : ℕ} (hm : m ∈ AddSubmonoid.closure {k : ℕ | ν {k} ≠ 0}) :
+      bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = (m + 1 : ℕ)} ≠ 0 := by
+    rw [← AddSubmonoid.closure_sdiff_singleton_zero] at hm
+    obtain ⟨l, hl, rfl⟩ := AddSubmonoid.exists_list_of_mem_closure hm
+    have hlen : l.length ≤ l.sum :=
+      l.length_le_sum_of_one_le fun k hk ↦ Nat.one_le_iff_ne_zero.2 (hl k hk).2
+    have hlen' : (l ++ List.replicate (l.sum + 1 - l.length) 0).length = l.sum + 1 := by
+      simp only [List.length_append, List.length_replicate]
+      omega
+    rw [← hlen']
+    refine hword _ (by rw [hlen']; simp) fun k hk ↦ ?_
+    rcases List.mem_append.1 hk with hk | hk
+    · exact (hl k hk).1
+    · rwa [List.eq_of_mem_replicate hk]
+  obtain ⟨N, hN⟩ := Nat.exists_mem_closure_of_ge {k : ℕ | ν {k} ≠ 0}
+  rcases Nat.eq_zero_or_pos ν.offspringSpan with hd | hd
+  · refine .of_forall fun j ↦ key ?_
+    simp [hd]
+  · filter_upwards [Filter.eventually_ge_atTop N] with j hj
+    exact key (hN _ (hj.trans (Nat.le_mul_of_pos_left j hd))
+      (by rw [← offspringSpan_eq_setGcd]; exact dvd_mul_right _ _))
+
+end MeasureTheory.Measure
