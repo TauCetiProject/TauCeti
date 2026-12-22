@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.Analysis.Matrix.UnitaryGroup.SchurHorn
-import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.Compound
 
 /-!
 # Principal minors of a diagonal matrix in another orthonormal basis
@@ -24,27 +24,30 @@ the products of `d` over the sets `T` with `#T = #s`, the weight of `s` itself b
 
 `(∏ a ∈ s, d a) * (r - (r - 1) * ‖u.principalMinor s‖ ^ 2) ≤ (uᴴ D u).principalMinor s`.
 
-Among the matrices `uᴴ D u` the minor is thus smallest at `D`, and it is larger by a factor
-comparable to `r` as soon as `u` mixes `s` with its complement: an entry `u i j` with exactly one
-of `i`, `j` in `s` satisfies `‖u.principalMinor s‖ ^ 2 + ‖u i j‖ ^ 2 ≤ 1`.
+Among the matrices `uᴴ D u` the minor is thus smallest at `D`. For every entry `u i j` with exactly
+one of `i`, `j` in `s` it is larger by a factor of at least `1 + (r - 1) * ‖u i j‖ ^ 2`, since such
+an entry satisfies `‖u.principalMinor s‖ ^ 2 + ‖u i j‖ ^ 2 ≤ 1`.
 
 Multiplying over the level sets `{a | t ≤ w a}` of a weight `w` gives the corresponding bound for
 the products of principal minors `Matrix.principalMinorProd`, in which `u i j` counts `|w i - w j|`
 times. In the theory of the discrete series of `U(p, q)` such products are the denominators of
 integrals over `U(n)`, and the bound makes these integrals small at `diag(d)` when the ratio `r` of
-successive entries of `d` is large.
+successive entries of `d` is large, away from the `u` with small entries outside the diagonal
+blocks.
 
 ## Main results
 
-* `Matrix.norm_principalMinor_sq_add_norm_apply_sq_le_one`: the bound for one entry of a unitary
-  matrix outside the diagonal blocks of `s` and its complement.
-* `Matrix.prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul`: the lower bound for the
-  principal minor of `uᴴ D u` on `s`.
-* `Matrix.prod_le_re_principalMinor_conjTranspose_mul_diagonal_mul` and
-  `Matrix.prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_iff_notMem`: its
-  consequences without the minor of `u`, and in terms of one entry of `u`.
-* `Matrix.prod_zpow_mul_pow_le_norm_principalMinorProd_conjTranspose_mul_diagonal_mul`: the lower
-  bound for the product of principal minors of weight `w`.
+All names are in the namespace `Matrix`.
+
+* `norm_principalMinor_sq_add_norm_apply_sq_le_one_of_mem_unitaryGroup`: the bound for one entry of
+  a unitary matrix outside the diagonal blocks of `s` and its complement.
+* `prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup`: the lower
+  bound for the principal minor of `uᴴ D u` on `s`.
+* `prod_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup` and
+  `prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup_of_mem_iff`:
+  its consequences without the minor of `u`, and in terms of one entry of `u`.
+* `prod_zpow_mul_pow_le_norm_principalMinorProd_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup`:
+  the lower bound for the product of principal minors of weight `w`.
 
 ## Provenance
 
@@ -68,7 +71,7 @@ variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 
 /-- **An entry outside the diagonal blocks.** Let `u` be unitary and `s` a set of indices. If
 exactly one of `i` and `j` lies in `s`, then `‖u.principalMinor s‖ ^ 2 + ‖u i j‖ ^ 2 ≤ 1`. -/
-theorem norm_principalMinor_sq_add_norm_apply_sq_le_one {u : Matrix n n 𝕜}
+theorem norm_principalMinor_sq_add_norm_apply_sq_le_one_of_mem_unitaryGroup {u : Matrix n n 𝕜}
     (hu : u ∈ unitaryGroup n 𝕜) {s : Finset n} {i j : n} (hij : i ∈ s ↔ j ∉ s) :
     ‖u.principalMinor s‖ ^ 2 + ‖u i j‖ ^ 2 ≤ 1 := by
   -- The columns of `u` are the rows of its transpose, so assume that the row `i` meets the block.
@@ -113,29 +116,27 @@ private theorem exists_principalMinor_conjTranspose_mul_diagonal_mul_eq_sum (u :
       c (Set.powersetCard.ofCard (s := s) rfl) = ‖u.principalMinor s‖ ^ 2 ∧
       ∀ d : n → ℝ, (uᴴ * diagonal (fun a ↦ (d a : 𝕜)) * u).principalMinor s =
         ((∑ T, (∏ a ∈ T.val, d a) * c T : ℝ) : 𝕜) := by
-  -- Any linear order of the indices enumerates the sets `T`.
+  -- For any linear order of the indices, principal minors are entries of the compound matrix.
   let := LinearOrder.lift' (Fintype.equivFin n) (Fintype.equivFin n).injective
   let S : Set.powersetCard n #s := Set.powersetCard.ofCard (s := s) rfl
-  let e (T : Set.powersetCard n #s) : Fin #s ↪o n := Set.powersetCard.ofFinEmbEquiv.symm T
-  have hminor (M : Matrix n n 𝕜) :
-      M.principalMinor s = (M.submatrix (e S) (e S)).det := by
-    rw [principalMinor_def, ← det_submatrix_equiv_self (s.orderIsoOfFin rfl).toEquiv,
-      submatrix_submatrix]
-    -- `e s` is the composite of the enumeration of `s` with the inclusion, by definition
-    rfl
-  refine ⟨fun T ↦ ‖(u.submatrix (e T) (e S)).det‖ ^ 2, fun _ ↦ sq_nonneg _,
-    by rw [hminor], fun d ↦ ?_⟩
-  rw [hminor, Matrix.mul_assoc, det_submatrix_mul_eq_sum, RCLike.ofReal_sum]
+  have hminor (M : Matrix n n 𝕜) : M.principalMinor s = M.compound #s S S := by
+    rw [compound_apply, principalMinor_def]
+    refine (det_submatrix_eq_of_range_eq (s := (s : Set n))
+      (Set.powersetCard.ofFinEmbEquiv.symm S).injective ?_ M).symm
+    ext a
+    rw [Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem, ← Set.powersetCard.mem_coe_iff,
+      Set.powersetCard.val_ofCard, mem_coe]
+  refine ⟨fun T ↦ ‖u.compound #s T S‖ ^ 2, fun _ ↦ sq_nonneg _, by rw [hminor], fun d ↦ ?_⟩
+  have hdiag : (diagonal fun a ↦ (d a : 𝕜)).compound #s =
+      diagonal fun T : Set.powersetCard n #s ↦ ∏ a ∈ T.val, (d a : 𝕜) := by
+    -- `convert` identifies the two decidable equalities of `n`
+    convert compound_diagonal (fun a ↦ (d a : 𝕜)) #s
+  rw [hminor, compound_mul, compound_mul, compound_conjTranspose, hdiag, Matrix.mul_apply,
+    RCLike.ofReal_sum]
   refine sum_congr rfl fun T _ ↦ ?_
-  have hrow : (diagonal (fun a ↦ (d a : 𝕜)) * u).submatrix (e T) (e S) =
-      of fun k l ↦ (d (e T k) : 𝕜) * u.submatrix (e T) (e S) k l := by
-    ext k l
-    simp [diagonal_mul]
-  have hprod : ∏ k, (d (e T k) : 𝕜) = ((∏ a ∈ T.val, d a : ℝ) : 𝕜) := by
-    rw [RCLike.ofReal_prod, ← map_orderEmbOfFin_univ T.val T.prop, prod_map]
-    simp [e, Set.powersetCard.ofFinEmbEquiv_symm_apply]
-  rw [← conjTranspose_submatrix, det_conjTranspose, hrow, det_mul_column, hprod, mul_left_comm,
-    RCLike.star_def, RCLike.conj_mul, RCLike.ofReal_mul, RCLike.ofReal_pow]
+  rw [mul_diagonal, conjTranspose_apply, RCLike.star_def, mul_right_comm, RCLike.conj_mul]
+  push_cast
+  ring
 
 section PrincipalMinor
 
@@ -148,8 +149,8 @@ include hu hd
 `r ≥ 1` with `r * d a ≤ d c` whenever `a ∈ s` and `c ∉ s`. Then the principal minor of `uᴴ D u` on
 `s` is at least `∏ a ∈ s, d a`, its value at `u = 1`, times
 `r - (r - 1) * ‖u.principalMinor s‖ ^ 2`. -/
-theorem prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul {r : ℝ} (hr : 1 ≤ r)
-    (h : ∀ a ∈ s, ∀ c ∉ s, r * d a ≤ d c) :
+theorem prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup
+    {r : ℝ} (hr : 1 ≤ r) (h : ∀ a ∈ s, ∀ c ∉ s, r * d a ≤ d c) :
     (∏ a ∈ s, d a) * (r - (r - 1) * ‖u.principalMinor s‖ ^ 2) ≤
       RCLike.re ((uᴴ * diagonal (fun a ↦ (d a : 𝕜)) * u).principalMinor s) := by
   classical
@@ -171,39 +172,65 @@ theorem prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul {r : ℝ} (
         (fun hsT ↦ ne_of_mem_erase hT (Subtype.ext hsT.symm)) hd hr
         fun a ha c hc ↦ h a (mem_sdiff.1 ha).1 c (mem_sdiff.1 hc).2) (hc0 T)
   rw [← mul_sum] at hle
-  -- `S` is the set `s`, by definition
-  have hS : ∏ a ∈ S.val, d a = ∏ a ∈ s, d a := rfl
+  have hS : S.val = s := Set.powersetCard.val_ofCard _
   rw [hS]
   linear_combination hle - r * (∏ a ∈ s, d a) * hsum
 
 /-- Let `u` be unitary and `D = diag(d)` with `d ≥ 0` on `s` and `d a ≤ d c` whenever `a ∈ s` and
 `c ∉ s`. Then the principal minor of `uᴴ D u` on `s` is at least that of `D`,
 `∏ a ∈ s, d a`. -/
-theorem prod_le_re_principalMinor_conjTranspose_mul_diagonal_mul
+theorem prod_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup
     (h : ∀ a ∈ s, ∀ c ∉ s, d a ≤ d c) :
     ∏ a ∈ s, d a ≤ RCLike.re ((uᴴ * diagonal (fun a ↦ (d a : 𝕜)) * u).principalMinor s) := by
-  simpa using prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul hu hd le_rfl
-    (by simpa using h)
+  simpa using prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup
+    hu hd le_rfl (by simpa using h)
 
 /-- **Principal minors of `uᴴ D u` and one entry of `u`.** Let `u` be unitary, `D = diag(d)` with
 `d ≥ 0` on `s`, and `r ≥ 1` with `r * d a ≤ d c` whenever `a ∈ s` and `c ∉ s`. If exactly one of
 `i` and `j` lies in `s`, then the principal minor of `uᴴ D u` on `s` is at least that of `D`,
 `∏ a ∈ s, d a`, times `1 + (r - 1) * ‖u i j‖ ^ 2`. -/
-theorem prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_iff_notMem {r : ℝ}
-    (hr : 1 ≤ r) (h : ∀ a ∈ s, ∀ c ∉ s, r * d a ≤ d c) {i j : n} (hij : i ∈ s ↔ j ∉ s) :
+theorem
+    prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup_of_mem_iff
+    {r : ℝ} (hr : 1 ≤ r) (h : ∀ a ∈ s, ∀ c ∉ s, r * d a ≤ d c) {i j : n} (hij : i ∈ s ↔ j ∉ s) :
     (∏ a ∈ s, d a) * (1 + (r - 1) * ‖u i j‖ ^ 2) ≤
       RCLike.re ((uᴴ * diagonal (fun a ↦ (d a : 𝕜)) * u).principalMinor s) := by
   refine le_trans (mul_le_mul_of_nonneg_left ?_ (prod_nonneg hd))
-    (prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul hu hd hr h)
-  linear_combination (r - 1) * norm_principalMinor_sq_add_norm_apply_sq_le_one hu hij
+    (prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup hu hd hr h)
+  linear_combination
+    (r - 1) * norm_principalMinor_sq_add_norm_apply_sq_le_one_of_mem_unitaryGroup hu hij
 
 end PrincipalMinor
+
+/-- The bound for the principal minor of `uᴴ D u` on the level set `{a | t ≤ w a}` of a weight `w`:
+there is a gain from the entry `u i j` if `t` lies between `w i` and `w j`. -/
+private theorem prod_mul_ite_le_norm_principalMinor_levelSet {u : Matrix n n 𝕜}
+    (hu : u ∈ unitaryGroup n 𝕜) {d : n → ℝ} (hd : ∀ a, 0 ≤ d a) {w : n → ℤ} {r : ℝ} (hr : 1 ≤ r)
+    (h : ∀ a c, w c < w a → r * d a ≤ d c) (i j : n) (t : ℤ) :
+    (∏ a with t ≤ w a, d a) * (if t ∈ Ioc (min (w i) (w j)) (max (w i) (w j)) then
+        1 + (r - 1) * ‖u i j‖ ^ 2 else 1) ≤
+      ‖(uᴴ * diagonal (fun a ↦ (d a : 𝕜)) * u).principalMinor {a | t ≤ w a}‖ := by
+  refine le_trans ?_ (RCLike.re_le_norm _)
+  have hsep : ∀ a ∈ ({a | t ≤ w a} : Finset n), ∀ c ∉ ({a | t ≤ w a} : Finset n),
+      r * d a ≤ d c := fun a ha c hc ↦ h a c <| by
+    simp only [mem_filter, mem_univ, true_and] at ha hc
+    omega
+  split_ifs with ht
+  · refine
+      prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup_of_mem_iff
+        hu (fun a _ ↦ hd a) hr hsep ?_
+    simp only [mem_filter, mem_univ, true_and]
+    rw [mem_Ioc] at ht
+    omega
+  · rw [mul_one]
+    exact prod_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup hu
+      (fun a _ ↦ hd a) fun a ha c hc ↦ (le_mul_of_one_le_left (hd a) hr).trans (hsep a ha c hc)
 
 /-- **Products of principal minors of `uᴴ D u`.** Let `u` be unitary, `D = diag(d)` with `d > 0`,
 `w` an integer weight, and `r ≥ 1` with `r * d a ≤ d c` whenever `w c < w a`. For all `i` and `j`,
 the product of principal minors of weight `w` of `uᴴ D u` has norm at least
 `∏ a, d a ^ w a`, its value at `D`, times `(1 + (r - 1) * ‖u i j‖ ^ 2) ^ |w i - w j|`. -/
-theorem prod_zpow_mul_pow_le_norm_principalMinorProd_conjTranspose_mul_diagonal_mul
+theorem
+    prod_zpow_mul_pow_le_norm_principalMinorProd_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup
     {u : Matrix n n 𝕜} (hu : u ∈ unitaryGroup n 𝕜) {d : n → ℝ} (hd : ∀ a, 0 < d a) {w : n → ℤ}
     {r : ℝ} (hr : 1 ≤ r) (h : ∀ a c, w c < w a → r * d a ≤ d c) (i j : n) :
     (∏ a, d a ^ w a) * (1 + (r - 1) * ‖u i j‖ ^ 2) ^ (w i - w j).natAbs ≤
@@ -213,10 +240,9 @@ theorem prod_zpow_mul_pow_le_norm_principalMinorProd_conjTranspose_mul_diagonal_
   have hg : 0 ≤ g := add_nonneg zero_le_one (mul_nonneg (sub_nonneg.2 hr) (sq_nonneg _))
   have hP : 0 < ∏ a, d a := prod_pos fun a _ ↦ hd a
   have hdet : M.det = ((∏ a, d a : ℝ) : 𝕜) := by
-    have h1 : uᴴ.det * u.det = 1 := by
-      rw [← det_mul, ← star_eq_conjTranspose, mem_unitaryGroup_iff'.1 hu, det_one]
-    rw [det_mul, det_mul, det_diagonal, RCLike.ofReal_prod]
-    linear_combination (∏ a, (d a : 𝕜)) * h1
+    simp only [M, ← star_eq_conjTranspose]
+    rw [det_conj_of_mul_eq_one (mem_unitaryGroup_iff'.1 hu) (mem_unitaryGroup_iff.1 hu),
+      det_diagonal, RCLike.ofReal_prod]
   have hdet0 : M.det ≠ 0 := by
     rw [hdet]
     exact RCLike.ofReal_ne_zero.2 hP.ne'
@@ -245,20 +271,7 @@ theorem prod_zpow_mul_pow_le_norm_principalMinorProd_conjTranspose_mul_diagonal_
   · split_ifs
     exacts [hg, zero_le_one]
   rw [norm_div, apply_ite norm, hdet, RCLike.norm_of_nonneg hP.le, norm_one, div_mul_eq_mul_div]
-  refine div_le_div_of_nonneg_right (le_trans ?_ (RCLike.re_le_norm _)) (hden t)
-  -- The level set `{a | t ≤ w a}` separates `i` from `j` for `|w i - w j|` thresholds `t`.
-  have hsep : ∀ a ∈ ({a | t ≤ w a} : Finset n), ∀ c ∉ ({a | t ≤ w a} : Finset n),
-      r * d a ≤ d c := fun a ha c hc ↦ h a c <| by
-    simp only [mem_filter, mem_univ, true_and] at ha hc
-    omega
-  split_ifs with ht
-  · refine prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_iff_notMem hu
-      (fun a _ ↦ (hd a).le) hr hsep ?_
-    simp only [mem_filter, mem_univ, true_and]
-    rw [mem_Ioc] at ht
-    omega
-  · rw [mul_one]
-    exact prod_le_re_principalMinor_conjTranspose_mul_diagonal_mul hu (fun a _ ↦ (hd a).le)
-      fun a ha c hc ↦ (le_mul_of_one_le_left (hd a).le hr).trans (hsep a ha c hc)
+  exact div_le_div_of_nonneg_right
+    (prod_mul_ite_le_norm_principalMinor_levelSet hu (fun a ↦ (hd a).le) hr h i j t) (hden t)
 
 end Matrix
