@@ -30,7 +30,7 @@ approximants, and dominated convergence passes to the limit.
 
 ## Main results
 
-* `TauCeti.tendsto_integral_max_sub_zero_atBot`: the put transform `t ↦ ∫ (t - x)⁺ dν` of a finite
+* `TauCeti.tendsto_integral_max_sub_zero_atBot`: the put transform `t ↦ ∫ (t - x)⁺ dν` of a
   measure with finite first moment vanishes at `-∞`.
 * `TauCeti.integral_id_le_of_integral_max_sub_zero_le`: ordered stop-loss transforms of
   probability measures with finite first moment order the means.
@@ -50,9 +50,9 @@ namespace TauCeti
 
 variable {μ ν : Measure ℝ}
 
-/-- The put transform `t ↦ ∫ (t - x)⁺ dν` of a finite measure with finite first moment vanishes as
+/-- The put transform `t ↦ ∫ (t - x)⁺ dν` of a measure with finite first moment vanishes as
 `t → -∞`, by dominated convergence. -/
-theorem tendsto_integral_max_sub_zero_atBot [IsFiniteMeasure ν] (hν : Integrable id ν) :
+theorem tendsto_integral_max_sub_zero_atBot (hν : Integrable id ν) :
     Tendsto (fun t ↦ ∫ x, max (t - x) 0 ∂ν) atBot (𝓝 0) := by
   have hbound : ∀ᶠ t in atBot, ∀ᵐ x ∂ν, ‖max (t - x) 0‖ ≤ |x| := by
     filter_upwards [eventually_le_atBot 0] with t ht
@@ -65,7 +65,8 @@ theorem tendsto_integral_max_sub_zero_atBot [IsFiniteMeasure ν] (hν : Integrab
     exact (max_eq_right (sub_nonpos.2 ht)).symm
   simpa using tendsto_integral_filter_of_dominated_convergence (F := fun t x ↦ max (t - x) 0)
     (fun x ↦ |x|)
-    (Eventually.of_forall fun t ↦ ((integrable_const t).sub hν).pos_part.aestronglyMeasurable)
+    (Eventually.of_forall fun t ↦
+      ((continuous_const.sub continuous_id).max continuous_const).aestronglyMeasurable)
     hbound hν.abs hpt
 
 /-- If the stop-loss transforms of two probability measures with finite first moment are ordered,
