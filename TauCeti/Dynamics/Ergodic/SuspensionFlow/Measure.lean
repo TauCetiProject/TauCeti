@@ -239,7 +239,7 @@ theorem ae_suspensionMeasure_fst_iff [SFinite μ] (hT : MeasurePreserving T μ �
     (hP : ∀ x, P (T x) ↔ P x) :
     (∀ᵐ q ∂suspensionMeasure h μ, P q.toProd.1) ↔ ∀ᵐ x ∂μ, P x := by
   rw [ae_suspensionMeasure_iff hT]
-  simp only [toProd_proj, T.toEquiv.zpow_apply_iff_of_apply_iff hP]
+  simp only [toProd_proj, Equiv.Perm.zpow_apply_iff_of_apply_iff T.toEquiv hP]
   refine ⟨fun hae ↦ ?_, fun hae ↦ Measure.quasiMeasurePreserving_fst.ae hae⟩
   filter_upwards [Measure.ae_ae_of_ae_prod hae] with x hx using hx.exists.choose_spec
 
@@ -271,9 +271,10 @@ private theorem aeconst_of_ergodic [SFinite μ] (hT : Ergodic T μ) {B : Set (Su
   -- The lines almost contained in the preimage of `B` form a `T`-invariant set.
   set A : Set X := {x | ∀ᵐ s : ℝ, proj h (x, s) ∈ B}
   have hA : MeasurableSet A := by
-    have hAW : A = (fun x ↦ volume (Prod.mk x ⁻¹' (proj h ⁻¹' B)ᶜ)) ⁻¹' {0} :=
-      Set.ext fun x ↦ measure_eq_zero_iff_ae_notMem.symm.trans' <| by
-        simp only [A, mem_ofPred_eq, mem_preimage, mem_compl_iff, not_not]
+    have hAW : A = (fun x ↦ volume (Prod.mk x ⁻¹' (proj h ⁻¹' B)ᶜ)) ⁻¹' {0} := by
+      ext x
+      rw [mem_preimage, mem_singleton_iff, measure_eq_zero_iff_ae_notMem]
+      simp only [A, mem_ofPred_eq, mem_preimage, mem_compl_iff, not_not]
     rw [hAW]
     exact measurable_measure_prodMk_left hW.compl (measurableSet_singleton 0)
   have hTA : T ⁻¹' A = A := by
@@ -305,7 +306,7 @@ theorem ergodicVAdd_suspensionMeasure_iff [SFinite μ] (h : IsSuspensionRoof T r
       refine Eq.eventuallyEqSet (Set.ext fun q ↦ ?_)
       obtain ⟨n, hn⟩ := exists_fst_vadd_eq t q
       simp only [mem_preimage, mem_ofPred_eq, hn]
-      exact T.toEquiv.zpow_apply_iff_of_apply_iff (P := (· ∈ A)) hP n _
+      exact Equiv.Perm.zpow_apply_iff_of_apply_iff T.toEquiv (P := (· ∈ A)) hP n _
   rw [eventuallyEmptyOrUniv_iff] at hconst ⊢
   exact hconst.imp (ae_suspensionMeasure_fst_iff hT (P := (· ∈ A)) hP).1
     (ae_suspensionMeasure_fst_iff hT (P := (· ∉ A)) fun x ↦ (hP x).not).1

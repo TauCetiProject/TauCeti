@@ -165,8 +165,9 @@ theorem comp_zpow_ae_eq {T : X ≃ᵐ X} {S : Y ≃ᵐ Y} (h : IsFactorMap π T 
   obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
   · simpa only [zpow_natCast] using hnat n
   · filter_upwards [(hT.toEquiv_zpow hT' (-n)).ae (hnat n)] with x hx
-    simp only [comp_apply, zpow_neg, zpow_natCast, Equiv.Perm.apply_inv_self] at hx ⊢
-    exact Equiv.Perm.eq_inv_iff_eq.2 hx.symm
+    simp only [comp_apply, zpow_neg, zpow_natCast, Equiv.Perm.inv_def,
+      Equiv.apply_symm_apply] at hx ⊢
+    exact (Equiv.eq_symm_apply _).2 hx.symm
 
 /-- **Invariant conull realization for a single map.** A factor map from a
 quasi-measure-preserving system `T` satisfies `π ∘ T = S ∘ π` on a measurable conull set that is

@@ -148,7 +148,8 @@ theorem apply_eq_of_apply_eq (hσ : σ.SameCycle x y) (hf : ∀ z, f (σ z) = f 
 /-- A property that is invariant under `σ` holds at `(σ ^ n) x` exactly when it holds at `x`. -/
 theorem _root_.Equiv.Perm.zpow_apply_iff_of_apply_iff (σ : Equiv.Perm α) {P : α → Prop}
     (hP : ∀ z, P (σ z) ↔ P z) (n : ℤ) (x : α) : P ((σ ^ n) x) ↔ P x :=
-  iff_of_eq (apply_eq_of_apply_eq ⟨n, rfl⟩ fun z ↦ propext (hP z)).symm
+  have h : σ.SameCycle x ((σ ^ n) x) := ⟨n, _root_.rfl⟩
+  iff_of_eq (h.apply_eq_of_apply_eq fun z ↦ propext (hP z)).symm
 
 /-- Points in the same permutation cycle have the same minimal period. -/
 theorem minimalPeriod_eq (h : σ.SameCycle x y) :
