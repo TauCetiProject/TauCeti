@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.LinearMap.Equivariant
 public import TauCeti.RepresentationTheory.FunLeft
+import TauCeti.LinearAlgebra.Matrix.PermCommutant
 
 /-!
 # Permutation-equivariant linear layers on tensors
@@ -22,12 +23,17 @@ between tensors of orders `k` and `l` that intertwine these operators
 `LinearMap.mem_equivariantMaps_iff_forall_toMatrix'_apply_comp`, a matrix
 represents such a map exactly when its entries are constant on each orbit of pairs
 of output and input tuples. Thus one coefficient per orbit specifies the layer.
+For order-one tensors, that is vectors indexed by `Fin n`, there are at most two orbits: the
+equivariant layers are those whose matrix has one entry on the diagonal and one off it
+(`LinearMap.mem_equivariantMaps_one_one_iff`), the layers of Deep Sets.
 
 ## References
 
 * H. Maron, H. Ben-Hamu, N. Shamir and Y. Lipman, *Invariant and equivariant graph networks*,
   ICLR 2019, Proposition 1 (arXiv:1812.09902v2, p. 4). We give the entrywise criterion
   for arbitrary input and output orders over a commutative semiring.
+* M. Zaheer, S. Kottur, S. Ravanbakhsh, B. Póczos, R. Salakhutdinov, A. Smola, *Deep sets*,
+  NIPS 2017, arXiv:1703.06114v3, Lemma 3 (p. 2).
 -/
 
 public section
@@ -102,5 +108,30 @@ theorem mem_equivariantMaps_iff_forall_toMatrix'_apply_comp :
   -- Compare the two composites at row `σ ∘ b` and column `a`.
   rw [← toMatrix'.injective.eq_iff, ← Matrix.ext_iff, σ.surjective.comp_left.forall]
   simp [← Function.comp_assoc]
+
+/-- **Equivariant layers on vectors** (Zaheer et al., Lemma 3). A linear map between order-one
+tensors over `Fin n` commutes with every relabelling of `Fin n` exactly when its matrix has a
+single entry `c` on the diagonal and a single entry `d` off it, that is, when it is
+`x ↦ (b ↦ c x b + d Σ_(a ≠ b) x a)`. -/
+theorem mem_equivariantMaps_one_one_iff
+    (T : ((Fin 1 → Fin n) → K) →ₗ[K] ((Fin 1 → Fin n) → K)) :
+    T ∈ equivariantMaps K n 1 1 ↔
+      ∃ c d : K, toMatrix' T = Matrix.of fun b a ↦ if b = a then c else d := by
+  -- Read the matrix on `Fin n` through the bijection `Fin 1 → Fin n ≃ Fin n`.
+  let e := Equiv.funUnique (Fin 1) (Fin n)
+  have he (σ : Equiv.Perm (Fin n)) (i : Fin n) : σ ∘ e.symm i = e.symm (σ i) := by
+    ext; simp [e]
+  rw [mem_equivariantMaps_iff_forall_toMatrix'_apply_comp]
+  trans ∀ σ : Equiv.Perm (Fin n),
+    (Matrix.reindex e e (toMatrix' T)).submatrix σ σ = Matrix.reindex e e (toMatrix' T)
+  · refine forall_congr' fun σ ↦ ?_
+    simp only [← Matrix.ext_iff, Matrix.submatrix_apply, Matrix.reindex_apply,
+      e.symm.surjective.forall, he]
+  rw [Matrix.forall_submatrix_perm_eq_iff]
+  refine exists₂_congr fun c d ↦ ?_
+  rw [← Equiv.eq_symm_apply]
+  congr!
+  ext b a
+  simp [e.injective.eq_iff]
 
 end LinearMap
