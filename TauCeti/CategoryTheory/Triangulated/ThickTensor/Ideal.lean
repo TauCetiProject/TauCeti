@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Closure
-public import TauCeti.CategoryTheory.Monoidal.Subcategory
+public import Mathlib.Order.Filter.AtTopBot.Basic
+public import TauCeti.CategoryTheory.Monoidal.TensorIdeal
 public import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
 
 /-!
@@ -16,9 +17,11 @@ A thick tensor ideal is a triangulated class of objects closed under retracts an
 left tensoring by arbitrary objects. Intersections of thick tensor ideals are thick tensor
 ideals, so any class of objects generates a smallest one. The unit generates the whole
 category and the zero objects form the smallest thick tensor ideal when tensoring preserves
-zero objects. Inverse images along monoidal triangle functors preserve thick tensor ideals.
-In particular, `CategoryTheory.Functor.kernel` is a thick tensor ideal when left tensoring
-in the target preserves zero morphisms.
+zero objects. Directed unions of thick tensor ideals, and limits of families of them along a filter,
+are thick tensor ideals. Inverse images along monoidal triangle functors preserve thick tensor
+ideals. In particular, `CategoryTheory.Functor.kernel` is a thick tensor ideal when left tensoring
+in the target preserves zero morphisms. In a braided category, the ideal quotient of a thick tensor
+ideal by an object `X` is a thick tensor ideal when `X ⊗ -` is a triangle functor.
 
 ## References
 
@@ -63,6 +66,32 @@ instance {ι : Sort*} (Q : ι → ObjectProperty C) [∀ i, (Q i).IsThickTensorI
   prop_tensor X Y _ hY := by
     simp only [iInf_apply, iInf_Prop_eq] at hY ⊢
     exact fun i ↦ prop_tensor_of_tensorLE_top X (hY i)
+
+/-- For a family of thick tensor ideals and a filter on the index type, the objects that belong to
+eventually all members of the family form a thick tensor ideal. -/
+lemma isThickTensorIdeal_eventually {ι : Type*} (Q : ι → ObjectProperty C) (F : Filter ι)
+    [∀ i, (Q i).IsThickTensorIdeal] :
+    IsThickTensorIdeal fun X : C ↦ ∀ᶠ i in F, Q i X :=
+  have : IsStableUnderRetracts fun X : C ↦ ∀ᶠ i in F, Q i X :=
+    ⟨fun r h ↦ h.mono fun i ↦ (Q i).prop_of_retract r⟩
+  { exists_zero := ⟨_, isZero_zero C, .of_forall fun i ↦ (Q i).prop_zero⟩
+    isStableUnderShiftBy := fun a ↦ ⟨fun X h ↦ h.mono fun i ↦ (Q i).le_shift a X⟩
+    toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ (h₁.and h₃).mono fun i h ↦
+      (Q i).ext_of_isTriangulatedClosed₂ T hT h.1 h.2
+    prop_tensor := fun X _ _ h ↦ h.mono fun _ ↦ prop_tensor_of_tensorLE_top X }
+
+/-- The union of a nonempty directed family of thick tensor ideals is a thick tensor ideal. -/
+lemma isThickTensorIdeal_sSup {c : Set (ObjectProperty C)} (hc : c.Nonempty)
+    (hdir : DirectedOn (· ≤ ·) c) (h : ∀ Q ∈ c, Q.IsThickTensorIdeal) :
+    (sSup c).IsThickTensorIdeal := by
+  have := directedOn_iff_isDirectedOrder.mp hdir
+  have := hc.to_subtype
+  have (Q : c) : Q.val.IsThickTensorIdeal := h Q.val Q.property
+  -- The union is the limit of the family along `atTop`.
+  convert isThickTensorIdeal_eventually (fun Q : c ↦ Q.val) Filter.atTop using 1
+  ext X
+  simp only [sSup_apply, iSup_Prop_eq, Filter.eventually_atTop]
+  exact ⟨fun ⟨Q, hX⟩ ↦ ⟨Q, fun _ hQ ↦ hQ X hX⟩, fun ⟨Q, hX⟩ ↦ ⟨Q, hX Q le_rfl⟩⟩
 
 instance : (⊤ : ObjectProperty C).IsThickTensorIdeal where
   toIsTriangulatedClosed₂ := .mk' fun _ _ _ _ ↦ trivial
@@ -151,6 +180,21 @@ lemma thickTensorIdealClosure_singleton_zero :
     exact prop_of_isZero _ hX
 
 end Zero
+
+section Braided
+
+variable [BraidedCategory C]
+
+/-- The ideal quotient of a thick tensor ideal by an object `X`, the class of all `Y` with `X ⊗ Y`
+in the ideal, is a thick tensor ideal. -/
+instance isThickTensorIdeal_inverseImage_tensorLeft [P.IsThickTensorIdeal] (X : C)
+    [(tensorLeft X).CommShift ℤ] [(tensorLeft X).IsTriangulated] :
+    (P.inverseImage (tensorLeft X)).IsThickTensorIdeal :=
+  .mk' _ fun Y Z hZ ↦ P.prop_of_iso
+    ((α_ Y X Z).symm ≪≫ whiskerRightIso (β_ Y X) Z ≪≫ α_ X Y Z)
+    (prop_tensor_of_tensorLE_top Y hZ)
+
+end Braided
 
 variable {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D ℤ]
   [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D] [MonoidalCategory D]
