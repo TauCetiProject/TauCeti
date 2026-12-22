@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.AdicSystem
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Ideal.ArtinRees
 
 /-!
@@ -55,10 +56,7 @@ theorem exists_transitionOfLE_eq_zero_of_injective_limMap (hF : F.IsAdicSystem I
     ∃ c, ∀ n (x : F.obj (op (n + c))), (u.app (op (n + c))).hom x = 0 →
       F.transitionOfLE (n.le_add_right c) x = 0 := by
   have := hG.finite_lim
-  -- `M₀` is finite too: `lim Mₙ` embeds into the noetherian module `lim Nₙ` and surjects onto `M₀`.
-  have : Module.Finite A F.lim := Module.Finite.of_injective (limMap u) hu
-  have : Module.Finite A (F.obj (op 0)) :=
-    Module.Finite.of_surjective (F.limπ 0) (F.limπ_surjective hF.transition_surjective 0)
+  have := IsPrecomplete.of_finite I G.lim
   obtain ⟨c, hc⟩ := TauCeti.ArtinRees.exists_controlled_lift I (LinearMap.range (limMap u))
   refine ⟨c, fun n x hx ↦ ?_⟩
   obtain ⟨z, rfl⟩ := F.limπ_surjective hF.transition_surjective (n + c) x
@@ -71,8 +69,8 @@ theorem exists_transitionOfLE_eq_zero_of_injective_limMap (hF : F.IsAdicSystem I
   obtain ⟨w, hw, hwz⟩ := hc (limMap u).rangeRestrict
     (LinearMap.surjective_rangeRestrict _) (n + 1) ⟨limMap u z, z, rfl⟩ hz
   have hwz' : limMap u w = limMap u z := congrArg Subtype.val hwz
-  rw [hu hwz', ← hF.ker_limπ] at hw
+  rw [hu hwz'] at hw
   rw [← LinearMap.comp_apply, transitionOfLE_comp_limπ]
-  exact hw
+  exact hF.pow_smul_top_le_ker (F.limπ n) hw
 
 end TauCeti.ModuleTower.IsAdicSystem

@@ -377,8 +377,10 @@ variable {I} {F : ModuleTower.{v} A} (hF : F.IsAdicSystem I) [IsPrecomplete I A]
 onto with kernel `I^{n+1} lim Mₙ` (`ModuleTower.IsAdicSystem.ker_limπ`), with source the `n`-th
 term of the reduction of `lim Mₙ`. -/
 private noncomputable def reductionLimEquiv (n : ℕ) :
-    (reduction I F.lim).obj (op n) ≃ₗ[A] F.obj (op n) :=
-  quotientsLiftEquiv _ (I.pow_succ_smul_top_antitone F.lim) n (F.limπ n) (hF.ker_limπ n)
+    (reduction I F.lim).obj (op n) ≃ₗ[A] F.obj (op n) := by
+  have := hF.finite_lim
+  have := IsPrecomplete.of_finite I F.lim
+  exact quotientsLiftEquiv _ (I.pow_succ_smul_top_antitone F.lim) n (F.limπ n) (hF.ker_limπ n)
     (F.limπ_surjective hF.transition_surjective n)
 
 private theorem reductionLimEquiv_reductionπ (n : ℕ) (x : F.lim) :
