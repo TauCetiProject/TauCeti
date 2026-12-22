@@ -13,16 +13,19 @@ public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Basic
 
 For fixed magnetic quantum numbers `m'` and `m`, the functions `d^j_{m'm}` of different spins `j`
 are orthogonal on `[0, π]` for the weight `sin β`, and the square norm of `d^j_{m'm}` is
-`2 / (2j + 1)`. This is Schur orthogonality of the matrix elements `D^j_{m'm}` of `SU(2)` in Euler
-angles: for equal `m'` and equal `m` the phases in the outer angles cancel.
+`2 / (2j + 1)` when `|m'| ≤ j` and `|m| ≤ j` (otherwise `d^j_{m'm}` is zero). This is Schur
+orthogonality of the matrix elements `D^j_{m'm}` of `SU(2)` in Euler angles: for equal `m'` and
+equal `m` the phases in the outer angles cancel.
 
 In the indices of `TauCeti.SU2.wignerSmallD d i k` the spin is `j = d / 2` and the magnetic quantum
-numbers are `m' = i - d / 2` and `m = k - d / 2`.
+numbers are `m' = i - d / 2` and `m = k - d / 2`, so the bounds on `m'` and `m` read `i ≤ d` and
+`k ≤ d`.
 
 ## Main results
 
-* `TauCeti.SU2.integral_wignerSmallD_mul_wignerSmallD`:
-  `∫₀^π d^j_{m'm} d^{j'}_{m'm} sin β dβ = 2 / (2j + 1)` for `j = j'`, and `0` for `j ≠ j'`.
+* `TauCeti.SU2.integral_wignerSmallD_mul_wignerSmallD`: for `i ≤ d` and `k ≤ d`,
+  `∫₀^π d^j_{m'm} d^{j'}_{m'm} sin β dβ = 2 / (2j + 1)` for `j = j'`, and `0` for `j ≠ j'`; the
+  indices `i'`, `k'` of the second function need no bound.
 
 ## References
 
@@ -57,10 +60,12 @@ theorem matrixElement_euler_mul_conj_matrixElement_euler {d d' : ℕ} {i k : Fin
     (exp (I * (magneticWeight d k * γ)) * conj (exp (I * (magneticWeight d k * γ))) *
       hphase (magneticWeight d i) α + hphase (magneticWeight d k) γ)
 
-/-- **Orthogonality of `d^j_{m'm}` for fixed `(m', m)`.** If the two functions have the same
-magnetic quantum numbers, `2 i - d = 2 i' - d'` and `2 k - d = 2 k' - d'`, then
+/-- **Orthogonality of `d^j_{m'm}` for fixed `(m', m)`.** Let the indices of the first function be
+admissible, `i ≤ d` and `k ≤ d`. If the two functions have the same magnetic quantum numbers,
+`2 i - d = 2 i' - d'` and `2 k - d = 2 k' - d'`, then
 `∫₀^π d^j_{m'm}(β) d^{j'}_{m'm}(β) sin β dβ` is `2 / (2j + 1) = 2 / (d + 1)` for equal spins and `0`
-for different spins. -/
+for different spins. The indices `i'`, `k'` of the second function are not bounded: if one exceeds
+`d'`, that function is zero and the spins differ. -/
 theorem integral_wignerSmallD_mul_wignerSmallD {d d' i k i' k' : ℕ} (hi : i ≤ d) (hk : k ≤ d)
     (hm : 2 * (i : ℤ) - d = 2 * i' - d') (hn : 2 * (k : ℤ) - d = 2 * k' - d') :
     ∫ β in (0 : ℝ)..π, wignerSmallD d i k β * wignerSmallD d' i' k' β * Real.sin β =
