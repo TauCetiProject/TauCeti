@@ -7,14 +7,14 @@ module
 
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.Basic
 
 /-!
 # Residue-field points and the fibres over them
 
-A morphism out of a scheme with at most one point is affine, since the inverse image of an open is
-empty or everything, although the target need not have affine diagonal. For a point `s` of a
-scheme `S` this applies to `Spec κ(s) ⟶ S`, and to `Spec K ⟶ S` for every field `K`. By base
-change the fibre inclusion `X_s ⟶ X` of any `f : X ⟶ S` is affine.
+For a point `s` of a scheme `S` the morphism `Spec κ(s) ⟶ S` is affine
+(`AlgebraicGeometry.isAffineHom_of_subsingleton`), so by base change the fibre inclusion `X_s ⟶ X`
+of any `f : X ⟶ S` is affine.
 
 A point `u : Spec K ⟶ S` with values in a field factors through `Spec κ(s)`, for `s` its image, and
 the base change of `f` along `u` is the base change of the scheme-theoretic fibre `X_s` along the
@@ -23,8 +23,6 @@ points for instance, with statements on the scheme-theoretic fibres.
 
 ## Main results
 
-* `AlgebraicGeometry.isAffineHom_of_subsingleton`: a morphism out of a scheme with at most one
-  point, such as `Spec κ(s) ⟶ S`, is affine.
 * `AlgebraicGeometry.Scheme.Hom.isAffineHom_fiberι`: the fibre inclusion `X_s ⟶ X` is affine.
 * `CategoryTheory.IsPullback.exists_isPullback_fiberToSpecResidueField`: a base change to a
   field-valued point is a base change of the fibre over the image point.
@@ -36,15 +34,7 @@ open CategoryTheory Limits AlgebraicGeometry
 
 universe u
 
-namespace AlgebraicGeometry
-
-/-- A morphism out of a scheme with at most one point is affine: the inverse image of an open is
-empty or everything. This applies to `Spec κ(s) ⟶ S` and to `Spec K ⟶ S` for a field `K`. -/
-instance isAffineHom_of_subsingleton {X Y : Scheme.{u}} [Subsingleton X] (f : X ⟶ Y) :
-    IsAffineHom f :=
-  ⟨fun _ _ ↦ .of_subsingleton Set.subsingleton_of_subsingleton⟩
-
-namespace Scheme
+namespace AlgebraicGeometry.Scheme
 
 /-- The inclusion `X_s ⟶ X` of a scheme-theoretic fibre is affine. -/
 instance Hom.isAffineHom_fiberι {X S : Scheme.{u}} (f : X ⟶ S) (s : S) :
@@ -52,9 +42,7 @@ instance Hom.isAffineHom_fiberι {X S : Scheme.{u}} (f : X ⟶ S) (s : S) :
   isAffineHom_isStableUnderBaseChange.of_isPullback
     (IsPullback.of_hasPullback f (S.fromSpecResidueField s)).flip inferInstance
 
-end Scheme
-
-end AlgebraicGeometry
+end AlgebraicGeometry.Scheme
 
 /-- **The fibre at a field-valued point is a base change of the scheme-theoretic fibre.** Let `Y` be
 the base change of `f : X ⟶ S` along a point `u : Spec K ⟶ S` with values in a field, and let `s` be
