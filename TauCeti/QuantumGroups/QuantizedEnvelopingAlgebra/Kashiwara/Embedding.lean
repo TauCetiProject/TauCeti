@@ -34,6 +34,7 @@ which fixes every `θᵢ`.
 
 ## Main results
 
+* `TauCeti.CartanDatum.kashiwaraExponent_add`: `c(μ + ν) = c(μ) + c(ν) - (μ, ν)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbedding_of_mem_halfGradedPiece`: the degree
   formula.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbedding_injective`: `κ` is injective.
@@ -72,21 +73,27 @@ lemma kashiwaraExponent_def (ν : ι →₀ ℕ) :
 lemma kashiwaraExponent_zero : D.kashiwaraExponent 0 = 0 := by
   simp [kashiwaraExponent_def]
 
+/-- The exponent of a sum: `c(μ + ν) = c(μ) + c(ν) - (μ, ν)`. -/
+lemma kashiwaraExponent_add (μ ν : ι →₀ ℕ) :
+    D.kashiwaraExponent (μ + ν) = D.kashiwaraExponent μ + D.kashiwaraExponent ν -
+      D.pairing (Finsupp.linearCombination ℤ D.root
+        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) μ)) (D.degreeTorus ν) := by
+  have hμ := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent
+    (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) μ)
+  have hν := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent
+    (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
+  rw [kashiwaraExponent_def, kashiwaraExponent_def, kashiwaraExponent_def, map_add,
+    D.toSymmetrizableDatum.braidedAntipodeSquareExponent_add,
+    D.pairing_linearCombination_root_degreeTorus]
+  omega
+
 /-- Adding a simple root changes the exponent by `c(αᵢ + ν) = c(ν) - (αᵢ, ν)`. -/
 lemma kashiwaraExponent_single_add (i : ι) (ν : ι →₀ ℕ) :
     D.kashiwaraExponent (Finsupp.single i 1 + ν) =
       D.kashiwaraExponent ν - D.pairing (D.root i) (D.degreeTorus ν) := by
-  have hsingle : Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) (Finsupp.single i 1) =
-      Finsupp.single i 1 := by simp
-  rw [kashiwaraExponent_def, kashiwaraExponent_def, map_add, hsingle,
-    D.toSymmetrizableDatum.braidedAntipodeSquareExponent_add,
-    D.toSymmetrizableDatum.braidedAntipodeSquareExponent_single, zero_add,
-    show D.toSymmetrizableDatum.symmetrizedMatrix.finsuppBilinForm (Finsupp.single i 1)
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) =
-      D.pairing (D.root i) (D.degreeTorus ν) by
-    simpa using (D.pairing_linearCombination_root_degreeTorus (Finsupp.single i 1) ν).symm,
-    Int.add_mul_ediv_left _ _ (by decide)]
-  ring
+  have h : D.kashiwaraExponent (Finsupp.single i 1) = 0 := by simp [kashiwaraExponent_def]
+  rw [kashiwaraExponent_add, h, zero_add]
+  simp
 
 /-- The form `(ν, ν)` is even, so `c(ν)` is determined by `2 c(ν) = 2 Σ νᵢ dᵢ - (ν, ν)`. -/
 lemma two_mul_kashiwaraExponent (ν : ι →₀ ℕ) :
@@ -99,10 +106,15 @@ lemma two_mul_kashiwaraExponent (ν : ι →₀ ℕ) :
   rw [kashiwaraExponent_def, mul_neg, Int.mul_ediv_cancel' hdvd,
     SymmetrizableDatum.braidedAntipodeSquareExponent_def,
     D.pairing_linearCombination_root_degreeTorus, toSymmetrizableDatum_symmetrizer]
+  have hmap : Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν =
+      ν.mapRange (algebraMap ℕ ℤ) (map_zero _) := by
+    ext
+    simp
   have hwt : Finsupp.weight (fun i => (D.symmetrizer i : ℤ))
       (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) =
-      Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν :=
-    Finsupp.linearCombination_mapRange_algebraMap (A := ℤ) (fun i => (D.symmetrizer i : ℤ)) ν
+      Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν := by
+    rw [hmap, Finsupp.weight_apply, ← Finsupp.linearCombination_apply,
+      Finsupp.linearCombination_mapRange_algebraMap]
   rw [hwt]
   ring
 
