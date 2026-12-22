@@ -61,8 +61,8 @@ For a homological spectral sequence, whose differentials on the page `r` go from
 * `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT`: an object whose neighbours
   vanish up to a given page survives unchanged up to that page, with
   `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT_self` and
-  `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT_add_one`; on the first page, the
-  presentation of the surviving object is this identification
+  `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT_add_one`; the presentation of the
+  surviving object is transported along this identification
   (`CategoryTheory.SpectralSequence.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT`).
 * `CategoryTheory.SpectralSequence.page_d_eq_zero_of_isZero_or_isZero` and
   `CategoryTheory.SpectralSequence.nonempty_page_X_iso_page_two_X_of_isZero_or_isZero`: lacunary
@@ -203,24 +203,27 @@ lemma pageXIsoOfLEOfIsZeroOfLT_add_one {r : ℤ} (hr : r₀ ≤ r) {pq : κ} (s 
   rw [pageXIsoOfLEOfIsZeroOfLT, Int.leInduction_add_one]
   rfl
 
-/-- **The presentation of a surviving object.** Suppose that on the first page every object
-joined to the position `pq` by a differential of a page `s` with `r₀ ≤ s < r'` is zero. Then the
+/-- **The presentation of a surviving object.** Suppose that on the page `r` every object joined
+to the position `pq` by a differential of a page `s` with `r ≤ s < r'` is zero. Then the
 presentation of the object at `pq` on the page `r'` as a subquotient of the object on the first page
-(`CategoryTheory.SpectralSequence.pagePresentation`) is the identity presentation, transported along
-the identification `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT` of the two objects. -/
-lemma pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT {pq : κ} (r' : ℤ) (hrr' : r₀ ≤ r')
-    (h : ∀ s, r₀ ≤ s → s < r' → ∀ pq', (c s).Rel pq pq' ∨ (c s).Rel pq' pq →
-      IsZero ((E.page r₀).X pq')) :
-    E.pagePresentation pq r' hrr' = (TauCeti.SubquotientPresentation.refl _).mapIso
-      (E.pageXIsoOfLEOfIsZeroOfLT le_rfl r' hrr' h).symm := by
+(`CategoryTheory.SpectralSequence.pagePresentation`) is the presentation on the page `r`,
+transported along the identification `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT` of
+the two objects. -/
+lemma pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT {r : ℤ} (hr : r₀ ≤ r) {pq : κ}
+    (r' : ℤ) (hrr' : r ≤ r')
+    (h : ∀ s, r ≤ s → s < r' → ∀ pq', (c s).Rel pq pq' ∨ (c s).Rel pq' pq →
+      IsZero ((E.page r).X pq')) :
+    E.pagePresentation pq r' (hr.trans hrr') = (E.pagePresentation pq r hr).mapIso
+      (E.pageXIsoOfLEOfIsZeroOfLT hr r' hrr' h).symm := by
   induction r', hrr' using Int.leInduction with
-  | base => rw [pageXIsoOfLEOfIsZeroOfLT_self, pagePresentation_self]; simp
+  | base => rw [pageXIsoOfLEOfIsZeroOfLT_self, Iso.refl_symm,
+      TauCeti.SubquotientPresentation.mapIso_refl]
   | succ t hrt ih =>
-    rw [pagePresentation_add_one E pq t hrt, ih fun s hs hst ↦ h s hs (by lia),
-      pageXIsoOfLEOfIsZeroOfLT_add_one E le_rfl t hrt,
+    rw [pagePresentation_add_one E pq t (hr.trans hrt), ih fun s hs hst ↦ h s hs (by lia),
+      pageXIsoOfLEOfIsZeroOfLT_add_one E hr t hrt,
       ShortComplex.homologyPresentation_eq_refl_mapIso _
-        (E.page_d_eq_zero_of_forall_isZero_page le_rfl t hrt (h t hrt (by lia)) (Or.inr rfl))
-        (E.page_d_eq_zero_of_forall_isZero_page le_rfl t hrt (h t hrt (by lia)) (Or.inl rfl)),
+        (E.page_d_eq_zero_of_forall_isZero_page hr t hrt (h t hrt (by lia)) (Or.inr rfl))
+        (E.page_d_eq_zero_of_forall_isZero_page hr t hrt (h t hrt (by lia)) (Or.inl rfl)),
       ← HomologicalComplex.XIsoHomologyOfDEqZero_eq_shortComplex,
       TauCeti.SubquotientPresentation.trans_mapIso]
     simp only [HomologicalComplex.shortComplexFunctor_obj_X₂,

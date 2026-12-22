@@ -191,7 +191,8 @@ along `leftColumnIsoOfVanishingRows`. -/
 private lemma pagePresentation_leftColumn_of_vanishingRows :
     E.pagePresentation (0, m) (m + 1) (by lia) = (TauCeti.SubquotientPresentation.refl _).mapIso
       (leftColumnIsoOfVanishingRows hE hm hm₁).symm :=
-  E.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT (m + 1) (by lia) _
+  by rw [E.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia) _,
+    pagePresentation_self]; rfl
 
 /-- The presentation of the page `m + 1` at `(m + 1, 0)` is the identity presentation, transported
 along `bottomRowIsoOfVanishingRows`. -/
@@ -199,7 +200,8 @@ private lemma pagePresentation_bottomRow_of_vanishingRows :
     E.pagePresentation (m + 1, 0) (m + 1) (by lia) =
       (TauCeti.SubquotientPresentation.refl _).mapIso
         (bottomRowIsoOfVanishingRows hE hm hm₁).symm :=
-  E.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT (m + 1) (by lia) _
+  by rw [E.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia) _,
+    pagePresentation_self]; rfl
 
 /-- **The transgression.** In a first-quadrant spectral sequence whose rows `0 < q < m` vanish on
 the page `2`, the objects at `(0, m)` and `(m + 1, 0)` survive unchanged to the page `m + 1`
