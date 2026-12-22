@@ -14,7 +14,7 @@ The Schur multiplier of `M = [[1, 1], [0, 1]]` on `2 × 2` matrices erases the l
 norm for the operator norm is `2 / √3`
 (`TauCeti.Examples.FiniteSchurMultiplier.schurMultiplierNorm_top_triangle`), attained at the unitary
 `[[√2, 1], [-1, √2]] / √3`, while `‖M‖_∞ = 1`
-(`TauCeti.Examples.FiniteSchurMultiplier.eNorm_matrixSymbol_triangle`). So the norm of a Schur
+(`TauCeti.Examples.FiniteSchurMultiplier.eNorm_schurSymbol_triangle`). So the norm of a Schur
 multiplier on `S_∞` is not the essential supremum of its symbol, which is its norm on `S₂`
 (`TauCeti.Examples.FiniteSchurMultiplier.schurMultiplierNorm_two_lt_top_triangle`).
 -/
@@ -132,14 +132,19 @@ theorem le_schatten_top_triangle_hadamard_extremal :
       ((√2 : ℝ) : 𝕜)‖ = (√3)⁻¹ * (2 * √2) := by
     have : (triangle 𝕜 ⊙ extremal 𝕜) 0 0 * 1 + (triangle 𝕜 ⊙ extremal 𝕜) 0 1 *
         ((√2 : ℝ) : 𝕜) = (((√3)⁻¹ * (2 * √2) : ℝ) : 𝕜) := by
-      simp [triangle, extremal, RCLike.real_smul_eq_coe_mul, hc]
+      simp only [triangle, extremal, smul_of, smul_cons, RCLike.real_smul_eq_coe_mul, map_inv₀,
+        mul_one, smul_empty, smul_neg, Fin.isValue, hadamard_apply, of_apply, cons_val',
+        cons_val_zero, cons_val_fin_one, one_mul, cons_val_one, map_mul, hc]
       ring
     rw [this, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
   have h₁ : ‖(triangle 𝕜 ⊙ extremal 𝕜) 1 0 * 1 + (triangle 𝕜 ⊙ extremal 𝕜) 1 1 *
       ((√2 : ℝ) : 𝕜)‖ = (√3)⁻¹ * √2 ^ 2 := by
     have : (triangle 𝕜 ⊙ extremal 𝕜) 1 0 * 1 + (triangle 𝕜 ⊙ extremal 𝕜) 1 1 *
         ((√2 : ℝ) : 𝕜) = (((√3)⁻¹ * √2 ^ 2 : ℝ) : 𝕜) := by
-      simp [triangle, extremal, RCLike.real_smul_eq_coe_mul, hc]
+      simp only [triangle, extremal, smul_of, smul_cons, RCLike.real_smul_eq_coe_mul, map_inv₀,
+        mul_one, smul_empty, smul_neg, Fin.isValue, hadamard_apply, of_apply, cons_val',
+        cons_val_zero, cons_val_fin_one, cons_val_one, mul_neg, zero_mul, neg_zero, one_mul,
+        zero_add, Nat.ofNat_nonneg, Real.sq_sqrt, map_mul, hc]
       linear_combination ((algebraMap ℝ 𝕜) √3)⁻¹ * h2c
     rw [this, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
   rw [h₀, h₁, norm_one, RCLike.norm_ofReal, abs_of_nonneg (Real.sqrt_nonneg 2), h2] at h
@@ -152,31 +157,25 @@ theorem le_schatten_top_triangle_hadamard_extremal :
 /-- **Check: the triangular truncation of `2 × 2` matrices has norm `2 / √3` for the operator
 norm.** -/
 theorem schurMultiplierNorm_top_triangle :
-    schurMultiplierNorm ∞ (matrixSymbol (triangle 𝕜)) = ENNReal.ofReal (2 / √3) := by
-  rw [schurMultiplierNorm_matrixSymbol_eq_iSup]
+    schurMultiplierNorm ∞ ((triangle 𝕜).schurSymbol) = ENNReal.ofReal (2 / √3) := by
+  rw [schurMultiplierNorm_schurSymbol_eq_iSup]
   exact le_antisymm
     (iSup₂_le fun A hA ↦ ENNReal.ofReal_le_ofReal (schatten_top_triangle_hadamard_le hA))
     (le_iSup₂_of_le (extremal 𝕜) schatten_top_extremal_le
       (ENNReal.ofReal_le_ofReal le_schatten_top_triangle_hadamard_extremal))
 
 /-- **Check: the symbol of the triangular truncation has essential supremum `1`.** -/
-theorem eNorm_matrixSymbol_triangle : ‖matrixSymbol (triangle 𝕜)‖ₑ = 1 := by
-  rw [Lp.eNorm_def, eLpNorm_exponent_top (Lp.aestronglyMeasurable _),
-    eLpNormEssSup_eq_essSup_eNorm]
-  refine le_antisymm (essSup_le_of_ae_le _ (.of_forall fun z ↦ ?_)) ?_
-  · rcases z with ⟨i, j⟩
-    fin_cases i <;> fin_cases j <;> simp [triangle]
-  · have h := ae_iff_of_countable.1 (ae_le_essSup (μ := (Measure.count : Measure (Fin 2)).prod
-      (Measure.count : Measure (Fin 2))) (f := fun z ↦ ‖matrixSymbol (triangle 𝕜) z‖ₑ)) (0, 0)
-      (by simp)
-    simpa [triangle] using h
+theorem eNorm_schurSymbol_triangle : ‖(triangle 𝕜).schurSymbol‖ₑ = 1 := by
+  rw [eNorm_schurSymbol]
+  refine le_antisymm (iSup₂_le fun i j ↦ ?_) (le_iSup₂_of_le 0 0 (by simp [triangle]))
+  fin_cases i <;> fin_cases j <;> simp [triangle]
 
 /-- **Check: the norm on `S_∞` is larger than the essential supremum of the symbol**, which is the
 norm on `S₂`. -/
 theorem schurMultiplierNorm_two_lt_top_triangle :
-    schurMultiplierNorm 2 (matrixSymbol (triangle 𝕜)) <
-      schurMultiplierNorm ∞ (matrixSymbol (triangle 𝕜)) := by
-  rw [schurMultiplierNorm_two, eNorm_matrixSymbol_triangle, schurMultiplierNorm_top_triangle,
+    schurMultiplierNorm 2 ((triangle 𝕜).schurSymbol) <
+      schurMultiplierNorm ∞ ((triangle 𝕜).schurSymbol) := by
+  rw [schurMultiplierNorm_two, eNorm_schurSymbol_triangle, schurMultiplierNorm_top_triangle,
     ← ENNReal.ofReal_one, ENNReal.ofReal_lt_ofReal_iff (by positivity),
     lt_div_iff₀ (by positivity), one_mul, Real.sqrt_lt' two_pos]
   norm_num

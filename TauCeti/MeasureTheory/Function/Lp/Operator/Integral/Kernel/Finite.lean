@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.FiniteDimensional
-public import TauCeti.MeasureTheory.Function.Lp.CountEuclidean
+public import TauCeti.MeasureTheory.Function.Lp.CountBasis
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Matrix
 
 /-!
@@ -43,9 +43,9 @@ variable {ι κ 𝕜 : Type*} [RCLike 𝕜] [Fintype ι] [MeasurableSpace ι] [M
 /-- The operator `L²(κ) → L²(ι)` with a given matrix. -/
 private def ofMatrix (A : Matrix ι κ 𝕜) :
     SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure κ)) (Lp 𝕜 2 (Measure.count : Measure ι)) :=
-  ⟨((countEuclideanEquiv ι 𝕜).symm : EuclideanSpace 𝕜 ι →L[𝕜] _) ∘L
+  ⟨((countEuclideanEquiv 𝕜 ι).symm : EuclideanSpace 𝕜 ι →L[𝕜] _) ∘L
       LinearMap.toContinuousLinearMap (toEuclideanLin A) ∘L
-      (countEuclideanEquiv κ 𝕜 : _ →L[𝕜] EuclideanSpace 𝕜 κ),
+      (countEuclideanEquiv 𝕜 κ : _ →L[𝕜] EuclideanSpace 𝕜 κ),
     mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional 2 _⟩
 
 variable (ι κ 𝕜) in
@@ -63,12 +63,13 @@ def toMatrix : SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure κ))
     ext i j
     simp [-inner_countHilbertBasis_left, inner_smul_right]
   invFun := ofMatrix
-  left_inv A := ext_inner_countHilbertBasis fun i j ↦ by
-    simp [ofMatrix]
+  left_inv A := OperatorGauge.Carrier.ext <| HilbertBasis.ext_inner_apply (countHilbertBasis 𝕜 κ)
+    (countHilbertBasis 𝕜 ι) fun i j ↦ by simp [ofMatrix]
   right_inv A := by
     ext i j
     simp [ofMatrix]
 
+@[simp]
 theorem toMatrix_apply (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure κ))
       (Lp 𝕜 2 (Measure.count : Measure ι))) (i : ι) (j : κ) :
     toMatrix ι κ 𝕜 A i j =
@@ -85,17 +86,24 @@ theorem kernel_apply_eq_toMatrix (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.c
 `MeasureTheory.L2.countEuclideanEquiv`. -/
 theorem toContinuousLinearMap_toMatrix_symm (A : Matrix ι κ 𝕜) :
     ((toMatrix ι κ 𝕜).symm A).toContinuousLinearMap =
-      ((countEuclideanEquiv ι 𝕜).symm : EuclideanSpace 𝕜 ι →L[𝕜] _) ∘L
+      ((countEuclideanEquiv 𝕜 ι).symm : EuclideanSpace 𝕜 ι →L[𝕜] _) ∘L
         LinearMap.toContinuousLinearMap (toEuclideanLin A) ∘L
-        (countEuclideanEquiv κ 𝕜 : _ →L[𝕜] EuclideanSpace 𝕜 κ) :=
+        (countEuclideanEquiv 𝕜 κ : _ →L[𝕜] EuclideanSpace 𝕜 κ) :=
   (rfl)
+
+/-- The operator with matrix `B` sends `f` to `i ↦ ∑ⱼ B i j f j`. -/
+@[simp]
+theorem toContinuousLinearMap_toMatrix_symm_apply (B : Matrix ι κ 𝕜)
+    (f : Lp 𝕜 2 (Measure.count : Measure κ)) (i : ι) :
+    ((toMatrix ι κ 𝕜).symm B).toContinuousLinearMap f i = ∑ j, B i j * f j := by
+  simp [toContinuousLinearMap_toMatrix_symm, Matrix.mulVec, dotProduct]
 
 /-- **The matrix acts through `Matrix.toEuclideanLin`.** -/
 theorem toEuclideanLin_toMatrix_apply (A : SchattenClass 𝕜 2
       (Lp 𝕜 2 (Measure.count : Measure κ)) (Lp 𝕜 2 (Measure.count : Measure ι)))
     (f : Lp 𝕜 2 (Measure.count : Measure κ)) :
-    toEuclideanLin (toMatrix ι κ 𝕜 A) (countEuclideanEquiv κ 𝕜 f) =
-      countEuclideanEquiv ι 𝕜 (A.toContinuousLinearMap f) := by
+    toEuclideanLin (toMatrix ι κ 𝕜 A) (countEuclideanEquiv 𝕜 κ f) =
+      countEuclideanEquiv 𝕜 ι (A.toContinuousLinearMap f) := by
   obtain ⟨B, rfl⟩ := (toMatrix ι κ 𝕜).symm.surjective A
   simp [toContinuousLinearMap_toMatrix_symm]
 
@@ -103,10 +111,10 @@ theorem toEuclideanLin_toMatrix_apply (A : SchattenClass 𝕜 2
 theorem toEuclideanCLM_toMatrix_apply (A : SchattenClass 𝕜 2
       (Lp 𝕜 2 (Measure.count : Measure κ)) (Lp 𝕜 2 (Measure.count : Measure κ)))
     (f : Lp 𝕜 2 (Measure.count : Measure κ)) :
-    toEuclideanCLM (𝕜 := 𝕜) (toMatrix κ κ 𝕜 A) (countEuclideanEquiv κ 𝕜 f) =
-      countEuclideanEquiv κ 𝕜 (A.toContinuousLinearMap f) := by
-  rw [← toEuclideanLin_toMatrix_apply, ← coe_toEuclideanCLM_eq_toEuclideanLin]
-  rfl
+    toEuclideanCLM (𝕜 := 𝕜) (toMatrix κ κ 𝕜 A) (countEuclideanEquiv 𝕜 κ f) =
+      countEuclideanEquiv 𝕜 κ (A.toContinuousLinearMap f) := by
+  rw [← toEuclideanLin_toMatrix_apply, ← coe_toEuclideanCLM_eq_toEuclideanLin,
+    ContinuousLinearMap.coe_coe]
 
 /-- **The Schatten gauges are the Schatten seminorms of the matrix**, for every exponent
 `1 ≤ p ≤ ∞`. -/
@@ -117,13 +125,13 @@ theorem schattenGauge_eq_ofReal_schatten_toMatrix (p : ℝ≥0∞) [Fact (1 ≤ 
       (UnitarilyInvariantSeminorm.schatten 𝕜 _ _ p (toEuclideanLin (toMatrix ι κ 𝕜 A))) := by
   obtain ⟨B, rfl⟩ := (toMatrix ι κ 𝕜).symm.surjective A
   have h := schattenGauge_linearIsometry_comp_comp_adjoint p
-    (countEuclideanEquiv ι 𝕜).symm.toLinearIsometry
+    (countEuclideanEquiv 𝕜 ι).symm.toLinearIsometry
     (LinearMap.toContinuousLinearMap (toEuclideanLin B))
-    (countEuclideanEquiv κ 𝕜).symm.toLinearIsometry
+    (countEuclideanEquiv 𝕜 κ).symm.toLinearIsometry
   have hadj : ContinuousLinearMap.adjoint
-      (countEuclideanEquiv κ 𝕜).symm.toLinearIsometry.toContinuousLinearMap =
-        (countEuclideanEquiv κ 𝕜 : _ →L[𝕜] EuclideanSpace 𝕜 κ) :=
-    (countEuclideanEquiv κ 𝕜).symm.adjoint_eq_symm
+      (countEuclideanEquiv 𝕜 κ).symm.toLinearIsometry.toContinuousLinearMap =
+        (countEuclideanEquiv 𝕜 κ : _ →L[𝕜] EuclideanSpace 𝕜 κ) :=
+    (countEuclideanEquiv 𝕜 κ).symm.adjoint_eq_symm
   rw [hadj, schattenGauge_eq_ofReal_schatten p
     (LinearMap.toContinuousLinearMap (toEuclideanLin B))] at h
   rw [LinearEquiv.apply_symm_apply, toContinuousLinearMap_toMatrix_symm]

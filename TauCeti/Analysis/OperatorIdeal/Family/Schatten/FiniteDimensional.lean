@@ -17,8 +17,7 @@ singular values, so the extended Schatten gauge `TauCeti.schattenGauge` of the s
 ideals is the Schatten seminorm `TauCeti.UnitarilyInvariantSeminorm.schatten` of the singular
 values (`TauCeti.schattenGauge_eq_ofReal_schatten`), for every exponent `1 ≤ p ≤ ∞`. In particular
 it is finite; more generally every operator into a finite-dimensional space belongs to every
-Schatten class (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional`). The
-entries of a matrix are bounded by each of its Schatten seminorms (`Matrix.norm_apply_le_schatten`).
+Schatten class (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional`).
 
 ## References
 
@@ -55,8 +54,8 @@ theorem schattenGauge_eq_ofReal_schatten [FiniteDimensional 𝕜 E] [FiniteDimen
         simpa using OperatorGauge.mem_finiteSubmodule.1
           (mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional ∞ X))
     rw [schattenGauge_top_of_isCompactOperator hX, UnitarilyInvariantSeminorm.schatten_top,
-      UnitarilyInvariantSeminorm.opNorm_apply, ← ofReal_norm]
-    congr 2
+      UnitarilyInvariantSeminorm.opNorm_apply, ← ofReal_norm,
+      ← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.apply_symm_apply]
   have hp0 : p.toReal ≠ 0 := (ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' hp).ne'
   have hzero (n : ℕ) (hn : n ∉ (X : E →ₗ[𝕜] F).singularValues.support) :
       (X.singularValue n : ℝ) ^ p.toReal = 0 := by
@@ -65,16 +64,5 @@ theorem schattenGauge_eq_ofReal_schatten [FiniteDimensional 𝕜 E] [FiniteDimen
   rw [schattenGauge_eq_ofReal_tsum p hp (summable_of_ne_finset_zero hzero),
     UnitarilyInvariantSeminorm.schatten_apply_of_ne_top p hp, tsum_eq_sum hzero, Finsupp.sum]
   simp only [X.singularValue_eq_linearMap_singularValues]
-
-/-- The entries of a matrix are bounded by its Schatten norms. -/
-theorem _root_.Matrix.norm_apply_le_schatten {ι κ : Type*} [Fintype ι] [Fintype κ]
-    [DecidableEq κ] (A : Matrix ι κ 𝕜) (i : ι) (j : κ) :
-    ‖A i j‖ ≤ UnitarilyInvariantSeminorm.schatten 𝕜 _ _ p (Matrix.toEuclideanLin A) := by
-  refine le_trans ?_ (UnitarilyInvariantSeminorm.opNorm_apply_le_schatten_apply p _)
-  rw [UnitarilyInvariantSeminorm.opNorm_apply]
-  have h := (LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin A)).le_opNorm
-    (EuclideanSpace.single j 1)
-  refine le_trans ?_ (h.trans_eq (by simp))
-  simpa using PiLp.norm_apply_le (Matrix.toEuclideanLin A (EuclideanSpace.single j 1)) i
 
 end TauCeti
