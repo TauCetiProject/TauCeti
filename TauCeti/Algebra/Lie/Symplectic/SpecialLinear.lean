@@ -155,6 +155,8 @@ instance isSimple_sl_two (K : Type*) [Field K] [NeZero (2 : K)] :
     IsSimple K (sl (Fin 2) K) := by
   let e : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) K ≃ₗ⁅K⁆ Matrix (Fin 2) (Fin 2) K :=
     Matrix.reindexLieEquiv finSumFinEquiv
+  have htr (X : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) K) : (e X).trace = X.trace := by
+    rw [Matrix.reindexLieEquiv_apply, Matrix.trace_reindex_self]
   refine (LieEquiv.ofSubalgebras (Symplectic.sp (Fin 1) K) _ e ?_).isSimple_iff.mp inferInstance
   rw [Symplectic.sp_eq_sl]
   ext A
@@ -162,9 +164,8 @@ instance isSimple_sl_two (K : Type*) [Field K] [NeZero (2 : K)] :
   refine ⟨?_, fun hA ↦ ⟨e.symm A, ?_, e.apply_symm_apply A⟩⟩
   · rintro ⟨B, hB, rfl⟩
     rw [mem_sl_iff] at hB ⊢
-    exact (Matrix.trace_reindex_self _ _).trans hB
+    exact (htr B).trans hB
   · rw [mem_sl_iff] at hA ⊢
-    exact (Matrix.trace_reindex_self finSumFinEquiv (e.symm A)).symm.trans <|
-      (congrArg Matrix.trace (e.apply_symm_apply A)).trans hA
+    rwa [← htr, e.apply_symm_apply]
 
 end LieAlgebra.SpecialLinear

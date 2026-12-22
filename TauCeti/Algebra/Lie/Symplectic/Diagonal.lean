@@ -196,7 +196,7 @@ noncomputable def diagonalSubalgebraBasis : Module.Basis l R (diagonalSubalgebra
 theorem diagonalSubalgebraBasis_repr_apply (X : diagonalSubalgebra l R) (i : l) :
     (diagonalSubalgebraBasis l R).repr X i =
       ((X : sp l R) : Matrix (l ⊕ l) (l ⊕ l) R) (.inl i) (.inl i) :=
-  (rfl)
+  Module.Basis.ofEquivFun_repr_apply _ _ _
 
 /-- The basis vectors are the `H_i = E_(i, i) - E_(n + i, n + i)`. -/
 @[simp]
