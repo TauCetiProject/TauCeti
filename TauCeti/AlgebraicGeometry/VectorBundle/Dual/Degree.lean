@@ -44,8 +44,8 @@ self-dual of degree zero.
 
 * `FiniteLocallyFreeSheaf.mono_pre_hom_app`: when the local rings are domains, the dual of
   a monomorphism of vector bundles of the same rank is a monomorphism;
-* `Scheme.Modules.length_stalk_cokernel_pre_hom_app` and
-  `Scheme.Modules.eulerCharBelow_cokernel_pre_hom_app`: the cokernels of `φ` and `φ^∨` have
+* `FiniteLocallyFreeSheaf.length_stalk_cokernel_pre_hom_app` and
+  `FiniteLocallyFreeSheaf.eulerCharBelow_cokernel_pre_hom_app`: the cokernels of `φ` and `φ^∨` have
   stalks of the same length, and the same Euler characteristic when the cokernel of `φ` has finite
   support;
 * `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_dual_eq_add_eulerCharBelow_cokernel`: on a
@@ -95,29 +95,14 @@ theorem mono_pre_hom_app [∀ x : X, IsDomain (X.presheaf.stalk x)]
   rw [LinearMap.coe_comp] at h
   exact h.of_comp
 
-end FiniteLocallyFreeSheaf
-
-end AlgebraicGeometry
-
-end TauCeti
-
-namespace AlgebraicGeometry.Scheme.Modules
-
-open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
-
-universe u
-
-noncomputable section
-
-variable {X : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X}
-
 /-- Dualizing preserves the length of a cokernel stalk of a map between vector bundles of equal
 rank at a point where it is injective, over a Noetherian local domain of dimension at most one:
 the stalk of `φ^∨` is the transpose of the stalk of `φ`. In particular the point may be
 singular. -/
-theorem length_stalk_cokernel_pre_hom_app (f : E ⟶ F) (x : X) (hr : E.rank x = F.rank x)
-    [IsDomain (X.presheaf.stalk x)] [IsNoetherianRing (X.presheaf.stalk x)]
-    [Ring.KrullDimLE 1 (X.presheaf.stalk x)] (hf : Function.Injective (f.hom.stalkₗ x)) :
+theorem length_stalk_cokernel_pre_hom_app {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) (x : X)
+    (hr : E.rank x = F.rank x) [IsDomain (X.presheaf.stalk x)]
+    [IsNoetherianRing (X.presheaf.stalk x)] [Ring.KrullDimLE 1 (X.presheaf.stalk x)]
+    (hf : Function.Injective (f.hom.stalkₗ x)) :
     Module.length (X.presheaf.stalk x)
         ((cokernel ((pre f.hom).app (𝟙_ X.Modules))).presheaf.stalk x) =
       Module.length (X.presheaf.stalk x) ((cokernel f.hom).presheaf.stalk x) := by
@@ -140,7 +125,7 @@ finite support. Properness and regularity are unnecessary. -/
 theorem eulerCharBelow_cokernel_pre_hom_app (k : Type u) [Field k]
     [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
     [∀ x : X, IsDomain (X.presheaf.stalk x)] (hX : ∀ x : X, Order.coheight x ≤ 1)
-    (f : E ⟶ F) [Mono f.hom] (hr : ∀ x, E.rank x = F.rank x)
+    {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Mono f.hom] (hr : ∀ x, E.rank x = F.rank x)
     (hfin : {x : X | Nontrivial ((cokernel f.hom).presheaf.stalk x)}.Finite) (m : ℕ) :
     eulerCharBelow k X (cokernel ((pre f.hom).app (𝟙_ X.Modules))) (m + 1) =
       eulerCharBelow k X (cokernel f.hom) (m + 1) := by
@@ -151,29 +136,9 @@ theorem eulerCharBelow_cokernel_pre_hom_app (k : Type u) [Field k]
         Module.length (X.presheaf.stalk x) ((cokernel f.hom).presheaf.stalk x) := by
     have := krullDimLE_of_coheight_le (hX x)
     exact length_stalk_cokernel_pre_hom_app f x (hr x) (f.hom.stalkₗ_injective_of_mono x)
-  -- The cokernel of `φ^∨` vanishes wherever that of `φ` does, as the stalks have equal length.
-  have hfin' : {x : X | Nontrivial
-      ((cokernel ((pre f.hom).app (𝟙_ X.Modules))).presheaf.stalk x)}.Finite := by
-    refine hfin.subset fun x hx ↦ ?_
-    by_contra h
-    have hzero := (hlen x).trans (Module.length_eq_zero_iff.mpr
-      (not_nontrivial_iff_subsingleton.mp h))
-    exact not_nontrivial_iff_subsingleton.mpr (Module.length_eq_zero_iff.mp hzero) hx
-  rw [eulerCharBelow_eq_finsum_of_finite_support k _ hfin' m,
-    eulerCharBelow_eq_finsum_of_finite_support k _ hfin m]
-  exact congrArg _ (finsum_congr fun x ↦ by rw [hlen x])
+  exact eulerCharBelow_eq_of_length_stalk_eq k _ _ hlen hfin m
 
-end
-
-end AlgebraicGeometry.Scheme.Modules
-
-namespace TauCeti
-
-namespace AlgebraicGeometry
-
-open _root_.AlgebraicGeometry Scheme.Modules
-
-universe u
+end FiniteLocallyFreeSheaf
 
 namespace FiniteLocallyFreeSheaf.FixedRank
 
