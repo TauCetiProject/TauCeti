@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.FixedJumps
@@ -90,10 +91,9 @@ theorem tendsto_map_eval [L.IsCountablyGenerated] {J : Type*} [Countable J] (h :
     measurable_eval₂.comp (measurable_fst.prodMk ((measurable_pi_apply j).comp measurable_snd))
   have hmap (μ : ProbabilityMeasure (Cadlag E)) (u : J → ℝ≥0) :
       (μ.prod (diracProba u)).map ev = μ.map fun x j ↦ x (u j) := by
-    have hd : (diracProba u).toMeasure = Measure.dirac u := (rfl)
     refine ProbabilityMeasure.toMeasure_injective ?_
-    simp only [ProbabilityMeasure.toMeasure_map, ProbabilityMeasure.toMeasure_prod, hd,
-      Measure.prod_dirac]
+    simp only [ProbabilityMeasure.toMeasure_map, ProbabilityMeasure.toMeasure_prod,
+      diracProba_toMeasure, Measure.prod_dirac]
     rw [Measure.map_map hev measurable_prodMk_right]
     rfl
   have hprod : Tendsto (fun i ↦ (P i).prod (diracProba (s i))) L (𝓝 (Q.prod (diracProba t))) :=
@@ -101,11 +101,10 @@ theorem tendsto_map_eval [L.IsCountablyGenerated] {J : Type*} [Countable J] (h :
       (h.prodMk_nhds ((continuous_diracProba.tendsto t).comp hs))
   have hcont : ∀ᵐ p ∂(Q.prod (diracProba t) : Measure (Cadlag E × (J → ℝ≥0))),
       ContinuousAt ev p := by
-    have hd : (diracProba t).toMeasure = Measure.dirac t := (rfl)
     have hset : MeasurableSet {p | ContinuousAt ev p} := by
       simpa only [continuousAt_pi, ofPred_forall] using
         MeasurableSet.iInter fun j ↦ measurableSet_of_continuousAt fun p ↦ ev p j
-    rw [ProbabilityMeasure.toMeasure_prod, hd, Measure.prod_dirac,
+    rw [ProbabilityMeasure.toMeasure_prod, diracProba_toMeasure, Measure.prod_dirac,
       ae_map_iff measurable_prodMk_right.aemeasurable hset]
     filter_upwards [ae_all_iff.2 ht] with x hx
     exact continuousAt_pi.2 fun j ↦ ContinuousAt.comp (x := (x, t))
@@ -217,16 +216,6 @@ theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_eval [PseudoEMetricSpa
   exact ae_all_iff.2 fun t ↦
     (ae_map_iff h.aemeasurable_limit (measurableSet_setOf_continuousAt _)).2 (hJ t t.property)
 
-/-- The finite-dimensional laws of the law of a random càdlàg path are the laws of its values. -/
-private theorem toProbabilityMeasure_map_eval [PseudoEMetricSpace E] [BorelSpace E]
-    {Ω₀ : Type*} {m₀ : MeasurableSpace Ω₀} {ν : Measure Ω₀} [IsProbabilityMeasure ν]
-    {X : Ω₀ → Cadlag E} (hX : AEMeasurable X ν) (J : Finset ℝ≥0) :
-    (ν.map X).toProbabilityMeasure.map (fun x (t : J) ↦ x t) =
-      (ν.map fun ω (t : J) ↦ X ω t).toProbabilityMeasure := by
-  refine ProbabilityMeasure.toMeasure_injective ?_
-  simp only [ProbabilityMeasure.toMeasure_map, Measure.coe_toProbabilityMeasure]
-  exact AEMeasurable.map_map_of_aemeasurable (measurable_finsetRestrict_eval J).aemeasurable hX
-
 /-- **Convergence in law from tightness and finite-dimensional laws.** Random càdlàg paths `X i`
 whose laws are tight, and whose finite-dimensional laws at the times of a dense set `S` converge to
 those of `Z`, converge in distribution to `Z`. -/
@@ -240,7 +229,9 @@ theorem tendstoInDistribution_of_isTight [EMetricSpace E] [SecondCountableTopolo
   forall_aemeasurable := hX
   aemeasurable_limit := hZ
   tendsto := tendsto_of_isTightMeasureSet htight hS fun J hJ ↦ by
-    simpa only [toProbabilityMeasure_map_eval (hX _), toProbabilityMeasure_map_eval hZ] using
+    have hJm := measurable_finsetRestrict_eval (E := E) J
+    simpa only [Measure.toProbabilityMeasure_map_map hJm.aemeasurable (hX _),
+      Measure.toProbabilityMeasure_map_map hJm.aemeasurable hZ, comp_def] using
       (hfdd J hJ).tendsto
 
 end RandomPaths
