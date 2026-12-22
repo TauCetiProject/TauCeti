@@ -97,17 +97,6 @@ local notation "pr₂" => pullback.snd p (X.hom ≫ p)
 local notation "q₁" => pullback.fst p (pullback.fst p (X.hom ≫ p) ≫ p)
 /-- The second projection `S' ×_S (S' ×_S X) ⟶ S' ×_S X`, `(s₁, (s₂, x)) ↦ (s₂, x)`. -/
 local notation "q₂" => pullback.snd p (pullback.fst p (X.hom ≫ p) ≫ p)
-/-- On `S' ×_S (S' ×_S X)`, the points `s₁` and `s₂ · x` lie over the same point of `S`. -/
-theorem fst_comp_eq_snd_act_comp (D : DescentDatum p X) : q₁ ≫ p = (q₂ ≫ D.act) ≫ X.hom ≫ p := by
-  rw [Category.assoc, D.act_hom_assoc]
-  exact pullback.condition
-
-variable (p X) in
-/-- On `S' ×_S (S' ×_S X)`, the points `s₁` and `x` lie over the same point of `S`. -/
-theorem fst_comp_eq_snd_snd_comp : q₁ ≫ p = (q₂ ≫ pr₂) ≫ X.hom ≫ p := by
-  rw [Category.assoc, ← pullback.condition (f := p) (g := X.hom ≫ p)]
-  exact pullback.condition
-
 /-- The face map `S' ×_S (S' ×_S X) ⟶ S' ×_S X`, `(s₁, (s₂, x)) ↦ (s₁, s₂ · x)`. -/
 local notation "μ[" D "]" => pullback.lift q₁ (q₂ ≫ DescentDatum.act D)
   (DescentDatum.fst_comp_eq_snd_act_comp D)
