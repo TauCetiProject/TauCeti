@@ -69,6 +69,16 @@ abbrev AdelicUnipotentCoord : Type _ :=
 
 end Coordinates
 
+/-- Replacing a summand `x` of `a + x + b` by its hermitian part does not change the sum with the
+adjoint. Componentwise, this is why left translation of the unipotent radical is a skew product. -/
+private theorem add_add_add_star_hermitianPart (R : Type*) {A : Type*} [Semiring R] [StarRing R]
+    [Invertible (2 : R)] [AddCommGroup A] [StarAddMonoid A] [Module R A] [StarModule R A]
+    (a x b : A) :
+    a + x + b + star (a + x + b) =
+      a + (hermitianPart R x : A) + b + star (a + (hermitianPart R x : A) + b) := by
+  simp only [star_add]
+  linear_combination (norm := abel) -hermitianPart_add_star R x
+
 namespace IsotropicSplitting
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
@@ -190,17 +200,9 @@ theorem isHaarMeasure_map_adelicUnipotentHomeomorph
     refine Subtype.ext ?_
     simp only [Function.comp_apply, Subgroup.coe_mul, e, coe_adelicUnipotentHomeomorph,
       adelicUnipotent_mul_adelicUnipotent]
-    refine (D.adelicUnipotent_eq_adelicUnipotent_iff hj).2 ⟨rfl, ?_, ?_⟩
-    · have h := hermitianPart_add_star (InfiniteAdeleRing E) (algebraMap E (InfiniteAdeleRing E) j •
-        (x₀.1.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * x.1.1))
-      rw [star_eq_conjTranspose, star_eq_conjTranspose] at h
-      simp only [T, φ, Prod.fst_add, AddSubgroup.coe_add, conjTranspose_add]
-      linear_combination (norm := abel) -h
-    · have h := hermitianPart_add_star 𝔸ᶠ[E]
-        (algebraMap E 𝔸ᶠ[E] j • (x₀.1.2ᴴ * x.1.2))
-      rw [star_eq_conjTranspose, star_eq_conjTranspose] at h
-      simp only [T, φ, Prod.snd_add, AddSubgroup.coe_add, conjTranspose_add]
-      linear_combination (norm := abel) -h
+    refine (D.adelicUnipotent_eq_adelicUnipotent_iff hj).2 ⟨rfl, ?_, ?_⟩ <;>
+      simp only [T, φ, Prod.fst_add, Prod.snd_add, AddSubgroup.coe_add, ← star_eq_conjTranspose] <;>
+      exact add_add_add_star_hermitianPart _ _ _ _
   rw [Measure.map_map (measurable_const_mul _) e.measurable, hcomp,
     ← Measure.map_map e.measurable hT.measurable, hT.map_eq]
 

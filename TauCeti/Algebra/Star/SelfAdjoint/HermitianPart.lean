@@ -10,8 +10,8 @@ public import Mathlib.Algebra.Star.Module
 /-!
 # The hermitian part over scalars with involution
 
-Let `R` be a ring with involution in which `2` is invertible, and let `A` be an `R`-module with a
-compatible involution, such as the square matrices over a commutative `R` with conjugate
+Let `R` be a semiring with involution in which `2` is invertible, and let `A` be an `R`-module with
+a compatible involution, such as the square matrices over a commutative `R` with conjugate
 transposition. The hermitian part of `x` is the self-adjoint element `(x + star x) / 2`. Mathlib's
 `selfAdjointPart` is the same map over scalars with trivial involution, where it is linear; for a
 nontrivial involution on `R` it is only additive.
@@ -30,8 +30,8 @@ public section
 
 namespace TauCeti
 
-variable (R : Type*) {A : Type*} [Ring R] [StarRing R] [Invertible (2 : R)] [AddCommGroup A]
-  [StarAddMonoid A] [Module R A] [StarModule R A]
+variable (R : Type*) {A : Type*} [Semiring R] [StarRing R] [Invertible (2 : R)]
+  [AddCommGroup A] [StarAddMonoid A] [Module R A] [StarModule R A]
 
 /-- The **hermitian part** `(x + star x) / 2` of an element of a module with involution, over
 scalars with a possibly nontrivial involution. -/
@@ -47,18 +47,19 @@ def hermitianPart : A →+ selfAdjoint A where
 
 /-- The hermitian part of `x` is `(x + star x) / 2`. -/
 @[simp]
-theorem coe_hermitianPart (x : A) : (hermitianPart R x : A) = (⅟2 : R) • (x + star x) :=
+theorem hermitianPart_apply_coe (x : A) : (hermitianPart R x : A) = (⅟2 : R) • (x + star x) :=
   (rfl)
 
 /-- The hermitian part of `x` has the same sum with its adjoint as `x`. -/
 theorem hermitianPart_add_star (x : A) :
     (hermitianPart R x : A) + star (hermitianPart R x : A) = x + star x := by
-  rw [selfAdjoint.star_val_eq, coe_hermitianPart, invOf_two_smul_add_invOf_two_smul]
+  rw [selfAdjoint.star_val_eq, hermitianPart_apply_coe, invOf_two_smul_add_invOf_two_smul]
 
 /-- A self-adjoint element is its own hermitian part. -/
 @[simp]
 theorem hermitianPart_coe (x : selfAdjoint A) : hermitianPart R (x : A) = x := by
   ext
-  rw [coe_hermitianPart, selfAdjoint.star_val_eq, smul_add, invOf_two_smul_add_invOf_two_smul]
+  rw [hermitianPart_apply_coe, selfAdjoint.star_val_eq, smul_add,
+    invOf_two_smul_add_invOf_two_smul]
 
 end TauCeti

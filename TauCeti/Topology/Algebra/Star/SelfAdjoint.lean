@@ -52,12 +52,12 @@ namespace TauCeti
 
 /-- The hermitian part `(x + star x) / 2` depends continuously on `x`. -/
 @[continuity, fun_prop]
-theorem continuous_hermitianPart (R : Type*) {A : Type*} [Ring R] [StarRing R] [Invertible (2 : R)]
-    [AddCommGroup A] [StarAddMonoid A] [Module R A] [StarModule R A] [TopologicalSpace A]
-    [ContinuousAdd A] [ContinuousStar A] [ContinuousConstSMul R A] :
+theorem continuous_hermitianPart (R : Type*) {A : Type*} [Semiring R] [StarRing R]
+    [Invertible (2 : R)] [AddCommGroup A] [StarAddMonoid A] [Module R A] [StarModule R A]
+    [TopologicalSpace A] [ContinuousAdd A] [ContinuousStar A] [ContinuousConstSMul R A] :
     Continuous (hermitianPart R : A → selfAdjoint A) :=
   continuous_induced_rng.2 <| by
-    simp only [Function.comp_def, coe_hermitianPart]
+    simp only [Function.comp_def, hermitianPart_apply_coe]
     fun_prop
 
 /-- For a family `e` that is eventually self-adjoint along a filter, in a space with continuous
