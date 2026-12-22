@@ -217,7 +217,11 @@ theorem Invariant.ae_tendsto_inv_sum_smul_sum (hμ : κ.Invariant μ) (hx : κ.I
       (hμ.integrable_cycleOccupation hx hμ0 hμt hf) ν,
     hx.ae_tendsto_inv_visitCount_smul_sum_range (hμ.integrable_cycleOccupation hx hμ0 hμt hg) ν,
     hx.ae_hittingAfter_ne_top_of_isIrreducible ν x] with w hwf hwg hH
-  rw [hintf, hintg, smul_eq_mul, smul_smul, mul_inv, mul_right_comm, inv_mul_cancel₀ hc, one_mul]
+  -- The factor `μ {x}` cancels from the limit.
+  have hcancel : (μ.real {x} • ∫ y, g y ∂κ.cycleOccupation x)⁻¹ * μ.real {x} =
+      (∫ y, g y ∂κ.cycleOccupation x)⁻¹ := by
+    rw [smul_eq_mul, mul_inv_rev, mul_assoc, inv_mul_cancel₀ hc, mul_one]
+  rw [hintf, hintg, smul_smul, hcancel]
   refine (((hwg hH).inv₀ hb).smul (hwf hH)).congr' ?_
   -- Once the chain has entered `x`, the number of visits to `x` is positive and cancels.
   obtain ⟨n₀, hn₀⟩ := WithTop.ne_top_iff_exists.mp hH
@@ -228,8 +232,7 @@ theorem Invariant.ae_tendsto_inv_sum_smul_sum (hμ : κ.Invariant μ) (hx : κ.I
   filter_upwards [eventually_gt_atTop n₀] with n hn
   have hpos : (visitCount w x n : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 (visitCount_pos_iff.2 ⟨n₀, hn, hw₀⟩).ne'
-  simp only [smul_eq_mul, smul_smul, mul_inv, inv_inv, mul_right_comm _ _ (visitCount w x n : ℝ)⁻¹,
-    mul_inv_cancel₀ hpos, one_mul]
+  rw [smul_smul, smul_eq_mul, mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel₀ hpos, mul_one]
 
 /-- **The ratio limit theorem.** Let `κ` be an irreducible chain, recurrent at a state `x`, and let
 `μ` be an invariant measure, finite or not. For `μ`-integrable real `f` and real `g` with
