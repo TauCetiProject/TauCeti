@@ -65,7 +65,8 @@ ring is a single ring; here the archimedean and finite components are treated se
 `TauCeti.IsotropicSplitting.IsAdapted.adelicFramesAt_fst_mul_conjTranspose_self` and
 `TauCeti.IsotropicSplitting.IsAdapted.diagonal_mul_adelicFramesAt_fst` are ported from
 `New.frameAt_real_mul_conjTranspose` and `New.signMatrix_mul_frameAt_real` in
-`src/Lib/SiegelWeil/Tower/TestVector.lean` of the same repository and commit, where the point is `1`.
+`src/Lib/SiegelWeil/Tower/TestVector.lean` of the same repository and commit, where the point is
+`1`.
 `TauCeti.IsotropicSplitting.IsAdapted.mul_of_mem_maxCompact` is ported from
 `New.Space.Splitting.IsAdapted.mul_of_mem_maxCompact` in
 `src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of grh-lean
