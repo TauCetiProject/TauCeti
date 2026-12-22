@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.Combinatorics.Young.HookLength.Basic
-import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -27,9 +26,12 @@ form `J_μ`, normalised so that its coefficient at `m_{(1^n)}` is `n!`, has coef
 itself is `c_μ(α) c'_μ(α)`. This file proves neither statement: it supplies the constants and their
 elementary properties.
 
-In an ordered semiring the products are positive for `α ≥ 0` (lower) and for `α > 0` (upper). In any
-commutative ring they are nonzero for `α` transcendental over `ℤ`, such as the indeterminate of
-`ℚ(α)`.
+In an ordered semiring, for `α ≥ 0` the lower hook lengths are at least `1` and the upper ones at
+least `α`. Hence products of lower hook lengths are positive for `α ≥ 0` in a nontrivial ordered
+commutative semiring, and products of upper hook lengths are positive for `α > 0` in a strictly
+ordered commutative semiring. For `α` transcendental over `ℤ`, such as the indeterminate of
+`ℚ(α)`, the hook lengths are nonzero in any ring and their products are nonzero in any commutative
+ring.
 
 For a cell `c ∉ μ` the arm and leg lengths are `0`, so the lower hook length is `1` and the upper
 one is `α`.
@@ -46,12 +48,15 @@ one is `α`.
 * `YoungDiagram.jackLowerHookLength_one`, `YoungDiagram.jackUpperHookLength_one`: at `α = 1` both
   are the hook length; so `c_μ(1)` and `c'_μ(1)` are the product of the hook lengths
   (`YoungDiagram.jackLowerHookProduct_one`, `YoungDiagram.jackUpperHookProduct_one`).
+* `YoungDiagram.one_le_jackLowerHookLength`, `YoungDiagram.le_jackUpperHookLength`: for `α ≥ 0`
+  the lower hook lengths are at least `1` and the upper ones at least `α`.
 * `YoungDiagram.jackLowerHookProduct_pos`, `YoungDiagram.jackUpperHookProduct_pos`,
   `YoungDiagram.jackLowerHookProduct_ne_zero`, `YoungDiagram.jackUpperHookProduct_ne_zero`: the
   special cases for `c_μ(α)` and `c'_μ(α)` of the two results below.
 * `YoungDiagram.prod_jackLowerHookLength_pos`, `YoungDiagram.prod_jackUpperHookLength_pos`:
-  products of hook lengths over any finite set of cells are positive in an ordered semiring, for
-  `α ≥ 0` (lower) and `α > 0` (upper).
+  products of hook lengths over any finite set of cells are positive, for `α ≥ 0` in a nontrivial
+  ordered commutative semiring (lower) and for `α > 0` in a strictly ordered commutative semiring
+  (upper).
 * `YoungDiagram.prod_jackLowerHookLength_ne_zero`, `YoungDiagram.prod_jackUpperHookLength_ne_zero`:
   products of hook lengths over any finite set of cells are nonzero for `α` transcendental over
   `ℤ`.
@@ -164,6 +169,16 @@ theorem jackUpperHookProduct_def :
     μ.jackUpperHookProduct α = ∏ c ∈ μ.cells, μ.jackUpperHookLength α c :=
   (rfl)
 
+/-- The empty diagram has `c_⊥(α) = 1`. -/
+@[simp]
+theorem jackLowerHookProduct_bot : (⊥ : YoungDiagram).jackLowerHookProduct α = 1 := by
+  simp [jackLowerHookProduct_def]
+
+/-- The empty diagram has `c'_⊥(α) = 1`. -/
+@[simp]
+theorem jackUpperHookProduct_bot : (⊥ : YoungDiagram).jackUpperHookProduct α = 1 := by
+  simp [jackUpperHookProduct_def]
+
 /-- At `α = 1`, `c_μ(1)` is the product of the hook lengths. -/
 @[simp]
 theorem jackLowerHookProduct_one :
@@ -194,81 +209,95 @@ end Product
 
 section Order
 
-variable {R : Type*} [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] (μ : YoungDiagram)
-  {α : R}
+variable {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R] (μ : YoungDiagram) {α : R}
+
+/-- For `α ≥ 0` the lower hook lengths are at least `1`. -/
+theorem one_le_jackLowerHookLength (hα : 0 ≤ α) (c : ℕ × ℕ) : 1 ≤ μ.jackLowerHookLength α c := by
+  rw [jackLowerHookLength_def]
+  exact le_add_of_nonneg_left (by positivity)
+
+/-- For `α ≥ 0` the upper hook lengths are at least `α`. -/
+theorem le_jackUpperHookLength (hα : 0 ≤ α) (c : ℕ × ℕ) : α ≤ μ.jackUpperHookLength α c := by
+  rw [jackUpperHookLength_def]
+  exact le_add_of_le_of_nonneg
+    (le_mul_of_one_le_right hα (le_add_of_nonneg_left (Nat.cast_nonneg _))) (Nat.cast_nonneg _)
 
 /-- For `α ≥ 0` the lower hook lengths are positive. -/
-theorem jackLowerHookLength_pos (hα : 0 ≤ α) (c : ℕ × ℕ) : 0 < μ.jackLowerHookLength α c := by
-  rw [jackLowerHookLength_def]
-  positivity
+theorem jackLowerHookLength_pos [Nontrivial R] (hα : 0 ≤ α) (c : ℕ × ℕ) :
+    0 < μ.jackLowerHookLength α c :=
+  zero_lt_one.trans_le (μ.one_le_jackLowerHookLength hα c)
 
 /-- For `α > 0` the upper hook lengths are positive. -/
-theorem jackUpperHookLength_pos (hα : 0 < α) (c : ℕ × ℕ) : 0 < μ.jackUpperHookLength α c := by
-  rw [jackUpperHookLength_def]
-  positivity
+theorem jackUpperHookLength_pos (hα : 0 < α) (c : ℕ × ℕ) : 0 < μ.jackUpperHookLength α c :=
+  hα.trans_le (μ.le_jackUpperHookLength hα.le c)
 
 end Order
 
 section OrderedComm
 
-variable {R : Type*} [CommSemiring R] [PartialOrder R] [IsStrictOrderedRing R] (μ : YoungDiagram)
-  {α : R}
+variable {R : Type*} [CommSemiring R] [PartialOrder R] (μ : YoungDiagram) {α : R}
 
 /-- For `α ≥ 0` every product of lower hook lengths is positive. -/
-theorem prod_jackLowerHookLength_pos (hα : 0 ≤ α) (s : Finset (ℕ × ℕ)) :
-    0 < ∏ c ∈ s, μ.jackLowerHookLength α c :=
-  prod_pos fun c _ => μ.jackLowerHookLength_pos hα c
+theorem prod_jackLowerHookLength_pos [IsOrderedRing R] [Nontrivial R] (hα : 0 ≤ α)
+    (s : Finset (ℕ × ℕ)) : 0 < ∏ c ∈ s, μ.jackLowerHookLength α c :=
+  zero_lt_one.trans_le (one_le_prod₀ fun c _ => μ.one_le_jackLowerHookLength hα c)
 
 /-- For `α > 0` every product of upper hook lengths is positive. -/
-theorem prod_jackUpperHookLength_pos (hα : 0 < α) (s : Finset (ℕ × ℕ)) :
+theorem prod_jackUpperHookLength_pos [IsStrictOrderedRing R] (hα : 0 < α) (s : Finset (ℕ × ℕ)) :
     0 < ∏ c ∈ s, μ.jackUpperHookLength α c :=
   prod_pos fun c _ => μ.jackUpperHookLength_pos hα c
 
 /-- For `α ≥ 0`, `c_μ(α)` is positive. -/
-theorem jackLowerHookProduct_pos (hα : 0 ≤ α) : 0 < μ.jackLowerHookProduct α :=
+theorem jackLowerHookProduct_pos [IsOrderedRing R] [Nontrivial R] (hα : 0 ≤ α) :
+    0 < μ.jackLowerHookProduct α :=
   μ.prod_jackLowerHookLength_pos hα μ.cells
 
 /-- For `α > 0`, `c'_μ(α)` is positive. -/
-theorem jackUpperHookProduct_pos (hα : 0 < α) : 0 < μ.jackUpperHookProduct α :=
+theorem jackUpperHookProduct_pos [IsStrictOrderedRing R] (hα : 0 < α) :
+    0 < μ.jackUpperHookProduct α :=
   μ.prod_jackUpperHookLength_pos hα μ.cells
 
 end OrderedComm
 
+/-! Nonvanishing for transcendental `α`: the hook lengths at `α` are the images under
+`Polynomial.aeval α` of those at `X : ℤ[X]`, which are nonzero since they are positive at `X = 1`.
+-/
+
 section Transcendental
 
-variable {R : Type*} [CommRing R] (μ : YoungDiagram) {α : R}
+variable (μ : YoungDiagram)
+
+/-- For `α` transcendental over `ℤ` the lower hook lengths are nonzero. -/
+theorem jackLowerHookLength_ne_zero {R : Type*} [Ring R] {α : R} (hα : Transcendental ℤ α)
+    (c : ℕ × ℕ) : μ.jackLowerHookLength α c ≠ 0 := fun h =>
+  (μ.jackLowerHookLength_pos (zero_le_one' ℤ) c).ne' <| by
+    simpa using congrArg (evalRingHom 1)
+      (transcendental_iff.mp hα (μ.jackLowerHookLength (X : ℤ[X]) c) (by simpa using h))
+
+/-- For `α` transcendental over `ℤ` the upper hook lengths are nonzero. -/
+theorem jackUpperHookLength_ne_zero {R : Type*} [Ring R] {α : R} (hα : Transcendental ℤ α)
+    (c : ℕ × ℕ) : μ.jackUpperHookLength α c ≠ 0 := fun h =>
+  (μ.jackUpperHookLength_pos (zero_lt_one' ℤ) c).ne' <| by
+    simpa using congrArg (evalRingHom 1)
+      (transcendental_iff.mp hα (μ.jackUpperHookLength (X : ℤ[X]) c) (by simpa using h))
+
+variable {R : Type*} [CommRing R] {α : R}
 
 /-- For `α` transcendental over `ℤ` every product of lower hook lengths is nonzero. -/
 theorem prod_jackLowerHookLength_ne_zero (hα : Transcendental ℤ α) (s : Finset (ℕ × ℕ)) :
-    ∏ c ∈ s, μ.jackLowerHookLength α c ≠ 0 := by
-  intro h
-  have hp := transcendental_iff.mp hα
-    (∏ c ∈ s, (X * C (armLength μ c : ℤ) + C (legLength μ c + 1 : ℤ)))
-    (by simpa [jackLowerHookLength_def, add_assoc] using h)
-  obtain ⟨c, -, hc⟩ := prod_eq_zero_iff.mp hp
-  have : (legLength μ c : ℤ) + 1 = 0 := by simpa using congrArg (fun p : ℤ[X] => p.coeff 0) hc
-  omega
+    ∏ c ∈ s, μ.jackLowerHookLength α c ≠ 0 := fun h =>
+  (μ.prod_jackLowerHookLength_pos (zero_le_one' ℤ) s).ne' <| by
+    simpa [map_prod] using congrArg (evalRingHom 1)
+      (transcendental_iff.mp hα (∏ c ∈ s, μ.jackLowerHookLength (X : ℤ[X]) c)
+        (by simpa [map_prod] using h))
 
 /-- For `α` transcendental over `ℤ` every product of upper hook lengths is nonzero. -/
 theorem prod_jackUpperHookLength_ne_zero (hα : Transcendental ℤ α) (s : Finset (ℕ × ℕ)) :
-    ∏ c ∈ s, μ.jackUpperHookLength α c ≠ 0 := by
-  intro h
-  have hp := transcendental_iff.mp hα
-    (∏ c ∈ s, (X * C (armLength μ c + 1 : ℤ) + C (legLength μ c : ℤ)))
-    (by simpa [jackUpperHookLength_def] using h)
-  obtain ⟨c, -, hc⟩ := prod_eq_zero_iff.mp hp
-  have : (armLength μ c : ℤ) + 1 = 0 := by simpa using congrArg (fun p : ℤ[X] => p.coeff 1) hc
-  omega
-
-/-- For `α` transcendental over `ℤ` the lower hook lengths are nonzero. -/
-theorem jackLowerHookLength_ne_zero (hα : Transcendental ℤ α) (c : ℕ × ℕ) :
-    μ.jackLowerHookLength α c ≠ 0 := by
-  simpa using μ.prod_jackLowerHookLength_ne_zero hα {c}
-
-/-- For `α` transcendental over `ℤ` the upper hook lengths are nonzero. -/
-theorem jackUpperHookLength_ne_zero (hα : Transcendental ℤ α) (c : ℕ × ℕ) :
-    μ.jackUpperHookLength α c ≠ 0 := by
-  simpa using μ.prod_jackUpperHookLength_ne_zero hα {c}
+    ∏ c ∈ s, μ.jackUpperHookLength α c ≠ 0 := fun h =>
+  (μ.prod_jackUpperHookLength_pos (zero_lt_one' ℤ) s).ne' <| by
+    simpa [map_prod] using congrArg (evalRingHom 1)
+      (transcendental_iff.mp hα (∏ c ∈ s, μ.jackUpperHookLength (X : ℤ[X]) c)
+        (by simpa [map_prod] using h))
 
 /-- For `α` transcendental over `ℤ`, `c_μ(α)` is nonzero. -/
 theorem jackLowerHookProduct_ne_zero (hα : Transcendental ℤ α) : μ.jackLowerHookProduct α ≠ 0 :=
