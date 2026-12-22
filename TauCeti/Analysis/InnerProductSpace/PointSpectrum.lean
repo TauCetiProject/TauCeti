@@ -125,6 +125,15 @@ spectrum from that of its orthogonal complement.
 * `LinearMap.IsSymmetric.re_inner_apply_self_nonneg_of_mem_pointSpectralSubspace`: in finite
   dimensions, the quadratic form of a symmetric operator is positive semidefinite on its
   point-spectral subspaces selected by nonnegative reals.
+* `LinearMap.IsSymmetric.le_pointSpectralSubspace_of_pointSpectrumIn`: a finite-dimensional
+  invariant subspace with point spectrum in `Ω` lies in the point-spectral subspace of `Ω`.
+* `LinearMap.IsSymmetric.pointSpectralSubspace_eq_of_pointSpectrumIn`: in finite dimension, an
+  invariant subspace with point spectrum in `Ω`, whose orthogonal complement has point spectrum
+  in `Ωᶜ`, is the point-spectral subspace of `Ω`.
+* `LinearMap.IsSymmetric.pointSpectralSubspace_eq_span_singleton`,
+  `LinearMap.IsSymmetric.pointSpectralSubspace_Ici_eq_span_singleton`: the point-spectral subspace
+  is the line through an eigenvector `θ` when the eigenvalues carried by `θᗮ` avoid `Ω`, in
+  particular when the quadratic form on `θᗮ` stays below the threshold `c` of `Ω = [c, ∞)`.
 * `LinearMap.IsSymmetric.norm_apply_sub_smul_le_of_pointSpectrumIn`,
   `LinearMap.IsSymmetric.mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn`: on a
   finite-dimensional invariant subspace, if every eigenvalue lies within `r` of `c` then
@@ -830,6 +839,74 @@ theorem re_inner_apply_self_nonneg_of_mem_pointSpectralSubspace [FiniteDimension
   simpa using hA.le_re_inner_apply_self_of_pointSpectrumIn (a := 0)
     (fun x hx ↦ Module.End.map_pointSpectralSubspace_le ⟨x, hx, rfl⟩)
     ((A.pointSpectrumIn_pointSpectralSubspace Ω).mono le_rfl hΩ) hv
+
+/-- **An invariant subspace with point spectrum in `Ω` lies in the point-spectral subspace of
+`Ω`.** A finite-dimensional subspace `U` invariant under a symmetric operator `A`, on which every
+eigenvalue of `A` lies in `Ω`, is contained in `A.pointSpectralSubspace Ω`: it is spanned by the
+eigenvectors of the restriction of `A` to `U`. -/
+theorem le_pointSpectralSubspace_of_pointSpectrumIn (hA : A.IsSymmetric) (hU : ∀ x ∈ U, A x ∈ U)
+    {Ω : Set ℝ} (h : A.PointSpectrumIn U Ω) : U ≤ A.pointSpectralSubspace Ω := by
+  set hB := hA.restrict_invariant hU
+  set b := hB.eigenvectorBasis rfl
+  intro x hx
+  have hx' : x = ∑ i, b.repr ⟨x, hx⟩ i • (b i : E) := by
+    simpa using congrArg Subtype.val (b.sum_repr ⟨x, hx⟩).symm
+  rw [hx']
+  refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
+  exact Module.End.eigenspace_le_pointSpectralSubspace (h (hA.eigenvalues_restrict_mem hU i))
+    (Module.End.mem_eigenspace_iff.mpr (congrArg Subtype.val (hB.apply_eigenvectorBasis rfl i)))
+
+end LinearMap.IsSymmetric
+
+/-! ### Point-spectral subspaces recognised from an invariant subspace -/
+
+namespace LinearMap.IsSymmetric
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E] {A : Module.End 𝕜 E}
+
+/-- **Characterization of a point-spectral subspace.** For a symmetric operator `A` on a
+finite-dimensional space, an invariant subspace `U` such that every eigenvalue of `A` carried by
+`U` lies in `Ω`, and every eigenvalue carried by `Uᗮ` lies outside `Ω`, is the point-spectral
+subspace selected by `Ω`. -/
+theorem pointSpectralSubspace_eq_of_pointSpectrumIn (hA : A.IsSymmetric) {U : Submodule 𝕜 E}
+    (hU : ∀ x ∈ U, A x ∈ U) {Ω : Set ℝ} (h : A.PointSpectrumIn U Ω)
+    (h' : A.PointSpectrumIn Uᗮ Ωᶜ) : A.pointSpectralSubspace Ω = U := by
+  refine le_antisymm ?_ (hA.le_pointSpectralSubspace_of_pointSpectrumIn hU h)
+  have hle : Uᗮ ≤ (A.pointSpectralSubspace Ω)ᗮ := by
+    rw [hA.orthogonal_pointSpectralSubspace]
+    exact hA.le_pointSpectralSubspace_of_pointSpectrumIn
+      (hA.orthogonalComplement_mem_invtSubmodule hU) h'
+  simpa only [Submodule.orthogonal_orthogonal] using Submodule.orthogonal_le hle
+
+/-- **The point-spectral subspace of a line of eigenvectors.** Let `θ` be an eigenvector of a
+symmetric operator `A` on a finite-dimensional space, with eigenvalue `γ ∈ Ω`. If every eigenvalue
+of `A` carried by the orthogonal complement of `θ` lies outside `Ω`, then the point-spectral
+subspace selected by `Ω` is the line `𝕜 ∙ θ`; for `θ ≠ 0`, the eigenvalue `γ` is then the only
+eigenvalue of `A` in `Ω`, and it is simple. -/
+theorem pointSpectralSubspace_eq_span_singleton (hA : A.IsSymmetric) {θ : E} {γ : ℝ}
+    (hθ : A θ = (γ : 𝕜) • θ) {Ω : Set ℝ} (hγ : γ ∈ Ω) (h : A.PointSpectrumIn (𝕜 ∙ θ)ᗮ Ωᶜ) :
+    A.pointSpectralSubspace Ω = 𝕜 ∙ θ := by
+  have hle : 𝕜 ∙ θ ≤ A.eigenspace (γ : 𝕜) :=
+    (Submodule.span_singleton_le_iff_mem _ _).mpr (Module.End.mem_eigenspace_iff.mpr hθ)
+  refine hA.pointSpectralSubspace_eq_of_pointSpectrumIn (fun x hx ↦ ?_) ?_ h
+  · rw [Module.End.mem_eigenspace_iff.mp (hle hx)]
+    exact Submodule.smul_mem _ _ hx
+  · have hγ' := A.pointSpectrumIn_pointSpectralSubspace {γ}
+    rw [Module.End.pointSpectralSubspace_singleton] at hγ'
+    exact hγ'.mono hle (Set.singleton_subset_iff.mpr hγ)
+
+/-- **A spectral gap below an eigenvalue.** Let `θ` be an eigenvector of a symmetric operator `A`
+on a finite-dimensional space, with eigenvalue `γ`, and let the quadratic form of `A` be at most
+`a ‖u‖²` on the orthogonal complement of `θ`. Then for every threshold `c` with `a < c ≤ γ`, the
+point-spectral subspace selected by `[c, ∞)` is the line `𝕜 ∙ θ`. -/
+theorem pointSpectralSubspace_Ici_eq_span_singleton (hA : A.IsSymmetric) {θ : E} {γ : ℝ}
+    (hθ : A θ = (γ : 𝕜) • θ) {a c : ℝ}
+    (hgap : ∀ u ∈ (𝕜 ∙ θ)ᗮ, RCLike.re ⟪A u, u⟫_𝕜 ≤ a * ‖u‖ ^ 2) (hac : a < c) (hcγ : c ≤ γ) :
+    A.pointSpectralSubspace (Set.Ici c) = 𝕜 ∙ θ :=
+  hA.pointSpectralSubspace_eq_span_singleton hθ hcγ
+    ((Module.End.pointSpectrumIn_Iic_of_re_inner_apply_self_le hgap).mono le_rfl fun _ hμ ↦
+      Set.compl_Ici (a := c) ▸ (Set.mem_Iic.mp hμ).trans_lt hac)
 
 end LinearMap.IsSymmetric
 
