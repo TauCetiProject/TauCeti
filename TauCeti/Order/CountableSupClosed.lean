@@ -48,5 +48,6 @@ theorem InfClosed.mem_countableInfClosure_iff_antitone (hS : InfClosed S) :
   refine ⟨fun ⟨t, ht, h⟩ ↦ ?_, fun ⟨t, ht, _, h⟩ ↦ ⟨t, ht, h⟩⟩
   obtain ⟨u, hu, hu_mono, hua⟩ := hS.dual.mem_countableSupClosure_iff_monotone.mp
     (mem_countableSupClosure_iff_iSup.mpr
-      ⟨fun n ↦ OrderDual.toDual (t n), ht, congrArg OrderDual.toDual h⟩)
-  exact ⟨fun n ↦ OrderDual.ofDual (u n), hu, fun _ _ hmn ↦ hu_mono hmn, hua⟩
+      ⟨fun n ↦ OrderDual.toDual (t n), ht, by rw [← toDual_iInf, h]⟩)
+  exact ⟨fun n ↦ OrderDual.ofDual (u n), hu, fun _ _ hmn ↦ hu_mono hmn,
+    by rw [← ofDual_iSup, hua, OrderDual.ofDual_toDual]⟩

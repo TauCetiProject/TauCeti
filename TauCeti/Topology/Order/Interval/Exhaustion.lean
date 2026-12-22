@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Topology.Order.Basic
 
-import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
-
 /-!
 # Exhaustion of order-connected sets by closed intervals
 
@@ -21,13 +19,14 @@ public section
 
 open Filter Set
 
-/-- In a second countable linear order, a nonempty order-connected set is the union of an increasing
-sequence of closed intervals. -/
+/-- In a linear order which is second countable for the order topology, a nonempty order-connected
+set is the union of an increasing sequence of closed intervals. -/
 theorem Set.OrdConnected.exists_iUnion_Icc_eq {α : Type*} [LinearOrder α] [TopologicalSpace α]
     [OrderTopology α] [SecondCountableTopology α] {s : Set α} (hs : s.OrdConnected)
     (hs_nonempty : s.Nonempty) :
     ∃ a b : ℕ → α, Antitone a ∧ Monotone b ∧ ⋃ n, Icc (a n) (b n) = s := by
-  have := hs
+  -- the instance `orderTopology_of_ordConnected` then gives `OrderTopology s`
+  have : s.OrdConnected := hs
   have := hs_nonempty.to_subtype
   obtain ⟨a, ha, ha_tendsto⟩ := exists_seq_antitone_tendsto_atTop_atBot s
   obtain ⟨b, hb, hb_tendsto⟩ := exists_seq_monotone_tendsto_atTop_atTop s

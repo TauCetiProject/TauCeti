@@ -5,43 +5,45 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.CountableSupClosed
 public import Mathlib.Topology.Compactness.CompactSystem
 public import TauCeti.MeasureTheory.MeasurableSpace.Souslin
+public import TauCeti.Topology.Instances.CantorSpace
 
-import TauCeti.Topology.Compactness.CompactSystem
+import Mathlib.MeasureTheory.Constructions.ClosedCompactCylinders
 
 /-!
 # Analytic sets for a paving
 
-A paving of a type `𝓧` is a family of sets `p : Set (Set 𝓧)`. A set `s` is analytic for `p` if it
-is the projection on `𝓧` of a subset of a product `𝓧 × 𝓚` which is a countable intersection of
-countable unions of products `A ×ˢ K`, with `A ∈ p` and `K` in a compact system of `𝓚`. No topology
-on `𝓧` is involved.
+A paving of a type `𝓧` is a family of sets `p : Set (Set 𝓧)`. In this file, countable unions and
+intersections are always those of nonempty families. A set `s` is analytic for `p` if it is the
+projection on `𝓧` of a subset of a product `𝓧 × 𝓚` which is a countable intersection of countable
+unions of products `A ×ˢ K`, with `A ∈ p` and `K` in a compact system of `𝓚`. No topology on `𝓧` is
+involved.
 
 For a nonempty paving `p`, the analytic sets are exactly the members of the Souslin closure of
-`insert ∅ p` (`TauCeti.isPavingAnalytic_iff_mem_souslinClosure`). The empty set has to be added:
-it is analytic for every nonempty paving, while the Souslin closure of `{univ}` is `{univ}`.
-This description gives the stability of analytic sets under countable unions and intersections,
+`insert ∅ p` (`TauCeti.isPavingAnalytic_iff_mem_souslinClosure`). The empty set has to be added: it
+is analytic for every nonempty paving, while the Souslin closure of `{univ}` is `{univ}`. This
+description gives the stability of analytic sets under nonempty countable unions and intersections,
 and the projection description gives their stability under projection along a compact system.
 
 ## Main definitions
 
-* `TauCeti.prodSigmaDelta p q`: the countable intersections of countable unions of products
-  `A ×ˢ K` with `A ∈ p` and `K ∈ q`.
+* `TauCeti.prodSigmaDelta p q`: the nonempty countable intersections of nonempty countable unions of
+  products `A ×ˢ K` with `A ∈ p` and `K ∈ q`.
 * `TauCeti.IsPavingAnalyticFor p 𝓚 s`: the set `s` is analytic for the paving `p`, with auxiliary
   space `𝓚`.
 * `TauCeti.IsPavingAnalytic p s`: the set `s` is analytic for the paving `p`.
 
 ## Main statements
 
+* `TauCeti.souslinOperation_eq_fst_image`: the result of the Souslin operation as a projection.
 * `TauCeti.isPavingAnalytic_iff_mem_souslinClosure`: analytic sets and the Souslin operation.
 * `TauCeti.IsPavingAnalyticFor.isPavingAnalyticFor_nat_nat`: the auxiliary space can always be
   taken to be `ℕ → ℕ`.
-* `TauCeti.IsPavingAnalytic.iUnion`, `TauCeti.IsPavingAnalytic.iInter`: countable unions and
-  intersections of analytic sets are analytic.
-* `TauCeti.IsPavingAnalytic.fst`: projections of analytic sets for `p × q`, with `q` a compact
-  system, are analytic for `p`.
+* `TauCeti.IsPavingAnalytic.iUnion`, `TauCeti.IsPavingAnalytic.iInter`: nonempty countable unions
+  and intersections of analytic sets are analytic.
+* `TauCeti.IsPavingAnalytic.fst`, `TauCeti.IsPavingAnalytic.snd`: the projections, along a compact
+  system, of the analytic sets for a product paving are analytic.
 * `TauCeti.IsPavingAnalytic.prod`: products of analytic sets are analytic.
 * `TauCeti.isPavingAnalytic_isPavingAnalytic_iff`: a set which is analytic for the paving of
   analytic sets is analytic.
@@ -61,6 +63,15 @@ Compact systems (`IsCompactSystem`) are the semi-compact pavings of Dellacherie 
 * S. He, J. Wang and J. Yan, *Semimartingale theory and stochastic calculus*, CRC Press, 1992,
   Definition 1.25 and Theorems 1.26--1.31.
 * C. Dellacherie and P.-A. Meyer, *Probabilities and potential*, North-Holland, 1978, Chapter III.
+* PlanetMath, entries by user gel: *projections of analytic sets are analytic*,
+  https://planetmath.org/projectionsofanalyticsetsareanalytic (`TauCeti.IsPavingAnalytic.fst`);
+  *analytic sets define a closure operator*,
+  https://planetmath.org/analyticsetsdefineaclosureoperator
+  (`TauCeti.isPavingAnalytic_isPavingAnalytic_iff`); *proof of equivalent definitions of analytic
+  sets for paved spaces*,
+  https://planetmath.org/proofofequivalentdefinitionsofanalyticsetsforpavedspaces, for the
+  comparison with the Souslin operation (both directions of
+  `TauCeti.isPavingAnalytic_iff_mem_souslinClosure`).
 
 ## Provenance
 
@@ -74,8 +85,7 @@ by Rémy Degenne. The comparison with the Souslin closure is not in that project
 
 public section
 
-open Set
-open scoped MeasureTheory
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -83,8 +93,8 @@ variable {𝓧 𝓨 𝓚 : Type*} {p p' : Set (Set 𝓧)} {q q' : Set (Set 𝓚)
 
 /-! ### Countable intersections of countable unions of products -/
 
-/-- The paving of the countable intersections of countable unions of products `A ×ˢ K` with `A ∈ p`
-and `K ∈ q`. -/
+/-- The paving of the intersections of nonempty countable families of sets which are each the union
+of a nonempty countable family of products `A ×ˢ K` with `A ∈ p` and `K ∈ q`. -/
 def prodSigmaDelta (p : Set (Set 𝓧)) (q : Set (Set 𝓚)) : Set (Set (𝓧 × 𝓚)) :=
   countableInfClosure (countableSupClosure (image2 (· ×ˢ ·) p q))
 
@@ -116,6 +126,22 @@ theorem prodSigmaDelta_mono (hp : p ⊆ p') (hq : q ⊆ q') :
 
 /-! ### Analytic sets and the Souslin operation -/
 
+private theorem mem_wordCylinder_ofFn_iff {n : ℕ} {v : Fin n → ℕ} {a : ℕ → ℕ} :
+    a ∈ PiNat.wordCylinder (List.ofFn v) ↔ (fun i : Fin n ↦ a i) = v := by
+  simp only [PiNat.mem_wordCylinder_iff, List.length_ofFn, List.getElem_ofFn, funext_iff,
+    Fin.forall_iff]
+
+/-- The result of the Souslin operation on a scheme `f` is the projection of the set of
+pairs `(x, a)` such that `x` belongs to `f` at every nonempty prefix of `a`, written as a countable
+intersection of countable unions of products of a set of the scheme and a cylinder. -/
+theorem souslinOperation_eq_fst_image (f : List ℕ → Set 𝓧) :
+    souslinOperation f = Prod.fst '' ⋂ n, ⋃ v : Fin (n + 1) → ℕ,
+      f (List.ofFn v) ×ˢ PiNat.wordCylinder (List.ofFn v) := by
+  ext x
+  simp only [mem_souslinOperation_iff, mem_image, mem_iInter, mem_iUnion, mem_prod,
+    mem_wordCylinder_ofFn_iff, Prod.exists, exists_and_right, exists_eq_right,
+    exists_eq_right']
+
 /-- A set `s` is analytic for a paving `p` and a type `𝓚` if there is a compact system `q` of `𝓚`
 such that `s` is the projection of a set `t ∈ prodSigmaDelta p q`. -/
 def IsPavingAnalyticFor (p : Set (Set 𝓧)) (𝓚 : Type*) (s : Set 𝓧) : Prop :=
@@ -142,8 +168,8 @@ theorem IsPavingAnalyticFor.exists_subset_iUnion (hs : IsPavingAnalyticFor p �
   obtain ⟨m, hm, -⟩ := mem_iUnion.mp (mem_iInter.mp hy 0)
   exact mem_iUnion.mpr ⟨m, hm⟩
 
-/-- The empty paving has no analytic set. -/
-theorem IsPavingAnalyticFor.nonempty (hs : IsPavingAnalyticFor p 𝓚 s) : p.Nonempty :=
+/-- A paving which has an analytic set is nonempty. -/
+theorem IsPavingAnalyticFor.paving_nonempty (hs : IsPavingAnalyticFor p 𝓚 s) : p.Nonempty :=
   let ⟨A, hA, _⟩ := hs.exists_subset_iUnion
   ⟨A 0, hA 0⟩
 
@@ -191,35 +217,27 @@ theorem isPavingAnalyticFor_of_mem_souslinClosure (hp : p.Nonempty)
     (hs : s ∈ souslinClosure (insert ∅ p)) : IsPavingAnalyticFor p (ℕ → ℕ) s := by
   obtain ⟨f, hf, rfl⟩ := mem_souslinClosure_iff.mp hs
   obtain ⟨A₀, hA₀⟩ := hp
-  -- the boxes with finite or full sides form a compact system which contains the cylinders
-  let q : Set (Set (ℕ → ℕ)) := insert ∅ (univ.pi '' univ.pi fun _ ↦ insert univ {t | t.Finite})
-  have hq : IsCompactSystem q :=
-    (IsCompactSystem.pi fun _ ↦ (isCompactSystem_finite ℕ).insert_univ).insert_empty
-  have hcyl n (v : Fin (n + 1) → ℕ) : {a : ℕ → ℕ | ∀ i : Fin (n + 1), a i = v i} ∈ q := by
-    refine mem_insert_of_mem _
-      ⟨fun i ↦ if h : i < n + 1 then {v ⟨i, h⟩} else univ, fun i _ ↦ ?_, ?_⟩
-    · by_cases h : i < n + 1 <;> simp [h]
-    · ext a
-      simp only [mem_pi, mem_univ, true_imp_iff, mem_ofPred_eq, Fin.forall_iff]
-      refine forall_congr' fun i ↦ ?_
-      by_cases h : i < n + 1 <;> simp [h]
-  refine ⟨q, hq, ⋂ n, ⋃ v : Fin (n + 1) → ℕ,
-    f (List.ofFn v) ×ˢ {a | ∀ i : Fin (n + 1), a i = v i}, ?_, ?_⟩
-  · refine iInf_mem_countableInfClosure fun n ↦ iSup_mem_countableSupClosure fun v ↦ ?_
-    rcases hf (List.ofFn v) with h | h
-    · exact ⟨A₀, hA₀, ∅, mem_insert _ _, by simp only [h, prod_empty, empty_prod]⟩
-    · exact mem_image2_of_mem h (hcyl n v)
-  · ext x
-    simp only [mem_souslinOperation_iff, mem_image, mem_iInter, mem_iUnion, mem_prod,
-      mem_ofPred_eq, Prod.exists, exists_and_right, exists_eq_right]
-    refine exists_congr fun a ↦ forall_congr' fun n ↦ ⟨fun h ↦ ⟨_, h, fun _ ↦ rfl⟩, ?_⟩
-    rintro ⟨v, hv, hav⟩
-    rwa [funext hav]
+  have h_cyl n (v : Fin (n + 1) → ℕ) :
+      PiNat.wordCylinder (List.ofFn v) ∈ closedCompactCylinders fun _ : ℕ ↦ ℕ := by
+    let w (i : Finset.range (n + 1)) : ℕ := v ⟨i, Finset.mem_range.mp i.property⟩
+    have h_eq : PiNat.wordCylinder (List.ofFn v) =
+        cylinder (α := fun _ : ℕ ↦ ℕ) (Finset.range (n + 1)) {w} := by
+      ext a
+      rw [mem_wordCylinder_ofFn_iff]
+      simp [w, funext_iff, Fin.forall_iff]
+    rw [h_eq]
+    exact cylinder_mem_closedCompactCylinders _ _ isClosed_singleton isCompact_singleton
+  refine ⟨_, isCompactSystem_closedCompactCylinders fun _ : ℕ ↦ ℕ, _, ?_,
+    souslinOperation_eq_fst_image f⟩
+  refine iInf_mem_countableInfClosure fun n ↦ iSup_mem_countableSupClosure fun v ↦ ?_
+  rcases hf (List.ofFn v) with h | h
+  · exact ⟨A₀, hA₀, ∅, empty_mem_closedCompactCylinders _, by simp only [h, prod_empty, empty_prod]⟩
+  · exact mem_image2_of_mem h (h_cyl n v)
 
 /-- The auxiliary space in the definition of analytic sets can always be taken to be `ℕ → ℕ`. -/
 theorem IsPavingAnalyticFor.isPavingAnalyticFor_nat_nat (hs : IsPavingAnalyticFor p 𝓚 s) :
     IsPavingAnalyticFor p (ℕ → ℕ) s :=
-  isPavingAnalyticFor_of_mem_souslinClosure hs.nonempty hs.mem_souslinClosure
+  isPavingAnalyticFor_of_mem_souslinClosure hs.paving_nonempty hs.mem_souslinClosure
 
 /-- A set which is analytic with an auxiliary space in any universe is analytic. -/
 theorem IsPavingAnalyticFor.isPavingAnalytic (hs : IsPavingAnalyticFor p 𝓚 s) :
@@ -230,9 +248,9 @@ theorem IsPavingAnalyticFor.isPavingAnalytic (hs : IsPavingAnalyticFor p 𝓚 s)
 theorem isPavingAnalytic_iff : IsPavingAnalytic p s ↔ IsPavingAnalyticFor p (ℕ → ℕ) s :=
   ⟨fun ⟨_, hs⟩ ↦ hs.isPavingAnalyticFor_nat_nat, fun hs ↦ hs.isPavingAnalytic⟩
 
-/-- The empty paving has no analytic set. -/
-theorem IsPavingAnalytic.nonempty (hs : IsPavingAnalytic p s) : p.Nonempty :=
-  (isPavingAnalytic_iff.mp hs).nonempty
+/-- A paving which has an analytic set is nonempty. -/
+theorem IsPavingAnalytic.paving_nonempty (hs : IsPavingAnalytic p s) : p.Nonempty :=
+  (isPavingAnalytic_iff.mp hs).paving_nonempty
 
 /-- The analytic sets for a nonempty paving `p` are the sets of the Souslin closure of
 `insert ∅ p`. -/
@@ -258,27 +276,31 @@ theorem IsPavingAnalytic.mono (hs : IsPavingAnalytic p s) (hp : p ⊆ p') :
   let ⟨𝓚, q, hq, t, ht, hst⟩ := hs
   ⟨𝓚, q, hq, t, prodSigmaDelta_mono hp subset_rfl ht, hst⟩
 
-/-- A countable union of analytic sets is analytic. -/
+/-- The union of a nonempty countable family of analytic sets is analytic. -/
+@[grind ←]
 theorem IsPavingAnalytic.iUnion {ι : Sort*} [Countable ι] [Nonempty ι] {s : ι → Set 𝓧}
     (hs : ∀ i, IsPavingAnalytic p (s i)) : IsPavingAnalytic p (⋃ i, s i) := by
-  have hp := (hs (Classical.arbitrary ι)).nonempty
+  have hp := (hs (Classical.arbitrary ι)).paving_nonempty
   simp only [isPavingAnalytic_iff_mem_souslinClosure hp] at hs ⊢
   exact iUnion_mem_souslinClosure hs
 
-/-- A countable intersection of analytic sets is analytic. -/
+/-- The intersection of a nonempty countable family of analytic sets is analytic. -/
+@[grind ←]
 theorem IsPavingAnalytic.iInter {ι : Sort*} [Countable ι] [Nonempty ι] {s : ι → Set 𝓧}
     (hs : ∀ i, IsPavingAnalytic p (s i)) : IsPavingAnalytic p (⋂ i, s i) := by
-  have hp := (hs (Classical.arbitrary ι)).nonempty
+  have hp := (hs (Classical.arbitrary ι)).paving_nonempty
   simp only [isPavingAnalytic_iff_mem_souslinClosure hp] at hs ⊢
   exact iInter_mem_souslinClosure hs
 
 /-- The union of two analytic sets is analytic. -/
+@[grind ←]
 theorem IsPavingAnalytic.union {t : Set 𝓧} (hs : IsPavingAnalytic p s)
     (ht : IsPavingAnalytic p t) : IsPavingAnalytic p (s ∪ t) := by
   rw [union_eq_iUnion]
   exact .iUnion fun b ↦ by cases b <;> assumption
 
 /-- The intersection of two analytic sets is analytic. -/
+@[grind ←]
 theorem IsPavingAnalytic.inter {t : Set 𝓧} (hs : IsPavingAnalytic p s)
     (ht : IsPavingAnalytic p t) : IsPavingAnalytic p (s ∩ t) := by
   rw [inter_eq_iInter]
@@ -309,29 +331,60 @@ theorem IsPavingAnalytic.preimage (hs : IsPavingAnalytic p s) (g : 𝓨 → 𝓧
   ext
   simp
 
+/-- Exchanging the coordinates of an analytic set for the product paving `p × r` gives an analytic
+set for `r × p`. -/
+theorem IsPavingAnalytic.preimage_swap {r : Set (Set 𝓨)} {t : Set (𝓧 × 𝓨)}
+    (ht : IsPavingAnalytic (image2 (· ×ˢ ·) p r) t) :
+    IsPavingAnalytic (image2 (· ×ˢ ·) r p) (Prod.swap ⁻¹' t) := by
+  refine (ht.preimage Prod.swap).mono ?_
+  rintro _ ⟨_, ⟨A, hA, B, hB, rfl⟩, rfl⟩
+  exact ⟨B, hB, A, hA, (preimage_swap_prod _ _).symm⟩
+
+/-- The projection on the second coordinate of an analytic set for the paving `q × p`, with `q` a
+compact system, is analytic for `p`. -/
+theorem IsPavingAnalytic.snd (hq : IsCompactSystem q) {t : Set (𝓚 × 𝓧)}
+    (ht : IsPavingAnalytic (image2 (· ×ˢ ·) q p) t) : IsPavingAnalytic p (Prod.snd '' t) := by
+  have h := ht.preimage_swap.fst hq
+  rwa [← image_swap_eq_preimage_swap, image_image] at h
+
+/-- The analytic sets for the trace on `t` of a paving `p` are the traces on `t` of the analytic
+sets for `p`. -/
+theorem isPavingAnalytic_image_inter_iff {t : Set 𝓧} :
+    IsPavingAnalytic ((· ∩ t) '' p) s ↔ ∃ u, IsPavingAnalytic p u ∧ u ∩ t = s := by
+  have h_fst (A : ℕ → ℕ → Set 𝓧) {𝓚 : Type} (K : ℕ → ℕ → Set 𝓚) :
+      Prod.fst '' (⋂ n, ⋃ m, (A n m ∩ t) ×ˢ K n m) =
+        Prod.fst '' (⋂ n, ⋃ m, A n m ×ˢ K n m) ∩ t := by
+    have h n m : (A n m ∩ t) ×ˢ K n m = A n m ×ˢ K n m ∩ Prod.fst ⁻¹' t := by
+      rw [← prod_univ, prod_inter_prod, inter_univ]
+    simp only [h, ← iUnion_inter, ← iInter_inter, image_inter_preimage]
+  constructor
+  · rintro ⟨𝓚, q, hq, B, hB, rfl⟩
+    obtain ⟨C, hC, K, hK, rfl⟩ := mem_prodSigmaDelta_iff.mp hB
+    choose A hA hAC using hC
+    refine ⟨_, ⟨𝓚, q, hq, _, mem_prodSigmaDelta_iff.mpr ⟨A, hA, K, hK, rfl⟩, rfl⟩, ?_⟩
+    simp only [← h_fst, hAC]
+  · rintro ⟨_, ⟨𝓚, q, hq, B, hB, rfl⟩, rfl⟩
+    obtain ⟨A, hA, K, hK, rfl⟩ := mem_prodSigmaDelta_iff.mp hB
+    exact ⟨𝓚, q, hq, _, mem_prodSigmaDelta_iff.mpr
+      ⟨_, fun n m ↦ mem_image_of_mem _ (hA n m), K, hK, rfl⟩, (h_fst A K).symm⟩
+
 /-- The product of an analytic set for `p` with a set of a paving `r` is analytic for the product
 paving `p × r`. -/
 private theorem IsPavingAnalytic.prod_of_mem {r : Set (Set 𝓨)} {t : Set 𝓨}
     (hs : IsPavingAnalytic p s) (ht : t ∈ r) :
     IsPavingAnalytic (image2 (· ×ˢ ·) p r) (s ×ˢ t) := by
-  obtain ⟨𝓚, q, hq, B, hB, rfl⟩ := hs
-  obtain ⟨A, hA, K, hK, rfl⟩ := mem_prodSigmaDelta_iff.mp hB
-  refine ⟨𝓚, q, hq, ⋂ n, ⋃ m, (A n m ×ˢ t) ×ˢ K n m,
-    mem_prodSigmaDelta_iff.mpr ⟨_, fun n m ↦ mem_image2_of_mem (hA n m) ht, K, hK, rfl⟩, ?_⟩
-  ext ⟨x, y⟩
-  simp only [mem_prod, mem_image, mem_iInter, mem_iUnion, Prod.exists, exists_and_right,
-    exists_eq_right]
-  exact ⟨fun ⟨⟨k, hk⟩, hy⟩ ↦ ⟨k, fun n ↦ (hk n).imp fun _ h ↦ ⟨⟨h.1, hy⟩, h.2⟩⟩,
-    fun ⟨k, hk⟩ ↦ ⟨⟨k, fun n ↦ (hk n).imp fun _ h ↦ ⟨h.1.1, h.2⟩⟩, (hk 0).choose_spec.1.2⟩⟩
+  -- `s ×ˢ t` is the trace on `Prod.snd ⁻¹' t` of the analytic set `Prod.fst ⁻¹' s`
+  rw [prod_eq]
+  refine (isPavingAnalytic_image_inter_iff.mpr ⟨_, hs.preimage Prod.fst, rfl⟩).mono ?_
+  rintro _ ⟨_, ⟨A, hA, rfl⟩, rfl⟩
+  exact ⟨A, hA, t, ht, prod_eq _ _⟩
 
 /-- The product of a set of a paving `p` with an analytic set for `r` is analytic for the product
 paving `p × r`. -/
 private theorem IsPavingAnalytic.mem_prod {r : Set (Set 𝓨)} {t : Set 𝓨} (hs : s ∈ p)
     (ht : IsPavingAnalytic r t) : IsPavingAnalytic (image2 (· ×ˢ ·) p r) (s ×ˢ t) := by
   rw [← preimage_swap_prod]
-  refine ((ht.prod_of_mem hs).preimage Prod.swap).mono ?_
-  rintro _ ⟨_, ⟨B, hB, A, hA, rfl⟩, rfl⟩
-  exact ⟨A, hA, B, hB, (preimage_swap_prod _ _).symm⟩
+  exact (ht.prod_of_mem hs).preimage_swap
 
 /-- The product of two analytic sets is analytic for the product paving. -/
 theorem IsPavingAnalytic.prod {r : Set (Set 𝓨)} {t : Set 𝓨} (hs : IsPavingAnalytic p s)
@@ -339,7 +392,7 @@ theorem IsPavingAnalytic.prod {r : Set (Set 𝓨)} {t : Set 𝓨} (hs : IsPaving
   obtain ⟨A, hA, hsA⟩ := (isPavingAnalytic_iff.mp hs).exists_subset_iUnion
   obtain ⟨B, hB, htB⟩ := (isPavingAnalytic_iff.mp ht).exists_subset_iUnion
   have h_eq : s ×ˢ t = (⋃ n, s ×ˢ B n) ∩ ⋃ n, A n ×ˢ t := by
-    rw [← prod_iUnion, ← iUnion_prod_const, prod_inter_prod, inter_eq_left.mpr hsA,
+    simp only [← prod_iUnion, ← iUnion_prod_const, prod_inter_prod, inter_eq_left.mpr hsA,
       inter_eq_right.mpr htB]
   rw [h_eq]
   exact (IsPavingAnalytic.iUnion fun n ↦ hs.prod_of_mem (hB n)).inter
@@ -353,29 +406,6 @@ theorem isPavingAnalytic_isPavingAnalytic_iff :
   obtain ⟨A, hA, K, hK, rfl⟩ := mem_prodSigmaDelta_iff.mp ht
   rw [hst]
   exact .fst hq (.iInter fun n ↦ .iUnion fun m ↦ (hA n m).prod_of_mem (hK n m))
-
-/-- The analytic sets for the trace on `t` of a paving `p` are the traces on `t` of the analytic
-sets for `p`. -/
-theorem isPavingAnalytic_image_inter_iff {t : Set 𝓧} :
-    IsPavingAnalytic ((· ∩ t) '' p) s ↔ ∃ u, IsPavingAnalytic p u ∧ u ∩ t = s := by
-  have h_fst (A : ℕ → ℕ → Set 𝓧) {𝓚 : Type} (K : ℕ → ℕ → Set 𝓚) :
-      Prod.fst '' (⋂ n, ⋃ m, (A n m ∩ t) ×ˢ K n m) =
-        Prod.fst '' (⋂ n, ⋃ m, A n m ×ˢ K n m) ∩ t := by
-    ext x
-    simp only [mem_image, mem_iInter, mem_iUnion, mem_prod, mem_inter_iff, Prod.exists,
-      exists_and_right, exists_eq_right]
-    exact ⟨fun ⟨k, hk⟩ ↦ ⟨⟨k, fun n ↦ (hk n).imp fun _ h ↦ ⟨h.1.1, h.2⟩⟩, (hk 0).choose_spec.1.2⟩,
-      fun ⟨⟨k, hk⟩, hx⟩ ↦ ⟨k, fun n ↦ (hk n).imp fun _ h ↦ ⟨⟨h.1, hx⟩, h.2⟩⟩⟩
-  constructor
-  · rintro ⟨𝓚, q, hq, B, hB, rfl⟩
-    obtain ⟨C, hC, K, hK, rfl⟩ := mem_prodSigmaDelta_iff.mp hB
-    choose A hA hAC using hC
-    refine ⟨_, ⟨𝓚, q, hq, _, mem_prodSigmaDelta_iff.mpr ⟨A, hA, K, hK, rfl⟩, rfl⟩, ?_⟩
-    simp only [← h_fst, hAC]
-  · rintro ⟨_, ⟨𝓚, q, hq, B, hB, rfl⟩, rfl⟩
-    obtain ⟨A, hA, K, hK, rfl⟩ := mem_prodSigmaDelta_iff.mp hB
-    exact ⟨𝓚, q, hq, _, mem_prodSigmaDelta_iff.mpr
-      ⟨_, fun n m ↦ mem_image_of_mem _ (hA n m), K, hK, rfl⟩, (h_fst A K).symm⟩
 
 /-- If `p` is nonempty and the complement of every set of `p` is analytic for `p`, then every set of
 the σ-algebra generated by `p` is analytic for `p`. The empty paving is excluded: it has no analytic

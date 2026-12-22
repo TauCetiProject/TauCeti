@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import TauCeti.MeasureTheory.MeasurableSpace.PavingAnalytic.Basic
 
 import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Topology.Compactness.CompactSystem
 import TauCeti.Topology.Order.Interval.Exhaustion
 
@@ -22,11 +23,12 @@ for any standard Borel space `𝓚`, is measurably analytic
 (`TauCeti.IsMeasurableAnalyticFor.isMeasurableAnalytic`). The converse fails in general: if `𝓚` is
 countable, such projections are measurable.
 
-Let `ι` be a second countable linear order. In the product `𝓧 × ι`, the analytic sets for the
-paving of measurable sets are also the analytic sets for the smaller paving of the products of a
-measurable set of `𝓧` and a closed interval of `ι`
-(`TauCeti.isPavingAnalytic_image2_prod_measurableSet_Icc_iff`). When the closed intervals of `ι`
-are compact, they form a compact system, and the projections on `𝓧` are analytic.
+Let `ι` be a linear order which is second countable for its order topology, with its Borel
+σ-algebra. In the product `𝓧 × ι`, the analytic sets for the paving of measurable sets are also the
+analytic sets for the smaller paving of the products of a measurable set of `𝓧` and a set of `ι`
+which is a closed interval or `∅` (`TauCeti.isPavingAnalytic_image2_prod_measurableSet_Icc_iff`).
+When the closed intervals of `ι` are compact, these sets of `ι` form a compact system, and the
+projections on `𝓧` are analytic.
 
 ## Main definitions
 
@@ -37,19 +39,32 @@ are compact, they form a compact system, and the projections on `𝓧` are analy
 ## Main statements
 
 * `MeasurableSet.isPavingAnalytic_image2_prod_Icc`: a measurable subset of `𝓧 × ι` is analytic for
-  the products of measurable sets and closed intervals.
+  the products of a measurable set and a closed interval or `∅`.
 * `TauCeti.isPavingAnalytic_fst_of_image2_prod_measurableSet_Icc`,
   `MeasurableSet.isPavingAnalytic_fst`: projections of such sets are analytic for the paving of
   measurable sets.
 * `TauCeti.isPavingAnalytic_measurableSet_iff`: the analytic sets for the paving of measurable sets
   are the measurably analytic sets.
-* `TauCeti.IsMeasurableAnalytic.fst`: the projection along a standard Borel space of a measurably
-  analytic set is measurably analytic.
+* `TauCeti.IsMeasurableAnalytic.fst`, `TauCeti.IsMeasurableAnalytic.snd`: the projection along a
+  standard Borel space of a measurably analytic set is measurably analytic.
+* `TauCeti.IsMeasurableAnalytic.iUnion`, `TauCeti.IsMeasurableAnalytic.iInter`,
+  `TauCeti.IsMeasurableAnalytic.prod`: countable unions and intersections, and products, of
+  measurably analytic sets are measurably analytic.
+
+## Implementation notes
+
+The empty set is added to the closed intervals because an empty `ι` has no closed interval. If `ι`
+is empty, the paving of the products of a measurable set and a closed interval is empty, so that it
+has no analytic set, while `∅` is a measurable subset of `𝓧 × ι`.
 
 ## References
 
 * S. He, J. Wang and J. Yan, *Semimartingale theory and stochastic calculus*, CRC Press, 1992,
   Theorem 1.32.
+* PlanetMath, entries by user gel: *projections of analytic sets are analytic*,
+  https://planetmath.org/projectionsofanalyticsetsareanalytic, and *equivalent definitions of
+  analytic sets*, https://planetmath.org/equivalentdefinitionsofanalyticsets, for the projections of
+  measurable sets and `TauCeti.isPavingAnalytic_measurableSet_iff`.
 
 ## Provenance
 
@@ -58,7 +73,10 @@ The definitions and statements are adapted from brownian-motion
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/Choquet/AnalyticSet.lean` by Rémy Degenne, from
 `compl_mem_countableSupClosure_image2_prod_Icc` to `IsMeasurableAnalytic.isPavingAnalytic`. The
-equivalence `TauCeti.isPavingAnalytic_measurableSet_iff` is not in that project.
+proof of `TauCeti.IsMeasurableAnalytic.fst` is the construction `hs_for` in the proof of
+`IsMeasurableAnalytic.nullMeasurableSet_fst`, in the file `BrownianMotion/Choquet/Capacity.lean` by
+Rémy Degenne, with code by Yongxi Lin. The equivalence `TauCeti.isPavingAnalytic_measurableSet_iff`
+is not in that project.
 -/
 
 public section
@@ -75,8 +93,8 @@ section Interval
 
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] {t : Set (𝓧 × ι)}
 
-/-- The product of a measurable set and an order-connected set is analytic for the products of
-measurable sets and closed intervals. -/
+/-- The product of a measurable set and an order-connected set is analytic for the products of a
+measurable set and a closed interval or `∅`. -/
 private theorem isPavingAnalytic_prod_of_ordConnected [SecondCountableTopology ι]
     (hs : MeasurableSet s) {V : Set ι} (hV : V.OrdConnected) :
     IsPavingAnalytic (image2 (· ×ˢ ·) {A : Set 𝓧 | MeasurableSet A}
@@ -88,18 +106,9 @@ private theorem isPavingAnalytic_prod_of_ordConnected [SecondCountableTopology �
   exact .iUnion fun n ↦ isPavingAnalytic_of_mem
     (mem_image2_of_mem hs (mem_insert_of_mem _ ⟨a n, b n, rfl⟩))
 
-private theorem generateFrom_insert_empty_Icc [SecondCountableTopology ι]
-    [m : MeasurableSpace ι] [BorelSpace ι] :
-    MeasurableSpace.generateFrom (insert ∅ {K : Set ι | ∃ a b, Icc a b = K}) = m := by
-  rw [MeasurableSpace.generateFrom_insert_empty]
-  refine le_antisymm (MeasurableSpace.generateFrom_le ?_) ?_
-  · rintro _ ⟨a, b, rfl⟩
-    exact measurableSet_Icc
-  · rw [BorelSpace.measurable_eq (X := ι), borel_eq_generateFrom_Icc]
-    exact MeasurableSpace.generateFrom_mono fun _ ⟨a, b, _, h⟩ ↦ ⟨a, b, h⟩
-
-/-- A measurable subset of `𝓧 × ι` is analytic for the paving of the products of a measurable set
-and a closed interval. -/
+/-- Let `ι` be a linear order which is second countable for its order topology, with its Borel
+σ-algebra. A measurable subset of `𝓧 × ι` is analytic for the paving of the products of a measurable
+set and a set which is a closed interval or `∅`. -/
 theorem _root_.MeasurableSet.isPavingAnalytic_image2_prod_Icc [SecondCountableTopology ι]
     [MeasurableSpace ι] [BorelSpace ι] (ht : MeasurableSet t) :
     IsPavingAnalytic (image2 (· ×ˢ ·) {A : Set 𝓧 | MeasurableSet A}
@@ -119,7 +128,10 @@ theorem _root_.MeasurableSet.isPavingAnalytic_image2_prod_Icc [SecondCountableTo
     rcases hK with rfl | ⟨a, b, rfl⟩
     · rw [compl_empty]
       exact isPavingAnalytic_prod_of_ordConnected .univ ordConnected_univ
-    · rw [← Ici_inter_Iic, compl_inter, compl_Ici, compl_Iic, prod_union]
+    · have h_compl : (Icc a b)ᶜ = Iio a ∪ Ioi b := by
+        ext
+        simp [imp_iff_not_or]
+      rw [h_compl, prod_union]
       exact (isPavingAnalytic_prod_of_ordConnected .univ ordConnected_Iio).union
         (isPavingAnalytic_prod_of_ordConnected .univ ordConnected_Ioi)
   · obtain ⟨a, b, -, -, h_iUnion⟩ :=
@@ -127,10 +139,13 @@ theorem _root_.MeasurableSet.isPavingAnalytic_image2_prod_Icc [SecondCountableTo
     have h_span : IsCountablySpanning (insert ∅ {K : Set ι | ∃ a b, Icc a b = K}) :=
       ⟨fun n ↦ Icc (a n) (b n), fun n ↦ mem_insert_of_mem _ ⟨a n, b n, rfl⟩, h_iUnion⟩
     rwa [generateFrom_eq_prod MeasurableSpace.generateFrom_measurableSet
-      generateFrom_insert_empty_Icc isCountablySpanning_measurableSet h_span]
+      (by rw [MeasurableSpace.generateFrom_insert_empty, ← borel_eq_generateFrom_all_Icc,
+        BorelSpace.measurable_eq (X := ι)]) isCountablySpanning_measurableSet h_span]
 
-/-- A subset of `𝓧 × ι` is analytic for the paving of measurable sets if and only if it is analytic
-for the paving of the products of a measurable set and a closed interval. -/
+/-- Let `ι` be a linear order which is second countable for its order topology, with its Borel
+σ-algebra. A subset of `𝓧 × ι` is analytic for the paving of measurable sets if and only if it is
+analytic for the paving of the products of a measurable set and a set which is a closed interval or
+`∅`. -/
 theorem isPavingAnalytic_image2_prod_measurableSet_Icc_iff [SecondCountableTopology ι]
     [MeasurableSpace ι] [BorelSpace ι] :
     IsPavingAnalytic (image2 (· ×ˢ ·) {A : Set 𝓧 | MeasurableSet A}
@@ -142,15 +157,17 @@ theorem isPavingAnalytic_image2_prod_measurableSet_Icc_iff [SecondCountableTopol
   · exact MeasurableSet.prod hA .empty
   · exact MeasurableSet.prod hA measurableSet_Icc
 
-/-- If the closed intervals of `ι` are compact, the projection on `𝓧` of an analytic set for the
-products of measurable sets and closed intervals is analytic for the measurable sets. -/
-theorem isPavingAnalytic_fst_of_image2_prod_measurableSet_Icc [CompactIccSpace ι]
+end Interval
+
+/-- Let `ι` be a Hausdorff space with a preorder whose closed intervals are compact. The projection
+on `𝓧` of an analytic set for the products of a measurable set and a set of `ι` which is a closed
+interval or `∅` is analytic for the measurable sets. -/
+theorem isPavingAnalytic_fst_of_image2_prod_measurableSet_Icc [Preorder ι] [TopologicalSpace ι]
+    [T2Space ι] [CompactIccSpace ι] {t : Set (𝓧 × ι)}
     (ht : IsPavingAnalytic (image2 (· ×ˢ ·) {A : Set 𝓧 | MeasurableSet A}
       (insert ∅ {K | ∃ a b, Icc a b = K})) t) :
     IsPavingAnalytic {A | MeasurableSet A} (Prod.fst '' t) :=
   ht.fst (isCompactSystem_Icc ι).insert_empty
-
-end Interval
 
 /-! ### Projections of measurable sets -/
 
@@ -199,27 +216,68 @@ theorem IsMeasurableAnalytic.preimage [MeasurableSpace 𝓨] (hs : IsMeasurableA
   obtain ⟨t, ht, rfl⟩ := hs
   exact ⟨Prod.map g id ⁻¹' t, ht.preimage (hg.prodMap measurable_id), by ext; simp⟩
 
+/-- The projection along a standard Borel space of a measurably analytic set, on the second
+coordinate, is measurably analytic. -/
+theorem IsMeasurableAnalytic.snd [MeasurableSpace 𝓨] [StandardBorelSpace 𝓨] {t : Set (𝓨 × 𝓧)}
+    (ht : IsMeasurableAnalytic t) : IsMeasurableAnalytic (Prod.snd '' t) := by
+  have h := (ht.preimage measurable_swap).fst
+  rwa [← image_swap_eq_preimage_swap, image_image] at h
+
 /-- The analytic sets for the paving of measurable sets are the measurably analytic sets. -/
 theorem isPavingAnalytic_measurableSet_iff :
     IsPavingAnalytic {A | MeasurableSet A} s ↔ IsMeasurableAnalytic s := by
   constructor
   · intro hs
     obtain ⟨f, hf, rfl⟩ := mem_souslinClosure_iff.mp
-      ((isPavingAnalytic_iff_mem_souslinClosure hs.nonempty).mp hs)
+      ((isPavingAnalytic_iff_mem_souslinClosure hs.paving_nonempty).mp hs)
     have hf' l : MeasurableSet (f l) := by
       rcases hf l with h | h
       exacts [h ▸ .empty, h]
-    refine IsMeasurableAnalyticFor.isMeasurableAnalytic (𝓚 := ℕ → ℕ)
-      ⟨⋂ n, {x | x.1 ∈ f (List.ofFn fun i : Fin (n + 1) ↦ x.2 i)}, .iInter fun n ↦ ?_,
-        by ext; simp only [mem_souslinOperation_iff, mem_image, mem_iInter, mem_ofPred_eq,
-          Prod.exists, exists_and_right, exists_eq_right]⟩
-    have h_prod : MeasurableSet {x : 𝓧 × (Fin (n + 1) → ℕ) | x.1 ∈ f (List.ofFn x.2)} :=
-      measurableSet_setOfPred.mpr <| measurable_from_prod_countable_left fun v ↦
-        measurableSet_setOfPred.mp (hf' (List.ofFn v))
-    exact h_prod.preimage (f := fun x : 𝓧 × (ℕ → ℕ) ↦ (x.1, fun i : Fin (n + 1) ↦ x.2 i))
-      (by fun_prop)
+    exact IsMeasurableAnalyticFor.isMeasurableAnalytic (𝓚 := ℕ → ℕ)
+      ⟨_, .iInter fun n ↦ .iUnion fun v ↦ (hf' _).prod (PiNat.measurableSet_wordCylinder _),
+        souslinOperation_eq_fst_image f⟩
   · rintro ⟨t, ht, rfl⟩
     exact isPavingAnalytic_fst_of_image2_prod_measurableSet_Icc ht.isPavingAnalytic_image2_prod_Icc
+
+/-- A countable union of measurably analytic sets is measurably analytic. -/
+@[grind ←]
+theorem IsMeasurableAnalytic.iUnion {κ : Sort*} [Countable κ] {s : κ → Set 𝓧}
+    (hs : ∀ i, IsMeasurableAnalytic (s i)) : IsMeasurableAnalytic (⋃ i, s i) := by
+  rcases isEmpty_or_nonempty κ
+  · rw [iUnion_of_empty]
+    exact MeasurableSet.empty.isMeasurableAnalytic
+  · simp only [← isPavingAnalytic_measurableSet_iff] at hs ⊢
+    exact .iUnion hs
+
+/-- A countable intersection of measurably analytic sets is measurably analytic. -/
+@[grind ←]
+theorem IsMeasurableAnalytic.iInter {κ : Sort*} [Countable κ] {s : κ → Set 𝓧}
+    (hs : ∀ i, IsMeasurableAnalytic (s i)) : IsMeasurableAnalytic (⋂ i, s i) := by
+  rcases isEmpty_or_nonempty κ
+  · rw [iInter_of_empty]
+    exact MeasurableSet.univ.isMeasurableAnalytic
+  · simp only [← isPavingAnalytic_measurableSet_iff] at hs ⊢
+    exact .iInter hs
+
+/-- The union of two measurably analytic sets is measurably analytic. -/
+@[grind ←]
+theorem IsMeasurableAnalytic.union {t : Set 𝓧} (hs : IsMeasurableAnalytic s)
+    (ht : IsMeasurableAnalytic t) : IsMeasurableAnalytic (s ∪ t) := by
+  rw [← isPavingAnalytic_measurableSet_iff] at hs ht ⊢
+  exact hs.union ht
+
+/-- The intersection of two measurably analytic sets is measurably analytic. -/
+@[grind ←]
+theorem IsMeasurableAnalytic.inter {t : Set 𝓧} (hs : IsMeasurableAnalytic s)
+    (ht : IsMeasurableAnalytic t) : IsMeasurableAnalytic (s ∩ t) := by
+  rw [← isPavingAnalytic_measurableSet_iff] at hs ht ⊢
+  exact hs.inter ht
+
+/-- The product of two measurably analytic sets is measurably analytic. -/
+theorem IsMeasurableAnalytic.prod [MeasurableSpace 𝓨] {t : Set 𝓨} (hs : IsMeasurableAnalytic s)
+    (ht : IsMeasurableAnalytic t) : IsMeasurableAnalytic (s ×ˢ t) := by
+  rw [prod_eq]
+  exact (hs.preimage measurable_fst).inter (ht.preimage measurable_snd)
 
 /-- The projection along a standard Borel space of a measurable set is analytic for the paving of
 measurable sets. -/
