@@ -20,7 +20,9 @@ so infinite-dimensional cohomology contributes zero.
 
 Numerical equivalence of the extended classes implies numerical equivalence of the original
 classes. The converse requires testing against classes on the extended scheme that need not
-descend, and does not follow just from preservation of the pairing on pullback classes.
+descend, and does not follow just from preservation of the pairing on pullback classes. For smooth
+proper surfaces it is proved in
+`TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.FieldExtension`.
 
 ## References
 
