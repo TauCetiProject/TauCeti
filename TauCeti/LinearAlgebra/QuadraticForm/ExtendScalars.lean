@@ -24,7 +24,7 @@ import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.FreeBaseChange
+import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.Logic.Function.Extend
 import TauCeti.RingTheory.MvPolynomial.DualNumber
@@ -610,12 +610,12 @@ theorem nondegenerate_extendScalars_iff (A : Type*) [CommRing A] [Algebra K A]
     [Nontrivial A] [IsReduced A] (Q : QuadraticForm K (ι → K)) :
     (Q.extendScalars A).Nondegenerate ↔ Q.Nondegenerate := by
   let e := TensorProduct.piScalarRight K A A ι
-  have he : (Q.extendScalars A).comp e.toLinearMap = Q.freeBaseChange A :=
-    eq_freeBaseChange_iff.mpr fun v ↦ by
+  have he : (Q.extendScalars A).comp e.toLinearMap = Q.scalarExtension A :=
+    eq_scalarExtension_iff.mpr fun v ↦ by
       rw [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.piScalarRight_one_tmul, extendScalars_apply_algebraMap_comp]
   have hnd := ((Q.extendScalars A).isometryEquivOfCompLinearEquiv e).nondegenerate_iff
-  simpa only [he, nondegenerate_freeBaseChange_iff] using hnd
+  simpa only [he, nondegenerate_scalarExtension_iff] using hnd
 
 /-- A quadratic form with an isotropic vector `x` outside the kernel of its polar form represents
 every element of every commutative `K`-algebra after extension of scalars: if `b_Q(x, y) = 1`, then
