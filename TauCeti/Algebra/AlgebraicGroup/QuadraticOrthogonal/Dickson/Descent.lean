@@ -366,9 +366,7 @@ theorem mapDomain_dicksonMap_eq_one_iff
       (CommAlgCat.of R A)) :
     BialgHom.mapDomain (A := A) (dicksonMap hq).hom p = 1 ↔
       p.ofConv ((dicksonMap hq).hom (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) = 0 := by
-  rw [← (ConstantGroup.zmodTwoPointsEquiv R).injective.eq_iff, ← Subtype.coe_inj,
-    ConstantGroup.coe_zmodTwoPointsEquiv_one, ConstantGroup.coe_zmodTwoPointsEquiv_apply,
-    BialgHom.mapDomain_apply_apply]
+  rw [ConstantGroup.zmodTwo_point_eq_one_iff, BialgHom.mapDomain_apply_apply]
 
 /-- Over an algebra which splits `q`, every point of `ℤ/2ℤ` is a value of `D_q`. -/
 theorem _root_.QuadraticForm.IsSplitting.mapDomain_dicksonMap_surjective
