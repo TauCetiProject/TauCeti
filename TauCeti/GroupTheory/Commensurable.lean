@@ -43,6 +43,8 @@ a compact open subgroup `U` of a topological group is seen to be commensurated b
   `commensurator L ⊓ commensurator H ≤ commensurator (L ⊓ H)`.
 * `Subgroup.Commensurable.comap_commensurator_map`: for injective `f`, the preimage of the
   commensurator of `f(H)` is the commensurator of `H`.
+* `Subgroup.Commensurable.comap_commensurator_le`: for any `f : G →* G'`, the preimage of the
+  commensurator of `H'` lies in the commensurator of the preimage of `H'`.
 * `Subgroup.Commensurable.map_commensurator`: for injective `f`, the image of the commensurator of
   `H` is the part of the commensurator of `f(H)` lying in the range of `f`.
 * `Subgroup.IsFiniteRelIndex.map_commensurator`: if `H` has finite index in its commensurator and
@@ -88,6 +90,17 @@ theorem comap_commensurator_map (hf : Function.Injective f) (H : Subgroup G) :
     ext x
     simp [pointwise_smul_def]
   rw [mem_comap, commensurator_mem_iff, commensurator_mem_iff, hconj, map_injective_iff hf]
+
+/-- **Commensurating a preimage.** Along any homomorphism `f : G →* G'`, if `f g` commensurates a
+subgroup `H'` of `G'`, then `g` commensurates its preimage `f⁻¹(H')`. -/
+theorem comap_commensurator_le (f : G →* G') (H' : Subgroup G') :
+    (commensurator H').comap f ≤ commensurator (H'.comap f) := by
+  intro g hg
+  have hconj : MulAut.conj g • H'.comap f = (MulAut.conj (f g) • H').comap f := by
+    ext x
+    simp [mem_pointwise_smul_iff_inv_smul_mem, MulAut.inv_def]
+  rw [commensurator_mem_iff, hconj]
+  exact ((commensurator_mem_iff H' (f g)).1 hg).comap f
 
 /-- Along an injective homomorphism `f`, the image of the commensurator of `H` consists of the
 elements of the range of `f` that commensurate `f(H)`. -/
