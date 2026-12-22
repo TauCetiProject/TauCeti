@@ -195,9 +195,10 @@ theorem coe_moduleSheafObjEquivInvariants_apply
     (F : Sheaf (jointlySurjectiveTopology G) (ModuleCat.{u} Λ)) {S : ContAction FintypeCat.{u} G}
     (hS : Limits.IsTerminal S) (z : F.obj.obj (op S)) (s : (fiberFunctor G).obj S) :
     (moduleSheafObjEquivInvariants F hS z : moduleStalk F.obj) =
-      (point G).toPresheafFiber S s F.obj z := by
-  refine (coe_modulePresheafObjEquivInvariants_apply _ hS _ s).trans ?_
-  rw [LinearEquiv.apply_symm_apply, LinearEquiv.ofBijective_apply, moduleGermHom_apply_coe]
+      (point G).toPresheafFiber S s F.obj z :=
+  (coe_modulePresheafObjEquivInvariants_apply _ hS _ s).trans <|
+    congrArg (fun φ ↦ φ.val s)
+      ((modulePresheafObjEquiv _ S).apply_symm_apply (moduleGermHom F.obj S z))
 
 section Eval
 
