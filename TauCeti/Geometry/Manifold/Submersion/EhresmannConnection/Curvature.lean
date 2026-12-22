@@ -254,7 +254,7 @@ theorem mfderiv_curvature (h : IsEhresmannConnectionHom I J I' J' f D ρ D' Φ �
   have hfD' : ∀ᶠ y in 𝓝 x, ∀ w ∈ D' (Φ y), (mfderiv I I' Φ y).inverse w ∈ D y := by
     filter_upwards [hΦ.eventually] with y hy w hw
     have hinv := hy.isInvertible_mfderiv hm0
-    exact h.mem_of_mfderiv_mem hD hD' hinv.injective (by rwa [hinv.self_apply_inverse])
+    exact h.mem_of_mfderiv_mem hD hD' hinv.injective.injOn (by rwa [hinv.self_apply_inverse])
   have key := distributionLeviForm_restrict_mfderiv (hD.isContMDiffDistribution.of_le hn)
     (hD'.isContMDiffDistribution.of_le hn') hΦ.contMDiffAt hm (hΦ.isInvertible_mfderiv hm0) hfD
     hfD' (hD.horizontalLift x u) (hD.horizontalLift x v)

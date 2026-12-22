@@ -22,8 +22,8 @@ horizontal lifts of the two connections, the second condition is equivalent to t
 `TauCeti.IsEhresmannConnectionHom.of_mfderiv_horizontalLift`). As `Φ` covers `φ`, its derivative
 also carries vertical vectors to vertical vectors, so it intertwines the projections of the
 splittings `T_x P = D x ⊕ ker (dπ_x)` and `T_y Q = D' y ⊕ ker (dρ_y)` onto their horizontal and
-vertical parts. Where the derivative of `Φ` is injective, a tangent vector with horizontal image is
-therefore horizontal.
+vertical parts. Where the derivative of `Φ` is injective on vertical vectors, a tangent vector with
+horizontal image is therefore horizontal.
 
 The identity is a morphism and morphisms compose, so Ehresmann connections and their morphisms
 form a category. If `Φ` has a differentiable two-sided inverse `Φ'` and `φ` a differentiable left
@@ -49,8 +49,8 @@ holomorphic ones, so the same predicate describes morphisms of holomorphic conne
 * `TauCeti.IsEhresmannConnectionHom.mfderiv_projection` and
   `TauCeti.IsEhresmannConnectionHom.mfderiv_projection_ker`: a morphism intertwines the
   projections onto the horizontal and vertical parts.
-* `TauCeti.IsEhresmannConnectionHom.mem_of_mfderiv_mem`: a morphism whose derivative is injective at
-  a point reflects horizontality there.
+* `TauCeti.IsEhresmannConnectionHom.mem_of_mfderiv_mem`: a morphism whose derivative is injective on
+  the vertical vectors at a point reflects horizontality there.
 * `TauCeti.IsEhresmannConnectionHom.id` and `TauCeti.IsEhresmannConnectionHom.comp`: identities
   and composites of morphisms are morphisms.
 * `TauCeti.IsEhresmannConnectionHom.inverse` and `TauCeti.IsEhresmannConnectionHom.symm`: the
@@ -165,12 +165,14 @@ theorem mfderiv_projection_ker (x : P) (v : TangentSpace I x) :
     hD'.projection_ker_apply,
     h.mfderiv_apply_mfderiv_apply (hD.mdifferentiable x) (hD'.mdifferentiable _)]
 
-/-- **Morphisms with injective derivative reflect horizontality.** If the derivative of a morphism
-`(Φ, φ)` is injective at `x`, a tangent vector at `x` whose image is horizontal is horizontal: its
-vertical part is carried to the vertical part of the image, which vanishes. -/
-theorem mem_of_mfderiv_mem {x : P} (hinj : Injective (mfderiv I I' Φ x))
+/-- **Morphisms injective on vertical vectors reflect horizontality.** If the derivative of a
+morphism `(Φ, φ)` is injective on the vertical space `ker (dπ_x)`, a tangent vector at `x` whose
+image is horizontal is horizontal: its vertical part is carried to the vertical part of the image,
+which vanishes. -/
+theorem mem_of_mfderiv_mem {x : P} (hinj : Set.InjOn (mfderiv I I' Φ x) (mfderiv I J π x).ker)
     {v : TangentSpace I x} (hv : mfderiv I I' Φ x v ∈ D' (Φ x)) : v ∈ D x := by
-  refine (Submodule.projection_apply_eq_zero_iff (hD.isCompl_ker x).symm).1 (hinj ?_)
+  refine (Submodule.projection_apply_eq_zero_iff (hD.isCompl_ker x).symm).1 <|
+    hinj (Submodule.projection_apply_mem _ _) (zero_mem _) ?_
   rw [h.mfderiv_projection_ker hD hD', map_zero]
   exact (Submodule.projection_apply_eq_zero_iff (hD'.isCompl_ker (Φ x)).symm).2 hv
 
