@@ -104,7 +104,8 @@ theorem isSemisimpleRepresentation_adZeroRepresentation_of_isDiag
     (hρ : ∀ g, (ρ g : Matrix n n k).IsDiag) :
     (adZeroRepresentation ρ).IsSemisimpleRepresentation :=
   have := isSemisimpleRepresentation_adRepresentation_of_isDiag hρ
-  (adZeroSubtype ρ).isSemisimpleRepresentation_of_injective (adZeroSubtype_injective ρ)
+  (adZeroSubrepresentation ρ).subtype.isSemisimpleRepresentation_of_injective
+    (adZeroSubrepresentation ρ).subtype_injective
 
 end Diagonal
 
@@ -119,7 +120,8 @@ theorem isSemisimpleRepresentation_adZeroRepresentation_iff_eq_one
     (adZeroRepresentation ρ).IsSemisimpleRepresentation ↔ ρ = 1 := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · have htriv := h.eq_trivial_of_isUnipotent fun g ↦
-      (adZeroSubtype ρ).isNilpotent_sub_one_of_injective (adZeroSubtype_injective ρ)
+      (adZeroSubrepresentation ρ).subtype.isNilpotent_sub_one_of_injective
+        (adZeroSubrepresentation ρ).subtype_injective
         (isNilpotent_adRepresentation_sub_one ρ (hρ g))
     ext1 g
     refine Units.ext (eq_one_of_isNilpotent_sub_one_of_commute_single (hρ g) fun i j hij ↦ ?_)
@@ -136,7 +138,8 @@ theorem isSemisimpleRepresentation_adRepresentation_iff_eq_one
     (hρ : ∀ g, IsNilpotent ((ρ g : Matrix n n k) - 1)) :
     (adRepresentation ρ).IsSemisimpleRepresentation ↔ ρ = 1 := by
   refine ⟨fun h ↦ (isSemisimpleRepresentation_adZeroRepresentation_iff_eq_one hρ).1 ?_, ?_⟩
-  · exact (adZeroSubtype ρ).isSemisimpleRepresentation_of_injective (adZeroSubtype_injective ρ)
+  · exact (adZeroSubrepresentation ρ).subtype.isSemisimpleRepresentation_of_injective
+      (adZeroSubrepresentation ρ).subtype_injective
   · rintro rfl
     exact isSemisimpleRepresentation_adRepresentation_of_isDiag fun _ ↦ isDiag_one
 

@@ -106,8 +106,7 @@ theorem IsSemisimpleRepresentation.eq_trivial_of_isUnipotent
       rw [Submodule.nontrivial_iff_ne_bot]
       exact fun h ↦ hne (Subrepresentation.toSubmodule_injective h)
     obtain ⟨c, hc0, hc⟩ := exists_common_fixed_vector_of_isUnipotent C.toRepresentation
-      fun g ↦ C.subtype.isNilpotent_sub_one_of_injective
-        (by rw [Subrepresentation.coe_subtype]; exact Subtype.val_injective) (hρ g)
+      fun g ↦ C.subtype.isNilpotent_sub_one_of_injective C.subtype_injective (hρ g)
     have hmem : (c : V) ∈ (ρ.invariantsSubrepresentation ⊓ C).toSubmodule := by
       rw [Subrepresentation.toSubmodule_inf, toSubmodule_invariantsSubrepresentation]
       exact ⟨fun g ↦ Subrepresentation.toRepresentation_apply_coe.1 (hc g), c.property⟩
