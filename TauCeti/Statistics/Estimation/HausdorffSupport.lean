@@ -55,7 +55,7 @@ is at least `1`).
 * `TauCeti.lintegral_hausdorffDist_le`: the rate `C (log n / n)^{1/b}`.
 * `TauCeti.exists_pos_forall_min_one_le_measure_closedBall`: a lower bound `c r^b` for the mass of
   the balls of radius `r < r₀` about the points of `S` makes the law standard on `S`.
-* `TauCeti.tendsto_measure_lt_hausdorffDist`: for an i.i.d. sequence, with probability tending to
+* `TauCeti.tendsto_measure_hausdorffDist_gt`: for an i.i.d. sequence, with probability tending to
   `1` the Hausdorff distance is at most `2 (2/a)^{1/b} (log (n + 1) / n)^{1/b}`.
 * `TauCeti.isBoundedInProbabilityAlong_hausdorffDist`: under the local lower bound for the mass of
   balls, the Hausdorff distance divided by `(log (n + 1) / n)^{1/d}` is bounded in probability.
@@ -477,7 +477,7 @@ private theorem measure_hausdorffDist_range_gt_le (hindep : iIndepFun X P)
 
 /-- For every real exponent `b`, with probability tending to `1` the first `n` terms of an i.i.d.
 sequence whose law is `(a, b)`-standard on `S` are within Hausdorff distance `1` of `S`. -/
-private theorem tendsto_measure_one_lt_hausdorffDist (hindep : iIndepFun X P)
+private theorem tendsto_measure_hausdorffDist_gt_one (hindep : iIndepFun X P)
     (hX : ∀ i, HasLaw (X i) μ P) (hμS : μ Sᶜ = 0)
     (hstd : ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r))
     (ha : 0 < a) :
@@ -496,7 +496,7 @@ common law `μ`, carried by a set `S` and `(a, b)`-standard on it, where `a > 0`
 probability tending to `1` the Hausdorff distance of `{X 0, …, X (n - 1)}` to `S` is at most
 `2 (2/a)^{1/b} (log (n + 1) / n)^{1/b}`. For `b > 0` this level tends to `0`; for `b ≤ 0` it is
 eventually at least `2`. -/
-theorem tendsto_measure_lt_hausdorffDist (hindep : iIndepFun X P)
+theorem tendsto_measure_hausdorffDist_gt (hindep : iIndepFun X P)
     (hX : ∀ i, HasLaw (X i) μ P) (hμS : μ Sᶜ = 0)
     (hstd : ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r))
     (ha : 0 < a) :
@@ -512,7 +512,7 @@ theorem tendsto_measure_lt_hausdorffDist (hindep : iIndepFun X P)
   rcases le_or_gt b 0 with hb | hb
   · -- For `b ≤ 0` the level is eventually at least `1`.
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-      (tendsto_measure_one_lt_hausdorffDist hindep hX hμS hstd ha) (.of_forall fun _ ↦ zero_le) ?_
+      (tendsto_measure_hausdorffDist_gt_one hindep hX hμS hstd ha) (.of_forall fun _ ↦ zero_le) ?_
     filter_upwards [hlog.eventually_le_const ha, eventually_ne_atTop 0] with n hn hn0
     have hone : 1 ≤ (2 * (Real.log (n + 1) / n) / a) ^ b⁻¹ :=
       Real.one_le_rpow_of_pos_of_le_one_of_nonpos
@@ -546,7 +546,7 @@ theorem isBoundedInProbabilityAlong_hausdorffDist (hindep : iIndepFun X P)
   obtain ⟨a, ha, hstd⟩ := exists_pos_forall_min_one_le_measure_closedBall hμS hc hr₀ hball
   refine isBoundedInProbabilityAlong_iff.2 fun ε hε ↦
     ⟨2 * (2 / a) ^ (1 / d), by positivity, ?_⟩
-  filter_upwards [(tendsto_measure_lt_hausdorffDist hindep hX hμS hstd ha).eventually_le_const
+  filter_upwards [(tendsto_measure_hausdorffDist_gt hindep hX hμS hstd ha).eventually_le_const
     (ENNReal.ofReal_pos.2 hε), eventually_ne_atTop 0] with n hn hn0
   have hrate : 0 < (Real.log (n + 1) / n) ^ (1 / d) :=
     Real.rpow_pos_of_pos (log_add_one_div_pos hn0) _
