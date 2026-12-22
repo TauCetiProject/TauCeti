@@ -143,7 +143,8 @@ theorem lift_coeff (s : FixedVectorExpansion F wave) (e : κ ≃ ι) (q : κ →
 `(j, n) ↦ (e j, n + q j)` is a bijection. -/
 theorem forall_apply_add_iff (e : κ ≃ ι) (q : κ → ℤ) (Q : ι → ℤ → Prop) :
     (∀ j n, Q (e j) (n + q j)) ↔ ∀ i m, Q i m :=
-  ⟨fun h i m ↦ by simpa using h (e.symm i) (m - q (e.symm i)), fun h _ _ ↦ h _ _⟩
+  (forall_congr' fun j ↦ (Equiv.addRight (q j)).forall_congr_right).trans
+    (e.forall_congr_right (q := fun i ↦ ∀ m, Q i m))
 
 /-- A property holds for all lifted coefficients exactly when it holds for all coefficients. -/
 theorem forall_liftedCoefficients_iff {α : Type*} (e : κ ≃ ι) (q : κ → ℤ) (c : ι → ℤ → α)
