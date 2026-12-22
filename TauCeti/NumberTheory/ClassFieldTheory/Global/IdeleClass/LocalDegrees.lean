@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacewiseCohomology
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.SumFormula
 import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
-import TauCeti.NumberTheory.ClassFieldTheory.Global.SemilocalBrauer
+import TauCeti.NumberTheory.ClassFieldTheory.Global.Semilocal.Brauer
 
 /-!
 # The image of `H²` of the ideles in `H²` of the idele classes
@@ -28,6 +29,9 @@ says which classes of `H²(G, C_K)` lift to the ideles.
 * `IsDedekindDomain.HeightOneSpectrum.eq_zero_of_map_idelesToIdeleClass_eq_zero_of_forall_ne`,
   `NumberField.InfinitePlace.eq_zero_of_map_idelesToIdeleClass_eq_zero_of_forall_ne`: a class
   supported at one finite or infinite place of `F` that vanishes in `H²(G, C_K)` is zero.
+* `IsDedekindDomain.HeightOneSpectrum.surjective_map_idelesToIdeleClass_of_stabilizer_eq_top`,
+  `NumberField.InfinitePlace.surjective_map_idelesToIdeleClass_of_stabilizer_eq_top`: the map is
+  surjective if one decomposition group is all of `G`.
 
 ## References
 
@@ -103,14 +107,15 @@ open TauCeti.ClassFieldTheory
 variable {F K : Type} [Field F] [NumberField F] [Field K] [NumberField K] [Algebra F K]
   [IsGalois F K]
 
-/-- Let `x ∈ H²(Gal(K/F), I_K)` have zero semi-local component at every infinite place of `F` and
-at every finite place of `F` other than `v₀`. If `x` vanishes in `H²(Gal(K/F), C_K)`, then
+/-- Let `x ∈ H²(Gal(K/F), I_K)` vanish in `H²(Gal(K/F), C_K)`. If `x` has zero semi-local
+component at every infinite place of `F` and at every finite place of `F` other than `v₀`, then
 `x = 0`. -/
 theorem eq_zero_of_map_idelesToIdeleClass_eq_zero_of_forall_ne (v₀ : HeightOneSpectrum (𝓞 F))
     {x : groupCohomology (idelesRep F K) 2}
+    (h0 : map (MonoidHom.id _) (idelesToIdeleClass F K) 2 x = 0)
     (h1 : ∀ v ≠ v₀, map (MonoidHom.id _) (idelesToSemilocalUnits (K := F) K v) 2 x = 0)
-    (h2 : ∀ v, map (MonoidHom.id _) (idelesToInfiniteSemilocalUnits (K := F) K v) 2 x = 0)
-    (h0 : map (MonoidHom.id _) (idelesToIdeleClass F K) 2 x = 0) : x = 0 :=
+    (h2 : ∀ v, map (MonoidHom.id _) (idelesToInfiniteSemilocalUnits (K := F) K v) 2 x = 0) :
+    x = 0 :=
   eq_zero_of_forall_sum_ne (.inl v₀) (fun v hv ↦ h1 v (ne_of_apply_ne _ hv))
     (fun v _ ↦ h2 v) h0
 
@@ -123,14 +128,15 @@ open TauCeti.ClassFieldTheory
 variable {F K : Type} [Field F] [NumberField F] [Field K] [NumberField K] [Algebra F K]
   [IsGalois F K]
 
-/-- Let `x ∈ H²(Gal(K/F), I_K)` have zero semi-local component at every finite place of `F` and
-at every infinite place of `F` other than `v₀`. If `x` vanishes in `H²(Gal(K/F), C_K)`, then
+/-- Let `x ∈ H²(Gal(K/F), I_K)` vanish in `H²(Gal(K/F), C_K)`. If `x` has zero semi-local
+component at every finite place of `F` and at every infinite place of `F` other than `v₀`, then
 `x = 0`. -/
 theorem eq_zero_of_map_idelesToIdeleClass_eq_zero_of_forall_ne (v₀ : InfinitePlace F)
     {x : groupCohomology (idelesRep F K) 2}
+    (h0 : map (MonoidHom.id _) (idelesToIdeleClass F K) 2 x = 0)
     (h1 : ∀ v, map (MonoidHom.id _) (idelesToSemilocalUnits (K := F) K v) 2 x = 0)
-    (h2 : ∀ v ≠ v₀, map (MonoidHom.id _) (idelesToInfiniteSemilocalUnits (K := F) K v) 2 x = 0)
-    (h0 : map (MonoidHom.id _) (idelesToIdeleClass F K) 2 x = 0) : x = 0 :=
+    (h2 : ∀ v ≠ v₀, map (MonoidHom.id _) (idelesToInfiniteSemilocalUnits (K := F) K v) 2 x = 0) :
+    x = 0 :=
   eq_zero_of_forall_sum_ne (.inr v₀) (fun v _ ↦ h1 v)
     (fun v hv ↦ h2 v (ne_of_apply_ne _ hv)) h0
 
@@ -157,37 +163,33 @@ theorem forall_nsmul_map_idelesToIdeleClass_eq_zero_iff (n : ℕ) :
     classical
     refine ⟨fun w ↦ ?_, fun w ↦ ?_⟩
     · let v := w.under (𝓞 F)
-      have : w.asIdeal.LiesOver v.asIdeal := ⟨rfl⟩
       refine (v.forall_nsmul_semilocalUnitsCohomology_two_eq_zero_iff w n).1 fun a ↦ ?_
       obtain ⟨x, hx, hx'⟩ :=
         exists_groupCohomology_map_semilocal_eq (K := F) K 2 (DFinsupp.single v a) 0
       have h0 : n • x = 0 := v.eq_zero_of_map_idelesToIdeleClass_eq_zero_of_forall_ne
+        (by rw [map_nsmul]; exact h x)
         (fun v' hv ↦ by rw [map_nsmul, hx, DFinsupp.single_eq_of_ne hv, smul_zero])
         (fun v' ↦ by rw [map_nsmul, hx', Pi.zero_apply, smul_zero])
-        (by rw [map_nsmul]; exact h x)
       rw [← DFinsupp.single_eq_same
           (β := fun v : HeightOneSpectrum (𝓞 F) ↦ groupCohomology (semilocalUnitsRep K v) 2)
           (i := v) (b := a), ← hx, ← map_nsmul, h0, map_zero]
     · let v := w.comap (algebraMap F K)
-      have : w.LiesOver v := ⟨rfl⟩
       refine (v.forall_nsmul_infiniteSemilocalUnitsCohomology_two_eq_zero_iff w n).1 fun a ↦ ?_
       obtain ⟨x, hx, hx'⟩ := exists_groupCohomology_map_semilocal_eq (K := F) K 2 0 (Pi.single v a)
       have h0 : n • x = 0 := v.eq_zero_of_map_idelesToIdeleClass_eq_zero_of_forall_ne
+        (by rw [map_nsmul]; exact h x)
         (fun v' ↦ by rw [map_nsmul, hx, DFinsupp.zero_apply, smul_zero])
         (fun v' hv ↦ by rw [map_nsmul, hx', Pi.single_eq_of_ne hv, smul_zero])
-        (by rw [map_nsmul]; exact h x)
       rw [← Pi.single_eq_same (M := fun v ↦ groupCohomology (infiniteSemilocalUnitsRep K v) 2) v a,
         ← hx', ← map_nsmul, h0, map_zero]
   · rintro ⟨hfin, hinf⟩ x
     have h0 : n • x = 0 := by
       refine eq_zero_of_forall_groupCohomology_map_semilocal_eq_zero K 2 (fun v ↦ ?_) (fun v ↦ ?_)
       · obtain ⟨w, rfl⟩ := HeightOneSpectrum.under_surjective (𝓞 F) (𝓞 K) v
-        have : w.asIdeal.LiesOver (w.under (𝓞 F)).asIdeal := ⟨rfl⟩
         rw [map_nsmul]
         exact (HeightOneSpectrum.forall_nsmul_semilocalUnitsCohomology_two_eq_zero_iff
           _ w n).2 (hfin w) _
       · obtain ⟨w, rfl⟩ := InfinitePlace.comap_surjective (K := K) v
-        have : w.LiesOver (w.comap (algebraMap F K)) := ⟨rfl⟩
         rw [map_nsmul]
         exact (InfinitePlace.forall_nsmul_infiniteSemilocalUnitsCohomology_two_eq_zero_iff
           _ w n).2 (hinf w) _
@@ -205,14 +207,12 @@ theorem natCard_range_map_idelesToIdeleClass_dvd_iff (n : ℕ) :
       (∀ w : HeightOneSpectrum (𝓞 K),
         Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w.asIdeal) ∣ n) ∧
       ∀ w : InfinitePlace K, Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w) ∣ n := by
+  let f := (map (A := idelesRep F K) (MonoidHom.id _) (idelesToIdeleClass F K) 2).hom.toAddMonoidHom
   have := isAddCyclic_groupCohomology_two_ideleClassRep F K
-  have : IsAddCyclic (LinearMap.range
-      (map (A := idelesRep F K) (MonoidHom.id _) (idelesToIdeleClass F K) 2).hom) :=
-    isAddCyclic_of_injective (LinearMap.range _).subtype.toAddMonoidHom Subtype.val_injective
-  rw [← forall_nsmul_map_idelesToIdeleClass_eq_zero_iff, ← IsAddCyclic.exponent_eq_card,
-    AddMonoid.exponent_dvd_iff_forall_nsmul_eq_zero]
-  exact ⟨fun h x ↦ congrArg Subtype.val (h ⟨_, x, rfl⟩),
-    fun h ⟨_, x, hx⟩ ↦ Subtype.ext (hx ▸ h x)⟩
+  rw [← forall_nsmul_map_idelesToIdeleClass_eq_zero_iff]
+  refine (iff_of_eq (congrArg (· ∣ n) f.card_range_eq_addOrderOf)).trans ?_
+  rw [addOrderOf_dvd_iff_nsmul_eq_zero, AddMonoidHom.ext_iff]
+  simp [f]
 
 /-- **When every class of `H²(G, C_K)` lifts to the ideles.** For a finite Galois extension `K/F`
 of number fields with group `G`, the map `H²(G, I_K) → H²(G, C_K)` is surjective exactly when every
@@ -226,21 +226,19 @@ theorem surjective_map_idelesToIdeleClass_iff :
           Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w.asIdeal) ∣ n) →
         (∀ w : InfinitePlace K, Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w) ∣ n) →
         Module.finrank F K ∣ n := by
-  set R := LinearMap.range
-    (map (A := idelesRep F K) (MonoidHom.id _) (idelesToIdeleClass F K) 2).hom
+  let f := (map (A := idelesRep F K) (MonoidHom.id _) (idelesToIdeleClass F K) 2).hom.toAddMonoidHom
+  have := isAddCyclic_groupCohomology_two_ideleClassRep F K
   have hc := natCard_groupCohomology_two_ideleClassRep F K
   have : Finite (groupCohomology (ideleClassRep F K) 2) :=
     Nat.finite_of_card_ne_zero (hc ▸ Module.finrank_pos.ne')
   have hA := natCard_range_map_idelesToIdeleClass_dvd_iff F K
-  refine ⟨fun hs n hfin hinf ↦ ?_, fun h ↦ ?_⟩
-  · have := (hA n).2 ⟨hfin, hinf⟩
-    rwa [LinearMap.range_eq_top.2 hs, Nat.card_congr Submodule.topEquiv.toEquiv, hc] at this
-  · have hd : Nat.card R.toAddSubgroup ∣ Module.finrank F K :=
-      hc ▸ AddSubgroup.card_addSubgroup_dvd_card _
-    have htop : R.toAddSubgroup = ⊤ := AddSubgroup.eq_top_of_card_eq _ <|
-      (Nat.dvd_antisymm hd (h _ ((hA _).1 dvd_rfl).1 ((hA _).1 dvd_rfl).2)).trans hc.symm
-    exact LinearMap.range_eq_top.1 <| Submodule.toAddSubgroup_injective <|
-      htop.trans Submodule.top_toAddSubgroup.symm
+  refine f.surjective_iff_addOrderOf_eq_natCard.trans ?_
+  rw [hc, ← f.card_range_eq_addOrderOf]
+  refine ⟨fun h n hfin hinf ↦ ?_, fun h ↦ ?_⟩
+  · rw [← h]
+    exact (hA n).2 ⟨hfin, hinf⟩
+  · exact Nat.dvd_antisymm (hc ▸ AddSubgroup.card_addSubgroup_dvd_card _)
+      (h _ ((hA _).1 dvd_rfl).1 ((hA _).1 dvd_rfl).2)
 
 end TauCeti.ClassFieldTheory
 
