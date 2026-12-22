@@ -22,14 +22,16 @@ import TauCeti.Topology.Algebra.IsUniformGroup.Defs
 /-!
 # Examples of equilibrium states
 
-* `TauCeti.isEquilibriumState_infinitePi`: on the one-sided full shift over a finite alphabet, the
+In the namespace `TauCeti.Examples.EquilibriumState`:
+
+* `isEquilibriumState_infinitePi`: on the one-sided full shift over a finite alphabet, the
   Bernoulli measure whose letter `a` has mass proportional to `exp (f a)` is an equilibrium state of
   the potential `x ↦ f (x 0)`. In particular the uniform Bernoulli measure has maximal entropy
-  (`TauCeti.isMeasureOfMaximalEntropy_infinitePi`).
-* `TauCeti.isMeasureOfMaximalEntropy_add_left_iff`: for a left translation of a compact
-  metrizable group every invariant probability has maximal entropy. A translation with several
-  invariant probabilities, such as the identity of a nontrivial group, therefore has several
-  measures of maximal entropy.
+  (`isMeasureOfMaximalEntropy_infinitePi`).
+* `isMeasureOfMaximalEntropy_add_left_iff`: for a left translation of a compact metrizable group
+  every invariant probability has maximal entropy. A translation with several invariant
+  probabilities, such as the identity of a nontrivial group, therefore has several measures of
+  maximal entropy.
 -/
 
 public section
@@ -37,7 +39,7 @@ public section
 open Dynamics MeasureTheory Set
 open scoped Topology Uniformity
 
-namespace TauCeti
+namespace TauCeti.Examples.EquilibriumState
 
 section FullShift
 
@@ -113,4 +115,4 @@ theorem isMeasureOfMaximalEntropy_add_left_iff [CompactSpace G]
     coverEntropy_eq_zero_of_uniformEquicontinuous he isCompact_univ.totallyBounded univ_nonempty,
     EReal.coe_ennreal_zero]
 
-end TauCeti
+end TauCeti.Examples.EquilibriumState
