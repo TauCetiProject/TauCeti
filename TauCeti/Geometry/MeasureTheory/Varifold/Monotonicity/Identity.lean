@@ -259,7 +259,8 @@ private theorem zpow_mul_integral_sub_eq [IsFiniteMeasureOnCompacts V]
   have hs0 : 0 < s := hσ.trans_le hs.1
   have hsW : closedBall x s ⊆ W := (closedBall_subset_closedBall hs.2).trans hρW
   have key := hasDerivAt_zpow_mul_integral_sub (V := V) (x := x)
-    (contDiff_radialCutoffDeriv (n + 1) (n := 1)) (radialCutoffDeriv_succ_eventuallyEq n)
+    (contDiff_radialCutoffDeriv (n + 1) (n := 1))
+    (by rw [radialCutoffDeriv_zero]; exact radialCutoffDeriv_eventuallyEq_one n.succ_ne_zero)
     (fun t ↦ radialCutoffDeriv_of_one_le) hs0 hsW
   rw [firstVariation_radialCutoffField_eq hrep] at key
   convert key using 1

@@ -9,6 +9,7 @@ public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Analysis.PDE.HopfLax.Basic
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Convex.Superlinear
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # The Hopf–Lax formula for Lipschitz initial data
@@ -51,8 +52,10 @@ convex `L`:
   `g x - t M ≤ u (t, x) ≤ g x + t L 0`.
 * `LipschitzWith.lipschitzWith_hopfLax`: `u (t, ·)` is `K`-Lipschitz.
 * `LipschitzWith.hopfLax_hopfLax`: the semigroup property.
-* `LipschitzWith.abs_hopfLax_sub_hopfLax_le_mul`, `LipschitzWith.lipschitzOnWith_uncurry_hopfLax`:
-  Lipschitz continuity in time and jointly in space and time on `t > 0`.
+* `LipschitzWith.abs_hopfLax_sub_hopfLax_le_mul`, `LipschitzWith.lipschitzOnWith_uncurry_hopfLax`,
+  `LipschitzWith.lipschitzOnWith_uncurry_update_hopfLax`:
+  Lipschitz continuity in time, jointly in space and time on `t > 0`, and on `[0, ∞) × E` when
+  extended by the datum at time `0`.
 * `LipschitzWith.exists_isMinOn_hopfLax`: attainment of the infimum.
 
 ## References
@@ -66,7 +69,7 @@ public section
 noncomputable section
 
 open Set Filter Function
-open scoped NNReal
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -231,6 +234,40 @@ theorem _root_.LipschitzWith.lipschitzOnWith_uncurry_hopfLax (hg : LipschitzWith
     exact le_max_left _ _
   simp only [uncurry_apply_pair]
   linarith [mul_le_mul_of_nonneg_left hd₁ K.coe_nonneg, mul_le_mul_of_nonneg_left hd₂ hC]
+
+/-- **The Hopf–Lax value is Lipschitz up to time `0`.** For a `K`-Lipschitz datum `g` and a convex
+Lagrangian with `K ‖w‖ - M ≤ L w`, the Hopf–Lax value extended by `g` at time `0` is Lipschitz on
+`[0, ∞) × E`, with constant `K + max M (L 0)`. -/
+theorem _root_.LipschitzWith.lipschitzOnWith_uncurry_update_hopfLax (hg : LipschitzWith K g)
+    (hL : ∀ w, K * ‖w‖ - M ≤ L w) (hLc : ConvexOn ℝ univ L) :
+    LipschitzOnWith (Real.toNNReal (K + max M (L 0))) (uncurry (update (hopfLax L g) 0 g))
+      (Ici 0 ×ˢ univ) := by
+  have hpos : LipschitzOnWith (Real.toNNReal (K + max M (L 0)))
+      (uncurry (update (hopfLax L g) 0 g)) (Ioi 0 ×ˢ univ) := fun p hp q hq ↦ by
+    simp only [uncurry_def, update_of_ne hp.1.ne', update_of_ne hq.1.ne']
+    exact hg.lipschitzOnWith_uncurry_hopfLax hL hLc hp hq
+  have hcl : closure (Ioi (0 : ℝ) ×ˢ (univ : Set E)) = Ici 0 ×ˢ univ := by
+    rw [closure_prod_eq, closure_Ioi, closure_univ]
+  rw [← hcl]
+  refine hpos.closure_of_continuousWithinAt fun ⟨t, x⟩ hp ↦ ?_
+  have ht : t = 0 := by
+    rw [hcl] at hp
+    exact le_antisymm (not_lt.1 fun h ↦ hp.2 ⟨h, mem_univ x⟩) hp.1.1
+  subst ht
+  rw [ContinuousWithinAt, uncurry_apply_pair, update_self]
+  have hgx : Tendsto (fun q : ℝ × E ↦ g q.2) (𝓝[Ioi 0 ×ˢ univ] (0, x)) (𝓝 (g x)) :=
+    (hg.continuous.comp continuous_snd).continuousWithinAt
+  refine hgx.congr_dist
+    (squeeze_zero' (g := fun q : ℝ × E ↦ q.1 * max M (L 0))
+      (Eventually.of_forall fun _ ↦ dist_nonneg) ?_ ?_)
+  · filter_upwards [self_mem_nhdsWithin] with q hq
+    simp only [uncurry_def, update_of_ne hq.1.ne']
+    rw [dist_comm, Real.dist_eq]
+    exact hg.abs_hopfLax_sub_le hL hq.1 q.2
+  · have hfst : Tendsto (fun q : ℝ × E ↦ q.1 * max M (L 0)) (𝓝[Ioi 0 ×ˢ univ] (0, x))
+        (𝓝 (0 * max M (L 0))) :=
+      (continuous_fst.mul continuous_const).continuousWithinAt
+    simpa using hfst
 
 /-- **Attainment in the Hopf–Lax formula.** On a proper space, for a Lipschitz datum and a
 continuous superlinear Lagrangian, the infimum defining the Hopf–Lax value at a time `t > 0` is

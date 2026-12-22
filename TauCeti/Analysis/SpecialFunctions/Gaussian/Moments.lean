@@ -26,6 +26,8 @@ The whole-line absolute real-power moments are also characterized and evaluated.
 
 ## Main results
 
+* `TauCeti.integral_Ioi_rpow_mul_exp_neg_div_sq` evaluates the Gaussian integral
+  `∫ t in Ioi 0, t ^ (-(s + 3)) * exp (-b / t ^ 2)` for `-2 < s` and `0 < b`.
 * `TauCeti.integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff`: `x ↦ x ^ k * exp (-b * x ^ 2)` is
   integrable on `(0, ∞)` if and only if `0 < b`.
 * `TauCeti.integral_Ioi_pow_mul_exp_neg_mul_sq`: general evaluation
@@ -64,6 +66,25 @@ theorem integral_abs_rpow_mul_exp_neg_mul_sq {q b : ℝ} (hq : -1 < q) (hb : 0 <
   have h := integral_abs_rpow_mul_exp_neg_mul_abs_rpow (p := 2) two_pos hq hb
   simpa only [Real.rpow_two, sq_abs, div_self (by norm_num : (2 : ℝ) ≠ 0),
     one_mul] using h
+
+/-- The Gaussian moment in the reciprocal variable on the positive half-line. -/
+theorem integral_Ioi_rpow_mul_exp_neg_div_sq {s b : ℝ} (hs : -2 < s) (hb : 0 < b) :
+    ∫ t in Ioi (0 : ℝ), t ^ (-(s + 3)) * Real.exp (-b / t ^ 2) =
+      Real.Gamma (s / 2 + 1) / 2 * b ^ (-s / 2 - 1) := by
+  rw [← integral_comp_rpow_Ioi _ (p := -1) (by norm_num)]
+  calc
+    _ = ∫ t in Ioi (0 : ℝ), t ^ (s + 1) * Real.exp (-b * t ^ (2 : ℝ)) := by
+      apply setIntegral_congr_fun measurableSet_Ioi
+      intro t (ht : 0 < t)
+      simp only [abs_neg, abs_one, one_mul, smul_eq_mul, Real.rpow_neg_one]
+      rw [Real.inv_rpow ht.le, ← Real.rpow_neg ht.le, neg_neg, ← mul_assoc, ← Real.rpow_add ht,
+        div_eq_mul_inv, inv_pow, inv_inv, Real.rpow_two]
+      rw [show (-1 : ℝ) - 1 + (s + 3) = s + 1 by ring]
+    _ = _ := by
+      rw [integral_rpow_mul_exp_neg_mul_rpow (by norm_num : (0 : ℝ) < 2)
+        (by linarith : -1 < s + 1) hb]
+      rw [show -(s + 1 + 1) / 2 = -s / 2 - 1 by ring, show (s + 1 + 1) / 2 = s / 2 + 1 by ring]
+      ring
 
 /-- The monomial Gaussian weight `x ↦ x ^ k * exp (-b * x ^ 2)` is integrable on `(0, ∞)` if and
 only if `0 < b`. -/
