@@ -120,7 +120,7 @@ theorem subsingleton_toGroup_iff {p : ℕ} (hp : 1 < p) {A : FinAbPGroupClass} :
 theorem invariantFactors_toGroup {p : ℕ} [NeZero p] (hp : p ≠ 1) (A : FinAbPGroupClass) :
     AddCommGroup.invariantFactors (toGroup p A) = A.2.parts.sort.map (p ^ ·) := by
   have hp' : 1 < p := by have := NeZero.ne p; omega
-  rw [← Multiset.reverse_sort_ge]
+  rw [← Multiset.reverse_sort_swap (· ≤ ·)]
   refine AddCommGroup.invariantFactors_eq_iff.2 ⟨?_, ?_, ⟨?_⟩⟩
   · exact List.pairwise_map.2 ((List.pairwise_reverse.2 (Multiset.pairwise_sort _ _)).imp
       fun h ↦ pow_dvd_pow p h)

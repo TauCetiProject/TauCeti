@@ -69,7 +69,9 @@ spirit as the antitonicity above, the inverse square root of a real `x` is at mo
 `‖x‖ₑ ^ (-1/2)`, with equality for `x > 0`. Two bounds on kernels `1 / √d` with `d` a product
 of three linear factors follow: at infinity the kernel decays like `y ^ (-3/2)`, and near three
 distinct poles the product of the factors `‖z - eᵢ‖ₑ ^ (-1/2)` is controlled by their sum,
-since at most one of them can be large.
+since at most one of them can be large. For `0 < c`, the inverse square root of `c⁻¹ m` is
+`√c m^(-1/2)` for every real `m`, with `0⁻¹ = ∞`; this is the scaling law of a length scale
+`m^(-1/2)` built from a curvature quantity `m` that scales like `c⁻¹`.
 
 Writing `a ^ p = a ^ (p - q) * a ^ q` for `a ≠ 0, ∞`, a bound `a ^ (p - q) ≤ b ^ (p - q)` turns into
 `a ^ p ≤ b ^ (p - q) * a ^ q`. Applied to `a = ‖f x‖ₑ` and integrated, this compares `Lᵖ` and
@@ -312,12 +314,16 @@ theorem mul_rpow_lt_of_lt_rpow_of_le_mul {p q : ℝ} (hpq : p.HolderConjugate q)
   calc L * H ≤ C * A ^ (1 / p) * H := by gcongr
     _ = C * H * A ^ (1 / p) := by ring
 
+/-- For `1 ≤ p`, `a ^ p = a * a ^ (p - 1)` in `ℝ≥0∞`. -/
+theorem rpow_eq_mul_rpow_sub_one (a : ℝ≥0∞) {p : ℝ} (hp : 1 ≤ p) :
+    a ^ p = a * a ^ (p - 1) := by
+  conv_lhs => rw [← add_sub_cancel 1 p,
+    rpow_add_of_nonneg 1 (p - 1) zero_le_one (sub_nonneg.2 hp), rpow_one]
+
 /-- For `1 ≤ r` and `a ≤ b`, `a ^ r ≤ b ^ (r - 1) * a`. -/
 theorem rpow_le_rpow_sub_one_mul {a b : ℝ≥0∞} (hab : a ≤ b) {r : ℝ} (hr : 1 ≤ r) :
     a ^ r ≤ b ^ (r - 1) * a := by
-  calc a ^ r = a ^ (r - 1) * a := by
-        conv_lhs => rw [← sub_add_cancel r 1]
-        rw [rpow_add_of_nonneg _ _ (by linarith) zero_le_one, rpow_one]
+  calc a ^ r = a ^ (r - 1) * a := by rw [rpow_eq_mul_rpow_sub_one a hr, mul_comm]
     _ ≤ b ^ (r - 1) * a := by gcongr
 
 /-- **The tangent-line inequality for powers in `ℝ≥0∞`.** For `1 ≤ r`, the increment of `x ↦ x ^ r`
@@ -692,6 +698,11 @@ theorem min_le_rpow_one_sub_mul_rpow (x y : ℝ≥0∞) {p : ℝ} (hp₀ : 0 ≤
     _ ≤ x ^ (1 - p) * y ^ p := mul_le_mul' (rpow_le_rpow (min_le_left _ _) (sub_nonneg.2 hp₁))
         (rpow_le_rpow (min_le_right _ _) hp₀)
 
+/-- For `0 < p`, `a ^ p = ⨆ t < a, t ^ p` in `ℝ≥0∞`. -/
+theorem rpow_eq_iSup_lt (a : ℝ≥0∞) {p : ℝ} (hp : 0 < p) :
+    a ^ p = ⨆ (t : ℝ≥0∞) (_ : t < a), t ^ p := by
+  simp only [← ENNReal.iSup_rpow_of_pos hp, ENNReal.iSup_lt_eq_self]
+
 /-- A nonpositive real power is antitone on `ℝ≥0∞`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`. -/
 theorem rpow_le_rpow_of_nonpos {x y : ℝ≥0∞} {z : ℝ} (hxy : x ≤ y) (hz : z ≤ 0) :
     y ^ z ≤ x ^ z := by
@@ -855,6 +866,17 @@ theorem ofReal_inv_sqrt_le_enorm_rpow (x : ℝ) : ENNReal.ofReal (√x)⁻¹ ≤
   rw [Real.inv_sqrt_eq_rpow, ← ofReal_rpow_of_pos hx, Real.eNorm_of_nonneg hx.le]
   norm_num
 
+/-- For `0 < c`, `(c⁻¹ m)^(-1/2) = √c m^(-1/2)` in `ℝ≥0∞`, with `0⁻¹ = ∞`. -/
+theorem ofReal_inv_mul_inv_rpow_inv_two {c : ℝ} (hc : 0 < c) (m : ℝ) :
+    (ENNReal.ofReal (c⁻¹ * m))⁻¹ ^ (2⁻¹ : ℝ) =
+      ENNReal.ofReal (Real.sqrt c) * (ENNReal.ofReal m)⁻¹ ^ (2⁻¹ : ℝ) := by
+  rw [ENNReal.ofReal_mul (inv_nonneg.2 hc.le),
+    ENNReal.mul_inv (Or.inl (ENNReal.ofReal_pos.2 (inv_pos.2 hc)).ne')
+      (Or.inl ENNReal.ofReal_ne_top),
+    ← ENNReal.ofReal_inv_of_pos (inv_pos.2 hc), inv_inv,
+    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+    ENNReal.ofReal_rpow_of_nonneg hc.le (by norm_num), Real.sqrt_eq_rpow, one_div]
+
 /-- If `y > 0` and `y³ ≤ 2 |d|`, then `1 / √d ≤ √2 y^(-3/2)`, as values in `ℝ≥0∞`. This is the
 decay at infinity of a kernel `1 / √d(x)` for a cubic `d` with leading coefficient `4`, with
 `y = 1 + |x|`. -/
@@ -973,9 +995,7 @@ theorem rpow_one_sub_inv_mul_le_add_rpow {r : ℝ} (hr : 1 ≤ r) (x y : ℝ≥0
             congr 1
             field_simp
     calc x ^ (1 - r⁻¹) * y ≤ y ^ (r - 1) * y := by gcongr
-      _ = y ^ (r - 1) * y ^ (1 : ℝ) := by rw [ENNReal.rpow_one]
-      _ = y ^ r := by
-          rw [← ENNReal.rpow_add_of_nonneg _ _ (by linarith) zero_le_one, sub_add_cancel]
+      _ = y ^ r := by rw [mul_comm, ← ENNReal.rpow_eq_mul_rpow_sub_one y hr]
       _ ≤ x + y ^ r := le_add_self
 
 /-- A bound `‖a‖ ≤ ‖b‖ + ‖c‖` between norms, raised to a power `q ≥ 1` in `ℝ≥0∞`:
