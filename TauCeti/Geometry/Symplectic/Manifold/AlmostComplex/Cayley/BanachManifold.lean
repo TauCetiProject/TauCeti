@@ -205,7 +205,7 @@ theorem isCayleySlice_compatible
       ⟨fun hJ ↦ ⟨fun x ↦ (hJ x).tames,
         (cayleyCoord_mem_compatibleTangentSpace_iff hσ h₀ fun x ↦ (hJ x).tames).2 hJ⟩,
       fun hJ ↦ (cayleyCoord_mem_compatibleTangentSpace_iff hσ h₀ hJ.1).1 hJ.2⟩
-  rwa [inf_eq_right.2 (compatibleTangentSpace_le hσ J₀)] at h
+  rwa [inf_eq_right.2 (compatibleTangentSpace_le_tangentSpace hσ J₀)] at h
 
 end Form
 

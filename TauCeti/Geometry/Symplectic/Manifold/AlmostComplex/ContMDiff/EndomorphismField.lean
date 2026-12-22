@@ -204,7 +204,7 @@ theorem mem_compatibleTangentSpace {J : ContMDiffAlmostComplexStructure I n M}
       (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x) := Iff.rfl
 
 /-- A variation among compatible structures is a variation. -/
-theorem compatibleTangentSpace_le (J : ContMDiffAlmostComplexStructure I n M) :
+theorem compatibleTangentSpace_le_tangentSpace (J : ContMDiffAlmostComplexStructure I n M) :
     compatibleTangentSpace hσ J ≤ J.tangentSpace := fun _ hY ↦
   mem_tangentSpace_iff_forall.2 fun x ↦
     SymplecticForm.compatibleTangentSpace_le_tangentSpace (mem_compatibleTangentSpace hσ |>.1 hY x)
@@ -215,14 +215,13 @@ structures exactly when `σ(Y v, J w) + σ(J v, Y w) = 0`. -/
 theorem mem_compatibleTangentSpace_iff_apply_add_apply_eq_zero
     {J : ContMDiffAlmostComplexStructure I n M}
     (hJ : ∀ x, (hσ.symplecticFormAt x).Invariant (J.almostComplexStructureAt x))
-    {Y : EndomorphismField I n M} :
-    Y ∈ compatibleTangentSpace hσ J ↔ Y ∈ J.tangentSpace ∧ ∀ x (v w : TangentSpace I x),
+    {Y : EndomorphismField I n M} (hY : Y ∈ J.tangentSpace) :
+    Y ∈ compatibleTangentSpace hσ J ↔ ∀ x (v w : TangentSpace I x),
       hσ.symplecticFormAt x (Y x v) (J x w) + hσ.symplecticFormAt x (J x v) (Y x w) = 0 := by
-  rw [mem_compatibleTangentSpace, mem_tangentSpace_iff_forall, ← forall_and]
+  rw [mem_compatibleTangentSpace]
   refine forall_congr' fun x ↦ ?_
-  rw [← and_iff_right_of_imp fun h ↦ SymplecticForm.compatibleTangentSpace_le_tangentSpace h]
-  refine and_congr_right fun hY ↦ ?_
-  rw [SymplecticForm.mem_compatibleTangentSpace_iff_isSelfAdjoint hY]
+  rw [SymplecticForm.mem_compatibleTangentSpace_iff_isSelfAdjoint
+    (mem_tangentSpace_iff_forall.1 hY x)]
   simp only [LinearMap.IsSelfAdjoint, LinearMap.IsAdjointPair,
     SymplecticForm.associatedBilinForm_apply]
   refine forall₂_congr fun v w ↦ ?_
