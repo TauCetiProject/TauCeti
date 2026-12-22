@@ -45,6 +45,11 @@ private def sqrtUnit (r : Units.posSubgroup ℝ) : ℂˣ :=
   Units.map Complex.ofRealHom.toMonoidHom
     (Real.sqrtUnit ((Units.mem_posSubgroup _).mp r.property))
 
+private theorem sqrtUnit_mul_self (r : Units.posSubgroup ℝ) :
+    (sqrtUnit r : ℂ) * sqrtUnit r = ((r.val : ℝ) : ℂ) := by
+  simpa [sqrtUnit, pow_two] using
+    congrArg Complex.ofReal (Real.sq_sqrtUnit ((Units.mem_posSubgroup _).mp r.property))
+
 /-- The determinant-one diagonal of the positive square root of a norm value. -/
 def normDiagonal : Units.posSubgroup ℝ →ₜ* SL(2, ℂ) where
   toFun r := diag2nUnit zero_ne_one (sqrtUnit r)
@@ -73,14 +78,16 @@ def normDiagonal : Units.posSubgroup ℝ →ₜ* SL(2, ℂ) where
     simp only [diag2nUnit_coe, Units.val_inv_eq_inv_val]
     exact (continuous_pi fun i ↦ (h.if_const _ (hi.if_const _ continuous_const))).matrix_diagonal
 
+private theorem normDiagonal_apply (r : Units.posSubgroup ℝ) :
+    normDiagonal r = diag2nUnit zero_ne_one (sqrtUnit r) :=
+  rfl
+
 /-- The matrix coordinates of the norm diagonal. -/
 @[simp]
 theorem normDiagonal_val (r : Units.posSubgroup ℝ) :
     (normDiagonal r).val =
       !![(Real.sqrt (r.val : ℝ) : ℂ), 0; 0, (Real.sqrt (r.val : ℝ) : ℂ)⁻¹] := by
-  -- Unfold the bundled continuous homomorphism to use the matrix formula for `diag2nUnit`.
-  change (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (sqrtUnit r)).val = _
-  rw [← Units.mk0_val (sqrtUnit r) (sqrtUnit r).ne_zero, diag2nUnit_mk0]
+  rw [normDiagonal_apply, ← Units.mk0_val (sqrtUnit r) (sqrtUnit r).ne_zero, diag2nUnit_mk0]
   simpa [sqrtUnit] using diag2_coe' (sqrtUnit r).ne_zero
 
 /-- The norm diagonal is injective on positive real units. -/
@@ -105,28 +112,19 @@ theorem normDiagonal_conj_upper (r : Units.posSubgroup ℝ) :
   have hE : (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ) = single 0 1 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp
-  rw [hE]
-  -- Unfold the diagonal homomorphism before applying the diagonal matrix-unit formula.
-  change (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (sqrtUnit r)).val * single 0 1 1 *
-    ((diag2nUnit zero_ne_one (sqrtUnit r))⁻¹).val = _
-  rw [diag2nUnit_inv, diag2nUnit_coe, diag2nUnit_coe, diagonal_mul_single_mul_diagonal,
-    Matrix.smul_single]
-  simp [sqrtUnit, ← pow_two, ← Complex.ofReal_pow,
-    Real.sq_sqrt ((Units.mem_posSubgroup _).mp r.property).le]
+  rw [hE, normDiagonal_apply, diag2nUnit_inv, diag2nUnit_coe, diag2nUnit_coe,
+    diagonal_mul_single_mul_diagonal, Matrix.smul_single]
+  simp [sqrtUnit_mul_self]
 
 /-- Conjugation by the norm diagonal scales the parameter of an upper transvection by the norm. -/
 theorem normDiagonal_conj_transvection (r : Units.posSubgroup ℝ) (z : ℂ) :
     normDiagonal r * SpecialLinearGroup.transvection zero_ne_one z * (normDiagonal r)⁻¹ =
       SpecialLinearGroup.transvection zero_ne_one (((r.val : ℝ) : ℂ) * z) := by
   apply Subtype.ext
-  -- Unfold the diagonal homomorphism before applying the diagonal conjugation formula.
-  change (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (sqrtUnit r)).val * Matrix.transvection 0 1 z *
-    ((diag2nUnit zero_ne_one (sqrtUnit r))⁻¹).val = Matrix.transvection 0 1 _
-  have hsq : (sqrtUnit r : ℂ) * sqrtUnit r = ((r.val : ℝ) : ℂ) := by
-    simp [sqrtUnit, ← pow_two, ← Complex.ofReal_pow,
-      Real.sq_sqrt ((Units.mem_posSubgroup _).mp r.property).le]
-  rw [diag2nUnit_inv, diag2nUnit_coe, diag2nUnit_coe,
-    diagonal_mul_transvection_mul_diagonal (fun i ↦ by fin_cases i <;> simp), ← hsq]
+  rw [normDiagonal_apply, diag2nUnit_inv, ← sqrtUnit_mul_self]
+  simp only [SpecialLinearGroup.coe_mul, diag2nUnit_coe, transvection_coe]
+  rw [← Matrix.transvection, ← Matrix.transvection,
+    diagonal_mul_transvection_mul_diagonal (fun i ↦ by fin_cases i <;> simp)]
   congr 1
   simp [mul_right_comm]
 

@@ -49,7 +49,7 @@ public section
 noncomputable section
 
 open Matrix Matrix.SpecialLinearGroup SemidirectProduct TauCeti TauCeti.Langlands Topology
-open scoped MatrixGroups SemidirectProduct
+open scoped MatrixGroups
 
 variable {W : Type*} [Group W] [TopologicalSpace W]
 
@@ -70,13 +70,17 @@ theorem ContinuousMonoidHom.toAdd_weilDeligneAction_apply (norm : W →ₜ* Unit
 namespace TauCeti.Langlands
 
 /-- The Weil–Deligne group `ℂ ⋊ W` of a group with a continuous positive norm, in which
-`w z w⁻¹ = ‖w‖ z`. Its product topology is available with `open scoped SemidirectProduct`. -/
+`w z w⁻¹ = ‖w‖ z`. It carries the product topology. -/
 abbrev WeilDeligneGroup (norm : W →ₜ* Units.posSubgroup ℝ) :=
   Multiplicative ℂ ⋊[norm.weilDeligneAction] W
 
 namespace WeilDeligneGroup
 
 variable (norm : W →ₜ* Units.posSubgroup ℝ)
+
+/-- The Weil–Deligne group carries the product topology of `ℂ × W`. -/
+instance instTopologicalSpace : TopologicalSpace (WeilDeligneGroup norm) :=
+  SemidirectProduct.instTopologicalSpace
 
 /-- The defining relation `w z w⁻¹ = ‖w‖ z` of the Weil–Deligne group. -/
 theorem inr_mul_inl_mul_inr_inv (w : W) (z : ℂ) :
@@ -91,10 +95,8 @@ theorem inr_mul_inl_mul_inr_inv (w : W) (z : ℂ) :
 instance [IsTopologicalGroup W] : IsTopologicalGroup (WeilDeligneGroup norm) := by
   apply isTopologicalGroup_of_continuous_action
   have h : Continuous fun p : W × Multiplicative ℂ ↦
-      Multiplicative.ofAdd ((((norm p.1).val : ℝ) : ℂ) * p.2.toAdd) :=
-    continuous_ofAdd.comp ((Complex.continuous_ofReal.comp (Units.continuous_val.comp
-      (continuous_subtypeVal.comp (norm.continuous.comp continuous_fst)))).mul
-        (continuous_toAdd.comp continuous_snd))
+      Multiplicative.ofAdd ((((norm p.1).val : ℝ) : ℂ) * p.2.toAdd) := by
+    fun_prop
   refine h.congr fun p ↦ Multiplicative.toAdd.injective ?_
   simp
 
@@ -130,8 +132,8 @@ diagonal. -/
 theorem weilDeligneEmbedding_snd (x : WeilDeligneGroup norm) :
     (norm.weilDeligneEmbedding x).2 =
       SpecialLinearGroup.transvection zero_ne_one x.left.toAdd * normDiagonal (norm x.right) := by
-  rw [← transvectionHom_apply]
-  rfl
+  rw [← inl_left_mul_inr_right x, map_mul]
+  simp [weilDeligneEmbedding]
 
 /-- On `W` the embedding is `w ↦ (w, diag(‖w‖^(1/2), ‖w‖^(-1/2)))`. -/
 @[simp]
@@ -201,9 +203,8 @@ theorem isEmbedding_weilDeligneEmbedding : IsEmbedding norm.weilDeligneEmbedding
 theorem isClosedEmbedding_weilDeligneEmbedding :
     IsClosedEmbedding norm.weilDeligneEmbedding := by
   refine ⟨norm.isEmbedding_weilDeligneEmbedding, ?_⟩
-  have hsqrt : Continuous fun p : W × SL(2, ℂ) ↦ (√((norm p.1).val : ℝ) : ℂ) :=
-    Complex.continuous_ofReal.comp (Real.continuous_sqrt.comp (Units.continuous_val.comp
-      (continuous_subtypeVal.comp (norm.continuous.comp continuous_fst))))
+  have hsqrt : Continuous fun p : W × SL(2, ℂ) ↦ (√((norm p.1).val : ℝ) : ℂ) := by
+    fun_prop
   have hrange : Set.range norm.weilDeligneEmbedding =
       {p | p.2 1 0 = 0} ∩ {p | p.2 0 0 = (√((norm p.1).val : ℝ) : ℂ)} :=
     Set.ext norm.mem_range_weilDeligneEmbedding_iff

@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
 # Topology on projective special linear groups
@@ -160,15 +161,8 @@ namespace Matrix.ProjectiveSpecialLinearGroup
 theorem continuous_mk_transvection {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     [TopologicalSpace R] {i j : n} (h : i ≠ j) :
     Continuous fun c : R ↦
-      (SpecialLinearGroup.transvection h c : ProjectiveSpecialLinearGroup n R) := by
-  have hc : Continuous fun c : R ↦ (SpecialLinearGroup.transvection h c : Matrix n n R) := by
-    refine continuous_matrix fun k l ↦ ?_
-    simp only [SpecialLinearGroup.transvection_coe, Matrix.add_apply, Matrix.single_apply]
-    by_cases hkl : i = k ∧ j = l
-    · obtain ⟨rfl, rfl⟩ := hkl
-      simpa [h] using continuous_id'
-    · simpa [hkl] using continuous_const
-  exact continuous_quot_mk.comp (Topology.IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr hc)
+      (SpecialLinearGroup.transvection h c : ProjectiveSpecialLinearGroup n R) :=
+  continuous_quot_mk.comp (SpecialLinearGroup.continuous_transvection h)
 
 /-- The translation `upperRightHom x ∈ PSL(2, R)` depends continuously on `x` for any topology
 on `R`. -/
