@@ -74,6 +74,18 @@ private theorem symm_mem_of_tendsto
       ((e.continuousOn_symm.continuousAt hmem).tendsto.comp (hb.prodMk_nhds hc))
   exact hV.mem_of_tendsto hlim h
 
+omit [NormedSpace 𝕜 F] [∀ b, AddCommGroup (E b)] [∀ b, Module 𝕜 (E b)] in
+/-- The base points and the coordinates in a trivialization of vectors over `Λ` converge to those of
+the limit vector. -/
+private theorem tendsto_proj_and_coord (e : Trivialization F (π F E))
+    {v₀ : {v : TotalSpace F E // v.proj ∈ Λ}} (hx₀ : v₀.val.proj ∈ e.baseSet)
+    {l : Filter {v : TotalSpace F E // v.proj ∈ Λ}} (hl : l ≤ 𝓝 v₀) :
+    Tendsto (fun v ↦ v.val.proj) l (𝓝 v₀.val.proj) ∧
+      Tendsto (fun v ↦ (e v.val).2) l (𝓝 (e v₀.val).2) := by
+  have hval : Tendsto Subtype.val l (𝓝 v₀.val) := (continuous_subtypeVal.tendsto v₀).mono_left hl
+  exact ⟨((FiberBundle.continuous_proj F E).tendsto _).comp hval,
+    (e.continuousAt (e.mem_source.2 hx₀)).snd.tendsto.comp hval⟩
+
 /-- The coordinates of a sum `v ∈ V x ⊕ W x` split as `a + b`, where the vectors with coordinates
 `t a` and `t b` lie in `V x` and `W x` for every scalar `t`. -/
 private theorem exists_coordinate_split (e : Trivialization F (π F E)) [e.IsLinear 𝕜] {x : Λ}
@@ -83,11 +95,12 @@ private theorem exists_coordinate_split (e : Trivialization F (π F E)) [e.IsLin
   obtain ⟨p, hp, q, hq, rfl⟩ := Submodule.mem_sup.1 hv
   set φ := e.continuousLinearEquivAt 𝕜 (x : B) hx
   have hφ (z : E (x : B)) : e.symm x (φ z) = z := e.symm_apply_apply_mk hx z
+  have hφ' (z : E (x : B)) : (e ⟨x, z⟩).2 = φ z :=
+    congr($(e.apply_eq_prod_continuousLinearEquivAt 𝕜 x hx z).2)
   refine ⟨φ p, fun t ↦ ⟨?_, ?_⟩⟩
   · rw [← map_smul, hφ]
     exact (V x).smul_mem t hp
-  · change e.symm x (t • φ (p + q) - t • φ p) ∈ W x
-    rw [← smul_sub, ← map_sub, add_sub_cancel_left, ← map_smul, hφ]
+  · rw [hφ', ← smul_sub, ← map_sub, add_sub_cancel_left, ← map_smul, hφ]
     exact (W x).smul_mem t hq
 
 /-- Along an ultrafilter, the scalars `t = (1 + ‖a‖)⁻¹` and the bounded vectors `t a` have limits
@@ -111,16 +124,16 @@ private theorem exists_tendsto_inv_one_add_norm_smul [ProperSpace F] {X : Type*}
     (u.map fun x ↦ (((1 + ‖a x‖)⁻¹ : ℝ) : 𝕜) • a x)
     (le_principal_iff.2 (Eventually.of_forall (f := (u : Filter X)) fun x ↦
       mem_closedBall_zero_iff.2 ((hnorm x).trans_le (sub_le_self _ (inv_pos.2 (ht x)).le))))
-  replace hs : Tendsto (fun x ↦ (1 + ‖a x‖)⁻¹) u (𝓝 s) := hs
-  replace hc : Tendsto (fun x ↦ (((1 + ‖a x‖)⁻¹ : ℝ) : 𝕜) • a x) u (𝓝 c) := hc
-  exact ⟨s, c, tendsto_nhds_unique hc.norm (by simpa only [hnorm] using hs.const_sub 1),
+  rw [Ultrafilter.coe_map] at hs hc
+  exact ⟨s, c,
+    tendsto_nhds_unique (Tendsto.norm hc) (by simpa only [hnorm] using Tendsto.const_sub 1 hs),
     (RCLike.continuous_ofReal.tendsto s).comp hs, hc⟩
 
 variable [VectorBundle 𝕜 F E]
 
-/-- **Sums of disjoint closed families of fibre subspaces are closed.** If `V` and `W` have closed
-carriers over `Λ` and `V x ∩ W x = 0` for every `x ∈ Λ`, then `x ↦ V x ⊕ W x` has closed carrier
-over `Λ`. -/
+/-- **Sums of disjoint closed families of fibre subspaces are closed.** If the model fibre is
+finite-dimensional, `V` and `W` have closed carriers over `Λ` and `V x ∩ W x = 0` for every
+`x ∈ Λ`, then `x ↦ V x ⊕ W x` has closed carrier over `Λ`. -/
 theorem isClosed_sup [FiniteDimensional 𝕜 F]
     (hV : IsClosed {v : {v : TotalSpace F E // v.proj ∈ Λ} |
       v.val.snd ∈ V ⟨v.val.proj, v.property⟩})
@@ -133,12 +146,7 @@ theorem isClosed_sup [FiniteDimensional 𝕜 F]
   refine isClosed_iff_ultrafilter.2 fun v₀ u hu hS ↦ ?_
   set e := trivializationAt F E v₀.val.proj
   have hx₀ : v₀.val.proj ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' _
-  have hval : Tendsto Subtype.val (u : Filter _) (𝓝 v₀.val) :=
-    (continuous_subtypeVal.tendsto v₀).mono_left hu
-  have hproj : Tendsto (fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦ v.val.proj) u
-      (𝓝 v₀.val.proj) := ((FiberBundle.continuous_proj F E).tendsto _).comp hval
-  have hcoord : Tendsto (fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦ (e v.val).2) u
-      (𝓝 (e v₀.val).2) := (e.continuousAt (e.mem_source.2 hx₀)).snd.tendsto.comp hval
+  obtain ⟨hproj, hcoord⟩ := tendsto_proj_and_coord e hx₀ hu
   -- the coordinate `a v` of the component of `v` in `V`
   have hsplit : ∀ᶠ v : {v : TotalSpace F E // v.proj ∈ Λ} in u, ∃ a : F, ∀ t : 𝕜,
       e.symm v.val.proj (t • a) ∈ V ⟨v.val.proj, v.property⟩ ∧
@@ -154,9 +162,11 @@ theorem isClosed_sup [FiniteDimensional 𝕜 F]
     (b := fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦ ⟨v.val.proj, v.property⟩) hW e hx₀ hproj
     ((hs.smul hcoord).sub hc) (ha.mono fun v hv ↦ (hv _).2)
   set φ := e.continuousLinearEquivAt 𝕜 v₀.val.proj hx₀
-  change φ.symm c ∈ V ⟨v₀.val.proj, v₀.property⟩ at hcV
-  change φ.symm ((s : 𝕜) • φ v₀.val.snd - c) ∈ W ⟨v₀.val.proj, v₀.property⟩ at hcW
-  rw [map_sub, map_smul, φ.symm_apply_apply] at hcW
+  have hφ (z : F) : e.symm v₀.val.proj z = φ.symm z := by
+    rw [e.symm_continuousLinearEquivAt_eq hx₀, e.symmL_apply hx₀]
+  rw [hφ] at hcV
+  rw [hφ, ← e.continuousLinearEquivAt_apply' (R := 𝕜) v₀.val (e.mem_source.2 hx₀), map_sub,
+    map_smul, φ.symm_apply_apply] at hcW
   have hs0 : (s : 𝕜) ≠ 0 := by
     intro h0
     rw [h0, zero_smul, zero_sub, neg_mem_iff] at hcW
@@ -179,15 +189,12 @@ theorem isClosed_span_singleton {σ : ∀ x, E x}
   set e := trivializationAt F E v₀.val.proj
   have hx₀ : v₀.val.proj ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' _
   set φ := e.continuousLinearEquivAt 𝕜 v₀.val.proj hx₀
-  have hval : Tendsto Subtype.val (u : Filter _) (𝓝 v₀.val) :=
-    (continuous_subtypeVal.tendsto v₀).mono_left hu
-  have hproj : Tendsto (fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦ v.val.proj) u
-      (𝓝 v₀.val.proj) := ((FiberBundle.continuous_proj F E).tendsto _).comp hval
-  have hcoord : Tendsto (fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦ (e v.val).2) u
-      (𝓝 (φ v₀.val.snd)) := (e.continuousAt (e.mem_source.2 hx₀)).snd.tendsto.comp hval
+  obtain ⟨hproj, hcoord⟩ := tendsto_proj_and_coord e hx₀ hu
   let s (x : B) : F := (e (TotalSpace.mk' F x (σ x))).2
+  have hs {x : B} (hx : x ∈ e.baseSet) : s x = e.continuousLinearEquivAt 𝕜 x hx (σ x) :=
+    congr($(e.apply_eq_prod_continuousLinearEquivAt 𝕜 x hx (σ x)).2)
   have hsec : Tendsto (fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦ s v.val.proj) u
-      (𝓝 (φ (σ v₀.val.proj))) :=
+      (𝓝 (s v₀.val.proj)) :=
     (e.continuousAt (x := TotalSpace.mk' F v₀.val.proj (σ v₀.val.proj))
       (e.mem_source.2 hx₀)).snd.tendsto.comp ((hσ _ v₀.property).tendsto.comp
         (tendsto_nhdsWithin_iff.2 ⟨hproj, Eventually.of_forall fun v ↦ v.property⟩))
@@ -199,14 +206,14 @@ theorem isClosed_span_singleton {σ : ∀ x, E x}
     filter_upwards [hproj.eventually (e.open_baseSet.mem_nhds hx₀), hS] with v hve hv
     obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hv
     have hv₂ : (e v.val).2 = c • s v.val.proj := by
-      change e.continuousLinearEquivAt 𝕜 v.val.proj hve v.val.snd =
-        c • e.continuousLinearEquivAt 𝕜 v.val.proj hve (σ v.val.proj)
-      rw [← hc, map_smul]
+      rw [← e.continuousLinearEquivAt_apply' (R := 𝕜) v.val (e.mem_source.2 hve), hs hve, ← hc,
+        map_smul]
     rw [hv₂, map_smul, smul_smul, smul_eq_mul, mul_comm]
   have hlim := tendsto_nhds_unique_of_eventuallyEq
     (((f.continuous.tendsto _).comp hsec).smul hcoord)
     (((f.continuous.tendsto _).comp hcoord).smul hsec) heq
-  rw [hf, one_smul, ← map_smul] at hlim
+  rw [hs hx₀, hf, one_smul, ← map_smul,
+    ← e.continuousLinearEquivAt_apply' (R := 𝕜) v₀.val (e.mem_source.2 hx₀)] at hlim
   exact Submodule.mem_span_singleton.2 ⟨_, (φ.injective hlim).symm⟩
 
 end TauCeti.BundleSubspace

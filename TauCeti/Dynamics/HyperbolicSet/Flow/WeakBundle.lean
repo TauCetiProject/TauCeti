@@ -87,32 +87,15 @@ theorem unstableBundle_subset_weakUnstableBundle : S.unstableBundle ⊆ S.weakUn
 @[simp]
 theorem weakStableBundle_reverse : S.reverse.weakStableBundle = S.weakUnstableBundle := by
   ext v
-  rw [mem_weakStableBundle, mem_weakUnstableBundle, reverse_stable, Flow.generator_reverse,
-    ← Set.neg_singleton, Submodule.span_neg]
+  rw [mem_weakStableBundle, mem_weakUnstableBundle, reverse_stable,
+    Flow.span_generator_reverse]
 
 /-- The weak stable bundle of a flow is the weak unstable bundle of the reversed flow. -/
 @[simp]
 theorem weakUnstableBundle_reverse : S.reverse.weakUnstableBundle = S.weakStableBundle := by
   ext v
-  rw [mem_weakStableBundle, mem_weakUnstableBundle, reverse_unstable, Flow.generator_reverse,
-    ← Set.neg_singleton, Submodule.span_neg]
-
-/-- The weak unstable and stable subspaces are complementary: `T_xM = (E^u_x ⊕ ℝX(x)) ⊕ E^s_x`. -/
-theorem isCompl_unstable_sup_span {x : M} (hx : x ∈ Λ) :
-    IsCompl (S.unstable x ⊔ Submodule.span ℝ {g.generator I x}) (S.stable x) := by
-  rw [sup_comm]
-  exact (Disjoint.isCompl_sup_right_of_isCompl_sup_left (S.disjoint_span_generator x hx)
-    (S.isCompl x hx)).symm
-
-/-- The flow direction is complementary to `E^s_x ⊕ E^u_x`. -/
-theorem isCompl_span_generator {x : M} (hx : x ∈ Λ) :
-    IsCompl (Submodule.span ℝ {g.generator I x}) (S.stable x ⊔ S.unstable x) :=
-  Disjoint.isCompl_sup_right_of_isCompl_sup_left (S.disjoint_span_generator x hx).symm
-    (sup_comm (S.stable x) _ ▸ S.isCompl x hx)
-
-/-- The stable and unstable subspaces of a flow meet only in zero. -/
-theorem disjoint_stable_unstable {x : M} (hx : x ∈ Λ) : Disjoint (S.stable x) (S.unstable x) :=
-  (S.isCompl x hx).disjoint.mono_left le_sup_left
+  rw [mem_weakStableBundle, mem_weakUnstableBundle, reverse_unstable,
+    Flow.span_generator_reverse]
 
 end FlowHyperbolicSplitting
 

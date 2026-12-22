@@ -61,7 +61,7 @@ theorem finrank_unstable_sup_span (h : IsFlowHyperbolicSet I g Λ) {x : M} (hx :
     finrank ℝ ↥(S.unstable x ⊔ Submodule.span ℝ {g.generator I x}) =
       finrank ℝ (S.unstable x) + 1 := by
   have hrev := S.reverse.finrank_stable_sup_span h.reverse hx
-  rwa [reverse_stable, Flow.generator_reverse, ← Set.neg_singleton, Submodule.span_neg] at hrev
+  rwa [reverse_stable, Flow.span_generator_reverse] at hrev
 
 /-- On a hyperbolic set of a flow, `dim E^s_x + 1 + dim E^u_x` is the dimension of the
 manifold. -/
