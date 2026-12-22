@@ -40,7 +40,7 @@ variations of `J` (`TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_tames`
 `TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_compatible`).
 
 Prescribing the values of the structures on a set `S` cuts out the coordinates vanishing on `S`
-(`TauCeti.IsCayleySlice.restrictFixedOn`), so the relative spaces are Banach manifolds as well. For
+(`TauCeti.IsCayleySlice.restrict_fixedOn`), so the relative spaces are Banach manifolds as well. For
 `S` a neighbourhood of a closed set this prescribes the germ of the structures along that set.
 
 The base structures of the tame chart are the tame ones: compatibility of `J₀` is not needed.
@@ -52,10 +52,10 @@ The base structures of the tame chart are the tame ones: compatibility of `J₀`
 * `TauCeti.ContMDiffAlmostComplexStructure.isCayleySlice_tames`,
   `TauCeti.ContMDiffAlmostComplexStructure.isCayleySlice_compatible`: so do the tame and the
   compatible structures.
-* `TauCeti.IsCayleySlice.restrictFixedOn`: so do those with prescribed values on a set.
+* `TauCeti.IsCayleySlice.restrict_fixedOn`: so do those with prescribed values on a set.
 * `TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_tames`,
   `TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_compatible`,
-  `TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_restrictFixedOn`: the tangent spaces.
+  `TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_restrict_fixedOn`: the tangent spaces.
 
 ## References
 
@@ -212,7 +212,7 @@ end Form
 /-- **Structures with prescribed values on `S`.** If the `C^k` structures satisfying `Q` form a
 Banach manifold with Cayley chart at `J₀`, so do those equal to `J₀` on `S`; the model is cut down
 to the variations vanishing on `S`. -/
-theorem _root_.TauCeti.IsCayleySlice.restrictFixedOn
+theorem _root_.TauCeti.IsCayleySlice.restrict_fixedOn
     {Q : ContMDiffAlmostComplexStructure I k M → Prop}
     {W : Submodule ℝ (EndomorphismField I k M)}
     (h : IsCayleySlice J₀.toEndomorphism W fun J : {J // Q J} ↦ J.val.toEndomorphism)
@@ -252,18 +252,18 @@ theorem range_mfderiv_compatible
 
 /-- **The tangent spaces with prescribed values on `S`**: the variations `Y ∈ W₁` of `J` that
 vanish on `S`, where `W₁` is the tangent space at `J` without the prescription. -/
-theorem range_mfderiv_restrictFixedOn {Q : ContMDiffAlmostComplexStructure I k M → Prop}
+theorem range_mfderiv_restrict_fixedOn {Q : ContMDiffAlmostComplexStructure I k M → Prop}
     {W W₁ : Submodule ℝ (EndomorphismField I k M)}
     (h : IsCayleySlice J₀.toEndomorphism W fun J : {J // Q J} ↦ J.val.toEndomorphism)
     {S : Set M} (J : {J // Q J ∧ J ∈ fixedOn J₀ S})
     (h₁ : IsCayleySlice J.val.toEndomorphism W₁ fun J : {J // Q J} ↦ J.val.toEndomorphism)
     (hW₁ : ∀ Y ∈ W₁, J.val.toEndomorphism * Y ∈ W₁) :
-    ((h.restrictFixedOn S).mfderiv J).range =
+    ((h.restrict_fixedOn S).mfderiv J).range =
       W₁ ⊓ ContMDiffSection.vanishingOn I (E →L[ℝ] E) (k : ℕ∞)
         (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) S := by
-  have h₂ := h₁.restrictFixedOn S
+  have h₂ := h₁.restrict_fixedOn S
   rw [fixedOn_eq_of_mem J.property.2] at h₂
-  refine (h.restrictFixedOn S).range_mfderiv h₂ fun Y hY ↦ ⟨hW₁ Y hY.1, ?_⟩
+  refine (h.restrict_fixedOn S).range_mfderiv h₂ fun Y hY ↦ ⟨hW₁ Y hY.1, ?_⟩
   refine ContMDiffSection.mem_vanishingOn.2 fun x hx ↦ ?_
   rw [EndomorphismField.mul_apply, ContMDiffSection.mem_vanishingOn.1 hY.2 x hx, mul_zero]
 
