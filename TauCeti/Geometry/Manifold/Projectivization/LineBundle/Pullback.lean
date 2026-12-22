@@ -49,9 +49,11 @@ polynomial `F` it is an isomorphism of holomorphic line bundles.
 * `Projectivization.pullbackTwistDiffeomorph`: the `C^r` diffeomorphism of total spaces.
 * `Projectivization.pullbackTwistEquiv_homogeneousSection`: it sends pulled-back polynomial
   sections to the sections of the composite polynomials.
-* `Projectivization.exists_continuousLinearEquiv_pullback_twistCore_one_map_comp_veronese`: the
-  pullback of `𝒪(1)` along the Veronese map of degree `d` is analytically isomorphic to `𝒪(d)`,
-  compatibly with the sections of linear forms and of the corresponding polynomials of degree `d`.
+* `Projectivization.exists_continuousLinearEquiv_pullback_map_comp_veronese_twistCore_one_twistCore`
+  gives fibrewise linear isomorphisms from the pullback of `𝒪(1)` along the Veronese map of
+  degree `d` to `𝒪(d)` forming an analytic map of total spaces (an analytic diffeomorphism when
+  `𝕜` is complete), compatibly with the sections of linear forms and of the corresponding
+  polynomials of degree `d`.
 
 ## References
 
@@ -225,7 +227,7 @@ include hφ
 /-- **The pullback of `𝒪(k)` along a map of degree `d` is `𝒪(d k)`.** Let `F` be `C^r` off the
 origin and homogeneous of degree `d`, and let `φ` be the induced map `[v] ↦ [F v]` of projective
 spaces. The fibrewise isomorphisms `φ* 𝒪(k) ≃ 𝒪(d k)` induce a `C^r` map of total spaces. For
-`r = ω` it is analytic, and for `𝕜 = ℂ` it is holomorphic. -/
+`r = ω` it is analytic, and for `𝕜 = ℂ` and `r ≥ 1` (e.g. `r = ω`) it is holomorphic. -/
 theorem contMDiff_pullbackTwistEquiv (k : ℤ) :
     ContMDiff (𝓘(𝕜, Fin m → 𝕜).prod 𝓘(𝕜)) (𝓘(𝕜, Fin m → 𝕜).prod 𝓘(𝕜)) r
       (fun q : TotalSpace 𝕜 ((φ : ℙ 𝕜 (Fin (m + 1) → 𝕜) → ℙ 𝕜 (Fin (n + 1) → 𝕜)) *ᵖ
@@ -250,8 +252,14 @@ theorem contMDiff_pullbackTwistEquiv (k : ℤ) :
       (contDiffAt_id.zpow (Or.inl h0)).contMDiffAt
     exact hpow.comp q₀ ((((contMDiffOn_apply_rep_div_rep_pow hF hFd α₀ i₀).contMDiffAt
       ((isOpen_affineOpen i₀).mem_nhds hi₀))).comp q₀ (contMDiff_proj _ q₀))
-  -- The coordinate of `q` in the trivialization of `𝒪(k)` at `φ x₀` is `C^r` at `q₀`.
-  have hcoord := (contMDiffAt_totalSpace_iff.1 (Pullback.contMDiffAt_lift φ (hφr x₀))).2
+  -- The coordinate of `q` in the trivialization of `𝒪(k)` at `φ x₀` is `C^r` at `q₀`. It is read
+  -- off the lift `Pullback.lift φ q`, which is `⟨φ q.proj, q.snd⟩` by definition
+  -- (`Pullback.lift_mk`).
+  have hcoord : ContMDiffAt (𝓘(𝕜, Fin m → 𝕜).prod 𝓘(𝕜)) 𝓘(𝕜) r
+      (fun q : TotalSpace 𝕜 ((φ : ℙ 𝕜 (Fin (m + 1) → 𝕜) → ℙ 𝕜 (Fin (n + 1) → 𝕜)) *ᵖ
+          (twistCore (𝕜 := 𝕜) k).Fiber) ↦
+        (trivializationAt 𝕜 (twistCore k).Fiber (φ x₀) ⟨φ q.proj, q.snd⟩).2) q₀ :=
+    (contMDiffAt_totalSpace_iff.1 (Pullback.contMDiffAt_lift φ (hφr x₀))).2
   refine contMDiffAt_totalSpace_iff.2 ⟨(contMDiff_proj _).contMDiffAt, ?_⟩
   refine (hfactor.smul hcoord).congr_of_eventuallyEq ?_
   -- Near `q₀`, the base point stays in the charts `i₀` and `α₀`, where the two sides agree.
@@ -298,13 +306,14 @@ variable [ContinuousMapClass K (ℙ 𝕜 (Fin (m + 1) → 𝕜)) (ℙ 𝕜 (Fin 
 
 /-- **The pullback of `𝒪(1)` along the Veronese map of degree `d` is `𝒪(d)`.** Let `φ : ℙᵐ → ℙⁿ`
 be the Veronese map of degree `d`, read through an injective linear map `f` from its space of
-homogeneous coordinates. Then `φ* 𝒪(1)` and `𝒪(d)` are isomorphic analytic line bundles: there
-are linear isomorphisms of their fibres which form an analytic map of total spaces, and hence an
-analytic diffeomorphism of total spaces (`TauCeti.bundleDiffeomorph`). They send the pullback of
-the section of `𝒪(1)` defined by a linear form `G` to the section of `𝒪(d)` defined by the
-polynomial `v ↦ G (f (veroneseMonomials d v))` of degree `d`. For `𝕜 = ℂ` this is the holomorphic
-isomorphism `ν_d* 𝒪(1) ≃ 𝒪(d)`. -/
-theorem exists_continuousLinearEquiv_pullback_twistCore_one_map_comp_veronese
+homogeneous coordinates. There are linear isomorphisms from the fibres of `φ* 𝒪(1)` to those of
+`𝒪(d)` which form an analytic map of total spaces. They send the pullback of the section of
+`𝒪(1)` defined by a linear form `G` to the section of `𝒪(d)` defined by the polynomial
+`v ↦ G (f (veroneseMonomials d v))` of degree `d`. When `𝕜` is complete, such fibrewise
+isomorphisms form an analytic diffeomorphism of total spaces (`TauCeti.bundleDiffeomorph`, as in
+`Projectivization.pullbackTwistDiffeomorph`); for `𝕜 = ℂ` this is the holomorphic isomorphism
+`ν_d* 𝒪(1) ≃ 𝒪(d)`. -/
+theorem exists_continuousLinearEquiv_pullback_map_comp_veronese_twistCore_one_twistCore
     (f : (Fin (veroneseDim (m + 1) d) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜) (hf : Injective f)
     (φ : K) (hφ : ∀ x, φ x = map f hf (veronese 𝕜 d x)) :
     ∃ e : ∀ x, ((φ : ℙ 𝕜 (Fin (m + 1) → 𝕜) → ℙ 𝕜 (Fin (n + 1) → 𝕜)) *ᵖ
