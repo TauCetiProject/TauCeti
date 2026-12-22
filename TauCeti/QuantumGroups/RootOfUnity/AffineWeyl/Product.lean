@@ -23,7 +23,7 @@ affine Weyl groups of the simple factors, for the restrictions of `d`
 A weight `x` has a projection to the root span of each simple factor `C`, along the other simple
 factors and the weights `X^W` on which every coroot vanishes (`RootPairing.simpleFactorProj`); it is
 the element on which the coroots of `C` take the same values. An element `w` of `W_ℓ` acts on the
-projections through its components, both linearly and for the dot action
+projections through its components, both for the affine action and for the dot action
 (`RootPairing.levelAffineWeylGroupEquiv_apply_simpleFactorProj`,
 `RootPairing.dotAction_levelAffineWeylGroupEquiv_apply_simpleFactorProj`).
 
@@ -144,7 +144,6 @@ theorem simpleFactorProj_of_mem_corootKer {x : M} (hx : x ∈ P.corootKer) :
   rw [simpleFactorProj, LinearMap.comp_apply, P.rootSpanProj_eq_zero_iff.mpr hx, map_zero]
 
 /-- **The coroots of `C` take the same values on a weight and on its projection.** -/
-@[simp]
 theorem coroot'_simpleFactorProj (i : C.supp) (x : M) :
     (P.simpleFactor C).coroot' i (P.simpleFactorProj C x) = P.coroot' i x := by
   have h : ((P.simpleFactor C).coroot' i ∘ₗ P.simpleFactorProj C) = P.coroot' i := by
