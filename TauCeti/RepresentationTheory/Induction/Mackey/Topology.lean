@@ -19,8 +19,8 @@ import TauCeti.Topology.Algebra.ConstMulAction
 For subgroups `U` and `V` of a topological group `G` and `s : G`, the Mackey subgroup
 `TauCeti.mackeySubgroup s U V = V ⊓ sUs⁻¹`, read inside `V`, inherits openness and compactness
 from `U`. The conjugation `TauCeti.mackeyToH : V ⊓ sUs⁻¹ → U` is continuous, and so is the orbit map
-`TauCeti.mackeyCoset : V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` of the coset `sU`. For `V` open the orbits of `V` on
-`G ⧸ U` are open and closed, and the orbit maps are closed embeddings.
+`TauCeti.mackeyCoset : V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` of the coset `sU`. For `V` open the orbit maps are
+open and closed embeddings, so the orbits of `V` on `G ⧸ U` are open and closed.
 
 ## Main definitions
 
@@ -120,6 +120,7 @@ private theorem mackeyCoset_comp_mk (s : G) (U V : Subgroup G) :
 variable [TopologicalSpace G]
 
 /-- The orbit map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is continuous. -/
+@[fun_prop]
 theorem continuous_mackeyCoset [SeparatelyContinuousMul G] (s : G) (U V : Subgroup G) :
     Continuous (mackeyCoset s U V) := by
   rw [(QuotientGroup.isQuotientMap_mk _).continuous_iff, mackeyCoset_comp_mk]
@@ -136,8 +137,8 @@ theorem isOpenMap_mackeyCoset (hV : IsOpen (V : Set G)) (s : G) (U : Subgroup G)
   rw [mackeyCoset_comp_mk]
   exact (QuotientGroup.isOpenMap_coe.comp (isOpenMap_mul_right s)).comp hV.isOpenMap_subtypeVal
 
-/-- For an open subgroup `V`, the orbit of `sU` under `V` is open and closed, and the orbit map
-`V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is a closed embedding. -/
+/-- For an open subgroup `V`, the orbit map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is a closed embedding. In
+particular the orbit of `sU` is closed; it is open by `TauCeti.isOpenMap_mackeyCoset`. -/
 theorem isClosedEmbedding_mackeyCoset (hV : IsOpen (V : Set G)) (s : G) (U : Subgroup G) :
     IsClosedEmbedding (mackeyCoset s U V) := by
   refine ⟨(IsOpenEmbedding.of_continuous_injective_isOpenMap (continuous_mackeyCoset s U V)
@@ -162,6 +163,8 @@ theorem finite_setOf_inter_range_mackeyCoset_nonempty (hV : IsOpen (V : Set G)) 
       exact mem_iUnion.2 ⟨D, u, (mackeyQuotientEquiv_apply U V r hr ⟨D, u⟩).symm⟩
   refine T.finite_toSet.subset fun D ⟨t, htS, htD⟩ ↦ ?_
   obtain ⟨D', hD', ht⟩ := mem_iUnion₂.1 (hT htS)
-  exact eq_of_mem_range_mackeyCoset U V r hr htD ht ▸ hD'
+  obtain rfl : D = D' := by
+    simpa only [hr] using doubleCosetMk_eq_of_mem_range_mackeyCoset htD ht
+  exact hD'
 
 end TauCeti

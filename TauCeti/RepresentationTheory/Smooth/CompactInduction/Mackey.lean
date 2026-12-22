@@ -24,8 +24,8 @@ function `φ` on `Q` extends by zero to a covariant function on `G`, supported o
 value at `h s⁻¹ q` is `σ(h) φ(q)` (`Representation.coindMackeyExtend`).
 
 Now let `Q` be open. The orbits of `Q` on `G ⧸ H` are then open and closed, and the orbit of `s H`
-is homeomorphic to `Q ⧸ (Q ∩ s H s⁻¹)`
-(`TauCeti.isClosedEmbedding_mackeyCoset`). So both maps preserve smoothness and compactness of
+is homeomorphic to `Q ⧸ (Q ∩ s H s⁻¹)` (`TauCeti.isOpenMap_mackeyCoset`,
+`TauCeti.isClosedEmbedding_mackeyCoset`). So both maps preserve smoothness and compactness of
 supports modulo the inducing subgroup, and a compact subset of `G ⧸ H` meets only finitely many
 orbits. This gives the *Mackey decomposition*: the restriction to `Q` of `c-Ind_H^G σ` is the direct
 sum, over the double cosets `Q s H`, of the compact inductions from `Q ∩ s H s⁻¹` to `Q` of the
@@ -76,46 +76,42 @@ instance isSmooth_mackeyRep [IsSmooth σ] (Q : Subgroup G) (s : G) : IsSmooth (�
 `q ↦ f (s⁻¹ q)`. -/
 def compactInductionMackeyRes (hQ : IsOpen (Q : Set G)) (s : G) :
     IntertwiningMap (σ.compactInduction.toRepresentation.comp Q.subtype)
-      (σ.mackeyRep Q s).compactInduction.toRepresentation where
-  toFun f := ⟨σ.coindMackeyRes Q s f.val, mem_compactInduction_iff.2
-    ⟨(σ.coindMackeyRes Q s).apply_mem_smoothVectors
-      ((mem_smoothVectors_comp_subtype_iff _ hQ).2 (mem_compactInduction_iff.1 f.property).1),
-    coindSupport_coindMackeyRes f.val ▸ (isClosedEmbedding_mackeyCoset hQ s H).isCompact_preimage
-      (mem_compactInduction_iff.1 f.property).2⟩⟩
-  map_add' f f' := Subtype.ext (map_add (σ.coindMackeyRes Q s) f.val f'.val)
-  map_smul' c f := Subtype.ext (map_smul (σ.coindMackeyRes Q s) c f.val)
-  isIntertwining' q := LinearMap.ext fun f ↦ Subtype.ext <| by
-    simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, MonoidHom.comp_apply,
-      Subrepresentation.coe_toRepresentation_apply]
-    exact (σ.coindMackeyRes Q s).isIntertwining _ _ q f.val
+      (σ.mackeyRep Q s).compactInduction.toRepresentation :=
+  ((σ.coindMackeyRes Q s).comp (σ.compactInduction.subtype.res Q.subtype)).codRestrict _ fun f ↦ by
+    have hf := mem_compactInduction_iff.1 f.property
+    rw [IntertwiningMap.comp_apply, IntertwiningMap.coe_res, Subrepresentation.coe_subtype]
+    refine mem_compactInduction_iff.2 ⟨(σ.coindMackeyRes Q s).apply_mem_smoothVectors
+      ((mem_smoothVectors_comp_subtype_iff _ hQ).2 hf.1), ?_⟩
+    rw [coindSupport_coindMackeyRes]
+    exact (isClosedEmbedding_mackeyCoset hQ s H).isCompact_preimage hf.2
 
 /-- **Extension by zero from a double coset** on compact induction, for `Q` open. -/
 def compactInductionMackeyExtend (hQ : IsOpen (Q : Set G)) (s : G) :
     (σ.mackeyRep Q s).compactInduction.toRepresentation.IntertwiningMap
-      (σ.compactInduction.toRepresentation.comp Q.subtype) where
-  toFun φ := ⟨σ.coindMackeyExtend Q s φ.val, mem_compactInduction_iff.2
-    ⟨(mem_smoothVectors_comp_subtype_iff _ hQ).1 <|
-      (σ.coindMackeyExtend Q s).apply_mem_smoothVectors (mem_compactInduction_iff.1 φ.property).1,
-    coindSupport_coindMackeyExtend φ.val ▸
-      (mem_compactInduction_iff.1 φ.property).2.image (continuous_mackeyCoset s H Q)⟩⟩
-  map_add' φ ψ := Subtype.ext (map_add (σ.coindMackeyExtend Q s) φ.val ψ.val)
-  map_smul' c φ := Subtype.ext (map_smul (σ.coindMackeyExtend Q s) c φ.val)
-  isIntertwining' q := LinearMap.ext fun φ ↦ Subtype.ext <| by
-    simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, MonoidHom.comp_apply,
-      Subrepresentation.coe_toRepresentation_apply]
-    exact (σ.coindMackeyExtend Q s).isIntertwining _ _ q φ.val
+      (σ.compactInduction.toRepresentation.comp Q.subtype) :=
+  ((σ.coindMackeyExtend Q s).comp (σ.mackeyRep Q s).compactInduction.subtype).codRestrict
+    (σ.compactInduction.res Q.subtype) fun φ ↦ by
+      have hφ := mem_compactInduction_iff.1 φ.property
+      rw [IntertwiningMap.comp_apply, Subrepresentation.coe_subtype]
+      refine mem_compactInduction_iff.2 ⟨(mem_smoothVectors_comp_subtype_iff _ hQ).1 <|
+        (σ.coindMackeyExtend Q s).apply_mem_smoothVectors hφ.1, ?_⟩
+      rw [coindSupport_coindMackeyExtend]
+      exact hφ.2.image (continuous_mackeyCoset s H Q)
 
 variable {σ} (hQ : IsOpen (Q : Set G)) {s : G}
 
 @[simp]
 theorem coe_compactInductionMackeyRes (f : σ.compactInduction.toSubmodule) :
-    (σ.compactInductionMackeyRes hQ s f).val = σ.coindMackeyRes Q s f.val :=
-  (rfl)
+    (σ.compactInductionMackeyRes hQ s f).val = σ.coindMackeyRes Q s f.val := by
+  rw [compactInductionMackeyRes, IntertwiningMap.codRestrict_apply_coe,
+    IntertwiningMap.comp_apply, IntertwiningMap.coe_res, Subrepresentation.coe_subtype]
 
 @[simp]
 theorem coe_compactInductionMackeyExtend (φ : (σ.mackeyRep Q s).compactInduction.toSubmodule) :
-    (σ.compactInductionMackeyExtend hQ s φ).val = σ.coindMackeyExtend Q s φ.val :=
-  (rfl)
+    (σ.compactInductionMackeyExtend hQ s φ).val = σ.coindMackeyExtend Q s φ.val := by
+  rw [compactInductionMackeyExtend]
+  exact (IntertwiningMap.codRestrict_apply_coe _ (σ.compactInduction.res Q.subtype) _ φ).trans
+    (by rw [IntertwiningMap.comp_apply, Subrepresentation.coe_subtype])
 
 section Decomposition
 
@@ -133,8 +129,9 @@ private theorem compactInductionMackeyRes_extend_of_ne
   refine Subtype.ext (Subtype.ext (funext fun q ↦ ?_))
   rw [coe_compactInductionMackeyRes, coindMackeyRes_apply, coe_compactInductionMackeyExtend]
   simp only [ZeroMemClass.coe_zero, Pi.zero_apply]
-  exact coindMackeyExtend_apply_eq_zero φ.val fun hD ↦ h <|
-    eq_of_mem_range_mackeyCoset H Q r hr hD ⟨((q⁻¹ : Q) : Q ⧸ _), by simp⟩
+  refine coindMackeyExtend_apply_eq_zero φ.val fun hD ↦ h ?_
+  simpa only [hr] using
+    doubleCosetMk_eq_of_mem_range_mackeyCoset hD ⟨((q⁻¹ : Q) : Q ⧸ _), by simp⟩
 
 include hr in
 /-- A vector of compact induction is determined by its restrictions to the double cosets. -/

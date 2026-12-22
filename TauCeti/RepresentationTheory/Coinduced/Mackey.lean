@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
 import Mathlib.Tactic.Group
+import TauCeti.RepresentationTheory.EquivariantExtension
 
 /-!
 # Coinduced functions on a double coset
@@ -19,7 +20,8 @@ the pullback of `σ` along it is the *orbit representation* `Representation.mack
 If `f` is a function on `G` with `f (h g) = σ(h) f(g)`, then `q ↦ f (s⁻¹ q)` is a function on `Q`
 with the same property for the orbit representation. In the other direction, a covariant function
 `φ` on `Q` extends by zero to a covariant function on `G`, supported on `H s⁻¹ Q`, whose value at
-`h s⁻¹ q` is `σ(h) φ(q)`.
+`h s⁻¹ q` is `σ(h) φ(q)`; this is the equivariant extension `Representation.cosetExtension` along
+`q ↦ s⁻¹ q`.
 
 ## Main definitions
 
@@ -90,55 +92,26 @@ theorem coindSupport_coindMackeyRes (f : σ.coindV H.subtype) :
   rw [mem_preimage, h, coindSupport_mk_inv_mem_iff, coindSupport_mk_inv_mem_iff,
     coindMackeyRes_apply]
 
-/-- Two expressions `h s⁻¹ q = h' s⁻¹ q'` give the same value `σ(h) φ(q) = σ(h') φ(q')`, for `φ`
-covariant under the orbit representation. -/
-private theorem apply_eq_of_mul_inv_mul_eq
-    (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) {h h' : H}
-    {q q' : Q} (e : (h : G) * s⁻¹ * q = h' * s⁻¹ * q') : σ h (φ.val q) = σ h' (φ.val q') := by
-  -- `y = q q'⁻¹` lies in the Mackey subgroup, and `s⁻¹ y s = h⁻¹ h'`.
-  have hy : s⁻¹ * ((q * q'⁻¹ : Q) : G) * s = (h⁻¹ * h' : H) := by
-    have : (q : G) = s * (h : G)⁻¹ * (h' * s⁻¹ * q') := by rw [← e]; group
+/-- A function on `Q` covariant under the orbit representation satisfies the compatibility
+condition for extension along `(h, q) ↦ h s⁻¹ q`: if `h s⁻¹ q' = s⁻¹ q`, then
+`σ(h) φ(q') = φ(q)`. -/
+private theorem cosetCompatible_coindV
+    (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) :
+    σ.CosetCompatible H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥ φ.val := by
+  refine (σ.cosetCompatible_iff _ _ _ _).2 fun h q q' e ↦ ?_
+  rw [Subgroup.mem_bot, mul_assoc, inv_mul_eq_one, Subgroup.subtype_apply] at e
+  -- `y = q q'⁻¹` lies in the Mackey subgroup, and `s⁻¹ y s = h`.
+  have hy : s⁻¹ * ((q * q'⁻¹ : Q) : G) * s = h := by
+    rw [Subgroup.coe_mul, ← mul_assoc, e]
     push_cast
-    rw [this]
     group
   let y : (mackeySubgroup s H Q).subgroupOf Q := ⟨q * q'⁻¹, Subgroup.mem_subgroupOf.2
-    (mem_mackeySubgroup_iff.2 ⟨SetLike.coe_mem _, hy ▸ SetLike.coe_mem _⟩)⟩
-  have hq : q = (y : Q) * q' := (inv_mul_cancel_right q q').symm
-  have hyh : mackeyToH s H Q y = h⁻¹ * h' := Subtype.ext ((coe_mackeyToH_apply s H Q y).trans hy)
-  have hφ : φ.val q = σ (h⁻¹ * h') (φ.val q') := by
-    rw [← hyh]
-    exact (congrArg φ.val hq).trans (φ.property y q')
-  rw [hφ, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
-
-open scoped Classical in
-/-- The extension by zero of a covariant function on `Q` to `G`, as a function. -/
-private def mackeyExtendFun
-    (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) (g : G) : V :=
-  if e : ∃ p : H × Q, (p.1 : G) * s⁻¹ * p.2 = g then σ e.choose.1 (φ.val e.choose.2) else 0
-
-private theorem mackeyExtendFun_mul
-    (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) (h : H) (q : Q) :
-    mackeyExtendFun φ (h * s⁻¹ * q) = σ h (φ.val q) := by
-  have e : ∃ p : H × Q, (p.1 : G) * s⁻¹ * p.2 = h * s⁻¹ * q := ⟨(h, q), rfl⟩
-  rw [mackeyExtendFun, dite_eq_left e]
-  exact apply_eq_of_mul_inv_mul_eq φ e.choose_spec
-
-private theorem mackeyExtendFun_eq_zero
-    (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) {g : G}
-    (hg : ¬∃ p : H × Q, (p.1 : G) * s⁻¹ * p.2 = g) : mackeyExtendFun φ g = 0 :=
-  dite_eq_right hg
-
-omit [AddCommMonoid V] in
-/-- Two functions on `G` with values in `V` agree if they agree on `H s⁻¹ Q` and both vanish off
-it. -/
-private theorem funext_doubleCoset {f f' : G → V} (h : ∀ (h : H) (q : Q),
-      f (h * s⁻¹ * q) = f' (h * s⁻¹ * q))
-    (h₀ : ∀ g, (¬∃ p : H × Q, (p.1 : G) * s⁻¹ * p.2 = g) → f g = f' g) : f = f' :=
-  funext fun g ↦ by
-    by_cases e : ∃ p : H × Q, (p.1 : G) * s⁻¹ * p.2 = g
-    · obtain ⟨p, rfl⟩ := e
-      exact h p.1 p.2
-    · exact h₀ g e
+    (mem_mackeySubgroup_iff.2 ⟨SetLike.coe_mem _, hy ▸ h.property⟩)⟩
+  have hyh : mackeyToH s H Q y = h := Subtype.ext ((coe_mackeyToH_apply s H Q y).trans hy)
+  calc σ h (φ.val q')
+    _ = σ.mackeyRep Q s y (φ.val q') := by rw [MonoidHom.comp_apply, hyh]
+    _ = φ.val (q * q'⁻¹ * q') := (φ.property y q').symm
+    _ = φ.val q := by rw [inv_mul_cancel_right]
 
 variable (σ Q s)
 
@@ -147,50 +120,55 @@ the function on `G` that vanishes off `H s⁻¹ Q` and whose value at `h s⁻¹ 
 def coindMackeyExtend :
     ((σ.mackeyRep Q s).coind ((mackeySubgroup s H Q).subgroupOf Q).subtype).IntertwiningMap
       ((σ.coind H.subtype).comp Q.subtype) where
-  toFun φ := ⟨mackeyExtendFun φ, mem_coindV.2 fun h g ↦ by
-    rw [Subgroup.subtype_apply]
-    by_cases e : ∃ p : H × Q, (p.1 : G) * s⁻¹ * p.2 = g
-    · obtain ⟨p, rfl⟩ := e
-      rw [mackeyExtendFun_mul, ← mul_apply_eq_comp, ← map_mul, ← mackeyExtendFun_mul]
-      simp [mul_assoc]
-    · have e' : ¬∃ p : H × Q, (p.1 : G) * s⁻¹ * p.2 = h * g := fun ⟨p, hp⟩ ↦
-        e ⟨(h⁻¹ * p.1, p.2), by rw [← inv_mul_eq_iff_eq_mul.2 hp]; simp [mul_assoc]⟩
-      rw [mackeyExtendFun_eq_zero φ e, mackeyExtendFun_eq_zero φ e', map_zero]⟩
-  map_add' φ ψ := Subtype.ext <| funext_doubleCoset (H := H) (Q := Q) (s := s)
-    (fun h q ↦ by simp [mackeyExtendFun_mul]) fun g e ↦ by simp [mackeyExtendFun_eq_zero _ e]
-  map_smul' c φ := Subtype.ext <| funext_doubleCoset (H := H) (Q := Q) (s := s)
-    (fun h q ↦ by simp [mackeyExtendFun_mul]) fun g e ↦ by simp [mackeyExtendFun_eq_zero _ e]
-  isIntertwining' q := LinearMap.ext fun φ ↦ Subtype.ext <|
-    funext_doubleCoset (H := H) (Q := Q) (s := s)
-      (fun h q' ↦ by
-        have e : (h : G) * s⁻¹ * q' * q = h * s⁻¹ * (q' * q : Q) := by simp [mul_assoc]
-        simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, MonoidHom.comp_apply,
-          Subgroup.subtype_apply, coe_coind_apply, e, mackeyExtendFun_mul])
-      fun g e ↦ by
-        have e' : ¬∃ p : H × Q, (p.1 : G) * s⁻¹ * p.2 = g * q := fun ⟨p, hp⟩ ↦
-          e ⟨(p.1, p.2 * q⁻¹), by
-            rw [Subgroup.coe_mul, ← mul_assoc, hp, Subgroup.coe_inv, mul_inv_cancel_right]⟩
-        simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, MonoidHom.comp_apply,
-          Subgroup.subtype_apply, coe_coind_apply, mackeyExtendFun_eq_zero _ e,
-          mackeyExtendFun_eq_zero _ e']
+  toFun φ := ⟨σ.cosetExtension H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥ φ.val, mem_coindV.2
+    (σ.cosetExtension_mul_left H.subtype _ ⊥ φ.val (cosetCompatible_coindV φ))⟩
+  map_add' φ ψ := Subtype.ext <| funext <| σ.cosetExtension_add H.subtype _ ⊥ φ.val ψ.val
+  map_smul' c φ := Subtype.ext <| funext <| σ.cosetExtension_smul H.subtype _ ⊥ c φ.val
+  isIntertwining' q := LinearMap.ext fun φ ↦ Subtype.ext <| Eq.symm <| by
+    -- The right translate by `q` of the extension of `φ` has the characteristic properties of the
+    -- extension of the right translate of `φ`.
+    have hφ := cosetCompatible_coindV φ
+    refine σ.eq_cosetExtension H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥
+      (φ := fun g ↦ σ.cosetExtension H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥ φ.val (g * q)) _
+      (fun q' ↦ ?_) (fun g k hk ↦ ?_) (fun h g ↦ ?_) fun g hg ↦ ?_
+    · simpa [mul_assoc] using σ.cosetExtension_apply_map H.subtype _ ⊥ φ.val hφ (q' * q)
+    · rw [Subgroup.mem_bot.1 hk, mul_one]
+    · rw [mul_assoc, σ.cosetExtension_mul_left H.subtype _ ⊥ φ.val hφ]
+    · refine σ.cosetExtension_eq_zero_of_not_exists H.subtype _ ⊥ φ.val fun ⟨h, q', e⟩ ↦
+        hg ⟨h, q' * q⁻¹, ?_⟩
+      rw [QuotientGroup.eq, Subgroup.mem_bot, inv_mul_eq_one] at e ⊢
+      rw [Subgroup.coe_mul, ← mul_assoc, ← mul_assoc, mul_assoc _ s⁻¹, e, Subgroup.coe_inv,
+        mul_inv_cancel_right]
 
 variable {σ Q s}
+
+/-- The function underlying the extension by zero is `Representation.cosetExtension` along
+`q ↦ s⁻¹ q`, by definition. -/
+private theorem coe_coindMackeyExtend
+    (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) :
+    (σ.coindMackeyExtend Q s φ).val =
+      σ.cosetExtension H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥ φ.val :=
+  rfl
 
 /-- The extension by zero of `φ` takes the value `σ(h) φ(q)` at `h s⁻¹ q`. -/
 @[simp]
 theorem coindMackeyExtend_apply_mul
     (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) (h : H) (q : Q) :
-    (σ.coindMackeyExtend Q s φ).val (h * s⁻¹ * q) = σ h (φ.val q) :=
-  mackeyExtendFun_mul φ h q
+    (σ.coindMackeyExtend Q s φ).val (h * s⁻¹ * q) = σ h (φ.val q) := by
+  rw [coe_coindMackeyExtend, mul_assoc]
+  exact σ.cosetExtension_mul_map H.subtype _ ⊥ φ.val (cosetCompatible_coindV φ) h q
 
 /-- The extension by zero vanishes off the double coset `H s⁻¹ Q`. -/
 theorem coindMackeyExtend_apply_eq_zero
     (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) {g : G}
     (hg : ((g⁻¹ : G) : G ⧸ H) ∉ range (mackeyCoset s H Q)) :
-    (σ.coindMackeyExtend Q s φ).val g = 0 :=
-  mackeyExtendFun_eq_zero φ fun ⟨p, hp⟩ ↦ hg ⟨((p.2⁻¹ : Q) : Q ⧸ _), by
-    rw [mackeyCoset_mk, QuotientGroup.eq, ← hp]
-    simp [mul_assoc]⟩
+    (σ.coindMackeyExtend Q s φ).val g = 0 := by
+  rw [coe_coindMackeyExtend]
+  refine σ.cosetExtension_eq_zero_of_not_exists H.subtype _ ⊥ φ.val fun ⟨h, q, e⟩ ↦
+    hg ⟨((q⁻¹ : Q) : Q ⧸ _), ?_⟩
+  rw [QuotientGroup.eq, Subgroup.mem_bot, inv_mul_eq_one] at e
+  rw [mackeyCoset_mk, QuotientGroup.eq, ← e]
+  simp [mul_assoc]
 
 /-- Restriction to a double coset undoes extension by zero from it. -/
 @[simp]
