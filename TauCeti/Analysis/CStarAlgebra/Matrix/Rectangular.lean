@@ -196,7 +196,7 @@ theorem norm_ofMatrix_scalarMulMul_le (α : Matrix l m ℂ) (x : Matrix m n A) (
       Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun q _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-    have hσ (z : ℂ) : σ z = algebraMap ℂ (Unitization ℂ A) z := rfl
+    have hσ (z : ℂ) : σ z = algebraMap ℂ (Unitization ℂ A) z := by simp [σ]
     rw [hσ, hσ, ← Algebra.smul_def, ← Algebra.commutes, ← Algebra.smul_def, smul_smul, mul_comm]
   rw [← norm_map_of_injective ι hι, key, ← norm_map_of_injective ι hι (ofMatrix x)]
   refine (norm_mul_le_rectangular _ _).trans (mul_le_mul ((norm_mul_le_rectangular _ _).trans ?_)
@@ -283,17 +283,11 @@ theorem norm_ofMatrix_kronecker_one_le {k : Type*} [Fintype k] [DecidableEq k]
   let φ : CStarMatrix n n ℂ →⋆ₐ[ℂ] CStarMatrix (n × k) (n × k) ℂ :=
     (ofMatrixStarAlgEquiv.toStarAlgHom.comp (kroneckerOneStarAlgHom ℂ k)).comp
       ofMatrixStarAlgEquiv.symm.toStarAlgHom
-  have hm : (α ⊗ₖ (1 : Matrix k k ℂ))ᴴ * (α ⊗ₖ (1 : Matrix k k ℂ)) =
-      kroneckerOneStarAlgHom ℂ k (αᴴ * α) := by
-    rw [kroneckerOneStarAlgHom_apply, Matrix.conjTranspose_kronecker, conjTranspose_one,
-      ← Matrix.mul_kronecker_mul, Matrix.mul_one]
   have h : (ofMatrix (α ⊗ₖ (1 : Matrix k k ℂ))).conjTranspose *
       ofMatrix (α ⊗ₖ (1 : Matrix k k ℂ)) = φ ((ofMatrix α).conjTranspose * ofMatrix α) :=
-    -- `ofMatrix` and `ofMatrixStarAlgEquiv` are the identity on underlying matrices, and the
-    -- products and conjugate transposes of rectangular `CStarMatrix` are those of `Matrix`, so
-    -- both sides are definitionally the two sides of `hm`. Mathlib has no lemmas moving `ofMatrix`
-    -- across rectangular products, nor apply lemmas for `ofMatrixStarAlgEquiv`, to rewrite with.
-    congrArg ofMatrix hm
+    ofMatrix.symm.injective <| by
+      simp [φ, ← ofMatrix_eq_ofMatrixStarAlgEquiv, ofMatrixStarAlgEquiv_symm_apply,
+        Matrix.conjTranspose_kronecker, ← Matrix.mul_kronecker_mul]
   refine (mul_self_le_mul_self_iff (norm_nonneg _) (norm_nonneg _)).2 ?_
   rw [← norm_conjTranspose_mul_self, ← norm_conjTranspose_mul_self, h]
   exact NonUnitalStarAlgHom.norm_apply_le φ _
