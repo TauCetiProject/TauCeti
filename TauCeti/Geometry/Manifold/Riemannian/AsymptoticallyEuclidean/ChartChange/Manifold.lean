@@ -89,9 +89,11 @@ theorem eventually_contDiffAt_toPartialDiffeomorph_symm_comp {t₁ t₂ R₁ R�
   exact contMDiffAt_iff_contDiffAt.1 ((h₂.contMDiffAt_toPartialDiffeomorph_symm hx).comp x hφ₁)
 
 /-- The transition map `φ₂⁻¹ ∘ φ₁` pulls back the metric coefficients of `φ₂` to those of `φ₁`
-near infinity. Holds without any differentiability assumption on `φ₁`. -/
+near infinity. Holds for any map `φ₁` from `EuclideanSpace ℝ (Fin m)` without any
+differentiability assumption on `φ₁`. -/
 theorem pullbackMetricCoeff_eventuallyEq_coordinatePullback_toPartialDiffeomorph_symm_comp
-    {t₂ R₂ : ℝ} {φ₁ φ₂ : EuclideanSpace ℝ (Fin n) → M}
+    {m : ℕ} {t₂ R₂ : ℝ} {φ₁ : EuclideanSpace ℝ (Fin m) → M}
+    {φ₂ : EuclideanSpace ℝ (Fin n) → M}
     (h₂ : IsAsymptoticallyEuclideanEnd I t₂ R₂ φ₂)
     (hsub : ∀ᶠ x in cobounded _, φ₁ x ∈ φ₂ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ) :
     pullbackMetricCoeff I φ₁ =ᶠ[cobounded _]
@@ -106,17 +108,17 @@ theorem pullbackMetricCoeff_eventuallyEq_coordinatePullback_toPartialDiffeomorph
       (h₂.mdifferentiableAt (h₂.toPartialDiffeomorph_symm_mem hx)) hψd
   · -- Where `ψ` fails to be differentiable, `φ₁` fails to be manifold-differentiable as well,
     -- so both sides vanish.
-    have hφ₁nd : ¬ MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ₁ x := fun hφ₁d ↦
+    have hφ₁nd : ¬ MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) I φ₁ x := fun hφ₁d ↦
       hψd (mdifferentiableAt_iff_differentiableAt.1
         (((h₂.contMDiffAt_toPartialDiffeomorph_symm hx).mdifferentiableAt (by simp)).comp x hφ₁d))
     ext i j
     -- `TangentSpace` is not reducible to `EuclideanSpace` for `simp`, so evaluate `mfderiv φ₁ x`
     -- on a tangent vector first.
-    have h0 (v : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :
-        mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ₁ x v = 0 := by
+    have h0 (v : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) x) :
+        mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) I φ₁ x v = 0 := by
       simp [mfderiv_zero_of_not_mdifferentiableAt hφ₁nd]
     rw [pullbackMetricCoeff_apply, coordinatePullback_apply ψ (pullbackMetricCoeff I φ₂) x i j,
-      h0 (EuclideanSpace.basisFun (Fin n) ℝ i), fderiv_zero_of_not_differentiableAt hψd]
+      h0 (EuclideanSpace.basisFun (Fin m) ℝ i), fderiv_zero_of_not_differentiableAt hψd]
     simp
 
 end Topological
