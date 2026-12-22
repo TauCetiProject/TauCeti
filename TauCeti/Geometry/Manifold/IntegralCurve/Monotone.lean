@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -12,6 +13,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
+import TauCeti.Analysis.ODE.ScalarLinear
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
@@ -29,9 +31,10 @@ vector fields, which are allowed to vanish away from the region being deformed.
 
 If instead `df(v) = 0` along an integral curve defined on a preconnected set of times, then
 `f` is constant along it. This is the conservation statement behind first integrals of a vector
-field. More generally, a map `g` into a normed space with `dg(v)` equal to a constant vector
-`c` along the curve moves affinely, `g (γ t) = g (γ t₀) + (t - t₀) • c`: in coordinates
-straightening `v` to a constant field, its integral curves are straight lines. The same constancy
+field; if instead `df(v) = a f`, then `f` grows like `e^(a t)` along the curve. More generally,
+a map `g` into a normed space with `dg(v)` equal to a constant vector `c` along the curve moves
+affinely, `g (γ t) = g (γ t₀) + (t - t₀) • c`: in coordinates straightening `v` to a constant
+field, its integral curves are straight lines. The same constancy
 holds for a map `g` into another manifold with `dg(v) = 0` along an integral curve on an open
 preconnected set of times: the curve then stays in one fibre of `g`. Conversely, if `g` is
 constant along an integral curve near a time, then `dg(v) = 0` at the point of the curve at that
@@ -69,6 +72,8 @@ including those with an endpoint such as `[0, ∞)`, without a Hausdorff assumpt
   moves affinely along `γ` when `dg(v)` is constant along it.
 * `IsMIntegralCurveOn.apply_eq_of_mvfderiv_apply_eq_zero`: `f` is constant along `γ` when
   `df(v) = 0` along it.
+* `IsMIntegralCurveOn.apply_eq_exp_mul_of_mvfderiv_apply_eq_mul`: `f` grows exponentially along
+  `γ` when `df(v) = a f` along it.
 * `IsMIntegralCurveOn.apply_eq_of_mfderiv_apply_eq_zero`: a manifold-valued map `g` is constant
   along `γ` when `dg(v) = 0` along it.
 * `IsMIntegralCurveAt.mfderiv_apply_eq_zero_of_eventuallyEq_const`: `dg(v) = 0` along `γ` where
@@ -197,6 +202,23 @@ theorem apply_eq_of_mvfderiv_apply_eq_zero {s : Set ℝ} (hγ : IsMIntegralCurve
     (hvf : ∀ t ∈ s, mvfderiv I f (γ t) (v (γ t)) = 0) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     f (γ t) = f (γ t₀) := by
   simpa using hγ.apply_eq_add_smul_of_mvfderiv_apply_eq hs' hf hvf ht₀ ht
+
+/-- **Exponential growth along an integral curve.** If `f` is differentiable along an integral
+curve `γ` of `v` on a preconnected set of times `s`, such as an interval, and `df(v) = a f` along
+`γ` on `s`, then `f` grows exponentially along `γ` on `s`: `f (γ t) = e^(a (t - t₀)) f (γ t₀)`. -/
+theorem apply_eq_exp_mul_of_mvfderiv_apply_eq_mul {s : Set ℝ} {a : ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs' : IsPreconnected s)
+    (hf : ∀ t ∈ s, MDifferentiableAt I 𝓘(ℝ) f (γ t))
+    (hvf : ∀ t ∈ s, mvfderiv I f (γ t) (v (γ t)) = a * f (γ t)) {t₀ t : ℝ} (ht₀ : t₀ ∈ s)
+    (ht : t ∈ s) : f (γ t) = Real.exp (a * (t - t₀)) * f (γ t₀) := by
+  have h := TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul
+    (isPreconnected_iff_ordConnected.1 hs') (g := fun _ ↦ a) continuousOn_const
+    (P := f ∘ γ) (fun u hu ↦ by
+      rw [smul_eq_mul, Function.comp_apply, ← hvf u hu]
+      exact TauCeti.Manifold.hasDerivWithinAt_comp_curve (hf u hu) (hγ u hu))
+    ht₀ ht
+  rwa [intervalIntegral.integral_const, smul_eq_mul, smul_eq_mul, mul_comm (t - t₀),
+    Function.comp_apply, Function.comp_apply] at h
 
 /-- **Strict decrease along an integral curve on a set of times.** If `f` is differentiable along
 an integral curve `γ` of `v` on a convex set of times `s`, such as `[0, ∞)`, and `df(v) < 0` at the
