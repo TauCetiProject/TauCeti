@@ -47,9 +47,9 @@ theorem disjoint_span_image_of_isScalarTower (hv : LinearIndependent R v) {s t :
     (span_le_restrictScalars A R _ hx) (span_le_restrictScalars A R _ hx')
 
 variable (A) in
-/-- **The span of part of a linearly independent family is a direct summand.** For complementary sets
-`s` and `t` of indices, the `A`-spans of the `v i` with `i ∈ s` and with `i ∈ t` are complementary
-submodules of the `A`-span of `v`. -/
+/-- **The span of part of a linearly independent family is a direct summand.** For complementary
+sets `s` and `t` of indices, the `A`-spans of the `v i` with `i ∈ s` and with `i ∈ t` are
+complementary submodules of the `A`-span of `v`. -/
 theorem isCompl_submoduleOf_span_image (hv : LinearIndependent R v) {s t : Set ι}
     (hst : IsCompl s t) :
     IsCompl ((span A (v '' s)).submoduleOf (span A (Set.range v)))
