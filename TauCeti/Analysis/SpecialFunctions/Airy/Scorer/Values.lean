@@ -39,6 +39,9 @@ give the Maclaurin series of `Gi′` (DLMF 9.12.16).
 
 * `TauCeti.scorerGi_eq_airy_mul_integral`, `TauCeti.scorerHi_eq_airy_mul_integral`: variation of
   parameters (DLMF 9.12.4–9.12.5).
+* `TauCeti.deriv_scorerGi_eq_airy_mul_integral`, `TauCeti.deriv_scorerHi_eq_airy_mul_integral`:
+  the same formulas for `Gi′` and `Hi′`, with `Ai′`, `Bi′` in place of `Ai`, `Bi`, because the
+  terms in which an integral is differentiated cancel.
 * `TauCeti.hasSum_scorerHi`, `TauCeti.hasSum_deriv_scorerHi`: the Maclaurin series of `Hi` and
   `Hi′` (DLMF 9.12.17–9.12.18).
 * `TauCeti.hasSum_scorerGi`, `TauCeti.hasSum_deriv_scorerGi`: the Maclaurin series of `Gi` and
@@ -54,7 +57,9 @@ The variation formulas are adapted from the lean-DLMF project
 `scorerHi_variation`), where `Hi` is defined by its Maclaurin series rather than by the integral
 used here. The statements of the Maclaurin series of `Gi` and `Gi′` follow `scorerGiSeries_eq`
 and the series of `Gi′` in that same file; they are derived here from the connection formula
-9.12.12 instead of the differential equation used there.
+9.12.12 instead of the differential equation used there. The variation formulas for `Gi′` and
+`Hi′` are adapted from B. Braams, `lean-DLMF`, file `DLMF/Airy/Integrals/Primitives.lean`
+(`scorerGiDeriv_variation`, `scorerHiDeriv_variation`).
 -/
 
 public section
@@ -122,6 +127,28 @@ theorem scorerHi_eq_airy_mul_integral (z : ℂ) :
   have h := scorerGi_eq_airy_mul_integral z
   rw [Complex.scorerGi_def] at h
   linear_combination -h
+
+/-! ### The derivatives of the Scorer functions by variation of parameters -/
+
+/-- **Variation of parameters for `Gi′`**: with the segment integrals
+`∫₀^z f = ∫₀¹ z f(s z) ds`, `Gi′(z) = Bi′(z) (1/3 − ∫₀^z Ai) + Ai′(z) ∫₀^z Bi`. -/
+theorem deriv_scorerGi_eq_airy_mul_integral (z : ℂ) :
+    deriv scorerGi z = deriv airyBi z * (1 / 3 - ∫ s : ℝ in 0..1, z * airyAi (s * z)) +
+      deriv airyAi z * ∫ s : ℝ in 0..1, z * airyBi (s * z) := by
+  have h := ((differentiable_airyBi z).hasDerivAt.mul
+    ((differentiable_airyAi.hasDerivAt_integral_mul_comp_mul z).const_sub (1 / 3))).add
+    ((differentiable_airyAi z).hasDerivAt.mul
+      (differentiable_airyBi.hasDerivAt_integral_mul_comp_mul z))
+  rw [funext scorerGi_eq_airy_mul_integral]
+  refine h.deriv.trans ?_
+  ring
+
+/-- **Variation of parameters for `Hi′`**: with the segment integrals
+`∫₀^z f = ∫₀¹ z f(s z) ds`, `Hi′(z) = Bi′(z) (2/3 + ∫₀^z Ai) − Ai′(z) ∫₀^z Bi`. -/
+theorem deriv_scorerHi_eq_airy_mul_integral (z : ℂ) :
+    deriv scorerHi z = deriv airyBi z * (2 / 3 + ∫ s : ℝ in 0..1, z * airyAi (s * z)) -
+      deriv airyAi z * ∫ s : ℝ in 0..1, z * airyBi (s * z) := by
+  linear_combination deriv_scorerGi z - deriv_scorerGi_eq_airy_mul_integral z
 
 /-! ### Maclaurin series -/
 

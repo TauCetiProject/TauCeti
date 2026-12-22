@@ -78,7 +78,7 @@ convolution group of points as the genuine `z`th power `f ↦ f ^ z`. -/
 theorem powEnd_apply (z : ℤ) (f : WithConv (MonoidAlgebra R (Multiplicative ℤ) →ₐ[R] A)) :
     powEnd z f = f ^ z := by
   apply pointsMulEquiv_ext
-  rw [pointsMulEquiv_powEnd, map_zpow, MonoidHom.zpow_apply]
+  rw [pointsMulEquiv_powEnd, map_zpow, pow_apply]
 
 /-- The zeroth power endomorphism is the trivial homomorphism. This is the additive unit of the
 endomorphism ring, complementing `powEnd_one` (its multiplicative unit). -/
@@ -86,7 +86,7 @@ endomorphism ring, complementing `powEnd_one` (its multiplicative unit). -/
 theorem powEnd_zero :
     powEnd (R := R) (A := A) 0 = 1 := by
   ext f
-  rw [powEnd_apply, zpow_zero, MonoidHom.one_apply]
+  rw [powEnd_apply, zpow_zero, one_apply]
 
 /-- **Power endomorphisms add exponents under the pointwise product.** In the abelian group of
 endomorphisms of `𝔾ₘ` (pointwise multiplication of homomorphisms into the commutative group of
@@ -96,7 +96,7 @@ points), `powEnd (a + b) = powEnd a * powEnd b`. This is the addition of the end
 theorem powEnd_add (a b : ℤ) :
     powEnd (R := R) (A := A) (a + b) = powEnd a * powEnd b := by
   ext f
-  rw [MonoidHom.mul_apply, powEnd_apply, powEnd_apply, powEnd_apply, zpow_add]
+  rw [mul_apply, powEnd_apply, powEnd_apply, powEnd_apply, zpow_add]
 
 /-- The power endomorphism of a negated exponent is the pointwise inverse endomorphism:
 `powEnd (-a)` sends a point to the inverse of its image under `powEnd a`. -/

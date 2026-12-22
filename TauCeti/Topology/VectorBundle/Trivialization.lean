@@ -40,6 +40,11 @@ linear equivalence `e.continuousLinearEquivAt 𝕜 b`, with inverse its symmetri
 For scalar coordinates `q : F ≃L[𝕜] 𝕜` of a rank-one model,
 `Bundle.Trivialization.scalarCoordChange` computes the actual scalar transition. Its
 application, nonvanishing, identity and cocycle laws follow from the native linear changes.
+For a bundle with model fibre a nontrivially normed field `𝕜`, the coordinate change between two
+trivializations that are linear over `𝕜` and over a semiring `R` acting on `𝕜` is multiplication by
+its value at `1` (`Bundle.Trivialization.coordChangeL_apply_eq_mul`), and the values at `1` of the
+coordinate changes in the two directions are inverse to each other
+(`Bundle.Trivialization.coordChangeL_one_mul_coordChangeL_one`).
 For a bundle modelled on a division semiring `𝕜` equipped with a topology,
 `Bundle.Trivialization.coordRatio` reads the ratio of two vectors in a fibre through a linear
 trivialization. For `v ≠ 0` over the base set, it gives the unique scalar `c` with `w = c • v`
@@ -941,6 +946,38 @@ theorem coordRatio_eq_coordRatio (e' : Trivialization 𝕜 (π 𝕜 L)) [e'.IsLi
   · exact coordRatio_eq_of_eq_smul e hx hv (eq_coordRatio_smul e' hx' hv w)
 
 end LineBundle
+
+/-! ### Coordinate changes of bundles with model fibre `𝕜` -/
+
+section ScalarFibre
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] (R : Type*) [Semiring R] [Module R 𝕜]
+  {B : Type*} [TopologicalSpace B] {V : B → Type*} [TopologicalSpace (TotalSpace 𝕜 V)]
+  [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, Module R (V x)]
+  (e e' : Trivialization 𝕜 (π 𝕜 V)) [e.IsLinear 𝕜] [e'.IsLinear 𝕜] [e.IsLinear R] [e'.IsLinear R]
+  {x : B}
+
+/-- The coordinate change over `R` between two trivializations of a bundle with model fibre `𝕜`,
+both linear over `𝕜`, is multiplication by its value at `1`. -/
+theorem coordChangeL_apply_eq_mul (hx : x ∈ e.baseSet ∩ e'.baseSet) (v : 𝕜) :
+    e.coordChangeL R e' x v = e.coordChangeL R e' x 1 * v := by
+  -- The coordinate changes over `R` and over `𝕜` are the same map, and the one over `𝕜` is scalar.
+  have h (w : 𝕜) := e.coordChangeL_apply (R := 𝕜) e' hx w
+  have hs := e.apply_coordChangeL_eq_scalarCoordChange_mul e' (ContinuousLinearEquiv.refl 𝕜 𝕜)
+    (ContinuousLinearEquiv.refl 𝕜 𝕜) x v
+  rw [scalarCoordChange_def] at hs
+  rw [coordChangeL_apply _ _ hx, coordChangeL_apply _ _ hx, ← h, ← h]
+  simpa using hs
+
+/-- The values at `1` of the coordinate changes over `R` in the two directions between two
+trivializations of a bundle with model fibre `𝕜`, both linear over `𝕜`, are inverse to each
+other. -/
+theorem coordChangeL_one_mul_coordChangeL_one (hx : x ∈ e.baseSet ∩ e'.baseSet) :
+    e'.coordChangeL R e x 1 * e.coordChangeL R e' x 1 = 1 := by
+  rw [← coordChangeL_apply_eq_mul R e' e ⟨hx.2, hx.1⟩, ← symm_coordChangeL _ _ hx,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+end ScalarFibre
 
 end Bundle.Trivialization
 

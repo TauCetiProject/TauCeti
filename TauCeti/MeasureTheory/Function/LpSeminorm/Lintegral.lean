@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # The `Lᵖ` integral is bounded by the `p`-th power of the `Lᵖ` seminorm
@@ -32,6 +33,11 @@ bound `‖k x‖ ^ q ≤ t ^ (q - p) ‖f x‖ ^ p` with `t = ‖f‖_p` integra
 divides the seminorm by `c`: `eLpNorm (‖f‖ₑ / c) p μ = eLpNorm f p μ / c`
 (`MeasureTheory.eLpNorm_enorm_div_const`).
 
+For finite nonzero exponents `p` and `q`, the same identification turns a comparison
+`‖f‖_q ≤ K ‖f‖_p` of seminorms into the inequality
+`∫⁻ ‖f‖ₑ ^ q ≤ K ^ q (∫⁻ ‖f‖ₑ ^ p) ^ (q / p)` between lintegrals of powers
+(`MeasureTheory.eLpNorm_le_mul_eLpNorm_iff_lintegral_rpow`).
+
 Consequently a function in `Lᵖ` for `p ≠ 0` is finite almost everywhere
 (`MeasureTheory.MemLp.ae_enorm_lt_top`), including for `p = ∞`. For a real exponent `p > 0`, a
 function in `L^{ofReal p}` has finite `p`-th power integral `∫⁻ ‖f‖ₑ ^ p ∂μ`
@@ -39,7 +45,9 @@ function in `L^{ofReal p}` has finite `p`-th power integral `∫⁻ ‖f‖ₑ ^
 
 For an almost everywhere strongly measurable function, square integrability is equivalent to
 finiteness of the lower integral of its squared extended norm
-(`MeasureTheory.AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top`).
+(`MeasureTheory.AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top`). Hence adding a
+square integrable function to one that is not square integrable gives a function whose squared
+extended norm has lower integral `∞` (`MeasureTheory.lintegral_enorm_add_sq_eq_top_of_not_memLp`).
 
 The same identification gives monotone convergence for the seminorm: the `Lᵖ` seminorm of the
 supremum of an increasing sequence of functions with values in `[0, ∞]` is the supremum of their
@@ -100,6 +108,14 @@ theorem AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top
   rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
     (by norm_num) (by norm_num) hf]
   norm_num only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
+
+/-- If an almost everywhere strongly measurable `f` is not in `L²` and `g` is, then `f + g` is not
+in `L²` either: the lower integral of its squared extended norm is `∞`. -/
+theorem lintegral_enorm_add_sq_eq_top_of_not_memLp {E : Type*} [NormedAddCommGroup E]
+    {f g : α → E} (hf : AEStronglyMeasurable f μ) (hf₂ : ¬MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫⁻ x, ‖f x + g x‖ₑ ^ 2 ∂μ = ∞ :=
+  not_lt_top_iff.1 <| mt (hf.add hg.aestronglyMeasurable).memLp_two_iff_lintegral_enorm_sq_lt_top.2
+    (mt (memLp_add_iff_memLp_left hg).1 hf₂)
 
 /-- For `p ≠ 0, ∞`, the integral of `‖f‖ₑ ^ p` is the `p`-th power of the `Lᵖ` seminorm of `f`. -/
 theorem lintegral_rpow_enorm_eq_eLpNorm_rpow {f : α → ε} {p : ℝ≥0∞} (hp0 : p ≠ 0)
@@ -222,6 +238,20 @@ theorem eLpNorm_le_liminf_of_ae_le_liminf {p : ℝ≥0∞} {h : ℕ → α → �
         simpa only [eNorm_eq_self] using iInf_le_of_le k (iInf_le_of_le hnk le_rfl))
   · exact le_iInf fun k ↦ le_iInf fun hbk ↦
       iInf_le_of_le k (iInf_le_of_le (hab.trans hbk) le_rfl)
+
+/-- For finite nonzero exponents `p` and `q`, the comparison `‖f‖_q ≤ K ‖f‖_p` of extended `Lᵖ`
+seminorms is the inequality `∫⁻ ‖f‖ₑ ^ q ≤ K ^ q (∫⁻ ‖f‖ₑ ^ p) ^ (q / p)` between lintegrals of
+powers. -/
+theorem eLpNorm_le_mul_eLpNorm_iff_lintegral_rpow {f : α → ε} (hf : AEStronglyMeasurable f μ)
+    {p q : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (hq0 : q ≠ 0) (hq : q ≠ ∞) (K : ℝ≥0∞) :
+    eLpNorm f q μ ≤ K * eLpNorm f p μ ↔
+      ∫⁻ a, ‖f a‖ₑ ^ q.toReal ∂μ ≤
+        K ^ q.toReal * (∫⁻ a, ‖f a‖ₑ ^ p.toReal ∂μ) ^ (q.toReal / p.toReal) := by
+  have hr : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hf,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq hf, one_div, one_div,
+    ENNReal.rpow_inv_le_iff hr, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul,
+    inv_mul_eq_div]
 
 /-- **Fatou's lemma for the `Lᵖ` seminorm.** If functions `h n` with values in `[0, ∞]` converge
 almost everywhere to `H`, then `‖H‖_q ≤ liminf ‖h n‖_q`, for every exponent `q`. -/

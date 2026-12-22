@@ -57,6 +57,8 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
   only the vanishing of almost all exponents matters.
 * `FractionalIdeal.finprod_unitOfPrime_zpow_count`: unique factorization of an invertible
   fractional ideal as a finite product of powers of the `unitOfPrime`s.
+* `FractionalIdeal.count_finprod_unitOfPrime_zpow`: the multiplicity of `v` in `∏ᶠ w, w ^ n w` is
+  `n v`, for `n` vanishing at all but finitely many primes.
 * `FractionalIdeal.units_ext_count`: invertible fractional ideals with the same multiplicities at
   every height one prime are equal.
 * `FractionalIdeal.mem_closure_unitOfPrime_of_count_eq_zero`: an invertible fractional ideal
@@ -83,6 +85,11 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
   has valuation at most `exp (-count K v I)` at `v`.
 * `FractionalIdeal.valuation_le_one_of_mem_of_count_nonneg`: nonnegative multiplicity makes
   every element of a fractional ideal integral at that prime.
+* `FractionalIdeal.le_one_of_forall_count_nonneg`: a fractional ideal with nonnegative
+  multiplicities is integral.
+* `FractionalIdeal.mem_iff_forall_valuation_le_exp_neg_count`: conversely to
+  `FractionalIdeal.valuation_le_exp_neg_count_of_mem`, an element of `K` lies in a nonzero
+  fractional ideal `I` once its valuation is at most `exp (-count K v I)` at every `v`.
 
 `le_count_associates_iff_le_pow` is adapted from Michael Stoll's elliptic-curves formalization
 (`github.com/MichaelStollBayreuth/EllipticCurves`, `EllipticCurves/Mathlib/Basic.lean:381` at
@@ -326,6 +333,23 @@ lemma finprod_unitOfPrime_zpow_count (I : (FractionalIdeal R⁰ K)ˣ) :
   exact (finprod_heightOneSpectrum_factorization' (K := K)
     (I := (I : FractionalIdeal R⁰ K)) (Units.ne_zero I)).symm
 
+/-- The multiplicity of `v` in `∏ᶠ w, w ^ n w` is `n v`, for `n` vanishing at all but finitely
+many primes. -/
+theorem count_finprod_unitOfPrime_zpow {n : HeightOneSpectrum R → ℤ}
+    (hn : ∀ᶠ v in Filter.cofinite, n v = 0) (v : HeightOneSpectrum R) :
+    count K v ((∏ᶠ w : HeightOneSpectrum R, w.unitOfPrime K ^ n w :
+      (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) = n v := by
+  have hfin : (Function.mulSupport fun w : HeightOneSpectrum R ↦ w.unitOfPrime K ^ n w).Finite :=
+    (Filter.eventually_cofinite.mp hn).subset fun w hw hc ↦ hw (by simp only [hc, zpow_zero])
+  have hmap : ((∏ᶠ w : HeightOneSpectrum R, w.unitOfPrime K ^ n w :
+        (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) =
+      ∏ᶠ w : HeightOneSpectrum R,
+        ((w.unitOfPrime K ^ n w : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) :=
+    MonoidHom.map_finprod (Units.coeHom (FractionalIdeal R⁰ K)) hfin
+  rw [hmap]
+  simp only [Units.val_zpow_eq_zpow_val, HeightOneSpectrum.coe_unitOfPrime]
+  exact count_finprod K v n hn
+
 /-- Invertible fractional ideals are equal if their multiplicities agree at every prime. -/
 lemma units_ext_count {I J : (FractionalIdeal R⁰ K)ˣ}
     (h : ∀ v, count K v (I : FractionalIdeal R⁰ K) = count K v (J : FractionalIdeal R⁰ K)) :
@@ -458,6 +482,40 @@ theorem valuation_le_one_of_mem_of_count_nonneg {R K : Type*} [CommRing R]
     (I : FractionalIdeal R⁰ K) (v : HeightOneSpectrum R) (hI : 0 ≤ count K v I)
     {x : K} (hx : x ∈ I) : v.valuation K x ≤ 1 :=
   (valuation_le_exp_neg_count_of_mem v hx).trans (WithZero.exp_le_one_iff.mpr (by lia))
+
+/-- **A fractional ideal with nonnegative multiplicities is integral**: a nonzero one is the finite
+product `∏ᵥ v ^ count K v I` of prime powers with nonnegative exponents. -/
+theorem le_one_of_forall_count_nonneg {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K]
+    [Algebra R K] [IsFractionRing R K] {I : FractionalIdeal R⁰ K}
+    (h : ∀ v : HeightOneSpectrum R, 0 ≤ count K v I) : I ≤ 1 := by
+  rcases eq_or_ne I 0 with rfl | hI
+  · exact zero_le _
+  rw [← finprod_heightOneSpectrum_factorization' K hI]
+  exact finprod_induction (· ≤ 1) le_rfl (fun _ _ ↦ mul_le_one) fun v ↦
+    zpow_le_one₀ (bot_lt_iff_ne_bot.mpr (coeIdeal_ne_zero.mpr v.ne_bot)) coeIdeal_le_one (h v)
+
+/-- **Membership in a nonzero fractional ideal is read off from valuations**: `x ∈ I` exactly when
+`x` has valuation at most `exp (-count K v I)` at every height one prime `v`. One direction is
+`FractionalIdeal.valuation_le_exp_neg_count_of_mem`; the other fails for `I = 0`, whose
+multiplicities are all `0`. -/
+theorem mem_iff_forall_valuation_le_exp_neg_count {R K : Type*} [CommRing R] [IsDedekindDomain R]
+    [Field K] [Algebra R K] [IsFractionRing R K] {I : FractionalIdeal R⁰ K} (hI : I ≠ 0) {x : K} :
+    x ∈ I ↔ ∀ v : HeightOneSpectrum R, v.valuation K x ≤ WithZero.exp (-count K v I) := by
+  refine ⟨fun hx v ↦ valuation_le_exp_neg_count_of_mem v hx, fun h ↦ ?_⟩
+  rcases eq_or_ne x 0 with rfl | hx0
+  · exact zero_mem I
+  have hx : spanSingleton R⁰ x ≠ 0 := spanSingleton_ne_zero_iff.mpr hx0
+  -- `(x) I⁻¹` is integral, since its multiplicities `-log v(x) - count K v I` are nonnegative.
+  have hle : spanSingleton R⁰ x * I⁻¹ ≤ 1 := by
+    refine le_one_of_forall_count_nonneg fun v ↦ ?_
+    have hv := (WithZero.log_le_iff_le_exp ((v.valuation K).ne_zero_iff.mpr hx0)).mpr (h v)
+    rw [count_mul K v hx (inv_ne_zero hI), count_inv, count_spanSingleton_eq_neg_log_valuation]
+    lia
+  rw [← spanSingleton_le_iff_mem]
+  calc spanSingleton R⁰ x = spanSingleton R⁰ x * I⁻¹ * I := by
+        rw [mul_assoc, inv_mul_cancel₀ hI, mul_one]
+    _ ≤ 1 * I := mul_le_mul_left hle I
+    _ = I := one_mul I
 
 end FractionalIdeal
 

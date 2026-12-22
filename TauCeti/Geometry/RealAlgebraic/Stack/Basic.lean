@@ -150,6 +150,13 @@ theorem sectorSet_fin_zero (θ : Fin 0 → X → α) (j : Fin 1) : sectorSet θ 
   ext z
   simp
 
+/-- If the section count is known to be zero, the sole sector fills the cylinder even
+when the indexing type is not definitionally `Fin 0`. -/
+theorem sectorSet_eq_univ_of_eq_zero (hk : k = 0) (θ : Fin k → X → α) (j : Fin (k + 1)) :
+    sectorSet θ j = univ := by
+  subst k
+  exact sectorSet_fin_zero θ j
+
 /-- Sectors pull back along a change of base. -/
 theorem sectorSet_comp (θ : Fin k → X → α) (f : Y → X) (j : Fin (k + 1)) :
     sectorSet (fun i ↦ θ i ∘ f) j = Prod.map f id ⁻¹' sectorSet θ j :=
@@ -466,6 +473,12 @@ theorem range_cylinder : range (cylinder S) = {y : Fin (n + 1) → α | Fin.tail
   refine ⟨?_, fun hy ↦ ⟨(⟨Fin.tail y, hy⟩, y 0), Fin.cons_self_tail y⟩⟩
   rintro ⟨z, rfl⟩
   simp
+
+/-- With no sections, the ambient sector consists of all points whose tail lies in `S`. -/
+theorem image_cylinder_sectorSet_eq_setOf_tail_mem_of_eq_zero [LinearOrder α] (hk : k = 0)
+    (θ : Fin k → S → α) (j : Fin (k + 1)) :
+    cylinder S '' sectorSet θ j = {y : Fin (n + 1) → α | Fin.tail y ∈ S} := by
+  rw [sectorSet_eq_univ_of_eq_zero hk, image_univ, range_cylinder]
 
 variable [TopologicalSpace α]
 
