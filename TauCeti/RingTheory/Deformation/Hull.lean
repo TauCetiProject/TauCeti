@@ -22,9 +22,10 @@ A formal element is equivalently a compatible family of elements on the truncati
 Every map from `R` to an Artinian algebra factors through a truncation. Two factorizations
 become equal after passage to a common higher truncation, by surjectivity of the quotient map.
 
-Schlessinger's theorem characterises the functors with a hull by the conditions (H1), (H2) and
-(H3), and the prorepresentable ones by adding (H4), or equivalently as the deformation functors
-with finite-dimensional tangent space. The conditions are necessary: (H1) descends along any
+In the classical setting where `Λ → k` is surjective, Schlessinger's theorem characterises the
+functors with a hull by the conditions (H1), (H2) and (H3), and the prorepresentable ones by
+adding (H4), or equivalently as the deformation functors with finite-dimensional tangent space.
+For arbitrary `Λ → k` the conditions remain necessary: (H1) descends along any
 versal formal element, and a hull also gives (H2), since `h_R` satisfies it and the hull is
 injective on tangent spaces, and (H3), since the tangent space `Der_Λ(R, k)` of `h_R` is
 finite-dimensional when `R` is Noetherian and `Ω[k⁄Λ]` is finite over `k`, for instance when `k`
