@@ -64,6 +64,16 @@ lemma cupDerivations_apply (derivs : Fin n → Derivation k A A) (a : Fin n → 
     cupDerivations derivs a = ∏ i, derivs i (a i) := by
   simp [cupDerivations]
 
+/-- Concatenating two families of derivations multiplies their iterated cup products, so
+`TauCeti.cupDerivations` is the iterated cup product of cochains. -/
+theorem cupDerivations_append {p q : ℕ} (derivs : Fin p → Derivation k A A)
+    (derivs' : Fin q → Derivation k A A) :
+    cupDerivations (Fin.append derivs derivs') =
+      hochschildCupProduct k A p q (p + q) rfl (cupDerivations derivs)
+        (cupDerivations derivs') := by
+  ext a
+  simp [hochschildCupProduct_apply, Fin.prod_univ_add]
+
 /-- The cup product of derivations obeys the Leibniz rule in each argument. -/
 lemma cupDerivations_update_mul (derivs : Fin n → Derivation k A A) (a : Fin n → A) (i : Fin n)
     (x y : A) :
@@ -121,16 +131,6 @@ end Cochain
 section Class
 
 variable {k A : Type*} [CommRing k] [CommRing A] [Algebra k A] {n : ℕ}
-
-/-- Concatenating two families of derivations multiplies their iterated cup products, so
-`TauCeti.cupDerivations` is the iterated cup product of cochains. -/
-theorem cupDerivations_append {p q : ℕ} (derivs : Fin p → Derivation k A A)
-    (derivs' : Fin q → Derivation k A A) :
-    cupDerivations (Fin.append derivs derivs') =
-      hochschildCupProduct k A p q (p + q) rfl (cupDerivations derivs)
-        (cupDerivations derivs') := by
-  ext a
-  simp [hochschildCupProduct_apply, Fin.prod_univ_add]
 
 /-- Interchanging two neighbouring derivations changes the sign of the class of their cup
 product, with the other factors written out before and after them. -/
