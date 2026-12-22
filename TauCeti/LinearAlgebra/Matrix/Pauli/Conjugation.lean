@@ -13,8 +13,9 @@ import Mathlib.Algebra.Star.CHSH
 # Exchanging the Pauli axes
 
 Exchanging the two real Pauli matrices forces a sign change on the imaginary one.
-The normalized Hadamard matrix realizes this signed permutation. This fixes the
-orientation convention when comparing ordered generators of the real Clifford plane.
+The normalized Hadamard matrix `TauCeti.pauliHadamard` realizes this signed permutation.
+This fixes the orientation convention when comparing ordered generators of the real
+Clifford plane.
 -/
 
 public section
@@ -23,19 +24,28 @@ open Matrix Complex
 
 namespace TauCeti
 
-local notation "H" => (Real.sqrt 2)⁻¹ • pauli ![1, 0, 1]
+/-- The normalized Hadamard matrix `(X + Z) / √2`, where `X` and `Z` are the two real Pauli
+matrices. -/
+noncomputable def pauliHadamard : Matrix (Fin 2) (Fin 2) ℂ :=
+  (Real.sqrt 2)⁻¹ • pauli ![1, 0, 1]
+
+/-- The normalized Hadamard matrix as a scaled value of the Pauli map. -/
+theorem pauliHadamard_def : pauliHadamard = (Real.sqrt 2)⁻¹ • pauli ![1, 0, 1] :=
+  (rfl)
 
 /-- The normalized Hadamard matrix is its own inverse. -/
-theorem pauliHadamard_mul_self : H * H = 1 := by
-  rw [smul_mul_smul_comm, TsirelsonInequality.sqrt_two_inv_mul_self, pauli_mul_self,
-    Complex.coe_smul, smul_smul]
+@[simp]
+theorem pauliHadamard_mul_self : pauliHadamard * pauliHadamard = 1 := by
+  rw [pauliHadamard_def, smul_mul_smul_comm, TsirelsonInequality.sqrt_two_inv_mul_self,
+    pauli_mul_self, Complex.coe_smul, smul_smul]
   norm_num [vec3_dotProduct]
 
 /-- Hadamard conjugation exchanges the real Pauli axes and negates the imaginary axis. -/
+@[simp]
 theorem pauliHadamard_mul_pauli_mul_pauliHadamard (x : Fin 3 → ℝ) :
-    H * pauli x * H = pauli ![x 2, -x 1, x 0] := by
-  rw [smul_mul_assoc, smul_mul_smul_comm, TsirelsonInequality.sqrt_two_inv_mul_self,
-    pauli_mul_pauli_mul_pauli_self, ← map_smul]
+    pauliHadamard * pauli x * pauliHadamard = pauli ![x 2, -x 1, x 0] := by
+  rw [pauliHadamard_def, smul_mul_assoc, smul_mul_smul_comm,
+    TsirelsonInequality.sqrt_two_inv_mul_self, pauli_mul_pauli_mul_pauli_self, ← map_smul]
   congr 1
   ext i
   fin_cases i <;> simp [vecHead, vecTail] <;> ring
@@ -56,10 +66,12 @@ theorem exists_pauli_swap_intertwiner_iff {B : Matrix (Fin 2) (Fin 2) ℂ} :
     rw [hzx, ← cross_anticomm, hzx, map_neg, hy] at h
     exact A.mul_left_inj.mp h
   · rintro rfl
-    have h (x : Fin 3 → ℝ) : H * pauli x = pauli ![x 2, -x 1, x 0] * H := by
-      rw [← pauliHadamard_mul_pauli_mul_pauliHadamard, mul_assoc (H * pauli x),
+    have h (x : Fin 3 → ℝ) :
+        pauliHadamard * pauli x = pauli ![x 2, -x 1, x 0] * pauliHadamard := by
+      rw [← pauliHadamard_mul_pauli_mul_pauliHadamard, mul_assoc (pauliHadamard * pauli x),
         pauliHadamard_mul_self, mul_one]
-    refine ⟨⟨H, H, pauliHadamard_mul_self, pauliHadamard_mul_self⟩, ?_, ?_, ?_⟩
+    refine ⟨⟨pauliHadamard, pauliHadamard, pauliHadamard_mul_self, pauliHadamard_mul_self⟩,
+      ?_, ?_, ?_⟩
     · simpa using h ![1, 0, 0]
     · simpa using h ![0, 0, 1]
     · rw [← map_neg]
