@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
+public import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
 # Group `3`-cocycles
@@ -38,6 +39,8 @@ value `1` whenever an argument is `1`.
   and `3`-coboundaries of `A`.
 * `TauCeti.groupCohomology.IsMulCocycle₃`, `TauCeti.groupCohomology.IsMulCoboundary₃`: the
   multiplicative `3`-cocycle and `3`-coboundary conditions.
+* `TauCeti.groupCohomology.H3π`: the surjective class map from cocycles on triples to third
+  group cohomology, with kernel the coboundaries.
 
 ## Main statements
 
@@ -201,6 +204,50 @@ theorem mem_cocycles₃_iff_d_cochainsIso₃_inv_eq_zero (f : G × G × G → A)
     f ∈ cocycles₃ A ↔ (inhomogeneousCochains A).d 3 4 ((cochainsIso₃ A).inv f) = 0 := by
   rw [eq_d₃₄_comp_inv_apply, cocycles₃, LinearMap.mem_ker]
   exact (map_eq_zero_iff _ ((ModuleCat.mono_iff_injective _).1 inferInstance)).symm
+
+/-- The class in ordinary group cohomology of a cocycle written on triples. -/
+def H3π : cocycles₃ A →ₗ[k] groupCohomology A 3 :=
+  (inhomogeneousCochains A).moduleCatHomologyClass (CochainComplex.next ℕ 3)
+    ((cochainsIso₃ A).inv.hom ∘ₗ (cocycles₃ A).subtype)
+    fun f => (mem_cocycles₃_iff_d_cochainsIso₃_inv_eq_zero A _).mp f.property
+
+/-- On triples, the class map uses the inverse of the coordinate isomorphism. -/
+theorem H3π_apply (f : cocycles₃ A) :
+    H3π A f = π A 3 ((inhomogeneousCochains A).moduleCatCyclesMk
+      ((cochainsIso₃ A).inv f.val) 4 (CochainComplex.next ℕ 3)
+      ((mem_cocycles₃_iff_d_cochainsIso₃_inv_eq_zero A _).mp f.property)) :=
+  (inhomogeneousCochains A).moduleCatHomologyClass_apply _ _ _ f
+
+/-- Every third cohomology class has a representative on triples. -/
+theorem H3π_surjective : Function.Surjective (H3π A) := by
+  apply HomologicalComplex.moduleCatHomologyClass_surjective
+  intro x hx
+  refine ⟨⟨(cochainsIso₃ A).hom x, ?_⟩, ?_⟩
+  · rw [mem_cocycles₃_iff_d_cochainsIso₃_inv_eq_zero, Iso.hom_inv_id_apply]
+    exact hx
+  · exact Iso.hom_inv_id_apply (cochainsIso₃ A) x
+
+/-- A cocycle on triples has zero class exactly when it is a coboundary. -/
+theorem H3π_eq_zero_iff (f : cocycles₃ A) : H3π A f = 0 ↔ f.val ∈ coboundaries₃ A := by
+  refine ((inhomogeneousCochains A).moduleCatHomologyClass_eq_zero_iff
+    (CochainComplex.next ℕ 3) ((cochainsIso₃ A).inv.hom ∘ₗ (cocycles₃ A).subtype)
+    (fun z => (mem_cocycles₃_iff_d_cochainsIso₃_inv_eq_zero A _).mp z.property)
+    (by simp : (ComplexShape.up ℕ).prev 3 = 2) f).trans ?_
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply]
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨(cochainsIso₂ A).hom y, ?_⟩
+    have h := eq_d₂₃_comp_inv_apply A ((cochainsIso₂ A).hom y)
+    rw [Iso.hom_inv_id_apply, hy] at h
+    exact (ModuleCat.mono_iff_injective (cochainsIso₃ A).inv).mp inferInstance h.symm
+  · rintro ⟨y, hy⟩
+    refine ⟨(cochainsIso₂ A).inv y, ?_⟩
+    exact (eq_d₂₃_comp_inv_apply A y).trans (congrArg (cochainsIso₃ A).inv hy)
+
+/-- Equality of classes on triples is gauge equivalence by a two-cochain. -/
+theorem H3π_eq_iff (f g : cocycles₃ A) :
+    H3π A f = H3π A g ↔ f.val - g.val ∈ coboundaries₃ A := by
+  rw [← sub_eq_zero, ← map_sub, H3π_eq_zero_iff, Submodule.coe_sub]
 
 end Rep
 
