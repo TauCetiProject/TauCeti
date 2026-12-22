@@ -31,7 +31,7 @@ changes the two flags only by unitriangular changes of their spanning families.
   `γ ↦ s⁻¹ γ s'`.
 * `TauCeti.BesselHasCellRank`, `TauCeti.besselHasCellRank_inv_mul_mul_iff`: the cell of rank `j`
   and its stability.
-* `TauCeti.besselHasCellRank_one`: for `ϱ ≥ 1` the identity has cell rank `0`.
+* `TauCeti.besselHasCellRank_zero_one`: for `ϱ ≥ 1` the identity has cell rank `0`.
 
 Adapted from `New.Filling.HasCellRank` (`src/New/Spanning/Unfolding/Terms.lean`) and from
 `New.NormOnePairOccursFrom.inv`, `New.NormOnePairOccursFrom.besselU_mul` and
@@ -160,7 +160,7 @@ theorem besselHasCellRank_inv_mul_mul_iff {N : K} {j : Fin (ϱ + 2)}
   simpa [Matrix.mul_assoc] using h.inv_mul_mul (inv_mem hs) (inv_mem hs')
 
 /-- For `ϱ ≥ 1`, the identity has cell rank `0`. -/
-theorem besselHasCellRank_one [Nontrivial K] (N : K) (hϱ : 0 < ϱ) :
+theorem besselHasCellRank_zero_one [Nontrivial K] (N : K) (hϱ : 0 < ϱ) :
     BesselHasCellRank N 0 (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) := by
   have hdet (c : K) : (single (Fin.last ϱ) (Fin.last ϱ) c).det = 0 :=
     det_eq_zero_of_row_eq_zero ⟨0, by omega⟩ fun b ↦ by
