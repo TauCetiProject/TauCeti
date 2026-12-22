@@ -128,7 +128,7 @@ open Limits Opposite in
 the analogue for `coyoneda` of Mathlib's
 `CategoryTheory.Functor.Elements.isInitialShrinkCoyonedaObj`. -/
 def isInitialCoyonedaObj (Z : C) : IsInitial ((coyoneda.obj (op Z)).elementsMk Z (𝟙 Z)) :=
-  isInitialOfCorepresentableBy (Functor.corepresentableByEquiv.symm (Iso.refl _))
+  isInitialOfCorepresentableBy (Functor.CorepresentableBy.coyoneda (op Z))
 
 end Initial
 

@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.EtaleComparison
-public import TauCeti.AlgebraicGeometry.Sites.EtaleSepClosed
 public import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
-public import TauCeti.CategoryTheory.Sites.Point.Corepresentable
 
 /-!
 # The inverse images of `π_X` and `a_X` at geometric points
@@ -26,19 +24,21 @@ Restricted to étale `X`-schemes, both points are Mathlib's point
 `AlgebraicGeometry.Scheme.pointSmallEtale t` of the small étale site, whose stalk is the stalk
 `F_t` of an étale sheaf `F` at `t`. Since the stalk of an inverse image along a continuous functor
 at a point is the stalk at the restricted point
-(`CategoryTheory.GrothendieckTopology.Point.sheafPullbackCompEvaluationIso`), this computes the
-values of the inverse images of the comparison morphisms `π_X : (Sch/X)_ét → X_ét` and
-`a_X : (Sch/X)_fppf → X_ét` of `TauCeti/AlgebraicGeometry/Sites/Etale/BigComparison.lean` and
+(`CategoryTheory.GrothendieckTopology.Point.sheafPullbackCompSheafFiberIso`), whose specialisation
+to sections at `Z` is `CategoryTheory.GrothendieckTopology.Point.sheafPullbackCompEvaluationIso`,
+this computes the values of the inverse images of the comparison morphisms
+`π_X : (Sch/X)_ét → X_ét` and `a_X : (Sch/X)_fppf → X_ét` of
+`TauCeti/AlgebraicGeometry/Sites/Etale/BigComparison.lean` and
 `TauCeti/AlgebraicGeometry/Sites/Fppf/EtaleComparison.lean` on geometric points:
 
 * `π_X⁻¹ F (Spec Ω) = F_t` for `Ω` separably closed
-  (`AlgebraicGeometry.Scheme.piXPullbackCompEvaluationIso`);
+  (`AlgebraicGeometry.Scheme.piXPullbackCompEvaluationIso`, in `BigComparison.lean`);
 * `a_X⁻¹ F (Spec Ω) = F_t` for `Ω` algebraically closed
   (`AlgebraicGeometry.Scheme.aXPullbackCompEvaluationIso`).
 
 In both cases the image in `F_t` of the restriction to `t` of the section of the inverse image
 defined by `s ∈ F(U)` is the germ of `s` at a lift of `t` to `U`. Consequently the canonical
-comparison `π_X⁻¹ F ⟶ a_X⁻¹ F` (`AlgebraicGeometry.Scheme.piXPullbackToAXPullback`), the mate of
+comparison `π_X⁻¹ F ⟶ ε_* a_X⁻¹ F` (`AlgebraicGeometry.Scheme.piXPullbackToAXPullback`), the mate of
 the unit of `a_X`, is an isomorphism on sections over every algebraically closed geometric point
 (`AlgebraicGeometry.Scheme.isIso_piXPullbackToAXPullback_app`). The comparison is the unit of
 fppf sheafification at `π_X⁻¹ F` (`AlgebraicGeometry.Scheme.piXPullbackToAXPullback_eq`), and
@@ -48,14 +48,13 @@ case `T = Spec Ω`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.piXPullbackCompEvaluationIso`,
-  `AlgebraicGeometry.Scheme.aXPullbackCompEvaluationIso`: sections of `π_X⁻¹ F` and `a_X⁻¹ F` over a
-  geometric point are the stalk of `F`, with their action on germs
-  (`AlgebraicGeometry.Scheme.unit_map_piXPullbackCompEvaluationIso_hom`,
-  `AlgebraicGeometry.Scheme.unit_map_aXPullbackCompEvaluationIso_hom`).
+* `AlgebraicGeometry.Scheme.aXPullbackCompEvaluationIso`: sections of `a_X⁻¹ F` over an
+  algebraically closed geometric point are the stalk of `F`, with its action on germs
+  (`AlgebraicGeometry.Scheme.unit_map_aXPullbackCompEvaluationIso_hom`).
 * `AlgebraicGeometry.Scheme.piXPullbackToAXPullback`,
   `AlgebraicGeometry.Scheme.isIso_piXPullbackToAXPullback_app`: the comparison
-  `π_X⁻¹ F ⟶ a_X⁻¹ F` is an isomorphism on sections over algebraically closed geometric points.
+  `π_X⁻¹ F ⟶ ε_* a_X⁻¹ F` is an isomorphism on sections over algebraically closed geometric
+  points.
 
 ## References
 
@@ -73,36 +72,6 @@ open CategoryTheory Limits Opposite GrothendieckTopology
 namespace AlgebraicGeometry.Scheme
 
 variable {X : Scheme.{u}} {Ω : Type u} [Field Ω] (A : Type u') [Category.{v'} A]
-
-/-! ### Sections of `π_X⁻¹ F` over a geometric point -/
-
-section PiX
-
-variable [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A] [IsSepClosed Ω]
-  (t : Spec (.of Ω) ⟶ X) [(piXPushforward X A).IsRightAdjoint]
-
-/-- **Sections of `π_X⁻¹ F` over a geometric point.** For a geometric point `t : Spec Ω ⟶ X` with
-`Ω` separably closed, the sections of the big étale sheaf `π_X⁻¹ F` over the `X`-scheme `t` are
-the stalk `F_t`, naturally in the étale sheaf `F`. -/
-noncomputable def piXPullbackCompEvaluationIso :
-    piXPullback X A ⋙ sheafToPresheaf _ A ⋙
-        (CategoryTheory.evaluation (Over X)ᵒᵖ A).obj (op (Over.mk t)) ≅
-      (pointSmallEtale t).sheafFiber :=
-  Point.sheafPullbackCompEvaluationIso _ (Over.mk t)
-    (eq_top_of_mem_etaleTopology_over_of_isSepClosed Ω t) A (Etale.forget X)
-    (Ψ := pointSmallEtale t) (Iso.refl _)
-
-/-- `piXPullbackCompEvaluationIso` sends the restriction to `t` of the section of `π_X⁻¹ F`
-defined by `s ∈ F(U)` to the germ of `s` at a lift `y` of `t` to the étale `X`-scheme `U`. -/
-@[reassoc]
-theorem unit_map_piXPullbackCompEvaluationIso_hom (F : Sheaf (smallEtaleTopology X) A) (U : X.Etale)
-    (y : Over.mk t ⟶ (Etale.forget X).obj U) :
-    ((piXAdjunction X A).unit.app F).hom.app (op U) ≫
-        ((piXPullback X A).obj F).obj.map y.op ≫ (piXPullbackCompEvaluationIso A t).hom.app F =
-      (pointSmallEtale t).toPresheafFiber U y F.obj :=
-  Point.unit_map_sheafPullbackCompEvaluationIso_hom _ _ _ A _ _ F U y
-
-end PiX
 
 /-! ### Sections of `a_X⁻¹ F` over a geometric point -/
 
@@ -193,8 +162,7 @@ theorem piXPullbackToAXPullback_eq [HasWeakSheafify (fppfTopology.over X) A]
   rw [h₁]
   simp only [Category.assoc, ← (aXPushforwardIsoComp X A).inv.naturality_assoc,
     Iso.inv_hom_id_app, Category.comp_id]
-  -- `(ε_* ⋙ π_*).map g` is `π_*.map (ε_*.map g)` by `Functor.comp_map`, which holds by `rfl`.
-  rfl
+  rw [Functor.comp_map, Functor.map_comp]
 
 variable [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A] [IsAlgClosed Ω] (t : Spec (.of Ω) ⟶ X)
 
@@ -208,12 +176,12 @@ theorem piXPullbackToAXPullback_app_aXPullbackCompEvaluationIso_hom
       (piXPullbackCompEvaluationIso A t).hom.app F := by
   refine (cancel_epi ((piXPullbackCompEvaluationIso A t).inv.app F)).1 ?_
   refine Point.presheafFiber_hom_ext _ (fun U (y : Over.mk t ⟶ (Etale.forget X).obj U) ↦ ?_)
-  -- The objects of the big sites involved agree with each other only up to unfolding the direct
-  -- images, so `rw` and `simp` reject the composites as ill-typed at reducible transparency; chain
-  -- the equations by hand. A germ `s_y` of `F` at `t` is sent by the inverse of
-  -- `piXPullbackCompEvaluationIso` to the restriction of `s` along `y`, which the comparison
-  -- sends to the restriction along `y` of the section of `a_X⁻¹ F` defined by `s`, whose image
-  -- under `aXPullbackCompEvaluationIso` is `s_y` again.
+  -- A germ `s_y` of `F` at `t` is sent by the inverse of `piXPullbackCompEvaluationIso` to the
+  -- restriction of `s` along `y`, which the comparison sends to the restriction along `y` of the
+  -- section of `a_X⁻¹ F` defined by `s`, whose image under `aXPullbackCompEvaluationIso` is `s_y`
+  -- again. The objects of the big sites involved agree with each other only up to unfolding the
+  -- direct images, so `rw` and `simp` reject the composites as ill-typed at reducible
+  -- transparency; each step below is a term.
   have hπ : (pointSmallEtale t).toPresheafFiber U y F.obj ≫
       (piXPullbackCompEvaluationIso A t).inv.app F =
       ((piXAdjunction X A).unit.app F).hom.app (op U) ≫ ((piXPullback X A).obj F).obj.map y.op :=
@@ -222,24 +190,45 @@ theorem piXPullbackToAXPullback_app_aXPullbackCompEvaluationIso_hom
   have hnat := (piXPullbackToAXPullback A F).hom.naturality y.op
   have hunit := unit_app_piXPullbackToAXPullback_app A F U
   have ha := unit_map_aXPullbackCompEvaluationIso_hom A t F U y
-  exact (Category.assoc _ _ _).symm.trans ((hπ =≫ _).trans ((Category.assoc _ _ _).trans
-    ((_ ≫= ((Category.assoc _ _ _).symm.trans ((hnat =≫ _).trans (Category.assoc _ _ _)))).trans
-      ((Category.assoc _ _ _).symm.trans ((hunit =≫ _).trans (ha.trans
-        ((Category.comp_id _).symm.trans
-          (_ ≫= ((piXPullbackCompEvaluationIso A t).inv_hom_id_app F).symm))))))))
+  calc _ = (((piXAdjunction X A).unit.app F).hom.app (op U) ≫
+          ((piXPullback X A).obj F).obj.map y.op) ≫
+          (piXPullbackToAXPullback A F).hom.app (op (Over.mk t)) ≫
+            (aXPullbackCompEvaluationIso A t).hom.app F :=
+        (Category.assoc _ _ _).symm.trans (hπ =≫ _)
+    _ = ((piXAdjunction X A).unit.app F).hom.app (op U) ≫
+          ((piXPullback X A).obj F).obj.map y.op ≫
+          (piXPullbackToAXPullback A F).hom.app (op (Over.mk t)) ≫
+            (aXPullbackCompEvaluationIso A t).hom.app F :=
+        Category.assoc _ _ _
+    _ = ((piXAdjunction X A).unit.app F).hom.app (op U) ≫
+          (piXPullbackToAXPullback A F).hom.app (op ((Etale.forget X).obj U)) ≫
+          ((aXPullback X A).obj F).obj.map y.op ≫ (aXPullbackCompEvaluationIso A t).hom.app F :=
+        _ ≫= ((Category.assoc _ _ _).symm.trans ((hnat =≫ _).trans (Category.assoc _ _ _)))
+    _ = ((aXAdjunction X A).unit.app F).hom.app (op U) ≫
+          ((aXPullback X A).obj F).obj.map y.op ≫ (aXPullbackCompEvaluationIso A t).hom.app F :=
+        (Category.assoc _ _ _).symm.trans (hunit =≫ _)
+    -- By `ha` this is the germ `s_y`, which `inv_hom_id_app` rewrites as the right-hand side.
+    _ = (pointSmallEtale t).toPresheafFiber U y F.obj ≫
+          (piXPullbackCompEvaluationIso A t).inv.app F ≫
+            (piXPullbackCompEvaluationIso A t).hom.app F :=
+        ha.trans ((Category.comp_id _).symm.trans
+          (_ ≫= ((piXPullbackCompEvaluationIso A t).inv_hom_id_app F).symm))
 
 /-- **`π_X⁻¹ F` and `a_X⁻¹ F` agree on algebraically closed geometric points.** The comparison
-`π_X⁻¹ F ⟶ a_X⁻¹ F` is an isomorphism on sections over every geometric point
+`π_X⁻¹ F ⟶ ε_* a_X⁻¹ F` is an isomorphism on sections over every geometric point
 `t : Spec Ω ⟶ X` with `Ω` algebraically closed: both sides are the stalk `F_t`. -/
 instance isIso_piXPullbackToAXPullback_app (F : Sheaf (smallEtaleTopology X) A) :
     IsIso ((piXPullbackToAXPullback A F).hom.app (op (Over.mk t))) := by
-  have hg : IsIso ((aXPullbackCompEvaluationIso A t).hom.app F) :=
+  -- The source of this component is that of the comparison only up to unfolding `ε_*`, so the
+  -- instance is stated with the comparison's target for `IsIso.of_isIso_comp_right` to find it.
+  have : IsIso (X := ((epsilonFppfEtalePushforward X A).obj ((aXPullback X A).obj F)).obj.obj
+      (op (Over.mk t))) ((aXPullbackCompEvaluationIso A t).hom.app F) :=
     ((aXPullbackCompEvaluationIso A t).app F).isIso_hom
-  have hfg : IsIso ((piXPullbackToAXPullback A F).hom.app (op (Over.mk t)) ≫
+  have : IsIso ((piXPullbackToAXPullback A F).hom.app (op (Over.mk t)) ≫
       (aXPullbackCompEvaluationIso A t).hom.app F) := by
     rw [piXPullbackToAXPullback_app_aXPullbackCompEvaluationIso_hom]
     exact ((piXPullbackCompEvaluationIso A t).app F).isIso_hom
-  exact @IsIso.of_isIso_comp_right _ _ _ _ _ _ _ hg hfg
+  exact IsIso.of_isIso_comp_right _ ((aXPullbackCompEvaluationIso A t).hom.app F)
 
 end Comparison
 

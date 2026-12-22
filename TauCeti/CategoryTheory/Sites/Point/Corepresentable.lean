@@ -119,23 +119,28 @@ theorem unit_map_sheafPullbackCompEvaluationIso_hom (G : Sheaf J' A) (X : C')
         ((F.sheafPullback A J' J).obj G).obj.map x.op ≫
           (sheafPullbackCompEvaluationIso J Z hZ A F e).hom.app G =
       Ψ.toPresheafFiber X (e.hom.app X x) G.obj := by
-  -- The restriction along `x` followed by the germ at `𝟙 Z` is the germ at `x`, and the germ at
-  -- `x` of the section defined by `s` is sent to the germ of `s` at `e.hom.app X x`. As in
-  -- `toPresheafFiber_ofEqTopPresheafFiberIso_inv_app`, `𝟙 Z ≫ x` is `x` only up to
-  -- `Category.id_comp`, which `rw` cannot cross in the dependent type, so the equations are
-  -- chained by hand.
-  have h : (ofEqTop J Z hZ).fiber.map x (𝟙 Z) = x := Category.id_comp x
-  have h₁ := (ofEqTop J Z hZ).toPresheafFiber_w_assoc x (𝟙 Z) ((F.sheafPullback A J' J).obj G).obj
-    (((ofEqTop J Z hZ).sheafPullbackCompSheafFiberIso F e A).hom.app G)
-  rw [h] at h₁
+  -- The restriction along `x` followed by the germ at `𝟙 Z` is the germ at `x`
+  -- (`toPresheafFiber_ofEqTopPresheafFiberIso_inv_app`), and the germ at `x` of the section
+  -- defined by `s` is sent to the germ of `s` at `e.hom.app X x`.
+  have h₁ : ((F.sheafPullback A J' J).obj G).obj.map x.op ≫
+      (ofEqTop J Z hZ).toPresheafFiber Z (𝟙 Z) ((F.sheafPullback A J' J).obj G).obj =
+        (ofEqTop J Z hZ).toPresheafFiber (F.obj X) x ((F.sheafPullback A J' J).obj G).obj :=
+    (_ ≫= (ofEqTopPresheafFiberIso_hom_app J Z hZ A _).symm).trans
+      ((Iso.comp_inv_eq ((ofEqTopPresheafFiberIso J Z hZ A).app _)).1
+        (toPresheafFiber_ofEqTopPresheafFiberIso_inv_app J Z hZ A _ x)).symm
   have h₂ :=
     (ofEqTop J Z hZ).unit_toPresheafFiber_sheafPullbackCompSheafFiberIso_hom_app F e A G X x
+  -- `sheafPullbackCompEvaluationIso` composes isomorphisms between functors that agree only up
+  -- to unfolding `Functor.comp`, so `simp` and `rw` cannot split its component; its component
+  -- at `G` is by definition that of `ofEqTopPresheafFiberIso` followed by that of
+  -- `sheafPullbackCompSheafFiberIso`.
   have h₃ : (sheafPullbackCompEvaluationIso J Z hZ A F e).hom.app G =
       (ofEqTop J Z hZ).toPresheafFiber Z (𝟙 Z) ((F.sheafPullback A J' J).obj G).obj ≫
         ((ofEqTop J Z hZ).sheafPullbackCompSheafFiberIso F e A).hom.app G :=
     congrArg (· ≫ _) (ofEqTopPresheafFiberIso_hom_app J Z hZ A _)
   rw [h₃]
-  exact (((F.sheafAdjunctionContinuous A J' J).unit.app G).hom.app (op X) ≫= h₁).trans h₂
+  exact (((F.sheafAdjunctionContinuous A J' J).unit.app G).hom.app (op X) ≫=
+    ((Category.assoc _ _ _).symm.trans (h₁ =≫ _))).trans h₂
 
 end Pullback
 

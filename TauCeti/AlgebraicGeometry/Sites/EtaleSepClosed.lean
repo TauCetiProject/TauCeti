@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 public import TauCeti.CategoryTheory.Sites.Point.InitialElement
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalSite
 
+import TauCeti.CategoryTheory.Sites.Over.Basic
+
 /-!
 # Étale sheaves on a separably closed field
 
@@ -41,9 +43,9 @@ from Mathlib's theory of local sites.
 * `AlgebraicGeometry.Scheme.isLocalSite_smallEtaleTopology`: the small étale site of a separably
   closed field is a local site.
 * `AlgebraicGeometry.Scheme.eq_top_of_mem_etaleTopology_of_isSepClosed`,
-  `AlgebraicGeometry.Scheme.eq_top_of_mem_etaleTopology_over_of_isSepClosed`: the same holds for
-  `Spec Ω` in the big étale site, and for a geometric point `Spec Ω ⟶ X` in the big étale site of
-  `X`.
+  `AlgebraicGeometry.Scheme.eq_top_of_mem_etaleTopology_over_of_isSepClosed`: the only covering
+  sieve of `Spec Ω` in the big étale topology, and of `t : Spec Ω ⟶ X` in the big étale site of
+  `X`, is the maximal sieve.
 * `AlgebraicGeometry.Scheme.pointSmallEtaleIdSheafFiberIso`: the stalk at the geometric point of
   `Spec Ω` is the global sections functor.
 * `AlgebraicGeometry.Scheme.isEquivalence_constantSheaf`,
@@ -203,10 +205,9 @@ theorem eq_top_of_mem_etaleTopology_of_isSepClosed (S : Sieve (Spec (.of Ω)))
 `t : Spec Ω ⟶ X`, the only covering sieve of `t` in the étale topology on schemes over `X` is the
 maximal sieve. -/
 theorem eq_top_of_mem_etaleTopology_over_of_isSepClosed {X : Scheme.{u}} (t : Spec (.of Ω) ⟶ X)
-    (R : Sieve (Over.mk t)) (hR : R ∈ (etaleTopology.over X) (Over.mk t)) : R = ⊤ := by
-  rw [GrothendieckTopology.mem_over_iff] at hR
-  rw [← (Sieve.overEquiv _).symm_apply_apply R,
-    eq_top_of_mem_etaleTopology_of_isSepClosed Ω _ hR, OrderIso.map_top]
+    (R : Sieve (Over.mk t)) (hR : R ∈ (etaleTopology.over X) (Over.mk t)) : R = ⊤ :=
+  (etaleTopology.forall_mem_over_eq_top_iff (Over.mk t)).2
+    (eq_top_of_mem_etaleTopology_of_isSepClosed Ω) R hR
 
 /-- The geometric point `𝟙 (Spec Ω)` alone is a conservative family of points of the small
 étale site of `Spec Ω`. -/
