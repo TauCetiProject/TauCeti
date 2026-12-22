@@ -57,8 +57,8 @@ private theorem digits_eq {v : PolynomialModule ℤ ℤ} {a : ℕ → ℤ} (ha :
     fun n hn ↦ funext fun _ ↦ ha n hn]
   refine congrArg _ (equivPolynomialSelf.injective ?_)
   simp only [sum_fin_eq_of_eq_one (natDegree_X_sub_one_pow_sub _), hv, Finset.sum_range_succ,
-    Finset.sum_range_zero, map_add, _root_.map_smul, map_zero]
-  simp
+    Finset.sum_range_zero, map_add, _root_.map_smul, map_zero, equivPolynomialSelf_apply_eq,
+    equivPolynomial_single, monomial_zero_left, smul_eq_mul]
   ring
 
 /-- The constant vector `7` has the digits `7, 0, 0, …`. -/
@@ -77,7 +77,11 @@ example : digitsEquiv ℤ isMonicCofinalChain_X_sub_one_pow (of _ _ (single ℤ 
     fun n _ ↦ ((2).choose n : ℤ) :=
   digits_eq (a := fun n ↦ ((2).choose n : ℤ))
     (fun n hn ↦ by simp [Nat.choose_eq_zero_of_lt hn])
-    (by simp [monomial_one_right_eq_X_pow]; ring)
+    (by
+      simp only [equivPolynomialSelf_apply_eq, equivPolynomial_single, monomial_one_right_eq_X_pow,
+        Nat.choose_zero_right, Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat,
+        map_one, map_ofNat]
+      ring)
 
 /-- Reduction modulo `2` is surjective on completions. -/
 example (S : Set ℕ) : Function.Surjective

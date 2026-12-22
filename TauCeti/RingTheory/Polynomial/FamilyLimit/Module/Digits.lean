@@ -84,10 +84,8 @@ variable {g : ι → R[X]} {p : ℕ → R[X]} (hp : IsMonicCofinalChain g p)
 
 include hp
 
-theorem dvd_of_le {m n : ℕ} (hmn : m ≤ n) : p m ∣ p n := by
-  induction n, hmn using Nat.le_induction with
-  | base => exact dvd_rfl
-  | succ n _ ih => exact ih.trans (hp.dvd_succ n)
+theorem dvd_of_le {m n : ℕ} (hmn : m ≤ n) : p m ∣ p n :=
+  Nat.rel_of_forall_rel_succ_of_le (· ∣ ·) hp.dvd_succ hmn
 
 theorem natDegree_le_succ (n : ℕ) : (p n).natDegree ≤ (p (n + 1)).natDegree := by
   nontriviality R
@@ -182,9 +180,9 @@ private noncomputable def ofDigits :
       exact mk_digitSum_eq hp (hij.trans (hp.exists_dvd_chain j).choose_spec)
         (hp.exists_dvd_chain i).choose_spec c⟩
   map_add' c d := ext fun i ↦ by simp only [map_add, proj_mk, Submodule.Quotient.mk_add]
-  map_smul' r c := Subtype.ext <| funext fun i ↦ by
-    simp only [_root_.map_smul, Submodule.Quotient.mk_smul, RingHom.id_apply,
-      Submodule.coe_smul_of_tower, Pi.smul_apply]
+  map_smul' r c := ext fun i ↦ by
+    simp only [_root_.map_smul, LinearMap.map_smul_of_tower, proj_mk, Submodule.Quotient.mk_smul,
+      RingHom.id_apply]
 
 private theorem proj_ofDigits {i : ι} {n : ℕ} (hin : g i ∣ p n)
     (c : ∀ n, Fin ((p (n + 1)).natDegree - (p n).natDegree) → M) :
@@ -386,12 +384,15 @@ theorem map_mapLinear_surjective {φ : M →ₗ[R] M'} (hφ : Function.Surjectiv
 limits. -/
 theorem map_mapLinear_exact {φ : M →ₗ[R] M'} {ψ : M' →ₗ[R] M''} (hφψ : Function.Exact φ ψ) :
     Function.Exact (map g (mapLinear φ)) (map g (mapLinear ψ)) := by
-  have hex := Function.Exact.piMap fun n ↦ Function.Exact.piMap
-    fun _ : Fin ((p (n + 1)).natDegree - (p n).natDegree) ↦ hφψ
-  intro y
-  rw [← (digitsEquiv M'' hp).map_eq_zero_iff, ← Function.comp_apply (f := digitsEquiv M'' hp),
-    digitsEquiv_comp_map, Function.comp_apply, hex, ← (digitsEquiv M hp).surjective.range_comp,
-    ← digitsEquiv_comp_map, Set.range_comp, (digitsEquiv M' hp).injective.mem_set_image]
+  -- The digits are an isomorphism from the pair of induced maps to products of copies of `φ`, `ψ`.
+  refine (Function.Exact.iff_of_ladder_addEquiv (digitsEquiv M hp).toAddEquiv
+    (digitsEquiv M' hp).toAddEquiv (digitsEquiv M'' hp).toAddEquiv
+    (f₁₂ := (map g (mapLinear φ)).toAddMonoidHom) (f₂₃ := (map g (mapLinear ψ)).toAddMonoidHom)
+    (g₁₂ := (LinearMap.piMap fun _ ↦ LinearMap.piMap fun _ ↦ φ).toAddMonoidHom)
+    (g₂₃ := (LinearMap.piMap fun _ ↦ LinearMap.piMap fun _ ↦ ψ).toAddMonoidHom)
+    (DFunLike.coe_injective (digitsEquiv_comp_map hp φ).symm)
+    (DFunLike.coe_injective (digitsEquiv_comp_map hp ψ).symm)).1 ?_
+  exact .piMap fun _ ↦ .piMap fun _ ↦ hφψ
 
 end Exact
 
