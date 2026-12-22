@@ -202,7 +202,7 @@ private theorem adelicTent_mul_hecke_mul_ideleNorm_prodUnits_symm
     ContinuousMulEquiv.val_prodUnits_symm_apply _ _ p
   have he : e p =
       IdeleGroup.ofInfiniteIdele (𝓞 K) K p.1 * IdeleGroup.ofFiniteIdele (𝓞 K) K p.2 :=
-    Units.ext (Prod.ext (by simp [he_val]) (by simp [he_val]))
+    IdeleGroup.prodUnits_symm_eq_ofInfiniteIdele_mul_ofFiniteIdele p
   have hχ_split : χ (QuotientGroup.mk (e p)) =
       χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K p.1)) * χ.finitePart p.2 := by
     rw [he, QuotientGroup.mk_mul, map_mul, finitePart_apply]

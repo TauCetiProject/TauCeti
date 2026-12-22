@@ -58,4 +58,17 @@ theorem norm_toLp_ofLp_le_card_rpow_max [∀ i, SeminormedAddGroup (E i)]
       Real.rpow_zero, one_mul]
     exact norm_toLp_ofLp_le_of_le x hq₀ hqp
 
+/-- Decreasing a nonzero finite-product exponent costs at most the cardinality raised to
+the difference of reciprocal exponents, stated for extended-real norms, provided the
+coordinate norms are nonnegative. -/
+theorem ofReal_norm_toLp_ofLp_le_card_rpow_mul [∀ i, Norm (E i)]
+    {q : ℝ≥0∞} (x : PiLp q E) (hp₀ : p ≠ 0) (hpq : p ≤ q) (hn : ∀ i, 0 ≤ ‖x i‖) :
+    ENNReal.ofReal ‖WithLp.toLp p (WithLp.ofLp x)‖ ≤
+      (Fintype.card ι : ℝ≥0∞) ^ (1 / p.toReal - 1 / q.toReal) * ENNReal.ofReal ‖x‖ := by
+  have h := ENNReal.ofReal_le_ofReal (x.norm_toLp_ofLp_le_card_rpow_mul_norm hp₀ hpq hn)
+  rwa [ENNReal.ofReal_mul (Real.rpow_nonneg (Nat.cast_nonneg _) _),
+    ← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg _)
+      (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg hp₀ hpq),
+    ENNReal.ofReal_natCast] at h
+
 end PiLp

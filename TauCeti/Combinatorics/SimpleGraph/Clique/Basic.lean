@@ -70,6 +70,11 @@ These are used to count the principal minors of an adjacency matrix.
   two adjacent vertices.
 * `SimpleGraph.CliqueFree.cliqueNum_lt`: a graph without `n`-cliques has clique number less than
   `n`.
+* `SimpleGraph.IsClique.not_isClique_iff_of_sup_edge`: after adding an edge `uv`, a clique fails
+  to be a clique of the original graph exactly when it contains `u` and `v`.
+* `SimpleGraph.maximal_isClique_sup_edge_and_not_isClique_iff`: if a clique `K` of `G ⊔ edge u v`
+  contains every clique through `u` and `v`, it is the only maximal clique of `G ⊔ edge u v` that
+  is not a clique of `G`.
 -/
 
 public section
@@ -301,5 +306,36 @@ theorem card_cliqueFinset_two [Fintype V] [DecidableEq V] [DecidableRel G.Adj] :
     obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.1 hs.2
     rw [Finset.coe_pair, isClique_pair] at hs
     exact ⟨s(a, b), by simpa using hs.1 hab, Sym2.toFinset_mk_eq⟩
+
+
+/-- A clique of `G ⊔ edge u v`, for distinct vertices `u` and `v` that are not adjacent in `G`,
+is not a clique of `G` exactly when it contains both `u` and `v`. -/
+theorem IsClique.not_isClique_iff_of_sup_edge {u v : V} (hs : (G ⊔ edge u v).IsClique s)
+    (hne : u ≠ v) (huv : ¬G.Adj u v) : ¬G.IsClique s ↔ u ∈ s ∧ v ∈ s := by
+  refine ⟨fun h ↦ ⟨by_contra fun hu ↦ h ?_, by_contra fun hv ↦ h ?_⟩,
+    fun ⟨hu, hv⟩ h ↦ huv (h hu hv hne)⟩
+  · simpa [Set.sdiff_singleton_eq_self hu] using hs.sdiff_of_sup_edge
+  · rw [edge_comm] at hs
+    simpa [Set.sdiff_singleton_eq_self hv] using hs.sdiff_of_sup_edge
+
+/-- Let `u` and `v` be distinct vertices that are not adjacent in `G`, and let `K` be a clique of
+`G ⊔ edge u v` that contains every clique of `G ⊔ edge u v` through `u` and `v`. Then `K` is the
+only maximal clique of `G ⊔ edge u v` that is not a clique of `G`. -/
+theorem maximal_isClique_sup_edge_and_not_isClique_iff {u v : V} {K : Set V} (hne : u ≠ v)
+    (huv : ¬G.Adj u v) (hK : (G ⊔ edge u v).IsClique K)
+    (hmax : ∀ t, (G ⊔ edge u v).IsClique t → u ∈ t → v ∈ t → t ⊆ K) :
+    Maximal (G ⊔ edge u v).IsClique s ∧ ¬G.IsClique s ↔ s = K := by
+  -- the pair `{u, v}` is a clique of `G ⊔ edge u v`, so it lies in `K`
+  have huvK : {u, v} ⊆ K :=
+    hmax {u, v} (isClique_pair.2 fun _ ↦ by simp [sup_adj, edge_adj, hne]) (by simp) (by simp)
+  have hu : u ∈ K := huvK (by simp)
+  have hv : v ∈ K := huvK (by simp)
+  constructor
+  · rintro ⟨hs, hsG⟩
+    obtain ⟨hus, hvs⟩ := (hs.1.not_isClique_iff_of_sup_edge hne huv).1 hsG
+    exact hs.eq_of_subset hK (hmax s hs.1 hus hvs)
+  · rintro rfl
+    exact ⟨⟨hK, fun t ht hst ↦ hmax t ht (hst hu) (hst hv)⟩,
+      (hK.not_isClique_iff_of_sup_edge hne huv).2 ⟨hu, hv⟩⟩
 
 end SimpleGraph

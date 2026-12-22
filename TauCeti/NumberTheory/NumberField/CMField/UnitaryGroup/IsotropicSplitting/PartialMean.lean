@@ -9,7 +9,9 @@ public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.MatrixQuotient
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix.MulMulConjTranspose
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cocompact
+import TauCeti.MeasureTheory.Measure.Haar.Quotient.Fubini
 
 /-!
 # Coefficients along the centre of a radical, and partial means
@@ -50,6 +52,9 @@ Let `f` be continuous and left invariant under the rational points `Γ_V`.
 * `TauCeti.IsotropicSplitting.centerCoeff_adelicCenter_mul`: `f_{D,T}(z_D(N) g)` is
   `ψ(tr(-T N)) f_{D,T}(g)`, and `TauCeti.IsotropicSplitting.continuous_centerCoeff`: `f_{D,T}` is
   continuous.
+* `TauCeti.IsotropicSplitting.centerCoeff_add`, `TauCeti.IsotropicSplitting.centerCoeff_smul`:
+  `f_{D,T}(g)` is linear in `f`, and `TauCeti.IsotropicSplitting.centerCoeff_comp_mul_right`: the
+  coefficient of a right translate is the coefficient at the translated point.
 * `TauCeti.IsotropicSplitting.centerCoeff_mul_of_mem_rationalPoints`: rational points commuting with
   the centre, for instance the line shifts by rows over `E`
   (`TauCeti.IsotropicSplitting.centerCoeff_adelicLineShift_mul`), do not change `f_{D,T}`.
@@ -57,6 +62,9 @@ Let `f` be continuous and left invariant under the rational points `Γ_V`.
   over `E`.
 * `TauCeti.IsotropicSplitting.centerCoeff_zero_adelicUnipotent_add`: `f_{D,0}(n(x₀⁻¹ c, 0) g)` is
   periodic in `c` under the matrices over `E`.
+* `TauCeti.IsotropicSplitting.centerCoeff_rationalEmbedding_mul`: for a rational point `γ` with
+  `γ k = k a`, `f_{D,T}(γ g) = f_{D, a* T a}(g)`.
+* `TauCeti.IsotropicSplitting.continuous_partialMean`: for isotropic `u`, `f⁺` is continuous.
 
 Let moreover `u`, `v` be isotropic with `u* J₀ v = 1`, and `det T ≠ 0`.
 
@@ -76,7 +84,8 @@ grh-lean at revision `72fead1`
 (lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where the adele ring is a single
 ring; here the archimedean and finite components are separate.
 The laws of the coefficients and partial means follow
-`New.Space.Splitting.centreCoeff_radicalCentre_mul`, `New.Space.Splitting.centreCoeff_rat_mul`,
+`New.Space.Splitting.centreCoeff_add`, `New.Space.Splitting.centreCoeff_radicalCentre_mul`,
+`New.Space.Splitting.centreCoeff_rat_mul`,
 `New.Space.Splitting.continuous_centreCoeff`,
 `New.Space.Splitting.shiftedMean_rat_add`,
 `New.Space.Splitting.centreCoeff_eq_mul_of_shiftedMean_eq_smul`,
@@ -136,6 +145,22 @@ theorem centerCoeff_zero (f : adelicUnitaryGroup E s → ℂ) (g : adelicUnitary
         f (D.adelicCenter M * g) := by
   simp only [centerCoeff_def, Matrix.map_zero _ (map_zero _), Matrix.zero_mul, trace_zero,
     ← Prod.zero_eq_mk, AddChar.map_zero_eq_one, Circle.coe_one, one_mul]
+
+/-- The coefficient of the right translate of `f` by `h` is the coefficient of `f` at the
+translated point. -/
+theorem centerCoeff_comp_mul_right (T : Matrix p p E) (f : adelicUnitaryGroup E s → ℂ)
+    (g h : adelicUnitaryGroup E s) :
+    D.centerCoeff T (fun y ↦ f (y * h)) g = D.centerCoeff T f (g * h) := by
+  simp only [centerCoeff_def, mul_assoc]
+
+/-- The coefficient `f_{D,T}(g)` is homogeneous in `f`. -/
+theorem centerCoeff_smul (T : Matrix p p E) (c : ℂ) (f : adelicUnitaryGroup E s → ℂ)
+    (g : adelicUnitaryGroup E s) :
+    D.centerCoeff T (c • f) g = c * D.centerCoeff T f g := by
+  rw [centerCoeff_def, centerCoeff_def, ← smul_eq_mul c, ← AddSubgroup.quotientMean_smul]
+  congr with M
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring
 
 /-! ### Partial means -/
 
@@ -264,10 +289,9 @@ theorem centerCoeff_zero_adelicUnipotent_add
   set X₁ := (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹
   set X₂ := (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹
   -- The central parameter of the product `n(x₀⁻¹ q, 0) n(x₀⁻¹ c, 0)`.
-  set β : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
-    (algebraMap E (InfiniteAdeleRing E) j • ((X₁ * q.map (algebraMap E (InfiniteAdeleRing E)))ᴴ *
-        diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * (X₁ * c.1)),
-      algebraMap E 𝔸ᶠ[E] j • ((X₂ * q.map (algebraMap E 𝔸ᶠ[E]))ᴴ * (X₂ * c.2))) with hβ
+  set β := adelicUnipotentCocycle s₀ j
+    (X₁ * q.map (algebraMap E (InfiniteAdeleRing E)), X₂ * q.map (algebraMap E 𝔸ᶠ[E]))
+    (X₁ * c.1, X₂ * c.2)
   have h2j : -(2 * (j : E)) ≠ 0 := neg_ne_zero.2 (mul_ne_zero two_ne_zero j.ne_zero)
   have hz : D.adelicCenter (algebraMap E (InfiniteAdeleRing E) (-(2 * j))⁻¹ • β.1,
       algebraMap E 𝔸ᶠ[E] (-(2 * j))⁻¹ • β.2) = D.adelicUnipotent hj 0 β := by
@@ -279,16 +303,10 @@ theorem centerCoeff_zero_adelicUnipotent_add
           algebraMap E 𝔸ᶠ[E] (-(2 * j))⁻¹ • β.2) *
           D.adelicUnipotent hj (X₁ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).1,
             X₂ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).2) 0 := by
-    rw [hz, adelicUnipotent_mul_adelicUnipotent, adelicUnipotent_mul_adelicUnipotent]
-    congr 1
-    · simp only [Prod.fst_add, Prod.snd_add, Matrix.mul_add, Prod.mk_add_mk, zero_add, add_comm]
-    · simp only [hβ, Prod.fst_zero, Prod.snd_zero, conjTranspose_zero, Matrix.zero_mul,
-        smul_zero, add_zero, zero_add]
-  have hrat : D.adelicUnipotent hj (X₁ * q.map (algebraMap E _), X₂ * q.map (algebraMap E _)) 0 ∈
-      V.rationalPoints := by
-    simpa only [Matrix.map_zero _ (map_zero _), ← Prod.zero_eq_mk] using
-      D.adelicUnipotent_mem_rationalPoints hj q 0
-  rw [← D.centerCoeff_mul_of_mem_rationalPoints hΓ hrat
+    rw [hz, adelicUnipotent_zero_mul_adelicUnipotent, adelicUnipotent_mul_adelicUnipotent]
+    simp only [adelicUnipotentCocycle_zero_left, add_zero, zero_add, β, X₁, X₂]
+  rw [← D.centerCoeff_mul_of_mem_rationalPoints hΓ
+    (D.adelicUnipotent_zero_mem_rationalPoints hj q)
     (fun M ↦ D.commute_adelicCenter_adelicUnipotent hj ..) 0
     (D.adelicUnipotent hj (X₁ * c.1, X₂ * c.2) 0 * g), ← mul_assoc, hmul, mul_assoc,
     D.centerCoeff_adelicCenter_mul hΓ]
@@ -296,6 +314,28 @@ theorem centerCoeff_zero_adelicUnipotent_add
 
 variable (hf : Continuous f)
 include hf
+
+/-- **Rational points preserving the span of the frame.** Let `γ` be a rational point acting on the
+frame `k` of `D` by `a`, that is `γ k = k a`. Then `f_{D,T}(γ g) = f_{D, a* T a}(g)`. -/
+theorem centerCoeff_rationalEmbedding_mul {γ : unitaryGroupOf V.gram} {a : Matrix p p E}
+    (hγ : ((γ : GL n E) : Matrix n n E) * D.k = D.k * a) (T : Matrix p p E)
+    (g : adelicUnitaryGroup E s) :
+    D.centerCoeff T f (V.rationalEmbedding γ * g) = D.centerCoeff (aᴴ * T * a) f g := by
+  obtain ⟨t, rfl⟩ := D.isUnit_of_mul_k hγ
+  have hcont : Continuous fun M ↦ (adeleAddChar E (matrixProdTracePairing T M) : ℂ) *
+      f (D.adelicCenter M * (V.rationalEmbedding γ * g)) :=
+    (continuous_coe_adeleAddChar_matrixProdTracePairing T).mul
+      (hf.comp (D.continuous_adelicCenter.mul continuous_const))
+  simp only [centerCoeff_def, ← matrixProdTracePairing_apply]
+  rw [← AddSubgroup.quotientMean_comp_of_surjective _ _ (continuous_matrixProdMulMulConjTranspose _)
+    (principalMatrixProdSubgroup_le_comap_matrixProdMulMulConjTranspose _)
+    (QuotientAddGroup.map_surjective_of_surjective _ _ _
+      (QuotientAddGroup.mk_surjective.comp (matrixProdMulMulConjTranspose_surjective t)) _)
+    (fun M h hh ↦ D.centerCoeff_integrand_add hΓ T _ M h hh) hcont]
+  congr with M
+  rw [matrixProdTracePairing_matrixProdMulMulConjTranspose, matrixProdMulMulConjTranspose_apply,
+    ← mul_assoc, ← D.rationalEmbedding_mul_adelicCenter hγ, mul_assoc (V.rationalEmbedding γ),
+    hΓ _ (V.rationalPoints_def ▸ ⟨γ, rfl⟩)]
 
 /-- The coefficient `f_{D,T}` is continuous. -/
 theorem continuous_centerCoeff (T : Matrix p p E) : Continuous (D.centerCoeff T f) := by
@@ -305,6 +345,22 @@ theorem continuous_centerCoeff (T : Matrix p p E) : Continuous (D.centerCoeff T 
   · exact ((continuous_coe_adeleAddChar_matrixProdTracePairing T).comp continuous_snd).mul
       (hf.comp ((D.continuous_adelicCenter.comp continuous_snd).mul continuous_fst))
   · simp only [centerCoeff_def, matrixProdTracePairing_apply]
+
+/-- The coefficient `f_{D,T}(g)` is additive in `f`, for `f` continuous and left invariant under the
+rational points. -/
+theorem centerCoeff_add {f' : adelicUnitaryGroup E s → ℂ}
+    (hΓ' : ∀ γ ∈ V.rationalPoints, ∀ g, f' (γ * g) = f' g) (hf' : Continuous f')
+    (T : Matrix p p E) (g : adelicUnitaryGroup E s) :
+    D.centerCoeff T (f + f') g = D.centerCoeff T f g + D.centerCoeff T f' g := by
+  -- The integrand of each coefficient is continuous.
+  have hcont {f : adelicUnitaryGroup E s → ℂ} (hf : Continuous f) :
+      Continuous fun M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] ↦
+        (adeleAddChar E (matrixProdTracePairing T M) : ℂ) * f (D.adelicCenter M * g) :=
+    (continuous_coe_adeleAddChar_matrixProdTracePairing T).mul
+      (hf.comp (D.continuous_adelicCenter.mul continuous_const))
+  simp only [centerCoeff_def, ← matrixProdTracePairing_apply, Pi.add_apply, mul_add]
+  exact AddSubgroup.quotientMean_add_of_continuous _ (D.centerCoeff_integrand_add hΓ T g)
+    (D.centerCoeff_integrand_add hΓ' T g) (hcont hf) (hcont hf')
 
 /-! ### Laws of the partial means
 
@@ -331,6 +387,16 @@ private theorem continuous_centerCoeff_adelicLineShift_mul (T : Matrix p p E)
     (y : adelicUnitaryGroup E s) :
     Continuous fun b ↦ D.centerCoeff T f (D.adelicLineShift hj u b * y) :=
   (D.continuous_centerCoeff hΓ hf T).comp ((D.continuous_adelicLineShift hj u).mul continuous_const)
+
+include hu in
+/-- For isotropic `u`, the partial mean `f⁺` is continuous. -/
+theorem continuous_partialMean (T : Matrix p p E) : Continuous (D.partialMean hj u T f) :=
+  (AddSubgroup.continuous_quotientMean _
+    (F := fun g b ↦ D.centerCoeff T f (D.adelicLineShift hj u b * g))
+    (fun g ↦ D.centerCoeff_adelicLineShift_add hj hΓ hu T g)
+    ((D.continuous_centerCoeff hΓ hf T).comp
+      (((D.continuous_adelicLineShift hj u).comp continuous_snd).mul continuous_fst))).congr
+    fun g ↦ (D.partialMean_def hj u T f g).symm
 
 omit hf in
 include hu hv huv in
