@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplex
 public import TauCeti.RingTheory.Connection.DeRham
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.ExteriorAlgebra.ModuleValued
 
 /-!
@@ -50,7 +51,7 @@ the morphisms induced by the horizontal comparison map `H_dR → H_rig`, semilin
 ## Main results
 
 * `TauCeti.ModuleConnection.extDeriv_mem_filteredForms`: `d∇` maps `filteredForms R Ω F n` into
-  `filteredForms R Ω F (n + 1)` under Griffiths transversality.
+  `filteredForms R Ω F (n + 1)` for a descending filtration satisfying Griffiths transversality.
 * `TauCeti.ModuleConnection.filteredDeRhamComplexMap_id`,
   `TauCeti.ModuleConnection.filteredDeRhamComplexMap_comp`: functoriality of the induced morphisms.
 
@@ -134,8 +135,9 @@ variable {R A Ω M : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
   {d : Derivation R A Ω} {D : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω}
 
-/-- Under Griffiths transversality, the exterior derivative of a connection maps the filtered
-forms of degree `n` into the filtered forms of degree `n + 1`, for every `n : ℤ`. -/
+/-- For a descending (antitone) filtration satisfying Griffiths transversality, the exterior
+derivative of a connection maps the filtered forms of degree `n` into the filtered forms of degree
+`n + 1`, for every `n : ℤ`. -/
 theorem extDeriv_mem_filteredForms (c : ModuleConnection d M) (hD : d.IsExtDeriv D)
     {F : ℤ → Submodule A M} (hF : Antitone F) (hcF : c.IsGriffithsTransversal F) {n : ℤ}
     {x : M ⊗[A] ExteriorAlgebra A Ω} (hx : x ∈ filteredForms R Ω F n) :
@@ -193,17 +195,6 @@ variable {R : Type*} {A B Ω Ω' M Q : Type u} [CommRing R] [CommRing A] [Algebr
   {d' : Derivation R B Ω'} {D' : ExteriorAlgebra B Ω' →ₗ[R] ExteriorAlgebra B Ω'}
   {g : A →+* B}
 
-/-- For a ring homomorphism `g : A → B` compatible with the algebra maps from `R`, the
-`g`-semilinear map `m ⊗ ξ ↦ f m ⊗ semilinearMap φ ξ` of module-valued forms is `R`-linear. -/
-private noncomputable def formsMap (hg : g.comp (algebraMap R A) = algebraMap R B)
-    (f : M →ₛₗ[g] Q) (φ : Ω →ₛₗ[g] Ω') :
-    M ⊗[A] ExteriorAlgebra A Ω →ₗ[R] Q ⊗[B] ExteriorAlgebra B Ω' where
-  toFun := TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ)
-  map_add' := map_add _
-  map_smul' r x := by
-    rw [← algebraMap_smul A r x, LinearMap.map_smulₛₗ, ← RingHom.comp_apply, hg, algebraMap_smul,
-      RingHom.id_apply]
-
 /-- A semilinear horizontal map `f : M → Q` along `φ : Ω → Ω'`, over a ring homomorphism
 `g : A → B` compatible with the algebra maps from `R`, that carries `F j` into `F' j` induces the
 morphism of filtered de Rham complexes `m ⊗ ξ ↦ f m ⊗ semilinearMap φ ξ`. The hypothesis `hφD`
@@ -219,14 +210,22 @@ noncomputable def filteredDeRhamComplexMap {c : ModuleConnection d M}
     (hfF : ∀ j, ∀ m ∈ F j, f m ∈ F' j) :
     c.filteredDeRhamComplex hD hc hF hcF ⟶ c'.filteredDeRhamComplex hD' hc' hF' hcF' :=
   CochainComplex.ofHom
-    (fun _ ↦ ModuleCat.ofHom ((formsMap hg f φ).restrict fun _ hx ↦
-      map_semilinearMapLinear_mem_filteredForms φ hfF hx))
+    (fun _ ↦ ModuleCat.ofHom
+      (((TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ)).toLinearMapOfMapAlgebraMap
+        fun a ↦ RingHom.congr_fun hg a).restrict fun _ hx ↦ by
+          rw [LinearMap.coe_toLinearMapOfMapAlgebraMap]
+          exact map_semilinearMapLinear_mem_filteredForms φ hfF hx))
     (fun _ ↦ by
       ext x : 2
       simp only [filteredDeRhamComplex, CochainComplex.of_d]
       -- After unfolding the differentials, both sides are `Subtype.val` of restrictions of
-      -- `d∇` and of the map of forms, which `map_extDeriv` relates.
-      exact Subtype.ext (hf.map_extDeriv hD hD' hφD x.val))
+      -- `d∇` and of the map of forms, which `map_extDeriv` relates once the map of forms in it
+      -- is rewritten to its `R`-linear form.
+      have h := hf.map_extDeriv hD hD' hφD x.val
+      rw [← LinearMap.coe_toLinearMapOfMapAlgebraMap
+        (TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ))
+        fun a ↦ RingHom.congr_fun hg a] at h
+      exact Subtype.ext h)
 
 variable {c : ModuleConnection d M} {c' : ModuleConnection d' Q} (hD : d.IsExtDeriv D)
   (hD' : d'.IsExtDeriv D') (hc : c.IsIntegrable hD) (hc' : c'.IsIntegrable hD')
@@ -242,7 +241,7 @@ theorem filteredDeRhamComplexMap_f_apply (hg : g.comp (algebraMap R A) = algebra
     (hfF : ∀ j, ∀ m ∈ F j, f m ∈ F' j) (n : ℤ) (x : (c.filteredDeRhamComplex hD hc hF hcF).X n) :
     (((filteredDeRhamComplexMap hD hD' hc hc' hF hF' hcF hcF' hg hf hφD hfF).f n).hom x).val =
       TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ) x.val :=
-  (rfl)
+  congrFun (LinearMap.coe_toLinearMapOfMapAlgebraMap _ _) x.val
 
 /-- The identity of `M` induces the identity of its filtered de Rham complex. -/
 @[simp]
@@ -251,11 +250,9 @@ theorem filteredDeRhamComplexMap_id :
       ((isSemilinearHorizontal_id_iff c c LinearMap.id).mpr (isHorizontal_id c)) (by simp)
       (fun _ _ hm ↦ hm) = 𝟙 _ := by
   ext n x : 3
-  have hφ : ExteriorAlgebra.semilinearMapLinear (LinearMap.id : Ω →ₗ[A] Ω) = LinearMap.id :=
-    LinearMap.ext fun ξ ↦ by simp
   refine Subtype.ext
     ((filteredDeRhamComplexMap_f_apply hD hD hc hc hF hF hcF hcF _ _ _ _ n x).trans ?_)
-  simp [hφ]
+  simp
 
 /-- The morphisms of filtered de Rham complexes induced by semilinear horizontal maps compose. -/
 theorem filteredDeRhamComplexMap_comp {C Ω'' P : Type u} [CommRing C] [Algebra R C]
@@ -282,14 +279,12 @@ theorem filteredDeRhamComplexMap_comp {C Ω'' P : Type u} [CommRing C] [Algebra 
           rw [ExteriorAlgebra.semilinearMap_comp_apply, hφD', hφD,
             ExteriorAlgebra.semilinearMap_comp_apply])
         (fun j m hm ↦ hfF' j _ (hfF j m hm)) := by
-  have hφ : ExteriorAlgebra.semilinearMapLinear (φ' ∘ₛₗ φ) =
-      ExteriorAlgebra.semilinearMapLinear φ' ∘ₛₗ ExteriorAlgebra.semilinearMapLinear φ :=
-    LinearMap.ext fun ξ ↦ by simp [ExteriorAlgebra.semilinearMap_comp_apply]
   ext n x : 3
   refine Subtype.ext ?_
   rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
     filteredDeRhamComplexMap_f_apply, filteredDeRhamComplexMap_f_apply,
-    filteredDeRhamComplexMap_f_apply, TensorProduct.map_map, hφ]
+    filteredDeRhamComplexMap_f_apply, TensorProduct.map_map,
+    ExteriorAlgebra.semilinearMapLinear_comp]
 
 end Map
 
