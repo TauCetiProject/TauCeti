@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Kernel
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The Calderón–Zygmund method-of-rotations kernel
@@ -128,11 +129,6 @@ end Kernel
 
 section Riesz
 
-private theorem sq_rpow_neg_add_one_div_two {a : ℝ} (ha : 0 ≤ a) (n : ℕ) :
-    (a ^ 2) ^ (-(((n : ℝ) + 1) / 2)) = (a ^ (n + 1))⁻¹ := by
-  have hexp : ((2 : ℕ) : ℝ) * -(((n : ℝ) + 1) / 2) = -(((n + 1 : ℕ) : ℝ)) := by push_cast; ring
-  rw [← Real.rpow_natCast a 2, ← Real.rpow_mul ha, hexp, Real.rpow_neg ha, Real.rpow_natCast]
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Graph Riesz kernel specialization:** for any linear functional `ℓ : E →ₗ[ℝ] ℝ` on a real
@@ -160,7 +156,8 @@ theorem methodOfRotationsKernel_riesz (h : E → ℝ) (ℓ : E →ₗ[ℝ] ℝ) 
       rw [div_pow]; field_simp [hr.ne']
     have hpow_pos : 0 < ‖x - y‖ ^ 2 + (h x - h y) ^ 2 := by positivity
     have hrad : ((‖x - y‖ ^ 2)⁻¹) ^ (-(((n : ℝ) + 1) / 2)) = ‖x - y‖ ^ n * ‖x - y‖ := by
-      rw [Real.inv_rpow (by positivity), sq_rpow_neg_add_one_div_two hr.le, inv_inv, pow_succ]
+      rw [Real.inv_rpow (by positivity), ← neg_div, Real.sq_rpow_div_two hr.le,
+        Real.rpow_neg hr.le, inv_inv, ← Nat.cast_succ, Real.rpow_natCast, pow_succ]
     rw [hsum, Real.mul_rpow hpow_pos.le (by positivity), hrad]
     field_simp [hr.ne']
   exact_mod_cast hreal
@@ -186,7 +183,8 @@ theorem methodOfRotationsKernel_zero_eq_inv_mul_rieszKernel (v x y : E) :
   rw [hriesz]
   have hreal : ⟪x - y, v⟫ * (‖x - y‖ ^ 2) ^ (-(((Module.finrank ℝ E : ℝ) + 1) / 2)) =
       (rieszConst E)⁻¹ * rieszKernel v (x - y) := by
-    rw [sq_rpow_neg_add_one_div_two (norm_nonneg _), rieszKernel_apply, div_eq_mul_inv]
+    rw [← neg_div, Real.sq_rpow_div_two (norm_nonneg _), Real.rpow_neg (norm_nonneg _),
+      ← Nat.cast_succ, Real.rpow_natCast, rieszKernel_apply, div_eq_mul_inv]
     have hc : rieszConst E ≠ 0 := (rieszConst_pos E).ne'
     field_simp [hc]
   exact_mod_cast hreal
