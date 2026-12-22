@@ -68,6 +68,8 @@ theorem simpleTgtToProjSrc_comp_projSrcToSimpleSrc :
   ext1
   rw [ObjectProperty.FullSubcategory.comp_hom, simpleTgtToProjSrc_hom, projSrcToSimpleSrc_hom,
     ObjectProperty.zero_hom, ← kroneckerARSequence_f, ← kroneckerARSequence_g]
+  -- the representations underlying `simpleTgt k A`, `projSrc k A` and `simpleSrc k A` are the three
+  -- objects of `kroneckerARSequence k A` by `rfl`
   exact (kroneckerARSequence k A).zero
 
 variable (k A) in
