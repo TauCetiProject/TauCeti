@@ -190,8 +190,8 @@ theorem IsWeakCRSolution.crReflection_partial_one [FiniteDimensional ℝ V] {p q
   have hq1 : 1 ≤ q := ENNReal.inv_le_one.1 (le_add_self.trans hpq)
   have hJJ := ae_crReflectionCoeff_mul_self (R := R) hΩ hJ2
   obtain ⟨Dξ', hDξ', hDξ'q⟩ := hw.exists_weakFDeriv_of_isOpen
-  have heq := (hc.isWeakCRSolution_iff_ae hpq hp hq hDξ' hw.memLpLoc hDξ'q.memLpLoc
-    h.locallyIntegrableOn).1 h
+  have heq := (hc.isWeakCRSolution_iff_ae hpq hp hq hDξ' hw.memLpLoc
+    hDξ'q.memLpLoc).1 h
   -- The tangential derivatives of the reflected solution, zeroth-order term and right side.
   have hξs := (hDξ.hasWeakLineDerivOn 1).twistedReflection_one hΩ
     (h.memLpLoc.of_twistedReflection.mono_exponent hq1)
@@ -239,8 +239,8 @@ theorem ae_cauchyRiemann_of_crReflection [FiniteDimensional ℝ V] {p q : ℝ≥
     ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}),
       Dξ z 1 + J z (Dξ z I) + S z (ξ z) = η z := by
   obtain ⟨Dξ', hDξ', hDξ'q⟩ := hw.exists_weakFDeriv_of_isOpen
-  have heq := (hc.isWeakCRSolution_iff_ae hpq hp hq hDξ' hw.memLpLoc hDξ'q.memLpLoc
-    h.locallyIntegrableOn).1 h
+  have heq := (hc.isWeakCRSolution_iff_ae hpq hp hq hDξ' hw.memLpLoc
+    hDξ'q.memLpLoc).1 h
   have hU : Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) ≤ Ω :=
     fun z hz => (interior_subset hz).1
   have hD := (hDξ'.mono hU).ae_eq
@@ -265,13 +265,14 @@ theorem hasWeakFDerivOn_of_crReflectionCoeff {p : ℝ≥0∞}
       simp [hz])).congr_ae_deriv
     ((ae_restrict_interior_inter_setOf_im_nonneg_im_pos Ω).mono fun _ hz => by simp [hz])
 
-/-- **Order-one regularity on the doubled domain.** Let `Ω` be invariant under conjugation, let
-the reflected coefficients be Sobolev coefficients on `Ω` for some `p > 2`, with `J² = -1` almost
+/-- **Order-one regularity on the doubled domain.** Let `Ω` be invariant under conjugation, let the
+reflected coefficients be Sobolev coefficients on `Ω` with exponent `p`, with `J² = -1` almost
 everywhere on `Ω ∩ {0 ≤ t}`, and let the twisted reflection of `ξ` be a weak solution on `Ω` of the
-reflected equation with right side the twisted reflection of `η`, for `1/p + 1/q < 1` and `q ≤ p`.
-If `η ∈ L^q_loc` up to the axis, then the twisted reflection of `ξ` is in `W^{1,q}_loc(Ω)`. -/
+reflected equation with right side the twisted reflection of `η`, for `1/p + 1/q < 1` and `q ≤ p`,
+so that `p > 2`. If `η ∈ L^q_loc` up to the axis, then the twisted reflection of `ξ` is in
+`W^{1,q}_loc(Ω)`. -/
 theorem memWkpLoc_one_twistedReflection [FiniteDimensional ℝ V] {p q : ℝ≥0}
-    (hΩ : MapsTo (starRingEnd ℂ) Ω Ω) (hp : 2 < p) (hq : 1 < q)
+    (hΩ : MapsTo (starRingEnd ℂ) Ω Ω)
     (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1)
     (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p)
     (h : IsWeakCRSolution q Ω (crReflectionCoeff R J) (crReflectionDeriv R DJ)
@@ -281,15 +282,18 @@ theorem memWkpLoc_one_twistedReflection [FiniteDimensional ℝ V] {p q : ℝ≥0
       (crReflectionZeroth R S))
     (hη : MemLpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) η) :
     MemWkpLoc q Ω 1 (twistedReflection (R : V →L[ℝ] V) ξ) :=
-  h.memWkpLoc_one_of_le hc (by exact_mod_cast hp) (ae_crReflectionCoeff_mul_self hΩ hJ2) hpq
-    (by exact_mod_cast hq) ENNReal.coe_ne_top (by exact_mod_cast hqp) (hη.twistedReflection hΩ _)
+  have hp : 2 < (p : ℝ≥0∞) :=
+    ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le hpq (by exact_mod_cast hqp)
+  h.memWkpLoc_one_of_le hc hp (ae_crReflectionCoeff_mul_self hΩ hJ2) hpq
+    (ENNReal.one_lt_right_of_inv_add_inv_lt_one hpq) ENNReal.coe_ne_top (by exact_mod_cast hqp)
+    (hη.twistedReflection hΩ _)
 
 /-- **`W^{k+1,q}` regularity up to the real axis for a reflected solution.** Let `Ω` be invariant
-under conjugation, let the reflected coefficients be Sobolev coefficients on `Ω` for some `p > 2`,
+under conjugation, let the reflected coefficients be Sobolev coefficients on `Ω` with exponent `p`,
 with `J² = -1` almost everywhere on `Ω ∩ {0 ≤ t}`, and let the twisted reflection of `ξ` be a weak
 solution on `Ω` of the reflected equation with right side the twisted reflection of `η`, for
-`1/p + 1/q < 1` and `q ≤ p`. If `J, S ∈ W^{k,p}_loc` and `η ∈ W^{k,q}_loc` up to the axis, then
-`ξ ∈ W^{k+1,q}_loc(Ω ∩ {0 ≤ t})`. -/
+`1/p + 1/q < 1` and `q ≤ p`, so that `p > 2`. If `J, S ∈ W^{k,p}_loc` and `η ∈ W^{k,q}_loc` up to
+the axis, then `ξ ∈ W^{k+1,q}_loc(Ω ∩ {0 ≤ t})`. -/
 theorem IsWeakCRSolution.memWkpLoc_succ_of_crReflection [FiniteDimensional ℝ V] {p q : ℝ≥0}
     {k : ℕ} (hΩ : MapsTo (starRingEnd ℂ) Ω Ω)
     (hc : IsSobolevCRCoefficients p Ω (crReflectionCoeff R J) (crReflectionDeriv R DJ)
@@ -297,25 +301,26 @@ theorem IsWeakCRSolution.memWkpLoc_succ_of_crReflection [FiniteDimensional ℝ V
     (h : IsWeakCRSolution q Ω (crReflectionCoeff R J) (crReflectionDeriv R DJ)
       (crReflectionZeroth R S) (twistedReflection (R : V →L[ℝ] V) ξ)
       (twistedReflection (R : V →L[ℝ] V) η))
-    (hp : 2 < p) (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1)
+    (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1)
     (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p)
     (hJ : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k J)
     (hS : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k S)
     (hη : MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k η) :
     MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) ξ := by
+  have hp : 2 < p := mod_cast ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le hpq (mod_cast hqp)
   have hq : 1 < q := by
     have : (1 : ℝ≥0∞) < q := ENNReal.one_lt_right_of_inv_add_inv_lt_one hpq
     exact_mod_cast this
   have hDJ := hasWeakFDerivOn_of_crReflectionCoeff hc
   induction k generalizing S ξ η with
   | zero =>
-    exact ((memWkpLoc_one_twistedReflection hΩ hp hq hJ2 hpq hqp h hc hη.memLpLoc).mono
+    exact ((memWkpLoc_one_twistedReflection hΩ hJ2 hpq hqp h hc hη.memLpLoc).mono
       inter_subset_left).congr_ae
       (ae_restrict_of_ae_restrict_of_subset inter_subset_right
         (twistedReflection_ae_eq_restrict _ ξ))
   | succ k ih =>
     have hξ := ih hc h hJ.of_succ hS.of_succ hη.of_succ
-    have hw := memWkpLoc_one_twistedReflection hΩ hp hq hJ2 hpq hqp h hc hη.memLpLoc
+    have hw := memWkpLoc_one_twistedReflection hΩ hJ2 hpq hqp h hc hη.memLpLoc
     obtain ⟨Dξ, hDξ, hDξk⟩ := hξ.exists_weakFDeriv
     obtain ⟨DS, hDS, hDSk⟩ := hS.exists_weakFDeriv
     obtain ⟨Dη, hDη, hDηk⟩ := hη.exists_weakFDeriv
@@ -345,10 +350,10 @@ theorem IsWeakCRSolution.memWkpLoc_succ_of_crReflection [FiniteDimensional ℝ V
 /-- **`W^{k+1,q}` regularity up to the real axis** (McDuff–Salamon, Proposition B.4.9, with a
 totally real boundary condition). Let `Ω` be invariant under conjugation and `R` an isometric
 involution of the finite-dimensional space `V` whose fixed vectors lie in `Λ`, and suppose that the
-reflected coefficients are Sobolev coefficients on `Ω` for some `p > 2`, with `J² = -1` almost
+reflected coefficients are Sobolev coefficients on `Ω` with exponent `p`, with `J² = -1` almost
 everywhere on `Ω ∩ {0 ≤ t}`. Let `ξ ∈ L^q_loc` be a weak solution up to the real axis of
-`∂_s ξ + J ∂_t ξ + S ξ = η` with boundary subspace `Λ`, for `1/p + 1/q < 1` and `q ≤ p`. If
-`J, S ∈ W^{k,p}_loc` and `η ∈ W^{k,q}_loc` up to the axis, then
+`∂_s ξ + J ∂_t ξ + S ξ = η` with boundary subspace `Λ`, for `1/p + 1/q < 1` and `q ≤ p`, so that
+`p > 2`. If `J, S ∈ W^{k,p}_loc` and `η ∈ W^{k,q}_loc` up to the axis, then
 `ξ ∈ W^{k+1,q}_loc(Ω ∩ {0 ≤ t})`.
 
 For `k = 0` this is `TauCeti.IsWeakCRSolutionHalf.memWkpLoc_one` with `r = q`. -/
@@ -358,7 +363,7 @@ theorem IsWeakCRSolutionHalf.memWkpLoc_succ [FiniteDimensional ℝ V] {p q : ℝ
     (hc : IsSobolevCRCoefficients p Ω (crReflectionCoeff R.toContinuousLinearEquiv J)
       (crReflectionDeriv R.toContinuousLinearEquiv DJ)
       (crReflectionZeroth R.toContinuousLinearEquiv S))
-    (hp : 2 < p) (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1)
+    (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1)
     (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p)
     (hJ : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k J)
     (hS : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k S)
@@ -368,17 +373,16 @@ theorem IsWeakCRSolutionHalf.memWkpLoc_succ [FiniteDimensional ℝ V] {p q : ℝ
     ((memLpLoc_crReflectionCoeff_iff hΩ).1 hc.memLpLoc_coeff)
     ((memLpLoc_crReflectionDeriv_iff hΩ).1 hc.memLpLoc_deriv)
     ((memLpLoc_crReflectionZeroth_iff hΩ).1 hc.memLpLoc_zeroth)
-    hpq.le).memWkpLoc_succ_of_crReflection hΩ hc hp hJ2 hpq hqp hJ hS hη
+    hpq.le).memWkpLoc_succ_of_crReflection hΩ hc hJ2 hpq hqp hJ hS hη
 
 /-- **`W^{k+1,q}` regularity up to the real axis for Sobolev coefficients** (McDuff–Salamon,
 Proposition B.4.9, with a totally real boundary condition). Let `Ω` be invariant under conjugation
-and `R` an isometric involution of the finite-dimensional space `V` whose fixed vectors lie in
-`Λ`, and `p > 2`. Let `J` be continuous on `Ω ∩ {0 ≤ t}`, with `J² = -1` almost everywhere there,
-with weak derivative `DJ` on the open upper part, locally `Lᵖ` up to the axis, and anticommuting
-with `R` on `Ω ∩ ℝ`. Let `ξ ∈ L^q_loc` be a weak solution up to the real axis of
-`∂_s ξ + J ∂_t ξ + S ξ = η` with boundary subspace `Λ`, for `1/p + 1/q < 1` and `q ≤ p`. If
-`J, S ∈ W^{k,p}_loc` and `η ∈ W^{k,q}_loc` up to the axis, then
-`ξ ∈ W^{k+1,q}_loc(Ω ∩ {0 ≤ t})`. -/
+and `R` an isometric involution of the finite-dimensional space `V` whose fixed vectors lie in `Λ`.
+Let `J` be continuous on `Ω ∩ {0 ≤ t}`, with `J² = -1` almost everywhere there, with weak derivative
+`DJ` on the open upper part, locally `Lᵖ` up to the axis, and anticommuting with `R` on `Ω ∩ ℝ`. Let
+`ξ ∈ L^q_loc` be a weak solution up to the real axis of `∂_s ξ + J ∂_t ξ + S ξ = η` with boundary
+subspace `Λ`, for `1/p + 1/q < 1` and `q ≤ p`, so that `p > 2`. If `J, S ∈ W^{k,p}_loc` and
+`η ∈ W^{k,q}_loc` up to the axis, then `ξ ∈ W^{k+1,q}_loc(Ω ∩ {0 ≤ t})`. -/
 theorem IsWeakCRSolutionHalf.memWkpLoc_succ_of_hasWeakFDerivOn [FiniteDimensional ℝ V]
     {p q : ℝ≥0} {k : ℕ} {Λ : Submodule ℝ V} {R : V ≃ₗᵢ[ℝ] V}
     (h : IsWeakCRSolutionHalf q Ω Λ J DJ S ξ η) (hR : Function.Involutive R)
@@ -387,14 +391,15 @@ theorem IsWeakCRSolutionHalf.memWkpLoc_succ_of_hasWeakFDerivOn [FiniteDimensiona
     (hJc : ContinuousOn J ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
     (hJR : ∀ x : ℝ, (x : ℂ) ∈ Ω → ∀ v, R (J x v) = -J x (R v))
     (hDJ : MemLpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) DJ)
-    (hp : 2 < p) (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1)
+    (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1)
     (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p)
     (hJ : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k J)
     (hS : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k S)
     (hη : MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k η) :
     MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) ξ :=
+  have hp1 : (1 : ℝ≥0∞) ≤ p :=
+    (ENNReal.one_lt_right_of_inv_add_inv_lt_one hpq).le.trans (by exact_mod_cast hqp)
   h.memWkpLoc_succ hR hΩ hΛ
-    (isSobolevCRCoefficients_crReflection hΩ (by exact_mod_cast one_le_two.trans hp.le) hJW hJc
-      hJR hDJ hS.memLpLoc) hp hJ2 hpq hqp hJ hS hη
+    (isSobolevCRCoefficients_crReflection hΩ hp1 hJW hJc hJR hDJ hS.memLpLoc) hJ2 hpq hqp hJ hS hη
 
 end TauCeti

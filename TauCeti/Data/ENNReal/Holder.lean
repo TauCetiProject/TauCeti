@@ -20,10 +20,10 @@ exponents below by `1` and the conjugate exponent of `p` above by `q`, and the s
 greater than `1` for finite `p`; and the exponent conjugate to `p > 2` is less than `2`, as for the
 supercritical exponents of planar Sobolev and Cauchy-transform estimates, while the exponent
 conjugate to `p ≥ 2` is at most `2`, the exponent conjugate to `p < 2` is greater than `2` and the
-exponent conjugate to `p ≤ 2` is at least `2`. An exponent `p > 2` satisfies `1/p + 1/p < 1`. In
-`ℝ≥0`, the only exponent conjugate to `2` is `2`. The exponents `(i / (k p))⁻¹` and
-`((k - i) / (k p))⁻¹` of the intermediate derivatives in a Leibniz expansion of order `k` form a
-Hölder triple with `p`, and more generally the exponents
+exponent conjugate to `p ≤ 2` is at least `2`. An exponent `p > 2` satisfies `1/p + 1/p < 1`, and
+`1/p + 1/q < 1` with `q ≤ p` forces `p > 2`. In `ℝ≥0`, the only exponent conjugate to `2` is `2`.
+The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹` of the intermediate derivatives in a Leibniz
+expansion of order `k` form a Hölder triple with `p`, and more generally the exponents
 `(a / (k p))⁻¹` and `((i - a) / (k p))⁻¹` form one with `(i / (k p))⁻¹`. For `p > 2`, the
 exponents `p` and `2p / (p - 2)` form a Hölder triple with `2`, and for `2 / q + θ = 1` so do `q`
 and `2 / θ`.
@@ -61,6 +61,7 @@ and `2 / θ`.
 * `ENNReal.one_le_left_of_inv_add_inv_le_one`, `ENNReal.one_le_right_of_inv_add_inv_le_one`:
   `1/p + 1/q ≤ 1` forces `1 ≤ p` and `1 ≤ q`.
 * `ENNReal.one_lt_right_of_inv_add_inv_lt_one`: `1/p + 1/q < 1` forces `1 < q`.
+* `ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le`: `1/p + 1/q < 1` and `q ≤ p` force `2 < p`.
 * `ENNReal.conjExponent_le_of_inv_add_inv_le_one`: `1/p + 1/q ≤ 1` forces `p' ≤ q` for the
   conjugate exponent `p'` of `p`.
 * `ENNReal.inv_add_inv_lt_one_of_two_lt`: an exponent `p > 2` satisfies `1/p + 1/p < 1`.
@@ -308,6 +309,13 @@ theorem conjExponent_le_conjExponent (hpq : p ≤ q) : q.conjExponent ≤ p.conj
 theorem two_le_conjExponent (hp : p ≤ 2) : 2 ≤ p.conjExponent := by
   have h := conjExponent_le_conjExponent hp
   rwa [HolderConjugate.conjExponent_eq (p := 2) (q := 2)] at h
+
+/-- The strict Hölder condition `1/p + 1/q < 1` with `q ≤ p` forces `2 < p`. -/
+theorem two_lt_left_of_inv_add_inv_lt_one_of_le (hpq : p⁻¹ + q⁻¹ < 1) (hqp : q ≤ p) : 2 < p := by
+  by_contra! h
+  refine hpq.not_ge ?_
+  rw [← ENNReal.inv_two_add_inv_two]
+  exact add_le_add (ENNReal.inv_le_inv.2 h) (ENNReal.inv_le_inv.2 (hqp.trans h))
 
 /-- An exponent `p > 2` satisfies the strict Hölder condition `1/p + 1/p < 1` with itself. -/
 theorem inv_add_inv_lt_one_of_two_lt (hp : 2 < p) : p⁻¹ + p⁻¹ < 1 := by

@@ -148,7 +148,7 @@ theorem exists_eLpNormWkp_succ_le_of_isWeakCauchyRiemannOn {p : ℝ≥0} (hp : 2
   let c : (V →L[ℝ] V) →L[ℝ] (E →L[ℝ] E) :=
     (e.conjContinuousAlgEquiv.toContinuousLinearEquiv :
       (V →L[ℝ] V) ≃L[ℝ] (E →L[ℝ] E)).toContinuousLinearMap
-  obtain ⟨C, hC⟩ := crInteriorEstimate_iff.1 (crInteriorEstimate (V := E) hp
+  obtain ⟨C, hC⟩ := crInteriorEstimate_iff.1 (crInteriorEstimate (V := E)
     (ENNReal.inv_add_inv_lt_one_of_two_lt (by exact_mod_cast hp)) le_rfl k hUc hUΩ (‖c‖₊ * M))
   refine ⟨‖(e.symm : E →L[ℝ] V)‖₊ * C * ‖(e : V →L[ℝ] E)‖₊, fun A f u h hA2 hA hf => ?_⟩
   -- Transport the equation to `E`, where the linear theory applies.
@@ -170,7 +170,7 @@ theorem exists_eLpNormWkp_succ_le_of_isWeakCauchyRiemannOn {p : ℝ≥0} (hp : 2
     -- `c` is the algebra equivalence `e.conjContinuousAlgEquiv`, read as a linear map.
     have h := congrArg e.conjContinuousAlgEquiv hz
     rwa [map_mul, map_neg, map_one] at h
-  have hest := hC _ 0 DA _ _ (h'.isWeakCRSolution hp.le hc (hf.clm_comp (e : V →L[ℝ] E)).memLpLoc)
+  have hest := hC _ 0 DA _ _ (h'.isWeakCRSolution hp.le hc)
     hc hA2' hA' (by simp [eLpNormWkp_zero_fun])
     (hf.clm_comp (e : V →L[ℝ] E))
   -- Transport the estimate back to `V`.

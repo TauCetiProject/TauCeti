@@ -34,14 +34,12 @@ open scoped InnerProductSpace ComplexConjugate NNReal ENNReal ContDiff
 namespace TauCeti
 
 private theorem exists_boundaryCoefficientExponent (q : ℝ≥0) (hq : 1 < q) :
-    ∃ p : ℝ≥0, 2 < p ∧ q ≤ p ∧ (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1 := by
+    ∃ p : ℝ≥0, q ≤ p ∧ (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1 := by
   have hqi : (q : ℝ≥0∞)⁻¹ < 1 := ENNReal.inv_lt_one.2 (by exact_mod_cast hq)
   obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt (ne_of_gt (tsub_pos_of_lt hqi))
-  let p : ℝ≥0 := max 3 (max q n)
-  have hpn : (n : ℝ≥0∞) ≤ p := by
-    exact_mod_cast (le_max_right q (n : ℝ≥0)).trans (le_max_right 3 (max q n))
-  refine ⟨p, (by norm_num : (2 : ℝ≥0) < 3).trans_le (le_max_left ..),
-    (le_max_left q (n : ℝ≥0)).trans (le_max_right ..), ?_⟩
+  let p : ℝ≥0 := max q n
+  have hpn : (n : ℝ≥0∞) ≤ p := by exact_mod_cast le_max_right q (n : ℝ≥0)
+  refine ⟨p, le_max_left q (n : ℝ≥0), ?_⟩
   have hp : (p : ℝ≥0∞)⁻¹ < 1 - (q : ℝ≥0∞)⁻¹ := (ENNReal.inv_le_inv.2 hpn).trans_lt hn
   calc
     _ < (1 - (q : ℝ≥0∞)⁻¹) + (q : ℝ≥0∞)⁻¹ := ENNReal.add_lt_add_right hqi.ne_top hp
@@ -64,7 +62,7 @@ theorem IsWeakCRSolutionHalf.memWkpLoc_of_contDiffOn {q : ℝ≥0} (hq : 1 < q)
     (hJR : ∀ s : ℝ, (s : ℂ) ∈ Ω → ∀ v, R (J s v) = -J s (R v))
     (hJ2 : ∀ z ∈ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1) (k : ℕ) :
     MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) u := by
-  obtain ⟨p, hp, hqp, hrecip⟩ := exists_boundaryCoefficientExponent q hq
+  obtain ⟨p, hqp, hrecip⟩ := exists_boundaryCoefficientExponent q hq
   have hJW :
       HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) J (fderiv ℝ J) :=
     (hJ.of_le (by simp : (1 : ℕ∞ω) ≤ (∞ : ℕ∞ω))).hasWeakFDerivOn_fderiv.mono
@@ -85,7 +83,7 @@ theorem IsWeakCRSolutionHalf.memWkpLoc_of_contDiffOn {q : ℝ≥0} (hq : 1 < q)
     (hS.of_le (by simp : (k : ℕ∞ω) ≤ (∞ : ℕ∞ω))).memWkpLoc_inter_setOf_im_nonneg Ω.isOpen
   have hηk : MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k η :=
     (hη.of_le (by simp : (k : ℕ∞ω) ≤ (∞ : ℕ∞ω))).memWkpLoc_inter_setOf_im_nonneg Ω.isOpen
-  exact hu.memWkpLoc_succ_of_hasWeakFDerivOn hR hΩ hΛ hJW hJC hJR hJD hp hJ2ae hrecip
+  exact hu.memWkpLoc_succ_of_hasWeakFDerivOn hR hΩ hΛ hJW hJC hJR hJD hJ2ae hrecip
     hqp hJk hSk hηk
 
 /-- **Smooth boundary regularity** (McDuff–Salamon, Appendix B.4, smooth case of
