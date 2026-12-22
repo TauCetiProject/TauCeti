@@ -107,16 +107,16 @@ section Domination
 variable [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- **Pietsch domination** in terms of the canonical operator `jₚ : E →L[𝕜] Lᵖ(ν)`: for
-`1 ≤ p < ∞` and `C ≥ 0`, `πₚ(T) ≤ C` iff `‖T x‖ ≤ C ‖jₚ x‖` for all `x`, for some regular Borel
+`1 ≤ p < ∞`, `πₚ(T) ≤ C` iff `‖T x‖ ≤ C ‖jₚ x‖` for all `x`, for some regular Borel
 probability measure `ν` on the weak-star compact dual unit ball. -/
 theorem summingENorm_le_ofReal_iff_exists_norm_le_mul_norm_evalLp (hp : p ≠ ∞)
-    {T : E →L[𝕜] F} {C : ℝ} (hC : 0 ≤ C) :
+    {T : E →L[𝕜] F} {C : ℝ} :
     T.summingENorm p ≤ ENNReal.ofReal C ↔
       ∃ (ν : Measure (WeakDual.toStrongDual ⁻¹' closedBall (0 : StrongDual 𝕜 E) 1))
         (_ : IsProbabilityMeasure ν), ν.Regular ∧
           ∀ x, ‖T x‖ ≤ C * ‖WeakDual.evalLp p ν x‖ := by
   simp only [WeakDual.norm_evalLp_apply _ hp, summingENorm_le_ofReal_iff_exists_isProbabilityMeasure
-    hp hC, exists_prop]
+    hp, exists_prop]
 
 end Domination
 
@@ -135,7 +135,7 @@ theorem summingENorm_le_ofReal_iff_exists_eq_comp_rangeRestrict (hp : p ≠ ∞)
         (_ : IsProbabilityMeasure ν), ν.Regular ∧
           ∃ S : LinearMap.range (WeakDual.evalLp p ν : E →ₗ[𝕜] Lp 𝕜 p ν) →L[𝕜] F,
             ‖S‖ ≤ C ∧ T = S.comp (WeakDual.evalLp p ν).rangeRestrict := by
-  simp only [summingENorm_le_ofReal_iff_exists_norm_le_mul_norm_evalLp hp hC,
+  simp only [summingENorm_le_ofReal_iff_exists_norm_le_mul_norm_evalLp hp,
     exists_eq_comp_rangeRestrict_iff hC]
 
 /-- **Pietsch factorization** through the closure of the canonical image: for a Banach space `F`,
@@ -151,7 +151,7 @@ theorem summingENorm_le_ofReal_iff_exists_eq_comp_codRestrict_topologicalClosure
               →L[𝕜] F,
             ‖S‖ ≤ C ∧ T = S.comp ((WeakDual.evalLp p ν).codRestrict _ fun x ↦
               Submodule.le_topologicalClosure _ (LinearMap.mem_range_self _ x)) := by
-  simp only [summingENorm_le_ofReal_iff_exists_norm_le_mul_norm_evalLp hp hC,
+  simp only [summingENorm_le_ofReal_iff_exists_norm_le_mul_norm_evalLp hp,
     exists_eq_comp_codRestrict_topologicalClosure_iff hC]
 
 end Factorization

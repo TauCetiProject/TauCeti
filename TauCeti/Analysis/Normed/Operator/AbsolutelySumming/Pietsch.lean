@@ -18,6 +18,7 @@ import TauCeti.Analysis.Normed.Module.WeakDual.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 import TauCeti.Topology.ContinuousMap.Compact
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # Pietsch domination
@@ -90,12 +91,18 @@ private theorem norm_le_one_of_mem_dualBall (f : dualBall 𝕜 E) :
 probability measure `ν` on the dual unit ball, then `πₚ(T) ≤ C`. -/
 theorem summingENorm_le_ofReal_of_norm_le_integral [MeasurableSpace (WeakDual 𝕜 E)]
     [OpensMeasurableSpace (WeakDual 𝕜 E)]
-    (hp : p ≠ ∞) {T : E →L[𝕜] F} {C : ℝ} (hC : 0 ≤ C)
+    (hp : p ≠ ∞) {T : E →L[𝕜] F} {C : ℝ}
     (ν : Measure (WeakDual.toStrongDual ⁻¹' closedBall (0 : StrongDual 𝕜 E) 1))
     [IsProbabilityMeasure ν]
     (hT : ∀ x : E,
       ‖T x‖ ≤ C * (∫ f, ‖(f : WeakDual 𝕜 E) x‖ ^ p.toReal ∂ν) ^ (1 / p.toReal)) :
     T.summingENorm p ≤ ENNReal.ofReal C := by
+  -- For `C < 0` the hypothesis also holds with `0` in place of `C`.
+  wlog hC : 0 ≤ C generalizing C
+  · rw [ENNReal.ofReal_of_nonpos (not_le.1 hC).le, ← ENNReal.ofReal_zero]
+    refine this (fun x ↦ (hT x).trans ?_) le_rfl
+    gcongr
+    exact (not_le.1 hC).le
   have hq : 0 < p.toReal := (ENNReal.toReal_pos_iff_ne_top p).2 hp
   have hint := ν.integrable_norm_apply_rpow p
   rw [summingENorm_le_ofReal_iff hC]
@@ -229,15 +236,33 @@ private theorem exists_separating_functional (hp : p ≠ ∞) {T : E →L[𝕜] 
 
 /-- **Pietsch domination**, the main direction: if `πₚ(T) ≤ C` with `1 ≤ p < ∞`, there is a
 regular Borel probability measure `ν` on the weak-star compact dual unit ball such that
-`‖T x‖ ≤ C (∫ |f x|ᵖ dν(f))^(1/p)` for all `x`. -/
+`‖T x‖ ≤ C (∫ |f x|ᵖ dν(f))^(1/p)` for all `x`. For `C < 0` this says that `T` is zero, and the
+Dirac mass at the zero functional is such a measure. -/
 theorem exists_isProbabilityMeasure_of_summingENorm_le_ofReal [MeasurableSpace (WeakDual 𝕜 E)]
     [BorelSpace (WeakDual 𝕜 E)]
-    (hp : p ≠ ∞) {T : E →L[𝕜] F} {C : ℝ} (hC : 0 ≤ C)
+    (hp : p ≠ ∞) {T : E →L[𝕜] F} {C : ℝ}
     (hT : T.summingENorm p ≤ ENNReal.ofReal C) :
     ∃ ν : Measure (WeakDual.toStrongDual ⁻¹' closedBall (0 : StrongDual 𝕜 E) 1),
       IsProbabilityMeasure ν ∧ ν.Regular ∧ ∀ x : E,
         ‖T x‖ ≤ C * (∫ f, ‖(f : WeakDual 𝕜 E) x‖ ^ p.toReal ∂ν) ^ (1 / p.toReal) := by
   have hq : 0 < p.toReal := (ENNReal.toReal_pos_iff_ne_top p).2 hp
+  rcases lt_or_ge C 0 with hC | hC
+  · rw [ENNReal.ofReal_of_nonpos hC.le, nonpos_iff_eq_zero] at hT
+    have hT0 : ‖T‖ = 0 := by
+      have h := T.enorm_le_summingENorm (p := p)
+      rw [hT, nonpos_iff_eq_zero, ← ofReal_norm, ENNReal.ofReal_eq_zero] at h
+      exact le_antisymm h (norm_nonneg _)
+    let z : dualBall 𝕜 E := ⟨(0 : WeakDual 𝕜 E), by simp⟩
+    refine ⟨Measure.dirac z, inferInstance, inferInstance, fun x ↦ ?_⟩
+    have hd : ∫ f, ‖(f : WeakDual 𝕜 E) x‖ ^ p.toReal ∂(Measure.dirac z) = 0 := by
+      have hm : StronglyMeasurable fun f : dualBall 𝕜 E ↦ ‖(f : WeakDual 𝕜 E) x‖ ^ p.toReal := by
+        have h := (WeakDual.evalRpow (𝕜 := 𝕜) 1 p x).continuous.stronglyMeasurable
+        simpa only [funext (WeakDual.evalRpow_apply (𝕜 := 𝕜) 1 p x)] using h
+      -- The value of the zero functional at `x` is `0` by definition.
+      rw [integral_dirac' _ _ hm, show (z : WeakDual 𝕜 E) x = 0 from rfl, norm_zero,
+        Real.zero_rpow hq.ne']
+    rw [hd, Real.zero_rpow (by positivity), mul_zero]
+    simpa [hT0] using T.le_opNorm x
   obtain ⟨L, hL1, hLpos, hLx⟩ := exists_separating_functional hp hC hT
   -- `-L` is a positive functional, and `(-L) h / (-L) 1 = L h / L 1`.
   obtain ⟨ν, hν, hreg, hνL⟩ := (-L.toLinearMap).exists_isProbabilityMeasure_integral_eq_div
@@ -256,21 +281,21 @@ theorem exists_isProbabilityMeasure_of_summingENorm_ne_top [MeasurableSpace (Wea
     ∃ ν : Measure (WeakDual.toStrongDual ⁻¹' closedBall (0 : StrongDual 𝕜 E) 1),
       IsProbabilityMeasure ν ∧ ν.Regular ∧ ∀ x : E, ‖T x‖ ≤
         (T.summingENorm p).toReal * (∫ f, ‖(f : WeakDual 𝕜 E) x‖ ^ p.toReal ∂ν) ^ (1 / p.toReal) :=
-  exists_isProbabilityMeasure_of_summingENorm_le_ofReal hp ENNReal.toReal_nonneg
+  exists_isProbabilityMeasure_of_summingENorm_le_ofReal hp
     (ENNReal.ofReal_toReal hT).ge
 
-/-- **Pietsch domination theorem.** For `1 ≤ p < ∞` and `C ≥ 0`, an operator satisfies
+/-- **Pietsch domination theorem.** For `1 ≤ p < ∞` and any real `C`, an operator satisfies
 `πₚ(T) ≤ C` if and only if there is a regular Borel probability measure `ν` on the weak-star
 compact dual unit ball with `‖T x‖ ≤ C (∫ |f x|ᵖ dν(f))^(1/p)` for all `x`. -/
 theorem summingENorm_le_ofReal_iff_exists_isProbabilityMeasure
     [MeasurableSpace (WeakDual 𝕜 E)] [BorelSpace (WeakDual 𝕜 E)]
-    (hp : p ≠ ∞) {T : E →L[𝕜] F} {C : ℝ} (hC : 0 ≤ C) :
+    (hp : p ≠ ∞) {T : E →L[𝕜] F} {C : ℝ} :
     T.summingENorm p ≤ ENNReal.ofReal C ↔
       ∃ ν : Measure (WeakDual.toStrongDual ⁻¹' closedBall (0 : StrongDual 𝕜 E) 1),
         IsProbabilityMeasure ν ∧ ν.Regular ∧ ∀ x : E,
           ‖T x‖ ≤ C * (∫ f, ‖(f : WeakDual 𝕜 E) x‖ ^ p.toReal ∂ν) ^ (1 / p.toReal) :=
-  ⟨exists_isProbabilityMeasure_of_summingENorm_le_ofReal hp hC,
-    fun ⟨ν, _, _, hν⟩ ↦ summingENorm_le_ofReal_of_norm_le_integral hp hC ν hν⟩
+  ⟨exists_isProbabilityMeasure_of_summingENorm_le_ofReal hp,
+    fun ⟨ν, _, _, hν⟩ ↦ summingENorm_le_ofReal_of_norm_le_integral hp ν hν⟩
 
 end RCLike
 
@@ -307,7 +332,7 @@ theorem integral_norm_apply_rpow_le_of_summingENorm_le (hp : p ≠ ∞) {U : E �
     ∫ ω, ‖U (X ω)‖ ^ p.toReal ∂μ ≤ C ^ p.toReal * M := by
   borelize (WeakDual 𝕜 E)
   have hq : 0 < p.toReal := (ENNReal.toReal_pos_iff_ne_top p).2 hp
-  obtain ⟨ν, _, -, hUν⟩ := exists_isProbabilityMeasure_of_summingENorm_le_ofReal hp hC hU
+  obtain ⟨ν, _, -, hUν⟩ := exists_isProbabilityMeasure_of_summingENorm_le_ofReal hp hU
   -- Work with a strongly measurable representative of `X`.
   set X' := hX.aestronglyMeasurable.mk X
   have hXX' : X =ᵐ[μ] X' := hX.aestronglyMeasurable.ae_eq_mk
