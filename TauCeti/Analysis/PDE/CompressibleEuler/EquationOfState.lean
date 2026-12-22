@@ -263,6 +263,21 @@ noncomputable def entropyDerivative (e : EquationOfState) (z : ℝ × ℝ) : ℝ
 theorem entropyDerivative_def (e : EquationOfState) (z : ℝ × ℝ) :
     e.entropyDerivative z = deriv (fun s ↦ e.pressure (z.1, s)) z.2 := (rfl)
 
+/-- Extending a pressure by zero outside an open set keeps its entropy derivative on the set. -/
+private theorem deriv_indicator_entropy {d : Set (ℝ × ℝ)} (hd : IsOpen d) (p : ℝ × ℝ → ℝ)
+    {z : ℝ × ℝ} (hz : z ∈ d) :
+    deriv (fun s ↦ d.indicator p (z.1, s)) z.2 = deriv (fun s ↦ p (z.1, s)) z.2 :=
+  EqOn.deriv (s := (z.1, ·) ⁻¹' d) (fun _ hs ↦ indicator_of_mem (s := d) hs p)
+    (hd.preimage (Continuous.prodMk_right z.1)) hz
+
+/-- On its set, the law built from a pressure formula has the entropy derivative of that
+formula. -/
+@[simp] theorem entropyDerivative_ofPressureOn (d : Set (ℝ × ℝ)) (hd : IsOpen d)
+    (hsub : d ⊆ Ioi 0 ×ˢ univ) (p : ℝ × ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d)
+    (hderiv : ∀ z ∈ d, 0 < deriv (fun ρ ↦ p (ρ, z.2)) z.1) {z : ℝ × ℝ} (hz : z ∈ d) :
+    (ofPressureOn d hd hsub p hp hderiv).entropyDerivative z = deriv (fun s ↦ p (z.1, s)) z.2 :=
+  deriv_indicator_entropy hd p hz
+
 /-- The entropy derivative is smooth on the constitutive domain. -/
 theorem contDiffOn_entropyDerivative (e : EquationOfState) :
     ContDiffOn ℝ ∞ e.entropyDerivative e.domain := fun z hz ↦
@@ -279,9 +294,10 @@ theorem fderiv_pressure_apply (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈
   have hs : e.entropyDerivative z = fderiv ℝ e.pressure z (0, 1) :=
     (hd.hasFDerivAt.comp_hasDerivAt z.2
       ((hasDerivAt_const z.2 z.1).prodMk (hasDerivAt_id z.2))).deriv
-  rw [e.densityDerivative_eq_fderiv hz, hs, mul_comm _ y.1, mul_comm _ y.2, ← smul_eq_mul,
-    ← smul_eq_mul, ← map_smul, ← map_smul, ← map_add]
-  simp
+  have hy : y = y.1 • ((1 : ℝ), (0 : ℝ)) + y.2 • ((0 : ℝ), (1 : ℝ)) := by ext <;> simp
+  conv_lhs => rw [hy]
+  simp only [map_add, map_smul, smul_eq_mul, hs, e.densityDerivative_eq_fderiv hz]
+  ring
 
 /-- The sound speed determined by the density derivative of pressure. -/
 noncomputable def soundSpeed (e : EquationOfState) (z : ℝ × ℝ) : ℝ :=

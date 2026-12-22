@@ -31,7 +31,7 @@ which lists the density, the components of the velocity, and the entropy.
 ## Main declarations
 
 * `TauCeti.CompressibleEuler.stateEquiv`: the identification `ℝ × ℝⁿ × ℝ ≃ ℝⁿ⁺²`.
-* `TauCeti.CompressibleEuler.EquationOfState.transportMatrix`: the matrices `Mⁱ(U)`.
+* `TauCeti.CompressibleEuler.EquationOfState.materialCoefficient`: the matrices `Mⁱ(U)`.
 * `TauCeti.CompressibleEuler.EquationOfState.symmetrizer`: the matrix `S(U)`.
 * `TauCeti.CompressibleEuler.EquationOfState.quasilinearSystem`: the symmetric hyperbolic system.
 * `TauCeti.CompressibleEuler.EquationOfState.isClassicalSolution_quasilinearSystem_iff`: its
@@ -111,6 +111,44 @@ theorem stateEquiv_apply_last (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     stateEquiv n U (Fin.last (n + 1)) = U.2.2 := by
   simp [stateEquiv_ofLp, stateIndexEquiv, stateComponent]
 
+/-- The density of the state of a vector is its first component. -/
+@[simp]
+theorem stateEquiv_symm_apply_fst (u : EuclideanSpace ℝ (Fin (n + 2))) :
+    ((stateEquiv n).symm u).1 = u 0 := by
+  obtain ⟨U, rfl⟩ := (stateEquiv n).surjective u
+  simp
+
+/-- The velocity of the state of a vector consists of its middle components. -/
+@[simp]
+theorem stateEquiv_symm_apply_snd_fst (u : EuclideanSpace ℝ (Fin (n + 2))) (i : Fin n) :
+    ((stateEquiv n).symm u).2.1 i = u i.castSucc.succ := by
+  obtain ⟨U, rfl⟩ := (stateEquiv n).surjective u
+  simp
+
+/-- The entropy of the state of a vector is its last component. -/
+@[simp]
+theorem stateEquiv_symm_apply_snd_snd (u : EuclideanSpace ℝ (Fin (n + 2))) :
+    ((stateEquiv n).symm u).2.2 = u (Fin.last (n + 1)) := by
+  obtain ⟨U, rfl⟩ := (stateEquiv n).surjective u
+  simp
+
+/-- A combination `a Y + Z` of the vectors of two states is the vector of the combined state. -/
+theorem smul_stateEquiv_ofLp_add (a : ℝ) (Y Z : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    a • (stateEquiv n Y).ofLp + (stateEquiv n Z).ofLp = (stateEquiv n (a • Y + Z)).ofLp := by
+  simp
+
+/-- A combination `a Y - Z` of the vectors of two states is the vector of the combined state. -/
+theorem smul_stateEquiv_ofLp_sub (a : ℝ) (Y Z : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    a • (stateEquiv n Y).ofLp - (stateEquiv n Z).ofLp = (stateEquiv n (a • Y - Z)).ofLp := by
+  simp
+
+/-- A sum of vectors of states is the vector of the summed state. -/
+private theorem stateEquiv_ofLp_add_sum {ι : Type*} [Fintype ι]
+    (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) (Z : ι → ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    (stateEquiv n Y).ofLp + ∑ i, (stateEquiv n (Z i)).ofLp =
+      (stateEquiv n (Y + ∑ i, Z i)).ofLp := by
+  simp
+
 /-- The dot product of the vectors of two states. -/
 theorem stateEquiv_dotProduct (U V : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     (stateEquiv n U).ofLp ⬝ᵥ (stateEquiv n V).ofLp =
@@ -132,20 +170,10 @@ variable (e : EquationOfState)
 
 /-! ### The matrices of the normal form and the symmetrizer -/
 
-/-- The derivative of the pressure at a state `U = (ρ, v, s)` along a variation `Y = (r, y, σ)`,
-`∂_ρP r + ∂_sP σ`. -/
-noncomputable def pressureVariation (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) : ℝ :=
-  e.densityDerivative (U.1, U.2.2) * Y.1 + e.entropyDerivative (U.1, U.2.2) * Y.2.2
-
-/-- The variation of the pressure is `∂_ρP r + ∂_sP σ`. -/
-theorem pressureVariation_def (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    e.pressureVariation U Y =
-      e.densityDerivative (U.1, U.2.2) * Y.1 + e.entropyDerivative (U.1, U.2.2) * Y.2.2 := (rfl)
-
 /-- The coefficient matrix `Mⁱ(U)` of `∂ᵢU` in the normal form `∂ₜU + Σᵢ Mⁱ(U) ∂ᵢU = 0` of the
 compressible Euler system: `vⁱ` on the diagonal, `ρ` in position `(ρ, vⁱ)`, `∂_ρP / ρ` in position
 `(vⁱ, ρ)`, `∂_sP / ρ` in position `(vⁱ, s)`, and zero elsewhere. -/
-noncomputable def transportMatrix (i : Fin n) (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+noncomputable def materialCoefficient (i : Fin n) (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ :=
   Matrix.submatrix (Matrix.of fun
       | none, none => U.2.1 i
@@ -179,12 +207,12 @@ noncomputable def symmetrizer (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
 
 /-- The matrix `Mⁱ(U)` maps the variation `(r, y, σ)` to
 `(vⁱ r + ρ yⁱ, vⁱ y + ρ⁻¹ (∂_ρP r + ∂_sP σ) eᵢ, vⁱ σ)`. -/
-theorem transportMatrix_mulVec (i : Fin n) (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    e.transportMatrix i U *ᵥ (stateEquiv n Y).ofLp =
+theorem materialCoefficient_mulVec (i : Fin n) (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.materialCoefficient i U *ᵥ (stateEquiv n Y).ofLp =
       (stateEquiv n (U.2.1 i * Y.1 + U.1 * Y.2.1 i,
         U.2.1 i • Y.2.1 + (e.pressureVariation U Y / U.1) • EuclideanSpace.single i 1,
         U.2.1 i * Y.2.2)).ofLp := by
-  rw [transportMatrix, submatrix_mulVec_equiv, stateEquiv_ofLp, stateEquiv_ofLp,
+  rw [materialCoefficient, submatrix_mulVec_equiv, stateEquiv_ofLp, stateEquiv_ofLp,
     Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
   congr 1
   funext j
@@ -192,7 +220,7 @@ theorem transportMatrix_mulVec (i : Fin n) (U Y : ℝ × EuclideanSpace ℝ (Fin
   · simp [mulVec, dotProduct, Fintype.sum_option, stateComponent]
   · simp [mulVec, dotProduct, Fintype.sum_option, stateComponent]
   · by_cases hj : j = i
-    · simp [mulVec, dotProduct, Fintype.sum_option, stateComponent, pressureVariation, hj]
+    · simp [mulVec, dotProduct, Fintype.sum_option, stateComponent, pressureVariation_def, hj]
       ring
     · simp [mulVec, dotProduct, Fintype.sum_option, stateComponent, hj]
 
@@ -209,16 +237,16 @@ theorem symmetrizer_mulVec (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
   congr 1
   funext j
   rcases j with _ | _ | j
-  · simp [mulVec, dotProduct, Fintype.sum_option, stateComponent, pressureVariation]
+  · simp [mulVec, dotProduct, Fintype.sum_option, stateComponent, pressureVariation_def]
     ring
   · simp [mulVec, dotProduct, Fintype.sum_option, stateComponent]
   · simp [mulVec, dotProduct, Fintype.sum_option, stateComponent]
 
 /-- A linear combination `Σᵢ kᵢ Mⁱ(U)` maps the variation `(r, y, σ)` to
 `(⟪v, k⟫ r + ρ ⟪k, y⟫, ⟪v, k⟫ y + ρ⁻¹ (∂_ρP r + ∂_sP σ) k, ⟪v, k⟫ σ)`. -/
-theorem sum_smul_transportMatrix_mulVec (k : EuclideanSpace ℝ (Fin n))
+theorem sum_smul_materialCoefficient_mulVec (k : EuclideanSpace ℝ (Fin n))
     (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    (∑ i, k i • e.transportMatrix i U) *ᵥ (stateEquiv n Y).ofLp =
+    (∑ i, k i • e.materialCoefficient i U) *ᵥ (stateEquiv n Y).ofLp =
       (stateEquiv n (⟪k, U.2.1⟫ * Y.1 + U.1 * ⟪k, Y.2.1⟫,
         ⟪k, U.2.1⟫ • Y.2.1 + (e.pressureVariation U Y / U.1) • k, ⟪k, U.2.1⟫ * Y.2.2)).ofLp := by
   have hk (x : EuclideanSpace ℝ (Fin n)) : ⟪k, x⟫ = ∑ i, k i * x i := by
@@ -241,7 +269,7 @@ theorem sum_smul_transportMatrix_mulVec (k : EuclideanSpace ℝ (Fin n))
       exact Finset.sum_congr rfl fun i _ ↦ by ring
   rw [hsum, map_sum, WithLp.ofLp_sum, Matrix.sum_mulVec]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [smul_mulVec, transportMatrix_mulVec, map_smul, WithLp.ofLp_smul]
+  rw [smul_mulVec, materialCoefficient_mulVec, map_smul, WithLp.ofLp_smul]
 
 variable {e}
 
@@ -257,9 +285,28 @@ theorem dotProduct_symmetrizer_mulVec {U : ℝ × EuclideanSpace ℝ (Fin n) × 
   have hρ : U.1 ≠ 0 := (e.domain_subset hU).1.ne'
   have hP := (e.densityDerivative_pos hU).ne'
   rw [symmetrizer_mulVec, stateEquiv_dotProduct]
-  simp only [pressureVariation, real_inner_smul_right]
+  simp only [pressureVariation_def, real_inner_smul_right]
   field_simp
   ring
+
+/-- At an admissible state `U`, a variation `Y = (r, y, σ)` with
+`a⁻¹ δP(Y)² + ρ |y|² + σ² = 0` for some `a > 0` is zero, where `δP = ∂_ρP r + ∂_sP σ` is the
+variation of the pressure. -/
+theorem eq_zero_of_pressureVariation_sq_div_add_eq_zero {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (hU : (U.1, U.2.2) ∈ e.domain) {a : ℝ} (ha : 0 < a) {Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h : e.pressureVariation U Y ^ 2 / a + U.1 * ‖Y.2.1‖ ^ 2 + Y.2.2 ^ 2 = 0) : Y = 0 := by
+  have hρ : 0 < U.1 := (e.domain_subset hU).1
+  have h₁ : 0 ≤ e.pressureVariation U Y ^ 2 / a := by positivity
+  have h₂ : 0 ≤ U.1 * ‖Y.2.1‖ ^ 2 := by positivity
+  -- The entropy, the velocity and then the density vanish.
+  have hσ : Y.2.2 = 0 := by nlinarith [sq_nonneg Y.2.2]
+  have hy : Y.2.1 = 0 := by
+    have : U.1 * ‖Y.2.1‖ ^ 2 = 0 := by nlinarith [sq_nonneg Y.2.2]
+    simpa [hρ.ne'] using this
+  have hr : Y.1 = 0 := by
+    have : e.pressureVariation U Y ^ 2 / a = 0 := by nlinarith [sq_nonneg Y.2.2]
+    simpa [pressureVariation_def, hσ, ha.ne', (e.densityDerivative_pos hU).ne'] using this
+  exact Prod.ext hr (Prod.ext hy hσ)
 
 /-- At an admissible state the symmetrizer is positive definite. -/
 theorem posDef_symmetrizer {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
@@ -274,42 +321,31 @@ theorem posDef_symmetrizer {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
   obtain ⟨Y, hY⟩ : ∃ Y, x = (stateEquiv n Y).ofLp :=
     ⟨(stateEquiv n).symm (WithLp.toLp 2 x), by simp⟩
   rw [hY, star_trivial, dotProduct_symmetrizer_mulVec hU, real_inner_self_eq_norm_sq, ← sq, ← sq]
-  have h₁ : 0 ≤ e.pressureVariation U Y ^ 2 / (U.1 * e.densityDerivative (U.1, U.2.2)) := by
-    positivity
-  have h₂ : 0 ≤ U.1 * ‖Y.2.1‖ ^ 2 := by positivity
   refine lt_of_le_of_ne (by positivity) fun h₀ ↦ hx ?_
-  -- If the quadratic form vanishes, so do the entropy, the velocity and then the density.
-  have hσ : Y.2.2 = 0 := by nlinarith [sq_nonneg Y.2.2]
-  have hy : Y.2.1 = 0 := by
-    have : U.1 * ‖Y.2.1‖ ^ 2 = 0 := by nlinarith [sq_nonneg Y.2.2]
-    simpa [hρ.ne'] using this
-  have hr : Y.1 = 0 := by
-    have : e.pressureVariation U Y ^ 2 / (U.1 * e.densityDerivative (U.1, U.2.2)) = 0 := by
-      nlinarith [sq_nonneg Y.2.2]
-    simpa [pressureVariation, hσ, hρ.ne', hP.ne'] using this
-  rw [hY, show Y = 0 from Prod.ext hr (Prod.ext hy hσ), map_zero]
-  rfl
+  rw [hY, eq_zero_of_pressureVariation_sq_div_add_eq_zero hU (mul_pos hρ hP) h₀.symm, map_zero,
+    WithLp.ofLp_zero]
 
 /-- At an admissible state every product `S(U) Mⁱ(U)` is symmetric. -/
-theorem isHermitian_symmetrizer_mul_transportMatrix (i : Fin n)
+theorem isHermitian_symmetrizer_mul_materialCoefficient (i : Fin n)
     {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ} (hU : (U.1, U.2.2) ∈ e.domain) :
-    (e.symmetrizer U * e.transportMatrix i U).IsHermitian := by
+    (e.symmetrizer U * e.materialCoefficient i U).IsHermitian := by
   have hρ : U.1 ≠ 0 := (e.domain_subset hU).1.ne'
   have hP := (e.densityDerivative_pos hU).ne'
   have hsymm (Y Z : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-      (stateEquiv n Y).ofLp ⬝ᵥ (e.symmetrizer U * e.transportMatrix i U) *ᵥ (stateEquiv n Z).ofLp =
+      (stateEquiv n Y).ofLp ⬝ᵥ
+          (e.symmetrizer U * e.materialCoefficient i U) *ᵥ (stateEquiv n Z).ofLp =
         U.2.1 i * (e.pressureVariation U Y * e.pressureVariation U Z /
             (U.1 * e.densityDerivative (U.1, U.2.2)) + U.1 * ⟪Y.2.1, Z.2.1⟫ + Y.2.2 * Z.2.2) +
           (e.pressureVariation U Y * Z.2.1 i + e.pressureVariation U Z * Y.2.1 i) := by
-    rw [← mulVec_mulVec, transportMatrix_mulVec, dotProduct_symmetrizer_mulVec hU]
+    rw [← mulVec_mulVec, materialCoefficient_mulVec, dotProduct_symmetrizer_mulVec hU]
     simp only [inner_add_right, real_inner_smul_right, EuclideanSpace.inner_single_right,
       conj_trivial, one_mul]
-    simp only [pressureVariation]
+    simp only [pressureVariation_def]
     field_simp
     ring
   ext j k
-  have h (j k) : (e.symmetrizer U * e.transportMatrix i U) j k =
-      Pi.single j 1 ⬝ᵥ (e.symmetrizer U * e.transportMatrix i U) *ᵥ Pi.single k 1 := by simp
+  have h (j k) : (e.symmetrizer U * e.materialCoefficient i U) j k =
+      Pi.single j 1 ⬝ᵥ (e.symmetrizer U * e.materialCoefficient i U) *ᵥ Pi.single k 1 := by simp
   have hj (j : Fin (n + 2)) : (Pi.single j 1 : Fin (n + 2) → ℝ) =
       (stateEquiv n ((stateEquiv n).symm (WithLp.toLp 2 (Pi.single j 1)))).ofLp := by simp
   rw [conjTranspose_apply, star_trivial, h, h, hj j, hj k, hsymm, hsymm, real_inner_comm]
@@ -338,17 +374,24 @@ private theorem contDiff_density_entropy :
       (((stateEquiv n).symm u).1, ((stateEquiv n).symm u).2.2) := by
   fun_prop
 
+/-- On the admissible states the density and the two derivatives of the pressure are smooth, and
+the density does not vanish. -/
+private theorem contDiffOn_density_pressureDerivatives :
+    ContDiffOn ℝ ∞ (fun u ↦ ((stateEquiv n).symm u).1) (e.stateDomain n) ∧
+      ContDiffOn ℝ ∞ (fun u ↦ e.densityDerivative
+        (((stateEquiv n).symm u).1, ((stateEquiv n).symm u).2.2)) (e.stateDomain n) ∧
+      ContDiffOn ℝ ∞ (fun u ↦ e.entropyDerivative
+        (((stateEquiv n).symm u).1, ((stateEquiv n).symm u).2.2)) (e.stateDomain n) ∧
+      ∀ u ∈ e.stateDomain n, ((stateEquiv n).symm u).1 ≠ 0 :=
+  ⟨ContDiff.contDiffOn (by fun_prop),
+    e.contDiffOn_densityDerivative.comp contDiff_density_entropy.contDiffOn fun _ h ↦ h,
+    e.contDiffOn_entropyDerivative.comp contDiff_density_entropy.contDiffOn fun _ h ↦ h,
+    fun _ hu ↦ (e.domain_subset hu).1.ne'⟩
+
 /-- The symmetrizer is smooth on the admissible states. -/
 private theorem contDiffOn_symmetrizer :
     ContDiffOn ℝ ∞ (fun u ↦ e.symmetrizer ((stateEquiv n).symm u)) (e.stateDomain n) := by
-  have hρ : ContDiffOn ℝ ∞ (fun u ↦ ((stateEquiv n).symm u).1) (e.stateDomain n) :=
-    ContDiff.contDiffOn (by fun_prop)
-  have hP := e.contDiffOn_densityDerivative.comp contDiff_density_entropy.contDiffOn
-    (t := e.domain) (s := e.stateDomain n) fun _ h ↦ h
-  have hS := e.contDiffOn_entropyDerivative.comp contDiff_density_entropy.contDiffOn
-    (t := e.domain) (s := e.stateDomain n) fun _ h ↦ h
-  have hρ₀ (u) (hu : u ∈ e.stateDomain n) : ((stateEquiv n).symm u).1 ≠ 0 :=
-    (e.domain_subset hu).1.ne'
+  obtain ⟨hρ, hP, hS, hρ₀⟩ := contDiffOn_density_pressureDerivatives (e := e) (n := n)
   have hP₀ (u) (hu : u ∈ e.stateDomain n) := (e.densityDerivative_pos hu).ne'
   refine contDiffOn_pi.2 fun j ↦ contDiffOn_pi.2 fun k ↦ ?_
   simp only [symmetrizer, submatrix_apply, of_apply]
@@ -367,23 +410,16 @@ private theorem contDiffOn_symmetrizer :
     · simpa [h] using contDiffOn_const
 
 /-- The matrices of the normal form are smooth on the admissible states. -/
-private theorem contDiffOn_transportMatrix (i : Fin n) :
-    ContDiffOn ℝ ∞ (fun u ↦ e.transportMatrix i ((stateEquiv n).symm u)) (e.stateDomain n) := by
-  have hρ : ContDiffOn ℝ ∞ (fun u ↦ ((stateEquiv n).symm u).1) (e.stateDomain n) :=
-    ContDiff.contDiffOn (by fun_prop)
+private theorem contDiffOn_materialCoefficient (i : Fin n) :
+    ContDiffOn ℝ ∞ (fun u ↦ e.materialCoefficient i ((stateEquiv n).symm u)) (e.stateDomain n) := by
+  obtain ⟨hρ, hP, hS, hρ₀⟩ := contDiffOn_density_pressureDerivatives (e := e) (n := n)
   have hv : ContDiffOn ℝ ∞ (fun u ↦ ((stateEquiv n).symm u).2.1 i) (e.stateDomain n) :=
     (contDiff_euclidean.1
       (contDiff_fst.comp (contDiff_snd.comp (stateEquiv n).symm.contDiff)) i).contDiffOn
-  have hP := e.contDiffOn_densityDerivative.comp contDiff_density_entropy.contDiffOn
-    (t := e.domain) (s := e.stateDomain n) fun _ h ↦ h
-  have hS := e.contDiffOn_entropyDerivative.comp contDiff_density_entropy.contDiffOn
-    (t := e.domain) (s := e.stateDomain n) fun _ h ↦ h
-  have hρ₀ (u) (hu : u ∈ e.stateDomain n) : ((stateEquiv n).symm u).1 ≠ 0 :=
-    (e.domain_subset hu).1.ne'
   have hPρ := hP.div hρ hρ₀
   have hSρ := hS.div hρ hρ₀
   refine contDiffOn_pi.2 fun j ↦ contDiffOn_pi.2 fun k ↦ ?_
-  simp only [transportMatrix, submatrix_apply, of_apply]
+  simp only [materialCoefficient, submatrix_apply, of_apply]
   rcases stateIndexEquiv n j with _ | _ | j <;> rcases stateIndexEquiv n k with _ | _ | k
   · exact hv
   · exact contDiffOn_const
@@ -412,10 +448,10 @@ the spatial coefficients are the products `S Mⁱ`, and the source is zero. -/
 noncomputable def quasilinearSystem (n : ℕ) : QuasilinearSystem n (n + 2) :=
   .ofSymmetrizer (e.stateDomain n) (e.isOpen_stateDomain n)
     (fun u ↦ e.symmetrizer ((stateEquiv n).symm u))
-    (fun i u ↦ e.transportMatrix i ((stateEquiv n).symm u)) (fun _ ↦ 0)
-    contDiffOn_symmetrizer contDiffOn_transportMatrix contDiffOn_const
+    (fun i u ↦ e.materialCoefficient i ((stateEquiv n).symm u)) (fun _ ↦ 0)
+    contDiffOn_symmetrizer contDiffOn_materialCoefficient contDiffOn_const
     (fun _ hu ↦ posDef_symmetrizer hu)
-    fun i _ hu ↦ isHermitian_symmetrizer_mul_transportMatrix i hu
+    fun i _ hu ↦ isHermitian_symmetrizer_mul_materialCoefficient i hu
 
 /-- The admissible states of the symmetric hyperbolic Euler system. -/
 @[simp]
@@ -433,7 +469,7 @@ theorem quasilinearSystem_timeCoefficient {U : ℝ × EuclideanSpace ℝ (Fin n)
 theorem quasilinearSystem_spaceCoefficient (i : Fin n) {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (hU : (U.1, U.2.2) ∈ e.domain) :
     (e.quasilinearSystem n).spaceCoefficient i (stateEquiv n U) =
-      e.symmetrizer U * e.transportMatrix i U := by
+      e.symmetrizer U * e.materialCoefficient i U := by
   simp [quasilinearSystem, hU]
 
 /-- The symmetric hyperbolic Euler system has no source. -/
@@ -447,35 +483,16 @@ theorem quasilinearSystem_symbol {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (hU : (U.1, U.2.2) ∈ e.domain) (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     (e.quasilinearSystem n).symbol (stateEquiv n U) ζ =
       e.symmetrizer U *
-        (ζ (1, 0) • 1 + ∑ i, ζ (0, EuclideanSpace.single i 1) • e.transportMatrix i U) := by
+        (ζ (1, 0) • 1 + ∑ i, ζ (0, EuclideanSpace.single i 1) • e.materialCoefficient i U) := by
   have hu : stateEquiv n U ∈ e.stateDomain n := by simpa using hU
-  simp [quasilinearSystem, QuasilinearSystem.ofSymmetrizer_symbol _ _ _ _ _ _ _ _ _ _ hu]
-
-/-- The derivative of the pressure along a fluid field. -/
-theorem fderivWithin_pressure_apply {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    {q : ℝ × EuclideanSpace ℝ (Fin n)} (hq : UniqueDiffWithinAt ℝ D q)
-    (hU : DifferentiableWithinAt ℝ U D q) (hmem : ((U q).1, (U q).2.2) ∈ e.domain)
-    (y : ℝ × EuclideanSpace ℝ (Fin n)) :
-    fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q y =
-      e.pressureVariation (U q) (fderivWithin ℝ U D q y) := by
-  have hP := ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hmem)).differentiableAt
-    (by simp)).hasFDerivAt
-  have hd := hU.hasFDerivWithinAt
-  rw [show fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q = _ from
-    (hP.comp_hasFDerivWithinAt q (hd.fst.prodMk hd.snd.snd)).fderivWithin hq]
-  exact e.fderiv_pressure_apply hmem _
+  simp [quasilinearSystem, QuasilinearSystem.ofSymmetrizer_symbol (hu := hu)]
 
 /-- A linear map on spacetime is determined on spatial vectors by the basis vectors. -/
 private theorem map_zero_mk_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] F) (w : EuclideanSpace ℝ (Fin n)) :
     A (0, w) = ∑ i, w i • A (0, EuclideanSpace.single i 1) := by
-  have h : ((0 : ℝ), w) = ∑ i, w i • ((0 : ℝ), EuclideanSpace.single i (1 : ℝ)) := by
-    refine Prod.ext (by simp [Prod.fst_sum]) ?_
-    ext j
-    simp [Prod.snd_sum, Pi.single_apply]
-  rw [h, map_sum]
-  simp only [map_smul]
+  simpa [map_sum] using (congrArg (A.comp (ContinuousLinearMap.inr ℝ ℝ _))
+    ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr w)).symm
 
 /-- The vector `ρ⁻¹ Σᵢ (∂ᵢP) eᵢ`, with `∂ᵢP` the variations of the pressure along the spatial
 derivatives of a field, represents `ρ⁻¹` times the spatial derivative of the pressure. -/
@@ -498,7 +515,7 @@ private theorem inner_sum_pressureVariation_smul {D : Set (ℝ × EuclideanSpace
 value `U`: its components are `Bρ + ρ div v`, `Bv + ρ⁻¹ ∇P` and `Bs`. -/
 private theorem normalForm_eq (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
     (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    (stateEquiv n (A (1, 0))).ofLp + ∑ i, e.transportMatrix i U *ᵥ
+    (stateEquiv n (A (1, 0))).ofLp + ∑ i, e.materialCoefficient i U *ᵥ
         (stateEquiv n (A (0, EuclideanSpace.single i 1))).ofLp =
       (stateEquiv n ((A (1, U.2.1)).1 + U.1 * ∑ i, (A (0, EuclideanSpace.single i 1)).2.1 i,
         (A (1, U.2.1)).2.1 + ∑ i, (e.pressureVariation U (A (0, EuclideanSpace.single i 1)) / U.1) •
@@ -506,7 +523,8 @@ private theorem normalForm_eq (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
   have hA : A (1, U.2.1) = A (1, 0) + ∑ i, U.2.1 i • A (0, EuclideanSpace.single i 1) := by
     rw [← map_zero_mk_eq_sum, ← map_add]
     simp
-  simp only [transportMatrix_mulVec, ← WithLp.ofLp_sum, ← WithLp.ofLp_add, ← map_sum, ← map_add]
+  simp only [materialCoefficient_mulVec]
+  rw [stateEquiv_ofLp_add_sum]
   congr 2
   rw [hA]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
@@ -531,7 +549,7 @@ theorem isClassicalSolution_quasilinearSystem_iff {D : Set (ℝ × EuclideanSpac
   have key (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn ℝ 1 U D)
       (hmem : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain) (q) (hq : q ∈ D) :
       (fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q (1, 0)).ofLp +
-          ∑ i, e.transportMatrix i (U q) *ᵥ (fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q
+          ∑ i, e.materialCoefficient i (U q) *ᵥ (fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q
             (0, EuclideanSpace.single i 1)).ofLp = (0 : EuclideanSpace ℝ (Fin (n + 2))).ofLp ↔
         (fderivWithin ℝ U D q (1, (U q).2.1)).1 =
             -(U q).1 * ∑ i, (fderivWithin ℝ U D q (0, EuclideanSpace.single i 1)).2.1 i ∧
