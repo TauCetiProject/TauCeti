@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Truncation
 import TauCeti.AlgebraicGeometry.Curves.Projectivity
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
@@ -249,18 +248,12 @@ theorem eulerCharBelow_sub_eulerCharBelow_three_eq (hdim : topologicalKrullDim X
         LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) 3 := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   suffices h : a ∈ truncationInvariantClasses k n by simpa using h 1
-  obtain ⟨D, hD⟩ := Scheme.CartierDivisor.weilToLineBundleClassHom_surjective
-    (X := X) (Additive.ofMul a)
-  suffices h : (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul ∈
-      truncationInvariantClasses k n by simpa only [hD, toMul_ofMul] using h
-  clear hD
-  induction D using Finsupp.induction_linear with
-  | zero => simpa only [map_zero, toMul_zero] using one_mem _
-  | add D E hD hE => simpa only [map_add, toMul_add] using mul_mem hD hE
-  | single η m =>
-    rw [Scheme.CartierDivisor.weilToLineBundleClassHom_single, toMul_zsmul, toMul_ofMul]
-    exact zpow_mem (inv_mem (mk_toInvertibleSheaf_mem_truncationInvariantClasses k hn _
-      (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η))) m
+  refine (Subgroup.closure_le _).mpr ?_
+    (LineBundleClass.closure_range_primeDivisorClass (X := X) ▸ Subgroup.mem_top a)
+  rintro _ ⟨η, rfl⟩
+  rw [LineBundleClass.primeDivisorClass_def]
+  exact inv_mem (mk_toInvertibleSheaf_mem_truncationInvariantClasses k hn _
+    (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η))
 
 /-- **Intersection numbers from longer truncations.** On a proper integral scheme of dimension at
 most two with factorial local rings, the surface intersection number is the second mixed difference

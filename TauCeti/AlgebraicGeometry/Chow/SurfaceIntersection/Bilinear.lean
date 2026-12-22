@@ -124,25 +124,9 @@ private lemma primeClass_mem_intersectionAdditiveClasses [IsNoetherian X]
 
 private lemma intersectionAdditiveClasses_eq_top [IsNoetherian X]
     (hdim : topologicalKrullDim X ≤ 2) : intersectionAdditiveClasses k (X := X) = ⊤ := by
-  apply top_unique
-  intro a _
-  obtain ⟨D, hD⟩ := Scheme.CartierDivisor.weilToLineBundleClassHom_surjective
-    (X := X) (Additive.ofMul a)
-  have hmem : (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul ∈
-      intersectionAdditiveClasses k (X := X) := by
-    clear hD
-    induction D using Finsupp.induction_linear with
-    | zero => simp only [map_zero, toMul_zero]; exact
-        (intersectionAdditiveClasses k (X := X)).one_mem
-    | add D E hD hE =>
-      simpa only [map_add, toMul_add] using
-        (intersectionAdditiveClasses k (X := X)).mul_mem hD hE
-    | single η n =>
-      rw [Scheme.CartierDivisor.weilToLineBundleClassHom_single, toMul_zsmul, toMul_ofMul,
-        ← LineBundleClass.primeDivisorClass_def]
-      exact (intersectionAdditiveClasses k (X := X)).zpow_mem
-        (primeClass_mem_intersectionAdditiveClasses k hdim η) n
-  simpa only [hD, toMul_ofMul] using hmem
+  rw [eq_top_iff, ← LineBundleClass.closure_range_primeDivisorClass, Subgroup.closure_le]
+  rintro _ ⟨η, rfl⟩
+  exact primeClass_mem_intersectionAdditiveClasses k hdim η
 
 /-- The surface intersection pairing is additive in its first line-bundle class on a proper
 integral scheme of dimension at most two with factorial local rings. -/
