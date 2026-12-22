@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
@@ -16,10 +17,13 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Jacobson.TNilpotent
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.Smooth.Quotient
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!
 # Lifting residue bases of flat modules across a nilpotent ideal
@@ -56,6 +60,8 @@ finite étale Galois cover with group `Δ` are free over `(O ⧸ ϖⁿ)[Δ]`.
 * `Module.Flat.rank_baseChange_residueField_le`: over any local ring, the residue dimension
   `dim_k (k ⊗ M)` of a flat module is at most its rank, since lifts of linearly independent residues
   are linearly independent.
+* `Module.Flat.finite_of_rank_lt_aleph0`: over a local ring `R` that is `𝔪`-adically precomplete,
+  an `𝔪`-adically separated flat module of finite rank is finitely generated.
 
 ## References
 
@@ -211,5 +217,33 @@ theorem Module.Flat.rank_baseChange_residueField_le :
   have hli := IsLocalRing.linearIndependent_of_flat v (hv ▸ b.linearIndependent)
   have h := hli.cardinal_lift_le_rank
   rwa [Cardinal.lift_id'.{v, u}, Cardinal.lift_umax.{v, u}, b.mk_eq_rank''] at h
+
+/-- **Separated flat modules of finite rank over a complete local ring are finitely generated.** Let
+`R` be a local ring with residue field `k`, precomplete for the topology of its maximal ideal `𝔪`,
+and let `M` be a flat `𝔪`-adically separated module of finite rank. Then `k ⊗ M` is
+finite-dimensional, and lifts of a finite spanning family of `k ⊗ M` generate `M` by the complete
+version of Nakayama's lemma. -/
+theorem Module.Flat.finite_of_rank_lt_aleph0 [IsPrecomplete (maximalIdeal R) R]
+    [IsHausdorff (maximalIdeal R) M] (h : Module.rank R M < Cardinal.aleph0) :
+    Module.Finite R M := by
+  have : Module.Finite (ResidueField R) (ResidueField R ⊗[R] M) :=
+    Module.rank_lt_aleph0_iff.mp <|
+      rank_baseChange_residueField_le.trans_lt (Cardinal.lift_lt_aleph0.mpr h)
+  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := ResidueField R) (M := ResidueField R ⊗[R] M)
+  choose b hb using fun i ↦
+    TensorProduct.mk_surjective R M (ResidueField R) residue_surjective (s i)
+  refine .of_surjective (Fintype.linearCombination R b)
+    (surjective_of_mkQ_comp_surjective (I := maximalIdeal R) fun y ↦ ?_)
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  -- Lift the coefficients of `1 ⊗ y` in the spanning family `s = 1 ⊗ b`.
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp
+    (hs ▸ Submodule.mem_top : (1 : ResidueField R) ⊗ₜ[R] y ∈ Submodule.span _ (Set.range s))
+  choose a ha using fun i ↦ residue_surjective (c i)
+  refine ⟨a, (Submodule.Quotient.eq _).mpr ?_⟩
+  -- `ResidueField R` is by definition the quotient `R ⧸ 𝔪`.
+  have hker : LinearMap.ker (TensorProduct.mk R (ResidueField R) M 1) = maximalIdeal R • ⊤ :=
+    LinearMap.ker_tensorProductMk M
+  rw [← hker, LinearMap.mem_ker, map_sub, sub_eq_zero, TensorProduct.mk_apply _ y, ← hc]
+  simp [Fintype.linearCombination_apply, ← hb, ← ha, ← ResidueField.algebraMap_eq]
 
 end Rank

@@ -11,11 +11,8 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.Nagata
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Dimension.Localization
-import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Localization.Module
-import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Flat.ResidueBasis
 
@@ -125,28 +122,15 @@ Dedekind domain `A`, it is flat, so a family in `B` whose image in `k ⊗[A] B` 
 independent is `A`-linearly independent, hence `K`-linearly independent in `L`. So `k ⊗[A] B` has
 dimension at most `[L : K]` over `k`. A spanning family of `k ⊗[A] B` lifts to a family in `B`
 spanning `B` modulo `𝔪_A B`. As `B` is a DVR it is `𝔪_A`-adically separated, and `A` is complete,
-so by the complete Nakayama lemma the lifted family spans `B`. -/
+so by the complete Nakayama lemma the lifted family spans `B`. This argument is
+`Module.Flat.finite_of_rank_lt_aleph0`. -/
 
-open _root_.IsLocalRing TensorProduct
+open _root_.IsLocalRing
 
 variable (A K L B : Type*) [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
   [Field K] [Algebra A K] [IsFractionRing A K]
   [Field L] [Algebra K L] [Algebra A L] [IsScalarTower A K L]
   [CommRing B] [Algebra A B] [Algebra B L] [IsScalarTower A B L] [IsIntegralClosure B A L]
-
-/-- Over a DVR `A` with residue field `k`, the reduction `k ⊗[A] B` of the integral closure `B` of
-`A` in an extension `L` of `K = Frac A` has `k`-dimension at most `[L : K]`. -/
-private theorem rank_residueField_tensorProduct_le [FiniteDimensional K L] :
-    Module.rank (ResidueField A) (ResidueField A ⊗[A] B) ≤ Module.finrank K L := by
-  have : Module.IsTorsionFree A L := .trans_faithfulSMul A K L
-  have : Module.IsTorsionFree A B := IsIntegralClosure.isTorsionFree A L
-  -- `B ⊆ L` gives `rank_A B ≤ rank_A L = [L : K]`; `B` is flat, being torsion-free over a DVR.
-  have hBL := LinearMap.lift_rank_le_of_injective (IsScalarTower.toAlgHom A B L).toLinearMap
-    (IsIntegralClosure.algebraMap_injective B A L)
-  rw [← IsFractionRing.rank_right_eq A K L, ← Module.finrank_eq_rank K L, Cardinal.lift_natCast,
-    Cardinal.lift_le_natCast_iff] at hBL
-  exact (Module.Flat.rank_baseChange_residueField_le (M := B)).trans
-    (Cardinal.lift_le_natCast_iff.mpr hBL)
 
 /-- **The integral closure of a complete DVR is finite.** Let `A` be a complete DVR with fraction
 field `K` and `L` a finite extension of `K`. The integral closure of `A` in `L`, in any model `B`,
@@ -161,26 +145,14 @@ theorem IsIntegralClosure.finite_of_isAdicComplete [IsAdicComplete (maximalIdeal
   have : FaithfulSMul A B := .tower_bot A B L
   have : IsHausdorff (maximalIdeal A) B :=
     .of_map (J := maximalIdeal B) (map_maximalIdeal_le (algebraMap A B))
-  -- The reduction `k ⊗[A] B` is finite-dimensional over the residue field `k`.
-  have : Module.Finite (ResidueField A) (ResidueField A ⊗[A] B) :=
-    Module.rank_lt_aleph0_iff.mp <| (rank_residueField_tensorProduct_le A K L B).trans_lt <|
-      Cardinal.natCast_lt_aleph0
-  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := ResidueField A) (M := ResidueField A ⊗[A] B)
-  choose b hb using fun i ↦
-    TensorProduct.mk_surjective A B (ResidueField A) residue_surjective (s i)
-  refine .of_surjective (Fintype.linearCombination A b)
-    (surjective_of_mkQ_comp_surjective (I := maximalIdeal A) fun y ↦ ?_)
-  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  -- Lift the coefficients of `1 ⊗ y` in the spanning family `s = 1 ⊗ b`.
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp
-    (hs ▸ Submodule.mem_top : (1 : ResidueField A) ⊗ₜ[A] y ∈ Submodule.span _ (Set.range s))
-  choose a ha using fun i ↦ residue_surjective (c i)
-  refine ⟨a, (Submodule.Quotient.eq _).mpr ?_⟩
-  -- `ResidueField A` is by definition the quotient `A ⧸ 𝔪_A`.
-  have hker : LinearMap.ker (TensorProduct.mk A (ResidueField A) B 1) = maximalIdeal A • ⊤ :=
-    LinearMap.ker_tensorProductMk B
-  rw [← hker, LinearMap.mem_ker, map_sub, sub_eq_zero, TensorProduct.mk_apply _ y, ← hc]
-  simp [Fintype.linearCombination_apply, ← hb, ← ha, ← ResidueField.algebraMap_eq]
+  have : Module.IsTorsionFree A L := .trans_faithfulSMul A K L
+  -- `B` is flat, being torsion-free over a DVR, and `B ⊆ L` gives `rank_A B ≤ rank_A L = [L : K]`.
+  have : Module.IsTorsionFree A B := _root_.IsIntegralClosure.isTorsionFree A L
+  have hBL := LinearMap.lift_rank_le_of_injective (IsScalarTower.toAlgHom A B L).toLinearMap
+    (_root_.IsIntegralClosure.algebraMap_injective B A L)
+  rw [← IsFractionRing.rank_right_eq A K L] at hBL
+  exact Module.Flat.finite_of_rank_lt_aleph0 <| Cardinal.lift_lt_aleph0.mp <|
+    hBL.trans_lt (Cardinal.lift_lt_aleph0.mpr (Module.rank_lt_aleph0 K L))
 
 /-- **The integral closure of a complete DVR is free.** Let `A` be a complete DVR with fraction
 field `K` and `L` a finite extension of `K`. The integral closure of `A` in `L`, in any model `B`,
