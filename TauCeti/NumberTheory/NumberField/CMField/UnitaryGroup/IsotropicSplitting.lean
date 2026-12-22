@@ -38,6 +38,10 @@ the adelic unitary group `G(s)`:
   core displacement `u a`. For isotropic `u` it fixes `u` and moves a partner `v` with
   `u* J₀ v = 1` to `v + k a*`.
 
+For an adele `e`, `TauCeti.IsotropicSplitting.frameStabilizer` is the group of the adelic points
+fixing the multiple `e k` of the adelic frame `k`. For an idempotent `e` these are the points fixing
+`k` at the places where `e` is `1`.
+
 Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and finite components.
 
 ## Main results
@@ -54,6 +58,8 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.adelicUnipotent_mul_adelicUnipotent`: the group law
   `n(c, b) n(c', b') = n(c + c', b + j c* ε c' + b')` of the adelic unipotent elements, `ε` the
   standard form `ε = (diag(s₀), 1_{n₀})`.
+* `TauCeti.IsotropicSplitting.adelicUnipotent_mem_frameStabilizer`: the adelic unipotent elements
+  fix `e k` for every adele `e`.
 * `TauCeti.IsotropicSplitting.commutatorElement_adelicLevi_scalar_adelicUnipotent`: for
   `r ∈ E^×`, `⁅m(r, 1), n(c, b)⁆ = n(r* c, r r* b) n(-c, -b)`.
 * `TauCeti.IsotropicSplitting.adelicCenter_add`: `z_D(M + N) = z_D(M) z_D(N)`.
@@ -78,6 +84,10 @@ The adelic frames and the rationality statements follow `New.Space.Splitting.kAd
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where the adele
 ring is a single ring; here the archimedean and finite components are treated separately, through
 the base change and pullback of splittings.
+The stabiliser of `e k` is `New.Space.Splitting.frameStabilizer` in
+`src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of
+leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends from
+grh-lean.
 The centre element and the line shifts follow `New.Space.Splitting.radicalCentre` in
 `grh/src/Lib/Adelic/Witt/IwasawaDecomposition.lean` and `New.Space.Splitting.lineShift` in
 `grh/src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, of grh-lean at revision `72fead1`.
@@ -451,6 +461,45 @@ theorem adelicUnipotent_mem_rationalPoints (c : Matrix n₀ p E) (b : Matrix p p
         (b.map (algebraMap E _), b.map (algebraMap E _)) ∈ V.rationalPoints := by
   rw [FramedHermitianSpace.rationalPoints_def, MonoidHom.mem_range]
   exact ⟨_, (D.adelicUnipotent_eq_rationalEmbedding hj c b).symm⟩
+
+/-! ### The stabiliser of a multiple of the frame -/
+
+/-- For an adele `e`, the group of the `g ∈ G(V)` with `g (e k) = e k`, for the adelic frame `k` of
+`D`. If `e` is idempotent, it consists of the `g` fixing `k` at the places where `e` is `1`. -/
+def frameStabilizer (e : 𝔸[E]) :
+    Subgroup (adelicUnitaryGroup E s) :=
+  ((MulAction.stabilizer (GL n (InfiniteAdeleRing E)) (e.1 • D.infiniteSplitting.k)).prod
+    (MulAction.stabilizer (GL n 𝔸ᶠ[E]) (e.2 • D.finiteSplitting.k))).subgroupOf _
+
+/-- `g` lies in the stabiliser of `e k` when `g (e k) = e k` at the infinite and at the finite
+places. -/
+theorem mem_frameStabilizer_iff {e : 𝔸[E]} {g : adelicUnitaryGroup E s} :
+    g ∈ D.frameStabilizer e ↔
+      ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
+          (e.1 • D.infiniteSplitting.k) = e.1 • D.infiniteSplitting.k ∧
+        ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n 𝔸ᶠ[E]) *
+          (e.2 • D.finiteSplitting.k) = e.2 • D.finiteSplitting.k := by
+  simp only [frameStabilizer, Subgroup.mem_subgroupOf, Subgroup.mem_prod,
+    MulAction.mem_stabilizer_iff, GeneralLinearGroup.smul_def]
+
+/-- An element fixing the adelic frame `k` fixes `e k` for every adele `e`. -/
+theorem mem_frameStabilizer_of_mul_k {g : adelicUnitaryGroup E s}
+    (h₁ : ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
+      D.infiniteSplitting.k = D.infiniteSplitting.k)
+    (h₂ : ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n 𝔸ᶠ[E]) *
+      D.finiteSplitting.k = D.finiteSplitting.k) (e : 𝔸[E]) : g ∈ D.frameStabilizer e := by
+  rw [mem_frameStabilizer_iff, Matrix.mul_smul, Matrix.mul_smul, h₁, h₂]
+  exact ⟨rfl, rfl⟩
+
+/-- The adelic unipotent elements of `D` fix its frame `k`, so they fix `e k` for every adele
+`e`. -/
+@[simp]
+theorem adelicUnipotent_mem_frameStabilizer (e : 𝔸[E])
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    D.adelicUnipotent hj c b ∈ D.frameStabilizer e :=
+  D.mem_frameStabilizer_of_mul_k (by rw [adelicUnipotent_fst, unipotent_mul_k])
+    (by rw [adelicUnipotent_snd, unipotent_mul_k]) e
 
 /-! ### The centre of the unipotent radical -/
 
