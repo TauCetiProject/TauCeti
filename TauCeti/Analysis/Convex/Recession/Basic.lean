@@ -209,7 +209,7 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
 
 /-- The direction of a ray contained in a set is an asymptotic direction of the set. -/
-theorem mem_asymptoticCone_of_forall_add_smul_mem {P : Set V} {p v : V}
+theorem _root_.mem_asymptoticCone_of_forall_add_smul_mem {P : Set V} {p v : V}
     (h : ∀ t : ℝ, 0 ≤ t → p + t • v ∈ P) : v ∈ asymptoticCone ℝ P := by
   rw [mem_asymptoticCone_iff]
   refine tendsto_id.atTop_smul_const_tendsto_asymptoticNhds v
@@ -232,15 +232,13 @@ theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
     simpa [vadd_eq_add, add_comm] using
       hconvex.smul_vadd_mem_of_isClosed_of_mem_asymptoticCone hclosed ht hv hp
 
-/-- **The part of an open convex set in the convex hull of its frontier is open.** Let `x` in the
-open convex set `s` be a convex combination of frontier points `ξ j`, the weight of `ξ i` being
-positive. If a point `z ∈ s` near `x` were outside the hull, the ray from `z` away from each `ξ j`
-would never leave `s`, since otherwise `z` would lie between two frontier points. So every
-`z - ξ j` would be a recession direction of `s`, and `ξ i` would be the sum of a point of `s` near
-`x` and of a recession direction, hence a point of `s`. -/
+/-- **The part of an open convex set in the convex hull of its frontier is open**: if `s` is an open
+convex set in a real topological vector space, then `s ∩ convexHull ℝ (frontier s)` is open. -/
 theorem _root_.Convex.isOpen_inter_convexHull_frontier {s : Set V} (hs : Convex ℝ s)
     (hso : IsOpen s) : IsOpen (s ∩ convexHull ℝ (frontier s)) := by
   classical
+  -- Write `x` in the intersection as a convex combination of frontier points `ξ j`, the weight of
+  -- `ξ i` being positive, and suppose that some `z ∈ s` near `x` is outside the hull.
   refine isOpen_iff_mem_nhds.2 fun x ⟨hx, hxP⟩ => ?_
   obtain ⟨ι, _, w, ξ, hw, hw1, hξ, rfl⟩ := mem_convexHull_iff_exists_fintype.1 hxP
   obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hw1.trans_ne one_ne_zero)
@@ -250,6 +248,8 @@ theorem _root_.Convex.isOpen_inter_convexHull_frontier {s : Set V} (hs : Convex 
     Continuous.tendsto' (by fun_prop) _ _ (by simp)
   filter_upwards [hso.mem_nhds hx, hcont (hso.mem_nhds hx)] with z hz hy
   refine ⟨hz, by_contra fun hzP => ?_⟩
+  -- The ray from `z` away from `ξ j` never leaves `s`, since otherwise `z` would lie between two
+  -- frontier points; so `z - ξ j` is a recession direction of `s`.
   have hrec (j : ι) : z - ξ j ∈ recessionCone ℝ s := by
     have hray (t : ℝ) (ht : 0 ≤ t) : z + t • (z - ξ j) ∈ s := by
       by_contra hout
@@ -269,6 +269,7 @@ theorem _root_.Convex.isOpen_inter_convexHull_frontier {s : Set V} (hs : Convex 
     refine mem_recessionCone.2 fun p hp t ht => ?_
     simpa [vadd_eq_add, add_comm] using hs.smul_vadd_mem_of_mem_nhds_of_mem_asymptoticCone ht
       (hso.mem_nhds hp) (mem_asymptoticCone_of_forall_add_smul_mem hray)
+  -- Then `ξ i` is the sum of a point of `s` near `x` and of a recession direction, so it is in `s`.
   have hsum : ∑ j ∈ Finset.univ.erase i, w j • (z - ξ j) ∈ recessionCone ℝ s :=
     _root_.sum_mem fun j _ => (recessionCone ℝ s).smul_mem (hw j) (hrec j)
   have hsum_eq : ∑ j ∈ Finset.univ.erase i, w j • (z - ξ j) = z - x - w i • (z - ξ i) := by

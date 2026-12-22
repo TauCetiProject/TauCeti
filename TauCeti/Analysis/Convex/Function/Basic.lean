@@ -91,12 +91,10 @@ theorem strictConvexOn_of_forall_exists_add_lt {𝕜 E β : Type*} [Ring 𝕜] [
     rcases eq_or_ne w z with rfl | hne
     · simp
     · exact (hℓ w hw hne).le
-  have h0 : a • (x - z) + b • (y - z) = 0 := by
-    rw [smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hab, one_smul, ← hz, sub_self]
   -- The plane at `z = a x + b y` averages to `f z` over `x` and `y`, and one of them is not `z`.
   have key : a • (f z + ℓ (x - z)) + b • (f z + ℓ (y - z)) = f z := by
-    rw [smul_add, smul_add, add_add_add_comm, ← add_smul, hab, one_smul, ← map_smul, ← map_smul,
-      ← map_add, h0, map_zero, add_zero]
+    let A : E →ᵃ[𝕜] β := .mk' (fun w => f z + ℓ (w - z)) ℓ z fun w => by simp [add_comm]
+    simpa [A, ← hz] using (Convex.combo_affine_apply (f := A) (x := x) (y := y) hab).symm
   rw [← key]
   rcases eq_or_ne x z with hxz | hxz
   · exact add_lt_add_of_le_of_lt (smul_le_smul_of_nonneg_left (hle x hx) ha.le)
@@ -118,7 +116,7 @@ theorem StrictConvexOn.add_lt_of_forall_add_le {𝕜 E β : Type*} [Field 𝕜] 
   have hmin (z : E) (hz : z ∈ s) : (f - ℓ) x ≤ (f - ℓ) z := by
     have h := hℓ z hz
     rw [map_sub, add_sub_left_comm, ← le_sub_iff_add_le'] at h
-    exact h
+    simpa only [Pi.sub_apply] using h
   have hxy : (f - ℓ) y = (f - ℓ) x := by
     simp only [Pi.sub_apply, ← heq, map_sub]
     abel
