@@ -40,6 +40,8 @@ associated).
   if it lies in every minimal prime.
 * `Ideal.eq_bot_of_forall_mem_minimalPrimes_le`: in a reduced ring, an ideal contained in every
   minimal prime is zero.
+* `Ideal.forall_mem_minimalPrimes_notMem_of_ne_zero`: a nonzero element of a domain lies in no
+  minimal prime.
 * `Ideal.comap_mem_minimalPrimes_of_ringEquiv`, `minimalPrimes.equivOfRingEquiv`: a ring
   isomorphism `A ≃+* B` identifies the minimal primes of `A` with those of `B`.
 * `Ideal.minimalPrimes_span_singleton_mul`: in a domain, the minimal primes over the ideal of a
@@ -96,6 +98,11 @@ theorem comap_mem_minimalPrimes_of_ringEquiv {A B : Type*} [CommSemiring A] [Com
       hq (Ideal.mem_comap.mp hy)
   simpa only [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply] using
     hp.2 ⟨Ideal.comap_isPrime q _, bot_le⟩ hle (Ideal.mem_comap.mp hx)
+
+/-- A nonzero element of a domain lies in no minimal prime. -/
+theorem forall_mem_minimalPrimes_notMem_of_ne_zero {A : Type*} [CommSemiring A] [IsDomain A]
+    {a : A} (ha : a ≠ 0) : ∀ q ∈ minimalPrimes A, a ∉ q := by
+  simpa [IsDomain.minimalPrimes_eq_singleton_bot] using ha
 
 /-- In a domain, the minimal primes over the ideal of a product `p * q` of two prime elements are
 exactly the ideals of `p` and of `q`. If `p` and `q` are associated, these two ideals coincide. -/

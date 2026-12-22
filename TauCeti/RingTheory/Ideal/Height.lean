@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -63,9 +64,9 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
   prime over the principal ideal of an element lying in no minimal prime has height one.
 * `Ideal.mem_minimalPrimes_span_singleton_of_height_eq_one`: conversely, a prime of height one
   containing an element lying in no minimal prime is minimal over its principal ideal.
-* `Ideal.finite_setOf_mem_of_height_eq_one`: in a Noetherian ring, only finitely many primes of
+* `Ideal.finite_setOf_height_eq_one_and_mem`: in a Noetherian ring, only finitely many primes of
   height one contain a given element lying in no minimal prime.
-* `Ideal.finite_setOf_mem_of_height_eq_one_of_ne_zero`: the same for a nonzero element of a
+* `Ideal.finite_setOf_height_eq_one_and_mem_of_ne_zero`: the same for a nonzero element of a
   Noetherian domain, as a set of primes of height one.
 * `Ideal.exists_le_isPrime_height_eq_one`: a prime of finite positive height contains a prime of
   height one.
@@ -165,7 +166,7 @@ theorem mem_minimalPrimes_span_singleton_of_height_eq_one {R : Type*} [CommRing 
 
 /-- In a Noetherian ring, only finitely many primes of height one contain a given element lying in
 no minimal prime. -/
-theorem finite_setOf_mem_of_height_eq_one {R : Type*} [CommRing R] [IsNoetherianRing R] {a : R}
+theorem finite_setOf_height_eq_one_and_mem {R : Type*} [CommRing R] [IsNoetherianRing R] {a : R}
     (ha : ∀ q ∈ minimalPrimes R, a ∉ q) :
     {q : PrimeSpectrum R | q.asIdeal.height = 1 ∧ a ∈ q.asIdeal}.Finite :=
   Set.Finite.of_finite_image (f := PrimeSpectrum.asIdeal)
@@ -176,11 +177,11 @@ theorem finite_setOf_mem_of_height_eq_one {R : Type*} [CommRing R] [IsNoetherian
 
 /-- In a Noetherian domain, only finitely many primes of height one contain a given nonzero
 element. -/
-theorem finite_setOf_mem_of_height_eq_one_of_ne_zero {R : Type*} [CommRing R] [IsDomain R]
+theorem finite_setOf_height_eq_one_and_mem_of_ne_zero {R : Type*} [CommRing R] [IsDomain R]
     [IsNoetherianRing R] {a : R} (ha : a ≠ 0) :
     {q : {q : PrimeSpectrum R // q.asIdeal.height = 1} | a ∈ q.val.asIdeal}.Finite :=
-  ((finite_setOf_mem_of_height_eq_one
-    (by simpa [IsDomain.minimalPrimes_eq_singleton_bot] using ha)).preimage
+  ((finite_setOf_height_eq_one_and_mem
+    (forall_mem_minimalPrimes_notMem_of_ne_zero ha)).preimage
       Subtype.val_injective.injOn).subset fun q hq ↦ ⟨q.property, hq⟩
 
 /-- A prime `p` of finite positive height contains a prime of height one. In a domain, every

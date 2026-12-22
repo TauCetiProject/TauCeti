@@ -113,9 +113,11 @@ many.
   minimal primes `q ≤ p`.
 * `Ideal.krullDimLE_quotient_of_mem_nonZeroDivisors`: the quotient by an ideal containing a
   non-zero-divisor has smaller Krull dimension.
-* `Ideal.krullDimLE_one_quotient_of_height_eq_one`: the case of a prime of height one in a domain
-  of dimension at most two.
 * `Ideal.height_add_ringKrullDim_quotient_le`: `ht p + dim (R ⧸ p) ≤ dim R` for an ideal `p`.
+* `Ideal.krullDimLE_quotient_of_one_le_height`: the quotient by an ideal of positive height has
+  smaller Krull dimension.
+* `Ideal.krullDimLE_one_quotient_of_height_eq_one`: the case of a prime of height one in a ring of
+  dimension at most two.
 * `Ideal.ringKrullDim_quotient_span_pair_add_two_le_of_isRelPrime`: in a unique factorization
   domain, two relatively prime elements cut out a quotient of codimension at least two.
 * `Ideal.finite_setOf_le_and_mem`: in a noetherian ring, if `R ⧸ q` is a domain of
@@ -593,14 +595,6 @@ theorem krullDimLE_quotient_of_mem_nonZeroDivisors {n : ℕ} [Ring.KrullDimLE (n
       (Quotient.eq_zero_iff_mem.mpr hrI)).trans <| by
         simpa using Ring.krullDimLE_iff.mp ‹Ring.KrullDimLE (n + 1) R›
 
-/-- In a domain of dimension at most two, the quotient by a prime of height one has dimension at
-most one. -/
-instance krullDimLE_one_quotient_of_height_eq_one [IsDomain R] [Ring.KrullDimLE 2 R]
-    (q : {q : PrimeSpectrum R // q.asIdeal.height = 1}) :
-    Ring.KrullDimLE 1 (R ⧸ q.val.asIdeal) := by
-  obtain ⟨a, haq, ha⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (ne_bot_of_height_eq_one q.property)
-  exact krullDimLE_quotient_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha) haq
-
 /-- For an ideal `p` of a commutative ring `R`, `ht p + dim (R ⧸ p) ≤ dim R`. -/
 theorem height_add_ringKrullDim_quotient_le (p : Ideal R) :
     p.height + ringKrullDim (R ⧸ p) ≤ ringKrullDim R := by
@@ -625,6 +619,25 @@ theorem height_add_ringKrullDim_quotient_le (p : Ideal R) :
         have : Nonempty (PrimeSpectrum R) := ⟨P⟩
         rw [ringKrullDim, Order.krullDim_eq_iSup_height_add_coheight_of_nonempty]
         exact_mod_cast le_iSup (fun a : PrimeSpectrum R ↦ Order.height a + Order.coheight a) P
+
+/-- If `R` has Krull dimension at most `n + 1`, the quotient by an ideal of positive height has
+Krull dimension at most `n`. -/
+theorem krullDimLE_quotient_of_one_le_height {n : ℕ} [Ring.KrullDimLE (n + 1) R] {p : Ideal R}
+    (hp : 1 ≤ p.height) : Ring.KrullDimLE n (R ⧸ p) :=
+  Ring.krullDimLE_iff.mpr <| ENat.WithBot.add_le_add_one_right_iff.mp <|
+    calc ringKrullDim (R ⧸ p) + 1 ≤ p.height + ringKrullDim (R ⧸ p) := by
+          rw [add_comm]
+          gcongr
+          exact_mod_cast hp
+      _ ≤ ringKrullDim R := height_add_ringKrullDim_quotient_le p
+      _ ≤ n + 1 := by simpa using Ring.krullDimLE_iff.mp ‹Ring.KrullDimLE (n + 1) R›
+
+/-- In a ring of dimension at most two, the quotient by a prime of height one has dimension at most
+one. -/
+instance krullDimLE_one_quotient_of_height_eq_one [Ring.KrullDimLE 2 R]
+    (q : {q : PrimeSpectrum R // q.asIdeal.height = 1}) :
+    Ring.KrullDimLE 1 (R ⧸ q.val.asIdeal) :=
+  krullDimLE_quotient_of_one_le_height q.property.ge
 
 /-- **Two relatively prime elements cut out codimension at least two.** In a unique factorization
 domain `R`, relatively prime `x` and `y` satisfy `dim (R ⧸ (x, y)) + 2 ≤ dim R`. When `(x, y)` is

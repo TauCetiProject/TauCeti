@@ -9,10 +9,10 @@ public import TauCeti.RingTheory.Length.MinimalPrimes
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.RingTheory.Ideal.Height
+import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Intersection.Basic
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Localization
-import TauCeti.RingTheory.LocalRing.Length
 import TauCeti.RingTheory.OrderOfVanishing
 import TauCeti.RingTheory.QuotSMulTop
 
@@ -142,13 +142,13 @@ theorem finsum_length_mul_ord_comm [IsNoetherianRing R] {a b : R} (ha : a ∈ R�
         Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal ⧸
           (span {b}).map (algebraMap R (Localization.AtPrime q.asIdeal))) *
         Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal a) := by
-  have hreg {c : R} (hc : c ∈ R⁰) : ∀ q ∈ minimalPrimes R, c ∉ q := fun q hq hcq ↦
-    notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hcq hq hc
   -- a minimal prime `q` of `bR` containing `a` has height one, so it is a minimal prime of `aR`
   have hba : ∀ q ∈ (span {b}).minimalPrimes, a ∉ q := fun q hq haq ↦ by
     have := hq.isPrime
-    exact hab q (mem_minimalPrimes_span_singleton_of_height_eq_one (hreg ha) haq
-      (height_eq_one_of_mem_minimalPrimes_span_singleton (hreg hb) hq))
+    exact hab q (mem_minimalPrimes_span_singleton_of_height_eq_one
+      (forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors ha) haq
+      (height_eq_one_of_mem_minimalPrimes_span_singleton
+        (forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors hb) hq))
       (hq.le (Ideal.mem_span_singleton_self b))
   have h := length_quotient_span_singleton_sup_span_singleton hab
   rw [sup_comm, length_quotient_span_singleton_sup_span_singleton hba,

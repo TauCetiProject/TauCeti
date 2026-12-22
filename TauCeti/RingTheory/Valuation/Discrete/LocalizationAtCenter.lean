@@ -113,8 +113,8 @@ theorem TauCeti.finite_setOf_ord_ne_zero_of_isCenteredAt [IsDomain A] [IsNoether
   have ha₀ : a ≠ 0 := by
     rintro rfl
     exact x.ne_zero (by rw [← hx, map_zero, zero_div])
-  refine ((Ideal.finite_setOf_mem_of_height_eq_one_of_ne_zero ha₀).union
-    (Ideal.finite_setOf_mem_of_height_eq_one_of_ne_zero (nonZeroDivisors.ne_zero hb))).subset
+  refine ((Ideal.finite_setOf_height_eq_one_and_mem_of_ne_zero ha₀).union
+    (Ideal.finite_setOf_height_eq_one_and_mem_of_ne_zero (nonZeroDivisors.ne_zero hb))).subset
       fun q hq ↦ ?_
   by_contra h
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or] at h

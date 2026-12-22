@@ -12,7 +12,8 @@ public import TauCeti.RingTheory.Valuation.Discrete.LocalizationAtCenter
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Ideal.Height
-import TauCeti.RingTheory.Length.PrincipalDivisor
+import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
+import TauCeti.RingTheory.Intersection.PrincipalDivisor
 import TauCeti.RingTheory.OrderOfVanishing
 import TauCeti.RingTheory.Valuation.Discrete.SteinbergPairing
 
@@ -64,11 +65,6 @@ namespace TauCeti
 
 variable {A : Type*} [CommRing A] [IsDomain A] [IsNoetherianRing A]
 
-omit [IsNoetherianRing A] in
-private lemma forall_mem_minimalPrimes_notMem {a : A} (ha : a ≠ 0) :
-    ∀ q ∈ minimalPrimes A, a ∉ q := by
-  simpa [IsDomain.minimalPrimes_eq_singleton_bot] using ha
-
 /-- The term `ord_{A_q}(a) · ord_{A/q}(b)` at a prime `q` of the intersection number of the
 divisors of `a` and `b`. -/
 private noncomputable def divisorTerm (a b : A) (q : PrimeSpectrum A) : ℕ∞ :=
@@ -84,7 +80,7 @@ private lemma divisorTerm_eq_zero {a : A} (b : A) {q : PrimeSpectrum A} (ha : a 
 private lemma finite_support_toNat_divisorTerm {a : A} (ha : a ≠ 0) (b : A) :
     (Function.support fun q : {q : PrimeSpectrum A // q.asIdeal.height = 1} ↦
       (divisorTerm a b q.val).toNat).Finite :=
-  (finite_setOf_mem_of_height_eq_one_of_ne_zero ha).subset fun q hq ↦
+  (finite_setOf_height_eq_one_and_mem_of_ne_zero ha).subset fun q hq ↦
     not_not.1 fun h ↦ hq (by simp [divisorTerm_eq_zero b h])
 
 /-- The intersection number of the divisors of `a` and `b`, as a sum over the primes of height
@@ -101,7 +97,7 @@ private lemma finsum_divisorTerm {a : A} (ha : a ≠ 0) (b : A) :
       Ring.ord (A ⧸ p.asIdeal) (Ideal.Quotient.mk p.asIdeal b) = divisorTerm a b p := by
     rw [divisorTerm, Ideal.map_span, Set.image_singleton, Ring.ord, Ring.ord]
   simp_rw [h]
-  have hmin := forall_mem_minimalPrimes_notMem ha
+  have hmin := forall_mem_minimalPrimes_notMem_of_ne_zero ha
   refine (finsum_set_coe_eq_finsum_mem {q : PrimeSpectrum A | q.asIdeal.height = 1}).trans
     (finsum_mem_inter_support_eq' _ {q : PrimeSpectrum A | q.asIdeal.height = 1}
       {q | q.asIdeal ∈ (span {a}).minimalPrimes} fun q hq ↦ ⟨fun hq₁ ↦ ?_, fun hq' ↦
@@ -149,7 +145,7 @@ private lemma finsum_toNat_divisorTerm_comm {a b : A} (ha : a ≠ 0) (hb : b ≠
   exact finsum_length_mul_ord_comm (mem_nonZeroDivisors_of_ne_zero ha)
     (mem_nonZeroDivisors_of_ne_zero hb) fun p hp ↦
       (hab ⟨⟨p, hp.isPrime⟩, height_eq_one_of_mem_minimalPrimes_span_singleton
-        (forall_mem_minimalPrimes_notMem ha) hp⟩).resolve_left
+        (forall_mem_minimalPrimes_notMem_of_ne_zero ha) hp⟩).resolve_left
           (not_not.2 (hp.le (mem_span_singleton_self a)))
 
 section Reciprocity
@@ -165,6 +161,10 @@ private noncomputable def residueOrd (q : {q : PrimeSpectrum A // q.asIdeal.heig
     (u : (ResidueField (v q).valuationSubring)ˣ) : ℤ :=
   WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
     ((hv q).residueFieldEquiv.symm (u : ResidueField (v q).valuationSubring)))
+
+private lemma residueOrd_def (q) (u : (ResidueField (v q).valuationSubring)ˣ) :
+    residueOrd hv q u = WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
+      ((hv q).residueFieldEquiv.symm (u : ResidueField (v q).valuationSubring))) := rfl
 
 private lemma residueOrd_one (q) : residueOrd hv q 1 = 0 := by simp [residueOrd]
 
@@ -185,8 +185,12 @@ private lemma residueOrd_unitGroupToResidueFieldUnits (q) {a : A} (ha : a ∉ q.
       ((v q).valuationSubring.unitGroupToResidueFieldUnits u :
         ResidueField (v q).valuationSubring) =
       algebraMap (A ⧸ q.val.asIdeal) q.val.asIdeal.ResidueField (Ideal.Quotient.mk _ a) := by
-    refine Eq.trans ?_ ((hv q).residueFieldEquiv_symm_residue_algebraMap a)
-    exact congrArg _ (congrArg (residue _) (Subtype.ext hu))
+    have hu' : ((v q).valuationSubring.unitGroupMulEquiv u : (v q).valuationSubring) =
+        ⟨algebraMap A K a, (hv q).algebraMap_mem a⟩ :=
+      Subtype.ext ((ValuationSubring.coe_unitGroupMulEquiv_apply _ _).trans hu)
+    rw [ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← residue_def, hu',
+      (hv q).residueFieldEquiv_symm_residue_algebraMap,
+      IsScalarTower.algebraMap_apply A (A ⧸ q.val.asIdeal), Ideal.Quotient.algebraMap_eq]
   rw [residueOrd, h, Ring.log_ordFrac_algebraMap (mt Ideal.Quotient.eq_zero_iff_mem.1 ha)]
 
 variable (K) in
@@ -255,7 +259,7 @@ theorem finite_support_log_ordFrac_tameSymbol (x y : Kˣ) :
       ((hv q).residueFieldEquiv.symm
         ((v q).tameSymbol x y : ResidueField (v q).valuationSubring)))).Finite :=
   (finite_setOf_tameSymbol_ne_one (finite_setOf_ord_ne_zero_of_isCenteredAt hv) x y).subset
-    fun q hq h ↦ hq ((congrArg (residueOrd hv q) h).trans (residueOrd_one hv q))
+    fun q hq h ↦ hq (by simp only [← residueOrd_def, h, residueOrd_one])
 
 /-- **Tame reciprocity on a two-dimensional domain.** Let `A` be a Noetherian domain of dimension
 at most two whose localization `A_q` at every prime `q` of height one is a discrete valuation ring,
@@ -269,8 +273,8 @@ theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjectiv
       ((v q).tameSymbol x y : ResidueField (v q).valuationSubring))) = 0 := by
   let c (x y : Kˣ) : ℤ := ∑ᶠ q, residueOrd hv q ((v q).tameSymbol x y)
   have hfin (x y : Kˣ) :
-      (Function.support fun q ↦ residueOrd hv q ((v q).tameSymbol x y)).Finite :=
-    finite_support_log_ordFrac_tameSymbol hv x y
+      (Function.support fun q ↦ residueOrd hv q ((v q).tameSymbol x y)).Finite := by
+    simpa only [residueOrd_def] using finite_support_log_ordFrac_tameSymbol hv x y
   have hc : IsSteinbergPairing c :=
     { map_mul_left x x' y := by
         simp only [c, Valuation.tameSymbol_mul_left, residueOrd_mul]
@@ -283,6 +287,7 @@ theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjectiv
       map_add_eq_one x y h := by
         simp [c, Valuation.tameSymbol_of_add_eq_one _ h, residueOrd_one] }
   have hord := finite_setOf_ord_ne_zero_of_isCenteredAt hv
+  simp_rw [← residueOrd_def]
   refine hc.eq_zero_of_forall_ord_eq_zero_or_ord_eq_zero (v := v) hord
     (fun T q hT ↦ ?_) (fun x y hxy ↦ ?_) x y
   · exact exists_ord_eq_one_of_isCenteredAt hv (hsurj q) hT
@@ -294,7 +299,8 @@ theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjectiv
     have key {a : A} (ha : a ≠ 0) (h : ∀ q, (v q).ord (y : K) ≠ 0 → a ∉ q.val.asIdeal) :
         c (fracUnit K ha) y = 0 := by
       obtain ⟨d, e, hd, he, hy, hde⟩ := exists_eq_div_of_isCenteredAt hv y
-        (finite_setOf_mem_of_height_eq_one_of_ne_zero ha) fun q hq ↦ not_not.1 fun h' ↦ h q h' hq
+        (finite_setOf_height_eq_one_and_mem_of_ne_zero ha) fun q hq ↦
+          not_not.1 fun h' ↦ h q h' hq
       obtain rfl := eq_fracUnit_div hd he hy
       have hz {d : A} (hd : d ≠ 0) (h' : ∀ q ∈ {q : {q : PrimeSpectrum A // q.asIdeal.height = 1} |
           a ∈ q.val.asIdeal}, d ∉ q.val.asIdeal) : c (fracUnit K ha) (fracUnit K hd) = 0 :=
