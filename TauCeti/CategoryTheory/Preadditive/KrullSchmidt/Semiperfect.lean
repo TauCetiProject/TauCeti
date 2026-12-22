@@ -70,12 +70,11 @@ theorem _root_.CompleteOrthogonalIdempotents.exists_iso_biproduct_of_isLocalRing
     {f : Fin n → End X} (hf : CompleteOrthogonalIdempotents f)
     (hloc : ∀ i, IsLocalRing (hf.idem i).Corner) :
     ∃ P : Fin n → C, (∀ i, IsLocalRing (End (P i))) ∧ Nonempty (X ≅ ⨁ P) := by
-  refine ⟨fun i ↦ idempotentImage (hf.idem i), fun i ↦ ?_,
-    ⟨biproduct.uniqueUpToIso _ (idempotentImageBiconeIsBilimit hf)⟩⟩
+  refine ⟨fun i ↦ (hf.idem i).image, fun i ↦ ?_,
+    ⟨biproduct.uniqueUpToIso _ hf.imageBiconeIsBilimit⟩⟩
   have := hloc i
-  exact ((hf.idem i).endRingEquivCorner (idempotentImageι _) (idempotentImageπ _)
-    (idempotentImageι_comp_idempotentImageπ _)
-    (idempotentImageπ_comp_idempotentImageι _)).symm.isLocalRing
+  exact ((hf.idem i).endRingEquivCorner _ _ (hf.idem i).imageι_comp_imageπ
+    (hf.idem i).imageπ_comp_imageι).symm.isLocalRing
 
 /-- In an idempotent-complete preadditive category with finite biproducts, an object whose
 endomorphism ring is semiperfect is a finite biproduct of objects with local endomorphism rings. -/

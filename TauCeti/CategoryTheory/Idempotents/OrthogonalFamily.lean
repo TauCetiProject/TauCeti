@@ -13,135 +13,128 @@ public import Mathlib.RingTheory.Idempotents
 # Summands cut out by a complete orthogonal family of idempotents
 
 Let `M` be an object of a preadditive category in which idempotents split. An idempotent `p` of
-`End M` has an image `TauCeti.idempotentImage hp`, with an inclusion into `M` and a projection
+`End M` has an image `IsIdempotentElem.image hp`, with an inclusion into `M` and a projection
 from `M`. A finite complete orthogonal family of idempotents of `End M` exhibits `M` as the
 biproduct of the images of its members.
 
 ## Main definitions
 
-* `TauCeti.idempotentImage`, `TauCeti.idempotentImageι`, `TauCeti.idempotentImageπ`: the image of
-  an idempotent of `End M`, its inclusion and its projection.
-* `TauCeti.idempotentImageRetract`: the image is a retract of `M`.
-* `TauCeti.idempotentImageBicone`, `TauCeti.idempotentImageBiconeIsBilimit`: a complete orthogonal
-  family of idempotents makes `M` the biproduct of the images.
+* `IsIdempotentElem.image`, `IsIdempotentElem.imageι`, `IsIdempotentElem.imageπ`: the image of an
+  idempotent of `End M`, its inclusion and its projection.
+* `IsIdempotentElem.imageRetract`: the image is a retract of `M`.
+* `CompleteOrthogonalIdempotents.imageBicone`, `CompleteOrthogonalIdempotents.imageBiconeIsBilimit`:
+  a complete orthogonal family of idempotents makes `M` the biproduct of the images.
 
 ## Main results
 
-* `TauCeti.exists_comp_idempotentImageι_iff`: a morphism `f` to `M` factors through the image of
+* `IsIdempotentElem.exists_comp_imageι_iff`: a morphism `f` to `M` factors through the image of
   `p` if and only if `f ≫ p = f`.
+* `OrthogonalIdempotents.imageι_comp_imageπ_of_ne`: the images of two distinct members of an
+  orthogonal family are orthogonal.
 -/
 
 public section
 
 open CategoryTheory Limits
 
-namespace TauCeti
-
 variable {C : Type*} [Category* C] {M : C}
 
-section Image
+namespace IsIdempotentElem
 
 variable [IsIdempotentComplete C] {p : End M} (hp : IsIdempotentElem p)
 
 include hp in
-private theorem exists_split_of_isIdempotentElem :
+private theorem exists_split :
     ∃ (Y : C) (i : Y ⟶ M) (r : M ⟶ Y), i ≫ r = 𝟙 Y ∧ r ≫ i = p.asHom :=
   IsIdempotentComplete.idempotents_split M p.asHom (congrArg End.asHom hp)
 
 /-- The image of an idempotent endomorphism `p` of `M`, when idempotents split. -/
-noncomputable def idempotentImage : C :=
-  (exists_split_of_isIdempotentElem hp).choose
+noncomputable def image : C :=
+  hp.exists_split.choose
 
 /-- The inclusion of the image of an idempotent. -/
-noncomputable def idempotentImageι : idempotentImage hp ⟶ M :=
-  (exists_split_of_isIdempotentElem hp).choose_spec.choose
+noncomputable def imageι : hp.image ⟶ M :=
+  hp.exists_split.choose_spec.choose
 
 /-- The projection onto the image of an idempotent. -/
-noncomputable def idempotentImageπ : M ⟶ idempotentImage hp :=
-  (exists_split_of_isIdempotentElem hp).choose_spec.choose_spec.choose
+noncomputable def imageπ : M ⟶ hp.image :=
+  hp.exists_split.choose_spec.choose_spec.choose
 
 @[reassoc (attr := simp)]
-theorem idempotentImageι_comp_idempotentImageπ :
-    idempotentImageι hp ≫ idempotentImageπ hp = 𝟙 _ :=
-  (exists_split_of_isIdempotentElem hp).choose_spec.choose_spec.choose_spec.1
+theorem imageι_comp_imageπ : hp.imageι ≫ hp.imageπ = 𝟙 _ :=
+  hp.exists_split.choose_spec.choose_spec.choose_spec.1
 
 @[reassoc (attr := simp)]
-theorem idempotentImageπ_comp_idempotentImageι :
-    idempotentImageπ hp ≫ idempotentImageι hp = p.asHom :=
-  (exists_split_of_isIdempotentElem hp).choose_spec.choose_spec.choose_spec.2
+theorem imageπ_comp_imageι : hp.imageπ ≫ hp.imageι = p.asHom :=
+  hp.exists_split.choose_spec.choose_spec.choose_spec.2
 
 /-- The image of an idempotent of `End M` is a retract of `M`. -/
 @[expose, simps]
-noncomputable def idempotentImageRetract : Retract (idempotentImage hp) M where
-  i := idempotentImageι hp
-  r := idempotentImageπ hp
+noncomputable def imageRetract : Retract hp.image M where
+  i := hp.imageι
+  r := hp.imageπ
 
-instance : IsSplitMono (idempotentImageι hp) :=
-  ⟨⟨⟨idempotentImageπ hp, idempotentImageι_comp_idempotentImageπ hp⟩⟩⟩
+instance isSplitMono_imageι : IsSplitMono hp.imageι :=
+  ⟨⟨⟨hp.imageπ, hp.imageι_comp_imageπ⟩⟩⟩
 
-instance : IsSplitEpi (idempotentImageπ hp) :=
-  ⟨⟨⟨idempotentImageι hp, idempotentImageι_comp_idempotentImageπ hp⟩⟩⟩
+instance isSplitEpi_imageπ : IsSplitEpi hp.imageπ :=
+  ⟨⟨⟨hp.imageι, hp.imageι_comp_imageπ⟩⟩⟩
 
+/-- An idempotent acts as the identity on its image. -/
 @[reassoc (attr := simp)]
-theorem idempotentImageι_comp_self :
-    idempotentImageι hp ≫ p.asHom = idempotentImageι hp := by
-  rw [← idempotentImageπ_comp_idempotentImageι hp, idempotentImageι_comp_idempotentImageπ_assoc]
+theorem imageι_comp_asHom : hp.imageι ≫ p.asHom = hp.imageι := by
+  rw [← hp.imageπ_comp_imageι, imageι_comp_imageπ_assoc]
 
+/-- The projection onto the image of an idempotent absorbs the idempotent. -/
 @[reassoc (attr := simp)]
-theorem self_comp_idempotentImageπ :
-    p.asHom ≫ idempotentImageπ hp = idempotentImageπ hp := by
-  rw [← idempotentImageπ_comp_idempotentImageι hp, Category.assoc,
-    idempotentImageι_comp_idempotentImageπ, Category.comp_id]
+theorem asHom_comp_imageπ : p.asHom ≫ hp.imageπ = hp.imageπ := by
+  rw [← hp.imageπ_comp_imageι, Category.assoc, imageι_comp_imageπ, Category.comp_id]
 
 /-- A morphism `f` to `M` factors through the image of an idempotent `p` if and only if `p` fixes
 it. -/
-theorem exists_comp_idempotentImageι_iff {N : C} (f : N ⟶ M) :
-    (∃ g, g ≫ idempotentImageι hp = f) ↔ f ≫ p.asHom = f := by
+theorem exists_comp_imageι_iff {N : C} (f : N ⟶ M) :
+    (∃ g, g ≫ hp.imageι = f) ↔ f ≫ p.asHom = f := by
   constructor
   · rintro ⟨g, rfl⟩
     simp
   · intro h
-    exact ⟨f ≫ idempotentImageπ hp, by simpa using h⟩
+    exact ⟨f ≫ hp.imageπ, by simpa using h⟩
 
-end Image
-
-section Family
+end IsIdempotentElem
 
 variable [Preadditive C] [IsIdempotentComplete C] {I : Type*} {e : I → End M}
 
 /-- The inclusion of one member of an orthogonal family of idempotents followed by the projection
 to another is zero. -/
-theorem idempotentImageι_comp_idempotentImageπ_of_ne (he : OrthogonalIdempotents e) {i j : I}
-    (hij : i ≠ j) :
-    idempotentImageι (he.idem i) ≫ idempotentImageπ (he.idem j) = 0 := by
+theorem OrthogonalIdempotents.imageι_comp_imageπ_of_ne (he : OrthogonalIdempotents e) {i j : I}
+    (hij : i ≠ j) : (he.idem i).imageι ≫ (he.idem j).imageπ = 0 := by
   have h : (e i).asHom ≫ (e j).asHom = 0 := congrArg End.asHom (he.ortho hij.symm)
-  rw [← idempotentImageι_comp_self, ← self_comp_idempotentImageπ (he.idem j), Category.assoc,
+  rw [← (he.idem i).imageι_comp_asHom, ← (he.idem j).asHom_comp_imageπ, Category.assoc,
     reassoc_of% h, zero_comp, comp_zero]
+
+namespace CompleteOrthogonalIdempotents
 
 variable [Fintype I] (he : CompleteOrthogonalIdempotents e)
 
 /-- A complete orthogonal family of idempotents of `End M`, as a bicone with point `M` on the
 images of its members. -/
 @[expose, simps]
-noncomputable def idempotentImageBicone :
-    Bicone fun i ↦ idempotentImage (he.idem i) where
+noncomputable def imageBicone : Bicone fun i ↦ (he.idem i).image where
   pt := M
-  ι i := idempotentImageι (he.idem i)
-  π i := idempotentImageπ (he.idem i)
+  ι i := (he.idem i).imageι
+  π i := (he.idem i).imageπ
   ι_π i j := by
     split_ifs with h
     · subst h
       simp
-    · exact idempotentImageι_comp_idempotentImageπ_of_ne he.toOrthogonalIdempotents h
+    · exact he.toOrthogonalIdempotents.imageι_comp_imageπ_of_ne h
 
 /-- **A complete orthogonal family of idempotents of `End M` makes `M` the biproduct of the images
 of its members.** -/
-noncomputable def idempotentImageBiconeIsBilimit : (idempotentImageBicone he).IsBilimit :=
+noncomputable def imageBiconeIsBilimit : he.imageBicone.IsBilimit :=
   isBilimitOfTotal _ <| calc
-    ∑ i, idempotentImageπ (he.idem i) ≫ idempotentImageι (he.idem i) = ∑ i, (e i).asHom := by
-      simp only [idempotentImageπ_comp_idempotentImageι]
+    ∑ i, (he.idem i).imageπ ≫ (he.idem i).imageι = ∑ i, (e i).asHom := by
+      simp only [IsIdempotentElem.imageπ_comp_imageι]
     _ = 𝟙 M := by rw [← End.sum_asHom, he.complete, End.one_asHom]
 
-end Family
-
-end TauCeti
+end CompleteOrthogonalIdempotents
