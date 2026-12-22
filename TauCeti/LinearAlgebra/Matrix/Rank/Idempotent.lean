@@ -8,16 +8,22 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
 /-!
-# Idempotents with the same image have the same rank
+# Ranks of idempotent matrices
 
 Square matrices `p` and `q` over a commutative semiring with the strong rank condition with
 `p q = q` and `q p = p` have the same rank (`Matrix.rank_eq_of_mul_eq_of_mul_eq`). For
 idempotents these equations say that `p` and `q` have the same image.
 
+Over a field, the rank of the coordinate projector `diagonal (s.indicator 1)` is the number of
+indices in `s` (`Matrix.rank_diagonal_indicator_one`), and every `k` with `0 < k < card ι` is the
+rank of the coordinate projector of a non-empty proper set of indices
+(`Matrix.exists_rank_diagonal_indicator_eq`).
+
 ## References
 
-* This follows the rank comparison in `New.exists_mem_iwasawaSet_semiconjBy` in
-  `src/Lib/Adelic/TraceFormula/CoprimeFactors.lean` of the community Riemann hypothesis repository
+* `Matrix.rank_eq_of_mul_eq_of_mul_eq` follows the rank comparison in
+  `New.exists_mem_iwasawaSet_semiconjBy` in `src/Lib/Adelic/TraceFormula/CoprimeFactors.lean` of
+  the community Riemann hypothesis repository
   (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
   descended from grh-lean, https://github.com/lsernau/grh-lean).
 -/
@@ -33,5 +39,30 @@ theorem rank_eq_of_mul_eq_of_mul_eq {n R : Type*} [Fintype n] [CommSemiring R]
     p.rank = q.rank :=
   le_antisymm (by simpa only [hqp] using rank_mul_le_left q p)
     (by simpa only [hpq] using rank_mul_le_left p q)
+
+/-- The rank of the coordinate projector `diagonal (s.indicator 1)` is the number of indices
+in `s`. -/
+theorem rank_diagonal_indicator_one {K ι : Type*} [Field K] [Finite ι] [DecidableEq ι]
+    (s : Set ι) [Fintype s] :
+    (diagonal (s.indicator 1) : Matrix ι ι K).rank = Fintype.card s := by
+  classical
+  have := Fintype.ofFinite ι
+  rw [rank_diagonal]
+  exact Fintype.card_congr (Equiv.subtypeEquivRight fun i ↦ by simp)
+
+/-- For `0 < k < card ι` there is a non-empty proper set `s` of indices whose coordinate projector
+`diagonal (s.indicator 1)` has rank `k`. -/
+theorem exists_rank_diagonal_indicator_eq (K : Type*) {ι : Type*} [Field K] [Fintype ι]
+    [DecidableEq ι] {k : ℕ} (hk : 0 < k) (hk' : k < Fintype.card ι) :
+    ∃ s : Set ι, s.Nonempty ∧ s ≠ Set.univ ∧
+      (diagonal (s.indicator 1) : Matrix ι ι K).rank = k := by
+  obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
+    (n := k) (by rw [Finset.card_univ]; exact hk'.le)
+  refine ⟨T, Finset.coe_nonempty.2 (Finset.card_pos.1 (hT ▸ hk)), fun h ↦ ?_, ?_⟩
+  · rw [Finset.coe_eq_univ] at h
+    rw [h, Finset.card_univ] at hT
+    exact hk'.ne' hT
+  · rw [rank_diagonal_indicator_one, ← hT]
+    exact Fintype.card_coe T
 
 end Matrix

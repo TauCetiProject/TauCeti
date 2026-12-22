@@ -22,6 +22,10 @@ functions appear for graphs, heights and Fourier modes on `ℝ / ℤ`.
 * `TauCeti.cos_two_pi_mul_neg_of_mem_Ioo`: `cos (2π x) < 0` for `1/4 < x < 3/4`.
 * `TauCeti.cos_two_pi_mul_add_one`: `cos (2π (x + 1)) = cos (2π x)`.
 * `TauCeti.sin_two_pi_mul_add_one`: `sin (2π (x + 1)) = sin (2π x)`.
+* `TauCeti.cos_two_pi_mul_intCast_mul_add_one`: `cos (2π m (x + 1)) = cos (2π m x)` for an integer
+  frequency `m`.
+* `TauCeti.sin_two_pi_mul_intCast_mul_add_one`: `sin (2π m (x + 1)) = sin (2π m x)` for an integer
+  frequency `m`.
 -/
 
 public section
@@ -47,5 +51,15 @@ theorem cos_two_pi_mul_add_one (x : ℝ) : cos (2 * π * (x + 1)) = cos (2 * π 
 /-- The function `x ↦ sin (2π x)` has period one. -/
 theorem sin_two_pi_mul_add_one (x : ℝ) : sin (2 * π * (x + 1)) = sin (2 * π * x) := by
   rw [mul_add, mul_one, sin_add_two_pi]
+
+/-- For an integer `m`, the function `x ↦ cos (2π m x)` has period one. -/
+theorem cos_two_pi_mul_intCast_mul_add_one (m : ℤ) (x : ℝ) :
+    cos (2 * π * m * (x + 1)) = cos (2 * π * m * x) := by
+  rw [show 2 * π * m * (x + 1) = 2 * π * m * x + m * (2 * π) by ring, cos_add_int_mul_two_pi]
+
+/-- For an integer `m`, the function `x ↦ sin (2π m x)` has period one. -/
+theorem sin_two_pi_mul_intCast_mul_add_one (m : ℤ) (x : ℝ) :
+    sin (2 * π * m * (x + 1)) = sin (2 * π * m * x) := by
+  rw [show 2 * π * m * (x + 1) = 2 * π * m * x + m * (2 * π) by ring, sin_add_int_mul_two_pi]
 
 end TauCeti

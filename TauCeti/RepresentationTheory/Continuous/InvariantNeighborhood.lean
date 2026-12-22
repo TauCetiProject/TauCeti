@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.RepresentationTheory.Continuous.Basic
+import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Invariant neighbourhoods of a fixed point of a bounded representation
@@ -16,7 +18,11 @@ Let a group `G` act on a real normed space `V` through a continuous representati
 operators form a bounded set, as they do for a finite group, or for a compact group acting
 continuously. If `x₀` is fixed by every `ρ g`, then `x₀` has arbitrarily small open convex
 neighbourhoods which are invariant under every `ρ g`
-(`ContRepresentation.nhds_basis_isOpen_convex_mapsTo`).
+(`ContRepresentation.nhds_basis_isOpen_convex_mapsTo`). The same holds for a jointly continuous
+action of a compact monoid by additive maps, stated for the action rather than for a bundled
+representation (`TauCeti.nhds_basis_isOpen_convex_forall_smul_mem`): the invariant neighbourhoods
+are then the invariant cores (`TopologicalSpace.Opens.invariantCore`) of the balls about the fixed
+point.
 
 Invariant neighbourhoods are the domains of equivariant local constructions around a fixed point,
 such as equivariant charts, invariant primitives of invariant forms and equivariant Moser flows;
@@ -30,6 +36,8 @@ coordinate axes.
 
 * `ContRepresentation.nhds_basis_isOpen_convex_mapsTo`: the open convex invariant neighbourhoods
   of a fixed point of a bounded representation form a basis of its neighbourhoods.
+* `TauCeti.nhds_basis_isOpen_convex_forall_smul_mem`: the same for a continuous linear action of a
+  compact monoid.
 -/
 
 public section
@@ -85,3 +93,30 @@ theorem nhds_basis_isOpen_convex_mapsTo (ρ : ContRepresentation ℝ G V)
     simpa using mem_iInter.1 hx 1
 
 end ContRepresentation
+
+namespace TauCeti
+
+variable {K V : Type*} [Monoid K] [TopologicalSpace K] [CompactSpace K] [NormedAddCommGroup V]
+  [NormedSpace ℝ V] [DistribMulAction K V] [ContinuousSMul K V]
+
+/-- The open convex neighbourhoods of a point `x₀` which are invariant under a continuous action of
+a compact monoid `K` by additive maps fixing `x₀` form a basis of the neighbourhoods of `x₀`. The
+action is linear (`ContinuousConstSMul.smulCommClass_real`). Inside a ball about `x₀`, the points
+all of whose translates lie in the ball form such a neighbourhood
+(`TopologicalSpace.Opens.invariantCore`). -/
+theorem nhds_basis_isOpen_convex_forall_smul_mem {x₀ : V} (hx₀ : ∀ k : K, k • x₀ = x₀) :
+    (𝓝 x₀).HasBasis
+      (fun U : Set V ↦ IsOpen U ∧ Convex ℝ U ∧ x₀ ∈ U ∧ ∀ k : K, ∀ v ∈ U, k • v ∈ U) id := by
+  have := ContinuousConstSMul.smulCommClass_real K V
+  refine ⟨fun N ↦ ⟨fun hN ↦ ?_, fun ⟨U, hU, hUN⟩ ↦ mem_of_superset (hU.1.mem_nhds hU.2.2.1) hUN⟩⟩
+  obtain ⟨r, hr, hrN⟩ := Metric.mem_nhds_iff.1 hN
+  set U := (⟨ball x₀ r, isOpen_ball⟩ : TopologicalSpace.Opens V).invariantCore K
+  have hU (v : V) : v ∈ U ↔ ∀ k : K, k • v ∈ ball x₀ r := TopologicalSpace.Opens.mem_invariantCore
+  refine ⟨U, ⟨U.isOpen, fun v hv w hw a b ha hb hab ↦ (hU _).2 fun k ↦ ?_,
+    (hU x₀).2 fun k ↦ by rw [hx₀]; exact mem_ball_self hr,
+    fun k v hv ↦ TopologicalSpace.Opens.smul_mem_invariantCore hv k⟩,
+    fun v hv ↦ hrN (TopologicalSpace.Opens.invariantCore_le K _ hv)⟩
+  rw [smul_add, smul_comm k a, smul_comm k b]
+  exact convex_ball x₀ r ((hU v).1 hv k) ((hU w).1 hw k) ha hb hab
+
+end TauCeti

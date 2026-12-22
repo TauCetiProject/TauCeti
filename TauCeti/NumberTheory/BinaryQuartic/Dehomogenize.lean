@@ -255,7 +255,7 @@ theorem algebraMap_disc_eq_pow_mul_prod_roots_sub_sq {L : Type*} [CommRing L] [I
       algebraMap R L (f 0) ^ 6 * ∏ i, ∏ j ∈ Finset.Ioi i, (r i - r j) ^ 2 := by
   rw [disc_eq_formDiscr_dehomogenize,
     formDiscr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq_of_natDegree_eq
-      (natDegree_dehomogenize_eq_four h) hr, leadingCoeff_dehomogenize h]
+      (natDegree_dehomogenize_eq_four h) hr (by simp), leadingCoeff_dehomogenize h]
 
 /-- If the leading coefficient `a` vanishes, then `Δ(f)` is `b²` times the discriminant of
 `f(X, 1) = b X³ + c X² + d X + e`, computed in the degree that `f(X, 1)` actually has. Both

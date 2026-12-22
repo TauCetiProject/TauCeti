@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
 
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
@@ -147,3 +148,16 @@ theorem map_kroneckerHom {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A 
   Units.ext <| by simp [map_kronecker]
 
 end RingHom
+
+namespace Matrix.GeneralLinearGroup
+
+variable {R S m n : Type*} [CommRing R] [CommRing S] [Fintype m] [Fintype n]
+  [DecidableEq m] [DecidableEq n]
+
+/-- The general linear group map takes a Kronecker product to the Kronecker product of the
+mapped factors. -/
+@[simp] theorem map_kroneckerHom (f : R →+* S) (P : GL m R × GL n R) :
+    map f (kroneckerHom P) = kroneckerHom (map f P.1, map f P.2) := by
+  simp only [map_eq_unitsMap, RingHom.map_kroneckerHom]
+
+end Matrix.GeneralLinearGroup

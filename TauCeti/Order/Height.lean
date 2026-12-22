@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Height
+import TauCeti.Order.Chain
 import Mathlib.Order.SuccPred.ENat
 public import Mathlib.Data.Finset.Card
 
@@ -40,5 +41,14 @@ theorem chainHeight_le_natCast_iff {α : Type*} {s : Set α} {r : α → α → 
   rw [encard_coe_eq_coe_finsetCard, Nat.cast_inj] at ht
   have hb := h C hs hc
   omega
+
+/-- A strictly increasing map to a finite set bounds the size of every chain. -/
+theorem chainHeight_le_card_of_strictMonoOn {A β : Type*} [PartialOrder A] [Preorder β] (P : Set A)
+    (r : A → β) (h : StrictMonoOn r P) {s : Finset β} (hs : MapsTo r P s) :
+    P.chainHeight (· ≤ ·) ≤ s.card := by
+  apply chainHeight_le_natCast_iff.mpr
+  intro C hC hc
+  refine Finset.card_le_card_of_injOn r (fun _ hi ↦ hs (hC hi)) ?_
+  exact hc.injOn_of_strictMonoOn (fun _ hi _ hj hij ↦ h (hC hi) (hC hj) hij)
 
 end Set

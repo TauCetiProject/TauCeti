@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Percolation.Basic
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph.Dual
 import TauCeti.Combinatorics.SimpleGraph.LatticeGraph.Surrounds
+import TauCeti.Combinatorics.SimpleGraph.Paths
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -41,6 +42,8 @@ percolation probability on `ℤ²` is positive for `p > 2/3`.
 
 * `TauCeti.closedDualCycleEvent m`: some cycle of the closed dual graph surrounds the origin and
   uses a ray edge with index at least `m`.
+* `TauCeti.surroundingCyclesAt k n` consists of the length-`n` lattice cycles surrounding the origin
+  with first step from `(k, 0)` to `(k, -1)`.
 
 ## Main results
 
@@ -143,32 +146,29 @@ theorem isLowerSet_closedDualCycleEvent (m : ℕ) : IsLowerSet (closedDualCycleE
 
 /-- The cycles of the lattice of length `n` that surround the origin, start at `(k, 0)` and step
 first to `(k, -1)`. -/
-private def cyclesAt (k n : ℕ) : Set ((latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0]) :=
+def surroundingCyclesAt (k n : ℕ) : Set ((latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0]) :=
   {c | c.IsCycle ∧ c.Surrounds ∧ c.length = n ∧ c.snd = ![(k : ℤ), -1]}
 
-/-- A cycle starting at `(k, 0)` is determined by its first `n` vertices, a path of length `n - 1`
-with a prescribed first step to `(k, -1)`; there are at most `3 ^ (n - 2)` of them. -/
-private theorem encard_cyclesAt_le (k n : ℕ) : (cyclesAt k n).encard ≤ (3 ^ (n - 2) : ℕ) := by
-  have h : {q : Σ z, (latticeGraph 2).Walk ![(k : ℤ), 0] z |
-      q.2.IsPath ∧ q.2.length = n - 1 ∧ q.2.snd = ![(k : ℤ), -1]}.encard ≤ (3 ^ (n - 2) : ℕ) := by
-    simpa [Nat.sub_sub] using latticeGraph_encard_setOfPred_isPath_length_getVert_one_le
-      ![(k : ℤ), 0] ![(k : ℤ), -1] (n - 1)
-  refine le_trans (Set.encard_le_encard_of_injOn
-    (f := fun c => (⟨c.penultimate, c.dropLast⟩ : Σ z, (latticeGraph 2).Walk ![(k : ℤ), 0] z))
-    ?_ ?_) h
-  · rintro c ⟨hc, -, rfl, hsnd⟩
-    refine ⟨hc.isPath_dropLast, length_dropLast c, ?_⟩
-    rw [← hsnd]
-    exact snd_dropLast_eq_snd (by have := hc.three_le_length; omega)
-  · rintro c₁ ⟨hc₁, -⟩ c₂ ⟨hc₂, -⟩ h
-    have h' := congrArg (fun q : Σ z, (latticeGraph 2).Walk ![(k : ℤ), 0] z => q.2.support) h
-    simp only at h'
-    exact support_injective <| by
-      rw [← support_dropLast_concat hc₁.not_nil, ← support_dropLast_concat hc₂.not_nil, h']
+/-- Membership in `surroundingCyclesAt k n` specifies the cycle, its crossing parity,
+length and first step. -/
+@[simp]
+theorem mem_surroundingCyclesAt {k n : ℕ} {c : (latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0]} :
+    c ∈ surroundingCyclesAt k n ↔ c.IsCycle ∧ c.Surrounds ∧ c.length = n ∧ c.snd = ![(k : ℤ), -1] :=
+  Iff.rfl
 
-/-- A cycle that starts at `(k, 0)` and surrounds the origin has length at least `2k + 4`. -/
-private theorem two_mul_add_four_le_of_mem_cyclesAt {k n : ℕ}
-    {c : (latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0]} (hc : c ∈ cyclesAt k n) :
+/-- At most `3 ^ (n - 2)` cycles of length `n` surround the origin and start with the step
+from `(k, 0)` to `(k, -1)`. -/
+theorem encard_surroundingCyclesAt_le (k n : ℕ) :
+    (surroundingCyclesAt k n).encard ≤ (3 ^ (n - 2) : ℕ) := by
+  refine (Set.encard_le_encard ?_).trans
+    (latticeGraph_encard_setOfPred_isCycle_length_snd_le ![(k : ℤ), 0] ![(k : ℤ), -1] n)
+  intro c hc
+  obtain ⟨hcyc, -, hlen, hsnd⟩ := mem_surroundingCyclesAt.mp hc
+  exact ⟨hcyc, hlen, hsnd⟩
+
+/-- Every cycle in `surroundingCyclesAt k n` has length at least `2k + 4`. -/
+theorem two_mul_add_four_le_of_mem_surroundingCyclesAt {k n : ℕ}
+    {c : (latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0]} (hc : c ∈ surroundingCyclesAt k n) :
     2 * k + 4 ≤ n := by
   have h := hc.2.1.two_mul_add_four_le_length c.start_mem_support
   rw [hc.2.2.1] at h
@@ -177,44 +177,32 @@ private theorem two_mul_add_four_le_of_mem_cyclesAt {k n : ℕ}
 
 /-- A cycle of the closed dual graph of `G` that surrounds the origin and uses the ray edge with
 index `k` gives, after rotating it to start at `(k, 0)` and reversing it if needed, a cycle of
-`cyclesAt k n` for some `n` that lies in the closed dual graph. -/
-private theorem exists_mem_cyclesAt {G : SimpleGraph (Fin 2 → ℤ)} {u : Fin 2 → ℤ}
+`surroundingCyclesAt k n` for some `n` that lies in the closed dual graph. -/
+private theorem exists_mem_surroundingCyclesAt {G : SimpleGraph (Fin 2 → ℤ)} {u : Fin 2 → ℤ}
     {c : (closedDualGraph G).Walk u u} (hc : c.IsCycle) (hs : c.Surrounds) {k : ℕ}
     (he : s(![(k : ℤ), -1], ![(k : ℤ), 0]) ∈ c.edges) :
-    ∃ d : (latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0], d ∈ cyclesAt k d.length ∧
+    ∃ d : (latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0], d ∈ surroundingCyclesAt k d.length ∧
       ∀ e ∈ d.edges, e ∈ (closedDualGraph G).edgeSet := by
   have hle := closedDualGraph_le_latticeGraph G
-  -- As a walk of the lattice, the cycle passes through `(k, 0)`; rotate it to start there.
-  rw [← edges_mapLe_eq_edges hle] at he
-  have hx := (c.mapLe hle).snd_mem_support_of_mem_edges he
-  have hr := (hc.mapLe hle).rotate hx
-  have hrs := (surrounds_rotate hx).2 ((surrounds_mapLe hle).2 hs)
-  have hre : ∀ e ∈ ((c.mapLe hle).rotate _ hx).edges, e ∈ (closedDualGraph G).edgeSet :=
-    fun e he => by
-      rw [((c.mapLe hle).rotate_edges _ hx).mem_iff, edges_mapLe_eq_edges] at he
-      exact c.edges_subset_edgeSet he
-  have hry : s(![(k : ℤ), 0], ![(k : ℤ), -1]) ∈ ((c.mapLe hle).rotate _ hx).edges := by
-    rw [((c.mapLe hle).rotate_edges _ hx).mem_iff, Sym2.eq_swap]
-    exact he
-  -- The rotated cycle steps first or last to `(k, -1)`; reversing it if needed, it steps first.
-  rcases hr.isPath_dropLast.eq_snd_or_eq_penultimate_of_start_mem_edges hry with h | h
-  · exact ⟨_, ⟨hr, hrs, rfl, h.symm⟩, hre⟩
-  · refine ⟨_, ⟨hr.reverse, surrounds_reverse.2 hrs, rfl, by rw [snd_reverse, h]⟩, fun e he => ?_⟩
-    rw [edges_reverse, List.mem_reverse] at he
-    exact hre e he
+  rw [← edges_mapLe_eq_edges hle, Sym2.eq_swap] at he
+  obtain ⟨d, hd, hsnd, hp⟩ := (hc.mapLe hle).exists_isCycle_snd_eq_edges_perm he
+  rw [edges_mapLe_eq_edges] at hp
+  exact ⟨d, mem_surroundingCyclesAt.mpr ⟨hd, (surrounds_iff_of_edges_perm hp).mpr hs, rfl, hsnd⟩,
+    fun e he => c.edges_subset_edgeSet (hp.mem_iff.mp he)⟩
 
 /-- The event `closedDualCycleEvent m` is the union, over `k ≥ m` and `n ≥ 2k + 4`, of the events
-that a cycle of `cyclesAt k n` lies in the closed dual graph. -/
+that a cycle of `surroundingCyclesAt k n` lies in the closed dual graph. -/
 private theorem closedDualCycleEvent_eq (m : ℕ) :
-    closedDualCycleEvent m = ⋃ (i : ℕ) (j : ℕ), ⋃ c ∈ cyclesAt (m + i) (2 * (m + i) + 4 + j),
+    closedDualCycleEvent m = ⋃ (i : ℕ) (j : ℕ),
+      ⋃ c ∈ surroundingCyclesAt (m + i) (2 * (m + i) + 4 + j),
       {G | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet} := by
   ext G
   simp only [Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
   constructor
   · rintro ⟨u, c, hc, hs, k, hk, he⟩
     obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hk
-    obtain ⟨d, hd, hde⟩ := exists_mem_cyclesAt hc hs he
-    have hn := two_mul_add_four_le_of_mem_cyclesAt hd
+    obtain ⟨d, hd, hde⟩ := exists_mem_surroundingCyclesAt hc hs he
+    have hn := two_mul_add_four_le_of_mem_surroundingCyclesAt hd
     exact ⟨i, d.length - (2 * (m + i) + 4), d, ⟨hd.1, hd.2.1, by omega, hd.2.2.2⟩, hde⟩
   · rintro ⟨i, j, c, ⟨hc, hs, -, hsnd⟩, hG⟩
     refine ⟨_, c.transfer _ hG, hc.transfer hG, (surrounds_transfer hG).2 hs, m + i,
@@ -226,17 +214,18 @@ private theorem closedDualCycleEvent_eq (m : ℕ) :
 theorem measurableSet_closedDualCycleEvent (m : ℕ) : MeasurableSet (closedDualCycleEvent m) := by
   rw [closedDualCycleEvent_eq]
   refine .iUnion fun i => .iUnion fun j => ?_
-  have hfin := Set.finite_of_encard_le_coe (encard_cyclesAt_le (m + i) (2 * (m + i) + 4 + j))
+  have hfin := Set.finite_of_encard_le_coe
+    (encard_surroundingCyclesAt_le (m + i) (2 * (m + i) + 4 + j))
   exact hfin.measurableSet_biUnion fun c _ =>
     c.measurableSet_setOf_forall_mem_edgeSet_closedDualGraph
 
-/-- The probability that some cycle of `cyclesAt k n` lies in the closed dual graph is at most
-`3 ^ (n - 2) (1 - p) ^ n`. -/
-private theorem bondPercolation_biUnion_cyclesAt_le (p : I) (k n : ℕ) :
-    bondPercolation 2 p (⋃ c ∈ cyclesAt k n,
+/-- The probability that some cycle of `surroundingCyclesAt k n` lies in the closed dual graph is
+at most `3 ^ (n - 2) (1 - p) ^ n`. -/
+private theorem bondPercolation_biUnion_surroundingCyclesAt_le (p : I) (k n : ℕ) :
+    bondPercolation 2 p (⋃ c ∈ surroundingCyclesAt k n,
         {G | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet}) ≤
       3 ^ (n - 2) * (toNNReal (σ p) : ℝ≥0∞) ^ n := by
-  have hA := encard_cyclesAt_le k n
+  have hA := encard_surroundingCyclesAt_le k n
   have hfin := Set.finite_of_encard_le_coe hA
   rw [hfin.encard_eq_coe_toFinset_card, Nat.cast_le] at hA
   calc _ = bondPercolation 2 p (⋃ c ∈ hfin.toFinset,
@@ -261,13 +250,14 @@ private theorem bondPercolation_closedDualCycleEvent_le (p : I) (m : ℕ) :
         (1 - (3 * (toNNReal (σ p) : ℝ≥0∞)) ^ 2)⁻¹ * (1 - 3 * (toNNReal (σ p) : ℝ≥0∞))⁻¹ := by
   set a : ℝ≥0∞ := (toNNReal (σ p) : ℝ≥0∞) with ha
   calc bondPercolation 2 p (closedDualCycleEvent m)
-      ≤ ∑' (i : ℕ) (j : ℕ), bondPercolation 2 p (⋃ c ∈ cyclesAt (m + i) (2 * (m + i) + 4 + j),
+      ≤ ∑' (i : ℕ) (j : ℕ), bondPercolation 2 p
+          (⋃ c ∈ surroundingCyclesAt (m + i) (2 * (m + i) + 4 + j),
           {G | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet}) := by
         rw [closedDualCycleEvent_eq]
         exact (measure_iUnion_le _).trans (tsum_le_tsum fun i => measure_iUnion_le _)
     _ ≤ ∑' (i : ℕ) (j : ℕ), a ^ 2 * (3 * a) ^ (2 * m + 2) * (3 * a) ^ (2 * i) * (3 * a) ^ j :=
         tsum_le_tsum fun i => tsum_le_tsum fun j =>
-          (bondPercolation_biUnion_cyclesAt_le p _ _).trans_eq <| by
+          (bondPercolation_biUnion_surroundingCyclesAt_le p _ _).trans_eq <| by
             have hexp : 2 * (m + i) + 4 + j - 2 = 2 * m + 2 + 2 * i + j := by omega
             rw [← ha, hexp]
             ring

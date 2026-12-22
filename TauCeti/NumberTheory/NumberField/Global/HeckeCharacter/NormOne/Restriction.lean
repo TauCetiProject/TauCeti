@@ -158,7 +158,7 @@ theorem hasWeightTamePart_normOneRestriction (hυ : υ.IsSplitting Φ)
     {Q : Finset (HeightOneSpectrum (𝓞 E))} :
     Φ.HasWeightTamePart (Q := Q) 1 1 υ.normOneRestriction := by
   refine CMType.hasWeightTamePart_iff.mpr fun x hx ↦ Circle.ext ?_
-  simp only [Pi.one_apply, MonoidHom.one_apply, Finset.prod_const_one, mul_one]
+  simp only [Pi.one_apply, one_apply, Finset.prod_const_one, mul_one]
   refine (hυ.normOneRestriction_apply_of_mem_integralUnits x hx).trans ?_
   simp only [CMType.coe_normOneWeightCharacter_apply, Pi.one_apply, zpow_one]
 

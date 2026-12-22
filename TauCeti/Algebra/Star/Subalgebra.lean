@@ -25,6 +25,7 @@ image of a group homomorphism into the unitary group is the linear span of that 
 
 ## Main results
 
+* `StarAlgHom.coe_range`: the carrier of the range is the set-theoretic range.
 * `NonUnitalStarAlgHom.rangeRestrict_surjective` and `StarAlgHom.rangeRestrict_surjective`:
   restricting a `⋆`-algebra homomorphism to its `⋆`-subalgebra range yields a surjective map.
 * `NonUnitalStarAlgHom.ker_codRestrict`, `NonUnitalStarAlgHom.ker_rangeRestrict`,
@@ -112,6 +113,10 @@ section RangeRestrict
 variable {R A B : Type*} [CommSemiring R] [StarRing R]
   [Semiring A] [Algebra R A] [StarRing A]
   [Semiring B] [Algebra R B] [StarRing B] [StarModule R B]
+
+/-- The carrier of the range of a unital `⋆`-algebra homomorphism is its set-theoretic range. -/
+@[simp, norm_cast]
+theorem coe_range (φ : A →⋆ₐ[R] B) : (φ.range : Set B) = Set.range φ := rfl
 
 /-- Restricting a unital `⋆`-algebra homomorphism to its range gives a surjective map. -/
 theorem rangeRestrict_surjective (f : A →⋆ₐ[R] B) : Function.Surjective f.rangeRestrict :=
