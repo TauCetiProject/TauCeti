@@ -7,27 +7,42 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.SaturatedLattice.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct.Orthogonal
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.CMField.SaturatedLattice.Orthogonal
 
 /-!
-# Short vectors in lattices with an orthogonal rational frame
+# Siegel's lemma over a CM field
 
 Let `E` be a CM field with `f` infinite places and root discriminant `rd_E`, `𝔸_f` its finite
 adeles and `Ô` the integral ones. For `x ∈ E^κ` let `‖x‖² = ∑_i ∑_w w(x_i)²` be the squared
-Euclidean length over all infinite places together. Let `y` be a `κ × s` matrix over `E` with
-independent columns that are orthogonal for the standard Hermitian form, `yᴴ y = diag(q)`, and let
-`a ∈ GL_s(𝔸_f)`. The lattice `L` spanned over `Ô` by the columns of `y a` has rank `s` and
-discriminant `d_s(L)` (`NumberField.IsCMField.latticeDiscriminant`).
+Euclidean length over all infinite places together, and `h(x, y) = ∑_i conj(x_i) y_i` the standard
+hermitian form.
 
-Then `E^s ∩ a Ô^s` contains a basis `v_1, …, v_s` of `E^s` with
-`(∏_j ‖y v_j‖)^(2f) ≤ (f s rd_E)^(f s) · d_s(L)`. This is the short-vector bound behind Siegel's
-lemma in the ambient rational lattice `E^κ ∩ u Ô^κ`, applied to the adelic saturated lattice of
-the orthogonal complement. It comes from the adelic Minkowski second theorem (Bombieri–Vaaler).
+First, let `y` be a `κ × s` matrix over `E` with independent columns that are orthogonal for `h`,
+`yᴴ y = diag(q)`, and let `a ∈ GL_s(𝔸_f)`. The lattice `L` spanned over `Ô` by the columns of
+`y a` has rank `s` and discriminant `d_s(L)` (`NumberField.IsCMField.latticeDiscriminant`). Then
+`E^s ∩ a Ô^s` contains a basis `v_1, …, v_s` of `E^s` with
+`(∏_j ‖y v_j‖)^(2f) ≤ (f s rd_E)^(f s) · d_s(L)`. This comes from the adelic Minkowski second
+theorem (Bombieri–Vaaler).
+
+Second, *Siegel's lemma*: let `H` be a matrix over `𝔸_f` with `Hᴴ H = 1`, so that
+`Λ = {x ∈ E^κ : H x ∈ Ô^κ}` lies in the genus of `𝒪_E^κ`, and let `T ⊂ E^κ` be a subspace of
+codimension `s`, with `d(T)` the discriminant of its saturated lattice `T ⊗ 𝔸_f ∩ H⁻¹ Ô^κ`. Then
+`T` is the common `h`-orthogonal of `s` nonzero vectors `X_1, …, X_s` of `Λ` with
+`(∏_i ‖X_i‖)^(2f) ≤ (f s rd_E)^(f s) · d(T)`. The `X_i` are the vectors `y v_j` for an orthogonal
+basis `y` of the orthogonal complement `W` of `T`
+(`Submodule.exists_linearIndependent_col_span_eq_isDiag`), with `a` chosen so that `y a` spans the
+saturated lattice of `W`; that lattice has the discriminant of the saturated lattice of `T`
+(`NumberField.FiniteAdeleRing.latticeDiscriminant_saturatedLattice_eq_of_orthogonal`).
 
 ## Main results
 
 * `exists_linearIndependent_prod_le_mul_latticeDiscriminant_of_conjTranspose_mul_eq_diagonal`:
-  the bound above.
+  the short-vector bound for a lattice with an orthogonal rational frame.
+* `exists_mem_iff_forall_star_dotProduct_eq_zero_prod_le_mul_latticeDiscriminant`: Siegel's lemma.
 
 ## Attribution
 
@@ -35,11 +50,12 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/New/Spanning/RemainingTerms/SiegelLemma.lean`, declarations
 `New.Filling.one_le_ideleAbs_det_mul_sqrt`, `New.Filling.exists_det_ne_zero_prod_frameLength_le`
-and the part of `New.Filling.siegel_lemma` after the choice of bases (the frame-length formula
-`New.Filling.frameLength_mkAdelicGL` is adapted in `Global/Adeles/Minkowski/Reduction.lean`).
-There the infinite part makes the columns of `y` orthonormal at each place; here the columns of
-`y` are orthogonal over `E` and the infinite part is diagonal. The constant is `8 ^ (f s)` below
-the source's stated `siegel_lemma` bound, whose Minkowski constant is relaxed from `2` to `8`.
+and `New.Filling.siegel_lemma` (the frame-length formula `New.Filling.frameLength_mkAdelicGL` is
+adapted in `Global/Adeles/Minkowski/Reduction.lean`). There the infinite part makes the columns of
+`y` orthonormal at each place; here the columns of `y` are orthogonal over `E` and the infinite
+part is diagonal. The constant is `8 ^ (f s)` below the source's stated `siegel_lemma` bound, whose
+Minkowski constant is relaxed from `2` to `8`, and the field need not contain a primitive root of
+unity of order `5040`.
 
 ## References
 
@@ -133,5 +149,69 @@ theorem exists_linearIndependent_prod_le_mul_latticeDiscriminant_of_conjTranspos
         ∏ j, (∑ i, ∑ w : InfinitePlace E, w ((y *ᵥ v j) i) ^ 2) ^ f) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hbound (latticeDiscriminant_nonneg _)
     _ = _ := by rw [Fintype.card_fin, mul_comm]
+
+/-- **Siegel's lemma** over a CM field `E`, with `f` infinite places and root discriminant
+`rd_E`. Let `H` be a `κ × κ` matrix over `𝔸_f` with `Hᴴ H = 1`, so that
+`Λ = {x ∈ E^κ : H x ∈ Ô^κ}` is a lattice of the genus of `𝒪_E^κ` with the standard hermitian form
+`h(x, y) = ∑ conj(x_k) y_k`. Let `T ⊂ E^κ` be a subspace of codimension `s`, and `d(T)` the
+discriminant of its saturated lattice `T ⊗ 𝔸_f ∩ H⁻¹ Ô^κ`. Then `T` is cut out by `s` nonzero
+vectors `X_1, …, X_s` of `Λ`, `T = {z : h(X_i, z) = 0 for all i}`, with
+`(∏_i ‖X_i‖)^(2f) ≤ (f s rd_E)^(f s) · d(T)`, where `‖x‖² = ∑_k ∑_w w(x_k)²` is the squared
+Euclidean length over all infinite places together. -/
+theorem exists_mem_iff_forall_star_dotProduct_eq_zero_prod_le_mul_latticeDiscriminant
+    [DecidableEq κ] {H : Matrix κ κ 𝔸ᶠ[E]} (hH : Hᴴ * H = 1) {T : Submodule E (κ → E)}
+    (hs : Module.finrank E T + s = Fintype.card κ) :
+    ∃ X : Fin s → κ → E,
+      (∀ i, X i ≠ 0 ∧ ∀ k, (H *ᵥ fun j ↦ algebraMap E 𝔸ᶠ[E] (X i j)) k ∈
+        integralAdeles (𝓞 E) E) ∧
+      (∀ z, z ∈ T ↔ ∀ i, star (X i) ⬝ᵥ z = 0) ∧
+      ∏ i, (∑ k, ∑ w : InfinitePlace E, w (X i k) ^ 2) ^ Fintype.card (InfinitePlace E) ≤
+        (Fintype.card (InfinitePlace E) * s * rootDiscr E) ^
+            (Fintype.card (InfinitePlace E) * s) *
+          latticeDiscriminant (Module.finrank E T) (saturatedLattice T H) := by
+  have hK (x : κ → E) : star x ⬝ᵥ x = 0 → x = 0 := IsCMField.dotProduct_star_self_eq_zero.1
+  -- An orthogonal complement `W` of `T`, of dimension `s`, with an orthogonal basis `y`.
+  obtain ⟨W, hdim, horth⟩ := T.exists_finrank_add_eq_card_forall_star_dotProduct_eq_zero
+  have hWs : Module.finrank E W = s := by omega
+  obtain ⟨y, hy, hyW, hdiag⟩ := W.exists_linearIndependent_col_span_eq_isDiag hK hWs
+  obtain ⟨l, hl⟩ := exists_mul_eq_one_of_linearIndependent_col hy
+  -- The saturated lattice of `W` is spanned by the columns of `y a`, and its discriminant is that
+  -- of `T`.
+  obtain ⟨a, ha⟩ := exists_span_col_mul_eq_saturatedLattice hy hyW ⟨Hᴴ, hH⟩
+  have hd : latticeDiscriminant s (saturatedLattice W H) =
+      latticeDiscriminant (Module.finrank E T) (saturatedLattice T H) := by
+    rw [← hWs]
+    refine (latticeDiscriminant_saturatedLattice_eq_of_orthogonal hH (fun x hx z hz ↦ ?_)
+      (by omega)).symm
+    exact horth x hx z hz
+  -- Short vectors `v j` of `E^s ∩ a Ô^s` for the lengths of the `y v j`.
+  obtain ⟨v, hv, hva, hbound⟩ :=
+    exists_linearIndependent_prod_le_mul_latticeDiscriminant_of_conjTranspose_mul_eq_diagonal hy
+      hdiag.diagonal_diag.symm a
+  rw [ha, hd] at hbound
+  have hinj : LinearMap.ker y.mulVecLin = ⊥ := LinearMap.ker_eq_bot'.2 fun c hc ↦ by
+    rw [← Matrix.one_mulVec c, ← hl, ← mulVec_mulVec, show y *ᵥ c = 0 from hc, mulVec_zero]
+  have hind : LinearIndependent E fun i ↦ y *ᵥ v i := hv.map' y.mulVecLin hinj
+  refine ⟨fun i ↦ y *ᵥ v i, fun i ↦ ⟨hind.ne_zero i, fun k ↦ ?_⟩, fun z ↦ ?_, hbound⟩
+  · -- `H y v = (H y a) (a⁻¹ v)` is a product of integral matrices.
+    have hHya := mul_apply_mem_integralAdeles_of_col_mem_saturatedLattice
+      (col_mem_saturatedLattice_of_span_col_le ha.le)
+    have hva' := GeneralLinearGroup.mem_frameLattice_iff.1 (hva i)
+    have heq : (fun j ↦ algebraMap E 𝔸ᶠ[E] ((y *ᵥ v i) j)) =
+        (y.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin s) (Fin s) 𝔸ᶠ[E])) *ᵥ
+          ((↑a⁻¹ : Matrix (Fin s) (Fin s) 𝔸ᶠ[E]) *ᵥ fun j ↦ algebraMap E 𝔸ᶠ[E] (v i j)) := by
+      rw [mulVec_mulVec, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+        Matrix.mul_one]
+      exact funext fun j ↦ RingHom.map_mulVec _ _ _ j
+    beta_reduce
+    rw [heq, mulVec_mulVec, mulVec, dotProduct]
+    exact sum_mem fun j _ ↦ mul_mem (hHya k j) (hva' j)
+  · have hX : Submodule.span E (Set.range fun i ↦ y *ᵥ v i) = W := by
+      refine Submodule.eq_of_le_of_finrank_eq (Submodule.span_le.2 ?_) ?_
+      · rintro _ ⟨i, rfl⟩
+        rw [← hyW, ← range_mulVecLin]
+        exact ⟨v i, rfl⟩
+      · rw [finrank_span_eq_card hind, Fintype.card_fin, hWs]
+    exact Submodule.mem_iff_forall_star_dotProduct_eq_zero_of_span_eq hdim horth hX z
 
 end NumberField.FiniteAdeleRing
