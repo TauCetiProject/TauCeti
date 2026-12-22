@@ -9,6 +9,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.MixedModel
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.TemperateGrowth
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
@@ -47,6 +48,8 @@ the Gaussian exponents of the coherent states bounds the moments of `Φ`.
   prescribed values.
 * `TauCeti.Fock.MixedModel.exists_hasFiniteMoments_slice_eq`: Fock vectors of finite moments with
   prescribed values.
+* `TauCeti.Fock.MixedModel.exists_hasFiniteMoments_slice_apply_eq`: taking the value at a point is
+  onto on vectors with finite moments.
 
 ## Provenance
 
@@ -60,7 +63,9 @@ https://github.com/lsernau/grh-lean), at commit `bc0e48a9c6`, file
 `New.Fock.lintegral_fockMoment_realHeisenbergOp_fourier_ne_top`,
 `New.Fock.realHeisenberg_β_eq_fourierChar`,
 `New.Fock.MixedModel.integral_slice_realHeisenbergOp_fourier`,
-`New.Fock.MixedModel.exists_isSchwartzVector_slice_eq`).
+`New.Fock.MixedModel.exists_isSchwartzVector_slice_eq`), and for the last result from
+`New.Exchange.exists_isSchwartzVector_realSlice_zero_eq` in
+`src/New/Determinant/Exchange/RealVectors.lean` at the same commit.
 
 ## References
 
@@ -413,6 +418,17 @@ theorem exists_hasFiniteMoments_slice_eq {τ : (p → ℂ) → ℂ} (hτ : ContD
   congr 1
   rw [Complex.exp_neg]
   field_simp
+
+/-- Taking the value at a point `a` of a mixed model is onto on vectors with finite moments. -/
+theorem exists_hasFiniteMoments_slice_apply_eq (a : p → ℂ) {ξ : FockSpace ε}
+    (hξ : HasFiniteMoments ξ) : ∃ Φ : FockSpace ε', HasFiniteMoments Φ ∧ h.slice a Φ = ξ := by
+  -- Prescribe the values `τ(x) ξ` for a smooth bump function `τ` with `τ(a) = 1`.
+  let τ : ContDiffBump a := default
+  obtain ⟨Φ, hΦ, h_eq⟩ := h.exists_hasFiniteMoments_slice_eq
+    (Complex.ofRealCLM.contDiff.comp τ.contDiff) (τ.hasCompactSupport.comp_left Complex.ofReal_zero)
+    (u := fun _ ↦ 1) (fun _ _ ↦ contDiff_const) hξ
+  refine ⟨Φ, hΦ, ?_⟩
+  simp [h_eq, τ.one_of_mem_closedBall (Metric.mem_closedBall_self τ.rIn_pos.le)]
 
 end MixedModel
 
