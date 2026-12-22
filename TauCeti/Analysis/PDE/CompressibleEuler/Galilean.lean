@@ -22,6 +22,7 @@ is added to it. The compressible Euler equations are invariant: the transformed 
 classical solution on `φ(D)` exactly when the original field is one on `D`.
 
 The transformations themselves, `TauCeti.galileanEquiv`, are defined in
+`TauCeti.Analysis.Normed.Affine.Galilean`, and derivatives of transported fields are computed in
 `TauCeti.Analysis.Calculus.FDeriv.Galilean`. The divergence of the transformed velocity is the
 trace of a conjugate of the spatial derivative of `v`, so it is unchanged.
 
