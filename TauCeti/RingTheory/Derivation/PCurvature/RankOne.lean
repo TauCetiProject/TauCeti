@@ -7,10 +7,10 @@ module
 
 public import Mathlib.RingTheory.LocalRing.Basic
 public import TauCeti.RingTheory.Derivation.PPow
+import TauCeti.RingTheory.Derivation.PCurvature.Projector
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Lie.Restricted.Jacobson
-import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.FirstOrder
 
@@ -179,93 +179,6 @@ open scoped Nat
 
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 
-/-- Katz's projector truncated at `n`: with `∇ = D + a`, the element
-`∑_{k < n} (-x) ^ k / k! * ∇ ^ k m`. For `n = p` it is the projector `P` of the implementation
-notes. -/
-private noncomputable def projector (D : Derivation R A A) (x a : A) (n : ℕ) (m : A) : A :=
-  ∑ k ∈ range n, (-1) ^ k * (Ring.inverse (k ! : A) * x ^ k) *
-    ((D.toLinearMap + LinearMap.mulLeft R a) ^ k) m
-
-/-- The partial sums of Katz's projector: with `∇ = D + a` and `D x = 1`, the element
-`∑_{k ≤ n} (-1) ^ k x ^ k / k! * ∇ ^ k m` is killed by `∇` up to the boundary term
-`(-1) ^ n x ^ n / n! * ∇ ^ (n + 1) m`. -/
-private theorem add_mulLeft_apply_projector (D : Derivation R A A) {x : A} (hx : D x = 1)
-    (a m : A) {n : ℕ} (hn : IsUnit (n ! : A)) :
-    (D.toLinearMap + LinearMap.mulLeft R a) (projector D x a (n + 1) m) =
-      (-1) ^ n * (Ring.inverse (n ! : A) * x ^ n) *
-        ((D.toLinearMap + LinearMap.mulLeft R a) ^ (n + 1)) m := by
-  unfold projector
-  set N := D.toLinearMap + LinearMap.mulLeft R a
-  -- The Leibniz rule for `N`: `N (f * y) = D f * y + f * N y`.
-  have hN (f y : A) : N (f * y) = D f * y + f * N y := by
-    simp only [N, LinearMap.add_apply, coeFn_coe, leibniz, smul_eq_mul, LinearMap.mulLeft_apply]
-    ring
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hn' : IsUnit (n ! : A) := hn.natCast_factorial_of_le n.le_succ
-    have hd : D ((-1) ^ (n + 1) * (Ring.inverse ((n + 1)! : A) * x ^ (n + 1))) =
-        (-1) ^ (n + 1) * (Ring.inverse (n ! : A) * x ^ n) := by
-      rw [leibniz, D.leibniz_ringInverse_factorial_mul_pow_succ hx hn]
-      simp [leibniz_pow]
-    have hsucc (k : ℕ) : (N ^ (k + 1)) m = N ((N ^ k) m) := by
-      rw [pow_succ', Module.End.mul_eq_comp, LinearMap.comp_apply]
-    rw [sum_range_succ, map_add, ih hn', hN, hd, ← hsucc]
-    ring
-
-/-- **Taylor's formula.** If `D x = 1` and `∇ = D + a` satisfies `∇ ^ p = 0` with `(p - 1)!` a
-unit, every `m` is recovered from the values of Katz's projector
-`P m = ∑_{k < p} (-x) ^ k / k! * ∇ ^ k m` as `m = ∑_{j < p} x ^ j / j! * P (∇ ^ j m)`. -/
-private theorem sum_projector_eq (D : Derivation R A A) (x a m : A) {p : ℕ}
-    (hp : IsUnit ((p - 1)! : A))
-    (hN : (D.toLinearMap + LinearMap.mulLeft R a) ^ p = 0) :
-    ∑ j ∈ range p, Ring.inverse (j ! : A) * x ^ j *
-        projector D x a p (((D.toLinearMap + LinearMap.mulLeft R a) ^ j) m) = m := by
-  set N := D.toLinearMap + LinearMap.mulLeft R a
-  rcases Nat.eq_zero_or_pos p with rfl | hp0
-  · -- For `p = 0`, `∇ ^ 0 = 1 = 0`, so `m = 0`.
-    simpa [eq_comm] using congr($hN m)
-  have hpow (k j : ℕ) : (N ^ k) ((N ^ j) m) = (N ^ (j + k)) m := by
-    rw [add_comm, pow_add, Module.End.mul_eq_comp, LinearMap.comp_apply]
-  have hzero {n : ℕ} (hn : p ≤ n) : (N ^ n) m = 0 := by
-    rw [← Nat.add_sub_cancel' hn, pow_add, hN, zero_mul, LinearMap.zero_apply]
-  -- The summand indexed by `(j, k)` only depends on `n = j + k`, and vanishes once `p ≤ n`.
-  let F (j k : ℕ) : A :=
-    (-1) ^ k * (Ring.inverse (j ! : A) * Ring.inverse (k ! : A)) * (x ^ (j + k) * (N ^ (j + k)) m)
-  have hF : ∀ j ∈ range p, Ring.inverse (j ! : A) * x ^ j * projector D x a p ((N ^ j) m) =
-      ∑ k ∈ range (p - j), F j k := by
-    intro j _
-    rw [projector, mul_sum, ← sum_subset (range_subset_range.mpr (Nat.sub_le p j))]
-    · refine sum_congr rfl fun k _ ↦ ?_
-      simp only [F]
-      rw [hpow, pow_add x]
-      ring
-    · intro k _ hk
-      simp only [mem_range, not_lt] at hk
-      rw [hpow, hzero (by omega)]
-      simp
-  rw [sum_congr rfl hF, ← sum_range_diag_flip]
-  -- Grouping by `n = j + k`, the coefficient of `x ^ n * ∇ ^ n m` is `1` for `n = 0`, else `0`.
-  have hdiag : ∀ n ∈ range p, ∑ i ∈ range (n + 1), F i (n - i) =
-      if n = 0 then m else 0 := by
-    intro n hn
-    have hcoef := TauCeti.sum_range_neg_one_pow_mul_ringInverse_factorial
-      (hp.natCast_factorial_of_lt (mem_range.mp hn))
-    calc ∑ i ∈ range (n + 1), F i (n - i)
-        = (∑ i ∈ range (n + 1), (-1) ^ (n - i) *
-            (Ring.inverse (i ! : A) * Ring.inverse ((n - i)! : A))) * (x ^ n * (N ^ n) m) := by
-          rw [sum_mul]
-          refine sum_congr rfl fun i hi ↦ ?_
-          simp only [F]
-          rw [Nat.add_sub_cancel' (Nat.lt_succ_iff.mp (mem_range.mp hi))]
-      _ = if n = 0 then m else 0 := by
-          rw [hcoef]
-          split_ifs with h
-          · simp [h]
-          · simp
-  rw [sum_congr rfl hdiag, sum_ite_eq']
-  simp [hp0]
-
 /-- **Horizontal units in one variable.** Let `A` be a local ring of characteristic `p`, `D` a
 derivation of `A` with `D^[p] = 0`, and `x : A` with `D x = 1`. Then `D + a` kills a unit of `A`
 if and only if `a ^ p + D^[p - 1] a = 0`, that is, if and only if the rank-one connection acting
@@ -277,7 +190,7 @@ theorem exists_unit_horizontal_iff (p : ℕ) [Fact p.Prime] [CharP A p] [IsLocal
   · rintro ⟨u, hu⟩
     exact pow_add_iterate_eq_of_unit p D u hu (by simp [hD])
   intro h
-  set N := D.toLinearMap + LinearMap.mulLeft R a
+  set N : Module.End R A := D.toLinearMap + LinearMap.mulLeft R a
   have hN : N ^ p = 0 := by
     rw [add_mulLeft_pow_char, h, hD]
     ext
@@ -288,15 +201,19 @@ theorem exists_unit_horizontal_iff (p : ℕ) [Fact p.Prime] [CharP A p] [IsLocal
   -- By Taylor's formula at `m = 1`, a sum of `p` multiples of horizontal elements is `1`; since
   -- `A` is local, one of them is a unit.
   obtain ⟨j, -, hj⟩ : ∃ j ∈ range p,
-      IsUnit (Ring.inverse (j ! : A) * x ^ j * projector D x a p ((N ^ j) 1)) := by
+      IsUnit (Ring.inverse (j ! : A) * x ^ j * N.katzProjector x p ((N ^ j) 1)) := by
     by_contra! H
     have hmem := Ideal.sum_mem (IsLocalRing.maximalIdeal A) fun j hj ↦
       (IsLocalRing.mem_maximalIdeal _).mpr (H j hj)
-    rw [sum_projector_eq D x a 1 hfac hN] at hmem
+    have htaylor := N.sum_katzProjector_eq x 1 hfac hN
+    simp only [smul_eq_mul] at htaylor
+    rw [htaylor] at hmem
     exact (IsLocalRing.mem_maximalIdeal _).mp hmem isUnit_one
   refine ⟨(isUnit_of_mul_isUnit_right hj).unit, ?_⟩
-  have hproj := add_mulLeft_apply_projector D hx a ((N ^ j) 1) hfac
-  rw [Nat.sub_add_cancel hp.pos, hN, LinearMap.zero_apply, mul_zero] at hproj
+  have hleib (b m : A) : N (b • m) = b • N m + D b • m := by
+    simp [N, D.leibniz, smul_eq_mul]
+    ring
+  have hproj := N.apply_katzProjector_eq_zero D hleib hx hp.pos hfac hN ((N ^ j) 1)
   rw [IsUnit.unit_spec]
   simpa only [N, LinearMap.add_apply, coeFn_coe, LinearMap.mulLeft_apply] using hproj
 
