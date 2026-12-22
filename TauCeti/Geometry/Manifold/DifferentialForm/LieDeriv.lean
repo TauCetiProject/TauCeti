@@ -40,7 +40,8 @@ The two characterizations below show that the definition is intrinsic.
   vector field.
 * `TauCeti.mlieDerivFormWithin_apply_vectorField`, `TauCeti.mlieDerivForm_apply_vectorField`:
   the bracket formula.
-* `TauCeti.mlieDerivForm_apply_one`: the bracket formula for a one-form.
+* `TauCeti.mlieDerivForm_apply_one`, `TauCeti.mlieDerivForm_apply_two`: the bracket formula for
+  a one-form and for a two-form.
 * `TauCeti.mlieDerivFormWithin_eq_interior_mextDerivWithin_add`,
   `TauCeti.mlieDerivForm_eq_interior_mextDeriv_add`: Cartan's magic formula.
 * `TauCeti.mlieDerivForm_apply_eq_mextDeriv_add`: Cartan's magic formula for a one-form,
@@ -272,6 +273,34 @@ theorem mlieDerivForm_apply_one {φ : RoughForm I M F 1} {W : (y : M) → Tangen
     fin_cases i
     rfl
   simpa only [htuple, Fin.sum_univ_one, Matrix.cons_val_zero, hupd] using h
+
+/-- **The bracket formula** for a two-form `φ` and differentiable vector fields `U` and `W`:
+`L_V φ (U, W) = V (φ (U, W)) - φ ([V, U], W) - φ (U, [V, W])`. -/
+theorem mlieDerivForm_apply_two {φ : RoughForm I M F 2} {U W : (y : M) → TangentSpace I y}
+    (hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 2]→L[ℝ] F))
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 2]→L[ℝ] F) y (φ y)) x)
+    (hU : MDifferentiableAt I I.tangent (fun y ↦ (U y : TangentBundle I M)) x)
+    (hW : MDifferentiableAt I I.tangent (fun y ↦ (W y : TangentBundle I M)) x) :
+    mlieDerivForm V φ x ![U x, W x] =
+      mvfderiv I (fun y ↦ φ y ![U y, W y]) x (V x) - φ x ![mlieBracket I V U x, W x] -
+        φ x ![U x, mlieBracket I V W x] := by
+  have h := mlieDerivForm_apply_vectorField (V := V) (X := ![U, W]) hφ
+    (fun i ↦ by fin_cases i; exacts [hU, hW])
+  -- Normalize the two-element tuples, which the general formula leaves as functions of `Fin 2`.
+  have htuple (y : M) : (![U, W] · y) = ![U y, W y] := by
+    funext i
+    fin_cases i <;> rfl
+  have hupd₀ : Function.update ![U x, W x] 0 (mlieBracket I V U x) =
+      ![mlieBracket I V U x, W x] := by
+    funext i
+    fin_cases i <;> rfl
+  have hupd₁ : Function.update ![U x, W x] 1 (mlieBracket I V W x) =
+      ![U x, mlieBracket I V W x] := by
+    funext i
+    fin_cases i <;> rfl
+  simp only [htuple, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hupd₀,
+    hupd₁] at h
+  rw [h, sub_sub]
 
 /-! ### Cartan's magic formula -/
 

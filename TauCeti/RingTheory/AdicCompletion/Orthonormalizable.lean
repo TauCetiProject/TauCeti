@@ -7,11 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.AdicCompletion.Completeness
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.AdicCompletion.Bijective
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.Flat.AdicComplete
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -49,11 +51,13 @@ modules (`TauCeti.isOrthonormalizable_iff_exists_linearEquiv`).
   bijection on completions.
 * `TauCeti.isOrthonormalizable_iff_exists_linearEquiv`: for `I` finitely generated, `V` is
   orthonormalizable exactly when it is isomorphic to the completion of a free module.
+* `TauCeti.IsOrthonormalizable.flat`: over a noetherian ring an orthonormalizable module is
+  flat.
 
 ## References
 
 * M. Emerton, *Local-global compatibility in the p-adic Langlands programme for GL₂/ℚ*,
-  draft of 23 March 2011, Appendix B, Definition B.1 and Lemma B.2.
+  draft of 23 March 2011, Appendix B, Definition B.1, Lemma B.2 and, for flatness, Lemma B.6.
 -/
 
 public section
@@ -120,6 +124,11 @@ theorem adicCompletion (hI : I.FG) {M : Type*} [AddCommGroup M] [Module R M]
       ((AdicCompletion.eval I M n).quotKerEquivOfSurjective
         (AdicCompletion.eval_surjective I M n))).extendScalarsOfSurjective
       Ideal.Quotient.mk_surjective).symm
+
+/-- **Orthonormalizable modules over a noetherian ring are flat.** In particular, over a
+noetherian ring the `I`-adic completion of a free module is flat. -/
+theorem flat [IsNoetherianRing R] (I : Ideal R) [IsOrthonormalizable I V] : Module.Flat R V :=
+  Module.Flat.of_forall_flat_quotient_pow_of_isAdicComplete (I := I) fun _ ↦ inferInstance
 
 section LiftedBasis
 
