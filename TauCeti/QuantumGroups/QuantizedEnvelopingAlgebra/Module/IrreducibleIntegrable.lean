@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.WeightFunctional
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
@@ -452,63 +453,6 @@ theorem integrableKernel_le_ker_halfAugmentation (lam : X) :
     integrableKernel D q lam ≤
       RingHom.ker (halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q)).toRingHom :=
   iSup_le fun _ => Submodule.span_le.mpr (by simp [pow_succ, RingHom.mem_ker])
-
-variable (D q) in
-/-- The character `K[Y] → K`, `e_y ↦ q^⟨λ, y⟩`. -/
-private def torusEval (hq : q ≠ 0) (lam : X) : AddMonoidAlgebra K Y →ₐ[K] K :=
-  AddMonoidAlgebra.lift K K Y
-    { toFun := fun y => q ^ D.pairing lam y.toAdd
-      map_one' := by simp
-      map_mul' := fun a b => by simp [zpow_add₀ hq] }
-
-variable (D q) in
-/-- The map `U → f`, `x⁻ K_w z⁺ ↦ q^⟨λ, w⟩ ε(z) x`, read off the triangular decomposition. -/
-private def highestProj (hq : q ≠ 0) (lam : X) : QuantizedEnvelopingAlgebra D q →ₗ[K] H :=
-  (TensorProduct.rid K H).toLinearMap ∘ₗ
-    LinearMap.lTensor H (LinearMap.mul' K K ∘ₗ
-      TensorProduct.map (torusEval D q hq lam).toLinearMap (halfAugmentation _ _).toLinearMap) ∘ₗ
-    (triangularEquiv hq).symm.toLinearMap
-
-variable (D q) in
-private theorem highestProj_mon (hq : q ≠ 0) (lam : X) (x : H) (w : Y) (z : H) :
-    highestProj D q hq lam (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
-      (q ^ D.pairing lam w * halfAugmentation _ _ z) • x := by
-  have h : negativeHalf D q x * (k D q w * positiveHalf D q z) =
-      triangularEquiv hq (x ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z)) := by
-    simp [triangularEquiv_apply]
-  rw [h, highestProj]
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply]
-  simp [torusEval]
-
-private theorem highestProj_negativeHalf (hq : q ≠ 0) (x : H) :
-    highestProj D q hq lam (negativeHalf D q x) = x := by
-  simpa using highestProj_mon D q hq lam x 0 1
-
-private theorem highestProj_mul_k (hq : q ≠ 0) (y : Y) (a : QuantizedEnvelopingAlgebra D q) :
-    highestProj D q hq lam (a * k D q y) = q ^ D.pairing lam y • highestProj D q hq lam a := by
-  induction a using triangular_induction hq with
-  | zero => simp
-  | add a b ha hb => rw [add_mul, map_add, ha, hb, map_add, smul_add]
-  | smul c a ha => rw [smul_mul_assoc, map_smul, ha, map_smul, smul_comm]
-  | mon x w z =>
-    have hz : positiveHalf D q z * k D q y = k D q y * positiveHalf D q
-        (halfScale _ _ (fun i => q ^ D.pairing (D.root i) (-y)) z) := by
-      rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k,
-        add_neg_cancel, k_zero, one_mul]
-    rw [mul_assoc, mul_assoc, hz, ← mul_assoc (k D q w), k_mul_k, highestProj_mon,
-      highestProj_mon, halfAugmentation_halfScale, smul_smul, map_add, zpow_add₀ hq]
-    ring_nf
-
-private theorem highestProj_mul_e (hq : q ≠ 0) (i : ι) (a : QuantizedEnvelopingAlgebra D q) :
-    highestProj D q hq lam (a * e D q i) = 0 := by
-  induction a using triangular_induction hq with
-  | zero => simp
-  | add a b ha hb => rw [add_mul, map_add, ha, hb, add_zero]
-  | smul c a ha => rw [smul_mul_assoc, map_smul, ha, smul_zero]
-  | mon x w z =>
-    rw [mul_assoc, mul_assoc, ← positiveHalf_generator D q i, ← map_mul, highestProj_mon,
-      map_mul, halfAugmentation_generator, mul_zero, mul_zero, zero_smul]
 
 /-- `highestProj` kills every left multiple of an element of the Verma ideal. -/
 private theorem highestProj_mul_eq_zero (hq : q ≠ 0) {l : QuantizedEnvelopingAlgebra D q}

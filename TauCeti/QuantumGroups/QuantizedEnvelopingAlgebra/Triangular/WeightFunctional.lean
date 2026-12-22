@@ -7,30 +7,27 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
-import TauCeti.Algebra.FreeAlgebra.Rescale
 
 /-!
-# The highest-weight functional of a weight
+# The highest-weight projection and functional of a weight
 
-Let `U = U_q(D)` over a field, with `q ≠ 0`, and let `μ` be a weight. By the triangular
-decomposition there is a linear functional `p : U → K` with
+Let `U = U_q(D)` over a field, with `q ≠ 0`, let `f` be Lusztig's algebra with augmentation `ε`, and
+let `μ` be a weight. The triangular decomposition gives linear maps `U → f` and `p : U → K` with
 
-`p (x(F) K_w z(E)) = ε(x) q^⟨μ, w⟩ ε(z)`,
+`x(F) K_w z(E) ↦ q^⟨μ, w⟩ ε(z) x` and `p (x(F) K_w z(E)) = ε(x) q^⟨μ, w⟩ ε(z)`.
 
-where `ε` is the augmentation of Lusztig's algebra `f`. In the Verma module with highest weight
-`μ` and highest vector `v`, `p u` is the coefficient of `v` in `u v`.
-
-This file proves that `p (Fᵢ u) = 0`, `p (K_y u) = q^⟨μ, y⟩ p u` and `p (u Eᵢ) = 0`. So `p` is
-multiplicative for left multiplication by the negative Borel subalgebra, and restricts to its
-character of weight `μ`. Because `p` is defined on all of `U`, it also gives the characters of the
-Borel subalgebras of the specializations of Lusztig's integral form.
+The first is `highestProj`, the second is its composite with `ε`. This file proves the rules of
+`highestProj` for right multiplication by `K_y` and `Eᵢ`, and the rules `p (Fᵢ u) = 0`,
+`p (K_y u) = q^⟨μ, y⟩ p u` and `p (u Eᵢ) = 0`.
 
 ## Main definitions
 
+* `TauCeti.QuantizedEnvelopingAlgebra.highestProj`: the projection `U → f`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightFunctional`: the functional `p`.
 
 ## Main results
 
+* `highestProj_mul_k`, `highestProj_mul_e`: the rules for right multiplication.
 * `weightFunctional_f_mul`, `weightFunctional_k_mul`, `weightFunctional_mul_e`: the three rules.
 * `weightFunctional_laurentEval_mul`: the rule for a Laurent polynomial in `K_y`, for instance a
   toral binomial.
@@ -52,40 +49,97 @@ local notation "ε" => halfAugmentation (cartanBraiding D q) (cartanBraiding_sym
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
 local notation "U" => QuantizedEnvelopingAlgebra D q
 
-/-- Moving `K_y` from left to right past an element of the negative half rescales its generators.
--/
-theorem k_mul_negativeHalf (y : Y) (x : H) :
-    k D q y * negativeHalf D q x =
-      negativeHalf D q (halfScale _ (cartanBraiding_symm D q) (torusScale D q y) x) *
-        k D q y := by
-  obtain ⟨x, rfl⟩ := halfMk_surjective _ (cartanBraiding_symm D q) x
-  rw [halfScale_halfMk, negativeHalf_halfMk, negativeHalf_halfMk]
-  exact mul_lift_eq_lift_diagScale_mul (torusScale D q y)
-    (fun j => by rw [k_mul_f, torusScale_apply]) x
+/-! ### The projection onto the negative half -/
 
-/-- The functional on `U` with `x(F) K_w z(E) ↦ ε(x) q^⟨μ, w⟩ ε(z)`, read off the triangular
-decomposition. -/
+section HighestProj
+
+variable {D} {lam : X}
+
+variable (D q) in
+/-- The character `K[Y] → K`, `e_y ↦ q^⟨λ, y⟩`. -/
+private def torusEval (hq : q ≠ 0) (lam : X) : AddMonoidAlgebra K Y →ₐ[K] K :=
+  AddMonoidAlgebra.lift K K Y
+    { toFun := fun y => q ^ D.pairing lam y.toAdd
+      map_one' := by simp
+      map_mul' := fun a b => by simp [zpow_add₀ hq] }
+
+variable (D q) in
+/-- The projection `U → f`, `x⁻ K_w z⁺ ↦ q^⟨λ, w⟩ ε(z) x`, read off the triangular decomposition. It
+is a left inverse of `x ↦ x⁻`. -/
+def highestProj (hq : q ≠ 0) (lam : X) : QuantizedEnvelopingAlgebra D q →ₗ[K] H :=
+  (TensorProduct.rid K H).toLinearMap ∘ₗ
+    LinearMap.lTensor H (LinearMap.mul' K K ∘ₗ
+      TensorProduct.map (torusEval D q hq lam).toLinearMap (halfAugmentation _ _).toLinearMap) ∘ₗ
+    (triangularEquiv hq).symm.toLinearMap
+
+variable (D q) in
+/-- The value of `highestProj` on a triangular monomial. -/
+theorem highestProj_mon (hq : q ≠ 0) (lam : X) (x : H) (w : Y) (z : H) :
+    highestProj D q hq lam (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
+      (q ^ D.pairing lam w * halfAugmentation _ _ z) • x := by
+  have h : negativeHalf D q x * (k D q w * positiveHalf D q z) =
+      triangularEquiv hq (x ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z)) := by
+    simp [triangularEquiv_apply]
+  rw [h, highestProj]
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply]
+  simp [torusEval]
+
+/-- `highestProj` is a left inverse of `x ↦ x⁻`. -/
+@[simp]
+theorem highestProj_negativeHalf (hq : q ≠ 0) (x : H) :
+    highestProj D q hq lam (negativeHalf D q x) = x := by
+  simpa using highestProj_mon D q hq lam x 0 1
+
+/-- `K_y` on the right acts under `highestProj` by `q^⟨λ, y⟩`. -/
+@[simp]
+theorem highestProj_mul_k (hq : q ≠ 0) (y : Y) (a : QuantizedEnvelopingAlgebra D q) :
+    highestProj D q hq lam (a * k D q y) = q ^ D.pairing lam y • highestProj D q hq lam a := by
+  induction a using triangular_induction hq with
+  | zero => simp
+  | add a b ha hb => rw [add_mul, map_add, ha, hb, map_add, smul_add]
+  | smul c a ha => rw [smul_mul_assoc, map_smul, ha, map_smul, smul_comm]
+  | mon x w z =>
+    have hz : positiveHalf D q z * k D q y = k D q y * positiveHalf D q
+        (halfScale _ _ (fun i => q ^ D.pairing (D.root i) (-y)) z) := by
+      rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k,
+        add_neg_cancel, k_zero, one_mul]
+    rw [mul_assoc, mul_assoc, hz, ← mul_assoc (k D q w), k_mul_k, highestProj_mon,
+      highestProj_mon, halfAugmentation_halfScale, smul_smul, map_add, zpow_add₀ hq]
+    ring_nf
+
+/-- `highestProj` kills the left ideal generated by the `Eᵢ`. -/
+@[simp]
+theorem highestProj_mul_e (hq : q ≠ 0) (i : ι) (a : QuantizedEnvelopingAlgebra D q) :
+    highestProj D q hq lam (a * e D q i) = 0 := by
+  induction a using triangular_induction hq with
+  | zero => simp
+  | add a b ha hb => rw [add_mul, map_add, ha, hb, add_zero]
+  | smul c a ha => rw [smul_mul_assoc, map_smul, ha, smul_zero]
+  | mon x w z =>
+    rw [mul_assoc, mul_assoc, ← positiveHalf_generator D q i, ← map_mul, highestProj_mon,
+      map_mul, halfAugmentation_generator, mul_zero, mul_zero, zero_smul]
+
+end HighestProj
+
+/-! ### The functional -/
+
+/-- The functional on `U` with `x(F) K_w z(E) ↦ ε(x) q^⟨μ, w⟩ ε(z)`: the projection `highestProj`
+to Lusztig's algebra, followed by the augmentation. -/
 def weightFunctional (hq : q ≠ 0) (μ : X) : U →ₗ[K] K :=
-  LinearMap.mul' K K ∘ₗ
-    TensorProduct.map (halfAugmentation _ _).toLinearMap
-      (LinearMap.mul' K K ∘ₗ TensorProduct.map
-        (AddMonoidAlgebra.lift K K Y
-          { toFun := fun y => q ^ D.pairing μ y.toAdd
-            map_one' := by simp
-            map_mul' := fun a b => by simp [zpow_add₀ hq] }).toLinearMap
-        (halfAugmentation _ _).toLinearMap) ∘ₗ
-      (triangularEquiv hq).symm.toLinearMap
+  (halfAugmentation _ _).toLinearMap ∘ₗ highestProj D q hq μ
 
 variable (hq : q ≠ 0) (μ : X)
 
+/-- The value of the functional on a triangular monomial. -/
+@[simp]
 theorem weightFunctional_negativeHalf_mul_k_mul_positiveHalf (x : H) (w : Y) (z : H) :
     weightFunctional D hq μ (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
       ε x * (q ^ D.pairing μ w * ε z) := by
-  have h := triangularEquiv_symm_mul hq x z (AddMonoidAlgebra.single w (1 : K))
-  rw [torusAlgHom_single, one_smul] at h
-  simp only [weightFunctional, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h]
-  simp
+  rw [weightFunctional, LinearMap.comp_apply, highestProj_mon, map_smul, smul_eq_mul, mul_comm]
+  rfl
 
+/-- The functional is `1` at `1`. -/
 @[simp]
 theorem weightFunctional_one : weightFunctional D hq μ 1 = 1 := by
   simpa using weightFunctional_negativeHalf_mul_k_mul_positiveHalf D hq μ 1 0 1
@@ -120,14 +174,7 @@ theorem weightFunctional_k_mul (y : Y) (u : U) :
 /-- The functional vanishes on `U Eᵢ`. -/
 @[simp]
 theorem weightFunctional_mul_e (i : ι) (u : U) : weightFunctional D hq μ (u * e D q i) = 0 := by
-  induction u using triangular_induction hq with
-  | zero => simp
-  | add a b ha hb => rw [add_mul, map_add, ha, hb, add_zero]
-  | smul c a ha => rw [smul_mul_assoc, map_smul, ha, smul_zero]
-  | mon x w z =>
-    rw [mul_assoc, mul_assoc, ← positiveHalf_generator D q i, ← map_mul,
-      weightFunctional_negativeHalf_mul_k_mul_positiveHalf, map_mul, halfAugmentation_generator,
-      mul_zero, mul_zero, mul_zero]
+  rw [weightFunctional, LinearMap.comp_apply, highestProj_mul_e, map_zero]
 
 /-- Left multiplication by the value at `K_y` of a Laurent polynomial multiplies the functional by
 the value at `q^⟨μ, y⟩`. -/
