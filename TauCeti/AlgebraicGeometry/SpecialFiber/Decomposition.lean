@@ -74,8 +74,7 @@ ideal sheaves of the `Cᵢ` with their reduced structures raised to the multipli
 theorem ker_specialFiberι_eq_prod_vanishingIdeal
     (hη : toBase (genericPoint X) ≠ closedPoint R) {π : R}
     (hπ : maximalIdeal R = Ideal.span {π}) :
-    (specialFiberι R toBase).ker = ∏ η ∈ (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+    (specialFiberι R toBase).ker = ∏ η ∈ (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
       Scheme.IdealSheafData.vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩ ^
         toBase.specialFiberMultiplicity π η := by
   have hπm : π ∈ maximalIdeal R := hπ ▸ Ideal.mem_span_singleton_self π

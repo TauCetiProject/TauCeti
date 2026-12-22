@@ -50,8 +50,7 @@ generic fibre exactly when it is a product of integer powers of the classes of
 the special-fibre components. -/
 theorem pullback_genericι_eq_one_iff {a : LineBundleClass M.total} :
     LineBundleClass.pullback M.genericι a = 1 ↔
-      ∃ c : (M.toBase.finite_setOf_base_eq_closedPoint (IsDiscreteValuationRing.not_a_field R)
-          (M.toBase.base_genericPoint_ne_closedPoint
+      ∃ c : (M.toBase.finite_setOf_base_eq_closedPoint (M.toBase.base_genericPoint_ne_closedPoint
             (IsDiscreteValuationRing.not_a_field R))).toFinset → ℤ,
         a = ∏ i, (LineBundleClass.mk
           (isEffectiveCartier_vanishingIdeal_closure_singleton

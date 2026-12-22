@@ -96,8 +96,7 @@ theorem sum_specialFiberMultiplicity_mul_intersectionNumber_eq_zero
     [RelativeDimensionLE 1 (C ↘ Spec (.of k))] (ι : C ⟶ X)
     (hη : toBase (genericPoint X) ≠ closedPoint R) {π : R}
     (hπ : maximalIdeal R = Ideal.span {π}) :
-    ∑ η ∈ (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+    ∑ η ∈ (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
       (toBase.specialFiberMultiplicity π η : ℤ) * LineBundleClass.intersectionNumber k ι
         (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton
           η.property).toInvertibleSheaf)⁻¹ = 0 := by
@@ -126,8 +125,7 @@ theorem specialFiberMultiplicity_mul_intersectionNumber_self (hη : toBase (gene
         (vanishingIdeal ⟨closure {(j : X)}, isClosed_closure⟩).subschemeι
         (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton
           j.property).toInvertibleSheaf)⁻¹ =
-      -∑ η ∈ ((toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset).erase j,
+      -∑ η ∈ ((toBase.finite_setOf_base_eq_closedPoint hη).toFinset).erase j,
         (toBase.specialFiberMultiplicity π η : ℤ) * LineBundleClass.intersectionNumber k
           (vanishingIdeal ⟨closure {(j : X)}, isClosed_closure⟩).subschemeι
           (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton

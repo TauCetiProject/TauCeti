@@ -65,8 +65,7 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
 /-- The prime one-cycle on the special fibre associated to a one-dimensional component,
 indexed by its codimension-one generic point in the total space. -/
 def specialFiberComponentCycle
-    (i : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset)
+    (i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset)
     (hdim : topologicalKrullDim
       (vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)},
         isClosed_closure⟩).subscheme = 1) :
@@ -97,15 +96,13 @@ theorem coe_specialFiberComponentCycle (i) (hdim) :
             ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme)) 1 := by
   rw [specialFiberComponentCycle]
 
-variable (hdim : ∀ i : (toBase.finite_setOf_base_eq_closedPoint
-    (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+variable (hdim : ∀ i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
   topologicalKrullDim (vanishingIdeal
     ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme = 1)
 
 /-- Integer combinations of the components as one-cycles on the special fibre. -/
 def specialFiberComponentCycleLinear :
-    ((toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) →ₗ[ℤ]
+    ((toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ) →ₗ[ℤ]
       cyclesOfDimension (specialFiber R toBase).left 1 :=
   (Pi.basisFun ℤ _).constr ℤ fun i ↦ toBase.specialFiberComponentCycle hη i (hdim i)
 
@@ -129,8 +126,7 @@ theorem specialFiberComponentCycleLinear_single (i) :
 
 /-- The coefficient of a component in the cycle of a vector is its coordinate in that vector. -/
 theorem specialFiberComponentCycleLinear_coeff (v)
-    (i : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
+    (i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset) :
     (toBase.specialFiberComponentCycleLinear hη hdim v :
         AlgebraicCycle (specialFiber R toBase).left ℤ)
       (subschemeToSpecialFiber (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
@@ -138,8 +134,7 @@ theorem specialFiberComponentCycleLinear_coeff (v)
         (genericPoint (vanishingIdeal
           ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme)) = v i := by
   classical
-  let p := fun j : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ↦
+  let p := fun j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset ↦
     subschemeToSpecialFiber (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
       ((Set.Finite.mem_toFinset _).mp j.property))
       (genericPoint (vanishingIdeal
@@ -182,8 +177,7 @@ omit hdim in
 /-- Pairing with a component cycle recovers the degree on its reduced closure in the total
 space, with the canonical residue-field structure. -/
 theorem verticalCycleIntersectionNumber_specialFiberComponentCycle (a : LineBundleClass X)
-    (i : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset)
+    (i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset)
     (hi : topologicalKrullDim (vanishingIdeal
       ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme = 1) :
     toBase.verticalCycleIntersectionNumber (Additive.ofMul a)
@@ -317,8 +311,7 @@ theorem verticalCycleIntersectionNumber_self_eq_zero_iff
     (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) (v) :
     toBase.verticalCycleIntersectionNumber (toBase.verticalLineBundleLinear hη v)
         (toBase.specialFiberComponentCycleLinear hη hdim v) = 0 ↔
-      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         (toBase.specialFiberMultiplicity π j : ℤ) * v i =
           toBase.specialFiberMultiplicity π i * v j := by
   have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
@@ -338,8 +331,7 @@ theorem forall_verticalCycleIntersectionNumber_eq_zero_iff
     (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) (v) :
     (∀ w, toBase.verticalCycleIntersectionNumber (toBase.verticalLineBundleLinear hη v)
         (toBase.specialFiberComponentCycleLinear hη hdim w) = 0) ↔
-      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         (toBase.specialFiberMultiplicity π j : ℤ) * v i =
           toBase.specialFiberMultiplicity π i * v j := by
   have h := toBase.specialFiberIntersectionMatrix_mulVec_eq_zero_iff hX hη hπ hconn v

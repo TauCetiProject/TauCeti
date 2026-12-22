@@ -71,8 +71,7 @@ equivalent to zero: `∏ᵢ [𝒪_X(Cᵢ)] ^ mᵢ = 1` in the Picard group of `X
 theorem prod_inv_mk_toInvertibleSheaf_vanishingIdeal_pow_eq_one
     (hη : toBase (genericPoint X) ≠ closedPoint R) {π : R}
     (hπ : maximalIdeal R = Ideal.span {π}) :
-    ∏ η ∈ (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+    ∏ η ∈ (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
       (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton
         η.property).toInvertibleSheaf)⁻¹ ^ toBase.specialFiberMultiplicity π η = 1 := by
   have hC (η : CodimensionOnePoint X) :=
@@ -99,8 +98,7 @@ theorem prod_inv_mk_toInvertibleSheaf_vanishingIdeal_pow_eq_one
 theorem multiplicity_mem_ker_verticalLineBundleLinear
     (hη : toBase (genericPoint X) ≠ closedPoint R) {π : R}
     (hπ : maximalIdeal R = Ideal.span {π}) :
-    (fun i : (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ↦
+    (fun i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset ↦
       (toBase.specialFiberMultiplicity π i : ℤ)) ∈
       LinearMap.ker (toBase.verticalLineBundleLinear hη) := by
   rw [LinearMap.mem_ker]

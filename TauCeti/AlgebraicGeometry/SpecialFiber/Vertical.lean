@@ -59,8 +59,7 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
 /-- **Vertical Cartier homomorphism**, sending a tuple `v` on the special-fibre components to
 `∏ᵢ [𝒪_X(Cᵢ)] ^ vᵢ` in `Additive (LineBundleClass X)`. -/
 def verticalLineBundleLinear (hη : toBase (genericPoint X) ≠ closedPoint R) :
-    ((toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) →ₗ[ℤ]
+    ((toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ) →ₗ[ℤ]
       Additive (LineBundleClass X) :=
   (Scheme.CartierDivisor.weilToLineBundleClassHom X).toIntLinearMap ∘ₗ
     Finsupp.lmapDomain ℤ ℤ Subtype.val ∘ₗ
@@ -69,11 +68,9 @@ def verticalLineBundleLinear (hη : toBase (genericPoint X) ≠ closedPoint R) :
 /-- Multiplicative expansion of `verticalLineBundleLinear v` as `∏ᵢ [𝒪_X(Cᵢ)] ^ vᵢ`. -/
 @[simp]
 lemma toMul_verticalLineBundleLinear_apply (hη : toBase (genericPoint X) ≠ closedPoint R)
-    (v : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) :
+    (v : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ) :
     (toBase.verticalLineBundleLinear hη v).toMul =
-      ∏ i : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+      ∏ i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton
           i.val.property).toInvertibleSheaf)⁻¹ ^ v i := by
   rw [verticalLineBundleLinear, LinearMap.comp_apply, LinearMap.comp_apply,
@@ -87,10 +84,8 @@ lemma toMul_verticalLineBundleLinear_apply (hη : toBase (genericPoint X) ≠ cl
 /-- Evaluating `verticalLineBundleLinear` at `Pi.single i 1` yields `[𝒪_X(Cᵢ)]`. -/
 @[simp]
 lemma verticalLineBundleLinear_single (hη : toBase (genericPoint X) ≠ closedPoint R)
-    [DecidableEq (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset]
-    (i : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
+    [DecidableEq (toBase.finite_setOf_base_eq_closedPoint hη).toFinset]
+    (i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset) :
     toBase.verticalLineBundleLinear hη (Pi.single i 1) =
       Additive.ofMul (LineBundleClass.mk
         (isEffectiveCartier_vanishingIdeal_closure_singleton

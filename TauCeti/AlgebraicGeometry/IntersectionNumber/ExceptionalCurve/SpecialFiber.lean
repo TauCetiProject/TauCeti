@@ -61,8 +61,7 @@ makes the genus of `Cⱼ` over its constant field zero, this is the condition of
 the numerical type. -/
 theorem specialFiberIntersectionMatrix_self_eq_neg_specialFiberWeight
     (hη : toBase (genericPoint X) ≠ closedPoint R)
-    (j : (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset)
+    (j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset)
     (hj : (vanishingIdeal ⟨closure {((j : CodimensionOnePoint X) : X)},
       isClosed_closure⟩).IsExceptionalCurveOfFirstKind) :
     toBase.specialFiberIntersectionMatrix hη j j =

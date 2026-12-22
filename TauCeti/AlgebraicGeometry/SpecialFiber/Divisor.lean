@@ -134,21 +134,16 @@ theorem principalDivisor_eq_sum_specialFiber
     (hπ : π ∈ maximalIdeal R) (hπ0 : π ≠ 0) :
     (WeilDivisor.OrderSystem.ofScheme X).principalDivisor
       (Additive.ofMul (Units.mk0 _ (toBase.germToFunctionField_appTop_ne_zero hη hπ hπ0))) =
-      ∑ x ∈ (toBase.finite_setOf_base_eq_closedPoint
-        (by intro h; rw [h] at hπ; exact hπ0 (by simpa using hπ)) hη).toFinset,
+      ∑ x ∈ (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         (toBase.specialFiberMultiplicity π x : ℤ) • WeilDivisor.ofPoint x := by
   classical
-  have hR : maximalIdeal R ≠ ⊥ := by
-    intro h
-    rw [h] at hπ
-    exact hπ0 (by simpa using hπ)
   let D : WeilDivisor (CodimensionOnePoint X) :=
     (WeilDivisor.OrderSystem.ofScheme X).principalDivisor
       (Additive.ofMul (Units.mk0 _ (toBase.germToFunctionField_appTop_ne_zero hη hπ hπ0)))
-  have hsupport : D.support = (toBase.finite_setOf_base_eq_closedPoint hR hη).toFinset := by
+  have hsupport : D.support = (toBase.finite_setOf_base_eq_closedPoint hη).toFinset := by
     ext x
     simpa [D] using toBase.mem_support_principalDivisor_appTop hη hπ hπ0 x
-  have heq : D = ∑ x ∈ (toBase.finite_setOf_base_eq_closedPoint hR hη).toFinset,
+  have heq : D = ∑ x ∈ (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
       (toBase.specialFiberMultiplicity π x : ℤ) • WeilDivisor.ofPoint x := by
     rw [WeilDivisor.eq_sum_coeff_smul_ofPoint D, hsupport]
     refine Finset.sum_congr rfl fun x _ ↦ ?_

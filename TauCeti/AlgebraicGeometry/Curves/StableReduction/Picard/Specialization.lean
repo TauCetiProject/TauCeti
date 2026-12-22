@@ -109,8 +109,7 @@ theorem specialFiberNumericalType_principalDivisors :
 `specialFiberWeightedIntersectionMatrix`. -/
 def specialFiberNumericalTypePicEquiv :
     (toBase.specialFiberNumericalType hX hη hC hπ hconn).Pic ≃ₗ[ℤ]
-      (((toBase.finite_setOf_base_eq_closedPoint
-            (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) ⧸
+      (((toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ) ⧸
         LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hη).vecMulLinear) :=
   Submodule.quotEquivOfEq _ _
     (toBase.specialFiberNumericalType_principalDivisors hX hη hC hπ hconn)
@@ -124,8 +123,7 @@ theorem specialFiberNumericalTypePicEquiv_mk
 
 @[simp]
 theorem specialFiberNumericalTypePicEquiv_symm_mk
-    (d : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) :
+    (d : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ) :
     (toBase.specialFiberNumericalTypePicEquiv hX hη hC hπ hconn).symm
         (Submodule.Quotient.mk d) =
       Submodule.Quotient.mk d :=
@@ -515,8 +513,7 @@ variable {R K : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 `M.toBase.specialFiberWeightedIntersectionMatrix`. -/
 def numericalTypePicEquiv :
     (M.numericalType hX hC).Pic ≃ₗ[ℤ]
-      (((M.toBase.finite_setOf_base_eq_closedPoint (IsDiscreteValuationRing.not_a_field R)
-            (M.toBase.base_genericPoint_ne_closedPoint
+      (((M.toBase.finite_setOf_base_eq_closedPoint (M.toBase.base_genericPoint_ne_closedPoint
               (IsDiscreteValuationRing.not_a_field R))).toFinset → ℤ) ⧸
         LinearMap.range (M.toBase.specialFiberWeightedIntersectionMatrix
           (M.toBase.base_genericPoint_ne_closedPoint
@@ -536,8 +533,7 @@ theorem numericalTypePicEquiv_mk (d : (M.numericalType hX hC).Component → ℤ)
 /-- `(M.numericalTypePicEquiv hX hC).symm` acts as the identity on quotient classes. -/
 @[simp]
 theorem numericalTypePicEquiv_symm_mk
-    (d : (M.toBase.finite_setOf_base_eq_closedPoint (IsDiscreteValuationRing.not_a_field R)
-      (M.toBase.base_genericPoint_ne_closedPoint
+    (d : (M.toBase.finite_setOf_base_eq_closedPoint (M.toBase.base_genericPoint_ne_closedPoint
         (IsDiscreteValuationRing.not_a_field R))).toFinset → ℤ) :
     (M.numericalTypePicEquiv hX hC).symm (Submodule.Quotient.mk d) =
       Submodule.Quotient.mk d :=

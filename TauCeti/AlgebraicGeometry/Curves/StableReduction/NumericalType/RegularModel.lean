@@ -123,8 +123,7 @@ orders `mᵢ` of `π` along them, weights `wᵢ = dim_k H⁰(Cᵢ, 𝒪_{Cᵢ})`
 matrix `aᵢⱼ = (Cⱼ · Cᵢ)`. -/
 @[expose]
 def specialFiberNumericalType : NumericalType.{u} where
-  Component := (toBase.finite_setOf_base_eq_closedPoint
-    (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset
+  Component := (toBase.finite_setOf_base_eq_closedPoint hη).toFinset
   componentDecidableEq := Classical.decEq _
   componentNonempty := by
     obtain ⟨η, hη'⟩ := toBase.nonempty_setOf_base_eq_closedPoint hη
@@ -170,8 +169,7 @@ theorem base_eq_closedPoint_of_specialFiberNumericalType
 is the order of vanishing of `π` along it. -/
 @[simp]
 theorem specialFiberNumericalType_multiplicity
-    (i : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
+    (i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset) :
     ((toBase.specialFiberNumericalType hX hη hC hπ hconn).multiplicity i : ℕ) =
       toBase.specialFiberMultiplicity π i :=
   (rfl)
@@ -180,8 +178,7 @@ theorem specialFiberNumericalType_multiplicity
 `dim_k H⁰(C, 𝒪_C)`, the degree of the constant field of `C` over the residue field `k`. -/
 @[simp]
 theorem specialFiberNumericalType_weight
-    (i : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
+    (i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset) :
     ((toBase.specialFiberNumericalType hX hη hC hπ hconn).weight i : ℕ) =
       toBase.specialFiberWeight ((Set.Finite.mem_toFinset _).mp i.property) :=
   (rfl)
@@ -197,8 +194,7 @@ theorem specialFiberNumericalType_intersection :
 /-- Two components are adjacent in the numerical type of a regular model exactly when they are
 distinct and their closures meet. -/
 theorem specialFiberNumericalType_adj_iff
-    (i j : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
+    (i j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset) :
     (toBase.specialFiberNumericalType hX hη hC hπ hconn).Adj i j ↔
       i ≠ j ∧ (closure {((i : CodimensionOnePoint X) : X)} ∩
         closure {((j : CodimensionOnePoint X) : X)}).Nonempty := by
@@ -211,8 +207,7 @@ theorem specialFiberNumericalType_adj_iff
 `dim_κ H¹(C, 𝒪_C)` over the constant field `κ = H⁰(C, 𝒪_C)` of `C`. -/
 @[simp]
 theorem specialFiberNumericalType_genus
-    (i : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
+    (i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset) :
     (toBase.specialFiberNumericalType hX hη hC hπ hconn).genus i =
       Module.finrank Γ((vanishingIdeal
           ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme, ⊤)
@@ -224,8 +219,7 @@ theorem specialFiberNumericalType_genus
 fibre of a regular model, with weight `w = [κ : k]` and genus `g = dim_κ H¹(C, 𝒪_C)` over its
 constant field `κ` in the numerical type, `w g = dim_k H¹(C, 𝒪_C)` over the residue field `k`. -/
 theorem specialFiberNumericalType_weight_mul_genus
-    (i : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
+    (i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset) :
     letI := subschemeOverResidueField
       (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
         ((Set.Finite.mem_toFinset _).mp i.property))

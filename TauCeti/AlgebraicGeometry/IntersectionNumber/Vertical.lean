@@ -405,16 +405,14 @@ theorem intersectionNumber_subschemeι_ker_specialFiberι_eq_sum [IsProper toBas
     (hπ : maximalIdeal R = Ideal.span {π}) (a : LineBundleClass X) :
     letI := subschemeOverResidueField (le_refl (specialFiberι R toBase).ker)
     intersectionNumber (ResidueField R) (specialFiberι R toBase).ker.subschemeι a =
-      ∑ i : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+      ∑ i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         letI := subschemeOverResidueField
           (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
             ((Set.Finite.mem_toFinset _).mp i.property))
         (toBase.specialFiberMultiplicity π i : ℤ) * intersectionNumber (ResidueField R)
           (vanishingIdeal
             ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subschemeι a := by
-  let S := (toBase.finite_setOf_base_eq_closedPoint
-    (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset
+  let S := (toBase.finite_setOf_base_eq_closedPoint hη).toFinset
   exact (intersectionNumber_subschemeι_prod_pow_aux toBase (ι := S)
     (fun i ↦ vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩)
     (fun i ↦ toBase.specialFiberMultiplicity π i)

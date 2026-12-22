@@ -166,10 +166,8 @@ For proper curves with finite-dimensional `H¹` of their structure sheaves (`H�
 from properness), these are the usual intersection numbers `(Cⱼ · Cᵢ)`. -/
 def specialFiberIntersectionMatrix
     (hη : toBase (genericPoint X) ≠ closedPoint R) :
-    Matrix (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset
-      (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ℤ :=
+    Matrix (toBase.finite_setOf_base_eq_closedPoint hη).toFinset
+      (toBase.finite_setOf_base_eq_closedPoint hη).toFinset ℤ :=
   fun i j ↦
     letI := subschemeOverResidueField (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
       ((Set.Finite.mem_toFinset _).mp i.property))
@@ -340,8 +338,7 @@ theorem specialFiberIntersectionMatrix_eq_finsum {i j} (hij : i ≠ j) :
 
 section CommonPoints
 
-variable {i j : (toBase.finite_setOf_base_eq_closedPoint
-  (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset}
+variable {i j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset}
 
 omit h₁
 
@@ -542,8 +539,7 @@ end CommonPoints
 omit hX h₁ [TauCeti.AlgebraicGeometry.IsRegular X] [IsProper toBase] in
 /-- The special fibre is the union of its finitely many irreducible components. -/
 private theorem iUnion_closure_eq_preimage_closedPoint :
-    ⋃ c : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+    ⋃ c : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
       closure {((c : CodimensionOnePoint X) : X)} = toBase ⁻¹' {closedPoint R} := by
   rw [← toBase.biUnion_closure_eq_preimage_closedPoint hη, Set.iUnion_subtype]
   simp
@@ -586,8 +582,7 @@ include hπ in
 ordered semiring. -/
 private theorem specialFiberMultiplicity_cast_pos [Semiring K] [PartialOrder K] [IsOrderedRing K]
     [Nontrivial K]
-    (j : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
+    (j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset) :
     (0 : K) < toBase.specialFiberMultiplicity π j :=
   Nat.cast_pos.mpr (toBase.specialFiberMultiplicity_pos hη (hπ ▸ Ideal.mem_span_singleton_self π)
     (toBase.ne_zero_of_base_ne_closedPoint hη hπ) j ((Set.Finite.mem_toFinset _).mp j.property))
@@ -595,8 +590,7 @@ private theorem specialFiberMultiplicity_cast_pos [Semiring K] [PartialOrder K] 
 include hπ in
 /-- By symmetry, the intersection matrix kills the vector of multiplicities from the left too. -/
 private theorem specialFiberMultiplicity_vecMul_specialFiberIntersectionMatrix :
-    (fun j : (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ↦
+    (fun j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset ↦
       (toBase.specialFiberMultiplicity π j : ℤ)) ᵥ*
       toBase.specialFiberIntersectionMatrix hη = 0 := by
   rw [← (toBase.specialFiberIntersectionMatrix_isSymm hX hη h₁).eq, Matrix.vecMul_transpose]
@@ -611,8 +605,7 @@ component `C`, then `(C · C) = 0`: the relation `(C · C) m = 0` holds with a p
 multiplicity `m`. This applies, for instance, to the special fibre of a
 smooth proper model with geometrically irreducible fibres. -/
 theorem specialFiberIntersectionMatrix_eq_zero_of_subsingleton
-    [Subsingleton (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset] :
+    [Subsingleton (toBase.finite_setOf_base_eq_closedPoint hη).toFinset] :
     toBase.specialFiberIntersectionMatrix hη = 0 := by
   have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
   ext i j
@@ -631,8 +624,7 @@ the intersection matrix `A` of the special fibre satisfies `xᵀ A x ≤ 0` for 
 a ring with a linear order making it an ordered ring (`IsOrderedRing`), commutative or not
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
 theorem dotProduct_mulVec_specialFiberIntersectionMatrix_nonpos [IsOrderedRing K]
-    (x : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → K) :
+    (x : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset → K) :
     x ⬝ᵥ (toBase.specialFiberIntersectionMatrix hη).map (Int.cast : ℤ → K) *ᵥ x ≤ 0 :=
   Matrix.dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero
     (fun _ _ ↦ toBase.specialFiberIntersectionMatrix_nonneg_of_ne hX hη h₁)
@@ -653,11 +645,9 @@ fibre `Σᵢ mᵢ Cᵢ`
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X); Liu, Theorem 9.1.23). -/
 theorem dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff [IsStrictOrderedRing K]
     (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R}))
-    (x : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → K) :
+    (x : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset → K) :
     x ⬝ᵥ (toBase.specialFiberIntersectionMatrix hη).map (Int.cast : ℤ → K) *ᵥ x = 0 ↔
-      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         (toBase.specialFiberMultiplicity π j : K) * x i =
           toBase.specialFiberMultiplicity π i * x j := by
   simpa only [Int.cast_natCast] using
@@ -681,11 +671,9 @@ it is proportional to the vector `m` of multiplicities of the components, that i
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X); Liu, Theorem 9.1.23). -/
 theorem specialFiberIntersectionMatrix_mulVec_eq_zero_iff [IsStrictOrderedRing K]
     (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R}))
-    (x : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → K) :
+    (x : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset → K) :
     (toBase.specialFiberIntersectionMatrix hη).map (Int.cast : ℤ → K) *ᵥ x = 0 ↔
-      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         (toBase.specialFiberMultiplicity π j : K) * x i =
           toBase.specialFiberMultiplicity π i * x j := by
   have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
@@ -716,8 +704,7 @@ for every component `Cᵢ` if and only if it is a multiple of the special fibre 
 theorem ker_mulVecLin_specialFiberIntersectionMatrix
     (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) :
     LinearMap.ker ((toBase.specialFiberIntersectionMatrix hη).map (Int.cast : ℤ → K)).mulVecLin =
-      Submodule.span K {fun j : (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ↦
+      Submodule.span K {fun j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset ↦
           (toBase.specialFiberMultiplicity π j : K)} := by
   have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
   have hAm : (toBase.specialFiberIntersectionMatrix hη).map (Int.cast : ℤ → K) *ᵥ

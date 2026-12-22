@@ -102,10 +102,8 @@ finiteness follows from properness), `A` is symmetric, `w_j ∣ a_{ij}`, and `a'
 of `𝒪_X(C_i)|_{C_j}` over the constant field `κ_j = H⁰(C_j, 𝒪_{C_j})`. -/
 def specialFiberWeightedIntersectionMatrix [TauCeti.AlgebraicGeometry.IsRegular X]
     (hη : toBase (genericPoint X) ≠ closedPoint R) :
-    Matrix (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset
-      (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ℤ :=
+    Matrix (toBase.finite_setOf_base_eq_closedPoint hη).toFinset
+      (toBase.finite_setOf_base_eq_closedPoint hη).toFinset ℤ :=
   Matrix.of fun i j ↦ toBase.specialFiberIntersectionMatrix hη i j /
     (toBase.specialFiberWeight ((mem_toFinset _).mp j.property) : ℤ)
 
@@ -125,12 +123,10 @@ variable [IsProper toBase] (hX : ∀ x : X, coheight x ≤ 2)
 /-- Multidegree homomorphism `Additive (LineBundleClass Y) →+ (_ → ℤ)` for a scheme `Y` receiving
 morphisms from the special-fibre components `C_i`. -/
 private def componentMultidegreeHom {Y : Scheme.{u}}
-    (f : ∀ i : (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+    (f : ∀ i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
       (vanishingIdeal ⟨closure {(i.val : X)}, isClosed_closure⟩).subscheme ⟶ Y) :
     Additive (LineBundleClass Y) →+
-      ((toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) where
+      ((toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ) where
   toFun a i :=
     letI := subschemeOverResidueField
       (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
@@ -218,8 +214,7 @@ private lemma componentMultidegreeHom_pullback {Y Z : Scheme.{u}} {f} {g : Y ⟶
 degrees `deg_{κ_i}(c|_{C_i}) = (c · C_i)_k / w_i`. -/
 def reducedSpecialFiberMultidegree :
     Additive (LineBundleClass (reducedSpecialFiber R toBase)) →+
-      ((toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) :=
+      ((toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ) :=
   toBase.componentMultidegreeHom hX hη h₁ fun i ↦
     toBase.subschemeClosureToReducedSpecialFiber ((mem_toFinset _).mp i.property)
 
@@ -254,8 +249,7 @@ with every component `C_i` vanishes. -/
 theorem reducedSpecialFiberMultidegree_eq_zero_iff
     (c : LineBundleClass (reducedSpecialFiber R toBase)) :
     toBase.reducedSpecialFiberMultidegree hX hη h₁ (Additive.ofMul c) = 0 ↔
-      ∀ i : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+      ∀ i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         letI := subschemeOverResidueField
           (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
               ((mem_toFinset _).mp i.property))
@@ -267,8 +261,7 @@ theorem reducedSpecialFiberMultidegree_eq_zero_iff
 degrees `deg_{κ_i}(b|_{C_i})`. -/
 def specialFiberMultidegreeOnFiber :
     Additive (LineBundleClass (specialFiber R toBase).left) →+
-      ((toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) :=
+      ((toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ) :=
   toBase.componentMultidegreeHom hX hη h₁ fun i ↦
     subschemeToSpecialFiber (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
       ((mem_toFinset _).mp i.property))
@@ -307,8 +300,7 @@ every component `C_i` vanishes. -/
 theorem specialFiberMultidegreeOnFiber_eq_zero_iff
     (b : LineBundleClass (specialFiber R toBase).left) :
     toBase.specialFiberMultidegreeOnFiber hX hη h₁ (Additive.ofMul b) = 0 ↔
-      ∀ i : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+      ∀ i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         letI := subschemeOverResidueField
           (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
               ((mem_toFinset _).mp i.property))
@@ -321,8 +313,7 @@ theorem specialFiberMultidegreeOnFiber_eq_zero_iff
 `i ↦ (a · C_i)_k / w_i` of degrees of `a|_{C_i}` over the constant fields `κ_i`. -/
 def specialFiberMultidegree :
     Additive (LineBundleClass X) →+
-      ((toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) :=
+      ((toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ) :=
   toBase.componentMultidegreeHom hX hη h₁ fun i ↦
     (vanishingIdeal ⟨closure {(i.val : X)}, isClosed_closure⟩).subschemeι
 
@@ -381,8 +372,7 @@ theorem specialFiberMultidegree_mul_specialFiberWeight (a : Additive (LineBundle
 number with every component `C_i` vanishes. -/
 theorem specialFiberMultidegree_eq_zero_iff (a : LineBundleClass X) :
     toBase.specialFiberMultidegree hX hη h₁ (Additive.ofMul a) = 0 ↔
-      ∀ i : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+      ∀ i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         letI := subschemeOverResidueField
           (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
               ((mem_toFinset _).mp i.property))
@@ -438,8 +428,7 @@ theorem specialFiberMultidegree_mk_toInvertibleSheaf_dual (i) :
 /-- Pointwise multidegree formula for `verticalLineBundleLinear`. -/
 @[simp]
 theorem specialFiberMultidegree_verticalLineBundleLinear
-    (v : (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) :
+    (v : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ) :
     toBase.specialFiberMultidegree hX hη h₁
         (toBase.verticalLineBundleLinear hη v) =
       v ᵥ* toBase.specialFiberWeightedIntersectionMatrix hη := funext fun j ↦ by
@@ -493,8 +482,7 @@ to the cokernel of the weighted intersection matrix `A'`, obtained by lifting a 
 the regular model `X` and taking its multidegree on `(X_s)_red` modulo vertical classes. -/
 def specialFiberPicardSpecialization :
     Additive (LineBundleClass (genericFiber R K toBase).left) →+
-      (((toBase.finite_setOf_base_eq_closedPoint
-            (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) ⧸
+      (((toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ) ⧸
         LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hη).vecMulLinear) := by
   let p := (picardPullbackLinearMap (genericFiberι R K toBase)).toAddMonoidHom
   let S := LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hη).vecMulLinear
@@ -565,8 +553,7 @@ vector `m`. -/
 private lemma exists_rat_mul_specialFiberMultiplicity_of_vecMul_eq_zero
     (hπ : maximalIdeal R = Ideal.span {π})
     (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R}))
-    {v : (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ}
+    {v : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ}
     (hv : v ᵥ* toBase.specialFiberWeightedIntersectionMatrix hη = 0) :
     ∃ c : ℚ, ∀ j, (v j : ℚ) = c * (toBase.specialFiberMultiplicity π j : ℚ) := by
   have hAv : toBase.specialFiberIntersectionMatrix hη *ᵥ v = 0 := funext fun j ↦ by
@@ -585,8 +572,7 @@ private lemma exists_rat_mul_specialFiberMultiplicity_of_vecMul_eq_zero
   have h := (toBase.dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff
     hX hη h₁ hπ hconn (fun j ↦ (v j : ℚ))).mp (by rw [hmul, dotProduct_zero])
   -- The cross-products agree, so `v` is the multiple of `m` by any ratio `v i₀ / m i₀`.
-  rcases isEmpty_or_nonempty (toBase.finite_setOf_base_eq_closedPoint
-    (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset with hC | ⟨⟨i₀⟩⟩
+  rcases isEmpty_or_nonempty (toBase.finite_setOf_base_eq_closedPoint hη).toFinset with hC | ⟨⟨i₀⟩⟩
   · exact ⟨0, isEmptyElim⟩
   have hm : (toBase.specialFiberMultiplicity π i₀ : ℚ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (toBase.specialFiberMultiplicity_pos hη
@@ -606,8 +592,7 @@ theorem exists_dvd_specialFiberMultiplicity_and_pow_eq_one
     (haK : pullback (genericFiberι R K toBase) a = 1)
     (ha0 : toBase.specialFiberMultidegree hX hη h₁ (Additive.ofMul a) = 0) :
     ∃ d : ℕ, 0 < d ∧
-      (∀ j : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+      (∀ j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         d ∣ toBase.specialFiberMultiplicity π j) ∧ a ^ d = 1 := by
   have hker : Additive.ofMul a ∈ LinearMap.range (toBase.verticalLineBundleLinear hη) := by
     rw [toBase.range_verticalLineBundleLinear_eq_ker_picardPullbackLinearMap_genericFiberι K hη,
@@ -640,8 +625,7 @@ coprime to every common divisor of the component multiplicities. -/
 theorem eq_one_of_pullback_genericFiberι_eq_one_of_coprime_specialFiberMultiplicity
     (hπ : maximalIdeal R = Ideal.span {π})
     (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) {n : ℕ}
-    (hcop : ∀ d : ℕ, (∀ j : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+    (hcop : ∀ d : ℕ, (∀ j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         d ∣ toBase.specialFiberMultiplicity π j) → Nat.Coprime n d)
     {a : LineBundleClass X} (haK : pullback (genericFiberι R K toBase) a = 1)
     (ha0 : toBase.specialFiberMultidegree hX hη h₁ (Additive.ofMul a) = 0)
@@ -660,8 +644,7 @@ multidegree zero on `(X_s)_red`. -/
 theorem existsUnique_pullback_genericFiberι_eq_and_specialFiberMultidegree_eq_zero_and_pow_eq_one
     (hπ : maximalIdeal R = Ideal.span {π})
     (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) {n : ℕ}
-    (hcop : ∀ d : ℕ, (∀ j : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+    (hcop : ∀ d : ℕ, (∀ j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         d ∣ toBase.specialFiberMultiplicity π j) → Nat.Coprime n d)
     {b : LineBundleClass (genericFiber R K toBase).left} (hbn : b ^ n = 1)
     (hbker : Additive.ofMul b ∈ (toBase.specialFiberPicardSpecialization K hX hη h₁).ker) :

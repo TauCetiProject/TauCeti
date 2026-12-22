@@ -88,8 +88,7 @@ theorem numericalType_eq_specialFiberNumericalType {π : R} (hπ : maximalIdeal 
 `M.total` lying in the special fibre. -/
 theorem numericalType_Component :
     (M.numericalType hX hC).Component =
-      ↥(M.toBase.finite_setOf_base_eq_closedPoint (IsDiscreteValuationRing.not_a_field R)
-        (M.toBase.base_genericPoint_ne_closedPoint
+      ↥(M.toBase.finite_setOf_base_eq_closedPoint (M.toBase.base_genericPoint_ne_closedPoint
           (IsDiscreteValuationRing.not_a_field R))).toFinset := (rfl)
 
 /-- Every component of `M.numericalType` lies over `closedPoint R`. -/

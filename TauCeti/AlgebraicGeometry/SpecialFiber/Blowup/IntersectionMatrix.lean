@@ -111,10 +111,8 @@ special fibre of `X` whose local ring is regular of dimension two. The component
 fibre of `Bl_p X`, which index its intersection matrix, are the strict transforms of the components
 of the special fibre of `X`, indexed by `some`, and the exceptional curve, indexed by `none`. -/
 def pointBlowupSpecialFiberComponentEquiv (hpc : toBase p = closedPoint R) :
-    Option (toBase.finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ≃
+    Option (toBase.finite_setOf_base_eq_closedPoint hη).toFinset ≃
       (((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase).finite_setOf_base_eq_closedPoint
-        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη)
         (toBase.blowupToBase_comp_apply_genericPoint_ne_closedPoint hη hpc)).toFinset where
   toFun o := ⟨(X.pointBlowupCodimensionOnePointEquiv hp hdim).symm
       (o.map Subtype.val), (Set.Finite.mem_toFinset _).mpr <| by
@@ -397,8 +395,7 @@ theorem specialFiberMultiplicity_comp_pointBlowupCodimensionOnePointEquiv_symm_n
     (hϖ : maximalIdeal R = Ideal.span {ϖ}) :
     ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase).specialFiberMultiplicity ϖ
         ((X.pointBlowupCodimensionOnePointEquiv hp hdim).symm none) =
-      ∑ j : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+      ∑ j : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
         ((vanishingIdeal ⟨closure {((j : CodimensionOnePoint X) : X)},
           isClosed_closure⟩).stalkOrder p).toNat * toBase.specialFiberMultiplicity ϖ j := by
   have hX' := IdealSheafData.coheight_blowup_ker_fromSpecResidueField_le_two hp hdim hX

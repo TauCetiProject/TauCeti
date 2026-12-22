@@ -69,8 +69,7 @@ theorem pullback_genericFiberι_eq_one_iff
     [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
     (hη : toBase (genericPoint X) ≠ closedPoint R) {a : LineBundleClass X} :
     pullback (genericFiberι R K toBase) a = 1 ↔
-      ∃ v : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ,
+      ∃ v : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset → ℤ,
         a = ∏ i, primeDivisorClass i.val ^ v i :=
   have := isOpenImmersion_genericFiberι R K toBase
   LineBundleClass.pullback_eq_one_iff_exists_prod_of_isOpenImmersion (genericFiberι R K toBase)
