@@ -51,21 +51,30 @@ universe w v u
 
 namespace TauCeti.IsSplitSimpleFamily
 
-variable {R : Type*} [CommRing R]
+section Detection
+
+variable {R : Type*} [CommSemiring R]
 variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [HasFiniteBiproducts C]
 variable {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
-variable (F : C ⥤ ModuleCat.{w} R) [F.Additive]
 include hS
 
 /-- If evaluation at `x : F.obj P` is a bijection `(P ⟶ S i) → F.obj (S i)` for every member `S i`
-of a split simple family, then it is a bijection `(P ⟶ Q) → F.obj Q` for every object `Q`. -/
-theorem bijective_map_apply {P : C} (x : F.obj P)
-    (hx : ∀ i, Function.Bijective fun f : P ⟶ S i ↦ F.map f x) (Q : C) :
+of a split simple family, then it is a bijection `(P ⟶ Q) → F.obj Q` for every object `Q`. The
+functor `F` is only additive, and its values are modules over a ring `A` unrelated to the scalars
+`R` of the family. -/
+theorem bijective_map_apply {A : Type*} [Ring A] (F : C ⥤ ModuleCat.{w} A) [F.Additive] {P : C}
+    (x : F.obj P) (hx : ∀ i, Function.Bijective fun f : P ⟶ S i ↦ F.map f x) (Q : C) :
     Function.Bijective fun f : P ⟶ Q ↦ F.map f x := by
   obtain ⟨K, _, m, p, q, hpq⟩ := hS.exists_sum_comp_eq_id Q
   exact F.bijective_map_apply_of_sum_comp_eq_id x p q hpq fun k ↦ hx (m k)
 
-variable [F.Linear R]
+end Detection
+
+variable {R : Type*} [CommRing R]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [HasFiniteBiproducts C]
+variable {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
+variable (F : C ⥤ ModuleCat.{w} R) [F.Additive] [F.Linear R]
+include hS
 
 /-- **The universal element of a linear functor on a split semisimple category.** Given finite
 bases `b i` of the modules `F.obj (S i)`, evaluation at the sum of the images of all basis vectors
