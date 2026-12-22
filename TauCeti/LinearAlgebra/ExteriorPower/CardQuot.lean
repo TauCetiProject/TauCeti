@@ -10,8 +10,9 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.Length
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
-import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
+import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
 import TauCeti.RingTheory.Ideal.Quotient.LinearEquiv
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.PruferDomain.Dedekind
@@ -50,121 +51,11 @@ variable [IsDedekindDomain R]
 
 namespace Submodule
 
-omit [IsDedekindDomain R] in
-/-- If `n` elements of `N` are linearly dependent modulo `𝔭 M`, then their wedge lies in `𝔭`
-times the image of the top exterior power of `M`. -/
-private theorem ιMulti_mem_smul_range {p : Ideal R} [p.IsMaximal] {n : ℕ} (x : Fin n → F)
-    (c : Fin n → R) (j : Fin n) (hj : c j ∉ p) (M : Submodule R F) (hx : ∀ i, x i ∈ M)
-    (hc : ∑ i, c i • (⟨x i, hx i⟩ : M) ∈ p • (⊤ : Submodule R M)) :
-    ιMulti R n x ∈ p • LinearMap.range (exteriorPower.map n M.subtype) := by
-  set y : Fin n → M := fun i ↦ ⟨x i, hx i⟩
-  let φ := (ιMulti R n (M := F)).compLinearMap M.subtype
-  have hφ (z : Fin n → M) : φ z ∈ LinearMap.range (exteriorPower.map n M.subtype) :=
-    ⟨ιMulti R n z, map_apply_ιMulti _ _⟩
-  have key : ∀ z ∈ p • (⊤ : Submodule R M),
-      φ (Function.update y j z) ∈ p • LinearMap.range (exteriorPower.map n M.subtype) := by
-    intro z hz
-    refine Submodule.smul_induction_on hz (fun a ha w _ ↦ ?_) fun v w hv hw ↦ ?_
-    · rw [φ.map_update_smul]
-      exact smul_mem_smul ha (hφ _)
-    · rw [φ.map_update_add]
-      exact add_mem hv hw
-  have hsum : φ (Function.update y j (∑ i, c i • y i)) = c j • φ y := by
-    rw [φ.map_update_sum, Finset.sum_eq_single j]
-    · rw [φ.map_update_smul, Function.update_eq_self]
-    · intro i _ hij
-      rw [φ.map_update_smul, φ.map_update_self _ hij.symm, smul_zero]
-    · simp
-  have hmem : c j • φ y ∈ p • LinearMap.range (exteriorPower.map n M.subtype) := hsum ▸ key _ hc
-  obtain ⟨d, i, hi, hd⟩ := Ideal.IsMaximal.exists_inv ‹p.IsMaximal› hj
-  have : φ y = d • c j • φ y + i • φ y := by rw [smul_smul, ← add_smul, hd, one_smul]
-  have hy : φ y ∈ p • LinearMap.range (exteriorPower.map n M.subtype) := by
-    rw [this]
-    exact add_mem (smul_mem _ _ hmem) (smul_mem_smul hi (hφ _))
-  exact hy
-
-omit [IsDedekindDomain R] in
-/-- If `𝔭 e ⊆ N`, then `𝔭` maps the top exterior power of `N + R e` into that of `N`. -/
-private theorem smul_range_le_range {p : Ideal R} {n : ℕ} (N : Submodule R F) (e : F)
-    (hp : ∀ a ∈ p, a • e ∈ N) :
-    p • LinearMap.range (exteriorPower.map n (N ⊔ span R {e}).subtype) ≤
-      LinearMap.range (exteriorPower.map n N.subtype) := by
-  have hN (z : Fin n → F) (hz : ∀ i, z i ∈ N) :
-      ιMulti R n z ∈ LinearMap.range (exteriorPower.map n N.subtype) :=
-    ⟨ιMulti R n fun i ↦ ⟨z i, hz i⟩, map_apply_ιMulti _ _⟩
-  rw [smul_le]
-  rintro a ha _ ⟨w, rfl⟩
-  -- it is enough to treat a wedge `x₁ ∧ ⋯ ∧ xₙ` with each `xᵢ` in `N + R e`
-  have hw : w ∈ span R (Set.range (ιMulti R n (M := ↥(N ⊔ span R {e})))) := by
-    rw [ιMulti_span]; trivial
-  induction hw using span_induction with
-  | zero => simp
-  | add v w _ _ hv hw => rw [map_add, smul_add]; exact add_mem hv hw
-  | smul b v _ hv => rw [map_smul, smul_comm]; exact smul_mem _ b hv
-  | mem w hw =>
-    obtain ⟨x, rfl⟩ := hw
-    have hx i : ∃ y ∈ N, ∃ r : R, y + r • e = x i := by
-      obtain ⟨y, hy, z, hz, h⟩ := mem_sup.1 (x i).property
-      obtain ⟨r, rfl⟩ := mem_span_singleton.1 hz
-      exact ⟨y, hy, r, h⟩
-    choose y hy r hr using hx
-    -- write `xᵢ = rᵢ • e + yᵢ` and expand: one term for each set `s` of places that take `rᵢ • e`
-    have : (N ⊔ span R {e}).subtype ∘ x = (fun i ↦ r i • e) + y := by
-      funext i; simp [← hr i, add_comm]
-    rw [map_apply_ιMulti, this, ← AlternatingMap.coe_multilinearMap,
-      MultilinearMap.map_add_univ, Finset.smul_sum]
-    refine sum_mem fun s _ ↦ ?_
-    have : s.piecewise (fun i ↦ r i • e) y = s.piecewise (fun i ↦ r i • s.piecewise
-        (fun _ ↦ e) y i) (s.piecewise (fun _ ↦ e) y) := by
-      funext i; by_cases hi : i ∈ s <;> simp [hi]
-    rw [this, MultilinearMap.map_piecewise_smul, AlternatingMap.coe_multilinearMap, smul_comm]
-    refine smul_mem _ _ ?_
-    set z := s.piecewise (fun _ ↦ e) y with hzdef
-    rcases s.eq_empty_or_nonempty with rfl | ⟨j, hj⟩
-    -- `s = ∅`: all entries lie in `N`
-    · exact smul_mem _ a (hN _ fun i ↦ by simp [hzdef, hy])
-    have hzj : z j = e := by simp [hzdef, hj]
-    -- two places in `s`: the wedge has the entry `e` twice, so it is zero
-    by_cases h : ∃ k ∈ s, k ≠ j
-    · obtain ⟨k, hk, hkj⟩ := h
-      rw [(ιMulti R n).map_eq_zero_of_eq z (by simp [hzdef, hj, hk]) hkj, smul_zero]
-      exact zero_mem _
-    -- `s = {j}`: move `a` to the place `j`, where `a • e ∈ N`
-    rw [← Function.update_eq_self j z, ← (ιMulti R n).map_update_smul, hzj]
-    refine hN _ fun i ↦ ?_
-    rcases eq_or_ne i j with rfl | hij
-    · simpa using hp a ha
-    have hi : i ∉ s := fun hi ↦ h ⟨i, hi, hij⟩
-    simp [hij, hzdef, hi, hy]
-
 variable [Module.Finite R F] [Module.Projective R F]
 
-/-- The image of the top exterior power of a submodule with torsion quotient is not zero. -/
-private theorem range_exteriorPower_map_subtype_ne_bot {n : ℕ} (hn : finrank R F = n)
-    (N : Submodule R F) (htor : Module.IsTorsion R (F ⧸ N)) :
-    LinearMap.range (exteriorPower.map n N.subtype) ≠ ⊥ := by
-  have : Nontrivial (⋀[R]^n F) :=
-    nontrivial_of_finrank_eq_succ (n := 0) (by rw [finrank_eq_choose, hn, Nat.choose_self])
-  obtain ⟨r, hr, hr0⟩ := annihilator_top_inter_nonZeroDivisors htor
-  have hrN (y : F) : r • y ∈ N := by
-    rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
-    exact mem_annihilator.1 hr _ mem_top
-  intro hB
-  have h0 (x : Fin n → F) : ιMulti R n x = 0 := by
-    have hmem : ιMulti R n (fun i ↦ r • x i) ∈ LinearMap.range (exteriorPower.map n N.subtype) :=
-      ⟨ιMulti R n fun i ↦ ⟨r • x i, hrN _⟩, map_apply_ιMulti _ _⟩
-    rw [hB, mem_bot, ← AlternatingMap.coe_multilinearMap, MultilinearMap.map_smul_univ] at hmem
-    exact (smul_eq_zero.1 hmem).resolve_left
-      (Finset.prod_ne_zero_iff.2 fun _ _ ↦ nonZeroDivisors.ne_zero hr0)
-  have : Subsingleton (⋀[R]^n F) := by
-    refine subsingleton_of_forall_eq 0 fun w ↦ ?_
-    have hw : w ∈ span R (Set.range (ιMulti R n (M := F))) := by
-      rw [ιMulti_span]; trivial
-    exact (mem_bot R).1 (span_le.2 (by rintro _ ⟨x, rfl⟩; simp [h0 x]) hw)
-  exact not_subsingleton (⋀[R]^n F) this
-
 /-- If `e ∉ N` and `𝔭 e ⊆ N`, the top exterior power of `N + R e` is not contained in that
-of `N`. -/
+of `N`. This is the step of the induction on `N` which shows that the top exterior power
+grows when `N` does. -/
 private theorem not_range_le_range {p : Ideal R} [p.IsMaximal] {n : ℕ} (hn : finrank R F = n)
     (N : Submodule R F) (htor : Module.IsTorsion R (F ⧸ N)) (e : F) (he : e ∉ N)
     (hp : ∀ a ∈ p, a • e ∈ N) :
@@ -190,21 +81,34 @@ private theorem not_range_le_range {p : Ideal R} [p.IsMaximal] {n : ℕ} (hn : f
       (hn ▸ M.finrank_le : finrank R M ≤ n) (N.submoduleOf M) hpN
       ⟨e, mem_sup_right (mem_span_singleton_self e)⟩ he (fun i ↦ ⟨x i, hxM i⟩)
       fun i ↦ (x i).property
-    exact ιMulti_mem_smul_range _ c j hj M hxM hc
+    have := Submodule.mem_map_of_mem (f := exteriorPower.map n M.subtype)
+      (ιMulti_mem_smul_top_of_sum_smul_mem hj hc)
+    rwa [map_smul'', ← LinearMap.range_eq_map, map_apply_ιMulti] at this
   obtain ⟨r, hr, h0⟩ := exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul p _
     (Module.Finite.iff_fg.1 inferInstance) (hAB.trans hBp)
   have hr0 : r ≠ 0 := by
     rintro rfl
     exact Ideal.IsMaximal.ne_top ‹p.IsMaximal› (p.eq_top_iff_one.2 (by simpa using hr))
-  refine range_exteriorPower_map_subtype_ne_bot hn N htor (le_bot_iff.1 fun w hw ↦ ?_)
   -- cancelling `r ≠ 0` below needs that `⋀ⁿF` is torsion-free; it is even projective
   have : Module.IsTorsionFree R (⋀[R]^n F) := inferInstance
-  have hw0 : r • w = 0 := h0 w <|
-    range_map_le_range_map (by simp only [range_subtype, M, le_sup_left]) hw
-  exact (mem_bot R).2 ((smul_eq_zero.1 hw0).resolve_left hr0)
+  have hB : LinearMap.range (exteriorPower.map n N.subtype) = ⊥ := le_bot_iff.1 fun w hw ↦ by
+    have hw0 : r • w = 0 := h0 w <|
+      range_map_le_range_map (by simp only [range_subtype, M, le_sup_left]) hw
+    exact (mem_bot R).2 ((smul_eq_zero.1 hw0).resolve_left hr0)
+  -- then `⋀ⁿF` is torsion and torsion-free, hence zero, although its rank is one
+  have : Nontrivial (⋀[R]^n F) :=
+    nontrivial_of_finrank_eq_succ (n := 0) (by rw [finrank_eq_choose, hn, Nat.choose_self])
+  obtain ⟨w, hw⟩ := exists_ne (0 : ⋀[R]^n F)
+  obtain ⟨a, ha⟩ := @isTorsion_quotient_range_map_subtype _ _ _ _ _ n _ htor
+    (Submodule.Quotient.mk w)
+  have ha' : (a : R) • w ∈ LinearMap.range (exteriorPower.map n N.subtype) :=
+    (Submodule.Quotient.mk_eq_zero _).1 ha
+  rw [hB, mem_bot] at ha'
+  exact hw ((smul_eq_zero.1 ha').resolve_left (nonZeroDivisors.ne_zero a.property))
 
 /-- One step: if `e ∉ N` and a maximal ideal `𝔭` maps `e` into `N`, then enlarging `N` by `e`
-changes the top exterior power by the same quotient as it changes `N`. -/
+changes the top exterior power by the same quotient as it changes `N`. This is the step of the
+induction on `N` which compares the two quotients. -/
 private theorem nonempty_quotient_equiv {p : Ideal R} [p.IsMaximal] {n : ℕ} (hn : finrank R F = n)
     (N : Submodule R F) (htor : Module.IsTorsion R (F ⧸ N)) (e : F) (he : e ∉ N)
     (hp : ∀ a ∈ p, a • e ∈ N) :
@@ -212,7 +116,7 @@ private theorem nonempty_quotient_equiv {p : Ideal R} [p.IsMaximal] {n : ℕ} (h
       (LinearMap.range (exteriorPower.map n (N ⊔ span R {e}).subtype)).map
         (LinearMap.range (exteriorPower.map n N.subtype)).mkQ) := by
   have hAB := not_range_le_range hn N htor e he hp
-  have hpA := smul_range_le_range (n := n) N e hp
+  have hpA := smul_range_map_sup_span_le (n := n) N e hp
   set M := N ⊔ span R {e}
   set A := LinearMap.range (exteriorPower.map n M.subtype)
   set B := LinearMap.range (exteriorPower.map n N.subtype)
@@ -231,7 +135,8 @@ private theorem nonempty_quotient_equiv {p : Ideal R} [p.IsMaximal] {n : ℕ} (h
       exact ⟨b, by rwa [add_sub_cancel_right]⟩
   exact ⟨eM.symm.trans eA⟩
 
-/-- Index and length of the image of `⋀[R]^n N`, proved by one induction on `N`. -/
+/-- Index and length of the image of `⋀[R]^n N`. This is the induction on `N` itself; it proves
+both equalities at once. -/
 private theorem cardQuot_and_length {n : ℕ} (hn : finrank R F = n) (N : Submodule R F)
     (htor : Module.IsTorsion R (F ⧸ N)) :
     (LinearMap.range (exteriorPower.map n N.subtype)).cardQuot = N.cardQuot ∧
@@ -245,28 +150,11 @@ private theorem cardQuot_and_length {n : ℕ} (hn : finrank R F = n) (N : Submod
         LinearMap.range_eq_top.2 <| map_surjective fun y ↦ ⟨⟨y, mem_top⟩, rfl⟩
       rw [this, cardQuot_top, cardQuot_top, length_eq_zero, length_eq_zero]
       exact ⟨rfl, rfl⟩
-    have : Nontrivial (F ⧸ N) := Submodule.Quotient.nontrivial_iff.2 hN
-    obtain ⟨p, hpr, x, hx⟩ := (associatedPrimes.nonempty R (F ⧸ N)).imp
-      fun p hp ↦ (isAssociatedPrime_iff (R := R)).1 hp
-    obtain ⟨e, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    have hp (a : R) (ha : a ∈ p) : a • e ∈ N := by
-      rw [hx, mem_colon_singleton, mem_bot] at ha
-      exact (Submodule.Quotient.mk_eq_zero _).1 ha
-    have he : e ∉ N := fun h ↦ hpr.ne_top <| by
-      rw [hx, (Submodule.Quotient.mk_eq_zero _).2 h, colon_singleton_zero]
-    have hp0 : p ≠ ⊥ := by
-      obtain ⟨a, ha⟩ := @htor (Submodule.Quotient.mk e)
-      refine fun h ↦ nonZeroDivisors.ne_zero a.property <| (mem_bot R).1 <| h ▸ ?_
-      rw [hx, mem_colon_singleton, mem_bot]
-      exact ha
-    have : p.IsMaximal := hpr.isMaximal hp0
+    obtain ⟨p, _, e, he, hp⟩ := exists_isMaximal_notMem_forall_smul_mem_of_isTorsion hN htor
     have hlt : N < N ⊔ span R {e} :=
       left_lt_sup.2 fun h ↦ he (h (mem_span_singleton_self e))
-    have htor' : Module.IsTorsion R (F ⧸ N ⊔ span R {e}) := fun y ↦ by
-      obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      obtain ⟨a, ha⟩ := @htor (Submodule.Quotient.mk y)
-      exact ⟨a, (Submodule.Quotient.mk_eq_zero _).2 <|
-        mem_sup_left ((Submodule.Quotient.mk_eq_zero N).1 ha)⟩
+    have htor' : Module.IsTorsion R (F ⧸ N ⊔ span R {e}) :=
+      Module.IsTorsion.of_surjective htor (factor_surjective (le_sup_left : N ≤ N ⊔ span R {e}))
     obtain ⟨hcard, hlength⟩ := ih _ hlt htor'
     obtain ⟨φ⟩ := nonempty_quotient_equiv hn N htor e he hp
     set A := LinearMap.range (exteriorPower.map n (N ⊔ span R {e}).subtype)
