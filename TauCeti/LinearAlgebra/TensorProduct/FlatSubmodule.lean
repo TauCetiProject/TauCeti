@@ -90,6 +90,23 @@ theorem coe_tensorProductEquivOfFlat_apply (L : Submodule R V) (M : Submodule R 
     (L.tensorProductEquivOfFlat (K := K) S M z : V ⊗[K] W) = L.tensorProductMap M z := by
   simp [tensorProductEquivOfFlat]
 
+/-- `tensorProductEquivOfFlat` sends a pure tensor to the product in the image. -/
+@[simp]
+theorem tensorProductEquivOfFlat_tmul (L : Submodule R V) (M : Submodule R W)
+    [Module.Flat R L] [Module.Flat K W] (x : L) (y : M) :
+    L.tensorProductEquivOfFlat (K := K) S M (x ⊗ₜ[R] y) =
+      ⟨(x : V) ⊗ₜ[K] (y : W), apply_mem_map₂ _ x.property y.property⟩ := by
+  apply Subtype.ext
+  simp
+
+/-- The inverse of `tensorProductEquivOfFlat` sends a product in the image to the pure tensor. -/
+@[simp]
+theorem tensorProductEquivOfFlat_symm_tmul (L : Submodule R V) (M : Submodule R W)
+    [Module.Flat R L] [Module.Flat K W] (x : L) (y : M) :
+    (L.tensorProductEquivOfFlat (K := K) S M).symm
+      ⟨(x : V) ⊗ₜ[K] (y : W), apply_mem_map₂ _ x.property y.property⟩ = x ⊗ₜ[R] y := by
+  rw [LinearEquiv.symm_apply_eq, tensorProductEquivOfFlat_tmul]
+
 /-- Over a localization `K` of `R`, the `R`-span of the products `x ⊗ y` with `x` in a free
 `R`-submodule `L` of a `K`-module and `y` in a free `R`-submodule `M` of a flat `K`-module is free.
 Neither finite generation of `L` and `M` nor fullness is assumed. -/
