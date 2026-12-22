@@ -10,10 +10,15 @@ public import TauCeti.Algebra.Lie.Presentation.Serre.BaseChange
 public import TauCeti.Algebra.Lie.Presentation.Serre.Injective
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Realisation
 import Mathlib.Algebra.Lie.CartanCriterion
+import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basis.Reindex
 import TauCeti.Algebra.Lie.Chevalley.BaseChange
+import TauCeti.Algebra.Lie.Chevalley.SignComparison
 import TauCeti.Algebra.Lie.Killing.BaseChange
 import TauCeti.Algebra.Lie.Pi.Radical
+import TauCeti.Algebra.Lie.Solvable.Basic
+import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrixInt
+import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.LinearAlgebra.TensorProduct.ZSMul
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Killing
@@ -26,21 +31,26 @@ characteristic zero. This file proves that the Lie algebra `Matrix.ToLieAlgebra 
 Serre's relations is finite-dimensional with nondegenerate Killing form.
 
 The proof goes through the Chevalley Lie algebra of a finite reduced root datum `P` with base `b`.
-Over `ℚ` its derived ideal is the product of the pinned Lie algebras of the components of `P`
-(`RootPairing.Base.geckDerivedEquiv`), so it is Killing. The root vectors of the simple roots and
+For the Chevalley constants attached to `b`, its derived ideal over `ℚ` is the product of the pinned
+Lie algebras of the components of `P` (`RootPairing.Base.geckDerivedEquiv`), so it is Killing. The
+same holds for every table of constants, since the Lie algebras of two tables are isomorphic
+(`RootPairing.ChevalleyLieAlgebra.exists_lieEquiv`). The root vectors of the simple roots and
 of their negatives form a `LieAlgebra.Basis` of it with matrix `b.cartanMatrix`, and Serre's
 theorem identifies it with the presentation. Every Cartan matrix of finite type is the matrix of
 such a base, and extension of scalars passes from `ℚ` to `K`.
 
 ## Main definitions
 
+* `RootPairing.ChevalleyLieAlgebra.derivedRoot`, `RootPairing.ChevalleyLieAlgebra.derivedCoroot`:
+  the root vectors and the coroots as elements of the derived ideal.
 * `RootPairing.Base.chevalleyLieBasis`: the simple root vectors as a `LieAlgebra.Basis` of the
   derived ideal of the rational Chevalley Lie algebra.
 * `RootPairing.Base.serreDerivedEquiv`: the presentation of that ideal by Serre's relations.
 
 ## Main results
 
-* `RootPairing.Base.isKilling_derivedSeries`: the derived ideal is Killing.
+* `RootPairing.ChevalleyLieAlgebra.isKilling_derivedSeries`: the derived ideal is Killing, for every
+  table of Chevalley constants.
 * `Matrix.IsFiniteCartan.finite_toLieAlgebra` and `Matrix.IsFiniteCartan.isKilling_toLieAlgebra`:
   for a Cartan matrix of finite type, the Lie algebra presented by Serre's relations over a field
   of characteristic zero is finite-dimensional, and its Killing form is nondegenerate.
@@ -58,14 +68,14 @@ open LieAlgebra Module Set TauCeti TensorProduct
 open RootPairing.ChevalleyLieAlgebra
 open scoped Matrix
 
-namespace RootPairing.Base
+/-! ### Root vectors and coroots in the derived ideal -/
+
+namespace RootPairing.ChevalleyLieAlgebra
 
 variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
-  (b : P.Base) (c : P.ChevalleyConstants)
+  (c : P.ChevalleyConstants)
 
 local notation "A₀" => ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c
-
-/-! ### The simple root vectors generate the derived ideal -/
 
 /-- A root vector, in the derived ideal of the rational Chevalley Lie algebra. -/
 noncomputable def derivedRoot (i : ι) : derivedSeries ℚ A₀ 1 :=
@@ -83,26 +93,40 @@ theorem coe_derivedRoot (i : ι) : (derivedRoot c i : A₀) = 1 ⊗ₜ[ℤ] Chev
 theorem coe_derivedCoroot (i : ι) :
     (derivedCoroot c i : A₀) = 1 ⊗ₜ[ℤ] cartan c (P.coroot i) := (rfl)
 
-private theorem coe_lie_derivedSeries (x y : derivedSeries ℚ A₀ 1) :
-    ((⁅x, y⁆ : derivedSeries ℚ A₀ 1) : A₀) = ⁅(x : A₀), (y : A₀)⁆ := rfl
-
+/-- The bracket of the root vectors of a root and of its negative is the coroot. -/
 theorem lie_derivedRoot_reflectionPerm (i : ι) :
     ⁅derivedRoot c i, derivedRoot c (P.reflectionPerm i i)⁆ = derivedCoroot c i :=
   Subtype.ext (tmul_root_lie_tmul_root_reflectionPerm c i)
 
+/-- A coroot acts on a root vector by the pairing of the root and the coroot. -/
 theorem lie_derivedCoroot_derivedRoot (i j : ι) :
     ⁅derivedCoroot c i, derivedRoot c j⁆ = P.pairing j i • derivedRoot c j :=
   Subtype.ext <| by
-    rw [coe_lie_derivedSeries, coe_derivedCoroot, coe_derivedRoot, ExtendScalars.bracket_tmul,
-      mul_one, cartan_lie_root, root_coroot_eq_pairing, tmul_zsmul]
+    refine (LieSubalgebra.coe_bracket (derivedSeries ℚ A₀ 1 : LieSubalgebra ℚ A₀) _ _).trans ?_
+    rw [coe_derivedCoroot, coe_derivedRoot, ExtendScalars.bracket_tmul, mul_one,
+      cartan_lie_root, root_coroot_eq_pairing, tmul_zsmul]
     rfl
 
+/-- If the sum of two roots is a root, the bracket of their root vectors is the structure constant
+times the root vector of the sum. -/
 theorem lie_derivedRoot_of_root_eq_add {i j k : ι} (h : P.root k = P.root i + P.root j) :
     ⁅derivedRoot c i, derivedRoot c j⁆ = c.structConst i j • derivedRoot c k :=
   Subtype.ext <| by
-    rw [coe_lie_derivedSeries, coe_derivedRoot, coe_derivedRoot, ExtendScalars.bracket_tmul,
-      mul_one, root_lie_root_of_root_eq_add c h, tmul_zsmul]
+    refine (LieSubalgebra.coe_bracket (derivedSeries ℚ A₀ 1 : LieSubalgebra ℚ A₀) _ _).trans ?_
+    rw [coe_derivedRoot, coe_derivedRoot, ExtendScalars.bracket_tmul, mul_one,
+      root_lie_root_of_root_eq_add c h, tmul_zsmul]
     rfl
+
+end RootPairing.ChevalleyLieAlgebra
+
+namespace RootPairing.Base
+
+variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
+  (b : P.Base) (c : P.ChevalleyConstants)
+
+local notation "A₀" => ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c
+
+/-! ### The simple root vectors generate the derived ideal -/
 
 private theorem derivedRoot_mem_lieSpan (i : ι) :
     derivedRoot c i ∈ LieSubalgebra.lieSpan ℚ _
@@ -156,37 +180,6 @@ private theorem linearIndependent_derivedCoroot :
   exact Module.Flat.linearIndependent_one_tmul <| b.linearIndepOn_coroot.linearIndependent.map'
     (cartan c) (LinearMap.ker_eq_bot.mpr (cartan_injective c))
 
-omit [Finite ι] in
-private theorem cartanMatrix_apply_int (i j : b.support) : b.cartanMatrix i j = P.pairing i j := by
-  simpa using b.algebraMap_cartanMatrixIn_apply ℤ i j
-
--- `RootPairing.Base.cartanMatrix_nondegenerate` is for root systems. A root datum may have a
--- central torus, and `Y` is not assumed free here, as `RootPairing.Base.rationalBase` would need.
-private theorem nondegenerate_cartanMatrix_int : b.cartanMatrix.Nondegenerate := by
-  classical
-  let : Fintype ι := Fintype.ofFinite ι
-  refine Matrix.nondegenerate_iff_det_ne_zero.mpr fun hdet ↦ ?_
-  obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
-  -- `v` gives an element of the span of the coroots killed by all simple roots, hence by all roots.
-  let y : Y := ∑ j : b.support, v j • P.coroot j
-  have hsimple (i : b.support) : P.toLinearMap (P.root i) y = 0 := by
-    simpa [y, Matrix.mulVec, dotProduct, cartanMatrix_apply_int, mul_comm,
-      P.root_coroot_eq_pairing] using congrFun hv i
-  have hroot (i : ι) : P.toLinearMap (P.root i) y = 0 := by
-    have hle : Submodule.span ℤ (P.root '' b.support) ≤
-        LinearMap.ker (P.toLinearMap.flip y) := by
-      rw [Submodule.span_le]
-      rintro _ ⟨j, hj, rfl⟩
-      exact hsimple ⟨j, hj⟩
-    exact hle (b.root_mem_span_int i)
-  have hy : y ∈ P.corootSpan ℤ :=
-    Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-  have hy0 : y = 0 := Submodule.disjoint_def.mp P.disjoint_corootSpan_ker_corootForm y hy <| by
-    ext z
-    simp [P.corootForm_apply_apply, RootPairing.root', hroot]
-  exact hv0 <| funext <| Fintype.linearIndependent_iff.mp
-    b.linearIndepOn_coroot.linearIndependent v hy0
-
 /-- **The simple root vectors of the rational Chevalley Lie algebra**, as a Lie algebra basis of
 its derived ideal: `h i` is the coroot, `e i` the root vector of the simple root `i`, and `f i` the
 root vector of its negative. -/
@@ -201,7 +194,7 @@ noncomputable def chevalleyLieBasis :
   cartan_eq_lieSpan := rfl
   span_ef := b.lieSpan_derivedRoot_eq_top c
   linInd := b.linearIndependent_derivedCoroot c
-  nondegen := b.nondegenerate_cartanMatrix_int
+  nondegen := b.cartanMatrix_nondegenerate_int
   sl2 i :=
     { h_ne_zero := (b.linearIndependent_derivedCoroot c).ne_zero i
       lie_e_f := lie_derivedRoot_reflectionPerm c i
@@ -218,7 +211,8 @@ noncomputable def chevalleyLieBasis :
     have hsub : P.root i - P.root j ∉ range P.root := b.sub_notMem_range_root i.property j.property
     have hne : P.root i - P.root j ≠ 0 := fun h ↦
       hij (Subtype.ext (P.root.injective (sub_eq_zero.mp h)))
-    rw [coe_lie_derivedSeries, coe_derivedRoot, coe_derivedRoot, ExtendScalars.bracket_tmul,
+    refine (LieSubalgebra.coe_bracket (derivedSeries ℚ A₀ 1 : LieSubalgebra ℚ A₀) _ _).trans ?_
+    rw [coe_derivedRoot, coe_derivedRoot, ExtendScalars.bracket_tmul,
       root_lie_root_of_notMem_of_add_ne_zero c
         (by rwa [P.root_reflectionPerm_self, ← sub_eq_add_neg])
         (by rwa [P.root_reflectionPerm_self, ← sub_eq_add_neg]), tmul_zero, LieSubmodule.coe_zero]
@@ -242,36 +236,57 @@ theorem chevalleyLieBasis_f :
 
 end Fields
 
+end RootPairing.Base
+
 /-! ### The derived ideal is Killing -/
 
-section Killing
+namespace RootPairing.ChevalleyLieAlgebra
 
-variable [Module.Finite ℤ Y] [P.IsReduced]
+variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
+  (c : P.ChevalleyConstants)
 
-/-- The derived ideal of the rational Chevalley Lie algebra is finite-dimensional. -/
+/-- The derived ideal of the rational Chevalley Lie algebra is finite-dimensional: it is spanned by
+the coroots and the root vectors. -/
 theorem finite_derivedSeries :
-    Module.Finite ℚ
-      (derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra b.chevalleyConstants) 1) :=
-  have := Fintype.ofFinite P.Component
-  .equiv b.geckDerivedEquiv.toLinearEquiv
+    Module.Finite ℚ (derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1) :=
+  .of_fg <| derivedSeries_one_eq_span c ℚ ▸
+    Submodule.fg_span ((finite_range _).union (finite_range _))
 
-/-- **The derived ideal of the rational Chevalley Lie algebra has nondegenerate Killing form.** -/
-theorem isKilling_derivedSeries :
-    IsKilling ℚ (derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra b.chevalleyConstants) 1) :=
+/-- **The derived ideal of the rational Chevalley Lie algebra has nondegenerate Killing form**, for
+every table of Chevalley constants of a finite root datum with finitely generated cocharacter
+lattice `Y`. -/
+theorem isKilling_derivedSeries [Module.Finite ℤ Y] :
+    IsKilling ℚ (derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1) := by
+  have := c.isReduced
+  obtain ⟨b⟩ := P.nonempty_base_int
   -- Instance search finds each hypothesis of this instance, but not the instance itself.
   have : IsKilling ℚ (∀ C : P.Component,
       (b.componentDynkinType C).lieAlgebra (b.valid_componentDynkinType C)) :=
     HasTrivialRadical.instIsKilling ℚ _
-  b.geckDerivedEquiv.isKilling
+  have := b.geckDerivedEquiv.isKilling
+  -- The Lie algebras of two tables of constants are isomorphic.
+  obtain ⟨-, e, -⟩ := exists_lieEquiv b.chevalleyConstants c
+  exact ((e.baseChange ℚ).derivedSeriesCongr 1).isKilling
+
+end RootPairing.ChevalleyLieAlgebra
+
+/-! ### Serre's presentation of the derived ideal -/
+
+namespace RootPairing.Base
+
+variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
+  (b : P.Base) (c : P.ChevalleyConstants) [Module.Finite ℤ Y]
 
 /-- **The derived ideal of the rational Chevalley Lie algebra is presented by Serre's relations**
-for the transposed Cartan matrix of a base. -/
+for the transposed Cartan matrix of a base, for every table `c` of Chevalley constants of a finite
+root datum with finitely generated cocharacter lattice `Y`. The generators go to the coroots and the
+root vectors of the simple roots and their negatives. -/
 noncomputable def serreDerivedEquiv [DecidableEq b.support] :
     Matrix.ToLieAlgebra ℚ b.cartanMatrixᵀ ≃ₗ⁅ℚ⁆
-      derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra b.chevalleyConstants) 1 :=
-  have := b.finite_derivedSeries
-  have := b.isKilling_derivedSeries
-  (b.chevalleyLieBasis b.chevalleyConstants).serreLiftEquiv (by simp)
+      derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1 :=
+  have := finite_derivedSeries c
+  have := isKilling_derivedSeries c
+  (b.chevalleyLieBasis c).serreLiftEquiv (by simp)
 
 section SerreDerivedEquiv
 
@@ -279,23 +294,21 @@ variable [DecidableEq b.support] (i : b.support)
 
 @[simp]
 theorem serreDerivedEquiv_serreH :
-    b.serreDerivedEquiv (serreH ℚ b.cartanMatrixᵀ i) = derivedCoroot b.chevalleyConstants i := by
+    b.serreDerivedEquiv c (serreH ℚ b.cartanMatrixᵀ i) = derivedCoroot c i := by
   simp [serreDerivedEquiv]
 
 @[simp]
 theorem serreDerivedEquiv_serreE :
-    b.serreDerivedEquiv (serreE ℚ b.cartanMatrixᵀ i) = derivedRoot b.chevalleyConstants i := by
+    b.serreDerivedEquiv c (serreE ℚ b.cartanMatrixᵀ i) = derivedRoot c i := by
   simp [serreDerivedEquiv]
 
 @[simp]
 theorem serreDerivedEquiv_serreF :
-    b.serreDerivedEquiv (serreF ℚ b.cartanMatrixᵀ i) =
-      derivedRoot b.chevalleyConstants (P.reflectionPerm i i) := by
+    b.serreDerivedEquiv c (serreF ℚ b.cartanMatrixᵀ i) =
+      derivedRoot c (P.reflectionPerm i i) := by
   simp [serreDerivedEquiv]
 
 end SerreDerivedEquiv
-
-end Killing
 
 end RootPairing.Base
 
@@ -321,8 +334,8 @@ private theorem finite_and_isKilling_rat (hCM : CM.IsFiniteCartan) :
   let rl := hCM.transpose.intRealisation
   let b := rl.rootPairingBase
   let c := b.chevalleyConstants
-  have := b.finite_derivedSeries
-  have := b.isKilling_derivedSeries
+  have := finite_derivedSeries c
+  have := isKilling_derivedSeries c
   let B := (b.chevalleyLieBasis c).reindex rl.rootPairingBaseEquiv.symm
   have hA : B.Aᵀ = CM := by
     have h : B.A = rl.matrix := by
