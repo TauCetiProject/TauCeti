@@ -47,6 +47,8 @@ Stacks does not assume that `g` is a nonzerodivisor on `M`; in general the `g`-p
   killing `H^{q+2}_I(M)` kills `H^{q+1}(U, M~)`.
 * `TauCeti.AlgebraicGeometry.isAdicComplete_tilde_sections_compl`: the sections of `M~` over `U`
   are `g`-adically complete.
+* `TauCeti.AlgebraicGeometry.isAdicComplete_cohomology_zero_pullback_ι`: completeness of the
+  sections of an `𝒪_{Spec A}`-module over `U` passes to the open subscheme `U`.
 * `TauCeti.AlgebraicGeometry.existsUnique_cohomologyMapLinear_eq_of_localCohomology`: sections of
   `M~` over `U` are the formal sections, for `g` a nonzerodivisor on `M` (Stacks 0EII).
 
@@ -70,9 +72,9 @@ variable {A : CommRingCat.{u}} [IsNoetherianRing A] (I : Ideal A) {Z : Closeds (
   (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (M : ModuleCat.{u} A)
 
 include hZ in
-/-- **Cohomology off `V(I)` modulo restrictions is local cohomology.** If `a ∈ A` kills the local
-cohomology module `H^{q+1}_I(M)`, then multiplication by `a` sends every class of `Hᵠ(U, M~)`, for
-`U` the complement of `V(I)`, to the restriction of a class on `Spec A`. -/
+/-- **Annihilators of local cohomology move classes off `V(I)` into restrictions.** If `a ∈ A`
+kills the local cohomology module `H^{q+1}_I(M)`, then multiplication by `a` sends every class of
+`Hᵠ(U, M~)`, for `U` the complement of `V(I)`, to the restriction of a class on `Spec A`. -/
 theorem smul_mem_range_cohomologyOnResLinear_of_localCohomology {q : ℕ} {a : A}
     (ha : ∀ x : (localCohomology I (q + 1)).obj M, a • x = 0)
     (y : cohomologyOn (tilde M) q (⊤ ⊓ Z.compl)) :
@@ -117,6 +119,42 @@ theorem isAdicComplete_tilde_sections_compl [Module.Finite A M] {g : A}
     cohomologyOnZeroEquiv_smul, AddEquiv.apply_symm_apply, ← hm] at h
   rw [Scheme.Modules.smul_Spec_def]
   exact (congr($(tilde.toOpen_res M ⊤ _ (homOfLE inf_le_left)) m)).symm.trans h
+
+omit [IsNoetherianRing A] in
+/-- **Sections on an open subscheme are complete.** If the sections of an `𝒪_{Spec A}`-module `F`
+over an open `U` are `g`-adically complete as an `A`-module, then the sections of `F|_U` on the open
+subscheme `U` are adically complete for the restriction of `g` to `U`. -/
+theorem isAdicComplete_cohomology_zero_pullback_ι {F : (Spec A).Modules} (U : (Spec A).Opens)
+    {g : A} [IsAdicComplete (Ideal.span {g}) Γ(F, U)] :
+    IsAdicComplete (Ideal.span {U.ι.appTop ((Scheme.ΓSpecIso A).inv g)})
+      (Cohomology ((Scheme.Modules.pullback U.ι).obj F) 0) := by
+  -- View the sections of `F|_U` as an `A`-module through `A ≅ Γ(Spec A, ⊤) ⟶ Γ(U, ⊤)`.
+  let : Algebra A Γ(U.toScheme, ⊤) :=
+    (U.ι.appTop.hom.comp (Scheme.ΓSpecIso A).inv.hom).toAlgebra
+  have halg (a : A) :
+      algebraMap A Γ(U.toScheme, ⊤) a = U.ι.appTop ((Scheme.ΓSpecIso A).inv a) := by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
+  let : Module A (Cohomology ((Scheme.Modules.pullback U.ι).obj F) 0) :=
+    Module.compHom _ (algebraMap A Γ(U.toScheme, ⊤))
+  have : IsScalarTower A Γ(U.toScheme, ⊤)
+      (Cohomology ((Scheme.Modules.pullback U.ι).obj F) 0) :=
+    IsScalarTower.of_compHom _ _ _
+  -- `Γ(F, U) ≅ H⁰(U, F) ≅ H⁰(U, F|_U)`, which is `A`-linear.
+  let e : Γ(F, U) →ₗ[A] Cohomology ((Scheme.Modules.pullback U.ι).obj F) 0 :=
+    { toFun s := cohomologyOnTopLinearEquiv _ 0
+        (U.cohomologyOnPullbackι F 0 ((cohomologyOnZeroEquiv F U).symm s))
+      map_add' _ _ := by simp only [map_add]
+      map_smul' a s := by
+        have h : (cohomologyOnZeroEquiv F U).symm (a • s) =
+            (Scheme.ΓSpecIso A).inv a • (cohomologyOnZeroEquiv F U).symm s := by
+          rw [AddEquiv.symm_apply_eq, cohomologyOnZeroEquiv_smul, AddEquiv.apply_symm_apply,
+            Scheme.Modules.smul_Spec_def]
+        rw [h, U.cohomologyOnPullbackι_smul, LinearEquiv.map_smul, RingHom.id_apply,
+          ← algebraMap_smul Γ(U.toScheme, ⊤) a, halg] }
+  have he : Function.Bijective e := (cohomologyOnTopLinearEquiv _ 0).bijective.comp
+    ((U.cohomologyOnPullbackι_bijective F 0).comp (cohomologyOnZeroEquiv F U).symm.bijective)
+  rw [← halg, IsAdicComplete.span_algebraMap_iff]
+  exact .of_linearEquiv (LinearEquiv.ofBijective e he)
 
 include hZ in
 /-- **Formal sections off `V(I)`** (Stacks, Lemma 52.12.7 (0EII), for `g` a nonzerodivisor on
@@ -165,26 +203,7 @@ theorem existsUnique_cohomologyMapLinear_eq_of_localCohomology [Module.Finite A 
     rw [← pullback_map_globalSectionsSmul, ← tilde_map_smul_id]
     infer_instance
   -- The sections of `M~|_U` are `g`-adically complete.
-  have : IsAdicComplete (Ideal.span {U.ι.appTop ((Scheme.ΓSpecIso A).inv g)})
-      (Cohomology ((Scheme.Modules.pullback U.ι).obj (tilde M)) 0) := by
-    let : Algebra A Γ(U.toScheme, ⊤) :=
-      (U.ι.appTop.hom.comp (Scheme.ΓSpecIso A).inv.hom).toAlgebra
-    let : Module A (Cohomology ((Scheme.Modules.pullback U.ι).obj (tilde M)) 0) :=
-      Module.compHom _ (algebraMap A Γ(U.toScheme, ⊤))
-    have : IsScalarTower A Γ(U.toScheme, ⊤)
-        (Cohomology ((Scheme.Modules.pullback U.ι).obj (tilde M)) 0) :=
-      IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-    let E : Γ(tilde M, U) ≃ₗ[A] Cohomology ((Scheme.Modules.pullback U.ι).obj (tilde M)) 0 :=
-      { (cohomologyOnZeroEquiv (tilde M) U).symm.trans (AddEquiv.ofBijective
-          ((cohomologyOnTopLinearEquiv _ 0).toAddMonoidHom.comp
-            (U.cohomologyOnPullbackι (tilde M) 0).hom) (he 0)) with
-        map_smul' := fun a s ↦ by
-          refine Eq.trans ?_ (hsmul 0 _ _)
-          refine congrArg (e 0) ((cohomologyOnZeroEquiv (tilde M) U).symm_apply_eq.2 ?_)
-          rw [cohomologyOnZeroEquiv_smul]
-          exact (Scheme.Modules.smul_Spec_def a s).trans
-            (congrArg _ ((cohomologyOnZeroEquiv (tilde M) U).apply_symm_apply s).symm) }
-    exact (IsAdicComplete.span_algebraMap_iff g).2 (IsAdicComplete.of_linearEquiv E)
+  have := isAdicComplete_cohomology_zero_pullback_ι U (F := tilde M) (g := g)
   refine existsUnique_cohomologyMapLinear_eq_of_isAdicComplete _ _ 0 x hx (k := k) ?_
   -- A power of `g` kills `H¹(U, M~|_U)`.
   intro m y _
