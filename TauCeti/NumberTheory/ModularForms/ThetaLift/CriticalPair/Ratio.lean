@@ -32,6 +32,8 @@ pair `p` and `1 ≤ n ≤ m` with `F ϑ = Λ(ν, z; ϑ^n)` for every twist `ϑ`
 
 * `TauCeti.CriticalPair.ratio` and `TauCeti.CriticalPair.ratioProd`: the ratio and the ratio
   product of a critical pair and a tame character.
+* `TauCeti.CriticalPair.ratioProd_eq_prod_ratio`: the ratio product of `(ν, z)` is the product of
+  the ratios at `s = 1` of the pairs `(ν, y)`, `1 ≤ y ≤ z`.
 * `TauCeti.CriticalPair.ratioProd_one`: the ratio product at the trivial character is `1`.
 * `TauCeti.CriticalPair.normOnePartialLValueProd_union_mul` and
   `normOnePartialLValueProd_union_mul_inv`: for a tame character `ϑ` whose modulus `T` is
@@ -109,6 +111,14 @@ theorem coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one (p : Critical
     NormOneTameCharacter.coe_automorphicCharacter_apply,
     NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ x hx, Circle.coe_one, mul_one]
 
+/-- Lowering the point of a critical pair does not change its automorphic character. -/
+@[simp]
+theorem automorphicCharacter_lowerPoint (p : CriticalPair Φ Q t B) (y : ℕ) (hy : 0 < y)
+    (hyp : y ≤ p.point) :
+    (p.lowerPoint y hy hyp).automorphicCharacter = p.automorphicCharacter := by
+  ext x
+  simp
+
 open scoped Classical in
 /-- A ramified pair twisted by an `m`-fold twist `ξ`, `1 ≤ m`, whose modulus is disjoint from the
 tame support `Q` of the pair, is tame, with the pair's weight, for every proper ideal `𝔪` whose
@@ -179,14 +189,18 @@ theorem ratioProd_nonneg (p : CriticalPair Φ Q t B)
     (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) : 0 ≤ p.ratioProd ϖ ϑ :=
   normOnePartialLRatioProd_nonneg _ _ _ _ _ _
 
-/-- The last factor of the ratio product is the ratio at `s = 1`. -/
-theorem ratioProd_eq_ratio_mul (p : CriticalPair Φ Q t B)
+/-- The ratio product of a pair `(ν, z)` is the product of the ratios of the pairs `(ν, y)`,
+`1 ≤ y ≤ z`, at `s = 1`. -/
+theorem ratioProd_eq_prod_ratio (p : CriticalPair Φ Q t B)
     (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) :
-    p.ratioProd ϖ ϑ = p.ratio ϖ ϑ 1 *
-      normOnePartialLRatioProd p.automorphicCharacter ϖ Q ϑ.automorphicCharacter T
-        (p.point - 1) := by
-  obtain ⟨z, hz⟩ : ∃ z, p.point = z + 1 := ⟨p.point - 1, by have := p.point_pos; omega⟩
-  rw [ratioProd, ratio, hz, normOnePartialLRatioProd_succ, zpow_one, Nat.add_sub_cancel]
+    p.ratioProd ϖ ϑ = ∏ y ∈ Finset.Icc 1 p.point,
+      if h : 0 < y ∧ y ≤ p.point then (p.lowerPoint y h.1 h.2).ratio ϖ ϑ 1 else 1 := by
+  rw [ratioProd_def, normOnePartialLRatioProd_def]
+  refine Finset.prod_congr rfl fun y hy ↦ ?_
+  obtain ⟨hy1, hyp⟩ := Finset.mem_Icc.1 hy
+  have hy0 : 0 < y := hy1
+  simp only [hy0, hyp, and_self, ↓reduceDIte]
+  rw [ratio_def, automorphicCharacter_lowerPoint, lowerPoint_point, zpow_one]
 
 variable {ϖ}
 
@@ -195,7 +209,7 @@ modulus `∅` is `1`. -/
 theorem ratioProd_one (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
     (p : CriticalPair Φ Q t B) :
     p.ratioProd ϖ (1 : NormOneTameCharacter (maximalRealSubfield E) E ∅) = 1 := by
-  rw [ratioProd, NormOneTameCharacter.automorphicCharacter_one, Finset.coe_empty]
+  rw [ratioProd_def, NormOneTameCharacter.automorphicCharacter_one, Finset.coe_empty]
   exact normOnePartialLRatioProd_one_empty
     (p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one) p.weightToDefault_negWeight_ne_zero
     hϖ Q.finite_toSet p.point
@@ -213,7 +227,8 @@ theorem normOnePartialLValueProd_union_mul_inv
         (∏ v ∈ T, (v.asIdeal.absNorm : ℝ)) ^ p.point ^ 2 * p.ratioProd ϖ ϑ ^ 2 := by
   rw [GlobalNumberFields.HeckeCharacter.normOnePartialLValueProd_union_mul_inv
     p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one p.weightToDefault_negWeight_ne_zero hϖ
-    Q.finite_toSet _ T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset, ratioProd]
+    Q.finite_toSet _ T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset,
+    ratioProd_def]
 
 /-- **The L-value product of a twisted pair.** For uniformizers `ϖ`, a critical pair `(ν, z)` with
 tame support `Q` and a tame character `ϑ` whose modulus `T` is disjoint from `Q`,
@@ -229,7 +244,7 @@ theorem normOnePartialLValueProd_union_mul
   rw [GlobalNumberFields.HeckeCharacter.normOnePartialLValueProd_union_mul
     p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one p.weightToDefault_negWeight_ne_zero hϖ
     Q.finite_toSet _ (p.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one ϑ)
-    T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset, ratioProd]
+    T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset, ratioProd_def]
 
 end CriticalPair
 
