@@ -18,6 +18,8 @@ A morphism factors through an immersion if it does so after precomposition with 
 surjective, scheme-theoretically dominant morphism. Surjectivity detects containment in
 the open part of the immersion; schematic dominance detects the equations of its closed
 part. No flatness or reducedness is required.
+When the source is reduced, containment of images already suffices
+(`Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset`).
 
 This allows equivariant morphisms to restrict to locally closed scheme-theoretic images,
 including images with nonreduced scheme structure.
@@ -87,6 +89,21 @@ theorem existsUnique_lift_of_surjective_of_isSchemeTheoreticallyDominant
       _ = gU ≫ i.coborderRange.ι := by rw [← Category.assoc, IsClosedImmersion.lift_fac]
       _ = g := hgU
   exact ⟨l, hl, fun l' hl' ↦ (cancel_mono i).mp (hl'.trans hl.symm)⟩
+
+open Limits in
+/-- A morphism from a reduced scheme whose image lies in the image of an immersion factors through
+the immersion. -/
+theorem exists_comp_eq_of_isImmersion_of_range_subset [IsReduced Y] (g : Y ⟶ X) (i : Z ⟶ X)
+    [IsImmersion i] (h : Set.range g ⊆ Set.range i) : ∃ k : Y ⟶ Z, k ≫ i = g := by
+  have hrange : Set.range (pullback.fst g i) = Set.univ := by
+    rw [Pullback.range_fst, Set.eq_univ_iff_forall]
+    exact fun y ↦ h ⟨y, rfl⟩
+  have : IsClosedImmersion (pullback.fst g i) :=
+    .of_isPreimmersion _ (hrange ▸ isClosed_univ)
+  have : Surjective (pullback.fst g i) := ⟨Set.range_eq_univ.1 hrange⟩
+  have : IsIso (pullback.fst g i) := isIso_of_isClosedImmersion_of_surjective _
+  exact ⟨inv (pullback.fst g i) ≫ pullback.snd g i, by
+    rw [Category.assoc, ← pullback.condition, IsIso.inv_hom_id_assoc]⟩
 
 /-- For a quasi-compact immersion `i : Z ⟶ Y`, the ideal sheaf of the closed immersion
 `i.liftCoborder` of `Z` into the open `i.coborderRange` is the restriction of `ker i` to that open.
