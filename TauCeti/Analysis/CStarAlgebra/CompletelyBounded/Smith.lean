@@ -46,7 +46,7 @@ vectors `eₜ ∈ ℂᵐ`, each a unit vector or zero, spanning every `vᵣ`. So
 
 public section
 
-open scoped ComplexOrder InnerProductSpace
+open scoped ComplexOrder InnerProductSpace Matrix
 open WithCStarModule CStarModule
 
 namespace LinearMap
@@ -90,7 +90,7 @@ private theorem sum_smul_eq_sum_smul_compress {κ ι : Type*} [Fintype κ] [Fint
   have hr : (Matrix.of f)ᴴ * (Matrix.of w').map star = (Matrix.of w).map star := by
     ext l s
     simp [Matrix.mul_apply, hw]
-  have h := congr_fun₂ (Matrix.scalarMulMul_scalarMulMul (Matrix.of v')ᵀ (Matrix.of e)
+  have h := Matrix.ext_iff.mpr (Matrix.scalarMulMul_scalarMulMul (Matrix.of v')ᵀ (Matrix.of e)
     (CStarMatrix.ofMatrix.symm x) (Matrix.of f)ᴴ ((Matrix.of w').map star)) r s
   rw [hl, hr] at h
   simpa using h.symm
