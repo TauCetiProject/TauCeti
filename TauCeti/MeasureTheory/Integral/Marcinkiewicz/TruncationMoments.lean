@@ -304,8 +304,7 @@ theorem lintegral_ofReal_mul_lintegral_tsub_rpow (hs : 0 < s) (hsp : s < p)
         ∫⁻ x, g x ^ p ∂μ := by
   rw [← lintegral_lintegral_comp_eq_mul_lintegral_rpow
     (K := fun t y => ENNReal.ofReal (p * t ^ (p - s - 1)) * (y - ENNReal.ofReal t) ^ s)
-    (by fun_prop) (fun t a b hab => by dsimp only; gcongr) (fun t => by
-      simp [ENNReal.zero_rpow_of_pos hs])
+    (by fun_prop) (fun t a b hab => by dsimp only; gcongr)
     (lintegral_ofReal_mul_tsub_rpow hs hsp) hg]
   exact setLIntegral_congr_fun measurableSet_Ioi fun t _ =>
     (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top).symm
@@ -322,8 +321,7 @@ theorem lintegral_ofReal_mul_lintegral_min_rpow (hp : 0 < p) (hpr : p < r)
   have hr : 0 < r := hp.trans hpr
   rw [← lintegral_lintegral_comp_eq_mul_lintegral_rpow
     (K := fun t y => ENNReal.ofReal (p * t ^ (p - r - 1)) * min y (ENNReal.ofReal t) ^ r)
-    (by fun_prop) (fun t a b hab => by dsimp only; gcongr) (fun t => by
-      simp [ENNReal.zero_rpow_of_pos hr])
+    (by fun_prop) (fun t a b hab => by dsimp only; gcongr)
     (lintegral_ofReal_mul_min_rpow hp hpr) hg]
   exact setLIntegral_congr_fun measurableSet_Ioi fun t _ =>
     (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top).symm
