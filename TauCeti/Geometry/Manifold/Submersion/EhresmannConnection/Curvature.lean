@@ -5,293 +5,370 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.VectorBundle.Tensoriality
+public import TauCeti.Geometry.Manifold.Distribution.Levi
+public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Graph
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.VectorField
-import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Geometry.Manifold.VectorField.Related
 
 /-!
-# Curvature of an Ehresmann connection
+# The curvature of an Ehresmann connection
 
-The curvature of a horizontal splitting is the defect of its horizontal lift in preserving
-Lie brackets: `K(X, Y) = [hX, hY] - h[X, Y]`. It is a vertical vector field, alternating and
-linear over functions on the base. Thus it measures precisely the vertical obstruction to
-bracket closure of lifted fields. Neither completeness of vector fields nor flatness of the
-connection is assumed. The tensoriality and verticality results assume complete scalar and total
-model spaces; the base model space is finite-dimensional for any Ehresmann connection, so its
-completeness follows.
+Let `D` be a `C^n` Ehresmann connection on `f : P → B`, with `1 ≤ n`, and write `X^h` for the
+horizontal lift of a vector field `X` on `B`. The **curvature** of `D` measures how far the
+horizontal lift is from preserving Lie brackets:
 
-This file proves verticality, the vertical-projection formula, tensoriality (linearity over
-functions on the base, and dependence only on the values of the fields at the projected point),
-and the characterization of zero curvature on a pair of fields by horizontality of their
-bracket. The regularity assumptions for the latter results are pointwise: the fields are
-differentiable at the projected point.
+`K (X, Y) = [X^h, Y^h] - [X, Y]^h`.
+
+Since `X^h` and `Y^h` are `f`-related to `X` and `Y`, the bracket `[X^h, Y^h]` is `f`-related to
+`[X, Y]`, so `K (X, Y)` is vertical: it is the vertical part of `[X^h, Y^h]`. Its value at a point
+`x` depends only on `X (f x)` and `Y (f x)`, as it is read off the Levi form of the horizontal
+distribution, whose value on two horizontal vectors is the class of minus the bracket of any
+horizontal extensions modulo `D x`. Here the curvature at `x` is *defined* pointwise as the
+alternating bilinear map
+
+`K_x : T_(f x) B × T_(f x) B → ker (df_x)`,
+`K_x (u, v) = -ι (L_D x (h u, h v))`,
+
+where `h` is the horizontal lift, `L_D` is the Levi form `TauCeti.distributionLeviForm`, and
+`ι : T_x P ⧸ D x ≃ ker (df_x)` is the isomorphism given by the vertical complement of `D x`
+(`TauCeti.IsEhresmannConnection.curvature`). The formula `K (X, Y) = [X^h, Y^h] - [X, Y]^h` is
+then a theorem, for `1 ≤ n` and `𝕜` equal to `ℝ` or `ℂ`
+(`TauCeti.IsEhresmannConnection.coe_curvature_eq_mlieBracket_horizontalLiftField_sub`), and the
+curvature is tensorial by construction.
+
+The connection is **flat** when its curvature vanishes. Flatness is exactly involutivity of the
+horizontal distribution
+(`TauCeti.IsEhresmannConnection.isInvolutiveDistribution_iff_curvature_eq_zero`), and on a flat
+connection the horizontal lift preserves Lie brackets. The curvature is natural under
+morphisms of Ehresmann connections whose map of total spaces is a `C²` local diffeomorphism
+(`TauCeti.IsEhresmannConnectionHom.mfderiv_curvature`), so it is an invariant of connections under
+isomorphisms whose map of total spaces is `C²`.
+
+For the graph connection `v ↦ (v, A p v)` of a family `A : E × F → (E →L[𝕜] F)` on the product
+`E × F → E`, the curvature at `p` is the vertical vector
+
+`K_p (v, w) = (0, DA_p (v, A p v) w - DA_p (w, A p w) v)`
+
+(`TauCeti.coe_curvature_graphDistribution`), the coordinate form of the integrability condition
+of the equation `dy = A (x, y) dx`. In particular the product connection `A = 0` is flat.
+
+## Main definitions
+
+* `TauCeti.IsEhresmannConnection.curvature`: the curvature of an Ehresmann connection at a point,
+  an alternating bilinear map on the tangent space of the base with values in the vertical space.
+
+## Main results
+
+* `TauCeti.IsEhresmannConnection.coe_curvature_mfderiv_apply`: the curvature on the projections
+  of two horizontal vector fields is the vertical part of their Lie bracket.
+* `TauCeti.IsEhresmannConnection.coe_curvature_eq_mlieBracket_horizontalLiftField_sub`: the
+  curvature on two vector fields of the base is `[X^h, Y^h] - [X, Y]^h`.
+* `TauCeti.IsEhresmannConnection.curvature_eq_zero_iff_mlieBracket_horizontalLiftField_mem`: the
+  curvature vanishes on the values of two fields exactly when the bracket of their horizontal
+  lifts is horizontal.
+* `TauCeti.IsEhresmannConnection.isInvolutiveDistribution_iff_curvature_eq_zero`: a connection is
+  flat exactly when its horizontal distribution is involutive.
+* `TauCeti.IsEhresmannConnection.mlieBracket_horizontalLiftField_of_curvature_eq_zero`: where the
+  curvature vanishes, the horizontal lift preserves Lie brackets.
+* `TauCeti.IsEhresmannConnectionHom.mfderiv_curvature`: morphisms of Ehresmann connections which
+  are `C²` local diffeomorphisms of the total spaces intertwine the curvatures.
+* `TauCeti.coe_curvature_graphDistribution`: the curvature of a graph connection in coordinates.
 
 ## References
 
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer
-  (1993), §9.3 (horizontal splittings and their curvature).
+  (1993), §9.4 (the curvature of a connection on a fibred manifold, its vanishing as
+  integrability of the horizontal distribution, and its local formula).
 -/
 
 public section
 
 noncomputable section
 
-open Filter VectorField
+open Set Filter Function Module VectorField
 open scoped Manifold ContDiff Topology
 
-namespace TauCeti.IsEhresmannConnection
+namespace TauCeti
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {P : Type*} [TopologicalSpace P] [ChartedSpace H P] [IsManifold I 1 P]
+  {P : Type*} [TopologicalSpace P] [ChartedSpace H P] [IsManifold I 2 P]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G}
   {B : Type*} [TopologicalSpace B] [ChartedSpace G B]
-  {n : ℕ∞ω} {π : P → B} {D : Π x : P, Submodule 𝕜 (TangentSpace I x)}
-  (hD : IsEhresmannConnection I J n π D)
+  {n : ℕ∞ω} {f : P → B} {D : Π x : P, Submodule 𝕜 (TangentSpace I x)}
 
-/-- The curvature of a horizontal splitting, with sign convention
-`K(X, Y) = [hX, hY] - h[X, Y]`. For fields differentiable at the projected point and a
-sufficiently regular projection and splitting, its values lie in the vertical tangent space. -/
-def curvature (X Y : Π b : B, TangentSpace J b) (x : P) : TangentSpace I x :=
-  mlieBracket I (hD.horizontalLiftField X) (hD.horizontalLiftField Y) x -
-    hD.horizontalLiftField (mlieBracket J X Y) x
+namespace IsEhresmannConnection
 
-/-- Curvature evaluated at a point is the difference of the lifted brackets. -/
-theorem curvature_apply (X Y : Π b : B, TangentSpace J b) (x : P) :
-    hD.curvature X Y x =
-      mlieBracket I (hD.horizontalLiftField X) (hD.horizontalLiftField Y) x -
-        hD.horizontalLiftField (mlieBracket J X Y) x :=
+variable (hD : IsEhresmannConnection I J n f D)
+
+/-- The **curvature** of an Ehresmann connection at `x`: the alternating bilinear map
+`T_(f x) B × T_(f x) B → ker (df_x)` sending `(u, v)` to minus the Levi form of the horizontal
+distribution on the horizontal lifts of `u` and `v`, read in the vertical space through the
+isomorphism `T_x P ⧸ D x ≃ ker (df_x)`.
+
+When `1 ≤ n` and `𝕜` is `ℝ` or `ℂ`, it sends `(u, v)` to the vertical part of `[V, W] x`, for any
+vector fields `V` and `W` which are horizontal near `x`, differentiable at `x` and lift `u` and
+`v` at `x` (`TauCeti.IsEhresmannConnection.coe_curvature_mfderiv_apply`). -/
+def curvature (x : P) :
+    TangentSpace J (f x) →ₗ[𝕜] TangentSpace J (f x) →ₗ[𝕜] (mfderiv I J f x).ker :=
+  -(((distributionLeviForm D x).compl₁₂ (hD.horizontalLift x).toLinearMap
+    (hD.horizontalLift x).toLinearMap).compr₂
+      ((D x).quotientEquivOfIsCompl _ (hD.isCompl_ker x)).toLinearMap)
+
+/-- The curvature on `u` and `v` is minus the Levi form of the horizontal distribution on their
+horizontal lifts, read in the vertical space. -/
+theorem curvature_apply (x : P) (u v : TangentSpace J (f x)) :
+    hD.curvature x u v = -(D x).quotientEquivOfIsCompl _ (hD.isCompl_ker x)
+      (distributionLeviForm D x (hD.horizontalLift x u) (hD.horizontalLift x v)) :=
   (rfl)
 
-/-- Curvature is alternating. -/
+/-- The curvature is antisymmetric. -/
+theorem curvature_swap (x : P) (u v : TangentSpace J (f x)) :
+    hD.curvature x v u = -hD.curvature x u v := by
+  rw [curvature_apply, curvature_apply, distributionLeviForm_swap, map_neg]
+
+/-- The curvature is alternating. -/
 @[simp]
-theorem curvature_self (X : Π b : B, TangentSpace J b) : hD.curvature X X = 0 := by
-  ext x
-  simp [curvature]
+theorem curvature_self (x : P) (u : TangentSpace J (f x)) : hD.curvature x u u = 0 := by
+  simp [curvature_apply]
 
-/-- Curvature vanishes when its first field is zero. -/
-@[simp]
-theorem curvature_zero_left (X : Π b : B, TangentSpace J b) : hD.curvature 0 X = 0 := by
-  ext x
-  simp [curvature]
+/-- The curvature vanishes at `x` exactly when the Levi form of the horizontal distribution does. -/
+theorem curvature_eq_zero_iff_distributionLeviForm_eq_zero (x : P) :
+    hD.curvature x = 0 ↔ distributionLeviForm D x = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · ext u v
+    have huv := LinearMap.congr_fun₂ h (mfderiv I J f x u) (mfderiv I J f x v)
+    rw [curvature_apply, horizontalLift_mfderiv, horizontalLift_mfderiv] at huv
+    simpa using huv
+  · ext u v
+    simp [curvature_apply, h]
 
-/-- Curvature vanishes when its second field is zero. -/
-@[simp]
-theorem curvature_zero_right (X : Π b : B, TangentSpace J b) : hD.curvature X 0 = 0 := by
-  ext x
-  simp [curvature]
+variable [IsRCLikeNormedField 𝕜]
 
-/-- Curvature is skew-symmetric. -/
-theorem curvature_swap (X Y : Π b : B, TangentSpace J b) :
-    hD.curvature X Y = -hD.curvature Y X := by
-  ext x
-  simp only [curvature_apply, mlieBracket_swap (V := hD.horizontalLiftField X),
-    mlieBracket_swap (V := X), horizontalLiftField_neg, Pi.neg_apply]
-  abel
-
-section LiftRegularity
-
-include hD in
-/-- The model space of the base is finite-dimensional, being isomorphic to a horizontal space. -/
-private theorem finiteDimensional_model (x : P) : FiniteDimensional 𝕜 F :=
-  have := hD.finiteDimensional x
-  (hD.horizontalLift x).symm.finiteDimensional
-
-include hD in
-/-- The model space of the base is complete. -/
-private theorem completeSpace_model [CompleteSpace 𝕜] (x : P) : CompleteSpace F :=
-  have := hD.finiteDimensional_model x
-  FiniteDimensional.completeSpace 𝕜 F
-
-/-- The horizontal lift of a field differentiable at `π x` is differentiable at `x`. -/
-private theorem mdifferentiableAt_horizontalLiftField [CompleteSpace 𝕜] [IsManifold J 2 B] {x : P}
-    {X : Π b : B, TangentSpace J b} (hπ : ContMDiffAt I J 2 π x) (hn : 1 ≤ n)
-    (hX : MDiffAt (T% X) (π x)) : MDiffAt (T% (hD.horizontalLiftField X)) x := by
-  have := hD.finiteDimensional_model x
-  have : IsManifold J 1 B := .of_le (by norm_num : (1 : ℕ∞ω) ≤ 2)
-  have : IsManifold J (1 + 1) B := by rw [one_add_one_eq_two]; infer_instance
-  have : ContMDiffVectorBundle 1 F (TangentSpace J : B → Type _) J :=
-    TangentBundle.contMDiffVectorBundle
-  -- Expand `X` near `π x` in the local frame induced by a trivialization `e`.
-  set e := trivializationAt F (TangentSpace J) (π x)
-  have hx : π x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' (π x)
-  let b := Module.Basis.ofVectorSpace 𝕜 F
-  have hs (i) : CMDiffAt 1 (T% (hD.horizontalLiftField (e.localFrame b i))) x := by
-    have := (hD.of_le hn).contMDiffAt_horizontalLiftField hπ (by norm_num)
-      (contMDiffAt_localFrame_of_mem 1 e b i hx)
-    rwa [hD.horizontalLiftField_of_le hn] at this
-  have hc (i) : MDiffAt (LinearMap.piApply (e.localFrameCoeff J b i) X) (π x) :=
-    mdifferentiableAt_localFrameCoeff b hx hX i
-  have hsum : MDiffAt (T% (fun y ↦ ∑ i, LinearMap.piApply (e.localFrameCoeff J b i) X (π y) •
-      hD.horizontalLiftField (e.localFrame b i) y)) x :=
-    MDifferentiableAt.sum_section fun i _ ↦
-      ((hc i).comp x (hD.mdifferentiable x)).smul_section ((hs i).mdifferentiableAt one_ne_zero)
-  refine hsum.congr_of_eventuallyEq ?_
-  filter_upwards [hπ.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds hx)] with y hy
-  simp only [horizontalLiftField_apply]
-  rw [e.eq_sum_localFrameCoeff_smul (I := J) (s := X) (b := b) hy]
-  simp [map_sum, map_smul]
-
-end LiftRegularity
-
-section Tensoriality
-
-variable [CompleteSpace 𝕜] [CompleteSpace E]
-  [IsManifold I 2 P] [IsManifold J 2 B]
-  {x : P} {X Y Z : Π b : B, TangentSpace J b}
-  (hπ : ContMDiffAt I J 2 π x) (hn : 1 ≤ n)
-
-include hπ hn
-
-/-- Curvature is additive in its first argument. -/
-theorem curvature_add_left (hX : MDiffAt (T% X) (π x)) (hZ : MDiffAt (T% Z) (π x)) :
-    hD.curvature (X + Z) Y x = hD.curvature X Y x + hD.curvature Z Y x := by
-  have := hD.completeSpace_model x
-  simp only [curvature_apply, horizontalLiftField_add,
-    mlieBracket_add_left (hD.mdifferentiableAt_horizontalLiftField hπ hn hX)
-      (hD.mdifferentiableAt_horizontalLiftField hπ hn hZ),
-    mlieBracket_add_left hX hZ, horizontalLiftField_apply, map_add, Submodule.coe_add]
-  abel
-
-/-- Curvature is additive in its second argument. -/
-theorem curvature_add_right (hY : MDiffAt (T% Y) (π x)) (hZ : MDiffAt (T% Z) (π x)) :
-    hD.curvature X (Y + Z) x = hD.curvature X Y x + hD.curvature X Z x := by
-  rw [congrFun (hD.curvature_swap X (Y + Z)) x, Pi.neg_apply,
-    hD.curvature_add_left hπ hn hY hZ]
-  rw [hD.curvature_swap Y X, hD.curvature_swap Z X]
-  simp only [Pi.neg_apply, neg_neg, neg_add]
-
-/-- Multiplying the first field by a function on the base multiplies the curvature by its
-pullback. -/
-theorem curvature_smul_left {g : B → 𝕜} (hg : MDifferentiableAt J 𝓘(𝕜) g (π x))
-    (hX : MDiffAt (T% X) (π x)) :
-    hD.curvature (g • X) Y x = g (π x) • hD.curvature X Y x := by
-  have := hD.completeSpace_model x
-  -- The derivative terms in the two Lie brackets cancel.
-  rw [curvature_apply, horizontalLiftField_smul,
-    mlieBracket_smul_left (hg.comp x (hD.mdifferentiable x))
-      (hD.mdifferentiableAt_horizontalLiftField hπ hn hX),
-    hD.horizontalLiftField_apply (mlieBracket J (g • X) Y) x,
-    mlieBracket_smul_left hg hX,
-    mvfderiv_comp_apply x hg (hD.mdifferentiable x), hD.mfderiv_horizontalLiftField]
-  simp only [curvature_apply, horizontalLiftField_apply, Function.comp_apply, map_add, map_smul,
-    Submodule.coe_add, Submodule.coe_smul, smul_sub]
-  abel
-
-/-- Multiplying the second field by a function on the base multiplies the curvature by its
-pullback. -/
-theorem curvature_smul_right {g : B → 𝕜} (hg : MDifferentiableAt J 𝓘(𝕜) g (π x))
-    (hY : MDiffAt (T% Y) (π x)) :
-    hD.curvature X (g • Y) x = g (π x) • hD.curvature X Y x := by
-  rw [congrFun (hD.curvature_swap X (g • Y)) x, Pi.neg_apply,
-    hD.curvature_smul_left hπ hn hg hY]
-  rw [hD.curvature_swap Y X]
+/-- **The curvature is the vertical part of the bracket of horizontal fields.** For vector fields
+`V` and `W` on `P` which are differentiable at `x` and horizontal near `x`, the curvature at `x`
+on their projections `df_x (V x)` and `df_x (W x)` is the vertical part of `[V, W] x`. -/
+theorem coe_curvature_mfderiv_apply (hn : 1 ≤ n) {V W : Π y : P, TangentSpace I y} {x : P}
+    (hV : MDiffAt (T% V) x) (hW : MDiffAt (T% W) x) (hVD : ∀ᶠ y in 𝓝 x, V y ∈ D y)
+    (hWD : ∀ᶠ y in 𝓝 x, W y ∈ D y) :
+    (hD.curvature x (mfderiv I J f x (V x)) (mfderiv I J f x (W x)) : TangentSpace I x) =
+      (mfderiv I J f x).ker.projection (D x) (hD.isCompl_ker x).symm (mlieBracket I V W x) := by
+  rw [curvature_apply,
+    show hD.horizontalLift x (mfderiv I J f x (V x)) = ⟨V x, hVD.self_of_nhds⟩ from
+      hD.horizontalLift_mfderiv x ⟨V x, hVD.self_of_nhds⟩,
+    show hD.horizontalLift x (mfderiv I J f x (W x)) = ⟨W x, hWD.self_of_nhds⟩ from
+      hD.horizontalLift_mfderiv x ⟨W x, hWD.self_of_nhds⟩,
+    distributionLeviForm_apply hD.isContMDiffDistribution hn hV hW hVD hWD]
   simp
 
-/-- Curvature is homogeneous in its first argument. -/
-theorem curvature_const_smul_left (c : 𝕜) (hX : MDiffAt (T% X) (π x)) :
-    hD.curvature (c • X) Y x = c • hD.curvature X Y x :=
-  hD.curvature_smul_left hπ hn (g := fun _ ↦ c) mdifferentiableAt_const hX
-
-/-- Curvature is homogeneous in its second argument. -/
-theorem curvature_const_smul_right (c : 𝕜) (hY : MDiffAt (T% Y) (π x)) :
-    hD.curvature X (c • Y) x = c • hD.curvature X Y x :=
-  hD.curvature_smul_right hπ hn (g := fun _ ↦ c) mdifferentiableAt_const hY
-
-/-- Negating the first field negates the curvature. -/
-theorem curvature_neg_left (hX : MDiffAt (T% X) (π x)) :
-    hD.curvature (-X) Y x = -hD.curvature X Y x := by
-  rw [← neg_one_smul 𝕜 X, hD.curvature_const_smul_left hπ hn _ hX, neg_one_smul]
-
-/-- Negating the second field negates the curvature. -/
-theorem curvature_neg_right (hY : MDiffAt (T% Y) (π x)) :
-    hD.curvature X (-Y) x = -hD.curvature X Y x := by
-  rw [← neg_one_smul 𝕜 Y, hD.curvature_const_smul_right hπ hn _ hY, neg_one_smul]
-
-/-- Curvature is subtractive in its first argument. -/
-theorem curvature_sub_left (hX : MDiffAt (T% X) (π x)) (hZ : MDiffAt (T% Z) (π x)) :
-    hD.curvature (X - Z) Y x = hD.curvature X Y x - hD.curvature Z Y x := by
-  rw [sub_eq_add_neg, hD.curvature_add_left hπ hn hX (mdifferentiableAt_neg_section hZ),
-    hD.curvature_neg_left hπ hn hZ, ← sub_eq_add_neg]
-
-/-- Curvature is subtractive in its second argument. -/
-theorem curvature_sub_right (hY : MDiffAt (T% Y) (π x)) (hZ : MDiffAt (T% Z) (π x)) :
-    hD.curvature X (Y - Z) x = hD.curvature X Y x - hD.curvature X Z x := by
-  rw [sub_eq_add_neg, hD.curvature_add_right hπ hn hY (mdifferentiableAt_neg_section hZ),
-    hD.curvature_neg_right hπ hn hZ, ← sub_eq_add_neg]
-
-variable (Y) in
-/-- Curvature at `x` is tensorial at `π x` in its first argument. -/
-theorem tensorialAt_curvature_left : TensorialAt J F (hD.curvature · Y x) (π x) where
-  smul hg hX := hD.curvature_smul_left hπ hn hg hX
-  add hX hZ := hD.curvature_add_left hπ hn hX hZ
-
-variable (X) in
-/-- Curvature at `x` is tensorial at `π x` in its second argument. -/
-theorem tensorialAt_curvature_right : TensorialAt J F (hD.curvature X · x) (π x) where
-  smul hg hY := hD.curvature_smul_right hπ hn hg hY
-  add hY hZ := hD.curvature_add_right hπ hn hY hZ
-
-/-- **Tensoriality of curvature.** Curvature at `x` depends only on the values of its fields at
-`π x`. -/
-theorem curvature_congr {X' Y' : Π b : B, TangentSpace J b}
-    (hX : MDiffAt (T% X) (π x)) (hX' : MDiffAt (T% X') (π x))
-    (hY : MDiffAt (T% Y) (π x)) (hY' : MDiffAt (T% Y') (π x))
-    (hXX' : X (π x) = X' (π x)) (hYY' : Y (π x) = Y' (π x)) :
-    hD.curvature X Y x = hD.curvature X' Y' x := by
-  have := hD.finiteDimensional_model x
-  have : IsManifold J (1 + 1) B := by rw [one_add_one_eq_two]; infer_instance
-  have : ContMDiffVectorBundle 1 F (TangentSpace J : B → Type _) J :=
-    TangentBundle.contMDiffVectorBundle
-  exact TensorialAt.pointwise₂ (fun _ _ ↦ hD.tensorialAt_curvature_left _ hπ hn)
-    (fun _ _ ↦ hD.tensorialAt_curvature_right _ hπ hn) hX hX' hY hY' hXX' hYY'
-
-end Tensoriality
-
-section Verticality
-
-variable [CompleteSpace 𝕜] [CompleteSpace E]
-  [IsManifold I (minSmoothness 𝕜 2) P] [IsManifold J (minSmoothness 𝕜 2) B]
-  {x : P} {X Y : Π b : B, TangentSpace J b}
-  (hπ : ContMDiffAt I J (minSmoothness 𝕜 2) π x) (hn : 1 ≤ n)
-  (hX : MDiffAt (T% X) (π x)) (hY : MDiffAt (T% Y) (π x))
-
-include hπ hn hX hY
-
-/-- Curvature projects to zero in the tangent space of the base. -/
-@[simp]
-theorem mfderiv_curvature : mfderiv I J π x (hD.curvature X Y x) = 0 := by
-  have := hD.completeSpace_model x
-  have : IsManifold J 2 B := .of_le (le_minSmoothness (𝕜 := 𝕜))
-  have hπ₂ : ContMDiffAt I J 2 π x := hπ.of_le le_minSmoothness
-  rw [curvature_apply, map_sub,
-    mfderiv_mlieBracket_of_eventually_related hπ le_rfl
-      (hD.mdifferentiableAt_horizontalLiftField hπ₂ hn hX)
-      (hD.mdifferentiableAt_horizontalLiftField hπ₂ hn hY) hX hY
-      (Eventually.of_forall (hD.mfderiv_horizontalLiftField X))
-      (Eventually.of_forall (hD.mfderiv_horizontalLiftField Y)),
-    hD.mfderiv_horizontalLiftField, sub_self]
-
-/-- Curvature is the vertical projection of the bracket of horizontal lifts. -/
-theorem curvature_eq_projection_ker :
-    hD.curvature X Y x =
-      (mfderiv I J π x).ker.projection (D x) (hD.isCompl_ker x).symm
+/-- The curvature at `x` on `X (f x)` and `Y (f x)` is the vertical part of the bracket of the
+horizontal lifts of `X` and `Y`, for a map `f` which is `C²` at `x` and fields `X` and `Y`
+differentiable at `f x`. -/
+theorem coe_curvature_eq_projection_ker_mlieBracket_horizontalLiftField [IsManifold J 2 B]
+    {m : ℕ∞ω} (hn : 1 ≤ n) {x : P} (hf : ContMDiffAt I J m f x) (hm : 2 ≤ m)
+    {X Y : Π b : B, TangentSpace J b} (hX : MDiffAt (T% X) (f x)) (hY : MDiffAt (T% Y) (f x)) :
+    (hD.curvature x (X (f x)) (Y (f x)) : TangentSpace I x) =
+      (mfderiv I J f x).ker.projection (D x) (hD.isCompl_ker x).symm
         (mlieBracket I (hD.horizontalLiftField X) (hD.horizontalLiftField Y) x) := by
-  have hproj := hD.mfderiv_curvature hπ hn hX hY
-  rw [curvature_apply, map_sub, hD.mfderiv_horizontalLiftField, sub_eq_zero] at hproj
-  rw [hD.projection_ker_apply, hproj, curvature_apply, horizontalLiftField_apply]
+  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
+  have hK := hD.coe_curvature_mfderiv_apply hn
+    (hD.mdifferentiableAt_horizontalLiftField (hf.of_le hm) hn hX)
+    (hD.mdifferentiableAt_horizontalLiftField (hf.of_le hm) hn hY)
+    (Eventually.of_forall fun y ↦ hD.horizontalLiftField_mem X y)
+    (Eventually.of_forall fun y ↦ hD.horizontalLiftField_mem Y y)
+  rwa [mfderiv_horizontalLiftField, mfderiv_horizontalLiftField] at hK
 
-/-- The curvature on two fields vanishes exactly when the bracket of their horizontal lifts is
-horizontal. This is the bracket obstruction measured by curvature. -/
-theorem curvature_eq_zero_iff_mlieBracket_mem :
-    hD.curvature X Y x = 0 ↔
+/-- **Pointwise flatness is horizontality of brackets.** For a map `f` which is `C²` at `x` and
+fields `X` and `Y` differentiable at `f x`, the curvature at `x` vanishes on `X (f x)` and
+`Y (f x)` exactly when the bracket of the horizontal lifts of `X` and `Y` is horizontal at `x`. -/
+theorem curvature_eq_zero_iff_mlieBracket_horizontalLiftField_mem [IsManifold J 2 B] {m : ℕ∞ω}
+    (hn : 1 ≤ n) {x : P} (hf : ContMDiffAt I J m f x) (hm : 2 ≤ m)
+    {X Y : Π b : B, TangentSpace J b} (hX : MDiffAt (T% X) (f x)) (hY : MDiffAt (T% Y) (f x)) :
+    hD.curvature x (X (f x)) (Y (f x)) = 0 ↔
       mlieBracket I (hD.horizontalLiftField X) (hD.horizontalLiftField Y) x ∈ D x := by
-  rw [hD.curvature_eq_projection_ker hπ hn hX hY]
-  exact Submodule.projection_apply_eq_zero_iff (hD.isCompl_ker x).symm
+  rw [← Submodule.projection_apply_eq_zero_iff (hD.isCompl_ker x).symm,
+    ← hD.coe_curvature_eq_projection_ker_mlieBracket_horizontalLiftField hn hf hm hX hY,
+    ZeroMemClass.coe_eq_zero]
 
-end Verticality
+/-- **The curvature measures the failure of the horizontal lift to preserve brackets.** Let `f` be
+`C²` at `x`, and let `X` and `Y` be vector fields on `B` differentiable at `f x`. Then the
+curvature at `x` on `X (f x)` and `Y (f x)` is `[X^h, Y^h] x - [X, Y]^h x`.
 
-end TauCeti.IsEhresmannConnection
+The lifts are then differentiable at `x`
+(`TauCeti.IsEhresmannConnection.mdifferentiableAt_horizontalLiftField`). -/
+theorem coe_curvature_eq_mlieBracket_horizontalLiftField_sub [IsManifold J 2 B] {m : ℕ∞ω}
+    (hn : 1 ≤ n) {x : P} (hf : ContMDiffAt I J m f x) (hm : 2 ≤ m)
+    {X Y : Π b : B, TangentSpace J b} (hX : MDiffAt (T% X) (f x)) (hY : MDiffAt (T% Y) (f x)) :
+    (hD.curvature x (X (f x)) (Y (f x)) : TangentSpace I x) =
+      mlieBracket I (hD.horizontalLiftField X) (hD.horizontalLiftField Y) x -
+        hD.horizontalLiftField (mlieBracket J X Y) x := by
+  -- The model space `F` of the base is finite-dimensional, being isomorphic to `D x`, hence
+  -- complete.
+  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
+  have hXh := hD.mdifferentiableAt_horizontalLiftField (hf.of_le hm) hn hX
+  have hYh := hD.mdifferentiableAt_horizontalLiftField (hf.of_le hm) hn hY
+  have := hD.finiteDimensional x
+  have : FiniteDimensional 𝕜 F := (hD.horizontalLift x).symm.finiteDimensional
+  have : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
+  have : IsManifold I (minSmoothness 𝕜 2) P := by
+    rw [minSmoothness_of_isRCLikeNormedField]; infer_instance
+  have : IsManifold J (minSmoothness 𝕜 2) B := by
+    rw [minSmoothness_of_isRCLikeNormedField]; infer_instance
+  have hrel (Z : Π b : B, TangentSpace J b) :
+      ∀ᶠ y in 𝓝 x, mfderiv I J f y (hD.horizontalLiftField Z y) = Z (f y) :=
+    Eventually.of_forall fun y ↦ hD.mfderiv_horizontalLiftField Z y
+  rw [hD.coe_curvature_eq_projection_ker_mlieBracket_horizontalLiftField hn hf hm hX hY,
+    projection_ker_apply, mfderiv_mlieBracket_of_eventually_related hf
+    (by rwa [minSmoothness_of_isRCLikeNormedField]) hXh hYh hX hY (hrel X) (hrel Y),
+    horizontalLiftField_apply]
+
+/-- **On a flat connection the horizontal lift preserves brackets.** Where the curvature vanishes,
+`[X^h, Y^h] = [X, Y]^h`, under the hypotheses of
+`TauCeti.IsEhresmannConnection.coe_curvature_eq_mlieBracket_horizontalLiftField_sub`. -/
+theorem mlieBracket_horizontalLiftField_of_curvature_eq_zero [IsManifold J 2 B] {m : ℕ∞ω}
+    (hn : 1 ≤ n) {x : P} (hK : hD.curvature x = 0) (hf : ContMDiffAt I J m f x) (hm : 2 ≤ m)
+    {X Y : Π b : B, TangentSpace J b}
+    (hX : MDiffAt (T% X) (f x)) (hY : MDiffAt (T% Y) (f x)) :
+    mlieBracket I (hD.horizontalLiftField X) (hD.horizontalLiftField Y) x =
+      hD.horizontalLiftField (mlieBracket J X Y) x := by
+  have h := hD.coe_curvature_eq_mlieBracket_horizontalLiftField_sub hn hf hm hX hY
+  rw [hK, LinearMap.zero_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero] at h
+  exact sub_eq_zero.1 h.symm
+
+/-- **Flatness is involutivity.** A `C^n` Ehresmann connection with `1 ≤ n` has vanishing
+curvature exactly when its horizontal distribution is involutive. -/
+theorem isInvolutiveDistribution_iff_curvature_eq_zero (hn : 1 ≤ n) :
+    IsInvolutiveDistribution I D ↔ hD.curvature = 0 := by
+  rw [isInvolutiveDistribution_iff_distributionLeviForm_eq_zero hD.isContMDiffDistribution hn,
+    funext_iff]
+  simp only [Pi.zero_apply, hD.curvature_eq_zero_iff_distributionLeviForm_eq_zero]
+
+end IsEhresmannConnection
+
+/-! ### Naturality -/
+
+namespace IsEhresmannConnectionHom
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [CompleteSpace E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+  {Q : Type*} [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold I' 2 Q]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+  {G' : Type*} [TopologicalSpace G'] {J' : ModelWithCorners 𝕜 F' G'}
+  {C : Type*} [TopologicalSpace C] [ChartedSpace G' C]
+  {n' : ℕ∞ω} {ρ : Q → C} {D' : Π y : Q, Submodule 𝕜 (TangentSpace I' y)}
+  {Φ : P → Q} {φ : B → C} [IsRCLikeNormedField 𝕜]
+
+/-- **Naturality of the curvature.** Let `(Φ, φ)` be a morphism of `C¹` Ehresmann connections
+whose map of total spaces `Φ` is a `C²` local diffeomorphism at `x`. Then `dΦ_x` carries the
+curvature at `x` to the curvature at `Φ x`:
+`dΦ_x (K_x (u, v)) = K'_(Φ x) (dφ u, dφ v)`. -/
+theorem mfderiv_curvature (h : IsEhresmannConnectionHom I J I' J' f D ρ D' Φ φ)
+    (hD : IsEhresmannConnection I J n f D) (hD' : IsEhresmannConnection I' J' n' ρ D')
+    (hn : 1 ≤ n) (hn' : 1 ≤ n') {m : ℕ∞ω} {x : P} (hΦ : IsLocalDiffeomorphAt I I' m Φ x)
+    (hm : 2 ≤ m) (u v : TangentSpace J (f x)) :
+    mfderiv I I' Φ x (hD.curvature x u v) =
+      hD'.curvature (Φ x) (mfderiv J J' φ (f x) u) (mfderiv J J' φ (f x) v) := by
+  have hm0 : m ≠ 0 := (zero_lt_two.trans_le hm).ne'
+  have hfD (w : TangentSpace I x) (hw : w ∈ D x) : mfderiv I I' Φ x w ∈ D' (Φ x) :=
+    h.mfderiv_mem x hw
+  -- Near `x`, the inverse differentials of `Φ` map horizontal vectors to horizontal vectors.
+  have hfD' : ∀ᶠ y in 𝓝 x, ∀ w ∈ D' (Φ y), (mfderiv I I' Φ y).inverse w ∈ D y := by
+    filter_upwards [hΦ.eventually] with y hy w hw
+    have hinv := hy.isInvertible_mfderiv hm0
+    exact h.mem_of_mfderiv_mem hD hD' hinv.injective.injOn (by rwa [hinv.self_apply_inverse])
+  have key := distributionLeviForm_restrict_mfderiv (hD.isContMDiffDistribution.of_le hn)
+    (hD'.isContMDiffDistribution.of_le hn') hΦ.contMDiffAt hm (hΦ.isInvertible_mfderiv hm0) hfD
+    hfD' (hD.horizontalLift x u) (hD.horizontalLift x v)
+  have hres (w : TangentSpace J (f x)) :
+      (mfderiv I I' Φ x).toLinearMap.restrict hfD (hD.horizontalLift x w) =
+        hD'.horizontalLift (Φ x) (mfderiv J J' φ (f x) w) :=
+    Subtype.ext (h.mfderiv_horizontalLift hD hD' x w)
+  rw [hres, hres] at key
+  rw [hD.curvature_apply]
+  refine Eq.trans ?_ (congrArg Subtype.val (hD'.curvature_apply (Φ x) _ _)).symm
+  rw [key]
+  -- Both sides are linear in the class of the Levi form; compare them on representatives.
+  generalize distributionLeviForm D x (hD.horizontalLift x u) (hD.horizontalLift x v) = c
+  induction c using Submodule.Quotient.induction_on with
+  | _ w => simp [h.mfderiv_projection_ker hD hD']
+
+end IsEhresmannConnectionHom
+
+/-! ### Graph connections -/
+
+section Graph
+
+variable [IsRCLikeNormedField 𝕜] [CompleteSpace F] [FiniteDimensional 𝕜 E]
+
+/-- **The curvature of a graph connection.** For a `C^n` family `A : E × F → (E →L[𝕜] F)` with
+`1 ≤ n`, the curvature at `p` of the graph connection `v ↦ (v, A p v)` on `E × F → E` sends
+`(v, w)` to the vertical vector `(0, DA_p (v, A p v) w - DA_p (w, A p w) v)`. -/
+theorem coe_curvature_graphDistribution {A : E × F → E →L[𝕜] F} (hA : ContDiff 𝕜 n A)
+    (hn : 1 ≤ n) (p : E × F) (v w : E) :
+    ((isEhresmannConnection_graphDistribution hA).curvature p v w :
+        TangentSpace 𝓘(𝕜, E × F) p) =
+      ((0, fderiv 𝕜 A p (v, A p v) w - fderiv 𝕜 A p (w, A p w) v) : E × F) := by
+  have hAd : Differentiable 𝕜 A := hA.differentiable (zero_lt_one.trans_le hn).ne'
+  -- The horizontal vector fields `q ↦ (u, A q u)`, whose base component is constant.
+  let V (u : E) : Π q : E × F, TangentSpace 𝓘(𝕜, E × F) q := fun q ↦ (u, A q u)
+  have hVd (u : E) : Differentiable 𝕜 fun q : E × F ↦ ((u, A q u) : E × F) :=
+    (differentiable_const u).prodMk (hAd.clm_apply (differentiable_const u))
+  have hVD (u : E) : ∀ᶠ q in 𝓝 p, V u q ∈ graphDistribution A q :=
+    Eventually.of_forall fun q ↦ mem_graphDistribution.2 rfl
+  have hfst : mfderiv 𝓘(𝕜, E × F) 𝓘(𝕜, E) Prod.fst p = ContinuousLinearMap.fst 𝕜 E F :=
+    (ContinuousLinearMap.fst 𝕜 E F).mfderiv_eq
+  have hK := (isEhresmannConnection_graphDistribution hA).coe_curvature_mfderiv_apply hn
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt.2 (hVd v p))
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt.2 (hVd w p)) (hVD v) (hVD w)
+  have hfv (u : E) : mfderiv 𝓘(𝕜, E × F) 𝓘(𝕜, E) Prod.fst p (V u p) = u := by
+    rw [hfst]
+    -- `rfl` rather than `simp`: the goal applies `ContinuousLinearMap.fst 𝕜 E F` to a vector of
+    -- `TangentSpace 𝓘(𝕜, E × F) p`, which is `E × F` only up to unfolding, so `coe_fst'` does
+    -- not rewrite. The goal is the first projection of the pair `(u, A p u)`.
+    rfl
+  rw [hfv v, hfv w] at hK
+  -- The vertical part of the bracket `z` is `z - (z.1, A p z.1)`.
+  refine hK.trans (((isEhresmannConnection_graphDistribution hA).projection_ker_apply p _).trans ?_)
+  refine (congrArg (_ - ·) (horizontalLift_graphDistribution hA p _)).trans ?_
+  rw [hfst]
+  have hz : mlieBracket 𝓘(𝕜, E × F) (V v) (V w) p = lieBracket 𝕜 (V v) (V w) p :=
+    congrFun mlieBracket_eq_lieBracket p
+  -- The second component of the bracket of the graph fields is computed in `Graph.lean`.
+  have hsnd := snd_lieBracket_eq_of_eventually_mem_graphDistribution (hAd p) (hVd v p) (hVd w p)
+    (hVD v) (hVD w)
+  -- Componentwise in `E × F`, which is `TangentSpace 𝓘(𝕜, E × F) p` by definition: the first
+  -- component is `z.1 - z.1`, and the second is `z.2 - A p z.1`.
+  refine Prod.ext (sub_self _) ?_
+  change (mlieBracket 𝓘(𝕜, E × F) (V v) (V w) p).2 -
+    A p (mlieBracket 𝓘(𝕜, E × F) (V v) (V w) p).1 = _
+  rw [hz]
+  exact sub_eq_of_eq_add' hsnd
+
+/-- **The product connection is flat.** -/
+@[simp]
+theorem curvature_graphDistribution_zero (hA : ContDiff 𝕜 n (0 : E × F → E →L[𝕜] F)) :
+    (isEhresmannConnection_graphDistribution hA).curvature = 0 := by
+  -- The curvature only depends on the distribution, so compute it on the smooth product
+  -- connection through the Levi form, whatever the smoothness `n`.
+  have h₁ : ContDiff 𝕜 1 (0 : E × F → E →L[𝕜] F) := contDiff_const
+  funext p
+  have hD := isEhresmannConnection_graphDistribution hA
+  have hD₁ := isEhresmannConnection_graphDistribution h₁
+  refine (hD.curvature_eq_zero_iff_distributionLeviForm_eq_zero p).2
+    ((hD₁.curvature_eq_zero_iff_distributionLeviForm_eq_zero p).1 ?_)
+  refine LinearMap.ext fun (v : E) ↦ LinearMap.ext fun (w : E) ↦ Subtype.ext ?_
+  -- The zero vertical vector, read in `TangentSpace 𝓘(𝕜, E × F) p`, is the zero of `E × F` by
+  -- definition.
+  change _ = (0 : E × F)
+  refine (coe_curvature_graphDistribution h₁ le_rfl p v w).trans ?_
+  simp only [fderiv_zero, Pi.zero_apply, zero_apply, sub_self]
+  exact Prod.mk_zero_zero
+
+end Graph
+
+end TauCeti

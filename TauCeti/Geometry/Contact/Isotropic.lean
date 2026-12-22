@@ -106,6 +106,16 @@ theorem IsHorizontalMap.le_orthogonalBilin [IsManifold I (n + 1) M]
   rintro ⟨_, hu⟩ ⟨v, rfl⟩ ⟨_, hu'⟩ ⟨w, rfl⟩
   exact hf.distributionLeviForm_eq_zero hD.isContMDiffDistribution hk hn hfy w v
 
+/-- A tangent vector `df_y t` of a horizontal map, viewed in the contact hyperplane, lies in the
+Levi orthogonal of the tangent image. -/
+theorem IsHorizontalMap.mfderiv_mem_orthogonalBilin [IsManifold I (n + 1) M]
+    (hD : IsContactDistribution I n D) (hn : 1 ≤ n) (hf : IsHorizontalMap J D f) {y : N}
+    (hfy : ContMDiffAt J I 2 f y) (t : TangentSpace J y) :
+    (⟨mfderiv J I f y t, hf.mfderiv_mem y t⟩ : D (f y)) ∈
+      ((LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype).orthogonalBilin
+        (distributionLeviForm D (f y)) :=
+  hf.le_orthogonalBilin hD hn hfy ⟨t, rfl⟩
+
 /-- **Isotropic maps into a contact manifold have at most half the dimension of the contact
 hyperplanes.** If `D` is a `C^n` contact structure, with `1 ≤ n`, on a manifold of dimension
 `2 m + 1`, and `f` is horizontal for `D`, that is isotropic, of class `C²` at `y` and with

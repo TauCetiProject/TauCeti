@@ -498,6 +498,13 @@ noncomputable def piTensorEquiv (m n : ℕ) :
   (((Pi.basisFun R (Fin m)).tensorProduct (Pi.basisFun R (Fin n))).reindex
     finProdFinEquiv).equivFun
 
+/-- Sending elementary tensors of coordinate vectors to the flattened standard basis
+is the coordinate equivalence of the tensor product. -/
+theorem tensorProduct_basisFun_equiv (m n : ℕ) :
+    ((Pi.basisFun R (Fin m)).tensorProduct (Pi.basisFun R (Fin n))).equiv
+      (Pi.basisFun R (Fin (m * n))) finProdFinEquiv = piTensorEquiv R m n :=
+  Module.Basis.equiv_piBasisFun _ _
+
 /-- On a pure tensor `u ⊗ₜ v`, the coordinate at `finProdFinEquiv (i, j)` is `u i * v j`. -/
 @[simp] theorem piTensorEquiv_tmul_apply {m n : ℕ} (u : Fin m → R) (v : Fin n → R)
     (i : Fin m) (j : Fin n) :

@@ -70,12 +70,18 @@ products of the frame with its image under `γ`.
   columns and preserves the frame Gram matrix under left and right multiplication.
 * `TauCeti.det_eq_one_of_mem_besselU`: elements of the unipotent Bessel group have determinant `1`.
 * `TauCeti.mem_besselU_iff_forall_le`: membership in the unipotent Bessel group, entry by entry.
+* `Matrix.submatrix_mul_besselFrame`: the frame block of a product `M G` is the product of the frame
+  blocks, for `G` block unitriangular for the levels.
+* `TauCeti.submatrix_besselFrame_mul_of_mem_frameFixingSubgroup`: left multiplication by an isometry
+  fixing the frame does not change the frame block of an element of `U`.
 * `TauCeti.splitGram_mul_apply_inl`, `TauCeti.splitGram_mul_apply_eStar`: the Gram matrix of the
   split form exchanges the rows `e_a` and `e*_a`; `TauCeti.splitGram_mulVec_apply_inl`,
   `TauCeti.vecMul_splitGram_apply_inl` and their `eStar` forms are the same for vectors, and
   `TauCeti.star_single_inl_dotProduct_splitGram_mulVec`,
   `TauCeti.star_single_eStar_dotProduct_splitGram_mulVec` give `h(e_a, w) = w(e*_a)` and
-  `h(e*_a, w) = w(e_a)` for the split form `h`.
+  `h(e*_a, w) = w(e_a)` for the split form `h`;
+  `TauCeti.splitGram_mulVec_apply_of_splitFloor_lt` states the exchange for vectors at any index
+  of floor below `ϱ`, through `TauCeti.oppositeSplitIndex`.
 * `TauCeti.vecMul_splitGram_apply_eq_zero_of_besselFloor_le`,
   `TauCeti.star_dotProduct_splitGram_mulVec_eq_zero_of_besselFloor`: for `a < ϱ`, the vectors
   supported on the floors above `a` are orthogonal to those supported on the floors at most `a`.
@@ -115,6 +121,10 @@ The definitions are adapted from the Lean project grh-lean, also called riemann-
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/General/Groups/BesselGroups.lean` (declarations `New.Shape.Form.splitGram`,
 `New.BesselIndex.level`, `New.Shape.Form.besselU`, `New.Shape.Form.besselU0`).
+The multiplicativity of the frame block follows
+https://github.com/leanprover-community/riemann-hypothesis (Apache 2.0, descended from grh-lean) at
+revision `bc0e48a9c6`, file `src/Lib/Adelic/Witt/WittTheorem.lean`, declarations
+`New.submatrix_mul_besselFrame` and `New.frameMatrix_mul`.
 For the Bessel subgroups compare
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
   L-values, and restriction problems in the representation theory of classical groups*,
@@ -608,6 +618,15 @@ theorem splitGram_mulVec_apply_eStar (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
     (splitGram ϱ T *ᵥ w) (.inr (.inr a)) = w (.inl a) := by
   simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
+/-- Away from the middle block, that is, at an index `i` of floor below `ϱ`, the entry of `J w` is
+the entry of `w` at the opposite index, for the Gram matrix `J` of the split form. -/
+theorem splitGram_mulVec_apply_of_splitFloor_lt {i : SplitIndex ϱ μ} (hi : splitFloor i < ϱ)
+    (w : SplitIndex ϱ μ → R) : (splitGram ϱ T *ᵥ w) i = w (oppositeSplitIndex i) := by
+  rcases i with a | j | a
+  · simp
+  · simp at hi
+  · simp
+
 /-- The entry `e_a` of `x J` is the entry `e*_a` of `x`, for the Gram matrix `J` of the split
 form. -/
 @[simp]
@@ -1009,6 +1028,39 @@ theorem besselU0_le_frameFixingSubgroup : besselU0 ϱ T ≤ frameFixingSubgroup 
 theorem det_eq_one_of_mem_besselU {g : unitaryGroupOf (splitGram ϱ T)} (hg : g ∈ besselU ϱ T) :
     ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).det = 1 :=
   ((mem_besselU ϱ T).mp hg).det_eq_one
+
+/-- **The frame block is multiplicative.** If `G` is block unitriangular for the levels, it maps the
+frame `e_0, …, e_{ϱ-1}, z` into its span, so the frame columns of `M G` are those of `M` times the
+block of `G` on the frame. The map `e` selects rows of `M`. -/
+theorem _root_.Matrix.submatrix_mul_besselFrame {ϱ : ℕ} {S m n : Type*} [NonAssocSemiring S]
+    (M : Matrix m (BesselIndex ϱ κ) S) (e : n → m)
+    {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) S} (hG : G.BlockUnitriangular splitLevel) :
+    (M * G).submatrix e besselFrame =
+      M.submatrix e besselFrame * G.submatrix besselFrame besselFrame :=
+  submatrix_mul_of_apply_eq_one_apply M G e besselFrame_injective fun k b hk ↦ by
+    refine blockUnitriangular_iff_forall_le.1 hG k _ ?_
+    by_cases h : k ∈ Set.range (besselFrame (ϱ := ϱ) (κ := κ))
+    · obtain ⟨a, rfl⟩ := h
+      simpa only [splitLevel_besselFrame, Fin.val_fin_le] using hk a rfl
+    · exact (splitLevel_le_of_mem_range_besselFrame ⟨b, rfl⟩).trans
+        (le_splitLevel_of_notMem_range_besselFrame h)
+
+variable {ϱ T} in
+/-- Left multiplication by an isometry fixing the frame does not change the frame block of an
+element of `U`. -/
+theorem submatrix_besselFrame_mul_of_mem_frameFixingSubgroup {u g : unitaryGroupOf (splitGram ϱ T)}
+    (hu : u ∈ frameFixingSubgroup ϱ T) (hg : g ∈ besselU ϱ T) :
+    (((u * g : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix besselFrame besselFrame =
+      ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+        besselFrame besselFrame := by
+  have hu1 : ((u : GL (BesselIndex ϱ κ) R) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix besselFrame besselFrame = 1 := by
+    rw [← submatrix_one besselFrame (besselFrame_injective (ϱ := ϱ) (κ := κ))]
+    ext a b
+    exact (mem_frameFixingSubgroup ϱ T).1 hu _ _ ⟨b, rfl⟩
+  rw [Subgroup.coe_mul, Units.val_mul, submatrix_mul_besselFrame _ _ ((mem_besselU ϱ T).1 hg), hu1,
+    one_mul]
 
 section Entries
 

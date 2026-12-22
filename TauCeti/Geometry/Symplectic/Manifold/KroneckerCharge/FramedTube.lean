@@ -12,6 +12,7 @@ import TauCeti.AlgebraicTopology.Cohomology.Excision
 import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Disjoint
 import TauCeti.AlgebraicTopology.Cohomology.ProdThomPair.Basic
+import TauCeti.Data.Set.Lattice
 
 /-!
 # Relative classes on the cores of framed tubes are determined by their charges
@@ -171,26 +172,6 @@ private theorem isIso_singularCohomologyMap_prodThomPairTubeMap (h : IsFramedTub
       obtain ⟨x, rfl⟩ := not_not.1 hy
       exact ⟨(x, 0), h.apply_zero x⟩) 2
 
-/-- The charge of a class of `(ℂ, ℂ ∖ {0})` on the unit disc `𝔻 ↪ ℂ`, written as a pairing with the
-fundamental class of the disc along any set `A` equal to its centre. This transports
-`TauCeti.relativeCharge_eq_singularKronecker_singularCohomologyMap` along the equation for `A`: the
-preimage of the core under a normal disc is the centre of the disc only propositionally. -/
-private theorem singularKronecker_ofSubsetMap_coe {A : Set 𝔻}
-    (hA : A = (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ)) ⁻¹' {0}) (hAc : IsCompact A)
-    (hmaps : MapsTo (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) Aᶜ
-      ({0}ᶜ : Set (TopCat.of ℂ)))
-    (β : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularCohomology
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2) :
-    (((TopPair.ofSubset (Aᶜ : Set (TopCat.of 𝔻))).singularKronecker ℤ 2
-        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap
-          (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) hmaps) 2 β)).hom
-        (((complexHomologicalOrientation ℂ).comap
-          Complex.UnitDisc.isOpenEmbedding_coe).fundamentalClassOn
-          Complex.finrank_real_complex hAc)).down =
-      relativeCharge β ⟨(↑), Complex.UnitDisc.continuous_coe⟩ (hA ▸ hAc) := by
-  subst hA
-  exact (relativeCharge_eq_singularKronecker_singularCohomologyMap _ _ _).symm
-
 variable (a : (TopPair.ofSubset ((range f)ᶜ : Set (TopCat.of Y))).singularCohomology
   (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
 
@@ -202,26 +183,15 @@ theorem relativeCharge_normalDisc_eq_singularKronecker (h : IsFramedTube f τ) (
       (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularKronecker ℤ 2
         (TopPair.singularCohomologyMap (h.framingPairMap x) 2 a)).hom
         (Complex.orientation.localOrientation Complex.finrank_real_complex).val).down := by
-  have hA : h.normalDisc x ⁻¹' range f =
-      (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ)) ⁻¹' {0} := by
-    rw [h.preimage_normalDisc_range]
-    ext z
-    simp
-  have hmaps : MapsTo (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩)
-      (h.normalDisc x ⁻¹' range f)ᶜ ({0}ᶜ : Set (TopCat.of ℂ)) := by
-    rw [hA, ← preimage_compl, ConcreteCategory.hom_ofHom]
-    exact mapsTo_preimage _ _
-  -- The normal disc, as a map of pairs, is the inclusion of the unit disc into the fibre over `x`,
-  -- followed by the framing.
-  have hfac : TopPair.ofSubsetMap (TopCat.ofHom (h.normalDisc x))
-      ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 (subset_refl _))) =
-      TopPair.ofSubsetMap (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) hmaps ≫
-        h.framingPairMap x :=
-    TopPair.hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun _ ↦ by
-      simp [TopPair.Hom.fst_comp])
-  rw [relativeCharge_eq_singularKronecker_singularCohomologyMap, hfac,
-    TopPair.singularCohomologyMap_comp_apply, singularKronecker_ofSubsetMap_coe hA,
-    relativeCharge_coe_eq_singularKronecker_localOrientation]
+  -- The normal disc is the framing at `x` restricted to the unit disc, and the framing at `x`
+  -- meets the core only at the origin.
+  have hg : MapsTo (h.framing x) {0}ᶜ (range f)ᶜ := fun v hv hvf ↦
+    hv (h.apply_mem_range_iff.1 (by rwa [framing_apply] at hvf))
+  have hpair : h.framingPairMap x = TopPair.ofSubsetMap (TopCat.ofHom (h.framing x)) hg :=
+    TopPair.hom_ext_of_fst _ (by rw [framingPairMap_fst, TopPair.ofSubsetMap_fst])
+  rw [hpair]
+  exact relativeCharge_comp_coe_eq_singularKronecker a (h.framing x) hg
+    ⟨x, by rw [framing_apply, h.apply_zero]⟩ _
 
 /-- **Classes on the core of a framed tube are determined by their charges.** Two classes of
 `H²(Y, Y ∖ f(S); ℤ)` with the same charge on every normal disc of a framed tube around `f` with
@@ -260,16 +230,10 @@ theorem relativeCharge_normalDisc_eq_of_joined (h : IsFramedTube f τ) {x y : S}
           (Complex.UnitDisc.continuous_coe.comp continuous_snd))
       map_zero_left := fun z ↦ by simp
       map_one_left := fun z ↦ by simp }
-  refine relativeCharge_eq_of_homotopy a F ?_ _ _
-  -- The homotopy meets the core exactly along the centres of the discs.
-  have hF : (F : unitInterval × 𝔻 → Y) ⁻¹' range f = univ ×ˢ {0} := by
-    ext p
-    -- The homotopy at time `t` is the normal disc at `γ t`.
-    have hp : F p = h.normalDisc (γ p.1) p.2 := (h.normalDisc_apply _ _).symm
-    rw [mem_preimage, hp, ← mem_preimage, h.preimage_normalDisc_range]
-    simp
-  rw [hF]
-  exact isCompact_univ.prod isCompact_singleton
+  -- The homotopy at time `t` is the normal disc at `γ t`, which meets the core at its centre.
+  refine relativeCharge_eq_of_homotopy_of_mem_iff a F (fun t z ↦ ?_) _ _
+  rw [show F (t, z) = h.normalDisc (γ t) z from (h.normalDisc_apply _ _).symm, ← mem_preimage,
+    h.preimage_normalDisc_range, mem_singleton_iff]
 
 /-- **Charges are constant along a path-connected core.** When `S` is path-connected, all normal
 discs of a framed tube around `f` have the same charge for every class. -/
@@ -326,15 +290,11 @@ variable {Y : Type} [TopologicalSpace Y] {ι : Type*} {S : ι → Type} [∀ i, 
 the others, meets the union of their cores exactly at its centre. -/
 theorem preimage_normalDisc_iUnion_range (h : ∀ i, IsFramedTube (f i) (τ i))
     (hd : Pairwise fun i j ↦ Disjoint (range (τ i)) (range (f j))) (i : ι) (x : S i) :
-    (h i).normalDisc x ⁻¹' ⋃ j, range (f j) = {0} := by
-  rw [preimage_iUnion, ← (h i).preimage_normalDisc_range x]
-  refine subset_antisymm (iUnion_subset fun j ↦ ?_) (subset_iUnion_of_subset i subset_rfl)
-  obtain rfl | hji := eq_or_ne j i
-  · exact subset_rfl
+    (h i).normalDisc x ⁻¹' ⋃ j, range (f j) = {0} :=
   -- The normal disc of the tube `i` lies in its image, which misses the core of the tube `j`.
-  rintro z ⟨y, hy⟩
-  exact ((hd hji.symm).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ ⟨y, rfl⟩
-    (((h i).normalDisc_apply x z).symm.trans hy.symm)).elim
+  (preimage_iUnion_eq_of_ne ((h i).normalDisc x) fun _ hji z hz ↦
+    (hd hji.symm).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ hz ((h i).normalDisc_apply x z).symm).trans
+      ((h i).preimage_normalDisc_range x)
 
 /-- A normal disc of one of a family of framed tubes, the image of each tube missing the cores of
 the others, meets the union of their cores in a compact set. -/
@@ -380,13 +340,9 @@ theorem relativeCharge_singularCohomologyComplRestrict_normalDisc_of_ne
         (subset_iUnion (fun i ↦ range (f i)) j) 2 a)
       ((h i).normalDisc x) (isCompact_preimage_normalDisc_iUnion_range h hd i x) = 0 := by
   -- The normal disc of `τ i` lies in the image of `τ i`, which misses the core of `τ j`.
-  have hmiss : ∀ z, (h i).normalDisc x z ∉ range (f j) := fun z hz ↦
-    (hd hij).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ hz ((h i).normalDisc_apply x z).symm
-  have hcpt : IsCompact ((h i).normalDisc x ⁻¹' range (f j)) := by
-    rw [eq_empty_of_forall_notMem (s := (h i).normalDisc x ⁻¹' range (f j)) hmiss]
-    exact isCompact_empty
-  exact (relativeCharge_singularCohomologyMap_ofSubsetMap _
-    (subset_iUnion (fun k ↦ range (f k)) j) hcpt _).trans (relativeCharge_eq_zero _ hcpt hmiss)
+  exact relativeCharge_singularCohomologyMap_ofSubsetMap_eq_zero a
+    (subset_iUnion (fun k ↦ range (f k)) j)
+    (fun z hz ↦ (hd hij).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ hz ((h i).normalDisc_apply x z).symm) _
 
 variable [T2Space Y] [Fintype ι] [∀ i, CompactSpace (S i)] [∀ i, PathConnectedSpace (S i)]
 
@@ -417,24 +373,12 @@ theorem eq_sum_relativeCharge_normalDisc_smul (h : ∀ i, IsFramedTube (f i) (τ
   obtain ⟨a, rfl⟩ := TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint
     (fun i ↦ (h i).isClosed_range) hdf c
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- On the normal disc of the tube `i`, the sum only sees `a i`.
-  have hsub (j : ι) : (h i).normalDisc (x i) ⁻¹' range (f j) ⊆ {0} := by
-    rw [← preimage_normalDisc_iUnion_range h hd i (x i)]
-    exact preimage_mono (subset_iUnion (fun j ↦ range (f j)) j)
-  have hcpt (j : ι) : IsCompact ((h i).normalDisc (x i) ⁻¹' range (f j)) :=
-    ((finite_singleton 0).subset (hsub j)).isCompact
-  have hcharge : relativeCharge (∑ j, TopCat.singularCohomologyComplRestrict _ ℤ _
-      (subset_iUnion (fun i ↦ range (f i)) j) 2 (a j)) ((h i).normalDisc (x i))
-      (isCompact_preimage_normalDisc_iUnion_range h hd i (x i)) =
-      relativeCharge (a i) ((h i).normalDisc (x i))
-        ((h i).isCompact_preimage_normalDisc_range _) := by
-    rw [relativeCharge_sum, Finset.sum_eq_single i]
-    · exact relativeCharge_singularCohomologyMap_ofSubsetMap (a i)
-        (subset_iUnion (fun j ↦ range (f j)) i) (hcpt i) _
-    · exact fun j _ hji ↦
-        relativeCharge_singularCohomologyComplRestrict_normalDisc_of_ne h hd hji.symm (a j) (x i)
-    · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
-  rw [hcharge, ← map_zsmul, ← (h i).eq_relativeCharge_normalDisc_smul (a i) hθ (x i)]
+  -- On the normal disc of the tube `i`, which lies in the image of `τ i` and so misses the other
+  -- cores, the sum only sees `a i`.
+  rw [relativeCharge_sum_singularCohomologyComplRestrict a (fun j hji z hz ↦
+      (hd hji.symm).ne_of_mem ⟨(x i, (z : ℂ)), rfl⟩ hz ((h i).normalDisc_apply (x i) z).symm)
+      ((h i).isCompact_preimage_normalDisc_range _), ← map_zsmul,
+    ← (h i).eq_relativeCharge_normalDisc_smul (a i) hθ (x i)]
 
 omit [Fintype ι] [∀ i, PathConnectedSpace (S i)] in
 /-- **The Thom class of a tube has charge one on its own normal discs.** Under the hypotheses of

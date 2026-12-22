@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Order.Filter.Cofinite
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -34,9 +35,11 @@ function, is a finite sum over the support of the weights, and it cancels agains
 A product over a finset is compared with the `finprod` of a finitely supported family whose
 factors off the finset are all at least `1`, or all at most `1`. A `finsum` whose terms are fixed by
 multiplication by an element is fixed by it. Over a ring with no zero divisors, a product of two
-`finsum`s is the `finsum` over pairs of the products of their terms. A product over an open
-interval `(p, r)` with finitely many nontrivial factors splits at any `q ∈ (p, r)`. Finally, left
-multiplication by a left-regular element commutes with `finsum` even when the support is infinite.
+`finsum`s is the `finsum` over pairs of the products of their terms. Additive maps applied to
+finitely supported sums and summed over a finset can be applied termwise first. A product over an
+open interval `(p, r)` with finitely many nontrivial factors splits at any `q ∈ (p, r)`. Finally,
+left multiplication by a left-regular element commutes with `finsum` even when the support is
+infinite.
 
 ## Main results
 
@@ -105,6 +108,8 @@ multiplication by a left-regular element commutes with `finsum` even when the su
   fixed by left, respectively right, multiplication by `c` is fixed by it, whatever the support.
 * `TauCeti.finsum_mul_finsum`: `(∑ᶠ i, f i) * ∑ᶠ j, g j = ∑ᶠ p : ι × κ, f p.1 * g p.2` over a
   ring with no zero divisors, whatever the supports.
+* `TauCeti.sum_map_finsum_comm`: `∑ p ∈ s, φ p (∑ᶠ i, c p i) = ∑ᶠ i, ∑ p ∈ s, φ p (c p i)` for
+  additive maps `φ p` and finitely supported families `c p`.
 * `IsLeftRegular.mul_finsum`: left multiplication by a left-regular element commutes with
   `finsum`, whatever the support.
 * `IsUnit.smul_finsum`: a unit acting through a distributive monoid action commutes with
@@ -517,6 +522,18 @@ theorem finsum_mul_finsum (f : ι → R) (g : κ → R) :
   · rw [finsum_of_infinite_support hg, mul_zero]
 
 end ProdMul
+
+section MapFinsum
+
+/-- Additive maps applied to finitely supported sums and summed over a finset can be applied to
+each term first: `∑ p ∈ s, φ p (∑ᶠ i, c p i) = ∑ᶠ i, ∑ p ∈ s, φ p (c p i)`. -/
+theorem sum_map_finsum_comm {κ ι M N : Type*} [AddCommMonoid M] [AddCommMonoid N] (s : Finset κ)
+    (φ : κ → M →+ N) {c : κ → ι → M} (hc : ∀ p ∈ s, HasFiniteSupport (c p)) :
+    ∑ p ∈ s, φ p (∑ᶠ i, c p i) = ∑ᶠ i, ∑ p ∈ s, φ p (c p i) :=
+  (Finset.sum_congr rfl fun p hp => (φ p).map_finsum (hc p hp)).trans
+    (sum_finsum_comm _ _ fun p hp => (hc p hp).fun_comp (map_zero (φ p)))
+
+end MapFinsum
 
 section Interval
 

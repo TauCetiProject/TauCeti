@@ -31,7 +31,8 @@ In a sober space, `x ↦ closure {x}` is a bijection from component-generic poin
 irreducible components. For a continuous map between sober spaces, bijections on
 component-generic points are therefore equivalent to bijections on irreducible components by
 closure of image; a continuous generalizing map between quasi-sober spaces sends irreducible
-components onto irreducible components by closure of image. Bijections on component-generic
+components onto irreducible components by closure of image, and, when the target is irreducible,
+every component-generic point to its generic point. Bijections on component-generic
 points restrict along open embeddings, and can be checked on an open cover of the target and its
 inverse-image cover of the source; this permits component labels obtained on affine charts to be
 glued. For a generalizing map, such as a flat morphism of schemes, a bijection on irreducible
@@ -211,6 +212,15 @@ theorem GeneralizingMap.mapsTo_genericPoints [QuasiSober Y] {f : X → Y}
   have hfx : f x ⤳ hZ.genericPoint := hx' ▸ hxx'.map hc
   exact subset_closure.trans (hη.def ▸ hfx.closure_subset)
 
+/-- A continuous generalizing map, for instance a flat morphism of schemes, sends the generic
+point of every irreducible component of its source to the generic point of an irreducible
+quasi-sober `T₀` target. -/
+theorem GeneralizingMap.apply_eq_genericPoint_of_mem_genericPoints [QuasiSober Y] [T0Space Y]
+    [IrreducibleSpace Y] {f : X → Y} (hf : GeneralizingMap f) (hc : Continuous f) {x : X}
+    (hx : x ∈ genericPoints X) : f x = genericPoint Y :=
+  (TauCeti.mem_genericPoints_iff.mp (hf.mapsTo_genericPoints hc hx) _
+    ((genericPoint_spec Y).specializes (mem_univ (f x)))).symm
+
 /-- A continuous generalizing map between quasi-sober spaces, for instance a flat morphism of
 schemes, sends the irreducible components of its source onto irreducible components of its
 target by closure of image. -/
@@ -252,6 +262,14 @@ theorem Topology.IsOpenEmbedding.mem_genericPoints_iff {j : X → Y}
     rintro y ⟨hy, z, rfl⟩
     have hz := hpre hy
     rwa [hcl] at hz
+
+/-- An open embedding maps the component-generic points onto the component-generic points in
+its range. -/
+theorem Topology.IsOpenEmbedding.image_genericPoints {j : X → Y}
+    (hj : IsOpenEmbedding j) : j '' genericPoints X = genericPoints Y ∩ range j := by
+  have hpre : j ⁻¹' genericPoints Y = genericPoints X :=
+    Set.ext fun x ↦ hj.mem_genericPoints_iff x
+  rw [← hpre, Set.image_preimage_eq_inter_range]
 
 /-- For a continuous map between sober spaces, bijectivity on component-generic points is
 equivalent to bijectivity on irreducible components by closure of image. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Algebra.Star.Unitary.Basic
+import TauCeti.Data.Matrix.Block
 import TauCeti.NumberTheory.NumberField.CMField.UnimodularHermitian
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Matrix
 
@@ -34,6 +35,8 @@ group. The Gram matrix may be degenerate.
   the finite adeles with entries in `Ô`.
 * `TauCeti.exists_mem_integralAdelicUnitaryGroup_smul_single_eq`: `K₀` moves a standard basis
   vector to every integral vector of norm one.
+* `TauCeti.exists_mem_integralAdelicUnitaryGroup_toCols₁_eq`: orthonormal integral columns are the
+  first columns of an element of `K₀`.
 
 ## Method
 
@@ -198,5 +201,31 @@ theorem exists_mem_integralAdelicUnitaryGroup_smul_single_eq {ζ₄ ζ₇ : E}
     by_cases hi : i = i₀ <;> simp [X, hi]
   rw [hXe] at hkXY
   exact ⟨⟨k, hk⟩, funext fun i ↦ congrFun (congrFun hkXY i) ()⟩
+
+omit [Finite κ] in
+/-- **Orthonormal integral columns are first columns of `K₀`.** Let the CM field `E` contain a
+primitive fourth and a primitive seventh root of unity. If `Z` is a matrix of `m` columns over the
+finite adeles with entries in `Ô` and `Zᴴ * Z = 1`, then some `k` in the integral subgroup `K₀` of
+the finite adelic unitary group of rank `m + n` has `Z` as its first block of columns. -/
+theorem exists_mem_integralAdelicUnitaryGroup_toCols₁_eq [Fintype κ] {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {Z : Matrix (ι ⊕ κ) ι 𝔸ᶠ[E]}
+    (hZ : ∀ i j, Z i j ∈ integralAdeles (𝓞 E) E) (hZZ : Zᴴ * Z = 1) :
+    ∃ k ∈ integralAdelicUnitaryGroup E (ι ⊕ κ),
+      (((k : finiteAdelicUnitaryGroup E (ι ⊕ κ)) : GL (ι ⊕ κ) 𝔸ᶠ[E]) :
+        Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₁ = Z := by
+  set X : Matrix (ι ⊕ κ) ι 𝔸ᶠ[E] := (1 : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₁ with hX_def
+  have hX (i : ι ⊕ κ) (j : ι) : X i j ∈ integralAdeles (𝓞 E) E := by
+    rw [hX_def, toCols₁_apply, Matrix.one_apply]
+    split_ifs
+    exacts [one_mem _, zero_mem _]
+  have hXX : Xᴴ * X = 1 := by
+    ext i j
+    obtain rfl | hij := eq_or_ne i j
+    · simp [hX_def, Matrix.mul_apply, Matrix.one_apply]
+    · simp [hX_def, Matrix.mul_apply, Matrix.one_apply, hij, hij.symm]
+  obtain ⟨k, hk, hkZ⟩ := exists_mem_integralAdelicUnitaryGroup_mul_eq_of_forall_mem h₄ h₇ hX hZ
+    (fun j i ↦ star_mem_integralAdeles_iff.2 (hX i j))
+    (fun j i ↦ star_mem_integralAdeles_iff.2 (hZ i j)) hXX hZZ (hXX.trans hZZ.symm)
+  exact ⟨k, hk, by rw [← hkZ, hX_def, ← toCols₁_mul, Matrix.mul_one]⟩
 
 end TauCeti
