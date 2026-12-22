@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.Deriv.LipschitzReparametrization
 public import TauCeti.Geometry.Manifold.LipschitzCurve
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.Rademacher
-import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 
 /-!
 # Locally Lipschitz curves with velocities in a set of tangent vectors
@@ -22,26 +20,21 @@ the case where `C` is the set of future-directed causal vectors.
 
 The condition restricts to subintervals and is preserved by concatenation. When `C` is closed under
 multiplication by positive scalars, it is invariant under increasing bi-Lipschitz changes of
-parameter `φ`, those with `m (y - x) ≤ φ y - φ x ≤ K (y - x)` for `x ≤ y` in the parameter interval
-and constants `0 < m` and `K`. Such a `φ` maps null sets to null sets, and so does its inverse,
-which is a change of parameter of the same kind; where `φ` is differentiable its derivative is at
-least `m`, so the chain rule scales velocities by positive factors.
+parameter (`TauCeti.IsIncreasingBiLipschitzOn`): these preserve null sets and have a positive
+derivative at almost every parameter, so the chain rule scales velocities by positive factors.
 
 ## Main definitions
 
-* `TauCeti.Manifold.IsIncreasingBiLipschitzOn φ c d`: increasing bi-Lipschitz changes of parameter
-  on `[c, d]`.
 * `TauCeti.Manifold.IsLipschitzCurveIn C γ a b`: locally Lipschitz curves on `[a, b]` with almost
   all velocities in `C`.
 
 ## Main results
 
-* `TauCeti.Manifold.IsIncreasingBiLipschitzOn.of_leftInvOn`: the inverse of a change of parameter.
-* `TauCeti.Manifold.IsIncreasingBiLipschitzOn.ae_comp`: a property that holds almost everywhere
-  still does after an increasing bi-Lipschitz change of parameter.
+* `TauCeti.Manifold.isLipschitzCurveIn_iff_of_ne_zero`: if the vectors of `C` are nonzero, the
+  differentiability at almost every parameter follows from the condition on the velocity.
 * `TauCeti.Manifold.IsLipschitzCurveIn.mono`, `TauCeti.Manifold.IsLipschitzCurveIn.trans` and
   `TauCeti.Manifold.IsLipschitzCurveIn.if_le`: restriction and concatenation.
-* `TauCeti.Manifold.IsLipschitzCurveIn.comp_neg`: reversal.
+* `TauCeti.Manifold.isLipschitzCurveIn_comp_neg_iff`: reversal.
 * `TauCeti.Manifold.isLipschitzCurveIn_comp_iff`: invariance under changes of parameter.
 * `TauCeti.Manifold.IsLipschitzCurveIn.map`: images under `C¹` maps.
 -/
@@ -53,112 +46,12 @@ open scoped ContDiff Manifold NNReal Topology
 
 namespace TauCeti.Manifold
 
-/-! ### Increasing bi-Lipschitz changes of parameter -/
-
-variable {φ ψ : ℝ → ℝ} {c d t : ℝ}
-
-/-- An *increasing bi-Lipschitz change of parameter* on `[c, d]`, `c < d`: a function whose
-difference quotients on `[c, d]` lie between two positive constants. -/
-structure IsIncreasingBiLipschitzOn (φ : ℝ → ℝ) (c d : ℝ) : Prop where
-  /-- The endpoints are strictly ordered. -/
-  lt : c < d
-  /-- The difference quotients are bounded above and bounded below by a positive constant. -/
-  exists_bounds : ∃ m K : ℝ, 0 < m ∧ ∀ x ∈ Icc c d, ∀ y ∈ Icc c d, x ≤ y →
-    m * (y - x) ≤ φ y - φ x ∧ φ y - φ x ≤ K * (y - x)
-
-namespace IsIncreasingBiLipschitzOn
-
-/-- An increasing bi-Lipschitz change of parameter is strictly increasing. -/
-theorem strictMonoOn (h : IsIncreasingBiLipschitzOn φ c d) : StrictMonoOn φ (Icc c d) := by
-  obtain ⟨m, K, hm, hb⟩ := h.exists_bounds
-  intro x hx y hy hxy
-  linarith [(hb x hx y hy hxy.le).1, mul_pos hm (sub_pos.2 hxy)]
-
-/-- An increasing bi-Lipschitz change of parameter is Lipschitz. -/
-theorem exists_lipschitzOnWith (h : IsIncreasingBiLipschitzOn φ c d) :
-    ∃ K : ℝ≥0, LipschitzOnWith K φ (Icc c d) := by
-  obtain ⟨m, K, hm, hb⟩ := h.exists_bounds
-  have key : ∀ x ∈ Icc c d, ∀ y ∈ Icc c d, x ≤ y → dist (φ x) (φ y) ≤ K.toNNReal * dist x y := by
-    intro x hx y hy hxy
-    have h₁ := hb x hx y hy hxy
-    rw [dist_comm, dist_comm x, Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hxy),
-      abs_of_nonneg ((mul_nonneg hm.le (sub_nonneg.2 hxy)).trans h₁.1)]
-    exact h₁.2.trans (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal K) (sub_nonneg.2 hxy))
-  refine ⟨K.toNNReal, LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_⟩
-  rcases le_total x y with hxy | hxy
-  · exact key x hx y hy hxy
-  · rw [dist_comm, dist_comm x]
-    exact key y hy x hx hxy
-
-/-- An increasing bi-Lipschitz change of parameter is continuous. -/
-theorem continuousOn (h : IsIncreasingBiLipschitzOn φ c d) : ContinuousOn φ (Icc c d) :=
-  h.exists_lipschitzOnWith.elim fun _ hK ↦ hK.continuousOn
-
-/-- An increasing bi-Lipschitz change of parameter is a bijection of the parameter intervals. -/
-theorem bijOn (h : IsIncreasingBiLipschitzOn φ c d) : BijOn φ (Icc c d) (Icc (φ c) (φ d)) :=
-  ⟨h.strictMonoOn.monotoneOn.mapsTo_Icc, h.strictMonoOn.injOn,
-    intermediate_value_Icc h.lt.le h.continuousOn⟩
-
-/-- **The inverse** of an increasing bi-Lipschitz change of parameter is again one. -/
-theorem of_leftInvOn (h : IsIncreasingBiLipschitzOn φ c d) (hψ : LeftInvOn ψ φ (Icc c d)) :
-    IsIncreasingBiLipschitzOn ψ (φ c) (φ d) := by
-  have hc := left_mem_Icc.2 h.lt.le
-  have hd := right_mem_Icc.2 h.lt.le
-  refine ⟨h.strictMonoOn hc hd h.lt, ?_⟩
-  obtain ⟨m, K, hm, hb⟩ := h.exists_bounds
-  have hK : 0 < K := by
-    have h₁ := hb c hc d hd h.lt.le
-    exact pos_of_mul_pos_left ((mul_pos hm (sub_pos.2 h.lt)).trans_le (h₁.1.trans h₁.2))
-      (sub_pos.2 h.lt).le
-  refine ⟨K⁻¹, m⁻¹, inv_pos.2 hK, ?_⟩
-  rw [← h.bijOn.image_eq]
-  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
-  have h₁ := hb x hx y hy ((h.strictMonoOn.le_iff_le hx hy).1 hxy)
-  rw [hψ hx, hψ hy, inv_mul_le_iff₀ hK, le_inv_mul_iff₀ hm]
-  exact ⟨h₁.2, h₁.1⟩
-
-/-- **Null sets.** A property that holds at almost every point of `[φ c, φ d]` holds at `φ t` for
-almost every `t ∈ [c, d]`. Applied to the inverse of `φ`, this gives the converse. -/
-theorem ae_comp (h : IsIncreasingBiLipschitzOn φ c d) {p : ℝ → Prop}
-    (hp : ∀ᵐ r ∂volume.restrict (Icc (φ c) (φ d)), p r) :
-    ∀ᵐ t ∂volume.restrict (Icc c d), p (φ t) := by
-  rw [ae_restrict_iff' measurableSet_Icc, ae_iff] at hp ⊢
-  have hψ : LeftInvOn (Function.invFunOn φ (Icc c d)) φ (Icc c d) :=
-    h.strictMonoOn.injOn.leftInvOn_invFunOn
-  obtain ⟨K, hK⟩ := (h.of_leftInvOn hψ).exists_lipschitzOnWith
-  refine measure_mono_null (fun t ht ↦ ?_) ((hK.mono fun r hr ↦
-    (Classical.not_imp.1 hr).1).addHaar_image_eq_zero volume volume le_rfl hp)
-  obtain ⟨ht, htp⟩ := Classical.not_imp.1 ht
-  exact ⟨φ t, Classical.not_imp.2 ⟨h.bijOn.mapsTo ht, htp⟩, hψ ht⟩
-
-/-- An increasing bi-Lipschitz change of parameter has a positive derivative at almost every
-parameter. -/
-theorem ae_hasDerivAt (h : IsIncreasingBiLipschitzOn φ c d) :
-    ∀ᵐ t ∂volume.restrict (Icc c d), HasDerivAt φ (deriv φ t) t ∧ 0 < deriv φ t := by
-  obtain ⟨K, hK⟩ := h.exists_lipschitzOnWith
-  obtain ⟨m, _, hm, hb⟩ := h.exists_bounds
-  rw [← restrict_Ioo_eq_restrict_Icc, ae_restrict_iff' measurableSet_Ioo]
-  filter_upwards [hK.ae_differentiableWithinAt_of_mem (μ := volume)] with t ht hmem
-  have hnhds := Icc_mem_nhds hmem.1 hmem.2
-  have hd := ((ht (Ioo_subset_Icc_self hmem)).differentiableAt hnhds).hasDerivAt
-  refine ⟨hd, hm.trans_le ?_⟩
-  have hmono : MonotoneOn (fun s ↦ φ s - m * s) (Icc c d) := fun x hx y hy hxy ↦ by
-    linarith [(hb x hx y hy hxy).1]
-  have hd' : HasDerivAt (fun s ↦ φ s - m * s) (deriv φ t - m) t := by
-    simpa only [mul_one] using! hd.sub ((hasDerivAt_id t).const_mul m)
-  have hnonneg := hmono.derivWithin_nonneg (x := t)
-  rw [derivWithin_of_mem_nhds hnhds, hd'.deriv] at hnonneg
-  exact sub_nonneg.1 hnonneg
-
-end IsIncreasingBiLipschitzOn
-
-/-! ### Curves with almost all velocities in a set -/
-
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {C C' : Set (TangentBundle I M)} {γ δ : ℝ → M} {a b : ℝ}
+  {C C' : Set (TangentBundle I M)} {γ δ : ℝ → M} {φ : ℝ → ℝ}
+  {a b c d : ℝ}
 
 /-- A curve `γ` is *locally Lipschitz on `[a, b]` with velocities in* a set `C` of tangent vectors
 when `a < b`, it is locally Lipschitz on `[a, b]`, and at almost every parameter of `[a, b]` it is
@@ -245,10 +138,12 @@ theorem comp_neg (h : IsLipschitzCurveIn C γ a b)
   filter_upwards [hneg.ae hae] with t ht hmem
   obtain ⟨hd, hv⟩ := ht (hmaps hmem)
   refine ⟨hd.comp t (hasDerivAt_neg t).differentiableAt.mdifferentiableAt, ?_⟩
-  have hvel := curveVelocity_comp (I := I) (hasDerivAt_neg t) hd
-  rw [neg_one_smul] at hvel
+  have hvel : curveVelocity I (fun t ↦ γ (-t)) t = -curveVelocity I γ (-t) := by
+    simpa only [Function.comp_def, neg_one_smul] using
+      curveVelocity_comp (I := I) (hasDerivAt_neg t) hd
   rw [curveVelocityLift_apply] at hv ⊢
-  exact hvel ▸ hC _ _ hv
+  rw [hvel]
+  exact hC _ _ hv
 
 /-- The image of a curve with velocities in `C` under a `C¹` map whose differential maps `C` into
 `D` has velocities in `D`. -/
@@ -266,6 +161,28 @@ theorem map {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
 
 end IsLipschitzCurveIn
 
+/-- For a set `C` of nonzero tangent vectors, a curve has velocities in `C` on `[a, b]` iff `a < b`,
+it is locally Lipschitz on `[a, b]`, and its velocity at almost every parameter lies in `C`.
+Differentiability at such a parameter follows, since the velocity is nonzero. -/
+theorem isLipschitzCurveIn_iff_of_ne_zero (hC : ∀ p ∈ C, p.snd ≠ 0) :
+    IsLipschitzCurveIn C γ a b ↔ a < b ∧ IsLocallyLipschitzCurveOn I γ (Icc a b) ∧
+      ∀ᵐ t ∂volume.restrict (Icc a b), curveVelocityLift I γ t ∈ C :=
+  ⟨fun h ↦ ⟨h.lt, h.isLocallyLipschitzCurveOn, h.ae_mem.mono fun _ ht ↦ ht.2⟩,
+    fun h ↦ ⟨h.1, h.2.1, h.2.2.mono fun t ht ↦ ⟨.of_curveVelocity_ne_zero <| by
+      have h0 := hC _ ht
+      rw [curveVelocityLift_apply] at h0
+      exact h0, ht⟩⟩⟩
+
+/-- **Reversal.** If `C'` is the set of negatives of the vectors of `C`, then the reversed curve
+`t ↦ γ (-t)` has velocities in `C'` on `[-b, -a]` iff `γ` has velocities in `C` on `[a, b]`. -/
+theorem isLipschitzCurveIn_comp_neg_iff
+    (hC : ∀ (x : M) (v : TangentSpace I x),
+      TotalSpace.mk' E x (-v) ∈ C' ↔ TotalSpace.mk' E x v ∈ C) :
+    IsLipschitzCurveIn C' (fun t ↦ γ (-t)) (-b) (-a) ↔ IsLipschitzCurveIn C γ a b := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_neg fun x v ↦ (hC x v).2⟩
+  have h' := h.comp_neg (C' := C) fun x v hv ↦ (hC x (-v)).1 (by rwa [neg_neg])
+  simpa only [neg_neg] using h'
+
 /-- **Invariance under changes of parameter.** For `C` closed under multiplication by positive
 scalars and an increasing bi-Lipschitz change of parameter `φ` on `[c, d]`, the curve `γ ∘ φ` has
 velocities in `C` on `[c, d]` exactly when `γ` has velocities in `C` on `[φ c, φ d]`. -/
@@ -278,8 +195,9 @@ theorem isLipschitzCurveIn_comp_iff (hφ : IsIncreasingBiLipschitzOn φ c d)
     hφ.strictMonoOn.injOn.leftInvOn_invFunOn
   have hc := hψ (left_mem_Icc.2 hφ.lt.le)
   have hd := hψ (right_mem_Icc.2 hφ.lt.le)
-  refine ((hc.symm ▸ hd.symm ▸ h : IsLipschitzCurveIn C (γ ∘ φ) _ _).comp
-    (hφ.of_leftInvOn hψ) hC).congr ?_
+  have h' : IsLipschitzCurveIn C (γ ∘ φ) (Function.invFunOn φ (Icc c d) (φ c))
+      (Function.invFunOn φ (Icc c d) (φ d)) := by rwa [hc, hd]
+  refine (h'.comp (hφ.of_leftInvOn hψ) hC).congr ?_
   rw [← hφ.bijOn.image_eq]
   rintro _ ⟨t, ht, rfl⟩
   simp only [Function.comp_apply, hψ ht]

@@ -11,6 +11,9 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.Deriv.SignChange
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import TauCeti.Topology.EMetricSpace.Lipschitz
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Topology.MetricSpace.Lipschitz
 
 /-!
@@ -39,6 +42,13 @@ dimension the exceptional sets correspond in both directions
 
 No monotonicity is needed for these statements. These are the inputs for reparametrization
 invariance of locally Lipschitz curves with nonzero velocity almost everywhere.
+
+The orientation-preserving changes of parameter of a compact interval `[c, d]` are the functions
+with `m (y - x) ≤ φ y - φ x ≤ K (y - x)` for `x ≤ y` in `[c, d]` and constants `0 < m` and `K`
+(`TauCeti.IsIncreasingBiLipschitzOn`). The inverse of such a function is again one
+(`TauCeti.IsIncreasingBiLipschitzOn.of_leftInvOn`), properties that hold almost everywhere pull back
+along it (`TauCeti.IsIncreasingBiLipschitzOn.ae_comp`), and it has a positive derivative almost
+everywhere (`TauCeti.IsIncreasingBiLipschitzOn.ae_hasDerivAt`).
 -/
 
 public section
@@ -104,5 +114,101 @@ theorem ae_smul_ne_zero_of_leftInvOn {F : Type*} [NormedAddCommGroup F] [NormedS
   filter_upwards [hφ.ae_differentiableAt_of_mem hs,
     hψ.ae_comp_of_leftInvOn volume volume le_rfl hst hinv hγ'] with τ h₁ h₂ hτ
   exact smul_ne_zero (deriv_ne_zero_of_leftInvOn (hs.mem_nhds hτ) hψ hst hinv (h₁ hτ)) (h₂ hτ)
+
+/-! ### Increasing bi-Lipschitz changes of parameter of an interval -/
+
+variable {c d : ℝ}
+
+/-- An *increasing bi-Lipschitz change of parameter* on `[c, d]`, `c < d`: a function whose
+difference quotients on `[c, d]` lie between two positive constants. -/
+structure IsIncreasingBiLipschitzOn (φ : ℝ → ℝ) (c d : ℝ) : Prop where
+  /-- The endpoints are strictly ordered. -/
+  lt : c < d
+  /-- The difference quotients are bounded above and bounded below by a positive constant. -/
+  exists_bounds : ∃ m K : ℝ, 0 < m ∧ ∀ x ∈ Icc c d, ∀ y ∈ Icc c d, x ≤ y →
+    m * (y - x) ≤ φ y - φ x ∧ φ y - φ x ≤ K * (y - x)
+
+namespace IsIncreasingBiLipschitzOn
+
+/-- An increasing bi-Lipschitz change of parameter is strictly increasing. -/
+theorem strictMonoOn (h : IsIncreasingBiLipschitzOn φ c d) : StrictMonoOn φ (Icc c d) := by
+  obtain ⟨m, K, hm, hb⟩ := h.exists_bounds
+  intro x hx y hy hxy
+  linarith [(hb x hx y hy hxy.le).1, mul_pos hm (sub_pos.2 hxy)]
+
+/-- An increasing bi-Lipschitz change of parameter is Lipschitz. -/
+theorem exists_lipschitzOnWith (h : IsIncreasingBiLipschitzOn φ c d) :
+    ∃ K : ℝ≥0, LipschitzOnWith K φ (Icc c d) := by
+  obtain ⟨m, K, hm, hb⟩ := h.exists_bounds
+  have key : ∀ x ∈ Icc c d, ∀ y ∈ Icc c d, x ≤ y → dist (φ x) (φ y) ≤ K.toNNReal * dist x y := by
+    intro x hx y hy hxy
+    have h₁ := hb x hx y hy hxy
+    rw [dist_comm, dist_comm x, Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hxy),
+      abs_of_nonneg ((mul_nonneg hm.le (sub_nonneg.2 hxy)).trans h₁.1)]
+    exact h₁.2.trans (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal K) (sub_nonneg.2 hxy))
+  refine ⟨K.toNNReal, LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_⟩
+  rcases le_total x y with hxy | hxy
+  · exact key x hx y hy hxy
+  · rw [dist_comm, dist_comm x]
+    exact key y hy x hx hxy
+
+/-- An increasing bi-Lipschitz change of parameter is continuous. -/
+theorem continuousOn (h : IsIncreasingBiLipschitzOn φ c d) : ContinuousOn φ (Icc c d) :=
+  h.exists_lipschitzOnWith.elim fun _ hK ↦ hK.continuousOn
+
+/-- An increasing bi-Lipschitz change of parameter is a bijection of the parameter intervals. -/
+theorem bijOn (h : IsIncreasingBiLipschitzOn φ c d) : BijOn φ (Icc c d) (Icc (φ c) (φ d)) :=
+  ⟨h.strictMonoOn.monotoneOn.mapsTo_Icc, h.strictMonoOn.injOn,
+    intermediate_value_Icc h.lt.le h.continuousOn⟩
+
+/-- **The inverse** of an increasing bi-Lipschitz change of parameter is again one. -/
+theorem of_leftInvOn (h : IsIncreasingBiLipschitzOn φ c d) (hψ : LeftInvOn ψ φ (Icc c d)) :
+    IsIncreasingBiLipschitzOn ψ (φ c) (φ d) := by
+  have hc := left_mem_Icc.2 h.lt.le
+  have hd := right_mem_Icc.2 h.lt.le
+  refine ⟨h.strictMonoOn hc hd h.lt, ?_⟩
+  obtain ⟨m, K, hm, hb⟩ := h.exists_bounds
+  have hK : 0 < K := by
+    have h₁ := hb c hc d hd h.lt.le
+    exact pos_of_mul_pos_left ((mul_pos hm (sub_pos.2 h.lt)).trans_le (h₁.1.trans h₁.2))
+      (sub_pos.2 h.lt).le
+  refine ⟨K⁻¹, m⁻¹, inv_pos.2 hK, ?_⟩
+  rw [← h.bijOn.image_eq]
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
+  have h₁ := hb x hx y hy ((h.strictMonoOn.le_iff_le hx hy).1 hxy)
+  rw [hψ hx, hψ hy, inv_mul_le_iff₀ hK, le_inv_mul_iff₀ hm]
+  exact ⟨h₁.2, h₁.1⟩
+
+/-- **Null sets.** A property that holds at almost every point of `[φ c, φ d]` holds at `φ t` for
+almost every `t ∈ [c, d]`. Applied to the inverse of `φ`, this gives the converse. -/
+theorem ae_comp (h : IsIncreasingBiLipschitzOn φ c d) {p : ℝ → Prop}
+    (hp : ∀ᵐ r ∂volume.restrict (Icc (φ c) (φ d)), p r) :
+    ∀ᵐ t ∂volume.restrict (Icc c d), p (φ t) := by
+  rw [ae_restrict_iff' measurableSet_Icc] at hp ⊢
+  have hψ : LeftInvOn (Function.invFunOn φ (Icc c d)) φ (Icc c d) :=
+    h.strictMonoOn.injOn.leftInvOn_invFunOn
+  obtain ⟨K, hK⟩ := (h.of_leftInvOn hψ).exists_lipschitzOnWith
+  exact hK.locallyLipschitzOn.ae_comp_of_leftInvOn volume volume le_rfl h.bijOn.mapsTo hψ hp
+
+/-- An increasing bi-Lipschitz change of parameter has a positive derivative at almost every
+parameter. -/
+theorem ae_hasDerivAt (h : IsIncreasingBiLipschitzOn φ c d) :
+    ∀ᵐ t ∂volume.restrict (Icc c d), HasDerivAt φ (deriv φ t) t ∧ 0 < deriv φ t := by
+  obtain ⟨K, hK⟩ := h.exists_lipschitzOnWith
+  obtain ⟨m, _, hm, hb⟩ := h.exists_bounds
+  rw [← restrict_Ioo_eq_restrict_Icc, ae_restrict_iff' measurableSet_Ioo]
+  filter_upwards [hK.ae_differentiableWithinAt_of_mem (μ := volume)] with t ht hmem
+  have hnhds := Icc_mem_nhds hmem.1 hmem.2
+  have hd := ((ht (Ioo_subset_Icc_self hmem)).differentiableAt hnhds).hasDerivAt
+  refine ⟨hd, hm.trans_le ?_⟩
+  have hmono : MonotoneOn (fun s ↦ φ s - m * s) (Icc c d) := fun x hx y hy hxy ↦ by
+    linarith [(hb x hx y hy hxy).1]
+  have hd' : HasDerivAt (fun s ↦ φ s - m * s) (deriv φ t - m) t := by
+    simpa only [mul_one] using! hd.sub ((hasDerivAt_id t).const_mul m)
+  have hnonneg := hmono.derivWithin_nonneg (x := t)
+  rw [derivWithin_of_mem_nhds hnhds, hd'.deriv] at hnonneg
+  exact sub_nonneg.1 hnonneg
+
+end IsIncreasingBiLipschitzOn
 
 end TauCeti

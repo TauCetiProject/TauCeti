@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
+import TauCeti.Topology.EMetricSpace.Lipschitz.Union
 
 /-!
 # Locally Lipschitz curves in a manifold
@@ -76,12 +77,6 @@ theorem isLocallyLipschitzCurveOn_iff :
       MapsTo γ U (extChartAt I (γ t)).source ∧ LipschitzOnWith K (extChartAt I (γ t) ∘ γ) U :=
   Iff.rfl
 
-/-- A function equal on a set to a Lipschitz function is Lipschitz there. -/
-private theorem lipschitzOnWith_congr {F : Type*} [PseudoEMetricSpace F] {f g : ℝ → F} {K : ℝ≥0}
-    (h : LipschitzOnWith K f s) (he : EqOn g f s) : LipschitzOnWith K g s := fun x hx y hy ↦ by
-  rw [he hx, he hy]
-  exact h hx hy
-
 /-- A curve that is Lipschitz near `t` in an extended chart is continuous at `t`. -/
 private theorem continuousWithinAt_of_lipschitzOnWith {x : M} (ht : t ∈ s) {U : Set ℝ}
     (hU : U ∈ 𝓝[s] t) {K : ℝ≥0} (hmaps : MapsTo γ U (extChartAt I x).source)
@@ -132,7 +127,7 @@ private theorem exists_lipschitzOnWith_extChartAt_of_mem_source [IsManifold I 1 
     continuousWithinAt_of_lipschitzOnWith ht hU hmaps hK
       ((isOpen_extChartAt_source y).mem_nhds hy)
   refine ⟨V ∩ γ ⁻¹' (extChartAt I y).source, inter_mem hV hsource, L, fun _ hr ↦ hr.2,
-    lipschitzOnWith_congr (hL.mono inter_subset_left) fun r hr ↦ ?_⟩
+    (hL.mono inter_subset_left).congr fun r hr ↦ ?_⟩
   simp only [Function.comp_apply, (extChartAt I x).left_inv (hmaps (hVU hr.1))]
 
 /-- **Chart independence.** A curve is locally Lipschitz iff it is Lipschitz near each parameter
@@ -164,32 +159,6 @@ theorem _root_.ContMDiffOn.isLocallyLipschitzCurveOn (hγ : ContMDiffOn 𝓘(ℝ
     inter_mem hU (hcont (extChartAt_source_mem_nhds (γ t))), K, fun _ hr ↦ hr.2,
     hK.mono inter_subset_left⟩
 
-/-- Two functions that are Lipschitz on sets lying on either side of a common point are Lipschitz on
-the union. -/
-private theorem lipschitzOnWith_union {F : Type*} [PseudoEMetricSpace F] {f : ℝ → F} {K L : ℝ≥0}
-    (hs : LipschitzOnWith K f s) (hu : LipschitzOnWith L f u) (hbs : IsGreatest s b)
-    (hbu : IsLeast u b) : LipschitzOnWith (max K L) f (s ∪ u) := by
-  have key : ∀ x ∈ s, ∀ y ∈ u, edist (f x) (f y) ≤ (max K L : ℝ≥0) * edist x y := by
-    intro x hx y hy
-    have hxb := hbs.2 hx
-    have hby := hbu.2 hy
-    calc edist (f x) (f y) ≤ edist (f x) (f b) + edist (f b) (f y) := edist_triangle _ _ _
-      _ ≤ (max K L : ℝ≥0) * edist x b + (max K L : ℝ≥0) * edist b y :=
-        add_le_add ((hs hx hbs.1).trans (by gcongr; exact le_max_left K L))
-          ((hu hbu.1 hy).trans (by gcongr; exact le_max_right K L))
-      _ = (max K L : ℝ≥0) * edist x y := by
-        rw [← mul_add, edist_dist, edist_dist, edist_dist, ← ENNReal.ofReal_add dist_nonneg
-          dist_nonneg, Real.dist_eq, Real.dist_eq, Real.dist_eq, abs_of_nonpos (by linarith),
-          abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]
-        congr 2
-        ring
-  rintro x (hx | hx) y (hy | hy)
-  · exact (hs hx hy).trans (by gcongr; exact le_max_left K L)
-  · exact key x hx y hy
-  · rw [edist_comm, edist_comm x]
-    exact key y hy x hx
-  · exact (hu hx hy).trans (by gcongr; exact le_max_right K L)
-
 namespace IsLocallyLipschitzCurveOn
 
 /-- **Restriction** of a locally Lipschitz curve. -/
@@ -202,7 +171,7 @@ theorem congr (h : IsLocallyLipschitzCurveOn I γ s) (he : EqOn δ γ s) :
     IsLocallyLipschitzCurveOn I δ s := fun t ht ↦ by
   obtain ⟨U, hU, K, hmaps, hK⟩ := h t ht
   refine ⟨U ∩ s, inter_mem hU self_mem_nhdsWithin, K, fun r hr ↦ ?_,
-    lipschitzOnWith_congr (hK.mono inter_subset_left) fun r hr ↦ ?_⟩
+    (hK.mono inter_subset_left).congr fun r hr ↦ ?_⟩
   · rw [he hr.2, he ht]
     exact hmaps hr.1
   · simp only [Function.comp_apply, he hr.2, he ht]
@@ -224,7 +193,7 @@ theorem trans (h : IsLocallyLipschitzCurveOn I γ (Icc a b))
     obtain ⟨V, hV, L, hVmaps, hL⟩ := h' t h₂
     refine ⟨U ∩ Icc a t ∪ V ∩ Icc t c, ?_, max K L,
       (hUmaps.mono_left inter_subset_left).union (hVmaps.mono_left inter_subset_left),
-      lipschitzOnWith_union (hK.mono inter_subset_left) (hL.mono inter_subset_left)
+      (hK.mono inter_subset_left).union_of_isGreatest_of_isLeast (hL.mono inter_subset_left)
         ⟨⟨mem_of_mem_nhdsWithin h₁ hU, h₁⟩, fun _ hr ↦ hr.2.2⟩
         ⟨⟨mem_of_mem_nhdsWithin h₂ hV, h₂⟩, fun _ hr ↦ hr.2.1⟩⟩
     rw [← Icc_union_Icc_eq_Icc ht.1 ht.2, nhdsWithin_union]
@@ -265,7 +234,7 @@ theorem map {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   have hsource : γ ⁻¹' (f ⁻¹' (extChartAt J (f (γ t))).source) ∈ 𝓝[s] t :=
     (h.continuousOn t ht) (hf.continuous.continuousAt (extChartAt_source_mem_nhds (f (γ t))))
   refine ⟨V ∩ γ ⁻¹' (f ⁻¹' (extChartAt J (f (γ t))).source), inter_mem hV hsource, L,
-    fun _ hr ↦ hr.2, lipschitzOnWith_congr (hL.mono inter_subset_left) fun r hr ↦ ?_⟩
+    fun _ hr ↦ hr.2, (hL.mono inter_subset_left).congr fun r hr ↦ ?_⟩
   simp only [Function.comp_apply, (extChartAt I (γ t)).left_inv (hmaps (hVU hr.1))]
 
 /-- **Rademacher's theorem for curves.** A locally Lipschitz curve in a finite-dimensional manifold

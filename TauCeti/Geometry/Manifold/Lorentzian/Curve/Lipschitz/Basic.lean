@@ -26,7 +26,7 @@ is automatic by Rademacher's theorem.
 
 The metric may be of any class `C^k`, continuous metrics included. Timelike Lipschitz curves do not
 replace piecewise `C¹` ones in the definition of the chronological future: for continuous metrics
-the set of their endpoints need not be open.
+the set of their endpoints need not be open (Grant, Kunzinger, Sämann and Steinbauer, Example 3.1).
 
 ## Main definitions
 
@@ -42,6 +42,8 @@ the set of their endpoints need not be open.
 
 For each of the two classes, with the names for causal curves:
 
+* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausalCurve_iff_isLipschitzCurveIn`:
+  the comparison with `TauCeti.Manifold.IsLipschitzCurveIn`.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausalCurve_iff`: the
   characterization by the velocity at almost every parameter.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausalCurve.mono`,
@@ -57,6 +59,8 @@ For each of the two classes, with the names for causal curves:
 
 ## References
 
+* J. D. E. Grant, M. Kunzinger, C. Sämann, R. Steinbauer, *The future is not always open*, Lett.
+  Math. Phys. **110** (2020), 83–103.
 * E. Minguzzi, *Lorentzian causality theory*, Living Rev. Relativ. **22** (2019).
 -/
 
@@ -85,19 +89,19 @@ past-directed ones are the future-directed ones of `-τ`. -/
 def IsFutureTimelikeLipschitzCurve (τ : g.TimeOrientation) (γ : ℝ → M) (a b : ℝ) : Prop :=
   IsLipschitzCurveIn {p : TangentBundle I M | τ.IsFutureTimelike p.snd} γ a b
 
-omit [IsManifold I ∞ M] in
-/-- A curve with nonzero velocity is differentiable. -/
-private theorem mdifferentiableAt_of_curveVelocity_ne_zero {t : ℝ}
-    (h : curveVelocity I γ t ≠ 0) : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := by
-  by_contra hd
-  rw [curveVelocity_apply, mfderiv_zero_of_not_mdifferentiableAt hd] at h
-  exact h rfl
+/-- The future-directed causal curves are the locally Lipschitz curves with velocities in the set of
+future-directed causal vectors. -/
+theorem isFutureCausalCurve_iff_isLipschitzCurveIn :
+    τ.IsFutureCausalCurve γ a b ↔
+      IsLipschitzCurveIn {p : TangentBundle I M | τ.IsFutureCausal p.snd} γ a b :=
+  Iff.rfl
 
-/-- A future-directed causal vector is nonzero. -/
-private theorem ne_zero_of_isFutureCausal {x : M} {v : TangentSpace I x}
-    (hv : τ.IsFutureCausal v) : v ≠ 0 := by
-  rintro rfl
-  exact (LinearMap.BilinForm.isCausal_iff.1 hv.isCausal).2 rfl
+/-- The future-directed timelike Lipschitz curves are the locally Lipschitz curves with velocities
+in the set of future-directed timelike vectors. -/
+theorem isFutureTimelikeLipschitzCurve_iff_isLipschitzCurveIn :
+    τ.IsFutureTimelikeLipschitzCurve γ a b ↔
+      IsLipschitzCurveIn {p : TangentBundle I M | τ.IsFutureTimelike p.snd} γ a b :=
+  Iff.rfl
 
 /-- A curve is a future-directed timelike Lipschitz curve on `[a, b]` iff `a < b`, it is locally
 Lipschitz on `[a, b]`, and almost all its velocities are future-directed timelike. Differentiability
@@ -105,11 +109,9 @@ at such a parameter follows, since the velocity is nonzero. -/
 theorem isFutureTimelikeLipschitzCurve_iff :
     τ.IsFutureTimelikeLipschitzCurve γ a b ↔ a < b ∧ IsLocallyLipschitzCurveOn I γ (Icc a b) ∧
       ∀ᵐ t ∂volume.restrict (Icc a b), τ.IsFutureTimelike (curveVelocity I γ t) := by
-  refine ⟨fun h ↦ ⟨h.lt, h.isLocallyLipschitzCurveOn, h.ae_mem.mono fun t ht ↦ ?_⟩,
-    fun h ↦ ⟨h.1, h.2.1, h.2.2.mono fun t ht ↦ ⟨mdifferentiableAt_of_curveVelocity_ne_zero
-      (ne_zero_of_isFutureCausal ht.isFutureCausal), ?_⟩⟩⟩
-  · simpa only [curveVelocityLift_apply, mem_ofPred_eq] using ht.2
-  · simpa only [curveVelocityLift_apply, mem_ofPred_eq] using ht
+  rw [isFutureTimelikeLipschitzCurve_iff_isLipschitzCurveIn,
+    isLipschitzCurveIn_iff_of_ne_zero fun _ hp ↦ IsFutureTimelike.ne_zero hp]
+  simp only [curveVelocityLift_apply, mem_ofPred_eq]
 
 /-- A curve is future-directed causal on `[a, b]` iff `a < b`, it is locally Lipschitz on `[a, b]`,
 and almost all its velocities are future-directed causal. Differentiability at such a parameter
@@ -117,11 +119,9 @@ follows, since the velocity is nonzero. -/
 theorem isFutureCausalCurve_iff :
     τ.IsFutureCausalCurve γ a b ↔ a < b ∧ IsLocallyLipschitzCurveOn I γ (Icc a b) ∧
       ∀ᵐ t ∂volume.restrict (Icc a b), τ.IsFutureCausal (curveVelocity I γ t) := by
-  refine ⟨fun h ↦ ⟨h.lt, h.isLocallyLipschitzCurveOn, h.ae_mem.mono fun t ht ↦ ?_⟩,
-    fun h ↦ ⟨h.1, h.2.1, h.2.2.mono fun t ht ↦ ⟨mdifferentiableAt_of_curveVelocity_ne_zero
-      (ne_zero_of_isFutureCausal ht), ?_⟩⟩⟩
-  · simpa only [curveVelocityLift_apply, mem_ofPred_eq] using ht.2
-  · simpa only [curveVelocityLift_apply, mem_ofPred_eq] using ht
+  rw [isFutureCausalCurve_iff_isLipschitzCurveIn,
+    isLipschitzCurveIn_iff_of_ne_zero fun _ hp ↦ IsFutureCausal.ne_zero hp]
+  simp only [curveVelocityLift_apply, mem_ofPred_eq]
 
 /-- **Future-directed timelike Lipschitz curves are future-directed causal curves.** -/
 theorem IsFutureTimelikeLipschitzCurve.isFutureCausalCurve
@@ -219,13 +219,8 @@ theorem isFutureCausalCurve_comp_iff (hφ : IsIncreasingBiLipschitzOn φ c d) :
 /-- **Reversal**: `t ↦ γ (-t)` is a future-directed causal curve for `-τ` iff `γ` is one for `τ`. -/
 theorem isFutureCausalCurve_neg_comp_neg_iff :
     (-τ).IsFutureCausalCurve (fun t ↦ γ (-t)) (-b) (-a) ↔
-      τ.IsFutureCausalCurve γ a b := by
-  have key : ∀ {σ : g.TimeOrientation} {η : ℝ → M} {u v : ℝ},
-      σ.IsFutureCausalCurve η u v →
-        (-σ).IsFutureCausalCurve (fun t ↦ η (-t)) (-v) (-u) := fun h ↦
-    IsLipschitzCurveIn.comp_neg h fun x v hv ↦
-      isFutureCausal_neg_iff.2 ((neg_neg v).symm ▸ hv)
-  exact ⟨fun h ↦ by simpa only [neg_neg] using key h, key⟩
+      τ.IsFutureCausalCurve γ a b :=
+  isLipschitzCurveIn_comp_neg_iff fun _ _ ↦ isFutureCausal_neg_iff.trans (by rw [neg_neg]; rfl)
 
 /-- **Invariance under changes of parameter**: for an increasing bi-Lipschitz change of parameter
 `φ` of `[c, d]`, `γ ∘ φ` is a future-directed timelike Lipschitz curve on `[c, d]` iff `γ` is one on
@@ -239,13 +234,8 @@ theorem isFutureTimelikeLipschitzCurve_comp_iff (hφ : IsIncreasingBiLipschitzOn
 for `τ`. -/
 theorem isFutureTimelikeLipschitzCurve_neg_comp_neg_iff :
     (-τ).IsFutureTimelikeLipschitzCurve (fun t ↦ γ (-t)) (-b) (-a) ↔
-      τ.IsFutureTimelikeLipschitzCurve γ a b := by
-  have key : ∀ {σ : g.TimeOrientation} {η : ℝ → M} {u v : ℝ},
-      σ.IsFutureTimelikeLipschitzCurve η u v →
-        (-σ).IsFutureTimelikeLipschitzCurve (fun t ↦ η (-t)) (-v) (-u) := fun h ↦
-    IsLipschitzCurveIn.comp_neg h fun x v hv ↦
-      isFutureTimelike_neg_iff.2 ((neg_neg v).symm ▸ hv)
-  exact ⟨fun h ↦ by simpa only [neg_neg] using key h, key⟩
+      τ.IsFutureTimelikeLipschitzCurve γ a b :=
+  isLipschitzCurveIn_comp_neg_iff fun _ _ ↦ isFutureTimelike_neg_iff.trans (by rw [neg_neg]; rfl)
 
 /-! ### Images under maps preserving the metric -/
 
