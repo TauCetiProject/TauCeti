@@ -20,12 +20,10 @@ powers `Eᵢ^(r)`, `Fᵢ^(r)` shift the weight by `±rαᵢ`. These are the cond
 `[K_y; 0 choose n]` becomes `binom(H_y, n)`.
 
 The weight laws prescribe the action of `[K_y; c choose n]` for every integer `c`. At `q = 1` the
-case `c = 0` suffices, by the Pascal recurrence for the toral binomials.
+case `c = 0` suffices, by the Pascal recurrence `specializedToralBinomial_add_one`.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.specializedToralBinomial_add_one`: the Pascal recurrence for
-  the toral binomials in the specialized integral form, over any commutative ring.
 * `TauCeti.QuantizedEnvelopingAlgebra.satisfiesWeightLaws_iff_of_laurentParameter_eq_one`: the
   weight laws at `q = 1`.
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.specializedK_smul_eq_self`: on a type-1
@@ -40,7 +38,6 @@ case `c = 0` suffices, by the Pascal recurrence for the toral binomials.
 public section
 
 open LaurentPolynomial
-open scoped TensorProduct
 
 namespace TauCeti
 
@@ -48,58 +45,9 @@ namespace QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
 
-/-! ### The Pascal recurrence -/
-
-section Pascal
-
-variable (D) (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
-
-/-- `[K_y; c + 1 choose t + 1] = v^(t+1) [K_y; c choose t + 1] + v^(t-c) K_y⁻¹ [K_y; c choose t]` in
-the specialized integral form. -/
-theorem specializedToralBinomial_add_one (y : Y) (c : ℤ) (t : ℕ) :
-    specializedToralBinomial D R y (c + 1) (t + 1) =
-      algebraMap ℤ[T;T⁻¹] R (T ((t : ℤ) + 1)) • specializedToralBinomial D R y c (t + 1) +
-        algebraMap ℤ[T;T⁻¹] R (T ((t : ℤ) - c)) •
-          (specializedK D R (-y) * specializedToralBinomial D R y c t) := by
-  let K := FractionRing ℤ[T;T⁻¹]
-  have ht : laurentParameter K ^ ((t : ℤ) + 1) - laurentParameter K ^ (-((t : ℤ) + 1)) ≠ 0 := by
-    rw [← algebraMap_T_eq_laurentParameter_zpow, ← algebraMap_T_eq_laurentParameter_zpow,
-      ← map_sub]
-    exact (map_ne_zero_iff _ (IsFractionRing.injective ℤ[T;T⁻¹] K)).2
-      (T_sub_T_ne_zero (by omega))
-  have h : (⟨_, toralBinomial_mem_integralForm y (c + 1) (t + 1)⟩ : integralForm D K) =
-      T (R := ℤ) ((t : ℤ) + 1) • ⟨_, toralBinomial_mem_integralForm y c (t + 1)⟩ +
-        T (R := ℤ) ((t : ℤ) - c) • (⟨_, k_mem_integralForm (-y)⟩ *
-          ⟨_, toralBinomial_mem_integralForm y c t⟩) := by
-    apply Subtype.ext
-    rw [Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_smul, Subalgebra.coe_mul,
-      ← algebraMap_smul K, ← algebraMap_smul K (T (R := ℤ) ((t : ℤ) - c)),
-      algebraMap_T_eq_laurentParameter_zpow, algebraMap_T_eq_laurentParameter_zpow]
-    exact toralBinomial_add_one D _ ht y c
-  rw [specializedToralBinomial_def, specializedToralBinomial_def, specializedToralBinomial_def,
-    specializedK_def, h, Algebra.TensorProduct.tmul_mul_tmul, one_mul, TensorProduct.tmul_add,
-    TensorProduct.tmul_smul, TensorProduct.tmul_smul, algebraMap_smul, algebraMap_smul]
-
-end Pascal
-
 /-! ### The weight laws -/
 
 variable {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k] (hq : laurentParameter k = 1)
-
-include hq in
-private theorem algebraMap_signedLaurentQuantumBinomial_of_eq_one (N : ℤ) (n : ℕ) :
-    algebraMap ℤ[T;T⁻¹] k (signedLaurentQuantumBinomial N n) = (Ring.choose N n : ℤ) := by
-  rw [algebraMap_eq_laurentEval_laurentParameter, show laurentParameterUnit k = 1 from
-    Units.ext (by rw [val_laurentParameterUnit, hq, Units.val_one]),
-    laurentEval_one_signedLaurentQuantumBinomial]
-
-include hq in
-private theorem laurentEval_signedLaurentQuantumBinomial_of_eq_one (d : ℕ) (N : ℤ) (n : ℕ) :
-    laurentEval (R := ℤ) (laurentParameterUnit k ^ d) (signedLaurentQuantumBinomial N n) =
-      (Ring.choose N n : ℤ) := by
-  rw [show laurentParameterUnit k = 1 from
-    Units.ext (by rw [val_laurentParameterUnit, hq, Units.val_one]), one_pow,
-    laurentEval_one_signedLaurentQuantumBinomial]
 
 variable {M : Type*} [AddCommGroup M] [Module k M] [Module (IntegralFormBaseChange D k) M]
   [IsScalarTower k (IntegralFormBaseChange D k) M]
@@ -111,9 +59,8 @@ private theorem toralBinomial_add_one_smul {m : M} (hK : ∀ y, specializedK D k
     {c : ℤ} {t : ℕ} {a : ℤ} (h : specializedToralBinomial D k y c t • m = a • m) :
     specializedToralBinomial D k y (c + 1) (t + 1) • m =
       specializedToralBinomial D k y c (t + 1) • m + a • m := by
-  rw [specializedToralBinomial_add_one, algebraMap_T_eq_laurentParameter_zpow,
-    algebraMap_T_eq_laurentParameter_zpow, hq, one_zpow, one_zpow, one_smul, one_smul, add_smul,
-    mul_smul, h, smul_comm, hK]
+  simp only [specializedToralBinomial_add_one, algebraMap_T_eq_laurentParameter_zpow, hq, one_zpow,
+    one_smul, add_smul, mul_smul, h, smul_comm (specializedK D k (-y)) a m, hK]
 
 omit [Module k M] [IsScalarTower k (IntegralFormBaseChange D k) M] in
 include hq in
