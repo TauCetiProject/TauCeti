@@ -21,7 +21,7 @@ This file identifies the image: it is the fixed field in `F_N` of the kernel of 
 
 The level map is equivariant: for `γ ∈ GL(2, ℤ/Nℤ)` with reduction `γ_M` modulo `M`, acting by
 `γ_M` on `F_M` and then mapping to `F_N` is mapping to `F_N` and then acting by `γ`
-(`TauCeti.modularFunctionFieldMap_unop_modularFunctionFieldGLAction`). Writing
+(`TauCeti.unop_modularFunctionFieldGLAction_modularFunctionFieldMap`). Writing
 `γ = g diag(1, det γ)` with `g ∈ SL(2, ℤ/Nℤ)`, this is checked separately on the fractional linear
 part, where pulling back commutes with the action of `SL(2, ℤ)`, and on the diagonal part, where
 both sides apply to the Fourier coefficients a field automorphism of `ℂ` sending `ζ_N` to
@@ -50,7 +50,7 @@ as in `TauCeti.forall_unop_modularFunctionFieldGLAction_apply_eq_iff`.
   `X(N) → X(M)` commutes with the action of `SL(2, ℤ)`.
 * `TauCeti.exists_compactifiedQuotientComap_eq_iff_of_dvd`: the meromorphic functions on `X(N)`
   pulled back from `X(M)` are those fixed by `Γ(M)`.
-* `TauCeti.modularFunctionFieldMap_unop_modularFunctionFieldGLAction`: the level map
+* `TauCeti.unop_modularFunctionFieldGLAction_modularFunctionFieldMap`: the level map
   `F_M → F_N` is equivariant for the actions of `GL(2, ℤ/Mℤ)` and `GL(2, ℤ/Nℤ)`.
 * `TauCeti.mem_fieldRange_modularFunctionFieldMap_iff`: the image of `F_M` in `F_N` is the fixed
   field of the kernel of the reduction `GL(2, ℤ/Nℤ) → GL(2, ℤ/Mℤ)`.
@@ -78,6 +78,7 @@ section Complex
 
 /-- **Pulling back along `X(N) → X(M)` commutes with `SL(2, ℤ)`.** For `M ∣ N` and
 `γ ∈ SL(2, ℤ)`, the pullback of `G ∘ γ` is the pullback of `G`, composed with `γ`. -/
+@[simp]
 theorem unop_modularFunctionAction_compactifiedQuotientComap_of_dvd (h : M ∣ N) (γ : SL(2, ℤ))
     (G : MeromorphicFunction ((Gamma M).map sl2zToPSL2R).CompactifiedQuotient) :
     unop (modularFunctionAction N γ)
@@ -154,13 +155,14 @@ section Arithmetic
 variable [NeZero M] [NeZero N]
 
 /-- **The level map commutes with `SL(2, ℤ/Nℤ)`.** For `M ∣ N` and `g ∈ SL(2, ℤ/Nℤ)` with
-reduction `g_M` modulo `M`, mapping `F ∘ g_M` from `F_M` to `F_N` gives the image of `F`, composed
-with `g`. -/
-theorem modularFunctionFieldMap_unop_modularFunctionFieldActionZMod (h : M ∣ N)
+reduction `g_M` modulo `M`, the image of `F` in `F_N`, composed with `g`, is the image of
+`F ∘ g_M`. -/
+@[simp]
+theorem unop_modularFunctionFieldActionZMod_modularFunctionFieldMap (h : M ∣ N)
     (g : SL(2, ZMod N)) (F : modularFunctionField M) :
-    modularFunctionFieldMap h (unop (modularFunctionFieldActionZMod M
-        (Matrix.SpecialLinearGroup.map (ZMod.castHom h (ZMod M)) g)) F) =
-      unop (modularFunctionFieldActionZMod N g) (modularFunctionFieldMap h F) := by
+    unop (modularFunctionFieldActionZMod N g) (modularFunctionFieldMap h F) =
+      modularFunctionFieldMap h (unop (modularFunctionFieldActionZMod M
+        (Matrix.SpecialLinearGroup.map (ZMod.castHom h (ZMod M)) g)) F) := by
   obtain ⟨γ, rfl⟩ := Matrix.SpecialLinearGroup.map_intCast_zmod_surjective (d := N) g
   have hred : Matrix.SpecialLinearGroup.map (ZMod.castHom h (ZMod M))
       (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ) =
@@ -173,13 +175,14 @@ theorem modularFunctionFieldMap_unop_modularFunctionFieldActionZMod (h : M ∣ N
     hred, modularFunctionActionZMod_map, modularFunctionActionZMod_map,
     unop_modularFunctionAction_compactifiedQuotientComap_of_dvd h]
 
-/-- **The level map commutes with `diag(1, d)`.** For `M ∣ N` and a unit `d` modulo `N`, mapping
-the image of `F` under `diag(1, d mod M)` from `F_M` to `F_N` gives the image under `diag(1, d)` of
-the image of `F`. -/
-theorem modularFunctionFieldMap_modularFunctionFieldDiagAction (h : M ∣ N) (d : (ZMod N)ˣ)
+/-- **The level map commutes with `diag(1, d)`.** For `M ∣ N` and a unit `d` modulo `N`, the
+image under `diag(1, d)` of the image of `F` in `F_N` is the image of `F` under
+`diag(1, d mod M)`, mapped from `F_M` to `F_N`. -/
+@[simp]
+theorem modularFunctionFieldDiagAction_modularFunctionFieldMap (h : M ∣ N) (d : (ZMod N)ˣ)
     (F : modularFunctionField M) :
-    modularFunctionFieldMap h (modularFunctionFieldDiagAction M (ZMod.unitsMap h d) F) =
-      modularFunctionFieldDiagAction N d (modularFunctionFieldMap h F) := by
+    modularFunctionFieldDiagAction N d (modularFunctionFieldMap h F) =
+      modularFunctionFieldMap h (modularFunctionFieldDiagAction M (ZMod.unitsMap h d) F) := by
   obtain ⟨σ, hσ⟩ := d.exists_ringEquiv_apply_stdAddChar_one
   have hσM : σ (ZMod.stdAddChar (1 : ZMod M)) =
       ZMod.stdAddChar ((ZMod.unitsMap h d : (ZMod M)ˣ) : ZMod M) := by
@@ -199,13 +202,14 @@ theorem modularFunctionFieldMap_modularFunctionFieldDiagAction (h : M ∣ N) (d 
     LaurentSeries.mapRingHom_expand]
 
 /-- **The level map is equivariant.** For `M ∣ N` and `γ ∈ GL(2, ℤ/Nℤ)` with reduction `γ_M`
-modulo `M`, mapping the image of `F` under `γ_M` from `F_M` to `F_N` gives the image under `γ` of
-the image of `F`. -/
-theorem modularFunctionFieldMap_unop_modularFunctionFieldGLAction (h : M ∣ N)
+modulo `M`, the image under `γ` of the image of `F` in `F_N` is the image of `F` under `γ_M`,
+mapped from `F_M` to `F_N`. -/
+@[simp]
+theorem unop_modularFunctionFieldGLAction_modularFunctionFieldMap (h : M ∣ N)
     (γ : GL (Fin 2) (ZMod N)) (F : modularFunctionField M) :
-    modularFunctionFieldMap h (unop (modularFunctionFieldGLAction M
-        (Matrix.GeneralLinearGroup.map (ZMod.castHom h (ZMod M)) γ)) F) =
-      unop (modularFunctionFieldGLAction N γ) (modularFunctionFieldMap h F) := by
+    unop (modularFunctionFieldGLAction N γ) (modularFunctionFieldMap h F) =
+      modularFunctionFieldMap h (unop (modularFunctionFieldGLAction M
+        (Matrix.GeneralLinearGroup.map (ZMod.castHom h (ZMod M)) γ)) F) := by
   have hsl : Matrix.GeneralLinearGroup.map (ZMod.castHom h (ZMod M))
       (Matrix.SpecialLinearGroup.toGL γ.slFactor) =
       Matrix.SpecialLinearGroup.toGL
@@ -217,12 +221,13 @@ theorem modularFunctionFieldMap_unop_modularFunctionFieldGLAction (h : M ∣ N)
       Matrix.GeneralLinearGroup.diagonal ![1, ZMod.unitsMap h (det γ)] := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [ZMod.unitsMap_val]
-  rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ, map_mul, hsl, hdiag, map_mul,
-    map_mul, unop_mul, unop_mul, RingAut.mul_apply, RingAut.mul_apply,
+  rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ,
+    map_mul (Matrix.GeneralLinearGroup.map _), hsl, hdiag, map_mul, map_mul, unop_mul, unop_mul,
+    RingAut.mul_apply, RingAut.mul_apply,
     unop_modularFunctionFieldGLAction_diagGL, unop_modularFunctionFieldGLAction_diagGL,
     modularFunctionFieldGLAction_toGL, modularFunctionFieldGLAction_toGL,
-    modularFunctionFieldMap_modularFunctionFieldDiagAction,
-    modularFunctionFieldMap_unop_modularFunctionFieldActionZMod]
+    unop_modularFunctionFieldActionZMod_modularFunctionFieldMap,
+    modularFunctionFieldDiagAction_modularFunctionFieldMap]
 
 /-- **The image of `F_M` in `F_N` is a fixed field.** For `M ∣ N`, an element of `F_N` lies in
 the image of the level map `F_M → F_N` exactly when it is fixed by every `γ ∈ GL(2, ℤ/Nℤ)`
@@ -233,7 +238,7 @@ theorem mem_fieldRange_modularFunctionFieldMap_iff (h : M ∣ N) {F : modularFun
         unop (modularFunctionFieldGLAction N γ) F = F := by
   refine ⟨?_, fun hF ↦ ?_⟩
   · rintro ⟨G, rfl⟩ γ hγ
-    rw [← modularFunctionFieldMap_unop_modularFunctionFieldGLAction, MonoidHom.mem_ker.mp hγ,
+    rw [unop_modularFunctionFieldGLAction_modularFunctionFieldMap, MonoidHom.mem_ker.mp hγ,
       map_one, unop_one, RingAut.one_apply]
   -- `F` is fixed by `Γ(M)`, so it is the pullback of a function `G` on `X(M)`.
   obtain ⟨G, hG⟩ := (exists_compactifiedQuotientComap_eq_iff_of_dvd h).mpr fun γ hγ ↦ by
