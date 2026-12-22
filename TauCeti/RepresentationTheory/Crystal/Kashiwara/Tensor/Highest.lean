@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Dual
-public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
 
 /-!
 # Highest elements of a tensor product of Kashiwara crystals
@@ -100,12 +99,6 @@ theorem coe_tensorHighestEquiv_apply (x : {x // ∀ i, (c.tensor d).e i x = none
 theorem coe_tensorHighestEquiv_symm_apply
     (y : {y // ∀ i, d.ε i y ≤ (D.pairing (c.wt u) (D.coroot i) : WithBot ℤ)}) :
     ((tensorHighestEquiv hc hd hu).symm y : B₁ × B₂) = (u, ↑y) := (rfl)
-
-/-- The highest element `u ⊗ b` has weight `wt u + wt b`. -/
-theorem tensor_wt_tensorHighestEquiv_symm
-    (y : {y // ∀ i, d.ε i y ≤ (D.pairing (c.wt u) (D.coroot i) : WithBot ℤ)}) :
-    (c.tensor d).wt ((tensorHighestEquiv hc hd hu).symm y) = c.wt u + d.wt y := by
-  simp
 
 end Equiv
 
