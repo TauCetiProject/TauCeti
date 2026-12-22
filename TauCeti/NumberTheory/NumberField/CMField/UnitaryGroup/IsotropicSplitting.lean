@@ -32,6 +32,8 @@ the adelic unitary group `G(s)`:
   by `(a⁻¹)*` on the adelic frame `l`;
 * the **adelic unipotent element** `n(c, b)` (`TauCeti.IsotropicSplitting.adelicUnipotent`), for
   adelic matrices `c` and `b`, fixing the adelic frame `k`.
+* the **cocycle** `j c* ε c'` of their group law
+  (`TauCeti.IsotropicSplitting.adelicUnipotentCocycle`);
 * the element `z_D(M) = 1 + k (M - M*) k* ε` (`TauCeti.IsotropicSplitting.adelicCenter`) of the
   centre of the unipotent radical, for `M ∈ M_p(𝔸)`: in each component the shear by `M - M*`;
 * the **line shift** `n_u(a) = n(x₀⁻¹ u a, 0)` (`TauCeti.IsotropicSplitting.adelicLineShift`), for
@@ -52,6 +54,9 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.adelicUnipotent_eq_rationalEmbedding`: for rational `c` and `b`, the
   adelic unipotent element of `(x₀⁻¹ c, b)` is the rational point `x⁻¹ n(c, b) x`, so it lies in
   `Γ_V` (`TauCeti.IsotropicSplitting.adelicUnipotent_mem_rationalPoints`).
+* `TauCeti.IsotropicSplitting.adelicUnipotent_zero_mul_adelicUnipotent`: for `q` over `E`,
+  multiplying `n(x₀⁻¹ c, b)` by the rational point `n(x₀⁻¹ q, 0)` adds `q` to `c` and the cocycle of
+  `x₀⁻¹ q` and `x₀⁻¹ c` to `b`.
 * `TauCeti.IsotropicSplitting.adelicUnipotent_mul_adelicUnipotent`: the group law
   `n(c, b) n(c', b') = n(c + c', b + j c* ε c' + b')` of the adelic unipotent elements, `ε` the
   standard form `ε = (diag(s₀), 1_{n₀})`.
@@ -333,24 +338,61 @@ theorem adelicUnipotent_snd (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n
       D.finiteSplitting.unipotent (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.2 b.2 :=
   (rfl)
 
+variable (s₀ j) in
+/-- The **cocycle of the adelic unipotent elements**: the matrix `j c* ε c'` that the product
+`n(c, b) n(c', b')` adds to `b + b'`, with `ε = diag(s₀)` at the infinite places and `ε = 1` at the
+finite places. -/
+def adelicUnipotentCocycle (c c' : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
+    Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
+  (algebraMap E (InfiniteAdeleRing E) j •
+      (c.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * c'.1),
+    algebraMap E 𝔸ᶠ[E] j • (c.2ᴴ * c'.2))
+
+omit [Fintype p] [DecidableEq p] in
+/-- The definition of the cocycle `j c* ε c'`. -/
+theorem adelicUnipotentCocycle_def
+    (c c' : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
+    adelicUnipotentCocycle s₀ j c c' =
+      (algebraMap E (InfiniteAdeleRing E) j •
+          (c.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * c'.1),
+        algebraMap E 𝔸ᶠ[E] j • (c.2ᴴ * c'.2)) :=
+  (rfl)
+
+omit [Fintype p] [DecidableEq p] in
+/-- The cocycle vanishes when its first argument is `0`. -/
+@[simp]
+theorem adelicUnipotentCocycle_zero_left
+    (c' : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
+    adelicUnipotentCocycle s₀ j 0 c' = 0 := by
+  simp only [adelicUnipotentCocycle_def, Prod.fst_zero, Prod.snd_zero, conjTranspose_zero,
+    Matrix.zero_mul, smul_zero, Prod.mk_zero_zero]
+
+omit [Fintype p] [DecidableEq p] in
+/-- The cocycle vanishes when its second argument is `0`. -/
+@[simp]
+theorem adelicUnipotentCocycle_zero_right
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
+    adelicUnipotentCocycle s₀ j c 0 = 0 := by
+  simp only [adelicUnipotentCocycle_def, Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, smul_zero,
+    Prod.mk_zero_zero]
+
 /-- **The group law of the adelic unipotent elements**:
-`n(c, b) n(c', b') = n(c + c', b + j c* ε c' + b')`, where `ε` is `diag(s₀)` at the infinite places
-and `1_{n₀}` at the finite places. -/
+`n(c, b) n(c', b') = n(c + c', b + j c* ε c' + b')`, where `j c* ε c'` is the cocycle
+`TauCeti.IsotropicSplitting.adelicUnipotentCocycle`. -/
 theorem adelicUnipotent_mul_adelicUnipotent
     (c c' : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (b b' : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
     D.adelicUnipotent hj c b * D.adelicUnipotent hj c' b' =
-      D.adelicUnipotent hj (c + c')
-        (b.1 + algebraMap E (InfiniteAdeleRing E) j •
-            (c.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * c'.1) + b'.1,
-          b.2 + algebraMap E 𝔸ᶠ[E] j • (c.2ᴴ * c'.2) + b'.2) := by
+      D.adelicUnipotent hj (c + c') (b + adelicUnipotentCocycle s₀ j c c' + b') := by
   refine Subtype.ext (Prod.ext ?_ ?_)
-  · simp only [Subgroup.coe_mul, Prod.fst_mul, adelicUnipotent_fst]
+  · simp only [Subgroup.coe_mul, Prod.fst_mul, adelicUnipotent_fst, Prod.fst_add,
+      adelicUnipotentCocycle_def]
     have h := congrArg Subtype.val (D.infiniteSplitting.unipotent_mul_unipotent
       (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.1 c'.1 b.1 b'.1)
     simp only [Units.coe_map, MonoidHom.coe_ofClass] at h
     exact h
-  · simp only [Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd]
+  · simp only [Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd, Prod.snd_add,
+      adelicUnipotentCocycle_def]
     have h := congrArg Subtype.val (D.finiteSplitting.unipotent_mul_unipotent
       (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.2 c'.2 b.2 b'.2)
     simp only [Units.coe_map, MonoidHom.coe_ofClass, Matrix.mul_one] at h
@@ -485,6 +527,42 @@ theorem adelicUnipotent_mem_rationalPoints (c : Matrix n₀ p E) (b : Matrix p p
   rw [FramedHermitianSpace.rationalPoints_def, MonoidHom.mem_range]
   exact ⟨_, (D.adelicUnipotent_eq_rationalEmbedding hj c b).symm⟩
 
+/-- **Rational unipotent elements with trivial second parameter**: for a matrix `c` over `E`, the
+adelic unipotent element of `(x₀⁻¹ c, 0)` is a rational point of `V`. -/
+theorem adelicUnipotent_zero_mem_rationalPoints (c : Matrix n₀ p E) :
+    D.adelicUnipotent hj
+        ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * c.map (algebraMap E _),
+          (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * c.map (algebraMap E _)) 0 ∈ V.rationalPoints := by
+  simpa only [Matrix.map_zero _ (map_zero _), ← Prod.zero_eq_mk] using
+    D.adelicUnipotent_mem_rationalPoints hj c 0
+
+/-- **Translation by a rational unipotent element.** Multiplying `n(x₀⁻¹ c, b)` on the left by the
+rational point `n(x₀⁻¹ q, 0)`, for a matrix `q` over `E`, adds `q` to `c` and the cocycle of
+`x₀⁻¹ q` and `x₀⁻¹ c` to `b`. -/
+theorem adelicUnipotent_zero_mul_adelicUnipotent (q : Matrix n₀ p E)
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    D.adelicUnipotent hj
+          ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * q.map (algebraMap E _),
+            (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * q.map (algebraMap E _)) 0 *
+        D.adelicUnipotent hj
+          ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * c.1,
+            (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * c.2) b =
+      D.adelicUnipotent hj
+        ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ *
+            (c + (q.map (algebraMap E _), q.map (algebraMap E _))).1,
+          (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ *
+            (c + (q.map (algebraMap E _), q.map (algebraMap E _))).2)
+        (adelicUnipotentCocycle s₀ j
+          ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * q.map (algebraMap E _),
+            (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * q.map (algebraMap E _))
+          ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * c.1,
+            (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * c.2) + b) := by
+  rw [adelicUnipotent_mul_adelicUnipotent]
+  congr 1
+  · simp only [Prod.fst_add, Prod.snd_add, Matrix.mul_add, Prod.mk_add_mk, add_comm]
+  · rw [zero_add]
+
 /-! ### The centre of the unipotent radical -/
 
 /-- The element `z_D(M) = 1 + k (M - M*) k* ε` of the centre of the unipotent radical of the
@@ -614,8 +692,8 @@ theorem commute_adelicCenter_adelicUnipotent
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
     Commute (D.adelicCenter M) (D.adelicUnipotent hj c b) := by
   simp only [Commute, SemiconjBy, D.adelicCenter_eq_adelicUnipotent hj,
-    adelicUnipotent_mul_adelicUnipotent, Prod.fst_zero, Prod.snd_zero, conjTranspose_zero,
-    Matrix.zero_mul, Matrix.mul_zero, smul_zero, add_zero, zero_add, add_comm]
+    adelicUnipotent_mul_adelicUnipotent, adelicUnipotentCocycle_zero_left,
+    adelicUnipotentCocycle_zero_right, add_zero, zero_add, add_comm]
 
 /-- `z_D(M)` is a rational point when `M` is a matrix over `E`. -/
 theorem adelicCenter_mem_rationalPoints (q : Matrix p p E) :

@@ -95,7 +95,8 @@ theorem apply_adelicUnipotent_mul_eq (D : IsotropicSplitting V.gram V₀.gram p)
     rw [adelicUnipotent_mul_adelicUnipotent]
     congr 1
     · simp
-    · simp only [Matrix.mul_zero, smul_zero, add_zero, a']
+    · simp only [adelicUnipotentCocycle_def, Matrix.mul_zero, smul_zero, Prod.mk_add_mk, add_zero,
+        a']
       congr 1
       abel
   -- The correction is its own cut along `S`, so it is a finite point supported on `S`.
