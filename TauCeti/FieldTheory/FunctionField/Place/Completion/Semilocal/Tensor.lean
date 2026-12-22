@@ -7,9 +7,9 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Pi
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Semilocal.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Scalar extension of an integral closure to the completions at finitely many places
@@ -118,15 +118,6 @@ end Hom
 
 section Equiv
 
-/-- `TensorProduct.piLeft` on a pure tensor. -/
-private theorem piLeft_tmul {R N : Type*} [CommSemiring R] [AddCommMonoid N] [Module R N]
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)]
-    [∀ i, Module R (M i)] (a : ∀ i, M i) (b : N) :
-    TensorProduct.piLeft R N M (a ⊗ₜ b) = fun i ↦ a i ⊗ₜ b := by
-  ext i
-  simp [TensorProduct.piLeft, TensorProduct.piRight_apply, TensorProduct.piRightHom_tmul,
-    LinearEquiv.piCongrRight_apply]
-
 variable [Algebra.IsIntegral F F'] in
 /-- Reindexing the product over the places above `T` along the fibres of the restriction. -/
 private noncomputable def piFibreAddEquiv (T : Set (Place k F)) :
@@ -183,7 +174,7 @@ theorem piCompletionTensorHom_bijective (hT : T.Finite) :
         (a ⟨_, P'.prop⟩ ⊗ₜ[F] (b : F')) ⟨P'.val, rfl⟩ := by
     simp only [e, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
       LinearEquiv.coe_addEquiv_apply, AddEquiv.coe_toAddEquiv, AddEquiv.piCongrRight_apply,
-      piFibreAddEquiv_apply, piLeft_tmul]
+      piFibreAddEquiv_apply, TensorProduct.piLeft_tmul]
     -- `hPtmul` matches this factor only up to unfolding the module structure on `F_P` that
     -- `TensorProduct.piLeft` uses, so it is applied with `congrArg` rather than rewritten.
     exact congrFun (congrArg (Place.completionSemilocalEquiv k' F' _)
