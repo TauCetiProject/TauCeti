@@ -25,7 +25,8 @@ maximal (`Ideal.isMaximal_of_finrank_quotient_eq_one`), and they are characteriz
 
 * `Module.finrank K (A ⧸ I) = 1`;
 * `I ≠ ⊤ ∧ Function.Surjective (algebraMap K (A ⧸ I))` (for two-sided `I`, in particular for
-  every ideal when `A` is commutative, `Ideal.finrank_quotient_eq_one_iff_surjective_algebraMap`);
+  every ideal when `A` is commutative,
+  `Ideal.finrank_quotient_eq_one_iff_ne_top_and_surjective_algebraMap`);
 * `∃ φ : A →ₐ[K] K, RingHom.ker φ = I`, with `φ` unique
   (`Ideal.finrank_quotient_eq_one_iff_exists_algHom`,
   `Ideal.finrank_quotient_eq_one_iff_existsUnique_algHom`).
@@ -79,7 +80,7 @@ theorem isTwoSided_of_finrank_quotient_eq_one {K A : Type*} [Field K] [Ring A]
 
 /-- Over a field `K`, a two-sided ideal `I` of a `K`-algebra `A` has `K`-codimension one if and
 only if `I` is proper and `algebraMap K (A ⧸ I)` is surjective. -/
-theorem finrank_quotient_eq_one_iff_surjective_algebraMap {K A : Type*} [Field K]
+theorem finrank_quotient_eq_one_iff_ne_top_and_surjective_algebraMap {K A : Type*} [Field K]
     [Ring A] [Algebra K A] {I : Ideal A} [I.IsTwoSided] :
     Module.finrank K (A ⧸ I) = 1 ↔
       I ≠ ⊤ ∧ Function.Surjective (algebraMap K (A ⧸ I)) := by
@@ -95,11 +96,11 @@ theorem finrank_quotient_eq_one_iff_surjective_algebraMap {K A : Type*} [Field K
 /-- Over a field `K`, a two-sided ideal `I` of a `K`-algebra `A` is proper with
 `algebraMap K (A ⧸ I)` surjective if and only if `I` is the kernel of a `K`-algebra homomorphism
 `A →ₐ[K] K`. -/
-theorem surjective_algebraMap_quotient_iff_exists_algHom {K A : Type*} [Field K]
+theorem ne_top_and_surjective_algebraMap_quotient_iff_exists_algHom {K A : Type*} [Field K]
     [Ring A] [Algebra K A] {I : Ideal A} [I.IsTwoSided] :
     I ≠ ⊤ ∧ Function.Surjective (algebraMap K (A ⧸ I)) ↔
       ∃ φ : A →ₐ[K] K, RingHom.ker (φ : A →+* K) = I := by
-  rw [← finrank_quotient_eq_one_iff_surjective_algebraMap]
+  rw [← finrank_quotient_eq_one_iff_ne_top_and_surjective_algebraMap]
   refine ⟨fun hI ↦ ?_, ?_⟩
   · have hbij : Function.Bijective (algebraMap K (A ⧸ I)) :=
       Algebra.finrank_eq_one_iff_bijective_algebraMap.mp hI
@@ -117,8 +118,8 @@ theorem finrank_quotient_eq_one_iff_exists_algHom {K A : Type*} [Field K]
     Module.finrank K (A ⧸ I) = 1 ↔ ∃ φ : A →ₐ[K] K, RingHom.ker (φ : A →+* K) = I := by
   refine ⟨fun hI ↦ ?_, ?_⟩
   · have := isTwoSided_of_finrank_quotient_eq_one hI
-    exact surjective_algebraMap_quotient_iff_exists_algHom.mp
-      (finrank_quotient_eq_one_iff_surjective_algebraMap.mp hI)
+    exact ne_top_and_surjective_algebraMap_quotient_iff_exists_algHom.mp
+      (finrank_quotient_eq_one_iff_ne_top_and_surjective_algebraMap.mp hI)
   · rintro ⟨φ, rfl⟩
     exact φ.finrank_quotient_ker
 
