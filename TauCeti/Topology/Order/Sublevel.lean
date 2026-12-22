@@ -169,38 +169,46 @@ theorem exists_pos_sublevel_subset_of_mem_nhdsSet {X : Type*} [TopologicalSpace 
     (isClosed_Iic.preimage hf).isCompact hf.continuousOn hpos hW
 
 open Filter Topology in
-/-- A strict local minimum `x` of a continuous function is enclosed by a ring of higher values:
-every preconnected set from `x` to a lower point `y` reaches a value `≥ μ` for some `μ > g x`. -/
-theorem exists_gt_forall_isPreconnected_exists_le {X : Type*} [TopologicalSpace X]
-    [T2Space X] [LocallyCompactSpace X] {g : X → ℝ} (hgc : Continuous g) {x y : X}
-    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y < g x) :
-    ∃ μ, g x < μ ∧ ∀ K : Set X, IsPreconnected K → x ∈ K → y ∈ K → ∃ z ∈ K, μ ≤ g z := by
-  have hxV : x ∈ interior {z | z ≠ x → g x < g z} := by
-    rw [mem_interior_iff_mem_nhds]
-    exact eventually_nhdsWithin_iff.1 hx
-  obtain ⟨N, hN, hxN, hNV⟩ := exists_compact_subset isOpen_interior hxV
-  have hyN : y ∉ N := fun hyN ↦ by
-    have := interior_subset (hNV hyN) (fun h ↦ by rw [h] at hyx; exact lt_irrefl _ hyx)
-    linarith
-  have hring : ∀ K : Set X, IsPreconnected K → x ∈ K → y ∈ K → (K ∩ (N \ interior N)).Nonempty := by
-    intro K hKc hxK hyK
+/-- Near a strict local minimum, a sufficiently low preconnected set meeting a small
+neighbourhood lies inside any prescribed neighbourhood. -/
+private theorem exists_gt_forall_isPreconnected_subset_of_strictLocalMin {X : Type*}
+    [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] {f : X → ℝ} {x : X} {s : Set X}
+    (hs : s ∈ 𝓝 x) (hf : ContinuousOn f s) (hmin : ∀ᶠ y in 𝓝[≠] x, f x < f y) {U : Set X}
+    (hU : U ∈ 𝓝 x) :
+    ∃ c > f x, ∃ V ∈ 𝓝 x, ∀ S : Set X, IsPreconnected S → (S ∩ V).Nonempty →
+      (∀ z ∈ S, f z < c) → S ⊆ U := by
+  rw [eventually_nhdsWithin_iff] at hmin
+  obtain ⟨K, hK, hxK, hKsub⟩ := exists_compact_subset isOpen_interior
+    (mem_interior_iff_mem_nhds.2 (inter_mem (inter_mem hs hU) hmin))
+  have hKsub' := hKsub.trans interior_subset
+  obtain ⟨c, hxc, hc⟩ := (hK.diff isOpen_interior).exists_forall_le'
+    (hf.mono fun z hz ↦ (hKsub' hz.1).1.1) fun z hz ↦
+      (hKsub' hz.1).2 fun hzx ↦ hz.2 (hzx ▸ hxK)
+  refine ⟨c, hxc, interior K, isOpen_interior.mem_nhds hxK, fun S hS hmeet hSc ↦ ?_⟩
+  have hrim : S ⊆ interior K ∪ Kᶜ := fun z hz ↦ by
     by_contra h
-    have hsub : K ⊆ interior N ∪ Nᶜ := fun z hz ↦ by
-      by_contra hz'
-      simp only [mem_union, mem_compl_iff, not_or, not_not] at hz'
-      exact h ⟨z, hz, hz'.2, hz'.1⟩
-    exact hyN (interior_subset (hKc.subset_left_of_subset_union isOpen_interior
-      hN.isClosed.isOpen_compl (disjoint_compl_right.mono_left interior_subset) hsub
-      ⟨x, hxK, hxN⟩ hyK))
-  rcases (N \ interior N).eq_empty_or_nonempty with he | hne
-  · refine ⟨g x + 1, by linarith, fun K hKc hxK hyK ↦ ?_⟩
-    obtain ⟨z, -, hz⟩ := hring K hKc hxK hyK
-    rw [he] at hz
-    exact absurd hz (notMem_empty z)
-  · obtain ⟨w, hwR, hwmin⟩ := (hN.diff isOpen_interior).exists_isMinOn hne hgc.continuousOn
-    refine ⟨g w, interior_subset (hNV hwR.1) fun h ↦ hwR.2 (h ▸ hxN), fun K hKc hxK hyK ↦ ?_⟩
-    obtain ⟨z, hzK, hzR⟩ := hring K hKc hxK hyK
-    exact ⟨z, hzK, hwmin hzR⟩
+    simp only [mem_union, mem_compl_iff, not_or, not_not] at h
+    exact (hSc z hz).not_ge (hc z ⟨h.2, h.1⟩)
+  exact (hS.subset_left_of_subset_union isOpen_interior hK.isClosed.isOpen_compl
+    (disjoint_compl_right.mono_left interior_subset) hrim hmeet).trans
+      (interior_subset.trans fun z hz ↦ (hKsub' hz).1.2)
+
+open Filter Topology in
+/-- A strict local minimum `x` of a function continuous near it is enclosed by a ring of
+higher values. Every preconnected set from `x` to a distinct point `y` reaches a value at least
+`μ` for some `μ > g x` depending on `x` and `y`. -/
+theorem exists_gt_forall_isPreconnected_exists_le {X : Type*} [TopologicalSpace X]
+    [T2Space X] [LocallyCompactSpace X] {g : X → ℝ} {x y : X} {s : Set X}
+    (hs : s ∈ 𝓝 x) (hgc : ContinuousOn g s)
+    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : y ≠ x) :
+    ∃ μ, g x < μ ∧ ∀ K : Set X, IsPreconnected K → x ∈ K → y ∈ K → ∃ z ∈ K, μ ≤ g z := by
+  have hU : ({y} : Set X)ᶜ ∈ 𝓝 x :=
+    isClosed_singleton.isOpen_compl.mem_nhds (mem_compl_singleton_iff.mpr hyx.symm)
+  obtain ⟨μ, hxμ, V, hV, hsub⟩ := exists_gt_forall_isPreconnected_subset_of_strictLocalMin
+    hs hgc hx hU
+  refine ⟨μ, hxμ, fun K hK hxK hyK ↦ ?_⟩
+  by_contra! hKlt
+  exact (hsub K hK ⟨x, hxK, mem_of_mem_nhds hV⟩ hKlt hyK) (mem_singleton y)
 
 open Filter Topology in
 /-- **Stability of a strict local minimum.** Let `x` be a strict local minimum of a real function
@@ -215,25 +223,11 @@ theorem eventually_forall_isPreconnected_subset_of_strictLocalMin {X : Type*}
     (hs : s ∈ 𝓝 x) (hf : ContinuousOn f s) (hmin : ∀ᶠ y in 𝓝[≠] x, f x < f y) {U : Set X}
     (hU : U ∈ 𝓝 x) :
     ∀ᶠ y in 𝓝 x, ∀ S : Set X, IsPreconnected S → y ∈ S → (∀ z ∈ S, f z ≤ f y) → S ⊆ U := by
-  rw [eventually_nhdsWithin_iff] at hmin
-  -- A compact neighbourhood `K` of `x` inside `s ∩ U` on which `x` is the strict minimum.
-  obtain ⟨K, hK, hxK, hKsub⟩ := exists_compact_subset isOpen_interior
-    (mem_interior_iff_mem_nhds.2 (inter_mem (inter_mem hs hU) hmin))
-  have hKsub' := hKsub.trans interior_subset
-  -- On the compact rim `K \ interior K`, `f` is bounded below by some `c > f x`.
-  obtain ⟨c, hxc, hc⟩ := (hK.diff isOpen_interior).exists_forall_le'
-    (hf.mono fun z hz ↦ (hKsub' hz.1).1.1) fun z hz ↦
-      (hKsub' hz.1).2 fun hzx ↦ hz.2 (hzx ▸ hxK)
-  filter_upwards [isOpen_interior.mem_nhds hxK,
-    (hf.continuousAt hs).eventually (eventually_lt_nhds hxc)] with y hyK hyc S hS hyS hSy
-  -- `S` misses the rim, so it lies in the open set `interior K` or in the open set `Kᶜ`.
-  have hrim : S ⊆ interior K ∪ Kᶜ := fun z hz ↦ by
-    by_contra h
-    simp only [mem_union, mem_compl_iff, not_or, not_not] at h
-    exact (hSy z hz).not_gt (hyc.trans_le (hc z ⟨h.2, h.1⟩))
-  exact (hS.subset_left_of_subset_union isOpen_interior hK.isClosed.isOpen_compl
-    (disjoint_compl_right.mono_left interior_subset) hrim ⟨y, hyS, hyK⟩).trans
-      (interior_subset.trans fun z hz ↦ (hKsub' hz).1.2)
+  obtain ⟨c, hxc, V, hV, hsub⟩ := exists_gt_forall_isPreconnected_subset_of_strictLocalMin
+    hs hf hmin hU
+  filter_upwards [hV, (hf.continuousAt hs).eventually (eventually_lt_nhds hxc)]
+    with y hyV hyc S hS hyS hSy
+  exact hsub S hS ⟨y, hyS, hyV⟩ fun z hz ↦ (hSy z hz).trans_lt hyc
 
 /-- If the superlevel `{w ≥ -δ}` of a continuous real function `w` is compact, then a closed set
 avoiding the zero level of `w` also avoids the band `{|w| ≤ η}` for some `0 < η ≤ δ`. -/
