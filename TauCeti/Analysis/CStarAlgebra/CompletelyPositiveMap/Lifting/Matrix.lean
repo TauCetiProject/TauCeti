@@ -60,10 +60,10 @@ theorem exists_lift_of_cstarMatrix (φ : CStarMatrix n n ℂ →CP C)
     (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (q : F) (hq : Function.Surjective q) :
     ∃ ψ : CStarMatrix n n ℂ →CP B, (∀ x, ‖ψ x‖ ≤ ‖x‖) ∧ ∀ x, q (ψ x) = φ x := by
   classical
-  have h1 : ∑ i, φ (matrixUnit i i) = φ 1 := by
-    simp [CStarMatrix.map_eq_sum_smul_matrixUnit φ 1, CStarMatrix.one_apply, ite_smul]
   obtain ⟨y, hy, hqy, hy1⟩ := CStarMatrix.exists_nonneg_map_eq_norm_sum_diag_le q hq one_pos
-    (choiEquiv φ).property (by simpa [h1] using (CompletelyPositiveMapClass.norm_map_one_le_one_iff φ).2 hφ)
+    (choiEquiv φ).property (by
+      rw [sum_choiEquiv_apply_self]
+      exact (CompletelyPositiveMapClass.norm_map_one_le_one_iff φ).2 hφ)
   refine ⟨ofChoiMatrix y hy, (CompletelyPositiveMapClass.norm_map_one_le_one_iff _).1 ?_,
     fun x => ?_⟩
   · simpa using hy1

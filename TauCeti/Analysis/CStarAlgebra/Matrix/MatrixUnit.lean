@@ -228,6 +228,11 @@ theorem eq_sum_smul_matrixUnit (M : CStarMatrix n n ℂ) :
     M = ∑ i, ∑ j, M i j • matrixUnit i j :=
   eq_sum_smul_ofMatrix_single_one M
 
+/-- The diagonal matrix units sum to `1`. -/
+theorem sum_matrixUnit_self : ∑ i, matrixUnit i i = (1 : CStarMatrix n n ℂ) := by
+  conv_rhs => rw [eq_sum_smul_matrixUnit 1]
+  simp [one_apply, ite_smul]
+
 /-- A linear map out of the complex matrices is determined by its values on the matrix units:
 `φ M = ∑ Mᵢⱼ φ(e_ij)`. -/
 theorem map_eq_sum_smul_matrixUnit {E F : Type*} [AddCommMonoid E] [Module ℂ E]

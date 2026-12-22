@@ -291,6 +291,11 @@ theorem coe_choiEquiv_apply (φ : CStarMatrix n n ℂ →CP B) (i j : n) :
     (choiEquiv φ : CStarMatrix n n B) i j = φ (matrixUnit i j) :=
   (rfl)
 
+/-- The trace of the Choi matrix of `φ` is `φ 1`. -/
+theorem sum_choiEquiv_apply_self (φ : CStarMatrix n n ℂ →CP B) :
+    ∑ i, (choiEquiv φ : CStarMatrix n n B) i i = φ 1 := by
+  simp [← sum_matrixUnit_self, map_sum]
+
 @[simp]
 theorem choiEquiv_symm_apply (y : {y : CStarMatrix n n B // 0 ≤ y}) :
     choiEquiv.symm y = ofChoiMatrix y.val y.property :=
