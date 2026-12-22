@@ -12,7 +12,8 @@ public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
-import TauCeti.AlgebraicGeometry.Restrict
+public import TauCeti.AlgebraicGeometry.Restrict
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
 
@@ -203,6 +204,16 @@ theorem IsAffineOpen.exists_mul_germ_eq_germ
   · simpa only [X.presheaf.stalk_open_algebraMap (U := U) ⟨y, hy⟩] using
       IsLocalization.map_units (X.presheaf.stalk y) ⟨s, hs⟩
   · simpa only [X.presheaf.stalk_open_algebraMap (U := U) ⟨y, hy⟩] using h
+
+/-- A point closed in an affine open corresponds exactly to a maximal ideal of its sections. -/
+theorem IsAffineOpen.isClosed_singleton_iff_primeIdealOf_isMaximal {X : Scheme.{u}}
+    {U : X.Opens} (hU : IsAffineOpen U) (x : U) :
+    IsClosed ({x} : Set U) ↔ (hU.primeIdealOf x).asIdeal.IsMaximal := by
+  let e : U ≃ₜ PrimeSpectrum Γ(X, U) := hU.isoSpec.hom.homeomorph
+  have he : e '' ({x} : Set U) = {hU.primeIdealOf x} := Set.image_singleton
+  exact (e.isClosedEmbedding.isClosed_iff_image_isClosed.trans
+    (Iff.of_eq (congrArg IsClosed he))).trans
+      (hU.primeIdealOf x).isClosed_singleton_iff_isMaximal
 
 /-- The global sections of the inverse of `X ≅ Spec Γ(X, ⊤)`, for an affine scheme `X`. -/
 theorem Scheme.isoSpec_inv_appTop (X : Scheme.{u}) [IsAffine X] :
@@ -528,11 +539,16 @@ lemma Scheme.Hom.ΓSpecIso_inv_comp_resLE_isoSpec_appLE {Z B : Scheme.{u}} (k : 
 lemma _root_.CategoryTheory.IsPullback.isPullback_resLE_preimage
     {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
     (H : IsPullback g' f' f g) {U : Y.Opens} (hU : IsAffineOpen U) {V : Y'.Opens}
-    (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) (hle : f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U) :
-    IsPullback (g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) hle)
-      (f'.resLE V (f' ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom) (f.resLE U (f ⁻¹ᵁ U) le_rfl ≫ hU.isoSpec.hom)
-      (Spec.map (g.appLE U V hVU)) :=
-  (Scheme.Hom.isPullback_resLE H hVU le_rfl (inf_eq_right.2 hle).symm).paste_vert
+    (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) :
+    letI := f.preimageOverAffineOpen hU
+    letI := f'.preimageOverAffineOpen hV
+    IsPullback (g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) (H.toCommSq.preimage_le_preimage_of_le hVU))
+      ((f' ⁻¹ᵁ V).toScheme ↘ Spec (.of Γ(Y', V)))
+      ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(Y, U))) (Spec.map (g.appLE U V hVU)) := by
+  rw [f.preimageOverAffineOpen_over_eq_resLE_comp_isoSpec_hom hU,
+    f'.preimageOverAffineOpen_over_eq_resLE_comp_isoSpec_hom hV]
+  have hle := H.toCommSq.preimage_le_preimage_of_le hVU
+  exact (Scheme.Hom.isPullback_resLE H hVU le_rfl (inf_eq_right.2 hle).symm).paste_vert
     (IsPullback.of_vert_isIso ⟨(Scheme.Opens.toSpecΓ_SpecMap_appLE g U V hVU).symm⟩)
 
 /-- Reading a function on an affine open chart `ι : Spec A ⟶ X` as an element of `A` and
