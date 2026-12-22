@@ -133,26 +133,19 @@ theorem isMonomial_top : (⊤ : Ideal (MvPolynomial σ R)).IsMonomial :=
   fun _ _ _ _ ↦ Submodule.mem_top
 
 /-- A monomial ideal is homogeneous for the grading by every weight. -/
-theorem IsMonomial.isWeightedHomogeneous {M : Type*} [AddCommMonoid M] [DecidableEq M]
-    (w : σ → M) (hI : I.IsMonomial) : I.IsHomogeneous (weightedHomogeneousSubmodule R w) := by
+theorem IsMonomial.isHomogeneous_weightedHomogeneousSubmodule {M : Type*} [AddCommMonoid M]
+    [DecidableEq M] (w : σ → M) (hI : I.IsMonomial) :
+    I.IsHomogeneous (weightedHomogeneousSubmodule R w) := by
   rw [hI.eq_span]
   refine homogeneous_span _ _ ?_
   rintro _ ⟨s, -, rfl⟩
   exact ⟨_, isWeightedHomogeneous_monomial w s 1 rfl⟩
 
-/-- An ideal is homogeneous for the grading by the weight `1` exactly when it is homogeneous for
-the grading by total degree. The two gradings are the same by definition: Mathlib's
-`MvPolynomial.gradedAlgebra` is `weightedGradedAlgebra R 1`, and `weightedHomogeneousSubmodule_one`
-identifies their pieces. This lemma is the one place where the two are converted. -/
-private theorem isHomogeneous_weightedHomogeneousSubmodule_one_iff :
-    I.IsHomogeneous (weightedHomogeneousSubmodule R (1 : σ → ℕ)) ↔
-      I.IsHomogeneous (homogeneousSubmodule σ R) :=
-  Iff.rfl
-
 /-- A monomial ideal is homogeneous for the grading by total degree. -/
 theorem IsMonomial.isHomogeneous (hI : I.IsMonomial) :
     I.IsHomogeneous (homogeneousSubmodule σ R) :=
-  isHomogeneous_weightedHomogeneousSubmodule_one_iff.1 (hI.isWeightedHomogeneous 1)
+  isHomogeneous_weightedHomogeneousSubmodule_one_iff.1
+    (hI.isHomogeneous_weightedHomogeneousSubmodule 1)
 
 /-- For any monomial order, the standard monomials of a monomial ideal over a nontrivial ring are
 the exponents of the monomials outside it. -/
@@ -229,7 +222,8 @@ theorem IsMonomial.hilbertFunction_add_card_monomialsOfDegree [Fintype σ] (hI :
   have hH : I.hilbertFunction d = #(univ.finsuppAntidiag d \ I.monomialsOfDegree d) := by
     rw [hilbertFunction_def, TauCeti.GradedAlgebra.quotientPiece_def,
       ← weightedHomogeneousSubmodule_one,
-      MonomialOrder.lex.finrank_map_weightedHomogeneousSubmodule (hI.isWeightedHomogeneous 1),
+      MonomialOrder.lex.finrank_map_weightedHomogeneousSubmodule
+        (hI.isHomogeneous_weightedHomogeneousSubmodule 1),
       hstd, Nat.card_coe_set_eq, Set.ncard_coe_finset]
   calc I.hilbertFunction d + #(I.monomialsOfDegree d)
       = #(univ.finsuppAntidiag d) := by
