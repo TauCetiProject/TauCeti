@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
+import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.InnerProductSpace.Lipschitz
+import TauCeti.Analysis.Optimization.ConvexSmooth
+import TauCeti.Analysis.Optimization.GradientDescent.StrongConvex
 import TauCeti.Analysis.Optimization.SubgradientMethod
 
 /-!
@@ -21,15 +25,23 @@ If `f` is convex on a set containing `u` and all `x i` with `i < k`, then
 The final point `x k` need not belong to this set. For globally convex `f`, the case `u = x⋆`
 with `x⋆` a minimizer gives the `O(1/k)` bound on the suboptimality of the last iterate.
 
+For globally convex `f`, `0 ≤ η` and `η * K ≤ 2`, the gradient step is nonexpansive, so the
+distance of the iterates to each minimizer is nonincreasing.
+
 ## Main statements
 
 * `ConvexOn.mul_apply_gradientStep_sub_le` bounds the scaled gap after one step by the
   difference of squared distances to `u`. This estimate also holds for `η = 0`.
 * `TauCeti.gradientDescent_convex_rate` gives the bound relative to `u`.
+* `ConvexOn.lipschitzWith_gradientStep`: the gradient step of a convex `K`-smooth function is
+  nonexpansive for `0 ≤ η` with `η * K ≤ 2`.
+* `ConvexOn.antitone_norm_gradientDescent_sub`: the distance of the iterates to a minimizer is
+  nonincreasing.
 
 ## References
 
-* Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.14.
+* Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.14
+  (including that the distance to a minimizer decreases along gradient descent).
 * A. Beck, *First-order methods in optimization*, SIAM, 2017, Theorem 10.21 with `g = 0`
   for the constant in the bound at a minimizer.
 -/
@@ -37,7 +49,7 @@ with `x⋆` a minimizer gives the `O(1/k)` bound on the suboptimality of the las
 public section
 
 open Finset TauCeti
-open scoped NNReal
+open scoped NNReal Gradient
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {K : ℝ≥0} {f : E → ℝ} {η : ℝ} {s : Set E}
@@ -55,6 +67,29 @@ theorem ConvexOn.mul_apply_gradientStep_sub_le (hc : ConvexOn ℝ s f)
   have hdist := norm_sub_smul_sub_sq_le hη htan
   rw [← gradientStep_def] at hdist
   linear_combination hdist + 2 * η * hf.apply_gradientStep_le hη hηK x
+
+/-- **The gradient step of a convex smooth function is nonexpansive.** For a convex `K`-smooth
+function, `0 ≤ η` and `η * K ≤ 2`, the map `gradientStep f η` is `1`-Lipschitz. -/
+theorem ConvexOn.lipschitzWith_gradientStep (hc : ConvexOn ℝ Set.univ f)
+    (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η) (hηK : η * K ≤ 2) :
+    LipschitzWith 1 (gradientStep f η) := by
+  simpa using (strongConvexOn_zero.2 hc).lipschitzWith_gradientStep hf.differentiable
+    (lipschitzWith_of_norm_sub_sq_le_mul_inner_sub (hc.norm_gradient_sub_sq_le_mul_inner hf))
+    hη (by simpa using hηK)
+
+/-- **Fejér monotonicity of gradient descent.** For a convex `K`-smooth function with a minimizer
+`xstar`, `0 ≤ η` and `η * K ≤ 2`, the distance of the iterates of gradient descent to `xstar` is
+nonincreasing. -/
+theorem ConvexOn.antitone_norm_gradientDescent_sub (hc : ConvexOn ℝ Set.univ f)
+    (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η) (hηK : η * K ≤ 2) {xstar : E}
+    (hmin : ∀ y, f xstar ≤ f y) (x₀ : E) :
+    Antitone fun k ↦ ‖gradientDescent f η x₀ k - xstar‖ := by
+  have hz := (hc.gradient_eq_zero_iff_isMinOn Filter.univ_mem (hf.differentiable xstar)).2
+    (isMinOn_univ_iff.2 hmin)
+  have hfix : gradientStep f η xstar = xstar := by rw [gradientStep_def, hz, smul_zero, sub_zero]
+  refine antitone_nat_of_succ_le fun k ↦ ?_
+  simpa [hfix] using
+    (hc.lipschitzWith_gradientStep hf hη hηK).norm_sub_le (gradientDescent f η x₀ k) xstar
 
 namespace TauCeti
 
