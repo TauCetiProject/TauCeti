@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Rescale
-public import TauCeti.Geometry.Manifold.Sobolev.Map.Jacobian
+public import TauCeti.Geometry.Manifold.Riemannian.Jacobian
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Conformal
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.VolumeForm
 import TauCeti.Analysis.Complex.Determinant
 
 /-!
@@ -20,8 +22,13 @@ Values of `TauCeti.mfderivJacobian` that fix its normalizations.
   (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_of_hasDerivAt`), so `z ↦ z²` has
   Jacobian `4 |z|²` (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_sq`).
 * The identity from the line with `dt²` to the line with `w(t)² dt²` has Jacobian `w`, the length
-  stretch (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_id_rescale`). It is `2` for the metric
-  `4 dt²` and `eᵗ` for the metric `e²ᵗ dt²`.
+  stretch, by the change of metrics
+  (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_id_rescaledMetric`). It is `2` for the metric
+  `4 dt²` (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_id_four`).
+* By the chart formula, the identity from the line with `dt²` to the line with `e²ᵗ dt²` has
+  Jacobian `eᵗ` (`TauCeti.DifferentialJacobianCheck.mfderivJacobian_id_exp`): in the chart of the
+  line it is positively oriented, its chart expression has determinant `1`, and the coordinate
+  density of `e²ᵗ dt²` is `eᵗ` times that of `dt²`.
 -/
 
 public section
@@ -70,24 +77,13 @@ def rescaledMetric (w : ℝ → ℝ) (hw : ContDiff ℝ ω w) (hpos : ∀ t, 0 <
   (riemannianMetricVectorSpace ℝ).rescale (fun t ↦ w t ^ 2) (hw.pow 2).contMDiff
     fun t ↦ pow_pos (hpos t) 2
 
-/-- The tangent vector `1` of the line. -/
-private def unitVector (t : ℝ) : TangentSpace 𝓘(ℝ) t := (1 : ℝ)
-
-/-- The volume form of a metric `g` on the line takes the value `√g(1, 1)` on the tangent
-vector `1`. -/
-private theorem riemannianVolumeForm_real_apply
-    (g : ContMDiffRiemannianMetric 𝓘(ℝ) ω ℝ fun t : ℝ ↦ TangentSpace 𝓘(ℝ) t) (t : ℝ) :
-    (letI : RiemannianBundle fun t : ℝ ↦ TangentSpace 𝓘(ℝ) t := ⟨g.toRiemannianMetric⟩;
-      riemannianVolumeForm Manifold.Orientation.real t) (fun _ ↦ unitVector t) =
-        √(g.inner t (unitVector t) (unitVector t)) := by
-  let : RiemannianBundle fun t : ℝ ↦ TangentSpace 𝓘(ℝ) t := ⟨g.toRiemannianMetric⟩
-  let b : Basis (Fin 1) ℝ (TangentSpace 𝓘(ℝ) t) := Basis.singleton (Fin 1) ℝ
-  have hb : b.orientation = Manifold.Orientation.real.orientationAt t :=
-    (Manifold.Orientation.orientationAt_real t).symm
-  have hv : (fun _ ↦ unitVector t) = b := funext fun i ↦ (Basis.singleton_apply (Fin 1) ℝ i).symm
-  rw [hv, riemannianVolumeForm_apply_basis, ite_eq_left hb, Matrix.det_fin_one, Matrix.gram_apply,
-    ← hv]
-  exact congrArg Real.sqrt (g.inner_riemannianBundle t _ _)
+/-- The volume density of `w(t)² dt²` relative to `dt²` is `w`. -/
+theorem relativeVolumeDensity_rescaledMetric (w : ℝ → ℝ) (hw : ContDiff ℝ ω w)
+    (hpos : ∀ t, 0 < w t) (t : ℝ) :
+    ContMDiffRiemannianMetric.relativeVolumeDensity (riemannianMetricVectorSpace ℝ)
+      (rescaledMetric w hw hpos) t = w t := by
+  rw [rescaledMetric, ContMDiffRiemannianMetric.relativeVolumeDensity_rescale, finrank_self,
+    Nat.cast_one, ← Real.sqrt_eq_rpow, Real.sqrt_sq (hpos t).le]
 
 /-- The volume form of `w(t)² dt²` is `w` times that of `dt²`. -/
 theorem riemannianVolumeForm_rescaledMetric (w : ℝ → ℝ) (hw : ContDiff ℝ ω w)
@@ -98,18 +94,44 @@ theorem riemannianVolumeForm_rescaledMetric (w : ℝ → ℝ) (hw : ContDiff ℝ
       w t • (letI : RiemannianBundle fun t : ℝ ↦ TangentSpace 𝓘(ℝ) t :=
           ⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩;
         riemannianVolumeForm Manifold.Orientation.real t) := by
-  let b : Basis (Fin 1) ℝ (TangentSpace 𝓘(ℝ) t) := Basis.singleton (Fin 1) ℝ
-  have hv : (fun _ ↦ unitVector t) = b := funext fun i ↦ (Basis.singleton_apply (Fin 1) ℝ i).symm
-  refine ContinuousAlternatingMap.toAlternatingMap_injective (b.ext_alternating fun v _ ↦ ?_)
-  have hbv : (fun i ↦ b (v i)) = fun _ ↦ unitVector t := by
-    rw [hv]
-    exact funext fun i ↦ congrArg b (Subsingleton.elim _ _)
-  rw [hbv]
-  refine (riemannianVolumeForm_real_apply _ t).trans ?_
-  refine Eq.trans ?_ (congrArg (w t * ·)
-    (riemannianVolumeForm_real_apply (riemannianMetricVectorSpace ℝ) t)).symm
-  rw [rescaledMetric, ContMDiffRiemannianMetric.rescale_inner,
-    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (hpos t).le]
+  rw [ContMDiffRiemannianMetric.riemannianVolumeForm_eq_relativeVolumeDensity_smul
+    (riemannianMetricVectorSpace ℝ) (rescaledMetric w hw hpos),
+    relativeVolumeDensity_rescaledMetric]
+
+/-- In the chart of the line at `t`, the coordinate density of `w(t)² dt²` is `w t` times that of
+`dt²`. Both are Gram densities of the basis `Module.finBasis ℝ ℝ`. -/
+theorem chartVolumeDensity_rescaledMetric (w : ℝ → ℝ) (hw : ContDiff ℝ ω w)
+    (hpos : ∀ t, 0 < w t) (t : ℝ) :
+    (letI : RiemannianBundle fun t : ℝ ↦ TangentSpace 𝓘(ℝ) t :=
+        ⟨(rescaledMetric w hw hpos).toRiemannianMetric⟩;
+      chartVolumeDensity (I := 𝓘(ℝ)) t t) =
+      w t * (letI : RiemannianBundle fun t : ℝ ↦ TangentSpace 𝓘(ℝ) t :=
+          ⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩;
+        chartVolumeDensity (I := 𝓘(ℝ)) t t) := by
+  rw [← ContMDiffRiemannianMetric.chartVolumeDensity_toWithMetric (rescaledMetric w hw hpos),
+    ← ContMDiffRiemannianMetric.chartVolumeDensity_toWithMetric (riemannianMetricVectorSpace ℝ),
+    ContMDiffRiemannianMetric.chartVolumeDensity_toWithMetric_eq_mul _ _ (mem_chart_source ℝ t),
+    relativeVolumeDensity_rescaledMetric]
+
+/-- The chart of the line at `t` preserves orientations at `t`, for the standard orientation. -/
+theorem isOrientationPreservingAt_extChartAt (t : ℝ) :
+    Manifold.Orientation.real.IsOrientationPreservingAt
+      (Manifold.Orientation.model (I := 𝓘(ℝ, ℝ)) (Basis.singleton (Fin 1) ℝ).orientation
+        (by simp)) (extChartAt 𝓘(ℝ) t) t := by
+  rw [extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
+    ← Manifold.Orientation.real_eq_model]
+  exact Manifold.Orientation.isOrientationPreservingAt_id Manifold.Orientation.real t
+
+/-- In the chart of the line at `t`, the identity has chart expression of determinant `1`. -/
+theorem det_chartTangentHom_id (t : ℝ) :
+    (chartTangentHom 𝓘(ℝ) 𝓘(ℝ) (chartAt ℝ t) (chartAt ℝ t) id
+      (fun t ↦ mfderiv 𝓘(ℝ) 𝓘(ℝ) id t) (extChartAt 𝓘(ℝ) t t)).det = 1 := by
+  have hid : ⇑((chartAt ℝ t).extend 𝓘(ℝ)) ∘ id ∘ ⇑((chartAt ℝ t).extend 𝓘(ℝ)).symm = id := by
+    ext; simp [mfld_simps]
+  rw [chartTangentHom_mfderiv (IsManifold.chart_mem_maximalAtlas t)
+    (IsManifold.chart_mem_maximalAtlas t) (by simp [mfld_simps]) (by simp [mfld_simps])
+    mdifferentiableAt_id, hid, fderiv_id, ContinuousLinearMap.det, ContinuousLinearMap.coe_id,
+    LinearMap.det_id]
 
 /-- `mfderivJacobian` for the metrics `gM` on the source and `gN` on the target. -/
 local notation "J[" gM ", " gN "]" =>
@@ -136,12 +158,24 @@ theorem mfderivJacobian_id_four (t : ℝ) :
       (fun t ↦ mfderiv 𝓘(ℝ) 𝓘(ℝ) id t) t = 2 :=
   mfderivJacobian_id_rescaledMetric _ _ _ t
 
-/-- The identity from the line with `dt²` to the line with `e²ᵗ dt²` has Jacobian `eᵗ`. -/
+/-- **The chart formula on the line.** The identity from the line with `dt²` to the line with
+`e²ᵗ dt²` has Jacobian `eᵗ`: in the chart of the line at `t` the chart expression has determinant
+`1` and the ratio of the coordinate densities is `eᵗ`. -/
 theorem mfderivJacobian_id_exp (t : ℝ) :
     J[⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩,
         ⟨(rescaledMetric Real.exp Real.contDiff_exp Real.exp_pos).toRiemannianMetric⟩]
       Manifold.Orientation.real Manifold.Orientation.real id
-      (fun t ↦ mfderiv 𝓘(ℝ) 𝓘(ℝ) id t) t = Real.exp t :=
-  mfderivJacobian_id_rescaledMetric _ _ _ t
+      (fun t ↦ mfderiv 𝓘(ℝ) 𝓘(ℝ) id t) t = Real.exp t := by
+  have hx := mem_chart_source ℝ t
+  have hne : (letI : RiemannianBundle fun t : ℝ ↦ TangentSpace 𝓘(ℝ) t :=
+      ⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩;
+      chartVolumeDensity (I := 𝓘(ℝ)) t t) ≠ 0 :=
+    (chartVolumeDensity_pos t (by simp)).ne'
+  rw [@mfderivJacobian_eq_det_chartTangentHom_mul _ _ _ _ _ _ _ _ _ _ _ _ _
+    ⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩ _ _ _ _ _ _ _
+    ⟨(rescaledMetric Real.exp Real.contDiff_exp Real.exp_pos).toRiemannianMetric⟩ _ _ _ _ _ _ _ _
+    hx hx (isOrientationPreservingAt_extChartAt t) (isOrientationPreservingAt_extChartAt t),
+    det_chartTangentHom_id, one_mul, id_eq, chartVolumeDensity_rescaledMetric,
+    mul_div_cancel_right₀ _ hne]
 
 end TauCeti.DifferentialJacobianCheck
