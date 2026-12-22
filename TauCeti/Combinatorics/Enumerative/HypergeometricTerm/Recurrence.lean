@@ -23,7 +23,8 @@ open LinearMap Polynomial
 
 /-- Hypergeometric terms are precisely the solutions of first-order polynomial recurrences
 with nonzero leading polynomial. -/
-theorem isHypergeometricTerm_iff_mem_ker {K : Type*} [Field K] {t : ℕ → K} :
+theorem isHypergeometricTerm_iff_exists_mem_ker_firstOrderRecurrenceMap
+    {K : Type*} [Field K] {t : ℕ → K} :
     IsHypergeometricTerm t ↔ ∃ p q : K[X], p ≠ 0 ∧ t ∈ ker (firstOrderRecurrenceMap p q) := by
   simp only [isHypergeometricTerm_iff, mem_ker_firstOrderRecurrenceMap_iff]
 

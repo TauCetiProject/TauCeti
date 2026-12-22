@@ -14,7 +14,8 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 # Solution spaces of first-order polynomial recurrences
 
 A solution is determined by its initial value and its values just after the
-natural roots of `p`. Over a field of characteristic zero this gives the dimension bound
+natural roots of `p`. Over a field of characteristic zero this gives finite dimensionality
+(`Polynomial.finiteDimensional_ker_firstOrderRecurrenceMap`) and the dimension bound
 `Polynomial.finrank_ker_firstOrderRecurrenceMap_le`.
 
 Kauers and Paule, *The Concrete Tetrahedron* (2011), §5.3, p. 94, impose the recurrence
@@ -110,17 +111,22 @@ theorem firstOrderRecurrenceData_surjective
   | none => rw [firstOrderRecurrenceData_none]; rfl
   | some n => simp [step, n.property]
 
-/-- A nonzero leading polynomial gives a finite-dimensional solution space of dimension
-at most one plus its number of distinct natural roots. -/
-theorem finrank_ker_firstOrderRecurrenceMap_le [CharZero K] (hp : p ≠ 0) (q : K[X]) :
-    FiniteDimensional K (ker (firstOrderRecurrenceMap p q)) ∧
-      finrank K (ker (firstOrderRecurrenceMap p q)) ≤
-        Nat.card {n : ℕ // p.eval (n : K) = 0} + 1 := by
+/-- A nonzero leading polynomial gives a finite-dimensional solution space. -/
+theorem finiteDimensional_ker_firstOrderRecurrenceMap [CharZero K] (hp : p ≠ 0) (q : K[X]) :
+    FiniteDimensional K (ker (firstOrderRecurrenceMap p q)) := by
   let _ : Fintype {n : ℕ // p.eval (n : K) = 0} :=
     ((finite_setOfPred_isRoot hp).preimage Nat.cast_injective.injOn).fintype
-  have hi := firstOrderRecurrenceData_injective p q
-  refine ⟨FiniteDimensional.of_injective _ hi, ?_⟩
-  simpa [finrank_pi, Nat.card_eq_fintype_card] using finrank_le_finrank_of_injective hi
+  exact FiniteDimensional.of_injective _ (firstOrderRecurrenceData_injective p q)
+
+/-- The dimension is at most one plus the number of distinct natural roots of the
+nonzero leading polynomial. -/
+theorem finrank_ker_firstOrderRecurrenceMap_le [CharZero K] (hp : p ≠ 0) (q : K[X]) :
+    finrank K (ker (firstOrderRecurrenceMap p q)) ≤
+      Nat.card {n : ℕ // p.eval (n : K) = 0} + 1 := by
+  let _ : Fintype {n : ℕ // p.eval (n : K) = 0} :=
+    ((finite_setOfPred_isRoot hp).preimage Nat.cast_injective.injOn).fintype
+  simpa [finrank_pi, Nat.card_eq_fintype_card] using
+    finrank_le_finrank_of_injective (firstOrderRecurrenceData_injective p q)
 
 /-- If the trailing coefficient vanishes at every natural root of the leading coefficient,
 the initial value and the values after the singularities contribute one dimension each. -/
