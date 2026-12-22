@@ -31,9 +31,10 @@ No hypothesis on `R` or `B` is needed: disconnected, nonreduced and zero coeffic
 included, as is degree zero.
 
 Applied to a multiplicative law `D : R[G] → R` on a group algebra, this splits `R` into direct
-factors `e_d R` on each of which `D` is homogeneous of degree `d`; in particular `D` is a
-`d`-dimensional determinant exactly when `e_d = 1`. This is how the degree of a multiplicative law,
-and with it the dimension of the determinant it defines, is read off.
+factors `e_d R`, and the component law `x ↦ e_d D x` with values in `e_d R` is homogeneous of
+degree `d`; in particular `D` is a `d`-dimensional determinant exactly when `e_d = 1`. This is
+how the degree of a multiplicative law, and with it the dimension of the determinant it defines,
+is read off.
 
 ## Main declarations
 
@@ -226,9 +227,8 @@ private theorem scalarCoeff_mul_scalarCoeff (hf : f.IsMultiplicative) (i j : ℕ
 
 /-- The scalar coefficients of a multiplicative law are orthogonal idempotents. -/
 theorem orthogonalIdempotents_scalarCoeff (hf : f.IsMultiplicative) :
-    OrthogonalIdempotents ⇑f.scalarCoeff where
-  idem i := by simpa [IsIdempotentElem] using hf.scalarCoeff_mul_scalarCoeff i i
-  ortho i j hij := by simpa [hij] using hf.scalarCoeff_mul_scalarCoeff i j
+    OrthogonalIdempotents ⇑f.scalarCoeff :=
+  OrthogonalIdempotents.iff_mul_eq.2 hf.scalarCoeff_mul_scalarCoeff
 
 /-- The scalar coefficients of a multiplicative law sum to `1`. -/
 theorem sum_scalarCoeff_eq_one (hf : f.IsMultiplicative) :
