@@ -21,6 +21,7 @@ classifications of simple objects.
 ## Main results
 
 * `TauCeti.FGComoduleCat.simple_iff_isSimpleOrder`: the comparison of the two notions.
+* `TauCeti.FGComoduleCat.isoOfBijective`: a bijective comodule morphism is an isomorphism.
 * `TauCeti.FGComoduleCat.nonempty_iso_iff_exists_hom_bijective`: two finite comodules are
   isomorphic objects exactly when there is a bijective comodule morphism between them.
 -/
@@ -37,12 +38,26 @@ section Iso
 
 variable {R : Type u} {C : Type v} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
 
+/-- A bijective morphism of finitely generated comodules, as an isomorphism of
+`TauCeti.FGComoduleCat`. -/
+noncomputable def isoOfBijective {M N : FGComoduleCat.{u, v, w} R C} (f : Comodule.Hom R C M N)
+    (hf : Function.Bijective f) : M ≅ N :=
+  isoOfLinearEquiv (LinearEquiv.ofBijective f.toLinearMap hf) f.map_coact
+
+/-- The forward morphism of `FGComoduleCat.isoOfBijective` is the given one. -/
+@[simp]
+theorem isoOfBijective_hom {M N : FGComoduleCat.{u, v, w} R C} (f : Comodule.Hom R C M N)
+    (hf : Function.Bijective f) : (isoOfBijective f hf).hom = ofHom f := by
+  ext m
+  exact LinearMap.congr_fun
+    (isoOfLinearEquiv_hom_toLinearMap (LinearEquiv.ofBijective f.toLinearMap hf) f.map_coact) m
+
 /-- Two finitely generated comodules are isomorphic objects exactly when there is a bijective
 comodule morphism between them. -/
 theorem nonempty_iso_iff_exists_hom_bijective {M N : FGComoduleCat.{u, v, w} R C} :
     Nonempty (M ≅ N) ↔ ∃ f : Comodule.Hom R C M N, Function.Bijective f :=
   ⟨fun ⟨e⟩ ↦ ⟨e.hom.hom, ConcreteCategory.bijective_of_isIso e.hom⟩,
-    fun ⟨f, hf⟩ ↦ ⟨isoOfLinearEquiv (LinearEquiv.ofBijective f.toLinearMap hf) f.map_coact⟩⟩
+    fun ⟨f, hf⟩ ↦ ⟨isoOfBijective f hf⟩⟩
 
 end Iso
 
