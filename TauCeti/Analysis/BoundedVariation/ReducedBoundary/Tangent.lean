@@ -244,37 +244,20 @@ private theorem eventually_blowUp_map_variationMeasure_apply_eq_perimeter
       ((variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E)).blowUp
           (finrank ℝ E - 1) x r G =
         perimeter volume ⟨G, hG⟩ ((fun y ↦ x + r • y) ⁻¹' s) := by
-  obtain ⟨hu, hfin⟩ := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx
   obtain ⟨R, hR, hGR⟩ := hGb.subset_ball_lt 0 0
   obtain ⟨ε, hε, hεΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen x (reducedBoundary_subset hx)
-  have hn : 1 ≤ finrank ℝ E := by
-    have hν1 := norm_outerNormal hx
-    have : Nontrivial E := ⟨⟨outerNormal volume Ω s x, 0, fun h ↦ by simp [h] at hν1⟩⟩
-    exact finrank_pos
   filter_upwards [Ioo_mem_nhdsGT (div_pos hε hR)] with r ⟨hr, hrε⟩
-  -- The open set `x + r • G`, which lies in `Ω` since `r R < ε`.
-  set W : Opens E := Opens.comap ⟨fun y ↦ r⁻¹ • (y - x), by fun_prop⟩ ⟨G, hG⟩
-  have hWG : (fun y ↦ r⁻¹ • (y - x)) ⁻¹' G = (W : Set E) := by simp [W]
-  have hWΩ : W ≤ Ω := fun y hy ↦ hεΩ <| by
-    have hy' : ‖r⁻¹ • (y - x)‖ < R := by simpa using hGR hy
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hr.le), inv_mul_lt_iff₀ hr] at hy'
-    rw [mem_ball, dist_eq_norm]
-    exact hy'.trans ((lt_div_iff₀ hR).1 hrε)
-  have hGW : Opens.comap ⟨fun y ↦ x + r • y, by fun_prop⟩ W = ⟨G, hG⟩ := by
-    ext y
-    simp [W, smul_smul, inv_mul_cancel₀ hr.ne']
-  obtain ⟨m, hm⟩ : ∃ m, finrank ℝ E = m + 1 := ⟨_, (Nat.sub_add_cancel hn).symm⟩
-  have hscale : (ENNReal.ofReal r)⁻¹ ^ (finrank ℝ E - 1) =
-      ENNReal.ofReal (|r| / |r| ^ finrank ℝ E) := by
-    have h : r / r ^ (m + 1) = (r ^ m)⁻¹ := by
-      rw [pow_succ]
-      field_simp
-    rw [hm, Nat.add_sub_cancel, abs_of_pos hr, h, ENNReal.ofReal_inv_of_pos (pow_pos hr m),
-      ENNReal.ofReal_pow hr.le, ENNReal.inv_pow]
-  rw [Measure.blowUp_apply hG.measurableSet, hWG,
-    Measure.map_apply measurable_subtypeVal W.isOpen.measurableSet,
-    variationMeasure_preimage_coe hu hfin hWΩ, ← perimeter_def, ← hGW, perimeter_comap_add_smul,
-    hscale]
+  have hrR : ball x (r * R) ⊆ Ω := (ball_subset_ball ((lt_div_iff₀ hR).1 hrε).le).trans hεΩ
+  -- The blow-up factor `r ^ (1 - n)` cancels the factor `r ^ (n - 1)` of the rescaled identity.
+  have hcancel : (ENNReal.ofReal r)⁻¹ ^ (finrank ℝ E - 1) *
+      ENNReal.ofReal (r ^ (finrank ℝ E - 1)) = 1 := by
+    rw [ENNReal.ofReal_pow hr.le, ← mul_pow, ENNReal.inv_mul_cancel
+      (ENNReal.ofReal_pos.2 hr).ne' ENNReal.ofReal_ne_top, one_pow]
+  have h := variationMeasure_preimage_eq_mul_perimeter hx hr hrR (V := ⟨G, hG⟩) hGR
+  rw [Opens.coe_mk] at h
+  rw [Measure.blowUp_apply hG.measurableSet,
+    Measure.map_apply measurable_subtypeVal (hG.measurableSet.preimage (by fun_prop)), h,
+    ← mul_assoc, hcancel, one_mul]
 
 /-- **Lower bound for the blow-ups of the perimeter measure.** In dimension `n ≥ 2`, at a point `x`
 of the reduced boundary with outer normal `ν`, every bounded open set `G` satisfies
@@ -315,24 +298,29 @@ private theorem limsup_blowUp_map_variationMeasure_ball_le (hn : 2 ≤ finrank �
   rw [one_mul] at hlim
   refine (limsup_le_limsup (Eventually.of_forall fun r ↦ measure_mono ball_subset_closedBall)).trans
     (le_of_eq ((hlim.congr' ?_).limsup_eq))
-  -- The blow-up mass of `closedBall 0 R` is the density ratio at `r R` times the volume of the
-  -- closed ball of radius `R` in `ℝ^(n-1)`.
   filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-  set b := ENNReal.ofReal (R ^ (finrank ℝ E - 1)) *
-    volume (ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ E - 1))) 1)
-  have hb : b * b⁻¹ = 1 := ENNReal.mul_inv_cancel
-    (mul_ne_zero (by simp [hR]) (measure_ball_pos _ _ one_pos).ne')
-    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne)
-  rw [Function.comp_apply, Measure.blowUp_apply_closedBall hr,
-    Measure.map_apply measurable_subtypeVal measurableSet_closedBall,
-    Measure.addHaar_closedBall _ _ (mul_pos hr hR).le, Measure.addHaar_closedBall _ _ hR.le,
-    finrank_euclideanSpace_fin, mul_pow, ENNReal.ofReal_mul (pow_nonneg hr.le _), mul_assoc,
-    ENNReal.div_eq_inv_mul, ENNReal.mul_inv (.inl (by simp [hr])) (.inl ENNReal.ofReal_ne_top),
-    ENNReal.ofReal_pow hr.le, ENNReal.inv_pow]
-  calc _ = b * b⁻¹ * ((ENNReal.ofReal r)⁻¹ ^ (finrank ℝ E - 1) *
-        variationMeasure volume Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x (r * R))) := by
+  set V := volume (closedBall (0 : EuclideanSpace ℝ (Fin (finrank ℝ E - 1))) R) with hV
+  set M := variationMeasure volume Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x (r * R))
+  set a := ENNReal.ofReal r ^ (finrank ℝ E - 1)
+  have ha : a ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hr).ne'
+  have ha' : a ≠ ∞ := ENNReal.pow_ne_top ENNReal.ofReal_ne_top
+  -- Scaling the radius by `r` multiplies the volume of a ball in `ℝ^(n-1)` by `r ^ (n - 1)`.
+  have hvol : volume (closedBall (0 : EuclideanSpace ℝ (Fin (finrank ℝ E - 1))) (r * R)) =
+      a * V := by
+    rw [Measure.addHaar_closedBall _ _ (mul_pos hr hR).le, hV, Measure.addHaar_closedBall _ _ hR.le,
+      finrank_euclideanSpace_fin, mul_pow, ENNReal.ofReal_mul (pow_nonneg hr.le _),
+      ENNReal.ofReal_pow hr.le, mul_assoc]
+  -- The blow-up mass of `closedBall 0 R` is the density ratio at `r R` times `V`.
+  rw [Function.comp_apply, hvol]
+  calc M / (a * V) * V = a⁻¹ * M * (V⁻¹ * V) := by
+        rw [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (.inl ha) (.inl ha')]
         ring
-    _ = _ := by rw [hb, one_mul]
+    _ = a⁻¹ * M := by
+        rw [ENNReal.inv_mul_cancel (measure_closedBall_pos _ _ hR).ne'
+          measure_closedBall_lt_top.ne, mul_one]
+    _ = _ := by
+        rw [Measure.blowUp_apply_closedBall hr,
+          Measure.map_apply measurable_subtypeVal measurableSet_closedBall, ENNReal.inv_pow]
 
 /-- The approximate tangent space of the perimeter measure in dimension `n ≥ 2`, by lower
 semicontinuity of the perimeter on open sets and the density of the perimeter measure on balls. -/
@@ -372,7 +360,8 @@ private theorem hasApproxTangentSpace_map_variationMeasure_of_finrank_eq_one
   obtain ⟨-, hfin⟩ := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx
   simp only [← perimeter_def] at hfin
   obtain ⟨ρ, hρ, -, hF⟩ :=
-    exists_ball_essentialBoundary_inter_subset hn hs hfin (reducedBoundary_subset hx)
+    exists_ball_essentialBoundary_inter_subset_of_finrank_eq_one hn hs hfin
+      (reducedBoundary_subset hx)
   have hν : outerNormal volume Ω s x ≠ 0 := norm_ne_zero_iff.mp
     ((norm_outerNormal hx).trans_ne one_ne_zero)
   -- The perimeter measure is `H⁰` on the reduced boundary, which meets `ball x ρ` only in `x`.
@@ -384,19 +373,22 @@ private theorem hasApproxTangentSpace_map_variationMeasure_of_finrank_eq_one
     Subset.antisymm (fun y hy ↦ hF ⟨reducedBoundary_subset_essentialBoundary_of_finrank_le_one
       hn.le hy.2, hy.1⟩) (singleton_subset_iff.2 ⟨mem_ball_self hρ, hx⟩)
   -- The normal hyperplane is the zero subspace, the direction of the point `{x}`.
+  have hk : finrank ℝ (ℝ ∙ outerNormal volume Ω s x)ᗮ = finrank ℝ E - 1 :=
+    Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hν
   have hT : (ℝ ∙ outerNormal volume Ω s x)ᗮ = (affineSpan ℝ {x}).direction := by
     rw [direction_affineSpan, vectorSpan_singleton]
-    apply Submodule.finrank_eq_zero.1
-    rw [Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hν, hn]
+    exact Submodule.finrank_eq_zero.1 (by rw [hk, hn])
+  -- Near `x` the reduced boundary is the point `{x}`.
+  have hball : (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)).restrict (ball x ρ) =
+      (μHE[finrank ℝ E - 1].restrict ({x} : Set E)).restrict (ball x ρ) := by
+    rw [Measure.restrict_restrict measurableSet_ball, Measure.restrict_restrict measurableSet_ball,
+      hRx, inter_eq_right.2 (singleton_subset_iff.2 (mem_ball_self hρ))]
   rw [hT, Measure.hasApproxTangentSpace_congr_restrict (ball_mem_nhds x hρ) (ν := (1 : ℝ≥0) •
     μHE[finrank ℝ (affineSpan ℝ {x}).direction].restrict (affineSpan ℝ {x} : Set E))]
   · exact AffineSubspace.hasApproxTangentSpace_smul_euclideanHausdorffMeasure_restrict
       (mem_affineSpan ℝ (mem_singleton x)) one_ne_zero
-  · rw [hM, one_smul, Measure.restrict_restrict measurableSet_ball,
-      Measure.restrict_restrict measurableSet_ball, hRx, direction_affineSpan,
-      vectorSpan_singleton, finrank_bot, hn, AffineSubspace.affineSpan_singleton,
-      AffineSubspace.coe_singleton,
-      inter_eq_right.2 (singleton_subset_iff.2 (mem_ball_self hρ))]
+  · rw [hM, one_smul, ← hT, hk, AffineSubspace.affineSpan_singleton, AffineSubspace.coe_singleton,
+      hball]
 
 /-- **Weak convergence of the blow-ups of the perimeter measure.** Let `E` carry Lebesgue measure,
 and let `x` be a point of the reduced boundary of `s` in `Ω`, with outer normal `ν = ν_s x`. The
