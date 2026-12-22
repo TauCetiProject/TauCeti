@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.ShortExact
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Devissage
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 
 /-!
 # Čech descent for flat base change in functor cohomology
