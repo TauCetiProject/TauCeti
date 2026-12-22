@@ -9,11 +9,24 @@ public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Pseudofun
 import Mathlib.CategoryTheory.HomCongr
 
 /-!
-# Homotopies as 2-morphisms of quasicategories
+# Whiskering and composition of represented 2-morphisms of quasicategories
 
-A simplicial homotopy between two functors defines a 2-morphism in the bicategory of
-quasicategories. Every 2-morphism is obtained in this way, and whiskering is induced by
-precomposition and postcomposition of homotopies.
+The 2-morphism `SSet.Homotopy.homotopyClass₂` represented by a simplicial homotopy, and the
+fact that every 2-morphism is represented in this way, are in
+`TauCeti/AlgebraicTopology/Quasicategory/HomotopyCategory/Pseudofunctor.lean`. This file
+describes the operations of the bicategory of quasicategories on represented 2-morphisms.
+
+## Main results
+
+* `SSet.Homotopy.homotopyClass₂_postcomp`, `SSet.Homotopy.homotopyClass₂_precomp`: whiskering
+  is given by postcomposition and precomposition of homotopies.
+* `SSet.Homotopy.homotopyClass₂_eq_iff`: two homotopies represent the same 2-morphism exactly
+  when their edges have the same class in the homotopy category of the functor quasicategory.
+* `SSet.Homotopy.homotopyClass₂_comp_eq_iff`: vertical composition is composition of these
+  edge classes.
+* `SSet.Homotopy.homotopyClass₂_id`, `SSet.Homotopy.homotopyClass₂_comp_eq_id_iff`: the constant
+  homotopy represents the identity, and the resulting criterion for a vertical composite to be
+  the identity.
 -/
 
 public section

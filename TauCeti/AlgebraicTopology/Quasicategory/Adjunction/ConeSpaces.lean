@@ -26,214 +26,201 @@ open CategoryTheory MonoidalCategory CartesianMonoidalCategory Simplicial
 
 namespace CategoryTheory.Bicategory.Adjunction
 
-/-- Apply a functor to a cone and transport its apex backwards along an edge.
-For the unit of an adjunction, this is the comparison on cone spaces. -/
-noncomputable def coneComparison {C D K : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
-    (G : D ⟶ C) (p : K ⟶ D) (d : D _⦋0⦌) {x : C _⦋0⦌} (e : Edge x (G.app _ d)) :
-    of (RightFibration.fiberSpace (π p) d) ⟶ of (RightFibration.fiberSpace (π (p ≫ G)) x) :=
-  pushforwardClass G rfl d ≫ RightFibration.transportClass (π (p ≫ G)) e
-
-/-- The comparison factors as pushforward of cones followed by transport of the apex. -/
-lemma coneComparison_def {C D K : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
-    (G : D ⟶ C) (p : K ⟶ D) (d : D _⦋0⦌) {x : C _⦋0⦌} (e : Edge x (G.app _ d)) :
-    coneComparison G p d e = pushforwardClass G rfl d ≫
-      RightFibration.transportClass (π (p ≫ G)) e := by rfl
-
-/-- The comparison depends only on the class of the edge at the apex. -/
-lemma coneComparison_congr {C D K : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
-    (G : D ⟶ C) (p : K ⟶ D) (d : D _⦋0⦌) {x : C _⦋0⦌} {e e' : Edge x (G.app _ d)}
-    (h : HomotopyCategory.homMk e = HomotopyCategory.homMk e') :
-    coneComparison G p d e = coneComparison G p d e' := by
-  rw [coneComparison_def, coneComparison_def, ← RightFibration.homotopyPresheaf_map_homMk,
-    ← RightFibration.homotopyPresheaf_map_homMk, h]
-
 variable {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
-  {F : C ⟶ D} {G : D ⟶ C} {K : SSet.{u}} (p : K ⟶ D) (x : C _⦋0⦌)
-  (η : Homotopy (𝟙 C) (F ≫ G)) (ε : Homotopy (G ≫ F) (𝟙 D))
+  {F : C ⟶ D} {G : D ⟶ C} {K : SSet.{u}} (p : K ⟶ D)
 
-private lemma coneComparison_comp_eq_id_right
-    (h : diagramTransportClass (η.precomp (p ≫ G)) x ≫
-      diagramTransportClass ((ε.precomp p).postcomp G) x = 𝟙 _) :
-    (pushforwardClass (p := p ≫ G) F rfl x ≫
-      diagramTransportClass (ε.precomp p) (F.app _ x)) ≫
-      coneComparison G p (F.app _ x) (η.component x) = 𝟙 _ := by
+/-- Applying `F` and `G` to cones and transporting the apex along the unit is transport of the
+diagram along the unit. -/
+private lemma pushforwardClass_comp_transportClass_unit {q : K ⟶ C} (η : Homotopy (𝟙 C) (F ≫ G))
+    (H : Homotopy q ((q ≫ F) ≫ G)) (hH : H.h = q ▷ Δ[1] ≫ η.h) (x : C _⦋0⦌)
+    (e : Edge x (G.app _ (F.app _ x))) (he : e = η.component x) :
+    pushforwardClass F rfl x ≫ pushforwardClass G rfl (F.app _ x) ≫
+      RightFibration.transportClass (π ((q ≫ F) ≫ G)) e = diagramTransportClass H x := by
+  subst he
+  have h := pushforwardClass_comp_diagramTransportClass η x H hH (Category.comp_id q)
+    (Category.assoc q F G).symm
+  rw [pushforwardClass_id] at h
+  rw [pushforwardClass_comp_assoc]
+  exact h.symm.trans (Category.id_comp _)
+
+/-- Applying `G` and `F` to cones and transporting the diagram along the counit is transport of
+the apex along the counit. -/
+private lemma pushforwardClass_comp_diagramTransportClass_counit (ε : Homotopy (G ≫ F) (𝟙 D))
+    (J : Homotopy ((p ≫ G) ≫ F) p) (hJ : J.h = p ▷ Δ[1] ≫ ε.h) (y : D _⦋0⦌)
+    (d : Edge (F.app _ (G.app _ y)) y) (hd : d = ε.component y) :
+    pushforwardClass G rfl y ≫ pushforwardClass F rfl (G.app _ y) ≫
+      diagramTransportClass J (F.app _ (G.app _ y)) = RightFibration.transportClass (π p) d := by
+  subst hd
+  have h := pushforwardClass_comp_diagramTransportClass ε y J hJ (Category.assoc p G F).symm
+    (Category.comp_id p)
+  rw [pushforwardClass_id] at h
+  rw [pushforwardClass_comp_assoc]
+  exact h.trans (Category.id_comp _)
+
+variable {p} {x : C _⦋0⦌} {e : Edge x (G.app _ (F.app _ x))}
+  {d : Edge (F.app _ (G.app _ (F.app _ x))) (F.app _ x)} {J : Homotopy ((p ≫ G) ≫ F) p}
+
+private lemma coneComparison_comp_eq_id_right {H : Homotopy (p ≫ G) (((p ≫ G) ≫ F) ≫ G)}
+    (he : pushforwardClass F rfl x ≫ pushforwardClass G rfl (F.app _ x) ≫
+      RightFibration.transportClass (π (((p ≫ G) ≫ F) ≫ G)) e = diagramTransportClass H x)
+    (h : diagramTransportClass H x ≫ diagramTransportClass (J.postcomp G) x = 𝟙 _) :
+    (pushforwardClass F rfl x ≫ diagramTransportClass J (F.app _ x)) ≫
+      coneComparison G p (F.app _ x) e = 𝟙 _ := by
   rw [coneComparison_def, Category.assoc, diagramTransportClass_comp_pushforwardClass_assoc,
-    pushforwardClass_comp_assoc]
-  have h₂ := transportClass_comp_diagramTransportClass ((ε.precomp p).postcomp G) (η.component x)
-  -- Associate the diagram composites before transporting the apex.
-  erw [← h₂]
-  rw [← Category.assoc]
-  have h₃ := pushforwardClass_comp_diagramTransportClass (p := p ≫ G) η x
-  -- The composite diagram using the identity functor has the same underlying map.
-  erw [← h₃, pushforwardClass_id, Category.id_comp, h]
-  rfl
+    ← transportClass_comp_diagramTransportClass, ← h, ← he]
+  simp only [Category.assoc]
 
 private lemma coneComparison_comp_eq_id_left
-    (h : HomotopyCategory.homMk ((η.component x).map F) ≫
-      HomotopyCategory.homMk (ε.component (F.app _ x)) = 𝟙 _) :
-    (coneComparison G p (F.app _ x) (η.component x)) ≫
-      (pushforwardClass (p := p ≫ G) F rfl x ≫
-        diagramTransportClass (ε.precomp p) (F.app _ x)) = 𝟙 _ := by
-  let e : Edge x (G.app _ (F.app _ x)) := η.component x
-  let d : Edge (F.app _ (G.app _ (F.app _ x))) (F.app _ x) := ε.component (F.app _ x)
-  rw [coneComparison_def]
-  -- Name the component edge with endpoints expressed by the individual functors.
-  change (pushforwardClass (p := p) G rfl (F.app _ x) ≫
-    RightFibration.transportClass (π (p ≫ G)) e) ≫
-    (pushforwardClass (p := p ≫ G) F rfl x ≫
-      diagramTransportClass (ε.precomp p) (F.app _ x)) = 𝟙 _
-  rw [Category.assoc, transportClass_comp_pushforwardClass_assoc, pushforwardClass_comp_assoc,
-    transportClass_comp_diagramTransportClass, ← Category.assoc]
-  have h₃ := pushforwardClass_comp_diagramTransportClass (p := p) ε (F.app _ x)
-  -- The unit of composition is definitionally the original diagram, and the counit
-  -- component has the endpoints of d.
-  change _ = pushforwardClass (p := p) (𝟙 D) rfl (F.app _ x) ≫
-    RightFibration.transportClass (π p) d at h₃
-  -- The two associations of the same composite diagram agree definitionally.
-  erw [h₃, pushforwardClass_id, Category.id_comp]
-  -- Replace the component expressions by the named edges with their explicit endpoints.
-  have h' : HomotopyCategory.homMk (e.map F) ≫ HomotopyCategory.homMk d = 𝟙 _ := h
-  obtain ⟨t⟩ := (HomotopyCategory.homMk_comp_homMk_eq_iff (e.map F) d (Edge.id (F.app _ x))).1
-    (h'.trans (HomotopyCategory.homMk_id _).symm)
-  -- After cancelling the identity pushforward, both maps are transport in the same slice.
-  change RightFibration.transportClass (π p) d ≫ RightFibration.transportClass (π p) (e.map F) = 𝟙 _
-  rw [RightFibration.transportClass_comp _ t, RightFibration.transportClass_id]
-
-/-- The comparison on the cone spaces given by the unit is invertible when the two
-triangle comparisons hold. -/
-private lemma isIso_coneComparison_of_components
-    (hl : HomotopyCategory.homMk ((η.component x).map F) ≫
-      HomotopyCategory.homMk (ε.component (F.app _ x)) = 𝟙 _)
-    (hr : diagramTransportClass (η.precomp (p ≫ G)) x ≫
-      diagramTransportClass ((ε.precomp p).postcomp G) x = 𝟙 _) :
-    IsIso (coneComparison G p (F.app _ x) (η.component x)) :=
-  ⟨⟨pushforwardClass (p := p ≫ G) F rfl x ≫ diagramTransportClass (ε.precomp p) (F.app _ x),
-    coneComparison_comp_eq_id_left p x η ε hl, coneComparison_comp_eq_id_right p x η ε hr⟩⟩
+    (hd : pushforwardClass G rfl (F.app _ x) ≫ pushforwardClass F rfl (G.app _ (F.app _ x)) ≫
+      diagramTransportClass J (F.app _ (G.app _ (F.app _ x))) =
+        RightFibration.transportClass (π p) d)
+    (h : HomotopyCategory.homMk (e.map F) ≫ HomotopyCategory.homMk d = 𝟙 _) :
+    coneComparison G p (F.app _ x) e ≫
+      pushforwardClass F rfl x ≫ diagramTransportClass J (F.app _ x) = 𝟙 _ := by
+  rw [← HomotopyCategory.homMk_id, HomotopyCategory.homMk_comp_homMk_eq_iff] at h
+  obtain ⟨t⟩ := h
+  rw [coneComparison_def, Category.assoc, transportClass_comp_pushforwardClass_assoc,
+    transportClass_comp_diagramTransportClass, ← RightFibration.transportClass_id,
+    ← RightFibration.transportClass_comp _ t, ← hd]
+  simp only [Category.assoc]
 
 /-- The cone-space comparison is invertible whenever the unit and counit homotopies
 satisfy the two triangle identities in the homotopy categories of functor quasicategories. -/
-private lemma isIso_coneComparison_of_triangles {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
-    {F : C ⟶ D} {G : D ⟶ C} (H : Homotopy (𝟙 C) (F ≫ G)) (J : Homotopy (G ≫ F) (𝟙 D))
+private lemma isIso_coneComparison_of_triangles
+    (H : Homotopy (𝟙 C) (F ≫ G)) (J : Homotopy (G ≫ F) (𝟙 D))
     (hl : HomotopyCategory.homMk ((ihomEdgeEquiv F (F ≫ G ≫ F)).symm (H.postcomp F)) ≫
       HomotopyCategory.homMk ((ihomEdgeEquiv (F ≫ G ≫ F) F).symm (J.precomp F)) = 𝟙 _)
     (hr : HomotopyCategory.homMk ((ihomEdgeEquiv G (G ≫ F ≫ G)).symm (H.precomp G)) ≫
       HomotopyCategory.homMk ((ihomEdgeEquiv (G ≫ F ≫ G) G).symm (J.postcomp G)) = 𝟙 _)
-    {K : SSet.{u}} (p : K ⟶ D) (x : C _⦋0⦌) :
+    (p : K ⟶ D) (x : C _⦋0⦌) :
     IsIso (coneComparison G p (F.app _ x) (H.component x)) := by
-  have hl' := Homotopy.component_homMk_comp_eq_id _ _ hl x
-  -- The whiskered homotopies have definitionally the same composite endpoints.
-  erw [Homotopy.component_postcomp, Homotopy.component_precomp] at hl'
-  have hr' := diagramTransportClass_comp_precomp_eq_id _ _ hr p x
-  have he₁ : (H.precomp G).precomp p = H.precomp (p ≫ G) := by
-    apply RelativeMorphism.Homotopy.ext
-    rw [Homotopy.precomp_h, Homotopy.precomp_h, Homotopy.precomp_h]
-    have h : (p ≫ G) ▷ Δ[1] = p ▷ Δ[1] ≫ G ▷ Δ[1] :=
-      MonoidalCategory.comp_whiskerRight p G Δ[1]
-    exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ H.h) h.symm)
-  have he₂ : (J.postcomp G).precomp p = (J.precomp p).postcomp G := by
-    apply RelativeMorphism.Homotopy.ext
-    rw [Homotopy.precomp_h, Homotopy.postcomp_h, Homotopy.postcomp_h, Homotopy.precomp_h,
-      Category.assoc]
-  -- Reassociate the endpoints of the precomposed homotopies.
-  erw [he₁, he₂] at hr'
-  exact isIso_coneComparison_of_components p x H J hl' hr'
+  -- The whiskered transformations of diagrams, with the endpoints occurring in the comparison.
+  let H' : Homotopy (p ≫ G) (((p ≫ G) ≫ F) ≫ G) :=
+    Homotopy.mk' ((p ≫ G) ▷ Δ[1] ≫ H.h) (by simp) (by simp)
+  let J' : Homotopy ((p ≫ G) ≫ F) p := Homotopy.mk' (p ▷ Δ[1] ≫ J.h) (by simp) (by simp)
+  have hr' := diagramTransportClass_comp_eq_id_of_h_eq _ _ hr p H' (J'.postcomp G)
+    (by simp [H']) (by simp [J']) x
+  have hl' : HomotopyCategory.homMk ((H.component x).map F) ≫
+      HomotopyCategory.homMk (J.component (F.app _ x)) = 𝟙 _ := by
+    rw [← Homotopy.component_postcomp, ← Homotopy.component_precomp]
+    exact Homotopy.component_homMk_comp_eq_id _ _ hl x
+  exact ⟨_, coneComparison_comp_eq_id_left
+      (pushforwardClass_comp_diagramTransportClass_counit p J J' rfl _ _ rfl) hl',
+    coneComparison_comp_eq_id_right
+      (pushforwardClass_comp_transportClass_unit H H' rfl x _ rfl) hr'⟩
 
 /-- Reversing the triangle comparisons gives the cone-space comparison on opposites. -/
-private lemma isIso_coneComparison_of_triangles_op {C D : SSet.{u}}
-    [C.Quasicategory] [D.Quasicategory]
-    {F : C ⟶ D} {G : D ⟶ C} (H : Homotopy (𝟙 C) (F ≫ G)) (J : Homotopy (G ≫ F) (𝟙 D))
+private lemma isIso_coneComparison_of_triangles_op
+    (H : Homotopy (𝟙 C) (F ≫ G)) (J : Homotopy (G ≫ F) (𝟙 D))
     (hl : HomotopyCategory.homMk ((ihomEdgeEquiv F (F ≫ G ≫ F)).symm (H.postcomp F)) ≫
       HomotopyCategory.homMk ((ihomEdgeEquiv (F ≫ G ≫ F) F).symm (J.precomp F)) = 𝟙 _)
     (hr : HomotopyCategory.homMk ((ihomEdgeEquiv G (G ≫ F ≫ G)).symm (H.precomp G)) ≫
       HomotopyCategory.homMk ((ihomEdgeEquiv (G ≫ F ≫ G) G).symm (J.postcomp G)) = 𝟙 _)
-    {K : SSet.{u}} (p : K ⟶ C.op) (x : D.op _⦋0⦌) :
+    (p : K ⟶ C.op) (x : D.op _⦋0⦌) :
     IsIso (coneComparison (opFunctor.map F) p ((opFunctor.map G).app _ x) (J.op.component x)) := by
-  have hl' := (Homotopy.homMk_comp_eq_id_iff (J.precomp F).op (H.postcomp F).op).2
-    (Homotopy.exists_triangle_id_op _ _ ((Homotopy.homMk_comp_eq_id_iff _ _).1 hl))
-  have hr' := (Homotopy.homMk_comp_eq_id_iff (J.postcomp G).op (H.precomp G).op).2
-    (Homotopy.exists_triangle_id_op _ _ ((Homotopy.homMk_comp_eq_id_iff _ _).1 hr))
-  -- Passing to opposites commutes definitionally with composition of the simplicial maps.
-  erw [Homotopy.op_precomp, Homotopy.op_postcomp] at hl'
-  -- The same pointwise identification applies to the other triangle.
-  erw [Homotopy.op_postcomp, Homotopy.op_precomp] at hr'
-  exact isIso_coneComparison_of_triangles (F := opFunctor.map G) (G := opFunctor.map F)
-    J.op H.op hr' hl' p x
+  obtain ⟨S, hS₂, hS₀, hS₁⟩ :=
+    Homotopy.exists_triangle_id_op _ _ ((Homotopy.homMk_comp_eq_id_iff _ _).1 hl)
+  obtain ⟨T, hT₂, hT₀, hT₁⟩ :=
+    Homotopy.exists_triangle_id_op _ _ ((Homotopy.homMk_comp_eq_id_iff _ _).1 hr)
+  exact isIso_coneComparison_of_triangles (F := opFunctor.map G) (G := opFunctor.map F) J.op H.op
+    ((Homotopy.homMk_comp_eq_id_iff _ _).2 ⟨T,
+      hT₂.trans (congrArg (·.h) (Homotopy.op_postcomp J G)),
+      hT₀.trans (congrArg (·.h) (Homotopy.op_precomp H G)), hT₁⟩)
+    ((Homotopy.homMk_comp_eq_id_iff _ _).2 ⟨S,
+      hS₂.trans (congrArg (·.h) (Homotopy.op_precomp J F)),
+      hS₀.trans (congrArg (·.h) (Homotopy.op_postcomp H F)), hS₁⟩) p x
 
 section bicategory
+
+variable {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C} (adj : Bicategory.Adjunction F G)
+  {K : SSet.{u}}
+
+/-- The two triangle identities, for the edge classes of homotopies representing the unit
+and the counit. -/
+private lemma homMk_triangles (H : Homotopy (𝟙 C.obj) (F.hom ≫ G.hom))
+    (J : Homotopy (G.hom ≫ F.hom) (𝟙 D.obj))
+    (hH : homotopyClass₂ (f := 𝟙 C) (g := F ≫ G) H = adj.unit)
+    (hJ : homotopyClass₂ (f := G ≫ F) (g := 𝟙 D) J = adj.counit) :
+    HomotopyCategory.homMk
+        ((ihomEdgeEquiv F.hom (F.hom ≫ G.hom ≫ F.hom)).symm (H.postcomp F.hom)) ≫
+      HomotopyCategory.homMk
+        ((ihomEdgeEquiv (F.hom ≫ G.hom ≫ F.hom) F.hom).symm (J.precomp F.hom)) = 𝟙 _ ∧
+    HomotopyCategory.homMk
+        ((ihomEdgeEquiv G.hom (G.hom ≫ F.hom ≫ G.hom)).symm (H.precomp G.hom)) ≫
+      HomotopyCategory.homMk
+        ((ihomEdgeEquiv (G.hom ≫ F.hom ≫ G.hom) G.hom).symm (J.postcomp G.hom)) = 𝟙 _ :=
+  ⟨(homotopyClass₂_comp_eq_id_iff (f := F) (g := F ≫ G ≫ F)
+      (H.postcomp F.hom) (J.precomp F.hom)).1 (left_triangle_homotopyClass₂ adj H J hH hJ),
+    (homotopyClass₂_comp_eq_id_iff (f := G) (g := G ≫ F ≫ G)
+      (H.precomp G.hom) (J.postcomp G.hom)).1 (right_triangle_homotopyClass₂ adj H J hH hJ)⟩
 
 /-- The comparison on spaces of cones over an arbitrary diagram in the target of an
 adjunction, given by applying the right adjoint and transporting along a homotopy
 representing the unit, is invertible in the homotopy category of spaces. -/
-private theorem isIso_coneComparison_of_unit_homotopy {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C}
-    (adj : Bicategory.Adjunction F G)
+theorem isIso_coneComparison_of_homotopyClass₂_eq_unit
     (H : Homotopy (𝟙 C.obj) (F.hom ≫ G.hom))
     (hH : homotopyClass₂ (f := 𝟙 C) (g := F ≫ G) H = adj.unit)
-    {K : SSet.{u}} (p : K ⟶ D.obj) (x : C.obj _⦋0⦌) :
+    (p : K ⟶ D.obj) (x : C.obj _⦋0⦌) :
     IsIso (coneComparison G.hom p (F.hom.app _ x) (H.component x)) := by
   obtain ⟨J, hJ⟩ := homotopyClass₂_surjective (f := G ≫ F) (g := 𝟙 D) adj.counit
-  have hl := (homotopyClass₂_comp_eq_id_iff (f := F) (g := F ≫ G ≫ F)
-    (H.postcomp F.hom) (J.precomp F.hom)).1 (left_triangle_homotopyClass₂ adj H J hH hJ)
-  have hr := (homotopyClass₂_comp_eq_id_iff (f := G) (g := G ≫ F ≫ G)
-    (H.precomp G.hom) (J.postcomp G.hom)).1 (right_triangle_homotopyClass₂ adj H J hH hJ)
+  obtain ⟨hl, hr⟩ := adj.homMk_triangles H J hH hJ
   exact isIso_coneComparison_of_triangles H J hl hr p x
 
 /-- The cone-space comparison for the reversed adjunction on opposite quasicategories,
-using a homotopy representing the counit of the original adjunction. -/
-private theorem isIso_coneComparison_of_counit_homotopy {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C}
-    (adj : Bicategory.Adjunction F G)
+given by a homotopy representing the counit of the original adjunction, is invertible in the
+homotopy category of spaces. -/
+theorem isIso_coneComparison_op_of_homotopyClass₂_eq_counit
     (J : Homotopy (G.hom ≫ F.hom) (𝟙 D.obj))
     (hJ : homotopyClass₂ (f := G ≫ F) (g := 𝟙 D) J = adj.counit)
-    {K : SSet.{u}} (p : K ⟶ C.obj.op) (x : D.obj.op _⦋0⦌) :
+    (p : K ⟶ C.obj.op) (x : D.obj.op _⦋0⦌) :
     IsIso (coneComparison (opFunctor.map F.hom) p ((opFunctor.map G.hom).app _ x)
       (J.op.component x)) := by
   obtain ⟨H, hH⟩ := homotopyClass₂_surjective (f := 𝟙 C) (g := F ≫ G) adj.unit
-  have hl := (homotopyClass₂_comp_eq_id_iff (f := F) (g := F ≫ G ≫ F)
-    (H.postcomp F.hom) (J.precomp F.hom)).1 (left_triangle_homotopyClass₂ adj H J hH hJ)
-  have hr := (homotopyClass₂_comp_eq_id_iff (f := G) (g := G ≫ F ≫ G)
-    (H.precomp G.hom) (J.postcomp G.hom)).1 (right_triangle_homotopyClass₂ adj H J hH hJ)
+  obtain ⟨hl, hr⟩ := adj.homMk_triangles H J hH hJ
   exact isIso_coneComparison_of_triangles_op H J hl hr p x
 
 /-- The comparison on cone spaces is invertible for any edge representing the component
 of the unit of an adjunction at the apex. -/
-theorem isIso_coneComparison {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C}
-    (adj : Bicategory.Adjunction F G) {K : SSet.{u}} (p : K ⟶ D.obj) (x : C.obj _⦋0⦌)
+theorem isIso_coneComparison (p : K ⟶ D.obj) (x : C.obj _⦋0⦌)
     (e : Edge x (G.hom.app _ (F.hom.app _ x)))
     (he : HomotopyCategory.homMk e =
       (homotopyCategoryMap₂ adj.unit).toNatTrans.app (HomotopyCategory.mk x)) :
     IsIso (coneComparison G.hom p (F.hom.app _ x) e) := by
   obtain ⟨H, hH⟩ := homotopyClass₂_surjective (f := 𝟙 C) (g := F ≫ G) adj.unit
-  -- The unit endpoints are composites in the bicategory, definitionally the same simplicial maps.
-  erw [← hH, homotopyCategoryMap₂_homotopyClass₂_app] at he
-  rw [coneComparison_congr _ _ _ he]
-  exact isIso_coneComparison_of_unit_homotopy adj H hH p x
+  have h : HomotopyCategory.homMk e = HomotopyCategory.homMk (H.component x) := by
+    rw [he, ← hH]
+    exact homotopyCategoryMap₂_homotopyClass₂_app (f := 𝟙 C) (g := F ≫ G) H x
+  rw [coneComparison_congr _ _ _ h]
+  exact adj.isIso_coneComparison_of_homotopyClass₂_eq_unit H hH p x
 
 /-- The comparison on opposite cone spaces is invertible for any edge whose reversal
 represents the component of the counit of an adjunction at the apex. -/
-theorem isIso_coneComparison_op {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C}
-    (adj : Bicategory.Adjunction F G) {K : SSet.{u}} (p : K ⟶ C.obj.op) (x : D.obj.op _⦋0⦌)
+theorem isIso_coneComparison_op (p : K ⟶ C.obj.op) (x : D.obj.op _⦋0⦌)
     (e : Edge x ((opFunctor.map F.hom).app _ ((opFunctor.map G.hom).app _ x)))
     (he : HomotopyCategory.homMk e.unop =
       (homotopyCategoryMap₂ adj.counit).toNatTrans.app
         (HomotopyCategory.mk (D.obj.opObjEquiv x))) :
     IsIso (coneComparison (opFunctor.map F.hom) p ((opFunctor.map G.hom).app _ x) e) := by
   obtain ⟨J, hJ⟩ := homotopyClass₂_surjective (f := G ≫ F) (g := 𝟙 D) adj.counit
-  -- The counit endpoints are composites in the bicategory, definitionally the same simplicial maps.
-  erw [← hJ, homotopyCategoryMap₂_homotopyClass₂_app] at he
-  obtain ⟨t⟩ := (HomotopyCategory.homMk_eq_homMk_iff _ _).1 he
-  have h := HomotopyCategory.homMk_comp_homMk t.op
-  rw [Edge.op_unop] at h
-  -- The opposite triangle has the identity as its second side.
-  let y := (opFunctor.map F.hom).app _ ((opFunctor.map G.hom).app _ x)
-  have hid : (Edge.id (D.obj.opObjEquiv y)).op = Edge.id y := by
-    ext
-    -- Opposite and the double-opposite vertex equivalence are pointwise.
-    erw [Edge.op_edge, Edge.id_edge, Edge.id_edge, SSet.op_σ]
-    rfl
-  -- The double-opposite endpoint identifications are definitional.
-  erw [hid, HomotopyCategory.homMk_id, Category.comp_id, ← Homotopy.component_op] at h
-  -- The composite opposite maps give definitionally the endpoints of the reversed component.
-  erw [coneComparison_congr _ _ _ h]
-  exact isIso_coneComparison_of_counit_homotopy adj J hJ p x
+  have h : HomotopyCategory.homMk e.unop =
+      HomotopyCategory.homMk (J.component (D.obj.opObjEquiv x)) := by
+    rw [he, ← hJ]
+    exact homotopyCategoryMap₂_homotopyClass₂_app (f := G ≫ F) (g := 𝟙 D) J _
+  obtain ⟨t⟩ := (HomotopyCategory.homMk_eq_homMk_iff _ _).1 h
+  have h' : HomotopyCategory.homMk e = HomotopyCategory.homMk (J.op.component x) := by
+    have ht := HomotopyCategory.homMk_comp_homMk (Edge.CompStruct.opEquiv t)
+    rw [Edge.opEquiv_id, HomotopyCategory.homMk_id, Category.comp_id] at ht
+    have he₁ : Edge.opEquiv e.unop = e := by
+      ext
+      rw [Edge.opEquiv_edge, Edge.unop_edge]
+      exact Equiv.symm_apply_apply _ e.edge
+    have he₂ : Edge.opEquiv (J.component (D.obj.opObjEquiv x)) = J.op.component x := by
+      ext
+      rw [Homotopy.component_op, Edge.opEquiv_edge, Edge.op_edge]
+    exact (congrArg HomotopyCategory.homMk he₁).symm.trans
+      (ht.trans (congrArg HomotopyCategory.homMk he₂))
+  rw [coneComparison_congr _ _ _ h']
+  exact adj.isIso_coneComparison_op_of_homotopyClass₂_eq_counit J hJ p x
 
 end bicategory
 

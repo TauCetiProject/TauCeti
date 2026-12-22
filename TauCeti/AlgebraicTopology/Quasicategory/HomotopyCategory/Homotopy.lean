@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Op
 
 /-!
 # Composition and evaluation of homotopy classes of natural transformations
@@ -30,6 +30,12 @@ open CartesianMonoidalCategory
 
 variable {A B : SSet.{u}} {f g : A ⟶ B}
 
+/-- The faces of a simplex of the internal hom are given by precomposition with the cofaces:
+this is `ihomObjEquiv_map` for a face operator. -/
+private lemma ihomObjEquiv_δ {n : ℕ} (i : Fin (n + 2)) (s : ((ihom A).obj B) _⦋n + 1⦌) :
+    ihomObjEquiv A B (((ihom A).obj B).δ i s) = A ◁ stdSimplex.δ i ≫ ihomObjEquiv A B s :=
+  ihomObjEquiv_map A (SimplexCategory.δ i) s
+
 /-- Composition of natural transformations in the homotopy category of a functor
 quasicategory is witnessed by a two-simplex of the transformations. -/
 lemma homMk_comp_eq_iff [B.Quasicategory] {k : A ⟶ B}
@@ -40,32 +46,21 @@ lemma homMk_comp_eq_iff [B.Quasicategory] {k : A ⟶ B}
       ∃ T : A ⊗ Δ[2] ⟶ B, A ◁ stdSimplex.δ 2 ≫ T = H.h ∧
         A ◁ stdSimplex.δ 0 ≫ T = J.h ∧ A ◁ stdSimplex.δ 1 ≫ T = N.h := by
   rw [HomotopyCategory.homMk_comp_homMk_eq_iff]
+  have hh {a b : A ⟶ B} (M : Homotopy a b) :
+      ihomObjEquiv A B ((ihomEdgeEquiv a b).symm M).edge = M.h := by
+    rw [ihomEdgeEquiv_symm_apply_edge, ← ihomObjEquiv_symm_apply, Equiv.apply_symm_apply]
   constructor
   · rintro ⟨t⟩
     refine ⟨ihomObjEquiv A B t.simplex, ?_, ?_, ?_⟩
-    · -- The face operator is the simplicial map of the corresponding coface.
-      erw [← ihomObjEquiv_map A (SimplexCategory.δ 2), t.d₂]
-      simp [ihomObjEquiv_apply]
-    · -- The face operator is the simplicial map of the corresponding coface.
-      erw [← ihomObjEquiv_map A (SimplexCategory.δ 0), t.d₀]
-      simp [ihomObjEquiv_apply]
-    · -- The face operator is the simplicial map of the corresponding coface.
-      erw [← ihomObjEquiv_map A (SimplexCategory.δ 1), t.d₁]
-      simp [ihomObjEquiv_apply]
+    · rw [← ihomObjEquiv_δ, t.d₂, hh]
+    · rw [← ihomObjEquiv_δ, t.d₀, hh]
+    · rw [← ihomObjEquiv_δ, t.d₁, hh]
   · rintro ⟨T, h₂, h₀, h₁⟩
-    refine ⟨Edge.CompStruct.mk ((ihomObjEquiv A B).symm T) ?_ ?_ ?_⟩
-    · apply (ihomObjEquiv A B).injective
-      -- The face operator is the simplicial map of the corresponding coface.
-      erw [ihomObjEquiv_map A (SimplexCategory.δ 2), Equiv.apply_symm_apply, h₂]
-      simp [ihomObjEquiv_apply]
-    · apply (ihomObjEquiv A B).injective
-      -- The face operator is the simplicial map of the corresponding coface.
-      erw [ihomObjEquiv_map A (SimplexCategory.δ 0), Equiv.apply_symm_apply, h₀]
-      simp [ihomObjEquiv_apply]
-    · apply (ihomObjEquiv A B).injective
-      -- The face operator is the simplicial map of the corresponding coface.
-      erw [ihomObjEquiv_map A (SimplexCategory.δ 1), Equiv.apply_symm_apply, h₁]
-      simp [ihomObjEquiv_apply]
+    refine ⟨Edge.CompStruct.mk ((ihomObjEquiv A B).symm T) ?_ ?_ ?_⟩ <;>
+      apply (ihomObjEquiv A B).injective
+    · rw [ihomObjEquiv_δ, Equiv.apply_symm_apply, h₂, hh]
+    · rw [ihomObjEquiv_δ, Equiv.apply_symm_apply, h₀, hh]
+    · rw [ihomObjEquiv_δ, Equiv.apply_symm_apply, h₁, hh]
 
 /-- Composition to the identity in the homotopy category of a functor quasicategory
 is witnessed by a two-simplex whose long side is constant. -/

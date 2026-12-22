@@ -52,12 +52,8 @@ private lemma isIso_restrictionClass_image {K L : SSet.{u}} {p : K ⟶ D'} {q : 
   have hs : a ≫ restrictionClass (p := p ≫ G') i (by rw [← Category.assoc, hi]) x =
       restrictionClass i hi (F'.app _ x) ≫ b := by
     dsimp only [a, b]
-    rw [coneComparison_def, coneComparison_def, Category.assoc]
-    -- Match the fibre of the composed diagram with the proof-indexed restriction.
-    erw [transportClass_comp_restrictionClass (p := p ≫ G') (q := q ≫ G') i
-      (by rw [← Category.assoc, hi]) (e x)]
-    -- Both target diagram indices are the same composite maps.
-    erw [← restrictionClass_comp_pushforwardClass_assoc i hi G' rfl rfl (F'.app _ x)]
+    rw [coneComparison_def, coneComparison_def, Category.assoc,
+      transportClass_comp_restrictionClass, restrictionClass_comp_pushforwardClass_assoc]
   have : IsIso a := hp
   have : IsIso b := hq
   apply (isIso_comp_left_iff a _).1
@@ -97,13 +93,9 @@ theorem rightAdjoint_isLimit_map {K : SSet.{u}} {p : K ⟶ D.obj} {c : (slice p)
     (hc : IsLimit p c) :
     IsLimit (p ≫ G.hom) ((map (𝟙 K) G.hom (by simp)).app _ c) := by
   obtain ⟨H, hH⟩ := homotopyClass₂_surjective (f := 𝟙 C) (g := F ≫ G) adj.unit
-  have he (x : C.obj _⦋0⦌) : HomotopyCategory.homMk (H.component x) =
-      (homotopyCategoryMap₂ adj.unit).toNatTrans.app (HomotopyCategory.mk x) := by
-    -- Identify the underlying simplicial maps of the bicategorical unit.
-    erw [← hH, homotopyCategoryMap₂_homotopyClass₂_app]
   exact isLimit_map_of_comparison H.component hc
-    (fun x ↦ adj.isIso_coneComparison p x _ (he x))
-    (fun x ↦ adj.isIso_coneComparison (objEquiv c).val x _ (he x))
+    (adj.isIso_coneComparison_of_homotopyClass₂_eq_unit H hH p)
+    (adj.isIso_coneComparison_of_homotopyClass₂_eq_unit H hH (objEquiv c).val)
 
 include adj in
 /-- **Left adjoints of quasicategories preserve colimits.** The image of a colimit cocone
@@ -113,16 +105,10 @@ theorem leftAdjoint_isColimit_map {K : SSet.{u}} {p : K ⟶ C.obj} {c : (coslice
     coslice.IsColimit (p ≫ F.hom) ((coslice.map (𝟙 K) F.hom (by simp)).app _ c) := by
   rw [coslice.isColimit_map_iff_isLimit_op (𝟙 K) F.hom (by simp) (opFunctor.map_id K) rfl]
   obtain ⟨J, hJ⟩ := homotopyClass₂_surjective (f := G ≫ F) (g := 𝟙 D) adj.counit
-  have he (x : D.obj.op _⦋0⦌) : HomotopyCategory.homMk (J.op.component x).unop =
-      (homotopyCategoryMap₂ adj.counit).toNatTrans.app
-        (HomotopyCategory.mk (D.obj.opObjEquiv x)) := by
-    -- Identify the underlying simplicial maps of the bicategorical counit.
-    erw [Homotopy.component_op, Edge.unop_op, ← hJ, homotopyCategoryMap₂_homotopyClass₂_app]
-    rfl
   exact isLimit_map_of_comparison (F' := opFunctor.map G.hom) (G' := opFunctor.map F.hom)
     J.op.component ((coslice.isColimit_iff_isLimit_op c).1 hc)
-    (fun x ↦ adj.isIso_coneComparison_op _ x _ (he x))
-    (fun x ↦ adj.isIso_coneComparison_op _ x _ (he x))
+    (adj.isIso_coneComparison_op_of_homotopyClass₂_eq_counit J hJ _)
+    (adj.isIso_coneComparison_op_of_homotopyClass₂_eq_counit J hJ _)
 
 /-- A right adjoint preserves limits of every supported indexing size. -/
 theorem rightAdjoint_preservesLimits {C D : QCat.{max w u}} {F : C ⟶ D} {G : D ⟶ C}
