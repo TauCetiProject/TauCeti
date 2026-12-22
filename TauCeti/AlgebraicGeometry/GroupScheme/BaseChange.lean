@@ -25,7 +25,8 @@ over category, lifted to group objects. This file identifies the points of the b
 points of `G` over the same test scheme viewed over the old base, through the pullback
 adjunction, and shows that this identification is multiplicative. On underlying morphisms, the
 identity, product and inverse of points of the base change project to those of `G`. Base change
-of group schemes preserves finite limits and affineness over the base. Homomorphisms of group
+of group schemes preserves finite limits, and affineness and local finiteness of type over the
+base, and base change of a homomorphism preserves being an open immersion. Homomorphisms of group
 schemes over `S` that agree after base change to the members of an open cover of `S` are equal,
 and a morphism of monoid objects over `S` that agrees there with homomorphisms is a homomorphism.
 
@@ -44,8 +45,11 @@ and a morphism of monoid objects over `S` that agrees there with homomorphisms i
   law of a base change projects to the group law of the original group scheme.
 * `TauCeti.GroupScheme.pullbackMapGrp_preservesFiniteLimits`: base change of group schemes
   preserves finite limits.
-* `TauCeti.GroupScheme.isAffineHom_pullback_mapGrp_obj_X_hom`: base change of group schemes
-  preserves affineness over the base.
+* `TauCeti.GroupScheme.isAffineHom_pullback_mapGrp_obj_X_hom`,
+  `TauCeti.GroupScheme.locallyOfFiniteType_pullback_mapGrp_obj_X_hom`: base change of group
+  schemes preserves affineness and local finiteness of type over the base.
+* `TauCeti.GroupScheme.isOpenImmersion_pullback_mapGrp_map`: the base change of a homomorphism
+  of group schemes that is an open immersion is an open immersion.
 * `TauCeti.GroupScheme.mapGrp_map_pullback_eq_of_range_subset`: homomorphisms agreeing after base
   change along an open immersion agree after base change along any morphism with smaller image.
 * `AlgebraicGeometry.Scheme.OpenCover.grp_hom_ext`: homomorphisms of group schemes are determined
@@ -214,6 +218,19 @@ noncomputable instance pullbackMapGrp_preservesFiniteLimits (s : Y ⟶ X) :
 instance isAffineHom_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X))
     [IsAffineHom G.X.hom] : IsAffineHom ((Over.pullback s).mapGrp.obj G).X.hom :=
   inferInstanceAs (IsAffineHom ((Over.pullback s).obj G.X).hom)
+
+/-- The base change of a group scheme locally of finite type over `X` is locally of finite type
+over the new base `Y`. -/
+instance locallyOfFiniteType_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X))
+    [LocallyOfFiniteType G.X.hom] : LocallyOfFiniteType ((Over.pullback s).mapGrp.obj G).X.hom :=
+  inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd G.X.hom s))
+
+/-- The base change of a homomorphism of group schemes whose underlying morphism is an open
+immersion is again an open immersion. -/
+instance isOpenImmersion_pullback_mapGrp_map (s : Y ⟶ X) {G K : Grp (Over X)} (i : K ⟶ G)
+    [IsOpenImmersion i.hom.hom.left] :
+    IsOpenImmersion ((Over.pullback s).mapGrp.map i).hom.hom.left :=
+  MorphismProperty.overPullbackMap (P := @IsOpenImmersion) s i.hom.hom inferInstance
 
 /-- Homomorphisms of group schemes over `X` that agree after base change along an open immersion
 `t` agree after base change along every morphism `t'` whose image lies in that of `t`. -/

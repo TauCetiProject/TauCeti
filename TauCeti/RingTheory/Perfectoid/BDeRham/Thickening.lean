@@ -32,6 +32,7 @@ infinitesimal Fontaine thickening `TauCeti.fontaineThickening R p n := W(R♭)[1
   `TauCeti.mul_eq_zero_of_mem_ker_fontaineThickeningProj`: evaluation, surjectivity, kernel
   nilpotency, and square-zero multiplication (`n = 2`).
 * `TauCeti.fontaineThetaInvertP_natural_comp`, `TauCeti.ker_fontaineThetaInvertP_le_comap`,
+  `TauCeti.map_ker_fontaineThetaInvertP_ringEquiv`,
   `TauCeti.fontaineThickeningMap_mk`, `TauCeti.fontaineThickeningMap_algebraMap`,
   `TauCeti.fontaineThickeningMap_id`, `TauCeti.fontaineThickeningMap_comp`,
   `TauCeti.fontaineThickeningProj_comp_fontaineThickeningMap`,
@@ -151,6 +152,23 @@ theorem ker_fontaineThetaInvertP_le_comap (f : R →+* S) :
   have h := RingHom.congr_fun (fontaineThetaInvertP_natural_comp p f) x
   simp only [RingHom.comp_apply] at h
   rw [Ideal.mem_comap, RingHom.mem_ker, h, RingHom.mem_ker.mp hx, map_zero]
+
+/-- A ring isomorphism carries the kernel of `θ` on `W(R♭)[1/p]` onto the kernel of `θ` on
+`W(S♭)[1/p]`. -/
+theorem map_ker_fontaineThetaInvertP_ringEquiv (e : R ≃+* S) :
+    (RingHom.ker (fontaineThetaInvertP R p)).map
+        (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p e.toRingHom))) =
+      RingHom.ker (fontaineThetaInvertP S p) := by
+  refine le_antisymm (Ideal.map_le_iff_le_comap.mpr
+    (ker_fontaineThetaInvertP_le_comap (R := R) (S := S) p e.toRingHom)) ?_
+  have h : (Localization.awayNatCastMap p (WittVector.map (p := p)
+      (PreTilt.map p e.toRingHom))).comp (Localization.awayNatCastMap p
+        (WittVector.map (p := p) (PreTilt.map p e.symm.toRingHom))) = RingHom.id _ := by
+    rw [← Localization.awayNatCastMap_comp, ← WittVector.map_comp, ← PreTilt.map_comp,
+      RingEquiv.toRingHom_comp_symm_toRingHom, PreTilt.map_id, WittVector.map_id,
+      Localization.awayNatCastMap_id]
+  exact (ker_fontaineThetaInvertP_le_comap p e.symm.toRingHom).trans
+    (Ideal.comap_le_map_of_inverse _ _ _ (RingHom.congr_fun h))
 
 /-- The ring homomorphism `fontaineThickening R p n →+* fontaineThickening S p n` induced by `f`. -/
 noncomputable def fontaineThickeningMap (n : ℕ) (f : R →+* S) :
