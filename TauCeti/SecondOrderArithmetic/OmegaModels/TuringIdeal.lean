@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Join
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Basic
 import TauCeti.Computability.RE
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Turing ideals and `REC`
@@ -103,28 +104,25 @@ theorem foldr_join_mem_iff (hS : IsTuringIdeal S) {L : List (Set ℕ)} :
   | nil => simp [hS.empty_mem]
   | cons X L ih => simp [hS.join_mem_iff, ih]
 
+/-- Every finitely indexed family of sets in a Turing ideal has a common Turing upper bound in the
+ideal. -/
+theorem exists_mem_forall_turingReducible (hS : IsTuringIdeal S) {ι : Sort*} [Finite ι]
+    {f : ι → Set ℕ} (hf : ∀ i, f i ∈ S) :
+    ∃ Z ∈ S, ∀ i, TuringReducible (f i).oracle Z.oracle := by
+  have : Nonempty S := hS.nonempty.to_subtype
+  have hdir : Directed TuringReducible (fun X : S => X.val.oracle) := fun X Y =>
+    ⟨⟨X.val.join Y.val, hS.join_mem X.property Y.property⟩,
+      Set.turingReducible_join_left, Set.turingReducible_join_right⟩
+  obtain ⟨⟨Z, hZ⟩, hred⟩ := Directed.finite_le hdir fun i => ⟨f i, hf i⟩
+  exact ⟨Z, hZ, hred⟩
+
 /-- Every finite family of sets in a Turing ideal has a common Turing upper bound in the ideal. -/
 theorem exists_mem_forall_turingReducible_finset (hS : IsTuringIdeal S) {ι : Type*}
     (s : Finset ι) {f : ι → Set ℕ} (hf : ∀ i ∈ s, f i ∈ S) :
     ∃ Z ∈ S, ∀ i ∈ s, TuringReducible (f i).oracle Z.oracle := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨∅, hS.empty_mem, by simp⟩
-  | @insert a s _ ih =>
-    obtain ⟨Z, hZ, hred⟩ := ih fun i hi => hf i (Finset.mem_insert_of_mem hi)
-    refine ⟨(f a).join Z, hS.join_mem (hf a (Finset.mem_insert_self a s)) hZ, fun i hi => ?_⟩
-    rcases Finset.mem_insert.mp hi with rfl | hi
-    · exact Set.turingReducible_join_left
-    · exact (hred i hi).trans Set.turingReducible_join_right
-
-/-- Every finitely indexed family of sets in a Turing ideal has a common Turing upper bound in the
-ideal. -/
-theorem exists_mem_forall_turingReducible (hS : IsTuringIdeal S) {ι : Type*} [Finite ι]
-    {f : ι → Set ℕ} (hf : ∀ i, f i ∈ S) :
-    ∃ Z ∈ S, ∀ i, TuringReducible (f i).oracle Z.oracle := by
-  let := Fintype.ofFinite ι
-  obtain ⟨Z, hZ, hred⟩ := hS.exists_mem_forall_turingReducible_finset Finset.univ fun i _ => hf i
-  exact ⟨Z, hZ, fun i => hred i (Finset.mem_univ i)⟩
+  obtain ⟨Z, hZ, hred⟩ := hS.exists_mem_forall_turingReducible (ι := s)
+    (f := fun i => f i.val) (fun i => hf i.val i.property)
+  exact ⟨Z, hZ, fun i hi => hred ⟨i, hi⟩⟩
 
 /-- Every Turing ideal is closed under complement. -/
 theorem compl_mem (hS : IsTuringIdeal S) {X : Set ℕ} (hX : X ∈ S) : Xᶜ ∈ S :=
@@ -184,20 +182,18 @@ theorem insert_mem_iff (hS : IsTuringIdeal S) {X : Set ℕ} (a : ℕ) : insert a
 /-- Removing a single element does not change membership in a Turing ideal. -/
 theorem sdiff_singleton_mem_iff (hS : IsTuringIdeal S) {X : Set ℕ} (a : ℕ) :
     X \ {a} ∈ S ↔ X ∈ S := by
-  refine hS.mem_iff_of_finite_symmDiff ((Set.finite_singleton a).subset fun x hx => ?_)
-  simp only [Set.symmDiff_def, Set.mem_union, Set.mem_sdiff, Set.mem_singleton_iff] at hx ⊢
-  tauto
+  rw [← hS.insert_mem_iff a, Set.insert_sdiff_singleton, hS.insert_mem_iff]
 
 end IsTuringIdeal
 
 /-- The full powerset `Set.univ` of `ℕ` is a Turing ideal. -/
-theorem isTuringIdeal_univ : IsTuringIdeal Set.univ where
+@[simp] theorem isTuringIdeal_univ : IsTuringIdeal Set.univ where
   nonempty := ⟨∅, Set.mem_univ _⟩
   join_mem _ _ := Set.mem_univ _
   downward _ _ := Set.mem_univ _
 
 /-- The principal downward cone `{Y | Y ≤_T A}` is a Turing ideal. -/
-theorem isTuringIdeal_setOf_turingReducible (A : Set ℕ) :
+@[simp] theorem isTuringIdeal_setOf_turingReducible (A : Set ℕ) :
     IsTuringIdeal {Y : Set ℕ | TuringReducible Y.oracle A.oracle} where
   nonempty := ⟨A, .rfl⟩
   join_mem hX hY := Set.join_turingReducible hX hY
@@ -240,7 +236,7 @@ theorem isTuringIdeal_sUnion_of_directedOn {C : Set (Set (Set ℕ))} (hC : C.Non
     exact ⟨S, hS, (hT S hS).downward hY hXY⟩
 
 /-- The union of a nonempty directed indexed family of Turing ideals is a Turing ideal. -/
-theorem isTuringIdeal_iUnion_of_directed {ι : Type*} [Nonempty ι] {F : ι → Set (Set ℕ)}
+theorem isTuringIdeal_iUnion_of_directed {ι : Sort*} [Nonempty ι] {F : ι → Set (Set ℕ)}
     (hF : ∀ i, IsTuringIdeal (F i)) (hdir : Directed (· ⊆ ·) F) :
     IsTuringIdeal (⋃ i, F i) := by
   rw [← Set.sUnion_range]
@@ -251,32 +247,26 @@ theorem isTuringIdeal_iUnion_of_directed {ι : Type*} [Nonempty ι] {F : ι → 
 theorem isTuringIdeal_setOf_exists_turingReducible {A : ℕ → Set ℕ}
     (hA : ∀ i, TuringReducible (A i).oracle (A (i + 1)).oracle) :
     IsTuringIdeal {Y : Set ℕ | ∃ i, TuringReducible Y.oracle (A i).oracle} := by
-  have hmono : ∀ {i j : ℕ}, i ≤ j → TuringReducible (A i).oracle (A j).oracle := by
-    intro i j hij
-    induction hij with
-    | refl => exact .rfl
-    | @step m _ ih => exact ih.trans (hA m)
-  have hdir : Directed (· ⊆ ·) fun i => {Y : Set ℕ | TuringReducible Y.oracle (A i).oracle} :=
-    fun i j => ⟨max i j, fun _ hY => hY.trans (hmono (le_max_left i j)),
-      fun _ hY => hY.trans (hmono (le_max_right i j))⟩
-  have heq : {Y : Set ℕ | ∃ i, TuringReducible Y.oracle (A i).oracle} =
-      ⋃ i, {Y : Set ℕ | TuringReducible Y.oracle (A i).oracle} := by
-    ext Y
-    simp
-  rw [heq]
-  exact isTuringIdeal_iUnion_of_directed (fun i => isTuringIdeal_setOf_turingReducible (A i)) hdir
+  rw [Set.ofPred_exists]
+  exact isTuringIdeal_iUnion_of_directed (fun i => isTuringIdeal_setOf_turingReducible (A i))
+    (monotone_nat_of_le_succ (f := fun i => {Y : Set ℕ | TuringReducible Y.oracle (A i).oracle})
+      (fun i _ h => h.trans (hA i))).directed_le
 
 /-- The empty collection is not a Turing ideal. -/
-theorem not_isTuringIdeal_empty : ¬IsTuringIdeal ∅ := fun h =>
+@[simp] theorem not_isTuringIdeal_empty : ¬IsTuringIdeal ∅ := fun h =>
   Set.not_nonempty_empty h.nonempty
 
 /-- No singleton `{A}` is a Turing ideal, since `Aᶜ ≠ A`. -/
-theorem not_isTuringIdeal_singleton (A : Set ℕ) : ¬IsTuringIdeal {A} := fun h =>
+@[simp] theorem not_isTuringIdeal_singleton (A : Set ℕ) : ¬IsTuringIdeal {A} := fun h =>
   compl_ne_self (Set.mem_singleton_iff.mp (h.compl_mem (Set.mem_singleton A)))
 
 /-- The collection `REC` of all computable subsets of `ℕ`. -/
 def REC : Set (Set ℕ) :=
   {X : Set ℕ | ComputablePred (· ∈ X)}
+
+/-- Defining equality of `REC`. -/
+theorem REC_def : REC = {X : Set ℕ | ComputablePred (· ∈ X)} :=
+  (rfl)
 
 /-- Membership in `REC` is computability of the membership predicate. -/
 @[simp] theorem mem_REC {X : Set ℕ} : X ∈ REC ↔ ComputablePred (· ∈ X) :=
@@ -289,7 +279,7 @@ theorem REC_eq_setOf_turingReducible_empty :
   exact (Set.turingReducible_empty_iff X).symm
 
 /-- The computable sets `REC` form a Turing ideal. -/
-theorem isTuringIdeal_REC : IsTuringIdeal REC :=
+@[simp] theorem isTuringIdeal_REC : IsTuringIdeal REC :=
   REC_eq_setOf_turingReducible_empty ▸ isTuringIdeal_setOf_turingReducible ∅
 
 /-- `REC` is contained in every Turing ideal. -/
@@ -309,8 +299,5 @@ theorem recModel_def : recModel = omegaModel REC isTuringIdeal_REC.nonempty :=
 
 @[simp] theorem sets_recModel : recModel.sets = REC := by
   rw [recModel_def, sets_omegaModel]
-
-theorem mem_sets_recModel {X : Set ℕ} : X ∈ recModel.sets ↔ ComputablePred (· ∈ X) := by
-  rw [sets_recModel, mem_REC]
 
 end TauCeti.SecondOrderArithmetic
