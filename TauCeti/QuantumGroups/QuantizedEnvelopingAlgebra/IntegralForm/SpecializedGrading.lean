@@ -31,7 +31,9 @@ are then mapped to the weight lattice `X` by `εᵢ ↦ αᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedGrading_piece_le_iff`: the degree-`ν` part of
   `U_R` is spanned by the `1 ⊗ x` with `x ∈ U_A` homogeneous of a degree that maps to `ν`.
 * `TauCeti.QuantizedEnvelopingAlgebra.gradedMonoid_specializedGrading`: the grading of `U_R` is
-  multiplicative.
+  multiplicative, and `gradedAlgebra_specializedGrading` makes `U_R` a graded algebra.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedMap_mem_specializedGrading`: the homomorphisms
+  `U_R → U_S` preserve degrees.
 
 ## References
 
@@ -49,16 +51,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D 
 
 /-! ### The torus has degree zero -/
 
-/-- The torus map `K[Y] → U` takes values in degree `0`. -/
-theorem torusAlgHom_mem_gradedPiece (q : K) (x : AddMonoidAlgebra K Y) :
-    torusAlgHom D q x ∈ gradedPiece D q 0 := by
-  induction x using AddMonoidAlgebra.induction_linear with
-  | zero => rw [map_zero]; exact zero_mem _
-  | add x y hx hy => rw [map_add]; exact add_mem hx hy
-  | single y c =>
-    rw [torusAlgHom_single]
-    exact Submodule.smul_mem _ _ (k_mem_gradedPiece y)
-
 theorem toralBinomial_mem_gradedPiece (q u : K) (y : Y) (c : ℤ) (m : ℕ) :
     toralBinomial D q u y c m ∈ gradedPiece D q 0 := by
   have h : (torusAlgHom D q).comp (groupAlgebraEval K y) =
@@ -67,7 +59,7 @@ theorem toralBinomial_mem_gradedPiece (q u : K) (y : Y) (c : ℤ) (m : ℕ) :
     congr 1
     exact Units.ext (by simp)
   rw [toralBinomial_def, ← h, AlgHom.comp_apply]
-  exact torusAlgHom_mem_gradedPiece q _
+  exact torusAlgHom_mem_gradedPiece _
 
 theorem simpleToralBinomial_mem_gradedPiece (q : K) (i : ι) (m : ℕ) :
     simpleToralBinomial D q i m ∈ gradedPiece D q 0 := by
@@ -121,22 +113,20 @@ private theorem mem_laurentGrading_piece {c : ι →₀ ℤ} {x : U} :
   rw [laurentGrading, InternalGrading.mem_restrictScalars_piece,
     InternalGrading.ofDecomposition_piece]
 
+/-- `U_A` is spanned by its homogeneous elements. -/
+private theorem toSubmodule_integralForm_eq_span :
+    Subalgebra.toSubmodule (integralForm D K) = Submodule.span ℤ[T;T⁻¹]
+      {x | x ∈ integralForm D K ∧ ∃ c, x ∈ gradedPiece D (laurentParameter K) c} := by
+  refine le_antisymm (fun x hx => ?_) (Submodule.span_le.2 fun x hx => hx.1)
+  exact iSup_le (fun c x hx => Submodule.subset_span ⟨hx.2, c, hx.1⟩)
+    (mem_iSup_inf_of_mem_integralForm hx)
+
 private theorem isHomogeneous_integralForm :
     DirectSum.SetLike.IsHomogeneous (laurentGrading D K).piece
       (Subalgebra.toSubmodule (integralForm D K)) := by
-  intro c x hx
-  replace hx := mem_iSup_inf_of_mem_integralForm hx
-  induction hx using Submodule.iSup_induction' with
-  | mem a x hx =>
-    have hx' : x ∈ (laurentGrading D K).piece a := mem_laurentGrading_piece.2 hx.1
-    by_cases h : a = c
-    · subst h
-      rw [DirectSum.decompose_of_mem_same _ hx']
-      exact hx.2
-    · rw [DirectSum.decompose_of_mem_ne _ hx' h]
-      exact zero_mem _
-  | zero => simp
-  | add x y _ _ hx hy => simpa using add_mem hx hy
+  rw [toSubmodule_integralForm_eq_span]
+  exact (laurentGrading D K).isHomogeneous_span _
+    fun _ hx => hx.2.imp fun _ => mem_laurentGrading_piece.2
 
 variable (D K) in
 /-- The grading of Lusztig's integral form `U_A` by `ι →₀ ℤ`. -/
@@ -233,6 +223,23 @@ instance gradedMonoid_specializedGrading :
       (LinearMap.mulLeft R (1 ⊗ₜ x)))).2 (fun c' x' hc' hx' => ?_) hb
     have h := one_tmul_mem_specializedGrading (R := R) (x := x * x') (SetLike.mul_mem_graded hx hx')
     rwa [map_add, hc, hc', ← one_mul (1 : R), ← Algebra.TensorProduct.tmul_mul_tmul] at h
+
+/-- `U_R` is a graded algebra. -/
+noncomputable instance gradedAlgebra_specializedGrading :
+    GradedAlgebra (specializedGrading D R).piece where
+  __ := gradedMonoid_specializedGrading
+
+variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S]
+
+/-- `U_R → U_S` preserves degrees. -/
+theorem specializedMap_mem_specializedGrading {ν : X} {u : IntegralFormBaseChange D R}
+    (hu : u ∈ (specializedGrading D R).piece ν) :
+    specializedMap D R S u ∈ (specializedGrading D S).piece ν := by
+  refine (specializedGrading_piece_le_iff (N := (((specializedGrading D S).piece ν).restrictScalars
+    R).comap (specializedMap D R S).toLinearMap)).2 (fun c x hc hx => ?_) hu
+  have h := one_tmul_mem_specializedGrading (R := S) hx
+  rw [hc] at h
+  simpa using h
 
 end Specialized
 

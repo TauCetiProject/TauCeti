@@ -131,6 +131,53 @@ theorem specializedK_add (y z : Y) :
   rw [specializedDividedF_def, Algebra.TensorProduct.one_def]
   exact congrArg _ (Subtype.ext (quantumDividedPower_zero _ _))
 
+/-! ### Change of the coefficient ring -/
+
+section Map
+
+variable (D R)
+variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S]
+
+/-- The homomorphism `U_R → U_S`, `r ⊗ x ↦ r ⊗ x`, for an `R`-algebra `S`. -/
+noncomputable def specializedMap : IntegralFormBaseChange D R →ₐ[R] IntegralFormBaseChange D S :=
+  Algebra.TensorProduct.map (Algebra.ofId R S) (AlgHom.id ℤ[T;T⁻¹] _)
+
+variable {D R}
+
+@[simp]
+theorem specializedMap_tmul (r : R) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
+    specializedMap D R S (r ⊗ₜ x) = algebraMap R S r ⊗ₜ x := by
+  simp [specializedMap, Algebra.ofId_apply]
+
+@[simp]
+theorem specializedMap_specializedK (y : Y) :
+    specializedMap D R S (specializedK D R y) = specializedK D S y := by
+  simp [specializedK_def]
+
+@[simp]
+theorem specializedMap_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
+    specializedMap D R S (specializedToralBinomial D R y c n) =
+      specializedToralBinomial D S y c n := by
+  simp [specializedToralBinomial_def]
+
+@[simp]
+theorem specializedMap_specializedSimpleToralBinomial (i : ι) (n : ℕ) :
+    specializedMap D R S (specializedSimpleToralBinomial D R i n) =
+      specializedSimpleToralBinomial D S i n := by
+  simp [specializedSimpleToralBinomial_def]
+
+@[simp]
+theorem specializedMap_specializedDividedE (i : ι) (n : ℕ) :
+    specializedMap D R S (specializedDividedE D R i n) = specializedDividedE D S i n := by
+  simp [specializedDividedE_def]
+
+@[simp]
+theorem specializedMap_specializedDividedF (i : ι) (n : ℕ) :
+    specializedMap D R S (specializedDividedF D R i n) = specializedDividedF D S i n := by
+  simp [specializedDividedF_def]
+
+end Map
+
 end QuantizedEnvelopingAlgebra
 
 end TauCeti
