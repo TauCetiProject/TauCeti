@@ -14,18 +14,18 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 # Actions of a group object covered by its global sections
 
 Let `G` be a group object of a cartesian monoidal category and let `s : Γ →* (𝟙_ C ⟶ G)` be a
-homomorphism from a group to the global sections of `G`. An action of `G` on `X` gives a homomorphism
-`Γ →* Aut X`, sending `i` to the translation by `s i`.
+homomorphism from a group to the global sections of `G`. An action of `G` on `X` gives a
+homomorphism `Γ →* Aut X`, sending `i` to the translation by `s i`.
 
 Suppose that `X` sees `G` as a disjoint union of copies of the terminal object indexed by `Γ`: for
-every object `T`, a morphism `G ⊗ T ⟶ X` is the same as a family of morphisms `T ⟶ X` indexed by `Γ`,
-by restriction along the sections (`TauCeti.ModObj.SectionsCover`). Then every homomorphism
+every object `T`, a morphism `G ⊗ T ⟶ X` is the same as a family of morphisms `T ⟶ X` indexed by
+`Γ`, by restriction along the sections (`TauCeti.ModObj.SectionsCover`). Then every homomorphism
 `Γ →* Aut X` comes from a unique action of `G` (`TauCeti.ModObj.equivMonoidHomAut`).
 
-The condition holds if the category has a dense functor `Y` from a site for which `X` is a sheaf, the
-sections cover `G` locally on the site, and distinct sections agree only over objects covered by the
-empty sieve (`TauCeti.ModObj.SectionsCover.of_isSheaf`). The main example is a constant group scheme
-acting on a Zariski sheaf.
+The condition holds if the category has a dense functor `Y` from a site for which `X` is a sheaf,
+the sections cover `G` locally on the site, and distinct sections agree only over objects covered by
+the empty sieve (`TauCeti.ModObj.SectionsCover.of_isSheaf`). The main example is a constant group
+scheme acting on a Zariski sheaf.
 -/
 
 public section
@@ -93,10 +93,10 @@ def sectionsSieve {G : C} (s : Γ → (𝟙_ C ⟶ G)) {U : D} (g : Y.obj U ⟶ 
 
 variable {Y J}
 
-/-- **A local criterion for sections to cover.** Let `Y : D ⥤ C` be a dense functor and `J` a topology
-on `D` such that `X` is a sheaf for `J`. Suppose that every point `Y U ⟶ G` is locally one of the
-sections `s i`, and that if two distinct sections agree over `Y U`, then the empty sieve covers `U`.
-Then the sections `s i` cover `G` as seen from `X`. -/
+/-- **A local criterion for sections to cover.** Let `Y : D ⥤ C` be a dense functor and `J` a
+topology on `D` such that `X` is a sheaf for `J`. Suppose that every point `Y U ⟶ G` is locally one
+of the sections `s i`, and that if two distinct sections agree over `Y U`, then the empty sieve
+covers `U`. Then the sections `s i` cover `G` as seen from `X`. -/
 theorem SectionsCover.of_isSheaf [Y.IsDense] {G X : C} {s : Γ → (𝟙_ C ⟶ G)}
     (hX : Presieve.IsSheaf J (Y.op ⋙ yoneda.obj X))
     (hs : ∀ ⦃U : D⦄ (g : Y.obj U ⟶ G), sectionsSieve Y s g ∈ J U)
@@ -175,8 +175,8 @@ end Site
 
 variable [Group Γ] {G X : C} [GrpObj G]
 
-/-- The homomorphism `Γ →* Aut X` given by an action of `G` on `X` and a homomorphism from `Γ` to the
-global sections of `G`: it sends `i` to the translation by `s i`. -/
+/-- The homomorphism `Γ →* Aut X` given by an action of `G` on `X` and a homomorphism from `Γ` to
+the global sections of `G`: it sends `i` to the translation by `s i`. -/
 @[expose]
 noncomputable def monoidHomAut (s : Γ →* (𝟙_ C ⟶ G)) (X : C) [ModObj G X] : Γ →* Aut X :=
   .mk' (fun i ↦ ⟨translation X (s i)⟩) fun i j ↦ by
