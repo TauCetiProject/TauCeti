@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.BinaryTensorCyclicity.CanonicalOperator
-public import TauCeti.NumberTheory.ModularForms.Terry.BinaryTensorCyclicity.SymmetricSquare
 public import TauCeti.Analysis.Complex.Conformal.Continuation.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Analytic.Uniqueness

@@ -846,32 +846,4 @@ theorem cyclicMatrix_equal_factors_rank_three (a₁ a₀ da₁ da₀ : ℂ) :
     (fun i : Fin 3 ↦ i.castSucc) symmetricTensorColumnIndex
   simpa [hr] using hm
 
-/-- Embed three symmetric coordinates in the actual four-coordinate tensor convention. -/
-@[expose] def symmetricTensorEmbedding : Matrix (Fin 4) (Fin 3) ℂ :=
-  !![1, 0, 0; 0, 1 / 2, 0; 0, 1 / 2, 0; 0, 0, 1]
-
-/-- The symmetric embedding is a right inverse of the original projection. -/
-theorem projection_embedding :
-    symmetricTensorProjection * symmetricTensorEmbedding = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    norm_num [symmetricTensorProjection, symmetricTensorEmbedding, Matrix.mul_apply,
-      Fin.sum_univ_four]
-
-/-- The image of the embedding is precisely the tensors fixed by exchanging the mixed entries. -/
-theorem embedding_projection_fixed (v : Fin 4 → ℂ) :
-    symmetricTensorEmbedding *ᵥ (symmetricTensorProjection *ᵥ v) = v ↔ v 1 = v 2 := by
-  constructor
-  · intro h
-    have h₁ := congrFun h 1
-    have h₂ := congrFun h 2
-    simp [symmetricTensorEmbedding, symmetricTensorProjection, Matrix.mulVec,
-      dotProduct, Fin.sum_univ_three, Fin.sum_univ_four] at h₁ h₂
-    linear_combination h₂ - h₁
-  · intro h
-    ext i
-    fin_cases i <;>
-      simp [symmetricTensorEmbedding, symmetricTensorProjection, Matrix.mulVec,
-        dotProduct, Fin.sum_univ_three, Fin.sum_univ_four, h] <;> ring
-
 end TauCeti.BinaryTensorCyclicity
