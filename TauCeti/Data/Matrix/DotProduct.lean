@@ -301,9 +301,13 @@ theorem dotProduct_mulVec_mul_mulVec_mulVec_eq_of_mul_eq {ι κ S : Type*} [Comm
     {J : Matrix κ ι S}
     (hJ : J * B = C * J) (hG : G * C = Pᵀ * G) (hP : P * A = 1) (x : κ → S) (y : ι → S) :
     (A *ᵥ x) ⬝ᵥ (G * J) *ᵥ (B *ᵥ y) = x ⬝ᵥ (G * J) *ᵥ y := by
-  rw [← dotProduct_transpose_mul_mul_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, hJ,
-    ← Matrix.mul_assoc G, hG, Matrix.mul_assoc, ← Matrix.mul_assoc, ← transpose_mul, hP,
-    transpose_one, Matrix.one_mul]
+  rw [← dotProduct_transpose_mul_mul_mulVec]
+  congr 2
+  calc Aᵀ * (G * J) * B = Aᵀ * (G * (J * B)) := by rw [Matrix.mul_assoc, Matrix.mul_assoc G]
+    _ = Aᵀ * (G * C * J) := by rw [hJ, Matrix.mul_assoc G]
+    _ = (P * A)ᵀ * (G * J) := by
+      rw [hG, transpose_mul, Matrix.mul_assoc Aᵀ, Matrix.mul_assoc Pᵀ]
+    _ = G * J := by rw [hP, transpose_one, Matrix.one_mul]
 
 omit [Fintype m] in
 /-- Pairing a finite sum `∑ j ∈ s, A j *ᵥ w j` of images under a family of rectangular matrices

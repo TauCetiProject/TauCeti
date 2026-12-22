@@ -87,11 +87,10 @@ variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ μ' : �
 theorem dotProduct_prodGramMatrix_mul_mulVec_prodSchurRep {D e e' : Φ → ℤ}
     (he : ∀ τ, e τ + e' τ = -D τ)
     {J : Matrix (∀ τ, BoundedSSYT (N τ) (μ' τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) R}
-    (hJ : ∀ g : ∀ τ, GL (Fin (N τ)) R,
-      kroneckerPi (fun τ ↦ schurMatrix (μ' τ) (g τ)⁻¹.valᵀ) * J =
-        J * (prodSchurRep μ (fun τ ↦ -D τ) g).val)
-    (g : ∀ τ, GL (Fin (N τ)) R) (v' : (∀ τ, BoundedSSYT (N τ) (μ' τ)) → R)
-    (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
+    (g : ∀ τ, GL (Fin (N τ)) R)
+    (hJ : kroneckerPi (fun τ ↦ schurMatrix (μ' τ) (g τ)⁻¹.valᵀ) * J =
+      J * (prodSchurRep μ (fun τ ↦ -D τ) g).val)
+    (v' : (∀ τ, BoundedSSYT (N τ) (μ' τ)) → R) (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
     ((prodSchurRep μ' e' g).val *ᵥ v') ⬝ᵥ
         (prodGramMatrix R N μ' * J) *ᵥ (prodSchurRep μ e g).val *ᵥ v =
       v' ⬝ᵥ (prodGramMatrix R N μ' * J) *ᵥ v := by
@@ -108,11 +107,14 @@ theorem dotProduct_prodGramMatrix_mul_mulVec_prodSchurRep {D e e' : Φ → ℤ}
   have hdet : (∏ τ, ((GeneralLinearGroup.det (g τ) ^ e' τ : Rˣ) : R)) *
       ∏ τ, ((GeneralLinearGroup.det (g τ) ^ e τ : Rˣ) : R) =
         ∏ τ, ((GeneralLinearGroup.det (g τ) ^ (-D τ) : Rˣ) : R) := by
-    simp only [← Finset.prod_mul_distrib, ← Units.val_mul, ← _root_.zpow_add, ← he, add_comm]
-  rw [← dotProduct_mulVec_mul_mulVec_mulVec_eq_of_mul_eq (hJ g).symm hG hP v' v,
+    rw [← Finset.prod_mul_distrib]
+    exact Finset.prod_congr rfl fun τ _ ↦ by
+      rw [← Units.val_mul, ← _root_.zpow_add, add_comm, he]
+  rw [← dotProduct_mulVec_mul_mulVec_mulVec_eq_of_mul_eq hJ.symm hG hP v' v,
     coe_prodSchurRep_apply, coe_prodSchurRep_apply, coe_prodSchurRep_apply, ← hdet]
   simp only [prodSchurMatrix_def, Matrix.smul_mulVec, smul_dotProduct, dotProduct_smul,
-    Matrix.mulVec_smul, smul_smul, mul_comm]
+    Matrix.mulVec_smul, smul_smul,
+    mul_comm (∏ τ, ((GeneralLinearGroup.det (g τ) ^ e τ : Rˣ) : R))]
 
 end MultiPlace
 

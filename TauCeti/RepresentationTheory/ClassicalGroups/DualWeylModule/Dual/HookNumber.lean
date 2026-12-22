@@ -168,8 +168,8 @@ theorem exists_int_dualPairing (hrow : ∀ τ, (μ' τ).rowLen 0 = (μ τ).rowLe
   refine ⟨prodGramMatrix ℤ N μ' * J, fun R _ g v' v ↦ ?_, ?_, fun v ↦ ?_⟩
   · rw [Matrix.map_mul, prodGramMatrix_map]
     exact dotProduct_prodGramMatrix_mul_mulVec_prodSchurRep
-      (D := fun τ ↦ ((μ' τ).rowLen 0 : ℤ)) (fun τ ↦ by rw [he τ, hrow τ])
-      (fun g ↦ by rw [coe_prodSchurRep_eq_kroneckerPi]; exact hJ R g) g v' v
+      (D := fun τ ↦ ((μ' τ).rowLen 0 : ℤ)) (fun τ ↦ by rw [he τ, hrow τ]) g
+      (by rw [coe_prodSchurRep_eq_kroneckerPi]; exact hJ R g) v' v
   · have hF := congrArg transpose (prodGramMatrix_mul_kroneckerPi_jetPairingMatrix (R := ℤ)
       (fun τ ↦ colLen_zero_le_of_compl (hrow τ).symm (compl_colLen_symm (hrow τ) (hcol τ))) hn)
     rw [transpose_mul, transpose_prodGramMatrix, transpose_smul, transpose_one] at hF
