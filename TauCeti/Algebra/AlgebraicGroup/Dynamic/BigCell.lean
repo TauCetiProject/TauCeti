@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
 import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
+import TauCeti.Algebra.Category.Ring.Epi
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
@@ -27,11 +28,13 @@ import TauCeti.Topology.Irreducible
 
 The multiplication of the dynamic unipotent group with the opposite dynamic parabolic has
 complementary tangent directions. The two subgroups meet in the identity, so multiplication
-has unique factors over every value algebra. The equality of dimensions makes this product
-dominant for smooth connected affine groups over fields. The same dimension argument applied to
-open subsets of the product shows that their images contain dense opens. Distinct components
-of the opposite parabolic would give disjoint opens in the ambient group. This gives geometric
-connectedness of the parabolic and, by the limit morphism onto the Levi, of the Levi.
+has unique factors over every value algebra: it is a monomorphism of schemes
+(`BialgHom.mono_specMap_bigCellCoordinateMap`), over any base ring. The equality of dimensions
+makes this product dominant for smooth connected affine groups over fields. The same dimension
+argument applied to open subsets of the product shows that their images contain dense opens.
+Distinct components of the opposite parabolic would give disjoint opens in the ambient group. This
+gives geometric connectedness of the parabolic and, by the limit morphism onto the Levi, of the
+Levi.
 
 The product with the parabolic factor first has its own coordinate morphism
 `BialgHom.parabolicBigCellCoordinateMap`; the two orders differ by inversion
@@ -183,26 +186,19 @@ theorem comp_bigCellCoordinateMap_injective (A : Type*) [CommRing A] [Algebra R 
   · exact toConv_injective (CommHopfAlgCat.quotientPointsHom_injective G J S
       (congrArg (fun z ↦ z.2.val) hpair))
 
+/-- **Multiplication `U_G(λ) × P_G(-λ) → G` is a monomorphism**, over any base ring. -/
+theorem mono_specMap_bigCellCoordinateMap :
+    Mono (Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom)) := by
+  have := l.bigCellCoordinateMap.epi_ofHom_of_comp_injective l.comp_bigCellCoordinateMap_injective
+  rw [← Quiver.Hom.unop_op (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom), ← Scheme.Spec_map]
+  exact Scheme.Spec.map_mono _
+
 /-- Multiplication of the dynamic unipotent subgroup by the opposite parabolic is
 universally injective. -/
 theorem universallyInjective_specMap_bigCellCoordinateMap :
-    UniversallyInjective (Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom)) := by
-  rw [UniversallyInjective.SpecMap_iff, CommRingCat.hom_ofHom]
-  intro K _ a b hab
-  let : Algebra R K := (a.comp (algebraMap R _)).toAlgebra
-  let a₀ : _ →ₐ[R] K := { a with commutes' := fun _ ↦ rfl }
-  let b₀ : _ →ₐ[R] K :=
-    { b with
-      commutes' := fun r ↦ by
-        have hr := DFunLike.congr_fun hab (algebraMap R H r)
-        -- Expose the algebra map application so `AlgHom.commutes` can rewrite it.
-        change a (l.bigCellCoordinateMap (algebraMap R H r)) =
-          b (l.bigCellCoordinateMap (algebraMap R H r)) at hr
-        rw [AlgHom.commutes] at hr
-        exact hr.symm }
-  have h₀ : a₀.comp l.bigCellCoordinateMap = b₀.comp l.bigCellCoordinateMap :=
-    AlgHom.ext fun x ↦ DFunLike.congr_fun hab x
-  exact congrArg AlgHom.toRingHom (l.comp_bigCellCoordinateMap_injective K h₀)
+    UniversallyInjective (Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom)) :=
+  have := l.mono_specMap_bigCellCoordinateMap
+  inferInstance
 
 section Field
 
@@ -217,11 +213,6 @@ theorem ringKrullDim_bigCell [Algebra.Smooth k H] :
       (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) = ringKrullDim H := by
   let I := l.unipotentDefiningHopfIdeal
   let J := parabolicDefiningHopfIdeal l.oppositeCocharacter
-  let G := FiniteTypeCommHopfAlgCat.of k H
-  let : Algebra.Smooth k (H ⧸ I.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal (H := G) l)
-  let : Algebra.Smooth k (H ⧸ J.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal (H := G) l.oppositeCocharacter)
   let : IsNoetherianRing (H ⧸ I.toIdeal) := Algebra.FiniteType.isNoetherianRing k _
   rw [ringKrullDim_tensorProduct_of_isNoetherianRing_of_finiteType,
     I.ringKrullDim_quotient_eq_finrank_lieSubalgebra_of_smooth,

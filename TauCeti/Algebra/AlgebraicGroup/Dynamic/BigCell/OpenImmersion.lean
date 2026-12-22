@@ -10,9 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 import Mathlib.AlgebraicGeometry.Morphisms.Etale
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
+import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinate
-import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Etale
 import TauCeti.Algebra.Category.Ring.Epi
 import TauCeti.Algebra.HopfAlgebra.Antipode
@@ -28,16 +27,15 @@ the dynamic big cell. Replacing `λ` by `-λ` exchanges the roles of the two uni
 Connectedness of `G` is not needed; for connected `G` the cell is dense.
 
 The factors of a product are unique over every value algebra, so multiplication is a monomorphism,
-over any base ring. Over a field the differentials of the source and of `G` are free of the same
-rank, the dimension of `G`, and a monomorphism is unramified. Hence the map on differentials is an
-isomorphism and multiplication is étale; an étale monomorphism is an open immersion.
+over any base ring (`BialgHom.mono_specMap_bigCellCoordinateMap`). Over a field the differentials
+of the source and of `G` are free of the same rank, the dimension of `G`, and a monomorphism is
+unramified. Hence the map on differentials is an isomorphism and multiplication is étale; an étale
+monomorphism is an open immersion.
 
 ## Main results
 
-* `BialgHom.mono_specMap_bigCellCoordinateMap`: multiplication `U_G(λ) × P_G(-λ) → G` is a
-  monomorphism, over any base ring.
-* `BialgHom.isOpenImmersion_specMap_bigCellCoordinateMap`: it is an open immersion for a smooth
-  affine group over a field.
+* `BialgHom.isOpenImmersion_specMap_bigCellCoordinateMap`: multiplication `U_G(λ) × P_G(-λ) → G`
+  is an open immersion for a smooth affine group over a field.
 * `BialgHom.parabolicBigCellCoordinateMap`: the coordinate morphism of the multiplication
   `P_G(-λ) × U_G(λ) → G`, with
   `BialgHom.isOpenImmersion_specMap_parabolicBigCellCoordinateMap`.
@@ -65,15 +63,6 @@ open TauCeti TauCeti.Cocharacter TauCeti.AlgebraicGeometry
 variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable (l : H →ₐc[R] LaurentPolynomial R)
 
-/-! ### Multiplication is a monomorphism -/
-
-/-- **Multiplication `U_G(λ) × P_G(-λ) → G` is a monomorphism**, over any base ring. -/
-theorem mono_specMap_bigCellCoordinateMap :
-    Mono (Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom)) := by
-  have := l.bigCellCoordinateMap.epi_ofHom_of_comp_injective l.comp_bigCellCoordinateMap_injective
-  exact inferInstanceAs
-    (Mono (Scheme.Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom).op))
-
 /-! ### Multiplication is an open immersion -/
 
 section Field
@@ -84,14 +73,9 @@ variable (l : H →ₐc[k] LaurentPolynomial k)
 /-- **Multiplication `U_G(λ) × P_G(-λ) → G` is étale** for a smooth affine group over a field. -/
 theorem etale_bigCellCoordinateMap [Algebra.Smooth k H] :
     l.bigCellCoordinateMap.toRingHom.Etale := by
-  let I := l.unipotentDefiningHopfIdeal
-  let J := parabolicDefiningHopfIdeal l.oppositeCocharacter
-  let G := FiniteTypeCommHopfAlgCat.of k H
-  let : Algebra.Smooth k (H ⧸ I.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal (H := G) l)
-  let : Algebra.Smooth k (H ⧸ J.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal (H := G) l.oppositeCocharacter)
-  have : Algebra.Smooth k ((H ⧸ I.toIdeal) ⊗[k] (H ⧸ J.toIdeal)) := .comp k (H ⧸ I.toIdeal) _
+  have : Algebra.Smooth k ((H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[k]
+      (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) := .comp k
+    (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) _
   have := l.bigCellCoordinateMap.epi_ofHom_of_comp_injective l.comp_bigCellCoordinateMap_injective
   exact l.bigCellCoordinateMap.etale_of_epi_of_ringKrullDim_eq l.ringKrullDim_bigCell.symm
 

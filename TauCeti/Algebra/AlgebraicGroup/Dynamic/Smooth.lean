@@ -39,7 +39,9 @@ of `F(x)`. That coefficient vanishes for `n < 0`.
   `BialgHom.smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal` and
   `BialgHom.smoothCommHopfAlgProperty_quotient_leviDefiningHopfIdeal`: the dynamic parabolic,
   unipotent and Levi subgroups of a smooth affine group of finite type over a Noetherian ring
-  are smooth.
+  are smooth; `BialgHom.smooth_quotient_parabolicDefiningHopfIdeal` and
+  `BialgHom.smooth_quotient_unipotentDefiningHopfIdeal` are the corresponding instances on the
+  quotient algebras of a smooth Hopf algebra.
 * `BialgHom.isGeometricallyReduced_quotient_leviDefiningHopfIdeal`: the instance making the
   dynamic Levi subgroup of such a group geometrically reduced.
 * `BialgHom.smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal`: the dynamic
@@ -247,6 +249,20 @@ instance isGeometricallyReduced_quotient_leviDefiningHopfIdeal
   isGeometricallyReduced_of_smooth R _
 
 end FiniteType
+
+/-- **The dynamic parabolic of a smooth affine group over a Noetherian ring is smooth**, as an
+instance on the quotient algebra. -/
+instance smooth_quotient_parabolicDefiningHopfIdeal [IsNoetherianRing R] [Algebra.Smooth R H]
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    Algebra.Smooth R (H ⧸ (parabolicDefiningHopfIdeal l).toIdeal) :=
+  ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+
+/-- **The dynamic unipotent subgroup of a smooth affine group over a Noetherian ring is smooth**,
+as an instance on the quotient algebra. -/
+instance smooth_quotient_unipotentDefiningHopfIdeal [IsNoetherianRing R] [Algebra.Smooth R H]
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    Algebra.Smooth R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) :=
+  ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
 
 /-- **The dynamic unipotent subgroup of a smooth affine group of finite type over a field is
 smooth, with unipotent geometric points.** -/
