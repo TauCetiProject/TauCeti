@@ -18,11 +18,12 @@ on either subgroup. It allows a classification of stabilizers up to conjugacy to
 homogeneous schemes with their given actions.
 
 The right-multiplication morphism `xP ↦ xgQ` is invertible exactly when `gQg⁻¹ = P`.
-Conversely, on a scheme representing `G/P` with its quotient action, the scheme-theoretic
-stabilizer of every rational point is a conjugate of `P`. Over any commutative base ring,
-the stabilizer of a closed section represented by `g` is `gPg⁻¹`.
 The criterion is transported from the native fppf quotient to its representing schemes via
 `CommAlgCat.fullyFaithfulPointsSheafFunctor`.
+
+Over an algebraically closed field, on a scheme representing `G/P` with its quotient action,
+the scheme-theoretic stabilizer of every rational point is a conjugate of `P`. Over any
+commutative base ring, the stabilizer of a closed section represented by `g` is `gPg⁻¹`.
 
 ## References
 
@@ -145,9 +146,10 @@ theorem exists_iso_isModHom_iff_exists_conjugate_eq :
     exact ⟨asIso f, isModHom_representedQuotientRightMul eI eJ g hg.le⟩
 
 include eI in
-/-- **Stabilizers of a represented quotient are conjugates of the subgroup.** On a scheme
-representing `G/P` with its quotient action, the scheme-theoretic stabilizer of every rational
-point is `gPg⁻¹` for some rational point `g`. This includes non-smooth subgroup schemes. -/
+/-- **Stabilizers of a represented quotient are conjugates of the subgroup.** Over an
+algebraically closed field, on a scheme representing `G/P` with its quotient action, the
+scheme-theoretic stabilizer of every rational point is `gPg⁻¹` for some rational point `g`.
+This includes non-smooth subgroup schemes. -/
 theorem exists_conjugate_eq_stabilizerHopfIdeal (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X) :
     ∃ g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k),
       I.conjugate g = SchemeAction.stabilizerHopfIdeal H x := by
