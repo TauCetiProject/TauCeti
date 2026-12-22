@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Basic
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
-import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.OpenImmersion
 import TauCeti.Geometry.RingedSpace.OpenImmersion
 
 /-!
