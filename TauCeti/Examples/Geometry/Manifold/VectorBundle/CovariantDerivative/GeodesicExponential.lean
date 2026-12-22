@@ -76,6 +76,9 @@ theorem christoffelMap_lineConnection (x v u : ℝ) :
   rw [christoffelMap_model_space]
   refine (addOneForm_smulRightOneForm_apply _ _ _ _ _ _).trans ?_
   rw [leviCivitaConnection_const_model_space, SmoothForm.const_apply]
+  -- The Christoffel map of the flat connection is `0`, and the one-form of `lineConnection` sends
+  -- `u` to `u`. The remaining sum is `0 + u * v` by definition of `TangentSpace`, of
+  -- `ContinuousAlternatingMap.ofSubsingleton` and of the scalar multiplication on `ℝ`.
   exact (zero_add _).trans (mul_comm u v)
 
 /-- **The geodesic equation on the line** is `x'' + (x')² = 0`. -/

@@ -83,13 +83,14 @@ variable (I M) in
 /-- The maximal geodesic through `p` with initial velocity `v`, junk-valued at `p` outside its
 maximal interval. -/
 def maximalGeodesic (p : M) (v : TangentSpace I p) (t : ℝ) : M :=
-  (maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p v) t).proj
+  (maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray (TotalSpace.mk' E p v) t).proj
 
 /-- The maximal geodesic is the base projection of the corresponding maximal integral curve of
 the geodesic spray. -/
 theorem maximalGeodesic_def (p : M) (v : TangentSpace I p) (t : ℝ) :
     maximalGeodesic I M p v t =
-      (maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p v) t).proj := by
+      (maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray
+        (TotalSpace.mk' E p v) t).proj := by
   rfl
 
 /-- Maximal geodesics from equal base points with equal initial vectors agree. Both tangent spaces
@@ -105,15 +106,14 @@ connection.** -/
 theorem maximalGeodesic_eq_leviCivitaConnection (p : M) (v : TangentSpace I p) :
     maximalGeodesic I M p v = (leviCivitaConnection I M).maximalGeodesic p v := by
   funext t
-  rw [maximalGeodesic_def, CovariantDerivative.maximalGeodesic_def,
-    geodesicSpray_eq_leviCivitaConnection]
+  rw [maximalGeodesic_def, CovariantDerivative.maximalGeodesic_def]
 
 variable [I.Boundaryless]
 
 /-- The maximal integral-curve domain of the geodesic spray through `(p, v)` is the maximal
 geodesic interval with initial data `(p, v)`. -/
 theorem maximalIntegralCurveInterval_geodesicSpray (p : M) (v : TangentSpace I p) :
-    maximalIntegralCurveInterval (geodesicSpray I M) (TotalSpace.mk' E p v) =
+    maximalIntegralCurveInterval (leviCivitaConnection I M).geodesicSpray (TotalSpace.mk' E p v) =
       geodesicInterval I M p v := by
   apply Set.Subset.antisymm
   · intro t ht
@@ -121,8 +121,7 @@ theorem maximalIntegralCurveInterval_geodesicSpray (p : M) (v : TangentSpace I p
       exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
     have hgeo : IsGeodesicCurveOn I (fun r ↦ (z r).proj) (Ioo a b) :=
       isGeodesicCurveOn_proj_of_isMIntegralCurveOn (uniqueDiffOn_Ioo a b) hz
-    have hlift := eq_curveVelocityLiftWithin_of_isMIntegralCurveOn
-      (I := I) (M := M) (s := Ioo a b) (t := (0 : ℝ))
+    have hlift := (leviCivitaConnection I M).eq_curveVelocityLiftWithin_of_isMIntegralCurveOn
       ((uniqueDiffOn_Ioo a b) 0 h0) hz h0
     have hinitial : TotalSpace.mk' E (z 0).proj
         (curveVelocityWithin I (fun r ↦ (z r).proj) (Ioo a b) 0) =
@@ -134,7 +133,7 @@ theorem maximalIntegralCurveInterval_geodesicSpray (p : M) (v : TangentSpace I p
     obtain ⟨γ, a, b, hγ, ht⟩ :=
       (mem_geodesicInterval_iff (I := I) (M := M)).1 ht
     have hlift : IsMIntegralCurveOn (curveVelocityLiftWithin I γ (Ioo a b))
-        (geodesicSpray I M) (Ioo a b) :=
+        (leviCivitaConnection I M).geodesicSpray (Ioo a b) :=
       (isMIntegralCurveOn_curveVelocityLiftWithin_iff (uniqueDiffOn_Ioo a b)
         hγ.isGeodesicCurveOn.contMDiffOn).2 hγ.isGeodesicCurveOn
     have hinitial : curveVelocityLiftWithin I γ (Ioo a b) 0 = TotalSpace.mk' E p v := by
@@ -145,8 +144,7 @@ theorem maximalIntegralCurveInterval_geodesicSpray (p : M) (v : TangentSpace I p
 geodesic of the Levi-Civita connection with the same initial data. -/
 theorem geodesicInterval_eq_leviCivitaConnection (p : M) (v : TangentSpace I p) :
     geodesicInterval I M p v = (leviCivitaConnection I M).geodesicInterval p v := by
-  rw [← maximalIntegralCurveInterval_geodesicSpray, CovariantDerivative.geodesicInterval_def,
-    geodesicSpray_eq_leviCivitaConnection]
+  rw [← maximalIntegralCurveInterval_geodesicSpray, CovariantDerivative.geodesicInterval_def]
 
 /-- The maximal geodesic interval contains an open interval with the same right endpoint and a
 negative left endpoint. In particular a finite least upper bound of the interval is positive. -/
@@ -169,7 +167,7 @@ theorem exists_Ioo_subset_geodesicInterval_of_isGLB {p : M} {v : TangentSpace I 
 @[simp] theorem maximalGeodesic_eq_of_not_mem {p : M} {v : TangentSpace I p} {t : ℝ}
     (ht : t ∉ geodesicInterval I M p v) : maximalGeodesic I M p v t = p := by
   have ht' : t ∉ maximalIntegralCurveInterval
-      (geodesicSpray I M) (TotalSpace.mk' E p v) := by
+      (leviCivitaConnection I M).geodesicSpray (TotalSpace.mk' E p v) := by
     rwa [maximalIntegralCurveInterval_geodesicSpray]
   rw [maximalGeodesic, maximalIntegralCurve_eq_of_not_mem ht']
 
@@ -250,12 +248,12 @@ so is the other, unless `a = 0`, and both take the junk value `p`. -/
 through `(p, v)` is the velocity lift of the maximal geodesic. -/
 theorem maximalIntegralCurve_geodesicSpray {p : M} {v : TangentSpace I p} {t : ℝ}
     (ht : t ∈ geodesicInterval I M p v) :
-    maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p v) t =
+    maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray (TotalSpace.mk' E p v) t =
       TotalSpace.mk' E (maximalGeodesic I M p v t)
         (curveVelocityWithin I (maximalGeodesic I M p v) (geodesicInterval I M p v) t) := by
   rw [curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds ht)]
   rw [geodesicInterval_eq_leviCivitaConnection] at ht
-  rw [geodesicSpray_eq_leviCivitaConnection, maximalGeodesic_eq_leviCivitaConnection,
+  rw [maximalGeodesic_eq_leviCivitaConnection,
     (leviCivitaConnection I M).maximalIntegralCurve_geodesicSpray ht, curveVelocityLift_apply]
 
 /-- **The flow law for maximal geodesics.**  Restarting the maximal geodesic from `p` with initial

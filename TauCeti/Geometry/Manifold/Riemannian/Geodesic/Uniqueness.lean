@@ -53,10 +53,9 @@ theorem IsGeodesicCurveOn.curveVelocityLiftWithin_eqOn
     (hs : IsPreconnected s) (ha : a ∈ s)
     (heq : curveVelocityLiftWithin I γ s a = curveVelocityLiftWithin I δ s a) :
     EqOn (curveVelocityLiftWithin I γ s) (curveVelocityLiftWithin I δ s) s := by
-  have hspray := contMDiff_one_geodesicSpray (I := I) (M := M)
-  rw [geodesicSpray_eq_leviCivitaConnection] at hspray
   rw [isGeodesicCurveOn_iff_isGeodesicOn] at hγ hδ
-  exact hγ.eqOn_curveVelocityLiftWithin_of_contMDiff_geodesicSpray hspray hδ hs ha heq
+  exact hγ.eqOn_curveVelocityLiftWithin_of_contMDiff_geodesicSpray
+    (contMDiff_one_geodesicSpray (I := I) (M := M)) hδ hs ha heq
 
 /-- Geodesics with the same initial position and velocity agree on their preconnected
 parameter set. The initial parameter may be an endpoint. -/

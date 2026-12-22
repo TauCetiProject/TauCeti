@@ -71,7 +71,8 @@ theorem exists_geodesicCurveOnFrom [I.Boundaryless]
     ∃ s ∈ 𝓝 (0 : ℝ), ∃ γ : ℝ → M, IsGeodesicCurveOnFrom I γ s p v := by
   let z₀ : TangentBundle I M := TotalSpace.mk' E p v
   have hv : CMDiff 1 (fun z : TangentBundle I M ↦
-      (⟨z, geodesicSpray I M z⟩ : TangentBundle I.tangent (TangentBundle I M))) := by
+      (⟨z, (leviCivitaConnection I M).geodesicSpray z⟩ :
+        TangentBundle I.tangent (TangentBundle I M))) := by
     have h := contMDiff_geodesicSpray (I := I) (M := M) (n := (1 : ℕ∞ω))
       (m := ∞) (k := ∞) (by norm_num) (by norm_num)
     exact h.of_le (by norm_num)
@@ -80,7 +81,7 @@ theorem exists_geodesicCurveOnFrom [I.Boundaryless]
       (x₀ := z₀) (t₀ := 0) hv.contMDiffAt
   obtain ⟨s, hs, hγs⟩ := isMIntegralCurveAt_iff.mp hγ
   obtain ⟨u, hu, huopen, hu0⟩ := mem_nhds_iff.mp hs
-  have hγu : IsMIntegralCurveOn γ (geodesicSpray I M) u := hγs.mono hu
+  have hγu : IsMIntegralCurveOn γ (leviCivitaConnection I M).geodesicSpray u := hγs.mono hu
   let base : ℝ → M := fun t => (γ t).proj
   refine ⟨u, huopen.mem_nhds hu0, base, ?_⟩
   exact hγu.isGeodesicCurveOnFrom_proj huopen.uniqueDiffOn hu0 hγ₀
@@ -153,16 +154,17 @@ theorem IsGeodesicCurveOnFrom.eqOn_of_inter
   have hγu : IsGeodesicCurveOn I γ u := hγuFrom.isGeodesicCurveOn
   have hγ'u : IsGeodesicCurveOn I γ' u := hγ'uFrom.isGeodesicCurveOn
   have hv : CMDiff 1 (fun z : TangentBundle I M ↦
-      (⟨z, geodesicSpray I M z⟩ : TangentBundle I.tangent (TangentBundle I M))) := by
+      (⟨z, (leviCivitaConnection I M).geodesicSpray z⟩ :
+        TangentBundle I.tangent (TangentBundle I M))) := by
     have h := contMDiff_geodesicSpray (I := I) (M := M) (n := (1 : ℕ∞ω))
       (m := ∞) (k := ∞) (by norm_num) (by norm_num)
     exact h.of_le (by norm_num)
   have hγlift : IsMIntegralCurveOn (curveVelocityLiftWithin I γ u)
-      (geodesicSpray I M) u :=
+      (leviCivitaConnection I M).geodesicSpray u :=
     (isMIntegralCurveOn_curveVelocityLiftWithin_iff (uniqueDiffOn_Ioo _ _)
       hγu.contMDiffOn).2 hγu
   have hγ'lift : IsMIntegralCurveOn (curveVelocityLiftWithin I γ' u)
-      (geodesicSpray I M) u :=
+      (leviCivitaConnection I M).geodesicSpray u :=
     (isMIntegralCurveOn_curveVelocityLiftWithin_iff (uniqueDiffOn_Ioo _ _)
       hγ'u.contMDiffOn).2 hγ'u
   have heq : EqOn (curveVelocityLiftWithin I γ u) (curveVelocityLiftWithin I γ' u) u := by

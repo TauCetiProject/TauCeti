@@ -82,8 +82,7 @@ theorem contMDiff_geodesicSpray [IsManifold I 2 M] [IsManifold I m M]
     (hm : n + 2 ≤ m) (hk : n + 1 ≤ k) :
     ContMDiff I.tangent I.tangent.tangent n
       (fun z : TangentBundle I M ↦
-        TotalSpace.mk' (E × E) z (geodesicSpray I M z)) := by
-  rw [geodesicSpray_eq_leviCivitaConnection]
+        TotalSpace.mk' (E × E) z ((leviCivitaConnection I M).geodesicSpray z)) := by
   exact contMDiff_geodesicSpray_of_forall_baseSet (leviCivitaConnection I M) hm fun x ↦
     contMDiffCovariantDerivativeOn_leviCivitaConnection (I := I) (M := M)
       (trivializationAt E (TangentSpace I) x).open_baseSet hm hk
@@ -94,7 +93,8 @@ uniqueness and extension theorems consume the spray. -/
 theorem contMDiff_one_geodesicSpray [IsManifold I 3 M]
     [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] :
     CMDiff 1 (fun z : TangentBundle I M ↦
-      (⟨z, geodesicSpray I M z⟩ : TangentBundle I.tangent (TangentBundle I M))) :=
+      (⟨z, (leviCivitaConnection I M).geodesicSpray z⟩ :
+        TangentBundle I.tangent (TangentBundle I M))) :=
   contMDiff_geodesicSpray (I := I) (M := M) (n := (1 : ℕ∞ω)) (m := 3) (k := 2)
     (by norm_num) (by norm_num)
 
@@ -103,7 +103,8 @@ with a smooth Riemannian metric. -/
 theorem contMDiff_infty_geodesicSpray [IsManifold I ∞ M]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
     CMDiff ∞ (fun z : TangentBundle I M ↦
-      (⟨z, geodesicSpray I M z⟩ : TangentBundle I.tangent (TangentBundle I M))) :=
+      (⟨z, (leviCivitaConnection I M).geodesicSpray z⟩ :
+        TangentBundle I.tangent (TangentBundle I M))) :=
   contMDiff_geodesicSpray (I := I) (M := M) (n := ∞) (m := ∞) (k := ∞) (by simp) (by simp)
 
 /-- **The base curve of an integral curve of the geodesic spray is a geodesic.** The integral
@@ -112,12 +113,11 @@ no regularity of the projection needs to be assumed separately. -/
 theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn [I.Boundaryless] [IsManifold I 3 M]
     [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
     {z : ℝ → TangentBundle I M} {s : Set ℝ}
-    (hs : UniqueDiffOn ℝ s) (hz : IsMIntegralCurveOn z (geodesicSpray I M) s) :
+    (hs : UniqueDiffOn ℝ s) (hz : IsMIntegralCurveOn z (leviCivitaConnection I M).geodesicSpray s) :
     IsGeodesicCurveOn I (fun t ↦ (z t).proj) s := by
-  have hv := contMDiff_one_geodesicSpray (I := I) (M := M)
-  rw [geodesicSpray_eq_leviCivitaConnection] at hv hz
   exact isGeodesicCurveOn_iff_isGeodesicOn.2
-    (isGeodesicOn_proj_of_contMDiff_geodesicSpray (leviCivitaConnection I M) hv hs hz)
+    (isGeodesicOn_proj_of_contMDiff_geodesicSpray (leviCivitaConnection I M)
+      (contMDiff_one_geodesicSpray (I := I) (M := M)) hs hz)
 
 /-! ### Regularity of geodesics -/
 
@@ -254,12 +254,13 @@ variable [I.Boundaryless] [IsManifold I 3 M]
 derivatives is the geodesic whose initial data are encoded by its value at zero. -/
 theorem isGeodesicCurveOnFrom_proj
     {z : ℝ → TangentBundle I M} {s : Set ℝ} {w : TangentBundle I M}
-    (hz : IsMIntegralCurveOn z (geodesicSpray I M) s) (hs : UniqueDiffOn ℝ s)
+    (hz : IsMIntegralCurveOn z (leviCivitaConnection I M).geodesicSpray s) (hs : UniqueDiffOn ℝ s)
     (h0s : (0 : ℝ) ∈ s) (h0 : z 0 = w) :
     IsGeodesicCurveOnFrom I (fun t ↦ (z t).proj) s w.proj w.snd := by
   refine ⟨isGeodesicCurveOn_proj_of_isMIntegralCurveOn hs hz, h0s, ?_⟩
   simpa only [curveVelocityLiftWithin_apply] using
-    (eq_curveVelocityLiftWithin_of_isMIntegralCurveOn (hs 0 h0s) hz h0s).symm.trans h0
+    ((leviCivitaConnection I M).eq_curveVelocityLiftWithin_of_isMIntegralCurveOn
+      (hs 0 h0s) hz h0s).symm.trans h0
 
 end IsMIntegralCurveOn
 

@@ -69,7 +69,7 @@ variable {p : M} {v : TangentSpace I p}
 has the norm of the initial velocity. -/
 private theorem maximalIntegralCurve_geodesicSpray_mem_norm_le {K : Set M} {t : ℝ}
     (ht : t ∈ geodesicInterval I M p v) (hK : maximalGeodesic I M p v t ∈ K) :
-    maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p v) t ∈
+    maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray (TotalSpace.mk' E p v) t ∈
       {z : TangentBundle I M | z.proj ∈ K ∧ ‖z.snd‖ ≤ ‖v‖} := by
   have h := isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p v
   rw [maximalIntegralCurve_geodesicSpray ht]
