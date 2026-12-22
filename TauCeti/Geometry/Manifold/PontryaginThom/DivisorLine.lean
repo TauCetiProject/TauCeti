@@ -86,7 +86,9 @@ bundles by their first Chern class is used.
 ## Main results
 
 * `TauCeti.localTriv_tubeDivisorSection`: the canonical section reads `1` in the chart of the
-  complement of the cores and `v ^ mᵢ` in the chart of the tube `τ i`.
+  complement of the cores and `v ^ mᵢ` in the chart of the tube `τ i`; on the tube it is
+  `1 * qᵐⁱ`, with `q` the normal coordinate `TauCeti.tubeCoordOn`
+  (`TauCeti.localTriv_tubeDivisorSection_eq_one_mul`).
 * `TauCeti.continuous_tubeDivisorSection`, `TauCeti.tubeDivisorSection_eq_zero_iff`: the canonical
   section is continuous and vanishes exactly on the cores of positive multiplicity.
 * `TauCeti.lineFirstChernClass_tubeDivisorCore`: `c₁(𝒪(D)) = Σ mᵢ • cᵢ^* θ`.
@@ -399,34 +401,28 @@ theorem tubeDivisorSection_eq_zero_iff {b : B} :
   · rw [tubeDivisorCore_indexAt_of_notMem h hd hZ m (not_exists.1 hb), tubeDivisorSectionCoord_none]
     exact iff_of_false one_ne_zero fun ⟨j, _, hbj⟩ ↦ hb ⟨j, (h j).range_subset_range hbj⟩
 
-/-- The normal coordinate of the tube `τ i`, as a continuous function on the tube. -/
-private def tubeCoordOnRange (i : ι) : C(range (τ i), ℂ) :=
-  ⟨fun b ↦ tubeCoord (τ i) b, (continuousOn_tubeCoord (h i).isOpenEmbedding).domRestrict⟩
-
-private theorem tubeCoordOnRange_apply (i : ι) (b : range (τ i)) :
-    tubeCoordOnRange h i b = tubeCoord (τ i) b :=
-  (rfl)
-
 /-- Off the core, the normal coordinate of the tube `τ i` does not vanish. -/
-private theorem tubeCoordOnRange_ne_zero (i : ι)
+private theorem tubeCoordOn_ne_zero (i : ι)
     (b : range (τ i)) (hb : b ∉ (Subtype.val ⁻¹' range (f i) : Set (range (τ i)))) :
-    tubeCoordOnRange h i b ≠ 0 :=
-  fun h0 ↦ hb (((h i).tubeCoord_eq_zero_iff b.property).1 h0)
+    tubeCoordOn (h i).isOpenEmbedding b ≠ 0 := by
+  rw [tubeCoordOn_apply]
+  exact fun h0 ↦ hb (((h i).tubeCoord_eq_zero_iff b.property).1 h0)
 
-/-- The canonical section reads `1 * qᵐ` in the chart of the tube, `q` its normal coordinate. -/
-private theorem localTriv_tubeDivisorSection_eq_one_mul (i : ι) (b : range (τ i)) :
+/-- The canonical section reads `1 * qᵐⁱ` in the chart of the tube `τ i`, `q` its normal
+coordinate `TauCeti.tubeCoordOn`. -/
+theorem localTriv_tubeDivisorSection_eq_one_mul (i : ι) (b : range (τ i)) :
     ((tubeDivisorCore h hd hZ m).localTriv (some i)
       (TotalSpace.mk' ℂ b.val (tubeDivisorSection h hd hZ m b.val))).2 =
-        (1 : C(range (τ i), ℂ)) b * tubeCoordOnRange h i b ^ m i := by
+        (1 : C(range (τ i), ℂ)) b * tubeCoordOn (h i).isOpenEmbedding b ^ m i := by
   rw [localTriv_tubeDivisorSection h hd hZ m b.property, tubeDivisorSectionCoord_some, one_apply,
-    one_mul, tubeCoordOnRange_apply]
+    one_mul, tubeCoordOn_apply]
 
 /-- The normal coordinate of a tube is, trivially, close to itself. -/
-private theorem eventually_norm_tubeCoordOnRange_sub_lt (i : ι) :
+private theorem eventually_norm_tubeCoordOn_sub_lt (i : ι) :
     ∀ᶠ q in 𝓝ˢ {q : S i × ℂ | q.2 = 0}, ∀ hq : τ i q ∈ range (τ i), q.2 ≠ 0 →
-      ‖tubeCoordOnRange h i ⟨τ i q, hq⟩ - q.2‖ < ‖q.2‖ :=
+      ‖tubeCoordOn (h i).isOpenEmbedding ⟨τ i q, hq⟩ - q.2‖ < ‖q.2‖ :=
   Filter.Eventually.of_forall fun q _ hq ↦ by
-    simpa [tubeCoordOnRange_apply, tubeCoord_apply (h i).isOpenEmbedding.injective] using hq
+    simpa [tubeCoord_apply (h i).isOpenEmbedding.injective] using hq
 
 end Core
 
@@ -566,8 +562,8 @@ theorem lineFirstChernClass_tubeDivisorCore
     (fun i ↦ (h i).isOpenEmbedding.isOpen_range) (fun i ↦ (h i).range_subset_range)
     (range_inter_compl_subset_compl_iUnion_of_isFramedTube h hd)
     (fun i ↦ (tubeDivisorCore h hd hZ m).localTriv (some i)) (fun _ ↦ subset_rfl) (fun _ ↦ 1)
-    (tubeCoordOnRange h) (fun _ _ ↦ one_ne_zero) (tubeCoordOnRange_ne_zero h) m
-    (localTriv_tubeDivisorSection_eq_one_mul h hd hZ m) (eventually_norm_tubeCoordOnRange_sub_lt h)
+    (fun i ↦ tubeCoordOn (h i).isOpenEmbedding) (fun _ _ ↦ one_ne_zero) (tubeCoordOn_ne_zero h) m
+    (localTriv_tubeDivisorSection_eq_one_mul h hd hZ m) (eventually_norm_tubeCoordOn_sub_lt h)
     θ hθ
 
 omit [Fintype ι] in
@@ -636,8 +632,8 @@ theorem exists_isFundamentalClass_singularCap_lineFirstChernClass_tubeDivisorCor
     (fun i ↦ (h i).isOpenEmbedding.isOpen_range) (fun i ↦ (h i).range_subset_range)
     (range_inter_compl_subset_compl_iUnion_of_isFramedTube h hd)
     (fun i ↦ (tubeDivisorCore h hd hZ m).localTriv (some i)) (fun _ ↦ subset_rfl) (fun _ ↦ 1)
-    (tubeCoordOnRange h) (fun _ _ ↦ one_ne_zero) (tubeCoordOnRange_ne_zero h) m
-    (localTriv_tubeDivisorSection_eq_one_mul h hd hZ m) (eventually_norm_tubeCoordOnRange_sub_lt h)
+    (fun i ↦ tubeCoordOn (h i).isOpenEmbedding) (fun _ _ ↦ one_ne_zero) (tubeCoordOn_ne_zero h) m
+    (localTriv_tubeDivisorSection_eq_one_mul h hd hZ m) (eventually_norm_tubeCoordOn_sub_lt h)
     hn hz
 
 omit [Fintype ι] in

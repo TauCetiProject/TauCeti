@@ -405,11 +405,12 @@ theorem localIndex_pow_of_apply_eq_zero {g : C(M, ℂ)} {x : M} (hg : g x = 0) (
       exact o.localIndex_of_frequently_eq oℂ _ (Frequently.of_forall fun _ ↦ by simp)
     · exact o.localIndex_eq_zero_of_finrank_ne oℂ hE finrank_real_complex _ x
   have hpow : g ^ m = (⟨(· ^ m), continuous_pow m⟩ : C(ℂ, ℂ)).comp g :=
-    ContinuousMap.ext fun _ ↦ rfl
+    ContinuousMap.ext fun _ ↦ by simp
   rw [hpow, o.localIndex_comp oℂ oℂ finrank_real_complex, hg, oℂ.localIndex_pow]
-  rw [hg]
-  filter_upwards [self_mem_nhdsWithin] with z hz
-  simpa [zero_pow hm] using pow_ne_zero m hz
+  · -- `z ↦ z ^ m` has no other zero near `0`.
+    rw [hg]
+    filter_upwards [self_mem_nhdsWithin] with z hz
+    simpa [zero_pow hm] using pow_ne_zero m hz
 
 /-- **The local index of a power times a nonvanishing factor.** If `g : M → ℂ` vanishes at `x` and
 `u : M → ℂ` does not, then for `m ≠ 0` the local index of `u * g ^ m` at `x` is `m` times that of
@@ -421,11 +422,11 @@ theorem localIndex_mul_pow {u g : C(M, ℂ)} {x : M} (hu : u x ≠ 0) (hg : g x 
   let T : M → ℂ →L[ℝ] ℂ := fun p ↦ u p • ContinuousLinearMap.id ℝ ℂ
   have hdet : 0 < (T x).det := by
     have hT : T x = (u x • ContinuousLinearMap.id ℂ ℂ).restrictScalars ℝ :=
-      ContinuousLinearMap.ext fun _ ↦ rfl
+      ContinuousLinearMap.ext fun _ ↦ by simp [T]
     rw [hT]
     exact LinearMap.det_restrictScalars_pos_iff_injective.2 (smul_right_injective ℂ hu)
   rw [o.localIndex_eq_sign_det_mul_of_eventually_eq_apply oℂ finrank_real_complex (F := g ^ m)
-      (T := T) (.of_forall fun _ ↦ rfl) (u.continuous.continuousAt.smul continuousAt_const)
+      (T := T) (.of_forall fun _ ↦ by simp [T]) (u.continuous.continuousAt.smul continuousAt_const)
       hdet.ne' (by simp [hg, zero_pow hm]), sign_pos hdet, SignType.coe_one, one_mul,
     o.localIndex_pow_of_apply_eq_zero oℂ hg m]
 

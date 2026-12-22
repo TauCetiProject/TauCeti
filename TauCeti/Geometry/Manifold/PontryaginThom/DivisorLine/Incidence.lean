@@ -31,11 +31,6 @@ point and loop slants of the universal divisor line as weighted incidence counts
 indices of `TauCeti.singularKronecker_singularSlant_firstChernClass_eq_sum_sectionIndex` being read
 off component by component, with no division by multiplicity.
 
-## Main definitions
-
-* `TauCeti.tubeCoordAlong`: the normal coordinate `tubeCoord τ ∘ φ` of a tube, on the open
-  preimage of the tube along `φ`.
-
 ## Main results
 
 * `TauCeti.sectionIndex_pullback_tubeDivisorSection_eq_mul_localIndex`: the local index of the
@@ -60,26 +55,6 @@ noncomputable section
 open AlgebraicTopology Bundle CategoryTheory Filter Function MonoidalCategory Module Set Topology
 
 namespace TauCeti
-
-section TubeCoordAlong
-
-variable {S M V P : Type*} [TopologicalSpace S] [TopologicalSpace M] [TopologicalSpace V] [Zero V]
-  [TopologicalSpace P] {τ : S × V → M}
-
-/-- The normal coordinate `x ↦ tubeCoord τ (φ x)` of a tube `τ`, read along a map `φ : P → M` on
-the open preimage `φ ⁻¹' range τ` of the image of the tube, where it is continuous. -/
-def tubeCoordAlong (hτ : IsOpenEmbedding τ) (φ : C(P, M)) :
-    C(TopologicalSpace.Opens.comap φ ⟨range τ, hτ.isOpen_range⟩, V) :=
-  ⟨fun x ↦ tubeCoord τ (φ x),
-    ((continuousOn_tubeCoord hτ).comp φ.continuous.continuousOn (mapsTo_preimage _ _)).domRestrict⟩
-
-@[simp]
-theorem tubeCoordAlong_apply (hτ : IsOpenEmbedding τ) (φ : C(P, M))
-    (x : TopologicalSpace.Opens.comap φ ⟨range τ, hτ.isOpen_range⟩) :
-    tubeCoordAlong hτ φ x = tubeCoord τ (φ x) :=
-  (rfl)
-
-end TubeCoordAlong
 
 section Index
 
@@ -122,11 +97,10 @@ theorem sectionIndex_pullback_tubeDivisorSection_eq_mul_localIndex
     U hzU hUe (Eventually.of_forall fun x hx ↦
       VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ e hx) oℂ hoℂ
     (u := 1) (fun x ↦ ?_) one_ne_zero ?_
-  · rw [one_apply, one_mul, hg, ← tubeDivisorSectionCoord_some]
-    have hx : φ x ∈ ((tubeDivisorCore h hd hZ m).localTriv (some i)).baseSet := by
-      rw [tubeDivisorCore_localTriv_baseSet_some]
-      exact hU x.property
-    exact localTriv_tubeDivisorSection h hd hZ m hx
+  · have hx := localTriv_tubeDivisorSection_eq_one_mul h hd hZ m i ⟨φ x, hU x.property⟩
+    rw [one_apply, tubeCoordOn_apply] at hx
+    rw [one_apply, hg]
+    exact hx
   · rw [hg]
     exact ((h i).tubeCoord_eq_zero_iff ((h i).range_subset_range hz)).2 hz
 
@@ -159,8 +133,8 @@ instance a universal divisor line over a parameter space `Y`. Let `γ : K → X`
 compact oriented `p`-manifold and `δ : N → Y` a map from a compact oriented `q`-manifold,
 `p + q = 2`, and suppose that `γ × δ` meets each core `Cᵢ` at finitely many points of `K × N`,
 the zeros of the normal coordinate `gᵢ = tubeCoord (τ i) ∘ (γ × δ)` of the tube on the preimage
-of the tube (`TauCeti.tubeCoordAlong`). Then the slant `c₁(𝒪(D)) / γ_*[K]`, evaluated on
-`δ_*[N]`, is
+of the tube (`TauCeti.tubeCoordAlong`, `TauCeti.IsFramedTube.tubeCoordAlong_eq_zero_iff`).
+Then the slant `c₁(𝒪(D)) / γ_*[K]`, evaluated on `δ_*[N]`, is
 
 `∑ i, mᵢ * ∑_{gᵢ (k, n) = 0} ind_(k, n) gᵢ`,
 
@@ -197,15 +171,10 @@ theorem singularKronecker_singularSlant_firstChernClass_tubeDivisorCore_eq_sum {
     HomologicalOrientation (K × N) (EK × EN) 2)
   -- The incidences with the core `Cᵢ`, as points of `K × N`.
   let T : ι → Finset (K × N) := fun i ↦ (hfin i).toFinset.map (Embedding.subtype _)
-  have hT : ∀ i z, z ∈ T i ↔ z ∈ φ ⁻¹' range (τ i) ∧ tubeCoord (τ i) (φ z) = 0 := by
-    intro i z
-    simp only [T, Finset.mem_map, Set.Finite.mem_toFinset, Embedding.subtype_apply]
-    exact ⟨fun ⟨x, hx, hxz⟩ ↦ hxz ▸ ⟨x.property, hx⟩, fun ⟨hz, hz0⟩ ↦ ⟨⟨z, hz⟩, hz0, rfl⟩⟩
   have hTcore : ∀ i z, z ∈ T i ↔ φ z ∈ range (f i) := fun i z ↦ by
-    rw [hT]
-    refine ⟨fun ⟨hz, hz0⟩ ↦ ((h i).tubeCoord_eq_zero_iff hz).1 hz0, fun hz ↦ ?_⟩
-    have hzτ := (h i).range_subset_range hz
-    exact ⟨hzτ, ((h i).tubeCoord_eq_zero_iff hzτ).2 hz⟩
+    simp only [T, Finset.mem_map, Set.Finite.mem_toFinset, Embedding.subtype_apply, mem_ofPred_eq,
+      (h i).tubeCoordAlong_eq_zero_iff]
+    exact ⟨fun ⟨_, hx, hxz⟩ ↦ hxz ▸ hx, fun hz ↦ ⟨⟨z, (h i).range_subset_range hz⟩, hz, rfl⟩⟩
   -- The zeros of the pulled-back canonical section are incidences with cores.
   have hZα : {z : K × N | tubeDivisorSection h hd hZ m (γ z.1, δ z.2) = 0} ⊆
       ↑(Finset.univ.biUnion T) := fun z hz ↦ by
@@ -227,12 +196,11 @@ theorem singularKronecker_singularSlant_firstChernClass_tubeDivisorCore_eq_sum {
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_map, Finset.mul_sum]
   refine Finset.sum_congr rfl fun x hx ↦ ?_
-  have hx0 : tubeCoord (τ i) (φ x) = 0 := by simpa using (hfin i).mem_toFinset.1 hx
   exact sectionIndex_pullback_tubeDivisorSection_eq_mul_localIndex h hd hZ m oKN φ
-    (((h i).tubeCoord_eq_zero_iff x.property).1 hx0)
+    (((h i).tubeCoordAlong_eq_zero_iff φ x).1 ((hfin i).mem_toFinset.1 hx))
     (TopologicalSpace.Opens.comap φ ⟨range (τ i), (h i).isOpenEmbedding.isOpen_range⟩) x.property
     subset_rfl
-    (tubeCoordAlong (h i).isOpenEmbedding φ) (fun _ ↦ rfl) oℂ hoℂ
+    (tubeCoordAlong (h i).isOpenEmbedding φ) (tubeCoordAlong_apply _ _) oℂ hoℂ
 
 end Slant
 
