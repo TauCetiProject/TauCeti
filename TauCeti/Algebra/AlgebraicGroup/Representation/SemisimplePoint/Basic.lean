@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 public import TauCeti.LinearAlgebra.JordanChevalley.ScalarExtension
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Semisimple points of a Hopf algebra
@@ -39,6 +40,8 @@ invariant under conjugation.
   algebra, a semisimple point acts semisimply on the scalar extension of every comodule.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.isSemisimple_basePointsRepresentation`: a semisimple
   base-valued point acts semisimply on every finite-dimensional comodule.
+* `TauCeti.HopfAlgebra.hasEigenvalue_endOfPoint_iff_basePointsRepresentation`: a base-valued
+  point has the same eigenvalues on a comodule and on its scalar extension `k ⊗[k] M`.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.inv`, `.mul_of_commute`, and `.zpow`: closure under
   inversion, commuting products, and integer powers.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.mapDomain`: precomposition by a bialgebra morphism
@@ -220,6 +223,21 @@ theorem isSemisimple_endOfPoint_iff_basePointsRepresentation
   rw [LinearMap.comp_apply, LinearMap.comp_apply, Comodule.endOfPoint_tmul,
     Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
   simp
+
+/-- The action of a base-valued point on the scalar extension `k ⊗[k] M` has the same eigenvalues
+as its action on the original comodule `M`. -/
+theorem hasEigenvalue_endOfPoint_iff_basePointsRepresentation
+    {k : Type u} [CommRing k] {H : Type v} [Semiring H] [HopfAlgebra k H]
+    {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M]
+    (g : WithConv (H →ₐ[k] k)) (z : k) :
+    Module.End.HasEigenvalue (Comodule.endOfPoint M g.ofConv) z ↔
+      (Comodule.basePointsRepresentation (H := H) M g).HasEigenvalue z := by
+  refine hasEigenvalue_iff_of_intertwine (e := TensorProduct.lid k M) (fun x ↦ ?_) z
+  induction x using TensorProduct.inductionOn with
+  | tmul a m =>
+    rw [Comodule.endOfPoint_tmul, Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
+    simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The scalar-extended action of a base-valued point is semisimple exactly when its action
 on the original comodule is semisimple. -/

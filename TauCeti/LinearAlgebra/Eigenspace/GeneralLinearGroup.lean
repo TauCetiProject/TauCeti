@@ -33,6 +33,8 @@ transport along a linear equivalence preserves eigenvalues.
 * `LinearMap.GeneralLinearGroup.exists_ne_zero_fixed_of_stable_line`: an automorphism
   whose `p`th power is the identity fixes a nonzero vector on each stable line in
   characteristic `p`.
+* `MonoidHom.zpow_apply_of_mem_eigenspace`: in a linear representation of a group, the integer
+  powers of `g` act on an eigenvector of `g` with unit eigenvalue `z` by the powers of `z`.
 -/
 
 public section
@@ -134,3 +136,31 @@ theorem exists_ne_zero_fixed_of_stable_line {p : ℕ} [Fact p.Prime] [CharP K p]
   exact ⟨v, v.prop, hv', by simpa only [hc1, one_smul] using he.apply_eq_smul⟩
 
 end LinearMap.GeneralLinearGroup
+
+namespace MonoidHom
+
+variable {G R M : Type*} [Group G] [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- In a linear representation `ρ` of a group, the integer powers of `g` act on an eigenvector of
+`ρ g` with unit eigenvalue `z` by the powers of `z`. -/
+theorem zpow_apply_of_mem_eigenspace (ρ : G →* Module.End R M) {g : G} {z : Rˣ} {m : M}
+    (hm : m ∈ (ρ g).eigenspace (z : R)) (n : ℤ) :
+    ρ (g ^ n) m = ((z ^ n : Rˣ) : R) • m := by
+  have hg : ρ g m = (z : R) • m := Module.End.mem_eigenspace_iff.mp hm
+  have hinv : ρ g⁻¹ m = ((z⁻¹ : Rˣ) : R) • m := by
+    have h : ρ g⁻¹ (ρ g m) = m := by
+      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+    rw [hg, map_smul] at h
+    calc ρ g⁻¹ m = ((z⁻¹ : Rˣ) : R) • ((z : R) • ρ g⁻¹ m) := by
+          rw [smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
+      _ = ((z⁻¹ : Rˣ) : R) • m := by rw [h]
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ n ih =>
+    rw [zpow_add_one, map_mul, mul_apply_eq_comp, hg, map_smul, ih, smul_smul, zpow_add_one,
+      Units.val_mul, mul_comm]
+  | pred n ih =>
+    rw [zpow_sub_one, map_mul, mul_apply_eq_comp, hinv, map_smul, ih, smul_smul, zpow_sub_one,
+      Units.val_mul, mul_comm]
+
+end MonoidHom

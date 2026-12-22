@@ -17,7 +17,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 import TauCeti.Algebra.MonoidAlgebra.Torsion
-import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -25,32 +25,31 @@ import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 Let `G = Spec H` be an affine group over a field `k` and `γ ∈ G(k)` a rational point. The Zariski
 closure `S` of the cyclic subgroup `{γⁿ : n ∈ ℤ}` is the closed subgroup cut out by
-`TauCeti.HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)`: its coordinate ring is `O(S) = H ⧸ I`,
-where `I` consists of the functions vanishing at every power of `γ`
-(`TauCeti.HopfIdeal.mem_vanishingIdeal_zpowers_iff`).
+`TauCeti.HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)`: its coordinate ring is the Hopf quotient
+`O(S) = H ⧸ I` (`CommHopfAlgCat.quotient`), where `I` consists of the functions vanishing at
+every power of `γ` (`TauCeti.HopfIdeal.mem_vanishingIdeal_zpowers_iff`).
 
-The **eigenvalue group** `Λ_γ = TauCeti.HopfAlgebra.eigenvalueGroup γ ≤ kˣ` consists of the units
+The **eigenvalue group** `Λ_γ = TauCeti.HopfAlgebra.eigenvalueSubgroup γ ≤ kˣ` consists of the units
 `z` for which some function `f ∈ H` satisfies `f(γⁿ) = zⁿ` for every `n ∈ ℤ`. Such an `f` restricts
 to a character of `S` whose value at `γ` is `z`, so `Λ_γ` is the group of values at `γ` of the
 characters of `S`. It is the set of eigenvalues in `k` of `γ` on the finite-dimensional
-representations of `G` (`TauCeti.HopfAlgebra.mem_eigenvalueGroup_of_hasEigenvalue` and
-`TauCeti.HopfAlgebra.exists_hasEigenvalue_of_mem_eigenvalueGroup`), with no semisimplicity
+representations of `G` (`TauCeti.HopfAlgebra.mem_eigenvalueSubgroup_of_hasEigenvalue` and
+`TauCeti.HopfAlgebra.exists_hasEigenvalue_of_mem_eigenvalueSubgroup`), with no semisimplicity
 hypothesis. Hence `γ` is neat in the sense of `TauCeti.HopfAlgebra.IsNeatPoint` exactly when `Λ_γ`
-is torsion free (`TauCeti.HopfAlgebra.isNeatPoint_iff_isMulTorsionFree_eigenvalueGroup`).
+is torsion free (`TauCeti.HopfAlgebra.isNeatPoint_iff_isMulTorsionFree_eigenvalueSubgroup`).
 
 Sending `z ∈ Λ_γ` to the class of a function realizing it defines an injective algebra map
-`k[Λ_γ] → O(S)` (`TauCeti.HopfAlgebra.eigenvalueGroupAlgHom`): distinct characters `n ↦ zⁿ` of `ℤ`
-are linearly independent. When `k` is algebraically closed and `γ` is semisimple, `γ` acts
+`k[Λ_γ] → O(S)` (`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom`): distinct characters `n ↦ zⁿ`
+of `ℤ` are linearly independent. When `k` is algebraically closed and `γ` is semisimple, `γ` acts
 diagonalizably on every finite-dimensional representation, so every function on `S` is a linear
 combination of such characters and the map is an isomorphism
-`k[Λ_γ] ≃ O(S)` (`TauCeti.HopfAlgebra.eigenvalueGroupAlgEquiv`). This file only proves that this
+`k[Λ_γ] ≃ O(S)` (`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgEquiv`). This file only proves that this
 is an isomorphism of algebras; its compatibility with the Hopf structures, which would identify `S`
 with the diagonalizable group with character group `Λ_γ`, is not formalized here.
 
 The consequence is the characterization of neat semisimple points by their cyclic closures
 (`TauCeti.HopfAlgebra.geometricallyConnected_quotient_vanishingIdeal_zpowers_iff_isNeatPoint`):
-over an
-algebraically closed field, the Zariski closure of the powers of a semisimple point is
+over an algebraically closed field, the Zariski closure of the powers of a semisimple point is
 (geometrically) connected exactly when the point is neat. A connected closure always forces
 neatness (`TauCeti.HopfAlgebra.isNeatPoint_of_connectedSpace`), since a torsion element of `Λ_γ`
 gives a nontrivial idempotent of `k[Λ_γ] ⊆ O(S)`. For the converse, `k[Λ_γ]` is a domain after any
@@ -59,22 +58,26 @@ extension of scalars when `Λ_γ` is torsion free.
 Both hypotheses of the converse are needed. Over `k` of characteristic `p > 0`, the unipotent
 point `γ = !![1, 1; 0, 1]` of `GL₂` is neat (its only eigenvalue is `1`), but `γᵖ = 1`, so its
 closure is a finite group of order `p` and is disconnected. Over `ℝ`, a rotation of order `3` in
-`SO₂` is semisimple and vacuously neat (it has no real eigenvalues), but its closure is the finite
-group `μ₃`. In the other direction, the closure of `-1 ∈ 𝔾ₘ` is `μ₂`, which is disconnected, and
-indeed `-1` is not neat. In characteristic zero, a nontrivial unipotent point has trivial
-eigenvalue group but closure `𝔾ₐ`, so `k[Λ_γ] → O(S)` is not surjective without semisimplicity.
+`SO₂` is semisimple and neat (its only real eigenvalue on any representation is `1`), but its
+closure is the finite group `μ₃`. In the other direction, the closure of `-1 ∈ 𝔾ₘ` is `μ₂`,
+which is disconnected, and indeed `-1` is not neat. In characteristic zero, a nontrivial
+unipotent point has trivial eigenvalue group but closure `𝔾ₐ`, so `k[Λ_γ] → O(S)` is not
+surjective without semisimplicity.
 
 ## Main declarations
 
-* `TauCeti.HopfAlgebra.eigenvalueGroup`: the group `Λ_γ` of values `z` with `f(γⁿ) = zⁿ`.
-* `TauCeti.HopfAlgebra.isNeatPoint_iff_isMulTorsionFree_eigenvalueGroup`: `γ` is neat exactly
+* `TauCeti.HopfAlgebra.eigenvalueSubgroup`: the group `Λ_γ` of values `z` with `f(γⁿ) = zⁿ`.
+* `TauCeti.HopfAlgebra.isNeatPoint_iff_isMulTorsionFree_eigenvalueSubgroup`: `γ` is neat exactly
   when `Λ_γ` is torsion free.
-* `TauCeti.HopfAlgebra.eigenvalueGroupAlgHom`: the injective algebra map `k[Λ_γ] → O(S)`.
-* `TauCeti.HopfAlgebra.eigenvalueGroupAlgEquiv`: for semisimple `γ` over an algebraically closed
+* `TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom`: the injective algebra map `k[Λ_γ] → O(S)`.
+* `TauCeti.HopfAlgebra.eigenvalueSubgroupAlgEquiv`: for semisimple `γ` over an algebraically closed
   field, `k[Λ_γ] ≃ O(S)`.
-* `TauCeti.HopfAlgebra.geometricallyConnected_quotient_vanishingIdeal_zpowers_iff`: for
-  semisimple `γ` over an algebraically closed field, `S` is geometrically connected exactly when
-  `γ` is neat.
+* `TauCeti.HopfAlgebra.isNeatPoint_of_connectedSpace`: if `S` is connected, then `γ` is neat.
+* `TauCeti.HopfAlgebra.geometricallyConnected_quotient_vanishingIdeal_zpowers`: for neat
+  semisimple `γ` over an algebraically closed field, `S` is geometrically connected.
+* `TauCeti.HopfAlgebra.geometricallyConnected_quotient_vanishingIdeal_zpowers_iff_isNeatPoint`:
+  for semisimple `γ` over an algebraically closed field, `S` is geometrically connected exactly
+  when `γ` is neat.
 
 ## References
 
@@ -91,26 +94,11 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-namespace HopfIdeal
-
-variable {k H : Type*} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
-
-/-- A function lies in the ideal of the Zariski closure of the powers of `γ` exactly when it
-vanishes at every power `γⁿ`, `n ∈ ℤ`. -/
-theorem mem_vanishingIdeal_zpowers_iff (γ : WithConv (H →ₐ[k] k)) (f : H) :
-    f ∈ vanishingIdeal (Subgroup.zpowers γ) ↔ ∀ n : ℤ, (γ ^ n).ofConv f = 0 := by
-  rw [mem_vanishingIdeal]
-  exact ⟨fun h n ↦ h ⟨γ ^ n, Subgroup.zpow_mem_zpowers γ n⟩, by
-    rintro h ⟨g, n, rfl⟩
-    exact h n⟩
-
-end HopfIdeal
-
 namespace HopfAlgebra
 
 universe u v
 
-section EigenvalueGroup
+section EigenvalueSubgroup
 
 variable {k : Type u} {H : Type v} [Field k] [Semiring H] [_root_.HopfAlgebra k H]
 
@@ -118,9 +106,9 @@ variable {k : Type u} {H : Type v} [Field k] [Semiring H] [_root_.HopfAlgebra k 
 that some function `f` satisfies `f(γⁿ) = zⁿ` for every `n ∈ ℤ`. These are the values at `γ` of the
 characters of the Zariski closure of the powers of `γ`, and they are exactly the eigenvalues in `k`
 of `γ` on the finite-dimensional representations
-(`TauCeti.HopfAlgebra.mem_eigenvalueGroup_of_hasEigenvalue`,
-`TauCeti.HopfAlgebra.exists_hasEigenvalue_of_mem_eigenvalueGroup`). -/
-def eigenvalueGroup (γ : WithConv (H →ₐ[k] k)) : Subgroup kˣ where
+(`TauCeti.HopfAlgebra.mem_eigenvalueSubgroup_of_hasEigenvalue`,
+`TauCeti.HopfAlgebra.exists_hasEigenvalue_of_mem_eigenvalueSubgroup`). -/
+def eigenvalueSubgroup (γ : WithConv (H →ₐ[k] k)) : Subgroup kˣ where
   carrier := {z | ∃ f : H, ∀ n : ℤ, (γ ^ n).ofConv f = ((z ^ n : kˣ) : k)}
   one_mem' := ⟨1, fun n ↦ by simp⟩
   mul_mem' := by
@@ -135,72 +123,47 @@ def eigenvalueGroup (γ : WithConv (H →ₐ[k] k)) : Subgroup kˣ where
 
 /-- Membership in the eigenvalue group: some function takes the value `zⁿ` at `γⁿ` for every
 `n ∈ ℤ`. -/
-theorem mem_eigenvalueGroup_iff {γ : WithConv (H →ₐ[k] k)} {z : kˣ} :
-    z ∈ eigenvalueGroup γ ↔ ∃ f : H, ∀ n : ℤ, (γ ^ n).ofConv f = ((z ^ n : kˣ) : k) :=
+theorem mem_eigenvalueSubgroup_iff {γ : WithConv (H →ₐ[k] k)} {z : kˣ} :
+    z ∈ eigenvalueSubgroup γ ↔ ∃ f : H, ∀ n : ℤ, (γ ^ n).ofConv f = ((z ^ n : kˣ) : k) :=
   Iff.rfl
-
-section Comodule
-
-variable {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M]
-
-/-- The integer powers of a rational point act on an eigenvector of the point by the powers of its
-eigenvalue. -/
-theorem basePointsRepresentation_zpow_apply_of_mem_eigenspace {γ : WithConv (H →ₐ[k] k)} {z : kˣ}
-    {m : M} (hm : m ∈ (Comodule.basePointsRepresentation (R := k) (H := H) M γ).eigenspace (z : k))
-    (n : ℤ) :
-    Comodule.basePointsRepresentation (R := k) (H := H) M (γ ^ n) m = ((z ^ n : kˣ) : k) • m := by
-  set ρ := Comodule.basePointsRepresentation (R := k) (H := H) M
-  have hγ : ρ γ m = (z : k) • m := Module.End.mem_eigenspace_iff.mp hm
-  have hinv : ρ γ⁻¹ m = ((z⁻¹ : kˣ) : k) • m := by
-    have h : ρ γ⁻¹ (ρ γ m) = m := by
-      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
-    rw [hγ, map_smul] at h
-    calc ρ γ⁻¹ m = ((z⁻¹ : kˣ) : k) • ((z : k) • ρ γ⁻¹ m) := by
-          rw [smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
-      _ = ((z⁻¹ : kˣ) : k) • m := by rw [h]
-  induction n using Int.induction_on with
-  | zero => simp
-  | succ n ih =>
-    rw [zpow_add_one, map_mul, mul_apply_eq_comp, hγ, map_smul, ih, smul_smul, zpow_add_one,
-      Units.val_mul, mul_comm]
-  | pred n ih =>
-    rw [zpow_sub_one, map_mul, mul_apply_eq_comp, hinv, map_smul, ih, smul_smul, zpow_sub_one,
-      Units.val_mul, mul_comm]
-
-/-- A matrix coefficient through an eigenvector of `γ` takes the value `φ(m) zⁿ` at `γⁿ`. -/
-theorem ofConv_zpow_matrixCoefficient_of_mem_eigenspace {γ : WithConv (H →ₐ[k] k)} {z : kˣ}
-    {m : M} (hm : m ∈ (Comodule.basePointsRepresentation (R := k) (H := H) M γ).eigenspace (z : k))
-    (φ : Module.Dual k M) (n : ℤ) :
-    (γ ^ n).ofConv (Comodule.matrixCoefficient (C := H) φ m) = φ m * ((z ^ n : kˣ) : k) := by
-  rw [Comodule.apply_matrixCoefficient, basePointsRepresentation_zpow_apply_of_mem_eigenspace hm,
-    map_smul, smul_eq_mul, mul_comm]
 
 /-- **Eigenvalues lie in the eigenvalue group.** An eigenvalue of `γ` on any comodule is the value
 at `γ` of a character of the closure of its powers, realized by a matrix coefficient. -/
-theorem mem_eigenvalueGroup_of_hasEigenvalue {γ : WithConv (H →ₐ[k] k)} {z : kˣ}
+theorem mem_eigenvalueSubgroup_of_hasEigenvalue {M : Type*} [AddCommGroup M] [Module k M]
+    [Comodule k H M] {γ : WithConv (H →ₐ[k] k)} {z : kˣ}
     (hz : (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue (z : k)) :
-    z ∈ eigenvalueGroup γ := by
+    z ∈ eigenvalueSubgroup γ := by
   obtain ⟨m, hm⟩ := hz.exists_hasEigenvector
   obtain ⟨φ, hφ⟩ : ∃ φ : Module.Dual k M, φ m ≠ 0 := by
     by_contra! h
     exact hm.2 ((Module.forall_dual_apply_eq_zero_iff k m).mp h)
   refine ⟨(φ m)⁻¹ • Comodule.matrixCoefficient (C := H) φ m, fun n ↦ ?_⟩
-  rw [map_smul, ofConv_zpow_matrixCoefficient_of_mem_eigenspace hm.1, smul_eq_mul,
+  rw [map_smul, Comodule.ofConv_zpow_matrixCoefficient_of_mem_eigenspace hm.1, smul_eq_mul,
     inv_mul_cancel_left₀ hφ]
 
-/-- The action of a rational point on the scalar extension `k ⊗[k] M` has the same eigenvalues as
-its action on `M`. -/
-theorem hasEigenvalue_endOfPoint_iff_basePointsRepresentation (γ : WithConv (H →ₐ[k] k)) (z : k) :
-    Module.End.HasEigenvalue (Comodule.endOfPoint M γ.ofConv) z ↔
-      (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue z := by
-  refine hasEigenvalue_iff_of_intertwine (e := TensorProduct.lid k M) (fun x ↦ ?_) z
-  induction x using TensorProduct.inductionOn with
-  | tmul a m =>
-    rw [Comodule.endOfPoint_tmul, Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-    simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+/-- **Neatness from a torsion-free eigenvalue group.** If the eigenvalue group of `γ` is torsion
+free, then `γ` is neat: the eigenvalue subgroups of `γ` on the finite-dimensional representations
+are contained in the eigenvalue group. -/
+theorem isNeatPoint_of_isMulTorsionFree_eigenvalueSubgroup {γ : WithConv (H →ₐ[k] k)}
+    (h : IsMulTorsionFree (eigenvalueSubgroup γ)) : IsNeatPoint γ := by
+  rw [isMulTorsionFree_iff_not_isOfFinOrder] at h
+  rw [isNeatPoint_def]
+  intro M
+  rw [LinearMap.GeneralLinearGroup.isNeat_iff]
+  intro z hz hfin
+  rw [eigenvalueSubgroup_ofLinearEquiv_pointsAction, ← SetLike.mem_coe] at hz
+  have hle : Subgroup.closure
+      {z : kˣ | Module.End.HasEigenvalue (Comodule.endOfPoint M γ.ofConv) (z : k)} ≤
+        eigenvalueSubgroup γ := by
+    rw [Subgroup.closure_le]
+    intro w hw
+    exact mem_eigenvalueSubgroup_of_hasEigenvalue
+      ((hasEigenvalue_endOfPoint_iff_basePointsRepresentation γ _).mp hw)
+  by_contra hz1
+  exact h (a := ⟨z, hle hz⟩) (fun h1 ↦ hz1 (congrArg Subtype.val h1))
+    ((Subgroup.subtype_injective _).isOfFinOrder_iff.mp hfin)
 
-end Comodule
+end EigenvalueSubgroup
 
 section Ring
 
@@ -209,8 +172,8 @@ variable {k : Type u} {H : Type v} [Field k] [Ring H] [_root_.HopfAlgebra k H]
 /-- **Elements of the eigenvalue group are eigenvalues.** If `f(γⁿ) = zⁿ` for every `n`, then `z`
 is an eigenvalue of `γ` on a finite-dimensional subcomodule of the regular comodule containing `f`:
 it is a root of the minimal polynomial of the action of `γ` there. -/
-theorem exists_hasEigenvalue_of_mem_eigenvalueGroup {γ : WithConv (H →ₐ[k] k)} {z : kˣ}
-    (hz : z ∈ eigenvalueGroup γ) :
+theorem exists_hasEigenvalue_of_mem_eigenvalueSubgroup {γ : WithConv (H →ₐ[k] k)} {z : kˣ}
+    (hz : z ∈ eigenvalueSubgroup γ) :
     ∃ N : Subcomodule k H H, Module.Finite k N ∧
       (Comodule.basePointsRepresentation (R := k) (H := H) N γ).HasEigenvalue (z : k) := by
   obtain ⟨f, hf⟩ := hz
@@ -232,8 +195,6 @@ theorem exists_hasEigenvalue_of_mem_eigenvalueGroup {γ : WithConv (H →ₐ[k] 
 
 end Ring
 
-end EigenvalueGroup
-
 section Neat
 
 variable {k H : Type u} [Field k] [Ring H] [_root_.HopfAlgebra k H]
@@ -242,34 +203,18 @@ variable {k H : Type u} [Field k] [Ring H] [_root_.HopfAlgebra k H]
 group is torsion free: the eigenvalue subgroups of `γ` on the finite-dimensional representations
 are contained in the eigenvalue group, and every element of the eigenvalue group is an eigenvalue
 on some finite-dimensional representation. -/
-theorem isNeatPoint_iff_isMulTorsionFree_eigenvalueGroup (γ : WithConv (H →ₐ[k] k)) :
-    IsNeatPoint γ ↔ IsMulTorsionFree (eigenvalueGroup γ) := by
+theorem isNeatPoint_iff_isMulTorsionFree_eigenvalueSubgroup (γ : WithConv (H →ₐ[k] k)) :
+    IsNeatPoint γ ↔ IsMulTorsionFree (eigenvalueSubgroup γ) := by
+  refine ⟨fun hγ ↦ ?_, isNeatPoint_of_isMulTorsionFree_eigenvalueSubgroup⟩
   rw [isMulTorsionFree_iff_not_isOfFinOrder]
-  constructor
-  · rintro hγ ⟨z, hz⟩ hz1 hfin
-    obtain ⟨N, hN, hzN⟩ := exists_hasEigenvalue_of_mem_eigenvalueGroup hz
-    have h := LinearMap.GeneralLinearGroup.isNeat_iff.mp
-      ((isNeatPoint_def γ).mp hγ (FGComoduleCat.of (R := k) (C := H) N)) z
-    refine hz1 (Subtype.ext (h ?_ ((eigenvalueGroup γ).subtype.isOfFinOrder hfin)))
-    rw [eigenvalueSubgroup_ofLinearEquiv_pointsAction]
-    refine Subgroup.subset_closure ?_
-    exact (hasEigenvalue_endOfPoint_iff_basePointsRepresentation γ _).mpr hzN
-  · intro h
-    rw [isNeatPoint_def]
-    intro M
-    rw [LinearMap.GeneralLinearGroup.isNeat_iff]
-    intro z hz hfin
-    rw [eigenvalueSubgroup_ofLinearEquiv_pointsAction, ← SetLike.mem_coe] at hz
-    have hle : Subgroup.closure
-        {z : kˣ | Module.End.HasEigenvalue (Comodule.endOfPoint M γ.ofConv) (z : k)} ≤
-          eigenvalueGroup γ := by
-      rw [Subgroup.closure_le]
-      intro w hw
-      exact mem_eigenvalueGroup_of_hasEigenvalue
-        ((hasEigenvalue_endOfPoint_iff_basePointsRepresentation γ _).mp hw)
-    by_contra hz1
-    exact h (a := ⟨z, hle hz⟩) (fun h1 ↦ hz1 (congrArg Subtype.val h1))
-      ((Subgroup.subtype_injective _).isOfFinOrder_iff.mp hfin)
+  rintro ⟨z, hz⟩ hz1 hfin
+  obtain ⟨N, hN, hzN⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
+  have h := LinearMap.GeneralLinearGroup.isNeat_iff.mp
+    ((isNeatPoint_def γ).mp hγ (FGComoduleCat.of (R := k) (C := H) N)) z
+  refine hz1 (Subtype.ext (h ?_ ((eigenvalueSubgroup γ).subtype.isOfFinOrder hfin)))
+  rw [eigenvalueSubgroup_ofLinearEquiv_pointsAction]
+  refine Subgroup.subset_closure ?_
+  exact (hasEigenvalue_endOfPoint_iff_basePointsRepresentation γ _).mpr hzN
 
 end Neat
 
@@ -277,102 +222,95 @@ section Closure
 
 variable {k : Type u} {H : Type v} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
 
-/-- Evaluation at `γⁿ` on the coordinate ring of the Zariski closure of the powers of `γ`. -/
-private noncomputable def closureEval (γ : WithConv (H →ₐ[k] k)) (n : ℤ) :
-    (H ⧸ (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)).toIdeal) →ₐ[k] k :=
-  Ideal.Quotient.liftₐ _ (γ ^ n).ofConv fun f hf ↦
-    (HopfIdeal.mem_vanishingIdeal_zpowers_iff γ f).mp hf n
-
-private theorem closureEval_mk (γ : WithConv (H →ₐ[k] k)) (n : ℤ) (f : H) :
-    closureEval γ n (Ideal.Quotient.mk _ f) = (γ ^ n).ofConv f :=
-  Ideal.Quotient.liftₐ_apply _ _ _ _
-
-/-- Functions on the Zariski closure of the powers of `γ` are determined by their values at the
-powers of `γ`. -/
-private theorem closure_ext {γ : WithConv (H →ₐ[k] k)}
-    {x y : H ⧸ (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)).toIdeal}
-    (h : ∀ n, closureEval γ n x = closureEval γ n y) : x = y := by
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-  rw [Ideal.Quotient.eq, HopfIdeal.mem_toIdeal, HopfIdeal.mem_vanishingIdeal_zpowers_iff]
-  intro n
-  rw [map_sub, ← closureEval_mk, ← closureEval_mk, h, sub_self]
-
 /-- The class in `O(S)` of a function realizing an element of the eigenvalue group, as a monoid
 homomorphism: it is the character of the closure with the given value at `γ`. -/
-private noncomputable def eigenvalueGroupMonoidHom (γ : WithConv (H →ₐ[k] k)) :
-    eigenvalueGroup γ →* H ⧸ (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)).toIdeal where
+private noncomputable def eigenvalueSubgroupMonoidHom (γ : WithConv (H →ₐ[k] k)) :
+    eigenvalueSubgroup γ →* CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
+      (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) where
   toFun z := Ideal.Quotient.mk _ z.property.choose
-  map_one' := closure_ext fun n ↦ by
-    rw [closureEval_mk, (eigenvalueGroup γ).one_mem.choose_spec, map_one]
+  map_one' := by
+    refine sub_eq_zero.mp (HopfIdeal.eq_zero_of_forall_liftQuotientPoint_apply_eq_zero _ _ ?_)
+    rintro ⟨_, n, rfl⟩
+    rw [map_sub, ← map_one (Ideal.Quotient.mk _), CommHopfAlgCat.liftQuotientPoint_mk,
+      CommHopfAlgCat.liftQuotientPoint_mk, (eigenvalueSubgroup γ).one_mem.choose_spec, map_one]
     simp
-  map_mul' z w := closure_ext fun n ↦ by
-    rw [map_mul, closureEval_mk, closureEval_mk, closureEval_mk,
-      (z * w).property.choose_spec, z.property.choose_spec, w.property.choose_spec,
-      Subgroup.coe_mul, mul_zpow, Units.val_mul]
-
-private theorem closureEval_eigenvalueGroupMonoidHom (γ : WithConv (H →ₐ[k] k))
-    (z : eigenvalueGroup γ) (n : ℤ) :
-    closureEval γ n (eigenvalueGroupMonoidHom γ z) = (((z : kˣ) ^ n : kˣ) : k) := by
-  rw [← z.property.choose_spec n]
-  exact closureEval_mk γ n _
+  map_mul' z w := by
+    refine sub_eq_zero.mp (HopfIdeal.eq_zero_of_forall_liftQuotientPoint_apply_eq_zero _ _ ?_)
+    rintro ⟨_, n, rfl⟩
+    rw [map_sub, ← map_mul, CommHopfAlgCat.liftQuotientPoint_mk,
+      CommHopfAlgCat.liftQuotientPoint_mk, map_mul, (z * w).property.choose_spec,
+      z.property.choose_spec, w.property.choose_spec, Subgroup.coe_mul, mul_zpow, Units.val_mul,
+      sub_self]
 
 /-- The algebra map `k[Λ_γ] → O(S)` from the group algebra of the eigenvalue group of `γ` to the
 coordinate ring of the Zariski closure `S` of the powers of `γ`, sending `z` to the class of any
-function `f` with `f(γⁿ) = zⁿ` (`TauCeti.HopfAlgebra.eigenvalueGroupAlgHom_single_one`). It is
-injective (`TauCeti.HopfAlgebra.eigenvalueGroupAlgHom_injective`), and bijective for semisimple
+function `f` with `f(γⁿ) = zⁿ` (`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom_single_one`). It is
+injective (`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom_injective`), and bijective for semisimple
 `γ` over an algebraically closed field
-(`TauCeti.HopfAlgebra.eigenvalueGroupAlgHom_surjective`). -/
-noncomputable def eigenvalueGroupAlgHom (γ : WithConv (H →ₐ[k] k)) :
-    MonoidAlgebra k (eigenvalueGroup γ) →ₐ[k]
-      H ⧸ (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)).toIdeal :=
-  MonoidAlgebra.lift k _ (eigenvalueGroup γ) (eigenvalueGroupMonoidHom γ)
+(`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom_surjective`). -/
+noncomputable def eigenvalueSubgroupAlgHom (γ : WithConv (H →ₐ[k] k)) :
+    MonoidAlgebra k (eigenvalueSubgroup γ) →ₐ[k]
+      CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
+        (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) :=
+  MonoidAlgebra.lift k _ (eigenvalueSubgroup γ) (eigenvalueSubgroupMonoidHom γ)
 
 /-- The algebra map `k[Λ_γ] → O(S)` sends `z ∈ Λ_γ` to the class of any function `f` with
 `f(γⁿ) = zⁿ` for every `n`. -/
-theorem eigenvalueGroupAlgHom_single_one {γ : WithConv (H →ₐ[k] k)} (z : eigenvalueGroup γ)
-    {f : H} (hf : ∀ n : ℤ, (γ ^ n).ofConv f = (((z : kˣ) ^ n : kˣ) : k)) :
-    eigenvalueGroupAlgHom γ (MonoidAlgebra.single z 1) = Ideal.Quotient.mk _ f := by
-  rw [eigenvalueGroupAlgHom, MonoidAlgebra.lift_single, one_smul]
-  refine closure_ext fun n ↦ ?_
-  rw [closureEval_eigenvalueGroupMonoidHom, closureEval_mk, hf]
+theorem eigenvalueSubgroupAlgHom_single_one {γ : WithConv (H →ₐ[k] k)}
+    (z : eigenvalueSubgroup γ) {f : H}
+    (hf : ∀ n : ℤ, (γ ^ n).ofConv f = (((z : kˣ) ^ n : kˣ) : k)) :
+    eigenvalueSubgroupAlgHom γ (MonoidAlgebra.single z 1) =
+      Ideal.Quotient.mk (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)).toIdeal f := by
+  rw [eigenvalueSubgroupAlgHom, MonoidAlgebra.lift_single, one_smul]
+  refine sub_eq_zero.mp (HopfIdeal.eq_zero_of_forall_liftQuotientPoint_apply_eq_zero _ _ ?_)
+  rintro ⟨_, n, rfl⟩
+  rw [map_sub, sub_eq_zero]
+  exact ((CommHopfAlgCat.liftQuotientPoint_mk _ _ _ _ _ _).trans
+    (z.property.choose_spec n)).trans ((hf n).symm.trans
+      (CommHopfAlgCat.liftQuotientPoint_mk (CommHopfAlgCat.of k H) _ (CommAlgCat.of k k) _ _
+        f).symm)
 
-private theorem closureEval_eigenvalueGroupAlgHom (γ : WithConv (H →ₐ[k] k))
-    (p : MonoidAlgebra k (eigenvalueGroup γ)) (n : ℤ) :
-    closureEval γ n (eigenvalueGroupAlgHom γ p) =
+/-- Evaluating the image of `p ∈ k[Λ_γ]` at `γⁿ` gives `∑ p(z) zⁿ`. -/
+private theorem liftQuotientPoint_eigenvalueSubgroupAlgHom (γ : WithConv (H →ₐ[k] k))
+    (p : MonoidAlgebra k (eigenvalueSubgroup γ)) (n : ℤ) :
+    (CommHopfAlgCat.liftQuotientPoint (CommHopfAlgCat.of k H)
+        (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) (CommAlgCat.of k k) (γ ^ n)
+        fun f hf ↦ (HopfIdeal.mem_vanishingIdeal_zpowers_iff γ f).mp hf n).ofConv
+        (eigenvalueSubgroupAlgHom γ p) =
       p.coeff.sum fun z c ↦ c * (((z : kˣ) ^ n : kˣ) : k) := by
-  rw [eigenvalueGroupAlgHom, MonoidAlgebra.lift_apply, map_finsuppSum]
-  simp only [map_smul, closureEval_eigenvalueGroupMonoidHom, smul_eq_mul]
-
-private theorem closureEval_eigenvalueGroupAlgHom_single (γ : WithConv (H →ₐ[k] k))
-    (z : eigenvalueGroup γ) (c : k) (n : ℤ) :
-    closureEval γ n (eigenvalueGroupAlgHom γ (MonoidAlgebra.single z c)) =
-      c * (((z : kˣ) ^ n : kˣ) : k) := by
-  rw [eigenvalueGroupAlgHom, MonoidAlgebra.lift_single, map_smul,
-    closureEval_eigenvalueGroupMonoidHom, smul_eq_mul]
+  rw [eigenvalueSubgroupAlgHom, MonoidAlgebra.lift_apply, map_finsuppSum]
+  refine Finsupp.sum_congr fun z _ ↦ ?_
+  rw [map_smul, smul_eq_mul, ← z.property.choose_spec n]
+  exact congrArg _ (CommHopfAlgCat.liftQuotientPoint_mk _ _ _ _ _ _)
 
 /-- **The characters of the closure are linearly independent.** The algebra map `k[Λ_γ] → O(S)` is
 injective: the characters `n ↦ zⁿ` of `ℤ` attached to distinct `z` are linearly independent. -/
-theorem eigenvalueGroupAlgHom_injective (γ : WithConv (H →ₐ[k] k)) :
-    Function.Injective (eigenvalueGroupAlgHom γ) := by
+theorem eigenvalueSubgroupAlgHom_injective (γ : WithConv (H →ₐ[k] k)) :
+    Function.Injective (eigenvalueSubgroupAlgHom γ) := by
   rw [injective_iff_map_eq_zero]
   intro p hp
   -- The character `ofAdd n ↦ zⁿ` of `Multiplicative ℤ` attached to `z`.
-  let χ : eigenvalueGroup γ → Multiplicative ℤ →* k := fun z ↦
+  let χ : eigenvalueSubgroup γ → Multiplicative ℤ →* k := fun z ↦
     (Units.coeHom k).comp (zpowersHom kˣ (z : kˣ))
+  have hχ_apply (z : eigenvalueSubgroup γ) (x : Multiplicative ℤ) :
+      χ z x = (((z : kˣ) ^ Multiplicative.toAdd x : kˣ) : k) := rfl
   have hχ : Function.Injective χ := by
     intro z w h
     have h1 := DFunLike.congr_fun h (Multiplicative.ofAdd 1)
-    simp only [χ, MonoidHom.coe_comp, Function.comp_apply, zpowersHom_apply, toAdd_ofAdd,
-      zpow_one, Units.coeHom_apply] at h1
+    rw [hχ_apply, hχ_apply, toAdd_ofAdd, zpow_one, zpow_one] at h1
     exact Subtype.ext (Units.ext h1)
   have hli := (linearIndependent_monoidHom (Multiplicative ℤ) k).comp χ hχ
   rw [← MonoidAlgebra.coeff_inj, MonoidAlgebra.coeff_zero]
   refine linearIndependent_iff.mp hli p.coeff (funext fun x ↦ ?_)
-  have h := congrArg (closureEval γ (Multiplicative.toAdd x)) hp
-  rw [closureEval_eigenvalueGroupAlgHom, map_zero] at h
-  simp only [Finsupp.sum] at h
-  simpa [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply, χ] using h
+  have h := congrArg (CommHopfAlgCat.liftQuotientPoint (CommHopfAlgCat.of k H)
+    (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) (CommAlgCat.of k k)
+    (γ ^ Multiplicative.toAdd x) fun f hf ↦
+      (HopfIdeal.mem_vanishingIdeal_zpowers_iff γ f).mp hf _).ofConv hp
+  rw [liftQuotientPoint_eigenvalueSubgroupAlgHom, map_zero] at h
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply, Pi.zero_apply, ← h,
+    Finsupp.sum]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [Pi.smul_apply, smul_eq_mul, Function.comp_apply, hχ_apply]
 
 end Closure
 
@@ -383,10 +321,10 @@ variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
 /-- For a semisimple point over an algebraically closed field, every function on the closure of
 its powers is, on those powers, a linear combination of characters `n ↦ zⁿ` with `z` in the
 eigenvalue group. -/
-private theorem exists_closureEval_eigenvalueGroupAlgHom_eq [IsAlgClosed k]
+private theorem exists_eigenvalueSubgroupAlgHom_eq [IsAlgClosed k]
     {γ : WithConv (H →ₐ[k] k)} (hγ : IsSemisimplePoint γ) (f : H) :
-    ∃ p : MonoidAlgebra k (eigenvalueGroup γ),
-      ∀ n : ℤ, closureEval γ n (eigenvalueGroupAlgHom γ p) = (γ ^ n).ofConv f := by
+    ∃ p : MonoidAlgebra k (eigenvalueSubgroup γ),
+      ∀ n : ℤ, (p.coeff.sum fun z c ↦ c * (((z : kˣ) ^ n : kˣ) : k)) = (γ ^ n).ofConv f := by
   obtain ⟨N, hN, hfN⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) f
   have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
   set ρ := Comodule.basePointsRepresentation (R := k) (H := H) N
@@ -394,92 +332,110 @@ private theorem exists_closureEval_eigenvalueGroupAlgHom_eq [IsAlgClosed k]
   -- `γ` acts on `N` diagonalizably, and the claim is additive in the vector of `N`.
   have htop := Module.End.IsSemisimple.iSup_eigenspace_eq_top
     (hγ.isSemisimple_basePointsRepresentation (M := N))
-  have key : ∀ x : N, ∃ p : MonoidAlgebra k (eigenvalueGroup γ),
-      ∀ n : ℤ, closureEval γ n (eigenvalueGroupAlgHom γ p) = φ (ρ (γ ^ n) x) := by
+  have key : ∀ x : N, ∃ p : MonoidAlgebra k (eigenvalueSubgroup γ),
+      ∀ n : ℤ, (p.coeff.sum fun z c ↦ c * (((z : kˣ) ^ n : kˣ) : k)) = φ (ρ (γ ^ n) x) := by
     intro x
     have hx : x ∈ ⨆ μ : k, (ρ γ).eigenspace μ := htop ▸ Submodule.mem_top
     induction hx using Submodule.iSup_induction' with
     | mem μ x hx =>
       rcases eq_or_ne x 0 with rfl | hx0
       · exact ⟨0, fun n ↦ by simp⟩
-      -- The eigenvalue is a unit, since `γ` acts invertibly.
-      have hμ : μ ≠ 0 := by
-        rintro rfl
-        have h : ρ γ⁻¹ (ρ γ x) = x := by
-          rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
-        rw [Module.End.mem_eigenspace_iff.mp hx, zero_smul, map_zero] at h
-        exact hx0 h.symm
-      have hxz : x ∈ (ρ γ).eigenspace ((Units.mk0 μ hμ : kˣ) : k) := hx
-      refine ⟨MonoidAlgebra.single ⟨Units.mk0 μ hμ, mem_eigenvalueGroup_of_hasEigenvalue
+      have hev : (ρ γ).HasEigenvalue μ := Module.End.hasEigenvalue_of_hasEigenvector ⟨hx, hx0⟩
+      have hμ : μ ≠ 0 := Comodule.ne_zero_of_hasEigenvalue_endOfPoint γ
+        ((hasEigenvalue_endOfPoint_iff_basePointsRepresentation γ μ).mpr hev)
+      have hxz : x ∈ (ρ γ).eigenspace ((Units.mk0 μ hμ : kˣ) : k) := by rwa [Units.val_mk0]
+      refine ⟨MonoidAlgebra.single ⟨Units.mk0 μ hμ, mem_eigenvalueSubgroup_of_hasEigenvalue
         (Module.End.hasEigenvalue_of_hasEigenvector ⟨hxz, hx0⟩)⟩ (φ x), fun n ↦ ?_⟩
-      rw [closureEval_eigenvalueGroupAlgHom_single,
-        basePointsRepresentation_zpow_apply_of_mem_eigenspace hxz, map_smul, smul_eq_mul,
-        mul_comm]
+      rw [MonoidAlgebra.coeff_single, Finsupp.sum_single_index (zero_mul _),
+        MonoidHom.zpow_apply_of_mem_eigenspace _ hxz, map_smul, smul_eq_mul, mul_comm]
     | zero => exact ⟨0, fun n ↦ by simp⟩
     | add x y _ _ hx hy =>
       obtain ⟨p, hp⟩ := hx
       obtain ⟨q, hq⟩ := hy
-      exact ⟨p + q, fun n ↦ by simp only [map_add, hp, hq]⟩
+      refine ⟨p + q, fun n ↦ ?_⟩
+      rw [MonoidAlgebra.coeff_add, Finsupp.sum_add_index' (fun _ ↦ zero_mul _)
+        (fun _ _ _ ↦ add_mul _ _ _), hp, hq, map_add, map_add]
   obtain ⟨p, hp⟩ := key ⟨f, hfN⟩
   refine ⟨p, fun n ↦ ?_⟩
   rw [hp, ← Comodule.apply_matrixCoefficient, Comodule.matrixCoefficient_counit_comp_subtype]
 
 /-- **Functions on the closure of a semisimple point are spanned by characters.** Over an
 algebraically closed field, for semisimple `γ` the algebra map `k[Λ_γ] → O(S)` is surjective. -/
-theorem eigenvalueGroupAlgHom_surjective [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
-    (hγ : IsSemisimplePoint γ) : Function.Surjective (eigenvalueGroupAlgHom γ) := by
+theorem eigenvalueSubgroupAlgHom_surjective [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
+    (hγ : IsSemisimplePoint γ) : Function.Surjective (eigenvalueSubgroupAlgHom γ) := by
   intro x
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
-  obtain ⟨p, hp⟩ := exists_closureEval_eigenvalueGroupAlgHom_eq hγ f
-  exact ⟨p, closure_ext fun n ↦ by rw [hp, closureEval_mk]⟩
+  obtain ⟨p, hp⟩ := exists_eigenvalueSubgroupAlgHom_eq hγ f
+  refine ⟨p, sub_eq_zero.mp (HopfIdeal.eq_zero_of_forall_liftQuotientPoint_apply_eq_zero _ _ ?_)⟩
+  rintro ⟨_, n, rfl⟩
+  rw [map_sub, sub_eq_zero]
+  exact (liftQuotientPoint_eigenvalueSubgroupAlgHom γ p n).trans
+    ((hp n).trans
+      (CommHopfAlgCat.liftQuotientPoint_mk (CommHopfAlgCat.of k H) _ (CommAlgCat.of k k) _ _
+        f).symm)
 
 /-- **The coordinate ring of the closure of the powers of a semisimple point.** Over an
 algebraically closed field, the Zariski closure `S` of the powers of a semisimple point `γ` has
 coordinate ring `O(S) ≃ k[Λ_γ]`, the group algebra of the eigenvalue group of `γ`. -/
-noncomputable def eigenvalueGroupAlgEquiv [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
+noncomputable def eigenvalueSubgroupAlgEquiv [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
     (hγ : IsSemisimplePoint γ) :
-    MonoidAlgebra k (eigenvalueGroup γ) ≃ₐ[k]
-      H ⧸ (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)).toIdeal :=
-  AlgEquiv.ofBijective (eigenvalueGroupAlgHom γ)
-    ⟨eigenvalueGroupAlgHom_injective γ, eigenvalueGroupAlgHom_surjective hγ⟩
+    MonoidAlgebra k (eigenvalueSubgroup γ) ≃ₐ[k]
+      CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
+        (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) :=
+  AlgEquiv.ofBijective (eigenvalueSubgroupAlgHom γ)
+    ⟨eigenvalueSubgroupAlgHom_injective γ, eigenvalueSubgroupAlgHom_surjective hγ⟩
 
 /-- The equivalence `k[Λ_γ] ≃ O(S)` is the algebra map
-`TauCeti.HopfAlgebra.eigenvalueGroupAlgHom`. -/
+`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom`. -/
 @[simp]
-theorem coe_eigenvalueGroupAlgEquiv [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
-    (hγ : IsSemisimplePoint γ) : ⇑(eigenvalueGroupAlgEquiv hγ) = eigenvalueGroupAlgHom γ :=
-  (rfl)
+theorem coe_eigenvalueSubgroupAlgEquiv [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
+    (hγ : IsSemisimplePoint γ) :
+    ⇑(eigenvalueSubgroupAlgEquiv hγ) = eigenvalueSubgroupAlgHom γ :=
+  AlgEquiv.coe_ofBijective _ _
+
+end Connected
+
+section ConnectedSpace
+
+variable {k : Type u} {H : Type v} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
 
 /-- **A connected cyclic closure forces neatness.** If the Zariski closure of the powers of `γ` is
 connected, then `γ` is neat. No semisimplicity is needed: a torsion element of the eigenvalue
 group would give a nontrivial idempotent of `k[Λ_γ]`, which embeds in the reduced coordinate ring
 of the closure. -/
 theorem isNeatPoint_of_connectedSpace {γ : WithConv (H →ₐ[k] k)}
-    [ConnectedSpace (PrimeSpectrum (H ⧸ (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)).toIdeal))] :
+    [ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
+      (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ))))] :
     IsNeatPoint γ := by
-  have hinj := eigenvalueGroupAlgHom_injective γ
-  have : ConnectedSpace (PrimeSpectrum (MonoidAlgebra k (eigenvalueGroup γ))) :=
-    (eigenvalueGroupAlgHom γ).toRingHom.connectedSpace_primeSpectrum_of_injective hinj
-  have : IsReduced (H ⧸ (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)).toIdeal) :=
-    (Ideal.isRadical_iff_quotient_reduced _).mp (HopfIdeal.isRadical_vanishingIdeal _)
-  have : IsReduced (MonoidAlgebra k (eigenvalueGroup γ)) :=
-    isReduced_of_injective (eigenvalueGroupAlgHom γ) hinj
-  exact (isNeatPoint_iff_isMulTorsionFree_eigenvalueGroup γ).mpr
+  have hinj := eigenvalueSubgroupAlgHom_injective γ
+  have : ConnectedSpace (PrimeSpectrum (MonoidAlgebra k (eigenvalueSubgroup γ))) :=
+    (eigenvalueSubgroupAlgHom γ).toRingHom.connectedSpace_primeSpectrum_of_injective hinj
+  have : IsReduced (MonoidAlgebra k (eigenvalueSubgroup γ)) :=
+    isReduced_of_injective (eigenvalueSubgroupAlgHom γ) hinj
+  exact isNeatPoint_of_isMulTorsionFree_eigenvalueSubgroup
     (isMulTorsionFree_of_isReduced_monoidAlgebra_of_connectedSpace k _)
 
+end ConnectedSpace
+
+section GeometricallyConnected
+
+variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
+
 /-- **A neat semisimple point has a geometrically connected cyclic closure.** Over an
-algebraically closed field, the coordinate ring `k[Λ_γ]` of the closure of the powers of a neat
-semisimple point remains a domain after every extension of scalars, since `Λ_γ` is torsion free. -/
+algebraically closed field, the Zariski closure of the powers of a neat semisimple point is
+geometrically connected. -/
 theorem geometricallyConnected_quotient_vanishingIdeal_zpowers [IsAlgClosed k]
     {γ : WithConv (H →ₐ[k] k)} (hγ : IsSemisimplePoint γ) (hneat : IsNeatPoint γ) :
     geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
         (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ))) := by
-  have : IsMulTorsionFree (eigenvalueGroup γ) :=
-    (isNeatPoint_iff_isMulTorsionFree_eigenvalueGroup γ).mp hneat
+  -- The coordinate ring is `k[Λ_γ]`, which remains a domain after every extension of scalars
+  -- since `Λ_γ` is torsion free.
+  have : IsMulTorsionFree (eigenvalueSubgroup γ) :=
+    (isNeatPoint_iff_isMulTorsionFree_eigenvalueSubgroup γ).mp hneat
   rw [geometricallyConnectedCommHopfAlgProperty_iff]
   intro K _ _
-  let e := ((Algebra.TensorProduct.congr (eigenvalueGroupAlgEquiv hγ).symm AlgEquiv.refl).trans
+  let e := ((Algebra.TensorProduct.congr (eigenvalueSubgroupAlgEquiv hγ).symm AlgEquiv.refl).trans
     (Algebra.TensorProduct.comm k _ K)).toRingEquiv.trans
       (MonoidAlgebra.scalarTensorEquiv k K).toRingEquiv
   exact (PrimeSpectrum.homeomorphOfRingEquiv e).connectedSpace_iff.mpr inferInstance
@@ -497,7 +453,7 @@ theorem geometricallyConnected_quotient_vanishingIdeal_zpowers_iff_isNeatPoint [
   have := h.connectedSpace
   exact isNeatPoint_of_connectedSpace
 
-end Connected
+end GeometricallyConnected
 
 end HopfAlgebra
 
