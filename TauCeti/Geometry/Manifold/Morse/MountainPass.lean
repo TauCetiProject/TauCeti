@@ -119,10 +119,10 @@ private theorem exists_pos_forall_isPreconnected_exists_lt (hg : ContMDiff I �
     (Set.disjoint_left.2 fun w (hw : g w < c) hw' ↦ (not_le.2 hw) (hUc hw')) hsub
     ⟨x, hxABC, hxc⟩ hz
 
-/-- **The mountain pass lemma.** Let `g` be smooth on a boundaryless finite-dimensional manifold,
-let `x` be a strict local minimum of `g`, and let a distinct point `y` lie in the connected
-component of `x` in `{g < b}`, with `g y ≤ g x`. If the bands `g⁻¹[c, d]` with `g x < c` and `d < b` are
-compact, then `g` has a critical point `z` with `g x < g z < b` which is not a local minimum. -/
+/-- **The mountain pass lemma.** Let `g` be smooth on a boundaryless finite-dimensional manifold
+with a strict local minimum `x`, and let `y ≠ x` lie in the connected component of `x` in
+`{g < b}`, with `g y ≤ g x`. Suppose the bands `g⁻¹[c, d]` are compact whenever `g x < c`
+and `d < b`. Then `g` has a critical point `z` with `g x < g z < b` that is not a local minimum. -/
 theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g) {b : ℝ}
     {x y : M} (hcpt : ∀ c d, g x < c → d < b → IsCompact (g ⁻¹' Icc c d))
     (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y ≤ g x) (hyx' : y ≠ x)
