@@ -352,13 +352,12 @@ theorem exists_simple_liesOver_alternatingGroupFour (W : FDRep k (alternatingGro
     rw [← alternatingGroupFourLinearCharacter_one]
     exact alternatingGroupFourLinearCharacter_injective.ne hζ
   have hE : Simple (FDRep.of (symmetricGroupFourTwoDimensionalRepresentation k)) :=
-    (FDRep.simple_iff_isIrreducible _).mpr <| by
-      rw [FDRep.of_ρ']
-      exact isIrreducible_symmetricGroupFourTwoDimensionalRepresentation (by norm_num)
+    have := isIrreducible_symmetricGroupFourTwoDimensionalRepresentation (k := k) (by norm_num)
+    FDRep.simple_of_of_isIrreducible _
   have hV : Simple (FDRep.of (standardRepresentation k (Fin 4))) :=
-    (FDRep.simple_iff_isIrreducible _).mpr <| by
-      rw [FDRep.of_ρ']
-      exact isIrreducible_standardRepresentation (by norm_num) (Or.inr (by norm_num))
+    have : (standardRepresentation k (Fin 4)).IsIrreducible :=
+      isIrreducible_standardRepresentation (by norm_num) (Or.inr (by norm_num))
+    FDRep.simple_of_of_isIrreducible _
   -- `W` is one of `L₁`, `L_ζ`, `L_{ζ⁻¹}` and `T`, which lie under the trivial representation,
   -- `E`, `E` and the standard representation respectively.
   rcases (simple_alternatingGroupFour_iff W hχ).mp ‹_› with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
