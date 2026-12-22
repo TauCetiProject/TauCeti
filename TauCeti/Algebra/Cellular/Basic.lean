@@ -188,7 +188,7 @@ theorem leSpan_mono : Monotone c.leSpan := fun _ _ h ↦
 /-- Two elements congruent modulo `A(<μ)` have the same coordinates in the cell `μ`. -/
 theorem repr_eq_of_sub_mem_lowerSpan {μ : Λ} {x y : A} (h : x - y ∈ c.lowerSpan μ)
     (s t : M μ) : c.basis.repr x ⟨μ, s, t⟩ = c.basis.repr y ⟨μ, s, t⟩ := by
-  rw [← sub_eq_zero, ← Finsupp.sub_apply, ← map_sub]
+  rw [← sub_eq_zero, ← sub_apply, ← map_sub]
   exact c.mem_lowerSpan_iff.1 h _ (lt_irrefl μ)
 
 private theorem repr_sum_smul_basis (μ : Λ) [DecidableEq (M μ)] (r : M μ → R) (t u v : M μ) :
@@ -374,7 +374,7 @@ noncomputable def cellRep (μ : Λ) : A →ₐ[R] Matrix (M μ) (M μ) R where
   map_one' := by
     classical
     ext u s
-    simp [Matrix.one_apply, Finsupp.single_apply, eq_comm]
+    simp [Matrix.one_apply, Finsupp.single_apply]
   map_mul' a b := by
     ext w s
     have h := c.mul_mem_lowerSpan a (c.mul_basis_sub_sum_mem' b μ s s)
@@ -388,8 +388,7 @@ noncomputable def cellRep (μ : Λ) : A →ₐ[R] Matrix (M μ) (M μ) R where
   commutes' r := by
     classical
     ext u s
-    simp [Algebra.algebraMap_eq_smul_one, Matrix.algebraMap_matrix_apply, Finsupp.single_apply,
-      eq_comm]
+    simp [Algebra.algebraMap_eq_smul_one, Matrix.algebraMap_matrix_apply, Finsupp.single_apply]
 
 /-- The entries of the cell representation are coordinates of `a * C μ s s`. Use
 `TauCeti.CellularBasis.repr_mul_basis` for the coordinates of `a * C μ s t` for every `t`. -/
@@ -495,7 +494,7 @@ theorem cellRep_basis_of_ne_of_not_lt {μ ν : Λ} (hne : μ ≠ ν) (hnlt : ¬ 
   rw [Matrix.zero_apply, cellRep_apply]
   have hsub := c.basis_mul_sub_sum_mem (c.basis ⟨μ, s, s⟩) ν x y
   have hzero := c.mem_lowerSpan_iff.1 hsub ⟨μ, u, s⟩ hnlt
-  rw [map_sub, Finsupp.sub_apply, sub_eq_zero] at hzero
+  rw [map_sub, sub_apply, sub_eq_zero] at hzero
   exact hzero.trans (hsum _ u s)
 
 /-- A cellular basis vector from a cell `ν` with `¬ μ ≤ ν` acts by zero in the cell representation

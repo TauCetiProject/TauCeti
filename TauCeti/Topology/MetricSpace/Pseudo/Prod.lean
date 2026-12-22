@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Round
+public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.Topology.MetricSpace.Pseudo.Constructions
 
 /-!
@@ -33,6 +34,10 @@ the bands `σₙ ≤ s ≤ τₙ` (`Filter.Tendsto.eventually_ball_subset_Icc_pr
 A neighbourhood of `(t, x)` in a product contains every point `(s, y)` with `dist s t < r` and
 `y ∈ ball x r` for small `r > 0`, and `r` can be chosen so that a function continuous at `x` also
 moves by less than a given `δ` on that ball (`TauCeti.exists_pos_forall_mem_of_mem_nhds`).
+
+Over a compact space `S`, a property holds near the zero section `{q | q.2 = 0}` of `S × V`, for a
+seminormed group `V`, exactly when it holds on `S × {‖v‖ < δ}` for some uniform radius `δ > 0`
+(`TauCeti.eventually_nhdsSet_snd_eq_zero_iff`).
 -/
 
 public section
@@ -116,6 +121,20 @@ theorem exists_pos_forall_mem_of_mem_nhds {N : Set (X × Y)} {t : X} {x : Y} (hN
     exact mem_Ioo.2 (abs_lt.1 this)
 
 end Neighbourhood
+
+/-- **A uniform normal radius around the zero section.** Over a compact space `S`, a property holds
+near the zero section of `S × V` exactly when it holds on `S × {‖v‖ < δ}` for some `δ > 0`. -/
+theorem eventually_nhdsSet_snd_eq_zero_iff {S V : Type*} [TopologicalSpace S] [CompactSpace S]
+    [SeminormedAddCommGroup V] {P : S × V → Prop} :
+    (∀ᶠ q in 𝓝ˢ {q : S × V | q.2 = 0}, P q) ↔ ∃ δ > 0, ∀ x v, ‖v‖ < δ → P (x, v) := by
+  refine ⟨fun hP ↦ ?_, fun ⟨δ, hδ, hP⟩ ↦ ?_⟩
+  · have hzero : {q : S × V | q.2 = 0} = univ ×ˢ {0} := by ext; simp
+    rw [hzero, isCompact_univ.nhdsSet_prod_eq isCompact_singleton, nhdsSet_univ,
+      nhdsSet_singleton, Filter.top_prod, Filter.eventually_comap] at hP
+    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hP
+    exact ⟨δ, hδ, fun x v hv ↦ hball (by simpa using hv) (x, v) rfl⟩
+  · refine Filter.mem_of_superset ((isOpen_lt continuous_snd.norm continuous_const).mem_nhdsSet.2
+      fun q (hq : q.2 = 0) ↦ by simpa [hq] using hδ) fun q hq ↦ hP q.1 q.2 hq
 
 variable {ι X F F' : Type*} [PseudoMetricSpace F] {Φ : X × F → X × F'} {U : Set ι}
   {V : ι → Set X} {c : F} {r : ι → ℝ}

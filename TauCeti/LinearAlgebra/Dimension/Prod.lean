@@ -64,6 +64,11 @@ theorem finrank_prod_self : finrank R (M × M) = 2 * finrank R M := by
 
 variable {R M} {M' : Type*} [AddCommMonoid M'] [Module R M'] [Module.Free R M'] {m n d : ℕ}
 
+/-- Adjoining a scalar coordinate to a finite free module increases its dimension by one. -/
+theorem finrank_prod_ring [Module.Finite R M] (hM : finrank R M = n) :
+    finrank R (M × R) = n + 1 := by
+  rw [Module.finrank_prod, finrank_self, hM]
+
 /-- If `M` and `M'` have dimensions `m + 1` and `n + 1`, where `(m + 1) + (n + 1) = d + 1`, then
 `M × M'` has dimension `d + 1`. Both factors are finite because their dimensions are positive. -/
 theorem finrank_prod_eq_succ (hM : finrank R M = m + 1) (hM' : finrank R M' = n + 1)
@@ -101,7 +106,8 @@ projection `M × N → M` is onto with kernel `N`. No freeness or finiteness is 
 theorem rank_prod_of_hasRankNullity :
     Module.rank R (M × N) = Module.rank R M + Module.rank R N := by
   rw [← (LinearMap.fst R M N).rank_range_add_rank_ker, LinearMap.range_eq_top.2 Prod.fst_surjective,
-    rank_top, LinearMap.ker_fst, rank_range_of_injective _ LinearMap.inr_injective]
+    rank_top, LinearMap.ker_fst, ← LinearMap.range_inr,
+    rank_range_of_injective _ LinearMap.inr_injective]
 
 variable {M N} in
 /-- Over a ring with the rank-nullity property, `finrank` is additive on products of modules of

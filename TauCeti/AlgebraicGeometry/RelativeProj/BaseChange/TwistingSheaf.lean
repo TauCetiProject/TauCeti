@@ -247,6 +247,25 @@ private noncomputable def pullbackRelativeProjTwistingSheafChartHom {V : X.Affin
   ((Scheme.Modules.pullbackPushforwardAdjunction _).homEquiv _ _).symm
     (A.relativeProjTwistingSheafChartHom g n hV.choose_spec)
 
+/-- Transposes along `f^* ⊣ f_*` of equal morphisms with equal data are equal. The value of
+`pullbackRelativeProjTwistingSheafChartHom` and the statements below write the same data with
+different instance proofs, or through the charts and through the gluing diagram; this lemma lets
+the kernel compare the data one at a time, instead of comparing the transposes themselves, which
+unfolds both. -/
+private theorem homEquiv_symm_heq {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y'}
+    {M : Y.Modules} {M' : Y'.Modules} {N : X.Modules} {N' : X'.Modules}
+    {x : M ⟶ (Scheme.Modules.pushforward f).obj N}
+    {x' : M' ⟶ (Scheme.Modules.pushforward f').obj N'}
+    (hX : X = X') (hY : Y = Y') (hf : f ≍ f') (hM : M ≍ M') (hN : N ≍ N') (hx : x ≍ x') :
+    ((Scheme.Modules.pullbackPushforwardAdjunction f).homEquiv M N).symm x ≍
+      ((Scheme.Modules.pullbackPushforwardAdjunction f').homEquiv M' N').symm x' := by
+  subst hX hY
+  cases hf
+  cases hM
+  cases hN
+  cases hx
+  rfl
+
 /-- The morphism `pullbackRelativeProjTwistingSheafChartHom` is adjoint to the chart comparison
 for any affine open `U` of `Y` with `V ≤ g⁻¹ U`. -/
 private theorem pullbackRelativeProjTwistingSheafChartHom_eq {V : X.AffineZariskiSite}
@@ -255,8 +274,9 @@ private theorem pullbackRelativeProjTwistingSheafChartHom_eq {V : X.AffineZarisk
     A.pullbackRelativeProjTwistingSheafChartHom g n hV =
       ((Scheme.Modules.pullbackPushforwardAdjunction _).homEquiv _ _).symm
         (A.relativeProjTwistingSheafChartHom g n hU) := by
-  rw [pullbackRelativeProjTwistingSheafChartHom,
-    A.relativeProjTwistingSheafChartHom_eq g n hV.choose_spec hU]
+  rw [pullbackRelativeProjTwistingSheafChartHom]
+  exact eq_of_heq (homEquiv_symm_heq rfl rfl .rfl .rfl .rfl
+    (heq_of_eq (A.relativeProjTwistingSheafChartHom_eq g n hV.choose_spec hU)))
 
 /-- The morphisms `pullbackRelativeProjTwistingSheafChartHom` are compatible with the transition
 maps of the twisting sheaf of the relative `Proj` of `g^* A`. -/
@@ -266,10 +286,15 @@ private theorem pullbackRelativeProjTwistingSheafChartHom_comp_transition
     (hV' : ∃ U : Y.AffineZariskiSite, V'.toOpens ≤ g ⁻¹ᵁ U.toOpens) :
     A.pullbackRelativeProjTwistingSheafChartHom g n hV ≫
         (((pullback g).obj A).obj.relativeProjTwistingSheafGlueData n).transition f =
-      A.pullbackRelativeProjTwistingSheafChartHom g n hV' :=
-  (Adjunction.homEquiv_naturality_right_symm _ _ _).symm.trans (congrArg _
-    ((A.relativeProjTwistingSheafChartHom_comp_transition g n f hV.choose_spec).trans
-        (A.relativeProjTwistingSheafChartHom_eq g n _ _)))
+      A.pullbackRelativeProjTwistingSheafChartHom g n hV' := by
+  -- both sides are first written as transposes stated here, so that the naturality of the
+  -- transpose and the compatibility of the chart comparisons apply without unfolding
+  rw [A.pullbackRelativeProjTwistingSheafChartHom_eq g n hV hV.choose_spec,
+    A.pullbackRelativeProjTwistingSheafChartHom_eq g n hV'
+      ((toOpens_mono (leOfHom f)).trans hV.choose_spec)]
+  exact (Adjunction.homEquiv_naturality_right_symm _ _ _).symm.trans
+    (eq_of_heq (homEquiv_symm_heq rfl rfl .rfl .rfl .rfl
+      (heq_of_eq (A.relativeProjTwistingSheafChartHom_comp_transition g n f hV.choose_spec))))
 
 /-- **The comparison of twisting sheaves along the base change of a relative `Proj`**: the
 morphism `h^* 𝒪_A(n) ⟶ 𝒪_{g^* A}(n)` for the projection `h` of the relative `Proj` of `g^* A`

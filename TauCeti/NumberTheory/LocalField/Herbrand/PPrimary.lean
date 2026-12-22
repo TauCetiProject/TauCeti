@@ -63,13 +63,7 @@ one. -/
 theorem upperRamificationGroup_le_lowerRamificationGroup_one {u : RamificationIndexDomain}
     (hu : 0 < (u : ℝ)) :
     upperRamificationGroup K L u ≤ lowerRamificationGroup K L 1 := by
-  let zero : RamificationIndexDomain := ⟨0, by norm_num⟩
-  have hzero : inverseHerbrand K L zero = zero :=
-    inverseHerbrand_of_coe_le_zero K L (by simp [zero])
-  have hpsi : 0 < (inverseHerbrand K L u : ℝ) := by
-    have hzero_lt_u : zero < u := Subtype.mk_lt_mk.2 hu
-    have h := inverseHerbrand_strictMono K L hzero_lt_u
-    rwa [hzero] at h
+  have hpsi := (coe_inverseHerbrand_pos_iff K L).2 hu
   rw [upperRamificationGroup_def, lowerRamificationGroupReal_def]
   exact lowerRamificationGroup_antitone K L (Int.ceil_pos.mpr hpsi)
 

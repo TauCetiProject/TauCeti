@@ -11,9 +11,13 @@ public import TauCeti.RingTheory.Nilpotent.ChevalleyCommutator
 /-!
 # Integral exponential relations from Lie brackets
 
-These lemmas transport Lie brackets to integral exponentials in a representation, assuming only
-stability under the divided powers of the individual vectors. Both Kostant root subgroups and
-the pinned Chevalley root subgroups use this common transport.
+The Kostant and pinned Chevalley root subgroups share two exponential identities. A
+multiplicative map out of an enveloping algebra preserves commuting pairs of generators.
+For the single-term relation we also need additivity to transport the structure constant.
+
+The Lie algebra may have any commutative base ring. Divided powers are taken in the target
+`ℚ`-algebra acting on a module, and only the divided powers of the indicated generators need
+preserve the additive subgroup `M`. The resulting exponentials act on `A ⊗[ℤ] M`.
 
 ## References
 
@@ -22,51 +26,51 @@ the pinned Chevalley root subgroups use this common transport.
 
 public section
 
+open UniversalEnvelopingAlgebra (ι)
+
 namespace TauCeti.UniversalEnvelopingAlgebra
 
-variable {L V : Type*} [LieRing L] [LieAlgebra ℚ L] [AddCommGroup V] [Module ℚ V]
-variable (ρ : _root_.UniversalEnvelopingAlgebra ℚ L →ₐ[ℚ] Module.End ℚ V) (M : AddSubgroup V)
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+variable {B : Type*} [Ring B] [Algebra ℚ B]
+variable {F : Type*} [FunLike F (UniversalEnvelopingAlgebra R L) B]
+variable {V : Type*} [AddCommGroup V] [Module B V]
+variable {S : Type*} [SetLike S V] [AddSubgroupClass S V]
+-- Allow the parameter ring to carry its own ℤ-algebra structure, as in CommAlgCat.
 variable {A : Type*} [CommRing A] [Algebra ℤ A]
 
-noncomputable section
-
 /-- Integral exponentials of Lie-commuting vectors commute after scalar extension. -/
-theorem commute_baseChangeExp_of_lie_eq_zero {x y : L} (hxy : ⁅x, y⁆ = 0)
-    (hMx : ∀ n, ∀ v ∈ M,
-      Associative.dividedPower n (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x)) • v ∈ M)
-    (hMy : ∀ n, ∀ v ∈ M,
-      Associative.dividedPower n (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ y)) • v ∈ M)
+theorem commute_baseChangeExp_of_lie_eq_zero
+    [MulHomClass F (UniversalEnvelopingAlgebra R L) B] (ρ : F) (M : S)
+    {x y : L} (hxy : ⁅x, y⁆ = 0)
+    (hMx : ∀ n, ∀ v ∈ M, Associative.dividedPower n (ρ (ι R x)) • v ∈ M)
+    (hMy : ∀ n, ∀ v ∈ M, Associative.dividedPower n (ρ (ι R y)) • v ∈ M)
     (u v : A) :
-    Commute (baseChangeExp (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x)) M hMx u)
-      (baseChangeExp (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ y)) M hMy v) :=
-  commute_baseChangeExp M (commute_of_lie_eq_zero ρ hxy) hMx hMy u v
+    Commute (baseChangeExp (ρ (ι R x)) M hMx u)
+      (baseChangeExp (ρ (ι R y)) M hMy v) := by
+  have h := commute_of_lie_eq_zero (RingHom.id (UniversalEnvelopingAlgebra R L)) hxy
+  exact commute_baseChangeExp M (h.map ρ) hMx hMy u v
 
-/-- The single-term integral exponential relation, with its integer structure constant absorbed
-into the parameter. Only the three vectors' divided powers need preserve the lattice, and only
-`z` has to be nilpotent: the exponential of a non-nilpotent `x` or `y` is the junk value `0`,
-which makes both sides vanish. -/
-theorem baseChangeExp_mul_baseChangeExp_of_lie_eq {x y z : L} {c : ℤ}
+/-- If `⁅x, y⁆ = c • z` and `z` commutes with both `x` and `y`, the single-term exponential
+relation absorbs `c` into the parameter of the third exponential. Only when `c = 0` do we
+require the image of `z` to be nilpotent. -/
+theorem baseChangeExp_mul_baseChangeExp_of_lie_eq
+    [NonUnitalRingHomClass F (UniversalEnvelopingAlgebra R L) B] (ρ : F) (M : S)
+    {x y z : L} {c : ℤ}
     (hxy : ⁅x, y⁆ = c • z) (hxz : ⁅x, z⁆ = 0) (hyz : ⁅y, z⁆ = 0)
-    (hz : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ z)))
-    (hMx : ∀ n, ∀ v ∈ M,
-      Associative.dividedPower n (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x)) • v ∈ M)
-    (hMy : ∀ n, ∀ v ∈ M,
-      Associative.dividedPower n (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ y)) • v ∈ M)
-    (hMz : ∀ n, ∀ v ∈ M,
-      Associative.dividedPower n (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ z)) • v ∈ M)
+    (hz : c = 0 → IsNilpotent (ρ (ι R z)))
+    (hMx : ∀ n, ∀ v ∈ M, Associative.dividedPower n (ρ (ι R x)) • v ∈ M)
+    (hMy : ∀ n, ∀ v ∈ M, Associative.dividedPower n (ρ (ι R y)) • v ∈ M)
+    (hMz : ∀ n, ∀ v ∈ M, Associative.dividedPower n (ρ (ι R z)) • v ∈ M)
     (u v : A) :
-    baseChangeExp (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x)) M hMx u *
-        baseChangeExp (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ y)) M hMy v =
-      baseChangeExp (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ y)) M hMy v *
-        baseChangeExp (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ z)) M hMz ((c : A) * (u * v)) *
-        baseChangeExp (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x)) M hMx u := by
-  have hcM := fun n => Associative.dividedPower_zsmul_smul_mem c _ M (hMz n)
-  rw [← baseChangeExp_zsmul c M hMz hcM hz]
+    baseChangeExp (ρ (ι R x)) M hMx u *
+        baseChangeExp (ρ (ι R y)) M hMy v =
+      baseChangeExp (ρ (ι R y)) M hMy v *
+        baseChangeExp (ρ (ι R z)) M hMz ((c : A) * (u * v)) *
+        baseChangeExp (ρ (ι R x)) M hMx u := by
+  rw [← baseChangeExp_zsmul c M hMz hz]
   exact baseChangeExp_mul_baseChangeExp_of_commutator_eq M
     (mul_eq_mul_add_zsmul_of_lie_eq ρ hxy)
     ((commute_of_lie_eq_zero ρ hxz).smul_right c)
-    ((commute_of_lie_eq_zero ρ hyz).smul_right c) hMx hMy hcM u v
-
-end
+    ((commute_of_lie_eq_zero ρ hyz).smul_right c) hMx hMy _ u v
 
 end TauCeti.UniversalEnvelopingAlgebra

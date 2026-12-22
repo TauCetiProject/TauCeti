@@ -47,6 +47,8 @@ agree.
   `y = 0` and `0` elsewhere.
 * `AddChar.IsNondegenerate.sum_trace_mul`: orthogonality over a finite field `k` of characteristic
   `p`, `∑ x, ψ (Tr (x * y))` is `#k` at `y = 0` and `0` elsewhere.
+* `AddChar.IsNondegenerate.exists_apply_eq`: if `Spec Λ` is preconnected, every `p`-th root of
+  unity of `Λ` is a value of `ψ`.
 * `AddChar.IsNondegenerate.mulShift_bijective`: if `Spec Λ` is connected, every additive
   character of `ZMod p` with values in `Λ` is `a ↦ ψ (c * a)` for a unique `c`.
 * `AddChar.IsNondegenerate.mulShift_compAddMonoidHom_trace_bijective`: if `Spec Λ` is connected,
@@ -254,52 +256,52 @@ theorem IsNondegenerate.isPrimitive_compAddMonoidHom_trace [Finite k] [Nontrivia
   obtain ⟨x, hx⟩ := TauCeti.Algebra.exists_trace_mul_ne_zero (F := ZMod p) hc
   exact hψ.apply_ne_one hx (by simpa using DFunLike.congr_fun h x)
 
-/-- Every additive character of `ZMod p` with values in a ring with connected spectrum takes the
-value `ψ c` at `1` for some `c`. -/
-private theorem IsNondegenerate.exists_apply_eq [ConnectedSpace (PrimeSpectrum Λ)]
-    (hψ : ψ.IsNondegenerate) (χ : AddChar (ZMod p) Λ) : ∃ c, ψ c = χ 1 := by
-  -- Split `1` into the orthogonal idempotents `e i = p⁻¹ ∑ⱼ ψ (-(i * j)) χ j`, on which `χ 1`
-  -- acts by `ψ i`; connectedness makes one of them equal to `1`.
-  obtain ⟨v, hv⟩ := hψ.isUnit_natCast.exists_left_inv
-  obtain ⟨e, he⟩ : ∃ e : ZMod p → Λ, ∀ i, e i = v * ∑ j, ψ (-(i * j)) * χ j := ⟨_, fun _ ↦ rfl⟩
-  -- `χ a` acts on `e i` by `ψ (i * a)`.
-  have hshift (a i : ZMod p) : χ a * e i = ψ (i * a) * e i := by
-    have hs : ∑ j, χ a * (ψ (-(i * j)) * χ j) = ∑ j, ψ (i * a) * (ψ (-(i * j)) * χ j) :=
-      Fintype.sum_equiv (Equiv.addLeft a) _ _ fun j ↦ by
-        -- Split `-(i * j)` as `i * a + -(i * (a + j))`; the rest is multiplicativity.
-        have hij : -(i * j) = i * a + -(i * (a + j)) := by ring
-        simp only [Equiv.coe_addLeft, hij, map_add_eq_mul]
-        ring
-    rw [he, mul_left_comm, mul_sum, hs, ← mul_sum]
-    ring
-  -- The `e i` sum to `1`, by orthogonality on `ZMod p`.
-  have horth (j : ZMod p) : ∑ i, ψ (-(i * j)) = if j = 0 then (p : Λ) else 0 := by
-    simpa [mul_neg] using hψ.sum_mulShift (-j)
-  have hsum : ∑ i, e i = 1 := by
-    simp only [he, ← mul_sum]
+/-- **Roots of unity over a connected base.** If `Spec Λ` is preconnected, every `p`-th root of
+unity of `Λ` is a value of a nondegenerate character `ψ`. Over `ZMod 7 × ZMod 7` with
+`ψ 1 = (2, 2)` the root of unity `(2, 4)` is not a value of `ψ`, so connectedness cannot be
+dropped. -/
+theorem IsNondegenerate.exists_apply_eq [PreconnectedSpace (PrimeSpectrum Λ)]
+    (hψ : ψ.IsNondegenerate) {η : Λ} (hη : η ^ p = 1) : ∃ a, ψ a = η := by
+  by_contra hne
+  push Not at hne
+  -- the elements `e j = p⁻¹ ∑ i, η ^ i ψ (- j * i)` are idempotents summing to `1`, and
+  -- `e j = 1` would force `η = ψ j`; so every `e j` vanishes and `Λ` is the zero ring
+  set φ := zmodChar p hη
+  set u : Λ := ↑hψ.isUnit_natCast.unit⁻¹
+  have hup : u * p = 1 := hψ.isUnit_natCast.val_inv_mul
+  -- the character `χ j = φ * (ψ.mulShift j)⁻¹` and its normalized sum `e j`
+  set χ : ZMod p → AddChar (ZMod p) Λ := fun j ↦ φ * (ψ.mulShift j)⁻¹
+  set e : ZMod p → Λ := fun j ↦ u * ∑ i, χ j i
+  have hfix (j i : ZMod p) : χ j i * e j = e j := by
+    simp only [e, mul_left_comm (χ j i), (χ j).apply_mul_sum]
+  have hidem (j : ZMod p) : IsIdempotentElem (e j) := by
+    have h : u * ∑ i, χ j i * e j = e j * e j := by
+      simp only [e]
+      rw [← sum_mul, ← mul_assoc]
+    rw [IsIdempotentElem, ← h]
+    simp only [hfix, sum_const, card_univ, ZMod.card, nsmul_eq_mul, ← mul_assoc, hup, one_mul]
+  have hsum : ∑ j, e j = 1 := by
+    simp only [e, χ, ← mul_sum, mul_apply, inv_apply, mulShift_apply]
     rw [sum_comm]
-    simp [← sum_mul, horth, hv]
-  -- Each `e i` is idempotent.
-  have hidem (i : ZMod p) : IsIdempotentElem (e i) := by
-    have h (j : ZMod p) : ψ (-(i * j)) * χ j * e i = e i := by
-      rw [mul_assoc, hshift, ← mul_assoc, ← map_add_eq_mul, neg_add_cancel, map_zero_eq_one,
-        one_mul]
-    calc e i * e i = v * ∑ j, ψ (-(i * j)) * χ j * e i := by
-          nth_rw 1 [he i]
-          rw [mul_assoc, sum_mul]
-      _ = e i := by simp [h, ZMod.card, ← mul_assoc, hv]
-  obtain ⟨i, hi⟩ : ∃ i, e i ≠ 0 := by
-    by_contra! h
-    simp [h] at hsum
-  have hi1 : e i = 1 := (hidem i).eq_zero_or_eq_one_of_preconnectedSpace.resolve_left hi
-  exact ⟨i, by simpa [hi1] using (hshift 1 i).symm⟩
+    simp only [← mul_sum, hψ.sum_mulShift, neg_eq_zero, mul_ite, mul_zero, sum_ite_eq',
+      mem_univ, ite_true, map_zero_eq_one, one_mul, hup]
+  have hzero (j : ZMod p) : e j = 0 := by
+    refine (hidem j).eq_zero_or_eq_one_of_preconnectedSpace.resolve_right fun h1 ↦ hne j ?_
+    have h := hfix j 1
+    rw [h1, mul_one] at h
+    simp only [χ, φ, mul_apply, inv_apply, mulShift_apply, zmodChar_apply, ZMod.val_one,
+      pow_one, mul_neg, mul_one] at h
+    linear_combination η * AddChar.map_mul_map_neg ψ j - ψ j * h
+  have : Subsingleton Λ := subsingleton_of_zero_eq_one <| by
+    simpa only [hzero, sum_const_zero] using hsum
+  exact hne 0 (Subsingleton.elim _ _)
 
 /-- **Classification of additive characters of `ZMod p`.** If `Spec Λ` is connected, every
 additive character of `ZMod p` with values in `Λ` is `a ↦ ψ (c * a)` for a unique `c`. -/
 theorem IsNondegenerate.mulShift_bijective [ConnectedSpace (PrimeSpectrum Λ)]
     (hψ : ψ.IsNondegenerate) : Function.Bijective ψ.mulShift := by
   refine ⟨to_mulShift_inj_of_isPrimitive hψ.isPrimitive, fun χ ↦ ?_⟩
-  obtain ⟨c, hc⟩ := hψ.exists_apply_eq χ
+  obtain ⟨c, hc⟩ := hψ.exists_apply_eq (χ.pow_char_eq_one p 1)
   refine ⟨c, ext _ _ fun a ↦ ?_⟩
   obtain ⟨n, rfl⟩ := ZMod.natCast_zmod_surjective a
   have hχ : χ n = χ 1 ^ n := by simpa using map_nsmul_eq_pow χ n 1
@@ -316,7 +318,8 @@ theorem IsNondegenerate.mulShift_compAddMonoidHom_trace_bijective [Finite k]
   -- Write `χ = ψ ∘ f` for an additive `f : k → ZMod p`, and represent `f` by the trace form.
   have hf (x : k) : ∃ c, ψ c = χ x := by
     simpa using hψ.exists_apply_eq
-      (χ.compAddMonoidHom ((AddMonoidHom.mulRight x).comp (algebraMap (ZMod p) k).toAddMonoidHom))
+      ((χ.compAddMonoidHom ((AddMonoidHom.mulRight x).comp
+        (algebraMap (ZMod p) k).toAddMonoidHom)).pow_char_eq_one p 1)
   choose f hf using hf
   let F : k →+ ZMod p :=
     { toFun := f

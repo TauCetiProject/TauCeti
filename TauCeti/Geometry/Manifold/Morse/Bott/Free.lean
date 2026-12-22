@@ -87,7 +87,7 @@ public section
 noncomputable section
 
 open AlgebraicTopology Bundle CategoryTheory Limits Module Set
-open TauCeti.LocalCoefficientSystem TauCeti.VectorBundleOrientationCover
+open TauCeti.LocalCoefficientSystem
 open scoped ContDiff Manifold
 
 namespace TauCeti.IsMorseBottFamily
@@ -135,54 +135,12 @@ every piece with values in `(a q, a q']`, the group `H_{n - |κ j|}(S j; o(ν⁻
 `Hₙ({f ≤ a q'}, {f ≤ a q}; K)` is free. No orientation of the bundles `ν⁻ j` is assumed. -/
 theorem free_singularHomology_sublevelPair_of_forall_free_twistedHomology {a : ℤ → ℝ}
     (ha : IsCriticalBandCut I f a) {q q' : ℤ} (hqq' : q ≤ q') (n : ℕ)
-    (hfree : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-      letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-          fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) :=
-        fun j ↦ subbundleTopology (P j)
-          ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric)
-      letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).fiberBundle
-      haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).vectorBundle
-      ∀ j, (∀ s, f (i j s) ∈ Ioc (a q) (a q')) → Fintype.card (κ j) ≤ n →
-        Module.Free K (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-          (n - Fintype.card (κ j))))
-    (hz : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-      letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-          fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) :=
-        fun j ↦ subbundleTopology (P j)
-          ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric)
-      letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).fiberBundle
-      haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).vectorBundle
-      ∀ j, (∀ s, f (i j s) ∈ Ioc (a q) (a q')) → Fintype.card (κ j) ≤ n + 1 →
-        IsZero (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-          (n + 1 - Fintype.card (κ j)))) :
+    (hfree : ∀ j, (∀ s, f (i j s) ∈ Ioc (a q) (a q')) → Fintype.card (κ j) ≤ n →
+      Module.Free K (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
+        (n - Fintype.card (κ j))))
+    (hz : ∀ j, (∀ s, f (i j s) ∈ Ioc (a q) (a q')) → Fintype.card (κ j) ≤ n + 1 →
+      IsZero (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
+        (n + 1 - Fintype.card (κ j)))) :
     Module.Free K ((sublevelPair f (ha.monotone hqq')).singularHomology (ModuleCat.of K K) n :
       ModuleCat K) := by
   -- Add the critical bands `f⁻¹[a p, a (p + 1)]`, `q ≤ p < q'`, one at a time.
@@ -224,54 +182,12 @@ instance `ℤ`. If `H_{n - |κ j|}(S j; o(ν⁻ j) ⊗ K)` is free for every pie
 and `H_{n + 1 - |κ j|}(S j; o(ν⁻ j) ⊗ K) = 0` for every piece of index `|κ j| ≤ n + 1`, then
 `Hₙ(M; K)` is free. No orientation of the bundles `ν⁻ j` is assumed. -/
 theorem free_singularHomology_of_forall_free_twistedHomology [CompactSpace M] (n : ℕ)
-    (hfree : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-      letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-          fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) :=
-        fun j ↦ subbundleTopology (P j)
-          ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric)
-      letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).fiberBundle
-      haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).vectorBundle
-      ∀ j, Fintype.card (κ j) ≤ n →
-        Module.Free K (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-          (n - Fintype.card (κ j))))
-    (hz : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-      letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-          fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) :=
-        fun j ↦ subbundleTopology (P j)
-          ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric)
-      letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).fiberBundle
-      haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).vectorBundle
-      ∀ j, Fintype.card (κ j) ≤ n + 1 →
-        IsZero (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-          (n + 1 - Fintype.card (κ j)))) :
+    (hfree : ∀ j, Fintype.card (κ j) ≤ n →
+      Module.Free K (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
+        (n - Fintype.card (κ j))))
+    (hz : ∀ j, Fintype.card (κ j) ≤ n + 1 →
+      IsZero (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
+        (n + 1 - Fintype.card (κ j)))) :
     Module.Free K (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
       (TopCat.of M)) := by
   -- Cut the finitely many critical values of `f` by a critical-band cut running from below to
@@ -294,29 +210,8 @@ frames indexed by a finite type `κ j`, so that they form the negative normal bu
 `|κ j|`, the index of the piece. Let `K` be a commutative ring. If
 `Hₖ(S j; o(ν⁻ j) ⊗ K) = 0` whenever `k + |κ j|` is odd, then `Hₙ(M; K) = 0` for every odd `n`. -/
 theorem isZero_singularHomology_of_odd_of_forall_isZero_twistedHomology [CompactSpace M]
-    (hodd : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-      letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-          fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) :=
-        fun j ↦ subbundleTopology (P j)
-          ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric)
-      letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).fiberBundle
-      haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).vectorBundle
-      ∀ j k, Odd (k + Fintype.card (κ j)) → IsZero (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-          (k)))
+    (hodd : ∀ j k, Odd (k + Fintype.card (κ j)) →
+      IsZero (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j) k))
     {n : ℕ} (hn' : Odd n) :
     IsZero (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
       (TopCat.of M)) :=
@@ -334,52 +229,10 @@ then `Hₙ(M; K)` is free for every `n` (and vanishes for odd `n`,
 `TauCeti.IsMorseBottFamily.isZero_singularHomology_of_odd_of_forall_isZero_twistedHomology`). -/
 theorem free_singularHomology_of_forall_free_twistedHomology_of_forall_isZero_twistedHomology
     [CompactSpace M] [NoZeroDivisors K] [IsPrincipalIdealRing K]
-    (hfree : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-      letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-          fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) :=
-        fun j ↦ subbundleTopology (P j)
-          ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric)
-      letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).fiberBundle
-      haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).vectorBundle
-      ∀ j k, Module.Free K (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-          (k)))
-    (hodd : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-      letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-          fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) :=
-        fun j ↦ subbundleTopology (P j)
-          ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric)
-      letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).fiberBundle
-      haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).vectorBundle
-      ∀ j k, Odd (k + Fintype.card (κ j)) → IsZero (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-          (k)))
+    (hfree : ∀ j k,
+      Module.Free K (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j) k))
+    (hodd : ∀ j k, Odd (k + Fintype.card (κ j)) →
+      IsZero (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j) k))
     (n : ℕ) :
     Module.Free K (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
       (TopCat.of M)) := by

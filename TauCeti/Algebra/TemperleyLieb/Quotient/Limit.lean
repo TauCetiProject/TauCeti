@@ -25,6 +25,10 @@ on `L²(B_δ, τ)` injective. The Jones projections `p_n ∈ Q_(n+2)` satisfy Jo
 relation `τ (x p_n) = δ⁻² τ x` for `x ∈ Q_(n+1)` in the limit as well. This is the tracial
 C⋆-algebra whose weak closure in the GNS representation carries the Temperley–Lieb subfactors.
 
+The first-strand shift induces a trace-preserving isometry `jonesShift` of the limit.
+Its range is the norm closure of the shifted row of finite quotients, whose weak closure
+in the trace representation provides the smaller algebra in the Temperley–Lieb inclusion.
+
 ## Main definitions
 
 * `TauCeti.TemperleyLieb.IsMarkovTrace.JonesAlgebra`: the C⋆-inductive limit `B_δ` of the
@@ -233,5 +237,79 @@ theorem jonesTrace_toJonesAlgebra_mul_jonesProjection (n : ℕ)
   rw [← htr.toJonesAlgebra_quotientStrandIncl (n + 1) x, ← map_mul, jonesTrace_toJonesAlgebra,
     jonesTrace_toJonesAlgebra, normalizedQuotientTrace_quotientStrandIncl_mul_jonesProjection,
     normalizedQuotientTrace_quotientStrandIncl]
+
+/-! ### The shift on the C⋆-inductive limit -/
+
+/-- Compatibility of the shifted stage maps with all connecting maps. -/
+private theorem toJonesAlgebra_quotientShift_natLERec (i j : ℕ) (h : i ≤ j)
+    (x : htr.Quotient i) :
+    ((htr.toJonesAlgebra (j + 1)).comp (htr.quotientShiftStarAlgHom j))
+        (StarAlgHom.natLERec htr.quotientStrandStarAlgHom i j h x) =
+      ((htr.toJonesAlgebra (i + 1)).comp (htr.quotientShiftStarAlgHom i)) x := by
+  induction j, h using Nat.le_induction with
+  | base => simp [StarAlgHom.natLERec_self]
+  | succ j hij ih => rw [StarAlgHom.natLERec_succ _ hij]; simpa using ih
+
+/-- The unital shift endomorphism of the Jones algebra, induced by adding a first strand. -/
+def jonesShift : htr.JonesAlgebra →⋆ₐ[ℂ] htr.JonesAlgebra :=
+  CStarInductiveLimit.liftStarAlgHom
+    (fun n ↦ (htr.toJonesAlgebra (n + 1)).comp (htr.quotientShiftStarAlgHom n))
+    htr.toJonesAlgebra_quotientShift_natLERec
+
+/-- The limit shift acts by the quotient shift on each stage. -/
+@[simp]
+theorem jonesShift_toJonesAlgebra (n : ℕ) (x : htr.Quotient n) :
+    htr.jonesShift (htr.toJonesAlgebra n x) =
+      htr.toJonesAlgebra (n + 1) (htr.quotientShift n x) := by
+  rw [jonesShift, toJonesAlgebra_apply, CStarInductiveLimit.liftStarAlgHom_of,
+    StarAlgHom.comp_apply, quotientShiftStarAlgHom_apply]
+
+/-- A unital ⋆-endomorphism of the Jones algebra is the shift if it acts by the
+quotient shift on every finite stage. -/
+theorem eq_jonesShift (φ : htr.JonesAlgebra →⋆ₐ[ℂ] htr.JonesAlgebra)
+    (hφ : ∀ n x, φ (htr.toJonesAlgebra n x) =
+      htr.toJonesAlgebra (n + 1) (htr.quotientShift n x)) :
+    φ = htr.jonesShift := by
+  refine CStarInductiveLimit.starAlgHom_ext fun n ↦ StarAlgHom.ext fun x ↦ ?_
+  rw [StarAlgHom.comp_apply, StarAlgHom.comp_apply, CStarInductiveLimit.ofStarAlgHom_apply,
+    ← toJonesAlgebra_apply, hφ, jonesShift_toJonesAlgebra]
+
+/-- The shift is injective, including for the discrete loop parameters. -/
+theorem jonesShift_injective : Function.Injective htr.jonesShift := by
+  rw [jonesShift, CStarInductiveLimit.liftStarAlgHom_injective_iff]
+  intro i a ha
+  have hi : Function.Injective ((htr.toJonesAlgebra (i + 1)).comp
+      (htr.quotientShiftStarAlgHom i)) := by
+    rw [StarAlgHom.coe_comp,
+      ← StarAlgHom.coe_toAlgHom (f := htr.quotientShiftStarAlgHom i),
+      quotientShiftStarAlgHom_toAlgHom]
+    exact (htr.toJonesAlgebra_injective (i + 1)).comp (htr.isometry_quotientShift i).injective
+  have ha0 := hi (ha.trans (map_zero _).symm)
+  rw [ha0, map_zero]
+
+/-- The shift is an isometric embedding of the Jones algebra into itself. -/
+theorem isometry_jonesShift : Isometry htr.jonesShift :=
+  NonUnitalStarAlgHom.isometry _ htr.jonesShift_injective
+
+/-- The Jones shift preserves norms. -/
+@[simp↓]
+theorem norm_jonesShift (x : htr.JonesAlgebra) : ‖htr.jonesShift x‖ = ‖x‖ :=
+  NonUnitalStarAlgHom.norm_map _ htr.jonesShift_injective x
+
+/-- The shift preserves the faithful normalized trace on the Jones algebra. -/
+@[simp↓]
+theorem jonesTrace_jonesShift (x : htr.JonesAlgebra) :
+    htr.jonesTrace (htr.jonesShift x) = htr.jonesTrace x := by
+  have h := htr.eq_jonesTrace
+    (htr.jonesTrace.comp (.ofClass htr.jonesShift.toNonUnitalStarAlgHom))
+    (fun n a ↦ by simp)
+  simpa using DFunLike.congr_fun h x
+
+/-- The shifted algebra is the norm closure of the union of the shifted finite stages. -/
+theorem range_jonesShift :
+    Set.range htr.jonesShift = closure (⋃ n,
+      Set.range fun x ↦ htr.toJonesAlgebra (n + 1) (htr.quotientShift n x)) := by
+  rw [jonesShift, CStarInductiveLimit.range_liftStarAlgHom]
+  simp only [StarAlgHom.coe_comp, Function.comp_def, quotientShiftStarAlgHom_apply]
 
 end TauCeti.TemperleyLieb.IsMarkovTrace

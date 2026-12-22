@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 public import TauCeti.RingTheory.Kaehler.LieDeriv
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -53,6 +55,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 * `Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_add`: the Cartan homotopy formula
   `L_δ = d ∘ ι_δ + ι_δ ∘ d` for an `R`-derivation `δ`, where `ι_δ` is contraction with the
   `S`-linear form on `Ω[S⁄R]` that `δ` induces.
+* `Derivation.deRhamLieDeriv_smul_derivation`: the Lie derivative along `s • δ` is
+  `s L_δ + ds ∧ ι_δ`.
 * `Derivation.deRhamLieDeriv_congr`, `Derivation.deRhamLieDeriv_zero`,
   `Derivation.deRhamLieDeriv_add`, `Derivation.deRhamLieDeriv_neg`,
   `Derivation.deRhamLieDeriv_sub`, `Derivation.deRhamLieDeriv_sum`,
@@ -62,6 +66,18 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   `δ₁.deRhamLieDeriv` and `δ₂.deRhamLieDeriv`.
 * `Derivation.commute_deRhamLieDeriv_of_lie_eq_zero`: commuting derivations of `S` lift to
   commuting Lie derivatives on `ExteriorAlgebra S Ω[S⁄R]`.
+* `Derivation.evalForm D E`: the `S`-linear form on `ExteriorAlgebra S Ω[S⁄R]` evaluating a
+  `2`-form on two `R`-derivations `D` and `E`.
+* `Derivation.evalForm_ι_mul_ι` and `Derivation.pairingDual_ιMulti_two_eq_evalForm`: the value
+  `α D * β E - β D * α E` of `α ∧ β` on `D` and `E`, and the pairing with the wedge of the linear
+  forms induced by `D` and `E` as the restriction of `D.evalForm E` to `2`-forms.
+* `Derivation.evalForm_extDeriv_ι`: the exterior derivative of a `1`-form `ω` takes the value
+  `D (ω E) - E (ω D) - ω ⁅D, E⁆` on two `R`-derivations `D` and `E`.
+* `Derivation.algebraMap_smul_deRhamLieDeriv`: scaling a derivation by `algebraMap R S r` scales
+  its de Rham Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` by `r : R`.
+
+* `Derivation.deRhamLieDeriv_contractLeft_commutator`: `[L_δ, ι_ε] = ι_[δ,ε]` for
+  `R`-derivations `δ` and `ε`.
 
 ## Implementation notes
 
@@ -254,6 +270,24 @@ theorem deRhamLieDeriv_eq_extDeriv_contractLeft_add (δ : Derivation R S S)
   · simp [κ]
   · simp [κ]
 
+/-- **Scaling a vector field.** The Lie derivative along `s • δ` is `s` times the
+Lie derivative along `δ`, plus exterior multiplication by `ds` after contraction by `δ`. -/
+theorem deRhamLieDeriv_smul_derivation (δ : Derivation R S S) (s : S)
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    (s • δ).deRhamLieDeriv (fun r ↦ by simp) x =
+      s • δ.deRhamLieDeriv (fun r ↦ by simp) x +
+        ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) *
+          contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) δ.liftKaehlerDifferential x := by
+  have hLift : (s • δ).liftKaehlerDifferential = s • δ.liftKaehlerDifferential := by
+    apply Derivation.liftKaehlerDifferential_unique
+    ext t
+    simp
+  rw [deRhamLieDeriv_eq_extDeriv_contractLeft_add,
+    deRhamLieDeriv_eq_extDeriv_contractLeft_add]
+  rw [hLift, (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))).map_smul,
+    LinearMap.smul_apply, LinearMap.smul_apply, extDeriv_smul, smul_add]
+  abel
+
 /-- `deRhamLieDeriv` depends only on the derivation, not on the lift-condition proof. -/
 theorem deRhamLieDeriv_congr {δ₁ δ₂ : Derivation k S S}
     (h₁ : ∀ r : R, KaehlerDifferential.D R S (δ₁ (algebraMap R S r)) = 0)
@@ -385,5 +419,104 @@ theorem commute_deRhamLieDeriv_of_lie_eq_zero {δ₁ δ₂ : Derivation k S S}
   simp only [deRhamLieDeriv_zero, LinearMap.zero_apply, LinearMap.sub_apply,
     LinearMap.comp_apply] at h
   exact sub_eq_zero.mp h.symm
+
+/-- **Evaluation of a form on two derivations.** The `S`-linear form on `ExteriorAlgebra S Ω[S⁄R]`
+that contracts with the `S`-linear form `D.liftKaehlerDifferential` induced by `D`, then with
+`E.liftKaehlerDifferential`, and takes the constant term. On `α ∧ β` it is
+`α D * β E - β D * α E`, the value of the `2`-form `α ∧ β` on `D` and `E`. -/
+noncomputable def evalForm (D E : Derivation R S S) : ExteriorAlgebra S Ω[S⁄R] →ₗ[S] S :=
+  ExteriorAlgebra.algebraMapInv.toLinearMap ∘ₗ
+    contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) E.liftKaehlerDifferential ∘ₗ
+      contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) D.liftKaehlerDifferential
+
+/-- `D.evalForm E` contracts with `D`, then with `E`, and takes the constant term. -/
+theorem evalForm_apply (D E : Derivation R S S) (x : ExteriorAlgebra S Ω[S⁄R]) :
+    D.evalForm E x = ExteriorAlgebra.algebraMapInv
+      (contractLeft E.liftKaehlerDifferential (contractLeft D.liftKaehlerDifferential x)) :=
+  (rfl)
+
+/-- **The value of `α ∧ β` on two derivations.** `D.evalForm E` takes the `2`-form `α ∧ β` to
+`α D * β E - β D * α E`. -/
+@[simp]
+theorem evalForm_ι_mul_ι (D E : Derivation R S S) (α β : Ω[S⁄R]) :
+    D.evalForm E (ExteriorAlgebra.ι S α * ExteriorAlgebra.ι S β) =
+      D.liftKaehlerDifferential α * E.liftKaehlerDifferential β -
+        D.liftKaehlerDifferential β * E.liftKaehlerDifferential α :=
+  ExteriorAlgebra.algebraMapInv_contractLeft_contractLeft_ι_mul_ι _ _ α β
+
+/-- **Pairing with `D ∧ E` evaluates `2`-forms on `D` and `E`.** The pairing
+`exteriorPower.pairingDual` with the wedge of the linear forms induced by `D` and `E` is the
+restriction of `D.evalForm E` to `⋀² Ω[S⁄R]`. -/
+theorem pairingDual_ιMulti_two_eq_evalForm (D E : Derivation R S S) :
+    exteriorPower.pairingDual S Ω[S⁄R] 2
+        (exteriorPower.ιMulti S 2 ![D.liftKaehlerDifferential, E.liftKaehlerDifferential]) =
+      D.evalForm E ∘ₗ (⋀[S]^2 Ω[S⁄R]).subtype :=
+  LinearMap.ext fun x ↦ exteriorPower.pairingDual_ιMulti_two_apply _ _ x
+
+/-- **The exterior derivative of a `1`-form on two derivations.** For `R`-derivations `D` and `E` of
+`S` and a `1`-form `ω`, evaluating `dω` on `D` and `E` gives `D (ω E) - E (ω D) - ω ⁅D, E⁆`, where
+`ω D` is the value at `ω` of the `S`-linear form `D.liftKaehlerDifferential` on `Ω[S⁄R]` that `D`
+induces. -/
+theorem evalForm_extDeriv_ι (D E : Derivation R S S) (ω : Ω[S⁄R]) :
+    D.evalForm E (extDeriv R S (ExteriorAlgebra.ι S ω)) =
+      D (E.liftKaehlerDifferential ω) - E (D.liftKaehlerDifferential ω) -
+        ⁅D, E⁆.liftKaehlerDifferential ω := by
+  rw [evalForm_apply]
+  induction ω using KaehlerDifferential.inductionOn with
+  | D s => simp [Derivation.commutator_apply]
+  | smul s ω ih =>
+    simp only [LinearMap.map_smul, extDeriv_smul, map_add, AlgHom.map_smul_of_tower,
+      ExteriorAlgebra.algebraMapInv_contractLeft_contractLeft_ι_mul_ι, ih, smul_eq_mul,
+      Derivation.liftKaehlerDifferential_comp_D, Derivation.leibniz]
+    ring
+  | add ω ω' ih ih' =>
+    simp only [map_add, ih, ih']
+    ring
+
+/-- **Cartan commutator.** The commutator of the Lie derivative along `δ` and contraction
+along `ε` is contraction along the commutator `⁅δ, ε⁆`. -/
+theorem deRhamLieDeriv_contractLeft_commutator (δ ε : Derivation R S S)
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    δ.deRhamLieDeriv (fun r ↦ by simp)
+        (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential x) -
+      contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential
+        (δ.deRhamLieDeriv (fun r ↦ by simp) x) =
+      contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+        (⁅δ, ε⁆).liftKaehlerDifferential x := by
+  induction x using TauCeti.KaehlerDeRham.inductionOn with
+  | algebraMap s => simp
+  | ι_D s => simp [Derivation.commutator_apply]
+  | mul x y ihx ihy =>
+    simp only [contractLeft_mul, deRhamLieDeriv_mul, map_add, deRhamLieDeriv_involute]
+    rw [← ihx, ← ihy, sub_mul, mul_sub]
+    abel
+  | add x y ihx ihy =>
+    simp only [map_add]
+    rw [← ihx, ← ihy]
+    abel
+
+/-- Scaling a derivation by `algebraMap R S r` (for `r : R`) scales its de Rham Lie derivative on
+`ExteriorAlgebra S Ω[S⁄R]` by `r`. Unlike `smul_deRhamLieDeriv`, this scales by the base ring `R`
+rather than `k`. -/
+theorem algebraMap_smul_deRhamLieDeriv (r : R) {δ : Derivation k S S}
+    (hδ : ∀ x : R, KaehlerDifferential.D R S (δ (algebraMap R S x)) = 0)
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    (algebraMap R S r • δ).deRhamLieDeriv (D_algebraMap_smul_algebraMap_eq_zero r hδ) x =
+      r • δ.deRhamLieDeriv hδ x := by
+  let L : Module.End k (ExteriorAlgebra S Ω[S⁄R]) :=
+    algebraMap R S r • δ.deRhamLieDeriv hδ
+  have hL : L ∈ TauCeti.derivationLieAlgebra k (ExteriorAlgebra S Ω[S⁄R]) :=
+    TauCeti.mem_derivationLieAlgebra.mpr fun y z ↦ by
+      simp only [L, LinearMap.smul_apply, deRhamLieDeriv_mul, smul_add,
+        smul_mul_assoc, mul_smul_comm]
+  have huniq := deRhamLieDeriv_unique (algebraMap R S r • δ)
+    (D_algebraMap_smul_algebraMap_eq_zero r hδ) hL
+    (fun s ↦ by
+      simp only [L, LinearMap.smul_apply, deRhamLieDeriv_algebraMap, _root_.smul_apply,
+        smul_eq_mul, map_mul, Algebra.smul_def])
+    (fun s ↦ by
+      simp only [L, LinearMap.smul_apply, algebraMap_smul S r, LinearMap.map_smul,
+        extDeriv_deRhamLieDeriv])
+  simpa only [L, LinearMap.smul_apply, algebraMap_smul S r] using LinearMap.congr_fun huniq.symm x
 
 end Derivation

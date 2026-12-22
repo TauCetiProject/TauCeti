@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Cycle
-public import TauCeti.Analysis.Normed.Operator.PowerBounded
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Complex.Poisson.InverseSquare
+import TauCeti.Analysis.Normed.Operator.PowerBounded
 import TauCeti.Analysis.Normed.Operator.Restrict
 
 /-!
@@ -32,9 +32,17 @@ Poisson kernel has mean one, gives
 
 `‖aⁿ‖ ≤ C² Rⁿ⁺² / ((n + 1) (R² - 1))`
 
-(`TauCeti.norm_pow_le_of_norm_resolvent_le_of_one_lt`), and the radius `R = 1 + 1 / (n + 1)`
+(`TauCeti.norm_pow_le_of_norm_resolvent_le_of_one_lt`, which needs only the spectrum in the open
+disc of radius `R` and the bound on the circle `|z| = R`), and the radius `R = 1 + 1 / (n + 1)`
 gives the uniform bound. No normalization `‖1‖ = 1` is assumed; in a nonzero algebra the case
 `n = 0` shows `‖1‖ ≤ 3 C²`.
+
+The invertibility of `z1 - a` for `|z| > 1` need not be assumed. Off the resolvent set the
+resolvent is `0`, so the bound holds there trivially, but near a spectral point `w` the resolvent
+is at least `‖1‖⁻¹ / |z - w|` (`spectrum.one_le_norm_resolvent_mul_norm_sub`); at a spectral
+point of maximal modulus `|w| > 1` this contradicts the bound
+(`TauCeti.spectrum_subset_closedBall_of_norm_resolvent_le`). So the Tadmor–Ritt theorem and its
+consequences below assume only the bound.
 
 The Ritt condition and the power bound are stable under similarity: for a unit `u`, the
 resolvent of `u a u⁻¹` is `u (z1 - a)⁻¹ u⁻¹` (`spectrum.resolvent_units_conjugate`), so
@@ -42,16 +50,17 @@ resolvent of `u a u⁻¹` is `u (z1 - a)⁻¹ u⁻¹` (`spectrum.resolvent_units
 (`TauCeti.norm_resolvent_units_conjugate_le_of_norm_resolvent_le`), and its powers are bounded by
 `3 C² ‖u‖ ‖u⁻¹‖` (`TauCeti.norm_pow_units_conjugate_le_of_norm_resolvent_le`).
 
-They also pass to closed invariant subspaces of a bounded operator `T` on a complex Banach space.
-If the powers of `T` are bounded, then for `|z| > 1` the resolvent of `T` is the sum of the Neumann
-series `∑ z⁻⁽ⁿ⁺¹⁾ Tⁿ` (`spectrum.hasSum_resolvent_of_norm_pow_le`), so it maps every closed
-`T`-invariant subspace `F` into itself, `z` lies in the resolvent set of the restriction `T|_F`
-(`ContinuousLinearMap.mem_resolventSet_restrict_of_norm_pow_le`), and the resolvent of `T|_F` is
-the restriction of the resolvent of `T` (`ContinuousLinearMap.resolvent_restrict_of_norm_pow_le`).
-By the Tadmor–Ritt theorem this applies to every `T` satisfying the Ritt condition, and then `T|_F`
-satisfies the Ritt condition with the same constant
-(`TauCeti.norm_resolvent_restrict_le_of_norm_resolvent_le`); its powers are bounded by `3 C²`
-(`TauCeti.norm_pow_restrict_le_of_norm_resolvent_le`).
+They also pass to invariant subspaces of a bounded operator `T` on a complex Banach space. For
+every `T`-invariant subspace `F`, closed or not, the restriction `T|_F` satisfies the Ritt
+condition with the same constant: wherever `z1 - T|_F` is invertible its inverse is the
+restriction of `(z1 - T)⁻¹`, and elsewhere the resolvent of `T|_F` is `0`
+(`ContinuousLinearMap.norm_resolvent_restrict_le`,
+`TauCeti.norm_resolvent_restrict_le_of_norm_resolvent_le`). Since `‖(T|_F)ⁿ‖ ≤ ‖Tⁿ‖`, the powers
+of `T|_F` are bounded by `3 C²` (`TauCeti.norm_pow_restrict_le_of_norm_resolvent_le`). For a
+closed `F` the same comparison of powers and Gelfand's formula bound the spectral radius of `T|_F`
+by that of `T`, so the spectrum of `T|_F` lies in the closed unit disc whenever the spectrum of `T`
+does (`ContinuousLinearMap.spectralRadius_restrict_le` and
+`ContinuousLinearMap.spectrum_restrict_subset_closedBall_of_spectrum_subset`).
 
 The denominator `|z - 1|` is essential: the *Kreiss condition* `‖(z1 - a)⁻¹‖ ≤ C / (|z| - 1)` is
 weaker, and on general Banach spaces does not imply a power bound uniform in `n`.
@@ -95,11 +104,10 @@ private theorem circleAverage_pow_smul_resolvent_sq {R : ℝ} (hR : 0 < R)
     inv_mul_cancel₀ two_pi_I_ne_zero, one_mul]
 
 omit [CompleteSpace A] in
-/-- Under the Ritt resolvent condition, on the circle of radius `R > 1` the integrand
-`zⁿ⁺² (z1 - a)⁻²` has norm at most `C² Rⁿ⁺² |z - 1|⁻²`. -/
-private theorem norm_pow_smul_resolvent_sq_le
-    (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent a z‖ ≤ C / ‖z - 1‖) {R : ℝ} (hR : 1 < R) (n : ℕ)
-    {z : ℂ} (hz : ‖z‖ = R) :
+/-- If `‖(z1 - a)⁻¹‖ ≤ C / |z - 1|` at a point `z` of the circle of radius `R`, then there the
+integrand `zⁿ⁺² (z1 - a)⁻²` has norm at most `C² Rⁿ⁺² |z - 1|⁻²`. -/
+private theorem norm_pow_smul_resolvent_sq_le {R : ℝ} (n : ℕ) {z : ℂ} (hz : ‖z‖ = R)
+    (hres : ‖resolvent a z‖ ≤ C / ‖z - 1‖) :
     ‖z ^ (n + 2) • resolvent a z ^ 2‖ ≤ (R ^ (n + 2) * C ^ 2) • (‖z - 1‖ ^ 2)⁻¹ := by
   calc ‖z ^ (n + 2) • resolvent a z ^ 2‖ ≤ ‖z‖ ^ (n + 2) * ‖resolvent a z‖ ^ 2 := by
         rw [norm_smul, norm_pow]
@@ -108,18 +116,68 @@ private theorem norm_pow_smul_resolvent_sq_le
     _ ≤ R ^ (n + 2) * (C / ‖z - 1‖) ^ 2 := by
         rw [hz]
         gcongr
-        exact hres z (hz ▸ hR)
+        exact pow_nonneg (hz ▸ norm_nonneg z) _
     _ = (R ^ (n + 2) * C ^ 2) • (‖z - 1‖ ^ 2)⁻¹ := by
         rw [smul_eq_mul, div_pow, div_eq_mul_inv, mul_assoc]
 
-/-- **Power bounds from the Ritt resolvent condition, at a fixed radius.** Suppose the spectrum
-of `a` lies in the closed unit disc and `‖(z1 - a)⁻¹‖ ≤ C / |z - 1|` for `|z| > 1`. Then for every
-`R > 1` and every `n`, `‖aⁿ‖ ≤ C² Rⁿ⁺² / ((n + 1) (R² - 1))`. -/
-theorem norm_pow_le_of_norm_resolvent_le_of_one_lt (hσ : spectrum ℂ a ⊆ closedBall 0 1)
-    (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent a z‖ ≤ C / ‖z - 1‖) {R : ℝ} (hR : 1 < R) (n : ℕ) :
-    ‖a ^ n‖ ≤ C ^ 2 * R ^ (n + 2) / ((n + 1) * (R ^ 2 - 1)) := by
+/-- **The Ritt resolvent condition places the spectrum in the closed unit disc.** If
+`‖(z1 - a)⁻¹‖ ≤ C / |z - 1|` for `|z| > 1`, where `resolvent a z = 0` off the resolvent set, then
+`z1 - a` is invertible for every `|z| > 1`: near a spectral point `w` of maximal modulus the
+resolvent grows like `‖1‖⁻¹ / |z - w|`, which the bound rules out when `|w| > 1`. -/
+theorem spectrum_subset_closedBall_of_norm_resolvent_le
+    (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent a z‖ ≤ C / ‖z - 1‖) :
+    spectrum ℂ a ⊆ closedBall 0 1 := by
+  intro w hw
+  rw [mem_closedBall_zero_iff]
+  by_contra! hw1
+  -- A spectral point `w₀` of maximal modulus `ρ > 1`.
+  obtain ⟨w₀, hw₀, hmax⟩ :=
+    (spectrum.isCompact (𝕜 := ℂ) a).exists_isMaxOn ⟨w, hw⟩ continuous_norm.continuousOn
+  set ρ := ‖w₀‖
+  have hρ : 1 < ρ := hw1.trans_le (isMaxOn_iff.1 hmax w hw)
+  have htw (t : ℝ) (ht : 1 < t) : ‖t • w₀‖ = t * ρ := norm_smul_of_nonneg (by linarith) w₀
+  -- For `t > 1`, `z = t w₀` lies in the resolvent set, at distance `(t - 1) ρ` from `w₀`.
+  have key (t : ℝ) (ht : 1 < t) : 1 ≤ C / ‖t • w₀ - 1‖ * ((t - 1) * ρ * ‖(1 : A)‖) :=
+    (spectrum.one_le_norm_resolvent_mul_of_isMaxOn hw₀ hmax (norm_pos_iff.1 (by linarith)) ht).trans
+      (mul_le_mul_of_nonneg_right (hres _ (by rw [htw t ht]; nlinarith))
+        (mul_nonneg (mul_nonneg (by linarith) (by linarith)) (norm_nonneg _)))
+  -- The right side of `key` is `O(t - 1)`: letting `t → 1⁺` gives a contradiction.
+  have hz1 (t : ℝ) (ht : 1 < t) : ρ - 1 ≤ ‖t • w₀ - 1‖ := by
+    have := norm_sub_norm_le (t • w₀) 1
+    rw [htw t ht, norm_one] at this
+    nlinarith
+  have hC : 0 ≤ C := by
+    by_contra! hC
+    have := key 2 one_lt_two
+    have : C / ‖(2 : ℝ) • w₀ - 1‖ * ((2 - 1) * ρ * ‖(1 : A)‖) ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg (div_nonpos_of_nonpos_of_nonneg hC.le (norm_nonneg _))
+        (by positivity)
+    linarith
+  set K := ρ * ‖(1 : A)‖ * C
+  have hK : 0 ≤ K := by positivity
+  set δ := (ρ - 1) / (2 * (K + 1))
+  have hδ : 0 < δ := div_pos (by linarith) (by positivity)
+  have h1 : C / ‖(1 + δ) • w₀ - 1‖ ≤ C / (ρ - 1) :=
+    div_le_div_of_nonneg_left hC (by linarith) (hz1 _ (by linarith))
+  have h2 : C / (ρ - 1) * ((1 + δ - 1) * ρ * ‖(1 : A)‖) = K / (2 * (K + 1)) := by
+    have : ρ - 1 ≠ 0 := by linarith
+    simp only [δ, K]
+    field_simp
+    ring
+  have h3 : K / (2 * (K + 1)) < 1 := by
+    rw [div_lt_one (by linarith)]
+    linarith
+  have := (key (1 + δ) (by linarith)).trans (mul_le_mul_of_nonneg_right h1
+    (mul_nonneg (mul_nonneg (by linarith) (by linarith)) (norm_nonneg _)))
+  linarith
+
+/-- **Power bounds from the Ritt resolvent condition, at a fixed radius.** Let `R > 1`, suppose
+the spectrum of `a` lies in the open disc of radius `R`, and `‖(z1 - a)⁻¹‖ ≤ C / |z - 1|` on the
+circle `|z| = R`. Then for every `n`, `‖aⁿ‖ ≤ C² Rⁿ⁺² / ((n + 1) (R² - 1))`. -/
+theorem norm_pow_le_of_norm_resolvent_le_of_one_lt {R : ℝ} (hR : 1 < R)
+    (hball : spectrum ℂ a ⊆ ball 0 R) (hres : ∀ z : ℂ, ‖z‖ = R → ‖resolvent a z‖ ≤ C / ‖z - 1‖)
+    (n : ℕ) : ‖a ^ n‖ ≤ C ^ 2 * R ^ (n + 2) / ((n + 1) * (R ^ 2 - 1)) := by
   have hR0 : 0 < R := one_pos.trans hR
-  have hball : spectrum ℂ a ⊆ ball 0 R := hσ.trans (closedBall_subset_ball hR)
   have hnorm : ∀ z ∈ sphere (0 : ℂ) |R|, ‖z‖ = R := fun z hz ↦ by
     rw [mem_sphere_zero_iff_norm.mp hz, abs_of_pos hR0]
   have hne : ∀ z ∈ sphere (0 : ℂ) |R|, z - 1 ≠ 0 := fun z hz h ↦ by
@@ -146,7 +204,7 @@ theorem norm_pow_le_of_norm_resolvent_le_of_one_lt (hσ : spectrum ℂ a ⊆ clo
           norm_circleAverage_le_circleAverage_norm
       _ ≤ circleAverage (fun z : ℂ ↦ (R ^ (n + 2) * C ^ 2) • (‖z - 1‖ ^ 2)⁻¹) 0 R :=
           circleAverage_mono hcont.circleIntegrable' hcont'.circleIntegrable' fun z hz ↦
-            norm_pow_smul_resolvent_sq_le hres hR n (hnorm z hz)
+            norm_pow_smul_resolvent_sq_le n (hnorm z hz) (hres z (hnorm z hz))
       _ = R ^ (n + 2) * C ^ 2 * (R ^ 2 - 1)⁻¹ := by
           rw [circleAverage_fun_smul, hmean, smul_eq_mul]
   have hR2 : 0 < R ^ 2 - 1 := by nlinarith
@@ -155,10 +213,11 @@ theorem norm_pow_le_of_norm_resolvent_le_of_one_lt (hσ : spectrum ℂ a ⊆ clo
     _ ≤ R ^ (n + 2) * C ^ 2 * (R ^ 2 - 1)⁻¹ * (R ^ 2 - 1) := by gcongr
     _ = C ^ 2 * R ^ (n + 2) := by field_simp
 
-/-- **The Tadmor–Ritt theorem.** Suppose the spectrum of `a` lies in the closed unit disc, that is,
-`z1 - a` is invertible for every `|z| > 1`, and the Ritt resolvent condition
-`‖(z1 - a)⁻¹‖ ≤ C / |z - 1|` holds for `|z| > 1`. Then `‖aⁿ‖ ≤ 3 C²` for every `n`. -/
-theorem norm_pow_le_of_norm_resolvent_le (hσ : spectrum ℂ a ⊆ closedBall 0 1)
+/-- **The Tadmor–Ritt theorem.** Suppose the Ritt resolvent condition
+`‖(z1 - a)⁻¹‖ ≤ C / |z - 1|` holds for `|z| > 1`. Then `‖aⁿ‖ ≤ 3 C²` for every `n`. No separate
+hypothesis that `z1 - a` is invertible for `|z| > 1` is needed: the bound forces it
+(`TauCeti.spectrum_subset_closedBall_of_norm_resolvent_le`). -/
+theorem norm_pow_le_of_norm_resolvent_le
     (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent a z‖ ≤ C / ‖z - 1‖) (n : ℕ) :
     ‖a ^ n‖ ≤ 3 * C ^ 2 := by
   set m : ℝ := n + 1 with hm
@@ -167,7 +226,9 @@ theorem norm_pow_le_of_norm_resolvent_le (hσ : spectrum ℂ a ⊆ closedBall 0 
   have hR : 1 < R := by
     rw [hR_def]
     linarith [one_div_pos.mpr hm0]
-  refine (norm_pow_le_of_norm_resolvent_le_of_one_lt hσ hres hR n).trans ?_
+  refine (norm_pow_le_of_norm_resolvent_le_of_one_lt hR
+    ((spectrum_subset_closedBall_of_norm_resolvent_le hres).trans (closedBall_subset_ball hR))
+    (fun z hz ↦ hres z (hz ▸ hR)) n).trans ?_
   -- With `R = 1 + 1 / (n + 1)`, `(n + 1) (R² - 1) = R + 1` and `Rⁿ⁺¹ ≤ e < 3`.
   have hden : m * (R ^ 2 - 1) = R + 1 := by
     rw [hR_def]
@@ -191,31 +252,31 @@ theorem norm_pow_le_of_norm_resolvent_le (hσ : spectrum ℂ a ⊆ closedBall 0 
         exact hexp.trans Real.exp_one_lt_three.le
     _ ≤ 3 * C ^ 2 * (R + 1) := by nlinarith [sq_nonneg C]
 
-omit [CompleteSpace A] in
-/-- **The Ritt condition under similarity.** If `‖(z1 - a)⁻¹‖ ≤ C / |z - 1|` for `|z| > 1`, then
-the conjugate `u a u⁻¹` by a unit `u` satisfies the same condition with constant
-`C ‖u‖ ‖u⁻¹‖`. Its spectrum is that of `a` (`spectrum.units_conjugate`). -/
-theorem norm_resolvent_units_conjugate_le_of_norm_resolvent_le (u : Aˣ)
-    (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent a z‖ ≤ C / ‖z - 1‖) (z : ℂ) (hz : 1 < ‖z‖) :
+omit [NormedAlgebra ℂ A] [CompleteSpace A] in
+/-- **The Ritt condition under similarity.** If `‖(z1 - a)⁻¹‖ ≤ C / |z - 1|` at a point `z`, then
+the conjugate `u a u⁻¹` by a unit `u` satisfies the same bound at `z` with constant
+`C ‖u‖ ‖u⁻¹‖`; so it satisfies the Ritt condition with that constant if `a` does. Its spectrum
+is that of `a` (`spectrum.units_conjugate`). -/
+theorem norm_resolvent_units_conjugate_le_of_norm_resolvent_le [Algebra ℂ A] (u : Aˣ) {z : ℂ}
+    (hres : ‖resolvent a z‖ ≤ C / ‖z - 1‖) :
     ‖resolvent (↑u * a * ↑u⁻¹) z‖ ≤ C * ‖(u : A)‖ * ‖((u⁻¹ : Aˣ) : A)‖ / ‖z - 1‖ := by
   rw [spectrum.resolvent_units_conjugate]
   calc ‖↑u * resolvent a z * ↑u⁻¹‖ ≤ ‖(u : A)‖ * ‖resolvent a z‖ * ‖((u⁻¹ : Aˣ) : A)‖ :=
         norm_mul₃_le
-    _ ≤ ‖(u : A)‖ * (C / ‖z - 1‖) * ‖((u⁻¹ : Aˣ) : A)‖ := by gcongr; exact hres z hz
+    _ ≤ ‖(u : A)‖ * (C / ‖z - 1‖) * ‖((u⁻¹ : Aˣ) : A)‖ := by gcongr
     _ = C * ‖(u : A)‖ * ‖((u⁻¹ : Aˣ) : A)‖ / ‖z - 1‖ := by ring
 
 /-- **The Tadmor–Ritt bound under similarity.** If `a` satisfies the Ritt resolvent condition with
 constant `C`, then the powers of the conjugate `u a u⁻¹` by a unit `u` are bounded by
 `3 C² ‖u‖ ‖u⁻¹‖`. -/
 theorem norm_pow_units_conjugate_le_of_norm_resolvent_le (u : Aˣ)
-    (hσ : spectrum ℂ a ⊆ closedBall 0 1)
     (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent a z‖ ≤ C / ‖z - 1‖) (n : ℕ) :
     ‖(↑u * a * ↑u⁻¹) ^ n‖ ≤ 3 * C ^ 2 * ‖(u : A)‖ * ‖((u⁻¹ : Aˣ) : A)‖ := by
   rw [Units.conj_pow]
   calc ‖↑u * a ^ n * ↑u⁻¹‖ ≤ ‖(u : A)‖ * ‖a ^ n‖ * ‖((u⁻¹ : Aˣ) : A)‖ := norm_mul₃_le
     _ ≤ ‖(u : A)‖ * (3 * C ^ 2) * ‖((u⁻¹ : Aˣ) : A)‖ := by
         gcongr
-        exact norm_pow_le_of_norm_resolvent_le hσ hres n
+        exact norm_pow_le_of_norm_resolvent_le hres n
     _ = 3 * C ^ 2 * ‖(u : A)‖ * ‖((u⁻¹ : Aˣ) : A)‖ := by ring
 
 section RittRestriction
@@ -223,39 +284,26 @@ section RittRestriction
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {T : E →L[ℂ] E}
   {F : Submodule ℂ E}
 
-/-- If a bounded operator `T` on a complex Banach space satisfies the Ritt resolvent condition and
-`F` is a closed `T`-invariant subspace, then the spectrum of the restriction of `T` to `F` lies in
-the closed unit disc. -/
-theorem spectrum_restrict_subset_closedBall_of_norm_resolvent_le (hF : IsClosed (F : Set E))
-    (hT : ∀ x ∈ F, T x ∈ F) (hσ : spectrum ℂ T ⊆ closedBall 0 1)
-    (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent T z‖ ≤ C / ‖z - 1‖) :
-    spectrum ℂ (T.restrict hT) ⊆ closedBall 0 1 := fun z hz ↦ by
-  by_contra h
-  rw [mem_closedBall_zero_iff, not_le] at h
-  exact spectrum.notMem_iff.mpr
-    (T.mem_resolventSet_restrict_of_norm_pow_le hF hT (norm_pow_le_of_norm_resolvent_le hσ hres) h)
-    hz
-
-/-- **The Ritt condition passes to closed invariant subspaces.** If a bounded operator `T` on a
-complex Banach space satisfies the Ritt resolvent condition with constant `C` and `F` is a closed
-`T`-invariant subspace, then the restriction of `T` to `F` satisfies the Ritt resolvent condition
-with the same constant `C`. -/
-theorem norm_resolvent_restrict_le_of_norm_resolvent_le (hF : IsClosed (F : Set E))
-    (hT : ∀ x ∈ F, T x ∈ F) (hσ : spectrum ℂ T ⊆ closedBall 0 1)
+/-- **The Ritt condition passes to invariant subspaces.** If a bounded operator `T` on a complex
+Banach space satisfies the Ritt resolvent condition with constant `C` and `F` is a `T`-invariant
+subspace, closed or not, then the restriction of `T` to `F` satisfies the Ritt resolvent
+condition with the same constant `C`. Where `z1 - T|_F` is invertible, its inverse is the
+restriction of `(z1 - T)⁻¹`; elsewhere the resolvent of `T|_F` is `0`. -/
+theorem norm_resolvent_restrict_le_of_norm_resolvent_le (hT : ∀ x ∈ F, T x ∈ F)
     (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent T z‖ ≤ C / ‖z - 1‖) (z : ℂ) (hz : 1 < ‖z‖) :
     ‖resolvent (T.restrict hT) z‖ ≤ C / ‖z - 1‖ := by
-  rw [T.resolvent_restrict_of_norm_pow_le hF hT (norm_pow_le_of_norm_resolvent_le hσ hres) hz]
-  exact ((resolvent T z).opNorm_restrict_le _).trans (hres z hz)
+  have hzT : z ∈ resolventSet ℂ T := spectrum.notMem_iff.1 fun h ↦
+    (mem_closedBall_zero_iff.1 (spectrum_subset_closedBall_of_norm_resolvent_le hres h)).not_gt hz
+  exact (T.norm_resolvent_restrict_le hT hzT).trans (hres z hz)
 
 /-- **The Tadmor–Ritt bound on invariant subspaces.** If a bounded operator `T` on a complex Banach
 space satisfies the Ritt resolvent condition with constant `C`, then the powers of its restriction
 to any `T`-invariant subspace are bounded by `3 C²`. -/
 theorem norm_pow_restrict_le_of_norm_resolvent_le (hT : ∀ x ∈ F, T x ∈ F)
-    (hσ : spectrum ℂ T ⊆ closedBall 0 1)
     (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent T z‖ ≤ C / ‖z - 1‖) (n : ℕ) :
     ‖T.restrict hT ^ n‖ ≤ 3 * C ^ 2 := by
   rw [T.pow_restrict n hT]
-  exact ((T ^ n).opNorm_restrict_le _).trans (norm_pow_le_of_norm_resolvent_le hσ hres n)
+  exact ((T ^ n).opNorm_restrict_le _).trans (norm_pow_le_of_norm_resolvent_le hres n)
 
 end RittRestriction
 

@@ -8,9 +8,14 @@ module
 public import Mathlib.CategoryTheory.MorphismProperty.Ind
 
 import Mathlib.CategoryTheory.Limits.Preserves.Over
+import TauCeti.CategoryTheory.Limits.Retraction
 
 /-!
-# Composition of ind-morphisms
+# Spreading out and composition of ind-morphisms
+
+If a morphism property spreads out of filtered colimits, it descends along split epimorphisms.
+Indeed, `Quiver.Hom.isColimitOfSequenceOfIsSplitEpi` presents the target of a split epimorphism
+as a sequential colimit by iterating the associated idempotent.
 
 Let `P` be a property of morphisms that is stable under composition and cobase change, implies
 finite presentability, and spreads out of filtered colimits (`MorphismProperty.PreIndSpreads`).
@@ -25,6 +30,8 @@ reuses the diagram of pushouts from the proof of that Mathlib lemma, by Christia
 
 ## Main results
 
+* `CategoryTheory.MorphismProperty.exists_isPushout_of_isSplitEpi`: a morphism satisfying
+  `P` descends along a split epimorphism onto its source if `P` spreads out of filtered colimits.
 * `CategoryTheory.MorphismProperty.ind_comp_mem`: the composite of an `ind P`-morphism with a
   `P`-morphism satisfies `ind P`.
 * `CategoryTheory.MorphismProperty.isStableUnderComposition_ind`: `ind P` is stable under
@@ -43,6 +50,19 @@ universe w v u
 namespace CategoryTheory.MorphismProperty
 
 open Limits
+
+/-- If `P` spreads out of filtered colimits, any `f` with `P` is a pushout along a given
+split epimorphism `p` of a morphism with `P`. -/
+theorem exists_isPushout_of_isSplitEpi {C : Type u} [Category.{v} C]
+    (P : MorphismProperty C) [PreIndSpreads.{w} P] {X Y Z : C} (p : X ⟶ Y) [IsSplitEpi p]
+    {f : Y ⟶ Z} (hf : P f) :
+    ∃ (W : C) (g : X ⟶ W) (h : W ⟶ Z), IsPushout p g f h ∧ P g := by
+  have hc := p.isColimitOfSequenceOfIsSplitEpi
+  -- Lift the index to the universe in which P spreads out.
+  have hc' := hc.whiskerEquivalence (ULift.orderIso : ULift.{w} ℕ ≃o ℕ).equivalence
+  obtain ⟨_, W, g, h, sq, hg⟩ := P.exists_isPushout_of_isFiltered hc' f hf
+  refine ⟨W, g, h, ?_, hg⟩
+  simpa only [Cocone.whisker_ι, Functor.whiskerLeft_app, NatTrans.ofSequence_app] using sq
 
 variable {C : Type u} [Category.{v} C] {P : MorphismProperty C}
 

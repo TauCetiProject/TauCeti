@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Rep.Iso
 public import TauCeti.Algebra.Module.FiniteFreeResolution.Basic
+public import TauCeti.Algebra.Module.PseudoCoherent.ProjectiveResolution
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -56,6 +58,9 @@ invertible.
   which implies type `FP_n` for every `n`.
 * `TauCeti.isOfTypeFP_iff_isOfTypeFPn_top_and_hasProjectiveDimensionLE`: type `FP` is type `FP_∞`
   together with finite projective dimension of the trivial module.
+* `CategoryTheory.ProjectiveResolution.isOfTypeFPn`: a projective resolution of the trivial
+  representation whose terms in degrees at most `n` are finitely generated over the group ring
+  makes `G` of type `FP_n`.
 * `TauCeti.IsOfTypeFPn.of_mulEquiv`, `TauCeti.IsOfTypeFP.of_mulEquiv`,
   `TauCeti.IsOfTypeFL.of_mulEquiv`: the types are invariant under isomorphisms of groups.
 * `TauCeti.isOfTypeFL_of_subsingleton`, `TauCeti.isOfTypeFL_of_subsingleton_ring`,
@@ -285,3 +290,33 @@ theorem isOfTypeFP_of_invertible [Fintype G] [Invertible (Fintype.card G : R)] :
 end Examples
 
 end TauCeti
+
+/-! ### Type `FP_n` from a projective resolution -/
+
+namespace CategoryTheory.ProjectiveResolution
+
+open TauCeti
+
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] {n : ℕ∞}
+
+/-- **Type `FP_n` from a projective resolution.** If the trivial representation has a projective
+resolution `P` whose terms `P₀, …, P_n` are finitely generated over `R[G]`, then `G` is of type
+`FP_n` over `R` (Brown, *Cohomology of Groups*, VIII.4). -/
+theorem isOfTypeFPn (P : ProjectiveResolution (Rep.trivial R G R))
+    (hP : ∀ i : ℕ, (i : ℕ∞) ≤ n →
+      Module.Finite (MonoidAlgebra R G) (Rep.toModuleMonoidAlgebra.obj (P.complex.X i))) :
+    IsOfTypeFPn R G n :=
+  -- The equivalence `Rep.toModuleMonoidAlgebra` preserves binary products, hence is additive, and
+  -- so carries `P` to a projective resolution of the trivial module over `R[G]`.
+  have := Functor.additive_of_preserves_binary_products
+    (Rep.toModuleMonoidAlgebra.{u} (k := R) (G := G))
+  -- The module `Rep.toModuleMonoidAlgebra.obj (Rep.trivial R G R)` is by definition
+  -- `(Representation.trivial R G R).asModule`, so its pseudocoherence is type `FP_n` unfolded.
+  (isOfTypeFPn_iff R G n).mpr <|
+    show Huber.IsPseudoCoherentOver (MonoidAlgebra R G)
+      (Rep.toModuleMonoidAlgebra.obj (Rep.trivial R G R)) n from
+    (Rep.toModuleMonoidAlgebra.mapProjectiveResolution P).isPseudoCoherentOver hP
+
+end CategoryTheory.ProjectiveResolution

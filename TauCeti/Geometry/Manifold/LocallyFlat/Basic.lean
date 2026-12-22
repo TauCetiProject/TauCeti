@@ -95,7 +95,9 @@ locally flat embedded discs are the objects used to define topological sliceness
 * `TauCeti.IsLocallyFlat.prodMap`: a product of locally flat embeddings is locally flat.
 * `TauCeti.IsLocallyFlat.prodMap_of_isOpenEmbedding`: the product of a locally flat embedding with
   an open embedding is locally flat, with the same complementary model.
-* `TauCeti.isLocallyFlat_iff_isOpenEmbedding`: in codimension zero, locally flat means open.
+* `TauCeti.IsLocallyFlat.isOpenEmbedding`, `Topology.IsOpenEmbedding.isLocallyFlat` and
+  `TauCeti.isLocallyFlat_iff_isOpenEmbedding`: in codimension zero, locally flat means open; the
+  forward direction needs no chart on the ambient space, the converse a chart on `F`.
 * `TauCeti.IsLocallyFlat.isLocallyClosed_range`: a locally flat image is locally closed, as soon as
   the origin of the complementary model is closed.
 * `TauCeti.isLocallyFlat_prodMkLeft`: over a domain charted on `F`, the standard model
@@ -117,12 +119,12 @@ the layer on which transport is proved, because the closure properties genuinely
 varies (a product of standard slices is a standard slice only after a permutation of coordinates,
 which is where `IsSliceEmbedding.transHomeomorph` is used). Local flatness is
 `IsLocallyFlat F F' f`, which fixes the slice to be the standard one, and that predicate does have
-teeth: `TauCeti.isLocallyFlat_iff_isOpenEmbedding` shows that in codimension zero it is equivalent
-to openness of the embedding. When the origin of the complementary model is closed,
-`TauCeti.IsLocallyFlat.isLocallyClosed_range` rules out images that fail to be locally closed.
-Local closedness is only a necessary condition: a compact wild embedding in a Hausdorff space,
-such as the Alexander horned sphere, already has closed image, so this condition alone does not
-distinguish wildness.
+teeth: `TauCeti.isLocallyFlat_iff_isOpenEmbedding` shows that in codimension zero, over a space
+charted on `F`, it is equivalent to openness of the embedding. When the origin of the
+complementary model is closed, `TauCeti.IsLocallyFlat.isLocallyClosed_range` rules out images
+that fail to be locally closed. Local closedness is only a necessary condition: a compact wild
+embedding in a Hausdorff space, such as the Alexander horned sphere, already has closed image, so
+this condition alone does not distinguish wildness.
 
 No membership in a prescribed atlas is required of the flattening chart: an
 `OpenPartialHomeomorph M (F × F')` is automatically a chart of the maximal topological atlas of a
@@ -969,16 +971,36 @@ theorem isLocallyFlat_iff :
       fun x => (h.exists_isSliceChart x).imp fun φ hφ => ⟨hφ.1, (key φ).1 hφ.2⟩⟩,
     fun h => ⟨h.1, fun x => (h.2 x).imp fun φ hφ => ⟨hφ.1, (key φ).2 hφ.2⟩⟩⟩
 
-/-- Codimension zero: with a trivial complementary model, over a space charted on `F × F'`, locally
-flat is exactly open embedding. In particular local flatness is strictly stronger than embedding:
-not every embedding is locally flat. -/
-theorem isLocallyFlat_iff_isOpenEmbedding [Subsingleton F'] [ChartedSpace (F × F') M] :
-    IsLocallyFlat F F' f ↔ IsOpenEmbedding f := by
-  have hzero : ({0} : Set F') = univ := eq_univ_of_forall fun x => Subsingleton.elim x 0
-  have h0 : ((univ : Set F) ×ˢ ({0} : Set F')) = (univ : Set (F × F')) := by
-    rw [hzero, univ_prod_univ]
-  rw [IsLocallyFlat, h0]
-  exact isSliceEmbedding_univ_iff
+/-- Codimension zero, with no chart on the ambient space: a locally flat map with a trivial
+complementary model is an open embedding. Its converse over a space charted on `F` is
+`Topology.IsOpenEmbedding.isLocallyFlat`, and the two together are
+`TauCeti.isLocallyFlat_iff_isOpenEmbedding`. -/
+theorem IsLocallyFlat.isOpenEmbedding [Subsingleton F'] (h : IsLocallyFlat F F' f) :
+    IsOpenEmbedding f := by
+  rw [isLocallyFlat_iff_isSliceEmbedding, show ({0} : Set F') = univ from
+    eq_univ_of_forall fun _ => Subsingleton.elim _ _, univ_prod_univ] at h
+  exact h.isOpenEmbedding
+
+/-- **Open embeddings are locally flat in codimension zero.** An open embedding into a space
+charted on `F` is locally flat with tangential model `F` and a trivial complementary model `F'`:
+the charts of the ambient space, restricted to the image, are slice charts once `F` is identified
+with `F × F'`. With `TauCeti.IsLocallyFlat.isOpenEmbedding` this characterizes local flatness in
+codimension zero over such a space, see `TauCeti.isLocallyFlat_iff_isOpenEmbedding`. -/
+theorem _root_.Topology.IsOpenEmbedding.isLocallyFlat [Subsingleton F'] [ChartedSpace F M]
+    (h : IsOpenEmbedding f) : IsLocallyFlat F F' f := by
+  let : Unique F' := uniqueOfSubsingleton 0
+  have hslice := (isSliceEmbedding_univ_of_isOpenEmbedding h).transHomeomorph
+    (Homeomorph.prodUnique F F').symm
+  rw [image_univ_of_surjective (Homeomorph.surjective _)] at hslice
+  rwa [isLocallyFlat_iff_isSliceEmbedding, show ({0} : Set F') = univ from
+    eq_univ_of_forall fun _ => Subsingleton.elim _ _, univ_prod_univ]
+
+/-- Codimension zero: with a trivial complementary model, over a space charted on `F`, locally flat
+is exactly open embedding. In particular local flatness is strictly stronger than embedding: not
+every embedding is locally flat. -/
+theorem isLocallyFlat_iff_isOpenEmbedding [Subsingleton F'] [ChartedSpace F M] :
+    IsLocallyFlat F F' f ↔ IsOpenEmbedding f :=
+  ⟨IsLocallyFlat.isOpenEmbedding, IsOpenEmbedding.isLocallyFlat⟩
 
 /-- The standard local model: over a space `N` charted on `F`, the inclusion of `N` as the slice
 `N × {0}` of `N × F'` is locally flat, its flattening charts being the charts of `N` times the

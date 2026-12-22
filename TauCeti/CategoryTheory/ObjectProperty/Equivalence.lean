@@ -62,6 +62,21 @@ theorem inverseImage_functor_inverseImage_inverse {C D : Type*} [Category* C] [C
     (P.inverseImage e.inverse).inverseImage e.functor = P :=
   P.inverseImage_eq_of_iso e.unitIso.symm
 
+/-- The inverse of an equivalence carries an object into the pullback of a replete
+property exactly when the object has that property. -/
+theorem prop_inverseImage_inverse_obj_iff {C D : Type*} [Category* C] [Category* D]
+    (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms] (e : D ≌ C) (Y : C) :
+    P.inverseImage e.functor (e.inverse.obj Y) ↔ P Y :=
+  P.prop_iff_of_iso (e.counitIso.app Y)
+
+/-- Pullback along an essentially surjective functor reflects inclusion of replete
+object properties. -/
+theorem inverseImage_le_inverseImage_iff {C D : Type*} [Category* C] [Category* D]
+    (P Q : ObjectProperty C) [P.IsClosedUnderIsomorphisms] [Q.IsClosedUnderIsomorphisms]
+    (F : D ⥤ C) [F.EssSurj] : P.inverseImage F ≤ Q.inverseImage F ↔ P ≤ Q := by
+  refine ⟨fun h ↦ ?_, fun h ↦ inverseImage_monotone h F⟩
+  simpa [map_inverseImage, F.essSurj_iff_essImage_eq_top.mp inferInstance] using map_monotone h F
+
 /-- Given contravariant functors `F : Cᵒᵖ ⥤ D` and `G : Dᵒᵖ ⥤ C` sending full subcategories `P`
 and `Q` into each other, together with natural evaluation isomorphisms
 `X ≅ G.obj (op (F.obj (op X)))` on `P` and `Y ≅ F.obj (op (G.obj (op Y)))` on `Q` satisfying the

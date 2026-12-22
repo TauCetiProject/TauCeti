@@ -5,18 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Branching
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
 
 /-!
 # Stability of the symmetric polynomials of a fixed degree
 
 Setting the last of `d + 1` variables to zero sends the Schur polynomial of a partition in
 `d + 1` variables to its Schur polynomial in `d` variables (`TauCeti.aeval_snoc_zero_schurPoly`,
-the partition-indexed form of `TauCeti.aeval_snoc_zero_diagramSchurPoly`). Since the Schur
-polynomials of the partitions of `n` are a basis of the symmetric polynomials of degree `n` in at
-least `n` variables, this specialization is injective on the symmetric polynomials of degree `n`
-as long as `n ≤ d` (`TauCeti.injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule`).
+the partition-indexed form of `TauCeti.aeval_snoc_zero_diagramSchurPoly`). Since symmetric
+polynomials are quasisymmetric, and a quasisymmetric polynomial of total degree at most `d` in
+`d + 1` variables is determined by its value at `x_d = 0`
+(`MvPolynomial.IsQuasisymmetric.eq_of_aeval_snoc_zero_eq`), this specialization is injective on
+the symmetric polynomials of degree `n` as long as `n ≤ d`
+(`TauCeti.injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule`).
 
 ## Main results
 
@@ -51,21 +55,17 @@ theorem aeval_snoc_zero_schurPoly [CommSemiring R] (d : ℕ) (μ : n.Partition) 
     aeval_snoc_zero_diagramSchurPoly]
 
 /-- **Stability in degree `n`**: as long as `n ≤ d`, setting the last of `d + 1` variables to zero
-loses no information about a symmetric polynomial of degree `n`. The Schur polynomials of the
-partitions of `n` are a basis on both sides, and setting a variable to zero matches them up.
-For `d < n` this fails: `s_((1,1))` vanishes in one variable. -/
-theorem injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule [CommRing R] {d : ℕ} (hn : n ≤ d) :
+loses no information about a symmetric polynomial of degree `n`. Symmetric polynomials are
+quasisymmetric, and a quasisymmetric polynomial of total degree at most `d` is determined by its
+value at `x_d = 0`. For `d < n` this fails: `s_((1,1))` vanishes in one variable. -/
+theorem injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule [CommSemiring R] {d : ℕ}
+    (hn : n ≤ d) :
     Set.InjOn (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0))
-      (symmetricHomogeneousSubmodule (Fin (d + 1)) R n : Set (MvPolynomial (Fin (d + 1)) R)) := by
-  let φ : symmetricHomogeneousSubmodule (Fin (d + 1)) R n →ₗ[R] MvPolynomial (Fin d) R :=
-    (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0)).toLinearMap.comp
-      (symmetricHomogeneousSubmodule (Fin (d + 1)) R n).subtype
-  let b := (schurPolyBasis (Fin (d + 1)) R n).reindex
-    (partitionEquivSchurIndex (Fin (d + 1)) n (by simpa using hn.trans d.le_succ)).symm
-  have hφ : Function.Injective φ := LinearMap.injective_of_linearIndependent b.span_eq <| by
-    convert linearIndependent_schurPoly (σ := Fin d) (R := R) (by simpa using hn) using 1
-    funext μ
-    simp [φ, b, aeval_snoc_zero_schurPoly]
-  exact fun p hp q hq hpq => congrArg Subtype.val (@hφ ⟨p, hp⟩ ⟨q, hq⟩ hpq)
+      (symmetricHomogeneousSubmodule (Fin (d + 1)) R n : Set (MvPolynomial (Fin (d + 1)) R)) :=
+  fun _ hp _ hq =>
+    (mem_symmetricHomogeneousSubmodule.mp hp).1.isQuasisymmetric.eq_of_aeval_snoc_zero_eq
+      (mem_symmetricHomogeneousSubmodule.mp hq).1.isQuasisymmetric
+      ((mem_symmetricHomogeneousSubmodule.mp hp).2.totalDegree_le.trans hn)
+      ((mem_symmetricHomogeneousSubmodule.mp hq).2.totalDegree_le.trans hn)
 
 end TauCeti

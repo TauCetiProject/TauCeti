@@ -16,7 +16,7 @@ import Mathlib.RingTheory.PowerSeries.Ideal
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Torsion.EulerQuotient
 import TauCeti.LinearAlgebra.Isomorphisms
-import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
+import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.Finiteness.Finsupp
 import TauCeti.RingTheory.Localization.Module
 import TauCeti.RingTheory.Support.Basic

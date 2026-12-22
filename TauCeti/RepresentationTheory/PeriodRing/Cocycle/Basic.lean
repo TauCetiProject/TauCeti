@@ -26,6 +26,9 @@ representation `W` by `ρ`, preserving surjectivity of `periodComparison B E`.
 
 * `Representation.periodCocycles`, `Representation.mem_periodCocycles_iff`: the `F`-submodule of
   maps `G → V` becoming coboundaries in `B ⊗[F] V`.
+* `Representation.periodCocyclesQuot`: the quotient of `ρ.periodCocycles B` by coboundaries
+  (when `v ↦ 1 ⊗ v` is injective, the abstract non-continuous `B`-trivialized first cohomology
+  `H¹_B`, an abstract-cocycle analogue of Bloch–Kato's `H¹_f` when `B = B_cris`).
 * `Representation.coboundary_mem_periodCocycles`, `Representation.comp_mem_periodCocycles`,
   `Representation.mem_periodCocycles_comp_of_mem`,
   `Representation.mem_periodCocycles_comp_iff_exists_comp_of_tmul_injective`,
@@ -85,6 +88,15 @@ def periodCocycles (ρ : Representation F G V) : Submodule F (G → V) where
     refine ⟨algebraMap F B r • y, fun g ↦ ?_⟩
     simp only [Pi.smul_apply, tmul_smul, ← algebraMap_smul B r, hy g, map_smulₛₗ,
       MulSemiringAction.toRingHom_apply, smul_algebraMap, smul_sub]
+
+/-- The quotient of `ρ.periodCocycles B` by the submodule of coboundaries. When
+`v ↦ (1 : B) ⊗ₜ[F] v` is injective, every element of `ρ.periodCocycles B` satisfies the
+`1`-cocycle law, so this quotient is the abstract (non-continuous) `B`-trivialized first
+cohomology `H¹_B(G, V)` (the kernel of `H¹(G, V) → H¹(G, B ⊗ V)` on abstract cocycles; no
+continuity is imposed), which for `B = B_cris` is the abstract-cocycle analogue of Bloch–Kato's
+`H¹_f(G, V)`. -/
+abbrev periodCocyclesQuot (ρ : Representation F G V) : Type _ :=
+  ρ.periodCocycles B ⧸ (LinearMap.range ρ.coboundary).comap (ρ.periodCocycles B).subtype
 
 variable {B}
 

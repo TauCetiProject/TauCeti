@@ -106,10 +106,6 @@ lemma map_π (F : C ⥤ D)
     (c.map F).π i = c.π (c.mapEquiv F i) :=
   (rfl)
 
-private lemma eq_eqToHom_comp {C : Type*} [Category* C] {X Y : C} (f : X ⟶ Y) (h : X = X) :
-    f = eqToHom h ≫ f := by
-  simp
-
 private lemma map_cofan₂_inj (F : C ⥤ D)
     [PreservesColimit (Discrete.functor fun i ↦ A (c.π i)) F]
     [PreservesColimit (Discrete.functor fun i ↦ B (c.π i)) F]
@@ -118,8 +114,9 @@ private lemma map_cofan₂_inj (F : C ⥤ D)
       eqToHom (congrArg (fun a ↦ F.obj (B a)) (c.map_π F i)) ≫
         F.map (c.cofan₂.inj (c.mapEquiv F i)) :=
   -- Unfolding `map` and `mapEquiv` identifies `(c.map F).cofan₂.inj i` with
-  -- `F.map (c.cofan₂.inj (c.mapEquiv F i))` and makes `eqToHom`'s endpoints definitionally equal.
-  eq_eqToHom_comp _ _
+  -- `F.map (c.cofan₂.inj (c.mapEquiv F i))` and makes `eqToHom`'s endpoints definitionally equal;
+  -- `eqToHom` of a proof of `X = X` is then `𝟙 X` by definition.
+  (Category.id_comp _).symm
 
 private lemma map_g₂ (F : C ⥤ D)
     [PreservesColimit (Discrete.functor fun i ↦ A (c.π i)) F]

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -127,13 +128,9 @@ variable {k : Type*} [Field k]
 /-- Over a field, the ideals of two distinct points are coprime. -/
 theorem isCoprime_ker_eval {P Q : σ → k} (h : P ≠ Q) :
     IsCoprime (RingHom.ker (eval P)) (RingHom.ker (eval Q)) := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 h
-  rw [Ideal.isCoprime_iff_sup_eq]
-  refine Ideal.eq_top_of_isUnit_mem _ (x := C (Q j - P j)) ?_
-    ((isUnit_iff_ne_zero.2 (sub_ne_zero.2 hj.symm)).map C)
-  rw [show C (Q j - P j) = (X j - C (P j)) - (X j - C (Q j)) by simp [map_sub]]
-  exact Ideal.sub_mem _ (Ideal.mem_sup_left (X_sub_C_mem_ker_eval P j))
-    (Ideal.mem_sup_right (X_sub_C_mem_ker_eval Q j))
+  have hne : (aeval P : MvPolynomial σ k →ₐ[k] k) ≠ aeval Q := fun h' ↦
+    h (funext fun j ↦ by simpa using DFunLike.congr_fun h' (X j))
+  simpa only [coe_aeval_eq_eval] using AlgHom.isCoprime_ker hne
 
 /-- Over a field, the squares of the ideals of two distinct points are coprime. -/
 theorem isCoprime_ker_eval_sq {P Q : σ → k} (h : P ≠ Q) :
