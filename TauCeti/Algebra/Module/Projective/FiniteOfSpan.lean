@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.LinearAlgebra.Finsupp.Supported
 
@@ -35,11 +35,7 @@ theorem Submodule.finite_of_projective {A V : Type*} (K : Type*) [CommRing A] [F
     [Module.Projective A M] : Module.Finite A M := by
   have := IsDomain.of_faithfulSMul A K
   obtain ⟨s, hs⟩ := (Module.projective_def' (R := A) (P := M)).1 inferInstance
-  obtain ⟨t, htM, hspan, hli⟩ := exists_linearIndependent K (M : Set V)
-  have ht : Finite t :=
-    (hli.codRestrict (Submodule.span K (M : Set V)) fun x =>
-      Submodule.subset_span (htM x.property)).finite
-  have := Module.Finite.span_of_finite A (Set.toFinite t)
+  obtain ⟨t, htM, -, hspan, -⟩ := Submodule.exists_finset_span_eq_linearIndepOn K (M : Set V)
   -- `J` contains the coordinates which occur in the elements of the span of `t`.
   obtain ⟨J, hJ⟩ :=
     (s ∘ₗ Submodule.inclusion (Submodule.span_le.2 htM)).exists_finset_support_subset
