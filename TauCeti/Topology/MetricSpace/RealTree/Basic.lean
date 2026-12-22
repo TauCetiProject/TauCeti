@@ -52,6 +52,8 @@ four-point condition satisfied by real trees.
   `d(a, b) = d(ρ, a) + d(ρ, b) - 2 d(ρ, c)`.
 * `TauCeti.fourPointCondition_iff_gromovProduct`: the four-point condition says
   `(z | w)_x ≥ min ((y | z)_x, (y | w)_x)` for Gromov products.
+* `TauCeti.FourPointCondition.of_isometry`: the four-point condition passes to isometrically
+  embedded spaces.
 * `TauCeti.FourPointCondition.treeSegment_subset_of_isPreconnected`: under the four-point
   condition, a preconnected set containing `a` and `b` contains `[[a, b]]`.
 * `TauCeti.IsRealTree.fourPointCondition`: real trees satisfy the four-point condition. Hence a
@@ -266,6 +268,13 @@ theorem fourPointCondition_iff_gromovProduct {X : Type*} [PseudoMetricSpace X] :
     · left; linarith
 
 namespace FourPointCondition
+
+/-- The four-point condition passes to a space that embeds isometrically, in particular to every
+subspace. -/
+theorem of_isometry {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    (h : FourPointCondition Y) {f : X → Y} (hf : Isometry f) : FourPointCondition X where
+  dist_add_dist_le_max x y z w := by
+    simpa only [hf.dist_eq] using h.dist_add_dist_le_max (f x) (f y) (f z) (f w)
 
 variable (h : FourPointCondition T)
 include h

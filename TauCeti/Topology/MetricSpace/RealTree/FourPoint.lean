@@ -28,6 +28,7 @@ constructed directly.
   four-point condition, every injective path from `a` to `b` has range `treeSegment a b`.
 * `TauCeti.FourPointCondition.isRealTree` and `TauCeti.isRealTree_iff_fourPointCondition`: a
   nonempty geodesic space is a real tree if and only if it satisfies the four-point condition.
+* `IsometryEquiv.isRealTree_iff`: being a real tree is invariant under isometric equivalence.
 * `TauCeti.fourPointCondition_real`, `TauCeti.isRealTree_real` and `TauCeti.isRealTree_Icc`: `ℝ`
   and its nonempty closed intervals are real trees.
 
@@ -156,6 +157,19 @@ if and only if it satisfies the four-point condition. -/
 theorem isRealTree_iff_fourPointCondition [Nonempty T] [IsGeodesicSpace T] :
     IsRealTree T ↔ FourPointCondition T :=
   ⟨IsRealTree.fourPointCondition, fun h => h.isRealTree⟩
+
+/-- A metric space isometric to a real tree is a real tree. -/
+theorem IsRealTree.of_isometryEquiv {X : Type*} [MetricSpace X] (hT : IsRealTree T)
+    (e : T ≃ᵢ X) : IsRealTree X := by
+  have := hT.isGeodesicSpace
+  have := IsGeodesicSpace.of_isometryEquiv e
+  have := hT.nonempty.map e
+  exact (hT.fourPointCondition.of_isometry e.symm.isometry).isRealTree
+
+/-- Being a real tree is invariant under isometric equivalence. -/
+theorem _root_.IsometryEquiv.isRealTree_iff {X : Type*} [MetricSpace X] (e : T ≃ᵢ X) :
+    IsRealTree T ↔ IsRealTree X :=
+  ⟨fun h => h.of_isometryEquiv e, fun h => h.of_isometryEquiv e.symm⟩
 
 /-! ### The real line -/
 
