@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Maps.Strict.Module
 public import TauCeti.Analysis.Normed.Operator.RingOpNorm
 public import TauCeti.Topology.MetricSpace.Algebra
-import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
