@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.EgyptianFraction
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -14,9 +15,10 @@ import Mathlib.Order.Interval.Finset.Nat
 /-!
 # Residual bounds for ordered reciprocal sums
 
-If positive denominators are nondecreasing and their first `k` reciprocals sum to one, then the
-residual after the first `j` terms is at most `(k - j) / d j`. This is the elementary tail bound
-used in effective arguments for finite unit-fraction decompositions.
+If `d j` is positive, each denominator with index in `[j, k)` is at least `d j`, and the first
+`k` reciprocals sum to one, then the residual after the first `j` terms is at most
+`(k - j) / d j`. This is the elementary tail bound used in effective arguments for finite
+unit-fraction decompositions. No ordering assumption outside the finite tail is needed.
 -/
 
 public section
@@ -25,11 +27,11 @@ open scoped BigOperators
 
 namespace TauCeti
 
-/-- **Residual bound for an ordered unit-fraction sum.** If `d` is nondecreasing, `d j` is
-positive, and the first `k` reciprocals sum to one, then the residual after the first `j` terms is
-at most `(k - j) / d j`. -/
+/-- **Residual bound for an ordered unit-fraction sum.** If `d j` is positive, each denominator
+with index in `[j, k)` is at least `d j`, and the first `k` reciprocals sum to one, then the
+residual after the first `j` terms is at most `(k - j) / d j`. -/
 theorem one_sub_sum_range_one_div_le (d : ℕ → ℕ) (k j : ℕ)
-    (hmono : Monotone d) (hdj : 0 < d j)
+    (hmono : ∀ i ∈ Finset.Ico j k, d j ≤ d i) (hdj : 0 < d j)
     (hsum : ∑ i ∈ Finset.range k, (1 : ℚ) / d i = 1) :
     1 - ∑ i ∈ Finset.range j, (1 : ℚ) / d i ≤ ((k - j : ℕ) : ℚ) / d j := by
   by_cases hjk : j ≤ k
@@ -44,7 +46,7 @@ theorem one_sub_sum_range_one_div_le (d : ℕ → ℕ) (k j : ℕ)
         apply Finset.sum_le_sum
         intro i hi
         exact one_div_le_one_div_of_le (by exact_mod_cast hdj)
-          (by exact_mod_cast hmono (Finset.mem_Ico.1 hi).1)
+          (by exact_mod_cast hmono i hi)
       _ = ((k - j : ℕ) : ℚ) / d j := by simp [Nat.card_Ico, hjk, div_eq_mul_inv]
   · have hkj : k ≤ j := le_of_not_ge hjk
     have hsplit : ∑ i ∈ Finset.range j, (1 : ℚ) / d i =
