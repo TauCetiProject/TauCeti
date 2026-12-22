@@ -62,12 +62,10 @@ theorem Matrix.conjTranspose_mul_apply_eq_star_dotProduct {α κ ι ι' : Type*}
 
 namespace Matrix
 
-variable {K κ : Type*} [Field K] [StarRing K] [Fintype κ]
-
 /-- `xᴴ z = 0` exactly when `star w ⬝ᵥ z = 0` for every `w` in the span of the columns of `x`. -/
-theorem conjTranspose_mulVec_eq_zero_iff {ι : Type*} [Finite ι] (x : Matrix κ ι K)
-    (z : κ → K) :
-    xᴴ *ᵥ z = 0 ↔ ∀ w ∈ Submodule.span K (Set.range x.col), star w ⬝ᵥ z = 0 := by
+theorem conjTranspose_mulVec_eq_zero_iff {R κ ι : Type*} [CommSemiring R] [StarRing R]
+    [Fintype κ] [Finite ι] (x : Matrix κ ι R) (z : κ → R) :
+    xᴴ *ᵥ z = 0 ↔ ∀ w ∈ Submodule.span R (Set.range x.col), star w ⬝ᵥ z = 0 := by
   have := Fintype.ofFinite ι
   refine ⟨fun h w hw ↦ ?_, fun h ↦ funext fun j ↦ ?_⟩
   · rw [← range_mulVecLin] at hw
@@ -78,7 +76,8 @@ theorem conjTranspose_mulVec_eq_zero_iff {ι : Type*} [Finite ι] (x : Matrix κ
 
 /-- If the columns of `x` are independent, the kernel of `xᴴ` has dimension `#κ` minus their
 number: `xᴴ` is onto, with the right inverse `lᴴ` for a left inverse `l` of `x`. -/
-theorem finrank_ker_conjTranspose_mulVecLin_add_card {ι : Type*} [Fintype ι]
+theorem finrank_ker_conjTranspose_mulVecLin_add_card {K κ ι : Type*} [Field K] [StarRing K]
+    [Fintype κ] [Fintype ι]
     {x : Matrix κ ι K} (hx : LinearIndependent K x.col) :
     finrank K (LinearMap.ker xᴴ.mulVecLin) + Fintype.card ι = Fintype.card κ := by
   classical
@@ -94,17 +93,17 @@ end Matrix
 
 namespace Submodule
 
-variable {K κ : Type*} [Field K] [StarRing K] [Fintype κ]
-
-omit [StarRing K] [Fintype κ] in
 /-- A subspace `S ⊂ K^κ` is spanned by the independent columns of a `κ × dim S` matrix. -/
-theorem exists_linearIndependent_col_span_eq [Finite κ] (S : Submodule K (κ → K)) :
+theorem exists_linearIndependent_col_span_eq {K κ : Type*} [DivisionRing K] [Finite κ]
+    (S : Submodule K (κ → K)) :
     ∃ x : Matrix κ (Fin (finrank K S)) K, LinearIndependent K x.col ∧
       span K (Set.range x.col) = S := by
   let b := Module.finBasis K S
   refine ⟨of fun k j ↦ (b j : κ → K) k, b.linearIndependent.map' S.subtype S.ker_subtype, ?_⟩
   rw [show (of fun k j ↦ (b j : κ → K) k).col = S.subtype ∘ b from rfl, Set.range_comp,
     ← map_span, b.span_eq, map_top, range_subtype]
+
+variable {K κ : Type*} [Field K] [StarRing K] [Fintype κ]
 
 /-- Every subspace `T ⊂ K^κ` has an orthogonal complement `W` for the standard form:
 `dim T + dim W = #κ` and `star x ⬝ᵥ y = 0` for `x ∈ T` and `y ∈ W`. -/
@@ -145,6 +144,34 @@ theorem mem_iff_forall_star_dotProduct_eq_zero_of_span_eq {T W : Submodule K (κ
   | add y y' _ _ hy hy' => rw [star_add, add_dotProduct, hy, hy', add_zero]
   | smul c y _ hy => rw [star_smul, smul_dotProduct, hy, smul_zero]
 
+/-- One step of Gram–Schmidt: for `w ∈ W` with `star w ⬝ᵥ w ≠ 0`, `W` is the sum of the line
+through `w` and the orthogonal complement `W'` of `w` in `W`, which has one dimension less. -/
+private theorem span_singleton_sup_inf_ker_eq_and_finrank_add_one {W : Submodule K (κ → K)}
+    {w : κ → K} (hwW : w ∈ W) (hww : star w ⬝ᵥ w ≠ 0) :
+    (K ∙ w) ⊔ (W ⊓ LinearMap.ker (dotProductBilin K K (star w))) = W ∧
+      finrank K ↥(W ⊓ LinearMap.ker (dotProductBilin K K (star w))) + 1 = finrank K W := by
+  set W' := W ⊓ LinearMap.ker (dotProductBilin K K (star w))
+  have hmem {x : κ → K} : x ∈ W' ↔ x ∈ W ∧ star w ⬝ᵥ x = 0 := by
+    simp [W']
+  have hw : w ≠ 0 := by
+    rintro rfl
+    simp at hww
+  have hdisj : (K ∙ w) ⊓ W' = ⊥ := by
+    refine eq_bot_iff.2 fun x hx ↦ ?_
+    obtain ⟨⟨c, rfl⟩, hx⟩ := And.imp mem_span_singleton.1 hmem.1 hx
+    rw [dotProduct_smul, smul_eq_mul, mul_eq_zero] at hx
+    simp [hx.2.resolve_right hww]
+  have hsup : (K ∙ w) ⊔ W' = W := by
+    refine le_antisymm (sup_le ((span_singleton_le_iff_mem _ _).2 hwW) inf_le_left)
+      fun x hx ↦ mem_sup.2 ⟨(star w ⬝ᵥ x / star w ⬝ᵥ w) • w, mem_span_singleton.2 ⟨_, rfl⟩,
+        x - (star w ⬝ᵥ x / star w ⬝ᵥ w) • w, hmem.2 ⟨sub_mem hx (W.smul_mem _ hwW), ?_⟩,
+        add_sub_cancel _ _⟩
+    rw [dotProduct_sub, dotProduct_smul, smul_eq_mul, div_mul_cancel₀ _ hww, sub_self]
+  refine ⟨hsup, ?_⟩
+  have h := finrank_sup_add_finrank_inf_eq (K ∙ w) W'
+  rw [hsup, hdisj, finrank_bot, finrank_span_singleton hw] at h
+  omega
+
 /-- **Gram–Schmidt for an anisotropic standard form.** If `star x ⬝ᵥ x = 0` only for `x = 0`,
 every subspace `W ⊂ K^κ` of dimension `n` is spanned by the independent columns of a `κ × n`
 matrix `y` whose Gram matrix `yᴴ * y` is diagonal. -/
@@ -161,26 +188,12 @@ theorem exists_linearIndependent_col_span_eq_isDiag
   | succ n ih =>
     obtain ⟨w, hwW, hw⟩ := W.exists_mem_ne_zero_of_ne_bot (by rintro rfl; simp at hn)
     have hww : star w ⬝ᵥ w ≠ 0 := fun h ↦ hw (hK w h)
-    -- The orthogonal complement of `w` in `W` has dimension `n`.
+    -- The orthogonal complement `W'` of `w` in `W` has dimension `n`.
     set W' := W ⊓ LinearMap.ker (dotProductBilin K K (star w))
     have hmem {x : κ → K} : x ∈ W' ↔ x ∈ W ∧ star w ⬝ᵥ x = 0 := by
       simp [W']
-    have hdisj : (K ∙ w) ⊓ W' = ⊥ := by
-      refine eq_bot_iff.2 fun x hx ↦ ?_
-      obtain ⟨⟨c, rfl⟩, hx⟩ := And.imp mem_span_singleton.1 hmem.1 hx
-      rw [dotProduct_smul, smul_eq_mul, mul_eq_zero] at hx
-      simp [hx.2.resolve_right hww]
-    have hsup : (K ∙ w) ⊔ W' = W := by
-      refine le_antisymm (sup_le ((span_singleton_le_iff_mem _ _).2 hwW) inf_le_left)
-        fun x hx ↦ mem_sup.2 ⟨(star w ⬝ᵥ x / star w ⬝ᵥ w) • w, mem_span_singleton.2 ⟨_, rfl⟩,
-          x - (star w ⬝ᵥ x / star w ⬝ᵥ w) • w, hmem.2 ⟨sub_mem hx (W.smul_mem _ hwW), ?_⟩,
-          add_sub_cancel _ _⟩
-      rw [dotProduct_sub, dotProduct_smul, smul_eq_mul, div_mul_cancel₀ _ hww, sub_self]
-    have hn' : finrank K W' = n := by
-      have h := finrank_sup_add_finrank_inf_eq (K ∙ w) W'
-      rw [hsup, hdisj, finrank_bot, finrank_span_singleton hw, hn] at h
-      omega
-    obtain ⟨y', hy'ind, hy'span, hy'diag⟩ := ih W' hn'
+    obtain ⟨hsup, hn'⟩ := span_singleton_sup_inf_ker_eq_and_finrank_add_one hwW hww
+    obtain ⟨y', hy'ind, hy'span, hy'diag⟩ := ih W' (Nat.add_right_cancel (hn'.trans hn))
     -- Put `w` in front of the columns of `y'`.
     let y : Matrix κ (Fin (n + 1)) K := of fun k i ↦ (Fin.cons w y'.col : Fin (n + 1) → κ → K) i k
     have hcol : y.col = Fin.cons w y'.col := rfl
