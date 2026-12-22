@@ -36,6 +36,7 @@ whose first factor is the kernel `K₀(A)` itself rather than `K₀ᵖ(A)`.
   `A → A⁺`, defined for every `A` and natural in `A`
   (`TauCeti.UnitizationKZero.map_ofProjectionKZero`). For unital `A` it is inverse to
   `TauCeti.UnitizationKZero.unitalEquiv` (`TauCeti.UnitizationKZero.unitalEquiv_ofProjectionKZero`,
+  `TauCeti.UnitizationKZero.ofProjectionKZero_unitalEquiv`,
   `TauCeti.UnitizationKZero.ofProjectionKZero_bijective`).
 
 ## References
@@ -157,6 +158,7 @@ noncomputable def ofProjectionKZero : ProjectionKZero A →+ UnitizationKZero R 
       intro a
       simp
 
+@[simp]
 theorem coe_ofProjectionKZero (x : ProjectionKZero A) :
     (ofProjectionKZero R A x : ProjectionKZero (Unitization R A)) =
       ProjectionKZero.map
@@ -175,7 +177,7 @@ theorem map_ofProjectionKZero (φ : A →⋆ₙₐ[R] B) (x : ProjectionKZero A)
   congr 2
   ext a <;> simp
 
-/-- For unital `A`, `TauCeti.UnitizationKZero.ofProjectionKZero` is inverse to
+/-- For unital `A`, `TauCeti.UnitizationKZero.ofProjectionKZero` is a right inverse of
 `TauCeti.UnitizationKZero.unitalEquiv`. -/
 theorem unitalEquiv_ofProjectionKZero {A : Type*} [Ring A] [StarRing A] [Algebra R A]
     [StarModule R A] (x : ProjectionKZero A) :
@@ -188,6 +190,13 @@ theorem unitalEquiv_ofProjectionKZero {A : Type*} [Ring A] [StarRing A] [Algebra
     simp
   rw [unitalEquiv_apply_eq_map, coe_ofProjectionKZero, ProjectionKZero.map_map, h,
     ProjectionKZero.map_id, AddMonoidHom.id_apply]
+
+/-- For unital `A`, `TauCeti.UnitizationKZero.ofProjectionKZero` is a left inverse of
+`TauCeti.UnitizationKZero.unitalEquiv`. -/
+theorem ofProjectionKZero_unitalEquiv {A : Type*} [Ring A] [StarRing A] [Algebra R A]
+    [StarModule R A] (y : UnitizationKZero R A) :
+    ofProjectionKZero R A (unitalEquiv R A y) = y :=
+  (unitalEquiv R A).injective (unitalEquiv_ofProjectionKZero _)
 
 /-- For unital `A`, the `K₀`-group is the Grothendieck group of matrix projections over `A`. -/
 theorem ofProjectionKZero_bijective {A : Type*} [Ring A] [StarRing A] [Algebra R A]

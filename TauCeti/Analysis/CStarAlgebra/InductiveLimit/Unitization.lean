@@ -32,8 +32,6 @@ namespace TauCeti
 
 namespace CStarInductiveLimit
 
-attribute [local instance] Unitization.directedSystem_starMap
-
 variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {A : ι → Type*}
   [∀ i, NonUnitalCStarAlgebra (A i)] {f : ∀ i j, i ≤ j → A i →⋆ₙₐ[ℂ] A j}
   [DirectedSystem A (f · · ·)] {B : Type*} [NonUnitalCStarAlgebra B] {g : ∀ i, A i →⋆ₙₐ[ℂ] B}

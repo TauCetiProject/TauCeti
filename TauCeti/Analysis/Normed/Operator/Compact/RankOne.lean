@@ -12,7 +12,6 @@ public import TauCeti.Analysis.InnerProductSpace.RankOne
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 public import TauCeti.Analysis.Normed.Operator.Compact.Ideal
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Rank-one operators in the algebra of compact operators
@@ -74,21 +73,6 @@ theorem _root_.Orthonormal.isMatrixUnitFamily_compactRankOne {κ : Type*} {v : �
   mul_same i j k := by simp [hv.1 j]
   mul_of_ne i j k l h := by simp [hv.2 h]
   star_eq i j := star_compactRankOne _ _
-
-/-- A closed subspace of operators containing the rank-one operators `bᵢ ⊗ bⱼ*` of a Hilbert basis
-contains every compact operator. -/
-theorem mem_of_isCompactOperator_of_forall_rankOne_basis_mem {𝕜 E κ : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E] (b : HilbertBasis κ 𝕜 E)
-    {L : Submodule 𝕜 (E →L[𝕜] E)} (hL : IsClosed (L : Set (E →L[𝕜] E)))
-    (h : ∀ i j, rankOne 𝕜 (b i) (b j) ∈ L) {T : E →L[𝕜] E} (hT : IsCompactOperator T) :
-    T ∈ L := by
-  have hb := Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span
-  have h₂ (i : κ) (v : E) : rankOne 𝕜 (b i) v ∈ L :=
-    (rankOne 𝕜 (b i)).continuous.apply_mem_of_dense_span hb hL (Set.forall_mem_range.2 (h i)) v
-  have h₃ (u v : E) : rankOne 𝕜 u v ∈ L := by
-    simpa using ((rankOne 𝕜 (E := E) (F := E)).flip v).continuous.apply_mem_of_dense_span hb hL
-      (Set.forall_mem_range.2 fun i ↦ by simpa using h₂ i v) u
-  exact mem_of_isCompactOperator_of_forall_rankOne_mem (s := L) hL h₃ hT
 
 /-- The rank-one operators of a Hilbert basis span a dense subspace of the compact operators. -/
 theorem _root_.HilbertBasis.dense_span_compactRankOne {κ : Type*} (b : HilbertBasis κ ℂ H) :

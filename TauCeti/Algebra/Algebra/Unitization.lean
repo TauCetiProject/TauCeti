@@ -636,7 +636,7 @@ theorem exact_inrNonUnitalStarAlgHom_fstStarAlgHom {A : Type*} [NonUnitalSemirin
     simp
 
 /-- The unitizations of a directed system of star algebras form a directed system. -/
-theorem directedSystem_starMap {ι : Type*} [Preorder ι] {A : ι → Type*}
+instance directedSystem_starMap {ι : Type*} [Preorder ι] {A : ι → Type*}
     [∀ i, NonUnitalSemiring (A i)] [∀ i, StarRing (A i)] [∀ i, Module R (A i)]
     [∀ i, IsScalarTower R (A i) (A i)] [∀ i, SMulCommClass R (A i) (A i)]
     [∀ i, StarModule R (A i)] {f : ∀ i j, i ≤ j → A i →⋆ₙₐ[R] A j} [DirectedSystem A (f · · ·)] :
