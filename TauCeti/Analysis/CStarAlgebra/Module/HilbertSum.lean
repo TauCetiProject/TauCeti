@@ -45,7 +45,9 @@ C⋆-module norm `‖x‖ = √‖∑' i, ⟪x i, x i⟫_A‖`.
   whose adjoint is the coordinate projection `x ↦ x i` (`TauCeti.hilbertSum.adjoint_single_apply`).
   The inclusions are isometries with mutually orthogonal ranges.
 * `TauCeti.hilbertSum.hasSum_single`: every `x` is the sum `∑ i, single i (x i)`, and therefore
-  the finitely supported families are dense (`TauCeti.hilbertSum.dense_setOf_finite_support`).
+  the finitely supported families are dense (`TauCeti.hilbertSum.dense_setOf_finite_support`) and
+  a closed subspace containing every summand is everything
+  (`TauCeti.hilbertSum.eq_top_of_isClosed_of_single_mem`).
 * `TauCeti.hilbertSum.piUnitary`: over a finite index set, the Hilbert direct sum is unitarily
   isomorphic to Mathlib's finite direct sum `C⋆ᵐᵒᵈ(A, Π i, E i)`.
 
@@ -478,6 +480,14 @@ theorem hasSum_single (x : hilbertSum A E) : HasSum (fun i ↦ single A E i (x i
     by_cases hj : j ∈ s <;> simp [hj]
   simp_rw [key]
   simpa using ((tendsto_const_nhds (x := ⟪x, x⟫_A)).sub (hasSum_inner x x)).norm.sqrt
+
+/-- A norm-closed subspace of the Hilbert direct sum that contains the image of every summand is
+the whole module. -/
+theorem eq_top_of_isClosed_of_single_mem {N : Submodule ℂ (hilbertSum A E)}
+    (hN : IsClosed (N : Set (hilbertSum A E))) (h : ∀ i x, single A E i x ∈ N) :
+    N = ⊤ :=
+  eq_top_iff.mpr fun x _ ↦ hN.mem_of_tendsto (hasSum_single x)
+    (Eventually.of_forall fun _ ↦ N.sum_mem fun i _ ↦ h i (x i))
 
 end Single
 

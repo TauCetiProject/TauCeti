@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Prod
-public import TauCeti.Analysis.CStarAlgebra.Module.Complemented.Range
 public import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Standard
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.DenseRange
@@ -22,8 +21,9 @@ countably generated right Hilbert `A`-module. **Kasparov's stabilization theorem
 
 ## The proof
 
-Let `y : ℕ → E` be a sequence of generators in which every generator occurs infinitely often. For
-positive weights `w n` decreasing fast enough,
+The argument is that of Mingo and Phillips, as presented by Lance (Theorem 6.2). Let `y : ℕ → E` be
+a sequence of generators in which every generator occurs infinitely often. For positive weights
+`w n` decreasing fast enough,
 `T a = ∑ n, w n • (y n (a n), (1 / 2) ^ n • single n (a n))`
 is an adjointable map `H_A → E ⊕ H_A`.
 
@@ -43,8 +43,9 @@ the range of an adjointable isometry
 (`CStarModule.IsCountablyGenerated.exists_adjoint_comp_self_eq_id_standardModule`,
 `TauCeti.AdjointableMap.isOrthogonallyComplemented_rangeSubmodule`). When `A` is σ-unital this
 characterizes the countably generated modules
-(`CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_id_standardModule`). For general
-`A` the module `H_A` is a complemented submodule of itself that is not countably generated.
+(`CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_id_standardModule`). The
+σ-unitality hypothesis cannot be dropped: for `A` not σ-unital, `H_A` is a complemented submodule of
+itself that is not countably generated (`TauCeti.standardModule.isCountablyGenerated_iff`).
 
 For `E = A^n` a unitary `A^n ⊕ H_A ≅ H_A` is the explicit shift
 `((a₁, …, aₙ), (b₀, b₁, …)) ↦ (a₁, …, aₙ, b₀, b₁, …)`,
@@ -62,7 +63,11 @@ For `E = A^n` a unitary `A^n ⊕ H_A ≅ H_A` is the explicit shift
 
 ## References
 
-* E. Christopher Lance, *Hilbert C⋆-Modules: A Toolkit for Operator Algebraists*.
+* G. G. Kasparov, *Hilbert C⋆-modules: theorems of Stinespring and Voiculescu*, J. Operator
+  Theory 4 (1980), 133–150.
+* J. A. Mingo and W. J. Phillips, *Equivariant triviality theorems for Hilbert C⋆-modules*,
+  Proc. Amer. Math. Soc. 91 (1984), 225–230.
+* E. Christopher Lance, *Hilbert C⋆-Modules: A Toolkit for Operator Algebraists*, Theorem 6.2.
 * Iain Raeburn and Dana P. Williams, *Morita Equivalence and Continuous-Trace C⋆-Algebras*,
   Theorem 5.49 and Proposition 5.50.
 -/
@@ -95,7 +100,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Aᵐᵒᵖ
 private noncomputable def component (y : ℕ → E) (n : ℕ) :
     AdjointableMap Aᵐᵒᵖ A C⋆ᵐᵒᵈ(Aᵐᵒᵖ, E × standardModule A) :=
   (weight y n : ℂ) • ((AdjointableMap.inl Aᵐᵒᵖ E (standardModule A)).comp
-      (AdjointableMap.orbit (y n)) +
+      (AdjointableMap.toSpanSingleton (y n)) +
     ((1 / 2 : ℂ) ^ n) • (AdjointableMap.inr Aᵐᵒᵖ E (standardModule A)).comp
       (hilbertSum.single Aᵐᵒᵖ (fun _ : ℕ ↦ A) n))
 
@@ -105,7 +110,7 @@ private theorem component_apply (y : ℕ → E) (n : ℕ) (a : A) :
         ((1 / 2 : ℂ) ^ n) • AdjointableMap.inr Aᵐᵒᵖ E (standardModule A)
           (hilbertSum.single Aᵐᵒᵖ (fun _ : ℕ ↦ A) n a)) := by
   simp only [component, _root_.smul_apply, _root_.add_apply, AdjointableMap.comp_apply,
-    AdjointableMap.orbit_apply]
+    AdjointableMap.toSpanSingleton_apply]
 
 private theorem norm_component_le (y : ℕ → E) (n : ℕ) :
     ‖component (A := A) y n‖ ≤ (1 / 2) ^ n := by
@@ -141,7 +146,8 @@ private theorem denseRange_adjoint_desc_component (y : ℕ → E) :
   set T := hilbertSum.desc (component (A := A) y)
   let N := (LinearMap.range T.adjoint.toContinuousLinearMap.toLinearMap).topologicalClosure
   have hN : N = ⊤ := by
-    refine hilbertSum.eq_top_of_isClosed (Submodule.isClosed_topologicalClosure _) fun n a ↦ ?_
+    refine hilbertSum.eq_top_of_isClosed_of_single_mem (Submodule.isClosed_topologicalClosure _)
+      fun n a ↦ ?_
     refine Submodule.le_topologicalClosure _ ?_
     have hc : (weight y n : ℂ) * (1 / 2) ^ n ≠ 0 :=
       mul_ne_zero (Complex.ofReal_ne_zero.mpr (weight_pos y n).ne') (by simp)
@@ -156,9 +162,9 @@ private theorem denseRange_adjoint_desc_component (y : ℕ → E) :
       · simp [component, Pi.single_eq_of_ne hi]
     rw [← Submodule.smul_mem_iff _ hc, ← key]
     exact ⟨_, rfl⟩
-  intro z
-  have hz : z ∈ N := hN ▸ Submodule.mem_top
-  exact hz
+  have hd := Submodule.dense_iff_topologicalClosure_eq_top.mpr hN
+  rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe,
+    AdjointableMap.coe_toContinuousLinearMap] at hd
 
 private theorem denseRange_desc_component {x : ℕ → E}
     (hx : Dense (Submodule.span ℂ {z | ∃ (a : Aᵐᵒᵖ) (n : ℕ), a • x n = z} : Set E)) :
@@ -202,14 +208,17 @@ private theorem denseRange_desc_component {x : ℕ → E}
     exact hle hz
   have hinr : N.comap
       (AdjointableMap.inr Aᵐᵒᵖ E (standardModule A)).toContinuousLinearMap.toLinearMap = ⊤ := by
-    refine hilbertSum.eq_top_of_isClosed
+    refine hilbertSum.eq_top_of_isClosed_of_single_mem
       (hNc.preimage (AdjointableMap.inr Aᵐᵒᵖ E (standardModule A)).continuous) fun n a ↦ ?_
     have h := N.sub_mem (hmem n a) (hinl (op a • y n))
     rwa [add_sub_cancel_left, Submodule.smul_mem_iff _ (by simp)] at h
-  intro z
-  have hz : z ∈ N := AdjointableMap.inl_fst_add_inr_snd (A := Aᵐᵒᵖ) z ▸
-    N.add_mem (hinl z.1) (Submodule.eq_top_iff'.mp hinr z.2)
-  exact hz
+  -- every `z = (z.1, 0) + (0, z.2)` lies in `N`
+  have hN : N = ⊤ := Submodule.eq_top_iff'.mpr fun z ↦
+    AdjointableMap.inl_fst_add_inr_snd (A := Aᵐᵒᵖ) z ▸
+      N.add_mem (hinl z.1) (Submodule.eq_top_iff'.mp hinr z.2)
+  have hd := Submodule.dense_iff_topologicalClosure_eq_top.mpr hN
+  rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe,
+    AdjointableMap.coe_toContinuousLinearMap] at hd
 
 end StabilizingMap
 
@@ -311,6 +320,20 @@ theorem shiftUnitary_apply_add (n : ℕ)
     shiftUnitary A n z (k + n) = z.2 k :=
   (congrArg (fun c : standardModule A ↦ c (k + n))
     (CStarModuleUnitary.ofSurjective_apply _ _ _ z)).trans (shiftSeq_add n _ _ k)
+
+/-- The inverse of the shift reads the vector of `A^n` off the first `n` coordinates. -/
+@[simp]
+theorem shiftUnitary_symm_apply_fst (n : ℕ) (c : standardModule A) (k : Fin n) :
+    ((shiftUnitary A n).symm c).1 k = c k := by
+  conv_rhs => rw [← (shiftUnitary A n).apply_symm_apply c]
+  rw [shiftUnitary_apply_fin]
+
+/-- The inverse of the shift reads the sequence off the coordinates from `n` on. -/
+@[simp]
+theorem shiftUnitary_symm_apply_snd (n : ℕ) (c : standardModule A) (k : ℕ) :
+    ((shiftUnitary A n).symm c).2 k = c (k + n) := by
+  conv_rhs => rw [← (shiftUnitary A n).apply_symm_apply c]
+  rw [shiftUnitary_apply_add]
 
 end standardModule
 

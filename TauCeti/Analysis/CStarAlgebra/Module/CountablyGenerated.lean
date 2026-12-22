@@ -60,6 +60,9 @@ module-compact operators, that is, to the existence of a strictly positive eleme
   `CStarModule.isCountablyGenerated_of_exists_isStrictlyPositive`.
 * `CStarModule.isCountablyGenerated_iff_of_starAlgEquiv`: the same criterion read on any
   C⋆-algebra `⋆`-isomorphic to `K_A(E)`.
+* `CStarModule.IsCountablyGenerated.separableSpace`: a Hilbert space countably generated over `ℂ`
+  is separable, so for a nonseparable Hilbert space `H` the algebra `K(H)` is not σ-unital
+  (`CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal`).
 
 ## References
 
@@ -256,5 +259,34 @@ theorem isCountablyGenerated_iff_of_starAlgEquiv [CompleteSpace E] {B : Type*}
   have hg : DenseRange g := e.surjective.denseRange
   exact ⟨fun ⟨k, hk⟩ => ⟨f k, hk.map f hf⟩,
     fun ⟨b, hb⟩ => ⟨g b, hb.map g hg⟩⟩
+
+/-! ### Hilbert spaces -/
+
+section HilbertSpace
+
+open scoped WithCStarModule
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+
+/-- A Hilbert space that is countably generated as a Hilbert `ℂ`-module is separable: the complex
+span of a countable set is separable. This is the converse of
+`CStarModule.isCountablyGenerated_of_separableSpace`. -/
+theorem IsCountablyGenerated.separableSpace (h : IsCountablyGenerated ℂ H) :
+    TopologicalSpace.SeparableSpace H := by
+  obtain ⟨s, hs, hd⟩ := isCountablyGenerated_iff.mp h
+  refine TopologicalSpace.isSeparable_univ_iff.mp ((hs.isSeparable.span (R := ℂ)).closure.mono ?_)
+  rw [← hd.closure_eq]
+  refine closure_mono (Submodule.span_le.mpr ?_)
+  rintro _ ⟨a, x, hx, rfl⟩
+  exact Submodule.smul_mem _ a (Submodule.subset_span hx)
+
+/-- For a nonseparable Hilbert space `H`, the algebra `K(H)` of compact operators is not σ-unital:
+it has no strictly positive element. -/
+theorem not_exists_isStrictlyPositive_compactOperatorIdeal [CompleteSpace H]
+    (hH : ¬ TopologicalSpace.SeparableSpace H) :
+    ¬ ∃ k : compactOperatorIdeal ℂ H, CStarAlgebra.IsStrictlyPositive k := fun h ↦
+  hH (isCountablyGenerated_of_exists_isStrictlyPositive h).separableSpace
+
+end HilbertSpace
 
 end CStarModule

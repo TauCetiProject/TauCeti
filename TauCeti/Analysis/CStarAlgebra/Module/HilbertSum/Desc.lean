@@ -24,6 +24,9 @@ isometries `single A E i`. For an arbitrary family the assembled map need not be
 * `TauCeti.hilbertSum.desc`: the assembled adjointable map.
 * `TauCeti.hilbertSum.desc_single_apply`: its restriction to a summand.
 * `TauCeti.hilbertSum.adjoint_desc_apply`: the coordinates of its adjoint.
+* `TauCeti.hilbertSum.adjointableMap_ext`, `TauCeti.hilbertSum.eq_desc`: an adjointable map out of
+  the Hilbert direct sum is determined by its restrictions to the summands, so `desc T` is the
+  unique map restricting to each `T i`.
 
 ## References
 
@@ -42,11 +45,22 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
   [∀ i, NormedSpace ℂ (E i)] [∀ i, SMul A (E i)] [∀ i, CStarModule A (E i)]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
-/-- The adjointable map `x ↦ ∑' i, T i (x i)` out of the Hilbert direct sum assembled from a
-family `T i : E i → F` of adjointable maps with summable norms. The sum converges in the norm of
-`AdjointableMap A (hilbertSum A E) F`; see `TauCeti.hilbertSum.hasSum_desc`. -/
+/-- The adjointable map out of the Hilbert direct sum assembled from a family `T i : E i → F` of
+adjointable maps, defined for every family as the sum `∑' i, T i ∘ (single i)*` in
+`AdjointableMap A (hilbertSum A E) F`. When the norms `‖T i‖` are summable this sum converges in
+norm (`TauCeti.hilbertSum.hasSum_desc`) and the map is `x ↦ ∑' i, T i (x i)`
+(`TauCeti.hilbertSum.hasSum_desc_apply`). If the sum does not converge, `desc T` is the junk
+value `0`. -/
 noncomputable def desc (T : ∀ i, AdjointableMap A (E i) F) : AdjointableMap A (hilbertSum A E) F :=
   ∑' i, (T i).comp (single A E i).adjoint
+
+/-- Adjointable maps out of the Hilbert direct sum that agree on every summand are equal. -/
+theorem adjointableMap_ext {S S' : AdjointableMap A (hilbertSum A E) F}
+    (h : ∀ i, S.comp (single A E i) = S'.comp (single A E i)) : S = S' :=
+  AdjointableMap.ext fun x ↦ ((hasSum_single x).map S S.continuous).unique <| by
+    convert (hasSum_single x).map S' S'.continuous using 1
+    funext i
+    simpa using DFunLike.congr_fun (h i) (x i)
 
 variable [∀ i, CompleteSpace (E i)] [CompleteSpace F]
 
@@ -82,5 +96,14 @@ theorem adjoint_desc_apply {T : ∀ i, AdjointableMap A (E i) F} (hT : Summable 
     rw [← AdjointableMap.adjoint_comp]
     exact congrArg _ (AdjointableMap.ext fun x ↦ by simp [hT])
   simpa using DFunLike.congr_fun h y
+
+/-- Uniqueness of the assembled map: an adjointable map out of the Hilbert direct sum that restricts
+to `T i` on every summand is `TauCeti.hilbertSum.desc T`. -/
+theorem eq_desc {T : ∀ i, AdjointableMap A (E i) F} (hT : Summable fun i ↦ ‖T i‖)
+    {S : AdjointableMap A (hilbertSum A E) F} (h : ∀ i, S.comp (single A E i) = T i) :
+    S = desc T :=
+  adjointableMap_ext fun i ↦ by
+    rw [h]
+    exact AdjointableMap.ext fun x ↦ by simp [hT]
 
 end TauCeti.hilbertSum

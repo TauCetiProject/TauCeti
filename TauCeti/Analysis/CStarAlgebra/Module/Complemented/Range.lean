@@ -33,13 +33,12 @@ theorem isOrthogonallyComplemented_rangeSubmodule {B E F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul B F] [CStarModule B F]
     {V : AdjointableMap B E F} (hV : V.adjoint.comp V = .id B E) :
     V.rangeSubmodule.IsOrthogonallyComplemented := by
+  have hP := isStarProjection_self_comp_adjoint_of_adjoint_comp_self_eq_id hV
   refine CStarSubmodule.isOrthogonallyComplemented_iff_exists_selfAdjoint_idempotent.mpr
     ⟨V.comp V.adjoint, ?_, fun x ↦ ?_, ?_⟩
   · refine CStarModule.isAdjointPair_inner_iff.mpr fun x y ↦ ?_
-    rw [← adjoint_inner_right, adjoint_comp, adjoint_adjoint]
-  · have h := DFunLike.congr_fun hV (V.adjoint x)
-    rw [comp_apply, id_apply] at h
-    simp [h]
+    rw [← adjoint_inner_right, ← star_eq_adjoint, hP.isSelfAdjoint.star_eq]
+  · simpa [mul_def] using DFunLike.congr_fun hP.isIdempotentElem.eq x
   · rw [range_self_comp_adjoint_of_adjoint_comp_self_eq_id hV, coe_rangeSubmodule]
 
 end TauCeti.AdjointableMap

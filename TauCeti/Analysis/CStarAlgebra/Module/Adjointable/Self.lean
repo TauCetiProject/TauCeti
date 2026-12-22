@@ -42,8 +42,8 @@ module-compact.
   the right self-module, with adjoint `mulLeft A (star a)` (`adjoint_mulLeft`) and norm `‖a‖`
   (`norm_mulLeft`).
 * `TauCeti.AdjointableMap.mulLeftStarHom A`: the isometric `⋆`-homomorphism `a ↦ L_a`.
-* `TauCeti.AdjointableMap.orbit x`: for a vector `x` of any right Hilbert `A`-module, the
-  adjointable map `a ↦ x a` out of the right self-module, with adjoint `y ↦ ⟨x, y⟩_A`.
+* `TauCeti.AdjointableMap.toSpanSingleton x`: for a vector `x` of any right Hilbert `A`-module,
+  the adjointable map `a ↦ x a` out of the right self-module, with adjoint `y ↦ ⟨x, y⟩_A`.
 * `TauCeti.AdjointableMap.rankOne_eq_mulLeft`: `θ_{a,b} = L_{a * star b}`.
 * `TauCeti.AdjointableMap.mem_compactOperator_mulOpposite_iff`: an adjointable operator on the
   right self-module is module-compact iff it is a left multiplication.
@@ -170,14 +170,14 @@ end MulLeft
 
 /-! ### Maps out of the right self-module -/
 
-section Orbit
+section ToSpanSingleton
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E]
 
 /-- For a vector `x` of a right Hilbert `A`-module `E`, the map `a ↦ x a` from the right
 self-module of `A` to `E`, as an adjointable map. Its adjoint is `y ↦ ⟨x, y⟩_A`
-(`TauCeti.AdjointableMap.adjoint_orbit_apply`). -/
-noncomputable def orbit (x : E) : AdjointableMap Aᵐᵒᵖ A E where
+(`TauCeti.AdjointableMap.adjoint_toSpanSingleton_apply`). -/
+noncomputable def toSpanSingleton (x : E) : AdjointableMap Aᵐᵒᵖ A E where
   toContinuousLinearMap := LinearMap.mkContinuous
     { toFun a := op a • x
       map_add' a b := by rw [op_add, CStarModule.add_smul]
@@ -190,23 +190,24 @@ noncomputable def orbit (x : E) : AdjointableMap Aᵐᵒᵖ A E where
     simp [CStarModule.innerSL_apply]
 
 @[simp]
-theorem orbit_apply (x : E) (a : A) : orbit x a = op a • x :=
+theorem toSpanSingleton_apply (x : E) (a : A) : toSpanSingleton x a = op a • x :=
   (rfl)
 
 /-- The adjoint of `a ↦ x a` is `y ↦ ⟨x, y⟩_A`. -/
 @[simp]
-theorem adjoint_orbit_apply (x y : E) : (orbit x).adjoint y = unop (inner Aᵐᵒᵖ x y) :=
+theorem adjoint_toSpanSingleton_apply (x y : E) :
+    (toSpanSingleton x).adjoint y = unop (inner Aᵐᵒᵖ x y) :=
   adjoint_mk_apply ..
 
 /-- On the right self-module, `x ↦ a x` is left multiplication by `a`. -/
-theorem orbit_eq_mulLeft (a : A) : orbit a = mulLeft A a :=
+theorem toSpanSingleton_eq_mulLeft (a : A) : toSpanSingleton a = mulLeft A a :=
   ext fun x ↦ by simp [MulOpposite.smul_eq_mul_unop]
 
 /-- The operator `a ↦ x a` has norm at most `‖x‖`. -/
-theorem norm_orbit_le (x : E) : ‖orbit (A := A) x‖ ≤ ‖x‖ :=
+theorem norm_toSpanSingleton_le (x : E) : ‖toSpanSingleton (A := A) x‖ ≤ ‖x‖ :=
   opNorm_le_bound _ (norm_nonneg x) (CStarModule.norm_op_smul_le · x)
 
-end Orbit
+end ToSpanSingleton
 
 /-! ### Module-compact operators on the right self-module -/
 
