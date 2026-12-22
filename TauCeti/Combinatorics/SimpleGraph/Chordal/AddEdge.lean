@@ -18,10 +18,10 @@ such that `G ⊔ edge u v` is again chordal and has a unique maximal clique that
 `G` (`SimpleGraph.IsChordal.exists_isChordal_sup_edge_existsUnique_maximal`). Moreover that
 maximal clique contains every clique of `G ⊔ edge u v` through `u` and `v`
 (`SimpleGraph.IsChordal.exists_isChordal_sup_edge`). Adding such edges one at a time joins every
-finite chordal graph to the complete graph through chordal graphs, and at each step the cliques
-that are new are exactly the cliques inside a single maximal clique. This is how positive definite
-completions are built on a chordal pattern: each step specifies one more entry of the matrix, and
-only the principal submatrix on the new maximal clique has to be checked.
+finite chordal graph to the complete graph through chordal graphs, and at each step every new
+clique contains `u` and `v` and lies inside a single maximal clique, the unique new one. This is
+how positive definite completions are built on a chordal pattern: each step specifies one more
+entry of the matrix, and only the principal submatrix on the new maximal clique has to be checked.
 
 The proof uses a perfect elimination ordering `σ` of `G`, in which the later neighbours of every
 vertex are pairwise adjacent.
@@ -129,20 +129,18 @@ private theorem exists_lt_not_adj_forall_adj (σ : V ≃ Fin n) (hG : G ≠ ⊤)
   · exact (hmax ⟨v, w, h, hvw⟩).not_gt huv
 
 /-- A finite chordal graph `G` that is not complete has two distinct nonadjacent vertices `u` and
-`v` such that `G ⊔ edge u v` is chordal and has a clique `K` through `u` and `v` that contains
-every clique of `G ⊔ edge u v` through `u` and `v`. -/
+`v` such that `G ⊔ edge u v` is chordal and has a clique `K` that contains every clique of
+`G ⊔ edge u v` through `u` and `v`. -/
 theorem IsChordal.exists_isChordal_sup_edge [Finite V] (hG : G.IsChordal) (hG' : G ≠ ⊤) :
     ∃ u v, u ≠ v ∧ ¬G.Adj u v ∧ (G ⊔ edge u v).IsChordal ∧
-      ∃ K, (G ⊔ edge u v).IsClique K ∧ u ∈ K ∧ v ∈ K ∧
+      ∃ K, (G ⊔ edge u v).IsClique K ∧
         ∀ s, (G ⊔ edge u v).IsClique s → u ∈ s → v ∈ s → s ⊆ K := by
   obtain ⟨n, σ, hσ⟩ := hG.exists_isPerfectEliminationOrder
   obtain ⟨u, v, huv, hnadj, h⟩ := exists_lt_not_adj_forall_adj σ hG'
   have hσ' := hσ.sup_edge huv fun w _ hw hwv ↦ h w hw hwv
   have hne : u ≠ v := ne_of_apply_ne σ huv.ne
-  refine ⟨u, v, hne, hnadj, hσ'.isChordal, _, hσ'.isClique_insert u, Set.mem_insert u _,
-    Set.mem_insert_of_mem u ⟨?_, huv⟩, fun s hs hus hvs ↦
-      hσ.subset_of_isClique_sup_edge huv hnadj hs hus hvs⟩
-  simp [sup_adj, edge_adj, hne]
+  exact ⟨u, v, hne, hnadj, hσ'.isChordal, _, hσ'.isClique_insert u, fun s hs hus hvs ↦
+    hσ.subset_of_isClique_sup_edge huv hnadj hs hus hvs⟩
 
 /-- **Chordal completion by one edge.** A finite chordal graph `G` that is not complete has two
 distinct nonadjacent vertices `u` and `v` such that `G ⊔ edge u v` is chordal and has a unique
@@ -151,9 +149,9 @@ theorem IsChordal.exists_isChordal_sup_edge_existsUnique_maximal [Finite V] (hG 
     (hG' : G ≠ ⊤) :
     ∃ u v, u ≠ v ∧ ¬G.Adj u v ∧ (G ⊔ edge u v).IsChordal ∧
       ∃! s, Maximal (G ⊔ edge u v).IsClique s ∧ ¬G.IsClique s := by
-  obtain ⟨u, v, hne, hnadj, hc, K, hK, hu, hv, hmax⟩ := hG.exists_isChordal_sup_edge hG'
+  obtain ⟨u, v, hne, hnadj, hc, K, hK, hmax⟩ := hG.exists_isChordal_sup_edge hG'
   have hiff (s : Set V) := maximal_isClique_sup_edge_and_not_isClique_iff (s := s) hne hnadj hK
-    hu hv hmax
+    hmax
   exact ⟨u, v, hne, hnadj, hc, K, (hiff K).2 rfl, fun s hs ↦ (hiff s).1 hs⟩
 
 end SimpleGraph

@@ -319,12 +319,17 @@ theorem IsClique.not_isClique_iff_of_sup_edge {u v : V} (hs : (G ⊔ edge u v).I
     simpa [Set.sdiff_singleton_eq_self hv] using hs.sdiff_of_sup_edge
 
 /-- Let `u` and `v` be distinct vertices that are not adjacent in `G`, and let `K` be a clique of
-`G ⊔ edge u v` that contains `u` and `v` and contains every clique of `G ⊔ edge u v` through `u`
-and `v`. Then `K` is the only maximal clique of `G ⊔ edge u v` that is not a clique of `G`. -/
+`G ⊔ edge u v` that contains every clique of `G ⊔ edge u v` through `u` and `v`. Then `K` is the
+only maximal clique of `G ⊔ edge u v` that is not a clique of `G`. -/
 theorem maximal_isClique_sup_edge_and_not_isClique_iff {u v : V} {K : Set V} (hne : u ≠ v)
-    (huv : ¬G.Adj u v) (hK : (G ⊔ edge u v).IsClique K) (hu : u ∈ K) (hv : v ∈ K)
+    (huv : ¬G.Adj u v) (hK : (G ⊔ edge u v).IsClique K)
     (hmax : ∀ t, (G ⊔ edge u v).IsClique t → u ∈ t → v ∈ t → t ⊆ K) :
     Maximal (G ⊔ edge u v).IsClique s ∧ ¬G.IsClique s ↔ s = K := by
+  -- the pair `{u, v}` is a clique of `G ⊔ edge u v`, so it lies in `K`
+  have huvK : {u, v} ⊆ K :=
+    hmax {u, v} (isClique_pair.2 fun _ ↦ by simp [sup_adj, edge_adj, hne]) (by simp) (by simp)
+  have hu : u ∈ K := huvK (by simp)
+  have hv : v ∈ K := huvK (by simp)
   constructor
   · rintro ⟨hs, hsG⟩
     obtain ⟨hus, hvs⟩ := (hs.1.not_isClique_iff_of_sup_edge hne huv).1 hsG
