@@ -46,6 +46,8 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
   common end point has mean `E (Z s - Z t) (Z s - Z u) = γ(s - t) + γ(s - u) - γ(u - t)`.
 * `TauCeti.IsSecondOrderStationary.isIntrinsicallyStationary`: a second-order stationary field
   over a finite measure is intrinsically stationary, with `γ(h) = C(0) - C(h)`.
+* `TauCeti.IsSecondOrderStationary.integral_sq_sub`: over a finite measure, the increments have
+  mean square `E (Z x - Z y)² = 2 (C(0) - C(x - y))`.
 * `TauCeti.IsSecondOrderStationary.stationaryCov_properties`: `C(0) ≥ 0`, `C(-h) = C(h)`,
   `|C(h)| ≤ C(0)`, and `C` is positive definite, over any measure
   (`TauCeti.IsSecondOrderStationary.posSemidef_covariance`).
@@ -377,6 +379,12 @@ theorem isIntrinsicallyStationary [IsFiniteMeasure P] (hZ : IsSecondOrderStation
     simp only [zero_add] at this
     rw [semivariogram_def, this]
     ring
+
+/-- Over a finite measure, the mean square of an increment of a second-order stationary field is
+`E (Z x - Z y)² = 2 (C(0) - C(x - y))`. -/
+theorem integral_sq_sub [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (x y : G) :
+    ∫ ω, (Z x ω - Z y ω) ^ 2 ∂P = 2 * (stationaryCov Z P 0 - stationaryCov Z P (x - y)) := by
+  rw [hZ.isIntrinsicallyStationary.1.integral_sq_sub, hZ.isIntrinsicallyStationary.2]
 
 end IsSecondOrderStationary
 

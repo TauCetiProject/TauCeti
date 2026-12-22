@@ -86,7 +86,7 @@ theorem bound_of_forall_norm_lt (ϖ : PseudoUniformizer R) (f : 𝓕)
     {δ B : ℝ} (k : ℤ) (hδ : ‖(ϖ.unit : R)‖ ^ k < δ)
     (hf : ∀ x : E, ‖x‖ < δ → ‖f x‖ ≤ B) (x : E) :
     ‖f x‖ ≤ B * (‖(ϖ.unit : R)‖ ^ (k + 1))⁻¹ * ‖x‖ := by
-  have hB := nonneg_of_forall_norm_lt f ((zpow_pos ϖ.norm_pos k).trans hδ) hf
+  have hB := nonneg_of_forall_norm_lt ((zpow_pos ϖ.norm_pos k).trans hδ) hf
   set r := ‖(ϖ.unit : R)‖
   have hr0 : 0 < r := ϖ.norm_pos
   rcases eq_or_ne ‖x‖ 0 with hx | hx
@@ -327,7 +327,7 @@ theorem ringOpNorm_le_of_forall_norm_lt (ϖ : PseudoUniformizer R) (f : E →L[R
     {δ B : ℝ} (k : ℤ) (hδ : ‖(ϖ.unit : R)‖ ^ k < δ)
     (hf : ∀ x : E, ‖x‖ < δ → ‖f x‖ ≤ B) :
     ‖f‖ ≤ B * (‖(ϖ.unit : R)‖ ^ (k + 1))⁻¹ := by
-  have hB := nonneg_of_forall_norm_lt f ((zpow_pos ϖ.norm_pos k).trans hδ) hf
+  have hB := nonneg_of_forall_norm_lt ((zpow_pos ϖ.norm_pos k).trans hδ) hf
   exact f.ringOpNorm_le_bound (by positivity)
     (ϖ.bound_of_forall_norm_lt f k hδ hf)
 
