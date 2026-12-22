@@ -69,6 +69,14 @@ remaining off-diagonal block is killed by `D` (respectively `A`) in the form-pre
 * `Matrix.unitaryGroupOf.sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl`: for
   left-regular `D`, an element `g ∈ U(fromBlocks A 0 0 D)` fixes `w.toCols₂` if and only if
   `g = w * fromBlocksInl A D y * w⁻¹` for some `y ∈ U(A)`.
+* `Matrix.unitaryGroupOf.conjTranspose_toCols₁_mul_fromBlocks_mul_toCols₁`: the first block of
+  columns of an element of `U(fromBlocks A 0 0 D)` has Gram matrix `A`.
+* `Matrix.unitaryGroupOf.toCols₁_eq_toCols₁_mul_iff_exists_mul_fromBlocksHom`: for left-regular `A`
+  and `c ∈ U(A)`, the first block of columns of `g` is that of `h` times `c` if and only if
+  `g = h * diag(c, d)` for some `d ∈ U(D)`.
+* `Matrix.unitaryGroupOf.exists_toCols₁_eq_toCols₁_mul_iff_inv_mul_mem_range_fromBlocksHom`: over a
+  commutative ring and for left-regular `A`, the first block of columns of `g` is that of `h` times
+  some square matrix if and only if `h⁻¹ * g` lies in the image of `U(A) × U(D)`.
 
 ## Attribution
 
@@ -96,6 +104,15 @@ The conjugated block-inclusion identities `conj_fromBlocksInl_sub_one`,
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 generalized from `ℂ`, diagonal sign matrices, and `n = Unit` to arbitrary star rings and
 left-regular block forms `D`.
+
+The comparison of first blocks of columns, `conjTranspose_toCols₁_mul_fromBlocks_mul_toCols₁`,
+`toCols₁_eq_toCols₁_mul_iff_exists_mul_fromBlocksHom` and
+`exists_toCols₁_eq_toCols₁_mul_iff_inv_mul_mem_range_fromBlocksHom`, is adapted from
+`New.Exchange.gram_signMatrix_fromRows_one_zero` and `New.Exchange.exists_unitary_pair_of_frame` in
+`src/New/Determinant/Exchange/RealVectors.lean` of
+https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized from families of diagonal sign matrices over `ℂ` to
+left-regular block forms `A`.
 -/
 
 public section
@@ -404,6 +421,91 @@ theorem sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl (hD : IsLeft
     exact ⟨toBlocks₁₂_one, toBlocks₂₂_one⟩
   obtain ⟨y, hy⟩ := (mem_range_fromBlocksInl_iff hD).2 hcols
   exact ⟨y, by rw [hy]; group⟩
+
+/-- The first block of columns of an element of `U(fromBlocks A 0 0 D)` has Gram matrix `A`. -/
+theorem conjTranspose_toCols₁_mul_fromBlocks_mul_toCols₁
+    (g : unitaryGroupOf (fromBlocks A 0 0 D)) :
+    ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ᴴ * fromBlocks A 0 0 D *
+      ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ = A := by
+  have h := congrArg toBlocks₁₁ (mem_unitaryGroupOf_iff.1 g.property)
+  rw [toBlocks_fromBlocks₁₁] at h
+  -- the upper-left block of `gᴴ * J * g` is, entry by entry, the product for the first columns
+  exact h
+
+/-- Let `A` be left-regular and `c ∈ U(A)`. The first block of columns of `g` is that of `h` times
+`c` if and only if `g = h * diag(c, d)` for some `d ∈ U(D)`. -/
+theorem toCols₁_eq_toCols₁_mul_iff_exists_mul_fromBlocksHom (hA : IsLeftRegular A)
+    (g h : unitaryGroupOf (fromBlocks A 0 0 D)) (c : unitaryGroupOf A) :
+    ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ =
+        ((h : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ * ((c : GL m R) : Matrix m m R) ↔
+      ∃ d : unitaryGroupOf D, h * fromBlocksHom A D (c, d) = g := by
+  -- the first columns of `h * diag(c, d)` are those of `h` times `c`
+  have key (x : unitaryGroupOf (fromBlocks A 0 0 D)) (d : unitaryGroupOf D) :
+      (((x * fromBlocksHom A D (c, d) : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
+        Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ =
+      ((x : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ * ((c : GL m R) : Matrix m m R) := by
+    rw [Subgroup.coe_mul, Units.val_mul, toCols₁_mul, coe_fromBlocksHom, coe_fromBlocksGL]
+    generalize ((x : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) = X
+    rw [← fromCols_fromRows_eq_fromBlocks, toCols₁_fromCols]
+    conv_lhs => rw [← fromCols_toCols X]
+    rw [fromCols_mul_fromRows, Matrix.mul_zero, add_zero]
+  refine ⟨fun hg ↦ ?_, fun ⟨d, hd⟩ ↦ hd ▸ key h d⟩
+  -- `(h * diag(c, 1))⁻¹ * g` has the first columns of the identity
+  let y := h * fromBlocksHom A D (c, 1)
+  have hcols : (((y⁻¹ * g : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
+      Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ = fromRows 1 0 := by
+    rw [Subgroup.coe_mul, Units.val_mul, toCols₁_mul, hg, ← key h 1, ← toCols₁_mul,
+      Subgroup.coe_inv, Units.inv_mul, toCols₁_eq_fromRows_iff]
+    exact ⟨toBlocks₁₁_one, toBlocks₂₁_one⟩
+  obtain ⟨d, hd⟩ := (mem_range_fromBlocksInr_iff hA).2 hcols
+  refine ⟨d, ?_⟩
+  rw [fromBlocksInr_apply, eq_inv_mul_iff_mul_eq, mul_assoc, ← map_mul] at hd
+  simpa using hd
+
+section CommRing
+
+variable {R : Type*} [CommRing R] [StarRing R] {A : Matrix m m R} {D : Matrix n n R}
+
+/-- Over a commutative ring, let `A` be left-regular. The first block of columns of `g` is that of
+`h` times some square matrix if and only if `h⁻¹ * g` is block diagonal, that is, lies in the image
+of `U(A) × U(D)`. The square matrix is then an element of `U(A)`. -/
+theorem exists_toCols₁_eq_toCols₁_mul_iff_inv_mul_mem_range_fromBlocksHom (hA : IsLeftRegular A)
+    (g h : unitaryGroupOf (fromBlocks A 0 0 D)) :
+    (∃ c : Matrix m m R, ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ =
+        ((h : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ * c) ↔
+      h⁻¹ * g ∈ (fromBlocksHom A D).range := by
+  constructor
+  · rintro ⟨c, hc⟩
+    -- `h⁻¹ * g` has first columns `(c, 0)`
+    have hcols : (((h⁻¹ * g : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
+        Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ = fromRows c 0 := by
+      have hone : (1 : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ = fromRows 1 0 :=
+        toCols₁_eq_fromRows_iff.2 ⟨toBlocks₁₁_one, toBlocks₂₁_one⟩
+      rw [Subgroup.coe_mul, Units.val_mul, toCols₁_mul, hc, ← Matrix.mul_assoc, ← toCols₁_mul,
+        Subgroup.coe_inv, Units.inv_mul, hone, fromRows_mul, Matrix.one_mul, Matrix.zero_mul]
+    obtain ⟨h₁₁, h₂₁⟩ := toCols₁_eq_fromRows_iff.1 hcols
+    generalize h⁻¹ * g = x at h₁₁ h₂₁ ⊢
+    refine mem_range_fromBlocksHom_iff.2 ⟨?_, h₂₁⟩
+    -- `x` is block triangular and invertible, so its corner `c` is invertible
+    have hdet : IsUnit c.det := by
+      have hx := isUnits_det_units (x : GL (m ⊕ n) R)
+      rw [← fromBlocks_toBlocks ((x : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R), h₁₁, h₂₁,
+        det_fromBlocks_zero₂₁] at hx
+      exact isUnit_of_mul_isUnit_left hx
+    have hdet' : IsUnit cᴴ.det := by simpa [det_conjTranspose] using hdet.star
+    -- form preservation gives `cᴴ * A * x₁₂ = 0`
+    have hform := (mem_unitaryGroupOf_fromBlocks_iff.1 x.property).2.1
+    rw [h₁₁, h₂₁, conjTranspose_zero, Matrix.zero_mul, Matrix.zero_mul, add_zero,
+      Matrix.mul_assoc] at hform
+    have hA₁₂ := congrArg (cᴴ⁻¹ * ·) hform
+    simp only [Matrix.nonsing_inv_mul_cancel_left _ _ hdet', Matrix.mul_zero] at hA₁₂
+    exact Matrix.mul_left_cancel_of_mulVec_injective
+      (Matrix.isLeftRegular_iff_mulVec_injective.mp hA) (hA₁₂.trans (Matrix.mul_zero A).symm)
+  · rintro ⟨⟨c, d⟩, hcd⟩
+    exact ⟨_, (toCols₁_eq_toCols₁_mul_iff_exists_mul_fromBlocksHom hA g h c).2
+      ⟨d, by rw [hcd, mul_inv_cancel_left]⟩⟩
+
+end CommRing
 
 end unitaryGroupOf
 
