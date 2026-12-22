@@ -66,7 +66,7 @@ end TauCeti
 
 namespace Subgroup
 
-variable {k : ℕ} {G R X ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {k : ℕ} {G R X ι : Type*} [Group G] [TopologicalSpace G]
   [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R] {N : Subgroup G}
 
 variable {ρ : G →* Rˣ} (hρ : IsClosedEmbedding ρ)
@@ -84,6 +84,7 @@ theorem IsTangentFrame.exists_transverse_correction :
         ∀ u ∈ closedBall (0 : Fin k → ℝ) r,
           linearExp ρ (B u) * g * (linearExp ρ (B (θ u)))⁻¹ ∈ V ∧
           P ((ρ (linearExp ρ (B u) * g * (linearExp ρ (B (θ u)))⁻¹)).val - 1) = 0 := by
+  let := hρ.isInducing.isTopologicalGroup ρ
   obtain ⟨φ, r, hr, he, hs⟩ := exists_right_correction h.left_inv
   let D := closedBall (0 : Fin k → ℝ) r
   let f (u) := linearExp ρ (B u)
@@ -92,31 +93,28 @@ theorem IsTangentFrame.exists_transverse_correction :
   have hf : Continuous f := h.continuous_linearExp hρ
   have hc : Continuous (fun g ↦ (ρ g).val) := Units.continuous_val.comp hρ.continuous
   refine ⟨r, hr, fun V hv ↦ ?_⟩
-  have hD : D ×ˢ {(1 : G)} ⊆ interior (F ⁻¹' V) := by
-    rintro ⟨u, g⟩ ⟨hu, hg⟩
-    obtain rfl := mem_singleton_iff.mp hg
+  have hD : ∀ᶠ g in 𝓝 (1 : G), ∀ u ∈ D, F (u, g) ∈ V := by
+    apply (isCompact_closedBall _ _).eventually_forall_of_forall_eventually
+    intro u hu
     have ht : ContinuousAt (fun p : (Fin k → ℝ) × G ↦ θ p.2 p.1) (u, 1) :=
       (he u hu).2.comp_of_eq
         (continuous_fst.prodMk (hc.comp continuous_snd)).continuousAt (by simp)
     have hh : ContinuousAt F (u, 1) :=
       ((hf.comp continuous_fst).continuousAt.mul continuous_snd.continuousAt).mul
         (hf.continuousAt.comp ht).inv
-    apply mem_interior_iff_mem_nhds.mpr
-    exact hh (by simpa [F, θ, (he u hu).1] using hv)
-  obtain ⟨Z, W, _, hw, hz, h₁, hsub⟩ :=
-    generalized_tube_lemma (isCompact_closedBall _ _) isCompact_singleton isOpen_interior hD
+    exact (hh.comp (x := (1, u)) continuous_swap.continuousAt)
+      (show V ∈ 𝓝 (F (u, 1)) by simpa [F, θ, (he u hu).1] using hv)
   have ht := hc.tendsto 1
   simp only [map_one, Units.val_one] at ht
-  filter_upwards [ht.eventually hs, hw.mem_nhds (h₁ rfl)] with g hg hw'
+  filter_upwards [ht.eventually hs, hD] with g hg hw'
   refine ⟨θ g, fun _ hu ↦ (hg.1 _ hu).1, ?_, fun u hu ↦ ?_⟩
   · apply AntilipschitzWith.of_le_mul_dist
     intro u v
     rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
     simpa only [NNReal.coe_ofNat, Set.domRestrict_apply] using hg.2 _ u.property _ v.property
-  have hh := interior_subset (hsub (show (u, g) ∈ Z ×ˢ W from ⟨hz hu, hw'⟩))
-  refine ⟨hh, ?_⟩
-  rw [← h.linearExp_neg hρ, map_mul, map_mul, h.map_linearExp hρ, h.map_linearExp hρ,
-    Units.val_mul, Units.val_mul, TauCeti.expUnit_coe, TauCeti.expUnit_coe]
+  refine ⟨hw' u hu, ?_⟩
+  rw [← h.linearExp_neg hρ]
+  simp only [map_mul, h.map_linearExp hρ, Units.val_mul, TauCeti.expUnit_coe]
   exact (hg.1 u hu).2
 
 end Subgroup

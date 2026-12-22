@@ -28,6 +28,8 @@ hold for forms of a type. On a subspace of arrows, the lift is bilinear in the d
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.hasRapidDecay`: forms of the source type of an
+  arrow have rapid decay.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.omega_ofFinite`,
   `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.toRepresentation_formLift`: over
   `Γ_S \ G(s)`, `ω (k, k') φ` is an arrow for finite points `k`, `k'`, and right translation of
@@ -93,9 +95,22 @@ def IsArrow (φ : X) : Prop :=
 
 variable {Θ ν μs μt e e'} {φ : X}
 
+/-- The defining property of an arrow, one form at a time. -/
+theorem isArrow_iff : Θ.IsArrow ν μs μt e e' φ ↔
+    ∀ y : (S.formsOfType μs e).toSubmodule, S.HasRapidDecay (y.val : adelicUnitaryGroup E s → ℂ) ∧
+      ∃ z : (T.formsOfType μt e').toSubmodule,
+        (z.val : adelicUnitaryGroup E t → ℂ) = Θ.lift ν φ y.val :=
+  Iff.rfl
+
 namespace IsArrow
 
 variable [OpensMeasurableSpace (adelicUnitaryGroup E s)] [IsFiniteMeasure ν]
+
+omit [OpensMeasurableSpace (adelicUnitaryGroup E s)] [IsFiniteMeasure ν] in
+/-- If there is an arrow from `e` to `e'`, then every form of type `e` on `S` has rapid decay. -/
+theorem hasRapidDecay (hφ : Θ.IsArrow ν μs μt e e' φ) (y : (S.formsOfType μs e).toSubmodule) :
+    S.HasRapidDecay (y.val : adelicUnitaryGroup E s → ℂ) :=
+  (hφ y).left
 
 /-- The theta lift by an arrow is additive on forms of type `e`. -/
 private theorem lift_add (hφ : Θ.IsArrow ν μs μt e e' φ) (y y' : (S.formsOfType μs e).toSubmodule)
