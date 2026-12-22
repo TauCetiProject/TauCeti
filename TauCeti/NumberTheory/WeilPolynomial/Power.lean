@@ -42,6 +42,8 @@ extension. On the polynomial side, the `r`-th Weil power of a Weil `q`-polynomia
 * `TauCeti.weilPower_eq_charpoly_companion_pow`, `TauCeti.weilPower_eq_resultant`: the Weil power
   is the characteristic polynomial of the `r`-th power of the companion matrix of `P`, and the
   resultant `Res_Y(P(Y), X - Y ^ r)`.
+* `TauCeti.neg_one_pow_mul_coeff_zero_weilPower`: the product of the roots of the Weil power,
+  read off the constant term, is the `r`-th power of that of `P`.
 * `TauCeti.weilPower_one`, `TauCeti.weilPower_zero`: the first power is `P` and the zeroth is
   `(X - 1) ^ natDegree P`.
 * `TauCeti.weilPower_mul`, `TauCeti.weilPower_weilPower`: Weil powers are multiplicative in `P`
@@ -141,6 +143,17 @@ theorem natDegree_weilPower (hP : P.Monic) (r : ℕ) :
   cases subsingleton_or_nontrivial R
   · simp only [natDegree_of_subsingleton]
   · rw [weilPower_eq_charpoly_companion_pow, Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin]
+
+/-- **The constant term of a Weil power.** For a monic polynomial `P` of degree `n`, the product
+of the roots `(-1) ^ n * a₀` of the `r`-th Weil power is the `r`-th power of that of `P`. -/
+theorem neg_one_pow_mul_coeff_zero_weilPower (hP : P.Monic) (r : ℕ) :
+    (-1) ^ P.natDegree * (weilPower hP r).coeff 0 =
+      ((-1) ^ P.natDegree * P.coeff 0) ^ r := by
+  have hpow := Matrix.det_eq_sign_charpoly_coeff (P.companion ^ r)
+  have hone := Matrix.det_eq_sign_charpoly_coeff P.companion
+  rw [Fintype.card_fin, ← weilPower_eq_charpoly_companion_pow hP] at hpow
+  rw [Fintype.card_fin, charpoly_companion hP] at hone
+  rw [← hpow, Matrix.det_pow, hone]
 
 /-- The zeroth power sum of `P` is its degree. -/
 @[simp]
