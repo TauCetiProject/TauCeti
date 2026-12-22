@@ -207,13 +207,14 @@ theorem dynamicalDistance_apply_le_dynamicalDistance_natCast_mul (ht : 0 ≤ t) 
 `δ` apart for the dynamical distance of the time-`t` map over `n ≥ 1` steps are less than `ε` apart
 for that of the flow over the horizon `n * t`. For `n = 0` this fails, since the left-hand distance
 is then `0` for all points. -/
-theorem dynamicalDistance_natCast_mul_lt {δ : ℝ} {n : ℕ} (hn : 0 < n) (hδ : 0 < δ) (hε : 0 < ε)
+theorem dynamicalDistance_natCast_mul_lt {δ : ℝ} {n : ℕ} (hn : 0 < n) (hε : 0 < ε)
     (h : ∀ y z, dist y z < δ → ∀ s ∈ Icc 0 t, dist (g s y) (g s z) < ε)
     (hxy : TauCeti.dynamicalDistance (g t) n x y < δ) :
     g.dynamicalDistance (n * t) x y < ε :=
   (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt hε).1 <|
     g.dynEntourage_subset_flowBowenEntourage (V := {p | dist p.1 p.2 < δ}) h hn <|
-      Dynamics.mem_dynEntourage.2 <| (TauCeti.dynamicalDistance_lt_iff hδ).1 hxy
+      Dynamics.mem_dynEntourage.2 <| (TauCeti.dynamicalDistance_lt_iff
+        ((TauCeti.dynamicalDistance_nonneg _ _ _ _).trans_lt hxy)).1 hxy
 
 /-- On a compact space, points close for the dynamical distance of the time-`t` map over `n ≥ 1`
 steps are close for that of the flow over the horizon `n * t`, uniformly in `n`. -/
@@ -223,7 +224,7 @@ theorem exists_forall_dynamicalDistance_natCast_mul_lt [CompactSpace X] (t : ℝ
   obtain ⟨V, hV, hVε⟩ := TauCeti.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact g
     (isCompact_Icc (a := (0 : ℝ)) (b := t)) (Metric.dist_mem_uniformity hε)
   obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1 hV
-  exact ⟨δ, hδ, fun n hn x y ↦ g.dynamicalDistance_natCast_mul_lt hn hδ hε
+  exact ⟨δ, hδ, fun n hn x y ↦ g.dynamicalDistance_natCast_mul_lt hn hε
     fun y z hyz s hs ↦ hVε y z (hδV hyz) s hs⟩
 
 /-! ### Two-sided Bowen balls -/
