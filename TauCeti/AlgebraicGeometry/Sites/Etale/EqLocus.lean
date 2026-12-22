@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 public import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 
@@ -13,25 +14,25 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 
 Let `F` be a sheaf on the small étale site of a scheme `X`, with values in a concrete category
 `A`, and let `s, t` be two sections of `F` over an étale `X`-scheme `U`. Their *agreement locus*
-`AlgebraicGeometry.Scheme.smallEtaleEqLocus F s t` is the union of the images of the étale
+`CategoryTheory.Sheaf.smallEtaleEqLocus F s t` is the union of the images of the étale
 morphisms `g : V ⟶ U` of étale `X`-schemes along which `s` and `t` restrict to the same section. It
 is an open subset of `U`, since étale morphisms are open maps.
 
 The locus is compatible with restriction along morphisms of étale `X`-schemes
-(`AlgebraicGeometry.Scheme.smallEtaleEqLocus_map`), and it is the whole of `U` exactly when
-`s = t` (`AlgebraicGeometry.Scheme.smallEtaleEqLocus_eq_top_iff`). It is computed by stalks: a
+(`CategoryTheory.Sheaf.smallEtaleEqLocus_map`), and it is the whole of `U` exactly when
+`s = t` (`CategoryTheory.Sheaf.smallEtaleEqLocus_eq_top_iff`). It is computed by stalks: a
 point `u` of `U` lies in it if and only if the germs of `s` and `t` agree at a geometric point of
 `U` over `u`, and then they agree at every such geometric point
-(`AlgebraicGeometry.Scheme.mem_smallEtaleEqLocus_iff_toPresheafFiber`).
+(`CategoryTheory.Sheaf.mem_smallEtaleEqLocus_iff_toPresheafFiber`).
 
 The main result is Stacks, Lemma 59.39.1: the agreement locus is stable under arbitrary base
 change. For a morphism of schemes `f : T ⟶ X`, the pullbacks of `s` and `t` to sections of the
 inverse image `f⁻¹ F` over `U ×_X T` agree if and only if the projection `U ×_X T ⟶ U` lands in the
-agreement locus (`AlgebraicGeometry.Scheme.smallEtaleAdjunction_unit_app_eq_iff`). One direction
+agreement locus (`CategoryTheory.Sheaf.smallEtaleAdjunction_unit_app_eq_iff`). One direction
 compares stalks, since the stalk of `f⁻¹ F` at a geometric point `y` of `T` is the stalk of `F` at
 `f ∘ y`; the other restricts to the base changes of the étale morphisms covering the agreement
 locus. In particular, pulling back sections along a surjective morphism is injective
-(`AlgebraicGeometry.Scheme.smallEtaleAdjunction_unit_app_injective`).
+(`CategoryTheory.Sheaf.smallEtaleAdjunction_unit_app_injective`).
 
 Stacks, Lemma 59.39.2 deduces from this that the inverse image of `F` on the big site of `X`,
 `T ↦ Γ(T, f⁻¹ F)`, satisfies the sheaf condition for fpqc coverings, the input of Stacks,
@@ -40,14 +41,14 @@ Lemma 59.100.1 on the comparison `a_X` between big fppf sheaves and small étale
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.smallEtaleEqLocus`: the open locus where two sections agree.
-* `AlgebraicGeometry.Scheme.smallEtaleEqLocus_map`: compatibility with restriction.
-* `AlgebraicGeometry.Scheme.mem_smallEtaleEqLocus_iff_toPresheafFiber`: its points are those where
+* `CategoryTheory.Sheaf.smallEtaleEqLocus`: the open locus where two sections agree.
+* `CategoryTheory.Sheaf.smallEtaleEqLocus_map`: compatibility with restriction.
+* `CategoryTheory.Sheaf.mem_smallEtaleEqLocus_iff_toPresheafFiber`: its points are those where
   the germs agree.
-* `AlgebraicGeometry.Scheme.eq_of_smallEtale_iUnion_range_eq_univ`: two sections agreeing on the
+* `CategoryTheory.Sheaf.eq_of_smallEtale_iUnion_range_eq_univ`: two sections agreeing on the
   members of a jointly surjective étale family are equal.
-* `AlgebraicGeometry.Scheme.smallEtaleAdjunction_unit_app_eq_iff`: stability under base change.
-* `AlgebraicGeometry.Scheme.smallEtaleAdjunction_unit_app_injective`: injectivity of pullback of
+* `CategoryTheory.Sheaf.smallEtaleAdjunction_unit_app_eq_iff`: stability under base change.
+* `CategoryTheory.Sheaf.smallEtaleAdjunction_unit_app_injective`: injectivity of pullback of
   sections along surjective morphisms.
 
 ## References
@@ -60,9 +61,9 @@ public section
 
 universe u
 
-open CategoryTheory Limits Opposite TopologicalSpace
+open AlgebraicGeometry Scheme CategoryTheory Limits Opposite TopologicalSpace
 
-namespace AlgebraicGeometry.Scheme
+namespace CategoryTheory.Sheaf
 
 variable {X : Scheme.{u}} {A : Type*} [Category* A] {FA : A → A → Type*} {CA : A → Type u}
   [∀ M N, FunLike (FA M N) (CA M) (CA N)] [ConcreteCategory.{u} A FA]
@@ -174,6 +175,7 @@ theorem eq_of_smallEtale_iUnion_range_eq_univ {W : Y.Etale} {ι : Type*} {Z : ι
   simp [h i]
 
 /-- Two sections of an étale sheaf are equal if and only if their agreement locus is everything. -/
+@[simp]
 theorem smallEtaleEqLocus_eq_top_iff {W : Y.Etale} {a b : ToType (G.obj.obj (op W))} :
     smallEtaleEqLocus G a b = ⊤ ↔ a = b := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ smallEtaleEqLocus_self G a⟩
@@ -244,15 +246,8 @@ theorem smallEtaleAdjunction_unit_app_eq_iff
     · refine Set.eq_univ_of_forall fun z ↦ ?_
       obtain ⟨V, g, h, v, hv⟩ := mem_smallEtaleEqLocus_iff.1 (hW ⟨z, rfl⟩)
       refine Set.mem_iUnion.2 ⟨⟨⟨V, g⟩, h⟩, ?_⟩
-      have hg : (V.hom : V.left ⟶ X) ≫ 𝟙 X = g.left ≫ (U.hom : U.left ⟶ X) :=
-        (Category.comp_id _).trans (Over.w ((Etale.forget X).map g)).symm
-      -- Instance search for `Mono (𝟙 X)` does not fire while `range_map` is elaborated, as the
-      -- type of its argument `𝟙 X` is only fixed by unification with `V.hom`.
-      have : Mono (𝟙 X) := by infer_instance
-      have hr := Scheme.Pullback.range_map (V.hom : V.left ⟶ X) f (U.hom : U.left ⟶ X) f g.left
-        (𝟙 T) (𝟙 X) hg (by simp)
-      rw [Hom.smallEtaleBaseChange_map_left_eq_pullback_map]
-      exact (Set.ext_iff.1 hr z).2 ⟨⟨v, hv⟩, ⟨pullback.snd U.hom f z, rfl⟩⟩
+      rw [f.range_smallEtaleBaseChange_map_left g]
+      exact ⟨v, hv⟩
     · have hs := NatTrans.naturality_apply ((f.smallEtaleAdjunction A).unit.app F).hom
         p.val.snd.op s
       have ht := NatTrans.naturality_apply ((f.smallEtaleAdjunction A).unit.app F).hom
@@ -273,4 +268,4 @@ theorem smallEtaleAdjunction_unit_app_injective [Surjective f]
 
 end BaseChange
 
-end AlgebraicGeometry.Scheme
+end CategoryTheory.Sheaf
