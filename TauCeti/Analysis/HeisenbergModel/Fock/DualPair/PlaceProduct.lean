@@ -9,6 +9,9 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.CompactAction
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Calculus.ContDiffZPow
 
 /-!
 # The unitary pair action over a finite family of places
@@ -29,6 +32,8 @@ sends polynomial vectors to multiples of polynomial vectors.
 ## Main results
 
 * `TauCeti.Fock.continuous_piPairWeil`: the action is jointly continuous.
+* `TauCeti.Fock.contDiff_piPairCharacter`, `TauCeti.Fock.contDiff_piPairHom_apply`: the determinant
+  character and the entries of the block diagonal element are smooth along smooth families.
 * `TauCeti.Fock.HasFiniteMoments.piPairWeil`: it preserves finite moments.
 * `TauCeti.Fock.piPairWeil_piTensor`: it acts on external products factor by factor.
 * `TauCeti.Fock.piPairWeil_polyVector_of_signBlocks`: if no `h_τ` and no `g_τ` mixes its signs,
@@ -53,11 +58,15 @@ descends from `grh-lean` above), stated here for any finite type `T` of places.
 `New.Exchange.isSchwartzVector_realPairWeil` in
 `src/New/Determinant/Exchange/TheoremForPartners.lean` of the same repository and commit, in the
 same generality.
+`TauCeti.Fock.contDiff_piPairHom_apply` is adapted from `New.Exchange.contDiff_pairHomInf_one_left`
+in `src/New/Determinant/Exchange/RealVectors.lean` of the same repository and commit, which treats
+the pairs `(1, g)`.
 -/
 
 public noncomputable section
 
 open Matrix
+open scoped ContDiff
 
 namespace TauCeti.Fock
 
@@ -101,6 +110,43 @@ theorem continuous_piPairHom : Continuous (piPairHom ε ε' T) :=
   (continuous_blockDiagonalHom T).comp <| continuous_pi fun τ ↦
     (continuous_pairHom ε ε').comp (((continuous_apply τ).comp continuous_fst).prodMk
       ((continuous_apply τ).comp continuous_snd))
+
+/-! ### Smoothness of the pair action -/
+
+section Smooth
+
+variable {ε ε' T} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {N : ℕ∞ω}
+  {u : X → T → unitaryGroup ε} {v : X → T → unitaryGroup ε'}
+
+omit [DecidableEq T] in
+/-- The determinant character is smooth along smooth families of pairs of unitary matrices. -/
+theorem contDiff_piPairCharacter (γ γ' : T → ℤ)
+    (hu : ∀ w i j, ContDiff ℝ N fun x ↦ ((u x w : GL R ℂ) : Matrix R R ℂ) i j)
+    (hv : ∀ w i j, ContDiff ℝ N fun x ↦ ((v x w : GL C ℂ) : Matrix C C ℂ) i j) :
+    ContDiff ℝ N fun x ↦ (piPairCharacter ε ε' T γ γ' (u x, v x) : ℂ) := by
+  simp only [piPairCharacter_apply, pairCharacter_apply, Units.coe_prod, Units.val_mul,
+    Units.val_zpow_eq_zpow_val, GeneralLinearGroup.val_det_apply]
+  exact contDiff_prod fun w _ ↦ .mul
+    ((ContDiff.matrix_det (hu w)).zpow (.inl fun _ ↦ GeneralLinearGroup.det_ne_zero _))
+    ((ContDiff.matrix_det (hv w)).zpow (.inl fun _ ↦ GeneralLinearGroup.det_ne_zero _))
+
+/-- The entries of the block diagonal elements of smooth families of pairs of unitary matrices are
+smooth. -/
+theorem contDiff_piPairHom_apply
+    (hu : ∀ w i j, ContDiff ℝ N fun x ↦ ((u x w : GL R ℂ) : Matrix R R ℂ) i j)
+    (hv : ∀ w i j, ContDiff ℝ N fun x ↦ ((v x w : GL C ℂ) : Matrix C C ℂ) i j)
+    (i j : T × R × C) :
+    ContDiff ℝ N fun x ↦ ((piPairHom ε ε' T (u x, v x) : GL (T × R × C) ℂ) :
+      Matrix (T × R × C) (T × R × C) ℂ) i j := by
+  simp only [piPairHom_apply, val_blockDiagonalHom, reindex_apply, submatrix_apply,
+    blockDiagonal_apply, Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
+    pairHom_apply, coe_units_inv]
+  split_ifs
+  · exact (hu _ _ _).mul <| contDiffOn_univ.1 <| ContDiffOn.matrix_inv_apply
+      (fun i j ↦ (hv _ i j).contDiffOn) (fun _ _ ↦ GeneralLinearGroup.det_ne_zero _) _ _
+  · exact contDiff_const
+
+end Smooth
 
 /-- The determinant-twisted Weil action of a pair of families of unitary matrices on the Fock
 space of the signs `(τ, r, c) ↦ ε r * ε' c`. -/
