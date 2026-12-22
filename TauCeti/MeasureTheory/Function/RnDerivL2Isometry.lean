@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.MeasureTheory.Function.WeightL2Isometry
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
 # The isometry `L²(ν) → L²(μ)` of an absolutely continuous measure
@@ -54,13 +55,6 @@ theorem ae_rnDeriv_ne_zero_imp [ν.HaveLebesgueDecomposition μ] (h : ν ≪ μ)
 
 variable [SigmaFinite ν] [ν.HaveLebesgueDecomposition μ]
 
-private theorem withDensity_ofReal_toReal_rnDeriv (h : ν ≪ μ) :
-    μ.withDensity (fun x ↦ ENNReal.ofReal (ν.rnDeriv μ x).toReal) = ν := by
-  conv_rhs => rw [← Measure.withDensity_rnDeriv_eq _ _ h]
-  refine withDensity_congr_ae ?_
-  filter_upwards [Measure.rnDeriv_lt_top ν μ] with x hx
-  exact ENNReal.ofReal_toReal hx.ne
-
 omit [ν.HaveLebesgueDecomposition μ] in
 /-- The density `dν/dμ` is nonzero exactly where its square root is. -/
 private theorem ae_sqrt_rnDeriv_ne_zero_iff :
@@ -71,17 +65,9 @@ private theorem ae_sqrt_rnDeriv_ne_zero_iff :
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The `L²(μ)` seminorm of `√(dν/dμ) g` is the `L²(ν)` seminorm of `g`. -/
-theorem eLpNorm_sqrt_rnDeriv_smul (h : ν ≪ μ) {g : α → E} (hg : AEStronglyMeasurable g μ) :
-    eLpNorm (fun x ↦ √(ν.rnDeriv μ x).toReal • g x) 2 μ = eLpNorm g 2 ν := by
-  rw [eLpNorm_sqrt_smul_eq_eLpNorm_withDensity μ _
-    (Measure.measurable_rnDeriv ν μ).ennreal_toReal.aemeasurable hg,
-    withDensity_ofReal_toReal_rnDeriv h]
-
 private theorem memLp_sqrt_rnDeriv_smul (h : ν ≪ μ) (g : Lp E 2 ν) :
     MemLp (fun x ↦ √(ν.rnDeriv μ x).toReal • g x) 2 μ := by
-  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
-    eLpNorm_sqrt_rnDeriv_smul h (Lp.stronglyMeasurable g).aestronglyMeasurable]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, Measure.eLpNorm_sqrt_toReal_rnDeriv_smul h]
   exact Lp.eLpNorm_lt_top g
 
 variable (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E]
@@ -105,7 +91,7 @@ def rnDerivL2Isometry (h : ν ≪ μ) : Lp E 2 ν →ₗᵢ[𝕜] Lp E 2 μ wher
     · simp [h0]
     · rw [hx (hx0.1 h0), Pi.smul_apply, Pi.smul_apply, smul_comm]
   norm_map' g := (Lp.norm_toLp _ (memLp_sqrt_rnDeriv_smul h g)).trans <| by
-    rw [Lp.norm_def, eLpNorm_sqrt_rnDeriv_smul h (Lp.stronglyMeasurable g).aestronglyMeasurable]
+    rw [Lp.norm_def, Measure.eLpNorm_sqrt_toReal_rnDeriv_smul h]
 
 /-- The isometry `L²(ν; E) → L²(μ; E)` is multiplication by `√(dν/dμ)`. -/
 theorem coeFn_rnDerivL2Isometry (h : ν ≪ μ) (g : Lp E 2 ν) :
@@ -125,9 +111,6 @@ restriction to the set where the density does not vanish. -/
 private theorem exists_rnDerivL2Isometry_eq_indicator (h : ν ≪ μ) (f : Lp E 2 μ) :
     ∃ g : Lp E 2 ν, g =ᵐ[ν] (fun x ↦ (√(ν.rnDeriv μ x).toReal)⁻¹ • f x) ∧
       rnDerivL2Isometry 𝕜 h g =ᵐ[μ] {x | ν.rnDeriv μ x ≠ 0}.indicator f := by
-  have hsm : StronglyMeasurable fun x ↦ (√(ν.rnDeriv μ x).toReal)⁻¹ • f x :=
-    (Measure.measurable_rnDeriv ν μ).ennreal_toReal.sqrt.inv.stronglyMeasurable.smul
-      (Lp.stronglyMeasurable f)
   have hind : (fun x ↦ √(ν.rnDeriv μ x).toReal • (√(ν.rnDeriv μ x).toReal)⁻¹ • f x) =ᵐ[μ]
       {x | ν.rnDeriv μ x ≠ 0}.indicator f := by
     filter_upwards [ae_sqrt_rnDeriv_ne_zero_iff (ν := ν) (μ := μ)] with x hx
@@ -136,7 +119,7 @@ private theorem exists_rnDerivL2Isometry_eq_indicator (h : ν ≪ μ) (f : Lp E 
     · rw [Set.indicator_of_mem (by exact h0), smul_inv_smul₀ (hx.2 h0)]
   have hmem : MemLp (fun x ↦ (√(ν.rnDeriv μ x).toReal)⁻¹ • f x) 2 ν := by
     rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
-      ← eLpNorm_sqrt_rnDeriv_smul h hsm.aestronglyMeasurable, eLpNorm_congr_ae hind]
+      ← Measure.eLpNorm_sqrt_toReal_rnDeriv_smul h, eLpNorm_congr_ae hind]
     exact ((Lp.memLp f).indicator
       (Measure.measurable_rnDeriv ν μ
         (measurableSet_singleton 0).compl).nullMeasurableSet).eLpNorm_lt_top

@@ -110,7 +110,7 @@ private theorem condExpL2_bot_apply {m : MeasurableSpace (Fin 2 × Fin 2)}
     (hm : m ≤ Prod.instMeasurableSpace) (hbot : m = ⊥)
     (K : Lp ℂ 2 ((Measure.count : Measure (Fin 2)).prod (Measure.count : Measure (Fin 2))))
     (z : Fin 2 × Fin 2) :
-    (condExpL2 ℂ ℂ hm K : Lp ℂ 2 _) z =
+    (condExpL2 ℂ ℂ hm K : Lp ℂ 2 ((Measure.count : Measure (Fin 2)).prod Measure.count)) z =
       4⁻¹ * (K (0, 0) + K (0, 1) + (K (1, 0) + K (1, 1))) := by
   subst hbot
   have h := (Lp.memLp K).condExpL2_ae_eq_condExp (𝕜 := ℂ) hm
@@ -122,7 +122,7 @@ private theorem condExpL2_bot_apply {m : MeasurableSpace (Fin 2 × Fin 2)}
     rw [measureReal_def, ← Set.univ_prod_univ, Measure.prod_prod]
     simp [Measure.count_univ]
     norm_num
-  simp [hvol, integral_count, Fin.sum_univ_two]
+  simp [hvol, integral_count, Fin.sum_univ_two, mul_add]
 
 /-- The inclusion into `L²` of two points of the classes measurable for the trivial σ-algebra. -/
 abbrev constantsInclusion : Lp ℂ 2 ((Measure.count : Measure (Fin 2)).trim bot_le) →ₗᵢ[ℂ]

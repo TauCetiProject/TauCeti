@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Unitary
 public import TauCeti.MeasureTheory.Function.RnDerivL2Isometry
 import TauCeti.Analysis.InnerProductSpace.L2.Product
-import TauCeti.MeasureTheory.Measure.Decomposition.Prod
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.Trim
 
 /-!
@@ -122,7 +122,7 @@ private theorem rnDerivL2Isometry_prodMul_star (h₁ : ν₁ ≪ μ₁) (h₂ : 
   filter_upwards [coeFn_rnDerivL2Isometry 𝕜 (h₁.prod h₂) (prodMul f (star g)),
     ae_rnDeriv_ne_zero_imp (h₁.prod h₂) (coeFn_prodMul f (star g)),
     ae_rnDeriv_ne_zero_imp (h₁.prod h₂) (Measure.quasiMeasurePreserving_snd.ae hstar),
-    Measure.rnDeriv_prod_prod h₁ h₂,
+    Measure.rnDeriv_prod_ae_eq h₁ h₂,
     coeFn_prodMul (rnDerivL2Isometry 𝕜 h₁ f) (star (rnDerivL2Isometry 𝕜 h₂ g)),
     Measure.quasiMeasurePreserving_fst.ae (coeFn_rnDerivL2Isometry 𝕜 h₁ f),
     Measure.quasiMeasurePreserving_snd.ae (coeFn_rnDerivL2Isometry 𝕜 h₂ g),
@@ -148,7 +148,7 @@ theorem kernel_compCompₗ_rnDerivL2Isometry (h₁ : ν₁ ≪ μ₁) (h₂ : ν
   rw [kernel_compCompₗ_adjoint (T := (rnDerivL2Isometry 𝕜 (h₁.prod h₂)).toContinuousLinearMap)
     (rnDerivL2Isometry_prodMul_star h₁ h₂)]
   filter_upwards [coeFn_rnDerivL2Isometry 𝕜 (h₁.prod h₂) (kernel A),
-    Measure.rnDeriv_prod_prod h₁ h₂] with z hz hd
+    Measure.rnDeriv_prod_ae_eq h₁ h₂] with z hz hd
   rw [LinearIsometry.coe_toContinuousLinearMap, hz, hd, ENNReal.toReal_mul,
     Real.sqrt_mul ENNReal.toReal_nonneg, RCLike.real_smul_eq_coe_mul, RCLike.ofReal_mul]
   ring
