@@ -188,6 +188,16 @@ theorem coeff_loopGroup_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S) (g : (l
   rw [loopGroup_map_apply]
   exact (congrArg (HahnSeries.coeff · n) (h1 g)).trans (HahnSeries.coeff_mapAlgHom _ _ _)
 
+/-- A morphism `f : R ⟶ S` acts on a loop `g` by applying `f` to the Laurent series `g(h)`
+coefficientwise. -/
+theorem ofConv_loopGroup_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S)
+    (g : WithConv (H →ₐ[k] R⸨X⸩)) (h : H) :
+    WithConv.ofConv (A := H →ₐ[k] S⸨X⸩) ((loopGroup k H).map f g) h =
+      (g.ofConv h).map f.hom :=
+  HahnSeries.ext <| funext fun n ↦ by
+    rw [HahnSeries.map_coeff]
+    exact coeff_loopGroup_map_apply f g h n
+
 /-- **Positivity of a loop descends along injective maps.** If `R → S` is injective, then a loop
 over `R` is positive exactly when its image over `S` is positive. -/
 theorem map_mem_range_positiveLoopToLoop_app_iff {R S : CommAlgCat.{w} k} {f : R ⟶ S}
