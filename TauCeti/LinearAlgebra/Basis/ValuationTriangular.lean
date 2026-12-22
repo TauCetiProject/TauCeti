@@ -26,9 +26,12 @@ have valuation less than `1`. If the `t c` lie in a submodule `P ⊆ M` over a r
 coordinates in `C` come from `A`, then `b c ∈ P`.
 
 The example to have in mind is a global basis in the sense of Kashiwara. There `K = ℚ(q)`, the
-valuation is that of the local ring at `q = 0`, and `A = ℤ[q, q⁻¹]`. An element of `A` that is fixed
-by `q ↦ q⁻¹` and vanishes at `q = 0` is zero, so the last condition holds for vectors `t c` that are
-fixed by a semilinear involution which fixes the basis.
+valuation is that of the local ring at `q = 0`, and `A = ℤ[q, q⁻¹]`. The last condition holds for
+vectors `t c` in the `A`-span of the basis that are fixed by a semilinear involution which fixes the
+basis: their coordinates lie in `A` and are fixed by `q ↦ q⁻¹`, and such an element of `A` is zero
+if it vanishes at `q = 0`. It is not enough that the `t c` are fixed by the involution: the
+coordinate `q / (1 + q²)` is fixed by `q ↦ q⁻¹` and vanishes at `q = 0`, and the span of
+`b₀ + q / (1 + q²) b₁` does not contain `b₀`.
 
 ## Main results
 
