@@ -246,6 +246,14 @@ theorem coe_map_inv_mulVec_map_mulVec (f : R →+* S) (g : GL n R) (v : n → S)
     g.val⁻¹.map f *ᵥ (g.val.map f *ᵥ v) = v := by
   rw [Matrix.mulVec_mulVec, coe_map_inv_mul_map, Matrix.one_mulVec]
 
+/-- Applying a ring homomorphism `f` to the coordinates of `g • v` gives the action of `map f g` on
+`f ∘ v`. -/
+theorem comp_smul_eq_map_smul (f : R →+* S) (g : GL n R) (v : n → R) :
+    f ∘ (g • v) = map f g • (f ∘ v) := by
+  ext i
+  simp only [Function.comp_apply, Units.smul_def, Matrix.smul_eq_mulVec]
+  exact RingHom.map_mulVec f _ v i
+
 /-- If `U : (Matrix ι ι K)ˣ` satisfies `M * U.val.map φ = U.val`, then left multiplication by `U⁻¹`
 intertwines `y ↦ M *ᵥ (φ ∘ y)` with `y ↦ φ ∘ y`. -/
 theorem _root_.Matrix.inv_mulVec_mulVec_comp {ι K : Type*} [Fintype ι] [DecidableEq ι] [Semiring K]
