@@ -116,7 +116,6 @@ theorem apply_adelicUnipotent_add_mul
   have hq := D.adelicUnipotent_mem_rationalPoints hj 0 q
   simp only [Matrix.map_zero _ (map_zero _), Matrix.mul_zero, ← Prod.zero_eq_mk] at hq
   rw [← hΓ _ hq (D.adelicUnipotent hj c b * g), ← mul_assoc, adelicUnipotent_mul_adelicUnipotent]
-  obtain ⟨b₁, b₂⟩ := b
   simp [add_comm]
 
 /-- For `f` left invariant under the rational points, the mean of `f(n(x₀⁻¹ c, b) g)` over

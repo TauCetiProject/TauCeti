@@ -112,10 +112,7 @@ theorem exists_isCompact_adelicUnipotent_mul_mem :
   obtain ⟨γ, hγ⟩ := hcoverC (X₁ * c.1, X₂ * c.2)
   let y : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E] :=
     (X₁⁻¹ * γ.map (algebraMap E _), X₂⁻¹ * γ.map (algebraMap E _))
-  obtain ⟨δ, hδ⟩ := hcoverB
-    (algebraMap E (InfiniteAdeleRing E) j •
-        (y.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * c.1) + b.1,
-      algebraMap E 𝔸ᶠ[E] j • (y.2ᴴ * c.2) + b.2)
+  obtain ⟨δ, hδ⟩ := hcoverB (adelicUnipotentCocycle s₀ j y c + b)
   dsimp only at hγ hδ
   refine ⟨y, (δ.map (algebraMap E _), δ.map (algebraMap E _)),
     D.adelicUnipotent_mem_rationalPoints hj γ δ, _, Set.mk_mem_prod hγ hδ, ?_⟩
@@ -127,6 +124,6 @@ theorem exists_isCompact_adelicUnipotent_mul_mem :
   congr 1
   · ext : 1 <;> simp only [Matrix.mul_add, ← Matrix.mul_assoc, hX₁, hX₂, Matrix.one_mul] <;>
       exact add_comm _ _
-  · ext : 1 <;> dsimp only <;> abel
+  · ext : 1 <;> simp only [Prod.fst_add, Prod.snd_add] <;> abel
 
 end TauCeti.IsotropicSplitting

@@ -279,8 +279,7 @@ theorem centerCoeff_zero_adelicUnipotent_add
           D.adelicUnipotent hj (X₁ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).1,
             X₂ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).2) 0 := by
     rw [hz, adelicUnipotent_zero_mul_adelicUnipotent, adelicUnipotent_mul_adelicUnipotent]
-    simp only [Prod.fst_zero, Prod.snd_zero, conjTranspose_zero, Matrix.zero_mul, smul_zero,
-      add_zero, zero_add, Prod.mk.eta, β, X₁, X₂]
+    simp only [adelicUnipotentCocycle_zero_left, add_zero, zero_add, β, X₁, X₂]
   rw [← D.centerCoeff_mul_of_mem_rationalPoints hΓ
     (D.adelicUnipotent_zero_mem_rationalPoints hj q)
     (fun M ↦ D.commute_adelicCenter_adelicUnipotent hj ..) 0

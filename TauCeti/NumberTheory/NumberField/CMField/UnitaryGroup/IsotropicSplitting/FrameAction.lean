@@ -106,7 +106,7 @@ theorem radicalElement_add (ν ν' : Matrix p p (InfiniteAdeleRing E) × Matrix 
     P.radicalElement hj (ν + ν') = P.radicalElement hj ν * P.radicalElement hj ν' := by
   rw [radicalElement_def, radicalElement_def, radicalElement_def,
     IsotropicSplitting.adelicUnipotent_mul_adelicUnipotent]
-  simp [← Prod.mk_add_mk]
+  simp
 
 /-- The element `a_x = m(δ_x, 1)` of a complete splitting `P`, for `x ∈ ℤ^p`: the Levi element of
 the dyadic diagonal `δ_x`, with entries `2 ^ x_i` at every infinite place and `1` at every finite
