@@ -94,13 +94,6 @@ private lemma term_mul_fourierChar (hx : 0 < x) (a : ℕ → ℂ) (n : ℕ) (y s
       ring
     _ = _ := by simp; ring
 
-/-- The kernel `t ↦ psi t * x ^ (t * I)` is integrable once `psi` is, since `x ^ (t * I)` has
-norm one. -/
-private lemma integrable_mul_cpow_mul_I (hpsi : Integrable psi) (hx : 0 < x) :
-    Integrable fun t : ℝ ↦ psi t * x ^ (t * I) :=
-  hpsi.mul_bdd (continuous_cpow_mul_I hx).aestronglyMeasurable
-    (.of_forall fun t ↦ (norm_cpow_mul_I hx t).le)
-
 /-- Testing an absolutely convergent Dirichlet series against an integrable function on the
 vertical line `Re s = sigma` can be done term by term. The Fourier transform is evaluated at the
 logarithmic scale `(2π)⁻¹ log (n / x)` dictated by the factor `x ^ (it)`. -/
