@@ -25,10 +25,10 @@ matrices that carries the span of `X` onto the span of `Y`, for `Y` near `X`. Th
 smooth function `γ` on all square matrices that inverts the Gram matrices of the frames near `X`,
 and a bump function `σ` supported on the frames where both properties hold.
 
-The modified Gram projection `Y' = Matrix.gramProjection γ J X Y` has `γ` in the place of the
-inverse Gram matrix, so it is smooth in `Y` everywhere. It agrees with the projection of `X` to the
-span of `Y`, orthogonal for `J`, where `γ` inverts the Gram matrix of `Y`, in particular for `Y`
-near `X`. If `σ Y' ≠ 0`, then `Y = k Y' * X * C` for some square matrix `C`.
+The frame `Y' = Matrix.frameProjectorWith γ J Y * X` has `γ` in the place of the inverse Gram
+matrix, so it is smooth in `Y` everywhere. It agrees with the projection of `X` to the span of `Y`,
+orthogonal for `J`, where `γ` inverts the Gram matrix of `Y`, in particular for `Y` near `X`. If
+`σ Y' ≠ 0`, then `Y = k Y' * X * C` for some square matrix `C`.
 
 ## Main definitions
 
@@ -37,10 +37,11 @@ near `X`. If `σ Y' ≠ 0`, then `Y = k Y' * X * C` for some square matrix `C`.
 ## Main results
 
 * `Matrix.IsHermitian.exists_isWittBump`: `γ`, `k` and `σ` exist near a nondegenerate frame.
-* `Matrix.IsWittBump.exists_mul_eq_of_ne_zero`: if `σ Y' ≠ 0` for `Y' = gramProjection γ J X Y`,
-  then `Y = k Y' * X * C`, and `C` carries the Gram matrix of `X` to that of `Y`.
-* `Matrix.IsWittBump.eventually_bump_gramProjection_ne_zero`: `σ (gramProjection γ J X Y) ≠ 0`
-  for the frames `Y` near `X`.
+* `Matrix.IsWittBump.exists_mul_eq_of_ne_zero`: if `σ Y' ≠ 0` for
+  `Y' = frameProjectorWith γ J Y * X`, then `Y = k Y' * X * C`, and `C` carries the Gram matrix of
+  `X` to that of `Y`.
+* `Matrix.IsWittBump.eventually_bump_frameProjectorWith_mul_ne_zero`:
+  `σ (frameProjectorWith γ J Y * X) ≠ 0` for the frames `Y` near `X`.
 
 ## Provenance
 
@@ -117,41 +118,43 @@ variable {J : Matrix n n 𝕜} {X : Matrix n m 𝕜} {γ : Matrix m m 𝕜 → M
   {k : Matrix n m 𝕜 → unitaryGroupOf J} {σ : Matrix n m 𝕜 → ℝ} (h : IsWittBump J X γ k σ)
 include h
 
-/-- The modified Gram projection of `X` along `X` itself is `X`. -/
-theorem gramProjection_self : gramProjection γ J X X = X := by
+/-- `frameProjectorWith γ J X` fixes the frame `X`. -/
+theorem frameProjectorWith_mul_frame : frameProjectorWith γ J X * X = X := by
   have hX : σ X ≠ 0 := by simp [h.bump_base]
-  rw [gramProjection_eq_frameProjector_mul (h.inv_gram hX),
+  rw [frameProjectorWith_eq_frameProjector (h.inv_gram hX),
     frameProjector_mul_frame (h.isUnit_gram hX)]
 
-/-- If `σ Y' ≠ 0` for the modified Gram projection `Y' = gramProjection γ J X Y`, then
+/-- If `σ Y' ≠ 0` for the frame `Y' = frameProjectorWith γ J Y * X`, then
 `Y = k Y' * X * C` for a square matrix `C` that carries the Gram matrix of `X` to that of `Y`. -/
-theorem exists_mul_eq_of_ne_zero {Y : Matrix n m 𝕜} (hY : σ (gramProjection γ J X Y) ≠ 0) :
+theorem exists_mul_eq_of_ne_zero {Y : Matrix n m 𝕜} (hY : σ (frameProjectorWith γ J Y * X) ≠ 0) :
     ∃ C : Matrix m m 𝕜,
-      Y = ((k (gramProjection γ J X Y) : GL n 𝕜) : Matrix n n 𝕜) * X * C ∧
+      Y = ((k (frameProjectorWith γ J Y * X) : GL n 𝕜) : Matrix n n 𝕜) * X * C ∧
         Cᴴ * (Xᴴ * J * X) * C = Yᴴ * J * Y := by
   obtain ⟨C, hC⟩ := h.exists_eq_mul hY
-  -- The modified Gram projection is `Y * A` for a square matrix `A`, which is invertible
-  -- because the Gram matrix of the projection is.
+  -- The frame `frameProjectorWith γ J Y * X` is `Y * A` for a square matrix `A`, which is
+  -- invertible because the Gram matrix of this frame is.
   set A := γ (Yᴴ * J * Y) * (Yᴴ * J * X)
+  have h_mul : frameProjectorWith γ J Y * X = Y * A := by
+    simp only [A, frameProjectorWith_def, Matrix.mul_assoc]
   have hA : IsUnit A.det := by
     have h_unit := (isUnit_iff_isUnit_det _).1 (h.isUnit_gram hY)
-    rw [show gramProjection γ J X Y = Y * A from gramProjection_def γ J X Y, ← Matrix.mul_assoc,
-      det_mul] at h_unit
+    rw [h_mul, ← Matrix.mul_assoc, det_mul] at h_unit
     exact isUnit_of_mul_isUnit_right h_unit
-  have hYC : Y = ((k (gramProjection γ J X Y) : GL n 𝕜) : Matrix n n 𝕜) * X * (C * A⁻¹) := by
-    rw [← Matrix.mul_assoc, ← hC, gramProjection_def, mul_nonsing_inv_cancel_right _ _ hA]
+  have hYC : Y = ((k (frameProjectorWith γ J Y * X) : GL n 𝕜) : Matrix n n 𝕜) * X * (C * A⁻¹) := by
+    rw [← Matrix.mul_assoc, ← hC, h_mul, mul_nonsing_inv_cancel_right _ _ hA]
   refine ⟨C * A⁻¹, hYC, ?_⟩
   conv_rhs => rw [hYC]
   simp only [conjTranspose_mul, Matrix.mul_assoc, unitaryGroupOf.conjTranspose_mul_mul_mul_cancel]
 
-/-- The bump function does not vanish at the modified Gram projections of `X` along the frames
-near `X`. -/
-theorem eventually_bump_gramProjection_ne_zero :
-    ∀ᶠ Y in 𝓝 X, σ (gramProjection γ J X Y) ≠ 0 := by
-  have h_cont := h.contDiff_bump.continuous.comp
-    (contDiff_gramProjection h.contDiff_inv J X).continuous
+/-- The bump function does not vanish at the frames `frameProjectorWith γ J Y * X` for `Y` near
+`X`. -/
+theorem eventually_bump_frameProjectorWith_mul_ne_zero :
+    ∀ᶠ Y in 𝓝 X, σ (frameProjectorWith γ J Y * X) ≠ 0 := by
+  have h_cont : Continuous fun Y : Matrix n m 𝕜 ↦ σ (frameProjectorWith γ J Y * X) :=
+    h.contDiff_bump.continuous.comp
+      ((contDiff_frameProjectorWith h.contDiff_inv J).continuous.matrix_mul continuous_const)
   refine h_cont.continuousAt.eventually_ne ?_
-  simp [h.gramProjection_self, h.bump_base]
+  simp [h.frameProjectorWith_mul_frame, h.bump_base]
 
 end IsWittBump
 

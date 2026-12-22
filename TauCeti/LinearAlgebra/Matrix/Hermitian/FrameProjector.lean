@@ -16,11 +16,11 @@ If `Xᴴ * J * X` is invertible, `Matrix.frameProjector J X` is the projection o
 space of `X` that is self-adjoint relative to the Hermitian form `J`. The construction does
 not require the ambient form itself to be nonsingular.
 
-The *modified Gram projection* `Matrix.gramProjection γ J X Y` is the formula
-`Y * (γ (Yᴴ * J * Y) * (Yᴴ * J * X))`, with an arbitrary function `γ` in the place of the inversion
-of the Gram matrix of `Y`. It equals `Matrix.frameProjector J Y * X` when `γ` inverts the Gram
-matrix of `Y`; for other `Y` it need not be a projection of `X`. For smooth `γ` it is smooth in `Y`
-everywhere, also at the frames whose Gram matrix is singular.
+The matrix `Matrix.frameProjectorWith γ J Y` is given by the same formula, with an arbitrary
+function `γ` in the place of the inversion of the Gram matrix of `Y`. It equals
+`Matrix.frameProjector J Y` when `γ` inverts the Gram matrix of `Y`; for other `Y` it need not be
+idempotent. For smooth `γ` it is smooth in `Y` everywhere, also at the frames whose Gram matrix is
+singular.
 
 ## Provenance
 
@@ -28,8 +28,8 @@ everywhere, also at the frames whose Gram matrix is singular.
 `src/New/Determinant/Exchange/RealVectors.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
 which states it for complex matrices and the image of a second frame under the projection.
-`Matrix.gramProjection` is adapted from `New.Exchange.frameProjection` in the same file, which is
-the case of a diagonal form of signs and the frame `(1, 0)`.
+`Matrix.frameProjectorWith` is adapted from `New.Exchange.frameProjection` in the same file, which
+is the image of the frame `(1, 0)` for a diagonal form of signs.
 -/
 
 public section
@@ -129,52 +129,48 @@ theorem star_frameProjector_mul [StarRing R] {J : Matrix n n R} (hJ : J.IsHermit
 
 end Matrix
 
-/-! ### Modified Gram projections -/
+/-! ### The formula with another function in the place of the inversion -/
 
 namespace Matrix
 
-variable {R n m p : Type*} [Fintype n] [Fintype m]
+variable {R n m : Type*} [Fintype n] [Fintype m]
 
 section
 
 variable [AddCommMonoid R] [Mul R] [Star R]
 
-/-- The *modified Gram projection* of the columns of `X` along the frame `Y`: the formula for the
-projection to the span of `Y`, orthogonal for the form `J`, with the function `γ` in the place of
-the inversion of the Gram matrix `Yᴴ * J * Y`. It is that projection of `X` where `γ` inverts
-the Gram matrix (`gramProjection_eq_frameProjector_mul`). -/
-def gramProjection (γ : Matrix m m R → Matrix m m R) (J : Matrix n n R) (X : Matrix n p R)
-    (Y : Matrix n m R) : Matrix n p R :=
-  Y * (γ (Yᴴ * J * Y) * (Yᴴ * J * X))
+/-- The formula of `frameProjector` with a function `γ` in the place of the inversion of the Gram
+matrix `Yᴴ * J * Y`. It is the frame projector of `Y` where `γ` inverts the Gram matrix
+(`frameProjectorWith_eq_frameProjector`); for other `Y` it need not be idempotent. -/
+def frameProjectorWith (γ : Matrix m m R → Matrix m m R) (J : Matrix n n R) (Y : Matrix n m R) :
+    Matrix n n R :=
+  Y * (γ (Yᴴ * J * Y) * (Yᴴ * J))
 
-/-- The defining formula of `gramProjection`. -/
-theorem gramProjection_def (γ : Matrix m m R → Matrix m m R) (J : Matrix n n R)
-    (X : Matrix n p R) (Y : Matrix n m R) :
-    gramProjection γ J X Y = Y * (γ (Yᴴ * J * Y) * (Yᴴ * J * X)) :=
+/-- The defining formula of `frameProjectorWith`. -/
+theorem frameProjectorWith_def (γ : Matrix m m R → Matrix m m R) (J : Matrix n n R)
+    (Y : Matrix n m R) : frameProjectorWith γ J Y = Y * (γ (Yᴴ * J * Y) * (Yᴴ * J)) :=
   (rfl)
 
 end
 
 variable [CommRing R] [DecidableEq m] {γ : Matrix m m R → Matrix m m R} {J : Matrix n n R}
 
-/-- Where `γ` inverts the Gram matrix of `Y`, the modified Gram projection of `X` is the image of
-`X` under the frame projector of `Y`. -/
-theorem gramProjection_eq_frameProjector_mul [Star R] {Y : Matrix n m R}
-    (hY : γ (Yᴴ * J * Y) = (Yᴴ * J * Y)⁻¹) (X : Matrix n p R) :
-    gramProjection γ J X Y = frameProjector J Y * X := by
-  rw [gramProjection_def, frameProjector_def, hY]
-  simp only [Matrix.mul_assoc]
+/-- Where `γ` inverts the Gram matrix of `Y`, `frameProjectorWith γ J Y` is the frame projector
+of `Y`. -/
+theorem frameProjectorWith_eq_frameProjector [Star R] {Y : Matrix n m R}
+    (hY : γ (Yᴴ * J * Y) = (Yᴴ * J * Y)⁻¹) : frameProjectorWith γ J Y = frameProjector J Y := by
+  rw [frameProjectorWith_def, frameProjector_def, hY]
 
-/-- The modified Gram projection does not change when the frame `Y` is multiplied on the right by an
+/-- `frameProjectorWith γ J Y` does not change when the frame `Y` is multiplied on the right by an
 invertible matrix, if `γ` inverts the Gram matrices of both frames. The hypothesis on `Y * C` is
 stated with `(Y * C)ᴴ` expanded to `Cᴴ * Yᴴ`, its simp normal form. -/
 @[simp]
-theorem gramProjection_mul_right [StarRing R] {Y : Matrix n m R} {C : Matrix m m R}
+theorem frameProjectorWith_mul_right [StarRing R] {Y : Matrix n m R} {C : Matrix m m R}
     (hY : γ (Yᴴ * J * Y) = (Yᴴ * J * Y)⁻¹)
-    (hYC : γ (Cᴴ * Yᴴ * J * (Y * C)) = (Cᴴ * Yᴴ * J * (Y * C))⁻¹) (hC : IsUnit C)
-    (X : Matrix n p R) : gramProjection γ J X (Y * C) = gramProjection γ J X Y := by
+    (hYC : γ (Cᴴ * Yᴴ * J * (Y * C)) = (Cᴴ * Yᴴ * J * (Y * C))⁻¹) (hC : IsUnit C) :
+    frameProjectorWith γ J (Y * C) = frameProjectorWith γ J Y := by
   rw [← conjTranspose_mul] at hYC
-  rw [gramProjection_eq_frameProjector_mul hYC, gramProjection_eq_frameProjector_mul hY,
+  rw [frameProjectorWith_eq_frameProjector hYC, frameProjectorWith_eq_frameProjector hY,
     frameProjector_mul_right J Y hC]
 
 end Matrix
