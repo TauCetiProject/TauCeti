@@ -634,6 +634,15 @@ theorem part_mono (h : P ≤ Q) (a : α) : P.part a ⊆ Q.part a := by
     exact hPC
   · simp [P.part_eq_empty.2 ha]
 
+/-- The parts of a partition of `s` are the parts through the points of `s`. -/
+@[simp]
+theorem image_part (P : Finpartition s) : s.image P.part = P.parts := by
+  refine Subset.antisymm (fun B hB => ?_) fun B hB => ?_
+  · obtain ⟨a, ha, rfl⟩ := mem_image.1 hB
+    exact P.part_mem.2 ha
+  · obtain ⟨a, ha, rfl⟩ := P.part_surjOn hB
+    exact mem_image_of_mem _ ha
+
 /-- If a point of `s` has the same part as `b`, then `b` lies in that part. -/
 theorem mem_part_of_part_eq_part {a b : α} (ha : a ∈ s) (hab : P.part a = P.part b) :
     b ∈ P.part a := by
