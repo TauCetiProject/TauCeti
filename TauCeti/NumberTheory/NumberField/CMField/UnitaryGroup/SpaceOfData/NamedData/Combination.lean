@@ -25,8 +25,6 @@ a size for the values of `Ψ` give a denominator and a size for the combination.
 * `TauCeti.WeilData.isBoundedCombination_schrodingerOp_integralBoxResidueLift`: the datum named by
   `Ψ` sends `f` to a bounded combination of translates of `P^S f`, in the sense of
   `TauCeti.IsBoundedCombination`.
-* `TauCeti.WeilData.absNorm_pow_mul_inv_card_mem`: if `N` divides `g * q` and `q⁻¹ ∈ R`, then
-  `N(g) ^ #n * #(R_N^n)⁻¹ ∈ R`.
 * `TauCeti.WeilData.isBoundedCombination_schrodingerOp_integralBoxResidueLift_of_mul_mem`: if `N`
   divides `g * q` and `d * q`, the datum is a combination of translates by vectors `y` with
   `star d * y` integral away from `q`, with denominator `N(g) ^ #n`.
@@ -143,15 +141,14 @@ omit [IsCMField E] [DecidableEq n] in
 /-- Let the nonzero ideal `N` divide `g * q`, for `g ∈ 𝒪_E` and a natural number `q ≠ 0` that is
 invertible in a subring `R` of `ℂ`. Then `N(g) ^ #n` is a denominator for `#(R_N^n)⁻¹` in `R`,
 where `N(g)` is the absolute norm of the ideal `(g)`. -/
-theorem absNorm_pow_mul_inv_card_mem {R : Subring ℂ} {N : Ideal (𝓞 E)} (hN : N ≠ ⊥) {g : 𝓞 E}
-    {q : ℕ} (hq : q ≠ 0) (hqR : (q : ℂ)⁻¹ ∈ R) (hg : g * q ∈ N) :
+private theorem absNorm_pow_mul_inv_card_mem {R : Subring ℂ} {N : Ideal (𝓞 E)} (hN : N ≠ ⊥)
+    {g : 𝓞 E} {q : ℕ} (hq : q ≠ 0) (hqR : (q : ℂ)⁻¹ ∈ R) (hg : g * q ∈ N) :
     (Ideal.absNorm (Ideal.span {g}) ^ Fintype.card n : ℂ) *
       (Nat.card (n → O ⧸ completedIdeal E N) : ℂ)⁻¹ ∈ R := by
   have := Ideal.finiteQuotientOfFreeOfNeBot N hN
   have := finite_quotient_completedIdeal E hN
   have hcard : Nat.card (n → O ⧸ completedIdeal E N) = Ideal.absNorm N ^ Fintype.card n := by
-    rw [Nat.card_fun, Nat.card_eq_fintype_card (α := n), ← Submodule.cardQuot_apply,
-      cardQuot_completedIdeal E hN, Ideal.absNorm_apply]
+    rw [Nat.card_fun, Nat.card_eq_fintype_card (α := n), natCard_quotient_completedIdeal E hN]
   obtain ⟨k, hk⟩ : Nat.card (n → O ⧸ completedIdeal E N) ∣ Ideal.absNorm (Ideal.span {g}) ^
       Fintype.card n * (q ^ Module.finrank ℤ (𝓞 E)) ^ Fintype.card n := by
     rw [hcard, ← mul_pow, ← Ideal.absNorm_span_natCast, ← map_mul,
