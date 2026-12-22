@@ -243,6 +243,7 @@ theorem collisionState_succ (q : ℂ × Circle) (n : ℕ) :
   Function.iterate_succ_apply' _ _ _
 
 /-- The first collision state is the state after the first reflection. -/
+@[simp]
 theorem collisionState_one (q : ℂ × Circle) : T.collisionState q 1 = T.bounce q := by
   simpa using T.collisionState_succ q 0
 
@@ -273,6 +274,7 @@ theorem collisionTime_succ (q : ℂ × Circle) (n : ℕ) :
   Finset.sum_range_succ _ _
 
 /-- The first collision time is the free flight time. -/
+@[simp]
 theorem collisionTime_one (q : ℂ × Circle) : T.collisionTime q 1 = T.flightTime q.1 q.2 := by
   simpa using T.collisionTime_succ q 0
 

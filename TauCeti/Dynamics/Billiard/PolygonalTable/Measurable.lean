@@ -35,15 +35,6 @@ namespace PolygonalTable
 
 variable {T : PolygonalTable}
 
-/-- The states of the plane whose straight line meets a closed set at some time of an open interval
-form a Borel set. -/
-private theorem measurableSet_setOf_exists_mem_Ioo {F : Set ℂ} (hF : IsClosed F) (a b : ℝ) :
-    MeasurableSet {q : ℂ × Circle | ∃ t ∈ Ioo a b, q.1 + t * (q.2 : ℂ) ∈ F} := by
-  have : LocallyCompactSpace (Ioo a b) := isOpen_Ioo.locallyCompactSpace
-  exact (isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance).measurableSet_setOf_exists_mem
-    (hF.preimage (by fun_prop : Continuous fun p : ℝ × (ℂ × Circle) =>
-      p.2.1 + (p.1 : ℂ) * (p.2.2 : ℂ)))
-
 /-- **The inward states form a Borel set.** -/
 theorem measurableSet_setOf_pointsInward :
     MeasurableSet {q : ℂ × Circle | T.PointsInward q.1 q.2} := by
@@ -63,7 +54,9 @@ theorem measurableSet_setOf_pointsInward :
         using hm t ht
   rw [h]
   exact MeasurableSet.iUnion fun m =>
-    (measurableSet_setOf_exists_mem_Ioo isOpen_interior.isClosed_compl _ _).compl
+    (isOpen_Ioo.measurableSet_setOf_exists_mem
+      (f := fun (t : ℝ) (q : ℂ × Circle) => q.1 + t * (q.2 : ℂ)) (by fun_prop)
+      isOpen_interior.isClosed_compl).compl
 
 /-- **The free flight time is a Borel function of the state.** -/
 theorem measurable_flightTime : Measurable fun q : ℂ × Circle => T.flightTime q.1 q.2 := by
@@ -94,8 +87,11 @@ theorem measurable_flightTime : Measurable fun q : ℂ × Circle => T.flightTime
           obtain ⟨m, hm⟩ := exists_nat_gt t
           exact (hno ⟨m, t, ⟨ht, hm⟩, hf⟩).elim
   rw [h]
-  exact (measurableSet_setOf_exists_mem_Ioo isClosed_frontier _ _).union
-    (MeasurableSet.iUnion fun m => measurableSet_setOf_exists_mem_Ioo isClosed_frontier _ _).compl
+  have hmeas (b : ℝ) : MeasurableSet
+      {q : ℂ × Circle | ∃ t ∈ Ioo 0 b, q.1 + t * (q.2 : ℂ) ∈ frontier T.carrier} :=
+    isOpen_Ioo.measurableSet_setOf_exists_mem
+      (f := fun (t : ℝ) (q : ℂ × Circle) => q.1 + t * (q.2 : ℂ)) (by fun_prop) isClosed_frontier
+  exact (hmeas c).union (MeasurableSet.iUnion fun m => hmeas m).compl
 
 /-- The relative interior of a side is a Borel set. -/
 theorem measurableSet_sideInterior (s : T.Side) : MeasurableSet (T.sideInterior s) := by

@@ -22,7 +22,7 @@ the open unit square is singular exactly when the line `x + ℝ v` contains a la
 * `(1/2 + i/4, exp(iπ/4))` is not singular
   (`TauCeti.Examples.UnitSquare.mk_quarterPoint_notMem_singularSet`).
 * Every state with direction `1` and position on the bottom side is singular
-  (`TauCeti.Examples.UnitSquare.mk_one_mem_singularSet`).
+  (`TauCeti.Examples.UnitSquare.mk_one_mem_singularSet_of_im_eq_zero`).
 * The singular set is not closed (`TauCeti.Examples.UnitSquare.not_isClosed_singularSet`): the
   states at `1/2 + i/4` directed towards the lattice points `n + n i` are singular and converge to
   the regular state with direction `exp(iπ/4)`.
@@ -211,7 +211,7 @@ theorem mk_quarterPoint_notMem_singularSet :
 
 /-- **Every state with direction `1` and position on the bottom side is singular**: it runs along
 the side, or its position is a vertex. -/
-theorem mk_one_mem_singularSet {x : unitSquareTable.carrier} (hx : (x : ℂ).im = 0) :
+theorem mk_one_mem_singularSet_of_im_eq_zero {x : unitSquareTable.carrier} (hx : (x : ℂ).im = 0) :
     PhaseSpace.mk (x, 1) ∈ unitSquareTable.singularSet := by
   refine mem_singularSet_iff.2 (Or.inl ?_)
   by_cases hv : (x : ℂ) ∈ unitSquareTable.vertexSet

@@ -87,6 +87,19 @@ theorem sideLineReflection_sideLineReflection (s : T.Side) (z : ℂ) :
     sideLineReflection s (sideLineReflection s z) = z :=
   EuclideanGeometry.reflection_reflection _ z
 
+/-- The reflection in the line through a side is its own inverse. -/
+@[simp]
+theorem sideLineReflection_symm (s : T.Side) :
+    (sideLineReflection s).symm = sideLineReflection s :=
+  EuclideanGeometry.reflection_symm _
+
+/-- In the group of affine isometries of the plane, the reflection in the line through a side
+squares to `1`. -/
+@[simp]
+theorem sideLineReflection_mul_self (s : T.Side) :
+    sideLineReflection s * sideLineReflection s = 1 :=
+  AffineIsometryEquiv.ext fun z => by simp
+
 /-- The reflection in the line through a side fixes the points of the side. -/
 theorem sideLineReflection_eq_self {s : T.Side} {y : ℂ} (hy : y ∈ T.side s) :
     sideLineReflection s y = y := by
