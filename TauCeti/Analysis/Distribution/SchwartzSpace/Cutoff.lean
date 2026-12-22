@@ -12,7 +12,9 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.ContDiff.Scaling
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
 import TauCeti.Analysis.Distribution.TemperateGrowth
@@ -70,8 +72,10 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   every symbol supported in the closed ball of radius `R φ.rIn`.
 * `ContDiffBump.cutoffAt`: the translated and scaled cutoff `φ (s⁻¹ • (· - y))` as a complex
   Schwartz function (reducing to `ContDiffBump.lowPassSchwartz` at center `0`), with its
-  translation/dilation covariance (`ContDiffBump.coe_cutoffAt_eq_comp`), sharp `closedBall`
-  value and support bounds, norm bounds, and uniform scale-covariant iterated-derivative bound
+  translation/dilation covariance (`ContDiffBump.coe_cutoffAt_eq_comp`); for `0 < s`
+  it equals `1` on `closedBall y (s * φ.rIn)` and is supported in `closedBall y (s * φ.rOut)`,
+  its values have norm at most `1`, and its `m`-th iterated derivative is bounded by
+  `M * s ^ (-m)` uniformly in `y`, `s` and the point
   (`ContDiffBump.exists_norm_iteratedFDeriv_cutoffAt_le`).
 * `ContDiffBump.fourierInv_lowPassSchwartz_apply`: the kernel of the low-pass symbol is the
   `L¹`-normalised dilate `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`.
@@ -511,7 +515,7 @@ theorem coe_cutoffAt_eq_comp (y : E) {s : ℝ} (hs : s ≠ 0) :
 
 /-- For nonzero scale `s ≠ 0`, `φ.cutoffAt y hs` equals `1` at its center `y`. -/
 theorem cutoffAt_self (y : E) {s : ℝ} (hs : s ≠ 0) : φ.cutoffAt y hs y = 1 := by
-  simp [φ.one_of_mem_closedBall (mem_closedBall_self φ.rIn_pos.le)]
+  simp [φ.apply_center]
 
 /-- For `0 < s`, `φ.cutoffAt y hs.ne'` equals `1` on `closedBall y (s * φ.rIn)`. -/
 theorem cutoffAt_eq_one_of_mem_closedBall {y u : E} {s : ℝ} (hs : 0 < s)
@@ -531,12 +535,8 @@ theorem tsupport_cutoffAt_subset_closedBall (y : E) {s : ℝ} (hs : 0 < s) :
 /-- For nonzero scale `s ≠ 0`, `φ.cutoffAt y hs` has compact support. -/
 theorem hasCompactSupport_cutoffAt (y : E) {s : ℝ} (hs : s ≠ 0) :
     HasCompactSupport (φ.cutoffAt y hs) := by
-  have h : ⇑(φ.cutoffAt y hs) = (fun z : E ↦ (φ (s⁻¹ • z) : ℂ)) ∘ Homeomorph.subRight y := by
-    ext u
-    simp
-  rw [h]
-  exact ((φ.hasCompactSupport.comp_smul (inv_ne_zero hs)).comp_left
-    Complex.ofReal_zero).comp_homeomorph (Homeomorph.subRight y)
+  rw [funext (φ.cutoffAt_apply y hs)]
+  exact (φ.hasCompactSupport.comp_inv_smul_sub hs y).comp_left Complex.ofReal_zero
 
 /-- For `0 < s`, `φ.cutoffAt y hs.ne'` vanishes outside `closedBall y (s * φ.rOut)`. -/
 theorem cutoffAt_eq_zero_of_notMem_closedBall {y u : E} {s : ℝ} (hs : 0 < s)
@@ -557,8 +557,8 @@ theorem norm_one_sub_cutoffAt_le_one (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) :
   exact sub_le_self _ φ.nonneg
 
 /-- Uniform `m`-th Fréchet derivative bound for `ContDiffBump.cutoffAt`: there is `M ≥ 0`,
-depending only on `φ` and `m`, such that
-`‖iteratedFDeriv ℝ m (φ.cutoffAt y hs.ne') u‖ ≤ M * s ^ (-(m : ℤ))`. -/
+depending only on `φ` and `m`, such that for every centre `y`, every scale `0 < s`, and every
+point `u`, `‖iteratedFDeriv ℝ m (φ.cutoffAt y hs.ne') u‖ ≤ M * s ^ (-(m : ℤ))`. -/
 theorem exists_norm_iteratedFDeriv_cutoffAt_le (m : ℕ) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ (y : E) {s : ℝ} (hs : 0 < s) (u : E),
       ‖iteratedFDeriv ℝ m (φ.cutoffAt y hs.ne') u‖ ≤ M * s ^ (-(m : ℤ)) := by
