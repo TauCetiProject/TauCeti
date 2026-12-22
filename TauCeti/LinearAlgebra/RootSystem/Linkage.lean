@@ -44,7 +44,8 @@ for the simple root `β` of `s`.
   combination of the simple roots.
 * `RootPairing.Base.StronglyLinked.rootLE`: if `y ↑ x`, the pairing is crystallographic and `x + ρ`
   is integral on every coroot, then `x - y` is a sum of simple roots.
-* `RootPairing.Base.StronglyLinked.antisymm`: strong linkage is a partial order.
+* `RootPairing.Base.StronglyLinked.antisymm`: over an ordered ring, strong linkage is antisymmetric,
+  so it is a partial order.
 * `RootPairing.Base.stronglyLinked_sub_smul_root`: `x - n r_β β ↑ x` for `β > 0` and `n ≥ 0`, over
   an Archimedean ring.
 * `RootPairing.Base.StronglyLinked.of_smul_eq`: for `x + ρ` dominant, the conjugates under the Weyl
@@ -73,8 +74,8 @@ section Defs
 variable [LE R] [CharZero R] (b : P.Base) (r : ι → ℕ) (ρ : M)
 
 /-- **One step of strong linkage**: `y = s_{β,n} ⬝ x = x - (⟨x + ρ, β^∨⟩ - n r_β) β` for a positive
-root `β` and an integer `n` with `n r_β ≤ ⟨x + ρ, β^∨⟩`, so that `y` is `x` lowered by a
-nonnegative multiple of `β`. -/
+root `β` and an integer `n` with `n r_β ≤ ⟨x + ρ, β^∨⟩`. Over an ordered ring, `y` is `x` lowered by
+a nonnegative multiple of `β`. -/
 def LinkageStep (x y : M) : Prop :=
   ∃ i, b.IsPos i ∧ ∃ n : ℤ, (n : R) * r i ≤ P.coroot' i (x + ρ) ∧
     y = x - (P.coroot' i (x + ρ) - n * r i) • P.root i
@@ -219,15 +220,6 @@ private theorem stronglyLinked_of_down {q : ℤ → Prop} {x y : M}
       rw [flip_affineCoreflection_apply, sub_add_cancel, sub_right_comm]⟩) _ _ h
   rwa [add_sub_cancel_right, add_sub_cancel_right] at key
 
-omit [LinearOrder R] [IsStrictOrderedRing R] in
-/-- Two reflections in parallel hyperplanes compose to a translation. -/
-private theorem affineCoreflection_affineCoreflection (i : ι) (c d : R) (u : M) :
-    P.flip.affineCoreflection i c (P.flip.affineCoreflection i d u) = u - (d - c) • P.root i := by
-  have h := DFunLike.congr_fun (P.flip.affineCoreflection_mul_affineCoreflection i c d) u
-  rw [AffineEquiv.constVAdd_apply, vadd_eq_add, ← neg_sub d c, neg_smul, neg_add_eq_sub,
-    flip_coroot] at h
-  exact h
-
 /-- Two steps in the hyperplanes `m` and `m - n` translate by `-n r_β β`. -/
 private theorem down_down {q : ℤ → Prop} {i : ι} (hi : b.IsPos i) {u : M} {m n : ℤ} (hm : q m)
     (hnm : q (m - n)) (h₁ : (m : R) * r i ≤ P.coroot' i u)
@@ -237,7 +229,8 @@ private theorem down_down {q : ℤ → Prop} {i : ι} (hi : b.IsPos i) {u : M} {
   · rw [← flip_root', P.flip.root'_affineCoreflection_self, flip_root']
     push_cast
     linarith
-  · rw [affineCoreflection_affineCoreflection, ← sub_mul, Int.cast_sub, sub_sub_cancel]
+  · rw [affineCoreflection_apply_affineCoreflection, flip_coroot, ← sub_mul, Int.cast_sub,
+      sub_sub_cancel_left, neg_mul, neg_smul, ← sub_eq_add_neg]
 
 /-- Translation by `-n r_β β` is a chain of steps, in two hyperplanes `⟨u, β^∨⟩ = m r_β` and
 `(m - n) r_β`. -/
@@ -288,7 +281,8 @@ private theorem reflTransGen_down_reflection [Archimedean R] [Finite ι] [P.IsCr
       · -- Otherwise the reflected weight is `u - n rᵢ αᵢ`, reached from `u` by two steps.
         have hv : P.reflection i (P.flip.affineCoreflection i (n * r i) u) =
             u - ((n : R) * r i) • P.root i := by
-          rw [h0, affineCoreflection_affineCoreflection, Int.cast_zero, zero_mul, sub_zero]
+          rw [h0, affineCoreflection_apply_affineCoreflection, flip_coroot, Int.cast_zero, zero_mul,
+            zero_sub, neg_smul, ← sub_eq_add_neg]
         rw [hv]
         refine hu.trans (down_translate hi hn0 fun m hm ↦ ?_)
         have hlt : (2 * n : R) * r i < (m + 1 : ℤ) * r i := by linarith [not_le.mp ha]

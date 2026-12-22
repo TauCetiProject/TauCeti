@@ -11,13 +11,17 @@ public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl
 /-!
 # Strong linkage at a root of unity
 
-Let `P` be a finite, reduced, crystallographic root pairing over a field of characteristic zero with
-an order relation, with a base `b`, a symmetrizer `d` and a level `ℓ > 0`, and put
-`ℓ_β = ℓ / gcd(ℓ, d_β)` (`TauCeti.rootLevel`). Strong linkage at level `ℓ` is the order
+Let `P` be a finite, reduced, crystallographic root pairing over a field `K` of characteristic zero
+with a relation `≤`, with a base `b`, a symmetrizer `d` and a level `ℓ > 0`, and put
+`ℓ_β = ℓ / gcd(ℓ, d_β)` (`TauCeti.rootLevel`). Strong linkage at level `ℓ` is the relation
 `RootPairing.Base.StronglyLinked` for the levels `ℓ_β`. This file relates it to the level-`ℓ` affine
 Weyl group `W_ℓ = (P.levelPairing hd ℓ).affineWeylGroup` and its dot action
-`f ⬝ x = f (x + ρ) - ρ`: the steps are the generators `s_{β,n}` of `W_ℓ` which lower the weight, so
-strongly linked weights lie in one dot orbit of `W_ℓ`.
+`f ⬝ x = f (x + ρ) - ρ`: the steps from `x` are the generators `s_{β,n}` of `W_ℓ` with `β > 0` and
+`n ℓ_β ≤ ⟨x + ρ, β^∨⟩`, so strongly linked weights lie in one dot orbit of `W_ℓ`.
+
+The results of this file assume nothing on the relation `≤` of `K`. If `K` is an ordered field, each
+step lowers the weight or fixes it, and strong linkage is a partial order
+(`RootPairing.Base.StronglyLinked.rootConeLE`, `RootPairing.Base.StronglyLinked.antisymm`).
 
 ## Main results
 
@@ -25,8 +29,9 @@ strongly linked weights lie in one dot orbit of `W_ℓ`.
 * `RootPairing.Base.StronglyLinked.exists_eq_dotAction`: **strongly linked weights lie in one dot
   orbit of `W_ℓ`.**
 
-The theorem `RootPairing.Base.StronglyLinked.of_smul_eq`, on the conjugates of a reflected weight,
-applies to the levels `ℓ_β`: they are constant on the orbits of the Weyl group by
+If `K` is an Archimedean linearly ordered field, the theorem
+`RootPairing.Base.StronglyLinked.of_smul_eq`, on the conjugates of a reflected weight, applies to
+the levels `ℓ_β`: they are constant on the orbits of the Weyl group by
 `RootPairing.IsSymmetrizer.rootLevel_reflectionPerm`.
 
 ## References
