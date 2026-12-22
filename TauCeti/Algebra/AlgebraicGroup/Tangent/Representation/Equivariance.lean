@@ -135,11 +135,8 @@ theorem basePointsRepresentation_mul_differential_mul (g : WithConv (H →ₐ[R]
         basePointsRepresentation (H := H) M g⁻¹ =
       differential (R := R) (H := H) (M := M)
         (Derivation.adDerivation R ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R).symm g) d) := by
-  have h (e : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
-      differential (R := R) (H := H) (M := M) e = convolutionAction (R := R) (C := H) (M := M)
-        (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ e.toLinearMap)) :=
-    LinearMap.ext fun m ↦ by rw [differential_apply, convolutionAction_apply, ofConv_toConv]
-  rw [h, h, Derivation.toConv_algEquivSelf_comp_adDerivation, map_mul, map_mul,
+  rw [differential_eq_convolutionAction, differential_eq_convolutionAction,
+    Derivation.toConv_algEquivSelf_comp_adDerivation, map_mul, map_mul,
     basePointsRepresentation_eq_convolutionAction, basePointsRepresentation_eq_convolutionAction]
 
 end BasePoints

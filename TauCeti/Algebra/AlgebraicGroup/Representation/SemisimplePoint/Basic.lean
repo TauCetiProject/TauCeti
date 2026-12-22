@@ -36,6 +36,8 @@ invariant under conjugation.
   comodule.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_iff_forall_isSemisimple_endOfPoint`: the equivalent
   formulation using the underlying comodule action endomorphisms.
+* `TauCeti.HopfAlgebra.IsSemisimplePoint.isSemisimple_endOfPoint_of_finite`: a semisimple point
+  acts semisimply on the scalar extension of every finitely generated comodule, in any universe.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.isSemisimple_endOfPoint`: over a projective Hopf
   algebra, a semisimple point acts semisimply on the scalar extension of every comodule.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.isSemisimple_basePointsRepresentation`: a semisimple
@@ -195,8 +197,10 @@ theorem isSemisimplePoint_iff_forall_isSemisimple_endOfPoint
   · intro h M
     exact (isSemisimple_pointAction_iff_endOfPoint g M).mpr (h M)
 
-/-- The finitely generated case of `IsSemisimplePoint.isSemisimple_endOfPoint`. -/
-private theorem IsSemisimplePoint.isSemisimple_endOfPoint_of_finite
+/-- A semisimple point acts semisimply on the scalar extension of every finitely generated
+comodule, in any universe. This needs no hypothesis on the Hopf algebra;
+`IsSemisimplePoint.isSemisimple_endOfPoint` treats all comodules when `H` is projective. -/
+theorem IsSemisimplePoint.isSemisimple_endOfPoint_of_finite
     {g : WithConv (H →ₐ[k] K)} (hg : IsSemisimplePoint g) (M : Type w) [AddCommMonoid M]
     [Module k M] [Module.Finite k M] [Comodule k H M] :
     Module.End.IsSemisimple (Comodule.endOfPoint M g.ofConv) := by
