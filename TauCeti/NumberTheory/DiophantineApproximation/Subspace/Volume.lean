@@ -18,7 +18,7 @@ import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ModuleCovolume
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Volume and covolume of approximation domains
@@ -848,7 +848,7 @@ example :
           ∀ u : FinitePlace ℚ, u (x ()) ≤ 1) ∧
       ZLattice.covolume (approxModule (ι := Unit) {v} L₀ 1 (3 / 2)).mixedImage = 1 := by
   intro L₀
-  obtain ⟨P, hP⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq Nat.prime_two
+  obtain ⟨P, hP⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) Nat.prime_two
   let v : FinitePlace ℚ := FinitePlace.mk P
   have hv2 : v.maximalIdeal.asIdeal.absNorm = 2 := by
     simpa [v, FinitePlace.maximalIdeal_mk] using hP
