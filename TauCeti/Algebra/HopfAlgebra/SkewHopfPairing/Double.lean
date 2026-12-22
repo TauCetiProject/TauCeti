@@ -483,8 +483,8 @@ private theorem conv_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) 
       ∑ k ∈ (ℛ R x).index, ∑ l ∈ (ℛ R y).index,
         f ((ℛ R x).left k) * g ((ℛ R y).left l) *
           algebraMap R C (φ ((ℛ R x).right k) ((ℛ R y).right l)) := fun x y ↦ by
-    rw [((ℛ R x).tmul (ℛ R y)).convMul_apply]
-    simp [convAB, Finset.sum_product]
+    simpa only [crossRight, TensorProduct.curry_apply, Algebra.smul_def, Algebra.commutes] using
+      crossRight_apply (φ := φ) f g (ℛ R x) (ℛ R y)
   rw [((ℛ R a).tmul (ℛ R b)).convMul_apply]
   simp only [Repr.tmul_index, Repr.tmul_left, Repr.tmul_right, Finset.sum_product, h]
   simp only [convPairingInv_apply_tmul,

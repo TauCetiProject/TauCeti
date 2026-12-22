@@ -25,11 +25,21 @@ namespace Coalgebra
 variable (R : Type*) [CommSemiring R]
 
 /-- The representation `Δ 1 = 1 ⊗ 1` in a bialgebra. -/
-@[expose, simps]
 def Repr.one (A : Type*) [Semiring A] [Bialgebra R A] : Repr R (1 : A) Unit where
   index := {()}
   left _ := 1
   right _ := 1
   eq := by simp [Algebra.TensorProduct.one_def]
+
+variable (A : Type*) [Semiring A] [Bialgebra R A]
+
+@[simp]
+theorem Repr.one_index : (Repr.one R A).index = {()} := (rfl)
+
+@[simp]
+theorem Repr.one_left (i : Unit) : (Repr.one R A).left i = 1 := (rfl)
+
+@[simp]
+theorem Repr.one_right (i : Unit) : (Repr.one R A).right i = 1 := (rfl)
 
 end Coalgebra
