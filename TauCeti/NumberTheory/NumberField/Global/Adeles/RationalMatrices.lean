@@ -300,7 +300,7 @@ theorem matrixProdTracePairing_map_algebraMap (R : Matrix n m K) (q : Matrix m n
 
 /-- The pairing with the block diagonal matrix `0 ⊕ R` is the pairing of `R` with the last diagonal
 block. -/
-theorem matrixProdTracePairing_fromBlocks_zero {l k : Type*} [Fintype l] [Fintype k]
+theorem matrixProdTracePairing_fromBlocks_zero_zero_zero {l k : Type*} [Fintype l] [Fintype k]
     (R : Matrix n m K)
     (x : Matrix (l ⊕ m) (k ⊕ n) (InfiniteAdeleRing K) × Matrix (l ⊕ m) (k ⊕ n) 𝔸ᶠ[K]) :
     matrixProdTracePairing (fromBlocks 0 0 0 R) x =

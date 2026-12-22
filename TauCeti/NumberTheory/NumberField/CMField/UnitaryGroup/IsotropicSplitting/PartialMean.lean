@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.MatrixQuotient
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix.MulMulConjTranspose
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cocompact
 import TauCeti.MeasureTheory.Measure.Haar.Quotient.Fubini
 
@@ -202,64 +203,6 @@ theorem apply_adelicCenter_add_mul {X : Type*} {f : adelicUnitaryGroup E s → X
   obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hγ
   rw [add_comm, adelicCenter_add, mul_assoc, hΓ _ (D.adelicCenter_mem_rationalPoints q)]
 
-omit [NumberField E] [IsCMField E] in
-/-- Conjugation by `t` over an `E`-algebra undoes conjugation by `t⁻¹`. -/
-private theorem map_mul_mul_conjTranspose_map_cancel {R : Type*} [CommRing R] [StarRing R]
-    [Algebra E R] (t : GL p E) (M : Matrix p p R) :
-    (t : Matrix p p E).map (algebraMap E R) * (((t⁻¹ : GL p E) : Matrix p p E).map
-      (algebraMap E R) * M * (((t⁻¹ : GL p E) : Matrix p p E).map (algebraMap E R))ᴴ) *
-        ((t : Matrix p p E).map (algebraMap E R))ᴴ = M := by
-  have h : (t : Matrix p p E).map (algebraMap E R) *
-      ((t⁻¹ : GL p E) : Matrix p p E).map (algebraMap E R) = 1 := by
-    rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
-  rw [Matrix.mul_assoc, Matrix.mul_assoc _ _ᴴ, ← conjTranspose_mul, h, conjTranspose_one,
-    Matrix.mul_one, ← Matrix.mul_assoc, h, Matrix.one_mul]
-
-/-- The change of variables `M ↦ t M t*` on adelic matrices, for `t` over `E`. -/
-private def adelicConj (t : GL p E) : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] →+
-    Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
-  AddMonoidHom.mk' (fun M ↦
-    ((t : Matrix p p E).map (algebraMap E _) * M.1 * ((t : Matrix p p E).map (algebraMap E _))ᴴ,
-      (t : Matrix p p E).map (algebraMap E _) * M.2 *
-        ((t : Matrix p p E).map (algebraMap E _))ᴴ)) fun M N ↦ by
-    simp only [Prod.fst_add, Prod.snd_add, Matrix.mul_add, Matrix.add_mul, Prod.mk_add_mk]
-
-private theorem adelicConj_apply (t : GL p E)
-    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) : adelicConj t M =
-    ((t : Matrix p p E).map (algebraMap E _) * M.1 * ((t : Matrix p p E).map (algebraMap E _))ᴴ,
-      (t : Matrix p p E).map (algebraMap E _) * M.2 *
-        ((t : Matrix p p E).map (algebraMap E _))ᴴ) := by
-  simp only [adelicConj, AddMonoidHom.mk'_apply]
-
-private theorem continuous_adelicConj (t : GL p E) : Continuous (adelicConj t) := by
-  simp only [funext (adelicConj_apply t)]
-  fun_prop
-
-private theorem surjective_adelicConj (t : GL p E) : Function.Surjective (adelicConj t) :=
-  fun M ↦ ⟨adelicConj t⁻¹ M, by
-    rw [adelicConj_apply, adelicConj_apply]
-    exact Prod.ext (map_mul_mul_conjTranspose_map_cancel t M.1)
-      (map_mul_mul_conjTranspose_map_cancel t M.2)⟩
-
-/-- Conjugation by `t` over `E` preserves the matrices over `E`. -/
-private theorem principalMatrixProdSubgroup_le_comap_adelicConj (t : GL p E) :
-    principalMatrixProdSubgroup E p p ≤
-      (principalMatrixProdSubgroup E p p).comap (adelicConj t) := fun M hM ↦ by
-  obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hM
-  refine (mem_principalMatrixProdSubgroup E).mpr
-    ⟨(t : Matrix p p E) * q * (t : Matrix p p E)ᴴ, ?_⟩
-  simp only [adelicConj_apply, Matrix.map_mul, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
-
-/-- `tr(T t M t*) = tr(t* T t M)`. -/
-private theorem matrixProdTracePairing_adelicConj (t : GL p E) (T : Matrix p p E)
-    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
-    matrixProdTracePairing T (adelicConj t M) =
-      matrixProdTracePairing ((t : Matrix p p E)ᴴ * T * (t : Matrix p p E)) M := by
-  simp only [matrixProdTracePairing_apply, adelicConj_apply, Matrix.map_mul,
-    conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
-  refine Prod.ext ?_ ?_ <;> dsimp only <;> rw [← Matrix.mul_assoc, trace_mul_comm] <;>
-    simp only [Matrix.mul_assoc]
-
 variable {f : adelicUnitaryGroup E s → ℂ} (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g)
 include hΓ
 
@@ -371,14 +314,14 @@ theorem centerCoeff_rationalEmbedding_mul {γ : unitaryGroupOf V.gram} {a : Matr
     (continuous_coe_adeleAddChar_matrixProdTracePairing T).mul
       (hf.comp (D.continuous_adelicCenter.mul continuous_const))
   simp only [centerCoeff_def, ← matrixProdTracePairing_apply]
-  rw [← AddSubgroup.quotientMean_comp_of_surjective _ _ (continuous_adelicConj t)
-    (principalMatrixProdSubgroup_le_comap_adelicConj t)
+  rw [← AddSubgroup.quotientMean_comp_of_surjective _ _ (continuous_matrixProdMulMulConjTranspose _)
+    (principalMatrixProdSubgroup_le_comap_matrixProdMulMulConjTranspose _)
     (QuotientAddGroup.map_surjective_of_surjective _ _ _
-      (QuotientAddGroup.mk_surjective.comp (surjective_adelicConj t)) _)
+      (QuotientAddGroup.mk_surjective.comp (surjective_matrixProdMulMulConjTranspose t)) _)
     (fun M h hh ↦ D.centerCoeff_integrand_add hΓ T _ M h hh) hcont]
   congr with M
-  rw [matrixProdTracePairing_adelicConj, adelicConj_apply, ← mul_assoc,
-    ← D.rationalEmbedding_mul_adelicCenter hγ, mul_assoc (V.rationalEmbedding γ),
+  rw [matrixProdTracePairing_matrixProdMulMulConjTranspose, matrixProdMulMulConjTranspose_apply,
+    ← mul_assoc, ← D.rationalEmbedding_mul_adelicCenter hγ, mul_assoc (V.rationalEmbedding γ),
     hΓ _ (V.rationalPoints_def ▸ ⟨γ, rfl⟩)]
 
 /-- The coefficient `f_{D,T}` is continuous. -/

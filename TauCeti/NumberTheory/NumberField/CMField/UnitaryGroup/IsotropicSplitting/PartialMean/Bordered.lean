@@ -147,7 +147,7 @@ theorem centerCoeff_fromBlocks_eq_quotientMean_partialMean (T : Matrix p p E)
   have hF (M : AdelicMatrix E (Unit ⊕ p) (Unit ⊕ p)) :
       (adeleAddChar E (matrixProdTracePairing (fromBlocks 0 0 0 T) M) : ℂ) *
         f (C.adelicCenter M * g) = F (skewBlocks E p M) := by
-    simp only [F, skewBlocks_apply, matrixProdTracePairing_fromBlocks_zero,
+    simp only [F, skewBlocks_apply, matrixProdTracePairing_fromBlocks_zero_zero_zero,
       D.adelicCenter_eq_mul_adelicLineShift_mul hj hA hC M, mul_assoc]
   have hcont : Continuous F := by
     refine ((continuous_coe_adeleAddChar_matrixProdTracePairing T).comp
