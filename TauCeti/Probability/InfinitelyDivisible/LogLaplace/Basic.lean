@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
-public import TauCeti.Probability.LevyProcesses.LaplaceExponent
+public import TauCeti.Probability.InfinitelyDivisible.LaplaceExponent
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.Probability.Distributions.CompoundPoisson.Transforms
