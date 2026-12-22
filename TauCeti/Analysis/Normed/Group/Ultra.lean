@@ -51,7 +51,7 @@ namespace IsUltrametricDist
 
 /-- A norm-preserving additive homomorphism into an ultrametric seminormed group gives the
 source the ultrametric inequality. -/
-theorem of_norm_preserving_addMonoidHom {A E F : Type*} [SeminormedAddGroup A]
+theorem of_norm {A E F : Type*} [SeminormedAddGroup A]
     [SeminormedAddGroup E] [IsUltrametricDist E] [FunLike F A E] [AddMonoidHomClass F A E]
     (f : F) (hf : ∀ a : A, ‖f a‖ = ‖a‖) : IsUltrametricDist A :=
   isUltrametricDist_of_forall_norm_add_le_max_norm fun x y ↦ by

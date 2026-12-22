@@ -135,8 +135,7 @@ private theorem exists_bounded_quotient_trace_homotopy (H : Subgroup G) [H.Norma
   have hαsmul (q : Q) : e (q • α) = q • αB := fixedPointsAddEquivSubring_smul H q α
   have hsum : ∑ q : Q, q • αB = 1 := by
     apply B.subtype_injective
-    rw [map_sum, map_one]
-    change (∑ q : Q, ((q • αB : B) : A)) = 1
+    simp only [map_sum, map_one, Subring.coe_subtype]
     calc
       _ = ∑ q : Q, ((q • α : FixedPoints.addSubgroup H A) : A) := by
         apply Finset.sum_congr rfl
@@ -145,39 +144,23 @@ private theorem exists_bounded_quotient_trace_homotopy (H : Subgroup G) [H.Norma
           (fixedPointsAddEquivSubring_coe H (q • α))
       _ = 1 := hα
   have hαB (q : Q) : ‖q • αB‖ ≤ C := by
-    calc
-      ‖q • αB‖ = ‖e (q • α)‖ := congrArg (fun x : B ↦ ‖x‖) (hαsmul q).symm
-      _ = ‖(q • α : FixedPoints.addSubgroup H A)‖ := fixedPointsAddEquivSubring_norm H _
-      _ ≤ C := hαbound q
+    rw [← hαsmul, fixedPointsAddEquivSubring_norm]
+    exact hαbound q
   have haB (q : Q) : ‖aB q‖ ≤ R := by
-    calc
-      ‖aB q‖ = ‖a q‖ := fixedPointsAddEquivSubring_norm H _
-      _ ≤ R := ha q
+    exact (fixedPointsAddEquivSubring_norm H (a q)).le.trans (ha q)
   have hdaB (q r : Q) : ‖d1 Q B aB (q, r)‖ ≤ D := by
     have he : e (d1 Q (FixedPoints.addSubgroup H A) a (q, r)) = d1 Q B aB (q, r) :=
       fixedPointsAddEquivSubring_d1 H a q r
-    calc
-      ‖d1 Q B aB (q, r)‖ = ‖e (d1 Q (FixedPoints.addSubgroup H A) a (q, r))‖ :=
-        congrArg (fun x : B ↦ ‖x‖) he.symm
-      _ = ‖d1 Q (FixedPoints.addSubgroup H A) a (q, r)‖ := fixedPointsAddEquivSubring_norm H _
-      _ ≤ D := hda q r
+    rw [← he, fixedPointsAddEquivSubring_norm]
+    exact hda q r
   obtain ⟨b, hb, hdefect⟩ := exists_bounded_subring_trace_homotopy H αB hsum hαB aB haB hdaB
   let b₀ := e.symm b
   have hb₀ : e b₀ = b := e.apply_symm_apply b
   refine ⟨b₀, ?_, fun q ↦ ?_⟩
-  · calc
-      ‖(b₀ : A)‖ = ‖e b₀‖ := (fixedPointsAddEquivSubring_norm H b₀).symm
-      _ = ‖b‖ := by rw [hb₀]
-      _ ≤ C * R := hb
-  · calc
-      ‖d0 Q (FixedPoints.addSubgroup H A) b₀ q - a q‖ =
-          ‖e (d0 Q (FixedPoints.addSubgroup H A) b₀ q - a q)‖ :=
-        (fixedPointsAddEquivSubring_norm H _).symm
-      _ = ‖d0 Q B b q - aB q‖ := by
-        have hd₀ : e (d0 Q (FixedPoints.addSubgroup H A) b₀ q) = d0 Q B (e b₀) q :=
-          fixedPointsAddEquivSubring_d0 H b₀ q
-        rw [map_sub, hd₀, hb₀]
-      _ ≤ C * D := hdefect q
+  · rw [AddSubgroup.norm_coe, ← fixedPointsAddEquivSubring_norm H b₀, hb₀]
+    exact hb
+  · rw [← fixedPointsAddEquivSubring_norm H, map_sub, fixedPointsAddEquivSubring_d0, hb₀]
+    exact hdefect q
 
 end Quotient
 
@@ -205,7 +188,7 @@ variable [SeminormedAddCommGroup E] [IsUltrametricDist E] [DistribMulAction G E]
 
 /-- Uniformly bounded trace-one weights at the finite quotients give a uniformly
 contracting approximation to every continuous cocycle. -/
-theorem exists_approx_primitive_of_bounded_trace_one
+theorem exists_approx_preimage_norm_le_of_bounded_trace_one
     (φ : A →+[G] E) (hdense : DenseRange φ) (hφ : ∀ a : A, ‖φ a‖ = ‖a‖)
     (c : G → E) (hc : c ∈ Z1 G E) (R : ℝ) (hbound : ∀ g, ‖c g‖ ≤ R) :
     ∃ b : E, ‖b‖ ≤ C * R ∧ ∀ g, ‖c g - d0 G E b g‖ ≤ R * (1 / 2) := by
@@ -229,7 +212,7 @@ theorem exists_approx_primitive_of_bounded_trace_one
   obtain ⟨U, a, ha, hab, hdab⟩ :=
     f.exists_norm_controlled_finiteQuotient_approx hc φ hdense hφ hbound hδ
   obtain ⟨α, hα, hαbound⟩ := htrace U
-  let : IsUltrametricDist A := IsUltrametricDist.of_norm_preserving_addMonoidHom φ hφ
+  let : IsUltrametricDist A := IsUltrametricDist.of_norm φ hφ
   obtain ⟨b, hb, hdefect⟩ :=
     exists_bounded_quotient_trace_homotopy U.toSubgroup α hα hαbound a hab hdab
   refine ⟨φ (b : A), by rw [hφ]; exact hb, fun g ↦ ?_⟩
@@ -269,7 +252,7 @@ theorem exists_d0_eq_and_norm_le_of_bounded_trace_one [CompleteSpace E]
   exists_d0_eq_and_norm_le_of_approx_preimage_norm_le
     (fun b ↦ continuous_id.smul continuous_const) (q := 1 / 2) (C := C) (by norm_num)
     (fun c hc R _ hR ↦
-      exists_approx_primitive_of_bounded_trace_one htrace φ hdense hφ c hc R hR)
+      exists_approx_preimage_norm_le_of_bounded_trace_one htrace φ hdense hφ c hc R hR)
     hc hbound
 
 /-- A profinite group with uniformly bounded trace-one weights in every finite
@@ -279,7 +262,7 @@ theorem subsingleton_H1_of_bounded_trace_one [CompleteSpace E]
     Subsingleton (H1 G E) :=
   subsingleton_H1_of_approx_preimage_norm_le (q := 1 / 2) (C := C) (by norm_num)
     (fun c hc R _ hR ↦
-      exists_approx_primitive_of_bounded_trace_one htrace φ hdense hφ c hc R hR)
+      exists_approx_preimage_norm_le_of_bounded_trace_one htrace φ hdense hφ c hc R hR)
 
 end Approximation
 
