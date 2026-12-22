@@ -35,7 +35,7 @@ with `j(A τ) = j(τ)` for a primitive integral matrix `A` of determinant `n` is
   exactly when a primitive integral matrix of determinant `n` fixes `τ`.
 * `TauCeti.ModularForm.isUnit_leadingCoeff_aevalAeval_X_X_modularPolynomial`: for `n` not a
   square, the leading coefficient of `Φ_n(X, X)` is `±1`.
-* `TauCeti.ModularForm.natDegree_aevalAeval_X_X_modularPolynomial_mul` and
+* `TauCeti.ModularForm.natDegree_aevalAeval_X_X_modularPolynomial_mul_eq_sum` and
   `TauCeti.ModularForm.le_natDegree_aevalAeval_X_X_modularPolynomial`: for `n` not a square,
   `deg Φ_n(X, X) · n = ∑_A max(n, a²)`, so `n ≤ deg Φ_n(X, X)`.
 
@@ -92,12 +92,11 @@ theorem isUnit_leadingCoeff_aevalAeval_X_X_modularPolynomial (hn : ¬ IsSquare n
 
 /-- **The degree of `Φ_n(X, X)` for `n` not a square**: `deg Φ_n(X, X) · n = ∑_A max(n, a²)`, the
 sum over the cyclic `n`-isogenies `A = (a b; 0 d)`. -/
-theorem natDegree_aevalAeval_X_X_modularPolynomial_mul (hn : ¬ IsSquare n) :
+theorem natDegree_aevalAeval_X_X_modularPolynomial_mul_eq_sum (hn : ¬ IsSquare n) :
     (aevalAeval (X : ℤ[X]) X (modularPolynomial n)).natDegree * n =
-      ∑ A ∈ primitiveReps (n : ℤ), max n ((A.val 0 0).natAbs ^ 2) := by
-  have h := natDegree_mul_eq_sum_of_aeval_j_eq_eval_cyclicIsogenyPolynomial hn
-    (aeval_j_map_aevalAeval_X_X_modularPolynomial (n := n))
-  rwa [natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective ℤ _)] at h
+      ∑ A ∈ primitiveReps (n : ℤ), max n ((A.val 0 0).natAbs ^ 2) :=
+  natDegree_mul_eq_sum_of_aeval_j_eq_eval_cyclicIsogenyPolynomial hn
+    aeval_j_aevalAeval_X_X_modularPolynomial
 
 /-- **For `n` not a square, `Φ_n(X, X)` has degree at least `n`**, in particular greater than one
 (Cox, Theorem 11.18(iv)). -/
@@ -107,7 +106,7 @@ theorem le_natDegree_aevalAeval_X_X_modularPolynomial (hn : ¬ IsSquare n) :
     (by exact_mod_cast NeZero.pos n) one_ne_zero isCoprime_one_right (mul_one _)
   have hle := Finset.single_le_sum (f := fun A : FixedDetMatrix (Fin 2) ℤ n ↦
     max n ((A.val 0 0).natAbs ^ 2)) (fun _ _ ↦ Nat.zero_le _) hD
-  rw [← natDegree_aevalAeval_X_X_modularPolynomial_mul hn] at hle
+  rw [← natDegree_aevalAeval_X_X_modularPolynomial_mul_eq_sum hn] at hle
   refine Nat.le_of_mul_le_mul_right (le_trans ?_ hle) (NeZero.pos n)
   simp [sq]
 
