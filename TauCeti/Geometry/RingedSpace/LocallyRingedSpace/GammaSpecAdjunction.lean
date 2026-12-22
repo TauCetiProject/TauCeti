@@ -72,6 +72,12 @@ back to the same global sections. For schemes this is `AlgebraicGeometry.ext_to_
 theorem hom_ext_of_toSpecΓ_comp_Γ_map_eq {X : LocallyRingedSpace.{u}} {R : CommRingCat.{u}}
     {f g : X ⟶ Spec.locallyRingedSpaceObj R}
     (h : toSpecΓ R ≫ Γ.map f.op = toSpecΓ R ≫ Γ.map g.op) : f = g :=
+  -- This uses a definitional equality: `homEquiv.symm φ` is `Γ.rightOp.map φ ≫ counit.app (op R)`
+  -- (`Adjunction.homEquiv_counit`), that is `(Γ.map φ.op).op ≫ (toSpecΓ R).op`
+  -- (`Functor.rightOp_map`, `ΓSpec.locallyRingedSpaceAdjunction_counit_app`), which is
+  -- `(toSpecΓ R ≫ Γ.map φ.op).op` by composition in the opposite category. Rewriting with these
+  -- lemmas fails: `Spec.locallyRingedSpaceObj R` and `Spec.toLocallyRingedSpace.obj (op R)`, and
+  -- the global sections of `Spec R` and the codomain of the counit, agree only up to unfolding.
   (ΓSpec.locallyRingedSpaceAdjunction.homEquiv X (op R)).symm.injective <|
     Opposite.unop_injective h
 
