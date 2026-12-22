@@ -86,6 +86,31 @@ private theorem fromSpec_grassmannianClassifyingHom {W : X.affineOpens} {V : T.a
 
 variable (h : T' ⟶ T)
 
+/-- Over affine opens `V` of `T` and `V' ≤ h⁻¹ V` of `T'`, pulling sections of `g^* E` back to
+`(h ≫ g)^* E` is a `Γ(T, V)`-linear map `ψ` exhibiting `Γ((h ≫ g)^* E, V')` as the base change of
+`Γ(g^* E, V)` along `Γ(T, V) → Γ(T', V')`. -/
+private theorem exists_isBaseChange_pullbackSectionsLE {V : T.affineOpens} {V' : T'.affineOpens}
+    (hV'V : V'.val ≤ h ⁻¹ᵁ V.val) :
+    letI := (h.appLE V V' hV'V).hom.toAlgebra
+    letI := Module.compHom Γ((Modules.pullback (h ≫ g)).obj E, V') (h.appLE V V' hV'V).hom
+    letI := IsScalarTower.of_compHom Γ(T, V) Γ(T', V') Γ((Modules.pullback (h ≫ g)).obj E, V')
+    ∃ ψ : Γ((Modules.pullback g).obj E, V) →ₗ[Γ(T, V)] Γ((Modules.pullback (h ≫ g)).obj E, V'),
+      (∀ s, ψ s = ((Modules.pullbackComp h g).hom.app E).app V'
+        (h.pullbackSectionsLE _ V V' hV'V s)) ∧ IsBaseChange Γ(T', V') ψ := by
+  let := (h.appLE V V' hV'V).hom.toAlgebra
+  let FE' := (Modules.pullback (h ≫ g)).obj E
+  let := Module.compHom Γ(FE', V') (h.appLE V V' hV'V).hom
+  have := IsScalarTower.of_compHom Γ(T, V) Γ(T', V') Γ(FE', V')
+  let ψ : Γ((Modules.pullback g).obj E, V) →ₗ[Γ(T, V)] Γ(FE', V') :=
+    ((((Modules.pullbackComp h g).hom.app E).appₗ V').comp
+      (h.pullbackSectionsLE _ V V' hV'V)).toLinearMapOfCompHom fun r s ↦ by
+        rw [← algebraMap_smul Γ(T', V') r s, RingHom.algebraMap_toAlgebra]
+  have hψ (s : Γ((Modules.pullback g).obj E, V)) :
+      ψ s = ((Modules.pullbackComp h g).hom.app E).app V' (h.pullbackSectionsLE _ V V' hV'V s) := by
+    rw [LinearMap.coe_toLinearMapOfCompHom, LinearMap.comp_apply, Hom.appₗ_apply]
+  exact ⟨ψ, hψ, h.isBaseChange_pullbackSectionsLE_of_iso _ ((Modules.pullbackComp h g).app E)
+    V.property V'.property hV'V (fun _ ↦ rfl) ψ hψ⟩
+
 /-- Over affine opens `V` of `T` and `V' ≤ h⁻¹ V` of `T'`, the kernel of a pullback `q'` of `q`
 along `h` is spanned by the image of the kernel of `q` under pulling sections of `g^* E` back to
 `(h ≫ g)^* E`. -/
@@ -101,24 +126,16 @@ private theorem ker_appₗ_eq_span_image {Q' : FiniteLocallyFreeSheaf T'}
   have hA (r : Γ(T, V)) : algebraMap Γ(T, V) Γ(T', V') r = h.appLE V V' hV'V r := by
     rw [RingHom.algebraMap_toAlgebra]
   let FE' := (Modules.pullback (h ≫ g)).obj E
-  let := Module.compHom Γ(FE', V') (algebraMap Γ(T, V) Γ(T', V'))
+  let := Module.compHom Γ(FE', V') (h.appLE V V' hV'V).hom
   have := IsScalarTower.of_compHom Γ(T, V) Γ(T', V') Γ(FE', V')
   let := Module.compHom Γ(Q'.obj, V') (algebraMap Γ(T, V) Γ(T', V'))
   have := IsScalarTower.of_compHom Γ(T, V) Γ(T', V') Γ(Q'.obj, V')
-  let ψ : Γ((Modules.pullback g).obj E, V) →ₗ[Γ(T, V)] Γ(FE', V') :=
-    ((((Modules.pullbackComp h g).hom.app E).appₗ V').comp
-      (h.pullbackSectionsLE _ V V' hV'V)).toLinearMapOfCompHom
-      fun r s ↦ by rw [← algebraMap_smul Γ(T', V') r s, hA]
+  obtain ⟨ψ, hψ, hψbc⟩ := exists_isBaseChange_pullbackSectionsLE (E := E) (g := g) h hV'V
   let j : Γ(Q.obj, V) →ₗ[Γ(T, V)] Γ(Q'.obj, V') :=
     ((e.hom.appₗ V').comp (h.pullbackSectionsLE Q.obj V V' hV'V)).toLinearMapOfCompHom
       fun r s ↦ by rw [← algebraMap_smul Γ(T', V') r s, hA]
-  have hψ (s : Γ((Modules.pullback g).obj E, V)) :
-      ψ s = ((Modules.pullbackComp h g).hom.app E).app V' (h.pullbackSectionsLE _ V V' hV'V s) := by
-    rw [LinearMap.coe_toLinearMapOfCompHom, LinearMap.comp_apply, Hom.appₗ_apply]
   rw [← Set.image_congr fun s _ ↦ hψ s]
-  refine IsBaseChange.ker_eq_span_image_ker_of_surjective
-    (h.isBaseChange_pullbackSectionsLE_of_iso _ ((Modules.pullbackComp h g).app E) V.property
-      V'.property hV'V hA ψ hψ)
+  refine IsBaseChange.ker_eq_span_image_ker_of_surjective hψbc
     (h.isBaseChange_pullbackSectionsLE_of_iso Q.obj e V.property V'.property hV'V hA j fun _ ↦ by
       rw [LinearMap.coe_toLinearMapOfCompHom, LinearMap.comp_apply, Hom.appₗ_apply])
     (q.appₗ_surjective_of_epi_of_isAffineOpen V V.property) (q'.appₗ V') fun t ↦ ?_
@@ -176,15 +193,7 @@ private theorem specMap_appLE_toSchemeHom_grassmannianQuotientPoint
   have : IsScalarTower Γ(X, W) Γ(T, V) Γ(FE', V') := .of_algebraMap_smul fun r x ↦ by
     rw [← algebraMap_smul Γ(T', V') (algebraMap Γ(X, W) Γ(T, V) r) x,
       ← algebraMap_smul Γ(T', V') r x, ← IsScalarTower.algebraMap_apply]
-  let ψ : Γ(FE, V) →ₗ[Γ(T, V)] Γ(FE', V') :=
-    ((((Modules.pullbackComp h g).hom.app E).appₗ V').comp
-      (h.pullbackSectionsLE _ V V' hV'V)).toLinearMapOfCompHom fun r s ↦ by
-        rw [← algebraMap_smul Γ(T', V') r s, RingHom.algebraMap_toAlgebra]
-  have hψs (s : Γ(FE, V)) : ψ s = ((Modules.pullbackComp h g).hom.app E).app V'
-      (h.pullbackSectionsLE _ V V' hV'V s) := by
-    rw [LinearMap.coe_toLinearMapOfCompHom, LinearMap.comp_apply, Hom.appₗ_apply]
-  have hψ := h.isBaseChange_pullbackSectionsLE_of_iso _ ((Modules.pullbackComp h g).app E)
-    V.property V'.property hV'V (fun _ ↦ rfl) ψ hψs
+  obtain ⟨ψ, hψs, hψ⟩ := exists_isBaseChange_pullbackSectionsLE (E := E) (g := g) h hV'V
   have hVW₁ := g.isBaseChange_pullbackSectionsLE_appLE E W.property V.property hVW
   -- The base change `Γ(E, W) → Γ((h ≫ g)^* E, V')` is the composite through `Γ(g^* E, V)`.
   rw [show IsScalarTower.toAlgHom Γ(X, W) Γ(T, V) Γ(T', V') =

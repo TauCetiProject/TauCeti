@@ -31,10 +31,6 @@ is the colimit, in `Over S`, of its restrictions `X ×_S U` to the affine opens 
 * `AlgebraicGeometry.Scheme.OpenCover.fromDirectedRefinement`: the refinement morphism to `𝒰`.
 * `AlgebraicGeometry.Scheme.colimitPresentationAffineOpens`: a scheme over `S` is the colimit of
   its restrictions to the affine opens of `S`.
-* `AlgebraicGeometry.Scheme.hom_ext_of_isOpenCover_fromSpec`: morphisms out of a scheme `Y` agree
-  once they agree on `Spec Γ(Y, U i)` for a family of affine opens `U i` covering `Y`.
-* `AlgebraicGeometry.Scheme.hom_ext_of_fromSpec`: morphisms out of a scheme `Y` agree once they
-  agree on `Spec Γ(Y, U)` for every affine open `U` of `Y`.
 -/
 
 public section
@@ -124,22 +120,5 @@ theorem colimitPresentationAffineOpens_diag_map_left {U V : S.affineOpens} (f : 
 theorem colimitPresentationAffineOpens_ι_app_left (U : S.affineOpens) :
     ((S.colimitPresentationAffineOpens X).ι.app U).left = pullback.fst X.hom U.val.ι :=
   rfl
-
-/-- Morphisms out of a scheme `Y` agree when they agree on `Spec Γ(Y, U i)` for a family of affine
-opens `U i` covering `Y`. -/
-theorem hom_ext_of_isOpenCover_fromSpec {Y Z : Scheme.{u}} {f g : Y ⟶ Z} {ι : Type*}
-    {U : ι → Y.affineOpens} (hU : TopologicalSpace.IsOpenCover fun i ↦ (U i).val)
-    (h : ∀ i, (U i).property.fromSpec ≫ f = (U i).property.fromSpec ≫ g) : f = g := by
-  refine (Y.openCoverOfIsOpenCover _ hU).hom_ext _ _ fun i ↦ ?_
-  have hi : (U i).val.ι ≫ f = (U i).val.ι ≫ g := by
-    rw [← (U i).property.isoSpec_hom_fromSpec, Category.assoc, Category.assoc, h i]
-  -- The map of the cover at `i` is `(U i).ι`; the dependent source object blocks `rw`.
-  exact Scheme.openCoverOfIsOpenCover_f Y _ hU i ▸ hi
-
-/-- Morphisms out of a scheme `Y` agree when they agree on `Spec Γ(Y, U)` for every affine open
-`U` of `Y`. -/
-theorem hom_ext_of_fromSpec {Y Z : Scheme.{u}} {f g : Y ⟶ Z}
-    (h : ∀ U : Y.affineOpens, U.property.fromSpec ≫ f = U.property.fromSpec ≫ g) : f = g :=
-  hom_ext_of_isOpenCover_fromSpec Y.isBasis_affineOpens.isOpenCover h
 
 end AlgebraicGeometry.Scheme
