@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.FreeAlgebra
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
+import TauCeti.Algebra.Algebra.Hom
+
 /-!
 # The negative half of the specialized integral form
 
@@ -75,9 +77,8 @@ theorem negativeToForm_tmul (r : R) (x : integralFormNegative D (FractionRing �
 @[simp]
 theorem negativeToForm_negativeDividedF (i : ι) (n : ℕ) :
     negativeToForm D R S (negativeDividedF D R i n) = specializedDividedF D S i n := by
-  rw [negativeToForm, negativeDividedF, Algebra.TensorProduct.map_tmul, map_one,
-    specializedDividedF_def]
-  rfl
+  rw [negativeDividedF_def, negativeToForm_tmul, map_one, specializedDividedF_def,
+    Subalgebra.inclusion_mk]
 
 /-- The base change map `R ⊗ U_A⁻ → S ⊗ U_A⁻`. -/
 noncomputable def negativeMap : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D S :=
@@ -118,36 +119,20 @@ theorem negativeWord_ι (i : ι) (n : ℕ) :
     negativeWord D R (FreeAlgebra.ι R (i, n)) = negativeDividedF D R i n := by
   simp [negativeWord]
 
+private theorem adjoin_coe_preimage_eq_top {A B : Type*} [CommSemiring A] [Semiring B] [Algebra A B]
+    {U : Subalgebra A B} {s : Set B} (hU : U = Algebra.adjoin A s) :
+    Algebra.adjoin A (((↑) : U → B) ⁻¹' s) = ⊤ := by
+  subst hU
+  exact Algebra.adjoin_adjoin_coe_preimage
+
 /-- The words in the `Fᵢ^(n)` span `R ⊗ U_A⁻`. -/
 theorem negativeWord_surjective : Function.Surjective (negativeWord D R) := by
-  rw [← AlgHom.range_eq_top, eq_top_iff]
-  rintro u -
-  induction u using TensorProduct.inductionOn with
-  | add x y hx hy => exact add_mem hx hy
-  | tmul r x =>
-    have h1 : r ⊗ₜ[ℤ[T;T⁻¹]] x = r • ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x) := by simp [TensorProduct.smul_tmul']
-    rw [h1]
-    refine Subalgebra.smul_mem _ ?_ r
-    let g : integralFormNegative D (FractionRing ℤ[T;T⁻¹]) →ₐ[ℤ[T;T⁻¹]] NegativeBaseChange D R :=
-      Algebra.TensorProduct.includeRight
-    have h2 := integralFormNegative_induction (D := D) (K := FractionRing ℤ[T;T⁻¹])
-      (P := fun x => ∃ hx : x ∈ integralFormNegative D (FractionRing ℤ[T;T⁻¹]),
-        g ⟨x, hx⟩ ∈ (negativeWord D R).range)
-      (fun i n => ⟨quantumDividedPower_f_mem_integralFormNegative i n,
-        FreeAlgebra.ι R (i, n), by simp [negativeWord, g, negativeDividedF]⟩)
-      (fun a => ⟨algebraMap_mem _ a, algebraMap R _ (algebraMap ℤ[T;T⁻¹] R a),
-        ((negativeWord D R).commutes _).trans
-          ((IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R (NegativeBaseChange D R) a).symm.trans
-            (g.commutes a).symm)⟩)
-      (fun x y ⟨hx, hx'⟩ ⟨hy, hy'⟩ => ⟨add_mem hx hy, by
-        have h := add_mem hx' hy'
-        rw [← map_add] at h
-        exact h⟩)
-      (fun x y ⟨hx, hx'⟩ ⟨hy, hy'⟩ => ⟨mul_mem hx hy, by
-        have h := mul_mem hx' hy'
-        rw [← map_mul] at h
-        exact h⟩) x.property
-    exact h2.2
+  rw [← AlgHom.range_eq_top, negativeWord, ← Algebra.adjoin_range_eq_range_freeAlgebra_lift]
+  refine top_le_iff.1 ((Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _
+    (adjoin_coe_preimage_eq_top (integralFormNegative_def D (FractionRing ℤ[T;T⁻¹])))).ge.trans
+      (Algebra.adjoin_mono ?_))
+  rintro _ ⟨⟨_, _⟩, ⟨p, rfl⟩, rfl⟩
+  exact ⟨p, negativeDividedF_def D R p.1 p.2⟩
 
 /-- Algebra homomorphisms from `R ⊗ U_A⁻` are determined by the images of the `Fᵢ^(n)`. -/
 theorem negative_algHom_ext {B : Type*} [Semiring B] [Algebra R B]
@@ -171,15 +156,12 @@ theorem existsUnique_negative_algHom_iff {B : Type*} [Ring B] [Algebra R B] {b :
       ext ⟨i, n⟩
       simp [hf]
     rw [h1, AlgHom.comp_apply, hp, map_zero]
-  · let F := RingHom.liftOfSurjective (negativeWord D R).toRingHom (negativeWord_surjective D R)
-      ⟨(FreeAlgebra.lift R fun q : ι × ℕ => b q.1 q.2).toRingHom, h⟩
-    have hF (p) : F (negativeWord D R p) = FreeAlgebra.lift R (fun q : ι × ℕ => b q.1 q.2) p :=
-      RingHom.liftOfSurjective_comp_apply _ (negativeWord_surjective D R) ⟨_, h⟩ p
-    let f : NegativeBaseChange D R →ₐ[R] B :=
-      { F with commutes' := fun r => by simpa using hF (algebraMap R _ r) }
+  · let f := (negativeWord D R).descend (negativeWord_surjective D R)
+      (FreeAlgebra.lift R fun q : ι × ℕ => b q.1 q.2) fun p q hpq => sub_eq_zero.1 <| by
+        rw [← map_sub]
+        exact h _ (by rw [map_sub, hpq, sub_self])
     have hf (i : ι) (n : ℕ) : f (negativeDividedF D R i n) = b i n := by
-      have h1 : f (negativeDividedF D R i n) = F (negativeDividedF D R i n) := rfl
-      rw [h1, ← negativeWord_ι, hF, FreeAlgebra.lift_ι_apply]
+      rw [← negativeWord_ι, AlgHom.descend_apply, FreeAlgebra.lift_ι_apply]
     exact ⟨f, hf, fun g hg => negative_algHom_ext D R fun i n => (hg i n).trans (hf i n).symm⟩
 
 section TwoData
@@ -223,8 +205,8 @@ theorem negativeBaseChangeMap_negativeDividedF
     negativeBaseChangeMap S f (negativeDividedF D S i n) =
       negativeMap D' R S (f (negativeDividedF D R i n)) := by
   rw [negativeBaseChangeMap, negativeDividedF_def, Algebra.TensorProduct.lift_tmul, map_one,
-    one_mul, negativeDividedF_def]
-  rfl
+    one_mul, AlgHom.comp_apply, AlgHom.restrictScalars_apply, AlgHom.comp_apply,
+    Algebra.TensorProduct.includeRight_apply, negativeDividedF_def]
 
 /-- The base change of `f` agrees with `f` on the image of `R ⊗ U_A⁻(D)`. -/
 @[simp]
