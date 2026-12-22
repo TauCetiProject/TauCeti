@@ -66,19 +66,18 @@ theorem rademacherMoment_two_pi_le_sqrt_mul (hE : HasType E 2 C) {s : ℝ} (hs :
   calc
     _ ≤ rademacherMoment s x := rademacherMoment_mono_exponent (by norm_num) hs x
     _ ≤ _ := (rademacherMoment_pi_le_norm_toLp (by linarith) x).trans <| calc
-      _ ≤ ‖WithLp.toLp (.ofReal s) (fun _ : κ ↦
-          Real.sqrt (s - 1) * (C * ‖WithLp.toLp 2 x‖))‖ :=
-        PiLp.norm_mono fun j ↦ by
-          rw [Real.norm_of_nonneg (rademacherMoment_nonneg _ _),
-            Real.norm_of_nonneg (by positivity)]
-          exact hcol j
-      _ = (Fintype.card κ : ℝ) ^ (1 / s) *
+      _ ≤ (Fintype.card κ : ℝ) ^ (1 / s) *
+          ‖fun j ↦ rademacherMoment s (fun i ↦ x i j)‖ := by
+        simpa only [WithLp.ofLp_toLp, ENNReal.toReal_top, div_zero, sub_zero,
+          PiLp.norm_toLp, ENNReal.toReal_ofReal (by linarith : 0 ≤ s)] using
+          PiLp.norm_toLp_ofLp_le_card_rpow_mul_norm (p := .ofReal s)
+            (WithLp.toLp ∞ (fun j ↦ rademacherMoment s (fun i ↦ x i j)))
+            (by positivity) le_top (fun _ ↦ norm_nonneg _)
+      _ ≤ (Fintype.card κ : ℝ) ^ (1 / s) *
           (Real.sqrt (s - 1) * (C * ‖WithLp.toLp 2 x‖)) := by
-        simpa only [Function.const_def, ENNReal.toReal_div, ENNReal.toReal_one,
-          NNReal.coe_natCast, ENNReal.toReal_ofReal (by linarith : 0 ≤ s),
-          Real.norm_of_nonneg (by positivity : 0 ≤ Real.sqrt (s - 1) * (C * ‖WithLp.toLp 2 x‖))]
-          using PiLp.norm_toLp_const (ι := κ) (p := .ofReal s) ENNReal.ofReal_ne_top
-            (Real.sqrt (s - 1) * (C * ‖WithLp.toLp 2 x‖))
+        refine mul_le_mul_of_nonneg_left
+          ((pi_norm_le_iff_of_nonneg (by positivity)).mpr fun j ↦ ?_) (by positivity)
+        simpa only [Real.norm_of_nonneg (rademacherMoment_nonneg _ _)] using hcol j
       _ = _ := by ring
 
 end

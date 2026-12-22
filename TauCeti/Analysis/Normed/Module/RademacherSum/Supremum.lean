@@ -45,6 +45,6 @@ theorem rademacherMoment_pi_le_norm_toLp {p : ℝ} (hp : 1 ≤ p) (x : ι → κ
       simp_rw [rademacherMoment_eq_mul_norm_toLp hp₀]
       rw [← PiLp.norm_norm, ← norm_smul_of_nonneg (by positivity),
         ← WithLp.toLp_smul]
-      rfl
+      simp only [Pi.smul_def, smul_eq_mul]
 
 end TauCeti
