@@ -171,19 +171,14 @@ theorem eq_of_integral_max_sub_zero_eq [IsProbabilityMeasure μ] [IsProbabilityM
     probReal_compl_eq_one_sub measurableSet_Ioi, this]
 
 /-- The absolute deviation `∫ |x - t| dρ` of a probability measure with finite first moment is
-`2 ∫ (x - t)⁺ dρ - (∫ x dρ - t)`, by `|x - t| = 2 (x - t)⁺ - (x - t)`. -/
+`2 ∫ (x - t)⁺ dρ - (∫ x dρ - t)`, by Mathlib's
+`integral_abs_eq_two_mul_integral_posPart_sub_integral` applied to `x ↦ x - t`. -/
 theorem integral_abs_sub_eq {ρ : Measure ℝ} [IsProbabilityMeasure ρ] (hρ : Integrable id ρ)
     (t : ℝ) : ∫ x, |x - t| ∂ρ = 2 * ∫ x, max (x - t) 0 ∂ρ - (∫ x, x ∂ρ - t) := by
-  have hpt (x : ℝ) : |x - t| = 2 * max (x - t) 0 - (x - t) := by
-    have := add_abs_eq_two_nsmul_posPart (x - t)
-    rw [posPart_def, two_nsmul] at this
-    linarith
-  simp_rw [hpt]
-  rw [integral_sub (f := fun x ↦ 2 * max (x - t) 0) (g := fun x ↦ x - t)
-    ((hρ.max_sub_zero (measure_ne_top _ _)).const_mul 2)
-    (hρ.sub (integrable_const t)), integral_const_mul,
-    integral_sub (f := fun x ↦ x) hρ (integrable_const t), integral_const, probReal_univ,
-    one_smul]
+  rw [integral_abs_eq_two_mul_integral_posPart_sub_integral (f := fun x ↦ x - t)
+    (hρ.sub (integrable_const t)), integral_sub (f := fun x ↦ x) hρ (integrable_const t),
+    integral_const, probReal_univ, one_smul]
+  simp only [posPart_def]
 
 end TauCeti
 
