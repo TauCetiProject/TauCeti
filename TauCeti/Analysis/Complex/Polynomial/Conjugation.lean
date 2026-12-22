@@ -21,8 +21,7 @@ of the former (`Polynomial.aroots_eq_filter_add`), and the degree is twice the n
 the open upper half-plane plus the number of real roots
 (`Polynomial.natDegree_eq_two_mul_card_filter_im_pos_add_card_filter_im_eq_zero`).
 The roots that are real are the roots over `ℝ`, with the same multiplicities
-(`Polynomial.filter_im_eq_zero_aroots`), so their number has the parity of the degree
-(`Polynomial.even_card_aroots_real_iff`).
+(`Polynomial.filter_im_eq_zero_aroots`).
 More generally, the roots of the image of a polynomial under the conjugate `star φ` of a ring
 homomorphism `φ` into `ℂ` are the conjugates of those of its image under `φ`
 (`Polynomial.roots_map_star`).
@@ -121,20 +120,20 @@ theorem filter_im_neg_aroots (P : ℝ[X]) :
   congr 1
   exact Multiset.filter_congr fun z _ ↦ by simp
 
-/-- The complex roots of a real polynomial that lie on the real axis are its real roots, with
-multiplicity. -/
-theorem filter_im_eq_zero_aroots (P : ℝ[X]) :
+/-- The complex roots of a polynomial with real coefficients that lie on the real axis are its
+real roots, with multiplicity. The coefficient ring `R` maps compatibly to `ℝ` and `ℂ`. -/
+theorem filter_im_eq_zero_aroots {R : Type*} [CommRing R] [Algebra R ℝ] [Algebra R ℂ]
+    [IsScalarTower R ℝ ℂ] (P : R[X]) :
     (P.aroots ℂ).filter (fun z ↦ z.im = 0) = (P.aroots ℝ).map ((↑) : ℝ → ℂ) := by
-  ext z
-  rw [Multiset.count_filter]
-  split_ifs with hz
-  · obtain ⟨x, rfl⟩ : ∃ x : ℝ, (x : ℂ) = z := ⟨z.re, Complex.ext rfl hz.symm⟩
-    rw [Multiset.count_map_eq_count' _ _ Complex.ofReal_injective, aroots_def, aroots_def,
-      count_roots, count_roots, Algebra.algebraMap_self, map_id, ← Complex.coe_algebraMap,
-      ← eq_rootMultiplicity_map (algebraMap ℝ ℂ).injective]
-  · refine (Multiset.count_eq_zero.2 fun h ↦ hz ?_).symm
-    obtain ⟨x, -, rfl⟩ := Multiset.mem_map.1 h
-    exact Complex.ofReal_im x
+  classical
+  have h := filter_roots_map_range_eq_map_roots (f := algebraMap ℝ ℂ)
+    (algebraMap ℝ ℂ).injective (P.map (algebraMap R ℝ))
+  rw [map_map, ← IsScalarTower.algebraMap_eq, ← aroots_def, ← aroots_def,
+    Complex.coe_algebraMap] at h
+  rw [← h]
+  refine Multiset.filter_congr fun z _ ↦ ⟨fun hz ↦ ⟨z.re, Complex.ext rfl hz.symm⟩, ?_⟩
+  rintro ⟨x, rfl⟩
+  exact Complex.ofReal_im x
 
 /-- The complex roots of a real polynomial are those in the open upper half-plane, the real ones,
 and the complex conjugates of the first, with multiplicity. -/
@@ -158,19 +157,6 @@ theorem natDegree_eq_two_mul_card_filter_im_pos_add_card_filter_im_eq_zero (P : 
   rw [aroots_eq_filter_add P] at hdeg
   simp only [Multiset.card_add, Multiset.card_map] at hdeg
   omega
-
-/-- The number of real roots of a polynomial, counted with multiplicity, is even exactly when its
-degree is even. The coefficients lie in a ring that embeds in `ℝ`, so that the image of the
-polynomial in `ℝ[X]` has the same degree. -/
-theorem even_card_aroots_real_iff {R : Type*} [CommRing R] [Algebra R ℝ]
-    [FaithfulSMul R ℝ] (P : R[X]) :
-    Even (Multiset.card (P.aroots ℝ)) ↔ Even P.natDegree := by
-  have h := natDegree_eq_two_mul_card_filter_im_pos_add_card_filter_im_eq_zero
-    (P.map (algebraMap R ℝ))
-  rw [natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective R ℝ),
-    filter_im_eq_zero_aroots, Multiset.card_map, aroots_def (P.map _) ℝ, Algebra.algebraMap_self,
-    map_id, ← aroots_def] at h
-  rw [h, Nat.even_add, iff_true_left (even_two_mul _)]
 
 /-- The value of a polynomial at a real argument, regarded as a complex number, is its value at
 that argument in `ℂ`. -/
