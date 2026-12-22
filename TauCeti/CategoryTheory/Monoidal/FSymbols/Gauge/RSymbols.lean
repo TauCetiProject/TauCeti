@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Hexagon
 import TauCeti.Data.Matrix.Block.Kronecker
 
@@ -139,7 +139,7 @@ private theorem mul_mul_change {A A' : Matrix l₁ l₂ R} {B B' : Matrix l₂ l
 
 private theorem F_changeGauge (P : FSymbols R N) (a b c d : ι) :
     (g • P).F a b c d * (right g a b c d).val = (left g a b c d).val * P.F a b c d := by
-  rw [smul_fSymbols_F, change_eq_mul, Matrix.mul_assoc, Units.inv_mul,
+  rw [smul_fSymbols_F, change_def, Matrix.mul_assoc, Units.inv_mul,
     Matrix.mul_one]
 
 private theorem Finv_changeGauge (P : FSymbols R N) (a b c d : ι) :

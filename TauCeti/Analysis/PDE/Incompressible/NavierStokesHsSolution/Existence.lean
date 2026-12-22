@@ -51,6 +51,8 @@ truncated solutions pass to the limit.
 ## Main declarations
 
 * `TauCeti.exists_isNavierStokesHsSolution`: Kato's theorem.
+* `TauCeti.exists_tendstoUniformlyOn_isTruncatedNavierStokesSolution_of_isNavierStokesHsSolution`:
+  every `Hˢ` solution with small data is the uniform limit of the truncated solutions.
 * `TauCeti.exists_tendstoUniformlyOn_of_isNavierStokesHsSolution`: continuous dependence on the
   data.
 * `TauCeti.exists_norm_inclusion_sub_le_of_isNavierStokesHsSolution`: the `L²` rate of the inviscid
@@ -435,8 +437,12 @@ private theorem eqOn_of_isNavierStokesHsSolution (hs : (finrank ℝ E : ℝ) / 2
     (ZeroAtInftyContinuousMap.ext fun x ↦ ?_)
   rw [hw t ht, hw' t ht, hut]
 
-/-- **Every `Hˢ` solution with small data is the limit of the truncated solutions.** -/
-private theorem
+/-- **Every `Hˢ` solution with small data is the limit of the truncated solutions.** Let
+`s > d / 2 + 1`, `s ≥ 2`. There is `C ≥ 0` such that for every `Hˢ` solution `u` of the
+Navier–Stokes equations on `[0, T]`, `ν ≥ 0`, with lift `w` to `Hˢ` and `2 C T ‖w(0)‖ ≤ 1`, the
+solutions `v n` of the truncated equations at the levels `n` with data `P_n w(0)` converge to `w`
+uniformly on `[0, T]` in `Hˢ`, and `‖v n t‖, ‖w t‖ ≤ 2 ‖w(0)‖` there. -/
+theorem
     exists_tendstoUniformlyOn_isTruncatedNavierStokesSolution_of_isNavierStokesHsSolution
     (hs : (finrank ℝ E : ℝ) / 2 + 1 < s) (hs2 : 2 ≤ s) :
     ∃ C, 0 ≤ C ∧ ∀ {ν T : ℝ} {w : ℝ → H^{s}(E, E_ℂ)} {u : ℝ → E → E} {p : ℝ → E → ℝ}, 0 ≤ ν →
