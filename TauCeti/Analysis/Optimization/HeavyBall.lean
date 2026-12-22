@@ -198,9 +198,9 @@ theorem norm_heavyBall_sub_le (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (hq : 0 �
     · linarith [hup v]
     · linarith [hlow v]
   have hU := Chebyshev.norm_aeval_U_le (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 hSsymm)
-    fun t ht ↦ ⟨S.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner
+    fun t ht ↦ ⟨S.spectrum_subset_le_re_of_le_re_inner
       (fun v ↦ by simpa using (abs_le.1 (habs v)).1) ht,
-      S.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq
+      S.spectrum_subset_re_le_of_re_inner_le
         (fun v ↦ by simpa using (abs_le.1 (habs v)).2) ht⟩
   have h₁ := (aeval S (Chebyshev.U ℝ k)).le_of_opNorm_le (hU k) (x₀ - xstar)
   have h₂ := (aeval S (Chebyshev.U ℝ (k - 1))).le_of_opNorm_le (hU (k - 1)) (x₀ - xstar)
