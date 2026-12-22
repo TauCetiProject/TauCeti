@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.LeftLim
 import TauCeti.MeasureTheory.Measure.Update
 import TauCeti.Probability.Independence.Basic
 
@@ -31,6 +32,10 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   probability measure.
 * `TauCeti.IsLevyProcessInLaw.map_eval_add_sub`, `TauCeti.IsLevyProcessInLaw.indepFun_eval_sub`:
   `X (s + t) - X s` has the law of `X t` and is independent of `X s`.
+* `TauCeti.IsLevyProcessInLaw.identDistrib_eval_sub_eval_sub`: increments over intervals of the
+  same length have the same law.
+* `TauCeti.IsLevyProcessInLaw.ae_leftLim_eq`: a Lévy process in law has no fixed jump times, as
+  does every process continuous in probability (`MeasureTheory.TendstoInMeasure.ae_leftLim_eq`).
 * `TauCeti.IsLevyProcessInLaw.congr`: a process with measurable coordinates that agrees almost
   surely at every time with a Lévy process in law is one.
 * `TauCeti.IsLevyProcessInLaw.update`: changing a Lévy process in law at an atomless random time
@@ -94,6 +99,16 @@ lemma map_eval_add_sub (hX : IsLevyProcessInLaw X P) (s t : ℝ≥0) :
     P.map (X (s + t) - X s) = P.map (X t) :=
   (hX.identDistrib_eval_add_sub s t).map_eq
 
+/-- Increments of a Lévy process in law over intervals of the same length have the same law. -/
+lemma identDistrib_eval_sub_eval_sub (hX : IsLevyProcessInLaw X P) {a b a' b' : ℝ≥0}
+    (hab : a ≤ b) (hab' : a' ≤ b') (h : b - a = b' - a') :
+    IdentDistrib (fun ω ↦ X b ω - X a ω) (fun ω ↦ X b' ω - X a' ω) P P := by
+  have h₁ := hX.identDistrib_eval_add_sub a (b - a)
+  have h₂ := hX.identDistrib_eval_add_sub a' (b' - a')
+  rw [add_tsub_cancel_of_le hab] at h₁
+  rw [add_tsub_cancel_of_le hab', ← h] at h₂
+  exact h₁.trans h₂.symm
+
 /-- The value `X s` is independent of the increment `X t - X s` for `s ≤ t`. -/
 lemma indepFun_eval_sub (hX : IsLevyProcessInLaw X P) {s t : ℝ≥0} (hst : s ≤ t) :
     (X s) ⟂ᵢ[P] (X t - X s) :=
@@ -103,6 +118,13 @@ lemma indepFun_eval_sub (hX : IsLevyProcessInLaw X P) {s t : ℝ≥0} (hst : s �
 lemma map_eval_zero (hX : IsLevyProcessInLaw X P) : P.map (X 0) = Measure.dirac 0 := by
   have := hX.isProbabilityMeasure
   rw [Measure.map_congr hX.ae_eval_zero, Measure.map_const, measure_univ, one_smul]
+
+/-- **No fixed jump times.** At a fixed time `u`, almost every path of a Lévy process in law has
+left limit `X u` at `u`: continuity in probability rules out a jump at a deterministic time. (A path
+without a left limit at `u` satisfies this through the fallback value of `Function.leftLim`.) -/
+theorem ae_leftLim_eq (hX : IsLevyProcessInLaw X P) (u : ℝ≥0) :
+    ∀ᵐ ω ∂P, Function.leftLim (fun t ↦ X t ω) u = X u ω :=
+  ((hX.tendstoInMeasure u).mono nhdsWithin_le_nhds).ae_leftLim_eq
 
 /-- **Modifications.** A process with measurable coordinates that agrees almost surely at every
 time with a Lévy process in law is a Lévy process in law. Nothing is assumed of its paths. -/
