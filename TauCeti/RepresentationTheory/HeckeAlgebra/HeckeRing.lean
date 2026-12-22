@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Corner
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.DoubleCoset
-import TauCeti.GroupTheory.DoubleCoset.Inv
 
 /-!
 # Hecke functions and the double-coset Hecke ring
@@ -41,8 +40,6 @@ operator of the indicator of `K g⁻¹ K`.
 
 * `Subgroup.HeckeFunctionAlgebra.toHeckeRingAlgEquiv_indicatorDoubleCoset`: the indicator of `K g K`
   goes to the double coset of `g`.
-* `Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`: a Hecke function is the sum
-  of its values times the indicators of the double cosets.
 * `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset`: the convolution of
   two indicators in terms of multiplicities.
 * `Subgroup.HeckeFunctionAlgebra.toHeckeAlgebra_indicatorDoubleCoset_mul_apply`: the same for the
@@ -104,6 +101,12 @@ theorem toHeckeRingAlgEquiv_symm_single_mk (g : G) (c : A) :
   rw [AlgEquiv.symm_apply_eq, map_smul, toHeckeRingAlgEquiv_indicatorDoubleCoset,
     HeckeCosetModule.smul_single_one]
 
+/-- The inverse isomorphism: the value at `x` is the coefficient of the double coset `K x K`. -/
+@[simp]
+theorem toHeckeRingAlgEquiv_symm_apply (T : 𝕋 (⊤ : Submonoid G) K A) (x : G) :
+    (toHeckeRingAlgEquiv K A).symm T x = T (HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩) := by
+  rw [← toHeckeRingAlgEquiv_apply_mk, AlgEquiv.apply_symm_apply]
+
 /-- **The convolution of two double-coset indicators** takes at `x` the value
 `m(K g₁ K, K g₂ K; K x K)`, Shimura's multiplicity. -/
 theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_apply (g₁ g₂ x : G) :
@@ -114,76 +117,26 @@ theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_apply (g₁ g₂ x : G) :
   rw [← h, map_mul, toLevelAlgEquiv_indicator_doubleCoset, toLevelAlgEquiv_indicator_doubleCoset,
     HeckeAlgebraLevel.indicator_orbit_mul_indicator_orbit_apply]
 
-omit [IsHeckeTriple (⊤ : Submonoid G) K K] in
-/-- A Hecke function vanishes on all but finitely many double cosets. -/
-theorem finite_support_apply_rep (f : K.HeckeFunctionAlgebra A) :
-    (Function.support fun D : HeckeCoset (⊤ : Submonoid G) K K ↦ f D.rep).Finite := by
-  have hinj : Function.Injective fun D : HeckeCoset (⊤ : Submonoid G) K K ↦
-      ((D.rep : G) : G ⧸ K) := fun D D' h ↦ by
-    rw [← HeckeCoset.mk_rep D, ← HeckeCoset.rep_mem_doubleCoset_iff]
-    exact mem_doubleCoset.2 ⟨1, K.one_mem, _, QuotientGroup.eq.1 h, by simp⟩
-  refine (f.isHeckeFunction.finite_support.preimage hinj.injOn).subset fun D hD ↦ ?_
-  change f _ ≠ 0
-  rwa [apply_out]
-
-/-- **A Hecke function is a combination of double-coset indicators**: the indicator of a double
-coset `D` has as coefficient the value on `D`. -/
-theorem eq_finsum_smul_indicatorDoubleCoset (f : K.HeckeFunctionAlgebra A) :
-    f = ∑ᶠ D : HeckeCoset (⊤ : Submonoid G) K K,
-      f D.rep • indicatorDoubleCoset K A (D.rep : G) := by
-  classical
-  ext x
-  let ev : K.HeckeFunctionAlgebra A →+ A :=
-    { toFun f := f x, map_zero' := rfl, map_add' _ _ := rfl }
-  have hfin : (Function.support fun D : HeckeCoset (⊤ : Submonoid G) K K ↦
-      f D.rep • indicatorDoubleCoset K A (D.rep : G)).Finite :=
-    f.finite_support_apply_rep.subset fun D hD h ↦ hD (by simp [h])
-  let D₀ : HeckeCoset (⊤ : Submonoid G) K K := HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩
-  have hx : x ∈ doubleCoset (D₀.rep : G) (K : Set G) K :=
-    HeckeCoset.mem_doubleCoset_rep_mk (⟨x, Submonoid.mem_top x⟩ : (⊤ : Submonoid G))
-  change f x = ev _
-  rw [map_finsum ev hfin, finsum_eq_single _ D₀ fun D hD ↦ ?_]
-  · obtain ⟨k, hk, k', hk', hx'⟩ := mem_doubleCoset.1 hx
-    have hfx : f x = f D₀.rep := by
-      rw [hx', f.isHeckeFunction.mul_right _ hk', f.isHeckeFunction.mul_left _ hk]
-    simp [ev, hx, hfx]
-  · have hxD : x ∉ doubleCoset (D.rep : G) (K : Set G) K := fun h ↦ hD <| by
-      rw [← HeckeCoset.mk_rep D]
-      exact (HeckeCoset.mk_eq_mk_of_mem h).symm
-    simp [ev, hxD]
-
 /-- **Convolution of double-coset indicators**:
 `1_{K g₁ K} * 1_{K g₂ K} = ∑_D m(K g₁ K, K g₂ K; D) 1_D`, where `m` is Shimura's multiplicity. -/
 theorem indicatorDoubleCoset_mul_indicatorDoubleCoset (g₁ g₂ : G) :
     indicatorDoubleCoset K A g₁ * indicatorDoubleCoset K A g₂ =
-      ∑ᶠ D : HeckeCoset (⊤ : Submonoid G) K K,
-        (multiplicity K K K g₁ g₂ (D.rep : G) : A) • indicatorDoubleCoset K A (D.rep : G) := by
+      ∑ᶠ d : DoubleCoset.Quotient (K : Set G) K,
+        (multiplicity K K K g₁ g₂ d.out : A) • indicatorDoubleCoset K A d.out := by
   rw [eq_finsum_smul_indicatorDoubleCoset (indicatorDoubleCoset K A g₁ * _)]
   simp only [indicatorDoubleCoset_mul_indicatorDoubleCoset_apply]
-
-/-- The involution `f ↦ f^ι`, `f^ι x = f x⁻¹`, sends the indicator of `K g K` to the indicator of
-`K g⁻¹ K`. -/
-@[simp]
-theorem compInv_indicatorDoubleCoset (g : G) :
-    compInv K A (indicatorDoubleCoset K A g) = indicatorDoubleCoset K A g⁻¹ := by
-  classical
-  ext x
-  have h : x⁻¹ ∈ doubleCoset g (K : Set G) K ↔ x ∈ doubleCoset g⁻¹ (K : Set G) K := by
-    rw [← inv_mem_doubleCoset_inv_iff, inv_inv]
-  simp only [compInv_apply, coe_indicatorDoubleCoset, Set.indicator_apply, h, Pi.one_apply]
 
 /-- **The right action of a double coset on invariants.** On a `K`-invariant vector of a
 representation `ρ`, the right action of the element of `H(G, K; A)` given by the double coset
 `K g K` is the Hecke operator of the indicator of `K g⁻¹ K`. -/
 theorem coe_rightAction_toHeckeRingAlgEquiv_symm_single_mk {V : Type*} [AddCommGroup V] [Module A V]
     (ρ : Representation A G V) (g : G) (v : Representation.invariants (ρ.comp K.subtype)) :
-    (HeckeAlgebraLevel.rightAction ρ (MulOpposite.op
-        ((HeckeAlgebraLevel.toHeckeRingAlgEquiv G K A).symm (HeckeCosetModule.single A
-          (HeckeCoset.mk K K ⟨g, Submonoid.mem_top g⟩) 1))) v : V) =
+    (HeckeAlgebraLevel.rightAction ρ (MulOpposite.op (toLevelAlgEquiv K A
+        ((toHeckeRingAlgEquiv K A).symm (HeckeCosetModule.single A
+          (HeckeCoset.mk K K ⟨g, Submonoid.mem_top g⟩) 1)))) v : V) =
       ρ.heckeOp K (indicatorDoubleCoset K A g⁻¹) v := by
-  rw [← coe_rightAction_toLevelAlgEquiv_compInv, compInv_indicatorDoubleCoset, inv_inv,
-    toLevelAlgEquiv_indicator_doubleCoset, HeckeAlgebraLevel.toHeckeRingAlgEquiv_symm_single_mk,
-    one_smul]
+  rw [toHeckeRingAlgEquiv_symm_single_mk, one_smul, ← coe_rightAction_toLevelAlgEquiv_compInv,
+    compInv_indicatorDoubleCoset, inv_inv]
 
 end HeckeRing
 
@@ -212,6 +165,17 @@ theorem cornerLevelAlgEquiv_apply_mk [FiniteStabilizerOrbits G (G ⧸ (U : Subgr
   rw [cornerLevelAlgEquiv, AlgEquiv.trans_apply, toLevelAlgEquiv_apply_mk,
     toCornerAlgEquiv_symm_apply]
 
+/-- The inverse isomorphism: the function of the corner attached to a kernel `h` is
+`x ↦ h (U, x U)`. -/
+@[simp]
+theorem cornerLevelAlgEquiv_symm_apply [FiniteStabilizerOrbits G (G ⧸ (U : Subgroup G))]
+    (h : HeckeAlgebraLevel G (U : Subgroup G) A) (x : G) :
+    ((cornerLevelAlgEquiv U hU μ hμ).symm h).val.toCompactlySupported.val x =
+      (h : (G ⧸ (U : Subgroup G)) × (G ⧸ (U : Subgroup G)) → A)
+        (((1 : G) : G ⧸ (U : Subgroup G)), (x : G ⧸ (U : Subgroup G))) := by
+  rw [cornerLevelAlgEquiv, AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, toCornerAlgEquiv_apply,
+    toHeckeAlgebra_apply, toLevelAlgEquiv_symm_apply]
+
 variable [IsHeckeTriple (⊤ : Submonoid G) (U : Subgroup G) U]
 
 /-- **The corner of the Hecke algebra is the double-coset Hecke ring.** For a compact open
@@ -232,6 +196,14 @@ theorem cornerHeckeRingAlgEquiv_apply_mk
       F.val.toCompactlySupported.val g := by
   rw [cornerHeckeRingAlgEquiv, AlgEquiv.trans_apply, toHeckeRingAlgEquiv_apply_mk,
     toCornerAlgEquiv_symm_apply]
+
+/-- The inverse isomorphism: the value at `x` is the coefficient of the double coset `U x U`. -/
+@[simp]
+theorem cornerHeckeRingAlgEquiv_symm_apply (T : 𝕋 (⊤ : Submonoid G) (U : Subgroup G) A) (x : G) :
+    ((cornerHeckeRingAlgEquiv U hU μ hμ).symm T).val.toCompactlySupported.val x =
+      T (HeckeCoset.mk _ _ ⟨x, Submonoid.mem_top x⟩) := by
+  rw [cornerHeckeRingAlgEquiv, AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm,
+    toCornerAlgEquiv_apply, toHeckeAlgebra_apply, toHeckeRingAlgEquiv_symm_apply]
 
 /-- The inverse isomorphism sends `c` times the double coset of `g` to `c` times the indicator of
 `U g U`. -/
