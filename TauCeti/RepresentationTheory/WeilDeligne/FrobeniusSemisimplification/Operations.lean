@@ -153,9 +153,11 @@ theorem frobeniusSemisimplification_tensor
 theorem frobeniusSemisimplification_dual (h : (D.dual.r '' (deg.ker : Set W)).Finite) :
     D.dual.frobeniusSemisimplification h = (D.frobeniusSemisimplification hI).dual := by
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) (by simp)
-  have hw : D.dual.r.toHomUnits w = contragredient E V (D.r.toHomUnits w) :=
-    Units.ext (by rw [coe_contragredient, ← map_inv, MonoidHom.coe_toHomUnits, dual_r]; rfl)
-  rw [frobeniusSemisimplification_r, hw, semisimplePart_contragredient, coe_contragredient, dual_r,
+  have hw : D.dual.r.toHomUnits w =
+      (Representation.dual (Units.coeHom (Module.End E V))).toHomUnits (D.r.toHomUnits w) :=
+    Units.ext (by rw [MonoidHom.coe_toHomUnits, MonoidHom.coe_toHomUnits, dual_r]; rfl)
+  rw [frobeniusSemisimplification_r, hw, semisimplePart_contragredient, MonoidHom.coe_toHomUnits,
+    dual_r, Representation.dual_apply, Representation.dual_apply,
     ← toHomUnits_frobeniusSemisimplification_r D hI, ← map_inv]
   rfl
 

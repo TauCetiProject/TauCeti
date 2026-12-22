@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
-public import TauCeti.LinearAlgebra.Dual.Contragredient.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RepresentationTheory.Basic
 import TauCeti.LinearAlgebra.Dual.Exp
 
 /-!
@@ -16,12 +16,9 @@ import TauCeti.LinearAlgebra.Dual.Exp
 A group homomorphism `F` between general linear groups which preserves semisimple and unipotent
 elements preserves the multiplicative Jordan decomposition. This file records the general statement
 and two instances over perfect fields: homomorphisms induced by an algebra homomorphism between
-endomorphism algebras, such as scalar extension along a field extension; and the contragredient.
-
-## Main definitions
-
-* `LinearMap.GeneralLinearGroup.contragredient`: the homomorphism `g ↦ (g⁻¹)ᵗ` from `GL(V)` to
-  `GL(V^∨)`.
+endomorphism algebras, such as scalar extension along a field extension; and the contragredient
+`g ↦ (g⁻¹)ᵗ` from `GL(V)` to `GL(V^∨)`, which is the dual of the tautological representation,
+`(Representation.dual (Units.coeHom _)).toHomUnits`.
 
 ## Main results
 
@@ -39,17 +36,13 @@ namespace Module.End
 /-- Applying a polynomial commutes with transposition. -/
 theorem aeval_dualMap {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] (f : End R M)
     (p : R[X]) : aeval f.dualMap p = (aeval f p).dualMap := by
-  have hpow (n : ℕ) : (f ^ n).dualMap = f.dualMap ^ n := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [pow_succ, pow_succ', ← ih]; rfl
   induction p using Polynomial.induction_on' with
   | add p q hp hq =>
     rw [map_add, map_add, hp, hq]
     ext φ v
     simp
   | monomial n a =>
-    rw [aeval_monomial, aeval_monomial, ← hpow]
+    rw [aeval_monomial, aeval_monomial, ← LinearMap.dualMap_pow]
     ext φ v
     simp
 
@@ -151,52 +144,36 @@ end AlgHom
 
 section Contragredient
 
-variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-
-variable (R M) in
-/-- **The contragredient** `g ↦ (g⁻¹)ᵗ`, as a homomorphism from `GL(M)` to `GL(M^∨)`: Mathlib's
-units of the endomorphism ring in place of the linear automorphisms of
-`LinearEquiv.contragredientHom`. -/
-def contragredient : GeneralLinearGroup R M →* GeneralLinearGroup R (Dual R M) :=
-  ((generalLinearEquiv R (Dual R M)).symm.toMonoidHom.comp
-    (LinearEquiv.contragredientHom R M)).comp (generalLinearEquiv R M).toMonoidHom
-
-/-- The contragredient of `g` is the transpose of `g⁻¹`. -/
-@[simp]
-theorem coe_contragredient (g : GeneralLinearGroup R M) :
-    (contragredient R M g : End R (Dual R M)) =
-      ((g⁻¹ : GeneralLinearGroup R M) : End R M).dualMap := by
-  ext φ v
-  exact LinearEquiv.contragredientHom_apply_apply (generalLinearEquiv R M g) φ v
-
 variable (g : GeneralLinearGroup K V)
 
 omit [PerfectField K] in
 /-- The contragredient of a semisimple automorphism is semisimple. -/
 theorem IsSemisimple.contragredient {g : GeneralLinearGroup K V} (hg : IsSemisimple g) :
-    IsSemisimple (contragredient K V g) := by
-  rw [isSemisimple_def, coe_contragredient]
+    IsSemisimple ((Representation.dual (Units.coeHom (End K V))).toHomUnits g) := by
+  rw [isSemisimple_def, MonoidHom.coe_toHomUnits, Representation.dual_apply]
   exact ((isSemisimple_def _).1 hg.inv).dualMap
 
 omit [PerfectField K] [FiniteDimensional K V] in
 /-- The contragredient of a unipotent automorphism is unipotent. -/
 theorem IsUnipotent.contragredient {g : GeneralLinearGroup K V} (hg : IsUnipotent g) :
-    IsUnipotent (contragredient K V g) := by
-  rw [isUnipotent_def, coe_contragredient]
+    IsUnipotent ((Representation.dual (Units.coeHom (End K V))).toHomUnits g) := by
+  rw [isUnipotent_def, MonoidHom.coe_toHomUnits, Representation.dual_apply]
   convert ((isUnipotent_def _).1 hg.inv).dualMap using 1
   ext φ v
-  simp
+  simp [Dual.transpose_apply]
 
 /-- The semisimple part of the contragredient is the contragredient of the semisimple part. -/
 @[simp]
 theorem semisimplePart_contragredient :
-    semisimplePart (contragredient K V g) = contragredient K V (semisimplePart g) :=
+    semisimplePart ((Representation.dual (Units.coeHom (End K V))).toHomUnits g) =
+      (Representation.dual (Units.coeHom (End K V))).toHomUnits (semisimplePart g) :=
   semisimplePart_map _ (fun h ↦ h.contragredient) (fun h ↦ h.contragredient) g
 
 /-- The unipotent part of the contragredient is the contragredient of the unipotent part. -/
 @[simp]
 theorem unipotentPart_contragredient :
-    unipotentPart (contragredient K V g) = contragredient K V (unipotentPart g) :=
+    unipotentPart ((Representation.dual (Units.coeHom (End K V))).toHomUnits g) =
+      (Representation.dual (Units.coeHom (End K V))).toHomUnits (unipotentPart g) :=
   unipotentPart_map _ (fun h ↦ h.contragredient) (fun h ↦ h.contragredient) g
 
 end Contragredient
