@@ -39,7 +39,10 @@ of `F(x)`. That coefficient vanishes for `n < 0`.
   `BialgHom.smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal` and
   `BialgHom.smoothCommHopfAlgProperty_quotient_leviDefiningHopfIdeal`: the dynamic parabolic,
   unipotent and Levi subgroups of a smooth affine group of finite type over a Noetherian ring
-  are smooth.
+  are smooth; `BialgHom.smooth_quotient_parabolicDefiningHopfIdeal`,
+  `BialgHom.smooth_quotient_unipotentDefiningHopfIdeal` and
+  `BialgHom.smooth_quotient_leviDefiningHopfIdeal` are the corresponding instances on the
+  quotient algebras of a smooth Hopf algebra.
 * `BialgHom.isGeometricallyReduced_quotient_leviDefiningHopfIdeal`: the instance making the
   dynamic Levi subgroup of such a group geometrically reduced.
 * `BialgHom.smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal`: the dynamic
@@ -204,6 +207,27 @@ instance formallySmooth_quotient_parabolicDefiningHopfIdeal (l : H →ₐc[R] La
     Ideal.Quotient.algHom_ext R ?_⟩
   rw [AlgHom.comp_assoc, Ideal.Quotient.liftₐ_comp, mkₐ_comp_constCoeffAlgHom]
 
+/-- **The dynamic parabolic of a smooth affine group over a Noetherian ring is smooth**, as an
+instance on the quotient algebra. -/
+instance smooth_quotient_parabolicDefiningHopfIdeal [IsNoetherianRing R] [Algebra.Smooth R H]
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    Algebra.Smooth R (H ⧸ (parabolicDefiningHopfIdeal l).toIdeal) :=
+  ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+
+/-- **The dynamic unipotent subgroup of a smooth affine group over a Noetherian ring is smooth**,
+as an instance on the quotient algebra. -/
+instance smooth_quotient_unipotentDefiningHopfIdeal [IsNoetherianRing R] [Algebra.Smooth R H]
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    Algebra.Smooth R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) :=
+  ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+
+/-- **The dynamic Levi subgroup of a smooth affine group over a Noetherian ring is smooth**, as an
+instance on the quotient algebra. -/
+instance smooth_quotient_leviDefiningHopfIdeal [IsNoetherianRing R] [Algebra.Smooth R H]
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    Algebra.Smooth R (H ⧸ (leviDefiningHopfIdeal l).toIdeal) :=
+  ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+
 section FiniteType
 
 variable [IsNoetherianRing R] {H : FiniteTypeCommHopfAlgCat.{u, v} R}
@@ -213,27 +237,24 @@ smooth.** -/
 theorem smoothCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal
     [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R) :
     smoothCommHopfAlgProperty R
-      (FiniteTypeCommHopfAlgCat.quotient H (parabolicDefiningHopfIdeal l)).obj := by
-  rw [smoothCommHopfAlgProperty_iff]
-  exact ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+      (FiniteTypeCommHopfAlgCat.quotient H (parabolicDefiningHopfIdeal l)).obj :=
+  (smoothCommHopfAlgProperty_iff _).mpr inferInstance
 
 /-- **The dynamic unipotent subgroup of a smooth affine group of finite type over a Noetherian ring
 is smooth.** -/
 theorem smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
     [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R) :
     smoothCommHopfAlgProperty R
-      (FiniteTypeCommHopfAlgCat.quotient H l.unipotentDefiningHopfIdeal).obj := by
-  rw [smoothCommHopfAlgProperty_iff]
-  exact ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+      (FiniteTypeCommHopfAlgCat.quotient H l.unipotentDefiningHopfIdeal).obj :=
+  (smoothCommHopfAlgProperty_iff _).mpr inferInstance
 
 /-- **The dynamic Levi subgroup of a smooth affine group of finite type over a Noetherian ring
 is smooth.** -/
 theorem smoothCommHopfAlgProperty_quotient_leviDefiningHopfIdeal
     [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R) :
     smoothCommHopfAlgProperty R
-      (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)).obj := by
-  rw [smoothCommHopfAlgProperty_iff]
-  exact ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+      (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)).obj :=
+  (smoothCommHopfAlgProperty_iff _).mpr inferInstance
 
 /-- **The dynamic Levi subgroup of a smooth affine group of finite type over a Noetherian ring
 is geometrically reduced.** -/
@@ -241,9 +262,6 @@ instance isGeometricallyReduced_quotient_leviDefiningHopfIdeal
     [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R) :
     Algebra.IsGeometricallyReduced R
       (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)) :=
-  let _ : Algebra.Smooth R (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)) :=
-    (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_quotient_leviDefiningHopfIdeal l)
   isGeometricallyReduced_of_smooth R _
 
 end FiniteType
@@ -257,8 +275,7 @@ theorem smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
       (FiniteTypeCommHopfAlgCat.quotient H l.unipotentDefiningHopfIdeal) := by
   rw [smoothUnipotentCommHopfAlgProperty_iff]
   refine ⟨?_, fun g ↦ isUnipotentPoint_quotient_of_le_unipotent _ _ l (AlgebraicClosure k) ?_ g⟩
-  · exact (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l)
+  · infer_instance
   · rw [quotientPointsSubgroup_unipotentDefiningHopfIdeal]
 
 end BialgHom
