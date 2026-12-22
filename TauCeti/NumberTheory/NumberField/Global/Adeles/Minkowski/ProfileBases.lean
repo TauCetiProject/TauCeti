@@ -115,10 +115,12 @@ private theorem exists_det_eq_one_forall_diagGL_mul_mul_inv_mem {x : ι → ℤ}
     · have hne : i ≠ j := by rintro rfl; exact hij.false
       simp [hne, hzero i j hij.le]
     · simp [hzero i j hij.ge]
-  refine ⟨GeneralLinearGroup.mk'' (1 + Matrix.of fun i j ↦ ξ (i, j)) (by simp [hdet]),
-    Units.ext hdet, fun _ _ ↦ rfl, fun i j ↦ ?_⟩
-  have hentry : (GeneralLinearGroup.mk'' (1 + Matrix.of fun i j ↦ ξ (i, j)) (by simp [hdet]) :
-      GL ι K) i j = (1 : Matrix ι ι K) i j + ξ (i, j) := rfl
+  have hunit : IsUnit (1 + Matrix.of fun i j ↦ ξ (i, j)) :=
+    (Matrix.isUnit_iff_isUnit_det _).2 (by simp [hdet])
+  have hentry (i j : ι) : (hunit.unit : Matrix ι ι K) i j = (1 : Matrix ι ι K) i j + ξ (i, j) := by
+    simp [IsUnit.unit_spec]
+  refine ⟨hunit.unit, Units.ext ?_, hentry, fun i j ↦ ?_⟩
+  · rw [GeneralLinearGroup.val_det_apply, IsUnit.unit_spec, hdet, Units.val_one]
   rw [diagGL_mul_mul_inv_apply, GeneralLinearGroup.map_apply, hentry, mul_right_comm]
   simp only [← _root_.zpow_neg, ← Units.val_mul, ← _root_.zpow_add, ← sub_eq_add_neg]
   obtain rfl | hne := eq_or_ne i j
