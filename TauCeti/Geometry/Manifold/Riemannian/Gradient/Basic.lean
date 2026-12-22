@@ -50,6 +50,9 @@ of `df` on a chart-local frame are `C^n`, and so is the Riesz dual of such a fie
 * `TauCeti.Manifold.mgradient_eq_zero_iff`: the gradient vanishes exactly where the
   differential does, and `TauCeti.Manifold.norm_mgradient_eq_norm_mvfderiv`: it has the same
   length as the differential.
+* `TauCeti.Manifold.mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient`: whenever a
+  nonnegative multiple of the negative gradient is nonzero, `f` is differentiable and has
+  strictly negative derivative in that direction.
 * `TauCeti.Manifold.contMDiffAt_mgradient`: the gradient of a function that is `C^{n+1}` at a
   point for a `C^n` metric is `C^n` at that point.
 * `TauCeti.Manifold.contMDiff_mgradient`: the gradient of a `C^{n+1}` function for a `C^n`
@@ -156,6 +159,19 @@ differential does not vanish. -/
 theorem mvfderiv_apply_mgradient_pos_iff :
     0 < mvfderiv I f x (mgradient I f x) ↔ mvfderiv I f x ≠ 0 := by
   rw [mvfderiv_apply_mgradient, real_inner_self_pos, Ne, mgradient_eq_zero_iff]
+
+/-- A nonzero, nonnegative multiple `v` of the negative gradient gives strict descent.
+In particular `f` is differentiable at the point, since otherwise its differential would
+vanish there. -/
+theorem mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient {v : TangentSpace I x}
+    (h : ∃ c : ℝ, 0 ≤ c ∧ v = c • -mgradient I f x) (hv : v ≠ 0) :
+    MDifferentiableAt I 𝓘(ℝ) f x ∧ mvfderiv I f x v < 0 := by
+  obtain ⟨c, hc, rfl⟩ := h
+  rw [smul_ne_zero_iff, neg_ne_zero] at hv
+  have hpos := mvfderiv_apply_mgradient_pos_iff.2 (mgradient_eq_zero_iff.not.mp hv.2)
+  refine ⟨mdifferentiableAt_of_mvfderiv_apply_ne_zero hpos.ne', ?_⟩
+  rw [map_smul, map_neg, smul_eq_mul, mul_neg, neg_lt_zero]
+  exact mul_pos (lt_of_le_of_ne hc hv.1.symm) hpos
 
 section Comp
 
