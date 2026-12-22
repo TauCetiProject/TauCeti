@@ -87,6 +87,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 /-- The adjoint of the element of `GL_n(𝔸_f)` with components `g` at `S` and `1` elsewhere is `1`
 at every place whose conjugate is not in `S`. -/
+@[simp]
 theorem map_proj_star_extendByOneGL_of_conjPlace_notMem {u : HeightOneSpectrum (𝓞 E)}
     (hu : u.conjPlace ∉ S) (g : GL ι (∀ v : S, v.val.adicCompletion E)) :
     GeneralLinearGroup.map (FiniteAdeleRing.proj E u : _ →+* u.adicCompletion E)
