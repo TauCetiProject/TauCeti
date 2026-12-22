@@ -143,21 +143,10 @@ omit hp in
 /-- `S l^(n) = p^(-2n) l^(n) S`. -/
 theorem scale_dividedLeft (n : ℕ) (x : V) :
     M.scale (M.dividedLeft n x) = p ^ (-2 * n : ℤ) • M.dividedLeft n (M.scale x) := by
-  have h : ∀ n : ℕ, M.scale ((M.mulLeft ^ n) x) =
-      p ^ (-2 * n : ℤ) • (M.mulLeft ^ n) (M.scale x) := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_apply_eq_comp, M.scale_mulLeft, ih, map_smul, smul_smul,
-        mul_apply_eq_comp]
-      congr 1
-      rcases eq_or_ne p 0 with rfl | h0
-      · rw [zero_zpow (-2 : ℤ) (by norm_num), zero_mul,
-          zero_zpow (-2 * ((n + 1 : ℕ) : ℤ)) (by omega)]
-      · rw [← zpow_add₀ h0]; congr 1; push_cast; ring
-  simp only [dividedLeft, quantumDividedPower_def, LinearMap.smul_apply, map_smul, h]
-  rw [smul_comm]
+  have h : M.scale * M.mulLeft = p ^ (-2 : ℤ) • (M.mulLeft * M.scale) :=
+    LinearMap.ext M.scale_mulLeft
+  rw [zpow_mul, zpow_natCast]
+  exact LinearMap.congr_fun (mul_quantumDividedPower_of_mul_eq_smul_mul p h n) x
 
 /-- `L l^(n+1) = p⁻ⁿ l^(n) + p^(-2(n+1)) l^(n+1) L`. -/
 theorem removeLeft_dividedLeft_succ (n : ℕ) (x : V) :
@@ -382,9 +371,7 @@ theorem mulRight_stringVec (hc : M.scale c = p ^ m • c) {n s : ℕ} (h : s ≤
     map_smul, stringVec_of_le (Nat.succ_le_succ h), Nat.succ_sub_succ, mul_smul,
     ← mulLeft_stringVec hp h, stringVec_of_le h]
   congr 2
-  rw [dividedLeft, quantumDividedPower_def]
-  simp only [LinearMap.smul_apply, map_smul]
-  rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← pow_succ, ← pow_succ']
+  exact LinearMap.congr_fun ((Commute.refl M.mulLeft).quantumDividedPower_left p (n - s)).eq _
 
 omit hc in
 /-- The left removal operator is diagonal on the vectors `l^(n-s) κ_s`. -/
