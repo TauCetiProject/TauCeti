@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
-import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.InnerProductSpace.Lipschitz
 import TauCeti.Analysis.Optimization.ConvexSmooth
 import TauCeti.Analysis.Optimization.GradientDescent.StrongConvex
-import TauCeti.Analysis.Optimization.SubgradientMethod
 
 /-!
 # Gradient descent on convex smooth functions
@@ -61,12 +59,7 @@ theorem ConvexOn.mul_apply_gradientStep_sub_le (hc : ConvexOn ℝ s f)
     (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η) (hηK : η * K ≤ 1) {x u : E}
     (hx : x ∈ s) (hu : u ∈ s) :
     2 * η * (f (gradientStep f η x) - f u) ≤ ‖x - u‖ ^ 2 - ‖gradientStep f η x - u‖ ^ 2 := by
-  have htan := hc.add_le_of_hasFDerivWithinAt hx hu
-    (hf.differentiable x).hasFDerivAt.hasFDerivWithinAt
-  rw [← inner_gradient_left] at htan
-  have hdist := norm_sub_smul_sub_sq_le hη htan
-  rw [← gradientStep_def] at hdist
-  linear_combination hdist + 2 * η * hf.apply_gradientStep_le hη hηK x
+  simpa using (strongConvexOn_zero.2 hc).mul_apply_gradientStep_sub_le hf hη hηK hx hu
 
 /-- **The gradient step of a convex smooth function is nonexpansive.** For a convex `K`-smooth
 function, `0 ≤ η` and `η * K ≤ 2`, the map `gradientStep f η` is `1`-Lipschitz. -/
