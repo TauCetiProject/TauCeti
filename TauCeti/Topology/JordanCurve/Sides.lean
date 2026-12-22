@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Topology.JordanCurve.Basic
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Sides of a Jordan curve and spaces with Jordan separation
@@ -45,7 +46,10 @@ preconnected set off `J` lies in one side.
   meets each side.
 * `TauCeti.IsSidePair.subset_or_subset`, `TauCeti.IsSidePair.subset_left`: a preconnected set
   disjoint from `J` lies in one side, namely in any side that it meets.
-* `TauCeti.IsSidePair.preimage`: sides pull back along open embeddings.
+* `TauCeti.IsSidePair.preimage`: sides pull back along open embeddings, and
+  `TauCeti.IsSidePair.preimage_of_isEmbedding` along embeddings that are open near the curve.
+* `TauCeti.IsSidePair.natCard_connectedComponents_compl_eq_two`: if both sides are connected, the
+  complement of `J` has exactly two connected components.
 * `TauCeti.HasJordanSeparation.of_isOpenEmbedding`: a space with an open embedding into a space
   with Jordan separation has Jordan separation; in particular so has every open subset
   (`IsOpen.hasJordanSeparation`, `TauCeti.instHasJordanSeparationOpens`), and the property is
@@ -174,20 +178,70 @@ theorem subset_right (h : IsSidePair J A B) (hs : IsPreconnected s) (hsJ : Disjo
     (hsB : (s ∩ B).Nonempty) : s ⊆ B :=
   h.symm.subset_left hs hsJ hsB
 
+/-- **Sides pull back along embeddings that are open near the curve.** If `e : W → X` is an
+embedding whose range is a neighbourhood of every point of the image `e '' J` of a set `J ⊆ W`, and
+`A`, `B` are sides of `e '' J`, then their preimages are sides of `J`. An example with range not
+open is the inclusion of a closed annulus in the plane, for a curve `J` in the open annulus. -/
+theorem preimage_of_isEmbedding {J : Set W} {e : W → X} (he : IsEmbedding e)
+    (hJ : ∀ p ∈ J, range e ∈ 𝓝 (e p)) (h : IsSidePair (e '' J) A B) :
+    IsSidePair J (e ⁻¹' A) (e ⁻¹' B) := by
+  have hcl : ∀ {D : Set X}, e '' J ⊆ closure D → J ⊆ closure (e ⁻¹' D) := by
+    intro D hD p hp
+    rw [he.isInducing.closure_eq_preimage_closure_image, mem_preimage,
+      image_preimage_eq_inter_range]
+    exact mem_closure_iff_nhds.2 fun s hs ↦ by
+      obtain ⟨x, ⟨hxs, hxr⟩, hxD⟩ :=
+        mem_closure_iff_nhds.1 (hD (mem_image_of_mem e hp)) _ (Filter.inter_mem hs (hJ p hp))
+      exact ⟨x, hxs, hxD, hxr⟩
+  exact
+    { isOpen_left := h.isOpen_left.preimage he.continuous
+      isOpen_right := h.isOpen_right.preimage he.continuous
+      disjoint := h.disjoint.preimage e
+      union_eq := by rw [← preimage_union, h.union_eq, preimage_compl, he.injective.preimage_image]
+      subset_closure_left := hcl h.subset_closure_left
+      subset_closure_right := hcl h.subset_closure_right }
+
 /-- **Sides pull back along open embeddings.** If `e : W → X` is an open embedding and `A`, `B`
 are sides of the image `e '' J` of a set `J ⊆ W`, then their preimages are sides of `J`. -/
 theorem preimage {J : Set W} {e : W → X} (he : IsOpenEmbedding e) (h : IsSidePair (e '' J) A B) :
-    IsSidePair J (e ⁻¹' A) (e ⁻¹' B) where
-  isOpen_left := h.isOpen_left.preimage he.continuous
-  isOpen_right := h.isOpen_right.preimage he.continuous
-  disjoint := h.disjoint.preimage e
-  union_eq := by rw [← preimage_union, h.union_eq, preimage_compl, he.injective.preimage_image]
-  subset_closure_left := by
-    rw [← he.isOpenMap.preimage_closure_eq_closure_preimage he.continuous]
-    exact image_subset_iff.mp h.subset_closure_left
-  subset_closure_right := by
-    rw [← he.isOpenMap.preimage_closure_eq_closure_preimage he.continuous]
-    exact image_subset_iff.mp h.subset_closure_right
+    IsSidePair J (e ⁻¹' A) (e ⁻¹' B) :=
+  h.preimage_of_isEmbedding he.isEmbedding fun p _ ↦ he.isOpen_range.mem_nhds (mem_range_self p)
+
+/-- A connected side is the component in `Jᶜ` of each of its points. -/
+theorem connectedComponentIn_eq_left (h : IsSidePair J A B) (hA : IsPreconnected A) (hp : p ∈ A) :
+    connectedComponentIn Jᶜ p = A := by
+  have hAJ : A ⊆ Jᶜ := h.union_eq ▸ subset_union_left
+  refine Subset.antisymm ?_ (hA.subset_connectedComponentIn hp hAJ)
+  exact h.subset_left isPreconnected_connectedComponentIn
+    (disjoint_compl_left.mono_left (connectedComponentIn_subset _ _))
+    ⟨p, mem_connectedComponentIn (hAJ hp), hp⟩
+
+/-- A connected side is the component in `Jᶜ` of each of its points. -/
+theorem connectedComponentIn_eq_right (h : IsSidePair J A B) (hB : IsPreconnected B)
+    (hp : p ∈ B) : connectedComponentIn Jᶜ p = B :=
+  h.symm.connectedComponentIn_eq_left hB hp
+
+/-- If both sides of `J` are connected, the complement of `J` has exactly two connected
+components. -/
+theorem natCard_connectedComponents_compl_eq_two (h : IsSidePair J A B) (hA : IsConnected A)
+    (hB : IsConnected B) : Nat.card (ConnectedComponents ↥Jᶜ) = 2 := by
+  obtain ⟨x, hx⟩ := hA.nonempty
+  obtain ⟨y, hy⟩ := hB.nonempty
+  have hxJ : x ∈ Jᶜ := h.union_eq ▸ Or.inl hx
+  have hyJ : y ∈ Jᶜ := h.union_eq ▸ Or.inr hy
+  have hxA := h.connectedComponentIn_eq_left hA.isPreconnected hx
+  have hyB := h.connectedComponentIn_eq_right hB.isPreconnected hy
+  rw [Nat.card_eq_two_iff]
+  refine ⟨ConnectedComponents.mk ⟨x, hxJ⟩, ConnectedComponents.mk ⟨y, hyJ⟩, fun hxy ↦ ?_,
+    eq_univ_of_forall fun c ↦ ?_⟩
+  · rw [ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hxJ hyJ, hxA, hyB] at hxy
+    exact Set.disjoint_left.mp h.disjoint hx (hxy ▸ hx)
+  · obtain ⟨⟨z, hz⟩, rfl⟩ := ConnectedComponents.surjective_coe c
+    rw [mem_insert_iff, mem_singleton_iff,
+      ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hz hxJ,
+      ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hz hyJ, hxA, hyB]
+    exact (h.union_eq ▸ hz : z ∈ A ∪ B).imp (h.connectedComponentIn_eq_left hA.isPreconnected)
+      (h.connectedComponentIn_eq_right hB.isPreconnected)
 
 end IsSidePair
 
