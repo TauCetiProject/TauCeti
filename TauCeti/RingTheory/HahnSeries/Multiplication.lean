@@ -260,6 +260,12 @@ theorem zero_le_orderTop_single {a : Γ} (ha : 0 ≤ a) (r : R) : 0 ≤ (single 
 theorem zero_le_orderTop_one [One R] : 0 ≤ (1 : HahnSeries Γ R).orderTop :=
   zero_le_orderTop_single le_rfl 1
 
+/-- The constant series `1` is supported at nonnegative exponents. -/
+theorem support_one_subset_Ici_zero [One R] :
+    (1 : HahnSeries Γ R).support ⊆ Set.Ici 0 := by
+  rw [← single_zero_one]
+  exact support_single_subset.trans (by simp)
+
 end OrderTop
 
 variable {Γ R : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
@@ -296,6 +302,14 @@ theorem add_le_of_mem_support_mul [NonUnitalNonAssocSemiring R] {x y : HahnSerie
     ∀ k ∈ (x * y).support, a + b ≤ k := fun _ hk => by
   obtain ⟨i, hi, j, hj, rfl⟩ := Set.mem_add.mp (support_mul_subset hk)
   exact add_le_add (hx i hi) (hy j hj)
+
+/-- The product of series supported at nonnegative exponents is supported at nonnegative
+exponents. -/
+theorem support_mul_subset_Ici_zero [NonUnitalNonAssocSemiring R] {x y : HahnSeries Γ R}
+    (hx : x.support ⊆ Set.Ici 0) (hy : y.support ⊆ Set.Ici 0) :
+    (x * y).support ⊆ Set.Ici 0 := fun k hk ↦ by
+  simpa using add_le_of_mem_support_mul (a := 0) (b := 0) (fun i hi ↦ hx hi)
+    (fun j hj ↦ hy hj) k hk
 
 /-- If `x` is supported at exponents at least `a`, then `x ^ n` is supported at exponents at
 least `n • a`. -/

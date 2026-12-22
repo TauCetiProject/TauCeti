@@ -201,22 +201,11 @@ private theorem toConeExponent_mem_Ici_zero_iff {μ : Dual K H} :
   rw [mem_Ici_iff, ofConeExponent_zero, ofConeExponent_toConeExponent, zero_sub,
     Submodule.mem_toAddSubmonoid]
 
-private theorem support_one_subset_Ici_zero [Semiring S] :
-    (1 : R.CharacterRing S).support ⊆ Set.Ici 0 := by
-  rw [← HahnSeries.single_zero_one]
-  exact HahnSeries.support_single_subset.trans (by simp)
-
-private theorem support_mul_subset_Ici_zero [Semiring S] {f g : R.CharacterRing S}
-    (hf : f.support ⊆ Set.Ici 0) (hg : g.support ⊆ Set.Ici 0) :
-    (f * g).support ⊆ Set.Ici 0 := fun k hk ↦ by
-  simpa using HahnSeries.add_le_of_mem_support_mul (a := 0) (b := 0) (fun i hi ↦ hf hi)
-    (fun j hj ↦ hg hj) k hk
-
 private theorem support_one_sub_formalExp_neg_subset [Ring S] {β : Dual K H}
     (hβ : β ∈ R.posRootCone) :
     (1 - R.formalExp S (.ofAdd (-β))).support ⊆ Set.Ici 0 := by
   refine (HahnSeries.support_sub_subset _ _).trans (Set.union_subset ?_ ?_)
-  · exact support_one_subset_Ici_zero
+  · exact HahnSeries.support_one_subset_Ici_zero
   · rw [formalExp_ofAdd]
     refine HahnSeries.support_single_subset.trans (Set.singleton_subset_iff.mpr ?_)
     exact toConeExponent_mem_Ici_zero_iff.mpr (by simpa using hβ)
@@ -226,8 +215,8 @@ variable [CommRing S]
 private theorem support_prod_subset (hw : R.IsPartitionFamily w) (s : Finset σ) :
     (∏ i ∈ s, (1 - R.formalExp S (.ofAdd (-w i)))).support ⊆ Set.Ici 0 :=
   Finset.prod_induction _ (fun f : R.CharacterRing S ↦ f.support ⊆ Set.Ici 0)
-    (fun _ _ ↦ support_mul_subset_Ici_zero)
-    support_one_subset_Ici_zero
+    (fun _ _ ↦ HahnSeries.support_mul_subset_Ici_zero)
+    HahnSeries.support_one_subset_Ici_zero
     fun i _ ↦ support_one_sub_formalExp_neg_subset (hw.mem_posRootCone i)
 
 /-- Multiplying a series supported in `-Q₊` by factors `1 - e^{-wᵢ}` with `wᵢ ≰ ν` does not change
@@ -242,7 +231,7 @@ private theorem coeff_mul_prod_of_forall (hw : R.IsPartitionFamily w) {f : R.Cha
   | empty => rw [Finset.prod_empty, mul_one]
   | insert i t hit ih =>
     rw [Finset.prod_insert hit, ← mul_assoc,
-      ih (support_mul_subset_Ici_zero hf (support_one_sub_formalExp_neg_subset
+      ih (HahnSeries.support_mul_subset_Ici_zero hf (support_one_sub_formalExp_neg_subset
         (hw.mem_posRootCone i))) fun j hj ↦ ht j (Finset.mem_insert_of_mem hj),
       mul_sub, mul_one, HahnSeries.coeff_sub, formalExp_ofAdd, HahnSeries.coeff_mul_single,
       ← toConeExponent_sub, mul_one]
