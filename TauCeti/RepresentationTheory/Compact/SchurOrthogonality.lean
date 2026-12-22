@@ -38,6 +38,8 @@ algebraic closedness assumption, and in the dual form no inner product or unitar
 * `ContRepresentation.integral_mul_eq_finrank_inv_mul`: dual Schur orthogonality for one
   irreducible representation, for arbitrary linear forms with no inner-product or unitarity
   assumption.
+* `ContRepresentation.integral_apply_conj_eq_finrank_inv_mul_trace`: the mean of a matrix
+  coefficient over a conjugacy class is a multiple of the character.
 * `ContRepresentation.schur_orthogonality_self`: the coordinate-free first Schur
   orthogonality relation.
 * `ContRepresentation.schur_orthogonality_basis`: the corresponding Kronecker-delta
@@ -121,6 +123,25 @@ theorem integral_mul_eq_finrank_inv_mul (π : ContRepresentation 𝕜 G V)
   simp only [ContinuousLinearMap.smulRight_apply, map_smul, smul_apply,
     ContinuousLinearMap.id_apply, htr, LinearMap.coe_toContinuousLinearMap', smul_eq_mul] at h
   exact h.trans (by ring)
+
+/-- **The conjugation mean of a matrix coefficient.** For a finite-dimensional irreducible
+continuous representation `π` of a compact group over an algebraically closed `RCLike` field, the
+mean of the coefficient `x ↦ φ (π x v)` over the conjugates of `g` is `(finrank 𝕜 V)⁻¹ * φ v` times
+the character of `π` at `g`. No inner product or unitarity is assumed. -/
+theorem integral_apply_conj_eq_finrank_inv_mul_trace (π : ContRepresentation 𝕜 G V)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hirr : Representation.IsIrreducible π.toRepresentation)
+    (φ : V →ₗ[𝕜] 𝕜) (v : V) (g : G) :
+    ∫ y, φ (π (y⁻¹ * g * y) v) ∂haarProb G =
+      (Module.finrank 𝕜 V : 𝕜)⁻¹ * φ v * LinearMap.trace 𝕜 V (π g : V →ₗ[𝕜] V) := by
+  let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
+  -- The average of the operator `π g` is a scalar, with the trace of `π g`.
+  have h := apply_averageOperator_apply π hπ π hπ φ.toContinuousLinearMap (π g) v
+  rw [π.averageOperator_eq_finrank_inv_mul_trace_smul_id hπ hirr] at h
+  simp only [smul_apply, ContinuousLinearMap.id_apply, map_smul, smul_eq_mul,
+    LinearMap.coe_toContinuousLinearMap'] at h
+  simp only [map_mul, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
+  rw [← h]
+  ring
 
 end DualSelf
 

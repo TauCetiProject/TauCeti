@@ -7,8 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Split
-import TauCeti.RepresentationTheory.OfModule
-import TauCeti.RepresentationTheory.Simple.Basic
+import TauCeti.RepresentationTheory.Simple.OfModule
 import Mathlib.RepresentationTheory.Maschke
 
 /-!
@@ -63,14 +62,7 @@ theorem finrank_end_eq_one_of_scalarSchur
     [IsSimpleModule k[G] M] :
     Module.finrank k (Module.End k[G] M) = 1 := by
   have : Module.Finite k M := Module.Finite.trans k[G] M
-  let ρ := _root_.Representation.ofModule' (k := k) (G := G) M
-  let V := FDRep.ofShrink ρ
-  let e : _root_.Representation.asModule V.ρ ≃ₗ[k[G]] M :=
-    (Representation.asModuleLinearEquivOfEquiv (FDRep.ofShrinkEquiv ρ)).trans
-      (Representation.ofModule'AsModuleEquiv M)
-  have : IsSimpleModule k[G] (_root_.Representation.asModule V.ρ) := .congr e
-  have : Simple V := (FDRep.simple_iff_isIrreducible V).mpr
-    ((_root_.Representation.irreducible_iff_isSimpleModule_asModule V.ρ).mpr inferInstance)
+  obtain ⟨V, _, ⟨e⟩⟩ := FDRep.exists_simple_nonempty_asModule_linearEquiv (k := k) (G := G) M
   calc
     Module.finrank k (Module.End k[G] M) =
         Module.finrank k (Module.End k[G] (_root_.Representation.asModule V.ρ)) :=
