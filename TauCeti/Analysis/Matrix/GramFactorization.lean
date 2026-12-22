@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.InnerProductSpace.Gram.Rank
 
 /-!
 # Gram factorizations of positive-semidefinite matrices
@@ -17,7 +18,9 @@ A square matrix `B` over `𝕜 = ℝ` or `ℂ` is positive semidefinite exactly 
 `B = Aᴴ * A`, that is, when `B i j = ⟪aᵢ, aⱼ⟫` for the columns `aᵢ` of some matrix `A`. The number
 of rows of `A` can be taken to be any `d ≥ rank B`, and no smaller: the Gram matrix of `n` vectors
 in `𝕜ᵈ` has rank at most `d`. Thus the positive-semidefinite matrices of rank at most `d` are
-exactly the Gram matrices of configurations of `n` points in `d`-dimensional space.
+exactly the Gram matrices of configurations of `n` points in `d`-dimensional space, and those of
+rank exactly `d` are the Gram matrices of configurations spanning that space, since the rank of a
+Gram matrix is the dimension of the span of its vectors (`Matrix.rank_gram`).
 
 ## Main results
 
@@ -31,6 +34,9 @@ exactly the Gram matrices of configurations of `n` points in `d`-dimensional spa
   columns of `A`, as vectors of `EuclideanSpace 𝕜 m`.
 * `Matrix.posSemidef_iff_exists_eq_gram`: `B` is positive semidefinite iff it is the Gram matrix
   of a family of vectors in a Euclidean space.
+* `Matrix.posSemidef_and_rank_eq_iff_eq_gram_and_span_eq_top`: `B` is positive semidefinite of
+  rank `Fintype.card m` iff it is the Gram matrix of a family of vectors spanning
+  `EuclideanSpace 𝕜 m`.
 
 ## Implementation notes
 
@@ -111,6 +117,27 @@ theorem posSemidef_and_rank_le_iff_eq_gram [Finite n] {B : Matrix n n 𝕜} :
     ⟨of fun k i ↦ v i k, hv.trans ?_⟩⟩
   rw [conjTranspose_mul_self_eq_gram]
   simp only [of_apply, WithLp.toLp_ofLp]
+
+omit [Fintype n] in
+/-- A positive-semidefinite matrix of rank `Fintype.card m` is the Gram matrix of a family of
+vectors spanning `EuclideanSpace 𝕜 m`. -/
+theorem PosSemidef.exists_eq_gram_and_span_eq_top [Finite n] {B : Matrix n n 𝕜}
+    (hB : B.PosSemidef) (h : B.rank = Fintype.card m) :
+    ∃ v : n → EuclideanSpace 𝕜 m, B = gram 𝕜 v ∧ Submodule.span 𝕜 (Set.range v) = ⊤ := by
+  obtain ⟨v, rfl⟩ := posSemidef_and_rank_le_iff_eq_gram.mp ⟨hB, h.le⟩
+  refine ⟨v, rfl, Submodule.eq_top_of_finrank_eq ?_⟩
+  rw [← rank_gram, h, finrank_euclideanSpace]
+
+omit [Fintype n] in
+/-- A square matrix is positive semidefinite of rank `Fintype.card m` exactly when it is the Gram
+matrix of a family of vectors spanning `EuclideanSpace 𝕜 m`. -/
+theorem posSemidef_and_rank_eq_iff_eq_gram_and_span_eq_top [Finite n] {B : Matrix n n 𝕜} :
+    B.PosSemidef ∧ B.rank = Fintype.card m ↔
+      ∃ v : n → EuclideanSpace 𝕜 m, B = gram 𝕜 v ∧ Submodule.span 𝕜 (Set.range v) = ⊤ := by
+  refine ⟨fun ⟨hB, h⟩ ↦ hB.exists_eq_gram_and_span_eq_top h, ?_⟩
+  rintro ⟨v, rfl, hv⟩
+  refine ⟨posSemidef_gram 𝕜 v, ?_⟩
+  rw [rank_gram, hv, finrank_top, finrank_euclideanSpace]
 
 /-- A square matrix is positive semidefinite exactly when it is the Gram matrix of a family of
 vectors of the Euclidean space `EuclideanSpace 𝕜 n`. -/
