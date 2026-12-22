@@ -35,11 +35,11 @@ oriented real plane bundle
 rank the coefficient `TauCeti.chernClass F E V 1` is not compared here with
 `TauCeti.firstChernClass`, the first Chern class of the determinant line.
 
-The classes are natural: a bundle isometry over a continuous map `g : B' → B` of compact spaces
-induces a map of projectivizations over `g` pulling the line class back to the line class, so it
-carries the projective relation of `E` to that of `E'`. Changing the model space `V`, used only to
-build `P(E)`, also preserves the line class, so the classes do not depend on it. The total Chern
-class is natural as well.
+The classes are natural: a map `E' → E` over a continuous map `g : B' → B` of compact spaces that is
+an isomorphism on each fibre induces a map of projectivizations over `g` pulling the line class back
+to the line class, so it carries the projective relation of `E` to that of `E'`. Changing the model
+space `V`, used only to build `P(E)`, also preserves the line class, so the classes do not depend on
+it. The total Chern class is natural as well.
 
 ## Main definitions
 
@@ -383,26 +383,20 @@ theorem chernClass_modelSpace_eq {V' : Type} [NormedAddCommGroup V'] [InnerProdu
     singularCohomologyMap_modelChange_complexLineClass i
   rwa [TopCat.singularCohomologyMap_id] at h
 
-/-- **Naturality of the Chern classes.** Let `g : B' → B` be a continuous map of compact spaces and
-`Φ b : E' b ≃ₗᵢ E (g b)` linear isometric equivalences of the fibres, continuous as a map of total
-spaces. Then `g^* cᵢ(E) = cᵢ(E')` for every `i`. -/
-theorem singularCohomologyMap_chernClass {g : C(B', B)} {Φ : ∀ b, E' b ≃ₗᵢ[ℂ] E (g b)}
-    (hΦ : Continuous fun x : TotalSpace F' E' ↦ TotalSpace.mk' F (g x.proj) (Φ x.proj x.snd))
-    (i : ℕ) :
-    TopCat.singularCohomologyMap (TopCat.ofHom g) (2 * i) (chernClass F E V i) =
-      chernClass F' E' V' i := by
-  rcases isEmpty_or_nonempty B' with hB | ⟨⟨b⟩⟩
-  · exact (ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty
-      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (TopCat.of B') (2 * i))).elim _ _
-  -- The fibres `E' b ≃ E (g b)` have the dimension of both `F'` and `F`.
-  have hF : finrank ℂ F' = finrank ℂ F :=
-    (VectorBundle.finrank_eq ℂ F' E' b).symm.trans
-      ((Φ b).toLinearEquiv.finrank_eq.trans (VectorBundle.finrank_eq ℂ F E (g b)))
-  have : Fact (finrank ℂ V = finrank ℂ F') := ⟨(Fact.out : finrank ℂ V = finrank ℂ F).trans hF.symm⟩
-  rw [chernClass_modelSpace_eq (F := F') (E := E') (V := V') (V' := V)]
-  exact singularCohomologyMap_chernClass_of_complexLineClass hF
-    (m := TopCat.ofHom ⟨ProjectiveBundle.map F F' V g Φ, ProjectiveBundle.continuous_map g Φ hΦ⟩)
-    rfl (singularCohomologyMap_map_complexLineClass hΦ) i
+/-- **Chern classes of a pullback.** For a continuous map `g : B' → B` of compact spaces,
+`cᵢ(g^* E) = g^* cᵢ(E)` for every `i`. -/
+@[simp]
+theorem chernClass_pullback (g : C(B', B)) (i : ℕ) :
+    chernClass F ((g : B' → B) *ᵖ E) V i =
+      TopCat.singularCohomologyMap (TopCat.ofHom g) (2 * i) (chernClass F E V i) := by
+  -- The identities of the fibres are isometries `(g^* E) b ≃ E (g b)`, which induce a map
+  -- `P(g^* E) → P(E)` over `g` preserving the line class.
+  let Φ (b : B') : ((g : B' → B) *ᵖ E) b ≃ₗᵢ[ℂ] E (g b) := LinearIsometryEquiv.refl ℂ (E (g b))
+  have hΦ : Continuous fun x : TotalSpace F ((g : B' → B) *ᵖ E) ↦
+      TotalSpace.mk' F (g x.proj) (Φ x.proj x.snd) := Pullback.continuous_lift F E g
+  exact (singularCohomologyMap_chernClass_of_complexLineClass rfl
+    (m := TopCat.ofHom ⟨ProjectiveBundle.map F F V g Φ, ProjectiveBundle.continuous_map g Φ hΦ⟩)
+    rfl (singularCohomologyMap_map_complexLineClass hΦ) i).symm
 
 /-- **Isomorphic bundles have the same Chern classes.** For continuous linear equivalences
 `Φ b : E' b ≃L E b` of the fibres of two bundles over the same compact base, continuous as a map of
@@ -429,21 +423,27 @@ theorem chernClass_eq_of_continuousLinearEquiv {E' : B → Type}
   rw [TopCat.singularCohomologyMap_id] at h
   exact h.symm
 
-/-- **Chern classes of a pullback.** For a continuous map `g : B' → B` of compact spaces,
-`cᵢ(g^* E) = g^* cᵢ(E)` for every `i`. -/
-@[simp]
-theorem chernClass_pullback (g : C(B', B)) (i : ℕ) :
-    chernClass F ((g : B' → B) *ᵖ E) V i =
-      TopCat.singularCohomologyMap (TopCat.ofHom g) (2 * i) (chernClass F E V i) :=
-  (singularCohomologyMap_chernClass (E' := (g : B' → B) *ᵖ E)
-    (Φ := fun b ↦ LinearIsometryEquiv.refl ℂ (E (g b)))
-    (Pullback.continuous_lift F E g) i).symm
+/-- **Naturality of the Chern classes.** Let `g : B' → B` be a continuous map of compact spaces and
+`Φ b : E' b ≃L E (g b)` continuous linear equivalences of the fibres, continuous as a map of total
+spaces. Then `g^* cᵢ(E) = cᵢ(E')` for every `i`. -/
+theorem singularCohomologyMap_chernClass {g : C(B', B)} {Φ : ∀ b, E' b ≃L[ℂ] E (g b)}
+    (hΦ : Continuous fun x : TotalSpace F' E' ↦ TotalSpace.mk' F (g x.proj) (Φ x.proj x.snd))
+    (i : ℕ) :
+    TopCat.singularCohomologyMap (TopCat.ofHom g) (2 * i) (chernClass F E V i) =
+      chernClass F' E' V' i := by
+  -- The maps `Φ b` are an isomorphism from `E'` to `g^* E` over the identity.
+  have hΦ' : Continuous fun x : TotalSpace F' E' ↦
+      TotalSpace.mk' F (E := (g : B' → B) *ᵖ E) x.proj (Φ x.proj x.snd) :=
+    (inducing_pullbackTotalSpaceEmbedding F E g).continuous_iff.2
+      ((FiberBundle.continuous_proj F' E').prodMk hΦ)
+  rw [← chernClass_pullback]
+  exact (chernClass_eq_of_continuousLinearEquiv (E := (g : B' → B) *ᵖ E) (Φ := Φ) hΦ' i).symm
 
-/-- **Naturality of the total Chern class.** For a bundle isometry `Φ b : E' b ≃ₗᵢ E (g b)` over a
-continuous map `g : B' → B` of compact spaces, continuous as a map of total spaces,
-`g^* c(E) = c(E')`. -/
+/-- **Naturality of the total Chern class.** For continuous linear equivalences
+`Φ b : E' b ≃L E (g b)` of the fibres over a continuous map `g : B' → B` of compact spaces,
+continuous as a map of total spaces, `g^* c(E) = c(E')`. -/
 theorem evenSingularCohomologyAlgHom_totalChernClass {g : C(B', B)}
-    {Φ : ∀ b, E' b ≃ₗᵢ[ℂ] E (g b)}
+    {Φ : ∀ b, E' b ≃L[ℂ] E (g b)}
     (hΦ : Continuous fun x : TotalSpace F' E' ↦ TotalSpace.mk' F (g x.proj) (Φ x.proj x.snd)) :
     TopCat.evenSingularCohomologyAlgHom (TopCat.ofHom g) (totalChernClass F E V) =
       totalChernClass F' E' V' :=
@@ -457,8 +457,9 @@ theorem evenSingularCohomologyAlgHom_totalChernClass {g : C(B', B)}
 theorem totalChernClass_pullback (g : C(B', B)) :
     totalChernClass F ((g : B' → B) *ᵖ E) V =
       TopCat.evenSingularCohomologyAlgHom (TopCat.ofHom g) (totalChernClass F E V) :=
-  (evenSingularCohomologyAlgHom_totalChernClass (E' := (g : B' → B) *ᵖ E)
-    (Φ := fun b ↦ LinearIsometryEquiv.refl ℂ (E (g b))) (Pullback.continuous_lift F E g)).symm
+  DirectSum.ext fun i ↦ by
+    rw [TopCat.evenSingularCohomologyAlgHom_apply, totalChernClass_apply, totalChernClass_apply,
+      chernClass_pullback]
 
 end Naturality
 
@@ -475,11 +476,11 @@ theorem chernClass_trivial_eq_zero (B : Type) [TopologicalSpace B] [CompactSpace
   -- the cohomology of a point vanishes in positive degrees.
   have hΦ : Continuous fun x : TotalSpace F (Trivial B F) ↦
       TotalSpace.mk' F (E := Trivial Unit F) (ContinuousMap.const B () x.proj)
-        (LinearIsometryEquiv.refl ℂ F x.snd) :=
+        (ContinuousLinearEquiv.refl ℂ F x.snd) :=
     (Trivial.isInducing_toProd Unit F).continuous_iff.2
       (continuous_const.prodMk (continuous_snd.comp (Trivial.isInducing_toProd B F).continuous))
   rw [← singularCohomologyMap_chernClass (E := Trivial Unit F) (V := V) (E' := Trivial B F)
-    (V' := V) (g := ContinuousMap.const B ()) (Φ := fun _ ↦ LinearIsometryEquiv.refl ℂ F) hΦ i]
+    (V' := V) (g := ContinuousMap.const B ()) (Φ := fun _ ↦ .refl ℂ F) hΦ i]
   have : Unique (TopCat.of Unit) := inferInstanceAs (Unique Unit)
   have := ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_point
     (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ) (M := 𝟙_ (ModuleCat.{0} ℤ))
