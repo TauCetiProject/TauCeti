@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Localization.LocalizationLocalization
+import TauCeti.Algebra.Module.Equiv.Length
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.RingTheory.Length
 
@@ -165,12 +166,7 @@ theorem length_localization_eq_length_stalk_of_specializes (h : x ⤳ y)
       Module.length (X.presheaf.stalk x) (X.presheaf.stalk x) := by
   let := (X.presheaf.stalkSpecializes h).hom.toAlgebra
   have : IsLocalization.AtPrime (X.presheaf.stalk x) P := hP ▸ isLocalization_stalkSpecializes h
-  let σ : Localization.AtPrime P ≃+* X.presheaf.stalk x :=
-    (IsLocalization.algEquiv P.primeCompl _ _).toRingEquiv
-  have := RingHomInvPair.of_ringEquiv σ
-  have := RingHomInvPair.symm (σ : Localization.AtPrime P →+* X.presheaf.stalk x)
-    (σ.symm : X.presheaf.stalk x →+* Localization.AtPrime P)
-  exact LinearMap.length_eq_of_bijective σ.toSemilinearEquiv.toLinearMap σ.bijective
+  exact (IsLocalization.algEquiv P.primeCompl _ (X.presheaf.stalk x)).toRingEquiv.length_self_eq
 
 /-- For a specialization `x ⤳ y`, the prime of `𝒪_{X,y}` lying under the maximal ideal of
 `𝒪_{X,x}` is the maximal ideal of `𝒪_{X,y}` exactly when `x = y`. -/
