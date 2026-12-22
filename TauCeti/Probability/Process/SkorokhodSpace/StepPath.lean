@@ -21,7 +21,9 @@ times at most `t`. The jump times need not be ordered or distinct, so the path i
 (`TauCeti.Cadlag.finStepPath_eq_castSucc`), after all of them
 (`TauCeti.Cadlag.finStepPath_eq_last`), and on intervals containing no jump time
 (`TauCeti.Cadlag.finStepPath_eq_of_forall_notMem_uIcc`). A time change moves the jump times and
-keeps the values (`TauCeti.Cadlag.finStepPath_orderIso_apply`).
+keeps the values (`TauCeti.Cadlag.finStepPath_orderIso_apply`). A step path that jumps at the cut
+points of a partition is close to every function that varies little on each cell and is close to
+the step path at the cut points (`TauCeti.Cadlag.edist_finStepPath_le`).
 
 `TauCeti.Cadlag.gridStepPath m x` samples `x` on the grid of mesh `1 / (m + 1)`, truncated
 after `(m + 1)²` intervals, using `TauCeti.Cadlag.gridTimes m` as its jump times. The composite
@@ -42,7 +44,7 @@ a jump relative to a time. The characteristic value formulas of
 public section
 
 open Filter Set
-open scoped NNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -154,6 +156,27 @@ theorem finStepPath_eq_of_forall_notMem_uIcc {u w t : ℝ≥0} (h : ∀ j, r j �
     · exact iff_of_false (not_le.2 (ht.2.trans_lt hj)) (not_le.2 (le_sup_left.trans_lt hj))
 
 end StepPath
+
+/-- Let `0 = p 0 ≤ ⋯ ≤ p v` be cut points. If, at the last cut point `p k ≤ t`, the function `x`
+is within `c` of `x t` and within `c'` of `a k`, then `x t` is within `c + c'` of the value at `t`
+of the step path that jumps at `p 1, …, p v` and takes the values `a 0, …, a v`. -/
+theorem edist_finStepPath_le [PseudoEMetricSpace E] {v : ℕ} {p : Fin (v + 1) → ℝ≥0}
+    (hp0 : p 0 = 0) (hp : Monotone p) {x : ℝ≥0 → E} {a : Fin (v + 1) → E} {c c' : ℝ≥0∞} {t : ℝ≥0}
+    (hx : ∀ k, p k ≤ t → (∀ j, k < j → t < p j) → edist (x t) (x (p k)) ≤ c)
+    (ha : ∀ k, edist (x (p k)) (a k) ≤ c') :
+    edist (x t) (finStepPath (fun j : Fin v ↦ p j.succ) a t) ≤ c + c' := by
+  obtain ⟨k, hk, hkmax⟩ :=
+    (Finset.univ.filter fun k ↦ p k ≤ t).exists_max_image id ⟨0, by simp [hp0]⟩
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, id] at hk hkmax
+  have hlt (j : Fin (v + 1)) (hj : k < j) : t < p j := lt_of_not_ge fun h ↦ (hkmax j h).not_gt hj
+  have hval : finStepPath (fun j : Fin v ↦ p j.succ) a t = a k := by
+    induction k using Fin.lastCases with
+    | last => exact finStepPath_eq_last fun j ↦ (hp (Fin.le_last _)).trans hk
+    | cast i =>
+      exact finStepPath_eq_castSucc (fun j hj ↦ (hp (Fin.succ_le_castSucc_iff.2 hj)).trans hk)
+        fun j hj ↦ hlt _ (Fin.castSucc_lt_succ_iff.2 hj)
+  rw [hval]
+  exact (edist_triangle _ (x (p k)) _).trans (add_le_add (hx k hk hlt) (ha k))
 
 section GridStepPath
 

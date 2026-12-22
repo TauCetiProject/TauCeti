@@ -9,7 +9,6 @@ public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Topology.Order.Cadlag.Modulus
 
-import Mathlib.Order.Interval.Set.Union
 import TauCeti.Probability.Process.SkorokhodSpace.Complete
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.J1EDist.Bounds
@@ -42,8 +41,8 @@ complete.
 * `TauCeti.Cadlag.exists_isCompact_forall_exists_j1EDist_le`: for a compact set `Γ` of values,
   `δ > 0` and a horizon `T`, there is a single compact set of paths near which lies every path with
   small modulus `w'(·, δ, T)` and values close to `Γ` before `T`.
-* `TauCeti.Cadlag.apply_mem_closure_of_mem_closure`: the values before `T` of a path in the closure
-  of `A` are limits of values on `[0, T]` of paths of `A`.
+* `TauCeti.Cadlag.apply_mem_closure_iUnion_image_Iic_of_mem_closure`: the values before `T`
+  of a path in the closure of `A` are limits of values on `[0, T]` of paths of `A`.
 
 ## References
 
@@ -82,31 +81,6 @@ private theorem isCompact_image_finStepPath {Γ : Set E} (hΓ : IsCompact Γ) {�
     exact (continuousAt_finStepPath (fun j ↦ hδ.trans_le (hr j).1) hmono.injective a)
       |>.continuousWithinAt
 
-/-- The step path that takes, on each interval `[p k, p (k + 1))` of a partition, a value within
-`c'` of `x (p k)` is within `c + c'` of `x`, if `x` has oscillation at most `c` on each interval. -/
-private theorem edist_finStepPath_le {x : Cadlag E} {c c' : ℝ≥0∞} {v : ℕ} {p : ℕ → ℝ≥0}
-    (hp0 : p 0 = 0) (hp : MonotoneOn p (Iic (v + 1)))
-    (hosc : ⨆ i < v + 1, Metric.ediam (x '' Ico (p i) (p (i + 1))) ≤ c)
-    {a : Fin (v + 1) → E} (ha : ∀ k : Fin (v + 1), edist (x (p k)) (a k) ≤ c') {t : ℝ≥0}
-    (ht : t < p (v + 1)) :
-    edist (x t) (finStepPath (fun j : Fin v ↦ p (j + 1)) a t) ≤ c + c' := by
-  obtain ⟨k, hkv, hk, hk'⟩ := mem_iUnion₂.1 <|
-    Ico_subset_biUnion_Ico (v + 1) p ⟨hp0 ▸ zero_le, ht⟩
-  rw [Finset.mem_range] at hkv
-  have hval : finStepPath (fun j : Fin v ↦ p (j + 1)) a t = a ⟨k, hkv⟩ := by
-    have hbefore (j : Fin v) (hj : (j : ℕ) < k) : p (j + 1) ≤ t :=
-      (hp (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega)).trans hk
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hkv with hkv' | rfl
-    · refine finStepPath_eq_castSucc (i := ⟨k, hkv'⟩) (fun j hj ↦ hbefore j hj) fun j hj ↦ ?_
-      have hkj : k ≤ j := hj
-      exact hk'.trans_le (hp (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega))
-    · exact finStepPath_eq_last fun j ↦ hbefore j j.isLt
-  rw [hval]
-  refine (edist_triangle _ (x (p k)) _).trans (add_le_add ?_ (ha ⟨k, hkv⟩))
-  refine le_trans ?_ ((iSup₂_le_iff.1 hosc) k hkv)
-  exact Metric.edist_le_ediam_of_mem (mem_image_of_mem x ⟨hk, hk'⟩)
-    (mem_image_of_mem x ⟨le_rfl, hk.trans_lt hk'⟩)
-
 /-- **Compact sets of step paths approximate paths of small modulus.** Let `Γ` be a compact set of
 values, `δ > 0` and `T` a horizon. There is a compact set `K` of paths such that every path `x`
 with `w'(x, δ, T) < c` whose values before `T` are within `c'` of points of `Γ` is within
@@ -142,12 +116,22 @@ theorem exists_isCompact_forall_exists_j1EDist_le {Γ : Set E} (hΓ : IsCompact 
     (a := fun j : Fin v ↦ p (j + 1))
     (b := fun k : Fin (v + 1) ↦ g (p k) (hpT (Nat.lt_succ_iff.1 k.isLt)))
     ⟨fun j ↦ ⟨?_, (hpT j.isLt).le⟩, fun i j hij ↦ ?_⟩ fun k _ ↦ hgΓ _ _)),
-    j1EDist_le_add_exp_of_forall_lt_edist_le fun t ht ↦ edist_finStepPath_le hp0 hmono.monotoneOn
-      hosc.le (fun k ↦ hg _ _) (ht.trans_le hle)⟩
+    j1EDist_le_add_exp_of_forall_lt_edist_le fun t ht ↦
+      edist_finStepPath_le (p := fun k : Fin (v + 1) ↦ p k) hp0
+        (fun i j hij ↦ hmono.monotoneOn (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) hij)
+        (fun k hk hlt ↦ ?_) fun k ↦ hg _ _⟩
   · exact le_add_self.trans (hgap j (by omega)).le
   · have hij' : (i : ℕ) + 1 ≤ j := hij
     exact (add_le_add_left (hmono.monotoneOn (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) hij')
       δ).trans (hgap j (by omega)).le
+  · -- `t` lies in `[p k, p (k + 1))`, where `x` has oscillation less than `c`.
+    have htk : t < p (k + 1) := by
+      rcases Nat.lt_succ_iff_lt_or_eq.1 k.isLt with hkv | hkv
+      · exact hlt ⟨k + 1, by omega⟩ (Fin.lt_def.2 (Nat.lt_succ_self _))
+      · exact ht.trans_le (hle.trans_eq (by rw [hkv]))
+    refine le_trans ?_ ((iSup₂_le_iff.1 hosc.le) k k.isLt)
+    exact Metric.edist_le_ediam_of_mem (mem_image_of_mem x ⟨hk, htk⟩)
+      (mem_image_of_mem x ⟨le_rfl, hk.trans_lt htk⟩)
 
 end Approximation
 
@@ -158,8 +142,8 @@ variable {A : Set (Cadlag E)}
 /-- The values before `T` of a path in the J1 closure of `A` lie in the closure of the values of
 the paths of `A` on `[0, T]`. The value at `T` itself need not: `1_{[1, ∞)}` is the limit of
 `1_{[1 + 1/n, ∞)}`. -/
-theorem apply_mem_closure_of_mem_closure {y : Cadlag E} (hy : y ∈ closure A) {t T : ℝ≥0}
-    (ht : t < T) : y t ∈ closure (⋃ x ∈ A, x '' Iic T) := by
+theorem apply_mem_closure_iUnion_image_Iic_of_mem_closure {y : Cadlag E} (hy : y ∈ closure A)
+    {t T : ℝ≥0} (ht : t < T) : y t ∈ closure (⋃ x ∈ A, x '' Iic T) := by
   have : (𝓝[A] y).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hy
   obtain ⟨clocks, hlog, hstate⟩ := tendsto_iff_exists_logSlope.1
     (tendsto_id.mono_left nhdsWithin_le_nhds : Tendsto (id : Cadlag E → Cadlag E) (𝓝[A] y) (𝓝 y))
@@ -269,7 +253,7 @@ theorem isCompact_closure_iff :
     ⟨(totallyBounded_of_forall_tendsto hval hmod).closure, ?_⟩
   exact isComplete_j1PseudoEMetricSpace_of_isClosed isClosed_closure fun T ↦
     ⟨_, (hval (T + 1)).isComplete, fun y hy t ht ↦
-      apply_mem_closure_of_mem_closure hy (ht.trans_lt (lt_add_one T))⟩
+      apply_mem_closure_iUnion_image_Iic_of_mem_closure hy (ht.trans_lt (lt_add_one T))⟩
 
 end Compactness
 
