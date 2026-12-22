@@ -16,10 +16,11 @@ Let `D` be a rank and degree on a lattice `L`, let `a ≤ b` and let `μ` be a n
 `x ↦ degree x - μ * rank x` is supermodular, so its maximizers on `[a, b]` are closed under joins.
 The greatest maximizer of a supermodular function and this closure follow Stuhler and Grayson.
 The same holds for the elements `x` that maximize it on `[a, x]`. The greatest maximizer on `[a, b]`
-is the *threshold piece* of `[a, b]` at `μ`. For a Harder–Narasimhan series
+is the *threshold piece* of `[a, b]` at `μ`. For a Harder–Narasimhan series of `[a, b]`
 it is the end of the steps of slope at least `μ`. Threshold pieces are preserved by pairs of maps
-`l`, `u` (image and preimage) that are compatible with ranks and do not lower degrees of quotients;
-this is the order-theoretic form of the functoriality of the Harder–Narasimhan filtration.
+`l`, `u` (image and preimage) that are compatible with ranks, do not lower degrees of quotients and
+respect the ends of the intervals; this is the order-theoretic form of the functoriality of the
+Harder–Narasimhan filtration.
 
 ## Main definitions
 
@@ -27,10 +28,12 @@ this is the order-theoretic form of the functoriality of the Harder–Narasimhan
   `[a, b]`, and every maximizer in `[a, b]` lies below `c`.
 * `TauCeti.RankDegree.threshold`: for `a ≤ b`, a chosen threshold piece of `[a, b]` at `μ`. By
   `IsThreshold.eq_threshold`, every threshold piece equals it.
+* `TauCeti.RankDegree.IsCompatible`: `l` and `u` preserve the ranks of the quotients
+  `x / (x ⊓ u y)` and `l x / (l x ⊓ y)`, and do not lower their degrees.
 
 ## Main results
 
-* `TauCeti.RankDegree.forall_sub_mul_rank_le_sup`: if `x` maximizes `degree z - μ * rank z` on
+* `TauCeti.RankDegree.degree_sub_mul_rank_le_sup`: if `x` maximizes `degree z - μ * rank z` on
   `[a, x]` and `y` maximizes it on `[a, y]`, then `x ⊔ y` maximizes it on `[a, x ⊔ y]`.
 * `TauCeti.RankDegree.isThreshold_iff_forall_le_and_forall_lt`: for `a ≤ c ≤ b`, `c` is the
   threshold piece of `[a, b]` at `μ` exactly when the values at `x` in `[a, c]` are at most the
@@ -40,13 +43,14 @@ this is the order-theoretic form of the functoriality of the Harder–Narasimhan
 * `TauCeti.RankDegree.IsHNSeries.isThreshold_iff`: for a Harder–Narasimhan series `p` and a term
   `p i`, `p i` is the threshold piece of `[p.head, p.last]` at `μ` exactly when each step up to
   `p i` has slope at least `μ` and each later step has slope less than `μ`.
+* `TauCeti.RankDegree.IsCompatible.galoisConnection`: compatible maps form a Galois connection.
 * `TauCeti.RankDegree.galoisConnection_of_rank_add_rank_inf`: if the rank identity holds for all
   `x` and `y`, then `l` and `u` form a Galois connection.
 * `TauCeti.RankDegree.IsThreshold.map_le`: for a threshold piece `c` at `ν` and a threshold piece
-  `d` at `μ` with `μ ≤ ν`, the rank and degree conditions, `l a ≤ a'` and `l b ≤ b'` give `l c ≤ d`.
-* `TauCeti.RankDegree.Semistable.map_le_of_slope_lt_slope`: if `[a, b]` is semistable and every
-  `[a', x]` with `x` in `(a', b']` has slope smaller than that of `[a, b]`, the rank and degree
-  conditions, `l a ≤ a'` and `l b ≤ b'` give `l b ≤ a'`.
+  `d` at `μ` with `μ ≤ ν`, compatible maps with `l a ≤ a'` and `l b ≤ b'` give `l c ≤ d`.
+* `TauCeti.RankDegree.Semistable.map_le_of_slope_lt_slope`: if `a ≤ b`, `a' ≤ b'`, `[a, b]` is
+  semistable and every `[a', x]` with `x` in `(a', b']` has slope smaller than that of `[a, b]`,
+  compatible maps with `l a ≤ a'` and `l b ≤ b'` give `l b ≤ a'`.
 
 ## References
 
@@ -75,7 +79,7 @@ theorem degree_sub_mul_rank_add_le (μ : 𝕜) (x y : L) :
 
 /-- If `x` maximizes `degree z - μ * rank z` on `[a, x]` and `y` maximizes it on `[a, y]`, then
 `x ⊔ y` maximizes it on `[a, x ⊔ y]`. -/
-theorem forall_sub_mul_rank_le_sup {y : L} (hax : a ≤ x) (hay : a ≤ y)
+theorem degree_sub_mul_rank_le_sup {y : L} (hax : a ≤ x) (hay : a ≤ y)
     (hx : ∀ z, a ≤ z → z ≤ x → D.degree z - μ * D.rank z ≤ D.degree x - μ * D.rank x)
     (hy : ∀ z, a ≤ z → z ≤ y → D.degree z - μ * D.rank z ≤ D.degree y - μ * D.rank y)
     (z : L) (haz : a ≤ z) (hz : z ≤ x ⊔ y) :
@@ -110,8 +114,9 @@ theorem IsThreshold.unique {D : RankDegree L 𝕜} (h : D.IsThreshold a b μ c)
   le_antisymm (h'.le_of_sub_eq c h.left_le h.le_right he)
     (h.le_of_sub_eq d h'.left_le h'.le_right he.symm)
 
-/-- To test that `c ∈ [a, b]` is the threshold piece, it is enough to compare it with the elements
-of `[a, c]` and of `(c, b]`. -/
+/-- An element `c ∈ [a, b]` is the threshold piece of `[a, b]` at `μ` exactly when the values of
+`degree x - μ * rank x` on `[a, c]` are at most the value at `c`, and those on `(c, b]` are strictly
+less than it. -/
 theorem isThreshold_iff_forall_le_and_forall_lt (hac : a ≤ c) (hcb : c ≤ b) :
     D.IsThreshold a b μ c ↔
       (∀ x, a ≤ x → x ≤ c → D.degree x - μ * D.rank x ≤ D.degree c - μ * D.rank c) ∧
@@ -132,8 +137,8 @@ theorem isThreshold_iff_forall_le_and_forall_lt (hac : a ≤ c) (hcb : c ≤ b) 
       exact ⟨by linarith, fun _ ↦ le_sup_left.trans heq.ge⟩
   exact ⟨hac, hcb, fun x hax hxb ↦ (key x hax hxb).1, fun x hax hxb ↦ (key x hax hxb).2⟩
 
-/-- A semistable interval `[a, b]` of slope at least `μ` has `b` as a maximizer of
-`degree x - μ * rank x`. -/
+/-- On a semistable interval `[a, b]` of slope at least `μ`, the value of
+`degree x - μ * rank x` at every `x ∈ [a, b]` is at most the value at `b`. -/
 theorem Semistable.degree_sub_mul_rank_le {D : RankDegree L 𝕜} (h : D.Semistable a b)
     (hμ : μ ≤ D.slope a b) (hax : a ≤ x) (hxb : x ≤ b) :
     D.degree x - μ * D.rank x ≤ D.degree b - μ * D.rank b := by
@@ -151,55 +156,15 @@ theorem Semistable.degree_sub_mul_rank_lt {D : RankDegree L 𝕜} (h : D.Semista
   have h2 := mul_lt_mul_of_pos_right hμ (D.cast_rank_sub_cast_rank_pos hax)
   linarith
 
-/-- If the steps of a series are semistable, those before `p i` have slope at least `μ` and those
-after `p i` have slope less than `μ`, then `p i` is the threshold piece at `μ`. -/
-theorem isThreshold_of_semistable {p : LTSeries L}
-    (hs : ∀ j : Fin p.length, D.Semistable (p j.castSucc) (p j.succ)) {i : Fin (p.length + 1)}
-    (hlo : ∀ j : Fin p.length, j.succ ≤ i → μ ≤ D.slope (p j.castSucc) (p j.succ))
-    (hhi : ∀ j : Fin p.length, i ≤ j.castSucc → D.slope (p j.castSucc) (p j.succ) < μ) :
-    D.IsThreshold p.head p.last μ (p i) := by
-  have below (k : Fin (p.length + 1)) : k ≤ i → ∀ x, p 0 ≤ x → x ≤ p k →
-      D.degree x - μ * D.rank x ≤ D.degree (p k) - μ * D.rank (p k) := by
-    induction k using Fin.induction with
-    | zero => exact fun _ x h0 hx ↦ by rw [le_antisymm hx h0]
-    | succ j ih =>
-      intro hj x h0 hx
-      have hstep : p j.castSucc ≤ p j.succ := p.monotone Fin.castSucc_lt_succ.le
-      have h1 := ih (Fin.castSucc_lt_succ.le.trans hj) (x ⊓ p j.castSucc)
-        (le_inf h0 (p.monotone (Fin.zero_le _))) inf_le_right
-      have h2 := (hs j).degree_sub_mul_rank_le (hlo j hj) le_sup_right (sup_le hx hstep)
-      linarith [D.degree_sub_mul_rank_add_le μ x (p j.castSucc)]
-  have above (k : Fin (p.length + 1)) : i ≤ k → ∀ x, p i < x → x ≤ p k →
-      D.degree x - μ * D.rank x < D.degree (p i) - μ * D.rank (p i) := by
-    induction k using Fin.induction with
-    | zero => exact fun hi x h0 hx ↦ absurd (hx.trans (p.monotone (Fin.zero_le i))) h0.not_ge
-    | succ j ih =>
-      intro hi x h0 hx
-      rcases hi.eq_or_lt with rfl | hi
-      · exact absurd hx h0.not_ge
-      rw [← Fin.le_castSucc_iff] at hi
-      have hstep : p j.castSucc ≤ p j.succ := p.monotone Fin.castSucc_lt_succ.le
-      rcases (le_sup_right : p j.castSucc ≤ x ⊔ p j.castSucc).lt_or_eq with hlt | heq
-      · have h1 := (hs j).degree_sub_mul_rank_lt (hhi j hi) hlt (sup_le hx hstep)
-        have h2 : D.degree (x ⊓ p j.castSucc) - μ * D.rank (x ⊓ p j.castSucc) ≤
-            D.degree (p i) - μ * D.rank (p i) := by
-          rcases (le_inf h0.le (p.monotone hi)).lt_or_eq with h | h
-          · exact (ih hi _ h inf_le_right).le
-          · rw [← h]
-        linarith [D.degree_sub_mul_rank_add_le μ x (p j.castSucc)]
-      · exact ih hi x h0 (le_sup_left.trans heq.ge)
-  exact (D.isThreshold_iff_forall_le_and_forall_lt (p.monotone (Fin.zero_le i))
-    (p.monotone (Fin.le_last i))).2 ⟨below i le_rfl, above _ (Fin.le_last i)⟩
-
-/-- A term `p i` of a Harder–Narasimhan series is the threshold piece at `μ` exactly when the steps
-before it have slope at least `μ` and the steps after it have slope less than `μ`. -/
+/-- A term `p i` of a Harder–Narasimhan series `p` is the threshold piece of `[p.head, p.last]` at
+`μ` exactly when the steps before `p i` have slope at least `μ` and the steps after `p i` have slope
+less than `μ`. -/
 theorem IsHNSeries.isThreshold_iff {D : RankDegree L 𝕜} {p : LTSeries L} (hp : D.IsHNSeries p)
     {i : Fin (p.length + 1)} :
     D.IsThreshold p.head p.last μ (p i) ↔
       (∀ j : Fin p.length, j.succ ≤ i → μ ≤ D.slope (p j.castSucc) (p j.succ)) ∧
         ∀ j : Fin p.length, i ≤ j.castSucc → D.slope (p j.castSucc) (p j.succ) < μ := by
-  refine ⟨fun h ↦ ⟨fun j hj ↦ ?_, fun j hj ↦ ?_⟩,
-    fun h ↦ D.isThreshold_of_semistable hp.semistable h.1 h.2⟩
+  refine ⟨fun h ↦ ⟨fun j hj ↦ ?_, fun j hj ↦ ?_⟩, fun ⟨hlo, hhi⟩ ↦ ?_⟩
   · -- Compare with the step that ends at `p i`.
     obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 ((Fin.succ_pos j).trans_le hj).ne'
     have hk : p k.castSucc < p k.succ := p.strictMono Fin.castSucc_lt_succ
@@ -214,8 +179,45 @@ theorem IsHNSeries.isThreshold_iff {D : RankDegree L 𝕜} {p : LTSeries L} (hp 
     refine (hp.strictAnti_slope.antitone (Fin.castSucc_le_castSucc_iff.1 hj)).trans_lt
       (lt_of_not_ge fun hle ↦ ?_)
     linarith [(D.le_slope_iff hk).1 hle]
+  · -- Below `p i` by induction on the steps, above it by the degree bound along the series.
+    have below (k : Fin (p.length + 1)) : k ≤ i → ∀ x, p 0 ≤ x → x ≤ p k →
+        D.degree x - μ * D.rank x ≤ D.degree (p k) - μ * D.rank (p k) := by
+      induction k using Fin.induction with
+      | zero => exact fun _ x h0 hx ↦ by rw [le_antisymm hx h0]
+      | succ j ih =>
+        intro hj x h0 hx
+        have hstep : p j.castSucc ≤ p j.succ := p.monotone Fin.castSucc_lt_succ.le
+        have h1 := ih (Fin.castSucc_lt_succ.le.trans hj) (x ⊓ p j.castSucc)
+          (le_inf h0 (p.monotone (Fin.zero_le _))) inf_le_right
+        have h2 := (hp.semistable j).degree_sub_mul_rank_le (hlo j hj) le_sup_right
+          (sup_le hx hstep)
+        linarith [D.degree_sub_mul_rank_add_le μ x (p j.castSucc)]
+    have above (x : L) (hix : p i < x) (hx : x ≤ p.last) :
+        D.degree x - μ * D.rank x < D.degree (p i) - μ * D.rank (p i) := by
+      have h := hp.degree_sub_le i μ hhi x hix.le hx
+      exact lt_of_le_of_ne (by linarith [h.1]) fun he ↦ hix.ne' (h.2 (by linarith))
+    exact (D.isThreshold_iff_forall_le_and_forall_lt (p.monotone (Fin.zero_le i))
+      (p.monotone (Fin.le_last i))).2 ⟨below i le_rfl, above⟩
 
 /-! ### Functoriality -/
+
+/-- The maps `l : L → L'` and `u : L' → L` are compatible with `D` and `D'` if each quotient
+`x / (x ⊓ u y)` has the rank of `l x / (l x ⊓ y)` and at most its degree. For a morphism of vector
+bundles, `l` takes a subbundle to the saturation of its image and `u` takes a subbundle of the
+target to its preimage. -/
+structure IsCompatible {L' : Type*} [Lattice L'] (D : RankDegree L 𝕜) (D' : RankDegree L' 𝕜)
+    (l : L → L') (u : L' → L) : Prop where
+  /-- The quotients `x / (x ⊓ u y)` and `l x / (l x ⊓ y)` have the same rank. -/
+  rank_add_rank_inf (x : L) (y : L') :
+    D.rank x + D'.rank (l x ⊓ y) = D'.rank (l x) + D.rank (x ⊓ u y)
+  /-- The degree of `x / (x ⊓ u y)` is at most the degree of `l x / (l x ⊓ y)`. -/
+  degree_add_degree_inf_le (x : L) (y : L') :
+    D.degree x + D'.degree (l x ⊓ y) ≤ D'.degree (l x) + D.degree (x ⊓ u y)
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- The identity maps are compatible with `D` and `D`. -/
+theorem isCompatible_id : IsCompatible D D id id :=
+  ⟨fun _ _ ↦ rfl, fun _ _ ↦ le_rfl⟩
 
 section Map
 
@@ -235,20 +237,25 @@ theorem galoisConnection_of_rank_add_rank_inf
   · rw [inf_eq_left.2 hxy] at h
     exact inf_eq_left.1 (D'.eq_of_le_of_rank_le inf_le_left (by omega))
 
-/-- Functoriality of threshold pieces, assuming of the source element `c` only that it maximizes
-`degree x - ν * rank x` on `[a, b]` for some `ν ≥ μ`. -/
+omit [IsStrictOrderedRing 𝕜] in
+/-- Compatible maps form a Galois connection. -/
+theorem IsCompatible.galoisConnection (hlu : IsCompatible D D' l u) : GaloisConnection l u :=
+  galoisConnection_of_rank_add_rank_inf hlu.rank_add_rank_inf
+
+/-- Let `l`, `u` be compatible with `l a ≤ a'` and `l b ≤ b'`, let `d` be the threshold piece of
+`[a', b']` at `μ`, and let `c ∈ [a, b]` satisfy `degree x - ν * rank x ≤ degree c - ν * rank c` for
+all `x ∈ [a, b]`, where `μ ≤ ν`. Then `l c ≤ d`. -/
 theorem IsThreshold.map_le_of_forall_sub_le (hd : D'.IsThreshold a' b' μ d) (hμν : μ ≤ ν)
-    (hrank : ∀ x y, D.rank x + D'.rank (l x ⊓ y) = D'.rank (l x) + D.rank (x ⊓ u y))
-    (hdeg : ∀ x y, D.degree x + D'.degree (l x ⊓ y) ≤ D'.degree (l x) + D.degree (x ⊓ u y))
+    (hlu : IsCompatible D D' l u)
     (ha : l a ≤ a') (hb : l b ≤ b') (hac : a ≤ c) (hcb : c ≤ b)
     (hc : ∀ x, a ≤ x → x ≤ b → D.degree x - ν * D.rank x ≤ D.degree c - ν * D.rank c) :
     l c ≤ d := by
-  have gc := galoisConnection_of_rank_add_rank_inf hrank
+  have gc := hlu.galoisConnection
   have h1 := hc (c ⊓ u d) (le_inf hac (gc.le_u (ha.trans hd.left_le))) (inf_le_left.trans hcb)
-  have h2 := hdeg c d
+  have h2 := hlu.degree_add_degree_inf_le c d
   have h3 : ν * ((D.rank c : 𝕜) + D'.rank (l c ⊓ d)) =
       ν * (D'.rank (l c) + D.rank (c ⊓ u d)) := by
-    exact_mod_cast congrArg (fun n : ℕ ↦ ν * (n : 𝕜)) (hrank c d)
+    exact_mod_cast congrArg (fun n : ℕ ↦ ν * (n : 𝕜)) (hlu.rank_add_rank_inf c d)
   have h4 := D'.degree_sub_mul_rank_add_le ν (l c) d
   have h5 := mul_le_mul_of_nonneg_left (Nat.cast_le (α := 𝕜).2
     (D'.rank_le_rank (le_sup_right : d ≤ l c ⊔ d))) (sub_nonneg.2 hμν)
@@ -257,21 +264,20 @@ theorem IsThreshold.map_le_of_forall_sub_le (hd : D'.IsThreshold a' b' μ d) (h�
   refine le_sup_left.trans (hd.le_of_sub_eq _ hal hlb (le_antisymm (hd.sub_le _ hal hlb) ?_))
   linarith
 
-/-- Functoriality: the map `l` sends the threshold piece of the source at `ν` into the threshold
-piece of the target at any `μ ≤ ν`. -/
+/-- Let `l`, `u` be compatible with `l a ≤ a'` and `l b ≤ b'`, and let `μ ≤ ν`. Then `l` sends the
+threshold piece of `[a, b]` at `ν` below the threshold piece of `[a', b']` at `μ`. -/
 theorem IsThreshold.map_le (hc : D.IsThreshold a b ν c) (hd : D'.IsThreshold a' b' μ d)
     (hμν : μ ≤ ν)
-    (hrank : ∀ x y, D.rank x + D'.rank (l x ⊓ y) = D'.rank (l x) + D.rank (x ⊓ u y))
-    (hdeg : ∀ x y, D.degree x + D'.degree (l x ⊓ y) ≤ D'.degree (l x) + D.degree (x ⊓ u y))
+    (hlu : IsCompatible D D' l u)
     (ha : l a ≤ a') (hb : l b ≤ b') : l c ≤ d :=
-  hd.map_le_of_forall_sub_le hμν hrank hdeg ha hb hc.left_le hc.le_right hc.sub_le
+  hd.map_le_of_forall_sub_le hμν hlu ha hb hc.left_le hc.le_right hc.sub_le
 
-/-- If `[a, b]` is semistable and every slope `[a', x]` with `x ∈ (a', b']` is smaller than the
-slope of `[a, b]`, then `l` sends `b` below `a'`. -/
+/-- Let `a ≤ b` and `a' ≤ b'`, let `[a, b]` be semistable, and let every `[a', x]` with
+`x ∈ (a', b']` have slope smaller than that of `[a, b]`. If `l`, `u` are compatible with `l a ≤ a'`
+and `l b ≤ b'`, then `l b ≤ a'`. -/
 theorem Semistable.map_le_of_slope_lt_slope (hs : D.Semistable a b) (hab : a ≤ b)
     (hab' : a' ≤ b') (hslope : ∀ x, a' < x → x ≤ b' → D'.slope a' x < D.slope a b)
-    (hrank : ∀ x y, D.rank x + D'.rank (l x ⊓ y) = D'.rank (l x) + D.rank (x ⊓ u y))
-    (hdeg : ∀ x y, D.degree x + D'.degree (l x ⊓ y) ≤ D'.degree (l x) + D.degree (x ⊓ u y))
+    (hlu : IsCompatible D D' l u)
     (ha : l a ≤ a') (hb : l b ≤ b') : l b ≤ a' := by
   have hd : D'.IsThreshold a' b' (D.slope a b) a' := by
     refine (D'.isThreshold_iff_forall_le_and_forall_lt le_rfl hab').2
@@ -279,7 +285,7 @@ theorem Semistable.map_le_of_slope_lt_slope (hs : D.Semistable a b) (hab : a ≤
     have := (lt_of_not_ge fun h ↦ (hslope x h1 h2).not_ge ((D'.le_slope_iff h1).2 h) :
       D'.degree x - D'.degree a' < D.slope a b * (D'.rank x - D'.rank a'))
     linarith
-  exact hd.map_le_of_forall_sub_le le_rfl hrank hdeg ha hb hab le_rfl
+  exact hd.map_le_of_forall_sub_le le_rfl hlu ha hb hab le_rfl
     fun x hax hxb ↦ hs.degree_sub_mul_rank_le le_rfl hax hxb
 
 end Map
@@ -289,13 +295,13 @@ below the threshold piece of `[a, b]` at `μ`. -/
 theorem IsThreshold.le_of_forall_sub_le {D : RankDegree L 𝕜} (hc : D.IsThreshold a b μ c)
     (hμν : μ ≤ ν) (hax : a ≤ x) (hxb : x ≤ b)
     (hx : ∀ z, a ≤ z → z ≤ x → D.degree z - ν * D.rank z ≤ D.degree x - ν * D.rank x) : x ≤ c :=
-  hc.map_le_of_forall_sub_le (l := id) (u := id) hμν (fun _ _ ↦ rfl) (fun _ _ ↦ le_rfl) le_rfl
-    hxb hax le_rfl hx
+  hc.map_le_of_forall_sub_le hμν (isCompatible_id D) le_rfl hxb hax le_rfl hx
 
-/-- Threshold pieces are monotone in the interval and antitone in the number `μ`. -/
+/-- Let `c` be the threshold piece of `[a, b]` at `ν` and `d` that of `[a', b']` at `μ`. If `μ ≤ ν`,
+`a ≤ a'` and `b ≤ b'`, then `c ≤ d`. -/
 theorem IsThreshold.le_of_le {D : RankDegree L 𝕜} {a' b' : L} (hc : D.IsThreshold a b ν c)
     (hd : D.IsThreshold a' b' μ d) (hμν : μ ≤ ν) (ha : a ≤ a') (hb : b ≤ b') : c ≤ d :=
-  hc.map_le (l := id) (u := id) hd hμν (fun _ _ ↦ rfl) (fun _ _ ↦ le_rfl) ha hb
+  hc.map_le hd hμν (isCompatible_id D) ha hb
 
 /-! ### Existence -/
 
@@ -342,7 +348,7 @@ theorem IsThreshold.eq_threshold {D : RankDegree L 𝕜} (hc : D.IsThreshold a b
     c = D.threshold (hc.left_le.trans hc.le_right) μ :=
   hc.unique (D.isThreshold_threshold _ _)
 
-/-- The threshold pieces of an interval decrease when the number `μ` increases. -/
+/-- For `a ≤ b`, the threshold piece of `[a, b]` at `μ` is antitone in `μ`. -/
 theorem antitone_threshold (hab : a ≤ b) : Antitone (D.threshold hab) := fun _ _ hμν ↦
   (D.isThreshold_threshold hab _).le_of_le (D.isThreshold_threshold hab _) hμν le_rfl le_rfl
 
