@@ -12,11 +12,13 @@ import TauCeti.CategoryTheory.Monoidal.Grp.Translation.BaseChange
 /-!
 # Base change of commutators of lifts of translations
 
-Let `G` be a group scheme over a ring `R` and `L` a line bundle on `G`. Lifts to `L` of the
-translations by two commuting sections of `G` commute up to a scalar, the value of the commutator
-pairing of the theta group of `L`. This file shows that the scalar is compatible with base change
-along a ring homomorphism `φ : R → K`: if it is `c` over `R`, it is `φ c` over `K`, on the sections
-pulled back from `G`.
+Let `G` be a group scheme over a ring `R` and `L` a line bundle on `G`. When every global function
+on `G` comes from `R`, as for an abelian scheme, lifts to `L` of the translations by two commuting
+sections of `G` commute up to a scalar in `R`, the value of the commutator pairing of the theta
+group of `L`; in general they commute only up to a unit global function. This file shows that
+such a scalar is compatible with base change along a ring homomorphism `φ : R → K`: if
+`Φ (Ψ s) = c • Ψ (Φ s)` over `R`, then the base-changed lifts satisfy the same relation with
+`φ c` on the section pulled back from `s`.
 
 ## Main results
 
