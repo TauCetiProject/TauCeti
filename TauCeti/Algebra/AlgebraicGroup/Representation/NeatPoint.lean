@@ -287,6 +287,7 @@ theorem IsNeatPoint.of_mapValue (ι : L →ₐ[k] K) {g : WithConv (H →ₐ[k] 
 /-- **Neatness over an algebraically closed field is unchanged by extending the field.** If `L` is
 algebraically closed, a point `g` over `L` is neat exactly when `ι ∘ g` is neat over `K`: all
 eigenvalues of `ι ∘ g` come from `L`. -/
+@[simp]
 theorem isNeatPoint_mapValue_iff [IsAlgClosed L] (ι : L →ₐ[k] K) (g : WithConv (H →ₐ[k] L)) :
     IsNeatPoint (AlgHom.mapValue ι g) ↔ IsNeatPoint g := by
   refine ⟨.of_mapValue ι, fun hg M ↦ GeneralLinearGroup.isNeat_iff.mpr fun z hz hfin ↦ ?_⟩

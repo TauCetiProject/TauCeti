@@ -20,8 +20,9 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NeatLevel.One
 * The principal level `K(3) ≤ GL₂(𝔸_{ℚ,f})` is neat, by the congruence criterion at `p = 3`.
 * The principal level `K(4) ≤ GLₙ(𝔸_{K,f})` is neat as soon as `2` is nonzero in `K` and lies in
   some prime `v` of `R`, whatever the ramification of `v` over `2`.
-* The principal level `K(2) ≤ GLₙ(𝔸_{K,f})` is not neat for `n ≥ 1`: it contains `-1`. So the bound
-  `3 ≤ p ^ e` in the criterion cannot be lowered to `2 ≤ p ^ e`.
+* The principal level `K(2) ≤ GLₙ(𝔸_{K,f})` is not neat over any field `L` in which
+  `2 ≠ 0`, for `n ≥ 1`: it contains `-1`. So the bound `3 ≤ p ^ e` in the criterion cannot be
+  lowered to `2 ≤ p ^ e`.
 -/
 
 public section

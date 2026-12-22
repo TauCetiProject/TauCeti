@@ -7,9 +7,6 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.ProfiniteRing
-public import TauCeti.Topology.Algebra.RestrictedProduct.TotallyDisconnected
-import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.Hausdorff
 
 /-!
@@ -39,8 +36,6 @@ units, and unitary groups (`TauCeti.RingTheory.Hilbert90.Profinite`,
 * `IsDedekindDomain.FiniteAdeleRing.isProfiniteRing_integralAdeles`: `Ô` satisfies
   `TauCeti.IsProfiniteRing` whenever `R` has characteristic zero, finite quotients, and compact
   local integer rings.
-* `IsDedekindDomain.FiniteAdeleRing.instTotallyDisconnectedSpace`: the finite adele ring is
-  totally disconnected.
 
 ## Attribution
 
@@ -52,8 +47,6 @@ and compact local integer rings.
 -/
 
 public section
-
-open scoped RestrictedProduct
 
 namespace IsDedekindDomain.FiniteAdeleRing
 
@@ -73,19 +66,5 @@ instance isProfiniteRing_integralAdeles [CharZero R] [Ring.HasFiniteQuotients R]
       obtain ⟨M, hM, hsub⟩ := (hasBasis_nhds_zero_span_natCast (R := R) (K := K)).mem_iff.mp
         (isOpen_ne.mem_nhds (Ne.symm hne))
       exact hsub (Ideal.mem_span_singleton.mpr (hz M hM)) rfl
-
-/-- The completion `K_v` at a finite place is totally disconnected: its topology comes from an
-ultrametric. -/
-instance _root_.IsDedekindDomain.HeightOneSpectrum.instTotallyDisconnectedSpaceAdicCompletion
-    (v : HeightOneSpectrum R) : TotallyDisconnectedSpace (v.adicCompletion K) := by
-  let _ := Valuation.IsRankOneDiscrete.rankOne
-    (Valued.v : Valuation (v.adicCompletion K) (WithZero (Multiplicative ℤ))) one_lt_two
-  let _ : NormedField (v.adicCompletion K) := Valued.toNormedField _ _
-  exact TotallySeparatedSpace.totallyDisconnectedSpace _
-
-/-- The finite adele ring is totally disconnected, as every completion `K_v` is. -/
-instance instTotallyDisconnectedSpace : TotallyDisconnectedSpace (FiniteAdeleRing R K) :=
-  inferInstanceAs (TotallyDisconnectedSpace
-    (Πʳ v : HeightOneSpectrum R, [v.adicCompletion K, v.adicCompletionIntegers K]))
 
 end IsDedekindDomain.FiniteAdeleRing
