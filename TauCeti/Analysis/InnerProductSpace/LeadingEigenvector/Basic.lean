@@ -32,6 +32,9 @@ every `v`. For a symmetric `M` such a vector is an eigenvector for the largest e
   eigenvector orthogonal to a leading unit eigenvector is at most `c`.
 * `LinearMap.IsLeadingUnitEigenvector.eq_or_eq_neg`: if no nonzero eigenvector for the largest
   eigenvalue is orthogonal to `u`, the leading unit eigenvector is unique up to sign.
+* `LinearMap.IsLeadingUnitEigenvector.inner_apply_lt_of_forall_eq_or_eq_neg`: conversely, if the
+  leading unit eigenvector is unique up to sign, the quadratic form is strictly below
+  `⟪u, M u⟫ ‖y‖²` on the nonzero vectors orthogonal to `u`.
 
 ## References
 
@@ -194,6 +197,28 @@ theorem eq_or_eq_neg (hM : M.IsSymmetric) (hu : M.IsLeadingUnitEigenvector u)
   rcases abs_eq (zero_le_one' ℝ) |>.mp hn with h1 | h1
   · exact .inl (by rw [hy, h1, one_smul])
   · exact .inr (by rw [hy, h1, neg_one_smul])
+
+/-- If every leading unit eigenvector of `M` is `u` or `-u`, then the quadratic form of `M` is
+strictly less than `⟪u, M u⟫ ‖y‖²` at every nonzero `y` orthogonal to `u`: the largest value of the
+Rayleigh quotient is attained only on the line of `u`. -/
+theorem inner_apply_lt_of_forall_eq_or_eq_neg (hu : M.IsLeadingUnitEigenvector u)
+    (h : ∀ v, M.IsLeadingUnitEigenvector v → v = u ∨ v = -u) {y : E} (hy0 : y ≠ 0)
+    (hyu : ⟪y, u⟫ = 0) : ⟪y, M y⟫ < ⟪u, M u⟫ * ‖y‖ ^ 2 := by
+  refine (hu.inner_self_apply_le y).lt_of_ne fun heq ↦ ?_
+  have hy : ‖y‖ ≠ 0 := norm_ne_zero_iff.2 hy0
+  -- The normalization of `y` attains the largest value of the Rayleigh quotient.
+  have hv : M.IsLeadingUnitEigenvector (‖y‖⁻¹ • y) := by
+    refine of_norm_eq_one_of_le (by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hy])
+      fun w ↦ ?_
+    rw [map_smul, inner_smul_left, inner_smul_right, conj_trivial, heq]
+    field_simp
+    exact hu.inner_self_apply_le w
+  have hvu : ⟪‖y‖⁻¹ • y, u⟫ = 0 := by rw [inner_smul_left, hyu, mul_zero]
+  have hu1 : ⟪u, u⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hu.norm_eq_one, one_pow]
+  rcases h _ hv with h' | h' <;> rw [h'] at hvu
+  · exact one_ne_zero (hu1 ▸ hvu)
+  · rw [inner_neg_left, hu1] at hvu
+    exact one_ne_zero (neg_eq_zero.1 hvu)
 
 end IsLeadingUnitEigenvector
 
