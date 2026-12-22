@@ -10,10 +10,11 @@ public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 /-!
 # Orthogonal automorphisms in an orthogonal basis
 
-In an orthogonal basis, polarization against a basis vector extracts its coordinate, and the
-reflection in that vector negates just that coordinate. The entries of an orthogonal
-automorphism and its inverse satisfy the weighted transpose identity. These formulas connect
-the reflection calculus with integrality of matrices over local fields.
+In an orthogonal basis, the quadratic value of a vector is the sum of the squares of its
+coordinates weighted by the values of the basis vectors, polarization against a basis vector
+extracts its coordinate, and the reflection in that vector negates just that coordinate. The
+entries of an orthogonal automorphism and its inverse satisfy the weighted transpose identity.
+These formulas connect the reflection calculus with integrality of matrices over local fields.
 
 ## References
 
@@ -28,6 +29,20 @@ open Module TauCeti.QuadraticMap
 
 variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   (Q : QuadraticForm R V) (b : Basis ι R V)
+
+/-- The quadratic value of a vector in the coordinates of an orthogonal basis. -/
+theorem apply_eq_sum_repr_sq_mul [Fintype ι] (hb : ∀ i j, i ≠ j → Q.IsOrtho (b i) (b j)) (x : V) :
+    Q x = ∑ i, b.repr x i ^ 2 * Q (b i) := by
+  classical
+  conv_lhs => rw [← b.sum_repr x]
+  rw [QuadraticMap.map_sum, Finset.sum_eq_zero (s := {ij ∈ Finset.univ.sym2 | ¬ij.IsDiag}),
+    add_zero]
+  · simp [QuadraticMap.map_smul, _root_.sq]
+  · intro ij hij
+    induction ij using Sym2.ind with
+    | _ i j =>
+      have h : i ≠ j := by simpa using (Finset.mem_filter.mp hij).2
+      simp [(hb i j h).polar_eq_zero]
 
 /-- Polarization against a vector of an orthogonal basis extracts the corresponding coordinate.
 The factor two uses the unhalved polarization. -/

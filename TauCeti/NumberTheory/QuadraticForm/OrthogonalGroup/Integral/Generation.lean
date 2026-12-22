@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.QuadraticForm.OrthogonalGroup.Integral.Reflection
-import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Integral isometries at an odd prime are products of integral reflections
@@ -46,46 +45,6 @@ open _root_.QuadraticMap Module
 variable {p : ℕ} [Fact p.Prime] {V ι : Type*} [AddCommGroup V] [Module ℚ_[p] V]
   {Q : QuadraticForm ℚ_[p] V} {b : Basis ι ℚ_[p] V}
 
-/-- On the `ℤ_[p]`-span of an orthogonal basis `b`, the linear form `polar Q · (b i)` is bounded by
-`‖Q (b i)‖`. -/
-theorem norm_polar_le_of_mem_span (hb : (associated Q).IsOrthoᵢ b) {x : V}
-    (hx : x ∈ Submodule.span (PadicInt.subring p) (Set.range b)) (i : ι) :
-    ‖polar Q x (b i)‖ ≤ ‖Q (b i)‖ := by
-  rw [polar_comm]
-  refine PadicInt.norm_apply_le_of_mem_span_subring (f := polarBilin Q (b i)) (norm_nonneg _) ?_ hx
-  rintro _ ⟨k, rfl⟩
-  rw [polarBilin_apply_apply]
-  by_cases hik : i = k
-  · rw [← hik, polar_self, two_nsmul]
-    exact (Padic.nonarchimedean _ _).trans (max_self _).le
-  · rw [(associated_isOrtho.mp (hb hik)).polar_eq_zero, norm_zero]
-    exact norm_nonneg _
-
-/-- At an odd prime, `Q x` is bounded by any bound for `polar Q x` on the basis, for `x` in the
-`ℤ_[p]`-span of that basis. -/
-theorem norm_apply_le_of_norm_polar_le (hp : p ≠ 2) {x : V}
-    (hx : x ∈ Submodule.span (PadicInt.subring p) (Set.range b)) {r : ℝ} (hr : 0 ≤ r)
-    (h : ∀ i, ‖polar Q x (b i)‖ ≤ r) : ‖Q x‖ ≤ r := by
-  have h2 : ‖(2 : ℚ_[p])‖ = 1 := PadicInt.isUnit_iff.mp (PadicInt.isUnit_two hp)
-  have hle : ‖polar Q x x‖ ≤ r :=
-    PadicInt.norm_apply_le_of_mem_span_subring (f := polarBilin Q x) hr
-      (by simpa using h) hx
-  rwa [polar_self, two_nsmul, ← two_mul, norm_mul, h2, one_mul] at hle
-
-/-- If `Q e = Q f` and neither `Q (f - e)` nor `Q (f + e)` exceeds `Q e` in norm, one of them has
-the norm of `Q e`, because they add up to `4 Q e`. -/
-private theorem norm_sub_eq_or_norm_add_eq (hp : p ≠ 2) {e f : V} (hef : Q f = Q e)
-    (hsub : ‖Q (f - e)‖ ≤ ‖Q e‖) (hadd : ‖Q (f + e)‖ ≤ ‖Q e‖) :
-    ‖Q (f - e)‖ = ‖Q e‖ ∨ ‖Q (f + e)‖ = ‖Q e‖ := by
-  have h2 : ‖(2 : ℚ_[p])‖ = 1 := PadicInt.isUnit_iff.mp (PadicInt.isUnit_two hp)
-  have hsum : Q (f - e) + Q (f + e) = 2 * 2 * Q e := by
-    rw [sub_eq_add_neg, QuadraticMap.map_add ⇑Q, QuadraticMap.map_neg, polar_neg_right,
-      QuadraticMap.map_add ⇑Q, hef]
-    ring
-  have hle := Padic.nonarchimedean (Q (f - e)) (Q (f + e))
-  rw [hsum, norm_mul, norm_mul, h2, one_mul, one_mul] at hle
-  exact (le_max_iff.mp hle).imp hsub.antisymm hadd.antisymm
-
 /-- Two vectors `e` and `f` of the `ℤ_[p]`-span of `b` with `Q f = Q e ≠ 0`, both satisfying the
 bound `‖polar Q · (b i)‖ ≤ ‖Q e‖`, are exchanged up to integral reflections: some product `r` of
 such reflections, here an element of any subgroup `H` containing them, carries `f` to `e` and fixes
@@ -106,7 +65,7 @@ private theorem exists_mem_apply_eq (hp : p ≠ 2) {H : Subgroup (orthogonalGrou
     exact (Padic.nonarchimedean _ _).trans (max_le (hpf i) ((norm_neg _).trans_le (hpe i)))
   have hinv {v : V} (hv : ‖Q v‖ = ‖Q e‖) : Q v ≠ 0 :=
     norm_ne_zero_iff.mp (hv.symm ▸ norm_ne_zero_iff.mpr h0)
-  rcases norm_sub_eq_or_norm_add_eq hp hfe
+  rcases norm_apply_sub_eq_or_norm_apply_add_eq hp hfe
       (norm_apply_le_of_norm_polar_le hp (sub_mem hf he) (norm_nonneg _) hsub)
       (norm_apply_le_of_norm_polar_le hp (add_mem hf he) (norm_nonneg _) hadd) with h | h
   · -- Reflecting in `f - e` exchanges `f` and `e`.

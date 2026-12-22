@@ -23,7 +23,8 @@ Jordan data at an odd prime in diagonal form: the basis vectors with exponent `k
 `p^k`-modular orthogonal summand, so grouping them by `k` gives the Jordan splitting, and the rank
 and the unit determinant of each constituent are read off the diagonal. The product of the diagonal
 entries is the determinant of `L` up to the square of a unit of `ℤ_p`
-(`TauCeti.IntegralLattice.exists_prod_mul_pow_eq_unit_sq_mul_determinant`).
+(`TauCeti.IntegralLattice.exists_prod_mul_pow_eq_unit_sq_mul_determinant`), so the power of `p`
+whose exponent is the sum of the valuations of the diagonal entries divides the determinant.
 
 ## Main results
 
@@ -33,6 +34,9 @@ entries is the determinant of `L` up to the square of a unit of `ℤ_p`
   nondegenerate lattice the diagonal entries are units times powers of `p`.
 * `TauCeti.IntegralLattice.exists_prod_mul_pow_eq_unit_sq_mul_determinant`: the product of the
   diagonal entries is the determinant of `L` up to a unit square.
+* `TauCeti.IntegralLattice.exists_basis_pow_sum_valuation_dvd_determinant`:
+  the power of `p` given by the sum of the valuations of the diagonal entries divides the
+  determinant.
 
 ## References
 
@@ -94,6 +98,30 @@ theorem exists_prod_mul_pow_eq_unit_sq_mul_determinant {ι : Type*} [Fintype ι]
   rw [← L.det_toMatrix_localIntegralForm p (Module.finBasis ℤ L), ← hw, hb.toMatrix_eq_diagonal,
     Matrix.det_diagonal]
   simp [hbu, prod_mul_distrib, prod_pow_eq_pow_sum]
+
+/-- At an odd prime the localization `L_p` of a nondegenerate lattice has an orthogonal basis,
+indexed by the rank of `L`, with nonzero diagonal entries, and the power of `p` whose exponent is
+the sum of their valuations divides the determinant of `L`. -/
+theorem exists_basis_pow_sum_valuation_dvd_determinant (hp : p ≠ 2)
+    (hL : L.form.Nondegenerate) :
+    ∃ c : Basis (Fin (finrank ℤ L)) ℤ_[p] (L.LocalCarrier p), (L.localIntegralForm p).iIsOrtho c ∧
+      (∀ i, L.localIntegralForm p (c i) (c i) ≠ 0) ∧
+      (p : ℤ) ^ (∑ i, (L.localIntegralForm p (c i) (c i)).valuation) ∣ L.determinant := by
+  obtain ⟨c, u, k, hc, hck⟩ := L.exists_basis_iIsOrtho_localIntegralForm_eq_unit_mul_pow hp hL
+  have hp0 : (p : ℤ_[p]) ≠ 0 := PadicInt.prime_p.ne_zero
+  have hval i : (L.localIntegralForm p (c i) (c i)).valuation = k i := by
+    rw [hck, PadicInt.valuation_mul (u i).ne_zero (pow_ne_zero _ hp0), PadicInt.valuation_pow,
+      PadicInt.valuation_p, PadicInt.valuation_eq_zero_of_isUnit (u i).isUnit, zero_add, mul_one]
+  let e : Fin (finrank ℤ_[p] (L.LocalCarrier p)) ≃ Fin (finrank ℤ L) :=
+    finCongr Module.finrank_baseChange
+  refine ⟨c.reindex e, fun i j hij ↦ ?_, fun i ↦ ?_, ?_⟩
+  · simpa only [Function.onFun, Basis.reindex_apply] using hc (e.symm.injective.ne hij)
+  · rw [Basis.reindex_apply, hck]
+    exact mul_ne_zero (u _).ne_zero (pow_ne_zero _ hp0)
+  · obtain ⟨w, hw⟩ := L.exists_prod_mul_pow_eq_unit_sq_mul_determinant hc hck
+    simp only [Basis.reindex_apply, hval, Equiv.sum_comp e.symm k]
+    exact (PadicInt.pow_p_dvd_int_iff _ _).mp
+      (((w.isUnit.pow 2).dvd_mul_left).mp (hw ▸ dvd_mul_left _ _))
 
 end IntegralLattice
 

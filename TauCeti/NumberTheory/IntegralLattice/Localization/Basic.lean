@@ -78,6 +78,11 @@ local data of the genus over to the rational quadratic spaces.
   basis of `L`, its image consists of the vectors with `p`-adic integral coordinates.
 * `TauCeti.IntegralLattice.completedRationalForm_localizationToCompletion`: the localized integral
   form is the restriction of the completed rational form.
+* `TauCeti.IntegralLattice.norm_baseChange_localizationToCompletion`,
+  `TauCeti.IntegralLattice.isOrthoᵢ_associated_localizationToCompletion` and
+  `TauCeti.IntegralLattice.norm_norm_localizationToCompletion_eq_iff`: on the image of `L_p`, the
+  norm form of `V_p` is read off the localized integral form, orthogonal families stay orthogonal,
+  and values of the same `p`-adic norm are self-pairings of the same valuation.
 * `TauCeti.IntegralLattice.toMatrix_localIntegralForm`: the Gram matrix of `L_p` is the image of
   the Gram matrix of `L`.
 * `TauCeti.IntegralLattice.det_toMatrix_localIntegralForm`: its determinant in any base-changed
@@ -345,6 +350,39 @@ is. -/
 theorem nondegenerate_completedRationalForm_iff :
     (L.completedRationalForm p).Nondegenerate ↔ L.form.Nondegenerate := by
   rw [completedRationalForm, L.form.nondegenerate_baseChange_iff L.rationalBasis]
+
+/-- The norm form of `V_p` on the image of a vector `x` of `L_p` is the self-pairing of `x`. -/
+theorem norm_baseChange_localizationToCompletion (x : L.LocalCarrier p) :
+    L.norm.baseChange ℚ_[p] (L.localizationToCompletion p x) =
+      algebraMap ℤ_[p] ℚ_[p] (L.localIntegralForm p x x) := by
+  rw [norm_baseChange, LinearMap.BilinMap.toQuadraticMap_apply,
+    completedRationalForm_localizationToCompletion]
+
+/-- An orthogonal family of `L_p` is carried to an orthogonal family of `V_p`. -/
+theorem isOrthoᵢ_associated_localizationToCompletion {ι : Type*} {v : ι → L.LocalCarrier p}
+    (hv : (L.localIntegralForm p).iIsOrtho v) :
+    (QuadraticMap.associated (L.norm.baseChange ℚ_[p])).IsOrthoᵢ
+      (L.localizationToCompletion p ∘ v) := by
+  intro i j hij
+  have h : L.localIntegralForm p (v i) (v j) = 0 := hv hij
+  rw [Function.onFun, norm_baseChange,
+    QuadraticMap.associated_left_inverse _ (L.isSymm_completedRationalForm p).eq,
+    Function.comp_apply, Function.comp_apply, completedRationalForm_localizationToCompletion, h,
+    map_zero]
+
+/-- On vectors of `L_p` with nonzero self-pairing, the norm form of `V_p` takes values of the same
+`p`-adic norm exactly when the self-pairings have the same valuation. -/
+theorem norm_norm_localizationToCompletion_eq_iff {x y : L.LocalCarrier p}
+    (hx : L.localIntegralForm p x x ≠ 0) (hy : L.localIntegralForm p y y ≠ 0) :
+    ‖L.norm.baseChange ℚ_[p] (L.localizationToCompletion p x)‖ =
+        ‖L.norm.baseChange ℚ_[p] (L.localizationToCompletion p y)‖ ↔
+      (L.localIntegralForm p x x).valuation = (L.localIntegralForm p y y).valuation := by
+  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  rw [norm_baseChange_localizationToCompletion, norm_baseChange_localizationToCompletion,
+    PadicInt.algebraMap_apply, PadicInt.algebraMap_apply, ← PadicInt.norm_def,
+    ← PadicInt.norm_def, PadicInt.norm_eq_zpow_neg_valuation hx,
+    PadicInt.norm_eq_zpow_neg_valuation hy, zpow_right_inj₀ (zero_lt_one.trans hp) hp.ne',
+    neg_inj, Nat.cast_inj]
 
 section LocalIsometry
 
