@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
-public import TauCeti.CategoryTheory.DG.HomotopyCategory
+public import TauCeti.CategoryTheory.DG.Transport
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Finset.Basic
 
@@ -901,6 +901,14 @@ theorem edge_obj {X Y : C} (f : dgCycles R X Y) : (edge f).obj = ![X, Y] := rfl
 theorem edge_coh_zero_one {X Y : C} (f : dgCycles R X Y) :
     (edge f).coh 0 1 ∅ 0 (by decide) (empty_subset _) (by simp) = f.val :=
   castDeg_self R rfl _
+
+/-- Transporting a closed morphism along equalities of its source and target does not change its
+edge. -/
+@[simp]
+theorem edge_dgCyclesCast {X X' Y Y' : C} (hX : X = X') (hY : Y = Y') (f : dgCycles R X Y) :
+    edge (dgCyclesCast hX hY f) = edge f := by
+  subst hX hY
+  rw [dgCyclesCast_rfl]
 
 /-- A coherence without interior vertices is a closed degree-zero morphism. -/
 theorem coh_empty_mem_dgCycles (i j : Fin (n + 1)) (hij : i ≤ j) :

@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DG.Basic
+public import TauCeti.CategoryTheory.DG.HomotopyCategory
 
 /-!
 # Transport of homogeneous morphisms
 
 The following linear transport is used when the vertices and degrees of dg-nerve
-coherences are propositionally equal.
+coherences are propositionally equal. It preserves closed degree-zero morphisms, on which it
+restricts to `TauCeti.dgCyclesCast`.
 -/
 
 public section
@@ -91,5 +92,31 @@ theorem dgCast_injective {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y'
     (hd : d = d') : Function.Injective (dgCast (R := R) hX hY hd) := by
   subst hX hY hd
   exact fun _ _ h ↦ h
+
+/-- Transport of a closed degree-zero morphism along equalities of its source and target. -/
+noncomputable def dgCyclesCast {X X' Y Y' : C} (hX : X = X') (hY : Y = Y') :
+    dgCycles R X Y →ₗ[R] dgCycles R X' Y' :=
+  (dgCast hX hY rfl).restrict fun f hf ↦ by
+    rw [mem_dgCycles] at hf ⊢
+    rw [dgDifferential_dgCast, hf, map_zero]
+
+/-- The underlying morphism of a transported closed morphism is the transported underlying
+morphism. -/
+@[simp]
+theorem dgCyclesCast_val {X X' Y Y' : C} (hX : X = X') (hY : Y = Y') (f : dgCycles R X Y) :
+    (dgCyclesCast hX hY f).val = dgCast hX hY rfl f.val :=
+  (rfl)
+
+/-- Transport of closed morphisms along identity equalities is the identity. -/
+@[simp]
+theorem dgCyclesCast_rfl {X Y : C} (f : dgCycles R X Y) : dgCyclesCast rfl rfl f = f :=
+  (rfl)
+
+/-- Transport of a closed morphism preserves its underlying morphism up to heterogeneous
+equality. -/
+theorem dgCyclesCast_val_heq {X X' Y Y' : C} (hX : X = X') (hY : Y = Y')
+    (f : dgCycles R X Y) : (dgCyclesCast hX hY f).val ≍ f.val := by
+  rw [dgCyclesCast_val]
+  exact dgCast_heq hX hY rfl f.val
 
 end TauCeti

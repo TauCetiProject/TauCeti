@@ -799,16 +799,14 @@ theorem mem_rightMappingSpace_iff {X Y : C} {n : ℕ} (σ : Simplex R C (n + 1))
     refine ⟨hX, by simpa using congrArg (fun s : Simplex R C 0 ↦ s.obj 0) h₂, ?_, ?_⟩
     · intro i j S d hij hS hd hj hne
       obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hj
-      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (Fin.ne_last_of_lt (lt_of_le_of_lt hij
-        (Fin.castSucc_lt_last j)))
+      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (hij.trans_lt (Fin.castSucc_lt_last j)).ne
       obtain ⟨S, rfl⟩ := exists_map_castSucc_eq hS
       exact eq_zero_of_heq_zero (hX i) (hX j) ((key i j S d (Fin.castSucc_le_castSucc_iff.1 hij)
         (subset_Ioo_of_map_castSucc hS) (by rwa [card_map] at hd) hij hS hd).trans
         (heq_of_eq (coh_map_vertex_of_nonempty X _ _ _ _ (by simpa using hne))))
     · intro i j d hij hS hd hj
       obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hj
-      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (Fin.ne_last_of_lt (lt_of_le_of_lt hij
-        (Fin.castSucc_lt_last j)))
+      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (hij.trans_lt (Fin.castSucc_lt_last j)).ne
       exact (σ.coh_heq rfl rfl (map_empty _).symm).trans ((key i j ∅ d
         (Fin.castSucc_le_castSucc_iff.1 hij) (empty_subset _) (by simpa using hd) hij (by simp)
         (by simpa using hd)).trans (coh_map_vertex_empty_heq X _ _ _ _))

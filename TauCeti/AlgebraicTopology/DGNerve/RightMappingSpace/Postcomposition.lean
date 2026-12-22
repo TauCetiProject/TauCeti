@@ -275,16 +275,6 @@ universe v u
 variable {R : Type v} [CommRing R] {C : Type u} [DGCategory R C]
 variable {X Y Z : C}
 
-/-- Transport a closed morphism from the target object of a mapping-space simplex to its
-last vertex. -/
-private def cycleOfEq {Y' : C} (h : Y' = Y) (g : dgCycles R Y Z) : dgCycles R Y' Z :=
-  h.symm ▸ g
-
-private theorem cycleOfEq_val_heq {Y' : C} (h : Y' = Y) (g : dgCycles R Y Z) :
-    (cycleOfEq h g).val ≍ g.val := by
-  subst h
-  rfl
-
 private noncomputable def rightPostcompApp (g : dgCycles R Y Z) (n : ℕ)
     (s : ((dgNerve R C).rightMappingSpace ((dgNerveEquiv R C).symm X)
       ((dgNerveEquiv R C).symm Y) : SSet) _⦋n⦌) :
@@ -292,7 +282,7 @@ private noncomputable def rightPostcompApp (g : dgCycles R Y Z) (n : ℕ)
       ((dgNerveEquiv R C).symm Z) : SSet) _⦋n⦌ := by
   let σ : Simplex R C (n + 1) := s.val
   have hs := (mem_rightMappingSpace_iff σ).1 s.property
-  let g' := cycleOfEq hs.2.1 g
+  let g' := dgCyclesCast hs.2.1.symm rfl g
   let t : (dgNerve R C) _⦋n + 1⦌ := σ.postcompLast g'
   refine ⟨t, (SSet.mem_rightMappingSpace_iff _).2 ⟨?_, ?_⟩⟩
   · rw [dgNerve_δ]
@@ -323,7 +313,7 @@ noncomputable def rightPostcomp (X : C) (g : dgCycles R Y Z) :
     -- The simplicial operators of the mapping space fix its last vertex.
     let α := (joinVertex.map f.unop).toOrderHom
     exact (s.val.postcompLast_map _ α (joinVertex_map_eq_last_iff f.unop) _
-      ((cycleOfEq_val_heq _ g).trans (cycleOfEq_val_heq _ g).symm)).symm
+      ((dgCyclesCast_val_heq _ _ g).trans (dgCyclesCast_val_heq _ _ g).symm)).symm
 
 /-- The underlying simplex of strict right postcomposition is obtained by replacing its last
 column of coherences. -/
@@ -331,7 +321,7 @@ theorem rightPostcomp_app_val (X : C) (g : dgCycles R Y Z) {n : ℕ}
     (s : ((dgNerve R C).rightMappingSpace ((dgNerveEquiv R C).symm X)
       ((dgNerveEquiv R C).symm Y) : SSet) _⦋n⦌) :
     ((rightPostcomp X g).app _ s).val = (s.val : Simplex R C (n + 1)).postcompLast
-      (((mem_rightMappingSpace_iff _).1 s.property).2.1.symm ▸ g) :=
+      (dgCyclesCast ((mem_rightMappingSpace_iff _).1 s.property).2.1.symm rfl g) :=
   (rfl)
 
 /-- In the normalized-simplex-chain model, strict postcomposition acts on every face value
@@ -354,7 +344,7 @@ theorem rightMappingSpaceEquiv_rightPostcomp_val (g : dgCycles R Y Z) {n : ℕ}
     let σ : Simplex R C (n + 1) := s.val
     let τ : Simplex R C (n + 1) := t.val
     have hs := (mem_rightMappingSpace_iff σ).1 s.property
-    have hc := σ.postcompLast_coh_last (cycleOfEq hs.2.1 g) (Fin.castSucc_lt_last i)
+    have hc := σ.postcompLast_coh_last (dgCyclesCast hs.2.1.symm rfl g) (Fin.castSucc_lt_last i)
       (d := d) (S := S.map Fin.castSuccEmb)
       (Fin.map_castSuccEmb_Ioi i ▸ map_subset_map.2 hS)
       (by rwa [card_map])
@@ -369,7 +359,7 @@ theorem rightMappingSpaceEquiv_rightPostcomp_val (g : dgCycles R Y Z) {n : ℕ}
     rw [hs'] at hfs
     rw [ht'] at hft
     have he := eq_of_heq (hft.trans (hc.trans (dgComp_heq (hs.1 i) hs.2.1 rfl
-      hfs.symm (cycleOfEq_val_heq hs.2.1 g) (add_zero d))))
+      hfs.symm (dgCyclesCast_val_heq hs.2.1.symm rfl g) (add_zero d))))
     rw [units_smul_dgComp] at he
     exact smul_left_cancel _ he
   · rw [CochainComplex.SimplexChainMap.val_eq_zero_of_ne _ _ _ hd,
@@ -386,14 +376,6 @@ universe v u
 variable {R : Type v} [CommRing R] {C : Type u} [DGCategory R C] {n : ℕ}
 variable (x : Simplex R C n) {Z : C}
 
-private theorem σ_last_apply_castSucc (i : Fin (n + 1)) :
-    (σ (Fin.last n)).toOrderHom i.castSucc = i :=
-  (congrFun (coe_σ (Fin.last n)) i.castSucc).trans Fin.predAbove_last_castSucc
-
-private theorem σ_last_apply_last :
-    (σ (Fin.last n)).toOrderHom (Fin.last (n + 1)) = Fin.last n :=
-  (congrFun (coe_σ (Fin.last n)) (Fin.last (n + 1))).trans Fin.predAbove_right_last
-
 private theorem last_obj_map_σ :
     (x.map (σ (Fin.last n)).toOrderHom).obj (Fin.last (n + 1)) = x.obj (Fin.last n) := by
   rw [map_obj, Function.comp_apply, σ_last_apply_last]
@@ -406,7 +388,7 @@ private theorem castSucc_obj_map_σ (i : Fin (n + 1)) :
 followed by strict postcomposition at the new vertex. -/
 noncomputable def append (g : dgCycles R (x.obj (Fin.last n)) Z) : Simplex R C (n + 1) :=
   (x.map (σ (Fin.last n)).toOrderHom).postcompLast
-    (dgNerve.cycleOfEq x.last_obj_map_σ g)
+    (dgCyclesCast x.last_obj_map_σ.symm rfl g)
 
 /-- The last object of an appended simplex is the target of the closed morphism. -/
 @[simp]
@@ -430,7 +412,7 @@ private theorem map_σ_last_coh {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} {d 
         x.coh i (Fin.last n) S d (Fin.le_last _) hS hd := by
   let α := (σ (Fin.last n)).toOrderHom
   have hα (j : Fin (n + 1)) : α j.castSucc = j := σ_last_apply_castSucc j
-  have hl : α (Fin.last (n + 1)) = Fin.last n := σ_last_apply_last
+  have hl : α (Fin.last (n + 1)) = Fin.last n := σ_last_apply_last n
   have himg : (S.map Fin.castSuccEmb).image α = S := by
     rw [map_eq_image, image_image]
     exact (image_congr fun j _ ↦ hα j).trans image_id
@@ -448,7 +430,7 @@ theorem append_coh_last (g : dgCycles R (x.obj (Fin.last n)) Z)
       dgComp R (x.coh i (Fin.last n) S d (Fin.le_last _) hS hd) g.val (add_zero d) :=
   (postcompLast_coh_last _ _ (Fin.castSucc_lt_last i) _ _).trans
     (dgComp_heq (x.castSucc_obj_map_σ i) x.last_obj_map_σ rfl
-      (x.map_σ_last_coh hS hd _ _) (dgNerve.cycleOfEq_val_heq _ g) (add_zero d))
+      (x.map_σ_last_coh hS hd _ _) (dgCyclesCast_val_heq _ _ g) (add_zero d))
 
 /-- An appended simplex has zero coherence whenever the old last vertex is interior and
 the new vertex is the endpoint. -/
@@ -462,7 +444,7 @@ theorem append_coh_eq_zero (g : dgCycles R (x.obj (Fin.last n)) Z)
   have hzero : (x.map α).coh i (Fin.last (n + 1)) S d (Fin.le_last _) hS hd = 0 := by
     rw [map_coh]
     exact x.mapCoh_eq_zero_of_collapse α (Or.inr hmem) (Or.inl rfl) (Or.inl hmem)
-      (Fin.castSucc_ne_last _) ((σ_last_apply_castSucc _).trans σ_last_apply_last.symm)
+      (Fin.castSucc_ne_last _) ((σ_last_apply_castSucc _).trans (σ_last_apply_last _).symm)
   -- By definition, append postcomposes the last degeneracy using a linear map.
   change (x.map α).replaceLastCoh _ i (Fin.last (n + 1)) S d (Fin.le_last _) hS hd = 0
   rw [replaceLastCoh, dite_eq_left hi, hzero, map_zero]
@@ -502,9 +484,10 @@ theorem append_map_δ_castSucc_last (g : dgCycles R (x.obj (Fin.last n)) Z) :
     exact x.map_id
   have hh : (y.map α).obj (Fin.last n) = x.obj (Fin.last n) :=
     congrArg (fun s : Simplex R C n ↦ s.obj (Fin.last n)) h
-  exact (y.postcompLast_map (dgNerve.cycleOfEq x.last_obj_map_σ g) α hα (dgNerve.cycleOfEq hh g)
-    ((dgNerve.cycleOfEq_val_heq _ g).trans (dgNerve.cycleOfEq_val_heq _ g).symm)).trans
-      (postcompLast_congr _ h (dgNerve.cycleOfEq_val_heq _ g))
+  exact (y.postcompLast_map (dgCyclesCast x.last_obj_map_σ.symm rfl g) α hα
+    (dgCyclesCast hh.symm rfl g)
+    ((dgCyclesCast_val_heq _ _ g).trans (dgCyclesCast_val_heq _ _ g).symm)).trans
+      (postcompLast_congr _ h (dgCyclesCast_val_heq _ _ g))
 
 /-- Appending a closed morphism commutes with pulling back along an operator that preserves the
 last vertex of the original simplex. The operator is extended by the identity on the new
@@ -524,11 +507,11 @@ theorem append_map {m : ℕ} (g : dgCycles R (x.obj (Fin.last n)) Z)
     (congrArg (fun z : Simplex R C (m + 1) ↦ z.obj (Fin.last (m + 1))) h).trans
       (last_obj_map_σ _)
   rw [append, append]
-  exact (y.postcompLast_map (dgNerve.cycleOfEq x.last_obj_map_σ g) α
-    (joinVertex_map_eq_last_iff f) (dgNerve.cycleOfEq hh g')
-    ((dgNerve.cycleOfEq_val_heq _ g).trans (hg.trans (dgNerve.cycleOfEq_val_heq _ g').symm))).trans
-    (postcompLast_congr _ h ((dgNerve.cycleOfEq_val_heq _ g').trans
-      (dgNerve.cycleOfEq_val_heq _ g').symm))
+  exact (y.postcompLast_map (dgCyclesCast x.last_obj_map_σ.symm rfl g) α
+    (joinVertex_map_eq_last_iff f) (dgCyclesCast hh.symm rfl g')
+    ((dgCyclesCast_val_heq _ _ g).trans (hg.trans (dgCyclesCast_val_heq _ _ g').symm))).trans
+    (postcompLast_congr _ h ((dgCyclesCast_val_heq _ _ g').trans
+      (dgCyclesCast_val_heq _ _ g').symm))
 
 /-- The final edge of an appended simplex is the given closed morphism. -/
 @[simp]
@@ -584,7 +567,7 @@ private noncomputable def appendedSimplex (g : dgCycles R Y Z) {m : SimplexCateg
       ((dgNerveEquiv R C).symm Y) : SSet).obj (op m)) :
     (dgNerve R C).obj (op (joinVertex.obj (joinVertex.obj m))) :=
   let σ : Simplex R C (m.len + 1) := s.val
-  σ.append (cycleOfEq ((mem_rightMappingSpace_iff σ).1 s.property).2.1 g)
+  σ.append (dgCyclesCast ((mem_rightMappingSpace_iff σ).1 s.property).2.1.symm rfl g)
 
 private theorem appendedSimplex_src (g : dgCycles R Y Z) {m : SimplexCategory}
     (s : ((dgNerve R C).rightMappingSpace ((dgNerveEquiv R C).symm X)
@@ -610,11 +593,6 @@ private theorem appendedSimplex_tgt (g : dgCycles R Y Z) {m : SimplexCategory}
   rw [hα]
   exact σ.append_map_δ_castSucc_last _
 
-private theorem edge_cycleOfEq {Y' : C} (h : Y' = Y) (g : dgCycles R Y Z) :
-    Simplex.edge (cycleOfEq h g) = Simplex.edge g := by
-  subst h
-  rfl
-
 private theorem appendedSimplex_lastEdge (g : dgCycles R Y Z) {m : SimplexCategory}
     (s : ((dgNerve R C).rightMappingSpace ((dgNerveEquiv R C).symm X)
       ((dgNerveEquiv R C).symm Y) : SSet).obj (op m)) :
@@ -626,7 +604,7 @@ private theorem appendedSimplex_lastEdge (g : dgCycles R Y Z) {m : SimplexCatego
   -- The last two vertices form the edge of the appended simplex.
   change (appendedSimplex g s : Simplex R C (m.len + 2)).map α.toOrderHom = _
   rw [show α = mkOfSucc (Fin.last (m.len + 1)) from joinVertex_map_joinVertexInr m]
-  exact (σ.append_map_lastEdge _).trans (edge_cycleOfEq _ g)
+  exact (σ.append_map_lastEdge _).trans (Simplex.edge_dgCyclesCast _ _ g)
 
 private theorem appendedSimplex_naturality (g : dgCycles R Y Z) {m m' : SimplexCategoryᵒᵖ}
     (f : m ⟶ m') (s : ((dgNerve R C).rightMappingSpace ((dgNerveEquiv R C).symm X)
@@ -637,7 +615,7 @@ private theorem appendedSimplex_naturality (g : dgCycles R Y Z) {m m' : SimplexC
   rw [dgNerve_map_apply]
   let σ : Simplex R C (m.unop.len + 1) := s.val
   exact σ.append_map _ (joinVertex.map f.unop) (joinVertex_map_last f.unop) _
-    ((cycleOfEq_val_heq _ g).trans (cycleOfEq_val_heq _ g).symm)
+    ((dgCyclesCast_val_heq _ _ g).trans (dgCyclesCast_val_heq _ _ g).symm)
 
 /-- The coherent triangle with final edge given by the closed morphism, obtained by appending
 the final vertex of the dg-nerve simplex. -/
@@ -743,7 +721,7 @@ theorem rightPostcompSection_app_objEquiv_val (X : C) (g : dgCycles R Y Z)
     (slice.objEquiv ((rightPostcompSection X g).app _ s).val).val =
       (join.stdSimplexIso m.len 1).hom ≫ yonedaEquiv.symm
         ((s.val : Simplex R C (m.len + 1)).append
-          (((mem_rightMappingSpace_iff _).1 s.property).2.1.symm ▸ g)) :=
+          (dgCyclesCast ((mem_rightMappingSpace_iff _).1 s.property).2.1.symm rfl g)) :=
   congrArg Subtype.val (slice.objEquiv.apply_symm_apply _)
 
 /-- Restriction to the first edge recovers the original mapping-space simplex. -/

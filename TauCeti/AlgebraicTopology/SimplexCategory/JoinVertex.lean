@@ -216,6 +216,18 @@ theorem joinVertexInl_comp_σ_last (m : SimplexCategory) :
   rw [show joinVertexInl m = δ (Fin.last (m.len + 1)) from joinVertexInl_mk m.len]
   exact δ_comp_σ_succ' (Fin.succ_last _).symm
 
+/-- The last codegeneracy fixes the vertices before the last one. -/
+@[simp]
+theorem σ_last_apply_castSucc {n : ℕ} (i : Fin (n + 1)) :
+    (σ (Fin.last n)).toOrderHom i.castSucc = i :=
+  (congrFun (coe_σ (Fin.last n)) i.castSucc).trans Fin.predAbove_last_castSucc
+
+/-- The last codegeneracy sends the last vertex to the last vertex. -/
+@[simp]
+theorem σ_last_apply_last (n : ℕ) :
+    (σ (Fin.last n)).toOrderHom (Fin.last (n + 1)) = Fin.last n :=
+  (congrFun (coe_σ (Fin.last n)) (Fin.last (n + 1))).trans Fin.predAbove_right_last
+
 /-- An operator extended by a final vertex has exactly one preimage of the new final vertex. -/
 @[simp]
 theorem joinVertex_map_eq_last_iff {m n : SimplexCategory} (f : m ⟶ n)
@@ -234,7 +246,6 @@ theorem joinVertex_map_eq_last_iff {m n : SimplexCategory} (f : m ⟶ n)
 theorem joinVertex_map_comp_σ_last {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
     (hf : f.toOrderHom (Fin.last m) = Fin.last n) :
     joinVertex.map f ≫ σ (Fin.last n) = σ (Fin.last m) ≫ f := by
-  have hσ (k : ℕ) : ⇑(σ (Fin.last k)).toOrderHom = (Fin.last k).predAbove := coe_σ _
   let α : ⦋m + 1⦌ ⟶ ⦋n + 1⦌ := joinVertex.map f
   -- Write the objects `joinVertex.obj ⦋m⦌` and `joinVertex.obj ⦋n⦌` as `⦋m + 1⦌` and `⦋n + 1⦌`.
   change α ≫ σ (Fin.last n) = σ (Fin.last m) ≫ f
@@ -244,11 +255,11 @@ theorem joinVertex_map_comp_σ_last {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
     rw [show α.toOrderHom i.castSucc = (f.toOrderHom i).castSucc
       from joinVertex_map_castSucc f i]
     -- Both codegeneracies restrict to the identity on all earlier vertices.
-    rw [hσ, hσ, Fin.predAbove_last_castSucc, Fin.predAbove_last_castSucc]
+    rw [σ_last_apply_castSucc, σ_last_apply_castSucc]
   · simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply]
     rw [show α.toOrderHom (Fin.last (m + 1)) = Fin.last (n + 1) from joinVertex_map_last f]
     -- Both codegeneracies send the final vertex to the old last vertex.
-    rw [hσ, hσ, Fin.predAbove_right_last, Fin.predAbove_right_last, hf]
+    rw [σ_last_apply_last, σ_last_apply_last, hf]
 
 /-- The inclusion `m ⟶ m ⋆ ⦋0⦌` is a split monomorphism. -/
 instance (m : SimplexCategory) : IsSplitMono (joinVertexInl m) :=
