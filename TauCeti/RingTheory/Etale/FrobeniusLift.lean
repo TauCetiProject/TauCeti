@@ -61,6 +61,7 @@ ring with a Frobenius lift intertwines the two Frobenius maps as soon as it does
   itself has a Frobenius lift extending that of `A`, the completed étale Frobenius extends it.
 * `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_algebraMap_of_pow_eq_one`: it sends
   a root of unity `ζ` of `R` of order prime to `p` to `ζ ^ p`.
+* `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_int`: over `ℤ` it is the identity.
 
 ## References
 
@@ -237,6 +238,15 @@ theorem completedEtaleFrobenius_algebraMap_of_pow_eq_one {n : ℕ} (hn : n.Copri
   rw [map_pow]
   exact (hψ.isFrobeniusLift_completedEtaleFrobenius R).apply_eq_pow_of_pow_eq_one hn
     (by rw [← map_pow, hζ, map_one])
+
+/-- Over `ℤ` the completed étale Frobenius is the identity. -/
+@[simp]
+theorem completedEtaleFrobenius_int :
+    isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) ℤ = RingHom.id _ :=
+  (isFrobeniusLift_id_int.eq_completedEtaleFrobenius (Subsingleton.elim _ _) <|
+    isFrobeniusLift_adicCompletion_iff.mpr fun x ↦ by
+      simpa using map_dvd (algebraMap ℤ (AdicCompletion (span {(p : ℤ)}) ℤ))
+        (isFrobeniusLift_id_int.dvd_sub_pow x)).symm
 
 end IsFrobeniusLift
 

@@ -36,7 +36,9 @@ is the presheaf of sections (`Scheme.Modules.sectionsBasePresheafCompForget₂Is
 component is the module of global sections
 (`Scheme.Modules.globalSectionsLinearEquivSectionsBaseTop`), and multiplication by `r : R` on
 it is induced by multiplication by the global function `r`
-(`Scheme.Modules.sectionsBasePresheafFunctor_map_globalSectionsSmul`).
+(`Scheme.Modules.sectionsBasePresheafFunctor_map_globalSectionsSmul`). Taking that top component
+gives the additive functor of global sections as `R`-modules
+(`Scheme.Modules.globalSectionsBaseFunctor`).
 
 For a family of opens `V i` covering `W`, restriction to the cover
 (`Scheme.Modules.sectionsRestrictPiBaseLinear`) and the differences of restrictions to opens
@@ -501,6 +503,21 @@ lemma pushforwardSectionsBaseLinearEquiv_symm_apply (M : X.Modules) (U : Y.Opens
   rfl
 
 end
+
+section GlobalSectionsBase
+
+variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+
+/-- Global sections of sheaves of modules on a scheme `X` over `R`, as `R`-modules: the
+component over the whole space of the presheaf of `R`-modules of sections, where `R` acts
+through `Scheme.baseRingToStructurePresheaf`. -/
+noncomputable abbrev globalSectionsBaseFunctor : X.Modules ⥤ ModuleCat.{u} R :=
+  sectionsBasePresheafFunctor R ⋙ (CategoryTheory.evaluation _ _).obj (op ⊤)
+
+instance : (globalSectionsBaseFunctor R X).Additive where
+  map_add := rfl
+
+end GlobalSectionsBase
 
 section AffineExt
 

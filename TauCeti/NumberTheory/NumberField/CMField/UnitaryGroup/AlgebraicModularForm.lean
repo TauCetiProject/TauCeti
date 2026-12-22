@@ -66,6 +66,8 @@ compared with automorphic functions on `G(s)`.
   exactly when it is invariant under right translation by an open subgroup of `G_f`, and
   `TauCeti.FramedHermitianSpace.mem_algebraicModularForms_iff_exists_isUnitaryLevel`: exactly when
   it has some level `K ⊆ K₀` with trivial character.
+* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_le_weightSpace`: the forms of level
+  `(K, χ)` lie in the `χ`-weight space of `K`.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_one_of_isOpen`: for an open `K`, the
   forms of level `(K, 1)` are all the `K`-invariant coinduced functions.
 * `TauCeti.FramedHermitianSpace.isOfFinOrder_apply_of_mem_algebraicModularFormsOfLevel`: the
@@ -233,6 +235,14 @@ theorem algebraicModularFormsOfLevel_def {K : Subgroup (finiteAdelicUnitaryGroup
   ext φ
   simp only [mem_algebraicModularFormsOfLevel_iff, Submodule.mem_inf,
     Subrepresentation.mem_toSubmodule, mem_weightSpace_coind_comp_subtype_iff]
+
+/-- The forms of level `(K, χ)` lie in the `χ`-weight space of `K`. -/
+theorem algebraicModularFormsOfLevel_le_weightSpace {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (χ : K →* A) :
+    V.algebraicModularFormsOfLevel ρ K χ ≤
+      weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) χ := by
+  rw [algebraicModularFormsOfLevel_def]
+  exact inf_le_right
 
 /-- Algebraic modular forms at the same character level are determined by their values at any
 family of representatives of the finite rational double cosets. The class set need not be
