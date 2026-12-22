@@ -29,7 +29,8 @@ quasi-measure-preserving from Lebesgue measure to Lebesgue measure on `(0, ∞)`
 (`TauCeti.quasiMeasurePreserving_exp`). It is invariant
 under every dilation `t ↦ c t` with `c > 0` (`TauCeti.map_multHaar_mul_left`,
 `TauCeti.eLpNorm_comp_mul_left_multHaar`), is invariant under
-inversion (`TauCeti.map_multHaar_inv`), and gives the interval `[1, e]` mass one. The power map
+inversion (`TauCeti.map_multHaar_inv`), gives the interval `[1, e]` mass one and has infinite
+total mass (`TauCeti.multHaar_univ`). The power map
 `t ↦ t ^ γ`, `γ ≠ 0`, sends it to `|γ|⁻¹ dt / t` (`TauCeti.map_multHaar_rpow`), so it multiplies
 `L^q(dt / t)` seminorms by `|γ| ^ (-1 / q)` (`TauCeti.eLpNorm_comp_rpow_multHaar`) and lower
 integrals by `|γ|⁻¹` (`TauCeti.lintegral_comp_rpow_multHaar`).
@@ -249,6 +250,12 @@ theorem multHaar_Iic_zero : multHaar (Iic 0) = 0 := by
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Iic]
   convert measure_empty (μ := (volume : Measure ℝ))
   exact eq_empty_of_forall_notMem fun u hu ↦ (Real.exp_pos u).not_ge hu
+
+/-- `dt / t` has infinite total mass. -/
+@[simp]
+theorem multHaar_univ : multHaar univ = ⊤ := by
+  rw [← map_volume_exp, map_apply Real.measurable_exp MeasurableSet.univ, preimage_univ,
+    Real.volume_univ]
 
 /-- `dt / t`-almost every point is positive. -/
 theorem ae_pos_multHaar : ∀ᵐ t ∂multHaar, 0 < t :=
