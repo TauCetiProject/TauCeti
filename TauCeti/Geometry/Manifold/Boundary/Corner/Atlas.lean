@@ -83,16 +83,6 @@ variable {p q : ℕ} {k : WithTop ℕ∞} {M N : Type*}
   [TopologicalSpace N] [ChartedSpace (EuclideanHalfSpace (q + 1)) N]
   (c : SmoothCollar p k M) (d : SmoothCollar q k N)
 
-/-- A pair of points of the two collars lies off the corner `∂M × ∂N` exactly when one of their
-collar depths is nonzero. -/
-theorem SmoothCollar.prod_notMem_boundary_prod_iff
-    (x : ↥((𝓡∂ (p + 1)).boundary M) × normalIioOpens 1)
-    (y : ↥((𝓡∂ (q + 1)).boundary N) × normalIioOpens 1) :
-    (c x, d y) ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) ↔
-      (x.2 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨ (y.2 : EuclideanHalfSpace 1).val 0 ≠ 0 := by
-  rw [mem_prod, not_and_or, ← mem_compl_iff, ← mem_compl_iff, ModelWithCorners.compl_boundary,
-    ModelWithCorners.compl_boundary, c.apply_mem_interior_iff, d.apply_mem_interior_iff]
-
 namespace RoundedProd
 
 /-- The three open pieces covering `M × N`. -/

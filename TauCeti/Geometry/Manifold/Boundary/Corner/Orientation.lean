@@ -73,6 +73,8 @@ private theorem halfDepth_ne_zero : (halfDepth : EuclideanHalfSpace 1).val 0 ≠
 private theorem isPreconnected_offCorner :
     IsPreconnected {z : normalIioOpens 1 × normalIioOpens 1 |
       (z.1 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨ (z.2 : EuclideanHalfSpace 1).val 0 ≠ 0} := by
+  -- `isPreconnected_interior_of_finiteDimensional` needs the product of the depth intervals to
+  -- be preconnected; these instances provide it.
   have : PreconnectedSpace (Ico (0 : ℝ) 1) :=
     Subtype.preconnectedSpace isPreconnected_Ico
   have : PreconnectedSpace (normalIioOpens 1) :=
