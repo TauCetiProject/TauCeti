@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.RealRank
 public import TauCeti.Geometry.Lie.SpecialLinear.Basic
-import TauCeti.Algebra.Lie.GeneralLinear.Radical
 import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.RealRank
 
 /-!
@@ -19,8 +18,6 @@ the real rank of `SL_{r+1}(ℝ)` is `r`. In particular `SL_{r+1}(ℝ)` has highe
 
 ## Main results
 
-* `TauCeti.Lie.isSemisimple_leftInvariantDerivation_specialLinearGroup`: the Lie algebra of
-  `SL_n(ℝ)` is semisimple.
 * `TauCeti.Lie.groupRealRank_specialLinearGroup`: the real rank of `SL_{r+1}(ℝ)` is `r`.
 * `TauCeti.Lie.isHigherRank_specialLinearGroup_iff`: `SL_{r+1}(ℝ)` has higher rank exactly when
   `2 ≤ r`.
@@ -42,14 +39,6 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] Matrix.linftyOpTopologicalSpace
-
-variable (n : Type*) [Fintype n] [DecidableEq n]
-
-/-- The Lie algebra of `SL_n(ℝ)` is semisimple. -/
-instance isSemisimple_leftInvariantDerivation_specialLinearGroup :
-    IsSemisimple ℝ (LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :=
-  have := (realLieAlgebraLieEquiv n).symm.isKilling
-  inferInstance
 
 /-- **The real rank of `SL_{r+1}(ℝ)` is `r`.** -/
 @[simp]

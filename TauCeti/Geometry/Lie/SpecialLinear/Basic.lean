@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Instances.SpecialLinearGroup
 public import TauCeti.Geometry.Lie.Subgroup.SpecialLinear
 public import TauCeti.Geometry.Lie.Functor
 public import TauCeti.Geometry.Lie.Adjoint.Basic
+import Mathlib.Algebra.Lie.CartanCriterion
+import TauCeti.Algebra.Lie.GeneralLinear.Radical
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 
@@ -40,6 +42,8 @@ Matrix statements use the `L∞` operator norm. Enable `open scoped Matrix.Norms
 * `Matrix.SpecialLinearGroup.coe_lieAlgebraLieEquiv_apply`: the inclusion differential formula.
 * `Matrix.SpecialLinearGroup.realLieAlgebraLieEquiv`: for `𝕜 = ℝ`, the Lie algebra is `𝔰𝔩_n(ℝ)`
   itself, with `Matrix.SpecialLinearGroup.coe_realLieAlgebraLieEquiv_apply`.
+* `Matrix.SpecialLinearGroup.isSemisimple_leftInvariantDerivation`: the Lie algebra of `SL_n(ℝ)` is
+  semisimple.
 * `Matrix.SpecialLinearGroup.mvfderiv_subtypeVal_adjointContinuousLinearMap`: the adjoint action
   in matrix coordinates is conjugation.
 
@@ -209,6 +213,13 @@ theorem coe_realLieAlgebraLieEquiv_apply
   simp only [realLieAlgebraLieEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply,
     LieEquiv.ofInjective_apply, LieSubalgebra.restrictScalarsIncl_apply]
   exact coe_lieAlgebraLieEquiv_apply n ℝ D
+
+/-- The Lie algebra of `SL_n(ℝ)` is semisimple. -/
+instance isSemisimple_leftInvariantDerivation :
+    LieAlgebra.IsSemisimple ℝ
+      (LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :=
+  have := (realLieAlgebraLieEquiv n).symm.isKilling
+  inferInstance
 
 variable {n 𝕜} in
 /-- **The adjoint action of the special linear group is conjugation.** The differential at the
