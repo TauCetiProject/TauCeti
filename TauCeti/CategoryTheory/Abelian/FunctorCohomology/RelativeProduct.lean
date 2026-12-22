@@ -32,7 +32,8 @@ cohomology classes of the pairs `(V, U)` and `(X, W)`.
   functors have flat values. This supplies the flatness hypothesis on the first source `M` of
   `CategoryTheory.Abelian.Ext.externalProduct`; the second coefficient must still have flat values.
   The free abelian functors themselves are covered by
-  `CategoryTheory.Functor.hasFlatValues_comp_free` (`FunctorCohomology/FlatPresentation.lean`).
+  `CategoryTheory.Functor.hasFlatValues_comp_free`
+  (`Algebra/Category/Grp/FunctorTensor/FreeProd.lean`).
 
 ## References
 
