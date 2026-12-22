@@ -8,11 +8,12 @@ module
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.L2Space
-public import Mathlib.MeasureTheory.Group.FundamentalDomain
 import TauCeti.Algebra.BigOperators.MultiIndexChoose
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
+import TauCeti.MeasureTheory.Measure.QuasiMeasurePreserving
 
 /-!
 # The Hilbert space of partially periodic Sobolev functions
@@ -34,7 +35,9 @@ fundamental domain.
   submodule of the almost everywhere classes on the covering space, with its inner product.
 * `TauCeti.PartiallyPeriodicSobolev.MemSobolev.toSobolevSpace`: the element of `Hᵏ_Λ` given by a
   mixed Sobolev function.
-* `TauCeti.PartiallyPeriodicSobolev.sobolevSpaceVec Λ k N`: the space of maps to `ℝᴺ`.
+* `TauCeti.PartiallyPeriodicSobolev.sobolevSpaceVec Λ k N`: the space of maps to `ℝᴺ`, and
+  `TauCeti.PartiallyPeriodicSobolev.MemSobolev.toSobolevSpaceVec`: its element given by a mixed
+  Sobolev field.
 
 ## Main results
 
@@ -58,44 +61,21 @@ open scoped ENNReal InnerProductSpace Topology
 namespace TauCeti.PartiallyPeriodicSobolev
 
 variable {n : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} {k : ℕ}
-  {F F' : Set (EuclideanSpace ℝ (Fin n))} {u v : EuclideanSpace ℝ (Fin n) → ℝ}
+  {F : Set (EuclideanSpace ℝ (Fin n))} {u v : EuclideanSpace ℝ (Fin n) → ℝ}
   {g h : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
 
-/-! ### Periodicity of weak derivatives and independence of the fundamental domain -/
+/-! ### The space -/
 
-/-- Almost everywhere periodicity passes to almost everywhere equal functions. -/
-theorem ae_periodic_of_ae_eq {f f' : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hf : ∀ a ∈ Λ, (fun x ↦ f (x + a)) =ᵐ[volume] f) (hff' : f =ᵐ[volume] f') :
-    ∀ a ∈ Λ, (fun x ↦ f' (x + a)) =ᵐ[volume] f' := fun a ha ↦
-  ((measurePreserving_add_right volume a).quasiMeasurePreserving.ae_eq_comp hff').symm.trans
-    ((hf a ha).trans hff')
-
-/-- Almost everywhere periodicity in the form used by `MeasureTheory.IsAddFundamentalDomain`. -/
-private theorem vadd_ae_eq {f : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hf : ∀ a ∈ Λ, (fun x ↦ f (x + a)) =ᵐ[volume] f) (a : Λ) :
-    (fun x ↦ f (a +ᵥ x)) =ᵐ[volume] f := by
-  simpa only [AddSubgroup.vadd_def, vadd_eq_add, add_comm] using hf a a.property
+/-- Almost everywhere periodicity and finiteness of the mixed Sobolev norm depend only on the
+almost everywhere class of the function. -/
+private theorem ae_periodic_and_lt_top_congr (huv : u =ᵐ[volume] v) :
+    ((∀ a ∈ Λ, (fun x ↦ u (x + a)) =ᵐ[volume] u) ∧ sobolevNormSq F k u < ⊤) ↔
+      (∀ a ∈ Λ, (fun x ↦ v (x + a)) =ᵐ[volume] v) ∧ sobolevNormSq F k v < ⊤ := by
+  rw [sobolevNormSq_congr_ae huv]
+  exact and_congr_left fun _ ↦ forall₂_congr fun a _ ↦
+    (measurePreserving_add_right volume a).quasiMeasurePreserving.comp_ae_eq_self_congr huv
 
 variable [DiscreteTopology Λ]
-
-/-- **The mixed Sobolev norm of a periodic function does not depend on the fundamental domain.** -/
-theorem _root_.MeasureTheory.IsAddFundamentalDomain.sobolevNormSq_eq
-    (hF : IsAddFundamentalDomain Λ F volume) (hF' : IsAddFundamentalDomain Λ F' volume)
-    (hu : ∀ a ∈ Λ, (fun x ↦ u (x + a)) =ᵐ[volume] u) :
-    sobolevNormSq F k u = sobolevNormSq F' k u := by
-  have : Countable Λ := countable_of_Lindelof_of_discrete
-  by_cases h : ∃ g, IsWeakDerivFamily k u g
-  · obtain ⟨g, hg⟩ := h
-    rw [hg.sobolevNormSq_eq, hg.sobolevNormSq_eq, derivativeFamilyNormSq_def,
-      derivativeFamilyNormSq_def]
-    refine Finset.sum_congr rfl fun m hm ↦ Finset.sum_congr rfl fun α hα ↦ ?_
-    have hα' : ∑ j, α j ≤ k :=
-      (Finset.Nat.mem_antidiagonalTuple.1 hα).trans_le (Nat.le_of_lt_succ (Finset.mem_range.1 hm))
-    exact hF.setLIntegral_eq_of_ae hF' fun a ↦
-      (vadd_ae_eq (fun b hb ↦ hg.comp_add_right_ae_eq (hu b hb) hα') a).fun_comp fun y ↦ ‖y‖ₑ ^ 2
-  · rw [sobolevNormSq_eq_top_of_not_exists h, sobolevNormSq_eq_top_of_not_exists h]
-
-/-! ### The space -/
 
 variable (Λ) in
 /-- A fundamental domain of `Λ`, used to define the norm. -/
@@ -117,25 +97,24 @@ def sobolevSpace : Submodule ℝ (EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
     sobolevNormSq (fundamentalDomain Λ) k x < ⊤}
   zero_mem' := by
     have h0 : ⇑(0 : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) =ᵐ[volume] 0 := AEEqFun.coeFn_zero
-    refine ⟨ae_periodic_of_ae_eq (f := 0) (fun _ _ ↦ .rfl) h0.symm, ?_⟩
-    rw [sobolevNormSq_congr_ae h0, isWeakDerivFamily_zero.sobolevNormSq_eq]
+    refine (ae_periodic_and_lt_top_congr h0).2 ⟨fun _ _ ↦ .rfl, ?_⟩
+    rw [isWeakDerivFamily_zero.sobolevNormSq_eq]
     simp [derivativeFamilyNormSq_def]
   add_mem' {x y} hx hy := by
-    have hadd : ⇑(x + y) =ᵐ[volume] ⇑x + ⇑y := AEEqFun.coeFn_add x y
-    refine ⟨ae_periodic_of_ae_eq (fun a ha ↦ (hx.1 a ha).add (hy.1 a ha)) hadd.symm, ?_⟩
+    refine (ae_periodic_and_lt_top_congr (AEEqFun.coeFn_add x y)).2
+      ⟨fun a ha ↦ (hx.1 a ha).add (hy.1 a ha), ?_⟩
     obtain ⟨g, hg, hgn⟩ := sobolevNormSq_lt_top_iff.1 hx.2
     obtain ⟨h, hh, hhn⟩ := sobolevNormSq_lt_top_iff.1 hy.2
     rw [hg.derivativeFamilyNormSq_lt_top_iff x.aestronglyMeasurable] at hgn
     rw [hh.derivativeFamilyNormSq_lt_top_iff y.aestronglyMeasurable] at hhn
-    rw [sobolevNormSq_congr_ae hadd]
     exact sobolevNormSq_lt_top_iff.2 ⟨g + h, hg.add hh,
       ((hg.add hh).derivativeFamilyNormSq_lt_top_iff
         (x.aestronglyMeasurable.add y.aestronglyMeasurable)).2
         fun α hα ↦ (hgn α hα).add (hhn α hα)⟩
   smul_mem' c x hx := by
     have hsmul : ⇑(c • x) =ᵐ[volume] fun z ↦ c * x z := AEEqFun.coeFn_smul c x
-    refine ⟨ae_periodic_of_ae_eq (fun a ha ↦ (hx.1 a ha).const_smul c) hsmul.symm, ?_⟩
-    rw [sobolevNormSq_congr_ae hsmul, sobolevNormSq_const_mul]
+    refine (ae_periodic_and_lt_top_congr hsmul).2 ⟨fun a ha ↦ (hx.1 a ha).const_smul c, ?_⟩
+    rw [sobolevNormSq_const_mul]
     exact ENNReal.mul_lt_top (by finiteness) hx.2
 
 /-- **Membership in `Hᵏ_Λ`**, for any fundamental domain: almost everywhere periodicity and
@@ -146,6 +125,13 @@ theorem mem_sobolevSpace_iff_ae (hF : IsAddFundamentalDomain Λ F volume)
       (∀ a ∈ Λ, (fun y ↦ x (y + a)) =ᵐ[volume] x) ∧ sobolevNormSq F k x < ⊤ :=
   and_congr_right fun h ↦ by
     rw [(isAddFundamentalDomain_fundamentalDomain Λ).sobolevNormSq_eq hF h]
+
+/-- Elements of `Hᵏ_Λ` that agree almost everywhere are equal. -/
+@[ext]
+theorem sobolevSpace.ext {x y : sobolevSpace Λ k}
+    (h : (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) =ᵐ[volume]
+      (y : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)) : x = y :=
+  Subtype.ext (AEEqFun.ext h)
 
 /-- An element of `Hᵏ_Λ` is almost everywhere periodic. -/
 theorem ae_periodic (x : sobolevSpace Λ k) {a : EuclideanSpace ℝ (Fin n)} (ha : a ∈ Λ) :
@@ -171,10 +157,9 @@ theorem memLp_of_isWeakDerivFamily (hF : IsAddFundamentalDomain Λ F volume) (x 
 finite mixed Sobolev norm over some fundamental domain. -/
 theorem mk_mem_sobolevSpace (hF : IsAddFundamentalDomain Λ F volume)
     (hu : AEStronglyMeasurable u volume) (hper : ∀ a ∈ Λ, (fun x ↦ u (x + a)) =ᵐ[volume] u)
-    (hn : sobolevNormSq F k u < ⊤) : AEEqFun.mk u hu ∈ sobolevSpace Λ k := by
-  have hmk : ⇑(AEEqFun.mk u hu) =ᵐ[volume] u := AEEqFun.coeFn_mk u hu
-  exact (mem_sobolevSpace_iff_ae hF).2
-    ⟨ae_periodic_of_ae_eq hper hmk.symm, by rwa [sobolevNormSq_congr_ae hmk]⟩
+    (hn : sobolevNormSq F k u < ⊤) : AEEqFun.mk u hu ∈ sobolevSpace Λ k :=
+  (mem_sobolevSpace_iff_ae hF).2
+    ((ae_periodic_and_lt_top_congr (AEEqFun.coeFn_mk u hu)).2 ⟨hper, hn⟩)
 
 /-- The element of `Hᵏ_Λ` given by a mixed Sobolev function. -/
 noncomputable def MemSobolev.toSobolevSpace (hF : IsAddFundamentalDomain Λ F volume)
@@ -195,7 +180,7 @@ theorem MemSobolev.toSobolevSpace_add (hF : IsAddFundamentalDomain Λ F volume)
     (hu : MemSobolev Λ (sobolevNormSq F k) u) (hv : MemSobolev Λ (sobolevNormSq F k) v)
     (huv : MemSobolev Λ (sobolevNormSq F k) (u + v)) :
     huv.toSobolevSpace hF = hu.toSobolevSpace hF + hv.toSobolevSpace hF :=
-  Subtype.ext <| AEEqFun.ext <| (huv.coeFn_toSobolevSpace hF).trans <|
+  sobolevSpace.ext <| (huv.coeFn_toSobolevSpace hF).trans <|
     ((hu.coeFn_toSobolevSpace hF).add (hv.coeFn_toSobolevSpace hF)).symm.trans
       (AEEqFun.coeFn_add _ _).symm
 
@@ -205,7 +190,7 @@ theorem MemSobolev.toSobolevSpace_const_mul (hF : IsAddFundamentalDomain Λ F vo
     (hu : MemSobolev Λ (sobolevNormSq F k) u) (c : ℝ)
     (hcu : MemSobolev Λ (sobolevNormSq F k) fun x ↦ c * u x) :
     hcu.toSobolevSpace hF = c • hu.toSobolevSpace hF :=
-  Subtype.ext <| AEEqFun.ext <| (hcu.coeFn_toSobolevSpace hF).trans <|
+  sobolevSpace.ext <| (hcu.coeFn_toSobolevSpace hF).trans <|
     ((hu.coeFn_toSobolevSpace hF).const_smul c).symm.trans (AEEqFun.coeFn_smul _ _).symm
 
 /-- **Every element of `Hᵏ_Λ` is the class of a mixed Sobolev function**, periodic at every
@@ -215,7 +200,7 @@ theorem exists_memSobolev_toSobolevSpace_eq (hF : IsAddFundamentalDomain Λ F vo
     ∃ (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : MemSobolev Λ (sobolevNormSq F k) u),
       hu.toSobolevSpace hF = x := by
   have : Countable Λ := countable_of_Lindelof_of_discrete
-  obtain ⟨u, hinv, hu⟩ := hF.exists_invariant_ae_eq (vadd_ae_eq fun _ ha ↦ ae_periodic x ha)
+  obtain ⟨u, hinv, hu⟩ := hF.exists_invariant_ae_eq (Λ.forall_vadd_ae_eq_iff.2 fun _ ha ↦ ae_periodic x ha)
   have hper (a) (ha : a ∈ Λ) : Periodic u a := fun y ↦ by
     simpa only [AddSubgroup.vadd_def, vadd_eq_add, add_comm] using hinv ⟨a, ha⟩ y
   have hum : AEStronglyMeasurable u :=
@@ -229,7 +214,7 @@ theorem exists_memSobolev_toSobolevSpace_eq (hF : IsAddFundamentalDomain Λ F vo
     .intro hper (hF.memLpLoc hum (fun a ↦ .of_forall (hinv a)) two_ne_zero ENNReal.ofNat_ne_top
       hL2)
       (by rw [sobolevNormSq_congr_ae hu]; exact ((mem_sobolevSpace_iff_ae hF).1 x.property).2)
-  exact ⟨u, hmem, Subtype.ext (AEEqFun.ext ((hmem.coeFn_toSobolevSpace hF).trans hu))⟩
+  exact ⟨u, hmem, sobolevSpace.ext ((hmem.coeFn_toSobolevSpace hF).trans hu)⟩
 
 /-- **Membership in `Hᵏ_Λ`**, for any fundamental domain: the space consists of the classes of mixed
 Sobolev functions. -/
@@ -294,7 +279,7 @@ private theorem jet_ae_eq {x : sobolevSpace Λ k} (hg : IsWeakDerivFamily k u g)
 
 private theorem jet_injective : Injective (jet Λ k) := by
   have : Countable Λ := countable_of_Lindelof_of_discrete
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext (AEEqFun.ext ?_)
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ sobolevSpace.ext ?_
   obtain ⟨g, hg⟩ := exists_isWeakDerivFamily x
   have h0 := jet_ae_eq hg .rfl ⟨0, zero_mem_multiIndicesLE k⟩
   rw [hx] at h0
@@ -303,20 +288,19 @@ private theorem jet_injective : Injective (jet Λ k) := by
     filter_upwards [h0, Lp.coeFn_zero ℝ 2 (volume.restrict (fundamentalDomain Λ))] with z h₁ h₂
     rw [← hg.zero_eq, ← h₁, PiLp.zero_apply, h₂, Pi.zero_apply]
   exact ((isAddFundamentalDomain_fundamentalDomain Λ).ae_eq_of_ae_eq_restrict
-    (vadd_ae_eq fun _ ha ↦ ae_periodic x ha) (fun _ ↦ .rfl) hzero).trans AEEqFun.coeFn_zero.symm
+    (Λ.forall_vadd_ae_eq_iff.2 fun _ ha ↦ ae_periodic x ha) (fun _ ↦ .rfl) hzero).trans AEEqFun.coeFn_zero.symm
 
 variable (Λ k) in
 /-- The inner product of `Hᵏ_Λ`: the sum over the multi-indices `α` of order at most `k` of the `L²`
 inner products of the derivatives `∂^α` over a fundamental domain, see
-`inner_eq_sum_setIntegral`. -/
+`inner_eq_sum_setIntegral`. It is Mathlib's inner product induced by an injective linear map into
+an `L²` space, which depends on the choice of a fundamental domain. The body of this definition
+hides that map, which the exposed body of an instance could not mention. -/
 @[instance_reducible]
-noncomputable def innerProductCore : InnerProductSpace.Core ℝ (sobolevSpace Λ k) where
-  inner x y := ⟪jet Λ k x, jet Λ k y⟫_ℝ
-  conj_inner_symm x y := inner_conj_symm (jet Λ k x) (jet Λ k y)
-  re_inner_nonneg x := inner_self_nonneg (x := jet Λ k x)
-  add_left x y z := by rw [map_add, inner_add_left]
-  smul_left x y c := by rw [map_smul, inner_smul_left]
-  definite x hx := (map_eq_zero_iff _ jet_injective).1 (inner_self_eq_zero.1 hx)
+noncomputable def innerProductCore : InnerProductSpace.Core ℝ (sobolevSpace Λ k) :=
+  letI := NormedAddCommGroup.induced _ _ (jet Λ k) jet_injective
+  letI := InnerProductSpace.induced (jet Λ k)
+  InnerProductSpace.toCore
 
 noncomputable instance instNormedAddCommGroupSobolevSpace : NormedAddCommGroup (sobolevSpace Λ k) :=
   (innerProductCore Λ k).toNormedAddCommGroup
@@ -325,7 +309,8 @@ noncomputable instance instInnerProductSpaceSobolevSpace :
     InnerProductSpace ℝ (sobolevSpace Λ k) :=
   .ofCore (innerProductCore Λ k).toCore
 
-private theorem inner_jet (x y : sobolevSpace Λ k) : ⟪jet Λ k x, jet Λ k y⟫_ℝ = ⟪x, y⟫_ℝ := rfl
+private theorem inner_jet (x y : sobolevSpace Λ k) : ⟪jet Λ k x, jet Λ k y⟫_ℝ = ⟪x, y⟫_ℝ :=
+  (inner_induced_eq x y (jet Λ k)).symm
 
 private theorem norm_jet (x : sobolevSpace Λ k) : ‖jet Λ k x‖ = ‖x‖ := by
   rw [@norm_eq_sqrt_real_inner, @norm_eq_sqrt_real_inner (x := x), inner_jet]
@@ -346,8 +331,8 @@ theorem inner_eq_sum_setIntegral (hF : IsAddFundamentalDomain Λ F volume) {x y 
   · refine integral_congr_ae ?_
     filter_upwards [jet_ae_eq hg .rfl α, jet_ae_eq hh .rfl α] with z h₁ h₂
     rw [h₁, h₂, Real.inner_apply]
-  · exact fun a ↦ (vadd_ae_eq (fun _ hb ↦ hg.comp_add_right_ae_eq (ae_periodic x hb) hα) a).mul
-      (vadd_ae_eq (fun _ hb ↦ hh.comp_add_right_ae_eq (ae_periodic y hb) hα) a)
+  · exact fun a ↦ (Λ.forall_vadd_ae_eq_iff.2 (fun _ hb ↦ hg.comp_add_right_ae_eq (ae_periodic x hb) hα) a).mul
+      (Λ.forall_vadd_ae_eq_iff.2 (fun _ hb ↦ hh.comp_add_right_ae_eq (ae_periodic y hb) hα) a)
 
 /-- **The norm of `Hᵏ_Λ`** is the mixed Sobolev norm over any fundamental domain. -/
 theorem eNorm_sq_eq_sobolevNormSq (hF : IsAddFundamentalDomain Λ F volume) (x : sobolevSpace Λ k) :
@@ -358,11 +343,7 @@ theorem eNorm_sq_eq_sobolevNormSq (hF : IsAddFundamentalDomain Λ F volume) (x :
     ← sum_multiIndicesLE_eq_sum_antidiagonalTuple,
     ← Finset.sum_coe_sort (multiIndicesLE (Fin n) k)
       fun α ↦ ∫⁻ z in fundamentalDomain Λ, ‖g α z‖ₑ ^ 2]
-  have hsum : ‖x‖ₑ ^ 2 = ∑ α : multiIndicesLE (Fin n) k, ‖jet Λ k x α‖ₑ ^ 2 := by
-    rw [← ofReal_norm, ← norm_jet, ← ENNReal.ofReal_pow (norm_nonneg _), PiLp.norm_sq_eq_of_L2,
-      ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
-    exact Finset.sum_congr rfl fun α _ ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  rw [hsum]
+  rw [← ofReal_norm, ← norm_jet, ofReal_norm, PiLp.eNorm_sq_eq_of_L2]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
   rw [Lp.eNorm_def, eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable _)]
   refine lintegral_congr_ae ?_
@@ -414,7 +395,7 @@ private theorem tendsto_lintegral_enorm_sub {x : ℕ → sobolevSpace Λ k} {H :
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
     (fun _ ↦ zero_le) fun m ↦ ?_
   refine lintegral_eNorm_le_eLpNorm_one.trans
-    ((hle _ ((hgm m).sub hfm) (vadd_ae_eq fun a ha ↦ ?_)).trans (by rw [hnorm]))
+    ((hle _ ((hgm m).sub hfm) (Λ.forall_vadd_ae_eq_iff.2 fun a ha ↦ ?_)).trans (by rw [hnorm]))
   exact ((hg m).comp_add_right_ae_eq (ae_periodic (x m) ha) (mem_multiIndicesLE.1 α.property)).sub
     (hper a ha)
 
@@ -476,9 +457,74 @@ theorem eNorm_sq_eq_sobolevNormSqVec {N : ℕ} (hF : IsAddFundamentalDomain Λ F
     (x : sobolevSpaceVec Λ k N) :
     ‖x‖ₑ ^ 2 = sobolevNormSqVec F k
       fun z j ↦ (x j : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z := by
-  rw [sobolevNormSqVec_def, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    PiLp.norm_sq_eq_of_L2, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
-  exact Finset.sum_congr rfl fun j _ ↦ by
-    rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, eNorm_sq_eq_sobolevNormSq hF]
+  simp only [sobolevNormSqVec_def, PiLp.eNorm_sq_eq_of_L2, eNorm_sq_eq_sobolevNormSq hF]
+
+section ToSobolevSpaceVec
+
+variable {N : ℕ} {w w' : EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
+
+/-- The element of `sobolevSpaceVec Λ k N` given by a mixed Sobolev field: its components are the
+elements of `Hᵏ_Λ` given by the coordinates of the field. -/
+noncomputable def MemSobolev.toSobolevSpaceVec (hF : IsAddFundamentalDomain Λ F volume)
+    (hw : MemSobolev Λ (sobolevNormSqVec F k) w) : sobolevSpaceVec Λ k N :=
+  WithLp.toLp 2 fun j ↦ (memSobolev_sobolevNormSqVec_iff.1 hw j).toSobolevSpace hF
+
+/-- The components of the element given by a mixed Sobolev field. -/
+@[simp]
+theorem MemSobolev.toSobolevSpaceVec_apply (hF : IsAddFundamentalDomain Λ F volume)
+    (hw : MemSobolev Λ (sobolevNormSqVec F k) w) (j : Fin N) :
+    (hw.toSobolevSpaceVec hF : sobolevSpaceVec Λ k N) j =
+      (memSobolev_sobolevNormSqVec_iff.1 hw j).toSobolevSpace hF :=
+  (rfl)
+
+/-- The components of the element given by a mixed Sobolev field are the classes of its
+coordinates. -/
+theorem MemSobolev.coeFn_toSobolevSpaceVec (hF : IsAddFundamentalDomain Λ F volume)
+    (hw : MemSobolev Λ (sobolevNormSqVec F k) w) (j : Fin N) :
+    (((hw.toSobolevSpaceVec hF : sobolevSpaceVec Λ k N) j : sobolevSpace Λ k) :
+      EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) =ᵐ[volume] fun x ↦ w x j := by
+  rw [hw.toSobolevSpaceVec_apply hF]
+  exact MemSobolev.coeFn_toSobolevSpace hF _
+
+/-- The element given by a sum of mixed Sobolev fields is the sum of their elements. -/
+theorem MemSobolev.toSobolevSpaceVec_add (hF : IsAddFundamentalDomain Λ F volume)
+    (hw : MemSobolev Λ (sobolevNormSqVec F k) w) (hw' : MemSobolev Λ (sobolevNormSqVec F k) w')
+    (hww' : MemSobolev Λ (sobolevNormSqVec F k) (w + w')) :
+    hww'.toSobolevSpaceVec hF = hw.toSobolevSpaceVec hF + hw'.toSobolevSpaceVec hF :=
+  PiLp.ext fun j ↦ by
+    simpa only [PiLp.add_apply, toSobolevSpaceVec_apply] using
+      MemSobolev.toSobolevSpace_add hF (memSobolev_sobolevNormSqVec_iff.1 hw j)
+        (memSobolev_sobolevNormSqVec_iff.1 hw' j) (memSobolev_sobolevNormSqVec_iff.1 hww' j)
+
+/-- The element given by a constant multiple of a mixed Sobolev field is the multiple of its
+element. -/
+theorem MemSobolev.toSobolevSpaceVec_const_smul (hF : IsAddFundamentalDomain Λ F volume)
+    (hw : MemSobolev Λ (sobolevNormSqVec F k) w) (c : ℝ)
+    (hcw : MemSobolev Λ (sobolevNormSqVec F k) (c • w)) :
+    hcw.toSobolevSpaceVec hF = c • hw.toSobolevSpaceVec hF :=
+  PiLp.ext fun j ↦ by
+    simpa only [PiLp.smul_apply, toSobolevSpaceVec_apply] using
+      MemSobolev.toSobolevSpace_const_mul hF (memSobolev_sobolevNormSqVec_iff.1 hw j) c
+        (memSobolev_sobolevNormSqVec_iff.1 hcw j)
+
+/-- The norm of the element given by a mixed Sobolev field `w`. -/
+@[simp]
+theorem MemSobolev.eNorm_toSobolevSpaceVec_sq (hF : IsAddFundamentalDomain Λ F volume)
+    (hw : MemSobolev Λ (sobolevNormSqVec F k) w) :
+    ‖(hw.toSobolevSpaceVec hF : sobolevSpaceVec Λ k N)‖ₑ ^ 2 = sobolevNormSqVec F k w := by
+  simp only [PiLp.eNorm_sq_eq_of_L2, toSobolevSpaceVec_apply, eNorm_toSobolevSpace_sq,
+    sobolevNormSqVec_def]
+
+/-- **Every element of `sobolevSpaceVec Λ k N` is given by a mixed Sobolev field**, periodic at
+every point. -/
+theorem exists_memSobolev_toSobolevSpaceVec_eq (hF : IsAddFundamentalDomain Λ F volume)
+    (x : sobolevSpaceVec Λ k N) :
+    ∃ (w : EuclideanSpace ℝ (Fin n) → Fin N → ℝ) (hw : MemSobolev Λ (sobolevNormSqVec F k) w),
+      hw.toSobolevSpaceVec hF = x := by
+  choose u hu hux using fun j ↦ exists_memSobolev_toSobolevSpace_eq hF (x j)
+  exact ⟨fun z j ↦ u j z, memSobolev_sobolevNormSqVec_iff.2 hu, PiLp.ext fun j ↦ by
+    rw [MemSobolev.toSobolevSpaceVec_apply, hux]⟩
+
+end ToSobolevSpaceVec
 
 end TauCeti.PartiallyPeriodicSobolev

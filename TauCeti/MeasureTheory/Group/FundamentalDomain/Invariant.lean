@@ -53,6 +53,17 @@ namespace MeasureTheory.IsFundamentalDomain
 variable {G α β : Type*} [Group G] [MulAction G α] [MeasurableSpace α] {μ : Measure α}
   {s t : Set α}
 
+/-- A function on a commutative group is almost everywhere invariant under the action of a subgroup
+exactly when it is almost everywhere periodic under each of its elements. -/
+@[to_additive /-- A function on a commutative additive group is almost everywhere invariant under
+the action of a subgroup exactly when it is almost everywhere periodic under each of its
+elements. -/]
+theorem _root_.Subgroup.forall_smul_ae_eq_iff {H : Type*} [CommGroup H] [MeasurableSpace H]
+    (Γ : Subgroup H) {ν : Measure H} {f : H → β} :
+    (∀ g : Γ, (fun x ↦ f (g • x)) =ᵐ[ν] f) ↔ ∀ g ∈ Γ, (fun x ↦ f (x * g)) =ᵐ[ν] f :=
+  Subtype.forall.trans <| forall₂_congr fun g _ ↦ by
+    simp only [Subgroup.mk_smul, smul_eq_mul, mul_comm g]
+
 section Countable
 
 variable [Countable G]

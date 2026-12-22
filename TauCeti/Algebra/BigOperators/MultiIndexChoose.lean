@@ -194,11 +194,7 @@ theorem sum_multiIndicesLE_eq_sum_antidiagonalTuple {M : Type*} [AddCommMonoid M
 theorem exists_eq_add_single {α : ι → ℕ} (hα : α ≠ 0) :
     ∃ (β : ι → ℕ) (i : ι), α = β + Pi.single i 1 ∧ ∑ j, α j = ∑ j, β j + 1 := by
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hα
-  have hle : Pi.single i 1 ≤ α := fun j ↦ by
-    rcases eq_or_ne j i with rfl | hj
-    · simpa [Nat.one_le_iff_ne_zero] using hi
-    · simp [hj]
-  obtain ⟨β, rfl⟩ := exists_add_of_le hle
-  exact ⟨β, i, add_comm _ _, by simp [sum_add_distrib, add_comm]⟩
+  obtain ⟨β, rfl⟩ := Pi.exists_eq_add_single_one (Nat.pos_of_ne_zero hi)
+  exact ⟨β, i, rfl, by simp [sum_add_distrib]⟩
 
 end TauCeti

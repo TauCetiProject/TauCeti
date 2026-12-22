@@ -14,9 +14,10 @@ import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
 For a discrete additive subgroup `Λ` of `EuclideanSpace ℝ (Fin n)`, the weak partial derivatives
 `∂ᵢ : Hᵏ⁺¹_Λ → Hᵏ_Λ` and the inclusions `Hᵏ_Λ → Hˡ_Λ`, `l ≤ k`, are linear maps of norm at most
-one, and every translation of the covering space acts on `Hᵏ_Λ` by a linear isometry. The
-translations form an action of the covering space (`translate_zero`, `translate_add`) and commute
-with the derivatives and the inclusions (`weakDeriv_translate`, `inclusion_translate`).
+one that commute with each other (`inclusion_weakDeriv`), and every translation of the covering
+space acts on `Hᵏ_Λ` by a linear isometry. The translations form an action of the covering space
+(`translate_zero`, `translate_add`, `translate_symm`) and commute with the derivatives and the
+inclusions (`weakDeriv_translate`, `inclusion_translate`).
 
 ## Main definitions
 
@@ -107,12 +108,12 @@ private theorem hasWeakLineDerivOn_weakDerivFun (i : Fin n) (x : sobolevSpace Λ
 noncomputable def weakDeriv (i : Fin n) : sobolevSpace Λ (k + 1) →L[ℝ] sobolevSpace Λ k :=
   LinearMap.mkContinuous
     { toFun := weakDerivFun i
-      map_add' := fun x y ↦ Subtype.ext <| AEEqFun.ext <| by
+      map_add' := fun x y ↦ sobolevSpace.ext <| by
         refine (weakDerivFun_ae_eq i ?_).trans (AEEqFun.coeFn_add _ _).symm
         exact ((hasWeakLineDerivOn_weakDerivFun i x).add
           (hasWeakLineDerivOn_weakDerivFun i y)).congr_ae
             (ae_restrict_of_ae (AEEqFun.coeFn_add _ _).symm)
-      map_smul' := fun c x ↦ Subtype.ext <| AEEqFun.ext <| by
+      map_smul' := fun c x ↦ sobolevSpace.ext <| by
         refine (weakDerivFun_ae_eq i ?_).trans (AEEqFun.coeFn_smul _ _).symm
         exact ((hasWeakLineDerivOn_weakDerivFun i x).const_smul c).congr_ae
           (ae_restrict_of_ae (AEEqFun.coeFn_smul _ _).symm) } 1 fun x ↦ by
@@ -142,6 +143,12 @@ theorem norm_weakDeriv_le (i : Fin n) (x : sobolevSpace Λ (k + 1)) : ‖weakDer
   simpa only [one_mul] using
     (weakDeriv i).le_of_opNorm_le (LinearMap.mkContinuous_norm_le _ zero_le_one _) x
 
+/-- The partial derivatives commute with the inclusions. -/
+theorem inclusion_weakDeriv (h : l ≤ k) (i : Fin n) (x : sobolevSpace Λ (k + 1)) :
+    inclusion h (weakDeriv i x) = weakDeriv i (inclusion (Nat.succ_le_succ h) x) :=
+  sobolevSpace.ext <| .symm <| weakDeriv_ae_eq i <| by
+    simpa only [coe_inclusion] using hasWeakLineDerivOn_weakDeriv i x
+
 /-! ### Translations -/
 
 private theorem coeFn_comp_add_right (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
@@ -162,19 +169,19 @@ private theorem compMeasurePreserving_mem (x : sobolevSpace Λ k) (a : Euclidean
     (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ).compMeasurePreserving (· + a)
       (measurePreserving_add_right volume a) ∈ sobolevSpace Λ k := by
   obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
-  refine (mem_sobolevSpace_iff_ae hF).2
-    ⟨ae_periodic_of_ae_eq (fun b hb ↦ ?_) (coeFn_comp_add_right _ a).symm, ?_⟩
-  · filter_upwards [(measurePreserving_add_right volume a).quasiMeasurePreserving.ae
-      (ae_periodic x hb)] with y hy
-    rw [add_right_comm]
-    exact hy
-  · rw [sobolevNormSq_compMeasurePreserving hF]
-    exact ((mem_sobolevSpace_iff_ae hF).1 x.property).2
+  have hn := ((mem_sobolevSpace_iff_ae hF).1 x.property).2
+  rw [← sobolevNormSq_compMeasurePreserving hF x a,
+    sobolevNormSq_congr_ae (coeFn_comp_add_right _ a)] at hn
+  rw [AEEqFun.compMeasurePreserving_eq_mk]
+  refine mk_mem_sobolevSpace hF _ (fun b hb ↦ ?_) hn
+  filter_upwards [(measurePreserving_add_right volume a).quasiMeasurePreserving.ae
+    (ae_periodic x hb)] with y hy
+  simpa only [comp_apply, add_right_comm] using hy
 
 private noncomputable def translateₗ (a : EuclideanSpace ℝ (Fin n)) :
     sobolevSpace Λ k →ₗ[ℝ] sobolevSpace Λ k where
   toFun x := ⟨_, compMeasurePreserving_mem x a⟩
-  map_add' x y := Subtype.ext <| AEEqFun.ext <| by
+  map_add' x y := sobolevSpace.ext <| by
     filter_upwards [coeFn_comp_add_right (x + y : sobolevSpace Λ k).val a,
       coeFn_comp_add_right x.val a, coeFn_comp_add_right y.val a,
       (measurePreserving_add_right volume a).quasiMeasurePreserving.ae
@@ -184,7 +191,7 @@ private noncomputable def translateₗ (a : EuclideanSpace ℝ (Fin n)) :
       with z h₁ h₂ h₃ h₄ h₅
     refine h₁.trans (h₄.trans (Eq.trans ?_ h₅.symm))
     rw [Pi.add_apply, Pi.add_apply, h₂, h₃]
-  map_smul' c x := Subtype.ext <| AEEqFun.ext <| by
+  map_smul' c x := sobolevSpace.ext <| by
     filter_upwards [coeFn_comp_add_right (c • x : sobolevSpace Λ k).val a,
       coeFn_comp_add_right x.val a,
       (measurePreserving_add_right volume a).quasiMeasurePreserving.ae (AEEqFun.coeFn_smul c x.val),
@@ -201,7 +208,7 @@ private theorem translateₗ_ae_eq (a : EuclideanSpace ℝ (Fin n)) (x : sobolev
 
 private theorem translateₗ_translateₗ (a b : EuclideanSpace ℝ (Fin n)) (hab : a + b = 0)
     (x : sobolevSpace Λ k) : translateₗ a (translateₗ b x) = x :=
-  Subtype.ext <| AEEqFun.ext <| by
+  sobolevSpace.ext <| by
     filter_upwards [translateₗ_ae_eq a (translateₗ b x),
       (measurePreserving_add_right volume a).quasiMeasurePreserving.ae (translateₗ_ae_eq b x)]
       with y h₁ h₂
@@ -226,7 +233,7 @@ theorem translate_ae_eq (a : EuclideanSpace ℝ (Fin n)) (x : sobolevSpace Λ k)
 /-- Translation by an element of `Λ` is the identity of `Hᵏ_Λ`. -/
 theorem translate_of_mem {a : EuclideanSpace ℝ (Fin n)} (ha : a ∈ Λ) (x : sobolevSpace Λ k) :
     translate a x = x :=
-  Subtype.ext (AEEqFun.ext ((translate_ae_eq a x).trans (ae_periodic x ha)))
+  sobolevSpace.ext ((translate_ae_eq a x).trans (ae_periodic x ha))
 
 /-- Translation by zero is the identity of `Hᵏ_Λ`. -/
 @[simp]
@@ -236,23 +243,30 @@ theorem translate_zero (x : sobolevSpace Λ k) : translate 0 x = x :=
 /-- Translation by `a + b` is translation by `b` followed by translation by `a`. -/
 theorem translate_add (a b : EuclideanSpace ℝ (Fin n)) (x : sobolevSpace Λ k) :
     translate (a + b) x = translate a (translate b x) :=
-  Subtype.ext <| AEEqFun.ext <| by
+  sobolevSpace.ext <| by
     filter_upwards [translate_ae_eq (a + b) x, translate_ae_eq a (translate b x),
       (measurePreserving_add_right volume a).quasiMeasurePreserving.ae (translate_ae_eq b x)]
       with y h₁ h₂ h₃
     rw [h₁, h₂, h₃, add_assoc]
 
+/-- The inverse of the translation by `a` is the translation by `-a`. -/
+@[simp]
+theorem translate_symm (a : EuclideanSpace ℝ (Fin n)) :
+    (translate a : sobolevSpace Λ k ≃ₗᵢ[ℝ] sobolevSpace Λ k).symm = translate (-a) :=
+  LinearIsometryEquiv.ext fun x ↦ by
+    rw [LinearIsometryEquiv.symm_apply_eq, ← translate_add, add_neg_cancel, translate_zero]
+
 /-- The partial derivatives commute with translations. -/
 theorem weakDeriv_translate (i : Fin n) (a : EuclideanSpace ℝ (Fin n))
     (x : sobolevSpace Λ (k + 1)) : weakDeriv i (translate a x) = translate a (weakDeriv i x) :=
-  Subtype.ext <| AEEqFun.ext <| (weakDeriv_ae_eq i
+  sobolevSpace.ext <| (weakDeriv_ae_eq i
     (((hasWeakLineDerivOn_weakDeriv i x).comp_add_right (mapsTo_univ _ _)).congr_ae
       (ae_restrict_of_ae (translate_ae_eq a x).symm))).trans (translate_ae_eq a _).symm
 
 /-- The inclusions commute with translations. -/
 theorem inclusion_translate (h : l ≤ k) (a : EuclideanSpace ℝ (Fin n)) (x : sobolevSpace Λ k) :
     inclusion h (translate a x) = translate a (inclusion h x) :=
-  Subtype.ext <| AEEqFun.ext <| by
+  sobolevSpace.ext <| by
     have h' := translate_ae_eq a (inclusion h x)
     simp only [coe_inclusion] at h' ⊢
     exact (translate_ae_eq a x).trans h'.symm
