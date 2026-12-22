@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Addition
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 
@@ -47,6 +48,12 @@ series. The relation between the four ratios follows from the series, since
   `TauCeti.hasSum_iteratedDeriv_two_jacobiThetaFour`: the four series.
 * `TauCeti.iteratedDeriv_three_jacobiThetaOne_div_deriv_eq_add`: the relation between the four
   ratios.
+* `TauCeti.iteratedDeriv_two_jacobiThetaFour_div_sub_iteratedDeriv_two_jacobiThetaThree_div`,
+  `TauCeti.iteratedDeriv_two_jacobiThetaTwo_div_sub_iteratedDeriv_two_jacobiThetaThree_div`:
+  `θ₄′′(0)/θ₄(0) - θ₃′′(0)/θ₃(0) = θ₂(0)⁴` and `θ₂′′(0)/θ₂(0) - θ₃′′(0)/θ₃(0) = -θ₄(0)⁴`, from the
+  addition formulas.
+* `TauCeti.jacobiThetaThree_mul_iteratedDeriv_four_sub_three_mul_sq_eq`:
+  `θ₃(0) θ₃⁽⁴⁾(0) - 3 θ₃′′(0)² = 2 θ₃(0)² θ₂(0)⁴ θ₄(0)⁴`.
 
 ## References
 
@@ -310,5 +317,205 @@ theorem iteratedDeriv_three_jacobiThetaOne_div_deriv_eq_add (τ : ℂ) :
   linear_combination (-4 / 3 : ℂ) * e₁ + e₃₄ + e₂
 
 end Theta
+
+/-! ### Relations between the second and fourth derivatives at `0`
+
+Differentiating the addition formulas of `TauCeti.Analysis.SpecialFunctions.JacobiTheta.Addition`
+twice in `z` at `z = 0` (`TauCeti.iteratedDeriv_two_const_mul_sq_sub_const_mul_sq`) relates the
+second derivatives of the even theta functions at `0`. Differentiating once more twice in the
+second argument gives a relation for the fourth derivative of `θ₃`. -/
+
+section HigherOrder
+
+/-- **The second derivatives of `θ₄` and `θ₃` at `0`**:
+`θ₄′′(0|τ)/θ₄(0|τ) - θ₃′′(0|τ)/θ₃(0|τ) = θ₂(0|τ)⁴`. For `τ.im ≤ 0` the theta functions vanish
+identically and both sides are `0`. -/
+theorem iteratedDeriv_two_jacobiThetaFour_div_sub_iteratedDeriv_two_jacobiThetaThree_div (τ : ℂ) :
+    iteratedDeriv 2 (fun z ↦ jacobiThetaFour z τ) 0 / jacobiThetaFour 0 τ -
+        iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) 0 / jacobiThetaThree 0 τ =
+      jacobiThetaTwo 0 τ ^ 4 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiThetaTwo_undef _ hτ, jacobiThetaThree_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  -- the addition formula at `w = 0`: `θ₄(0)² θ₃(z)² = θ₃(0)² θ₄(z)² - θ₂(0)² θ₁(z)²`
+  have hEq : (fun z ↦ jacobiThetaFour 0 τ ^ 2 * jacobiThetaThree z τ ^ 2) =
+      fun z ↦ jacobiThetaThree 0 τ ^ 2 * jacobiThetaFour z τ ^ 2 -
+        jacobiThetaTwo 0 τ ^ 2 * jacobiThetaOne z τ ^ 2 := by
+    funext z
+    have h := jacobiThetaThree_add_mul_jacobiThetaThree_sub z 0 τ
+    simp only [add_zero, sub_zero] at h
+    linear_combination h
+  have e₃ : Function.Even (fun z ↦ jacobiThetaThree z τ) := fun z ↦ jacobiThetaThree_neg z τ
+  have e₄ : Function.Even (fun z ↦ jacobiThetaFour z τ) := fun z ↦ jacobiThetaFour_neg z τ
+  have h := congrArg (fun f : ℂ → ℂ ↦ iteratedDeriv 2 f 0) hEq
+  rw [iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero _
+      (differentiable_jacobiThetaThree hτ).contDiff.contDiffAt e₃.deriv_zero,
+    iteratedDeriv_two_const_mul_sq_sub_const_mul_sq _ _
+      (differentiable_jacobiThetaFour hτ).contDiff.contDiffAt
+      (differentiable_jacobiThetaOne hτ).contDiff.contDiffAt e₄.deriv_zero
+      (jacobiThetaOne_zero τ), deriv_jacobiThetaOne_zero] at h
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  have h4 := jacobiThetaFour_zero_ne_zero hτ
+  rw [div_sub_div _ _ h4 h3, div_eq_iff (mul_ne_zero h4 h3)]
+  apply mul_left_cancel₀ (mul_ne_zero (mul_ne_zero two_ne_zero h3) h4)
+  linear_combination -h
+
+/-- **The second derivatives of `θ₂` and `θ₃` at `0`**:
+`θ₂′′(0|τ)/θ₂(0|τ) - θ₃′′(0|τ)/θ₃(0|τ) = -θ₄(0|τ)⁴`. For `τ.im ≤ 0` both sides are `0`. -/
+theorem iteratedDeriv_two_jacobiThetaTwo_div_sub_iteratedDeriv_two_jacobiThetaThree_div (τ : ℂ) :
+    iteratedDeriv 2 (fun z ↦ jacobiThetaTwo z τ) 0 / jacobiThetaTwo 0 τ -
+        iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) 0 / jacobiThetaThree 0 τ =
+      -jacobiThetaFour 0 τ ^ 4 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiThetaTwo_undef _ hτ, jacobiThetaThree_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  -- the addition formula at `w = 0`: `θ₃(0)² θ₂(z)² = θ₂(0)² θ₃(z)² - θ₄(0)² θ₁(z)²`
+  have hEq : (fun z ↦ jacobiThetaThree 0 τ ^ 2 * jacobiThetaTwo z τ ^ 2) =
+      fun z ↦ jacobiThetaTwo 0 τ ^ 2 * jacobiThetaThree z τ ^ 2 -
+        jacobiThetaFour 0 τ ^ 2 * jacobiThetaOne z τ ^ 2 := by
+    funext z
+    have h := jacobiThetaOne_add_mul_jacobiThetaOne_sub z 0 τ
+    simp only [add_zero, sub_zero] at h
+    linear_combination h
+  have e₂ : Function.Even (fun z ↦ jacobiThetaTwo z τ) := fun z ↦ jacobiThetaTwo_neg z τ
+  have e₃ : Function.Even (fun z ↦ jacobiThetaThree z τ) := fun z ↦ jacobiThetaThree_neg z τ
+  have h := congrArg (fun f : ℂ → ℂ ↦ iteratedDeriv 2 f 0) hEq
+  rw [iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero _
+      (differentiable_jacobiThetaTwo hτ).contDiff.contDiffAt e₂.deriv_zero,
+    iteratedDeriv_two_const_mul_sq_sub_const_mul_sq _ _
+      (differentiable_jacobiThetaThree hτ).contDiff.contDiffAt
+      (differentiable_jacobiThetaOne hτ).contDiff.contDiffAt e₃.deriv_zero
+      (jacobiThetaOne_zero τ), deriv_jacobiThetaOne_zero] at h
+  have h2 := jacobiThetaTwo_zero_ne_zero hτ
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  rw [div_sub_div _ _ h2 h3, div_eq_iff (mul_ne_zero h2 h3)]
+  apply mul_left_cancel₀ (mul_ne_zero (mul_ne_zero two_ne_zero h2) h3)
+  linear_combination h
+
+/-- The second `z`-derivative at `0` of `θ₃(z + w) θ₃(z - w)` is
+`2 θ₃(w) θ₃′′(w) - 2 θ₃′(w)²`, by the product rule and the parity of `θ₃`. -/
+private theorem iteratedDeriv_two_jacobiThetaThree_add_mul_sub {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
+    iteratedDeriv 2 (fun z ↦ jacobiThetaThree (z + w) τ * jacobiThetaThree (z - w) τ) 0 =
+      2 * jacobiThetaThree w τ * iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) w -
+        2 * deriv (fun z ↦ jacobiThetaThree z τ) w ^ 2 := by
+  have c₃ : ContDiff ℂ 2 (fun z ↦ jacobiThetaThree z τ) :=
+    (differentiable_jacobiThetaThree hτ).contDiff
+  have e₃ : ∀ᶠ y in nhds w, jacobiThetaThree (-y) τ = jacobiThetaThree y τ :=
+    Filter.Eventually.of_forall fun y ↦ jacobiThetaThree_neg y τ
+  have cp : ContDiffAt ℂ 2 (fun z ↦ jacobiThetaThree (z + w) τ) 0 :=
+    c₃.contDiffAt.comp 0 (by fun_prop)
+  have cm : ContDiffAt ℂ 2 (fun z ↦ jacobiThetaThree (z - w) τ) 0 :=
+    c₃.contDiffAt.comp 0 (by fun_prop)
+  rw [iteratedDeriv_two_fun_mul cp cm]
+  simp only [zero_add, zero_sub, iteratedDeriv_comp_add_const (f := fun z ↦ jacobiThetaThree z τ),
+    iteratedDeriv_comp_sub_const (f := fun z ↦ jacobiThetaThree z τ),
+    deriv_comp_add_const (f := fun z ↦ jacobiThetaThree z τ),
+    deriv_comp_sub_const (f := fun z ↦ jacobiThetaThree z τ)]
+  -- `θ₃′` is odd and `θ₃′′` is even
+  have hderiv : deriv (fun z ↦ jacobiThetaThree z τ) (-w) =
+      -deriv (fun z ↦ jacobiThetaThree z τ) w :=
+    deriv_neg_eq_neg_of_eventually_even e₃
+  have hsecond : iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) (-w) =
+      iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) w := by
+    simp only [iteratedDeriv_succ, iteratedDeriv_zero]
+    exact deriv_neg_eq_of_eventually_odd (Filter.Eventually.of_forall fun x ↦
+      deriv_neg_eq_neg_of_eventually_even (Filter.Eventually.of_forall fun y ↦
+        jacobiThetaThree_neg y τ))
+  rw [jacobiThetaThree_neg, hderiv, hsecond]
+  ring
+
+/-- The addition formula `θ₃(z + w) θ₃(z - w) θ₄(0)² = θ₄(z)² θ₃(w)² - θ₁(z)² θ₂(w)²`,
+differentiated twice in `z` at `z = 0`, as an identity of functions of `w`. -/
+private theorem jacobiThetaFour_sq_mul_iteratedDeriv_two_add_mul_sub {τ : ℂ} (hτ : 0 < τ.im) :
+    (fun w ↦ jacobiThetaFour 0 τ ^ 2 *
+      (2 * jacobiThetaThree w τ * iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) w -
+        2 * deriv (fun z ↦ jacobiThetaThree z τ) w ^ 2)) =
+    fun w ↦
+      (2 * jacobiThetaFour 0 τ * iteratedDeriv 2 (fun z ↦ jacobiThetaFour z τ) 0) *
+          jacobiThetaThree w τ ^ 2 -
+        (2 * deriv (fun z ↦ jacobiThetaOne z τ) 0 ^ 2) * jacobiThetaTwo w τ ^ 2 := by
+  funext w
+  have hEq : (fun z ↦ jacobiThetaFour 0 τ ^ 2 *
+      (jacobiThetaThree (z + w) τ * jacobiThetaThree (z - w) τ)) =
+      fun z ↦ jacobiThetaThree w τ ^ 2 * jacobiThetaFour z τ ^ 2 -
+        jacobiThetaTwo w τ ^ 2 * jacobiThetaOne z τ ^ 2 := by
+    funext z
+    linear_combination jacobiThetaThree_add_mul_jacobiThetaThree_sub z w τ
+  have h := congrArg (fun F : ℂ → ℂ ↦ iteratedDeriv 2 F 0) hEq
+  have e₄ : Function.Even (fun z ↦ jacobiThetaFour z τ) := fun z ↦ jacobiThetaFour_neg z τ
+  rw [iteratedDeriv_const_mul_field, iteratedDeriv_two_jacobiThetaThree_add_mul_sub hτ w,
+    iteratedDeriv_two_const_mul_sq_sub_const_mul_sq _ _
+      (differentiable_jacobiThetaFour hτ).contDiff.contDiffAt
+      (differentiable_jacobiThetaOne hτ).contDiff.contDiffAt e₄.deriv_zero
+      (jacobiThetaOne_zero τ)] at h
+  linear_combination h
+
+/-- The second derivative at `0` of `w ↦ 2 θ₃(w) θ₃′′(w) - 2 θ₃′(w)²` is
+`2 θ₃(0) θ₃⁽⁴⁾(0) - 2 θ₃′′(0)²`, since `θ₃′(0) = 0`. -/
+private theorem iteratedDeriv_two_mul_iteratedDeriv_two_sub_deriv_sq {τ : ℂ} (hτ : 0 < τ.im) :
+    iteratedDeriv 2 (fun w ↦
+      2 * jacobiThetaThree w τ * iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) w -
+        2 * deriv (fun z ↦ jacobiThetaThree z τ) w ^ 2) 0 =
+      2 * jacobiThetaThree 0 τ * iteratedDeriv 4 (fun z ↦ jacobiThetaThree z τ) 0 -
+        2 * iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) 0 ^ 2 := by
+  have a₃ : AnalyticAt ℂ (fun z ↦ jacobiThetaThree z τ) 0 :=
+    (differentiable_jacobiThetaThree hτ).analyticAt 0
+  have c₃ : ContDiffAt ℂ 2 (fun z ↦ jacobiThetaThree z τ) 0 := a₃.contDiffAt
+  have cd₂ : ContDiffAt ℂ 2 (iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ)) 0 := by
+    simpa only [iteratedDeriv_eq_iterate] using (a₃.iterated_deriv 2).contDiffAt (n := 2)
+  have cd₁ : ContDiffAt ℂ 2 (deriv (fun z ↦ jacobiThetaThree z τ)) 0 := a₃.deriv.contDiffAt
+  have hd₃ : deriv (fun z ↦ jacobiThetaThree z τ) 0 = 0 :=
+    Function.Even.deriv_zero fun z ↦ jacobiThetaThree_neg z τ
+  have hfun : (fun w ↦
+      2 * jacobiThetaThree w τ * iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) w -
+        2 * deriv (fun z ↦ jacobiThetaThree z τ) w ^ 2) = fun w ↦
+      2 * (jacobiThetaThree w τ * iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) w) -
+        2 * deriv (fun z ↦ jacobiThetaThree z τ) w ^ 2 := by
+    funext w
+    ring
+  rw [hfun, iteratedDeriv_fun_sub (contDiffAt_const.mul (c₃.mul cd₂))
+      (contDiffAt_const.mul (cd₁.pow 2)),
+    iteratedDeriv_const_mul_field, iteratedDeriv_two_fun_mul c₃ cd₂,
+    iteratedDeriv_const_mul_field, iteratedDeriv_two_fun_sq cd₁, hd₃]
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero, zero_mul, mul_zero, zero_add]
+  ring
+
+/-- **The fourth derivative of `θ₃` at `0`**:
+`θ₃(0|τ) θ₃⁽⁴⁾(0|τ) - 3 θ₃′′(0|τ)² = 2 θ₃(0|τ)² θ₂(0|τ)⁴ θ₄(0|τ)⁴` (both sides are `0` for
+`τ.im ≤ 0`). Through the heat equation this
+is the differential relation satisfied by `θ₃(0|τ)²` in the variable `λ(τ)`. -/
+theorem jacobiThetaThree_mul_iteratedDeriv_four_sub_three_mul_sq_eq (τ : ℂ) :
+    jacobiThetaThree 0 τ * iteratedDeriv 4 (fun z ↦ jacobiThetaThree z τ) 0 -
+        3 * iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) 0 ^ 2 =
+      2 * jacobiThetaThree 0 τ ^ 2 * jacobiThetaTwo 0 τ ^ 4 * jacobiThetaFour 0 τ ^ 4 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiThetaTwo_undef _ hτ, jacobiThetaThree_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  have e₂ : Function.Even (fun z ↦ jacobiThetaTwo z τ) := fun z ↦ jacobiThetaTwo_neg z τ
+  have e₃ : Function.Even (fun z ↦ jacobiThetaThree z τ) := fun z ↦ jacobiThetaThree_neg z τ
+  -- differentiate the identity of `jacobiThetaFour_sq_mul_iteratedDeriv_two_add_mul_sub` twice
+  -- at `w = 0`
+  have h := congrArg (fun f : ℂ → ℂ ↦ iteratedDeriv 2 f 0)
+    (jacobiThetaFour_sq_mul_iteratedDeriv_two_add_mul_sub hτ)
+  rw [iteratedDeriv_const_mul_field, iteratedDeriv_two_mul_iteratedDeriv_two_sub_deriv_sq hτ,
+    iteratedDeriv_fun_sub (contDiffAt_const.mul
+        ((differentiable_jacobiThetaThree hτ).contDiff.contDiffAt.pow 2))
+      (contDiffAt_const.mul ((differentiable_jacobiThetaTwo hτ).contDiff.contDiffAt.pow 2)),
+    iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero _
+      (differentiable_jacobiThetaThree hτ).contDiff.contDiffAt e₃.deriv_zero,
+    iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero _
+      (differentiable_jacobiThetaTwo hτ).contDiff.contDiffAt e₂.deriv_zero,
+    deriv_jacobiThetaOne_zero] at h
+  -- eliminate `θ₄′′(0)` and `θ₂′′(0)` with the two second-order relations
+  have h2 := jacobiThetaTwo_zero_ne_zero hτ
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  have h4 := jacobiThetaFour_zero_ne_zero hτ
+  have h43 := iteratedDeriv_two_jacobiThetaFour_div_sub_iteratedDeriv_two_jacobiThetaThree_div τ
+  have h23 := iteratedDeriv_two_jacobiThetaTwo_div_sub_iteratedDeriv_two_jacobiThetaThree_div τ
+  rw [div_sub_div _ _ h4 h3, div_eq_iff (mul_ne_zero h4 h3)] at h43
+  rw [div_sub_div _ _ h2 h3, div_eq_iff (mul_ne_zero h2 h3)] at h23
+  apply mul_left_cancel₀ (pow_ne_zero 2 h4)
+  linear_combination h / 2 +
+    2 * jacobiThetaFour 0 τ * iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) 0 * h43 -
+    2 * jacobiThetaFour 0 τ ^ 2 * jacobiThetaTwo 0 τ ^ 3 * jacobiThetaThree 0 τ * h23
+
+end HigherOrder
 
 end TauCeti

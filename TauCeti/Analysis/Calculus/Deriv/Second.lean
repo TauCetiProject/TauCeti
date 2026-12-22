@@ -86,6 +86,10 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
 * `TauCeti.hasDerivAt_deriv_comp`: the pointwise second-order chain rule for `F ∘ φ` with
   `φ : 𝕜 → 𝕜'` and `F : 𝕜' → E`, which needs the second derivatives of `F` and `φ` only at the
   point and does not require continuous second derivatives.
+* `TauCeti.deriv_id_mul_deriv`, `TauCeti.mul_deriv_id_mul_deriv_fun_sq`,
+  `TauCeti.mul_deriv_of_comp_eventuallyEq`, `TauCeti.mul_deriv_id_mul_deriv_of_comp_eventuallyEq`:
+  the Euler operator `θ = z d/dz`, its square on `f ²`, and its first and second powers under a
+  composition `F ∘ X`.
 
 The derivatives of `p · (F ∘ φ)` are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file
@@ -402,6 +406,66 @@ theorem deriv_deriv_comp_exp (hf' : DifferentiableAt ℝ (deriv f) (exp y)) :
   ring
 
 end LogExp
+
+section EulerOperator
+
+/-! ### The Euler operator `z d/dz` -/
+
+/-- **The Euler operator applied to a derivative**: the derivative of `z f′(z)` is
+`f′ + z f′′`. -/
+theorem deriv_id_mul_deriv {𝕜 : Type*} [NontriviallyNormedField 𝕜] {f : 𝕜 → 𝕜} {x : 𝕜}
+    (hf : DifferentiableAt 𝕜 (deriv f) x) :
+    deriv (fun z ↦ z * deriv f z) x = deriv f x + x * deriv (deriv f) x := by
+  simpa only [one_mul] using ((hasDerivAt_id' x).fun_mul hf.hasDerivAt).deriv
+
+/-- **The iterated Euler operator of a square.** Writing `θ = z d/dz`, for `f` analytic at `x`,
+`θ²(f ²) = 2 (θ f) ² + 2 f θ² f` at `x`. -/
+theorem mul_deriv_id_mul_deriv_fun_sq {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    {f : 𝕜 → 𝕜} {x : 𝕜} (hf : AnalyticAt 𝕜 f x) :
+    x * deriv (fun z ↦ z * deriv (fun w ↦ f w ^ 2) z) x =
+      2 * (x * deriv f x) ^ 2 + 2 * f x * (x * deriv (fun z ↦ z * deriv f z) x) := by
+  have hdsq : deriv (fun w ↦ f w ^ 2) =ᶠ[𝓝 x] fun z ↦ 2 * f z * deriv f z := by
+    filter_upwards [hf.eventually_analyticAt] with z hz
+    simpa only [Nat.cast_ofNat, pow_one, Nat.add_one_sub_one] using
+      (hz.differentiableAt.hasDerivAt.fun_pow 2).deriv
+  have hrhs : HasDerivAt (fun z ↦ 2 * f z * deriv f z)
+      (2 * deriv f x ^ 2 + 2 * f x * deriv (deriv f) x) x := by
+    convert (hf.differentiableAt.hasDerivAt.const_mul 2).mul
+      hf.deriv.differentiableAt.hasDerivAt using 1
+    ring
+  have hsqan : DifferentiableAt 𝕜 (deriv fun w ↦ f w ^ 2) x :=
+    (hf.pow 2).deriv.differentiableAt
+  rw [deriv_id_mul_deriv hsqan, deriv_id_mul_deriv hf.deriv.differentiableAt, hdsq.self_of_nhds,
+    hdsq.deriv_eq, hrhs.deriv]
+  ring
+
+/-- **The Euler operator under composition**, first order: if `F ∘ X = A` near `x`, with `X`
+analytic at `x` and `F` analytic at `X x`, then `x A′(x) = F′(X x) · x X′(x)`. -/
+theorem mul_deriv_of_comp_eventuallyEq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] {F X A : 𝕜 → 𝕜} {x : 𝕜} (hX : AnalyticAt 𝕜 X x)
+    (hF : AnalyticAt 𝕜 F (X x)) (hcomp : F ∘ X =ᶠ[𝓝 x] A) :
+    x * deriv A x = deriv F (X x) * (x * deriv X x) := by
+  rw [← hcomp.deriv_eq,
+    (hF.differentiableAt.hasDerivAt.comp x hX.differentiableAt.hasDerivAt).deriv]
+  ring
+
+/-- **The Euler operator under composition**, second order: writing `θ = z d/dz`, if
+`F ∘ X = A` near `x`, with `X`, `A` analytic at `x` and `F` analytic at `X x`, then
+`θ² A = F′′(X) (θ X) ² + F′(X) θ² X` at `x`. -/
+theorem mul_deriv_id_mul_deriv_of_comp_eventuallyEq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] {F X A : 𝕜 → 𝕜} {x : 𝕜} (hX : AnalyticAt 𝕜 X x) (hA : AnalyticAt 𝕜 A x)
+    (hF : AnalyticAt 𝕜 F (X x)) (hcomp : F ∘ X =ᶠ[𝓝 x] A) :
+    x * deriv (fun z ↦ z * deriv A z) x =
+      deriv (deriv F) (X x) * (x * deriv X x) ^ 2 +
+        deriv F (X x) * (x * deriv (fun z ↦ z * deriv X z) x) := by
+  have hsecond := iteratedDeriv_comp_two hF.contDiffAt hX.contDiffAt
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero] at hsecond
+  rw [deriv_id_mul_deriv hA.deriv.differentiableAt, deriv_id_mul_deriv hX.deriv.differentiableAt,
+    ← hcomp.deriv_eq, ← hcomp.deriv.deriv_eq, hsecond,
+    (hF.differentiableAt.hasDerivAt.comp x hX.differentiableAt.hasDerivAt).deriv]
+  ring
+
+end EulerOperator
 
 end TauCeti
 

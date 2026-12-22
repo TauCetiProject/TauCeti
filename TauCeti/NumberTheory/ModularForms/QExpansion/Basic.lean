@@ -237,6 +237,88 @@ theorem UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (hh : 0 < h) {ψ : 
   cuspFunction_eventuallyEq_nhds_of_continuousAt
     (cuspFunction_comp_qParam_eventuallyEq_nhdsNE hh) hψ
 
+/-- Conversely, near a point `τ` of the upper half-plane, the cusp function of an `h`-periodic
+function `g` (restricted to `ℍ`) composed with the local parameter `q = 𝕢 h τ` is `g` itself. -/
+theorem UpperHalfPlane.cuspFunction_coe_comp_qParam_eventuallyEq (hh : 0 < h) (g : ℂ → ℂ)
+    (hper : Function.Periodic ((fun z : ℍ ↦ g z) ∘ ofComplex) h) {τ : ℂ} (hτ : 0 < τ.im) :
+    cuspFunction h (fun z : ℍ ↦ g z) ∘ Function.Periodic.qParam h =ᶠ[𝓝 τ] g := by
+  have heq : cuspFunction h (fun z : ℍ ↦ g z) ∘ Function.Periodic.qParam h =
+      (fun z : ℍ ↦ g z) ∘ ofComplex := by
+    funext z
+    exact Function.Periodic.eq_cuspFunction hh.ne' hper z
+  rw [heq]
+  exact (eventuallyEq_coe_comp_ofComplex hτ).fun_comp g
+
+/-- The product of two functions with cusp functions analytic at `0` has a cusp function
+analytic at `0`. -/
+theorem UpperHalfPlane.analyticAt_cuspFunction_mul
+    (hf : AnalyticAt ℂ (cuspFunction h f) 0) (hg : AnalyticAt ℂ (cuspFunction h g) 0) :
+    AnalyticAt ℂ (cuspFunction h (f * g)) 0 := by
+  rw [UpperHalfPlane.cuspFunction_mul hf.continuousAt hg.continuousAt]
+  exact hf.mul hg
+
+/-- **The Euler operator on a cusp function.** If `f` is `h`-periodic and agrees near `τ` with a
+function `g` differentiable at `τ`, then `q d/dq` applied to the cusp function of `f` at
+`q = 𝕢 h τ` is `h / (2 π i)` times `g′(τ)`. -/
+theorem UpperHalfPlane.qParam_mul_deriv_cuspFunction (hh : 0 < h) (f : ℍ → ℂ) {g : ℂ → ℂ}
+    (hfper : Function.Periodic (f ∘ ofComplex) h) {τ : ℂ}
+    (hfg : f ∘ ofComplex =ᶠ[𝓝 τ] g) (hg : DifferentiableAt ℂ g τ) :
+    Function.Periodic.qParam h τ *
+        deriv (cuspFunction h f) (Function.Periodic.qParam h τ) =
+      h / (2 * Real.pi * Complex.I) * deriv g τ := by
+  have hc : HasDerivAt (cuspFunction h f) (deriv (cuspFunction h f) (Function.Periodic.qParam h τ))
+      (Function.Periodic.qParam h τ) :=
+    (Function.Periodic.differentiableAt_cuspFunction hh.ne' hfper
+      (hg.congr_of_eventuallyEq hfg)).hasDerivAt
+  have heq : cuspFunction h f ∘ Function.Periodic.qParam h = f ∘ ofComplex := by
+    funext z
+    exact Function.Periodic.eq_cuspFunction hh.ne' hfper z
+  -- the chain rule through `q = 𝕢 h τ`, whose derivative is `(2 π i / h) q`
+  have hd := (hc.comp τ (Periodic.hasDerivAt_qParam h τ)).deriv
+  rw [heq, hfg.deriv_eq] at hd
+  have hh' : (h : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hh.ne'
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  rw [hd]
+  field_simp
+
+/-- **The iterated Euler operator in the local parameter.** If `G` is analytic at `q = 𝕢 h τ`
+and `G ∘ 𝕢 h` agrees near `τ` with `g`, then `(q d/dq)²` applied to `G` at `q` is
+`(h / (2 π i)) ²` times `g′′(τ)`. -/
+theorem Periodic.qParam_mul_deriv_id_mul_deriv_of_comp_eventuallyEq (hh : h ≠ 0) {G g : ℂ → ℂ}
+    {τ : ℂ} (hG : AnalyticAt ℂ G (Function.Periodic.qParam h τ))
+    (heq : G ∘ Function.Periodic.qParam h =ᶠ[𝓝 τ] g) :
+    Function.Periodic.qParam h τ *
+        deriv (fun z ↦ z * deriv G z) (Function.Periodic.qParam h τ) =
+      (h / (2 * Real.pi * Complex.I)) ^ 2 * deriv (deriv g) τ := by
+  -- `Q = 𝕢 h` satisfies `Q′ = c Q` with `c = 2 π i / h`
+  obtain ⟨c, hc⟩ : ∃ c : ℂ, c = 2 * Real.pi * Complex.I / h := ⟨_, rfl⟩
+  obtain ⟨Q, hQdef⟩ : ∃ Q : ℂ → ℂ, Q = Function.Periodic.qParam h := ⟨_, rfl⟩
+  rw [← hQdef] at hG heq ⊢
+  have hQ (z : ℂ) : HasDerivAt Q (c * Q z) z := by
+    rw [hQdef, hc]
+    exact (Periodic.hasDerivAt_qParam h z).congr_deriv (mul_comm _ _)
+  have hGan : ∀ᶠ z in 𝓝 τ, AnalyticAt ℂ G (Q z) :=
+    (hQ τ).continuousAt.eventually hG.eventually_analyticAt
+  -- the first derivative of `G ∘ Q` near `τ`, then its derivative at `τ`
+  have hfirst : deriv (G ∘ Q) =ᶠ[𝓝 τ] fun z ↦ deriv G (Q z) * (c * Q z) := by
+    filter_upwards [hGan] with z hz
+    exact (hz.differentiableAt.hasDerivAt.comp z (hQ z)).deriv
+  have hdG : HasDerivAt (fun z ↦ deriv G (Q z)) (deriv (deriv G) (Q τ) * (c * Q τ)) τ :=
+    hG.deriv.differentiableAt.hasDerivAt.comp τ (hQ τ)
+  have hsecond : deriv (deriv g) τ =
+      deriv (deriv G) (Q τ) * (c * Q τ) * (c * Q τ) + deriv G (Q τ) * (c * (c * Q τ)) := by
+    rw [← heq.deriv.deriv_eq, hfirst.deriv_eq]
+    exact (hdG.fun_mul ((hQ τ).const_mul c)).deriv
+  -- the Euler operator `z d/dz` applied to `G′`
+  have hθ : deriv (fun z ↦ z * deriv G z) (Q τ) = deriv G (Q τ) + Q τ * deriv (deriv G) (Q τ) := by
+    simpa only [one_mul] using
+      ((hasDerivAt_id' (Q τ)).fun_mul hG.deriv.differentiableAt.hasDerivAt).deriv
+  have hh' : (h : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hh
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  rw [hθ, hsecond, hc]
+  field_simp
+  ring
+
 /-- The `q`-expansion only depends on the cusp function off `q = 0`. -/
 theorem UpperHalfPlane.qExpansion_congr (hfg : cuspFunction h f =ᶠ[𝓝[≠] 0] cuspFunction h g) :
     qExpansion h f = qExpansion h g := by
