@@ -70,8 +70,9 @@ theorem localNorm_def (f : E → ℝ) (x h : E) :
   (rfl)
 
 @[simp, grind .]
-theorem localNorm_nonneg (f : E → ℝ) (x h : E) : 0 ≤ localNorm f x h :=
-  Real.sqrt_nonneg _
+theorem localNorm_nonneg (f : E → ℝ) (x h : E) : 0 ≤ localNorm f x h := by
+  rw [localNorm_def]
+  exact Real.sqrt_nonneg _
 
 @[simp]
 theorem localNorm_zero (f : E → ℝ) (x : E) : localNorm f x 0 = 0 := by
@@ -91,8 +92,8 @@ theorem localNorm_neg (f : E → ℝ) (x h : E) : localNorm f x (-h) = localNorm
 /-- The square of the local norm is the second derivative, where the latter is nonnegative. -/
 @[simp]
 theorem sq_localNorm_of_nonneg {f : E → ℝ} {x h : E} (hnn : 0 ≤ fderiv ℝ (fderiv ℝ f) x h h) :
-    localNorm f x h ^ 2 = fderiv ℝ (fderiv ℝ f) x h h :=
-  Real.sq_sqrt hnn
+    localNorm f x h ^ 2 = fderiv ℝ (fderiv ℝ f) x h h := by
+  rw [localNorm_def, Real.sq_sqrt hnn]
 
 /-- **The triangle inequality for the local norm.** If `D²f(x)[h, h] ≥ 0` for every `h`, then
 `|u + v|ₓ ≤ |u|ₓ + |v|ₓ`. -/

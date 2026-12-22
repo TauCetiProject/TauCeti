@@ -91,10 +91,12 @@ unit circle, and `(x, y)` and its rotations through `2π / 3` and `-2π / 3` are
 private theorem exists_coordinates {c : ℝ} (hc : -1 < c) (hc' : c < 1) :
     ∃ x y : ℝ, x ^ 2 + 3 * y ^ 2 = 1 ∧ 4 * x ^ 3 - 3 * x = c ∧ y * (4 * x ^ 2 - 1) ≠ 0 ∧
       3 * (y * (4 * x ^ 2 - 1)) ^ 2 = 1 - c ^ 2 := by
-  obtain ⟨x, hx, he⟩ := intermediate_value_Icc (f := fun a : ℝ ↦ 4 * a ^ 3 - 3 * a)
-    (show (1 : ℝ) / 2 ≤ 1 by norm_num) (by fun_prop) (show c ∈ _ from
-      ⟨by norm_num; linarith, by norm_num; linarith⟩)
-  beta_reduce at he
+  have hmem : c ∈ Set.Icc (4 * ((1 : ℝ) / 2) ^ 3 - 3 * (1 / 2)) (4 * 1 ^ 3 - 3 * 1) :=
+    Set.mem_Icc.mpr ⟨by norm_num; linarith, by norm_num; linarith⟩
+  have himage := intermediate_value_Icc (f := fun a : ℝ ↦ 4 * a ^ 3 - 3 * a)
+    (show (1 : ℝ) / 2 ≤ 1 by norm_num) (by fun_prop) hmem
+  obtain ⟨x, hx, he⟩ := (Set.mem_image _ _ _).mp himage
+  rw [Set.mem_Icc] at hx
   have hl : 0 ≤ (1 - x ^ 2) / 3 := by nlinarith [hx.1, hx.2]
   have hy : x ^ 2 + 3 * (√((1 - x ^ 2) / 3)) ^ 2 = 1 := by
     rw [Real.sq_sqrt hl]
@@ -170,7 +172,7 @@ private theorem apply_eq_zero_of_apply_self_eq_zero (hQ : Q.IsPosSemidef)
   have hz : Q d h = 0 := by
     have hker := (Q.apply_apply_same_eq_zero_iff hQ.isNonneg.nonneg
       (LinearMap.BilinForm.isSymm_iff.mp hQ.isSymm)).mp hd
-    exact congr($(LinearMap.mem_ker.mp hker) h)
+    rw [LinearMap.mem_ker.mp hker, LinearMap.zero_apply]
   have hdiag (t : ℝ) : |T (h + t • d) (h + t • d) (h + t • d)| ≤ M * √(Q h h) ^ 3 := by
     simpa only [hQh, hz, mul_zero, add_zero] using diag (h + t • d)
   have hddd : T d d d = 0 := by simpa [hd] using diag d
@@ -304,8 +306,8 @@ private theorem apply_eq_zero_of_apply_self_lt_zero
     let p : Cubic ℝ := ⟨T w w w, 3 * T u₀ w w, 3 * T w u₀ u₀, T u₀ u₀ u₀⟩
     have hp : p.toPoly = 0 := by
       refine Polynomial.eq_zero_of_infinite_isRoot _
-        ((infinite_of_mem_nhds (0 : ℝ) hneg).mono fun s hs ↦ ?_)
-      have := hvan s hs
+        ((infinite_of_mem_nhds (0 : ℝ) (Filter.eventually_iff.mp hneg)).mono fun s hs ↦ ?_)
+      have := hvan s (Set.mem_ofPred.mp hs)
       simp only [cubic] at this
       simp [Cubic.toPoly, p]
       linear_combination this
