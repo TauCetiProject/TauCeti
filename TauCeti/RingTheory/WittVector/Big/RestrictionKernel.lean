@@ -195,17 +195,42 @@ theorem quotientRestrictEquiv_symm_restrict {I : Ideal (BigWittVector S R)} (h :
 /-- Restriction induces a ring isomorphism from the quotient of `W_S(R)` by the sum of the images
 of the Verschiebungs `V_n`, `n ∈ N`, to the big Witt vectors indexed by the elements of `S`
 divisible by no element of `N`, provided only finitely many elements of `N` lie in `S`. -/
-abbrev quotientVerschiebungEquiv {N : Set ℕ} (hN : (N ∩ S).Finite) :
+def quotientVerschiebungEquiv {N : Set ℕ} (hN : (N ∩ S).Finite) :
     (BigWittVector S R ⧸ ⨆ n ∈ N, verschiebungIdeal S R n) ≃+*
       BigWittVector (S.withoutMultiples N) R :=
   quotientRestrictEquiv _ (ker_restrict_withoutMultiples hN)
 
+@[simp]
+theorem quotientVerschiebungEquiv_mk {N : Set ℕ} (hN : (N ∩ S).Finite) (x : BigWittVector S R) :
+    quotientVerschiebungEquiv hN (Ideal.Quotient.mk _ x) =
+      restrict (S.withoutMultiples_le N) x := by
+  rw [quotientVerschiebungEquiv, quotientRestrictEquiv_mk]
+
+@[simp]
+theorem quotientVerschiebungEquiv_symm_restrict {N : Set ℕ} (hN : (N ∩ S).Finite)
+    (x : BigWittVector S R) :
+    (quotientVerschiebungEquiv hN).symm (restrict (S.withoutMultiples_le N) x) =
+      Ideal.Quotient.mk _ x := by
+  rw [quotientVerschiebungEquiv, quotientRestrictEquiv_symm_restrict]
+
 variable (S R) in
 /-- Restriction induces a ring isomorphism from `W_S(R) / V_n W_{S/n}(R)` to the big Witt vectors
 indexed by the elements of `S` not divisible by `n`. -/
-abbrev quotientVerschiebungIdealEquiv (n : ℕ) :
+def quotientVerschiebungIdealEquiv (n : ℕ) :
     (BigWittVector S R ⧸ verschiebungIdeal S R n) ≃+*
       BigWittVector (S.withoutMultiples {n}) R :=
   quotientRestrictEquiv _ (ker_restrict_withoutMultiples_singleton n)
+
+@[simp]
+theorem quotientVerschiebungIdealEquiv_mk (n : ℕ) (x : BigWittVector S R) :
+    quotientVerschiebungIdealEquiv S R n (Ideal.Quotient.mk _ x) =
+      restrict (S.withoutMultiples_le {n}) x := by
+  rw [quotientVerschiebungIdealEquiv, quotientRestrictEquiv_mk]
+
+@[simp]
+theorem quotientVerschiebungIdealEquiv_symm_restrict (n : ℕ) (x : BigWittVector S R) :
+    (quotientVerschiebungIdealEquiv S R n).symm (restrict (S.withoutMultiples_le {n}) x) =
+      Ideal.Quotient.mk _ x := by
+  rw [quotientVerschiebungIdealEquiv, quotientRestrictEquiv_symm_restrict]
 
 end TauCeti.BigWittVector

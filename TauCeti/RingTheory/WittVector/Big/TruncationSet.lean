@@ -390,7 +390,7 @@ theorem withoutMultiples_le (S : TruncationSet) (N : Set ℕ) : S.withoutMultipl
   fun _ h ↦ (mem_withoutMultiples.1 h).1
 
 /-- Removing the multiples of more integers from a smaller truncation set leaves less. -/
-theorem withoutMultiples_mono {M N : Set ℕ} (h : S ≤ T) (hMN : M ⊆ N) :
+theorem withoutMultiples_le_withoutMultiples {M N : Set ℕ} (h : S ≤ T) (hMN : M ⊆ N) :
     S.withoutMultiples N ≤ T.withoutMultiples M := fun _ hm ↦
   mem_withoutMultiples.2 ⟨h (mem_withoutMultiples.1 hm).1,
     fun n hn ↦ (mem_withoutMultiples.1 hm).2 n (hMN hn)⟩

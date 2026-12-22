@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.WittVector.Big.RestrictionKernel
 Let `S = S(a,b,r)` be the cusp truncation set and `T = T(a,b,r)` its part divisible by neither `a`
 nor `b`. For every commutative ring `R`, restriction induces a ring isomorphism
 `W_S(R) / (V_a W_{S/a}(R) + V_b W_{S/b}(R)) ≃ W_T(R)`. By the theorem of Hesselholt and Nikolaus,
-for a perfect `𝔽_p`-algebra `R` the left-hand side is the relative K-group
+for coprime `a, b ≥ 2` and a perfect `𝔽_p`-algebra `R`, the left-hand side is the relative K-group
 `K_{2r}(R[x,y]/(y^a - x^b),(x,y))` of the planar cuspidal curve; that theorem is not proved here.
 
 ## Main definitions
@@ -56,11 +56,27 @@ theorem ker_restrict_cuspCoprimeSet (a b r : ℕ) :
 
 /-- Restriction induces a ring isomorphism
 `W_S(R) / (V_a W_{S/a}(R) + V_b W_{S/b}(R)) ≃ W_T(R)` for `S = S(a,b,r)` and `T = T(a,b,r)`. -/
-abbrev cuspQuotientEquiv (a b r : ℕ) :
+def cuspQuotientEquiv (a b r : ℕ) :
     (BigWittVector (cuspTruncationSet a b r) R ⧸
       verschiebungIdeal (cuspTruncationSet a b r) R a ⊔
         verschiebungIdeal (cuspTruncationSet a b r) R b) ≃+*
       BigWittVector (cuspCoprimeSet a b r) R :=
   quotientRestrictEquiv _ (ker_restrict_cuspCoprimeSet R a b r)
+
+variable {R}
+
+@[simp]
+theorem cuspQuotientEquiv_mk (a b r : ℕ) (x : BigWittVector (cuspTruncationSet a b r) R) :
+    cuspQuotientEquiv R a b r (Ideal.Quotient.mk _ x) =
+      restrict (cuspCoprimeSet_le_cuspTruncationSet a b r) x := by
+  rw [cuspQuotientEquiv, quotientRestrictEquiv_mk]
+
+@[simp]
+theorem cuspQuotientEquiv_symm_restrict (a b r : ℕ)
+    (x : BigWittVector (cuspTruncationSet a b r) R) :
+    (cuspQuotientEquiv R a b r).symm
+        (restrict (cuspCoprimeSet_le_cuspTruncationSet a b r) x) =
+      Ideal.Quotient.mk _ x := by
+  rw [cuspQuotientEquiv, quotientRestrictEquiv_symm_restrict]
 
 end TauCeti.BigWittVector
