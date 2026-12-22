@@ -12,7 +12,7 @@ import Mathlib.Tactic.Positivity
 # Examples for the Hadamard–Perron theorem
 
 * **The rate gap is needed.** For the constant sequence of the identity map of `ℝ × ℝ`, where
-  `μ = λ = 1`, every line `y = c x` with `|c| ≤ γ` gives an invariant family of graphs
+  `μ = λ = 1`, every line `y = c x` with `|c| ≤ γ` and `|c| ≤ 1` gives an invariant family of graphs
   (`TauCeti.Examples.isInvariantFamily_id`), so the family is not unique
   (`TauCeti.Examples.not_existsUnique_invariantGraphs_id`).
 * **Invertibility is not needed.** The map `(x, y) ↦ (2 x, 0)` of `ℝ × ℝ` is a perturbed split map
@@ -28,34 +28,36 @@ open scoped NNReal
 
 namespace TauCeti.Examples
 
-/-- For the identity map of `ℝ × ℝ`, every line `y = c x` of slope at most `γ ≤ 1` gives an
-invariant family. -/
-theorem isInvariantFamily_id {γ : ℝ≥0} (hγ : γ ≤ 1) {c : ℝ} (hc : |c| ≤ γ) (r : ℝ) :
+/-- For the identity map of `ℝ × ℝ`, every line `y = c x` whose slope is at most `γ` and at most one
+in absolute value gives an invariant family. -/
+theorem isInvariantFamily_id {γ : ℝ≥0} {c : ℝ} (hcγ : |c| ≤ γ) (hc : |c| ≤ 1) (r : ℝ) :
     IsInvariantFamily (fun _ : ℤ ↦ (id : ℝ × ℝ → ℝ × ℝ)) γ r fun _ x ↦ c * x := by
-  have hgraph : IsGraphMap γ r fun x : ℝ ↦ c * x := by
+  have hgraph {γ : ℝ≥0} (h : |c| ≤ γ) : IsGraphMap γ r fun x : ℝ ↦ c * x := by
     refine ⟨LipschitzOnWith.of_dist_le_mul fun x _ y _ ↦ ?_, mul_zero c⟩
     rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul]
-    exact mul_le_mul_of_nonneg_right hc (abs_nonneg _)
-  refine ⟨fun _ ↦ hgraph, fun _ ↦ ?_⟩
+    exact mul_le_mul_of_nonneg_right h (abs_nonneg _)
+  refine ⟨fun _ ↦ hgraph hcγ, fun _ ↦ ?_⟩
   rw [image_id, inter_eq_left]
   rintro _ ⟨x, hx, rfl⟩
-  exact hgraph.mk_mem_ball hγ hx
+  exact (hgraph (γ := 1) (by simpa using hc)).mk_mem_ball le_rfl hx
 
 /-- For the identity map of `ℝ × ℝ`, the invariant family of graphs is not unique. -/
-theorem not_existsUnique_invariantGraphs_id {γ : ℝ≥0} (hγ₀ : 0 < γ) (hγ : γ ≤ 1) {r : ℝ}
-    (hr : 0 < r) :
+theorem not_existsUnique_invariantGraphs_id {γ : ℝ≥0} (hγ : 0 < γ) {r : ℝ} (hr : 0 < r) :
     ¬∃! W : ℤ → Set (ℝ × ℝ), ∃ φ, IsInvariantFamily (fun _ : ℤ ↦ id) γ r φ ∧
       ∀ n, W n = (ball 0 r).graphOn (φ n) := by
   intro h
-  have heq := h.unique ⟨_, isInvariantFamily_id hγ (c := 0) (by simp) r, fun _ ↦ rfl⟩
-    ⟨_, isInvariantFamily_id hγ (c := γ) (by simp) r, fun _ ↦ rfl⟩
+  have hc : (0 : ℝ) < min γ 1 := lt_min (by exact_mod_cast hγ) one_pos
+  have hc' : |min (γ : ℝ) 1| = min (γ : ℝ) 1 := abs_of_pos hc
+  have heq := h.unique
+    ⟨_, isInvariantFamily_id (c := 0) (by simp) (by simp) r, fun _ ↦ rfl⟩
+    ⟨_, isInvariantFamily_id (c := min γ 1) (hc'.trans_le (min_le_left ..))
+      (hc'.trans_le (min_le_right ..)) r, fun _ ↦ rfl⟩
   have hx : r / 2 ∈ ball (0 : ℝ) r := by
     rw [mem_ball_zero_iff, Real.norm_of_nonneg (by positivity)]
     exact half_lt_self hr
-  have h0 : (0 : ℝ) * (r / 2) = γ * (r / 2) := graphOn_inj.1 (congrFun heq 0) hx
-  have hpos : 0 < (γ : ℝ) * (r / 2) := by positivity
+  have h0 : (0 : ℝ) * (r / 2) = min γ 1 * (r / 2) := graphOn_inj.1 (congrFun heq 0) hx
   rw [zero_mul] at h0
-  exact hpos.ne h0
+  exact (mul_pos hc (half_pos hr)).ne h0
 
 /-- The non-injective map `(x, y) ↦ (2 x, 0)` satisfies the hypotheses of the Hadamard–Perron
 theorem with `μ = 2`, `λ = 1 / 2` and no perturbation. -/

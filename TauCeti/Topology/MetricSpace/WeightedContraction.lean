@@ -16,12 +16,10 @@ Let `T` map a set `K` of functions `ι → X` into itself, and let `w : ι → �
 `T` multiplies weighted distances by a factor `κ < 1`: if `dist (φ i) (ψ i) ≤ C * w i` for all `i`,
 then `dist (T φ i) (T ψ i) ≤ κ * C * w i` for all `i`.
 
-* If `K` is closed for pointwise convergence, `X` is complete and some `φ₀ ∈ K` lies at finite
-  weighted distance from `T φ₀`, then `T` has a fixed point in `K`, and the iterates of `φ₀`
-  converge to it geometrically in the weighted distance
-  (`TauCeti.exists_fixedPoint_of_weighted_contraction`).
-* Two fixed points in `K` at finite weighted distance from each other are equal
-  (`TauCeti.eq_of_weighted_contraction`).
+If `K` is closed for pointwise convergence, `X` is complete and some `φ₀ ∈ K` lies at finite
+weighted distance from `T φ₀`, then `T` has a fixed point in `K`, and the iterates of `φ₀` converge
+to it geometrically in the weighted distance
+(`TauCeti.exists_fixedPoint_of_weighted_contraction`).
 
 This is the contraction principle for the distance `sup_i dist (φ i) (ψ i) / w i`, without the need
 to make the functions at finite distance from `φ₀` into a metric space. The weight may vanish at
@@ -42,12 +40,23 @@ itself and contracts `w`-weighted distances by `κ < 1`, and `φ₀ ∈ K` is at
 most `C` from `T φ₀`, then the iterates `T^[n] φ₀` converge geometrically, in the weighted distance,
 to a fixed point of `T` in `K`. -/
 theorem exists_fixedPoint_of_weighted_contraction [MetricSpace X] [CompleteSpace X]
-    (hκ₀ : 0 ≤ κ) (hκ : κ < 1)
-    (hK : IsClosed K) (hTK : MapsTo T K K)
+    (hκ : κ < 1) (hK : IsClosed K) (hTK : MapsTo T K K)
     (hT : ∀ φ ∈ K, ∀ ψ ∈ K, ∀ C, (∀ i, dist (φ i) (ψ i) ≤ C * w i) →
       ∀ i, dist (T φ i) (T ψ i) ≤ κ * C * w i)
     {φ₀ : ι → X} (hφ₀ : φ₀ ∈ K) (hC : ∀ i, dist (φ₀ i) (T φ₀ i) ≤ C * w i) :
     ∃ φ ∈ K, T φ = φ ∧ ∀ n i, dist (T^[n] φ₀ i) (φ i) ≤ C * κ ^ n / (1 - κ) * w i := by
+  -- for `κ < 0` the hypotheses force `C * w i = 0`, so that `φ₀` itself is a fixed point
+  rcases lt_or_ge κ 0 with hκ₀ | hκ₀
+  · have hCw (i : ι) : C * w i = 0 := by
+      have hnonneg (i : ι) : 0 ≤ C * w i := dist_nonneg.trans (hC i)
+      have := dist_nonneg.trans (hT _ hφ₀ _ hφ₀ C (fun i ↦ by simpa using hnonneg i) i)
+      rw [mul_assoc] at this
+      exact (nonpos_of_mul_nonneg_right this hκ₀).antisymm (hnonneg i)
+    have hfix : T φ₀ = φ₀ :=
+      (funext fun i ↦ dist_le_zero.1 ((hC i).trans_eq (hCw i))).symm
+    refine ⟨φ₀, hφ₀, hfix, fun n i ↦ ?_⟩
+    rw [iterate_fixed hfix, dist_self,
+      show C * κ ^ n / (1 - κ) * w i = κ ^ n / (1 - κ) * (C * w i) by ring, hCw, mul_zero]
   have hmem (n : ℕ) : T^[n] φ₀ ∈ K := hTK.iterate n hφ₀
   have hstep (n : ℕ) : ∀ i, dist (T^[n] φ₀ i) (T^[n + 1] φ₀ i) ≤ C * κ ^ n * w i := by
     induction n with
@@ -72,24 +81,5 @@ theorem exists_fixedPoint_of_weighted_contraction [MetricSpace X] [CompleteSpace
     simpa using this.mul_const (w i)
   refine tendsto_nhds_unique hTlim (((hφ i).comp (tendsto_add_atTop_nat 1)).congr fun n ↦ ?_)
   rw [comp_apply, iterate_succ_apply']
-
-/-- **Uniqueness for weighted contractions.** Two fixed points in `K` of a map contracting
-`w`-weighted distances by `κ ∈ [0, 1)` are equal if their weighted distance is finite. -/
-theorem eq_of_weighted_contraction [MetricSpace X] (hκ₀ : 0 ≤ κ) (hκ : κ < 1)
-    (hT : ∀ φ ∈ K, ∀ ψ ∈ K, ∀ C, (∀ i, dist (φ i) (ψ i) ≤ C * w i) →
-      ∀ i, dist (T φ i) (T ψ i) ≤ κ * C * w i)
-    {φ ψ : ι → X} (hφ : φ ∈ K) (hψ : ψ ∈ K) (hTφ : T φ = φ) (hTψ : T ψ = ψ)
-    (hC : ∀ i, dist (φ i) (ψ i) ≤ C * w i) : φ = ψ := by
-  have hpow (n : ℕ) : ∀ i, dist (φ i) (ψ i) ≤ κ ^ n * C * w i := by
-    induction n with
-    | zero => simpa using hC
-    | succ n ih =>
-      intro i
-      have := hT φ hφ ψ hψ _ ih i
-      rw [hTφ, hTψ] at this
-      exact this.trans_eq (by ring)
-  funext i
-  refine dist_le_zero.1 (ge_of_tendsto' (x := atTop) ?_ fun n ↦ hpow n i)
-  simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hκ₀ hκ).mul_const C).mul_const (w i)
 
 end TauCeti

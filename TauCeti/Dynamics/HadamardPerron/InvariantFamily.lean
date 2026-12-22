@@ -20,7 +20,7 @@ of `U`, of `γ`-Lipschitz maps `φ n` with `φ n 0 = 0`, such that `f n (W n)` m
 `W (n + 1)` for every `n` (`TauCeti.HadamardPerron.existsUnique_invariantGraphs`).
 
 The rate `λ` may be larger than one: only the gap between `μ` and `max 1 λ` is used. The factors `U`
-and `S` are arbitrary Banach spaces.
+and `S` are arbitrary normed spaces; completeness is used for the existence of the family only.
 
 ## Main results
 
@@ -64,10 +64,15 @@ structure IsInvariantFamily (f : ℤ → U × S → U × S) (γ : ℝ≥0) (r : 
 
 variable {γ : ℝ≥0} {r : ℝ}
 
-/-- Two graph maps of slope `γ` differ by at most `2 γ ‖x‖`. -/
-private theorem IsGraphMap.norm_sub_apply_le {φ ψ : U → S} (hφ : IsGraphMap γ r φ)
-    (hψ : IsGraphMap γ r ψ) {x : U} (hx : x ∈ ball 0 r) : ‖φ x - ψ x‖ ≤ 2 * γ * ‖x‖ :=
-  (norm_sub_le_of_le (hφ.norm_apply_le hx) (hψ.norm_apply_le hx)).trans_eq (by ring)
+/-- Every point of the graph of `φ (n + 1)` is the image under `f n` of a point of the graph of
+`φ n`. -/
+theorem IsInvariantFamily.exists_apply_eq {f : ℤ → U × S → U × S} {φ : ℤ → U → S}
+    (hφ : IsInvariantFamily f γ r φ) (n : ℤ) {ξ : U} (hξ : ξ ∈ ball 0 r) :
+    ∃ x ∈ ball (0 : U) r, f n (x, φ n x) = (ξ, φ (n + 1) ξ) := by
+  have hmem : (ξ, φ (n + 1) ξ) ∈ (ball (0 : U) r).graphOn (φ (n + 1)) := mem_graphOn.2 ⟨hξ, rfl⟩
+  rw [← hφ.image_inter] at hmem
+  obtain ⟨⟨_, ⟨x, hx, rfl⟩, hfx⟩, -⟩ := hmem
+  exact ⟨x, hx, hfx⟩
 
 /-- The sequences of graph maps of slope `γ` on the ball of radius `r` that vanish outside this
 ball, as functions on `ℤ × U`. -/
@@ -77,20 +82,17 @@ private def graphMapSequences (γ : ℝ≥0) (r : ℝ) : Set (ℤ × U → S) :=
 private theorem isClosed_graphMapSequences :
     IsClosed (graphMapSequences γ r : Set (ℤ × U → S)) := by
   have heq : (graphMapSequences γ r : Set (ℤ × U → S)) = ⋂ n : ℤ,
-      ((⋂ x ∈ ball (0 : U) r, ⋂ y ∈ ball (0 : U) r,
-        {Φ | dist (Φ (n, x)) (Φ (n, y)) ≤ γ * dist x y}) ∩ {Φ | Φ (n, 0) = 0}) ∩
-      ⋂ x ∉ ball (0 : U) r, {Φ | Φ (n, x) = 0} := by
+      ((fun Φ x ↦ Φ (n, x)) ⁻¹' {φ : U → S | LipschitzOnWith γ φ (ball 0 r)} ∩
+        {Φ | Φ (n, 0) = 0}) ∩ ⋂ x ∉ ball (0 : U) r, {Φ | Φ (n, x) = 0} := by
     ext Φ
-    simp only [graphMapSequences, mem_ofPred_eq, mem_iInter, mem_inter_iff]
+    simp only [graphMapSequences, mem_ofPred_eq, mem_iInter, mem_inter_iff, mem_preimage]
     exact forall_congr' fun n ↦ and_congr_left fun _ ↦
-      ⟨fun h ↦ ⟨lipschitzOnWith_iff_dist_le_mul.1 h.lipschitzOnWith, h.map_zero⟩,
-        fun h ↦ ⟨lipschitzOnWith_iff_dist_le_mul.2 h.1, h.2⟩⟩
+      ⟨fun h ↦ ⟨h.lipschitzOnWith, h.map_zero⟩, fun h ↦ ⟨h.1, h.2⟩⟩
   rw [heq]
-  refine isClosed_iInter fun n ↦ ((isClosed_biInter fun x _ ↦ isClosed_biInter fun y _ ↦ ?_).inter
-    ?_).inter (isClosed_iInter fun x ↦ isClosed_iInter fun _ ↦ ?_)
-  · exact isClosed_le ((continuous_apply _).dist (continuous_apply _)) continuous_const
-  · exact isClosed_eq (continuous_apply _) continuous_const
-  · exact isClosed_eq (continuous_apply _) continuous_const
+  refine isClosed_iInter fun n ↦ (((isClosed_setOfPred_lipschitzOnWith γ (ball (0 : U) r)).preimage
+    (continuous_pi fun _ ↦ continuous_apply _)).inter ?_).inter
+      (isClosed_iInter fun x ↦ isClosed_iInter fun _ ↦ ?_)
+  all_goals exact isClosed_eq (continuous_apply _) continuous_const
 
 variable [NormedSpace ℝ U] [NormedSpace ℝ S]
 
@@ -117,17 +119,6 @@ theorem isInvariantFamily_zero {A : ℤ → U ≃L[ℝ] U} {B : ℤ → S →L[�
 variable {A : ℤ → U ≃L[ℝ] U} {B : ℤ → S →L[ℝ] S} {μ lam : ℝ} {δ : ℝ≥0}
   {f : ℤ → U × S → U × S} {φ ψ : ℤ → U → S}
 
-/-- The contraction factor `(λ + δ (1 + γ)) / (μ - (1 + γ) δ)` of the graph transform is less than
-one. -/
-private theorem contraction_lt_one (h : RateConditions μ lam γ δ) :
-    (lam + δ * (1 + γ)) / (μ - (1 + γ) * δ) < 1 :=
-  (div_lt_one (zero_lt_one.trans h.one_lt_expansion)).2 h.weighted_gap
-
-/-- The contraction factor of the graph transform is nonnegative. -/
-private theorem contraction_nonneg (hlam : 0 ≤ lam) (h : RateConditions μ lam γ δ) :
-    0 ≤ (lam + δ * (1 + γ)) / (μ - (1 + γ) * δ) :=
-  div_nonneg (add_nonneg hlam (by positivity)) (zero_lt_one.trans h.one_lt_expansion).le
-
 /-- **Existence of the invariant graphs.** For a sequence of perturbed split maps with uniform
 constants there is an invariant family of graphs of `γ`-Lipschitz maps through zero. -/
 theorem exists_isInvariantFamily [CompleteSpace U] [CompleteSpace S]
@@ -149,7 +140,7 @@ theorem exists_isInvariantFamily [CompleteSpace U] [CompleteSpace S]
       exact (hf (p.1 - 1)).norm_graphTransform_sub_le h (hΦ _).1 (hΨ _).1
         (fun x _ ↦ (dist_eq_norm (Φ (p.1 - 1, x)) _).symm.trans_le (hC _)) hp
     · rw [(hTK hΦ p.1).2 p.2 hp, (hTK hΨ p.1).2 p.2 hp, dist_self, mul_assoc]
-      exact mul_nonneg (contraction_nonneg hlam h) (dist_nonneg.trans (hC p))
+      exact mul_nonneg (h.contraction_nonneg hlam) (dist_nonneg.trans (hC p))
   have hT0 (p : ℤ × U) : dist ((0 : ℤ × U → S) p) (T 0 p) ≤ 2 * γ * ‖p.2‖ := by
     by_cases hp : p.2 ∈ ball 0 r
     · rw [dist_eq_norm]
@@ -157,7 +148,7 @@ theorem exists_isInvariantFamily [CompleteSpace U] [CompleteSpace S]
     · rw [(hTK h0 p.1).2 p.2 hp, Pi.zero_apply, dist_self]
       positivity
   obtain ⟨Φ, hΦK, hTΦ, -⟩ := exists_fixedPoint_of_weighted_contraction
-    (contraction_nonneg hlam h) (contraction_lt_one h) isClosed_graphMapSequences hTK hT h0 hT0
+    h.contraction_lt_one isClosed_graphMapSequences hTK hT h0 hT0
   refine ⟨fun n x ↦ Φ (n, x), fun n ↦ (hΦK n).1, fun n ↦ ?_⟩
   rw [(hf n).image_graphOn_inter_ball h (hΦK n).1, graphOn_inj]
   intro x _
@@ -166,14 +157,16 @@ theorem exists_isInvariantFamily [CompleteSpace U] [CompleteSpace S]
 namespace IsInvariantFamily
 
 /-- Each map of an invariant family is the graph transform of the preceding one. -/
-theorem eqOn_graphTransform [CompleteSpace U] (hφ : IsInvariantFamily f γ r φ) (n : ℤ)
+theorem eqOn_graphTransform (hφ : IsInvariantFamily f γ r φ) (n : ℤ)
     (hf : IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (h : RateConditions μ lam γ δ) :
     EqOn (graphTransform (f n) r (φ n)) (φ (n + 1)) (ball 0 r) := by
-  rw [← graphOn_inj, ← hf.image_graphOn_inter_ball h (hφ.isGraphMap n), hφ.image_inter n]
+  intro ξ hξ
+  obtain ⟨x, hx, hfx⟩ := hφ.exists_apply_eq n hξ
+  simpa only [hfx] using hf.graphTransform_fst h (hφ.isGraphMap n) hx (by rwa [hfx])
 
 /-- **Uniqueness of the invariant graphs.** Two invariant families of graphs for the same sequence
 of perturbed split maps agree on the ball of radius `r`. -/
-theorem eqOn [CompleteSpace U] (hφ : IsInvariantFamily f γ r φ) (hψ : IsInvariantFamily f γ r ψ)
+theorem eqOn (hφ : IsInvariantFamily f γ r φ) (hψ : IsInvariantFamily f γ r ψ)
     (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (h : RateConditions μ lam γ δ)
     (n : ℤ) : EqOn (φ n) (ψ n) (ball 0 r) := by
   set κ := (lam + δ * (1 + γ)) / (μ - (1 + γ) * δ)
@@ -185,13 +178,16 @@ theorem eqOn [CompleteSpace U] (hφ : IsInvariantFamily f γ r φ) (hψ : IsInva
     | succ L ih =>
       intro n x hx
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by ring⟩
-      rw [← hφ.eqOn_graphTransform m (hf m) h hx, ← hψ.eqOn_graphTransform m (hf m) h hx]
-      exact ((hf m).norm_graphTransform_sub_le h (hφ.isGraphMap m) (hψ.isGraphMap m) (ih m)
-        hx).trans_eq (by ring)
+      obtain ⟨u, hu, hfu⟩ := hφ.exists_apply_eq m hx
+      obtain ⟨v, hv, hfv⟩ := hψ.exists_apply_eq m hx
+      have := (hf m).norm_snd_sub_snd_le h (hφ.isGraphMap m) (hψ.isGraphMap m) (ih m) hu hv
+        (by rw [hfu, hfv])
+      rw [hfu, hfv] at this
+      exact this.trans_eq (by ring)
   intro x hx
   refine sub_eq_zero.1 (norm_le_zero_iff.1 (ge_of_tendsto' (x := atTop) ?_ fun L ↦ hpow L n x hx))
-  simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (contraction_nonneg (hf 0).rate_nonneg h)
-    (contraction_lt_one h)).mul_const (2 * (γ : ℝ))).mul_const ‖x‖
+  simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (h.contraction_nonneg (hf 0).rate_nonneg)
+    h.contraction_lt_one).mul_const (2 * (γ : ℝ))).mul_const ‖x‖
 
 /-- **Expansion on the invariant graphs.** Between two points of the graph of `φ n`, the map `f n`
 expands distances by at least `μ - (1 + γ) δ`. -/
@@ -247,7 +243,7 @@ theorem exists_backward (hφ : IsInvariantFamily f γ r φ)
 /-- **Exponential characterisation of the invariant graphs.** If a point `z 0` has a backward orbit
 `z L`, `L ≥ 0`, in the box, and `‖z L‖ ≤ C / ν ^ L` for some rate `ν > λ + δ (1 + γ)`, then `z 0`
 lies on the graph of `φ n`. The maps `f n` are not assumed injective. -/
-theorem mem_graphOn_of_backward [CompleteSpace U] (hφ : IsInvariantFamily f γ r φ)
+theorem mem_graphOn_of_backward (hφ : IsInvariantFamily f γ r φ)
     (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (h : RateConditions μ lam γ δ) {n : ℤ}
     {z : ℕ → U × S} (hz : ∀ L, z L ∈ ball 0 r)
     (hfz : ∀ L : ℕ, f (n - (L + 1 : ℕ)) (z (L + 1)) = z L) {C ν : ℝ}
@@ -261,9 +257,10 @@ theorem mem_graphOn_of_backward [CompleteSpace U] (hφ : IsInvariantFamily f γ 
   -- the distance to the graphs along the stable factor grows by at most `θ` in a forward step
   have hstep (L : ℕ) : ‖(z L).2 - φ (n - L) (z L).1‖ ≤
       θ * ‖(z (L + 1)).2 - φ (n - (L + 1 : ℕ)) (z (L + 1)).1‖ := by
-    have hv := (hf (n - (L + 1 : ℕ))).norm_snd_sub_graphTransform_le h
-      (hφ.isGraphMap (n - (L + 1 : ℕ))) (hz (L + 1)) (by rw [hfz]; exact hz₁ L)
-    rw [hfz, hφ.eqOn_graphTransform _ (hf _) h (hz₁ L)] at hv
+    obtain ⟨x, hx, hfx⟩ := hφ.exists_apply_eq (n - (L + 1 : ℕ)) (hz₁ L)
+    have hv := (hf _).norm_snd_sub_le_of_fst_eq h (hφ.isGraphMap _) (hz (L + 1)) hx
+      (by rw [hfx, hfz])
+    rw [hfx, hfz] at hv
     have hn : n - (L + 1 : ℕ) + 1 = n - (L : ℤ) := by push_cast; ring
     rwa [hn] at hv
   have hpow (L : ℕ) : ‖(z 0).2 - φ n (z 0).1‖ ≤ θ ^ L * ‖(z L).2 - φ (n - L) (z L).1‖ := by
@@ -286,7 +283,7 @@ theorem mem_graphOn_of_backward [CompleteSpace U] (hφ : IsInvariantFamily f γ 
 
 /-- **The invariant graphs in terms of backward orbits.** A point lies on the graph of `φ n` exactly
 when it has a backward orbit in the box which decays at the rate `μ - (1 + γ) δ > 1`. -/
-theorem mem_graphOn_iff [CompleteSpace U] (hφ : IsInvariantFamily f γ r φ)
+theorem mem_graphOn_iff (hφ : IsInvariantFamily f γ r φ)
     (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (h : RateConditions μ lam γ δ) {n : ℤ}
     {w : U × S} :
     w ∈ (ball 0 r).graphOn (φ n) ↔ ∃ z : ℕ → U × S, z 0 = w ∧ (∀ L, z L ∈ ball 0 r) ∧
