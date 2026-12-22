@@ -492,11 +492,7 @@ private theorem highestProj_mul_k (hq : q ≠ 0) (y : Y) (a : QuantizedEnvelopin
   | add a b ha hb => rw [add_mul, map_add, ha, hb, map_add, smul_add]
   | smul c a ha => rw [smul_mul_assoc, map_smul, ha, map_smul, smul_comm]
   | mon x w z =>
-    have hz : positiveHalf D q z * k D q y = k D q y * positiveHalf D q
-        (halfScale _ _ (fun i => q ^ D.pairing (D.root i) (-y)) z) := by
-      rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k,
-        add_neg_cancel, k_zero, one_mul]
-    rw [mul_assoc, mul_assoc, hz, ← mul_assoc (k D q w), k_mul_k, highestProj_mon,
+    rw [mul_assoc, mul_assoc, positiveHalf_mul_k, ← mul_assoc (k D q w), k_mul_k, highestProj_mon,
       highestProj_mon, halfAugmentation_halfScale, smul_smul, map_add, zpow_add₀ hq]
     ring_nf
 
