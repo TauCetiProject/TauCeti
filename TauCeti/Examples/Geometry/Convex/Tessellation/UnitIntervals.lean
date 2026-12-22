@@ -8,9 +8,10 @@ module
 public import TauCeti.Geometry.Convex.Tessellation.Basic
 
 import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.Algebra.Order.Interval.Set.Group
+import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Analysis.Convex.Strict.Extreme
 import Mathlib.Order.Interval.Finset.Defs
-import Mathlib.Order.Interval.Set.Infinite
 import TauCeti.Analysis.Convex.Exposed
 
 /-!
@@ -66,14 +67,7 @@ theorem locallyFinite_unitIntervalCell :
 
 /-- The unit intervals `[n, n + 1]`, `n ∈ ℤ`, form a tessellation of `ℝ`. -/
 theorem isTessellation_range_unitIntervalCell : IsTessellation (range unitIntervalCell) where
-  locallyFinite := by
-    have hfun : (fun K : range unitIntervalCell ↦ ((K : NonemptyCompacts ℝ) : Set ℝ)) =
-        (fun n ↦ (unitIntervalCell n : Set ℝ)) ∘
-          (Equiv.ofInjective _ unitIntervalCell_injective).symm := by
-      funext K
-      simp only [Function.comp_apply, Equiv.apply_ofInjective_symm]
-    rw [hfun]
-    exact locallyFinite_unitIntervalCell.comp_injective (Equiv.symm _).injective
+  locallyFinite := .of_comp_surjective rangeFactorization_surjective locallyFinite_unitIntervalCell
   convex := by
     rintro _ ⟨n, rfl⟩
     simpa using convex_Icc (n : ℝ) (n + 1)
@@ -82,23 +76,11 @@ theorem isTessellation_range_unitIntervalCell : IsTessellation (range unitInterv
     rw [coe_unitIntervalCell, interior_Icc]
     exact nonempty_Ioo.2 (by linarith)
   biUnion_eq_univ := by
-    refine eq_univ_of_forall fun x ↦ mem_iUnion₂.2 ⟨unitIntervalCell ⌊x⌋, mem_range_self _, ?_⟩
-    rw [coe_unitIntervalCell]
-    exact ⟨Int.floor_le x, (Int.lt_floor_add_one x).le⟩
+    simpa only [biUnion_range, coe_unitIntervalCell] using iUnion_Icc_intCast ℝ
   pairwise_disjoint_interior := by
     rintro _ ⟨m, rfl⟩ _ ⟨n, rfl⟩ hne
-    have hmn : m ≠ n := fun h ↦ hne (h ▸ rfl)
     simp only [coe_unitIntervalCell, interior_Icc]
-    refine disjoint_left.2 fun z hzm hzn ↦ hmn ?_
-    have h1 : (m : ℝ) < ((n + 1 : ℤ) : ℝ) := by
-      push_cast
-      linarith [hzm.1, hzn.2]
-    have h2 : (n : ℝ) < ((m + 1 : ℤ) : ℝ) := by
-      push_cast
-      linarith [hzn.1, hzm.2]
-    have h1' : m < n + 1 := by exact_mod_cast h1
-    have h2' : n < m + 1 := by exact_mod_cast h2
-    omega
+    exact pairwise_disjoint_Ioo_intCast ℝ fun h ↦ hne (h ▸ rfl)
 
 /-- The tessellation of `ℝ` by unit intervals is face-to-face: two cells are equal, meet in a
 common endpoint, or are disjoint. -/
@@ -115,14 +97,7 @@ theorem isFaceToFace_range_unitIntervalCell : IsFaceToFace (range unitIntervalCe
     exact isExposed_empty
   · -- The cells `[n + 1, n + 2]` and `[n, n + 1]` meet in the left endpoint of the first.
     push_cast
-    rw [show Icc ((n : ℝ) + 1) (n + 1 + 1) ∩ Icc (n : ℝ) (n + 1) = {(n : ℝ) + 1} by
-        ext z
-        simp only [mem_inter_iff, mem_Icc, mem_singleton_iff]
-        constructor
-        · rintro ⟨⟨h1, -⟩, -, h2⟩
-          linarith
-        · rintro rfl
-          exact ⟨⟨le_rfl, by linarith⟩, by linarith, le_rfl⟩]
+    rw [inter_comm, Icc_inter_Icc_eq_singleton (by linarith) (by linarith)]
     rw [← segment_eq_Icc (show (n : ℝ) + 1 ≤ n + 1 + 1 by linarith), segment_symm]
     exact ContinuousLinearMap.isExposed_segment_singleton_right (ContinuousLinearMap.id ℝ ℝ)
       (by simp)
@@ -130,14 +105,7 @@ theorem isFaceToFace_range_unitIntervalCell : IsFaceToFace (range unitIntervalCe
     exact IsExposed.refl _
   · -- The cells `[m, m + 1]` and `[m + 1, m + 2]` meet in the right endpoint of the first.
     push_cast
-    rw [show Icc (m : ℝ) (m + 1) ∩ Icc ((m : ℝ) + 1) (m + 1 + 1) = {(m : ℝ) + 1} by
-        ext z
-        simp only [mem_inter_iff, mem_Icc, mem_singleton_iff]
-        constructor
-        · rintro ⟨⟨-, h1⟩, h2, -⟩
-          linarith
-        · rintro rfl
-          exact ⟨⟨by linarith, le_rfl⟩, le_rfl, by linarith⟩]
+    rw [Icc_inter_Icc_eq_singleton (by linarith) (by linarith)]
     rw [← segment_eq_Icc (show (m : ℝ) ≤ m + 1 by linarith)]
     exact ContinuousLinearMap.isExposed_segment_singleton_right (ContinuousLinearMap.id ℝ ℝ)
       (by simp)
@@ -148,7 +116,7 @@ theorem isFaceToFace_range_unitIntervalCell : IsFaceToFace (range unitIntervalCe
     exact isExposed_empty
 
 /-- The integer `j` lies in exactly two unit intervals, `[j - 1, j]` and `[j, j + 1]`. -/
-theorem setOf_int_mem_unitIntervalCell (j : ℤ) :
+theorem setOf_intCast_mem_unitIntervalCell (j : ℤ) :
     {K ∈ range unitIntervalCell | (j : ℝ) ∈ (K : Set ℝ)} =
       {unitIntervalCell (j - 1), unitIntervalCell j} := by
   ext K
@@ -198,15 +166,15 @@ theorem isNormal_range_unitIntervalCell : IsNormal (range unitIntervalCell) wher
         exacts [⟨m, rfl⟩, ⟨m + 1, by push_cast; ring⟩]
       have hcells : {K ∈ range unitIntervalCell | (F : Set ℝ) ⊆ K} =
           {unitIntervalCell (j - 1), unitIntervalCell j} := by
-        simp only [hFz, singleton_subset_iff, setOf_int_mem_unitIntervalCell]
+        simp only [hFz, singleton_subset_iff, setOf_intCast_mem_unitIntervalCell]
       rw [hcells, encard_pair (unitIntervalCell_injective.ne (by omega))]
-      rfl
+      norm_num
     · -- A `1`-face is a cell, and the only cell containing it is itself.
       have hT := isTessellation_range_unitIntervalCell
       have hfaces := hT.tessFaces_finrank
       rw [Module.finrank_self] at hfaces
       rw [hfaces] at hF
       rw [hT.setOf_subset_eq_singleton hF, encard_singleton]
-      rfl
+      norm_num
 
 end TauCeti

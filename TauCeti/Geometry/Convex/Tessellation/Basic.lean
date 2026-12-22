@@ -28,11 +28,15 @@ cells with nonempty interiors which cover `E` and have pairwise disjoint interio
 `TopologicalSpace.NonemptyCompacts E`, so a tessellation and its sets of faces are sets of
 nonempty compact sets.
 
-The `k`-faces of a nonempty compact set `K` are its nonempty exposed subsets whose affine hull has
-dimension `k` (`TauCeti.faces`), and the `k`-faces of a tessellation are those of its cells
-(`TauCeti.tessFaces`). A tessellation is *face-to-face* when any two cells meet, if at all, in an
-exposed subset of each (`TauCeti.IsFaceToFace`), and *normal* when moreover every `k`-face lies in
-exactly `d - k + 1` cells, `d` being the dimension of `E` (`TauCeti.IsNormal`). The number of
+The `k`-faces of a nonempty compact set `K` are its nonempty exposed subsets `F` with
+`finrank ℝ (vectorSpan ℝ F) = k` (`TauCeti.faces`); when `E` is finite-dimensional, `k` is the
+dimension of the affine hull of `F`. In infinite dimension `finrank` is `0` on an
+infinite-dimensional span, so such faces are counted among the `0`-faces. The `k`-faces of a
+tessellation are those of its cells (`TauCeti.tessFaces`). A tessellation is *face-to-face* when
+any two cells meet, if at all, in an exposed subset of each (`TauCeti.IsFaceToFace`), and *normal*
+when moreover every `k`-face lies in exactly `d - k + 1` cells, where `d = finrank ℝ E`
+(`TauCeti.IsNormal`). This is meant for finite-dimensional `E`, which is automatic for a
+tessellation since its cells have nonempty interior. The number of
 `k`-faces incident with a face `F`, those contained in `F` or containing it, is
 `TauCeti.incidence`.
 
@@ -88,13 +92,16 @@ structure IsTessellation (T : Set (NonemptyCompacts E)) : Prop where
   pairwise_disjoint_interior :
     T.Pairwise fun K L ↦ Disjoint (interior (K : Set E)) (interior (L : Set E))
 
-/-- The **`k`-faces** of a nonempty compact set `K`: its nonempty exposed subsets whose affine hull
-has dimension `k`. -/
+/-- The **`k`-faces** of a nonempty compact set `K`: its nonempty exposed subsets `F` with
+`finrank ℝ (vectorSpan ℝ F) = k`. When that span is finite-dimensional (for instance when `E` is),
+`k` is the dimension of the affine hull of `F`; in infinite dimension `finrank` is `0` on an
+infinite-dimensional span, so exposed subsets with infinite-dimensional affine hull are
+`0`-faces. -/
 def faces (k : ℕ) (K : NonemptyCompacts E) : Set (NonemptyCompacts E) :=
   {F | IsExposed ℝ (K : Set E) F ∧ finrank ℝ (vectorSpan ℝ (F : Set E)) = k}
 
-/-- A nonempty compact set is a `k`-face of `K` exactly when it is an exposed subset of `K` whose
-affine hull has dimension `k`. -/
+/-- A nonempty compact set `F` is a `k`-face of `K` exactly when it is an exposed subset of `K` with
+`finrank ℝ (vectorSpan ℝ F) = k`. -/
 @[simp]
 theorem mem_faces {k : ℕ} {K F : NonemptyCompacts E} :
     F ∈ faces k K ↔ IsExposed ℝ (K : Set E) F ∧ finrank ℝ (vectorSpan ℝ (F : Set E)) = k :=
@@ -139,42 +146,21 @@ theorem incidence_def (T : Set (NonemptyCompacts E)) (k : ℕ) (F : NonemptyComp
   (rfl)
 
 /-- A set of cells is **normal** when it is face-to-face and every `k`-face lies in exactly
-`d - k + 1` cells, where `d` is the dimension of `E`. -/
+`d - k + 1` cells, where `d = finrank ℝ E`. The condition is meant for finite-dimensional `E`
+(`finrank ℝ E` is `0` otherwise); for a tessellation this is automatic, since its cells have
+nonempty interior. -/
 structure IsNormal (T : Set (NonemptyCompacts E)) : Prop where
   /-- A normal set of cells is face-to-face. -/
   isFaceToFace : IsFaceToFace T
-  /-- Every `k`-face lies in exactly `d - k + 1` cells. -/
+  /-- Every `k`-face lies in exactly `finrank ℝ E - k + 1` cells. -/
   encard_setOf_subset : ∀ k, ∀ F ∈ tessFaces k T,
     {K ∈ T | (F : Set E) ⊆ K}.encard = (finrank ℝ E - k + 1 : ℕ)
 
 end Definitions
 
-section Faces
+section FiniteDimensional
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- A nonempty compact set with nonempty interior in a space of dimension `d` is its own unique
-`d`-face. -/
-theorem faces_finrank {K : NonemptyCompacts E} (hK : (interior (K : Set E)).Nonempty) :
-    faces (finrank ℝ E) K = {K} := by
-  -- `K` is a compact neighbourhood of an interior point, so `E` is finite-dimensional (Riesz).
-  obtain ⟨x, hx⟩ := hK
-  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
-  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
-  have htop : affineSpan ℝ (K : Set E) = ⊤ :=
-    top_unique ((isOpen_interior.affineSpan_eq_top ⟨x, hx⟩).symm.le.trans
-      (affineSpan_mono ℝ interior_subset))
-  have hspan : finrank ℝ (vectorSpan ℝ (K : Set E)) = finrank ℝ E := by
-    rw [← direction_affineSpan, htop, AffineSubspace.direction_top, finrank_top]
-  ext F
-  simp only [mem_faces, mem_singleton_iff]
-  constructor
-  · rintro ⟨hF, hdim⟩
-    exact NonemptyCompacts.ext (hF.eq_of_finrank_vectorSpan_eq F.nonempty (hdim.trans hspan.symm))
-  · rintro rfl
-    exact ⟨IsExposed.refl _, hspan⟩
-
-variable [FiniteDimensional ℝ E]
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [FiniteDimensional ℝ E]
 
 /-- A nonempty compact set has no `k`-faces for `k` larger than the dimension of the space. -/
 theorem faces_eq_empty_of_finrank_lt {k : ℕ} (hk : finrank ℝ E < k) (K : NonemptyCompacts E) :
@@ -226,7 +212,34 @@ theorem IsFaceToFace.incidence_self {T : Set (NonemptyCompacts E)} (hT : IsFaceT
       exact ⟨hF, Or.inl subset_rfl⟩
   rw [incidence_def, this, encard_singleton]
 
-end Faces
+end FiniteDimensional
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A nonempty compact set with nonempty interior in a space of dimension `d` is its own unique
+`d`-face. -/
+theorem faces_finrank {K : NonemptyCompacts E} (hK : (interior (K : Set E)).Nonempty) :
+    faces (finrank ℝ E) K = {K} := by
+  -- `K` is a compact neighbourhood of an interior point, so `E` is finite-dimensional (Riesz).
+  obtain ⟨x, hx⟩ := hK
+  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
+  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  have htop : affineSpan ℝ (K : Set E) = ⊤ :=
+    top_unique ((isOpen_interior.affineSpan_eq_top ⟨x, hx⟩).symm.le.trans
+      (affineSpan_mono ℝ interior_subset))
+  have hspan : finrank ℝ (vectorSpan ℝ (K : Set E)) = finrank ℝ E := by
+    rw [← direction_affineSpan, htop, AffineSubspace.direction_top, finrank_top]
+  ext F
+  simp only [mem_faces, mem_singleton_iff]
+  constructor
+  · rintro ⟨hF, hdim⟩
+    exact NonemptyCompacts.ext (hF.eq_of_finrank_vectorSpan_eq F.nonempty (hdim.trans hspan.symm))
+  · rintro rfl
+    exact ⟨IsExposed.refl _, hspan⟩
+
+end Normed
 
 namespace IsTessellation
 
@@ -278,13 +291,6 @@ theorem setOf_subset_eq_singleton (hT : IsTessellation T) (hK : K ∈ T) :
   rintro rfl
   exact ⟨hK, subset_rfl⟩
 
-end TopologicalVectorSpace
-
-section Normed
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {T : Set (NonemptyCompacts E)} {K L : NonemptyCompacts E}
-
 /-- Two distinct cells `K` and `L` of a tessellation lie on the two sides of a closed hyperplane
 `{f = u}`: `f ≤ u` on `K`, `u ≤ f` on `L`, and `f < u` on the interior of `K`. -/
 theorem exists_separating_of_ne (hT : IsTessellation T) (hK : K ∈ T) (hL : L ∈ T)
@@ -296,6 +302,8 @@ theorem exists_separating_of_ne (hT : IsTessellation T) (hK : K ∈ T) (hL : L �
   refine ⟨f, u, hfK, fun x hx ↦ ?_, hfL⟩
   exact closure_minimal (fun z hz ↦ (hfK z hz).le) (isClosed_le f.continuous continuous_const)
     (hT.subset_closure_interior hK hx)
+
+variable [T2Space E]
 
 /-- A segment from a point `y` of a cell `K` to a point `x` outside `K` leaves `K` into another
 cell `L`: there are parameters `t₀ < t₁` in `[0, 1]` such that the point at `t₀` lies in `K ∩ L`
@@ -376,6 +384,13 @@ theorem isConvexPolyhedron (hT : IsTessellation T) (hK : K ∈ T) :
   have := isConvexPolyhedron_setOf_forall fun L : N ↦
     (f L).toContinuousAffineMap - ContinuousAffineMap.const ℝ E (u L)
   simpa [sub_nonpos] using this
+
+end TopologicalVectorSpace
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {T : Set (NonemptyCompacts E)} {K L : NonemptyCompacts E}
 
 /-- **Cells are polytopes.** Every cell of a tessellation is the convex hull
 of finitely many points. -/
