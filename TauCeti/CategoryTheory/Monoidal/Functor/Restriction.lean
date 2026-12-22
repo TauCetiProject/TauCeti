@@ -19,9 +19,9 @@ Let `P : C ⥤ D` be a lax monoidal functor such that every object of `D` is a r
 `P.obj X`. Restriction along `P` is then faithful on lax monoidal functors and monoidal natural
 transformations. A natural transformation `τ : F ⟶ G` between lax monoidal functors on `D` is
 monoidal exactly when its restriction along `P` is, provided that `G` sends the tensorators of `P`
-to monomorphisms. If `P` is strong monoidal, the tensorators are isomorphisms. If `P` is strong
-monoidal and full, restriction along `P` is fully faithful on lax monoidal functors, and therefore
-also on strong monoidal functors.
+to monomorphisms. If the tensorators of `P` are split monomorphisms, this holds for every `G`. If in
+addition `P` is full, restriction along `P` is fully faithful on lax monoidal functors. A strong
+monoidal functor `P` has invertible tensorators, so the results apply to strong monoidal functors.
 
 Two known cases are the monoidal quotient functor
 (`CategoryTheory.Quotient.fullyFaithfulMonoidalWhiskeringLeft`), which is full and surjective on
@@ -33,7 +33,8 @@ objects, and the embedding into the idempotent completion. No additivity is need
   checked after restriction along `P`.
 * `CategoryTheory.Functor.faithful_precomposeLaxMonoidal_of_retractClosure_eq_top` and
   `CategoryTheory.Functor.full_precomposeLaxMonoidal_of_retractClosure_eq_top`: restriction of lax
-  monoidal functors along `P` is faithful, and it is full when `P` is strong monoidal and full.
+  monoidal functors along `P` is faithful, and it is full when `P` is full and its tensorators are
+  split monomorphisms.
 * `TauCeti.MonoidalFunctor.faithful_whiskeringLeft_of_retractClosure_eq_top` and
   `TauCeti.MonoidalFunctor.full_whiskeringLeft_of_retractClosure_eq_top`: the same two statements
   for restriction of strong monoidal functors along a strong monoidal functor.
@@ -93,11 +94,13 @@ theorem faithful_precomposeLaxMonoidal_of_retractClosure_eq_top [P.LaxMonoidal]
     LaxMonoidalFunctor.hom_ext <| ((whiskeringLeft C D E).obj P).map_injective <|
       congrArg LaxMonoidalFunctor.Hom.hom h
 
-/-- If `P` is strong monoidal and full and every object of `D` is a retract of an object `P.obj X`,
-every monoidal natural transformation between restrictions of lax monoidal functors along `P` is the
+/-- Let `P` be a full lax monoidal functor whose tensorators are split monomorphisms, for instance a
+full strong monoidal functor. If every object of `D` is a retract of an object `P.obj X`, every
+monoidal natural transformation between restrictions of lax monoidal functors along `P` is the
 restriction of a monoidal natural transformation. -/
-theorem full_precomposeLaxMonoidal_of_retractClosure_eq_top [P.Monoidal] [P.Full]
-    (hP : P.essImage.retractClosure = ⊤) : (P.precomposeLaxMonoidal (E := E)).Full where
+theorem full_precomposeLaxMonoidal_of_retractClosure_eq_top [P.LaxMonoidal] [P.Full]
+    [∀ A B, IsSplitMono (μ P A B)] (hP : P.essImage.retractClosure = ⊤) :
+    (P.precomposeLaxMonoidal (E := E)).Full where
   map_surjective {F G} α := by
     have := full_whiskeringLeft_obj_of_retractClosure_eq_top E hP
     obtain ⟨τ, h⟩ := ((whiskeringLeft C D E).obj P).map_surjective
