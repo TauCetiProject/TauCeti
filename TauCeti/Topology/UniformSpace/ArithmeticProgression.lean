@@ -14,14 +14,15 @@ import Mathlib.Topology.UniformSpace.Ascoli
 /-!
 # Limits of uniformly continuous functions along arithmetic progressions
 
-A uniformly continuous function on `ℝ` that has the same limit `y` along each progression
-`n ↦ n t + r` of a fixed step `t > 0` tends to `y` at infinity
-(`UniformContinuous.tendsto_atTop_of_forall_tendsto_nat_mul_add`): the functions `r ↦ f (n t + r)`
-are equicontinuous, so on the compact interval `[0, t]` their pointwise convergence is uniform.
+A uniformly continuous function `f` on `ℝ` that has the same limit `y` along each progression
+`n ↦ n t + r` of a fixed step `t > 0` satisfies `f s → y` as `s → +∞`, that is, along `atTop`
+(`UniformContinuous.tendsto_atTop_of_forall_tendsto_nat_mul_add`); this is a one-sided limit, not
+one along `cocompact ℝ`. The functions `r ↦ f (n t + r)` are equicontinuous, so on the compact
+interval `[0, t]` their pointwise convergence is uniform.
 
 Uniform continuity cannot be weakened to continuity: a continuous function with bumps of height `1`
 at the points `n + 1 / n` and of width less than `1 / n ^ 2` tends to `0` along every progression
-of step `1`, and it does not tend to `0`.
+of step `1`, and it does not tend to `0` as `s → +∞`.
 -/
 
 public section
@@ -29,7 +30,8 @@ public section
 open Filter Set Topology Uniformity
 
 /-- A uniformly continuous function on `ℝ` that tends to `y` along every progression
-`n ↦ n t + r` with `0 ≤ r ≤ t`, for one step `t > 0`, tends to `y` at infinity. -/
+`n ↦ n t + r` with `0 ≤ r ≤ t`, for one step `t > 0`, satisfies `f s → y` as `s → +∞`
+(along `atTop`). -/
 theorem UniformContinuous.tendsto_atTop_of_forall_tendsto_nat_mul_add {β : Type*} [UniformSpace β]
     {f : ℝ → β} (hf : UniformContinuous f) {y : β} {t : ℝ} (ht : 0 < t)
     (h : ∀ r ∈ Icc 0 t, Tendsto (fun n : ℕ ↦ f (n * t + r)) atTop (𝓝 y)) :
