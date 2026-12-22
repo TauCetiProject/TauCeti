@@ -97,7 +97,8 @@ theorem eq_toUnit_comp_constantSection {T : Over S} (p : T ⟶ (constant S G).X)
     (h : constantPoint p ⁻¹ᵁ deltaOpen (ULift.{u} ℤ) G g = ⊤) :
     p = toUnit T ≫ constantSection S G g := by
   apply constantPoint_injective
-  rw [constantPoint_toUnit_comp_constantSection, hom_Spec_eq_of_preimage_deltaOpen _ h]
+  rw [constantPoint_toUnit_comp_constantSection,
+    eq_comp_Spec_map_eval_of_preimage_deltaOpen_eq_top _ h]
   congr 1
   exact specULiftZIsTerminal.hom_ext _ _
 

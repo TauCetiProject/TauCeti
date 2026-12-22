@@ -134,20 +134,20 @@ noncomputable def ofGroupScheme {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.m
 
 /-- The underlying presheaf of the group algebraic space of `f : G ⟶ S` is that of `G`. -/
 @[simp]
-theorem obj_ofGroupScheme {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)] :
+theorem ofGroupScheme_obj {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)] :
     (ofGroupScheme f).obj = (Over.post yoneda).obj (Over.mk f) :=
   (rfl)
 
 /-- The functor from group schemes over `S` to group objects over `h_S`: the Yoneda embedding, with
 the group law it induces. Its values are the group algebraic spaces `ofGroupScheme`
-(`ofGroupScheme_obj`). -/
+(`ofGroupSchemeFunctor_obj`). -/
 noncomputable def ofGroupSchemeFunctor (S : Scheme.{u}) :
     Grp (Over S) ⥤ Grp (Over (yoneda.obj S)) :=
   (Over.post yoneda).mapGrp
 
 /-- The functor `ofGroupSchemeFunctor S` sends a group scheme to its group algebraic space. -/
 @[simp]
-theorem ofGroupScheme_obj {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)] :
+theorem ofGroupSchemeFunctor_obj {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)] :
     (ofGroupSchemeFunctor S).obj ⟨Over.mk f⟩ = ⟨(ofGroupScheme f).obj⟩ :=
   (rfl)
 
@@ -157,24 +157,24 @@ theorem isAlgebraicSpace_ofGroupSchemeFunctor_obj {S : Scheme.{u}} (G : Grp (Ove
   .yoneda_obj G.X.left
 
 /-- On underlying objects, `ofGroupSchemeFunctor S` is the Yoneda embedding. -/
-theorem ofGroupScheme_forget (S : Scheme.{u}) :
+theorem ofGroupSchemeFunctor_comp_forget (S : Scheme.{u}) :
     ofGroupSchemeFunctor S ⋙ Grp.forget _ = Grp.forget (Over S) ⋙ Over.post yoneda :=
   (rfl)
 
 /-- Homomorphisms of group schemes over `S` are the same as homomorphisms of their group algebraic
 spaces. -/
-noncomputable def ofGroupSchemeFullyFaithful (S : Scheme.{u}) :
+noncomputable def ofGroupSchemeFunctorFullyFaithful (S : Scheme.{u}) :
     (ofGroupSchemeFunctor S).FullyFaithful :=
   (Functor.FullyFaithful.ofFullyFaithful (Over.post yoneda)).mapGrp
 
 /-- A homomorphism of group schemes is determined by the homomorphism of group algebraic spaces. -/
-instance ofGroupScheme_faithful (S : Scheme.{u}) : (ofGroupSchemeFunctor S).Faithful :=
-  (ofGroupSchemeFullyFaithful S).faithful
+instance ofGroupSchemeFunctor_faithful (S : Scheme.{u}) : (ofGroupSchemeFunctor S).Faithful :=
+  (ofGroupSchemeFunctorFullyFaithful S).faithful
 
 /-- Every homomorphism between the group algebraic spaces of two group schemes comes from a
 homomorphism of group schemes. -/
-instance ofGroupScheme_full (S : Scheme.{u}) : (ofGroupSchemeFunctor S).Full :=
-  (ofGroupSchemeFullyFaithful S).full
+instance ofGroupSchemeFunctor_full (S : Scheme.{u}) : (ofGroupSchemeFunctor S).Full :=
+  (ofGroupSchemeFunctorFullyFaithful S).full
 
 /-- The points of the group algebraic space of a group scheme `f : G ⟶ S` with values in a scheme
 `T` over `S` form the group of points of the group scheme. -/

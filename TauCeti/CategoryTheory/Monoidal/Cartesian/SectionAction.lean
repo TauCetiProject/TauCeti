@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 # Actions of a group object covered by its global sections
 
 Let `G` be a group object of a cartesian monoidal category and let `s : Γ →* (𝟙_ C ⟶ G)` be a
-homomorphism from a group to the global sections of `G`. An action of `G` on `X` gives a
+homomorphism from a monoid to the global sections of `G`. An action of `G` on `X` gives a
 homomorphism `Γ →* Aut X`, sending `i` to the translation by `s i`.
 
 Suppose that `X` sees `G` as a disjoint union of copies of the terminal object indexed by `Γ`: for
@@ -189,7 +189,7 @@ theorem SectionsCover.of_isSheaf [Y.IsDense] {G X : C} {s : Γ → (𝟙_ C ⟶ 
 
 end Site
 
-variable [Group Γ] {G X : C} [GrpObj G]
+variable [Monoid Γ] {G X : C} [GrpObj G]
 
 /-- The homomorphism `Γ →* Aut X` given by an action of `G` on `X` and a homomorphism from `Γ` to
 the global sections of `G`: it sends `i` to the translation by `s i`. -/
@@ -292,7 +292,7 @@ noncomputable def equivMonoidHomAut (h : SectionsCover s X) : ModObj G X ≃ (Γ
   right_inv ρ := monoidHomAut_ofMonoidHomAut h ρ
 
 @[simp]
-theorem equivMonoidHomAut_apply (h : SectionsCover s X) (m : ModObj G X) :
+theorem equivMonoidHomAut_apply (h : SectionsCover s X) [m : ModObj G X] :
     equivMonoidHomAut h m = monoidHomAut s X :=
   (rfl)
 

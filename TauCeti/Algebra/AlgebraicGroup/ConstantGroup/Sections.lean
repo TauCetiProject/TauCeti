@@ -23,8 +23,8 @@ empty scheme.
 * `TauCeti.ConstantGroup.deltaOpen`: the open of `Spec (G → R)` where the point is `g`, the basic
   open of the indicator function of `g` (`TauCeti.ConstantGroup.deltaOpen_def`).
 * `TauCeti.ConstantGroup.iSup_deltaOpen`: these opens cover.
-* `TauCeti.ConstantGroup.hom_Spec_eq_of_preimage_deltaOpen`: a morphism landing in the open of `g`
-  factors through the section at `g`.
+* `TauCeti.ConstantGroup.eq_comp_Spec_map_eval_of_preimage_deltaOpen_eq_top`: a morphism landing
+  in the open of `g` factors through the section at `g`.
 * `TauCeti.ConstantGroup.isEmpty_of_comp_Spec_eval_eq`: distinct sections are disjoint.
 -/
 
@@ -52,7 +52,7 @@ theorem deltaOpen_def (g : G) :
 variable {R G} in
 /-- A morphism to `Spec (G → R)` that lands in the open where the point is `g` factors through the
 section at `g`. -/
-theorem hom_Spec_eq_of_preimage_deltaOpen {T : Scheme.{u}}
+theorem eq_comp_Spec_map_eval_of_preimage_deltaOpen_eq_top {T : Scheme.{u}}
     (b : T ⟶ Spec (.of (coordinateRing R G))) {g : G} (h : b ⁻¹ᵁ deltaOpen R G g = ⊤) :
     b = (b ≫ Spec.map (CommRingCat.ofHom (algebraMap R _))) ≫
       Spec.map (CommRingCat.ofHom (eval R G g).toRingHom) := by
