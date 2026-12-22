@@ -7,14 +7,16 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
 public import Mathlib.LinearAlgebra.Alternating.Curry
-import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.LinearAlgebra.Alternating.Basic
 
 /-!
 # Currying continuous alternating maps without domain norms
 
 This file provides the pointwise interior product for continuous alternating maps on topological
-modules. It keeps the domain norm-free while retaining the algebraic linearity in the inserted
-vector from `AlternatingMap.curryLeft`.
+modules. Fixing a vector gives a linear operator on forms over any semiring acting continuously
+on the codomain and commuting with the base scalars. If the base scalars act continuously
+and commute with each other on the codomain, the interior product is also linear in the
+inserted vector. This includes the case of a commutative base semiring.
 
 ## Main declarations
 
@@ -25,7 +27,8 @@ vector from `AlternatingMap.curryLeft`.
 * `ContinuousAlternatingMap.curryLeftTopological_curryLeftTopological`: inserting the same vector
   twice gives zero.
 
-The construction follows Mathlib's `AlternatingMap.curryLeft` and `map_insertNth`.
+Over a commutative semiring, forgetting continuity recovers Mathlib's `AlternatingMap.curryLeft`.
+The sign formula follows from `AlternatingMap.map_insertNth_of_semiring`.
 
 ## References
 
@@ -45,10 +48,8 @@ variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Topologica
 /-- Inserting a vector into a continuous alternating map gives the usual alternating sign. -/
 theorem map_insertNth' {n : ℕ} (f : M [⋀^Fin (n + 1)]→L[R] N) (p : Fin (n + 1))
     (x : M) (v : Fin n → M) :
-    f (p.insertNth x v) = (-1 : ℤ) ^ (p : ℕ) • f (Matrix.vecCons x v) := by
-  rw [← Fin.cons_comp_cycleRange, ← coe_toAlternatingMap, f.toAlternatingMap.map_perm,
-    Matrix.vecCons]
-  simp [Units.smul_def]
+    f (p.insertNth x v) = (-1 : ℤ) ^ (p : ℕ) • f (Matrix.vecCons x v) :=
+  f.toAlternatingMap.map_insertNth_of_semiring p x v
 
 end MapInsert
 
@@ -99,7 +100,7 @@ theorem curryLeftTopologicalLinear_add {n : ℕ} (x y : M) :
         (M [⋀^Fin (n + 1)]→L[R] N) →ₗ[S] M [⋀^Fin n]→L[R] N) =
       curryLeftTopologicalLinear S x + curryLeftTopologicalLinear S y := by
   ext f v
-  simp [f.vecCons_add]
+  simp only [curryLeftTopologicalLinear_apply_apply, LinearMap.add_apply, add_apply, vecCons_add]
 
 /-- Inserting the same vector twice gives zero. -/
 @[simp]
@@ -124,9 +125,8 @@ theorem curryLeftTopologicalLinear_neg {n : ℕ} (x : M) :
     (curryLeftTopologicalLinear S (-x) :
         (M [⋀^Fin (n + 1)]→L[R] N) →ₗ[S] M [⋀^Fin n]→L[R] N) =
       -curryLeftTopologicalLinear S x := by
-  ext f v
-  simpa [curryLeftTopologicalLinear_apply_apply,
-    f.map_coord_zero (m := Matrix.vecCons 0 v) 0 rfl] using f.map_vecCons_sub 0 x v
+  rw [eq_neg_iff_add_eq_zero, ← curryLeftTopologicalLinear_add, neg_add_cancel,
+    curryLeftTopologicalLinear_zero]
 
 /-- The interior product with `x - y` is the difference of the interior products. -/
 @[simp]
@@ -134,16 +134,30 @@ theorem curryLeftTopologicalLinear_sub {n : ℕ} (x y : M) :
     (curryLeftTopologicalLinear S (x - y) :
         (M [⋀^Fin (n + 1)]→L[R] N) →ₗ[S] M [⋀^Fin n]→L[R] N) =
       curryLeftTopologicalLinear S x - curryLeftTopologicalLinear S y := by
-  ext f v
-  simp [f.map_vecCons_sub]
+  rw [sub_eq_add_neg, curryLeftTopologicalLinear_add, curryLeftTopologicalLinear_neg,
+    sub_eq_add_neg]
 
 end CurryLinearRing
 
 section Curry
 
-variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
   [AddCommMonoid N] [Module R N] [TopologicalSpace N]
-  [ContinuousAdd N] [ContinuousConstSMul R N]
+  [ContinuousAdd N] [ContinuousConstSMul R N] [SMulCommClass R R N]
+
+attribute [local instance] SMulCommClass.symm in
+/-- The interior product is homogeneous in the inserted vector. -/
+@[simp]
+theorem curryLeftTopologicalLinear_smul
+    (S : Type*) [Semiring S] [Module S N] [ContinuousConstSMul S N]
+    [SMulCommClass R S N]
+    {n : ℕ} (r : R) (x : M) :
+    (curryLeftTopologicalLinear S (r • x) :
+        (M [⋀^Fin (n + 1)]→L[R] N) →ₗ[S] M [⋀^Fin n]→L[R] N) =
+      r • curryLeftTopologicalLinear S x := by
+  ext f v
+  simp only [curryLeftTopologicalLinear_apply_apply, LinearMap.smul_apply, smul_apply,
+    vecCons_smul]
 
 /-- The pointwise interior product obtained by fixing the first vector argument.
 
@@ -153,12 +167,8 @@ only in the remaining alternating arguments. -/
 def curryLeftTopological {n : ℕ}
     (f : M [⋀^Fin (n + 1)]→L[R] N) : M →ₗ[R] M [⋀^Fin n]→L[R] N where
   toFun x := curryLeftTopologicalLinear R x f
-  map_add' x y := by
-    ext v
-    exact f.vecCons_add v x y
-  map_smul' c x := by
-    ext v
-    exact f.vecCons_smul v c x
+  map_add' x y := LinearMap.congr_fun (curryLeftTopologicalLinear_add R x y) f
+  map_smul' c x := LinearMap.congr_fun (curryLeftTopologicalLinear_smul R c x) f
 
 @[simp]
 theorem curryLeftTopological_apply_apply {n : ℕ} (f : M [⋀^Fin (n + 1)]→L[R] N) (x : M)
@@ -166,28 +176,12 @@ theorem curryLeftTopological_apply_apply {n : ℕ} (f : M [⋀^Fin (n + 1)]→L[
   (rfl)
 
 @[simp]
-theorem toAlternatingMap_curryLeftTopological {n : ℕ} (f : M [⋀^Fin (n + 1)]→L[R] N) (x : M) :
-    (curryLeftTopological f x).toAlternatingMap = f.toAlternatingMap.curryLeft x :=
-  (rfl)
-
-@[simp]
 theorem curryLeftTopologicalLinear_apply
     (S : Type*) [Semiring S] [Module S N] [ContinuousConstSMul S N] [SMulCommClass R S N]
     {n : ℕ} (x : M) (f : M [⋀^Fin (n + 1)]→L[R] N) :
-    curryLeftTopologicalLinear S x f = curryLeftTopological f x :=
-  (rfl)
-
-/-- The interior product is homogeneous in the inserted vector. -/
-@[simp]
-theorem curryLeftTopologicalLinear_smul
-    (S : Type*) [Semiring S] [Module S N] [ContinuousConstSMul S N]
-    [SMulCommClass R S N] [SMulCommClass S R N]
-    {n : ℕ} (r : R) (x : M) :
-    (curryLeftTopologicalLinear S (r • x) :
-        (M [⋀^Fin (n + 1)]→L[R] N) →ₗ[S] M [⋀^Fin n]→L[R] N) =
-      r • curryLeftTopologicalLinear S x := by
-  ext f v
-  simp
+    curryLeftTopologicalLinear S x f = curryLeftTopological f x := by
+  ext v
+  simp only [curryLeftTopologicalLinear_apply_apply, curryLeftTopological_apply_apply]
 
 @[simp]
 theorem curryLeftTopological_zero {n : ℕ} :
@@ -213,18 +207,16 @@ theorem curryLeftTopological_smul {S : Type*} [Monoid S] [DistribMulAction S N]
 @[simp]
 theorem curryLeftTopological_curryLeftTopological {n : ℕ}
     (f : M [⋀^Fin (n + 2)]→L[R] N) (x : M) :
-    curryLeftTopological (curryLeftTopological f x) x = 0 := by
-  ext v
-  simp only [curryLeftTopological_apply_apply, zero_apply]
-  exact f.map_eq_zero_of_eq _ (by simp) Fin.zero_ne_one
+    curryLeftTopological (curryLeftTopological f x) x = 0 :=
+  curryLeftTopologicalLinear_curryLeftTopologicalLinear R x f
 
 end Curry
 
 section CurryRing
 
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
   [AddCommGroup N] [Module R N] [TopologicalSpace N]
-  [IsTopologicalAddGroup N] [ContinuousConstSMul R N]
+  [IsTopologicalAddGroup N] [ContinuousConstSMul R N] [SMulCommClass R R N]
 
 @[simp]
 theorem curryLeftTopological_neg {n : ℕ} (f : M [⋀^Fin (n + 1)]→L[R] N) :
@@ -239,5 +231,19 @@ theorem curryLeftTopological_sub {n : ℕ} (f g : M [⋀^Fin (n + 1)]→L[R] N) 
   simp
 
 end CurryRing
+
+section Comparison
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+  [AddCommMonoid N] [Module R N] [TopologicalSpace N]
+  [ContinuousAdd N] [ContinuousConstSMul R N]
+
+@[simp]
+theorem toAlternatingMap_curryLeftTopological {n : ℕ} (f : M [⋀^Fin (n + 1)]→L[R] N) (x : M) :
+    (curryLeftTopological f x).toAlternatingMap = f.toAlternatingMap.curryLeft x := by
+  ext v
+  simp
+
+end Comparison
 
 end ContinuousAlternatingMap
