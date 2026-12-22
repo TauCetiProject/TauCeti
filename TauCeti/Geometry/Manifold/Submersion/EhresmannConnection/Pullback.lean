@@ -8,17 +8,20 @@ module
 public import TauCeti.Geometry.Manifold.FiberProduct.Submersion
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Hom
 import TauCeti.Geometry.Manifold.Distribution.Preimage
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Pulling back Ehresmann connections along a change of base
 
-Let `D` be an Ehresmann connection on `π : P → B` and let `u : B' → B` be a smooth map. As `π`
-has surjective differential, it is transverse to `u`, and the fibre product
-`B' ×_B P = {(b', x) // u b' = π x}` is a manifold
+Let `B'`, `B` and `P` be finite-dimensional boundaryless real manifolds, let `D` be an Ehresmann
+connection on `π : P → B`, and let `u : B' → B` be a map, where `π` and `u` are both `C^n` with
+`1 ≤ n`. As `π` has surjective differential, it is transverse to `u`, and the fibre product
+`B' ×_B P = {(b', x) // u b' = π x}` is a `C^n` manifold
 (`TauCeti.IsEhresmannConnection.pullbackChartedSpace`) whose tangent vectors are the pairs
-`(v, w)` with `du v = dπ w`. Its first projection `π' : B' ×_B P → B'` carries the **pullback
-connection** `u^* D` (`TauCeti.IsEhresmannConnection.pullback`): the tangent vectors whose second
-component is horizontal for `D`.
+`(v, w)` with `du v = dπ w`; this needs no regularity of `D` itself. Its first projection
+`π' : B' ×_B P → B'` carries the **pullback connection** `u^* D`
+(`TauCeti.IsEhresmannConnection.pullback`): the tangent vectors whose second component is
+horizontal for `D`.
 
 The pullback is an Ehresmann connection on `π'` of the same regularity as `D`, provided `u` and
 `π` have one more derivative (`TauCeti.IsEhresmannConnection.isEhresmannConnection_pullback`).
@@ -29,7 +32,10 @@ Its horizontal lift of `v ∈ T_(b') B'` at `(b', x)` is the tangent vector with
 The second projection and `u` form a morphism of connections from `u^* D` to `D`
 (`TauCeti.IsEhresmannConnection.isEhresmannConnectionHom_pullback`), and `u^* D` is the only
 Ehresmann connection on `π'` with this property
-(`TauCeti.IsEhresmannConnection.eq_pullback_of_isEhresmannConnectionHom`).
+(`TauCeti.IsEhresmannConnection.eq_pullback_of_isEhresmannConnectionHom`). A map into the fibre
+product covering a map `φ` of bases is a morphism of connections into `u^* D` exactly when its
+second component is a morphism into `D` covering `u ∘ φ`
+(`TauCeti.IsEhresmannConnection.isEhresmannConnectionHom_pullback_iff`).
 
 Smoothness of `u^* D` is the statement that the preimage of a distribution under a map transverse
 to it is a distribution (`TauCeti.IsContMDiffDistribution.comap_mfderiv_of_sup_eq_top`): the image
@@ -77,7 +83,8 @@ private theorem transverse_mfderiv : ∀ p : B' × P, u p.1 = π p.2 →
   transverse_of_surjective_mfderiv_right u p (hD.surjective_mfderiv p.2)
 
 /-- The manifold structure of the fibre product `B' ×_B P = {(b', x) // u b' = π x}` of a `C^n`
-map `u` and the projection `π` of an Ehresmann connection, of dimension
+map `u` and the projection `π` of an Ehresmann connection, where `π` is also `C^n`, `1 ≤ n`, and
+`B'`, `B`, `P` are finite-dimensional boundaryless real manifolds. It has dimension
 `dim B' + dim P - dim B`. It is the transverse fibre-product atlas
 `TauCeti.transverseFiberProductChartedSpace`, as `π` has surjective differential. It is not a
 global instance. -/
@@ -113,6 +120,15 @@ noncomputable def pullback :
   letI := hD.pullbackChartedSpace hn hu hπ
   fun p ↦ (D p.val.2).comap (mfderiv 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) I
     (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.2) p).toLinearMap
+
+/-- The horizontal space of the pullback connection at `(b', x)` is the preimage of `D x` under
+the differential of the second projection. -/
+theorem pullback_apply :
+    letI := hD.pullbackChartedSpace hn hu hπ
+    ∀ p : {p : B' × P // u p.1 = π p.2}, hD.pullback hn hu hπ p =
+      (D p.val.2).comap (mfderiv 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) I
+        (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.2) p).toLinearMap :=
+  fun _ ↦ (rfl)
 
 /-- A tangent vector of the fibre product is horizontal for the pullback connection exactly when
 its second component is horizontal for `D`. -/
@@ -150,29 +166,25 @@ theorem isCompl_pullback_ker_mfderiv_fst :
         (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) p).ker := by
   let := hD.pullbackChartedSpace hn hu hπ
   have htrans := transverse_mfderiv (J' := J') (u := u) hD
+  have hn0 : n ≠ 0 := ne_of_gt (zero_lt_one.trans_le hn)
+  have hi := isSmoothEmbedding_coe_transverseFiberProduct hn hu hπ htrans
   intro p
   refine ⟨Submodule.disjoint_def.2 fun ξ hξ hξ₀ ↦ ?_, Submodule.codisjoint_iff_exists_add_eq.2
     fun ξ ↦ ?_⟩
   · -- A horizontal vector with vertical second component has both components zero.
-    have hv := mfderiv_comp_mfderiv_fst_eq_mfderiv_comp_mfderiv_snd_transverseFiberProduct hn hu
-      hπ htrans p ξ
-    have h₀ : mfderiv 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) J'
-        (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) p ξ = 0 := hξ₀
-    rw [h₀, map_zero] at hv
-    have hw : mfderiv 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) I
-        (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.2) p ξ ∈ (mfderiv I J π p.val.2).ker :=
-      LinearMap.mem_ker.2 (by simpa using hv.symm)
+    have hw := (hD.isEhresmannConnectionHom_pullback hn hu hπ).mfderiv_mem_ker
+      ((contMDiff_fst.comp hi.contMDiff).mdifferentiable hn0 p) (hD.mdifferentiable _) hξ₀
     exact eq_zero_of_mfderiv_transverseFiberProduct hn hu hπ htrans p ξ
-      h₀ (Submodule.disjoint_def.1 (hD.isCompl_ker p.val.2).disjoint _
-        hξ hw)
+      hξ₀ (Submodule.disjoint_def.1 (hD.isCompl_ker p.val.2).disjoint _ hξ hw)
   · -- Lift the first component horizontally and subtract.
     obtain ⟨η, hη₁, hη₂⟩ := exists_mfderiv_eq_of_transverseFiberProduct hn hu hπ htrans p
       (mfderiv 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) J'
         (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) p ξ)
-      (hD.horizontalLift p.val.2 (mfderiv J' J u p.val.1
-        (mfderiv 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) J'
-          (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) p ξ)))
-      (hD.mfderiv_horizontalLift _ _).symm
+      (hD.horizontalLift p.val.2 (tangentSpaceCast J (u p.val.1) (π p.val.2) (mfderiv J' J u
+        p.val.1 (mfderiv 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) J'
+          (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) p ξ))))
+      (by rw [hD.mfderiv_horizontalLift, tangentSpaceCast_trans p.prop p.prop.symm,
+        tangentSpaceCast_self])
     refine ⟨η, ξ - η, ?_, ?_, add_sub_cancel η ξ⟩
     · rw [mem_pullback_iff, hη₂]
       exact Subtype.prop _
@@ -192,21 +204,17 @@ theorem isEhresmannConnection_pullback (hmn : m + 1 ≤ n) :
   have := hD.isManifold_pullbackChartedSpace hn hu hπ le_rfl
   have := hD.isManifold_pullbackChartedSpace hn hu hπ hn
   have hi := isSmoothEmbedding_coe_transverseFiberProduct hn hu hπ htrans
+  -- As `dπ` is onto, `π` is a submersion, and so is its base change, the first projection.
+  have hπs := (hπ.isSubmersionOfComplement_of_surjective_mfderiv hn
+    hD.surjective_mfderiv).isSubmersion
   refine ⟨(contMDiff_fst.comp hi.contMDiff).mdifferentiable hn0,
-    hD.isCompl_pullback_ker_mfderiv_fst hn hu hπ, fun p ↦ ?_, ?_⟩
-  · -- The differential of the first projection is onto, as `dπ` is.
-    refine LinearMap.range_eq_top.1 ?_
-    rw [range_mfderiv_fst_transverseFiberProduct hn hu hπ htrans p]
-    exact Submodule.eq_top_iff'.2 fun v ↦ Submodule.mem_comap.2 (LinearMap.mem_range.2
-      (hD.surjective_mfderiv p.val.2 (mfderiv J' J u p.val.1 v)))
+    hD.isCompl_pullback_ker_mfderiv_fst hn hu hπ,
+    (isSubmersion_fst_transverseFiberProduct hn hu hπ htrans hπs).surjective_mfderiv hn0, ?_⟩
   · -- `u^* D` is the preimage of `D` under the second projection, which is transverse to `D`.
     rcases isEmpty_or_nonempty {p : B' × P // u p.1 = π p.2} with h | ⟨⟨p⟩⟩
     · exact isContMDiffDistribution_iff.2 fun p ↦ isEmptyElim p
-    have : FiniteDimensional ℝ (TangentSpace I p.val.2) := inferInstanceAs (FiniteDimensional ℝ E)
-    have hFE : finrank ℝ F ≤ finrank ℝ E :=
-      LinearMap.finrank_le_finrank_of_surjective
-        (f := (mfderiv I J π p.val.2 : TangentSpace I p.val.2 →ₗ[ℝ] TangentSpace J (π p.val.2)))
-        (hD.surjective_mfderiv p.val.2)
+    have : Nonempty P := ⟨p.val.2⟩
+    have hFE : finrank ℝ F ≤ finrank ℝ E := hπs.finrank_le hn0
     have : IsManifold I (m + 1) P := .of_le hmn
     have := hD.isManifold_pullbackChartedSpace hn hu hπ hmn
     have h := hD.isContMDiffDistribution.comap_mfderiv_of_sup_eq_top
@@ -220,8 +228,44 @@ theorem isEhresmannConnection_pullback (hmn : m + 1 ≤ n) :
       (sup_le_sup_left (fun w hw ↦ ?_) _)).trans_eq (sup_comm _ _))
     rw [range_mfderiv_snd_transverseFiberProduct hn hu hπ htrans q]
     refine Submodule.mem_comap.2 ⟨0, ?_⟩
-    rw [map_zero]
-    exact (LinearMap.mem_ker.1 hw).symm
+    have hw₀ : mfderiv I J π q.val.2 w = 0 := LinearMap.mem_ker.1 hw
+    rw [map_zero, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, hw₀, map_zero]
+
+section UniversalProperty
+
+variable {EQ HQ Q FC GC C : Type*}
+  [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ] {IQ : ModelWithCorners ℝ EQ HQ}
+  [TopologicalSpace Q] [ChartedSpace HQ Q]
+  [NormedAddCommGroup FC] [NormedSpace ℝ FC] [TopologicalSpace GC] {JC : ModelWithCorners ℝ FC GC}
+  [TopologicalSpace C] [ChartedSpace GC C]
+  {ρ : Q → C} {DQ : Π y : Q, Submodule ℝ (TangentSpace IQ y)}
+
+/-- **Universal property of the pullback connection.** Let `Φ : Q → B' ×_B P` be a differentiable
+map covering a differentiable map `φ : C → B'` of bases. Then `(Φ, φ)` is a morphism of
+connections from `DQ` to the pullback connection `u^* D` exactly when the second component of `Φ`
+and `u ∘ φ` form a morphism of connections from `DQ` to `D`. -/
+theorem isEhresmannConnectionHom_pullback_iff :
+    letI := hD.pullbackChartedSpace hn hu hπ
+    ∀ {Φ : Q → {p : B' × P // u p.1 = π p.2}} {φ : C → B'},
+      MDifferentiable IQ 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) Φ →
+      MDifferentiable JC J' φ → (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) ∘ Φ = φ ∘ ρ →
+      (IsEhresmannConnectionHom IQ JC 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) J'
+          ρ DQ (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) (hD.pullback hn hu hπ) Φ φ ↔
+        IsEhresmannConnectionHom IQ JC I J ρ DQ π D
+          ((fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.2) ∘ Φ) (u ∘ φ)) := by
+  let := hD.pullbackChartedSpace hn hu hπ
+  intro Φ φ hΦ hφ hcomm
+  refine ⟨(hD.isEhresmannConnectionHom_pullback hn hu hπ).comp, fun h ↦
+    { mdifferentiable := hΦ
+      mdifferentiable_base := hφ
+      comp_eq := hcomm
+      mfderiv_mem := fun y v hv ↦ ?_ }⟩
+  -- The second component of `dΦ v` is `d(snd ∘ Φ) v`, which is horizontal for `D`.
+  have h' := h.mfderiv_mem y hv
+  rwa [mfderiv_comp_apply y ((hD.isEhresmannConnectionHom_pullback hn hu hπ).mdifferentiable _)
+    (hΦ y)] at h'
+
+end UniversalProperty
 
 /-- **Uniqueness of the pullback connection.** The pullback connection is the only Ehresmann
 connection on the first projection `B' ×_B P → B'` for which the second projection and `u` form a
@@ -248,19 +292,23 @@ theorem eq_pullback_of_isEhresmannConnectionHom {m' : ℕ∞ω} :
 /-- **The pullback splitting.** The horizontal lift for the pullback connection of a tangent
 vector `v` of `B'` at a point `(b', x)` of the fibre product has second component the horizontal
 lift `h_x (du v)` for `D`. Its first component is `v`, as for every Ehresmann connection
-(`TauCeti.IsEhresmannConnection.mfderiv_horizontalLift`). -/
-theorem mfderiv_snd_horizontalLift_pullback (hmn : m + 1 ≤ n) :
+(`TauCeti.IsEhresmannConnection.mfderiv_horizontalLift`). The pullback connection is an Ehresmann
+connection by `TauCeti.IsEhresmannConnection.isEhresmannConnection_pullback`; the statement is
+phrased for any proof `hD'` of this, so that the simplifier can apply it to every horizontal
+lift. -/
+@[simp]
+theorem mfderiv_snd_horizontalLift_pullback {m' : ℕ∞ω} :
     letI := hD.pullbackChartedSpace hn hu hπ
     haveI := hD.isManifold_pullbackChartedSpace hn hu hπ hn
-    ∀ (p : {p : B' × P // u p.1 = π p.2}) (v : TangentSpace J' p.val.1),
+    ∀ (hD' : IsEhresmannConnection 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) J' m'
+        (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) (hD.pullback hn hu hπ))
+      (p : {p : B' × P // u p.1 = π p.2}) (v : TangentSpace J' p.val.1),
       mfderiv 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) I
-          (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.2) p
-          ((hD.isEhresmannConnection_pullback hn hu hπ hmn).horizontalLift p v) =
+          (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.2) p (hD'.horizontalLift p v) =
         hD.horizontalLift p.val.2 (mfderiv J' J u p.val.1 v) :=
   letI := hD.pullbackChartedSpace hn hu hπ
   haveI := hD.isManifold_pullbackChartedSpace hn hu hπ hn
-  (hD.isEhresmannConnectionHom_pullback hn hu hπ).mfderiv_horizontalLift
-    (hD.isEhresmannConnection_pullback hn hu hπ hmn) hD
+  fun hD' ↦ (hD.isEhresmannConnectionHom_pullback hn hu hπ).mfderiv_horizontalLift hD' hD
 
 /-- The horizontal lift for the pullback connection of a tangent vector `v` of `B'` at a point
 `(b', x)` of the fibre product is the tangent vector with components `(v, h_x (du v))`, where `h`
@@ -282,12 +330,12 @@ theorem coe_horizontalLift_pullback_eq_iff (hmn : m + 1 ≤ n) :
   have hD' := hD.isEhresmannConnection_pullback hn hu hπ hmn
   intro p v ξ
   refine ⟨fun h ↦ h ▸ ⟨hD'.mfderiv_horizontalLift p v,
-    hD.mfderiv_snd_horizontalLift_pullback hn hu hπ hmn p v⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+    hD.mfderiv_snd_horizontalLift_pullback hn hu hπ hD' p v⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   -- A tangent vector of the fibre product is determined by its two components.
   refine (sub_eq_zero.1 (eq_zero_of_mfderiv_transverseFiberProduct hn hu hπ
     (transverse_mfderiv hD) p _ ?_ ?_)).symm
   · rw [map_sub, h₁, hD'.mfderiv_horizontalLift, sub_self]
-  · rw [map_sub, h₂, hD.mfderiv_snd_horizontalLift_pullback hn hu hπ hmn, sub_self]
+  · rw [map_sub, h₂, hD.mfderiv_snd_horizontalLift_pullback hn hu hπ hD', sub_self]
 
 end IsEhresmannConnection
 

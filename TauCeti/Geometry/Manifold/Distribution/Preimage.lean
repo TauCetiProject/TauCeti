@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Distribution
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.ConstantRank
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Annihilator
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
 # Preimages of distributions under transverse maps
@@ -65,37 +66,21 @@ private theorem ker_pi_comp_mfderiv {y : M'} {α : Fin r → TangentSpace I (f y
   ext v
   simp [hα, funext_iff]
 
-/-- If `D (f y)` has codimension `r` and is the common kernel of covectors `α_j`, `j < r`, at
-`f y`, and the image of `df_y` spans `T_(f y) M` together with `D (f y)`, then the covectors
-pulled back along `df_y` are jointly surjective onto `𝕜ʳ`. -/
-private theorem surjective_pi_comp_mfderiv [FiniteDimensional 𝕜 E] {y : M'}
-    {α : Fin r → TangentSpace I (f y) →L[𝕜] 𝕜}
-    (hr : finrank 𝕜 (D (f y)) + r = finrank 𝕜 E) (hα : ∀ v, v ∈ D (f y) ↔ ∀ j, α j v = 0)
+/-- If `D (f y)` is the common kernel of linearly independent covectors `α_j`, `j < r`, at `f y`,
+and the image of `df_y` spans `T_(f y) M` together with `D (f y)`, then the covectors pulled back
+along `df_y` are jointly surjective onto `𝕜ʳ`. -/
+private theorem surjective_pi_comp_mfderiv {y : M'} {α : Fin r → TangentSpace I (f y) →L[𝕜] 𝕜}
+    (hlin : LinearIndependent 𝕜 α) (hα : ∀ v, v ∈ D (f y) ↔ ∀ j, α j v = 0)
     (htr : (mfderiv I' I f y).range ⊔ D (f y) = ⊤) :
     Surjective (ContinuousLinearMap.pi fun j ↦ (α j).comp (mfderiv I' I f y)) := by
-  have : FiniteDimensional 𝕜 (TangentSpace I (f y)) := inferInstanceAs (FiniteDimensional 𝕜 E)
-  -- The covectors themselves are jointly surjective: their common kernel `D (f y)` has
-  -- codimension `r`.
-  let A : TangentSpace I (f y) →ₗ[𝕜] Fin r → 𝕜 := LinearMap.pi fun j ↦ (α j : _ →ₗ[𝕜] 𝕜)
-  have hker : LinearMap.ker A = D (f y) := by
-    ext v
-    simp [A, hα, funext_iff]
-  have hA : Surjective A := by
-    rw [← LinearMap.range_eq_top]
-    refine Submodule.eq_top_of_finrank_eq ?_
-    have h := LinearMap.finrank_range_add_finrank_ker A
-    rw [hker] at h
-    rw [finrank_fin_fun]
-    -- The tangent space is the model space `E` by definition.
-    have : finrank 𝕜 (TangentSpace I (f y)) = finrank 𝕜 E := rfl
-    omega
-  -- `A` already maps the image of `df_y` onto `𝕜ʳ`, as it vanishes on `D (f y)`.
+  -- The independent covectors are jointly surjective, and they vanish on `D (f y)`, so they
+  -- already map the image of `df_y` onto `𝕜ʳ`.
   intro c
-  obtain ⟨w, rfl⟩ := hA c
+  obtain ⟨w, rfl⟩ := hlin.continuousLinearMap_pi_surjective c
   have hw : w ∈ (mfderiv I' I f y).range ⊔ D (f y) := htr ▸ Submodule.mem_top
   obtain ⟨_, ⟨v, rfl⟩, d, hd, rfl⟩ := Submodule.mem_sup.1 hw
   refine ⟨v, funext fun j ↦ ?_⟩
-  simp [A, (hα d).1 hd j]
+  simp [(hα d).1 hd j]
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 E'] [IsManifold I 1 M]
   [IsManifold I' 1 M'] [IsManifold I (n + 1) M] [IsManifold I' (n + 1) M']
@@ -140,7 +125,7 @@ theorem IsContMDiffDistribution.comap_mfderiv_of_sup_eq_top (hD : IsContMDiffDis
       ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply, φ] using
       (contMDiffAt_clm_apply.mp h u).contMDiffWithinAt
   obtain ⟨V, hVS, hV, hy₀V, Y, hY, hYn⟩ := exists_isSubbundleFrameOn_ker_of_surjective hS hφ
-    (fun y hy ↦ surjective_pi_comp_mfderiv (by rw [hD.finrank_eq, hk]) (hαU _ hy).2 (htr y)) hy₀U
+    (fun y hy ↦ surjective_pi_comp_mfderiv (hαU _ hy).1 (hαU _ hy).2 (htr y)) hy₀U
   refine ⟨V, hV, hy₀V, ?_⟩
   rw [← finrank_fin_fun 𝕜 (n := r)]
   exact ⟨Y, ⟨hYn, hY.linearIndependent,
