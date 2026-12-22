@@ -256,14 +256,11 @@ private theorem exists_restrict_duistermaatHeckmanMeasure_interior (h : σ.Hamil
   let b : Basis (Fin n) ℤ (periodLattice I G) :=
     Module.finBasisOfFinrankEq ℤ _ (hL.finrank_eq.trans hn)
   rw [← hL.addHaar_dualBasis b]
-  refine exists_isOpen_restrict_duistermaatHeckmanMeasure_eq (R := fun i ↦ periodLatticeMap I G
-    (b i)) h hσ hdim (hL.dualBasis b) (fun g ↦ ?_) (fun i j ↦ hL.dualBasis_apply_apply b j i)
-    (fun i ↦ (mulInvariantExp_two_pi_smul_eq_one_iff I G _).2 ⟨b i, rfl⟩) (fun v hv j ↦ ?_) hy₀
-  · obtain ⟨ξ, hξ⟩ := mulInvariantExpAddMonoidHom_surjective (I := I) (G := G) (Additive.ofMul g)
-    rw [mulInvariantExpAddMonoidHom_apply, Additive.ofMul.injective.eq_iff] at hξ
-    exact ⟨ξ, hξ⟩
-  · obtain ⟨m, rfl⟩ := (mulInvariantExp_two_pi_smul_eq_one_iff I G v).1 hv
-    exact ⟨b.repr m j, hL.dualBasis_apply_apply_eq_repr b j m⟩
+  exact exists_isOpen_restrict_duistermaatHeckmanMeasure_eq (R := fun i ↦ periodLatticeMap I G
+    (b i)) h hσ hdim (hL.dualBasis b) mulInvariantExp_surjective
+    (fun i j ↦ hL.dualBasis_apply_apply b j i)
+    (fun i ↦ (mulInvariantExp_two_pi_smul_eq_one_iff I G _).2 ⟨b i, rfl⟩)
+    (fun _ hv ↦ exists_dualBasis_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one b hv) hy₀
 
 /-- **The Duistermaat–Heckman measure of a symplectic toric manifold.** Let a torus `G` act
 effectively on a compact connected symplectic manifold `(M, σ)` of dimension `2n = 2 dim G` with

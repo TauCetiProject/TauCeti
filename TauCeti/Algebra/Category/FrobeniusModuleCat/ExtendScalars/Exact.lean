@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.ShortExact
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
 
 /-!
@@ -38,6 +38,12 @@ instance additive_extendScalars : (extendScalars f h).Additive where
   map_add {_ _} φ ψ := hom_ext <| by
     simp only [extendScalars_map_hom_f, add_hom_f]
     exact Functor.map_add (ModuleCat.extendScalars f)
+
+/-- Scalar extension restricted to finite projective modules is additive. -/
+instance additive_extendScalarsFiniteProjective (f : R →+* S) (hf : f.comp σ = τ.comp f) :
+    (extendScalarsFiniteProjective f hf).Additive :=
+  Functor.instAdditiveFullSubcategoryLift ((isFiniteProjective σ).ι ⋙ extendScalars f hf)
+    (isFiniteProjective τ) (fun M ↦ isFiniteProjective_extendScalars f hf M.obj M.property)
 
 /-- Scalar extension of linearized Frobenius modules preserves finite colimits. -/
 noncomputable instance preservesFiniteColimits_extendScalars :

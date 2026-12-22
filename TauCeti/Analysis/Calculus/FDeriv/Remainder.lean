@@ -12,12 +12,12 @@ public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
+import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.Topology.Compactness.Normed
 
 /-!
@@ -68,8 +68,10 @@ of a convex set on which the derivative is `L`-Lipschitz the remainder is at mos
 for `‖w‖ ≤ ‖b‖`, with `M` continuous linear and `φ` monotone on `[0, ‖b‖]`, then
 `‖g (a + b) - g a - M b‖ ≤ ∫₀^‖b‖ φ` (`TauCeti.norm_add_sub_sub_le_integral`). The case
 `M = Dg(a)` bounds the remainder (`TauCeti.norm_add_sub_sub_fderiv_le_integral`), and `M = 0`
-bounds the increment `‖g (a + b) - g a‖`. A `C²` map with
-bounded second derivative has a Lipschitz derivative (`ContDiff.exists_lipschitzWith_fderiv`). If
+bounds the increment `‖g (a + b) - g a‖`. A map with differentiable derivative and second
+derivative bounded by `C` has a `C`-Lipschitz derivative
+(`TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le`; `ContDiff.exists_lipschitzWith_fderiv`
+is the case of a `C²` map). If
 `g` is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
 `L ‖b‖²`-Lipschitz, because the second derivative is symmetric
 (`LipschitzWith.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le`).
@@ -410,14 +412,21 @@ theorem TauCeti.norm_add_sub_sub_fderiv_le_integral {f : E → F} (ω v : E) {φ
     ‖f (ω + v) - f ω - fderiv ℝ f ω v‖ ≤ ∫ t in (0 : ℝ)..‖v‖, φ t :=
   TauCeti.norm_add_sub_sub_le_integral ω v _ hf hφ hφf
 
+/-- If the derivative of `g` is differentiable and the second iterated derivative of `g` is bounded
+by `C`, then the derivative of `g` is Lipschitz with constant `C`. The second derivative need not be
+continuous. -/
+theorem TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le {C : ℝ}
+    (hg : Differentiable ℝ (fderiv ℝ g)) (hC : ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) :
+    LipschitzWith C.toNNReal (fderiv ℝ g) :=
+  TauCeti.lipschitzWith_of_norm_fderiv_le hg fun y ↦ by
+    rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
+    exact hC y
+
 /-- A `C²` map whose second iterated derivative is bounded has a Lipschitz derivative. -/
 theorem ContDiff.exists_lipschitzWith_fderiv (hg : ContDiff ℝ 2 g)
-    (hb : ∃ C, ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) : ∃ L : ℝ≥0, LipschitzWith L (fderiv ℝ g) := by
-  obtain ⟨C, hC⟩ := hb
-  refine ⟨C.toNNReal, lipschitzWith_of_nnNorm_fderiv_le
-    ((hg.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)) fun y ↦ ?_⟩
-  rw [← NNReal.coe_le_coe, coe_nnNorm, ← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
-  exact (hC y).trans (Real.le_coe_toNNReal C)
+    (hb : ∃ C, ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) : ∃ L : ℝ≥0, LipschitzWith L (fderiv ℝ g) :=
+  hb.elim fun C hC ↦ ⟨C.toNNReal, TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
+    ((hg.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)) hC⟩
 
 /-- For a `C²` map whose second derivative is `L`-Lipschitz, the first-order Taylor remainder
 `p ↦ g (p + b) - g p - Dg(p) b` is `L ‖b‖²`-Lipschitz. -/

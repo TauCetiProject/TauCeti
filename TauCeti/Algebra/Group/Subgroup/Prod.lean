@@ -82,13 +82,6 @@ theorem prod_eq_prod_iff {H₁ K₁ : Subgroup G} {H₂ K₂ : Subgroup G'} :
   · rintro ⟨rfl, rfl⟩
     rfl
 
-/-- A product subgroup is the whole product group if and only if both factors are `⊤`. -/
-@[to_additive (attr := simp) prod_eq_top_iff /-- A product of additive subgroups is `⊤` if and only
-if both factors are `⊤`. -/]
-theorem prod_eq_top_iff {H : Subgroup G} {K : Subgroup G'} :
-    H.prod K = ⊤ ↔ H = ⊤ ∧ K = ⊤ := by
-  rw [← top_prod_top, prod_eq_prod_iff]
-
 /-- The intersection of two product subgroups is the product of their intersections. -/
 @[to_additive (attr := simp) prod_inf_prod /-- The intersection of two products of additive
 subgroups is the product of their intersections. -/]

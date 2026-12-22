@@ -165,29 +165,31 @@ theorem isLocallyRegular_comap_iff_of_isOpenImmersion {I : Y.IdealSheafData} {d 
   ⟨.of_comap f hf, fun h ↦ h.comap f⟩
 
 open RingTheory.Sequence in
-/-- On a locally Noetherian scheme, an ideal sheaf regular of codimension `m + 1` is generated, on
-an affine neighbourhood of each point of its support, by a tuple `s : Fin (m + 1) → Γ(Y, U)` whose
-reordering `s i :: List.ofFn (s ∘ i.succAbove)` is weakly regular for every `i : Fin (m + 1)`.
+/-- If a weakly regular list of positive length generates the ideal sheaf on a Noetherian affine
+neighbourhood of a support point, there is an affine neighbourhood with a generating tuple such
+that moving any single entry to the front while preserving the order of the other entries gives
+a weakly regular list.
 
 Adapted from [QPainleve (Apache-2.0)][QPainleve].
 
 [QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/RegularPair.lean
 -/
-theorem IsLocallyRegular.exists_ofList_eq_ideal [IsLocallyNoetherian Y]
-    {I : Y.IdealSheafData} {m : ℕ} (hI : I.IsLocallyRegular (m + 1)) {y : Y} (hy : y ∈ I.support) :
-    ∃ U : Y.affineOpens, y ∈ U.val ∧ ∃ s : Fin (m + 1) → Γ(Y, U),
-      Ideal.ofList (List.ofFn s) = I.ideal U ∧
-        ∀ i : Fin (m + 1), IsWeaklyRegular Γ(Y, U) (s i :: List.ofFn (s ∘ i.succAbove)) := by
+theorem exists_ofList_eq_ideal_of_isWeaklyRegular
+    {I : Y.IdealSheafData} {m : ℕ} {y : Y} (U : Y.affineOpens) [IsNoetherianRing Γ(Y, U)]
+    (hyU : y ∈ U.val)
+    (rs : List Γ(Y, U)) (hlen : rs.length = m + 1) (hreg : IsWeaklyRegular Γ(Y, U) rs)
+    (hIU : I.ideal U = Ideal.ofList rs)
+    (hP : I.ideal U ≤ (U.property.primeIdealOf ⟨y, hyU⟩).asIdeal) :
+    ∃ V : Y.affineOpens, y ∈ V.val ∧ ∃ s : Fin (m + 1) → Γ(Y, V),
+      Ideal.ofList (List.ofFn s) = I.ideal V ∧
+        ∀ i : Fin (m + 1), IsWeaklyRegular Γ(Y, V) (s i :: List.ofFn (s ∘ i.succAbove)) := by
   classical
-  obtain ⟨U, hyU, rs, hlen, hreg, hIU⟩ := hI y hy
   have hU := U.property
-  have : IsNoetherianRing Γ(Y, U) := IsLocallyNoetherian.component_noetherian U
   let s₀ : Fin (m + 1) → Γ(Y, U) := fun i ↦ rs.get (i.cast hlen.symm)
   have hof : List.ofFn s₀ = rs :=
     (List.ofFn_congr hlen rs.get).symm.trans (List.ofFn_get rs)
-  have hP := (I.mem_support_iff_ideal_le_primeIdealOf U hyU).mp hy
   choose r hr hswap using fun i ↦
-    hreg.toIsWeaklyRegular.exists_notMem_of_perm (hof ▸ List.ofFn_perm_cons_succAbove s₀ i)
+    hreg.exists_notMem_of_perm (hof ▸ List.ofFn_perm_cons_succAbove s₀ i)
       (hU.primeIdealOf ⟨y, hyU⟩).asIdeal fun f hf ↦
         hP (hIU.symm ▸ Ideal.subset_span (Set.mem_ofPred_eq.mpr hf))
   let R : Γ(Y, U) := ∏ i : Fin (m + 1), r i
@@ -210,5 +212,19 @@ theorem IsLocallyRegular.exists_ofList_eq_ideal [IsLocallyNoetherian Y]
     -- Use the section ring on the underlying basic open for the localization instance.
     change IsWeaklyRegular Γ(Y, Y.basicOpen R) (f (s₀ i) :: List.ofFn (f ∘ s₀ ∘ i.succAbove))
     simpa only [List.map_cons, List.map_ofFn, Function.comp_def] using hswap i (.powers R) _ hu
+
+open RingTheory.Sequence in
+/-- On a locally Noetherian scheme, an ideal sheaf regular of codimension `m + 1` is generated, on
+an affine neighbourhood of each point of its support, by a tuple `s : Fin (m + 1) → Γ(Y, U)` whose
+reordering `s i :: List.ofFn (s ∘ i.succAbove)` is weakly regular for every `i : Fin (m + 1)`. -/
+theorem IsLocallyRegular.exists_ofList_eq_ideal [IsLocallyNoetherian Y]
+    {I : Y.IdealSheafData} {m : ℕ} (hI : I.IsLocallyRegular (m + 1)) {y : Y} (hy : y ∈ I.support) :
+    ∃ U : Y.affineOpens, y ∈ U.val ∧ ∃ s : Fin (m + 1) → Γ(Y, U),
+      Ideal.ofList (List.ofFn s) = I.ideal U ∧
+        ∀ i : Fin (m + 1), IsWeaklyRegular Γ(Y, U) (s i :: List.ofFn (s ∘ i.succAbove)) := by
+  obtain ⟨U, hyU, rs, hlen, hreg, hIU⟩ := hI y hy
+  have : IsNoetherianRing Γ(Y, U) := IsLocallyNoetherian.component_noetherian U
+  exact exists_ofList_eq_ideal_of_isWeaklyRegular U hyU rs hlen hreg.toIsWeaklyRegular hIU
+    ((I.mem_support_iff_ideal_le_primeIdealOf U hyU).mp hy)
 
 end AlgebraicGeometry.Scheme.IdealSheafData
