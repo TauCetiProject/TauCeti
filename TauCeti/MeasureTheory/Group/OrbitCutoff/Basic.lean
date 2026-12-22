@@ -216,6 +216,21 @@ theorem IsOrbitCutoff.le_one [Monoid H] [MulAction H X] [MeasurableSingletonClas
   rw [← (isOrbitCutoff_count_iff.mp hβ).2 x]
   simpa using le_tsum (fun h : H ↦ β (h • x)) 1
 
+/-- If the acting group is trivial, the only orbit cutoff for counting measure is the constant
+function `1`, so the cutoff measure of `μ` is `μ`. -/
+@[to_additive (attr := simp) Measure.addCutoffMeasure_count_of_subsingleton
+  /-- If the acting additive group is trivial, the only additive orbit cutoff for counting measure
+is the constant function `1`, so the cutoff measure of `μ` is `μ`. -/]
+theorem Measure.cutoffMeasure_count_of_subsingleton [Monoid H] [MulAction H X] [Subsingleton H]
+    (μ : Measure X) : (count : Measure H).cutoffMeasure μ = μ := by
+  have h_sum (β : X → ℝ≥0∞) (x : X) : ∑' h : H, β (h • x) = β x := by
+    rw [tsum_eq_single 1 fun h hh ↦ (hh (Subsingleton.elim h 1)).elim, one_smul]
+  have : HasOrbitCutoff (count : Measure H) X :=
+    ⟨1, isOrbitCutoff_count_iff.2 ⟨measurable_const, fun x ↦ h_sum 1 x⟩⟩
+  have h_one : (Measure.orbitCutoff (count : Measure H) : X → ℝ≥0∞) = 1 := funext fun x ↦
+    (h_sum _ x).symm.trans ((isOrbitCutoff_count_iff.1 (isOrbitCutoff_orbitCutoff _)).2 x)
+  rw [cutoffMeasure_def, h_one, withDensity_one]
+
 /-! ### Unfolding along a measure that unfolds to `μ` -/
 
 section Unfold
