@@ -12,16 +12,14 @@ import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
 /-!
-# Laplace transforms of complex powers and logarithms
+# Laplace transforms of complex powers times logarithms
 
-One-sided Laplace transforms `TauCeti.HasLaplace` of functions built from a complex power of `t`,
-with absolute convergence and principal branches of the power and the logarithm. Here `Γ` is the
+One-sided Laplace transforms `TauCeti.HasLaplace` of a complex power of `t` times `log t`, with
+absolute convergence and principal branches of the power and the logarithm. Here `Γ` is the
 Gamma function, `ψ = Γ' / Γ` the digamma function and `γ` the Euler–Mascheroni constant.
 
 ## Main results
 
-* `TauCeti.hasLaplace_cpow_mul_cexp`: for `Re ν > -1` and `Re s > Re a`, the transform of
-  `t ^ ν * exp (a * t)` is `Γ(ν + 1) / (s - a) ^ (ν + 1)`.
 * `TauCeti.hasLaplace_cpow_mul_log`: for `Re ν > -1` and `Re s > 0`, the transform of
   `t ^ ν * log t` is `Γ(ν + 1) / s ^ (ν + 1) * (ψ(ν + 1) - log s)`.
 * `TauCeti.hasLaplace_log`: for `Re s > 0`, the transform of `log t` is `-(γ + log s) / s`.
@@ -43,22 +41,6 @@ open MeasureTheory Set Filter
 open scoped Topology
 
 namespace TauCeti
-
-/-- For `Re ν > -1` and `Re s > Re a`, the function `t ↦ t ^ ν * exp (a * t)` has Laplace transform
-`Γ(ν + 1) / (s - a) ^ (ν + 1)`, with principal powers. The case `a = 0` is the transform of
-`t ^ ν`. -/
-theorem hasLaplace_cpow_mul_cexp {ν a s : ℂ} (hν : -1 < ν.re) (hs : a.re < s.re) :
-    HasLaplace (fun t : ℝ ↦ (t : ℂ) ^ ν * Complex.exp (a * t)) s
-      (Complex.Gamma (ν + 1) / (s - a) ^ (ν + 1)) := by
-  have hν' : 0 < (ν + 1).re := by simpa [neg_lt_iff_pos_add] using hν
-  have hs' : 0 < (s - a).re := by simpa using hs
-  simp only [mul_comm ((_ : ℂ) ^ ν), ← smul_eq_mul (Complex.exp _)]
-  have hint := Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi hν' hs'
-  have hval := Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hν' hs'
-  rw [Complex.cpow_neg, ← div_eq_mul_inv] at hval
-  simp only [add_sub_cancel_right, mul_comm ((_ : ℂ) ^ ν), ← neg_mul, ← smul_eq_mul (Complex.exp _)]
-    at hint hval
-  exact hasLaplace_cexp_mul_smul_iff.2 (.intro hint hval)
 
 /-- For `Re ν > -1` and `Re s > 0`, the function `t ↦ t ^ ν * log t` has Laplace transform
 `Γ(ν + 1) / s ^ (ν + 1) * (ψ(ν + 1) - log s)`, with principal powers and logarithm and the digamma
