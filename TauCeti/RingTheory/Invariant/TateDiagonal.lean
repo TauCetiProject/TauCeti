@@ -12,6 +12,7 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.RepresentationTheory.Cyclic.Affine
+public import TauCeti.RingTheory.TensorProduct.Twist
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.Algebra.BigOperators.Finset.Periodic
@@ -37,6 +38,24 @@ functions give `Nm a` and `Nm b`. Rotation by `ZMod p` acts freely on the other 
 homomorphism `A → A^σ / Tr(A)`, the Tate diagonal, and it is the unique ring homomorphism with
 these values. No characteristic hypothesis on `A` is needed: `p` lies in the transfer ideal,
 since `p * b = Tr b` for every fixed `b`, so the quotient is an `𝔽_p`-algebra, possibly zero.
+
+If `A` is an algebra over a commutative semiring `R` and `σ` is an `R`-algebra automorphism, the
+fixed subring is the equalizer `AlgHom.equalizer σ (AlgHom.id R A)`, so the quotient
+`A^σ / Tr(A)` is an `R`-algebra. The Tate diagonal is then not `R`-linear but semilinear for the
+`p`-th power map: `Δ (r • a) = r ^ p • Δ a`.
+
+Now let `σ` be a `k`-algebra automorphism of a `k`-algebra `A`. When the `p`-th power map of `k`
+is a ring endomorphism `φ`, for instance when `k` has characteristic `p`, the Tate diagonal is
+`φ`-semilinear, so by the universal property `TauCeti.AlgebraTwist.lift` it induces a
+`k`-algebra homomorphism `A^(φ) → A^σ / Tr(A)` out of the twist `A^(φ) = k ⊗_{k,φ} A`. Given
+moreover a form, an `R`-algebra `A₀` with `A = k ⊗[R] A₀` and an `R`-algebra endomorphism `ψ` of
+`k` which is the `p`-th power map (such as `FiniteField.frobeniusAlgHom (ZMod p) k`), the twist
+is identified with `A`, and the Tate diagonal is linearized to the unique `k`-algebra
+homomorphism `L : A → A^σ / Tr(A)` with `L ∘ (ψ ⊗ id) = Δ`. It sends `λ ⊗ a` to `λ • Δ (1 ⊗ a)`,
+and for invertible `ψ`, as for a perfect `k`, it is `Δ ∘ (ψ⁻¹ ⊗ id)`: inverse Frobenius is
+applied on the source. The automorphism `σ` need not come from `A₀`. For trivial `σ` on `k[x]`
+with the form `𝔽_p[x]`, the linearized Tate diagonal fixes the scalars and sends `x` to the
+class of `x ^ p`; it is not the identity.
 
 For trivial `σ` the Tate diagonal is `a ↦ a ^ p` modulo `p`. For complex conjugation on `ℤ[i]`
 and `p = 2` the fixed subring is `ℤ`, the transfer ideal is `2ℤ`, and the Tate diagonal sends
@@ -66,6 +85,10 @@ this gives a bijection between the `σ`-invariant characters of `A` and the char
   `R`-algebra form `RingEquiv.tateCharacterAlgExtension` for an `R`-linear character.
 * `RingEquiv.tateQuotientRingHomEquiv σ hσ`: the bijection between `σ`-invariant ring
   homomorphisms `A →+* κ` and ring homomorphisms `A^σ / Tr(A) →+* κ`.
+* `AlgEquiv.twistTateDiagonal`: for a `k`-algebra automorphism `σ`, the `k`-algebra homomorphism
+  `A^(φ) →ₐ[k] A^σ / Tr(A)` induced by the Tate diagonal on the twist along the `p`-th power
+  map `φ`.
+* `AlgEquiv.linearTateDiagonal`: the linearization of the Tate diagonal along a form `A₀`.
 
 ## Main results
 
@@ -79,6 +102,13 @@ this gives a bijection between the `σ`-invariant characters of `A` and the char
   homomorphism `A → A^σ / Tr(A)` sending `a` to the class of `Nm a`.
 * `RingHom.tateQuotientMap_tateDiagonal`: equivariant ring homomorphisms commute with the Tate
   diagonal.
+* `AlgEquiv.tateDiagonal_smul`: for an `R`-algebra automorphism `σ`, the Frobenius scalar law
+  `Δ (r • a) = r ^ p • Δ a`.
+* `AlgEquiv.eq_linearTateDiagonal_iff`: the linearized Tate diagonal is the unique `k`-algebra
+  homomorphism `L` with `L ∘ (ψ ⊗ id) = Δ`; for invertible `ψ` it is `Δ ∘ (ψ⁻¹ ⊗ id)`
+  (`AlgEquiv.linearTateDiagonal_apply_of_algEquiv`).
+* `AlgEquiv.linearTateDiagonal_tmul_of_apply_eq`: on a `σ`-fixed element `1 ⊗ a` of the form,
+  the linearized Tate diagonal is the `p`-th power.
 * `RingHom.map_apply_eq_of_map_cyclicTransfer_eq_zero`: for `p` prime and `σ ^ p = 1`, a ring
   homomorphism to a domain killing every transfer is invariant under `σ`.
 * `RingEquiv.existsUnique_ringHom_apply_coe_eq`: a transfer-killing character of `S` with
@@ -87,9 +117,9 @@ this gives a bijection between the `σ`-invariant characters of `A` and the char
 ## References
 
 * T. Feng, *Smith theory and cyclic base change functoriality*, Forum Math. Pi **12** (2024),
-  e1, Definition 5.14, Lemma 5.15 and display (5.20).
+  e1, Definition 5.14, Lemma 5.15, display (5.20) and Construction 5.17.
 * D. Treumann and A. Venkatesh, *Functoriality, Smith theory, and the Brauer homomorphism*,
-  Ann. of Math. (2016), §3.4, display (3.4.1).
+  Ann. of Math. (2016), §2.1 and §3.4, display (3.4.1).
 -/
 
 public section
@@ -657,3 +687,169 @@ theorem tateQuotientRingHomEquiv_symm_apply (hσ : σ ^ p = 1)
 end Invariant
 
 end RingEquiv
+
+namespace AlgEquiv
+
+/-! ### Algebras over a ring of scalars
+
+The fixed subring of an `R`-algebra automorphism `σ` appears below, as the codomain of the Tate
+diagonal of `σ`, in the form `((σ : A ≃+* A) : A →+* A).eqLocus (RingHom.id A)`. The simp lemma
+`AlgEquiv.toRingEquiv_toRingHom` rewrites the coercion in this type to `(σ : A →+* A)`, so
+lemmas whose left-hand sides mention this type are not in simp normal form and are not tagged
+`simp`. -/
+
+section Scalars
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] (σ : A ≃ₐ[R] A) {p : ℕ}
+
+/-- The fixed subring of an `R`-algebra automorphism `σ` is an `R`-algebra: it is the equalizer
+`AlgHom.equalizer σ (AlgHom.id R A)`. Through it, the fixed subring modulo transfers is an
+`R`-algebra. -/
+instance instAlgebraEqLocus : Algebra R (((σ : A ≃+* A) : A →+* A).eqLocus (RingHom.id A)) :=
+  inferInstanceAs (Algebra R (AlgHom.equalizer (σ : A →ₐ[R] A) (AlgHom.id R A)))
+
+instance instIsScalarTowerEqLocus :
+    IsScalarTower R (((σ : A ≃+* A) : A →+* A).eqLocus (RingHom.id A)) A :=
+  inferInstanceAs (IsScalarTower R (AlgHom.equalizer (σ : A →ₐ[R] A) (AlgHom.id R A)) A)
+
+/-- The scalar `r` of the fixed subring is the scalar `r` of `A`. -/
+theorem coe_algebraMap_eqLocus (r : R) :
+    (algebraMap R (((σ : A ≃+* A) : A →+* A).eqLocus (RingHom.id A)) r : A) =
+      algebraMap R A r :=
+  (rfl)
+
+/-- Scalars act on the fixed subring as on `A`. -/
+@[simp]
+theorem coe_smul_eqLocus (r : R) (b : ((σ : A ≃+* A) : A →+* A).eqLocus (RingHom.id A)) :
+    ((r • b : ((σ : A ≃+* A) : A →+* A).eqLocus (RingHom.id A)) : A) = r • (b : A) :=
+  (rfl)
+
+/-- The Tate diagonal of an `R`-algebra automorphism sends the scalar `r` to the scalar `r ^ p`. -/
+theorem tateDiagonal_algebraMap [Fact p.Prime] (hσ : (σ : A ≃+* A) ^ p = 1) (r : R) :
+    (σ : A ≃+* A).tateDiagonal hσ (algebraMap R A r) =
+      algebraMap R (((σ : A ≃+* A) : A →+* A).eqLocus (RingHom.id A) ⧸
+        (σ : A ≃+* A).transferIdeal p) r ^ p := by
+  have hr : (σ : A ≃+* A) (algebraMap R A r) = algebraMap R A r := σ.commutes r
+  rw [RingEquiv.tateDiagonal_of_apply_eq hσ hr, ← Ideal.Quotient.mk_algebraMap]
+  exact congrArg (Ideal.Quotient.mk _ · ^ p) (Subtype.ext (coe_algebraMap_eqLocus σ r).symm)
+
+/-- **The Frobenius scalar law.** The Tate diagonal of an `R`-algebra automorphism is semilinear
+for the `p`-th power map of `R`: `Δ (r • a) = r ^ p • Δ a`. -/
+theorem tateDiagonal_smul [Fact p.Prime] (hσ : (σ : A ≃+* A) ^ p = 1) (r : R) (a : A) :
+    (σ : A ≃+* A).tateDiagonal hσ (r • a) = r ^ p • (σ : A ≃+* A).tateDiagonal hσ a := by
+  rw [Algebra.smul_def, map_mul, tateDiagonal_algebraMap, ← map_pow, ← Algebra.smul_def]
+
+end Scalars
+
+/-! ### The Tate diagonal on the Frobenius twist, and its linearization along a form -/
+
+open TensorProduct TauCeti
+
+variable {k : Type*} {p : ℕ} [Fact p.Prime]
+
+section Twist
+
+variable [CommSemiring k] {A : Type*} [CommRing A] [Algebra k A] (σ : A ≃ₐ[k] A)
+  (hσ : (σ : A ≃+* A) ^ p = 1) {φ : k →+* k} (hφ : ∀ μ, φ μ = μ ^ p)
+
+/-- The `k`-linear Tate diagonal of the twist: for a ring endomorphism `φ` of `k` which is the
+`p`-th power map, the `k`-algebra homomorphism `A^(φ) →ₐ[k] A^σ / Tr(A)` sending `λ ⊗ a` to
+`λ • [Nm a]`. It is induced by the Tate diagonal, which is `φ`-semilinear by the Frobenius scalar
+law `AlgEquiv.tateDiagonal_smul`. -/
+def twistTateDiagonal :
+    AlgebraTwist φ A →ₐ[k]
+      ((σ : A ≃+* A) : A →+* A).eqLocus (RingHom.id A) ⧸ (σ : A ≃+* A).transferIdeal p :=
+  AlgebraTwist.lift φ A ((σ : A ≃+* A).tateDiagonal hσ) fun μ ↦ by
+    rw [tateDiagonal_algebraMap, hφ, map_pow]
+
+/-- The `k`-linear Tate diagonal of the twist restricts to the Tate diagonal along the
+tautological map `A → A^(φ)`. -/
+theorem twistTateDiagonal_mk (a : A) :
+    σ.twistTateDiagonal hσ hφ (AlgebraTwist.mk φ A a) = (σ : A ≃+* A).tateDiagonal hσ a :=
+  AlgebraTwist.lift_mk φ A _ _ a
+
+/-- The `k`-linear Tate diagonal of the twist is the only `k`-algebra homomorphism out of the
+twist restricting to the Tate diagonal along the tautological map. -/
+theorem eq_twistTateDiagonal_iff
+    (L : AlgebraTwist φ A →ₐ[k]
+      ((σ : A ≃+* A) : A →+* A).eqLocus (RingHom.id A) ⧸ (σ : A ≃+* A).transferIdeal p) :
+    L = σ.twistTateDiagonal hσ hφ ↔
+      ∀ a, L (AlgebraTwist.mk φ A a) = (σ : A ≃+* A).tateDiagonal hσ a :=
+  ⟨fun h a ↦ h ▸ twistTateDiagonal_mk σ hσ hφ a, fun h ↦ AlgebraTwist.algHom_ext φ A fun a ↦ by
+    rw [h, twistTateDiagonal_mk]⟩
+
+end Twist
+
+section Form
+
+variable [CommRing k] {R A₀ : Type*} [CommSemiring R] [Algebra R k] [CommSemiring A₀]
+  [Algebra R A₀]
+  (σ : k ⊗[R] A₀ ≃ₐ[k] k ⊗[R] A₀) (hσ : (σ : k ⊗[R] A₀ ≃+* k ⊗[R] A₀) ^ p = 1)
+  {ψ : k →ₐ[R] k} (hψ : ∀ μ, ψ μ = μ ^ p)
+
+include hψ
+
+/-- The **linearized Tate diagonal** along the form `A₀`: for an `R`-algebra endomorphism `ψ` of
+`k` which is the `p`-th power map, the unique `k`-algebra homomorphism
+`L : k ⊗[R] A₀ →ₐ[k] T⁰(k ⊗[R] A₀)` with `L ∘ (ψ ⊗ id) = Δ`
+(`AlgEquiv.eq_linearTateDiagonal_iff`). It sends `λ ⊗ a` to `λ • Δ (1 ⊗ a)`; for invertible `ψ`
+it is `Δ ∘ (ψ⁻¹ ⊗ id)` (`AlgEquiv.linearTateDiagonal_apply_of_algEquiv`). -/
+noncomputable def linearTateDiagonal :
+    k ⊗[R] A₀ →ₐ[k] ((σ : k ⊗[R] A₀ ≃+* k ⊗[R] A₀) : k ⊗[R] A₀ →+* k ⊗[R] A₀).eqLocus
+      (RingHom.id (k ⊗[R] A₀)) ⧸ (σ : k ⊗[R] A₀ ≃+* k ⊗[R] A₀).transferIdeal p :=
+  AlgebraTwist.linearize ((σ : k ⊗[R] A₀ ≃+* k ⊗[R] A₀).tateDiagonal hσ) fun μ ↦ by
+    rw [tateDiagonal_algebraMap, AlgHom.coe_toRingHom, hψ, map_pow]
+
+/-- The linearized Tate diagonal sends `λ ⊗ a` to `λ • Δ (1 ⊗ a)`. -/
+theorem linearTateDiagonal_tmul (μ : k) (a : A₀) :
+    σ.linearTateDiagonal hσ hψ (μ ⊗ₜ a) =
+      μ • (σ : k ⊗[R] A₀ ≃+* k ⊗[R] A₀).tateDiagonal hσ (1 ⊗ₜ a) :=
+  AlgebraTwist.linearize_tmul _ _ μ a
+
+/-- On an element `1 ⊗ a` of the form fixed by `σ`, the linearized Tate diagonal is the `p`-th
+power: it sends `λ ⊗ a` to `λ • [1 ⊗ a] ^ p`. -/
+theorem linearTateDiagonal_tmul_of_apply_eq {a : A₀} (ha : σ (1 ⊗ₜ a) = 1 ⊗ₜ a) (μ : k) :
+    σ.linearTateDiagonal hσ hψ (μ ⊗ₜ a) =
+      μ • Ideal.Quotient.mk _ ⟨1 ⊗ₜ a, RingHom.mem_eqLocus.2 ha⟩ ^ p := by
+  rw [linearTateDiagonal_tmul, RingEquiv.tateDiagonal_of_apply_eq hσ ha]
+
+/-- The linearized Tate diagonal recovers the Tate diagonal after `ψ ⊗ id`. -/
+theorem linearTateDiagonal_map (x : k ⊗[R] A₀) :
+    σ.linearTateDiagonal hσ hψ (Algebra.TensorProduct.map ψ (AlgHom.id R A₀) x) =
+      (σ : k ⊗[R] A₀ ≃+* k ⊗[R] A₀).tateDiagonal hσ x :=
+  AlgebraTwist.linearize_map _ _ x
+
+/-- The linearized Tate diagonal is the only `k`-algebra homomorphism recovering the Tate
+diagonal after `ψ ⊗ id`. -/
+theorem eq_linearTateDiagonal_iff
+    (L : k ⊗[R] A₀ →ₐ[k] ((σ : k ⊗[R] A₀ ≃+* k ⊗[R] A₀) : k ⊗[R] A₀ →+* k ⊗[R] A₀).eqLocus
+      (RingHom.id (k ⊗[R] A₀)) ⧸ (σ : k ⊗[R] A₀ ≃+* k ⊗[R] A₀).transferIdeal p) :
+    L = σ.linearTateDiagonal hσ hψ ↔
+      ∀ x, L (Algebra.TensorProduct.map ψ (AlgHom.id R A₀) x) =
+        (σ : k ⊗[R] A₀ ≃+* k ⊗[R] A₀).tateDiagonal hσ x :=
+  AlgebraTwist.eq_linearize_iff _ _ L
+
+/-- The linearized Tate diagonal is the `k`-linear Tate diagonal of the twist, transported along
+the identification `AlgebraTwist.formEquiv` of the twist of `k ⊗[R] A₀` with `k ⊗[R] A₀`. -/
+theorem linearTateDiagonal_eq_twistTateDiagonal_comp :
+    σ.linearTateDiagonal hσ hψ =
+      (σ.twistTateDiagonal hσ (φ := (ψ : k →+* k)) hψ).comp
+        (AlgebraTwist.formEquiv ψ A₀).symm.toAlgHom :=
+  ((eq_linearTateDiagonal_iff σ hσ hψ _).2 fun x ↦ by
+    rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+      ← AlgebraTwist.formEquiv_mk, AlgEquiv.symm_apply_apply]
+    exact twistTateDiagonal_mk σ hσ hψ x).symm
+
+omit hψ in
+/-- For an invertible `ψ`, the linearized Tate diagonal is `Δ ∘ (ψ⁻¹ ⊗ id)`: the inverse of the
+Frobenius is applied on the source. -/
+theorem linearTateDiagonal_apply_of_algEquiv {e : k ≃ₐ[R] k} (he : ∀ μ, e μ = μ ^ p)
+    (x : k ⊗[R] A₀) :
+    σ.linearTateDiagonal hσ (ψ := (e : k →ₐ[R] k)) he x =
+      (σ : k ⊗[R] A₀ ≃+* k ⊗[R] A₀).tateDiagonal hσ
+        (Algebra.TensorProduct.map (e.symm : k →ₐ[R] k) (AlgHom.id R A₀) x) :=
+  AlgebraTwist.linearize_apply_of_algEquiv _ x
+
+end Form
+
+end AlgEquiv
