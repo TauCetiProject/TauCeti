@@ -40,11 +40,22 @@ namespace TauCeti.CartanDatum
 variable {ι κ X Y X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']
   [AddCommGroup Y'] (D : CartanDatum ι X Y) (D' : CartanDatum κ X' Y')
 
+/-- The orthogonal sum of the pairings of two Cartan data. -/
+private abbrev prodPairing : X × X' →ₗ[ℤ] Y × Y' →ₗ[ℤ] ℤ :=
+  D.pairing.compl₁₂ (.fst ℤ X X') (.fst ℤ Y Y') + D'.pairing.compl₁₂ (.snd ℤ X X') (.snd ℤ Y Y')
+
+/-- The pairings of the simple roots and coroots of the two factors are the entries of the direct
+sum of the two matrix data. -/
+private lemma prodPairing_root_coroot (i j : ι ⊕ κ) :
+    prodPairing D D' (Sum.elim (fun i => (D.root i, 0)) (fun j => (0, D'.root j)) j)
+        (Sum.elim (fun i => (D.coroot i, 0)) (fun j => (0, D'.coroot j)) i) =
+      (D.toSymmetrizableDatum.sum D'.toSymmetrizableDatum).cartan i j := by
+  rcases i with i | i <;> rcases j with j | j <;> simp [prodPairing]
+
 /-- The product of two Cartan data: the pairing is the orthogonal sum of the two pairings, and the
 simple roots, simple coroots and symmetrizers are those of the two factors. -/
 def prod : CartanDatum (ι ⊕ κ) (X × X') (Y × Y') where
-  pairing := D.pairing.compl₁₂ (.fst ℤ X X') (.fst ℤ Y Y') +
-    D'.pairing.compl₁₂ (.snd ℤ X X') (.snd ℤ Y Y')
+  pairing := prodPairing D D'
   root := Sum.elim (fun i => (D.root i, 0)) fun j => (0, D'.root j)
   coroot := Sum.elim (fun i => (D.coroot i, 0)) fun j => (0, D'.coroot j)
   linearIndependent_root := by
@@ -53,21 +64,17 @@ def prod : CartanDatum (ι ⊕ κ) (X × X') (Y × Y') where
   linearIndependent_coroot := by
     simpa [Function.comp_def] using
       linearIndependent_inl_union_inr' D.linearIndependent_coroot D'.linearIndependent_coroot
-  pairing_root_coroot_self := by rintro (i | j) <;> simp
-  pairing_root_coroot_nonpos := by
-    rintro (i | i) (j | j) hij
-    · simpa using D.cartan_nonpos fun h => hij (congrArg Sum.inl h)
-    · simp
-    · simp
-    · simpa using D'.cartan_nonpos fun h => hij (congrArg Sum.inr h)
-  symmetrizer := Sum.elim D.symmetrizer D'.symmetrizer
-  symmetrizer_pos := by rintro (i | j) <;> simp [D.symmetrizer_pos, D'.symmetrizer_pos]
-  symmetrizer_mul_pairing := by
-    rintro (i | i) (j | j)
-    · simpa using D.symmetrizer_mul_cartan i j
-    · simp
-    · simp
-    · simpa using D'.symmetrizer_mul_cartan i j
+  pairing_root_coroot_self i := by
+    rw [prodPairing_root_coroot, SymmetrizableDatum.cartan_apply_self]
+  pairing_root_coroot_nonpos hij := by
+    rw [prodPairing_root_coroot]
+    exact (D.toSymmetrizableDatum.sum D'.toSymmetrizableDatum).isGeneralizedCartan.offDiag_nonpos
+      _ _ hij
+  symmetrizer := (D.toSymmetrizableDatum.sum D'.toSymmetrizableDatum).symmetrizer
+  symmetrizer_pos := (D.toSymmetrizableDatum.sum D'.toSymmetrizableDatum).symmetrizer_pos
+  symmetrizer_mul_pairing i j := by
+    rw [prodPairing_root_coroot, prodPairing_root_coroot]
+    exact (D.toSymmetrizableDatum.sum D'.toSymmetrizableDatum).symmetrizes i j
 
 -- `(rfl)`, not `rfl`: the body of `prod` is not exposed.
 @[simp]
@@ -80,7 +87,19 @@ lemma prod_pairing_apply (x : X × X') (y : Y × Y') :
 @[simp] lemma prod_coroot_inr (j : κ) : (D.prod D').coroot (.inr j) = (0, D'.coroot j) := (rfl)
 
 @[simp]
-lemma prod_symmetrizer : (D.prod D').symmetrizer = Sum.elim D.symmetrizer D'.symmetrizer := (rfl)
+lemma prod_symmetrizer : (D.prod D').symmetrizer = Sum.elim D.symmetrizer D'.symmetrizer :=
+  (SymmetrizableDatum.sum_symmetrizer D.toSymmetrizableDatum D'.toSymmetrizableDatum).trans <| by
+    rw [toSymmetrizableDatum_symmetrizer, toSymmetrizableDatum_symmetrizer]
+
+@[simp]
+lemma prod_coweight_inl (lam : X × X') (i : ι) :
+    (D.prod D').coweight lam (.inl i) = D.coweight lam.1 i := by
+  simp [coweight_def]
+
+@[simp]
+lemma prod_coweight_inr (lam : X × X') (j : κ) :
+    (D.prod D').coweight lam (.inr j) = D'.coweight lam.2 j := by
+  simp [coweight_def]
 
 /-- The Cartan matrix of a product is block-diagonal. -/
 @[simp]
@@ -104,8 +123,9 @@ theorem toSymmetrizableDatum_prod :
   ext <;> simp
 
 /-- A weight is dominant for a product of data exactly when both components are dominant. -/
+@[simp]
 theorem isDominant_prod_iff {lam : X × X'} :
     (D.prod D').IsDominant lam ↔ D.IsDominant lam.1 ∧ D'.IsDominant lam.2 := by
-  simp [isDominant_iff, coweight_def]
+  simp [isDominant_iff]
 
 end TauCeti.CartanDatum
