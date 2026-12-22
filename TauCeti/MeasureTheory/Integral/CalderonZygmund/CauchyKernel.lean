@@ -104,7 +104,7 @@ theorem hasStandardKernel_cauchyCurveKernel {F : Type*} [NormedAddCommGroup F]
         (by linarith [show δ ≤ M by simpa using (hlow 1 0).trans (hup 1 0)]) (sq_nonneg δ)⟩ 1 where
   exponent_pos := zero_lt_one
   norm_le x y _ := by
-    simp only [Module.finrank_self, pow_one]
+    simp only [Module.finrank_self, Nat.cast_one, Real.rpow_one]
     refine (norm_cauchyCurveKernel_le hδ (hlow x y)).trans
       (div_le_div_of_nonneg_right (?_ : δ⁻¹ ≤ 4 * M / δ ^ 2) dist_nonneg)
     rw [inv_eq_one_div, div_le_div_iff₀ hδ (by positivity)]
