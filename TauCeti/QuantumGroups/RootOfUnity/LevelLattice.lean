@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MonoidAlgebra.PairingEvaluation
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
 public import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # The lattice `M_ℓ` as the radical of a pairing at a root of unity
@@ -18,13 +19,14 @@ and let `ℓ_β = ℓ / gcd(ℓ, d_β)`. The lattice `M_ℓ` spanned by the `ℓ
 is spanned by the `ℓ_i α_i` for the simple roots `α_i`
 (`RootPairing.levelLattice_eq_closure_support`).
 
-Let `u` have order `ℓ`; for a quantum group at `q`, `u = q²`. Consider a pairing `B` of `M` with
-a monoid `G` of evaluation points, with `B(α_i, g) = u ^ (d_i y_i(g))` for integers `y_i(g)`. The
-example is `B(x, ν) = q ^ (2 (x, ν))` for weights `ν`, where `y_i(ν) = ⟨ν, α_i^∨⟩`. Suppose that
-for each `i` there is a point `g` with `y_j(g) ≡ δ_ij` modulo `ℓ`; for weights `ν` this holds when
-the fundamental weights are among the points. Then an element of the root lattice pairs trivially
-with every point exactly when it lies in `M_ℓ`
-(`RootPairing.IsSymmetrizer.forall_pairing_eq_one_iff_mem_levelLattice`).
+Let `u` have order `ℓ`; for a quantum group at `q`, `u = q²`. Consider a pairing `B` of `M` with a
+monoid `G` of evaluation points, with `B(α_i, g) = u ^ (d_i y_i(g))` for integers `y_i(g)`. The
+example is `B(x, ν) = q ^ (2 (x, ν))` for weights `ν`, where `y_i(ν) = ⟨ν, α_i^∨⟩`. The number
+`2 (x, ν)` can be a fraction, with a denominator `e` that does not depend on `x` and `ν`, so this
+`B` is defined after the choice of an `e`-th root of `q`. Suppose that for each `i` there is a point
+`g` with `y_j(g) ≡ δ_ij` modulo `ℓ`; for weights `ν` this holds when the fundamental weights are
+among the points. Then an element of the root lattice pairs trivially with every point exactly when
+it lies in `M_ℓ` (`RootPairing.IsSymmetrizer.pairing_eq_one_iff_mem_levelLattice`).
 
 So the evaluations `e^x ↦ r(x) B(x, g)` detect whether an element of the group algebra supported on
 one coset of the root lattice vanishes modulo `M_ℓ`
@@ -54,14 +56,6 @@ open TauCeti Set Multiplicative
 
 namespace RootPairing
 
-/-- `∏ u ^ e_j = u ^ ∑ e_j`. -/
-private theorem prod_zpow_eq_zpow_sum {κ H : Type*} [CommGroup H] (u : H) (s : Finset κ)
-    (e : κ → ℤ) : ∏ j ∈ s, u ^ e j = u ^ ∑ j ∈ s, e j := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, zpow_add, ih]
-
 variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N) (d : ι → ℕ)
   (ℓ : ℕ)
 
@@ -76,6 +70,12 @@ theorem levelLattice_def :
 theorem rootLevel_smul_root_mem_levelLattice (i : ι) :
     rootLevel d ℓ i • P.root i ∈ P.levelLattice d ℓ :=
   AddSubgroup.subset_closure (mem_range_self i)
+
+/-- The lattice `M_ℓ` is contained in the root lattice. -/
+theorem levelLattice_le_rootSpan : P.levelLattice d ℓ ≤ (P.rootSpan ℤ).toAddSubgroup := by
+  rw [levelLattice_def, AddSubgroup.closure_le]
+  rintro _ ⟨i, rfl⟩
+  exact nsmul_mem (Submodule.subset_span (mem_range_self i) : P.root i ∈ P.rootSpan ℤ) _
 
 namespace IsSymmetrizer
 
@@ -183,7 +183,7 @@ include hy
 
 /-- **The radical of the pairing on the root lattice is `M_ℓ`**, if for each simple root `α_i` some
 point `g` has `y_j(g) ≡ δ_ij` modulo `ℓ`. -/
-theorem forall_pairing_eq_one_iff_mem_levelLattice {x : M} (hx : x ∈ P.rootSpan ℤ) :
+theorem pairing_eq_one_iff_mem_levelLattice {x : M} (hx : x ∈ P.rootSpan ℤ) :
     B (ofAdd x) = 1 ↔ x ∈ P.levelLattice d ℓ := by
   refine ⟨fun h ↦ ?_, hd.pairing_eq_one_of_mem_levelLattice hu hB⟩
   rw [rootSpan, ← b.span_int_root_support, Submodule.mem_span_image_finset_iff_exists_fun] at hx
@@ -192,7 +192,7 @@ theorem forall_pairing_eq_one_iff_mem_levelLattice {x : M} (hx : x ∈ P.rootSpa
   obtain ⟨g, hg1, hg0⟩ := hy i i.property
   -- At the point dual to `α_i` the pairing is `u ^ (c_i d_i)`, so `ℓ` divides `c_i d_i`.
   have h1 : (ℓ : ℤ) ∣ ∑ j, c j * (d j * y g j) := by
-    rw [← hu, orderOf_dvd_iff_zpow_eq_one, ← prod_zpow_eq_zpow_sum]
+    rw [← hu, orderOf_dvd_iff_zpow_eq_one, ← Finset.prod_zpow_eq_zpow_sum]
     have h2 := DFunLike.congr_fun h g
     rw [ofAdd_sum, map_prod, prod_apply, one_apply] at h2
     rw [← h2]
@@ -242,7 +242,7 @@ theorem mapDomain_mk_levelLattice_eq_zero_iff [Finite ι] [P.IsReduced] {b : P.B
     (fun _ ht ↦ hd.map_ofAdd_eq_one_of_mem_levelLattice (b := b) (m := 1) hu
       (fun i hi ↦ by simp [hr i hi]) ht)
     fun x hx x' hx' h ↦
-      (hd.forall_pairing_eq_one_iff_mem_levelLattice hu hB hy (hf x hx x' hx')).mp h
+      (hd.pairing_eq_one_iff_mem_levelLattice hu hB hy (hf x hx x' hx')).mp h
 
 end IsSymmetrizer
 
