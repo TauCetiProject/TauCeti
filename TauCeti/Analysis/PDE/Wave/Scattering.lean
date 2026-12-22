@@ -36,6 +36,8 @@ solutions of semilinear wave equations.
 * `TauCeti.HomogeneousH1.waveProfile_wavePropagator`,
   `TauCeti.HomogeneousH1.waveProfile_wavePropagator_self`: the profiles of a free wave are
   constant in time.
+* `TauCeti.HomogeneousH1.exists_waveProfile_zero_eq`: every pair of `L²` profiles is attained at
+  time `0` by energy data.
 * `TauCeti.HomogeneousH1.norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq`: the two profiles
   of energy data `x` have combined squared norm `2 ‖x‖²`.
 * `TauCeti.HomogeneousH1.ScattersInEnergySpace l x`: the curve `x` in `\dot H^1 × L²` scatters
@@ -184,6 +186,7 @@ variable [Nontrivial E]
 
 /-- **The profiles along a free wave.** For `s = ±1`, the profile at time `t` of the free wave
 `S(τ) x` with data `x ∈ \dot H^1 × L²` is the profile of `x` at time `t - τ`. -/
+@[simp]
 theorem waveProfile_wavePropagator {s : ℝ} (hs : s = 1 ∨ s = -1) (t τ : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
     waveProfile s t (sqrtNegLaplacianFourierEquiv E (wavePropagator τ x).fst)
@@ -202,7 +205,6 @@ theorem waveProfile_wavePropagator {s : ℝ} (hs : s = 1 ∨ s = -1) (t τ : ℝ
 /-- **The profiles of a free wave are constant in time.** For `s = ±1`, the profile at time `t`
 of the free wave `S(t) x` is the profile of its data `x` at time `0`, which is
 `2π ‖ξ‖ 𝓕 f + i s 𝓕 g` for `x = (f, g)` (`TauCeti.waveProfile_time_zero`). -/
-@[simp]
 theorem waveProfile_wavePropagator_self {s : ℝ} (hs : s = 1 ∨ s = -1) (t : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
     waveProfile s t (sqrtNegLaplacianFourierEquiv E (wavePropagator t x).fst)
@@ -288,9 +290,12 @@ theorem tendsto_waveProfile_of_tendsto_sub_wavePropagator {s : ℝ} (hs : s = 1 
   simpa only [sub_add_cancel, zero_add] using
     hd.add_const (waveProfile s 0 (sqrtNegLaplacianFourierEquiv E w.fst) (𝓕 w.snd))
 
-/-- Energy data `w` with prescribed wave profiles `φ` (for `s = 1`) and `φ'` (for `s = -1`) at
-time `0`: `2π ‖ξ‖ 𝓕 f = (φ + φ') / 2` and `𝓕 g = i (φ' - φ) / 2`. -/
-private theorem exists_waveProfile_zero_eq (φ φ' : Lp ℂ 2 (volume : Measure E)) :
+/-- **Every pair of `L²` profiles is attained.** There are energy data `w = (f, g)` with
+prescribed wave profiles `φ` (for `s = 1`) and `φ'` (for `s = -1`) at time `0`, namely
+`2π ‖ξ‖ 𝓕 f = (φ + φ') / 2` and `𝓕 g = i (φ' - φ) / 2`. With
+`TauCeti.HomogeneousH1.waveProfile_wavePropagator` this gives the free wave `S(t) w` with
+prescribed constant profiles. -/
+theorem exists_waveProfile_zero_eq (φ φ' : Lp ℂ 2 (volume : Measure E)) :
     ∃ w : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E)),
       waveProfile 1 0 (sqrtNegLaplacianFourierEquiv E w.fst) (𝓕 w.snd) = φ ∧
         waveProfile (-1) 0 (sqrtNegLaplacianFourierEquiv E w.fst) (𝓕 w.snd) = φ' := by
