@@ -56,7 +56,7 @@ variable {K : Type*} [Field K] {d : ℕ}
 namespace HomogeneousLift
 
 /-- The forms of a homogeneous lift have no common zero over an algebraic closure of `K` other
-than the origin; in degree zero they have no common zero at all. -/
+than the origin. -/
 theorem zeroLocus_span_range_forms_subset (F : HomogeneousLift K d) :
     zeroLocus (AlgebraicClosure K) (Ideal.span (Set.range F.forms)) ⊆ {0} := by
   obtain ⟨q, -, hq⟩ := F.exists_sum_mul_forms_eq_X_pow

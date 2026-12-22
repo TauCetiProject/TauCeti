@@ -46,6 +46,8 @@ and `f` an arbitrary real function.
 * `TauCeti.tateLimit_unique` and `TauCeti.tateLimit_eq_iff`: `f̂` is the only function that scales
   by `d` along `φ` and lies at bounded distance from `f`. Uniqueness needs no hypothesis on `f`:
   the existence of such a function already bounds the error of `f`.
+* `TauCeti.tateLimit_iterate_pow`: replacing `(φ, d)` by `(φ^[k], d ^ k)` with `k ≥ 1` leaves the
+  Tate limit unchanged.
 * `TauCeti.eq_zero_of_comp_eq_mul_of_abs_le`: the rigidity behind uniqueness, a bounded function
   that scales by `d > 1` along `φ` vanishes.
 * `TauCeti.tateLimit_eq_of_abs_sub_le`: functions at bounded distance from each other have the same
@@ -231,6 +233,12 @@ theorem tateLimit_eq_iff (hd : 1 < d) (hf : ∀ s, |f (φ s) - d * f s| ≤ C) {
   refine ⟨?_, fun ⟨hg, C', hgf⟩ ↦ tateLimit_unique hd hg hgf⟩
   rintro rfl
   exact ⟨tateLimit_comp hd hf, C / (d - 1), abs_tateLimit_sub_le hd hf⟩
+
+/-- **Tate's limit is unchanged under iteration**: for `k ≥ 1`, the Tate limit of `f` along
+`φ^[k]` with factor `d ^ k` is the Tate limit along `φ` with factor `d`. -/
+theorem tateLimit_iterate_pow (hd : 1 < d) (hf : ∀ s, |f (φ s) - d * f s| ≤ C) {k : ℕ}
+    (hk : k ≠ 0) : tateLimit φ^[k] (d ^ k) f = tateLimit φ d f :=
+  tateLimit_unique (one_lt_pow₀ hd hk) (tateLimit_iterate hd hf k) (abs_tateLimit_sub_le hd hf)
 
 /-- A function that already scales by `d` along `φ` is its own Tate limit: every term of the
 defining series vanishes. -/

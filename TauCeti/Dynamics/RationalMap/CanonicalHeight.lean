@@ -131,12 +131,10 @@ theorem relCanonicalHeight_eq_iff (hf : 2 ≤ f.degree) {g : ℙ K (Fin 2 → K)
 `n ≥ 1`. -/
 theorem relCanonicalHeight_pow (hf : 2 ≤ f.degree) {n : ℕ} (hn : n ≠ 0) :
     (f ^ n).relCanonicalHeight = f.relCanonicalHeight := by
-  have hdn : 2 ≤ (f ^ n).degree := by
-    rw [degree_pow]
-    exact hf.trans (Nat.le_self_pow hn _)
-  obtain ⟨C, -, hC⟩ := exists_abs_relCanonicalHeight_sub_le hf
-  refine (relCanonicalHeight_eq_iff hdn).mpr ⟨fun P ↦ ?_, C, hC⟩
-  rw [relCanonicalHeight_toEnd_pow hf, degree_pow, Nat.cast_pow]
+  obtain ⟨C, -, hC⟩ := f.exists_abs_logHeight_toEnd_sub_le
+  rw [relCanonicalHeight_eq_tateLimit, relCanonicalHeight_eq_tateLimit, toEnd_pow, degree_pow,
+    Nat.cast_pow]
+  exact tateLimit_iterate_pow (Nat.one_lt_cast.mpr hf) hC hn
 
 /-- **Preperiodic points have canonical height zero**: if `P` is a preperiodic point of the action
 of `f` on `ℙ¹(K)` and `deg f ≥ 2`, then `h_f P = 0`. -/
@@ -156,6 +154,7 @@ theorem relCanonicalHeight_ofPolynomial_mk_one_zero {p : K[X]} (hp : 2 ≤ p.nat
 
 open Polynomial in
 /-- The canonical height of the power map `z ↦ z ^ d` is the height of `ℙ¹(K)`, for every `d`. -/
+@[simp]
 theorem relCanonicalHeight_ofPolynomial_X_pow :
     (ofPolynomial (X ^ d : K[X])).relCanonicalHeight = Projectivization.logHeight := by
   rw [relCanonicalHeight_eq_tateLimit]
