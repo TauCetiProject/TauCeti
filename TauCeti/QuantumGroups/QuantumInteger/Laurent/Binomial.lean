@@ -46,6 +46,9 @@ domain `ℤ[v, v⁻¹]`.
   `[-m choose r]_v = (-1)^r [m + r - 1 choose r]_v` for every integer `m`.
 * `TauCeti.signedLaurentQuantumBinomial_succ_succ`: the Pascal rule for every integer upper
   argument.
+* `TauCeti.powLaurentQuantumBinomial`: the signed Gaussian `[m choose r]` in the variable `v^d`,
+  again an element of `ℤ[v, v⁻¹]`, with its image in a field
+  (`TauCeti.algebraMap_powLaurentQuantumBinomial`).
 
 The normalization and negative-upper-argument convention are those of G. Lusztig,
 *Introduction to Quantum Groups*, Chapters 1 and 34. The symmetric normalization, with
@@ -345,5 +348,44 @@ theorem algebraMap_laurentQuantumBinomial {K : Type*} [Field K] [Algebra ℤ[T;T
       quantumBinomial (laurentParameter K) n r := by
   rw [algebraMap_eq_laurentEval_laurentParameter, laurentEval_laurentQuantumBinomial,
     val_laurentParameterUnit]
+
+/-! ### Gaussian coefficients in a power of `v` -/
+
+/-- The signed Gaussian coefficient `[m choose r]` in the variable `v^d`, an element of
+`ℤ[v, v⁻¹]`. -/
+def powLaurentQuantumBinomial (d : ℕ) (m : ℤ) (r : ℕ) : ℤ[T;T⁻¹] :=
+  laurentEval (R := ℤ) ((isUnit_T (R := ℤ) 1).unit ^ d) (signedLaurentQuantumBinomial m r)
+
+/-- `powLaurentQuantumBinomial d m r` is the value of `[m choose r]_v` at `v^d`. -/
+theorem powLaurentQuantumBinomial_def (d : ℕ) (m : ℤ) (r : ℕ) :
+    powLaurentQuantumBinomial d m r =
+      laurentEval (R := ℤ) ((isUnit_T (R := ℤ) 1).unit ^ d) (signedLaurentQuantumBinomial m r) :=
+  (rfl)
+
+@[simp]
+theorem powLaurentQuantumBinomial_zero_right (d : ℕ) (m : ℤ) :
+    powLaurentQuantumBinomial d m 0 = 1 := by
+  rw [powLaurentQuantumBinomial_def, signedLaurentQuantumBinomial_zero_right, map_one]
+
+/-- `[m choose r]` in `v^d` vanishes for `0 ≤ m < r`. -/
+theorem powLaurentQuantumBinomial_eq_zero {d : ℕ} {m : ℤ} {r : ℕ} (h0 : 0 ≤ m) (h : m < r) :
+    powLaurentQuantumBinomial d m r = 0 := by
+  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le h0
+  rw [powLaurentQuantumBinomial_def, signedLaurentQuantumBinomial_natCast,
+    laurentQuantumBinomial_eq_zero_of_lt (by exact_mod_cast h), map_zero]
+
+/-- The image of `[m choose r]` in `v^d` in a `ℤ[v, v⁻¹]`-algebra field `K` is the value of
+`[m choose r]_v` at the `d`-th power of `v = laurentParameter K`. -/
+theorem algebraMap_powLaurentQuantumBinomial (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
+    (d : ℕ) (m : ℤ) (r : ℕ) :
+    algebraMap ℤ[T;T⁻¹] K (powLaurentQuantumBinomial d m r) =
+      laurentEval (R := ℤ) (laurentParameterUnit K ^ d) (signedLaurentQuantumBinomial m r) := by
+  have hu : Units.map ((algebraMap ℤ[T;T⁻¹] K).toIntAlgHom : ℤ[T;T⁻¹] →* K)
+      ((isUnit_T (R := ℤ) 1).unit ^ d) = laurentParameterUnit K ^ d := by
+    ext
+    simp
+  rw [← hu, ← comp_laurentEval, powLaurentQuantumBinomial_def]
+  -- `RingHom.toIntAlgHom` is the ring homomorphism on elements, by definition.
+  rfl
 
 end TauCeti

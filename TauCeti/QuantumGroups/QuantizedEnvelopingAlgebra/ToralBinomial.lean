@@ -51,7 +51,8 @@ enter the integral form: the simple-coroot binomials `[Kᵢ; 0 choose m]` in the
   [b-s] [K_y; c-1 choose s+1] + [K_y; c-1 choose s] [K_y; c+b-s choose 1]`, when
   `u^(s+1) ≠ u^(-(s+1))`.
 * `toralBinomial_smul_of_k_smul_zpow`: for `a = v^N`, `[K_y; c choose m]` acts by the signed
-  Gaussian `[N + c choose m]_v`.
+  Gaussian `[N + c choose m]_v`; `toralBinomial_simpleTorus_smul_of_simpleK_smul_zpow` is the
+  version for `Kᵢ` and binomials in `vᵢ`.
 
 ## References
 
@@ -242,6 +243,27 @@ theorem toralBinomial_smul_of_k_smul_zpow {M : Type*} [AddCommMonoid M] [Module 
     rw [Units.val_zpow_eq_zpow_val, val_laurentParameterUnit, hw]
   rw [toralBinomial_smul_of_k_smul D _ hw',
     laurentEval_zpow_toralBinomialPolynomial_laurentParameter N c hm]
+
+variable [Algebra ℤ[T;T⁻¹] K] in
+/-- On a vector `w` on which `Kᵢ` acts by `vᵢ^N`, `vᵢ = v^(dᵢ)`, the binomial `[Kᵢ; c choose m]`
+in `vᵢ` acts by the signed Gaussian `[N + c choose m]` in `vᵢ`, provided `[m]! ≠ 0` in `vᵢ`. On a
+vector of weight `λ` this is `[⟨λ, hᵢ⟩ + c choose m]` in `vᵢ`. -/
+theorem toralBinomial_simpleTorus_smul_of_simpleK_smul_zpow {M : Type*} [AddCommMonoid M]
+    [Module K M] [Module (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
+    [IsScalarTower K (QuantizedEnvelopingAlgebra D (laurentParameter K)) M] {i : ι} {N : ℤ}
+    {w : M} (hw : simpleK D (laurentParameter K) i • w =
+      (laurentParameter K ^ D.symmetrizer i) ^ N • w) (c : ℤ) {m : ℕ}
+    (hm : quantumFactorial (laurentParameter K ^ D.symmetrizer i) m ≠ 0) :
+    toralBinomial D (laurentParameter K) (laurentParameter K ^ D.symmetrizer i) (D.simpleTorus i)
+        c m • w =
+      algebraMap ℤ[T;T⁻¹] K (powLaurentQuantumBinomial (D.symmetrizer i) (N + c) m) • w := by
+  have hu : ((laurentParameterUnit K ^ D.symmetrizer i : Kˣ) : K) =
+      laurentParameter K ^ D.symmetrizer i := by
+    rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit]
+  rw [← hu] at hw hm ⊢
+  rw [simpleK_def, ← Units.val_zpow_eq_zpow_val] at hw
+  rw [toralBinomial_smul_of_k_smul D _ hw, laurentEval_zpow_toralBinomialPolynomial _ N c hm,
+    algebraMap_powLaurentQuantumBinomial]
 
 /-! ### Moving toral binomials past eigenvectors of `K_y` -/
 
