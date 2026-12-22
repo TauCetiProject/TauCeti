@@ -17,9 +17,9 @@ public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Stabilizer
   itself (`isAlgebraicSpace_and_isIso_toBase_ofScheme`).
 * For a group scheme `G` over `S` with its trivial action on `X`, the automorphism group sheaf of
   every point `x : T ⟶ X` of `[X/G]` has sections `V ⟶ G` over every `V ⟶ T`
-  (`trivialActionEquiv`). For `X = S` this is the statement that the trivial torsor of `BG` has
-  automorphism group `G`. All `V` are used: for `G = μ_p` over a field of characteristic `p` the
-  sheaf is nontrivial although `μ_p` has only one point over every field.
+  (`trivialActionEquiv`). For `X = S`, the automorphisms over `V ⟶ T` of the point of `[S/G]`
+  given by `T ⟶ S` are the morphisms `V ⟶ G`. All `V` are used: for `G = μ_p` over a field of
+  characteristic `p` the sheaf is nontrivial although `μ_p` has only one point over every field.
 * For `G` acting on itself by translation, the points of `[G/G]` have no nontrivial automorphisms
   (`subsingleton_aut_regular`).
 -/

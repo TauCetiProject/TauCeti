@@ -208,12 +208,14 @@ private lemma toInertia_app_obj_iso_hom (i : ULift.{u} (Fin 2)) :
   simp only [Category.id_comp, Category.comp_id]
 
 /-- The first isomorphism of the image of `(f, a)` in the inertia is the identity. -/
+@[simp]
 lemma toInertia_app_obj_iso_hom_zero :
     (((toInertia x).app U).toFunctor.obj r).iso.hom ⟨0⟩ = 𝟙 (((toStack x).app U).toFunctor.obj r) :=
   -- `cell x ⟨0⟩` is the identity.
   toInertia_app_obj_iso_hom x U r ⟨0⟩
 
 /-- The second isomorphism of the image of `(f, a)` in the inertia is `a`. -/
+@[simp]
 lemma toInertia_app_obj_iso_hom_one :
     (((toInertia x).app U).toFunctor.obj r).iso.hom ⟨1⟩ =
       (show Aut (((toStack x).app U).toFunctor.obj r) from r.down.as.2).asIso.hom :=

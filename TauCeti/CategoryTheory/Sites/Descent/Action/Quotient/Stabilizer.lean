@@ -99,6 +99,16 @@ theorem automorphismPresheafEquivStabilizer_apply_coe (x : T ⟶ X) (f : V ⟶ T
         (pointPullbackIso J x f).hom)).val :=
   (rfl)
 
+/-- The automorphism of the pullback of the point given by `x` attached to an element of the
+stabilizer is the conjugate by `pointPullbackIso` of the morphism with that label. -/
+@[simp]
+theorem automorphismPresheafEquivStabilizer_symm_apply_asIso_hom (x : T ⟶ X) (f : V ⟶ T)
+    (g : MulAction.stabilizer (V ⟶ G) (f ≫ x)) :
+    ((automorphismPresheafEquivStabilizer J x f).symm g).asIso.hom =
+      (pointPullbackIso J x f).hom ≫ (homEquiv J (f ≫ x) (f ≫ x)).symm ⟨g.val, g.property⟩ ≫
+        (pointPullbackIso J x f).inv :=
+  (rfl)
+
 /-- Restricting an automorphism along `h : W ⟶ V` precomposes the attached section of `G` with
 `h`. -/
 theorem automorphismPresheafEquivStabilizer_map (x : T ⟶ X) (f : V ⟶ T) {W : C} (h : W ⟶ V)

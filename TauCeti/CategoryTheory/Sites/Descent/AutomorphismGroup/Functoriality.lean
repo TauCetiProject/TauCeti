@@ -178,6 +178,15 @@ theorem automorphismPresheafIso_hom_app_hom (e : x ≅ y) (T : (Over U)ᵒᵖ)
         (F.map T.unop.hom.op.toLoc).toFunctor.map e.hom :=
   (rfl)
 
+/-- The inverse of `automorphismPresheafIso e` conjugates a local automorphism by `f^* e⁻¹`. -/
+@[simp↓]
+theorem automorphismPresheafIso_inv_app_hom (e : x ≅ y) (T : (Over U)ᵒᵖ)
+    (a : Aut ((F.map T.unop.hom.op.toLoc).toFunctor.obj y)) :
+    (Aut.asIso ((F.automorphismPresheafIso e).inv.app T a)).hom =
+      (F.map T.unop.hom.op.toLoc).toFunctor.map e.hom ≫ a.asIso.hom ≫
+        (F.map T.unop.hom.op.toLoc).toFunctor.map e.inv :=
+  (rfl)
+
 variable {F} in
 /-- **The map of automorphism groups is natural in the object.** For `e : x ≅ y`, conjugation by
 `e` and by `η e` intertwine the morphisms induced by `η` at `x` and `y`. -/
@@ -224,6 +233,7 @@ def overMapCompAutomorphismPresheafIso :
 
 /-- The base change isomorphism conjugates a local automorphism by the composition comparison
 `(f ≫ q)^* x ≅ f^* (q^* x)`. -/
+@[simp↓]
 theorem overMapCompAutomorphismPresheafIso_hom_app_hom (T : (Over V)ᵒᵖ)
     (a : Aut ((F.map ((Over.map q).obj T.unop).hom.op.toLoc).toFunctor.obj x)) :
     (Aut.asIso ((F.overMapCompAutomorphismPresheafIso x q).hom.app T a)).hom =
@@ -231,6 +241,18 @@ theorem overMapCompAutomorphismPresheafIso_hom_app_hom (T : (Over V)ᵒᵖ)
           ((Over.map q).obj T.unop).hom.op.toLoc).inv.toNatTrans.app x ≫ a.asIso.hom ≫
         (F.mapComp' q.op.toLoc T.unop.hom.op.toLoc
           ((Over.map q).obj T.unop).hom.op.toLoc).hom.toNatTrans.app x :=
+  (rfl)
+
+/-- The inverse of the base change isomorphism conjugates a local automorphism by the inverse of
+the composition comparison `(f ≫ q)^* x ≅ f^* (q^* x)`. -/
+@[simp↓]
+theorem overMapCompAutomorphismPresheafIso_inv_app_hom (T : (Over V)ᵒᵖ)
+    (a : Aut ((F.map T.unop.hom.op.toLoc).toFunctor.obj ((F.map q.op.toLoc).toFunctor.obj x))) :
+    (Aut.asIso ((F.overMapCompAutomorphismPresheafIso x q).inv.app T a)).hom =
+      (F.mapComp' q.op.toLoc T.unop.hom.op.toLoc
+          ((Over.map q).obj T.unop).hom.op.toLoc).hom.toNatTrans.app x ≫ a.asIso.hom ≫
+        (F.mapComp' q.op.toLoc T.unop.hom.op.toLoc
+          ((Over.map q).obj T.unop).hom.op.toLoc).inv.toNatTrans.app x :=
   (rfl)
 
 variable {F}
