@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 import TauCeti.AlgebraicGeometry.EllipticCurve.NodePolynomial
 
@@ -71,7 +73,9 @@ have the same `c₄` valuation too.
 * `VariableChange.exists_baseChange_eq_and_smul_integralModel_eq_of_isMinimal_smul`: so the
   change of variables is defined over `R` and relates the two integral models.
 * `WeierstrassCurve.exists_smul_reduction_eq_of_isMinimal_smul`: the reductions of two minimal
-  models are related by a change of variables over the residue field.
+  models are related by a change of variables over the residue field, and
+  `WeierstrassCurve.natCard_point_reduction_eq_of_isMinimal_smul`: so they have equally many
+  points.
 * `WeierstrassCurve.valuation_Δ_minimal_smul` and
   `WeierstrassCurve.valuation_c₄_minimal_smul`: the chosen minimal equations of isomorphic curves
   have the same discriminant and `c₄` valuations.
@@ -464,7 +468,7 @@ theorem exists_unit_algebraMap_eq_u_of_isMinimal_smul {W₁ W₂ : WeierstrassCu
     [IsMinimal R W₁] [IsMinimal R W₂] [W₁.IsElliptic] (D : VariableChange K)
     (hD : D • W₁ = W₂) : ∃ u₀ : Rˣ, algebraMap R K u₀ = D.u := by
   obtain ⟨u₀, hau⟩ := associated_of_valuation_eq (A := R) 1 (↑D.u : K)
-    (by rw [map_one]; exact (valuation_u_eq_one_of_isMinimal_smul R D hD).symm)
+    (by rw [_root_.map_one]; exact (valuation_u_eq_one_of_isMinimal_smul R D hD).symm)
   rw [Units.smul_def, Algebra.smul_def, mul_one] at hau
   exact ⟨u₀, hau⟩
 
@@ -496,6 +500,15 @@ theorem exists_smul_reduction_eq_of_isMinimal_smul {W₁ W₂ : WeierstrassCurve
   obtain ⟨C, -, hC⟩ :=
     VariableChange.exists_baseChange_eq_and_smul_integralModel_eq_of_isMinimal_smul R D hD
   exact ⟨C.map (IsLocalRing.residue R), by rw [reduction, reduction, ← hC, map_variableChange]⟩
+
+/-- **Two minimal models of an elliptic curve have reductions with equally many points**: the
+reductions are related by a change of variables over the residue field. -/
+theorem natCard_point_reduction_eq_of_isMinimal_smul {W₁ W₂ : WeierstrassCurve K}
+    [IsMinimal R W₁] [IsMinimal R W₂] [W₁.IsElliptic] (D : VariableChange K) (hD : D • W₁ = W₂) :
+    Nat.card (W₂.reduction R).toAffine.Point = Nat.card (W₁.reduction R).toAffine.Point := by
+  obtain ⟨C, hC⟩ := exists_smul_reduction_eq_of_isMinimal_smul R D hD
+  rw [← hC]
+  exact Nat.card_congr (Affine.Point.equivVariableChange _ C)
 
 /-- The discriminants of the chosen minimal equations have the same valuation after a change of
 variables. -/

@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.LFunction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.RingEquiv
 
@@ -60,15 +59,6 @@ section MinimalModel
 
 variable (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- **Two minimal models of an elliptic curve have reductions with equally many points**: the
-reductions are related by a change of variables over the residue field. -/
-theorem natCard_point_reduction_eq_of_isMinimal_smul {W₁ W₂ : WeierstrassCurve K}
-    [IsMinimal R W₁] [IsMinimal R W₂] [W₁.IsElliptic] (D : VariableChange K) (hD : D • W₁ = W₂) :
-    Nat.card (W₂.reduction R).toAffine.Point = Nat.card (W₁.reduction R).toAffine.Point := by
-  obtain ⟨C, hC⟩ := exists_smul_reduction_eq_of_isMinimal_smul R D hD
-  rw [← hC]
-  exact Nat.card_congr (Affine.Point.equivVariableChange _ C)
 
 open Classical in
 /-- **The local polynomial can be read off any minimal equation.** For an elliptic curve given by

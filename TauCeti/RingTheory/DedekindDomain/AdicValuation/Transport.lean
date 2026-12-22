@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 public import TauCeti.Topology.Algebra.Valued.WithVal
 
@@ -37,7 +38,9 @@ how an automorphism permuting the places above a given place acts on their compl
 * `IsDedekindDomain.HeightOneSpectrum.intValuation_ringEquiv` and
   `IsDedekindDomain.HeightOneSpectrum.valuation_ringEquivOfRingEquiv`: the integer-valued and the
   fraction-field adic valuations transport; `IsDedekindDomain.HeightOneSpectrum.valuation_ringEquiv`
-  states the latter for any field isomorphism extending `e`.
+  states the latter for any field isomorphism extending `e`, and
+  `IsDiscreteValuationRing.valuation_maximalIdeal_ringEquiv` specialises it to the maximal ideals
+  of two discrete valuation rings.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_equivOfRingEquiv` and
   `IsDedekindDomain.HeightOneSpectrum.eq_equivOfRingEquiv_iff`: the transport `e v` of `v` carries
   the `v`-adic valuation along `σ`, and is the only height one prime of `R'` doing so.
@@ -265,3 +268,20 @@ theorem adicCompletionCongr_mem_adicCompletionIntegers_iff {x : v.adicCompletion
 end Completion
 
 end IsDedekindDomain.HeightOneSpectrum
+
+namespace IsDiscreteValuationRing
+
+variable {R R' : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [CommRing R']
+  [IsDomain R'] [IsDiscreteValuationRing R'] {K K' : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K] [Field K'] [Algebra R' K'] [IsFractionRing R' K']
+
+/-- **An isomorphism of discrete valuation rings is an isometry of their fraction fields.** If
+`σ : K ≃+* K'` extends `e : R ≃+* R'`, then the valuation at the maximal ideal of `R'` of `σ x` is
+the valuation at the maximal ideal of `R` of `x`. -/
+theorem valuation_maximalIdeal_ringEquiv (e : R ≃+* R') {σ : K ≃+* K'}
+    (hσ : ∀ r, σ (algebraMap R K r) = algebraMap R' K' (e r)) (x : K) :
+    (maximalIdeal R').valuation K' (σ x) = (maximalIdeal R).valuation K x :=
+  IsDedekindDomain.HeightOneSpectrum.valuation_ringEquiv e hσ
+    (IsLocalRing.map_ringEquiv_maximalIdeal e).symm x
+
+end IsDiscreteValuationRing

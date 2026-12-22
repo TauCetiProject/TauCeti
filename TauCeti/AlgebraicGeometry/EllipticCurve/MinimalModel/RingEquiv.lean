@@ -48,11 +48,6 @@ variable {R R' : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [C
 
 include hσ
 
-/-- `σ` is an isometry for the valuations of the two discrete valuation rings. -/
-private theorem valuation_map (x : K) :
-    valuation K' (maximalIdeal R') (σ x) = valuation K (maximalIdeal R) x :=
-  valuation_ringEquiv e hσ (map_ringEquiv_maximalIdeal e).symm x
-
 /-- **Minimality transports along `σ`.** -/
 theorem IsMinimal.map_ringEquiv (W : WeierstrassCurve K) [IsMinimal R W] :
     IsMinimal R' (W.map (σ : K →+* K')) := by
@@ -69,8 +64,8 @@ theorem IsMinimal.map_ringEquiv (W : WeierstrassCurve K) [IsMinimal R W] :
   have hD' : D⁻¹ • M = W.map (σ : K →+* K') := by rw [← hD, inv_smul_smul]
   refine isMinimal_of_valuation_Δ_eq_of_isMinimal_smul R' D⁻¹ hD'
     (le_antisymm (valuation_Δ_le_of_isMinimal_smul R' D⁻¹ hD') ?_)
-  rw [map_Δ, RingHom.coe_coe, ← valuation_map e hσ, ← valuation_map e hσ W.Δ,
-    RingEquiv.apply_symm_apply] at hle
+  rw [map_Δ, RingHom.coe_coe, ← valuation_maximalIdeal_ringEquiv e hσ,
+    ← valuation_maximalIdeal_ringEquiv e hσ W.Δ, RingEquiv.apply_symm_apply] at hle
   rwa [map_Δ, RingHom.coe_coe]
 
 /-- **Minimality is unchanged by `σ`.** -/
@@ -84,14 +79,14 @@ theorem isMinimal_map_ringEquiv_iff (W : WeierstrassCurve K) :
 theorem hasGoodReduction_map_ringEquiv_iff (W : WeierstrassCurve K) :
     (W.map (σ : K →+* K')).HasGoodReduction R' ↔ W.HasGoodReduction R := by
   rw [hasGoodReduction_iff, hasGoodReduction_iff, isMinimal_map_ringEquiv_iff e hσ, map_Δ,
-    RingHom.coe_coe, valuation_map e hσ]
+    RingHom.coe_coe, valuation_maximalIdeal_ringEquiv e hσ]
 
 /-- **Multiplicative reduction is unchanged by `σ`.** -/
 theorem hasMultiplicativeReduction_map_ringEquiv_iff (W : WeierstrassCurve K) :
     (W.map (σ : K →+* K')).HasMultiplicativeReduction R' ↔ W.HasMultiplicativeReduction R := by
   rw [hasMultiplicativeReduction_iff, hasMultiplicativeReduction_iff,
-    isMinimal_map_ringEquiv_iff e hσ, map_Δ, map_c₄, RingHom.coe_coe, valuation_map e hσ,
-    valuation_map e hσ]
+    isMinimal_map_ringEquiv_iff e hσ, map_Δ, map_c₄, RingHom.coe_coe,
+    valuation_maximalIdeal_ringEquiv e hσ, valuation_maximalIdeal_ringEquiv e hσ]
 
 /-- **Reduction commutes with `σ`**: the reduction of the image under `σ` of a minimal equation is
 the image of its reduction under the isomorphism of residue fields induced by `e`. This is
