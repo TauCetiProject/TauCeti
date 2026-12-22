@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
-public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.CategoryTheory.EquivalenceRelation
 
 /-!
@@ -35,9 +34,6 @@ equivalence relation is Mathlib's internal `CategoryTheory.IsEquivalenceRelation
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleEquivRel.restrict`: the restriction
   `R ×_{U × U} (U' × U')` of an étale equivalence relation on `U` along an étale morphism
   `U' ⟶ U` is an étale equivalence relation on `U'`.
-* `TauCeti.AlgebraicGeometry.Spaces.EtaleEquivRel.mono_prodLift`, `.locallyOfFiniteType_prodLift`,
-  `.locallyQuasiFinite_prodLift`: the morphism `(t, s) : R ⟶ U × U` is a monomorphism locally of
-  finite type, and it is locally quasi-finite.
 
 ## References
 
@@ -121,32 +117,6 @@ with `t` and with `s` agree. -/
 theorem hom_ext (h : EtaleEquivRel s t) {T : Scheme.{u}} {f g : T ⟶ R} (ht : f ≫ t = g ≫ t)
     (hs : f ≫ s = g ≫ s) : f = g :=
   h.isEquivalenceRelation.hom_ext ht hs
-
-/-- The morphism `(t, s) : R ⟶ U × U` of an étale equivalence relation is a monomorphism. In
-particular it is separated. -/
-theorem mono_prodLift (h : EtaleEquivRel s t) : Mono (prod.lift t s) :=
-  ⟨fun f g hfg ↦ h.hom_ext (by simpa using congrArg (· ≫ prod.fst) hfg)
-    (by simpa using congrArg (· ≫ prod.snd) hfg)⟩
-
-/-- The morphism `(t, s) : R ⟶ U × U` of an étale equivalence relation is locally of finite
-type. -/
-theorem locallyOfFiniteType_prodLift (h : EtaleEquivRel s t) :
-    LocallyOfFiniteType (prod.lift t s) :=
-  have := h.etale_t
-  have : LocallyOfFiniteType (prod.lift t s ≫ prod.fst) := by
-    rw [prod.lift_fst]
-    infer_instance
-  locallyOfFiniteType_of_comp _ prod.fst
-
-/-- The morphism `(t, s) : R ⟶ U × U` of an étale equivalence relation is locally
-quasi-finite. -/
-theorem locallyQuasiFinite_prodLift (h : EtaleEquivRel s t) :
-    LocallyQuasiFinite (prod.lift t s) :=
-  have := h.etale_t
-  have : LocallyQuasiFinite (prod.lift t s ≫ prod.fst) := by
-    rw [prod.lift_fst]
-    infer_instance
-  .of_comp _ prod.fst
 
 /-- Exchanging `s` and `t` in an étale equivalence relation gives an étale equivalence relation. -/
 theorem swap (h : EtaleEquivRel s t) : EtaleEquivRel t s :=

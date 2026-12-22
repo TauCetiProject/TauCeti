@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuotientSpace
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuotientSheaf.Space
 import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 
 /-!
@@ -66,5 +66,13 @@ theorem etaleAtlas_π_kernelPair (q : U ⟶ X) [Etale q] [Surjective q] :
     EtaleAtlas (quotientSpace.π (pullback.snd q q) (pullback.fst q q)) :=
   quotientSpace.etaleAtlas_π (.of_isKernelPair (IsPullback.of_hasPullback q q))
     (isAlgebraicSpace_kernelPair q).representableDiagonal
+
+/-- The quotient of a scheme by the diagonal relation is an algebraic space. -/
+theorem isAlgebraicSpace_id (X : Scheme.{u}) : IsAlgebraicSpace (quotientSpace (𝟙 X) (𝟙 X)) :=
+  (IsAlgebraicSpace.yoneda_obj X).of_iso (idIso X).symm
+
+/-- For the diagonal relation, the projection onto the quotient is an étale atlas. -/
+theorem etaleAtlas_π_id (X : Scheme.{u}) : EtaleAtlas (quotientSpace.π (𝟙 X) (𝟙 X)) :=
+  quotientSpace.etaleAtlas_π (EtaleEquivRel.id X) (isAlgebraicSpace_id X).representableDiagonal
 
 end TauCeti.QuotientSpaceExample

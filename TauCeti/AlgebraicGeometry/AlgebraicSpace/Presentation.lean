@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuotientSheaf
 public import TauCeti.CategoryTheory.Sites.QuotientSheaf.Represented
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # Presentations of algebraic spaces
@@ -112,19 +113,27 @@ theorem uliftYoneda_map_atlasSheafHom (hF : Presheaf.IsSheaf Scheme.fppfTopology
       atlasSheafHom hF (yoneda.map f ≫ a) :=
   ((sheafCompose _ _).map_comp _ _).symm
 
+/-- The underlying morphism of presheaves of `Scheme.fppfTopology.uliftYoneda.map f`. -/
+private theorem sheafToPresheaf_map_uliftYoneda_map {V : Scheme.{u}} (f : V ⟶ U) :
+    (sheafToPresheaf _ _).map (Scheme.fppfTopology.uliftYoneda.{u + 1}.map f) =
+      Functor.whiskerRight (yoneda.map f) uliftFunctor.{u + 1, u} :=
+  rfl
+
+/-- The underlying morphism of presheaves of `atlasSheafHom hF a`. -/
+private theorem sheafToPresheaf_map_atlasSheafHom (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
+    (a : yoneda.obj U ⟶ F) :
+    (sheafToPresheaf _ _).map (atlasSheafHom hF a) =
+      Functor.whiskerRight a uliftFunctor.{u + 1, u} :=
+  rfl
+
 /-- The morphism of sheaves `atlasSheafHom hF a` is locally surjective if and only if the morphism
 of presheaves `a : h_U ⟶ F` is fppf locally surjective. -/
 theorem isLocallySurjective_atlasSheafHom_iff (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
     (a : yoneda.obj U ⟶ F) :
     Sheaf.IsLocallySurjective (atlasSheafHom hF a) ↔
       Presheaf.IsLocallySurjective Scheme.fppfTopology a := by
-  refine ⟨fun h ↦ ⟨fun {T} x ↦ ?_⟩, fun h ↦ ⟨fun {T} x ↦ ?_⟩⟩
-  · refine Scheme.fppfTopology.superset_covering ?_ (h.imageSieve_mem (U := T) (ULift.up x))
-    rintro T' f ⟨y, hy⟩
-    exact ⟨y.down, congrArg ULift.down hy⟩
-  · refine Scheme.fppfTopology.superset_covering ?_ (h.imageSieve_mem x.down)
-    rintro T' f ⟨y, hy⟩
-    exact ⟨ULift.up y, ULift.ext hy⟩
+  rw [← Sheaf.isLocallySurjective_sheafToPresheaf_map_iff, sheafToPresheaf_map_atlasSheafHom]
+  exact Presheaf.isLocallySurjective_whiskerRight_uliftFunctor_iff _ a
 
 /-- For morphisms of schemes `p, q : R ⟶ U`, the square `h_R ⇉ h_U ⟶ F` is a kernel pair in fppf
 sheaves of `Type (u + 1)` if and only if it is one in presheaves of `Type u`. -/
@@ -135,10 +144,17 @@ theorem isKernelPair_atlasSheafHom_iff (hF : Presheaf.IsSheaf Scheme.fppfTopolog
       IsKernelPair a (yoneda.map p) (yoneda.map q) := by
   let G := (Functor.whiskeringRight Scheme.{u}ᵒᵖ _ _).obj uliftFunctor.{u + 1, u}
   refine ⟨fun h ↦ ?_, fun h ↦ IsPullback.of_map (sheafToPresheaf _ _)
-    (by rw [uliftYoneda_map_atlasSheafHom, uliftYoneda_map_atlasSheafHom, h.w]) (h.map G)⟩
-  have h' := h.map (sheafToPresheaf _ _)
-  exact IsPullback.of_map G (G.map_injective
-    ((G.map_comp _ _).trans (Eq.trans h'.w (G.map_comp _ _).symm))) h'
+    (by rw [uliftYoneda_map_atlasSheafHom, uliftYoneda_map_atlasSheafHom, h.w]) ?_⟩
+  · have hw := h.w
+    rw [uliftYoneda_map_atlasSheafHom, uliftYoneda_map_atlasSheafHom] at hw
+    have h' := h.map (sheafToPresheaf _ _)
+    rw [sheafToPresheaf_map_atlasSheafHom, sheafToPresheaf_map_uliftYoneda_map,
+      sheafToPresheaf_map_uliftYoneda_map] at h'
+    exact IsPullback.of_map G
+      (congrArg (·.hom) ((sheafCompose Scheme.fppfTopology _).map_injective hw)) h'
+  · rw [sheafToPresheaf_map_atlasSheafHom, sheafToPresheaf_map_uliftYoneda_map,
+      sheafToPresheaf_map_uliftYoneda_map]
+    exact h.map G
 
 variable {a : yoneda.obj U ⟶ F}
 

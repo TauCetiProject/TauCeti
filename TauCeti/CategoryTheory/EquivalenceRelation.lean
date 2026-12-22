@@ -24,6 +24,8 @@ is an equivalence relation (Stacks, Definition 39.3.1 (022P), for schemes).
 * `TauCeti.CategoryTheory.isEquivalenceRelation_iff`: if the pullback of `p₂` and `p₁` exists,
   then `p₁, p₂` is an internal equivalence relation if and only if it is jointly monic and
   `Rel.ofPairHom p₁ p₂ T` is an equivalence for every `T`.
+* `CategoryTheory.JointlyMono₂.mono_prodLift`: for a jointly monic pair `p₁, p₂`, the morphism
+  `(p₁, p₂)` to the product is a monomorphism.
 * `CategoryTheory.IsEquivalenceRelation.refl`, `.symm`, `.trans`: chosen reflexivity, symmetry
   and transitivity morphisms of an internal equivalence relation, with their laws.
 * `CategoryTheory.IsEquivalenceRelation.swap`: exchanging the projections of an internal
@@ -123,6 +125,13 @@ namespace CategoryTheory
 open Limits TauCeti.CategoryTheory
 
 variable {C : Type*} [Category* C] {R X : C} {p₁ p₂ : R ⟶ X}
+
+/-- For a jointly monic pair `p₁ : R ⟶ X₁`, `p₂ : R ⟶ X₂`, the morphism
+`(p₁, p₂) : R ⟶ X₁ × X₂` is a monomorphism. -/
+instance JointlyMono₂.mono_prodLift {X₁ X₂ : C} (q₁ : R ⟶ X₁) (q₂ : R ⟶ X₂) [JointlyMono₂ q₁ q₂]
+    [HasBinaryProduct X₁ X₂] : Mono (prod.lift q₁ q₂) :=
+  ⟨fun f g hfg ↦ JointlyMono₂.right_cancellation (p₁ := q₁) (p₂ := q₂) f g
+    (by simpa using congrArg (· ≫ prod.fst) hfg) (by simpa using congrArg (· ≫ prod.snd) hfg)⟩
 
 /-- The projections of an internal equivalence relation are jointly monic. -/
 instance IsEquivalenceRelation.jointlyMono₂ [h : IsEquivalenceRelation p₁ p₂] :
