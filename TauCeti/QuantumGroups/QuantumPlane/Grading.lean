@@ -24,6 +24,8 @@ The finite indexing uses the native equivalence between the natural antidiagonal
 `mem_homogeneousSubmodule_iff` characterizes a component by its monomial coefficients.
 `decompose_basis` computes the direct-sum decomposition of a monomial; the two generators
 belong to degree one by `x_mem_homogeneousSubmodule` and `y_mem_homogeneousSubmodule`.
+`map_mem_homogeneousSubmodule` shows that a linear endomorphism preserves the total degree if it
+does so on the monomials.
 -/
 
 public noncomputable section
@@ -60,6 +62,16 @@ theorem mem_homogeneousSubmodule_iff (n : ℕ) (a : QuantumPlane q) :
 theorem basis_mem_homogeneousSubmodule (j k : ℕ) :
     basis q (j, k) ∈ homogeneousSubmodule q (j + k) :=
   Submodule.subset_span ⟨⟨(j, k), Finset.mem_antidiagonal.mpr rfl⟩, rfl⟩
+
+/-- A linear endomorphism preserves the total degree if it does so on the monomials. -/
+theorem map_mem_homogeneousSubmodule {T : Module.End R (QuantumPlane q)}
+    (hT : ∀ j k, T (basis q (j, k)) ∈ homogeneousSubmodule q (j + k)) {n : ℕ}
+    {a : QuantumPlane q} (ha : a ∈ homogeneousSubmodule q n) :
+    T a ∈ homogeneousSubmodule q n := by
+  rw [homogeneousSubmodule_eq_span] at ha
+  refine (Submodule.span_le (p := (homogeneousSubmodule q n).comap T)).mpr ?_ ha
+  rintro _ ⟨⟨j, k⟩, rfl, rfl⟩
+  exact hT j k
 
 /-- The degree-`n` monomial basis, indexed by the exponent of `y`. -/
 def homogeneousBasis (n : ℕ) : Module.Basis (Fin (n + 1)) R (homogeneousSubmodule q n) :=

@@ -30,10 +30,12 @@ At `v = 1` the quantum plane is the polynomial ring `R[x, y]`, and the operators
 The case `v = 1` is not visible for the quantized enveloping algebra over a field, whose relations
 divide by `v - v⁻¹`.
 
-The construction generalizes the operators of `E` and `F` in
-`TauCeti/QuantumGroups/QuantumPlane/ModuleAlgebra.lean`, which act on the quantum plane over `ℂ`
-with quantum integers of the field as coefficients. Here the coefficients are the values of Laurent
-Gaussian binomials, over any commutative ring, and all divided powers are included.
+Over `ℂ`, for a parameter `q ≠ 0` with `q - q⁻¹ ≠ 0`, the operators `E^(1)` and `F^(1)` agree with
+the operators of `E` and `F` in `TauCeti/QuantumGroups/QuantumPlane/ModuleAlgebra.lean`. At
+`q = ±1` they differ. The coefficients there are the quantum integers
+`(q^j - q^(-j)) / (q - q⁻¹)` of the field, which are `0` at `q = ±1` by the convention for division
+by `0`, so the operators there are zero. The coefficients here are values of Laurent polynomials,
+and `[j]_v = v^(j - 1) j` at `v = ±1`.
 
 ## Main definitions
 
@@ -125,20 +127,10 @@ theorem dividedE_one_mul_dividedF_one_sub (j k : ℕ) :
   · rcases k with _ | k <;> simp [smul_smul]
   · rcases j with _ | j <;> simp [smul_smul, mul_comm]
 
-/-- An operator preserves the total degree if it does so on the monomials. -/
-private theorem map_mem_homogeneousSubmodule {T : End R (QuantumPlane (v : R))}
-    (hT : ∀ j k, T (basis _ (j, k)) ∈ homogeneousSubmodule _ (j + k)) {n : ℕ}
-    {a : QuantumPlane (v : R)} (ha : a ∈ homogeneousSubmodule _ n) :
-    T a ∈ homogeneousSubmodule _ n := by
-  rw [homogeneousSubmodule_eq_span] at ha
-  refine (Submodule.span_le (p := (homogeneousSubmodule _ n).comap T)).mpr ?_ ha
-  rintro _ ⟨⟨j, k⟩, rfl, rfl⟩
-  exact hT j k
-
 /-- `E^(r)` preserves the total degree. -/
 theorem dividedE_mem_homogeneousSubmodule (r : ℕ) {n : ℕ} {a : QuantumPlane (v : R)}
     (ha : a ∈ homogeneousSubmodule _ n) : dividedE v r a ∈ homogeneousSubmodule _ n := by
-  refine map_mem_homogeneousSubmodule v (fun j k => ?_) ha
+  refine map_mem_homogeneousSubmodule _ (fun j k => ?_) ha
   rcases lt_or_ge j r with h | h
   · simp [laurentQuantumBinomial_eq_zero_of_lt h]
   · rw [dividedE_basis, show j + k = j - r + (k + r) by omega]
@@ -147,7 +139,7 @@ theorem dividedE_mem_homogeneousSubmodule (r : ℕ) {n : ℕ} {a : QuantumPlane 
 /-- `F^(r)` preserves the total degree. -/
 theorem dividedF_mem_homogeneousSubmodule (r : ℕ) {n : ℕ} {a : QuantumPlane (v : R)}
     (ha : a ∈ homogeneousSubmodule _ n) : dividedF v r a ∈ homogeneousSubmodule _ n := by
-  refine map_mem_homogeneousSubmodule v (fun j k => ?_) ha
+  refine map_mem_homogeneousSubmodule _ (fun j k => ?_) ha
   rcases lt_or_ge k r with h | h
   · simp [laurentQuantumBinomial_eq_zero_of_lt h]
   · rw [dividedF_basis, show j + k = j + r + (k - r) by omega]
