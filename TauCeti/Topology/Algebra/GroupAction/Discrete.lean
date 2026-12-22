@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.Algebra.Ring.Action.Submonoid
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.GroupAction.OfQuotient
@@ -61,27 +60,12 @@ with `r g • m = g • m` is continuous as soon as the action of `G` is
 (`TauCeti.continuousSMul_of_isOpenMap`): each stabilizer in `H` contains the image of the
 corresponding open stabilizer in `G`.
 
-For an action of a topological group by ring automorphisms of a discrete semiring, open point
-stabilizers are the same as joint continuity of the action
-(`MonoidHom.continuous_action_iff_isOpen_stabilizer`).
-
 Mathlib supplies open point stabilizers, open normal subgroups inside clopen neighborhoods of
 the identity in compact groups, and the quotient action on fixed points of a normal subgroup.
 We use its fixed-point objects throughout.
 -/
 
 public section
-
-/-- The stabilizers of an action of a topological group by ring automorphisms are open exactly when
-the action is jointly continuous for the discrete topology on the ring. -/
-theorem MonoidHom.continuous_action_iff_isOpen_stabilizer {G A : Type*} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] [Semiring A] [TopologicalSpace A]
-    [DiscreteTopology A] (ρ : G →* RingAut A) :
-    (Continuous fun p : G × A => ρ p.1 p.2) ↔ ∀ a : A, IsOpen {g : G | ρ g a = a} := by
-  let : MulAction G A := MulAction.compHom A ρ
-  exact ⟨fun h a ↦ have : ContinuousSMul G A := ⟨h⟩
-      (continuousSMul_iff_stabilizer_isOpen.mp this a),
-    fun h ↦ (continuousSMul_iff_stabilizer_isOpen.mpr h).continuous_smul⟩
 
 namespace TauCeti
 

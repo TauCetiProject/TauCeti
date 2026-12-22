@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.RepresentationTheory.Smooth.Basic
-public import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.RepresentationTheory.GaloisDescent.Discrete
@@ -23,8 +22,8 @@ Let `L / k` be a Galois extension, possibly of infinite degree, and let `A` be a
 the Krull topology. Its invariants `A₀` form a `k`-algebra, and multiplication is an equivariant
 isomorphism `L ⊗[k] A₀ ≃ₐ[L] A`. So the action descends the algebra `A` to `k`. No finiteness of
 `A` or of `L / k` is assumed, and `A` need not be commutative. The open stabilizer condition is
-joint continuity for the discrete topology on `A`, by
-`MonoidHom.continuous_action_iff_isOpen_stabilizer`.
+joint continuity for the discrete topology on `A`, by `continuousSMul_iff_stabilizer_isOpen`
+applied to `act.toMulSemiringAction`.
 
 The action is a homomorphism `ρ` to the ring automorphisms of `A`. The associated
 `MulSemiringAction` is `ContinuousSemilinearAction.toMulSemiringAction`. It is not an instance,
@@ -38,13 +37,15 @@ since `A` can carry several actions. The invariants are its fixed points
 * `TauCeti.ContinuousSemilinearAction.ofFinite`: for a finite extension, every semilinear action
   is continuous.
 * `TauCeti.ContinuousSemilinearAction.invariants`: the descended `k`-algebra.
-* `AlgHom.invariantsMap`: the map on invariants given by an equivariant map of `L`-algebras.
+* `TauCeti.ContinuousSemilinearAction.invariantsMap`: the map on invariants given by an
+  equivariant map of `L`-algebras.
 * `TauCeti.ContinuousSemilinearAction.baseChangeEquiv`: the isomorphism `L ⊗[k] A₀ ≃ₐ[L] A`.
 
 ## Main results
 
 * `TauCeti.ContinuousSemilinearAction.ρ_baseChangeEquiv`: the isomorphism is equivariant.
-* `AlgHom.comp_baseChangeEquiv` and `AlgHom.map_baseChangeEquiv`: the isomorphism is natural in
+* `TauCeti.ContinuousSemilinearAction.comp_baseChangeEquiv` and
+  `TauCeti.ContinuousSemilinearAction.map_baseChangeEquiv`: the isomorphism is natural in
   equivariant maps of `L`-algebras.
 * `TauCeti.galois_descent_affine`: a commutative algebra with a continuous semilinear action is
   equivariantly a scalar extension of a commutative `k`-algebra.
@@ -192,16 +193,9 @@ theorem invariants_toRepresentation [Ring A] [Algebra L A] (act : ContinuousSemi
   have h := MulSemiringAction.toSubmodule_fixedPoints_subalgebra k (L ≃ₐ[k] L) A
   exact h.symm
 
-end ContinuousSemilinearAction
+section Invariants
 
-end TauCeti
-
-namespace AlgHom
-
-open TauCeti
-
-variable {k : Type u} {L : Type v} [Field k] [Field L] [Algebra k L]
-  {A A' A'' : Type*} [Semiring A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
+variable {A' A'' : Type*} [Semiring A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
   [Semiring A'] [Algebra L A'] [Algebra k A'] [IsScalarTower k L A']
   [Semiring A''] [Algebra L A''] [Algebra k A''] [IsScalarTower k L A'']
   {act : ContinuousSemilinearAction k L A} {act' : ContinuousSemilinearAction k L A'}
@@ -215,12 +209,12 @@ noncomputable def invariantsMap (f : A →ₐ[L] A') (hf : ∀ σ a, f (act.ρ �
   haveI := act.smulCommClass
   haveI := act'.smulCommClass
   f.fixedPointsAlgHom k (L ≃ₐ[k] L) fun σ a ↦ by
-    simpa only [ContinuousSemilinearAction.toMulSemiringAction_smul] using hf σ a
+    simpa only [toMulSemiringAction_smul] using hf σ a
 
 /-- The map on invariants is the restriction of the given map. -/
 @[simp]
 theorem coe_invariantsMap (f : A →ₐ[L] A') (hf : ∀ σ a, f (act.ρ σ a) = act'.ρ σ (f a))
-    (b : act.invariants) : (f.invariantsMap hf b : A') = f b := by
+    (b : act.invariants) : (invariantsMap f hf b : A') = f b := by
   let := act.toMulSemiringAction
   let := act'.toMulSemiringAction
   have := act.smulCommClass
@@ -230,24 +224,20 @@ theorem coe_invariantsMap (f : A →ₐ[L] A') (hf : ∀ σ a, f (act.ρ σ a) =
 /-- The identity restricts to the identity of the invariants. -/
 @[simp]
 theorem invariantsMap_id :
-    (AlgHom.id L A).invariantsMap (act := act) (act' := act) (fun _ _ ↦ by simp) =
+    invariantsMap (act := act) (act' := act) (AlgHom.id L A) (fun _ _ ↦ by simp) =
       AlgHom.id k act.invariants :=
   AlgHom.ext fun _ ↦ Subtype.ext (by simp)
 
 /-- Restriction to the invariants is compatible with composition. -/
 theorem invariantsMap_comp (g : A' →ₐ[L] A'') (hg : ∀ σ a, g (act'.ρ σ a) = act''.ρ σ (g a))
     (f : A →ₐ[L] A') (hf : ∀ σ a, f (act.ρ σ a) = act'.ρ σ (f a)) :
-    (g.comp f).invariantsMap (act := act) (act' := act'') (fun _ _ ↦ by simp [hf, hg]) =
-      (g.invariantsMap hg).comp (f.invariantsMap hf) :=
+    invariantsMap (act := act) (act' := act'') (g.comp f) (fun _ _ ↦ by simp [hf, hg]) =
+      (invariantsMap g hg).comp (invariantsMap f hf) :=
   AlgHom.ext fun _ ↦ Subtype.ext (by simp)
 
-end AlgHom
+end Invariants
 
-namespace TauCeti
-
-namespace ContinuousSemilinearAction
-
-variable {k : Type u} {L : Type v} {A : Type w} [Field k] [Field L] [Algebra k L] [IsGalois k L]
+variable [IsGalois k L]
 
 /-- The elements of `L ⊗[k] B` fixed by the standard action are those of `B`. -/
 theorem mem_invariants_standard {B : Type*} [Semiring B] [Algebra k B] (x : L ⊗[k] B) :
@@ -305,21 +295,21 @@ variable {A' : Type*} [Semiring A'] [Algebra L A'] [Algebra k A'] [IsScalarTower
 
 /-- The descent isomorphism is natural in equivariant maps of `L`-algebras, as an equality of
 algebra homomorphisms. -/
-theorem _root_.AlgHom.comp_baseChangeEquiv (f : A →ₐ[L] A')
+theorem comp_baseChangeEquiv (f : A →ₐ[L] A')
     (hf : ∀ σ a, f (act.ρ σ a) = act'.ρ σ (f a)) :
     f.comp (act.baseChangeEquiv : L ⊗[k] act.invariants →ₐ[L] A) =
       (act'.baseChangeEquiv : L ⊗[k] act'.invariants →ₐ[L] A').comp
-        (Algebra.TensorProduct.map (AlgHom.id L L) (f.invariantsMap hf)) :=
+        (Algebra.TensorProduct.map (AlgHom.id L L) (invariantsMap f hf)) :=
   Algebra.TensorProduct.ext' fun c b ↦ by simp
 
 /-- The descent isomorphism is natural in equivariant maps of `L`-algebras. -/
-theorem _root_.AlgHom.map_baseChangeEquiv (f : A →ₐ[L] A')
+theorem map_baseChangeEquiv (f : A →ₐ[L] A')
     (hf : ∀ σ a, f (act.ρ σ a) = act'.ρ σ (f a))
     (x : L ⊗[k] act.invariants) :
     f (act.baseChangeEquiv x) =
       act'.baseChangeEquiv
-        (Algebra.TensorProduct.map (AlgHom.id L L) (f.invariantsMap hf) x) :=
-  DFunLike.congr_fun (f.comp_baseChangeEquiv hf) x
+        (Algebra.TensorProduct.map (AlgHom.id L L) (invariantsMap f hf) x) :=
+  DFunLike.congr_fun (comp_baseChangeEquiv f hf) x
 
 end Map
 
