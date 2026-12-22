@@ -233,6 +233,12 @@ theorem ker_generalizedInverse : (hT.generalizedInverse hC hQ).ker = Q := by
   ext y
   simp [generalizedInverse_apply]
 
+/-- The generalized inverse attached to `C` and `Q` vanishes on `Q`. -/
+theorem generalizedInverse_apply_eq_zero_of_mem {y : F} (hy : y ∈ Q) :
+    hT.generalizedInverse hC hQ y = 0 := by
+  rw [← ker_generalizedInverse hT hC hQ] at hy
+  exact LinearMap.mem_ker.1 hy
+
 /-- The generalized inverse attached to complements of the kernel and of the range vanishes
 exactly when `T` does. In particular it is `0` for `T = 0`, where the complements are `⊥` and
 `⊤`. -/

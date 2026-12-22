@@ -479,11 +479,31 @@ lemma valInf_mul (c : UnitCocycle fun a ↦ (U a).ι) (a b d : ι) :
   simp only [valInf, c.appTop_val, Scheme.homOfLE_homOfLE]
   exact c.val_mul _ _ _ (by simp) (by simp)
 
-private lemma val_homOfLE_inf (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) :
+/-- Evaluating a unit cocycle on an open cover along `U i ⊓ U j ↪ U i, U j` gives `valInf`. -/
+@[simp]
+lemma val_homOfLE_inf (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) :
     c.val (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i))
       (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j))
       (isPullback_opens_inf (U i) (U j)).w = c.valInf i j := by
   rfl
+
+private lemma scalar_comp_twist_iff
+    (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
+    (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) (s : Γ((U i).toScheme, ⊤))
+    (t : Γ((U j).toScheme, ⊤)) :
+    let p := S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)
+    let q := S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)
+    let h := (isPullback_opens_inf (U i) (U j)).w.symm
+    (qcohPseudofunctor.map p.op.toLoc).toFunctor.map (qcohSmul (D.obj i) s) ≫
+        (c.twist D).hom (p ≫ (U i).ι) p q rfl h =
+      D.hom (p ≫ (U i).ι) p q rfl h ≫
+        (qcohPseudofunctor.map q.op.toLoc).toFunctor.map (qcohSmul (D.obj j) t) ↔
+      qcohSmul ((qcohPseudofunctor.map p.op.toLoc).toFunctor.obj (D.obj i))
+        (p.appTop s * c.valInf i j) =
+      qcohSmul ((qcohPseudofunctor.map p.op.toLoc).toFunctor.obj (D.obj i)) (q.appTop t) := by
+  dsimp only
+  rw [map_qcohSmul, map_qcohSmul, ← Category.assoc, ← qcohSmul_mul,
+    val_homOfLE_inf c i j, ← qcohSmul_naturality, cancel_mono]
 
 private lemma scalar_comp_twist
     (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
@@ -497,10 +517,8 @@ private lemma scalar_comp_twist
     (qcohPseudofunctor.map p.op.toLoc).toFunctor.map (qcohSmul (D.obj i) s) ≫
         (c.twist D).hom (p ≫ (U i).ι) p q rfl h =
       D.hom (p ≫ (U i).ι) p q rfl h ≫
-        (qcohPseudofunctor.map q.op.toLoc).toFunctor.map (qcohSmul (D.obj j) t) := by
-  dsimp only
-  rw [map_qcohSmul, map_qcohSmul, ← Category.assoc,
-    ← qcohSmul_mul, val_homOfLE_inf c i j, hs, ← qcohSmul_naturality]
+        (qcohPseudofunctor.map q.op.toLoc).toFunctor.map (qcohSmul (D.obj j) t) :=
+  (scalar_comp_twist_iff D c i j s t).mpr (by rw [hs])
 
 /-- Chart scalars satisfying the twisted overlap equation define a morphism to the twist. -/
 def smulToTwistHom
@@ -600,6 +618,57 @@ lemma eq_ofOpens (c : UnitCocycle fun a ↦ (U a).ι) :
     c = ofOpens c.valInf c.valInf_self c.valInf_mul := by
   ext Y a b f₁ f₂ h
   rw [ofOpens_val, val_eq_appTop_valInf]
+
+/-- The overlap transition function of a pulled-back unit cocycle agrees with pulling back the
+overlap transition function along the restricted morphism. -/
+@[simp]
+lemma pull_valInf_eq_appTop {Z : Scheme.{u}} {κ : Type*} {U : κ → Z.Opens}
+    (c : UnitCocycle fun a ↦ (U a).ι) {S : Scheme.{u}} (q : S ⟶ Z) (a b : κ) :
+    (c.pull (f := fun a ↦ (U a).ι) (f' := fun a ↦ (q ⁻¹ᵁ U a).ι) (α := id)
+      (p' := fun a ↦ q ∣_ U a) (fun a ↦ morphismRestrict_ι q (U a))).valInf a b =
+        (q ∣_ (U a ⊓ U b)).appTop (c.valInf a b) := by
+  rw [← val_homOfLE_inf, pull_val, ← val_homOfLE_inf, appTop_val]
+  simp only [morphismRestrict_homOfLE q (U a ⊓ U b) (U a) inf_le_left,
+    morphismRestrict_homOfLE q (U a ⊓ U b) (U b) inf_le_right]
+  -- Preimage of the intersection is definitionally the intersection of the preimages.
+  rfl
+
+/-- An isomorphism from invertible descent data to a cocycle twist gives chart units
+satisfying the transition equation on intersections. -/
+lemma exists_units_of_iso_twist {Z : Scheme.{u}} {κ : Type*} {U : κ → Z.Opens}
+    {c : UnitCocycle fun a ↦ (U a).ι}
+    {D : qcohPseudofunctor.DescentData fun a ↦ (U a).ι}
+    (hD : ∀ a, SheafOfModules.isInvertible (U a).toScheme (D.obj a).obj)
+    (ψ : D ≅ c.twist D) :
+    ∃ u : ∀ a, Γ((U a).toScheme, ⊤)ˣ,
+      (∀ a, globalSectionsSmul _ (u a).val = (ψ.hom.hom a).hom) ∧
+      ∀ a b,
+        (Z.homOfLE (inf_le_left : U a ⊓ U b ≤ U a)).appTop (u a).val * c.valInf a b =
+        (Z.homOfLE (inf_le_right : U a ⊓ U b ≤ U b)).appTop (u b).val := by
+  have hex (a : κ) : ∃ u : Γ((U a).toScheme, ⊤)ˣ,
+      globalSectionsSmul (D.obj a).obj u.val = (ψ.hom.hom a).hom := by
+    have _ : SheafOfModules.isInvertible (U a).toScheme (D.obj a).obj := hD a
+    have hunit {T : Scheme.{u}} (M : T.Modules) [SheafOfModules.isInvertible T M] (e : M ≅ M) :
+        ∃ u : Γ(T, ⊤)ˣ, globalSectionsSmul M u.val = e.hom :=
+      ⟨(unitsGlobalSectionsMulEquivAut M).symm (Aut.of e),
+        globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm M (Aut.of e)⟩
+    rw [← Pseudofunctor.DescentData.isoApp_hom ψ a]
+    -- Mapping the chart isomorphism through the inclusion sends its hom to the underlying
+    -- module morphism `(isoApp ψ a).hom.hom`.
+    exact hunit (D.obj a).obj
+      ((CategoryTheory.ObjectProperty.ι (SheafOfModules.isQuasicoherent
+        (U a).toScheme.ringCatSheaf)).mapIso (Pseudofunctor.DescentData.isoApp ψ a))
+  choose u hu_eq using hex
+  have hu (a : κ) : qcohSmul (D.obj a) (u a).val = ψ.hom.hom a :=
+    ObjectProperty.hom_ext _ (hu_eq a)
+  refine ⟨u, fun a ↦ congrArg InducedCategory.Hom.hom (hu a), fun a b ↦ ?_⟩
+  let p₁ := Z.homOfLE (inf_le_left : U a ⊓ U b ≤ U a)
+  let p₂ := Z.homOfLE (inf_le_right : U a ⊓ U b ≤ U b)
+  let hcomm := ψ.hom.comm _ p₁ p₂ rfl (isPullback_opens_inf (U a) (U b)).w.symm
+  rw [← hu a, ← hu b] at hcomm
+  exact @qcohSmul_injective _ ((qcohPseudofunctor.map p₁.op.toLoc).toFunctor.obj (D.obj a))
+    (@SheafOfModules.isInvertible_pullback _ _ p₁ (D.obj a).obj (hD a)) _ _
+    ((scalar_comp_twist_iff D c a b _ _).mp hcomm)
 
 end UnitCocycle
 

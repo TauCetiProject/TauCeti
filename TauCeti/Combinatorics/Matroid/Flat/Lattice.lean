@@ -30,8 +30,8 @@ in lattice form, and it makes the lattice of flats upper semimodular: if `F ⊓ 
 `G ⋖ F ⊔ G`. Adding one element to a flat raises its rank by one, so covers raise the rank by
 one, while a flat of finite rank has strictly smaller rank than any flat strictly containing it.
 Hence, for a matroid of finite rank, the rank `(M.eRk F).toNat` is a grading of the lattice of
-flats, with the bottom flat of rank `0`. For a finite matroid there are finitely many flats, and
-the lattice is locally finite.
+flats, with the bottom flat of rank `0`. A finite matroid has finitely many flats, its lattice
+is locally finite, and its restriction to each flat is finite.
 
 These are the hypotheses on a lattice under which the Möbius function of the lattice alternates
 in sign with the rank (Rota's sign theorem `IncidenceAlgebra.neg_one_pow_mul_mu_nonneg`), and
@@ -64,6 +64,7 @@ its lattice of flats.
   flats.
 * `Matroid.Flat.instFinite`, `Matroid.Flat.instLocallyFiniteOrder`: a finite matroid has finitely
   many flats.
+* `Matroid.Flat.instFiniteRestrict`: the restriction of a finite matroid to a flat is finite.
 
 ## References
 
@@ -334,6 +335,10 @@ noncomputable instance instGradeMinOrder [M.RankFinite] : GradeMinOrder ℕ M.Fl
   (rfl)
 
 /-! ### Finiteness -/
+
+/-- Restricting a finite matroid to a flat gives a finite matroid on the same ambient type. -/
+instance instFiniteRestrict [M.Finite] (F : M.Flat) : (M ↾ (F : Set α)).Finite :=
+  (M.restrict_isRestriction F F.coe_subset_ground).finite
 
 /-- A finite matroid has finitely many flats. -/
 instance instFinite [M.Finite] : Finite M.Flat :=

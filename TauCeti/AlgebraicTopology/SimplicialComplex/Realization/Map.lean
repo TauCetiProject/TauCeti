@@ -35,7 +35,8 @@ extension under these maps.
   vertex map, used to identify polyhedra under relabeling.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationMap`: the induced continuous map.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph`: the homeomorphism induced by
-  mutually inverse simplicial maps.
+  mutually inverse simplicial maps; in barycentric coordinates it is precomposition with the
+  inverse vertex map (`PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_val`).
 * `TauCeti.OrderedSimplicialComplexCat.realization`: geometric realization as a functor to
   `TopCat`.
 
@@ -281,14 +282,41 @@ theorem realizationHomeomorph_apply
     (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization K) :
     f.realizationHomeomorph g hgf hfg x = f.realizationMap x := (rfl)
 
-/-- The inverse of the realization homeomorphism is the inverse simplicial realization map. -/
-@[simp]
+/-- The inverse of the realization homeomorphism is the inverse simplicial realization map. It is
+not a simp lemma: simp rewrites the inverse with `realizationHomeomorph_symm` and then applies
+`realizationHomeomorph_apply`. -/
 theorem realizationHomeomorph_symm_apply
     (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
     (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
     (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization L) :
     (f.realizationHomeomorph g hgf hfg).symm x = g.realizationMap x := (rfl)
+
+/-- The inverse of the realization homeomorphism is the realization homeomorphism of the inverse
+simplicial maps. -/
+@[simp]
+theorem realizationHomeomorph_symm
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+    (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
+    (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) :
+    (f.realizationHomeomorph g hgf hfg).symm = g.realizationHomeomorph f hfg hgf := (rfl)
+
+/-- In barycentric coordinates, the realization of a simplicial isomorphism is precomposition
+with the inverse vertex map. -/
+theorem realizationHomeomorph_val
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+    (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
+    (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization K) :
+    ((f.realizationHomeomorph g hgf hfg x).val : β → ℝ) =
+      Pi.compRightL ℝ (fun _ : α ↦ ℝ) g (x.val : α → ℝ) := by
+  ext b
+  have hb : f (g b) = b := by simpa using DFunLike.congr_fun hfg b
+  rw [realizationHomeomorph_apply, realizationMap_val, Pi.compRightL_apply]
+  conv_lhs => rw [← hb]
+  exact Finsupp.mapDomain_apply_of_injective
+    (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.injective_of_comp_eq_id f g hgf) _ _
 
 /-- The realization of a simplicial map with a simplicial right inverse is surjective. -/
 theorem realizationMap_surjective

@@ -38,6 +38,8 @@ components.
   `FiniteLocallyFreeSheaf.rank_pullback_apply` and `FiniteLocallyFreeSheaf.rank_pullback`: the
   rank is invariant under isomorphism, is `|I|` for the free sheaf on `I`, and is preserved by
   pullback;
+* `FiniteLocallyFreeSheaf.forall_rank_eq_iff_forall_pullback_of_jointlySurjective`: a prescribed
+  rank can be checked on a jointly surjective family;
 * `FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero`: the finite locally free sheaves
   of rank zero at every point are exactly the zero sheaves;
 * `FiniteLocallyFreeSheaf.rank_biprod_apply` and `FiniteLocallyFreeSheaf.rank_tensor_apply`: rank
@@ -220,6 +222,17 @@ theorem rank_mk_pullback_obj_apply {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLoc
 theorem rank_pullback {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
     ((pullback f).obj E).rank = E.rank.comap f.base.hom :=
   LocallyConstant.ext fun x ↦ by simp
+
+/-- To check that a vector bundle has rank `n` everywhere, it suffices to check its
+pullbacks along any jointly surjective family. -/
+theorem forall_rank_eq_iff_forall_pullback_of_jointlySurjective
+    {ι : Type*} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ X) (h : ∀ x : X, ∃ i, x ∈ Set.range (f i))
+    (E : FiniteLocallyFreeSheaf X) (n : ℕ) :
+    (∀ x, E.rank x = n) ↔ ∀ i y, ((pullback (f i)).obj E).rank y = n := by
+  simp only [rank_pullback_apply]
+  refine ⟨fun he i y ↦ he _, fun he x ↦ ?_⟩
+  obtain ⟨i, y, rfl⟩ := h x
+  exact he i y
 
 /-- A finite locally free sheaf is zero exactly when it has rank zero at every point: around each
 point it is then free on an empty basis, hence zero on the members of an open cover. -/
