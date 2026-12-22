@@ -19,8 +19,8 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.KernelPair
 /-!
 # Descent of separated locally quasi-finite morphisms
 
-Let `p : S' ⟶ S` be an fpqc cover (`AlgebraicGeometry.IsFpqcCover`) which is universally open, for
-instance a surjective flat morphism locally of finite presentation. This file shows that every
+Let `p : S' ⟶ S` be a surjective, flat and universally open morphism of schemes, for instance a
+surjective flat morphism locally of finite presentation. This file shows that every
 descent datum relative to `p` on a scheme `X` over `S'` which is separated, locally of finite type
 and locally quasi-finite is effective, and that the descended scheme has the same properties over
 `S` (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_locallyQuasiFinite`). Neither `p` nor
@@ -98,12 +98,13 @@ private theorem exists_baseChange_hom_isIso_of_locallyQuasiFinite_of_isAffine [I
       ⟨X₀, f, hf⟩
 
 /-- **Effective descent for separated locally quasi-finite morphisms**
-(Stacks, Lemma 37.57.1 (02W8)). Let `p : S' ⟶ S` be a universally open fpqc cover, for instance a
-surjective flat morphism locally of finite presentation. Every descent datum relative to `p` on a
-scheme separated, locally of finite type and locally quasi-finite over `S'` is isomorphic to the
+(Stacks, Lemma 37.57.1 (02W8)). Let `p : S' ⟶ S` be surjective, flat and universally open, for
+instance surjective, flat and locally of finite presentation. Every descent datum relative to `p` on
+a scheme separated, locally of finite type and locally quasi-finite over `S'` is isomorphic to the
 canonical descent datum on the base change of a scheme over `S` with the same properties. -/
-theorem exists_baseChange_hom_isIso_of_locallyQuasiFinite [IsFpqcCover p] [UniversallyOpen p]
-    [IsSeparated X.hom] [LocallyOfFiniteType X.hom] [LocallyQuasiFinite X.hom] :
+theorem exists_baseChange_hom_isIso_of_locallyQuasiFinite [Flat p] [Surjective p]
+    [UniversallyOpen p] [IsSeparated X.hom] [LocallyOfFiniteType X.hom]
+    [LocallyQuasiFinite X.hom] :
     ∃ X₀ : Over S, IsSeparated X₀.hom ∧ LocallyOfFiniteType X₀.hom ∧ LocallyQuasiFinite X₀.hom ∧
       ∃ f : Hom (baseChange p X₀) D, IsIso f.hom := by
   obtain ⟨X₀, f, hf⟩ := D.exists_baseChange_hom_isIso_of_forall_isAffine
@@ -111,18 +112,11 @@ theorem exists_baseChange_hom_isIso_of_locallyQuasiFinite [IsFpqcCover p] [Unive
     (fun _ _ g _ ↦ inferInstanceAs (UniversallyOpen g))
     (fun _ _ _ _ p _ _ X D _ ⟨⟨_, _⟩, _⟩ ↦
       D.exists_baseChange_hom_isIso_of_locallyQuasiFinite_of_isAffine) ‹_› ⟨⟨‹_›, ‹_›⟩, ‹_›⟩
-  -- Instance search does not apply Mathlib's locality of `LocallyOfFiniteType`, nor fpqc descent
-  -- of the two properties, so the descent instances are supplied by name.
-  have : MorphismProperty.DescendsAlong @IsSeparated.{u} @IsFpqcCover :=
-    IsFpqcCover.descendsAlong @IsSeparated
-  have : MorphismProperty.DescendsAlong @LocallyOfFiniteType.{u} @IsFpqcCover :=
-    have : IsZariskiLocalAtTarget @LocallyOfFiniteType.{u} :=
-      HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFiniteType
-    IsFpqcCover.descendsAlong @LocallyOfFiniteType
-  have h₁ : IsSeparated X₀.hom := MorphismProperty.of_isPullback_of_descendsAlong
-    (P := @IsSeparated) (Q := @IsFpqcCover) f.isPullback_hom.flip ‹_› ‹_›
-  have h₂ : LocallyOfFiniteType X₀.hom := MorphismProperty.of_isPullback_of_descendsAlong
-    (P := @LocallyOfFiniteType) (Q := @IsFpqcCover) f.isPullback_hom.flip ‹_› ‹_›
-  exact ⟨X₀, h₁, h₂, .of_isPullback_of_surjective f.isPullback_hom, f, hf⟩
+  -- Instance search does not apply Mathlib's locality of `LocallyOfFiniteType`.
+  have : IsZariskiLocalAtTarget @LocallyOfFiniteType.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFiniteType
+  exact ⟨X₀, f.mem_of_descendsAlong_of_isFpqcCover (P := @IsSeparated) ‹_›,
+    f.mem_of_descendsAlong_of_isFpqcCover (P := @LocallyOfFiniteType) ‹_›,
+    .of_isPullback_of_surjective f.isPullback_hom, f, hf⟩
 
 end TauCeti.DescentDatum

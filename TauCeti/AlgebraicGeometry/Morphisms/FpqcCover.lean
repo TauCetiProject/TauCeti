@@ -15,14 +15,16 @@ import Mathlib.CategoryTheory.Sites.EffectiveEpimorphic
 A morphism of schemes `f : X ⟶ Y` is an *fpqc cover* (`AlgebraicGeometry.IsFpqcCover`) if it is
 flat and surjective, and every affine open of `Y` is the image of a quasi-compact open of `X`:
 that is, `{f}` is an fpqc covering of `Y` in the sense of the Stacks Project. There are two main
-sources: surjective flat morphisms which are quasi-compact, and those which are locally of finite
-presentation. The second kind need not be quasi-compact, and Mathlib's descent results are stated
-separately for the two. This class allows descent arguments to treat them together.
+sources: surjective flat morphisms which are quasi-compact, and those which are universally open,
+for instance because they are locally of finite presentation. The second kind need not be
+quasi-compact, and Mathlib's descent results are stated separately for quasi-compact morphisms and
+for morphisms locally of finite presentation. This class allows descent arguments to treat them
+together.
 
 ## Main results
 
 * `AlgebraicGeometry.IsFpqcCover.of_quasiCompact` and
-  `AlgebraicGeometry.IsFpqcCover.of_locallyOfFinitePresentation`: the two sources of fpqc covers.
+  `AlgebraicGeometry.IsFpqcCover.of_universallyOpen`: the two sources of fpqc covers.
 * `AlgebraicGeometry.IsFpqcCover.isStableUnderBaseChange`: fpqc covers are stable under base change.
 * `AlgebraicGeometry.IsFpqcCover.effectiveEpi`: fpqc covers are effective epimorphisms.
 * `AlgebraicGeometry.IsFpqcCover.isQuotientMap`: fpqc covers are topological quotient maps.
@@ -68,12 +70,11 @@ instance (priority := low) of_quasiCompact (f : X ⟶ Y) [Surjective f] [Flat f]
     IsFpqcCover f :=
   ⟨‹_›, ‹_›, inferInstance⟩
 
-/-- A surjective, flat morphism locally of finite presentation is an fpqc cover, because it is
-open. -/
-instance (priority := low) of_locallyOfFinitePresentation (f : X ⟶ Y) [Surjective f] [Flat f]
-    [LocallyOfFinitePresentation f] : IsFpqcCover f :=
-  ⟨‹_›, ‹_›, .of_isOpenMap
-    (𝒰 := f.cover (P := @Flat ⊓ @LocallyOfFinitePresentation) ⟨‹_›, ‹_›⟩) fun _ ↦ f.isOpenMap⟩
+/-- A surjective, flat and universally open morphism is an fpqc cover. This applies to surjective
+flat morphisms locally of finite presentation, by `AlgebraicGeometry.UniversallyOpen.of_flat`. -/
+instance (priority := low) of_universallyOpen (f : X ⟶ Y) [Surjective f] [Flat f]
+    [UniversallyOpen f] : IsFpqcCover f :=
+  ⟨‹_›, ‹_›, .of_isOpenMap (𝒰 := f.cover (P := ⊤) trivial) fun _ ↦ f.isOpenMap⟩
 
 /-- An fpqc cover is a covering for the fpqc precoverage. -/
 theorem singleton_mem_fpqcPrecoverage (f : X ⟶ Y) [IsFpqcCover f] :
