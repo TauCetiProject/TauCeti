@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
-public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
+public import TauCeti.LinearAlgebra.Matrix.SkewHermitian
 public import TauCeti.Topology.Instances.Matrix
 
 /-!

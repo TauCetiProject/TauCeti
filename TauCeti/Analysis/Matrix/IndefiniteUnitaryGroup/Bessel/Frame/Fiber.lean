@@ -47,9 +47,9 @@ below the fiber measure at the tuple `E₁` of the `e_a`, `z` and `e*_a`, then
 * The orbit of `(e*_a)` under `2 ^ (-ϱ) du` is below the fiber measure of
   `Y ↦ (𝔼ᴴ J Y, Yᴴ J Y)`: fixing the products with the frame leaves the tuples `e* + e a + x c`, and
   on these `TauCeti.isLeFiberMeasure_besselDualCols` applies.
-* The span of the `x_i` is definite, and there the statement for `U(k)` is
-  `Matrix.unitaryGroupOf.isLeFiberMeasure_prod_gram_mul_cayleyMeasure`. The Cayley measure of `U(k)`
-  is `vol U(k)` times the Haar probability measure.
+* The span of the `x_i` is definite, and `ι(U(κ))` acts on it as `U(k)`. Completing `E₁` by the
+  `x_i` is `Matrix.unitaryGroupOf.mconv_le_inv_two_pow_smul_cayleyMeasure`, applied to
+  `vol U(k) dh`: the Cayley measure of `U(k)` is `vol U(k)` times the Haar probability measure.
 
 ## Main results
 
@@ -171,25 +171,6 @@ private theorem submatrix_frameDualEquiv_inr {k : ℕ} (τ : κ ≃ Fin k) :
   ext i j
   simp [frameDualEquiv, Matrix.one_apply]
 
-/-- The columns `e, z, e*` and the `x_i` are the columns of a permutation matrix. -/
-private theorem submatrix_frameDualEquiv {k : ℕ} (τ : κ ≃ Fin k) :
-    (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ).submatrix id (frameDualEquiv τ) =
-      fromCols E₁ X₀[τ] := by
-  rw [← submatrix_frameDualEquiv_inl τ, ← submatrix_frameDualEquiv_inr τ]
-  ext i (j | j)
-  · rw [fromCols_apply_inl, submatrix_apply, submatrix_apply, Function.comp_apply]
-  · rw [fromCols_apply_inr, submatrix_apply, submatrix_apply, Function.comp_apply]
-
-/-- The columns `e, z, e*` and the `x_i` are orthonormal for the standard form. -/
-private theorem conjTranspose_mul_frameDual {k : ℕ} (τ : κ ≃ Fin k) :
-    (E₁)ᴴ * E₁ = 1 ∧ (E₁)ᴴ * X₀[τ] = 0 ∧ (X₀[τ])ᴴ * X₀[τ] = 1 := by
-  have h : (fromCols E₁ X₀[τ])ᴴ * fromCols E₁ X₀[τ] = 1 := by
-    rw [← submatrix_frameDualEquiv τ, conjTranspose_submatrix, conjTranspose_one]
-    exact submatrix_one_mul_submatrix_one (frameDualEquiv τ).toEmbedding
-  rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul_fromCols,
-    ← fromBlocks_one, fromBlocks_inj] at h
-  exact ⟨h.1, h.2.1, h.2.2.2⟩
-
 /-- `ι(h)` fixes the columns `e, z, e*`. -/
 private theorem splitInclusion_mul_frameDual (h : unitaryGroup κ ℂ) :
     mat(splitInclusion ϱ 1 h) * E₁ = E₁ := by
@@ -200,19 +181,6 @@ private theorem splitInclusion_mul_frameDual (h : unitaryGroup κ ℂ) :
     rw [mul_fromCols, splitInclusion_mul_besselFrameMatrix, hd]
   rw [← submatrix_id_id mat(splitInclusion ϱ 1 h), ← submatrix_mul _ _ _ _ _ Function.bijective_id,
     hc]
-
-/-- The constant for the vectors `x_i`: dividing the bound `2 ^ (-(b + k))` for a basis by the
-scalar `2 ^ (-k) vol U(k)` of the `x_i` gives `(2 ^ b vol U(k))⁻¹`. -/
-private theorem inv_mul_inv_two_pow_add (b k : ℕ) :
-    (((2 : ℝ≥0∞) ^ k)⁻¹ * ENNReal.ofReal (unitaryGroupVolume k))⁻¹ * (2 ^ (b + k))⁻¹ =
-      (2 ^ b * ENNReal.ofReal (unitaryGroupVolume k))⁻¹ := by
-  have h2 : (2 : ℝ≥0∞) ^ k ≠ 0 := by simp
-  have h2' : (2 : ℝ≥0∞) ^ k ≠ ∞ := by simp
-  rw [← ENNReal.mul_inv (.inr (by simp)) (.inr (by simp))]
-  congr 1
-  calc
-    _ = (2 ^ k)⁻¹ * 2 ^ k * (2 ^ b * ENNReal.ofReal (unitaryGroupVolume k)) := by ring
-    _ = _ := by rw [ENNReal.inv_mul_cancel h2 h2', one_mul]
 
 section Fixer
 
@@ -253,29 +221,6 @@ private theorem map_splitInclusion_mul {k : ℕ} (τ : κ ≃ Fin k)
       hf.measurable]
   exact congrArg μ.map (funext hmul)
 
-/-- The `x_i`, moved by `U(κ)`, lie below the joint fiber of their products with `e, z, e*` and of
-their Gram matrix. -/
-private theorem isLeFiberMeasure_splitInclusion {k : ℕ} (τ : κ ≃ Fin k)
-    [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace (unitaryGroup κ ℂ)]
-    (μ : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μ] [μ.IsHaarMeasure] :
-    IsLeFiberMeasure volume (volume.prod (hermitianLebesgue k))
-      (fun Y ↦ ((E₁)ᴴ * J * Y, gramJ Y)) ((E₁)ᴴ * J * X₀[τ], gramJ X₀[τ])
-      ((((2 ^ k)⁻¹ * ENNReal.ofReal (unitaryGroupVolume k)) • μ.map (splitInclusion ϱ 1)).map
-        fun g ↦ mat(g) * X₀[τ]) := by
-  let : MeasurableSpace (unitaryGroupOf (1 : Matrix (Fin k) (Fin k) ℂ)) := borel _
-  have : BorelSpace (unitaryGroupOf (1 : Matrix (Fin k) (Fin k) ℂ)) := ⟨rfl⟩
-  obtain ⟨hE, hER, hR⟩ := conjTranspose_mul_frameDual (ϱ := ϱ) τ
-  have hJR : J * X₀[τ] = X₀[τ] := by
-    ext (a | (i | ⟨⟩) | a) j <;> simp [Matrix.mul_apply, Matrix.one_apply]
-  rw [Measure.map_smul _ (continuous_val.matrix_mul continuous_const).measurable.aemeasurable,
-    map_splitInclusion_mul τ μ,
-    ← Measure.map_smul _ (continuous_const.matrix_mul continuous_val).measurable.aemeasurable,
-    smul_smul, mul_assoc, ENNReal.mul_inv_cancel
-      (ENNReal.ofReal_pos.2 (unitaryGroupVolume_pos k)).ne' ENNReal.ofReal_ne_top, mul_one]
-  exact isLeFiberMeasure_prod_gram_mul_cayleyMeasure isHermitian_splitGram_middleGram_one
-    splitGram_middleGram_one_mul_self hE hR hER hJR
-    (by simpa using Fintype.card_congr (frameDualEquiv (ϱ := ϱ) τ))
-
 /-- **Convolution with Haar measure of `U(κ)`.** Let `J` be the split form of `diag(1_κ, -1)` and
 `E₁` the tuple `(e_0, …, e_{ϱ-1}, z, e*_0, …, e*_{ϱ-1})` of the basis vectors other than the `x_i`,
 which the image `ι(U(κ))` of `U(κ)` in `U(J)` fixes. If the image of an s-finite measure `m` on
@@ -292,39 +237,41 @@ theorem mconv_splitInclusion_le {r : ℕ} (e : BesselIndex ϱ κ ≃ Fin r)
     m ∗ₘ μ.map (splitInclusion ϱ 1) ≤
       (2 ^ (2 * ϱ + 1) * ENNReal.ofReal (unitaryGroupVolume (Fintype.card κ)))⁻¹ •
         cayleyMeasure J ((skewHermitianLebesgue r).map (reindexSkewAdjoint ℝ e.symm)) := by
-  have hJ : (J).IsHermitian := isHermitian_splitGram_middleGram_one
   let k := Fintype.card κ
   let τ : κ ≃ Fin k := Fintype.equivFin κ
-  have hfix : ∀ᵐ g ∂μ.map (splitInclusion ϱ 1), mat(g) * E₁ = E₁ :=
-    (ae_map_iff (continuous_splitInclusion ϱ 1).measurable.aemeasurable (measurableSet_eq_fun
-      (continuous_val.matrix_mul continuous_const).measurable measurable_const)).2
-        (.of_forall splitInclusion_mul_frameDual)
-  let ε : Fin (ϱ + 1 + ϱ) ⊕ Fin k ≃ Fin r := (frameDualEquiv τ).trans e
-  let c : ℝ≥0∞ := (2 ^ k)⁻¹ * ENNReal.ofReal (unitaryGroupVolume k)
-  have hc : c ≠ 0 := by simp [c, unitaryGroupVolume_pos]
-  have hc' : c ≠ ∞ := by finiteness
-  -- Appending the `x_i` to `E₁` gives a basis.
-  have hle : m ∗ₘ (c • μ.map (splitInclusion ϱ 1)) ≤ ((2 : ℝ≥0∞) ^ r)⁻¹ •
-      cayleyMeasure J ((skewHermitianLebesgue r).map (reindexSkewAdjoint ℝ e.symm)) :=
-    le_inv_two_pow_smul_cayleyMeasure_of_isLeFiberMeasure_submatrix hJ
-      splitGram_middleGram_one_mul_self e <| isLeFiberMeasure_gram_mconv hJ
-        (IsUnit.of_mul_eq_one _ splitGram_middleGram_one_mul_self) ε
-        (by
-          rw [← submatrix_frameDualEquiv τ, submatrix_submatrix]
-          exact congrArg _ (funext fun j ↦ e.symm_apply_apply _))
-        hm (isLeFiberMeasure_splitInclusion τ μ) (Measure.ae_smul_measure hfix _)
-  have hconst : c⁻¹ * ((2 : ℝ≥0∞) ^ r)⁻¹ =
-      (2 ^ (2 * ϱ + 1) * ENNReal.ofReal (unitaryGroupVolume k))⁻¹ := by
-    have h := Fintype.card_congr ε
-    simp only [Fintype.card_sum, Fintype.card_fin] at h
-    rw [show r = 2 * ϱ + 1 + k by lia, inv_mul_inv_two_pow_add]
+  let : MeasurableSpace (unitaryGroupOf (1 : Matrix (Fin k) (Fin k) ℂ)) := borel _
+  have : BorelSpace (unitaryGroupOf (1 : Matrix (Fin k) (Fin k) ℂ)) := ⟨rfl⟩
+  let V := ENNReal.ofReal (unitaryGroupVolume k)
+  have hV : V ≠ 0 := (ENNReal.ofReal_pos.2 (unitaryGroupVolume_pos k)).ne'
+  have hV' : V ≠ ∞ := ENNReal.ofReal_ne_top
+  have hmul (A : Matrix (BesselIndex ϱ κ) (Fin k) ℂ) :
+      Measurable fun g : unitaryGroupOf J ↦ mat(g) * A :=
+    (continuous_val.matrix_mul continuous_const).measurable
+  have hfix : ∀ᵐ g ∂V • μ.map (splitInclusion ϱ 1), mat(g) * E₁ = E₁ :=
+    Measure.ae_smul_measure ((ae_map_iff (continuous_splitInclusion ϱ 1).measurable.aemeasurable
+      (measurableSet_eq_fun (continuous_val.matrix_mul continuous_const).measurable
+        measurable_const)).2 (.of_forall splitInclusion_mul_frameDual)) _
+  have hJR : J * X₀[τ] = X₀[τ] := by
+    ext (a | (i | ⟨⟩) | a) j <;> simp [Matrix.mul_apply, Matrix.one_apply]
+  -- `V dh` moves the `x_i` by the Cayley measure of `U(k)`.
+  have hact : (V • μ.map (splitInclusion ϱ 1)).map (fun g ↦ mat(g) * X₀[τ]) =
+      (cayleyMeasure (1 : Matrix (Fin k) (Fin k) ℂ) (skewHermitianLebesgue k)).map
+        fun u ↦ X₀[τ] * (u.val : Matrix (Fin k) (Fin k) ℂ) := by
+    rw [Measure.map_smul _ (hmul _).aemeasurable, map_splitInclusion_mul τ μ,
+      ← Measure.map_smul _ (continuous_const.matrix_mul continuous_val).measurable.aemeasurable,
+      smul_smul, ENNReal.mul_inv_cancel hV hV', one_smul]
+  have hle := mconv_le_inv_two_pow_smul_cayleyMeasure (μ := m) (η := V • μ.map (splitInclusion ϱ 1))
+    isHermitian_splitGram_middleGram_one splitGram_middleGram_one_mul_self (frameDualEquiv τ) e
+  simp only [submatrix_frameDualEquiv_inl, submatrix_frameDualEquiv_inr] at hle
   calc
-    _ = c⁻¹ • (m ∗ₘ (c • μ.map (splitInclusion ϱ 1))) := by
-      rw [Measure.mconv_smul_right, smul_smul, ENNReal.inv_mul_cancel hc hc', one_smul]
-    _ ≤ c⁻¹ • ((2 : ℝ≥0∞) ^ r)⁻¹ •
+    _ = V⁻¹ • (m ∗ₘ (V • μ.map (splitInclusion ϱ 1))) := by
+      rw [Measure.mconv_smul_right, smul_smul, ENNReal.inv_mul_cancel hV hV', one_smul]
+    _ ≤ V⁻¹ • ((2 : ℝ≥0∞) ^ (ϱ + 1 + ϱ))⁻¹ •
           cayleyMeasure J ((skewHermitianLebesgue r).map (reindexSkewAdjoint ℝ e.symm)) :=
-      smul_le_smul_left c⁻¹ hle
-    _ = _ := by rw [smul_smul, hconst]
+      smul_le_smul_left V⁻¹ (hle hJR hfix hact hm)
+    _ = _ := by
+      rw [smul_smul, ← ENNReal.mul_inv (.inl hV) (.inl hV'), mul_comm,
+        show ϱ + 1 + ϱ = 2 * ϱ + 1 by ring]
 
 variable [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
   [BorelSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]

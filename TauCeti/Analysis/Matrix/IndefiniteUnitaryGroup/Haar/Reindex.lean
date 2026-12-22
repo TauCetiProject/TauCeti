@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
+public import TauCeti.LinearAlgebra.Matrix.SkewHermitian
 import TauCeti.Analysis.Matrix.SkewAdjoint
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Reindex
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
