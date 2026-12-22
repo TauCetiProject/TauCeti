@@ -139,6 +139,10 @@ instance : SigmaFinite multHaar := by
   rw [multHaar_def]
   infer_instance
 
+instance : NullSingletonClass multHaar := by
+  rw [multHaar_def]
+  infer_instance
+
 /-- `dt / t` is the image of Lebesgue measure under the exponential. -/
 theorem map_volume_exp : volume.map Real.exp = multHaar := by
   ext s hs
@@ -240,7 +244,6 @@ theorem multHaar_Ico {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
 /-- `dt / t` gives an open interval `(a, b)` with `0 < a ≤ b` mass `log b - log a`. -/
 theorem multHaar_Ioo {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     multHaar (Ioo a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
-  have : NullSingletonClass multHaar := by rw [multHaar_def]; infer_instance
   rw [measure_congr Ioo_ae_eq_Ico, multHaar_Ico ha hab]
 
 /-- `dt / t` gives the interval `[e ^ s, e ^ (s + δ))` mass `δ` (zero when `δ ≤ 0`). -/
@@ -306,10 +309,6 @@ theorem exists_setLIntegral_Ioc_multHaar_ne_zero {ψ : ℝ → ℝ≥0∞} (hψ 
     fun n ↦ (lintegral_eq_zero_iff' hψ.restrict).1 (hcon n)
   rwa [iUnion_Ioc_eq_Ioi_self_iff.2 fun x _ ↦ exists_nat_ge x,
     multHaar_restrict_Ioi_of_nonpos le_rfl] at h
-
-instance : NullSingletonClass multHaar := by
-  rw [multHaar_def]
-  infer_instance
 
 /-- `dt / t` and Lebesgue measure on `(0, ∞)` have the same almost-everywhere filter. -/
 theorem ae_multHaar_eq_ae_volume_Ioi :
