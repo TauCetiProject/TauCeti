@@ -47,7 +47,9 @@ of a presheaf ask only for an étale atlas, which an algebraic space has by
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_forall_square`: the property may be tested on any
   square, and then holds on all of them.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.yoneda_map_iff`: on morphisms of schemes it is `P`.
-* `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.comp`: stability under composition.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.comp` and the instance
+  `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.isStableUnderComposition`: stability under
+  composition.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_isPullback` and
   `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.pullback_snd`: stability under base change.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_presheaf`: on morphisms representable by schemes
@@ -102,8 +104,7 @@ theorem mono (hPQ : P ≤ Q) : EtaleLocal P ≤ EtaleLocal Q := by
 instance respectsIso (P : MorphismProperty Scheme.{u}) : (EtaleLocal P).RespectsIso :=
   .of_respects_arrow_iso _ fun f g e ⟨U, V, a, b, h, ha, hb, w, hh⟩ ↦
     ⟨U, V, a ≫ e.hom.left, b ≫ e.hom.right, h, ha.comp_iso (Arrow.leftFunc.mapIso e),
-      ((relative_respectsIso (F := yoneda) _).toRespectsRight).postcomp e.hom.right
-        (inferInstanceAs (IsIso e.hom.right)) _ hb,
+      (relative_respectsIso (F := yoneda) _).postcomp _ e.hom.right _ hb,
       by rw [Category.assoc, CategoryTheory.Arrow.w, reassoc_of% w], hh⟩
 
 /-- A morphism of schemes with `P` has `P` étale locally, as a morphism of algebraic spaces. -/
@@ -207,6 +208,13 @@ theorem comp [P.IsLocalAtSource Scheme.etalePrecoverage]
   simp only [Functor.map_comp, Category.assoc, reassoc_of% w₁, reassoc_of% hsq,
     ← reassoc_of% hpq, w]
 
+/-- For `P` étale local on the source and on the target and stable under composition, `EtaleLocal P`
+is stable under composition. -/
+instance isStableUnderComposition [P.IsLocalAtSource Scheme.etalePrecoverage]
+    [P.IsLocalAtTarget Scheme.etalePrecoverage] [P.IsStableUnderComposition] :
+    (EtaleLocal P).IsStableUnderComposition :=
+  ⟨fun _ _ hf hg ↦ hf.comp hg⟩
+
 /-- **Base change.** Let `P` be stable under base change. For a cartesian square of presheaves on
 schemes with `f : F ⟶ H` having `P` étale locally and `g : G ⟶ H` from an algebraic space, the base
 change `E ⟶ G` of `f` has `P` étale locally: the base change of the chart `U ⟶ V` of `f` along an
@@ -282,7 +290,6 @@ instance etaleLocal_isMultiplicative [P.IsLocalAtSource Scheme.etalePrecoverage]
     [P.IsLocalAtTarget Scheme.etalePrecoverage] [P.IsMultiplicative] :
     ((EtaleLocal P).inverseImage toPresheaf.{u}).IsMultiplicative where
   id_mem F := EtaleLocal.id F.property.exists_etaleAtlas
-  comp_mem _ _ hf hg := EtaleLocal.comp hf hg
 
 end AlgSpace
 
