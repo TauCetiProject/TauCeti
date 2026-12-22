@@ -27,9 +27,9 @@ public section
 
 namespace IsBaseChange
 
-variable {R A M M' N N' : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] [Module A M']
-  [IsScalarTower R A M'] [AddCommGroup N] [Module R N] [AddCommGroup N'] [Module R N']
+variable {R A M M' N N' : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
+  [AddCommGroup M] [Module R M] [AddCommMonoid M'] [Module R M'] [Module A M']
+  [IsScalarTower R A M'] [AddCommGroup N] [Module R N] [AddCommMonoid N'] [Module R N']
   [Module A N'] [IsScalarTower R A N'] {i : M →ₗ[R] M'} {j : N →ₗ[R] N'}
 
 /-- **Kernels of base changes of a surjection.** Let `i : M → M'` and `j : N → N'` be base changes
@@ -40,6 +40,8 @@ theorem ker_eq_span_image_ker_of_surjective (hi : IsBaseChange A i) (hj : IsBase
     {p : M →ₗ[R] N} (hp : Function.Surjective p) (p' : M' →ₗ[A] N')
     (h : ∀ m, p' (i m) = j (p m)) :
     LinearMap.ker p' = Submodule.span A (i '' LinearMap.ker p) := by
+  -- `A` is a ring because it is an algebra over the ring `R`.
+  let := Algebra.semiringToRing (A := A) R
   -- Under `A ⊗[R] M ≃ M'` and `A ⊗[R] N ≃ N'`, the map `p'` is the base change of `p`.
   have key : p' ∘ₗ hi.equiv.toLinearMap = hj.equiv.toLinearMap ∘ₗ p.baseChange A := by
     ext m
