@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Dual.B
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.JetInverse
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Dual.Pairing
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Denominator
 
 /-!
@@ -176,8 +177,8 @@ theorem exists_int_dualPairing (hrow : ∀ τ, (μ' τ).rowLen 0 = (μ τ).rowLe
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc _ _ J, hF, Matrix.smul_mul, Matrix.one_mul,
       Matrix.mul_smul, hKJ]
   · simpa only [prodGramMatrix_map] using
-      exists_star_dotProduct_map_mulVec_eq_and_dotProduct_map_mul_mulVec_eq (Int.castRingHom ℂ)
-        (fun x ↦ by simp) (isSymm_prodGramMatrix μ') hG v
+      Matrix.exists_star_dotProduct_map_mulVec_eq_and_dotProduct_map_mul_mulVec_eq
+        (Int.castRingHom ℂ) (fun x ↦ by simp) (isSymm_prodGramMatrix μ') hG v
 
 end MultiPlace
 
