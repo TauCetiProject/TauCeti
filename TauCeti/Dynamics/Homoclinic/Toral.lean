@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Operator.BoundedOrbit
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Topology.Discrete
+import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
@@ -50,8 +51,6 @@ converging to `0`, which is eventually `0`, and `A` is invertible over `ℤ`.
 
 * `TauCeti.add_mem_homoclinicSet`, `TauCeti.neg_mem_homoclinicSet` and
   `TauCeti.sub_mem_homoclinicSet`: the homoclinic set is closed under the group operations.
-* `TauCeti.eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply`: for `det A ≠ 0`, an integer vector
-  whose orbit under the real matrix of `A` converges to `0` is `0`.
 * `TauCeti.exists_injective_addMonoidHom_range_eq_homoclinicSet`: for `det A = ±1` and `A`
   hyperbolic, the homoclinic set of `A` is the range of an injective additive map
   `ℤ^ι → UnitAddTorus ι`.
@@ -116,16 +115,6 @@ theorem sub_mem_homoclinicSet {A : Matrix ι ι ℤ} {x y : UnitAddTorus ι} (hx
     (hy : y ∈ homoclinicSet A) : x - y ∈ homoclinicSet A := by
   rw [sub_eq_add_neg]
   exact add_mem_homoclinicSet hx (neg_mem_homoclinicSet hy)
-
-/-- An integer vector whose orbit under the real matrix of `A` converges to `0` is `0`, when
-`det A ≠ 0`. -/
-theorem eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply {A : Matrix ι ι ℤ}
-    (hA : A.det ≠ 0) {m : ι → ℤ}
-    (h : Tendsto (fun k ↦ ((A.map ((↑) : ℤ → ℝ)).mulVecLin ^ k) fun i ↦ (m i : ℝ)) atTop (𝓝 0)) :
-    m = 0 := by
-  simp_rw [pow_mulVecLin_map_intCast_apply] at h
-  obtain ⟨k, hk⟩ := h.eventually_eq_zero_of_intCast.exists
-  exact eq_zero_of_mulVec_eq_zero (by rw [det_pow]; exact pow_ne_zero _ hA) hk
 
 /-- **Stable lifts.** If `det A = ±1` and the orbit of the image of `y` under the toral
 endomorphism of `A` converges to `0`, then `y` differs by an integer vector from a vector whose
@@ -274,10 +263,17 @@ theorem exists_injective_addMonoidHom_range_eq_homoclinicSet {A : Matrix ι ι �
   let φ : (ι → ℤ) →+ UnitAddTorus ι :=
     ((QuotientAddGroup.mk' (AddSubgroup.zmultiples (1 : ℝ))).compLeft ι).comp
       ((U.projection W hUW).toAddMonoidHom.comp ((Int.castAddHom ℝ).compLeft ι))
+  -- Unfolding the composite, `φ v` is the coordinatewise reduction of `P_s v` modulo one.
+  have hφ (v : ι → ℤ) :
+      φ v = fun i ↦ (U.projection W hUW (fun j ↦ (v j : ℝ)) i : UnitAddCircle) :=
+    rfl
   refine ⟨φ, (injective_iff_map_eq_zero φ).2 fun v hv ↦
-      eq_zero_of_coe_projection_eq_zero hA hUW hU hW hv,
-    Set.Subset.antisymm ?_ fun x hx ↦ exists_coe_projection_eq hA hUW hU hW hx⟩
-  rintro _ ⟨v, rfl⟩
-  exact coe_projection_mem_homoclinicSet hUW hU hW v
+      eq_zero_of_coe_projection_eq_zero hA hUW hU hW ((hφ v).symm.trans hv),
+    Set.Subset.antisymm ?_ fun x hx ↦ ?_⟩
+  · rintro _ ⟨v, rfl⟩
+    rw [hφ]
+    exact coe_projection_mem_homoclinicSet hUW hU hW v
+  · obtain ⟨v, hv⟩ := exists_coe_projection_eq hA hUW hU hW hx
+    exact ⟨v, (hφ v).trans hv⟩
 
 end TauCeti
