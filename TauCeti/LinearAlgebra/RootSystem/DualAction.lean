@@ -39,8 +39,8 @@ action is built.
   transport along equivalences of root pairings, and dualizing twice gives back `μ`.
 
 All statements hold for root pairings over an arbitrary commutative ring and an arbitrary group
-`Γ`, except those about splitting fields; those not about the kernel or the image only need `Γ` to be
-a monoid.
+`Γ`, except those about splitting fields; those not about the kernel or the image only need `Γ` to
+be a monoid.
 
 ## Main definitions
 
