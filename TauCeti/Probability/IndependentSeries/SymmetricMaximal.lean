@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import Mathlib.Order.Disjointed
+import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
+import TauCeti.MeasureTheory.Measure.DisjointUnion
 import TauCeti.Probability.Independence.Sign
 
 /-!
@@ -25,7 +27,9 @@ at which the threshold is exceeded. For the maximal partial sum, flipping the si
 from that index `k` on keeps the joint law and the first-passage event and turns `S N` into
 `2 S k - S N`. For the maximal summand, flipping all signs except that of `X i` turns `S N` into
 `2 X i - S N`. Since `‖2 v‖ = 2 ‖v‖`, one of the two sums exceeds `t` whenever `‖v‖` does.
-The abstract step is `MeasureTheory.MeasurePreserving.measure_le_two_mul_measure_inter`.
+The abstract steps are `MeasureTheory.MeasurePreserving.measure_le_two_mul_measure_inter`, the
+first-passage summation `MeasureTheory.measure_biUnion_range_le_of_disjointed` and the norm step
+`TauCeti.lt_norm_or_lt_norm_of_add_eq`.
 
 The identity `‖2 v‖ = 2 ‖v‖` is where the real normed space is needed, and some such hypothesis
 is: in the normed group `AddCircle 1`, with every `X i` the constant `1/2` (which is symmetric,
@@ -33,9 +37,6 @@ since `-1/2 = 1/2` there), `N = 2` and `t = 1/4`, both left sides are `1` and bo
 
 ## Main results
 
-* `MeasureTheory.MeasurePreserving.measure_le_two_mul_measure_inter`: if a measure-preserving
-  self-map `ρ` maps `B` into itself and every point of `B` lies in `C` or is mapped into `C`, then
-  `ν B ≤ 2 ν (B ∩ C)`.
 * `ProbabilityTheory.iIndepFun.measure_exists_lt_norm_partialSum_le`: Lévy's inequality for the
   maximal partial sum.
 * `ProbabilityTheory.iIndepFun.measure_exists_lt_norm_le`: Lévy's inequality for the maximal
@@ -52,61 +53,7 @@ public section
 open MeasureTheory ProbabilityTheory Finset
 open TauCeti.Probability (partialSum partialSum_apply)
 
-namespace MeasureTheory.MeasurePreserving
-
-variable {β : Type*} [MeasurableSpace β] {ν : Measure β} {ρ : β → β} {B C : Set β}
-
-/-- **The reflection principle.** Let `ρ` preserve `ν` and map `B` into itself. If every point
-of `B` lies in `C` or is mapped by `ρ` into `C`, then `ν B ≤ 2 ν (B ∩ C)`. -/
-theorem measure_le_two_mul_measure_inter (hρ : MeasurePreserving ρ ν ν) (hB : Set.MapsTo ρ B B)
-    (hcover : B ⊆ C ∪ ρ ⁻¹' C) : ν B ≤ 2 * ν (B ∩ C) := by
-  have hsub : B ⊆ (B ∩ C) ∪ ρ ⁻¹' (B ∩ C) := fun x hx ↦
-    (hcover hx).imp (fun hC ↦ ⟨hx, hC⟩) fun hC ↦ ⟨hB hx, hC⟩
-  calc ν B ≤ ν (B ∩ C) + ν (ρ ⁻¹' (B ∩ C)) := (measure_mono hsub).trans (measure_union_le _ _)
-    _ ≤ 2 * ν (B ∩ C) := by
-        rw [two_mul]
-        exact add_le_add_right (hρ.measure_preimage_le _) _
-
-end MeasureTheory.MeasurePreserving
-
 namespace TauCeti.Probability
-
-variable {β : Type*} [MeasurableSpace β] {ν : Measure β}
-
-/-- A union of finitely many first-passage events: if each piece `disjointed A k`, `k < n`, has
-at most twice the measure of its intersection with `C`, then so has the union of the `A k`. -/
-private theorem measure_biUnion_range_le_two_mul {A : ℕ → Set β} {C : Set β}
-    (hA : ∀ k, MeasurableSet (A k)) (hC : MeasurableSet C) (n : ℕ)
-    (h : ∀ k < n, ν (disjointed A k) ≤ 2 * ν (disjointed A k ∩ C)) :
-    ν (⋃ k ∈ range n, A k) ≤ 2 * ν C := by
-  have hunion : ⋃ k ∈ range n, A k = ⋃ k ∈ range n, disjointed A k := by
-    cases n with
-    | zero => simp
-    | succ n =>
-      rw [biUnion_range_succ_disjointed, partialSups_eq_biSup]
-      simp
-  have hdisj : (range n : Set ℕ).PairwiseDisjoint (disjointed A) :=
-    (disjoint_disjointed A).set_pairwise _
-  calc ν (⋃ k ∈ range n, A k) = ∑ k ∈ range n, ν (disjointed A k) := by
-        rw [hunion, measure_biUnion_finset hdisj fun k _ ↦ MeasurableSet.disjointed hA k]
-    _ ≤ ∑ k ∈ range n, 2 * ν (disjointed A k ∩ C) :=
-        sum_le_sum fun k hk ↦ h k (mem_range.1 hk)
-    _ = 2 * ν (⋃ k ∈ range n, disjointed A k ∩ C) := by
-        rw [← mul_sum, measure_biUnion_finset (hdisj.mono fun k ↦ Set.inter_subset_left)
-          fun k _ ↦ (MeasurableSet.disjointed hA k).inter hC]
-    _ ≤ 2 * ν C := by
-        gcongr
-        exact Set.iUnion₂_subset fun _ _ ↦ Set.inter_subset_right
-
-/-- If `a + b = 2 v` and `t < ‖v‖`, then `t < ‖a‖` or `t < ‖b‖`. -/
-private theorem lt_norm_or_lt_norm_of_add_eq {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] {a b v : E} {t : ℝ} (hab : a + b = v + v) (hv : t < ‖v‖) :
-    t < ‖a‖ ∨ t < ‖b‖ := by
-  by_contra! h
-  have h2 : ‖v + v‖ = 2 * ‖v‖ := by rw [← two_smul ℝ v, norm_smul, Real.norm_two]
-  have := norm_add_le a b
-  rw [hab, h2] at this
-  linarith [h.1, h.2]
 
 variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E]
   {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : ℕ → Ω → E}
@@ -174,8 +121,8 @@ private theorem measure_exists_lt_norm_partialSum_le_of_forall (hind : iIndepFun
       exact sum_congr rfl fun i hi ↦ by simp [reflect, (mem_Ico.1 hi).1]
     rw [← sum_range_add_sum_Ico _ hk, ← sum_range_add_sum_Ico _ hk, hsum le_rfl, hIco]
     abel
-  refine le_of_eq_of_le ?_ ((measure_biUnion_range_le_two_mul (ν := μ.map Y) hA (hA N) (N + 1)
-    fun k hk ↦ ?_).trans_eq ?_)
+  refine le_of_eq_of_le ?_ ((measure_biUnion_range_le_of_disjointed (μ := μ.map Y) (C := A N)
+    (c := 2) (n := N + 1) hA fun k hk ↦ ?_).trans_eq ?_)
   · rw [Measure.map_apply_of_aemeasurable hY (.biUnion (Set.to_countable _) fun k _ ↦ hA k)]
     congr 1
     ext ω
@@ -218,8 +165,8 @@ private theorem measure_exists_lt_norm_le_of_forall (hind : iIndepFun X μ)
         · simp [reflect, h, Ne.symm h]
     rw [sum_congr rfl this, sum_ite_eq]
     simp [hi]
-  refine le_of_eq_of_le ?_ ((measure_biUnion_range_le_two_mul (ν := μ.map Y) hA hC N
-    fun i hi ↦ ?_).trans_eq ?_)
+  refine le_of_eq_of_le ?_ ((measure_biUnion_range_le_of_disjointed (μ := μ.map Y) (C := C)
+    (c := 2) (n := N) hA fun i hi ↦ ?_).trans_eq ?_)
   · rw [Measure.map_apply_of_aemeasurable hY (.biUnion (Set.to_countable _) fun i _ ↦ hA i)]
     congr 1
     ext ω
