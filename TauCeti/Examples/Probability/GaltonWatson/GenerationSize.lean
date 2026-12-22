@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaltonWatson.GenerationSize
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Examples: generation sizes of the Bienaymé–Galton–Watson tree
@@ -42,19 +43,21 @@ section Supercritical
 noncomputable def offspringLaw : Measure ℕ :=
   (4 : ℝ≥0∞)⁻¹ • dirac 0 + (4 : ℝ≥0∞)⁻¹ • dirac 1 + (2 : ℝ≥0∞)⁻¹ • dirac 2
 
+/-- The defining formula of `offspringLaw`. -/
+theorem offspringLaw_def : offspringLaw =
+    (4 : ℝ≥0∞)⁻¹ • dirac 0 + (4 : ℝ≥0∞)⁻¹ • dirac 1 + (2 : ℝ≥0∞)⁻¹ • dirac 2 := by
+  rw [offspringLaw]
+
 instance : IsProbabilityMeasure offspringLaw := by
   constructor
-  have h : (4 : ℝ≥0∞)⁻¹ + 4⁻¹ = 2⁻¹ := by
-    rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp) (by simp)]
-    norm_num
-  simp [offspringLaw, h, ENNReal.inv_two_add_inv_two]
+  simp [offspringLaw_def, ENNReal.inv_four_add_inv_four, ENNReal.inv_two_add_inv_two]
 
 /-- The generating function of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is `¼ + ¼ s + ½ s²`. -/
 theorem pgf_offspringLaw (s : ℝ) : pgf id offspringLaw s = 1 / 4 + s / 4 + s ^ 2 / 2 := by
   have h (k : ℕ) : Integrable (fun n : ℕ ↦ s ^ n) (dirac k) := integrable_dirac (by simp)
   have h4 : (4 : ℝ≥0∞)⁻¹ ≠ ∞ := by simp
   have h2 : (2 : ℝ≥0∞)⁻¹ ≠ ∞ := by simp
-  rw [pgf_def, offspringLaw]
+  rw [pgf_def, offspringLaw_def]
   simp only [id_eq]
   rw [integral_add_measure (((h 0).smul_measure h4).add_measure ((h 1).smul_measure h4))
     ((h 2).smul_measure h2), integral_add_measure ((h 0).smul_measure h4) ((h 1).smul_measure h4)]
@@ -79,7 +82,7 @@ example : bgwLaw offspringLaw {T : LocallyFiniteTree | T.generationSize 1 = 2} =
   have h := ((isGaltonWatson_generationSize offspringLaw).hasLaw 1).measure_eq (p := (· = 2))
     (measurableSet_singleton 2)
   rw [h, pow_one, gwKernel_one]
-  simp [offspringLaw]
+  simp [offspringLaw_def]
 
 end Supercritical
 

@@ -26,6 +26,8 @@ process: the least fixed point in `[0, 1]` of the generating function of `ν`.
 * `MeasureTheory.Measure.bgwLaw_setOf_truncate_eq_and_generationSize_succ_mem`: given that the
   truncation of the tree at height `n` is `t`, the size of generation `n + 1` has the law of a sum
   of `Z_n(t)` independent offspring numbers.
+* `MeasureTheory.Measure.bgwLaw_setOf_truncate_mem_and_generationSize_succ_mem`: the integrated
+  form of this transition law, on any event determined by the truncation at height `n`.
 * `MeasureTheory.Measure.isGaltonWatson_generationSize`: under `bgwLaw ν`, the generation sizes
   are a BGW process with offspring law `ν`.
 * `MeasureTheory.Measure.bgwLaw_isFinite`: the BGW tree is finite with probability
@@ -54,23 +56,6 @@ namespace MeasureTheory.Measure
 open TauCeti TauCeti.LocallyFiniteTree
 
 variable (ν : Measure ℕ) [IsProbabilityMeasure ν]
-
-/-- If the pruning of `d` has truncation `t` at height `n`, the size of its generation `n + 1` is
-the sum of the values of `d` at the vertices of `t` of depth `n`. -/
-private theorem generationSize_succ_prune {d : List ℕ → ℕ} {n : ℕ} {t : PlaneTree Unit}
-    (hd : (prune d).truncate n = t) :
-    (prune d).generationSize (n + 1) =
-      ∑ u ∈ t.vertices.toFinset.filter (·.length = n), d u := by
-  have hset : ((prune d).finite_setOf_isVertex_length n).toFinset =
-      t.vertices.toFinset.filter (·.length = n) := by
-    ext u
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_filter,
-      List.mem_toFinset, ← hd, mem_vertices_truncate]
-    grind
-  rw [generationSize_succ_eq_sum_val, ← hset]
-  refine Finset.sum_congr rfl fun u hu ↦ ?_
-  rw [Set.Finite.mem_toFinset] at hu
-  rw [val_prune_apply, ite_eq_left (isVertex_prune.1 hu.1)]
 
 /-- Given that the truncation of the BGW tree at height `n` is `t`, the size of generation `n + 1`
 has the law of a sum of `Z_n(t)` independent offspring numbers, where `Z_n(t)` is the number of
@@ -124,21 +109,17 @@ theorem bgwLaw_setOf_truncate_eq_and_generationSize_succ_mem (n : ℕ) (t : Plan
 /-- The Markov property of the generation sizes, in integrated form: on an event determined by the
 truncation at height `n`, the size of generation `n + 1` is drawn from the kernel `ν.gwKernel` at
 the size of generation `n`. -/
-private theorem bgwLaw_setOf_truncate_mem_and_generationSize_succ_mem (n : ℕ)
+theorem bgwLaw_setOf_truncate_mem_and_generationSize_succ_mem (n : ℕ)
     (A : Set (PlaneTree Unit)) (s : Set ℕ) :
     bgwLaw ν (truncate n ⁻¹' A ∩ (fun T ↦ T.generationSize (n + 1)) ⁻¹' s) =
       ∫⁻ T in truncate n ⁻¹' A, ν.gwKernel (T.generationSize n) s ∂bgwLaw ν := by
-  have hfib (t : PlaneTree Unit) : MeasurableSet {T : LocallyFiniteTree | T.truncate n = t} :=
+  have hfib (t : PlaneTree Unit) : MeasurableSet (truncate n ⁻¹' {t}) :=
     (isClopen_setOf_truncate_eq n t).isClosed.measurableSet
-  have hA : truncate n ⁻¹' A = ⋃ t : A, {T : LocallyFiniteTree | T.truncate n = t} := by
-    ext T
-    simp
-  have hdisj : Pairwise (Function.onFun Disjoint
-      fun t : A ↦ {T : LocallyFiniteTree | T.truncate n = (t : PlaneTree Unit)}) := fun t t' htt' ↦
-    Set.disjoint_left.2 fun T h h' ↦ htt' (Subtype.ext (h.symm.trans h'))
-  rw [hA, lintegral_iUnion (fun t : A ↦ hfib t) hdisj, Set.iUnion_inter,
-    measure_iUnion (fun t t' h ↦ (hdisj h).mono Set.inter_subset_left Set.inter_subset_left)
-      fun t ↦ (hfib t).inter (measurable_generationSize _ .of_discrete)]
+  have hdisj := A.pairwiseDisjoint_fiber (truncate n)
+  rw [← Set.biUnion_preimage_singleton, lintegral_biUnion A.to_countable (fun t _ ↦ hfib t) hdisj,
+    Set.iUnion₂_inter, measure_biUnion A.to_countable
+      (hdisj.mono_on fun _ _ ↦ Set.inter_subset_left)
+      fun t _ ↦ (hfib t).inter (measurable_generationSize _ .of_discrete)]
   refine tsum_congr fun t ↦ ?_
   have hconst : ∀ T ∈ {T : LocallyFiniteTree | T.truncate n = t},
       ν.gwKernel (T.generationSize n) s = ν.gwKernel ((t : PlaneTree Unit).generationSize n) s := by
