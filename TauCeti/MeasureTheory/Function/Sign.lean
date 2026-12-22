@@ -21,10 +21,11 @@ parameters even at their zeros. With complex values it is essentially bounded
 (`TauCeti.memLp_top_ofReal_sign`).
 
 The odd extension `x ↦ sign x • f |x|` of a function `f` is odd (`TauCeti.odd_sign_smul_comp_abs`),
-and it is integrable on the real line when `f` is integrable on `(0, ∞)`
-(`MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs`).
+and it belongs to `Lᵖ` on the real line whenever `f` belongs to `Lᵖ` on `(0, ∞)`
+(`MeasureTheory.MemLp.sign_smul_comp_abs`). In particular it is integrable on the real line when
+`f` is integrable on `(0, ∞)` (`MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs`).
 
-`MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs` is adapted from B. Braams, `lean-SFIT`
+The proof using odd extensions of indicators is adapted from B. Braams, `lean-SFIT`
 (<https://github.com/bjbraams/lean-SFIT>), file `SFIT/Fourier/Basic/CosineSine.lean`.
 -/
 
@@ -57,15 +58,25 @@ theorem memLp_top_ofReal_sign (μ : Measure ℝ) :
 
 end TauCeti
 
+open scoped ENNReal in
+/-- The odd extension of an `Lᵖ` function on the positive half-line is in `Lᵖ` for any
+reflection-invariant measure. -/
+theorem MeasureTheory.MemLp.sign_smul_comp_abs {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E} {p : ℝ≥0∞}
+    (hf : MemLp f p (μ.restrict (Ioi 0))) :
+    MemLp (fun x ↦ Real.sign x • f |x|) p μ := by
+  have hi := (memLp_indicator_iff_restrict measurableSet_Ioi.nullMeasurableSet).2 hf
+  have hn := hi.comp_measurePreserving (Measure.measurePreserving_neg μ)
+  refine MemLp.ae_eq (.of_forall fun x ↦ ?_) (hi.sub hn)
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · simp [hx, hx.not_gt, Real.sign_of_neg hx, abs_of_neg hx]
+  · simp
+  · simp [hx, hx.not_gt, Real.sign_of_pos hx, abs_of_pos hx]
+
 /-- The odd extension `x ↦ sign x • f |x|` of a function that is integrable on the positive
 half-line is integrable on the whole real line, for any reflection-invariant measure. The value
 at `0` is `0`, so an atom at the origin does no harm. -/
 theorem MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E}
     (hf : IntegrableOn f (Ioi 0) μ) : Integrable (fun x : ℝ ↦ Real.sign x • f |x|) μ := by
-  have hi : Integrable ((Ioi 0).indicator f) μ := hf.integrable_indicator measurableSet_Ioi
-  refine (hi.sub hi.comp_neg).congr (.of_forall fun x ↦ ?_)
-  rcases lt_trichotomy x 0 with hx | rfl | hx
-  · simp [hx, hx.not_gt, Real.sign_of_neg hx, abs_of_neg hx]
-  · simp
-  · simp [hx, hx.not_gt, Real.sign_of_pos hx, abs_of_pos hx]
+  exact memLp_one_iff_integrable.mp (memLp_one_iff_integrable.mpr hf).sign_smul_comp_abs
