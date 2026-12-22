@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Parabolic.Basic
+public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Positive
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.RootPairing
 
 /-!
@@ -52,12 +53,13 @@ variable (r) in
 `e_k - e_{k+1}`, `k ∈ J`. -/
 noncomputable def specialLinearStandardParabolic (J : Set (Fin r)) :
     LieSubalgebra ℝ (sl (Fin (r + 1)) ℝ) :=
-  standardParabolic (specialLinearIndivisibleRestrictedRootBase r) (specialLinearSimpleRoot r '' J)
+  standardParabolic (specialLinearIndivisibleRestrictedRootBase r)
+    (specialLinearSimpleRestrictedRootSupportIndex r '' J)
 
 theorem specialLinearStandardParabolic_def (J : Set (Fin r)) :
     specialLinearStandardParabolic r J =
       standardParabolic (specialLinearIndivisibleRestrictedRootBase r)
-        (specialLinearSimpleRoot r '' J) :=
+        (specialLinearSimpleRestrictedRootSupportIndex r '' J) :=
   (rfl)
 
 /-- The conditions of the dynamical description of `𝔮_J`, read on the diagonal entries. -/
@@ -65,11 +67,12 @@ private theorem forall_root_apply_iff {J : Set (Fin r)} {H : specialLinearDiagon
     (∀ j : (specialLinearIndivisibleRestrictedRootBase r).support,
       0 ≤ (specialLinearRestrictedRootPairing r).indivisible.root j H ∧
         ((specialLinearRestrictedRootPairing r).indivisible.root j H = 0 ↔
-          j ∈ specialLinearSimpleRoot r '' J)) ↔
+          j ∈ specialLinearSimpleRestrictedRootSupportIndex r '' J)) ↔
       ∀ k : Fin r, 0 ≤ specialLinearRestrictedRoot r ℝ k.castSucc k.succ H ∧
         (specialLinearRestrictedRoot r ℝ k.castSucc k.succ H = 0 ↔ k ∈ J) := by
-  simp only [specialLinearSimpleRoot_bijective.surjective.forall, root_specialLinearSimpleRoot,
-    specialLinearSimpleRoot_bijective.injective.mem_set_image]
+  simp only [specialLinearSimpleRestrictedRootSupportIndex_bijective.surjective.forall,
+    root_specialLinearSimpleRestrictedRootSupportIndex,
+    specialLinearSimpleRestrictedRootSupportIndex_bijective.injective.mem_set_image]
 
 /-- **The dynamical description of `𝔮_J`** in `𝔰𝔩_{r+1}(ℝ)`: for a trace-zero diagonal matrix `H`
 with weakly decreasing entries, such that `H k k = H (k+1) (k+1)` exactly when `k ∈ J`, `𝔮_J` is the
@@ -91,7 +94,8 @@ theorem mem_specialLinearStandardParabolic_iff {J : Set (Fin r)} {X : sl (Fin (r
       ∀ (i j : Fin (r + 1)) (k : Fin r), j ≤ k.castSucc → k.succ ≤ i → k ∉ J →
         (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) i j = 0 := by
   obtain ⟨H, hH⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff
-    (specialLinearIndivisibleRestrictedRootBase r) (specialLinearSimpleRoot r '' J)
+    (specialLinearIndivisibleRestrictedRootBase r)
+    (specialLinearSimpleRestrictedRootSupportIndex r '' J)
   replace hH := forall_root_apply_iff.mp hH
   rw [← LieSubalgebra.mem_toSubmodule,
     toSubmodule_specialLinearStandardParabolic_eq_nonnegEigenspaces (fun k ↦ (hH k).1)

@@ -462,9 +462,8 @@ theorem standardParabolic_inf_map_standardParabolic :
       map_iSup_nonneg_restrictedRootSpace h𝔞.le_cartanP, ← map_neg, ← NegMemClass.coe_neg,
       nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace hspan]
     simp only [map_neg, neg_nonneg]
-  have h : ((standardParabolic b J).map θ.toLieHom).toSubmodule =
-      (standardParabolic b J).toSubmodule.map (θ : L →ₗ[ℝ] L) := rfl
-  rw [← LieSubalgebra.toSubmodule_inj, LieSubalgebra.inf_toSubmodule, h,
+  rw [← LieSubalgebra.toSubmodule_inj, LieSubalgebra.inf_toSubmodule,
+    LieSubalgebra.map_toSubmodule,
     toSubmodule_standardParabolic_eq_nonnegEigenspaces (fun j ↦ (hX j).1) fun j ↦ (hX j).2,
     ← hneg, End.nonnegEigenspaces_inf_nonnegEigenspaces_neg,
     toSubmodule_standardLevi_eq_ker_ad (fun j ↦ (hX j).1) fun j ↦ (hX j).2]

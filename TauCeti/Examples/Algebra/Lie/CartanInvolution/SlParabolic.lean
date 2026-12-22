@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Parabolic.Levi
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Parabolic
 
 /-!
@@ -91,8 +90,8 @@ theorem standardNilradical_slTwo_empty :
     standardNilradical b₂ ∅ = span ℝ {single (0 : Fin 2) 1 zero_ne_one (1 : ℝ)} := by
   have h (j : (b₂).support) : 0 < (specialLinearRestrictedRootPairing 1).indivisible.root j
       ⟨singleSubSingle 0 1 1, singleSubSingle_mem_specialLinearDiagonal 1 ℝ 0 1 1⟩ := by
-    obtain ⟨k, rfl⟩ := specialLinearSimpleRoot_bijective.surjective j
-    rw [root_specialLinearSimpleRoot]
+    obtain ⟨k, rfl⟩ := specialLinearSimpleRestrictedRootSupportIndex_bijective.surjective j
+    rw [root_specialLinearSimpleRestrictedRootSupportIndex]
     fin_cases k
     norm_num [Matrix.single_apply]
   rw [standardNilradical_eq_positiveRestrictedRootSpace (fun j ↦ (h j).le)
