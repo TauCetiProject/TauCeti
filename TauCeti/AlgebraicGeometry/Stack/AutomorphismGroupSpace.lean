@@ -97,6 +97,9 @@ def automorphismGroupSpace : Sheaf Scheme.fppfTopology.{u} (Type u) where
       ((isSheaf_iff_isSheaf_of_type _ _).1 (Scheme.fppfTopology.yoneda.obj T).property)).1
         ((isSheaf_iff_isSheaf_of_type _ _).1 (isSheaf_automorphismPresheafOfSets x)))
 
+/-- The morphism `h_T ⟶ X` classifying `x`. -/
+abbrev yonedaPoint : (ofScheme T).Hom X := X.toSchPseudofunctor.yonedaPullbackObj.{u + 1} T x
+
 namespace automorphismGroupSpace
 
 /-- The structure morphism `G_x ⟶ h_T`, sending `(f, a)` to `f`. -/
@@ -111,30 +114,27 @@ lemma toBase_hom_app_apply (U : Scheme.{u}ᵒᵖ) (r : (automorphismGroupSpace x
     (toBase x).hom.app U r = r.1 :=
   (rfl)
 
-/-- The morphism `h_T ⟶ X` classifying `x`. -/
-abbrev point : (ofScheme T).Hom X := X.toSchPseudofunctor.yonedaPullbackObj.{u + 1} T x
-
 /-- The composite `G_x ⟶ h_T ⟶ X`. -/
 abbrev toStack : (ofSheaf (automorphismGroupSpace x)).toSchPseudofunctor ⟶ X.toSchPseudofunctor :=
-  Pseudofunctor.ofPresheafMap.{u + 1} (toBase x).hom ≫ point x
+  Pseudofunctor.ofPresheafMap.{u + 1} (toBase x).hom ≫ yonedaPoint x
 
 /-- The universal automorphism over `G_x`: the invertible 2-cell from the composite
 `G_x ⟶ h_T ⟶ X` to itself whose component at `(f, a)` is `a`. -/
 def universalAut : toStack x ≅ toStack x :=
-  Pseudofunctor.StrongTrans.isoOfCells (s := (toBase x).hom) (t := (toBase x).hom) (point x)
+  Pseudofunctor.StrongTrans.isoOfCells (s := (toBase x).hom) (t := (toBase x).hom) (yonedaPoint x)
     (fun _ r ↦ (show Aut _ from r.2).asIso) (fun {a b} f r ↦ by
       obtain ⟨g, s⟩ := r
       have h := X.toSchPseudofunctor.automorphismPresheaf_map_hom_eq_mapComp' x
         (Over.homMk f.as.unop rfl : Over.mk (f.as.unop ≫ g) ⟶ Over.mk g).op s
       -- Restriction conjugates by the composition comparison `k`, which is also the naturality
-      -- isomorphism of `point x`; the two identifications at equal sections are identities.
+      -- isomorphism of `yonedaPoint x`; the two identifications at equal sections are identities.
       have aux {D : Type _} [Category D] {A B : D} {p i j : A ⟶ A} {o : A ⟶ B} (k : A ≅ B)
           {m : B ⟶ B} (hp : p = k.hom ≫ m ≫ k.inv) (hi : i = 𝟙 _) (hj : j = 𝟙 _)
           (ho : o = k.hom) : p ≫ i ≫ o = j ≫ o ≫ m := by simp [hp, hi, hj, ho]
       exact aux ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapComp' g.op.toLoc f
           (f.as.unop ≫ g).op.toLoc)).app x) h
         (Pseudofunctor.StrongTrans.objAppMap_rfl _ _) (Pseudofunctor.StrongTrans.objAppMap_rfl _ _)
-        ((Pseudofunctor.StrongTrans.objAppIso_hom (point x) f g).trans
+        ((Pseudofunctor.StrongTrans.objAppIso_hom (yonedaPoint x) f g).trans
           (Pseudofunctor.yonedaPullbackNaturality_hom_toNatTrans_app _ _ _ _ _)))
 
 /-- The component of the universal automorphism at `(f, a)` is `a`. -/
@@ -173,23 +173,25 @@ def toInertiaCompπ : (toInertia x ≫ inertia.π X :
 /-- The comparison `G_x ⟶ T ×_X I_X` given by the structure morphism of `G_x` and the universal
 automorphism. -/
 def toTwoFiberProduct :
-    (ofSheaf (automorphismGroupSpace x)).Hom (twoFiberProduct (point x) (inertia.π X)) :=
-  Stack.twoFiberProduct.lift.{u + 1, u} (point x) (inertia.π X)
+    (ofSheaf (automorphismGroupSpace x)).Hom (twoFiberProduct (yonedaPoint x) (inertia.π X)) :=
+  Stack.twoFiberProduct.lift.{u + 1, u} (yonedaPoint x) (inertia.π X)
     (Pseudofunctor.ofPresheafMap.{u + 1} (toBase x).hom) (toInertia x) (toInertiaCompπ x).symm
 
 /-- The first projection of the comparison `G_x ⟶ T ×_X I_X` is the structure morphism. -/
 def toTwoFiberProductCompFst :
-    (toTwoFiberProduct x ≫ Stack.twoFiberProduct.fst.{u + 1, u} (point x) (inertia.π X) :
+    (toTwoFiberProduct x ≫ Stack.twoFiberProduct.fst.{u + 1, u} (yonedaPoint x) (inertia.π X) :
       (ofSheaf (automorphismGroupSpace x)).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor) ≅
       Pseudofunctor.ofPresheafMap.{u + 1} (toBase x).hom :=
-  Stack.twoFiberProduct.liftCompFst.{u + 1, u} (point x) (inertia.π X) _ _ (toInertiaCompπ x).symm
+  Stack.twoFiberProduct.liftCompFst.{u + 1, u} (yonedaPoint x) (inertia.π X) _ _
+    (toInertiaCompπ x).symm
 
 /-- The second projection of the comparison `G_x ⟶ T ×_X I_X` is `toInertia x`. -/
 def toTwoFiberProductCompSnd :
-    (toTwoFiberProduct x ≫ Stack.twoFiberProduct.snd.{u + 1, u} (point x) (inertia.π X) :
+    (toTwoFiberProduct x ≫ Stack.twoFiberProduct.snd.{u + 1, u} (yonedaPoint x) (inertia.π X) :
       (ofSheaf (automorphismGroupSpace x)).toSchPseudofunctor ⟶
         (inertia X).toSchPseudofunctor) ≅ toInertia x :=
-  Stack.twoFiberProduct.liftCompSnd.{u + 1, u} (point x) (inertia.π X) _ _ (toInertiaCompπ x).symm
+  Stack.twoFiberProduct.liftCompSnd.{u + 1, u} (yonedaPoint x) (inertia.π X) _ _
+    (toInertiaCompπ x).symm
 
 section
 variable (U : LocallyDiscrete Scheme.{u}ᵒᵖ)
@@ -245,8 +247,8 @@ instance full_toTwoFiberProduct_app : ((toTwoFiberProduct x).app U).toFunctor.Fu
     have hp : p' = 𝟙 y := by
       -- The compatibility `w'` of `m` with the isomorphisms of the two objects, whose components
       -- at `(f, a)` and `(f, b)` are identities of `y`.
-      have h : ((point x).app U).toFunctor.map (𝟙 o) ≫ 𝟙 y = 𝟙 y ≫ p' := w'
-      -- `(point x).obj o` is `y` only definitionally, so `simp` and `rw` cannot cancel
+      have h : ((yonedaPoint x).app U).toFunctor.map (𝟙 o) ≫ 𝟙 y = 𝟙 y ≫ p' := w'
+      -- `(yonedaPoint x).obj o` is `y` only definitionally, so `simp` and `rw` cannot cancel
       -- `F.map (𝟙 o) ≫ 𝟙 y`; the identities are cancelled by terms instead.
       exact ((congrArg (· ≫ 𝟙 y) (CategoryTheory.Functor.map_id _ o)).symm.trans h |>.trans
         (Category.id_comp p')).symm.trans (Category.id_comp (𝟙 y))
@@ -291,14 +293,16 @@ instance essSurj_toTwoFiberProduct_app : ((toTwoFiberProduct x).app U).toFunctor
         change e'.hom ≫ (φ' ⟨1⟩).hom = a.asIso.hom ≫ e'.hom ≫ (φ' ⟨0⟩).hom
         simp [a]
     · let o : (ofScheme T).toSchPseudofunctor.obj U := ⟨⟨f⟩⟩
-      exact congrArg (· ≫ e'.hom) (CategoryTheory.Functor.map_id ((point x).app U).toFunctor o)
+      exact congrArg (· ≫ e'.hom)
+        (CategoryTheory.Functor.map_id ((yonedaPoint x).app U).toFunctor o)
 
 end
 
 /-- **`G_x` is the base change of the inertia.** The comparison `G_x ⟶ T ×_X I_X` is a fiberwise
 equivalence. -/
 theorem isFiberwiseEquiv_toTwoFiberProduct :
-    Hom.IsFiberwiseEquiv (Y := twoFiberProduct (point x) (inertia.π X)) (toTwoFiberProduct x) :=
+    Hom.IsFiberwiseEquiv (Y := twoFiberProduct (yonedaPoint x) (inertia.π X))
+      (toTwoFiberProduct x) :=
   (Hom.isFiberwiseEquiv_iff _).2 fun _ ↦ { }
 
 /-- **`G_x` is an algebraic space** when the diagonal of `X` is representable by algebraic
@@ -309,7 +313,7 @@ theorem isAlgebraicSpace (h : IsRepresentableBySpaces (diagonal X)) :
   have (U : LocallyDiscrete Scheme.{u}ᵒᵖ) :
       ((toTwoFiberProduct x).app U).toFunctor.IsEquivalence := { }
   exact (isRepresentableBySpace_iff_of_isEquivalence (toTwoFiberProduct x)).2
-    ((isRepresentableBySpaces_iff _).1 (inertia.representable X h) (point x))
+    ((isRepresentableBySpaces_iff _).1 (inertia.representable X h) (yonedaPoint x))
 
 /-- **The sheaf of automorphisms of `x` is an algebraic space over `T`** when the diagonal of `X` is
 representable by algebraic spaces. -/

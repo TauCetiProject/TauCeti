@@ -57,7 +57,7 @@ given by `x : T ⟶ X` has sections `V ⟶ G` over `f : V ⟶ T`. -/
 def trivialActionEquiv (x : T ⟶ X) (f : V ⟶ T) :
     ((Over.actionQuotient G X).automorphismPresheaf
         (point (Scheme.fppfTopology.over S) (G := G) x)).obj (op (Over.mk f)) ≃* (V ⟶ G) :=
-  (automorphismPresheafEquivStabilizer (Scheme.fppfTopology.over S) x f).trans
+  (automorphismPresheafObjMulEquivStabilizer (Scheme.fppfTopology.over S) x f).trans
     ((MulEquiv.subgroupCongr (eq_top_iff.2 fun g _ ↦
       show g • (f ≫ x) = f ≫ x by
         rw [Hom.smul_def]
@@ -75,7 +75,8 @@ theorem subsingleton_aut_regular (x : T ⟶ G) (f : V ⟶ T) :
     have hg : (g : V ⟶ G) • (f ≫ x) = f ≫ x := g.property
     rw [TauCeti.ModObj.regular_smul_eq_mul, mul_eq_right] at hg
     exact Subtype.ext hg
-  exact ⟨fun a b ↦ (automorphismPresheafEquivStabilizer (Scheme.fppfTopology.over S) x f).injective
-    ((h _).trans (h _).symm)⟩
+  exact ⟨fun a b ↦
+    (automorphismPresheafObjMulEquivStabilizer (Scheme.fppfTopology.over S) x f).injective
+      ((h _).trans (h _).symm)⟩
 
 end TauCeti.AutomorphismGroupExample

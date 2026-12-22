@@ -20,10 +20,10 @@ automorphisms of the pullback along `f` of this point are the sections `g : V �
 
 * `CategoryTheory.ModObj.actionQuotient.autMulEquivStabilizer J x`: the automorphism group of the
   point of `[X/G]` given by `x : T ⟶ X` is the stabilizer of `x` in `T ⟶ G`.
-* `CategoryTheory.ModObj.actionQuotient.automorphismPresheafEquivStabilizer J x f`: the sections
-  over `f : V ⟶ T` of the automorphism group presheaf of this point are the stabilizer of
-  `f ≫ x` in `V ⟶ G`, compatibly with restriction
-  (`automorphismPresheafEquivStabilizer_map`).
+* `CategoryTheory.ModObj.actionQuotient.automorphismPresheafObjMulEquivStabilizer J x f`: the
+  sections over `f : V ⟶ T` of the automorphism group presheaf of this point are the stabilizer
+  of `f ≫ x` in `V ⟶ G`, compatibly with restriction
+  (`automorphismPresheafObjMulEquivStabilizer_map`).
 
 ## References
 
@@ -85,16 +85,16 @@ theorem autMulEquivStabilizer_symm_apply_asIso_hom (x : T ⟶ X)
 /-- **The automorphism group presheaf of a point of `[X/G]` is its stabilizer.** Over `f : V ⟶ T`,
 the automorphisms of the pullback along `f` of the point given by `x : T ⟶ X` are the stabilizer of
 `f ≫ x` in the group `V ⟶ G`. -/
-def automorphismPresheafEquivStabilizer (x : T ⟶ X) (f : V ⟶ T) :
+def automorphismPresheafObjMulEquivStabilizer (x : T ⟶ X) (f : V ⟶ T) :
     ((actionQuotient G X J).automorphismPresheaf (point J (G := G) x)).obj (op (Over.mk f)) ≃*
       MulAction.stabilizer (V ⟶ G) (f ≫ x) :=
   (Aut.autMulEquivOfIso (pointPullbackIso J x f)).trans (autMulEquivStabilizer J (f ≫ x))
 
 /-- The section of `G` attached to an automorphism of the pullback of the point given by `x` is the
 label of its conjugate by `pointPullbackIso`. -/
-theorem automorphismPresheafEquivStabilizer_apply_coe (x : T ⟶ X) (f : V ⟶ T)
+theorem automorphismPresheafObjMulEquivStabilizer_apply_coe (x : T ⟶ X) (f : V ⟶ T)
     (a : Aut (((actionQuotient G X J).map f.op.toLoc).toFunctor.obj (point J (G := G) x))) :
-    (automorphismPresheafEquivStabilizer J x f a : V ⟶ G) =
+    (automorphismPresheafObjMulEquivStabilizer J x f a : V ⟶ G) =
       (homEquiv J (f ≫ x) (f ≫ x) ((pointPullbackIso J x f).inv ≫ a.asIso.hom ≫
         (pointPullbackIso J x f).hom)).val :=
   (rfl)
@@ -102,24 +102,24 @@ theorem automorphismPresheafEquivStabilizer_apply_coe (x : T ⟶ X) (f : V ⟶ T
 /-- The automorphism of the pullback of the point given by `x` attached to an element of the
 stabilizer is the conjugate by `pointPullbackIso` of the morphism with that label. -/
 @[simp]
-theorem automorphismPresheafEquivStabilizer_symm_apply_asIso_hom (x : T ⟶ X) (f : V ⟶ T)
+theorem automorphismPresheafObjMulEquivStabilizer_symm_apply_asIso_hom (x : T ⟶ X) (f : V ⟶ T)
     (g : MulAction.stabilizer (V ⟶ G) (f ≫ x)) :
-    ((automorphismPresheafEquivStabilizer J x f).symm g).asIso.hom =
+    ((automorphismPresheafObjMulEquivStabilizer J x f).symm g).asIso.hom =
       (pointPullbackIso J x f).hom ≫ (homEquiv J (f ≫ x) (f ≫ x)).symm ⟨g.val, g.property⟩ ≫
         (pointPullbackIso J x f).inv :=
   (rfl)
 
 /-- Restricting an automorphism along `h : W ⟶ V` precomposes the attached section of `G` with
 `h`. -/
-theorem automorphismPresheafEquivStabilizer_map (x : T ⟶ X) (f : V ⟶ T) {W : C} (h : W ⟶ V)
+theorem automorphismPresheafObjMulEquivStabilizer_map (x : T ⟶ X) (f : V ⟶ T) {W : C} (h : W ⟶ V)
     (a : Aut (((actionQuotient G X J).map f.op.toLoc).toFunctor.obj (point J (G := G) x))) :
-    (automorphismPresheafEquivStabilizer J x (h ≫ f)
+    (automorphismPresheafObjMulEquivStabilizer J x (h ≫ f)
         (((actionQuotient G X J).automorphismPresheaf (point J (G := G) x)).map
           (Over.homMk h rfl : Over.mk (h ≫ f) ⟶ Over.mk f).op a) : W ⟶ G) =
-      h ≫ (automorphismPresheafEquivStabilizer J x f a : V ⟶ G) := by
-  refine (automorphismPresheafEquivStabilizer_apply_coe J x (h ≫ f) _).trans (Eq.trans ?_
+      h ≫ (automorphismPresheafObjMulEquivStabilizer J x f a : V ⟶ G) := by
+  refine (automorphismPresheafObjMulEquivStabilizer_apply_coe J x (h ≫ f) _).trans (Eq.trans ?_
     ((homEquiv_pullback J (f ≫ x) (f ≫ x) h _).trans
-      (congrArg (h ≫ ·) (automorphismPresheafEquivStabilizer_apply_coe J x f a).symm)))
+      (congrArg (h ≫ ·) (automorphismPresheafObjMulEquivStabilizer_apply_coe J x f a).symm)))
   let k := (Cat.Hom.toNatIso ((actionQuotient G X J).mapComp' f.op.toLoc h.op.toLoc
     (h ≫ f).op.toLoc)).app (point J (G := G) x)
   let P := pointPullbackIso J (G := G) x (h ≫ f)
