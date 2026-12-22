@@ -211,7 +211,7 @@ private lemma zetaValue_zero (z : ℍ) : zetaValue N 0 z = 0 := by
   simp [zetaValue]
 
 /-- At level `0` every corrected division value is `0`, as `x / 0 = 0` and `ζ(0) = 0`. -/
-private lemma zetaValue_zero_left (b : Fin 2 → ℤ) (z : ℍ) : zetaValue 0 b z = 0 := by
+private lemma zetaValue_zero_level (b : Fin 2 → ℤ) (z : ℍ) : zetaValue 0 b z = 0 := by
   simp [zetaValue]
 
 /-- The corrected division values are odd in the integer pair, as `ζ` is odd. -/
@@ -254,7 +254,7 @@ and the correction by the same amount. -/
 private lemma zetaValue_eq_lift (b : Fin 2 → ℤ) (z : ℍ) :
     zetaValue N b z = zetaValue N (lift (((↑) : ℤ → ZMod N) ∘ b)) z := by
   rcases eq_or_ne N 0 with rfl | hN₀
-  · simp only [zetaValue_zero_left]
+  · simp only [zetaValue_zero_level]
   have : NeZero N := ⟨hN₀⟩
   set c := lift (((↑) : ℤ → ZMod N) ∘ b)
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
@@ -285,7 +285,7 @@ private lemma zetaValue_lift_smul (γ : SL(2, ℤ)) (a : Fin 2 → ZMod N) (z : 
     zetaValue N (lift a) (γ • z) = denom γ z *
       zetaValue N (lift (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))) z := by
   rcases eq_or_ne N 0 with rfl | hN
-  · simp only [zetaValue_zero_left, mul_zero]
+  · simp only [zetaValue_zero_level, mul_zero]
   have : NeZero N := ⟨hN⟩
   rw [zetaValue_smul, zetaValue_eq_lift (lift a ᵥ* _), intCast_comp_vecMul, intCast_comp_lift]
 
@@ -293,7 +293,7 @@ private lemma zetaValue_lift_smul (γ : SL(2, ℤ)) (a : Fin 2 → ZMod N) (z : 
 private lemma zetaValue_lift_neg (a : Fin 2 → ZMod N) (z : ℍ) :
     zetaValue N (lift (-a)) z = -zetaValue N (lift a) z := by
   rcases eq_or_ne N 0 with rfl | hN
-  · simp only [zetaValue_zero_left, neg_zero]
+  · simp only [zetaValue_zero_level, neg_zero]
   have : NeZero N := ⟨hN⟩
   have hcast : ((↑) : ℤ → ZMod N) ∘ (-lift a) = -a := by
     ext i
@@ -405,7 +405,7 @@ private def cotRow (x : ℂ) (m : ℤ) (z : ℍ) : ℂ :=
   π * cot (π * (x - m * z)) + π * cot (π * (m * z))
 
 /-- The cotangent rows at `x = 0` vanish, as `cot` is odd. -/
-private lemma cotRow_zero (m : ℤ) (z : ℍ) : cotRow 0 m z = 0 := by
+private lemma cotRow_zero_left (m : ℤ) (z : ℍ) : cotRow 0 m z = 0 := by
   simp [cotRow, cot_neg]
 
 /-- The row `m` of the corrected division value of `a`, in cotangents. -/
@@ -414,11 +414,11 @@ private def zetaRow (a : Fin 2 → ZMod N) (m : ℤ) (z : ℍ) : ℂ :=
     2 * (a 0).val / N * cotRow (z / 2) m z - 2 * (a 1).val / N * cotRow (1 / 2) m z
 
 private lemma zetaRow_zero (m : ℤ) (z : ℍ) : zetaRow (0 : Fin 2 → ZMod N) m z = 0 := by
-  simp [zetaRow, cotRow_zero]
+  simp [zetaRow, cotRow_zero_left]
 
 /-- At level `0` every row is `0`, as `x / 0 = 0`. -/
 private lemma zetaRow_zero_level (a : Fin 2 → ZMod 0) (m : ℤ) (z : ℍ) : zetaRow a m z = 0 := by
-  simp [zetaRow, cotRow_zero]
+  simp [zetaRow, cotRow_zero_left]
 
 /-- **The corrected division values as series of cotangent rows.** With `η₁ = 2 ζ(z / 2)` and
 `η₂ = 2 ζ(1 / 2)`, the value at a nonzero residue `a` is
@@ -428,7 +428,7 @@ At `a = 0` and at `N = 0` the value and all rows vanish. -/
 private lemma hasSum_zetaValue_lift (a : Fin 2 → ZMod N) (z : ℍ) :
     HasSum (fun m ↦ zetaRow a m z) (zetaValue N (lift a) z) := by
   rcases eq_or_ne N 0 with rfl | hN₀
-  · simpa only [zetaRow_zero_level, zetaValue_zero_left] using hasSum_zero
+  · simpa only [zetaRow_zero_level, zetaValue_zero_level] using hasSum_zero
   have : NeZero N := ⟨hN₀⟩
   rcases eq_or_ne a 0 with rfl | ha
   · simpa only [zetaRow_zero, lift_zero, zetaValue_zero] using hasSum_zero
@@ -485,7 +485,7 @@ bounded by `cotConst M + π` if `b₀ ≠ 0` and is the constant `π cot (π b�
 private lemma norm_cotRow_zero_le {M b₀ b₁ : ℕ} {z : ℍ} (hz : 1 ≤ z.im) :
     ‖cotRow ((b₀ * (z : ℂ) + b₁) / M) 0 z‖ ≤ rowBound M b₁ 0 := by
   rcases Nat.eq_zero_or_pos M with rfl | hM
-  · simpa [cotRow_zero] using rowBound_nonneg 0 b₁ 0
+  · simpa [cotRow_zero_left] using rowBound_nonneg 0 b₁ 0
   have hM' : (0 : ℝ) < M := by exact_mod_cast hM
   simp only [cotRow, Int.cast_zero, zero_mul, sub_zero, mul_zero, cot_zero, add_zero, rowBound,
     ↓reduceIte]
