@@ -20,9 +20,9 @@ Iterating a Markov kernel also preserves the probability normalization of every 
 A setwise limit of the powers from one state is invariant if the one-step probabilities also
 converge in integral. An invariant probability agrees with a common limit if the powers have
 mass at most one and converge on each measurable set almost everywhere under that probability.
-These two results isolate the limit arguments of
-`invariant_map_backwardMap_backwardCoalescenceTime` and `hasLaw_backwardMap_backwardCoalescenceTime`
-in `TauCeti.Probability.MarkovChain.CouplingFromThePast.Coalescence`.
+In coupling from the past (`TauCeti.Probability.MarkovChain.CouplingFromThePast.Coalescence`)
+and the Lindley recursion (`TauCeti.Probability.Queueing.Lindley.Stationary`), these criteria
+identify the limiting law as the unique invariant probability measure.
 
 Every power of a kernel preserves each of its invariant measures. Consequently, for an invariant
 measure `π` of a Markov kernel, the chain started from `π` restricted to a measurable set `A` has
