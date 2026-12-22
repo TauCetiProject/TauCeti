@@ -59,9 +59,9 @@ to `K₀(Q)`.
 
 ## Implementation notes
 
-The sign is fixed by the formula: `δ₀` takes the class of `exp (2πi x)`, not of its inverse. `K₁(J)`
-is written multiplicatively, so the exponential map takes values in its additive version
-`Additive (UnitizationKOne ℂ J)`.
+The sign is fixed by the formula: the value of `δ₀` is the class of the matrix over `J⁺` with image
+`exp (2πi x)`, not of its inverse. `K₁(J)` is written multiplicatively, so the exponential map takes
+values in its additive version `Additive (UnitizationKOne ℂ J)`.
 
 ## References
 
@@ -240,8 +240,7 @@ private theorem coe_blockSumGL_map_eq_exp {k l : ℕ}
   have hs : (2 * Real.pi * Complex.I) • reindex finSumFinEquiv finSumFinEquiv (fromBlocks x 0 0 y) =
       reindex finSumFinEquiv finSumFinEquiv (fromBlocks ((2 * Real.pi * Complex.I) • x) 0 0
         ((2 * Real.pi * Complex.I) • y)) := by
-    simp only [reindex_apply]
-    rw [← Pi.smul_apply, ← Pi.smul_apply, ← submatrix_smul, fromBlocks_smul, smul_zero, smul_zero]
+    rw [← coe_reindexLinearEquiv ℂ, ← map_smul, fromBlocks_smul, smul_zero, smul_zero]
   rw [hs, exp_reindex, Matrix.exp_fromBlocks_diagonal, ← hu, ← hv, coe_blockSumGL,
     map_reindex_fromBlocks]
 
@@ -359,6 +358,14 @@ private noncomputable def expProjectionMonoid (hι : Function.Injective ι)
     exact .refl ((he.fromBlocks_zero₁₂_zero₂₁ hf).isMurrayVonNeumannEquivalent_reindex
       _).isStarProjection_right
 
+/-- The value of the exponential map on `V(Q⁺)` at the class of a projection. -/
+private theorem expProjectionMonoid_mk (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : ∀ a, π a = 0 → a ∈ Set.range ι) {k : ℕ} {e : Matrix (Fin k) (Fin k) (Unitization ℂ Q)}
+    (he : IsStarProjection e) :
+    expProjectionMonoid π ι hι hπ h (ProjectionMonoid.mk e he) =
+      Additive.ofMul (expClass hι hπ h e he) := by
+  rw [expProjectionMonoid, AddMonoidHom.coe_mk, ZeroHom.coe_mk, ProjectionMonoid.lift_mk]
+
 end Class
 
 end UnitizationKZero
@@ -393,9 +400,8 @@ theorem exponentialMap_of_mk (hι : Function.Injective ι) (hπ : Function.Surje
     exponentialMap ι π hι hπ h (GrothendieckAddGroup.of (ProjectionMonoid.mk e he)) =
       Additive.ofMul (StableComponentGroup.mk _ k u) := by
   subst hx
-  rw [exponentialMap, GrothendieckAddGroup.lift_apply_of]
-  exact (ProjectionMonoid.lift_mk _ _ he).trans
-    (congrArg _ (expClass_eq hι hπ (fun a ↦ (h a).1) he (.refl he) hu))
+  rw [exponentialMap, GrothendieckAddGroup.lift_apply_of, expProjectionMonoid_mk,
+    expClass_eq hι hπ (fun a ↦ (h a).1) he (.refl he) hu]
 
 /-- The exponential map vanishes on the class of a projection over `Q⁺` which lifts to an idempotent
 matrix over `A⁺`. -/
@@ -456,8 +462,7 @@ theorem exponentialMap_comp_map_eq_zero (hι : Function.Injective ι) (hπ : Fun
     exact exponentialMap_of_mk_eq_zero hι hπ h _ he.isIdempotentElem
       (by rw [NonUnitalStarRingHom.coe_ofClass])
 
-/-- The values of the exponential map die in `π₀GL_∞(A⁺)`: the image `exp (2πi x)` of a
-representative lies in the identity component. -/
+/-- The exponential map followed by the map `π₀GL_∞(J⁺) → π₀GL_∞(A⁺)` induced by `ι` is zero. -/
 theorem map_comp_exponentialMap_eq_zero (hι : Function.Injective ι) (hπ : Function.Surjective π)
     (h : Function.Exact ι π) :
     (MonoidHom.toAdditive (StableComponentGroup.map
@@ -515,8 +520,8 @@ variable {J A Q : Type*} [NonUnitalCStarAlgebra J] [NonUnitalCStarAlgebra A]
 variable (ι π) in
 /-- **The exponential map** `δ₀ : K₀(Q) → K₁(J)` of an extension `0 → J → A → Q → 0` of
 C⋆-algebras: if `e` is a matrix projection over `Q⁺` with scalar part `p`, then `[e] - [p]` goes to
-the class of `exp (2πi x)`, for any lift `x` of `e` over `A⁺`
-(`TauCeti.UnitizationKZero.coe_toMul_exponentialMap_of_coe_eq_sub`). -/
+the class of the invertible matrix over `J⁺` with image `exp (2πi x)`, for any matrix `x` over `A⁺`
+lifting `e` (`TauCeti.UnitizationKZero.coe_toMul_exponentialMap_of_coe_eq_sub`). -/
 noncomputable def exponentialMap (hι : Function.Injective ι) (hπ : Function.Surjective π)
     (h : Function.Exact ι π) : UnitizationKZero ℂ Q →+ Additive (UnitizationKOne ℂ J) :=
   (MonoidHom.toAdditive UnitizationKOne.equivStableComponentGroup.symm.toMonoidHom).comp
@@ -550,8 +555,7 @@ theorem coe_toMul_exponentialMap_of_coe_eq_sub (hι : Function.Injective ι)
   rw [coe_toMul_exponentialMap, hy, map_sub, hq, sub_zero,
     ProjectionKZero.exponentialMap_of_mk hι hπ h he hx hu, toMul_ofMul]
 
-/-- **`δ₀ ∘ K₀(π) = 0`.** The map `K₀(A) → K₀(Q)` followed by the exponential map is zero: a
-projection over `A⁺` is a lift of its image, and `exp (2πi e) = 1` for a projection `e`. -/
+/-- **`δ₀ ∘ K₀(π) = 0`.** The map `K₀(A) → K₀(Q)` followed by the exponential map is zero. -/
 theorem exponentialMap_comp_map_eq_zero (hι : Function.Injective ι) (hπ : Function.Surjective π)
     (h : Function.Exact ι π) : (exponentialMap ι π hι hπ h).comp (map π) = 0 := by
   ext x
