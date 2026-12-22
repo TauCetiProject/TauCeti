@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
-public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.AnalyticFamily
+public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap
 
 /-!
 # The Hermitian action of the integers on a polarized period map
