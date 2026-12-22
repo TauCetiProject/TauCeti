@@ -99,13 +99,8 @@ theorem lift_eq_zero_of_mem_halfRadical_of_subsingleton [Subsingleton I] {A : Ty
     (hg : ∀ (i : I) (n : ℕ), freePairing χ (ι R i ^ n) (ι R i ^ n) = 0 → g i ^ n = 0)
     {x : FreeAlgebra R I} (hx : x ∈ halfRadical χ) : FreeAlgebra.lift R g x = 0 := by
   rcases isEmpty_or_nonempty I with hI | ⟨⟨i⟩⟩
-  · have hinv : (Algebra.ofId R (FreeAlgebra R I)).comp algebraMapInv =
-        AlgHom.id R (FreeAlgebra R I) := by
-      exact FreeAlgebra.hom_ext (funext fun j => isEmptyElim j)
-    have hε := mem_halfRadical.1 hx 1
-    rw [freePairing_one_right] at hε
-    rw [← AlgHom.id_apply (R := R) x, ← hinv]
-    simp [hε]
+  · rw [show g = 0 from funext fun j => isEmptyElim j]
+    exact lift_zero_eq_zero_of_mem_halfRadical hx
   · let : Nonempty I := ⟨i⟩
     have hsurj : Function.Surjective (aeval (ι R i) : Polynomial R →ₐ[R] FreeAlgebra R I) := by
       rw [← AlgHom.range_eq_top, ← Algebra.adjoin_singleton_eq_range_aeval,
@@ -130,7 +125,7 @@ theorem halfIdeal_eq_bot_of_subsingleton [Subsingleton I]
     halfIdeal χ hχ = ⊥ := by
   refine le_antisymm (fun x hx => Ideal.mem_bot.mpr ?_) bot_le
   have hid : FreeAlgebra.lift R (ι R) = AlgHom.id R (FreeAlgebra R I) :=
-    FreeAlgebra.hom_ext (funext fun i => by simp)
+    FreeAlgebra.lift_comp_ι (AlgHom.id R (FreeAlgebra R I))
   simpa only [hid, AlgHom.id_apply] using
     lift_eq_zero_of_mem_halfRadical_of_subsingleton χ (g := ι R)
     (fun i n hn => (h i n hn).elim) ((mem_halfIdeal χ hχ).1 hx)
@@ -196,12 +191,25 @@ section Cartan
 variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq I]
 variable (D : CartanDatum I X Y) {q : K}
 
+/-- If the `n`th power of a simple generator has norm zero, then `[n]! = 0` at `qᵢ = q^(dᵢ)`,
+provided that `qᵢ ≠ 0`. -/
+theorem quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero {i : I}
+    (hi : q ^ D.symmetrizer i ≠ 0) {n : ℕ}
+    (h : freePairing (cartanBraiding D q) (ι K i ^ n) (ι K i ^ n) = 0) :
+    quantumFactorial (q ^ D.symmetrizer i) n = 0 := by
+  by_cases h1 : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ = 0
+  · rcases n with _ | n
+    · simp at h
+    · rw [quantumFactorial_succ, quantumInteger_def, h1, div_zero, mul_zero]
+  · rw [freePairing_ι_pow_ι_pow_quantumFactorial _ i h1 (cartanBraiding_self D q i)] at h
+    exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ hi)
+
 /-- The powers of a simple generator have nonzero norms when its parameter is generic. -/
 theorem freePairing_ι_pow_ι_pow_ne_zero {i : I}
     (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (n : ℕ) :
-    freePairing (cartanBraiding D q) (ι K i ^ n) (ι K i ^ n) ≠ 0 := by
-  rw [freePairing_ι_pow_ι_pow_quantumFactorial _ i hi.sub_inv_ne_zero (cartanBraiding_self D q i)]
-  exact mul_ne_zero (pow_ne_zero _ hi.ne_zero) (quantumFactorial_ne_zero hi n)
+    freePairing (cartanBraiding D q) (ι K i ^ n) (ι K i ^ n) ≠ 0 := fun h =>
+  quantumFactorial_ne_zero hi n
+    (quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero D hi.ne_zero h)
 
 /-- At a generic Cartan parameter the radical vanishes for a datum of rank at most one.
 In rank one this gives the polynomial comparison `polynomialEquivHalf`. -/

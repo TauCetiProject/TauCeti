@@ -232,6 +232,17 @@ theorem quantumBinomial_mul_quantumFactorial_mul_quantumFactorial (q : K) {n k :
     rw [← ih (by omega), quantumFactorial_succ, hfac]
     linear_combination quantumFactorial q k * quantumFactorial q (n - (k + 1)) * habs
 
+/-- `[r]! [j choose r] [j - r] = [r + 1]! [j choose r + 1]`, for every `j` and `r`: the step from
+the `r`th to the `(r + 1)`st power of an operator lowering a degree `j` by `[j]`. -/
+theorem quantumFactorial_mul_quantumBinomial_mul_quantumInteger (q : K) (j r : ℕ) :
+    quantumFactorial q r * quantumBinomial q j r * quantumInteger q ((j - r : ℕ) : ℤ) =
+      quantumFactorial q (r + 1) * quantumBinomial q j (r + 1) := by
+  rcases lt_or_ge j r with h | h
+  · simp [quantumBinomial_eq_zero_of_lt q h,
+      quantumBinomial_eq_zero_of_lt q (h.trans r.lt_succ_self)]
+  rw [Nat.cast_sub h, quantumFactorial_succ]
+  linear_combination -quantumFactorial q r * quantumBinomial_succ_right_eq q j r
+
 /-- When `[n]_q! ≠ 0`, the quantum binomial coefficient is the quotient of quantum factorials
 `[n choose k]_q = [n]_q! / ([k]_q! [n - k]_q!)` for `k ≤ n`. -/
 theorem quantumBinomial_eq_div {q : K} {n k : ℕ} (hn : quantumFactorial q n ≠ 0) (hk : k ≤ n) :

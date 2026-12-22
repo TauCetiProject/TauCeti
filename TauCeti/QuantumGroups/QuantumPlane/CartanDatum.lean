@@ -8,11 +8,8 @@ module
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantumInteger.Binomial
-public import TauCeti.QuantumGroups.QuantumPlane.Basic
+public import TauCeti.QuantumGroups.QuantumPlane.Operators
 
-import Mathlib.LinearAlgebra.Basis.Bilinear
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Bialgebra.ModuleAlgebra.Generators
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
@@ -67,167 +64,6 @@ open scoped TensorProduct
 
 namespace TauCeti.QuantumPlane
 
-/-! ### The operators -/
-
-section Operators
-
-variable {K : Type*} [Field K] (t : K)
-
-/-- The operator `y^j x^k ↦ [j]_t y^(j - 1) x^(k + 1)`. -/
-private def raise : Module.End K (QuantumPlane t) :=
-  (basis t).constr K fun p => quantumInteger t p.1 • basis t (p.1 - 1, p.2 + 1)
-
-/-- The operator `y^j x^k ↦ [k]_t y^(j + 1) x^(k - 1)`. -/
-private def lower : Module.End K (QuantumPlane t) :=
-  (basis t).constr K fun p => quantumInteger t p.2 • basis t (p.1 + 1, p.2 - 1)
-
-/-- The diagonal operator scaling `y^j x^k` by `c (j, k)`. -/
-private def diag (c : ℕ × ℕ → K) : Module.End K (QuantumPlane t) :=
-  (basis t).constr K fun p => c p • basis t p
-
-variable {t}
-
-private theorem raise_basis (j k : ℕ) :
-    raise t (basis t (j, k)) = quantumInteger t j • basis t (j - 1, k + 1) :=
-  (basis t).constr_basis K _ (j, k)
-
-private theorem lower_basis (j k : ℕ) :
-    lower t (basis t (j, k)) = quantumInteger t k • basis t (j + 1, k - 1) :=
-  (basis t).constr_basis K _ (j, k)
-
-private theorem diag_basis (c : ℕ × ℕ → K) (p : ℕ × ℕ) :
-    diag t c (basis t p) = c p • basis t p :=
-  (basis t).constr_basis K _ p
-
-/-- One step of the formulas for powers: `[r]! [j choose r] [j - r] = [r + 1]! [j choose r + 1]`. -/
-private theorem quantumFactorial_mul_quantumBinomial_mul (j r : ℕ) :
-    quantumFactorial t r * quantumBinomial t j r * quantumInteger t ((j - r : ℕ) : ℤ) =
-      quantumFactorial t (r + 1) * quantumBinomial t j (r + 1) := by
-  rcases lt_or_ge j r with h | h
-  · simp [quantumBinomial_eq_zero_of_lt t h,
-      quantumBinomial_eq_zero_of_lt t (h.trans r.lt_succ_self)]
-  rw [Nat.cast_sub h, quantumFactorial_succ]
-  linear_combination -quantumFactorial t r * quantumBinomial_succ_right_eq t j r
-
-private theorem raise_pow_basis (r j k : ℕ) :
-    (raise t ^ r) (basis t (j, k)) =
-      (quantumFactorial t r * quantumBinomial t j r) • basis t (j - r, k + r) := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    rw [pow_succ', mul_apply_eq_comp, ih, map_smul, raise_basis, smul_smul,
-      quantumFactorial_mul_quantumBinomial_mul, Nat.sub_sub, add_assoc]
-
-private theorem lower_pow_basis (r j k : ℕ) :
-    (lower t ^ r) (basis t (j, k)) =
-      (quantumFactorial t r * quantumBinomial t k r) • basis t (j + r, k - r) := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    rw [pow_succ', mul_apply_eq_comp, ih, map_smul, lower_basis, smul_smul,
-      quantumFactorial_mul_quantumBinomial_mul, Nat.sub_sub, add_assoc]
-
-private theorem raise_lower_basis (j k : ℕ) :
-    raise t (lower t (basis t (j, k))) =
-      (quantumInteger t k * quantumInteger t (j + 1)) • basis t (j, k) := by
-  rcases k with _ | k <;> simp [raise_basis, lower_basis, smul_smul]
-
-private theorem lower_raise_basis (j k : ℕ) :
-    lower t (raise t (basis t (j, k))) =
-      (quantumInteger t j * quantumInteger t (k + 1)) • basis t (j, k) := by
-  rcases j with _ | j <;> simp [raise_basis, lower_basis, smul_smul]
-
-/-- `[E, F]` acts on `y^j x^k` by `[k - j]_t`. -/
-private theorem raise_lower_sub_basis (j k : ℕ) :
-    (raise t * lower t - lower t * raise t) (basis t (j, k)) =
-      quantumInteger t ((k : ℤ) - j) • basis t (j, k) := by
-  rw [LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, raise_lower_basis,
-    lower_raise_basis, ← sub_smul, quantumInteger_sub]
-  congr 1
-  ring
-
-/-- A bilinear identity of the shape of a twisted Leibniz rule holds once it holds on monomials. -/
-private theorem apply_mul_of_basis (u A B C G : Module.End K (QuantumPlane t))
-    (h : ∀ p p', u (basis t p * basis t p') =
-      A (basis t p) * B (basis t p') + C (basis t p) * G (basis t p')) (a b : QuantumPlane t) :
-    u (a * b) = A a * B b + C a * G b := by
-  have hext : (LinearMap.mul K _).compr₂ u =
-      (LinearMap.mul K _).compl₁₂ A B + (LinearMap.mul K _).compl₁₂ C G :=
-    LinearMap.ext_basis (basis t) (basis t) fun p p' => by simpa using h p p'
-  simpa using LinearMap.congr_fun₂ hext a b
-
-private theorem diag_mul {c : ℕ × ℕ → K} (hc : ∀ p p', c (p + p') = c p * c p')
-    (a b : QuantumPlane t) : diag t c (a * b) = diag t c a * diag t c b := by
-  simpa using apply_mul_of_basis (diag t c) (diag t c) (diag t c) 0 0 (fun ⟨j, k⟩ ⟨m, n⟩ => by
-    have := hc (j, k) (m, n)
-    rw [Prod.mk_add_mk] at this
-    simp only [basis_mul_basis, map_smul, diag_basis, this, smul_mul_smul_comm, smul_smul,
-      LinearMap.zero_apply, mul_zero, add_zero]
-    congr 1
-    ring) a b
-
-/-- Multiples of monomials agree when their coefficients and exponents do. -/
-private theorem smul_basis_congr {c c' : K} {j k j' k' : ℕ} (hc : c = c') (hj : j = j')
-    (hk : k = k') : c • basis t (j, k) = c' • basis t (j', k') := by
-  rw [hc, hj, hk]
-
-private theorem raise_mul (ht : t ≠ 0) {c : ℕ × ℕ → K}
-    (hc : ∀ j k : ℕ, c (j, k) = t ^ ((k : ℤ) - j)) (a b : QuantumPlane t) :
-    raise t (a * b) = raise t a * b + diag t c a * raise t b := by
-  refine apply_mul_of_basis (raise t) (raise t) LinearMap.id (diag t c) (raise t)
-    (fun ⟨j, k⟩ ⟨m, n⟩ => ?_) a b
-  -- On monomials this is `[j + m] = t^m [j] + t^(-j) [m]`, with the powers of `t` from reordering.
-  have h₁ : quantumInteger t j • (basis t (j - 1, k + 1) * basis t (m, n)) =
-      (t ^ (k * m) * (t ^ m * quantumInteger t j)) • basis t (j + m - 1, k + n + 1) := by
-    rcases j with _ | j
-    · simp
-    rw [basis_mul_basis, smul_smul]
-    exact smul_basis_congr (by ring) (by omega) (by omega)
-  have h₂ : (t ^ ((k : ℤ) - j) * quantumInteger t m) •
-        (basis t (j, k) * basis t (m - 1, n + 1)) =
-      (t ^ (k * m) * (t ^ (-(j : ℤ)) * quantumInteger t m)) •
-        basis t (j + m - 1, k + n + 1) := by
-    rcases m with _ | m
-    · simp
-    rw [basis_mul_basis, smul_smul]
-    refine smul_basis_congr ?_ (by omega) (by omega)
-    rw [sub_eq_add_neg, zpow_add₀ ht, zpow_natCast, Nat.add_sub_cancel]
-    ring
-  rw [basis_mul_basis, map_smul, raise_basis, raise_basis, raise_basis, diag_basis, hc,
-    LinearMap.id_apply, smul_mul_assoc, smul_mul_smul_comm, h₁, h₂, ← add_smul, smul_smul]
-  congr 1
-  rw [← mul_add, Nat.cast_add, add_comm (j : ℤ), quantumInteger_add, zpow_natCast]
-
-private theorem lower_mul (ht : t ≠ 0) {c : ℕ × ℕ → K}
-    (hc : ∀ j k : ℕ, c (j, k) = t ^ ((j : ℤ) - k)) (a b : QuantumPlane t) :
-    lower t (a * b) = lower t a * diag t c b + a * lower t b := by
-  refine apply_mul_of_basis (lower t) (lower t) (diag t c) LinearMap.id (lower t)
-    (fun ⟨j, k⟩ ⟨m, n⟩ => ?_) a b
-  -- On monomials this is `[k + n] = t^(-n) [k] + t^k [n]`, with the powers of `t` from reordering.
-  have h₁ : (quantumInteger t k * t ^ ((m : ℤ) - n)) •
-        (basis t (j + 1, k - 1) * basis t (m, n)) =
-      (t ^ (k * m) * (t ^ (-(n : ℤ)) * quantumInteger t k)) •
-        basis t (j + m + 1, k + n - 1) := by
-    rcases k with _ | k
-    · simp
-    rw [basis_mul_basis, smul_smul]
-    refine smul_basis_congr ?_ (by omega) (by omega)
-    rw [sub_eq_add_neg, zpow_add₀ ht, zpow_natCast, Nat.add_sub_cancel]
-    ring
-  have h₂ : quantumInteger t n • (basis t (j, k) * basis t (m + 1, n - 1)) =
-      (t ^ (k * m) * (t ^ k * quantumInteger t n)) • basis t (j + m + 1, k + n - 1) := by
-    rcases n with _ | n
-    · simp
-    rw [basis_mul_basis, smul_smul]
-    exact smul_basis_congr (by ring) (by omega) (by omega)
-  rw [basis_mul_basis, map_smul, lower_basis, lower_basis, lower_basis, diag_basis, hc,
-    LinearMap.id_apply, smul_mul_smul_comm, mul_smul_comm, h₁, h₂, ← add_smul, smul_smul]
-  congr 1
-  rw [← mul_add, Nat.cast_add, quantumInteger_add, zpow_natCast]
-  ring
-
-end Operators
-
 /-! ### The action of the quantized enveloping algebra -/
 
 open QuantizedEnvelopingAlgebra
@@ -262,15 +98,15 @@ theorem pairing_monomialWeight_simpleTorus (hω : D.coweight ω i = 1) (j k : �
 variable (D q i ω) in
 /-- The operator of `K_μ`. -/
 private def torusOp (μ : Y) : Module.End K (QuantumPlane (q ^ D.symmetrizer i)) :=
-  diag _ fun p => q ^ D.pairing (monomialWeight D i ω p) μ
+  (basis _).scale (fun p => q ^ D.pairing (monomialWeight D i ω p) μ) id
 
 private theorem torusOp_basis (μ : Y) (p : ℕ × ℕ) :
     torusOp D q i ω μ (basis _ p) = q ^ D.pairing (monomialWeight D i ω p) μ • basis _ p :=
-  diag_basis _ p
+  (basis _).scale_apply_basis _ id p
 
 private theorem torusOp_mul (hq : q ≠ 0) (μ : Y) (a b : QuantumPlane (q ^ D.symmetrizer i)) :
     torusOp D q i ω μ (a * b) = torusOp D q i ω μ a * torusOp D q i ω μ b :=
-  diag_mul (fun p p' => by
+  scale_mul (fun p p' => by
     rw [monomialWeight_add, map_add, LinearMap.add_apply, zpow_add₀ hq]) a b
 
 private theorem zpow_pairing_simpleTorus (hω : D.coweight ω i = 1) (j k : ℕ) :
@@ -289,68 +125,34 @@ private theorem torusOp_mul_torusOp (hq : q ≠ 0) (μ ν : Y) :
     rw [mul_apply_eq_comp, torusOp_basis, map_smul, torusOp_basis, torusOp_basis, smul_smul,
       map_add, zpow_add₀ hq, mul_comm]
 
+private theorem torusOp_mul_torusOp_neg (hq : q ≠ 0) (μ : Y) :
+    torusOp D q i ω μ * torusOp D q i ω (-μ) = 1 := by
+  rw [torusOp_mul_torusOp hq, add_neg_cancel]
+  exact (basis _).ext fun p => by simp [torusOp_basis]
+
 private theorem torusOp_conj_raise (hq : q ≠ 0) (μ : Y) :
     torusOp D q i ω μ * raise _ * torusOp D q i ω (-μ) =
-      q ^ D.pairing (D.root i) μ • raise (q ^ D.symmetrizer i) :=
-  (basis _).ext fun ⟨j, k⟩ => by
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, torusOp_basis, map_smul, map_smul, raise_basis,
-      map_smul, torusOp_basis, LinearMap.smul_apply, raise_basis, smul_comm _ (quantumInteger _ _),
-      smul_comm _ (quantumInteger _ _), smul_smul (q ^ _), ← zpow_add₀ hq]
-    rcases j with _ | j
-    · simp
-    congr 3
-    simp only [monomialWeight_def, map_neg, map_add, map_nsmul, map_sub, LinearMap.add_apply,
-      LinearMap.smul_apply, LinearMap.sub_apply, nsmul_eq_mul, Nat.add_sub_cancel]
-    push_cast
-    ring
+      q ^ D.pairing (D.root i) μ • raise (q ^ D.symmetrizer i) := by
+  have hw (j k : ℕ) :
+      monomialWeight D i ω (j, k + 1) = D.root i + monomialWeight D i ω (j + 1, k) := by
+    simp only [monomialWeight_def, add_smul, one_smul]
+    abel
+  rw [torusOp, scale_mul_raise fun j k => by
+      rw [hw, map_add, LinearMap.add_apply, zpow_add₀ hq], ← torusOp, smul_mul_assoc, mul_assoc,
+    torusOp_mul_torusOp_neg hq, mul_one]
 
 private theorem torusOp_conj_lower (hq : q ≠ 0) (μ : Y) :
     torusOp D q i ω μ * lower _ * torusOp D q i ω (-μ) =
-      q ^ (-D.pairing (D.root i) μ) • lower (q ^ D.symmetrizer i) :=
-  (basis _).ext fun ⟨j, k⟩ => by
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, torusOp_basis, map_smul, map_smul, lower_basis,
-      map_smul, torusOp_basis, LinearMap.smul_apply, lower_basis, smul_comm _ (quantumInteger _ _),
-      smul_comm _ (quantumInteger _ _), smul_smul (q ^ _), ← zpow_add₀ hq]
-    rcases k with _ | k
-    · simp
-    congr 3
-    simp only [monomialWeight_def, map_neg, map_add, map_nsmul, map_sub, LinearMap.add_apply,
-      LinearMap.smul_apply, LinearMap.sub_apply, nsmul_eq_mul, Nat.add_sub_cancel]
-    push_cast
-    ring
+      q ^ (-D.pairing (D.root i) μ) • lower (q ^ D.symmetrizer i) := by
+  have hw (j k : ℕ) :
+      monomialWeight D i ω (j + 1, k) = -D.root i + monomialWeight D i ω (j, k + 1) := by
+    simp only [monomialWeight_def, add_smul, one_smul]
+    abel
+  rw [torusOp, scale_mul_lower fun j k => by
+      rw [hw, map_add, map_neg, LinearMap.add_apply, LinearMap.neg_apply, zpow_add₀ hq], ← torusOp,
+    smul_mul_assoc, mul_assoc, torusOp_mul_torusOp_neg hq, mul_one]
 
-private theorem commutator_eq (hω : D.coweight ω i = 1) :
-    raise (q ^ D.symmetrizer i) * lower _ - lower _ * raise _ =
-      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
-        (torusOp D q i ω (D.simpleTorus i) - torusOp D q i ω (-D.simpleTorus i)) :=
-  (basis _).ext fun ⟨j, k⟩ => by
-    rw [raise_lower_sub_basis, LinearMap.smul_apply, LinearMap.sub_apply, torusOp_basis,
-      torusOp_basis, zpow_pairing_simpleTorus hω, zpow_pairing_neg_simpleTorus hω, ← sub_smul,
-      smul_smul, quantumInteger_def, neg_sub, div_eq_inv_mul]
-
-variable [DecidableEq ι]
-
-/-- When the `n`th power of a simple generator has norm zero, `[n]! = 0` at `qᵢ`. -/
-private theorem quantumFactorial_eq_zero_of_freePairing_eq_zero (hq : q ≠ 0) (i : ι) {n : ℕ}
-    (h : freePairing (cartanBraiding D q) (FreeAlgebra.ι K i ^ n) (FreeAlgebra.ι K i ^ n) = 0) :
-    quantumFactorial (q ^ D.symmetrizer i) n = 0 := by
-  have ht : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
-  by_cases h1 : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ = 0
-  · rcases n with _ | n
-    · simp at h
-    · rw [quantumFactorial_succ, quantumInteger_def, h1, div_zero, mul_zero]
-  · rw [freePairing_ι_pow_ι_pow_quantumFactorial _ i h1 (cartanBraiding_self D q i)] at h
-    exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ ht)
-
-private theorem raise_pow_eq_zero {t : K} {n : ℕ} (h : quantumFactorial t n = 0) :
-    raise t ^ n = 0 :=
-  (basis t).ext fun ⟨j, k⟩ => by simp [raise_pow_basis, h]
-
-private theorem lower_pow_eq_zero {t : K} {n : ℕ} (h : quantumFactorial t n = 0) :
-    lower t ^ n = 0 :=
-  (basis t).ext fun ⟨j, k⟩ => by simp [lower_pow_basis, h]
-
-variable [Subsingleton ι]
+variable [DecidableEq ι] [Subsingleton ι]
 
 /-- The operators satisfy the relations of the quantized enveloping algebra. -/
 private def datumTuple (hq : q ≠ 0) (hω : D.coweight ω i = 1) :
@@ -362,14 +164,17 @@ private def datumTuple (hq : q ≠ 0) (hω : D.coweight ω i = 1) :
   k_mul_k := torusOp_mul_torusOp hq
   conjugate_e μ j := by rw [Subsingleton.elim j i, torusOp_conj_raise hq]
   conjugate_f μ j := by rw [Subsingleton.elim j i, torusOp_conj_lower hq]
-  commutator_self j := by rw [Subsingleton.elim j i, commutator_eq hω]
+  commutator_self j := by
+    rw [Subsingleton.elim j i]
+    exact raise_mul_lower_sub_lower_mul_raise (zpow_pairing_simpleTorus hω)
+      (zpow_pairing_neg_simpleTorus hω)
   commutator_ne hjk := (hjk (Subsingleton.elim _ _)).elim
   radical_e _ hx := lift_eq_zero_of_mem_halfRadical_of_subsingleton _ (fun j n hn =>
     raise_pow_eq_zero (Subsingleton.elim j i ▸
-      quantumFactorial_eq_zero_of_freePairing_eq_zero hq j hn)) hx
+      quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero D (pow_ne_zero _ hq) hn)) hx
   radical_f _ hx := lift_eq_zero_of_mem_halfRadical_of_subsingleton _ (fun j n hn =>
     lower_pow_eq_zero (Subsingleton.elim j i ▸
-      quantumFactorial_eq_zero_of_freePairing_eq_zero hq j hn)) hx
+      quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero D (pow_ne_zero _ hq) hn)) hx
 
 /-- **The quantum plane as a module algebra**: for a Cartan datum with one simple root `αᵢ`, a
 weight `ω` with `⟨ω, hᵢ⟩ = 1` and `q ≠ 0`, the algebra `U = QuantizedEnvelopingAlgebra D q` acts on
