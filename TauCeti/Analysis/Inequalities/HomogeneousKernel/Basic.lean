@@ -317,7 +317,8 @@ theorem lintegral_lintegral_kernel_le (hKm : Measurable (Function.uncurry K))
     ae_pos_multHaar.mono fun y hy ↦ (lintegral_schurKernel_row hK p hy).le
   have := hpq.ennrealOfReal
   rw [hlhs, hnorm hpq.pos hf, hnorm hpq.symm.pos hg]
-  exact lintegral_lintegral_mul_mul_le_of_le (k := fun x y ↦ schurKernel K p y x)
+  exact lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
+    (k := fun x y ↦ schurKernel K p y x)
     (p := ENNReal.ofReal p) (q := ENNReal.ofReal q)
     ((measurable_uncurry_schurKernel hKm p).comp measurable_swap).aemeasurable
     ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1

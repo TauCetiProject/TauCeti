@@ -62,7 +62,8 @@ and column integrals are only required almost everywhere.
 * `TauCeti.memLp_lintegral_mul`: hence the kernel maps `Lᵖ` to `Lᵖ` for finite `A` and `B`.
 * `TauCeti.lintegral_lintegral_mul_mul_le`: Schur's test for the bilinear form
   `∫∫ f(x) k(x, y) g(y)`, bounded by `‖f‖_p ‖g‖_q` for Hölder conjugate `p` and `q`, and
-  `TauCeti.lintegral_lintegral_mul_mul_le_of_le`: the uniform-bound specialization `A = B = C`.
+  `TauCeti.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm`: the uniform-bound
+  specialization `A = B = C`.
 * `TauCeti.lintegral_lintegral_mul_sub_mul_le`: the bilinear form of a symmetric convolution
   kernel on `L²` of a group with a right-invariant measure.
 * `TauCeti.tsum_tsum_mul_mul_le`: the bilinear form of a convolution kernel on a countable group.
@@ -331,8 +332,9 @@ theorem lintegral_lintegral_mul_mul_le [SFinite μ] [SFinite ν] {k : α → β 
 /-- **Schur's test** for the bilinear form of an a.e. measurable kernel with a common bound `C`
 on both row and column integrals: for Hölder conjugate `p` and `q` and a.e. measurable `f, g`,
 `∫∫ f(x) k(x, y) g(y) ≤ C * ‖f‖_p * ‖g‖_q`. -/
-theorem lintegral_lintegral_mul_mul_le_of_le [SFinite μ] [SFinite ν] {k : α → β → ℝ≥0∞}
-    (hk : AEMeasurable (Function.uncurry k) (μ.prod ν)) {f : α → ℝ≥0∞} {g : β → ℝ≥0∞}
+theorem lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm [SFinite μ] [SFinite ν]
+    {k : α → β → ℝ≥0∞} (hk : AEMeasurable (Function.uncurry k) (μ.prod ν))
+    {f : α → ℝ≥0∞} {g : β → ℝ≥0∞}
     (hf : AEMeasurable f μ) (hg : AEMeasurable g ν) {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q]
     {C : ℝ≥0∞} (hrow : ∀ᵐ x ∂μ, ∫⁻ y, k x y ∂ν ≤ C) (hcol : ∀ᵐ y ∂ν, ∫⁻ x, k x y ∂μ ≤ C) :
     ∫⁻ x, ∫⁻ y, f x * (k x y * g y) ∂ν ∂μ ≤ C * eLpNorm f p μ * eLpNorm g q ν := by
@@ -359,7 +361,7 @@ theorem lintegral_lintegral_mul_sub_mul_le {G : Type*} [AddGroup G] [MeasurableS
     simpa using eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero hg.aestronglyMeasurable
   calc ∫⁻ x, ∫⁻ y, g x * (k (x - y) * g y) ∂μ ∂μ
       ≤ (∫⁻ z, k z ∂μ) * eLpNorm g 2 μ * eLpNorm g 2 μ :=
-        lintegral_lintegral_mul_mul_le_of_le (k := fun x y ↦ k (x - y))
+        lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm (k := fun x y ↦ k (x - y))
           (hk.comp measurable_sub).aemeasurable hg hg (p := 2) (q := 2)
           (Filter.Eventually.of_forall fun x ↦ (hrow x).le)
           (Filter.Eventually.of_forall fun y ↦ (hcol y).le)
@@ -380,8 +382,8 @@ theorem measurable_uncurry_indicator_ball {γ : Type*} [PseudoMetricSpace γ] [M
 
 /-- **Schur's test for a convolution kernel on a countable group**: for `w, y, z : G → ℝ≥0∞`,
 `∑_{k, l} w(k - l) yₖ zₗ ≤ (∑ₘ w(m)) (∑ₖ yₖ²)^{1/2} (∑ₗ zₗ²)^{1/2}`. This is
-`TauCeti.lintegral_lintegral_mul_mul_le_of_le` for the counting measure, whose rows and columns
-all have sum `∑ₘ w(m)`. -/
+`TauCeti.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm` for the counting measure, whose
+rows and columns all have sum `∑ₘ w(m)`. -/
 theorem tsum_tsum_mul_mul_le {G : Type*} [AddGroup G] [Countable G] (w y z : G → ℝ≥0∞) :
     ∑' k, ∑' l, w (k - l) * (y k * z l) ≤
       (∑' m, w m) * (∑' k, y k ^ 2) ^ (2⁻¹ : ℝ) * (∑' l, z l ^ 2) ^ (2⁻¹ : ℝ) := by
@@ -396,7 +398,8 @@ theorem tsum_tsum_mul_mul_le {G : Type*} [AddGroup G] [Countable G] (w y z : G �
       ← eLpNorm_two_sq_eq_lintegral_sq (measurable_of_countable y).aemeasurable,
       ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
     norm_num
-  have h := lintegral_lintegral_mul_mul_le_of_le (μ := Measure.count) (ν := Measure.count)
+  have h := lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
+    (μ := Measure.count) (ν := Measure.count)
     (k := fun k l : G ↦ w (k - l)) (measurable_of_countable _).aemeasurable
     (measurable_of_countable y).aemeasurable (measurable_of_countable z).aemeasurable
     (p := 2) (q := 2) (ae_of_all _ hrow) (ae_of_all _ hcol)
@@ -420,7 +423,8 @@ theorem lintegral_lintegral_mul_indicator_ball_mul_le {f g : ℝ → ℝ≥0∞}
       ext x
       simp only [Set.indicator, Pi.one_apply, Metric.mem_ball, dist_comm]
     rw [this, hrow]
-  exact lintegral_lintegral_mul_mul_le_of_le (measurable_uncurry_indicator_ball R).aemeasurable
-    hf hg (p := p) (q := q) (ae_of_all _ fun x ↦ (hrow x).le) (ae_of_all _ fun y ↦ (hcol y).le)
+  exact lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
+    (measurable_uncurry_indicator_ball R).aemeasurable hf hg (p := p) (q := q)
+    (ae_of_all _ fun x ↦ (hrow x).le) (ae_of_all _ fun y ↦ (hcol y).le)
 
 end TauCeti
