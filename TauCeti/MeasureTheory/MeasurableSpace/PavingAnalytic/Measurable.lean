@@ -17,7 +17,10 @@ import TauCeti.Topology.Order.Interval.Exhaustion
 
 A subset of a measurable space `𝓧` is measurably analytic if it is the projection of a measurable
 subset of `𝓧 × ℝ`. These are exactly the analytic sets for the paving of measurable sets
-(`TauCeti.isPavingAnalytic_measurableSet_iff`), and `ℝ` may be replaced by any standard Borel space.
+(`TauCeti.isPavingAnalytic_measurableSet_iff`). The projection of a measurable subset of `𝓧 × 𝓚`,
+for any standard Borel space `𝓚`, is measurably analytic
+(`TauCeti.IsMeasurableAnalyticFor.isMeasurableAnalytic`). The converse fails in general: if `𝓚` is
+countable, such projections are measurable.
 
 Let `ι` be a second countable linear order. In the product `𝓧 × ι`, the analytic sets for the
 paving of measurable sets are also the analytic sets for the smaller paving of the products of a

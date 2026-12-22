@@ -55,7 +55,8 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: files
 `BrownianMotion/Choquet/Capacity.lean` by Rémy Degenne, with code by Yongxi Lin (from `Capacity` to
 `IsPavingAnalytic.isCapacitable`), and `BrownianMotion/Choquet/CompactSystem.lean` by Rémy Degenne
-(`InfClosed.image2_prod` and `fst_image_mem_of_mem_supClosure_image2_prod`).
+(`InfClosed.image2_prod` and `fst_image_mem_insert_empty_of_mem_supClosure_image2_prod`, stated
+there for a paving which contains `∅`).
 -/
 
 public section
@@ -210,40 +211,51 @@ theorem _root_.InfClosed.image2_prod (hp : InfClosed p) (hq : InfClosed q) :
   rintro _ ⟨A, hA, K, hK, rfl⟩ _ ⟨A', hA', K', hK', rfl⟩
   exact ⟨A ∩ A', hp hA hA', K ∩ K', hq hK hK', prod_inter_prod.symm⟩
 
-/-- If `p` contains `∅` and is closed under binary unions, it contains the projections of the
-finite unions of products `A ×ˢ K` with `A ∈ p`. -/
-theorem fst_image_mem_of_mem_supClosure_image2_prod (hp_empty : ∅ ∈ p) (hp_union : SupClosed p)
-    {t : Set (𝓧 × 𝓚)} (ht : t ∈ supClosure (image2 (· ×ˢ ·) p q)) : Prod.fst '' t ∈ p := by
-  refine supClosure_min (t := {t | Prod.fst '' t ∈ p}) ?_ (fun t ht t' ht' ↦ ?_) ht
+/-- If `p` is closed under binary unions, the projection of a finite union of products `A ×ˢ K` with
+`A ∈ p` is empty or belongs to `p`. -/
+theorem fst_image_mem_insert_empty_of_mem_supClosure_image2_prod (hp_union : SupClosed p)
+    {t : Set (𝓧 × 𝓚)} (ht : t ∈ supClosure (image2 (· ×ˢ ·) p q)) :
+    Prod.fst '' t ∈ insert ∅ p := by
+  have hp_insert : SupClosed (insert ∅ p) := hp_union.insert_lowerBounds fun A _ ↦ empty_subset A
+  refine supClosure_min (t := {t | Prod.fst '' t ∈ insert ∅ p}) ?_ (fun t ht t' ht' ↦ ?_) ht
   · rintro _ ⟨A, hA, K, -, rfl⟩
     rcases K.eq_empty_or_nonempty with rfl | hK
-    · simpa
-    · simpa [fst_image_prod _ hK]
-  · simpa [image_union] using hp_union ht ht'
+    · simp
+    · exact mem_insert_of_mem _ (by simpa [fst_image_prod _ hK])
+  · rw [mem_ofPred_eq, image_union]
+    exact hp_insert ht ht'
 
 /-- The capacity `s ↦ m (Prod.fst '' s)` obtained from a capacity `m` for `p`, for the paving of
-finite unions of products `A ×ˢ K` with `A ∈ p` and `K` in a compact system `q`. -/
-def Capacity.compFst (m : Capacity p) (hp_empty : ∅ ∈ p) (hp_union : SupClosed p)
-    (hq : IsCompactSystem q) : Capacity (supClosure (image2 (· ×ˢ ·) p q)) where
+finite unions of products `A ×ˢ K` with `A ∈ p` and `K` in a compact system `q`. The paving `p` is
+closed under binary unions, but it need not contain `∅`. -/
+def Capacity.compFst (m : Capacity p) (hp_union : SupClosed p) (hq : IsCompactSystem q) :
+    Capacity (supClosure (image2 (· ×ˢ ·) p q)) where
   capacityOf s := m (Prod.fst '' s)
   mono' _ _ hst := m.mono (image_mono hst)
   capacityOf_iUnion f hf := by
     rw [image_iUnion]
     exact m.map_iUnion fun _ _ hij ↦ image_mono (hf hij)
   capacityOf_iInter f hf hfp := by
-    rw [hq.fst_image_iInter hf hfp]
-    exact m.map_iInter (fun _ _ hij ↦ image_mono (hf hij))
-      fun n ↦ fst_image_mem_of_mem_supClosure_image2_prod hp_empty hp_union (hfp n)
+    by_cases h : ∃ n, f n = ∅
+    · -- the sequence is eventually empty
+      obtain ⟨n, hn⟩ := h
+      refine le_antisymm (le_iInf fun i ↦ m.mono (image_mono (iInter_subset f i))) ?_
+      exact iInf_le_of_le n (m.mono (by simp [hn]))
+    · rw [hq.fst_image_iInter hf hfp]
+      refine m.map_iInter (fun _ _ hij ↦ image_mono (hf hij)) fun n ↦ ?_
+      exact (fst_image_mem_insert_empty_of_mem_supClosure_image2_prod hp_union
+        (hfp n)).resolve_left fun hn ↦ h ⟨n, image_eq_empty.mp hn⟩
 
 /-- The capacity `m.compFst` of a set is the capacity of its projection. -/
 @[simp]
-theorem Capacity.compFst_apply (m : Capacity p) (hp_empty : ∅ ∈ p) (hp_union : SupClosed p)
+theorem Capacity.compFst_apply (m : Capacity p) (hp_union : SupClosed p)
     (hq : IsCompactSystem q) (t : Set (𝓧 × 𝓚)) :
-    m.compFst hp_empty hp_union hq t = m (Prod.fst '' t) := (rfl)
+    m.compFst hp_union hq t = m (Prod.fst '' t) := (rfl)
 
 /-- If `p` is closed under binary unions and intersections and contains `∅`, and `q` is a compact
 system, then the countable intersections of finite unions of products `A ×ˢ K` with `A ∈ p` and
-`K ∈ q` project onto countable intersections of sets of `p`. -/
+`K ∈ q` project onto countable intersections of sets of `p`. The hypothesis `∅ ∈ p` is needed
+because `A ×ˢ ∅` projects onto `∅`. -/
 theorem fst_image_mem_countableInfClosure (hp_empty : ∅ ∈ p) (hp_inter : InfClosed p)
     (hp_union : SupClosed p) (hq : IsCompactSystem q) {t : Set (𝓧 × 𝓚)}
     (ht : t ∈ countableInfClosure (supClosure (image2 (· ×ˢ ·) p q))) :
@@ -254,13 +266,14 @@ theorem fst_image_mem_countableInfClosure (hp_empty : ∅ ∈ p) (hp_inter : Inf
     infClosed_infClosure).supClosure.mem_countableInfClosure_iff_antitone] at ht
   obtain ⟨A, hA, hA_anti, rfl⟩ := ht
   rw [iInf_eq_iInter, hq.infClosure.fst_image_iInter hA_anti hA]
-  exact iInf_mem_countableInfClosure fun n ↦
-    fst_image_mem_of_mem_supClosure_image2_prod hp_empty hp_union (hA n)
+  exact iInf_mem_countableInfClosure fun n ↦ insert_eq_of_mem hp_empty ▸
+    fst_image_mem_insert_empty_of_mem_supClosure_image2_prod hp_union (hA n)
 
-/-- The projection of a set which is capacitable for `m.compFst` is capacitable for `m`. -/
-theorem IsCapacitable.fst {m : Capacity p} {hp_empty : ∅ ∈ p} (hp_inter : InfClosed p)
+/-- If `p` contains `∅` and is closed under binary unions and intersections, the projection of a set
+which is capacitable for `m.compFst` is capacitable for `m`. -/
+theorem IsCapacitable.fst {m : Capacity p} (hp_empty : ∅ ∈ p) (hp_inter : InfClosed p)
     {hp_union : SupClosed p} {hq : IsCompactSystem q} {t : Set (𝓧 × 𝓚)}
-    (ht : IsCapacitable (m.compFst hp_empty hp_union hq) t) : IsCapacitable m (Prod.fst '' t) := by
+    (ht : IsCapacitable (m.compFst hp_union hq) t) : IsCapacitable m (Prod.fst '' t) := by
   intro a ha
   obtain ⟨u, hu, hut, hau⟩ := ht a ha
   exact ⟨Prod.fst '' u,
@@ -273,8 +286,7 @@ theorem IsPavingAnalyticFor.isCapacitable {m : Capacity p} (hp_empty : ∅ ∈ p
     IsCapacitable m s := by
   obtain ⟨q, hq, t, ht, rfl⟩ := isPavingAnalyticFor_iff.mp hs
   -- replace `q` by `infClosure q`, so that the products form a paving closed under intersections
-  refine IsCapacitable.fst (hp_empty := hp_empty) (hp_union := hp_union) hp_inter
-    (hq := hq.infClosure) ?_
+  refine IsCapacitable.fst hp_empty hp_inter (hp_union := hp_union) (hq := hq.infClosure) ?_
   refine isCapacitable_of_mem_countableInfClosure_countableSupClosure
     (hp_inter.image2_prod infClosed_infClosure).supClosure supClosed_supClosure ?_
   rw [prodSigmaDelta_def] at ht
