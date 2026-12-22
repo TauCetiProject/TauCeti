@@ -49,13 +49,10 @@ theorem schattenGauge_eq_ofReal_schatten [FiniteDimensional 𝕜 E] [FiniteDimen
     schattenGauge p X =
       ENNReal.ofReal (UnitarilyInvariantSeminorm.schatten 𝕜 E F p (X : E →ₗ[𝕜] F)) := by
   rcases eq_or_ne p ∞ with rfl | hp
-  · have hX : IsCompactOperator X :=
-      (schattenGauge_top_lt_top_iff X).1 (by
-        simpa using OperatorGauge.mem_finiteSubmodule.1
-          (mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional ∞ X))
-    rw [schattenGauge_top_of_isCompactOperator hX, UnitarilyInvariantSeminorm.schatten_top,
-      UnitarilyInvariantSeminorm.opNorm_apply, ← ofReal_norm,
-      ← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.apply_symm_apply]
+  · have := FiniteDimensional.proper_rclike 𝕜 F
+    rw [schattenGauge_top_of_isCompactOperator (isCompactOperator_of_locallyCompactSpace_dom X),
+      UnitarilyInvariantSeminorm.schatten_top, UnitarilyInvariantSeminorm.opNorm_apply,
+      ← ofReal_norm, ← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.apply_symm_apply]
   have hp0 : p.toReal ≠ 0 := (ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' hp).ne'
   have hzero (n : ℕ) (hn : n ∉ (X : E →ₗ[𝕜] F).singularValues.support) :
       (X.singularValue n : ℝ) ^ p.toReal = 0 := by

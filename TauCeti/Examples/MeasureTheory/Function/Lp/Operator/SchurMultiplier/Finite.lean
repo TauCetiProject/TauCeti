@@ -39,6 +39,25 @@ def extremal : Matrix (Fin 2) (Fin 2) 𝕜 :=
 
 variable {𝕜}
 
+/-- Hadamard multiplication by `triangle 𝕜` erases the lower left entry. -/
+private theorem triangle_hadamard (A : Matrix (Fin 2) (Fin 2) 𝕜) :
+    triangle 𝕜 ⊙ A = !![A 0 0, A 0 1; 0, A 1 1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [triangle]
+
+/-- The entries of `extremal 𝕜`, as real numbers. -/
+private theorem extremal_eq : extremal 𝕜 =
+    !![((√2 / √3 : ℝ) : 𝕜), ((1 / √3 : ℝ) : 𝕜); ((-(1 / √3) : ℝ) : 𝕜), ((√2 / √3 : ℝ) : 𝕜)] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [extremal, RCLike.real_smul_eq_coe_mul, div_eq_inv_mul]
+
+/-- The squared norm of a real linear combination, in real and imaginary parts. -/
+private theorem norm_sq_ofReal_mul_add (a b : ℝ) (x y : 𝕜) : ‖(a : 𝕜) * x + (b : 𝕜) * y‖ ^ 2 =
+    (a * RCLike.re x + b * RCLike.re y) ^ 2 + (a * RCLike.im x + b * RCLike.im y) ^ 2 := by
+  rw [RCLike.norm_sq_eq_def]
+  simp [sq]
+
 /-- A bound for a `2 × 2` matrix as an operator, from its values. -/
 private theorem schatten_top_le {A : Matrix (Fin 2) (Fin 2) 𝕜} {C : ℝ} (hC : 0 ≤ C)
     (h : ∀ x y : 𝕜, ‖A 0 0 * x + A 0 1 * y‖ ^ 2 + ‖A 1 0 * x + A 1 1 * y‖ ^ 2 ≤
@@ -97,26 +116,23 @@ theorem schatten_top_triangle_hadamard_le {A : Matrix (Fin 2) (Fin 2) 𝕜}
     rw [hval, norm_star, norm_star, ← hr] at h
     nlinarith [sq_nonneg ‖A 1 0 * star (A 0 0) + A 1 1 * star (A 0 1)‖]
   refine schatten_top_le (by positivity) fun x y ↦ ?_
-  have hentry : (triangle 𝕜 ⊙ A) 0 0 = A 0 0 ∧ (triangle 𝕜 ⊙ A) 0 1 = A 0 1 ∧
-      (triangle 𝕜 ⊙ A) 1 0 = 0 ∧ (triangle 𝕜 ⊙ A) 1 1 = A 1 1 := by simp [triangle]
-  rw [hentry.1, hentry.2.1, hentry.2.2.1, hentry.2.2.2, zero_mul, zero_add, norm_mul, div_pow, h3]
-  calc _ ≤ (‖A 0 0‖ * ‖x‖ + ‖A 0 1‖ * ‖y‖) ^ 2 + (‖A 1 1‖ * ‖y‖) ^ 2 := by
+  calc _ = ‖A 0 0 * x + A 0 1 * y‖ ^ 2 + (‖A 1 1‖ * ‖y‖) ^ 2 := by
+        rw [triangle_hadamard]
+        simp
+    _ ≤ (‖A 0 0‖ * ‖x‖ + ‖A 0 1‖ * ‖y‖) ^ 2 + (‖A 1 1‖ * ‖y‖) ^ 2 := by
         gcongr
         simpa only [norm_mul] using norm_add_le (A 0 0 * x) (A 0 1 * y)
-    _ ≤ _ := (quadratic_le hrow hcol).trans_eq (by norm_num)
+    _ ≤ _ := (quadratic_le hrow hcol).trans_eq (by rw [div_pow, h3]; norm_num)
 
 /-- The extremal matrix is a contraction; it is unitary. -/
 theorem schatten_top_extremal_le : schatten 𝕜 _ _ ∞ (toEuclideanLin (extremal 𝕜)) ≤ 1 := by
-  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hab : (√2 / √3) ^ 2 + (1 / √3) ^ 2 = 1 := by
+    rw [div_pow, div_pow, Real.sq_sqrt (by norm_num), Real.sq_sqrt (by norm_num)]
+    norm_num
   refine schatten_top_le zero_le_one fun x y ↦ le_of_eq ?_
-  simp only [extremal, Matrix.smul_apply, of_apply, cons_val', cons_val_zero, cons_val_one,
-    cons_val_fin_one, smul_mul_assoc, ← smul_add, norm_smul, mul_pow, norm_inv, inv_pow,
-    Real.norm_of_nonneg (Real.sqrt_nonneg 3), h3]
-  simp only [← RCLike.normSq_eq_def', RCLike.normSq_apply, map_add, map_neg, RCLike.re_ofReal_mul,
-    RCLike.im_ofReal_mul, neg_mul, one_mul]
-  linear_combination (1 / 3) * (RCLike.re x ^ 2 + RCLike.im x ^ 2 + RCLike.re y ^ 2 +
-    RCLike.im y ^ 2) * h2
+  simp only [extremal_eq, of_apply, cons_val, norm_sq_ofReal_mul_add]
+  rw [RCLike.norm_sq_eq_def, RCLike.norm_sq_eq_def]
+  linear_combination (RCLike.re x ^ 2 + RCLike.im x ^ 2 + RCLike.re y ^ 2 + RCLike.im y ^ 2) * hab
 
 /-- **The lower bound**: the truncation of the extremal matrix has norm at least `2 / √3`, by its
 value at `(1, √2)`. -/
@@ -124,32 +140,22 @@ theorem le_schatten_top_triangle_hadamard_extremal :
     2 / √3 ≤ schatten 𝕜 _ _ ∞ (toEuclideanLin (triangle 𝕜 ⊙ extremal 𝕜)) := by
   have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hc : (algebraMap ℝ 𝕜) 2 = 2 := map_ofNat _ 2
-  have h2c : ((√2 : ℝ) : 𝕜) ^ 2 = 2 := by rw [← RCLike.ofReal_pow, h2]; exact hc
   have h := le_schatten_top (triangle 𝕜 ⊙ extremal 𝕜) 1 ((√2 : ℝ) : 𝕜)
+  -- the value at `(1, √2)` is `(2√2, 2) / √3`
+  have h₀ : (triangle 𝕜 ⊙ extremal 𝕜) 0 0 * 1 + (triangle 𝕜 ⊙ extremal 𝕜) 0 1 * ((√2 : ℝ) : 𝕜) =
+      ((√2 / √3 + 1 / √3 * √2 : ℝ) : 𝕜) := by
+    rw [triangle_hadamard]
+    simp [extremal_eq]
+  have h₁ : (triangle 𝕜 ⊙ extremal 𝕜) 1 0 * 1 + (triangle 𝕜 ⊙ extremal 𝕜) 1 1 * ((√2 : ℝ) : 𝕜) =
+      ((√2 / √3 * √2 : ℝ) : 𝕜) := by
+    rw [triangle_hadamard]
+    simp [extremal_eq]
+  rw [h₀, h₁, norm_one, RCLike.norm_ofReal, RCLike.norm_ofReal, RCLike.norm_ofReal, sq_abs, sq_abs,
+    sq_abs, h2] at h
   refine le_of_sq_le_sq ?_ (apply_nonneg _ _)
-  have h₀ : ‖(triangle 𝕜 ⊙ extremal 𝕜) 0 0 * 1 + (triangle 𝕜 ⊙ extremal 𝕜) 0 1 *
-      ((√2 : ℝ) : 𝕜)‖ = (√3)⁻¹ * (2 * √2) := by
-    have : (triangle 𝕜 ⊙ extremal 𝕜) 0 0 * 1 + (triangle 𝕜 ⊙ extremal 𝕜) 0 1 *
-        ((√2 : ℝ) : 𝕜) = (((√3)⁻¹ * (2 * √2) : ℝ) : 𝕜) := by
-      simp only [triangle, extremal, smul_of, smul_cons, RCLike.real_smul_eq_coe_mul, map_inv₀,
-        mul_one, smul_empty, smul_neg, Fin.isValue, hadamard_apply, of_apply, cons_val',
-        cons_val_zero, cons_val_fin_one, one_mul, cons_val_one, map_mul, hc]
-      ring
-    rw [this, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
-  have h₁ : ‖(triangle 𝕜 ⊙ extremal 𝕜) 1 0 * 1 + (triangle 𝕜 ⊙ extremal 𝕜) 1 1 *
-      ((√2 : ℝ) : 𝕜)‖ = (√3)⁻¹ * √2 ^ 2 := by
-    have : (triangle 𝕜 ⊙ extremal 𝕜) 1 0 * 1 + (triangle 𝕜 ⊙ extremal 𝕜) 1 1 *
-        ((√2 : ℝ) : 𝕜) = (((√3)⁻¹ * √2 ^ 2 : ℝ) : 𝕜) := by
-      simp only [triangle, extremal, smul_of, smul_cons, RCLike.real_smul_eq_coe_mul, map_inv₀,
-        mul_one, smul_empty, smul_neg, Fin.isValue, hadamard_apply, of_apply, cons_val',
-        cons_val_zero, cons_val_fin_one, cons_val_one, mul_neg, zero_mul, neg_zero, one_mul,
-        zero_add, Nat.ofNat_nonneg, Real.sq_sqrt, map_mul, hc]
-      linear_combination ((algebraMap ℝ 𝕜) √3)⁻¹ * h2c
-    rw [this, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
-  rw [h₀, h₁, norm_one, RCLike.norm_ofReal, abs_of_nonneg (Real.sqrt_nonneg 2), h2] at h
-  have h₂ : ((√3)⁻¹ * (2 * √2)) ^ 2 + ((√3)⁻¹ * 2) ^ 2 = 4 := by
-    rw [mul_pow, mul_pow, mul_pow, inv_pow, h3, h2]
+  have h₂ : (√2 / √3 + 1 / √3 * √2) ^ 2 + (√2 / √3 * √2) ^ 2 = 4 := by
+    rw [show (√2 / √3 + 1 / √3 * √2) ^ 2 + (√2 / √3 * √2) ^ 2 =
+      (4 * √2 ^ 2 + (√2 ^ 2) ^ 2) / √3 ^ 2 by ring, h2, h3]
     norm_num
   rw [div_pow, h3]
   linarith
