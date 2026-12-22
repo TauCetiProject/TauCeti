@@ -18,16 +18,24 @@ import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 
 For a process `X` indexed by a linear order and a starting time `a`, the variation process
 `TauCeti.variationProcess X a` is the real process whose value at time `t ≥ a` is the variation of
-the path of `X` on `[a, t]`. When the paths have locally bounded variation it is nondecreasing, its
-increments are the variations of the path between two times, it has the same total variation as `X`,
-and it is right-continuous (continuous) when the paths of `X` are. Stopping commutes with taking the
-variation process from the initial time (`TauCeti.variationProcess_stopIndicator`).
+the path of `X` on `[a, t]` when that variation is finite, and `0` when it is infinite. When the
+paths have locally bounded variation it is nondecreasing, its increments are the variations of the
+path between two times and dominate the increments of the path, it has the same total variation as
+`X`, and it is right-continuous (continuous) when the paths of `X` are. Stopping commutes with
+taking the variation process from the initial time (`TauCeti.variationProcess_stopIndicator`).
 
-The accumulated variation of a strongly adapted process with right-continuous paths is adapted, on
-every second-countable time index and for the raw filtration: taking the variation does not
-introduce future information. This is `MeasureTheory.StronglyAdapted.eVariationOn_Icc` for the
-extended variation and `MeasureTheory.StronglyAdapted.variationProcess` for the real process. Right
-continuity is required for every path; an arbitrary modification on a null set need not remain
+Let the time index be second-countable with its order topology, and let `X` be strongly adapted with
+right-continuous paths. Taking the variation does not introduce future information, for the raw
+filtration:
+
+* for every starting time `a`, the extended variation on `[a, t]` is strongly adapted
+  (`MeasureTheory.StronglyAdapted.eVariationOn_Icc`);
+* the real variation process from `a` is measurable at every time `t ≥ a` with respect to the
+  information at time `t` (`MeasureTheory.StronglyAdapted.measurable_variationProcess`). Before `a`
+  it depends on the path up to `a`, so strong adaptedness is proved only for the process starting
+  at `⊥`, on an index with a least element (`MeasureTheory.StronglyAdapted.variationProcess`).
+
+Right continuity is required for every path; an arbitrary modification on a null set need not remain
 adapted to an incomplete filtration.
 
 On `ℝ≥0`, if the paths are continuous with locally bounded variation, the variation process is
@@ -60,25 +68,28 @@ namespace TauCeti
 
 section VariationProcess
 
-variable {ι Ω E : Type*} [LinearOrder ι] [PseudoEMetricSpace E] {X : ι → Ω → E} {a s t : ι} {ω : Ω}
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E] {X : ι → Ω → E} {a t : ι} {ω : Ω}
 
 /-- The variation process of `X` from the starting time `a`: at a time `t ≥ a`, its value is the
 variation of the path of `X` on `[a, t]`, as a real number, and at a time `t ≤ a` it is minus the
-variation on `[t, a]`. -/
+variation on `[t, a]`. When that variation is infinite, the value is `0`. -/
 noncomputable def variationProcess (X : ι → Ω → E) (a : ι) : ι → Ω → ℝ :=
   fun t ω ↦ variationOnFromTo (X · ω) univ a t
 
-/-- The variation process is the cumulative variation of the paths. -/
+/-- The variation process is the signed variation `variationOnFromTo` of the paths, which is `0`
+between two times where the variation is infinite. -/
 theorem variationProcess_apply (X : ι → Ω → E) (a t : ι) (ω : Ω) :
     variationProcess X a t ω = variationOnFromTo (X · ω) univ a t := (rfl)
 
-/-- After the starting time, the variation process is the accumulated variation of the path. -/
+/-- After the starting time, the variation process is the accumulated variation of the path if it is
+finite, and `0` otherwise. -/
 theorem variationProcess_of_le (h : a ≤ t) :
     variationProcess X a t ω = (eVariationOn (X · ω) (Icc a t)).toReal := by
   rw [variationProcess_apply, variationOnFromTo.eq_of_le _ _ h, univ_inter]
 
-/-- The variation process from the initial time is the variation of the path up to the current
-time. -/
+/-- The variation process from the initial time is the variation of the path up to the current time
+if it is finite, and `0` otherwise. -/
 theorem variationProcess_bot_apply [OrderBot ι] (X : ι → Ω → E) (t : ι) (ω : Ω) :
     variationProcess X ⊥ t ω = (eVariationOn (X · ω) (Iic t)).toReal := by
   rw [variationProcess_of_le bot_le, Icc_bot]
@@ -103,39 +114,8 @@ theorem ofReal_variationProcess_le (X : ι → Ω → E) (a t : ι) (ω : Ω) :
       ENNReal.ofReal_of_nonpos (variationOnFromTo.nonpos_of_ge _ _ h)]
     exact zero_le
 
-/-- The variation process of a path of locally bounded variation is nondecreasing. -/
-theorem monotone_variationProcess (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) :
-    Monotone (variationProcess X a · ω) :=
-  monotoneOn_univ.1 (variationOnFromTo.monotoneOn hX (mem_univ a))
-
-/-- The variation of a path between two times is the increment of the variation process. -/
-theorem eVariationOn_Icc_eq_ofReal_variationProcess_sub
-    (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) (hst : s ≤ t) :
-    eVariationOn (X · ω) (Icc s t) =
-      ENNReal.ofReal (variationProcess X a t ω - variationProcess X a s ω) := by
-  have hfin := hX s t (mem_univ _) (mem_univ _)
-  rw [variationProcess_apply, variationProcess_apply,
-    variationOnFromTo.sub_right hX (mem_univ a) (mem_univ t) (mem_univ s),
-    variationOnFromTo.eq_of_le _ _ hst, ENNReal.ofReal_toReal hfin, univ_inter]
-
-/-- The increments of the variation process dominate those of the path. -/
-theorem edist_le_ofReal_variationProcess_sub (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι)
-    (hst : s ≤ t) :
-    edist (X s ω) (X t ω) ≤
-      ENNReal.ofReal (variationProcess X a t ω - variationProcess X a s ω) :=
-  hX.edist_le_ofReal_variationOnFromTo_sub (mem_univ a) (mem_univ s) (mem_univ t) hst
-
-/-- The variation process of a path of locally bounded variation has the same total variation as
-the path. -/
-theorem eVariationOn_variationProcess (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) :
-    eVariationOn (variationProcess X a · ω) univ = eVariationOn (X · ω) univ := by
-  rw [eVariationOn.eq_biSup_inter_Icc, eVariationOn.eq_biSup_inter_Icc]
-  refine iSup_congr fun p ↦ iSup_congr fun hp ↦ ?_
-  rw [((monotone_variationProcess hX a).monotoneOn univ).eVariationOn_eq (mem_univ _) (mem_univ _),
-    univ_inter, eVariationOn_Icc_eq_ofReal_variationProcess_sub hX a hp.2.2]
-
 /-- The variation process of a nondecreasing real path is its increment from the starting time. -/
-theorem variationProcess_of_monotone {X : ι → Ω → ℝ} (hX : Monotone (X · ω)) (a t : ι) :
+theorem _root_.Monotone.variationProcess_eq_sub {X : ι → Ω → ℝ} (hX : Monotone (X · ω)) (a t : ι) :
     variationProcess X a t ω = X t ω - X a ω := by
   rcases le_total a t with h | h
   · rw [variationProcess_apply, variationOnFromTo.eq_of_le _ _ h,
@@ -144,20 +124,6 @@ theorem variationProcess_of_monotone {X : ι → Ω → ℝ} (hX : Monotone (X �
   · rw [variationProcess_apply, variationOnFromTo.eq_of_ge _ _ h,
       (hX.monotoneOn univ).eVariationOn_eq (mem_univ _) (mem_univ _),
       ENNReal.toReal_ofReal (sub_nonneg.2 (hX h)), neg_sub]
-
-/-- If a path of locally bounded variation is right-continuous, so is its variation process. -/
-theorem isRightContinuous_variationProcess [TopologicalSpace ι] [OrderTopology ι]
-    (hX : LocallyBoundedVariationOn (X · ω) univ) (hc : IsRightContinuous (X · ω)) (a : ι) :
-    IsRightContinuous (variationProcess X a · ω) :=
-  hX.isRightContinuous_variationOnFromTo hc a
-
-/-- If a path of locally bounded variation is continuous, so is its variation process. -/
-theorem continuous_variationProcess [TopologicalSpace ι] [OrderTopology ι]
-    (hX : LocallyBoundedVariationOn (X · ω) univ) (hc : Continuous (X · ω)) (a : ι) :
-    Continuous (variationProcess X a · ω) :=
-  continuousOn_univ.1 fun t _ ↦
-    (hX.continuousWithinAt_variationOnFromTo_iff (mem_univ a) (mem_univ t)).2
-      hc.continuousWithinAt
 
 /-- Stopping commutes with taking the variation process from the initial time. -/
 theorem variationProcess_stopIndicator [OrderBot ι] [Zero E] (τ : Ω → WithTop ι) (X : ι → Ω → E) :
@@ -188,6 +154,87 @@ end VariationProcess
 
 end TauCeti
 
+namespace LocallyBoundedVariationOn
+
+open TauCeti
+
+variable {ι Ω E : Type*} [LinearOrder ι]
+
+section WeakPseudoEMetricSpace
+
+variable [TopologicalSpace E] [WeakPseudoEMetricSpace E] {X : ι → Ω → E} {s t : ι} {ω : Ω}
+
+/-- The variation process of a path of locally bounded variation is nondecreasing. -/
+theorem monotone_variationProcess (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) :
+    Monotone (variationProcess X a · ω) :=
+  monotoneOn_univ.1 (variationOnFromTo.monotoneOn hX (mem_univ a))
+
+/-- For a path of locally bounded variation, the variation between two times is the increment of the
+variation process. -/
+theorem eVariationOn_Icc_eq_ofReal_variationProcess_sub
+    (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) (hst : s ≤ t) :
+    eVariationOn (X · ω) (Icc s t) =
+      ENNReal.ofReal (variationProcess X a t ω - variationProcess X a s ω) := by
+  have hfin := hX s t (mem_univ _) (mem_univ _)
+  rw [variationProcess_apply, variationProcess_apply,
+    variationOnFromTo.sub_right hX (mem_univ a) (mem_univ t) (mem_univ s),
+    variationOnFromTo.eq_of_le _ _ hst, ENNReal.ofReal_toReal hfin, univ_inter]
+
+/-- For a path of locally bounded variation, the increments of the variation process dominate those
+of the path. -/
+theorem edist_le_ofReal_variationProcess_sub (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι)
+    (hst : s ≤ t) :
+    edist (X s ω) (X t ω) ≤
+      ENNReal.ofReal (variationProcess X a t ω - variationProcess X a s ω) :=
+  hX.edist_le_ofReal_variationOnFromTo_sub (mem_univ a) (mem_univ s) (mem_univ t) hst
+
+/-- For a real path of locally bounded variation, the increments of the variation process bound the
+absolute values of those of the path. -/
+theorem abs_sub_le_variationProcess_sub {X : ι → Ω → ℝ}
+    (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) (hst : s ≤ t) :
+    |X t ω - X s ω| ≤ variationProcess X a t ω - variationProcess X a s ω :=
+  variationOnFromTo.abs_sub_le_sub_of_le hX (mem_univ a) (mem_univ s) (mem_univ t) hst
+
+/-- On every set of times, the variation of a path of locally bounded variation is at most that of
+its variation process. -/
+theorem eVariationOn_le_eVariationOn_variationProcess
+    (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) (u : Set ι) :
+    eVariationOn (X · ω) u ≤ eVariationOn (variationProcess X a · ω) u := by
+  refine iSup_mono fun p ↦ Finset.sum_le_sum fun i _ ↦ ?_
+  have hi := p.2.property.1 i.le_succ
+  rw [edist_comm, edist_dist (variationProcess X a _ ω), Real.dist_eq,
+    abs_of_nonneg (sub_nonneg.2 (hX.monotone_variationProcess a hi))]
+  exact hX.edist_le_ofReal_variationProcess_sub a hi
+
+/-- The variation process of a path of locally bounded variation has the same total variation as
+the path. -/
+theorem eVariationOn_variationProcess (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) :
+    eVariationOn (variationProcess X a · ω) univ = eVariationOn (X · ω) univ := by
+  rw [eVariationOn.eq_biSup_inter_Icc, eVariationOn.eq_biSup_inter_Icc]
+  refine iSup_congr fun p ↦ iSup_congr fun hp ↦ ?_
+  rw [((hX.monotone_variationProcess a).monotoneOn univ).eVariationOn_eq (mem_univ _) (mem_univ _),
+    univ_inter, hX.eVariationOn_Icc_eq_ofReal_variationProcess_sub a hp.2.2]
+
+end WeakPseudoEMetricSpace
+
+variable [PseudoEMetricSpace E] [TopologicalSpace ι] [OrderTopology ι] {X : ι → Ω → E} {ω : Ω}
+
+/-- If a path of locally bounded variation is right-continuous, so is its variation process. -/
+theorem isRightContinuous_variationProcess
+    (hX : LocallyBoundedVariationOn (X · ω) univ) (hc : IsRightContinuous (X · ω)) (a : ι) :
+    IsRightContinuous (variationProcess X a · ω) :=
+  hX.isRightContinuous_variationOnFromTo hc a
+
+/-- If a path of locally bounded variation is continuous, so is its variation process. -/
+theorem continuous_variationProcess
+    (hX : LocallyBoundedVariationOn (X · ω) univ) (hc : Continuous (X · ω)) (a : ι) :
+    Continuous (variationProcess X a · ω) :=
+  continuousOn_univ.1 fun t _ ↦
+    (hX.continuousWithinAt_variationOnFromTo_iff (mem_univ a) (mem_univ t)).2
+      hc.continuousWithinAt
+
+end LocallyBoundedVariationOn
+
 namespace MeasureTheory.StronglyAdapted
 
 section Variation
@@ -197,7 +244,7 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology
   [PseudoEMetricSpace E] {X : ι → Ω → E}
 
 /-- The extended accumulated variation of a strongly adapted process with right-continuous paths is
-adapted, without any finiteness assumption on the variation. -/
+strongly adapted, without any finiteness assumption on the variation. -/
 theorem eVariationOn_Icc (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsRightContinuous (X · ω)) (a : ι) :
     StronglyAdapted ℱ fun t ω ↦ eVariationOn (X · ω) (Icc a t) := by
   intro t
@@ -206,16 +253,22 @@ theorem eVariationOn_Icc (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsRightConti
     (fun _ (hs : _ ∈ Icc a t) ↦ hX.stronglyMeasurable_le hs.2)
     fun ω ↦ (hc ω).isRightContinuousOn).stronglyMeasurable
 
+/-- The variation process from any starting time `a` of a strongly adapted process with
+right-continuous paths is measurable at every time `t ≥ a` with respect to the information at time
+`t`. -/
+theorem measurable_variationProcess (hX : StronglyAdapted ℱ X)
+    (hc : ∀ ω, IsRightContinuous (X · ω)) {a t : ι} (h : a ≤ t) :
+    Measurable[ℱ t] (TauCeti.variationProcess X a t) := by
+  simpa only [← TauCeti.variationProcess_of_le (X := X) h] using
+    ((hX.eVariationOn_Icc hc a) t).measurable.ennreal_toReal
+
 /-- The variation process from the initial time of a strongly adapted process with right-continuous
-paths is adapted. For paths of locally bounded variation its values are the finite variations of
-the path, not an infinite-value fallback. -/
+paths is strongly adapted. For paths of locally bounded variation its values are the finite
+variations of the path, not an infinite-value fallback. -/
 theorem variationProcess [OrderBot ι] (hX : StronglyAdapted ℱ X)
     (hc : ∀ ω, IsRightContinuous (X · ω)) :
-    StronglyAdapted ℱ (TauCeti.variationProcess X ⊥) := by
-  intro t
-  let : MeasurableSpace Ω := ℱ t
-  simpa only [← TauCeti.variationProcess_of_le (X := X) (bot_le : ⊥ ≤ t)] using
-    ((hX.eVariationOn_Icc hc ⊥) t).measurable.ennreal_toReal.stronglyMeasurable
+    StronglyAdapted ℱ (TauCeti.variationProcess X ⊥) :=
+  fun _ ↦ (hX.measurable_variationProcess hc bot_le).stronglyMeasurable
 
 /-- The variation process of a continuous adapted process with locally bounded variation is
 predictable on the original filtration. No usual-conditions hypothesis is needed. -/
@@ -224,7 +277,7 @@ theorem isStronglyPredictable_variationProcess {ℱ : Filtration ℝ≥0 m} {X :
     (hv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ) :
     IsStronglyPredictable ℱ (TauCeti.variationProcess X 0) :=
   (hX.variationProcess fun ω ↦ (hc ω).isRightContinuous).isStronglyPredictable_of_continuous
-    fun ω ↦ TauCeti.continuous_variationProcess (hv ω) (hc ω) 0
+    fun ω ↦ (hv ω).continuous_variationProcess (hc ω) 0
 
 end Variation
 
@@ -246,7 +299,7 @@ theorem exists_stieltjesFunction_sub_stieltjesFunction (hX : StronglyAdapted ℱ
       ∀ t ω, p ω t + q ω t = TauCeti.variationProcess X 0 t ω := by
   let V := TauCeti.variationProcess X 0
   have hVc (ω) : Continuous (fun t => V t ω) :=
-    TauCeti.continuous_variationProcess (hv ω) (hc ω) 0
+    (hv ω).continuous_variationProcess (hc ω) 0
   -- The canonical signed-variation parts preserve adaptation, unlike arbitrary pathwise choices.
   have hpc (ω) : Continuous (fun t => (V t ω + X t ω - X 0 ω) / 2) :=
     (((hVc ω).add (hc ω)).sub continuous_const).div_const 2

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 public import Mathlib.Topology.Order.Cadlag
-import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 
 /-!
@@ -17,7 +16,7 @@ The variation of a right-continuous function on a set `s` is its variation on an
 that meets every right neighbourhood of every point of `s`
 (`IsRightContinuousOn.eVariationOn_eq_of_mem_closure_inter_Ici`). On a second-countable order such
 a `d` can be chosen countable, independently of the function
-(`IsRightContinuousOn.exists_countable_eVariationOn_eq`), so that the variation of a
+(`Set.exists_countable_eVariationOn_eq`), so that the variation of a
 right-continuous path on an uncountable set depends only on countably many of its values. A dense
 subset is not enough: it must contain the points isolated from the right in `s`.
 
@@ -37,11 +36,11 @@ variable {α M : Type*} [LinearOrder α] [TopologicalSpace α] [PseudoEMetricSpa
 
 section Dense
 
-variable [OrderTopology α] {s d : Set α}
+variable {s d : Set α}
 
 /-- The variation of a right-continuous function on `s` is its variation on every subset `d` of `s`
 such that each point `x` of `s` is a limit of points of `d` in `[x, ∞)`. -/
-theorem IsRightContinuousOn.eVariationOn_eq_of_mem_closure_inter_Ici
+theorem IsRightContinuousOn.eVariationOn_eq_of_mem_closure_inter_Ici [ClosedIciTopology α]
     (hf : IsRightContinuousOn f s) (hds : d ⊆ s) (hd : ∀ x ∈ s, x ∈ closure (d ∩ Ici x)) :
     eVariationOn f d = eVariationOn f s := by
   refine le_antisymm (eVariationOn.mono f hds) ?_
@@ -73,7 +72,7 @@ theorem IsRightContinuousOn.eVariationOn_eq_of_mem_closure_inter_Ici
 
 /-- On a second-countable order, every set `s` has a countable subset `d` that computes the
 variation on `s` of all right-continuous functions. -/
-theorem IsRightContinuousOn.exists_countable_eVariationOn_eq [SecondCountableTopology α]
+theorem Set.exists_countable_eVariationOn_eq [OrderTopology α] [SecondCountableTopology α]
     (s : Set α) :
     ∃ d ⊆ s, d.Countable ∧
       ∀ f : α → M, IsRightContinuousOn f s → eVariationOn f d = eVariationOn f s := by
@@ -85,15 +84,6 @@ end Dense
 namespace LocallyBoundedVariationOn
 
 variable [OrderTopology α]
-
-/-- A function of locally bounded variation with values in a complete space has a left limit at
-every point. -/
-theorem exists_tendsto_nhdsLT [CompleteSpace M] (hf : LocallyBoundedVariationOn f univ) (x : α) :
-    ∃ l, Tendsto f (𝓝[<] x) (𝓝 l) := by
-  rcases (Iio x).eq_empty_or_nonempty with h | ⟨b, hb⟩
-  · exact ⟨f x, by simp [h]⟩
-  · have h := (hf b x (mem_univ _) (mem_univ _)).exists_tendsto_left x
-    rwa [univ_inter, show Icc b x ∩ Iio x = Ico b x by grind, nhdsWithin_Ico_eq_nhdsLT hb] at h
 
 /-- A right-continuous function of locally bounded variation with values in a complete space is
 càdlàg. -/
