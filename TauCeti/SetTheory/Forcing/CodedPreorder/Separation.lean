@@ -167,15 +167,9 @@ private theorem realize_toExtension_sumElim_iff {G : PFilter P.Cond}
     φ.Realize (Sum.elim (PName.toExtension (G : Set P.Cond) ∘ v)
         ![PName.toExtension (G : Set P.Cond) τ]) ↔
       ∃ p ∈ G, PName.Forces P.groundNames φ (Sum.elim v ![τ]) Fin.elim0 p := by
-  have h : PName.toExtension (G : Set P.Cond) ∘ Sum.elim v ![τ] = Sum.elim
-      (PName.toExtension (G : Set P.Cond) ∘ v) ![PName.toExtension (G : Set P.Cond) τ] := by
-    rw [Sum.comp_elim]
-    congr 1
-    funext i
-    rw [Fin.fin_one_eq_zero i]
-    rfl
-  rw [← realize_toExtension_iff_exists_forces hM hG, h, Formula.Realize]
-  exact iff_of_eq (congrArg _ (Subsingleton.elim _ _))
+  -- `FinVec.map f ![a]` unfolds to `![f a]`, the intended use of `FinVec.map_eq`.
+  rw [← formula_realize_toExtension_iff_exists_forces hM hG, Sum.comp_elim, ← FinVec.map_eq]
+  rfl
 
 /-- Forcing of a formula with parameters assigned the ground names `v`, as a relation between a
 condition and the code of the name assigned to the further variable, is definable over the
