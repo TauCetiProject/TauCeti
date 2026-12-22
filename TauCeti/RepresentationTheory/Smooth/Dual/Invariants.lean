@@ -43,6 +43,16 @@ section Invariants
 
 variable (U : OpenSubgroup G) [CompactSpace U] (hU : TauCeti.HasUnitProOrder A U)
 
+/-- A linear form composed with the averaging projector of an open subgroup is a smooth vector of
+the dual. -/
+theorem comp_smoothAverage_mem_smoothVectors_dual (l : Dual A V) :
+    l ∘ₗ smoothAverage (ρ.comp U.toSubgroup.subtype) hU ∈ ρ.dual.smoothVectors :=
+  mem_smoothVectors_iff_exists_openSubgroup.2 ⟨U, fun u hu ↦ mem_stabilizer.2 <|
+    LinearMap.ext fun v ↦ by
+      rw [dual_apply, Dual.transpose_apply, LinearMap.comp_apply, LinearMap.comp_apply]
+      exact congrArg l (smoothAverage_apply_apply (ρ.comp U.toSubgroup.subtype) hU
+        ⟨u⁻¹, inv_mem hu⟩ v)⟩
+
 private noncomputable def smoothDualInvariantsEquivAlgebraic :
     invariants (V := ρ.dual.smoothVectors.toSubmodule)
         (ρ.smoothDual.comp U.toSubgroup.subtype) ≃ₗ[A]

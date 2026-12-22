@@ -16,6 +16,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Matrix
 -- `Basis.piTensorProduct`, the basis of pure tensors the tensor-power entries are read
 -- against.
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+-- `Representation.IntertwiningMap.dualMap` occurs in the statements below.
+public import TauCeti.RepresentationTheory.Intertwining
 -- `Representation.tensorPower` occurs in the statements below.
 public import TauCeti.RepresentationTheory.Tensor.Power
 -- `PiTensorProduct.toMatrix_map` computes the entries of a tensor power.
@@ -57,6 +59,8 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 * `Representation.matrixCoefficient`: the function `g ↦ ξ (ρ g x)`.
 * `Representation.matrixCoefficient_conj`: invariance under conjugation by an element that fixes
   the linear form and the vector.
+* `Representation.IntertwiningMap.matrixCoefficient_dualMap`: the matrix coefficients of the
+  transpose of an intertwining map.
 * `Representation.matrixCoefficient_conj_const`: the same for simultaneous conjugation of tuples.
 * `Representation.matrixCoefficient_tprod`: the coefficient of a tensor product of representations
   at pure tensors is the product of the coefficients.
@@ -178,6 +182,14 @@ end Monoid
 section Group
 
 variable [Group G]
+
+/-- The matrix coefficients of the transpose of an intertwining map `f`: the coefficient at
+`f.dualMap ξ` and `x` is the coefficient of the target at `ξ` and `f x`. -/
+theorem IntertwiningMap.matrixCoefficient_dualMap {ρ : Representation R G V}
+    {σ : Representation R G U} (f : ρ.IntertwiningMap σ) (ξ : Module.Dual R U) (x : V) :
+    ρ.matrixCoefficient (f.dualMap ξ) x = σ.matrixCoefficient ξ (f x) :=
+  funext fun g ↦ by
+    rw [matrixCoefficient_apply, matrixCoefficient_apply, f.dualMap_apply_apply, f.isIntertwining]
 
 /-- If `k` fixes the linear form and the vector, then conjugation by `k` does not change the
 matrix coefficient. -/

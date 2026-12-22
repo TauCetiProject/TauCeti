@@ -49,9 +49,10 @@ admissible.
   `g ↦ e_K (ρ(g) v)` span a finite-dimensional space.
 * `Representation.HasCompactCoefficients.isAdmissible`: a finitely generated compact representation
   is admissible.
-* `Representation.HasCompactCoefficients.of_surjective`,
-  `Representation.HasCompactCoefficients.of_injective`: quotients and subrepresentations of compact
-  representations are compact.
+* `Representation.HasCompactCoefficients.of_surjective`: quotients of compact representations are
+  compact.
+* `Representation.HasCompactCoefficients.of_injective`: subrepresentations of compact
+  representations are compact, under the assumption on `G` and `k` above.
 * `Representation.hasCompactCoefficients_iff_compactSpace_of_isTrivial`: a nonzero trivial
   representation is compact exactly when the group is compact.
 
@@ -67,28 +68,6 @@ open Function Module Set
 open scoped MonoidAlgebra
 
 namespace Representation
-
-section MatrixCoefficient
-
-variable {A G V W : Type*} [CommSemiring A] [Group G] [AddCommMonoid V] [Module A V]
-  [AddCommMonoid W] [Module A W] (ρ : Representation A G V) {σ : Representation A G W}
-
-variable {ρ} in
-/-- The matrix coefficients of a quotient are matrix coefficients of the representation. -/
-theorem IntertwiningMap.matrixCoefficient_apply_right (f : ρ.IntertwiningMap σ) (l : Dual A W)
-    (v : V) :
-    σ.matrixCoefficient l (f v) = ρ.matrixCoefficient (f.dualMap l) v :=
-  funext fun g ↦ by
-    rw [matrixCoefficient_apply, matrixCoefficient_apply, f.dualMap_apply_apply, f.isIntertwining]
-
-/-- The matrix coefficients of a smooth representation are locally constant. -/
-theorem isLocallyConstant_matrixCoefficient [TopologicalSpace G]
-    [ContinuousConstSMul G G] [IsSmooth ρ] (l : Dual A V) (v : V) :
-    IsLocallyConstant (ρ.matrixCoefficient l v) :=
-  (funext (ρ.matrixCoefficient_apply l v) : ρ.matrixCoefficient l v = _) ▸
-    (ρ.isLocallyConstant_orbit v).comp l
-
-end MatrixCoefficient
 
 section Defs
 
@@ -175,7 +154,7 @@ theorem HasCompactCoefficients.of_surjective [HasCompactCoefficients ρ] (f : ρ
   toIsSmooth := .of_surjective f hf
   hasCompactSupport_matrixCoefficient hl w := by
     obtain ⟨v, rfl⟩ := hf w
-    rw [f.matrixCoefficient_apply_right]
+    rw [← f.matrixCoefficient_dualMap]
     exact hasCompactSupport_matrixCoefficient (f.dualMap_mem_smoothVectors hl) v
 
 /-- Compactness is invariant under equivalence of representations. -/
@@ -184,43 +163,45 @@ theorem Equiv.hasCompactCoefficients_iff (e : ρ.Equiv σ) :
   ⟨fun _ ↦ .of_surjective e.toIntertwiningMap e.surjective,
     fun _ ↦ .of_surjective e.symm.toIntertwiningMap e.symm.surjective⟩
 
+/-- A quotient of a representation that is compact modulo the centre is again so. -/
+theorem HasCompactCoefficientsModCenter.of_surjective [HasCompactCoefficientsModCenter ρ]
+    (f : ρ.IntertwiningMap σ) (hf : Surjective f) : HasCompactCoefficientsModCenter σ where
+  toIsSmooth := .of_surjective f hf
+  isCompact_closure_image_support_matrixCoefficient hl w := by
+    obtain ⟨v, rfl⟩ := hf w
+    rw [← f.matrixCoefficient_dualMap]
+    exact isCompact_closure_image_support_matrixCoefficient (f.dualMap_mem_smoothVectors hl) v
+
+/-- Compactness modulo the centre is invariant under equivalence of representations. -/
+theorem Equiv.hasCompactCoefficientsModCenter_iff (e : ρ.Equiv σ) :
+    HasCompactCoefficientsModCenter ρ ↔ HasCompactCoefficientsModCenter σ :=
+  ⟨fun _ ↦ .of_surjective e.toIntertwiningMap e.surjective,
+    fun _ ↦ .of_surjective e.symm.toIntertwiningMap e.symm.surjective⟩
+
 /-- The direct sum of two compact representations is compact. -/
 instance HasCompactCoefficients.prod [HasCompactCoefficients ρ] [HasCompactCoefficients σ] :
     HasCompactCoefficients (ρ.prod σ) where
   hasCompactSupport_matrixCoefficient {l} hl x := by
+    let i := IntertwiningMap.inl A ρ σ
+    let j := IntertwiningMap.inr A ρ σ
     have h : (ρ.prod σ).matrixCoefficient l x =
-        ρ.matrixCoefficient (l ∘ₗ .inl A V W) x.1 + σ.matrixCoefficient (l ∘ₗ .inr A V W) x.2 :=
-      funext fun g ↦ by simp [matrixCoefficient_apply, ← map_add]
+        ρ.matrixCoefficient (i.dualMap l) x.1 + σ.matrixCoefficient (j.dualMap l) x.2 := by
+      -- `i` and `j` are the maps `v ↦ (v, 0)` and `w ↦ (0, w)`.
+      have hx : x = i x.1 + j x.2 := Prod.ext (add_zero _).symm (zero_add _).symm
+      funext g
+      rw [Pi.add_apply, i.matrixCoefficient_dualMap, j.matrixCoefficient_dualMap,
+        ← matrixCoefficient_add_right, ← hx]
     rw [h]
-    rw [mem_smoothVectors_iff] at hl
-    refine (hasCompactSupport_matrixCoefficient (mem_smoothVectors_iff.2 <|
-      Subgroup.isOpen_mono (fun g hg ↦ ?_) hl) _).add (hasCompactSupport_matrixCoefficient
-        (mem_smoothVectors_iff.2 <| Subgroup.isOpen_mono (fun g hg ↦ ?_) hl) _)
-    all_goals
-      refine mem_stabilizer.2 (LinearMap.ext fun y ↦ ?_)
-    · simpa [dual_apply, Dual.transpose_apply] using
-        LinearMap.congr_fun (mem_stabilizer.1 hg) (y, 0)
-    · simpa [dual_apply, Dual.transpose_apply] using
-        LinearMap.congr_fun (mem_stabilizer.1 hg) (0, y)
+    exact (hasCompactSupport_matrixCoefficient (i.dualMap_mem_smoothVectors hl) x.1).add
+      (hasCompactSupport_matrixCoefficient (j.dualMap_mem_smoothVectors hl) x.2)
 
 end Quotient
 
 section Average
 
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsSmooth ρ]
+  [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] {ρ : Representation A G V} [IsSmooth ρ]
 
-/-- A linear form composed with the averaging projector of an open subgroup is smooth. -/
-theorem comp_smoothAverage_mem_smoothVectors_dual (K : OpenSubgroup G) [CompactSpace K]
-    (hK : TauCeti.HasUnitProOrder A K) (l : Dual A V) :
-    l ∘ₗ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK ∈ ρ.dual.smoothVectors :=
-  mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, fun k hk ↦ mem_stabilizer.2 <|
-    LinearMap.ext fun v ↦ by
-      rw [dual_apply, Dual.transpose_apply, LinearMap.comp_apply, LinearMap.comp_apply]
-      exact congrArg l (smoothAverage_apply_apply (ρ.comp (K : Subgroup G).subtype) hK
-        ⟨k⁻¹, inv_mem hk⟩ v)⟩
-
-variable {ρ} in
 /-- If all the functions `g ↦ e_K (ρ(g) v)` are compactly supported, then the representation is
 compact. -/
 theorem HasCompactCoefficients.of_hasCompactSupport_smoothAverage
@@ -324,7 +305,7 @@ theorem isAdmissible [HasCompactCoefficients ρ] [Module.Finite k[G] ρ.asModule
         fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK
           (ρ g (ρ.asModuleEquiv v))) := by
       rw [← range_smoothAverage (ρ.comp (K : Subgroup G).subtype) hK, LinearMap.range_eq_map,
-        ← ρ.span_iUnion_range_apply_eq_top hs, Submodule.map_span, image_iUnion₂,
+        ← ρ.span_biUnion_range_apply_eq_top hs, Submodule.map_span, image_iUnion₂,
         Submodule.span_iUnion₂]
       refine biSup_congr fun v _ ↦ congrArg _ ?_
       rw [← range_comp]
@@ -335,7 +316,9 @@ theorem isAdmissible [HasCompactCoefficients ρ] [Module.Finite k[G] ρ.asModule
     have := Module.Finite.iff_fg.2 hfg
     infer_instance
 
-/-- A representation embedding into a compact one is compact. -/
+/-- A representation embedding into a compact one is compact, over a field in which the compact
+open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`: smooth linear forms
+then extend to smooth linear forms. -/
 theorem of_injective [HasCompactCoefficients σ] (hG : TauCeti.HasCofinalUnitProOrder k G)
     (f : ρ.IntertwiningMap σ) (hf : Injective f) : HasCompactCoefficients ρ where
   toIsSmooth := .of_injective f hf
@@ -344,7 +327,7 @@ theorem of_injective [HasCompactCoefficients σ] (hG : TauCeti.HasCofinalUnitPro
     obtain ⟨m, hm⟩ := f.smoothDualMap_surjective_of_injective hf hG ⟨l, hl⟩
     have hm' : f.dualMap m.val = l := LinearMap.ext fun w ↦ by
       simpa using LinearMap.congr_fun (congrArg Subtype.val hm) w
-    rw [← hm', ← f.matrixCoefficient_apply_right]
+    rw [← hm', f.matrixCoefficient_dualMap]
     exact hasCompactSupport_matrixCoefficient m.property (f v)
 
 end HasCompactCoefficients
@@ -361,14 +344,22 @@ theorem hasCompactCoefficients_iff_hasCompactSupport_smoothAverage [IsSmooth ρ]
   ⟨fun _ K _ hK v ↦ HasCompactCoefficients.hasCompactSupport_smoothAverage K hK v,
     fun h ↦ .of_hasCompactSupport_smoothAverage hG h⟩
 
-omit [IsTopologicalGroup G] in
+end Field
+
+section Trivial
+
+variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V]
+
 /-- **A nonzero trivial representation is compact exactly when the group is compact**: its nonzero
-matrix coefficients are nonzero constants. -/
-theorem hasCompactCoefficients_iff_compactSpace_of_isTrivial [SeparatelyContinuousMul G]
-    [Nontrivial V] [ρ.IsTrivial] : HasCompactCoefficients ρ ↔ CompactSpace G := by
+matrix coefficients are nonzero constants. The representation space is assumed projective, which is
+automatic over a field; this provides a linear form that does not vanish at a given nonzero
+vector. -/
+theorem hasCompactCoefficients_iff_compactSpace_of_isTrivial [Module.Projective A V] [Nontrivial V]
+    {ρ : Representation A G V} [ρ.IsTrivial] : HasCompactCoefficients ρ ↔ CompactSpace G := by
   refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨l, hl⟩ := Module.Projective.exists_dual_ne_zero k hv
+  obtain ⟨l, hl⟩ := Module.Projective.exists_dual_ne_zero A hv
   have hls : l ∈ ρ.dual.smoothVectors := by
     rw [smoothVectors_dual_eq_top_of_isTrivial]
     exact Submodule.mem_top
@@ -378,6 +369,6 @@ theorem hasCompactCoefficients_iff_compactSpace_of_isTrivial [SeparatelyContinuo
   rw [tsupport, hsupp, closure_univ] at hc
   exact ⟨hc⟩
 
-end Field
+end Trivial
 
 end Representation
