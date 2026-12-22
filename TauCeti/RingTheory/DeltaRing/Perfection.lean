@@ -240,6 +240,12 @@ theorem coeff_coeffZeroEquiv_symm (x : A) (n : ℕ) :
     coeff p A n ((coeffZeroEquiv hA).symm x) = hA.frobeniusEquiv.symm^[n] x :=
   coeff_lift hA _ n x
 
+/-- The inverse of `coeffZeroEquiv` is a left inverse of the zeroth coefficient. -/
+@[simp]
+theorem coeffZeroEquiv_symm_coeff_zero (a : limPerfection p A) :
+    (coeffZeroEquiv hA).symm (coeff p A 0 a) = a := by
+  rw [RingEquiv.symm_apply_eq, coeffZeroEquiv_apply]
+
 end Perfect
 
 end limPerfection
