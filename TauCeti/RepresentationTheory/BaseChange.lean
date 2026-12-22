@@ -1152,16 +1152,8 @@ noncomputable def baseChangeFDRepUnitIso :
     (FDRep.of (Representation.baseChange k' (𝟙_ (FDRep k G)).ρ) : FDRep k' G) ≅
       𝟙_ (FDRep k' G) :=
   (baseChangeTrivialEquiv (O := k) (G := G) (A := k')).toLinearEquiv.toFDRepIso fun g z => by
-    rw [FDRep.of_ρ', Representation.baseChange_apply, FDRep.tensorUnit_ρ, FDRep.tensorUnit_ρ]
-    -- The rewritten goal is `Representation.IntertwiningMap.isIntertwining` for
-    -- `baseChangeTrivialEquiv` up to unfolding `Representation.baseChange`,
-    -- `Representation.trivial` and the `Representation.Equiv` coercions; state it explicitly.
-    change (baseChangeTrivialEquiv (O := k) (G := G) (A := k')).toIntertwiningMap
-        (Representation.baseChange k' (Representation.trivial k G k) g z) =
-      Representation.trivial k' G k' g
-        ((baseChangeTrivialEquiv (O := k) (G := G) (A := k')).toIntertwiningMap z)
-    exact Representation.IntertwiningMap.isIntertwining _ _
-      (baseChangeTrivialEquiv (O := k) (G := G) (A := k')).toIntertwiningMap g z
+    rw [FDRep.of_ρ', Representation.baseChange_apply, FDRep.tensorUnit_ρ, FDRep.tensorUnit_ρ,
+      LinearMap.baseChange_id, LinearMap.id_apply, LinearMap.id_apply]
 
 /-- **Tensor products are preserved**: extending the scalars of a tensor product of
 representations gives the tensor product over `k'` of the extensions. -/

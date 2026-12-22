@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Brauer
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Induction
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Surjectivity.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.InducedClasses
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SimpleBasis
 public import TauCeti.RepresentationTheory.GroupAlgebra.SimpleLift
 
 /-!
@@ -59,7 +60,7 @@ variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K] [CharZero K]
   {G : Type u} [Group G] [Finite G]
 
-/-! ### Surjectivity for elementary groups and in residue characteristic zero -/
+/-! ### Surjectivity in residue characteristic zero -/
 
 section SurjectiveCases
 
@@ -142,53 +143,6 @@ theorem decompositionMap_surjective {ζ : K}
 end SurjectiveCases
 
 /-! ### The span of the decomposition rows -/
-
-/-- The classes of the scalar extensions `K ⊗_O L c` span `G₀(K[G])`: every class is an
-integral combination of simple classes
-(`TauCeti.addSubgroup_eq_top_of_forall_isSimpleModule_mem`), and the exhaustiveness
-hypothesis `hexh` puts every simple class among the scalar extensions, through
-`Representation.ofModule'` and `TauCeti.Representation.isIrreducible_ofModule'_iff`. -/
-private theorem span_range_exactK0_baseChange_eq_top
-    {O : Type u} [CommRing O]
-    {K : Type u} [Field K] [Algebra O K]
-    {G : Type u} [Group G] [Finite G] {κ : Type u}
-    (L : κ → Type u) [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)]
-    [∀ c, Module.Finite O (L c)]
-    (ρ : ∀ c, Representation O G (L c))
-    (hexh : ∀ (V : Type u) [AddCommGroup V] [Module K V]
-      [FiniteDimensional K V] (σ : Representation K G V),
-      σ.IsIrreducible →
-        ∃ c, Nonempty (σ.Equiv (Representation.baseChange K (ρ c)))) :
-    Submodule.span ℤ (Set.range fun c ↦
-      (ExactK0.of (FGModuleCat.of K[G]
-        (Representation.baseChange K (ρ c)).asModule) :
-        ExactK0 (finiteModulesExactStructure K[G]))) = ⊤ := by
-  have hfin : IsArtinianRing K[G] := IsArtinianRing.of_finite K K[G]
-  have htop := addSubgroup_eq_top_of_forall_isSimpleModule_mem
-    (R := K[G])
-    (H := (Submodule.span ℤ (Set.range fun c ↦
-      (ExactK0.of (FGModuleCat.of K[G]
-        (Representation.baseChange K (ρ c)).asModule) :
-        ExactK0 (finiteModulesExactStructure K[G])))).toAddSubgroup) (by
-    intro V _ _ _ _
-    let : Module K V := Module.restrictScalars K K[G] V
-    have : IsScalarTower K K[G] V := IsScalarTower.restrictScalars K K[G] V
-    have : Module.Finite K V := Module.Finite.trans K[G] V
-    have hfd : FiniteDimensional K V := inferInstance
-    let σ := Representation.ofModule' (k := K) (G := G) V
-    have hσ : σ.IsIrreducible := by
-      rw [Representation.isIrreducible_ofModule'_iff]
-      exact inferInstance
-    obtain ⟨c, ⟨e⟩⟩ := hexh V σ hσ
-    have hEq : (ExactK0.of (FGModuleCat.of K[G] V) :
-        ExactK0 (finiteModulesExactStructure K[G])) =
-        ExactK0.of (FGModuleCat.of K[G]
-          (Representation.baseChange K (ρ c)).asModule) :=
-      ExactK0.of_congr ((Representation.ofModule'AsModuleEquiv V).symm.trans
-        (Representation.asModuleLinearEquivOfEquiv e)).toFGModuleCatIso
-    rw [hEq]
-    exact Submodule.subset_span (Set.mem_range_self c))
-  exact Submodule.toAddSubgroup_eq_top.mp htop
 
 /-- The class `[S j]` is an integral combination of reduction classes: a preimage `x` of
 `[S j]` under the decomposition map is a combination of the scalar extensions
@@ -277,7 +231,7 @@ private theorem pi_single_mem_span_of_mem_span_reductionK0
 /-- The `j`-th standard basis vector of `ℤ^ι` lies in the span of the decomposition rows:
 it is the Jordan–Hölder coordinate vector of the class `[S j]`, that class is a decomposition
 image by `TauCeti.decompositionMap_surjective`, its preimage is a combination of the scalar
-extensions `K ⊗_O L c` by `span_range_exactK0_baseChange_eq_top`, and the coordinates of the
+extensions `K ⊗_O L c` by `span_range_exactK0OfFamily_eq_top`, and the coordinates of the
 reduction class of `ρ c` are the row entries, by `TauCeti.jordanHolderCoordinate_of` and
 `TauCeti.reductionK0_def`. The Kronecker-delta computation is
 `TauCeti.jordanHolderCoordinate_exactK0OfFamily`. -/
@@ -309,7 +263,19 @@ private theorem pi_single_mem_span_decompositionRows
   have hxspan : x ∈ Submodule.span ℤ (Set.range fun c ↦
       ExactK0.of (FGModuleCat.of (FractionRing O)[G]
         (Representation.baseChange (FractionRing O) (ρ c)).asModule)) := by
-    rw [span_range_exactK0_baseChange_eq_top L ρ hexh]
+    have hspan : Submodule.span ℤ (Set.range fun c ↦
+        ExactK0.of (FGModuleCat.of (FractionRing O)[G]
+          (Representation.baseChange (FractionRing O) (ρ c)).asModule)) = ⊤ :=
+      let T : κ → FGModuleCat.{u} (FractionRing O)[G] := fun c ↦
+        FGModuleCat.of (FractionRing O)[G]
+          (Representation.baseChange (FractionRing O) (ρ c)).asModule
+      funext (exactK0OfFamily_apply T) ▸ span_range_exactK0OfFamily_eq_top T
+        (isExhaustiveSimpleFamily_of_forall_isIrreducible T fun σ hσ ↦
+          have := hσ.finiteDimensional_of_finite_range (Set.finite_range _)
+          let ⟨c, ⟨e⟩⟩ := hexh _ σ hσ
+          let he := Representation.asModuleLinearEquivOfEquiv e
+          ⟨c, ⟨he⟩⟩)
+    rw [hspan]
     exact Submodule.mem_top
   exact pi_single_mem_span_of_mem_span_reductionK0 S hSnoniso L ρ j
     (exactK0OfFamily_mem_span_reductionK0 S L ρ j x hx hxspan)
