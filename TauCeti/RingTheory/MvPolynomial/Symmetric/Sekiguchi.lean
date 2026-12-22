@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.Algebra.MvPolynomial.EulerOperator
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Symmetrizer
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.Data.Fin.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.AlternantQuotient
 
 /-!
@@ -20,8 +20,9 @@ variables `x₀, …, x_{N-1}`. For parameters `α` and `u`, Sekiguchi's operato
 
 `S(u) = a_δ⁻¹ ∑_w sign(w) x^{w δ} ∏ᵢ (u + (w δ)ᵢ + α xᵢ ∂ᵢ)`,
 
-the sum running over the permutations `w` of the variables. The Jack polynomials with parameter
-`α` are its symmetric eigenfunctions, simultaneously for all `u`.
+the sum running over the permutations `w` of the variables. For generic `α`, for instance over
+the field `ℚ(α)`, the Jack polynomials with parameter `α` are its symmetric eigenfunctions,
+simultaneously for all `u`.
 
 This file realises `S(u)` as an `R`-linear endomorphism `TauCeti.Jack.sekiguchi α u` of
 `MvPolynomial (Fin N) R` over any commutative ring `R`, without division. For a symmetric
@@ -37,15 +38,15 @@ The operators `S(u)` are triangular on the monomial symmetric polynomials,
 
 for a partition `λ` with at most `N` parts. The second-order Laplace–Beltrami operator
 `TauCeti.Jack.laplaceBeltrami` is also triangular, but its diagonal coefficients can agree at two
-partitions that are not comparable in the dominance order. The diagonal coefficients of the family
-`S(u)` separate all partitions with at most `N` parts, as soon as `a + b α ≠ 0` for all natural
-numbers `a` and `b` with `b > 0`. This holds for `α > 0` in an ordered field, and for `α`
-transcendental over `ℚ`.
+partitions that are not comparable in the dominance order. Over a ring without zero
+divisors, the diagonal coefficients of the family `S(u)` separate all partitions with at most `N`
+parts, as soon as `a + b α ≠ 0` for all natural numbers `a` and `b` with `b > 0`. This holds for
+`α > 0` in an ordered field, and for `α` transcendental over `ℚ`.
 
 ## Main definitions
 
 * `TauCeti.Jack.sekiguchi α u`: Sekiguchi's operator `S(u)`, built from the product
-  `MvPolynomial.shiftedEulerProd α c` of the shifted Euler operators `cᵢ + α xᵢ ∂ᵢ`.
+  `TauCeti.shiftedEulerProd univ α c` of the shifted Euler operators `cᵢ + α xᵢ ∂ᵢ`.
 
 ## Main results
 
@@ -53,12 +54,12 @@ transcendental over `ℚ`.
 * `TauCeti.Jack.alternant_mul_sekiguchi_monomial`:
   `a_δ · S(u) (r xᵃ) = r ∏ᵢ (u + δᵢ + α aᵢ) a_{a + δ}`.
 * `TauCeti.Jack.sekiguchi_isSymmetric`, `TauCeti.Jack.sekiguchi_isHomogeneous`: `S(u)` has symmetric
-  values and preserves the degree.
+  values and maps homogeneous polynomials of degree `n` to homogeneous polynomials of degree `n`.
 * `TauCeti.Jack.map_sekiguchi`: `S(u)` commutes with a change of the coefficient ring.
 * `TauCeti.Jack.exists_sum_smul_msymm_eq_sekiguchi_msymm`: the triangularity of `S(u)`, with its
   diagonal coefficients.
-* `TauCeti.Jack.eq_of_forall_prod_add_mul_rowLen_eq`: the diagonal coefficients of the family `S(u)`
-  separate the partitions with at most `N` parts.
+* `TauCeti.Jack.eq_of_forall_prod_add_mul_rowLen_eq`: over a ring without zero divisors, the
+  diagonal coefficients of the family `S(u)` separate the partitions with at most `N` parts.
 
 ## References
 
@@ -85,12 +86,12 @@ polynomials it is `a_δ⁻¹ ∑_w sign(w) x^{w δ} ∏ᵢ (u + (w δ)ᵢ + α x
 (`TauCeti.Jack.alternant_mul_sekiguchi`). -/
 noncomputable def sekiguchi (α u : R) : Module.End R (MvPolynomial (Fin N) R) :=
   symmetrizer N R ∘ₗ LinearMap.mulLeft R (∏ i : Fin N, X i ^ (Fin.rev i).val) ∘ₗ
-    shiftedEulerProd α fun i ↦ u + ((Fin.rev i).val : R)
+    shiftedEulerProd univ α fun i ↦ u + ((Fin.rev i).val : R)
 
 /-- The value of Sekiguchi's operator as a symmetrizer. -/
 theorem sekiguchi_apply (α u : R) (f : MvPolynomial (Fin N) R) :
     sekiguchi α u f = symmetrizer N R ((∏ i : Fin N, X i ^ (Fin.rev i).val) *
-      shiftedEulerProd α (fun i ↦ u + ((Fin.rev i).val : R)) f) := (rfl)
+      shiftedEulerProd univ α (fun i ↦ u + ((Fin.rev i).val : R)) f) := (rfl)
 
 /-- **Sekiguchi's formula**: for a symmetric polynomial `f`,
 `a_δ · S(u) f = ∑_w sign(w) x^{w δ} ∏ⱼ (u + (w δ)ⱼ + α xⱼ ∂ⱼ) f`, where `(w δ)ⱼ = δ_{w⁻¹ j}`. As
@@ -98,10 +99,10 @@ theorem sekiguchi_apply (α u : R) (f : MvPolynomial (Fin N) R) :
 theorem alternant_mul_sekiguchi (α u : R) {f : MvPolynomial (Fin N) R} (hf : f.IsSymmetric) :
     alternant (Fin N) R (fun i ↦ (Fin.rev i).val) * sekiguchi α u f =
       ∑ w : Equiv.Perm (Fin N), Equiv.Perm.sign w • ((∏ i, X (w i) ^ (Fin.rev i).val) *
-        shiftedEulerProd α (fun j ↦ u + ((Fin.rev (w⁻¹ j)).val : R)) f) := by
+        shiftedEulerProd univ α (fun j ↦ u + ((Fin.rev (w⁻¹ j)).val : R)) f) := by
   rw [sekiguchi_apply, alternant_mul_symmetrizer, antisymmetrization_apply]
   refine sum_congr rfl fun w _ ↦ ?_
-  rw [map_mul, rename_shiftedEulerProd, hf w, map_prod]
+  rw [map_mul, rename_shiftedEulerProd, map_univ_equiv, hf w, map_prod]
   simp only [map_pow, rename_X, Function.comp_def]
 
 /-- **Sekiguchi's operator on a monomial**, in alternant form:
@@ -110,15 +111,14 @@ theorem alternant_mul_sekiguchi_monomial (α u r : R) (a : Fin N →₀ ℕ) :
     alternant (Fin N) R (fun i ↦ (Fin.rev i).val) * sekiguchi α u (monomial a r) =
       ((∏ i, (u + ((Fin.rev i).val : R) + α * a i)) * r) •
         alternant (Fin N) R fun i ↦ a i + (Fin.rev i).val := by
-  have hδ : (∏ i : Fin N, X i ^ (Fin.rev i).val : MvPolynomial (Fin N) R) =
-      monomial (Finsupp.equivFunOnFinite.symm fun i : Fin N ↦ (Fin.rev i).val) 1 := by
-    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
-    simp only [Finsupp.coe_equivFunOnFinite_symm]
-  rw [sekiguchi_apply, alternant_mul_symmetrizer, shiftedEulerProd_monomial, hδ,
-    monomial_mul_monomial, one_mul, antisymmetrization_monomial, smul_eq_C_mul]
-  congr 2
-  ext i
-  simp [add_comm]
+  -- The exponent of `x^δ · xᵃ` is `a + δ`.
+  have hexp : Finsupp.indicator univ (fun i _ ↦ (Fin.rev i).val) + a =
+      Finsupp.equivFunOnFinite.symm fun i : Fin N ↦ a i + (Fin.rev i).val := by
+    ext i
+    simp [Finsupp.indicator_apply, add_comm]
+  rw [sekiguchi_apply, alternant_mul_symmetrizer, shiftedEulerProd_monomial, prod_X_pow,
+    monomial_mul_monomial, one_mul, hexp, antisymmetrization_monomial,
+    Finsupp.coe_equivFunOnFinite_symm, smul_eq_C_mul]
 
 /-- Sekiguchi's operator multiplies constants by `∏ᵢ (u + N - 1 - i)`. -/
 @[simp]
@@ -137,53 +137,45 @@ theorem sekiguchi_one (α u : R) :
   simpa using sekiguchi_C (N := N) α u 1
 
 /-- **Sekiguchi's operator has symmetric values.** -/
+@[simp]
 theorem sekiguchi_isSymmetric (α u : R) (f : MvPolynomial (Fin N) R) :
     (sekiguchi α u f).IsSymmetric := by
   rw [sekiguchi_apply]
   exact isSymmetric_symmetrizer _
 
 /-- Sekiguchi's operator commutes with a change of the coefficient ring. -/
+@[simp]
 theorem map_sekiguchi {S : Type*} [CommRing S] (φ : R →+* S) (α u : R)
     (f : MvPolynomial (Fin N) R) :
     map φ (sekiguchi α u f) = sekiguchi (φ α) (φ u) (map φ f) := by
-  simp [sekiguchi_apply, map_shiftedEulerProd, Function.comp_def]
+  simp [sekiguchi_apply, Function.comp_def]
 
-/-- **Degree is preserved**: Sekiguchi's operator sends a homogeneous polynomial of degree `n` to a
-homogeneous polynomial of degree `n`. -/
+/-- **Homogeneous components are preserved**: Sekiguchi's operator sends a homogeneous polynomial
+of degree `n` to a homogeneous polynomial of degree `n` (possibly zero). -/
 theorem sekiguchi_isHomogeneous (α u : R) {f : MvPolynomial (Fin N) R} (hf : f.IsHomogeneous n) :
     (sekiguchi α u f).IsHomogeneous n := by
-  set k := ∑ i : Fin N, (Fin.rev i).val
-  have ha : (alternant (Fin N) R fun i ↦ (Fin.rev i).val).IsHomogeneous k :=
-    isHomogeneous_alternant _
-  -- The antisymmetrization `a_δ · S(u) f` is homogeneous of degree `k + n`.
-  have h : (sekiguchi α u f * alternant (Fin N) R fun i ↦ (Fin.rev i).val).IsHomogeneous
-      (n + k) := by
-    rw [mul_comm, sekiguchi_apply, alternant_mul_symmetrizer, antisymmetrization_apply]
-    refine IsHomogeneous.sum _ _ _ fun w _ ↦ ?_
-    have hstair : (∏ i : Fin N, X i ^ (Fin.rev i).val : MvPolynomial (Fin N) R).IsHomogeneous k :=
-      IsHomogeneous.prod _ _ _ fun i _ ↦ isHomogeneous_X_pow i _
-    have hw := (hstair.mul (shiftedEulerProd_isHomogeneous α
-      (fun i ↦ u + ((Fin.rev i).val : R)) hf)).rename_isHomogeneous (f := w)
-    rw [Units.smul_def, add_comm n k]
-    exact zsmul_mem ((mem_homogeneousSubmodule _ _).2 hw) _
-  -- Cancelling `a_δ` in its component of degree `n + k` identifies `S(u) f` with its component of
-  -- degree `n`.
-  have hcomp : sekiguchi α u f = homogeneousComponent n (sekiguchi α u f) := by
-    have h0 := ha.homogeneousComponent_mul_right (sekiguchi α u f) (n + k)
-    rw [homogeneousComponent_eq_self h, ite_eq_left (by omega), Nat.add_sub_cancel] at h0
-    exact isRegular_alternant_rev_fin_val.right h0
-  rw [hcomp]
-  exact homogeneousComponent_isHomogeneous n _
+  rw [sekiguchi_apply]
+  refine IsHomogeneous.symmetrizer ?_
+  -- The staircase monomial `x^δ` has degree `∑ᵢ (N - 1 - i) = N.choose 2`.
+  have hstair : (∏ i : Fin N, X i ^ (Fin.rev i).val : MvPolynomial (Fin N) R).IsHomogeneous
+      (N.choose 2) := by
+    have h := IsHomogeneous.prod (univ : Finset (Fin N))
+      (fun i ↦ (X i ^ (Fin.rev i).val : MvPolynomial (Fin N) R)) (fun i ↦ (Fin.rev i).val)
+      fun i _ ↦ isHomogeneous_X_pow i _
+    simp only [← Fin.revPerm_apply] at h
+    rwa [Equiv.sum_comp Fin.revPerm fun i : Fin N ↦ i.val, Fin.sum_val_eq_choose_two] at h
+  exact hstair.mul (hf.shiftedEulerProd _ _ _)
 
 /-- **Sekiguchi's operators are triangular on the monomial symmetric polynomials.** In `N`
 variables, `S(u) m_λ = ∑_μ c_μ m_μ` with coefficients `c_μ ∈ R` that vanish unless `λ` dominates
 `μ`, and diagonal coefficient `c_λ = ∏_{i < N} (u + N - 1 - i + α λᵢ)`, where `λᵢ` is the
-`i`-th largest part of `λ` (zero beyond the number of parts). -/
+`i`-th largest part of `λ` (zero beyond the number of parts). If `λ` has more than `N` parts, then
+`m_λ = 0`, and this formula only specifies a choice of `c_λ` in the expansion. -/
 theorem exists_sum_smul_msymm_eq_sekiguchi_msymm (α u : R) (lam : n.Partition) :
     ∃ c : n.Partition → R, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
       c lam = ∏ i : Fin N, (u + ((Fin.rev i).val : R) + α * (ofPartition lam).rowLen i) ∧
       ∑ μ, c μ • msymm (Fin N) R μ = sekiguchi α u (msymm (Fin N) R lam) := by
-  obtain ⟨c, hc, hclam, h⟩ := exists_sum_smul_alternant_eq_sum_smul_msymm_mul lam
+  obtain ⟨c, hc, hclam, h⟩ := lam.exists_sum_smul_alternant_eq_sum_smul_msymm_mul
     fun d : Fin N →₀ ℕ ↦ ∏ i, (u + ((Fin.rev i).val : R) + α * d i)
   refine ⟨c, hc, by simpa only [rowLenWeight_apply] using hclam, ?_⟩
   have hδ (i : Fin N) : N - 1 - (i : ℕ) = (Fin.rev i).val := by rw [Fin.val_rev]; omega
@@ -242,13 +234,16 @@ private theorem apply_le_of_forall_exists_eq (hα : ∀ a b : ℕ, 0 < b → (a 
   · exact rev_add_mul_ne hα hij ((hb hij.le).trans hlt.le) hj.symm
 
 /-- **The diagonal coefficients of Sekiguchi's operators separate weakly decreasing sequences.** Let
-`a + b α ≠ 0` for all natural numbers `a` and `b > 0`; for instance, `α > 0` in an ordered field, or
-`α` is transcendental over `ℚ`. If `∏ᵢ (u + N - 1 - i + α aᵢ)` and `∏ᵢ (u + N - 1 - i + α bᵢ)` agree
-for all `u`, for weakly decreasing `a` and `b`, then `a = b`. -/
-theorem eq_of_forall_prod_add_mul_eq [IsDomain R] (hα : ∀ a b : ℕ, 0 < b → (a : R) + b * α ≠ 0)
-    {a b : Fin N → ℕ} (ha : Antitone a) (hb : Antitone b)
+`R` have no zero divisors, and let `a + b α ≠ 0` for all natural numbers `a` and `b > 0`; for
+instance, `α > 0` in an ordered field, or `α` is transcendental over `ℚ`. If
+`∏ᵢ (u + N - 1 - i + α aᵢ)` and `∏ᵢ (u + N - 1 - i + α bᵢ)` agree for all `u`, for weakly decreasing
+`a` and `b`, then `a = b`. -/
+theorem eq_of_forall_prod_add_mul_eq [NoZeroDivisors R]
+    (hα : ∀ a b : ℕ, 0 < b → (a : R) + b * α ≠ 0) {a b : Fin N → ℕ} (ha : Antitone a)
+    (hb : Antitone b)
     (h : ∀ u : R, ∏ i, (u + ((Fin.rev i).val : R) + α * a i) =
       ∏ i, (u + ((Fin.rev i).val : R) + α * b i)) : a = b := by
+  have : Nontrivial R := nontrivial_of_ne α 0 (by simpa using hα 0 1 one_pos)
   -- Both products are values at `u` of polynomials with the entries, negated, as roots.
   have key {a b : Fin N → ℕ} (h : ∀ u : R, ∏ i, (u + ((Fin.rev i).val : R) + α * a i) =
       ∏ i, (u + ((Fin.rev i).val : R) + α * b i)) (i : Fin N) :
@@ -263,11 +258,12 @@ theorem eq_of_forall_prod_add_mul_eq [IsDomain R] (hα : ∀ a b : ℕ, 0 < b �
     exact le_antisymm (apply_le_of_forall_exists_eq hα ha hb (key h) ih)
       (apply_le_of_forall_exists_eq hα hb ha (key fun u ↦ (h u).symm) fun j hj ↦ (ih j hj).symm)
 
-/-- **The diagonal coefficients of Sekiguchi's operators separate partitions.** Let `a + b α ≠ 0`
-for all natural numbers `a` and `b > 0`; for instance, `α > 0` in an ordered field. Two partitions
+/-- **The diagonal coefficients of Sekiguchi's operators separate partitions.** Let `R` have no zero
+divisors, and let `a + b α ≠ 0` for all natural numbers `a` and `b > 0`; for instance, `α > 0` in an
+ordered field. Two partitions
 of `n` with at most `N` parts are equal if the diagonal coefficients of `S(u)` at them
 (`TauCeti.Jack.exists_sum_smul_msymm_eq_sekiguchi_msymm`) agree for all `u`. -/
-theorem eq_of_forall_prod_add_mul_rowLen_eq [IsDomain R]
+theorem eq_of_forall_prod_add_mul_rowLen_eq [NoZeroDivisors R]
     (hα : ∀ a b : ℕ, 0 < b → (a : R) + b * α ≠ 0) {lam mu : n.Partition}
     (hlam : lam.parts.card ≤ N) (hmu : mu.parts.card ≤ N)
     (h : ∀ u : R, ∏ i : Fin N, (u + ((Fin.rev i).val : R) + α * (ofPartition lam).rowLen i) =

@@ -24,12 +24,13 @@ dominance order:
 `a_{d + δ} = (∑_{μ ⊴ λ} c_μ m_μ) · a_δ`,
 
 with integer coefficients `c_μ`, where `c_λ = 1` if `d` lists the parts of `λ` in decreasing order
-and `c_λ = 0` otherwise (`TauCeti.exists_alternant_eq_sum_zsmul_msymm_mul`). The same holds for
-the increasing staircase `(0, 1, …, N - 1)` and the exponent vectors of the monomials of `m_λ`
-(`TauCeti.exists_alternant_val_add_eq_sum_zsmul_msymm_mul`), the form in which the alternants
-appear in Macdonald's difference operators. Summing over all monomials of `m_λ`, with any weights
-`E(d)`, gives a dominance-triangular combination of the `m_μ` whose diagonal coefficient is the
-weight of the decreasing arrangement (`TauCeti.exists_sum_smul_alternant_eq_sum_smul_msymm_mul`).
+and `c_λ = 0` otherwise (`TauCeti.exists_alternant_eq_sum_zsmul_msymm_mul`). Summing over all
+monomials of `m_λ`, with any weights `E(d)`, gives a dominance-triangular combination of the `m_μ`
+whose diagonal coefficient is the weight of the first `N` row lengths of `λ`
+(`Nat.Partition.exists_sum_smul_alternant_eq_sum_smul_msymm_mul`). Reversing the variables
+passes between this staircase and the increasing staircase `(0, 1, …, N - 1)`
+(`TauCeti.alternant_val_add_eq_sign_smul`), the form in which the alternants appear in
+Macdonald's difference operators.
 
 Indeed `a_{d + δ}` vanishes when two shifted exponents agree. Otherwise sorting them into
 decreasing order gives the beta-numbers of a partition `ν`, which `λ` dominates
@@ -109,47 +110,27 @@ theorem exists_alternant_eq_sum_zsmul_msymm_mul {lam : n.Partition} (hlam : lam.
     simp only [smul_sum, Units.smul_def, smul_smul, ← mul_assoc, Int.units_coe_mul_self, one_mul,
       Nat.cast_smul_eq_nsmul]
 
-/-- **The quotient `a_{δ + d} / a_δ` for the increasing staircase.** Let `d` be the exponent
-vector of a monomial of `m_λ`, for a partition `λ` with at most `N` parts, and let
-`δ = (0, 1, …, N - 1)`. Then `a_{δ + d} = (∑_μ c_μ m_μ) · a_δ` for integers `c_μ` that vanish
-unless `λ` dominates `μ`, with `c_λ = 1` if `d` lists the parts of `λ` in decreasing order from
-the last variable, that is `d_{N - 1 - i} = λ_i`, and `c_λ = 0` otherwise. -/
-theorem exists_alternant_val_add_eq_sum_zsmul_msymm_mul {lam : n.Partition}
-    (hlam : lam.parts.card ≤ N) {d : Fin N →₀ ℕ} (hdeg : d.degree = n)
-    (hd : weightPartition d hdeg = lam) :
-    ∃ c : n.Partition → ℤ, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
-      c lam = (if (fun i ↦ d (Fin.rev i)) = (fun i : Fin N ↦ (ofPartition lam).rowLen i) then 1
-        else 0) ∧
-      alternant (Fin N) R (fun j ↦ j + d j) =
-        (∑ μ, c μ • msymm (Fin N) R μ) * alternant (Fin N) R (fun j ↦ j) := by
-  -- The exponent vector `d` rearranges the parts of `λ`.
-  obtain ⟨e₀, he₀⟩ := exists_perm_mapDomain_eq_of_weightPartition_eq hdeg
-    (degree_rowLenWeight_ofPartition lam hlam)
-    (hd.trans (weightPartition_rowLenWeight lam hlam _).symm)
-  obtain ⟨c, hc, hclam, halt⟩ := exists_alternant_eq_sum_zsmul_msymm_mul (R := R) hlam
-    (d := fun i ↦ d (Fin.rev i)) (e := e₀.symm.trans Fin.revPerm) (funext fun i ↦ by
-      simp [← rowLenWeight_apply, ← he₀, Finsupp.mapDomain_equiv_apply])
-  refine ⟨c, hc, hclam, ?_⟩
-  -- Pass to the decreasing staircase by reversing the variables.
-  have hβ : (fun j : Fin N ↦ (j : ℕ) + d j) ∘ Fin.revPerm =
-      fun i ↦ d (Fin.rev i) + (N - 1 - (i : ℕ)) :=
-    funext fun i ↦ by
-      simp only [Function.comp_apply, Fin.revPerm_apply, Fin.val_rev]
-      omega
-  have hδ : (fun j : Fin N ↦ (j : ℕ)) ∘ Fin.revPerm = fun i : Fin N ↦ N - 1 - (i : ℕ) :=
-    funext fun i ↦ by
-      simp only [Function.comp_apply, Fin.revPerm_apply, Fin.val_rev]
-      omega
-  rw [← smul_left_cancel_iff (Equiv.Perm.sign (Fin.revPerm (n := N))), ← alternant_comp_perm,
-    ← mul_smul_comm, ← alternant_comp_perm, hβ, hδ, halt]
+/-- **Reversing the variables** carries the alternant with exponents `j + d j`, on the increasing
+staircase, to the one with exponents `d (N - 1 - i) + (N - 1 - i)`, on the decreasing staircase, up
+to the sign of the reversal. -/
+theorem alternant_val_add_eq_sign_smul (d : Fin N → ℕ) :
+    alternant (Fin N) R (fun j ↦ j + d j) = Equiv.Perm.sign (Fin.revPerm (n := N)) •
+      alternant (Fin N) R (fun i ↦ d (Fin.rev i) + (N - 1 - i)) := by
+  rw [← alternant_comp_perm]
+  congr 1
+  funext j
+  simp only [Function.comp_apply, Fin.revPerm_apply, Fin.rev_rev, Fin.val_rev]
+  omega
 
 /-- **Weighted sums of the quotients `a_{d + δ} / a_δ` over the monomials of `m_λ`.** Let
 `δ = (N - 1, …, 0)` and let `E` be any function on exponent vectors. Then
 `∑_d [x^d] m_λ · E(d) a_{d + δ} = (∑_μ c_μ m_μ) · a_δ`, summing over the exponent vectors `d` of
 the monomials of `m_λ`, for coefficients `c_μ` that vanish unless `λ` dominates `μ`. The diagonal
-coefficient `c_λ` is the value of `E` at the decreasing arrangement of the parts of `λ`. If `λ` has
-more than `N` parts, then `m_λ = 0` and both sides vanish. -/
-theorem exists_sum_smul_alternant_eq_sum_smul_msymm_mul (lam : n.Partition)
+coefficient `c_λ` is the value of `E` at the first `N` row lengths of `λ`, padded with zeros; when
+`λ` has at most `N` parts, these list its parts in decreasing order. If `λ` has more than `N` parts,
+then `m_λ = 0` and both sides vanish, and the formula for `c_λ` specifies a choice of coefficients.
+-/
+theorem _root_.Nat.Partition.exists_sum_smul_alternant_eq_sum_smul_msymm_mul (lam : n.Partition)
     (E : (Fin N →₀ ℕ) → R) :
     ∃ c : n.Partition → R, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
       c lam = E (rowLenWeight N (ofPartition lam)) ∧

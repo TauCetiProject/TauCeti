@@ -35,11 +35,13 @@ The proof starts from the alternant form
 `a_δ · D_N^r m_λ = ∑_α e_r(t^j q^{α_j} : j < N) a_{δ + α}`
 (`TauCeti.Macdonald.algebraMap_alternant_mul_difference_sum_monomial`), the sum running over the
 exponent vectors `α` of the monomials of `m_λ`, which are the rearrangements of the parts of `λ`.
-Reversing the variables turns `δ` into the decreasing staircase, and the weighted sum of the
-quotients `a_{δ + α} / a_δ` is then dominance-triangular in the `m_μ`, with diagonal coefficient
-the weight of the arrangement listing the parts of `λ` in decreasing order
-(`TauCeti.exists_sum_smul_alternant_eq_sum_smul_msymm_mul`). This expansion is taken over
-`ℤ[q, t]` and then specialized, which is possible because it is an identity of polynomials.
+Reversing the variables turns `δ` into the decreasing staircase
+(`TauCeti.alternant_val_add_eq_sign_smul`), and the weighted sum of the quotients
+`a_{δ + α} / a_δ` is then dominance-triangular in the `m_μ`, with diagonal coefficient the weight
+of the first `N` row lengths of `λ`
+(`Nat.Partition.exists_sum_smul_alternant_eq_sum_smul_msymm_mul`). When `λ` has more than `N`
+parts, `m_λ = 0` and this weight only specifies a choice of coefficients. This expansion is taken
+over `ℤ[q, t]` and then specialized, which is possible because it is an identity of polynomials.
 
 ## References
 
@@ -89,7 +91,7 @@ theorem exists_forall_algebraMap_sum_aeval_smul_msymm_eq_difference_msymm (N r :
   set f := msymm (Fin N) (MvPolynomial (Fin 2) ℤ) lam with hf
   -- Over `ℤ[q, t]`, divide `∑_d [x^d] m_λ · e_r(t^j q^{d_{N - 1 - j}}) a_{d + δ}` by `a_δ`, for the
   -- decreasing staircase `δ`.
-  obtain ⟨C, hC, hClam, hsum⟩ := exists_sum_smul_alternant_eq_sum_smul_msymm_mul lam
+  obtain ⟨C, hC, hClam, hsum⟩ := lam.exists_sum_smul_alternant_eq_sum_smul_msymm_mul
     fun d : Fin N →₀ ℕ ↦ ((univ : Finset (Fin N)).val.map fun j : Fin N ↦
       (X 1 : MvPolynomial (Fin 2) ℤ) ^ (j : ℕ) * X 0 ^ d (Fin.rev j)).esymm r
   refine ⟨C, hC, ?_, fun R _ _ q t ↦ ?_⟩
@@ -113,20 +115,18 @@ theorem exists_forall_algebraMap_sum_aeval_smul_msymm_eq_difference_msymm (N r :
   rw [← hfR, algebraMap_alternant_mul_difference_sum_monomial q t r f.support _ _
     (hfR ▸ msymm_isSymmetric _ _ _), ← map_mul]
   congr 1
-  have hδ : (fun j : Fin N ↦ (j : ℕ)) ∘ e = fun i : Fin N ↦ N - 1 - (i : ℕ) :=
-    funext fun i ↦ by
-      simp only [Function.comp_apply, e, Fin.revPerm_apply, Fin.val_rev]
-      omega
-  have hβ (d : Fin N →₀ ℕ) : (fun j : Fin N ↦ (j : ℕ) + Finsupp.mapDomain e d j) ∘ e =
-      fun i ↦ d i + (N - 1 - (i : ℕ)) :=
-    funext fun i ↦ by
-      rw [Function.comp_apply, Finsupp.mapDomain_equiv_apply, Equiv.symm_apply_apply]
-      simp only [e, Fin.revPerm_apply, Fin.val_rev]
-      omega
-  rw [← smul_left_cancel_iff (Equiv.Perm.sign e), ← smul_mul_assoc, ← alternant_comp_perm, hδ,
-    smul_sum]
-  simp only [smul_eq_C_mul, ← mul_smul_comm, ← alternant_comp_perm, hβ]
-  rw [mul_comm, ← hsumR]
+  have hδ : alternant (Fin N) R (fun j ↦ (j : ℕ)) =
+      Equiv.Perm.sign e • alternant (Fin N) R (fun i ↦ N - 1 - (i : ℕ)) := by
+    simpa using alternant_val_add_eq_sign_smul (R := R) (0 : Fin N → ℕ)
+  have hβ (d : Fin N →₀ ℕ) : alternant (Fin N) R (fun j ↦ j + Finsupp.mapDomain e d j) =
+      Equiv.Perm.sign e • alternant (Fin N) R (fun i ↦ d i + (N - 1 - (i : ℕ))) := by
+    rw [alternant_val_add_eq_sign_smul]
+    congr 3
+    funext i
+    rw [Finsupp.mapDomain_equiv_apply, Fin.revPerm_symm, Fin.revPerm_apply, Fin.rev_rev]
+  rw [hδ, smul_mul_assoc]
+  simp only [hβ, smul_eq_C_mul, mul_smul_comm, ← smul_sum]
+  rw [smul_left_cancel_iff, mul_comm, ← hsumR]
   refine sum_congr rfl fun d _ ↦ ?_
   simp only [Finsupp.mapDomain_equiv_apply]
   simp [hφ, hf, ← Multiset.esymm_map, -Fin.univ_val_map, e]
