@@ -78,13 +78,9 @@ theorem IsBaseAdapted.homSlice_realIntegrated_eq_zero (hD : IsBaseAdapted V V₀
     ← homSlice_eq_slice_adelicMulVec] at h
   rw [h, hv, map_zero, _root_.zero_apply]
 
-variable [μ.IsAddRightInvariant] (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
-  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
-    (V₀.hom T).rationalVectors.range)}
-  [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
-  (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
-  {F : Type*} [Ring F] [TopologicalSpace F]
+variable {F : Type*} [Ring F] [TopologicalSpace F]
   {O : Subring F} {A : Set (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E] →+* F} (hD : IsBaseAdapted V V₀ D)
+  (hT : (D.homSource T).IsMixedLaw W ((D.homSource T).slice W μ θ θ₀))
   (hT0 : (D.homSource T).slice W μ θ θ₀ 0 ≠ 0)
   (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0) (hπ : ReadsAt O A π)
   {κ : ℂ} (hκ : (D.homSource T).slice W μ θ θ₀ 0 (W.dataVacuum (pairSigns s' s)) =
@@ -115,10 +111,9 @@ theorem IsBaseAdapted.homSlice_localDatum
     D.homSlice T W μ θ θ₀ X (W.localDatum _ hc hπ Ψ v) =
       (if ∀ q, y q ∈ integralAdeles (𝓞 E) E then κ else 0) •
         W.localDatum _ hc hπ Ψ₀ (((isAdapted_homSource D T hD).mixedModel W h₄ h₇
-          ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀) hT0).slice x v) := by
+          hT hT0).slice x v) := by
   rw [homSlice_eq_slice_adelicMulVec, hX]
-  exact hD.apply_localDatum_homSource W h₄ h₇ ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀)
-    hT0 hc hπ hκ Ψ Ψ₀ G x y h_std hΨ₀ v
+  exact hD.apply_localDatum_homSource W h₄ h₇ hT hT0 hc hπ hκ Ψ Ψ₀ G x y h_std hΨ₀ v
 
 end IsotropicSplitting
 

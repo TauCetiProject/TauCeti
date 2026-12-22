@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.CenterCoeff
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Terms.Parabolic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates.RationalFrame
 
 /-!
 # Central coefficients and the real slices of a datum
@@ -89,40 +89,34 @@ private theorem conjTranspose_map_mul_gram_mul_map (ξ : Matrix n' p E)
         diagonal (fun i ↦ ((s' i : ℤ) : ℂ)) *
           ((W.realScale w : ℂ) • of fun i c ↦ x (w, (i, c))) := by
   set r := Φ.infiniteAdeleToComplex w
-  have hr (u) : r (star u) = star (r u) := Φ.infiniteAdeleToComplex_star w u
-  set Y := (↑T.frame.1⁻¹ : Matrix n' n' (InfiniteAdeleRing E)) * ξ.map (algebraMap E _)
   set k := (↑(h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1⁻¹ :
     Matrix n' n' (InfiniteAdeleRing E))
-  set ε : Matrix n' n' (InfiniteAdeleRing E) := diagonal fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)
-    with hε
-  -- Read in `ℂ` at `w`, the matrix `h⁻¹ Y m` is `κ_w` times the matrix of `x`.
-  have hZ : (k * Y * (m : Matrix p p (InfiniteAdeleRing E))).map r =
-      (W.realScale w : ℂ) • of fun i c ↦ x (w, (i, c)) := by
+  -- Read in `ℂ` at `w`, the matrix `h⁻¹ x_T⁻¹ ξ m` is `κ_w` times the matrix of `x`.
+  have hZ : k.map r * (T.rationalFrameCoords ξ).1.map r *
+      (m : Matrix p p (InfiniteAdeleRing E)).map r =
+        (W.realScale w : ℂ) • of fun i c ↦ x (w, (i, c)) := by
+    rw [← Matrix.map_mul, ← Matrix.map_mul, rationalFrameCoords_fst, ← coe_units_inv]
     ext i c
-    have hic : (k * Y * (m : Matrix p p (InfiniteAdeleRing E))) i c = W.realCoord x (i, c) :=
-      (congrFun hx (i, c)).symm
+    have hic := (congrFun hx (i, c)).symm
+    simp only [vec, transpose_apply] at hic
     simp only [Matrix.map_apply, hic, Matrix.smul_apply, of_apply, smul_eq_mul, r,
       CMType.infiniteAdeleToComplex_apply, completionEmbedding_realCoord_apply]
-  -- The Gram matrix of `Y` is the image of `ξ* J_T ξ`, and `h` is unitary.
-  have hG : Yᴴ * ε * Y = (ξᴴ * T.gram * ξ).map (algebraMap E _) :=
-    T.pairing_rationalFrameCoords_fst ξ ξ
-  have hk : kᴴ * ε * k = ε := by
-    have hk := mem_unitaryGroupOf_iff.1 (inv_mem (adelicUnitaryGroup.infinitePart E s' h).property)
-    rwa [adelicUnitaryGroup.coe_infinitePart, star_eq_conjTranspose] at hk
-  have hβ : (ξᴴ * T.gram * ξ).map (Φ.embedding w) =
-      ((ξᴴ * T.gram * ξ).map (algebraMap E (InfiniteAdeleRing E))).map r := by
-    ext i j
-    simp only [Matrix.map_apply, r, Φ.infiniteAdeleToComplex_algebraMap]
-  have hε' : (diagonal fun i ↦ ((s' i : ℤ) : ℂ)) = ε.map r := by
-    rw [hε, diagonal_map (map_zero r)]
-    simp only [map_intCast]
-  trans ((k * Y * (m : Matrix p p (InfiniteAdeleRing E))).map r)ᴴ * ε.map r *
-    (k * Y * (m : Matrix p p (InfiniteAdeleRing E))).map r
-  · rw [hβ, conjTranspose_map_mul_mul hr, conjTranspose_map_mul_mul hr, ← hG]
-    congr 1
-    nth_rw 1 [← hk]
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
-  · rw [hZ, hε']
+  -- Read in `ℂ` at `w`, the matrix `h⁻¹` is unitary for the signs `s′`.
+  have hk : (k.map r)ᴴ * Fock.signMatrix s' * k.map r = Fock.signMatrix s' := by
+    have h_unit := mem_unitaryGroupOf_iff.1
+      (inv_mem (adelicUnitaryGroup.infinitePart E s' h).property)
+    rw [adelicUnitaryGroup.coe_infinitePart, star_eq_conjTranspose] at h_unit
+    have h_sign : Fock.signMatrix s' =
+        (diagonal fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)).map r := by
+      simp [Fock.signMatrix_eq_diagonal, diagonal_map]
+    rw [h_sign, conjTranspose_map_mul_mul (Φ.infiniteAdeleToComplex_star w)]
+    exact congrArg (Matrix.map · r) h_unit
+  have hY : ((T.rationalFrameCoords ξ).1.map r)ᴴ * Fock.signMatrix s' *
+      (T.rationalFrameCoords ξ).1.map r = (ξᴴ * T.gram * ξ).map (Φ.embedding w) :=
+    T.conjTranspose_mul_signMatrix_mul_map_rationalFrameCoords_fst Φ w ξ
+  rw [← hZ, ← Fock.signMatrix_eq_diagonal, ← hY]
+  nth_rw 1 [← hk]
+  simp only [conjTranspose_mul, Matrix.mul_assoc]
 
 variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant] [IsProbabilityMeasure ν₀]
   [ν₀.IsAddRightInvariant] (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)

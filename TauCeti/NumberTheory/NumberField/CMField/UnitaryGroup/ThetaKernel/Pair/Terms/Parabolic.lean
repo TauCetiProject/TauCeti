@@ -174,8 +174,8 @@ theorem IsBaseAdapted.thetaTerm_localDatum
           (((isAdapted_homSource D T hD).mixedModel W h₄ h₇
             ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀) hT0).slice x v)))))) := by
   rw [D.thetaTerm_adelicUnipotent_mul_adelicLevi T W μ a b h₄ h₇ hθ hθ₀,
-    hD.homSlice_localDatum W μ h₄ h₇ hθ hθ₀ hT0 hc hπ hκ Ψ Ψ₀ G hX h_std hΨ₀ v, map_smul,
-    map_smul, map_smul, smul_eq_mul]
+    hD.homSlice_localDatum W μ h₄ h₇ ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀) hT0 hc hπ hκ
+      Ψ Ψ₀ G hX h_std hΨ₀ v, map_smul, map_smul, map_smul, smul_eq_mul]
 
 end LocalDatum
 
