@@ -24,10 +24,12 @@ an incomplete normed star algebra a positive functional need not be bounded.
 The completed GNS spaces of `φ` and of its extension are the same:
 `TauCeti.StarPositiveFunctional.hilbertGNSCompletionEquiv` is the unitary from `φ.HilbertGNS`
 onto `(φ.completion hφ).HilbertGNS` sending the class of `a` to the class of `a`. It is the only
-such unitary (`TauCeti.StarPositiveFunctional.eq_hilbertGNSCompletionEquiv`), and it intertwines
-left multiplication by `a` on the two spaces whenever both are bounded. Its density statement
-uses that the class map of any continuous positive functional on a topological star algebra is
-continuous (`TauCeti.StarPositiveFunctional.continuous_hilbertClassMap`).
+such unitary (`TauCeti.StarPositiveFunctional.eq_hilbertGNSCompletionEquiv`). Left multiplication
+by `a` is bounded on one of the two spaces exactly when it is bounded on the other
+(`TauCeti.StarPositiveFunctional.continuous_leftMul_completion_coe_iff`), and the unitary then
+intertwines the two operators. The density statement of the unitary uses that the class map of
+any continuous positive functional on a topological star algebra is continuous
+(`TauCeti.StarPositiveFunctional.continuous_hilbertClassMap`).
 
 When `A` is a unital seminormed algebra, its completion is a unital complex Banach star algebra,
 so the extension is the only positive functional on the completion that agrees with `φ` on `A`
@@ -143,14 +145,43 @@ theorem eq_hilbertGNSCompletionEquiv (U : φ.HilbertGNS ≃ₗᵢ[ℂ] (φ.compl
     U = φ.hilbertGNSCompletionEquiv hφ :=
   φ.eq_hilbertGNSEquivOfDenseRange _ _ _ U hU
 
+/-- Left multiplication by `a` is continuous on the GNS space of the extension of `φ` if and only
+if it is continuous on the GNS space of `φ`: the quadratic bound that characterizes continuity
+passes from `A` to the completion by density. -/
+@[simp]
+theorem continuous_leftMul_completion_coe_iff (a : A) :
+    Continuous ((φ.completion hφ).leftMul (a : Completion A)) ↔ Continuous (φ.leftMul a) := by
+  simp_rw [continuous_leftMul_iff]
+  refine exists_congr fun R => and_congr_right fun _ => ⟨fun h b => ?_, fun h x => ?_⟩
+  · simpa only [← Completion.coe_star, ← Completion.coe_mul', completion_coe] using h b
+  · induction x using Completion.induction_on with
+    | hp =>
+      exact isClosed_le ((φ.continuous_completion hφ).comp (by fun_prop))
+        (continuous_const.mul ((φ.continuous_completion hφ).comp (by fun_prop)))
+    | ih b => simpa only [← Completion.coe_star, ← Completion.coe_mul', completion_coe] using h b
+
 /-- The GNS unitary of the completion intertwines bounded GNS left multiplication by `a` on the
-GNS space of `φ` with bounded GNS left multiplication by `a` on that of its extension. -/
+GNS space of `φ` with GNS left multiplication by `a` on that of its extension. -/
+@[simp]
 theorem hilbertGNSCompletionEquiv_hilbertLeftMul {a : A} (ha : Continuous (φ.leftMul a))
-    (ha' : Continuous ((φ.completion hφ).leftMul (a : Completion A))) (v : φ.HilbertGNS) :
+    (v : φ.HilbertGNS) :
     φ.hilbertGNSCompletionEquiv hφ (φ.hilbertLeftMul ha v) =
-      (φ.completion hφ).hilbertLeftMul ha' (φ.hilbertGNSCompletionEquiv hφ v) :=
-  φ.hilbertGNSEquivOfDenseRange_hilbertLeftMul _ _ _ ha
-    ((φ.completion hφ).hilbertLeftMul ha').continuous (fun b => by simp [Completion.coe_mul']) v
+      (φ.completion hφ).hilbertLeftMul ((φ.continuous_leftMul_completion_coe_iff hφ a).mpr ha)
+        (φ.hilbertGNSCompletionEquiv hφ v) :=
+  φ.hilbertGNSEquivOfDenseRange_hilbertLeftMul _ _ _ ha (ContinuousLinearMap.continuous _)
+    (fun b => by simp [Completion.coe_mul']) v
+
+/-- The inverse GNS unitary of the completion intertwines bounded GNS left multiplication by `a`
+on the GNS space of the extension of `φ` with GNS left multiplication by `a` on that of `φ`. -/
+@[simp]
+theorem hilbertGNSCompletionEquiv_symm_hilbertLeftMul {a : A}
+    (ha : Continuous ((φ.completion hφ).leftMul (a : Completion A)))
+    (w : (φ.completion hφ).HilbertGNS) :
+    (φ.hilbertGNSCompletionEquiv hφ).symm ((φ.completion hφ).hilbertLeftMul ha w) =
+      φ.hilbertLeftMul ((φ.continuous_leftMul_completion_coe_iff hφ a).mp ha)
+        ((φ.hilbertGNSCompletionEquiv hφ).symm w) :=
+  φ.hilbertGNSEquivOfDenseRange_symm_apply_apply _ _ _ _ (ContinuousLinearMap.continuous _)
+    (fun b => by simp [Completion.coe_mul']) w
 
 end HilbertGNS
 
