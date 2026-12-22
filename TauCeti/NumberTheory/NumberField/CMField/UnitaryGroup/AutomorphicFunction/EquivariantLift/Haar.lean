@@ -28,6 +28,8 @@ constant functions on `U(X)(𝔸)`, is an equivariant lift for the character `|�
 ## Main results
 
 * `TauCeti.finitePart_normPow_natCast_det_cutGL`: `|det g_S|^k = (∏_{v ∈ S} ‖det g_v‖)^k`.
+* `TauCeti.exists_integral_ne_zero_of_mem_unimodularFrames`: for `#b ≤ #m`, some function supported
+  on the left invertible matrices has nonzero integral.
 * `TauCeti.FramedHermitianSpace.isEquivariantLift_of_eq_integral`: integration is an equivariant
   lift for `|·|^{#b}`.
 * `TauCeti.FramedHermitianSpace.exists_isEquivariantLift_normPow_ne_zero`: for `#b ≤ #m` there is
@@ -82,6 +84,49 @@ theorem finitePart_normPow_natCast_det_cutGL {S : Set (HeightOneSpectrum (𝓞 E
     · rw [finprod_eq_if, ite_eq_right hv, ht' v hv, norm_one]
   rw [finitePart_normPow_apply, Complex.cpow_neg, Complex.cpow_natCast, ← inv_pow,
     ← hnorm, ← Complex.ofReal_inv, NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm, inv_inv]
+
+omit [DecidableEq m] in
+/-- If `#b ≤ #m`, some locally constant function with compact support on the `m × b` matrices over
+`E_S`, supported on the left invertible matrices, has nonzero integral for a Haar measure. -/
+theorem exists_integral_ne_zero_of_mem_unimodularFrames (S : Set (HeightOneSpectrum (𝓞 E)))
+    [Finite S] (hbm : Fintype.card b ≤ Fintype.card m)
+    [MeasurableSpace (m × b → ∀ w : S, w.val.adicCompletion E)]
+    [BorelSpace (m × b → ∀ w : S, w.val.adicCompletion E)]
+    (μ : Measure (m × b → ∀ w : S, w.val.adicCompletion E)) [μ.IsAddHaarMeasure] :
+    ∃ Ψ : LocallyConstant.compactlySupported ℂ (m × b → ∀ w : S, w.val.adicCompletion E) ℂ,
+      (∀ y, Ψ.val y ≠ 0 →
+        of (Function.curry y) ∈ unimodularFrames (∀ w : S, w.val.adicCompletion E) m b) ∧
+      ∫ y, Ψ.val y ∂μ ≠ 0 := by
+  classical
+  -- The frames form an open set, which therefore contains a nonempty compact open set.
+  have hunits : IsOpen {u : ∀ w : S, w.val.adicCompletion E | IsUnit u} := by
+    simp only [Pi.isUnit_iff, isUnit_iff_ne_zero, Set.ofPred_forall]
+    exact isOpen_iInter_of_finite fun w ↦ isOpen_ne.preimage (continuous_apply w)
+  let U : Set (m × b → ∀ w : S, w.val.adicCompletion E) :=
+    {y | of (Function.curry y) ∈ unimodularFrames (∀ w : S, w.val.adicCompletion E) m b}
+  have hU : IsOpen U := (isOpen_unimodularFrames hunits).preimage
+    (continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_apply (i, j))
+  obtain ⟨f⟩ : Nonempty (b ↪ m) := Function.Embedding.nonempty_of_card_le hbm
+  let y₀ : m × b → ∀ w : S, w.val.adicCompletion E :=
+    fun p ↦ (1 : Matrix m m (∀ w : S, w.val.adicCompletion E)).submatrix id f p.1 p.2
+  have hy₀ : y₀ ∈ U := submatrix_one_mem_unimodularFrames f.injective
+  obtain ⟨C, hC, hy₀C⟩ := exists_compact_mem_nhds y₀
+  obtain ⟨K, hK, hyK, hKU⟩ :=
+    (isTopologicalBasis_isClopen (X := m × b → ∀ w : S, w.val.adicCompletion E)).mem_nhds_iff.1
+      (Filter.inter_mem hy₀C (hU.mem_nhds hy₀))
+  let K' : TopologicalSpace.CompactOpens (m × b → ∀ w : S, w.val.adicCompletion E) :=
+    ⟨⟨K, hC.of_isClosed_subset hK.isClosed fun _ h ↦ (hKU h).1⟩, hK.isOpen⟩
+  refine ⟨⟨LocallyConstant.compactOpenIndicator K' 1,
+    LocallyConstant.compactOpenIndicator_mem_compactlySupported K' 1⟩, fun y hy ↦ ?_, ?_⟩
+  · by_contra h
+    exact hy (LocallyConstant.compactOpenIndicator_of_notMem (fun hyK ↦ h (hKU hyK).2) 1)
+  · -- The integral of the indicator of `K'` is its measure, positive as `K'` is open and nonempty.
+    change ∫ y, LocallyConstant.compactOpenIndicator K' (1 : ℂ) y ∂μ ≠ 0
+    rw [LocallyConstant.coe_compactOpenIndicator, integral_indicator K'.isOpen.measurableSet]
+    simp only [integral_const, MeasurableSet.univ, measureReal_restrict_apply, Set.univ_inter,
+      Complex.real_smul, mul_one, ne_eq, Complex.ofReal_eq_zero]
+    exact (ENNReal.toReal_pos (hK.isOpen.measure_pos μ ⟨y₀, hyK⟩).ne'
+      K'.isCompact.measure_ne_top).ne'
 
 variable [IsCMField E] {s : m → ℤˣ}
 
@@ -166,39 +211,14 @@ theorem exists_isEquivariantLift_normPow_ne_zero (X : FramedHermitianSpace E s)
       { toFun Ψ := ∫ y, Ψ.val y ∂μ
         map_add' Ψ Φ := integral_add (hint Ψ) (hint Φ)
         map_smul' c Ψ := integral_const_mul c _ }
-  -- The frames form an open set, which therefore contains a nonempty compact open set.
-  have hunits : IsOpen {u : ∀ w : S, w.val.adicCompletion E | IsUnit u} := by
-    simp only [Pi.isUnit_iff, isUnit_iff_ne_zero, Set.ofPred_forall]
-    exact isOpen_iInter_of_finite fun w ↦ isOpen_ne.preimage (continuous_apply w)
-  have hU : IsOpen U := (isOpen_unimodularFrames hunits).preimage
-    (continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_apply (i, j))
-  obtain ⟨f⟩ : Nonempty (b ↪ m) := Function.Embedding.nonempty_of_card_le hbm
-  let y₀ : m × b → ∀ w : S, w.val.adicCompletion E :=
-    fun p ↦ (1 : Matrix m m (∀ w : S, w.val.adicCompletion E)).submatrix id f p.1 p.2
-  have hy₀ : y₀ ∈ U := submatrix_one_mem_unimodularFrames f.injective
-  obtain ⟨C, hC, hy₀C⟩ := exists_compact_mem_nhds y₀
-  obtain ⟨K, hK, hyK, hKU⟩ :=
-    (isTopologicalBasis_isClopen (X := m × b → ∀ w : S, w.val.adicCompletion E)).mem_nhds_iff.1
-      (Filter.inter_mem hy₀C (hU.mem_nhds hy₀))
-  let K' : TopologicalSpace.CompactOpens (m × b → ∀ w : S, w.val.adicCompletion E) :=
-    ⟨⟨K, hC.of_isClosed_subset hK.isClosed fun _ h ↦ (hKU h).1⟩, hK.isOpen⟩
+  obtain ⟨Ψ, hΨU, hΨ⟩ := exists_integral_ne_zero_of_mem_unimodularFrames S hbm μ
   refine ⟨M, 𝒟, X.isEquivariantLift_of_eq_integral μ (fun Ψ hΨ ↦ hΨ) (fun Ψ hΨ g _ y hy ↦ ?_)
-    (fun _ _ _ ↦ rfl), ⟨LocallyConstant.compactOpenIndicator K' 1,
-      LocallyConstant.compactOpenIndicator_mem_compactlySupported K' 1⟩, fun y hy ↦ ?_, fun x ↦ ?_⟩
-  · -- A left inverse of `g_S⁻¹ y` gives one of `y`.
-    rw [compactlySupportedRep_apply_coe] at hy
-    have h := mul_mem_unimodularFrames
-      (GeneralLinearGroup.map (restrictAt E S) (g : GL m 𝔸ᶠ[E])) (hΨ _ hy)
-    rwa [← of_curry_kroneckerHom_one_right_smul, smul_inv_smul] at h
-  · by_contra h
-    exact hy (LocallyConstant.compactOpenIndicator_of_notMem (fun hyK ↦ h (hKU hyK).2) 1)
-  · -- `𝒟 Ψ x` is the integral of `Ψ`, by the definition of `𝒟`.
-    change ∫ y, LocallyConstant.compactOpenIndicator K' (1 : ℂ) y ∂μ ≠ 0
-    rw [LocallyConstant.coe_compactOpenIndicator, integral_indicator K'.isOpen.measurableSet]
-    simp only [integral_const, MeasurableSet.univ, measureReal_restrict_apply, Set.univ_inter,
-      Complex.real_smul, mul_one, ne_eq, Complex.ofReal_eq_zero]
-    exact (ENNReal.toReal_pos (hK.isOpen.measure_pos μ ⟨y₀, hyK⟩).ne'
-      K'.isCompact.measure_ne_top).ne'
+    (fun _ _ _ ↦ rfl), Ψ, hΨU, fun _ ↦ hΨ⟩
+  -- A left inverse of `g_S⁻¹ y` gives one of `y`.
+  rw [compactlySupportedRep_apply_coe] at hy
+  have h := mul_mem_unimodularFrames
+    (GeneralLinearGroup.map (restrictAt E S) (g : GL m 𝔸ᶠ[E])) (hΨ _ hy)
+  rwa [← of_curry_kroneckerHom_one_right_smul, smul_inv_smul] at h
 
 end FramedHermitianSpace
 
