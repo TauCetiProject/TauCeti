@@ -12,8 +12,9 @@ public import TauCeti.Analysis.Optimization.PolyakLojasiewicz.Basic
 # The Polyak–Łojasiewicz modulus of a smooth function
 
 The modulus of a nonconstant `K`-smooth function satisfying the Polyak–Łojasiewicz condition
-never exceeds `K`: the condition bounds the objective gap above by the squared gradient norm,
-while smoothness bounds the squared gradient norm by the objective gap.
+never exceeds `K`. At every point `x` the condition and smoothness sandwich the squared gradient
+norm, `2 * μ * (f x - ⨅ y, f y) ≤ ‖∇ f x‖ ^ 2 ≤ 2 * K * (f x - ⨅ y, f y)`, for any real `μ`;
+a nonconstant function has a point where the objective gap is positive, so `μ ≤ K`.
 
 ## Main statements
 
