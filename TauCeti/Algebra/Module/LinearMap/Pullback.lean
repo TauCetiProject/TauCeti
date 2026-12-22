@@ -29,6 +29,8 @@ annihilator of the fibre product is the intersection of the annihilators of the 
 
 ## Main results
 
+* `LinearMap.pullback_eq_ker_sub`: the fibre product is the kernel of the difference map
+  `M₁ × M₂ → M`.
 * `LinearMap.pullback_comm_sq`: the two projections have equal composites to `M`.
 * `LinearMap.pullback_hom_ext`, `LinearMap.eq_pullbackLift`: a linear map into the fibre product is
   determined by its two projections.
@@ -146,13 +148,6 @@ theorem surjective_pullbackSnd_of_surjective (hf : Function.Surjective f) :
   obtain ⟨x, hx⟩ := hf (g y)
   exact ⟨⟨(x, y), hx⟩, rfl⟩
 
-end Semiring
-
-section CommSemiring
-
-variable {R : Type*} [CommSemiring R] {M₁ M₂ M : Type*} [AddCommMonoid M₁] [AddCommMonoid M₂]
-  [AddCommMonoid M] [Module R M₁] [Module R M₂] [Module R M] {f : M₁ →ₗ[R] M} {g : M₂ →ₗ[R] M}
-
 /-- The annihilator of a fibre product `M₁ ×_M M₂` of surjections is the intersection of the
 annihilators of `M₁` and `M₂`. -/
 theorem annihilator_pullback (hf : Function.Surjective f) (hg : Function.Surjective g) :
@@ -163,6 +158,18 @@ theorem annihilator_pullback (hf : Function.Surjective f) (hg : Function.Surject
   rw [← Module.annihilator_prod]
   exact (f.pullback g).subtype.annihilator_le_of_injective Subtype.val_injective
 
-end CommSemiring
+end Semiring
+
+section AddCommGroup
+
+variable {R : Type*} [Semiring R] {M₁ M₂ M : Type*} [AddCommMonoid M₁] [AddCommMonoid M₂]
+  [AddCommGroup M] [Module R M₁] [Module R M₂] [Module R M] (f : M₁ →ₗ[R] M) (g : M₂ →ₗ[R] M)
+
+/-- The fibre product `M₁ ×_M M₂` is the kernel of the difference map `M₁ × M₂ → M`,
+`(x, y) ↦ f x - g y`. -/
+theorem pullback_eq_ker_sub : f.pullback g = ker (f ∘ₗ fst R M₁ M₂ - g ∘ₗ snd R M₁ M₂) :=
+  SetLike.ext fun _ ↦ sub_eq_zero.symm
+
+end AddCommGroup
 
 end LinearMap
