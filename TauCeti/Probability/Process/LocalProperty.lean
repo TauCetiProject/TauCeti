@@ -12,6 +12,7 @@ public import TauCeti.Probability.Process.Progressive
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.Stopping
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Adapted representatives of local processes and filtration enlargement
@@ -43,6 +44,10 @@ indicator-restricted stopped stages suffice to establish any local property
 
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
 adding these regularity requirements to any local property does not change locality.
+Processes with càdlàg paths form a stable class (`MeasureTheory.Filtration.isStable_isCadlag`), so
+the same holds for càdlàg paths (`ProbabilityTheory.locally_and_isCadlag_iff`), and almost every
+path of a process which has locally càdlàg paths is càdlàg
+(`ProbabilityTheory.Locally.ae_isCadlag`).
 
 Enlarging a filtration preserves its localizing sequences. The stopping-time property
 transports to the larger filtration, while monotonicity and divergence are unchanged.
@@ -242,6 +247,27 @@ to the original process, including the indicator of a strictly positive localizi
 theorem ae_tendsto_stopIndicator_localSeq (hX : Locally p ℱ X P) (t : ι) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ stopIndicator (hX.localSeq n) X t ω) atTop (𝓝 (X t ω)) :=
   hX.isLocalizingSequence_localSeq.toIsPreLocalizingSequence.ae_tendsto_stopIndicator X t
+
+/-- Almost every path of a process which has locally càdlàg paths is càdlàg. -/
+theorem ae_isCadlag (hX : Locally (fun Y : ι → Ω → E ↦ ∀ ω, IsCadlag (Y · ω)) ℱ X P) :
+    ∀ᵐ ω ∂P, IsCadlag (X · ω) := by
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
+  filter_upwards [hτ.toIsPreLocalizingSequence.ae_eventually_eqOn_stopIndicator (X := X)] with ω hω
+  -- Around each time `t`, the path agrees with the path of one of the stopped processes.
+  have key (t : ι) : ∃ n, (stopIndicator (τ n) X · ω) =ᶠ[𝓝 t] (X · ω) := by
+    by_cases ht : IsMax t
+    · obtain ⟨n, hn⟩ := (hω t).exists
+      exact ⟨n, .of_forall fun s ↦ hn (ht.isTop s)⟩
+    · obtain ⟨u, hu⟩ := not_isMax_iff.1 ht
+      obtain ⟨n, hn⟩ := (hω u).exists
+      exact ⟨n, hn.eventuallyEq_of_mem (Iic_mem_nhds hu)⟩
+  refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
+  · obtain ⟨n, hn⟩ := key t
+    exact ((h n ω).isRightContinuous t).congr_of_eventuallyEq
+      (hn.symm.filter_mono nhdsWithin_le_nhds) hn.symm.self_of_nhds
+  · obtain ⟨n, hn⟩ := key t
+    obtain ⟨l, hl⟩ := (h n ω).tendsto_nhdsLT t
+    exact ⟨l, hl.congr' (hn.filter_mono nhdsWithin_le_nhds)⟩
 
 end ProbabilityTheory.Locally
 
@@ -474,7 +500,34 @@ theorem isStable_ae_isRightContinuous
   · simpa only [Set.indicator_of_notMem (s := {ω | ⊥ < τ ω}) hpos] using
       (continuous_const.isRightContinuous : _root_.IsRightContinuous (fun _ : ι ↦ (0 : E)))
 
+/-- The processes all of whose paths are càdlàg form a stable class. -/
+theorem isStable_isCadlag
+    {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι]
+    {mΩ : MeasurableSpace Ω} [TopologicalSpace E] [Zero E]
+    (ℱ : Filtration ι mΩ) :
+    IsStable ℱ (fun X : ι → Ω → E ↦ ∀ ω, IsCadlag (X · ω)) := by
+  intro X hX τ _ ω
+  rw [stoppedProcess_indicator_comm']
+  exact TauCeti.isCadlag_indicator fun _ ↦ (hX ω).stoppedProcess
+
 end MeasureTheory.Filtration
+
+namespace ProbabilityTheory
+
+open MeasureTheory
+
+/-- For a process with càdlàg paths, localizing a property is equivalent to localizing it together
+with the càdlàg property of all paths. -/
+theorem locally_and_isCadlag_iff
+    {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E] [Zero E]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ}
+    {X : ι → Ω → E} {p : (ι → Ω → E) → Prop} (hX : ∀ ω, IsCadlag (X · ω)) :
+    Locally (fun Y ↦ p Y ∧ ∀ ω, IsCadlag (Y · ω)) ℱ X P ↔ Locally p ℱ X P :=
+  ℱ.isStable_isCadlag.locally_and_iff_of_prop hX
+
+end ProbabilityTheory
 
 namespace MeasureTheory.IsStronglyProgressive
 
