@@ -376,19 +376,7 @@ theorem IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealiz
       hF hP hPP' (hk.trans (Nat.cast_succ k).symm))
     (by rw [hk]; positivity) (forall_integral_inner_id_add_comp_eq hPP')
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
-  [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-/-- If `P' : Γ(F) → Γ(E)` is a formal adjoint of `P : Γ(E) → Γ(F)`, then `P' P` is nonnegative on
-smooth sections: `∫ ⟪P' P u, u⟫ dμ = ‖P u‖²_{L²}`. -/
-private theorem re_integral_inner_comp_nonneg
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    0 ≤ RCLike.re (∫ x, ⟪(P' ∘ₗ P) u x, u x⟫_ℂ ∂μ) := by
-  rw [LinearMap.comp_apply, ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hPP',
-    ← ContMDiffSection.inner_toLp, inner_self_eq_norm_sq]
-  positivity
-
+omit [ContinuousFiberNorm W F] in
 /-- **`1 + P' P` is bounded below by `1`.** Let `P' : Γ(F) → Γ(E)` be a formal adjoint of
 `P : Γ(E) → Γ(F)`, both classical pseudodifferential operators of order `m`. The realization `A` of
 `1 + P' P` in `L²(E, μ)`, with domain `H^{2 m}(M; E)`, satisfies `‖f‖² ≤ Re ⟪A f, f⟫`. -/
@@ -403,8 +391,9 @@ theorem norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp (hmm : 0 
         (LinearMap.id + P' ∘ₗ P) hmm f, (f : LpSection ℂ V E 2 μ)⟫_ℂ :=
   norm_sq_le_re_inner_sectionChartSobolevRealization_id_add hmm
     (comp_mem_sectionClassicalPseudodifferentialOperators hP' hP)
-    (re_integral_inner_comp_nonneg hPP') f
+    (ContMDiffSection.re_integral_inner_comp_nonneg_of_forall_integral_inner_eq hPP') f
 
+omit [ContinuousFiberNorm W F] in
 /-- **`1 + P' P` is nonnegative.** Under the hypotheses of
 `TauCeti.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp`, the realization `A` of
 `1 + P' P` in `L²(E, μ)` satisfies `0 ≤ Re ⟪A f, f⟫`, the positivity hypothesis of its spectral
@@ -420,6 +409,7 @@ theorem re_inner_nonneg_sectionChartSobolevRealization_id_add_comp (hmm : 0 ≤ 
   (sq_nonneg _).trans
     (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp hmm hP hP' hPP' f)
 
+omit [ContinuousFiberNorm W F] in
 /-- **`1 + P' P` has an injective realization.** Under the hypotheses of
 `TauCeti.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp`, the realization of
 `1 + P' P` in `L²(E, μ)` has trivial kernel. -/
@@ -431,6 +421,6 @@ theorem ker_sectionChartSobolevRealization_id_add_comp (hmm : 0 ≤ m + m)
       (LinearMap.id + P' ∘ₗ P) hmm).ker = ⊥ :=
   ker_sectionChartSobolevRealization_id_add hmm
     (comp_mem_sectionClassicalPseudodifferentialOperators hP' hP)
-    (re_integral_inner_comp_nonneg hPP')
+    (ContMDiffSection.re_integral_inner_comp_nonneg_of_forall_integral_inner_eq hPP')
 
 end TauCeti
