@@ -223,6 +223,14 @@ theorem projOn_dataHeisenbergRep_finVec {v : n → 𝔸ᶠ[E]}
     finHeisenbergOp_finHeisenbergOp_eq_smul_swap, star_dotProduct_projectPlaces, hv]
   simp
 
+/-- The vacuum projection `P^S` commutes with the finite Heisenberg operator of a vector `y` that
+vanishes at every place of `S ∪ conj S`. -/
+theorem projOn_finHeisenbergOp_of_projectPlaces_eq_zero {y : n → 𝔸ᶠ[E]}
+    (hy : projectPlaces (S ∪ conjPlace ⁻¹' S) y = 0) (f : W.spaceOfData s) :
+    W.projOn s S (W.finHeisenbergOp s y f) = W.finHeisenbergOp s y (W.projOn s S f) := by
+  rw [finHeisenbergOp_apply, finHeisenbergOp_apply, map_smul,
+    W.projOn_dataHeisenbergRep_finVec hy]
+
 /-- The vacuum projection `P^S` commutes with the Heisenberg operator of an adelic vector `y` that
 vanishes at every finite place of `S ∪ conj S`. -/
 theorem projOn_dataHeisenbergRep_of_projectPlaces_eq_zero
@@ -232,19 +240,8 @@ theorem projOn_dataHeisenbergRep_of_projectPlaces_eq_zero
   obtain ⟨⟨a, z⟩, rfl⟩ := W.coordEquiv.surjective y
   have hz : projectPlaces (S ∪ conjPlace ⁻¹' S) z = 0 := by
     rw [← W.inv_smul_coordEquiv_snd a z, projectPlaces_smul, hy, smul_zero]
-  have hsplit (u : W.spaceOfData s) : W.dataHeisenbergRep s (W.coordEquiv (a, z)) u =
-      W.dataHeisenbergRep s (W.realVec a) (W.dataHeisenbergRep s (W.finVec z) u) := by
-    rw [HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_realVec_finVec, one_smul,
-      realVec_add_finVec]
-  rw [hsplit, hsplit, projOn_dataHeisenbergRep_realVec, W.projOn_dataHeisenbergRep_finVec hz]
-
-/-- The vacuum projection `P^S` commutes with the finite Heisenberg operator of a vector `y` that
-vanishes at every place of `S ∪ conj S`. -/
-theorem projOn_finHeisenbergOp_of_projectPlaces_eq_zero {y : n → 𝔸ᶠ[E]}
-    (hy : projectPlaces (S ∪ conjPlace ⁻¹' S) y = 0) (f : W.spaceOfData s) :
-    W.projOn s S (W.finHeisenbergOp s y f) = W.finHeisenbergOp s y (W.projOn s S f) := by
-  rw [finHeisenbergOp_apply, finHeisenbergOp_apply, map_smul,
-    W.projOn_dataHeisenbergRep_finVec hy]
+  rw [W.dataHeisenbergRep_coordEquiv, W.dataHeisenbergRep_coordEquiv, map_smul,
+    projOn_dataHeisenbergRep_realVec, W.projOn_finHeisenbergOp_of_projectPlaces_eq_zero hz]
 
 omit [DecidableEq n] in
 open scoped Classical in

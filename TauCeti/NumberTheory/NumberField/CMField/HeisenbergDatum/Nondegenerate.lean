@@ -30,8 +30,8 @@ since the standard character `ψ` is primitive. For a set `S` of finite places, 
 
 The separation away from a set of places is adapted from `New.SiegelWeil.smul_eq_of_frameChar_eq` in
 `src/Lib/Weil/Periods/DescentVanishing.lean` of the community Riemann Hypothesis repository
-(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean). The source treats one additive character
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0,
+Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). The source treats one additive character
 of the adelic `n × n₁` matrices, where the test vector is cut off instead of required to vanish.
 -/
 
@@ -61,8 +61,8 @@ theorem forall_adelicHeisenbergDatum_eq_one_iff {t : E} (ht : t ∈ skewAdjoint 
     refine htA.mul_right_eq_zero.1 (by_contra fun hne ↦ isPrimitive_adeleAddChar hne ?_)
     refine DFunLike.ext _ _ fun u ↦ Circle.ext ?_
     have hu := h (Pi.single i (star u.1), Pi.single i (star u.2))
-    rw [adelicHeisenbergDatum_apply, Pi.star_single, Pi.star_single, star_star, star_star,
-      single_dotProduct, single_dotProduct, mulVec_diagonal] at hu
+    simp only [adelicHeisenbergDatum_apply, Pi.star_single, star_star, single_dotProduct,
+      mulVec_diagonal] at hu
     have h_fst : (algebraMap E 𝔸[E] t * a i * u).1 =
         algebraMap E _ t * (u.1 * (((s i : ℤ) : InfiniteAdeleRing E) * x.1 i)) := by
       dsimp only [a]
@@ -72,8 +72,8 @@ theorem forall_adelicHeisenbergDatum_eq_one_iff {t : E} (ht : t ∈ skewAdjoint 
       dsimp only [a]
       rw [Prod.snd_mul, Prod.snd_mul, AdeleRing.algebraMap_snd_def]
       ring
-    rw [AddChar.mulShift_apply, adeleAddChar_apply, h_fst, h_snd, Circle.coe_mul, hu,
-      _root_.one_apply, Circle.coe_one]
+    simpa only [AddChar.mulShift_apply, adeleAddChar_apply, h_fst, h_snd, Circle.coe_mul,
+      _root_.one_apply, Circle.coe_one] using hu
   refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ congrArg Prod.snd (key i))
   have hs : IsUnit ((s i : ℤ) : InfiniteAdeleRing E) := (s i).isUnit.map (Int.castRingHom _)
   exact hs.mul_right_eq_zero.1 (congrArg Prod.fst (key i))

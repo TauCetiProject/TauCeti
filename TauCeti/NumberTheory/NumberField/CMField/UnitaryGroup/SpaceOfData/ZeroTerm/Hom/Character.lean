@@ -34,8 +34,8 @@ characters of these `Z` separate the matrices `X` up to their components at `S �
 
 Adapted from `New.SiegelWeil.exists_theta_homSlice_eq_mul_frameChar` in
 `src/Lib/Weil/Periods/DescentVanishing.lean` of the community Riemann Hypothesis repository
-(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean). The source treats the theta value of the
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0,
+Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). The source treats the theta value of the
 slice for the hyperbolic space `V` over the zero space `V₀` and a definite standard space `T`, with
 the factor of the character named `frameChar` and the weight named `frameWeight`.
 -/
@@ -70,16 +70,8 @@ theorem projOn_dataHeisenbergRep_mul_lCoord_dataVacuum {S : Set (HeightOneSpectr
         (Z.1 * (D.lCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
           Z.2 * (D.lCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n _))))
         (W.dataVacuum (pairSigns s' s)) := by
-  rw [W.projOn_dataHeisenbergRep_of_projectPlaces_eq_zero ?_, projOn_dataVacuum]
-  have h (i : n') (c : p) :
-      indicatorOne (K := E) (S ∪ conjPlace ⁻¹' S) * Z.2 i c = 0 := by
-    simpa only [projectPlaces_eq_smul, adelicUncurry_apply, Pi.smul_apply, smul_eq_mul,
-      Matrix.vec, Matrix.transpose_apply, Pi.zero_apply] using congrFun hZ (i, c)
-  generalize D.lCoord.map (algebraMap E 𝔸ᶠ[E]) * (V.frame.2 : Matrix n n _) = M
-  funext ⟨i, k⟩
-  simp only [projectPlaces_eq_smul, adelicUncurry_apply, Pi.smul_apply, smul_eq_mul, Matrix.vec,
-    Matrix.transpose_apply, Matrix.mul_apply, Finset.mul_sum, ← mul_assoc, h, zero_mul,
-    Finset.sum_const_zero, Pi.zero_apply]
+  rw [W.projOn_dataHeisenbergRep_of_projectPlaces_eq_zero, projOn_dataVacuum]
+  rw [projectPlaces_adelicUncurry_mul_snd, hZ, mulVec_zero]
 
 variable (T : FramedHermitianSpace E s')
   (μ : Measure (((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) ⧸
