@@ -13,7 +13,9 @@ public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
 # Lifting properties of images of morphism properties
 
 The right lifting property against a union of classes of morphisms is the intersection of the
-right lifting properties against each class (`MorphismProperty.rlp_iSup`).
+right lifting properties against each class (`MorphismProperty.rlp_iSup`). Passing to the opposite
+category exchanges the left and right lifting properties (`MorphismProperty.llp_op` and
+`MorphismProperty.rlp_op`).
 
 For an adjunction `F ⊣ G`, a morphism `p` has the right lifting property against the image
 `T.strictMap F` of a class `T` exactly when `G.map p` has the right lifting property against
@@ -59,6 +61,20 @@ lifting properties against each class. -/
 lemma rlp_iSup {ι : Sort*} (T : ι → MorphismProperty C) :
     (⨆ i, T i).rlp = ⨅ i, (T i).rlp :=
   gc_llp_rlp.u_iInf
+
+/-- The left lifting property against `W.op` in the opposite category is the right lifting property
+against `W`. -/
+@[simp]
+lemma llp_op (W : MorphismProperty C) : W.op.llp = W.rlp.op := by
+  ext X Y f
+  exact ⟨fun h _ _ g hg ↦ (h g.op hg).unop, fun h _ _ g hg ↦ (h g.unop hg).op⟩
+
+/-- The right lifting property against `W.op` in the opposite category is the left lifting property
+against `W`. -/
+@[simp]
+lemma rlp_op (W : MorphismProperty C) : W.op.rlp = W.llp.op := by
+  ext X Y f
+  exact ⟨fun h _ _ g hg ↦ (h g.op hg).unop, fun h _ _ g hg ↦ (h g.unop hg).op⟩
 
 /-- The image of a family of morphisms is the family of their images. -/
 lemma strictMap_ofHoms {ι : Type*} {A B : ι → C} (f : ∀ i, A i ⟶ B i) (F : C ⥤ D) :
