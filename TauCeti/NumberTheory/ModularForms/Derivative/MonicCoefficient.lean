@@ -65,8 +65,15 @@ half-plane, of the quotient of the extensions `h ∘ ofComplex` and `W ∘ ofCom
 `h / W` wherever `W ≠ 0` (`TauCeti.monicCoefficient_eq_div`), and it is holomorphic when `W` and
 `h` are and `W` divides `h` locally at each of its zeros
 (`TauCeti.mdifferentiable_monicCoefficient`). -/
-noncomputable def monicCoefficient (W h : ℍ → ℂ) : ℍ → ℂ := fun τ ↦
+@[expose] noncomputable def monicCoefficient (W h : ℍ → ℂ) : ℍ → ℂ := fun τ ↦
   toMeromorphicNFOn ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet τ
+
+/-- The value of `TauCeti.monicCoefficient W h` at `τ` is the value at `τ` of the meromorphic
+normal form of `(h ∘ ofComplex) / (W ∘ ofComplex)` on the upper half-plane. -/
+theorem monicCoefficient_apply (W h : ℍ → ℂ) (τ : ℍ) :
+    monicCoefficient W h τ =
+      toMeromorphicNFOn ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet τ :=
+  rfl
 
 private lemma analyticOnNhd_comp_ofComplex {f : ℍ → ℂ} (hf : MDiff f) :
     AnalyticOnNhd ℂ (f ∘ ofComplex) upperHalfPlaneSet :=
@@ -87,7 +94,7 @@ theorem monicCoefficient_eq_div (hW : MDiff W) (hh : MDiff h) {τ : ℍ} (hτ : 
   have han : AnalyticAt ℂ ((h ∘ ofComplex) / (W ∘ ofComplex)) τ :=
     (analyticOnNhd_comp_ofComplex hh τ τ.im_pos).div
       (analyticOnNhd_comp_ofComplex hW τ τ.im_pos) (by simpa using hτ)
-  rw [monicCoefficient,
+  rw [monicCoefficient_apply,
     toMeromorphicNFOn_eq_toMeromorphicNFAt (meromorphicOn_div hW hh) τ.im_pos,
     toMeromorphicNFAt_eq_self.2 han.meromorphicNFAt]
   simp
@@ -135,7 +142,7 @@ theorem mdifferentiable_monicCoefficient (hW : MDiff W) (hh : MDiff h)
     · exact ((analyticOnNhd_comp_ofComplex hh z hz).div hWz h0).meromorphicOrderAt_nonneg
   rw [UpperHalfPlane.mdifferentiable_iff]
   refine han.differentiableOn.congr fun z hz ↦ ?_
-  simp only [comp_apply, monicCoefficient, coe_ofComplex hz, f]
+  rw [comp_apply, monicCoefficient_apply, coe_ofComplex hz]
 
 /-- Holomorphic functions `F` and `G` on `ℍ` with `W * F = W * G`, for a continuous `W` that
 does not vanish identically, are equal. -/
@@ -174,7 +181,7 @@ theorem exists_modularForm_coe_eq_monicCoefficient {Γ : Subgroup SL(2, ℤ)} {k
     · push Not at hne
       have hf : (h ∘ ofComplex) / (W ∘ ofComplex) = fun _ ↦ 0 := funext fun z ↦ by simp [hne]
       have hb0 : b = 0 := funext fun τ ↦ by
-        simp only [hb_def, monicCoefficient, hf,
+        simp only [hb_def, monicCoefficient_apply, hf,
           toMeromorphicNFOn_eq_self.2 analyticOnNhd_const.meromorphicNFOn, Pi.zero_apply]
       rw [hb0, SlashAction.zero_slash]
   refine ⟨{ toFun := b
