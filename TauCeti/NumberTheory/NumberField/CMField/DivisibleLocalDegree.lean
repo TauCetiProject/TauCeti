@@ -15,8 +15,11 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.LocalDegree
 
 Let `K` be a totally real or CM number field, `n` a positive integer and `S` a finite set of
 finite places of `K`. There is a CM number field `L` over `K` whose local degrees at all places
-above `S` are divisible by `n`; one can take `L` cyclotomic over `K`. This clears the
-denominators of prescribed slopes: if `n * λ` is an integer, then so is `[L_w : ℚ_p] * λ`.
+above `S` are divisible by `n`. The construction takes a cyclotomic extension of `K`; the
+statement does not record this, and
+`IsCyclotomicExtension.exists_forall_dvd_finrank_adicCompletion` is the version for cyclotomic
+extensions. This clears the denominators of prescribed slopes: since
+`[L_w : ℚ_p] = e(w ∣ p) f(w ∣ p)`, if `n * λ` is an integer, then so is `[L_w : ℚ_p] * λ`.
 
 ## Main results
 
