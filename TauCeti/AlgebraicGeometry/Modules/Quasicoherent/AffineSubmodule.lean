@@ -805,9 +805,9 @@ theorem affineRange_ι_comp_eq_zero (h : f ≫ g = 0) : f.affineRange.ι ≫ g =
   rw [toAffineRange_ι_assoc, h]
 
 /-- Factor a morphism through the subsheaf given by the ranges on affine opens.
-The factorization is exposed so its object and monomorphism reduce to the subsheaf
-and its inclusion in dependent types. -/
-@[expose]
+The definition is exposed and implicitly reducible so that its object `I` agrees with
+the subsheaf in the types of the simplified maps `m` and `e`. -/
+@[expose, implicit_reducible, simps]
 def affineRangeMonoFactorization : MonoFactorisation f where
   I := f.affineRange.sheaf
   m := f.affineRange.ι
@@ -819,6 +819,20 @@ def affineRangeIsImage : IsImage f.affineRangeMonoFactorization :=
   StrongEpiMonoFactorisation.toMonoIsImage
     { toMonoFactorisation := f.affineRangeMonoFactorization
       e_strong_epi := strongEpi_of_epi f.toAffineRange }
+
+/-- The map to the affine range followed by the lift to another factorization `F'` is `F'.e`.
+This is `IsImage.fac_lift` with the map `e` of the affine range simplified. -/
+@[reassoc (attr := simp)]
+theorem toAffineRange_affineRangeIsImage_lift (F' : MonoFactorisation f) :
+    f.toAffineRange ≫ f.affineRangeIsImage.lift F' = F'.e :=
+  f.affineRangeIsImage.fac_lift F'
+
+/-- For any image `F'` of `f`, the lift to the affine range followed by the inclusion is `F'.m`.
+This is `IsImage.lift_fac` with the map `m` of the affine range simplified. -/
+@[reassoc (attr := simp)]
+theorem isImage_lift_affineRange_ι {F' : MonoFactorisation f} (hF' : IsImage F') :
+    hF'.lift f.affineRangeMonoFactorization ≫ f.affineRange.ι = F'.m :=
+  hF'.lift_fac f.affineRangeMonoFactorization
 
 /-- A monomorphism identifies its source with the subsheaf of its affine ranges. -/
 instance isIso_toAffineRange [Mono f] : IsIso f.toAffineRange := by
