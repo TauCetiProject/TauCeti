@@ -185,6 +185,20 @@ theorem frequencyHankelMatrix_mulVec_apply [DecidableEq K] (b : Fin L → K) (c 
     omega
   · rw [coeff_monomial_apply, ite_eq_left (by simp only; omega), mul_comm]
 
+/-- The leading columns `0, …, m - 1` of `H_m(b)`, with the rows reindexed by `r`, applied to `c`
+give the coefficients of `p_c · T^L α`, where `p_c = ∑_j c_j T^j`. -/
+theorem frequencyHankelMatrix_submatrix_castSucc_mulVec_apply [DecidableEq K] (b : Fin L → K)
+    {n : ℕ} (r : Fin n → Fin (L - m)) (c : Fin m → K) (i : Fin n) :
+    ((frequencyHankelMatrix L m b).submatrix r Fin.castSucc *ᵥ c) i =
+      (ofFn m c * frequencyNumerator b).coeff (L - 1 - r i) := by
+  -- Extend `c` by a zero entry in the last column.
+  set c' : Fin (m + 1) → K := toFn (m + 1) (ofFn m c)
+  have hc' : ofFn (m + 1) c' = ofFn m c := ofFn_comp_toFn_eq_id_of_natDegree_lt
+    (Nat.lt_succ_of_le (natDegree_le_of_degree_le (ofFn_degree_lt c).le))
+  rw [← hc', ← frequencyHankelMatrix_mulVec_apply]
+  simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply, Fin.sum_univ_castSucc]
+  simp [c', toFn, ofFn_coeff_eq_val_of_lt, ofFn_coeff_eq_zero_of_ge]
+
 /-- The polynomial form of membership in `A_m`: there is a monic `h` of degree at most `m` such
 that the coefficients of `T^m, …, T^(L-1)` in `h · T^L α` vanish. -/
 theorem mem_hankelArc_iff_exists_monic :

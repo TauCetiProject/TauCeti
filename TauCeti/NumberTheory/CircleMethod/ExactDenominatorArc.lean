@@ -21,15 +21,15 @@ exactly `m`. These are the frequencies that agree through `T^(-L)` with a reduce
 The good part of each major arc is thereby parametrized by pairs of polynomials, the chart on
 which the major-arc exponential sums of Browning and Sawin are evaluated.
 
-The forward map sends a pair `(h₁, h₂)` to its *fraction frequency*, the first `L` Laurent
-coefficients of `h₁ / h₂` at infinity. For monic `h₂` these are the coefficients of the polynomial
-part `(T^L h₁) /ₘ h₂` of `T^L h₁ / h₂`, so they are polynomial in the coefficients of `h₁` and
-`h₂`.
+The forward map sends a pair `(h₁, h₂)`, `h₂` monic, to its *fraction frequency*, the first `L`
+Laurent coefficients of `h₁ / h₂` at infinity. For monic `h₂` these are the coefficients of the
+polynomial part `(T^L h₁) /ₘ h₂` of `T^L h₁ / h₂`, so they are polynomial in the coefficients of
+`h₁` and `h₂`.
 
 ## Main definitions
 
-* `TauCeti.fractionFrequency L h₁ h₂`: the first `L` Laurent coefficients of `h₁ / h₂` at
-  infinity.
+* `TauCeti.fractionFrequency L h₁ h₂`: for monic `h₂`, the first `L` Laurent coefficients of
+  `h₁ / h₂` at infinity (it is `0` for non-monic `h₂`, by the convention for `/ₘ`).
 * `TauCeti.reducedFractionPairs K m`: the coprime pairs `(h₁, h₂)` with `h₂` monic of degree `m`
   and `deg h₁ < m`.
 * `TauCeti.exactDenominatorArc K L m`: the exact-denominator arc `U_m ⊆ A_m ∖ A_(m-1)`.
@@ -55,7 +55,7 @@ part `(T^L h₁) /ₘ h₂` of `T^L h₁ / h₂`, so they are polynomial in the 
   where the leading `m × m` block `(b_(i+j-1))_{1 ≤ i, j ≤ m}` of `H_m(b)` is invertible, so
   `U_m` is cut out of `A_m` by the nonvanishing of one Hankel minor.
 * `TauCeti.exactDenominatorArc_zero`, `TauCeti.exactDenominatorArc_one`: `U_0 = {0}`, and for
-  `L ≠ 0` the arc `U_1` consists of the geometric progressions `b_r = c a^r` with `c ≠ 0`.
+  `L ≠ 0` the arc `U_1` consists of the geometric progressions `b_r = c a^(r-1)` with `c ≠ 0`.
 
 ## References
 
@@ -74,10 +74,11 @@ variable {K : Type*} [Field K] {L m : ℕ} {b : Fin L → K} {h₁ h₂ : K[X]}
 /-! ### The frequency vector of a fraction -/
 
 variable (L) in
-/-- The *fraction frequency* of `h₁ / h₂`: its first `L` Laurent coefficients at infinity, with
-entry `r` the coefficient of `T^(-(r+1))`. For monic `h₂` with `deg h₁ < deg h₂` it is read off
-from the polynomial part `(T^L h₁) /ₘ h₂` of `T^L h₁ / h₂`, whose coefficient of `T^(L-1-r)` is
-entry `r`; see `TauCeti.fractionFrequency_eq_iff_inftyValuation_le`. -/
+/-- The *fraction frequency* of `h₁ / h₂`: for monic `h₂`, its first `L` Laurent coefficients at
+infinity, with entry `r` the coefficient of `T^(-(r+1))`; for non-monic `h₂` it is `0`, because
+`/ₘ` returns `0` there. For monic `h₂` with `deg h₁ < deg h₂` it is read off from the polynomial
+part `(T^L h₁) /ₘ h₂` of `T^L h₁ / h₂`, whose coefficient of `T^(L-1-r)` is entry `r`; see
+`TauCeti.fractionFrequency_eq_iff_inftyValuation_le`. -/
 noncomputable def fractionFrequency (h₁ h₂ : K[X]) : Fin L → K :=
   fun r => ((X ^ L * h₁) /ₘ h₂).coeff (L - 1 - r)
 
@@ -320,20 +321,6 @@ theorem isFrequencyPadeApproximant_exactDenominatorChart_symm_apply [DecidableEq
 
 /-! ### The leading Hankel minor -/
 
-/-- The leading columns `0, …, m - 1` of `H_m(b)` applied to `c` give the coefficients of
-`p_c · T^L α`, where `p_c = ∑_j c_j T^j`. -/
-private theorem submatrix_castSucc_mulVec_apply [DecidableEq K] {n : ℕ} (r : Fin n → Fin (L - m))
-    (c : Fin m → K) (i : Fin n) :
-    ((frequencyHankelMatrix L m b).submatrix r Fin.castSucc *ᵥ c) i =
-      (ofFn m c * frequencyNumerator b).coeff (L - 1 - r i) := by
-  -- Extend `c` by a zero entry in the last column.
-  set c' : Fin (m + 1) → K := toFn (m + 1) (ofFn m c)
-  have hc' : ofFn (m + 1) c' = ofFn m c := ofFn_comp_toFn_eq_id_of_natDegree_lt
-    (Nat.lt_succ_of_le (natDegree_le_of_degree_le (ofFn_degree_lt c).le))
-  rw [← hc', ← frequencyHankelMatrix_mulVec_apply]
-  simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply, Fin.sum_univ_castSucc]
-  simp [c', toFn, ofFn_coeff_eq_val_of_lt, ofFn_coeff_eq_zero_of_ge]
-
 /-- A monic `g` of degree `< m` killing the coefficients of `T^m, …, T^(L-1)` in `g · T^L α`
 gives a kernel vector of the leading `m × m` block of `H_m(b)`. -/
 private theorem det_submatrix_eq_zero_of_monic (hmL : 2 * m ≤ L) {g : K[X]} (hg : g.Monic)
@@ -345,8 +332,8 @@ private theorem det_submatrix_eq_zero_of_monic (hmL : 2 * m ≤ L) {g : K[X]} (h
   refine Matrix.exists_mulVec_eq_zero_iff.mp ⟨toFn m g, fun h => ?_, funext fun i => ?_⟩
   · have := congrFun h ⟨g.natDegree, hdeg⟩
     simp [toFn, hg.coeff_natDegree] at this
-  · rw [submatrix_castSucc_mulVec_apply, ofFn_comp_toFn_eq_id_of_natDegree_lt hdeg,
-      Pi.zero_apply, Fin.val_castLE]
+  · rw [frequencyHankelMatrix_submatrix_castSucc_mulVec_apply,
+      ofFn_comp_toFn_eq_id_of_natDegree_lt hdeg, Pi.zero_apply, Fin.val_castLE]
     exact hcoeff _ (by omega) (by omega)
 
 /-- The leading `m × m` block of `H_m(b)` is invertible at the fraction frequency of a reduced
@@ -371,32 +358,22 @@ private theorem det_submatrix_fractionFrequency_ne_zero (hmL : 2 * m ≤ L) (hmo
     refine degree_lt_iff_coeff_zero _ _ |>.mpr fun t ht => ?_
     rcases lt_or_ge t L with htL | htL
     · have h := congrFun hker ⟨L - 1 - t, by omega⟩
-      rw [submatrix_castSucc_mulVec_apply, Fin.val_castLE, Pi.zero_apply,
+      rw [frequencyHankelMatrix_submatrix_castSucc_mulVec_apply, Fin.val_castLE, Pi.zero_apply,
         show L - 1 - (L - 1 - t) = t by omega] at h
       rwa [coeff_modByMonic_X_pow _ htL]
     · exact coeff_modByMonic_X_pow_of_le _ htL
-  -- Clearing denominators, `T^L (p h₁ - h₂ u)` has degree `< L`, so `p h₁ = h₂ u`.
+  -- Comparing with the approximation `u / p` of error `w`, `h₁ p = u h₂`.
   have hE := (fractionFrequency_eq_iff_degree_lt (L := L) hmon (hdeg ▸ h₁deg)).mp rfl
-  rw [hdeg] at hE
-  have hlt : (X ^ L * (p * h₁ - h₂ * u)).degree < (L : WithBot ℕ) := by
-    rw [show X ^ L * (p * h₁ - h₂ * u) = w * h₂ - (h₂ * N - X ^ L * h₁) * p by
-      linear_combination (-h₂) * hwu]
-    exact (degree_sub_le _ _).trans_lt (max_lt
-      ((degree_mul_lt_of_degree_lt_of_natDegree_le hw hdeg.le).trans_le
-        (by exact_mod_cast (by omega : L - m + m ≤ L)))
-      ((degree_mul_lt_of_degree_lt_of_natDegree_le hE (Nat.le_pred_of_lt hpdeg)).trans_le
-        (by exact_mod_cast (by omega : m + (m - 1) ≤ L))))
-  have hcross : p * h₁ = h₂ * u := sub_eq_zero.mp <|
-    (mul_eq_zero.mp (eq_zero_of_dvd_of_degree_lt (dvd_mul_right _ _)
-      (by rwa [degree_X_pow]))).resolve_left (pow_ne_zero _ X_ne_zero)
+  have hcross : h₁ * p = u * h₂ := mul_eq_mul_of_degree_mul_frequencyNumerator_sub_lt hE
+    (by rwa [show p * N - X ^ L * u = w by linear_combination -hwu]) (by omega) (by omega)
   -- Coprimality then forces `h₂ ∣ p`, impossible for the nonzero `p` of degree `< m`.
-  have hdvd : h₂ ∣ p := hc.symm.dvd_of_dvd_mul_left ⟨u, by rw [mul_comm h₁, hcross]⟩
+  have hdvd : h₂ ∣ p := hc.symm.dvd_of_dvd_mul_left ⟨u, by rw [hcross, mul_comm]⟩
   have := natDegree_le_of_dvd hdvd hp0
   omega
 
-/-- **The exact-denominator arc is open in `A_m`.** For `2 m ≤ L`, a point `b` of `A_m` lies in
-the exact-denominator arc `U_m` exactly when the leading `m × m` block `(b_(i+j-1))_{1 ≤ i, j ≤ m}`
-of its Hankel matrix `H_m(b)` is invertible. -/
+/-- **The exact-denominator arc is cut out of `A_m` by one Hankel minor.** For `2 m ≤ L`, a
+point `b` of `A_m` lies in the exact-denominator arc `U_m` exactly when the leading `m × m` block
+`(b_(i+j-1))_{1 ≤ i, j ≤ m}` of its Hankel matrix `H_m(b)` is invertible. -/
 theorem mem_exactDenominatorArc_iff_det_ne_zero (hmL : 2 * m ≤ L) :
     b ∈ exactDenominatorArc K L m ↔ b ∈ hankelArc K L m ∧
       ((frequencyHankelMatrix L m b).submatrix (Fin.castLE (by omega : m ≤ L - m))
