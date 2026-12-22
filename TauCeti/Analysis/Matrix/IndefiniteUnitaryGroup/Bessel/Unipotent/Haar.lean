@@ -85,8 +85,9 @@ in the coordinates `(u, h) ↦ u ι(h)`, is invariant under inversion.
   multiplication has an orbit cutoff for every Haar measure on `U`.
 * `TauCeti.measurePreserving_semidirectGraphAction_splitInclusion_besselU0Volume`: conjugation by
   `ι(h)` preserves `μ⁰`.
-* `TauCeti.measurePreserving_semidirectGraphAction_inv_inv_besselU0Volume_prod`: inversion on
-  `U⁰ ι(U(κ))` preserves `μ⁰ × μ`.
+* `TauCeti.measurePreserving_semidirectGraphAction_inv_inv_besselU0Volume_prod`: for `N ≠ 0`,
+  inversion on `U⁰ ι(U(κ))`, in the coordinates `(u, h) ↦ u ι(h)`, preserves `μ⁰ × μ` for every
+  s-finite `μ` on `U(κ)` invariant under inversion.
 
 ## References
 

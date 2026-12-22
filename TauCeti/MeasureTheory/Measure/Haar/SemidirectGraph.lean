@@ -231,10 +231,10 @@ variable {G H : Type*} [Group G] [Group H] [MeasurableSpace H] [MeasurableInv H]
   [SFinite ν] [SFinite μ] [ν.IsInvInvariant] [μ.IsInvInvariant]
 
 /-- **Inversion in a semidirect graph preserves product measures.** Let `φ` be the action of `H` on
-`U` by conjugation through `ι`, measurable as a function of both arguments. If `ν` on `U` is
-invariant under inversion and under every `φ h`, and `μ` on `H` is invariant under inversion, then
-`(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`, the inversion of the semidirect graph in the coordinates
-`(u, h) ↦ u * ι h`, preserves `ν.prod μ`. In the coordinates `(u, h) ↦ ι h * u`, use
+`U` by conjugation through `ι`, measurable as a function of both arguments. If `ν` on `U` and `μ`
+on `H` are s-finite, `ν` is invariant under inversion and under every `φ h`, and `μ` is invariant
+under inversion, then `(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`, the inversion of the semidirect graph in the
+coordinates `(u, h) ↦ u * ι h`, preserves `ν.prod μ`. In the coordinates `(u, h) ↦ ι h * u`, use
 `MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv` with `φ` directly. -/
 theorem measurePreserving_semidirectGraphAction_inv_inv_prod
     (hmeas : Measurable fun p : H × U ↦ U.semidirectGraphAction ι hU p.1 p.2)
