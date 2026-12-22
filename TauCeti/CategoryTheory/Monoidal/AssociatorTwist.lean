@@ -77,8 +77,8 @@ theorem ext {w w' : AssociatorTwist C} (h : ∀ X Y Z, (w.app X Y Z).hom = (w'.a
   rfl
 
 /-- The monoidal category with the associator of `C` multiplied by `w`: a type synonym of `C`. -/
-@[expose, nolint unusedArguments]
-def Twisted (_ : AssociatorTwist C) : Type u := C
+@[expose]
+def Twisted (_w : AssociatorTwist C) : Type u := C
 
 variable (w : AssociatorTwist C)
 
