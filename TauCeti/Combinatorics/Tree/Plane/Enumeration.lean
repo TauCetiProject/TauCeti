@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.Combinatorics.Enumerative.StarsAndBars
 public import Mathlib.Data.Nat.Choose.Multinomial
 
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
 import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.SetTheory.Cardinal.Finite
@@ -47,6 +48,7 @@ orderings of the multiset of degrees, whose number is `m.multinomial`
 ## Main results
 
 * `TauCeti.PlaneTree.card_planeTree_size`: the number of plane trees with `n` vertices.
+* `TauCeti.PlaneTree.finite_size_le`: there are finitely many plane trees with at most `n` vertices.
 * `TauCeti.PlaneForest.mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate`: for
   rotation-closed `P`, `n` times the number of forests of `r` trees with `n` vertices whose
   degrees satisfy `P` equals `r` times the number of words `w` of length `n` with `w.sum + r = n`
@@ -110,6 +112,16 @@ theorem card_planeTree_size {n : ℕ} (hn : 1 ≤ n) :
     _ = k.centralBinom := hcard
     _ = (k + 1) * catalan k := (succ_mul_catalan_eq_centralBinom k).symm
     _ = catalan k * (k + 1) := Nat.mul_comm (k + 1) (catalan k)
+
+/-- There are finitely many plane trees with at most `n` vertices. -/
+instance finite_size_le (n : ℕ) : Finite {t : PlaneTree Unit // t.size ≤ n} := by
+  have h : {t : PlaneTree Unit | t.size ≤ n} = ⋃ k ∈ Set.Icc 1 n, {t | t.size = k} := by
+    ext t
+    simpa using fun _ ↦ Nat.one_le_iff_ne_zero.2 t.size_pos.ne'
+  suffices {t : PlaneTree Unit | t.size ≤ n}.Finite from this.to_subtype
+  rw [h]
+  refine (Set.finite_Icc 1 n).biUnion fun k hk ↦ Set.finite_coe_iff.1 ?_
+  exact Nat.finite_of_card_ne_zero (card_planeTree_size hk.1 ▸ (Nat.catalan_pos _).ne')
 
 end TauCeti.PlaneTree
 
