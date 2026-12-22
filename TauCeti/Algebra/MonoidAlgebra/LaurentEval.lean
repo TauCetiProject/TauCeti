@@ -22,6 +22,11 @@ evaluation at the unit `t_j` (`Module.Basis.addMonoidAlgebraLift_groupAlgebraEva
 
 * `TauCeti.groupAlgebraEval R y`: evaluation `R[T;T⁻¹] → R[Y]` at `T = e_y`; along an additive
   map `s : Y → ℤ` it becomes evaluation at `T^(s y)` (`mapDomainAlgHom_groupAlgebraEval`).
+
+## Main results
+
+* `TauCeti.groupAlgebraEval_map`: along an additive map `f : Y → Z`, evaluation at `e_y` becomes
+  evaluation at `e_(f y)`.
 -/
 
 public section
@@ -51,6 +56,17 @@ theorem groupAlgebraEval_add_T (y z : Y) (k : ℤ) :
 theorem groupAlgebraEval_neg (y : Y) (x : R[T;T⁻¹]) :
     groupAlgebraEval R (-y) x = groupAlgebraEval R y (invert x) := by
   rw [groupAlgebraEval, groupAlgebraUnit_neg, laurentEval_invert]
+
+/-- Evaluation at `T = e_(f y)`, for an additive map `f`, is evaluation at `T = e_y` followed by the
+map `e_y ↦ e_(f y)` of group algebras. -/
+theorem groupAlgebraEval_map {Z : Type*} [AddCommGroup Z] (f : Y →+ Z) (y : Y) (p : R[T;T⁻¹]) :
+    groupAlgebraEval R (f y) p =
+      AddMonoidAlgebra.mapDomainAlgHom R R f (groupAlgebraEval R y p) := by
+  have h : Units.map (AddMonoidAlgebra.mapDomainAlgHom R R f :
+      AddMonoidAlgebra R Y →* AddMonoidAlgebra R Z) (groupAlgebraUnit R y) =
+        groupAlgebraUnit R (f y) :=
+    Units.ext (by simp)
+  rw [groupAlgebraEval, ← h, ← comp_laurentEval, AlgHom.comp_apply]
 
 theorem mapDomainAlgHom_single_one (s : Y →+ ℤ) (y : Y) :
     AddMonoidAlgebra.mapDomainAlgHom R R s (AddMonoidAlgebra.single y 1) = T (s y) := by

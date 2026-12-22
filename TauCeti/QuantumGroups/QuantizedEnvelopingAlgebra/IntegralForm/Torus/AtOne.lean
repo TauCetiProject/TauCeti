@@ -32,16 +32,18 @@ even when the coroots do not span `Y`.
 
 * `TauCeti.integralToralCharacter s`: the character `e_y ↦ v^(s y)` of the toral part, with values
   in `A`.
+* `TauCeti.integralToralMap f`: the map of toral parts `e_y ↦ e_(f y)`, for an additive map `f`.
 * `TauCeti.ToralAtOne K Y R`: the quotient at `v = 1`.
 * `TauCeti.ToralAtOne.binomial`: the image of `[e_y; c choose m]`.
+* `TauCeti.ToralAtOne.map`: the map of quotients attached to an additive map `Y → Z`.
 * `TauCeti.ToralAtOne.character`: the character attached to `s : Y → ℤ`.
 * `TauCeti.ToralAtOne.basis`: the basis of products of binomials.
 
 ## Main results
 
 * `TauCeti.ToralAtOne.character_binomial`: the values of the characters.
-* `TauCeti.ToralAtOne.ext_character`: the characters separate the elements.
-* `TauCeti.ToralAtOne.binomial_add`: the Vandermonde identity for the binomials.
+* `TauCeti.ToralAtOne.ext_character`: the characters separate the elements, for free `Y`.
+* `TauCeti.ToralAtOne.binomial_add`: the Vandermonde identity for the binomials, for every `Y`.
 
 ## References
 
@@ -125,6 +127,49 @@ private theorem algebraMap_integralToralCharacter (s : Y →+ ℤ) (x : integral
 
 end Character
 
+/-! ### Functoriality in the lattice -/
+
+section Map
+
+variable {Z : Type*} [AddCommGroup Z] (f : Y →+ Z)
+
+private theorem mapDomainAlgHom_mem (x : integralToralSubalgebra K Y) :
+    ((AddMonoidAlgebra.mapDomainAlgHom K K f).restrictScalars ℤ[T;T⁻¹]).comp
+      (integralToralSubalgebra K Y).val x ∈ integralToralSubalgebra K Z := by
+  have h : integralToralSubalgebra K Y ≤ (integralToralSubalgebra K Z).comap
+      ((AddMonoidAlgebra.mapDomainAlgHom K K f).restrictScalars ℤ[T;T⁻¹]) := by
+    rw [integralToralSubalgebra_def K Y]
+    refine Algebra.adjoin_le ?_
+    rintro _ (⟨y, rfl⟩ | ⟨⟨y, c, m⟩, rfl⟩)
+    · change AddMonoidAlgebra.mapDomainAlgHom K K f (AddMonoidAlgebra.single y 1) ∈
+        integralToralSubalgebra K Z
+      simpa using single_mem_integralToralSubalgebra (f y)
+    · change AddMonoidAlgebra.mapDomainAlgHom K K f (groupAlgebraEval K y _) ∈
+        integralToralSubalgebra K Z
+      rw [← groupAlgebraEval_map]
+      exact groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (f y) c m
+  exact h x.property
+
+/-- The map `e_y ↦ e_(f y)` between the toral parts of the integral forms of two lattices, for an
+additive map `f : Y → Z`. -/
+noncomputable def integralToralMap :
+    integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] integralToralSubalgebra K Z :=
+  (((AddMonoidAlgebra.mapDomainAlgHom K K f).restrictScalars ℤ[T;T⁻¹]).comp
+    (integralToralSubalgebra K Y).val).codRestrict _ (mapDomainAlgHom_mem f)
+
+@[simp] theorem integralToralMap_single (y : Y) :
+    integralToralMap (K := K) f ⟨_, single_mem_integralToralSubalgebra y⟩ =
+      ⟨_, single_mem_integralToralSubalgebra (f y)⟩ :=
+  Subtype.ext (by simp [integralToralMap])
+
+@[simp] theorem integralToralMap_toralBinomial (y : Y) (c : ℤ) (m : ℕ) :
+    integralToralMap (K := K) f
+      ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩ =
+        ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (f y) c m⟩ :=
+  Subtype.ext (groupAlgebraEval_map K f y _).symm
+
+end Map
+
 /-! ### The quotient at `v = 1` -/
 
 variable (K Y) (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
@@ -155,6 +200,26 @@ theorem mk_single (y : Y) : (Ideal.Quotient.mk _ ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]]
     (⟨_, single_mem_integralToralSubalgebra y⟩ : integralToralSubalgebra K Y)) :
       ToralAtOne K Y R) = 1 :=
   Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨y, rfl⟩)
+
+/-- The map of quotients at `v = 1` attached to an additive map `f : Y → Z`. It sends
+`[e_y; c choose m]` to `[e_(f y); c choose m]`. -/
+noncomputable def map {Z : Type*} [AddCommGroup Z] (f : Y →+ Z) :
+    ToralAtOne K Y R →ₐ[R] ToralAtOne K Z R :=
+  Ideal.quotientMapₐ _ (Algebra.TensorProduct.map (AlgHom.id R R) (integralToralMap f)) <| by
+    rw [Ideal.span_le]
+    rintro _ ⟨y, rfl⟩
+    have h : Algebra.TensorProduct.map (AlgHom.id R R) (integralToralMap (K := K) f)
+        ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] ⟨_, single_mem_integralToralSubalgebra y⟩ - 1) =
+          (1 : R) ⊗ₜ[ℤ[T;T⁻¹]] ⟨_, single_mem_integralToralSubalgebra (f y)⟩ - 1 := by
+      rw [map_sub, map_one, Algebra.TensorProduct.map_tmul, integralToralMap_single, map_one]
+    exact Ideal.subset_span ⟨f y, h.symm⟩
+
+@[simp] theorem map_binomial {Z : Type*} [AddCommGroup Z] (f : Y →+ Z) (y : Y) (c : ℤ) (m : ℕ) :
+    map K f (binomial K R y c m) = binomial K R (f y) c m := by
+  rw [binomial_def, binomial_def, map]
+  change Ideal.Quotient.mk _
+    (Algebra.TensorProduct.map (AlgHom.id R R) (integralToralMap (K := K) f) _) = _
+  rw [Algebra.TensorProduct.map_tmul, integralToralMap_toralBinomial, map_one]
 
 variable {K} in
 /-- The map from the toral part of the integral form to its quotient at `v = 1`. -/
@@ -310,13 +375,25 @@ theorem ext_character [Module.Free ℤ Y] {x y : ToralAtOne K Y R}
   rw [hx, map_sub, h, sub_self]
 
 include hR in
-/-- The Vandermonde identity: the binomials at `y + z` are the sums of products of those at `y` and
-at `z`. For `m = 1` it says that `y ↦ [e_y; 0 choose 1]` is additive. -/
-theorem binomial_add [Module.Free ℤ Y] (y z : Y) (m : ℕ) :
-    binomial K R (y + z) 0 m =
-      ∑ p ∈ antidiagonal m, binomial K R y 0 p.1 * binomial K R z 0 p.2 :=
+private theorem binomial_add_of_free [Module.Free ℤ Y] (y z : Y) (c d : ℤ) (m : ℕ) :
+    binomial K R (y + z) (c + d) m =
+      ∑ p ∈ antidiagonal m, binomial K R y c p.1 * binomial K R z d p.2 :=
   ext_character hR fun s => by
-    simp [Ring.add_choose_eq m (Commute.all (s y) (s z))]
+    rw [character_binomial, map_add, add_add_add_comm,
+      Ring.add_choose_eq m (Commute.all (s y + c) (s z + d))]
+    simp
+
+include hR in
+/-- The Vandermonde identity: the binomials at `y + z` are the sums of products of those at `y` and
+at `z`. For `c = d = 0` and `m = 1` it says that `y ↦ [e_y; 0 choose 1]` is additive. -/
+theorem binomial_add (y z : Y) (c d : ℤ) (m : ℕ) :
+    binomial K R (y + z) (c + d) m =
+      ∑ p ∈ antidiagonal m, binomial K R y c p.1 * binomial K R z d p.2 := by
+  let f : ℤ × ℤ →+ Y := (zmultiplesHom Y y).coprod (zmultiplesHom Y z)
+  have hy : f (1, 0) = y := by simp [f]
+  have hz : f (0, 1) = z := by simp [f]
+  have h := congrArg (map K f) (binomial_add_of_free (K := K) hR (1, 0) (0, 1) c d m)
+  simpa only [map_sum, map_mul, map_binomial, map_add, hy, hz] using h
 
 end ToralAtOne
 
