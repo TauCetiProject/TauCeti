@@ -15,12 +15,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Pola
 # The hyperbolic representative of a conformal class
 
 On a closed connected surface of negative Euler characteristic, uniformization selects a
-hyperbolic representative for every smooth conformal class. Pullback along a smooth
-diffeomorphism preserves conformality and scalar curvature, so uniqueness makes this choice
-natural under pullback. These identities give independence of representatives and compatibility
-with changes of marking in the marked hyperbolic model of Teichmüller space. Equality of the
-chosen representatives characterizes conformality, and an already hyperbolic metric is recovered
-by the choice.
+hyperbolic representative for every smooth conformal class. Pullback along a smooth local
+diffeomorphism between such surfaces preserves conformality and scalar curvature, so uniqueness
+makes this choice natural under pullback. For diffeomorphisms this gives compatibility with
+changes of marking in the marked hyperbolic model of Teichmüller space. Equality of the chosen
+representatives characterizes conformality, and an already hyperbolic metric is recovered by the
+choice.
 
 ## References
 
@@ -96,6 +96,35 @@ end Representative
 variable {F : Type} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   {N : Type} [TopologicalSpace N] [ChartedSpace F N] [IsManifold 𝓘(ℝ, F) ∞ N]
 
+/-- Between closed connected surfaces of negative Euler characteristic, the hyperbolic
+representative commutes with pullback along any smooth map with everywhere invertible manifold
+derivative. -/
+theorem hyperbolicRepresentative_pullback_of_isInvertible
+    [T2Space N] [CompactSpace N] [PreconnectedSpace N]
+    (g : ContMDiffRiemannianMetric 𝓘(ℝ, F) ∞ F (fun y : N ↦ TangentSpace 𝓘(ℝ, F) y))
+    (f : M → N) (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, F) (∞ + 1) f)
+    (hinv : ∀ x, (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x).IsInvertible)
+    (hE : finrank ℝ E = 2) (hF : finrank ℝ F = 2)
+    (hχM : haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, E)) M; eulerChar M < 0)
+    (hχN : haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, F)) N; eulerChar N < 0) :
+    ((g.pullback f hf fun x ↦ (hinv x).injective).hyperbolicRepresentative hE hχM).metric =
+      (g.hyperbolicRepresentative hF hχN).metric.pullback f hf fun x ↦ (hinv x).injective := by
+  let g₀ := g.pullback f hf fun x ↦ (hinv x).injective
+  let G := g.hyperbolicRepresentative hF hχN
+  let g' := G.metric.pullback f hf fun x ↦ (hinv x).injective
+  have hcurv : g'.IsConstantCurvatureTensor (-1) := by
+    rw [g'.isConstantCurvatureTensor_iff_scalarCurvature_eq_of_finrank_eq_two hE]
+    intro x
+    simpa only [mul_neg_one] using
+      (G.metric.scalarCurvature_pullback_of_isInvertible hf hinv x).trans
+        (G.scalarCurvature_metric_of_finrank_eq_two hF (f x))
+  have hmem : (HyperbolicMetric.ofCompactSpace hcurv).metric ∈ g₀.conformalClass := by
+    rw [HyperbolicMetric.metric_ofCompactSpace]
+    exact pullback_mem_conformalClass_pullback
+      (g.hyperbolicRepresentative_mem_conformalClass hF hχN)
+  simpa only [HyperbolicMetric.metric_ofCompactSpace] using congrArg HyperbolicMetric.metric
+    ((g₀.hyperbolicRepresentative_eq_iff hE hχM).2 hmem)
+
 /-- The hyperbolic representative commutes with pulling back along a smooth diffeomorphism
 from a closed connected surface of negative Euler characteristic. -/
 theorem hyperbolicRepresentative_pullback
@@ -119,21 +148,8 @@ theorem hyperbolicRepresentative_pullback
       (f.isInvertible_mfderiv (x := x) (by simp)).injective
     ((g.pullback f hf hinj).hyperbolicRepresentative hE hχM).metric =
       (g.hyperbolicRepresentative hF hχN).metric.pullback f hf hinj := by
-  intro t2N compactN preconnectedN hF hχN hf hinj
-  let G := g.hyperbolicRepresentative hF hχN
-  let g' := G.metric.pullback f hf hinj
-  have hcurv : g'.IsConstantCurvatureTensor (-1) := by
-    rw [g'.isConstantCurvatureTensor_iff_scalarCurvature_eq_of_finrank_eq_two hE]
-    intro x
-    simpa only [mul_neg_one] using
-      (G.metric.scalarCurvature_pullback f hf hinj x).trans
-        (G.scalarCurvature_metric_of_finrank_eq_two hF (f x))
-  have hmem : (HyperbolicMetric.ofCompactSpace hcurv).metric ∈
-      (g.pullback f hf hinj).conformalClass := by
-    rw [HyperbolicMetric.metric_ofCompactSpace]
-    exact pullback_mem_conformalClass_pullback
-      (g.hyperbolicRepresentative_mem_conformalClass hF hχN)
-  simpa only [HyperbolicMetric.metric_ofCompactSpace] using congrArg HyperbolicMetric.metric
-    (((g.pullback f hf hinj).hyperbolicRepresentative_eq_iff hE hχM).2 hmem)
+  intro t2N compactN preconnectedN hF hχN hf
+  exact g.hyperbolicRepresentative_pullback_of_isInvertible f hf
+    (fun x ↦ f.isInvertible_mfderiv (x := x) (by simp)) hE hF hχM hχN
 
 end Bundle.ContMDiffRiemannianMetric
