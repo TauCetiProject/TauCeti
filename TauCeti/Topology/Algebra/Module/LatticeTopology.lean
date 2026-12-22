@@ -147,12 +147,13 @@ theorem isOpen_comap_mk'LinearMap (h : IsOpenLattice S f Ω) (s : S) :
   exact h.isOpen_setOf_mk'_mem s
 
 /-- An `R`-submodule containing an open lattice is an open lattice. -/
-theorem mono [IsTopologicalAddGroup M] (h : IsOpenLattice S f Ω) (hle : Ω ≤ Ω') :
+theorem mono [SeparatelyContinuousAdd M] (h : IsOpenLattice S f Ω) (hle : Ω ≤ Ω') :
     IsOpenLattice S f Ω' where
   exists_smul_mem v := (h.exists_smul_mem v).imp fun _ hs ↦ hle hs
   isOpen_setOf_mk'_mem s := by
     rw [← IsLocalizedModule.coe_comap_mk'LinearMap]
-    exact Submodule.isOpen_mono (Submodule.comap_mono hle) (h.isOpen_comap_mk'LinearMap s)
+    exact AddSubgroup.isOpen_mono (Submodule.toAddSubgroup_mono (Submodule.comap_mono hle))
+      (h.isOpen_comap_mk'LinearMap s)
 
 end IsOpenLattice
 
