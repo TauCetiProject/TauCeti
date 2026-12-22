@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.KFlat.ExtendScalarsComp
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Completion
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
-import TauCeti.Algebra.Homology.ModuleCat.KFlat.ExtendScalarsComp
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ExtendScalars
 
 /-!
 # Complete flatness under completion and base change
@@ -17,12 +17,12 @@ import TauCeti.Algebra.Homology.ModuleCat.KFlat.ExtendScalarsComp
 Let `I` be an ideal of a commutative ring `A` and `M` an object of `D(A)`.
 
 If `I` is finitely generated, the unit `M ⟶ Λ_I M` of the derived `I`-completion induces an
-isomorphism on derived reductions `M ⊗^L_A A/I ≅ Λ_I M ⊗^L_A A/I`: derived reduction is left adjoint
-to restriction of scalars along `A → A/I`, and restrictions of scalars are derived `I`-complete,
-since `I` kills their cohomology. More generally this holds for derived extension of scalars along
-every homomorphism `A → B` which kills `I`. So `Λ_I M` is `I`-completely flat exactly when `M` is,
-and likewise for complete faithful flatness and complete Tor-amplitude. In particular the derived
-`I`-completion of a flat module is `I`-completely flat.
+isomorphism on derived reductions `M ⊗^L_A A/I ≅ Λ_I M ⊗^L_A A/I`
+(`TauCeti.isIso_derivedExtendScalars_map_derivedCompletionUnit_app`): derived reduction is left
+adjoint to restriction of scalars along `A → A/I`, and restrictions of scalars are derived
+`I`-complete, since `I` kills their cohomology. So `Λ_I M` is `I`-completely flat exactly when `M`
+is, and likewise for complete faithful flatness and complete Tor-amplitude. In particular the
+derived `I`-completion of a flat module is `I`-completely flat.
 
 For a homomorphism `f : A →+* B` and an ideal `J` of `B` containing the image of `I`, the derived
 extension of scalars `M ⊗^L_A B` of an `I`-completely (faithfully) flat object is `J`-completely
@@ -32,10 +32,6 @@ extension of scalars `M ⊗^L_A B` of an `I`-completely (faithfully) flat object
 
 ## Main results
 
-* `TauCeti.derivedComplete_restrictScalars_of_le_ker`: restrictions of scalars along a homomorphism
-  which kills `I` are derived `I`-complete.
-* `TauCeti.isIso_derivedExtendScalars_map_derivedCompletionUnit_app`: derived extension of scalars
-  along a homomorphism which kills `I` inverts the unit of the derived `I`-completion.
 * `TauCeti.DerivedDeRham.isCompletelyFlat_derivedCompletion_iff`,
   `TauCeti.DerivedDeRham.isCompletelyFaithfullyFlat_derivedCompletion_iff`,
   `TauCeti.DerivedDeRham.hasCompleteTorAmplitude_derivedCompletion_iff`: the predicates do not
@@ -67,47 +63,8 @@ universe w w' w₁ w₂ u
 
 namespace TauCeti
 
-variable {A B : Type u} [CommRing A] [CommRing B] {I : Ideal A} (f : A →+* B)
+variable {A B : Type u} [CommRing A] [CommRing B] {I : Ideal A}
   [HasDerivedCategory.{w} (ModuleCat.{u} A)] [HasDerivedCategory.{w'} (ModuleCat.{u} B)]
-
-omit [HasDerivedCategory.{w} (ModuleCat.{u} A)] in
-/-- A module killed by `I` is derived `I`-complete: the telescope maps are identities. -/
-private lemma isDerivedComplete_of_smul_eq_zero {M : Type*} [AddCommGroup M] [Module A M]
-    (h : ∀ a ∈ I, ∀ m : M, a • m = 0) : IsDerivedComplete I M := by
-  refine isDerivedComplete_iff.2 fun a ha ↦ ?_
-  have : ⇑(telescope M a) = id := by
-    ext x n
-    simp [telescope_apply, h a ha]
-  exact this ▸ Function.bijective_id
-
-/-- **Restrictions of scalars are derived complete.** If the homomorphism `f : A →+* B` kills `I`,
-then the restriction of scalars along `f` of every object of `D(B)` is derived `I`-complete, since
-its cohomology is killed by `I`. -/
-theorem derivedComplete_restrictScalars_of_le_ker (hf : I ≤ RingHom.ker f)
-    (X : DerivedCategory (ModuleCat.{u} B)) :
-    derivedComplete I ((ModuleCat.restrictScalars.{u} f).mapDerivedCategory.obj X) := by
-  refine derivedComplete_iff_isDerivedComplete_homology.2 fun n ↦ ?_
-  let e := ((ModuleCat.restrictScalars.{u} f).mapDerivedCategoryCompHomologyFunctorIso n).app X
-  refine isDerivedComplete_of_smul_eq_zero fun a ha m ↦ e.toLinearEquiv.injective ?_
-  rw [map_smul, map_zero]
-  refine (ModuleCat.restrictScalars.smul_def f a _).trans ?_
-  rw [RingHom.mem_ker.1 (hf ha), zero_smul]
-  -- the two zeros live in the same module, viewed over `A` and over `B`
-  rfl
-
-/-- **Derived completion is invisible modulo `I`.** If `f : A →+* B` kills the finitely generated
-ideal `I`, then derived extension of scalars along `f` sends the unit `M ⟶ Λ_I M` of the derived
-`I`-completion to an isomorphism `M ⊗^L_A B ≅ Λ_I M ⊗^L_A B`. -/
-theorem isIso_derivedExtendScalars_map_derivedCompletionUnit_app (hI : I.FG)
-    (hf : I ≤ RingHom.ker f) (M : DerivedCategory (ModuleCat.{u} A)) :
-    IsIso ((derivedExtendScalars.{u, w, w'} f).map ((derivedCompletionUnit I hI).app M)) := by
-  refine isIso_of_coyoneda_map_bijective _ fun X ↦ ?_
-  let adj := derivedExtendScalarsAdj.{u, w, w'} f
-  have h := (derivedComplete_restrictScalars_of_le_ker f hf X
-    |>.bijective_derivedCompletionUnit_app_comp hI M).comp (adj.homEquiv _ X).bijective
-  refine (Function.Bijective.of_comp_iff' (adj.homEquiv M X).bijective _).1 ?_
-  exact (congrArg Function.Bijective (funext fun φ ↦
-    adj.homEquiv_naturality_left ((derivedCompletionUnit I hI).app M) φ)).mpr h
 
 namespace DerivedDeRham
 
@@ -178,6 +135,16 @@ def derivedReductionExtendScalarsIso (M : DerivedCategory (ModuleCat.{u} A)) :
     eqToIso (congrArg (fun φ ↦ TauCeti.derivedExtendScalars.{u, w, w₂} φ)
       (Ideal.quotientMap_comp_mk hIJ).symm) ≪≫
     derivedExtendScalarsComp (Ideal.Quotient.mk I) (Ideal.quotientMap J f hIJ)).app M
+
+/-- The forward map of `derivedReductionExtendScalarsIso`, through the transitivity isomorphisms
+of derived extension of scalars along `A → B → B/J` and `A → A/I → B/J`. -/
+lemma derivedReductionExtendScalarsIso_hom (M : DerivedCategory (ModuleCat.{u} A)) :
+    (derivedReductionExtendScalarsIso.{w, w', w₁, w₂} f hIJ M).hom =
+      (derivedExtendScalarsComp f (Ideal.Quotient.mk J)).inv.app M ≫
+        eqToHom (congrArg (fun φ ↦ (TauCeti.derivedExtendScalars.{u, w, w₂} φ).obj M)
+          (Ideal.quotientMap_comp_mk hIJ).symm) ≫
+        (derivedExtendScalarsComp (Ideal.Quotient.mk I) (Ideal.quotientMap J f hIJ)).hom.app M := by
+  simp [derivedReductionExtendScalarsIso, eqToHom_app]
 
 include hIJ in
 /-- **Derived base change preserves complete flatness.** If `M` is `I`-completely flat and `J`
