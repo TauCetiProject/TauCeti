@@ -11,10 +11,13 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 /-!
 # Linear independence from a lowering operator
 
-Let `T` be an endomorphism of a module and `v (n, j)` vectors, for `n : ℕ` and `j : J`, such that
-`T` kills every `v (0, j)` and sends `v (n + 1, j)` to a multiple of `v (n, j)` by a scalar `c n j`
-that is not a zero divisor. If the vectors `v (0, j)` are linearly independent, then so are all the
-vectors `v (n, j)`.
+Let `T` be an endomorphism of a left module over a ring, and let `v (n, j)` be vectors, for `n : ℕ`
+and `j : J`, such that `T` kills every `v (0, j)` and sends `v (n + 1, j)` to `c n j • v (n, j)`.
+Suppose that `x * c n j = 0` implies `x = 0`. If the vectors `v (0, j)` are linearly independent,
+then so are all the vectors `v (n, j)`.
+
+The ring need not be commutative. A relation between the vectors is sent by `T` to a relation with
+the coefficients multiplied by `c n j` on the right, so only this one-sided condition is needed.
 
 ## Main results
 
@@ -25,65 +28,52 @@ public section
 
 namespace TauCeti
 
-variable {R M J : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+variable {R M J : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 /-- **Linear independence from a lowering operator.** If `T` kills every `v (0, j)`, sends
-`v (n + 1, j)` to `c n j • v (n, j)` where `c n j` is not a zero divisor, and the `v (0, j)` are
+`v (n + 1, j)` to `c n j • v (n, j)`, where `x * c n j = 0` implies `x = 0`, and the `v (0, j)` are
 linearly independent, then the `v (n, j)` are linearly independent. -/
 theorem linearIndependent_of_lowering {T : M →ₗ[R] M} {v : ℕ × J → M} {c : ℕ → J → R}
-    (hc : ∀ n j, c n j ∈ nonZeroDivisors R) (h0 : ∀ j, T (v (0, j)) = 0)
+    (hc : ∀ n j, c n j ∈ nonZeroDivisorsRight R) (h0 : ∀ j, T (v (0, j)) = 0)
     (hs : ∀ n j, T (v (n + 1, j)) = c n j • v (n, j))
     (hv : LinearIndependent R fun j => v (0, j)) :
     LinearIndependent R v := by
-  classical
-  have hT (m n : ℕ) (j : J) :
-      (T ^ m) (v (m + n, j)) = (∏ k ∈ Finset.range m, c (n + k) j) • v (n, j) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [pow_succ, mul_apply_eq_comp, show m + 1 + n = m + n + 1 by omega, hs, map_smul, ih,
-        smul_smul, Finset.prod_range_succ, mul_comm, add_comm n m]
-  have hT0 (m n : ℕ) (j : J) (h : n < m) : (T ^ m) (v (n, j)) = 0 := by
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt h
-    have h1 := hT n 0 j
-    rw [add_zero] at h1
-    rw [show n + k + 1 = (k + 1) + n by omega, pow_add, mul_apply_eq_comp, h1, map_smul, pow_succ,
-      mul_apply_eq_comp, h0, map_zero, smul_zero]
   rw [linearIndependent_iff']
-  intro s g hg
-  obtain ⟨N, hN⟩ : ∃ N, ∀ p ∈ s, p.1 < N :=
-    ⟨s.sup Prod.fst + 1, fun p hp => Nat.lt_succ_of_le (Finset.le_sup (f := Prod.fst) hp)⟩
-  suffices h : ∀ m ≤ N, ∀ p ∈ s, N - m ≤ p.1 → g p = 0 from fun p hp => h N le_rfl p hp (by omega)
-  intro m
-  induction m with
-  | zero => exact fun _ p hp h => absurd (hN p hp) (by omega)
-  | succ m ih =>
-    intro hm p hp hle
-    rcases hle.lt_or_eq with hlt | heq
-    · exact ih (by omega) p hp (by omega)
-    have hli : LinearIndependent R fun p : {p : ℕ × J // p.1 = N - (m + 1)} => v (0, p.val.2) :=
-      hv.comp (fun p : {p : ℕ × J // p.1 = N - (m + 1)} => p.val.2) fun a b hab =>
-        Subtype.ext (Prod.ext (a.property.trans b.property.symm) hab)
-    let C (j : J) : R := ∏ k ∈ Finset.range (N - (m + 1)), c (0 + k) j
-    have hsum : ∑ q ∈ s.subtype (fun p => p.1 = N - (m + 1)),
-        (g q.val * C q.val.2) • v (0, q.val.2) = 0 := by
-      have h := congrArg (T ^ (N - (m + 1))) hg
-      rw [map_sum, map_zero] at h
-      rw [Finset.sum_subtype_eq_sum_filter (s := s) (p := fun p => p.1 = N - (m + 1))
-        (f := fun q => (g q * C q.2) • v (0, q.2)), Finset.sum_filter]
-      refine Eq.trans (Finset.sum_congr rfl ?_) h
-      rintro ⟨n, j⟩ hq
-      dsimp only
-      rw [map_smul]
-      rcases lt_trichotomy n (N - (m + 1)) with h1 | h1 | h1
-      · rw [ite_eq_right h1.ne, hT0 _ _ j h1, smul_zero]
-      · have h2 := hT (N - (m + 1)) 0 j
-        rw [add_zero, ← h1] at h2
-        rw [ite_eq_left h1, ← h1, h2, smul_smul]
-        simp only [C, h1]
-      · rw [ite_eq_right h1.ne', ih (by omega) (n, j) hq (by dsimp only; omega), zero_smul]
-    have h := linearIndependent_iff'.1 hli _ (fun q => g q.val * C q.val.2) hsum ⟨p, heq.symm⟩
-      (Finset.mem_subtype.2 hp)
-    exact (mul_right_mem_nonZeroDivisors_eq_zero_iff (prod_mem fun k _ => hc _ _)).1 h
+  -- Induction on a strict bound `N` for the first indices in a relation.
+  suffices h : ∀ (N : ℕ) (s : Finset (ℕ × J)) (g : ℕ × J → R), (∀ p ∈ s, p.1 < N) →
+      ∑ p ∈ s, g p • v p = 0 → ∀ p ∈ s, g p = 0 from fun s g hg =>
+    h (s.sup Prod.fst + 1) s g
+      (fun p hp => Nat.lt_succ_of_le (Finset.le_sup (f := Prod.fst) hp)) hg
+  intro N
+  induction N with
+  | zero => exact fun s g hN _ p hp => absurd (hN p hp) (Nat.not_lt_zero _)
+  | succ N ih =>
+    intro s g hN hg
+    -- Applying `T` gives a relation with smaller first indices.
+    have hT : ∑ p ∈ s.preimage (Prod.map Nat.succ id)
+        (Nat.succ_injective.prodMap Function.injective_id).injOn,
+          (g (p.1 + 1, p.2) * c p.1 p.2) • v p = 0 := by
+      have h := Finset.sum_preimage (Prod.map Nat.succ id) s
+        (Nat.succ_injective.prodMap Function.injective_id).injOn (fun p => g p • T (v p)) ?_
+      · refine Eq.trans (Finset.sum_congr rfl fun p _ => ?_) (h.trans ?_)
+        · rw [mul_smul, ← hs]
+          rfl
+        · simpa only [map_sum, map_smul, map_zero] using congrArg T hg
+      · rintro ⟨_ | n, j⟩ _ hn
+        · simp [h0]
+        · exact absurd ⟨(n, j), rfl⟩ hn
+    have hsucc (n : ℕ) (j : J) (hp : (n + 1, j) ∈ s) : g (n + 1, j) = 0 :=
+      hc n j _ (ih _ _ (fun p hp => Nat.lt_of_succ_lt_succ (hN _ (Finset.mem_preimage.1 hp))) hT
+        (n, j) (Finset.mem_preimage.2 hp))
+    -- What remains is a relation between the `v (0, j)`.
+    have hzero : ∑ j ∈ s.preimage (Prod.mk 0) (Prod.mk_right_injective 0).injOn,
+        g (0, j) • v (0, j) = 0 := by
+      refine (Finset.sum_preimage (Prod.mk 0) s _ (fun p => g p • v p) ?_).trans hg
+      rintro ⟨_ | n, j⟩ hp hn
+      · exact absurd ⟨j, rfl⟩ hn
+      · simp [hsucc n j hp]
+    rintro ⟨_ | n, j⟩ hp
+    · exact linearIndependent_iff'.1 hv _ (fun j => g (0, j)) hzero j (Finset.mem_preimage.2 hp)
+    · exact hsucc n j hp
 
 end TauCeti
