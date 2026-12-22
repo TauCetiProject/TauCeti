@@ -118,7 +118,7 @@ private theorem signTwistHom_k (y : Y) : signTwistHom D q σ (k D q y) =
 private theorem signTwistHom_comp_self :
     (signTwistHom D q σ).comp (signTwistHom D q σ) = AlgHom.id K _ := by
   have h (y : Y) : ((σ (.ofAdd y) : ℤ) : K) * ((σ (.ofAdd y) : ℤ) : K) = 1 := by
-    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
+    rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
   refine hom_ext (fun i => ?_) (fun i => ?_) (fun y => ?_)
   · simp only [AlgHom.comp_apply, signTwistHom_e, map_smul, smul_smul, h, one_smul,
       AlgHom.id_apply]

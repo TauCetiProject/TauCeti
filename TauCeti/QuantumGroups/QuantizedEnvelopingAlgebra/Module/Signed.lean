@@ -83,7 +83,8 @@ def signedWeightSpace (σ : Multiplicative Y →* ℤˣ) (lam : X) : Submodule K
   zero_mem' y := by rw [smul_zero, smul_zero]
   smul_mem' c m hm y := by rw [smul_comm, hm y, smul_comm]
 
-/-- A **signed module of sign `σ`**: the signed weight spaces for `σ` span `M`. -/
+/-- A **signed module of sign `σ`**: the signed weight spaces for `σ` span `M`. At a generic
+parameter their sum is direct (`IsSignedWeightModule.isInternal`). -/
 def IsSignedWeightModule (σ : Multiplicative Y →* ℤˣ) : Prop :=
   ⨆ lam : X, signedWeightSpace D q M σ lam = ⊤
 
@@ -213,7 +214,7 @@ theorem toSignTwist_mem_signedWeightSpace_iff {lam : X} {m : M} :
     toSignTwist D q σ M m ∈ signedWeightSpace D q (SignTwist D q σ M) τ lam ↔
       m ∈ signedWeightSpace D q M (σ * τ) lam := by
   have h (y : Y) : ((σ (.ofAdd y) : ℤ) : K) * ((σ (.ofAdd y) : ℤ) : K) = 1 := by
-    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
+    rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
   simp only [mem_signedWeightSpace, k_smul_toSignTwist, ← map_smul,
     (toSignTwist D q σ M).injective.eq_iff, mul_apply, Units.val_mul, Int.cast_mul,
     mul_assoc]
@@ -487,14 +488,8 @@ theorem signedWeightSpace_eq_iInf_eigenspace (σ : Multiplicative Y →* ℤˣ) 
 signs and all weights are independent. -/
 theorem iSupIndep_signedWeightSpace [NeZero (2 : K)] (hq : IsGenericQuantumParameter q) :
     iSupIndep fun p : (Multiplicative Y →* ℤˣ) × X => signedWeightSpace D q M p.1 p.2 := by
-  let g : Y → End K M := fun y => DistribSMul.toLinearMap K M (k D q y)
-  have hcomm (y z : Y) : Commute (g y) (g z) := LinearMap.ext fun m => by
-    simp [g, ← mul_smul, add_comm]
-  have hind := End.independent_iInf_maxGenEigenspace_of_forall_mapsTo g
-    fun y z φ => End.mapsTo_maxGenEigenspace_of_comm (hcomm z y) φ
-  refine (hind.comp (injective_sign_mul_zpow_pairing (D := D) hq)).mono fun p => ?_
-  rw [signedWeightSpace_eq_iInf_eigenspace, Function.comp_apply]
-  exact iInf_mono fun y => End.eigenspace_le_maxGenEigenspace
+  simp_rw [signedWeightSpace_eq_iInf_eigenspace]
+  exact (iSupIndep_iInf_eigenspace _).comp (injective_sign_mul_zpow_pairing (D := D) hq)
 
 /-- At a generic parameter, in any characteristic, the signed weight spaces for one sign are
 independent. -/
