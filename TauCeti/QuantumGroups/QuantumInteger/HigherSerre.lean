@@ -7,8 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
-import Mathlib.Tactic.LinearCombination
-
 /-!
 # Higher-order quantum Serre relations
 
@@ -43,39 +41,20 @@ open Finset
 
 namespace TauCeti
 
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
-
-/-- `[p + s + 1][t + 1] + [s][p - t] = [t + s + 1][p + 1]`. -/
-private theorem quantumInteger_exchange (q : K) (p s t : ℤ) :
-    quantumInteger q (p + s + 1) * quantumInteger q (t + 1) +
-        quantumInteger q s * quantumInteger q (p - t) =
-      quantumInteger q (t + s + 1) * quantumInteger q (p + 1) := by
-  rw [show p + s + 1 = s + (p + 1) by ring, show t + s + 1 = s + (t + 1) by ring,
-    show p - t = -(t + 1) + (p + 1) by ring, quantumInteger_add q s (p + 1),
-    quantumInteger_add q s (t + 1), quantumInteger_add q (-(t + 1)) (p + 1), quantumInteger_neg]
-  ring
-
-/-- `[p + 1 choose t + 1] [t + 1] = [p + 1] [p choose t]`. -/
-private theorem quantumBinomial_succ_succ_mul (q : K) (p t : ℕ) :
-    quantumBinomial q (p + 1) (t + 1) * quantumInteger q (t + 1) =
-      quantumInteger q (p + 1) * quantumBinomial q p t := by
-  have h := quantumBinomial_succ_right_eq q p t
-  rw [quantumBinomial_succ_succ_zpow, add_mul, mul_assoc _ (quantumBinomial q p (t + 1)), h]
-  have ha := quantumInteger_add q ((p : ℤ) - t) ((t : ℤ) + 1)
-  rw [show (p : ℤ) - t + (t + 1) = p + 1 by ring] at ha
-  rw [ha]
-  ring
+variable {K A : Type*} [Field K] [Semiring A] [Algebra K A]
 
 /-- The identity between the coefficients of consecutive relations. -/
-private theorem serre_coeff_step {q : K} (p s t : ℕ)
-    (ht : quantumInteger q ((t : ℤ) + 1) ≠ 0) :
+private theorem serre_coeff_step (q : K) (p s t : ℕ) :
     quantumInteger q ((p : ℤ) + s + 1) * quantumBinomial q p t =
       quantumInteger q ((t : ℤ) + s + 1) * quantumBinomial q (p + 1) (t + 1) -
         quantumBinomial q p (t + 1) * quantumInteger q s := by
-  refine mul_right_cancel₀ ht ?_
-  linear_combination quantumBinomial q p t * quantumInteger_exchange q p s t -
-    quantumInteger q ((t : ℤ) + s + 1) * quantumBinomial_succ_succ_mul q p t +
-    quantumInteger q s * quantumBinomial_succ_right_eq q p t
+  -- Expand `[p + s + 1]` and `[s]` around `[t + s + 1]`.
+  have hp := quantumInteger_add q ((p : ℤ) - t) ((t : ℤ) + s + 1)
+  have hs := quantumInteger_add q (-((t : ℤ) + 1)) ((t : ℤ) + s + 1)
+  rw [show (p : ℤ) - t + (t + s + 1) = p + s + 1 by ring] at hp
+  rw [show -((t : ℤ) + 1) + (t + s + 1) = s by ring, quantumInteger_neg] at hs
+  rw [quantumBinomial_succ_succ_zpow, hp, hs]
+  linear_combination -q ^ (-((t : ℤ) + s + 1)) * quantumBinomial_succ_right_eq q p t
 
 variable {q : K} {x z : A} {n : ℕ}
 
@@ -85,9 +64,13 @@ private theorem mul_quantumDividedPower_eq_sum_of_serre_self
       (quantumDividedPower q z r * x * quantumDividedPower q z (n - r)) = 0) :
     x * quantumDividedPower q z n = ∑ s ∈ range n, (-1 : K) ^ (n - 1 - s) •
       (quantumDividedPower q z (n - s) * x * quantumDividedPower q z s) := by
-  rw [sum_range_succ', pow_zero, one_smul, quantumDividedPower_zero, one_mul, Nat.sub_zero,
-    add_comm, ← eq_neg_iff_add_eq_zero, ← sum_range_reflect, ← sum_neg_distrib] at h
-  refine h.trans (sum_congr rfl fun s hs => ?_)
+  let : Ring A := Algebra.semiringToRing K
+  -- Split off the term `r = 0`, then reverse the order of the remaining sum.
+  simp only [sum_range_succ', pow_zero, one_smul, quantumDividedPower_zero, one_mul,
+    Nat.sub_zero] at h
+  rw [← sum_range_reflect] at h
+  rw [eq_neg_of_add_eq_zero_right h, ← sum_neg_distrib]
+  refine sum_congr rfl fun s hs => ?_
   have hs := mem_range.1 hs
   rw [show n - 1 - s + 1 = n - s by omega, show n - (n - s) = s by omega, ← neg_smul]
   congr 1
@@ -102,14 +85,17 @@ private theorem quantumDividedPower_mul_mul_eq_sum_of_serre
     quantumDividedPower q z (m - n) * x * quantumDividedPower q z n = ∑ s ∈ range n,
       ((-1 : K) ^ (n - 1 - s) * quantumBinomial q (m - s) (n - s)) •
         (quantumDividedPower q z (m - s) * x * quantumDividedPower q z s) := by
-  rw [mul_assoc, mul_quantumDividedPower_eq_sum_of_serre_self h, mul_sum]
+  simp only [mul_assoc, mul_quantumDividedPower_eq_sum_of_serre_self h, mul_sum, mul_smul_comm]
   refine sum_congr rfl fun s hs => ?_
   have hs := mem_range.1 hs
   have hms : m - n + (n - s) = m - s := by omega
-  rw [mul_smul_comm, mul_assoc, ← mul_assoc, quantumDividedPower_mul_quantumDividedPower z
-    (hms ▸ quantumFactorial_ne_zero_of_le (by omega) hm), hms, smul_mul_assoc, smul_smul,
-    ← quantumBinomial_symm q (by omega : n - s ≤ m - s), show m - s - (n - s) = m - n by omega,
-    mul_assoc]
+  have hmul := quantumDividedPower_mul_quantumDividedPower z
+    (hms ▸ quantumFactorial_ne_zero_of_le (by omega) hm : quantumFactorial q (m - n + (n - s)) ≠ 0)
+  have hsymm : quantumBinomial q (m - s) (m - n) = quantumBinomial q (m - s) (n - s) := by
+    rw [← quantumBinomial_symm q (by omega : n - s ≤ m - s)]
+    congr 1
+    omega
+  rw [← mul_assoc (quantumDividedPower q z (m - n)), hmul, hms, hsymm, smul_mul_assoc, smul_smul]
 
 /-- **The higher-order quantum Serre relations.** If the quantum Serre relation of length `n`
 holds for `z` and `x`, then for `m ≥ n` with `[m]! ≠ 0` the product `x z^(m)` is a combination of
@@ -142,7 +128,7 @@ theorem mul_quantumDividedPower_eq_sum_of_serre
     let P (s : ℕ) := quantumDividedPower q z (m + 1 - s) * x * quantumDividedPower q z s
     let g (s : ℕ) := ((-1 : K) ^ (n - s) * quantumBinomial q (m - s) (n - s) *
       quantumInteger q s) • P s
-    refine smul_right_injective A (hint le_rfl) (key.trans ?_)
+    refine (hint le_rfl).isUnit.smul_left_cancel.1 (key.trans ?_)
     have hshift : ∑ s ∈ range n, ((-1 : K) ^ (n - 1 - s) *
         quantumBinomial q (m - 1 - s) (n - 1 - s) * quantumInteger q ((s : ℤ) + 1)) •
           (quantumDividedPower q z (m - s) * x * quantumDividedPower q z (s + 1)) =
@@ -154,13 +140,12 @@ theorem mul_quantumDividedPower_eq_sum_of_serre
       simp only [g, P, Nat.cast_add, Nat.cast_one, show n - (s + 1) = n - 1 - s by omega,
         show m - (s + 1) = m - 1 - s by omega, show m + 1 - (s + 1) = m - s by omega]
     have hPn : P n = _ := quantumDividedPower_mul_mul_eq_sum_of_serre h (by omega) hm
-    beta_reduce
     rw [hshift, hPn, smul_sum, smul_sum, ← sum_add_distrib]
     refine sum_congr rfl fun s hs => ?_
     have hs := mem_range.1 hs
     obtain ⟨t, rfl⟩ : ∃ t, n = t + s + 1 := ⟨n - 1 - s, by omega⟩
     obtain ⟨p, rfl⟩ : ∃ p, m = p + s := ⟨m - s, by omega⟩
-    have hc := serre_coeff_step p s t (hint (by omega))
+    have hc := serre_coeff_step q p s t
     simp only [g, P, smul_smul, ← add_smul, show t + s + 1 - s = t + 1 by omega,
       show p + s - s = p by omega, show t + s + 1 - 1 - s = t by omega,
       show p + s + 1 - 1 - s = p by omega, show p + s + 1 - s = p + 1 by omega]

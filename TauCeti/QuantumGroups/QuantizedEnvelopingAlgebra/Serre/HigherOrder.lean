@@ -105,48 +105,7 @@ end Field
 section Specialization
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
-  {i j : ι}
-
-variable (D) in
-/-- The Gaussian binomial `[n choose r]` in `vᵢ = v^(dᵢ)`, as an element of `ℤ[v, v⁻¹]`. -/
-noncomputable def laurentBinomialAt (i : ι) (n r : ℕ) : ℤ[T;T⁻¹] :=
-  laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r)
-
-theorem laurentBinomialAt_def (i : ι) (n r : ℕ) :
-    laurentBinomialAt D i n r =
-      laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r) :=
-  (rfl)
-
-/-- In a field, `[n choose r]` in `vᵢ` is the quantum binomial at `v^(dᵢ)`. -/
-@[simp]
-theorem algebraMap_laurentBinomialAt (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (i : ι) (n r : ℕ) :
-    algebraMap ℤ[T;T⁻¹] K (laurentBinomialAt D i n r) =
-      quantumBinomial (laurentParameter K ^ D.symmetrizer i) n r := by
-  have h := DFunLike.congr_fun (comp_laurentEval (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
-    (isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r)
-  rw [laurentBinomialAt_def]
-  refine h.trans ?_
-  rw [laurentEval_laurentQuantumBinomial]
-  simp
-
-variable (D) in
-private theorem isGenericQuantumParameter_symmetrizer (i : ι) :
-    IsGenericQuantumParameter (laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ D.symmetrizer i) :=
-  (isGenericQuantumParameter_laurentParameter _).pow (D.symmetrizer_pos i)
-
-variable [DecidableEq ι] (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
-
-/-- A relation with coefficients in `ℤ[v, v⁻¹]` between elements of `U_A`, checked in `U`, holds in
-`U_R`. -/
-private theorem one_tmul_eq_sum_smul {n : ℕ} {c : ℕ → ℤ[T;T⁻¹]}
-    {y : integralForm D (FractionRing ℤ[T;T⁻¹])}
-    {x : ℕ → integralForm D (FractionRing ℤ[T;T⁻¹])}
-    (h : (y : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))) =
-      ∑ s ∈ range n, algebraMap ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹]) (c s) •
-        (x s : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹])))) :
-    (1 ⊗ₜ y : IntegralFormBaseChange D R) = ∑ s ∈ range n, c s • (1 ⊗ₜ x s) := by
-  simp only [← TensorProduct.tmul_smul, ← TensorProduct.tmul_sum]
-  exact congrArg _ (Subtype.ext (by simpa [algebraMap_smul] using h))
+  {i j : ι} [DecidableEq ι] (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
 
 /-- **Higher-order Serre relations** in `U_R`: the formula for `Eⱼ Eᵢ^(m)` for `m > -aᵢⱼ`. -/
 theorem specializedDividedE_one_mul_eq_sum (hij : i ≠ j) {m : ℕ}
@@ -157,10 +116,10 @@ theorem specializedDividedE_one_mul_eq_sum (hij : i ≠ j) {m : ℕ}
           (specializedDividedE D R i (m - s) * specializedDividedE D R j 1 *
             specializedDividedE D R i s) := by
   simp only [specializedDividedE_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  refine one_tmul_eq_sum_smul R ?_
-  simpa [quantumDividedPower_one (isGenericQuantumParameter_symmetrizer D j).sub_inv_ne_zero] using
-    e_mul_quantumDividedPower_e_eq_sum (D := D) hij hm
-      (quantumFactorial_ne_zero (isGenericQuantumParameter_symmetrizer D i) m)
+  refine one_tmul_eq_sum_smul D R ?_
+  have hv := isGenericQuantumParameter_laurentParameter_pow_symmetrizer D (FractionRing ℤ[T;T⁻¹])
+  simpa [quantumDividedPower_one (hv j).sub_inv_ne_zero] using
+    e_mul_quantumDividedPower_e_eq_sum (D := D) hij hm (quantumFactorial_ne_zero (hv i) m)
 
 /-- **Higher-order Serre relations** in `U_R`: the formula for `Eᵢ^(m) Eⱼ` for `m > -aᵢⱼ`. -/
 theorem specializedDividedE_mul_one_eq_sum (hij : i ≠ j) {m : ℕ}
@@ -171,10 +130,10 @@ theorem specializedDividedE_mul_one_eq_sum (hij : i ≠ j) {m : ℕ}
           (specializedDividedE D R i s * specializedDividedE D R j 1 *
             specializedDividedE D R i (m - s)) := by
   simp only [specializedDividedE_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  refine one_tmul_eq_sum_smul R ?_
-  simpa [quantumDividedPower_one (isGenericQuantumParameter_symmetrizer D j).sub_inv_ne_zero] using
-    quantumDividedPower_e_mul_e_eq_sum (D := D) hij hm
-      (quantumFactorial_ne_zero (isGenericQuantumParameter_symmetrizer D i) m)
+  refine one_tmul_eq_sum_smul D R ?_
+  have hv := isGenericQuantumParameter_laurentParameter_pow_symmetrizer D (FractionRing ℤ[T;T⁻¹])
+  simpa [quantumDividedPower_one (hv j).sub_inv_ne_zero] using
+    quantumDividedPower_e_mul_e_eq_sum (D := D) hij hm (quantumFactorial_ne_zero (hv i) m)
 
 /-- **Higher-order Serre relations** in `U_R`: the formula for `Fⱼ Fᵢ^(m)` for `m > -aᵢⱼ`. -/
 theorem specializedDividedF_one_mul_eq_sum (hij : i ≠ j) {m : ℕ}
@@ -185,10 +144,10 @@ theorem specializedDividedF_one_mul_eq_sum (hij : i ≠ j) {m : ℕ}
           (specializedDividedF D R i (m - s) * specializedDividedF D R j 1 *
             specializedDividedF D R i s) := by
   simp only [specializedDividedF_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  refine one_tmul_eq_sum_smul R ?_
-  simpa [quantumDividedPower_one (isGenericQuantumParameter_symmetrizer D j).sub_inv_ne_zero] using
-    f_mul_quantumDividedPower_f_eq_sum (D := D) hij hm
-      (quantumFactorial_ne_zero (isGenericQuantumParameter_symmetrizer D i) m)
+  refine one_tmul_eq_sum_smul D R ?_
+  have hv := isGenericQuantumParameter_laurentParameter_pow_symmetrizer D (FractionRing ℤ[T;T⁻¹])
+  simpa [quantumDividedPower_one (hv j).sub_inv_ne_zero] using
+    f_mul_quantumDividedPower_f_eq_sum (D := D) hij hm (quantumFactorial_ne_zero (hv i) m)
 
 /-- **Higher-order Serre relations** in `U_R`: the formula for `Fᵢ^(m) Fⱼ` for `m > -aᵢⱼ`. -/
 theorem specializedDividedF_mul_one_eq_sum (hij : i ≠ j) {m : ℕ}
@@ -199,10 +158,10 @@ theorem specializedDividedF_mul_one_eq_sum (hij : i ≠ j) {m : ℕ}
           (specializedDividedF D R i s * specializedDividedF D R j 1 *
             specializedDividedF D R i (m - s)) := by
   simp only [specializedDividedF_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  refine one_tmul_eq_sum_smul R ?_
-  simpa [quantumDividedPower_one (isGenericQuantumParameter_symmetrizer D j).sub_inv_ne_zero] using
-    quantumDividedPower_f_mul_f_eq_sum (D := D) hij hm
-      (quantumFactorial_ne_zero (isGenericQuantumParameter_symmetrizer D i) m)
+  refine one_tmul_eq_sum_smul D R ?_
+  have hv := isGenericQuantumParameter_laurentParameter_pow_symmetrizer D (FractionRing ℤ[T;T⁻¹])
+  simpa [quantumDividedPower_one (hv j).sub_inv_ne_zero] using
+    quantumDividedPower_f_mul_f_eq_sum (D := D) hij hm (quantumFactorial_ne_zero (hv i) m)
 
 end Specialization
 
