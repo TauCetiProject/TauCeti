@@ -68,7 +68,7 @@ theorem EquationOfState.exists_open_acoustical_extension
   refine ⟨Ω, hsub, ho, heq, hr, hr.acousticalForm (innerₗ V), fun p hp ↦ ?_⟩
   have h := hpos p hp
   refine ⟨h, isTimelike_acousticalForm_mk_one_velocity_iff.mpr h.ne',
-    isLorentzian_acousticalForm_iff.mpr ⟨h.ne', isSymm_innerₗ, posDef_toQuadraticMap_innerₗ⟩, ?_⟩
+    isLorentzian_acousticalForm_innerₗ h.ne' _, ?_⟩
   rw [isTimelike_iff, dualForm_apply]
   refine lt_of_eq_of_lt (acousticalForm_toDual_symm_fst nondegenerate_inner h.ne') ?_
   exact neg_neg_of_pos (inv_pos.mpr (pow_pos h 2))

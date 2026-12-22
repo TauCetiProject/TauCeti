@@ -16,7 +16,8 @@ public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.SoundCone
   `-4`, the vector `(1, 3, 0)` is null, `(1, 4, 0)` has square `5`, and `g⁻¹(dt, dt) = -1/4`.
 * The covector `(-3, 1, 0)` is null and takes the value `-2` on the material direction, and its
   kernel contains the null vector `(1, 3, 0)`.
-* The boost by the velocity carries `(1, 3, 0)` to the vector `(1, 2, 0)`, null for the static form.
+* The boost `(a, X) ↦ (a, X + a v)` by the velocity carries the vector `(1, 2, 0)`, which is null
+  for the static form, to the null vector `(1, 3, 0)` of the moving form.
 * On `ℝ × ℝ` with speed `1` and velocity `0`, the hyperplane `ker dx` is timelike, and the form is
   negative definite on it.
 -/
@@ -105,10 +106,11 @@ theorem isNull_ζ :
 theorem ζ_apply_null : ζ (1, (3 : ℝ) • e₀) = 0 := by
   simp
 
-/-- The boost by the velocity turns the value of `g` on `(1, 3, 0)` into the value of the static
-form on `(1, 2, 0)`, which is therefore null. -/
+/-- The boost `(a, X) ↦ (a, X + a v)` carries `(1, 2, 0)` to `(1, 3, 0)`, so the value of the static
+form on `(1, 2, 0)` is the value of `g` on `(1, 3, 0)`, and `(1, 2, 0)` is null. -/
 theorem isNull_static : (acousticalForm (innerₗ _) 2 0).IsNull (1, (2 : ℝ) • e₀) := by
-  have h := acousticalForm_galilean (innerₗ _) 2 e₀ e₀ (1, (2 : ℝ) • e₀) (1, (2 : ℝ) • e₀)
+  have h := acousticalForm_apply_mk_add_smul_mk_add_smul (innerₗ _) 2 e₀ e₀ (1, (2 : ℝ) • e₀)
+    (1, (2 : ℝ) • e₀)
   rw [sub_self, one_smul, show (2 : ℝ) • e₀ + e₀ = (3 : ℝ) • e₀ by module] at h
   exact isNull_iff.2 ⟨h.symm.trans (isNull_iff.1 isNull_g).1, by simp⟩
 

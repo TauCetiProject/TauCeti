@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
+public import TauCeti.Analysis.InnerProductSpace.Gram.Basic
+import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
@@ -43,7 +45,7 @@ changes the velocity `v` to `v - w`.
 ## Main definitions
 
 * `LinearMap.BilinForm.acousticalForm`: the acoustical form `-c² dt² + h (dx - v dt, dx - v dt)`.
-* `LinearMap.BilinForm.acousticalFrame`: the acoustical frame map `(a, X) ↦ (c a, X - a v)`.
+* `TauCeti.acousticalFrame`: the acoustical frame map `(a, X) ↦ (c a, X - a v)`.
 
 ## Main results
 
@@ -65,9 +67,12 @@ changes the velocity `v` to `v - w`.
   `h (Y - v) (Y - v) ≤ c²`.
 * `LinearMap.BilinForm.acousticalForm_innerₗ`: for an inner product space, the acoustical form is
   the pullback of the Minkowski form along `(a, X) ↦ (c a, X - a v)`.
-* `LinearMap.BilinForm.det_acousticalFrame` and `LinearMap.BilinForm.det_toMatrix_acousticalForm`:
-  the determinants of the frame map and of the Gram matrix.
-* `LinearMap.BilinForm.acousticalForm_galilean`: Galilean covariance.
+* `TauCeti.det_acousticalFrame` and `LinearMap.BilinForm.det_toMatrix_acousticalForm`: the
+  determinants of the frame map and of the Gram matrix. For an inner product and an orthonormal
+  basis, `LinearMap.BilinForm.det_toMatrix_acousticalForm_innerₗ`: the Gram determinant is `-c²`.
+* `LinearMap.BilinForm.isLorentzian_acousticalForm_innerₗ`: over an inner product space the
+  acoustical form of nonzero speed is Lorentzian.
+* `LinearMap.BilinForm.acousticalForm_apply_mk_add_smul_mk_add_smul`: Galilean covariance.
 
 ## References
 
@@ -179,6 +184,10 @@ theorem nondegenerate_acousticalForm [IsDomain R] (hh : h.Nondegenerate) (hc : c
 
 end CommRing
 
+end LinearMap.BilinForm
+
+namespace TauCeti
+
 section Frame
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
@@ -193,15 +202,6 @@ def acousticalFrame (c : R) (v : V) : Module.End R (R × V) :=
 theorem acousticalFrame_apply (c : R) (v : V) (p : R × V) :
     acousticalFrame c v p = (c * p.1, p.2 - p.1 • v) := (rfl)
 
-/-- The acoustical form is the pullback of the acoustical form of unit speed and zero velocity along
-the acoustical frame map. -/
-theorem acousticalForm_eq_comp_acousticalFrame (h : LinearMap.BilinForm R V) (c : R) (v : V) :
-    h.acousticalForm c v =
-      (h.acousticalForm 1 0).comp (acousticalFrame c v) (acousticalFrame c v) := by
-  refine LinearMap.ext₂ fun p q ↦ ?_
-  simp only [comp_apply, acousticalForm_apply, acousticalFrame_apply, smul_zero, sub_zero]
-  ring
-
 /-- **The determinant of the acoustical frame map is the speed.** -/
 theorem det_acousticalFrame [Module.Free R V] [Module.Finite R V] (c : R) (v : V) :
     LinearMap.det (acousticalFrame c v) = c := by
@@ -212,6 +212,37 @@ theorem det_acousticalFrame [Module.Free R V] [Module.Finite R V] (c : R) (v : V
     LinearMap.ext fun X ↦ by simp
   rw [h₁, h₂]
   simp
+
+end Frame
+
+/-- A linear map on `R × V` splits along the direction `(1, v)`:
+`ζ (a, X) = a • ζ (1, v) + ζ (0, X - a v)`. For a covector `ζ` and the material direction `(1, v)`,
+the second term is the spatial part of `ζ` evaluated at `X - a v`. -/
+theorem map_eq_fst_smul_add {R V M F : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid M] [Module R M] [FunLike F (R × V) M] [LinearMapClass F R (R × V) M] (ζ : F)
+    (v : V) (p : R × V) : ζ p = p.1 • ζ (1, v) + ζ (0, p.2 - p.1 • v) := by
+  rw [← map_smul, ← map_add]
+  congr 1
+  ext <;> simp
+
+end TauCeti
+
+namespace LinearMap.BilinForm
+
+section Frame
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+open TauCeti
+
+/-- The acoustical form is the pullback of the acoustical form of unit speed and zero velocity along
+the acoustical frame map. -/
+theorem acousticalForm_eq_comp_acousticalFrame (h : LinearMap.BilinForm R V) (c : R) (v : V) :
+    h.acousticalForm c v =
+      (h.acousticalForm 1 0).comp (acousticalFrame c v) (acousticalFrame c v) := by
+  refine LinearMap.ext₂ fun p q ↦ ?_
+  simp only [comp_apply, acousticalForm_apply, acousticalFrame_apply, smul_zero, sub_zero]
+  ring
 
 /-- **The Gram determinant of the acoustical form.** In the basis of `R × V` made of `(1, 0)` and
 the vectors `(0, bᵢ)`, it is `-c²` times the Gram determinant of the spatial form in the basis
@@ -231,7 +262,8 @@ theorem det_toMatrix_acousticalForm {ι : Type*} [Fintype ι] [DecidableEq ι] (
 
 /-- **Galilean covariance.** The boost `(a, X) ↦ (a, X + a w)` pulls the acoustical form of velocity
 `v` back to the acoustical form of the same speed and velocity `v - w`. -/
-theorem acousticalForm_galilean (h : LinearMap.BilinForm R V) (c : R) (v w : V) (p q : R × V) :
+theorem acousticalForm_apply_mk_add_smul_mk_add_smul (h : LinearMap.BilinForm R V) (c : R)
+    (v w : V) (p q : R × V) :
     h.acousticalForm c v (p.1, p.2 + p.1 • w) (q.1, q.2 + q.1 • w) =
       h.acousticalForm c (v - w) p q := by
   have (r : R × V) : r.2 + r.1 • w - r.1 • v = r.2 - r.1 • (v - w) := by
@@ -361,6 +393,13 @@ theorem isTimelike_acousticalForm_mk_one_velocity_iff [IsStrictOrderedRing R] :
     (h.acousticalForm c v).IsTimelike (1, v) ↔ c ≠ 0 := by
   simp [isTimelike_acousticalForm_mk_one_iff, sq_pos_iff]
 
+/-- For `c ≠ 0`, a vector pairs negatively with the material direction `B = (1, v)` exactly when
+its time component is positive. -/
+theorem acousticalForm_mk_one_velocity_neg_iff [IsStrictOrderedRing R] (hc : c ≠ 0) (p : R × V) :
+    h.acousticalForm c v (1, v) p < 0 ↔ 0 < p.1 := by
+  rw [acousticalForm_apply_mk_one_velocity_left, neg_lt_zero,
+    mul_pos_iff_of_pos_left (sq_pos_iff.2 hc)]
+
 end LinearOrder
 
 section Real
@@ -392,17 +431,50 @@ section InnerProductSpace
 
 open scoped InnerProductSpace
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {c : ℝ} {v : E}
+
+/-- Over the inner product, the acoustical form of unit speed and zero velocity is the Minkowski
+form. -/
+theorem acousticalForm_innerₗ_one_zero :
+    acousticalForm (innerₗ E) 1 0 = TauCeti.minkowskiForm E := by
+  refine LinearMap.ext₂ fun p q ↦ ?_
+  simp [TauCeti.minkowskiForm_apply]
 
 /-- **The acoustical form is a pullback of the Minkowski form.** Over the inner product, the
 acoustical form of speed `c` and velocity `v` is the pullback of the Minkowski form along the
 frame map `(a, X) ↦ (c a, X - a v)`, which carries `B = (1, v)` to `(c, 0)`. -/
 theorem acousticalForm_innerₗ (c : ℝ) (v : E) :
     acousticalForm (innerₗ E) c v =
-      (TauCeti.minkowskiForm E).comp (acousticalFrame c v) (acousticalFrame c v) := by
-  refine LinearMap.ext₂ fun p q ↦ ?_
-  simp [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right]
+      (TauCeti.minkowskiForm E).comp (TauCeti.acousticalFrame c v)
+        (TauCeti.acousticalFrame c v) := by
+  rw [acousticalForm_eq_comp_acousticalFrame, acousticalForm_innerₗ_one_zero]
+
+/-- The square of a vector for the acoustical form is `-(c a)² + |X - a v|²`. -/
+theorem acousticalForm_innerₗ_apply_self (p : ℝ × E) :
+    acousticalForm (innerₗ E) c v p p = -(c * p.1) ^ 2 + ‖p.2 - p.1 • v‖ ^ 2 := by
+  rw [acousticalForm_apply, innerₗ_apply_apply, real_inner_self_eq_norm_sq]
   ring
+
+/-- In the basis of `ℝ × E` made of `(1, 0)` and an orthonormal basis of `E`, the Gram determinant
+of the acoustical form is `-c²`. -/
+theorem det_toMatrix_acousticalForm_innerₗ {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : OrthonormalBasis ι ℝ E) (c : ℝ) (v : E) :
+    (toMatrix ((Basis.singleton Unit ℝ).prod b.toBasis) (acousticalForm (innerₗ E) c v)).det =
+      -c ^ 2 := by
+  rw [det_toMatrix_acousticalForm, toMatrix_innerₗ_orthonormalBasis, Matrix.det_one, mul_one]
+
+/-- The volume density `√(-det g)` of the acoustical form is the speed `c`. -/
+theorem sqrt_neg_det_toMatrix_acousticalForm_innerₗ {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : OrthonormalBasis ι ℝ E) (hc : 0 ≤ c) (v : E) :
+    √(-(toMatrix ((Basis.singleton Unit ℝ).prod b.toBasis)
+      (acousticalForm (innerₗ E) c v)).det) = c := by
+  rw [det_toMatrix_acousticalForm_innerₗ, neg_neg, Real.sqrt_sq hc]
+
+/-- The acoustical form of nonzero speed over an inner product space is Lorentzian. -/
+theorem isLorentzian_acousticalForm_innerₗ [FiniteDimensional ℝ E] (hc : c ≠ 0) (v : E) :
+    (acousticalForm (innerₗ E) c v).IsLorentzian :=
+  isLorentzian_acousticalForm_iff.2
+    ⟨hc, TauCeti.isSymm_innerₗ, TauCeti.posDef_toQuadraticMap_innerₗ⟩
 
 end InnerProductSpace
 

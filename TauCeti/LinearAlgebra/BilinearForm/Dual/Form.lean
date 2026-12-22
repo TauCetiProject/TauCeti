@@ -130,8 +130,7 @@ theorem toMatrix_dualBasis_dualForm {ι : Type*} [Fintype ι] [DecidableEq ι] (
     toMatrix b.dualBasis (Q.dualForm hQ) = (toMatrix b Q).transpose⁻¹ := by
   rw [← toMatrix_dualBasis Q hQ b]
   ext i j
-  rw [toMatrix_apply, toMatrix_apply, dualForm_apply]
-  simp [dualBasis]
+  rw [toMatrix_apply, toMatrix_apply, dualForm_apply, dualBasis, Basis.map_apply, Basis.map_apply]
 
 end Field
 
