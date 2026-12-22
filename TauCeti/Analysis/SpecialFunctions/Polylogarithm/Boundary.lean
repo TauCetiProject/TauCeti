@@ -30,7 +30,8 @@ Specifically:
 * From continuity within `{w | w.im ≤ 0}` (`continuousWithinAt_polylog_im_nonpos`), `polylog n x`
   is the boundary limit at real points from the open lower half-plane, in particular under
   vertical approach from below `lim_{t → 0+} polylog n (x - t I)`, whenever `x ≠ 1 ∨ 2 ≤ n`
-  (again continuity at `x = 1` requires `2 ≤ n`).
+  (again continuity at `x = 1` requires `2 ≤ n`). Equivalently, at every `p ≠ 1` (or every `p`
+  when `2 ≤ n`), `polylog n p` is the limit of `polylog n (exp (-t I) * p)` as `t → 0+`.
 * On `(1, ∞)` in positive weight `n ≥ 1`, weight `n = 1` evaluates `(polylog 1 x).im = -π`
   directly from `-Complex.log (1 - x)`, while weights `n ≥ 2` split `(0, 1]` at `x⁻¹` to obtain
   `(polylog n x).im = -π (log x) ^ (n - 1) / (n - 1)!`.
@@ -48,6 +49,7 @@ Specifically:
 * `TauCeti.Polylog.tendsto_polylog_nhdsWithin_im_neg`,
   `TauCeti.Polylog.tendsto_polylog_nhdsWithin_im_pos`,
   `TauCeti.Polylog.tendsto_polylog_sub_mul_I_nhdsGT_zero`,
+  `TauCeti.Polylog.tendsto_polylog_exp_neg_mul_I_mul_nhdsGT_zero`,
   `TauCeti.Polylog.conj_polylog_of_one_lt`,
   `TauCeti.Polylog.tendsto_polylog_nhdsWithin_im_pos_of_one_lt`,
   `TauCeti.Polylog.tendsto_polylog_add_mul_I_nhdsGT_zero_of_one_lt`, and
@@ -87,6 +89,29 @@ theorem tendsto_polylog_sub_mul_I_nhdsGT_zero (n : ℤ) {x : ℝ} (hx : x ≠ 1 
     Tendsto (fun t : ℝ ↦ polylog n (x - t * Complex.I)) (𝓝[>] 0) (𝓝 (polylog n x)) :=
   (tendsto_polylog_nhdsWithin_im_neg n hx).comp
     (Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg x)
+
+/-- Lower boundary limit under clockwise rotation: for integer weight `n` and every `p : ℂ` with
+`p ≠ 1 ∨ 2 ≤ n`, `polylog n (exp (-t I) * p) → polylog n p` as `t → 0+`. Off the open cut
+`(1, ∞)` this is continuity; on the cut, clockwise rotation enters the lower half-plane, from
+which the total values are limits. Unlike vertical approach, the rotation preserves `‖p‖`. -/
+theorem tendsto_polylog_exp_neg_mul_I_mul_nhdsGT_zero (n : ℤ) {p : ℂ} (hp : p ≠ 1 ∨ 2 ≤ n) :
+    Tendsto (fun t : ℝ ↦ polylog n (Complex.exp (-(t * Complex.I)) * p)) (𝓝[>] 0)
+      (𝓝 (polylog n p)) := by
+  have hc : Tendsto (fun t : ℝ ↦ Complex.exp (-(t * Complex.I)) * p) (𝓝[>] 0) (𝓝 p) := by
+    have hcont : Continuous fun t : ℝ ↦ Complex.exp (-(t * Complex.I)) * p := by fun_prop
+    exact tendsto_nhdsWithin_of_tendsto_nhds (by simpa using hcont.tendsto 0)
+  by_cases hcut : n ≤ 0 ∨ p.im ≠ 0 ∨ p.re ≤ 1
+  · exact (continuousAt_polylog hp hcut).tendsto.comp hc
+  simp only [not_or, not_le, not_not] at hcut
+  obtain ⟨-, him, hre⟩ := hcut
+  refine (continuousWithinAt_polylog_im_nonpos n hp).tendsto.comp
+    (tendsto_nhdsWithin_iff.mpr ⟨hc, ?_⟩)
+  filter_upwards [Ioo_mem_nhdsGT Real.pi_pos] with t ht
+  have hsin := Real.sin_pos_of_pos_of_lt_pi ht.1 ht.2
+  have him' : (Complex.exp (-(t * Complex.I)) * p).im = -(Real.sin t * p.re) := by
+    simp [Complex.mul_im, Complex.exp_re, Complex.exp_im, him]
+  rw [him']
+  nlinarith
 
 /-- Imaginary part of the radial integrand at a real parameter `x`. -/
 private lemma im_radialIntegrand_ofReal (k : ℕ) (t x : ℝ) :
