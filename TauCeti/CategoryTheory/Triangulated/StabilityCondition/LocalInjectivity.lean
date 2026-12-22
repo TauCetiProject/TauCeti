@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Metric
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
 import TauCeti.CategoryTheory.Triangulated.Slicing.Filtration
-import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 
 /-!
 # Local injectivity of the central charge
@@ -21,8 +20,8 @@ Summing over the Harder–Narasimhan factors of an object `E` locates `Z(v[E])` 
 
 * if every phase of `E` lies in `(φ, φ + 1)` and `E` is nonzero, then `Z(v[E])` lies strictly to the
   left of the line through `exp (iπφ)`, that is, `Im (Z(v[E]) · exp (-iπφ)) > 0`;
-* if every phase of `E` lies in `(φ - 1, φ]`, then `Im (Z(v[E]) · exp (-iπφ)) ≤ 0`, with equality
-  only when `E` lies in `P φ`.
+* if every phase of `E` lies in `[φ - 1, φ]`, then `Im (Z(v[E]) · exp (-iπφ)) ≤ 0`; if they all
+  lie in `(φ - 1, φ]`, equality holds only when `E` lies in `P φ`.
 
 With these, two pre-stability conditions `σ = (Z, P)` and `τ = (Z, Q)` with the same central charge
 whose slicings are at distance `d(P, Q) < 1` are equal (Bridgeland, Lemma 6.4). The argument is
@@ -44,8 +43,8 @@ theorem, by which the central charge is a local homeomorphism.
 
 * `TauCeti.PreStabilityCondition.im_Z_mul_exp_pos_of_interval_Ioo`: a nonzero object with all its
   phases in `(φ, φ + 1)` has `Im (Z(v[E]) · exp (-iπφ)) > 0`.
-* `TauCeti.PreStabilityCondition.im_Z_mul_exp_nonpos_of_interval_Ioc`: an object with all its phases
-  in `(φ - 1, φ]` has `Im (Z(v[E]) · exp (-iπφ)) ≤ 0`.
+* `TauCeti.PreStabilityCondition.im_Z_mul_exp_nonpos_of_interval_Icc`: an object with all its phases
+  in `[φ - 1, φ]` has `Im (Z(v[E]) · exp (-iπφ)) ≤ 0`.
 * `TauCeti.PreStabilityCondition.P_of_interval_Ioc_of_im_nonneg`: an object with all its phases in
   `(φ - 1, φ]` and `Im (Z(v[E]) · exp (-iπφ)) ≥ 0` lies in `P φ`.
 * `TauCeti.PreStabilityCondition.eq_of_Z_eq_of_edist_lt_one`: **Bridgeland, Lemma 6.4**, two
@@ -71,26 +70,22 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [EssentiallySmall.{w} C]
   {Λ : Type*} [AddZero Λ] {v : TriangulatedK0.{w} C →+ Λ} (σ : PreStabilityCondition v) {E : C}
 
-/-- The central charge of an object `A` of a slice `P θ`, rotated by `exp (-iπφ)`, has imaginary
-part `|Z(v[A])| · sin (π (θ - φ))`. -/
-private theorem im_Z_mul_exp_of_mem {θ : ℝ} {A : C} (hA : σ.slicing.P θ A) (φ : ℝ) :
-    (σ.Z (v (TriangulatedK0.of A)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im =
-      ‖σ.Z (v (TriangulatedK0.of A))‖ * Real.sin (Real.pi * (θ - φ)) := by
-  by_cases hA' : IsZero A
-  · simp [TriangulatedK0.of_eq_zero_of_isZero hA']
-  obtain ⟨m, hm, h⟩ := σ.mem_ray θ A hA hA'
-  rw [h, mul_assoc, ← Complex.exp_add, ← add_mul, ← Complex.ofReal_add, Complex.im_ofReal_mul,
-    Complex.exp_ofReal_mul_I_im, norm_mul, Complex.norm_exp_ofReal_mul_I, Complex.norm_real,
-    Real.norm_of_nonneg hm.le, mul_one, mul_sub, sub_eq_add_neg]
+/-- A term `r · sin (π (ψ - φ))`, with `r ≥ 0`, of the sum in
+`TauCeti.PreStabilityCondition.im_Z_mul_exp_eq_sum` is `≤ 0` for a phase `ψ ∈ [φ - 1, φ]`. -/
+private theorem mul_sin_nonpos {r ψ φ : ℝ} (hr : 0 ≤ r) (hψ : ψ ∈ Icc (φ - 1) φ) :
+    r * Real.sin (Real.pi * (ψ - φ)) ≤ 0 :=
+  mul_nonpos_of_nonneg_of_nonpos hr (Real.sin_nonpos_of_nonpos_of_neg_pi_le
+    (by nlinarith [Real.pi_pos, hψ.2]) (by nlinarith [Real.pi_pos, hψ.1]))
 
-/-- The central charge of `E`, rotated by `exp (-iπφ)`, has imaginary part the sum of the
-`|Z(v[Aᵢ])| · sin (π (φᵢ - φ))` over the factors `Aᵢ` of phase `φᵢ` of a Harder–Narasimhan
-filtration of `E`. -/
-private theorem im_Z_mul_exp_eq_sum (F : HNFiltration σ.slicing.P E) (φ : ℝ) :
-    (σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im =
-      ∑ i, ‖σ.Z (v (TriangulatedK0.of (F.factor i)))‖ * Real.sin (Real.pi * (F.phase i - φ)) := by
-  rw [F.map_map_of_eq_sum_factor σ.Z v, Finset.sum_mul, Complex.im_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ σ.im_Z_mul_exp_of_mem (F.mem_factor i) φ
+omit [EssentiallySmall.{w} C] in
+/-- A nonzero object whose phases all lie in `[a, b]`, with `φ - 1 < a`, and whose largest phase is
+at most `φ`, has all its phases in `(φ - 1, φ]`. -/
+private theorem _root_.TauCeti.Slicing.interval_Ioc_of_interval_Icc (s : Slicing C) {a b φ : ℝ}
+    (ha : φ - 1 < a) (hE0 : ¬ IsZero E) (h : s.interval (Icc a b) E) (hle : s.phiPlus E ≤ φ) :
+    s.interval (Ioc (φ - 1) φ) E := by
+  have hmin := ha.trans_le ((s.interval_Icc_iff hE0).1 h).1
+  exact (s.interval_iff_of_ordConnected hE0).2
+    ⟨⟨hmin, (s.phiMinus_le_phiPlus E).trans hle⟩, ⟨hmin.trans_le (s.phiMinus_le_phiPlus E), hle⟩⟩
 
 /-- A nonzero object all of whose phases lie in `(φ, φ + 1)` has central charge strictly to the left
 of the line through `exp (iπφ)`: `Im (Z(v[E]) · exp (-iπφ)) > 0`. -/
@@ -105,16 +100,13 @@ theorem im_Z_mul_exp_pos_of_interval_Ioo {φ : ℝ} (hE : ¬ IsZero E)
   · nlinarith [Real.pi_pos, (hF i).1]
   · nlinarith [Real.pi_pos, (hF i).2]
 
-/-- An object all of whose phases lie in `(φ - 1, φ]` has central charge on or to the right of the
+/-- An object all of whose phases lie in `[φ - 1, φ]` has central charge on or to the right of the
 line through `exp (iπφ)`: `Im (Z(v[E]) · exp (-iπφ)) ≤ 0`. -/
-theorem im_Z_mul_exp_nonpos_of_interval_Ioc {φ : ℝ} (h : σ.slicing.interval (Ioc (φ - 1) φ) E) :
+theorem im_Z_mul_exp_nonpos_of_interval_Icc {φ : ℝ} (h : σ.slicing.interval (Icc (φ - 1) φ) E) :
     (σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im ≤ 0 := by
   obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 h
   rw [σ.im_Z_mul_exp_eq_sum F]
-  refine Finset.sum_nonpos fun i _ ↦ mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _)
-    (Real.sin_nonpos_of_nonpos_of_neg_pi_le ?_ ?_)
-  · nlinarith [Real.pi_pos, (hF i).2]
-  · nlinarith [Real.pi_pos, (hF i).1]
+  exact Finset.sum_nonpos fun i _ ↦ mul_sin_nonpos (norm_nonneg _) (hF i)
 
 /-- An object all of whose phases lie in `(φ - 1, φ]` and whose central charge is on or to the left
 of the line through `exp (iπφ)`, `Im (Z(v[E]) · exp (-iπφ)) ≥ 0`, lies in the slice `P φ`. -/
@@ -122,16 +114,16 @@ theorem P_of_interval_Ioc_of_im_nonneg {φ : ℝ} (h : σ.slicing.interval (Ioc 
     (him : 0 ≤
       (σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im) :
     σ.slicing.P φ E := by
+  have him0 := le_antisymm
+    (σ.im_Z_mul_exp_nonpos_of_interval_Icc (σ.slicing.interval_mono Ioc_subset_Icc_self _ h)) him
   obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 h
-  rw [σ.im_Z_mul_exp_eq_sum F] at him
+  rw [σ.im_Z_mul_exp_eq_sum F] at him0
   -- every term of the sum is `≤ 0`, so each vanishes, which forces the phase to be `φ`
+  have hterm := (Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦
+    mul_sin_nonpos (norm_nonneg _) (Ioc_subset_Icc_self (hF i))).1 him0
   have hle (i : Fin F.n) : Real.pi * (F.phase i - φ) ≤ 0 := by nlinarith [Real.pi_pos, (hF i).2]
   have hlt (i : Fin F.n) : -Real.pi < Real.pi * (F.phase i - φ) := by
     nlinarith [Real.pi_pos, (hF i).1]
-  have hterm := (Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦ mul_nonpos_of_nonneg_of_nonpos
-    (norm_nonneg _) (Real.sin_nonpos_of_nonpos_of_neg_pi_le (hle i) (hlt i).le)).1
-    (le_antisymm (Finset.sum_nonpos fun i _ ↦ mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _)
-      (Real.sin_nonpos_of_nonpos_of_neg_pi_le (hle i) (hlt i).le)) him)
   rw [← σ.slicing.interval_singleton, σ.slicing.interval_iff_forall_phase_mem F]
   intro i
   have hsin := (mul_eq_zero.1 (hterm i (Finset.mem_univ i))).resolve_left
@@ -139,11 +131,6 @@ theorem P_of_interval_Ioc_of_im_nonneg {φ : ℝ} (h : σ.slicing.interval (Ioc 
   rw [Real.sin_eq_zero_iff_of_lt_of_lt (hlt i) ((hle i).trans_lt Real.pi_pos)] at hsin
   rw [mem_singleton_iff]
   nlinarith [Real.pi_pos]
-
-/-- The central charge of an object of the slice `P φ`, rotated by `exp (-iπφ)`, is real. -/
-private theorem im_Z_mul_exp_eq_zero_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
-    (σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im = 0 := by
-  rw [σ.im_Z_mul_exp_of_mem hE φ, sub_self, mul_zero, Real.sin_zero, mul_zero]
 
 /-- The main step of **Bridgeland's Lemma 6.4**: for pre-stability conditions `σ` and `τ` with the
 same central charge whose slicings are at distance at most `ε < 1`, a nonzero object of a slice
@@ -174,11 +161,9 @@ private theorem phiPlus_le_of_Z_eq_of_edist_le {τ : PreStabilityCondition v} (h
   have hχ : φ < s.phiPlus (F.obj k) := by
     by_contra hle
     rw [not_lt] at hle
-    have hAs := (s.interval_Icc_iff hA0).1 (s.interval_Icc_le_interval_Icc_of_edist_le t h φ
-      (φ + 1) _ (t.interval_mono Ioo_subset_Icc_self _ hA))
-    have h₁ := σ.im_Z_mul_exp_nonpos_of_interval_Ioc ((s.interval_iff_of_ordConnected hA0).2
-      ⟨⟨by linarith, (s.phiMinus_le_phiPlus _).trans hle⟩,
-        ⟨by linarith [s.phiMinus_le_phiPlus (F.obj k)], hle⟩⟩)
+    have h₁ := σ.im_Z_mul_exp_nonpos_of_interval_Icc (s.interval_mono Ioc_subset_Icc_self _
+      (s.interval_Ioc_of_interval_Icc (by linarith) hA0 (s.interval_Icc_le_interval_Icc_of_edist_le
+        t h φ (φ + 1) _ (t.interval_mono Ioo_subset_Icc_self _ hA)) hle))
     have h₂ := τ.im_Z_mul_exp_pos_of_interval_Ioo hA0 hA
     rw [hZ] at h₁
     linarith
@@ -205,12 +190,9 @@ private theorem P_le_P_of_Z_eq_of_edist_le {τ : PreStabilityCondition v} (hZ : 
   have hts : edist τ.slicing σ.slicing ≤ ε := by rwa [edist_comm]
   have hε' : (ε : ℝ) < 1 := by exact_mod_cast hε
   have hplus := σ.phiPlus_le_of_Z_eq_of_edist_le hZ hε h hE hE0
-  have hEt := (τ.slicing.interval_Icc_iff hE0).1
-    ((τ.slicing.edist_le_coe_iff σ.slicing).1 hts φ E hE)
   -- the `τ`-phases of `E` lie in `(φ - 1, φ]`, and the central charge places them at `φ`
-  refine τ.P_of_interval_Ioc_of_im_nonneg ((τ.slicing.interval_iff_of_ordConnected hE0).2
-    ⟨⟨by linarith, (τ.slicing.phiMinus_le_phiPlus E).trans hplus⟩,
-      ⟨by linarith [τ.slicing.phiMinus_le_phiPlus E], hplus⟩⟩) ?_
+  refine τ.P_of_interval_Ioc_of_im_nonneg (τ.slicing.interval_Ioc_of_interval_Icc (by linarith) hE0
+    ((τ.slicing.edist_le_coe_iff σ.slicing).1 hts φ E hE) hplus) ?_
   rw [← hZ, σ.im_Z_mul_exp_eq_zero_of_mem hE]
 
 /-- **Bridgeland, Lemma 6.4.** Two pre-stability conditions with the same central charge whose

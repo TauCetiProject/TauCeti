@@ -45,7 +45,8 @@ injectivity part of Bridgeland's deformation theorem, by which it is a local hom
 * `TauCeti.StabilityCondition.continuous_iff`: a map into the stability conditions is continuous
   exactly when its central charge and its slicing are.
 * `TauCeti.StabilityCondition.continuous_phiPlus`, `TauCeti.StabilityCondition.continuous_phiMinus`:
-  the extreme phases of every object are continuous.
+  the extreme phases of every object are continuous, with `Continuous.stabilityCondition_phiPlus`
+  and `Continuous.stabilityCondition_phiMinus` their forms along a continuous map.
 * `TauCeti.StabilityCondition.isClosed_setOf_exists_P`: the stability conditions in which an object
   is semistable form a closed set.
 * `TauCeti.StabilityCondition.injOn_Z_of_edist_lt_one`,
@@ -135,6 +136,22 @@ theorem continuous_phiPlus (E : C) :
 theorem continuous_phiMinus (E : C) :
     Continuous fun σ : StabilityCondition v ↦ σ.slicing.phiMinus E :=
   (Slicing.lipschitzWith_phiMinus E).continuous.comp continuous_slicing
+
+/-- Along a continuous map `f` into the stability conditions, the extreme phase `x ↦ φ⁺_{f x}(E)`
+of every object `E` is continuous. -/
+@[continuity, fun_prop]
+theorem _root_.Continuous.stabilityCondition_phiPlus {X : Type*} [TopologicalSpace X]
+    {f : X → StabilityCondition v} (hf : Continuous f) (E : C) :
+    Continuous fun x ↦ (f x).slicing.phiPlus E :=
+  (continuous_phiPlus E).comp' hf
+
+/-- Along a continuous map `f` into the stability conditions, the extreme phase `x ↦ φ⁻_{f x}(E)`
+of every object `E` is continuous. -/
+@[continuity, fun_prop]
+theorem _root_.Continuous.stabilityCondition_phiMinus {X : Type*} [TopologicalSpace X]
+    {f : X → StabilityCondition v} (hf : Continuous f) (E : C) :
+    Continuous fun x ↦ (f x).slicing.phiMinus E :=
+  (continuous_phiMinus E).comp' hf
 
 /-- **The semistable locus is closed.** For every object `E`, the stability conditions in which `E`
 lies in some slice, for nonzero `E` those in which it is semistable, form a closed set: it is the
