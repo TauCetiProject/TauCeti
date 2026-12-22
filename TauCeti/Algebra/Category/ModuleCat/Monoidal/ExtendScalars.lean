@@ -11,7 +11,12 @@ public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
-# The composition and unit isomorphisms of extension of scalars are monoidal
+# Monoidality of the comparisons of extension of scalars, and uniqueness of tensor transformations
+
+This file has two topics: the comparison isomorphisms of extension of scalars are monoidal, and
+there is exactly one monoidal transformation between two base changes of a full fibre functor.
+
+## The comparison isomorphisms are monoidal
 
 For morphisms of commutative rings `f₁₂ : R₁ →+* R₂` and `f₂₃ : R₂ →+* R₃`, Mathlib's
 `ModuleCat.extendScalarsComp f₁₂ f₂₃` identifies extension of scalars along `f₂₃.comp f₁₂` with
@@ -34,20 +39,28 @@ The unitor `ModuleCat.extendScalarsId'`, identifying extension of scalars along 
 propositionally equal to the identity with the identity functor, is also a monoidal natural
 isomorphism, with the `δ`-form `ModuleCat.δ_extendScalarsId'_hom_app`.
 
-A natural transformation from a composite `J ⋙ extendScalars f` to any functor is determined by its
-component at the tensor unit, composed with the unit map `ε`, when `J` is a full lax monoidal
-functor to `R`-modules (`CategoryTheory.NatTrans.ext_of_ε_comp_app`).
-Hence a full lax monoidal functor `ω` to `K`-modules, extended to a commutative `K`-algebra `B`,
-has exactly one monoidal natural transformation between its base changes along two `K`-algebra
-maps `p₁ p₂ : B →ₐ[K] A`
-(`CategoryTheory.Functor.existsUnique_isMonoidal_scalarExtension`). For the inclusion of finitely
+## Transformations between base changes are unique
+
+Let `J` be a full lax monoidal functor to `R`-modules. A natural transformation from
+`J ⋙ extendScalars f` to a functor to `S`-modules is determined by its component at the tensor
+unit, composed with the unit map `ε`. Hence a full lax monoidal functor `ω` to `K`-modules,
+extended to a commutative `K`-algebra `B`, has exactly one monoidal natural transformation between
+its base changes along two `K`-algebra maps `p₁ p₂ : B →ₐ[K] A`. For the inclusion of finitely
 generated modules this is the trivial groupoid `Spec B × Spec B` of Tannaka reconstruction over
-the base `B` (`AlgHom.existsUnique_isMonoidal_scalarExtension_fgModuleCat`).
+the base `B`.
 
 ## Main results
 
+* Instances of `CategoryTheory.NatTrans.IsMonoidal` for the inverse of
+  `ModuleCat.restrictScalarsComp'` and for the forward maps of `ModuleCat.extendScalarsComp`,
+  `ModuleCat.extendScalarsComp'`, `ModuleCat.extendScalarsId'` and
+  `CategoryTheory.Functor.scalarExtensionCompIso`. The forward map of
+  `CategoryTheory.Functor.scalarExtensionIsoOfIso F ι R` is monoidal if `ι.hom` is.
+* `ModuleCat.δ_extendScalarsComp'_hom_app`, `ModuleCat.δ_extendScalarsId'_hom_app`: the
+  comparisons `extendScalarsComp'` and `extendScalarsId'` commute with the comonoidal maps `δ`.
 * `CategoryTheory.NatTrans.ext_of_ε_comp_app`: two natural transformations from
-  `J ⋙ extendScalars f` to a functor `G` are equal if they agree on the unit map `ε`, for `J` full.
+  `J ⋙ extendScalars f` to a functor `G` are equal if their components at the tensor unit agree
+  after composition with `ε`, for `J` full and lax monoidal.
 * `CategoryTheory.Functor.eq_scalarExtensionCompIso_hom_comp_inv`: a natural transformation
   between the base changes of `ω.scalarExtension B` along `p₁` and `p₂` that respects the unit
   maps is the composite of the two comparison isomorphisms with `ω.scalarExtension A`.
@@ -225,10 +238,10 @@ variable {K : Type u} [CommRing K] {C : Type u₁} [Category.{v₁} C] [Monoidal
   {B A : Type u} [CommRing B] [Algebra K B] [CommRing A] [Algebra K A] (p₁ p₂ : B →ₐ[K] A)
 
 /-- Let `ω` be a full lax monoidal functor to `K`-modules, and let `p₁ p₂ : B →ₐ[K] A` be
-morphisms of commutative `K`-algebras. A natural transformation
-`τ` from the base change of `ω.scalarExtension B` along `p₁` to its base change along `p₂` with
-`ε ≫ τ = ε` on the tensor unit is the composite of the comparison isomorphisms
-`scalarExtensionCompIso` with `ω.scalarExtension A`. -/
+morphisms of commutative `K`-algebras. A natural transformation `τ` from the base change of
+`ω.scalarExtension B` along `p₁` to its base change along `p₂` with `ε ≫ τ = ε` on the tensor unit
+is the comparison isomorphism `scalarExtensionCompIso p₁` to `ω.scalarExtension A`, followed by the
+inverse of `scalarExtensionCompIso p₂`. -/
 theorem eq_scalarExtensionCompIso_hom_comp_inv
     (τ : ω.scalarExtension B ⋙ ModuleCat.extendScalars.{u, u, u} (p₁ : B →+* A) ⟶
       ω.scalarExtension B ⋙ ModuleCat.extendScalars.{u, u, u} (p₂ : B →+* A))
@@ -243,9 +256,8 @@ theorem eq_scalarExtensionCompIso_hom_comp_inv
   rw [NatTrans.comp_app, ← Category.assoc, h₁, hτ, h₂]
 
 /-- Let `ω` be a full lax monoidal functor to `K`-modules, and let `p₁ p₂ : B →ₐ[K] A` be
-morphisms of commutative `K`-algebras. There is exactly one
-monoidal natural transformation from the base change of `ω.scalarExtension B` along `p₁` to its
-base change along `p₂`. -/
+morphisms of commutative `K`-algebras. There is exactly one monoidal natural transformation from
+the base change of `ω.scalarExtension B` along `p₁` to its base change along `p₂`. -/
 theorem existsUnique_isMonoidal_scalarExtension :
     ∃! τ : ω.scalarExtension B ⋙ ModuleCat.extendScalars.{u, u, u} (p₁ : B →+* A) ⟶
       ω.scalarExtension B ⋙ ModuleCat.extendScalars.{u, u, u} (p₂ : B →+* A),
