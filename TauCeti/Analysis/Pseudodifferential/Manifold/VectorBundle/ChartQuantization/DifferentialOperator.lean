@@ -191,7 +191,7 @@ theorem complexifyLinearMap_sectionComplexCutoffPullback_sub_smul_eq
   · refine e.eq_sectionFrameCutoffPullback he t ht b hθψ Complex.reCLM (fun y hy i ↦ ?_)
       (fun x hxK ↦ ?_) hh
     · simp only [ContMDiffSection.coe_sub, ContMDiffSection.coe_smul, Pi.sub_apply, Pi.smul_apply,
-        map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul,
+        map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul,
         (hcoef y hy i _).1, (hcoef y hy i Complex.reCLM).2, Complex.reCLM_apply,
         Complex.imCLM_apply, Complex.mul_re]
       ring
@@ -199,8 +199,8 @@ theorem complexifyLinearMap_sectionComplexCutoffPullback_sub_smul_eq
   · refine e.eq_sectionFrameCutoffPullback he t ht b hθψ Complex.imCLM (fun y hy i ↦ ?_)
       (fun x hxK ↦ ?_) hh
     · simp only [ContMDiffSection.coe_sub, ContMDiffSection.coe_add, ContMDiffSection.coe_smul,
-        Pi.sub_apply, Pi.add_apply, Pi.smul_apply, map_sub, map_add, map_smul, Finsupp.sub_apply,
-        Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, (hcoef y hy i _).1,
+        Pi.sub_apply, Pi.add_apply, Pi.smul_apply, map_sub, map_add, map_smul, sub_apply,
+        add_apply, smul_apply, smul_eq_mul, (hcoef y hy i _).1,
         (hcoef y hy i Complex.reCLM).2, Complex.reCLM_apply, Complex.imCLM_apply, Complex.mul_im]
       ring
     · simp [(h0 Complex.imCLM hxK).1, (h0 Complex.reCLM hxK).2, (h0 Complex.imCLM hxK).2]

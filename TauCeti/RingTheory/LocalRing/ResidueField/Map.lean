@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.Algebra.Polynomial.Degree.Operations
 
 /-!
 # Induced maps between residue fields of local rings
@@ -25,11 +27,43 @@ directly over `IsLocalRing.ResidueField.map` and `IsLocalRing.ResidueField.mapEq
 * `IsLocalRing.ResidueField.ringHomCompTriple_map`,
   `IsLocalRing.ResidueField.ringHomCompTriple_mapEquiv`: low-priority composition-triple instances
   for induced residue-field maps and equivalences.
+* `IsLocalRing.isUnit_and_not_isUnit_of_transcendental`: if `φ a = u * φ b` for a local
+  homomorphism `φ` and the residue of `u` is transcendental over the residue field of the source,
+  then `u` is a unit and neither `a` nor `b` is.
 -/
 
 public section
 
 namespace IsLocalRing
+
+/-- A commutative square with vertical ring isomorphisms transports finiteness of the
+induced maps on residue fields. -/
+theorem _root_.RingHom.finite_residueFieldMap_of_comm
+    {A B A' B' : Type*} [CommRing A] [CommRing B] [CommRing A'] [CommRing B']
+    [IsLocalRing A] [IsLocalRing B] [IsLocalRing A'] [IsLocalRing B']
+    (f : A' →+* B') [IsLocalHom f] (φ : A →+* B) [IsLocalHom φ]
+    (eL : A' ≃+* A) (eR : B' ≃+* B)
+    (hcomm : eR.toRingHom.comp f = φ.comp eL.toRingHom)
+    (hfin : (ResidueField.map φ).Finite) :
+    (ResidueField.map f).Finite := by
+  let : IsLocalHom eL.toRingHom := isLocalHom_toRingHom eL
+  let : IsLocalHom eR.toRingHom := isLocalHom_toRingHom eR
+  have hres : (ResidueField.map eR.toRingHom).comp (ResidueField.map f) =
+      (ResidueField.map φ).comp (ResidueField.map eL.toRingHom) := by
+    rw [← ResidueField.map_comp, ← ResidueField.map_comp]
+    simp only [hcomm]
+  have heq : ResidueField.map f =
+      (ResidueField.mapEquiv eR).symm.toRingHom.comp
+        ((ResidueField.map φ).comp (ResidueField.mapEquiv eL).toRingHom) :=
+    RingHom.ext fun z ↦ by
+      apply (ResidueField.mapEquiv eR).injective
+      simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+        RingEquiv.apply_symm_apply, ResidueField.mapEquiv_apply] using
+        congrFun (congrArg DFunLike.coe hres) z
+  rw [heq]
+  have hR := RingHom.Finite.of_surjective _ (ResidueField.mapEquiv eR).symm.surjective
+  have hL := RingHom.Finite.of_surjective _ (ResidueField.mapEquiv eL).surjective
+  exact hR.comp (hfin.comp hL)
 
 section ResidueField
 
@@ -84,6 +118,38 @@ instance (priority := low) ResidueField.ringHomCompTriple_mapEquiv
       (ResidueField.mapEquiv (σ.trans τ) : ResidueField R →+* ResidueField T) where
   comp_eq := by
     rw [← RingEquiv.toRingHom_trans, ← ResidueField.mapEquiv_trans]
+
+open Polynomial in
+/-- Let `φ : A →+* B` be a local homomorphism of local rings with `φ a = u * φ b`. If the residue
+of `u` is transcendental over the residue field of `A` (no nonzero polynomial over it vanishes at
+the residue of `u` along `ResidueField.map φ`), then `u` is a unit and neither `a` nor `b` is a
+unit: otherwise the residue of `u` would be `0` or the quotient of the residues of `a` and `b`. -/
+theorem isUnit_and_not_isUnit_of_transcendental (φ : R →+* S) [IsLocalHom φ] {a b : R} {u : S}
+    (hab : φ a = u * φ b)
+    (hu : ∀ p : (ResidueField R)[X], p.eval₂ (ResidueField.map φ) (residue S u) = 0 → p = 0) :
+    IsUnit u ∧ ¬ IsUnit a ∧ ¬ IsUnit b := by
+  have hu' : IsUnit u := by
+    by_contra h
+    exact X_ne_zero (hu X (by simp [(residue_eq_zero_iff u).mpr ((mem_maximalIdeal u).mpr h)]))
+  -- `a` is a unit exactly when `b` is.
+  have hab' : IsUnit a ↔ IsUnit b := by
+    constructor
+    · intro ha
+      have : IsUnit (u * φ b) := hab ▸ ha.map φ
+      exact (isUnit_map_iff φ b).mp (isUnit_of_mul_isUnit_right this)
+    · intro hb'
+      exact (isUnit_map_iff φ a).mp (hab ▸ hu'.mul (hb'.map φ))
+  refine ⟨hu', fun ha ↦ ?_, fun hb' ↦ ?_⟩
+  all_goals
+    have ha : IsUnit a := by tauto
+    have hb' : IsUnit b := by tauto
+    -- The residue of `u` would be the root `residue a / residue b` of a linear polynomial.
+    have hb0 : residue R b ≠ 0 := (residue_ne_zero_iff_isUnit b).mpr hb'
+    refine X_sub_C_ne_zero (residue R a * (residue R b)⁻¹) (hu _ ?_)
+    have : ResidueField.map φ (residue R b) ≠ 0 := (_root_.map_ne_zero _).mpr hb0
+    rw [ResidueField.map_residue] at this
+    rw [eval₂_sub, eval₂_X, eval₂_C, map_mul, map_inv₀, ResidueField.map_residue,
+      ResidueField.map_residue, hab, map_mul, mul_inv_cancel_right₀ this, sub_self]
 
 end ResidueField
 

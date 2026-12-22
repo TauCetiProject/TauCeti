@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Spin.HalfSpin.Basic
--- Private: `CliffordAlgebra.finrank_evenOdd` is used only inside proofs; it is not named by
--- an exported statement.
+-- Private: `CliffordAlgebra.finrank_even` and `CliffordAlgebra.finrank_evenOdd` are used only
+-- inside proofs; they are not named by an exported statement.
 import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 
 /-!
@@ -74,24 +74,10 @@ subtraction. -/
 theorem finrank_spinPlus :
     finrank K (spinPlus Q P) = 2 ^ (finrank K P.W - 1) := by
   rw [spinPlus_def]
-  rcases subsingleton_or_nontrivial P.W with h | h
-  · have hW : finrank K P.W = 0 := Module.finrank_zero_of_subsingleton
-    have htop : finrank K (CliffordAlgebra (0 : QuadraticForm K P.W)) = 1 := by
-      rw [finrank_eq_two_pow, hW, pow_zero]
-    have : Nontrivial (CliffordAlgebra (0 : QuadraticForm K P.W)) :=
-      Module.nontrivial_of_finrank_pos (R := K)
-        (M := CliffordAlgebra (0 : QuadraticForm K P.W)) (by omega)
-    have hone : (1 : CliffordAlgebra (0 : QuadraticForm K P.W)) ∈
-        evenOdd (0 : QuadraticForm K P.W) 0 := by
-      rw [← even_toSubmodule]
-      exact (even (0 : QuadraticForm K P.W)).one_mem
-    have : Nontrivial (evenOdd (0 : QuadraticForm K P.W) 0) :=
-      Submodule.nontrivial_iff_ne_bot.2 ((Submodule.ne_bot_iff _).2 ⟨1, hone, one_ne_zero⟩)
-    have hle := Submodule.finrank_le (R := K) (evenOdd (0 : QuadraticForm K P.W) 0)
-    have hpos := Module.finrank_pos (R := K) (M := evenOdd (0 : QuadraticForm K P.W) 0)
-    rw [hW, Nat.zero_sub, pow_zero]
-    exact le_antisymm (hle.trans htop.le) hpos
-  · exact finrank_evenOdd 0 0
+  -- `finrank_even` is about the type of `even`, which is that of `(even _).toSubmodule` by
+  -- definition of `Subalgebra.toSubmodule`.
+  exact (LinearEquiv.ofEq _ _ (even_toSubmodule (0 : QuadraticForm K P.W))).finrank_eq.symm.trans
+    (finrank_even _)
 
 /-- **The odd half-spin summand has dimension `2 ^ (dim W - 1)`**, the same as the even one:
 `TauCeti.finrank_spinPlus` for the other parity. -/

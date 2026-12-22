@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorPower.Symmetric
+public import Mathlib.Algebra.Module.Projective
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 public import TauCeti.RingTheory.DividedPowerAlgebra.TensorPower
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Sym.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Projective
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Homogeneous divided powers and symmetric tensors
@@ -21,8 +24,9 @@ On a product of divided powers `∏ⱼ dp R lⱼ mⱼ` it takes the value
 `j` occurs exactly `lⱼ` times (`DividedPowerAlgebra.toTensorPower_prod_dp_eq_sum_tprod`). Its
 values are symmetric tensors.
 
-For a free module `M` the map is an isomorphism onto the symmetric tensors (Roby, Theorem IV.2 and
-Proposition IV.5). No factorial is inverted: over `𝔽_p` the divided power `dp R p e` of a basis
+For a projective module `M` the map is an isomorphism onto the symmetric tensors. The free
+case is Roby, Theorem IV.2 and Proposition IV.5, and the projective case follows by taking
+a direct summand. No factorial is inverted: over `𝔽_p` the divided power `dp R p e` of a basis
 vector goes to the nonzero symmetric tensor `e ⊗ ⋯ ⊗ e`, although `e ^ p = p! • dp R p e`
 vanishes in the full divided power algebra; for `M = ℤ e ⊕ ℤ f`, the product `dp 1 e * dp 1 f`
 goes to `e ⊗ f + f ⊗ e`, with no factor `1/2`.
@@ -33,8 +37,12 @@ goes to `e ⊗ f + f ⊗ e`, with no factor `1/2`.
 * `DividedPowerAlgebra.symmetricTensorMap R M d`: the corestriction
   `Γ^d_R(M) → TensorPower.symmetricTensors R M d`, natural in `M`
   (`DividedPowerAlgebra.symmetricTensorMap_comp_mapHomogeneousSubmodule`).
-* `DividedPowerAlgebra.symmetricTensorMap_bijective`: for a free module it is bijective, and
+* `DividedPowerAlgebra.symmetricTensorMap_bijective`: for a projective module it is bijective, and
   `DividedPowerAlgebra.symmetricTensorEquiv R M d` is the resulting linear equivalence.
+* `TensorPower.exists_leftInverse_symmetricTensors_subtype`: for a projective module, the
+  inclusion of symmetric tensors into the tensor power splits.
+* `TensorPower.projective_symmetricTensors`: symmetric tensors of a projective module are
+  projective.
 
 ## Implementation notes
 
@@ -95,7 +103,7 @@ theorem toTensorPower_mem_symmetricTensors (d : ℕ)
   rw [Equiv.prod_comp σ.symm fun t ↦ s (w t)]
 
 variable (R M) in
-/-- `toTensorPower` as a linear map to the symmetric tensors. For a free module it is a linear
+/-- `toTensorPower` as a linear map to the symmetric tensors. For a projective module it is a linear
 equivalence (`symmetricTensorEquiv`). -/
 def symmetricTensorMap (d : ℕ) :
     homogeneousSubmodule (R := R) (M := M) d →ₗ[R] TensorPower.symmetricTensors R M d :=
@@ -164,8 +172,8 @@ private theorem canonWord_canonWord (w : Fin d → κ) : canonWord (canonWord w)
   canonWord_eq_canonWord_iff.mpr (ofFn_canonWord w)
 
 /-- A word is the chosen word of `w` exactly when it is a chosen word with the same letters. -/
-private theorem eq_canonWord_iff {v w : Fin d → κ} :
-    v = canonWord w ↔ canonWord v = v ∧ Sym.ofFn w = Sym.ofFn v := by
+private theorem canonWord_eq_iff {v w : Fin d → κ} :
+    canonWord w = v ↔ canonWord v = v ∧ Sym.ofFn w = Sym.ofFn v := by
   refine ⟨fun h ↦ ?_, fun ⟨hv, h⟩ ↦ ?_⟩
   · subst h
     exact ⟨canonWord_canonWord w, (ofFn_canonWord w).symm⟩
@@ -249,7 +257,7 @@ private theorem fromTensorPower_comp_toTensorPower :
     have hmaps : ∀ t ∈ Finset.univ, w t ∈ s.support := fun t _ ↦ hw.1 t
     congr 1
     · rw [← Finset.prod_fiberwise_of_maps_to' hmaps]
-      simp [Finsupp.sum_single_one_apply]
+      simp [Finsupp.single_apply, eq_comm]
     · apply Subtype.ext
       rw [DirectSum.decompose_of_mem_same _ (prod_dp_mem_homogeneousSubmodule_of_sum_finset_eq _ b _
         ((Finsupp.sum_sum_single_one_apply fun t _ ↦ hw.1 t).trans (by simp))), basisProd]
@@ -262,14 +270,15 @@ private theorem fromTensorPower_comp_toTensorPower :
 /-- On product basis vectors, `toTensorPower ∘ fromTensorPower b` followed by the coordinate at a
 word `w` is the coordinate at the chosen word of `w`. -/
 private theorem lapply_repr_toTensorPower_fromTensorPower (w : Fin d → κ) :
-    Finsupp.lapply w ∘ₗ (Basis.piTensorProduct fun _ : Fin d ↦ b).repr.toLinearMap ∘ₗ
+    FunLike.evalLinearMap _ _ w ∘ₗ (Basis.piTensorProduct fun _ : Fin d ↦ b).repr.toLinearMap ∘ₗ
         toTensorPower (R := R) (M := M) d ∘ₗ fromTensorPower b =
-      Finsupp.lapply (canonWord w) ∘ₗ
+      FunLike.evalLinearMap _ _ (canonWord w) ∘ₗ
         (Basis.piTensorProduct fun _ : Fin d ↦ b).repr.toLinearMap := by
   refine (Basis.piTensorProduct fun _ : Fin d ↦ b).ext fun v ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
       Basis.repr_self,
-    Finsupp.single_apply, eq_canonWord_iff]
+    Finsupp.single_apply]
+  simp only [canonWord_eq_iff (v := v) (w := w)]
   rw [Basis.piTensorProduct_apply, fromTensorPower_tprod]
   by_cases hv : canonWord v = v
   · -- the words with the same letters as `v` all have their letters among those of `v`
@@ -279,11 +288,11 @@ private theorem lapply_repr_toTensorPower_fromTensorPower (w : Fin d → κ) :
       obtain ⟨u, hu⟩ := Sym.mem_ofFn.mp (h.2 ▸ Sym.mem_ofFn.mpr ⟨t, rfl⟩)
       exact Finset.mem_image.mpr ⟨u, Finset.mem_univ u, hu⟩
     rw [ite_eq_left_iff.mpr fun h ↦ (h hv).elim, toTensorPower_basisProd, map_sum,
-      Finsupp.finsetSum_apply]
-    simp only [Basis.repr_self, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_filter,
+      sum_apply]
+    simp only [Basis.repr_self, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_filter,
       Fintype.mem_piFinset, key]
   · rw [ite_eq_right_iff.mpr fun h ↦ (hv h).elim, ite_eq_right_iff.mpr fun h ↦ (hv h.1).elim,
-      map_zero, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+      map_zero, map_zero, FunLike.coe_zero, Pi.zero_apply]
 
 omit [DecidableEq κ] in
 include b in
@@ -300,35 +309,83 @@ private theorem symmetricTensorMap_bijective_of_basis :
   · rw [coe_symmetricTensorMap_apply]
     refine (Basis.piTensorProduct fun _ : Fin d ↦ b).repr.injective (Finsupp.ext fun w ↦ ?_)
     have h := LinearMap.congr_fun (lapply_repr_toTensorPower_fromTensorPower b w) t
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply] at h
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply] at h
     rw [h]
     -- the coordinates of a symmetric tensor are constant on words with the same letters
     obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp (ofFn_canonWord w).symm
     rw [← hσ, (TensorPower.mem_symmetricTensors_iff_repr b).mp ht]
 
+omit [DecidableEq κ] in
+/-- The inclusion of symmetric tensors of a free module splits over the base ring. -/
+private theorem exists_leftInverse_symmetricTensors_subtype_of_free (d : ℕ)
+    [Module.Free R M] :
+    ∃ r : (⨂[R]^d M) →ₗ[R] TensorPower.symmetricTensors R M d,
+      r ∘ₗ (TensorPower.symmetricTensors R M d).subtype = LinearMap.id := by
+  classical
+  refine ⟨symmetricTensorMap R M d ∘ₗ fromTensorPower (Module.Free.chooseBasis R M), ?_⟩
+  ext x
+  obtain ⟨y, rfl⟩ := (symmetricTensorMap_bijective_of_basis (Module.Free.chooseBasis R M)).2 x
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, coe_symmetricTensorMap_apply,
+    ← LinearMap.comp_apply (fromTensorPower (Module.Free.chooseBasis R M)),
+    fromTensorPower_comp_toTensorPower, LinearMap.id_apply]
+
 end Free
 
-/-- For a free module `M`, Roby's map from `Γ^d_R(M)` to the symmetric tensors is bijective. -/
-theorem symmetricTensorMap_bijective [Module.Free R M] (d : ℕ) :
+open TensorPower in
+/-- The inclusion of symmetric tensors of a projective module splits over the base ring. -/
+theorem _root_.TensorPower.exists_leftInverse_symmetricTensors_subtype (d : ℕ)
+    [Module.Projective R M] :
+    ∃ r : (⨂[R]^d M) →ₗ[R] symmetricTensors R M d,
+      r ∘ₗ (symmetricTensors R M d).subtype = LinearMap.id := by
+  obtain ⟨i, hi⟩ := Module.projective_def'.mp ‹Module.Projective R M›
+  let p := Finsupp.linearCombination R (id : M → M)
+  obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype_of_free (R := R) (M := M →₀ R) d
+  refine ⟨mapSymmetricTensors p d ∘ₗ r ∘ₗ PiTensorProduct.map (fun _ ↦ i), ?_⟩
+  rw [LinearMap.comp_assoc, LinearMap.comp_assoc, ← subtype_comp_mapSymmetricTensors,
+    ← LinearMap.comp_assoc _ _ r, hr, LinearMap.id_comp, mapSymmetricTensors_comp, hi,
+    mapSymmetricTensors_id]
+
+open TensorPower in
+/-- Symmetric tensors of a projective module are projective as a direct summand of the
+tensor power. -/
+instance _root_.TensorPower.projective_symmetricTensors [Module.Projective R M] (d : ℕ) :
+    Module.Projective R (symmetricTensors R M d) := by
+  obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype (R := R) (M := M) d
+  exact Module.Projective.of_split _ r hr
+
+/-- For a projective module, Roby's comparison with symmetric tensors is bijective. -/
+theorem symmetricTensorMap_bijective [Module.Projective R M] (d : ℕ) :
     Function.Bijective (symmetricTensorMap R M d) := by
-  classical
-  exact symmetricTensorMap_bijective_of_basis (Module.Free.chooseBasis R M)
+  obtain ⟨F, _, _, _, i, p, hp⟩ := Module.Projective.iff_split.mp
+    (inferInstance : Module.Projective R M)
+  have hF := symmetricTensorMap_bijective_of_basis (d := d) (Module.Free.chooseBasis R F)
+  have hΓ : Function.LeftInverse (mapHomogeneousSubmodule p d) (mapHomogeneousSubmodule i d) :=
+    fun x ↦ by
+      rw [← LinearMap.comp_apply, mapHomogeneousSubmodule_comp, hp, mapHomogeneousSubmodule_id,
+        LinearMap.id_apply]
+  have hT : Function.LeftInverse (TensorPower.mapSymmetricTensors p d)
+      (TensorPower.mapSymmetricTensors i d) := fun x ↦ by
+    rw [← LinearMap.comp_apply, TensorPower.mapSymmetricTensors_comp, hp,
+      TensorPower.mapSymmetricTensors_id, LinearMap.id_apply]
+  exact Function.bijective_of_retract hF
+    (fun x ↦ (mapSymmetricTensors_symmetricTensorMap d i x).symm)
+    (fun x ↦ (mapSymmetricTensors_symmetricTensorMap d p x).symm) hΓ hT
 
 variable (R M) in
-/-- For a free module `M`, Roby's linear equivalence between the homogeneous divided powers
+/-- For a projective module `M`, Roby's linear equivalence between the homogeneous divided powers
 `Γ^d_R(M)` and the symmetric tensors of degree `d`, sending `dp R d m` to `m ⊗ ⋯ ⊗ m`. -/
-def symmetricTensorEquiv [Module.Free R M] (d : ℕ) :
+def symmetricTensorEquiv [Module.Projective R M] (d : ℕ) :
     homogeneousSubmodule (R := R) (M := M) d ≃ₗ[R] TensorPower.symmetricTensors R M d :=
   LinearEquiv.ofBijective (symmetricTensorMap R M d) (symmetricTensorMap_bijective d)
 
 /-- The underlying linear map of Roby's equivalence is the symmetric tensor comparison. -/
 @[simp]
-theorem toLinearMap_symmetricTensorEquiv [Module.Free R M] (d : ℕ) :
+theorem toLinearMap_symmetricTensorEquiv [Module.Projective R M] (d : ℕ) :
     (symmetricTensorEquiv R M d).toLinearMap = symmetricTensorMap R M d :=
   (rfl)
 
 @[simp]
-theorem symmetricTensorEquiv_apply [Module.Free R M] (d : ℕ)
+theorem symmetricTensorEquiv_apply [Module.Projective R M] (d : ℕ)
     (x : homogeneousSubmodule (R := R) (M := M) d) :
     symmetricTensorEquiv R M d x = symmetricTensorMap R M d x :=
   (rfl)

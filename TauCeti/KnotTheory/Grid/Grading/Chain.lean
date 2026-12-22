@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Finsupp
 public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import TauCeti.Algebra.Module.GradedModule.Finsupp
 public import TauCeti.KnotTheory.Grid.Chain.Basic
 public import TauCeti.KnotTheory.Grid.Grading.Parity
 public import TauCeti.KnotTheory.Grid.StateCardinality
@@ -35,6 +36,8 @@ sigma-currying equivalences; no second direct-sum or graded-module framework is 
 
 * `TauCeti.OddComponentGridDiagram.bigradedChainEquiv_single`: a state generator lies in its own
   bidegree.
+* `TauCeti.OddComponentGridDiagram.range_bigradedChainInclusion`: the image of a homogeneous piece
+  is the corresponding piece of the free grading `TauCeti.InternalGrading.finsupp` by bidegree.
 * `TauCeti.OddComponentGridDiagram.finrank_bigradedChainPiece`: the rank of a homogeneous piece is
   the number of states in that bidegree.
 * `TauCeti.OddComponentGridDiagram.sum_finrank_bigradedChainPiece`: the ranks of the occupied pieces
@@ -182,6 +185,28 @@ theorem bigradedChainInclusion_injective (R : Type*) [Semiring R] (g : ℤ × �
     Function.Injective (G.bigradedChainInclusion R g) :=
   Function.LeftInverse.injective (G.bigradedChainProjection_bigradedChainInclusion R g)
 
+/-- The image of the homogeneous piece of bidegree `g` in the grid chains is the degree-`g` piece
+of the free grading of the grid chains by bidegree: the chains supported on the states of
+bidegree `g`. -/
+theorem range_bigradedChainInclusion (R : Type*) [Ring R] (g : ℤ × ℤ) :
+    LinearMap.range (G.bigradedChainInclusion R g) =
+      (InternalGrading.finsupp R G.bidegree).piece g := by
+  ext c
+  rw [LinearMap.mem_range, InternalGrading.mem_finsupp_piece_iff]
+  constructor
+  · rintro ⟨c, rfl⟩ x hx
+    rw [bigradedChainInclusion_apply] at hx
+    split_ifs at hx with h
+    · exact h
+    · exact absurd rfl hx
+  · intro hc
+    refine ⟨G.bigradedChainProjection R g c, Finsupp.ext fun x => ?_⟩
+    rw [bigradedChainInclusion_apply]
+    split_ifs with h
+    · rw [bigradedChainProjection_apply]
+    · by_contra hx
+      exact h (hc x fun h₀ => hx h₀.symm)
+
 /-- The rank of a homogeneous grid-chain piece is the number of states in its bidegree. -/
 theorem finrank_bigradedChainPiece (R : Type*) [Semiring R] [StrongRankCondition R]
     (g : ℤ × ℤ) : Module.finrank R (G.BigradedChainPiece R g) =
@@ -233,7 +258,7 @@ theorem map_bigradedChainInclusion_bigradedChainProjection_of_injective {m : ℕ
       (hy : G'.bidegree y ≠ φ (G.bidegree x)) : f (Finsupp.single x a) y = 0 := by
     have ha : Finsupp.single x a = a • Finsupp.single x 1 := by
       rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [ha, map_smul, Finsupp.smul_apply, hf x y hy, smul_zero]
+    rw [ha, map_smul, smul_apply, hf x y hy, smul_zero]
   have key : f ∘ₗ (G.bigradedChainInclusion R g ∘ₗ G.bigradedChainProjection R g) =
       (G'.bigradedChainInclusion R (φ g) ∘ₗ G'.bigradedChainProjection R (φ g)) ∘ₗ f := by
     refine Finsupp.lhom_ext fun x a => ?_

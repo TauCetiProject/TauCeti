@@ -214,7 +214,7 @@ private theorem repr_symmetrizer_tensorPowerBasis_eq_card_rowSubgroup (t : Young
     simp only [funext_iff, Fin.ext_iff, val_rowFilling, Equiv.Perm.inv_def]
   have hSNat : Nat.card (rowSubgroup t) = S.card := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rw [hSNat, permTensorActionAlgHom_apply_tensorPowerBasis, map_sum, Finset.sum_apply']
+  rw [hSNat, permTensorActionAlgHom_apply_tensorPowerBasis, map_sum, sum_apply]
   have hterm : ∀ σ ∈ (youngSymmetrizerOver k t).coeff.support,
       ((tensorPowerBasis k n μ.card).repr
           ((youngSymmetrizerOver k t).coeff σ •
@@ -223,7 +223,7 @@ private theorem repr_symmetrizer_tensorPowerBasis_eq_card_rowSubgroup (t : Young
     intro σ _
     rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
       Finsupp.single_apply]
-    exact if_congr (hcond σ) rfl rfl
+    exact if_congr (eq_comm.trans (hcond σ)) rfl rfl
   rw [Finset.sum_congr rfl hterm]
   have hcoeff : ∀ σ ∈ rowSubgroup t, (youngSymmetrizerOver k t).coeff σ = 1 := by
     intro σ hσ
@@ -265,7 +265,7 @@ theorem permTensorActionAlgHom_youngSymmetrizerOver_tensorPowerBasis_rowFilling_
     permTensorActionAlgHom k n μ.card (youngSymmetrizerOver k t)
         (tensorPowerBasis k n μ.card (rowFilling t hn)) ≠ 0 := by
   intro h
-  exact repr_symmetrizer_tensorPowerBasis_ne_zero t hn (by rw [h, map_zero, Finsupp.zero_apply])
+  exact repr_symmetrizer_tensorPowerBasis_ne_zero t hn (by rw [h, map_zero, zero_apply])
 
 /-- The image under the Young symmetrizer of any monomial basis vector belongs to the Weyl
 module. -/

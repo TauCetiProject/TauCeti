@@ -13,7 +13,7 @@ import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
 # Coherence of scalar extension for linearized Frobenius modules
 
 The identity and composition comparisons for scalar extension are monoidal and satisfy the
-pseudofunctor coherence laws.
+pseudofunctor coherence laws. The square comparison `extendScalarsSquareIso` is monoidal.
 
 The dual comparison of a finite projective module evaluates on pure tensors by
 `(s ⊗ φ)(t ⊗ m) = s * t * f (φ m)`
@@ -180,6 +180,46 @@ theorem extendScalars_comp_id_app (M : FrobeniusModuleCat σ₁) :
 
 end Coherence
 
+section NamedComposite
+
+variable {R₁ R₂ R₃ R₄ : Type u} [CommRing R₁] [CommRing R₂] [CommRing R₃] [CommRing R₄]
+  {σ₁ : R₁ →+* R₁} {σ₂ : R₂ →+* R₂} {σ₃ : R₃ →+* R₃} {σ₄ : R₄ →+* R₄}
+
+/-- The inverse comparison with the identity map agrees with the unit comparison. -/
+theorem extendScalarsComp'_comp_id_inv_app (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
+    (M : FrobeniusModuleCat σ₁) :
+    (extendScalarsComp' f hf (RingHom.id R₂) rfl f (RingHom.id_comp f).symm hf).inv.app M =
+      (extendScalarsId (σ := σ₂) rfl).hom.app ((extendScalars f hf).obj M) := by
+  apply hom_ext
+  simp only [extendScalarsComp'_inv_app_hom_f, extendScalarsId_hom_app_hom_f]
+  have h := ModuleCat.extendScalarsComp'_comp_id_inv_app f (RingHom.id R₂) f rfl
+    (RingHom.id_comp f).symm M.carrier
+  simp only [ModuleCat.extendScalarsId'_rfl, eqToHom_refl, Category.comp_id] at h
+  exact h
+
+/-- The inverse comparisons for named composites satisfy associativity. -/
+theorem extendScalarsComp'_assoc_inv_app (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
+    (g : R₂ →+* R₃) (hg : g.comp σ₂ = σ₃.comp g) (h : R₃ →+* R₄) (hh : h.comp σ₃ = σ₄.comp h)
+    (fg : R₁ →+* R₃) (hfg_eq : g.comp f = fg) (hfg : fg.comp σ₁ = σ₃.comp fg)
+    (hgh : (h.comp g).comp σ₂ = σ₄.comp (h.comp g))
+    (fgh : R₁ →+* R₄) (hfgh_eq : (h.comp g).comp f = fgh) (hfgh : fgh.comp σ₁ = σ₄.comp fgh)
+    (M : FrobeniusModuleCat σ₁) :
+    (extendScalarsComp g hg h hh hgh).hom.app ((extendScalars f hf).obj M) ≫
+      (extendScalars h hh).map ((extendScalarsComp' f hf g hg fg hfg_eq.symm hfg).inv.app M) ≫
+      (extendScalarsComp' fg hfg h hh fgh
+        (by rw [← hfg_eq, ← RingHom.comp_assoc, hfgh_eq]) hfgh).inv.app M =
+      (extendScalarsComp' f hf (h.comp g) hgh fgh hfgh_eq.symm hfgh).inv.app M := by
+  apply hom_ext
+  simp only [comp_hom_f, extendScalarsComp_hom_app_hom_f, extendScalars_map_hom_f,
+    extendScalarsComp'_inv_app_hom_f]
+  have h' := ModuleCat.extendScalarsComp'_assoc_inv_app f g h fg (h.comp g) fgh fgh
+    hfg_eq.symm rfl hfgh_eq.symm
+    (by rw [← hfg_eq, ← RingHom.comp_assoc, hfgh_eq]) M.carrier
+  simp only [ModuleCat.extendScalarsComp'_rfl, eqToHom_refl, Category.comp_id] at h'
+  exact h'.symm
+
+end NamedComposite
+
 section Dual
 
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
@@ -234,5 +274,33 @@ theorem extendScalars_evaluation_mapRightDualIso_hom_tmul (M : FrobeniusModuleCa
     (mul_comm _ _).trans (congrArg (s * t * f ·) (evaluation_hom_f_tmul M φ m))
 
 end Dual
+
+section SquareMonoidal
+
+variable {R S R' S' : Type u} [CommRing R] [CommRing S] [CommRing R'] [CommRing S']
+  {σ : R →+* R} {τ : S →+* S} {σ' : R' →+* R'} {τ' : S' →+* S'}
+  {f : R →+* S} {hf : f.comp σ = τ.comp f}
+  {f' : R' →+* S'} {hf' : f'.comp σ' = τ'.comp f'}
+  {i : R →+* R'} {hi : i.comp σ = σ'.comp i}
+  {j : S →+* S'} {hj : j.comp τ = τ'.comp j}
+
+/-- Equality of intertwining ring maps induces a monoidal natural transformation between the
+corresponding scalar-extension functors. -/
+theorem isMonoidal_eqToHom_extendScalars_congr {g₁ g₂ : R →+* S'}
+    {hg₁ : g₁.comp σ = τ'.comp g₁} {hg₂ : g₂.comp σ = τ'.comp g₂} (h : g₁ = g₂) :
+    NatTrans.IsMonoidal (eqToHom (extendScalars_congr (hf := hg₁) (hg := hg₂) h)) := by
+  subst h
+  exact { unit := by simp, tensor := fun _ _ ↦ by simp }
+
+/-- The square comparison isomorphism for scalar extension is monoidal. -/
+instance isMonoidal_extendScalarsSquareIso (hsq : f'.comp i = j.comp f) :
+    NatTrans.IsMonoidal
+      (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom := by
+  have := isMonoidal_eqToHom_extendScalars_congr
+    (hg₁ := RingHom.comp_intertwines hi hf') (hg₂ := RingHom.comp_intertwines hf hj) hsq
+  rw [extendScalarsSquareIso_hom]
+  infer_instance
+
+end SquareMonoidal
 
 end TauCeti.FrobeniusModuleCat

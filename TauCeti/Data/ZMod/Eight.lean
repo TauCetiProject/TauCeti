@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.ZMod.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.ZMod.Basic
@@ -29,6 +30,8 @@ the opposite residue modulo `4` forces rank at least four.
   `{-y, -5y}` modulo `8`.
 * `ZMod.four_mul_natCast`: `(4 : ZMod (2 ^ 3)) * k` equals `4` when `k` is odd and `0` when `k`
   is even.
+* `ZMod.intCast_sq_eq_one_of_odd_eight`, `ZMod.natCast_sq_eq_one_of_odd_eight`: an odd square is
+  `1` in `ZMod 8`.
 -/
 
 public section
@@ -111,5 +114,17 @@ theorem four_mul_natCast (k : ℕ) :
     rw [Nat.cast_succ, mul_add, mul_one, ih]
     rcases Nat.mod_two_eq_zero_or_one k with hk | hk <;>
       (rw [Nat.add_mod, hk]; decide)
+
+/-- The square of an odd integer is `1` modulo eight. -/
+theorem intCast_sq_eq_one_of_odd_eight {c : ℤ} (hc : Odd c) : (c : ZMod 8) ^ 2 = 1 := by
+  obtain ⟨u, rfl⟩ := hc
+  push_cast
+  generalize (u : ZMod 8) = U
+  revert U
+  decide
+
+/-- The square of an odd natural number is `1` modulo eight. -/
+theorem natCast_sq_eq_one_of_odd_eight {n : ℕ} (hn : Odd n) : (n : ZMod 8) ^ 2 = 1 := by
+  exact_mod_cast intCast_sq_eq_one_of_odd_eight (by exact_mod_cast hn : Odd (n : ℤ))
 
 end ZMod

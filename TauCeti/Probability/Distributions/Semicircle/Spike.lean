@@ -6,7 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
+public import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Algebra.QuadraticDiscriminant.Sqrt
+import TauCeti.Analysis.Matrix.Eigenvalues.Order
+import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Real
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Topology.Order.Lattice
 
 /-!
 # The secular equation of a spike outside the semicircle support
@@ -21,9 +27,17 @@ inverse of `θ²` times the derivative of that sum
 (`Matrix.IsHermitian.norm_star_dotProduct_sq_eq_inv`). The sum is the real transform of the
 spectral measure of `H` in the state `u`. When this spectral measure is close to the semicircle
 law, the deterministic candidates for these quantities are the secular function `1 + θ m(x)` and
-`(θ² m'(x))⁻¹`. Identifying the actual limits of the outliers and their overlaps requires the
-convergence of the outliers and of the resolvent derivative at them, which this file does not
-prove.
+`(θ² m'(x))⁻¹`.
+
+The last section turns these candidates into limits for the standard law (`a = 0`, `v = 1`),
+whose transform we write `m₀`. For Hermitian matrices `H k` whose largest eigenvalue tends to `2`
+and whose isotropic resolvent `uᴴ (H k - z)⁻¹ u` tends to `m₀(z)` in the upper half-plane, the
+secular sum and its derivative converge at every real `x > 2`, so the largest eigenvalue of
+`H k + θ u uᴴ`, `θ ≥ 0`, tends to `θ + 1 / θ` if `θ > 1` and to `2` otherwise, and for `θ > 0` the
+squared overlap of its top eigenvectors with `u` tends to `1 - 1 / θ ^ 2` if `θ > 1` and to `0`
+otherwise. In the subcritical case the overlap is controlled by the blow-up of `m₀'(x)` as `x`
+decreases to the edge `2`
+(`TauCeti.Probability.tendsto_deriv_resolventTransform_semicircleReal_nhdsGT`).
 
 The real-axis facts about `m` are proved in
 `TauCeti.Probability.Distributions.Semicircle.ResolventTransform`: above the upper edge,
@@ -49,6 +63,12 @@ candidate squared overlap `1 - 1 / θ²` of a spiked Wigner matrix.
 * `TauCeti.Probability.deriv_resolventTransform_semicircleReal_add_add_div`,
   `TauCeti.Probability.inv_sq_mul_deriv_resolventTransform_semicircleReal_add_add_div`: the
   derivative at the outlier location and the candidate squared overlap `1 - v / θ²`.
+* `TauCeti.Probability.tendsto_iSup_eigenvalues_add_smul_vecMulVec`: the largest eigenvalue of
+  `H k + θ u uᴴ` for Hermitian matrices whose isotropic resolvent tends to that of the standard
+  semicircle law.
+* `TauCeti.Probability.tendsto_norm_star_dotProduct_sq_of_one_lt`,
+  `TauCeti.Probability.tendsto_norm_star_dotProduct_sq_of_le_one`: the squared overlap of its top
+  eigenvectors with `u`, for the same matrices.
 
 ## Implementation notes
 
@@ -61,7 +81,8 @@ support.
 ## References
 
 * F. Benaych-Georges, R. R. Nadakuditi, *The eigenvalues and eigenvectors of finite, low rank
-  perturbations of large random matrices*, Adv. Math. 227 (2011), 494–521, §3.1.
+  perturbations of large random matrices*, Adv. Math. 227 (2011), 494–521, Theorems 2.1 and 2.3,
+  §§3.1, 4 and 5.
 * G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*,
   Cambridge University Press, 2010, §2.4.1.
 -/
@@ -72,7 +93,7 @@ noncomputable section
 
 open MeasureTheory Set Filter
 
-open scoped NNReal
+open scoped NNReal Topology
 
 namespace TauCeti.Probability
 
@@ -273,5 +294,354 @@ theorem inv_sq_mul_deriv_resolventTransform_semicircleReal_add_add_div (hθ : �
   have hθ0 : θ ≠ 0 := abs_pos.1 ((Real.sqrt_nonneg _).trans_lt hθ)
   rw [deriv_resolventTransform_semicircleReal_add_add_div hθ]
   field_simp
+
+/-! ### The standard semicircle law -/
+
+/-- The edge `a + 2√v` of the standard semicircle law is `2`. -/
+private theorem zero_add_two_mul_sqrt_one : (0 : ℝ) + 2 * √((1 : ℝ≥0) : ℝ) = 2 := by simp
+
+/-- For `θ > 1`, the outlier location `θ + θ⁻¹` of the standard semicircle law lies beyond its
+edge `2`. -/
+private theorem two_lt_add_inv_of_one_lt (hθ : 1 < θ) : 2 < θ + θ⁻¹ := by
+  simpa [zero_add_two_mul_sqrt_one] using
+    add_two_mul_sqrt_lt_add_add_div (a := 0) (v := 1) (θ := θ) (by simpa using hθ)
+
+/-! ### Spiked matrices with a semicircular isotropic resolvent
+
+Let `H n` be Hermitian matrices whose largest eigenvalue tends to `2` and whose isotropic resolvent
+`uᴴ (H n - z)⁻¹ u` in deterministic unit vectors `u = u n` tends to the transform `m(z)` of the
+standard semicircle law at every `z` in the upper half-plane. The largest eigenvalue of the spiked
+matrix `H n + θ u uᴴ`, `θ ≥ 0`, then tends to `θ + 1 / θ` if `θ > 1` and to `2` otherwise, and for
+`θ > 0` the squared overlap of its top eigenvectors with `u` tends to `1 - 1 / θ ^ 2` if `θ > 1`
+and to `0` otherwise. The two inputs are the isotropic law off the real axis and the convergence of
+the top of the spectrum. Around each fixed `x > 2` the resolvents are eventually analytic and
+uniformly Lipschitz on a neighbourhood separated from the spectrum, since every eigenvalue
+eventually lies below `(2 + x) / 2`; so the isotropic law extends to the real points `x > 2` where
+the secular equation lives, together with its derivative. -/
+
+section Sequences
+
+open Matrix Complex
+
+/-- The secular sum `∑ j, ‖(Uᴴ u) j‖ ^ 2 / (λ j - y)` of a Hermitian matrix in the state `u`. -/
+private noncomputable def secSum {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
+    (hA : A.IsHermitian) (u : n → ℂ) (y : ℝ) : ℝ :=
+  ∑ j, ‖((hA.eigenvectorUnitary : Matrix n n ℂ)ᴴ *ᵥ u) j‖ ^ 2 / (hA.eigenvalues j - y)
+
+/-- The derivative `∑ j, ‖(Uᴴ u) j‖ ^ 2 / (λ j - y) ^ 2` of the secular sum. -/
+private noncomputable def secSum₂ {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
+    (hA : A.IsHermitian) (u : n → ℂ) (y : ℝ) : ℝ :=
+  ∑ j, ‖((hA.eigenvectorUnitary : Matrix n n ℂ)ᴴ *ᵥ u) j‖ ^ 2 / (hA.eigenvalues j - y) ^ 2
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ} (hA : A.IsHermitian)
+  {u : n → ℂ}
+
+include hA in
+/-- Above the spectrum, the secular sum is the isotropic resolvent at a real point. -/
+private theorem star_dotProduct_inv_sub_smul_one_mulVec_eq_secSum (u : n → ℂ) {x : ℝ}
+    (hx : ∀ j, hA.eigenvalues j < x) :
+    star u ⬝ᵥ (A - (x : ℂ) • 1)⁻¹ *ᵥ u = (secSum hA u x : ℂ) := by
+  have hx' : (x : ℂ) ∉ spectrum ℂ A := by
+    rw [← Complex.coe_algebraMap, spectrum.algebraMap_mem_iff]
+    exact hA.notMem_spectrum_of_forall_eigenvalues_lt hx
+  rw [hA.star_dotProduct_inv_sub_smul_one_mulVec hx', secSum, RCLike.ofReal_eq_complex_ofReal]
+  push_cast
+  -- The sides differ only in instance paths: the division, subtraction, norm and star of `ℂ` as
+  -- an `RCLike` field against those of `ℂ` itself, which agree by definition.
+  rfl
+
+include hA in
+/-- Comparison of the derivative of the secular sum with a difference quotient. -/
+private theorem abs_div_sub_secSum₂_le (hu : ∑ i, ‖u i‖ ^ 2 = 1) {x δ h : ℝ} (hδ : 0 < δ)
+    (hh : 0 < h) (hx : ∀ j, hA.eigenvalues j ≤ x - δ) :
+    |(secSum hA u (x + h) - secSum hA u x) / h - secSum₂ hA u x| ≤ h / δ ^ 3 := by
+  set w : n → ℝ := fun j ↦ ‖((hA.eigenvectorUnitary : Matrix n n ℂ)ᴴ *ᵥ u) j‖ ^ 2
+  have hw : ∑ j, w j = 1 := by
+    rw [← hu]
+    exact sum_norm_sq_mulVec_of_mem_unitaryGroup (Unitary.star_mem hA.eigenvectorUnitary.property) u
+  -- Each term of the error is `-w j h / ((x + h - λ j) (x - λ j) ^ 2)`.
+  have hterm (j : n) : (w j / (hA.eigenvalues j - (x + h)) - w j / (hA.eigenvalues j - x)) / h -
+      w j / (hA.eigenvalues j - x) ^ 2 =
+      -(w j * h / ((x + h - hA.eigenvalues j) * (x - hA.eigenvalues j) ^ 2)) := by
+    have h1 : x - hA.eigenvalues j ≠ 0 := by linarith [hx j]
+    have h2 : x + h - hA.eigenvalues j ≠ 0 := by linarith [hx j]
+    have h3 : hA.eigenvalues j - x ≠ 0 := by linarith [hx j]
+    have h4 : hA.eigenvalues j - (x + h) ≠ 0 := by linarith [hx j]
+    field_simp
+    ring
+  have hsum : (secSum hA u (x + h) - secSum hA u x) / h - secSum₂ hA u x =
+      ∑ j, -(w j * h / ((x + h - hA.eigenvalues j) * (x - hA.eigenvalues j) ^ 2)) := by
+    rw [secSum, secSum, secSum₂, ← Finset.sum_sub_distrib, Finset.sum_div,
+      ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun j _ ↦ hterm j
+  rw [hsum, ← one_mul (h / δ ^ 3), ← hw, Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+  have hd : δ ≤ x - hA.eigenvalues j := by linarith [hx j]
+  have hw0 : 0 ≤ w j := by positivity
+  have hden : δ ^ 3 ≤ (x + h - hA.eigenvalues j) * (x - hA.eigenvalues j) ^ 2 :=
+    calc δ ^ 3 = δ * δ ^ 2 := by ring
+      _ ≤ (x + h - hA.eigenvalues j) * (x - hA.eigenvalues j) ^ 2 := by
+        gcongr <;> linarith
+  rw [abs_neg, mul_div_assoc,
+    abs_of_nonneg (mul_nonneg hw0 (div_nonneg hh.le ((pow_pos hδ 3).le.trans hden)))]
+  exact mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_left hh.le (by positivity) hden) hw0
+
+include hA in
+/-- Above the spectrum, the derivative of the secular sum is antitone. -/
+private theorem secSum₂_le_secSum₂ (u : n → ℂ) {y y' : ℝ} (hy : ∀ j, hA.eigenvalues j < y)
+    (hyy : y ≤ y') : secSum₂ hA u y' ≤ secSum₂ hA u y :=
+  Finset.sum_le_sum fun j _ ↦ div_le_div_of_nonneg_left (by positivity)
+    (by nlinarith [hy j]) (by nlinarith [hy j])
+
+variable {ι : ℕ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
+  {H : ∀ k, Matrix (ι k) (ι k) ℂ} (hH : ∀ k, (H k).IsHermitian) {u : ∀ k, ι k → ℂ}
+
+include hH in
+/-- **The isotropic law above the edge.** If the top of the spectrum tends to `2` and the isotropic
+resolvent tends to the semicircle transform in the upper half-plane, then the secular sum at every
+real `x > 2` tends to the real transform `m(x)`. -/
+private theorem tendsto_secSum (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
+    (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2))
+    (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) atTop
+      (𝓝 (resolventTransform (semicircleReal 0 1) z)))
+    (hx : 2 < x) :
+    Tendsto (fun k ↦ secSum (hH k) (u k) x) atTop
+      (𝓝 (resolventTransform (semicircleReal 0 1) x)) := by
+  set δ := (x - 2) / 2
+  have hδ : 0 < δ := by simp only [δ]; linarith
+  have hev := eventually_forall_lt_of_tendsto_ciSup h2 (show 2 < x - δ by simp only [δ]; linarith)
+  -- Approach `x` from the upper half-plane along `z l = x + i / (l + 1)`.
+  set z : ℕ → ℂ := fun l ↦ (x : ℂ) + ((1 / ((l : ℝ) + 1) : ℝ) : ℂ) * I
+  have hzim (l : ℕ) : 0 < (z l).im := by
+    have : (z l).im = 1 / ((l : ℝ) + 1) := by
+      simp only [z, add_im, ofReal_im, mul_im, ofReal_re, I_re, I_im, mul_one, mul_zero, add_zero,
+        zero_add]
+    rw [this]
+    positivity
+  have hz : Tendsto z atTop (𝓝 (x : ℂ)) := by
+    simpa [z] using tendsto_const_nhds.add
+      (((continuous_ofReal.tendsto 0).comp tendsto_one_div_add_atTop_nhds_zero_nat).mul_const I)
+  have hcont : ContinuousAt (resolventTransform (semicircleReal 0 1) : ℂ → ℂ) (x : ℂ) := by
+    refine (hasDerivAt_resolventTransform (x : ℂ) ?_).continuousAt
+    rintro ⟨t, ht, htx⟩
+    rw [Complex.coe_algebraMap, ofReal_inj] at htx
+    exact notMem_support_semicircleReal_of_lt (by rwa [zero_add_two_mul_sqrt_one, htx]) ht
+  have hC : Tendsto (fun k ↦ (secSum (hH k) (u k) x : ℂ)) atTop
+      (𝓝 (resolventTransform (semicircleReal 0 1) (x : ℂ))) := by
+    refine tendsto_of_eventually_dist_le
+      (F := fun l k ↦ star (u k) ⬝ᵥ (H k - z l • 1)⁻¹ *ᵥ u k)
+      (Eventually.of_forall fun l ↦ hiso _ (hzim l))
+      (hcont.tendsto.comp hz) (u := fun l ↦ (1 / ((l : ℝ) + 1)) / δ ^ 2)
+      (by simpa using tendsto_one_div_add_atTop_nhds_zero_nat.div_const (δ ^ 2)) ?_
+    filter_upwards [hev.prod_inr atTop] with ⟨l, k⟩ hk
+    have hxj (j : ι k) : δ ≤ x - (hH k).eigenvalues j := by linarith [hk j]
+    rw [dist_eq_norm, ← star_dotProduct_inv_sub_smul_one_mulVec_eq_secSum (hH k) (u k)
+      fun j ↦ (hk j).trans (by linarith)]
+    refine ((hH k).norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter hδ
+      (fun j ↦ ?_) (fun j ↦ ?_) (u k)).trans (le_of_eq ?_)
+    · refine (hxj j).trans ((le_abs_self _).trans ?_)
+      simpa [abs_sub_comm] using abs_re_le_norm (((hH k).eigenvalues j : ℂ) - x)
+    · refine (hxj j).trans ((le_abs_self _).trans ?_)
+      simpa [z, abs_sub_comm] using abs_re_le_norm ((hH k).eigenvalues j - z l)
+    · rw [hu k, one_mul, show (x : ℂ) - z l = -(((1 / ((l : ℝ) + 1) : ℝ) : ℂ) * I) by simp [z],
+        norm_neg, norm_mul, Complex.norm_I, mul_one, norm_real,
+        Real.norm_of_nonneg (by positivity)]
+  rw [Measure.resolventTransform_ofReal] at hC
+  simpa [Function.comp_def] using (continuous_re.tendsto _).comp hC
+
+include hH in
+/-- **The derivative of the isotropic law above the edge.** Under the hypotheses of
+`tendsto_secSum`, the derivative `∑ j, ‖(Uᴴ u) j‖ ^ 2 / (λ j - x) ^ 2` of the secular sum at every
+real `x > 2` tends to the derivative `m'(x)` of the real transform. -/
+private theorem tendsto_secSum₂ (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
+    (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2))
+    (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) atTop
+      (𝓝 (resolventTransform (semicircleReal 0 1) z)))
+    (hx : 2 < x) :
+    Tendsto (fun k ↦ secSum₂ (hH k) (u k) x) atTop
+      (𝓝 (deriv (resolventTransform (semicircleReal 0 1) : ℝ → ℝ) x)) := by
+  set m : ℝ → ℝ := resolventTransform (semicircleReal 0 1)
+  set δ := (x - 2) / 2
+  have hδ : 0 < δ := by simp only [δ]; linarith
+  have hev := eventually_forall_lt_of_tendsto_ciSup h2 (show 2 < x - δ by simp only [δ]; linarith)
+  -- Compare with the difference quotients of the secular sum at the steps `h l = 1 / (l + 1)`.
+  set h : ℕ → ℝ := fun l ↦ 1 / ((l : ℝ) + 1)
+  have hh (l : ℕ) : 0 < h l := by positivity
+  have hd : HasDerivAt m (deriv m x) x :=
+    (hasDerivAt_resolventTransform_semicircleReal_of_lt
+      (by rwa [zero_add_two_mul_sqrt_one])).differentiableAt.hasDerivAt
+  have hh0 : Tendsto h atTop (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.2 ⟨tendsto_one_div_add_atTop_nhds_zero_nat, Eventually.of_forall hh⟩
+  have hL : Tendsto (fun l ↦ (m (x + h l) - m x) / h l) atTop (𝓝 (deriv m x)) := by
+    simpa [Function.comp_def, smul_eq_mul, div_eq_inv_mul] using
+      hd.tendsto_slope_zero_right.comp hh0
+  refine tendsto_of_eventually_dist_le
+    (F := fun l k ↦ (secSum (hH k) (u k) (x + h l) - secSum (hH k) (u k) x) / h l)
+    (Eventually.of_forall fun l ↦ ((tendsto_secSum hH hu h2 hiso (by linarith [hh l])).sub
+      (tendsto_secSum hH hu h2 hiso hx)).div_const _) hL (u := fun l ↦ h l / δ ^ 3)
+    (by simpa [h] using tendsto_one_div_add_atTop_nhds_zero_nat.div_const (δ ^ 3)) ?_
+  filter_upwards [hev.prod_inr atTop] with ⟨l, k⟩ hk
+  rw [Real.dist_eq, abs_sub_comm]
+  exact abs_div_sub_secSum₂_le (hH k) (hu k) hδ (hh l) fun j ↦ (hk j).le
+
+include hH in
+/-- **The largest eigenvalue of a spiked matrix with a semicircular isotropic resolvent**
+(Benaych-Georges–Nadakuditi, Theorem 2.1 and §3.1). Let `H k` be Hermitian matrices whose largest
+eigenvalue tends to `2`, and `u k` unit vectors such that `uᴴ (H k - z)⁻¹ u` tends to the
+transform `m(z)` of the standard semicircle law at every `z` in the upper half-plane. For `θ ≥ 0`
+the largest eigenvalue of `H k + θ u uᴴ` tends to `θ + θ⁻¹` if `θ > 1` and to `2` if `θ ≤ 1`. -/
+theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
+    (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2))
+    (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) atTop
+      (𝓝 (resolventTransform (semicircleReal 0 1) z)))
+    (hθ : 0 ≤ θ) (hB : ∀ k, (H k + (θ : ℂ) • vecMulVec (u k) (star (u k))).IsHermitian) :
+    Tendsto (fun k ↦ ⨆ j, (hB k).eigenvalues j) atTop
+      (𝓝 (if 1 < θ then θ + θ⁻¹ else 2)) := by
+  set m : ℝ → ℝ := resolventTransform (semicircleReal 0 1)
+  have hne (k : ℕ) : Nonempty (ι k) := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    simpa using hu k
+  have hsec {y : ℝ} (hy : 2 < y) :
+      Tendsto (fun k ↦ 1 + θ * secSum (hH k) (u k) y) atTop (𝓝 (1 + θ * m y)) :=
+    tendsto_const_nhds.add ((tendsto_secSum hH hu h2 hiso hy).const_mul θ)
+  have hedge {y : ℝ} (hy : 2 < y) : (0 : ℝ) + 2 * √((1 : ℝ≥0) : ℝ) < y := by
+    rwa [zero_add_two_mul_sqrt_one]
+  have hρ : (0 : ℝ) + θ + ((1 : ℝ≥0) : ℝ) / θ = θ + θ⁻¹ := by simp
+  -- Beyond a point `y > 2` where `1 + θ m(y) > 0`, eventually no eigenvalue survives.
+  have hupper {y : ℝ} (hy : 2 < y) (hpos : 0 < 1 + θ * m y) :
+      ∀ᶠ k in atTop, ⨆ j, (hB k).eigenvalues j < y := by
+    filter_upwards [eventually_forall_lt_of_tendsto_ciSup h2 hy,
+      (hsec hy).eventually (lt_mem_nhds hpos)] with k hk hk'
+    have := hne k
+    exact Finite.ciSup_lt_iff.2 fun j ↦
+      (hH k).eigenvalues_add_smul_vecMulVec_lt θ (u k) hk hk' (hB k) j
+  refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩
+  · split_ifs at hb with hθ1
+    · -- Below the outlier location `1 + θ m < 0`, so an eigenvalue lies beyond.
+      have h2ρ := two_lt_add_inv_of_one_lt hθ1
+      set y := (max b 2 + (θ + θ⁻¹)) / 2
+      have hy2 : 2 < y := by simp only [y]; linarith [le_max_right b 2]
+      have hby : b < y := by simp only [y]; linarith [le_max_left b 2]
+      have hneg : 1 + θ * m y < 0 :=
+        (one_add_mul_resolventTransform_semicircleReal_neg_iff (hedge hy2)).2
+          ⟨by simpa using hθ1, by rw [hρ]; simp only [y]; linarith [max_lt hb h2ρ]⟩
+      filter_upwards [eventually_forall_lt_of_tendsto_ciSup h2 hy2,
+        (hsec hy2).eventually (gt_mem_nhds hneg)] with k hk hk'
+      obtain ⟨j, hj⟩ := (hH k).exists_lt_eigenvalues_add_smul_vecMulVec θ (u k) hk hk' (hB k)
+      exact hby.trans (hj.trans_le (le_ciSup (Finite.bddAbove_range _) j))
+    · -- The perturbation does not decrease the largest eigenvalue, which tends to `2`.
+      filter_upwards [h2.eventually (lt_mem_nhds hb)] with k hk
+      exact hk.trans_le (ciSup_mono (Finite.bddAbove_range _) fun j ↦
+        (hH k).eigenvalues_le_eigenvalues_add_smul_vecMulVec hθ (u k) (hB k) j)
+  · -- Above the limit, `1 + θ m(b) > 0`.
+    split_ifs at hb with hθ1
+    · exact hupper ((two_lt_add_inv_of_one_lt hθ1).trans hb)
+        ((one_add_mul_resolventTransform_semicircleReal_pos_iff
+          (hedge ((two_lt_add_inv_of_one_lt hθ1).trans hb))).2 (.inr (by rwa [hρ])))
+    · exact hupper hb ((one_add_mul_resolventTransform_semicircleReal_pos_iff (hedge hb)).2
+        (.inl (by simpa using not_lt.1 hθ1)))
+
+include hH in
+/-- **The overlap of a supercritical outlier eigenvector** (Benaych-Georges–Nadakuditi,
+Theorem 2.3 and §3.1). Under the hypotheses of
+`TauCeti.Probability.tendsto_iSup_eigenvalues_add_smul_vecMulVec`, for `θ > 1` and any unit
+eigenvectors `e k` of `H k + θ u uᴴ` for its largest eigenvalue, the squared overlap
+`‖uᴴ e k‖ ^ 2` tends to `1 - 1 / θ ^ 2`. -/
+theorem tendsto_norm_star_dotProduct_sq_of_one_lt (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
+    (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2))
+    (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) atTop
+      (𝓝 (resolventTransform (semicircleReal 0 1) z)))
+    (hθ : 1 < θ) (hB : ∀ k, (H k + (θ : ℂ) • vecMulVec (u k) (star (u k))).IsHermitian)
+    {e : ∀ k, ι k → ℂ} (he : ∀ k, (H k + (θ : ℂ) • vecMulVec (u k) (star (u k))) *ᵥ e k =
+      ((⨆ j, (hB k).eigenvalues j : ℝ) : ℂ) • e k) (he₁ : ∀ k, star (e k) ⬝ᵥ e k = 1) :
+    Tendsto (fun k ↦ ‖star (u k) ⬝ᵥ e k‖ ^ 2) atTop (𝓝 (1 - 1 / θ ^ 2)) := by
+  set m : ℝ → ℝ := resolventTransform (semicircleReal 0 1)
+  set μ : ℕ → ℝ := fun k ↦ ⨆ j, (hB k).eigenvalues j
+  set ρ := θ + θ⁻¹
+  have hθ0 : 0 < θ := one_pos.trans hθ
+  have hμ : Tendsto μ atTop (𝓝 ρ) := by
+    simpa [hθ] using tendsto_iSup_eigenvalues_add_smul_vecMulVec hH hu h2 hiso hθ0.le hB
+  have hθv : √((1 : ℝ≥0) : ℝ) < |θ| := by simpa [abs_of_pos hθ0] using hθ
+  have hρ : (0 : ℝ) + θ + ((1 : ℝ≥0) : ℝ) / θ = ρ := by simp [ρ]
+  have h2ρ : 2 < ρ := two_lt_add_inv_of_one_lt hθ
+  -- Eventually the outlier lies above the spectrum of `H k`.
+  have hsep : ∀ᶠ k in atTop, ∀ j, (hH k).eigenvalues j < μ k :=
+    (h2.eventually_lt hμ h2ρ).mono fun k hk j ↦ (Finite.le_ciSup _ j).trans_lt hk
+  have hcont : ContinuousAt (deriv m) ρ :=
+    continuousOn_deriv_resolventTransform_semicircleReal.continuousAt
+      (Ioi_mem_nhds (by rwa [zero_add_two_mul_sqrt_one]))
+  -- The derivative of the secular sum at the outlier tends to `m'(ρ)`, by monotonicity.
+  have hQ : Tendsto (fun k ↦ secSum₂ (hH k) (u k) (μ k)) atTop (𝓝 (deriv m ρ)) := by
+    refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+    · obtain ⟨y, hay, hy⟩ := (((hcont.eventually (lt_mem_nhds ha)).filter_mono
+        nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Ioi ρ))).exists
+      filter_upwards [hsep, hμ.eventually (gt_mem_nhds (show ρ < y from hy)),
+        (tendsto_secSum₂ hH hu h2 hiso (h2ρ.trans hy)).eventually (lt_mem_nhds hay)]
+        with k hk hk' hk''
+      exact hk''.trans_le (secSum₂_le_secSum₂ (hH k) (u k) hk hk'.le)
+    · obtain ⟨y, hby, hy⟩ := (((hcont.eventually (gt_mem_nhds hb)).filter_mono
+        nhdsWithin_le_nhds).and (Ioo_mem_nhdsLT h2ρ)).exists
+      filter_upwards [eventually_forall_lt_of_tendsto_ciSup h2 hy.1,
+        hμ.eventually (lt_mem_nhds hy.2),
+        (tendsto_secSum₂ hH hu h2 hiso hy.1).eventually (gt_mem_nhds hby)] with k hk hk' hk''
+      exact (secSum₂_le_secSum₂ (hH k) (u k) hk hk'.le).trans_lt hk''
+  have hd : deriv m ρ = ((θ : ℝ) ^ 2 - 1)⁻¹ := by
+    simpa [hρ] using deriv_resolventTransform_semicircleReal_add_add_div (a := 0) hθv
+  have hd0 : θ ^ 2 * deriv m ρ ≠ 0 := by
+    rw [hd]
+    have : 1 < θ ^ 2 := by nlinarith
+    exact mul_ne_zero (by positivity) (inv_ne_zero (by linarith))
+  have hlim : (θ ^ 2 * deriv m ρ)⁻¹ = 1 - 1 / θ ^ 2 := by
+    simpa [hρ] using inv_sq_mul_deriv_resolventTransform_semicircleReal_add_add_div (a := 0) hθv
+  rw [← hlim]
+  refine ((tendsto_const_nhds.mul hQ).inv₀ hd0).congr' ?_
+  filter_upwards [hsep] with k hk
+  rw [(hH k).norm_star_dotProduct_sq_eq_inv θ ((hH k).notMem_spectrum_of_forall_eigenvalues_lt hk)
+    (he k) (he₁ k)]
+  simp only [secSum₂, μ]
+
+include hH in
+/-- **The overlap of a subcritical top eigenvector** (Benaych-Georges–Nadakuditi, Theorem 2.3 and
+§3.1). Under the hypotheses of `TauCeti.Probability.tendsto_iSup_eigenvalues_add_smul_vecMulVec`,
+for `0 < θ ≤ 1` and any unit eigenvectors `e k` of `H k + θ u uᴴ` for its largest eigenvalue, the
+squared overlap `‖uᴴ e k‖ ^ 2` tends to `0`. -/
+theorem tendsto_norm_star_dotProduct_sq_of_le_one (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
+    (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2))
+    (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) atTop
+      (𝓝 (resolventTransform (semicircleReal 0 1) z)))
+    (hθ : 0 < θ) (hθ1 : θ ≤ 1)
+    (hB : ∀ k, (H k + (θ : ℂ) • vecMulVec (u k) (star (u k))).IsHermitian)
+    {e : ∀ k, ι k → ℂ} (he : ∀ k, (H k + (θ : ℂ) • vecMulVec (u k) (star (u k))) *ᵥ e k =
+      ((⨆ j, (hB k).eigenvalues j : ℝ) : ℂ) • e k) (he₁ : ∀ k, star (e k) ⬝ᵥ e k = 1) :
+    Tendsto (fun k ↦ ‖star (u k) ⬝ᵥ e k‖ ^ 2) atTop (𝓝 0) := by
+  set μ : ℕ → ℝ := fun k ↦ ⨆ j, (hB k).eigenvalues j
+  have hμ : Tendsto μ atTop (𝓝 2) := by
+    simpa [not_lt.2 hθ1] using
+      tendsto_iSup_eigenvalues_add_smul_vecMulVec hH hu h2 hiso hθ.le hB
+  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le (by positivity),
+    fun b hb ↦ ?_⟩
+  -- Choose `y > 2` with `m'(y) > (θ² b)⁻¹`, using `m' → +∞` at the edge.
+  have hpos : 0 < θ ^ 2 * b := by positivity
+  have hblow := tendsto_deriv_resolventTransform_semicircleReal_nhdsGT (a := 0) (v := 1)
+  rw [zero_add_two_mul_sqrt_one] at hblow
+  obtain ⟨y, hby, hy⟩ := ((hblow.eventually (eventually_gt_atTop (θ ^ 2 * b)⁻¹)).and
+    self_mem_nhdsWithin).exists
+  filter_upwards [hμ.eventually (gt_mem_nhds (show 2 < y from hy)),
+    (tendsto_secSum₂ hH hu h2 hiso hy).eventually (lt_mem_nhds hby)] with k hk hk'
+  -- The top eigenvalue of the spiked matrix is at least every eigenvalue of `H k`.
+  have hμH (j : ι k) : (hH k).eigenvalues j ≤ μ k :=
+    ((hH k).eigenvalues_le_eigenvalues_add_smul_vecMulVec hθ.le (u k) (hB k) j).trans
+      (le_ciSup (Finite.bddAbove_range _) j)
+  have hbound := (hH k).sq_mul_norm_star_dotProduct_sq_mul_sum_le_one θ hμH hk (he k) (he₁ k)
+  have h1 : 1 < θ ^ 2 * b * secSum₂ (hH k) (u k) y := by
+    have := mul_lt_mul_of_pos_left hk' hpos
+    rwa [mul_inv_cancel₀ hpos.ne'] at this
+  rw [← secSum₂] at hbound
+  by_contra! hle
+  have hQ : 0 ≤ θ ^ 2 * secSum₂ (hH k) (u k) y := by nlinarith
+  nlinarith [mul_le_mul_of_nonneg_right hle hQ]
+
+end Sequences
 
 end TauCeti.Probability

@@ -40,9 +40,9 @@ derivative. These facts support changes of variable in hypergeometric differenti
   tangent of a sum is the Möbius sum of the hyperbolic tangents.
 * `Real.tanh_strictMono` and `Real.tanh_lt_tanh_iff` — `Real.tanh` is strictly monotone, so it
   compares two real numbers exactly as they compare, and is positive on the positive reals.
-* `Real.tanh_nonneg_iff`, `Real.tanh_neg_iff`, `Real.continuous_tanh` and `Real.contDiff_tanh` —
-  `Real.tanh` is nonnegative exactly on `[0, ∞)`, negative exactly on `(-∞, 0)`, continuous and
-  smooth.
+* `Real.tanh_pos_iff`, `Real.tanh_nonneg_iff`, `Real.tanh_neg_iff`, `Real.continuous_tanh`
+  and `Real.contDiff_tanh` — `Real.tanh` is positive exactly on `(0, ∞)`, nonnegative exactly
+  on `[0, ∞)`, negative exactly on `(-∞, 0)`, continuous and smooth.
 * `Real.tanh_mul_cosh` — `tanh x * cosh x = sinh x`.
 * `Real.sqrt_one_sub_tanh_sq` — `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the hyperbolic secant.
 * `Real.hasDerivAt_tanh`, `Real.deriv_tanh` and `Real.one_sub_tanh_sq` — the derivative of
@@ -166,6 +166,11 @@ theorem tanh_nonneg_iff {x : ℝ} : 0 ≤ tanh x ↔ 0 ≤ x := by
 @[simp]
 theorem tanh_neg_iff {x : ℝ} : tanh x < 0 ↔ x < 0 := by
   simpa only [tanh_zero] using @tanh_lt_tanh_iff x 0
+
+/-- The hyperbolic tangent is positive exactly on the positive reals. -/
+@[simp]
+theorem tanh_pos_iff {x : ℝ} : 0 < tanh x ↔ 0 < x := by
+  simpa only [tanh_zero] using tanh_strictMono.lt_iff_lt (a := 0) (b := x)
 
 /-- The hyperbolic tangent is smooth: it is the quotient of `sinh` by the positive function
 `cosh`. -/

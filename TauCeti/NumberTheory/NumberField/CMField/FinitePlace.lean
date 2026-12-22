@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.Ideal.Over
-public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
@@ -65,6 +65,9 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 * `Set.Finite.union_preimage_conjPlace`: if `S` is finite, then `S ∪ conjPlace ⁻¹' S` is finite.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace`: the prime ideal of `conj w` is
   `complexConj E • w.asIdeal`.
+* `IsDedekindDomain.HeightOneSpectrum.mem_asIdeal_conjPlace_iff`,
+  `IsDedekindDomain.HeightOneSpectrum.mem_asIdeal_conjPlace_pow_iff`: an integer lies in the ideal
+  of `conj w`, or in a power of it, exactly when its conjugate lies in that of `w`.
 * `IsDedekindDomain.HeightOneSpectrum.absNorm_asIdeal_conjPlace`: a finite place and its conjugate
   have the same absolute norm.
 * `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_asIdeal_conjPlace`: a finite place and its
@@ -100,6 +103,11 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 `New.GaloisRep.IsSplitPrimeToDisc.isSplit_of_below` in `src/Lib/GaloisRep/Main/QuadraticStep.lean`
 of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, commit
 `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`IsDedekindDomain.HeightOneSpectrum.mem_asIdeal_conjPlace_pow_iff` is adapted from a step of
+`New.GaloisRep.exists_real_twist` in `src/Lib/GaloisRep/Main/QuadraticStep.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 
 `IsDedekindDomain.HeightOneSpectrum.under_conjPlace_eq_conjPlace_under` (from `New.below_star` in
 `grh/src/Lib/Adelic/Adeles/Basic.lean`) and, from
@@ -248,14 +256,18 @@ theorem valuation_complexConj (w : HeightOneSpectrum (𝓞 E)) (x : E) :
   rw [AlgEquiv.coe_toRingEquiv, ← valuation_conjPlace w (complexConj E x),
     complexConj_apply_apply]
 
+/-- An integer lies in a power of the ideal of the conjugate place exactly when its conjugate lies
+in that power of the ideal of the place. -/
+theorem mem_asIdeal_conjPlace_pow_iff (w : HeightOneSpectrum (𝓞 E)) (k : ℕ) (z : 𝓞 E) :
+    z ∈ w.conjPlace.asIdeal ^ k ↔ ringOfIntegersComplexConj E z ∈ w.asIdeal ^ k := by
+  rw [← intValuation_le_pow_iff_mem, ← intValuation_le_pow_iff_mem,
+    ← intValuation_conjPlace w.conjPlace z, conjPlace_conjPlace]
+
 /-- An integer belongs to the conjugate prime ideal exactly when its conjugate belongs to
 the original prime ideal. -/
 theorem mem_asIdeal_conjPlace_iff (w : HeightOneSpectrum (𝓞 E)) (z : 𝓞 E) :
     z ∈ w.conjPlace.asIdeal ↔ ringOfIntegersComplexConj E z ∈ w.asIdeal := by
-  rw [← w.conjPlace.valuation_lt_one_iff_mem (K := E),
-    ← w.valuation_lt_one_iff_mem (K := E)]
-  simp only [← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj]
-  rw [← w.valuation_complexConj (z : E), AlgEquiv.coe_toRingEquiv]
+  simpa only [pow_one] using mem_asIdeal_conjPlace_pow_iff w 1 z
 
 /-- At a place with `conj w = w`, complex conjugation preserves the `w`-adic valuation. -/
 theorem valuation_complexConj_of_conjPlace_eq {w : HeightOneSpectrum (𝓞 E)}

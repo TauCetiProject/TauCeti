@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Pi.Lemmas
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Group.Hom.Instances
 public import TauCeti.RingTheory.Norm.Units
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.RingTheory.Norm.Embeddings
 
 /-!
@@ -54,6 +55,8 @@ embeddings of `K`, `TauCeti.GlobalNumberFields.AlgebraicInfinityType.embeddingCh
   `x_σ ^ m`.
 * `TauCeti.coe_algebraicCharacter_apply`: with values in a semifield the character is the monomial
   `∏_σ σ(x) ^ k_σ`.
+* `TauCeti.coe_algebraicCharacter_apply_of_coe_eq_algebraMap`: at a unit coming from `F` it is the
+  power `a ↦ a ^ ∑_σ k_σ`.
 * `TauCeti.algebraicCharacter_self`, `TauCeti.mem_algebraicCharacters_self_iff`: the algebraic
   characters of `Fˣ` are the integer powers of the structure map.
 * `TauCeti.algebraicCharacter_one`: when `E` receives `[K : F]` embeddings of a finite extension
@@ -101,7 +104,7 @@ theorem algebraicCharacter_eq_prod (k : (K →ₐ[F] E) → ℤ) :
 /-- The algebraic character with exponents `k` sends `x` to `∏_σ σ(x) ^ k_σ`, computed in `Eˣ`. -/
 theorem algebraicCharacter_apply (k : (K →ₐ[F] E) → ℤ) (x : Kˣ) :
     algebraicCharacter F K E k x = ∏ σ : K →ₐ[F] E, Units.map (σ : K →* E) x ^ k σ := by
-  simp only [algebraicCharacter, MonoidHom.finsetProd_apply, MonoidHom.zpow_apply]
+  simp only [algebraicCharacter, prod_apply, pow_apply]
 
 variable (F K E) in
 /-- The zero exponent gives the trivial character. -/
@@ -154,7 +157,7 @@ theorem algebraicCharacter_single [DecidableEq (K →ₐ[F] E)] (σ : K →ₐ[F
     algebraicCharacter F K E (Pi.single σ m) = Units.map (σ : K →* E) ^ m := by
   refine MonoidHom.ext fun x ↦ ?_
   rw [algebraicCharacter_apply, Finset.prod_eq_single σ (fun τ _ hτ ↦ by
-    rw [Pi.single_eq_of_ne hτ, zpow_zero]) (by simp), Pi.single_eq_same, MonoidHom.zpow_apply]
+    rw [Pi.single_eq_of_ne hτ, zpow_zero]) (by simp), Pi.single_eq_same, pow_apply]
 
 variable (F K E) in
 /-- The **algebraic characters** of `Kˣ` with values in `Eˣ`: the characters
@@ -203,6 +206,18 @@ variable {F K E : Type*} [CommSemiring F] [Semiring K] [Semifield E] [Algebra F 
 theorem coe_algebraicCharacter_apply (k : (K →ₐ[F] E) → ℤ) (x : Kˣ) :
     (algebraicCharacter F K E k x : E) = ∏ σ : K →ₐ[F] E, σ (x : K) ^ k σ := by
   simp [algebraicCharacter_apply, Units.val_zpow_eq_zpow_val]
+
+/-- Every embedding fixes `F`, so at a unit of `K` coming from `a ∈ F` the algebraic character
+with exponents `k` takes the value `a ^ ∑_σ k_σ`. -/
+theorem coe_algebraicCharacter_apply_of_coe_eq_algebraMap (k : (K →ₐ[F] E) → ℤ) {u : Kˣ} {a : F}
+    (hu : (u : K) = algebraMap F K a) :
+    (algebraicCharacter F K E k u : E) = algebraMap F E a ^ ∑ σ, k σ := by
+  simp_rw [coe_algebraicCharacter_apply, hu, AlgHom.commutes]
+  rcases isEmpty_or_nonempty (K →ₐ[F] E) with h | ⟨⟨σ⟩⟩
+  · simp
+  · refine Finset.prod_zpow_eq_zpow_sum_of_isUnit _ ?_ _
+    rw [← σ.commutes, ← hu]
+    exact u.isUnit.map σ
 
 end Semifield
 

@@ -80,6 +80,9 @@ the canonical cut along `S ∪ conj S`.
 * `TauCeti.finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn`: an element
   supported on any set `T` of places, stable under conjugation or not, is its own cut along the
   indicator of `T` in `GL_n(𝔸_f)`.
+* `TauCeti.finiteAdelicUnitaryGroup.det_cutGL_mem_integralUnits`: for `g ∈ K₀`, the determinant
+  of the cut of `g` along an idempotent finite adele, such as the indicator of a set of places, is
+  an everywhere-integral unit.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
   places, every `g ∈ G_f` is a product `a * b` with `a` supported on `S ∪ conj S` and `b` trivial
   there, with `a, b ∈ K₀` when `g ∈ K₀`.
@@ -263,6 +266,24 @@ theorem cutGL_indicatorOne_eq_self_of_mem_supportedOn {T : Set (HeightOneSpectru
       FiniteAdeleRing.indicatorOne_apply_of_mem (Set.mem_compl hv), hgv, Matrix.one_apply,
       apply_ite (fun a : 𝔸ᶠ[E] ↦ a v)]
 
+/-- For an element `g` of `G_f` supported on `T` and a set `S` disjoint from `T`, the cut of `g`
+along the indicator `e_S` of `S` is `1`. -/
+theorem cutGL_indicatorOne_eq_one_of_mem_supportedOn {S T : Set (HeightOneSpectrum (𝓞 E))}
+    (hST : Disjoint S T) {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ supportedOn E ι T) :
+    (FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E]) = 1 := by
+  rw [← cutGL_indicatorOne_eq_self_of_mem_supportedOn hg]
+  ext : 1
+  simp only [IsIdempotentElem.cutGL_cutGL, IsIdempotentElem.val_cutGL,
+    FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint hST, zero_smul, sub_zero, one_smul,
+    zero_add, Units.val_one]
+
+/-- For `g ∈ K₀`, the determinant of the cut of `g` along an idempotent finite adele `e`, such as
+the indicator `e_S` of a set `S` of finite places, is an everywhere-integral finite idele. -/
+theorem det_cutGL_mem_integralUnits {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ integralAdelicUnitaryGroup E ι) {e : 𝔸ᶠ[E]} (he : IsIdempotentElem e) :
+    GeneralLinearGroup.det (he.cutGL (g : GL ι 𝔸ᶠ[E])) ∈ FiniteAdeleRing.integralUnits (𝓞 E) E :=
+  he.det_cutGL_mem_integralUnits (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hg)
+
 /-! ### Cutting along a set of places stable under conjugation -/
 
 /-- Cutting an element of `G_f` along the indicator of a set stable under conjugation stays in
@@ -403,7 +424,7 @@ theorem cut_univ (h : conjPlace ⁻¹' (Set.univ : Set (HeightOneSpectrum (𝓞 
 theorem cut_empty (h : conjPlace ⁻¹' (∅ : Set (HeightOneSpectrum (𝓞 E))) = ∅) :
     cut E ι ∅ h = 1 :=
   MonoidHom.ext fun g ↦ ext_proj fun w ↦ by
-    rw [proj_cut_of_notMem h g (Set.notMem_empty w), MonoidHom.one_apply, map_one]
+    rw [proj_cut_of_notMem h g (Set.notMem_empty w), one_apply, map_one]
 
 /-- Cutting along `T` and then along `S` is cutting along `S ∩ T`. -/
 @[simp]

@@ -49,7 +49,7 @@ in `C(K, 𝕜)` has pointwise square function bounded by `1`
 (`ContinuousMap.sum_norm_apply_sq_le_one_of_weakLpNorm_two_le_one`), while norming each `T (f i)` in
 `L¹(μ)` by a unit `L∞` function weighted by `‖T (f i)‖ / (∑ j, ‖T (f j)‖ ^ 2)^{1/2}` yields a family
 `g` in `L∞(μ)` with `∑ i, ‖g i‖ ^ 2 ≤ 1` almost everywhere, hence everywhere on `K_μ` after the
-Gelfand transform (`MeasureTheory.Lp.sum_norm_gelfandLinearIsometryEquiv_sq_le_one`). Applying the
+Gelfand transform (`MeasureTheory.Lp.sum_norm_gelfandLinearIsometryEquiv_sq_le`). Applying the
 compact-space bilinear Grothendieck inequality (`LinearMap.norm_sum_apply_apply_le_sixteen_mul` and
 `LinearMap.abs_sum_apply_apply_le_eight_mul`) yields `π₂(T) ≤ κ_𝕜 ‖T‖`.
 
@@ -324,7 +324,7 @@ private theorem summingENorm_two_le_ofReal_mul_norm {c : ℝ} (hc0 : 0 ≤ c)
     set h : Fin n → C(WeakDual.characterSpace ℂ (Lp ℂ ∞ μ), 𝕜) :=
       fun i ↦ Lp.gelfandLinearIsometryEquiv 𝕜 μ (g i)
     have hh (y : WeakDual.characterSpace ℂ (Lp ℂ ∞ μ)) : ∑ i, ‖h i y‖ ^ 2 ≤ 1 :=
-      Lp.sum_norm_gelfandLinearIsometryEquiv_sq_le_one hg_ae y
+      Lp.sum_norm_gelfandLinearIsometryEquiv_sq_le hg_ae y
     have hTf : ‖WithLp.toLp 2 (fun i ↦ T (f i))‖ ≤ c * ‖T‖ := by
       calc
         ‖WithLp.toLp 2 (fun i ↦ T (f i))‖ =

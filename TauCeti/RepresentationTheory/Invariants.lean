@@ -612,7 +612,7 @@ private theorem range_norm_free_eq_invariants (ι : Type*) :
     refine ⟨Finsupp.mapRange (fun a => MonoidAlgebra.single 1 (a.coeff 1)) (by simp) x, ?_⟩
     ext i : 1
     rw [← norm_leftRegular_single_coeff_one (hxi i)]
-    simp only [norm, LinearMap.sum_apply, Finsupp.finsetSum_apply, finsupp_apply_apply,
+    simp only [norm, LinearMap.sum_apply, sum_apply, finsupp_apply_apply,
       Finsupp.mapRange_apply]
 
 /-- **The norm maps onto the invariants of a projective representation.** Let `G` be finite over

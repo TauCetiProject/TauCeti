@@ -348,7 +348,7 @@ theorem innerSL_finHeisenbergOp (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f f' :
       ReproducingModel.innerSL f f' := by
   simp only [finHeisenbergOp_apply, map_smulₛₗ, smul_apply, smul_eq_mul, dataHeisenbergRep_eq,
     ReproducingModel.innerSL_heisenbergRep, ← mul_assoc, RingHom.id_apply,
-    Circle.coe_mul_conj_self, one_mul]
+    Circle.coe_mul_conj, one_mul]
 
 /-- **The finite Heisenberg operators represent `Ôⁿ`**: `ϱ_f(x) ϱ_f(y) = ϱ_f(x + y)` for integral
 vectors `x` and `y`. -/
@@ -693,6 +693,17 @@ theorem projReal_dataVacuum (s : n → ℤˣ) : W.projReal s (W.dataVacuum s) = 
   obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
   rw [projReal_apply_coordEquiv, dataVacuum_apply, dataVacuum_apply, finVec_eq_coordEquiv,
     adelicVacuum_coordEquiv, adelicVacuum_coordEquiv, Fock.gaussian_zero, one_mul]
+
+/-- On the zero space the real insertion `v ⊗ ·` of a Fock vector `v` is multiplication by
+`v 0`. -/
+@[simp]
+theorem realIntegrated_of_isEmpty [IsEmpty n] [DecidableEq (InfinitePlace E)] {s : n → ℤˣ}
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) (f : W.spaceOfData s) :
+    W.realIntegrated s v f = v 0 • f := by
+  have hf : W.realIntegrated s ReproducingModel.vacuum f = f := by
+    rw [← projReal_apply, ReproducingModel.eq_apply_zero_smul_vacuum f, map_smul, ← dataVacuum_eq,
+      projReal_dataVacuum]
+  conv_lhs => rw [ReproducingModel.eq_apply_zero_smul_vacuum v, map_smul, _root_.smul_apply, hf]
 
 /-- The real projection is idempotent: `pr_∞ (pr_∞ f) = pr_∞ f`. -/
 @[simp]

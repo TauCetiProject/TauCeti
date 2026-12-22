@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.LaurentCech
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
@@ -257,7 +257,7 @@ private lemma coordProd_pow_mul_symmetricAlgebra {S S' : Finset κ} {e : κ → 
   congr 2
   ext i
   refine Nat.cast_injective (R := ℤ) ?_
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     Nat.cast_add, Nat.cast_mul, indicatorExponent_apply,
     coe_numeratorExponent (mem_chartExponents.mp he).2 hj,
     coe_numeratorExponent (mem_chartExponents.mp he').2 hj']
@@ -373,7 +373,7 @@ private lemma chartSectionsHom_injective {S : Finset κ} (hS : S.Nonempty) :
         rw [coe_numeratorExponent (mem_chartExponents.mp (hmem e he)).2 (hj e he),
           coe_numeratorExponent (mem_chartExponents.mp (hmem e₀ he₀)).2 (hj e₀ he₀)] at this
         omega
-      simp [MvPolynomial.coeff_monomial, hD]
+      simp [MvPolynomial.coeff_monomial, hD.symm]
     · exact fun h ↦ (h he₀).elim
   · simpa using he₀
 
@@ -530,7 +530,8 @@ open scoped Classical in
 /-- Reindexing the Čech complex from the open cover `chartCover b` to finite sets of
 coordinates. -/
 private abbrev cechCompIso :=
-  cechComplexCompIso (chartFunctor b) (coordCover κ) (sectionsPresheaf (R := R) (M := M) m)
+  CategoryTheory.Functor.cechComplexCompIso (chartFunctor b) (coordCover κ) (sectionsPresheaf (R
+    := R) (M := M) m)
     fun _ ↦ isIso_piComparison_chartFunctor b
 
 variable [Fintype κ] [DecidableEq κ]
@@ -634,7 +635,8 @@ private lemma cohomologyIsoHomologyLaurentCech_naturality {m' : ℤ}
         HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
           (Functor.whiskerLeft (chartFunctor b).op
             ((SheafOfModules.toSheaf _).map φ).hom)) q := by
-    rw [← HomologicalComplex.homologyMap_comp, cechComplexFunctor_map_comp_cechComplexCompIso_hom,
+    rw [← HomologicalComplex.homologyMap_comp,
+      CategoryTheory.Functor.cechComplexFunctor_map_comp_cechComplexCompIso_hom,
       HomologicalComplex.homologyMap_comp]
   have h₃ : HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
         (Functor.whiskerLeft (chartFunctor b).op

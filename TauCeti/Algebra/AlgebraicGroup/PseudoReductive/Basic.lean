@@ -190,7 +190,8 @@ theorem pseudoReductive_coinvariants_unipotentRadical
   intro hR Q
   exact pseudoReductiveCommHopfAlgProperty_of_kernel_eq_unipotentRadical (Q := Q)
     (CommHopfAlgCat.coinvariantsι hR) (CommHopfAlgCat.faithfullyFlat_coinvariantsι hR)
-    inferInstance hconnected (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq hR)
+    inferInstance hconnected
+    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hR)
 
 /-- **The quotient by the unipotent radical is reductive.** Over a perfect field, the affine
 quotient of a smooth geometrically connected group by its unipotent radical is reductive, in every

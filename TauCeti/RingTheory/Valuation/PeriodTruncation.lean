@@ -355,6 +355,29 @@ theorem periodFrobenius_eq_mk [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p :
   obtain ⟨hx', hx'a⟩ := (exists_mk_eq a).choose_spec
   exact frobLift_sub_mem hp0 hp1 hr hi hx' hx (Ideal.Quotient.eq.1 (hx'a.trans hxa.symm))
 
+/-- The class of `x` belongs to `Filⁱ` and has divided Frobenius `[y]` iff one can divide
+`x ^ p` by `(-p) ^ i` integrally and the quotient agrees with `y` modulo the period ideal.
+In particular, the congruence is imposed *after* division. -/
+theorem periodFrobenius_mk_eq_mk_iff [Fact p.Prime] (hp0 : (p : E) ≠ 0)
+    (hp1 : v (p : E) < 1) (hr : r + 1 < p) {i : ℕ} (hi : i ≤ r) (x y : v.integer) :
+    (∃ h : Ideal.Quotient.mk _ x ∈ v.periodFiltration p r i,
+      v.periodFrobenius p r i ⟨_, h⟩ = Ideal.Quotient.mk _ y) ↔
+    ∃ z : v.integer, x ^ p = (-(p : v.integer)) ^ i * z ∧ z - y ∈ v.periodIdeal p r := by
+  constructor
+  · rintro ⟨h, heq⟩
+    have hx : x ∈ v.periodFiltrationIdeal p i :=
+      (Ideal.mem_quotient_iff_mem (periodIdeal_le_periodFiltrationIdeal hi)).mp h
+    refine ⟨_, (frobLift_spec hx).symm, Ideal.Quotient.eq.mp ?_⟩
+    rw [periodFrobenius_eq_mk hp0 hp1 hr hi hx rfl (frobLift_spec hx)] at heq
+    exact heq
+  · rintro ⟨z, hz, hzy⟩
+    have hx : x ∈ v.periodFiltrationIdeal p i := by
+      rw [mem_periodFiltrationIdeal]
+      simpa [Algebra.algebraMap_ofSubsemiring_apply] using
+        (integer.integers v).le_of_dvd (show (-(p : v.integer)) ^ i ∣ x ^ p from ⟨z, hz⟩)
+    exact ⟨Ideal.mem_map_of_mem _ hx, (periodFrobenius_eq_mk hp0 hp1 hr hi hx rfl hz.symm).trans
+      (Ideal.Quotient.eq.mpr hzy)⟩
+
 /-- `φᵢ = 0` for `r < i`. -/
 theorem periodFrobenius_eq_zero_of_lt {i : ℕ} (hi : r < i) (a : v.periodFiltration p r i) :
     v.periodFrobenius p r i a = 0 := by

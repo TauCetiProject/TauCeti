@@ -71,8 +71,7 @@ theorem exists_eq_real_smul_prodGramMatrix_of_isHermitian_of_conjTranspose_mul_m
   classical
   set G : Matrix (∀ τ, BoundedSSYT (N τ) (μ τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) ℂ :=
     prodGramMatrix ℂ N μ with hG
-  have hG_pos : G.PosDef := posDef_prodGramMatrix μ fun _ hx ↦
-    star_mul_self_pos (isRegular_iff_ne_zero.mpr hx)
+  have hG_pos : G.PosDef := posDef_prodGramMatrix_complex μ
   have hG_unit : IsUnit G.det := (Matrix.isUnit_iff_isUnit_det G).mp hG_pos.isUnit
   have hcomm : ∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
       (G⁻¹ * A) * kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) =
