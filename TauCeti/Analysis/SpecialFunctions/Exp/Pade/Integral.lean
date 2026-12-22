@@ -114,8 +114,9 @@ theorem factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum (m n : ℕ) (z : ℂ
     ring
   have he : Complex.exp (u * z) = Complex.exp z * Complex.exp (-(((1 - u : ℝ) : ℂ) * z)) := by
     rw [← Complex.exp_add]
+    congr 1
     push_cast
-    ring_nf
+    ring
   simp only [hQ, Complex.real_smul, eval_mul, eval_pow, eval_sub, eval_X, eval_C, hu, he,
     mul_pow ((1 - u : ℝ) : ℂ)]
   push_cast

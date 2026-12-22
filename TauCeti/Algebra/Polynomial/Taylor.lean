@@ -342,9 +342,12 @@ theorem pow_dvd_iff_forall_aeval_hasseDeriv_eq_zero {R B : Type*} [CommSemiring 
 theorem semiconj_taylor_derivative {R : Type*} [Semiring R] (r : R) :
     Function.Semiconj (taylor r) (derivative (R := R)) derivative := fun q ↦ by
   ext n
+  -- the key step: `hasseDeriv 1 ∘ hasseDeriv n = (1 + n).choose 1 • hasseDeriv (1 + n)`
   rw [coeff_derivative, taylor_coeff, taylor_coeff, ← hasseDeriv_one, ← LinearMap.comp_apply,
-    hasseDeriv_comp, LinearMap.smul_apply, eval_smul, Nat.choose_symm_add, Nat.choose_one_right,
-    nsmul_eq_mul, Nat.cast_comm, Nat.cast_add, Nat.cast_one]
+    hasseDeriv_comp]
+  simp [add_comm]
+  -- in a noncommutative semiring, `a + n * a = a * (n + 1)` needs `Nat.cast_comm`
+  simp [mul_add_one, add_comm, Nat.cast_comm]
 
 variable {R : Type*} [CommRing R]
 

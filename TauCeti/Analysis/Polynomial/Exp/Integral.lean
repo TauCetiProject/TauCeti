@@ -61,6 +61,7 @@ theorem integral_eval_mul_exp_neg_Ioi (p : 𝕜[X]) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have h := TauCeti.integral_pow_mul_exp_neg_mul_Ioi i one_pos
   simp only [one_mul, one_pow, div_one] at h
-  rw [integral_const_mul, integral_ofReal, h, RCLike.ofReal_natCast, nsmul_eq_mul, mul_comm]
+  rw [integral_const_mul, integral_ofReal, h, RCLike.ofReal_natCast, nsmul_eq_mul]
+  ring
 
 end Polynomial
