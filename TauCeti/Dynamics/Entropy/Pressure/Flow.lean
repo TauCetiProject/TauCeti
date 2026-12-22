@@ -90,6 +90,7 @@ theorem intervalIntegrable_comp_flow {E : Type*} [NormedAddCommGroup E] (F : C(X
   (F.continuous.comp' (ϕ.continuous_eval_const x)).intervalIntegrable a b
 
 /-- The time-`1` potential is additive in the potential. -/
+@[simp]
 theorem flowTimeOnePotential_add (F G : C(X, ℝ)) :
     flowTimeOnePotential ϕ (F + G) = flowTimeOnePotential ϕ F + flowTimeOnePotential ϕ G := by
   ext x

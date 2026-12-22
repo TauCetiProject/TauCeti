@@ -258,7 +258,7 @@ variable [MetricSpace X] [CompactSpace X] [BorelSpace X] {S : Type*} [Measurable
 
 /-- With finite topological entropy, the real entropies of a kernel of invariant probabilities are
 integrable. -/
-private theorem integrable_toReal_measureEntropy_kernel (hT : Continuous T)
+theorem integrable_toReal_measureEntropy_kernel (hT : Continuous T)
     (hfin : coverEntropy T univ < ⊤) (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
     Integrable (fun s ↦ (measureEntropy (κ s) T).toReal) ρ := by
   have hne := measureEntropy_ne_top_of_coverEntropy_lt_top

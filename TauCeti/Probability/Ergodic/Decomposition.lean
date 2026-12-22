@@ -55,21 +55,30 @@ theorem ergodicComponentKernel_comp_trim (μ : Measure X) [IsFiniteMeasure μ] (
     ergodicComponentKernel μ T ∘ₘ μ.trim (invariants_le T) = μ :=
   condExpKernel_comp_trim (invariants_le T)
 
-/-- Averaging the component laws, regarded as a kernel on the ambient σ-algebra, reconstructs the
-original measure. -/
-theorem comap_ergodicComponentKernel_comp (μ : Measure X) [IsFiniteMeasure μ] (T : X → X) :
-    ((ergodicComponentKernel μ T).comap id (measurable_id'' (invariants_le T)) : Kernel X X) ∘ₘ μ =
-      μ :=
-  Probability.comap_condExpKernel_comp (invariants_le T)
+/-- The component laws `TauCeti.ergodicComponentKernel μ T` as a kernel on the ambient σ-algebra,
+rather than on the invariant σ-algebra. -/
+noncomputable def ambientErgodicComponentKernel (μ : Measure X) [IsFiniteMeasure μ] (T : X → X) :
+    Kernel X X :=
+  (ergodicComponentKernel μ T).comap id (measurable_id'' (invariants_le T))
 
-/-- The component law at `x`, as a fibre of the component kernel on the ambient σ-algebra. -/
-theorem probabilityMeasure_comap_ergodicComponentKernel (μ : Measure X) [IsFiniteMeasure μ]
-    (T : X → X) (x : X) :
-    ((ergodicComponentKernel μ T).comap id
-        (measurable_id'' (invariants_le T)) : Kernel X X).probabilityMeasure x =
-      ⟨ergodicComponentKernel μ T x, inferInstance⟩ :=
-  ProbabilityMeasure.toMeasure_injective <| by
-    rw [Kernel.probabilityMeasure_toMeasure, ProbabilityMeasure.coe_mk, Kernel.comap_apply, id_eq]
+/-- The fibres of the ambient component kernel are the component laws. -/
+@[simp]
+theorem ambientErgodicComponentKernel_apply (μ : Measure X) [IsFiniteMeasure μ] (T : X → X)
+    (x : X) : ambientErgodicComponentKernel μ T x = ergodicComponentKernel μ T x := by
+  rw [ambientErgodicComponentKernel, Kernel.comap_apply, id_eq]
+
+/-- The component laws are probability measures. -/
+instance isMarkovKernel_ambientErgodicComponentKernel (μ : Measure X) [IsFiniteMeasure μ]
+    (T : X → X) : IsMarkovKernel (ambientErgodicComponentKernel μ T) := by
+  unfold ambientErgodicComponentKernel
+  infer_instance
+
+/-- Averaging the component laws over the original measure reconstructs it. -/
+@[simp]
+theorem ambientErgodicComponentKernel_comp (μ : Measure X) [IsFiniteMeasure μ] (T : X → X) :
+    ambientErgodicComponentKernel μ T ∘ₘ μ = μ := by
+  rw [ambientErgodicComponentKernel]
+  exact Probability.comap_condExpKernel_comp (invariants_le T)
 
 /-- The components of a measure-preserving endomorphism are invariant almost surely. -/
 theorem _root_.MeasureTheory.MeasurePreserving.ae_measurePreserving_ergodicComponentKernel

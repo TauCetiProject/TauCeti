@@ -185,23 +185,23 @@ an equilibrium state exactly when almost every one of its ergodic components is.
 theorem isEquilibriumState_iff_ae_ergodicComponentKernel (hT : Continuous T) (φ : C(X, ℝ))
     (hfin : coverEntropy T univ < ⊤) {ν : ProbabilityMeasure X} :
     IsEquilibriumState T φ ν ↔ ∀ᵐ x ∂(ν : Measure X), IsEquilibriumState T φ
-      (⟨ergodicComponentKernel (ν : Measure X) T x, inferInstance⟩ : ProbabilityMeasure X) := by
-  let κ : Kernel X X :=
-    (ergodicComponentKernel (ν : Measure X) T).comap id (measurable_id'' (invariants_le T))
-  have hiff (hκ : ∀ᵐ x ∂(ν : Measure X), MeasurePreserving T (κ x) (κ x)) :=
-    isEquilibriumState_iff_ae_of_comp_eq hT φ hfin hκ (comap_ergodicComponentKernel_comp _ T)
-  simp only [κ, probabilityMeasure_comap_ergodicComponentKernel, Kernel.comap_apply, id_eq] at hiff
-  exact ⟨fun h ↦ (hiff (mem_invariantProbabilities.1
-      h.mem_invariantProbabilities).ae_measurePreserving_ergodicComponentKernel).1 h,
-    fun h ↦ (hiff (h.mono fun _ hx ↦
-      mem_invariantProbabilities.1 hx.mem_invariantProbabilities)).2 h⟩
+      ((ambientErgodicComponentKernel (ν : Measure X) T).probabilityMeasure x) := by
+  have hiff (hκ : ∀ᵐ x ∂(ν : Measure X), MeasurePreserving T
+      (ambientErgodicComponentKernel (ν : Measure X) T x)
+      (ambientErgodicComponentKernel (ν : Measure X) T x)) :=
+    isEquilibriumState_iff_ae_of_comp_eq hT φ hfin hκ (ambientErgodicComponentKernel_comp _ T)
+  refine ⟨fun h ↦ (hiff ?_).1 h, fun h ↦ (hiff (h.mono fun x hx ↦ ?_)).2 h⟩
+  · simpa only [ambientErgodicComponentKernel_apply] using (mem_invariantProbabilities.1
+      h.mem_invariantProbabilities).ae_measurePreserving_ergodicComponentKernel
+  · simpa only [mem_invariantProbabilities, Kernel.probabilityMeasure_toMeasure] using
+      hx.mem_invariantProbabilities
 
 /-- With finite topological entropy, almost every ergodic component of an equilibrium state is an
 ergodic equilibrium state. -/
 theorem IsEquilibriumState.ae_ergodicComponentKernel (hT : Continuous T) {φ : C(X, ℝ)}
     (hfin : coverEntropy T univ < ⊤) {ν : ProbabilityMeasure X} (h : IsEquilibriumState T φ ν) :
     ∀ᵐ x ∂(ν : Measure X), IsEquilibriumState T φ
-        (⟨ergodicComponentKernel (ν : Measure X) T x, inferInstance⟩ : ProbabilityMeasure X) ∧
+        ((ambientErgodicComponentKernel (ν : Measure X) T).probabilityMeasure x) ∧
       Ergodic T (ergodicComponentKernel (ν : Measure X) T x) :=
   ((isEquilibriumState_iff_ae_ergodicComponentKernel hT φ hfin).1 h).and
     (TauCeti.mem_invariantProbabilities.1
@@ -211,8 +211,8 @@ theorem IsEquilibriumState.ae_ergodicComponentKernel (hT : Continuous T) {φ : C
 theorem IsEquilibriumState.exists_ergodic (hT : Continuous T) {φ : C(X, ℝ)}
     (hfin : coverEntropy T univ < ⊤) {ν : ProbabilityMeasure X} (h : IsEquilibriumState T φ ν) :
     ∃ η, IsEquilibriumState T φ η ∧ Ergodic T (η : Measure X) :=
-  let ⟨_, hx⟩ := (h.ae_ergodicComponentKernel hT hfin).exists
-  ⟨_, hx⟩
+  let ⟨_, hx, herg⟩ := (h.ae_ergodicComponentKernel hT hfin).exists
+  ⟨_, hx, by rwa [Kernel.probabilityMeasure_toMeasure, ambientErgodicComponentKernel_apply]⟩
 
 /-- **Uniqueness of equilibrium states.** With finite topological entropy, a potential has a
 unique equilibrium state exactly when it has a unique ergodic one. -/
@@ -221,10 +221,10 @@ theorem existsUnique_isEquilibriumState_iff (hT : Continuous T) (φ : C(X, ℝ))
     (∃! ν, IsEquilibriumState T φ ν) ↔
       ∃! ν : ProbabilityMeasure X, IsEquilibriumState T φ ν ∧ Ergodic T (ν : Measure X) := by
   refine Probability.existsUnique_iff_existsUnique_and fun ν hν ↦
-    ⟨(ergodicComponentKernel (ν : Measure X) T).comap id (measurable_id'' (invariants_le T)),
-      inferInstance, comap_ergodicComponentKernel_comp _ T, ?_⟩
-  filter_upwards [hν.ae_ergodicComponentKernel hT hfin] with x hx
-  rwa [probabilityMeasure_comap_ergodicComponentKernel]
+    ⟨ambientErgodicComponentKernel (ν : Measure X) T, inferInstance,
+      ambientErgodicComponentKernel_comp _ T, ?_⟩
+  simpa only [Kernel.probabilityMeasure_toMeasure, ambientErgodicComponentKernel_apply] using
+    hν.ae_ergodicComponentKernel hT hfin
 
 /-- **Uniqueness of measures of maximal entropy.** A continuous map of finite topological entropy
 has a unique measure of maximal entropy exactly when it has a unique ergodic one. -/
