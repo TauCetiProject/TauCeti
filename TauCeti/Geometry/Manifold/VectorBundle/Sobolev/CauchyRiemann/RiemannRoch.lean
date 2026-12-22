@@ -437,19 +437,6 @@ private theorem exists_isLineIndex_divisorDegree (y : M) (b : Bool) :
   exact ⟨_, isLineIndex_index_sobolevL AO hDO hDOs
     (evalFundamentalClass_complexEulerClass_divisorCore [(y, b)])⟩
 
-omit [CompactSpace M] [T2Space M] [IsManifold 𝓘(ℂ) ∞ M] [ConnectedSpace M] in
-/-- The canonical section of `𝒪(y)` is not the zero section, since `M` has a point other than
-`y`. -/
-private theorem pointTwistSection_ne_zero (y : M) : pointTwistSection y ≠ 0 := by
-  intro h
-  have hsub (z : M) : z = y := pointTwistSection_eq_zero_iff.1 (congrFun h z)
-  -- Otherwise `M = {y}`, and the target of the chart at `y` is an open singleton of `ℂ`.
-  have htarget : (chartAt ℂ y).target = {chartAt ℂ y y} := by
-    refine Subset.antisymm (fun w hw ↦ ?_)
-      (singleton_subset_iff.2 (mem_chart_target ℂ y))
-    rw [mem_singleton_iff, ← (chartAt ℂ y).right_inv hw, hsub ((chartAt ℂ y).symm w)]
-  exact not_isOpen_singleton _ (htarget ▸ (chartAt ℂ y).open_target)
-
 /-- **A positive index in degree one.** The operator `∂bar` on the line bundle `𝒪(y)`, which has
 degree `1`, kills the canonical section of `𝒪(y)`. If `1 + χ(M) > 0` it is onto, so its index is
 the dimension of its kernel, which is positive. -/
