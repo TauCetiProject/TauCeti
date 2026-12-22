@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Lie.RealRank
 public import TauCeti.Geometry.Lie.SpecialLinear.Basic
 import Mathlib.Algebra.Lie.Semisimple.Lemmas
-import TauCeti.Algebra.Lie.SpecialLinear.Cartan.Killing
+import TauCeti.Algebra.Lie.GeneralLinear.Radical
 import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.RealRank
 
 /-!
@@ -49,8 +49,6 @@ variable (n : Type*) [Fintype n] [DecidableEq n]
 /-- The Lie algebra of `SL_n(ℝ)` is semisimple. -/
 instance isSemisimple_leftInvariantDerivation_specialLinearGroup :
     IsSemisimple ℝ (LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :=
-  have : IsKilling ℝ (sl n ℝ) :=
-    (isCartanInvolution_cartanInvolution (n := n) (K := ℝ)).isKilling
   have := (realLieAlgebraLieEquiv n).symm.isKilling
   inferInstance
 
