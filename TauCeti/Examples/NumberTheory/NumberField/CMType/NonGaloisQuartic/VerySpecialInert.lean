@@ -27,9 +27,9 @@ is `E⁺ = ℚ(θ)`, where `θ = a² + 3 = -√2` squares to `2` and `a² = θ -
 `E_rflx` is the degree-eight normal closure of `E`, whose maximal real subfield is
 `E⁺_rflx = ℚ(√2, √7) = E⁺(√7)`, a quadratic extension of `E⁺`
 (`TauCeti.NonGaloisQuarticCMType.finrank_maximalRealSubfield_E_maximalRealSubfield_reflexiveClosure`).
-A prime `v` of `E⁺` is therefore
-very special inert (`Ideal.IsVerySpecialInert`) exactly when it is special inert in `E` and splits
-in `E⁺(√7)`, which is decided by the quadratic residue symbol of `7`.
+A prime `v` of `E⁺` is therefore very special inert (`Ideal.IsVerySpecialInert`) exactly when it
+is special inert in `E` and splits in `E⁺(√7)`, which is decided by the quadratic residue symbol of
+`7`.
 
 For a degree-one prime `v = (p, θ - c)` of `E⁺`, with `c² ≡ 2 mod p`, the criterion reads: `v` is
 very special inert if and only if `c - 3` is not a square and `7` is a square modulo `p`
