@@ -145,9 +145,8 @@ variable (b J) in
 theorem disjoint_standardLeviCore_splitComponent :
     Disjoint (standardLeviCore b J) (splitComponent b J) := by
   refine disjoint_def.mpr fun x hx hx' ↦ ?_
-  by_contra h0
-  exact (hθ.killingForm_apply_self_pos_of_mem_cartanP (h𝔞.le_cartanP (splitComponent_le hx'))
-    h0).ne' (killingForm_eq_zero_of_mem_standardLeviCore hx hx')
+  exact (hθ.killingForm_apply_self_eq_zero_iff_of_mem_cartanP
+    (h𝔞.le_cartanP (splitComponent_le hx'))).mp (killingForm_eq_zero_of_mem_standardLeviCore hx hx')
 
 /-- `𝔪_J` is the orthogonal complement of `𝔞_J` in `𝔩_J` for the Killing form. -/
 theorem mem_standardLeviCore_iff {x : L} : x ∈ standardLeviCore b J ↔
@@ -158,12 +157,9 @@ theorem mem_standardLeviCore_iff {x : L} : x ∈ standardLeviCore b J ↔
   obtain ⟨m, hm, H, hH, rfl⟩ := mem_sup.mp hx
   have h0 := h H hH
   rw [map_add, LinearMap.add_apply, killingForm_eq_zero_of_mem_standardLeviCore hm hH,
-    zero_add] at h0
-  have hH0 : H = 0 := by
-    by_contra hne
-    exact (hθ.killingForm_apply_self_pos_of_mem_cartanP (h𝔞.le_cartanP (splitComponent_le hH))
-      hne).ne' h0
-  rwa [hH0, add_zero]
+    zero_add, hθ.killingForm_apply_self_eq_zero_iff_of_mem_cartanP
+      (h𝔞.le_cartanP (splitComponent_le hH))] at h0
+  rwa [h0, add_zero]
 
 /-- **`𝔪_J` is an ideal of `𝔩_J`**: `[𝔩_J, 𝔪_J] ⊆ 𝔪_J`. In particular `𝔪_J` is a subalgebra. -/
 theorem lie_mem_standardLeviCore {x y : L} (hx : x ∈ standardLevi b J)
@@ -221,11 +217,8 @@ theorem mem_standardParabolic_iff_forall_killingForm {x : L} :
     exact mem_map_of_mem hm
   have h0 := h _ hθm
   rw [map_add, LinearMap.add_apply, killingForm_eq_zero_of_mem_standardNilradical hqm hθm,
-    zero_add] at h0
-  have hm0 : m = 0 := by
-    by_contra hne
-    exact (hθ.killingForm_apply_apply_neg hne).ne h0
-  rwa [hm0, add_zero]
+    zero_add, hθ.killingForm_apply_apply_eq_zero_iff] at h0
+  rwa [h0, add_zero]
 
 /-- **`𝔫_J` is the orthogonal complement of `𝔮_J`** for the Killing form. -/
 theorem mem_standardNilradical_iff_forall_killingForm {x : L} :
@@ -240,11 +233,9 @@ theorem mem_standardNilradical_iff_forall_killingForm {x : L} :
   have hθl := standardLevi_le_standardParabolic (apply_mem_standardLevi_iff.mpr hl)
   have h0 := h _ hθl
   rw [map_add, LinearMap.add_apply, LieModule.traceForm_comm ℝ L L n,
-    killingForm_eq_zero_of_mem_standardNilradical hθl hn, add_zero] at h0
-  have hl0 : l = 0 := by
-    by_contra hne
-    exact (hθ.killingForm_apply_apply_neg hne).ne h0
-  rwa [hl0, zero_add]
+    killingForm_eq_zero_of_mem_standardNilradical hθl hn, add_zero,
+    hθ.killingForm_apply_apply_eq_zero_iff] at h0
+  rwa [h0, zero_add]
 
 /-- `𝔫_J` is a nilpotent Lie algebra. -/
 instance isNilpotent_standardNilradicalIdeal :

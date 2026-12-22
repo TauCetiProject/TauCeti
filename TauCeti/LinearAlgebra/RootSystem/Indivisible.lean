@@ -176,8 +176,7 @@ as on the corresponding set in the subtype of indivisible indices. -/
 private theorem image_map_subtypeUnivEquiv_symm {X : Type*} (h : ∀ i, P.IsIndivisible i)
     (s : Finset ι) (f : ι → X) : (fun i : {i // P.IsIndivisible i} ↦ f i) ''
       (s.map (Equiv.subtypeUnivEquiv h).symm.toEmbedding) = f '' s := by
-  rw [Finset.coe_map, image_image]
-  rfl
+  simp [Equiv.subtypeUnivEquiv, image_image]
 
 variable {P} in
 /-- A base of a root pairing in which every root is indivisible, as a base of the indivisible
