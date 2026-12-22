@@ -187,7 +187,8 @@ theorem exists_norm_modKernel_sub_innerSL_realPairWeil_le [Nonempty n] [Nonempty
   have hpow : _ ≤ (‖fun w ↦ ((fockUnitaryAt Φ w s x : GL n ℂ) : Matrix n n ℂ)‖ *
       ‖fun w ↦ ((fockUnitaryAt Φ w s' y : GL n' ℂ) : Matrix n' n' ℂ)‖) ^ (3 * q) :=
     (Fock.norm_piPairHom_pow_le s' s (InfinitePlace E)
-      (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) hq.le).trans_eq
+      (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x)
+      (k := Fintype.card (InfinitePlace E × n' × n) + 2 * q) (l := 3 * q) (by omega)).trans_eq
       (by dsimp only; rw [mul_comm])
   have hsplit (u K V : ℂ) (hu : u ≠ 0) : u⁻¹ * K - V = u⁻¹ * (K - u * V) := by
     field_simp
