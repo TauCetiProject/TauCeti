@@ -153,10 +153,7 @@ private noncomputable def linearEquivFinsupp : Sym[R]^n M ≃ₗ[R] (Sym κ n �
     (by
       apply (LinearMap.cancel_right (LinearMap.range_eq_top.1 (range_mk R (Fin n) M))).1
       refine (Basis.piTensorProduct fun _ : Fin n => b).ext fun f => ?_
-      -- `⨂ₛ` is the quotient map applied to `⨂ₜ`.
-      have hmk : mk R (Fin n) M (⨂ₜ[R] i, b (f i)) = ⨂ₛ[R] i, b (f i) := by
-        rw [tprod, LinearMap.compMultilinearMap_apply]
-      simp [hmk, toFinsupp_tprod_basis, tprodOfSym_ofFn])
+      simp [toFinsupp_tprod_basis, tprodOfSym_ofFn])
 
 private theorem linearEquivFinsupp_symm_single (s : Sym κ n) :
     (linearEquivFinsupp n b).symm (Finsupp.single s 1) = tprodOfSym R b s := by
