@@ -348,8 +348,8 @@ theorem hasMFDerivAt (h : IsCayleySlice j W ι) (t : T) :
   refine ((h.hasFDerivAt_comp_subtypeL t).congr_of_eventuallyEq ?_).hasFDerivWithinAt
   filter_upwards [h.isOpenEmbedding_coord.isOpen_range.mem_nhds (mem_range_self t)] with η hη
   obtain ⟨s, rfl⟩ := hη
-  rw [writtenInExtChartAt, Function.comp_apply, Function.comp_apply, h.extChartAt_symm_coord,
-    extChartAt_model_space_eq_id, PartialEquiv.refl_coe, id, h.cayleyParam_coord]
+  simp only [writtenInExtChartAt, Function.comp_apply, h.extChartAt_symm_coord,
+    extChartAt_model_space_eq_id, PartialEquiv.refl_coe, id_eq, h.cayleyParam_coord]
 
 /-- Mathlib's manifold derivative of the inclusion is `TauCeti.IsCayleySlice.mfderiv`. -/
 @[simp]
