@@ -116,11 +116,7 @@ theorem singularHomologyMap_torusLinearDiffeomorphHom_torusPeriodClass (τ : ℍ
         (τ.torusPeriod.torusLinearDiffeomorphHom A).val.toHomeomorph.toContinuousMap
         (τ.torusPeriodClass i) =
       ∑ j, A j i • τ.torusPeriodClass j := by
-  let e := τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
-  have hclass (j : Fin 2) : τ.torusPeriodClass j = e.symm (τ.torusPeriod j) :=
-    e.eq_symm_apply.mpr (Subtype.ext
-      ((τ.orbitRelQuotientFirstHomologyEquiv_torusPeriodClass j).trans (τ.coe_torusPeriod j).symm))
-  simpa only [hclass] using
+  simpa only [← τ.orbitRelQuotientFirstHomologyEquiv_symm_torusPeriod] using
     τ.torusPeriod.singularHomologyMap_torusLinearDiffeomorphHom_basis A i
 
 /-- Every integral first homology automorphism of the normalized torus is induced by a real
