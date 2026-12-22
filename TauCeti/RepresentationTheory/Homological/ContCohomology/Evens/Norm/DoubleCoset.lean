@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Evens.Norm
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.TrivialF2.GradedAlgebra
 public import TauCeti.RepresentationTheory.Tensor.Induction.DoubleCoset.MackeySubgroup
 public import TauCeti.RepresentationTheory.Tensor.Induction.DoubleCoset.TrivialF2
-public import TauCeti.RepresentationTheory.Tensor.Induction.Naturality.Group
 public import TauCeti.RepresentationTheory.Tensor.Induction.Naturality.Resolution
 public import TauCeti.RepresentationTheory.Tensor.Induction.TrivialF2.PiResolution
 
@@ -70,82 +69,14 @@ section Factor
 variable {H K : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
 
-/-- The coefficient map of one factor: tensor induction of the identification of the pulled-back
-trivial coefficients, followed by multiplication of the tensor factors. -/
-private noncomputable abbrev resTrivialF2Hom (W : Subgroup H) (hW : IsOpen (W : Set H))
-    [W.FiniteIndex] (t : W.LeftTransversal) (ψ : W →ₜ* K) :
-    (smoothTensorInductionFunctor ℤ H W hW t).obj ((smoothResFunctor ℤ (ψ : W →* K)
-      ψ.continuous).obj ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩) ⟶
-      ⟨trivialF2 H, isSmoothDiscrete_trivialF2 H⟩ :=
-  (smoothTensorInductionFunctor ℤ H W hW t).map
-      (eqToHom (smoothResFunctor_trivialF2 K (ψ : W →* K) ψ.continuous)) ≫
-    (smoothTensorInducedTrivialF2Iso H W hW t).hom
-
-/-- The coefficient map of one factor multiplies the values of the tensor factors. -/
-private theorem trivialF2Equiv_resTrivialF2Hom_tprod (W : Subgroup H) (hW : IsOpen (W : Set H))
-    [W.FiniteIndex] [Fintype (H ⧸ W)] (t : W.LeftTransversal) (ψ : W →ₜ* K)
-    (y : H ⧸ W → (trivialF2 K).V) :
-    trivialF2Equiv H ((resTrivialF2Hom W hW t ψ).hom.hom (PiTensorProduct.tprod ℤ y)) =
-      ∏ q, trivialF2Equiv K (y q) := by
-  -- Retain the module instances of the coefficient morphisms.
-  let := (trivialF2 K).hV2
-  let := (trivialF2 W).hV2
-  let φ z := trivialF2Equiv H ((smoothTensorInducedTrivialF2Iso H W hW t).hom.hom.hom z)
-  refine (congrArg (trivialF2Equiv H) (TopRep.comp_apply _ _ _)).trans ?_
-  refine (congrArg φ (smoothTensorInductionFunctor_map_hom_hom_apply _ _ _ _ _ _ _)).trans ?_
-  refine (congrArg φ (PiTensorProduct.map_tprod _ y)).trans ?_
-  refine (smoothTensorInducedTrivialF2Iso_hom_apply_piTensorProduct_tprod H W hW t _).trans ?_
-  -- The identification multiplies over its own enumeration of the cosets.
-  convert Finset.prod_congr rfl fun q _ ↦
-    eqToHom_smoothResFunctor_trivialF2_apply K (ψ : W →* K) ψ.continuous (y q)
-
 variable [CompactSpace K]
-
-section Pullback
-
-variable {L : Type u} [Group L] [TopologicalSpace L] [IsTopologicalGroup L] [CompactSpace L]
-  (ψ : L →ₜ* K) {n : ℕ} {w : (trivialF2 K).gradedResolutionModule}
-
-/-- The pullback along `ψ` of an element of degree `n` of the total resolution has degree `n`. -/
-private theorem smoothGradedResolutionResMap_mem
-    (hw : w ∈ (trivialF2 K).gradedResolutionPiece n) :
-    (smoothGradedResolutionResMap (ψ : L →* K) ψ.continuous
-      ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩).hom.hom w ∈
-      ((smoothResFunctor ℤ (ψ : L →* K) ψ.continuous).obj
-        ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩).obj.gradedResolutionPiece n := by
-  rw [smoothGradedResolutionResMap_hom_hom_apply]
-  exact TopRep.gradedResolutionMap_mem_piece _ _ hw
-
-/-- The pullback along `ψ` of an invariant element of the total resolution is invariant. -/
-private theorem smoothGradedResolutionResMap_invariant
-    (hinv : ∀ g, (trivialF2 K).gradedResolutionTopRep.ρ g w = w) (v : L) :
-    ((smoothResFunctor ℤ (ψ : L →* K) ψ.continuous).obj
-        ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩).obj.gradedResolutionTopRep.ρ v
-        ((smoothGradedResolutionResMap (ψ : L →* K) ψ.continuous
-          ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩).hom.hom w) =
-      (smoothGradedResolutionResMap (ψ : L →* K) ψ.continuous
-        ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩).hom.hom w := by
-  rw [smoothGradedResolutionResMap_hom_hom_apply]
-  exact TopRep.gradedResolutionMap_invariant _ _ hinv v
-
-/-- The pullback along `ψ` of a cocycle of the total resolution is a cocycle. -/
-private theorem smoothGradedResolutionResMap_differential_eq_zero
-    (hdw : (trivialF2 K).gradedResolutionDifferential w = 0) :
-    ((smoothResFunctor ℤ (ψ : L →* K) ψ.continuous).obj
-        ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩).obj.gradedResolutionDifferential
-      ((smoothGradedResolutionResMap (ψ : L →* K) ψ.continuous
-        ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩).hom.hom w) = 0 := by
-  rw [← smoothGradedResolutionResMap_differential, hdw]
-  exact map_zero _
-
-end Pullback
 
 variable (W : OpenSubgroup H) [W.toSubgroup.FiniteIndex]
   [CompactSpace W.toSubgroup] [Fintype (H ⧸ W.toSubgroup)]
 
 /-- The norm of a pulled-back class. If `x` is the class of the cocycle `w` of `K`, the norm from
 `W` of `ψ^* x` is the class of the diagonal tensor of the pullback `ψ^* w`, carried to `𝔽₂` by
-the coefficient map `resTrivialF2Hom`. -/
+the coefficient map `smoothTensorInducedResTrivialF2Hom`. -/
 private theorem evensNorm_trivialF2Map_gradedCohomologyClass (ψ : W.toSubgroup →ₜ* K)
     (t : W.toSubgroup.LeftTransversal) {n : ℕ} {w : (trivialF2 K).gradedResolutionModule}
     (hw : w ∈ (trivialF2 K).gradedResolutionPiece n)
@@ -155,15 +86,19 @@ private theorem evensNorm_trivialF2Map_gradedCohomologyClass (ψ : W.toSubgroup 
         (isSmoothDiscrete_trivialF2 K)).gradedCohomologyClass w hw hinv
         ((TopRep.gradedResolutionTopRepDifferential_apply _ w).trans hdw))) =
       (continuousCohomologyFunctor _ _ (Fintype.card (H ⧸ W.toSubgroup) * n)).map
-        (resTrivialF2Hom W.toSubgroup W.isOpen' t ψ).hom
+        (smoothTensorInducedResTrivialF2Hom W.toSubgroup W.isOpen' t ψ).hom
         (smoothTensorInducedDiagonalClass.{0, u, u} W.toSubgroup W.isOpen' t
           ((smoothResFunctor ℤ (ψ : W.toSubgroup →* K) ψ.continuous).obj
             ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩)
           (trivialF2_add_self K)
           ((smoothGradedResolutionResMap (ψ : W.toSubgroup →* K) ψ.continuous
             ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩).hom.hom w)
-          (smoothGradedResolutionResMap_mem ψ hw) (smoothGradedResolutionResMap_invariant ψ hinv)
-          (smoothGradedResolutionResMap_differential_eq_zero ψ hdw)) := by
+          (smoothGradedResolutionResMap_mem_piece (ψ : W.toSubgroup →* K) ψ.continuous
+            ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩ hw)
+          (smoothGradedResolutionResMap_invariant (ψ : W.toSubgroup →* K) ψ.continuous
+            ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩ hinv)
+          (smoothGradedResolutionResMap_differential_eq_zero (ψ : W.toSubgroup →* K) ψ.continuous
+            ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩ hdw)) := by
   -- Split the coefficient map. The composite lives in the full subcategory of smooth
   -- representations, whose morphisms are read in `TopRep` only up to unfolding, hence `erw`.
   erw [ObjectProperty.FullSubcategory.comp_hom, Functor.map_comp, ConcreteCategory.comp_apply]
@@ -173,8 +108,12 @@ private theorem evensNorm_trivialF2Map_gradedCohomologyClass (ψ : W.toSubgroup 
     (trivialF2_add_self K) (trivialF2_add_self W.toSubgroup) (n := n)
     (z := (smoothGradedResolutionResMap (ψ : W.toSubgroup →* K) ψ.continuous
       ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩).hom.hom w)
-    (smoothGradedResolutionResMap_mem ψ hw) (smoothGradedResolutionResMap_invariant ψ hinv)
-    (smoothGradedResolutionResMap_differential_eq_zero ψ hdw)
+    (smoothGradedResolutionResMap_mem_piece (ψ : W.toSubgroup →* K) ψ.continuous
+      ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩ hw)
+    (smoothGradedResolutionResMap_invariant (ψ : W.toSubgroup →* K) ψ.continuous
+      ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩ hinv)
+    (smoothGradedResolutionResMap_differential_eq_zero (ψ : W.toSubgroup →* K) ψ.continuous
+      ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩ hdw)
   refine Eq.trans ?_ (congrArg (ConcreteCategory.hom ((continuousCohomologyFunctor _ _ _).map
     (smoothTensorInducedTrivialF2Iso H W.toSubgroup W.isOpen' t).hom.hom)) h).symm
   -- On the left, pull the class back to `W` and take its norm.
@@ -198,127 +137,6 @@ private theorem evensNorm_trivialF2Map_gradedCohomologyClass (ψ : W.toSubgroup 
 
 end Factor
 
-section Mackey
-
-variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  (U V : Subgroup G) (hU : IsOpen (U : Set G)) [U.FiniteIndex]
-  (r : DoubleCoset.Quotient (V : Set G) (U : Set G) → G)
-  (hr : ∀ D, DoubleCoset.mk V U (r D) = D)
-  (t : ∀ D, ((mackeySubgroup (r D) U V).subgroupOf V).LeftTransversal)
-  (s : U.LeftTransversal) {I : Type} [Fintype I]
-  (e : DoubleCoset.Quotient (V : Set G) (U : Set G) ≃ I)
-
-/-- The coefficient map through the Mackey comparison: regroup the tensor factors by double
-cosets, reindex the double cosets along `e`, and multiply the orbitwise coefficient values. -/
-private noncomputable abbrev mackeyTrivialF2Hom :=
-  (smoothTensorInducedMackeyIso U V hU r hr t s
-      ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩).inv.hom ≫
-    ((toSmoothDiscrete ℤ V).map (DiscreteRep.piTensorProductReindex
-        (fun D ↦ DiscreteRep.tensorInduced _
-      (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D) ((ofSmoothDiscrete ℤ _).obj
-        ((smoothResFunctor ℤ (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))).obj
-          ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩))) e :
-      DiscreteRep.piTensorProduct (fun D ↦ DiscreteRep.tensorInduced _
-      (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D) ((ofSmoothDiscrete ℤ _).obj
-        ((smoothResFunctor ℤ (mackeyToH (r D) U V) (U.continuous_mackeyToH V
-            (r D))).obj ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩))) ⟶
-        DiscreteRep.piTensorProduct (fun i ↦ DiscreteRep.tensorInduced _
-      (U.isOpen_mackeySubgroup_subgroupOf V hU (r (e.symm i))) (t (e.symm i))
-        ((ofSmoothDiscrete ℤ _).obj ((smoothResFunctor ℤ (mackeyToH (r (e.symm i)) U V)
-          (U.continuous_mackeyToH V (r (e.symm i)))).obj
-            ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩))))).hom ≫
-    (smoothPiTensorProductTrivialF2Mul fun i ↦ resTrivialF2Hom
-      ((mackeySubgroup (r (e.symm i)) U V).subgroupOf V)
-      (U.isOpen_mackeySubgroup_subgroupOf V hU (r (e.symm i))) (t (e.symm i))
-      ⟨mackeyToH (r (e.symm i)) U V, U.continuous_mackeyToH V (r (e.symm i))⟩).hom
-
-/-- **The coefficient square of the Mackey comparison.** Restricted to `V`, the identification of
-the tensor induction from `U` with `𝔽₂` multiplies all the tensor factors. The same product is
-obtained by the inverse Mackey comparison, which regroups the factors by double cosets, followed by
-the reindexing along `e` and the product of the orbitwise coefficient maps. -/
-private theorem resFunctor_map_smoothTensorInducedTrivialF2Iso_hom :
-    (TopRep.resFunctor V.subtype).map (smoothTensorInducedTrivialF2Iso G U hU s).hom.hom ≫
-        eqToHom (res_trivialF2_hom V.subtype) =
-      mackeyTrivialF2Hom G U V hU r hr t s e := by
-  refine res_tensorInduced_hom_ext hU (ContinuousMonoidHom.subgroupSubtype V) fun m ↦ ?_
-  apply (trivialF2Equiv V).injective
-  -- The pure tensor `⊗ m` has the tensor-power type, which is the carrier of the tensor-induced
-  -- object only after unfolding, so the goal is not type-correct at instance transparency and the
-  -- composites are evaluated by their application rules.
-  refine ((congrArg (trivialF2Equiv V) ((TopRep.comp_apply _ _ _).trans
-    (TopRep.eqToHom_hom_apply _ _))).trans (trivialF2Equiv_cast G _ _)).trans ?_
-  symm
-  refine (congrArg (trivialF2Equiv V) ((TopRep.comp_apply _ _ _).trans
-    (TopRep.comp_apply _ _ _))).trans ?_
-  -- Regroup the factors by double cosets; `erw` for the same carrier mismatch.
-  erw [Subgroup.smoothTensorInducedMackeyIso_inv_apply_tprod]
-  refine (trivialF2Equiv_smoothPiTensorProductTrivialF2Mul_hom_hom_apply _ _).trans ?_
-  -- The tensor-induced coefficients of the orbits, indexed by the double cosets.
-  let A D := DiscreteRep.tensorInduced _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D)
-    ((ofSmoothDiscrete ℤ _).obj ((smoothResFunctor ℤ (mackeyToH (r D) U V)
-      (U.continuous_mackeyToH V (r D))).obj ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩))
-  refine (congrArg (piTensorProductTrivialF2Mul _)
-    (((toSmoothDiscrete_map_hom_hom_apply ℤ V (DiscreteRep.piTensorProductReindex A e) _).trans
-      (LinearMap.congr_fun (DiscreteRep.piTensorProductReindex_toLinearMap A e) _)).trans
-        (PiTensorProduct.reindex_tprod _ _))).trans ?_
-  refine (piTensorProductTrivialF2Mul_tprod _ _).trans ?_
-  have : ∀ D, Fintype (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V) := fun D ↦
-    ((mackeySubgroup (r D) U V).subgroupOf V).fintypeQuotientOfFiniteIndex
-  refine (Finset.prod_congr rfl fun i _ ↦ trivialF2Equiv_resTrivialF2Hom_tprod _ _ _ _ _).trans ?_
-  -- Write `⊗ m` as the Mackey comparison of its inverse image, then multiply orbitwise.
-  have hm := (Subgroup.smoothTensorInducedMackeyIso_inv_apply_tprod U V hU r hr t s
-    ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩ m).symm.trans
-      (smoothTensorInducedMackeyIso_inv_apply U V hU r hr t s _ _)
-  refine Eq.trans ?_ (congrArg (fun y ↦ trivialF2Equiv G
-    ((smoothTensorInducedTrivialF2Iso G U hU s).hom.hom.hom y))
-    ((Subgroup.tensorInducedMackey U V r hr t (DiscreteRep.trivialF2 U).ρ s).apply_symm_apply
-      (PiTensorProduct.tprod ℤ m)))
-  rw [← hm]
-  refine Eq.trans ?_ (smoothTensorInducedTrivialF2Iso_mackey_tprod G U V hU r hr t s _).symm
-  -- Reindex the double cosets along `e`; the coset spaces are enumerated by different but equal
-  -- `Fintype` instances, which `convert` identifies.
-  convert e.symm.prod_comp (fun D ↦ ∏ q : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V,
-    trivialF2Equiv U ((trivialF2 U).ρ
-      ((U.monomialChangeTransversal s (U.mackeyLeftTransversal V r hr t)).left
-        (mackeyQuotientEquiv U V r hr ⟨D, q⟩))⁻¹ (m (mackeyQuotientEquiv U V r hr ⟨D, q⟩)))) using 4
-
-/-- **Restriction through the Mackey comparison.** Restricting to `V` a class pushed to `𝔽₂` by the
-coefficient identification of the tensor induction from `U` is pushing its restriction forward
-along `mackeyTrivialF2Hom`. -/
-private theorem trivialF2ResMap_coeffMap_smoothTensorInducedTrivialF2Iso {N : ℕ}
-    (c : continuousCohomology N ((toSmoothDiscrete ℤ G).obj (DiscreteRep.tensorInduced U hU s
-      ((ofSmoothDiscrete ℤ U).obj ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩))).obj) :
-    trivialF2ResMap G V N ((continuousCohomologyFunctor _ _ N).map
-        (smoothTensorInducedTrivialF2Iso G U hU s).hom.hom c) =
-      (continuousCohomologyFunctor _ _ N).map (mackeyTrivialF2Hom G U V hU r hr t s e)
-        (ContinuousCohomology.res V _ N c) := by
-  -- The restricted coefficients are `TopRep.res` only after unfolding, hence `erw`.
-  erw [← resFunctor_map_smoothTensorInducedTrivialF2Iso_hom G U V hU r hr t s e, Functor.map_comp,
-    ConcreteCategory.comp_apply]
-  -- Restriction commutes with the coefficient identification.
-  have hcomm := ConcreteCategory.congr_hom (ContinuousCohomology.coeffMap_comp_res V
-    (smoothTensorInducedTrivialF2Iso G U hU s).hom.hom N) c
-  erw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hcomm
-  -- Restriction with trivial coefficients is generic restriction followed by the identification
-  -- of the restricted coefficients.
-  erw [← hcomm, trivialF2ResMap_def, eqToHom_map]
-  rfl
-
-include hr in
-omit [TopologicalSpace G] [IsTopologicalGroup G] [U.FiniteIndex] in
-/-- The orbits of `V` on `G ⧸ U` are the double cosets, so the indices of the Mackey subgroups add
-up to `[G : U]`. -/
-private theorem sum_card_quotient_mackeySubgroup [Fintype (G ⧸ U)]
-    [∀ D, Fintype (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)] {k : ℕ}
-    (e : DoubleCoset.Quotient (V : Set G) (U : Set G) ≃ Fin k) :
-    ∑ i, Fintype.card (V ⧸ (mackeySubgroup (r (e.symm i)) U V).subgroupOf V) =
-      Fintype.card (G ⧸ U) := by
-  have : Fintype (DoubleCoset.Quotient (V : Set G) (U : Set G)) := Fintype.ofEquiv _ e.symm
-  rw [Fintype.card_congr (mackeyQuotientEquiv U V r hr).symm, Fintype.card_sigma]
-  exact e.symm.sum_comp fun D ↦ Fintype.card (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)
-
-end Mackey
-
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (U : OpenSubgroup G) [U.toSubgroup.FiniteIndex] [CompactSpace U.toSubgroup]
   [Fintype (G ⧸ U.toSubgroup)] (V : Subgroup G)
@@ -340,7 +158,7 @@ private theorem of_coeffMap_smoothPiTensorProductTrivialF2Mul_eq_prod_evensNorm 
     (hwinv : ∀ g, (trivialF2 U.toSubgroup).gradedResolutionTopRep.ρ g w = w)
     (hdw : (trivialF2 U.toSubgroup).gradedResolutionDifferential w = 0) :
     DirectSum.of (cohomF2 V) _ ((continuousCohomologyFunctor _ _ _).map
-      (smoothPiTensorProductTrivialF2Mul fun i ↦ resTrivialF2Hom
+      (smoothPiTensorProductTrivialF2Mul fun i ↦ smoothTensorInducedResTrivialF2Hom
           ((mackeySubgroup (r (e.symm i)) U.toSubgroup V).subgroupOf V)
           (U.toSubgroup.isOpen_mackeySubgroup_subgroupOf V U.isOpen' (r (e.symm i)))
           (t (e.symm i)) ⟨mackeyToH (r (e.symm i)) U.toSubgroup V,
@@ -360,13 +178,15 @@ private theorem of_coeffMap_smoothPiTensorProductTrivialF2Mul_eq_prod_evensNorm 
               ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩).hom.hom w)
         (tprod_smoothGradedResolutionResMap_mem_totalDegreePiece U.toSubgroup V U.isOpen' r hr t
           _ e hw)
-        (piTensorProduct_ρ_tprod_tprod_const _ _ _ _ fun i ↦ smoothGradedResolutionResMap_invariant
-          ⟨mackeyToH (r (e.symm i)) U.toSubgroup V,
-            U.toSubgroup.continuous_mackeyToH V (r (e.symm i))⟩ hwinv)
+        (piTensorProduct_ρ_tprod_tprod_const _ _ _ _ fun i ↦
+          smoothGradedResolutionResMap_invariant (mackeyToH (r (e.symm i)) U.toSubgroup V)
+            (U.toSubgroup.continuous_mackeyToH V (r (e.symm i)))
+            ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩ hwinv)
         (smoothPiTensorProductDifferential_tprod_tprod_const_eq_zero _ _ _ _ fun i ↦
           smoothGradedResolutionResMap_differential_eq_zero
-            ⟨mackeyToH (r (e.symm i)) U.toSubgroup V,
-              U.toSubgroup.continuous_mackeyToH V (r (e.symm i))⟩ hdw))) =
+            (mackeyToH (r (e.symm i)) U.toSubgroup V)
+            (U.toSubgroup.continuous_mackeyToH V (r (e.symm i)))
+            ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩ hdw))) =
       ∏ i, DirectSum.of (cohomF2 V) _
         ((⟨(mackeySubgroup (r (e.symm i)) U.toSubgroup V).subgroupOf V,
           U.toSubgroup.isOpen_mackeySubgroup_subgroupOf V U.isOpen' (r (e.symm i))⟩ :
@@ -388,20 +208,31 @@ private theorem of_coeffMap_smoothPiTensorProductTrivialF2Mul_eq_prod_evensNorm 
       ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩).hom.hom w
   -- They are invariant cocycles of degree `n`, and the degrees add up to `[G : U] n`.
   have hy (i : Fin k) : y i ∈ (A i).obj.gradedResolutionPiece n :=
-    smoothGradedResolutionResMap_mem (ψ i) hw
+    smoothGradedResolutionResMap_mem_piece (ψ i : W i →* U.toSubgroup) (ψ i).continuous
+      ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩ hw
   have hyinv (i : Fin k) (v : W i) : (A i).obj.gradedResolutionTopRep.ρ v (y i) = y i :=
-    smoothGradedResolutionResMap_invariant (ψ i) hwinv v
+    smoothGradedResolutionResMap_invariant (ψ i : W i →* U.toSubgroup) (ψ i).continuous
+      ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩ hwinv v
   have hdy (i : Fin k) : (A i).obj.gradedResolutionDifferential (y i) = 0 :=
-    smoothGradedResolutionResMap_differential_eq_zero (ψ i) hdw
+    smoothGradedResolutionResMap_differential_eq_zero (ψ i : W i →* U.toSubgroup) (ψ i).continuous
+      ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩ hdw
+  -- The orbits of `V` on `G ⧸ U` are the double cosets, so the indices `[V : W_D]` add up to
+  -- `[G : U]`; enumerate the double cosets along `e`.
   have hdeg : ∑ i, Fintype.card (V ⧸ W i) * n = Fintype.card (G ⧸ U.toSubgroup) * n := by
-    rw [← Finset.sum_mul, sum_card_quotient_mackeySubgroup G U.toSubgroup V r hr e]
+    have h := index_eq_sum_relIndex_mackeySubgroup U.toSubgroup V r hr
+    rw [Subgroup.index_eq_card, Nat.card_eq_fintype_card] at h
+    rw [← Finset.sum_mul, h]
+    congr 1
+    -- The sum over the double cosets is taken with `Fintype.ofFinite`, hence `Finset.sum_equiv`.
+    exact Finset.sum_equiv e.symm (fun _ ↦ by simp only [Finset.mem_univ]) fun i _ ↦ by
+      rw [Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
   -- Read the class in the degree `∑_D [V : W_D] n` of its tensor factors; the degree transport is
   -- invisible in the direct sum. The coefficient map is stated for the smooth coefficients, whose
   -- underlying morphism is read in `TopRep` only after unfolding, hence `erw`.
   erw [(smoothTensorInducedPiResolutionContraction W hW (fun i ↦ t (e.symm i)) A
       (fun _ ↦ trivialF2_add_self U.toSubgroup)).coeffMap_gradedCohomologyClass_degreeCast
       (smoothPiTensorProductTrivialF2Mul fun i ↦
-        resTrivialF2Hom (W i) (hW i) (t (e.symm i)) (ψ i)).hom
+        smoothTensorInducedResTrivialF2Hom (W i) (hW i) (t (e.symm i)) (ψ i)).hom
       hdeg rfl (tprod_tprod_const_mem_totalDegreePiece _ _ _ _ hy)
       (hinv := piTensorProduct_ρ_tprod_tprod_const _ _ _ _ hyinv)
       (hdz := smoothPiTensorProductDifferential_tprod_tprod_const_eq_zero _ _ _ _ hdy),
@@ -409,8 +240,8 @@ private theorem of_coeffMap_smoothPiTensorProductTrivialF2Mul_eq_prod_evensNorm 
   -- The class is the cup product of the orbitwise classes, each of which is a norm.
   refine (of_coeffMap_smoothPiTensorProductTrivialF2Mul_gradedCohomologyClass W hW
     (fun i ↦ t (e.symm i)) A (fun _ ↦ trivialF2_add_self U.toSubgroup)
-    (fun i ↦ resTrivialF2Hom (W i) (hW i) (t (e.symm i)) (ψ i)) (n := fun _ ↦ n) hy hyinv
-    hdy).trans (Finset.prod_congr rfl fun i _ ↦ congrArg _
+    (fun i ↦ smoothTensorInducedResTrivialF2Hom (W i) (hW i) (t (e.symm i)) (ψ i))
+    (n := fun _ ↦ n) hy hyinv hdy).trans (Finset.prod_congr rfl fun i _ ↦ congrArg _
       (evensNorm_trivialF2Map_gradedCohomologyClass ⟨W i, hW i⟩ (ψ i) (t (e.symm i)) hw hwinv
         hdw).symm)
 
@@ -448,7 +279,7 @@ private theorem of_trivialF2ResMap_evensNorm_gradedCohomologyClass {k : ℕ}
   -- is a composite of smooth morphisms read in `TopRep` only after unfolding, hence `erw`.
   rw [evensNorm_gradedCohomologyClass U s hw hwinv hdw,
     trivialF2ResMap_coeffMap_smoothTensorInducedTrivialF2Iso G U.toSubgroup V U.isOpen' r hr t s e]
-  unfold mackeyTrivialF2Hom
+  unfold smoothTensorInducedMackeyTrivialF2Hom
   erw [← Category.assoc, Functor.map_comp, ConcreteCategory.comp_apply,
     coeffMap_res_smoothTensorInducedDiagonalClass U.toSubgroup V U.isOpen' r hr t s
       ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩ e
