@@ -58,6 +58,8 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.IsOrder.inf`: over a noetherian ring with a fraction field, the
   intersection of two orders is an order.
 * `TauCeti.IntegralOrder.IsOrder.isIntegral`: every element of an order is integral over `R`.
+* `TauCeti.IntegralOrder.IsOrder.algebraMap_mem_iff`: over an integrally closed domain, `q • 1 ∈ Λ`
+  iff `q ∈ R`, for `q` in the fraction field.
 * `TauCeti.IntegralOrder.not_isOrder_top_rat`: `ℚ` is not a `ℤ`-order in itself.
 * `TauCeti.IntegralOrder.IsOrder.le_integralClosure`: in a commutative algebra, every order lies in
   the integral closure of `R`.
@@ -175,6 +177,26 @@ theorem isOrder_bot [Algebra R F] : IsOrder F (⊥ : Subalgebra R F) := by
     (subset_span (one_mem (⊥ : Subalgebra R F)))
 
 end Basic
+
+section Scalars
+
+variable {R F E : Type*} [CommRing R] [Field F] [Ring E] [Algebra R F] [IsFractionRing R F]
+  [Algebra F E] [Algebra R E] [IsScalarTower R F E] {Λ : Subalgebra R E}
+
+/-- **The scalars of an order are the integers.** Over an integrally closed domain `R` with
+fraction field `F`, a scalar `q • 1` of a nonzero `F`-algebra lies in an `R`-order exactly when `q`
+lies in `R`. -/
+theorem IsOrder.algebraMap_mem_iff [IsIntegrallyClosed R] [Nontrivial E] (h : IsOrder F Λ)
+    {q : F} : algebraMap F E q ∈ Λ ↔ q ∈ (algebraMap R F).range := by
+  refine ⟨fun hq => ?_, ?_⟩
+  · have hint := (isIntegral_algHom_iff ((Algebra.ofId F E).restrictScalars R)
+      (algebraMap F E).injective).1 (h.isIntegral hq)
+    exact IsIntegrallyClosed.isIntegral_iff.1 hint
+  · rintro ⟨r, rfl⟩
+    rw [← IsScalarTower.algebraMap_apply]
+    exact Λ.algebraMap_mem r
+
+end Scalars
 
 section Commutative
 

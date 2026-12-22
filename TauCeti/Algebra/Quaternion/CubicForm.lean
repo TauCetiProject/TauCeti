@@ -31,6 +31,8 @@ discriminant is `-m(α₁, α₂, α₃)²`.
 
 ## Main results
 
+* `QuaternionAlgebra.cubicForm_add_left`, `QuaternionAlgebra.cubicForm_smul_left` and their
+  companions: the cubic form is trilinear.
 * `QuaternionAlgebra.discr_one_cons`: `disc (1, x, y, z) = -m(x, y, z)²`.
 * `QuaternionAlgebra.cubicForm_i_j_k`: `m(i, j, k) = -c₃ (c₂² + 4 c₁)`, which is `-4ab` for
   `ℍ[R,a,b]`.
@@ -81,6 +83,53 @@ theorem cubicForm_self_left_right (x y : ℍ[R,c₁,c₂,c₃]) : cubicForm x y 
 @[simp]
 theorem cubicForm_one_left (y z : ℍ[R,c₁,c₂,c₃]) : cubicForm 1 y z = 0 := by
   simp [cubicForm]
+
+@[simp]
+theorem cubicForm_zero_left (y z : ℍ[R,c₁,c₂,c₃]) : cubicForm 0 y z = 0 := by
+  simp [cubicForm]
+
+@[simp]
+theorem cubicForm_zero_mid (x z : ℍ[R,c₁,c₂,c₃]) : cubicForm x 0 z = 0 := by
+  simp [cubicForm]
+
+@[simp]
+theorem cubicForm_zero_right (x y : ℍ[R,c₁,c₂,c₃]) : cubicForm x y 0 = 0 := by
+  simp [cubicForm]
+
+/-- The cubic form is additive in its first argument. -/
+theorem cubicForm_add_left (x x' y z : ℍ[R,c₁,c₂,c₃]) :
+    cubicForm (x + x') y z = cubicForm x y z + cubicForm x' y z := by
+  simp only [cubicForm, add_mul, mul_add, sub_mul, map_add, map_sub]
+  abel
+
+/-- The cubic form is additive in its second argument. -/
+theorem cubicForm_add_mid (x y y' z : ℍ[R,c₁,c₂,c₃]) :
+    cubicForm x (y + y') z = cubicForm x y z + cubicForm x y' z := by
+  simp only [cubicForm, add_mul, mul_add, sub_mul, map_add, map_sub]
+  abel
+
+/-- The cubic form is additive in its third argument. -/
+theorem cubicForm_add_right (x y z z' : ℍ[R,c₁,c₂,c₃]) :
+    cubicForm x y (z + z') = cubicForm x y z + cubicForm x y z' := by
+  simp only [cubicForm, mul_add, map_add]
+
+/-- The cubic form is linear in its first argument, for a scalar `s` acting on `R`. -/
+theorem cubicForm_smul_left {S : Type*} [CommSemiring S] [Algebra S R] (s : S)
+    (x y z : ℍ[R,c₁,c₂,c₃]) : cubicForm (s • x) y z = s • cubicForm x y z := by
+  rw [← algebraMap_smul R s x, ← algebraMap_smul R s (cubicForm x y z)]
+  simp only [cubicForm, mul_smul_comm, smul_mul_assoc, ← smul_sub, map_smul]
+
+/-- The cubic form is linear in its second argument, for a scalar `s` acting on `R`. -/
+theorem cubicForm_smul_mid {S : Type*} [CommSemiring S] [Algebra S R] (s : S)
+    (x y z : ℍ[R,c₁,c₂,c₃]) : cubicForm x (s • y) z = s • cubicForm x y z := by
+  rw [← algebraMap_smul R s y, ← algebraMap_smul R s (cubicForm x y z)]
+  simp only [cubicForm, mul_smul_comm, smul_mul_assoc, ← smul_sub, map_smul]
+
+/-- The cubic form is linear in its third argument, for a scalar `s` acting on `R`. -/
+theorem cubicForm_smul_right {S : Type*} [CommSemiring S] [Algebra S R] (s : S)
+    (x y z : ℍ[R,c₁,c₂,c₃]) : cubicForm x y (s • z) = s • cubicForm x y z := by
+  rw [← algebraMap_smul R s z, ← algebraMap_smul R s (cubicForm x y z)]
+  simp only [cubicForm, mul_smul_comm, map_smul]
 
 /-- Scaling all three arguments of the cubic form by `s` multiplies it by `s ^ 3`, for a scalar `s`
 acting on `R`. -/
