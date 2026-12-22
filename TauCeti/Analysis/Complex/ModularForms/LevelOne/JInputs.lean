@@ -326,7 +326,8 @@ theorem hasSum_qExpansion_qParam_mul_j (τ : ℍ) :
 
 /-- Multiplying the expansion of `q G / Δ` by that of `Δ` gives `X` times that of
 the level-one modular form `G`, for every weight. -/
-theorem qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant {k : ℤ}
+theorem _root_.ModularForm.qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant
+    {k : ℤ}
     (G : _root_.ModularForm 𝒮ℒ k) :
     qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * G τ / discriminant τ) *
         qExpansion 1 discriminant = PowerSeries.X * qExpansion 1 G := by
@@ -363,7 +364,8 @@ expansion of `Δ` is `X` times the cube of the expansion of `E₄`. -/
 theorem qExpansion_qParam_mul_j_mul_qExpansion_discriminant :
     qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * j τ) * qExpansion 1 discriminant =
       PowerSeries.X * qExpansion 1 E₄ ^ 3 := by
-  have h := qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant (E₄.pow 3)
+  have h := _root_.ModularForm.qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant
+    (E₄.pow 3)
   rw [_root_.ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL] at h
   simpa only [j_apply, _root_.ModularForm.coe_pow, Pi.pow_apply, mul_div_assoc] using h
 

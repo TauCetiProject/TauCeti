@@ -681,7 +681,7 @@ private theorem qExpansion_qParam_mul_weightTwoSeed_mul_discriminant :
         qExpansion 1 _root_.ModularForm.discriminant =
       PowerSeries.X * qExpansion 1 _root_.ModularForm.E₄ ^ 2 *
         qExpansion 1 _root_.ModularForm.E₆ := by
-  have h := qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant
+  have h := _root_.ModularForm.qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant
     ((_root_.ModularForm.E₄.pow 2).mul _root_.ModularForm.E₆)
   rw [_root_.ModularForm.qExpansion_mul one_pos one_mem_strictPeriods_SL,
     _root_.ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL] at h
