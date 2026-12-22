@@ -53,6 +53,8 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
 * `TauCeti.CartanDatum.pairing_reflection_coreflection`: the two reflections preserve the pairing.
 * `TauCeti.CartanDatum.linearIndependent_simpleTorus`: the toral directions `dᵢ hᵢ` are linearly
   independent.
+* `TauCeti.CartanDatum.pairing_root_linearCombination_simpleTorus`: `y = Σ cⱼdⱼhⱼ` satisfies
+  `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for `x = Σ cⱼαⱼ`.
 * `TauCeti.CartanDatum.coreflection_simpleTorus`:
   `sᵢ(dⱼ hⱼ) = dⱼ hⱼ − aᵢⱼ dᵢ hᵢ`, by symmetrizability.
 * `TauCeti.CartanDatum.coxeterMatrixOfGeneralizedCartanMatrix_cartan_apply_eq_zero_iff`: the
@@ -350,6 +352,19 @@ lemma linearIndependent_simpleTorus : LinearIndependent ℤ D.simpleTorus := by
 lemma pairing_root_simpleTorus_comm (i j : ι) :
     D.pairing (D.root i) (D.simpleTorus j) = D.pairing (D.root j) (D.simpleTorus i) := by
   rw [pairing_root_simpleTorus, pairing_root_simpleTorus, D.symmetrizer_mul_cartan]
+
+/-- Replacing each `αⱼ` by the toral direction `dⱼhⱼ` in the root lattice vector `x = Σ cⱼαⱼ` gives
+`y = Σ cⱼdⱼhⱼ` with `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for all `i`. -/
+lemma pairing_root_linearCombination_simpleTorus (c : ι →₀ ℤ) (i : ι) :
+    D.pairing (D.root i) (Finsupp.linearCombination ℤ D.simpleTorus c) =
+      D.symmetrizer i * D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c c' hc hc' => simp only [map_add, LinearMap.add_apply, hc, hc', mul_add]
+  | single j n =>
+    simp only [Finsupp.linearCombination_single, map_smul, LinearMap.smul_apply, smul_eq_mul,
+      pairing_root_simpleTorus, pairing_root_coroot]
+    ring
 
 /-- The toral direction `κ(ν) = Σ νᵢ dᵢ hᵢ` of a positive degree `ν`. -/
 noncomputable def degreeTorus (ν : ι →₀ ℕ) : Y :=
