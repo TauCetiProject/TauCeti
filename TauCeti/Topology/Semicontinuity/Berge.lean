@@ -22,11 +22,10 @@ For a real payoff continuous on the graph of a correspondence with nonempty comp
 upper hemicontinuity of the maximizers at any point of upper and lower hemicontinuity of the
 correspondence. Neither space needs a separation axiom.
 
-For payoffs in a conditionally complete linear order, we prove lower semicontinuity of the
-value and persistence of strict upper bounds. In a dense order we also prove upper
-semicontinuity of the value and upper hemicontinuity of the argmax. For continuity of the
-value we further assume the order topology and no maximum. Only the fibre at the given point
-needs to be compact, and continuity within the graph is needed only at points of that fibre
+For payoffs in a conditionally complete linear order, we prove lower and upper semicontinuity
+of the value, persistence of strict upper bounds and upper hemicontinuity of the argmax.
+For continuity of the value we also assume the order topology. Only the fibre at the given
+point needs to be compact, and continuity within the graph is needed only at points of that fibre
 (`UpperHemicontinuousAt.continuousAt_sSup_image`). An empty fibre there forces all nearby
 fibres to be empty by upper hemicontinuity.
 
@@ -103,8 +102,6 @@ theorem _root_.UpperHemicontinuousAt.eventually_image_subset_Iio_of_sSup_lt
   exact hu.eventually_forall_mem (P := fun p ↦ f p.1 p.2 < b) hc fun y hy ↦
     hf y hy b ((le_csSup hbd (mem_image_of_mem _ hy)).trans_lt hb)
 
-variable [DenselyOrdered γ]
-
 /-- Suppose the correspondence is upper hemicontinuous at `x₀` with compact fibre there and
 nonempty fibres nearby. Upper semicontinuity of the payoff within the graph at each point
 above `x₀` gives upper semicontinuity of the value at `x₀`. -/
@@ -115,15 +112,16 @@ theorem _root_.UpperHemicontinuousAt.upperSemicontinuousAt_sSup_image
       {p : α × β | p.2 ∈ φ p.1} (x₀, y)) :
     UpperSemicontinuousAt (fun x ↦ sSup (f x '' φ x)) x₀ := by
   intro c h
-  obtain ⟨b, hb, hbc⟩ := exists_between h
+  obtain ⟨b, hb, d, hdc, hsep⟩ := h.exists_disjoint_Iio_Ioi
   filter_upwards [hne, hu.eventually_image_subset_Iio_of_sSup_lt hc hf hb] with x hx hxb
-  exact (csSup_le (hx.image (f x)) (hxb.trans Iio_subset_Iic_self)).trans_lt hbc
+  refine (csSup_le (hx.image (f x)) ?_).trans_lt hdc
+  exact fun z hz ↦ le_of_forall_gt (hsep z (mem_Iio.mp (hxb hz)))
 
 /-- If the correspondence is upper and lower hemicontinuous at `x₀` with a compact, possibly
 empty fibre there, continuity of the payoff within the graph at each point above `x₀` implies
 continuity of the value at `x₀`. -/
 theorem _root_.UpperHemicontinuousAt.continuousAt_sSup_image
-    [NoMaxOrder γ] [TopologicalSpace γ] [OrderTopology γ] (hu : UpperHemicontinuousAt φ x₀)
+    [TopologicalSpace γ] [OrderTopology γ] (hu : UpperHemicontinuousAt φ x₀)
     (hl : LowerHemicontinuousAt φ x₀) (hc : IsCompact (φ x₀))
     (hf : ∀ y ∈ φ x₀, ContinuousWithinAt (Function.uncurry f)
       {p : α × β | p.2 ∈ φ p.1} (x₀, y)) :
@@ -135,10 +133,11 @@ theorem _root_.UpperHemicontinuousAt.continuousAt_sSup_image
   have hnear := lowerHemicontinuousAt_iff.mp hl univ isOpen_univ (by rwa [inter_univ])
   simp only [inter_univ] at hnear
   have hupper y hy := (hf y hy).upperSemicontinuousWithinAt
-  -- Any strict upper bound at the base point bounds all nearby images.
-  obtain ⟨b, hb⟩ := exists_gt (sSup (f x₀ '' φ x₀))
-  have hbd := (hu.eventually_image_subset_Iio_of_sSup_lt hc hupper hb).mono
-    fun _ hx ↦ bddAbove_Iio.mono hx
+  have hbd : ∀ᶠ x in 𝓝 x₀, BddAbove (f x '' φ x) := by
+    rcases isTop_or_exists_gt (sSup (f x₀ '' φ x₀)) with htop | ⟨b, hb⟩
+    · exact Eventually.of_forall fun _ ↦ ⟨_, fun z _ ↦ htop z⟩
+    · exact (hu.eventually_image_subset_Iio_of_sSup_lt hc hupper hb).mono
+        fun _ hx ↦ bddAbove_Iio.mono hx
   exact continuousAt_iff_lower_upperSemicontinuousAt.mpr
     ⟨hl.lowerSemicontinuousAt_sSup_image hne hbd
       (fun y hy ↦ (hf y hy).lowerSemicontinuousWithinAt),
@@ -164,10 +163,10 @@ theorem _root_.UpperHemicontinuousAt.argmaxCorr (hu : UpperHemicontinuousAt φ x
   · exact (continuousWithinAt_snd.tendsto.eventually (hG.mem_nhds hyG)).mono fun _ hp _ ↦ hp
   -- Outside G a strict gap separates the payoff from the value, and persists on the graph.
   have hlt : f x₀ y < sSup (f x₀ '' φ x₀) := lt_of_not_ge fun h ↦ hyG (hsub ⟨hy, h⟩)
-  obtain ⟨c, hfc, hcv⟩ := exists_between hlt
-  filter_upwards [hf y hy c hfc, continuousWithinAt_fst.tendsto.eventually (hv c hcv)]
+  obtain ⟨b, hfb, c, hcv, hsep⟩ := hlt.exists_disjoint_Iio_Ioi
+  filter_upwards [hf y hy b hfb, continuousWithinAt_fst.tendsto.eventually (hv c hcv)]
     with p hp hp' hm
-  exact ((hp.trans hp').ne (sSup_image_eq_of_mem_argmaxCorr hm).symm).elim
+  exact ((hsep _ hp _ hp').ne (sSup_image_eq_of_mem_argmaxCorr hm).symm).elim
 
 end
 
