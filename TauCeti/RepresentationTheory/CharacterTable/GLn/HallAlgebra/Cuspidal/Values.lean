@@ -11,6 +11,7 @@ import TauCeti.LinearAlgebra.End.AdjoinRoot
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
 # Values of Green's cuspidal functions at primary classes
@@ -208,7 +209,7 @@ theorem greenTau_ofEnd_mul (T : MulChar K ℂ) {P : k[X]} (hP : Irreducible P) {
           (1 - (Nat.card k : ℂ) ^ (f.natDegree * i))) *
         ((f.aroots K).map (T.thetaChar (Nat.card k ^ P.natDegree - 1) x)).sum := by
   have hsep : f.Separable := PerfectField.separable_of_irreducible hf
-  rw [greenTau_ofEnd_of_isNilpotent K T hP hx hV hf (isNilpotent_aeval_mul hsu hfs hu),
+  rw [greenTau_ofEnd_of_isNilpotent K T hP hx hV hf (hsu.isNilpotent_aeval_mul hfs hu),
     hsep.ker_aeval_mul_eq_ker_sub_one hsu hs hfs hu]
 
 end TauCeti.HallAlgebra
