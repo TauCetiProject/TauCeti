@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Matrices pairing only opposite weights
 
-Let `A` be a square matrix on `n` over a commutative ring and `w : n → ℤ` integer weights. `A`
+Let `A` be a square matrix on `n` and `w : n → ℤ` integer weights. `A`
 **pairs only opposite weights** (`Matrix.PairsOppositeWeights`) if `A a b = 0` whenever
 `w a + w b ≠ 0`, as the Gram matrix of a graded hermitian space does. Then a diagonal function of
 the weights commutes with `A` up to reflecting the weights, `A⁻¹` pairs only opposite weights too,
@@ -39,15 +40,20 @@ Adapted from `New.Seesaw.GradeZeroPart.diagonal_eq_conj`,
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). The source
 states them for the rational Gram matrix of a hermitian space over a CM field and counts weights
-through traces, in characteristic zero; here `A` is any matrix over a commutative ring, and the
+through traces, in characteristic zero. Here `A` is any matrix, over a commutative ring once `A⁻¹`
+appears; the inverse is handled by `Matrix.units_inv_apply_eq_zero_of_apply_eq_zero`, and the
 count uses a right inverse of a block of `A`, a block of `A⁻¹`.
 -/
 
 public section
 
-variable {R : Type*} [CommRing R] {n : Type*}
+variable {R : Type*} {n : Type*}
 
 namespace Matrix
+
+section Zero
+
+variable [Zero R]
 
 /-- `A` **pairs only opposite weights** `w`: its entry at `(a, b)` vanishes unless
 `w a + w b = 0`. -/
@@ -61,9 +67,13 @@ theorem pairsOppositeWeights_iff {A : Matrix n n R} {w : n → ℤ} :
   ⟨fun hw a b hab ↦ by_contra fun h ↦ hab (hw a b h),
     fun h a b hab ↦ by_contra fun h' ↦ hab (h a b h')⟩
 
+end Zero
+
 namespace PairsOppositeWeights
 
-variable {A : Matrix n n R} {w : n → ℤ}
+section Zero
+
+variable [Zero R] {A : Matrix n n R} {w : n → ℤ}
 
 /-- A matrix whose entries at two weights that do not add up to zero vanish pairs only opposite
 weights. -/
@@ -75,15 +85,20 @@ theorem apply_eq_zero (hw : A.PairsOppositeWeights w) {a b : n} (hab : w a + w b
     A a b = 0 :=
   by_contra fun h ↦ hab (hw a b h)
 
+end Zero
+
 variable [Fintype n] [DecidableEq n]
 
 /-- **Weights and pairing commute up to a sign**: `diag(f ∘ w) A = A diag(f ∘ (-w))`. -/
-theorem diagonal_mul_eq_mul_diagonal (hw : A.PairsOppositeWeights w) (f : ℤ → R) :
+theorem diagonal_mul_eq_mul_diagonal [CommSemiring R] {A : Matrix n n R} {w : n → ℤ}
+    (hw : A.PairsOppositeWeights w) (f : ℤ → R) :
     diagonal (fun i ↦ f (w i)) * A = A * diagonal (fun i ↦ f (-w i)) := by
   ext a b
   by_cases hab : w a + w b = 0
   · simp [show w a = -w b by omega, mul_comm]
   · simp [hw.apply_eq_zero hab]
+
+variable [CommRing R] {A : Matrix n n R} {w : n → ℤ}
 
 /-- Conjugation by an invertible `A` exchanges a diagonal function of the weights with its
 reflection across zero: `diag(f ∘ w) = A diag(f ∘ (-w)) A⁻¹`. -/
@@ -96,48 +111,31 @@ theorem diagonal_eq_mul_mul_inv (hw : A.PairsOppositeWeights w) (hA : IsUnit A) 
 theorem inv (hw : A.PairsOppositeWeights w) : A⁻¹.PairsOppositeWeights w := by
   refine of_apply_eq_zero fun a b hab ↦ ?_
   by_cases hA : IsUnit A
-  · have hdet := (isUnit_iff_isUnit_det A).1 hA
-    -- Conjugate the commutation for the indicator `f` of `w b` by `A⁻¹`.
-    set f : ℤ → R := fun t ↦ if t = w b then 1 else 0
-    have h : A⁻¹ * diagonal (fun i ↦ f (w i)) = diagonal (fun i ↦ f (-w i)) * A⁻¹ :=
-      calc A⁻¹ * diagonal (fun i ↦ f (w i))
-          = A⁻¹ * diagonal (fun i ↦ f (w i)) * (A * A⁻¹) := by
-            rw [mul_nonsing_inv A hdet, Matrix.mul_one]
-        _ = A⁻¹ * (diagonal (fun i ↦ f (w i)) * A) * A⁻¹ := by simp only [Matrix.mul_assoc]
-        _ = A⁻¹ * (A * diagonal (fun i ↦ f (-w i))) * A⁻¹ := by
-            rw [hw.diagonal_mul_eq_mul_diagonal]
-        _ = diagonal (fun i ↦ f (-w i)) * A⁻¹ := by
-            rw [← Matrix.mul_assoc A⁻¹, nonsing_inv_mul A hdet, Matrix.one_mul]
-    simpa [f, show -w a ≠ w b by omega] using congr_fun₂ h a b
+  · obtain ⟨u, rfl⟩ := hA
+    rw [← coe_units_inv]
+    exact units_inv_apply_eq_zero_of_apply_eq_zero (f := w) (g := fun i ↦ -w i)
+      (fun i j h ↦ hw.apply_eq_zero (by omega)) (by omega)
   · rw [nonsing_inv_apply_not_isUnit A ((isUnit_iff_isUnit_det A).not.1 hA), Matrix.zero_apply]
-
-/-- For an invertible `A` over a nontrivial ring, the indices of weight in `-S` are at most as
-many as those of weight in `S`: the block of `A` with rows of weight in `-S` and columns of weight
-in `S` has a right inverse, the corresponding block of `A⁻¹`. -/
-theorem card_subtype_neg_le [Nontrivial R] (hw : A.PairsOppositeWeights w) (hA : IsUnit A)
-    (P : ℤ → Prop) [DecidablePred P] :
-    Fintype.card {i : n // P (-w i)} ≤ Fintype.card {i : n // P (w i)} := by
-  set Q := {i : n // P (-w i)}
-  set S := {i : n // P (w i)}
-  refine card_le_card_of_mul_eq_one (B := A.submatrix (Subtype.val : Q → n) (Subtype.val : S → n))
-    (A := A⁻¹.submatrix (Subtype.val : S → n) (Subtype.val : Q → n)) ?_
-  ext q q'
-  have h := congr_fun₂ (mul_nonsing_inv A ((isUnit_iff_isUnit_det A).1 hA)) q.val q'.val
-  rw [Matrix.mul_apply, ← Fintype.sum_subtype_add_sum_subtype (fun j ↦ P (w j))] at h
-  rw [Matrix.mul_apply, Matrix.one_apply]
-  simp only [submatrix_apply, Subtype.ext_iff, Matrix.one_apply] at h ⊢
-  rw [← h, left_eq_add]
-  refine Finset.sum_eq_zero fun j _ ↦ ?_
-  rw [hw.apply_eq_zero fun hj ↦ j.property (by have := q.property; rwa [show w j = -w q by omega]),
-    zero_mul]
 
 /-- For an invertible `A` over a nontrivial ring, each set of weights occurs as often as its
 negative. -/
 theorem card_subtype_eq [Nontrivial R] (hw : A.PairsOppositeWeights w) (hA : IsUnit A)
     (P : ℤ → Prop) [DecidablePred P] :
-    Fintype.card {i : n // P (w i)} = Fintype.card {i : n // P (-w i)} :=
-  le_antisymm (by simpa using hw.card_subtype_neg_le hA fun t ↦ P (-t))
-    (hw.card_subtype_neg_le hA P)
+    Fintype.card {i : n // P (w i)} = Fintype.card {i : n // P (-w i)} := by
+  -- For every `Q`, the block of `A` with rows of weight in `-Q` and columns of weight in `Q` has a
+  -- right inverse, the corresponding block of `A⁻¹`, so `|{-w ∈ Q}| ≤ |{w ∈ Q}|`.
+  have hle (Q : ℤ → Prop) [DecidablePred Q] :
+      Fintype.card {i : n // Q (-w i)} ≤ Fintype.card {i : n // Q (w i)} := by
+    have h := toBlock_mul_eq_add (fun i ↦ Q (-w i)) (fun i ↦ Q (w i)) (fun i ↦ Q (-w i)) A A⁻¹
+    have h0 : A.toBlock (fun i ↦ Q (-w i)) (fun i ↦ ¬Q (w i)) = 0 := by
+      ext a b
+      rw [toBlock_apply, Matrix.zero_apply]
+      exact hw.apply_eq_zero fun hab ↦
+        b.property (by have := a.property; rwa [show w b = -w a by omega])
+    rw [mul_nonsing_inv A ((isUnit_iff_isUnit_det A).1 hA), toBlock_one_self, h0,
+      Matrix.zero_mul, add_zero] at h
+    exact card_le_card_of_mul_eq_one h.symm
+  exact le_antisymm (by simpa using hle fun t ↦ P (-t)) (hle P)
 
 end PairsOppositeWeights
 

@@ -8,7 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.LinearAlgebra.Matrix.PairsOppositeWeights
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The splitting of grade zero
@@ -90,20 +92,20 @@ def splitting (Z : GradeZeroPart A A₀ w) (hA : A.IsHermitian) (huA : IsUnit A)
   isHermitian := hA
   isUnit_core := huA₀
   gram_kk := by
+    rw [conjTranspose_submatrix, conjTranspose_one, submatrix_one_mul_mul_submatrix_one]
     ext a b
-    simp [Matrix.mul_apply, Matrix.one_apply,
-      Z.pairsOppositeWeights.apply_eq_zero (a := a.val) (b := b.val)
-        (by have := a.property; have := b.property; omega)]
+    rw [submatrix_apply, Matrix.zero_apply]
+    exact Z.pairsOppositeWeights.apply_eq_zero (by have := a.property; have := b.property; omega)
   gram_ll := by
-    rw [hA.conjTranspose_inv_mul_mul_mul huA]
+    rw [hA.conjTranspose_inv_mul_mul_mul huA, ← Matrix.mul_assoc, conjTranspose_submatrix,
+      conjTranspose_one, submatrix_one_mul_mul_submatrix_one]
     ext a b
-    simp [Matrix.mul_apply, Matrix.one_apply,
-      Z.pairsOppositeWeights.inv.apply_eq_zero (a := a.val) (b := b.val)
-        (by have := a.property; have := b.property; omega)]
+    rw [submatrix_apply, Matrix.zero_apply]
+    exact Z.pairsOppositeWeights.inv.apply_eq_zero
+      (by have := a.property; have := b.property; omega)
   gram_lk := by
-    rw [hA.conjTranspose_inv_mul_mul_mul huA]
-    ext a b
-    simp [Matrix.mul_apply, Matrix.one_apply, Subtype.ext_iff]
+    rw [hA.conjTranspose_inv_mul_mul_mul huA, conjTranspose_submatrix, conjTranspose_one]
+    exact submatrix_one_mul_submatrix_one (Function.Embedding.subtype _)
   gram_ιι := Z.gram_ιι
   gram_ιk := by
     ext a b
