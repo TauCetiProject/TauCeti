@@ -9,8 +9,10 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
+public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
+public import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.Analysis.SpecialFunctions.Legendre.ChristoffelDarboux
+import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 
 /-!
 # Kernels of order `ℓ` and the Legendre kernels
@@ -27,9 +29,11 @@ The **Legendre kernel** of order `ℓ` (Tsybakov, Proposition 1.3) is
 Legendre polynomials on `[-1, 1]`, that is
 `K_ℓ(u) = ∑_{m ≤ ℓ} (2m + 1)/2 · P_m(0) P_m(u)` for `|u| ≤ 1` and `0` otherwise. As elsewhere in
 Tau Ceti, `P_m(u)` is Mathlib's shifted Legendre polynomial `P*_m` at `(1 - u)/2`, written out in
-the statements. By the reproducing property of the Christoffel–Darboux kernel,
-`∫ q(u) K_ℓ(u) du = q(0)` for every real polynomial `q` of degree at most `ℓ`; so `K_ℓ` is a
-bounded kernel of order `ℓ` for every `ℓ`.
+the statements. On `[-1, 1]` the kernel `K_ℓ(·)` is the Christoffel–Darboux kernel
+`TauCeti.OrthogonalPolynomials.cdKernel` of the Jacobi system `Pₘ^{(0,0)} = P_m` at the point `0`,
+so its reproducing property gives `∫ q(u) K_ℓ(u) du = q(0)` for every real polynomial `q` of degree
+at most `ℓ`; hence `K_ℓ` is a bounded kernel of order `ℓ` for every `ℓ`. Conversely, every kernel
+of order `ℓ` reproduces the polynomials of degree at most `ℓ` at `0` in the same way.
 
 ## Main definitions
 
@@ -40,8 +44,13 @@ bounded kernel of order `ℓ` for every `ℓ`.
 
 * `TauCeti.IsKernelOfOrder.integrable_pow_mul`: the moments `∫ u^j K(u) du`, `j ≤ ℓ`, of a kernel
   of order `ℓ` are integrals of integrable functions.
+* `TauCeti.IsKernelOfOrder.integral_pow_mul`, `TauCeti.IsKernelOfOrder.integral_eval_mul`: the
+  moments of a kernel of order `ℓ`, and `∫ q(u) K(u) du = q(0)` for every real polynomial `q` of
+  degree at most `ℓ`.
 * `TauCeti.volume_neg_ne_zero_of_isKernelOfOrder`: a kernel of order `ℓ ≥ 2` is negative on a set
   of positive Lebesgue measure.
+* `TauCeti.legendreKernel_eq_indicator_cdKernel`: `K_ℓ` is the Christoffel–Darboux kernel of the
+  Legendre polynomials at `0` on `[-1, 1]`, and `0` outside.
 * `Polynomial.integral_eval_mul_legendreKernel`: `∫ q(u) K_ℓ(u) du = q(0)` for every real
   polynomial `q` of degree at most `ℓ`.
 * `TauCeti.isKernelOfOrder_legendreKernel`: `K_ℓ` is a kernel of order `ℓ`.
@@ -55,7 +64,7 @@ bounded kernel of order `ℓ` for every `ℓ`.
 
 public section
 
-open MeasureTheory Polynomial Set
+open MeasureTheory Polynomial Set TauCeti.OrthogonalPolynomials
 
 namespace TauCeti
 
@@ -92,6 +101,30 @@ theorem IsKernelOfOrder.integrable_pow_mul {K : ℝ → ℝ} {ℓ : ℕ} (hK : I
     · linarith [pow_le_pow_right₀ hu hj]
   simp only [Real.norm_eq_abs, Pi.add_apply, abs_mul, abs_pow, abs_abs]
   nlinarith [mul_le_mul_of_nonneg_right hpow (abs_nonneg (K u))]
+
+/-- The moments of a kernel of order `ℓ`: `∫ u^j K(u) du` is `1` for `j = 0` and `0` for
+`1 ≤ j ≤ ℓ`. -/
+theorem IsKernelOfOrder.integral_pow_mul {K : ℝ → ℝ} {ℓ : ℕ} (hK : IsKernelOfOrder K ℓ) {j : ℕ}
+    (hj : j ≤ ℓ) : ∫ u, u ^ j * K u = if j = 0 then 1 else 0 := by
+  rcases eq_or_ne j 0 with rfl | hj0
+  · simpa using hK.integral_eq_one
+  · simp only [hj0, ↓reduceIte]
+    exact hK.integral_pow_mul_eq_zero j (Finset.mem_Icc.2 ⟨Nat.one_le_iff_ne_zero.2 hj0, hj⟩)
+
+/-- A kernel of order `ℓ` reproduces the polynomials of degree at most `ℓ` at `0`:
+`∫ q(u) K(u) du = q(0)`. -/
+theorem IsKernelOfOrder.integral_eval_mul {K : ℝ → ℝ} {ℓ : ℕ} (hK : IsKernelOfOrder K ℓ)
+    (q : ℝ[X]) (hq : q.natDegree ≤ ℓ) : ∫ u, q.eval u * K u = q.eval 0 := by
+  have hsum (u : ℝ) : q.eval u * K u =
+      ∑ i ∈ Finset.range (ℓ + 1), q.coeff i * (u ^ i * K u) := by
+    rw [eval_eq_sum_range' (Nat.lt_succ_of_le hq), Finset.sum_mul]
+    exact Finset.sum_congr rfl fun _ _ ↦ by ring
+  simp_rw [hsum]
+  rw [integral_finsetSum _ fun i hi ↦
+    (hK.integrable_pow_mul (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).const_mul _]
+  rw [Finset.sum_congr rfl fun i hi ↦ by
+    rw [integral_const_mul, hK.integral_pow_mul (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))]]
+  simp [coeff_zero_eq_eval_zero]
 
 /-- A kernel of order `ℓ ≥ 2` is negative on a set of positive Lebesgue measure (Tsybakov, p. 10):
 if `K ≥ 0` almost everywhere, then `∫ u² K(u) du = 0` forces `K = 0` almost everywhere, against
@@ -147,22 +180,31 @@ theorem integrable_mul_legendreKernel (ℓ : ℕ) {f : ℝ → ℝ} (hf : Integr
   exact (integrable_indicator_iff measurableSet_Icc).2
     (hf.mul_continuousOn (Continuous.continuousOn (by fun_prop)) isCompact_Icc)
 
+/-- On `[-1, 1]` the Legendre kernel `K_ℓ(u)` is the Christoffel–Darboux kernel `K_ℓ(0, u)` of the
+Jacobi polynomials `Pₘ^{(0,0)} = P_m` and their measure, Lebesgue measure on `(-1, 1)`; it vanishes
+outside `[-1, 1]`. -/
+theorem legendreKernel_eq_indicator_cdKernel (ℓ : ℕ) :
+    legendreKernel ℓ = (Icc (-1) 1).indicator (cdKernel (jacobiMeasure 0 0) (jacobi 0 0) ℓ 0) := by
+  have hnorm (m : ℕ) : normSq (jacobiMeasure 0 0) (jacobi 0 0) m = 2 / (2 * m + 1) := by
+    rw [normSq_jacobi (by norm_num) (by norm_num), jacobiNormSq_eq_div (by positivity)]
+    simp [Real.Gamma_nat_eq_factorial, Nat.factorial_ne_zero]
+  rw [legendreKernel_def]
+  congr 1 with u
+  simp only [cdKernel_def, hnorm, jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, eval_mul,
+    eval_C, eval_sub, eval_one, eval_X, sub_zero, mul_one]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  field_simp
+
 /-- **The reproducing property of the Legendre kernel**: `∫ q(u) K_ℓ(u) du = q(0)` for every real
 polynomial `q` of degree at most `ℓ`. -/
 theorem _root_.Polynomial.integral_eval_mul_legendreKernel {ℓ : ℕ} (q : ℝ[X])
     (hq : q.natDegree ≤ ℓ) :
     ∫ u, q.eval u * legendreKernel ℓ u = q.eval 0 := by
-  have h := integral_eval_mul_sum_legP_mul_legP q hq 0
-  rw [sub_zero, one_div] at h
-  simp only [legendreKernel_def]
+  rw [← integral_mul_cdKernel_of_natDegree_le
+    (isOrthogonalityMeasure_jacobiMeasure (α := 0) (β := 0) (by norm_num) (by norm_num))
+    (isOrthogonal_jacobi (by norm_num) (by norm_num)) hq 0, legendreKernel_eq_indicator_cdKernel]
   simp_rw [← indicator_mul_right _ (fun u ↦ eval u q)]
-  rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le (by norm_num), ← mul_right_inj' two_ne_zero, ← h,
-    ← intervalIntegral.integral_const_mul]
-  -- the Legendre kernel is half the Christoffel–Darboux kernel at `y = 0`
-  congr 1 with u
-  simp only [Finset.mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+  rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioo, jacobiMeasure_zero_zero]
 
 /-- The moments of the Legendre kernel: `∫ u^j K_ℓ(u) du` is `1` for `j = 0` and `0` for
 `1 ≤ j ≤ ℓ`. -/
