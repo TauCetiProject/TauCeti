@@ -151,16 +151,6 @@ theorem isInvertible_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ
     (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) : N.IsInvertible :=
   isInvertible_iff_isUnit.2 (isUnit_of_coercive N hc hcoer)
 
-/-- The solution `u = N⁻¹ f` of `N u = f` for an operator `N` with a uniformly coercive real
-quadratic form, with constant `c > 0`, satisfies `‖u‖ ≤ ‖f‖ / c`. -/
-theorem norm_ringInverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
-    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) (f : E) :
-    ‖Ring.inverse N f‖ ≤ ‖f‖ / c := by
-  have hNf := apply_ringInverse_apply (N.isUnit_of_coercive hc hcoer) f
-  have h := N.mul_norm_le_norm_apply_of_coercive hcoer (Ring.inverse N f)
-  rw [hNf] at h
-  rwa [le_div_iff₀ hc, mul_comm]
-
 /-- An operator `N` with a uniformly coercive real quadratic form, with constant `c > 0`, satisfies
 `‖Ring.inverse N‖ ≤ c⁻¹`. No completeness is needed: if `N` is not a unit, `Ring.inverse N = 0`. -/
 theorem norm_ringInverse_le_of_coercive (N : E →L[𝕜] E) {c : ℝ}
@@ -168,6 +158,16 @@ theorem norm_ringInverse_le_of_coercive (N : E →L[𝕜] E) {c : ℝ}
     ‖Ring.inverse N‖ ≤ c⁻¹ :=
   norm_ringInverse_le_of_forall_norm_le (inv_nonneg.mpr hc.le) fun x ↦
     (le_inv_mul_iff₀ hc).mpr (N.mul_norm_le_norm_apply_of_coercive hcoer x)
+
+/-- An operator `N` with a uniformly coercive real quadratic form, with constant `c > 0`, satisfies
+`‖Ring.inverse N f‖ ≤ ‖f‖ / c` for every `f`. No completeness is needed: if `N` is not a unit,
+`Ring.inverse N = 0`. -/
+theorem norm_ringInverse_apply_le_of_coercive (N : E →L[𝕜] E) {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) (f : E) :
+    ‖Ring.inverse N f‖ ≤ ‖f‖ / c := by
+  rw [div_eq_inv_mul]
+  exact ((Ring.inverse N).le_opNorm f).trans
+    (mul_le_mul_of_nonneg_right (N.norm_ringInverse_le_of_coercive hc hcoer) (norm_nonneg f))
 
 /-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` at the vector `x`, then for every `z : 𝕜`,
 `(RCLike.re z - a) * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • 1 - A) x, x⟫_𝕜`. -/
