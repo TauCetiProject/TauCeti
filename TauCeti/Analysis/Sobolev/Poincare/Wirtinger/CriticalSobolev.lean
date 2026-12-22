@@ -99,8 +99,9 @@ median, and replacing the median by the mean costs a factor `2`
   same for an inequality over `W^{1,p}(B)` on each ball `B`, for every `1 ≤ p ≤ ∞`.
 * `TauCeti.W1p.exists_forall_ball_eLpNorm_value_sub_setAverage_le_iff`: for finite `q`, the
   inequality over `W^{1,p}(B)` holds uniformly on all balls exactly at the exponent `p⋆`.
-* `ContDiffOn.lintegral_enorm_sub_setAverage_ball_rpow_le`: the scale-invariant inequality
-  on a ball, in lower-integral form, for a function of class `C¹` on the closed ball.
+* `LipschitzOnWith.lintegral_enorm_sub_setAverage_ball_rpow_le`: the scale-invariant inequality
+  on a ball, in lower-integral form, for a Lipschitz function on the ball.
+* `ContDiffOn.lintegral_enorm_sub_setAverage_ball_rpow_le`: the `C¹` corollary on a closed ball.
 
 ## References
 
@@ -627,17 +628,17 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset
         gcongr
     _ = _ := by ring
 
-/-- **The Sobolev–Poincaré inequality on balls for `C¹` functions.** For an additive Haar
+/-- **The Sobolev–Poincaré inequality on balls for Lipschitz functions.** For an additive Haar
 measure `mu` on a finite-dimensional real inner product space `E` of dimension `n`, a function
-`f : E → ℝ` of class `C¹` on the closed ball `closedBall x t`, and exponents `1 ≤ q`,
-`0 < qstar` with `qstar⁻¹ = q⁻¹ - n⁻¹`,
+`f : E → ℝ` that is `K`-Lipschitz on `ball x t`, and exponents `1 ≤ q`, `0 < qstar` with
+`qstar⁻¹ = q⁻¹ - n⁻¹`,
 
 `(∫⁻ y in ball x t, ‖f y - ⨍ z in ball x t, f z ∂mu‖ₑ ^ qstar ∂mu) ^ qstar⁻¹ ≤
   ofReal (2 ^ (n + 5) * qstar / mu.real (ball 0 1) ^ n⁻¹) *
   (∫⁻ y in ball x t, ‖gradient f y‖ₑ ^ q ∂mu) ^ q⁻¹`. -/
-theorem _root_.ContDiffOn.lintegral_enorm_sub_setAverage_ball_rpow_le {f : E → ℝ} {x : E} {t : ℝ}
-    (hf : ContDiffOn ℝ 1 f (closedBall x t)) {q qstar : ℝ} (hq : 1 ≤ q) (hqstar : 0 < qstar)
-    (hexp : qstar⁻¹ = q⁻¹ - (finrank ℝ E : ℝ)⁻¹) :
+theorem _root_.LipschitzOnWith.lintegral_enorm_sub_setAverage_ball_rpow_le {f : E → ℝ} {x : E}
+    {t : ℝ} {K : ℝ≥0} (hf : LipschitzOnWith K f (ball x t)) {q qstar : ℝ} (hq : 1 ≤ q)
+    (hqstar : 0 < qstar) (hexp : qstar⁻¹ = q⁻¹ - (finrank ℝ E : ℝ)⁻¹) :
     (∫⁻ y in ball x t, ‖f y - ⨍ z in ball x t, f z ∂mu‖ₑ ^ qstar ∂mu) ^ qstar⁻¹ ≤
       ENNReal.ofReal (2 ^ (finrank ℝ E + 5) * qstar /
         mu.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹) *
@@ -650,17 +651,18 @@ theorem _root_.ContDiffOn.lintegral_enorm_sub_setAverage_ball_rpow_le {f : E →
         measure_ball_lt_top.ne, ENNReal.zero_rpow_of_pos hqstar], lintegral_zero,
       ENNReal.zero_rpow_of_pos (inv_pos.2 hqstar)]
     exact bot_le
-  -- Realise `f` on `ball x t` as a `W^{1,q}` element via its Lipschitz bound on `closedBall x t`.
+  -- Realise `f` on `ball x t` as a `W^{1,q}` element via its Lipschitz bound on `ball x t`.
   have hn' : (0 : ℝ) < finrank ℝ E := Nat.cast_pos.2 finrank_pos
   have hq0 : 0 < q := by linarith
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal q) := ⟨by simpa using ENNReal.ofReal_le_ofReal hq⟩
-  obtain ⟨K, hK⟩ := hf.exists_lipschitzOnWith one_ne_zero (convex_closedBall x t)
-    (isCompact_closedBall x t)
-  obtain ⟨K₀, hK₀⟩ := (isCompact_closedBall x t).exists_bound_of_continuousOn hf.continuousOn
+  have hbound : ∀ y ∈ ball x t, |f y| ≤ |f x| + (K : ℝ) * t := fun y hy => by
+    have h1 : |f y - f x| ≤ K * dist y x := by
+      simpa [Real.dist_eq] using hf.dist_le_mul y hy x (mem_ball_self ht)
+    have h2 : (K : ℝ) * dist y x ≤ (K : ℝ) * t :=
+      mul_le_mul_of_nonneg_left (mem_ball.1 hy).le K.coe_nonneg
+    linarith [abs_sub_abs_le_abs_sub (f y) (f x)]
   obtain ⟨u, hu_val, hu_grad⟩ := W1p.exists_value_gradient_ae_eq_of_lipschitzOnWith (mu := mu)
-    (Omega := ⟨ball x t, isOpen_ball⟩) (p := ENNReal.ofReal q) (hK.mono ball_subset_closedBall)
-    (fun y hy => (Real.norm_eq_abs _).symm.trans_le (hK₀ y (ball_subset_closedBall hy)))
-    measure_ball_lt_top.ne
+    (Omega := ⟨ball x t, isOpen_ball⟩) (p := ENNReal.ofReal q) hf hbound measure_ball_lt_top.ne
   -- Apply the `W^{1,q}` ball inequality and convert from `eLpNorm` to lower-integral form.
   have hexp' : (ENNReal.ofReal qstar)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = (ENNReal.ofReal q)⁻¹ := by
     rw [← ENNReal.ofReal_inv_of_pos hqstar, ← ENNReal.ofReal_inv_of_pos hq0,
@@ -682,6 +684,25 @@ theorem _root_.ContDiffOn.lintegral_enorm_sub_setAverage_ball_rpow_le {f : E →
     eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hq0).ne'
       ENNReal.ofReal_ne_top hgm] at h
   simpa only [ENNReal.toReal_ofReal hqstar.le, ENNReal.toReal_ofReal hq0.le, one_div] using h
+
+/-- **The Sobolev–Poincaré inequality on balls for `C¹` functions.** For an additive Haar
+measure `mu` on a finite-dimensional real inner product space `E` of dimension `n`, a function
+`f : E → ℝ` of class `C¹` on the closed ball `closedBall x t`, and exponents `1 ≤ q`,
+`0 < qstar` with `qstar⁻¹ = q⁻¹ - n⁻¹`,
+
+`(∫⁻ y in ball x t, ‖f y - ⨍ z in ball x t, f z ∂mu‖ₑ ^ qstar ∂mu) ^ qstar⁻¹ ≤
+  ofReal (2 ^ (n + 5) * qstar / mu.real (ball 0 1) ^ n⁻¹) *
+  (∫⁻ y in ball x t, ‖gradient f y‖ₑ ^ q ∂mu) ^ q⁻¹`. -/
+theorem _root_.ContDiffOn.lintegral_enorm_sub_setAverage_ball_rpow_le {f : E → ℝ} {x : E} {t : ℝ}
+    (hf : ContDiffOn ℝ 1 f (closedBall x t)) {q qstar : ℝ} (hq : 1 ≤ q) (hqstar : 0 < qstar)
+    (hexp : qstar⁻¹ = q⁻¹ - (finrank ℝ E : ℝ)⁻¹) :
+    (∫⁻ y in ball x t, ‖f y - ⨍ z in ball x t, f z ∂mu‖ₑ ^ qstar ∂mu) ^ qstar⁻¹ ≤
+      ENNReal.ofReal (2 ^ (finrank ℝ E + 5) * qstar /
+        mu.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹) *
+        (∫⁻ y in ball x t, ‖gradient f y‖ₑ ^ q ∂mu) ^ q⁻¹ := by
+  obtain ⟨K, hK⟩ := hf.exists_lipschitzOnWith one_ne_zero (convex_closedBall x t)
+    (isCompact_closedBall x t)
+  exact (hK.mono ball_subset_closedBall).lintegral_enorm_sub_setAverage_ball_rpow_le hq hqstar hexp
 
 /-! ### Only the critical exponent is uniform over balls -/
 
