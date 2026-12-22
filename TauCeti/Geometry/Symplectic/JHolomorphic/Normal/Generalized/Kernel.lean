@@ -323,7 +323,7 @@ theorem generalizedNormalKernel_diffeomorph_comp_eq_bot_iff {Φ : N ≃ₘ⟮I, 
     (fun x ↦ (Φ.isInvertible_mfderiv (by simp)).injective) hJΦ hΦne, fun h ↦ ?_⟩
   have hu : u = (Φ.symm : C^∞⟮I', N'; I, N⟯).comp ((Φ : C^∞⟮I, N; I', N'⟯).comp u) :=
     ContMDiffMap.ext fun x ↦ (Φ.symm_apply_apply (u x)).symm
-  exact generalizedNormalKernel_eq_bot_of_comp hJΦ hΦne hΦ.diffeomorph_symm
+  exact generalizedNormalKernel_eq_bot_of_comp hJΦ hΦne (hΦ.diffeomorph_symm (by simp))
     (fun x ↦ (Φ.symm.isInvertible_mfderiv (by simp)).injective) (hu ▸ hJu) (hu ▸ hne)
     ((generalizedNormalKernel_eq_bot_congr hJu hne hu _ _).1 h)
 

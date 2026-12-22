@@ -483,11 +483,12 @@ theorem IsPseudoholomorphic.comp (hv : IsPseudoholomorphic J K v)
     (hu : IsPseudoholomorphic j J u) : IsPseudoholomorphic j K (v ∘ u) :=
   fun x ↦ (hv (u x)).comp (hu x)
 
-/-- The inverse of a pseudoholomorphic diffeomorphism is pseudoholomorphic. -/
-theorem IsPseudoholomorphic.diffeomorph_symm {Φ : M ≃ₘ⟮I, I'⟯ M'}
-    (hΦ : IsPseudoholomorphic j J Φ) : IsPseudoholomorphic J j Φ.symm :=
+/-- The inverse of a pseudoholomorphic diffeomorphism of class `C^n`, `n ≠ 0`, is
+pseudoholomorphic. -/
+theorem IsPseudoholomorphic.diffeomorph_symm {n : WithTop ℕ∞} {Φ : M ≃ₘ^n⟮I, I'⟯ M'}
+    (hΦ : IsPseudoholomorphic j J Φ) (hn : n ≠ 0) : IsPseudoholomorphic J j Φ.symm :=
   isPseudoholomorphic_iff.2 fun y ↦ by
-    simpa using (Φ.toOpenPartialHomeomorph_mdifferentiable (by simp)).isPseudoholomorphicAt_symm
+    simpa using (Φ.toOpenPartialHomeomorph_mdifferentiable hn).isPseudoholomorphicAt_symm
       (z := y) (by simp) (by simpa using hΦ.isPseudoholomorphicAt (Φ.symm y))
 
 /-! ### Reversing the structures -/

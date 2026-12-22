@@ -121,7 +121,7 @@ namespace IsSuperRigid
 variable {G G'}
 
 /-- A super-rigid curve is nonconstant. -/
-theorem nonconstant (h : IsSuperRigid G J u) : ∃ x₁ x₂, u x₁ ≠ u x₂ :=
+theorem exists_apply_ne (h : IsSuperRigid G J u) : ∃ x₁ x₂, u x₁ ≠ u x₂ :=
   h.isSomewhereInjective.exists_apply_ne
 
 /-- The normal operator of a super-rigid curve itself has trivial kernel: the case `φ = id`. -/
@@ -183,7 +183,7 @@ theorem diffeomorph_comp (h : IsSuperRigid G J u) {Φ : N ≃ₘ⟮I, I'⟯ N'}
     refine (congrArg (fun L : ℂ →L[ℝ] E' ↦ Injective L) hc).mpr ?_
     exact (Φ.isInvertible_mfderiv (by simp)).injective.comp (h.injective_mfderiv x)
   · have hJu := h.isPseudoholomorphic.comp_realContMDiffMap φ φ.holomorphic
-    have hne := exists_comp_finiteHolomorphicMap_ne h.nonconstant φ
+    have hne := exists_comp_finiteHolomorphicMap_ne h.exists_apply_ne φ
     exact (generalizedNormalKernel_diffeomorph_comp_eq_bot_iff hJu hne hΦ hJφ hφne).2
       (h.generalizedNormalKernel_eq_bot φ hJu hne)
 
@@ -197,7 +197,7 @@ theorem isSuperRigid_diffeomorph_comp_iff {Φ : N ≃ₘ⟮I, I'⟯ N'}
   refine ⟨fun h ↦ ?_, fun h ↦ h.diffeomorph_comp hΦ⟩
   have hu : (Φ.symm : C^∞⟮I', N'; I, N⟯).comp ((Φ : C^∞⟮I, N; I', N'⟯).comp u) = u :=
     ContMDiffMap.ext fun x ↦ Φ.symm_apply_apply (u x)
-  exact hu ▸ h.diffeomorph_comp (G' := G) hΦ.diffeomorph_symm
+  exact hu ▸ h.diffeomorph_comp (G' := G) (hΦ.diffeomorph_symm (by simp))
 
 /-- **Super-rigidity and source biholomorphisms.** For a biholomorphism `ψ`, `u ∘ ψ` is
 super-rigid exactly when `u` is. -/
@@ -241,10 +241,7 @@ theorem isSuperRigid_of_genus_eq_zero_of_curveChernNumber_eq_one (hE : finrank �
   · rw [curveUnmarkedVirtualDimension_def, hG, hg, hc]
     norm_num
   have : Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ ℂ) := ⟨by simp [hE]⟩
-  have hne : ∃ x₁ x₂, u x₁ ≠ u x₂ := by
-    obtain ⟨x₁, x₂, h⟩ := hφne
-    refine ⟨φ x₁, φ x₂, ?_⟩
-    simpa only [ContMDiffMap.comp_apply, coe_realContMDiffMap] using h
+  have hne := hinj.exists_apply_ne
   refine generalizedNormalKernel_eq_bot_of_evalFundamentalClass_neg hE hJφ hφne ?_
   rw [evalFundamentalClass_firstChernClass_generalizedNormal_comp G ℂ hJu hne himm φ, hc,
     eulerChar_eq_two_sub_two_mul_genus S, hg]

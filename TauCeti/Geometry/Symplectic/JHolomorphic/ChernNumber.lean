@@ -47,7 +47,7 @@ smooth map of `φ` (`TauCeti.realContMDiffMap`).
 ## Implementation notes
 
 The complex tangent bundle `(TN, J)` has no canonical complex model fibre. As in
-`TauCeti.firstChernClass`, a complex vector space `G'` with `dim N = 2 dim_ℂ G'` is a parameter;
+`TauCeti.firstChernClass`, a complex vector space `G` with `dim N = 2 dim_ℂ G` is a parameter;
 by `TauCeti.curveChernNumber_eq_of_model` and `TauCeti.curveUnmarkedVirtualDimension_eq_of_model`
 the Chern number and the virtual dimension do not depend on it.
 
