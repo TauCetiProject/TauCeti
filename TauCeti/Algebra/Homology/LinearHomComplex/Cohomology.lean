@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Cohomology
 public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
+public import TauCeti.Algebra.Homology.Embedding.Regrade
 
 /-!
 # Cohomology of linear Hom complexes
@@ -26,6 +27,7 @@ induced on cohomology classes by any chain map of linear Hom complexes.
 public section
 
 open CategoryTheory Limits CochainComplex CochainComplex.HomComplex
+  HomologicalComplex ComplexShape
 
 universe v u w
 
@@ -122,5 +124,95 @@ theorem linearHomComplexHomologyLinearEquiv_homologyMap_precomp {K' : CochainCom
     ← Cocycle.equivHomShift_symm_precomp, linearHomComplexHomologyLinearEquiv,
     LinearEquiv.trans_apply, homologyLinearEquiv_homologyMap_symm_mk R _ x (x.precomp f) (by simp),
     CohomologyClass.homLinearEquiv_mk]
+
+/-- The homology in degree `n` of the linear Hom complex returned to homological indexing
+identifies with morphisms `F ⟶ G⟦-n⟧` in the homotopy category. -/
+noncomputable def restrictionLinearHomComplexHomologyAddEquiv
+    (F G : CochainComplex C ℤ) (n : ℤ) :
+    ((linearHomComplex R F G).restriction embeddingDownIntUpInt).homology n ≃+
+      ((HomotopyCategory.quotient C _).obj F ⟶ (HomotopyCategory.quotient C _).obj (G⟦-n⟧)) :=
+  ((restrictionDownIntUpIntHomologyIso (linearHomComplex R F G) n (-n)
+    (add_neg_cancel n)).toLinearEquiv.trans
+      (linearHomComplexHomologyLinearEquiv R F G (-n))).toAddEquiv
+
+/-- The comparison is the regrading isomorphism followed by the cohomology comparison. -/
+theorem restrictionLinearHomComplexHomologyAddEquiv_apply (F G : CochainComplex C ℤ) (n : ℤ)
+    (z : ((linearHomComplex R F G).restriction embeddingDownIntUpInt).homology n) :
+    restrictionLinearHomComplexHomologyAddEquiv R F G n z =
+      linearHomComplexHomologyLinearEquiv R F G (-n)
+        ((restrictionDownIntUpIntHomologyIso (linearHomComplex R F G) n (-n)
+          (add_neg_cancel n)).hom z) := (rfl)
+
+/-- The class of a cocycle under the regraded Hom-complex comparison. -/
+@[simp]
+theorem restrictionLinearHomComplexHomologyAddEquiv_symm_mk {n : ℤ}
+    (z : Cocycle K L (-n)) :
+    restrictionLinearHomComplexHomologyAddEquiv R K L n
+      ((restrictionDownIntUpIntHomologyIso (linearHomComplex R K L) n (-n)
+        (add_neg_cancel n)).inv ((homologyLinearEquiv R K L (-n)).symm (CohomologyClass.mk z))) =
+      (HomotopyCategory.quotient C _).map (Cocycle.equivHomShift.symm z) := by
+  simp [restrictionLinearHomComplexHomologyAddEquiv]
+
+/-- The homology class of a cycle in the regraded linear Hom complex corresponds to the
+homotopy class of the cocycle with the same underlying cochain. -/
+theorem restrictionLinearHomComplexHomologyAddEquiv_homologyπ {n : ℤ}
+    (x : ((linearHomComplex R K L).restriction embeddingDownIntUpInt).cycles n)
+    (z : Cocycle K L (-n))
+    (hz : ((linearHomComplex R K L).restriction embeddingDownIntUpInt).iCycles n x =
+      (z : Cochain K L (-n))) :
+    restrictionLinearHomComplexHomologyAddEquiv R K L n
+      (((linearHomComplex R K L).restriction embeddingDownIntUpInt).homologyπ n x) =
+        (HomotopyCategory.quotient C _).map (Cocycle.equivHomShift.symm z) := by
+  let X := linearHomComplex R K L
+  let e := X.restrictionDownIntUpIntCyclesIso n (-n) (add_neg_cancel n)
+  let d := linearLeftHomologyData R K L (-n)
+  have he : d.cyclesIso.hom (e.hom x) = z := by
+    apply Cocycle.ext
+    have h := congr($(d.cyclesIso_hom_comp_i) (e.hom x))
+    have h' := congr($(X.restrictionDownIntUpIntCyclesIso_hom_iCycles n (-n)
+      (add_neg_cancel n)) x)
+    simp only [ConcreteCategory.comp_apply] at h h'
+    have h'' : X.iCycles (-n) (e.hom x) = (z : Cochain K L (-n)) := by
+      refine Eq.trans ?_ hz
+      simpa [e, restrictionXIso] using h'
+    exact h.trans h''
+  have hπ := congr($(X.homologyπ_restrictionDownIntUpIntHomologyIso_hom n (-n)
+    (add_neg_cancel n)) x)
+  have hπ' := congr($(d.homologyπ_comp_homologyIso_hom) (e.hom x))
+  simp only [ConcreteCategory.comp_apply] at hπ hπ'
+  have hx : X.homologyπ (-n) (e.hom x) =
+      (homologyLinearEquiv R K L (-n)).symm (CohomologyClass.mk z) := by
+    apply (homologyLinearEquiv R K L (-n)).injective
+    rw [LinearEquiv.apply_symm_apply, homologyLinearEquiv, Iso.toLinearEquiv_apply]
+    exact hπ'.trans (congrArg (CohomologyClass.mk) he)
+  rw [← restrictionLinearHomComplexHomologyAddEquiv_symm_mk R z]
+  apply congrArg (restrictionLinearHomComplexHomologyAddEquiv R K L n)
+  apply (X.restrictionDownIntUpIntHomologyIso n (-n) (add_neg_cancel n)).toLinearEquiv.injective
+  simp only [Iso.toLinearEquiv_apply]
+  have hcancel := congr($((X.restrictionDownIntUpIntHomologyIso n (-n)
+    (add_neg_cancel n)).inv_hom_id) ((homologyLinearEquiv R K L (-n)).symm (CohomologyClass.mk z)))
+  simp only [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] at hcancel
+  exact hπ.trans (hx.trans hcancel.symm)
+
+/-- Precomposition and postcomposition on regraded Hom-complex homology correspond to
+composition in the homotopy category. -/
+theorem restrictionLinearHomComplexHomologyAddEquiv_homologyMap
+    {K' L' : CochainComplex C ℤ} (f : K' ⟶ K) (g : L ⟶ L') (n : ℤ)
+    (z : ((linearHomComplex R K L).restriction embeddingDownIntUpInt).homology n) :
+    restrictionLinearHomComplexHomologyAddEquiv R K' L' n
+      (homologyMap (restrictionMap (linearHomComplexPrecomp R f L ≫
+        linearHomComplexPostcomp R K' g) embeddingDownIntUpInt) n z) =
+      (HomotopyCategory.quotient C _).map f ≫
+        restrictionLinearHomComplexHomologyAddEquiv R K L n z ≫
+          (HomotopyCategory.quotient C _).map (g⟦-n⟧') := by
+  have h := restrictionDownIntUpIntHomologyIso_hom_naturality
+    (linearHomComplex R K L) n (-n) (add_neg_cancel n)
+    (linearHomComplexPrecomp R f L ≫ linearHomComplexPostcomp R K' g)
+  simp only [restrictionLinearHomComplexHomologyAddEquiv_apply]
+  have hz := congr($(h) z)
+  simp only [ConcreteCategory.comp_apply, homologyMap_comp] at hz
+  rw [hz]
+  simp [linearHomComplexHomologyLinearEquiv_homologyMap_postcomp,
+    linearHomComplexHomologyLinearEquiv_homologyMap_precomp, Category.assoc]
 
 end TauCeti

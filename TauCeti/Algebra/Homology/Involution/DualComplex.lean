@@ -270,7 +270,7 @@ theorem formDualComplexEval_comp_formDualComplexMap_formDualComplexEval :
 
 /-- The dual of the inverse bidual map is the bidual map of the dual complex. -/
 @[simp]
-theorem formDualComplexMap_inv_eval [IsIso (J.formDualComplexEval K)] :
+theorem formDualComplexMap_inv_formDualComplexEval [IsIso (J.formDualComplexEval K)] :
     J.formDualComplexMap (inv (J.formDualComplexEval K)) =
       J.formDualComplexEval (J.formDualComplex K) := by
   calc
