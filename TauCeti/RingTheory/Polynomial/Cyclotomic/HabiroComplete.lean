@@ -48,6 +48,11 @@ and if multiplication by every `Φ_d(X)` is invertible on `M`, that is every der
 Completeness cannot be dropped here: over `ℚ`, the field of rational functions `ℚ(X)` is a nonzero
 module on which every `Φ_d(X)` acts invertibly.
 
+The variable `X` itself acts bijectively on every Habiro-complete module
+(`TauCeti.IsHabiroComplete.bijective_X_smul`) and invertibly on every Habiro-complete object
+(`TauCeti.isIso_X_smul_id_of_habiroComplete`), because `X ^ m - 1` acts as `-1` on the kernel and on
+the cokernel of `X`.
+
 Habiro-completeness is derived completeness at the multiplicative subset `S`
 (`TauCeti.habiroComplete_eq_derivedCompleteAt`), so the Habiro-complete objects form a reflective
 subcategory of `D(R[X])`: every `M` has a **Habiro completion**
@@ -78,6 +83,8 @@ for the fibre `C` of `R[X] → S⁻¹R[X]`, since `RHom_{R[X]}(-, M)` turns the 
 * `TauCeti.isZero_of_habiroComplete_of_isIso_cyclotomic_smul`,
   `TauCeti.isIso_of_habiroComplete_of_isIso_cyclotomic_smul`: cyclotomic conservativity;
   cyclotomic reductions detect zero objects and isomorphisms between Habiro-complete objects.
+* `TauCeti.IsHabiroComplete.bijective_X_smul`, `TauCeti.isIso_X_smul_id_of_habiroComplete`: the
+  variable acts invertibly on Habiro-complete modules and objects.
 * `Reflective (TauCeti.habiroComplete R).ι`: the Habiro completion, the reflection of `D(R[X])` onto
   the Habiro-complete objects; as an endofunctor of `D(R[X])` it is
   `TauCeti.derivedCompletionAt (TauCeti.xPowSubOneSubmonoid R)`.
@@ -171,6 +178,13 @@ theorem IsHabiroComplete.subsingleton_of_surjective_cyclotomic_smul (hM : IsHabi
   obtain ⟨z, rfl⟩ := hp y
   obtain ⟨w, rfl⟩ := hq z
   exact ⟨w, mul_smul p q w⟩
+
+/-- The variable `X` acts bijectively on every Habiro-complete module. -/
+theorem IsHabiroComplete.bijective_X_smul (hM : IsHabiroComplete R M) :
+    Function.Bijective fun y : M ↦ (X : R[X]) • y :=
+  (isHabiroComplete_iff.1 hM).bijective_smul_of_dvd_add_one fun k ↦ by
+    rw [sub_add_cancel]
+    exact dvd_pow_self X k.succ_ne_zero
 
 end Module
 
@@ -311,6 +325,13 @@ theorem isIso_of_habiroComplete_of_isIso_cyclotomic_smul
     (h : ∀ d, 0 < d → IsIso (cyclotomic d R • 𝟙 K)) : IsIso f :=
   (Pretriangulated.Triangle.isZero₃_iff_isIso₁ _ hT).1
     (isZero_of_habiroComplete_of_isIso_cyclotomic_smul (habiroComplete_of_distTriang₃ _ hT hM hN) h)
+
+/-- The variable `X` acts invertibly on every Habiro-complete object of `D(R[X])`. -/
+theorem isIso_X_smul_id_of_habiroComplete (hM : habiroComplete R M) :
+    IsIso ((X : R[X]) • 𝟙 M) := by
+  refine (DerivedCategory.isIso_iff _ _).2 fun n ↦ ?_
+  rw [Functor.map_smul, CategoryTheory.Functor.map_id, ConcreteCategory.isIso_iff_bijective]
+  exact (habiroComplete_iff_isHabiroComplete_homology.1 hM n).bijective_X_smul
 
 end Derived
 
