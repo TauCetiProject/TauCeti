@@ -39,6 +39,8 @@ open Filter Topology
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {A : Type*} [NormedRing A] [NormedAlgebra ℚ_[ℓ] A]
 
+namespace TauCeti
+
 /-- If the powers of `x` are close to `1`, then `x ^ ℓ` is closer to `1` than `x`. -/
 private theorem norm_pow_sub_one_le {x : A} {ε : ℝ} (hε : ε ≤ 1 / (4 * ℓ))
     (hx : ∀ i : ℕ, ‖x ^ i - 1‖ ≤ ε) : ‖x ^ ℓ - 1‖ ≤ 3 / 4 * ‖x - 1‖ := by
@@ -73,9 +75,15 @@ theorem norm_pow_pow_sub_one_le_of_forall_norm_pow_sub_one_le {x : A} {ε : ℝ}
     calc 3 / 4 * ‖x ^ ℓ ^ n - 1‖ ≤ 3 / 4 * ((3 / 4) ^ n * ε) := by gcongr
       _ = (3 / 4) ^ (n + 1) * ε := by ring
 
+end TauCeti
+
 namespace MonoidHom
 
-variable {G : Type*} [Group G] {f : G →* A} {ε : ℝ}
+variable {ε : ℝ}
+
+section Monoid
+
+variable {G : Type*} [Monoid G] {f : G →* A}
 
 /-- Let `f` be a homomorphism to the multiplicative monoid of `A` whose values are within
 `ε ≤ 1 / (4 ℓ)` of `1`. Then `f (g n ^ ℓ ^ n)` tends to `1` for each sequence `g`. -/
@@ -84,7 +92,7 @@ theorem tendsto_apply_pow_pow (hε : ε ≤ 1 / (4 * ℓ)) (hf : ∀ g, ‖f g -
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (g := fun n ↦ (3 / 4) ^ n * ε) (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) ?_
   · rw [map_pow]
-    refine norm_pow_pow_sub_one_le_of_forall_norm_pow_sub_one_le hε (fun i ↦ ?_) n
+    refine TauCeti.norm_pow_pow_sub_one_le_of_forall_norm_pow_sub_one_le hε (fun i ↦ ?_) n
     rw [← map_pow]
     exact hf _
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (3 / 4 : ℝ)) (by norm_num)
@@ -99,12 +107,14 @@ theorem eq_one_of_forall_exists_pow (hε : ε ≤ 1 / (4 * ℓ)) (hf : ∀ g, �
   exact tendsto_nhds_unique (l := atTop) (tendsto_const_nhds.congr fun n ↦ (hy n).symm)
     (tendsto_apply_pow_pow hε hf y)
 
+end Monoid
+
 /-- **Pro-`p` elements act trivially for `p ≠ ℓ`.** Let `f` be a continuous homomorphism whose
 values are within `ε ≤ 1 / (4 ℓ)` of `1`. If `x ^ p ^ n` tends to `1` and `p` is prime to `ℓ`, then
 `f x = 1`. -/
-theorem eq_one_of_tendsto_pow_pow [TopologicalSpace G] (hfc : Continuous f) (hε : ε ≤ 1 / (4 * ℓ))
-    (hf : ∀ g, ‖f g - 1‖ ≤ ε) {p : ℕ} (hp : p.Coprime ℓ) {x : G}
-    (hx : Tendsto (fun n ↦ x ^ p ^ n) atTop (𝓝 1)) : f x = 1 := by
+theorem eq_one_of_tendsto_pow_pow {G : Type*} [Group G] [TopologicalSpace G] {f : G →* A}
+    (hfc : Continuous f) (hε : ε ≤ 1 / (4 * ℓ)) (hf : ∀ g, ‖f g - 1‖ ≤ ε) {p : ℕ}
+    (hp : p.Coprime ℓ) {x : G} (hx : Tendsto (fun n ↦ x ^ p ^ n) atTop (𝓝 1)) : f x = 1 := by
   have hdvd (n : ℕ) : (ℓ ^ n : ℤ) ∣ 1 - (p : ℤ) ^ (n * (ℓ ^ n).totient) := by
     have := (Nat.ModEq.pow_totient (hp.pow_right n)).pow n
     rw [← pow_mul, one_pow, mul_comm] at this

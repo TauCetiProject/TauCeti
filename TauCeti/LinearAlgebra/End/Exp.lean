@@ -11,8 +11,10 @@ public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.Algebra.Module.BigOperators
+import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import Mathlib.Algebra.Algebra.Tower
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 /-!
 # The exponential of a nilpotent or locally nilpotent endomorphism
@@ -71,6 +73,9 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   submodule stable under it whose coefficient semiring carries a compatible `ℚ`-action.
 * `Module.End.exp_apply_of_apply_eq_zero`: the exponential of a nilpotent endomorphism fixes the
   vectors in its kernel.
+* `IsNilpotent.exp_smul_eq_sum_range_finrank`: on a finite-dimensional vector space, the
+  exponential of a multiple `x • N` of a nilpotent endomorphism is its exponential series
+  truncated at the dimension.
 * `LinearMap.exp_bilinear_of_leibniz`: a Leibniz-compatible bilinear pairing intertwines the
   exponentials of nilpotent endomorphisms.
 -/
@@ -525,3 +530,17 @@ theorem restrictScalars_expAlgEquiv (D : Module.End S A)
 end RestrictScalars
 
 end Module.End
+
+/-- On a finite-dimensional vector space, the exponential of a multiple `x • N` of a nilpotent
+endomorphism `N` is the sum of `(x ^ i / i!) • N ^ i` over `i < finrank K V`. -/
+theorem IsNilpotent.exp_smul_eq_sum_range_finrank {K V : Type*} [Field K] [Algebra ℚ K]
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] [Module ℚ V]
+    {N : Module.End K V} (hN : IsNilpotent N) (x : K) :
+    IsNilpotent.exp (x • N) =
+      ∑ i ∈ range (Module.finrank K V), (x ^ i / (i.factorial : K)) • N ^ i := by
+  have h0 : (x • N) ^ Module.finrank K V = 0 := by
+    have h := (x • N).aeval_self_charpoly
+    rwa [(hN.smul x).charpoly_eq_X_pow_finrank, map_pow, Polynomial.aeval_X] at h
+  rw [IsNilpotent.exp_eq_sum h0]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [smul_pow, ← algebraMap_smul K, smul_smul, map_inv₀, map_natCast, div_eq_inv_mul]

@@ -53,7 +53,6 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   series `∑ₙ pⁿ aₙ` converges in `ℤ_p` (`PadicInt.summable_pow_mul`) and the powers `‖p‖ ^ n`
   tend to zero along the cofinite filter (`PadicInt.tendsto_norm_p_pow_cofinite`,
   `PadicInt.tendsto_norm_p_pow_mul_cofinite`).
-* `PadicInt.isOpen_ofPred_dvd`: the multiples of a nonzero element form an open subset of `ℤ_p`.
 * `PadicInt.not_isOpen_singleton_zero`, `PadicInt.not_isOpen_singleton_one_multiplicative`: `ℤ_p`
   is not discrete, as a ring or as the group `Multiplicative ℤ_[p]`.
 * `PadicInt.isUnit_one_add_of_dvd`: `1 + x` is a unit of `ℤ_[p]` whenever `p ∣ x`.
@@ -226,20 +225,6 @@ theorem isUnit_one_add_of_dvd {x : ℤ_[p]} (hx : (p : ℤ_[p]) ∣ x) : IsUnit 
 theorem isUnit_of_dvd_one_sub_sq {d : ℤ_[p]} (h : (p : ℤ_[p]) ∣ 1 - d ^ 2) : IsUnit d :=
   (isUnit_pow_iff two_ne_zero).mp (IsLocalRing.isUnit_of_mem_nonunits_one_sub_self _
     (mem_nonunits.mpr ((norm_lt_one_iff_dvd _).mpr h)))
-
-/-- The multiples of a nonzero element form an open subset of `ℤ_p`. -/
-theorem isOpen_ofPred_dvd {c : ℤ_[p]} (hc : c ≠ 0) :
-    IsOpen {x : ℤ_[p] | c ∣ x} := by
-  have hset : {x : ℤ_[p] | c ∣ x} = Metric.closedBall 0 ((p : ℝ) ^ (-c.valuation : ℤ)) := by
-    ext x
-    rw [Set.mem_ofPred_eq, mem_closedBall_zero_iff, norm_le_pow_iff_mem_span_pow,
-      Ideal.mem_span_singleton]
-    nth_rw 1 [unitCoeff_spec hc]
-    exact Units.mul_left_dvd
-  rw [hset]
-  exact IsUltrametricDist.isOpen_closedBall _ (by
-    have : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
-    positivity)
 
 /-- A natural number prime to `p` is a unit in `ℤ_p`. -/
 theorem isUnit_natCast_of_coprime {n : ℕ} (h : p.Coprime n) : IsUnit (n : ℤ_[p]) :=

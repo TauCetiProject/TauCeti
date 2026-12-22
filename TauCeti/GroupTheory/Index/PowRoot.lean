@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.Data.Nat.GCD
 
 /-!
@@ -20,9 +21,9 @@ public section
 
 /-- Let `H` be a subgroup of finite index of a group. If `x ∈ H` has an `ℓ ^ n`-th root in the group
 for each `n`, then it has an `ℓ ^ n`-th root in `H` for each `n`. -/
-@[to_additive /-- Let `H` be a subgroup of finite index of an additive group. If `x ∈ H` is
-divisible by `ℓ ^ n` in the group for each `n`, then it is divisible by `ℓ ^ n` in `H` for
-each `n`. -/]
+@[to_additive AddSubgroup.exists_mem_pow_nsmul_eq /-- Let `H` be a subgroup of finite index of an
+additive group. If `x ∈ H` is divisible by `ℓ ^ n` in the group for each `n`, then it is divisible
+by `ℓ ^ n` in `H` for each `n`. -/]
 theorem Subgroup.exists_mem_pow_pow_eq {G : Type*} [Group G] (H : Subgroup G) [H.FiniteIndex]
     {ℓ : ℕ} {x : G} (hx : x ∈ H) (h : ∀ n : ℕ, ∃ y, y ^ ℓ ^ n = x) (n : ℕ) :
     ∃ y ∈ H, y ^ ℓ ^ n = x := by
@@ -35,9 +36,8 @@ theorem Subgroup.exists_mem_pow_pow_eq {G : Type*} [Group G] (H : Subgroup G) [H
     rw [← pow_mul, hk, mul_right_comm, pow_mul]
     exact H.pow_mem hym k
   have h2 : (y ^ ℓ ^ H.index) ^ ℓ ^ n = x := by rw [← pow_mul, ← pow_add, add_comm, hy]
-  refine ⟨y ^ ℓ ^ H.index, ?_, h2⟩
   rw [← h2] at hx
-  generalize y ^ ℓ ^ H.index = z at h1 hx ⊢
-  have := H.mul_mem (H.zpow_mem h1 (c.gcdA (ℓ ^ n))) (H.zpow_mem hx (c.gcdB (ℓ ^ n)))
-  rwa [← zpow_natCast z c, ← zpow_natCast z (ℓ ^ n), ← zpow_mul, ← zpow_mul, ← zpow_add,
-    ← Nat.gcd_eq_gcd_ab, (hc.pow_right n).gcd_eq_one, Nat.cast_one, zpow_one] at this
+  obtain ⟨i, j, hij⟩ := TauCeti.exists_zpow_mul_zpow_eq_of_coprime (G := G) (hc.pow_right n)
+  refine ⟨y ^ ℓ ^ H.index, ?_, h2⟩
+  rw [← hij (y ^ ℓ ^ H.index)]
+  exact H.mul_mem (H.zpow_mem h1 i) (H.zpow_mem hx j)

@@ -9,7 +9,8 @@ public import TauCeti.NumberTheory.Padics.UnipotentHom
 public import TauCeti.RepresentationTheory.Exp.Monodromy
 public import TauCeti.RingTheory.Nilpotent.QuasiUnipotent
 import TauCeti.Algebra.Module.Rat
-import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.ProperSpace
+import Mathlib.Topology.Algebra.Ring.Compact
 
 /-!
 # Exponential monodromy for a character to the `ℓ`-adic integers
@@ -108,18 +109,21 @@ theorem exists_hasExpMonodromy {ρ : Representation E I V} (hρ : ∀ v, Continu
   refine ⟨(c : ℚ)⁻¹ • log (h (ofAdd 1) : Module.End E V), (isNilpotent_log hu').smul _,
     J ⊓ (Ideal.span {(c : ℤ_[ℓ])}).toAddSubgroup.toSubgroup.comap t.toMonoidHom,
     hJ.inter ?_, ?_⟩
-  · have hset := PadicInt.isOpen_ofPred_dvd (p := ℓ) (Nat.cast_ne_zero.2 hc)
-    convert hset.preimage (continuous_toAdd.comp t.continuous) using 1
-    ext σ
-    exact Ideal.mem_span_singleton
+  · have hI : Ideal.span {(c : ℤ_[ℓ])} ≠ ⊥ :=
+      Ideal.span_singleton_eq_bot.not.2 (Nat.cast_ne_zero.2 hc)
+    exact (IsDedekindDomain.isOpen_of_ne_bot hI).preimage (continuous_toAdd.comp t.continuous)
   · rintro σ ⟨hσ, hσc⟩
-    obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.1 hσc
-    have hy' : (t σ).toAdd = c * y := hy
+    rw [SetLike.mem_coe, Subgroup.mem_toSubmonoid, Subgroup.mem_comap,
+      Multiplicative.mem_toSubgroup, Submodule.mem_toAddSubgroup,
+      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] at hσc
+    obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.1 hσc
     have htσ : t σ = ofAdd y ^ c := toAdd.injective <| by
-      rw [hy', toAdd_pow, toAdd_ofAdd, nsmul_eq_mul]
-    rw [← hh _ σ hσ htσ, h.padicInt_coe_apply_eq_exp_smul_log hcont hu' y, hy']
+      rw [← hy, toAdd_pow, toAdd_ofAdd, nsmul_eq_mul, Nat.cast_comm]
+    rw [← hh _ σ hσ htσ, h.padicInt_coe_apply_eq_exp_smul_log hcont hu' y, ← hy]
     congr 1
-    rw [PadicInt.coe_mul, PadicInt.coe_natCast, map_mul, map_natCast, mul_comm, mul_smul,
-      Nat.cast_smul_eq_nsmul, smul_comm c, TauCeti.inv_natCast_smul_nsmul hc]
+    simp only [PadicInt.coe_mul, PadicInt.coe_natCast, map_mul, map_natCast, mul_smul,
+      Nat.cast_smul_eq_nsmul]
+    -- `c • (c : ℚ)⁻¹ • L = L`
+    rw [smul_comm c, TauCeti.inv_natCast_smul_nsmul hc]
 
 end Representation
