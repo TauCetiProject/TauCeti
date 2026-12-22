@@ -30,6 +30,8 @@ included since all basic `L¹` and exponent-monotonicity properties hold for `1 
 ## Main declarations
 
 * `TauCeti.IsHardyAtom`: `(1, q)`-atoms (ball atoms and, when `μ(univ) < ∞`, the constant atom).
+* `TauCeti.isHardyAtom_zero_iff`, `isHardyAtom_measure_zero_iff`, `isHardyAtom_congr_ae`:
+  characterizations for the zero function, the zero measure, and a.e.-equivalent functions.
 * `TauCeti.IsHardyAtom.one_le`, `memLp`, `aestronglyMeasurable`, `integral_eq_zero`, `congr_ae`,
   `mono_exponent`, `eLpNorm_one_le_one`, `integrable`: basic `L¹`/measurability API.
 
@@ -69,6 +71,19 @@ inductive IsHardyAtom (a : X → 𝕜) (q : ℝ≥0∞) (μ : Measure X) : Prop
 theorem IsHardyAtom.one_le (ha : IsHardyAtom a q μ) : 1 ≤ q := by
   cases ha <;> assumption
 
+/-- The zero function is a `(1, q)`-atom if and only if `1 ≤ q`. -/
+@[to_fun (attr := simp) isHardyAtom_fun_zero_iff]
+theorem isHardyAtom_zero_iff : IsHardyAtom (0 : X → 𝕜) q μ ↔ 1 ≤ q := by
+  refine ⟨IsHardyAtom.one_le, fun hq ↦ ?_⟩
+  rcases isEmpty_or_nonempty X with _ | hX
+  · exact .of_const hq (by simp) (Eventually.of_forall isEmptyElim)
+  · exact .of_ball (x := hX.some) (r := 1) hq zero_lt_one (by simp) (by simp) (by simp)
+
+/-- Every function is a `(1, q)`-atom for the zero measure if and only if `1 ≤ q`. -/
+@[simp]
+theorem isHardyAtom_measure_zero_iff : IsHardyAtom a q (0 : Measure X) ↔ 1 ≤ q :=
+  ⟨IsHardyAtom.one_le, fun hq ↦ .of_const hq (by simp) (by simp [EventuallyEq])⟩
+
 /-- Every `(1, q)`-atom lies in `L^q`. -/
 theorem IsHardyAtom.memLp (ha : IsHardyAtom a q μ) : MemLp a q μ := by
   rcases ha with @⟨x, r, hq, _, hsupp, hnorm, _⟩ | ⟨_, hμ, hae⟩
@@ -94,7 +109,7 @@ theorem IsHardyAtom.aestronglyMeasurable (ha : IsHardyAtom a q μ) :
 
 /-- On a space of infinite total measure, every `(1, q)`-atom has integral zero (the constant
 atom only exists when `μ univ < ∞`). -/
-theorem IsHardyAtom.integral_eq_zero (hμ : μ univ = ∞) (ha : IsHardyAtom a q μ) :
+theorem IsHardyAtom.integral_eq_zero (ha : IsHardyAtom a q μ) (hμ : μ univ = ∞) :
     ∫ y, a y ∂μ = 0 := by
   rcases ha with ⟨_, _, _, _, hmean⟩ | ⟨_, hlt, _⟩
   · exact hmean
@@ -110,10 +125,16 @@ theorem IsHardyAtom.congr_ae (ha : IsHardyAtom a q μ) (hab : a =ᵐ[μ] b) :
     · rwa [← integral_congr_ae hab]
   · exact IsHardyAtom.of_const hq hμ (hab.symm.trans hae)
 
+/-- Being a `(1, q)`-atom depends only on the almost everywhere equivalence class of the
+function. -/
+theorem isHardyAtom_congr_ae (hab : a =ᵐ[μ] b) :
+    IsHardyAtom a q μ ↔ IsHardyAtom b q μ :=
+  ⟨fun ha ↦ ha.congr_ae hab, fun hb ↦ hb.congr_ae hab.symm⟩
+
 /-- Exponent monotonicity for atoms: for `1 ≤ q₂ ≤ q₁`, every `(1, q₁)`-atom is a
 `(1, q₂)`-atom. -/
 theorem IsHardyAtom.mono_exponent {q₁ q₂ : ℝ≥0∞}
-    (hq₂ : 1 ≤ q₂) (hq : q₂ ≤ q₁) (ha : IsHardyAtom a q₁ μ) : IsHardyAtom a q₂ μ := by
+    (ha : IsHardyAtom a q₁ μ) (hq₂ : 1 ≤ q₂) (hq : q₂ ≤ q₁) : IsHardyAtom a q₂ μ := by
   have hmeas := ha.aestronglyMeasurable
   rcases ha with @⟨x, r, _, hr, hsupp, hnorm, hmean⟩ | ⟨_, hμ, hae⟩
   · refine IsHardyAtom.of_ball hq₂ hr hsupp ?_ hmean
@@ -137,6 +158,7 @@ theorem IsHardyAtom.eLpNorm_one_le_one (ha : IsHardyAtom a q μ) : eLpNorm a 1 �
     exact (mul_le_mul_left ENNReal.ofReal_toReal_le _).trans (ENNReal.inv_mul_le_one (μ univ))
 
 /-- Every `(1, q)`-atom is integrable. -/
+@[fun_prop]
 theorem IsHardyAtom.integrable (ha : IsHardyAtom a q μ) : Integrable a μ :=
   memLp_one_iff_integrable.1 <| (memLp_iff_eLpNorm_of_pos zero_lt_one).2
     (ha.eLpNorm_one_le_one.trans_lt ENNReal.one_lt_top)
