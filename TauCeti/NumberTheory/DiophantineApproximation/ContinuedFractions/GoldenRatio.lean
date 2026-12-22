@@ -38,18 +38,18 @@ fractions.
 * `TauCeti.den_convergent_goldenRatio`, `TauCeti.num_convergent_goldenRatio`,
   `TauCeti.convergent_goldenRatio`: the convergents of `φ` are `fib (n + 2) / fib (n + 1)`, in
   lowest terms.
-* `Real.convDen_goldenRatio`, `Nat.convNum_goldenRatio`: the denominator and numerator are
+* `Real.convDen_goldenRatio`, `Real.convNum_goldenRatio`: the denominator and numerator are
   `fib (n + 1)` and `fib (n + 2)`, respectively.
 * `Real.goldenRatio_pow_le_mul_convDen`: `φ ^ n ≤ φ * qₙ` for `n = 0` and for every
   real number whose continued fraction has not terminated at `n - 1`.
 * `TauCeti.den_convergent_goldenRatio_mul_sub_num`, `TauCeti.goldenRatio_sub_convergent`: the
   exact error of the `n`-th convergent.
-* `TauCeti.den_convergent_goldenRatio_mul_abs`, `Nat.convDen_mul_abs_convErr_goldenRatio`,
+* `TauCeti.den_convergent_goldenRatio_mul_abs`, `Real.convDen_mul_abs_convErr_goldenRatio`,
   `TauCeti.tendsto_den_convergent_goldenRatio_mul_abs`: at the `n`-th convergent `p / q`,
   `q * |q * φ - p| = (1 - (-ψ ^ 2) ^ (n + 1)) / √5`, which tends to `1 / √5`.
-* `Nat.convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five_iff`,
-  `Even.inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio` show that the scaled error is
-  strictly below `1 / √5` exactly at odd indices and strictly above it at even indices.
+* `Real.convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five_iff`,
+  `Real.inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio_iff`: the scaled error lies
+  below `1 / √5` exactly at odd indices and above it exactly at even indices.
 
 ## References
 
@@ -151,7 +151,7 @@ theorem num_convergent_goldenRatio (n : ℕ) : (convergent φ n).num = Nat.fib (
 
 /-- The convergent numerators of the golden ratio are the Fibonacci numbers shifted by two. -/
 @[simp]
-theorem _root_.Nat.convNum_goldenRatio (k : ℕ) : Real.convNum φ k = Nat.fib (k + 2) := by
+theorem _root_.Real.convNum_goldenRatio (k : ℕ) : Real.convNum φ k = Nat.fib (k + 2) := by
   rw [Real.convNum_def, num_convergent_goldenRatio]
 
 /-- The convergents of the golden ratio are the ratios of consecutive Fibonacci numbers. -/
@@ -222,26 +222,29 @@ theorem den_convergent_goldenRatio_mul_abs (n : ℕ) :
 
 /-- The scaled error at the `k`-th convergent of the golden ratio in terms of its conjugate `ψ`. -/
 @[simp↓]
-theorem _root_.Nat.convDen_mul_abs_convErr_goldenRatio (k : ℕ) :
+theorem _root_.Real.convDen_mul_abs_convErr_goldenRatio (k : ℕ) :
     (convDen φ k : ℝ) * |convErr φ k| = (1 - (-ψ ^ 2) ^ (k + 1)) / √5 := by
   rw [convErr_def, convDen_def, convNum_def, den_convergent_goldenRatio_mul_abs]
 
-/-- At every even index the scaled error for the golden ratio is strictly above `1 / √5`. -/
-theorem _root_.Even.inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio {k : ℕ} (hk : Even k) :
-    1 / √5 < (convDen φ k : ℝ) * |convErr φ k| := by
-  rw [k.convDen_mul_abs_convErr_goldenRatio, div_lt_div_iff_of_pos_right (by positivity),
-    lt_sub_iff_add_lt]
-  exact add_lt_of_neg_right _ (hk.add_one.pow_neg (neg_neg_of_pos (sq_pos_of_neg goldenConj_neg)))
+/-- The scaled error for the golden ratio is strictly above `1 / √5` exactly at even indices. -/
+@[simp↓]
+theorem _root_.Real.inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio_iff (k : ℕ) :
+    1 / √5 < (convDen φ k : ℝ) * |convErr φ k| ↔ Even k := by
+  rw [convDen_mul_abs_convErr_goldenRatio, div_lt_div_iff_of_pos_right (by positivity),
+    lt_sub_iff_add_lt, add_lt_iff_neg_left]
+  rcases Nat.even_or_odd k with hk | hk
+  · exact iff_of_true (hk.add_one.pow_neg (neg_neg_of_pos (sq_pos_of_neg goldenConj_neg))) hk
+  · exact iff_of_false (not_lt.mpr (hk.add_one.pow_nonneg _)) (Nat.not_even_iff_odd.mpr hk)
 
 /-- The scaled error for the golden ratio is strictly below `1 / √5` exactly at odd indices. -/
 @[simp↓]
-theorem _root_.Nat.convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five_iff (k : ℕ) :
+theorem _root_.Real.convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five_iff (k : ℕ) :
     (convDen φ k : ℝ) * |convErr φ k| < 1 / √5 ↔ Odd k := by
   rcases Nat.even_or_odd k with hk | hk
-  · exact iff_of_false hk.inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio.not_gt
+  · exact iff_of_false ((inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio_iff k).2 hk).not_gt
       (Nat.not_odd_iff_even.mpr hk)
   · refine iff_of_true ?_ hk
-    rw [k.convDen_mul_abs_convErr_goldenRatio]
+    rw [convDen_mul_abs_convErr_goldenRatio]
     refine div_lt_div_of_pos_right (sub_lt_self _ (hk.add_one.pow_pos ?_)) (by positivity)
     exact neg_ne_zero.mpr (pow_ne_zero _ goldenConj_ne_zero)
 
