@@ -29,6 +29,10 @@ vectors are vectors of `E`, and the Levi form of a function `u ∘ coe` is that 
 
 ## Main results
 
+* `TauCeti.ComplexUnitBall.chartAt_target`, `TauCeti.ComplexUnitBall.coe_chartAt_symm`: every chart
+  of the ball maps it onto the open unit ball of `E`, with inverse the identity there.
+* `TauCeti.ComplexUnitBall.measurableEmbedding_coe`: the inclusion is a measurable embedding, so
+  σ-finite measures on `E` pull back to σ-finite measures on the ball.
 * `TauCeti.ComplexUnitBall.contMDiff_coe` and `TauCeti.ComplexUnitBall.contMDiff_coe_comp_iff`:
   the inclusion is smooth, and smoothness of maps into the ball is tested in `E`.
 * `TauCeti.ComplexUnitBall.mfderiv_apply`: the differential of a map of balls
@@ -115,6 +119,11 @@ theorem coe_injective : Function.Injective (coe : ComplexUnitBall E → E) :=
 theorem ext {x y : ComplexUnitBall E} (h : (x : E) = y) : x = y :=
   coe_injective h
 
+/-- The points of `E` coming from the ball are those of norm less than `1`. -/
+@[simp]
+theorem range_coe : Set.range (coe : ComplexUnitBall E → E) = Metric.ball 0 1 :=
+  (Subtype.range_coe (s := (unitBallOpens E : Set E))).trans (coe_unitBallOpens E)
+
 /-- The origin is the base point of the ball. -/
 instance instZero : Zero (ComplexUnitBall E) := ⟨mk 0 (by simp)⟩
 
@@ -145,6 +154,24 @@ theorem chartAt_eq (x y : ComplexUnitBall E) : chartAt E x = chartAt E y := by
 theorem chartAt_source (x : ComplexUnitBall E) : (chartAt E x).source = Set.univ :=
   Set.eq_univ_of_forall fun y ↦ chartAt_eq y x ▸ mem_chart_source E y
 
+/-- Every chart of the ball takes values in the open unit ball of `E`. -/
+@[simp]
+theorem chartAt_target (x : ComplexUnitBall E) : (chartAt E x).target = Metric.ball 0 1 := by
+  rw [← (chartAt E x).image_source_eq_target, chartAt_source, Set.image_univ, ← range_coe]
+  exact congrArg Set.range (funext (chartAt_apply x))
+
+/-- The inverse of every chart of the ball sends a point of the ball, read in `E`, to itself. -/
+@[simp]
+theorem chartAt_symm_coe (x y : ComplexUnitBall E) : (chartAt E x).symm (y : E) = y := by
+  simpa using (chartAt E x).left_inv (x := y) (by simp)
+
+/-- The inverse of every chart of the ball sends a vector of norm less than `1` to the point of
+the ball it represents. -/
+@[simp]
+theorem coe_chartAt_symm (x : ComplexUnitBall E) {y : E} (hy : ‖y‖ < 1) :
+    ((chartAt E x).symm y : E) = y := by
+  simpa using congrArg coe (chartAt_symm_coe x (mk y hy))
+
 /-- The inclusion of the ball into `E` is an open embedding. -/
 theorem isOpenEmbedding_coe : Topology.IsOpenEmbedding (coe : ComplexUnitBall E → E) :=
   (unitBallOpens E).isOpen.isOpenEmbedding_subtypeVal
@@ -154,10 +181,16 @@ theorem isOpenEmbedding_coe : Topology.IsOpenEmbedding (coe : ComplexUnitBall E 
 theorem continuous_coe : Continuous (coe : ComplexUnitBall E → E) :=
   isOpenEmbedding_coe.continuous
 
-/-- The points of `E` coming from the ball are those of norm less than `1`. -/
-@[simp]
-theorem range_coe : Set.range (coe : ComplexUnitBall E → E) = Metric.ball 0 1 :=
-  (Subtype.range_coe (s := (unitBallOpens E : Set E))).trans (coe_unitBallOpens E)
+/-- The inclusion of the ball into `E` is a measurable embedding. -/
+theorem measurableEmbedding_coe [MeasurableSpace E] [BorelSpace E] :
+    MeasurableEmbedding (coe : ComplexUnitBall E → E) :=
+  isOpenEmbedding_coe.measurableEmbedding
+
+/-- A σ-finite measure on `E` pulls back to a σ-finite measure on the ball. -/
+instance instSigmaFiniteComapCoe [MeasurableSpace E] [BorelSpace E]
+    (μ : MeasureTheory.Measure E) [MeasureTheory.SigmaFinite μ] :
+    MeasureTheory.SigmaFinite (μ.comap (coe : ComplexUnitBall E → E)) :=
+  .comap μ measurableEmbedding_coe.measurable.nullMeasurable
 
 section Manifold
 

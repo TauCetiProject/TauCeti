@@ -68,21 +68,17 @@ private def param (x : EuclideanSpace ℂ ι) : ComplexUnitBall (EuclideanSpace 
   (chartAt (EuclideanSpace ℂ ι) (0 : ComplexUnitBall (EuclideanSpace ℂ ι))).symm x
 
 private theorem param_coe (x : ComplexUnitBall (EuclideanSpace ℂ ι)) :
-    param (x : EuclideanSpace ℂ ι) = x := by
-  have h := (chartAt (EuclideanSpace ℂ ι) (0 : ComplexUnitBall (EuclideanSpace ℂ ι))).left_inv
-    (x := x) (by simp)
-  rwa [chartAt_apply] at h
+    param (x : EuclideanSpace ℂ ι) = x :=
+  chartAt_symm_coe 0 x
 
 private theorem coe_param {x : EuclideanSpace ℂ ι} (hx : ‖x‖ < 1) :
-    (param x : EuclideanSpace ℂ ι) = x := by
-  simpa using congrArg coe (param_coe (mk x hx))
+    (param x : EuclideanSpace ℂ ι) = x :=
+  coe_chartAt_symm 0 hx
 
 private theorem mdifferentiableAt_param {x : EuclideanSpace ℂ ι} (hx : ‖x‖ < 1) :
     MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℂ ι) 𝓘(ℝ, EuclideanSpace ℂ ι) param x := by
   set e := chartAt (EuclideanSpace ℂ ι) (0 : ComplexUnitBall (EuclideanSpace ℂ ι))
-  have hx' : x ∈ e.target := by
-    have h := e.map_source (x := mk x hx) (by simp [e])
-    rwa [chartAt_apply, coe_mk] at h
+  have hx' : x ∈ e.target := by simpa [e] using hx
   exact ((contMDiffOn_chart_symm (n := 1) x hx').contMDiffAt
     (e.open_target.mem_nhds hx')).mdifferentiableAt one_ne_zero
 
@@ -135,7 +131,7 @@ private theorem setLIntegral_eq_setLIntegral_comap_coe {s : Set (EuclideanSpace 
     ∫⁻ x in s, f x =
       ∫⁻ x in coe ⁻¹' s, f x ∂(volume : Measure (EuclideanSpace ℂ ι)).comap
         (coe : ComplexUnitBall (EuclideanSpace ℂ ι) → EuclideanSpace ℂ ι) := by
-  have he := isOpenEmbedding_coe (E := EuclideanSpace ℂ ι) |>.measurableEmbedding
+  have he := measurableEmbedding_coe (E := EuclideanSpace ℂ ι)
   rw [← Measure.restrict_restrict_of_subset hs, ← range_coe (E := EuclideanSpace ℂ ι),
     ← he.map_comap, he.restrict_map, he.lintegral_map]
 
@@ -146,7 +142,7 @@ theorem riemannianVolume_eq_withDensity :
       ((volume : Measure (EuclideanSpace ℂ ι)).comap coe).withDensity fun x ↦
         ENNReal.ofReal (2 ^ Fintype.card ι /
           (1 - ‖(x : EuclideanSpace ℂ ι)‖ ^ 2) ^ (Fintype.card ι + 1)) := by
-  have he := isOpenEmbedding_coe (E := EuclideanSpace ℂ ι) |>.measurableEmbedding
+  have he := measurableEmbedding_coe (E := EuclideanSpace ℂ ι)
   ext t ht
   have hrange : coe '' t ⊆ Metric.ball (0 : EuclideanSpace ℂ ι) 1 :=
     range_coe (E := EuclideanSpace ℂ ι) ▸ image_subset_range _ _
@@ -163,9 +159,6 @@ theorem riemannianVolume_preimage_coe {s : Set (EuclideanSpace ℂ ι)}
         (coe ⁻¹' s) =
       ∫⁻ x in s, ENNReal.ofReal (2 ^ Fintype.card ι /
         (1 - ‖x‖ ^ 2) ^ (Fintype.card ι + 1)) := by
-  have he := isOpenEmbedding_coe (E := EuclideanSpace ℂ ι) |>.measurableEmbedding
-  have : SigmaFinite ((volume : Measure (EuclideanSpace ℂ ι)).comap coe) :=
-    .of_map _ he.measurable.aemeasurable (by rw [he.map_comap]; infer_instance)
   rw [riemannianVolume_eq_withDensity, withDensity_apply',
     setLIntegral_eq_setLIntegral_comap_coe hs]
 
