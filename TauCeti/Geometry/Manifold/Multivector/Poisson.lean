@@ -8,11 +8,11 @@ module
 public import Mathlib.Algebra.Lie.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.Multivector.Bivector
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Topology.Algebra.Module.Alternating.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Poisson bivector fields
@@ -48,17 +48,17 @@ fields determine each other, as in Crainic–Fernandes–Marcut, Theorem 2.8.
 
 * `TauCeti.MultivectorField.isPoisson_iff_jacobi`: a bivector field is Poisson if and only if its
   bracket satisfies the Jacobi identity.
-* `TauCeti.MultivectorField.poissonBracket_ofMultiderivation`,
-  `TauCeti.MultivectorField.isPoisson_ofMultiderivation_iff`: an alternating biderivation of
-  `C^∞(M)` is the bracket of a bivector field, which is Poisson if and only if the biderivation
-  satisfies the Jacobi identity.
+* `TauCeti.MultivectorField.isPoisson_ofMultiderivation_iff`: the bivector field of an alternating
+  biderivation of `C^∞(M)`, whose bracket it is
+  (`TauCeti.MultivectorField.poissonBracket_ofMultiderivation`), is Poisson if and only if the
+  biderivation satisfies the Jacobi identity.
 * `TauCeti.MultivectorField.isPoisson_of_finrank_le_two`: every bivector field on a manifold of
   dimension at most two is Poisson.
 * `TauCeti.MultivectorField.isPoisson_of_poissonBracket_eq_algebraMap`: a bivector field on a
   finite-dimensional vector space whose brackets of linear functions are constant is Poisson.
 * `TauCeti.MultivectorField.PoissonFunctions.lie_mul`,
-  `TauCeti.MultivectorField.PoissonFunctions.lieDerivation`: the Lie bracket of a Poisson algebra
-  is a derivation of the product.
+  `TauCeti.MultivectorField.PoissonFunctions.lieDerivation`: the bracket of a bivector field, and
+  so the Lie bracket of a Poisson algebra, is a derivation of the product.
 
 ## References
 
@@ -198,6 +198,7 @@ theorem isPoisson_iff_jacobi : π.IsPoisson ↔ ∀ f g h : C^∞⟮I, M; ℝ⟯
     fun h ↦ AlternatingMap.ext fun f ↦ by simpa using h (f 0) (f 1) (f 2)⟩
 
 /-- The zero bivector field is Poisson. -/
+@[simp]
 theorem isPoisson_zero : (0 : MultivectorField I M 2).IsPoisson :=
   (isPoisson_iff_jacobi _).2 fun f g h ↦ by simp
 
@@ -206,20 +207,10 @@ Jacobiator is a trivector field on cotangent spaces of dimension at most two, so
 theorem isPoisson_of_finrank_le_two (hE : Module.finrank ℝ E ≤ 2) : π.IsPoisson := by
   rw [isPoisson_iff_jacobiator_eq_zero]
   ext x v
-  refine (π.jacobiator x).map_linearDependent v fun hv ↦ ?_
   have hdual : Module.finrank ℝ (TangentSpace I x →L[ℝ] ℝ) = Module.finrank ℝ E :=
-    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).finrank_eq.symm.trans
-      Subspace.dual_finrank_eq
-  have := hv.fintype_card_le_finrank
-  simp only [Fintype.card_fin, hdual] at this
-  omega
-
-/-- An alternating biderivation `B` of `C^∞(M)` is the bracket of the bivector field it defines. -/
-@[simp]
-theorem poissonBracket_ofMultiderivation {B : C^∞⟮I, M; ℝ⟯ [⋀^Fin 2]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
-    (hB : B ∈ Der[2]) (f g : C^∞⟮I, M; ℝ⟯) :
-    (ofMultiderivation B hB).poissonBracket f g = B ![f, g] := by
-  rw [poissonBracket_eq_multiderivation, multiderivation_ofMultiderivation]
+    ContinuousLinearMap.dual_finrank_eq (𝕜 := ℝ) (E := E)
+  rw [(π.jacobiator x).eq_zero_of_finrank_lt (by rw [hdual, Fintype.card_fin]; omega)]
+  simp
 
 /-- **Poisson brackets are Poisson bivector fields.** The bivector field of an alternating
 biderivation `B` of `C^∞(M)` is Poisson if and only if `B` satisfies the Jacobi identity. -/
@@ -310,6 +301,24 @@ theorem lie_mul (f g h : π.PoissonFunctions) : ⁅f, g * h⁆ = ⁅f, g⁆ * h 
   simp only [ofFunctions_symm_lie, map_mul, map_add, poissonBracket_mul_right]
   ring
 
+/-- **The bracket is a derivation.** The bracket `⁅f, ·⁆` with `f` is a derivation of the product of
+`π.PoissonFunctions`: the derivation `TauCeti.MultivectorField.poissonBracketDerivation` of
+`C^∞(M)`, read on the type synonym. When `π` is Poisson, it is a derivation of the Poisson
+algebra. -/
+def lieDerivation (f : π.PoissonFunctions) :
+    Derivation ℝ π.PoissonFunctions π.PoissonFunctions :=
+  Derivation.mk' ((ofFunctions π).toLinearMap ∘ₗ
+      (π.poissonBracketDerivation ((ofFunctions π).symm f) : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯) ∘ₗ
+      (ofFunctions π).symm.toLinearMap) fun g h ↦ by
+    apply (ofFunctions π).symm.injective
+    simp only [LinearMap.coe_comp, Function.comp_apply, AlgEquiv.toLinearMap_apply,
+      AlgEquiv.symm_apply_apply, Derivation.coeFn_coe, poissonBracketDerivation_apply, map_mul,
+      map_add, smul_eq_mul, poissonBracket_mul_right]
+
+@[simp]
+theorem lieDerivation_apply (f g : π.PoissonFunctions) : lieDerivation π f g = ⁅f, g⁆ := by
+  simp [lieDerivation, lie_def]
+
 section Lie
 
 variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
@@ -340,20 +349,6 @@ instance [Fact π.IsPoisson] : LieAlgebra ℝ π.PoissonFunctions where
   lie_smul t f g := by
     apply (ofFunctions π).symm.injective
     simp
-
-/-- **The Poisson algebra.** The bracket with `f` is a derivation of the product of the Poisson
-algebra of a Poisson bivector field. -/
-def lieDerivation [Fact π.IsPoisson] (f : π.PoissonFunctions) :
-    Derivation ℝ π.PoissonFunctions π.PoissonFunctions :=
-  Derivation.mk' (LieModule.toEnd ℝ π.PoissonFunctions π.PoissonFunctions f) fun g h ↦ by
-    rw [LieModule.toEnd_apply_apply, LieModule.toEnd_apply_apply, LieModule.toEnd_apply_apply,
-      lie_mul, smul_eq_mul, smul_eq_mul]
-    ring
-
-@[simp]
-theorem lieDerivation_apply [Fact π.IsPoisson] (f g : π.PoissonFunctions) :
-    lieDerivation π f g = ⁅f, g⁆ := by
-  simp [lieDerivation]
 
 end Lie
 

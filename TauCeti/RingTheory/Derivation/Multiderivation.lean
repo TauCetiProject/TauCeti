@@ -26,8 +26,8 @@ for the derivations built by `Derivation.mk'`, the Leibniz rule implies the vani
 
 ## Main results
 
-* `AlternatingMap.mem_multiderivations_of_leibniz`: for an alternating map to an additive group,
-  the Leibniz rule in one argument implies that it is a multiderivation.
+* `AlternatingMap.mem_multiderivations_of_leibniz`: for an alternating map to a cancellative
+  module, the Leibniz rule in one argument implies that it is a multiderivation.
 * `AlternatingMap.restrictScalars_compLinearMap_mem_multiderivations`: an `A`-alternating map
   applied to the values of an `R`-linear derivation is a multiderivation. For instance a
   multivector field applied to differentials of functions.
@@ -88,13 +88,13 @@ end Submodule
 
 section Leibniz
 
-variable {R A N ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommGroup N]
-  [Module A N] [Module R N] [IsScalarTower R A N]
+variable {R A N ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCancelCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
 
-/-- **One argument suffices.** An alternating map to an additive group that satisfies the Leibniz
-rule in the argument `i₀` is a multiderivation. It satisfies the Leibniz rule in every argument, as
-the transposition of `i` and `i₀` only changes its sign, and the Leibniz rule for `1 * 1` makes it
-vanish when an argument is `1`. -/
+/-- **One argument suffices.** An alternating map to a cancellative module that satisfies the
+Leibniz rule in the argument `i₀` is a multiderivation. It satisfies the Leibniz rule in every
+argument, as its values before and after the transposition of `i` and `i₀` add up to zero, and the
+Leibniz rule for `1 * 1` makes it vanish when an argument is `1`. -/
 theorem mem_multiderivations_of_leibniz [hι : DecidableEq ι] {D : A [⋀^ι]→ₗ[R] N} (i₀ : ι)
     (h : ∀ (v : ι → A) (a b : A),
       D (update v i₀ (a * b)) = a • D (update v i₀ b) + b • D (update v i₀ a)) :
@@ -107,12 +107,14 @@ theorem mem_multiderivations_of_leibniz [hι : DecidableEq ι] {D : A [⋀^ι]�
       D (update v i (a * b)) = a • D (update v i b) + b • D (update v i a) := by
     obtain rfl | hi := eq_or_ne i i₀
     · exact h v a b
-    -- Swapping `i` and `i₀` moves the argument `i` to `i₀` and changes the sign of `D`.
-    have hswap (c : A) : D (update v i c) = -D (update (v ∘ Equiv.swap i i₀) i₀ c) := by
+    -- Swapping `i` and `i₀` moves the argument `i` to `i₀`; the two values of `D` add up to zero.
+    have hswap (c : A) : D (update (v ∘ Equiv.swap i i₀) i₀ c) + D (update v i c) = 0 := by
       have hcomp : update (v ∘ Equiv.swap i i₀) i₀ c = update v i c ∘ Equiv.swap i i₀ := by
         rw [update_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_left]
-      rw [hcomp, D.map_swap _ hi, neg_neg]
-    rw [hswap, hswap, hswap, h, neg_add, smul_neg, smul_neg]
+      rw [hcomp, D.map_swap_add _ hi]
+    refine add_left_cancel (a := D (update (v ∘ Equiv.swap i i₀) i₀ (a * b))) ?_
+    rw [hswap, h, add_add_add_comm, ← smul_add, ← smul_add, hswap, hswap, smul_zero, smul_zero,
+      add_zero]
   exact ⟨by simpa using hleib 1 1, hleib⟩
 
 end Leibniz

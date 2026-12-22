@@ -55,6 +55,21 @@ map with the germ of an extended chart, and these functions also show that it is
 * `TauCeti.MultivectorField.multiderivation_injective`: a multivector field is determined by its
   multiderivation.
 
+## Implementation notes
+
+The proofs adapt existing Tau Ceti proofs for sections and vector fields.
+
+* The tensoriality `TauCeti.MultivectorField.apply_eq_of_mvfderiv_eq` follows the induction over
+  the arguments of `ContMDiffSection.alternatingMap_apply_eq_of_forall_apply_eq`. That proof uses
+  `C^∞(M)`-linearity in each argument; here each step is a derivation, which differentiates along
+  the vector field of `Derivation.mvfderiv_vectorField`.
+* The smoothness of `TauCeti.MultivectorField.ofMultiderivation` follows the proof for
+  `ContMDiffSection.ofAlternating`, with the functions `w ∘ F` in place of its sections.
+* The differentials of the functions `w ∘ F` near a point are computed as in the coordinate step of
+  `Derivation.contMDiff_vectorField`, through
+  `TauCeti.Manifold.eventually_mvfderiv_eq_continuousLinearMapAt_of_eventuallyEq` and
+  `TauCeti.CotangentBundle.symmL_trivializationAt_apply`.
+
 ## References
 
 * M. Crainic, R. L. Fernandes, I. Marcut, *Lectures on Poisson Geometry*, Graduate Studies in
@@ -179,17 +194,9 @@ private theorem coe_chartLift (x : M) (w : E →L[ℝ] ℝ) :
 private theorem eventually_mvfderiv_chartLift (x₀ : M) :
     ∀ᶠ y in 𝓝 x₀, ∀ w : E →L[ℝ] ℝ, mvfderiv I (chartLift I x₀ w) y =
       w ∘L (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ y := by
-  have hsource : ∀ᶠ y in 𝓝 x₀, y ∈ (chartAt H x₀).source :=
-    (chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀)
-  filter_upwards [(chartMap_eventuallyEq I x₀).eventuallyEq_nhds, hsource] with y hFy hy w
-  have hFd : MDiffAt (chartMap I x₀ : M → E) y :=
-    (chartMap I x₀).contMDiff.mdifferentiable (by simp) y
-  ext v
-  rw [coe_chartLift, w.mvfderiv_comp_apply hFd, hFy.mvfderiv_eq,
-    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
-    ← TangentBundle.continuousLinearMapAt_trivializationAt hy, ContinuousLinearMap.comp_apply]
-  -- The two sides differ only in reading the tangent space at `y` as the model space `E`.
-  rfl
+  filter_upwards [Manifold.eventually_mvfderiv_eq_continuousLinearMapAt_of_eventuallyEq
+    (chartMap_eventuallyEq I x₀)] with y hy w
+  rw [coe_chartLift, w.mvfderiv_comp ((chartMap I x₀).contMDiff.mdifferentiable (by simp) y), hy]
 
 /-- At `x₀`, the differential of `w ∘ F` is `w`. -/
 private theorem mvfderiv_chartLift_self (x₀ : M) (w : E →L[ℝ] ℝ) (v : TangentSpace I x₀) :
@@ -203,23 +210,9 @@ private theorem eventually_symmL_eq_mvfderiv_chartLift (x₀ : M) :
     ∀ᶠ y in 𝓝 x₀, ∀ w : E →L[ℝ] ℝ,
       (trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x₀).symmL ℝ y w =
         mvfderiv I (chartLift I x₀ w) y := by
-  have hbase : ∀ᶠ y in 𝓝 x₀, y ∈ (trivializationAt (E →L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x₀).baseSet :=
-    (trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x₀).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt' x₀)
-  filter_upwards [eventually_mvfderiv_chartLift I x₀, hbase] with y hy hb w
-  have hb' : y ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by
-    simpa using hb
-  -- The trivialization reads the differential of `w ∘ F` as `w`.
-  have hcoord : Trivialization.continuousLinearMapAt ℝ
-      (trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x₀) y
-      (mvfderiv I (chartLift I x₀ w) y) = w := by
-    rw [Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hb, hom_trivializationAt_apply,
-      hy w]
-    ext u
-    simp [ContinuousLinearMap.inCoordinates, Trivialization.continuousLinearMapAt_symmL _ hb']
-  conv_lhs => rw [← hcoord]
-  exact Trivialization.symmL_continuousLinearMapAt (R := ℝ) _ hb _
+  filter_upwards [eventually_mvfderiv_chartLift I x₀,
+    (chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀)] with y hy hs w
+  rw [CotangentBundle.symmL_trivializationAt_apply hs, hy w]
 
 end ChartLift
 

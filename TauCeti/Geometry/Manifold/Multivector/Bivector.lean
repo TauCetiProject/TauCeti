@@ -39,7 +39,10 @@ On a finite-dimensional model,
   (`TauCeti.MultivectorField.exists_poissonBracket_apply_eq`), and bivector fields with the same
   bracket are equal (`TauCeti.MultivectorField.eq_of_poissonBracket_eq`,
   `TauCeti.MultivectorField.poissonBracket_injective`), the degree-two case of
-  `TauCeti.MultivectorField.multiderivation_injective`.
+  `TauCeti.MultivectorField.multiderivation_injective`;
+* on a Hausdorff, boundaryless base every alternating biderivation of `C^∞(M)` is the bracket of a
+  bivector field (`TauCeti.MultivectorField.poissonBracket_ofMultiderivation`), as in
+  Crainic–Fernandes–Marcut, Theorem 2.8.
 
 No Jacobi identity is assumed here: Poisson bivector fields, whose bracket satisfies it, are
 `TauCeti.MultivectorField.IsPoisson`.
@@ -48,7 +51,7 @@ No Jacobi identity is assumed here: Poisson bivector fields, whose bracket satis
 
 * M. Crainic, R. L. Fernandes, I. Marcut, *Lectures on Poisson Geometry*, Graduate Studies in
   Mathematics 217, American Mathematical Society (2021), §2.1, Proposition 2.1 and equation (2.3),
-  and §2.2, equation (2.8).
+  and §2.2, equation (2.8) and Theorem 2.8.
 -/
 
 public section
@@ -297,5 +300,19 @@ theorem poissonBracket_injective :
   fun _ _ h ↦ eq_of_poissonBracket_eq fun f g ↦ congr_fun₂ h f g
 
 end Recovery
+
+section Biderivation
+
+variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
+
+/-- An alternating biderivation `B` of `C^∞(M)` is the bracket of the bivector field it defines. -/
+@[simp]
+theorem poissonBracket_ofMultiderivation {B : C^∞⟮I, M; ℝ⟯ [⋀^Fin 2]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+    (hB : B ∈ AlternatingMap.multiderivations ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ (Fin 2))
+    (f g : C^∞⟮I, M; ℝ⟯) :
+    (ofMultiderivation B hB).poissonBracket f g = B ![f, g] := by
+  rw [poissonBracket_eq_multiderivation, multiderivation_ofMultiderivation]
+
+end Biderivation
 
 end TauCeti.MultivectorField
