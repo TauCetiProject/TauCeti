@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
-import TauCeti.Analysis.Calculus.Deriv.Slope
 
 /-!
 # Initial velocities in a closed linear subgroup
