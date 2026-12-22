@@ -23,7 +23,7 @@ Adapted from the proof of `boostMatrixElement_product_kernel` in B. Braams' `lea
 
 public section
 
-open Complex MeasureTheory Set
+open MeasureTheory Set
 open scoped Real
 
 namespace TauCeti
@@ -31,16 +31,16 @@ namespace TauCeti
 /-- For positive side lengths `t₁, t₂`, the substitution
 `cosh s = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ` takes `φ ∈ (0, π)` decreasingly onto
 `s ∈ (|t₁ - t₂|, t₁ + t₂)`. The open intervals exclude the singular endpoints. -/
-theorem integral_Ioo_comp_cosh_law (G : ℝ → ℂ) {t₁ t₂ : ℝ} (h₁ : 0 < t₁) (h₂ : 0 < t₂) :
+theorem integral_Ioo_comp_cosh_law {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (G : ℝ → F) {t₁ t₂ : ℝ} (h₁ : 0 < t₁) (h₂ : 0 < t₂) :
     ∫ φ in Ioo 0 π, G (Real.cosh t₁ * Real.cosh t₂ + Real.sinh t₁ * Real.sinh t₂ * Real.cos φ) =
-      ∫ s in Ioo |t₁ - t₂| (t₁ + t₂), G (Real.cosh s) *
-        ((Real.sinh s / Real.sqrt ((Real.cosh (t₁ + t₂) - Real.cosh s) *
-          (Real.cosh s - Real.cosh (t₁ - t₂))) : ℝ) : ℂ) := by
+      ∫ s in Ioo |t₁ - t₂| (t₁ + t₂), (Real.sinh s / Real.sqrt ((Real.cosh (t₁ + t₂) -
+        Real.cosh s) * (Real.cosh s - Real.cosh (t₁ - t₂)))) • G (Real.cosh s) := by
   set A := Real.cosh t₁ * Real.cosh t₂
   set B := Real.sinh t₁ * Real.sinh t₂
   set x : ℝ → ℝ := fun φ ↦ A + B * Real.cos φ
   set w : ℝ → ℝ := fun u ↦ (Real.sqrt ((A + B - u) * (u - (A - B))))⁻¹
-  set H : ℝ → ℂ := fun u ↦ G u * (w u : ℂ)
+  set H : ℝ → F := fun u ↦ w u • G u
   have hB : 0 < B := mul_pos (Real.sinh_pos_iff.mpr h₁) (Real.sinh_pos_iff.mpr h₂)
   have ha : Real.cosh |t₁ - t₂| = A - B := by rw [Real.cosh_abs, Real.cosh_sub]
   have hb : Real.cosh (t₁ + t₂) = A + B := Real.cosh_add t₁ t₂
@@ -62,11 +62,9 @@ theorem integral_Ioo_comp_cosh_law (G : ℝ → ℂ) {t₁ t₂ : ℝ} (h₁ : 0
       rw [← Real.sqrt_sq hpos.le]
       congr 1
       linear_combination -(B ^ 2) * (Real.sin_sq_add_cos_sq φ)
-    rw [abs_neg, abs_of_pos hpos, real_smul]
+    rw [abs_neg, abs_of_pos hpos]
     simp only [H, w]
-    rw [hwp, ofReal_inv]
-    have hposC : ((B * Real.sin φ : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hpos.ne'
-    field_simp
+    rw [hwp, smul_smul, mul_inv_cancel₀ hpos.ne', one_smul]
   -- second substitution: `u = cosh s` on `(|t₁ - t₂|, t₁ + t₂)`
   have hab : |t₁ - t₂| ≤ t₁ + t₂ := abs_le.mpr ⟨by linarith, by linarith⟩
   have hsmono : StrictMonoOn Real.cosh (Icc |t₁ - t₂| (t₁ + t₂)) :=
@@ -78,9 +76,8 @@ theorem integral_Ioo_comp_cosh_law (G : ℝ → ℂ) {t₁ t₂ : ℝ} (h₁ : 0
     (.inl ⟨ha, hb⟩) (by rw [← ha, ← hb]; exact hsmono.mapsTo_Ioo) H]
   refine setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
   have hsinh : 0 ≤ Real.sinh s := Real.sinh_nonneg_iff.mpr ((abs_nonneg _).trans hs.1.le)
-  rw [abs_of_nonneg hsinh, real_smul]
+  rw [abs_of_nonneg hsinh]
   simp only [H, w]
-  rw [← hb, ← ha, Real.cosh_abs, ofReal_inv, ofReal_div]
-  ring
+  rw [smul_smul, ← hb, ← ha, Real.cosh_abs, div_eq_mul_inv]
 
 end TauCeti
