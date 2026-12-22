@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 public import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
 
@@ -57,6 +58,8 @@ holomorphic section.
   continuously on the vector, as a point of the total space.
 * `IsLocalFrameOn.coeff_sum_smul`: the coefficients of a combination of frame vectors are its
   coefficients.
+* `IsLocalFrameOn.trace_eq_sum_coeff`: for any local frame `s`, the trace of a fibre endomorphism
+  is the sum of its diagonal coefficients.
 * `IsLocalFrameOn.card_eq_finrank`: a frame has as many members as the dimension of the fibre.
 * `IsLocalFrameOn.of_linearIndependent_of_card_eq_finrank`: conversely, `C^n` sections which are
   linearly independent at every point of `U` and as many as the dimension of the fibre form a
@@ -70,6 +73,9 @@ holomorphic section.
 * `IsLocalFrameOn.of_finrank_eq_one`: in a bundle of rank one, a section without zeros is a frame.
 * `ContMDiffVectorBundle.exists_trivialization_baseSet_eq_univ_iff_exists_ne_zero`: a line bundle
   has a global compatible trivialization exactly when it has a nowhere-zero `C^n` section.
+* `ContMDiffVectorBundle.exists_trivialization_symm_apply_smul_eq_smul`: the trivialization given by
+  a section `σ` without zeros can be chosen so that its inverse sends `t • v` to `t • σ x`, for a
+  prescribed nonzero vector `v` of the model fibre.
 
 ## References
 
@@ -466,7 +472,8 @@ omit [CompleteSpace 𝕜] in
 /-- The coefficient `i` of the frame vector `s j x` is `1` if `j = i` and `0` otherwise. -/
 theorem coeff_apply_self [DecidableEq ι] (hs : IsLocalFrameOn IB F n s U) {x : B} (hx : x ∈ U)
     (i j : ι) : hs.coeff i x (s j x) = if j = i then 1 else 0 := by
-  rw [hs.coeff_apply_of_mem hx (s j), ← hs.toBasisAt_coe hx, Basis.repr_self, Finsupp.single_apply]
+  rw [hs.coeff_apply_of_mem hx (s j), ← hs.toBasisAt_coe hx, Basis.repr_self, Finsupp.single_apply,
+    if_congr eq_comm rfl rfl]
 
 omit [CompleteSpace 𝕜] in
 /-- The coefficients of a combination `∑ j, c j • s j x` of frame vectors are `c`. -/
@@ -475,6 +482,19 @@ theorem coeff_sum_smul [Fintype ι] (hs : IsLocalFrameOn IB F n s U) {x : B} (hx
   classical
   simp only [map_sum, map_smul, hs.coeff_apply_self hx, smul_eq_mul, mul_ite, mul_one, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+
+omit [CompleteSpace 𝕜] in
+/-- On the domain of a local frame, the trace of a fibre endomorphism is the sum of its diagonal
+coefficients in the local frame. -/
+theorem trace_eq_sum_coeff [Fintype ι] (hs : IsLocalFrameOn IB F n s U) {x : B} (hx : x ∈ U)
+    (A : V x →ₗ[𝕜] V x) :
+    LinearMap.trace 𝕜 (V x) A = ∑ i, hs.coeff i x (A (s i x)) := by
+  classical
+  rw [LinearMap.trace_eq_matrix_trace 𝕜 (hs.toBasisAt hx)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, hs.toBasisAt_coe]
+  simpa only [FiberBundle.extend_apply_self] using
+    (hs.coeff_apply_of_mem hx (FiberBundle.extend F (A (s i x))) i).symm
 
 omit [CompleteSpace 𝕜] in
 /-- A frame of a bundle with fibre `F` has as many members as the dimension of `F`. -/
@@ -585,6 +605,24 @@ theorem exists_trivialization_baseSet_eq_iff_exists_ne_zero (hF : finrank 𝕜 F
     exact ⟨s (), hs.contMDiffOn (), fun x hx ↦ (hs.linearIndependent hx).ne_zero ()⟩
   · rintro ⟨σ, hσ, hσ₀⟩
     exact ⟨_, .of_finrank_eq_one hF hσ hσ₀⟩
+
+/-- A `C^n` section `σ` of a line bundle without zeros on an open set `U` and a nonzero vector `v`
+of the model fibre determine a linear trivialization over `U` in the maximal atlas of `C^n`
+trivializations, whose inverse sends `t • v` to `t • σ x`. -/
+theorem exists_trivialization_symm_apply_smul_eq_smul (hF : finrank 𝕜 F = 1) (hU : IsOpen U)
+    {v : F} (hv : v ≠ 0) {σ : Π x, V x}
+    (hσ : ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (σ x)) U)
+    (hσ₀ : ∀ x ∈ U, σ x ≠ 0) :
+    ∃ (e : Trivialization F (π F V)) (_ : e.IsLinear 𝕜),
+      e.toOpenPartialHomeomorph ∈
+        (contMDiffFiberwiseLinear B F IB n).maximalAtlas (TotalSpace F V) ∧
+      e.baseSet = U ∧ ∀ x ∈ U, ∀ t : 𝕜, e.symm x (t • v) = t • σ x := by
+  let b : Basis Unit 𝕜 F := FiniteDimensional.basisSingleton Unit hF v hv
+  have hb : b () = v := FiniteDimensional.basisSingleton_apply Unit hF v hv ()
+  have hs : IsLocalFrameOn IB F n (fun _ : Unit ↦ σ) U := .of_finrank_eq_one hF hσ hσ₀
+  refine ⟨hs.trivialization hU b, inferInstance, hs.trivialization_mem_maximalAtlas hU b,
+    hs.baseSet_trivialization hU b, fun x hx t ↦ ?_⟩
+  simp [hs.trivialization_symm_apply hU b hx, ← hb]
 
 /-- **The trivial line bundle criterion.** A `C^n` line bundle has a trivialization over the whole
 base in the maximal atlas of `C^n` trivializations, that is, it is trivial as a `C^n` vector

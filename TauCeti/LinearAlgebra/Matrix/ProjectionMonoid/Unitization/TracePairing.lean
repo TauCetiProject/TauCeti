@@ -58,25 +58,13 @@ theorem tracePairing_traceExtension_eq_add (g : K →+ M) (f : A →+ M)
   refine GrothendieckAddGroup.addHom_ext fun y ↦ ?_
   induction y using ProjectionMonoid.ind with
   | mk k p hp =>
-    rw [AddMonoidHom.add_apply, AddMonoidHom.comp_apply, UnitizationKZero.augmentation_def,
+    rw [add_apply, AddMonoidHom.comp_apply, UnitizationKZero.augmentation_def,
       map_of_mk, tracePairing_of_mk, tracePairing_of_mk, tracePairing_of_mk]
     simp [Finset.sum_add_distrib, add_comm]
 
 end ProjectionKZero
 
 namespace UnitizationKZero
-
-/-- A projection `e` over `A⁺` with scalar part the projection `p` over `K` gives the class
-`[e] − [p]` of `K₀(A)`. -/
-theorem of_mk_sub_inl_of_mk_mem {e : Matrix m m (_root_.Unitization K A)}
-    (he : IsStarProjection e) {p : Matrix m m K} (hp : IsStarProjection p)
-    (hep : e.map (fun x ↦ x.fst) = p) :
-    GrothendieckAddGroup.of (ProjectionMonoid.mk e he) -
-      inl K A (GrothendieckAddGroup.of (ProjectionMonoid.mk p hp)) ∈ UnitizationKZero K A := by
-  subst hep
-  rw [mem_iff, map_sub, augmentation_inl, augmentation_def, ProjectionKZero.map_of_mk, sub_eq_zero]
-  congr 2
-  exact Matrix.ext fun i j ↦ by simp
 
 /-- The **trace pairing of the nonunital `K₀`-group** `K₀(A) →+ M` of a tracial additive map
 `f : A →+ M`: the trace pairing of `f⁺ (r, a) = f a` on `K₀(A⁺)`, restricted to
@@ -109,7 +97,7 @@ theorem tracePairing_traceExtension (g : K →+ M) (f : A →+ M)
     ProjectionKZero.tracePairing (Unitization.traceExtension g f)
         (Unitization.traceExtension_mul_comm g hf) (x : ProjectionKZero (_root_.Unitization K A)) =
       tracePairing f hf x := by
-  rw [ProjectionKZero.tracePairing_traceExtension_eq_add g f hf, AddMonoidHom.add_apply,
+  rw [ProjectionKZero.tracePairing_traceExtension_eq_add g f hf, add_apply,
     AddMonoidHom.comp_apply, (mem_iff _).1 x.property, _root_.map_zero, add_zero,
     tracePairing_apply]
 

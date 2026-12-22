@@ -48,6 +48,8 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
 
 * `PowerSeries.coeff_logDeriv`: the coefficient formula for the formal logarithmic derivative.
 * `PowerSeries.logDeriv_mul`: the product identity characterizing the logarithmic derivative.
+* `PowerSeries.derivative_logOf_mk_one_mul_one_sub_X`: `(log (1 / (1 - X)))' (1 - X) = 1`,
+  where `mk 1 = ∑ Xⁿ` is the series `1 / (1 - X)`.
 * `PowerSeries.logDeriv_eq_derivative_mul_inv`: the quotient form over a field.
 * `PowerSeries.coeff_trunc_log_comp_trunc_exp_sub_one`: the identity `log (exp X) = X`, truncated
   to polynomials: the composite of the truncations of the two series agrees with `X` below both
@@ -70,6 +72,13 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
 * `PowerSeries.coeff_logOf_sub_mem`: if two series with constant coefficient one are congruent
   modulo an ideal, coefficient by coefficient, so are their logarithms.
 * `PowerSeries.logOf_eq_mk_iff`: `log f = ∑ sₙ Xⁿ / n` exactly when `(∑ sₙ₊₁ Xⁿ) f = f'`.
+* `PowerSeries.derivative_subst_exp_mk_inv_smul` and
+  `PowerSeries.X_mul_derivative_subst_exp_mk_inv_smul`: the differential equations of
+  `exp (∑ sₙ Xⁿ / n)` for an arbitrary sequence `s`.
+* `PowerSeries.succ_mul_coeff_subst_exp_mk_inv_smul`,
+  `PowerSeries.coeff_one_subst_exp_mk_inv_smul` and
+  `PowerSeries.coeff_two_subst_exp_mk_inv_smul`: its coefficient recurrence and first two
+  coefficients.
 * `PowerSeries.logOf_one_sub_C_mul_X`, `PowerSeries.logOf_one_sub_C_mul_X_pow`, and
   `PowerSeries.logOf_one_sub_C_mul_X_add_C_mul_X_sq`: the logarithms of `1 - c X`, `1 - c X ^ j`,
   and `1 - a X + q X²`.
@@ -115,6 +124,19 @@ theorem logDeriv_mul (f : A⟦X⟧) (hf : constantCoeff f = 1) :
   rw [logDeriv, logOf_eq, derivative_subst hsub, map_sub, derivative_one, sub_zero, mul_right_comm,
     hlog, one_mul]
 
+/-- The derivative of `log (1 / (1 - X))`, the logarithm of the geometric series `mk 1 = ∑ Xⁿ`,
+is the inverse of `1 - X`. -/
+theorem derivative_logOf_mk_one_mul_one_sub_X :
+    d⁄dX (logOf (mk 1 : A⟦X⟧)) * (1 - X) = 1 := by
+  have hlog := logDeriv_mul (mk 1 : A⟦X⟧) (by simp)
+  have hgeom : (mk 1 : A⟦X⟧) * (1 - X) = 1 := mk_one_mul_one_sub_eq_one A
+  have hder := congrArg (d⁄dX) hgeom
+  simp only [Derivation.leibniz, map_sub, derivative_X, Derivation.map_one_eq_zero,
+    smul_eq_mul] at hder
+  rw [logDeriv_def] at hlog
+  linear_combination (1 - d⁄dX (logOf (mk 1 : A⟦X⟧)) * (1 - X)) * hgeom +
+    (1 - X) ^ 2 * hlog + (1 - X) * hder
+
 /-- Over a field, the formal logarithmic derivative of a power series with constant coefficient
 one is the quotient `f' / f`. -/
 theorem logDeriv_eq_derivative_mul_inv {k : Type*} [Field k] [Algebra ℚ k]
@@ -133,7 +155,6 @@ theorem coeff_trunc_log_comp_trunc_exp_sub_one {M N k : ℕ} (hM : k < M) (hN : 
       (Polynomial.X : Polynomial A).coeff k := by
   rw [coeff_trunc_comp_trunc _ (by simp) hM hN, subst_log_exp_sub_one, Polynomial.coeff_X,
     coeff_X]
-  grind
 
 /-- Over a field, the coefficient of `exp - 1` in degree `n ≠ 0` is `1 / n!`. -/
 theorem coeff_exp_sub_one_of_ne_zero {k : Type*} [Field k] [Algebra ℚ k] {n : ℕ} (hn : n ≠ 0) :
@@ -207,6 +228,55 @@ theorem logOf_subst_exp {g : A⟦X⟧} (hg : constantCoeff g = 0) :
     rw [subst_sub hsub, subst_one]
   rw [logOf_eq, hsub_one, ← subst_comp_subst_apply HasSubst.exp_sub_one hsub,
     subst_log_exp_sub_one, subst_X hsub]
+
+/-- For any sequence `s`, the series `E = exp (∑ sₙ Xⁿ / n)` satisfies
+`E' = (∑ sₙ₊₁ Xⁿ) * E`. The value `s₀` does not contribute. -/
+theorem derivative_subst_exp_mk_inv_smul (s : ℕ → A) :
+    d⁄dX ((exp A).subst (mk fun n ↦ (n : ℚ)⁻¹ • s n)) =
+      (mk fun n ↦ s (n + 1)) * (exp A).subst (mk fun n ↦ (n : ℚ)⁻¹ • s n) := by
+  symm
+  exact (logOf_eq_mk_iff (constantCoeff_subst_exp (by simp)) s).mp
+    (logOf_subst_exp (by simp))
+
+/-- Multiplying the differential equation of `exp (∑ sₙ Xⁿ / n)` by `X` expresses it
+using the positive-degree terms of the unshifted sequence. -/
+theorem X_mul_derivative_subst_exp_mk_inv_smul (s : ℕ → A) :
+    X * d⁄dX ((exp A).subst (mk fun n ↦ (n : ℚ)⁻¹ • s n)) =
+      (exp A).subst (mk fun n ↦ (n : ℚ)⁻¹ • s n) *
+        mk (fun n ↦ if n = 0 then 0 else s n) := by
+  have h : X * (mk fun n ↦ s (n + 1)) = mk (fun n ↦ if n = 0 then 0 else s n) := by
+    simpa using (eq_X_mul_shift_add_const (mk fun n ↦ if n = 0 then 0 else s n)).symm
+  rw [derivative_subst_exp_mk_inv_smul, ← mul_assoc, h, mul_comm]
+
+/-- The coefficients of `E = exp (∑ sₙ Xⁿ / n)` satisfy
+`(n + 1) * [X^(n + 1)] E = ∑_{j = 0}^n s (j + 1) * [X^(n - j)] E`. -/
+theorem succ_mul_coeff_subst_exp_mk_inv_smul (s : ℕ → A) (n : ℕ) :
+    (n + 1 : A) * coeff (n + 1) ((exp A).subst (mk fun m ↦ (m : ℚ)⁻¹ • s m)) =
+      ∑ j ∈ Finset.range (n + 1), s (j + 1) *
+        coeff (n - j) ((exp A).subst (mk fun m ↦ (m : ℚ)⁻¹ • s m)) := by
+  have h := congrArg (coeff n) (derivative_subst_exp_mk_inv_smul s)
+  rw [coeff_derivative, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
+  simpa only [coeff_mk, mul_comm] using h
+
+/-- The linear coefficient of `exp (∑ sₙ Xⁿ / n)` is `s₁`. -/
+@[simp]
+theorem coeff_one_subst_exp_mk_inv_smul (s : ℕ → A) :
+    coeff 1 ((exp A).subst (mk fun n ↦ (n : ℚ)⁻¹ • s n)) = s 1 := by
+  simpa using succ_mul_coeff_subst_exp_mk_inv_smul s 0
+
+/-- The quadratic coefficient of `exp (∑ sₙ Xⁿ / n)` is `(s₁² + s₂) / 2`,
+with division expressed as a rational scalar action over any commutative `ℚ`-algebra. -/
+@[simp]
+theorem coeff_two_subst_exp_mk_inv_smul (s : ℕ → A) :
+    coeff 2 ((exp A).subst (mk fun n ↦ (n : ℚ)⁻¹ • s n)) =
+      (2 : ℚ)⁻¹ • (s 1 ^ 2 + s 2) := by
+  have h := succ_mul_coeff_subst_exp_mk_inv_smul s 1
+  calc
+    _ = (2 : ℚ)⁻¹ • ((2 : ℚ) •
+        coeff 2 ((exp A).subst (mk fun n ↦ (n : ℚ)⁻¹ • s n))) := by simp
+    _ = _ := by
+      congr 1
+      simpa [Finset.sum_range_succ, two_smul, add_mul, pow_two] using h
 
 /-- The logarithmic derivative of `exp g` is `g'` when `g` has no constant term. -/
 @[simp]

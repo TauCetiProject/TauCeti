@@ -36,6 +36,11 @@ FKG and Holley inequalities of `TauCeti.Potential.gibbsDistribution`.
 ## Main results
 
 * `TauCeti.isAbsSummable_isingPotential`, `TauCeti.isSubmodular_isingPotential`.
+* `TauCeti.abs_hamiltonian_isingPotential_sub_le`: two configurations that agree on a finite volume
+  `Λ` have Ising energies in `Λ` that differ by at most `2 |β|` times the number of
+  nearest-neighbour pairs crossing the boundary of `Λ`.
+* `TauCeti.adj_and_eq_pair_of_isingPotential_ne_zero`: a set of nonzero energy containing two
+  distinct sites `i` and `j` is the nearest-neighbour pair `{i, j}`.
 * `TauCeti.isIsingGibbs_iff`: the Gibbs measures are the probability measures satisfying the
   integrated DLR equations for the Ising kernels.
 * `TauCeti.isingKernel_fkg`: the FKG inequality `E[f] E[g] ≤ E[f g]` for functions nondecreasing
@@ -165,6 +170,22 @@ theorem abs_sub_le_one_of_isingPotential_ne_zero {B : Finset (Site d)}
     simp
   · exact absurd h₀ hB
 
+/-- A set of sites containing two distinct sites `i` and `j` has nonzero Ising energy only if
+it is the nearest-neighbour pair `{i, j}`. -/
+theorem adj_and_eq_pair_of_isingPotential_ne_zero {B : Finset (Site d)}
+    (hB : isingPotential d β h B ≠ 0) {i j : Site d} (hij : i ≠ j) (hi : i ∈ B) (hj : j ∈ B) :
+    (latticeGraph d).Adj i j ∧ B = {i, j} := by
+  rcases exists_eq_pair_or_exists_eq_singleton_or_isingPotential_eq_zero d β h B with
+    ⟨a, b, rfl, hab⟩ | ⟨a, rfl⟩ | h₀
+  · simp only [mem_insert, mem_singleton] at hi hj
+    rcases hi with rfl | rfl <;> rcases hj with rfl | rfl
+    · exact absurd rfl hij
+    · exact ⟨hab, rfl⟩
+    · exact ⟨hab.symm, pair_comm _ _⟩
+    · exact absurd rfl hij
+  · exact absurd ((mem_singleton.1 hi).trans (mem_singleton.1 hj).symm) hij
+  · exact absurd h₀ hB
+
 variable (d β h) in
 /-- The Ising potential is absolutely summable: only finitely many sets containing a given site
 have nonzero energy. -/
@@ -179,6 +200,48 @@ theorem isAbsSummable_isingPotential : (isingPotential d β h).IsAbsSummable := 
   intro x hx
   have hk (k : Fin d) := abs_le.1 (abs_sub_le_one_of_isingPotential_ne_zero hne hx B.property k)
   exact Fintype.mem_piFinset.2 fun k ↦ mem_Icc.2 ⟨by linarith [(hk k).1], by linarith [(hk k).2]⟩
+
+/-- **The boundary effect for the Ising energy.** If two configurations agree on the finite volume
+`Λ`, their Ising energies in `Λ` differ by at most `2 |β|` times the number of nearest-neighbour
+pairs with one site in `Λ` and the other outside `Λ`. -/
+theorem abs_hamiltonian_isingPotential_sub_le {Λ : Finset (Site d)} {ω η : Site d → Bool}
+    (hωη : ∀ i ∈ Λ, ω i = η i) :
+    |(isingPotential d β h).hamiltonian Λ ω - (isingPotential d β h).hamiltonian Λ η| ≤
+      (∑ i ∈ Λ, #((latticeGraph d).neighborFinset i \ Λ) : ℕ) * (2 * |β|) := by
+  set T : Set (Finset (Site d)) := {B | ¬Disjoint B Λ}
+  -- The sets whose energy can change: the pairs that cross the boundary of `Λ`.
+  let S : Finset (Finset (Site d)) :=
+    Λ.biUnion fun i ↦ ((latticeGraph d).neighborFinset i \ Λ).image fun j ↦ {i, j}
+  have hcard : #S ≤ ∑ i ∈ Λ, #((latticeGraph d).neighborFinset i \ Λ) :=
+    card_biUnion_le.trans (sum_le_sum fun _ _ ↦ card_image_le)
+  have hs (ζ : Site d → Bool) := (isAbsSummable_isingPotential d β h).hasSum_hamiltonian Λ
+    (fun B _ ↦ (isingPotential d β h).bddAbove_range_abs_apply B) ζ
+  have hsum := (hasSum_subtype_iff_indicator (s := T)
+    (f := fun B ↦ isingPotential d β h B ω - isingPotential d β h B η)).1 ((hs ω).sub (hs η))
+  have hzero (B : Finset (Site d)) (hB : B ∉ S) : T.indicator
+      (fun B ↦ isingPotential d β h B ω - isingPotential d β h B η) B = 0 := by
+    refine Set.indicator_apply_eq_zero.2 fun hBT ↦ sub_eq_zero.2 ?_
+    obtain ⟨i, hiB, hi⟩ := not_disjoint_iff.1 hBT
+    by_cases hsub : B ⊆ Λ
+    · exact (isingPotential d β h).dependsOn B fun j hj ↦ hωη j (hsub hj)
+    obtain ⟨j, hjB, hj⟩ := not_subset.1 hsub
+    by_contra hne
+    have h₀ : isingPotential d β h B ≠ 0 := fun h₀ ↦ hne (by simp [h₀])
+    obtain ⟨hadj, rfl⟩ :=
+      adj_and_eq_pair_of_isingPotential_ne_zero h₀ (ne_of_mem_of_not_mem hi hj) hiB hjB
+    exact hB (mem_biUnion.2 ⟨i, hi, mem_image_of_mem _ (by simpa [hj] using hadj)⟩)
+  have hle (B : Finset (Site d)) (hB : B ∈ S) : |T.indicator
+      (fun B ↦ isingPotential d β h B ω - isingPotential d β h B η) B| ≤ 2 * |β| := by
+    obtain ⟨i, -, hB⟩ := mem_biUnion.1 hB
+    obtain ⟨j, hj, rfl⟩ := mem_image.1 hB
+    rw [mem_sdiff, SimpleGraph.mem_neighborFinset] at hj
+    rw [← Real.norm_eq_abs]
+    refine (norm_indicator_le_norm_self _ _).trans ((abs_sub _ _).trans_eq ?_)
+    simp [isingPotential_pair hj.1, abs_mul, abs_spin, two_mul]
+  rw [← hsum.tsum_eq, tsum_eq_sum hzero]
+  refine (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ _ hle).trans ?_)
+  rw [nsmul_eq_mul]
+  gcongr
 
 variable (d) in
 /-- For `β ≥ 0` the energies of the Ising potential are submodular: the model is

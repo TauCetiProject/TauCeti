@@ -25,8 +25,11 @@ the specialization map of stalks and the stalk map of `f`. It is characterised b
 transporting along an equation of points when the image is only known propositionally, as for
 points of a fibre.
 
-These declarations are adapted from the
+The germ and stalk-algebra declarations above are adapted from the
 [lookahead formalization](https://github.com/roed-math/TauCeti-w2-fresh/tree/678c1bad7a8c53d6cffb49946b9fefc73d4c0435).
+
+The stalk maps and the corresponding algebra maps commute around a commutative square of schemes
+(`stalkMap_comp_congr` and `algebraMap_stalkAlgebraOfApplyEq_comp_congr`).
 -/
 
 public section
@@ -107,5 +110,40 @@ theorem isLocalHom_algebraMap_stalkAlgebraOfApplyEq (f : X ⟶ Y) {x : X} {y : Y
   subst h
   rw [algebraMap_stalkAlgebraOfApplyEq_rfl]
   infer_instance
+
+/-- A commutative square of schemes gives a commutative square of stalk maps at matching
+points, up to the canonical stalk congruences. -/
+lemma stalkMap_comp_congr {A B C D : Scheme.{u}}
+    (f₁ : A ⟶ B) (g₁ : B ⟶ D) (f₂ : A ⟶ C) (g₂ : C ⟶ D) (hcomm : f₁ ≫ g₁ = f₂ ≫ g₂)
+    {a : A} {b : B} {c : C} {d : D}
+    (hb : f₁ a = b) (hc : f₂ a = c) (hd₁ : g₁ b = d) (hd₂ : g₂ c = d) :
+    (D.presheaf.stalkCongr (.of_eq hd₁.symm)).hom ≫ g₁.stalkMap b ≫
+      (B.presheaf.stalkCongr (.of_eq hb.symm)).hom ≫ f₁.stalkMap a =
+    (D.presheaf.stalkCongr (.of_eq hd₂.symm)).hom ≫ g₂.stalkMap c ≫
+      (C.presheaf.stalkCongr (.of_eq hc.symm)).hom ≫ f₂.stalkMap a := by
+  subst hb hc hd₁
+  simp only [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl,
+    Category.id_comp]
+  rw [← Scheme.Hom.stalkMap_comp f₁ g₁ a, Scheme.Hom.stalkMap_congr_hom _ _ hcomm a,
+    Scheme.Hom.stalkMap_comp f₂ g₂ a, TopCat.Presheaf.stalkCongr_hom]
+  -- The remaining stalk congruence uses the specialization induced by the same equality.
+  rfl
+
+/-- The stalk algebra maps at corresponding points of a commutative square commute. -/
+theorem algebraMap_stalkAlgebraOfApplyEq_comp_congr {A B C D : Scheme.{u}}
+    (f₁ : A ⟶ B) (g₁ : B ⟶ D) (f₂ : A ⟶ C) (g₂ : C ⟶ D) (hcomm : f₁ ≫ g₁ = f₂ ≫ g₂)
+    {a : A} {b : B} {c : C} {d : D}
+    (hb : f₁ a = b) (hc : f₂ a = c) (hd₁ : g₁ b = d) (hd₂ : g₂ c = d) :
+    letI := f₁.stalkAlgebraOfApplyEq hb
+    letI := f₂.stalkAlgebraOfApplyEq hc
+    letI := g₁.stalkAlgebraOfApplyEq hd₁
+    letI := g₂.stalkAlgebraOfApplyEq hd₂
+    (algebraMap (B.presheaf.stalk b) (A.presheaf.stalk a)).comp
+        (algebraMap (D.presheaf.stalk d) (B.presheaf.stalk b)) =
+      (algebraMap (C.presheaf.stalk c) (A.presheaf.stalk a)).comp
+        (algebraMap (D.presheaf.stalk d) (C.presheaf.stalk c)) := by
+  simpa only [algebraMap_stalkAlgebraOfApplyEq, TopCat.Presheaf.stalkCongr_hom,
+    Category.assoc, CommRingCat.hom_comp, RingHom.comp_assoc] using
+      congrArg CommRingCat.Hom.hom (stalkMap_comp_congr f₁ g₁ f₂ g₂ hcomm hb hc hd₁ hd₂)
 
 end AlgebraicGeometry.Scheme.Hom

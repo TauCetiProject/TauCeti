@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Error
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 
 /-!
@@ -42,7 +43,7 @@ continuous on `S` with a bounded `t`-derivative and a defect `O(e^{-κ R})` in t
 that may depend on `R` (in the
 namespace `TauCeti.SymplecticForm`, `exists_eventually_exists_norm_le_ae_floerConformal_add`, and
 its classical form `exists_eventually_exists_floerOperator_eq_zero` for families of class `C^ℓ`,
-both in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family`). The main result, in
+both in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family`). The main result, in
 the namespace `TauCeti.SymplecticForm`,
 `exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, is the resulting conditional
 gluing theorem: if `D_{w_R}` has right inverses of norm at most `C₁` for every large `R`, then for
@@ -69,30 +70,25 @@ cylinder to the end of a regular pair of pants gives classical Floer pairs of pa
 pre-glued ones (`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`, in the
 same namespace).
 
-**The derivative in an end chart.** The derivative in the cylindrical metric and the derivative in
-an end chart `φ'_q` control each other: `ρ^(-1/2) ‖∂t w‖ ≤ ‖d(w ∘ φ'_q)‖ / 2π`
-(`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div`), and a
-derivative bounded by `B` in the metric gives `‖d(w ∘ φ'_q)‖ ≤ 10π B` on the part `s ≥ 0` of the
-end (`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`), both in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction`.
-
-**The bound on the derivative.** Below the height `R - 1` the pre-glued map is `u`, whose
-derivative is bounded in the metric by hypothesis. Beyond it, read `w_R` in the end chart, at a
-point with angular coordinate in `[0, 1)`: there it is the pre-glued map
-`TauCeti.Floer.preglue x (u ∘ φ'_q) v R` translated by `R`, whose derivative differs from the
-derivative `(σ, τ) ↦ τ x'(t)` of the stationary cylinder by the corresponding differences for
-`u ∘ φ'_q` and `v`, and by the derivative of the cutoff times `‖u ∘ φ'_q - x‖` and `‖v - x‖` on
-the neck (`TauCeti.Floer.norm_fderiv_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_le`).
-These are bounded independently of `R` by the convergence of `u ∘ φ'_q` and `v` to `x`, which also
-bounds `x'` on `[0, 1]` (`TauCeti.Floer.exists_eventually_forall_norm_fderiv_preglue_le`).
+**The bound on the derivative.** The end `q` is the end of the pair of pants moved by the identity
+`w ↦ 0 + 1 w`, with the band chart of `φ'_q`, along which `2π ≤ r √ρ ≤ 5π` beyond the height `0`
+(`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`,
+`TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`). So the bound
+is the case `U = S`, `c = 0`, `a = 1` of the bound at a moved end of a domain with a band chart (in
+the namespace `TauCeti.Floer`,
+`exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart`):
+below the height `R - 1` the pre-glued map is `u`, whose derivative is bounded in the metric by
+hypothesis, and beyond it, read in the end chart, it is the pre-glued map
+`TauCeti.Floer.preglue x (u ∘ φ'_q) v R` translated by `R`, whose derivative is bounded
+independently of `R` (`TauCeti.Floer.exists_eventually_forall_norm_fderiv_preglue_le`).
 
 **The punctures.** The Newton iteration requires a bound on `ρ^(-1/2) ∂t w` at every point of the
 plane, including the two punctures `0` and `1`, where `w_R` is not a solution and its derivative,
-if any, need not be bounded in `R`. On the pair of pants the iteration therefore needs the bound on
-`S` only (in the namespace `TauCeti.SymplecticForm`,
-`exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal`, in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton`): it is applied to a map equal to
-`w` on `S` whose derivative vanishes at the punctures.
+if any, need not be bounded in `R`. Off finitely many punctures the iteration therefore needs the
+bound on `S` only (in the namespace `TauCeti.SymplecticForm`,
+`exists_norm_le_ae_floerConformal_add_of_finite_compl`, in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Puncture`): it is applied to a map equal
+to `w` on `S` whose derivative vanishes at the punctures.
 
 ## Main results
 
@@ -139,21 +135,6 @@ open Real
 
 /-! ### The derivative of the pre-glued pair of pants -/
 
-/-- A map differentiable on `S` with derivative at most `B` in the cylindrical metric is, read in
-the end chart `φ'_q` at a point `ζ` with `ζ.1 > 0`, differentiable with derivative at most
-`10π B`. -/
-private theorem differentiableAt_and_norm_fderiv_comp_positiveEndChart_le {q : Puncture}
-    {u : ℝ × ℝ → V} (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) {B : ℝ}
-    (huB : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
-    {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
-    DifferentiableAt ℝ (u ∘ positiveEndChart q) ζ ∧
-      ‖fderiv ℝ (u ∘ positiveEndChart q) ζ‖ ≤ 10 * π * B := by
-  have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) hζ
-  have hdu : DifferentiableAt ℝ u (positiveEndChart q ζ) :=
-    hu.differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)
-  exact ⟨hdu.comp ζ (hasFDerivAt_positiveEndChart q ζ).differentiableAt,
-    norm_fderiv_comp_positiveEndChart_le q hζ.le hdu (huB _ hS)⟩
-
 /-- **The `t`-derivative of the pre-glued pair of pants is bounded uniformly in the gluing
 parameter.** Let `u` be differentiable on `S` with derivative at most `B` in the cylindrical metric
 `ρ (ds² + dt²)`, let `v` be differentiable with derivative at most `B`, of period one in `t`, and
@@ -162,9 +143,8 @@ let `x` be a loop of period one with derivative `X`. Suppose that `u ∘ φ'_q` 
 `t ∈ [0, 1]`. Then the `t`-derivative of the pre-glued pair of pants
 `w_R = preglueEnd q x u v R`, measured in the cylindrical metric, is bounded on `S` by a constant
 independent of every large gluing parameter `R`. This is the bound on `ρ^(-1/2) ∂t w` that the
-Newton iteration on the pair of pants
-(`TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal`)
-takes. -/
+Newton iteration off the punctures of the pair of pants
+(`TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_finite_compl`) takes. -/
 theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {q : Puncture}
     {x X : ℝ → V} (hx : ∀ t, HasDerivAt x (X t) t) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (hv : Differentiable ℝ v)
@@ -180,31 +160,25 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s)) :
     ∃ B', ∀ᶠ R in atTop, ∀ z ∈ thricePuncturedSphereReal,
       ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (0, 1)‖ ≤ B' := by
-  -- Beyond the height `R - 1` the pre-glued map, read in the end chart, is the pre-glued map of
-  -- `u ∘ φ'_q`, whose derivative is at most `10π B` on the end.
-  have huφ {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :=
-    differentiableAt_and_norm_fderiv_comp_positiveEndChart_le (q := q) hu huB hζ
-  obtain ⟨D', hD'⟩ := exists_eventually_forall_norm_fderiv_preglue_le hx
-    (fun _ hζ ↦ (huφ hζ).1) hv hκ (fun _ hζ ↦ (huφ hζ).2) hvB hux hdux hvx
-  refine ⟨max B (D' / (2 * π)), ?_⟩
-  filter_upwards [hD', eventually_ge_atTop 2] with R hR hR2 z hz
-  have hzc := ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q
-  rcases lt_or_ge (positiveEndCoord q z).1 (R - 1) with hlt | hge
-  · -- Below the neck the pre-glued map is `u`.
-    refine le_max_of_le_left ?_
-    rw [(preglueEnd_eventuallyEq_of_lt (x := x) (v := v) hzc hlt).fderiv_eq, ← smul_apply]
-    refine (le_opNorm _ _).trans ?_
-    simpa using huB z hz
-  · -- Beyond it, read `z` in the end chart at a point `ζ` with angular coordinate in `[0, 1)`.
-    refine le_max_of_le_right ?_
-    set ζ := endBandCoord q z with hζ
-    rw [← positiveEndChart_endBandCoord q hzc]
-    refine
-      (norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div q _ ζ).trans ?_
-    gcongr
-    -- In the end chart the pre-glued map is the pre-glued map of `u ∘ φ'_q` and `v`.
-    rw [preglueEnd_comp_positiveEndChart hxp hvp (by linarith), fderiv_comp_sub]
-    exact hR ζ (by rwa [hζ, endBandCoord_apply]) (Ico_subset_Icc_self (endBandCoord_mem q z).2)
+  -- The end `q` is the end moved by the identity `w ↦ 0 + 1 w`, with the band chart of `φ'_q`.
+  have h :=
+    exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
+    isOpen_thricePuncturedSphereReal (q := q) one_ne_zero (positiveEndBandChart q)
+    (by rw [positiveEndBandChart_chart, TauCeti.Complex.realChart_zero_add_one_mul_eq_id,
+      Function.id_comp])
+    (fun _ hζ ↦ by
+      simpa only [positiveEndBandChart_chart] using
+        positiveEndChart_mem_thricePuncturedSphereReal hζ)
+    (Or.inr fun _ hz ↦ by simpa using ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
+    (by positivity)
+    (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
+    (fun ζ hζ ↦ positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi q hζ)
+    hx hxp hu hv hvp hκ huB hvB
+    (by simpa only [TauCeti.Complex.realChart_zero_add_one_mul_eq_id, id_eq, Function.comp_apply]
+      using hux)
+    (by simpa only [TauCeti.Complex.realChart_zero_add_one_mul_eq_id, Function.id_comp] using hdux)
+    hvx
+  simpa only [preglueAffineEnd_zero_one] using h
 
 /-- The pre-glued pair of pants of continuous maps is measurable for the area measure of the
 cylindrical metric on `S`. -/
@@ -311,8 +285,9 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_err
     hdux hvx
   obtain ⟨CF, hCF⟩ := hF
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add hκ ?_ hB' hp hpt hCF hJc hGc
-    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+  refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add
+    hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hκ ?_ hB' hp hpt
+    hCF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact (contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
     (hv.of_le (by norm_num)) hvp hR1).continuousOn
@@ -387,8 +362,9 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_error (ω :
   -- The orbit `x` is as regular as `H_e`, so `w_R` is `C^ℓ` on `S`.
   have hxℓ : ContDiff ℝ ℓ x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField hHe hx).of_le le_self_add
-  refine ω.exists_eventually_exists_floerOperator_eq_zero hℓ hκ ?_ hB' hp hpt hCF hJℓ hKsℓ hKtℓ
-    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+  refine ω.exists_eventually_exists_floerOperator_eq_zero hasBoundedGeometry_cylindricalWeight
+    finite_compl_thricePuncturedSphereReal hℓ hκ ?_ hB' hp hpt hCF hJℓ hKsℓ hKtℓ hJ'c
+    hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact contDiffOn_preglueEnd hxℓ hxp hu hv hvp hR1
 

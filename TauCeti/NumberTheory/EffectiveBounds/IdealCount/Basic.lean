@@ -294,7 +294,7 @@ private theorem prod_encodeIdeal_le_absNorm {I : Ideal (𝓞 F)} (hI : I ≠ ⊥
   gcongr with Q hQ
   have hQ0 : Q ≠ ⊥ := ne_zero_of_mem_normalizedFactors (Multiset.mem_toFinset.mp hQ)
   exact Nat.le_of_dvd (Nat.pos_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr hQ0))
-    (by simpa [absNormUnder] using Int.absNorm_under_dvd_absNorm Q)
+    (by simpa [absNormUnder] using Ideal.absNorm_dvd_absNorm_of_liesOver _ Q)
 
 /-
 Recovery: the multiplicity of a prime `P` in `I` is the `absNormUnder P`-adic
@@ -321,7 +321,7 @@ private theorem count_eq_padicValNat {I : Ideal (𝓞 F)} {P : Ideal (𝓞 F)}
   rw [Nat.padicValNat_def, eq_comm, ← Nat.factorization_def _ hpp]
   simp only [encodeIdeal]
   rw [Nat.factorization_prod hfact]
-  rw [Finset.sum_apply']
+  rw [sum_apply]
   rw [Finset.sum_eq_single P]
   · rw [hpp.factorization_pow, Finsupp.single_apply]
     simp
@@ -336,7 +336,7 @@ private theorem count_eq_padicValNat {I : Ideal (𝓞 F)} {P : Ideal (𝓞 F)}
     have hQbelow : (absNormUnder F Q).Prime := by
       simpa [absNormUnder] using Nat.absNorm_under_prime Q
     rw [hQbelow.factorization_pow, Finsupp.single_apply]
-    simp [hrb]
+    simp [hrb.symm]
   · intro hPnot
     rw [Finset.mem_filter, Multiset.mem_toFinset] at hPnot
     rw [not_and] at hPnot

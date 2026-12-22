@@ -332,7 +332,7 @@ theorem rootBracket_swap (i j : ι) : rootBracket c j i = -rootBracket c i j := 
         (P.root_eq_neg_iff.mp (add_eq_zero_iff_eq_neg.mp (add_comm (P.root i) _ ▸ h0)))
     · exact neg_zero.symm
   · ext l
-    simp only [equivProd_rootBracket_snd_apply, Prod.snd_neg, Finsupp.coe_neg, Pi.neg_apply,
+    simp only [equivProd_rootBracket_snd_apply, Prod.snd_neg, FunLike.coe_neg, Pi.neg_apply,
       add_comm (P.root j), c.structConst_swap i j]
     split_ifs <;> simp
 
@@ -452,7 +452,7 @@ theorem root_lie_root_of_notMem_of_add_ne_zero {i j : ι}
 @[simp] theorem equivProd_cartan_lie_snd (y : Y) (x : ChevalleyLieAlgebra c) (i : ι) :
     (equivProd c ⁅cartan c y, x⁆).2 i = P.toLinearMap (P.root i) y * (equivProd c x).2 i := by
   let coord : ChevalleyLieAlgebra c →ₗ[ℤ] ℤ :=
-    (Finsupp.lapply i).comp ((LinearMap.snd ℤ Y (ι →₀ ℤ)).comp (equivProd c).toLinearMap)
+    (FunLike.evalLinearMap _ _ i).comp ((LinearMap.snd ℤ Y (ι →₀ ℤ)).comp (equivProd c).toLinearMap)
   have h : coord.comp (bracketBilin c (cartan c y)) = P.toLinearMap (P.root i) y • coord :=
     linearMap_ext (by simp [coord]) fun j ↦ by by_cases hij : i = j <;> simp [coord, hij]
   exact LinearMap.congr_fun h x
@@ -463,9 +463,9 @@ theorem forall_cartan_lie_eq_zero_iff (x : ChevalleyLieAlgebra c) :
   refine ⟨fun hx ↦ ⟨(equivProd c x).1, (equivProd c).injective (Prod.ext (by simp) ?_)⟩,
     fun ⟨y, hy⟩ z ↦ hy ▸ cartan_lie_cartan c z y⟩
   ext i; have h := equivProd_cartan_lie_snd c (P.coroot i) x i
-  rw [hx, map_zero, Prod.snd_zero, Finsupp.zero_apply,
+  rw [hx, map_zero, Prod.snd_zero, zero_apply,
     (P.root_coroot_eq_pairing i i).trans (P.pairing_same i)] at h
-  simp only [equivProd_cartan, Finsupp.zero_apply]; omega
+  simp only [equivProd_cartan, zero_apply]; omega
 
 @[simp] theorem forall_lie_cartan_eq_zero_iff (y : Y) :
     (∀ x : ChevalleyLieAlgebra c, ⁅x, cartan c y⁆ = 0) ↔

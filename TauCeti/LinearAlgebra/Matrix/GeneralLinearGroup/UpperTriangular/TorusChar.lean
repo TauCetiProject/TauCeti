@@ -28,7 +28,8 @@ the unnormalized principal-series torus character `ξ_θ(t) = ∏ i, θ_i(t_i) �
 for `GL_N`.
 
 For a valuation `v` on a ring `R` and a preorder on `m`, `Valuation.dominantDiagChar` restricts any
-character `χ : (m → Rˣ) →* H` of the torus along `TauCeti.diagGL` to the dominant diagonal
+character `χ : (m → Rˣ) →* H` of the torus along `Matrix.GeneralLinearGroup.diagonal` to the
+dominant diagonal
 submonoid `v.dominantDiagSubmonoid m` of `GL_m(R)`; for instance `v.dominantDiagChar
 (shiftedTorusChar ν θ)` is the shifted torus character on dominant diagonal matrices.
 
@@ -184,21 +185,23 @@ variable {R Γ₀ m H : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀]
   [Fintype m] [DecidableEq m] [Preorder m] [MulOneClass H] (v : Valuation R Γ₀)
 
 /-- The restriction of a character `χ` of the torus `m → Rˣ` to the dominant diagonal submonoid
-`v.dominantDiagSubmonoid m` of `GL_m(R)`, along `TauCeti.diagGL`. -/
+`v.dominantDiagSubmonoid m` of `GL_m(R)`, along `Matrix.GeneralLinearGroup.diagonal`. -/
 noncomputable def dominantDiagChar (χ : (m → Rˣ) →* H) : v.dominantDiagSubmonoid m →* H :=
-  (χ.comp (MonoidHom.ofInjective TauCeti.diagGL_injective).symm.toMonoidHom).comp
+  (χ.comp (MonoidHom.ofInjective
+      Matrix.GeneralLinearGroup.diagonal_injective).symm.toMonoidHom).comp
     (Submonoid.inclusion (fun _ hg ↦
       let ⟨t, _, ht⟩ := v.mem_dominantDiagSubmonoid_iff.mp hg
       ⟨t, ht⟩))
 
-/-- On a dominant diagonal matrix `diagGL t`, `v.dominantDiagChar χ` takes the value `χ t`. -/
+/-- On a dominant diagonal matrix `Matrix.GeneralLinearGroup.diagonal t`, `v.dominantDiagChar χ`
+takes the value `χ t`. -/
 @[simp]
 theorem dominantDiagChar_diagGL (χ : (m → Rˣ) →* H) {t : m → Rˣ}
-    (ht : TauCeti.diagGL t ∈ v.dominantDiagSubmonoid m) :
-    v.dominantDiagChar χ ⟨TauCeti.diagGL t, ht⟩ = χ t := by
+    (ht : Matrix.GeneralLinearGroup.diagonal t ∈ v.dominantDiagSubmonoid m) :
+    v.dominantDiagChar χ ⟨Matrix.GeneralLinearGroup.diagonal t, ht⟩ = χ t := by
   rw [dominantDiagChar, MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
   congr 1
-  exact (MonoidHom.ofInjective TauCeti.diagGL_injective).symm_apply_eq.mpr
-    (Subtype.ext (MonoidHom.ofInjective_apply TauCeti.diagGL_injective).symm)
+  exact (MonoidHom.ofInjective Matrix.GeneralLinearGroup.diagonal_injective).symm_apply_eq.mpr
+    (Subtype.ext (MonoidHom.ofInjective_apply Matrix.GeneralLinearGroup.diagonal_injective).symm)
 
 end Valuation

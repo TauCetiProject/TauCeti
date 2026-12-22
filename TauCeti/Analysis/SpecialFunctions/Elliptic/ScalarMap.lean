@@ -140,7 +140,7 @@ lemma scalarPointHom_eq_zero_iff {α : ℂ} (h : ∀ z ∈ L.lattice, α * z ∈
     scalarPointHom α h = 0 ↔ α = 0 := by
   refine ⟨fun h0 ↦ by_contra fun hα ↦ ?_, fun hα ↦ by subst hα; exact scalarPointHom_zero⟩
   obtain ⟨P, hP⟩ := scalarPointHom_surjective hα h (L'.weierstrassPoint (L'.ω₁ / 2))
-  rw [h0, AddMonoidHom.zero_apply, eq_comm, weierstrassPoint_eq_zero_iff] at hP
+  rw [h0, zero_apply, eq_comm, weierstrassPoint_eq_zero_iff] at hP
   exact L'.ω₁_div_two_notMem_lattice hP
 
 /-- The homomorphism `Λ' →+ E_Λ(ℂ)`, `l' ↦ P_Λ(α⁻¹ l')`. For `α ≠ 0` its kernel is `α Λ ∩ Λ'`,

@@ -251,8 +251,8 @@ private theorem exists_card_image_lt (S : Finset ℚ) (hS : 2 < S.card) :
   set b := S.max' hne
   obtain ⟨c, hcS, hca, hcb⟩ : ∃ c ∈ S, c ≠ a ∧ c ≠ b := by
     have : 0 < ((S.erase a).erase b).card := by
-      have h₁ := Finset.pred_card_le_card_erase (s := S) (a := a)
-      have h₂ := Finset.pred_card_le_card_erase (s := S.erase a) (a := b)
+      have h₁ := Finset.card_sub_one_le_card_erase (s := S) (a := a)
+      have h₂ := Finset.card_sub_one_le_card_erase (s := S.erase a) (a := b)
       omega
     obtain ⟨c, hc⟩ := Finset.card_pos.mp this
     simp only [Finset.mem_erase] at hc
@@ -266,7 +266,7 @@ private theorem exists_card_image_lt (S : Finset ℚ) (hS : 2 < S.card) :
   have hA : A.natDegree = 1 := by rw [natDegree_C_mul (inv_ne_zero hba), natDegree_X_sub_C]
   obtain ⟨m, n, hm, hn, hr⟩ := Rat.pos_and_lt_one_iff_exists_eq_div_add.mp
     ⟨div_pos (sub_pos.mpr hac) (sub_pos.mpr (hac.trans hcb')),
-      (div_lt_one (sub_pos.mpr (hac.trans hcb'))).mpr (by linarith)⟩
+      (div_lt_one₀ (sub_pos.mpr (hac.trans hcb'))).mpr (by linarith)⟩
   set f := (belyiPolynomial ℚ m n).comp A
   have hfx : ∀ x, f.eval x = (belyiPolynomial ℚ m n).eval ((x - a) / (b - a)) := fun x ↦ by
     simp [f, A, div_eq_inv_mul]

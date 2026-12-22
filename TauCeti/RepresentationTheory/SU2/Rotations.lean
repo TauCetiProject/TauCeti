@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Data.Matrix.Reflection
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Basic
-import TauCeti.RepresentationTheory.SU2.RotationTorus
+public import TauCeti.RepresentationTheory.SU2.RotationTorus
 
 /-!
 # Coordinate rotations in three dimensions
@@ -33,6 +33,10 @@ namespace TauCeti
 noncomputable def rotationZ (θ : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   SU2.rotationTorusHom (Circle.exp (-θ))
 
+/-- Unfolding lemma for `TauCeti.rotationZ`: it is the underlying matrix of
+`TauCeti.SU2.rotationTorusHom (Circle.exp (-θ))`. -/
+theorem rotationZ_def (θ : ℝ) : rotationZ θ = SU2.rotationTorusHom (Circle.exp (-θ)) := (rfl)
+
 /-- The counterclockwise rotation about the second coordinate axis through the angle `θ`. -/
 noncomputable def rotationY (θ : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   !![Real.cos θ, 0, Real.sin θ; 0, 1, 0; -Real.sin θ, 0, Real.cos θ]
@@ -50,6 +54,11 @@ theorem rotationZ_apply (θ : ℝ) (i j : Fin 3) :
 theorem rotationY_apply (θ : ℝ) (i j : Fin 3) :
     rotationY θ i j = !![Real.cos θ, 0, Real.sin θ; 0, 1, 0; -Real.sin θ, 0, Real.cos θ] i j := by
   rw [rotationY]
+
+/-- Subtracting a full turn leaves a rotation about the third axis unchanged. -/
+theorem rotationZ_sub_two_pi (θ : ℝ) : rotationZ (θ - 2 * Real.pi) = rotationZ θ := by
+  ext i j
+  simp only [rotationZ_apply, Real.cos_sub_two_pi, Real.sin_sub_two_pi]
 
 /-- Relabelling the coordinate axes cyclically by `finRotate 3` turns `rotationZ θ`
 into `rotationY θ`. -/

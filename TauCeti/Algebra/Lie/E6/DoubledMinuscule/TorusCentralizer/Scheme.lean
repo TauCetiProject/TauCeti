@@ -95,7 +95,8 @@ private theorem torus_matrix (A : CommAlgCat.{v} R)
     simp only [BialgHom.mapDomain_apply, BialgHom.comp_toAlgHom, AlgHom.comp_assoc]
   rw [he, torus_comp_coordinateMap]
   apply Units.ext
-  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe,
+  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply,
     GeneralLinear.pointsMulEquiv_apply, BialgHom.mapDomain_apply,
     GeneralLinear.weightTorusCoordinateBialgHom_def,
     DiagonalizableGroup.pointToGeneralLinear_comp_diagonalCoordinateMap]
@@ -136,7 +137,7 @@ theorem centralizerPointsSubgroup_eq_range_weightTorus (A : CommAlgCat.{v} R) :
     exact congrArg Subtype.val hs
   · rintro ⟨q, rfl⟩
     rw [torus_matrix, coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-      diagGL_coe]
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]
     exact Matrix.isDiag_diagonal _
 
 /-- The schematic centralizer of the doubled E₆ weight torus is cut out by the kernel of

@@ -35,7 +35,8 @@ to `L'` (`ZLattice.IsIsogeny`) if `a L ⊆ L'` and `|a|² covolume (L) = N covol
 `a` with `a L ⊆ L'` is an isogeny, of degree the index `[L' : a L]`
 (`ZLattice.isIsogeny_relIndex`, `ZLattice.IsIsogeny.degree_eq_relIndex`); for `a = 0` both are
 `0`, as `0` has infinite index in `L'`. Degrees multiply under composition
-(`ZLattice.IsIsogeny.mul`).
+(`ZLattice.IsIsogeny.mul`), and multiplication by an integer `n` has degree `n²`
+(`ZLattice.isIsogeny_intCast`).
 
 ## Main results
 
@@ -185,6 +186,15 @@ variable (L) in
 omit [DiscreteTopology L] [IsZLattice ℝ L] in
 /-- Multiplication by `1` is an isogeny of degree `1` from a lattice to itself. -/
 theorem isIsogeny_one : IsIsogeny L L 1 1 := ⟨by simp, by simp⟩
+
+variable (L) in
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- Multiplication by an integer `n` is an isogeny of degree `n²` from a lattice to itself. -/
+theorem isIsogeny_intCast (n : ℤ) : IsIsogeny L L n (n.natAbs ^ 2) := by
+  refine ⟨?_, ?_⟩
+  · rintro _ ⟨l, hl, rfl⟩
+    simpa [zsmul_eq_mul] using L.smul_mem n hl
+  · rw [Complex.norm_intCast, Nat.cast_pow, Nat.cast_natAbs, Int.cast_abs]
 
 omit [DiscreteTopology L] [IsZLattice ℝ L] [DiscreteTopology L'] [IsZLattice ℝ L'] in
 /-- **Composition of isogenies**: degrees multiply. -/

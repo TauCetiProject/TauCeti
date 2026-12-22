@@ -12,25 +12,30 @@ public import Mathlib.Data.Multiset.Sort
 # Sorting multisets
 
 A list is the sorted form of a multiset exactly when it is sorted and has that multiset as its
-underlying multiset. This is how a stored list of numbers is checked against the sorting of a
-multiset of computed values.
+underlying multiset (`Multiset.eq_sort_iff`). This is how a stored list of numbers is checked
+against the sorting of a multiset of computed values.
 
 If every element of a multiset `s` precedes every element of a multiset `t`, then sorting `s + t`
-lists the sorted elements of `s` followed by the sorted elements of `t`. This is how an ordered
-monomial over an ordered disjoint union of index sets splits into a product of ordered monomials
-over the two pieces.
+lists the sorted elements of `s` followed by the sorted elements of `t` (`Multiset.sort_add`).
+This is how an ordered monomial over an ordered disjoint union of index sets splits into a product
+of ordered monomials over the two pieces.
 
-Sorting `a ::ₘ s` inserts `a` into the sorted list of `s` at its place. This is how a generator
-multiplied onto an ordered monomial moves into position.
+Sorting `a ::ₘ s` inserts `a` into the sorted list of `s` at its place
+(`Multiset.sort_cons_eq_orderedInsert`). This is how a generator multiplied onto an ordered
+monomial moves into position.
 
-In a commutative monoid, a product over the sorted list of a multiset, possibly filtered, is the
-product over the multiset itself.
+Filtering commutes with sorting (`Multiset.filter_sort`), and in a commutative monoid a product
+(or sum) over the sorted list of a multiset is the product (or sum) over the multiset itself
+(`Multiset.prod_map_sort`, `Multiset.sum_map_sort`).
+
+Reversing the list sorted with respect to the swapped relation `Function.swap r` recovers the
+sorted list for `r` (`Multiset.reverse_sort_swap`); in particular, in a linear order, reversing
+the decreasing sort gives the increasing sort.
 
 Mapping a sorted multiset by a function preserving its sorting relation on the multiset gives
-the sorted image, even when distinct elements merge. In particular, a monotone function maps an
-increasing sort to the increasing sort of its image. This reindexes ordered monomials.
-
-In a linear order, the decreasing sort of a multiset is the reverse of its increasing sort.
+the sorted image, even when distinct elements merge (`Multiset.map_sort_of_imp`). In particular,
+a monotone function maps an increasing sort to the increasing sort of its image, reindexing
+ordered monomials.
 -/
 
 public section
@@ -40,15 +45,6 @@ namespace Multiset
 variable {α : Type*} (r : α → α → Prop) [DecidableRel r] [IsTrans α r] [Std.Antisymm r]
   [Std.Total r]
 
-/-- Sorting the sum of two multisets, every element of the first related to every element of the
-second, appends the two sorted lists. -/
-theorem sort_add {s t : Multiset α} (h : ∀ a ∈ s, ∀ b ∈ t, r a b) :
-    (s + t).sort r = s.sort r ++ t.sort r := by
-  refine List.Perm.eq_of_pairwise' (r := r) (pairwise_sort _ _) ?_ ?_
-  · exact List.pairwise_append.2 ⟨pairwise_sort _ _, pairwise_sort _ _,
-      fun a ha b hb ↦ h a ((mem_sort _).1 ha) b ((mem_sort _).1 hb)⟩
-  · rw [← coe_eq_coe, ← coe_add, sort_eq, sort_eq, sort_eq]
-
 /-- A list is the sorted form of a multiset exactly when it is sorted and its underlying multiset
 is the given one. -/
 theorem eq_sort_iff {l : List α} {s : Multiset α} :
@@ -57,12 +53,26 @@ theorem eq_sort_iff {l : List α} {s : Multiset α} :
   · rintro rfl
     exact ⟨pairwise_sort _ _, sort_eq _ _⟩
   · rintro ⟨hl, rfl⟩
-    exact (List.mergeSort_eq_self r hl).symm
+    rw [coe_sort, List.mergeSort_eq_self r hl]
+
+/-- Sorting the sum of two multisets, every element of the first related to every element of the
+second, appends the two sorted lists. -/
+theorem sort_add {s t : Multiset α} (h : ∀ a ∈ s, ∀ b ∈ t, r a b) :
+    (s + t).sort r = s.sort r ++ t.sort r :=
+  ((eq_sort_iff r).2 ⟨List.pairwise_append.2 ⟨pairwise_sort _ _, pairwise_sort _ _,
+    fun a ha b hb ↦ h a ((mem_sort _).1 ha) b ((mem_sort _).1 hb)⟩, by
+    rw [← coe_add, sort_eq, sort_eq]⟩).symm
 
 /-- Sorting a multiset with one more element inserts that element into the sorted list. -/
 theorem sort_cons_eq_orderedInsert (a : α) (s : Multiset α) :
     (a ::ₘ s).sort r = (s.sort r).orderedInsert r a :=
   Quot.inductionOn s fun l => by simp [List.mergeSort_eq_insertionSort]
+
+/-- Filtering the sorted list of a multiset gives the sorted list of the filtered multiset. -/
+@[simp]
+theorem filter_sort (p : α → Prop) [DecidablePred p] (s : Multiset α) :
+    (s.sort r).filter p = (s.filter p).sort r :=
+  (eq_sort_iff r).2 ⟨(pairwise_sort s r).filter _, by rw [← filter_coe, sort_eq]⟩
 
 /-- In a commutative monoid, the product over the sorted list of a multiset is the product over
 the multiset. -/
@@ -72,21 +82,13 @@ theorem prod_map_sort {M : Type*} [CommMonoid M] (g : α → M) (s : Multiset α
     ((s.sort r).map g).prod = (s.map g).prod := by
   rw [← prod_coe, ← map_coe, sort_eq]
 
-/-- In a commutative monoid, the product over a filter of the sorted list of a multiset is the
-product over the same filter of the multiset. -/
-@[to_additive (attr := simp) /-- In an additive commutative monoid, the sum over a filter of the
-sorted list of a multiset is the sum over the same filter of the multiset. -/]
-theorem prod_map_filter_sort {M : Type*} [CommMonoid M] (p : α → Prop) [DecidablePred p]
-    (g : α → M) (s : Multiset α) :
-    (((s.sort r).filter p).map g).prod = ((s.filter p).map g).prod := by
-  rw [← prod_coe, ← map_coe, ← filter_coe, sort_eq]
-
-/-- In a linear order, reversing the decreasing sort of a multiset gives its increasing sort. -/
+/-- Reversing the list obtained by sorting a multiset with respect to the swapped relation gives
+the sorted list for the original relation. -/
 @[simp]
-theorem reverse_sort_ge {β : Type*} [LinearOrder β] (s : Multiset β) :
-    (s.sort (· ≥ ·)).reverse = s.sort :=
-  ((eq_sort_iff _).2 ⟨List.pairwise_reverse.2 (pairwise_sort _ _), by
-    rw [coe_reverse, sort_eq]⟩)
+theorem reverse_sort_swap (s : Multiset α) :
+    (s.sort (Function.swap r)).reverse = s.sort r :=
+  (eq_sort_iff r).2 ⟨List.pairwise_reverse.2 (pairwise_sort s (Function.swap r)), by
+    rw [coe_reverse, sort_eq]⟩
 
 /-- Mapping a sorted multiset by a function preserving the relation on its elements gives
 the sorted image, even when distinct elements have the same image. -/

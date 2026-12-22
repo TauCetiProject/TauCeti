@@ -180,7 +180,7 @@ theorem derivative_convolutionAddMonoidHom {W M : Type*} [AddCommGroup W] [Modul
       (j • ((of R).symm y).coeff j), ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun ij hij ↦ ?_
   obtain ⟨-, -, hij⟩ := Finset.mem_antidiagonal.1 hij
-  rw [map_zsmul, AddMonoidHom.zsmul_apply, map_zsmul, ← add_zsmul, hij]
+  rw [map_zsmul, smul_apply, map_zsmul, ← add_zsmul, hij]
 
 end Module
 

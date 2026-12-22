@@ -34,6 +34,8 @@ primes of `O` above a prime of `𝓞 F` form a single conjugacy class of subgrou
 * `TauCeti.GaloisRep.exists_smul_eq_of_under_eq`: two primes of `O` over the same prime of `𝓞 F`
   are `G_F`-conjugate.
 * `TauCeti.GaloisRep.exists_inertiaGroup_eq_map_conj`: their inertia groups are conjugate.
+* `TauCeti.GaloisRep.inertiaGroup_le_of_under_eq`: so a normal subgroup containing one of them
+  contains them all.
 -/
 
 public section
@@ -81,5 +83,16 @@ theorem exists_inertiaGroup_eq_map_conj [PerfectField F]
       inertiaGroup F Q = (inertiaGroup F P).map (MulAut.conj σ) := by
   obtain ⟨σ, rfl⟩ := exists_smul_eq_of_under_eq P Q hPQ
   exact ⟨σ, Ideal.inertia_smul σ P⟩
+
+/-- For a perfect field `F`, a normal subgroup of `G_F` that contains the inertia group at one
+prime of `O` contains the inertia group at every prime of `O` over the same prime of `𝓞 F`, since
+these inertia groups are conjugate. -/
+theorem inertiaGroup_le_of_under_eq [PerfectField F]
+    {P Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [P.IsPrime] [Q.IsPrime]
+    (hPQ : P.under (𝓞 F) = Q.under (𝓞 F)) {N : Subgroup (Field.absoluteGaloisGroup F)}
+    [N.Normal] (hP : inertiaGroup F P ≤ N) : inertiaGroup F Q ≤ N := by
+  obtain ⟨σ, hσ⟩ := exists_inertiaGroup_eq_map_conj P Q hPQ
+  rw [hσ, Subgroup.map_le_iff_le_comap]
+  exact fun g hg ↦ ‹N.Normal›.conj_mem g (hP hg) σ
 
 end TauCeti.GaloisRep

@@ -5,7 +5,7 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Distributions.Cauchy
 /-!
 # Density API for the Cauchy distribution
@@ -25,8 +25,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 `volume`. -/
 theorem hasPDF_of_hasLaw_cauchyMeasure {x₀ : ℝ} {γ : ℝ≥0} (hγ : γ ≠ 0)
     (hX : HasLaw X (cauchyMeasure x₀ γ) P) : HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_cauchyPDF x₀ γ).aemeasurable
-    (by rwa [cauchyMeasure_of_scale_ne_zero _ hγ] at hX)
+  HasLaw.hasPDF (by rwa [cauchyMeasure_of_scale_ne_zero _ hγ] at hX)
+    (measurable_cauchyPDF x₀ γ).aemeasurable
 /-- The Radon--Nikodym derivative of a Cauchy law is `cauchyPDF`, at **every** scale.
 
 No nondegeneracy hypothesis is needed. At zero scale the law is `Measure.dirac x₀`, singular with
