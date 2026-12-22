@@ -16,14 +16,12 @@ monoidal functor into the full subcategory of `D` on `P`.
 
 ## Main definitions
 
-* `TauCeti.CategoryTheory.ObjectProperty.liftMonoidal`: the monoidal structure on `P.lift F hF`.
+* `CategoryTheory.ObjectProperty.liftMonoidal`: the monoidal structure on `P.lift F hF`.
 -/
 
 public section
 
 open CategoryTheory MonoidalCategory Functor.Monoidal Functor.LaxMonoidal
-
-namespace TauCeti
 
 namespace CategoryTheory.ObjectProperty
 
@@ -52,5 +50,3 @@ attribute [local instance] liftMonoidal in
 theorem liftMonoidal_ε_hom : (ε (P.lift F hF)).hom = ε F := (rfl)
 
 end CategoryTheory.ObjectProperty
-
-end TauCeti

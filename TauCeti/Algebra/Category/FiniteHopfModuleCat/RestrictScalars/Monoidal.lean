@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Basic
-public import TauCeti.Algebra.Category.FiniteHopfModuleCat.RestrictScalars
+public import TauCeti.Algebra.Category.FiniteHopfModuleCat.RestrictScalars.Basic
 public import Mathlib.RingTheory.Bialgebra.Hom
 
 /-!
@@ -20,6 +20,11 @@ maps are the identity on the underlying vector spaces.
 ## Main definitions
 
 * `TauCeti.FiniteHopfModuleCat.restrictScalarsMonoidal`: the monoidal structure.
+
+## References
+
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Springer, 1995, §III.5, for the
+  tensor product of modules over a bialgebra.
 -/
 
 public noncomputable section
