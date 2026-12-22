@@ -28,10 +28,11 @@ point `u` of `U` lies in it if and only if the germs of `s` and `t` agree at a g
 The main result is Stacks, Lemma 59.39.1: the agreement locus is stable under arbitrary base
 change. For a morphism of schemes `f : T ⟶ X`, the pullbacks of `s` and `t` to sections of the
 inverse image `f⁻¹ F` over `U ×_X T` agree if and only if the projection `U ×_X T ⟶ U` lands in the
-agreement locus (`CategoryTheory.Sheaf.smallEtaleAdjunction_unit_app_eq_iff`). One direction
-compares stalks, since the stalk of `f⁻¹ F` at a geometric point `y` of `T` is the stalk of `F` at
-`f ∘ y`; the other restricts to the base changes of the étale morphisms covering the agreement
-locus. In particular, pulling back sections along a surjective morphism is injective
+agreement locus
+(`CategoryTheory.Sheaf.smallEtaleAdjunction_unit_app_eq_iff_range_subset_smallEtaleEqLocus`). One
+direction compares stalks, since the stalk of `f⁻¹ F` at a geometric point `y` of `T` is the stalk
+of `F` at `f ∘ y`; the other restricts to the base changes of the étale morphisms covering the
+agreement locus. In particular, pulling back sections along a surjective morphism is injective
 (`CategoryTheory.Sheaf.smallEtaleAdjunction_unit_app_injective`).
 
 Stacks, Lemma 59.39.2 deduces from this that the inverse image of `F` on the big site of `X`,
@@ -45,9 +46,12 @@ Lemma 59.100.1 on the comparison `a_X` between big fppf sheaves and small étale
 * `CategoryTheory.Sheaf.smallEtaleEqLocus_map`: compatibility with restriction.
 * `CategoryTheory.Sheaf.mem_smallEtaleEqLocus_iff_toPresheafFiber`: its points are those where
   the germs agree.
+* `CategoryTheory.Sheaf.map_eq_map_iff_range_subset_smallEtaleEqLocus`: the locus is the
+  largest open on which the two sections agree.
 * `CategoryTheory.Sheaf.eq_of_smallEtale_iUnion_range_eq_univ`: two sections agreeing on the
   members of a jointly surjective étale family are equal.
-* `CategoryTheory.Sheaf.smallEtaleAdjunction_unit_app_eq_iff`: stability under base change.
+* `CategoryTheory.Sheaf.smallEtaleAdjunction_unit_app_eq_iff_range_subset_smallEtaleEqLocus`:
+  stability under base change.
 * `CategoryTheory.Sheaf.smallEtaleAdjunction_unit_app_injective`: injectivity of pullback of
   sections along surjective morphisms.
 
@@ -186,6 +190,16 @@ theorem smallEtaleEqLocus_eq_top_iff {W : Y.Etale} {a b : ToType (G.obj.obj (op 
     mem_smallEtaleEqLocus_iff.1 (h ▸ Set.mem_univ x : x ∈ smallEtaleEqLocus G a b)
   exact Set.mem_iUnion.2 ⟨⟨⟨V, g⟩, hab⟩, hx⟩
 
+/-- **The universal property of the agreement locus.** Two sections of an étale sheaf over `W`
+restrict to the same section along an étale morphism `g : V ⟶ W` if and only if the image of `g`
+lies in their agreement locus; so the locus is the largest open on which they agree. -/
+theorem map_eq_map_iff_range_subset_smallEtaleEqLocus {V W : Y.Etale} (g : V ⟶ W)
+    {a b : ToType (G.obj.obj (op W))} :
+    G.obj.map g.op a = G.obj.map g.op b ↔
+      Set.range g.left ⊆ (smallEtaleEqLocus G a b : Set W.left) := by
+  rw [← smallEtaleEqLocus_eq_top_iff G, smallEtaleEqLocus_map, ← SetLike.coe_set_eq,
+    Opens.map_coe, Opens.coe_top, Set.preimage_eq_univ_iff]
+
 end Separation
 
 section BaseChange
@@ -198,7 +212,7 @@ variable [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget A)]
 `f : T ⟶ X`, the pullbacks of `s` and `t` to sections of `f⁻¹ F` over `U ×_X T` agree if and only
 if the projection `U ×_X T ⟶ U` lands in the agreement locus of `s` and `t`. -/
 @[stacks 09XM]
-theorem smallEtaleAdjunction_unit_app_eq_iff
+theorem smallEtaleAdjunction_unit_app_eq_iff_range_subset_smallEtaleEqLocus
     [(smallEtaleTopology T).HasSheafCompose (CategoryTheory.forget A)]
     (s t : ToType (F.obj.obj (op U))) :
     ((f.smallEtaleAdjunction A).unit.app F).hom.app (op U) s =
@@ -261,7 +275,7 @@ theorem smallEtaleAdjunction_unit_app_injective [Surjective f]
     [(smallEtaleTopology X).HasSheafCompose (CategoryTheory.forget A)] :
     Function.Injective (((f.smallEtaleAdjunction A).unit.app F).hom.app (op U)) := by
   intro s t h
-  rw [smallEtaleAdjunction_unit_app_eq_iff] at h
+  rw [smallEtaleAdjunction_unit_app_eq_iff_range_subset_smallEtaleEqLocus] at h
   refine (smallEtaleEqLocus_eq_top_iff F).1 (top_unique fun x _ ↦ ?_)
   obtain ⟨z, rfl⟩ := (pullback.fst U.hom f).surjective x
   exact h ⟨z, rfl⟩
