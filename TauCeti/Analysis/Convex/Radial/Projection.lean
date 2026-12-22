@@ -44,9 +44,10 @@ integrable in the centre `p`, and the average over the centre is controlled by
 `TauCeti.lintegral_setLIntegral_enorm_sub_rpow_le`.
 
 Along the ray from `p` through `x`, a function convex on the closure of `K` lies below the chord
-between its values at `p` and at `ψ x`. Hence the convex functions with given upper bounds at `p`
-and on the frontier are equi-upper-semicontinuous at the frontier points where the frontier bound
-is continuous (`TauCeti.eventually_forall_convexOn_lt`).
+between its values at `p` and at `ψ x`. Hence, near a frontier point `z` where the frontier bound
+`g` is continuous along the frontier, the convex functions with a given upper bound at `p` and the
+upper bound `g` on the frontier are uniformly bounded above by any constant greater than `g z`
+(`TauCeti.eventually_forall_convexOn_lt`).
 
 ## Main declarations
 
@@ -289,10 +290,10 @@ private theorem tendsto_frontierRadialProjection (hK : Convex ℝ K) (hp : K ∈
     rw [← gauge_preimage_add_sub_eq_one_iff_mem_frontier hK hp, frontierRadialProjection_sub,
       gauge_smul_of_nonneg (inv_nonneg.2 hx.le), smul_eq_mul, inv_mul_cancel₀ hx.ne']
 
-/-- Functions convex on the closure of a convex neighbourhood `K` of `p`, bounded above at `p` by a
-common constant and on the frontier by `g`, are equi-upper-semicontinuous at the frontier points
-where `g` is continuous along the frontier: they lie below the chords between `p` and the exit
-points of the rays from `p`. -/
+/-- **A uniform upper bound near the frontier for convex functions.** Let `K` be a convex
+neighbourhood of `p`, and let `g` be continuous along the frontier of `K` at a frontier point `z`.
+For every `c > g z`, all functions convex on the closure of `K`, at most `M` at `p` and at most `g`
+on the frontier are less than `c` on a common neighbourhood of `z` in the closure of `K`. -/
 theorem eventually_forall_convexOn_lt {g : E → ℝ} {z : E} {M c : ℝ} (hK : Convex ℝ K)
     (hp : K ∈ 𝓝 p) (hz : z ∈ frontier K) (hg : ContinuousWithinAt g (frontier K) z)
     (hc : g z < c) :
