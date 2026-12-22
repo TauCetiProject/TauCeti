@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetrize
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.Int.Order.Units
 import TauCeti.GroupTheory.Perm.SumCongr
 
 /-!
@@ -27,7 +28,7 @@ these wedges.
 For forms of even degree, permuting the forms together with the arguments of `f` therefore does
 not change the wedge (`ContinuousMultilinearMap.multilinearWedge_comp_perm_of_even`), and the wedge
 of `k` copies of one form `φ` does not change when `f` is replaced by its symmetrization
-(`ContinuousMultilinearMap.symmetrize_multilinearWedge_const`). For `φ` the curvature of a
+(`ContinuousMultilinearMap.symmetrize_multilinearWedge_const_of_even`). For `φ` the curvature of a
 connection, a form of degree two, and `f`, `g` the polarizations of invariant polynomials `P` and
 `Q`, the two rules together say that the characteristic form of the product `P Q`, whose
 polarization is the symmetrization of `(x, y) ↦ f(x) g(y)`, is the wedge of those of `P` and `Q`. In
@@ -43,8 +44,8 @@ two places agree (`ContinuousMultilinearMap.multilinearWedge_eq_zero_of_odd`).
 * `ContinuousMultilinearMap.symmetrize_multilinearWedge`: the wedge along the symmetrization of `f`
   is the average of the wedges along `f` of the permuted forms, with the signs `(sign σ)ᵐ`; in even
   degree the signs disappear (`ContinuousMultilinearMap.symmetrize_multilinearWedge_of_even`).
-* `ContinuousMultilinearMap.symmetrize_multilinearWedge_const`: in even degree, `f(φ ∧ ⋯ ∧ φ)`
-  depends only on the symmetrization of `f`.
+* `ContinuousMultilinearMap.symmetrize_multilinearWedge_const_of_even`: in even degree,
+  `f(φ ∧ ⋯ ∧ φ)` depends only on the symmetrization of `f`.
 * `ContinuousMultilinearMap.multilinearWedge_eq_zero_of_odd`: in odd degree, `f(φ₁ ∧ ⋯ ∧ φ_k)`
   vanishes if `f` is symmetric in two arguments at which the forms agree.
 
@@ -70,17 +71,6 @@ variable {k l : ℕ} {V : Fin (k + l) → Type*} {W₁ W₂ W₃ : Type*}
   [∀ i, SeminormedAddCommGroup (V i)] [∀ i, NormedSpace ℝ (V i)]
   [SeminormedAddCommGroup W₁] [NormedSpace ℝ W₁] [SeminormedAddCommGroup W₂] [NormedSpace ℝ W₂]
   [SeminormedAddCommGroup W₃] [NormedSpace ℝ W₃] {n : Fin (k + l) → ℕ}
-
-/-- The sum of `G (σ * β)` over all permutations `σ` of `a + b` letters and all block permutations
-`β` in `S_a × S_b` is `a! b!` times the sum of `G`. -/
-private theorem sum_sum_mul_finSumPerm {a b : ℕ} (G : Perm (Fin (a + b)) → W₃) :
-    ∑ σ, ∑ τ : Perm (Fin a) × Perm (Fin b), G (σ * Perm.finSumPerm τ.1 τ.2) =
-      ((a.factorial : ℝ) * b.factorial) • ∑ σ, G σ := by
-  have hG (τ : Perm (Fin a) × Perm (Fin b)) :
-      ∑ σ, G (σ * Perm.finSumPerm τ.1 τ.2) = ∑ σ, G σ :=
-    Equiv.sum_comp (Equiv.mulRight (Perm.finSumPerm τ.1 τ.2)) G
-  rw [sum_comm, sum_congr rfl fun τ _ ↦ hG τ, sum_const, card_univ, ← Nat.cast_smul_eq_nsmul ℝ]
-  simp [Fintype.card_perm]
 
 /-- **Multiplicativity of wedges along multilinear maps**: if `h(x, y) = μ(f(x), g(y))`, then the
 wedge of `f(φ₁ ∧ ⋯ ∧ φ_k)` and `g(φ_{k+1} ∧ ⋯ ∧ φ_{k+l})` paired by `μ` is
@@ -120,8 +110,9 @@ theorem pairedWedge_multilinearWedge (μ : W₁ →L[ℝ] W₂ →L[ℝ] W₃)
     Eq.symm <| Fintype.sum_equiv (finCongr (Fin.sum_univ_add n)).permCongr _ _ fun σ ↦ by
       simp [G, permCongr_apply]
   rw [ContinuousAlternatingMap.pairedWedge_apply, multilinearWedge_apply, ← hcast,
-    sum_congr rfl fun σ _ ↦ hG σ, ← smul_sum, sum_sum_mul_finSumPerm,
-    smul_comm (∏ i, ((n i).factorial : ℝ))⁻¹, inv_smul_smul₀ (by positivity)]
+    sum_congr rfl fun σ _ ↦ hG σ, ← smul_sum, Perm.sum_sum_mul_finSumPerm,
+    ← Nat.cast_smul_eq_nsmul ℝ, Nat.cast_mul, smul_comm (∏ i, ((n i).factorial : ℝ))⁻¹,
+    inv_smul_smul₀ (by positivity)]
 
 end Product
 
@@ -130,9 +121,6 @@ end Product
 section Permutation
 
 variable {k m : ℕ} {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
-
-private theorem sign_pow_of_even (hm : Even m) (σ : Perm (Fin k)) : Perm.sign σ ^ m = 1 := by
-  rw [Int.units_pow_eq_pow_mod_two, Nat.even_iff.1 hm, pow_zero]
 
 section Dependent
 
@@ -168,7 +156,7 @@ theorem multilinearWedge_comp_perm_of_even (hm : Even m) (σ : Perm (Fin k))
     (f : ContinuousMultilinearMap ℝ V W) (f' : ContinuousMultilinearMap ℝ (fun i ↦ V (σ i)) W)
     (hf : ∀ x : ∀ i, V i, f' (fun i ↦ x (σ i)) = f x) (φ : ∀ i, E [⋀^Fin m]→L[ℝ] V i) :
     f'.multilinearWedge (fun i ↦ φ (σ i)) = f.multilinearWedge φ := by
-  rw [multilinearWedge_comp_perm σ f f' hf, sign_pow_of_even hm, one_smul]
+  rw [multilinearWedge_comp_perm σ f f' hf, Int.units_pow_of_even _ hm, one_smul]
 
 end Dependent
 
@@ -200,11 +188,11 @@ theorem symmetrize_multilinearWedge_of_even (hm : Even m) (f : V [×k]→L[ℝ] 
     (φ : Fin k → E [⋀^Fin m]→L[ℝ] V) :
     (symmetrize ℝ (Fin k) V W f).multilinearWedge φ =
       (k.factorial : ℝ)⁻¹ • ∑ σ : Perm (Fin k), f.multilinearWedge fun i ↦ φ (σ i) := by
-  simp only [symmetrize_multilinearWedge, sign_pow_of_even hm, one_smul]
+  simp only [symmetrize_multilinearWedge, Int.units_pow_of_even _ hm, one_smul]
 
 /-- **In even degree `f(φ ∧ ⋯ ∧ φ)` depends only on the symmetrization of `f`**: replacing
 `f` by its symmetrization does not change it. -/
-theorem symmetrize_multilinearWedge_const (hm : Even m) (f : V [×k]→L[ℝ] W)
+theorem symmetrize_multilinearWedge_const_of_even (hm : Even m) (f : V [×k]→L[ℝ] W)
     (φ : E [⋀^Fin m]→L[ℝ] V) :
     (symmetrize ℝ (Fin k) V W f).multilinearWedge (fun _ ↦ φ) = f.multilinearWedge fun _ ↦ φ := by
   rw [symmetrize_multilinearWedge_of_even hm, sum_const (s := (univ : Finset (Perm (Fin k)))),
