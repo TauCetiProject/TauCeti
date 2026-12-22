@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Geometry.Convex.Tessellation.Basic
 
-import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Analysis.Convex.Strict.Extreme
-import Mathlib.Order.Interval.Finset.Defs
+import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Analysis.Convex.Exposed
 
 /-!
@@ -49,21 +48,9 @@ theorem unitIntervalCell_injective : Function.Injective unitIntervalCell := by
 
 /-- The unit intervals form a locally finite family. -/
 theorem locallyFinite_unitIntervalCell :
-    LocallyFinite fun n : ℤ ↦ (unitIntervalCell n : Set ℝ) := by
-  intro x
-  refine ⟨Ioo (x - 1) (x + 1), Ioo_mem_nhds (by linarith) (by linarith),
-    (finite_Icc (⌊x⌋ - 1) (⌊x⌋ + 1)).subset ?_⟩
-  rintro n ⟨z, hz, hz1, hz2⟩
-  simp only [coe_unitIntervalCell] at hz
-  have h1 : ((⌊x⌋ - 2 : ℤ) : ℝ) < n := by
-    push_cast
-    linarith [Int.floor_le x, hz.2]
-  have h2 : (n : ℝ) < ((⌊x⌋ + 2 : ℤ) : ℝ) := by
-    push_cast
-    linarith [Int.lt_floor_add_one x, hz.1]
-  have h1' : ⌊x⌋ - 2 < n := by exact_mod_cast h1
-  have h2' : n < ⌊x⌋ + 2 := by exact_mod_cast h2
-  exact ⟨by omega, by omega⟩
+    LocallyFinite fun n : ℤ ↦ (unitIntervalCell n : Set ℝ) :=
+  locallyFinite_Icc_of_tendsto tendsto_intCast_atTop_atTop
+    (Filter.tendsto_atBot_add_const_right _ 1 (tendsto_intCast_atBot_iff.2 Filter.tendsto_id))
 
 /-- The unit intervals `[n, n + 1]`, `n ∈ ℤ`, form a tessellation of `ℝ`. -/
 theorem isTessellation_range_unitIntervalCell : IsTessellation (range unitIntervalCell) where

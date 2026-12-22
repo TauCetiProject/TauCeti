@@ -14,7 +14,6 @@ public import Mathlib.Topology.LocallyFinite
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 
-import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.Topology.Algebra.Affine
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
@@ -216,9 +215,10 @@ theorem IsFaceToFace.incidence_self {T : Set (NonemptyCompacts E)} (hT : IsFaceT
 
 end FiniteDimensional
 
-section Normed
+section TopologicalVectorSpace
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [T2Space E]
 
 /-- A nonempty compact set with nonempty interior in a space of dimension `d` is its own unique
 `d`-face. -/
@@ -228,11 +228,17 @@ theorem faces_finrank {K : NonemptyCompacts E} (hK : (interior (K : Set E)).None
   obtain ⟨x, hx⟩ := hK
   have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
   have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
-  have htop : affineSpan ℝ (K : Set E) = ⊤ :=
-    top_unique ((isOpen_interior.affineSpan_eq_top ⟨x, hx⟩).symm.le.trans
-      (affineSpan_mono ℝ interior_subset))
+  -- The differences `z - x` with `z` in the interior of `K` form a neighbourhood of `0` inside
+  -- `vectorSpan ℝ K`, which is therefore everything.
+  have htop : vectorSpan ℝ (K : Set E) = ⊤ := by
+    refine Submodule.eq_top_of_nonempty_interior' _ ⟨0, mem_interior_iff_mem_nhds.2 ?_⟩
+    have h := (isOpenMap_sub_right x).image_mem_nhds (isOpen_interior.mem_nhds hx)
+    rw [sub_self] at h
+    refine Filter.mem_of_superset h ?_
+    rintro _ ⟨z, hz, rfl⟩
+    exact vsub_mem_vectorSpan ℝ (interior_subset hz) (interior_subset hx)
   have hspan : finrank ℝ (vectorSpan ℝ (K : Set E)) = finrank ℝ E := by
-    rw [← direction_affineSpan, htop, AffineSubspace.direction_top, finrank_top]
+    rw [htop, finrank_top]
   ext F
   simp only [mem_faces, mem_singleton_iff]
   constructor
@@ -241,7 +247,7 @@ theorem faces_finrank {K : NonemptyCompacts E} (hK : (interior (K : Set E)).None
   · rintro rfl
     exact ⟨IsExposed.refl _, hspan⟩
 
-end Normed
+end TopologicalVectorSpace
 
 namespace IsTessellation
 
@@ -387,6 +393,17 @@ theorem isConvexPolyhedron (hT : IsTessellation T) (hK : K ∈ T) :
     (f L).toContinuousAffineMap - ContinuousAffineMap.const ℝ E (u L)
   simpa [sub_nonpos] using this
 
+/-- In a space of dimension `d`, the `d`-faces of a tessellation are its cells. -/
+theorem tessFaces_finrank (hT : IsTessellation T) : tessFaces (finrank ℝ E) T = T := by
+  ext F
+  rw [mem_tessFaces]
+  constructor
+  · rintro ⟨K, hK, hF⟩
+    rw [faces_finrank (hT.interior_nonempty K hK), mem_singleton_iff] at hF
+    exact hF ▸ hK
+  · intro hF
+    exact ⟨F, hF, by rw [faces_finrank (hT.interior_nonempty F hF)]; rfl⟩
+
 end TopologicalVectorSpace
 
 section Normed
@@ -405,17 +422,6 @@ theorem exists_finset_eq_convexHull (hT : IsTessellation T) (hK : K ∈ T) :
   obtain ⟨s, hs⟩ := isConvexPolyhedron_and_isBounded_iff_convexHull.1
     ⟨hT.isConvexPolyhedron hK, K.isCompact.isBounded⟩
   exact ⟨s, hs.symm⟩
-
-/-- In a space of dimension `d`, the `d`-faces of a tessellation are its cells. -/
-theorem tessFaces_finrank (hT : IsTessellation T) : tessFaces (finrank ℝ E) T = T := by
-  ext F
-  rw [mem_tessFaces]
-  constructor
-  · rintro ⟨K, hK, hF⟩
-    rw [faces_finrank (hT.interior_nonempty K hK), mem_singleton_iff] at hF
-    exact hF ▸ hK
-  · intro hF
-    exact ⟨F, hF, by rw [faces_finrank (hT.interior_nonempty F hF)]; rfl⟩
 
 end Normed
 
