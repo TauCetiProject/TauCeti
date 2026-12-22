@@ -75,6 +75,10 @@ complexes of representations of `G ⧸ S`.
   `⨆ g ∈ s, range (ρ g - 1)`.
 * `Representation.coinvariantsKer_eq_range_of_forall_mem_zpowers`: if `g` generates `G`, the
   coinvariant kernel is `range (ρ g - 1)`.
+* `Representation.coinvariantsKer_comp_subtype_mono` and
+  `Representation.coinvariantsKer_eq_iSup_comp_subtype`: the coinvariant kernels of the
+  restrictions to subgroups grow with the subgroup, and if the subgroups `H i` generate `G`, the
+  coinvariant kernel is the sum of those of the restrictions to the `H i`.
 * `Representation.sum_apply_sub_card_nsmul_mem_coinvariantsKer`: modulo the coinvariant kernel,
   a sum of `#s` translates of `v` is `#s • v`.
 * `Representation.mem_coinvariantsKer_iff_exists_sum`: for finite `G`, the coinvariant kernel
@@ -371,6 +375,25 @@ theorem coinvariantsKer_eq_range_of_forall_mem_zpowers (g : G) (hg : ∀ x, x �
     Coinvariants.ker ρ = LinearMap.range (ρ g - LinearMap.id) :=
   (coinvariantsKer_eq_iSup_range ρ <| (Subgroup.zpowers_eq_closure g).symm.trans <|
     (Subgroup.eq_top_iff' _).2 hg).trans iSup_singleton
+
+/-- Coinvariant kernels of the restrictions to subgroups grow with the subgroup. -/
+theorem coinvariantsKer_comp_subtype_mono :
+    Monotone fun H : Subgroup G ↦ Coinvariants.ker (ρ.comp H.subtype) := fun H K hHK ↦ by
+  have h := coinvariantsKer_comp_le (ρ.comp K.subtype) (Subgroup.inclusion hHK)
+  rwa [MonoidHom.comp_assoc, Subgroup.subtype_comp_inclusion] at h
+
+/-- If the subgroups `H i` generate `G`, the coinvariant kernel of `ρ` is the sum of the coinvariant
+kernels of the restrictions of `ρ` to the `H i`. -/
+theorem coinvariantsKer_eq_iSup_comp_subtype {ι : Sort*} {H : ι → Subgroup G}
+    (hH : ⨆ i, H i = ⊤) :
+    Coinvariants.ker ρ = ⨆ i, Coinvariants.ker (ρ.comp (H i).subtype) := by
+  refine le_antisymm ?_ (iSup_le fun i ↦ ρ.coinvariantsKer_comp_le (H i).subtype)
+  rw [ρ.coinvariantsKer_eq_iSup_range ((Subgroup.iSup_eq_closure H).symm.trans hH)]
+  refine iSup₂_le fun g hg ↦ ?_
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 hg
+  rintro _ ⟨v, rfl⟩
+  exact Submodule.mem_iSup_of_mem i
+    (Coinvariants.sub_mem_ker (ρ := ρ.comp (H i).subtype) ⟨g, hi⟩ v)
 
 end Generators
 

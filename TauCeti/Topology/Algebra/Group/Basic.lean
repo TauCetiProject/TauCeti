@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.Group.Quotient
 
 /-!
-# Continuous multiplication on subgroups, closed centers, and compact conjugation
+# Continuous multiplication on subgroups and quotients, closed centers, and compact conjugation
 
 A subgroup inherits continuous or separately continuous multiplication for the subspace topology.
 Mathlib provides these instances for submonoids, but instance search does not see a subgroup as a
 submonoid, so the subgroup instances are registered separately. Likewise, every `SubgroupClass`
-subobject of a topological group inherits `IsTopologicalGroup`.
+subobject of a topological group inherits `IsTopologicalGroup`. The quotient by a normal subgroup
+inherits separately continuous multiplication.
 
 In a Hausdorff magma with separately continuous multiplication the center is closed, next to
 Mathlib's `Set.isClosed_centralizer`: each defining identity of a central element is an
@@ -29,6 +31,8 @@ continuous, being recovered from it by fixing the other variable.
 ## Main results
 
 * `Subgroup.separatelyContinuousMul`: a subgroup inherits `SeparatelyContinuousMul`.
+* `QuotientGroup.separatelyContinuousMul`: a quotient by a normal subgroup inherits
+  `SeparatelyContinuousMul`.
 * `Subgroup.continuousMul`: a subgroup inherits `ContinuousMul`, without continuity of inversion.
 * `SubgroupClass.isTopologicalGroup` / `AddSubgroupClass.isTopologicalAddGroup`: every
   `SubgroupClass` (or `AddSubgroupClass`) subobject of a topological group inherits
@@ -76,6 +80,21 @@ separately continuous addition. -/]
 instance Subgroup.separatelyContinuousMul {G : Type*} [TopologicalSpace G] [Group G]
     [SeparatelyContinuousMul G] (S : Subgroup G) : SeparatelyContinuousMul S :=
   S.toSubmonoid.separatelyContinuousMul
+
+/-- The quotient of a group with separately continuous multiplication by a normal subgroup has
+separately continuous multiplication. -/
+@[to_additive /-- The quotient of an additive group with separately continuous addition by a normal
+subgroup has separately continuous addition. -/]
+instance QuotientGroup.separatelyContinuousMul {G : Type*} [TopologicalSpace G] [Group G]
+    [SeparatelyContinuousMul G] (N : Subgroup G) [N.Normal] : SeparatelyContinuousMul (G ⧸ N) where
+  continuous_const_mul {a} := by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective a
+    exact QuotientGroup.isOpenQuotientMap_mk.continuous_comp_iff.1
+      (QuotientGroup.continuous_mk.comp (continuous_const_mul g))
+  continuous_mul_const {a} := by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective a
+    exact QuotientGroup.isOpenQuotientMap_mk.continuous_comp_iff.1
+      (QuotientGroup.continuous_mk.comp (continuous_mul_const g))
 
 -- Prefer subclasses of `IsTopologicalGroup` over `SubgroupClass`, matching `SubgroupClass.toGroup`.
 /-- Every subgroup-like subobject of a topological group is a topological group for the subspace
