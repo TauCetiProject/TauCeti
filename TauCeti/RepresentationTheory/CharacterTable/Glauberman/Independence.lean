@@ -9,10 +9,12 @@ public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Composition
 import TauCeti.GroupTheory.CompositionSeries.Diamond
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.QuotientInf
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Transport
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.PGroup
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Step
 import TauCeti.RepresentationTheory.CharacterTable.ModPrime
+import TauCeti.RingTheory.IntegralClosure.ModPrime
 
 /-!
 # Independence of Glauberman's construction from the composition series
@@ -50,58 +52,6 @@ open Subgroup
 
 namespace TauCeti
 
-section Group
-
-variable {S : Type*} [Group S]
-
-/-- A composition factor of a solvable group is cyclic of prime order. -/
-private theorem isCyclic_and_prime_of_isCompositionStep [Group.IsSolvable S] {U T : Subgroup S}
-    [hN : (U.subgroupOf T).Normal] (h : U.IsCompositionStep T) :
-    IsCyclic (T ⧸ U.subgroupOf T) ∧ (U.relIndex T).Prime := by
-  have hsimple : IsSimpleGroup (T ⧸ U.subgroupOf T) := h.isSimpleGroup_quotient
-  let : CommGroup (T ⧸ U.subgroupOf T) :=
-    { mul_comm := IsSimpleGroup.comm_iff_isSolvable.2 inferInstance }
-  refine ⟨IsSimpleGroup.isCyclic, ?_⟩
-  rw [relIndex, index_eq_card]
-  exact IsSimpleGroup.prime_card
-
-/-- A solvable group with a composition series is finite. -/
-private theorem finite_of_groupCompositionSeries [Group.IsSolvable S]
-    (s : GroupCompositionSeries S) : Finite S := by
-  have key (i : Fin (s.length + 1)) : Finite (s i) := by
-    induction i using Fin.induction with
-    | zero => rw [s.apply_zero]; infer_instance
-    | succ i ih =>
-      refine Nat.finite_of_card_ne_zero ?_
-      rw [← relIndex_bot_left, ← relIndex_mul_relIndex ⊥ (s i.castSucc) _ bot_le (s.step i).lt.le,
-        relIndex_bot_left]
-      exact mul_ne_zero Nat.card_pos.ne'
-        (isCyclic_and_prime_of_isCompositionStep (s.step i)).2.ne_zero
-  have h := key (Fin.last _)
-  rw [s.apply_last] at h
-  exact .of_equiv _ (topEquiv (G := S)).toEquiv
-
-/-- If `T ⧸ U₁` and `T ⧸ U₂` are cyclic of coprime orders, `T ⧸ (U₁ ⊓ U₂)` is cyclic. -/
-private theorem isCyclic_quotient_inf {U₁ U₂ T : Subgroup S}
-    [(U₁.subgroupOf T).Normal] [(U₂.subgroupOf T).Normal] [((U₁ ⊓ U₂).subgroupOf T).Normal]
-    [IsCyclic (T ⧸ U₁.subgroupOf T)] [IsCyclic (T ⧸ U₂.subgroupOf T)]
-    (hcop : (U₁.relIndex T).Coprime (U₂.relIndex T)) :
-    IsCyclic (T ⧸ (U₁ ⊓ U₂).subgroupOf T) := by
-  have : IsCyclic ((T ⧸ U₁.subgroupOf T) × (T ⧸ U₂.subgroupOf T)) :=
-    Group.isCyclic_prod_iff.2 ⟨inferInstance, inferInstance, by
-      rwa [← index_eq_card, ← index_eq_card]⟩
-  let F : T ⧸ (U₁ ⊓ U₂).subgroupOf T →* (T ⧸ U₁.subgroupOf T) × (T ⧸ U₂.subgroupOf T) :=
-    QuotientGroup.lift _ ((QuotientGroup.mk' _).prod (QuotientGroup.mk' _)) fun t ht ↦
-      Prod.ext ((QuotientGroup.eq_one_iff _).2 ht.1) ((QuotientGroup.eq_one_iff _).2 ht.2)
-  refine isCyclic_of_injective F ((injective_iff_map_eq_one _).2 fun q hq ↦ ?_)
-  induction q using QuotientGroup.induction_on with
-  | H t =>
-    have h₁ : t ∈ U₁.subgroupOf T := (QuotientGroup.eq_one_iff t).1 (congrArg Prod.fst hq)
-    have h₂ : t ∈ U₂.subgroupOf T := (QuotientGroup.eq_one_iff t).1 (congrArg Prod.snd hq)
-    exact (QuotientGroup.eq_one_iff t).2 ⟨h₁, h₂⟩
-
-end Group
-
 variable {k Γ S : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group Γ] [Group S]
   [MulDistribMulAction S Γ] [Finite Γ]
 
@@ -126,8 +76,8 @@ private theorem exists_map_glaubermanStep_glaubermanStep_eq {F : Type*} [Field F
   have hxU := fixedPoints_subgroup_antitone S Γ hUT x.property
   let w : integralClosure ℤ k :=
     ⟨glaubermanStep U T μ x, isIntegral_apply_of_mem_irreducibleCharacters hη ⟨x, hxU⟩⟩
-  rw [map_eq_sign_mul_of_sub_smul_eq_nsmul_character φ h₂ (g := ⟨x, hxU⟩) (y := w) hu rfl,
-    map_eq_sign_mul_of_sub_smul_eq_nsmul_character φ h₁ (g := x) (x := w) rfl hv, Units.val_mul,
+  rw [map_eq_mul_of_sub_smul_eq_nsmul_character φ h₂ (g := ⟨x, hxU⟩) (y := w) hu rfl,
+    map_eq_mul_of_sub_smul_eq_nsmul_character φ h₁ (g := x) (x := w) rfl hv, Units.val_mul,
     Int.cast_mul, mul_assoc]
 
 section Diamond
@@ -148,28 +98,19 @@ private theorem exists_glaubermanStep_inf_eq (hle₁ : U₁ ≤ T) (hle₂ : U�
       glaubermanStep (U₁ ⊓ U₂) U₂ (glaubermanStep U₂ T μ') =
         glaubermanStep (U₁ ⊓ U₂) U₁ (glaubermanStep U₁ T μ) := by
   have : Finite U₁ := .of_injective _ (inclusion_injective hle₁)
-  have : Finite U₂ := .of_injective _ (inclusion_injective hle₂)
   have hcop₁ := hcop.coprime_dvd_right (card_dvd_of_le hle₁)
-  have hcop₂ := hcop.coprime_dvd_right (card_dvd_of_le hle₂)
   have hT₁ : T ≤ normalizer U₁ := (normal_subgroupOf_iff_le_normalizer hle₁).1 inferInstance
-  have hT₂ : T ≤ normalizer U₂ := (normal_subgroupOf_iff_le_normalizer hle₂).1 inferInstance
+  have : ((U₁ ⊓ U₂).subgroupOf T).Normal := by
+    rw [show (U₁ ⊓ U₂).subgroupOf T = U₁.subgroupOf T ⊓ U₂.subgroupOf T from comap_inf _ _ _]
+    infer_instance
   have hTI : T ≤ normalizer (U₁ ⊓ U₂ : Subgroup S) :=
-    (normal_subgroupOf_iff_le_normalizer (inf_le_left.trans hle₁)).1 <| by
-      rw [show (U₁ ⊓ U₂).subgroupOf T = U₁.subgroupOf T ⊓ U₂.subgroupOf T from comap_inf _ _ _]
-      infer_instance
+    (normal_subgroupOf_iff_le_normalizer (inf_le_left.trans hle₁)).1 inferInstance
   have hη := glaubermanStep_mem_irreducibleCharacters hle₁ hcop hμ
-  have hνT : ∀ t ∈ T, ∀ x, glaubermanStep (U₁ ⊓ U₂) U₁ (glaubermanStep U₁ T μ) (t • x) =
-      glaubermanStep (U₁ ⊓ U₂) U₁ (glaubermanStep U₁ T μ) x := fun t ht ↦
-    glaubermanStep_smul_of_mem_normalizer inf_le_left hcop₁ hη (hTI ht) (hT₁ ht)
-      fun x _ ↦ glaubermanStep_smul_of_mem hle₁ hcop hμ ht x
-  obtain ⟨η', hη', hη0, hην⟩ := exists_glaubermanStep_eq (inf_le_right : U₁ ⊓ U₂ ≤ U₂) hcop₂
+  exact exists_glaubermanStep_glaubermanStep_eq inf_le_right hle₂ hcop
     (glaubermanStep_mem_irreducibleCharacters inf_le_left hcop₁ hη)
-    (fun t ht x _ ↦ hνT t (hle₂ ht) x)
+    (fun t ht x _ ↦ glaubermanStep_smul_of_mem_normalizer inf_le_left hcop₁ hη (hTI ht) (hT₁ ht)
+      (fun x _ ↦ glaubermanStep_smul_of_mem hle₁ hcop hμ ht x) x)
     fun x ↦ glaubermanStep_apply_of_notMem_fixedPoints inf_le_left _
-  obtain ⟨μ', hμ', -, hμη⟩ := exists_glaubermanStep_eq hle₂ hcop hη'
-    (fun t ht x hx ↦ smul_eq_of_glaubermanStep_smul inf_le_right hcop₂ hη' (hTI ht) (hT₂ ht)
-      (fun y _ ↦ by rw [hην]; exact hνT t ht y) hx) hη0
-  exact ⟨μ', hμ', by rw [hμη, hην]⟩
 
 /-- The diamond when both indices are the same prime `p`: modulo `p` and up to sign, both
 composites restrict to their inputs on `C_Γ(T)`. -/
@@ -203,9 +144,10 @@ private theorem glaubermanStep_inf_eq_of_relIndex_eq {p : ℕ} [Fact p.Prime] (h
   have hν := glaubermanStep_mem_irreducibleCharacters (inf_le_left : U₁ ⊓ U₂ ≤ U₁)
     (hcop.coprime_dvd_right (card_dvd_of_le hle₁))
     (glaubermanStep_mem_irreducibleCharacters hle₁ hcop hμ)
-  refine eq_of_map_eq_sign_mul_of_mem_irreducibleCharacters φ
-    (not_dvd_natCard_fixedPoints hcop (h₁ ▸ (U₁.subgroupOf T).index_dvd_card)) hμ hμ' (ε * ε')
-    fun x u u' hu hu' ↦ ?_
+  refine eq_of_map_eq_mul_of_mem_irreducibleCharacters φ
+    (fun h' ↦ (Fact.out : p.Prime).ne_one <| Nat.eq_one_of_dvd_coprimes hcop
+      (h'.trans (card_subgroup_dvd_card _)) (h₁ ▸ (U₁.subgroupOf T).index_dvd_card)) hμ hμ'
+    (((ε * ε' : ℤˣ) : ℤ) : F) fun x u u' hu hu' ↦ ?_
   have key := (hε x ⟨_, isIntegral_apply_of_mem_irreducibleCharacters hν
     ⟨x, fixedPoints_subgroup_antitone S Γ (inf_le_left.trans hle₁) x.property⟩⟩ u rfl hu).symm.trans
       (hε' x _ u' rfl hu')
@@ -224,20 +166,23 @@ private theorem glaubermanStep_inf_eq [Group.IsSolvable S] {U₁ U₂ T : Subgro
     glaubermanStep (U₁ ⊓ U₂) U₁ (glaubermanStep U₁ T μ) =
       glaubermanStep (U₁ ⊓ U₂) U₂ (glaubermanStep U₂ T μ) := by
   obtain ⟨hs₁, hs₂⟩ := isCompositionStep_inf_of_ne h₁ h₂ hne
-  obtain ⟨hc₁, hp₁⟩ := isCyclic_and_prime_of_isCompositionStep h₁
-  obtain ⟨hc₂, hp₂⟩ := isCyclic_and_prime_of_isCompositionStep h₂
-  have := (isCyclic_and_prime_of_isCompositionStep hs₁).1
-  have := (isCyclic_and_prime_of_isCompositionStep hs₂).1
+  have := h₁.isCyclic_quotient
+  have := h₂.isCyclic_quotient
+  have := hs₁.isCyclic_quotient
+  have := hs₂.isCyclic_quotient
+  have hp₁ := h₁.prime_relIndex
+  have hp₂ := h₂.prime_relIndex
   have := Fact.mk hp₁
   have := Fact.mk hp₂
   by_cases hpq : U₁.relIndex T = U₂.relIndex T
   · exact glaubermanStep_inf_eq_of_relIndex_eq h₁.lt.le h₂.lt.le
       (sup_eq_of_isCompositionStep_of_ne h₁ h₂ hne) rfl hpq.symm hcop hμ
   · -- Different primes: `T ⧸ (U₁ ⊓ U₂)` is cyclic.
-    have : ((U₁ ⊓ U₂).subgroupOf T).Normal := by
-      rw [show (U₁ ⊓ U₂).subgroupOf T = U₁.subgroupOf T ⊓ U₂.subgroupOf T from comap_inf _ _ _]
-      infer_instance
+    have hinf : (U₁ ⊓ U₂).subgroupOf T = U₁.subgroupOf T ⊓ U₂.subgroupOf T := comap_inf _ _ _
+    have : ((U₁ ⊓ U₂).subgroupOf T).Normal := by rw [hinf]; infer_instance
     have := isCyclic_quotient_inf ((Nat.coprime_primes hp₁ hp₂).2 hpq)
+    have : IsCyclic (T ⧸ (U₁ ⊓ U₂).subgroupOf T) :=
+      isCyclic_of_surjective _ (QuotientGroup.quotientMulEquivOfEq hinf).symm.surjective
     rw [glaubermanStep_glaubermanStep inf_le_left h₁.lt.le hcop (pow_one _).symm hμ,
       glaubermanStep_glaubermanStep inf_le_right h₂.lt.le hcop (pow_one _).symm hμ]
 
@@ -284,8 +229,8 @@ private theorem GlaubermanChain.eq [Finite S] [Group.IsSolvable S]
       | @step U₂ _ h₂ _ _ hν' =>
         have := h₁.normal
         have := h₂.normal
-        have := (isCyclic_and_prime_of_isCompositionStep h₁).1
-        have := (isCyclic_and_prime_of_isCompositionStep h₂).1
+        have := h₁.isCyclic_quotient
+        have := h₂.isCyclic_quotient
         have hη₁ := glaubermanStep_mem_irreducibleCharacters h₁.lt.le (hcopT T) hμ
         have hη₂ := glaubermanStep_mem_irreducibleCharacters h₂.lt.le (hcopT T) hμ
         by_cases hne : U₁ = U₂
@@ -319,11 +264,11 @@ private theorem GlaubermanChain.eq_glaubermanStep_bot [Finite S] [IsCyclic S]
   induction h with
   | bot μ =>
     funext x
-    exact (glaubermanStep_apply_of_le le_rfl (hcopT ⊥) le_rfl hμ (by simp)).symm
+    exact (glaubermanStep_apply_of_fixedPoints_le le_rfl (hcopT ⊥) le_rfl hμ (by simp)).symm
   | @step U T h μ ν _ ih =>
     have := h.normal
-    obtain ⟨hc, hp⟩ := isCyclic_and_prime_of_isCompositionStep h
-    have := Fact.mk hp
+    have := h.isCyclic_quotient
+    have := Fact.mk h.prime_relIndex
     rw [ih (glaubermanStep_mem_irreducibleCharacters h.lt.le (hcopT T) hμ),
       glaubermanStep_glaubermanStep bot_le h.lt.le (hcopT T) (pow_one _).symm hμ]
 
@@ -366,7 +311,7 @@ theorem glaubermanLift_eq_glaubermanLift [Group.IsSolvable S] (s t : GroupCompos
     (hcop : (Nat.card Γ).Coprime (Nat.card S)) {θ : FixedPoints.subgroup S Γ → k}
     (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
     s.glaubermanLift θ = t.glaubermanLift θ :=
-  have := finite_of_groupCompositionSeries s
+  have := s.finite
   (s.glaubermanChain_top θ).eq hcop (extend_mem_irreducibleCharacters hθ) (t.glaubermanChain_top θ)
 
 /-- **Glauberman's character for a cyclic group** (Glauberman 1968, Theorem 4 (b), p. 1478): for a
@@ -376,7 +321,7 @@ theorem glaubermanLift_eq_cyclicCorrespondentInv [IsCyclic S] (s : GroupComposit
     (hcop : (Nat.card Γ).Coprime (Nat.card S)) {θ : FixedPoints.subgroup S Γ → k}
     (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
     s.glaubermanLift θ = cyclicCorrespondentInv S θ := by
-  have := finite_of_groupCompositionSeries s
+  have := s.finite
   have hθ' := extend_mem_irreducibleCharacters hθ
   rw [(s.glaubermanChain_top θ).eq_glaubermanStep_bot hcop hθ']
   -- Identify `⊤ ⧸ ⊥` acting on `C_Γ(⊥)` with `S` acting on `Γ`.
@@ -388,7 +333,9 @@ theorem glaubermanLift_eq_cyclicCorrespondentInv [IsCyclic S] (s : GroupComposit
     (QuotientGroup.mk' _).comp topEquiv.symm.toMonoidHom
   have hφ : Function.Surjective φ :=
     (QuotientGroup.mk'_surjective _).comp topEquiv.symm.surjective
-  rw [cyclicCorrespondentInv_comp_mulEquiv (f := f) (φ := φ) hcop hφ (fun s g ↦ rfl)
+  have hf (s : S) (g : Γ) : f (s • g) = φ s • f g := Subtype.ext <| by
+    simp [f, φ, Subgroup.smul_def]
+  rw [cyclicCorrespondentInv_comp_mulEquiv (f := f) (φ := φ) hcop hφ hf
     (restrict_quotientFixedPoints_mem_irreducibleCharacters ⊥ ⊤ hθ')
     fun x x' hx ↦ by
       rw [← hx]
@@ -403,7 +350,7 @@ theorem glaubermanLift_apply_of_smul_eq [Group.IsSolvable S] (s : GroupCompositi
     {θ : FixedPoints.subgroup S Γ → k}
     (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) (x : FixedPoints.subgroup S Γ) :
     s.glaubermanLift θ x = θ x := by
-  have := finite_of_groupCompositionSeries s
+  have := s.finite
   rw [← glaubermanStage_zero]
   have key (i : Fin (s.length + 1)) : s.glaubermanStage θ i x = θ x := by
     induction i using Fin.reverseInduction with
@@ -412,7 +359,7 @@ theorem glaubermanLift_apply_of_smul_eq [Group.IsSolvable S] (s : GroupCompositi
       have := s.isCyclic_quotient i
       have hmem (T : Subgroup S) (g : Γ) : g ∈ FixedPoints.subgroup T Γ :=
         (FixedPoints.mem_subgroup T Γ g).2 fun a ↦ h a g
-      rw [glaubermanStage_castSucc, glaubermanStep_apply_of_le (s.step i).lt.le
+      rw [glaubermanStage_castSucc, glaubermanStep_apply_of_fixedPoints_le (s.step i).lt.le
         (hcop.coprime_dvd_right (s i.succ).card_subgroup_dvd_card) (fun g _ ↦ hmem _ g)
         (s.glaubermanStage_mem_irreducibleCharacters hcop hθ i.succ) (hmem _ _), ih]
   exact key 0

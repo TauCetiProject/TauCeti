@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Transport
 public import Mathlib.Algebra.CharP.Defs
 import Mathlib.Algebra.CharP.Reduced
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Subgroups
 import TauCeti.RepresentationTheory.CharacterTable.ModPrime
 
 /-!
@@ -40,25 +40,12 @@ variable {k Γ Δ S A : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group Γ]
   [Group S] [Group A] [MulDistribMulAction S Γ] [MulDistribMulAction A Δ] [Finite Γ] [Finite S]
   [IsCyclic S]
 
-omit [Finite S] [IsCyclic S] in
-/-- For a generator `a` of `S` and an injective `j : A →* S`, the power of `a` with exponent
-the index of the image of `j` comes from a generator of `A`. -/
-private theorem exists_zpowers_eq_top_and_map_eq_pow {a : S} (ha : zpowers a = ⊤) {j : A →* S}
-    (hj : Function.Injective j) :
-    ∃ b : A, zpowers b = ⊤ ∧ j b = a ^ j.range.index := by
-  have hrange : zpowers (a ^ j.range.index) = j.range := by
-    simpa using sup_zpowers_pow_index_eq (N := ⊥) (K := j.range) bot_le (by
-      rw [← MonoidHom.map_zpowers, ha, map_top_of_surjective _ (QuotientGroup.mk'_surjective _)])
-  obtain ⟨b, hb⟩ : a ^ j.range.index ∈ j.range := hrange.le (mem_zpowers _)
-  refine ⟨b, Subgroup.map_injective hj ?_, hb⟩
-  rw [MonoidHom.map_zpowers, hb, hrange, MonoidHom.range_eq_map]
-
 /-- **Correspondents for a subgroup of `p`-power index agree modulo `p` up to sign.** Let `S` be a
 finite cyclic group acting coprimely on `Γ`, let `j : A →* S` be injective with image of index
 `p ^ n`, and let `f : Δ ≃* Γ` be compatible with the actions of `A` and `S`. For an `S`-invariant
-irreducible character `χ` of `Γ` there is a sign `ε` such that, for every reduction `φ` of the
-algebraic integers to a reduced ring of characteristic `p`, the reductions of the correspondent of
-`χ` for `S` and of the correspondent of `χ ∘ f` for `A` differ by the factor `ε` on `C_Γ(S)`. -/
+irreducible character `χ` of `Γ` and a reduction `φ` of the algebraic integers to a reduced ring of
+characteristic `p`, there is a sign `ε` such that the reductions of the correspondent of `χ` for `S`
+and of the correspondent of `χ ∘ f` for `A` differ by the factor `ε` on `C_Γ(S)`. -/
 theorem exists_map_cyclicCorrespondent_eq_sign_mul {F : Type*} [CommRing F] [IsReduced F]
     (φ : integralClosure ℤ k →+* F) {p : ℕ} [Fact p.Prime] [CharP F p]
     (hcop : (Nat.card Γ).Coprime (Nat.card S)) {j : A →* S} (hj : Function.Injective j)
@@ -100,9 +87,7 @@ theorem exists_map_cyclicCorrespondent_eq_sign_mul {F : Type*} [CommRing F] [IsR
   have key₁ : φ (((ε₁ : ℤ) : integralClosure ℤ k) * u) ^ p ^ n =
       φ (((ε₂ : ℤ) : integralClosure ℤ k) * w) := by
     refine ρ.map_character_pow_char_pow φ p (inr a * inl (x : Γ)) n ?_ ?_
-    · rw [h₁ a ha x, ← hu]
-      push_cast
-      rfl
+    · rw [h₁ a ha x, ← hu, MulMemClass.coe_mul, SubringClass.coe_intCast]
     · have h := h₂ b hb' (y ^ p ^ n)
       rw [← hσ] at h
       rw [hpow, ← hb]

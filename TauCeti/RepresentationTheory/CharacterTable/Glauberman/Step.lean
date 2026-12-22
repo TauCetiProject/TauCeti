@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.CompositionSeries
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Normalizer
+import TauCeti.GroupTheory.QuotientGroup.Subquotient
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.ModPrime
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.PGroup
 import TauCeti.RepresentationTheory.CharacterTable.ModPrime
+import TauCeti.RingTheory.IntegralClosure.ModPrime
 
 /-!
 # Steps of Glauberman's composition-series construction
@@ -24,7 +27,11 @@ Glauberman's construction takes irreducible characters of `C_Γ(T)` to irreducib
 * `TauCeti.glaubermanStep_smul_of_mem`: a step from `T` takes values in the `T`-invariant functions.
 * `TauCeti.exists_glaubermanStep_eq`: every `T`-invariant irreducible character of `C_Γ(U)` is
   the step of an irreducible character of `C_Γ(T)`.
-* `TauCeti.glaubermanStep_apply_of_le`: a step is the identity when `C_Γ(U) = C_Γ(T)`.
+* `TauCeti.glaubermanStep_apply_of_fixedPoints_le`: a step is the identity on `C_Γ(T)` when
+  `C_Γ(U) = C_Γ(T)`.
+* `TauCeti.exists_glaubermanStep_glaubermanStep_eq`: for `V ≤ U ≤ T` with cyclic factors, every
+  `T`-invariant irreducible character of `C_Γ(V)` is the step from `U` of the step from `T` of an
+  irreducible character of `C_Γ(T)`.
 * `TauCeti.glaubermanStep_glaubermanStep`: for `V ≤ U ≤ T` with `T ⧸ V` cyclic and `|T : U|` a
   power of a prime, the steps from `T` to `U` and from `U` to `V` compose to the step from `T` to
   `V`.
@@ -56,20 +63,14 @@ theorem glaubermanStep_congr {U T : Subgroup S} [(U.subgroupOf T).Normal] {μ ν
     exact h (FixedPoints.mem_subgroup_quotient_iff.1 t.property)
   · rw [glaubermanStep_apply_of_notMem U T μ hx, glaubermanStep_apply_of_notMem U T ν hx]
 
-/-- An element normalizing `U` preserves membership in `C_Γ(U)`. -/
-private theorem smul_mem_fixedPoints_subgroup_iff {U : Subgroup S} {b : S}
-    (hb : b ∈ normalizer U) {x : Γ} :
-    b • x ∈ FixedPoints.subgroup U Γ ↔ x ∈ FixedPoints.subgroup U Γ := by
-  refine ⟨fun h ↦ ?_, smul_mem_fixedPoints_of_mem_normalizer hb⟩
-  simpa using smul_mem_fixedPoints_of_mem_normalizer (inv_mem hb) h
-
 /-- The automorphism of `C_Γ(U)`, viewed through `U ≤ T`, given by an element normalizing `U`. -/
 private def smulFixedPointsEquiv {U T : Subgroup S} (hUT : U ≤ T) {b : S} (hb : b ∈ normalizer U) :
     FixedPoints.subgroup (U.subgroupOf T) Γ ≃* FixedPoints.subgroup (U.subgroupOf T) Γ :=
   ((MulDistribMulAction.toMulEquiv Γ b).subgroupMap _).trans <| MulEquiv.subgroupCongr <| by
     have hmem (x : Γ) : b • x ∈ FixedPoints.subgroup (U.subgroupOf T) Γ ↔
         x ∈ FixedPoints.subgroup (U.subgroupOf T) Γ := by
-      rw [FixedPoints.subgroup_subgroupOf hUT, smul_mem_fixedPoints_subgroup_iff hb]
+      rw [FixedPoints.subgroup_subgroupOf hUT]
+      exact MulAction.mem_stabilizer_set.1 (normalizer_le_stabilizer_fixedPoints U Γ hb) x
     ext x
     constructor
     · rintro ⟨y, hy, rfl⟩
@@ -91,54 +92,6 @@ private theorem comp_smul_mem_irreducibleCharacters {U : Subgroup S} {b : S}
     (smulFixedPointsEquiv le_rfl hb).comp_mem_irreducibleCharacters_iff.2 <|
       (restrict_mem_irreducibleCharacters_congr h).2 hμ
 
-/-- A prime dividing the order of `T` does not divide the order of `C_Γ(T)`, for coprime `T` and
-`Γ`. -/
-theorem not_dvd_natCard_fixedPoints {T : Subgroup S} (hcop : (Nat.card Γ).Coprime (Nat.card T))
-    {p : ℕ} [hp : Fact p.Prime] (h : p ∣ Nat.card T) :
-    ¬ p ∣ Nat.card (FixedPoints.subgroup T Γ) := fun h' ↦
-  hp.out.ne_one <| Nat.eq_one_of_dvd_coprimes hcop
-    (h'.trans (FixedPoints.subgroup T Γ).card_subgroup_dvd_card) h
-
-/-- For `T ⧸ U` a quotient of a cyclic group `T ⧸ V`, `T ⧸ U` is cyclic. -/
-private theorem isCyclic_quotient_of_le {V U T : Subgroup S} [(V.subgroupOf T).Normal]
-    [(U.subgroupOf T).Normal] [IsCyclic (T ⧸ V.subgroupOf T)] (hVU : V ≤ U) :
-    IsCyclic (T ⧸ U.subgroupOf T) :=
-  isCyclic_of_surjective
-    (QuotientGroup.map (V.subgroupOf T) (U.subgroupOf T) (MonoidHom.id T)
-      (fun _ ht ↦ hVU ht))
-    (QuotientGroup.map_surjective_of_surjective _ _ _
-      (QuotientGroup.mk_surjective.comp Function.surjective_id) _)
-
-/-- The homomorphism `U ⧸ V → T ⧸ V` for `V ≤ U ≤ T`. -/
-private def quotientInclusion {V U T : Subgroup S} [(V.subgroupOf T).Normal]
-    [(V.subgroupOf U).Normal] (hUT : U ≤ T) : U ⧸ V.subgroupOf U →* T ⧸ V.subgroupOf T :=
-  QuotientGroup.map _ _ (Subgroup.inclusion hUT) (by rw [comap_inclusion_subgroupOf hUT])
-
-private theorem quotientInclusion_injective {V U T : Subgroup S} [(V.subgroupOf T).Normal]
-    [(V.subgroupOf U).Normal] (hUT : U ≤ T) :
-    Function.Injective (quotientInclusion (V := V) hUT) := by
-  rw [injective_iff_map_eq_one]
-  intro q hq
-  induction q using QuotientGroup.induction_on with
-  | H u =>
-    have h : Subgroup.inclusion hUT u ∈ V.subgroupOf T := (QuotientGroup.eq_one_iff _).1 hq
-    exact (QuotientGroup.eq_one_iff _).2 (by simpa [mem_subgroupOf] using h)
-
-private theorem index_range_quotientInclusion {V U T : Subgroup S} [(V.subgroupOf T).Normal]
-    [(V.subgroupOf U).Normal] (hVU : V ≤ U) (hUT : U ≤ T) :
-    (quotientInclusion (V := V) hUT).range.index = U.relIndex T := by
-  have h : (quotientInclusion (V := V) hUT).range =
-      (U.subgroupOf T).map (QuotientGroup.mk' (V.subgroupOf T)) := by
-    ext q
-    constructor
-    · rintro ⟨u, rfl⟩
-      induction u using QuotientGroup.induction_on with
-      | H u => exact ⟨Subgroup.inclusion hUT u, by simp [mem_subgroupOf], rfl⟩
-    · rintro ⟨t, ht, rfl⟩
-      exact ⟨((⟨t, ht⟩ : U) : U ⧸ V.subgroupOf U), rfl⟩
-  rw [h, index_map_eq _ (QuotientGroup.mk'_surjective _)
-    (by rw [QuotientGroup.ker_mk']; exact fun _ ht ↦ hVU ht), relIndex]
-
 variable [IsAlgClosed k] [CharZero k] [Finite Γ] {V U T : Subgroup S} [Finite T]
   [(U.subgroupOf T).Normal]
 
@@ -156,13 +109,14 @@ theorem glaubermanStep_comp_smul (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (
   -- `b` acts on `C_Γ(U)` by `f`, and on `T ⧸ U` by conjugation.
   have hmem (x : Γ) : b • x ∈ FixedPoints.subgroup (U.subgroupOf T) Γ ↔
       x ∈ FixedPoints.subgroup (U.subgroupOf T) Γ := by
-    rw [FixedPoints.subgroup_subgroupOf hUT, smul_mem_fixedPoints_subgroup_iff hbU]
+    rw [FixedPoints.subgroup_subgroupOf hUT]
+    exact MulAction.mem_stabilizer_set.1 (normalizer_le_stabilizer_fixedPoints U Γ hbU) x
   let f := smulFixedPointsEquiv (Γ := Γ) hUT hbU
   have hfcoe (x : FixedPoints.subgroup (U.subgroupOf T) Γ) : (f x : Γ) = b • (x : Γ) :=
     coe_smulFixedPointsEquiv hUT hbU x
   let c : T ≃* T := ((MulAut.conj b).subgroupMap T).trans
     (MulEquiv.subgroupCongr (mem_normalizer_iff_map_conj_eq.1 hbT))
-  have hc (t : T) : (c t : S) = b * t * b⁻¹ := rfl
+  have hc (t : T) : (c t : S) = b * t * b⁻¹ := by simp [c]
   have hle : U.subgroupOf T ≤ (U.subgroupOf T).comap (c : T →* T) := fun t ht ↦
     (mem_normalizer_iff.1 hbU t).1 ht
   let φ := QuotientGroup.map (U.subgroupOf T) (U.subgroupOf T) (c : T →* T) hle
@@ -173,8 +127,9 @@ theorem glaubermanStep_comp_smul (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (
     induction q using QuotientGroup.induction_on with
     | H t =>
       refine Subtype.ext ?_
-      change b • ((t : S) • (x : Γ)) = (c t : S) • (b • (x : Γ))
-      rw [hc, mul_smul, mul_smul, inv_smul_smul]
+      rw [QuotientGroup.map_mk, hfcoe, coe_quotient_smul_fixedPoints_subgroup,
+        coe_quotient_smul_fixedPoints_subgroup, hfcoe, Subgroup.smul_def, Subgroup.smul_def,
+        MonoidHom.coe_ofClass, hc, mul_smul, mul_smul, inv_smul_smul]
   have hstep := cyclicCorrespondentInv_comp_mulEquiv (β := fun t ↦
     μ (b • ((t : FixedPoints.subgroup (U.subgroupOf T) Γ) : Γ)))
     (FixedPoints.coprime_natCard_quotient hcop) hφ hf
@@ -262,7 +217,7 @@ theorem exists_glaubermanStep_eq (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (
 
 /-- **A step without new fixed points**: a step from `T` to `U` with
 `C_Γ(U) = C_Γ(T)` is the identity on `C_Γ(T)`. -/
-theorem glaubermanStep_apply_of_le (hUT : U ≤ T)
+theorem glaubermanStep_apply_of_fixedPoints_le (hUT : U ≤ T)
     (hcop : (Nat.card Γ).Coprime (Nat.card T))
     (hfix : FixedPoints.subgroup U Γ ≤ FixedPoints.subgroup T Γ) {μ : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
@@ -279,6 +234,32 @@ theorem glaubermanStep_apply_of_le (hUT : U ≤ T)
     (FixedPoints.coprime_natCard_quotient hcop) hsmul
     (restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ) y
   rwa [← glaubermanStep_apply_coe, hy] at h
+
+/-- **The image of two steps**: for `V ≤ U ≤ T` with `V` and `U` normal in `T` and cyclic factors,
+a function vanishing off `C_Γ(V)` whose restriction to `C_Γ(V)` is a `T`-invariant irreducible
+character is the step from `U` to `V` of the step from `T` to `U` of an irreducible character of
+`C_Γ(T)`. -/
+theorem exists_glaubermanStep_glaubermanStep_eq [(V.subgroupOf T).Normal] [(V.subgroupOf U).Normal]
+    [IsCyclic (U ⧸ V.subgroupOf U)] (hVU : V ≤ U) (hUT : U ≤ T)
+    (hcop : (Nat.card Γ).Coprime (Nat.card T)) {ν : Γ → k}
+    (hν : (fun x : FixedPoints.subgroup V Γ ↦ ν x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup V Γ))
+    (hinv : ∀ t ∈ T, ∀ x ∈ FixedPoints.subgroup V Γ, ν (t • x) = ν x)
+    (hzero : ∀ x ∉ FixedPoints.subgroup V Γ, ν x = 0) :
+    ∃ μ : Γ → k, (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
+        irreducibleCharacters k (FixedPoints.subgroup T Γ) ∧
+      glaubermanStep V U (glaubermanStep U T μ) = ν := by
+  have : Finite U := .of_injective _ (inclusion_injective hUT)
+  have hcopU : (Nat.card Γ).Coprime (Nat.card U) := hcop.coprime_dvd_right (card_dvd_of_le hUT)
+  have hTV : T ≤ normalizer V :=
+    (normal_subgroupOf_iff_le_normalizer (hVU.trans hUT)).1 inferInstance
+  have hTU : T ≤ normalizer U := (normal_subgroupOf_iff_le_normalizer hUT).1 inferInstance
+  obtain ⟨η, hη, hη0, hην⟩ := exists_glaubermanStep_eq hVU hcopU hν
+    (fun t ht ↦ hinv t (hUT ht)) hzero
+  obtain ⟨μ, hμ, -, hμη⟩ := exists_glaubermanStep_eq hUT hcop hη
+    (fun t ht x hx ↦ smul_eq_of_glaubermanStep_smul hVU hcopU hη (hTV ht) (hTU ht)
+      (fun y hy ↦ by rw [hην]; exact hinv t ht y hy) hx) hη0
+  exact ⟨μ, hμ, by rw [hμη, hην]⟩
 
 end Cyclic
 
@@ -299,7 +280,8 @@ private theorem exists_map_eq_sign_mul_of_glaubermanStep_eq [(V.subgroupOf T).No
       (u : k) = μ x → (v : k) = η x → φ u = ((ε : ℤ) : F) * φ v := by
   have hVT := hVU.trans hUT
   have : Finite U := .of_injective _ (inclusion_injective hUT)
-  have : IsCyclic (U ⧸ V.subgroupOf U) := isCyclic_of_injective _ (quotientInclusion_injective hUT)
+  have hinj := QuotientGroup.quotientMapSubgroupOfOfLe_injective (le_refl V) hUT inf_le_left
+  have : IsCyclic (U ⧸ V.subgroupOf U) := isCyclic_of_injective _ hinj
   -- The correspondents of the common step for `T ⧸ V` and for `U ⧸ V` are `μ` and `η`.
   have hcopT := FixedPoints.coprime_natCard_quotient (H := V.subgroupOf T) hcop
   have hcopU := FixedPoints.coprime_natCard_quotient (H := V.subgroupOf U)
@@ -315,12 +297,14 @@ private theorem exists_map_eq_sign_mul_of_glaubermanStep_eq [(V.subgroupOf T).No
   have hχf : χ ∘ f = cyclicCorrespondentInv (U ⧸ V.subgroupOf U) _ :=
     funext fun x ↦ (congrFun h x).symm.trans (glaubermanStep_apply_coe V U η x)
   have hf (q : U ⧸ V.subgroupOf U) (x : FixedPoints.subgroup (V.subgroupOf U) Γ) :
-      f (q • x) = quotientInclusion hUT q • f x := by
+      f (q • x) = QuotientGroup.quotientMapSubgroupOfOfLe (le_refl V) hUT q • f x := by
     induction q using QuotientGroup.induction_on with
-    | H u => rfl
+    | H u =>
+      refine Subtype.ext ?_
+      rw [QuotientGroup.quotientMapSubgroupOfOfLe_mk, coe_quotient_smul_fixedPoints_subgroup]
+      simp [f, Subgroup.smul_def]
   obtain ⟨ε, hε⟩ := exists_map_cyclicCorrespondent_eq_sign_mul φ hcopT
-    (quotientInclusion_injective hUT)
-    ((index_range_quotientInclusion hVU hUT).trans hindex) hf
+    hinj ((QuotientGroup.index_range_quotientMapSubgroupOfOfLe le_rfl hUT hVU).trans hindex) hf
     (hχ ▸ cyclicCorrespondentInv_mem_invariantIrreducibleCharacters hcopT hμr)
   rw [hχf, cyclicCorrespondent_cyclicCorrespondentInv hcopU hηr, hχ,
     cyclicCorrespondent_cyclicCorrespondentInv hcopT hμr] at hε
@@ -341,41 +325,40 @@ theorem glaubermanStep_glaubermanStep [(V.subgroupOf T).Normal] [(V.subgroupOf U
       irreducibleCharacters k (FixedPoints.subgroup T Γ)) :
     glaubermanStep V U (glaubermanStep U T μ) = glaubermanStep V T μ := by
   have hVT := hVU.trans hUT
-  have : Finite U := .of_injective _ (inclusion_injective hUT)
-  have hcopU : (Nat.card Γ).Coprime (Nat.card U) := hcop.coprime_dvd_right (card_dvd_of_le hUT)
-  have : IsCyclic (T ⧸ U.subgroupOf T) := isCyclic_quotient_of_le hVU
-  have : IsCyclic (U ⧸ V.subgroupOf U) := isCyclic_of_injective _ (quotientInclusion_injective hUT)
+  have : IsCyclic (T ⧸ U.subgroupOf T) :=
+    isCyclic_of_surjective _ (QuotientGroup.quotientMapSubgroupOfOfLe_surjective hVU)
+  have : IsCyclic (U ⧸ V.subgroupOf U) := isCyclic_of_injective _
+    (QuotientGroup.quotientMapSubgroupOfOfLe_injective (le_refl V) hUT inf_le_left)
   rcases eq_or_ne n 0 with rfl | hn
   · -- If `U = T` the first step is the identity on `C_Γ(T)`.
     obtain rfl : U = T := le_antisymm hUT (relIndex_eq_one.1 (hindex.trans (pow_zero p)))
-    exact glaubermanStep_congr fun x hx ↦ glaubermanStep_apply_of_le le_rfl hcop le_rfl hμ hx
-  have hTV : T ≤ normalizer V := (normal_subgroupOf_iff_le_normalizer hVT).1 inferInstance
-  have hTU : T ≤ normalizer U := (normal_subgroupOf_iff_le_normalizer hUT).1 inferInstance
-  have hν := glaubermanStep_mem_irreducibleCharacters hVT hcop hμ
-  have hνT : ∀ t ∈ T, ∀ x, glaubermanStep V T μ (t • x) = glaubermanStep V T μ x :=
-    fun t ht ↦ glaubermanStep_smul_of_mem hVT hcop hμ ht
-  -- Write the right-hand side as the step of some `η` from `U`, and `η` as the step of some `μ'`.
-  obtain ⟨η, hη, hη0, hην⟩ := exists_glaubermanStep_eq hVU hcopU hν
-    (fun t ht x _ ↦ hνT t (hUT ht) x) fun x ↦ glaubermanStep_apply_of_notMem_fixedPoints hVT μ
-  obtain ⟨μ', hμ', -, hμη⟩ := exists_glaubermanStep_eq hUT hcop hη
-    (fun t ht x hx ↦ smul_eq_of_glaubermanStep_smul hVU hcopU hη (hTV ht) (hTU ht)
-      (fun y _ ↦ by rw [hην]; exact hνT t ht y) hx) hη0
-  -- It suffices that `μ` and `μ'` agree on `C_Γ(T)`; both are `± η` there modulo `p`.
+    exact glaubermanStep_congr fun x hx ↦
+      glaubermanStep_apply_of_fixedPoints_le le_rfl hcop le_rfl hμ hx
+  -- Write the right-hand side as the step from `U` of the step from `T` of some `μ'`.
+  obtain ⟨μ', hμ', hμη⟩ := exists_glaubermanStep_glaubermanStep_eq hVU hUT hcop
+    (glaubermanStep_mem_irreducibleCharacters hVT hcop hμ)
+    (fun t ht x _ ↦ glaubermanStep_smul_of_mem hVT hcop hμ ht x)
+    fun x ↦ glaubermanStep_apply_of_notMem_fixedPoints hVT μ
+  -- It suffices that `μ` and `μ'` agree on `C_Γ(T)`; both are `± η` there modulo `p`, for `η` the
+  -- step of `μ'` from `T` to `U`.
   suffices h : (fun x : FixedPoints.subgroup T Γ ↦ μ x) = fun x : FixedPoints.subgroup T Γ ↦ μ' x by
-    rw [glaubermanStep_congr (ν := μ') fun x hx ↦ congrFun h ⟨x, hx⟩, hμη, hην]
+    rw [glaubermanStep_congr (ν := μ') fun x hx ↦ congrFun h ⟨x, hx⟩, hμη]
+  have hη := glaubermanStep_mem_irreducibleCharacters hUT hcop hμ'
   obtain ⟨F, _, _, ⟨φ⟩⟩ := exists_ringHom_integralClosure_charP k p
   have hTp : p ∣ Nat.card T :=
     (dvd_pow_self p hn).trans (hindex ▸ (U.subgroupOf T).index_dvd_card)
   have hA : IsPGroup p (T ⧸ U.subgroupOf T) :=
     IsPGroup.of_card (n := n) (by rw [← index_eq_card]; exact hindex)
   obtain ⟨ε, W, hW⟩ := glaubermanStep_exists_sub_smul_eq_nsmul_character hA hcop hμ'
-  rw [hμη] at hW
-  obtain ⟨ε', hε'⟩ := exists_map_eq_sign_mul_of_glaubermanStep_eq φ hVU hUT hcop hindex hμ hη hην
-  refine eq_of_map_eq_sign_mul_of_mem_irreducibleCharacters φ
-    (not_dvd_natCard_fixedPoints hcop hTp) hμ hμ' (ε' * ε) fun x u u' hu hu' ↦ ?_
-  let v : integralClosure ℤ k := ⟨η x, isIntegral_apply_of_mem_irreducibleCharacters hη
-    ⟨x, fixedPoints_subgroup_antitone S Γ hUT x.property⟩⟩
-  rw [hε' x u v hu rfl, map_eq_sign_mul_of_sub_smul_eq_nsmul_character φ hW (g := x) (x := v) rfl
-    hu', Units.val_mul, Int.cast_mul, mul_assoc]
+  obtain ⟨ε', hε'⟩ := exists_map_eq_sign_mul_of_glaubermanStep_eq φ hVU hUT hcop hindex hμ hη hμη
+  refine eq_of_map_eq_mul_of_mem_irreducibleCharacters φ
+    (fun h' ↦ (Fact.out : p.Prime).ne_one <| Nat.eq_one_of_dvd_coprimes hcop
+      (h'.trans (card_subgroup_dvd_card _)) hTp) hμ hμ' (((ε' : ℤ) : F) * ((ε : ℤ) : F))
+    fun x u u' hu hu' ↦ ?_
+  let v : integralClosure ℤ k := ⟨glaubermanStep U T μ' x,
+    isIntegral_apply_of_mem_irreducibleCharacters hη
+      ⟨x, fixedPoints_subgroup_antitone S Γ hUT x.property⟩⟩
+  rw [hε' x u v hu rfl, map_eq_mul_of_sub_smul_eq_nsmul_character φ hW (g := x) (x := v) rfl hu',
+    mul_assoc]
 
 end TauCeti
