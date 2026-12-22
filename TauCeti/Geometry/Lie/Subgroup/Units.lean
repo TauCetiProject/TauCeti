@@ -48,8 +48,8 @@ translates `g · 𝔤 = 𝔤 · g`.
 * `Subgroup.linearLieSubalgebra`: the bundled transported Lie subalgebra.
 * `Subgroup.mem_linearLieSubalgebra_iff` and `Subgroup.coe_linearLieSubalgebra`: membership and
   the carrier equation, for every subgroup.
-* `Subgroup.mem_linearLieAlgebra_comap_iff`: transport of the exponential-line set along an
-  isomorphism of algebras.
+* `Subgroup.mem_linearLieAlgebra_comap_iff`: the exponential-line set of the preimage of a
+  subgroup under a continuous homomorphism of algebras.
 * `TauCeti.Lie.forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff`: the abstract exponential
   line of `x : R` is the Banach-algebra exponential line.
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`: for every
@@ -155,6 +155,18 @@ theorem neg_mem_linearLieAlgebra (hx : x ∈ G.linearLieAlgebra) :
     -x ∈ G.linearLieAlgebra := by
   simpa only [neg_one_smul] using smul_mem_linearLieAlgebra (-1) hx
 
+/-- For a continuous homomorphism `f` of algebras, `y` lies in the exponential-line set of the
+preimage of `G` exactly when `f y` lies in that of `G`. -/
+theorem mem_linearLieAlgebra_comap_iff {S : Type*} [NormedRing S] [NormedAlgebra ℝ S]
+    [CompleteSpace S] {f : S →ₐ[ℝ] R} (hf : Continuous f) {y : S} :
+    y ∈ (G.comap (Units.map (f : S →* R))).linearLieAlgebra ↔ f y ∈ G.linearLieAlgebra := by
+  have hexp (t : ℝ) :
+      Units.map (f : S →* R) (TauCeti.expUnit (t • y)) = TauCeti.expUnit (t • f y) := by
+    refine Units.ext ?_
+    rw [Units.coe_map, TauCeti.expUnit_coe, TauCeti.expUnit_coe, ← map_smul]
+    exact NormedSpace.map_exp f hf _
+  simp only [mem_linearLieAlgebra_iff, mem_comap, hexp]
+
 /-- The linear Lie algebra of a subgroup stable under a continuous star is stable under the
 star. -/
 theorem star_mem_linearLieAlgebra [StarRing R] [StarModule ℝ R] [ContinuousStar R]
@@ -223,19 +235,6 @@ private theorem mem_linearLieSubalgebra_iff_of_type {R : Type} [NormedRing R] [N
   simp only [map_smul]
   exact TauCeti.Lie.mem_lieSubalgebraOfSubgroup_iff (I := 𝓘(ℝ, R)) G
 
-/-- An isomorphism `e` of algebras carries the exponential-line set of the preimage of `G` to that
-of `G`. -/
-theorem mem_linearLieAlgebra_comap_iff {S : Type*} [NormedRing S] [NormedAlgebra ℝ S]
-    [FiniteDimensional ℝ S] (e : S ≃ₐ[ℝ] R) (G : Subgroup Rˣ) {y : S} :
-    y ∈ (G.comap (Units.map (e : S →* R))).linearLieAlgebra ↔ e y ∈ G.linearLieAlgebra := by
-  have he : Continuous e := e.toLinearMap.continuous_of_finiteDimensional
-  have hexp (t : ℝ) :
-      Units.map (e : S →* R) (TauCeti.expUnit (t • y)) = TauCeti.expUnit (t • e y) := by
-    refine Units.ext ?_
-    rw [Units.coe_map, TauCeti.expUnit_coe, TauCeti.expUnit_coe, ← map_smul]
-    exact NormedSpace.map_exp e he _
-  simp only [mem_linearLieAlgebra_iff, mem_comap, hexp]
-
 open scoped Matrix.Norms.L2Operator in
 /-- For every subgroup `G` of the units, closed or not, `x` lies in the Lie algebra of `G` exactly
 when `exp (t • x) ∈ G` for every real `t`. -/
@@ -245,9 +244,11 @@ theorem mem_linearLieSubalgebra_iff :
   let S := (Algebra.leftMulMatrix (Module.finBasis ℝ R)).range
   let e : S ≃ₐ[ℝ] R := (AlgEquiv.ofInjective (Algebra.leftMulMatrix (Module.finBasis ℝ R))
     (Algebra.leftMulMatrix_injective _)).symm
-  let L := (G.comap (Units.map (e : S →* R))).linearLieSubalgebra
+  let L := (G.comap (Units.map ((e : S →ₐ[ℝ] R) : S →* R))).linearLieSubalgebra
   have hL {y : R} : e.symm y ∈ L ↔ y ∈ G.linearLieAlgebra := by
-    rw [mem_linearLieSubalgebra_iff_of_type, mem_linearLieAlgebra_comap_iff, e.apply_symm_apply]
+    rw [mem_linearLieSubalgebra_iff_of_type, mem_linearLieAlgebra_comap_iff
+      (e : S →ₐ[ℝ] R).toLinearMap.continuous_of_finiteDimensional, AlgEquiv.coe_toAlgHom,
+      e.apply_symm_apply]
   constructor
   · intro hx
     let A : LieSubalgebra ℝ R :=

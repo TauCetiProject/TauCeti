@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Hermitian.Commutator
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Geometry.Lie.Subgroup.ProductNeighborhood
+import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
@@ -533,11 +534,10 @@ theorem linearLieSubalgebra_le_sup_minimalParabolic (hstar : ∀ g ∈ G, star g
   have hVT (Z) (hZ : Z ∈ V) : Zᵀ ∈ V := by
     have h := star_mem_linearLieSubalgebra hstar hZ
     rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
-  have hskew (Z) (hZ : Z ∈ V) (h : Zᵀ = -Z) : Z ∈ E := by
-    refine linearLieSubalgebra_inf.ge ((LieSubalgebra.mem_inf _ _ _).2
-      ⟨hZ, mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦ ?_⟩)
-    rw [TauCeti.mem_unitarySubgroup_GL_iff, TauCeti.expUnit_coe, ← exp_transpose, transpose_smul, h,
-      smul_neg, Matrix.exp_mul_exp_neg]
+  have hskew (Z) (hZ : Z ∈ V) (h : Zᵀ = -Z) : Z ∈ E :=
+    mem_linearLieSubalgebra_iff.2 (mem_linearLieAlgebra_inf_unitarySubgroup_iff.2
+      ⟨mem_linearLieSubalgebra_iff.1 hZ,
+        by rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, h]⟩)
   have h𝔞F : 𝔞 ≤ F := fun H hH ↦
     mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦
       expUnit_mem_minimalParabolic (𝔞.smul_mem t hH)
