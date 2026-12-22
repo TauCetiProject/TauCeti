@@ -49,6 +49,8 @@ the normalized absolute value of `K`, the unramified character sending a uniform
   `TauCeti.coe_normUnitPartCharacter_self_padicIntUnitsInclusion`,
   `TauCeti.normUnitPartCharacter_self_padicIntUnitsInclusion`: over `ℚ_p`, `ε(p) = 1` and
   `ε(u) = u` for `u ∈ ℤ_pˣ`.
+* `TauCeti.normAbsCharacter_eq_comp_normUnits`: `|·|_K = |·|_{ℚ_p} ∘ N_{K/ℚ_p}`.
+* `TauCeti.normAbsCharacter_self`: over `ℚ_p`, `|·|` is the unramified character `μ_{p⁻¹}`.
 
 ## References
 
@@ -146,5 +148,24 @@ theorem normUnitPartCharacter_self_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :
     normUnitPartCharacter p ℚ_[p] ℚ_[p] (padicIntUnitsInclusion p u) =
       padicIntUnitsInclusion p u :=
   Units.ext (by simp)
+
+variable (p K E) in
+/-- `|·|_K = |·|_{ℚ_p} ∘ N_{K/ℚ_p}`: the absolute value of `K` is the absolute value of `ℚ_p`
+composed with the norm. -/
+theorem normAbsCharacter_eq_comp_normUnits :
+    normAbsCharacter p K E = (normAbsCharacter p ℚ_[p] E).comp (Algebra.normUnits ℚ_[p]) :=
+  MonoidHom.ext fun x ↦ Units.ext (by simp [coe_normAbsCharacter_apply, Algebra.norm_self])
+
+variable (p E) in
+/-- **`|·|` over `ℚ_p`.** For `K = ℚ_p` the absolute value `|·|_{ℚ_p}` is the unramified character
+`μ_{p⁻¹} : x ↦ p ^ (-v_p(x))`, followed by the coefficient map to `Eˣ`. -/
+theorem normAbsCharacter_self :
+    normAbsCharacter p ℚ_[p] E =
+      (Units.map (algebraMap ℚ_[p] E : ℚ_[p] →* E)).comp
+        (unramifiedCharacter ℚ_[p] (padicPrimeUnit p)⁻¹ : ℚ_[p]ˣ →* ℚ_[p]ˣ) := by
+  refine padicUnits_hom_ext (Units.ext ?_) fun u ↦ Units.ext ?_
+  · simp [coe_normAbsCharacter_apply, Algebra.norm_self]
+  · simp [coe_normAbsCharacter_apply, Algebra.norm_self, -unramifiedCharacter_apply,
+      unramifiedCharacter_padicIntUnitsInclusion, PadicInt.valuation_eq_zero_of_isUnit u.isUnit]
 
 end TauCeti
