@@ -15,8 +15,11 @@ minimal tensor product `A ⊗min B`, with `‖a ⊗ p‖ = ‖a‖ ‖p‖` and 
 injective for `p ≠ 0`. Neither factor needs to be unital; for unital factors and `p = 1` these are
 the maps `TauCeti.CStarTensorProduct.includeLeft` and `TauCeti.CStarTensorProduct.includeRight`.
 
+The scalar case is the star homomorphism `ℂ → B`, `z ↦ z p` (`TauCeti.smulProjection`).
+
 ## Main declarations
 
+* `TauCeti.smulProjection`: for a projection `p`, the star homomorphism `z ↦ z p`.
 * `TauCeti.MinTensorProduct.tmulProjection`, `TauCeti.MinTensorProduct.projectionTmul`: for a
   projection `p`, the star homomorphisms `a ↦ a ⊗ p` and `b ↦ p ⊗ b`, injective for `p ≠ 0`
   (`TauCeti.MinTensorProduct.tmulProjection_injective`,
@@ -30,6 +33,25 @@ noncomputable section
 open TensorProduct
 
 namespace TauCeti
+
+section Scalar
+
+variable {B : Type*} [NonUnitalCStarAlgebra B] {p : B}
+
+/-- The star homomorphism `ℂ → B`, `z ↦ z p`, of a projection `p` of a C⋆-algebra `B`. -/
+def smulProjection (hp : IsStarProjection p) : ℂ →⋆ₙₐ[ℂ] B where
+  toFun z := z • p
+  map_smul' := by simp [smul_smul]
+  map_zero' := zero_smul ..
+  map_add' z w := add_smul ..
+  map_mul' z w := by rw [smul_mul_smul_comm, hp.isIdempotentElem.eq]
+  map_star' z := by rw [star_smul, hp.isSelfAdjoint.star_eq]
+
+@[simp]
+theorem smulProjection_apply (hp : IsStarProjection p) (z : ℂ) : smulProjection hp z = z • p :=
+  (rfl)
+
+end Scalar
 
 namespace MinTensorProduct
 

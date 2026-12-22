@@ -5,19 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.KTheory
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Scalar
-public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Unital
+public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Class
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Homotopy
-public import TauCeti.Analysis.InnerProductSpace.Projection.RankOne
-public import TauCeti.Analysis.InnerProductSpace.RankOne
-public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Unital
+public import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
+public import TauCeti.Analysis.Normed.Operator.Compact.RankOne
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-public import TauCeti.Analysis.Normed.Operator.Compact.Ideal
-public import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
-public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Extension
 
 /-!
 # Stability of `K`-theory under the compact operators
@@ -31,7 +28,8 @@ corner embedding `a ↦ a ⊗ p` of `A` into `A ⊗min K` induces isomorphisms o
 `TauCeti.UnitizationKOne.map_tmulProjection_compact_eq`): two unit vectors are joined by a path in
 the unit sphere, and the corresponding rank-one projections by a path in norm.
 
-The rank-one operators of a Hilbert basis are matrix units with dense linear span in `K`, so
+The rank-one operators of a Hilbert basis are matrix units with dense linear span in `K`
+(`HilbertBasis.dense_span_compactRankOne`), and every unit vector belongs to a Hilbert basis, so
 bijectivity is a case of `TauCeti.IsMatrixUnitFamily.unitizationKZero_map_tmulProjection_bijective`
 and its `K₁` version.
 
@@ -54,109 +52,7 @@ open InnerProductSpace TensorProduct Algebra
 
 namespace TauCeti
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-! ### Rank-one operators as elements of the algebra of compact operators -/
-
-/-- The rank-one operator `z ↦ ⟪y, z⟫ x` as an element of the ideal of compact operators. -/
-def compactRankOne (x y : H) : compactOperatorIdeal ℂ H :=
-  ⟨rankOne ℂ x y, mem_compactOperatorIdeal.2 (isCompactOperator_rankOne x y)⟩
-
-@[simp]
-theorem coe_compactRankOne (x y : H) :
-    (compactRankOne x y : H →L[ℂ] H) = rankOne ℂ x y :=
-  (rfl)
-
-/-- The rank-one operator `x ⊗ x*` depends continuously on `x` in norm. -/
-theorem continuous_compactRankOne_self : Continuous fun x : H ↦ compactRankOne x x :=
-  (continuous_id.rankOne continuous_id).subtype_mk _
-
-variable [CompleteSpace H]
-
-/-- The rank-one operators of an orthonormal family are a family of matrix units. -/
-theorem _root_.Orthonormal.isMatrixUnitFamily_compactRankOne {κ : Type*} {v : κ → H}
-    (hv : Orthonormal ℂ v) : IsMatrixUnitFamily fun i j ↦ compactRankOne (v i) (v j) where
-  mul_same i j k := Subtype.ext <| by
-    ext z
-    simp [hv.1 j]
-  mul_of_ne i j k l h := Subtype.ext <| by
-    ext z
-    simp [hv.2 h]
-  star_eq i j := Subtype.ext <| by
-    simp [ContinuousLinearMap.star_eq_adjoint]
-
-/-- A closed subspace of operators containing the rank-one operators `bᵢ ⊗ bⱼ*` of a Hilbert basis
-contains every compact operator. -/
-private theorem mem_of_forall_rankOne_basis_mem {κ : Type*} (b : HilbertBasis κ ℂ H)
-    {L : Submodule ℂ (H →L[ℂ] H)} (hL : IsClosed (L : Set (H →L[ℂ] H)))
-    (h : ∀ i j, rankOne ℂ (b i) (b j) ∈ L) {T : H →L[ℂ] H} (hT : IsCompactOperator T) :
-    T ∈ L := by
-  have h₂ (i : κ) (v : H) : rankOne ℂ (b i) v ∈ L := by
-    have := Submodule.topologicalClosure_minimal _ (t := L.comap (rankOne ℂ (b i)).toLinearMap)
-      (Submodule.span_le.2 (Set.range_subset_iff.2 (h i)))
-      (hL.preimage (rankOne ℂ (b i)).continuous)
-    exact this (b.dense_span ▸ Submodule.mem_top)
-  have h₃ (u v : H) : rankOne ℂ u v ∈ L := by
-    let φ : H →L[ℂ] H →L[ℂ] H := (ContinuousLinearMap.apply' _ (starRingEnd ℂ) v).comp (rankOne ℂ)
-    have hφ (u : H) : φ u = rankOne ℂ u v := by simp [φ]
-    have := Submodule.topologicalClosure_minimal _ (t := L.comap φ.toLinearMap)
-      (Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦
-        Submodule.mem_comap.2 ((hφ (b i)).symm ▸ h₂ i v))) (hL.preimage φ.continuous)
-    rw [← hφ]
-    exact this (b.dense_span ▸ Submodule.mem_top)
-  exact mem_of_isCompactOperator_of_forall_rankOne_mem (𝕜 := ℂ) (s := L) hL h₃ hT
-
-/-- The rank-one operators of a Hilbert basis span a dense subspace of the compact operators. -/
-theorem _root_.HilbertBasis.dense_span_compactRankOne {κ : Type*} (b : HilbertBasis κ ℂ H) :
-    Dense (Submodule.span ℂ (Set.range (Function.uncurry fun i j ↦
-      compactRankOne (b i) (b j))) : Set (compactOperatorIdeal ℂ H)) := by
-  let c : compactOperatorIdeal ℂ H →ₗ[ℂ] H →L[ℂ] H :=
-    { toFun T := T, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-  refine Topology.IsInducing.subtypeVal.dense_iff.2 fun T ↦ ?_
-  have hT := mem_of_forall_rankOne_basis_mem b
-    (Submodule.isClosed_topologicalClosure ((Submodule.span ℂ (Set.range (Function.uncurry fun i j ↦
-      compactRankOne (b i) (b j)))).map c))
-    (fun i j ↦ Submodule.le_topologicalClosure _
-      (Submodule.mem_map_of_mem (Submodule.subset_span (Set.mem_range_self (i, j)))))
-    (mem_compactOperatorIdeal.1 T.property)
-  rwa [← SetLike.mem_coe, Submodule.topologicalClosure_coe, Submodule.map_coe] at hT
-
-/-- Rank-one projections in the algebra of compact operators are the operators `x ⊗ x*` for unit
-vectors `x`. -/
-theorem exists_eq_compactRankOne {p : compactOperatorIdeal ℂ H} (hp : IsStarProjection p)
-    (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
-    ∃ x : H, ‖x‖ = 1 ∧ p = compactRankOne x x := by
-  have hp' : IsStarProjection (p : H →L[ℂ] H) :=
-    TwoSidedIdeal.starAlgHom_apply _ p ▸ hp.map (compactOperatorIdeal ℂ H).starAlgHom
-  obtain ⟨x, hx, h⟩ :=
-    ContinuousLinearMap.isStarProjection_and_finrank_range_eq_one_iff.1 ⟨hp', h1⟩
-  exact ⟨x, hx, Subtype.ext h⟩
-
-/-- Every unit vector defines a projection `x ⊗ x*` in the algebra of compact operators. -/
-theorem isStarProjection_compactRankOne {x : H} (hx : ‖x‖ = 1) :
-    IsStarProjection (compactRankOne x x) :=
-  (Orthonormal.isMatrixUnitFamily_compactRankOne (v := fun _ : Unit ↦ x)
-    ⟨fun _ ↦ hx, fun i j h ↦ (h (Subsingleton.elim i j)).elim⟩).isStarProjection ()
-
-/-- The rank-one operators of a unit vector have one-dimensional range. -/
-theorem finrank_range_compactRankOne {x : H} (hx : ‖x‖ = 1) :
-    Module.finrank ℂ (compactRankOne x x : H →L[ℂ] H).range = 1 :=
-  (ContinuousLinearMap.isStarProjection_and_finrank_range_eq_one_iff.2 ⟨x, hx, rfl⟩).2
-
-/-- Every unit vector belongs to a Hilbert basis. -/
-private theorem exists_hilbertBasis_apply_eq {x : H} (hx : ‖x‖ = 1) :
-    ∃ (w : Set H) (b : HilbertBasis w ℂ H) (i : w), b i = x := by
-  have hs : Orthonormal ℂ ((↑) : ({x} : Set H) → H) :=
-    ⟨by rintro ⟨_, rfl⟩; exact hx, fun i j h ↦ (h (Subsingleton.elim i j)).elim⟩
-  obtain ⟨w, b, hw, hb⟩ := hs.exists_hilbertBasis_extension
-  exact ⟨w, b, ⟨x, hw rfl⟩, by rw [hb]⟩
-
-omit [CompleteSpace H] in
-private theorem compactRankOne_self_ne_zero {x : H} (hx : ‖x‖ = 1) : compactRankOne x x ≠ 0 := by
-  intro h
-  have := congrArg (fun T : compactOperatorIdeal ℂ H ↦ (T : H →L[ℂ] H) x) h
-  have hx0 : x = 0 := by simpa [hx] using this
-  simp [hx0] at hx
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-! ### The corner embeddings -/
 
@@ -170,10 +66,11 @@ theorem UnitizationKZero.map_tmulProjection_compact_bijective (hp : IsStarProjec
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
     Function.Bijective (map (tmulProjection (A := A) hp)) := by
   obtain ⟨x, hx, rfl⟩ := exists_eq_compactRankOne hp h1
-  obtain ⟨w, b, i, rfl⟩ := exists_hilbertBasis_apply_eq hx
+  obtain ⟨w, b, i, rfl⟩ := exists_hilbertBasis_apply_eq ℂ hx
   have he := b.orthonormal.isMatrixUnitFamily_compactRankOne
   exact he.unitizationKZero_map_tmulProjection_bijective
-    (fun j ↦ compactRankOne_self_ne_zero (b.orthonormal.1 j)) b.dense_span_compactRankOne i
+    (fun j ↦ compactRankOne_self_eq_zero_iff.not.2 (b.orthonormal.ne_zero j))
+    b.dense_span_compactRankOne i
 
 /-- **Stability of `K₁` under the compact operators.** For a rank-one projection `p`, the corner
 embedding `a ↦ a ⊗ p` induces a bijection `K₁(A) → K₁(A ⊗min K(H))`. -/
@@ -181,10 +78,11 @@ theorem UnitizationKOne.map_tmulProjection_compact_bijective (hp : IsStarProject
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
     Function.Bijective (map (tmulProjection (A := A) hp)) := by
   obtain ⟨x, hx, rfl⟩ := exists_eq_compactRankOne hp h1
-  obtain ⟨w, b, i, rfl⟩ := exists_hilbertBasis_apply_eq hx
+  obtain ⟨w, b, i, rfl⟩ := exists_hilbertBasis_apply_eq ℂ hx
   have he := b.orthonormal.isMatrixUnitFamily_compactRankOne
   exact he.unitizationKOne_map_tmulProjection_bijective
-    (fun j ↦ compactRankOne_self_ne_zero (b.orthonormal.1 j)) b.dense_span_compactRankOne i
+    (fun j ↦ compactRankOne_self_eq_zero_iff.not.2 (b.orthonormal.ne_zero j))
+    b.dense_span_compactRankOne i
 
 /-- The isomorphism `K₀(A) ≃ K₀(A ⊗min K(H))` of a rank-one projection `p`, induced by
 `a ↦ a ⊗ p`. -/
@@ -270,11 +168,14 @@ private theorem isMatrixUnitFamily_euclidean : IsMatrixUnitFamily fun i j : n �
 private theorem tensorHom_comp_single (i : n) :
     (isMatrixUnitFamily_euclidean.tensorHom A (.refl n)).comp
         (CStarMatrix.singleNonUnitalStarAlgHom A i) =
-      tmulProjection (isMatrixUnitFamily_euclidean.isStarProjection i) := by
-  refine NonUnitalStarAlgHom.ext fun a ↦ ?_
-  rw [NonUnitalStarAlgHom.comp_apply, CStarMatrix.singleNonUnitalStarAlgHom_apply,
-    tmulProjection_apply]
-  exact isMatrixUnitFamily_euclidean.tensorHom_single (.refl n) i i a
+      tmulProjection (isMatrixUnitFamily_euclidean.isStarProjection i) :=
+  isMatrixUnitFamily_euclidean.tensorHom_comp_singleNonUnitalStarAlgHom (.refl n) i
+
+/-- Maps `f` and `g` with `T ∘ f = T ∘ g` are equal if `f` and `T ∘ f` are bijective. -/
+private theorem eq_of_comp_eq {α β γ : Type*} {T : β → γ} {f g : α → β}
+    (hf : Function.Bijective f) (hTf : Function.Bijective (T ∘ f)) (h : T ∘ f = T ∘ g) :
+    f = g :=
+  funext fun x ↦ ((Function.Bijective.of_comp_iff _ hf).1 hTf).1 (congrFun h x)
 
 omit [DecidableEq n] in
 private theorem finrank_range_euclidean (i : n) : Module.finrank ℂ
@@ -295,9 +196,8 @@ theorem UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) 
     (finrank_range_euclidean i) (finrank_range_euclidean j)
   rw [← tensorHom_comp_single, map_comp] at hi
   rw [← tensorHom_comp_single, ← tensorHom_comp_single, map_comp, map_comp] at h
-  have hinj := (Function.Bijective.of_comp_iff _
-    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i)).1 hi
-  exact AddMonoidHom.ext fun x ↦ hinj.1 (DFunLike.congr_fun h x)
+  exact DFunLike.coe_injective <| eq_of_comp_eq
+    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i) hi (congrArg DFunLike.coe h)
 
 /-- The isomorphism `K₁(A) ≃ K₁(M_n(A))` of the corner embedding `a ↦ a eᵢᵢ` does not depend on
 `i`. -/
@@ -312,33 +212,12 @@ theorem UnitizationKOne.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) :
     (finrank_range_euclidean i) (finrank_range_euclidean j)
   rw [← tensorHom_comp_single, map_comp] at hi
   rw [← tensorHom_comp_single, ← tensorHom_comp_single, map_comp, map_comp] at h
-  have hinj := (Function.Bijective.of_comp_iff _
-    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i)).1 hi
-  exact MonoidHom.ext fun x ↦ hinj.1 (DFunLike.congr_fun h x)
+  exact DFunLike.coe_injective <| eq_of_comp_eq
+    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i) hi (congrArg DFunLike.coe h)
 
 end Matrix
 
 /-! ### The `K`-theory of the compact operators -/
-
-/-- The star isomorphism `B ≃ ℂ ⊗min B`, `b ↦ 1 ⊗ b`. -/
-private def tensorScalarEquiv (B : Type*) [NonUnitalCStarAlgebra B] :
-    B ≃⋆ₐ[ℂ] MinTensorProduct ℂ B :=
-  .ofBijective (projectionTmul (B := B) (.one ℂ)) <| by
-    refine ⟨projectionTmul_injective _ one_ne_zero, fun u ↦ ⟨lidCLM B u, ?_⟩⟩
-    have hinj : Function.Injective (lidCLM B) :=
-      (injective_iff_map_eq_zero _).2 fun v hv ↦ by
-        rw [← norm_eq_zero, ← norm_lidCLM_apply, hv, norm_zero]
-    exact hinj (by simp)
-
-/-- Under `B ≅ ℂ ⊗min B`, the homomorphism `z ↦ z p` is the corner embedding `z ↦ z ⊗ p`. -/
-private theorem tensorScalarEquiv_comp_smulProjection {K : Type*} [NonUnitalCStarAlgebra K] {p : K}
-    (hp : IsStarProjection p) :
-    (tensorScalarEquiv K).toNonUnitalStarAlgHom.comp (smulProjection hp) = tmulProjection hp := by
-  refine NonUnitalStarAlgHom.ext fun z ↦ ?_
-  rw [NonUnitalStarAlgHom.comp_apply, smulProjection_apply]
-  refine (projectionTmul_apply (B := K) (.one ℂ) (z • p)).trans ?_
-  rw [tmulProjection_apply, TensorProduct.tmul_smul, TensorProduct.smul_tmul', smul_eq_mul,
-    mul_one]
 
 /-- For a rank-one projection `p`, the homomorphism `z ↦ z p` induces a bijection
 `K₀(ℂ) → K₀(K(H))`. -/
@@ -346,7 +225,7 @@ theorem UnitizationKZero.map_smulProjection_compact_bijective (hp : IsStarProjec
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
     Function.Bijective (map (smulProjection hp)) := by
   have h := map_tmulProjection_compact_bijective (A := ℂ) hp h1
-  rw [← tensorScalarEquiv_comp_smulProjection, map_comp] at h
+  rw [← lidStarAlgEquiv_symm_comp_smulProjection, map_comp] at h
   exact (Function.Bijective.of_comp_iff' (map_starAlgEquiv_bijective _) _).1 h
 
 /-- The homomorphism `K₀(ℂ) → K₀(K(H))` induced by `z ↦ z p` is the same for all rank-one
@@ -356,10 +235,10 @@ theorem UnitizationKZero.map_smulProjection_compact_eq (hp : IsStarProjection p)
     (hq1 : Module.finrank ℂ (q : H →L[ℂ] H).range = 1) :
     map (smulProjection hp) = map (smulProjection hq) := by
   have h := map_tmulProjection_compact_eq (A := ℂ) hp hq hp1 hq1
-  rw [← tensorScalarEquiv_comp_smulProjection, ← tensorScalarEquiv_comp_smulProjection,
+  rw [← lidStarAlgEquiv_symm_comp_smulProjection, ← lidStarAlgEquiv_symm_comp_smulProjection,
     map_comp, map_comp] at h
   exact AddMonoidHom.ext fun x ↦
-    (map_starAlgEquiv_bijective (tensorScalarEquiv _)).injective (DFunLike.congr_fun h x)
+    (map_starAlgEquiv_bijective (lidStarAlgEquiv _).symm).injective (DFunLike.congr_fun h x)
 
 /-- All rank-one projections have the same class in `K₀(K(H))`. -/
 theorem UnitizationKZero.projectionClass_compact_eq (hp : IsStarProjection p)
@@ -375,7 +254,7 @@ theorem UnitizationKOne.map_smulProjection_compact_bijective (hp : IsStarProject
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
     Function.Bijective (map (smulProjection hp)) := by
   have h := map_tmulProjection_compact_bijective (A := ℂ) hp h1
-  rw [← tensorScalarEquiv_comp_smulProjection, map_comp] at h
+  rw [← lidStarAlgEquiv_symm_comp_smulProjection, map_comp] at h
   exact (Function.Bijective.of_comp_iff' (map_starAlgEquiv_bijective _) _).1 h
 
 /-- **`K₁` of the compact operators vanishes.** -/
@@ -397,12 +276,25 @@ def compactKZeroEquiv (hp : IsStarProjection p)
       (.ofBijective _ (UnitizationKZero.map_smulProjection_compact_bijective hp h1))
 
 /-- The isomorphism `ℤ ≃ K₀(K(H))` of a rank-one projection `p` sends `1` to the class of `p`. -/
-@[simp]
 theorem compactKZeroEquiv_one (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
     compactKZeroEquiv hp h1 1 = UnitizationKZero.projectionClass hp := by
   rw [compactKZeroEquiv, AddEquiv.trans_apply, AddEquiv.trans_apply, ← Nat.cast_one,
     ProjectionKZero.rankAddEquiv_symm_natCast]
   exact UnitizationKZero.map_smulProjection_one hp
+
+/-- The isomorphism `ℤ ≃ K₀(K(H))` of a rank-one projection `p` sends `n` to `n [p]`. -/
+@[simp]
+theorem compactKZeroEquiv_apply (hp : IsStarProjection p)
+    (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) (n : ℤ) :
+    compactKZeroEquiv hp h1 n = n • UnitizationKZero.projectionClass hp := by
+  rw [← compactKZeroEquiv_one hp h1, ← map_zsmul, smul_eq_mul, mul_one]
+
+/-- The inverse of `ℤ ≃ K₀(K(H))` sends the class of `p` to `1`. -/
+@[simp]
+theorem compactKZeroEquiv_symm_projectionClass (hp : IsStarProjection p)
+    (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
+    (compactKZeroEquiv hp h1).symm (UnitizationKZero.projectionClass hp) = 1 := by
+  rw [AddEquiv.symm_apply_eq, compactKZeroEquiv_one]
 
 end TauCeti

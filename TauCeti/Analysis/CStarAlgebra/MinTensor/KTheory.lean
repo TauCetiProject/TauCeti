@@ -24,9 +24,14 @@ For every C⋆-algebra `A`, unital or not, and every `i`, this file proves that 
 
 For `K₀`, `A ⊗min K` is the limit of the matrix algebras `M_F(A)` over the finite subsets `F` of
 `κ` containing `i`, and the corner embedding of `A` into each of them induces an isomorphism on
-`K₀` (`TauCeti.UnitizationKZero.map_singleNonUnitalStarAlgHom_bijective`); the statement follows
-by continuity. The one for `K₁(A)` is the one for `K₀` of the suspension `SA ≅ C₀(0, 1) ⊗min A`,
-through the natural isomorphism `K₁(A) ≃ K₀(SA)` and the associativity of the tensor product.
+`K₀` (`TauCeti.UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_bijective`); the
+statement follows by continuity. The one for `K₁(A)` is the one for `K₀` of the suspension
+`SA ≅ C₀(0, 1) ⊗min A`, through the natural isomorphism `K₁(A) ≃ K₀(SA)` and the associativity of
+the tensor product.
+
+For the standard matrix units of `K = M_n(ℂ)`, where `A ⊗min M_n(ℂ) ≅ M_n(A)`, this gives the
+matrix stability of `K₁` for every C⋆-algebra
+(`TauCeti.UnitizationKOne.map_cstarMatrix_singleNonUnitalStarAlgHom_bijective`).
 
 ## References
 
@@ -43,20 +48,6 @@ open TensorProduct
 open scoped ComplexOrder
 
 namespace TauCeti
-
-/-- A star homomorphism whose values lie in the range of an injective star homomorphism factors
-through it. -/
-private theorem exists_comp_eq_of_range_subset {A B C : Type*} [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] [NonUnitalCStarAlgebra C] (φ : A →⋆ₙₐ[ℂ] C) {ψ : B →⋆ₙₐ[ℂ] C}
-    (hψ : Function.Injective ψ) (h : Set.range φ ⊆ Set.range ψ) :
-    ∃ χ : A →⋆ₙₐ[ℂ] B, ∀ a, ψ (χ a) = φ a := by
-  choose χ hχ using fun a ↦ h ⟨a, rfl⟩
-  exact ⟨{  toFun := χ
-            map_smul' := fun c a ↦ hψ (by simp [hχ])
-            map_zero' := hψ (by simp [hχ])
-            map_add' := fun a b ↦ hψ (by simp [hχ])
-            map_mul' := fun a b ↦ hψ (by simp [hχ])
-            map_star' := fun a ↦ hψ (by simp [hχ, map_star]) }, hχ⟩
 
 namespace IsMatrixUnitFamily
 
@@ -80,20 +71,23 @@ theorem unitizationKZero_map_tmulProjection_bijective (he : IsMatrixUnitFamily e
   have hs : Monotone s := fun F G h ↦ Finset.insert_subset_insert i h
   let g (F : Finset κ) := he.tensorHom A (.subtype (· ∈ s F))
   have hinj (F : Finset κ) : Function.Injective (g F) := he.tensorHom_injective h0 _
-  have hf (F G : Finset κ) (h : F ≤ G) := exists_comp_eq_of_range_subset (g F) (hinj G) <|
-    he.range_tensorHom_subset <| by
+  have hsub (F G : Finset κ) (h : F ≤ G) (a) : g F a ∈ NonUnitalStarAlgHom.range (g G) :=
+    he.range_tensorHom_subset (by
       rintro _ ⟨x, rfl⟩
-      exact ⟨⟨x, hs h x.property⟩, rfl⟩
-  choose f hf using hf
+      exact ⟨⟨x, hs h x.property⟩, rfl⟩) ⟨a, rfl⟩
+  -- the connecting maps `M_{s F}(A) → M_{s G}(A)` factor `g F` through `g G`
+  let f (F G : Finset κ) (h : F ≤ G) :=
+    (StarAlgEquiv.ofInjective' (g G) (hinj G)).symm.toNonUnitalStarAlgHom.comp
+      ((g F).codRestrict (NonUnitalStarAlgHom.range (g G)) (hsub F G h))
+  have hf (F G : Finset κ) (h : F ≤ G) (a) : g G (f F G h a) = g F a := by
+    rw [← StarAlgEquiv.ofInjective'_apply (g G) (hinj G)]
+    simp [f]
   let i' (F : Finset κ) : s F := ⟨i, Finset.mem_insert_self i F⟩
   refine CStarInductiveLimit.unitizationKZero_map_bijective_of_forall hf hinj
     (he.dense_iUnion_range_tensorHom hd hs fun F ↦ ⟨F, Finset.subset_insert i F⟩)
     (fun F ↦ CStarMatrix.singleNonUnitalStarAlgHom A (i' F)) (fun F ↦ ?_) fun F ↦
       UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_bijective (i' F)
-  refine NonUnitalStarAlgHom.ext fun a ↦ ?_
-  rw [NonUnitalStarAlgHom.comp_apply, CStarMatrix.singleNonUnitalStarAlgHom_apply,
-    tmulProjection_apply]
-  exact he.tensorHom_single (.subtype (· ∈ s F)) (i' F) (i' F) a
+  exact he.tensorHom_comp_singleNonUnitalStarAlgHom _ (i' F)
 
 /-- The suspension of the corner embedding `a ↦ a ⊗ p` is the corner embedding of
 `C₀(0, 1) ⊗min A`, up to the natural identifications. -/
@@ -128,19 +122,7 @@ end IsMatrixUnitFamily
 
 namespace UnitizationKOne
 
-variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
-
-/-- The homomorphism of `K₁`-groups induced by a star isomorphism is bijective. -/
-theorem map_starAlgEquiv_bijective (e : A ≃⋆ₐ[ℂ] B) :
-    Function.Bijective (map e.toNonUnitalStarAlgHom) := by
-  refine Function.bijective_iff_has_inverse.2 ⟨map e.symm.toNonUnitalStarAlgHom, fun x ↦ ?_,
-    fun x ↦ ?_⟩
-  · rw [← MonoidHom.comp_apply, ← map_comp,
-      show e.symm.toNonUnitalStarAlgHom.comp e.toNonUnitalStarAlgHom = .id ℂ A by ext; simp,
-      map_id, MonoidHom.id_apply]
-  · rw [← MonoidHom.comp_apply, ← map_comp,
-      show e.toNonUnitalStarAlgHom.comp e.symm.toNonUnitalStarAlgHom = .id ℂ B by ext; simp,
-      map_id, MonoidHom.id_apply]
+variable {A : Type*} [NonUnitalCStarAlgebra A]
 
 /-- **Matrix stability of `K₁`.** The corner embedding `a ↦ a eᵢᵢ` of a C⋆-algebra, unital or not,
 into its C⋆-matrices induces a bijection on `K₁`. -/
@@ -150,11 +132,8 @@ theorem map_cstarMatrix_singleNonUnitalStarAlgHom_bijective [PartialOrder A] [St
   -- compare with the corner embedding `a ↦ a ⊗ eᵢᵢ` into `A ⊗min M_n(ℂ)`
   have he := CStarMatrix.isMatrixUnitFamily_matrixUnit n
   have h : (he.tensorHom A (.refl n)).comp (CStarMatrix.singleNonUnitalStarAlgHom A i) =
-      MinTensorProduct.tmulProjection (he.isStarProjection i) := by
-    refine NonUnitalStarAlgHom.ext fun a ↦ ?_
-    rw [NonUnitalStarAlgHom.comp_apply, CStarMatrix.singleNonUnitalStarAlgHom_apply,
-      MinTensorProduct.tmulProjection_apply]
-    exact he.tensorHom_single (.refl n) i i a
+      MinTensorProduct.tmulProjection (he.isStarProjection i) :=
+    he.tensorHom_comp_singleNonUnitalStarAlgHom (.refl n) i
   have h' := he.unitizationKOne_map_tmulProjection_bijective (A := A)
     CStarMatrix.matrixUnit_self_ne_zero CStarMatrix.dense_span_range_matrixUnit i
   rw [← h, map_comp] at h'

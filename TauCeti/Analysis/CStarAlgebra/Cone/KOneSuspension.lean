@@ -33,11 +33,6 @@ namespace TauCeti
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
-/-- The cone extension `0 → SA → CA → A → 0` is exact in the middle. -/
-theorem CStarSuspension.exact_toCone_evalOne :
-    Function.Exact (toCone (A := A)) (CStarCone.evalOne (A := A)) :=
-  fun _ ↦ mem_range_toCone_iff.symm
-
 namespace UnitizationKOne
 
 open CStarSuspension CStarCone

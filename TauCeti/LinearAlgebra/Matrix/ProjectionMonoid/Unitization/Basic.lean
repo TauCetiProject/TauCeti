@@ -29,6 +29,8 @@ homomorphism `K₀(A) → K₀(B)` through the unitization `Unitization.starMap 
 * `TauCeti.UnitizationKZero.map φ`: the homomorphism `K₀(A) →+ K₀(B)` induced by a star
   homomorphism `φ : A →⋆ₙₐ[R] B`.
 * `TauCeti.UnitizationKZero.prodEquiv`: the split decomposition `K₀(A⁺) ≃+ K₀(A) × K₀(R)`.
+* `TauCeti.UnitizationKZero.mapEquiv e`: the isomorphism `K₀(A) ≃+ K₀(B)` induced by a star
+  isomorphism `e : A ≃⋆ₐ[R] B`.
 
 ## Main statements
 
@@ -272,6 +274,36 @@ theorem map_comp_map_eq_zero {ψ : B →⋆ₙₐ[R] C} {φ : A →⋆ₙₐ[R] 
   rw [← map_comp, h, map_zero]
 
 end map
+
+section StarAlgEquiv
+
+variable {R A B : Type*} [CommRing R] [StarRing R]
+  [NonUnitalRing A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+  [StarModule R A] [NonUnitalRing B] [StarRing B] [Module R B] [IsScalarTower R B B]
+  [SMulCommClass R B B] [StarModule R B]
+
+/-- A star isomorphism induces an isomorphism of `K₀`-groups. -/
+noncomputable def mapEquiv (e : A ≃⋆ₐ[R] B) : UnitizationKZero R A ≃+ UnitizationKZero R B :=
+  AddMonoidHom.toAddEquiv (map e.toNonUnitalStarAlgHom) (map e.symm.toNonUnitalStarAlgHom)
+    (by rw [← map_comp, ← map_id]; congr 1; ext; simp)
+    (by rw [← map_comp, ← map_id]; congr 1; ext; simp)
+
+@[simp]
+theorem mapEquiv_apply (e : A ≃⋆ₐ[R] B) (x : UnitizationKZero R A) :
+    mapEquiv e x = map e.toNonUnitalStarAlgHom x :=
+  (rfl)
+
+@[simp]
+theorem mapEquiv_symm_apply (e : A ≃⋆ₐ[R] B) (x : UnitizationKZero R B) :
+    (mapEquiv e).symm x = map e.symm.toNonUnitalStarAlgHom x :=
+  (rfl)
+
+/-- The homomorphism of `K₀`-groups induced by a star isomorphism is bijective. -/
+theorem map_starAlgEquiv_bijective (e : A ≃⋆ₐ[R] B) :
+    Function.Bijective (map e.toNonUnitalStarAlgHom) :=
+  (mapEquiv e).bijective
+
+end StarAlgEquiv
 
 end UnitizationKZero
 

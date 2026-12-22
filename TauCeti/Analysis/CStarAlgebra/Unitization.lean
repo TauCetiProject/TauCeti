@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Unitization
 public import TauCeti.Analysis.Normed.Algebra.Unitization.LeftAction
+public import TauCeti.Algebra.Algebra.Unitization
+public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.Order.DirectedInverseSystem
 import Mathlib.Analysis.CStarAlgebra.Multiplier
 
 /-!
@@ -32,6 +35,11 @@ Specializing to C⋆-algebras, this file shows:
   When `A` is a complex `NonUnitalCStarAlgebra` (so both `ℂ` and `A` are complete and `A` is
   regular), `Unitization.LeftAction ℂ A` is a unital `CStarAlgebra` (and `CommCStarAlgebra` in the
   commutative case).
+
+It also records two facts about the unitization extension `0 → A → A⁺ → R → 0` used by the operator
+`K`-theory of nonunital C⋆-algebras: it is exact in the middle
+(`Unitization.exact_inrNonUnitalStarAlgHom_fstStarAlgHom`), and the unitizations of a directed
+system of star algebras form a directed system (`Unitization.directedSystem_starMap`).
 
 ## References
 
@@ -106,5 +114,38 @@ noncomputable instance instCommCStarAlgebra {A : Type*} [NonUnitalCommCStarAlgeb
     CommCStarAlgebra (LeftAction ℂ A) where
 
 end LeftAction
+
+section Extension
+
+variable {R : Type*} [CommSemiring R] [StarRing R]
+
+/-- The unitization extension `0 → A → A⁺ → R → 0` is exact in the middle. -/
+theorem exact_inrNonUnitalStarAlgHom_fstStarAlgHom {A : Type*} [NonUnitalSemiring A] [StarRing A]
+    [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] :
+    Function.Exact (inrNonUnitalStarAlgHom R A) (fstStarAlgHom R A).toNonUnitalStarAlgHom :=
+  fun x ↦ by
+    refine ⟨fun h ↦ ⟨x.snd, Unitization.ext ?_ ?_⟩, ?_⟩
+    · simpa using h.symm
+    · simp
+    · rintro ⟨a, rfl⟩
+      simp
+
+/-- The unitizations of a directed system of star algebras form a directed system. -/
+theorem directedSystem_starMap {ι : Type*} [Preorder ι] {A : ι → Type*}
+    [∀ i, NonUnitalSemiring (A i)] [∀ i, StarRing (A i)] [∀ i, Module R (A i)]
+    [∀ i, IsScalarTower R (A i) (A i)] [∀ i, SMulCommClass R (A i) (A i)]
+    [∀ i, StarModule R (A i)] {f : ∀ i j, i ≤ j → A i →⋆ₙₐ[R] A j} [DirectedSystem A (f · · ·)] :
+    DirectedSystem (fun i ↦ Unitization R (A i))
+      (fun i j h ↦ ⇑(starMap (f i j h)).toNonUnitalStarAlgHom) where
+  map_self i x := by
+    ext
+    · simp
+    · simpa using DirectedSystem.map_self (f := (f · · ·)) x.snd
+  map_map k j i hij hjk x := by
+    ext
+    · simp
+    · simpa using DirectedSystem.map_map (f := (f · · ·)) hij hjk x.snd
+
+end Extension
 
 end Unitization

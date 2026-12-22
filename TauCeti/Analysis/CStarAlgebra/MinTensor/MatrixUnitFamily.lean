@@ -8,26 +8,26 @@ module
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Comm
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Matrix
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Projection
-public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
+public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnitFamily
 
 /-!
-# Families of matrix units in a C⋆-algebra
+# Families of matrix units and the minimal tensor product
 
-A family of matrix units in a star algebra `K`, indexed by a possibly infinite type `κ`, is a
-family `e : κ → κ → K` with `e i j * e j k = e i k`, `e i j * e k l = 0` for `j ≠ k`, and
-`star (e i j) = e j i` (`TauCeti.IsMatrixUnitFamily`). The rank-one operators `bᵢ ⊗ bⱼ*` of a
-Hilbert basis are such a family in the compact operators, with dense linear span.
-
-For a finite type `n` and an embedding `v : n ↪ κ`, the family gives a star homomorphism
-`M_n(ℂ) → K` and, after tensoring with a C⋆-algebra `A`, a star homomorphism `M_n(A) → A ⊗min K`
-(`TauCeti.IsMatrixUnitFamily.tensorHom`) sending the matrix with the single entry `a` in position
-`(i, j)` to `a ⊗ e (v i) (v j)`. It is injective when the diagonal matrix units are nonzero. When
-the span of the matrix units is dense in `K`, the ranges of these homomorphisms for the finite
-subsets of `κ` form an increasing family with dense union
+Let `e : κ → κ → K` be a family of matrix units in a C⋆-algebra `K`
+(`TauCeti.IsMatrixUnitFamily`), for instance the rank-one operators `bᵢ ⊗ bⱼ*` of a Hilbert basis
+in the compact operators. For a finite type `n`, an embedding `v : n ↪ κ` and a C⋆-algebra `A`,
+tensoring the homomorphism `M_n(ℂ) → K` of the family with `A` gives a star homomorphism
+`M_n(A) → A ⊗min K` (`TauCeti.IsMatrixUnitFamily.tensorHom`) sending the matrix with the single
+entry `a` in position `(i, j)` to `a ⊗ e (v i) (v j)`. On the corner `a ↦ a eᵢᵢ` it is the corner
+embedding `a ↦ a ⊗ e (v i) (v i)`
+(`TauCeti.IsMatrixUnitFamily.tensorHom_comp_singleNonUnitalStarAlgHom`). It is injective when the
+diagonal matrix units are nonzero. When the span of the matrix units is dense in `K`, the ranges of
+these homomorphisms for the finite subsets of `κ` form an increasing family with dense union
 (`TauCeti.IsMatrixUnitFamily.dense_iUnion_range_tensorHom`), so `A ⊗min K` is the limit of the
-matrix algebras `M_F(A)` over the finite subsets `F` of `κ`.
+matrix algebras `M_F(A)` over the finite subsets `F` of `κ`. For the standard matrix units of
+`M_n(ℂ)` it is the isomorphism `M_n(A) ≅ A ⊗min M_n(ℂ)`
+(`CStarMatrix.tensorHom_matrixUnit_bijective`).
 -/
-
 public section
 
 noncomputable section
@@ -37,92 +37,7 @@ open scoped ComplexOrder
 
 namespace TauCeti
 
-/-- A family of matrix units in a star algebra, indexed by a possibly infinite type. -/
-structure IsMatrixUnitFamily {κ K : Type*} [Mul K] [Zero K] [Star K] (e : κ → κ → K) :
-    Prop where
-  /-- Matrix units with matching inner indices multiply to a matrix unit. -/
-  mul_same (i j k : κ) : e i j * e j k = e i k
-  /-- Matrix units with distinct inner indices multiply to zero. -/
-  mul_of_ne (i : κ) {j k : κ} (l : κ) (h : j ≠ k) : e i j * e k l = 0
-  /-- The star of a matrix unit swaps its indices. -/
-  star_eq (i j : κ) : star (e i j) = e j i
-
 namespace IsMatrixUnitFamily
-
-section Star
-
-variable {κ K : Type*} [NonUnitalSemiring K] [StarRing K] {e : κ → κ → K}
-
-/-- The diagonal matrix units are projections. -/
-theorem isStarProjection (he : IsMatrixUnitFamily e) (i : κ) : IsStarProjection (e i i) :=
-  ⟨he.mul_same i i i, he.star_eq i i⟩
-
-/-- A subfamily of a family of matrix units is a family of matrix units. -/
-theorem comp (he : IsMatrixUnitFamily e) {n : Type*} (v : n ↪ κ) :
-    IsMatrixUnitFamily fun i j ↦ e (v i) (v j) where
-  mul_same _ _ _ := he.mul_same _ _ _
-  mul_of_ne _ _ _ _ h := he.mul_of_ne _ _ (v.injective.ne h)
-  star_eq _ _ := he.star_eq _ _
-
-variable {n : Type*} [Fintype n] [DecidableEq n] [Module ℂ K] [IsScalarTower ℂ K K]
-  [SMulCommClass ℂ K K] [StarModule ℂ K]
-
-/-- The star homomorphism `M_n(ℂ) → K` given by a finite family of matrix units, sending `M` to
-`∑ i j, M i j • e i j`. -/
-def matrixHom {e : n → n → K} (he : IsMatrixUnitFamily e) : CStarMatrix n n ℂ →⋆ₙₐ[ℂ] K where
-  toFun M := ∑ i, ∑ j, M i j • e i j
-  map_smul' c M := by simp [Finset.smul_sum, smul_smul]
-  map_zero' := by simp
-  map_add' M N := by simp [add_smul, Finset.sum_add_distrib]
-  map_mul' M N := by
-    have h (i j k l : n) : (M i j • e i j) * (N k l • e k l) =
-        if j = k then (M i j * N k l) • e i l else 0 := by
-      split_ifs with hjk
-      · rw [hjk, smul_mul_smul_comm, he.mul_same]
-      · rw [smul_mul_smul_comm, he.mul_of_ne _ _ hjk, smul_zero]
-    simp only [Finset.sum_mul, Finset.mul_sum, h, CStarMatrix.mul_apply, Finset.sum_smul,
-      Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    rw [Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm, Finset.sum_comm]
-    exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_comm
-  map_star' M := by
-    simp only [star_sum, star_smul, he.star_eq, CStarMatrix.star_apply]
-    exact Finset.sum_comm
-
-theorem matrixHom_apply {e : n → n → K} (he : IsMatrixUnitFamily e) (M : CStarMatrix n n ℂ) :
-    he.matrixHom M = ∑ i, ∑ j, M i j • e i j :=
-  (rfl)
-
-/-- The homomorphism of a family of matrix units sends the standard matrix units to the family. -/
-@[simp]
-theorem matrixHom_matrixUnit {e : n → n → K} (he : IsMatrixUnitFamily e) (i j : n) :
-    he.matrixHom (CStarMatrix.matrixUnit i j) = e i j := by
-  rw [matrixHom_apply, Finset.sum_eq_single i, Finset.sum_eq_single j]
-  · simp
-  · intro k _ hk
-    simp [hk.symm]
-  · simp
-  · intro k _ hk
-    simp [hk.symm]
-  · simp
-
-/-- The homomorphism of a family of matrix units with nonzero diagonal members is injective. -/
-theorem matrixHom_injective {e : n → n → K} (he : IsMatrixUnitFamily e) (h0 : ∀ i, e i i ≠ 0) :
-    Function.Injective he.matrixHom := by
-  refine (injective_iff_map_eq_zero _).2 fun M hM ↦ CStarMatrix.ext fun i j ↦ ?_
-  have h : e i i * he.matrixHom M * e j i = M i j • e i i := by
-    rw [matrixHom_apply, Finset.mul_sum, Finset.sum_mul, Finset.sum_eq_single i,
-      Finset.mul_sum, Finset.sum_mul, Finset.sum_eq_single j]
-    · rw [mul_smul_comm, smul_mul_assoc, he.mul_same, he.mul_same]
-    · intro k _ hk
-      rw [mul_smul_comm, smul_mul_assoc, he.mul_same, he.mul_of_ne _ _ hk, smul_zero]
-    · simp
-    · intro k _ hk
-      simp [Finset.mul_sum, mul_smul_comm, he.mul_of_ne _ _ hk.symm]
-    · simp
-  rw [hM, mul_zero, zero_mul, eq_comm, smul_eq_zero] at h
-  exact h.resolve_right (h0 i)
-
-end Star
 
 section Tensor
 
@@ -152,9 +67,19 @@ theorem tensorHom_single (he : IsMatrixUnitFamily e) (v : n ↪ κ) (i j : n) (a
     rw [StarAlgEquiv.symm_apply_eq, cstarMatrixEquiv_of]
     ext k l
     rw [cstarMatrixTensorEquiv_apply_tmul, CStarMatrix.matrixUnit_apply, ite_smul, one_smul,
-      zero_smul]
-    exact Matrix.single_apply ..
+      zero_smul, CStarMatrix.ofMatrix_apply, Matrix.single_apply]
   simp [tensorHom, h]
+
+/-- On the corner `a ↦ a eᵢᵢ` of `M_n(A)`, the homomorphism `M_n(A) → A ⊗min K` of a family of
+matrix units is the corner embedding `a ↦ a ⊗ e (v i) (v i)`. -/
+theorem tensorHom_comp_singleNonUnitalStarAlgHom (he : IsMatrixUnitFamily e) (v : n ↪ κ)
+    (i : n) :
+    (he.tensorHom A v).comp (CStarMatrix.singleNonUnitalStarAlgHom A i) =
+      tmulProjection (he.isStarProjection (v i)) := by
+  refine NonUnitalStarAlgHom.ext fun a ↦ ?_
+  rw [NonUnitalStarAlgHom.comp_apply, CStarMatrix.singleNonUnitalStarAlgHom_apply,
+    tmulProjection_apply]
+  exact he.tensorHom_single v i i a
 
 /-- The homomorphism `M_n(A) → A ⊗min K` of a family of matrix units with nonzero diagonal members
 is injective. -/
@@ -221,35 +146,7 @@ namespace CStarMatrix
 
 open TauCeti CStarTensorProduct MinTensorProduct
 
-variable (n : Type*) [DecidableEq n]
-
-/-- The standard matrix units of `M_n(ℂ)` are a family of matrix units. -/
-theorem isMatrixUnitFamily_matrixUnit [Fintype n] :
-    IsMatrixUnitFamily (matrixUnit : n → n → CStarMatrix n n ℂ) where
-  mul_same := matrixUnit_mul_matrixUnit
-  mul_of_ne i _ _ l h := matrixUnit_mul_matrixUnit_of_ne i l h
-  star_eq := star_matrixUnit
-
-variable {n}
-
-theorem matrixUnit_self_ne_zero (i : n) : (matrixUnit i i : CStarMatrix n n ℂ) ≠ 0 :=
-  fun h ↦ one_ne_zero (α := ℂ) <| by simpa using congr_fun₂ h i i
-
-/-- Every matrix is the sum of its multiples of the standard matrix units. -/
-private theorem eq_sum_smul_matrixUnit [Fintype n] (M : CStarMatrix n n ℂ) :
-    M = ∑ i, ∑ j, M i j • matrixUnit i j := by
-  conv_lhs => rw [eq_sum_smul_ofMatrix_single_one M]
-  simp only [← ofMatrix_symm_matrixUnit, Equiv.apply_symm_apply]
-
-/-- The standard matrix units span a dense subspace of `M_n(ℂ)`. -/
-theorem dense_span_range_matrixUnit [Finite n] : Dense (Submodule.span ℂ
-    (Set.range (Function.uncurry (matrixUnit : n → n → CStarMatrix n n ℂ))) :
-      Set (CStarMatrix n n ℂ)) := by
-  have := Fintype.ofFinite n
-  refine dense_iff_closure_eq.2 (Set.eq_univ_of_forall fun M ↦ subset_closure ?_)
-  rw [SetLike.mem_coe, eq_sum_smul_matrixUnit M]
-  exact sum_mem fun i _ ↦ sum_mem fun j _ ↦
-    Submodule.smul_mem _ _ (Submodule.subset_span ⟨(i, j), rfl⟩)
+variable {n : Type*} [DecidableEq n]
 
 /-- For the standard matrix units of `M_n(ℂ)`, `TauCeti.IsMatrixUnitFamily.tensorHom` is the
 isomorphism `M_n(A) ≅ A ⊗min M_n(ℂ)`. -/
@@ -257,7 +154,8 @@ theorem tensorHom_matrixUnit_bijective [Fintype n] {A : Type*} [NonUnitalCStarAl
     [PartialOrder A] [StarOrderedRing A] :
     Function.Bijective ((isMatrixUnitFamily_matrixUnit n).tensorHom A (.refl n)) := by
   have h : ((isMatrixUnitFamily_matrixUnit n).comp (.refl n)).matrixHom = .id ℂ _ :=
-    NonUnitalStarAlgHom.ext fun M ↦ (eq_sum_smul_matrixUnit M).symm
+    NonUnitalStarAlgHom.ext fun M ↦ (IsMatrixUnitFamily.matrixHom_apply _ M).trans
+      (eq_sum_smul_matrixUnit M).symm
   have h' : Function.Bijective (commHom
       (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))) :=
     Function.bijective_iff_has_inverse.2 ⟨commHom minCStarTensorNorm_comm,

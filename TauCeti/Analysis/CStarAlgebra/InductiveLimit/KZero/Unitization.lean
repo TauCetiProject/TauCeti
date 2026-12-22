@@ -23,9 +23,10 @@ The statements are for a C⋆-algebra `B` with compatible star homomorphisms `g 
 ranges have dense union and which kill only elements that die in the limit, that is, for `B`
 isomorphic to the limit. In this form they apply to an increasing family of C⋆-subalgebras of `B`
 with dense union (`TauCeti.CStarInductiveLimit.unitizationKZero_map_bijective_of_forall`) as well
-as to
-`TauCeti.CStarInductiveLimit A f` itself
-(`TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_of_eq`,
+as to `TauCeti.CStarInductiveLimit A f` itself
+(`TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_eq`,
+`TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_f_eq_zero_of_map_eq_zero`,
+`TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_of_eq`,
 `TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_f_eq_zero_of_map_of_eq_zero`).
 
 ## References
@@ -48,32 +49,18 @@ variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {A : ι �
   [∀ i, NonUnitalCStarAlgebra (A i)] {f : ∀ i j, i ≤ j → A i →⋆ₙₐ[ℂ] A j}
   [DirectedSystem A (f · · ·)] {B : Type*} [NonUnitalCStarAlgebra B] {g : ∀ i, A i →⋆ₙₐ[ℂ] B}
 
-omit [IsDirectedOrder ι] [Nonempty ι] in
-/-- The unitizations of a directed system form a directed system. -/
-private theorem directedSystem_starMap :
-    DirectedSystem (fun i ↦ Unitization ℂ (A i))
-      (fun i j h ↦ ⇑(Unitization.starMap (f i j h)).toNonUnitalStarAlgHom) where
-  map_self i x := by
-    ext
-    · simp
-    · simpa using DirectedSystem.map_self (f := (f · · ·)) x.snd
-  map_map k j i hij hjk x := by
-    ext
-    · simp
-    · simpa using DirectedSystem.map_map (f := (f · · ·)) hij hjk x.snd
-
 variable (hg : ∀ i j h a, g j (f i j h a) = g i a) (hg₀ : ∀ i a, g i a = 0 → of A f i a = 0)
   (hd : Dense (⋃ i, Set.range (g i)))
 
 include hg hg₀ hd in
 /-- The unitization of `B` is the limit of the unitizations of the stages. -/
 private theorem exists_starAlgEquiv_starMap :
-    letI := directedSystem_starMap (f := f)
+    letI := Unitization.directedSystem_starMap (f := f)
     ∃ e : CStarInductiveLimit (fun i ↦ Unitization ℂ (A i))
         (fun i j h ↦ (Unitization.starMap (f i j h)).toNonUnitalStarAlgHom) ≃⋆ₐ[ℂ]
           Unitization ℂ B,
       ∀ i a, e (of _ _ i a) = Unitization.starMap (g i) a := by
-  let := directedSystem_starMap (f := f)
+  let := Unitization.directedSystem_starMap (f := f)
   let G (i : ι) := (Unitization.starMap (g i)).toNonUnitalStarAlgHom
   have hG : ∀ i j h a, G j ((Unitization.starMap (f i j h)).toNonUnitalStarAlgHom a) = G i a := by
     intro i j h a
@@ -106,7 +93,7 @@ include hg hg₀ hd in
 /-- **Continuity of `K₀`, surjectivity.** Every class of `K₀(B)` comes from a stage. -/
 theorem exists_unitizationKZero_map_eq (x : UnitizationKZero ℂ B) :
     ∃ i, ∃ y : UnitizationKZero ℂ (A i), UnitizationKZero.map (g i) y = x := by
-  let := directedSystem_starMap (f := f)
+  let := Unitization.directedSystem_starMap (f := f)
   obtain ⟨e, he⟩ := exists_starAlgEquiv_starMap hg hg₀ hd
   obtain ⟨i, y, hy⟩ := exists_projectionKZero_map_of_eq
     ((ProjectionKZero.mapEquiv e.toStarRingEquiv).symm x)
@@ -123,10 +110,10 @@ theorem exists_unitizationKZero_map_eq (x : UnitizationKZero ℂ B) :
 include hg hg₀ hd in
 /-- **Continuity of `K₀`, injectivity.** A class of `K₀(A i)` that vanishes in `K₀(B)` vanishes in
 a later stage. -/
-theorem exists_unitizationKZero_map_eq_zero {i : ι} {y : UnitizationKZero ℂ (A i)}
-    (hy : UnitizationKZero.map (g i) y = 0) :
+theorem exists_unitizationKZero_map_f_eq_zero_of_map_eq_zero {i : ι}
+    {y : UnitizationKZero ℂ (A i)} (hy : UnitizationKZero.map (g i) y = 0) :
     ∃ j, ∃ h : i ≤ j, UnitizationKZero.map (f i j h) y = 0 := by
-  let := directedSystem_starMap (f := f)
+  let := Unitization.directedSystem_starMap (f := f)
   obtain ⟨e, he⟩ := exists_starAlgEquiv_starMap hg hg₀ hd
   obtain ⟨j, hij, hj⟩ := exists_projectionKZero_map_f_eq_zero_of_map_of_eq_zero
     (A := fun i ↦ Unitization ℂ (A i))
@@ -155,8 +142,8 @@ vanishes in `K₀` of the limit vanishes in a later stage. -/
 theorem exists_unitizationKZero_map_f_eq_zero_of_map_of_eq_zero {i : ι}
     {y : UnitizationKZero ℂ (A i)} (hy : UnitizationKZero.map (of A f i) y = 0) :
     ∃ j, ∃ h : i ≤ j, UnitizationKZero.map (f i j h) y = 0 :=
-  exists_unitizationKZero_map_eq_zero (fun _ _ h a ↦ of_f h a) (fun _ _ h ↦ h)
-    (dense_iUnion_range_of A f) hy
+  exists_unitizationKZero_map_f_eq_zero_of_map_eq_zero (fun _ _ h a ↦ of_f h a)
+    (fun _ _ h ↦ h) (dense_iUnion_range_of A f) hy
 
 omit [DirectedSystem A (f · · ·)] in
 /-- **Continuity of `K₀` along an increasing family of subalgebras.** Let `g i : A i → B` be
@@ -178,7 +165,7 @@ theorem unitizationKZero_map_bijective_of_forall {C : Type*} [NonUnitalCStarAlge
   · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
     have i : ι := Classical.arbitrary ι
     rw [← hc i, ← UnitizationKZero.map_map] at hx
-    obtain ⟨j, h, hj⟩ := exists_unitizationKZero_map_eq_zero hg hg₀ hd hx
+    obtain ⟨j, h, hj⟩ := exists_unitizationKZero_map_f_eq_zero_of_map_eq_zero hg hg₀ hd hx
     refine (injective_iff_map_eq_zero _).1 (hbij j).1 x ?_
     rw [← hj, UnitizationKZero.map_map]
     congr 2
