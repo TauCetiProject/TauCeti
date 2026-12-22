@@ -225,6 +225,11 @@ theorem congr_smul (φ : ∀ i, V i ≃ₗ[k] W i) (g : ∀ i, GeneralLinearGrou
   ext v
   simp [← mul_apply_eq_comp]
 
+open LinearMap.GeneralLinearGroup in
+/-- The action of `g ∈ G_V` is the transport along the vertex automorphisms `g i`. -/
+theorem smul_eq_congr (g : ∀ i, GeneralLinearGroup k (V i)) (x : RepresentationSpace k V) :
+    g • x = congr (fun i ↦ toLinearEquiv (g i)) x := (rfl)
+
 end Congr
 
 /-! ### The action of paths -/
@@ -268,16 +273,6 @@ theorem pathMap_comp_eq_comp_pathMap {x : RepresentationSpace k V} {y : Represen
     rw [pathMap_cons, pathMap_cons, LinearMap.comp_assoc, ih, ← LinearMap.comp_assoc, h,
       LinearMap.comp_assoc]
 
-/-- Along a path, the action of `g • x` is that of `x` conjugated by `g` at the two ends. -/
-@[simp]
-theorem pathMap_smul (g : ∀ i, GeneralLinearGroup k (V i)) (x : RepresentationSpace k V)
-    {a b : Q} (p : Quiver.Path a b) :
-    (g • x).pathMap p = (g b : V b →ₗ[k] V b) ∘ₗ x.pathMap p ∘ₗ (↑(g a)⁻¹ : V a →ₗ[k] V a) := by
-  rw [← LinearMap.comp_assoc, ← pathMap_comp_eq_comp_pathMap (fun i ↦ (g i : V i →ₗ[k] V i))
-    (fun a b e ↦ smul_apply_comp g x e) p]
-  ext v
-  simp [← mul_apply_eq_comp]
-
 /-- Along a path, the action of the transport `congr φ x` is that of `x` conjugated by `φ` at the
 two ends. -/
 @[simp]
@@ -288,6 +283,15 @@ theorem pathMap_congr (φ : ∀ i, V i ≃ₗ[k] W i) (x : RepresentationSpace k
     (fun i ↦ (φ i).toLinearMap) (fun a b e ↦ by ext v; simp) p]
   ext v
   simp
+
+/-- Along a path, the action of `g • x` is that of `x` conjugated by `g` at the two ends. -/
+@[simp]
+theorem pathMap_smul (g : ∀ i, GeneralLinearGroup k (V i)) (x : RepresentationSpace k V)
+    {a b : Q} (p : Quiver.Path a b) :
+    (g • x).pathMap p = (g b : V b →ₗ[k] V b) ∘ₗ x.pathMap p ∘ₗ (↑(g a)⁻¹ : V a →ₗ[k] V a) := by
+  rw [smul_eq_congr, pathMap_congr]
+  -- `toLinearEquiv (g i)` and its inverse have underlying linear maps `g i` and `(g i)⁻¹`.
+  rfl
 
 end Path
 
@@ -381,6 +385,15 @@ noncomputable def toQuiverRepCongrIso (φ : ∀ i, V i ≃ₗ[k] W i) (x : Repre
     ext v
     simp
 
+@[simp]
+theorem toQuiverRepCongrIso_hom_app (φ : ∀ i, V i ≃ₗ[k] W i) (x : RepresentationSpace k V)
+    (i : Q) : (toQuiverRepCongrIso φ x).hom.app i = ModuleCat.ofHom (φ i).toLinearMap := (rfl)
+
+@[simp]
+theorem toQuiverRepCongrIso_inv_app (φ : ∀ i, V i ≃ₗ[k] W i) (x : RepresentationSpace k V)
+    (i : Q) : (toQuiverRepCongrIso φ x).inv.app i = ModuleCat.ofHom (φ i).symm.toLinearMap :=
+  (rfl)
+
 open LinearMap.GeneralLinearGroup in
 /-- **The `G_V`-orbits are the isomorphism classes**: two points of the representation space lie
 in the same `G_V`-orbit exactly when the representations of `Q` they define are isomorphic. -/
@@ -389,11 +402,8 @@ theorem mem_orbit_iff_nonempty_iso {x y : RepresentationSpace k V} :
       Nonempty (x.toQuiverRep ≅ y.toQuiverRep) := by
   constructor
   · rintro ⟨g, rfl⟩
-    have hg (i : Q) : (toLinearEquiv (g i)).toLinearMap = (g i : V i →ₗ[k] V i) :=
-      LinearMap.ext fun v ↦ by simp
-    exact ⟨toQuiverRepIso (fun i ↦ toLinearEquiv (g i)) fun a b e ↦ by
-      rw [hg, hg]
-      exact smul_apply_comp g x e⟩
+    simp only [smul_eq_congr]
+    exact ⟨toQuiverRepCongrIso _ x⟩
   · rintro ⟨ψ⟩
     -- The vertex spaces of `x.toQuiverRep` are the `V i`, so `ψ.app i` is an automorphism of `V i`.
     let g (i : Q) : GeneralLinearGroup k (V i) := ofLinearEquiv (ψ.app i).toLinearEquiv
@@ -412,9 +422,12 @@ section Dimension
 
 variable {k : Type u} [Field k] {V : Q → Type t} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
 
+-- Not `@[simp]`: `TauCeti.dimVector_apply` already rewrites the left-hand side into a
+-- `Module.finrank` of a vertex space, so tagging this would be a simp-normal-form violation
+-- (`simpNF`).
 /-- The dimension vector of the representation of a point is `i ↦ dim V i`: the vertex spaces of
 `x.toQuiverRep` are the `V i` by definition. -/
-private theorem dimVector_toQuiverRep (x : RepresentationSpace k V) (i : Q) :
+theorem dimVector_toQuiverRep (x : RepresentationSpace k V) (i : Q) :
     dimVector x.toQuiverRep i = finrank k (V i) :=
   dimVector_apply x.toQuiverRep i
 
@@ -465,17 +478,6 @@ theorem mem_nilpotentLocus_iff {x : RepresentationSpace k V} :
       ∃ N : ℕ, ∀ (a b : Q) (p : Quiver.Path a b), N ≤ p.length → x.pathMap p = 0 :=
   Iff.rfl
 
-/-- **The nilpotent locus is `G_V`-stable.** -/
-@[simp]
-theorem smul_mem_nilpotentLocus_iff (g : ∀ i, GeneralLinearGroup k (V i))
-    {x : RepresentationSpace k V} : g • x ∈ nilpotentLocus k V ↔ x ∈ nilpotentLocus k V := by
-  have key : ∀ (g : ∀ i, GeneralLinearGroup k (V i)) {x : RepresentationSpace k V},
-      x ∈ nilpotentLocus k V → g • x ∈ nilpotentLocus k V := by
-    rintro g x ⟨N, hN⟩
-    exact ⟨N, fun a b p hp ↦ by rw [pathMap_smul, hN a b p hp, LinearMap.zero_comp,
-      LinearMap.comp_zero]⟩
-  exact ⟨fun h ↦ inv_smul_smul g x ▸ key g⁻¹ h, key g⟩
-
 section Congr
 
 variable {W : Q → Type t'} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
@@ -495,6 +497,13 @@ theorem congr_mem_nilpotentLocus_iff (φ : ∀ i, V i ≃ₗ[k] W i) {x : Repres
   rwa [← congr_symm φ, LinearEquiv.symm_apply_apply] at h'
 
 end Congr
+
+/-- **The nilpotent locus is `G_V`-stable.** -/
+@[simp]
+theorem smul_mem_nilpotentLocus_iff (g : ∀ i, GeneralLinearGroup k (V i))
+    {x : RepresentationSpace k V} : g • x ∈ nilpotentLocus k V ↔ x ∈ nilpotentLocus k V := by
+  rw [smul_eq_congr]
+  exact congr_mem_nilpotentLocus_iff _
 
 /-! #### The length bound
 
