@@ -33,12 +33,13 @@ for all such `χ`, `f`, `ε ≤ ε₀` and `R`
 
 `‖T - (Q_ε + S)‖ < δ`
 
-for the extension of `Q_ε + S` to these Sobolev spaces
-(`TauCeti.exists_pos_norm_sub_sectionChartSobolevExtension_conicLift_add_lt_rTensor`). The same
-holds for `1 ⊗ Q`, with the lifts of `1 ⊗ bᵢ` cut off around the axis of the second factor
-(`TauCeti.exists_pos_norm_sub_sectionChartSobolevExtension_conicLift_add_lt_lTensor`). The case
-`m = r = 1` gives approximations from `H¹(M × N)` to `H⁰(M × N)`, which is `L²(M × N)` up to an
-equivalence (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection`).
+for the extension of `Q_ε + S` to these Sobolev spaces; this is
+`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_conicLift_rTensor_add_lt`.
+The same holds for `1 ⊗ Q`, with the lifts of `1 ⊗ bᵢ` cut off around the axis of the second
+factor; this is
+`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_conicLift_lTensor_add_lt`.
+The case `m = r = 1` gives approximations from `H¹(M × N)` to `H⁰(M × N)`, which is `L²(M × N)`
+up to an equivalence (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection`).
 
 The approximants have the form used for the classical approximations `D_ε⁺` of the even-to-odd
 block: an approximant differs from the sum of the product-chart quantizations by an operator of
@@ -68,10 +69,11 @@ The fibres of the external tensor products carry the real structure `Module.comp
 
 ## Main results
 
-* `TauCeti.exists_pos_norm_sub_sectionChartSobolevExtension_conicLift_add_lt_rTensor`: `P ⊗ 1` is
-  within any `δ > 0` of `Q_ε + S` for all small `ε`, with `S` of order `-∞`.
-* `TauCeti.exists_pos_norm_sub_sectionChartSobolevExtension_conicLift_add_lt_lTensor`: the same for
-  `1 ⊗ Q`.
+* `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_conicLift_rTensor_add_lt`
+  states that `P ⊗ 1` is within any `δ > 0` of `Q_ε + S` for all small `ε`, with `S` of order
+  `-∞`.
+* `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_conicLift_lTensor_add_lt`
+  states the same for `1 ⊗ Q`.
 
 ## References
 
@@ -318,7 +320,7 @@ that for every conic cutoff `χ`, frequency cutoff `f`, `0 < ε ≤ ε₀` and `
 `‖T - (Q_ε + S)‖ < δ`, for the extension to these Sobolev spaces of the sum of `S` and the
 classical operator `Q_ε` of order `m`, the sum over the pairs `(eᵢ, e'ⱼ)` of the product-chart
 quantizations of the lifts of `aᵢ ⊗ 1` cut off near the axis of the first factor. -/
-theorem exists_pos_norm_sub_sectionChartSobolevExtension_conicLift_add_lt_rTensor
+theorem exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_conicLift_rTensor_add_lt
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hE₂ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (E₂ y)
@@ -551,7 +553,7 @@ that for every conic cutoff `χ`, frequency cutoff `f`, `0 < ε ≤ ε₀` and `
 `‖T - (Q_ε + S)‖ < δ`, for the extension to these Sobolev spaces of the sum of `S` and the
 classical operator `Q_ε` of order `m`, the sum over the pairs `(eⱼ, e'ᵢ)` of the product-chart
 quantizations of the lifts of `1 ⊗ bᵢ` cut off near the axis of the second factor. -/
-theorem exists_pos_norm_sub_sectionChartSobolevExtension_conicLift_add_lt_lTensor
+theorem exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_conicLift_lTensor_add_lt
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hE₂ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (E₂ y)
