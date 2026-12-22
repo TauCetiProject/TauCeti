@@ -88,6 +88,7 @@ noncomputable def kostantPairing (mu : M) : AddMonoidAlgebra ℤ M →+ ℤ :=
     AddMonoidAlgebra.coeffAddEquiv.toAddMonoidHom
 
 /-- The pairing sends `c e^x` to `c P(x - μ)`. -/
+@[simp]
 lemma kostantPairing_single (mu x : M) (c : ℤ) :
     kostantPairing P b mu (AddMonoidAlgebra.single x c)
       = c * (kostantPartition P b (x - mu) : ℤ) := by
