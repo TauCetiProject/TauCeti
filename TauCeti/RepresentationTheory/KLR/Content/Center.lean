@@ -59,8 +59,8 @@ private def algEquivCornerLinearEquiv :
       (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
   { (ContentQuiverHeckeAlgebra.algEquivCorner P ν).toLinearEquiv with
     map_smul' f a := by
-      change ContentQuiverHeckeAlgebra.algEquivCorner P ν (f • a) =
-        f • ContentQuiverHeckeAlgebra.algEquivCorner P ν a
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
+        AlgEquiv.toLinearEquiv_apply, RingHom.id_apply]
       rw [Algebra.smul_def, Algebra.smul_def, map_mul,
         ContentQuiverHeckeAlgebra.algebraMap_contentPolynomialInvariants_apply,
         ContentQuiverHeckeAlgebra.algEquivCorner_polynomialFamilyMap,

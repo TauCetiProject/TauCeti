@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.Basis
 public import TauCeti.RepresentationTheory.KLR.Content.Spanning
 public import TauCeti.RepresentationTheory.KLR.Content.Restrict.Basic
-public import TauCeti.RepresentationTheory.KLR.Content.Scalars
 
 /-!
 # Bases of fixed-content quiver Hecke algebras

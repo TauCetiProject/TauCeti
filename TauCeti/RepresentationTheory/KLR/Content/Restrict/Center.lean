@@ -33,14 +33,13 @@ basis theorem `TauCeti.KLR.ContentQuiverHeckeAlgebra.basisOfReducedWords`, which
 element of `R(ν)` uniquely as `∑_w ψ_(ω w) f_w(y)`, and from the freeness of the fixed-content
 polynomial families over `Z(ν)`, of rank `n!`.
 
-This file adapts the finite-colour corner arguments: the centre argument of
+This file adapts the finite-colour arguments on all `n`-strand sequences: the centre argument of
 `TauCeti.KLR.QuiverHeckeAlgebra.exists_polynomialFamilyMap_eq_of_mem_center` in
-`TauCeti.RepresentationTheory.KLR.Center` as specialised to `e(ν) Rₙ e(ν)` in
-`TauCeti.RepresentationTheory.KLR.Content.Center`, and the crossing expansion
+`TauCeti.RepresentationTheory.KLR.Center`, and the crossing expansion
 `TauCeti.KLR.QuiverHeckeAlgebra.crossingPolynomialFamilyEquiv` of
-`TauCeti.RepresentationTheory.KLR.Basis`, read off from the basis theorem as in the
-finite-colour `TauCeti.RepresentationTheory.KLR.Content.Basis`. The finite-colour statements of
-`TauCeti.RepresentationTheory.KLR.Content.Center` are in turn derived from the results here.
+`TauCeti.RepresentationTheory.KLR.Basis`. It replaces an earlier finite-colour corner version of
+these arguments (Tau Ceti PR 65232); the finite-colour statements of
+`TauCeti.RepresentationTheory.KLR.Content.Center` are now derived from the results here.
 
 ## Main definitions
 
@@ -163,14 +162,8 @@ private theorem crossingPolynomialFamilyMap_bijective
     have hcomm := fun a b => ((isMulCentral_contentIdempotent (P := P.restrict
       (Function.Embedding.subtype (· ∈ ν.support))) (n := ν.degree)
       (ν.subtypeDomain (· ∈ ν.support))).comm a).left_comm b
-    simp only [AlgHom.toRingHom_eq_coe, MvPolynomial.coe_basisMonomials, LinearMap.coe_comp,
-      AlgHom.coe_toLinearMap, AlgHom.coe_mk, RingHom.coe_coe, Function.comp_apply,
-      polynomialFamilyMap_single, orderedProdEval_monomial, one_smul, map_mul,
-      LinearMap.mulLeft_apply, IsIdempotentElem.Corner.val_mul,
-      IsIdempotentElem.val_compressAlgHom, contentIdempotent_mul_e, Seq.content_toSupport,
-      ↓reduceIte, mul_assoc, hcomm, Equiv.trans_apply, Equiv.sigmaEquivProd_apply,
-      Equiv.prodCongr_apply, Equiv.coe_refl, Equiv.coe_trans, Equiv.coe_prodComm, Prod.map_apply,
-      id_eq, Prod.swap_prod_mk, val_basisOfReducedWords_apply, σ]
+    simp [σ, val_basisOfReducedWords_apply, contentIdempotent_mul_e, Seq.content_toSupport,
+      mul_assoc, hcomm]
   rw [← LinearMap.coe_restrictScalars k, h]
   exact (b.equiv (basisOfReducedWords P ν ω hω hprod) σ).bijective
 

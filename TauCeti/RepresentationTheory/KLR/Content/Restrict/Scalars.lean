@@ -95,18 +95,6 @@ private def polynomialFamilyMapFun (f : Seq ν → MvPolynomial (Fin ν.degree) 
     (QuiverHeckeAlgebra.polynomialFamilyMap _ ν.degree (supportFamily ν f))
 
 variable {P ν} in
-/-- Elements of `R(ν)` are determined by their projections to the sequences of content `ν`. -/
-theorem eq_of_forall_mul_e_eq {a b : ContentQuiverHeckeAlgebra P ν}
-    (h : ∀ i : Seq ν, a.val * e i.toSupport = b.val * e i.toSupport) : a = b := by
-  apply Subtype.ext
-  apply QuiverHeckeAlgebra.eq_of_forall_mul_e_eq
-  intro j
-  by_cases hj : content j = ν.subtypeDomain (· ∈ ν.support)
-  · obtain ⟨i, rfl⟩ := (Seq.exists_toSupport_eq_iff j).2 hj
-    exact h i
-  · rw [contentCorner_mul_e_eq_zero _ a j hj, contentCorner_mul_e_eq_zero _ b j hj]
-
-variable {P ν} in
 private theorem polynomialFamilyMapFun_mul_e (f : Seq ν → MvPolynomial (Fin ν.degree) k)
     (i : Seq ν) :
     (polynomialFamilyMapFun P ν f).val * e i.toSupport =
@@ -223,8 +211,10 @@ theorem algEquivCorner_polynomialFamilyMap [Fintype I]
     simp only [g, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, IsIdempotentElem.compressAlgHom_apply,
       algEquivCorner_compress_e]
     exact congrArg _ (congrArg e (funext (Seq.coe_toSupport_apply i)))
-  rw [polynomialFamilyMap_single, contentPolynomialFamilyMap_single]
-  change g (orderedProdEval y (f i) * e i.toSupport) = _
-  rw [map_mul, he, g.map_orderedProdEval, hy, ← AlgHom.map_orderedProdEval, ← map_mul]
+  have hg : ∀ x, algEquivCorner P ν ((isIdempotentElem_contentIdempotent _).compressAlgHom k
+      (isMulCentral_contentIdempotent _) x) = g x := fun x => by
+    simp only [g, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
+  rw [polynomialFamilyMap_single, contentPolynomialFamilyMap_single, hg, map_mul, he,
+    g.map_orderedProdEval, hy, ← AlgHom.map_orderedProdEval, ← map_mul]
 
 end TauCeti.KLR.ContentQuiverHeckeAlgebra
