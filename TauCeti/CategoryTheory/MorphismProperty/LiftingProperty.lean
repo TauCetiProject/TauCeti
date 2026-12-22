@@ -26,13 +26,13 @@ construction of projective model structures on diagram categories or on module c
 image of a small class of morphisms is small (`MorphismProperty.isSmall_strictMap`), so such
 transferred generators remain admissible for the small object argument.
 
+Passing to the opposite category exchanges the left and right lifting properties
+(`MorphismProperty.llp_op` and `MorphismProperty.rlp_op`).
+
 ## References
 
 * P. S. Hirschhorn, *Model categories and their localizations*, Mathematical Surveys and
   Monographs 99, American Mathematical Society, 2003, Section 11.3.
-
-Passing to the opposite category exchanges the left and right lifting properties
-(`MorphismProperty.llp_op` and `MorphismProperty.rlp_op`).
 -/
 
 public section
