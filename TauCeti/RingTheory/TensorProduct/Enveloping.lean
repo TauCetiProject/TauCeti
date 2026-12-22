@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Azumaya.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.Algebra.Bilinear
 
 /-!
 # Multiplication on the enveloping algebra of a commutative algebra
@@ -15,8 +16,11 @@ An `S`-bimodule on which `R` acts centrally is a module over the enveloping alge
 of the `R`-algebra `S`. For the bimodule `S` itself this action is Mathlib's
 `AlgHom.mulLeftRight R S`, and acting on `1 : S` is the multiplication map `a ⊗ₜ op b ↦ a * b`.
 When `S` is commutative, the multiplication map is a homomorphism of `R`-algebras,
-`Algebra.TensorProduct.lmulOp`. It corresponds to Mathlib's `Algebra.TensorProduct.lmul'` under the
-identification of `S` with `Sᵐᵒᵖ`.
+`Algebra.TensorProduct.lmulOp`, whose underlying linear map is `TauCeti.LinearMap.mulUnop' R S`
+(`Algebra.TensorProduct.lmulOp_toLinearMap`). It corresponds to Mathlib's
+`Algebra.TensorProduct.lmul'` under the identification of `S` with `Sᵐᵒᵖ`, and restricts to the
+identity on the left factor and to `unop` on the right factor
+(`Algebra.TensorProduct.lmulOp_comp_includeLeft`, `Algebra.TensorProduct.lmulOp_comp_includeRight`).
 -/
 
 public section
@@ -37,6 +41,21 @@ variable {R S}
 @[simp]
 theorem lmulOp_apply_tmul (a : S) (b : Sᵐᵒᵖ) : lmulOp R S (a ⊗ₜ b) = a * b.unop := by
   simp [lmulOp]
+
+/-- The underlying linear map of `lmulOp R S` is `TauCeti.LinearMap.mulUnop' R S`. -/
+theorem lmulOp_toLinearMap : (lmulOp R S).toLinearMap = TauCeti.LinearMap.mulUnop' R S :=
+  _root_.TensorProduct.ext' fun _ _ ↦ by simp
+
+/-- The multiplication map is the identity on the left factor `S`. -/
+@[simp]
+theorem lmulOp_comp_includeLeft : (lmulOp R S).comp includeLeft = AlgHom.id R S :=
+  AlgHom.ext fun _ ↦ by simp
+
+/-- The multiplication map is `unop` on the right factor `Sᵐᵒᵖ`. -/
+@[simp]
+theorem lmulOp_comp_includeRight :
+    (lmulOp R S).comp includeRight = ((AlgEquiv.toOpposite R S).symm : Sᵐᵒᵖ →ₐ[R] S) :=
+  AlgHom.ext fun _ ↦ by simp
 
 /-- Under the identification of `S` with `Sᵐᵒᵖ`, the multiplication map of the enveloping algebra
 is the multiplication map `S ⊗[R] S → S`. -/

@@ -102,9 +102,8 @@ theorem isWeaklyRegular_map_X_tmul_one_sub_one_tmul_op_X (l : List σ) (hl : l.N
   refine (e.toRingEquiv.toAddEquiv.isWeaklyRegular_congr <| ?_).mp
     (isWeaklyRegular_map_X_tmul_one_sub_one_tmul_X R l hl)
   refine List.forall₂_map_left_iff.mpr <| List.forall₂_map_right_iff.mpr <|
-    List.forall₂_same.mpr fun i _ x ↦ (map_mul e _ _).trans ?_
-  rw [smul_eq_mul]
-  exact congrArg (· * e x) (by simp [e])
+    List.forall₂_same.mpr fun i _ x ↦ ?_
+  simp [e, smul_eq_mul, map_mul, map_sub]
 
 /-- The elements `X₁ ⊗ₜ 1 - 1 ⊗ₜ X₁, …, Xₘ ⊗ₜ 1 - 1 ⊗ₜ Xₘ` form a weakly regular sequence in
 `P ⊗[R] P`, for the polynomial algebra `P = MvPolynomial (Fin m) R`. -/

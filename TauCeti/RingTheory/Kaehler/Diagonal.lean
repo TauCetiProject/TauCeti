@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.TensorProduct.Enveloping
 import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 
 /-!
 # Generators of the ideal of the diagonal
@@ -32,24 +33,24 @@ The kernel of the multiplication map `S ⊗[R] Sᵐᵒᵖ → S` of the envelopi
 public section
 
 open MulOpposite TensorProduct
+open scoped Pointwise
 
 /-- If `s` generates the commutative `R`-algebra `S`, then the elements `x ⊗ₜ 1 - 1 ⊗ₜ x` for
 `x ∈ s` generate the kernel of the multiplication map `S ⊗[R] S → S`. -/
 theorem KaehlerDifferential.ideal_eq_span_of_adjoin_eq_top {R S : Type*} [CommRing R] [CommRing S]
     [Algebra R S] {s : Set S} (hs : Algebra.adjoin R s = ⊤) :
     KaehlerDifferential.ideal R S = Ideal.span ((fun x ↦ x ⊗ₜ[R] 1 - 1 ⊗ₜ[R] x) '' s) := by
-  set I := Ideal.span ((fun x : S ↦ x ⊗ₜ[R] (1 : S) - 1 ⊗ₜ[R] x) '' s)
-  refine le_antisymm ?_ (Ideal.span_le.mpr ?_)
-  · -- The two inclusions `S → S ⊗[R] S` agree modulo `I`, since they agree on `s`.
-    have h : (Ideal.Quotient.mkₐ R I).comp Algebra.TensorProduct.includeRight =
-        (Ideal.Quotient.mkₐ R I).comp Algebra.TensorProduct.includeLeft :=
-      AlgHom.ext_of_adjoin_eq_top hs fun x hx ↦ Eq.symm <|
-        Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨x, hx, rfl⟩)
-    rw [← KaehlerDifferential.span_range_eq_ideal, Ideal.span_le]
-    rintro _ ⟨x, rfl⟩
-    exact Ideal.Quotient.eq.mp (DFunLike.congr_fun h x)
-  · rintro _ ⟨x, -, rfl⟩
-    simp [RingHom.mem_ker]
+  -- Mathlib spans the ideal by the negatives `1 ⊗ₜ x - x ⊗ₜ 1` of our generators.
+  have hrange : (Set.range fun x : S ↦ (1 : S) ⊗ₜ[R] x - x ⊗ₜ[R] 1) =
+      -Set.range fun x : S ↦ x ⊗ₜ[R] (1 : S) - 1 ⊗ₜ[R] x := by
+    rw [← Set.image_neg_eq_neg, ← Set.range_comp]
+    simp only [Function.comp_def, neg_sub]
+  have h := AlgHom.span_range_sub_eq_of_adjoin_eq_top
+    (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] S) Algebra.TensorProduct.includeRight hs
+  simp only [Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply] at h
+  -- `Ideal.span` is by definition `Submodule.span`, so `Submodule.span_neg` applies to it.
+  rw [← KaehlerDifferential.span_range_eq_ideal, hrange]
+  exact (Submodule.span_neg _).trans h
 
 namespace Algebra.TensorProduct
 
