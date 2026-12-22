@@ -54,21 +54,25 @@ variable {𝕜 B G F : Type*} [NontriviallyNormedField 𝕜]
 instance instAddCommGroup (b : B) : AddCommGroup (AssociatedBundle G P F b) :=
   inferInstanceAs (AddCommGroup F)
 
-instance instModule (b : B) : Module 𝕜 (AssociatedBundle G P F b) :=
-  inferInstanceAs (Module 𝕜 F)
-
-/-- A scalar tower on the model descends to the associated fibres. For a complex model with its
-real structure, each fibre is a complex vector space whose real structure is the restriction of
-scalars, as complex line bundles require. -/
-instance instIsScalarTower {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedSpace 𝕜' F]
-    [SMul 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' F] (b : B) :
-    IsScalarTower 𝕜 𝕜' (AssociatedBundle G P F b) :=
-  inferInstanceAs (IsScalarTower 𝕜 𝕜' F)
-
 /-- Addition is continuous for the existing associated-fibre topology. This delegate keeps
 native bundle-metric constructions from having to unfold the fibre presentation. -/
 instance instIsTopologicalAddGroup (b : B) : IsTopologicalAddGroup (AssociatedBundle G P F b) :=
   inferInstanceAs (IsTopologicalAddGroup F)
+
+-- Commutation is needed for independence of the chosen chart. The model instance alone
+-- would give an action on stored coordinates even for a nonlinear change of frame.
+instance instModule [_comm : SMulCommClass G 𝕜 F] (b : B) : Module 𝕜 (AssociatedBundle G P F b) :=
+  inferInstanceAs (Module 𝕜 F)
+
+variable [SMulCommClass G 𝕜 F]
+
+/-- A scalar tower on the model descends when both scalar actions commute with `G`.
+In particular, the real structure of a complex associated fibre is the restriction of its
+complex structure. -/
+instance instIsScalarTower {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedSpace 𝕜' F]
+    [SMulCommClass G 𝕜' F] [SMul 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' F] (b : B) :
+    IsScalarTower 𝕜 𝕜' (AssociatedBundle G P F b) :=
+  inferInstanceAs (IsScalarTower 𝕜 𝕜' F)
 
 /-- Fixed scalar multiplication is continuous for the associated fibre's native module and
 topology, as required by the native Riemannian-metric installation API. -/
@@ -81,8 +85,6 @@ topology. -/
 instance instContinuousSMul (b : B) :
     ContinuousSMul 𝕜 (AssociatedBundle G P F b) :=
   inferInstanceAs (ContinuousSMul 𝕜 F)
-
-variable [SMulCommClass G 𝕜 F]
 
 /-- Associated-bundle charts are linear when the structure-group action is linear. -/
 instance localTriv_isLinear (b : B) :

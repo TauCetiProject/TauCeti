@@ -32,7 +32,8 @@ overlaps, are cohomologous via a continuous `0`-cochain `h`
 covers the identity of the base and acts by `(h i b)⁻¹` on the fibre coordinates of chart `i`.
 
 The glued fibres inherit any scalar action of a type `M` on `F` commuting with the action of `G`
-(`[SMulCommClass G M F]`). In this case the action agrees in every chart, and
+(`[SMulCommClass G M F]`). In this case the action agrees in every chart
+(`TauCeti.fiberBundleCoreOfGroupCocycle_localTriv_smul`), and
 `TauCeti.homeomorphOfCohomologous` is `M`-equivariant
 (`TauCeti.homeomorphOfCohomologous_smul`). In particular, when the fibre is a group `H` whose left
 `G`-action commutes with right multiplication on `H` (for instance `H = G` acted on by left
@@ -203,6 +204,34 @@ instance instMulActionFiberBundleCoreOfGroupCocycleFiber {M : Type*} [Monoid M] 
     MulAction M ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber b) :=
   (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).mulActionFiber M b
 
+/-- Each chart of the glued bundle intertwines any scalar action commuting with `G`.
+This holds even outside the chart domain, since the formula for the chart is global. -/
+-- Rewrite before `FiberBundleCore.localTriv_apply` expands the chart in coordinates.
+@[simp↓]
+lemma fiberBundleCoreOfGroupCocycle_localTriv_smul {M : Type*} [SMul M F] [SMulCommClass G M F]
+    (i : ι) (m : M) (p : TotalSpace F
+      (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber) :
+    (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i (m • p) =
+      Prod.map id (m • ·)
+        ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i p) := by
+  obtain ⟨b, v⟩ := p
+  simp only [TotalSpace.smul_mk, FiberBundleCore.fiber_smul,
+    fiberBundleCoreOfGroupCocycle_localTriv_apply]
+  exact congrArg (Prod.mk b) (smul_comm (α := F) (c (indexAt b) i b) m v)
+
+/-- In a chart the fibre coordinate of `m • v` is `m` acting on the coordinate of `v`.
+This form applies after `TotalSpace.smul_mk` has pushed the action into the constructor. -/
+@[simp↓]
+lemma fiberBundleCoreOfGroupCocycle_localTriv_mk_smul {M : Type*} [SMul M F] [SMulCommClass G M F]
+    (i : ι) (b : B) (m : M)
+    (v : (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber b) :
+    ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i
+      ⟨b, m • v⟩).2 =
+      m • ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i
+        ⟨b, v⟩).2 := by
+  rw [← TotalSpace.smul_mk, fiberBundleCoreOfGroupCocycle_localTriv_smul]
+  rfl
+
 end Core
 
 /-- On an overlap, the inverse joint coordinate change acts by the inverse cocycle value. -/
@@ -359,8 +388,19 @@ lemma homeomorphOfCohomologous_smul {M : Type*} [SMul M F] [SMulCommClass G M F]
       m • homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h hh
         hcc' p := by
   obtain ⟨b, v⟩ := p
-  simp only [TotalSpace.smul_mk, FiberBundleCore.fiber_smul, homeomorphOfCohomologous_apply]
-  exact congrArg (TotalSpace.mk b) (smul_comm (α := F) (h (indexAt b) b)⁻¹ m v)
+  let e := (fiberBundleCoreOfGroupCocycle U c' hc' F hU indexAt hindex hcontinuous').localTriv
+    (indexAt b)
+  -- The chart has base set `U (indexAt b)` by definition. Both the cochain map and the
+  -- scalar action preserve the projection definitionally, so both points lie over `b`.
+  have he : b ∈ e.baseSet := hindex b
+  refine e.toOpenPartialHomeomorph.injOn (e.mem_source.2 he) (e.mem_source.2 he) ?_
+  rw [Trivialization.coe_coe]
+  dsimp only [e]
+  have hchart := localTriv_homeomorphOfCohomologous (F := F) U c hc hU indexAt hindex hcontinuous
+    c' hc' hcontinuous' h hh hcc' (indexAt b) (hindex b)
+  rw [fiberBundleCoreOfGroupCocycle_localTriv_smul, TotalSpace.smul_mk, hchart (m • v), hchart v,
+    fiberBundleCoreOfGroupCocycle_localTriv_mk_smul]
+  exact congrArg (Prod.mk b) (smul_comm _ m _)
 
 /-- The inverse homeomorphism between the bundles glued from cohomologous cocycles is equivariant
 for any scalar action on `F` that commutes with the action of `G`. -/
@@ -400,8 +440,7 @@ instance principalBundle_fiberBundleCoreOfGroupCocycle {H : Type t} [Group H] [T
   isEquivariant_trivialization' e he := by
     obtain ⟨i, rfl⟩ := he.out
     refine ⟨fun b _ v g ↦ ?_⟩
-    simp only [FiberBundleCore.fiber_smul, fiberBundleCoreOfGroupCocycle_localTriv_apply]
-    exact (smul_comm (α := H) (c (indexAt b) i b) (op g) v).trans (op_smul_eq_mul _ _)
+    rw [fiberBundleCoreOfGroupCocycle_localTriv_mk_smul, op_smul_eq_mul]
 
 end Principal
 

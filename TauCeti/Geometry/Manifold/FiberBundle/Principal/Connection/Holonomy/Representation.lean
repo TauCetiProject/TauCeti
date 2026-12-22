@@ -157,7 +157,8 @@ theorem flatBundleCore_coordChange (i j y : X) (g : G) :
       ρ (hp.deckChange (surjInv hp.surjective i) (surjInv hp.surjective j) y) * g := by
   simp [flatBundleCore_def]
 
-/-- Right multiplication commutes with the left translations defining the flat bundle. -/
+/-- The right action of `G` on each flat bundle fibre multiplies its stored coordinate on the
+right. -/
 instance (b : X) : MulAction Gᵐᵒᵖ ((ρ.flatBundleCore hp).Fiber b) :=
   (ρ.flatBundleCore hp).mulActionFiber Gᵐᵒᵖ b
 
@@ -167,6 +168,7 @@ instance (b : X) : Nonempty ((ρ.flatBundleCore hp).Fiber b) :=
 
 /-- The flat bundle is a principal `G`-bundle. -/
 instance : PrincipalBundle G (ρ.flatBundleCore hp).Fiber :=
+  -- The flat core is glued by left translations. Both right actions use `mulActionFiber`.
   principalBundle_fiberBundleCoreOfGroupCocycle _ _ _ _ _ _ _
 
 /-- The preferred trivialization of the flat bundle at `b` is its chart indexed by `b`. -/
