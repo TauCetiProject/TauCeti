@@ -1,0 +1,199 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+
+/-!
+# Seeley extension in fixed local frames
+
+To extend a time-dependent section across time zero we can work in each fibre separately.
+Rescale Seeley's reflection so its cutoff samples only times in `[0,T]`. At each negative
+time the sum is finite, locally uniformly in time. Thus even on fibres without a chosen norm
+the extension commutes with every time-independent linear change of frame.
+
+The smoothness argument compares with `seeleyExtension` on a half-space after spatial
+localization. This gives joint regularity through time zero in each chart.
+
+## References
+
+* R. T. Seeley, *Extension of `C^∞` functions defined in a half space*,
+  Proc. Amer. Math. Soc. **15** (1964), 625–626.
+-/
+
+public section
+
+open Set Filter Metric
+open scoped Topology ContDiff
+
+noncomputable section
+
+namespace TauCeti.HalfSpaceExtension
+
+variable {T t : ℝ}
+
+private theorem exists_reflection_gt (T : ℝ) (ht : t < 0) : ∃ N : ℕ, T < -2 ^ N * t := by
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (T / -t) one_lt_two
+  refine ⟨N, ?_⟩
+  rw [neg_mul, ← mul_neg]
+  exact (div_lt_iff₀ (neg_pos.mpr ht)).mp hN
+
+private theorem slabCutoff_eq_zero (hT : 0 < T) {N k : ℕ} (hN : T ≤ -2 ^ N * t)
+    (hk : N ≤ k) : Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) = 0 := by
+  have ht : t ≤ 0 := by
+    by_contra! h
+    exact (hT.trans_le hN).not_ge (mul_nonpos_of_nonpos_of_nonneg (by simp) h.le)
+  have hcut : T ≤ -2 ^ k * t := hN.trans
+    (mul_le_mul_of_nonpos_right (neg_le_neg (pow_le_pow_right₀ one_le_two hk)) ht)
+  apply Real.smoothTransition.zero_of_nonpos
+  field_simp
+  linarith
+
+section Algebra
+
+variable {V W : Type*} [AddCommMonoid V] [Module ℝ V] [AddCommMonoid W] [Module ℝ W]
+
+/-- Linear extension across zero with cutoff at time `T`. For `T > 0` its restriction to
+`(-∞,T]` depends only on the input on `[0,T]`. It leaves all nonnegative times unchanged. -/
+def seeleySlabExtension (T : ℝ) : (ℝ → V) →ₗ[ℝ] (ℝ → V) :=
+  LinearMap.pi fun t ↦ if 0 ≤ t then LinearMap.proj t else
+    ∑ᶠ k : ℕ, seeleyCoeff k • Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) •
+      (LinearMap.proj (-2 ^ k * t) : (ℝ → V) →ₗ[ℝ] V)
+
+@[simp] theorem seeleySlabExtension_of_nonneg (f : ℝ → V) (ht : 0 ≤ t) :
+    seeleySlabExtension T f t = f t := by
+  simp [seeleySlabExtension, ht]
+
+/-- Any truncation reaching the cutoff suffices. The same truncation works at all
+earlier times. -/
+theorem seeleySlabExtension_eq_sum (f : ℝ → V) (hT : 0 < T) {N : ℕ}
+    (hN : T ≤ -2 ^ N * t) :
+    seeleySlabExtension T f t = ∑ k ∈ Finset.range N, seeleyCoeff k •
+      Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) • f (-2 ^ k * t) := by
+  have ht : t < 0 := by
+    by_contra! h
+    exact (hT.trans_le hN).not_ge (mul_nonpos_of_nonpos_of_nonneg (by simp) h)
+  rw [seeleySlabExtension, LinearMap.pi_apply, ite_eq_right ht.not_ge,
+    finsum_eq_sum_of_support_subset _ (s := Finset.range N), LinearMap.sum_apply]
+  · simp
+  intro k hk
+  by_contra h
+  have hNk : N ≤ k := by simpa using h
+  exact hk (by simp only [slabCutoff_eq_zero hT hN hNk, zero_smul, smul_zero])
+
+/-- On a neighbourhood of a negative time a single finite reflection formula works
+simultaneously for all input curves. -/
+theorem exists_seeleySlabExtension_eq_sum (hT : 0 < T) (ht : t < 0) :
+    ∃ N : ℕ, ∀ᶠ s in 𝓝 t, ∀ f : ℝ → V,
+      seeleySlabExtension T f s = ∑ k ∈ Finset.range N, seeleyCoeff k •
+        Real.smoothTransition (2 + 2 ^ k * (2 * s / T)) • f (-2 ^ k * s) := by
+  obtain ⟨N, h⟩ := exists_reflection_gt T ht
+  refine ⟨N, ?_⟩
+  filter_upwards [(continuous_const.mul continuous_id).continuousAt.eventually
+    (lt_mem_nhds h)] with s hs f using seeleySlabExtension_eq_sum f hT (le_of_lt hs)
+
+/-- Compatibility on a frame overlap. The linear map may be chosen separately at each
+spatial point and the coordinate representatives need agree only on the original slab. -/
+theorem seeleySlabExtension_map_eq (L : V →ₗ[ℝ] W) {f : ℝ → V} {g : ℝ → W}
+    (hT : 0 < T) (h : ∀ s ∈ Icc 0 T, L (f s) = g s) (ht : t ≤ T) :
+    L (seeleySlabExtension T f t) = seeleySlabExtension T g t := by
+  rcases le_or_gt 0 t with ht₀ | ht₀
+  · simpa only [seeleySlabExtension_of_nonneg _ ht₀] using h t ⟨ht₀, ht⟩
+  obtain ⟨N, hN⟩ := exists_reflection_gt T ht₀
+  have hcut := hN.le
+  rw [seeleySlabExtension_eq_sum f hT hcut, seeleySlabExtension_eq_sum g hT hcut, map_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [map_smul, map_smul]
+  by_cases hk : -2 ^ k * t ≤ T
+  · rw [h _ ⟨mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.mpr (by positivity)) ht₀.le, hk⟩]
+  rw [slabCutoff_eq_zero hT (le_of_not_ge hk) le_rfl, zero_smul, zero_smul]
+
+end Algebra
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- Comparison with the half-space operator in the time coordinate `2t/T`. -/
+theorem seeleySlabExtension_eq_seeleyExtension (f : ℝ × E → F) (hT : 0 < T) (z : ℝ × E) :
+    seeleySlabExtension T (fun s ↦ f (s, z.2)) z.1 =
+      seeleyExtension (fun w : ℝ × E ↦ f (T * w.1 / 2, w.2)) (2 * z.1 / T, z.2) := by
+  rcases le_or_gt 0 z.1 with ht | ht
+  · have h : 0 ≤ (2 * z.1 / T, z.2).1 := div_nonneg (by positivity) hT.le
+    rw [seeleySlabExtension_of_nonneg _ ht, seeleyExtension_of_nonneg _ h]
+    congr 2
+    field_simp
+  have h : (2 * z.1 / T, z.2).1 < 0 := div_neg_of_neg_of_pos (by linarith) hT
+  obtain ⟨N, hN⟩ := exists_reflection_gt T ht
+  have hcut := hN.le
+  rw [seeleySlabExtension_eq_sum _ hT hcut, seeleyExtension_of_neg _ h,
+    tsum_eq_sum (s := Finset.range N)]
+  · refine Finset.sum_congr rfl fun k _ ↦ ?_
+    simp only [timeScale_apply]
+    have he : T * (-2 ^ k * (2 * z.1 / T)) / 2 = -2 ^ k * z.1 := by field_simp
+    rw [he]
+  intro k hk
+  have hNk : N ≤ k := by simpa using hk
+  simp only [slabCutoff_eq_zero hT hcut hNk, zero_smul, smul_zero]
+
+variable [CompleteSpace F] {n : ℕ∞}
+
+/-- Joint regularity up to the original terminal face, across the initial face and at
+all negative times. No bounds on spatial derivatives at infinity are required. -/
+theorem contDiffOn_seeleySlabExtension_univ {f : ℝ × E → F} (hT : 0 < T)
+    (hf : ContDiffOn ℝ n f (Icc 0 T ×ˢ univ)) :
+    ContDiffOn ℝ n (fun z : ℝ × E ↦ seeleySlabExtension T (fun s ↦ f (s, z.2)) z.1)
+      (Iic T ×ˢ univ) := by
+  obtain ⟨g, hg, he⟩ := exists_contDiff_eqOn_Icc_prod hf
+  have hg' : ContDiff ℝ n (fun w : ℝ × E ↦ g (T * w.1 / 2, w.2)) :=
+    hg.comp (((contDiff_const.mul contDiff_fst).div_const 2).prodMk contDiff_snd)
+  have h := (contDiff_seeleyExtension hg'.contDiffOn).comp
+    ((((contDiff_const (c := (2 : ℝ))).mul contDiff_fst).div_const T).prodMk contDiff_snd)
+  refine h.contDiffOn.congr fun z hz ↦ ?_
+  rw [Function.comp_apply, ← seeleySlabExtension_eq_seeleyExtension g hT z]
+  exact (seeleySlabExtension_map_eq (LinearMap.id : F →ₗ[ℝ] F)
+    (f := fun s ↦ g (s, z.2)) hT (fun s hs ↦ he (x := (s, z.2)) ⟨hs, mem_univ _⟩) hz.1).symm
+
+/-- Seeley extension is jointly `Cⁿ` in a spatial chart. The input need only be regular
+on the closed time slab over that chart. -/
+theorem contDiffOn_seeleySlabExtension [HasContDiffBump E] {U : Set E} (hU : IsOpen U)
+    {f : ℝ × E → F} (hT : 0 < T) (hf : ContDiffOn ℝ n f (Icc 0 T ×ˢ U)) :
+    ContDiffOn ℝ n (fun z : ℝ × E ↦ seeleySlabExtension T (fun s ↦ f (s, z.2)) z.1)
+      (Iic T ×ˢ U) := by
+  refine contDiffOn_of_locally_contDiffOn fun z hz ↦ ?_
+  obtain ⟨R, hR, hsub⟩ := nhds_basis_ball.mem_iff.mp (hU.mem_nhds hz.2)
+  let χ : ContDiffBump z.2 := ⟨R / 4, R / 2, by positivity, by linarith⟩
+  have hs : tsupport χ ⊆ U :=
+    χ.tsupport_eq.subset.trans ((closedBall_subset_ball (by dsimp [χ]; linarith)).trans hsub)
+  have hχ : ContDiffOn ℝ n (fun w : ℝ × E ↦ χ w.2 • f w) (Icc 0 T ×ˢ univ) := by
+    refine contDiffOn_smul_of_tsupport_subset (U := univ ×ˢ U)
+      (χ.contDiff.comp contDiff_snd).contDiffOn
+      (hf.mono fun w hw ↦ ⟨hw.1.1, hw.2.2⟩) (isOpen_univ.prod hU) ?_
+    exact fun w hw ↦ ⟨mem_univ _, hs (tsupport_comp_subset_preimage χ continuous_snd hw)⟩
+  refine ⟨univ ×ˢ ball z.2 χ.rIn, isOpen_univ.prod isOpen_ball,
+    ⟨mem_univ _, mem_ball_self χ.rIn_pos⟩, ?_⟩
+  refine ((contDiffOn_seeleySlabExtension_univ hT hχ).mono
+    (t := (Iic T ×ˢ U) ∩ (univ ×ˢ ball z.2 χ.rIn))
+    (fun w hw ↦ ⟨hw.1.1, mem_univ _⟩)).congr fun w hw ↦ ?_
+  simp only [χ.one_of_mem_closedBall (ball_subset_closedBall hw.2.2), one_smul]
+
+/-- The ambient space-time jet at the initial face is the one-sided jet of the input.
+This includes mixed spatial and temporal derivatives. -/
+theorem iteratedFDeriv_seeleySlabExtension_zero [HasContDiffBump E] {U : Set E}
+    (hU : IsOpen U) {f : ℝ × E → F} (hT : 0 < T) (hf : ContDiffOn ℝ n f (Icc 0 T ×ˢ U))
+    {x : E} (hx : x ∈ U) {m : ℕ} (hm : (m : ℕ∞) ≤ n) :
+    iteratedFDeriv ℝ m (fun z : ℝ × E ↦ seeleySlabExtension T (fun s ↦ f (s, z.2)) z.1)
+      (0, x) = iteratedFDerivWithin ℝ m f (Icc 0 T ×ˢ U) (0, x) := by
+  have he : EqOn (fun z : ℝ × E ↦ seeleySlabExtension T (fun s ↦ f (s, z.2)) z.1)
+      f (Icc 0 T ×ˢ U) := fun z hz ↦ seeleySlabExtension_of_nonneg _ hz.1.1
+  have hx' : (0, x) ∈ Icc 0 T ×ˢ U := ⟨left_mem_Icc.mpr hT.le, hx⟩
+  have hd := (contDiffOn_seeleySlabExtension hU hT hf).contDiffAt
+    (prod_mem_nhds (Iic_mem_nhds hT) (hU.mem_nhds hx))
+  rw [← iteratedFDerivWithin_congr he hx',
+    iteratedFDerivWithin_eq_iteratedFDeriv ((uniqueDiffOn_Icc hT).prod hU.uniqueDiffOn)
+      (hd.of_le (by exact_mod_cast hm)) hx']
+
+end TauCeti.HalfSpaceExtension
