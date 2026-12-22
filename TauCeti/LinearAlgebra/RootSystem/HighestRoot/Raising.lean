@@ -17,8 +17,9 @@ Let `b` be a base of a finite, reduced, irreducible, crystallographic root syste
 `RootPairing.Base.exists_root_eq_add_root_and_sub_mem_posRootCone` characterizes the highest root
 `θ` by a root-string test: a positive root to which no simple root can be added is `θ`. So `θ` is
 greatest and not merely maximal, which also reads as a statement about coefficients in the simple
-roots: those of `θ` dominate those of every root, and `θ` is the unique maximum of every strictly
-positive weighting of the coefficients.
+roots: those of `θ` dominate those of every root
+(`RootPairing.Base.rootCoefficients_le_rootCoefficients_highestRoot`), and, as proved here, `θ` is
+the unique maximum of every strictly positive weighting of the coefficients.
 
 When the Cartan matrix is simply laced the test can be run by reflections alone: all roots have the
 same length, so `α + αₖ` is the reflection of `α` in `αₖ`, and every maximal sequence of simple
@@ -29,8 +30,8 @@ reflections raising the height by one ends at `θ`. Without the hypothesis, in `
 
 * `RootPairing.Base.eq_highestRoot_of_forall_root_add_notMem`: a positive root to which no simple
   root can be added is the highest root.
-* `RootPairing.Base.sum_mul_toWeightBasisInt_repr_lt_highestRoot`: the highest root in the integral
-  coordinates given by the simple roots.
+* `RootPairing.Base.sum_mul_toWeightBasisInt_repr_lt_highestRoot`: the highest root is the unique
+  maximum of every strictly positive weighting of the integral simple-root coordinates.
 * `RootPairing.Base.exists_isSimpleRaise`: in a simply laced system every positive root other than
   `θ` admits a simple reflection raising its height by one.
 * `RootPairing.Base.getLast_eq_highestRoot_of_isChain`: every maximal sequence of such steps ends
