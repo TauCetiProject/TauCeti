@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.PeriodicPts.Finite
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
 public import TauCeti.LinearAlgebra.End.Profinite.OrdinaryProjection
 public import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.LinearAlgebra.Projection.IdealSMul
 
 /-!
 # The ordinary projector of a locally finite endomorphism
@@ -33,7 +34,8 @@ infinite, and even when they are finite the exponent needed grows with `n`.
 Since `e` is natural for equivariant maps, taking ordinary parts is exact: along an exact sequence
 `N → M → P` of complete modules with locally finite endomorphisms, the ordinary vectors of `M`
 killed by `M → P` are the image of `N_ord`, and a surjection `M → P` maps `M_ord` onto `P_ord`.
-So the ordinary part of a cokernel is the cokernel of the ordinary parts. In particular, reducing
+So the ordinary part of a cokernel is the cokernel of the ordinary parts: for a `T`-stable
+submodule `Q`, the ordinary part of `M ⧸ Q` is `M_ord ⧸ (Q ∩ M_ord)`. In particular, reducing
 modulo an ideal `J` identifies `M_ord ⧸ J • M_ord` with the ordinary part of `M ⧸ J • ⊤`.
 
 ## Main definitions
@@ -76,6 +78,8 @@ modulo an ideal `J` identifies `M_ord ⧸ J • M_ord` with the ordinary part of
 * `Module.End.IsLocallyFinite.map_range_ordinaryProjection_of_surjective`,
   `Module.End.IsLocallyFinite.map_ker_ordinaryProjection_of_surjective`: a surjection maps the
   ordinary and non-ordinary parts onto those of its target.
+* `Module.End.IsLocallyFinite.quotEquiv`: for a `T`-stable submodule `Q`, `M_ord ⧸ (Q ∩ M_ord)`
+  is the ordinary part of `M ⧸ Q`.
 * `Module.End.IsLocallyFinite.quotSMulTopEquiv`: `M_ord ⧸ J • M_ord` is the ordinary part of
   `M ⧸ J • ⊤`.
 
@@ -504,46 +508,85 @@ theorem map_ker_ordinaryProjection_of_surjective [IsAdicComplete I P] {T'' : Mod
 
 end Exactness
 
-/-! ### Reduction of the ordinary part modulo an ideal -/
+/-! ### Ordinary parts of quotients -/
 
 section Reduction
+
+variable (Q : Submodule R M) (hQ : Q ≤ Q.comap T) [IsAdicComplete I (M ⧸ Q)]
+  (hTQ : Module.End.IsLocallyFinite (Q.mapQ Q T hQ) I)
+
+/-- Reduction modulo a `T`-stable submodule `Q`, as a map from the ordinary part of `M` to the
+ordinary part of `M ⧸ Q`. -/
+private noncomputable def reduction :
+    LinearMap.range hT.ordinaryProjection →ₗ[R] LinearMap.range hTQ.ordinaryProjection :=
+  (Q.mkQ ∘ₗ (LinearMap.range hT.ordinaryProjection).subtype).codRestrict
+    (LinearMap.range hTQ.ordinaryProjection) fun x ↦
+      map_range_ordinaryProjection_le hT hTQ (Submodule.mapQ_mkQ _ _ _) ⟨x, x.property, rfl⟩
+
+/-- The reduction of an ordinary vector `x` is the class of `x` modulo `Q`. -/
+private theorem reduction_apply (x : LinearMap.range hT.ordinaryProjection) :
+    (reduction hT Q hQ hTQ x : M ⧸ Q) = Submodule.Quotient.mk (x : M) :=
+  rfl
+
+/-- Every ordinary vector of `M ⧸ Q` is the reduction of an ordinary vector of `M`. -/
+private theorem surjective_reduction : Function.Surjective (reduction hT Q hQ hTQ) := by
+  rintro ⟨y, hy⟩
+  rw [← map_range_ordinaryProjection_of_surjective hT hTQ (Submodule.mkQ_surjective _)
+    (Submodule.mapQ_mkQ _ _ _)] at hy
+  obtain ⟨x, hx, rfl⟩ := hy
+  exact ⟨⟨x, hx⟩, Subtype.ext (reduction_apply ..)⟩
+
+/-- The ordinary vectors of `M` reducing to zero modulo `Q` are those lying in `Q`. -/
+private theorem ker_reduction :
+    LinearMap.ker (reduction hT Q hQ hTQ) =
+      Q.comap (LinearMap.range hT.ordinaryProjection).subtype := by
+  rw [reduction, LinearMap.ker_codRestrict, LinearMap.ker_comp, Submodule.ker_mkQ]
+
+/-- **Ordinary part of a quotient.** For a `T`-stable submodule `Q` of `M` such that `M ⧸ Q` is
+`I`-adically complete, reduction modulo `Q` identifies `M_ord ⧸ (Q ∩ M_ord)` with the ordinary part
+of `M ⧸ Q` for the endomorphism induced by `T`: the ordinary part of the cokernel of `Q → M` is the
+cokernel of `Q_ord → M_ord`. That endomorphism is automatically locally finite
+(`Module.End.IsLocallyFinite.of_surjective`). -/
+noncomputable def quotEquiv :
+    (LinearMap.range hT.ordinaryProjection ⧸
+        Q.comap (LinearMap.range hT.ordinaryProjection).subtype) ≃ₗ[R]
+      LinearMap.range hTQ.ordinaryProjection :=
+  (Submodule.quotEquivOfEq _ _ (ker_reduction hT Q hQ hTQ).symm).trans
+    ((reduction hT Q hQ hTQ).quotKerEquivOfSurjective (surjective_reduction hT Q hQ hTQ))
+
+/-- The equivalence `Module.End.IsLocallyFinite.quotEquiv` sends the class of an ordinary vector
+`x` to the class of `x` modulo `Q`. -/
+@[simp]
+theorem coe_quotEquiv_mk (x : LinearMap.range hT.ordinaryProjection) :
+    (hT.quotEquiv Q hQ hTQ (Submodule.Quotient.mk x) : M ⧸ Q) = Submodule.Quotient.mk (x : M) := by
+  rw [quotEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, reduction_apply]
+
+end Reduction
+
+/-! ### Reduction of the ordinary part modulo an ideal -/
+
+section SMulTop
 
 variable (J : Ideal R) [IsAdicComplete I (M ⧸ (J • ⊤ : Submodule R M))]
   (hTJ : Module.End.IsLocallyFinite ((J • ⊤ : Submodule R M).mapQ (J • ⊤) T
     (Submodule.smul_top_le_comap_smul_top J T)) I)
 
-/-- Reduction modulo `J • ⊤`, as a map from the ordinary part of `M` to the ordinary part of
-`M ⧸ J • ⊤`. -/
-private noncomputable def reduction :
-    LinearMap.range hT.ordinaryProjection →ₗ[R] LinearMap.range hTJ.ordinaryProjection :=
-  ((J • ⊤ : Submodule R M).mkQ ∘ₗ (LinearMap.range hT.ordinaryProjection).subtype).codRestrict
-    (LinearMap.range hTJ.ordinaryProjection) fun x ↦
-      map_range_ordinaryProjection_le hT hTJ (Submodule.mapQ_mkQ _ _ _) ⟨x, x.property, rfl⟩
-
-/-- Every ordinary vector of `M ⧸ J • ⊤` is the reduction of an ordinary vector of `M`. -/
-private theorem surjective_reduction : Function.Surjective (reduction hT J hTJ) := by
-  rintro ⟨y, hy⟩
-  rw [← map_range_ordinaryProjection_of_surjective hT hTJ (Submodule.mkQ_surjective _)
-    (Submodule.mapQ_mkQ _ _ _)] at hy
-  obtain ⟨x, hx, rfl⟩ := hy
-  exact ⟨⟨x, hx⟩, rfl⟩
-
-/-- The ordinary vectors of `M` reducing to zero modulo `J • ⊤` are those of `J • M_ord`. -/
-private theorem ker_reduction : LinearMap.ker (reduction hT J hTJ) = J • ⊤ := by
-  rw [reduction, LinearMap.ker_codRestrict, LinearMap.ker_comp, Submodule.ker_mkQ,
-    LinearMap.IsIdempotentElem.comap_subtype_range_smul_top
-      (isIdempotentElem_ordinaryProjection hT)]
-
 /-- **Reduction of the ordinary part modulo an ideal.** For an ideal `J` such that `M ⧸ J • ⊤` is
 `I`-adically complete, reduction modulo `J` identifies `M_ord ⧸ J • M_ord` with the ordinary part
-of `M ⧸ J • ⊤` for the endomorphism induced by `T`. That endomorphism is automatically locally
-finite (`Module.End.IsLocallyFinite.of_surjective`). -/
+of `M ⧸ J • ⊤` for the endomorphism induced by `T`. This is
+`Module.End.IsLocallyFinite.quotEquiv` for `Q = J • ⊤`, since `J • M ∩ M_ord = J • M_ord` for the
+direct summand `M_ord` (`LinearMap.IsProj.smul_top_inf_eq_smul`). -/
 noncomputable def quotSMulTopEquiv :
     (LinearMap.range hT.ordinaryProjection ⧸
         (J • ⊤ : Submodule R (LinearMap.range hT.ordinaryProjection))) ≃ₗ[R]
       LinearMap.range hTJ.ordinaryProjection :=
-  (Submodule.quotEquivOfEq _ _ (ker_reduction hT J hTJ).symm).trans
-    ((reduction hT J hTJ).quotKerEquivOfSurjective (surjective_reduction hT J hTJ))
+  (Submodule.quotEquivOfEq _ _ (by
+    refine Submodule.map_injective_of_injective (LinearMap.range _).injective_subtype ?_
+    rw [Submodule.map_comap_subtype, Submodule.map_smul'', Submodule.map_subtype_top, inf_comm,
+      (LinearMap.IsIdempotentElem.isProj_range _
+        (isIdempotentElem_ordinaryProjection hT)).smul_top_inf_eq_smul J])).trans
+    (hT.quotEquiv (J • ⊤) (Submodule.smul_top_le_comap_smul_top J T) hTJ)
 
 /-- The reduction equivalence sends the class of an ordinary vector `x` to the class of `x`
 modulo `J • ⊤`. -/
@@ -551,11 +594,9 @@ modulo `J • ⊤`. -/
 theorem coe_quotSMulTopEquiv_mk (x : LinearMap.range hT.ordinaryProjection) :
     (hT.quotSMulTopEquiv J hTJ (Submodule.Quotient.mk x) : M ⧸ (J • ⊤ : Submodule R M)) =
       Submodule.Quotient.mk (x : M) := by
-  rw [quotSMulTopEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk, reduction, LinearMap.codRestrict_apply,
-    LinearMap.comp_apply, Submodule.subtype_apply, Submodule.mkQ_apply]
+  rw [quotSMulTopEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk, coe_quotEquiv_mk]
 
-end Reduction
+end SMulTop
 
 end Orbit
 
