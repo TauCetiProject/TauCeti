@@ -30,7 +30,9 @@ This file proves the elementary half of Milman–Neeman's Lemma 2.1:
   set, so `Ψ_i(y) < Ψ_i(x)` (`TauCeti.modelMeasureMap_lt_of_forall_le`). The argument covers ties,
   where the maximal coordinate of `y − x` is attained more than once.
 
-Smoothness, the derivative `−L_{A^m(x)}/√2` and the image of `Ψ` are not proved here.
+For `2 ≤ q` the map is a diffeomorphism onto the open simplex, with derivative `−L_{A^m(x)}/√2` at
+`x`: see `TauCeti.hasFDerivAt_modelMeasureMap`, `TauCeti.range_modelMeasureMap` and
+`TauCeti.contDiffOn_invFun_modelMeasureMap`.
 
 ## References
 
