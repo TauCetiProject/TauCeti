@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 
 /-!
@@ -15,8 +16,8 @@ flip `m ⊗ n ↦ n ⊗ m` is an isomorphism of `H`-modules `M ⊗ N ≃ N ⊗ M
 coproduct. This is the symmetry of the monoidal category of `H`-modules.
 
 Cocommutativity cannot be dropped. Let `H` be the bialgebra of functions on a finite group, whose
-modules are graded by the group. The tensor product of modules concentrated in degrees `g` and `h`
-is concentrated in degree `g h`, so for `g h ≠ h g` the flip is not `H`-linear.
+modules are graded by the group. The tensor product of nonzero modules concentrated in degrees `g`
+and `h` is concentrated in degree `g h`, so for `g h ≠ h g` the flip is not `H`-linear.
 
 ## Main definitions
 
@@ -25,6 +26,8 @@ is concentrated in degree `g h`, so for `g h ≠ h g` the flip is not `H`-linear
 ## Main results
 
 * `TauCeti.BialgebraModule.tensorMap_comm`: the flip is natural.
+* `TauCeti.BialgebraModule.comm_tensorAction_of_map_smul`: the flip is linear over any
+  bialgebra that acts on both modules through a cocommutative one.
 
 ## References
 
@@ -56,6 +59,44 @@ private theorem comm_tensorAction (h : H) (x : M ⊗[R] N) :
     TensorProduct.comm R M N (tensorAction R H M N h x) =
       tensorAction R H N M h (TensorProduct.comm R M N x) := by
   rw [tensorAction_apply, tensorAction_apply, comm_tensorPairAction, Coalgebra.comm_comul]
+
+section Factor
+
+omit [Coalgebra.IsCocomm R H]
+
+variable {R H M N} {K : Type*} [Semiring K] [Bialgebra R K] [Module K M] [IsScalarTower R K M]
+  [Module K N] [IsScalarTower R K N] (π : H →ₐc[R] K)
+
+private theorem tensorPairAction_map (hM : ∀ (h : H) (m : M), π h • m = h • m)
+    (hN : ∀ (h : H) (n : N), π h • n = h • n) (t : H ⊗[R] H) (x : M ⊗[R] N) :
+    tensorPairAction R M N (TensorProduct.map (π : H →ₗ[R] K) (π : H →ₗ[R] K) t) x =
+      tensorPairAction R M N t x := by
+  induction t using TensorProduct.inductionOn with
+  | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
+  | tmul a b =>
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul m n =>
+      rw [TensorProduct.map_tmul, tensorPairAction_tmul, tensorPairAction_tmul]
+      exact congrArg₂ (· ⊗ₜ[R] ·) (hM a m) (hN b n)
+
+private theorem tensorAction_map (hM : ∀ (h : H) (m : M), π h • m = h • m)
+    (hN : ∀ (h : H) (n : N), π h • n = h • n) (h : H) (x : M ⊗[R] N) :
+    tensorAction R K M N (π h) x = tensorAction R H M N h x := by
+  have hc : TensorProduct.map (π : H →ₗ[R] K) (π : H →ₗ[R] K) (Coalgebra.comul (R := R) h) =
+      Coalgebra.comul (R := R) (π h) := CoalgHomClass.map_comp_comul_apply π h
+  rw [tensorAction_apply, tensorAction_apply, ← hc, tensorPairAction_map π hM hN]
+
+/-- The bialgebra `H` need not be cocommutative: the flip of `M ⊗ N` commutes with the action of
+`H` whenever `H` acts on `M` and on `N` through a homomorphism to a cocommutative bialgebra `K`. -/
+theorem comm_tensorAction_of_map_smul [Coalgebra.IsCocomm R K]
+    (hM : ∀ (h : H) (m : M), π h • m = h • m) (hN : ∀ (h : H) (n : N), π h • n = h • n)
+    (h : H) (x : M ⊗[R] N) :
+    TensorProduct.comm R M N (tensorAction R H M N h x) =
+      tensorAction R H N M h (TensorProduct.comm R M N x) := by
+  rw [← tensorAction_map π hM hN, ← tensorAction_map π hN hM, comm_tensorAction]
+
+end Factor
 
 /-- **The flip `M ⊗ N ≃ N ⊗ M`** of modules over a cocommutative bialgebra `H`, which acts through
 its coproduct. -/

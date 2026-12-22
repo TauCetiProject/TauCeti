@@ -14,7 +14,8 @@ public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Basic
 
 For a cocommutative bialgebra `H` over a field `k`, the flip `m ⊗ n ↦ n ⊗ m` is `H`-linear and makes
 the monoidal categories of all `H`-modules and of finite-dimensional `H`-modules symmetric. The
-forgetful functors to `k`-modules, and the inclusion of the finite-dimensional modules, are braided.
+forgetful functor from all `H`-modules to `k`-modules, and the inclusion of the finite-dimensional
+modules into all modules, are braided.
 
 Examples are representations of groups and of Lie algebras, and modules over distribution algebras.
 A bialgebra that is not cocommutative can have a braiding given by an R-matrix (`TauCeti.RMatrix`).
@@ -25,6 +26,10 @@ cocommutative bialgebra it is the flip.
 
 * `SymmetricCategory (TauCeti.HopfModuleCat k H)`,
   `SymmetricCategory (TauCeti.FiniteHopfModuleCat k H)`: the symmetric structures.
+* `TauCeti.HopfModuleCat.instForgetToModuleBraided`: the forgetful functor to `k`-modules is
+  braided.
+* `TauCeti.FiniteHopfModuleCat.instToHopfModuleCatBraided`: the inclusion of the finite-dimensional
+  modules is braided.
 
 ## Main results
 
@@ -70,7 +75,7 @@ instance instBraidedCategory : BraidedCategory (HopfModuleCat k H) :=
     (forgetToModule_map_comm k H)
 
 /-- The forgetful functor to `k`-modules is braided. -/
-instance : (forgetToModule k H).Braided where
+instance instForgetToModuleBraided : (forgetToModule k H).Braided where
   braided := forgetToModule_map_comm k H
 
 /-- Modules over a cocommutative bialgebra form a symmetric monoidal category. -/
@@ -110,7 +115,7 @@ instance instSymmetricCategory : SymmetricCategory (FiniteHopfModuleCat k H) :=
   ObjectProperty.fullSymmetricSubcategory (HopfModuleCat.isFinite k H)
 
 /-- The inclusion of the finite-dimensional modules into all modules is braided. -/
-instance : (toHopfModuleCat k H).Braided :=
+instance instToHopfModuleCatBraided : (toHopfModuleCat k H).Braided :=
   inferInstanceAs (HopfModuleCat.isFinite k H).ι.Braided
 
 variable {k H}
@@ -118,6 +123,11 @@ variable {k H}
 /-- The braiding is the flip `BialgebraModule.comm`. -/
 theorem braiding_hom_hom (M N : FiniteHopfModuleCat k H) :
     (β_ M N).hom.hom.hom = (comm k H M N).toLinearMap := (rfl)
+
+/-- The inverse braiding is the flip. -/
+theorem braiding_inv_hom (M N : FiniteHopfModuleCat k H) :
+    (β_ M N).inv.hom.hom = (comm k H N M).toLinearMap :=
+  HopfModuleCat.braiding_inv_hom M.obj N.obj
 
 /-- The braiding exchanges the factors of a pure tensor. -/
 @[simp]
