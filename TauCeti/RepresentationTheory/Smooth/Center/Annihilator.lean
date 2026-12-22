@@ -13,7 +13,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 # Annihilators of test functions in the smooth centre
 
 For a submodule `U` of test functions there are two conditions on a central element.
-Its distribution can vanish on `U` (`TauCeti.SmoothCenter.distributionAnnihilator`),
+Its distribution can vanish on `U` (`Submodule.distributionAnnihilator`),
 or its convolution can preserve `U` (the subalgebra `(U.endPreserving A).comap convolution`,
 acting on `U` by `convolution.restrictEndComap U`). For the common kernel of stable
 orbital integrals these are the stable and very stable conditions, respectively.
@@ -45,30 +45,24 @@ section Pairing
 variable [IsTopologicalGroup G] (U : Submodule A (compactlySupported A G A))
 
 /-- The submodule of the smooth centre whose distributions vanish on `U`. -/
-def distributionAnnihilator : Submodule A (SmoothCenter.{max u v} A G) :=
+def _root_.Submodule.distributionAnnihilator : Submodule A (SmoothCenter.{max u v} A G) :=
   U.dualAnnihilator.comap
     ((LocallyConstantDistribution.equivLinearMap A G A).toLinearMap.comp toDistribution)
 
 variable {U} {y z : SmoothCenter.{max u v} A G}
 
-@[simp]
+-- Match before generic unit membership triggers a OneMemClass search on submodules.
+@[simp high]
 theorem mem_distributionAnnihilator :
-    z ∈ distributionAnnihilator U ↔ ∀ f ∈ U, toDistribution z f = 0 := by
-  simp [distributionAnnihilator, Submodule.mem_dualAnnihilator]
-
-/-- The convolution unit annihilates `U` precisely when all its tests vanish at the identity. -/
-@[simp↓]
-theorem one_mem_distributionAnnihilator_iff :
-    1 ∈ distributionAnnihilator U ↔ ∀ f ∈ U, (f : LocallyConstant G A) 1 = 0 := by
-  rw [mem_distributionAnnihilator, toDistribution_one]
-  simp only [LocallyConstantDistribution.dirac_apply]
+    z ∈ U.distributionAnnihilator ↔ ∀ f ∈ U, toDistribution z f = 0 := by
+  simp [Submodule.distributionAnnihilator, Submodule.mem_dualAnnihilator]
 
 /-- Multiplication by a central element preserving `U` preserves its distribution annihilator
 when `U` is closed under inversion of test functions. -/
 theorem mul_mem_distributionAnnihilator
     (hinv : ∀ f ∈ U, compactlySupported.congrLeftₗ A A (Homeomorph.inv G) f ∈ U)
-    (hz : convolution z ∈ U.endPreserving A) (hy : y ∈ distributionAnnihilator U) :
-    z * y ∈ distributionAnnihilator U := by
+    (hz : convolution z ∈ U.endPreserving A) (hy : y ∈ U.distributionAnnihilator) :
+    z * y ∈ U.distributionAnnihilator := by
   refine mem_distributionAnnihilator.mpr fun f hf ↦ ?_
   rw [mul_comm, toDistribution_mul]
   have hpres := (Submodule.mem_endPreserving A).mp hz
@@ -78,18 +72,20 @@ theorem mul_mem_distributionAnnihilator
 distribution annihilator exactly when evaluation at the identity vanishes on the submodule. -/
 theorem comap_convolution_le_distributionAnnihilator_iff
     (hinv : ∀ f ∈ U, compactlySupported.congrLeftₗ A A (Homeomorph.inv G) f ∈ U) :
-    ((U.endPreserving A).comap convolution).toSubmodule ≤ distributionAnnihilator U ↔
+    ((U.endPreserving A).comap convolution).toSubmodule ≤ U.distributionAnnihilator ↔
       ∀ f ∈ U, (f : LocallyConstant G A) 1 = 0 := by
-  rw [← one_mem_distributionAnnihilator_iff]
-  refine ⟨fun h ↦ h (Subalgebra.one_mem _), fun h z hz ↦ ?_⟩
-  simpa only [mul_one] using mul_mem_distributionAnnihilator hinv
-    (z := z) ((Subalgebra.mem_comap _ _ _).mp hz) h
+  calc
+    _ ↔ 1 ∈ U.distributionAnnihilator := by
+      refine ⟨fun h ↦ h (Subalgebra.one_mem _), fun h z hz ↦ ?_⟩
+      simpa only [mul_one] using mul_mem_distributionAnnihilator hinv
+        (z := z) ((Subalgebra.mem_comap _ _ _).mp hz) h
+    _ ↔ _ := by simp
 
 /-- The convolution stabilizer acts on the distribution annihilator by multiplication.
 This action requires no condition on evaluation at the identity. -/
 def distributionAnnihilatorAction
     (hinv : ∀ f ∈ U, compactlySupported.congrLeftₗ A A (Homeomorph.inv G) f ∈ U) :
-    (U.endPreserving A).comap convolution →ₐ[A] Module.End A (distributionAnnihilator U) :=
+    (U.endPreserving A).comap convolution →ₐ[A] Module.End A U.distributionAnnihilator :=
   ((Algebra.lmul A (SmoothCenter.{max u v} A G)).comp
     ((U.endPreserving A).comap convolution).val).restrictEnd _ <| by
       intro z y hy
@@ -100,7 +96,7 @@ def distributionAnnihilatorAction
 @[simp]
 theorem coe_distributionAnnihilatorAction_apply
     (hinv : ∀ f ∈ U, compactlySupported.congrLeftₗ A A (Homeomorph.inv G) f ∈ U)
-    (z : (U.endPreserving A).comap convolution) (y : distributionAnnihilator U) :
+    (z : (U.endPreserving A).comap convolution) (y : U.distributionAnnihilator) :
     (distributionAnnihilatorAction hinv z y : SmoothCenter.{max u v} A G) = z.val * y.val := by
   simp only [distributionAnnihilatorAction, AlgHom.coe_restrictEnd_apply, AlgHom.comp_apply,
     Subalgebra.val_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
@@ -112,14 +108,6 @@ section Detection
 variable {y z : SmoothCenter.{max u v} A G}
 
 variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
-
-/-- A central element whose entire convolution image vanishes at the identity is zero. -/
-theorem eq_zero_of_convolution_apply_one_eq_zero
-    (h : ∀ f, (convolution z f : LocallyConstant G A) 1 = 0) : z = 0 := by
-  apply toDistribution_injective
-  rw [map_zero]
-  exact LocallyConstantDistribution.ext fun f ↦ by
-    rw [toDistribution_apply, LocallyConstantDistribution.zero_apply, h]
 
 /-- A submodule of linear forms detects central elements by their dual actions if every
 test killed by all the forms vanishes at the identity. The forms need not themselves
