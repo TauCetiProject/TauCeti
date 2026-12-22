@@ -18,6 +18,10 @@ by a global group point is an automorphism. The orbit morphism intertwines left
 translation on the group with translation on the acted-on object. Moving its base
 point corresponds instead to right multiplication on the group.
 
+The action morphism `G ⊗ X ⟶ X` sends a point `r` to the action of its first component on its second
+(`TauCeti.comp_smul_eq_fst_smul_snd`), also for additive actions
+(`TauCeti.comp_vadd_eq_fst_vadd_snd`).
+
 A morphism is equivariant exactly when it commutes with the action on points with values in
 every object (`TauCeti.isModHom_iff_map_smul`). A point `x : Z ⟶ X` of a pseudo-torsor, an
 action for which `(g, x) ↦ (g • x, x)` is an isomorphism, trivialises it over `Z`
@@ -49,6 +53,16 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
 section Monoid
 
 variable (G : C) [MonObj G] {X Y : C} [ModObj G X] [ModObj G Y]
+
+variable {G} in
+/-- The action morphism on a point `r` of `G ⊗ X` is the action of its first component on its second
+component. -/
+@[to_additive comp_vadd_eq_fst_vadd_snd
+/-- The additive action morphism on a point `r` of `G ⊗ X` is the action of its first component on
+its second component. -/]
+theorem comp_smul_eq_fst_smul_snd {T : C} (r : T ⟶ G ⊗ X) :
+    r ≫ γ[G, X] = (r ≫ fst G X) • (r ≫ snd G X) := by
+  rw [Hom.smul_def, ← comp_lift, lift_fst_snd, Category.comp_id]
 
 /-- The orbit morphism of a global point, sending `g` to `g • x`. -/
 def orbitMap (x : 𝟙_ C ⟶ X) : G ⟶ X :=

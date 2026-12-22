@@ -22,6 +22,8 @@ extreme cases of the quotient stack `[X/R]`.
   the action of a trivial group on `X` is `X`.
 * If there is exactly one arrow of `G` between any two sections of `X` and `X` locally has sections,
   then `[X/R]` is the terminal stack (`TauCeti.Stack.quotient.isEquivalence_terminal_lift_app`).
+  Over an object at which `X` has a section this needs no stack condition
+  (`TauCeti.Stack.quotient.isEquivalence_terminal_lift_app_of_nonempty`).
   For example, the quotient stack of the action of a group on itself by translation is a point.
 -/
 
@@ -87,22 +89,39 @@ theorem nonempty_unique_hom : Nonempty (Unique (A ⟶ B)) := ⟨{
 
 end SimplyTransitive
 
+variable (hG : ∀ ⦃U : Cᵒᵖ⦄ (x y : G.X.obj U), ∃! r : G.R.obj U, G.s.app U r = x ∧ G.t.app U r = y)
+
+/-- If there is exactly one arrow of `G` between any two sections of `X`, then the projection of
+`[X/R]` to the terminal pseudofunctor is fully faithful on fibres. -/
+private noncomputable def fullyFaithfulTerminalLiftApp (U : C) :
+    ((terminal.lift (quotient J G)).app (.mk (op U))).toFunctor.FullyFaithful where
+  preimage {A B} _ := (nonempty_unique_hom J hG A B).some.default
+  map_preimage _ := Subsingleton.elim _ _
+  preimage_map {A B} φ := ((nonempty_unique_hom J hG A B).some.uniq φ).symm
+
+include hG in
+/-- **The quotient by a simply transitive groupoid is a point over an object with a section.** If
+there is exactly one arrow of `G` between any two sections of `X`, and `X` has a section over `U`,
+then the projection of `[X/R]` to the terminal pseudofunctor is an equivalence on fibres over `U`.
+-/
+theorem isEquivalence_terminal_lift_app_of_nonempty (U : C) (hU : Nonempty (G.X.obj (op U))) :
+    ((terminal.lift (quotient J G)).app (.mk (op U))).toFunctor.IsEquivalence where
+  faithful := (fullyFaithfulTerminalLiftApp J G hG U).faithful
+  full := (fullyFaithfulTerminalLiftApp J G hG U).full
+  essSurj := ⟨fun _ ↦ ⟨(unitFunctor J G U).obj ⟨hU.some⟩, ⟨eqToIso (Subsingleton.elim _ _)⟩⟩⟩
+
+include hG in
 /-- **The quotient by a simply transitive groupoid is a point.** If there is exactly one arrow of
 `G` between any two sections of `X`, if `X` locally has sections and if `[X/R]` is a stack, then the
 projection of `[X/R]` to the terminal pseudofunctor is an equivalence on fibres. -/
 theorem isEquivalence_terminal_lift_app [(quotient J G).IsStack J]
-    (hG : ∀ ⦃U : Cᵒᵖ⦄ (x y : G.X.obj U),
-      ∃! r : G.R.obj U, G.s.app U r = x ∧ G.t.app U r = y)
     (hX : ∀ U : C, ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f → Nonempty (G.X.obj (op V))) (U : C) :
     ((terminal.lift (quotient J G)).app (.mk (op U))).toFunctor.IsEquivalence :=
   have : (terminal.lift (quotient J G)).IsLocallyEssSurj J := ⟨fun {V} _ ↦ by
     obtain ⟨S, hS, h⟩ := hX V
-    exact ⟨S, hS, fun W f hf ↦ ⟨(Obj.toObjFunctor J _ W).obj ⟨(h f hf).some⟩,
+    exact ⟨S, hS, fun W f hf ↦ ⟨(unitFunctor J G W).obj ⟨(h f hf).some⟩,
       ⟨eqToIso (Subsingleton.elim _ _)⟩⟩⟩⟩
-  StrongTrans.isEquivalence_of_isLocallyEssSurj (J := J) _ (fun V ↦
-    { preimage {A B} _ := (nonempty_unique_hom J hG A B).some.default
-      map_preimage _ := Subsingleton.elim _ _
-      preimage_map {A B} φ := ((nonempty_unique_hom J hG A B).some.uniq φ).symm }) U
+  StrongTrans.isEquivalence_of_isLocallyEssSurj (J := J) _ (fullyFaithfulTerminalLiftApp J G hG) U
 
 end TauCeti.Stack.quotient
 

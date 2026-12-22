@@ -16,8 +16,9 @@ sets on a category `C`. An action of `M` on `G` consists of actions of `M` on `X
 which the structure maps of `G` are equivariant: for every section `c` of `M` over `U`, the maps
 `x ↦ c • x` and `r ↦ c • r` form an endofunctor of the groupoid of sections of `G` over `U`.
 
-For example, if a monoid object acts on an object `X` and on a group object `E` acting on `X`, and
-`c • (e • x) = (c • e) • (c • x)`, then it acts on the action groupoid of `E` on `X`.
+For example, let `E` be an additive group object acting on an object `X`. If a monoid object acts on
+`X` and, by additive maps, on `E`, and `c • (e +ᵥ x) = c • e +ᵥ c • x`, then it acts on the action
+groupoid of `E` on `X` (`TauCeti.CategoryTheory.AddModObj.actionGroupoid.monoidAction`).
 
 ## Main declarations
 
@@ -36,14 +37,6 @@ open CategoryTheory Opposite
 namespace TauCeti.CategoryTheory.GroupoidObject
 
 variable {C : Type u} [Category.{v} C]
-
-/-- An arrow from `x` to `x` which is equal to its square is the identity arrow of `x`. -/
-lemma eq_e_of_c_self (G : GroupoidObject.{w} C) {U : Cᵒᵖ} {r : G.R.obj U} {x : G.X.obj U}
-    (hs : G.s.app U r = x) (ht : G.t.app U r = x) (h : G.c r r (ht.trans hs.symm) = r) :
-    r = G.e.app U x := by
-  let φ : (⟨x⟩ : Fiber.{w} G U) ⟶ ⟨x⟩ := ⟨r, hs, ht⟩
-  have hφ : φ ≫ φ = φ ≫ 𝟙 _ := (Fiber.hom_ext h).trans (Category.comp_id φ).symm
-  exact congrArg Fiber.Hom.arr ((cancel_epi φ).1 hφ)
 
 /-- An action of a presheaf of monoids `M` on a groupoid object `G = (X, R)`: actions of `M` on the
 presheaves `X` and `R` which commute with the source, the target and the composition. -/

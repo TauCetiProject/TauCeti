@@ -104,7 +104,6 @@ lemma arrow_map (φ : A ⟶ B) ⦃T : C⦄ ⦃i : A.ι⦄ ⦃j : B.ι⦄ (a : T 
   rw [map, arrow_homOfArrow]
 
 /-- The endofunctor `A ↦ c • A` of the fibre of the quotient stack over `U`. -/
-@[expose]
 def functor : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U ⥤
     Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U where
   obj := obj α c
@@ -435,12 +434,6 @@ private lemma map_e_map {T T' : C} (g : T' ⟶ T) (a : T ⟶ U) (y : G.X.obj (op
     G.R.map g.op (G.e.app _ (G.X.map a.op y)) = G.e.app _ (G.X.map (g ≫ a).op y) := by
   simp
 
-omit [HasPullbacks C] in
-private lemma c_eq_right {T : Cᵒᵖ} {r r' : G.R.obj T} {y : G.X.obj T} (h : r = G.e.app T y)
-    (H : G.t.app T r = G.s.app T r') : G.c r r' H = r' := by
-  subst h
-  exact G.e_c' _ _ _
-
 /-- The isomorphism `c • π x ≅ π (c • x)` given by identity arrows, where `π` is the projection from
 the prestack of `G` to the quotient stack. -/
 def smulUnitIso : smul.obj α c ((unitFunctor J G U).obj x) ≅
@@ -453,9 +446,11 @@ def smulUnitIso : smul.obj α c ((unitFunctor J G U).obj x) ≅
     (fun T i a T' g ↦ map_e_map g a _)
     (fun T i i' (a a' : T ⟶ U) (h : a ≫ 𝟙 U = a' ≫ 𝟙 U) ↦ by
       obtain rfl : a = a' := by simpa using h
-      exact c_eq_right (transition_self (smul.obj α c ((unitFunctor J G U).obj x)) a h) _))
+      exact G.c_eq_right_of_eq_e
+        (transition_self (smul.obj α c ((unitFunctor J G U).obj x)) a h) _))
 
 /-- The arrows of `smulUnitIso` are identity arrows. -/
+@[simp]
 lemma arrow_smulUnitIso_hom ⦃T : C⦄ ⦃i j : PUnit.{w + 1}⦄ (a b : T ⟶ U)
     (h : a ≫ 𝟙 U = b ≫ 𝟙 U) :
     arrow (smulUnitIso J α c x).hom (i := i) (j := j) a b h =
@@ -504,6 +499,7 @@ def smulIsoUnit (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U) : smul.o
     (fun T i i' a a' h ↦ by simp only [transition_ofCocycle, hR, e_c']; rw [h]))
 
 /-- The arrows of `smulIsoUnit` are identity arrows. -/
+@[simp]
 lemma arrow_smulIsoUnit_hom (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U) ⦃T : C⦄
     ⦃i : A.ι⦄ ⦃j : PUnit.{w + 1}⦄ (a : T ⟶ A.X i) (b : T ⟶ U) (h : a ≫ A.f i = b ≫ 𝟙 U) :
     arrow (smulIsoUnit J α z x₀ hX hR A).hom (j := j) a b h =

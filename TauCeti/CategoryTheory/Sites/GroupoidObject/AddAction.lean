@@ -47,11 +47,6 @@ namespace TauCeti.CategoryTheory.AddModObj
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
 
-/-- The action morphism, on points of `E ⊗ X`. -/
-lemma comp_vadd {E X T : C} [AddGrpObj E] [AddModObj E X] (r : T ⟶ E ⊗ X) :
-    r ≫ δ[E,X] = (r ≫ fst E X) +ᵥ (r ≫ snd E X) := by
-  rw [Hom.vadd_def, ← comp_lift, lift_fst_snd, Category.comp_id]
-
 /-- The action groupoid of an additive group object `E` acting on `X`: objects are points of `X`,
 arrows are points of `E ⊗ X`, a point `(e, x)` goes from `x` to `e +ᵥ x`, and `(e, x)` followed by
 `(e', e +ᵥ x)` is `(e' + e, x)`. It is an abbreviation because its sections are, by definition,
@@ -73,13 +68,14 @@ abbrev actionGroupoid (E X : C) [AddGrpObj E] [AddModObj E X] : GroupoidObject.{
     rw [comp_lift, AddMonObj.comp_add, Category.assoc, Category.assoc, Category.assoc]
   s_e U := fun (x : unop U ⟶ X) ↦ show (x ≫ lift 0 (𝟙 X)) ≫ snd E X = x by simp
   t_e U := fun (x : unop U ⟶ X) ↦ show (x ≫ lift 0 (𝟙 X)) ≫ δ[E,X] = x by
-    rw [comp_vadd, Category.assoc, Category.assoc, lift_fst, lift_snd, AddMonObj.comp_zero,
-      zero_vadd, Category.comp_id]
+    rw [comp_vadd_eq_fst_vadd_snd, Category.assoc, Category.assoc, lift_fst, lift_snd,
+      AddMonObj.comp_zero, zero_vadd, Category.comp_id]
   s_c U := fun (f g : unop U ⟶ E ⊗ X) _ ↦
     show lift (g ≫ fst E X + f ≫ fst E X) (f ≫ snd E X) ≫ snd E X = f ≫ snd E X by simp
   t_c U := fun (f g : unop U ⟶ E ⊗ X) (h : f ≫ δ[E,X] = g ≫ snd E X) ↦
     show lift (g ≫ fst E X + f ≫ fst E X) (f ≫ snd E X) ≫ δ[E,X] = g ≫ δ[E,X] by
-    rw [comp_vadd, comp_vadd, lift_fst, lift_snd, add_vadd, ← comp_vadd f, h]
+    rw [comp_vadd_eq_fst_vadd_snd, comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, add_vadd,
+      ← comp_vadd_eq_fst_vadd_snd f, h]
   e_c U := fun (f : unop U ⟶ E ⊗ X) ↦
     show lift (f ≫ fst E X + ((f ≫ snd E X) ≫ lift 0 (𝟙 X)) ≫ fst E X)
       (((f ≫ snd E X) ≫ lift 0 (𝟙 X)) ≫ snd E X) = f by
@@ -97,8 +93,8 @@ abbrev actionGroupoid (E X : C) [AddGrpObj E] [AddModObj E X] : GroupoidObject.{
     show (f ≫ lift (-fst E X) δ[E,X]) ≫ snd E X = f ≫ δ[E,X] by simp
   t_i U := fun (f : unop U ⟶ E ⊗ X) ↦
     show (f ≫ lift (-fst E X) δ[E,X]) ≫ δ[E,X] = f ≫ snd E X by
-    rw [comp_vadd, Category.assoc, Category.assoc, lift_fst, lift_snd, comp_vadd f,
-      AddGrpObj.comp_neg, neg_vadd_vadd]
+    rw [comp_vadd_eq_fst_vadd_snd, Category.assoc, Category.assoc, lift_fst, lift_snd,
+      comp_vadd_eq_fst_vadd_snd f, AddGrpObj.comp_neg, neg_vadd_vadd]
   c_i U := fun (f : unop U ⟶ E ⊗ X) ↦
     show lift ((f ≫ lift (-fst E X) δ[E,X]) ≫ fst E X + f ≫ fst E X) (f ≫ snd E X) =
       (f ≫ snd E X) ≫ lift 0 (𝟙 X) by
@@ -180,7 +176,7 @@ def monoidAction
     lift_snd (c • (r ≫ fst E X)) (c • (r ≫ snd E X))
   t_smulR U := fun (c : unop U ⟶ R) (r : unop U ⟶ E ⊗ X) ↦
     show lift (c • (r ≫ fst E X)) (c • (r ≫ snd E X)) ≫ δ[E,X] = c • (r ≫ δ[E,X]) by
-    rw [comp_vadd, comp_vadd, lift_fst, lift_snd, smul_vadd_distrib]
+    rw [comp_vadd_eq_fst_vadd_snd, comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, smul_vadd_distrib]
   smulR_c U := fun (c : unop U ⟶ R) (r r' : unop U ⟶ E ⊗ X) _ ↦
     show lift (c • (lift (r' ≫ fst E X + r ≫ fst E X) (r ≫ snd E X) ≫ fst E X))
         (c • (lift (r' ≫ fst E X + r ≫ fst E X) (r ≫ snd E X) ≫ snd E X)) =

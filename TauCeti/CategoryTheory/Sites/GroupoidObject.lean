@@ -141,6 +141,18 @@ lemma c_e' {U : Cᵒᵖ} (f : G.R.obj U) (y : G.X.obj U)
   obtain rfl : y = G.t.app U f := (G.s_e y).symm.trans h.symm
   exact G.c_e f
 
+/-- Composing an identity arrow, given by an equation, followed by `r'` gives `r'`. -/
+lemma c_eq_right_of_eq_e {U : Cᵒᵖ} {r r' : G.R.obj U} {x : G.X.obj U} (h : r = G.e.app U x)
+    (H : G.t.app U r = G.s.app U r') : G.c r r' H = r' := by
+  subst h
+  exact G.e_c' _ _ _
+
+/-- Composing `r` followed by an identity arrow, given by an equation, gives `r`. -/
+lemma c_eq_left_of_eq_e {U : Cᵒᵖ} {r r' : G.R.obj U} {y : G.X.obj U} (h : r' = G.e.app U y)
+    (H : G.t.app U r = G.s.app U r') : G.c r r' H = r := by
+  subst h
+  exact G.c_e' _ _ _
+
 variable {G} in
 /-- If the presheaf of arrows is separated, so is the presheaf of objects, since the identities
 `e : X ⟶ R` are a section of the source `s : R ⟶ X`. -/
@@ -235,6 +247,14 @@ lemma functor_ext {D : Type*} [Category* D] {F F' : D ⥤ Fiber.{w'} G U}
     (fun _ _ f ↦ hom_eq_eqToHom_comp _ _ (Fiber.ext (hobj _)) (Fiber.ext (hobj _)) (hmap f))
 
 end Fiber
+
+/-- An arrow from `x` to `x` which is equal to its square is the identity arrow of `x`. -/
+lemma eq_e_of_c_self (G : GroupoidObject.{w} C) {U : Cᵒᵖ} {r : G.R.obj U} {x : G.X.obj U}
+    (hs : G.s.app U r = x) (ht : G.t.app U r = x) (h : G.c r r (ht.trans hs.symm) = r) :
+    r = G.e.app U x := by
+  let φ : (⟨x⟩ : Fiber.{w} G U) ⟶ ⟨x⟩ := ⟨r, hs, ht⟩
+  have hφ : φ ≫ φ = φ ≫ 𝟙 _ := (Fiber.hom_ext h).trans (Category.comp_id φ).symm
+  exact congrArg Fiber.Hom.arr ((cancel_epi φ).1 hφ)
 
 section Hom
 

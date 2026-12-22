@@ -22,7 +22,7 @@ determines it in three cases.
 
 * If `E` is trivial, then `[X/E]` is `X`.
 * The quotient of `E` by its action on itself by translation is a point.
-* The quotient of a point by `E` is a gerbe, the classifying stack `BE`.
+* The quotient of a point by `E` is a gerbe over the terminal stack.
 
 ## Main declarations
 
@@ -73,11 +73,10 @@ theorem isEquivalence_π_app [IsIso (toUnit E)] (T : C) :
 attribute [local instance] AddModObj.regular in
 /-- **The quotient by translation is a point.** If `E` acts on itself by translation, then the
 projection of `[E/E]` to the terminal pseudofunctor is an equivalence on fibres. -/
-theorem isEquivalence_terminal_lift_app_regular
-    [(Stack.quotient J (actionGroupoid E E)).IsStack J] (T : C) :
+theorem isEquivalence_terminal_lift_app_regular (T : C) :
     ((Stack.terminal.lift (Stack.quotient J (actionGroupoid E E))).app
       (.mk (op T))).toFunctor.IsEquivalence :=
-  Stack.quotient.isEquivalence_terminal_lift_app J (G := actionGroupoid E E)
+  Stack.quotient.isEquivalence_terminal_lift_app_of_nonempty J (G := actionGroupoid E E)
     (fun U (x y : unop U ⟶ E) ↦ by
       -- the arrow from `x` to `y` is `(y - x, x)`
       -- the action of `E` on itself is addition, by definition of `AddModObj.regular`
@@ -86,11 +85,11 @@ theorem isEquivalence_terminal_lift_app_regular
         ⟨(hs : r ≫ snd E E = x), (ht : r ≫ δ[E,E] = y)⟩ ↦ ?_⟩
       · -- the target of an arrow `r` is `r ≫ δ[E,E]`
         change lift (y + -x) x ≫ δ[E,E] = y
-        rw [comp_vadd, lift_fst, lift_snd, hvadd, neg_add_cancel_right]
-      · rw [comp_vadd, hs, hvadd] at ht
+        rw [comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, hvadd, neg_add_cancel_right]
+      · rw [comp_vadd_eq_fst_vadd_snd, hs, hvadd] at ht
         subst ht
         rw [add_neg_cancel_right, ← hs, ← comp_lift, lift_fst_snd, Category.comp_id])
-    (fun U ↦ ⟨⊤, J.top_mem U, fun V _ _ ↦ ⟨(0 : V ⟶ E)⟩⟩) T
+    T ⟨(0 : T ⟶ E)⟩
 
 /-- **The quotient of a point is a gerbe.** The quotient stack of an action of `E` on the terminal
 object is a gerbe over the terminal pseudofunctor. -/
