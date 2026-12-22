@@ -44,16 +44,6 @@ universe u
 
 variable {X : Type u} [MeasurableSpace X] {T : X → X} {μ : Measure X} [IsProbabilityMeasure μ]
 
-/-- The deviation of a correlation from the product of the measures is at most `1`. -/
-private theorem abs_measureReal_inter_sub_le (A B : Set X) :
-    |μ.real (A ∩ B) - μ.real A * μ.real B| ≤ 1 := by
-  have h₁ : μ.real A * μ.real B ≤ 1 :=
-    (mul_le_of_le_one_right measureReal_nonneg measureReal_le_one).trans measureReal_le_one
-  have h₂ : 0 ≤ μ.real A * μ.real B := mul_nonneg measureReal_nonneg measureReal_nonneg
-  rw [abs_le]
-  constructor <;> linarith [measureReal_nonneg (μ := μ) (s := A ∩ B),
-    measureReal_le_one (μ := μ) (s := A ∩ B)]
-
 /-- **Weak mixing with squared deviations.** A map preserving a probability measure is weakly mixing
 exactly when, for all measurable sets `A` and `B`, the Cesàro means of
 `(μ(A ∩ T⁻ⁿ B) - μ(A) μ(B))²` tend to `0`. -/
@@ -65,7 +55,9 @@ theorem weakMixing_iff_tendsto_cesaro_sq (hT : MeasurePreserving T μ μ) :
   refine (weakMixing_iff_tendsto_cesaro hT).trans (forall₄_congr fun A B _ hB ↦ ?_)
   refine tendsto_cesaro_abs_iff_tendsto_cesaro_sq (C := 1) fun n ↦ ?_
   rw [← (hT.iterate n).measureReal_preimage hB.nullMeasurableSet]
-  exact abs_measureReal_inter_sub_le _ _
+  exact abs_sub_le_of_nonneg_of_le measureReal_nonneg measureReal_le_one
+    (mul_nonneg measureReal_nonneg measureReal_nonneg)
+    ((mul_le_of_le_one_right measureReal_nonneg measureReal_le_one).trans measureReal_le_one)
 
 /-- **Weak mixing as convergence along a set of density one.** A map preserving a probability
 measure is weakly mixing exactly when, for all measurable sets `A` and `B`, there is a set `J ⊆ ℕ`
@@ -79,7 +71,9 @@ theorem weakMixing_iff_exists_density_one (hT : MeasurePreserving T μ μ) :
   refine (tendsto_cesaro_iff_exists_density_one (fun n ↦ abs_nonneg _) (C := 1) fun n ↦ ?_).trans
     (exists_congr fun J ↦ and_congr_right fun _ ↦ ?_)
   · rw [← (hT.iterate n).measureReal_preimage hB.nullMeasurableSet]
-    exact abs_measureReal_inter_sub_le _ _
+    exact abs_sub_le_of_nonneg_of_le measureReal_nonneg measureReal_le_one
+      (mul_nonneg measureReal_nonneg measureReal_nonneg)
+      ((mul_le_of_le_one_right measureReal_nonneg measureReal_le_one).trans measureReal_le_one)
   · rw [tendsto_iff_norm_sub_tendsto_zero (b := μ.real A * μ.real B)]
     simp only [Real.norm_eq_abs]
 

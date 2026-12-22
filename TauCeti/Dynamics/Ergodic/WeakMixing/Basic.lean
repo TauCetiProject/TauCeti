@@ -56,12 +56,18 @@ theorem weakMixing_iff_weakMixingSMul_iterateMulAct (hT : MeasurePreserving T μ
   rw [weakMixingSMul_iterateMulAct_iff hT.measurable]
   exact ⟨fun h ↦ h.ergodic_prodMap, fun h ↦ ⟨hT, h⟩⟩
 
-/-- **Weak mixing implies ergodicity.** -/
-theorem WeakMixing.ergodic [IsProbabilityMeasure μ] (h : WeakMixing T μ) : Ergodic T μ := by
-  have : MeasurableConstSMul (IterateMulAct T) X :=
-    ⟨fun n ↦ h.measurable.iterate n.val⟩
-  exact (ergodicSMul_iterateMulAct h.measurable).1
-    ((weakMixing_iff_weakMixingSMul_iterateMulAct h.toMeasurePreserving).1 h).ergodicSMul
+/-- **Weak mixing implies ergodicity.** If `s` is invariant under `T` then `s × s` is invariant
+under `T × T`, so `μ(s)² = 0` or `μ(sᶜ)² ≤ (μ × μ)((s × s)ᶜ) = 0`. -/
+theorem WeakMixing.ergodic [SFinite μ] (h : WeakMixing T μ) : Ergodic T μ := by
+  refine .of_preimage_eq h.toMeasurePreserving fun s hs hinv ↦ ?_
+  have hinv₂ : Prod.map T T ⁻¹' s ×ˢ s = s ×ˢ s := by rw [Set.preimage_prod_map_prod, hinv]
+  rw [eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ]
+  refine (h.ergodic_prodMap.measure_self_or_compl_eq_zero (hs.prod hs).nullMeasurableSet
+    (.of_eq hinv₂)).imp (fun h₀ ↦ ?_) fun h₀ ↦ ?_
+  · rwa [Measure.prod_prod, mul_self_eq_zero] at h₀
+  · have hsub : sᶜ ×ˢ sᶜ ⊆ (s ×ˢ s)ᶜ := fun _ hp hp' ↦ hp.1 hp'.1
+    have h₁ := measure_mono_null hsub h₀
+    rwa [Measure.prod_prod, mul_self_eq_zero] at h₁
 
 /-- **Strong mixing implies weak mixing.** -/
 theorem IsMixingOfOrder.weakMixing [IsProbabilityMeasure μ] (h : IsMixingOfOrder T μ 1) :

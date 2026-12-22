@@ -34,6 +34,12 @@ works: if `n < N` is not in `J` then `a n > √(c N)`, so by Markov's inequality
   `a` is Cesàro close to a constant and `b` is bounded;
 * `TauCeti.tendsto_cesaro_comp_mul`: if a nonnegative sequence tends to `0` in Cesàro mean, so does
   its subsequence along the multiples of `k ≥ 1`.
+
+## References
+
+* P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
+  1982, Theorem 1.20, for the statement of the lemma of Koopman and von Neumann; the proof here
+  chooses the set of density one directly from the tails of the Cesàro means.
 -/
 
 public section

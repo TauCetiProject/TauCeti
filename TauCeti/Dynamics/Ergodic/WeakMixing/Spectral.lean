@@ -10,13 +10,13 @@ public import TauCeti.Dynamics.Ergodic.Eigenfunction
 public import TauCeti.Dynamics.Ergodic.WeakMixing.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
-import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Correlation
 import TauCeti.Analysis.Normed.Operator.LinearIsometry.Pow
-import TauCeti.Analysis.SpecificLimits.Cesaro.Density
 import TauCeti.Dynamics.Ergodic.Action.Mixing.L2
 import TauCeti.Dynamics.Ergodic.WeakMixing.Product
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Group.Circle.Wiener
+import TauCeti.MeasureTheory.Function.L2Space.MeanZero
+import TauCeti.MeasureTheory.Function.L2Space.MeasurePreserving
 
 /-!
 # Spectral characterizations of weak and strong mixing of a map
@@ -41,8 +41,9 @@ The first three are proved in a cycle.
 2. The mass of the atom of `σ_f` at `a` is the squared norm of the projection of `f` to the
    eigenspace of `U` for `a`. If eigenvectors are constant and `∫ f = 0`, this projection is `0`.
 3. If `σ_f` has no atoms, Wiener's lemma gives `N⁻¹ ∑_{n < N} |⟪f, Uⁿ f⟫|² → 0`. Removing the square
-   and polarizing, `N⁻¹ ∑_{n < N} |⟪g, Uⁿ f⟫| → 0` for all `f`, `g` of integral `0`. Apply this to
-   `1_B - μ(B)` and `1_A - μ(A)`.
+   and polarizing, `N⁻¹ ∑_{n < N} |⟪g, Uⁿ f⟫| → 0` for all `f`, `g` of integral `0`
+   (`LinearIsometry.tendsto_cesaro_norm_inner_pow_of_forall_mem`). Apply this to `1_B - μ(B)` and
+   `1_A - μ(A)`.
 4. If set correlations decay in Cesàro mean then an invariant set has `μ(A) = μ(A)²`, so `T` is
    ergodic, and then `T × T` is ergodic by
    `MeasureTheory.MeasurePreserving.ergodic_prodMap_of_tendsto_cesaro`.
@@ -59,73 +60,6 @@ open scoped InnerProductSpace ComplexConjugate
 
 namespace TauCeti
 
-/-! ### Correlations of a linear isometry -/
-
-section Hilbert
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] (U : H →ₗᵢ[ℂ] H)
-
-/-- Polarization: the correlation of two vectors is at most a quarter of the sum of the correlations
-of the vectors `f ± g` and `f ± i g` with themselves. -/
-private theorem norm_inner_pow_le (n : ℕ) (f g : H) :
-    ‖⟪g, (U ^ n) f⟫_ℂ‖ ≤ (‖⟪f + g, (U ^ n) (f + g)⟫_ℂ‖ + ‖⟪f - g, (U ^ n) (f - g)⟫_ℂ‖ +
-      ‖⟪f + Complex.I • g, (U ^ n) (f + Complex.I • g)⟫_ℂ‖ +
-      ‖⟪f - Complex.I • g, (U ^ n) (f - Complex.I • g)⟫_ℂ‖) / 4 :=
-  (U ^ n).toLinearMap.norm_inner_le_add g f
-
-/-- If the correlations `⟪v, Uⁿ v⟫` of every `v ∈ K` tend to `0` along a sequence of averages, or
-along `n → ∞`, so do the correlations of any two vectors of `K`. Here `L N a` is the average. -/
-private theorem tendsto_norm_inner_pow_of_forall_mem {K : Submodule ℂ H} {L : ℕ → (ℕ → ℝ) → ℝ}
-    (hL0 : ∀ N a, (∀ n, 0 ≤ a n) → 0 ≤ L N a) (hLmono : ∀ N a b, (∀ n, a n ≤ b n) → L N a ≤ L N b)
-    (hLadd : ∀ N a b, L N (fun n ↦ a n + b n) = L N a + L N b)
-    (hLdiv : ∀ N a, L N (fun n ↦ a n / 4) = L N a / 4)
-    (h : ∀ v ∈ K, Tendsto (fun N ↦ L N fun n ↦ ‖⟪v, (U ^ n) v⟫_ℂ‖) atTop (𝓝 0))
-    {f g : H} (hf : f ∈ K) (hg : g ∈ K) :
-    Tendsto (fun N ↦ L N fun n ↦ ‖⟪g, (U ^ n) f⟫_ℂ‖) atTop (𝓝 0) := by
-  have hIg := K.smul_mem Complex.I hg
-  have hlim := ((((h _ (K.add_mem hf hg)).add (h _ (K.sub_mem hf hg))).add
-    (h _ (K.add_mem hf hIg))).add (h _ (K.sub_mem hf hIg))).div_const 4
-  simp only [add_zero, zero_div] at hlim
-  refine squeeze_zero (fun N ↦ hL0 N _ fun n ↦ norm_nonneg _) (fun N ↦ ?_) hlim
-  exact (hLmono N _ _ fun n ↦ norm_inner_pow_le U n f g).trans_eq (by simp only [hLdiv, hLadd])
-
-/-- If the spectral measures of the vectors of a subspace have no atoms, the correlations of any two
-of its vectors tend to `0` in Cesàro mean. -/
-private theorem tendsto_cesaro_norm_inner_pow {K : Submodule ℂ H}
-    (h : ∀ v ∈ K, ∀ z, U.spectralMeasure v {z} = 0) {f g : H} (hf : f ∈ K) (hg : g ∈ K) :
-    Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, ‖⟪g, (U ^ n) f⟫_ℂ‖) atTop (𝓝 0) := by
-  refine tendsto_norm_inner_pow_of_forall_mem U
-    (L := fun N a ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n)
-    (fun N a ha ↦ mul_nonneg (by positivity) (Finset.sum_nonneg fun n _ ↦ ha n))
-    (fun N a b hab ↦ mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun n _ ↦ hab n) (by positivity))
-    (fun N a b ↦ by rw [Finset.sum_add_distrib, mul_add])
-    (fun N a ↦ by rw [← Finset.sum_div, mul_div_assoc]) (fun v hv ↦ ?_) hf hg
-  have hW := (Measure.tendsto_average_norm_integral_pow_sq_zero_iff (U.spectralMeasure v)).2
-    (h v hv)
-  simp only [LinearIsometry.integral_pow_spectralMeasure] at hW
-  simpa only [abs_norm] using tendsto_cesaro_abs_of_tendsto_cesaro_sq hW
-
-/-- If the correlations of the vectors of a subspace with themselves tend to `0`, so do the
-correlations of any two of its vectors. -/
-private theorem tendsto_inner_pow {K : Submodule ℂ H}
-    (h : ∀ v ∈ K, Tendsto (fun n : ℕ ↦ ⟪v, (U ^ n) v⟫_ℂ) atTop (𝓝 0)) {f g : H} (hf : f ∈ K)
-    (hg : g ∈ K) : Tendsto (fun n : ℕ ↦ ⟪g, (U ^ n) f⟫_ℂ) atTop (𝓝 0) :=
-  tendsto_zero_iff_norm_tendsto_zero.2 <| tendsto_norm_inner_pow_of_forall_mem U
-    (L := fun n a ↦ a n) (fun n _ ha ↦ ha n) (fun n _ _ hab ↦ hab n) (fun _ _ _ ↦ rfl)
-    (fun _ _ ↦ rfl) (fun v hv ↦ tendsto_zero_iff_norm_tendsto_zero.1 (h v hv)) hf hg
-
-/-- A finite measure whose nonnegative moments are the correlations of `f` is the spectral measure
-of `f`. -/
-private theorem exists_measure_iff (f : H) (P : Measure Circle → Prop) :
-    (∃ σ : Measure Circle, IsFiniteMeasure σ ∧
-      (∀ n : ℕ, ∫ z, (z : ℂ) ^ n ∂σ = ⟪f, (U.toLinearMap ^ n) f⟫_ℂ) ∧ P σ) ↔
-      P (U.spectralMeasure f) := by
-  simp only [← LinearIsometry.toLinearMap_pow, LinearIsometry.coe_toLinearMap]
-  refine ⟨fun ⟨σ, hσ, hmom, hP⟩ ↦ (U.eq_spectralMeasure_iff f).2 hmom ▸ hP, fun hP ↦
-    ⟨U.spectralMeasure f, inferInstance, U.integral_pow_spectralMeasure f, hP⟩⟩
-
-end Hilbert
-
 variable {X : Type*} [MeasurableSpace X] {T : X → X} {μ : Measure X}
 
 /-! ### Correlations of centered indicators -/
@@ -134,21 +68,22 @@ section Koopman
 
 variable [IsProbabilityMeasure μ]
 
-/-- The functions of integral `0` are the orthogonal complement of the constants. -/
-private theorem mem_orthogonal_const_iff (f : Lp ℂ 2 μ) :
-    f ∈ (Submodule.span ℂ {Lp.const 2 μ (1 : ℂ)})ᗮ ↔ ∫ x, f x ∂μ = 0 := by
-  rw [Submodule.mem_orthogonal_singleton_iff_inner_right, L2.inner_const_one]
-
 /-- The centered indicator `1_A - μ(A)`. -/
 private noncomputable def centeredIndicator {A : Set X} (hA : MeasurableSet A) : Lp ℂ 2 μ :=
   indicatorConstLp 2 hA (measure_ne_top μ A) 1 - Lp.const 2 μ (μ.real A : ℂ)
 
 private theorem centeredIndicator_mem {A : Set X} (hA : MeasurableSet A) :
-    centeredIndicator (μ := μ) hA ∈ (Submodule.span ℂ {Lp.const 2 μ (1 : ℂ)})ᗮ := by
-  rw [Submodule.mem_orthogonal_singleton_iff_inner_right, centeredIndicator, inner_sub_right,
-    L2.inner_const_one, L2.inner_const_right, integral_indicatorConstLp,
-    integral_congr_ae (Lp.coeFn_const 2 μ (1 : ℂ))]
-  simp
+    centeredIndicator (μ := μ) hA ∈ μ.meanZeroL2 ℂ := by
+  have h := Measure.sub_const_integral_mem_meanZeroL2 (𝕜 := ℂ)
+    (indicatorConstLp 2 hA (measure_ne_top μ A) (1 : ℂ))
+  rw [integral_indicatorConstLp, Complex.real_smul, mul_one] at h
+  rwa [centeredIndicator.eq_1]
+
+/-- The centered indicators are orthogonal to the constants. -/
+private theorem inner_centeredIndicator_const {A : Set X} (hA : MeasurableSet A) (c : ℂ) :
+    ⟪centeredIndicator (μ := μ) hA, Lp.const 2 μ c⟫_ℂ = 0 := by
+  rw [L2.inner_const_right, Measure.mem_meanZeroL2_iff.1 (centeredIndicator_mem hA),
+    inner_zero_left]
 
 /-- The correlation of the centered indicators of `A` and `B` is `μ(A ∩ T⁻ⁿ B) - μ(A) μ(B)`. -/
 private theorem inner_centeredIndicator (hT : MeasurePreserving T μ μ) {A B : Set X}
@@ -162,17 +97,14 @@ private theorem inner_centeredIndicator (hT : MeasurePreserving T μ μ) {A B : 
       Lp.const 2 μ (μ.real B : ℂ) := by
     rw [hiter]
     exact Function.iterate_fixed (Lp.compMeasurePreserving_const _ _) n
-  -- The first vector is orthogonal to the constants.
-  have h0 : ⟪centeredIndicator (μ := μ) hA, Lp.const 2 μ (μ.real B : ℂ)⟫_ℂ = 0 := by
-    rw [L2.inner_const_right, (mem_orthogonal_const_iff _).1 (centeredIndicator_mem hA),
-      inner_zero_left]
   have hBint : ∫ x, ((Lp.compMeasurePreserving T hT)^[n]
       (indicatorConstLp 2 hB (measure_ne_top μ B) (1 : ℂ))) x ∂μ = μ.real B := by
     rw [Lp.compMeasurePreserving_iterate hT n, Lp.indicatorConstLp_compMeasurePreserving,
       integral_indicatorConstLp, (hT.iterate n).measureReal_preimage hB.nullMeasurableSet]
     simp
-  conv_lhs => rw [centeredIndicator, centeredIndicator, map_sub, hconst]
-  rw [inner_sub_right, ← centeredIndicator, h0, sub_zero, centeredIndicator, inner_sub_left, hiter,
+  -- The constant part of the second vector is orthogonal to the first.
+  rw [centeredIndicator.eq_1 hB, map_sub, hconst, inner_sub_right, inner_centeredIndicator_const,
+    sub_zero, centeredIndicator.eq_1 hA, inner_sub_left, hiter,
     L2.inner_indicatorConstLp_iterate_compMeasurePreserving hT hA hB, L2.inner_const_left, hBint]
   simp [mul_comm]
 
@@ -189,11 +121,8 @@ private theorem WeakMixing.exists_ae_eq_const_of_hasEigenvector (h : WeakMixing 
     (hT : MeasurePreserving T μ μ) {c : ℂ} {f : Lp ℂ 2 μ}
     (hf : HasEigenvector (Lp.compMeasurePreservingₗᵢ ℂ T hT).toLinearMap c f) :
     ∃ a : ℂ, (f : X → ℂ) =ᵐ[μ] fun _ ↦ a := by
-  have hc : ‖c‖ = 1 := by
-    have hnorm := (Lp.compMeasurePreservingₗᵢ ℂ T hT).norm_map f
-    rw [← LinearIsometry.coe_toLinearMap, hf.apply_eq_smul, norm_smul] at hnorm
-    exact (mul_eq_right₀ (norm_ne_zero_iff.2 hf.2)).1 hnorm
-  exact h.exists_ae_eq_const_of_comp_ae_eq_mul (Lp.aestronglyMeasurable f) hc
+  exact h.exists_ae_eq_const_of_comp_ae_eq_mul (Lp.aestronglyMeasurable f)
+    (LinearIsometry.norm_eq_one_of_hasEigenvalue _ (hasEigenvalue_of_hasEigenvector hf))
     ((Lp.mem_eigenspace_compMeasurePreservingₗᵢ_iff hT).1 hf.1)
 
 /-- If the Koopman eigenvectors are constant, the spectral measures of functions of integral `0`
@@ -219,8 +148,9 @@ private theorem tendsto_cesaro_of_spectralMeasure (hT : MeasurePreserving T μ �
     {A B : Set X} (hA : MeasurableSet A) (hB : MeasurableSet B) :
     Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ *
       ∑ n ∈ Finset.range N, |μ.real (A ∩ T^[n] ⁻¹' B) - μ.real A * μ.real B|) atTop (𝓝 0) := by
-  have hlim := tendsto_cesaro_norm_inner_pow (H := Lp ℂ 2 μ) (Lp.compMeasurePreservingₗᵢ ℂ T hT)
-    (fun v hv ↦ h v ((mem_orthogonal_const_iff v).1 hv))
+  have hlim := LinearIsometry.tendsto_cesaro_norm_inner_pow_of_forall_mem (H := Lp ℂ 2 μ)
+    (Lp.compMeasurePreservingₗᵢ ℂ T hT)
+    (fun v hv ↦ h v (Measure.mem_meanZeroL2_iff.1 hv))
     (centeredIndicator_mem hB) (centeredIndicator_mem hA)
   simpa only [inner_centeredIndicator hT hA hB, Complex.norm_real, Real.norm_eq_abs] using hlim
 
@@ -276,8 +206,10 @@ theorem weakMixing_iff_exists_atomless_spectralMeasure (hT : MeasurePreserving T
         (∀ n : ℕ, ∫ z, (z : ℂ) ^ n ∂σ =
           ⟪f, ((Lp.compMeasurePreservingₗᵢ ℂ T hT).toLinearMap ^ n) f⟫_ℂ) ∧
         ∀ z : Circle, σ {z} = 0 := by
-  simp only [exists_measure_iff (H := Lp ℂ 2 μ) (Lp.compMeasurePreservingₗᵢ ℂ T hT) _
-    fun σ ↦ ∀ z, σ {z} = 0]
+  simp only [← LinearIsometry.toLinearMap_pow, LinearIsometry.coe_toLinearMap,
+    LinearIsometry.exists_isFiniteMeasure_integral_pow_eq_and_iff (H := Lp ℂ 2 μ)
+      (Lp.compMeasurePreservingₗᵢ ℂ T hT) _
+      fun σ ↦ ∀ z, σ {z} = 0]
   exact ⟨fun h _ hf ↦ spectralMeasure_singleton_eq_zero hT
       (fun _ _ ↦ h.exists_ae_eq_const_of_hasEigenvector hT) hf,
     fun h ↦ weakMixing_of_tendsto_cesaro hT fun _ _ ↦ tendsto_cesaro_of_spectralMeasure hT h⟩
@@ -287,6 +219,41 @@ end WeakMixing
 /-! ### Strong mixing -/
 
 section Mixing
+
+/-- The correlation `⟪f, Uⁿ f⟫` of a complex function, written with the correlations of its real
+and imaginary parts. -/
+private theorem inner_compMeasurePreservingₗᵢ_pow_eq_re_im (hT : MeasurePreserving T μ μ)
+    (f : Lp ℂ 2 μ) (n : ℕ) :
+    ⟪f, (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) f⟫_ℂ =
+      ((∫ x, (f x).re * (f (T^[n] x)).re ∂μ : ℝ) + (∫ x, (f x).im * (f (T^[n] x)).im ∂μ : ℝ)) +
+        ((∫ x, (f x).re * (f (T^[n] x)).im ∂μ : ℝ) - (∫ x, (f x).im * (f (T^[n] x)).re ∂μ : ℝ)) *
+          Complex.I := by
+  have hre : MemLp (fun x ↦ (f x).re) 2 μ := (Lp.memLp f).re
+  have him : MemLp (fun x ↦ (f x).im) 2 μ := (Lp.memLp f).im
+  have hint {u v : X → ℝ} (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) :
+      Integrable (fun x ↦ ((u x * v (T^[n] x) : ℝ) : ℂ)) μ :=
+    (hu.integrable_mul (hv.comp_measurePreserving (hT.iterate n))).ofReal
+  have hiter : ⇑((Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) f) =ᵐ[μ] f ∘ T^[n] := by
+    rw [LinearIsometry.coe_pow, Lp.coe_compMeasurePreservingₗᵢ,
+      Lp.compMeasurePreserving_iterate hT n]
+    exact Lp.coeFn_compMeasurePreserving f (hT.iterate n)
+  have hsum := integral_add ((hint hre hre).add (hint him him))
+    (((hint hre him).sub (hint him hre)).mul_const Complex.I)
+  simp only [Pi.add_apply, Pi.sub_apply] at hsum
+  rw [integral_add (hint hre hre) (hint him him), integral_mul_const,
+    integral_sub (hint hre him) (hint him hre)] at hsum
+  simp only [integral_complex_ofReal] at hsum
+  rw [← hsum, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hiter] with x hx
+  rw [hx]
+  apply Complex.ext <;>
+    simp only [Function.comp_apply, RCLike.inner_apply, Complex.mul_re, Complex.mul_im,
+      Complex.conj_re, Complex.conj_im, Complex.add_re, Complex.add_im, Complex.sub_re,
+      Complex.sub_im, Complex.ofReal_mul, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+      Complex.I_im, mul_neg, sub_neg_eq_add, mul_zero, zero_mul, mul_one, add_zero, zero_add,
+      sub_zero, sub_self] <;>
+    ring
 
 variable [IsProbabilityMeasure μ]
 
@@ -313,29 +280,7 @@ private theorem tendsto_inner_pow_of_mixing (hT : MeasurePreserving T μ μ)
     have := hmix.tendsto_integral_mul hu hv
     rw [hu0, zero_mul, tendsto_map'_iff] at this
     exact this
-  have hint {u v : X → ℝ} (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) (n : ℕ) :
-      Integrable (fun x ↦ ((u x * v (T^[n] x) : ℝ) : ℂ)) μ :=
-    (hu.integrable_mul (hv.comp_measurePreserving (hT.iterate n))).ofReal
-  have hinner (n : ℕ) : ⟪f, (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) f⟫_ℂ =
-      ((∫ x, (f x).re * (f (T^[n] x)).re ∂μ : ℝ) + (∫ x, (f x).im * (f (T^[n] x)).im ∂μ : ℝ)) +
-        ((∫ x, (f x).re * (f (T^[n] x)).im ∂μ : ℝ) - (∫ x, (f x).im * (f (T^[n] x)).re ∂μ : ℝ)) *
-          Complex.I := by
-    have hiter : ⇑((Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) f) =ᵐ[μ] f ∘ T^[n] := by
-      rw [LinearIsometry.coe_pow, Lp.coe_compMeasurePreservingₗᵢ,
-        Lp.compMeasurePreserving_iterate hT n]
-      exact Lp.coeFn_compMeasurePreserving f (hT.iterate n)
-    have hsum := integral_add ((hint hre hre n).add (hint him him n))
-      (((hint hre him n).sub (hint him hre n)).mul_const Complex.I)
-    simp only [Pi.add_apply, Pi.sub_apply] at hsum
-    rw [integral_add (hint hre hre n) (hint him him n), integral_mul_const,
-      integral_sub (hint hre him n) (hint him hre n)] at hsum
-    simp only [integral_complex_ofReal] at hsum
-    rw [← hsum, L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [hiter] with x hx
-    rw [hx]
-    apply Complex.ext <;> simp [RCLike.inner_apply] <;> ring
-  simp only [hinner]
+  simp only [inner_compMeasurePreservingₗᵢ_pow_eq_re_im hT f]
   have hlim := ((Complex.continuous_ofReal.tendsto _).comp (hcorr hre hre hre0)).add
     ((Complex.continuous_ofReal.tendsto _).comp (hcorr him him him0)) |>.add
     ((((Complex.continuous_ofReal.tendsto _).comp (hcorr hre him hre0)).sub
@@ -353,12 +298,15 @@ theorem mixing_iff_exists_rajchman_spectralMeasure (hT : MeasurePreserving T μ 
       (∀ n : ℕ, ∫ z, (z : ℂ) ^ n ∂σ =
         ⟪f, ((Lp.compMeasurePreservingₗᵢ ℂ T hT).toLinearMap ^ n) f⟫_ℂ) ∧
       Tendsto (fun n : ℕ ↦ ∫ z, (z : ℂ) ^ n ∂σ) atTop (𝓝 0) := by
-  simp only [exists_measure_iff (H := Lp ℂ 2 μ) (Lp.compMeasurePreservingₗᵢ ℂ T hT) _
-    fun σ ↦ Tendsto (fun n : ℕ ↦ ∫ z, (z : ℂ) ^ n ∂σ) atTop (𝓝 0),
+  simp only [← LinearIsometry.toLinearMap_pow, LinearIsometry.coe_toLinearMap,
+    LinearIsometry.exists_isFiniteMeasure_integral_pow_eq_and_iff (H := Lp ℂ 2 μ)
+      (Lp.compMeasurePreservingₗᵢ ℂ T hT) _
+      fun σ ↦ Tendsto (fun n : ℕ ↦ ∫ z, (z : ℂ) ^ n ∂σ) atTop (𝓝 0),
     LinearIsometry.integral_pow_spectralMeasure]
   refine ⟨fun h _ ↦ tendsto_inner_pow_of_mixing hT h, fun h A B hA hB ↦ ?_⟩
-  have hlim := tendsto_inner_pow (H := Lp ℂ 2 μ) (Lp.compMeasurePreservingₗᵢ ℂ T hT)
-    (fun v hv ↦ h v ((mem_orthogonal_const_iff v).1 hv))
+  have hlim := LinearIsometry.tendsto_inner_pow_of_forall_mem (H := Lp ℂ 2 μ)
+    (Lp.compMeasurePreservingₗᵢ ℂ T hT)
+    (fun v hv ↦ h v (Measure.mem_meanZeroL2_iff.1 hv))
     (centeredIndicator_mem hB) (centeredIndicator_mem hA)
   simp only [inner_centeredIndicator hT hA hB] at hlim
   exact tendsto_sub_nhds_zero_iff.1 (by
