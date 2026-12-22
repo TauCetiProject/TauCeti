@@ -46,11 +46,11 @@ theorem IsCoupling.tendsto_kantorovichDualValue_max_neg_min (hπ : IsCoupling π
       atTop (𝓝 (∫ z, φ z.1 + ψ z.2 ∂π)) := by
   let T (n : ℕ) (a : ℝ) := max (-(n : ℝ)) (min a n)
   let F (n : ℕ) (z : X × Y) := T n (φ z.1) + T n (ψ z.2)
-  have hπT := hπ.integrable_add_split_max_neg_min_and_kantorovichDualValue_eq_integral hφ hψ
   refine Tendsto.congr' (f₁ := fun n ↦ ∫ z, F n z ∂π)
-    (Eventually.of_forall fun n ↦ (hπT n).2.symm) ?_
+    (Eventually.of_forall fun n ↦
+      (hπ.kantorovichDualValue_max_neg_min_eq_integral hφ hψ n).symm) ?_
   refine tendsto_integral_of_dominated_convergence _ (fun n ↦
-    (hπT n).1.aestronglyMeasurable) hint.abs ?_ ?_
+    (hπ.integrable_add_split_max_neg_min hφ hψ n).aestronglyMeasurable) hint.abs ?_ ?_
   · intro n
     refine ae_of_all _ fun z ↦ ?_
     rw [Real.norm_eq_abs]
@@ -76,8 +76,8 @@ theorem IsCoupling.integrable_add_split_of_lintegral_ofReal_ne_top (hπ : IsCoup
   let S (z : X × Y) := (c z).toReal - (φ z.1 + ψ z.2)
   let G (n : ℕ) (z : X × Y) := (c z).toReal - (T n (φ z.1) + T n (ψ z.2))
   have hi := integrable_toReal_of_lintegral_ne_top hc hfin
-  have hσT := hσ.integrable_add_split_max_neg_min_and_kantorovichDualValue_eq_integral hφ hψ
-  have hG (n) : Integrable (G n) σ := hi.sub (hσT n).1
+  have hT (n : ℕ) := hσ.integrable_add_split_max_neg_min hφ hψ n
+  have hG (n) : Integrable (G n) σ := hi.sub (hT n)
   have hpos (n) : 0 ≤ᵐ[σ] G n := by
     exact ae_of_all _ fun z ↦ sub_nonneg.mpr
       ((ENNReal.ofReal_le_iff_le_toReal ENNReal.ofReal_ne_top).mp
@@ -95,7 +95,7 @@ theorem IsCoupling.integrable_add_split_of_lintegral_ofReal_ne_top (hπ : IsCoup
     refine integrable_of_tendsto_of_integral_le (D := B) (.of_forall hG) (.of_forall hpos) hlim
       (hB.frequently.mono fun n hn ↦ ?_)
     unfold G
-    rw [integral_sub hi (hσT n).1, ← (hσT n).2]
+    rw [integral_sub hi (hT n), ← hσ.kantorovichDualValue_max_neg_min_eq_integral hφ hψ]
     exact hn
   refine (hi.sub hS).congr (ae_of_all _ fun z ↦ ?_)
   simp only [S, Pi.sub_apply, sub_sub_cancel]

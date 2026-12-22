@@ -405,8 +405,6 @@ theorem IsCoupling.isOptimalCoupling_of_ae_mem_dualContactSet [IsFiniteMeasure �
   -- These are bounded, so their split sums have the same integral against both couplings; that
   -- integral is at most the cost of `σ` by feasibility, and tends to the cost of `π` by contact.
   set T : ℕ → ℝ → ℝ := fun n t ↦ max (-(n : ℝ)) (min t n) with hT
-  have hπT := hπ.integrable_add_split_max_neg_min_and_kantorovichDualValue_eq_integral hφ hψ
-  have hσT := hσ.integrable_add_split_max_neg_min_and_kantorovichDualValue_eq_integral hφ hψ
   -- Against `σ`, the value of each truncated pair is at most the cost.
   have hAσ : ∀ᵐ z ∂σ, z.1 ∈ A := hσ.measurePreserving_fst.quasiMeasurePreserving.ae <|
     measure_eq_zero_iff_ae_notMem.1 hA |>.mono fun _ h ↦ by simpa using h
@@ -414,7 +412,7 @@ theorem IsCoupling.isOptimalCoupling_of_ae_mem_dualContactSet [IsFiniteMeasure �
     measure_eq_zero_iff_ae_notMem.1 hB |>.mono fun _ h ↦ by simpa using h
   have hσle n : ENNReal.ofReal (kantorovichDualValue μ ν (fun x ↦ T n (φ x))
       (fun y ↦ T n (ψ y))) ≤ ∫⁻ z, c z ∂σ := by
-    rw [(hσT n).2]
+    rw [hσ.kantorovichDualValue_max_neg_min_eq_integral hφ hψ]
     refine TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
       (lintegral_mono_ae ?_)
     filter_upwards [hAσ, hBσ] with z hzA hzB
@@ -423,8 +421,8 @@ theorem IsCoupling.isOptimalCoupling_of_ae_mem_dualContactSet [IsFiniteMeasure �
   -- Along `π` the truncated split sums are nonnegative, so they integrate to the same value.
   have hπeq n : ∫⁻ z, ENNReal.ofReal (T n (φ z.1) + T n (ψ z.2)) ∂π =
       ENNReal.ofReal (kantorovichDualValue μ ν (fun x ↦ T n (φ x)) (fun y ↦ T n (ψ y))) := by
-    rw [(hπT n).2,
-      ofReal_integral_eq_lintegral_ofReal (hπT n).1
+    rw [hπ.kantorovichDualValue_max_neg_min_eq_integral hφ hψ,
+      ofReal_integral_eq_lintegral_ofReal (hπ.integrable_add_split_max_neg_min hφ hψ n)
         (hae.mono fun z hz ↦
           add_max_neg_min_nonneg (add_nonneg_of_mem_dualContactSet hz))]
   -- Along `π` the truncated split sums are eventually the cost, so Fatou's lemma concludes.
@@ -442,7 +440,7 @@ theorem IsCoupling.isOptimalCoupling_of_ae_mem_dualContactSet [IsFiniteMeasure �
     _ ≤ Filter.liminf (fun n ↦ ∫⁻ z, ENNReal.ofReal (T n (φ z.1) + T n (ψ z.2)) ∂π)
           Filter.atTop :=
         lintegral_liminf_le' fun n ↦ ENNReal.measurable_ofReal.comp_aemeasurable
-          (hπT n).1.aemeasurable
+          (hπ.integrable_add_split_max_neg_min hφ hψ n).aemeasurable
     _ ≤ ∫⁻ z, c z ∂σ := Filter.liminf_le_of_frequently_le'
         (Filter.Frequently.of_forall fun n ↦ (hπeq n).trans_le (hσle n))
 
