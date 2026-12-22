@@ -274,6 +274,7 @@ theorem weylCoxeterEquiv_simple (i : ι) :
   rw [weylCoxeterSystem_def, CoxeterSystem.map_simple, CoxeterMatrix.toCoxeterSystem_simple]
 
 /-- The isomorphism from the Coxeter group to the Weyl group matches the right descents. -/
+@[simp]
 theorem isRightDescent_weylCoxeterEquiv (w : D.coxeterMatrix.Group) (i : ι) :
     D.weylCoxeterSystem.IsRightDescent (D.weylCoxeterEquiv w) i ↔
       D.coxeterMatrix.toCoxeterSystem.IsRightDescent w i := by

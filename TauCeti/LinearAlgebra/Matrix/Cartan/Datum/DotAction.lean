@@ -79,6 +79,7 @@ theorem dotReflection_dotReflection (i : ι) (μ : X) :
   Function.Involutive.toPerm_involutive _ μ
 
 /-- `⟨sᵢ ∘ μ, hᵢ⟩ + 1 = -(⟨μ, hᵢ⟩ + 1)`. -/
+@[simp]
 theorem coweight_dotReflection_self (i : ι) (μ : X) :
     D.coweight (D.dotReflection i μ) i = -D.coweight μ i - 2 := by
   rw [dotReflection_apply, coweight_sub, coweight_zsmul, coweight_root, cartan_apply_self]
@@ -86,6 +87,7 @@ theorem coweight_dotReflection_self (i : ι) (μ : X) :
   ring
 
 /-- `sᵢ ∘ μ = μ` exactly when `⟨μ, hᵢ⟩ = -1`. -/
+@[simp]
 theorem dotReflection_eq_self_iff {i : ι} {μ : X} :
     D.dotReflection i μ = μ ↔ D.coweight μ i = -1 := by
   refine ⟨fun h => ?_, fun h => by
@@ -304,10 +306,15 @@ theorem IsDominant.exists_dotAction_add_eq (hlam : D.IsDominant lam) (w : D.weyl
           (D.dotAction (D.weylCoxeterSystem.simple i * w) lam) := by
         rw [map_mul, dotAction_weylCoxeterSystem_simple, Equiv.Perm.mul_apply,
           dotReflection_dotReflection]
-      rw [hw, dotReflection_apply, hm, map_add, Finsupp.linearCombination_single, ← add_assoc,
-        ← natCast_zsmul (D.root i), Nat.cast_add, Nat.cast_one]
-      nth_rw 2 [← hcw]
-      abel
+      have hsw : D.dotAction w lam + (m + 1) • D.root i =
+          D.dotAction (D.weylCoxeterSystem.simple i * w) lam := by
+        rw [hw, dotReflection_apply, hm]
+        module
+      calc D.dotAction w lam + Finsupp.linearCombination ℕ D.root (c + Finsupp.single i (m + 1))
+          = D.dotAction w lam + (m + 1) • D.root i + Finsupp.linearCombination ℕ D.root c := by
+            simp only [map_add, Finsupp.linearCombination_single]
+            abel
+        _ = lam := by rw [hsw, hcw]
 
 /-- The dot action of the Weyl group on dominant weights is free. -/
 theorem IsDominant.dotAction_left_injective (hlam : D.IsDominant lam) :
