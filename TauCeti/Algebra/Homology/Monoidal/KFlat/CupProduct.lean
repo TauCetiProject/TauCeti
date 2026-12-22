@@ -37,6 +37,10 @@ class `1 ∈ H⁰(𝟙)` is a unit on both sides.
 
 * `CategoryTheory.ShiftedHom.derivedTensorHom`: the external product
   `ShiftedHom A M i × ShiftedHom B N j → ShiftedHom (A ⊗ᴸ B) (M ⊗ᴸ N) (i + j)`.
+  It is bilinear and natural in `A`, `B`, `M` and `N`
+  (`CategoryTheory.ShiftedHom.comp_derivedTensorHom`,
+  `CategoryTheory.ShiftedHom.derivedTensorHom_comp`), and it is a composition of shifted morphisms
+  (`CategoryTheory.ShiftedHom.derivedTensorHom_eq_comp`).
 * `CategoryTheory.ShiftedHom.derivedCup`: the cup product.
 * `CategoryTheory.ShiftedHom.derivedCupLeft`: the morphism `N ⟶ (M ⊗ᴸ N)⟦i⟧` given by tensoring
   with a class of `Hⁱ(M)`.
@@ -96,6 +100,116 @@ lemma derivedTensorHom_eq (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i +
             (shiftFunctorAdd' (DerivedCategory C) i j n h).inv.app _ :=
   (rfl)
 
+/-- The external product as a composition: tensor `A` with `y`, then tensor `x` with `N`. No sign
+appears. -/
+theorem derivedTensorHom_eq_comp (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
+    derivedTensorHom x y h =
+      ShiftedHom.comp
+        (((derivedTensor C).obj A).map y ≫ ((derivedTensorShiftRightIso C j).hom.app A).app N :
+          ShiftedHom (((derivedTensor C).obj A).obj B) (((derivedTensor C).obj A).obj N) j)
+        (((derivedTensor C).map x).app N ≫ ((derivedTensorShiftLeftIso C i).hom.app M).app N :
+          ShiftedHom (((derivedTensor C).obj A).obj N) (((derivedTensor C).obj M).obj N) i) h := by
+  have hx := NatTrans.congr_app ((derivedTensorShiftRightIso C j).hom.naturality x) N
+  dsimp at hx
+  simp only [derivedTensorHom, ShiftedHom.comp, Functor.map_comp, Category.assoc]
+  rw [← NatTrans.naturality_assoc, reassoc_of% hx]
+
+/-- The external product is additive in the first morphism. -/
+@[simp]
+lemma add_derivedTensorHom (x x' : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
+    derivedTensorHom (x + x') y h = derivedTensorHom x y h + derivedTensorHom x' y h := by
+  simp only [derivedTensorHom, derivedTensor_map_add_app, Preadditive.add_comp]
+
+/-- The external product is additive in the second morphism. -/
+@[simp]
+lemma derivedTensorHom_add (x : ShiftedHom A M i) (y y' : ShiftedHom B N j) (h : i + j = n) :
+    derivedTensorHom x (y + y') h = derivedTensorHom x y h + derivedTensorHom x y' h := by
+  simp only [derivedTensorHom, Functor.map_add, Preadditive.add_comp, Preadditive.comp_add]
+
+/-- The external product with the zero morphism on the left is zero. -/
+@[simp]
+lemma zero_derivedTensorHom (y : ShiftedHom B N j) (h : i + j = n) :
+    derivedTensorHom (0 : ShiftedHom A M i) y h = 0 := by
+  simp only [derivedTensorHom, derivedTensor_map_zero_app, Limits.zero_comp]
+
+/-- The external product with the zero morphism on the right is zero. -/
+@[simp]
+lemma derivedTensorHom_zero (x : ShiftedHom A M i) (h : i + j = n) :
+    derivedTensorHom x (0 : ShiftedHom B N j) h = 0 := by
+  simp only [derivedTensorHom, Functor.map_zero, Limits.zero_comp, Limits.comp_zero]
+
+/-- The external product commutes with negation of the first morphism. -/
+@[simp]
+lemma neg_derivedTensorHom (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
+    derivedTensorHom (-x) y h = -derivedTensorHom x y h := by
+  simp only [derivedTensorHom, derivedTensor_map_neg_app, Preadditive.neg_comp]
+
+/-- The external product commutes with negation of the second morphism. -/
+@[simp]
+lemma derivedTensorHom_neg (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
+    derivedTensorHom x (-y) h = -derivedTensorHom x y h := by
+  simp only [derivedTensorHom, Functor.map_neg, Preadditive.neg_comp, Preadditive.comp_neg]
+
+section Linear
+
+variable {R : Type*} [Ring R] [Linear R C] [MonoidalLinear R C]
+
+/-- The external product is linear in the first morphism. -/
+@[simp]
+lemma smul_derivedTensorHom (r : R) (x : ShiftedHom A M i) (y : ShiftedHom B N j)
+    (h : i + j = n) : derivedTensorHom (r • x) y h = r • derivedTensorHom x y h := by
+  simp only [derivedTensorHom, derivedTensor_map_smul_app, Linear.smul_comp]
+
+/-- The external product is linear in the second morphism. -/
+@[simp]
+lemma derivedTensorHom_smul (r : R) (x : ShiftedHom A M i) (y : ShiftedHom B N j)
+    (h : i + j = n) : derivedTensorHom x (r • y) h = r • derivedTensorHom x y h := by
+  simp only [derivedTensorHom, Functor.map_smul, Linear.smul_comp, Linear.comp_smul]
+
+end Linear
+
+/-- The external product is natural in the sources of both morphisms. -/
+theorem comp_derivedTensorHom {A' B' : DerivedCategory C} (f : A' ⟶ A) (g : B' ⟶ B)
+    (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
+    derivedTensorHom (f ≫ x : ShiftedHom A' M i) (g ≫ y : ShiftedHom B' N j) h =
+      (((derivedTensor C).map f).app B' ≫ ((derivedTensor C).obj A).map g) ≫
+        derivedTensorHom x y h := by
+  simp only [derivedTensorHom, Functor.map_comp, NatTrans.comp_app, Category.assoc,
+    NatTrans.naturality_assoc]
+
+/-- The external product is natural in the targets of both morphisms. -/
+theorem derivedTensorHom_comp {M' N' : DerivedCategory C} (x : ShiftedHom A M i)
+    (y : ShiftedHom B N j) (f : M ⟶ M') (g : N ⟶ N') (h : i + j = n) :
+    derivedTensorHom (x ≫ f⟦i⟧' : ShiftedHom A M' i) (y ≫ g⟦j⟧' : ShiftedHom B N' j) h =
+      derivedTensorHom x y h ≫
+        (((derivedTensor C).map f).app N ≫ ((derivedTensor C).obj M').map g)⟦n⟧' := by
+  have hf := NatTrans.congr_app ((derivedTensorShiftLeftIso C i).hom.naturality f) N
+  have hg := ((derivedTensorShiftLeftIso C i).hom.app M').naturality g
+  have hf' := NatTrans.congr_app ((derivedTensorShiftRightIso C j).hom.naturality (f⟦i⟧')) N
+  have hg' := ((derivedTensorShiftRightIso C j).hom.app (M'⟦i⟧)).naturality g
+  have hn := (shiftFunctorAdd' (DerivedCategory C) i j n h).inv.naturality
+    (((derivedTensor C).map f).app N ≫ ((derivedTensor C).obj M').map g)
+  dsimp at hf hg hf' hg' hn
+  simp only [derivedTensorHom, Functor.map_comp, NatTrans.comp_app, Category.assoc] at hn ⊢
+  -- Move `f` and `g` to the right, past `y`, the two shift isomorphisms and `shiftFunctorAdd'`.
+  rw [← hn, ← Functor.map_comp_assoc, ← hf, Functor.map_comp_assoc, ← reassoc_of% hf',
+    ← NatTrans.naturality_assoc, ← Functor.map_comp_assoc, ← hg, Functor.map_comp_assoc,
+    ← reassoc_of% hg']
+
+/-- The external product with the identity of `N`, as a class of degree `0`. -/
+lemma derivedTensorHom_mk₀_id (x : ShiftedHom A M i) (N : DerivedCategory C) :
+    derivedTensorHom x (ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 N)) (add_zero i) =
+      ((derivedTensor C).map x).app N ≫ ((derivedTensorShiftLeftIso C i).hom.app M).app N := by
+  have h : (((derivedTensor C).obj A).map (ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 N)) ≫
+      ((derivedTensorShiftRightIso C 0).hom.app A).app N :
+        ShiftedHom (((derivedTensor C).obj A).obj N) (((derivedTensor C).obj A).obj N) (0 : ℤ)) =
+      ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 _) := by
+    simp only [ShiftedHom.mk₀, derivedTensorShiftRightIso_zero_hom_app_app,
+      shiftFunctorZero'_eq_shiftFunctorZero, Category.id_comp]
+    rw [← Functor.map_comp_assoc, Iso.inv_hom_id_app]
+    simp
+  rw [derivedTensorHom_eq_comp, h, ShiftedHom.mk₀_id_comp]
+
 end External
 
 /-- The unit of `C`, placed in degree `0`. -/
@@ -127,24 +241,30 @@ lemma derivedCupLeft_eq (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C) :
       ((derivedTensorShiftLeftIso C i).hom.app M).app N :=
   (rfl)
 
+/-- Tensoring with a class `x` is the external product of `x` with the identity of `N`, up to the
+left unitor. -/
+lemma derivedCupLeft_eq_derivedTensorHom (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C) :
+    derivedCupLeft x N = (derivedTensorLeftUnitor C).inv.app N ≫
+      derivedTensorHom x (ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 N)) (add_zero i) := by
+  rw [derivedCupLeft, derivedTensorHom_mk₀_id]
+
 /-- **The cup product is a composition.** The class `x ∪ y` is the composition of
 `y : 𝟙 ⟶ N⟦j⟧` with the morphism `N ⟶ (M ⊗ᴸ N)⟦i⟧` given by tensoring with `x`. No sign appears. -/
 theorem derivedCup_eq_comp_derivedCupLeft (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j)
     (h : i + j = n) :
     derivedCup x y h = y.comp (derivedCupLeft x N) h := by
   have h₁ := (derivedTensorLeftUnitor C).inv.naturality y
-  have h₂ := NatTrans.congr_app ((derivedTensorShiftRightIso C j).hom.naturality x) N
-  have h₃ : (derivedTensorLeftUnitor C).inv.app (N⟦j⟧) ≫
+  have h₂ : (derivedTensorLeftUnitor C).inv.app (N⟦j⟧) ≫
       ((derivedTensorShiftRightIso C j).hom.app 𝟙ᴰ).app N =
         ((derivedTensorLeftUnitor C).inv.app N)⟦j⟧' := by
     rw [← cancel_mono (((derivedTensorLeftUnitor C).hom.app N)⟦j⟧'), Category.assoc,
       derivedTensorShiftRightIso_hom_app_comp_leftUnitor, ← Functor.map_comp,
       Iso.inv_hom_id_app, Iso.inv_hom_id_app]
     simp
-  dsimp at h₁ h₂
-  simp only [derivedCup, derivedTensorHom, ShiftedHom.comp, derivedCupLeft, Functor.map_comp,
-    Category.assoc]
-  rw [← NatTrans.naturality_assoc, ← reassoc_of% h₁, reassoc_of% h₂, reassoc_of% h₃]
+  dsimp at h₁
+  simp only [derivedCup, derivedTensorHom_eq_comp, ShiftedHom.comp, derivedCupLeft,
+    Functor.map_comp, Category.assoc]
+  rw [← reassoc_of% h₁, reassoc_of% h₂]
 
 /-- Tensoring with a class is additive in the class. -/
 @[simp]
@@ -252,12 +372,7 @@ theorem derivedCup_naturality (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙�
     derivedCup (x ≫ f⟦i⟧' : ShiftedHom 𝟙ᴰ M' i) (y ≫ g⟦j⟧' : ShiftedHom 𝟙ᴰ N' j) h =
       derivedCup x y h ≫
         (((derivedTensor C).map f).app N ≫ ((derivedTensor C).obj M').map g)⟦n⟧' := by
-  have hn := (shiftFunctorAdd' (DerivedCategory C) i j n h).inv.naturality
-    (((derivedTensor C).map f).app N ≫ ((derivedTensor C).obj M').map g)
-  dsimp at hn
-  simp only [derivedCup_eq_comp_derivedCupLeft, ShiftedHom.comp, Category.assoc]
-  rw [← hn, ← Functor.map_comp_assoc, comp_derivedCupLeft, derivedCupLeft_comp]
-  simp only [Functor.map_comp, Category.assoc]
+  rw [derivedCup, derivedTensorHom_comp, ← Category.assoc, ← derivedCup_eq]
 
 /-- Tensoring with the unit class `1 = ShiftedHom.mk₀ 0 rfl (𝟙 𝟙) ∈ H⁰(𝟙)` is the identity, up to
 the left unitor. -/
