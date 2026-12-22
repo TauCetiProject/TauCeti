@@ -100,12 +100,9 @@ theorem IsSplitting.baseChangeForm_splitForm_mulVec {P : GL (Fin (2 * n)) A}
 /-- A splitting over `A` gives one over every algebra receiving a map from `A`. -/
 theorem IsSplitting.map {B : Type*} [CommRing B] [Algebra R B] {P : GL (Fin (2 * n)) A}
     (hP : IsSplitting q P) (φ : A →ₐ[R] B) :
-    IsSplitting q (GeneralLinearGroup.map (φ : A →+* B) P) := by
-  let _ : Algebra A B := φ.toRingHom.toAlgebra
-  have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
-  intro x
-  have h := baseChangeForm_map_mulVec hP B x
-  rwa [baseChangeForm_baseChangeForm, baseChangeForm_splitForm] at h
+    IsSplitting q (GeneralLinearGroup.map (φ : A →+* B) P) := fun x ↦ by
+  rw [← baseChangeForm_splitForm (R := R)]
+  exact baseChangeForm_map_mulVec_of_algHom φ hP.baseChangeForm_splitForm_mulVec x
 
 /-- The identity matrix splits the split form. -/
 theorem isSplitting_one : IsSplitting (splitForm R (2 * n)) (1 : GL (Fin (2 * n)) A) := fun x ↦ by

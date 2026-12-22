@@ -57,7 +57,7 @@ and those of `O(q')` (`TauCeti.QuadraticOrthogonal.pointsConjMulEquiv`).
 public section
 
 open CategoryTheory Matrix WithConv
-open QuadraticForm (baseChangeForm baseChangeForm_map_mulVec)
+open QuadraticForm (baseChangeForm baseChangeForm_map_mulVec baseChangeForm_map_mulVec_of_algHom)
 
 namespace TauCeti.QuadraticOrthogonal
 
@@ -132,16 +132,15 @@ theorem coe_pointsMulEquiv_pointsConjMulEquiv_symm {A : Type*} [CommRing A] [Alg
 theorem mapValue_pointsConjMulEquiv {A B : Type*} [CommRing A] [Algebra R A] [CommRing B]
     [Algebra R B] (φ : A →ₐ[R] B) (Q : GL (Fin n) A)
     (hQ : ∀ x, baseChangeForm q' A ((Q : Matrix (Fin n) (Fin n) A) *ᵥ x) = baseChangeForm q A x)
-    (hφ : ∀ x, baseChangeForm q' B
-      ((GeneralLinearGroup.map (φ : A →+* B) Q : Matrix (Fin n) (Fin n) B) *ᵥ x) =
-        baseChangeForm q B x)
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R A)) :
     AlgHom.mapValue (H := coordinateHopfAlgebra R n q') φ (pointsConjMulEquiv Q hQ p) =
-      pointsConjMulEquiv (GeneralLinearGroup.map (φ : A →+* B) Q) hφ
+      pointsConjMulEquiv (GeneralLinearGroup.map (φ : A →+* B) Q)
+        (baseChangeForm_map_mulVec_of_algHom φ hQ)
         (AlgHom.mapValue (H := coordinateHopfAlgebra R n q) φ p) := by
   refine (pointsMulEquiv R n q' B).injective (Subtype.ext ?_)
-  rw [coe_pointsMulEquiv_mapValue, coe_pointsMulEquiv_pointsConjMulEquiv,
-    coe_pointsMulEquiv_pointsConjMulEquiv, coe_pointsMulEquiv_mapValue, map_mul, map_mul, map_inv]
+  rw [coe_pointsMulEquiv_mapValue, coe_pointsMulEquiv_pointsConjMulEquiv Q hQ,
+    coe_pointsMulEquiv_pointsConjMulEquiv _ (baseChangeForm_map_mulVec_of_algHom φ hQ),
+    coe_pointsMulEquiv_mapValue, map_mul, map_mul, map_inv]
 
 /-! ### The defining Hopf ideals -/
 

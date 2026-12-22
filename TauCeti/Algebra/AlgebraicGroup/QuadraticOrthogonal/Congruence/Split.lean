@@ -23,7 +23,8 @@ Two splittings of `q` over `A` differ by a point of `O(q_{2n})`
 
 * `TauCeti.QuadraticOrthogonal.splitConj`: conjugation by a matrix splitting `q` over `A`, as an
   isomorphism from the `A`-points of `O(q)` to those of `O(q_{2n})`. It is the case of the split
-  form of `TauCeti.QuadraticOrthogonal.pointsConjMulEquiv`.
+  form of `TauCeti.QuadraticOrthogonal.pointsConjMulEquiv`
+  (`TauCeti.QuadraticOrthogonal.splitConj_def`).
 
 ## Main results
 
@@ -65,6 +66,12 @@ noncomputable def splitConj {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P) :
         (CommAlgCat.of R A) :=
   pointsConjMulEquiv P hP.baseChangeForm_splitForm_mulVec
 
+/-- Conjugation by a splitting is `TauCeti.QuadraticOrthogonal.pointsConjMulEquiv` at the split
+form. -/
+theorem splitConj_def {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P) :
+    splitConj hP = pointsConjMulEquiv P hP.baseChangeForm_splitForm_mulVec :=
+  (rfl)
+
 /-- The matrix of `splitConj hP p` is `P g P⁻¹`, for `g` the matrix of `p`. -/
 @[simp]
 theorem coe_pointsMulEquiv_splitConj {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P)
@@ -91,6 +98,6 @@ theorem mapValue_splitConj {B : Type*} [CommRing B] [Algebra R B] {P : GL (Fin (
     AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n))) φ
         (splitConj hP p) =
       splitConj (hP.map φ) (AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) q) φ p) :=
-  mapValue_pointsConjMulEquiv _ _ _ _ _
+  mapValue_pointsConjMulEquiv _ _ _ _
 
 end TauCeti.QuadraticOrthogonal
