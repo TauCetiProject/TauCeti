@@ -34,6 +34,8 @@ part of the pinned type-`A` graph automorphism.
 * `Matrix.GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv`: transpose is
   inverse transpose of the inverse.
 * `Matrix.GeneralLinearGroup.coe_inv_inverseTranspose`: the inverse of `(g⁻¹)ᵀ` is `gᵀ`.
+* `Matrix.GeneralLinearGroup.inverseTranspose_smul`: inverse transpose of `u • g` is
+  `u⁻¹ • (g⁻¹)ᵀ` for a unit `u`.
 * `Matrix.GeneralLinearGroup.inverseTranspose_inv_eq_iff_isSymm`: an invertible matrix is
   symmetric exactly when it equals the inverse transpose of its inverse.
 * `RingHom.map_inverseTranspose` and `Matrix.GeneralLinearGroup.map_inverseTranspose`:
@@ -129,6 +131,14 @@ theorem unop_transposeMulEquiv_eq_inverseTranspose_inv {R : Type*} [CommRing R] 
 theorem coe_inv_inverseTranspose (g : GL n A) :
     (((inverseTranspose g)⁻¹ : GL n A) : Matrix n n A) = (g : Matrix n n A)ᵀ := by
   rw [← map_inv, coe_inverseTranspose, inv_inv]
+
+/-- Inverse transpose sends a unit multiple `u • g` to `u⁻¹ • inverseTranspose g`. -/
+@[simp]
+theorem inverseTranspose_smul (u : Aˣ) (g : GL n A) :
+    inverseTranspose (u • g) = u⁻¹ • inverseTranspose g := by
+  apply Units.ext
+  rw [coe_inverseTranspose, Units.smul_inv, Units.val_smul, Units.val_smul, coe_inverseTranspose,
+    transpose_smul]
 
 /-- An invertible matrix is symmetric exactly when the inverse transpose of its inverse, which is
 its transpose, is the matrix itself. -/

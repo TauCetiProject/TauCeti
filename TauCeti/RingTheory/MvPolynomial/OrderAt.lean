@@ -773,6 +773,27 @@ theorem orderAt_le_totalDegree (hp : p ≠ 0) (a : σ → R) : p.orderAt a ≤ p
     _ ≤ p.totalDegree := by
       exact_mod_cast (le_totalDegree (mem_support_iff.2 hd)).trans (totalDegree_taylor_le a p)
 
+/-- `p` has order at least `n` at the origin exactly when every exponent in the support of `p` has
+total degree at least `n`. -/
+theorem natCast_le_orderAt_zero_iff {n : ℕ} :
+    (n : ℕ∞) ≤ p.orderAt 0 ↔ ∀ γ ∈ p.support, n ≤ γ.degree := by
+  simp only [le_orderAt_iff, taylor_zero, Nat.cast_lt, mem_support_iff]
+  exact forall_congr' fun γ ↦ by rw [← not_lt, not_imp_not]
+
+/-- For a nonzero natural number `c`, `n ≤ c ord₀(p)` exactly when every exponent `γ` in the
+support of `p` satisfies `n ≤ c |γ|`. -/
+theorem natCast_le_mul_orderAt_zero_iff {c n : ℕ} (hc : c ≠ 0) :
+    (n : ℕ∞) ≤ c * p.orderAt 0 ↔ ∀ γ ∈ p.support, n ≤ c * γ.degree := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp [ENat.mul_top (by exact_mod_cast hc : (c : ℕ∞) ≠ 0)]
+  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp (orderAt_eq_top_iff.not.mpr hp)
+  obtain ⟨⟨γ₀, hγ₀, hdeg⟩, hmin⟩ := orderAt_eq_coe_iff.mp hm.symm
+  rw [taylor_zero] at hγ₀ hmin
+  rw [← hm, ← Nat.cast_mul, Nat.cast_le]
+  refine ⟨fun h γ hγ ↦ h.trans (Nat.mul_le_mul_left c (not_lt.mp fun hlt ↦ ?_)),
+    fun h ↦ hdeg ▸ h γ₀ (mem_support_iff.mpr hγ₀)⟩
+  exact mem_support_iff.mp hγ (hmin γ hlt)
+
 /-- The order of `p` at a point on the hypersurface `X none = 0` is the least value of `q` plus
 the order of the coefficient of `X none ^ q`. -/
 theorem orderAt_elim_zero (p : MvPolynomial (Option σ) R) (a : σ → R) :
