@@ -99,9 +99,9 @@ median, and replacing the median by the mean costs a factor `2`
   same for an inequality over `W^{1,p}(B)` on each ball `B`, for every `1 ≤ p ≤ ∞`.
 * `TauCeti.W1p.exists_forall_ball_eLpNorm_value_sub_setAverage_le_iff`: for finite `q`, the
   inequality over `W^{1,p}(B)` holds uniformly on all balls exactly at the exponent `p⋆`.
-* `LipschitzOnWith.lintegral_enorm_sub_setAverage_ball_rpow_le`: the scale-invariant inequality
+* `LipschitzOnWith.setLIntegral_enorm_sub_setAverage_ball_rpow_le`: the scale-invariant inequality
   on a ball, in lower-integral form, for a Lipschitz function on the ball.
-* `ContDiffOn.lintegral_enorm_sub_setAverage_ball_rpow_le`: the `C¹` corollary on a closed ball.
+* `ContDiffOn.setLIntegral_enorm_sub_setAverage_ball_rpow_le`: the `C¹` corollary on a closed ball.
 
 ## References
 
@@ -636,7 +636,7 @@ measure `mu` on a finite-dimensional real inner product space `E` of dimension `
 `(∫⁻ y in ball x t, ‖f y - ⨍ z in ball x t, f z ∂mu‖ₑ ^ qstar ∂mu) ^ qstar⁻¹ ≤
   ofReal (2 ^ (n + 5) * qstar / mu.real (ball 0 1) ^ n⁻¹) *
   (∫⁻ y in ball x t, ‖gradient f y‖ₑ ^ q ∂mu) ^ q⁻¹`. -/
-theorem _root_.LipschitzOnWith.lintegral_enorm_sub_setAverage_ball_rpow_le {f : E → ℝ} {x : E}
+theorem _root_.LipschitzOnWith.setLIntegral_enorm_sub_setAverage_ball_rpow_le {f : E → ℝ} {x : E}
     {t : ℝ} {K : ℝ≥0} (hf : LipschitzOnWith K f (ball x t)) {q qstar : ℝ} (hq : 1 ≤ q)
     (hqstar : 0 < qstar) (hexp : qstar⁻¹ = q⁻¹ - (finrank ℝ E : ℝ)⁻¹) :
     (∫⁻ y in ball x t, ‖f y - ⨍ z in ball x t, f z ∂mu‖ₑ ^ qstar ∂mu) ^ qstar⁻¹ ≤
@@ -693,7 +693,7 @@ measure `mu` on a finite-dimensional real inner product space `E` of dimension `
 `(∫⁻ y in ball x t, ‖f y - ⨍ z in ball x t, f z ∂mu‖ₑ ^ qstar ∂mu) ^ qstar⁻¹ ≤
   ofReal (2 ^ (n + 5) * qstar / mu.real (ball 0 1) ^ n⁻¹) *
   (∫⁻ y in ball x t, ‖gradient f y‖ₑ ^ q ∂mu) ^ q⁻¹`. -/
-theorem _root_.ContDiffOn.lintegral_enorm_sub_setAverage_ball_rpow_le {f : E → ℝ} {x : E} {t : ℝ}
+theorem _root_.ContDiffOn.setLIntegral_enorm_sub_setAverage_ball_rpow_le {f : E → ℝ} {x : E} {t : ℝ}
     (hf : ContDiffOn ℝ 1 f (closedBall x t)) {q qstar : ℝ} (hq : 1 ≤ q) (hqstar : 0 < qstar)
     (hexp : qstar⁻¹ = q⁻¹ - (finrank ℝ E : ℝ)⁻¹) :
     (∫⁻ y in ball x t, ‖f y - ⨍ z in ball x t, f z ∂mu‖ₑ ^ qstar ∂mu) ^ qstar⁻¹ ≤
@@ -702,7 +702,8 @@ theorem _root_.ContDiffOn.lintegral_enorm_sub_setAverage_ball_rpow_le {f : E →
         (∫⁻ y in ball x t, ‖gradient f y‖ₑ ^ q ∂mu) ^ q⁻¹ := by
   obtain ⟨K, hK⟩ := hf.exists_lipschitzOnWith one_ne_zero (convex_closedBall x t)
     (isCompact_closedBall x t)
-  exact (hK.mono ball_subset_closedBall).lintegral_enorm_sub_setAverage_ball_rpow_le hq hqstar hexp
+  exact (hK.mono ball_subset_closedBall).setLIntegral_enorm_sub_setAverage_ball_rpow_le
+    hq hqstar hexp
 
 /-! ### Only the critical exponent is uniform over balls -/
 
