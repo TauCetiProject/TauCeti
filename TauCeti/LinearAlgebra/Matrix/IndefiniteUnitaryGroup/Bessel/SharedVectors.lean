@@ -34,6 +34,9 @@ perfectly with the subframe (`TauCeti.IsBesselNegativeFrame.besselFrameVolumeRat
   and pair perfectly with the subframe.
 * `TauCeti.conjTranspose_mul_splitGram_mul_submatrix_besselFrame`: the products of `ω` with a frame
   `g f` factor through the matrix `fᴴ (1 - J) y⁻¹ g f`.
+* `TauCeti.conjTranspose_mul_splitGram_submatrix`, `TauCeti.submatrix_splitGram_mul_eq_neg`: the
+  products of `ω` read as rows are the conjugate transpose of those read as columns, and the
+  products of the frame with `ω` are `-Qᴴ c` for `Q = fᴴ (1 - J) y⁻¹ f`.
 * `TauCeti.IsBesselNegativeFrame.besselFrameVolumeRatio_eq`: the volume ratio modulo the shared
   vectors.
 
@@ -173,8 +176,6 @@ theorem conjTranspose_mul_splitGram_mul_submatrix_besselFrame {m : Type*} {y : G
     (g : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
     (ωᴴ * J * g).submatrix id besselFrame =
       -cᴴ * ((1 - J) * y⁻¹.val.val * g).submatrix besselFrame besselFrame := by
-  have hJ : (splitGram r (middleGram (κ := κ) (1 : ℂ))).IsHermitian :=
-    isHermitian_hyperbolicGram (isHermitian_middleGram (star_one ℂ))
   have hyJ : (y.val.val)ᴴ * J = J * y⁻¹.val.val := by
     rw [← star_eq_conjTranspose]
     exact (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf y.property).symm
@@ -184,22 +185,38 @@ theorem conjTranspose_mul_splitGram_mul_submatrix_besselFrame {m : Type*} {y : G
   -- `(1 - J) J = -(1 - J)`, since `J * J = 1`.
   have h1J (M : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
       (1 - J) * (J * M) = -((1 - J) * M) := by
-    rw [← Matrix.mul_assoc, Matrix.sub_mul, splitGram_middleGram_one_mul_self, Matrix.one_mul,
-      ← neg_sub, Matrix.neg_mul]
+    rw [← Matrix.mul_assoc, one_sub_mul_splitGram_middleGram_one, Matrix.neg_mul]
   set F : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
-    (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame with hF
-  have hFmul (M : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
-      Fᴴ * M = M.submatrix besselFrame id := by
-    rw [hF, conjTranspose_submatrix, conjTranspose_one]
-    simpa using one_submatrix_mul besselFrame (Equiv.refl _) M
+    (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame
   calc (ωᴴ * J * g).submatrix id besselFrame
       = (-cᴴ * (Fᴴ * ((1 - J) * y⁻¹.val.val * g))).submatrix id besselFrame := by
         congr 1
         rw [hω, conjTranspose_mul, Matrix.mul_assoc _ (y.val.val)ᴴ, hyJ, hc]
-        simp [Matrix.mul_assoc, hJ.eq, h1J]
+        simp [Matrix.mul_assoc, conjTranspose_splitGram_middleGram_one, h1J]
     _ = -cᴴ * ((1 - J) * y⁻¹.val.val * g).submatrix besselFrame besselFrame := by
-        rw [submatrix_mul _ _ id id besselFrame Function.bijective_id, hFmul]
+        rw [submatrix_mul _ _ id id besselFrame Function.bijective_id,
+          conjTranspose_submatrix_one_besselFrame_mul]
         simp
+
+/-- The products of the columns of `ω` with the vectors at `g`, read as rows, are the conjugate
+transpose of the products read as columns. -/
+theorem conjTranspose_mul_splitGram_submatrix {n o : Type*}
+    (ω : Matrix (BesselIndex r κ) n ℂ) (g : o → BesselIndex r κ) :
+    (ωᴴ * J).submatrix id g = ((J * ω).submatrix g id)ᴴ := by
+  rw [conjTranspose_submatrix, conjTranspose_mul, conjTranspose_splitGram_middleGram_one]
+
+/-- **The products of the frame with `ω`.** If `y⁻¹ ω = (1 - J) f c`, then the products
+`fᴴ J ω` of the frame `f` with the columns of `ω` are `-Qᴴ c`, where `Q = fᴴ (1 - J) y⁻¹ f`. -/
+theorem submatrix_splitGram_mul_eq_neg {n : Type*} {y : G}
+    {ω : Matrix (BesselIndex r κ) n ℂ} {c : Matrix (Fin (r + 1)) n ℂ}
+    (hc : y⁻¹.val.val * ω = (1 - J) * ((1 : Matrix (BesselIndex r κ)
+      (BesselIndex r κ) ℂ).submatrix id besselFrame * c)) :
+    (J * ω).submatrix besselFrame id =
+      -((((1 - J) * y⁻¹.val.val).submatrix besselFrame besselFrame)ᴴ * c) := by
+  have h := conjTranspose_mul_splitGram_mul_submatrix_besselFrame hc 1
+  rw [Matrix.mul_one, Matrix.mul_one, conjTranspose_mul_splitGram_submatrix] at h
+  rw [← conjTranspose_conjTranspose ((J * ω).submatrix besselFrame id), h, conjTranspose_mul,
+    conjTranspose_neg, conjTranspose_conjTranspose, Matrix.mul_neg]
 
 /-- **The volume ratio modulo the shared vectors.** Let `γ, y` be isometries of `J`, let norm-one
 pairs occur for `γ` from `j` and let `min r j ≤ i`. Let the columns of `ω` be vectors of

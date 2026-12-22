@@ -58,6 +58,10 @@ products of the frame with its image under `γ`.
   block is invertible, and `middleGram N` is invertible for a unit `N`.
 * `TauCeti.splitGram_middleGram_one_mul_self`: the split form with middle Gram matrix
   `diag(1_κ, -1)` is an involution.
+* `TauCeti.conjTranspose_splitGram_middleGram_one`,
+  `TauCeti.splitGram_middleGram_one_mul_one_sub`, `TauCeti.one_sub_mul_splitGram_middleGram_one`:
+  the split form `J` with middle Gram matrix `diag(1_κ, -1)` satisfies `Jᴴ = J` and
+  `J (1 - J) = (1 - J) J = -(1 - J)`.
 * `TauCeti.splitGram_middleGram_one_mem_unitary`: the split form with middle Gram matrix
   `diag(1_κ, -1)` is unitary.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
@@ -65,6 +69,8 @@ products of the frame with its image under `γ`.
   pairings of selected columns of the identity and their translates.
 * `TauCeti.besselFrame_selfGram`: for the split form of `middleGram N`, the Gram matrix of the
   standard frame has the single entry `-N`.
+* `TauCeti.conjTranspose_submatrix_one_besselFrame_mul`: multiplying by the conjugate transpose of
+  the standard frame selects the rows at the frame indices.
 * `TauCeti.mem_frameFixingSubgroup_iff_mul_frameColumns`,
   `TauCeti.frameGram_mul_of_mem_frameFixingSubgroup`: the frame stabilizer fixes the frame
   columns and preserves the frame Gram matrix under left and right multiplication.
@@ -268,13 +274,33 @@ theorem splitGram_middleGram_one_mul_self {R : Type*} [Ring R] {ϱ : ℕ} {κ : 
   ext (a | (k | u) | a) (b | (l | v) | b) <;>
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
+/-- The split form with middle Gram matrix `diag(1_κ, -1)` is its own conjugate transpose. -/
+theorem conjTranspose_splitGram_middleGram_one {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
+    {κ : Type*} [DecidableEq κ] :
+    (splitGram ϱ (middleGram (κ := κ) (1 : R)))ᴴ = splitGram ϱ (middleGram (κ := κ) (1 : R)) :=
+  (isHermitian_hyperbolicGram (isHermitian_middleGram (star_one R))).eq
+
+/-- For the split form `J` with middle Gram matrix `diag(1_κ, -1)`, `J (1 - J) = -(1 - J)`: the
+columns of `1 - J` lie in the `-1` eigenspace of `J`. -/
+theorem splitGram_middleGram_one_mul_one_sub {R : Type*} [Ring R] {ϱ : ℕ} {κ : Type*}
+    [Fintype κ] [DecidableEq κ] :
+    splitGram ϱ (middleGram (κ := κ) (1 : R)) * (1 - splitGram ϱ (middleGram (κ := κ) (1 : R))) =
+      -(1 - splitGram ϱ (middleGram (κ := κ) (1 : R))) := by
+  rw [Matrix.mul_sub, Matrix.mul_one, splitGram_middleGram_one_mul_self, neg_sub]
+
+/-- For the split form `J` with middle Gram matrix `diag(1_κ, -1)`, `(1 - J) J = -(1 - J)`. -/
+theorem one_sub_mul_splitGram_middleGram_one {R : Type*} [Ring R] {ϱ : ℕ} {κ : Type*}
+    [Fintype κ] [DecidableEq κ] :
+    (1 - splitGram ϱ (middleGram (κ := κ) (1 : R))) * splitGram ϱ (middleGram (κ := κ) (1 : R)) =
+      -(1 - splitGram ϱ (middleGram (κ := κ) (1 : R))) := by
+  rw [Matrix.sub_mul, Matrix.one_mul, splitGram_middleGram_one_mul_self, neg_sub]
+
 /-- The split form of `diag(1_κ, -1)` is unitary: it is hermitian and squares to `1`. -/
 theorem splitGram_middleGram_one_mem_unitary {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
     {κ : Type*} [Fintype κ] [DecidableEq κ] :
     splitGram ϱ (middleGram (κ := κ) (1 : R)) ∈
       unitary (Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
-  rw [Unitary.mem_iff, star_eq_conjTranspose,
-    (isHermitian_hyperbolicGram (isHermitian_middleGram (κ := κ) (star_one R))).eq]
+  rw [Unitary.mem_iff, star_eq_conjTranspose, conjTranspose_splitGram_middleGram_one]
   exact ⟨splitGram_middleGram_one_mul_self, splitGram_middleGram_one_mul_self⟩
 
 section LevelFloorFrame
@@ -803,6 +829,15 @@ its last diagonal entry is `-N` and all others are zero. -/
 theorem besselFrame_selfGram {N : R} :
     Eᴴ * splitGram ϱ (middleGram N) * E = single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
   simpa only [middleGram_inr_inr] using frameColumns_gram_self (ϱ := ϱ) (middleGram (κ := κ) N)
+
+/-- Multiplying by the conjugate transpose of the standard frame `E` selects the rows at the
+frame indices: `Eᴴ M` is the matrix of rows of `M` at `besselFrame`. -/
+theorem conjTranspose_submatrix_one_besselFrame_mul {n : Type*}
+    (M : Matrix (BesselIndex ϱ κ) n R) :
+    ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame)ᴴ * M =
+      M.submatrix besselFrame id := by
+  rw [conjTranspose_submatrix, conjTranspose_one]
+  simpa using one_submatrix_mul besselFrame (Equiv.refl _) M
 
 end FrameSelfGram
 
