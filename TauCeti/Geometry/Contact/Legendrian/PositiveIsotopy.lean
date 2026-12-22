@@ -16,15 +16,18 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 /-!
 # Positive Legendrian isotopies
 
-For a smooth isotopy through Legendrian embeddings into a cooriented contact manifold, the
-contact form evaluated on the time derivative of the motion has a well-defined sign. Positive,
-nonnegative, negative and nonpositive Legendrian isotopies are defined using that sign.
-Multiplying the defining contact form by a positive function preserves all four properties, and
-reversing time exchanges positive with negative and nonnegative with nonpositive isotopies.
-An ambient diffeotopy preserving the contact structure moves Legendrian embeddings through
-Legendrian embeddings.
-The motion of a Legendrian embedding under the complete Reeb flow for duration `a` has the sign
-of `a`, since the contact form evaluates to one on the Reeb vector field.
+A smooth isotopy through Legendrian embeddings into a cooriented contact manifold is positive,
+nonnegative, negative or nonpositive when the contact form evaluated on the time derivative of the
+motion is positive, nonnegative, negative or nonpositive at every time and every point. An isotopy
+need not satisfy any of these conditions. Multiplying the contact form by a positive function
+preserves all four, so they depend only on the contact structure and its coorientation. Reversing
+time exchanges positive with negative and nonnegative with nonpositive isotopies.
+
+An ambient diffeotopy whose time slices preserve the contact structure moves Legendrian embeddings
+through Legendrian embeddings. In particular, on a manifold without boundary points, a complete
+Reeb flow run for duration `a` moves every Legendrian embedding through a Legendrian isotopy. The
+contact form takes the constant value `a` on its time derivative, so the isotopy is positive for
+`0 < a`, nonnegative for `0 ≤ a`, negative for `a < 0` and nonpositive for `a ≤ 0`.
 
 ## References
 
@@ -210,7 +213,7 @@ variable {β : SmoothForm I M ℝ 1} {a : M → ℝ}
 
 include ha hβ
 
-/-- Positivity of a Legendrian isotopy depends only on the coorientation of the contact form. -/
+/-- Positivity of a Legendrian isotopy is invariant under positive rescaling. -/
 theorem isPositiveLegendrian_iff_of_eq_smul :
     F.IsPositiveLegendrian β ↔ F.IsPositiveLegendrian α := by
   simp only [isPositiveLegendrian_iff,
