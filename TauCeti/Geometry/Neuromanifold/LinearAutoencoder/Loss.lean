@@ -103,15 +103,7 @@ theorem linearAutoencoderLoss_eq_trace_sub_of_isStarProjection {X : Matrix (Fin 
     {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ} {P : Matrix (Fin n) (Fin n) ℝ}
     (hP : IsStarProjection P) (hX : q.2 * q.1 * X = P * X) :
     linearAutoencoderLoss X q = (X * Xᴴ).trace - (P * (X * Xᴴ)).trace := by
-  have hQh : (1 - P)ᴴ = 1 - P := hP.one_sub.isSelfAdjoint.star_eq
-  have hQX : X - P * X = (1 - P) * X := by rw [Matrix.sub_mul, Matrix.one_mul]
-  calc linearAutoencoderLoss X q = ((1 - P) * X * (Xᴴ * (1 - P)ᴴ)).trace := by
-        rw [linearAutoencoderLoss_eq_trace, hX, hQX, conjTranspose_mul]
-    _ = ((1 - P)ᴴ * (1 - P) * (X * Xᴴ)).trace := by
-        rw [trace_mul_cycle']
-        simp only [Matrix.mul_assoc]
-    _ = ((1 - P) * (X * Xᴴ)).trace := by rw [hQh, hP.one_sub.isIdempotentElem.eq]
-    _ = (X * Xᴴ).trace - (P * (X * Xᴴ)).trace := by
-        rw [Matrix.sub_mul, Matrix.one_mul, trace_sub]
+  rw [linearAutoencoderLoss_eq_frobenius_norm_sq, hX, hP.frobenius_norm_sub_mul_sq,
+    RCLike.re_to_real, RCLike.re_to_real]
 
 end TauCeti.Neuromanifold

@@ -63,6 +63,10 @@ bound. These inverse-segment arguments are adapted from the
   (`TauCeti.isCompact_setOf_le_dotProduct_inter_closedBall`);
 * `Matrix.isOpen_setOfPred_posDef_selfAdjoint` — the positive-definite cone is open in the
   Hermitian subspace over `ℝ` or `ℂ`;
+* `Matrix.convex_setOf_posDef_add_smul` — the parameters `t` at which `X + t • V` is positive
+  definite form a convex set;
+* `Matrix.isOpen_setOf_posDef_add_smul` — over `ℝ` or `ℂ`, for Hermitian `V` and a finite index
+  type, the set of such real parameters is open;
 * `Matrix.PosDef.mem_strictlyAccretiveEntries` — the entries of a positive-definite real matrix
   form a strictly accretive array;
 * `Matrix.PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff` — the quadratic form of a
@@ -224,6 +228,30 @@ theorem isOpen_setOfPred_posDef_selfAdjoint {n 𝕜 : Type*} [Finite n]
     have hAH := isHermitian_iff_isSelfAdjoint.mpr A.prop
     exact PosDef.of_dotProduct_mulVec_pos hAH fun x hx ↦
       RCLike.pos_iff.mpr ⟨hA x hx, hAH.im_star_dotProduct_mulVec_self x⟩
+
+/-- Along a line `t ↦ X + t V` with `V` Hermitian, the set of real parameters at which the matrix is
+positive definite is open, for a finite index type. -/
+theorem isOpen_setOf_posDef_add_smul {n 𝕜 : Type*} [Finite n] [RCLike 𝕜] (X V : Matrix n n 𝕜)
+    (hV : V.IsHermitian) : IsOpen {t : ℝ | (X + t • V).PosDef} := by
+  by_cases hX : X.IsHermitian
+  · exact isOpen_setOfPred_posDef_selfAdjoint.preimage (f := fun t : ℝ ↦
+      (⟨X + t • V, isHermitian_iff_isSelfAdjoint.mp (hX.add (hV.smul (.all t)))⟩ :
+        selfAdjoint (Matrix n n 𝕜))) (Continuous.subtype_mk (by fun_prop) _)
+  · have : {t : ℝ | (X + t • V).PosDef} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun t ht ↦
+        hX (by simpa using ht.isHermitian.sub (hV.smul (.all t)))
+    rw [this]
+    exact isOpen_empty
+
+/-- Along a line `t ↦ X + t V`, the set of parameters at which the matrix is positive definite is
+convex, over the same rings as `TauCeti.convex_setOfPred_posDef`; for instance for real parameters
+and real or complex matrices. -/
+theorem convex_setOf_posDef_add_smul {𝕜 R n : Type*} [CommSemiring 𝕜] [PartialOrder 𝕜]
+    [StarRing 𝕜] [StarOrderedRing 𝕜] [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R]
+    [Algebra 𝕜 R] [StarModule 𝕜 R] [PosSMulStrictMono 𝕜 R] (X V : Matrix n n R) :
+    Convex 𝕜 {t : 𝕜 | (X + t • V).PosDef} :=
+  ((TauCeti.convex_setOfPred_posDef (𝕜 := 𝕜) (R := R) (n := n)).translate_preimage_right
+    X).linear_preimage (LinearMap.toSpanSingleton 𝕜 _ V)
 
 /-- The entries of a positive definite real matrix form a strictly accretive array. -/
 theorem PosDef.mem_strictlyAccretiveEntries {n : Type*} [Fintype n] {M : Matrix n n ℝ}
