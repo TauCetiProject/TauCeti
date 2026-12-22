@@ -65,6 +65,12 @@ lemma restrictScalars_obj_obj_obj (f : S →+* R) (A : CondensedMod.{u} R) (X : 
   rfl
 
 @[simp]
+lemma restrictScalars_obj_obj_map (f : S →+* R) (A : CondensedMod.{u} R)
+    {X Y : CompHaus.{u}ᵒᵖ} (g : X ⟶ Y) :
+    ((restrictScalars f).obj A).obj.map g = (ModuleCat.restrictScalars f).map (A.obj.map g) :=
+  rfl
+
+@[simp]
 lemma restrictScalars_map_hom_app (f : S →+* R) {A B : CondensedMod.{u} R} (φ : A ⟶ B)
     (X : CompHaus.{u}ᵒᵖ) :
     ((restrictScalars f).map φ).hom.app X = (ModuleCat.restrictScalars f).map (φ.hom.app X) :=
