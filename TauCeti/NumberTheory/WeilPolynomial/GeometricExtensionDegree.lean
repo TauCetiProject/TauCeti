@@ -25,6 +25,9 @@ of the least extension over which all geometric endomorphisms are defined.
 
 * `Polynomial.geometricExtensionDegree_dvd_iff`: over any field where `P` splits, the degree divides
   `s` exactly when `ρ ^ s = 1` for every torsion ratio `ρ`.
+* `Polynomial.geometricExtensionDegree_dvd_of_rootSet_subset`,
+  `Polynomial.geometricExtensionDegree_eq_of_rootSet_eq`: the degree is monotone for divisibility
+  in the set of roots in a splitting field, and depends only on this set.
 * `Polynomial.geometricExtensionDegree_eq_sInf`, `Polynomial.geometricExtensionDegree_eq_one_iff`:
   the degree is the least positive such `s`, and it is `1` exactly when every torsion ratio is `1`.
 * `Polynomial.geometricExtensionDegree_dvd_iff_forall_pow_eq`,
@@ -99,6 +102,34 @@ theorem geometricExtensionDegree_dvd_iff (hs : (P.map (algebraMap k L)).Splits) 
   · exact (hinj.isOfFinOrder_iff (x := α / β)).symm
   · rw [← map_pow, map_eq_one_iff φ φ.toRingHom.injective]
 
+/-- Let `P` split over a field `L`, and let `Q` be a polynomial over a possibly different base
+field. If every root of `P` in `L` is a root of `Q`, the geometric extension degree of `P` divides
+that of `Q`. -/
+theorem geometricExtensionDegree_dvd_of_rootSet_subset {k' : Type*} [Field k'] [Algebra k' L]
+    {Q : k'[X]} (hP : (P.map (algebraMap k L)).Splits) (h : P.rootSet L ⊆ Q.rootSet L) :
+    geometricExtensionDegree P ∣ geometricExtensionDegree Q := by
+  -- `Q` need not split over `L`, so compare in a splitting field `M` of `Q` over `L`.
+  let M := (Q.map (algebraMap k' L)).SplittingField
+  have hQ : (Q.map (algebraMap k' M)).Splits := by
+    rw [IsScalarTower.algebraMap_eq k' L M, ← map_map]
+    exact SplittingField.splits _
+  have hmem : ∀ α ∈ P.rootSet L, algebraMap L M α ∈ Q.rootSet M := fun α hα ↦
+    rootSet_mapsTo (IsScalarTower.toAlgHom k' L M) (h hα)
+  refine (geometricExtensionDegree_dvd_iff hP).2 fun α hα β hβ hfin ↦ (algebraMap L M).injective ?_
+  rw [map_pow, map_div₀, map_one]
+  refine (geometricExtensionDegree_dvd_iff hQ).1 dvd_rfl _ (hmem α hα) _ (hmem β hβ) ?_
+  rw [← map_div₀]
+  exact (algebraMap L M).toMonoidHom.isOfFinOrder hfin
+
+/-- Polynomials which split over a field `L` and have the same roots there have the same geometric
+extension degree. -/
+theorem geometricExtensionDegree_eq_of_rootSet_eq {k' : Type*} [Field k'] [Algebra k' L]
+    {Q : k'[X]} (hP : (P.map (algebraMap k L)).Splits) (hQ : (Q.map (algebraMap k' L)).Splits)
+    (h : P.rootSet L = Q.rootSet L) :
+    geometricExtensionDegree P = geometricExtensionDegree Q :=
+  Nat.dvd_antisymm (geometricExtensionDegree_dvd_of_rootSet_subset hP h.le)
+    (geometricExtensionDegree_dvd_of_rootSet_subset hQ h.ge)
+
 /-- The geometric extension degree is the least positive `s` such that `(α / β) ^ s = 1` for all
 quotients of finite order of roots `α`, `β` of `P` in a field where `P` splits. -/
 theorem geometricExtensionDegree_eq_sInf (hs : (P.map (algebraMap k L)).Splits) :
@@ -132,9 +163,7 @@ theorem geometricExtensionDegree_dvd_iff_forall_pow_eq (hs : (P.map (algebraMap 
   · simp
   -- The criterion by quotients holds in the fraction field `F` of `L`, so move the roots there.
   let F := FractionRing L
-  have hsF : (P.map (algebraMap k F)).Splits := by
-    rw [IsScalarTower.algebraMap_eq k L F, ← map_map]
-    exact hs.map _
+  have hsF : (P.map (algebraMap k F)).Splits := hs.of_isScalarTower F
   have himg : P.rootSet F = algebraMap L F '' P.rootSet L := hs.image_rootSet_algebraMap.symm
   have hroots : (∀ t, 0 < t → ∀ α ∈ P.rootSet L, ∀ β ∈ P.rootSet L,
       α ^ (s * t) = β ^ (s * t) → α ^ s = β ^ s) ↔ ∀ t, 0 < t → ∀ α ∈ P.rootSet F,
@@ -197,35 +226,24 @@ theorem geometricExtensionDegree_map {K : Type*} [Field K] (f : k →+* K) (P : 
   have hP : (P.map (algebraMap k (P.map (algebraMap k K)).SplittingField)).Splits := by
     rw [IsScalarTower.algebraMap_eq k K (P.map (algebraMap k K)).SplittingField, ← map_map]
     exact hQ
-  refine Nat.dvd_right_iff_eq.1 fun s ↦ ?_
-  rw [geometricExtensionDegree_dvd_iff hQ, geometricExtensionDegree_dvd_iff hP]
-  simp only [rootSet_map]
+  exact geometricExtensionDegree_eq_of_rootSet_eq hQ hP (by simp only [rootSet_map])
 
 /-- The geometric extension degree of a divisor of a nonzero polynomial `Q` divides that of `Q`. -/
 theorem geometricExtensionDegree_dvd_of_dvd {Q : k[X]} (hQ : Q ≠ 0) (h : P ∣ Q) :
     geometricExtensionDegree P ∣ geometricExtensionDegree Q := by
-  have hsQ := SplittingField.splits Q
-  have hsP : (P.map (algebraMap k Q.SplittingField)).Splits :=
-    hsQ.of_dvd (map_ne_zero hQ) (Polynomial.map_dvd _ h)
-  have hsub : ∀ α ∈ P.rootSet Q.SplittingField, α ∈ Q.rootSet Q.SplittingField := fun α hα ↦
-    mem_rootSet.2 ⟨hQ, aeval_eq_zero_of_dvd_aeval_eq_zero h (mem_rootSet.1 hα).2⟩
-  exact (geometricExtensionDegree_dvd_iff hsP).2 fun α hα β hβ hfin ↦
-    (geometricExtensionDegree_dvd_iff hsQ).1 dvd_rfl α (hsub α hα) β (hsub β hβ) hfin
+  refine geometricExtensionDegree_dvd_of_rootSet_subset (SplittingField.splits P) fun α hα ↦ ?_
+  exact mem_rootSet.2 ⟨hQ, aeval_eq_zero_of_dvd_aeval_eq_zero h (mem_rootSet.1 hα).2⟩
 
 /-- A power `P ^ n` with `n ≠ 0` has the same geometric extension degree as `P`. -/
 @[simp]
 theorem geometricExtensionDegree_pow (P : k[X]) {n : ℕ} (hn : n ≠ 0) :
     geometricExtensionDegree (P ^ n) = geometricExtensionDegree P := by
   have hs := SplittingField.splits P
-  have hsn : ((P ^ n).map (algebraMap k P.SplittingField)).Splits := by
-    rw [Polynomial.map_pow]
+  refine geometricExtensionDegree_eq_of_rootSet_eq (L := P.SplittingField) ?_ hs ?_
+  · rw [Polynomial.map_pow]
     exact hs.pow n
-  refine Nat.dvd_right_iff_eq.1 fun s ↦ ?_
-  rw [geometricExtensionDegree_dvd_iff hsn, geometricExtensionDegree_dvd_iff hs]
-  have hroots : (P ^ n).rootSet P.SplittingField = P.rootSet P.SplittingField := by
-    ext
+  · ext
     simp [mem_rootSet', Polynomial.map_pow, hn]
-  rw [hroots]
 
 /-- The geometric extension degree of the `r`-th Weil power of a monic polynomial `P` is
 `m / gcd m r`, where `m` is the geometric extension degree of `P`. -/
