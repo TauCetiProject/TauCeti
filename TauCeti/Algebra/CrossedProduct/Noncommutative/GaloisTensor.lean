@@ -11,20 +11,24 @@ public import Mathlib.Algebra.Central.Basic
 import Mathlib.RingTheory.Flat.Basic
 
 /-!
-# Crossed products with coefficients in a scalar extension of a Galois extension
+# Crossed products with coefficients in a scalar extension with a Galois group
 
 Let `L / F` be a field extension with a Galois group `G`, finite or infinite, let `K` be a
 commutative `F`-algebra, and let `c` be a crossed system over `K` with coefficients `K ⊗[F] L`, in
-which `G` acts through the factor `L`. The coefficient ring is in general not a field: for `K = L`
-it has zero divisors as soon as `G` is nontrivial. The crossed product is central over `K`, it is
-simple when `K` is a field, and its rank over a nontrivial `K` is the square of the order of `G`.
+which `G` acts through the factor `L`. In general the coefficient ring is not a field: for `K = L`
+it is not a field as soon as `G` is nontrivial, and it has zero divisors if `L / F` is also
+algebraic, in particular if `G` is finite. The extension `L / F` is not assumed to be algebraic.
+The crossed product is central over `K` and it is simple when `K` is a field. For a nontrivial `K`,
+`Module.finrank K` of the crossed product is `Nat.card G ^ 2`; both sides are `0` when `G` is
+infinite.
 
 ## Main results
 
 * `TauCeti.CrossedSystem.eq_zero_of_forall_mul_action_sub_eq_zero`: the action is free.
 * `TauCeti.CrossedSystem.Algebra.isSimpleRing_of_isGaloisGroup`: simplicity for a field `K`.
 * `TauCeti.CrossedSystem.Algebra.isCentral_of_isGaloisGroup`: centrality over `K`.
-* `TauCeti.CrossedSystem.Algebra.finrank_eq_card_sq_of_isGaloisGroup`: the rank over `K`.
+* `TauCeti.CrossedSystem.Algebra.finrank_eq_card_sq_of_isGaloisGroup`: `Module.finrank K` is
+  `Nat.card G ^ 2`.
 
 ## References
 
@@ -65,6 +69,17 @@ theorem eq_zero_of_forall_mul_action_sub_eq_zero
 
 end Faithful
 
+/-- If the automorphisms of the crossed system on `K ⊗[F] L` act through the factor `L`, then they
+are induced by the action of `G` on the right factor. -/
+private theorem action_eq_map {F : Type u} {L : Type v} {K : Type w} {G : Type x} [CommRing F]
+    [CommRing L] [_root_.Algebra F L] [CommRing K] [_root_.Algebra F K] [Monoid G]
+    [MulSemiringAction G L] [SMulCommClass G F L] (c : CrossedSystem K (K ⊗[F] L) G)
+    (hc : ∀ g x l, c.action g (x ⊗ₜ[F] l) = x ⊗ₜ[F] (g • l)) (g : G) (z : K ⊗[F] L) :
+    c.action g z = TensorProduct.map LinearMap.id (DistribSMul.toLinearMap F L g) z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul x l => simp [hc]
+  | add a b ha hb => simp only [map_add, ha, hb]
+
 namespace Algebra
 
 variable {F : Type u} {L : Type v} {K : Type w} {G : Type x} [Field F] [Field L]
@@ -74,9 +89,9 @@ section CommRing
 
 variable [CommRing K] [_root_.Algebra F K] (c : CrossedSystem K (K ⊗[F] L) G)
 
-/-- Let `G` be a Galois group of the field extension `L / F`. For a nontrivial `K`, the rank over
-`K` of a crossed product of `G` with coefficients `K ⊗[F] L` is the square of the order of `G`. For
-an infinite `G` both numbers are `0`. -/
+/-- Let `G` be a Galois group of the field extension `L / F`. For a nontrivial `K`,
+`Module.finrank K` of a crossed product of `G` with coefficients `K ⊗[F] L` is `Nat.card G ^ 2`;
+both sides are `0` when `G` is infinite. -/
 theorem finrank_eq_card_sq_of_isGaloisGroup [Nontrivial K] :
     Module.finrank K (Algebra c) = Nat.card G ^ 2 := by
   rw [finrank_eq_card_mul, Module.finrank_baseChange, ← IsGaloisGroup.card_eq_finrank G F L, sq]
@@ -98,11 +113,12 @@ theorem isCentral_of_isGaloisGroup
     obtain ⟨r, hr⟩ := (GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq G
       (e.symm s)).1 fun g => by
         apply e.injective
-        have h (y : L ⊗[F] K) : e (g • y) = c.action g (e y) := by
-          induction y using TensorProduct.inductionOn with
-          | tmul l x => simp [e, hc, TensorProduct.smul_tmul']
-          | add a b ha hb => simp only [smul_add, map_add, ha, hb]
-        rw [h, e.apply_symm_apply, hs]
+        have hg : TensorProduct.map LinearMap.id (DistribSMul.toLinearMap F L g) s = s :=
+          (action_eq_map c hc g s).symm.trans (hs g)
+        rw [e.apply_symm_apply, ← TauCeti.tensorProductMap_toLinearMap_eq_smul]
+        -- `e` is `TensorProduct.comm` as a map, so it exchanges the two factors of `map`.
+        exact (TensorProduct.map_comm _ _ _).symm.trans
+          ((congrArg _ (e.apply_symm_apply s)).trans hg)
     have hrs : algebraMap K (K ⊗[F] L) r = s := by
       simpa [e, Algebra.TensorProduct.algebraMap_apply] using congrArg e hr
     rw [← hrs, AlgHom.commutes]
@@ -128,12 +144,7 @@ theorem isSimpleRing_of_isGaloisGroup
   have := (IsGaloisGroup.isInvariant : _root_.Algebra.IsInvariant F L G)
   have hstab (g : G) (y : K ⊗[F] L) (hy : y ∈ J) :
       TensorProduct.map LinearMap.id (DistribSMul.toLinearMap F L g) y ∈ J := by
-    have h (z : K ⊗[F] L) :
-        TensorProduct.map LinearMap.id (DistribSMul.toLinearMap F L g) z = c.action g z := by
-      induction z using TensorProduct.inductionOn with
-      | tmul x l => simp [hc]
-      | add a b ha hb => simp only [map_add, ha, hb]
-    rw [h]
+    rw [← action_eq_map c hc]
     exact hJ g y hy
   rw [← Ideal.map_comap_includeLeft_eq_of_forall_map_mem G J hstab]
   rcases Ideal.eq_bot_or_top
@@ -149,14 +160,10 @@ example [CommRing K] [_root_.Algebra F K] :
     ∃ c : CrossedSystem K (K ⊗[F] L) G,
       ∀ g x l, c.action g (x ⊗ₜ[F] l) = x ⊗ₜ[F] (g • l) := by
   have := IsGaloisGroup.commutes (G := G) (A := F) (B := L)
-  let σ (g : G) : K ⊗[F] L ≃ₐ[K] K ⊗[F] L :=
-    Algebra.TensorProduct.congr AlgEquiv.refl (MulSemiringAction.toAlgEquiv F L g)
-  have hσ (g : G) (x : K) (l : L) : σ g (x ⊗ₜ[F] l) = x ⊗ₜ[F] (g • l) := by simp [σ]
-  have hmul (g h : G) (d : K ⊗[F] L) : σ g (σ h d) = σ (g * h) d := by
-    induction d using TensorProduct.inductionOn with
-    | tmul x l => simp only [hσ, mul_smul]
-    | add a b ha hb => simp only [map_add, ha, hb]
-  exact ⟨⟨σ, fun _ _ => 1, fun _ => rfl, fun g h d => by simp [hmul], fun _ _ _ => by simp⟩, hσ⟩
+  let := _root_.Algebra.TensorProduct.rightMulSemiringAction (K := F) K L G
+  let σ (g : G) : K ⊗[F] L ≃ₐ[K] K ⊗[F] L := MulSemiringAction.toAlgEquiv K (K ⊗[F] L) g
+  exact ⟨⟨σ, fun _ _ => 1, fun _ => rfl, fun g h d => by simp [σ, mul_smul], fun _ _ _ => by simp⟩,
+    fun g x l => by simp [σ]⟩
 
 end Algebra
 

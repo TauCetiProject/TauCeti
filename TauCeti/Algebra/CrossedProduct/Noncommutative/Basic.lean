@@ -7,8 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Basis.Defs
-public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Module.TransferInstance
 
@@ -20,12 +19,12 @@ with `σ_g σ_h = Ad(a(g,h)) σ_(gh)` and the noncommutative cocycle law. The au
 need not form an action. Its crossed product is the finite-support algebra with multiplication
 `(d[g])(e[h]) = d σ_g(e) a(g,h)[gh]`.
 
-We construct its left coefficient-module basis, scalar inclusion, and universal property.
-We give the coefficients of the elements and of their products with `d[1]`, the rank of the crossed
-product, and, over a group, the coefficients of products with `d[g]` and that `[g]` is a unit.
-The coefficient algebra need not be commutative, and its inclusion need not be central.
-Only the base semiring acts centrally. This is the algebraic setting for Clifford theory over
-nonsplitting fields, where equivariant endomorphisms form a nonscalar division algebra.
+We construct its left coefficient-module basis, scalar inclusion, and universal property. We give
+the coefficients of the elements and of their products with `d[1]`, `Module.finrank` of the crossed
+product, and, over a group, the coefficients of products with `d[g]` and that `[g]` is a unit. The
+coefficient algebra need not be commutative, and its inclusion need not be central. Only the base
+semiring acts centrally. This is the algebraic setting for Clifford theory over nonsplitting
+fields, where equivariant endomorphisms form a nonscalar division algebra.
 
 The coordinate construction follows the existing `TauCeti.CrossedProduct` construction for
 Galois cocycles, retaining the order of all noncommuting factors.
@@ -322,16 +321,13 @@ theorem repr_inc_mul (d : D) (a : Algebra c) (g : G) :
   rw [← smul_def, map_smul, smul_apply, smul_eq_mul]
 
 variable (c) in
-/-- The rank of the crossed product over the base semiring is the order of the monoid times the
-rank of the coefficient algebra, if the coefficient algebra is free over the base semiring and the
-base semiring has the strong rank condition. For an infinite monoid both sides are `0`. -/
+/-- `Module.finrank k` of the crossed product is `Nat.card G * Module.finrank k D`, if the
+coefficient algebra is free over the base semiring and the base semiring has the strong rank
+condition. Both sides are `0` when `G` is infinite. -/
 theorem finrank_eq_card_mul [Module.Free k D] [StrongRankCondition k] :
     Module.finrank k (Algebra c) = Nat.card G * Module.finrank k D := by
-  let b := Module.Free.chooseBasis k D
-  rw [((equivFinsupp c).linearEquiv k).finrank_eq,
-    Module.finrank_eq_nat_card_basis (Finsupp.basis fun _ : G => b),
-    Nat.card_congr (Equiv.sigmaEquivProd _ _), Nat.card_prod,
-    ← Module.finrank_eq_nat_card_basis b]
+  simpa only [Module.finrank, rank_finsupp, Cardinal.toNat_mul, Cardinal.toNat_lift,
+    Nat.card] using ((equivFinsupp c).linearEquiv k).finrank_eq
 
 section Lift
 

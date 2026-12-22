@@ -13,13 +13,13 @@ public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 /-!
 # Ideals, simplicity and centre of crossed products with commutative coefficients
 
-Let `c` be a crossed system of a monoid `G` with coefficients in a commutative ring `S`, which may
-have zero divisors. The action of `G` on `S` is called free here if for each `g ≠ 1` the only
-`x : S` with `x * (g s - s) = 0` for all `s` is `0`. Under this assumption we compute the
-centralizer of `S`, show that each nonzero two-sided ideal of the crossed product meets `S`,
-characterize simplicity by the `G`-stable ideals of `S`, and compute the centre. The coefficient
-ideals, the centralizer and the centre are treated for a monoid `G`; the results on ideals meeting
-`S` and on simplicity need a group.
+Let `c` be a crossed system of a monoid `G` with coefficients in a commutative ring `S`, which need
+not be a domain. The action of `G` on `S` is called free here if for each `g ≠ 1` the only `x : S`
+with `x * (g s - s) = 0` for all `s` is `0`. Under this assumption we compute the centralizer of
+`S`, show that each nonzero two-sided ideal of the crossed product contains a nonzero element of
+`S`, characterize simplicity by the `G`-stable ideals of `S`, and compute the centre. The
+coefficient ideals, the centralizer and the centre are treated for a monoid `G`; the results on
+nonzero ideals and on simplicity need a group.
 
 ## Main results
 
@@ -27,7 +27,8 @@ ideals, the centralizer and the centre are treated for a monoid `G`; the results
   coefficients in a stable two-sided ideal of the coefficients (no commutativity is needed).
 * `TauCeti.CrossedSystem.Algebra.forall_commute_inc_iff_mem_range_inc`: the centralizer of `S`
   is `S`.
-* `TauCeti.CrossedSystem.Algebra.exists_ne_zero_and_inc_mem`: a nonzero two-sided ideal meets `S`.
+* `TauCeti.CrossedSystem.Algebra.exists_ne_zero_and_inc_mem`: a nonzero two-sided ideal contains a
+  nonzero element of `S`.
 * `TauCeti.CrossedSystem.Algebra.isSimpleRing_iff`: the crossed product is simple if and only if
   `S` is nontrivial and its only `G`-stable ideals are `⊥` and `⊤`.
 * `TauCeti.CrossedSystem.Algebra.mem_center_iff`: the centre consists of the `G`-fixed elements
@@ -153,7 +154,8 @@ theorem exists_ne_zero_and_inc_mem
     (hfree : ∀ g ≠ 1, ∀ x : S, (∀ s, x * (c.action g s - s) = 0) → x = 0)
     {I : TwoSidedIdeal (Algebra c)} (hI : I ≠ ⊥) : ∃ y : S, y ≠ 0 ∧ inc c y ∈ I := by
   classical
-  obtain ⟨a, haI, ha : a ≠ 0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.2 hI)
+  obtain ⟨a, haI, ha⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.2 hI)
+  rw [TwoSidedIdeal.mem_bot] at ha
   induction hn : ((basis c).repr a).support.card using Nat.strong_induction_on generalizing a with
   | _ n ih =>
     obtain ⟨g₀, hg₀⟩ := Finsupp.support_nonempty_iff.2
@@ -216,7 +218,7 @@ theorem isSimpleRing_iff
       rw [h0, TwoSidedIdeal.mem_bot] at hmem
       exact inc_injective (hmem.trans (map_zero _).symm)
     · refine Or.inr ((Ideal.eq_top_iff_one J).2 ?_)
-      have hmem : (1 : Algebra c) ∈ coeffIdeal c J.toTwoSided hJ' := h1 ▸ trivial
+      have hmem : (1 : Algebra c) ∈ coeffIdeal c J.toTwoSided hJ' := h1 ▸ TwoSidedIdeal.mem_top _
       rw [← map_one (inc c), inc_mem_coeffIdeal, Ideal.mem_toTwoSided] at hmem
       exact hmem
   · rintro ⟨_, hS⟩
@@ -232,7 +234,7 @@ theorem isSimpleRing_iff
     obtain ⟨y, hy, hmem⟩ := exists_ne_zero_and_inc_mem c hfree hI
     rcases hS _ hstab with h0 | h1
     · exact absurd ((Submodule.eq_bot_iff _).1 h0 y (TwoSidedIdeal.mem_asIdeal.2 hmem)) hy
-    · have h : (1 : S) ∈ I.asIdeal.comap (inc c) := h1 ▸ trivial
+    · have h : (1 : S) ∈ I.asIdeal.comap (inc c) := h1 ▸ Submodule.mem_top
       rw [Ideal.mem_comap, map_one, TwoSidedIdeal.mem_asIdeal] at h
       exact I.one_mem_iff.1 h
 

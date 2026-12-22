@@ -480,8 +480,11 @@ theorem smul_add_tensor (σ : L ≃ₐ[K] L) (x y : L ⊗[K] A) : σ • (x + y)
 /-- The scalar-factor action of `σ` is `TensorProduct.map σ id`, the form in which Galois
 equivariance of maps between scalar extensions is stated. -/
 theorem tensorProductMap_eq_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
-    TensorProduct.map σ.toLinearMap LinearMap.id x = σ • x :=
-  TauCeti.tensorProductMap_toLinearMap_eq_smul σ x
+    TensorProduct.map σ.toLinearMap LinearMap.id x = σ • x := by
+  have h : σ.toLinearMap = DistribSMul.toLinearMap K L σ := by
+    ext l
+    rw [AlgEquiv.toLinearMap_apply, DistribSMul.toLinearMap_apply, AlgEquiv.smul_def]
+  rw [h, TauCeti.tensorProductMap_toLinearMap_eq_smul]
 
 /-- The scalar action as a semilinear map over `L`. -/
 noncomputable def semilinearMap (σ : L ≃ₐ[K] L) :

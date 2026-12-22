@@ -294,7 +294,13 @@ theorem map_comap_includeRight_eq_of_forall_smul_mem (I : Ideal (L ⊗[k] A))
   induction hx' using Submodule.span_induction with
   | mem y hy =>
     obtain ⟨a, ha, rfl⟩ := hy
-    exact Ideal.mem_map_of_mem _ ha
+    have hmk : TensorProduct.mk k L A 1 a =
+        (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom a := by
+      simp
+    rw [hmk]
+    refine Ideal.mem_map_of_mem _ (Ideal.mem_comap.2 ?_)
+    rw [← hmk]
+    simpa only [SetLike.mem_coe, Submodule.mem_comap, Submodule.restrictScalars_mem] using ha
   | zero => exact zero_mem _
   | add y z _ _ hy hz => exact add_mem hy hz
   | smul l y _ hy =>
