@@ -55,6 +55,7 @@ self-adjointness is what makes them orthogonal when their eigenvalues differ.
 * `TauCeti.Jack.specialization_stableLaplaceBeltrami`,
   `TauCeti.Jack.specialization_stableLaplaceBeltrami_of`: **in `d` variables `□(α)` is
   `D(α) - (d - 1) ∑ᵢ xᵢ ∂ᵢ`**, that is `D(α) - (d - 1) n` in degree `n`.
+* `TauCeti.Jack.stableLaplaceBeltrami_map`: `□(α)` is compatible with a change of coefficients.
 * `TauCeti.Jack.of_stableLaplaceBeltrami_of_apply`: `□(α)` preserves the degree.
 * `TauCeti.Jack.stableLaplaceBeltrami_of_eq_smul_iff`: a symmetric function of degree `n` is an
   eigenvector of `□(α)` exactly when it is one of `D(α)` in some fixed number `d ≥ n` of variables.
@@ -506,6 +507,16 @@ theorem specialization_stableLaplaceBeltrami (α : R) (d : ℕ) (x : SymmetricFu
     two_nsmul_sum_X_sq_mul_hasseDeriv hx, two_nsmul_sum_sum_Ioi_demazure hx, hE, hC]
   simp only [map_add, map_smul]
   module
+
+/-- The stable Laplace–Beltrami operator is compatible with a change of coefficients, which acts
+on the parameter `α` as well. -/
+@[simp]
+theorem stableLaplaceBeltrami_map {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (α : R)
+    (x : SymmetricFunction R) :
+    stableLaplaceBeltrami (f α) (SymmetricFunction.map f x) =
+      SymmetricFunction.map f (stableLaplaceBeltrami α x) := by
+  refine ext_specialization fun d => ?_
+  simp [specialization_stableLaplaceBeltrami, pderiv_map, MvPolynomial.smul_eq_C_mul]
 
 /-- **The stable operator in `d` variables, in degree `n`**:
 `(□(α) f)(X) = D(α) f(X) - (d - 1) n f(X)`, since the Euler operator `∑ᵢ Xᵢ ∂ᵢ` is multiplication
