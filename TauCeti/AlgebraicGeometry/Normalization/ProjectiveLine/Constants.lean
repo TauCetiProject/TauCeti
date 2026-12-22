@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Normalization.ProjectiveLine.Cohomology
 public import TauCeti.AlgebraicGeometry.Normalization.ProjectiveLine.Proper
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 public import Mathlib.FieldTheory.AlgebraicClosure
+import TauCeti.FieldTheory.AlgebraicClosure
 
 /-!
 # The constants of the normalized projective line
@@ -104,13 +105,8 @@ theorem globalFunctions_eq_map_integralClosure (K : Type*) {F : Type u} [Field K
     [Algebra R K] [Algebra K F] [Algebra R F] [IsScalarTower R K F] (t : Fˣ) :
     globalFunctions R t = (integralClosure R (algebraicClosure K F)).map
       ((algebraicClosure K F).val.restrictScalars R) := by
-  ext x
-  rw [mem_globalFunctions_iff_isIntegral, Subalgebra.mem_map]
-  refine ⟨fun hx ↦ ⟨⟨x, mem_algebraicClosure_iff'.2 hx.tower_top⟩, ?_, rfl⟩, ?_⟩
-  · exact (isIntegral_algHom_iff ((algebraicClosure K F).val.restrictScalars R)
-      Subtype.val_injective).1 hx
-  · rintro ⟨y, hy, rfl⟩
-    exact hy.map _
+  rw [globalFunctions_eq_integralClosure,
+    TauCeti.integralClosure_eq_map_integralClosure_algebraicClosure R K F]
 
 section FunctionField
 
