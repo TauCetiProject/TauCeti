@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.Basic
+import TauCeti.Algebra.Module.LocalizedModule.Map
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.Adjunction
 import TauCeti.RingTheory.Regular.IsSMulRegular
 
@@ -132,7 +133,7 @@ theorem subsingleton_ext_tensorCoeff_of_mem_span [HasExt.{t} (C ⥤ AddCommGrpCa
   · exact injective_rTensor_pi_mkLinearMap hrT M hM (Φ.obj c)
   · -- `r` acts invertibly on each `M a`, hence on `(Π a, M a) ⧸ M`.
     have hQr (a : T) : Function.Bijective fun q : Q a ↦ r • q :=
-      (Module.End.isUnit_iff _).1 (IsLocalizedModule.isUnit_algebraMap_end (.powers a.val)
+      (Module.End.isUnit_iff _).1 (IsLocalizedModule.isUnit_algebraMap_of_isUnit (.powers a.val)
         (LocalizedModule.mkLinearMap (.powers a.val) M) hM)
     have hMr := (Module.End.isUnit_iff _).1 hM
     have hreg : IsSMulRegular (Π a, Q a) r := fun p p' hp ↦ funext fun a ↦
