@@ -43,7 +43,8 @@ components in `Q`.
 * `TauCeti.InvariantWordAlgebra.descCocycle`: the map out of the colimit that a compatible family
   induces.
 * `TauCeti.InvariantWordAlgebra.cocycleInvariantsFunctor` and
-  `TauCeti.InvariantWordAlgebra.cocycleInvariantsCocone`: the diagram and its cocone.
+  `TauCeti.InvariantWordAlgebra.cocycleInvariantsCocone`: the diagram, and the cocone on its lift to
+  the universe of the invariant word algebra.
 
 ## Main results
 
@@ -479,23 +480,26 @@ end Colimit
 
 section Cocone
 
-variable {k : Type u} [CommRing k] {Q Γ : Type u} [Group Q] [Group Γ]
+variable {k : Type u} [CommRing k] {Q : Type v} [Group Q] {Γ : Type w} [Group Γ]
 variable (N : CommAlgCat.{a} k ⥤ GrpCat.{b})
 variable (φ : ∀ R, Q →* MulAut (N.obj R))
 variable (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (q : Q) (n : N.obj R),
   N.map a (φ R q n) = φ T q (N.map a n))
 variable (q : Γ →* Q)
 
-/-- The cocone of the structure maps on the invariant word algebra. The groups `Γ` and `Q` are in
-the universe of `k`, so that the vertex is in the universe of the diagram. For other universes use
-`descCocycle` and `algHom_ext_ιCocycle`. -/
+/-- The cocone of the structure maps on the invariant word algebra. The generators of this algebra
+use elements of `Γ` and functions on points of `N ⋊ Q`, so its universe also contains the universes
+of `Γ` and `Q`. The algebras in the diagram do not need them, and the diagram is lifted to the
+universe of the vertex. -/
 @[expose]
-def cocycleInvariantsCocone : Cocone (cocycleInvariantsFunctor N φ hφ q) where
+def cocycleInvariantsCocone :
+    Cocone (cocycleInvariantsFunctor N φ hφ q ⋙ CommAlgCat.uliftFunctor.{max v w} k) where
   pt := .of k (InvariantWordAlgebra N φ hφ q)
   ι :=
-    { app X := CommAlgCat.ofHom (ιCocycle N φ hφ q X.mark)
+    { app X := CommAlgCat.ofHom <| (ιCocycle N φ hφ q X.mark).comp (ULift.algEquiv :
+        ULift.{max v w} (cocycleInvariants N φ hφ (q.comp X.mark)) ≃ₐ[k] _).toAlgHom
       naturality _ _ u := CommAlgCat.hom_ext <| AlgHom.ext fun F ↦
-        ιCocycle_cocycleInvariantsMap N φ hφ q u.toMonoidHom u.mark_comp F }
+        ιCocycle_cocycleInvariantsMap N φ hφ q u.toMonoidHom u.mark_comp F.down }
 
 /-- The vertex of the cocone is the invariant word algebra. -/
 @[simp]
@@ -503,24 +507,27 @@ theorem cocycleInvariantsCocone_pt :
     (cocycleInvariantsCocone N φ hφ q).pt = .of k (InvariantWordAlgebra N φ hφ q) :=
   (rfl)
 
-/-- The components of the cocone are the structure maps `ιCocycle`. -/
+/-- The components of the cocone are the structure maps `ιCocycle` on the lifted algebras. -/
 @[simp]
 theorem cocycleInvariantsCocone_ι_app (X : MarkedTuple Γ) :
-    (cocycleInvariantsCocone N φ hφ q).ι.app X = CommAlgCat.ofHom (ιCocycle N φ hφ q X.mark) :=
+    (cocycleInvariantsCocone N φ hφ q).ι.app X =
+      CommAlgCat.ofHom ((ιCocycle N φ hφ q X.mark).comp (ULift.algEquiv :
+        ULift.{max v w} (cocycleInvariants N φ hφ (q.comp X.mark)) ≃ₐ[k] _).toAlgHom) :=
   (rfl)
 
 section Desc
 
-variable {N φ hφ q} (s : Cocone (cocycleInvariantsFunctor N φ hφ q))
+variable {N φ hφ q}
+  (s : Cocone (cocycleInvariantsFunctor N φ hφ q ⋙ CommAlgCat.uliftFunctor.{max v w} k))
 
-/-- The components of a cocone as homomorphisms of algebras. -/
+/-- The components of a cocone as homomorphisms out of the algebras before the lift. -/
 private def coconeHom (X : MarkedTuple Γ) : cocycleInvariants N φ hφ (q.comp X.mark) →ₐ[k] s.pt :=
-  (s.ι.app X).hom
+  (s.ι.app X).hom.comp ULift.algEquiv.symm.toAlgHom
 
 private theorem coconeHom_comp {X Y : MarkedTuple Γ} (u : X ⟶ Y) :
     (coconeHom s Y).comp (cocycleInvariantsMap N φ hφ u.toMonoidHom
       (q.comp_mark_comp_toMonoidHom u)) = coconeHom s X :=
-  congrArg CommAlgCat.Hom.hom (s.w u)
+  AlgHom.ext fun F ↦ congrArg (fun f ↦ f.hom (ULift.up F)) (s.w u)
 
 /-- The morphism from the vertex of `cocycleInvariantsCocone` to the vertex of a cocone. -/
 private def coconeDesc : (cocycleInvariantsCocone N φ hφ q).pt ⟶ s.pt :=
@@ -528,17 +535,19 @@ private def coconeDesc : (cocycleInvariantsCocone N φ hφ q).pt ⟶ s.pt :=
 
 private theorem ι_app_comp_coconeDesc (X : MarkedTuple Γ) :
     (cocycleInvariantsCocone N φ hφ q).ι.app X ≫ coconeDesc s = s.ι.app X :=
-  CommAlgCat.hom_ext (descCocycle_comp_ιCocycle q (coconeHom s) (coconeHom_comp s) X)
+  CommAlgCat.hom_ext <| AlgHom.ext fun F ↦
+    descCocycle_ιCocycle q (coconeHom s) (coconeHom_comp s) X F.down
 
 end Desc
 
 /-- The invariant word algebra is the colimit of the algebras of invariant functions on the crossed
-cocycles of finite free groups over `Γ`. -/
+cocycles of finite free groups over `Γ`, lifted to its universe. -/
 def isColimitCocycleInvariantsCocone : IsColimit (cocycleInvariantsCocone N φ hφ q) where
   desc := coconeDesc
   fac := ι_app_comp_coconeDesc
   uniq s _ h := CommAlgCat.hom_ext <| algHom_ext_ιCocycle fun X ↦
-    congrArg CommAlgCat.Hom.hom ((h X).trans (ι_app_comp_coconeDesc s X).symm)
+    AlgHom.ext fun F ↦ congrArg (fun f ↦ f.hom (ULift.up F))
+      ((h X).trans (ι_app_comp_coconeDesc s X).symm)
 
 end Cocone
 
