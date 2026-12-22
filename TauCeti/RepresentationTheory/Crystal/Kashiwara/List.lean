@@ -11,10 +11,14 @@ public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
 /-!
 # The crystal of lists in a Kashiwara crystal
 
-For a crystal `B` over a Cartan datum, the lists of elements of `B` form a crystal, the direct sum
-of the tensor powers `B^⊗n`: the list `[x₁, …, xₙ]` stands for `x₁ ⊗ ⋯ ⊗ xₙ`, and the empty list is
-the element of the trivial crystal, of weight `0` and with `εᵢ = φᵢ = 0`. The structure is
-determined by the rule for `x :: l`, which is the tensor product rule for `x ⊗ l`.
+For a crystal `B` over a Cartan datum, the lists of elements of `B` form a crystal. The empty list
+`[]` is the element of the trivial crystal, of weight `0` and with `εᵢ = φᵢ = 0`, and the list
+`[x₁, …, xₙ]` stands for `x₁ ⊗ (⋯ ⊗ (xₙ ⊗ []))`. The structure is determined by the rule for
+`x :: l`, which is the tensor product rule for `x ⊗ l`.
+
+If `B` is seminormal, then the last factor `[]` changes nothing, and the lists of length `n ≥ 1`
+form the tensor power `B^⊗n`. In general it does: the element of `T_λ` has `εᵢ = -∞`, but the list
+with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
 
 ## Main definitions
 
@@ -26,6 +30,8 @@ determined by the rule for `x :: l`, which is the tensor product rule for `x ⊗
 
 * `TauCeti.KashiwaraCrystal.list_e_cons`, `TauCeti.KashiwaraCrystal.list_f_cons`: the root operators
   on `x :: l`.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.list_ε_singleton` and the lemmas after it: a list with one
+  entry `x` behaves as `x` in a seminormal crystal.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.list`: lists in a seminormal crystal form a seminormal
   crystal.
 
@@ -160,13 +166,15 @@ private def consEquiv (B : Type*) (n : ℕ) :
   right_inv
     | ⟨_ :: _, _⟩ => rfl
 
-/-- The tensor powers of a crystal, on the lists of a given length. -/
+/-- The tensor powers of a crystal with a last factor from the trivial crystal, on the lists of a
+given length. -/
 private def vector : (n : ℕ) → KashiwaraCrystal D {l : List B // l.length = n}
   | 0 => (trivial D).transport (nilEquiv B)
   | n + 1 => (c.tensor (vector n)).transport (consEquiv B n)
 
-/-- The **crystal of lists** in a crystal `B`, the direct sum of the tensor powers of `B`: the list
-`[x₁, …, xₙ]` stands for `x₁ ⊗ ⋯ ⊗ xₙ`. -/
+/-- The **crystal of lists** in a crystal `B`: the list `[x₁, …, xₙ]` stands for
+`x₁ ⊗ (⋯ ⊗ (xₙ ⊗ []))`, where the empty list `[]` is the element of the trivial crystal. If `B` is
+seminormal, then the factor `[]` can be omitted when `n ≥ 1`. -/
 def list : KashiwaraCrystal D (List B) :=
   (sigma (vector c)).transport (Equiv.sigmaFiberEquiv List.length)
 
@@ -276,6 +284,46 @@ private theorem isSeminormal_vector {c : KashiwaraCrystal D B} (hc : c.IsSeminor
 theorem IsSeminormal.list {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) :
     c.list.IsSeminormal :=
   (IsSeminormal.sigma (isSeminormal_vector hc)).transport _
+
+section Singleton
+
+variable {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) (i : ι) (x : B)
+include hc
+
+/-- In a seminormal crystal, `φᵢ` of a list with one entry is that of the entry. -/
+@[simp]
+theorem IsSeminormal.list_φ_singleton : c.list.φ i [x] = c.φ i x := by
+  rw [list_φ_cons, tensor_φ]
+  simpa using hc.zero_le_φ i x
+
+/-- In a seminormal crystal, `εᵢ` of a list with one entry is that of the entry. -/
+@[simp]
+theorem IsSeminormal.list_ε_singleton : c.list.ε i [x] = c.ε i x := by
+  have h := hc.zero_le_φ i x
+  rw [c.φ_eq_ε_add] at h
+  rw [list_ε_cons, tensor_ε, list_ε_nil, zero_add, max_eq_left_iff]
+  dsimp only
+  revert h
+  induction c.ε i x using WithBot.recBotCoe with
+  | bot => simp
+  | coe a => norm_cast; omega
+
+/-- In a seminormal crystal, `eᵢ` acts on a list with one entry by its action on the entry. -/
+@[simp]
+theorem IsSeminormal.list_e_singleton : c.list.e i [x] = (c.e i x).map fun y => [y] := by
+  rw [list_e_cons, tensor_e_of_le (by simpa using hc.zero_le_φ i x), Option.map_map]
+  rfl
+
+/-- In a seminormal crystal, `fᵢ` acts on a list with one entry by its action on the entry. -/
+@[simp]
+theorem IsSeminormal.list_f_singleton : c.list.f i [x] = (c.f i x).map fun y => [y] := by
+  rcases (hc.zero_le_φ i x).eq_or_lt with h | h
+  · rw [list_f_cons, tensor_f_of_le (by simp [← h]), (hc.f_eq_none_iff i x).2 h.symm]
+    simp
+  · rw [list_f_cons, tensor_f_of_lt (by simpa using h), Option.map_map]
+    rfl
+
+end Singleton
 
 end List
 
