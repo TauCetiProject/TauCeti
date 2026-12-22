@@ -28,8 +28,9 @@ component is positive. For `U = ℝ` see `TauCeti.Manifold.robertsonWalkerMetric
 
 * `TauCeti.Manifold.robertsonWalkerMetricOn_apply` and
   `TauCeti.Manifold.signature_robertsonWalkerMetricOn`: the pairing and the signature `(dim N, 1)`.
-* `TauCeti.Manifold.isFutureCausal_robertsonWalkerTimeOrientationOn_iff`: the future-directed
-  causal vectors.
+* `TauCeti.Manifold.isFutureCausal_robertsonWalkerTimeOrientationOn_iff` and
+  `TauCeti.Manifold.isFutureTimelike_robertsonWalkerTimeOrientationOn_iff`: the future-directed
+  causal and timelike vectors.
 
 ## References
 
@@ -54,6 +55,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
 /-- The **Robertson–Walker spacetime** `U ×_a N` over an open set `U` of times, with nowhere
 vanishing scale factor `a : U → ℝ` and Riemannian fibre `(N, h)`, all of class `C^k`: the
 Lorentzian metric `-dt² + a(t)² h` on `U × N`. -/
+@[expose]
 def robertsonWalkerMetricOn (a : U → ℝ) (ha : ContMDiff 𝓘(ℝ) 𝓘(ℝ) k a) (ha₀ : ∀ t, a t ≠ 0)
     (h : ContMDiffRiemannianMetric J k F (fun y : N ↦ TangentSpace J y)) :
     LorentzianMetric (𝓘(ℝ).prod J) (U × N) k :=
@@ -61,6 +63,13 @@ def robertsonWalkerMetricOn (a : U → ℝ) (ha : ContMDiff 𝓘(ℝ) 𝓘(ℝ) 
 
 variable {a : U → ℝ} (ha : ContMDiff 𝓘(ℝ) 𝓘(ℝ) k a) (ha₀ : ∀ t, a t ≠ 0)
   (h : ContMDiffRiemannianMetric J k F (fun y : N ↦ TangentSpace J y))
+
+/-- The Robertson–Walker spacetime over `U` is the Lorentzian warped product of the restricted
+time line with the fibre. -/
+theorem robertsonWalkerMetricOn_eq :
+    robertsonWalkerMetricOn a ha ha₀ h =
+      ((timeLineMetric k).restrictOpenTangentSpace U).warpedProdTangentSpace a ha ha₀ h :=
+  (rfl)
 
 /-- The Robertson–Walker metric pairs tangent vectors `(s, v)` and `(t, w)` at `(τ, y)` to
 `-st + a(τ)² h(v, w)`. -/
@@ -72,14 +81,14 @@ theorem robertsonWalkerMetricOn_apply (p : U × N) (v w : TangentSpace (𝓘(ℝ
           NormedSpace.fromTangentSpace (p.1 : ℝ)
             (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p w).1)) +
         a p.1 ^ 2 * h.inner p.2 (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2 := by
-  rw [robertsonWalkerMetricOn, LorentzianMetric.warpedProdTangentSpace_apply,
+  rw [robertsonWalkerMetricOn_eq, LorentzianMetric.warpedProdTangentSpace_apply,
     LorentzianMetric.restrictOpenTangentSpace_apply, timeLineMetric_apply]
 
 /-- A Robertson–Walker spacetime with `n`-dimensional fibre has signature `(n, 1)`. -/
 @[simp]
 theorem signature_robertsonWalkerMetricOn (p : U × N) :
     (robertsonWalkerMetricOn a ha ha₀ h).val.signature p = (Module.finrank ℝ F, 1) := by
-  rw [robertsonWalkerMetricOn, LorentzianMetric.val_warpedProdTangentSpace,
+  rw [robertsonWalkerMetricOn_eq, LorentzianMetric.val_warpedProdTangentSpace,
     ContMDiffNondegenerateMetric.signature_warpedProdTangentSpace,
     LorentzianMetric.val_restrictOpenTangentSpace,
     ContMDiffNondegenerateMetric.signature_restrictOpenTangentSpace, signature_timeLineMetric,
@@ -88,6 +97,13 @@ theorem signature_robertsonWalkerMetricOn (p : U × N) :
 /-- The time orientation `[∂_t]` of the Robertson–Walker spacetime `U ×_a N`. -/
 def robertsonWalkerTimeOrientationOn : (robertsonWalkerMetricOn a ha ha₀ h).TimeOrientation :=
   ((timeLineTimeOrientation k).restrict U).warpedProd ha ha₀ h
+
+/-- The time orientation `[∂_t]` of a Robertson–Walker spacetime over `U` is the lift of the
+restriction to `U` of the time orientation `[∂_t]` of the time line. -/
+theorem robertsonWalkerTimeOrientationOn_eq :
+    robertsonWalkerTimeOrientationOn ha ha₀ h =
+      ((timeLineTimeOrientation k).restrict U).warpedProd ha ha₀ h :=
+  (rfl)
 
 instance : Nonempty (robertsonWalkerMetricOn a ha ha₀ h).TimeOrientation :=
   ⟨robertsonWalkerTimeOrientationOn ha ha₀ h⟩
@@ -102,6 +118,19 @@ theorem isFutureCausal_robertsonWalkerTimeOrientationOn_iff {p : U × N}
         0 < NormedSpace.fromTangentSpace (p.1 : ℝ)
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) :=
   (LorentzianMetric.TimeOrientation.isFutureCausal_warpedProd_iff ha ha₀ h).trans
+    (and_congr_right' (LorentzianMetric.TimeOrientation.isFutureCausal_restrict_iff.trans
+      isFutureCausal_timeLineTimeOrientation_iff))
+
+/-- **Future-directed timelike vectors of a Robertson–Walker spacetime.** A tangent vector is
+future-directed timelike for `[∂_t]` exactly when it is timelike and its time component is
+positive. -/
+theorem isFutureTimelike_robertsonWalkerTimeOrientationOn_iff {p : U × N}
+    {v : TangentSpace (𝓘(ℝ).prod J) p} :
+    (robertsonWalkerTimeOrientationOn ha ha₀ h).IsFutureTimelike v ↔
+      (robertsonWalkerMetricOn a ha ha₀ h p).toBilinForm.IsTimelike v ∧
+        0 < NormedSpace.fromTangentSpace (p.1 : ℝ)
+          (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) :=
+  (LorentzianMetric.TimeOrientation.isFutureTimelike_warpedProd_iff ha ha₀ h).trans
     (and_congr_right' (LorentzianMetric.TimeOrientation.isFutureCausal_restrict_iff.trans
       isFutureCausal_timeLineTimeOrientation_iff))
 

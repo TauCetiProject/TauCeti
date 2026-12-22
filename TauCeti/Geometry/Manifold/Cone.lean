@@ -270,6 +270,28 @@ theorem mvfderiv_parametrization_apply {f : M → F} {p : radiusDomain × M}
   simp only [Function.comp_def] at h₁ h₂
   rw [h₁, h₂, tangentSpaceProdEquiv_apply]
 
+/-- The differential of the cone parametrization `(r, x) ↦ r φ(x)` of a real function `φ`. -/
+theorem mvfderiv_parametrization_apply_of_hasDerivAt {φ : ℝ → ℝ} {φ' : ℝ} {p : radiusDomain × ℝ}
+    (hφ : HasDerivAt φ φ' p.2) (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
+    mvfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (parametrization φ) p v =
+      φ p.2 * NormedSpace.fromTangentSpace (p.1 : ℝ)
+          (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) +
+        p.1 * φ' * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 := by
+  have h (c : ℝ) : fderiv ℝ φ p.2 c = φ' * c := by
+    rw [hφ.hasFDerivAt.fderiv]
+    simp [mul_comm]
+  have e1 : mvfderiv 𝓘(ℝ) φ p.2 (tangentSpaceProdEquiv p v).2 =
+      φ' * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 :=
+    (mvfderiv_eq_fderiv_apply _ _ _).trans (h _)
+  have e2 : mvfderiv 𝓘(ℝ) (Subtype.val : radiusDomain → ℝ) p.1 (tangentSpaceProdEquiv p v).1 =
+      NormedSpace.fromTangentSpace (p.1 : ℝ)
+        (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) :=
+    (mvfderiv_subtype_val_apply _ _).trans (tangentSpaceOpenEquiv_apply _ _).symm
+  rw [mvfderiv_parametrization_apply
+    (mdifferentiableAt_iff_differentiableAt.mpr hφ.differentiableAt) v, e1, e2, smul_eq_mul,
+    smul_eq_mul]
+  ring
+
 /-- The outward radial direction maps to the link's position vector. -/
 theorem mvfderiv_parametrization_radial {f : M → F} {p : radiusDomain × M}
     (hf : MDifferentiableAt I 𝓘(ℝ, F) f p.2) :
