@@ -39,7 +39,7 @@ theorem rightPostcomp_comp_rightMappingSpaceIsoCochainToSSet_hom_cochainComplex
       (rightMappingSpaceIsoCochainToSSet F G).hom ≫ SSet.uliftFunctor.map
         ((cochainToSSet R).map (linearHomComplexPostcomp R F f)) := by
   rw [rightPostcomp_comp_rightMappingSpaceIsoCochainToSSet_hom,
-    dgHomComplexPostcomp_cochainHom]
+    dgHomComplexPostcomp_cochainHomLinearEquivDGCycles]
 
 end CochainComplex
 
@@ -55,7 +55,7 @@ theorem leftPrecomp_comp_leftMappingSpaceIsoCochainToSSet_hom_cochainComplex
       (leftMappingSpaceIsoCochainToSSet G K).hom ≫ SSet.uliftFunctor.map
         ((cochainToSSet R).map (linearHomComplexPrecomp R f K)) := by
   rw [leftPrecomp_comp_leftMappingSpaceIsoCochainToSSet_hom,
-    dgHomComplexPrecomp_cochainHom]
+    dgHomComplexPrecomp_cochainHomLinearEquivDGCycles]
 
 section FullSubcategory
 
@@ -71,7 +71,7 @@ theorem rightPostcomp_comp_rightMappingSpaceIsoCochainToSSet_hom_fullSubcategory
       (rightMappingSpaceIsoCochainToSSet F G).hom ≫ SSet.uliftFunctor.map
         ((cochainToSSet R).map (linearHomComplexPostcomp R F.obj f)) := by
   rw [rightPostcomp_comp_rightMappingSpaceIsoCochainToSSet_hom,
-    DGFullSubcategory.dgHomComplexPostcomp_cochainHom F f g hg]
+    DGFullSubcategory.dgHomComplexPostcomp_eq_linearHomComplexPostcomp F f g hg]
 
 /-- Strict precomposition in the dg nerve of a full DG subcategory of cochain complexes
 corresponds to the linear Hom precomposition map of the underlying complexes. -/
@@ -83,7 +83,7 @@ theorem leftPrecomp_comp_leftMappingSpaceIsoCochainToSSet_hom_fullSubcategory
       (leftMappingSpaceIsoCochainToSSet G K).hom ≫ SSet.uliftFunctor.map
         ((cochainToSSet R).map (linearHomComplexPrecomp R f K.obj)) := by
   rw [leftPrecomp_comp_leftMappingSpaceIsoCochainToSSet_hom,
-    DGFullSubcategory.dgHomComplexPrecomp_cochainHom f K g hg]
+    DGFullSubcategory.dgHomComplexPrecomp_eq_linearHomComplexPrecomp f K g hg]
 
 end FullSubcategory
 

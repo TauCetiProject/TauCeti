@@ -138,19 +138,23 @@ noncomputable def postcompLast (g : dgCycles R (x.obj (Fin.last n)) Z) : Simplex
       simp only [replaceLastCoh, lt_self_iff_false, dite_false, dgCast_rfl]
       exact dgDifferential_dgId R _
 
+/-- The objects of the transformed simplex are those of the original one, with the last object
+replaced by the target of the closed morphism. -/
+theorem postcompLast_obj (g : dgCycles R (x.obj (Fin.last n)) Z) :
+    (x.postcompLast g).obj = Function.update x.obj (Fin.last n) Z :=
+  (rfl)
+
 /-- The last object of the transformed simplex is the target of the closed morphism. -/
 @[simp]
 theorem postcompLast_obj_last (g : dgCycles R (x.obj (Fin.last n)) Z) :
     (x.postcompLast g).obj (Fin.last n) = Z := by
-  change Function.update x.obj (Fin.last n) Z (Fin.last n) = Z
-  exact Function.update_self (Fin.last n) Z x.obj
+  rw [postcompLast_obj, Function.update_self]
 
 /-- All the earlier objects of the simplex are preserved. -/
 theorem postcompLast_obj_of_ne (g : dgCycles R (x.obj (Fin.last n)) Z)
     {i : Fin (n + 1)} (hi : i ≠ Fin.last n) :
     (x.postcompLast g).obj i = x.obj i := by
-  change Function.update x.obj (Fin.last n) Z i = x.obj i
-  exact Function.update_of_ne hi Z x.obj
+  rw [postcompLast_obj, Function.update_of_ne hi]
 
 /-- Coherences ending at an earlier vertex are preserved. -/
 theorem postcompLast_coh_of_ne (g : dgCycles R (x.obj (Fin.last n)) Z)
@@ -584,20 +588,9 @@ private theorem appendedSimplex_lastEdge (g : dgCycles R Y Z) {m : SimplexCatego
   rw [dgNerve_map_apply, edgeMk_edge]
   let σ : Simplex R C (m.len + 1) := s.val
   let α : ⦋1⦌ ⟶ ⦋m.len + 2⦌ := joinVertex.map (joinVertexInr m)
-  have ha : α = mkOfSucc (Fin.last (m.len + 1)) := by
-    ext i : 3
-    fin_cases i
-    · have h : (joinVertexInr m).toOrderHom 0 = Fin.last (m.len + 1) := by
-        rw [show joinVertexInr m = const ⦋0⦌ ⦋m.len + 1⦌ (Fin.last _) from
-          joinVertexInr_mk m.len]
-        rfl
-      exact (joinVertex_map_castSucc (joinVertexInr m) 0).trans
-        ((congrArg Fin.castSucc h).trans (mkOfSucc_homToOrderHom_zero _).symm)
-    · exact (joinVertex_map_last (joinVertexInr m)).trans
-        ((mkOfSucc_homToOrderHom_one _).trans (Fin.succ_last _)).symm
   -- The last two vertices form the edge of the appended simplex.
   change (appendedSimplex g s : Simplex R C (m.len + 2)).map α.toOrderHom = _
-  rw [ha]
+  rw [show α = mkOfSucc (Fin.last (m.len + 1)) from joinVertex_map_joinVertexInr m]
   exact (σ.append_map_lastEdge _).trans (edge_cycleOfEq _ g)
 
 private theorem appendedSimplex_naturality (g : dgCycles R Y Z) {m m' : SimplexCategoryᵒᵖ}
@@ -684,12 +677,6 @@ private noncomputable def postcompSectionApp (g : dgCycles R Y Z) {m : SimplexCa
   exact (SSet.mem_rightMappingSpace_obj_iff (X := dgNerve R C)
     (x := (dgNerveEquiv R C).symm X) (y := (dgNerveEquiv R C).symm Y) s.val).1 s.property |>.1
 
-private theorem objEquiv_postcompSectionApp (g : dgCycles R Y Z) {m : SimplexCategory}
-    (s : ((dgNerve R C).rightMappingSpace ((dgNerveEquiv R C).symm X)
-      ((dgNerveEquiv R C).symm Y) : SSet).obj (op m)) :
-    (slice.objEquiv (postcompSectionApp g s).val).val = triangleCone g s :=
-  congrArg Subtype.val (slice.objEquiv.apply_symm_apply _)
-
 /-- The canonical composition triangles with a closed degree-zero morphism in the dg nerve.
 Their first and long edges are the original simplex and its strict postcomposition. -/
 noncomputable def rightPostcompSection (X : C) (g : dgCycles R Y Z) :
@@ -709,8 +696,8 @@ noncomputable def rightPostcompSection (X : C) (g : dgCycles R Y Z) :
         ((dgNerveEquiv R C).symm Y) : SSet).map f s)).val).val =
         (slice.objEquiv ((slice (yonedaEquiv.symm (edgeMk R C g).edge)).map f
           (postcompSectionApp g s).val)).val
-    rw [slice.objEquiv_map_coe, objEquiv_postcompSectionApp, objEquiv_postcompSectionApp,
-      triangleCone_naturality]
+    rw [slice.objEquiv_map_coe, postcompSectionApp, postcompSectionApp, Equiv.apply_symm_apply,
+      Equiv.apply_symm_apply, triangleCone_naturality]
 
 /-- The composition triangle selected by the section is the cone on the simplex obtained
 by appending the closed morphism. -/
@@ -722,7 +709,7 @@ theorem rightPostcompSection_app_objEquiv_val (X : C) (g : dgCycles R Y Z)
       (join.stdSimplexIso m.len 1).hom ≫ yonedaEquiv.symm
         ((s.val : Simplex R C (m.len + 1)).append
           (((mem_rightMappingSpace_iff _).1 s.property).2.1.symm ▸ g)) :=
-  objEquiv_postcompSectionApp g s
+  congrArg Subtype.val (slice.objEquiv.apply_symm_apply _)
 
 /-- Restriction to the first edge recovers the original mapping-space simplex. -/
 @[reassoc (attr := simp)]
@@ -735,9 +722,12 @@ theorem rightPostcompSection_src (X : C) (g : dgCycles R Y Z) :
   intro s
   apply Subtype.ext
   -- The geometric source projection is restriction to the first edge of the triangle.
-  change ((postcompSpace.src _ _).app m (postcompSectionApp g s)).val = s.val
-  rw [postcompSpace.src_app_coe, objEquiv_postcompSectionApp, triangleCone_src,
-    Iso.inv_hom_id_assoc, Equiv.apply_symm_apply]
+  change ((postcompSpace.src _ _).app m ((rightPostcompSection X g).app m s)).val = s.val
+  rw [postcompSpace.src_app_coe, rightPostcompSection_app_objEquiv_val]
+  -- The cone on the appended simplex is `triangleCone g s` by definition.
+  change yonedaEquiv ((join.joinVertexIso m.unop).inv ≫
+    join.map (𝟙 _) (stdSimplex.δ 1) ≫ triangleCone g s) = s.val
+  rw [triangleCone_src, Iso.inv_hom_id_assoc, Equiv.apply_symm_apply]
 
 /-- Restriction to the long edge gives strict postcomposition. -/
 @[reassoc (attr := simp)]
@@ -750,10 +740,13 @@ theorem rightPostcompSection_tgt (X : C) (g : dgCycles R Y Z) :
   intro s
   apply Subtype.ext
   -- The geometric target projection is restriction to the long edge of the triangle.
-  change ((postcompSpace.tgt _ _).app m (postcompSectionApp g s)).val =
+  change ((postcompSpace.tgt _ _).app m ((rightPostcompSection X g).app m s)).val =
     ((rightPostcomp X g).app m s).val
-  rw [postcompSpace.tgt_app_coe, objEquiv_postcompSectionApp, triangleCone_tgt,
-    Iso.inv_hom_id_assoc, Equiv.apply_symm_apply]
+  rw [postcompSpace.tgt_app_coe, rightPostcompSection_app_objEquiv_val]
+  -- The cone on the appended simplex is `triangleCone g s` by definition.
+  change yonedaEquiv ((join.joinVertexIso m.unop).inv ≫
+    join.map (𝟙 _) (stdSimplex.δ 0) ≫ triangleCone g s) = _
+  rw [triangleCone_tgt, Iso.inv_hom_id_assoc, Equiv.apply_symm_apply]
 
 /-- Strict dg postcomposition is homotopic to the geometric postcomposition on the native
 right mapping spaces. -/
