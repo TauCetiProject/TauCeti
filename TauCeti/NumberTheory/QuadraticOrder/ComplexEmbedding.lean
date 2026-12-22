@@ -50,8 +50,9 @@ see `map_toSubalgebra_intAddMulOrder_eq_complexOrder`).
   `TauCeti.QuadraticOrder.map_toSubalgebra_intAddMulOrder_eq_complexOrder`:
   span presentation `ℤ + ℤ · (f · complexGenerator D)` of `complexOrder (f² D)` and comparison with
   `ℤ + f 𝓞 K` for any imaginary quadratic field `K` and complex embedding `K →+* ℂ`.
-* `TauCeti.QuadraticOrder.conj_mem_complexOrder`: `complexOrder D` is stable under complex
-  conjugation.
+* `TauCeti.QuadraticOrder.conj_complexGenerator`, `TauCeti.QuadraticOrder.conj_mem_complexOrder`:
+  the conjugate of `complexGenerator D` is `D - complexGenerator D`, so `complexOrder D` is stable
+  under complex conjugation.
 * `RingHom.norm_le_one_of_mem_complexOrder`: a ring homomorphism from `ℂ` to
   an ultrametric seminormed ring with power-multiplicative norm maps `complexOrder D` into the
   closed unit ball.
@@ -87,6 +88,13 @@ theorem complexGenerator_def (D : ℤ) :
 /-- Imaginary part of `complexGenerator D`. -/
 @[simp] theorem im_complexGenerator (D : ℤ) : (complexGenerator D).im = √(-(D : ℝ)) / 2 := by
   simp [complexGenerator]
+
+/-- The complex conjugate of `complexGenerator D` is `D - complexGenerator D`. -/
+@[simp] theorem conj_complexGenerator (D : ℤ) :
+    (starRingEnd ℂ) (complexGenerator D) = D - complexGenerator D := by
+  simp only [complexGenerator_def, map_div₀, map_add, map_mul, map_intCast, Complex.conj_ofReal,
+    Complex.conj_I, map_ofNat]
+  ring
 
 /-- For `D < 0`, `complexGenerator D` lies strictly in the upper half-plane. -/
 theorem im_complexGenerator_pos {D : ℤ} (hD0 : D < 0) : 0 < (complexGenerator D).im :=
@@ -147,10 +155,9 @@ theorem conj_mem_complexOrder {D : ℤ} {hD0 : D ≤ 0} {hD : D % 4 = 0 ∨ D % 
     (starRingEnd ℂ) z ∈ complexOrder D hD0 hD := by
   obtain ⟨m, k, rfl⟩ := (mem_complexOrder_iff D hD0 hD).1 hz
   refine (mem_complexOrder_iff D hD0 hD).2 ⟨m + k * D, -k, ?_⟩
-  refine Complex.ext ?_ ?_
-  · simp
-    ring
-  · simp
+  rw [map_add, map_mul, map_intCast, map_intCast, conj_complexGenerator]
+  push_cast
+  ring
 
 /-- `complexOrder D` is generated over `ℤ` by `complexGenerator D`. -/
 theorem complexOrder_eq_adjoin (D : ℤ) (hD0 : D ≤ 0) (hD : D % 4 = 0 ∨ D % 4 = 1) :
@@ -173,7 +180,7 @@ theorem map_toSubalgebra_eq_complexOrder {D : ℤ} (hD0 : D ≤ 0) (hD : D % 4 =
       have := AlgHom.congr_fun h (generator D)
       simp only [RingHom.toRatAlgHom_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
         starAlgEquiv_apply, complexEmbedding_star, complexEmbedding_generator] at this
-      rw [this, complexGenerator_def]; simp [Complex.conj_ofReal, map_ofNat]; ring
+      rw [this, conj_complexGenerator]
     rw [RingHom.toIntAlgHom_apply, hφ]
     refine le_antisymm ?_ ?_ <;> rw [Algebra.adjoin_le_iff, Set.singleton_subset_iff]
     · exact sub_mem (Subalgebra.intCast_mem _ D) (Algebra.self_mem_adjoin_singleton ℤ _)

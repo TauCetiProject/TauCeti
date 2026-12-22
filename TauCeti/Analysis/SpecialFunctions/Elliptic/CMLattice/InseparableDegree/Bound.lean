@@ -100,15 +100,11 @@ theorem insepDegree_le (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (hsq : Squa
     fun _ hx ↦ by
       obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
       exact Submodule.mem_leftOrder_iff.1 hα l hl
-  have hNν : N = ν := by
-    have h_deg := congrArg (Complex.ofReal) hN.degree_eq_normSq
-    rw [← Complex.mul_conj, hν] at h_deg
-    exact_mod_cast h_deg
+  have hNν : N = ν := by exact_mod_cast hN.mul_conj_eq_degree.symm.trans hν
   exact h.insepDegree_le_of_isIsogeny hd hsq ι (hNν ▸ hN) hα₀
 
-/-- **The inseparable degree of `π_p`**. For a CM lattice with `d` prime and every
-prime `p`, `o(π_p) ≤ q_p`: at the primes that do not split this is `insepDegree_le`, and at a split
-`p`, `p ^ k = α conj α` with `ι (conj α)` a unit gives `o(p) ^ k = o(α) ≤ p ^ k`. -/
+/-- **The inseparable degree of `π_p`**. For a CM lattice with `d` prime and every prime `p`,
+`o(π_p) ≤ q_p`, where `π_p = piPrime d p` and `q_p = primeNorm d p`. -/
 theorem insepDegree_piPrime_le [Fact d.Prime] (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7)
     (ι : ℂ →+* K) (p : ℕ) [hp : Fact p.Prime] :
     L.insepDegree t a₁ ι (ComplexMultiplication.piPrime d p) ≤
@@ -118,10 +114,13 @@ theorem insepDegree_piPrime_le [Fact d.Prime] (h : L.IsCMLattice d t a₁) (hd :
     (fun l hl ↦ h.isCMPoint.cmOmega_mul_mem hl)
   by_cases hsplit : legendreSym d p = 1
   swap
-  · exact h.insepDegree_le hd hsq ι
+  · -- If `p` does not split, `π_p conj π_p = q_p`.
+    exact h.insepDegree_le hd hsq ι
       (hO (ComplexMultiplication.piPrime_mem_complexOrder (d := d) (p := p) _))
       (ComplexMultiplication.piPrime_ne_zero (d := d) hp.out.ne_zero)
       (ComplexMultiplication.piPrime_mul_conj (d := d) hp.out hsplit)
+  -- If `p` splits, then `π_p = q_p = p`, and `p ^ k = α conj α` with `ι (conj α)` a unit, so that
+  -- `o(p) ^ k = o(α) o(conj α) = o(α) ≤ p ^ k`.
   have hpd : p ≠ d := by
     rintro rfl
     rw [(legendreSym.eq_zero_iff p (p : ℤ)).2 (by simp)] at hsplit

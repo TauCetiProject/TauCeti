@@ -115,15 +115,14 @@ theorem substReducedOrder_aeval_le (hy₀ : constantCoeff y = 0) (hy : y ≠ 0) 
     (hT : T ∈ substSubring 𝒪 y hy₀) (hT₀ : constantCoeff T = 0) {P : Polynomial K}
     (hP : ∀ j, P.coeff j ∈ 𝒪) {i : ℕ} (hi : IsUnit (⟨P.coeff i, hP i⟩ : 𝒪)) :
     substReducedOrder 𝒪 y (Polynomial.aeval T P) ≤ substReducedOrder 𝒪 y T * i := by
-  let g : 𝒪⟦X⟧ := PowerSeries.mk fun j ↦ ⟨P.coeff j, hP j⟩
-  have hg : g.map 𝒪.subtype = (P : K⟦X⟧) := by
-    ext j
-    simp [g, coeff_map]
-  rw [← subst_coe (HasSubst.of_constantCoeff_zero' hT₀), ← hg,
-    substReducedOrder_subst hy₀ hy hT hT₀ g]
+  have hP' (j : ℕ) : coeff j (P : K⟦X⟧) ∈ 𝒪 := by simpa using hP j
+  rw [← subst_coe (HasSubst.of_constantCoeff_zero' hT₀), ← map_toSubring (P : K⟦X⟧) 𝒪 hP',
+    substReducedOrder_subst hy₀ hy hT hT₀]
   gcongr
   refine order_le i ?_
-  rw [coeff_map, coeff_mk]
+  have h_coeff : coeff i ((P : K⟦X⟧).toSubring 𝒪 hP') = ⟨P.coeff i, hP i⟩ :=
+    Subtype.ext (by simp)
+  rw [coeff_map, h_coeff]
   exact (hi.map (IsLocalRing.residue 𝒪)).ne_zero
 
 /-- If `y (a X) ∈ 𝒪⟦y⟧`, then for `f ∈ 𝒪⟦y⟧` the reduced order of `f (a X)` is the reduced order
