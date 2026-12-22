@@ -61,9 +61,10 @@ variable {X ι : Type*} [MeasurableSpace X] [AddAction ℝ X] [MeasurableVAdd₂
   [IsZeroOrProbabilityMeasure μ] [VAddInvariantMeasure ℝ X μ]
   [Finite ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] {a : X → ι}
 
-/-- A finite label of a measurable flow agrees with its time-`r` translate outside a set of measure
-tending to `0` as `r → 0`. -/
-theorem tendsto_measure_vadd_ne (ha : Measurable a) :
+omit [IsZeroOrProbabilityMeasure μ] in
+/-- A finite label of a measurable flow preserving a finite measure agrees with its time-`r`
+translate outside a set of measure tending to `0` as `r → 0`. -/
+theorem tendsto_measure_vadd_ne [IsFiniteMeasure μ] (ha : Measurable a) :
     Tendsto (fun r : ℝ ↦ μ {x | a (r +ᵥ x) ≠ a x}) (𝓝 0) (𝓝 0) := by
   have := Fintype.ofFinite ι
   have hsum : Tendsto (fun r : ℝ ↦
