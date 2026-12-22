@@ -173,12 +173,8 @@ theorem tsum_integral_gramFiber_eq_zero [Finite b]
   let I (Z : Matrix ι b E) : F := ∫ h, k Z h ∂V.rationalPoints.cutoffMeasure μ
   -- The fibre is stable under the rational unitary group.
   have h_orbit {X Z : Matrix ι b E} (hZ : Z ∈ orbit (unitaryGroupOf V.gram) X) :
-      Zᴴ * V.gram * Z = Xᴴ * V.gram * X := by
-    obtain ⟨γ, rfl⟩ := hZ
-    have hγ : star (γ.val : Matrix ι ι E) * V.gram * (γ.val : Matrix ι ι E) = V.gram :=
-      mem_unitaryGroupOf_iff.1 γ.property
-    simp only [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def]
-    exact conjTranspose_mul_mul_mul_of_star_mul_mul_eq hγ X X
+      Zᴴ * V.gram * Z = Xᴴ * V.gram * X :=
+    unitaryGroupOf.orbit_subset_gramFiber X hZ
   change ∑' Z : B, I Z = 0
   rw [tsum_subtype B I]
   by_cases h_sum : Summable (B.indicator I)

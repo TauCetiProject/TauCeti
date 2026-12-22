@@ -93,8 +93,14 @@ theorem thetaTerm_mul_of_mem_adelicFrameStabilizer (f : W.spaceOfData (pairSigns
       ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) =
         T.rationalFrameCoords ξ := by
     ext <;> simp
-  rw [thetaTerm_def, h_coords, ← one_mul g, ← Prod.mk_mul_mk, map_mul, mul_apply_eq_comp, one_mul,
-    D.homSlice_pairWeilRep_one_left T W μ hθ h₄ h₇ hθ₀, mul_div_cancel_right]
+  -- `ω(g, k h) = ω(1, k) ∘ ω(g, h)`, and the slice of `ω(1, k)` is `ω₀(1, k)` times a scalar.
+  have h_split : W.pairWeilRep s s' (a * normOneAutomorphicRestriction W.υ ^ Fintype.card p) b h₄ h₇
+      (g, k * h) f = W.pairWeilRep s s' (a * normOneAutomorphicRestriction W.υ ^ Fintype.card p) b
+        h₄ h₇ (1, k) (W.pairWeilRep s s' (a * normOneAutomorphicRestriction W.υ ^ Fintype.card p) b
+          h₄ h₇ (g, h) f) := by
+    rw [← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul]
+  rw [thetaTerm_def, h_coords, h_split, D.homSlice_pairWeilRep_one_left T W μ hθ h₄ h₇ hθ₀,
+    mul_div_cancel_right]
   exact congrArg (fun Z ↦ θ₀ (W.pairWeilRep s₀ s' a b h₄ h₇ (1, k) (D.homSlice T W μ θ θ₀ Z _)))
     (Prod.ext hk'.1 hk'.2)
 
@@ -139,6 +145,7 @@ theorem integral_thetaTerm_eq_zero_of_not_posSemidef_neg
   have hρ_apply (k : K) (v : W.spaceOfData (pairSigns s' s₀)) :
       ρ k v = W.pairWeilRep s₀ s' a b h₄ h₇ (1, ι k) v := by
     rw [ContinuousRep.res_apply]
+    -- `ρ` restricts along `k ↦ (1, ι k)`; its underlying map is this composite by definition.
     rfl
   have hρ := ρ.integral_apply_eq_zero_of_forall_invariant_eq_zero fun ℓ hℓ ↦ hu ℓ fun k hk f ↦ by
     simpa only [hρ_apply] using hℓ ⟨k, hk⟩ f
@@ -171,8 +178,9 @@ include hθ hθ₀ in
 matrix whose image at some infinite place `w` is not negative semidefinite. Suppose that
 `a` has archimedean weight `γ` with `γ w` less than the number of positive signs of `V₀`, and that
 `T` has at least as many negative signs as `V₀` has, plus the dimension of the isotropic space.
-Then the coefficient at `j β` along the center of the unipotent radical of the theta integral of
-`(V, T)`, with first character `a υ₁^p`, is zero. The case that `β` is not the Gram matrix of any
+Let `f` have integrable terms at `g` against the rational-points cutoff measure of `ν`. Then the
+coefficient at `j β` along the center of the unipotent radical of the theta integral of `(V, T)`,
+with first character `a υ₁^p`, is zero. The case that `β` is not the Gram matrix of any
 rational frame of `T` is included. -/
 theorem centerCoeff_integral_eq_zero_of_not_posSemidef_neg
     {ν : Measure (adelicUnitaryGroup E s')} [ν.IsHaarMeasure] {γ : InfinitePlace E → ℤ}

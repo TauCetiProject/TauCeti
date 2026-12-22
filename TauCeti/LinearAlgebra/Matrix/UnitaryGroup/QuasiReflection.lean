@@ -38,6 +38,8 @@ the quasi-reflections generate `U(A)`, by
   the quasi-reflections of `TauCeti.SignedHermitianSpace.ofMatrix A`.
 * `Matrix.unitaryGroupOf.exists_mem_mul_eq_of_conjTranspose_mul_mul_eq`: frames with the same
   Gram matrix differ by an element of `G` (Witt).
+* `Matrix.unitaryGroupOf.orbit_subset_gramFiber`: the frames in the orbit of `X` under `U(A)`
+  have the Gram matrix of `X`.
 * `Matrix.unitaryGroupOf.orbit_eq_gramFiber_of_isUnit`: the frames whose Gram matrix is a given
   invertible one form a single orbit of `U(A)` (Witt).
 * `Matrix.unitaryGroupOf.eq_top_of_quasiReflection_mem`: a subgroup of `U(A)` containing every
@@ -118,6 +120,16 @@ theorem exists_mem_mul_eq_of_conjTranspose_mul_mul_eq (hσ : ∃ z : K, star z �
   rw [← mulVec_mulVec, mulVec_single_one, mulVec_single_one, ← hqXY i]
   simp
 
+/-- The frames in the orbit of a frame `X` under `U(A)` have the Gram matrix `Xᴴ A X` of `X`. -/
+theorem orbit_subset_gramFiber {m : Type*} (X : Matrix n m K) :
+    MulAction.orbit (unitaryGroupOf A) X ⊆ {Y | Yᴴ * A * Y = Xᴴ * A * X} := by
+  rintro _ ⟨γ, rfl⟩
+  have hγ : star (γ.val : Matrix n n K) * A * (γ.val : Matrix n n K) = A :=
+    mem_unitaryGroupOf_iff.1 γ.property
+  rw [Set.mem_ofPred_eq]
+  simp only [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def]
+  exact conjTranspose_mul_mul_mul_of_star_mul_mul_eq hγ X X
+
 /-- **Frames with the same invertible Gram matrix form one orbit** (Witt). Over a field whose
 involution is not the identity, let `A` be a left-separating hermitian matrix. The `n × m` frames
 `Y` with the same Gram matrix `Yᴴ A Y = Xᴴ A X` as a frame `X` with invertible Gram matrix are
@@ -128,12 +140,7 @@ theorem orbit_eq_gramFiber_of_isUnit (hσ : ∃ z : K, star z ≠ z) (hA : A.IsH
     MulAction.orbit (unitaryGroupOf A) X = {Y | Yᴴ * A * Y = Xᴴ * A * X} := by
   ext Y
   constructor
-  · rintro ⟨γ, rfl⟩
-    have hγ : star (γ.val : Matrix n n K) * A * (γ.val : Matrix n n K) = A :=
-      mem_unitaryGroupOf_iff.1 γ.property
-    rw [Set.mem_ofPred_eq]
-    simp only [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def]
-    exact conjTranspose_mul_mul_mul_of_star_mul_mul_eq hγ X X
+  · exact fun hY ↦ orbit_subset_gramFiber X hY
   · intro hY
     rw [Set.mem_ofPred_eq] at hY
     -- A frame with invertible Gram matrix has linearly independent columns.
