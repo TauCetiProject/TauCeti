@@ -27,10 +27,10 @@ most `n` classes.
 
 ## Main results
 
-* `Setoid.card_subtype_card_quotient_eq_stirlingSecond`: `S(m, j)` relations with `j` classes.
-* `Setoid.card_subtype_card_quotient_le_eq_sum_stirlingSecond`: `∑_{j ≤ n} S(m, j)` relations
+* `TauCeti.card_setoid_card_quotient_eq_stirlingSecond`: `S(m, j)` relations with `j` classes.
+* `TauCeti.card_setoid_card_quotient_le_eq_sum_stirlingSecond`: `∑_{j ≤ n} S(m, j)` relations
   with at most `n` classes.
-* `Setoid.card_eq_bell`: `B(m)` relations in all.
+* `TauCeti.card_setoid_eq_bell`: `B(m)` relations in all.
 
 ## References
 
@@ -41,14 +41,14 @@ public section
 
 open Finset
 
-namespace Setoid
+namespace TauCeti
 
 variable (α : Type*) [Finite α]
 
 /-- **Stirling numbers count equivalence relations.** On a finite type `α`, the equivalence
 relations with exactly `j` classes number `S(Nat.card α, j)`, the Stirling number of the second
 kind. -/
-theorem card_subtype_card_quotient_eq_stirlingSecond (j : ℕ) :
+theorem card_setoid_card_quotient_eq_stirlingSecond (j : ℕ) :
     Nat.card {r : Setoid α // Nat.card (Quotient r) = j} = Nat.stirlingSecond (Nat.card α) j := by
   classical
   have := Fintype.ofFinite α
@@ -62,23 +62,23 @@ theorem card_subtype_card_quotient_eq_stirlingSecond (j : ℕ) :
 
 /-- On a finite type `α`, the equivalence relations with at most `n` classes number
 `∑_{j ≤ n} S(Nat.card α, j)`. -/
-theorem card_subtype_card_quotient_le_eq_sum_stirlingSecond (n : ℕ) :
+theorem card_setoid_card_quotient_le_eq_sum_stirlingSecond (n : ℕ) :
     Nat.card {r : Setoid α // Nat.card (Quotient r) ≤ n} =
       ∑ j ∈ range (n + 1), Nat.stirlingSecond (Nat.card α) j := by
   classical
   have := Fintype.ofFinite (Setoid α)
-  simp_rw [← card_subtype_card_quotient_eq_stirlingSecond, Nat.card_eq_fintype_card,
+  simp_rw [← card_setoid_card_quotient_eq_stirlingSecond, Nat.card_eq_fintype_card,
     Fintype.card_subtype]
   simpa only [mem_range, Nat.lt_succ_iff] using (sum_card_fiberwise_eq_card_filter univ
     (range (n + 1)) fun r : Setoid α => Nat.card (Quotient r)).symm
 
 /-- **Bell numbers count equivalence relations.** On a finite type `α`, the equivalence
 relations number `B(Nat.card α)`, the Bell number. -/
-theorem card_eq_bell : Nat.card (Setoid α) = Nat.bell (Nat.card α) := by
+theorem card_setoid_eq_bell : Nat.card (Setoid α) = Nat.bell (Nat.card α) := by
   have h (r : Setoid α) : Nat.card (Quotient r) ≤ Nat.card α :=
     Nat.card_le_card_of_surjective _ Quotient.mk_surjective
   rw [← Nat.sum_range_stirlingSecond_eq_bell le_rfl,
-    ← card_subtype_card_quotient_le_eq_sum_stirlingSecond,
+    ← card_setoid_card_quotient_le_eq_sum_stirlingSecond,
     Nat.card_congr (Equiv.subtypeUnivEquiv h)]
 
-end Setoid
+end TauCeti
