@@ -27,15 +27,14 @@ whose pullback along `φ` is meagre, the composite `φ ∘ ψ`, with `C` the clo
 The map is built as an infinite concatenation of blocks. At step `n` two words are chosen, one
 appended to the word built so far when the `n`-th coordinate of the input is `false`, the other
 when it is `true`. The choice makes every pair of points differing at coordinate `n` land in a
-prescribed dense open set (`TauCeti.exists_prependWord_append_mem_of_dense`, Miller's Lemma 12,
-applied to the finitely many words built so far), and it glues the words of `1ⁿ` and `0ⁿ` into a
-member of `J`. The second condition sends each odometer pair `(1ⁿ0z, 0ⁿ1z)` to an edge of
-`orientedHJ J`, and the odometer pairs generate `E₀` (`TauCeti.eZero_iff_eqvGen_odometerRel`).
+prescribed dense open set (`PiNat.exists_forall_prependWord_append_mem_of_dense`, Miller's
+Lemma 12 applied to the finitely many words built so far), and it glues the words of `1ⁿ` and
+`0ⁿ` into a member of `J`. The second condition sends each odometer pair `(1ⁿ0z, 0ⁿ1z)` to an
+edge of `orientedHJ J`, and the odometer pairs generate `E₀`
+(`TauCeti.eZero_iff_eqvGen_odometerRel`).
 
 ## Main results
 
-* `TauCeti.exists_prependWord_append_mem_of_dense`: Miller's Lemma 12. Every pair of words
-  extends to a pair whose product of cylinders lies in a given dense open set of pairs.
 * `TauCeti.exists_continuous_odometerRel_hom_orientedHJ`: for a sequence of dense open sets
   `D n` of pairs, a continuous map sending pairs that differ at coordinate `n` into `D n` and
   odometer pairs to edges of `orientedHJ J`.
@@ -57,60 +56,6 @@ open Set Filter Topology PiNat
 
 namespace TauCeti
 
-/-! ### Refinement inside a dense open set -/
-
-/-- **Miller's Lemma 12.** Inside a dense open set `D` of pairs of points of `ℕ → α`, over a
-discrete alphabet, every pair of words `(p, q)` extends to a pair of words
-`(p ++ a, q ++ b)` whose product of cylinders lies in `D`. -/
-theorem exists_prependWord_append_mem_of_dense {α : Type*} [TopologicalSpace α]
-    [DiscreteTopology α] {D : Set ((ℕ → α) × (ℕ → α))} (hDo : IsOpen D) (hDd : Dense D)
-    (p q : List α) :
-    ∃ a b : List α, ∀ y z, (prependWord (p ++ a) y, prependWord (q ++ b) z) ∈ D := by
-  -- Over an empty alphabet there are no points, and any words will do.
-  cases isEmpty_or_nonempty α
-  · exact ⟨[], [], fun y => isEmptyElim (y 0)⟩
-  -- A point of `D` in the product of the cylinders of `p` and `q`, and a product of Mathlib
-  -- cylinders around it inside `D`.
-  obtain ⟨⟨y₀, z₀⟩, ⟨hy₀, hz₀⟩, hD⟩ := hDd.inter_open_nonempty _
-    ((isOpen_wordCylinder p).prod (isOpen_wordCylinder q))
-    ((wordCylinder_nonempty p).prod (wordCylinder_nonempty q))
-  obtain ⟨u, hu, v, hv, huv⟩ := mem_nhds_prod_iff.1 (hDo.mem_nhds hD)
-  have hcyl {x : ℕ → α} {s : Set (ℕ → α)} (hs : s ∈ 𝓝 x) {w : List α}
-      (hw : x ∈ wordCylinder w) : ∃ a, wordCylinder (w ++ a) ⊆ s := by
-    obtain ⟨_, ⟨x', n, rfl⟩, hx, hxs⟩ := (isTopologicalBasis_cylinders _).mem_nhds_iff.1 hs
-    have hxL : x ∈ wordCylinder (res x (w.length + n)).reverse := by
-      rw [wordCylinder_reverse_res]
-      exact self_mem_cylinder x _
-    have hpre : w <+: (res x (w.length + n)).reverse := by
-      refine (prefix_or_prefix_of_mem_wordCylinder hw hxL).elim id fun h => ?_
-      rw [h.eq_of_length_le (by simp)]
-    obtain ⟨a, ha⟩ := hpre
-    refine ⟨a, ?_⟩
-    rw [ha, wordCylinder_reverse_res]
-    refine (cylinder_anti x (Nat.le_add_left n _)).trans ?_
-    rwa [mem_cylinder_iff_eq.1 hx]
-  obtain ⟨a, ha⟩ := hcyl hu hy₀
-  obtain ⟨b, hb⟩ := hcyl hv hz₀
-  exact ⟨a, b, fun y z => huv ⟨ha (prependWord_mem_wordCylinder _ y),
-    hb (prependWord_mem_wordCylinder _ z)⟩⟩
-
-/-- Lemma 12 for finitely many pairs of words at once: a single pair of extensions `(a, b)` puts
-the product of the cylinders of `p ++ a` and `q ++ b` inside `D` for every pair `(p, q)` of a
-finite set `S`. -/
-private theorem exists_forall_prependWord_append_mem {D : Set ((ℕ → Bool) × (ℕ → Bool))}
-    (hDo : IsOpen D) (hDd : Dense D) {S : Set (List Bool × List Bool)} (hS : S.Finite) :
-    ∃ a b : List Bool, ∀ r ∈ S, ∀ y z,
-      (prependWord (r.1 ++ a) y, prependWord (r.2 ++ b) z) ∈ D := by
-  induction S, hS using Set.Finite.induction_on with
-  | empty => exact ⟨[], [], by simp⟩
-  | @insert r S _ _ ih =>
-    obtain ⟨a, b, hab⟩ := ih
-    obtain ⟨a', b', hr⟩ := exists_prependWord_append_mem_of_dense hDo hDd (r.1 ++ a) (r.2 ++ b)
-    refine ⟨a ++ a', b ++ b', ?_⟩
-    rintro r' (rfl | hr') y z
-    · simpa using hr y z
-    · simpa using hab r' hr' (prependWord a' y) (prependWord b' z)
-
 /-! ### One step of the construction -/
 
 variable {J : Set (List Bool × List Bool)}
@@ -124,7 +69,7 @@ private theorem exists_step (hJ : ∀ r : List Bool × List Bool, ∃ s ∈ J, r
     (hDo : IsOpen D) (hDd : Dense D) {W : Set (List Bool)} (hW : W.Finite) (p₀ q₀ : List Bool) :
     ∃ w : Bool → List Bool, (p₀ ++ w false, q₀ ++ w true) ∈ J ∧ ∀ p ∈ W, ∀ q ∈ W, ∀ y z,
       (prependWord (p ++ w false ++ [false]) y, prependWord (q ++ w true ++ [true]) z) ∈ D := by
-  obtain ⟨a, b, hab⟩ := exists_forall_prependWord_append_mem hDo hDd (hW.prod hW)
+  obtain ⟨a, b, hab⟩ := exists_forall_prependWord_append_mem_of_dense hDo hDd (hW.prod hW)
   obtain ⟨s, hs, ⟨a', ha'⟩, ⟨b', hb'⟩⟩ := hJ (p₀ ++ a, q₀ ++ b)
   refine ⟨fun c => bif c then b ++ b' else a ++ a', ?_, fun p hp q hq y z => ?_⟩
   · convert hs using 1
@@ -264,6 +209,17 @@ private theorem limitPoint_mem_of_ne {D : ℕ → Set ((ℕ → Bool) × (ℕ �
   · exact hD n _ (mem_range_self x) _ (mem_range_self y) a b
   · exact hDs n _ _ (hD n _ (mem_range_self y) _ (mem_range_self x) b a)
 
+/-- The word at stage `n + 1` of a point beginning with `bⁿ` followed by `!b` is the word at stage
+`n` of the constant point `b`, followed by the word of step `n` for `!b` and the letter `!b`. -/
+private theorem stageWord_succ_prependWord_replicate_append (n : ℕ) (b : Bool) (z : ℕ → Bool) :
+    stageWord step (n + 1) (prependWord (List.replicate n b ++ [!b]) z) =
+      (stageWord step n fun _ => b) ++ stepWord step n (!b) ++ [!b] := by
+  have h₁ : stageWord step n (prependWord (List.replicate n b ++ [!b]) z) =
+      stageWord step n fun _ => b :=
+    stageWord_congr fun i hi => by rw [prependWord_apply_of_lt (by simp; omega)]; simp [hi]
+  rw [stageWord_succ, List.append_assoc, h₁, prependWord_apply_of_lt (by simp)]
+  simp
+
 /-- If at each step `n` the words at stage `n` of the constant points `true` and `false`, followed
 by `stepWord step n false` and `stepWord step n true`, form a member of `J`, then the limit points
 of an odometer pair `(1ⁿ0z, 0ⁿ1z)` form an edge of `orientedHJ J`. -/
@@ -274,20 +230,9 @@ private theorem limitPoint_mem_orientedHJ
     (limitPoint step x, limitPoint step y) ∈ orientedHJ J := by
   obtain ⟨n, z, rfl, rfl⟩ := odometerRel_def.1 h
   -- The inputs begin with `1ⁿ0` and `0ⁿ1` and agree from coordinate `n + 1` on.
-  have hx : stageWord step (n + 1) (prependWord (List.replicate n true ++ [false]) z) =
-      (stageWord step n fun _ => true) ++ stepWord step n false ++ [false] := by
-    have h₁ : stageWord step n (prependWord (List.replicate n true ++ [false]) z) =
-        stageWord step n fun _ => true :=
-      stageWord_congr fun i hi => by rw [prependWord_apply_of_lt (by simp; omega)]; simp [hi]
-    rw [stageWord_succ, List.append_assoc, h₁, prependWord_apply_of_lt (by simp)]
-    simp
-  have hy : stageWord step (n + 1) (prependWord (List.replicate n false ++ [true]) z) =
-      (stageWord step n fun _ => false) ++ stepWord step n true ++ [true] := by
-    have h₁ : stageWord step n (prependWord (List.replicate n false ++ [true]) z) =
-        stageWord step n fun _ => false :=
-      stageWord_congr fun i hi => by rw [prependWord_apply_of_lt (by simp; omega)]; simp [hi]
-    rw [stageWord_succ, List.append_assoc, h₁, prependWord_apply_of_lt (by simp)]
-    simp
+  have hx := stageWord_succ_prependWord_replicate_append (step := step) n true z
+  have hy := stageWord_succ_prependWord_replicate_append (step := step) n false z
+  simp only [Bool.not_true, Bool.not_false] at hx hy
   have htail : ∀ i, n + 1 ≤ i → prependWord (List.replicate n true ++ [false]) z i =
       prependWord (List.replicate n false ++ [true]) z i := fun i hi => by
     rw [prependWord_apply_of_le (by simp; omega), prependWord_apply_of_le (by simp; omega)]
@@ -368,13 +313,8 @@ theorem exists_continuous_reduction_eZero_of_isNowhereDense
   refine ⟨ψ, hψ, fun x y hxy hC' => ?_, fun x y => ⟨fun h => ?_, fun h => ?_⟩⟩
   · obtain ⟨n, hn⟩ := Function.ne_iff.1 hxy
     exact (hD n x y hn).1 (subset_closure hC')
-  · have h' := eZero_iff_eqvGen_odometerRel.1 h
-    clear h
-    induction h' with
-    | rel x y h => exact hJR (hodo x y h)
-    | refl x => exact R.refl' (ψ x)
-    | symm x y _ ih => exact R.symm' ih
-    | trans x y z _ _ ih₁ ih₂ => exact R.trans' ih₁ ih₂
+  · exact Setoid.eqvGen_le (s := R.comap ψ) (fun x y hxy => hJR (hodo x y hxy))
+      (eZero_iff_eqvGen_odometerRel.1 h)
   · -- Points that are not `E₀`-equivalent differ at arbitrarily large coordinates, so their
     -- images lie in every `f m`, which `R` misses.
     by_contra hxy
