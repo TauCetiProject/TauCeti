@@ -26,16 +26,16 @@ deduces the action on the period `t = log[ε]`: every `σ ∈ G_K` multiplies `t
 is the `p`-adic cyclotomic character of `PadicAlgCl p`. Since `χ(σ)` is a unit of `ℤ_p`,
 the action of `G_K` preserves the multiples of `t` by units, which is what is needed to extend it to
 `B_max = B⁺_max[1/t]`. Together with the Frobenius rule and the presentation `log[ε] = μ · unit`,
-this shows that `p log[ε]` is a unit multiple of `p μ` in `A_max` that Frobenius multiplies by `p`
-and every `σ ∈ G_K` by `χ(σ)` (`TauCeti.PadicComplexInt.exists_period`).
+this gives `x ∈ A_max`, a unit multiple of `p μ`, with `φ(x) = p x` and `σ(x) = χ(σ) x` for every
+`σ ∈ G_K` (`TauCeti.PadicComplexInt.exists_period`); the proof takes `x = p log[ε]`.
 
 ## Main results
 
 * `TauCeti.Perfectoid.toAMax_galoisAction`, `TauCeti.Perfectoid.toBMaxPlus_galoisAction`: the maps
   `A_cris → A_max` and `B⁺_cris → B⁺_max` are equivariant.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toAMax_cyclotomicLogarithm`: `σ t = χ(σ) t` in `A_max`.
-* `TauCeti.PadicComplexInt.exists_period`: `p log[ε]`, that is `p` times the period `log[ε]`, is a
-  unit multiple of `p μ` in `A_max` that Frobenius multiplies by `p` and `σ` by `χ(σ)`.
+* `TauCeti.PadicComplexInt.exists_period`: there is `x ∈ A_max`, a unit multiple of `p μ`, with
+  `φ(x) = p x` and `σ(x) = χ(σ) x`.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toBMaxPlus_bCrisPlusPeriod`: `σ t = χ(σ) t` in `B⁺_max`.
 
 ## Provenance
@@ -124,8 +124,7 @@ theorem mapMonoidHom_toAMax_cyclotomicLogarithm (σ : PadicAlgCl p ≃ₐ[K] Pad
     ← IsScalarTower.algebraMap_apply]
 
 /-- There is `x ∈ A_max`, a unit multiple of `p μ`, with `φ(x) = p x` and `σ(x) = χ(σ) x` for
-every `σ ∈ Gal(PadicAlgCl p / K)`. The witness is `p log[ε]`, that is `p` times the period
-`t = log[ε]`. -/
+every `σ ∈ Gal(PadicAlgCl p / K)`. -/
 theorem exists_period :
     ∃ x : AMax p ε,
       Associated x (p * algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (AMax p ε) (mu p ε)) ∧
