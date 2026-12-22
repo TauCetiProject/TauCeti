@@ -60,6 +60,7 @@ noncomputable def endToMatrix (b : Basis ι R M) : End M →ₐ[R] Matrix ι ι 
     fun f g ↦ LinearMap.toMatrix_comp b b b f.asHom.hom.toLinearMap g.asHom.hom.toLinearMap
 
 /-- The matrix attached to an endomorphism is the matrix of the underlying linear map. -/
+@[simp]
 theorem endToMatrix_apply (b : Basis ι R M) (f : End M) :
     endToMatrix b f = LinearMap.toMatrix b b f.asHom.hom.toLinearMap := (rfl)
 
@@ -76,13 +77,15 @@ the coefficient matrix. -/
 theorem mem_range_endToMatrix_iff (b : Basis ι R M) {X : Matrix ι ι R} :
     X ∈ (endToMatrix b).range ↔
       Commute (Comodule.coefficientMatrix (C := C) b) (X.map (algebraMap R C)) := by
-  constructor
+  rw [AlgHom.mem_range, commute_iff_eq]
+  refine ⟨?_, fun h ↦ ⟨.of (ObjectProperty.homMk (Comodule.Hom.ofMatrix b b X h)), ?_⟩⟩
   · rintro ⟨f, rfl⟩
+    rw [endToMatrix_apply]
     exact Comodule.Hom.coefficientMatrix_mul_toMatrix f.asHom.hom b b
-  · intro h
-    refine ⟨.of (ObjectProperty.homMk (Comodule.Hom.ofMatrix b b X h)), ?_⟩
-    exact (congrArg (LinearMap.toMatrix b b) (Comodule.Hom.toLinearMap_ofMatrix b b X h)).trans
-      (LinearMap.toMatrix_toLin b b X)
+  · -- `End.asHom` and `End.of` are inverse to each other by definition
+    have hf : (End.of (ObjectProperty.homMk (Comodule.Hom.ofMatrix b b X h)) : End M).asHom.hom =
+        Comodule.Hom.ofMatrix b b X h := rfl
+    rw [endToMatrix_apply, hf, Comodule.Hom.toLinearMap_ofMatrix, LinearMap.toMatrix_toLin]
 
 /-- The endomorphism algebra of a comodule is the commutant of its coefficient matrix in the
 algebra of scalar matrices. -/
@@ -90,9 +93,10 @@ theorem range_endToMatrix (b : Basis ι R M) :
     (endToMatrix b).range =
       (Subalgebra.centralizer R {Comodule.coefficientMatrix (C := C) b}).comap
         (Algebra.ofId R C).mapMatrix := by
+  have h : ⇑(Algebra.ofId R C) = algebraMap R C := funext (Algebra.ofId_apply C)
   ext X
-  rw [mem_range_endToMatrix_iff, Subalgebra.mem_comap, Subalgebra.mem_centralizer_iff]
+  rw [mem_range_endToMatrix_iff, Subalgebra.mem_comap, Subalgebra.mem_centralizer_iff,
+    AlgHom.mapMatrix_apply, h, commute_iff_eq]
   simp only [Set.mem_singleton_iff, forall_eq]
-  rfl
 
 end TauCeti.FGComoduleCat
