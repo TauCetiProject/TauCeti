@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RationalWeylGroup
-public import TauCeti.QuantumGroups.RootOfUnity.ReductiveAlcove
+public import TauCeti.QuantumGroups.RootOfUnity.ReductiveAlcove.Basic
 
 /-!
 # The level-`ℓ` alcove of `GL_n`

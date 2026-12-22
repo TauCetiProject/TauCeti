@@ -118,16 +118,18 @@ theorem IsSymmetrizer.rootLevel_reflectionPerm {ι R M N : Type*} [CommRing R] [
     rootLevel d ℓ (P.reflectionPerm i j) = rootLevel d ℓ j := by
   rw [rootLevel_def, rootLevel_def, hd.apply_reflectionPerm]
 
-/-- **The level of a root is invariant under the Weyl group**: `ℓ_(w β) = ℓ_β`. -/
-theorem IsSymmetrizer.rootLevel_weylGroupToPerm {ι R M N : Type*} [CommRing R] [CharZero R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
-    [P.IsCrystallographic] {d : ι → ℕ} (hd : P.IsSymmetrizer d) (ℓ : ℕ) (w : P.weylGroup) (j : ι) :
+/-- **The level of a root is invariant under the Weyl group**: `ℓ_(w β) = ℓ_β`, when `d` is
+invariant under the reflections. A symmetrizer is
+(`RootPairing.IsSymmetrizer.apply_reflectionPerm`), and so is a constant `d`. -/
+theorem rootLevel_weylGroupToPerm {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} {d : ι → ℕ}
+    (hd : ∀ i j, d (P.reflectionPerm i j) = d j) (ℓ : ℕ) (w : P.weylGroup) (j : ι) :
     rootLevel d ℓ (P.weylGroupToPerm w j) = rootLevel d ℓ j := by
   have key {g : Equiv.Perm ι} (hg : g ∈ P.weylGroupToPerm.range) :
       rootLevel d ℓ (g j) = rootLevel d ℓ j := by
     induction hg using range_weylGroupToPerm_induction with
     | one => rfl
-    | mul_left i g _ ih => rw [Equiv.Perm.mul_apply, hd.rootLevel_reflectionPerm, ih]
+    | mul_left i g _ ih => rw [Equiv.Perm.mul_apply, rootLevel_def, hd, ← rootLevel_def, ih]
   exact key ⟨w, rfl⟩
 
 variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
