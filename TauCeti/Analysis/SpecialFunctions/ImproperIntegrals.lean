@@ -168,17 +168,12 @@ theorem integral_Ioi_inv_pow_succ (k : ℕ) {c : ℝ} (hc : 0 ≤ c) :
   rw [h]
   field_simp
 
--- Multiplying by the highest power in the denominators leaves a polynomial with
--- constant coefficient `b M`. Its norm stays away from zero near the origin.
-private theorem exists_lower_bound_inv_pow_sum {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (b : ℕ → E) {t : Finset ℕ} (ht : t.Nonempty)
-    (hbM : b (t.max' ht) ≠ 0) :
-    let M := t.max' ht
-    ∃ δ > 0, ∀ x ∈ Ioo (0 : ℝ) δ,
-      ‖b M‖ / 2 < x ^ (M + 2) * ‖∑ m ∈ t, (x ^ (m + 2))⁻¹ • b m‖ := by
-  intro M
-  have hM : M ∈ t := Finset.max'_mem t ht
-  have hle (m : ℕ) (hm : m ∈ t) : m ≤ M := Finset.le_max' t m hm
+-- Clearing the largest denominator gives a polynomial with constant coefficient `b M`.
+private theorem tendsto_smul_sum_inv_pow_add_two {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (b : ℕ → E) {t : Finset ℕ} (M : ℕ) (hM : M ∈ t)
+    (hle : ∀ m ∈ t, m ≤ M) :
+    Tendsto (fun x : ℝ ↦ x ^ (M + 2) • ∑ m ∈ t, (x ^ (m + 2))⁻¹ • b m)
+      (𝓝[>] 0) (𝓝 (b M)) := by
   let p := fun x : ℝ ↦ ∑ m ∈ t, x ^ (M - m) • b m
   have hp : Continuous p := by unfold p; fun_prop
   have hp0 : p 0 = b M := by
@@ -187,17 +182,13 @@ private theorem exists_lower_bound_inv_pow_sum {E : Type*} [NormedAddCommGroup E
     · simp
     · intro m hm hne
       rw [zero_pow (Nat.sub_ne_zero_of_lt (lt_of_le_of_ne (hle m hm) hne)), zero_smul]
-  obtain ⟨δ, hδ, hbound⟩ := Metric.eventually_nhds_iff.1 <|
-    (hp.norm.continuousAt (x := 0)).tendsto.eventually_const_lt
-      (by rw [hp0]; exact half_lt_self (norm_pos_iff.mpr hbM))
-  refine ⟨δ, hδ, fun x ⟨hx, hxδ⟩ ↦ ?_⟩
-  have hscale : x ^ (M + 2) • ∑ m ∈ t, (x ^ (m + 2))⁻¹ • b m = p x := by
-    rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun m hm ↦ ?_
-    rw [smul_smul, ← pow_sub₀ x hx.ne' (Nat.add_le_add_right (hle m hm) 2),
-      Nat.add_sub_add_right]
-  rw [← Real.norm_of_nonneg (pow_nonneg hx.le (M + 2)), ← norm_smul, hscale]
-  exact hbound (y := x) (by simpa [Real.dist_eq, abs_of_pos hx] using hxδ)
+  rw [← hp0]
+  refine hp.continuousAt.continuousWithinAt.tendsto.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
+  rw [Finset.smul_sum]
+  refine Finset.sum_congr rfl fun m hm ↦ ?_
+  rw [smul_smul, ← pow_sub₀ x hx.ne' (Nat.add_le_add_right (hle m hm) 2),
+    Nat.add_sub_add_right]
 
 /-- A finite inverse-power sum `∑_{m ∈ s} (x ^ (m + 2))⁻¹ • b m` is integrable on `(c, ∞)` if
 and only if `0 < c` or every coefficient `b m` for `m ∈ s` vanishes: if any coefficient is
@@ -213,10 +204,12 @@ theorem integrableOn_Ioi_sum_inv_pow_add_two_smul_iff {E : Type*} [NormedAddComm
     -- Discard zero coefficients and use the pole of highest order, at index M.
     let t := s.filter fun m ↦ b m ≠ 0
     have ht : t.Nonempty := ⟨m₀, Finset.mem_filter.2 ⟨hm₀, hbm₀⟩⟩
-    let M := t.max' ht
-    have hM : M ∈ t := Finset.max'_mem t ht
+    obtain ⟨M, hM, hle⟩ := t.exists_max_image id ht
     have hbM := (Finset.mem_filter.mp hM).2
-    obtain ⟨δ, hδ, hbound⟩ := exists_lower_bound_inv_pow_sum b ht hbM
+    -- The rescaled norm tends to a positive limit, so stays above half of it near zero.
+    have hlim := tendsto_smul_sum_inv_pow_add_two b M hM hle
+    obtain ⟨δ, hδ, hbound⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp
+      (hlim.norm.eventually_const_lt (half_lt_self (norm_pos_iff.mpr hbM)))
     have hsum (x : ℝ) : ∑ m ∈ t, (x ^ (m + 2))⁻¹ • b m =
         ∑ m ∈ s, (x ^ (m + 2))⁻¹ • b m :=
       Finset.sum_filter_of_ne fun m _ hne hzero ↦ hne (by simp [hzero])
@@ -225,8 +218,8 @@ theorem integrableOn_Ioi_sum_inv_pow_add_two_smul_iff {E : Type*} [NormedAddComm
     refine not_integrableOn_Ioo_of_rpow_le_mul (C := (‖b M‖ / 2)⁻¹) hexp hδ ?_
       (hint.mono_set (Ioo_subset_Ioi_self.trans (Ioi_subset_Ioi hc0))).norm
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
-    have hb := hbound x hx
-    rw [hsum] at hb
+    have hb : ‖b M‖ / 2 < ‖x ^ (M + 2) • ∑ m ∈ t, (x ^ (m + 2))⁻¹ • b m‖ := hbound hx
+    rw [hsum, norm_smul, Real.norm_of_nonneg (pow_nonneg hx.1.le _)] at hb
     rw [Real.rpow_neg_natCast_eq_inv_pow]
     apply (le_inv_mul_iff₀ (half_pos (norm_pos_iff.mpr hbM))).mpr
     rw [mul_comm (‖b M‖ / 2)]
