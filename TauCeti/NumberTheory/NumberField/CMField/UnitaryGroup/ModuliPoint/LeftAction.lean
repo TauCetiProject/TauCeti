@@ -29,6 +29,8 @@ for `1`.
 
 ## Main results
 
+* `TauCeti.ModuliPoint.smul_act`: the left action commutes with the right action
+  `TauCeti.ModuliPoint.act`.
 * `TauCeti.ModuliPoint.isLevelIso_smul_iff`: `z'` is an isomorphism `z • a ≅_K b` exactly when
   `z' z` is an isomorphism `a ≅_K b`.
 * `TauCeti.ModuliPoint.isLevelIso_smul`: `z` is an isomorphism `a ≅_K z • a` at every level.
@@ -89,6 +91,17 @@ instance instMulAction : MulAction (GL n E) (ModuliPoint Φ φ₀ n ι) where
     · simp [mul_smul]
     · funext i
       simp [CMType.matrixAction_mul_apply]
+
+/-- The left action of `GL_n(E)` commutes with the right action `ModuliPoint.act`:
+`z • (a·(g, α)) = (z • a)·(g, α)`. -/
+theorem smul_act (z : GL n E) (a : ModuliPoint Φ φ₀ n ι) (g : unitarySimilitudesPlus E n)
+    (α : ι → 𝓞 E) : z • a.act g α = (z • a).act g α := by
+  ext : 1
+  · simp [mul_assoc]
+  · simp
+  · funext i
+    simp only [smul_markedPoint, act_markedPoint, ← CMType.matrixAction_mul_apply]
+    rw [(scalar_commute _ (Commute.all _) (z : Matrix n n E)).eq]
 
 variable (K : Subgroup (GL n 𝔸ᶠ[E]))
 
