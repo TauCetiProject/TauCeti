@@ -130,13 +130,16 @@ theorem asAlgebraHom_primitiveCentralIdempotent_of_isAbsolutelyIrreducible
   have := (isAbsolutelyIrreducible_baseChange_iff (K := K).mpr hσ).isIrreducible
   -- Over `K` this is `asAlgebraHom_primitiveCentralIdempotent`. It descends to `k`, since scalar
   -- extension is injective on endomorphisms and isomorphy descends by Noether–Deuring.
-  have h := asAlgebraHom_primitiveCentralIdempotent (ρ.baseChange K) (σ.baseChange K)
-  rw [← mapRingHom_primitiveCentralIdempotent, nonempty_equiv_baseChange_iff] at h
-  have h' := (asAlgebraHom_baseChange_mapAlgHom (A := K) σ
-    (primitiveCentralIdempotent ρ)).symm.trans h
+  have hmap : MonoidAlgebra.mapAlgHom G (Algebra.ofId k K) (primitiveCentralIdempotent ρ) =
+      primitiveCentralIdempotent (ρ.baseChange K) := by
+    ext g
+    simp
+  have h := (asAlgebraHom_baseChange_mapAlgHom (A := K) σ (primitiveCentralIdempotent ρ)).symm
+  rw [hmap, asAlgebraHom_primitiveCentralIdempotent (ρ.baseChange K) (σ.baseChange K),
+    nonempty_equiv_baseChange_iff] at h
   refine LinearMap.ext fun v ↦
     Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) W ?_
-  have hv := LinearMap.congr_fun h' (1 ⊗ₜ v)
+  have hv := LinearMap.congr_fun h (1 ⊗ₜ v)
   split_ifs at hv ⊢ <;> simpa using hv
 
 end Representation

@@ -11,8 +11,8 @@ import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Annihilator
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Split
+import TauCeti.RepresentationTheory.CharacterTable.SimpleModuleCount
 import TauCeti.RepresentationTheory.GroupAlgebra.Split
-import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 import TauCeti.RepresentationTheory.Irreducible.CentralIdempotent
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
@@ -250,17 +250,8 @@ theorem mapRingHom_eq_finsum_classFunctionIdempotent [CharZero K] [Fintype G]
   classical
   have : Invertible (Nat.card G : K) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   have : NeZero (Nat.card G : K) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
-  -- The irreducible characters are linearly independent functions on `G`, hence finitely many.
-  have hIrr : (irreducibleCharacters K G).Finite := by
-    choose n ρ hρ hχ using fun χ : irreducibleCharacters K G ↦
-      mem_irreducibleCharacters_iff.mp χ.property
-    have h := Representation.linearIndependent_character_of_isAbsolutelyIrreducible ρ
-      (fun χ ↦ (hρ χ).isAbsolutelyIrreducible_of_scalarSchur hK) fun χ ψ hne ↦
-        ⟨fun φ ↦ hne (Subtype.ext (by rw [← hχ, ← hχ, Representation.char_iso φ]))⟩
-    have := h.finite
-    exact Set.toFinite _
   have hfin : {f : ClassFunction K G | (f : G → K) ∈ blockCharacters K (b : O[G])}.Finite :=
-    (hIrr.subset
+    ((finite_irreducibleCharacters K G).subset
       (blockCharacters_subset_irreducibleCharacters K _)).preimage Subtype.val_injective.injOn
   rw [finsum_cond_eq_sum_of_cond_iff _ (t := hfin.toFinset) fun _ ↦
     by simp [hfin.mem_toFinset]]

@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Irreducible
 import Mathlib.RepresentationTheory.Maschke
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.OfModule
-import TauCeti.RingTheory.Idempotents.Module
+import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 
 /-!
 # Central idempotents and irreducible representations

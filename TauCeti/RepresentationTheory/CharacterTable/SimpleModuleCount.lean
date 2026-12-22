@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
+public import TauCeti.RepresentationTheory.CharacterTable.Table
 public import TauCeti.RepresentationTheory.Simple.FDRepClasses
 public import TauCeti.RingTheory.Semisimple.CenterDimension
 
@@ -43,6 +44,8 @@ supply the injection and the count of conjugacy classes.
   `TauCeti.SimpleFDRepClasses.bijective_of_injective_of_card_conjClasses_le`: an injection into the
   isomorphism classes of simple modules, resp. of simple objects of `FDRep k G`, from a type with
   at least as many elements as `G` has conjugacy classes, is a bijection.
+* `TauCeti.finite_irreducibleCharacters`: over a field with `k[G]` semisimple, `G` has finitely many
+  irreducible characters.
 
 ## References
 
@@ -94,5 +97,21 @@ theorem SimpleFDRepClasses.bijective_of_injective_of_card_conjClasses_le {ι : T
     (((Nat.card_le_card_of_injective _
       SimpleFDRepClasses.toSimpleSubmoduleClasses_injective).trans
         (card_simpleSubmoduleClasses_le_card_conjClasses k G)).trans h)
+
+variable (k G) in
+omit [Finite G] in
+/-- **There are finitely many irreducible characters** over any field `k`, algebraically closed or
+not, for which `k[G]` is semisimple: a semisimple ring has finitely many simple modules up to
+isomorphism. -/
+theorem finite_irreducibleCharacters : (irreducibleCharacters k G).Finite := by
+  choose n ρ hρ hχ using fun χ : irreducibleCharacters k G ↦
+    mem_irreducibleCharacters_iff.mp χ.property
+  have (χ : irreducibleCharacters k G) : IsSimpleModule k[G] (ρ χ).asModule :=
+    (_root_.Representation.irreducible_iff_isSimpleModule_asModule _).mp (hρ χ)
+  -- Isomorphic simple modules have the same character.
+  refine Set.finite_coe_iff.mp <| .of_injective (fun χ ↦ simpleModuleClass k[G] (ρ χ).asModule)
+    fun χ ψ h ↦ Subtype.ext ?_
+  obtain ⟨φ⟩ := Representation.nonempty_equiv_iff.mpr (simpleModuleClass_eq_iff.mp h)
+  rw [← hχ, ← hχ, _root_.Representation.char_iso φ]
 
 end TauCeti
