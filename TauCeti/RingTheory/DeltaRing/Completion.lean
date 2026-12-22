@@ -43,6 +43,9 @@ separated.
   completion compatible with the canonical map is `TauCeti.DeltaRing.adicCompletion`.
 * `TauCeti.DeltaRing.isFrobeniusLift_adicCompletion_iff`: being a Frobenius lift of the `p`-adic
   completion of a ring can be checked on the ring.
+* `TauCeti.DeltaRing.IsFrobeniusLift.surjective`, `TauCeti.DeltaRing.IsFrobeniusLift.injective`:
+  a Frobenius lift of a `p`-adically complete ring is surjective, or injective if `p` is regular,
+  as soon as the `p`-th power map modulo `p` is.
 
 ## References
 
@@ -243,6 +246,40 @@ theorem isFrobeniusLift_adicCompletion_iff
   have h₂ := hr.trans (sub_dvd_pow_sub_pow x (algebraMap R _ r) p)
   convert dvd_sub (dvd_add h₁ (h r)) h₂ using 1
   ring
+
+variable {φ : R →+* R}
+
+open Ideal Function in
+/-- A Frobenius lift of a `p`-adically complete ring `R` is surjective if the `p`-th power map of
+`R ⧸ p` is. -/
+theorem IsFrobeniusLift.surjective [IsAdicComplete (span {(p : R)}) R] (hφ : IsFrobeniusLift p φ)
+    (h : Surjective fun x : R ⧸ span {(p : R)} ↦ x ^ p) : Surjective φ := by
+  have hI : (span {(p : R)}).map φ = span {(p : R)} := map_span_natCast φ p
+  have : IsHausdorff ((span {(p : R)}).map φ) R := by rw [hI]; infer_instance
+  refine surjective_of_mk_map_comp_surjective φ (I := span {(p : R)}) ?_
+  rw [hI]
+  intro x
+  obtain ⟨y, rfl⟩ := h x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨y, (hφ.mk_eq y).trans (map_pow _ y p)⟩
+
+open Ideal Function in
+/-- A Frobenius lift of a `p`-adically separated ring `R` in which `p` is regular is injective if
+the `p`-th power map of `R ⧸ p` is. -/
+theorem IsFrobeniusLift.injective [IsHausdorff (span {(p : R)}) R] (hφ : IsFrobeniusLift p φ)
+    (hp : IsRegular (p : R)) (h : Injective fun x : R ⧸ span {(p : R)} ↦ x ^ p) :
+    Injective φ := by
+  refine (injective_iff_map_eq_zero φ).mpr fun x hx ↦ IsHausdorff.haus ‹_› x fun n ↦ ?_
+  rw [smul_eq_mul, mul_top, SModEq.zero, span_singleton_pow, mem_span_singleton]
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    have hx' : Ideal.Quotient.mk (span {(p : R)}) x = Ideal.Quotient.mk _ 0 := h <| by
+      simp only [← map_pow, ← hφ.mk_eq, hx, φ.map_zero]
+    obtain ⟨y, rfl⟩ := mem_span_singleton.mp (by simpa using Ideal.Quotient.eq.mp hx')
+    rw [map_mul, map_natCast] at hx
+    rw [pow_succ']
+    exact mul_dvd_mul_left _ (ih y (hp.left (by simpa using hx)))
 
 end FrobeniusLift
 
