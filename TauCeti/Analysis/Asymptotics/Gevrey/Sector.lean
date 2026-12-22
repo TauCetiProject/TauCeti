@@ -89,6 +89,47 @@ theorem mem_logSector {α β ρ : ℝ} {ζ : ℂ} :
 theorem logSector_eq_empty {α β ρ : ℝ} (h : β ≤ α) : logSector α β ρ = ∅ :=
   eq_empty_iff_forall_notMem.2 fun _ hζ ↦ (hζ.2.1.trans hζ.2.2).not_ge h
 
+open scoped Real in
+/-- For `k ≤ 0`, an opening `β - α ≤ π / k` forces `β ≤ α`: the sector is empty. -/
+theorem le_of_sub_le_pi_div_of_nonpos {k α β : ℝ} (hopen : β - α ≤ π / k) (hk : k ≤ 0) :
+    β ≤ α := by
+  have : π / k ≤ 0 := div_nonpos_of_nonneg_of_nonpos Real.pi_pos.le hk
+  linarith
+
+open scoped Real in
+/-- On a proper subsector `α' ≤ y ≤ β'` of a sector `α < y < β` of opening at most `π / k`, the
+angle `k (θ - y)` to the bisector `θ` stays in `(-π / 2, π / 2)` and its cosine is bounded below
+by a positive constant. -/
+theorem exists_pos_le_cos_mul_sub_sector_bisector
+    {k α β α' β' : ℝ} (hopen : β - α ≤ π / k) (hα : α < α')
+    (hβ : β' < β) :
+    ∃ c > 0, ∀ y ∈ Icc α' β',
+      |k * ((α + β) / 2 - y)| < π / 2 ∧ c ≤ Real.cos (k * ((α + β) / 2 - y)) := by
+  rcases le_or_gt k 0 with hk | hk
+  · -- For `k ≤ 0` the opening is `β - α ≤ π / k ≤ 0`, so `Icc α' β'` is empty.
+    exact ⟨1, one_pos, fun y hy ↦ absurd ((hα.trans_le (hy.1.trans hy.2)).trans hβ)
+      (le_of_sub_le_pi_div_of_nonpos hopen hk).not_gt⟩
+  set δ := min (α' - α) (β - β')
+  set η := min (k * δ) (π / 2)
+  have hδ : 0 < δ := lt_min (sub_pos.2 hα) (sub_pos.2 hβ)
+  have hη : 0 < η := lt_min (mul_pos hk hδ) (by positivity)
+  have hηπ : η ≤ π / 2 := min_le_right _ _
+  have hπ : (β - α) * k ≤ π := (le_div_iff₀ hk).1 hopen
+  refine ⟨Real.sin η, Real.sin_pos_of_pos_of_lt_pi hη (by linarith [Real.pi_pos]),
+    fun y hy ↦ ?_⟩
+  have hδ₁ : δ ≤ α' - α := min_le_left _ _
+  have hδ₂ : δ ≤ β - β' := min_le_right _ _
+  have habs : |k * ((α + β) / 2 - y)| ≤ π / 2 - η := by
+    rw [abs_mul, abs_of_pos hk]
+    calc k * |(α + β) / 2 - y| ≤ k * ((β - α) / 2 - δ) := by
+          gcongr
+          exact abs_le.2 ⟨by linarith [hy.2], by linarith [hy.1]⟩
+      _ = (β - α) * k / 2 - k * δ := by ring
+      _ ≤ π / 2 - η := by linarith [min_le_left (k * δ) (π / 2)]
+  refine ⟨by linarith, ?_⟩
+  rw [← Real.cos_abs, ← Real.cos_pi_div_two_sub]
+  exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith [Real.pi_pos]) habs
+
 /-- A sector is open. -/
 theorem isOpen_logSector {α β ρ : ℝ} : IsOpen (logSector α β ρ) :=
   (isOpen_lt continuous_re continuous_const).inter (isOpen_Ioo.preimage continuous_im)

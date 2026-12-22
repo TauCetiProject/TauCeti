@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Asymptotics.Gevrey.Basic
 public import TauCeti.Analysis.Asymptotics.Gevrey.Sector
 import TauCeti.Analysis.Asymptotics.Gevrey.BorelTransform
 import TauCeti.Analysis.LaplaceTransform.Truncated
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
@@ -51,102 +52,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-! ### Geometric bounds on the Borel series -/
-
-omit [NormedSpace ℂ E] in
-/-- A bound `‖cₙ‖ ≤ C Bⁿ` forces `C ≥ 0` (take `n = 0`). -/
-private theorem nonneg_of_norm_le_mul_pow {C B : ℝ} {c : ℕ → E} (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) :
-    0 ≤ C := by
-  simpa using (norm_nonneg _).trans (hc 0)
-
-/-- If `‖cₙ‖ ≤ C Bⁿ` with `B ≥ 0`, `σ ≥ 0` and `2Bσ ≤ 1`, the tail of `∑ σⁿ cₙ` after `N` terms
-is at most `2C (2Bσ)ᴺ`. -/
-private theorem norm_tsum_sub_sum_le {C B σ : ℝ} {c : ℕ → E} [CompleteSpace E] (hB : 0 ≤ B)
-    (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) (hσ₀ : 0 ≤ σ) (hσ : 2 * B * σ ≤ 1) (N : ℕ) :
-    ‖∑' n, σ ^ n • c n - ∑ n ∈ Finset.range N, σ ^ n • c n‖ ≤ 2 * C * (2 * B * σ) ^ N := by
-  have hC := nonneg_of_norm_le_mul_pow hc
-  have hx₀ : 0 ≤ B * σ := by positivity
-  have : B * σ ≤ 1 / 2 := by linarith
-  have hterm (n : ℕ) : ‖σ ^ n • c n‖ ≤ C * (B * σ) ^ n := by
-    rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow]
-    calc σ ^ n * ‖c n‖ ≤ σ ^ n * (C * B ^ n) := by gcongr; exact hc n
-      _ = C * (B ^ n * σ ^ n) := by ring
-  have hsum : Summable fun n ↦ σ ^ n • c n :=
-    .of_norm_bounded ((summable_geometric_of_lt_one hx₀ (by linarith)).mul_left C) hterm
-  rw [norm_sub_rev]
-  refine (norm_sub_le_of_geometric_bound_of_hasSum (by linarith) hterm hsum.hasSum N).trans ?_
-  rw [div_le_iff₀ (by linarith)]
-  calc C * (B * σ) ^ N ≤ C * (2 * B * σ) ^ N := by gcongr; linarith
-    _ = 2 * C * (2 * B * σ) ^ N * (1 / 2) := by ring
-    _ ≤ 2 * C * (2 * B * σ) ^ N * (1 - B * σ) := by gcongr; linarith
-
-/-- If `‖cₙ‖ ≤ C Bⁿ` and `2Bσ ≥ 1`, the partial sum `∑_{n < N} σⁿ cₙ` is at most `2C (2Bσ)ᴺ`. -/
-private theorem norm_sum_le_of_le {C B σ : ℝ} {c : ℕ → E} (hc : ∀ n, ‖c n‖ ≤ C * B ^ n)
-    (hx : 1 ≤ 2 * B * σ) (N : ℕ) :
-    ‖∑ n ∈ Finset.range N, σ ^ n • c n‖ ≤ 2 * C * (2 * B * σ) ^ N := by
-  have hC := nonneg_of_norm_le_mul_pow hc
-  refine (norm_sum_le _ _).trans ?_
-  calc ∑ n ∈ Finset.range N, ‖σ ^ n • c n‖
-      ≤ ∑ n ∈ Finset.range N, C * (2 * B * σ) ^ N * (1 / 2) ^ n := by
-        refine Finset.sum_le_sum fun n hn ↦ ?_
-        rw [norm_smul, norm_pow, Real.norm_eq_abs]
-        calc |σ| ^ n * ‖c n‖ ≤ |σ| ^ n * (C * |B| ^ n) := by
-              gcongr
-              exact (hc n).trans
-                (mul_le_mul_of_nonneg_left ((le_abs_self _).trans (abs_pow B n).le) hC)
-          _ = C * (|2 * B * σ| * (1 / 2)) ^ n := by
-              rw [abs_mul, abs_mul, abs_two]; ring
-          _ = C * ((2 * B * σ) ^ n * (1 / 2) ^ n) := by
-              rw [abs_of_pos (by linarith), mul_pow]
-          _ ≤ C * ((2 * B * σ) ^ N * (1 / 2) ^ n) := by
-            gcongr
-            exact (Finset.mem_range.1 hn).le
-          _ = _ := by ring
-    _ = C * (2 * B * σ) ^ N * ∑ n ∈ Finset.range N, (1 / 2 : ℝ) ^ n := by
-        rw [Finset.mul_sum]
-    _ ≤ C * (2 * B * σ) ^ N * 2 := by gcongr; exact sum_geometric_two_le N
-    _ = 2 * C * (2 * B * σ) ^ N := by ring
-
-/-! ### The sector condition -/
-
-/-- For `k ≤ 0`, an opening `β - α ≤ π / k` forces `β ≤ α`: the sector is empty. -/
-private theorem le_of_sub_le_pi_div_of_nonpos {k α β : ℝ} (hopen : β - α ≤ π / k) (hk : k ≤ 0) :
-    β ≤ α := by
-  have : π / k ≤ 0 := div_nonpos_of_nonneg_of_nonpos Real.pi_pos.le hk
-  linarith
-
-/-- On a proper subsector `α' ≤ y ≤ β'` of a sector `α < y < β` of opening at most `π / k`, the
-angle `k (θ - y)` to the bisector `θ` stays in `(-π / 2, π / 2)` and its cosine is bounded below
-by a positive constant. -/
-private theorem exists_cos_ge {k α β α' β' : ℝ} (hopen : β - α ≤ π / k) (hα : α < α')
-    (hβ : β' < β) :
-    ∃ c > 0, ∀ y ∈ Icc α' β',
-      |k * ((α + β) / 2 - y)| < π / 2 ∧ c ≤ Real.cos (k * ((α + β) / 2 - y)) := by
-  rcases le_or_gt k 0 with hk | hk
-  · -- For `k ≤ 0` the opening is `β - α ≤ π / k ≤ 0`, so `Icc α' β'` is empty.
-    exact ⟨1, one_pos, fun y hy ↦ absurd ((hα.trans_le (hy.1.trans hy.2)).trans hβ)
-      (le_of_sub_le_pi_div_of_nonpos hopen hk).not_gt⟩
-  set δ := min (α' - α) (β - β')
-  set η := min (k * δ) (π / 2)
-  have hδ : 0 < δ := lt_min (sub_pos.2 hα) (sub_pos.2 hβ)
-  have hη : 0 < η := lt_min (mul_pos hk hδ) (by positivity)
-  have hηπ : η ≤ π / 2 := min_le_right _ _
-  have hπ : (β - α) * k ≤ π := (le_div_iff₀ hk).1 hopen
-  refine ⟨Real.sin η, Real.sin_pos_of_pos_of_lt_pi hη (by linarith [Real.pi_pos]),
-    fun y hy ↦ ?_⟩
-  have hδ₁ : δ ≤ α' - α := min_le_left _ _
-  have hδ₂ : δ ≤ β - β' := min_le_right _ _
-  have habs : |k * ((α + β) / 2 - y)| ≤ π / 2 - η := by
-    rw [abs_mul, abs_of_pos hk]
-    calc k * |(α + β) / 2 - y| ≤ k * ((β - α) / 2 - δ) := by
-          gcongr
-          exact abs_le.2 ⟨by linarith [hy.2], by linarith [hy.1]⟩
-      _ = (β - α) * k / 2 - k * δ := by ring
-      _ ≤ π / 2 - η := by linarith [min_le_left (k * δ) (π / 2)]
-  refine ⟨by linarith, ?_⟩
-  rw [← Real.cos_abs, ← Real.cos_pi_div_two_sub]
-  exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith [Real.pi_pos]) habs
-
 /-! ### The truncated Laplace integral of the Borel series -/
 
 /-- If `‖cₙ‖ ≤ C Bⁿ` with `B > 0` and `k > 0`, the Borel series `s ↦ ∑ (s ^ (1 / k))ⁿ cₙ` agrees on
@@ -185,12 +90,12 @@ private theorem norm_indicator_tsum_sub_sum_le [CompleteSpace E] {k C B : ℝ} {
   by_cases hsR : s ≤ (2 * B)⁻¹ ^ k
   · rw [indicator_of_mem (show s ∈ Ioc 0 _ from ⟨hs, hsR⟩)]
     have hσ : s ^ k⁻¹ ≤ (2 * B)⁻¹ := hRk ▸ Real.rpow_le_rpow hs.le hsR (by positivity)
-    exact norm_tsum_sub_sum_le hB.le hc (by positivity)
+    exact norm_tsum_sub_sum_pow_smul_le_of_geometric_bound hB.le hc (by positivity)
       ((mul_le_mul_of_nonneg_left hσ h2B.le).trans_eq (mul_inv_cancel₀ h2B.ne')) N
   · rw [indicator_of_notMem (show s ∉ Ioc 0 _ from fun h ↦ hsR h.2), zero_sub, norm_neg]
     have hσ : (2 * B)⁻¹ ≤ s ^ k⁻¹ :=
       hRk ▸ Real.rpow_le_rpow (by positivity) (not_le.1 hsR).le (by positivity)
-    exact norm_sum_le_of_le hc
+    exact norm_sum_pow_smul_le_of_geometric_bound hc
       ((mul_inv_cancel₀ h2B.ne').symm.trans_le (mul_le_mul_of_nonneg_left hσ h2B.le)) N
 
 /-- **The remainder estimate.** Let `‖cₙ‖ ≤ C Bⁿ` with `B > 0`, `k > 0`, `R = (2B) ^ (-k)`, and
@@ -284,25 +189,6 @@ private theorem laplace_bound_le {k c C B X r : ℝ} (hk : 0 < k) (hc : 0 < c) (
     _ = _ := by
         rw [Real.exp_natCast_mul, div_mul_cancel_right₀ (Real.exp_pos _).ne', one_div]
 
-/-- The `n`-th Borel term of the truncated Laplace integral: with `u = k (iθ - ζ)`, the term
-`Γ(1 + n / k) exp (-u n / k) exp (inθ) bₙ` equals `exp (n ζ) aₙ`, `bₙ = aₙ / Γ(1 + n / k)`. -/
-private theorem cexp_natCast_mul_smul_eq {k : ℝ} (hk : 0 < k) (θ : ℝ) (ζ : ℂ) (a : ℕ → E)
-    (n : ℕ) :
-    cexp (n * ζ) • a n = (Real.Gamma (1 + n / k) * cexp (-(k * (θ * I - ζ) * n / k))) •
-      cexp (n * θ * I) • borelTransform k a n := by
-  have hΓ : (Real.Gamma (1 + n / k) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (Real.Gamma_pos_of_pos (by positivity)).ne'
-  have hk' : (k : ℂ) ≠ 0 := ofReal_ne_zero.2 hk.ne'
-  rw [borelTransform_apply, ← Complex.coe_smul, smul_smul, smul_smul]
-  congr 1
-  calc cexp (n * ζ) = (Real.Gamma (1 + n / k) * (Real.Gamma (1 + n / k) : ℂ)⁻¹) *
-        cexp (-(k * (θ * I - ζ) * n / k) + n * θ * I) := by
-        rw [mul_inv_cancel₀ hΓ, one_mul]
-        congr 1
-        field_simp
-        ring
-    _ = _ := by rw [exp_add, ofReal_inv]; ring
-
 /-! ### The Borel–Ritt theorem -/
 
 /-- **The Gevrey Borel–Ritt theorem.** On a sector `logSector α β ρ` of opening `β - α ≤ π / k`,
@@ -331,7 +217,7 @@ theorem exists_isGevreyAsymp {k α β ρ : ℝ} [CompleteSpace E] (hopen : β - 
     ∑' n, (s ^ k⁻¹) ^ n • c n, isGevreyAsymp_iff.2 ⟨?_, fun α' β' ρ' hα hβ _ _ ↦ ?_⟩⟩
   · exact ((by fun_prop : Differentiable ℂ w).smul
       (differentiable_intervalIntegral_cexp_neg_mul_smul.comp (by fun_prop))).differentiableOn
-  obtain ⟨cc, hcc, hcos⟩ := exists_cos_ge hopen hα hβ
+  obtain ⟨cc, hcc, hcos⟩ := exists_pos_le_cos_mul_sub_sector_bisector hopen hα hβ
   refine ⟨4 * C * cc⁻¹, 2 * B * (cc⁻¹ ^ k⁻¹ * (2 / k) ^ (1 / k)), fun N ζ _ hζ ↦ ?_⟩
   obtain ⟨hπ, hcos⟩ := hcos ζ.im hζ
   set u : ℂ := k * (θ * I - ζ)
@@ -341,7 +227,7 @@ theorem exists_isGevreyAsymp {k α β ρ : ℝ} [CompleteSpace E] (hopen : β - 
     rw [exp_re, mul_comm, hu_re]
     gcongr
     rwa [hu_im]
-  rw [Finset.sum_congr rfl fun n _ ↦ cexp_natCast_mul_smul_eq hk θ ζ a n]
+  rw [Finset.sum_congr rfl fun n _ ↦ cexp_natCast_mul_smul_eq_smul_borelTransform hk θ ζ a n]
   refine (norm_laplace_sub_sum_le hk hB₀ hc (hu_im ▸ hπ) N).trans ?_
   rw [Complex.norm_exp, hu_re]
   exact laplace_bound_le hk hcc hC hB₀.le hre N
