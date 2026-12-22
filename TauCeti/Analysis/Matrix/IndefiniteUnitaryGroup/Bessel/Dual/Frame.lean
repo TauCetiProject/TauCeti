@@ -65,36 +65,6 @@ namespace TauCeti
 
 variable {r : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-/-- The matrix with the columns of `Y` followed by the column `v`. -/
-private def snocCol {n : Type*} (Y : Matrix n (Fin r) ℂ) (v : n → ℂ) :
-    Matrix n (Fin (r + 1)) ℂ :=
-  of fun i ↦ Fin.snoc (Y i) (v i)
-
-omit [Fintype κ] [DecidableEq κ] in
-@[simp] private theorem snocCol_castSucc {n : Type*} (Y : Matrix n (Fin r) ℂ) (v : n → ℂ) (i : n)
-    (j : Fin r) : snocCol Y v i j.castSucc = Y i j := by
-  simp [snocCol]
-
-@[simp] private theorem snocCol_last {n : Type*} (Y : Matrix n (Fin r) ℂ) (v : n → ℂ) (i : n) :
-    snocCol Y v i (last r) = v i := by
-  simp [snocCol]
-
-/-- Left multiplication acts on each column. -/
-private theorem mul_snocCol {m n : Type*} [Fintype n] (g : Matrix m n ℂ) (Y : Matrix n (Fin r) ℂ)
-    (v : n → ℂ) : g * snocCol Y v = snocCol (g * Y) (g *ᵥ v) := by
-  ext i j
-  induction j using Fin.lastCases <;> simp [Matrix.mul_apply, mulVec, dotProduct]
-
-@[fun_prop] private theorem continuous_snocCol {n : Type*} :
-    Continuous fun p : Matrix n (Fin r) ℂ × (n → ℂ) ↦ snocCol p.1 p.2 :=
-  continuous_matrix fun i j ↦ by
-    induction j using Fin.lastCases <;> simp only [snocCol_last, snocCol_castSucc] <;> fun_prop
-
-/-- Appending a column preserves Lebesgue measure. -/
-private theorem measurePreserving_snocCol {n : Type*} [Fintype n] :
-    MeasurePreserving fun p : Matrix n (Fin r) ℂ × (n → ℂ) ↦ snocCol p.1 p.2 := by
-  simpa only [snocCol] using volume_preserving_snocCol (r := n) (A := ℂ) r
-
 /-- The vector `-z + e w + x v`, the last vector of a dual frame. -/
 private def dualLast (w : Fin r → ℂ) (x : κ → ℂ) : BesselIndex r κ → ℂ :=
   Sum.elim w (Sum.elim (Sum.elim x fun _ ↦ -1) 0)
@@ -268,7 +238,7 @@ private theorem lintegral_add_mul_eq_lintegral_snocCol
     hK.comp (Continuous.measurable (by fun_prop))
   have hΦ : MeasurePreserving fun q : (Matrix (Fin r) (Fin r) ℂ × Matrix κ (Fin r) ℂ) ×
       ((Fin r → ℂ) × (κ → ℂ)) ↦ snocCol (fromRows q.1.1 q.1.2) (Sum.elim q.2.1 q.2.2) :=
-    measurePreserving_snocCol.comp (volume_preserving_fromRows.prod
+    volume_preserving_snocCol.comp (volume_preserving_fromRows.prod
       (volume_measurePreserving_sumPiEquivProdPi_symm fun _ : Fin r ⊕ κ ↦ ℂ))
   calc
     _ = ∫⁻ q : (Matrix (Fin r) (Fin r) ℂ × Matrix κ (Fin r) ℂ) × ((Fin r → ℂ) × (κ → ℂ)),

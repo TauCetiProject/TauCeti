@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.Topology.Algebra.MvPolynomial
 public import Mathlib.Topology.UniformSpace.Matrix
+public import TauCeti.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 public import TauCeti.LinearAlgebra.Pi
@@ -99,7 +100,8 @@ The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), th
 counterpart of Mathlib's `IsOpen.matrix`.
 
 `Matrix.replicateColHomeomorph` bundles `Matrix.replicateCol` as a homeomorphism from vectors to
-matrices with a single column, whose inverse reads that column. Flattening a family of matrices
+matrices with a single column, whose inverse reads that column. Appending a column to a
+matrix is continuous (`Matrix.continuous_snocCol`). Flattening a family of matrices
 `(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α` is a homeomorphism for the entrywise
 product topologies (`TauCeti.piMatrixHomeomorph`), matching `TauCeti.piMatrixLinearEquiv` as a
 bijection and yielding continuity of `piMatrixLinearEquiv` and its inverse.
@@ -199,6 +201,14 @@ def replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
 /-- The inverse of `Matrix.replicateColHomeomorph` reads the single column of a matrix. -/
 @[simp] theorem replicateColHomeomorph_symm_apply {m ι α : Type*} [Unique ι] [TopologicalSpace α]
     (M : Matrix m ι α) : (replicateColHomeomorph m ι α).symm M = fun i ↦ M i default := (rfl)
+
+/-- Appending a column to a matrix is jointly continuous in the matrix and the column. -/
+@[fun_prop]
+theorem continuous_snocCol {m α : Type*} {n : ℕ} [TopologicalSpace α] :
+    Continuous fun p : Matrix m (Fin n) α × (m → α) ↦ snocCol p.1 p.2 :=
+  continuous_matrix fun i j ↦ by
+    induction j using Fin.lastCases <;> simp only [snocCol_apply_last, snocCol_apply_castSucc] <;>
+      fun_prop
 
 end Matrix
 

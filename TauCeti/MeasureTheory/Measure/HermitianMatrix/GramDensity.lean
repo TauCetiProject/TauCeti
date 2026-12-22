@@ -271,16 +271,6 @@ private theorem HasGramDensity.lintegral_conjTranspose_mulVec
     _ = c * ∫⁻ p, F p ∂((hermitianLebesgue k).prod volume) := by
         rw [lintegral_prod_symm' _ hF, lintegral_const_mul c (by fun_prop)]
 
-/-- The square matrix with the columns of `Y` followed by the column `v`. -/
-private def snocCol (Y : Matrix (Fin (k + 1)) (Fin k) ℂ) (v : Fin (k + 1) → ℂ) :
-    Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ :=
-  of fun i ↦ Fin.snoc (Y i) (v i)
-
-private theorem measurePreserving_snocCol :
-    MeasurePreserving
-      (fun p : Matrix (Fin (k + 1)) (Fin k) ℂ × (Fin (k + 1) → ℂ) ↦ snocCol p.1 p.2) := by
-  simpa only [snocCol] using volume_preserving_snocCol (r := Fin (k + 1)) (A := ℂ) k
-
 /-- The Gram matrix of `snocCol Y v`, split by `hermitianCornerEquiv`: the Gram matrix of `Y`, the
 products `Yᴴ v` and the squared norm of `v`. -/
 private theorem hermitianCornerEquiv_hermitianGram_snocCol (Y : Matrix (Fin (k + 1)) (Fin k) ℂ)
@@ -290,12 +280,12 @@ private theorem hermitianCornerEquiv_hermitianGram_snocCol (Y : Matrix (Fin (k +
   refine Prod.ext (Subtype.ext ?_) (Prod.ext ?_ ?_)
   · rw [coe_hermitianCornerEquiv_fst]
     ext a b
-    simp [snocCol, Matrix.mul_apply]
+    simp [Matrix.mul_apply]
   · rw [hermitianCornerEquiv_snd_fst]
     ext a
-    simp [snocCol, Matrix.mul_apply, mulVec, dotProduct]
+    simp [Matrix.mul_apply, mulVec, dotProduct]
   · rw [hermitianCornerEquiv_snd_snd]
-    simp [snocCol, Matrix.mul_apply, Complex.sq_norm, Complex.normSq_apply]
+    simp [Matrix.mul_apply, Complex.sq_norm, Complex.normSq_apply]
 
 /-- Lebesgue integrals over `M_{k+1}(ℂ)`, with the last column integrated last. -/
 private theorem lintegral_hermitianGram_eq_lintegral_snocCol
@@ -304,11 +294,11 @@ private theorem lintegral_hermitianGram_eq_lintegral_snocCol
     ∫⁻ Z : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ, G (hermitianGram Z) =
       ∫⁻ v : Fin (k + 1) → ℂ, ∫⁻ Y : Matrix (Fin (k + 1)) (Fin k) ℂ,
         G (hermitianGram (snocCol Y v)) := by
-  rw [← measurePreserving_snocCol.lintegral_comp
+  rw [← volume_preserving_snocCol.lintegral_comp
     (show Measurable fun Z ↦ G (hermitianGram Z) from hG.comp measurable_hermitianGram),
     Measure.volume_eq_prod, lintegral_prod_symm' _ (show Measurable fun p : _ × _ ↦
       G (hermitianGram (snocCol p.1 p.2)) from
-        hG.comp (measurable_hermitianGram.comp measurePreserving_snocCol.measurable))]
+        hG.comp (measurable_hermitianGram.comp volume_preserving_snocCol.measurable))]
 
 /-- Integrals for `hermitianLebesgue (k + 1)`, with the corner integrated last. -/
 private theorem lintegral_hermitianLebesgue_succ
