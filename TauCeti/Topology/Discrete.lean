@@ -161,6 +161,20 @@ theorem Tendsto.exists_eventually_eq_mul_intCast {X : Type*} {f : X → ℝ} {l 
   have h2 : |n - n₀| < 1 := by exact_mod_cast h1
   rw [hn, sub_eq_zero.1 (Int.abs_lt_one_iff.1 h2)]
 
+/-- A real family converging along `l` to `c m`, `c ≠ 0`, is eventually indexed by `m`: if
+eventually some integer `n` with `P x n` has `f x = c n`, then eventually `P x m`. -/
+theorem Tendsto.eventually_of_exists_eq_mul_intCast {X : Type*} {f : X → ℝ} {l : Filter X}
+    {P : X → ℤ → Prop} {c : ℝ} {m : ℤ} (hc : c ≠ 0) (hf : Tendsto f l (𝓝 (c * m)))
+    (h : ∀ᶠ x in l, ∃ n : ℤ, P x n ∧ f x = c * n) : ∀ᶠ x in l, P x m := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact eventually_bot
+  -- The family is eventually one multiple `c n₀`, and its limit forces `n₀ = m`.
+  obtain ⟨n₀, hn₀⟩ := hf.exists_eventually_eq_mul_intCast (h.mono fun _ ⟨n, _, hn⟩ ↦ ⟨n, hn⟩)
+  have hm : c * m = c * n₀ :=
+    tendsto_nhds_unique hf (tendsto_const_nhds.congr' (hn₀.mono fun _ h ↦ h.symm))
+  filter_upwards [h, hn₀] with x ⟨n, hPn, hfn⟩ hfx
+  rwa [← Int.cast_inj.1 (mul_left_cancel₀ hc (hfn.symm.trans (hfx.trans hm.symm)))]
+
 end Filter
 
 /-- A real function, continuous on a preconnected set `S` and with values there in the lattice

@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Geometry
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.Dual
 
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
+
 /-!
 # The Schur map for a weight Levi
 

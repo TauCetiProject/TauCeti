@@ -17,8 +17,10 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.PrefixCount
+import TauCeti.Logic.Equiv.Fin.Rotate
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Sums and products over `Fin n`
@@ -33,6 +35,8 @@ the sum over the interval between the first and last boundaries (`Fin.sum_univ_s
 Around a cycle, where the successor of the last index is the first one, the increments
 `f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
 `Fin.prod_univ_finRotate_div`).
+Counting the indices of `Fin n` whose values satisfy a predicate is counting in
+`Finset.range n` (`Fin.card_filter_univ_eq_card_filter_range`).
 Read backwards, a sum over `Fin (n + 1)` is the sum over `Finset.range (n + 1)` of the values at
 `n - i` (`Fin.sum_univ_eq_sum_range_sub`, multiplicatively `Fin.prod_univ_eq_prod_range_sub`).
 The alternating sum over the faces of a simplex of the products of values on its front and back
@@ -133,12 +137,6 @@ theorem sum_univ_mul_pow_succ {R : Type*} [Semiring R] {n : ℕ}
     ∑ i, a i * x ^ (i : ℕ) = a 0 + (∑ i : Fin n, a i.succ * x ^ (i : ℕ)) * x := by
   rw [sum_univ_succ, Finset.sum_mul]
   simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_succ, pow_succ, mul_assoc]
-
-/-- In the product over unordered pairs of indices, every entry occurs `n - 1` times. -/
-theorem prod_prod_Ioi_mul {M : Type*} [CommMonoid M] {n : ℕ} (a : Fin n → M) :
-    (∏ i, ∏ j ∈ Finset.Ioi i, a i * a j) = (∏ i, a i) ^ (n - 1) := by
-  rw [Finset.prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
-  simp [Finset.card_compl, ← Finset.prod_pow]
 
 /-- A product over the increasing pairs `i < j` of `Fin n` of a function of the underlying natural
 numbers, as a product over `i ∈ range n` and `j ∈ Ico (i + 1) n`. -/
@@ -418,6 +416,13 @@ theorem card_filter_append {α : Type*} {m n : ℕ} (x : Fin m → α) (y : Fin 
       (Finset.univ.filter fun i : Fin m ↦ p (x i)).card +
         (Finset.univ.filter fun i : Fin n ↦ p (y i)).card := by
   simp only [Finset.card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+
+/-- The number of indices `i : Fin n` whose underlying natural number satisfies `p` is the number
+of `i ∈ range n` satisfying `p`. -/
+theorem card_filter_univ_eq_card_filter_range (p : ℕ → Prop) [DecidablePred p] (n : ℕ) :
+    (Finset.univ.filter fun i : Fin n ↦ p i).card = ((Finset.range n).filter p).card := by
+  simp only [Finset.card_filter]
+  exact Fin.sum_univ_eq_sum_range (fun i ↦ if p i then 1 else 0) n
 
 /-- Appending `k` zero columns to the rows `v p` of a nonempty family leaves the sum of the
 products of the columns unchanged: each new column contributes the product `0`. -/

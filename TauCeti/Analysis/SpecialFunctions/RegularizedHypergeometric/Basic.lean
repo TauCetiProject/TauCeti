@@ -47,8 +47,7 @@ with no condition on the lower parameters.
 
 ## Main results
 
-* `Complex.add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one`,
-  `Complex.add_one_mul_prod_mul_regularizedHGFunCoeff_add_one` — the coefficient recurrence
+* `Complex.add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one` — the coefficient recurrence
   `(n + 1) ∏ (bⱼ + n) cₙ₊₁ = ∏ (aᵢ + n) cₙ`, valid for all parameters.
 * `Complex.mul_regularizedHGFunCoeff_cons_left` — the coefficient relation
   `(n + a₀) cₙ(a₀, 𝐚; 𝐛) = a₀ cₙ(a₀ + 1, 𝐚; 𝐛)` for an upper parameter, for all parameters.
@@ -80,6 +79,8 @@ with no condition on the lower parameters.
   `n`-th coefficient by `(a₀)ₙ`.
 * `Complex.regularizedHGFunCoeff_cons_cons` — adding an upper parameter `a₀` and a lower
   parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
+* `Complex.regularizedHGFun_cons_cons_self` — an upper and a lower parameter equal to `d` cancel
+  in the series up to the factor `Γ(d)⁻¹`.
 * `Complex.regularizedHGFunCoeff_map_univ`,
   `Complex.differentiable_regularizedHGFunCoeff_map_univ_mul_pow` — for parameter vectors
   `α : Fin p → ℂ` and `β : Fin q → ℂ`, the coefficients as finite products, and each term of the
@@ -279,6 +280,17 @@ theorem regularizedHGFunCoeff_cons_cons (a₀ b₀ : ℂ) (a b : Multiset ℂ) (
     regularizedHGFunCoeff (a₀ ::ₘ a) (b₀ ::ₘ b) n =
       regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ / Gamma (b₀ + n) := by
   simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
+  ring
+
+/-- **Cancelling a common parameter in the series.** An upper and a lower parameter equal to `d`
+cancel in the regularized hypergeometric series up to the factor `Γ(d)⁻¹`:
+`𝐅(d, 𝐚; d, 𝐛; z) = Γ(d)⁻¹ 𝐅(𝐚; 𝐛; z)` for all parameters and every `z`, since
+`(d)ₙ Γ(d + n)⁻¹ = Γ(d)⁻¹`. At the poles `d ∈ {0, −1, −2, …}` both sides are `0`. -/
+theorem regularizedHGFun_cons_cons_self (d : ℂ) (a b : Multiset ℂ) (z : ℂ) :
+    regularizedHGFun (d ::ₘ a) (d ::ₘ b) z = (Gamma d)⁻¹ * regularizedHGFun a b z := by
+  rw [regularizedHGFun_eq_tsum, regularizedHGFun_eq_tsum, ← tsum_mul_left]
+  refine tsum_congr fun n => ?_
+  rw [regularizedHGFunCoeff_cons_cons, inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add d n]
   ring
 
 /-- The coefficients of the regularized hypergeometric series with parameter vectors `α` and `β`,
@@ -906,27 +918,5 @@ theorem exists_natDegree_le_regularizedHGFun_of_neg_natCast_mem {a b : Multiset 
     eval_eq_sum_range' (ofFn_natDegree_lt n.succ_pos _)]
   exact Finset.sum_congr rfl fun k hk => by
     rw [ofFn_coeff_eq_val_of_lt _ (Finset.mem_range.mp hk)]
-
-
-/-- The coefficients `Cₙ` of the regularized hypergeometric series with upper parameters `a`
-and lower parameters `b` satisfy, for all complex parameters, the pole-safe recurrence
-`(n + 1) ∏_{bᵢ ∈ b} (bᵢ + n) Cₙ₊₁ = ∏_{aᵢ ∈ a} (aᵢ + n) Cₙ`. Off the poles it is Mathlib's
-`Complex.regularizedHGFunCoeff_add_one`; when some `bᵢ + n` vanishes, both sides vanish. -/
-theorem add_one_mul_prod_mul_regularizedHGFunCoeff_add_one (a b : Multiset ℂ) (n : ℕ) :
-    (n + 1) * (b.map (· + (n : ℂ))).prod * regularizedHGFunCoeff a b (n + 1) =
-      (a.map (· + (n : ℂ))).prod * regularizedHGFunCoeff a b n := by
-  by_cases hb : ∀ k ∈ b, k ≠ -n
-  · have hprod : (b.map (· + (n : ℂ))).prod ≠ 0 := by
-      rw [Ne, Multiset.prod_eq_zero_iff, Multiset.mem_map]
-      rintro ⟨k, hk, h⟩
-      exact hb k hk (eq_neg_of_add_eq_zero_left h)
-    have hn : (n : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
-    rw [regularizedHGFunCoeff_add_one hb]
-    field_simp
-  · obtain ⟨k, hk, rfl⟩ : ∃ k ∈ b, k = -n := by simpa using hb
-    have h0 : (b.map (· + (n : ℂ))).prod = 0 :=
-      Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨_, hk, neg_add_cancel _⟩)
-    rw [h0, regularizedHGFunCoeff_eq_zero_right a b n 0 (by simpa using hk), mul_zero, zero_mul,
-      mul_zero]
 
 end Complex

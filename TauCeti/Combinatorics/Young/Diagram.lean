@@ -14,6 +14,7 @@ public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Order.Interval.Finset.Nat
 
 /-!
@@ -38,7 +39,12 @@ a finite type labelled by a row and injected into the cells, no two of them shar
 a column, by the cells of the first `k` rows.  The same row-by-row reading applies to any property
 of the cells, not only to counting them all: `YoungDiagram.card_filter_cells` counts the cells
 satisfying a predicate one row at a time, and `YoungDiagram.prod_cells_eq_prod_range` reads a
-product over the cells the same way (`YoungDiagram.sum_cells_eq_sum_range` for a sum).
+product over the cells the same way (`YoungDiagram.sum_cells_eq_sum_range` for a sum).  In
+particular the row indices of the cells sum to `∑ᵢ i μᵢ` and their column indices to
+`∑ᵢ (μᵢ choose 2)` (`YoungDiagram.sum_cells_fst_eq_sum_range`,
+`YoungDiagram.sum_cells_snd_eq_sum_range`).  Products and sums over the cells of the transposed
+diagram are products and sums over the cells of the diagram itself with the two coordinates
+exchanged (`YoungDiagram.prod_cells_transpose`).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
@@ -61,7 +67,9 @@ height `N` prepended: its cells are those of `μ` shifted `d` columns to the rig
 (`YoungDiagram.add_mem_iff_of_rowLen_eq_add`) together with the first `d` columns
 (`YoungDiagram.mem_of_rowLen_eq_add`), which have height `N`
 (`YoungDiagram.colLen_eq_of_rowLen_eq_add`), followed by the columns of `μ`
-(`YoungDiagram.colLen_add_of_rowLen_eq_add`).
+(`YoungDiagram.colLen_add_of_rowLen_eq_add`); when `μ` itself has no full columns, `μ` has as many
+cells whose column length satisfies a predicate `p` as `ν` has in non-full columns satisfying `p`
+(`YoungDiagram.card_filter_cells_colLen_of_rowLen_eq_add`).
 
 The file closes with the two degenerate shapes, at the bottom and at the top of the dominance
 order.  A diagram with at most one column has its cells described one row at a time by
@@ -261,6 +269,26 @@ theorem prod_cells_eq_prod_range {M : Type*} [CommMonoid M] (μ : YoungDiagram) 
   refine Finset.prod_congr rfl fun i _ => ?_
   -- the fibre of `i` is `YoungDiagram.row`, defined as exactly this filter
   rw [← row, row_eq_prod, Finset.prod_product, Finset.prod_singleton]
+
+/-- The sum of the row indices of the cells of a Young diagram is `∑ᵢ i μᵢ`, where `μᵢ` is the
+length of row `i` and the rows are numbered from `0`. -/
+theorem sum_cells_fst_eq_sum_range (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0 ≤ N) :
+    ∑ c ∈ μ.cells, c.1 = ∑ i ∈ Finset.range N, i * μ.rowLen i := by
+  simp [μ.sum_cells_eq_sum_range hN, mul_comm]
+
+/-- The sum of the column indices of the cells of a Young diagram is `∑ᵢ (μᵢ choose 2)`, where `μᵢ`
+is the length of row `i` and the columns are numbered from `0`. -/
+theorem sum_cells_snd_eq_sum_range (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0 ≤ N) :
+    ∑ c ∈ μ.cells, c.2 = ∑ i ∈ Finset.range N, (μ.rowLen i).choose 2 := by
+  simp [μ.sum_cells_eq_sum_range hN, Finset.sum_range_id, Nat.choose_two_right]
+
+/-- A product over the cells of the transposed diagram is a product over the cells of the diagram
+with the two coordinates exchanged. -/
+@[to_additive (attr := simp) /-- A sum over the cells of the transposed diagram is a sum over the
+cells of the diagram with the two coordinates exchanged. -/]
+theorem prod_cells_transpose {M : Type*} [CommMonoid M] (μ : YoungDiagram) (f : ℕ × ℕ → M) :
+    ∏ c ∈ μ.transpose.cells, f c = ∏ c ∈ μ.cells, f c.swap :=
+  Finset.prod_equiv (Equiv.prodComm ℕ ℕ) (by simp) (by simp)
 
 /-- The first `k` entries of `YoungDiagram.rowLens` count the cells in the first `k` rows.  This
 is `YoungDiagram.sum_range_rowLen_eq_card_filter_fst` with the truncation taken on the
@@ -486,6 +514,38 @@ theorem colLen_add_of_rowLen_eq_add (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0
   eq_of_forall_lt_iff fun i => by
     rw [← mem_iff_lt_colLen, ← mem_iff_lt_colLen]
     exact add_mem_iff_of_rowLen_eq_add hμ hν h
+
+/-- If `ν` is `μ` with `d` columns of the full height `N` prepended and `μ` itself has no column
+of height `N`, then `μ` has as many cells whose column length satisfies `p` as `ν` has in columns
+of height strictly less than `N` satisfying `p`. -/
+theorem card_filter_cells_colLen_of_rowLen_eq_add {p : ℕ → Prop} [DecidablePred p]
+    (hν : ν.colLen 0 ≤ N) (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d)
+    (hμ : μ ≠ ⊥ → μ.colLen 0 < N) :
+    (μ.cells.filter fun x ↦ p (μ.colLen x.2)).card =
+      (ν.cells.filter fun x ↦ p (ν.colLen x.2) ∧ ν.colLen x.2 < N).card := by
+  have hμN : μ.colLen 0 ≤ N := by
+    by_cases hbot : μ = ⊥
+    · simp [hbot]
+    · exact (hμ hbot).le
+  refine Finset.card_nbij (fun x ↦ (x.1, x.2 + d)) (fun x hx ↦ ?_)
+    (fun ⟨i₁, j₁⟩ _ ⟨i₂, j₂⟩ _ heq ↦ by
+      simp only [Prod.mk.injEq, add_left_inj] at heq; exact Prod.ext heq.1 heq.2)
+    (fun y hy ↦ ?_)
+  · simp only [Finset.mem_coe, Finset.mem_filter, mem_cells] at hx ⊢
+    have hne : μ ≠ ⊥ := fun hbot ↦ notMem_bot x (hbot ▸ hx.1)
+    have hcol := colLen_add_of_rowLen_eq_add hμN hν h x.2
+    exact ⟨(add_mem_iff_of_rowLen_eq_add hμN hν h).mpr hx.1, hcol.symm ▸ hx.2,
+      hcol.symm ▸ (μ.colLen_anti 0 x.2 (Nat.zero_le _)).trans_lt (hμ hne)⟩
+  · simp only [Finset.mem_coe, Finset.mem_filter, mem_cells] at hy
+    have hd : d ≤ y.2 := by
+      by_contra hlt
+      exact hy.2.2.ne (colLen_eq_of_rowLen_eq_add hν h (not_le.mp hlt))
+    refine ⟨(y.1, y.2 - d), ?_, Prod.ext rfl (Nat.sub_add_cancel hd)⟩
+    simp only [Finset.mem_coe, Finset.mem_filter, mem_cells]
+    have hcol := colLen_add_of_rowLen_eq_add hμN hν h (y.2 - d)
+    rw [Nat.sub_add_cancel hd] at hcol
+    exact ⟨(add_mem_iff_of_rowLen_eq_add hμN hν h).mp
+      (by rw [Nat.sub_add_cancel hd]; exact hy.1), hcol ▸ hy.2.1⟩
 
 end FullColumns
 

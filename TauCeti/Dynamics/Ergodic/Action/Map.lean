@@ -28,6 +28,8 @@ more convenient, for instance a structure and its coordinate array.
   `MeasurableEmbedding.vaddInvariantMeasure_map_iff`);
 * `MeasurableEmbedding.ergodicSMul_map_iff` — along an equivariant measurable embedding, the
   pushforward is ergodic exactly when the measure is.
+* The variants with suffix `_of_surjective` allow different scalar types.
+  A surjection sends the source scalars to the target scalars.
 -/
 
 public section
@@ -91,5 +93,34 @@ theorem ergodicSMul_map_iff (hf : MeasurableEmbedding f)
             aeconst_of_forall_preimage_smul_ae_eq :=
               (TauCeti.IsFactorMapSMul.of_map_smul (hf.measurable.measurePreserving μ)
                 hfg).aeconst_of_forall_preimage_smul_ae_eq }
+
+section Surjective
+
+variable {M N X Y : Type*} [SMul M X] [SMul N Y] [MeasurableSpace X] [MeasurableSpace Y]
+  {ν : Measure X} {e : X → Y} {φ : M → N}
+
+/-- An equivariant measurable embedding preserves and reflects invariance
+when the map between the acting types is surjective. -/
+@[to_additive /-- An equivariant measurable embedding preserves and reflects additive
+invariance when the map between the acting types is surjective. -/]
+theorem smulInvariantMeasure_map_iff_of_surjective (he : MeasurableEmbedding e)
+    (hφ : Function.Surjective φ) (h : ∀ m x, e (m • x) = φ m • e x) :
+    SMulInvariantMeasure N Y (ν.map e) ↔ SMulInvariantMeasure M X ν := by
+  let : SMul M Y := ⟨fun m y ↦ φ m • y⟩
+  have hsmul (m : M) (y : Y) : m • y = φ m • y := rfl
+  rw [← he.smulInvariantMeasure_map_iff (G := M) h]
+  simp only [smulInvariantMeasure_iff, hφ.forall, hsmul]
+
+/-- An equivariant measurable embedding preserves and reflects ergodicity
+when the map between the acting types is surjective. -/
+theorem ergodicSMul_map_iff_of_surjective (he : MeasurableEmbedding e)
+    (hφ : Function.Surjective φ) (h : ∀ m x, e (m • x) = φ m • e x) :
+    ErgodicSMul N Y (ν.map e) ↔ ErgodicSMul M X ν := by
+  let : SMul M Y := ⟨fun m y ↦ φ m • y⟩
+  have hsmul (m : M) (y : Y) : m • y = φ m • y := rfl
+  rw [← he.ergodicSMul_map_iff (G := M) h]
+  simp only [ergodicSMul_iff, smulInvariantMeasure_iff, hφ.forall, hsmul]
+
+end Surjective
 
 end MeasurableEmbedding

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.Hom
+public import TauCeti.Topology.FiberBundle.Pullback.Atlas
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -207,20 +208,6 @@ theorem pullback_symmL_apply (e : Trivialization F (π F V)) [e.IsLinear 𝕜] (
     -- Both sides are zero; the zero of the pullback fibre `(f *ᵖ V) x` is by definition the zero
     -- of `V (f x)`.
     rfl
-
-end Bundle.Trivialization
-
-namespace Bundle.Trivialization
-
-variable {B B' F : Type*} {V : B → Type*} [TopologicalSpace B] [TopologicalSpace B']
-  [TopologicalSpace F] [TopologicalSpace (TotalSpace F V)]
-  [∀ x, TopologicalSpace (V x)] [∀ x, Nonempty (V x)] [FiberBundle F V]
-
-/-- Pulling back an atlas trivialization gives an atlas trivialization of the native pullback
-bundle. -/
-instance memTrivializationAtlas_pullback (e : Trivialization F (π F V))
-    [MemTrivializationAtlas e] (f : C(B', B)) : MemTrivializationAtlas (e.pullback f) :=
-  ⟨e, inferInstance, rfl⟩
 
 end Bundle.Trivialization
 

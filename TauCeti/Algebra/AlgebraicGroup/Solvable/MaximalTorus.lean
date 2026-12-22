@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.SemidirectProduct
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.LinearlyReductive
@@ -26,7 +26,8 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Torus.Complement
 
 Let `G` be a connected solvable affine group of finite type over an algebraically closed field `k`
 of characteristic zero, with unipotent radical `U = R_u(G)`. The quotient `G ⧸ U` is a torus. This
-file proves the decomposition theorem of Milne, Theorem 16.33(d):
+file proves the decomposition theorem of Milne, Theorem 16.33(d), in characteristic zero only (see
+the section on characteristic zero below):
 
 * the maximal tori of `G` are the closed subgroups that map isomorphically onto `G ⧸ U`, so such
   subgroups exist, as maximal tori do (`TauCeti.HopfIdeal.exists_isMaximalTorus`);
@@ -48,6 +49,26 @@ conjugate of a complement, which is again a complement and a torus, and equals i
 Coordinate rings reverse arrows: a closed subgroup `T` is cut out by a Hopf ideal `J` of the
 coordinate algebra of `G`, a smaller subgroup has a larger ideal, and the homomorphism `T → G ⧸ U`
 is represented by `coinvariantsι ≫ mkQuotient G.obj J`.
+
+## Characteristic zero
+
+Milne, Theorem 16.33(d), and Borel, Theorem 10.6, prove these results for every smooth connected
+solvable group over an algebraically closed field, in every characteristic. Here they are proved
+in characteristic zero only. The restriction comes from the two inputs named above, which assume
+`CharZero k`: the existence of a complement
+(`TauCeti.FiniteTypeCommHopfAlgCat.exists_isIso_coinvariantsι_unipotentRadical_comp_mkQuotient`)
+and the conjugacy into it (`TauCeti.FiniteTypeCommHopfAlgCat.exists_conjugate_le_of_isIso`). Both
+are proved by induction along the reduced connected centre `N` of `U`, using that `N` is the
+vector group on the primitive elements of its coordinate ring
+(`TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalCenterVectorGroupEquiv`) and that conjugation
+acts on it linearly, as a natural action on a vector group over a `ℚ`-algebra does
+(`TauCeti.AdditiveGroup.linearAutOfNaturality`). Neither argument works in characteristic `p`: for
+`G = 𝔾ₐ` the primitive elements `x ^ p ^ n` of `k[x]` are linearly independent, so the symmetric
+algebra on them is not of finite type, and the Frobenius `a ↦ a ^ p` is a natural additive
+endomorphism of `𝔾ₐ` that is not linear. The other uses of characteristic zero in this file, that
+`G` is reduced and smooth and that tori are reduced, hold for every reduced `G` over the
+algebraically closed field `k`, so the proofs here would go through with `IsReduced G` in place of
+`CharZero k` once these two inputs are available in that generality.
 
 ## Main declarations
 
@@ -109,7 +130,10 @@ private theorem isMaximalTorus_of_isIso
 
 /-- **The maximal tori of a connected solvable group are the complements of its unipotent radical**,
 over an algebraically closed field of characteristic zero: the closed subgroup `T` cut out by `J` is
-a maximal torus exactly when the composite `T → G → G ⧸ R_u(G)` is an isomorphism. -/
+a maximal torus exactly when the composite `T → G → G ⧸ R_u(G)` is an isomorphism.
+
+Milne and Borel prove this for smooth `G` in every characteristic; here it is stated in
+characteristic zero (see the module docstring). -/
 theorem isMaximalTorus_iff_isIso :
     IsMaximalTorus k G.obj J ↔
       IsIso (CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G) ≫
@@ -128,7 +152,10 @@ theorem isMaximalTorus_iff_isIso :
 
 /-- **`G = U ⋊ T`** for a connected solvable group `G` over an algebraically closed field of
 characteristic zero, its unipotent radical `U` and a maximal torus `T`, cut out by `J`:
-multiplication `U ⋊ T → G` is an isomorphism of affine groups (Milne, Theorem 16.33(d)). -/
+multiplication `U ⋊ T → G` is an isomorphism of affine groups (Milne, Theorem 16.33(d)).
+
+Milne proves this for smooth `G` in every characteristic; here it is stated in characteristic
+zero (see the module docstring). -/
 theorem IsMaximalTorus.isIso_productMapOfNormal_unipotentRadical (hJ : IsMaximalTorus k G.obj J) :
     IsIso (CommHopfAlgCat.productMapOfNormal G.obj (unipotentRadicalDefiningIdeal G) J
       (isNormal_unipotentRadicalDefiningIdeal G)) := by
@@ -140,7 +167,10 @@ theorem IsMaximalTorus.isIso_productMapOfNormal_unipotentRadical (hJ : IsMaximal
 /-- **Diagonalizable subgroups of a connected solvable group are conjugate into a maximal torus**,
 over an algebraically closed field of characteristic zero: if `J` cuts out a maximal torus `T` and
 `J'` a diagonalizable closed subgroup `T'`, there is a rational point `y` of the unipotent radical
-with `T' ⊆ y T y⁻¹` (Milne, Theorem 16.33(d)). -/
+with `T' ⊆ y T y⁻¹` (Milne, Theorem 16.33(d)).
+
+Milne proves this for smooth `G` in every characteristic; here it is stated in characteristic
+zero (see the module docstring). -/
 theorem IsMaximalTorus.exists_conjugate_le (hJ : IsMaximalTorus k G.obj J)
     (hJ' : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J')) :
     ∃ y ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj (unipotentRadicalDefiningIdeal G)
@@ -149,7 +179,10 @@ theorem IsMaximalTorus.exists_conjugate_le (hJ : IsMaximalTorus k G.obj J)
   exists_conjugate_le_of_isIso G hJ'
 
 /-- **Maximal tori of a connected solvable group are conjugate**, over an algebraically closed field
-of characteristic zero, by a rational point of the unipotent radical (Milne, Theorem 16.33(d)). -/
+of characteristic zero, by a rational point of the unipotent radical (Milne, Theorem 16.33(d)).
+
+Milne and Borel, Theorem 10.6, prove this for smooth `G` in every characteristic; here it is
+stated in characteristic zero (see the module docstring). -/
 theorem IsMaximalTorus.exists_eq_conjugate (hJ : IsMaximalTorus k G.obj J)
     (hJ' : IsMaximalTorus k G.obj J') :
     ∃ y ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj (unipotentRadicalDefiningIdeal G)
