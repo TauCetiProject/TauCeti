@@ -84,6 +84,10 @@ ideals and divided powers follows from the functorial maps in
   `p D`.
 * `TauCeti.periodPDEnvelope.factorial_mul_dp_of_le`: `N ! · ξ ^ n / n! = (N ! / n !) · ξ ^ n`
   for `n ≤ N`.
+* `TauCeti.periodPDEnvelope.span_range_dp`: the `ξ ^ n / n!` span the envelope as an `A`-module.
+* `TauCeti.periodPDEnvelope.dp_eq_zero_of_pow_eq_zero`,
+  `TauCeti.periodPDEnvelope.exists_factorial_mul_eq_algebraMap`: if `ξ ^ n = 0`, the divided
+  powers of `ξ` vanish from degree `n` on, and `n !` maps the envelope into the image of `A`.
 * `TauCeti.periodPDEnvelope.algebraMap_injective`: if `p` is regular in `A`, then `A` embeds in
   its envelope.
 * `TauCeti.periodPDEnvelope.dividedPowers_unique`: the divided powers of `J` are unique.
@@ -392,6 +396,53 @@ theorem algebraMap_mul_dp (n : ℕ) :
     algebraMap A (periodPDEnvelope p A ξ) ξ * dp p A ξ n = (n + 1) * dp p A ξ (n + 1) := by
   simpa only [dividedPowers_dpow_algebraMap] using (dividedPowers p A ξ).mul_dpow_eq_succ_mul
     (xiIdeal_le_pdIdeal p A ξ (algebraMap_mem_xiIdeal p A ξ)) n
+
+/-- The divided powers `ξ ^ n / n!` span the envelope as an `A`-module, since a product of two of
+them is an integer multiple of a third. -/
+theorem span_range_dp : Submodule.span A (Set.range (dp p A ξ)) = ⊤ := by
+  set N := Submodule.span A (Set.range (dp p A ξ))
+  have hmul : N * N ≤ N := by
+    rw [Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
+    dsimp only
+    rw [dp_mul_dp, ← nsmul_eq_mul]
+    exact Submodule.smul_of_tower_mem _ _ (Submodule.subset_span ⟨i + j, rfl⟩)
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  have hx : x ∈ Subalgebra.toSubmodule (Algebra.adjoin A (Set.range (dp p A ξ))) := by
+    simp [adjoin_range_dp]
+  rw [Algebra.adjoin_eq_span] at hx
+  refine Submodule.span_le.mpr (fun y hy ↦ ?_) hx
+  induction hy using Submonoid.closure_induction with
+  | mem y hy => exact Submodule.subset_span hy
+  | one => exact Submodule.subset_span ⟨0, dp_zero p A ξ⟩
+  | mul y z _ _ hy hz => exact hmul (Submodule.mul_mem_mul hy hz)
+
+variable {ξ} in
+/-- If `ξ ^ m = 0`, the divided powers `ξ ^ n / n!` vanish for `n ≥ m`. -/
+theorem dp_eq_zero_of_pow_eq_zero {m n : ℕ} (hξ : ξ ^ m = 0) (hmn : m ≤ n) : dp p A ξ n = 0 := by
+  apply Subtype.val_injective
+  rw [coe_dp, ← map_pow, ← Nat.add_sub_cancel' hmn, pow_add, hξ, zero_mul, map_zero, mul_zero]
+  rfl
+
+variable {ξ} in
+/-- If `ξ ^ n = 0`, multiplication by `n !` maps the envelope of `ξ` into the image of `A`. -/
+theorem exists_factorial_mul_eq_algebraMap {n : ℕ} (hξ : ξ ^ n = 0) (x : periodPDEnvelope p A ξ) :
+    ∃ a : A, (n ! : periodPDEnvelope p A ξ) * x = algebraMap A _ a := by
+  have hx : x ∈ Submodule.span A (Set.range (dp p A ξ)) := by simp [span_range_dp]
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨j, rfl⟩ := hy
+    rcases le_total n j with hj | hj
+    · exact ⟨0, by rw [dp_eq_zero_of_pow_eq_zero p A hξ hj, mul_zero, map_zero]⟩
+    · exact ⟨(n ! / j ! : ℕ) * ξ ^ j, by rw [factorial_mul_dp_of_le p A ξ hj]; simp⟩
+  | zero => exact ⟨0, by simp⟩
+  | add y z _ _ hy hz =>
+    obtain ⟨a, ha⟩ := hy
+    obtain ⟨b, hb⟩ := hz
+    exact ⟨a + b, by rw [mul_add, ha, hb, map_add]⟩
+  | smul b y _ hy =>
+    obtain ⟨a, ha⟩ := hy
+    exact ⟨b * a, by rw [Algebra.smul_def, mul_left_comm, ha, map_mul]⟩
 
 /-- For `n ≠ 0`, the `m`-th divided power of `ξ ^ n / n!` is `uniformBell m n` times
 `ξ ^ (m * n) / (m * n)!`. -/

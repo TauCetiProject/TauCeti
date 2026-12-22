@@ -42,6 +42,8 @@ The interval rings `B^I` of the period domain of the Fargues–Fontaine curve ar
 * `PadicInt.isUnit_natCast_of_isUnit`, `PadicInt.isUnit_factorial_of_isUnit`,
   `PadicInt.isUnit_factorial_localizationAway`: every positive integer, and so every factorial, is
   a unit in a `ℤ_[p]`-algebra in which `p` is a unit, such as `A[1/p]`.
+* `PadicInt.exists_natCast_dvd_natCast_pow`: in any `ℤ_[p]`-algebra, every positive integer
+  divides a power of `p`.
 * `Subalgebra.isSMulRegular_factorial_localizationAway`: multiplication by any factorial is
   injective on every `A`-subalgebra of `A[1/p]` for a `ℤ_[p]`-algebra `A`.
 * `Padic.continuous_iff_continuous_comp_coe`: an additive map out of `ℚ_[p]` is continuous exactly
@@ -73,6 +75,17 @@ theorem isUnit_natCast_of_isUnit {R : Type*} [Semiring R] [Algebra ℤ_[p] R]
 theorem isUnit_factorial_of_isUnit {R : Type*} [Semiring R] [Algebra ℤ_[p] R]
     (hp : IsUnit (p : R)) (n : ℕ) : IsUnit (n.factorial : R) :=
   isUnit_natCast_of_isUnit hp n.factorial_ne_zero
+
+/-- In a `ℤ_[p]`-algebra, every nonzero natural number `m` divides a power of `p`: it is a unit of
+`ℤ_[p]` times `p ^ v_p(m)`. -/
+theorem exists_natCast_dvd_natCast_pow {R : Type*} [CommSemiring R] [Algebra ℤ_[p] R] {m : ℕ}
+    (hm : m ≠ 0) : ∃ k : ℕ, (m : R) ∣ (p : R) ^ k := by
+  have hx : (m : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr hm
+  refine ⟨(m : ℤ_[p]).valuation, algebraMap ℤ_[p] R ↑(unitCoeff hx)⁻¹, ?_⟩
+  have h := congrArg (algebraMap ℤ_[p] R) (unitCoeff_spec hx)
+  rw [map_natCast, map_mul, map_pow, map_natCast] at h
+  rw [h, mul_right_comm, ← map_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, map_one,
+    one_mul]
 
 variable (p) in
 /-- **`ℚ_[p]` is the localization of `ℤ_[p]` away from `p`**: every nonzero `p`-adic integer is a
