@@ -9,13 +9,17 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProjectivePlane
 public import TauCeti.AlgebraicGeometry.EnriquesSurface.Family
 
 /-!
-# The projective plane is not a family of Enriques surfaces
+# Checks on families of Enriques surfaces
 
 The projective plane `ℙ²` over a field `k` is smooth of relative dimension two, proper and
 geometrically integral over `k`, but it is not an Enriques surface: its canonical class `K` has
 `K · K = 9`, so it is not numerically trivial. Consequently the constant family `ℙ² ×_k T ⟶ T`
 over a nonempty `k`-scheme `T`, for instance over `T = Spec k[t]`, is smooth and proper but is not
 a family of Enriques surfaces.
+
+The file also records that families of Enriques surfaces restrict to closed subschemes of the base,
+reduced or not, and that they form a category fibred in groupoids over schemes, in which an arrow
+over an isomorphism of bases is an isomorphism.
 
 ## References
 
@@ -62,5 +66,14 @@ example {Y : Scheme.{u}} (f : Y ⟶ Spec (.of (Polynomial k))) [IsEnriquesFamily
     IsEnriquesFamily (pullback.snd f (Spec.map (CommRingCat.ofHom
       (Ideal.Quotient.mk (Ideal.span {(Polynomial.X ^ 2 : Polynomial k)}))))) :=
   inferInstance
+
+/-- The families of Enriques surfaces and cartesian squares form a category fibred in groupoids over
+schemes. -/
+example : (MorphismProperty.CartesianArrow.forget @IsEnriquesFamily.{u}).IsFiberedInGroupoids :=
+  inferInstance
+
+/-- An arrow of families over an isomorphism of bases is an isomorphism. -/
+example {X Y : EnriquesFamily.{u}} (φ : X ⟶ Y) [IsIso φ.base] : IsIso φ :=
+  (MorphismProperty.CartesianArrow.isIso_iff_isIso_base φ).2 ‹_›
 
 end TauCeti.Examples

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EnriquesSurface.Basic
-public import TauCeti.CategoryTheory.FiberedCategory.Fibered.InGroupoids
+public import TauCeti.CategoryTheory.FiberedCategory.Fibered.CartesianArrow
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import Mathlib.AlgebraicGeometry.Morphisms.SmoothFiber
@@ -39,10 +39,12 @@ values in any field, algebraically closed or not, is an Enriques surface
   family of Enriques surfaces, then so is `f`.
 
 The families of Enriques surfaces are the objects of a category `EnriquesFamily`, whose arrows
-`(Y' ⟶ S') ⟶ (Y ⟶ S)` are the cartesian squares. The functor `EnriquesFamily.forget` to schemes
-that remembers the base makes it a category fibred in groupoids. An arrow over the identity of `S`
-is the same as an isomorphism of schemes over `S` (`EnriquesFamily.homOverIdEquivIsoOver`), so the
-fibre over `S` is the groupoid of families of Enriques surfaces over `S` and their isomorphisms.
+`(Y' ⟶ S') ⟶ (Y ⟶ S)` are the cartesian squares; it is the category
+`CategoryTheory.MorphismProperty.CartesianArrow` for the property `IsEnriquesFamily`. Since families
+are stable under base change, the functor that remembers the base makes it a category fibred in
+groupoids over schemes (`MorphismProperty.CartesianArrow.isFiberedInGroupoids_forget`), whose fibre
+over `S` is the groupoid of families of Enriques surfaces over `S` and their isomorphisms over `S`
+(`MorphismProperty.CartesianArrow.homOverIdEquivIsoOver`).
 
 ## Main declarations
 
@@ -54,9 +56,8 @@ fibre over `S` is the groupoid of families of Enriques surfaces over `S` and the
 * `TauCeti.AlgebraicGeometry.IsEnriquesFamily.of_isPullback`: base change of families.
 * `TauCeti.AlgebraicGeometry.IsEnriquesFamily.descendsAlong`: descent of families along
   surjective flat quasi-compact morphisms.
-* `TauCeti.AlgebraicGeometry.EnriquesFamily`: the category of families and cartesian squares.
-* `TauCeti.AlgebraicGeometry.EnriquesFamily.isFiberedInGroupoids_forget`: it is fibred in
-  groupoids over schemes.
+* `TauCeti.AlgebraicGeometry.EnriquesFamily`: the category of families and cartesian squares,
+  fibred in groupoids over schemes.
 
 ## References
 
@@ -215,7 +216,8 @@ theorem of_isPullback_of_surjective [Surjective h] [Flat h] [QuasiCompact h] [Is
     rw [← hr] at HK
     exact isEnriques_of_isPullback (IsPullback.of_right' HK H)
 
-/-- Families of Enriques surfaces satisfy fpqc descent. -/
+/-- Being a family of Enriques surfaces descends along surjective flat quasi-compact morphisms: if a
+base change of `f` along such a morphism is a family of Enriques surfaces, then so is `f`. -/
 instance descendsAlong :
     MorphismProperty.DescendsAlong @IsEnriquesFamily.{u} (@Surjective ⊓ @Flat ⊓ @QuasiCompact) where
   of_isPullback H h hf := by
@@ -257,199 +259,15 @@ theorem isEnriques_of_isEnriquesFamily_pullback_snd {k : Type u} [Field k] {X T 
 
 /-! ### The category of families -/
 
-/-- A **family of Enriques surfaces** over a varying base: a scheme `base`, a scheme `total` and a
-morphism `hom : total ⟶ base` that is a family of Enriques surfaces. These are the objects of the
-category fibred in groupoids `EnriquesFamily.forget`, the part of the moduli problem `M_Enr` of
-Enriques surfaces formed by the families whose total space is a scheme. -/
-structure EnriquesFamily where
-  /-- The base of the family. -/
-  base : Scheme.{u}
-  /-- The total space of the family. -/
-  total : Scheme.{u}
-  /-- The structure morphism of the family. -/
-  hom : total ⟶ base
-  /-- The structure morphism is a family of Enriques surfaces. -/
-  [isEnriquesFamily : IsEnriquesFamily hom]
+/-- The category of **families of Enriques surfaces** over a varying base: its objects are the
+families of Enriques surfaces `hom : total ⟶ base`, and its arrows are the cartesian squares. The
+functor `MorphismProperty.CartesianArrow.forget` to schemes that remembers the base makes it a
+category fibred in groupoids, the part of the moduli problem `M_Enr` of Enriques surfaces formed by
+the families whose total space is a scheme. -/
+abbrev EnriquesFamily := MorphismProperty.CartesianArrow @IsEnriquesFamily.{u}
 
-namespace EnriquesFamily
-
-attribute [instance] isEnriquesFamily
-
-/-- An **arrow of families of Enriques surfaces** from `Y' ⟶ S'` to `Y ⟶ S`: a morphism of bases
-`S' ⟶ S` and a morphism of total spaces `Y' ⟶ Y` forming a cartesian square. It exhibits the source
-as the base change of the target along the morphism of bases. -/
-@[ext]
-structure Hom (X Y : EnriquesFamily.{u}) where
-  /-- The morphism of bases. -/
-  base : X.base ⟶ Y.base
-  /-- The morphism of total spaces. -/
-  total : X.total ⟶ Y.total
-  /-- The square formed by the two morphisms and the structure morphisms is cartesian. -/
-  isPullback : IsPullback total X.hom Y.hom base
-
-/-- The category of families of Enriques surfaces, whose arrows are the cartesian squares. -/
-instance category : Category.{u} EnriquesFamily.{u} where
-  Hom := Hom
-  id X := ⟨𝟙 X.base, 𝟙 X.total, .of_horiz_isIso ⟨by simp⟩⟩
-  comp f g := ⟨f.base ≫ g.base, f.total ≫ g.total, f.isPullback.paste_horiz g.isPullback⟩
-  id_comp f := Hom.ext (Category.id_comp f.base) (Category.id_comp f.total)
-  comp_id f := Hom.ext (Category.comp_id f.base) (Category.comp_id f.total)
-  assoc f g h := Hom.ext (Category.assoc f.base g.base h.base)
-    (Category.assoc f.total g.total h.total)
-
-variable {X Y Z : EnriquesFamily.{u}}
-
-@[ext]
-theorem hom_ext {φ ψ : X ⟶ Y} (hb : φ.base = ψ.base) (ht : φ.total = ψ.total) : φ = ψ :=
-  Hom.ext hb ht
-
-@[simp]
-theorem id_base (X : EnriquesFamily.{u}) : Hom.base (𝟙 X) = 𝟙 X.base :=
-  (rfl)
-
-@[simp]
-theorem id_total (X : EnriquesFamily.{u}) : Hom.total (𝟙 X) = 𝟙 X.total :=
-  (rfl)
-
-@[simp]
-theorem comp_base (φ : X ⟶ Y) (ψ : Y ⟶ Z) : (φ ≫ ψ).base = φ.base ≫ ψ.base :=
-  (rfl)
-
-@[simp]
-theorem comp_total (φ : X ⟶ Y) (ψ : Y ⟶ Z) : (φ ≫ ψ).total = φ.total ≫ ψ.total :=
-  (rfl)
-
-/-- The morphism of total spaces of an arrow lies over its morphism of bases. -/
-@[reassoc (attr := simp)]
-theorem total_hom (φ : X ⟶ Y) : φ.total ≫ Y.hom = X.hom ≫ φ.base :=
-  φ.isPullback.w
-
-/-- **The cartesian factorisation.** Given arrows `ψ : Y ⟶ Z` and `φ : X ⟶ Z` and a morphism of
-bases `h` with `h ≫ ψ.base = φ.base`, this is the unique arrow `X ⟶ Y` over `h` whose composite
-with `ψ` is `φ`. -/
-noncomputable def lift (ψ : Y ⟶ Z) (φ : X ⟶ Z) (h : X.base ⟶ Y.base)
-    (hh : h ≫ ψ.base = φ.base) : X ⟶ Y where
-  base := h
-  total := ψ.isPullback.lift φ.total (X.hom ≫ h) (by simp [hh])
-  isPullback := .of_right (by simpa [hh] using φ.isPullback) (by simp) ψ.isPullback
-
-section Lift
-
-variable (ψ : Y ⟶ Z) (φ : X ⟶ Z) (h : X.base ⟶ Y.base) (hh : h ≫ ψ.base = φ.base)
-
-@[simp]
-theorem lift_base : (lift ψ φ h hh).base = h :=
-  (rfl)
-
-@[reassoc (attr := simp)]
-theorem lift_comp : lift ψ φ h hh ≫ ψ = φ :=
-  hom_ext hh (ψ.isPullback.lift_fst _ _ _)
-
-/-- Uniqueness of the cartesian factorisation: two arrows with the same morphism of bases and the
-same composite with an arrow `ψ` are equal. -/
-theorem hom_ext_of_comp {χ χ' : X ⟶ Y} (hψ : χ ≫ ψ = χ' ≫ ψ) (hb : χ.base = χ'.base) : χ = χ' :=
-  hom_ext hb (ψ.isPullback.hom_ext congr(Hom.total $hψ) (by simp [hb]))
-
-end Lift
-
-/-- The **forgetful functor** to schemes sends a family of Enriques surfaces to its base. -/
-@[expose, simps]
-def forget : EnriquesFamily.{u} ⥤ Scheme.{u} where
-  obj X := X.base
-  map φ := φ.base
-
-/-- An arrow of families lies over a morphism of schemes exactly when that morphism is its morphism
-of bases. -/
-@[simp]
-theorem isHomLift_forget_iff {φ : X ⟶ Y} {h : forget.obj X ⟶ forget.obj Y} :
-    forget.IsHomLift h φ ↔ φ.base = h := by
-  refine ⟨fun _ ↦ (IsHomLift.eq_of_isHomLift forget h φ).symm, fun hφ ↦ ?_⟩
-  obtain rfl : forget.map φ = h := (forget_map φ).trans hφ
-  infer_instance
-
-/-- **Every arrow of families is strongly cartesian**: it exhibits its source as a base change of
-its target. -/
-instance isStronglyCartesian {R S : Scheme.{u}} (h : R ⟶ S) (φ : X ⟶ Y) [forget.IsHomLift h φ] :
-    forget.IsStronglyCartesian h φ := by
-  subst_hom_lift forget h φ
-  refine { universal_property' := fun {W} k χ _ ↦ ?_ }
-  have hb : k ≫ φ.base = χ.base := IsHomLift.eq_of_isHomLift forget (k ≫ forget.map φ) χ
-  refine ⟨lift φ χ k hb, ⟨isHomLift_forget_iff.2 (lift_base _ _ _ _), lift_comp _ _ _ _⟩, ?_⟩
-  rintro ω ⟨hω, hωφ⟩
-  exact hom_ext_of_comp φ (hωφ.trans (lift_comp _ _ _ _).symm) (isHomLift_forget_iff.1 hω)
-
-/-- The **base change** of a family of Enriques surfaces `X` along a morphism `h : T ⟶ X.base`. -/
-@[expose, simps]
-noncomputable def baseChange (X : EnriquesFamily.{u}) {T : Scheme.{u}} (h : T ⟶ X.base) :
-    EnriquesFamily.{u} where
-  base := T
-  total := pullback X.hom h
-  hom := pullback.snd X.hom h
-
-/-- The arrow from the base change of `X` along `h` to `X`, lying over `h`. -/
-noncomputable def baseChangeHom (X : EnriquesFamily.{u}) {T : Scheme.{u}} (h : T ⟶ X.base) :
-    X.baseChange h ⟶ X where
-  base := h
-  total := pullback.fst X.hom h
-  isPullback := .of_hasPullback X.hom h
-
-section BaseChangeHom
-
-variable (X : EnriquesFamily.{u}) {T : Scheme.{u}} (h : T ⟶ X.base)
-
-@[simp]
-theorem baseChangeHom_base : (X.baseChangeHom h).base = h :=
-  (rfl)
-
-@[simp]
-theorem baseChangeHom_total : (X.baseChangeHom h).total = pullback.fst X.hom h :=
-  (rfl)
-
-end BaseChangeHom
-
-/-- The arrow from the base change of `X` along `h` lies over `h`. -/
-instance isHomLift_baseChangeHom (X : EnriquesFamily.{u}) {T : Scheme.{u}} (h : T ⟶ forget.obj X) :
-    forget.IsHomLift h (X.baseChangeHom h) :=
-  isHomLift_forget_iff.2 (X.baseChangeHom_base h)
-
-/-- **Families of Enriques surfaces form a category fibred in groupoids over schemes**: every
-morphism `T ⟶ S` has a lift with target a given family over `S`, namely its base change, and every
-arrow is cartesian. -/
-instance isFiberedInGroupoids_forget : forget.{u}.IsFiberedInGroupoids where
-  exists_isCartesian' {X _} h := ⟨X.baseChange h, X.baseChangeHom h, inferInstance⟩
-  isStronglyCartesian _ _ := inferInstance
-
-/-- An arrow of families of Enriques surfaces is an isomorphism exactly when its morphism of bases
-is. In particular an arrow over the identity of its base is an isomorphism. -/
-theorem isIso_iff_isIso_base (φ : X ⟶ Y) : IsIso φ ↔ IsIso φ.base :=
-  -- `forget.map φ` is `φ.base` by `forget_map`
-  (isIso_iff_of_reflects_iso φ forget).symm
-
-section Over
-
-variable {S Y₁ Y₂ : Scheme.{u}} (f₁ : Y₁ ⟶ S) (f₂ : Y₂ ⟶ S) [IsEnriquesFamily f₁]
-  [IsEnriquesFamily f₂]
-
-/-- **Arrows over the identity are isomorphisms over the base.** For two families of Enriques
-surfaces over the same scheme `S`, the arrows between them lying over the identity of `S` are the
-isomorphisms of their total spaces over `S`. Hence the fibre of `EnriquesFamily.forget` over `S` is
-the groupoid of families of Enriques surfaces over `S` and isomorphisms over `S`. -/
-@[expose, simps apply symm_apply_coe_base symm_apply_coe_total]
-noncomputable def homOverIdEquivIsoOver :
-    {φ : EnriquesFamily.mk S Y₁ f₁ ⟶ EnriquesFamily.mk S Y₂ f₂ // φ.base = 𝟙 S} ≃
-      (Over.mk f₁ ≅ Over.mk f₂) where
-  toFun φ :=
-    have : IsIso φ.val.base := by
-      rw [φ.property]
-      infer_instance
-    have : IsIso φ.val.total := φ.val.isPullback.isIso_fst_of_isIso
-    Over.isoMk (asIso φ.val.total) (by simpa [φ.property] using total_hom φ.val)
-  invFun e := ⟨⟨𝟙 S, e.hom.left, .of_horiz_isIso ⟨by simpa using Over.w e.hom⟩⟩, rfl⟩
-  left_inv φ := Subtype.ext (hom_ext φ.property.symm rfl)
-  right_inv e := by ext; rfl
-
-end Over
-
-end EnriquesFamily
+/-- The structure morphism of an object of `EnriquesFamily` is a family of Enriques surfaces. -/
+instance EnriquesFamily.isEnriquesFamily (X : EnriquesFamily.{u}) : IsEnriquesFamily X.hom :=
+  X.prop
 
 end TauCeti.AlgebraicGeometry
