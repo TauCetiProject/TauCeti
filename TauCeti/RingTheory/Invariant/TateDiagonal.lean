@@ -778,7 +778,7 @@ theorem tateDiagonal_algebraMap (hσ : σ ^ p = 1) (r : R) :
     σ.tateDiagonal hσ (algebraMap R A r) =
       algebraMap R ((σ : A →+* A).eqLocus (RingHom.id A) ⧸ σ.transferIdeal p) r ^ p := by
   rw [tateDiagonal_of_apply_eq hσ (σ.commutes r), ← Ideal.Quotient.mk_algebraMap]
-  rfl
+  exact congrArg (· ^ p) (congrArg _ (Subtype.ext (coe_algebraMap_eqLocus σ r).symm))
 
 /-- **The Frobenius scalar law.** The Tate diagonal of an `R`-algebra automorphism satisfies
 `Δ (r • a) = r ^ p • Δ a`. -/
@@ -805,7 +805,9 @@ def tateQuotientMap :
   __ := (f : A →+* B).tateQuotientMap (σ := (σ : A ≃+* A)) (τ := (τ : B ≃+* B)) hf
   commutes' r := by
     rw [← Ideal.Quotient.mk_algebraMap, ← Ideal.Quotient.mk_algebraMap]
-    exact congrArg _ (Subtype.ext (f.commutes r))
+    exact ((f : A →+* B).tateQuotientMap_mk (σ := (σ : A ≃+* A)) (τ := (τ : B ≃+* B)) hf _).trans
+      (congrArg _ (Subtype.ext ((congrArg f (AlgEquiv.coe_algebraMap_eqLocus σ r)).trans
+        ((f.commutes r).trans (AlgEquiv.coe_algebraMap_eqLocus τ r).symm))))
 
 /-- The induced map is `RingHom.tateQuotientMap` of the underlying ring homomorphism, so the
 ring-level API applies to it. -/
