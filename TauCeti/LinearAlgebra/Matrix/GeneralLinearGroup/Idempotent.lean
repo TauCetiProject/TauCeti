@@ -180,6 +180,7 @@ namespace Matrix.GeneralLinearGroup
 /-- **Cutting commutes with ring homomorphisms.** Applying a ring homomorphism `f` entrywise to
 the cut of `g` along an idempotent `e` gives the cut of the image of `g` along the idempotent
 `f e`. -/
+@[simp]
 theorem map_cutGL {n A B : Type*} [Fintype n] [DecidableEq n] [CommRing A] [CommRing B]
     (f : A →+* B) {e : A} (he : IsIdempotentElem e) (g : GL n A) :
     map f (he.cutGL g) = (he.map f).cutGL (map f g) := by

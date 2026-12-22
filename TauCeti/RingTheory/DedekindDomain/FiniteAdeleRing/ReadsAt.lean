@@ -236,7 +236,7 @@ theorem map_cutGL {ι F : Type*} [Fintype ι] [DecidableEq ι] [CommRing F] [Top
     (g : Matrix.GeneralLinearGroup ι (FiniteAdeleRing R K)) :
     Matrix.GeneralLinearGroup.map π ((isIdempotentElem_indicatorOne A).cutGL g) =
       Matrix.GeneralLinearGroup.map π g := by
-  simp only [Matrix.GeneralLinearGroup.map_cutGL, h.map_indicatorOne, IsIdempotentElem.cutGL_one]
+  simp [h.map_indicatorOne]
 
 include h in
 /-- **Functions read through `π` are Schwartz–Bruhat above `A`.** If `Φ` on `F^ι` is locally
