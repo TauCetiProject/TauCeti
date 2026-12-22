@@ -147,10 +147,14 @@ theorem character_linHom {k G V W : Type*} [Field k] [Group G] [AddCommGroup V] 
 -- Statement extracted from the proof of TauCeti.ClassFunction.invMap_ofCharacter
 -- (CharacterTable/ClassFunction/Basic.lean at f7a6205b5c891464e8288d03170f3533b44d687b).
 /-- The dual character evaluates the original character at the inverse, in any dimension. -/
+@[simp]
 theorem character_dual {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) (g : G) : ρ.dual.character g = ρ.character g⁻¹ := by
-  change (linHom ρ (trivial k G k)).character g = _
-  rw [character_linHom, char_trivial, Module.finrank_self, Nat.cast_one, mul_one]
+  have hdual : ρ.dual = linHom ρ (trivial k G k) := by
+    ext x f v
+    simp only [dual_apply, Module.Dual.transpose_apply, linHom_apply, LinearMap.comp_apply,
+      trivial_apply]
+  rw [hdual, character_linHom, char_trivial, Module.finrank_self, Nat.cast_one, mul_one]
 
 /-- **A coset sum of characters is a trace.** Let `χ` and `χ'` be the characters of `ρ` and `ρ'`,
 let `σ = Representation.linHom ρ' ρ` be the action of `G` on `W →ₗ[k] V` by conjugation, and let

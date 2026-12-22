@@ -537,8 +537,9 @@ representation: `χ_{ρ*}(g) = χ_ρ(g⁻¹)`. For an infinite-dimensional space
 the trace is `0` there. -/
 @[simp]
 theorem invMap_ofCharacter {V : Type w} [AddCommGroup V] [Module k V]
-    (ρ : Representation k G V) : invMap (ofCharacter ρ) = ofCharacter ρ.dual :=
-  Subtype.ext (funext fun g => (ρ.character_dual g).symm)
+    (ρ : Representation k G V) : invMap (ofCharacter ρ) = ofCharacter ρ.dual := by
+  ext g
+  simp only [invMap_apply, ofCharacter_apply, Representation.character_dual]
 
 /-- The character of a finite-dimensional bundled representation is a class function. -/
 noncomputable def ofFDRep (V : FDRep k G) : ClassFunction k G :=
