@@ -63,8 +63,8 @@ The classification of principal bundles by this set is in
 * `TauCeti.NonabelianCechH1`: the nonabelian Čech `H¹` of a cover, with
   `TauCeti.NonabelianCechH1.refine` its refinement maps, `TauCeti.NonabelianCechH1.map` its
   pushforward along `C^n` group homomorphisms, `TauCeti.NonabelianCechH1.comap` its pullback
-  along `C^n` maps, and `TauCeti.NonabelianCechH1.lift`
-  descending cohomology-invariant functions of cocycles to it.
+  along `C^n` maps, `TauCeti.NonabelianCechH1.ofLe` the map which forgets regularity, and
+  `TauCeti.NonabelianCechH1.lift` descending cohomology-invariant functions of cocycles to it.
 * `TauCeti.NonabelianCechH1.instCommGroup`: for a commutative Lie group, the group of classes
   under the pointwise product of cocycles (`TauCeti.NonabelianCechH1.mk_mul`,
   `TauCeti.NonabelianCechH1.mk_inv`).
@@ -132,6 +132,11 @@ theorem continuousOn (hc : IsContMDiffGroupCocycle IB IG n U c) (i j : ι) :
     ContinuousOn (c i j) (U i ∩ U j) :=
   (hc.contMDiffOn i j).continuousOn
 
+/-- A `C^n` cocycle is a `C^m` cocycle for `m ≤ n`. -/
+theorem of_le (hc : IsContMDiffGroupCocycle IB IG n U c) {m : ℕ∞ω} (hmn : m ≤ n) :
+    IsContMDiffGroupCocycle IB IG m U c :=
+  ⟨hc.mul_eq, fun i j ↦ (hc.contMDiffOn i j).of_le hmn⟩
+
 /-- On a triple overlap, `c i j` is the transition from `i` to `j` through a third chart `a`. -/
 theorem eq_mul_inv (hc : IsContMDiffGroupCocycle IB IG n U c) {a i j : ι} {b : B}
     (hb : b ∈ U a ∩ U i ∩ U j) : c i j b = c a j b * (c a i b)⁻¹ :=
@@ -154,6 +159,12 @@ variable {U : ι → Set B} {c c' c'' : ι → ι → B → G}
 theorem of_eqOn (h : ∀ i j, EqOn (c i j) (c' i j) (U i ∩ U j)) :
     IsContMDiffCohomologous IB IG n U c c' :=
   ⟨fun _ _ ↦ 1, fun _ ↦ contMDiffOn_const, fun i j b hb ↦ by simp [h i j hb]⟩
+
+/-- `C^n`-cohomologous families are `C^m`-cohomologous for `m ≤ n`. -/
+theorem of_le (h : IsContMDiffCohomologous IB IG n U c c') {m : ℕ∞ω} (hmn : m ≤ n) :
+    IsContMDiffCohomologous IB IG m U c c' := by
+  obtain ⟨h, hh, hcc'⟩ := h
+  exact ⟨h, fun i ↦ (hh i).of_le hmn, hcc'⟩
 
 /-- Every family is cohomologous to itself. -/
 @[refl]
@@ -283,6 +294,23 @@ theorem mk_eq_one_iff {c : ι → ι → B → G} {hc : IsContMDiffGroupCocycle 
     exact ⟨h, hh, fun i j b hb ↦ by simpa using h1c i j b hb⟩
   · rintro ⟨h, hh, hch⟩
     exact IsContMDiffCohomologous.symm ⟨h, hh, fun i j b hb ↦ by simpa using hch i j b hb⟩
+
+/-- The map from the nonabelian Čech `H¹` of `C^n` cocycles to that of `C^m` cocycles for `m ≤ n`,
+which forgets regularity: it sends the class of a `C^n` cocycle to the class of the same cocycle. -/
+def ofLe {m : ℕ∞ω} [LieGroup IG m G] (hmn : m ≤ n) :
+    NonabelianCechH1 IB IG n G U → NonabelianCechH1 IB IG m G U :=
+  lift (fun c hc ↦ mk c (hc.of_le hmn)) fun _ _ _ _ h ↦ mk_eq_mk_iff.2 (h.of_le hmn)
+
+@[simp]
+theorem ofLe_mk {m : ℕ∞ω} [LieGroup IG m G] (hmn : m ≤ n) (c : ι → ι → B → G)
+    (hc : IsContMDiffGroupCocycle IB IG n U c) : ofLe hmn (mk c hc) = mk c (hc.of_le hmn) :=
+  (rfl)
+
+/-- Forgetting regularity preserves the base point. -/
+@[simp]
+theorem ofLe_one {m : ℕ∞ω} [LieGroup IG m G] (hmn : m ≤ n) :
+    ofLe hmn (1 : NonabelianCechH1 IB IG n G U) = 1 :=
+  (rfl)
 
 /-- The **refinement map** of nonabelian Čech `H¹` along a refinement `V k ⊆ U (τ k)`: it restricts
 a cocycle `c` on `U` to the cocycle `(k, l) ↦ c (τ k) (τ l)` on `V`. By
@@ -458,6 +486,12 @@ theorem mk_mul (hc : IsContMDiffGroupCocycle IB IG n U c)
     (hc' : IsContMDiffGroupCocycle IB IG n U c') :
     mk c hc * mk c' hc' = mk (c * c') (hc.mul hc') :=
   (rfl)
+
+/-- Forgetting regularity is a group homomorphism. -/
+@[simp]
+theorem ofLe_mul {m : ℕ∞ω} [LieGroup IG m A] (hmn : m ≤ n) (x y : NonabelianCechH1 IB IG n A U) :
+    ofLe hmn (x * y) = ofLe hmn x * ofLe hmn y :=
+  ind (fun _ _ ↦ ind (fun _ _ ↦ rfl) y) x
 
 /-- The inverse of the class of a cocycle is the class of its pointwise inverse. -/
 @[simp]
