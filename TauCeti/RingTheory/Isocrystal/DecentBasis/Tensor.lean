@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Fiber
 
 /-!
@@ -14,18 +15,19 @@ public import TauCeti.RingTheory.Isocrystal.DecentBasis.Fiber
 Let `L` be a field with a ring endomorphism `σ`, let `π ∈ L`, and let `Φ : N →ₛₗ[σ] N` and
 `Φ' : N' →ₛₗ[σ] N'` be `σ`-semilinear maps. The tensor product `N ⊗[L] N'` carries the
 `σ`-semilinear map `Φ ⊗ Φ'`. If `Φ ^ r x = π ^ c • x` and `Φ' ^ r y = π ^ d • y`, then
-`(Φ ⊗ Φ') ^ r (x ⊗ y) = π ^ c π ^ d • (x ⊗ y)`, so pure tensors of vectors in the decent fibres
-lie in the decent fibre of `Φ ⊗ Φ'`. This gives a `K`-linear map
-`ω_r(N) ⊗[K] ω_r(N') → ω_r(N ⊗[L] N')`, natural in both factors and compatible with the symmetry
+`(Φ ⊗ Φ') ^ r (x ⊗ y) = π ^ c π ^ d • (x ⊗ y)` (`TensorProduct.iterate_map_tmul_eq_smul`), so pure
+tensors of vectors in the decent fibres lie in the decent fibre of `Φ ⊗ Φ'`. This gives a `K`-linear
+map `ω_r(N) ⊗[K] ω_r(N') → ω_r(N ⊗[L] N')`, natural in both factors and compatible with the symmetry
 and the associativity of tensor products.
 
-When `N` and `N'` have decent bases `e` and `f`, with `Φ ^ r (e i) = π ^ (a i) • e i` and
-`Φ' ^ r (f j) = π ^ (b j) • f j`, the pure tensors `e i ⊗ f j` form a decent basis of
+When `π ≠ 0` and `N` and `N'` have decent bases `e` and `f`, with `Φ ^ r (e i) = π ^ (a i) • e i`
+and `Φ' ^ r (f j) = π ^ (b j) • f j`, the pure tensors `e i ⊗ f j` form a decent basis of
 `N ⊗[L] N'` with exponents `a i + b j`. Under the hypotheses of
-`LinearMap.isBaseChange_decentFiber_subtype` (a `σ`-invariant valuation with `v π ≠ 1`, and the
-elements of `L` fixed by `σ ^ r` coming from `K`), the comparison map then carries a `K`-basis to a
-`K`-basis, so it is an isomorphism. For the unit object `(L, σ)` the decent fibre is the image
-of `K`.
+`LinearMap.isBaseChange_decentFiber_subtype` (finite bases, `π ≠ 0`, a `σ`-invariant valuation
+with `v π ≠ 1`, the elements of `L` fixed by `σ ^ r` coming from `K`, and `K → L` injective), the
+comparison map then carries a `K`-basis to a `K`-basis, so it is an isomorphism. For the unit
+object `(L, σ)`, the map `K → L` lands in the decent fibre; under the same hypotheses on `σ`, `π`
+and `K` it is an isomorphism `K ≃ ω_r(L)`.
 
 In the motivating case `L` is the completion of the maximal unramified extension of `ℚ_p`, `σ` is
 its arithmetic Frobenius, `π = p` and `K = ℚ_{p^r}`. On isocrystals with a decent basis of period
@@ -39,23 +41,25 @@ of Chen.
 
 ## Main definitions
 
-* `LinearMap.decentFiberTensorHom`: the map `ω_r(N) ⊗[K] ω_r(N') → ω_r(N ⊗[L] N')`,
+* `LinearMap.decentFiberTensorMap`: the map `ω_r(N) ⊗[K] ω_r(N') → ω_r(N ⊗[L] N')`,
   `x ⊗ y ↦ x ⊗ y`.
+* `LinearMap.decentFiberUnitMap`: the map `K → ω_r(L)` to the decent fibre of the unit object
+  `(L, σ)`, `k ↦ k • 1`.
 
 ## Main results
 
-* `LinearMap.iterate_map_tmul_eq_smul`: a pure tensor of eigenvectors of `Φ ^ r` and `Φ' ^ r` is an
-  eigenvector of `(Φ ⊗ Φ') ^ r`.
-* `LinearMap.iterate_map_tensorProduct`: the tensor product of two decent bases is a decent basis.
+* `LinearMap.iterate_map_tensorProduct_apply_eq_smul`: for `π ≠ 0`, the tensor product of two
+  decent bases is a decent basis.
 * `LinearMap.tmul_mem_decentFiber`: pure tensors of vectors in the decent fibres lie in the decent
   fibre of the tensor product.
-* `LinearMap.map_decentFiberTensorHom`, `LinearMap.comm_decentFiberTensorHom` and
-  `LinearMap.assoc_decentFiberTensorHom`: the comparison map is natural and compatible with the
+* `LinearMap.map_decentFiberTensorMap`, `LinearMap.comm_decentFiberTensorMap` and
+  `LinearMap.assoc_decentFiberTensorMap`: the comparison map is natural and compatible with the
   symmetry and the associativity of tensor products.
-* `LinearMap.decentFiberTensorHom_bijective`: for decent bases, the comparison map is an
-  isomorphism.
-* `LinearMap.decentFiber_toSemilinearMap`: the decent fibre of the unit object `(L, σ)` is the
-  image of `K`.
+* `LinearMap.decentFiberTensorMap_bijective`: for finite decent bases and `π ≠ 0`, the comparison
+  map is an isomorphism.
+* `LinearMap.decentFiber_toSemilinearMap_eq_range`: the decent fibre of the unit object `(L, σ)`
+  is the image of `K`, and `LinearMap.decentFiberUnitMap_bijective`: the unit comparison map
+  `K → ω_r(L)` is an isomorphism.
 
 ## References
 
@@ -70,23 +74,6 @@ public section
 open Module TensorProduct
 
 namespace LinearMap
-
-section Eigenvector
-
-variable {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
-  [Module R M'] {σ : R →+* R} {Φ : M →ₛₗ[σ] M} {Φ' : M' →ₛₗ[σ] M'} {r : ℕ}
-
-/-- **Tensor products of eigenvectors.** If `Φ ^ r x = α • x` and `Φ' ^ r y = β • y`, then
-`(Φ ⊗ Φ') ^ r (x ⊗ y) = (α * β) • (x ⊗ y)`. -/
-theorem iterate_map_tmul_eq_smul {x : M} {y : M'} {α β : R} (hx : Φ^[r] x = α • x)
-    (hy : Φ'^[r] y = β • y) :
-    (TensorProduct.map Φ Φ')^[r] (x ⊗ₜ[R] y) = (α * β) • (x ⊗ₜ[R] y) := by
-  have h : Function.Semiconj (fun p : M × M' ↦ p.1 ⊗ₜ[R] p.2) (Prod.map Φ Φ')
-      (TensorProduct.map Φ Φ') := fun p ↦ map_tmul Φ Φ' p.1 p.2
-  rw [← smul_tmul_smul, ← hx, ← hy]
-  exact (h.iterate_right r (x, y)).symm.trans (by rw [Prod.map_iterate]; rfl)
-
-end Eigenvector
 
 variable {L N N' : Type*} [Field L] [AddCommGroup N] [Module L N] [AddCommGroup N'] [Module L N']
   {σ : L →+* L} {K : Type*} [CommRing K] [Algebra K L] [Module K N] [IsScalarTower K L N]
@@ -113,13 +100,13 @@ theorem tmul_mem_decentFiber {x : N} {y : N'} (hx : x ∈ Φ.decentFiber K π r)
         rw [zero_zpow c fun hc0 ↦ hc hc0 (by omega), zero_mul, zero_zpow 1 one_ne_zero]
     refine mem_decentFiber_of_iterate_eq (c := e) ?_
     simp only [B, restrictScalars₁₂_apply_apply, mk_apply]
-    rw [iterate_map_tmul_eq_smul hc hd, he]
+    rw [TensorProduct.iterate_map_tmul_eq_smul hc hd, he]
   exact hle (Submodule.apply_mem_map₂ B hx hy)
 
 variable (K Φ Φ' π r) in
 /-- The comparison map `ω_r(N) ⊗[K] ω_r(N') → ω_r(N ⊗[L] N')` of the decent fibre functor,
 sending `x ⊗ y` to `x ⊗ y`. -/
-noncomputable def decentFiberTensorHom :
+noncomputable def decentFiberTensorMap :
     Φ.decentFiber K π r ⊗[K] Φ'.decentFiber K π r →ₗ[K]
       (TensorProduct.map Φ Φ').decentFiber K π r :=
   TensorProduct.lift <| LinearMap.mk₂ K
@@ -130,9 +117,9 @@ noncomputable def decentFiberTensorHom :
     (fun k x y ↦ Subtype.ext <| by simp [tmul_smul])
 
 @[simp]
-theorem coe_decentFiberTensorHom_tmul (x : Φ.decentFiber K π r) (y : Φ'.decentFiber K π r) :
-    (decentFiberTensorHom K Φ Φ' π r (x ⊗ₜ y) : N ⊗[L] N') = (x : N) ⊗ₜ[L] (y : N') := by
-  simp [decentFiberTensorHom]
+theorem coe_decentFiberTensorMap_tmul (x : Φ.decentFiber K π r) (y : Φ'.decentFiber K π r) :
+    (decentFiberTensorMap K Φ Φ' π r (x ⊗ₜ y) : N ⊗[L] N') = (x : N) ⊗ₜ[L] (y : N') := by
+  simp [decentFiberTensorMap]
 
 section Coherence
 
@@ -143,19 +130,19 @@ variable {M M' : Type*} [AddCommGroup M] [Module L M] [Module K M] [IsScalarTowe
 /-- **Naturality** of the comparison map: for morphisms `f : N → M` and `g : N' → M'`
 intertwining the semilinear maps, `f ⊗ g` applied to the comparison map agrees with the
 comparison map applied to `ω_r(f) ⊗ ω_r(g)`. -/
-theorem map_decentFiberTensorHom {f : N →ₗ[L] M} {g : N' →ₗ[L] M'} (hf : ∀ x, f (Φ x) = Ψ (f x))
+theorem map_decentFiberTensorMap {f : N →ₗ[L] M} {g : N' →ₗ[L] M'} (hf : ∀ x, f (Φ x) = Ψ (f x))
     (hg : ∀ x, g (Φ' x) = Ψ' (g x)) (z : Φ.decentFiber K π r ⊗[K] Φ'.decentFiber K π r) :
-    TensorProduct.map f g (decentFiberTensorHom K Φ Φ' π r z) =
-      decentFiberTensorHom K Ψ Ψ' π r
+    TensorProduct.map f g (decentFiberTensorMap K Φ Φ' π r z) =
+      decentFiberTensorMap K Ψ Ψ' π r
         (TensorProduct.map (decentFiberMap K π r f hf) (decentFiberMap K π r g hg) z) := by
   induction z with
   | tmul x y => simp
   | add z z' hz hz' => simp only [map_add, Submodule.coe_add, hz, hz']
 
 /-- The comparison map is compatible with the **symmetry** `N ⊗ N' ≃ N' ⊗ N`. -/
-theorem comm_decentFiberTensorHom (z : Φ.decentFiber K π r ⊗[K] Φ'.decentFiber K π r) :
-    TensorProduct.comm L N N' (decentFiberTensorHom K Φ Φ' π r z) =
-      decentFiberTensorHom K Φ' Φ π r (TensorProduct.comm K _ _ z) := by
+theorem comm_decentFiberTensorMap (z : Φ.decentFiber K π r ⊗[K] Φ'.decentFiber K π r) :
+    TensorProduct.comm L N N' (decentFiberTensorMap K Φ Φ' π r z) =
+      decentFiberTensorMap K Φ' Φ π r (TensorProduct.comm K _ _ z) := by
   induction z with
   | tmul x y => simp
   | add z z' hz hz' => simp only [map_add, Submodule.coe_add, hz, hz']
@@ -163,13 +150,13 @@ theorem comm_decentFiberTensorHom (z : Φ.decentFiber K π r ⊗[K] Φ'.decentFi
 /-- The comparison map is compatible with the **associativity**
 `(N ⊗ N') ⊗ M ≃ N ⊗ (N' ⊗ M)`: the two ways of comparing a triple tensor product of decent
 fibres with the decent fibre of the triple tensor product agree. -/
-theorem assoc_decentFiberTensorHom
+theorem assoc_decentFiberTensorMap
     (z : (Φ.decentFiber K π r ⊗[K] Φ'.decentFiber K π r) ⊗[K] Ψ.decentFiber K π r) :
     TensorProduct.assoc L N N' M
-        (decentFiberTensorHom K (TensorProduct.map Φ Φ') Ψ π r
-          ((decentFiberTensorHom K Φ Φ' π r).rTensor _ z)) =
-      decentFiberTensorHom K Φ (TensorProduct.map Φ' Ψ) π r
-        ((decentFiberTensorHom K Φ' Ψ π r).lTensor _ (TensorProduct.assoc K _ _ _ z)) := by
+        (decentFiberTensorMap K (TensorProduct.map Φ Φ') Ψ π r
+          ((decentFiberTensorMap K Φ Φ' π r).rTensor _ z)) =
+      decentFiberTensorMap K Φ (TensorProduct.map Φ' Ψ) π r
+        ((decentFiberTensorMap K Φ' Ψ π r).lTensor _ (TensorProduct.assoc K _ _ _ z)) := by
   induction z with
   | tmul w y =>
     induction w with
@@ -185,30 +172,31 @@ section DecentBasis
 
 variable {ι κ : Type*} {e : Basis ι L N} {f : Basis κ L N'} {a : ι → ℤ} {b : κ → ℤ}
 
-/-- The tensor products of two decent bases form a decent basis of the tensor product, with the
-sums of the exponents. -/
-theorem iterate_map_tensorProduct (hπ : π ≠ 0) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i)
+/-- If `π ≠ 0`, the tensor products of two decent bases form a decent basis of the tensor product,
+with the sums of the exponents. -/
+theorem iterate_map_tensorProduct_apply_eq_smul (hπ : π ≠ 0) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i)
     (hf : ∀ j, Φ'^[r] (f j) = π ^ b j • f j) (p : ι × κ) :
     (TensorProduct.map Φ Φ')^[r] (e.tensorProduct f p) =
       π ^ (a p.1 + b p.2) • e.tensorProduct f p := by
-  rw [Basis.tensorProduct_apply', iterate_map_tmul_eq_smul (he p.1) (hf p.2), zpow_add₀ hπ]
+  rw [Basis.tensorProduct_apply', TensorProduct.iterate_map_tmul_eq_smul (he p.1) (hf p.2),
+    zpow_add₀ hπ]
 
 variable [Finite ι] [Finite κ] [FaithfulSMul K L] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
   {v : Valuation L Γ₀}
 
-/-- **The comparison map is an isomorphism.** If `N` and `N'` have bases `e` and `f` with
-`Φ ^ r (e i) = π ^ (a i) • e i` and `Φ' ^ r (f j) = π ^ (b j) • f j`, `σ` preserves a valuation `v`
-with `v π ≠ 1` and every element of `L` fixed by `σ ^ r` comes from `K`, then the comparison map
-`ω_r(N) ⊗[K] ω_r(N') → ω_r(N ⊗[L] N')` is bijective. -/
-theorem decentFiberTensorHom_bijective (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
+/-- **The comparison map is an isomorphism.** If `N` and `N'` have finite bases `e` and `f` with
+`Φ ^ r (e i) = π ^ (a i) • e i` and `Φ' ^ r (f j) = π ^ (b j) • f j` for some `π ≠ 0`, `σ` preserves
+a valuation `v` with `v π ≠ 1`, every element of `L` fixed by `σ ^ r` comes from `K` and `K → L` is
+injective, then the comparison map `ω_r(N) ⊗[K] ω_r(N') → ω_r(N ⊗[L] N')` is bijective. -/
+theorem decentFiberTensorMap_bijective (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
     (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L))
     (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (hf : ∀ j, Φ'^[r] (f j) = π ^ b j • f j) :
-    Function.Bijective (decentFiberTensorHom K Φ Φ' π r) := by
+    Function.Bijective (decentFiberTensorMap K Φ Φ' π r) := by
   -- The comparison map sends the tensor product of the `K`-bases of the two decent fibres to the
   -- `K`-basis of the decent fibre of `N ⊗[L] N'` given by the decent basis `e ⊗ f`.
   let B := (decentFiberBasis hv hπ hvπ hK he).tensorProduct (decentFiberBasis hv hπ hvπ hK hf)
-  let B' := decentFiberBasis hv hπ hvπ hK (iterate_map_tensorProduct hπ he hf)
-  have h : decentFiberTensorHom K Φ Φ' π r = (B.equiv B' (Equiv.refl _)).toLinearMap :=
+  let B' := decentFiberBasis hv hπ hvπ hK (iterate_map_tensorProduct_apply_eq_smul hπ he hf)
+  have h : decentFiberTensorMap K Φ Φ' π r = (B.equiv B' (Equiv.refl _)).toLinearMap :=
     B.ext fun p ↦ by
       rw [LinearEquiv.coe_toLinearMap, Basis.equiv_apply, Equiv.refl_apply]
       exact Subtype.ext <| by simp [B, B', Basis.tensorProduct_apply']
@@ -217,10 +205,34 @@ theorem decentFiberTensorHom_bijective (hv : ∀ x, v (σ x) = v x) (hπ : π �
 
 end DecentBasis
 
+section Unit
+
+/-! ### The decent fibre of the unit object -/
+
+/-- The image of `K` lies in the decent fibre of the unit object `(L, σ)`: `σ ^ r` fixes it. -/
+theorem algebraMap_mem_decentFiber (k : K) :
+    algebraMap K L k ∈ σ.toSemilinearMap.decentFiber K π r := by
+  rw [Algebra.algebraMap_eq_smul_one]
+  exact Submodule.smul_mem _ k <| mem_decentFiber_of_iterate_eq (c := 0) <| by
+    simp [Function.iterate_fixed (map_one σ)]
+
+/-- The unit comparison map `K → ω_r(L)` of the decent fibre functor: the map `K → L`, whose image
+lies in the decent fibre of the unit object `(L, σ)`. -/
+noncomputable def decentFiberUnitMap (K : Type*) [CommRing K] [Algebra K L] (σ : L →+* L) (π : L)
+    (r : ℕ) : K →ₗ[K] σ.toSemilinearMap.decentFiber K π r :=
+  (Algebra.linearMap K L).codRestrict _ fun k ↦ by
+    rw [Algebra.linearMap_apply]
+    exact algebraMap_mem_decentFiber k
+
+@[simp]
+theorem coe_decentFiberUnitMap (k : K) :
+    (decentFiberUnitMap K σ π r k : L) = algebraMap K L k := by
+  rw [decentFiberUnitMap, codRestrict_apply, Algebra.linearMap_apply]
+
 /-- **The decent fibre of the unit object.** If `σ` preserves a valuation `v` with `v π ≠ 1` and
 every element of `L` fixed by `σ ^ r` comes from `K`, then the decent fibre of `σ`, regarded as a
 `σ`-semilinear endomorphism of `L`, is the image of `K` in `L`. -/
-theorem decentFiber_toSemilinearMap {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+theorem decentFiber_toSemilinearMap_eq_range {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
     {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1)
     (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L)) :
     σ.toSemilinearMap.decentFiber K π r = LinearMap.range (Algebra.linearMap K L) := by
@@ -236,8 +248,22 @@ theorem decentFiber_toSemilinearMap {Γ₀ : Type*} [LinearOrderedCommGroupWithZ
       rw [(σ.injective.iterate r) hx]
       exact zero_mem _
   · rintro _ ⟨k, rfl⟩
-    rw [Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one]
-    exact Submodule.smul_mem _ k <| mem_decentFiber_of_iterate_eq (c := 0) <| by
-      simp [Function.iterate_fixed (map_one σ)]
+    exact algebraMap_mem_decentFiber k
+
+/-- **The unit comparison map is an isomorphism.** If `σ` preserves a valuation `v` with
+`v π ≠ 1`, every element of `L` fixed by `σ ^ r` comes from `K` and `K → L` is injective, then the
+map `K → ω_r(L)` is bijective. -/
+theorem decentFiberUnitMap_bijective [FaithfulSMul K L] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x)
+    (hvπ : v π ≠ 1) (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L)) :
+    Function.Bijective (decentFiberUnitMap K σ π r) := by
+  refine ⟨fun k k' h ↦ FaithfulSMul.algebraMap_injective K L <| by
+    simpa using congrArg Subtype.val h, ?_⟩
+  rintro ⟨x, hx⟩
+  rw [decentFiber_toSemilinearMap_eq_range hv hvπ hK] at hx
+  obtain ⟨k, rfl⟩ := hx
+  exact ⟨k, rfl⟩
+
+end Unit
 
 end LinearMap
