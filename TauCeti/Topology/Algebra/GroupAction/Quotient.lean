@@ -49,9 +49,11 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   embedding of orbit spaces when the acting-group map is surjective and the target action is by
   homeomorphisms.
 * `IsOpen.isOpenEmbedding_quotientMk_domRestrict` and
-  `IsOpen.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul`: for a group acting by
-  homeomorphisms, the orbit projection is an open embedding on an open set on which it is injective
-  (in particular one disjoint from its nontrivial translates).
+  `IsOpen.isOpenEmbedding_addQuotientMk_domRestrict` show that for a group acting by
+  homeomorphisms the orbit projection is an open embedding on any open set where it is injective.
+* `IsOpen.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul` and
+  `IsOpen.isOpenEmbedding_addQuotientMk_domRestrict_of_disjoint_vadd` give the same conclusion
+  when each nonidentity group element sends the open set to a set disjoint from it.
 * `IsOpen.quotientMkOn`: for a group acting by homeomorphisms, the orbit projection restricted to
   an open set on which it is injective, as an open partial homeomorphism onto its image (with
   additive counterpart `IsOpen.addQuotientMkOn`).
@@ -135,12 +137,11 @@ theorem isOpenEmbedding_quotientMk_domRestrict (hU_open : IsOpen U)
   MulAction.isOpenQuotientMap_quotientMk.isOpenMap.isOpenEmbedding_domRestrict
     continuous_quot_mk.continuousOn hU_open hinj
 
-/-- For a group acting by homeomorphisms, on an open set disjoint from each of its nontrivial
-translates, the orbit projection is an open embedding. Thus this set is an honest open chart in
-the orbit space, not merely a set of orbit representatives. -/
-@[to_additive
-/-- For an additive group acting by homeomorphisms, on an open set disjoint from each of its
-nontrivial additive translates, the additive orbit projection is an open embedding. -/]
+/-- For a group acting by homeomorphisms, the orbit projection is an open embedding on an
+open set disjoint from its translate by every nonidentity element. -/
+@[to_additive isOpenEmbedding_addQuotientMk_domRestrict_of_disjoint_vadd
+/-- For an additive group acting by homeomorphisms, the orbit projection is an open embedding on
+an open set disjoint from its translate by every nonzero element. -/]
 theorem isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul (hU_open : IsOpen U)
     (hU : ∀ g : G, g ≠ 1 → Disjoint (g • U) U) :
     IsOpenEmbedding
