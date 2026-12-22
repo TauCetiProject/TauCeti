@@ -524,26 +524,8 @@ theorem laurentQExpansion_mixedComponent_eq_shifted_expand
     funext τ
     exact (qParam_zpow_mul_characterGauge w t r u hu P F j τ).symm
   rw [hfun]
-  have htw : 0 < (t : ℕ) * ((w : ℕ) : ℝ) :=
-    mul_pos (by exact_mod_cast t.pos) (by exact_mod_cast w.pos)
-  have hq := UpperHalfPlane.analyticAt_cuspFunction_qParam
-    ((t : ℕ) * ((w : ℕ) : ℝ))
-  have hg' := UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
-    (by exact_mod_cast w.pos) hper hmer t
-  -- This exposes function multiplication so the native Laurent product theorem applies.
-  change UpperHalfPlane.laurentQExpansion ((t : ℕ) * ((w : ℕ) : ℝ))
-      (((fun τ : ℍ ↦ Periodic.qParam ((t : ℕ) * ((w : ℕ) : ℝ)) τ) ^ u) *
-        characterGauge w r P F j) = _
-  rw [UpperHalfPlane.laurentQExpansion_mul
-      (UpperHalfPlane.meromorphicAt_cuspFunction_zpow hq.meromorphicAt u) hg',
-    UpperHalfPlane.laurentQExpansion_zpow hq.meromorphicAt,
-    UpperHalfPlane.laurentQExpansion_of_analyticAt hq,
-    UpperHalfPlane.qExpansion_qParam htw,
-    UpperHalfPlane.laurentQExpansion_pnat_mul hper hmer,
-    HahnSeries.ofPowerSeries_X]
-  exact congrArg (fun x : LaurentSeries ℂ ↦
-    x * LaurentSeries.expand ℂ t (characterGaugeSeries w r P F j))
-      (RatFunc.single_zpow (F := ℂ) u).symm
+  exact UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul
+    (by exact_mod_cast w.pos) hper hmer t u
 
 /-- Independent congruence-kernel containment turns each actual coordinate into a native scalar
 weak form.  In particular, finite image or finite order of translation is not used. -/
