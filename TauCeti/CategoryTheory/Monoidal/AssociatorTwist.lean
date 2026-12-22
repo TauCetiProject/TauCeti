@@ -17,8 +17,9 @@ in automorphisms. The **twisted monoidal category** `w.Twisted` is a type synony
 category structure, tensor product and unitors of `C`, and with associator
 `(α_ X Y Z).hom ≫ w X Y Z`.
 
-For a category graded by a monoid, a 3-cocycle on the monoid gives such a `w`; this is the passage
-from `Vec_G` to `Vec_G^ω`. The definition covers also the case in which only the morphisms, not the
+For an `R`-linear monoidal category graded by a monoid, a normalized 3-cocycle on the monoid with
+values in the units of `R` gives such a `w`; this is the passage from `Vec_G` to `Vec_G^ω`. The
+definition covers also the case in which only the morphisms, not the
 objects, are homogeneous, such as the twist of the representations of a group by a 3-cocycle on the
 characters of a central subgroup.
 
@@ -60,6 +61,8 @@ structure AssociatorTwist where
   app_unit (X Y : C) : (app X (𝟙_ C) Y).hom = 𝟙 _
 
 namespace AssociatorTwist
+
+attribute [simp] app_unit
 
 variable {C}
 
@@ -149,9 +152,37 @@ instance : w.toTwisted.IsEquivalence := w.equivalence.isEquivalence_functor
 
 instance : w.ofTwisted.IsEquivalence := w.equivalence.isEquivalence_inverse
 
-/-! ### Monoidal functors between twisted categories -/
+section Linear
 
-section Map
+variable [Preadditive C]
+
+instance : Preadditive w.Twisted := inferInstanceAs (Preadditive C)
+
+instance [MonoidalPreadditive C] : MonoidalPreadditive w.Twisted where
+  whiskerLeft_zero := MonoidalPreadditive.whiskerLeft_zero (C := C)
+  zero_whiskerRight := MonoidalPreadditive.zero_whiskerRight (C := C)
+  whiskerLeft_add := MonoidalPreadditive.whiskerLeft_add (C := C)
+  add_whiskerRight := MonoidalPreadditive.add_whiskerRight (C := C)
+
+instance : w.toTwisted.Additive where
+
+instance : w.ofTwisted.Additive where
+
+variable (R : Type*) [Semiring R] [Linear R C]
+
+instance : Linear R w.Twisted := inferInstanceAs (Linear R C)
+
+instance [MonoidalPreadditive C] [MonoidalLinear R C] : MonoidalLinear R w.Twisted where
+  whiskerLeft_smul := MonoidalLinear.whiskerLeft_smul (C := C)
+  smul_whiskerRight := MonoidalLinear.smul_whiskerRight (C := C)
+
+instance : w.toTwisted.Linear R where
+
+instance : w.ofTwisted.Linear R where
+
+end Linear
+
+/-! ### Monoidal functors between twisted categories -/
 
 variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] {w} {w' : AssociatorTwist D}
 
@@ -160,8 +191,21 @@ variable (w w') in
 @[expose, simps!]
 def mapTwisted (F : C ⥤ D) : w.Twisted ⥤ w'.Twisted := w.ofTwisted ⋙ F ⋙ w'.toTwisted
 
+section MapLinear
+
+variable [Preadditive C] [Preadditive D] (F : C ⥤ D) [F.Additive]
+
+instance : (mapTwisted w w' F).Additive where
+  map_add := F.map_add
+
+instance (R : Type*) [Semiring R] [Linear R C] [Linear R D] [F.Linear R] :
+    (mapTwisted w w' F).Linear R where
+  map_smul f r := F.map_smul r f
+
+end MapLinear
+
 open Functor.LaxMonoidal in
-private theorem map_associativity (F : C ⥤ D) [F.Monoidal]
+private theorem map_associativity (F : C ⥤ D) [F.LaxMonoidal]
     (h : ∀ X Y Z : C, (w'.app (F.obj X) (F.obj Y) (F.obj Z)).hom ≫ F.obj X ◁ μ F Y Z ≫
         μ F X (Y ⊗ Z) = F.obj X ◁ μ F Y Z ≫ μ F X (Y ⊗ Z) ≫ F.map (w.app X Y Z).hom)
     (X Y Z : C) :
@@ -169,6 +213,17 @@ private theorem map_associativity (F : C ⥤ D) [F.Monoidal]
       ((α_ (F.obj X) (F.obj Y) (F.obj Z)).hom ≫ (w'.app _ _ _).hom) ≫
         F.obj X ◁ μ F Y Z ≫ μ F X (Y ⊗ Z) := by
   rw [Functor.map_comp, associativity_assoc, Category.assoc, h]
+
+end AssociatorTwist
+
+end TauCeti
+
+namespace CategoryTheory.Functor
+
+open TauCeti AssociatorTwist
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {D : Type u'} [Category.{v'} D]
+  [MonoidalCategory D] {w : AssociatorTwist C} {w' : AssociatorTwist D}
 
 variable (F : C ⥤ D) [F.Monoidal]
   (h : ∀ X Y Z : C, (w'.app (F.obj X) (F.obj Y) (F.obj Z)).hom ≫
@@ -211,34 +266,4 @@ theorem monoidalMapTwisted_δ (X Y : C) :
     letI := monoidalMapTwisted F h
     Functor.OplaxMonoidal.δ (mapTwisted w w' F) X Y = Functor.OplaxMonoidal.δ F X Y := (rfl)
 
-end Map
-
-section Linear
-
-variable [Preadditive C]
-
-instance : Preadditive w.Twisted := inferInstanceAs (Preadditive C)
-
-instance [MonoidalPreadditive C] : MonoidalPreadditive w.Twisted where
-  whiskerLeft_zero := MonoidalPreadditive.whiskerLeft_zero (C := C)
-  zero_whiskerRight := MonoidalPreadditive.zero_whiskerRight (C := C)
-  whiskerLeft_add := MonoidalPreadditive.whiskerLeft_add (C := C)
-  add_whiskerRight := MonoidalPreadditive.add_whiskerRight (C := C)
-
-instance : w.toTwisted.Additive where
-
-variable (R : Type*) [Semiring R] [Linear R C]
-
-instance : Linear R w.Twisted := inferInstanceAs (Linear R C)
-
-instance [MonoidalPreadditive C] [MonoidalLinear R C] : MonoidalLinear R w.Twisted where
-  whiskerLeft_smul := MonoidalLinear.whiskerLeft_smul (C := C)
-  smul_whiskerRight := MonoidalLinear.smul_whiskerRight (C := C)
-
-instance : w.toTwisted.Linear R where
-
-end Linear
-
-end AssociatorTwist
-
-end TauCeti
+end CategoryTheory.Functor
