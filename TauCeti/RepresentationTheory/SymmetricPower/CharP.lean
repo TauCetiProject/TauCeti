@@ -138,7 +138,7 @@ theorem charpoly_symmetricPower_add_sub_one_apply (hV : finrank k V = 2) {r : �
   have hsym (n : ℕ) : ((ρ.symmetricPower n) g).charpoly.map (algebraMap k Ω) =
       ∏ j ∈ Finset.range (n + 1), (X - C (α ^ (n - j) * β ^ j)) := by
     rw [symmetricPower_apply]
-    exact (ρ g).map_charpoly_symmetricPower_map hV hαβ n
+    exact (ρ g).map_charpoly_symmetricPower_map hαβ n
   have hchar : ((ofLinearCharacter (ρ.detChar ^ r)) g).charpoly.aroots Ω = {(α * β) ^ r} := by
     rw [charpoly_ofLinearCharacter_apply, aroots_X_sub_C, pow_apply,
       Units.val_pow_eq_pow_val, map_pow, coe_detChar_apply, hdet]
