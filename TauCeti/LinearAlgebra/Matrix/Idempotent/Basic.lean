@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Finiteness.Projective
@@ -17,8 +16,6 @@ public import TauCeti.Data.Matrix.Mul
 public import TauCeti.LinearAlgebra.Matrix.Range
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Matrix.Triangular
-import Mathlib.Algebra.Polynomial.FieldDivision
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Ring.Pi
 import TauCeti.LinearAlgebra.End.Idempotent
 
@@ -72,8 +69,8 @@ modules exactly when the matrices are equivalent.
 * `Matrix.isIdempotentElem_diagonal_indicator_one`: the coordinate projector onto the coordinates
   in a set of indices is idempotent, and `Matrix.rank_diagonal_indicator_one`: its rank is the
   number of these indices.
-* `Matrix.exists_rank_diagonal_indicator_eq_natDegree`: a factorization `A * B` of a
-  characteristic polynomial in non-units gives a coordinate projector of rank `deg A`.
+* `Matrix.exists_rank_diagonal_indicator_eq`: for `0 < k < card ι` there is a coordinate projector
+  of rank `k`.
 * `IsIdempotentElem.mem_range_vecMulLinear_iff`: the range of an idempotent matrix consists of its
   fixed row vectors.
 * `Matrix.BlockTriangular.bijOn_range_blockDiagonalPart`: a block triangular idempotent matrix
@@ -148,27 +145,18 @@ theorem Matrix.rank_diagonal_indicator_one {K ι : Type*} [Field K] [Finite ι] 
   rw [rank_diagonal]
   exact Fintype.card_congr (Equiv.subtypeEquivRight fun i ↦ by simp)
 
-/-- If some matrix has characteristic polynomial `A * B` with `A`, `B` non-units, some coordinate
-projector of rank `deg A` belongs to a set of indices that is neither empty nor everything. -/
-theorem Matrix.exists_rank_diagonal_indicator_eq_natDegree {K ι : Type*} [Field K] [Fintype ι]
-    [DecidableEq ι] {A B : Polynomial K} (hA : ¬IsUnit A) (hB : ¬IsUnit B) {M : Matrix ι ι K}
-    (hM : M.charpoly = A * B) :
+/-- For `0 < k < card ι`, some coordinate projector of rank `k` belongs to a set of indices that is
+neither empty nor everything. -/
+theorem Matrix.exists_rank_diagonal_indicator_eq (K : Type*) {ι : Type*} [Field K] [Fintype ι]
+    [DecidableEq ι] {k : ℕ} (hk : 0 < k) (hk' : k < Fintype.card ι) :
     ∃ s : Set ι, s.Nonempty ∧ s ≠ Set.univ ∧
-      (diagonal (s.indicator 1) : Matrix ι ι K).rank = A.natDegree := by
-  have h_ne : A * B ≠ 0 := hM ▸ M.charpoly_monic.ne_zero
-  have h_card : A.natDegree + B.natDegree = Fintype.card ι := by
-    rw [← Polynomial.natDegree_mul (left_ne_zero_of_mul h_ne) (right_ne_zero_of_mul h_ne), ← hM,
-      charpoly_natDegree_eq_dim]
-  have hA' : 0 < A.natDegree := Polynomial.natDegree_pos_iff_degree_pos.2
-    (Polynomial.degree_pos_of_ne_zero_of_nonunit (left_ne_zero_of_mul h_ne) hA)
-  have hB' : 0 < B.natDegree := Polynomial.natDegree_pos_iff_degree_pos.2
-    (Polynomial.degree_pos_of_ne_zero_of_nonunit (right_ne_zero_of_mul h_ne) hB)
+      (diagonal (s.indicator 1) : Matrix ι ι K).rank = k := by
   obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
-    (n := A.natDegree) (by rw [Finset.card_univ]; lia)
-  refine ⟨T, Finset.coe_nonempty.2 (Finset.card_pos.1 (hT ▸ hA')), fun h ↦ ?_, ?_⟩
+    (n := k) (by rw [Finset.card_univ]; exact hk'.le)
+  refine ⟨T, Finset.coe_nonempty.2 (Finset.card_pos.1 (hT ▸ hk)), fun h ↦ ?_, ?_⟩
   · rw [Finset.coe_eq_univ] at h
     rw [h, Finset.card_univ] at hT
-    lia
+    exact hk'.ne' hT
   · rw [rank_diagonal_indicator_one, ← hT]
     exact Fintype.card_coe T
 

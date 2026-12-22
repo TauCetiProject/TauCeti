@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Cuspidal
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
+import Mathlib.Algebra.Polynomial.Degree.Units
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Iwasawa
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
@@ -24,6 +26,7 @@ import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.LocallyConstant.CompactSupport.Eval
 
 /-!
 # Vanishing of invariant distributions on classes with coprime factors at a split place
@@ -165,15 +168,11 @@ private theorem exists_forall_conj_eq_and_finsum_eq_zero {F : Type*} [AddCommGro
       (congrArg _ (by simp [mul_assoc])))
   · -- The sum over `Z` is a linear form in `f` that kills every conjugate of `φ`.
     have := Fintype.ofFinite (Matrix ι ι (ResidueField (w.adicCompletionIntegers E)))
-    let L : compactlySupported ℂ G_f ℂ →ₗ[ℂ] ℂ := ∑ Z,
-      { toFun f := f.val (x * ι_w ((isIdempotentElem_diagonal_indicator_one T).radicalHom (n Z)))
-        map_add' _ _ := rfl
-        map_smul' _ _ := rfl }
+    let L : compactlySupported ℂ G_f ℂ →ₗ[ℂ] ℂ := ∑ Z, compactlySupported.evalₗ ℂ ℂ
+      (x * ι_w ((isIdempotentElem_diagonal_indicator_one T).radicalHom (n Z)))
     have hL (f : compactlySupported ℂ G_f ℂ) : L f = ∑ᶠ Z, f.val
         (x * ι_w ((isIdempotentElem_diagonal_indicator_one T).radicalHom (n Z))) := by
-      rw [finsum_eq_sum_of_fintype, LinearMap.sum_apply]
-      -- The summands of `L` are defined as these evaluations.
-      exact Finset.sum_congr rfl fun _ _ ↦ rfl
+      simp only [L, finsum_eq_sum_of_fintype, LinearMap.sum_apply, compactlySupported.evalₗ_apply]
     have h_zero (k : K_w) : L (σ k φ) = 0 := by
       obtain ⟨_, k, rfl⟩ := k
       rw [hL, ← hφ.finsum_radicalHom_mul_eq_zero hT hT' hs k
@@ -313,6 +312,18 @@ end FiberIntegral
 
 /-! ### The vanishing theorem -/
 
+/-- If a characteristic polynomial of an `n × n` matrix is a product `A * B` of non-units, then
+`0 < deg A < n`. -/
+private theorem natDegree_pos_and_lt_card_of_charpoly_eq_mul {K : Type*} [Field K] {A B : K[X]}
+    (hA : ¬IsUnit A) (hB : ¬IsUnit B) {M : Matrix ι ι K} (hM : M.charpoly = A * B) :
+    0 < A.natDegree ∧ A.natDegree < Fintype.card ι := by
+  have h_monic : (A * B).Monic := hM ▸ M.charpoly_monic
+  have hA' := natDegree_pos_of_not_isUnit_of_dvd_monic h_monic hA (dvd_mul_right A B)
+  have hB' := natDegree_pos_of_not_isUnit_of_dvd_monic h_monic hB (dvd_mul_left B A)
+  rw [← M.charpoly_natDegree_eq_dim, hM, natDegree_mul (left_ne_zero_of_mul h_monic.ne_zero)
+    (right_ne_zero_of_mul h_monic.ne_zero)]
+  exact ⟨hA', Nat.lt_add_of_pos_right hB'⟩
+
 /-- **Coprime factors.** Let `w` be a split place of `E` and let `A`, `B` be coprime non-units of
 `E_w[X]`. Let `I` be a linear map on the test functions on `G_f` that is invariant under
 conjugation by `ι_w(GL_n(E_w))` and vanishes on every test function that is zero at all `y` for
@@ -330,8 +341,10 @@ theorem map_eq_zero_of_isCuspidalAt_of_isCoprime {F : Type*} [AddCommGroup F] [M
   obtain ⟨u, v, huv⟩ := hAB
   obtain h_empty | ⟨y₀, hy₀⟩ := (charpolyLocus E ι w (A * B)).eq_empty_or_nonempty
   · exact hI_supp φ fun y hy ↦ (h_empty.le (mem_charpolyLocus.2 hy)).elim
+  obtain ⟨hA_pos, hA_lt⟩ :=
+    natDegree_pos_and_lt_card_of_charpoly_eq_mul hA hB (mem_charpolyLocus.1 hy₀)
   obtain ⟨T, hT, hT', h_rank⟩ :=
-    Matrix.exists_rank_diagonal_indicator_eq_natDegree hA hB (mem_charpolyLocus.1 hy₀)
+    Matrix.exists_rank_diagonal_indicator_eq (w.adicCompletion E) hA_pos hA_lt
   have hp := isIdempotentElem_diagonal_indicator_one (A := w.adicCompletion E) T
   obtain ⟨ψ, n, h_inv, h_sum, h_eq⟩ :=
     exists_forall_conj_eq_and_finsum_eq_zero hw hφ hT hT' I hI
