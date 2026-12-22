@@ -209,8 +209,7 @@ private def stair (n : ℕ) (hq : 0 < q) (a : Fin n × Fin n) : Fin q :=
 private theorem monomial_stair (hq : 0 < q) :
     (monomial (truncatedExponent _ _ (stair n hq)) 1 : MvPolynomial (Fin n × Fin n) R) =
       ∏ j, ∏ i : Fin n, if i < j then X (i, j) ^ (q - 1) else 1 := by
-  rw [monomial_eq, map_one, one_mul, Finsupp.prod_fintype _ _ (by simp), Fintype.prod_prod_type,
-    Finset.prod_comm]
+  rw [← prod_X_pow_eq_monomial_truncatedExponent, Fintype.prod_prod_type, Finset.prod_comm]
   refine Finset.prod_congr rfl fun j _ ↦ Finset.prod_congr rfl fun i _ ↦ ?_
   by_cases h : i < j <;> simp [stair, h]
 
@@ -328,15 +327,11 @@ private theorem mulLeft_mem (g : Matrix (Fin n) (Fin n) R) :
 private theorem truncatedMatrix_mulLeft_mul {g h : Matrix (Fin n) (Fin n) R} (hgh : g * h = 1) :
     truncatedMatrix (q := p ^ r) (mvPolynomialMulLeft (n := Fin n) h).toLinearMap *
       truncatedMatrix (mvPolynomialMulLeft (n := Fin n) g).toLinearMap = 1 := by
-  have e (P : MvPolynomial (Fin n × Fin n) R) :
-      mvPolynomialMulLeft h (mvPolynomialMulLeft g P) = P := by
-    rw [← AlgHom.comp_apply, ← mvPolynomialMulLeft_mul, hgh, mvPolynomialMulLeft_one,
-      AlgHom.id_apply]
-  rw [truncatedMatrix_mul (mulLeft_mem p r h)]
-  ext a b
-  simp only [truncatedMatrix_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply, e,
-    coeff_monomial, Matrix.one_apply]
-  exact if_congr (truncatedExponent _ _).injective.eq_iff rfl rfl
+  have e : (mvPolynomialMulLeft (n := Fin n) h).toLinearMap ∘ₗ
+      (mvPolynomialMulLeft (n := Fin n) g).toLinearMap = LinearMap.id := by
+    rw [← AlgHom.comp_toLinearMap, ← mvPolynomialMulLeft_mul, hgh, mvPolynomialMulLeft_one,
+      AlgHom.toLinearMap_id]
+  rw [truncatedMatrix_mul (mulLeft_mem p r h), e, truncatedMatrix_id]
 
 /-- **The determinant transfer is equivariant.** If left multiplication by an invertible matrix `g`
 takes `F` to `det g ^ (p ^ r - 1)` times `H`, then the transfers of `F` and `H` are similar, by a

@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.Defs
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import Mathlib.Data.Matrix.Mul
 import TauCeti.Algebra.MvPolynomial.Coeff
+import TauCeti.Data.Finsupp.Interval
+import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -46,7 +48,8 @@ induced operator on the truncated algebra, so it is multiplicative.
   monomial `TauCeti.MvPolynomial.prod_X_pow_eq_monomial_truncatedExponent`.
 * `TauCeti.MvPolynomial.truncatedMatrix`: the matrix of a linear operator at the monomials with
   exponents below `q`, with `TauCeti.MvPolynomial.sum_truncatedMatrix_mul_coeff` for its action on
-  coefficients and `TauCeti.MvPolynomial.truncatedMatrix_mul` for composites.
+  coefficients, `TauCeti.MvPolynomial.truncatedMatrix_id` for the identity and
+  `TauCeti.MvPolynomial.truncatedMatrix_mul` for composites.
 -/
 
 public section
@@ -63,22 +66,21 @@ variable (σ : Type*) [Finite σ] (q : ℕ)
 
 /-- The exponent vectors with all exponents less than `q`, indexed by the functions `σ → Fin q`. -/
 noncomputable def truncatedExponent : (σ → Fin q) ↪ (σ →₀ ℕ) :=
-  Fin.valEmbedding.arrowCongrRight.trans Finsupp.equivFunOnFinite.symm.toEmbedding
+  (Finsupp.boundedEquivPiFin fun _ : σ ↦ q).symm.asEmbedding
 
 variable {σ}
 
 /-- The exponent of `X i` in the exponent vector of `e` is `e i`. -/
 @[simp]
 theorem truncatedExponent_apply (e : σ → Fin q) (i : σ) : truncatedExponent σ q e i = e i :=
-  (rfl)
+  Finsupp.boundedEquivPiFin_symm_apply_coe (fun _ : σ ↦ q) e i
 
 /-- An exponent vector is in the range of `truncatedExponent` if all its exponents are less than
 `q`. -/
 theorem mem_range_truncatedExponent_iff {d : σ →₀ ℕ} :
     d ∈ Set.range (truncatedExponent σ q) ↔ ∀ i, d i < q := by
-  refine ⟨?_, fun h ↦ ⟨fun i ↦ ⟨d i, h i⟩, Finsupp.ext fun _ ↦ truncatedExponent_apply ..⟩⟩
-  rintro ⟨e, rfl⟩ i
-  exact (truncatedExponent_apply q e i).trans_lt (e i).isLt
+  rw [truncatedExponent, Equiv.asEmbedding_range]
+  exact Iff.rfl
 
 /-- The product of the powers of the variables with the exponents `e` is the monomial with the
 exponent vector of `e`. -/
@@ -116,7 +118,18 @@ theorem truncatedMatrix_apply (L : MvPolynomial σ R →ₗ[R] MvPolynomial σ R
 
 end Finite
 
-variable [Fintype σ] [DecidableEq σ]
+variable [Fintype σ]
+
+/-- The matrix of the identity operator is the identity matrix. -/
+@[simp]
+theorem truncatedMatrix_id :
+    truncatedMatrix (q := q) (LinearMap.id : MvPolynomial σ R →ₗ[R] MvPolynomial σ R) = 1 := by
+  classical
+  ext a b
+  simp only [truncatedMatrix_apply, LinearMap.id_apply, coeff_monomial, Matrix.one_apply]
+  exact if_congr (truncatedExponent σ q).injective.eq_iff rfl rfl
+
+variable [DecidableEq σ]
 
 /-- For an operator `L` that preserves the ideal of `q`-th powers, `truncatedMatrix L` computes the
 coefficients of `L P` with all exponents less than `q` from those of `P`. -/
@@ -131,10 +144,7 @@ theorem sum_truncatedMatrix_mul_coeff {L : MvPolynomial σ R →ₗ[R] MvPolynom
     by_cases hd : d ∈ Set.range (truncatedExponent σ q)
     · -- The monomial `d` is one of the monomials that index the matrix.
       obtain ⟨e, rfl⟩ := hd
-      have hc : monomial (truncatedExponent σ q e) c =
-          c • monomial (truncatedExponent σ q e) (1 : R) := by
-        rw [smul_monomial, smul_eq_mul, mul_one]
-      rw [hc, map_smul, smul_eq_C_mul, smul_eq_C_mul, coeff_C_mul]
+      rw [← smul_monomial_one _ c, map_smul, smul_eq_C_mul, smul_eq_C_mul, coeff_C_mul]
       simp only [coeff_C_mul, coeff_monomial, (truncatedExponent σ q).injective.eq_iff, mul_ite,
         mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, truncatedMatrix_apply]
       exact mul_comm _ _
@@ -183,7 +193,7 @@ private theorem linearIndependent_mk_prod_X_pow :
     rw [← Ideal.Quotient.eq_zero_iff_mem, ← hg, map_sum]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     rw [prod_X_pow_eq_monomial_truncatedExponent, ← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul,
-      smul_monomial, smul_eq_mul, mul_one]
+      smul_monomial_one]
   have hcoeff : f.coeff (truncatedExponent σ q e) = g e :=
     coeff_sum_monomial_of_injOn (w := g) (truncatedExponent σ q).injective.injOn he
   exact hcoeff.symm.trans (mem_ideal_span_range_X_pow_iff_coeff_eq_zero.mp hf _
