@@ -32,6 +32,8 @@ functions and a power `c`, the contrast on `[t₀, t₁]` is
 
 ## Main results
 
+* `TauCeti.Probability.SummaryStatistics.contrast_nonneg`: for `t₀ ≤ t₁`, the contrast is
+  nonnegative.
 * `TauCeti.Probability.SummaryStatistics.continuous_contrast`: for `t₀ ≤ t₁`, `0 ≤ c`, a family
   `S` jointly continuous on `Θ × [t₀, t₁]` and an estimate `Shat` with `Shat ^ c` square
   integrable on `[t₀, t₁]`, the contrast is continuous in `θ`.
@@ -79,6 +81,11 @@ theorem contrast_def (Shat : ℝ → ℝ) (S : Θ → ℝ → ℝ) (c t₀ t₁ 
 theorem contrast_self (S : Θ → ℝ → ℝ) (c t₀ t₁ : ℝ) (θ : Θ) :
     contrast (S θ) S c t₀ t₁ θ = 0 := by
   simp [contrast]
+
+/-- For `t₀ ≤ t₁`, the contrast is nonnegative. -/
+theorem contrast_nonneg (Shat : ℝ → ℝ) (S : Θ → ℝ → ℝ) (c : ℝ) {t₀ t₁ : ℝ} (ht : t₀ ≤ t₁) (θ : Θ) :
+    0 ≤ contrast Shat S c t₀ t₁ θ :=
+  intervalIntegral.integral_nonneg ht fun _ _ ↦ sq_nonneg _
 
 /-- For `t₀ ≤ t₁`, `0 ≤ c`, a family jointly continuous on `Θ × [t₀, t₁]` and an estimate `Shat`
 with `Shat ^ c` square integrable on `[t₀, t₁]`, the contrast is continuous. -/

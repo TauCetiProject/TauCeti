@@ -399,11 +399,11 @@ theorem abs_integral_sq_sub_integral_sq_le {f g : ℝ → ℝ} {a b M δ : ℝ} 
         (ae_restrict_mem measurableSet_Icc).mono fun x hx ↦ by
           rw [Real.norm_eq_abs, abs_pow]
           exact pow_le_pow_left₀ (abs_nonneg _) (hM x hx) 2
-  rw [← _root_.intervalIntegral.integral_sub (hint f hf hfM) (hint g hg hgM), ← Real.norm_eq_abs]
-  refine (_root_.intervalIntegral.norm_integral_le_of_norm_le_const fun x hx ↦ ?_).trans_eq
+  rw [← _root_.intervalIntegral.integral_sub (hint f hf hfM) (hint g hg hgM)]
+  refine (abs_integral_le_of_abs_le_const fun x hx ↦ ?_).trans_eq
     (by rw [abs_of_nonneg (sub_nonneg.2 hab)])
   have hx' : x ∈ Icc a b := Ioc_subset_Icc_self (by rwa [uIoc_of_le hab] at hx)
-  rw [Real.norm_eq_abs, sq_sub_sq, abs_mul]
+  rw [sq_sub_sq, abs_mul]
   exact mul_le_mul ((abs_add_le _ _).trans (by linarith [hfM x hx', hgM x hx'])) (hfg x hx')
     (abs_nonneg _) (by linarith [abs_nonneg (f x), hfM x hx'])
 
