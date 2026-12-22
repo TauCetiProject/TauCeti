@@ -45,11 +45,6 @@ product space, where `(eⱼ)` is any orthonormal basis of `E` (`TauCeti.twoFormN
 def twoFormNormSq (F : E →L[ℝ] E →L[ℝ] V) : ℝ :=
   2⁻¹ * ∑ i, ∑ j, ‖F (stdOrthonormalBasis ℝ E i) (stdOrthonormalBasis ℝ E j)‖ ^ 2
 
-private theorem sum_norm_sq_eq {ι κ : Type*} [Fintype ι] [Fintype κ] (T : E →L[ℝ] V)
-    (b : OrthonormalBasis ι ℝ E) (c : OrthonormalBasis κ ℝ E) :
-    ∑ i, ‖T (b i)‖ ^ 2 = ∑ i, ‖T (c i)‖ ^ 2 := by
-  simp only [← real_inner_self_eq_norm_sq, ← T.hilbertSchmidtInner_eq_sum T]
-
 /-- **The norm of a two-form in an orthonormal basis**: `|F|² = ½ ∑_{j,k} |F(eⱼ, eₖ)|²`. -/
 theorem twoFormNormSq_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
     (F : E →L[ℝ] E →L[ℝ] V) : twoFormNormSq F = 2⁻¹ * ∑ i, ∑ j, ‖F (b i) (b j)‖ ^ 2 := by
@@ -57,12 +52,16 @@ theorem twoFormNormSq_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 
   rw [twoFormNormSq]
   congr 1
   calc ∑ i, ∑ j, ‖F (c i) (c j)‖ ^ 2 = ∑ i, ∑ j, ‖F (c i) (b j)‖ ^ 2 :=
-        Finset.sum_congr rfl fun i _ => sum_norm_sq_eq (F (c i)) c b
+        Finset.sum_congr rfl fun i _ =>
+          ((F (c i)).sq_hilbertSchmidtNorm_eq_sum c).symm.trans
+            ((F (c i)).sq_hilbertSchmidtNorm_eq_sum b)
     _ = ∑ j, ∑ i, ‖F.flip (b j) (c i)‖ ^ 2 := by
         rw [Finset.sum_comm]
         simp only [ContinuousLinearMap.flip_apply]
     _ = ∑ j, ∑ i, ‖F.flip (b j) (b i)‖ ^ 2 :=
-        Finset.sum_congr rfl fun j _ => sum_norm_sq_eq (F.flip (b j)) c b
+        Finset.sum_congr rfl fun j _ =>
+          ((F.flip (b j)).sq_hilbertSchmidtNorm_eq_sum c).symm.trans
+            ((F.flip (b j)).sq_hilbertSchmidtNorm_eq_sum b)
     _ = ∑ i, ∑ j, ‖F (b i) (b j)‖ ^ 2 := by
         rw [Finset.sum_comm]
         simp only [ContinuousLinearMap.flip_apply]
@@ -110,15 +109,12 @@ theorem sq_norm_le_two_mul_twoFormNormSq (F : E →L[ℝ] E →L[ℝ] V) :
     rw [twoFormNormSq, ← mul_assoc, mul_inv_cancel₀ two_ne_zero, one_mul]
   rw [hF]
   refine (Real.le_sqrt (norm_nonneg F) hQ0).1 ?_
-  -- Cauchy–Schwarz for `T v = ∑ i, ⟪eᵢ, v⟫ T eᵢ`.
+  -- The operator norm is dominated by the Hilbert–Schmidt norm `√(∑ i, ‖T eᵢ‖²)`.
   have key (T : E →L[ℝ] V) (v : E) : ‖T v‖ ≤ ‖v‖ * √(∑ i, ‖T (b i)‖ ^ 2) := by
-    calc ‖T v‖ = ‖∑ i, ⟪b i, v⟫ • T (b i)‖ := by
-          conv_lhs => rw [← b.sum_repr' v]
-          simp only [map_sum, map_smul]
-      _ ≤ ∑ i, ‖⟪b i, v⟫‖ * ‖T (b i)‖ := (norm_sum_le _ _).trans_eq (by simp only [norm_smul])
-      _ ≤ √(∑ i, ‖⟪b i, v⟫‖ ^ 2) * √(∑ i, ‖T (b i)‖ ^ 2) := Real.sum_mul_le_sqrt_mul_sqrt _ _ _
-      _ = ‖v‖ * √(∑ i, ‖T (b i)‖ ^ 2) := by
-          rw [b.sum_sq_norm_inner_right, Real.sqrt_sq (norm_nonneg _)]
+    rw [← T.sq_hilbertSchmidtNorm_eq_sum b, Real.sqrt_sq T.hilbertSchmidtNorm_nonneg, mul_comm]
+    exact (T.le_opNorm v).trans (by
+      gcongr
+      exact T.norm_le_hilbertSchmidtNorm b.toHilbertBasis (T.hilbertSchmidtEnergy_ne_top _))
   have key' (T : E →L[ℝ] V) (v : E) : ‖T v‖ ^ 2 ≤ ‖v‖ ^ 2 * ∑ i, ‖T (b i)‖ ^ 2 := by
     rw [← Real.sq_sqrt (show 0 ≤ ∑ i, ‖T (b i)‖ ^ 2 by positivity), ← mul_pow]
     exact pow_le_pow_left₀ (norm_nonneg _) (key T v) 2
