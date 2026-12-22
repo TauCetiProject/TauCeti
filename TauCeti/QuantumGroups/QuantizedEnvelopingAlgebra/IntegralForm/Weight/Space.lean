@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SpecializedGrading
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TorusCharacter
-import TauCeti.QuantumGroups.QuantumInteger.Laurent.Parameter
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TorusCharacter
+public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Parameter
 
 /-!
 # Vectors of weight `μ` in modules over the specialized integral form
@@ -26,6 +26,8 @@ not have independent weight spaces.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_toralWeightSpace`: an element of `U_R` of degree `ν`
   maps weight `μ` to weight `μ + ν`.
+* `exists_smul_eq_of_mem_integralToralSubalgebra` (same namespace): toral elements act on vectors of
+  weight `μ` by their values at the character `μ`.
 * `specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace` (same namespace): the value of
   `[Kᵢ; 0 choose n]` on a vector of weight `μ`.
 
@@ -123,8 +125,10 @@ theorem smul_mem_toralWeightSpace {u : IntegralFormBaseChange D R} {ν : X}
     ((LinearMap.toSpanSingleton (IntegralFormBaseChange D R) M m).restrictScalars R))).2
       (fun _ _ hc hx => by subst hc; exact one_tmul_smul_mem_toralWeightSpace hx hm) hu
 
-/-- A toral element of `U_A` acts on vectors of weight `μ` by its value at the character `μ`. -/
-private theorem exists_smul_eq_of_mem_integralToralSubalgebra (μ : X) {f : AddMonoidAlgebra K₀ Y}
+/-- A toral element of `U_A` acts on vectors of weight `μ` by its value at the character `μ`: for
+`f` in the integral toral subalgebra there are `t ∈ U_A` with image `f(K)` and `a ∈ ℤ[v, v⁻¹]` equal
+to the value of `f` at `μ`, such that `t` acts by `a`. -/
+theorem exists_smul_eq_of_mem_integralToralSubalgebra (μ : X) {f : AddMonoidAlgebra K₀ Y}
     (hf : f ∈ integralToralSubalgebra K₀ Y) :
     ∃ (t : integralForm D K₀) (a : ℤ[T;T⁻¹]), (t : U) = torusAlgHom D v f ∧
       torusCharacter D (laurentParameterUnit K₀) μ f = algebraMap ℤ[T;T⁻¹] K₀ a ∧
@@ -164,18 +168,6 @@ private theorem exists_smul_eq_of_mem_integralToralSubalgebra (μ : X) {f : AddM
     refine ⟨t * t', a * a', by simp [ht, ht'], by simp [h, h'], fun m h0 => ?_⟩
     rw [one_tmul_mul_smul, hm' m h0, smul_algebra_smul_comm, hm m h0, smul_smul, map_mul, mul_comm]
 
-/-- Every element of the toral part of `U_A` is the image of an element of
-`integralToralSubalgebra`. -/
-private theorem exists_torusAlgHom_eq {t : U} (ht : t ∈ integralFormTorus D K₀) :
-    ∃ f ∈ integralToralSubalgebra K₀ Y, torusAlgHom D v f = t := by
-  rw [integralFormTorus_def] at ht
-  refine Algebra.adjoin_le (S := (integralToralSubalgebra K₀ Y).map
-    ((torusAlgHom D v).restrictScalars ℤ[T;T⁻¹])) ?_ ht
-  rintro _ (⟨y, rfl⟩ | ⟨⟨y, c, n⟩, rfl⟩)
-  · exact ⟨_, single_mem_integralToralSubalgebra y, by simp⟩
-  · exact ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c n, by
-      simp [toralBinomial_def]⟩
-
 /-- `[Kᵢ; 0 choose n]` acts on vectors of weight `μ` by `[⟨μ, hᵢ⟩ choose n]` in `vᵢ`. -/
 theorem specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace {μ : X} {m : M}
     (hm : m ∈ toralWeightSpace D R M μ) (i : ι) (n : ℕ) :
@@ -183,8 +175,10 @@ theorem specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace {μ : X} {m 
       algebraMap ℤ[T;T⁻¹] R (laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n)) • m := by
   have hv := isGenericQuantumParameter_laurentParameter K₀
-  obtain ⟨f, hf, hft⟩ :=
-    exists_torusAlgHom_eq (simpleToralBinomial_mem_integralFormTorus D (i := i) (Or.inl hv) n)
+  have ht := simpleToralBinomial_mem_integralFormTorus D (i := i) (Or.inl hv) n
+  rw [integralFormTorus_eq_map] at ht
+  obtain ⟨f, hf, hft⟩ := ht
+  replace hft : torusAlgHom D v f = simpleToralBinomial D v i n := hft
   have hf' : f = groupAlgebraEval K₀ (D.simpleTorus i)
       (toralBinomialPolynomial (v ^ D.symmetrizer i) 0 n) := torusAlgHom_injective D v (by
     rw [hft, torusAlgHom_groupAlgebraEval, simpleToralBinomial_def, toralBinomial_def])
