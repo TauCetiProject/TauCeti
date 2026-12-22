@@ -339,12 +339,11 @@ theorem qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant {k : 
   have hF : MDiff F :=
     ((Function.Periodic.differentiable_qParam.mdifferentiable.comp mdifferentiable_coe).mul
       (ModularFormClass.holo G)).div CuspForm.discriminant.holo' discriminant_ne_zero
-  have ht := (ModularForm.tendsto_atImInfty G one_pos one_mem_strictPeriods_SL).div
+  have ht := (ModularFormClass.tendsto_atImInfty G one_pos one_mem_strictPeriods_SL).div
     tendsto_discriminant_div_qParam_atImInfty one_ne_zero
   have hbdd : IsBoundedAtImInfty F := ht.isBigO_one ℝ |>.congr_left fun τ ↦ by
     dsimp [F]
     field_simp [Function.Periodic.qParam_ne_zero, discriminant_ne_zero]
-    <;> ring
   have hA := analyticAt_cuspFunction_zero one_pos hper hF hbdd
   have hΔ := ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
     one_mem_strictPeriods_SL
@@ -354,17 +353,19 @@ theorem qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant {k : 
   have hfun : F * ⇑CuspForm.discriminant = (fun τ : ℍ ↦ 𝕢 1 τ) * ⇑G := by
     funext τ
     simp [F, discriminant_ne_zero]
-  rw [← CuspForm.coe_discriminant, ← qExpansion_mul hA hΔ, hfun,
-    qExpansion_mul hq hG, TauCeti.UpperHalfPlane.qExpansion_qParam one_pos]
+  calc
+    _ = qExpansion 1 (F * ⇑CuspForm.discriminant) := (qExpansion_mul hA hΔ).symm
+    _ = _ := by
+      rw [hfun, qExpansion_mul hq hG, TauCeti.UpperHalfPlane.qExpansion_qParam one_pos]
 
 /-- The `q`-expansion of `q j` is determined by `q j · Δ = q E₄³`: its product with the
 expansion of `Δ` is `X` times the cube of the expansion of `E₄`. -/
 theorem qExpansion_qParam_mul_j_mul_qExpansion_discriminant :
     qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * j τ) * qExpansion 1 discriminant =
       PowerSeries.X * qExpansion 1 E₄ ^ 3 := by
-  simpa only [j_apply, _root_.ModularForm.coe_pow, Pi.pow_apply,
-    _root_.ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL, mul_div_assoc] using
-    qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant (E₄.pow 3)
+  have h := qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant (E₄.pow 3)
+  rw [_root_.ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL] at h
+  simpa only [j_apply, _root_.ModularForm.coe_pow, Pi.pow_apply, mul_div_assoc] using h
 
 /-- The coefficient of `qⁿ⁺¹` in `q j · Δ = q E₄³`, as an identity of power-series
 coefficients. -/
