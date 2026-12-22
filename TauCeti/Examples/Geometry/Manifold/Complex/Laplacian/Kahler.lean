@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.Standard
 public import TauCeti.Geometry.Manifold.Complex.Laplacian.Kahler
+public import TauCeti.Geometry.Manifold.Complex.Laplacian.Kernel
 import Mathlib.Analysis.InnerProductSpace.Laplacian
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -74,10 +75,6 @@ section RiemannSurface
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ, ℂ) ∞ X]
   {κ : SmoothTwoForm 𝓘(ℝ, ℂ) X} {u : X → ℝ}
 
-/-- Every two-form on a Riemann surface is closed. -/
-theorem isClosed_of_riemannSurface (κ : SmoothTwoForm 𝓘(ℝ, ℂ) X) : κ.IsClosed :=
-  SmoothForm.isClosed_of_finrank_le finrank_real_complex.le κ
-
 /-- On a Riemann surface `2 Δ_κ` is the Laplace-Beltrami operator, for every metric `κ`. -/
 example (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold ℂ X)) {x : X}
     (hu : ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ) 2 u x) :
@@ -86,7 +83,8 @@ example (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold ℂ
     letI : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun y : X ↦ TangentSpace 𝓘(ℝ, ℂ) y) :=
       Bundle.instIsContMDiffRiemannianBundle hκ.metric
     2 * complexLaplacian ℂ κ u x = Manifold.laplaceBeltrami 𝓘(ℝ, ℂ) u x :=
-  hκ.two_mul_complexLaplacian_eq_laplaceBeltrami_of_isClosed (isClosed_of_riemannSurface κ) hu
+  hκ.two_mul_complexLaplacian_eq_laplaceBeltrami_of_isClosed
+    (SmoothForm.isClosed_of_finrank_le finrank_real_complex.le κ) hu
 
 /-- On a compact connected Riemann surface, such as `ℂ/(ℤ + iℤ)`, the kernel of the complex
 Laplacian is the constants. -/

@@ -10,10 +10,8 @@ public import TauCeti.Geometry.Manifold.Complex.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.Continuity
 import TauCeti.Geometry.Manifold.Complex.FormPowIntegral.Volume
-import TauCeti.Geometry.Manifold.Complex.HessianEquation.Uniqueness
 import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Symplectic.Manifold.Kahler.Connection
-import Mathlib.Topology.Separation.Connected
 
 /-!
 # The complex Laplacian of a Kähler metric
@@ -28,13 +26,13 @@ theorem for `g` then gives Green's identity for the measure `κⁿ = n! dvol_g`:
 
 `∫ v Δ_κ u κⁿ = -(1/2) ∫ ⟨∇v, ∇u⟩_g κⁿ`.
 
-In particular `Δ_κ` is symmetric and nonpositive for `κⁿ`, with `∫ u Δ_κ u κⁿ = -∫ |∂u|²_κ κⁿ`,
-where `|∂u|²_κ = |∇u|²_g / 2` is the trace with respect to `κ` of `i ∂u ∧ ∂bar u`.
+In particular `Δ_κ` is symmetric and nonpositive for `κⁿ`, with
+`∫ u Δ_κ u κⁿ = -(1/2) ∫ |∇u|²_g κⁿ`. Mathematically this is `-∫ |∂u|²_κ κⁿ`, since the trace
+`|∂u|²_κ` of `i ∂u ∧ ∂bar u` with respect to `κ` is `|∇u|²_g / 2`; that identification is not
+proved here.
 
-On a compact connected `X` the kernel of `Δ_κ` is the constants. This holds for every Hermitian
-metric, closed or not: if `Δ_κ u = 0`, then `u` and `0` are both admissible solutions of
-`Σ_j λ_j(κ + i ∂∂bar u) = n`, and the strong maximum principle makes such solutions differ by a
-constant.
+The kernel of `Δ_κ` on a compact connected manifold, which holds for every Hermitian metric, is in
+`TauCeti.Geometry.Manifold.Complex.Laplacian.Kernel`.
 
 ## Main results
 
@@ -46,8 +44,6 @@ constant.
 * `TauCeti.SmoothTwoForm.Compatible.formPowIntegral_mul_complexLaplacian_comm`: `Δ_κ` is symmetric.
 * `TauCeti.SmoothTwoForm.Compatible.formPowIntegral_mul_complexLaplacian_self_nonpos`: `Δ_κ` is
   nonpositive.
-* `TauCeti.SmoothTwoForm.Compatible.complexLaplacian_eq_zero_iff_exists_eq_const`: the kernel of
-  `Δ_κ` on a compact connected manifold is the constants.
 -/
 
 public section
@@ -97,11 +93,7 @@ theorem hodgeLaplacian_ofFunction_eq_neg_two_mul_complexLaplacian (hκ : κ.Comp
     Bundle.instIsContMDiffRiemannianBundle hκ.metric
   have h := hκ.two_mul_complexLaplacian_eq_laplaceBeltrami_of_isClosed hdκ
     ((u.contMDiff.of_le (by simp : (2 : WithTop ℕ∞) ≤ ∞)) x)
-  have h' := congrArg (fun φ : RoughForm 𝓘(ℝ, E) X ℝ 0 ↦ φ x 0)
-    (SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami o hl (SmoothForm.ofFunction u))
-  refine h'.trans ?_
-  simp only [RoughForm.ofFunction_apply, SmoothForm.coe_ofFunction, Pi.neg_apply]
-  rw [neg_mul, h]
+  rw [SmoothForm.hodgeLaplacian_ofFunction_apply_zero o hl u x, neg_mul, h]
 
 section Green
 
@@ -159,7 +151,8 @@ theorem formPowIntegral_mul_complexLaplacian_comm (hκ : κ.Compatible J) (hdκ 
   simp only [real_inner_comm]
 
 /-- **The energy identity of the Kähler Laplacian**: `∫ u Δ_κ u κⁿ = -(1/2) ∫ |∇u|²_g κⁿ` for a
-compactly supported `C²` function `u`. The right-hand side is `-∫ |∂u|²_κ κⁿ`. -/
+compactly supported `C²` function `u`. Mathematically the right-hand side is `-∫ |∂u|²_κ κⁿ`,
+since `|∂u|²_κ = |∇u|²_g / 2`; that identification is not proved here. -/
 theorem formPowIntegral_mul_complexLaplacian_self (hκ : κ.Compatible J) (hdκ : κ.IsClosed)
     (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) (huc : HasCompactSupport u) :
     letI : RiemannianBundle (fun y : X ↦ TangentSpace 𝓘(ℝ, E) y) :=
@@ -192,54 +185,6 @@ theorem formPowIntegral_mul_complexLaplacian_self_nonpos (hκ : κ.Compatible J)
   linarith
 
 end Green
-
-section Kernel
-
-variable [CompactSpace X] [PreconnectedSpace X]
-
-/-- **A function with zero complex Laplacian is constant**, on a compact connected complex manifold
-with any Hermitian metric `κ`, closed or not. -/
-theorem exists_eq_const_of_complexLaplacian_eq_zero
-    (hκ : κ.Compatible J) (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u)
-    (h : ∀ x, complexLaplacian E κ u x = 0) : ∃ a : ℝ, u = fun _ ↦ a := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · have : DiscreteTopology X := ChartedSpace.discreteTopology E X
-    have : Subsingleton X := PreconnectedSpace.trivial_of_discrete
-    rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
-    · exact ⟨0, funext fun x ↦ isEmptyElim x⟩
-    · exact ⟨u x₀, funext fun x ↦ congrArg u (Subsingleton.elim x x₀)⟩
-  have hn : 0 < finrank ℂ E := finrank_pos
-  have : Nonempty (Fin (finrank ℂ E)) := ⟨⟨0, hn⟩⟩
-  have hsum {w : X → ℝ} (hw : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 w)
-      (h : ∀ x, complexLaplacian E κ w x = 0) (x : X) :
-      ∑ i, relEigenvalueFunction E κ κ.val w x i = finrank ℂ E := by
-    have hs := hκ.relEigenvalueFunction_add_smul_self (α := 0) (x := x) (fun _ _ ↦ by simp)
-      (hw x) 1
-    rw [zero_add, one_smul] at hs
-    have h0 := h x
-    rw [complexLaplacian_def] at h0
-    simp [hs, Finset.sum_add_distrib, h0]
-  have hadm {w : X → ℝ} (hw : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 w)
-      (h : ∀ x, complexLaplacian E κ w x = 0) :
-      IsAdmissiblePotential κ κ.val {μ | 0 < ∑ i, μ i} w :=
-    ⟨hw, fun x ↦ by rw [Set.mem_ofPred_eq, hsum hw h x]; exact_mod_cast hn⟩
-  have h0 (x : X) : complexLaplacian E κ (fun _ ↦ (0 : ℝ)) x = 0 := complexLaplacian_const κ 0 x
-  obtain ⟨a, ha⟩ := (hadm contMDiff_const h0).exists_sub_eq_const (hadm hu h)
-    (fun x ↦ (hsum hu h x).trans (hsum contMDiff_const h0 x).symm) isAdmissiblePair_sum
-    (convex_halfSpace_gt (by constructor <;> simp [Finset.sum_add_distrib, Finset.mul_sum]) 0) hκ
-    (κ.isSmoothForm.of_le (by simp)) fun x ↦ hκ.invariant.apply_I_smul_I_smul x
-  exact ⟨a, funext fun x ↦ by simpa using congrFun ha x⟩
-
-/-- **The kernel of the complex Laplacian is the constants**, on a compact connected complex
-manifold with any Hermitian metric `κ`, closed or not. -/
-theorem complexLaplacian_eq_zero_iff_exists_eq_const
-    (hκ : κ.Compatible J) (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) :
-    (∀ x, complexLaplacian E κ u x = 0) ↔ ∃ a : ℝ, u = fun _ ↦ a :=
-  ⟨hκ.exists_eq_const_of_complexLaplacian_eq_zero hu, by
-    rintro ⟨a, rfl⟩ x
-    exact complexLaplacian_const κ a x⟩
-
-end Kernel
 
 end SmoothTwoForm.Compatible
 
