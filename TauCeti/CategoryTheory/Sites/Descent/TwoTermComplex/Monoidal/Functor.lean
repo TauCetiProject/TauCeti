@@ -55,7 +55,7 @@ omit [(quotientGroupoid K).IsPrestack J] in
 variable {A B} in
 /-- Local sections of `q^* A + q^* B` and of `q^* (A + B)` over the same morphism to `V` have
 components in `A` over the same morphism to `U`. -/
-lemma pullFunctor_fst_eq ⦃T : C⦄ ⦃i j : A.ι × B.ι⦄
+lemma comp_fst_comp_fst_comp_eq_of_comp_eq ⦃T : C⦄ ⦃i j : A.ι × B.ι⦄
     {a : T ⟶ pullback (pullback.snd (A.f i.1) q) (pullback.snd (B.f i.2) q)}
     {b : T ⟶ pullback (tensorCover A B j) q}
     (h : a ≫ pullback.fst _ _ ≫ pullback.snd _ _ = b ≫ pullback.snd _ _) :
@@ -70,7 +70,7 @@ omit [(quotientGroupoid K).IsPrestack J] in
 variable {A B} in
 /-- Local sections of `q^* A + q^* B` and of `q^* (A + B)` over the same morphism to `V` have
 components in `B` over the same morphism to `U`. -/
-lemma pullFunctor_snd_eq ⦃T : C⦄ ⦃i j : A.ι × B.ι⦄
+lemma comp_snd_comp_fst_comp_eq_of_comp_eq ⦃T : C⦄ ⦃i j : A.ι × B.ι⦄
     {a : T ⟶ pullback (pullback.snd (A.f i.1) q) (pullback.snd (B.f i.2) q)}
     {b : T ⟶ pullback (tensorCover A B j) q}
     (h : a ≫ pullback.fst _ _ ≫ pullback.snd _ _ = b ≫ pullback.snd _ _) :
@@ -104,16 +104,16 @@ def pullFunctorμ : Obj.pullObj q A ⊗ Obj.pullObj q B ⟶ Obj.pullObj q (A ⊗
       (b : T ⟶ pullback (tensorCover A B j) q) h ↦
         transition A (a ≫ pullback.fst _ _ ≫ pullback.fst _ _)
           (b ≫ pullback.fst _ _ ≫ pullback.fst _ _)
-          (pullFunctor_fst_eq q h) +
+          (comp_fst_comp_fst_comp_eq_of_comp_eq q h) +
         transition B (a ≫ pullback.snd _ _ ≫ pullback.fst _ _)
           (b ≫ pullback.fst _ _ ≫ pullback.snd _ _)
-          (pullFunctor_snd_eq q h))
+          (comp_snd_comp_fst_comp_eq_of_comp_eq q h))
     (fun T i j a b h ↦ by
       rw [sec_tensorObj, sec_pullObj, sec_pullObj, sec_pullObj, sec_tensorObj]
       simp only [map_add, TwoTermComplex.map_right_map_right, ← op_comp]
       exact (add_add_add_comm _ _ _ _).trans (congrArg₂ (· + ·)
-        (d_transition_add A _ _ (pullFunctor_fst_eq q h))
-        (d_transition_add B _ _ (pullFunctor_snd_eq q h))))
+        (d_transition_add A _ _ (comp_fst_comp_fst_comp_eq_of_comp_eq q h))
+        (d_transition_add B _ _ (comp_snd_comp_fst_comp_eq_of_comp_eq q h))))
     (fun T i j a b h T' g ↦ by simp only [map_add, map_transition, Category.assoc])
     (fun T i i' j j' a a' b b' h h' ha hb ↦ by
       obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
@@ -138,9 +138,9 @@ lemma localLabel_pullFunctorμ ⦃T : C⦄ ⦃i j : A.ι × B.ι⦄
     (h : a ≫ pullback.fst _ _ ≫ pullback.snd _ _ = b ≫ pullback.snd _ _) :
     localLabel (pullFunctorμ q A B) a b h =
       transition A (a ≫ pullback.fst _ _ ≫ pullback.fst _ _)
-          (b ≫ pullback.fst _ _ ≫ pullback.fst _ _) (pullFunctor_fst_eq q h) +
+          (b ≫ pullback.fst _ _ ≫ pullback.fst _ _) (comp_fst_comp_fst_comp_eq_of_comp_eq q h) +
         transition B (a ≫ pullback.snd _ _ ≫ pullback.fst _ _)
-          (b ≫ pullback.fst _ _ ≫ pullback.snd _ _) (pullFunctor_snd_eq q h) :=
+          (b ≫ pullback.fst _ _ ≫ pullback.snd _ _) (comp_snd_comp_fst_comp_eq_of_comp_eq q h) :=
   localLabel_homOfLabel (A := Obj.pullObj q A ⊗ Obj.pullObj q B) (B := Obj.pullObj q (A ⊗ B))
     _ _ _ _ a b h
 
@@ -310,14 +310,9 @@ def mapFunctorμ : Obj.mapObj (quotientGroupoidMap φ) A ⊗ Obj.mapObj (quotien
       (b : T ⟶ pullback (A.f j.1) (B.f j.2)) h ↦
         (φ.app _).left.hom (transition (A ⊗ B) a b h))
     (fun T i j a b h ↦ by
-      rw [sec_tensorObj, sec_mapObj, sec_mapObj, sec_mapObj,
-        ← TwoTermComplex.app_right_apply_hom, ← TwoTermComplex.app_right_map_right,
-        ← TwoTermComplex.app_right_map_right, ← map_add, ← sec_tensorObj,
-        ← TwoTermComplex.app_right_map_right]
-      refine (congrArg (_ + ·)
-        (TwoTermComplex.app_right_map_right φ a.op (sec (A ⊗ B) i)).symm).trans ?_
-      rw [← map_add]
-      exact congrArg _ (d_transition_add (A ⊗ B) a b h))
+      simpa only [map_add, sec_tensorObj, sec_mapObj, TwoTermComplex.app_right_apply_hom,
+        TwoTermComplex.app_right_map_right] using
+        congrArg (φ.app _).right.hom (d_transition_add (A ⊗ B) a b h))
     (fun T i j a b h T' g ↦ by
       rw [← TwoTermComplex.app_left_map_left, map_transition])
     (fun T i i' j j' a a' b b' h h' ha hb ↦ by
@@ -343,7 +338,7 @@ lemma localLabel_mapFunctorμ ⦃T : C⦄ ⦃i j : A.ι × B.ι⦄ (a : T ⟶ pu
     localLabel (mapFunctorμ φ A B) a b h = (φ.app _).left.hom (transition (A ⊗ B) a b h) :=
   localLabel_homOfLabel
     (A := Obj.mapObj (quotientGroupoidMap φ) A ⊗ Obj.mapObj (quotientGroupoidMap φ) B)
-    (B := Obj.mapObj (quotientGroupoidMap φ) (A ⊗ B))    _ _ _ _ a b h
+    (B := Obj.mapObj (quotientGroupoidMap φ) (A ⊗ B)) _ _ _ _ a b h
 
 /-- The image `φ(A)` of an object of `h¹/h⁰(K)`. -/
 private abbrev mapO : Obj.{v} J (quotientGroupoid K') U :=

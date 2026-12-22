@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
+public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.PicardGroupoid
 
 /-!
@@ -27,9 +28,6 @@ The stack condition is not part of the structure.
 ## Main declarations
 
 * `TauCeti.Stack.StrictlyCommPicard`: strictly commutative Picard structures.
-* `TauCeti.Stack.StrictlyCommPicard.μPiNatIso`,
-  `TauCeti.Stack.StrictlyCommPicard.εConstNatIso`: the comparisons `μ` and `ε` of a monoidal
-  functor, as natural isomorphisms.
 * `TauCeti.Stack.StrictlyCommPicard.add`, `TauCeti.Stack.StrictlyCommPicard.zero`: addition and
   zero as morphisms of pseudofunctors.
 * `TauCeti.Stack.StrictlyCommPicardMap`: additive structures on morphisms.
@@ -41,9 +39,10 @@ The stack condition is not part of the structure.
 * P. Deligne, *La formule de dualité globale*, SGA 4, Exposé XVIII, §1.4.
 -/
 
-universe v' u' v u v₁ u₁ v₂ u₂ v₃ u₃
+universe v' u' v u
 
 open CategoryTheory Bicategory Opposite MonoidalCategory Functor.LaxMonoidal
+open Functor.Monoidal (μPiNatIso εConstNatIso)
 open scoped Pseudofunctor.StrongTrans
 
 -- The bodies are exposed: the types of the characterizing lemmas `add_naturality_hom_app`,
@@ -94,35 +93,6 @@ attribute [instance_reducible, instance] StrictlyCommPicard.monoidalObj
 attribute [instance] StrictlyCommPicard.picardObj
 
 namespace StrictlyCommPicard
-
-section Functor
-
-variable (D : Type u₁) [Category.{v₁} D] [MonoidalCategory D]
-
-/-- The tensor product of a monoidal category, as a functor on pairs of objects written as families
-indexed by `Fin 2`. This is `MonoidalCategory.tensor` with `Fin 2 → D` in place of `D × D`. -/
-abbrev piTensor : (∀ _ : Fin 2, D) ⥤ D where
-  obj x := x 0 ⊗ x 1
-  map φ := φ 0 ⊗ₘ φ 1
-  map_id _ := id_tensorHom_id _ _
-  map_comp _ _ := (tensorHom_comp_tensorHom _ _ _ _).symm
-
-variable {D} {E : Type u₂} [Category.{v₂} E] [MonoidalCategory E] (G : D ⥤ E) [G.Monoidal]
-
-/-- The tensorators `μ` of a monoidal functor, as a natural isomorphism of functors on families
-indexed by `Fin 2`. This is `Functor.Monoidal.μNatIso` with `Fin 2 → D` in place of `D × D`. -/
-@[simps!]
-def μPiNatIso : Functor.pi (fun _ : Fin 2 ↦ G) ⋙ piTensor E ≅ piTensor D ⋙ G :=
-  NatIso.ofComponents (fun x ↦ Functor.Monoidal.μIso G (x 0) (x 1))
-    (fun φ ↦ μ_natural G (φ 0) (φ 1))
-
-/-- The unit comparison `ε` of a monoidal functor, as an isomorphism of constant functors. -/
-@[simps!]
-def εConstNatIso (S : Type u₃) [Category.{v₃} S] :
-    (Functor.const S).obj (𝟙_ E) ≅ (Functor.const S).obj (𝟙_ D) ⋙ G :=
-  NatIso.ofComponents (fun _ ↦ Functor.Monoidal.εIso G) (fun _ ↦ by simp)
-
-end Functor
 
 variable (F G : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', u'}) [StrictlyCommPicard F]
   [StrictlyCommPicard G]

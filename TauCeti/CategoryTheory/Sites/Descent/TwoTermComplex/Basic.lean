@@ -429,22 +429,12 @@ def quotientGroupoidMap (φ : K ⟶ K') : StrongTrans (quotientGroupoid K) (quot
     simp
   naturality_id X := by
     ext M
-    simp only [Cat.Hom.comp_toFunctor, Functor.toCatHom_toFunctor, Functor.comp_obj,
-      Cat.Hom.id_toFunctor, Functor.id_obj, Cat.Hom.isoMk_hom, Cat.Hom.toNatTrans_comp,
-      NatTrans.toCatHom₂_toNatTrans, Cat.whiskerLeft_toNatTrans, NatTrans.comp_app,
-      NatIso.ofComponents_hom_app, isoMk_hom, Functor.whiskerLeft_app, label_comp, label_homMk,
-      label_mapId_hom_app, add_zero, Cat.whiskerRight_toNatTrans, Cat.leftUnitor_hom_toNatTrans,
-      Cat.rightUnitor_inv_toNatTrans, Functor.whiskerRight_app, Functor.leftUnitor_hom_app,
-      Functor.rightUnitor_inv_app, Category.comp_id, label_mapApp_map, map_zero]
+    -- `Cat.leftUnitor_hom` and `Cat.rightUnitor_inv` would rewrite the unitors to identities of
+    -- `1`-morphisms before their components are evaluated.
+    simp [label_mapApp_map, -Cat.leftUnitor_hom, -Cat.rightUnitor_inv]
   naturality_comp f g := by
     ext M
-    simp only [Cat.Hom.comp_toFunctor, Functor.toCatHom_toFunctor, Functor.comp_obj,
-      Cat.Hom.isoMk_hom, Cat.Hom.toNatTrans_comp, NatTrans.toCatHom₂_toNatTrans,
-      Cat.whiskerLeft_toNatTrans, NatTrans.comp_app, NatIso.ofComponents_hom_app, isoMk_hom,
-      Functor.whiskerLeft_app, label_comp, label_homMk, label_mapComp_hom_app, add_zero,
-      Cat.whiskerRight_toNatTrans, Cat.associator_hom_toNatTrans, Cat.associator_inv_toNatTrans,
-      Functor.whiskerRight_app, Functor.associator_hom_app, Functor.associator_inv_app,
-      Category.comp_id, Category.id_comp, label_mapApp_map, map_zero, label_map_map]
+    simp [label_mapApp_map]
 
 /-- The strong transformation induced by `φ` applies `φ¹` to the underlying elements. -/
 @[simp]

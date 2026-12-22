@@ -57,8 +57,9 @@ section Pair
 omit [HasPullbacks C] in
 /-- Local sections of two common refinements over the same morphism to `U` have first components
 over the same morphism to `U`. -/
-lemma fst_eq_of_comp_eq {X Y X' Y' T : C} {f : X ⟶ U} {g : Y ⟶ U} {f' : X' ⟶ U} {g' : Y' ⟶ U}
-    [HasPullback f g] [HasPullback f' g'] {a : T ⟶ pullback f g} {b : T ⟶ pullback f' g'}
+lemma comp_fst_comp_eq_of_comp_eq {X Y X' Y' T : C} {f : X ⟶ U} {g : Y ⟶ U}
+    {f' : X' ⟶ U} {g' : Y' ⟶ U} [HasPullback f g] [HasPullback f' g']
+    {a : T ⟶ pullback f g} {b : T ⟶ pullback f' g'}
     (h : a ≫ pullback.fst f g ≫ f = b ≫ pullback.fst f' g' ≫ f') :
     (a ≫ pullback.fst f g) ≫ f = (b ≫ pullback.fst f' g') ≫ f' := by
   simpa only [Category.assoc] using h
@@ -66,8 +67,9 @@ lemma fst_eq_of_comp_eq {X Y X' Y' T : C} {f : X ⟶ U} {g : Y ⟶ U} {f' : X' �
 omit [HasPullbacks C] in
 /-- Local sections of two common refinements over the same morphism to `U` have second components
 over the same morphism to `U`. -/
-lemma snd_eq_of_comp_eq {X Y X' Y' T : C} {f : X ⟶ U} {g : Y ⟶ U} {f' : X' ⟶ U} {g' : Y' ⟶ U}
-    [HasPullback f g] [HasPullback f' g'] {a : T ⟶ pullback f g} {b : T ⟶ pullback f' g'}
+lemma comp_snd_comp_eq_of_comp_eq {X Y X' Y' T : C} {f : X ⟶ U} {g : Y ⟶ U}
+    {f' : X' ⟶ U} {g' : Y' ⟶ U} [HasPullback f g] [HasPullback f' g']
+    {a : T ⟶ pullback f g} {b : T ⟶ pullback f' g'}
     (h : a ≫ pullback.fst f g ≫ f = b ≫ pullback.fst f' g' ≫ f') :
     (a ≫ pullback.snd f g) ≫ g = (b ≫ pullback.snd f' g') ≫ g' := by
   simpa only [Category.assoc, ← pullback.condition] using h
@@ -98,11 +100,11 @@ abbrev tensorObj : Obj.{v} J (quotientGroupoid K) U :=
     (fun p ↦ (K.map (pullback.fst (A.f p.1) (B.f p.2)).op).right.hom (sec A p.1) +
       (K.map (pullback.snd (A.f p.1) (B.f p.2)).op).right.hom (sec B p.2))
     (fun _ _ _ a b h ↦ transition A (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _)
-        (fst_eq_of_comp_eq h) +
-      transition B (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _) (snd_eq_of_comp_eq h))
+        (comp_fst_comp_eq_of_comp_eq h) +
+      transition B (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _) (comp_snd_comp_eq_of_comp_eq h))
     (fun T p p' a b h ↦ by
-      have h₁ := d_transition_add A _ _ (fst_eq_of_comp_eq h)
-      have h₂ := d_transition_add B _ _ (snd_eq_of_comp_eq h)
+      have h₁ := d_transition_add A _ _ (comp_fst_comp_eq_of_comp_eq h)
+      have h₂ := d_transition_add B _ _ (comp_snd_comp_eq_of_comp_eq h)
       simp only [map_add, TwoTermComplex.map_right_map_right, ← op_comp, ← h₁, ← h₂]
       abel)
     (fun T p p' a b h T' g ↦ by simp only [map_add, map_transition, Category.assoc])
@@ -136,11 +138,11 @@ variable [(quotientGroupoid K).IsPrestack J] {A B D E}
 def tensorHom {A' B' : Obj.{v} J (quotientGroupoid K) U} (φ : A ⟶ A') (ψ : B ⟶ B') :
     tensorObj A B ⟶ tensorObj A' B' :=
   homOfLabel (fun _ _ _ a b h ↦ localLabel φ (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _)
-        (fst_eq_of_comp_eq h) +
-      localLabel ψ (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _) (snd_eq_of_comp_eq h))
+        (comp_fst_comp_eq_of_comp_eq h) +
+      localLabel ψ (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _) (comp_snd_comp_eq_of_comp_eq h))
     (fun T p p' a b h ↦ by
-      have h₁ := d_localLabel_add φ _ _ (fst_eq_of_comp_eq h)
-      have h₂ := d_localLabel_add ψ _ _ (snd_eq_of_comp_eq h)
+      have h₁ := d_localLabel_add φ _ _ (comp_fst_comp_eq_of_comp_eq h)
+      have h₂ := d_localLabel_add ψ _ _ (comp_snd_comp_eq_of_comp_eq h)
       simp only [sec_ofCocycle, map_add, TwoTermComplex.map_right_map_right, ← op_comp, ← h₁, ← h₂]
       abel)
     (fun T p p' a b h T' g ↦ by simp only [map_add, map_localLabel, Category.assoc])
@@ -204,7 +206,7 @@ def rightUnitorHom : tensorObj A (tensorUnit J K U) ⟶ A :=
       simp only [transition_ofCocycle, add_zero, transition_add_transition])
 
 /-- The commutativity morphism `A + B ⟶ B + A`, labelled by transition sections. -/
-def braidingHom : tensorObj A B ⟶ tensorObj B A :=
+private def braidingHom : tensorObj A B ⟶ tensorObj B A :=
   homOfLabel (fun T p p' (a : T ⟶ pullback (A.f p.1) (B.f p.2))
       (b : T ⟶ pullback (B.f p'.1) (A.f p'.2)) h ↦
         transition A (a ≫ pullback.fst _ _) (b ≫ pullback.snd _ _)
@@ -243,6 +245,16 @@ def tensorNegHom : tensorObj A (negObj A) ⟶ tensorUnit J K U :=
       rw [add_right_comm, transition_add_transition, ← sub_eq_add_neg, sub_eq_iff_eq_add,
         transition_add_transition])
 
+/-- The labels of `A + (-A) ⟶ 0` are the transition sections of `A` between the two components of a
+local section. -/
+@[simp]
+lemma localLabel_tensorNegHom ⦃T : C⦄ ⦃p : A.ι × A.ι⦄ ⦃i : PUnit⦄
+    (a : T ⟶ pullback (A.f p.1) (A.f p.2)) (b : T ⟶ U) (h : a ≫ tensorCover A A p = b ≫ 𝟙 U) :
+    localLabel (tensorNegHom A) (i := p) (j := i) a b h =
+      transition A (a ≫ pullback.fst _ _) (a ≫ pullback.snd _ _)
+        (by simp only [Category.assoc, pullback.condition]) :=
+  localLabel_homOfLabel (A := tensorObj A (negObj A)) (B := tensorUnit J K U) _ _ _ _ a b h
+
 /-- Addition of objects and morphisms of `h¹/h⁰(K)` over `U`, with the coherence isomorphisms
 labelled by transition sections. -/
 instance monoidalCategoryStruct : MonoidalCategoryStruct (Obj.{v} J (quotientGroupoid K) U) where
@@ -271,8 +283,9 @@ lemma transition_tensorObj ⦃T : C⦄ ⦃p p' : A.ι × B.ι⦄
     (a : T ⟶ pullback (A.f p.1) (B.f p.2)) (b : T ⟶ pullback (A.f p'.1) (B.f p'.2))
     (h : a ≫ tensorCover A B p = b ≫ tensorCover A B p') :
     transition (A ⊗ B) a b h =
-      transition A (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _) (fst_eq_of_comp_eq h) +
-      transition B (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _) (snd_eq_of_comp_eq h) := by
+      transition A (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _) (comp_fst_comp_eq_of_comp_eq h) +
+      transition B (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _)
+        (comp_snd_comp_eq_of_comp_eq h) := by
   refine .trans (b := transition (tensorObj A B) a b h) rfl ?_
   simp only [transition_ofCocycle]
 
@@ -306,8 +319,8 @@ lemma localLabel_tensorHom (φ : A ⟶ A') (ψ : B ⟶ B') ⦃p : A.ι × B.ι�
     (a : T ⟶ pullback (A.f p.1) (B.f p.2)) (b : T ⟶ pullback (A'.f p'.1) (B'.f p'.2))
     (h : a ≫ tensorCover A B p = b ≫ tensorCover A' B' p') :
     localLabel (φ ⊗ₘ ψ) a b h =
-      localLabel φ (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _) (fst_eq_of_comp_eq h) +
-      localLabel ψ (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _) (snd_eq_of_comp_eq h) :=
+      localLabel φ (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _) (comp_fst_comp_eq_of_comp_eq h) +
+      localLabel ψ (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _) (comp_snd_comp_eq_of_comp_eq h) :=
   localLabel_homOfLabel (A := tensorObj A B) (B := tensorObj A' B') _ _ _ _ a b h
 
 /-- The labels of `A ◁ ψ` are the sums of transition sections of `A` and labels of `ψ`. -/
@@ -316,8 +329,8 @@ lemma localLabel_whiskerLeft (ψ : B ⟶ B') ⦃p : A.ι × B.ι⦄ ⦃p' : A.ι
     (a : T ⟶ pullback (A.f p.1) (B.f p.2)) (b : T ⟶ pullback (A.f p'.1) (B'.f p'.2))
     (h : a ≫ tensorCover A B p = b ≫ tensorCover A B' p') :
     localLabel (A ◁ ψ) a b h =
-      transition A (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _) (fst_eq_of_comp_eq h) +
-      localLabel ψ (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _) (snd_eq_of_comp_eq h) :=
+      transition A (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _) (comp_fst_comp_eq_of_comp_eq h) +
+      localLabel ψ (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _) (comp_snd_comp_eq_of_comp_eq h) :=
   (localLabel_tensorHom (𝟙 A) ψ a b h).trans (by rw [localLabel_id])
 
 /-- The labels of `φ ▷ B` are the sums of labels of `φ` and transition sections of `B`. -/
@@ -326,8 +339,8 @@ lemma localLabel_whiskerRight (φ : A ⟶ A') ⦃p : A.ι × B.ι⦄ ⦃p' : A'.
     (a : T ⟶ pullback (A.f p.1) (B.f p.2)) (b : T ⟶ pullback (A'.f p'.1) (B.f p'.2))
     (h : a ≫ tensorCover A B p = b ≫ tensorCover A' B p') :
     localLabel (φ ▷ B) a b h =
-      localLabel φ (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _) (fst_eq_of_comp_eq h) +
-      transition B (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _) (snd_eq_of_comp_eq h) :=
+      localLabel φ (a ≫ pullback.fst _ _) (b ≫ pullback.fst _ _) (comp_fst_comp_eq_of_comp_eq h) +
+      transition B (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _) (comp_snd_comp_eq_of_comp_eq h) :=
   (localLabel_tensorHom φ (𝟙 B) a b h).trans (by rw [localLabel_id])
 
 /-- The labels of the associator are sums of transition sections. -/
@@ -379,8 +392,10 @@ instance monoidalCategory : MonoidalCategory (Obj.{v} J (quotientGroupoid K) U) 
     (tensorHom_comp_tensorHom := fun φ φ' ψ ψ' ↦ .symm <| eq_comp_of_localLabel
       fun T p p' p'' a b d h h' ↦ by
         simp only [localLabel_tensorHom]
-        rw [localLabel_comp φ ψ _ _ _ (fst_eq_of_comp_eq h) (fst_eq_of_comp_eq h'),
-          localLabel_comp φ' ψ' _ _ _ (snd_eq_of_comp_eq h) (snd_eq_of_comp_eq h'),
+        rw [localLabel_comp φ ψ _ _ _ (comp_fst_comp_eq_of_comp_eq h)
+            (comp_fst_comp_eq_of_comp_eq h'),
+          localLabel_comp φ' ψ' _ _ _ (comp_snd_comp_eq_of_comp_eq h)
+            (comp_snd_comp_eq_of_comp_eq h'),
           add_add_add_comm])
     (associator_naturality := fun {A B D A' B' D'} φ ψ χ ↦
       hom_ext_of_sieve (J.intersection_covering ((A' ⊗ B') ⊗ D').mem (A ⊗ B ⊗ D).mem)
@@ -500,7 +515,7 @@ private lemma localLabel_braidingHom {A B : Obj.{v} J (quotientGroupoid K) U} �
   localLabel_homOfLabel (A := tensorObj A B) (B := tensorObj B A) _ _ _ _ a b h
 
 /-- The braiding of `h¹/h⁰(K)` over `U` is the commutativity morphism of addition. -/
-instance braidedCategory : BraidedCategory (Obj.{v} J (quotientGroupoid K) U) where
+@[no_expose] instance braidedCategory : BraidedCategory (Obj.{v} J (quotientGroupoid K) U) where
   braiding A B := asIso (X := A ⊗ B) (Y := B ⊗ A) (braidingHom A B)
   braiding_naturality_right A B B' ψ := hom_ext_of_sieve
     (J.intersection_covering (A ⊗ B').mem (B ⊗ A).mem)
