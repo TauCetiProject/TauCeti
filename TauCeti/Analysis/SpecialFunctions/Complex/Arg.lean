@@ -55,6 +55,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
+* `Complex.exists_arg_pow_div_pi_eq`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even integer.
 * `Complex.arg_pos_of_im_pos`: a point of the open upper half-plane has positive argument.
 * `Complex.arg_pos_iff`: a complex number has positive argument exactly when it lies in the open
   upper half-plane or on the negative real axis.
@@ -202,6 +203,15 @@ theorem exists_arg_div_add_arg_eq {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0
   rw [← Real.Angle.coe_sub, Real.Angle.angle_eq_iff_two_pi_dvd_sub] at h
   obtain ⟨m, hm⟩ := h
   exact ⟨m, by linarith⟩
+
+/-- The argument of a power, in units of `π`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even
+integer. -/
+theorem exists_arg_pow_div_pi_eq (z : ℂ) (n : ℕ) :
+    ∃ k : ℤ, arg (z ^ n) / π = n * (arg z / π) + 2 * k := by
+  have h : (arg (z ^ n) : Real.Angle) = ((n * arg z : ℝ) : Real.Angle) := by
+    rw [arg_pow_coe_angle, ← nsmul_eq_mul, Real.Angle.coe_nsmul]
+  obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.mp h
+  exact ⟨k, by field_simp; linarith⟩
 
 /-- A point of the open upper half-plane has positive argument. -/
 theorem arg_pos_of_im_pos {z : ℂ} (hz : 0 < z.im) : 0 < arg z :=

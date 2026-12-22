@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Power
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
@@ -291,7 +291,7 @@ theorem arg_div_pi_mem_span_frobeniusAngles {P : ℤ[X]} {z : ℂ} (hz : z ∈ P
     rw [← h]
     exact Multiset.mem_map_of_mem _ hz
   have harg : arg (conj z) = -arg z := by
-    rw [arg_conj, if_neg (arg_lt_pi_iff.mpr (Or.inr him.ne)).ne]
+    rw [arg_conj, ite_eq_right (arg_lt_pi_iff.mpr (Or.inr him.ne)).ne]
   have hmem : arg (conj z) / Real.pi ∈
       Submodule.span ℚ (insert (1 : ℝ) {θ | θ ∈ frobeniusAngles P}) :=
     Submodule.subset_span (Set.mem_insert_of_mem _
@@ -300,27 +300,17 @@ theorem arg_div_pi_mem_span_frobeniusAngles {P : ℤ[X]} {z : ℂ} (hz : z ∈ P
 
 /-- A Weil power with positive exponent has the same angle rank as the original monic
 polynomial. -/
+@[simp]
 theorem angleRank_weilPower {P : ℤ[X]} (hP : P.Monic) {r : ℕ} (hr : 0 < r) :
     angleRank (weilPower hP r) = angleRank P := by
   have key (α : ℂ) : ∃ k : ℤ, arg (α ^ r) / Real.pi =
       (r : ℚ) • (arg α / Real.pi) + (2 * k : ℚ) • (1 : ℝ) := by
-    -- `arg (α ^ r) = r * arg α + 2 * π * k` for an integer `k`
-    have h : (arg (α ^ r) : Real.Angle) = ((r * arg α : ℝ) : Real.Angle) := by
-      rw [arg_pow_coe_angle, ← nsmul_eq_mul, Real.Angle.coe_nsmul]
-    obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.mp h
-    replace hk : arg (α ^ r) = r * arg α + 2 * Real.pi * k := by linarith
-    refine ⟨k, ?_⟩
-    simp only [Rat.smul_def, mul_one]
-    push_cast
-    rw [hk, add_div, mul_div_assoc, mul_right_comm 2 Real.pi,
-      mul_div_cancel_right₀ _ Real.pi_ne_zero]
+    obtain ⟨k, hk⟩ := exists_arg_pow_div_pi_eq α r
+    exact ⟨k, by simp [hk, Rat.smul_def]⟩
   have hspan : Submodule.span ℚ (insert (1 : ℝ) {θ | θ ∈ frobeniusAngles (weilPower hP r)}) =
       Submodule.span ℚ (insert (1 : ℝ) {θ | θ ∈ frobeniusAngles P}) := by
-    refine le_antisymm
-      (Submodule.span_le.mpr (Set.insert_subset_iff.mpr
-        ⟨Submodule.subset_span (Set.mem_insert _ _), fun θ hθ => ?_⟩))
-      (Submodule.span_le.mpr (Set.insert_subset_iff.mpr
-        ⟨Submodule.subset_span (Set.mem_insert _ _), fun θ hθ => ?_⟩))
+    refine Submodule.span_eq_span ?_ ?_ <;>
+      refine Set.insert_subset (Submodule.subset_span (Set.mem_insert _ _)) fun θ hθ ↦ ?_
     · obtain ⟨β, hβ, -, rfl⟩ := mem_frobeniusAngles.mp hθ
       rw [aroots_weilPower, Multiset.mem_map] at hβ
       obtain ⟨α, hα, rfl⟩ := hβ
