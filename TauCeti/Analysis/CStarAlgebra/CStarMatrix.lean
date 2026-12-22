@@ -51,6 +51,8 @@ scalar compression of C⋆-matrices, see `TauCeti.Analysis.CStarAlgebra.Matrix.C
   `CStarMatrix.ofMatrixL_symm_apply`, `CStarMatrix.trace_ofMatrix_symm_unitary_conj`, and
   `CStarMatrix.continuous_trace_ofMatrix_symm` do the same for the other algebraic operations,
   `CStarMatrix.ofMatrixL.symm`, and unitary invariance and continuity of the matrix trace.
+* `CStarMatrix.ofMatrixStarAlgEquiv_symm_apply`: the inverse of `ofMatrixStarAlgEquiv` is
+  `ofMatrix.symm`.
 * `CStarMatrix.ofMatrix_map`: `ofMatrix` commutes with applying a function entrywise.
 * `Matrix.GeneralLinearGroup.toCStarMatrixUnits`: invertible matrices over a unital C⋆-algebra
   `A` as the invertible elements of `CStarMatrix n n A`, an isomorphism of topological groups.
@@ -237,6 +239,11 @@ particular `CStarMatrix m n ℂ` is finite-dimensional. -/
 instance instModuleFinite {m : Type*} [Finite m] [Finite n] [Semiring R] [AddCommMonoid A]
     [Module R A] [Module.Finite R A] : Module.Finite R (CStarMatrix m n A) :=
   inferInstanceAs (Module.Finite R (m → n → A))
+
+/-- The inverse of the star algebra equivalence `ofMatrixStarAlgEquiv` is `ofMatrix.symm`. -/
+lemma ofMatrixStarAlgEquiv_symm_apply [Fintype n] [SMul ℂ A] [NonUnitalNonAssocSemiring A]
+    [StarRing A] (M : CStarMatrix n n A) : ofMatrixStarAlgEquiv.symm M = ofMatrix.symm M :=
+  (rfl)
 
 /-- Reading a C⋆-matrix as an ordinary matrix respects multiplication. -/
 @[simp]

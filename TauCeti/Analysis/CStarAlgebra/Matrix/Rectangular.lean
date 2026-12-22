@@ -12,6 +12,7 @@ import Mathlib.Analysis.CStarAlgebra.Unitization
 import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
 /-!
@@ -150,36 +151,29 @@ end StarHom
 
 section Blocks
 
-/-- The block-diagonal embedding `(x, y) ↦ x ⊕ y` of square matrices. -/
-private def fromBlocksHom :
-    CStarMatrix m m A × CStarMatrix n n A →⋆ₙₐ[ℂ] CStarMatrix (m ⊕ n) (m ⊕ n) A where
-  toFun x := ofMatrix (fromBlocks (ofMatrix.symm x.1) 0 0 (ofMatrix.symm x.2))
-  map_smul' c x := by ext (_ | _) (_ | _) <;> simp
-  map_zero' := by ext (_ | _) (_ | _) <;> simp
-  map_add' x y := by ext (_ | _) (_ | _) <;> simp
-  map_mul' x y := by ext (_ | _) (_ | _) <;> simp [mul_apply, Matrix.mul_apply]
-  map_star' x := by ext (_ | _) (_ | _) <;> simp [star_apply]
-
-omit [PartialOrder A] [StarOrderedRing A] in
-private theorem fromBlocksHom_injective :
-    Function.Injective (fromBlocksHom (m := m) (n := n) (A := A)) := by
-  intro x y h
-  refine Prod.ext (ext fun i j ↦ ?_) (ext fun i j ↦ ?_)
-  · exact congr($h (.inl i) (.inl j))
-  · exact congr($h (.inr i) (.inr j))
-
 /-- The norm of a block-diagonal matrix over a C⋆-algebra, with rectangular blocks, is the
 maximum of the norms of the blocks: `‖x ⊕ y‖ = max ‖x‖ ‖y‖`. -/
 theorem norm_ofMatrix_fromBlocks_zero_zero (x : Matrix m n A) (y : Matrix p l A) :
     ‖ofMatrix (fromBlocks x 0 0 y)‖ = max ‖ofMatrix x‖ ‖ofMatrix y‖ := by
+  -- `φ` is the block-diagonal embedding of pairs of square matrices, read on `CStarMatrix`.
+  let φ : CStarMatrix n n A × CStarMatrix l l A →⋆ₙₐ[ℂ] CStarMatrix (n ⊕ l) (n ⊕ l) A :=
+    (NonUnitalStarAlgHom.ofClass (ofMatrixStarAlgEquiv (n := n ⊕ l) (A := A))).comp <|
+      (fromBlocksNonUnitalStarAlgHom ℂ A n l).comp <|
+        ((NonUnitalStarAlgHom.ofClass (ofMatrixStarAlgEquiv (n := n) (A := A)).symm).comp
+          (.fst ℂ _ _)).prod
+        ((NonUnitalStarAlgHom.ofClass (ofMatrixStarAlgEquiv (n := l) (A := A)).symm).comp
+          (.snd ℂ _ _))
+  have hφ : Function.Injective φ :=
+    ofMatrixStarAlgEquiv.injective.comp <| (fromBlocksNonUnitalStarAlgHom_injective ℂ A n l).comp <|
+      (ofMatrixStarAlgEquiv (n := n) (A := A)).symm.injective.prodMap
+        (ofMatrixStarAlgEquiv (n := l) (A := A)).symm.injective
   have key : (ofMatrix (fromBlocks x 0 0 y)).conjTranspose * ofMatrix (fromBlocks x 0 0 y) =
-      fromBlocksHom ((ofMatrix x).conjTranspose * ofMatrix x,
-        (ofMatrix y).conjTranspose * ofMatrix y) := by
-    ext (_ | _) (_ | _) <;> simp [fromBlocksHom, mul_apply, Matrix.mul_apply]
+      φ ((ofMatrix x).conjTranspose * ofMatrix x, (ofMatrix y).conjTranspose * ofMatrix y) :=
+    ofMatrix.symm.injective <| by
+      simp [φ, ← ofMatrix_eq_ofMatrixStarAlgEquiv, ofMatrixStarAlgEquiv_symm_apply,
+        fromBlocks_conjTranspose, fromBlocks_multiply]
   refine (mul_self_inj (norm_nonneg _) (by positivity)).1 ?_
-  rw [← norm_conjTranspose_mul_self, key,
-    NonUnitalStarAlgHom.norm_map (fromBlocksHom (m := n) (n := l) (A := A)) fromBlocksHom_injective,
-    Prod.norm_def]
+  rw [← norm_conjTranspose_mul_self, key, NonUnitalStarAlgHom.norm_map φ hφ, Prod.norm_def]
   simp only [norm_conjTranspose_mul_self]
   rcases le_total ‖ofMatrix x‖ ‖ofMatrix y‖ with h | h
   · rw [max_eq_right h, max_eq_right (mul_self_le_mul_self (norm_nonneg _) h)]
