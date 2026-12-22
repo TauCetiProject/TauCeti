@@ -292,13 +292,17 @@ theorem summable_norm_addContent_singleton {α : Type*} (μ : AddContent ℂ (un
     rw [← addContent_coe_finset isSetRing_univ fun _ _ => mem_univ _] at hE
     linarith [hB E]
 
-/-- If the point masses of a bounded finitely additive measure have total norm at least `ε`, and
+/-- If the point masses of a finitely additive measure have total norm at least `ε`, and
 those in a finite set `Q` less than `ε / 4`, then some finite set disjoint from `Q` has measure of
 norm at least `ε / 8`. -/
-private theorem exists_disjoint_finset_le_norm (μ : AddContent ℂ (univ : Set (Set ℕ))) {B : ℝ}
-    (hB : ∀ S, ‖μ S‖ ≤ B) {ε : ℝ} (hε : 0 < ε) (Q : Finset ℕ) (h : ε ≤ ∑' k, ‖μ {k}‖)
+private theorem exists_disjoint_finset_le_norm (μ : AddContent ℂ (univ : Set (Set ℕ)))
+    {ε : ℝ} (Q : Finset ℕ) (h : ε ≤ ∑' k, ‖μ {k}‖)
     (hQ : ∑ k ∈ Q, ‖μ {k}‖ < ε / 4) : ∃ E : Finset ℕ, Disjoint Q E ∧ ε / 8 ≤ ‖μ E‖ := by
-  obtain ⟨T, hT⟩ := ((summable_norm_addContent_singleton μ hB).hasSum.eventually_const_lt
+  have hε : 0 < ε := by linarith [Q.sum_nonneg fun k _ => norm_nonneg (μ {k})]
+  have hs : Summable fun k => ‖μ {k}‖ := by
+    by_contra hs
+    exact (hε.trans_le (h.trans_eq (tsum_eq_zero_of_not_summable hs))).false
+  obtain ⟨T, hT⟩ := (hs.hasSum.eventually_const_lt
     (show ∑' k, ‖μ {k}‖ - ε / 4 < ∑' k, ‖μ {k}‖ by linarith)).exists
   have hTQ : ∑ k ∈ T, ‖μ {k}‖ ≤ ∑ k ∈ T \ Q, ‖μ {k}‖ + ∑ k ∈ Q, ‖μ {k}‖ := by
     rw [← Finset.sum_union Finset.sdiff_disjoint]
@@ -324,7 +328,7 @@ theorem tendsto_tsum_norm_addContent_singleton (μ : ℕ → AddContent ℂ (uni
         simpa using tendsto_finsetSum Q fun k _ => (h0 {k}).norm
       obtain ⟨n, hn, hnQ, hns⟩ := ((not_eventually.mp hcon).and_eventually ((hQ.eventually_lt_const
         (show 0 < ε / 4 by positivity)).and (eventually_gt_atTop (s.sup fun x => x.1)))).exists
-      obtain ⟨E, hE, hE8⟩ := exists_disjoint_finset_le_norm (μ n) (hB n) hε Q (not_lt.mp hn) hnQ
+      obtain ⟨E, hE, hE8⟩ := exists_disjoint_finset_le_norm (μ n) Q (not_lt.mp hn) hnQ
       exact ⟨(n, E), hE8, fun x hx =>
         ⟨(Finset.le_sup (f := fun x : ℕ × Finset ℕ => x.1) hx).trans_lt hns,
           hE.mono_left (Finset.subset_biUnion_of_mem (fun x => x.2) hx)⟩⟩

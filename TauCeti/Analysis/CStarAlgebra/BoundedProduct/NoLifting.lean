@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.CStarAlgebra.BoundedProduct
-import Mathlib.Analysis.CStarAlgebra.Spectrum
 import TauCeti.Analysis.Normed.Lp.C0Ideal.NotComplemented
 
 /-!
@@ -39,13 +38,9 @@ theorem QuotientC0.not_exists_rightInverse_mk :
     ¬ ∃ ψ : QuotientC0 (fun _ : ℕ => ℂ) →L[ℂ] lp (fun _ : ℕ => ℂ) ∞,
       ∀ x, QuotientC0.mk (fun _ : ℕ => ℂ) (ψ x) = x := by
   rintro ⟨ψ, hψ⟩
-  have := NonUnitalStarAlgHom.instContinuousLinearMapClassComplex
-    (F := lp (fun _ : ℕ => ℂ) ∞ →⋆ₐ[ℂ] QuotientC0 fun _ : ℕ => ℂ)
-  let m : lp (fun _ : ℕ => ℂ) ∞ →L[ℂ] QuotientC0 (fun _ : ℕ => ℂ) :=
-    ⟨(QuotientC0.mk fun _ : ℕ => ℂ).toLinearMap, map_continuous (QuotientC0.mk fun _ : ℕ => ℂ)⟩
-  have hm (a) : m a = QuotientC0.mk _ a := rfl
-  have hP (a) : (.id ℂ _ - ψ ∘L m) a = a - ψ (QuotientC0.mk _ a) := by simp [hm]
-  refine not_exists_projection_c0Ideal ⟨.id ℂ _ - ψ ∘L m, fun a => ?_, fun a ha => ?_⟩
+  let P := .id ℂ _ - ψ ∘L QuotientC0.mkCLM fun _ : ℕ => ℂ
+  have hP (a) : P a = a - ψ (QuotientC0.mk _ a) := by simp [P]
+  refine not_exists_projection_c0Ideal ⟨P, fun a => ?_, fun a ha => ?_⟩
   · rw [hP, ← QuotientC0.mk_eq_zero_iff, map_sub, hψ, sub_self]
   · rw [hP, QuotientC0.mk_eq_zero_iff.mpr ha, map_zero, sub_zero]
 

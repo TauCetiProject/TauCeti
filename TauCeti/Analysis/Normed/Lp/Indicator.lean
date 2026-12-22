@@ -41,15 +41,16 @@ noncomputable def indicatorOne (s : Set ι) : lp (fun _ : ι => 𝕜) ∞ :=
     rintro _ ⟨k, rfl⟩
     exact (norm_indicator_le_norm_self _ k).trans (by simp)⟩⟩
 
+@[simp]
 theorem indicatorOne_apply (s : Set ι) (k : ι) : indicatorOne 𝕜 s k = s.indicator 1 k := (rfl)
 
 @[simp]
 theorem indicatorOne_empty : indicatorOne 𝕜 (∅ : Set ι) = 0 :=
-  lp.ext <| funext fun k => by simp [indicatorOne_apply]
+  lp.ext <| funext fun k => by simp
 
 theorem indicatorOne_union {s t : Set ι} (h : Disjoint s t) :
     indicatorOne 𝕜 (s ∪ t) = indicatorOne 𝕜 s + indicatorOne 𝕜 t :=
-  lp.ext <| funext fun k => by simp [indicatorOne_apply, indicator_union_of_disjoint h]
+  lp.ext <| funext fun k => by simp [indicator_union_of_disjoint h]
 
 theorem norm_indicatorOne_le (s : Set ι) : ‖indicatorOne 𝕜 s‖ ≤ 1 :=
   norm_le_of_forall_le zero_le_one fun k => by
@@ -64,6 +65,7 @@ noncomputable def toAddContent {E : Type*} [AddCommGroup E] [Module 𝕜 E]
   isSetRing_univ.addContent_of_union (fun s => φ (indicatorOne 𝕜 s)) (by simp)
     fun _ _ h => by rw [indicatorOne_union 𝕜 h, map_add]
 
+@[simp]
 theorem toAddContent_apply {E : Type*} [AddCommGroup E] [Module 𝕜 E]
     (φ : lp (fun _ : ι => 𝕜) ∞ →ₗ[𝕜] E) (s : Set ι) :
     toAddContent φ s = φ (indicatorOne 𝕜 s) := (rfl)

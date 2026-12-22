@@ -21,7 +21,7 @@ means on bounded functions, and on a group the invariant ones correspond to inva
 unlike measures, they cannot be replaced by countably additive set functions on a σ-algebra.
 
 * For a ring of sets `C`, every content satisfies inclusion–exclusion and is the sum of its point
-  masses on finite sets (`MeasureTheory.addContent_coe_finset`), a content with values in an
+  masses on finite sets whose singletons lie in `C` (`MeasureTheory.addContent_coe_finset`), a content with values in an
   additive group satisfies the difference formula `m (t \ s) = m t - m s` for `s ⊆ t`, and a
   nonnegative content with values in an ordered additive monoid is monotone and finitely
   subadditive. Mathlib proves the last facts only for canonically ordered values such as `ℝ≥0∞`,
@@ -192,10 +192,7 @@ theorem addContent_eq_natCard_div_natCard {Γ : Type*} [SMul Γ α]
     rw [← smul_set_singleton, hm]
   -- Finite additivity writes every set as the sum over its points.
   have hsum (t : Set α) : m t = Nat.card t * m {x₀} := by
-    have ht : t = ⋃ x ∈ t.toFinset, ({x} : Set α) := by simp
-    nth_rw 1 [ht]
-    rw [addContent_biUnion_eq isSetRing_univ (fun _ _ ↦ mem_univ _)
-      (fun x _ y _ hxy ↦ disjoint_singleton.2 hxy)]
+    rw [← coe_toFinset t, addContent_coe_finset isSetRing_univ fun _ _ ↦ mem_univ _]
     simp [hsingleton]
   have hx₀ : m {x₀} = (Nat.card α : ℝ≥0∞)⁻¹ := by
     have h := hsum univ

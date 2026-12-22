@@ -45,8 +45,7 @@ theorem not_exists_projection_c0Ideal :
   have hφ (n : ℕ) : ‖φ n‖ ≤ ‖P‖ := ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
     fun a => (norm_apply_le_norm ENNReal.top_ne_zero (P a) n).trans (P.le_opNorm a)
   have hμ (n : ℕ) (s : Set ℕ) : toAddContent (φ n : _ →ₗ[ℂ] ℂ) s = P (indicatorOne ℂ s) n := by
-    rw [toAddContent_apply, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-      evalCLM_apply]
+    simp [φ]
   have hB (n : ℕ) (s : Set ℕ) : ‖toAddContent (φ n : _ →ₗ[ℂ] ℂ) s‖ ≤ ‖P‖ :=
     (norm_toAddContent_le (φ n) s).trans (hφ n)
   have hlim := TauCeti.tendsto_tsum_norm_addContent_singleton
@@ -58,10 +57,10 @@ theorem not_exists_projection_c0Ideal :
   have hmem : indicatorOne ℂ {n} ∈ c0Ideal fun _ : ℕ => ℂ := by
     refine mem_c0Ideal.mpr (tendsto_const_nhds.congr' ?_)
     filter_upwards [(finite_singleton n).compl_mem_cofinite] with k hk
-    simp [indicatorOne_apply, show k ≠ n from hk]
+    simp [show k ≠ n from hk]
   have h1 : ‖toAddContent (φ n : _ →ₗ[ℂ] ℂ) {n}‖ = 1 := by
     rw [hμ, hPid _ hmem]
-    simp [indicatorOne_apply]
+    simp
   rw [← h1]
   exact (TauCeti.summable_norm_addContent_singleton _ (hB n)).le_tsum n
     fun _ _ => norm_nonneg _
