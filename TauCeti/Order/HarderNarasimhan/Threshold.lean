@@ -29,7 +29,8 @@ Harder–Narasimhan filtration.
 * `TauCeti.RankDegree.thresholdPiece`: for `a ≤ b`, a chosen threshold piece of `[a, b]` at `μ`. By
   `IsThresholdPiece.eq_thresholdPiece`, every threshold piece equals it.
 * `TauCeti.RankDegree.IsCompatible`: `l` and `u` preserve the ranks of the quotients
-  `x / (x ⊓ u y)` and `l x / (l x ⊓ y)`, and do not lower their degrees.
+  `x / (x ⊓ u y)` and `l x / (l x ⊓ y)`, and do not lower their degrees. It holds for the identity
+  maps (`isCompatible_id`) and is closed under composition (`IsCompatible.comp`).
 
 ## Main results
 
@@ -43,6 +44,8 @@ Harder–Narasimhan filtration.
 * `TauCeti.RankDegree.IsHNSeries.isThresholdPiece_iff`: for a Harder–Narasimhan series `p` and a
   term `p i`, `p i` is the threshold piece of `[p.head, p.last]` at `μ` exactly when each step up to
   `p i` has slope at least `μ` and each later step has slope less than `μ`.
+* `TauCeti.RankDegree.left_le_thresholdPiece`, `thresholdPiece_le_right` and `thresholdPiece_mono`:
+  the chosen threshold piece lies in the interval and is monotone in its ends.
 * `TauCeti.RankDegree.IsCompatible.galoisConnection`: compatible maps form a Galois connection.
 * `TauCeti.RankDegree.galoisConnection_of_rank_add_rank_inf`: if the rank identity holds for all
   `x` and `y`, then `l` and `u` form a Galois connection.
@@ -242,6 +245,22 @@ omit [IsStrictOrderedRing 𝕜] in
 theorem IsCompatible.galoisConnection (hlu : IsCompatible D D' l u) : GaloisConnection l u :=
   galoisConnection_of_rank_add_rank_inf hlu.rank_add_rank_inf
 
+/-- Compatible pairs of maps compose: the images compose as `l₂ ∘ l` and the preimages as
+`u ∘ u₂`. -/
+theorem IsCompatible.comp {L'' : Type*} [Lattice L''] {D'' : RankDegree L'' 𝕜} {l₂ : L' → L''}
+    {u₂ : L'' → L'} (h₂ : IsCompatible D' D'' l₂ u₂) (h₁ : IsCompatible D D' l u) :
+    IsCompatible D D'' (l₂ ∘ l) (u ∘ u₂) where
+  rank_add_rank_inf x z := by
+    have := h₁.rank_add_rank_inf x (u₂ z)
+    have := h₂.rank_add_rank_inf (l x) z
+    simp only [Function.comp_apply]
+    omega
+  degree_add_degree_inf_le x z := by
+    have := h₁.degree_add_degree_inf_le x (u₂ z)
+    have := h₂.degree_add_degree_inf_le (l x) z
+    simp only [Function.comp_apply]
+    linarith
+
 /-- Let `l`, `u` be compatible with `l a ≤ a'` and `l b ≤ b'`, let `d` be the threshold piece of
 `[a', b']` at `μ`, and let `c ∈ [a, b]` satisfy `degree x - ν * rank x ≤ degree c - ν * rank c` for
 all `x ∈ [a, b]`, where `μ ≤ ν`. Then `l c ≤ d`. -/
@@ -348,6 +367,20 @@ theorem isThresholdPiece_thresholdPiece (hab : a ≤ b) (μ : 𝕜) :
 theorem IsThresholdPiece.eq_thresholdPiece {D : RankDegree L 𝕜} (hc : D.IsThresholdPiece a b μ c) :
     c = D.thresholdPiece (hc.left_le.trans hc.le_right) μ :=
   hc.unique (D.isThresholdPiece_thresholdPiece _ _)
+
+/-- The threshold piece of `[a, b]` lies above `a`. -/
+theorem left_le_thresholdPiece (hab : a ≤ b) (μ : 𝕜) : a ≤ D.thresholdPiece hab μ :=
+  (D.isThresholdPiece_thresholdPiece hab μ).left_le
+
+/-- The threshold piece of `[a, b]` lies below `b`. -/
+theorem thresholdPiece_le_right (hab : a ≤ b) (μ : 𝕜) : D.thresholdPiece hab μ ≤ b :=
+  (D.isThresholdPiece_thresholdPiece hab μ).le_right
+
+/-- At a fixed threshold `μ`, the threshold piece is monotone in both ends of the interval. -/
+theorem thresholdPiece_mono {a' b' : L} (hab : a ≤ b) (hab' : a' ≤ b') (ha : a ≤ a') (hb : b ≤ b')
+    (μ : 𝕜) : D.thresholdPiece hab μ ≤ D.thresholdPiece hab' μ :=
+  (D.isThresholdPiece_thresholdPiece hab μ).le_of_le (D.isThresholdPiece_thresholdPiece hab' μ)
+    le_rfl ha hb
 
 /-- For `a ≤ b`, the threshold piece of `[a, b]` at `μ` is antitone in `μ`. -/
 theorem antitone_thresholdPiece (hab : a ≤ b) : Antitone (D.thresholdPiece hab) := fun _ _ hμν ↦
