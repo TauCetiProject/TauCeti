@@ -39,6 +39,8 @@ theorem exists_unique_normalized_shift (t : ℕ+) (r : ℝ)
   obtain ⟨z, hzr⟩ :=
     Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ) r h
   refine ⟨z, ⟨hzr, ?_, ?_⟩, ?_⟩
+  -- Establish the residue bounds in ℝ using the exponential criterion, then transfer
+  -- them to ℤ with `exact_mod_cast`; the typed goals fix the coercion before rewriting.
   · exact_mod_cast (show (0 : ℝ) ≤ z by rw [← hzr]; positivity)
   · exact_mod_cast (show (z : ℝ) < t by rw [← hzr]; nlinarith [show (0 : ℝ) < t by positivity])
   · intro y hy
@@ -142,6 +144,7 @@ theorem supported_index_mem_window_iff (B m N : ℕ) (t : ℕ+) (u n : ℤ) :
   constructor
   · rintro ⟨hl, hu⟩
     constructor
+    -- Expose just the lower-cutoff definition in the hypothesis for Euclidean division.
     · dsimp [lowerCutoff]
       rw [neg_le]
       apply Int.le_ediv_of_mul_le (by exact_mod_cast t.pos)
@@ -191,6 +194,7 @@ theorem testLength_le_sturmLength (B m N : ℕ) (t : ℕ+) (u : ℤ) :
         _ ≤ (t : ℤ) * (upperCutoff B m N u t - lowerCutoff m N u t) :=
           Int.mul_le_mul_of_nonneg_right ht (sub_nonneg.mpr hLU)
         _ ≤ (B : ℤ) := hscaled
+    -- Compare the integer interval lengths before applying the monotone `Int.toNat` map.
     simpa [testLength] using Int.toNat_le_toNat (show
       upperCutoff B m N u t - lowerCutoff m N u t + 1 ≤ (B : ℤ) + 1 by omega)
 
