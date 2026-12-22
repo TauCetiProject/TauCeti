@@ -136,7 +136,7 @@ theorem equivOfIsometry_toEven_complexVolume_of_cons (hn : Odd n)
     complexVolume_eq o' _ ho' (isOrthoᵢ_associated_prod_singleton hQ₁ b hQb _),
     hexp, map_smul, Subalgebra.coe_smul, map_smul,
     equivOfIsometry_toEven_prod_of_odd_length hQ₁ (by simpa using hn), List.finRange_succ]
-  simp [Function.comp_def, Equiv.symm_trans_apply]
+  simp [Function.comp_def]
 
 /-! ### Restricting modules along the dimension-raising map -/
 
