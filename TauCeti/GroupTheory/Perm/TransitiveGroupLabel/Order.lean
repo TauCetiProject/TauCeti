@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift.Words
+import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Cyclic
 import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.KleinFour
 
@@ -31,6 +32,12 @@ each point of its basic orbit, are checked by sifting
 their lengths. For instance `6T13` has basic orbits of lengths `6, 3, 2, 2`, so it has order
 `72`.
 
+In degree seven the reference subgroups of `7T1` through `7T7` have the pairwise distinct orders
+`7, 14, 21, 42, 168, 2520, 5040`, so a subgroup of `S₇` carries at most one label. The orders of
+`7T2` through `7T5` are computed by Sims' method: along the base points `0, 1, 2`, transversals of
+the stabilizer chain, written as words in the generators, pass the sifting checks of
+`Subgroup.natCard_eq_prod_length_of_siftCheck`, and the order is the product of their lengths.
+
 ## Main results
 
 * `TauCeti.TransitiveGroupLabel.natCard_mem_three`,
@@ -54,11 +61,15 @@ their lengths. For instance `6T13` has basic orbits of lengths `6, 3, 2, 2`, so 
   `4T2` exactly when it is a Klein four-group.
 * `TauCeti.transitiveGroupLabel_four_iff_natCard_eq_of_two_le`: the order of a subgroup of `S₄`
   recognizes the labels `4T3`, `4T4` and `4T5`.
+* `TauCeti.natCard_referenceSubgroup_seven_one` through
+  `TauCeti.natCard_referenceSubgroup_seven_six`: the orders `14, 21, 42, 168, 2520, 5040` of `7T2`
+  through `7T7`; the order `7` of `7T1` is `TauCeti.natCard_referenceSubgroup_index_zero`.
+* `TauCeti.TransitiveGroupLabel.eq_of_seven`: a subgroup of `S₇` carries at most one label.
 
 ## References
 
 * A. Hulpke, *TransGrp*, the transitive-groups library of GAP, file `lib/trans.grp`: the
-  generators of the degree-six rows.
+  generators of the degree-six and degree-seven rows.
 * C. C. Sims, *Computational methods in the study of permutation groups*, in Computational
   Problems in Abstract Algebra, Pergamon, 1970, 169–183.
 
@@ -413,5 +424,158 @@ theorem TransitiveGroupLabel.natCard_mem_six {j : TransitiveGroupIndex 6}
       natCard_referenceSubgroup_six_twelve, natCard_referenceSubgroup_six_thirteen,
       natCard_referenceSubgroup_six_fourteen, natCard_referenceSubgroup_six_fifteen] <;>
     decide
+
+/-! ### Degree seven -/
+
+/-- Transversals for `7T2` along `0, 1`: the rotations, then the identity and the reflection
+`r ^ 2 * (0 5)(1 4)(2 3)`, which fixes `0` and sends `1` to `6`. -/
+private def transversalSevenOne : ℕ → List (Perm (Fin 7))
+  | 0 => finRotatePowers 7
+  | 1 => [1, finRotate 7 ^ 2 * (c[0, 5] * c[1, 4] * c[2, 3])]
+  | _ => []
+
+/-- Transversals for `7T3` along `0, 1`: the rotations, then the powers of
+`r ^ 6 * (0 1 3)(2 5 4)`, which fixes `0` and sends `1` to `2`. -/
+private def transversalSevenTwo : ℕ → List (Perm (Fin 7))
+  | 0 => finRotatePowers 7
+  | 1 => (List.range 3).map ((finRotate 7 ^ 6 * (c[0, 1, 3] * c[2, 5, 4])) ^ ·)
+  | _ => []
+
+/-- Transversals for `7T4` along `0, 1`: the rotations, then the powers of
+`r ^ 5 * (0 2 1 5 3 4)`, which fixes `0` and sends `1` to `3`. -/
+private def transversalSevenThree : ℕ → List (Perm (Fin 7))
+  | 0 => finRotatePowers 7
+  | 1 => (List.range 6).map ((finRotate 7 ^ 5 * c[0, 2, 1, 5, 3, 4]) ^ ·)
+  | _ => []
+
+/-- Transversals for `7T5` along `0, 1, 2`, as words in `r = finRotate 7` and `s = (0 1)(2 5)`:
+the rotations; elements fixing `0` that send `1` to `1, 2, 3, 4, 5, 6`; and elements fixing `0`
+and `1` that send `2` to `2, 4, 5, 6`. -/
+private def transversalSevenFour : ℕ → List (Perm (Fin 7))
+  | 0 => finRotatePowers 7
+  | 1 =>
+    [1,
+      finRotate 7 ^ 2 * (c[0, 1] * c[2, 5]) * finRotate 7 * (c[0, 1] * c[2, 5]),
+      finRotate 7 ^ 2 * (c[0, 1] * c[2, 5]) * finRotate 7 ^ 2 * (c[0, 1] * c[2, 5]) *
+        finRotate 7,
+      (c[0, 1] * c[2, 5]) * finRotate 7 ^ 3 * (c[0, 1] * c[2, 5]) * finRotate 7 ^ 2 *
+        (c[0, 1] * c[2, 5]) * finRotate 7,
+      (c[0, 1] * c[2, 5]) * finRotate 7,
+      (c[0, 1] * c[2, 5]) * finRotate 7 * (c[0, 1] * c[2, 5]) * finRotate 7]
+  | 2 =>
+    [1,
+      finRotate 7 ^ 3 * (c[0, 1] * c[2, 5]) * finRotate 7 ^ 4 * (c[0, 1] * c[2, 5]) *
+        finRotate 7,
+      finRotate 7 * (c[0, 1] * c[2, 5]) * finRotate 7 ^ 3 * (c[0, 1] * c[2, 5]) *
+        finRotate 7 ^ 2 * (c[0, 1] * c[2, 5]),
+      finRotate 7 ^ 4 * (c[0, 1] * c[2, 5]) * finRotate 7 ^ 3]
+  | _ => []
+
+/-- The words of `transversalSevenOne` lie in the reference subgroup of `7T2`. -/
+private theorem mem_transversalSevenOne : ∀ i < 2, ∀ t ∈ transversalSevenOne i,
+    t ∈ Subgroup.closure {finRotate 7, c[0, 5] * c[1, 4] * c[2, 3]} :=
+  mem_closure_pair_of_mem_transversal_finRotatePowers rfl fun H hr hs i hi hk t ht ↦ by
+    obtain rfl : i = 1 := by omega
+    simp only [transversalSevenOne, List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl <;>
+      solve_by_elim (transparency := .reducible) (maxDepth := 20)
+        [one_mem, mul_mem, pow_mem, hr, hs]
+
+/-- The words of `transversalSevenTwo` lie in the reference subgroup of `7T3`. -/
+private theorem mem_transversalSevenTwo : ∀ i < 2, ∀ t ∈ transversalSevenTwo i,
+    t ∈ Subgroup.closure {finRotate 7, c[0, 1, 3] * c[2, 5, 4]} :=
+  mem_closure_pair_of_mem_transversal_finRotatePowers rfl fun H hr hs i hi hk t ht ↦ by
+    obtain rfl : i = 1 := by omega
+    obtain ⟨m, -, rfl⟩ := List.mem_map.1 ht
+    solve_by_elim (transparency := .reducible) (maxDepth := 20) [mul_mem, pow_mem, hr, hs]
+
+/-- The words of `transversalSevenThree` lie in the reference subgroup of `7T4`. -/
+private theorem mem_transversalSevenThree : ∀ i < 2, ∀ t ∈ transversalSevenThree i,
+    t ∈ Subgroup.closure {finRotate 7, c[0, 2, 1, 5, 3, 4]} :=
+  mem_closure_pair_of_mem_transversal_finRotatePowers rfl fun H hr hs i hi hk t ht ↦ by
+    obtain rfl : i = 1 := by omega
+    obtain ⟨m, -, rfl⟩ := List.mem_map.1 ht
+    solve_by_elim (transparency := .reducible) (maxDepth := 20) [mul_mem, pow_mem, hr, hs]
+
+/-- The words of `transversalSevenFour` lie in the reference subgroup of `7T5`. -/
+private theorem mem_transversalSevenFour : ∀ i < 3, ∀ t ∈ transversalSevenFour i,
+    t ∈ Subgroup.closure {finRotate 7, c[0, 1] * c[2, 5]} :=
+  mem_closure_pair_of_mem_transversal_finRotatePowers rfl fun H hr hs i hi hk t ht ↦ by
+    obtain rfl | rfl : i = 1 ∨ i = 2 := by omega
+    · simp only [transversalSevenFour, List.mem_cons, List.not_mem_nil, or_false] at ht
+      rcases ht with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        solve_by_elim (transparency := .reducible) (maxDepth := 20)
+          [one_mem, mul_mem, pow_mem, hr, hs]
+    · simp only [transversalSevenFour, List.mem_cons, List.not_mem_nil, or_false] at ht
+      rcases ht with rfl | rfl | rfl | rfl <;>
+        solve_by_elim (transparency := .reducible) (maxDepth := 20)
+          [one_mem, mul_mem, pow_mem, hr, hs]
+
+/-- The reference subgroup of `7T2`, the dihedral group of the heptagon, has order `14`. -/
+theorem natCard_referenceSubgroup_seven_one :
+    Nat.card (referenceSubgroup 7 ⟨1, by simp⟩) = 14 := by
+  rw [referenceSubgroup_seven_one, Subgroup.natCard_eq_prod_length_of_siftCheck
+    (gens := [finRotate 7, c[0, 5] * c[1, 4] * c[2, 3]]) (b := Fin.ofNat 7)
+    mem_transversalSevenOne (Subgroup.closure_mono (by simp [Set.insert_subset_iff]))
+    (by decide +kernel) (by decide +kernel) (fun i hi ↦ by interval_cases i <;> decide +kernel)]
+  decide
+
+/-- The reference subgroup of `7T3`, the Frobenius group of order twenty-one, has order `21`. -/
+theorem natCard_referenceSubgroup_seven_two :
+    Nat.card (referenceSubgroup 7 ⟨2, by simp⟩) = 21 := by
+  rw [referenceSubgroup_seven_two, Subgroup.natCard_eq_prod_length_of_siftCheck
+    (gens := [finRotate 7, c[0, 1, 3] * c[2, 5, 4]]) (b := Fin.ofNat 7)
+    mem_transversalSevenTwo (Subgroup.closure_mono (by simp [Set.insert_subset_iff]))
+    (by decide +kernel) (by decide +kernel) (fun i hi ↦ by interval_cases i <;> decide +kernel)]
+  decide
+
+/-- The reference subgroup of `7T4`, the Frobenius group of order forty-two, has order `42`. -/
+theorem natCard_referenceSubgroup_seven_three :
+    Nat.card (referenceSubgroup 7 ⟨3, by simp⟩) = 42 := by
+  rw [referenceSubgroup_seven_three, Subgroup.natCard_eq_prod_length_of_siftCheck
+    (gens := [finRotate 7, c[0, 2, 1, 5, 3, 4]]) (b := Fin.ofNat 7)
+    mem_transversalSevenThree (Subgroup.closure_mono (by simp [Set.insert_subset_iff]))
+    (by decide +kernel) (by decide +kernel) (fun i hi ↦ by interval_cases i <;> decide +kernel)]
+  decide
+
+/-- The reference subgroup of `7T5` has order `168`: along the base points `0, 1, 2` its basic
+orbits have lengths `7`, `6` and `4`. -/
+theorem natCard_referenceSubgroup_seven_four :
+    Nat.card (referenceSubgroup 7 ⟨4, by simp⟩) = 168 := by
+  rw [referenceSubgroup_seven_four, Subgroup.natCard_eq_prod_length_of_siftCheck
+    (gens := [finRotate 7, c[0, 1] * c[2, 5]]) (b := Fin.ofNat 7)
+    mem_transversalSevenFour (Subgroup.closure_mono (by simp [Set.insert_subset_iff]))
+    (by decide +kernel) (by decide +kernel) (fun i hi ↦ by interval_cases i <;> decide +kernel)]
+  decide
+
+/-- The reference subgroup of `7T6`, the alternating group, has order `2520`. -/
+theorem natCard_referenceSubgroup_seven_five :
+    Nat.card (referenceSubgroup 7 ⟨5, by simp⟩) = 2520 := by
+  rw [referenceSubgroup_seven_five, nat_card_alternatingGroup]
+  simp [Nat.factorial]
+
+/-- The reference subgroup of `7T7`, the symmetric group, has order `5040`. -/
+theorem natCard_referenceSubgroup_seven_six :
+    Nat.card (referenceSubgroup 7 ⟨6, by simp⟩) = 5040 := by
+  rw [referenceSubgroup_seven_six, Subgroup.card_top, Nat.card_perm, Nat.card_fin]
+  norm_num [Nat.factorial]
+
+/-- **Separation of the degree-seven labels.** A subgroup of the symmetric group on seven points
+carries at most one label: the orders `7, 14, 21, 42, 168, 2520, 5040` of the reference subgroups
+of `7T1` through `7T7` are pairwise distinct. -/
+theorem TransitiveGroupLabel.eq_of_seven {j k : TransitiveGroupIndex 7}
+    {G : Subgroup (Perm (Fin 7))} (hj : TransitiveGroupLabel j G)
+    (hk : TransitiveGroupLabel k G) : j = k := by
+  have h := hj.natCard_eq.symm.trans hk.natCard_eq
+  obtain ⟨a, ha⟩ := j
+  obtain ⟨b, hb⟩ := k
+  rw [numTransitiveGroups_seven] at ha hb
+  interval_cases a <;> interval_cases b <;> first
+    | rfl
+    | simp only [natCard_referenceSubgroup_index_zero, natCard_referenceSubgroup_seven_one,
+        natCard_referenceSubgroup_seven_two, natCard_referenceSubgroup_seven_three,
+        natCard_referenceSubgroup_seven_four, natCard_referenceSubgroup_seven_five,
+        natCard_referenceSubgroup_seven_six] at h
+      omega
 
 end TauCeti

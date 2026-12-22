@@ -68,8 +68,9 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
   `MvPolynomial.monic_optionEquivLeft_add_sum_pderiv`: `optionEquivLeft` commutes coefficientwise
   with `pderiv (some t)`, and adding any linear combination of `some`-variable partial derivatives
   preserves monicity in `X none`.
-* `MvPolynomial.finSuccEquiv'_map`, `MvPolynomial.finSuccEquiv_map`: singling out a variable
-  commutes with mapping the coefficients along a ring homomorphism.
+* `MvPolynomial.optionEquivLeft_map`, `MvPolynomial.finSuccEquiv'_map`,
+  `MvPolynomial.finSuccEquiv_map`: singling out a variable commutes with mapping the coefficients
+  along a ring homomorphism.
 * `MvPolynomial.polynomial_eval_map_finSuccEquiv'`, `MvPolynomial.polynomial_eval_map_finSuccEquiv`:
   specializing the other variables to a point `s` and then evaluating the polynomial variable at
   `y` is evaluating at the point obtained by inserting `y` into `s` at position `p`.
@@ -206,6 +207,19 @@ theorem finSuccEquiv'_pderiv (f : MvPolynomial (Fin (n + 1)) R) (p : Fin (n + 1)
       simp [Derivation.leibniz, smul_eq_mul, pderiv_X, hf, Polynomial.derivative_mul,
         mul_comm]
 
+/-- Renaming singleton variables before passing to univariate polynomials gives the same
+algebra equivalence as passing to univariate polynomials directly. -/
+@[simp]
+theorem renameEquiv_trans_uniqueAlgEquiv {σ τ : Type*} [Unique σ] [Unique τ] (e : σ ≃ τ) :
+    (renameEquiv R e).trans (uniqueAlgEquiv R τ) = uniqueAlgEquiv R σ := by
+  apply AlgEquiv.ext
+  have h : ((renameEquiv R e).trans (uniqueAlgEquiv R τ)).toAlgHom =
+      (uniqueAlgEquiv R σ).toAlgHom := by
+    apply algHom_ext
+    intro i
+    simp [renameEquiv_apply, uniqueAlgEquiv_apply]
+  exact AlgHom.congr_fun h
+
 /-- In one variable, `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial
 derivative. -/
 theorem uniqueAlgEquiv_pderiv {σ : Type*} [Unique σ] (i : σ) (f : MvPolynomial σ R) :
@@ -261,16 +275,20 @@ section Map
 
 variable {S : Type*} [CommSemiring S]
 
+/-- Singling out the variable `X none` commutes with mapping the coefficients along `φ`. -/
+theorem optionEquivLeft_map {σ : Type*} (φ : R →+* S) (f : MvPolynomial (Option σ) R) :
+    optionEquivLeft S σ (map φ f) = (optionEquivLeft R σ f).map (map φ) := by
+  induction f using MvPolynomial.induction_on with
+  | C r => simp [optionEquivLeft_C]
+  | add f g hf hg => simp only [map_add, Polynomial.map_add, hf, hg]
+  | mul_X f i hf =>
+    cases i <;> simp [hf, optionEquivLeft_X_none, optionEquivLeft_X_some]
+
 /-- Singling out a variable commutes with mapping the coefficients along `φ`. -/
 theorem finSuccEquiv'_map (φ : R →+* S) (p : Fin (n + 1)) (f : MvPolynomial (Fin (n + 1)) R) :
     finSuccEquiv' S p (map φ f) = (finSuccEquiv' R p f).map (map φ) := by
-  induction f using MvPolynomial.induction_on with
-  | C r => simp
-  | add f g hf hg => simp only [map_add, Polynomial.map_add, hf, hg]
-  | mul_X f i hf =>
-    simp only [map_mul, Polynomial.map_mul, hf, map_X]
-    congr 1
-    obtain rfl | ⟨i, rfl⟩ := Fin.eq_self_or_eq_succAbove p i <;> simp
+  simp only [finSuccEquiv', AlgEquiv.trans_apply, renameEquiv_apply]
+  rw [← map_rename, optionEquivLeft_map]
 
 /-- Mapping the coefficients along `φ` commutes with the inverse of `finSuccEquiv' R p`. -/
 theorem finSuccEquiv'_symm_map (φ : R →+* S) (p : Fin (n + 1))

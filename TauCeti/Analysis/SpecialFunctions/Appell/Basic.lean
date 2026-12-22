@@ -75,9 +75,9 @@ neither the sums of the double series nor their analytic continuations.
 
 The recurrences in `m` are those of the regularized Gauss coefficients,
 `Complex.add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one` (the Gauss case of
-`Complex.add_one_mul_prod_mul_regularizedHGFunCoeff_add_one`), through the fixed-`n` expansions;
-they hold at the poles too, because `Γ(s)⁻¹ = s Γ(s + 1)⁻¹` for every `s`. The recurrences in `m`
-follow the
+`Complex.add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one`), through the fixed-`n`
+expansions; they hold at the poles too, because `Γ(s)⁻¹ = s Γ(s + 1)⁻¹` for every `s`.
+The recurrences in `m` follow the
 first-index recurrences `appellF1Coeff_recurrence_left` … `appellF4Coeff_recurrence_left` of
 `DLMF/GeneralizedHypergeometric/Appell/SeriesAndDifferentialEquations.lean` in B. Braams'
 lean-DLMF (Apache-2.0), which are stated for the classical coefficients; the recurrences in `n`

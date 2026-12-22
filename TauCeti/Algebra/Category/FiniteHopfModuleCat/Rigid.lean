@@ -29,9 +29,11 @@ not an instance; statements about its left duals install it locally. No commutat
 cocommutativity, or finite-dimensionality hypothesis is imposed on `H` for `rigidCategory`. The
 right duals are those of `instRightRigidCategory`.
 
-When `H` is cocommutative, `S` is involutive (`TauCeti.HopfAlgebra.antipode_bijective_of_isCocomm`)
-with `S⁻¹ = S`, so `cocommRigidCategory k H` specializes `rigidCategory` and `leftDualIsoDual`
-identifies `leftDual hS M` with `dual M` by the identity on linear functionals.
+When the antipode `S` is involutive (for example when `H` is commutative or cocommutative),
+`S⁻¹ = S`, so `leftDualIsoDual` identifies `leftDual hinv.bijective M` with `dual M` by the
+identity on linear functionals. When `H` is cocommutative, `S` is involutive
+(`TauCeti.HopfAlgebra.antipode_involutive_of_isCocomm`), and `cocommRigidCategory k H` specializes
+`rigidCategory`.
 
 ## Main declarations
 
@@ -45,9 +47,10 @@ identifies `leftDual hS M` with `dual M` by the identity on linear functionals.
   exact left dual.
 * `TauCeti.FiniteHopfModuleCat.rigidCategory`: finite-dimensional modules over a Hopf algebra
   with bijective antipode form a rigid monoidal category.
-* `TauCeti.FiniteHopfModuleCat.leftDualIsoDual` and
-  `TauCeti.FiniteHopfModuleCat.cocommRigidCategory`: for cocommutative `H`, the isomorphism
-  `leftDual hS M ≅ dual M` (`S⁻¹ = S`) and the specialized rigid structure.
+* `TauCeti.FiniteHopfModuleCat.leftDualIsoDual`: for involutive antipode (`S⁻¹ = S`), the
+  isomorphism `leftDual hinv.bijective M ≅ dual M`.
+* `TauCeti.FiniteHopfModuleCat.cocommRigidCategory`: the specialized rigid structure for
+  cocommutative `H`.
 
 ## References
 
@@ -180,44 +183,47 @@ theorem rigidCategory_coevaluation (M : FiniteHopfModuleCat k H) :
 
 end BijectiveAntipode
 
-section Cocommutative
+section InvolutiveAntipode
 
-variable [Coalgebra.IsCocomm k H]
+variable (hinv : Function.Involutive (HopfAlgebra.antipode k : H →ₗ[k] H))
 
-section LeftDualIsoDual
-
-variable (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H))
-
-/-- Over a cocommutative Hopf algebra, `S⁻¹ = S`, so the identity on underlying linear functionals
-is an isomorphism `leftDual hS M ≅ dual M` in `FiniteHopfModuleCat k H`. -/
-def leftDualIsoDual (M : FiniteHopfModuleCat k H) : leftDual hS M ≅ dual M :=
-  (leftDualEquivDual k H M hS).toFiniteHopfModuleCatIso
+/-- When the antipode is involutive, `S⁻¹ = S`, so the identity on underlying linear functionals is
+an isomorphism `leftDual hinv.bijective M ≅ dual M` in `FiniteHopfModuleCat k H`. -/
+def leftDualIsoDual (M : FiniteHopfModuleCat k H) : leftDual hinv.bijective M ≅ dual M :=
+  (leftDualEquivDual k H M hinv).toFiniteHopfModuleCatIso
 
 /-- The underlying map of `leftDualIsoDual` is `leftDualEquivDual`. -/
 @[simp]
 theorem leftDualIsoDual_hom_hom (M : FiniteHopfModuleCat k H) :
-    (leftDualIsoDual hS M).hom.hom.hom = (leftDualEquivDual k H M hS).toLinearMap :=
+    (leftDualIsoDual hinv M).hom.hom.hom = (leftDualEquivDual k H M hinv).toLinearMap :=
   LinearEquiv.toFiniteHopfModuleCatIso_hom_hom _
 
 /-- The underlying map of the inverse of `leftDualIsoDual` is the inverse of `leftDualEquivDual`. -/
 @[simp]
 theorem leftDualIsoDual_inv_hom (M : FiniteHopfModuleCat k H) :
-    (leftDualIsoDual hS M).inv.hom.hom = (leftDualEquivDual k H M hS).symm.toLinearMap :=
+    (leftDualIsoDual hinv M).inv.hom.hom = (leftDualEquivDual k H M hinv).symm.toLinearMap :=
   LinearEquiv.toFiniteHopfModuleCatIso_inv_hom _
 
 /-- `leftDualIsoDual` preserves underlying linear functionals. -/
-theorem dualEquiv_leftDualIsoDual_hom_apply (M : FiniteHopfModuleCat k H) (φ : leftDual hS M) :
-    dualEquiv k H M ((leftDualIsoDual hS M).hom.hom.hom φ) = leftDualEquiv k H M hS φ := by
+theorem dualEquiv_leftDualIsoDual_hom_apply (M : FiniteHopfModuleCat k H)
+    (φ : leftDual hinv.bijective M) :
+    dualEquiv k H M ((leftDualIsoDual hinv M).hom.hom.hom φ) =
+      leftDualEquiv k H M hinv.bijective φ := by
   rw [leftDualIsoDual_hom_hom]
-  exact dualEquiv_leftDualEquivDual k H M hS φ
+  exact dualEquiv_leftDualEquivDual k H M hinv φ
 
 /-- The inverse of `leftDualIsoDual` preserves underlying linear functionals. -/
 theorem leftDualEquiv_leftDualIsoDual_inv_apply (M : FiniteHopfModuleCat k H) (φ : dual M) :
-    leftDualEquiv k H M hS ((leftDualIsoDual hS M).inv.hom.hom φ) = dualEquiv k H M φ := by
+    leftDualEquiv k H M hinv.bijective ((leftDualIsoDual hinv M).inv.hom.hom φ) =
+      dualEquiv k H M φ := by
   rw [leftDualIsoDual_inv_hom]
-  exact leftDualEquiv_leftDualEquivDual_symm k H M hS φ
+  exact leftDualEquiv_leftDualEquivDual_symm k H M hinv φ
 
-end LeftDualIsoDual
+end InvolutiveAntipode
+
+section Cocommutative
+
+variable [Coalgebra.IsCocomm k H]
 
 variable (k H) in
 /-- The rigid structure on finite-dimensional modules over a cocommutative Hopf algebra: right duals

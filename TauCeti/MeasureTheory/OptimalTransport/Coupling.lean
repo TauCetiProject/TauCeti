@@ -361,6 +361,20 @@ protected theorem map (hπ : IsCoupling π μ ν) {f : X → X'} {g : Y → Y'} 
     simp only [Measure.snd, Measure.map_map measurable_snd (hf.prodMap hg),
       Measure.map_map hg measurable_snd, Prod.map_snd']
 
+/-- For a monotone functional of a family of cost integrals, the infimum over couplings of
+the target laws is bounded by the value on any source coupling with the costs pulled back
+along the two measure-preserving maps. The costs need not be measurable. -/
+theorem iInf_le_of_monotone_lintegral_map {ι α : Type*} [CompleteLattice α]
+    {μ' : Measure X'} {ν' : Measure Y'} {f : X → X'} {g : Y → Y'}
+    (hπ : IsCoupling π μ ν) (hf : MeasurePreserving f μ μ') (hg : MeasurePreserving g ν ν')
+    (w : ι → X' × Y' → ℝ≥0∞) {F : (ι → ℝ≥0∞) → α} (hF : Monotone F) :
+    ⨅ γ, ⨅ _ : IsCoupling γ μ' ν', F (fun i ↦ ∫⁻ z, w i z ∂γ) ≤
+      F (fun i ↦ ∫⁻ z, w i (f z.1, g z.2) ∂π) := by
+  have hγ := hπ.map hf.measurable hg.measurable
+  rw [hf.map_eq, hg.map_eq] at hγ
+  refine iInf₂_le_of_le _ hγ (hF fun i ↦ ?_)
+  exact lintegral_map_le (w i) (hf.measurable.prodMap hg.measurable).aemeasurable
+
 /-- Scaling a coupling scales both of its marginals by the same factor. The factor may be any
 scalar acting on measures through `ℝ≥0∞`, such as an `ℝ≥0` or an `ℝ≥0∞`. -/
 protected theorem smul (hπ : IsCoupling π μ ν) {R : Type*} [SMul R ℝ≥0∞]

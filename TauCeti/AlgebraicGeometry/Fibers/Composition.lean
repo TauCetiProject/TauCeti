@@ -19,10 +19,11 @@ import TauCeti.CategoryTheory.Comma.Over
 For morphisms of schemes `j : Y ⟶ X` and `f : X ⟶ S` and a point `s` of `S`, the
 scheme-theoretic fibre `(j ≫ f)⁻¹(s) = Y ×_S Spec κ(s)` maps to the fibre `f⁻¹(s)` over
 `Spec κ(s)`, and this map is the base change of `j` along the embedding `f⁻¹(s) ⟶ X` of the
-fibre. Hence a closed immersion `j` induces closed immersions of fibres. This is how properties
+fibre. If `j` is surjective or integral, so is the induced map of fibres.
+A closed immersion `j` likewise induces closed immersions of fibres. This is how properties
 tested on the fibres of `f` restrict to closed subschemes of `X`.
 
-The file also records that properness and smoothness of a given relative dimension
+The file also records that integrality, properness and smoothness of a given relative dimension
 pass to the fibres, and that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one
 and a closed immersion when `s` is a closed point. Finally, it compares fibre ideals: over a closed
 point the pulled-back ideal of the point cuts out the set-theoretic fibre, and a reduced fibre of
@@ -41,9 +42,16 @@ pass from the fibres over `S` to the fibres over `Y`.
   (`Scheme.Hom.fiberCompMap_fiberToSpecResidueField`);
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiberCompMap`: the square formed by
   `fiberCompMap j f s`, `j` and the two fibre embeddings is cartesian;
+* `AlgebraicGeometry.Scheme.Hom.surjective_fiberCompMap` and
+  `AlgebraicGeometry.Scheme.Hom.isIntegralHom_fiberCompMap`: the map of fibres inherits
+  surjectivity and integrality, respectively, from `j`.
 * `AlgebraicGeometry.Scheme.Hom.isProper_fiberToSpecResidueField` and
   `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_fiberToSpecResidueField`: properness
-  and smoothness of a given relative dimension pass to the residue-field fibres.
+  and smoothness of a given relative dimension pass to the residue-field fibres; likewise for
+  morphisms locally of finite type
+  (`AlgebraicGeometry.Scheme.Hom.locallyOfFiniteType_fiberToSpecResidueField`).
+* `AlgebraicGeometry.Scheme.Hom.isIntegralHom_fiberToSpecResidueField` gives integrality of
+  the fibre structure maps over the residue fields when `f` is integral.
 * `AlgebraicGeometry.Scheme.Hom.isIso_fiberι`: the embedding `f⁻¹(s) ⟶ X` of a fibre is an
   isomorphism when `Spec κ(s) ⟶ S` is one, for instance over the spectrum of a field.
 * `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_fiberι`: the embedding of the fibre over a
@@ -89,6 +97,12 @@ instance smoothOfRelativeDimension_fiberToSpecResidueField (n : ℕ) (f : X ⟶ 
   -- Use the second projection instance for the defining pullback of the fibre.
   inferInstanceAs (SmoothOfRelativeDimension n (pullback.snd f (S.fromSpecResidueField s)))
 
+/-- The fibres of a morphism locally of finite type are locally of finite type over the residue
+fields: `f.fiberToSpecResidueField s` is by definition the base change `pullback.snd` of `f`. -/
+instance locallyOfFiniteType_fiberToSpecResidueField (f : X ⟶ S) [LocallyOfFiniteType f] (s : S) :
+    LocallyOfFiniteType (f.fiberToSpecResidueField s) :=
+  inferInstanceAs (LocallyOfFiniteType (pullback.snd _ _))
+
 /-- The fibres of a universally closed morphism are universally closed over the residue fields:
 `f.fiberToSpecResidueField s` is by definition the base change `pullback.snd` of `f`. -/
 instance universallyClosed_fiberToSpecResidueField (f : X ⟶ S) [UniversallyClosed f] (s : S) :
@@ -100,6 +114,12 @@ instance universallyClosed_fiberToSpecResidueField (f : X ⟶ S) [UniversallyClo
 instance quasiSeparated_fiberToSpecResidueField (f : X ⟶ S) [QuasiSeparated f] (s : S) :
     QuasiSeparated (f.fiberToSpecResidueField s) :=
   inferInstanceAs (QuasiSeparated (pullback.snd _ _))
+
+/-- The structure morphism of a fibre of an integral morphism is integral. -/
+instance isIntegralHom_fiberToSpecResidueField (f : X ⟶ Y) [IsIntegralHom f] (y : Y) :
+    IsIntegralHom (f.fiberToSpecResidueField y) :=
+  -- The structure map is the second projection in the defining pullback of the fibre.
+  inferInstanceAs (IsIntegralHom (pullback.snd f (Y.fromSpecResidueField y)))
 
 /-- The embedding `f⁻¹(s) ⟶ X` of the fibre of `f : X ⟶ S` over `s` is an isomorphism when
 `Spec κ(s) ⟶ S` is one: it is the base change of `Spec κ(s) ⟶ S` along `f`. -/
@@ -146,6 +166,16 @@ theorem isPullback_fiberCompMap (j : Y ⟶ X) (f : X ⟶ S) (s : S) :
 `f`. -/
 instance isClosedImmersion_fiberCompMap (j : Y ⟶ X) [IsClosedImmersion j] (f : X ⟶ S) (s : S) :
     IsClosedImmersion (j.fiberCompMap f s) :=
+  MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
+
+/-- A surjection `j` induces surjections from the fibres of `j ≫ f` onto those of `f`. -/
+instance surjective_fiberCompMap (j : Y ⟶ X) [Surjective j] (f : X ⟶ S) (s : S) :
+    Surjective (j.fiberCompMap f s) :=
+  MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
+
+/-- An integral morphism `j` induces integral maps from the fibres of `j ≫ f` to those of `f`. -/
+instance isIntegralHom_fiberCompMap (j : Y ⟶ X) [IsIntegralHom j] (f : X ⟶ S) (s : S) :
+    IsIntegralHom (j.fiberCompMap f s) :=
   MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
 
 open Scheme.IdealSheafData in

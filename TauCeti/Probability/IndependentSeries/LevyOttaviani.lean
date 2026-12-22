@@ -34,6 +34,10 @@ triangle inequality gives `a < ‖S n‖`.
   Lévy–Ottaviani inequality for variables with values in a seminormed group.
 * `ProbabilityTheory.iIndepFun.mul_measureReal_exists_two_mul_lt_abs_partialSum_le`: the same
   inequality for real random variables, with the absolute value.
+* `ProbabilityTheory.iIndepFun.measure_exists_two_mul_lt_norm_partialSum_sub_le`: if every
+  increment `S l - S k` with `m ≤ k ≤ l` exceeds `ε > 0` in norm with probability at most
+  `δ ≤ 1 / 2`, then some `S k` with `k ≥ m` is more than `2 * ε` away from `S m` with probability
+  at most `2 * δ`.
 
 ## References
 
@@ -47,9 +51,9 @@ triangle inequality gives `a < ‖S n‖`.
 public section
 
 open MeasureTheory ProbabilityTheory
-open TauCeti.Probability (partialSum partialSum_sub_partialSum measurable_partialSum
-  ae_forall_le_partialSum_eq blockSigma measurable_blockSigma_of_mem blockSigma_le
-  indep_blockSigma_of_disjoint)
+open TauCeti.Probability (partialSum partialSum_apply partialSum_sub_partialSum
+  measurable_partialSum ae_forall_le_partialSum_eq blockSigma measurable_blockSigma_of_mem
+  blockSigma_le indep_blockSigma_of_disjoint)
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
@@ -197,6 +201,56 @@ theorem mul_measureReal_exists_two_mul_lt_norm_partialSum_le (hind : iIndepFun X
   rw [hE, hN]
   exact mul_measureReal_exists_two_mul_lt_norm_partialSum_le_of_measurable hindY hYm
     fun k hk ↦ (hc k hk).trans_eq (hB k (Finset.mem_Icc.1 hk).2)
+
+/-- **The Lévy–Ottaviani inequality for the tail beyond time `m`.** Let `X` be an independent
+family of almost everywhere measurable summands, with partial sums `S n = ∑ i < n, X i`. If every
+increment `S l - S k` with `m ≤ k ≤ l` exceeds `ε > 0` in norm with probability at most
+`δ ≤ 1 / 2`, then the probability that some `S k` with `k ≥ m` is more than `2 * ε` away from
+`S m` is at most `2 * δ`. -/
+theorem measure_exists_two_mul_lt_norm_partialSum_sub_le (hind : iIndepFun X μ)
+    (hX : ∀ i, AEMeasurable (X i) μ) {m : ℕ} {ε δ : ℝ} (hε : 0 < ε) (hδ : δ ≤ 1 / 2)
+    (h : ∀ k, m ≤ k → ∀ l, k ≤ l →
+      μ.real {ω | ε < ‖partialSum X l ω - partialSum X k ω‖} ≤ δ) :
+    μ {ω | ∃ k, m ≤ k ∧ 2 * ε < ‖partialSum X k ω - partialSum X m ω‖} ≤
+      ENNReal.ofReal (2 * δ) := by
+  have := hind.isProbabilityMeasure
+  -- `Y` is the shifted family `X m, X (m + 1), …`, whose partial sums are increments of `S`.
+  let Y : ℕ → Ω → E := fun i ↦ X (m + i)
+  have hindY : iIndepFun Y μ := hind.precomp (add_right_injective m)
+  have hYS (k : ℕ) (ω : Ω) : partialSum Y k ω = partialSum X (m + k) ω - partialSum X m ω := by
+    simp only [partialSum_apply]
+    exact (Finset.sum_range_add_sub_sum_range (X · ω) m k).symm
+  -- `A n`: the event of the Lévy–Ottaviani inequality for `Y` with horizon `n`.
+  let A (n : ℕ) : Set Ω := {ω | ∃ k ∈ Finset.Icc 1 n, 2 * ε < ‖partialSum Y k ω‖}
+  have hA : Monotone A := fun n n' hnn' ω ⟨k, hk, hω⟩ ↦
+    ⟨k, Finset.Icc_subset_Icc_right hnn' hk, hω⟩
+  have hsub : {ω | ∃ k, m ≤ k ∧ 2 * ε < ‖partialSum X k ω - partialSum X m ω‖} ⊆ ⋃ n, A n := by
+    rintro ω ⟨k, hk, hω⟩
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+    -- The time `k = m` is excluded, since the increment vanishes there and `0 < ε`.
+    have hj : 1 ≤ j := Nat.one_le_iff_ne_zero.2 fun hj ↦ by
+      subst hj
+      simp only [add_zero, sub_self, norm_zero] at hω
+      linarith
+    exact Set.mem_iUnion.2 ⟨j, j, Finset.mem_Icc.2 ⟨hj, le_rfl⟩, by rwa [hYS]⟩
+  refine (measure_mono hsub).trans ?_
+  rw [hA.measure_iUnion]
+  refine iSup_le fun n ↦ ?_
+  rw [← ofReal_measureReal]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hLO := hindY.mul_measureReal_exists_two_mul_lt_norm_partialSum_le (n := n)
+    (fun i _ ↦ hX (m + i)) (a := ε) (c := 1 - δ) fun k hk ↦ by
+      have hkn := (Finset.mem_Icc.1 hk).2
+      -- The good event `‖S (m + n) - S (m + k)‖ ≤ ε` and its complement cover the space.
+      have hcover := ENNReal.toReal_mono (by simp) (measure_univ_le_add_compl (μ := μ)
+        {ω | ‖partialSum X (m + n) ω - partialSum X (m + k) ω‖ ≤ ε})
+      rw [ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _), Set.compl_ofPred] at hcover
+      simp only [not_le, ← measureReal_def, probReal_univ] at hcover
+      simp only [hYS, sub_sub_sub_cancel_right]
+      linarith [h (m + k) (Nat.le_add_right m k) (m + n) (by omega)]
+  have hlast : μ.real {ω | ε < ‖partialSum Y n ω‖} ≤ δ := by
+    simpa only [hYS] using h m le_rfl (m + n) (Nat.le_add_right m n)
+  nlinarith [mul_nonneg (sub_nonneg.2 hδ) (measureReal_nonneg (μ := μ) (s := A n))]
 
 end Seminormed
 

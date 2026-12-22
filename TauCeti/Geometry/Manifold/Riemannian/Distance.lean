@@ -32,13 +32,19 @@ is the special case that matters downstream.
 
 ## Main results
 
-* `TauCeti.Manifold.riemannianEDist_le_mul`: a `C¹` map with differential uniformly bounded by
-  a positive constant increases Riemannian extended distances by at most that factor.
+* `TauCeti.Manifold.riemannianEDist_le_mul_of_norm_mfderiv_le_on_ball`: a differential bound
+  controls distances when an intrinsic ball has room for an almost minimizing path.
+* `TauCeti.Manifold.riemannianEDist_le_mul_of_ne_zero_or_lt_top`,
+  `TauCeti.Manifold.riemannianEDist_le_mul`: a `C¹` map with differential uniformly bounded by
+  a constant increases Riemannian extended distances by at most that factor. A zero factor is
+  allowed for finite source distance.
 * `TauCeti.Manifold.ofReal_mul_eNorm_sub_le_pathELength_comp`: conversely, a map from a normed
   space whose differential stretches vectors by at least `c` along a `C¹` curve sends it to a curve
   of length at least `c` times the displacement of the curve.
 * `TauCeti.IsRiemannianManifold.lipschitzWith_of_norm_mfderiv_le`: the corresponding global
-  Lipschitz estimate when both ambient extended distances are Riemannian.
+  Lipschitz estimate when both ambient extended distances are Riemannian;
+  `lipschitzWith_of_norm_mfderiv_le_of_pseudoMetricSpace` allows a zero factor when the source
+  has finite distances.
 * `ContMDiffOn.image_eball_subset_of_norm_mfderiv_le`: a differential bound on an open extended
   ball gives the corresponding bound on its image radius.
 * `TauCeti.Manifold.riemannianEDist_lt_top_iff_mem_connectedComponent`: the Riemannian distance from
@@ -67,9 +73,6 @@ is the special case that matters downstream.
 * `TauCeti.IsRiemannianManifold.exists_lipschitzOnWith_of_contMDiffAt`: a map from a
   real normed space into a manifold with continuous Riemannian metric is Lipschitz
   on a ball around each point where it is `C¹`.
-* `TauCeti.IsRiemannianManifold.exists_lipschitzOnWith_extChartAt_symm_of_isCompact`: on a
-  boundaryless manifold, the inverse of an extended chart is Lipschitz, for the ambient distance,
-  on each compact subset of the chart target.
 * `TauCeti.Manifold.le_riemannianEDist_of_forall_le_pathELength`: the extended distance is bounded
   below by any bound valid for the lengths of *all* `C¹` curves joining two points, since it is the
   infimum of those lengths.
@@ -86,6 +89,8 @@ Giada Franz’s verified `ForTauCeti` formalization.
 ## References
 
 * M. P. do Carmo, *Riemannian Geometry*, Birkhäuser, 1992, Ch. 7 §2, Def. 2.4.
+* J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Lemma 3.15, for local
+  metric comparison.
 * `Mathlib/Geometry/Manifold/Riemannian/Basic.lean` (S. Gouëzel):
   `PseudoEMetricSpace.ofRiemannianMetric`, `EMetricSpace.ofRiemannianMetric`, and their
   `IsRiemannianManifold` instances, which the (pseudo)metric constructions here adapt.
@@ -151,26 +156,12 @@ theorem le_mul_riemannianEDist_of_forall_short_paths {x y : M} {B D : ℝ≥0∞
       · exact (min_le_left _ _).trans (le_of_not_gt hlen)
   exact hdiv.mp ((min_le_iff.mp hmin).resolve_left hroom.not_ge)
 
-section Comparison
+section LowerComparison
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
   {N : Type*} [TopologicalSpace N] [ChartedSpace K N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-
-/-- A `C¹` map whose differential is bounded by a positive constant increases Riemannian
-extended distances by at most that factor. Positivity allows infinitely distant components. -/
-theorem riemannianEDist_le_mul {f : M → N} (hf : ContMDiff I J 1 f) {C : ℝ≥0}
-    (hC0 : C ≠ 0) (hC : ∀ x (v : TangentSpace I x), ‖mfderiv I J f x v‖ ≤ C * ‖v‖)
-    (x y : M) : riemannianEDist J (f x) (f y) ≤ C * riemannianEDist I x y := by
-  rw [← ENNReal.div_le_iff' (ENNReal.coe_ne_zero.2 hC0) ENNReal.coe_ne_top]
-  refine le_riemannianEDist_of_forall_le_pathELength fun γ h0 h1 hγ ↦ ?_
-  rw [ENNReal.div_le_iff' (ENNReal.coe_ne_zero.2 hC0) ENNReal.coe_ne_top]
-  refine (riemannianEDist_le_pathELength (hf.comp_contMDiffOn hγ)
-    (congrArg f h0) (congrArg f h1) zero_le_one).trans ?_
-  exact pathELength_comp_le_mul_of_norm_mfderiv_le
-    ((hγ.mdifferentiableOn one_ne_zero).mono Ioo_subset_Icc_self)
-    (fun _ _ ↦ (hf _).mdifferentiableAt one_ne_zero) fun _ _ ↦ hC _ _
 
 /-- A map from a normed space whose differential stretches every vector by at least the factor
 `c` at the points of a `C¹` curve `y` maps it to a curve whose Riemannian length is at least `c`
@@ -197,7 +188,7 @@ theorem ofReal_mul_eNorm_sub_le_pathELength_comp {φ : F → M} {y : ℝ → F} 
     ← ENNReal.ofReal_mul' (norm_nonneg _)]
   exact ENNReal.ofReal_le_ofReal (hc s hs _)
 
-end Comparison
+end LowerComparison
 
 /-- The closed ball about `x` lies in the open ball about `p` if the displacement and the
 closed-ball radius sum to less than the open-ball radius. -/
@@ -206,6 +197,74 @@ theorem setOfPred_riemannianEDist_le_subset_setOfPred_riemannianEDist_lt
     {y | riemannianEDist I x y ≤ R} ⊆ {y | riemannianEDist I p y < r} :=
   fun _ hy ↦ (riemannianEDist_triangle (y := x)).trans_lt
     ((add_le_add_right hy _).trans_lt hbudget)
+
+/-- A curve beginning at `x` stays in the ball about `p` when the sum of its length and
+the distance from `p` to `x` is smaller than the radius. -/
+theorem riemannianEDist_lt_of_add_pathELength_lt {γ : ℝ → M} {p x : M} {r : ℝ≥0∞}
+    (hγ : CMDiff[Icc 0 1] 1 γ) (hγ0 : γ 0 = x)
+    (hlen : riemannianEDist I p x + pathELength I γ 0 1 < r)
+    {t : ℝ} (ht : t ∈ Icc 0 1) : riemannianEDist I p (γ t) < r := by
+  have hpref := riemannianEDist_le_pathELength
+    (hγ.mono (Icc_subset_Icc le_rfl ht.2)) hγ0 rfl ht.1
+  exact setOfPred_riemannianEDist_le_subset_setOfPred_riemannianEDist_lt hlen
+    (hpref.trans (pathELength_mono le_rfl ht.2))
+
+section Comparison
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace K N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+
+/-- A differential bound on an intrinsic ball controls distance between two points if the
+ball has room for an almost minimizing path between them. -/
+theorem riemannianEDist_le_mul_of_norm_mfderiv_le_on_ball {f : M → N}
+    (hf : ContMDiff I J 1 f) {C : ℝ≥0} {p x y : M} {r : ℝ≥0∞}
+    (hball : riemannianEDist I p x + riemannianEDist I x y < r)
+    (hbound : ∀ z : M, riemannianEDist I p z < r → ∀ v : TangentSpace I z,
+      ‖mfderiv I J f z v‖ ≤ C * ‖v‖) :
+    riemannianEDist J (f x) (f y) ≤ C * riemannianEDist I x y := by
+  let d := riemannianEDist I p x
+  have hd : d ≠ ⊤ := ((le_add_right le_rfl).trans_lt hball).ne_top
+  have hcancel : AddLECancellable d := WithTop.addLECancellable_of_ne_top hd
+  have hroom := hcancel.lt_tsub_of_add_lt_left hball
+  have hpath {γ : ℝ → M} (h0 : γ 0 = x) (h1 : γ 1 = y) (hγ : CMDiff[Icc 0 1] 1 γ)
+      (hlen : pathELength I γ 0 1 < r - d) :
+      riemannianEDist J (f x) (f y) ≤ C * pathELength I γ 0 1 := by
+    have hinside (t : ℝ) (ht : t ∈ Icc 0 1) : riemannianEDist I p (γ t) < r :=
+      riemannianEDist_lt_of_add_pathELength_lt hγ h0
+        (hcancel.lt_tsub_iff_left.mp hlen) ht
+    have himage := riemannianEDist_le_pathELength (hf.comp_contMDiffOn hγ)
+      (congrArg f h0) (congrArg f h1) zero_le_one
+    have hline := pathELength_comp_le_mul_of_norm_mfderiv_le
+      ((hγ.mdifferentiableOn one_ne_zero).mono Ioo_subset_Icc_self)
+      (fun t _ ↦ (hf (γ t)).mdifferentiableAt one_ne_zero)
+      (fun t ht ↦ hbound (γ t) (hinside t (Ioo_subset_Icc_self ht)) _)
+    exact himage.trans hline
+  exact le_mul_riemannianEDist_of_forall_short_paths hroom fun _ ↦ hpath
+
+/-- A `C¹` map with its differential bounded by `C` increases Riemannian extended distances
+by at most that factor. The factor may be zero when the source distance is finite. -/
+theorem riemannianEDist_le_mul_of_ne_zero_or_lt_top {f : M → N}
+    (hf : ContMDiff I J 1 f) {C : ℝ≥0} (hC : ∀ x (v : TangentSpace I x),
+      ‖mfderiv I J f x v‖ ≤ C * ‖v‖) {x y : M}
+    (h : C ≠ 0 ∨ riemannianEDist I x y < ⊤) :
+    riemannianEDist J (f x) (f y) ≤ C * riemannianEDist I x y := by
+  by_cases hxy : riemannianEDist I x y < ⊤
+  · exact riemannianEDist_le_mul_of_norm_mfderiv_le_on_ball hf
+      (p := x) (r := ⊤) (by simpa only [riemannianEDist_self, zero_add] using hxy)
+      (fun z _ ↦ hC z)
+  · rw [not_lt_top_iff.mp hxy, ENNReal.mul_top (ENNReal.coe_ne_zero.2 (h.resolve_right hxy))]
+    exact le_top
+
+/-- A `C¹` map whose differential is bounded by a positive constant increases Riemannian
+extended distances by at most that factor. Positivity allows infinitely distant components. -/
+theorem riemannianEDist_le_mul {f : M → N} (hf : ContMDiff I J 1 f) {C : ℝ≥0}
+    (hC0 : C ≠ 0) (hC : ∀ x (v : TangentSpace I x), ‖mfderiv I J f x v‖ ≤ C * ‖v‖)
+    (x y : M) : riemannianEDist J (f x) (f y) ≤ C * riemannianEDist I x y :=
+  riemannianEDist_le_mul_of_ne_zero_or_lt_top hf hC (Or.inl hC0)
+
+end Comparison
 
 variable [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
@@ -516,6 +575,27 @@ end LocalLipschitz
 
 end PseudoEMetric
 
+/-- A `C¹` map with differential bounded by `C` is `C`-Lipschitz for the ambient Riemannian
+distances. The factor may vanish when the source has an ordinary pseudometric. -/
+theorem lipschitzWith_of_norm_mfderiv_le_of_pseudoMetricSpace
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [PseudoMetricSpace M]
+    [IsRiemannianManifold I M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace K N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [PseudoEMetricSpace N]
+    [IsRiemannianManifold J N]
+    {f : M → N} (hf : ContMDiff I J 1 f) {C : ℝ≥0}
+    (hC : ∀ x (v : TangentSpace I x), ‖mfderiv I J f x v‖ ≤ C * ‖v‖) :
+    LipschitzWith C f := by
+  intro x y
+  have hxy : riemannianEDist I x y < ⊤ := by
+    rw [← IsRiemannianManifold.out (I := I)]
+    exact edist_lt_top x y
+  rw [IsRiemannianManifold.out (I := J), IsRiemannianManifold.out (I := I)]
+  exact Manifold.riemannianEDist_le_mul_of_ne_zero_or_lt_top hf hC (Or.inr hxy)
+
 section PseudoMetric
 
 variable {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
@@ -546,27 +626,6 @@ theorem exists_pathELength_lt_of_dist_lt {x y : M} {r : ℝ} (hr : dist x y < r)
   apply exists_lt_of_riemannianEDist_lt
   rw [← IsRiemannianManifold.out (I := I) x y, edist_dist]
   exact (ENNReal.ofReal_lt_ofReal_iff (dist_nonneg.trans_lt hr)).2 hr
-
-section LocalLipschitz
-
-variable [I.Boundaryless] [IsManifold I 1 M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-
-/-- **The inverse chart is Lipschitz on compact sets.** On a boundaryless manifold with a
-continuous Riemannian metric, the inverse of the extended chart at `x` is Lipschitz, from the norm
-distance of the model space to the ambient distance, on every compact subset of the chart
-target. -/
-theorem exists_lipschitzOnWith_extChartAt_symm_of_isCompact (x : M) {K : Set E}
-    (hK : IsCompact K) (hKt : K ⊆ (extChartAt I x).target) :
-    ∃ C : ℝ≥0, LipschitzOnWith C (extChartAt I x).symm K := by
-  refine LocallyLipschitzOn.exists_lipschitzOnWith_of_compact hK fun z hz ↦ ?_
-  have hsmooth : ContMDiffAt 𝓘(ℝ, E) I 1 (extChartAt I x).symm z :=
-    (contMDiffOn_extChartAt_symm x).contMDiffAt
-      ((isOpen_extChartAt_target x).mem_nhds (hKt hz))
-  obtain ⟨r, hr, C, hC⟩ := exists_lipschitzOnWith_of_contMDiffAt hsmooth
-  exact ⟨C, Metric.ball z r, mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds z hr), hC⟩
-
-end LocalLipschitz
 
 end PseudoMetric
 

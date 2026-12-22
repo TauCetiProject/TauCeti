@@ -188,6 +188,6 @@ theorem eq_of_levyProkhorovEDist_eq_zero {Ω : Type*} [PseudoEMetricSpace Ω]
       ⟨1, zero_lt_one, measure_ne_top _ _⟩ ⟨1, zero_lt_one, measure_ne_top _ _⟩
   apply MeasureTheory.ext_of_generate_finite {s : Set Ω | IsClosed s} ?_
     isPiSystem_isClosed (fun s hs ↦ hclosed s hs) (hclosed univ isClosed_univ)
-  rw [BorelSpace.measurable_eq (α := Ω), borel_eq_generateFrom_isClosed]
+  rw [BorelSpace.measurable_eq (X := Ω), borel_eq_generateFrom_isClosed]
 
 end MeasureTheory

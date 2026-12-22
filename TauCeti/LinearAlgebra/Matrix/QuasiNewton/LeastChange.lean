@@ -7,9 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.Basic
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
-import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.Logic.Function.Basic
 
 /-!

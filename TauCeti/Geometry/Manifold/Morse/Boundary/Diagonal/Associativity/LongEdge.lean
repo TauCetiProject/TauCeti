@@ -59,8 +59,10 @@ leaves by that of its root, and the indices add up to
   (`exists_mem_morseLeftBrokenTreeSet_of_tendsto_atBot`). These are the two broken binary products
   counted by `TauCeti.morseRightBrokenTreeSet` and `TauCeti.morseLeftBrokenTreeSet`.
 
-That every such broken tree is conversely the limit of exactly one end of the one-dimensional tree
-slice is the gluing half of the argument, and is not proved here.
+The converse, the gluing half of the argument, is in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Gluing`: near each broken tree
+there is exactly one tree of each large length, so the trees of a large length are as many as the
+broken trees.
 
 ## Main results
 
@@ -221,8 +223,7 @@ theorem exists_mem_morseYSlice_of_tendsto_flow_of_le (hA : IsMorseSmaleTriple hX
   have hwe : w ∈ hZ.flow.unstableSet e' := ((hZ.mem_morseYSlice hX₂ hX₃).1 hw').1
   obtain rfl : e = e' := hZs.eq_of_tendsto_flow_of_manifoldMorseIndex_le hg hve hwe hv ht hw
     (by omega)
-  exact ⟨e, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hZ.mfderiv_eq_zero_of_mem_stableSet hve),
-    by omega, by omega, hv', hw'⟩
+  exact ⟨e, hZ.mem_criticalPoints_of_mem_stableSet hve, by omega, by omega, hv', hw'⟩
 
 /-- **Bounded internal lengths.** Let `(X₀; X₁, Z)` and `(Z; X₂, X₃)` be Morse–Smale triples of
 Morse–Smale pseudo-gradients adapted to Morse functions, and `ind p < ind q + ind r + ind s`. Then
@@ -285,6 +286,36 @@ theorem exists_forall_mem_morseTreeSlice_abs_fst_le (hYₗ : IsMorseSmaleTriple 
     exact (hC _ _ hp hs hq hr).trans (le_max_left _ _)
   · rw [abs_of_nonneg ht]
     exact (hC' _ _ hp hq hr hs).trans (le_max_right _ _)
+
+/-- **The internal lengths of trees are uniformly bounded.** Under the hypotheses of
+`exists_forall_mem_morseTreeSlice_abs_fst_le`, for all large `T` the trees from any critical point
+`a` of `f₀` to any critical points `b`, `c` and `d` of `f₁`, `f₂` and `f₃` with
+`ind a < ind b + ind c + ind d` have signed lengths in `(-T, T)`. -/
+theorem eventually_forall_mem_morseTreeSlice_abs_fst_lt (hYₗ : IsMorseSmaleTriple hX₀ hY hX₃)
+    (hYₗ' : IsMorseSmaleTriple hY hX₁ hX₂) (hYᵣ : IsMorseSmaleTriple hX₀ hX₁ hY')
+    (hYᵣ' : IsMorseSmaleTriple hY' hX₂ hX₃) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
+    (h₂ : hX₂.IsMorseSmale) (h₃ : hX₃.IsMorseSmale) (hYs : hY.IsMorseSmale)
+    (hY's : hY'.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hf₂ : IsMorse 𝓘(ℝ, E) f₂) (hf₃ : IsMorse 𝓘(ℝ, E) f₃) (hg : IsMorse 𝓘(ℝ, E) g)
+    (hg' : IsMorse 𝓘(ℝ, E) g') :
+    ∀ᶠ T in atTop, ∀ (a : criticalPoints 𝓘(ℝ, E) f₀) (b : criticalPoints 𝓘(ℝ, E) f₁)
+      (c : criticalPoints 𝓘(ℝ, E) f₂) (d : criticalPoints 𝓘(ℝ, E) f₃),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ a < manifoldMorseIndex 𝓘(ℝ, E) f₁ b +
+        manifoldMorseIndex 𝓘(ℝ, E) f₂ c + manifoldMorseIndex 𝓘(ℝ, E) f₃ d →
+      ∀ x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' a b c d, |x.1| < T := by
+  have := hf₀.finite_criticalPoints.to_subtype
+  have := hf₁.finite_criticalPoints.to_subtype
+  have := hf₂.finite_criticalPoints.to_subtype
+  have := hf₃.finite_criticalPoints.to_subtype
+  -- There are finitely many tree slices, each with bounded lengths.
+  refine eventually_all.2 fun a ↦ eventually_all.2 fun b ↦ eventually_all.2 fun c ↦
+    eventually_all.2 fun d ↦ ?_
+  by_cases habcd : manifoldMorseIndex 𝓘(ℝ, E) f₀ a < manifoldMorseIndex 𝓘(ℝ, E) f₁ b +
+    manifoldMorseIndex 𝓘(ℝ, E) f₂ c + manifoldMorseIndex 𝓘(ℝ, E) f₃ d
+  · obtain ⟨C, hC⟩ := exists_forall_mem_morseTreeSlice_abs_fst_le hYₗ hYₗ' hYᵣ hYᵣ' h₀ h₁ h₂ h₃ hYs
+      hY's hf₀ hf₁ hf₂ hf₃ hg hg' habcd
+    filter_upwards [eventually_gt_atTop C] with T hT _ x hx using (hC x hx).trans_lt hT
+  · exact .of_forall fun _ h' ↦ absurd h' habcd
 
 /-- **Rigid tree slices are finite.** Let the data be Morse–Smale for trees, with Morse–Smale
 pseudo-gradients `X₀`, `X₁`, `X₂`, `X₃`, `Y` and `Y'` adapted to Morse functions and Morse–Smale

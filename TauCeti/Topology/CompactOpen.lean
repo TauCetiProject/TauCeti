@@ -42,6 +42,11 @@ neighbourhood of `y` (continuous convergence), then `f a` converges to `g`
 locally compact source the converse holds as well
 (`ContinuousMap.tendsto_nhds_iff_forall_exists_mem_nhds_eventually_mapsTo`), through a compact
 neighbourhood of `y` on which `g` takes values in the interior of the given neighbourhood.
+
+On a Hausdorff space, a self-map without fixed points on a compact set `K` has none on `K` after
+any small enough perturbation in the compact-open topology
+(`ContinuousMap.eventually_forall_apply_ne`): evaluation on `C(X, X) × K` is continuous and the
+diagonal is closed, so the tube lemma applies.
 -/
 
 public section
@@ -142,5 +147,22 @@ theorem tendsto_nhds_iff_forall_exists_mem_nhds_eventually_mapsTo [LocallyCompac
     (g.continuous.continuousAt.preimage_mem_nhds (interior_mem_nhds.2 hU))
   exact ⟨K, hK, (tendsto_nhds_compactOpen.1 hf K hKc _ isOpen_interior hKU).mono
     fun _ ha ↦ ha.mono_right interior_subset⟩
+
+/-- **Having no fixed point on a compact set is an open condition.** If a continuous self-map `F₀`
+of a Hausdorff space has no fixed point on a compact set `K`, then neither has any self-map close
+enough to `F₀` in the compact-open topology. -/
+theorem eventually_forall_apply_ne [T2Space X] {F₀ : C(X, X)} {K : Set X} (hK : IsCompact K)
+    (h : ∀ x ∈ K, F₀ x ≠ x) : ∀ᶠ F in 𝓝 F₀, ∀ x ∈ K, F x ≠ x := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  -- Evaluation at the points of `K` is continuous on `C(X, X) × K`, through the restriction to the
+  -- compact Hausdorff space `K`, so the points `(F, y)` with `F y ≠ y` form an open set.
+  have hev : Continuous fun p : C(X, X) × K ↦ (p.1 p.2, (p.2 : X)) :=
+    (continuous_eval.comp ((continuous_restrict K).prodMap continuous_id)).prodMk
+      (continuous_subtypeVal.comp continuous_snd)
+  have hopen : IsOpen {p : C(X, X) × K | p.1 p.2 ≠ p.2} :=
+    (isClosed_diagonal.preimage hev).isOpen_compl
+  exact (isCompact_univ.eventually_forall_of_forall_eventually (x₀ := F₀)
+    (P := fun F (y : K) ↦ F y ≠ y) fun y _ ↦ hopen.mem_nhds (h y y.property)).mono
+      fun F hF x hx ↦ hF ⟨x, hx⟩ (Set.mem_univ _)
 
 end ContinuousMap

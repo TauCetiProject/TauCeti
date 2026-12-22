@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Section.Point
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
@@ -43,6 +44,9 @@ locally compact, and `G_N` is σ-compact when the field is.
 * `Matrix.isClosed_floorFixingSubgroup`: `H_l` is closed in the unitary group of the split form.
 * `Matrix.continuous_floorWeylElement`: `w_a(c)` is continuous in `c`.
 * `Matrix.continuous_frameOrbitPoint`: `σ ↦ σ⁻¹ f_b` is continuous.
+* `Matrix.continuous_besselSimpleRootSum`: `σ` is continuous.
+* `Matrix.continuous_floorSectionPoint`, `Matrix.isClosed_floorSection`: the points of a section of
+  the isotropic cone of a floor depend continuously on the group element, and the section is closed.
 * `Matrix.polishSpace_besselU`: `U` is a Polish space over a Polish topological ring.
 * `Matrix.locallyCompactSpace_unitaryGroupOf_splitGram`, `Matrix.locallyCompactSpace_besselU`,
   `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `G_N` and `U` are locally compact, and
@@ -171,6 +175,47 @@ theorem continuous_frameOrbitPoint [IsTopologicalRing R] {T : Matrix (κ ⊕ Uni
     (b : Fin (ϱ + 1)) : Continuous (frameOrbitPoint (T := T) b) := by
   simp_rw [funext (frameOrbitPoint_def (T := T) b)]
   exact (unitaryGroupOf.continuous_val.comp continuous_inv).matrix_mulVec continuous_const
+
+omit [T1Space R] in
+/-- The sum `σ(γ)` of the entries just above the diagonal of the frame block is continuous. -/
+@[fun_prop]
+theorem continuous_besselSimpleRootSum [ContinuousAdd R]
+    (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
+    Continuous (besselSimpleRootSum : unitaryGroupOf (splitGram ϱ T) → R) := by
+  simp_rw [funext besselSimpleRootSum_def]
+  exact continuous_finsetSum _ fun a _ ↦ unitaryGroupOf.continuous_val.matrix_elem _ _
+
+/-! ### The sections of the isotropic cone of a floor -/
+
+section FloorSection
+
+variable {μ : Type*} [Fintype μ] [DecidableEq μ] {T : Matrix μ μ R}
+
+omit [T1Space R] in
+/-- The point `c n⁻¹ e*_a` of a section (`TauCeti.floorSectionPoint`) is continuous in `n`. -/
+@[fun_prop]
+theorem continuous_floorSectionPoint [IsTopologicalRing R] (a : Fin ϱ) (c : R) :
+    Continuous (floorSectionPoint (T := T) a c) := by
+  simp_rw [funext (floorSectionPoint_def (T := T) a c)]
+  exact ((unitaryGroupOf.continuous_val.comp continuous_inv).matrix_mulVec
+    continuous_const).const_smul c
+
+omit [DecidableEq μ] in
+/-- **The section at `c` of the isotropic cone of a floor is closed.** -/
+theorem isClosed_floorSection [IsTopologicalRing R] [ContinuousStar R] (T : Matrix μ μ R)
+    (a : Fin ϱ) (c : R) : IsClosed (floorSection T a c) := by
+  have h : floorSection T a c = {y | star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0} ∩
+      ({y | y (.inr (.inr a)) = c} ∩ ⋂ i, ⋂ (_ : splitFloor i < (a : ℕ)), {y | y i = 0}) := by
+    ext y
+    simp
+  rw [h]
+  refine .inter ?_ (.inter ?_ (isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦ ?_))
+  · exact isClosed_singleton.preimage (continuous_star.dotProduct
+      (continuous_const.matrix_mulVec continuous_id))
+  · exact isClosed_singleton.preimage (continuous_apply _)
+  · exact isClosed_singleton.preimage (continuous_apply i)
+
+end FloorSection
 
 section Field
 

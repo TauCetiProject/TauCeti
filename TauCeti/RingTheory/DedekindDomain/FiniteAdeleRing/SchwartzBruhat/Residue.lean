@@ -57,6 +57,8 @@ Schwartz–Bruhat above `S`.
 * `TauCeti.integralBoxResidueLift_zero`, `TauCeti.integralBoxResidueLift_add`,
   `TauCeti.integralBoxResidueLift_neg`, `TauCeti.integralBoxResidueLift_sub` and
   `TauCeti.integralBoxResidueLift_smul`: the lift is additive and `ℂ`-linear.
+* `TauCeti.integralBoxResidueLift_map_mulVec`: for `g ∈ GL_ι(Ô)`, the lift of `Ψ` at `g x` is the
+  lift of `r ↦ Ψ([g] r)` at `x`, with `[g]` the reduction of `g`.
 * `TauCeti.integralBoxResidueLift_comp_equiv`: reindexing a vector along `e : ι' ≃ ι` reindexes
   its residue, so the lift of `r ↦ Ψ(r ∘ e⁻¹)` at `y ∘ e` is the lift of `Ψ` at `y`.
 * `TauCeti.exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero`: if `Ψ` is supported on
@@ -247,6 +249,38 @@ theorem integralBoxResidueLift_comp_equiv {S : Set (HeightOneSpectrum R)} {N : I
   · rw [integralBoxResidueLift_of_notMem _ _ _ hy,
       integralBoxResidueLift_of_notMem _ _ _ (h_box.not.2 hy)]
 
+open Matrix in
+/-- **Integral matrices move the lift.** For `g ∈ GL_ι(Ô)`, the lift of `Ψ` at `g x` is the lift of
+`r ↦ Ψ([g] r)` at `x`, where `[g]` is the reduction of `g` modulo `N Ô`: `g` preserves the box `B_S`
+and commutes with reduction. -/
+theorem integralBoxResidueLift_map_mulVec [Fintype ι] [DecidableEq ι]
+    (S : Set (HeightOneSpectrum R)) (N : Ideal R) (g : GL ι (integralAdeles R K))
+    (Ψ : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ) (x : ι → FiniteAdeleRing R K) :
+    integralBoxResidueLift S N Ψ
+        ((g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom *ᵥ x) =
+      integralBoxResidueLift S N
+        (fun r ↦ Ψ ((g : Matrix ι ι (integralAdeles R K)).map (Ideal.Quotient.mk _) *ᵥ r)) x := by
+  set f := (integralAdeles R K).val.toRingHom
+  -- On the box, the `S`-projection of `M y` is `M` applied to the integral projection of `y`.
+  have key (M : Matrix ι ι (integralAdeles R K)) {y : ι → FiniteAdeleRing R K}
+      (hy : y ∈ integralBox S) : projectPlaces S (M.map f *ᵥ y) =
+        f ∘ (M *ᵥ fun i ↦ ⟨projectPlaces S y i, (mem_integralBox_iff S y).1 hy i⟩) := by
+    funext i
+    rw [projectPlaces_eq_smul, ← mulVec_smul, ← projectPlaces_eq_smul, Function.comp_apply,
+      RingHom.map_mulVec]
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Subalgebra.coe_val, Function.comp_def,
+      f]
+  have hiff := GeneralLinearGroup.map_mulVec_mem_integralBox_iff g (S := S) (x := x)
+  by_cases hx : x ∈ integralBox S
+  · rw [integralBoxResidueLift_of_mem _ _ _ (hiff.2 hx), integralBoxResidueLift_of_mem _ _ _ hx]
+    congr 1
+    funext i
+    rw [integralBoxResidue_apply, funext (integralBoxResidue_apply S N ⟨x, hx⟩),
+      ← Function.comp_def (Ideal.Quotient.mk _), ← RingHom.map_mulVec]
+    exact congrArg _ (Subtype.ext (congrFun (key _ hx) i))
+  · rw [integralBoxResidueLift_of_notMem _ _ _ (hiff.not.2 hx),
+      integralBoxResidueLift_of_notMem _ _ _ hx]
+
 open Matrix IsDedekindDomain.HeightOneSpectrum in
 /-- **Left inverses at a place of the box.** Let `w ∈ S` be a place with `N ⊆ w`, and `Ψ` a function
 on `m × k` matrices over `Ô / N Ô` such that `Ψ(r) ≠ 0` only if `r` has a left inverse. If the lift
@@ -264,11 +298,7 @@ theorem exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero
     by_contra h_box
     exact hy (integralBoxResidueLift_of_notMem _ _ _ h_box)
   rw [integralBoxResidueLift_of_mem _ _ _ hy_box] at hy
-  -- The residue map `Ô / N Ô → 𝒪_w / 𝔪_w`, defined as `N Ô ⊆ w Ô` is in the kernel of reduction.
-  let ρ : integralAdeles R K ⧸ completedIdeal K N →+*
-      IsLocalRing.ResidueField (w.adicCompletionIntegers K) :=
-    Ideal.Quotient.lift _ ((IsLocalRing.residue _).comp (integralProj K w)) fun x hx ↦
-      (w.residue_integralProj_eq_zero_iff x).2 (completedIdeal_mono K hN hx)
+  let ρ := w.quotientCompletedIdealResidue K hN
   -- The matrix `Y` over `𝒪_w` of the components of `y` at `w`.
   let Y : Matrix m k (w.adicCompletionIntegers K) := of fun i j ↦ integralProj K w
     ⟨projectPlaces S y (i, j), (mem_integralBox_iff S y).1 hy_box (i, j)⟩
@@ -276,7 +306,7 @@ theorem exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero
       (of (Function.curry (integralBoxResidue S N ⟨y, hy_box⟩))).map ρ := by
     ext i j
     simp only [Y, ρ, map_apply, of_apply, Function.curry_apply, integralBoxResidue_apply,
-      Ideal.Quotient.lift_mk, RingHom.comp_apply]
+      quotientCompletedIdealResidue_mk]
   obtain ⟨L, hL⟩ := hΨ _ hy
   obtain ⟨L', hL'⟩ := (RingHom.map_mem_unimodularFrames_iff (IsLocalRing.residue _)
     IsLocalRing.residue_surjective).1 ⟨L.map ρ, by

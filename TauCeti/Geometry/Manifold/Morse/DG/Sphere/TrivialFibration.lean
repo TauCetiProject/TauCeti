@@ -32,7 +32,10 @@ class `u` of the DG Morse homology of `S^{m+2}` with coefficients in `C_*(F')` t
 the class of the cross product `α × [S^{m+2}]` and which is nonzero on the top column
 `E^∞_{m+2,*}` of the index spectral sequence, as stated in
 `exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero_sphereHeight`.
-This holds for every twisting chain system, with no hypothesis on its chains.
+This holds for every twisting chain system, with no hypothesis on its chains: it is the general
+statement for a critical point of top index which is a cycle of the augmented complex
+(`exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero`), applied to
+the north pole.
 
 This file proves the top-column and component-at-the-maximum form, on spheres of dimension at
 least two, of the statement that for the trivial fibration `B × F → B` the class `[B] × α` lives
@@ -42,7 +45,7 @@ the two is not made here, and the predicate `TauCeti.LivesOverFundamentalClass` 
 That predicate is read off the DG Morse complex of the sphere, for a Hurewicz fibration, by
 `livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison_sphereHeight` in
 `TauCeti.Geometry.Manifold.Morse.DG.Sphere.LivesOver`. The Hopf fibration is treated in the same
-top-column form in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf`. On the circle the two
+top-column form in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Basic`. On the circle the two
 critical points have consecutive indices, and the north pole is a cycle of the augmented complex
 exactly when the augmentation of the entry of the cocycle between the poles vanishes, which depends
 on the chain system; there the general statement
@@ -121,18 +124,12 @@ theorem d_twistedCochainComplexGenerator_eq_zero_sphereHeight
         (0 : R →ₗ[R] R) (isDGAlgebra_trivialGrading R).isDGRightModule).d _ n).hom
       ((TwistingCocycle.map (loopChainAugmentation Y y₀ R)
         (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S)
-        ).twistedCochainComplexGenerator x) = 0 := by
-  classical
-  apply (twistedCochainComplexXEquiv _ _ _ n).injective
-  ext y
-  rw [twistedCochainComplexXEquiv_d_of_add_one_eq _ _ _ hn, twistedDifferential_apply,
-    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexGenerator, map_zero]
-  simp only [LinearMap.zero_apply, zero_add, Submodule.coe_zero, Pi.zero_apply]
-  refine Finset.sum_eq_zero fun z _ ↦ ?_
-  rw [TwistingCocycle.map_m, DGAlgAugmentation.map_eq_zero_of_mem_ne_zero _
-    ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).mem_graded z y)
-    (natCast_manifoldMorseIndex_sub_add_one_ne_zero z y)]
-  simp
+        ).twistedCochainComplexGenerator x) = 0 :=
+  (TwistingCocycle.d_twistedCochainComplexGenerator_eq_zero_iff _ x hn).2 fun y ↦ by
+    rw [TwistingCocycle.map_m]
+    exact DGAlgAugmentation.map_eq_zero_of_mem_ne_zero _
+      ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).mem_graded x y)
+      (natCast_manifoldMorseIndex_sub_add_one_ne_zero x y)
 
 variable (F : Type u) [TopologicalSpace F]
 
@@ -184,21 +181,12 @@ theorem
         (fun x ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one
           (f := sphereHeight v) x) _).hom u ≠ 0 := by
   classical
-  have hmax : manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) p =
-      finrank ℝ (EuclideanSpace ℝ (Fin (m + 2))) :=
-    (manifoldMorseIndex_sphereHeight_of_coe_eq_self hp).trans finrank_euclideanSpace_fin.symm
-  have hg := hX.d_twistedCochainComplexGenerator_eq_zero_sphereHeight hc hdense
-    hθ S p rfl
-  obtain ⟨u, hu, hne⟩ :=
-    hX.exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero
-      (isMorse_sphereHeight v) hdense hθ hc S 𝓛 (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β)
-      hmax (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
-      (isQuasiIso_transportLocalSystemHom _ y₀) rfl hα hg
-      (by rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexGenerator,
-        Pi.single_eq_same]; exact isUnit_one) hαd
-  rw [dgMorseComplexFunctor_map]
-  exact ⟨u, hu, fun h ↦ hne
-    (hX.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero _ hdense hθ hc S _ hmax h)⟩
+  exact hX.exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero
+    (isMorse_sphereHeight v) hdense hθ hc S
+    ((manifoldMorseIndex_sphereHeight_of_coe_eq_self hp).trans finrank_euclideanSpace_fin.symm) F
+    rfl hα (hX.d_twistedCochainComplexGenerator_eq_zero_sphereHeight hc hdense hθ S p rfl)
+    (by rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexGenerator,
+      Pi.single_eq_same]; exact isUnit_one) hαd
 
 end Sphere
 
