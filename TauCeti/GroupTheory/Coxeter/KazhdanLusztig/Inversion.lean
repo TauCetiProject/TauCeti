@@ -42,6 +42,9 @@ function of Bruhat order is `μ(u, v) = (-1) ^ (ℓ(v) - ℓ(u))` for `u ≤ v`
 * `CoxeterSystem.basisTw_repr_bar_Tw`: the coordinates of `bar (T_w)` are signed Laurent monomial
   multiples of R-polynomials evaluated at `v ^ 2`.
 * `CoxeterSystem.basisTw_repr_bar`: the coordinates of the bar image of an arbitrary element.
+* `CoxeterSystem.invert_signed_rPolynomial`: for all `a, w`, inverting `v` sends
+  `(-1) ^ (ℓ(a) + ℓ(w)) v ^ (ℓ(a) - ℓ(w)) R(a, w)(v ^ 2)` to
+  `v ^ (ℓ(a) - ℓ(w)) R(a, w)(v ^ 2)`.
 * `CoxeterSystem.sum_rPolynomial_mul_rPolynomial`: the inversion formula for R-polynomials.
 * `CoxeterSystem.sum_neg_one_pow_length_eq_zero`: nontrivial Bruhat intervals are Eulerian.
 * `CoxeterSystem.BruhatLE.ncard_middle_eq_two` and
@@ -86,27 +89,31 @@ private noncomputable def barCoeff (x y : W) : ℤ[T;T⁻¹] :=
   (-1) ^ (cs.length x + cs.length y) * T ((cs.length x : ℤ) - cs.length y) *
     toLaurent (expand ℤ 2 (rPolynomial cs x y))
 
-/-- Inverting `v` in the coordinate of `T_a` in `bar (T_v)` removes its sign and preserves its
-Laurent monomial factor, by reciprocal symmetry of the R-polynomial. -/
-private theorem invert_barCoeff {a v : W} (h : cs.BruhatLE a v) :
-    invert (barCoeff cs a v) =
-      T ((cs.length a : ℤ) - cs.length v) * toLaurent (expand ℤ 2 (rPolynomial cs a v)) := by
-  have hdeg : (rPolynomial cs a v).natDegree ≤ cs.length v - cs.length a :=
-    ((rConditions_rPolynomial cs).natDegree h).le
-  rw [barCoeff, map_mul, map_mul, invert_toLaurent_expand hdeg 2, reflect_rPolynomial]
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h.length_le
-  rw [hd, Nat.add_sub_cancel_left]
-  generalize cs.length a = k
-  have hsign : (-1 : ℤ[T;T⁻¹]) ^ (k + (k + d)) * (-1) ^ d = 1 := by
-    rw [TauCeti.neg_one_pow_add_eq_sub (k.le_add_right d), Nat.add_sub_cancel_left,
-      TauCeti.neg_one_pow_mul_neg_one_pow]
-  have hT : T (-((k : ℤ) - (k + d : ℕ))) * T (-2) ^ d = (T ((k : ℤ) - (k + d : ℕ)) :
-      ℤ[T;T⁻¹]) := by
-    rw [T_pow, ← T_add]; congr 1; push_cast; ring
-  simp only [map_pow, map_neg, map_one, invert_T, map_mul, Nat.cast_ofNat]
-  calc _ = ((-1) ^ (k + (k + d)) * (-1) ^ d) * (T (-((k : ℤ) - (k + d : ℕ))) * T (-2) ^ d) *
-        toLaurent (expand ℤ 2 (rPolynomial cs a v)) := by ring
-    _ = _ := by rw [hsign, hT, one_mul]
+/-- For all `a, w`, inverting the Laurent variable `v` sends
+`(-1) ^ (ℓ(a) + ℓ(w)) v ^ (ℓ(a) - ℓ(w)) R(a, w)(v ^ 2)` to
+`v ^ (ℓ(a) - ℓ(w)) R(a, w)(v ^ 2)`. -/
+theorem invert_signed_rPolynomial (a w : W) :
+    invert ((-1) ^ (cs.length a + cs.length w) * T ((cs.length a : ℤ) - cs.length w) *
+      toLaurent (expand ℤ 2 (rPolynomial cs a w))) =
+      T ((cs.length a : ℤ) - cs.length w) * toLaurent (expand ℤ 2 (rPolynomial cs a w)) := by
+  by_cases h : cs.BruhatLE a w
+  · have hdeg : (rPolynomial cs a w).natDegree ≤ cs.length w - cs.length a :=
+      ((rConditions_rPolynomial cs).natDegree h).le
+    rw [map_mul, map_mul, invert_toLaurent_expand hdeg 2, reflect_rPolynomial]
+    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h.length_le
+    rw [hd, Nat.add_sub_cancel_left]
+    generalize cs.length a = k
+    have hsign : (-1 : ℤ[T;T⁻¹]) ^ (k + (k + d)) * (-1) ^ d = 1 := by
+      rw [TauCeti.neg_one_pow_add_eq_sub (k.le_add_right d), Nat.add_sub_cancel_left,
+        TauCeti.neg_one_pow_mul_neg_one_pow]
+    have hT : T (-((k : ℤ) - (k + d : ℕ))) * T (-2) ^ d = (T ((k : ℤ) - (k + d : ℕ)) :
+        ℤ[T;T⁻¹]) := by
+      rw [T_pow, ← T_add]; congr 1; push_cast; ring
+    simp only [map_pow, map_neg, map_one, invert_T, map_mul, Nat.cast_ofNat]
+    calc _ = ((-1) ^ (k + (k + d)) * (-1) ^ d) * (T (-((k : ℤ) - (k + d : ℕ))) * T (-2) ^ d) *
+          toLaurent (expand ℤ 2 (rPolynomial cs a w)) := by ring
+      _ = _ := by rw [hsign, hT, one_mul]
+  · simp [rPolynomial_eq_zero_iff.mpr h]
 
 /-- **The bar map in coordinates.** Over `ℤ[v, v⁻¹]` with parameter `v - v⁻¹`, the coefficient of
 `T_u` in `bar x` is `Σ_a inv(x_a) (-1) ^ (ℓ(u) + ℓ(a)) v ^ (ℓ(u) - ℓ(a)) R(u, a)(v ^ 2)`, where
@@ -155,7 +162,8 @@ theorem sum_rPolynomial_mul_rPolynomial (u v : W) :
         toLaurent (expand ℤ 2 ((-1 : ℤ[X]) ^ (cs.length a - cs.length u) * rPolynomial cs u a *
           rPolynomial cs a v)) := fun a ha ↦ by
     rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at ha
-    rw [invert_barCoeff ha.2, barCoeff, TauCeti.neg_one_pow_add_eq_sub ha.1.length_le]
+    rw [barCoeff, invert_signed_rPolynomial, barCoeff,
+      TauCeti.neg_one_pow_add_eq_sub ha.1.length_le]
     have hT : T ((cs.length a : ℤ) - cs.length v) * T ((cs.length u : ℤ) - cs.length a) =
         (T ((cs.length u : ℤ) - cs.length v) : ℤ[T;T⁻¹]) := by
       rw [← T_add, sub_add_sub_cancel']
@@ -267,11 +275,6 @@ private theorem mu_int_eq_neg_one_pow {u v : W} (huv : cs.BruhatLE u v) :
     IncidenceAlgebra.mu ℤ u v = (-1) ^ (cs.length v - cs.length u) := by
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
-  have hle (x y : W) : x ≤ y ↔ cs.BruhatLE x y :=
-    Iff.of_eq (congrFun (congrFun cs.bruhatPartialOrder_le x) y)
-  have hIcc (x y : W) : Finset.Icc x y = (cs.interval_finite x y).toFinset := by
-    ext a
-    simp only [Finset.mem_Icc, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hle]
   induction h : cs.length v using Nat.strong_induction_on generalizing v with
   | _ n ih =>
     subst h
@@ -281,12 +284,12 @@ private theorem mu_int_eq_neg_one_pow {u v : W} (huv : cs.BruhatLE u v) :
     · have hmu : ∀ x ∈ Finset.Ico u v, IncidenceAlgebra.mu ℤ u x =
           (-1) ^ cs.length u * (-1) ^ cs.length x := fun x hx ↦ by
         obtain ⟨hux, hxv⟩ := Finset.mem_Ico.mp hx
-        rw [hle] at hux
-        rw [ih _ (((hle x v).mp (le_of_lt hxv)).length_lt_of_ne (ne_of_lt hxv)) hux rfl, ← pow_add,
-          TauCeti.neg_one_pow_add_eq_sub hux.length_le]
+        rw [cs.bruhatPartialOrder_le] at hux
+        rw [ih _ ((cs.bruhatPartialOrder_lt.mp hxv).1.length_lt_of_ne (ne_of_lt hxv)) hux rfl,
+          ← pow_add, TauCeti.neg_one_pow_add_eq_sub hux.length_le]
       have heuler := sum_neg_one_pow_length_eq_zero (cs := cs) huv'
-      rw [← hIcc, ← Finset.add_sum_Ico_eq_sum_Icc ((hle u v).mpr huv),
-        add_eq_zero_iff_eq_neg'] at heuler
+      rw [← cs.bruhatLocallyFiniteOrder_Icc, ← Finset.add_sum_Ico_eq_sum_Icc
+        (by rwa [cs.bruhatPartialOrder_le]), add_eq_zero_iff_eq_neg'] at heuler
       rw [Finset.sum_congr rfl hmu, ← Finset.mul_sum, heuler]
       rw [mul_neg, neg_neg, ← pow_add, TauCeti.neg_one_pow_add_eq_sub huv.length_le]
 

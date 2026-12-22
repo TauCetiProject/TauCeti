@@ -288,7 +288,7 @@ theorem continuous_lift : Continuous fun q : P × zHat.{u} ↦ (lift q.1 : zHat.
   refine continuous_iff_forall_continuous_mk.mpr fun U ↦ ?_
   -- Modulo an open normal subgroup `U` the lift of `a` only depends on the class of `a`, by
   -- naturality along the quotient map, and the finite quotient `P ⧸ U` is discrete.
-  let π : P →ₜ* P ⧸ U.toSubgroup := ⟨QuotientGroup.mk' U.toSubgroup, QuotientGroup.continuous_mk⟩
+  let π : P →ₜ* P ⧸ U.toSubgroup := QuotientTopGroup.mk U.toSubgroup
   have h : (fun q : P × zHat.{u} ↦ ((lift q.1 : zHat.{u} →ₜ* P) q.2 : P ⧸ U.toSubgroup)) =
       (fun r : (P ⧸ U.toSubgroup) × zHat.{u} ↦ (lift r.1 : zHat.{u} →ₜ* P ⧸ U.toSubgroup) r.2) ∘
         Prod.map π id :=

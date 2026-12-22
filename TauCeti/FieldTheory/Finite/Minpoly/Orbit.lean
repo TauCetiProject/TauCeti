@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Minpoly.Field
 public import TauCeti.Algebra.Group.FrobeniusOrbit
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import Mathlib.Data.Nat.ModEq
+import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The Frobenius orbit of an element algebraic over a finite field
@@ -55,6 +56,10 @@ polynomial be irreducible.
   `P(0) ≠ 0` is a `(q ^ deg P - 1)`-th root of unity.
 * `TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
   `q ^ r - 1` for `r > 0` is integral over the base field with minimal polynomial of degree `r`.
+* `TauCeti.FiniteField.notMem_range_algebraMap_of_orderOf_eq`: such an element with `r ≥ 2`
+  does not lie in the base field.
+* `TauCeti.FiniteField.exists_pow_eq_add_algebraMap_of_orderOf_eq`: for such an element `x`
+  with `r ≥ 2`, every translate `x + c` by the base field is a power of `x`.
 * `TauCeti.FiniteField.aroots_eq_map_pow_card_pow`: the roots of an irreducible `P` with
   multiplicity are `x ^ q ^ i`, `i < deg P`.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
@@ -479,6 +484,40 @@ theorem isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq
       (hirr.pow_card_pow_natDegree_sub_one_eq_one (minpoly.aeval K x)
         (minpoly.coeff_zero_ne_zero hint hx0))
   exact ⟨hint, Nat.dvd_antisymm hdeg ((Nat.pow_sub_one_dvd_pow_sub_one_iff hq).1 horder)⟩
+
+/-- Over a finite field with `q` elements, an element of order `q ^ r - 1` with `r ≥ 2` in an
+algebra that is a domain does not lie in the base field: its minimal polynomial has degree
+`r ≠ 1`. -/
+theorem notMem_range_algebraMap_of_orderOf_eq
+    {K L : Type*} [Field K] [Finite K] [Ring L] [IsDomain L] [Algebra K L] {x : L} {r : ℕ}
+    (hr : 1 < r) (hx : orderOf x = Nat.card K ^ r - 1) :
+    x ∉ Set.range (algebraMap K L) := fun h => by
+  have hdeg := (isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by omega) hx).2
+  rw [minpoly.natDegree_eq_one_iff.2 (RingHom.mem_range.2 h)] at hdeg
+  omega
+
+/-- Over a finite field with `q` elements, let `x` have order `q ^ r - 1` with `r ≥ 2` in a
+commutative domain. Then every translate `x + c` by an element `c` of the base field is a power
+`x ^ i` with `i < q ^ r - 1`. -/
+theorem exists_pow_eq_add_algebraMap_of_orderOf_eq
+    {K L : Type*} [Field K] [Finite K] [CommRing L] [IsDomain L] [Algebra K L] {x : L} {r : ℕ}
+    (hr : 1 < r) (hx : orderOf x = Nat.card K ^ r - 1) (c : K) :
+    ∃ i < Nat.card K ^ r - 1, x ^ i = x + algebraMap K L c := by
+  obtain ⟨hint, hdeg⟩ := isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by omega) hx
+  have hint_add : IsIntegral K (x + algebraMap K L c) := hint.add isIntegral_algebraMap
+  have hdeg_add : (minpoly K (x + algebraMap K L c)).natDegree = r := by
+    simp [minpoly.add_algebraMap, natDegree_comp, hdeg]
+  have hy0 : x + algebraMap K L c ≠ 0 := by
+    intro hz
+    simp only [hz, minpoly.zero, natDegree_X] at hdeg_add
+    omega
+  have hp : (x + algebraMap K L c) ^ (Nat.card K ^ r - 1) = 1 := by
+    simpa only [hdeg_add] using
+      (minpoly.irreducible hint_add).pow_card_pow_natDegree_sub_one_eq_one
+        (minpoly.aeval K _) (minpoly.coeff_zero_ne_zero hint_add hy0)
+  have : NeZero (Nat.card K ^ r - 1) :=
+    ⟨(Nat.sub_pos_of_lt (Nat.one_lt_pow (by omega) Finite.one_lt_card)).ne'⟩
+  exact (IsPrimitiveRoot.iff_orderOf.2 hx).eq_pow_of_pow_eq_one hp
 
 section RingFrobeniusOrbit
 

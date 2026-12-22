@@ -318,11 +318,11 @@ noncomputable def gradedExtEulerSesquilinear
     simp only [AddEquiv.symm_apply_apply]
     induction p using LaurentPolynomial.induction_on' with
     | add p q hp hq =>
-        rw [add_smul, map_add, map_add, AddMonoidHom.add_apply, hp, hq, map_add, add_smul]
+        rw [add_smul, map_add, map_add, add_apply, hp, hq, map_add, add_smul]
     | C_mul_T n a =>
         rw [mul_smul, LaurentK0.T_smul, laurentPolynomialC_smul,
           ← map_zsmul (LaurentK0.ofExactK0 EP), AddEquiv.symm_apply_apply, map_zsmul b,
-          AddMonoidHom.zsmul_apply]
+          smul_apply]
         have hshift : b (EP.shiftZPow n z) ((LaurentK0.ofExactK0 EQ).symm y) =
             T (-n) * b z ((LaurentK0.ofExactK0 EQ).symm y) := by
           simpa only [b, EP, EQ] using gradedExtEulerPairing_shiftSourceZPow

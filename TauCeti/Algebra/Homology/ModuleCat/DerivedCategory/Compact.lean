@@ -6,14 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Generator
-public import TauCeti.CategoryTheory.Preadditive.Compact
+public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
+import Mathlib.RingTheory.Finiteness.Cardinality
 
 /-!
 # Compact regular stalks in derived categories of modules
 
 The regular module in any single degree is compact in the unbounded derived category of modules.
+A finitely generated projective module is a direct summand of a finite free module, so placed in
+any degree it is a direct summand of a finite coproduct of copies of the regular stalk, and is
+compact as well (`ModuleCat.isCompactForCoproducts_singleFunctor_obj`).
 Over the integers, a countable coproduct of copies of the regular stalk is noncompact.
 -/
 
@@ -34,6 +39,33 @@ theorem isCompactForCoproducts_singleFunctor_obj_ring (R : Type u) [Ring R]
   (isCompactForCoproducts_iff_preservesColimitsOfShape _).2 fun _ ↦ inferInstance
 
 end TauCeti
+
+namespace ModuleCat
+
+open TauCeti
+
+variable {A : Type u} [Ring A] [HasDerivedCategory.{u} (ModuleCat.{u} A)]
+
+/-- A finitely generated projective module placed in any degree is compact for coproducts in the
+derived category of modules. -/
+theorem isCompactForCoproducts_singleFunctor_obj (M : ModuleCat.{u} A) [Module.Finite A M]
+    [Module.Projective A M] (n : ℤ) :
+    IsCompactForCoproducts ((singleFunctor (ModuleCat A) n).obj M) := by
+  -- `M` is a direct summand of a finite free module.
+  obtain ⟨k, f, hf⟩ := Module.Finite.exists_fin' A M
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property f LinearMap.id hf
+  let r : Retract M (ModuleCat.of A (Fin k → A)) :=
+    ⟨ModuleCat.ofHom s, ModuleCat.ofHom f, by ext x; exact congr($hs x)⟩
+  -- The finite free module is a finite coproduct of copies of `A`.
+  let e : ModuleCat.of A (Fin k → A) ≅ ⨁ fun _ : Fin k ↦ ModuleCat.of A A :=
+    (ModuleCat.biproductIsoPi fun _ : Fin k ↦ ModuleCat.of A A).symm
+  let F := singleFunctor (ModuleCat A) n
+  refine IsCompactForCoproducts.of_retract (r.map F) (IsCompactForCoproducts.of_iso ?_
+    (F.mapIso e ≪≫ F.mapBiproduct _ ≪≫ biproduct.isoCoproduct _).symm)
+  exact isCompactForCoproducts_sigma_of_finite _ fun _ ↦
+    isCompactForCoproducts_singleFunctor_obj_ring A n
+
+end ModuleCat
 
 section Integers
 

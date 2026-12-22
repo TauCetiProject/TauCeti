@@ -44,10 +44,20 @@ one of `W(R') ⊗[W(R)] Q`: these are the transition maps of the functor `R' ↦
 of Demazure filtrations of `Q` on perfect `R`-algebras, whose points the Demazure resolution of the
 Witt vector affine Grassmannian classifies.
 
+Base change carries the `I`-adic filtration to the `I A'`-adic one, since
+`(I ^ i • M) A' = (I A') ^ i • (A' ⊗[A] M)` (`Submodule.baseChange_smul`). So if `M` has exact
+type `μ`, that is, if its `I`-adic filtration is a Demazure filtration of type `μ`, then for every
+`A'` with `A' ⊗[A] I → A' ⊗[A] A` injective, so is the `I A'`-adic filtration of `A' ⊗[A] M`, and
+it is the only Demazure filtration of type `μ` on `A' ⊗[A] M` for the ideal `I A'`
+(`Ideal.DemazureFiltration.uniqueBaseChange`). This is the pointwise content, after base change, of
+the Demazure resolution being an isomorphism over the locus of exact type `μ`.
+
 ## Main definitions
 
 * `Ideal.DemazureFiltration.baseChange F A' hI`: the base change of a Demazure filtration `F` on
   `M` to a Demazure filtration of the same type on `A' ⊗[A] M`.
+* `Ideal.DemazureFiltration.uniqueBaseChange`: if `F` is the `I`-adic filtration, its base change
+  is the only Demazure filtration of its type on `A' ⊗[A] M`.
 * `Ideal.DemazureFiltration.baseChangeGrMap`: the base change `N i A' → A' ⊗[A] (N i ⧸ N (i + 1))`
   of the projection onto the `i`-th graded piece.
 
@@ -65,6 +75,8 @@ Witt vector affine Grassmannian classifies.
   graded piece.
 * `Ideal.DemazureFiltration.baseChangeGrMap_one_tmul`: `baseChangeGrMap` sends `1 ⊗ x` to
   `1 ⊗ [x]`.
+* `Ideal.DemazureFiltration.baseChange_N_eq_pow_smul_top`: the base change of the `I`-adic
+  filtration is the `I A'`-adic filtration.
 
 ## TODO
 
@@ -248,5 +260,21 @@ noncomputable def baseChange : (I.map (algebraMap A A')).DemazureFiltration μ (
 @[simp]
 theorem baseChange_N (i : ℕ) : (F.baseChange A' hI).N i = (F.N i).baseChange A' :=
   (rfl)
+
+/-- **Base change preserves the exact type.** If `F` is the `I`-adic filtration `I ^ i • M`, its
+base change is the `I A'`-adic filtration of `A' ⊗[A] M`. -/
+theorem baseChange_N_eq_pow_smul_top (hF : ∀ i, F.N i = I ^ i • ⊤) (i : ℕ) :
+    (F.baseChange A' hI).N i = I.map (algebraMap A A') ^ i • ⊤ := by
+  rw [baseChange_N, hF, Submodule.baseChange_smul, Ideal.map_pow, Submodule.baseChange_top]
+
+variable (A') in
+/-- **Uniqueness over the exact type, after base change.** If
+the `I`-adic filtration of `M` is a Demazure filtration `F` of type `μ`, then for every `A'` with
+`A' ⊗[A] I → A' ⊗[A] A` injective, `A' ⊗[A] M` carries exactly one Demazure filtration of type `μ`
+for the ideal `I A'`: the base change of `F`, which is the `I A'`-adic filtration. -/
+@[instance_reducible]
+noncomputable def uniqueBaseChange (hF : ∀ i, F.N i = I ^ i • ⊤) :
+    Unique ((I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M)) :=
+  uniqueOfForallNEqPowSmulTop (F.baseChange A' hI) (F.baseChange_N_eq_pow_smul_top hI hF)
 
 end Ideal.DemazureFiltration

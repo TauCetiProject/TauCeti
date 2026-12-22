@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Coordinates
 public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Exact
 public import TauCeti.AlgebraicTopology.Singular.Coinvariants
+public import TauCeti.AlgebraicTopology.Singular.ModuleChains.GroupHomology
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Resolution
 public import TauCeti.AlgebraicTopology.Singular.Transfer.PermutationLocalSystem
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
@@ -55,6 +58,13 @@ On chains the identification is induced by a chain map from the inhomogeneous ch
 twisted chains, natural in `A`, so it is a morphism between the two short exact sequences of chain
 complexes whose connecting maps these are.
 
+For the trivial representation `k`, the local system associated to `k` is the constant local system
+`k`, and the twisted chain and homology comparisons agree with the ordinary comparisons
+`IsQuotientCoveringMap.singularChainsRepCoinvariantsTensorIso` and
+`IsQuotientCoveringMap.singularHomologyIsoGroupHomology`
+(`IsQuotientCoveringMap.singularChainsRepCoinvariantsTensorIso_hom_eq_twisted`,
+`IsQuotientCoveringMap.singularHomologyIsoGroupHomology_eq_twisted`).
+
 ## Main definitions
 
 * `IsQuotientCoveringMap.coinvariantsTensorSingularChainsRepIsoTwisted`: the chains of `B` with
@@ -72,6 +82,9 @@ complexes whose connecting maps these are.
   `IsQuotientCoveringMap.groupHomology_δ_comp_twistedHomologyIsoGroupHomology_inv`: the comparison
   of homology carries the coefficient connecting map of twisted homology to the connecting map of
   group homology.
+* `IsQuotientCoveringMap.singularChainsRepCoinvariantsTensorIso_hom_eq_twisted`,
+  `IsQuotientCoveringMap.singularHomologyIsoGroupHomology_eq_twisted`: for trivial coefficients `k`,
+  the twisted chain and homology comparisons agree with the ordinary comparisons.
 
 ## References
 
@@ -572,5 +585,105 @@ theorem twistedHomologyδ_comp_twistedHomologyIsoGroupHomology_hom (n m : ℕ) (
     groupHomology_δ_comp_twistedHomologyIsoGroupHomology_inv]
 
 end LongExactSequence
+
+/-- **The two chain comparisons for a quotient cover agree for trivial coefficients `k`.**
+Under the identification of the local system associated to the trivial representation `k` with
+the constant local system `k` and of twisted chains for the constant system with ordinary
+singular chains, `IsQuotientCoveringMap.coinvariantsTensorSingularChainsRepIsoTwisted` agrees
+with `IsQuotientCoveringMap.singularChainsRepCoinvariantsTensorIso`. -/
+theorem singularChainsRepCoinvariantsTensorIso_hom_eq_twisted :
+    haveI := hG.toContinuousConstSMul
+    (hG.singularChainsRepCoinvariantsTensorIso k).hom =
+      (hG.coinvariantsTensorSingularChainsRepIsoTwisted k (Rep.trivial k G k)).hom ≫
+        twistedChainComplexCoefficientMap.{u, u, u}
+          (hG.associatedLocalSystemTrivialIso k k).hom ≫
+        (twistedChainComplexConstantIso.{u, u, u} B (ModuleCat.of k k)).hom := by
+  have := hG.toContinuousConstSMul
+  refine HomologicalComplex.hom_ext _ _ fun n ↦
+    Rep.coinvariantsTensor_hom_ext (LinearMap.ext fun (a : k) ↦
+      singularChains_linearMap_ext fun τ ↦ ?_)
+  -- `singularChains_linearMap_ext` identifies the carrier of `(singularChainsRep k E G).X n`
+  -- with `((singularChains k).obj E).X n` up to unfolding `singularChainsRep`, leaving the
+  -- `compr₂` goal ill-typed at implicit transparency for `rw`/`simp`; unfold `compr₂`,
+  -- composition, and `(singularChainsRep k E G).X n` here in one elementwise `change`.
+  change ((hG.singularChainsRepCoinvariantsTensorIso k).hom.f n).hom
+      (Rep.coinvariantsTensorMk (Rep.trivial k G k)
+        (Rep.of (singularChainsRepresentation k E G n)) a (simplexChain τ 1)) =
+    ((twistedChainComplexConstantIso.{u, u, u} B (ModuleCat.of k k)).hom.f n).hom
+      (((twistedChainComplexCoefficientMap.{u, u, u}
+        (hG.associatedLocalSystemTrivialIso k k).hom).f n).hom
+        (((hG.coinvariantsTensorSingularChainsRepIsoTwisted k
+          (Rep.trivial k G k)).hom.f n).hom
+          (Rep.coinvariantsTensorMk (Rep.trivial k G k)
+            (Rep.of (singularChainsRepresentation k E G n)) a (simplexChain τ 1))))
+  rw [hG.singularChainsRepCoinvariantsTensorIso_hom_f_coinvariantsTensorMk k n a
+    (simplexChain τ 1), singularChains_map_f_simplexChain, ← simplexChain_eq_smul]
+  -- `rw` and `simp` cannot cross the unexposed `singularChainsRepresentation` carrier inside
+  -- the domain of `coinvariantsTensorSingularChainsRepIsoTwisted` (implicit-transparency
+  -- mismatch), so apply the remaining evaluation lemmas step by step with `congrArg` and
+  -- `Eq.trans`.
+  refine Eq.symm ?_
+  let f₂ := ((twistedChainComplexCoefficientMap.{u, u, u}
+    (hG.associatedLocalSystemTrivialIso k k).hom).f n).hom
+  let f₃ := ((twistedChainComplexConstantIso.{u, u, u} B (ModuleCat.of k k)).hom.f n).hom
+  have h₁ := hG.coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk k
+    (A := Rep.trivial k G k) n a τ
+  have h₂ := twistedChainComplexCoefficientMap_f_ι_apply.{u, u, u}
+    (hG.associatedLocalSystemTrivialIso k k).hom n ((TopCat.toSSet.map p).app _ τ)
+  have h₃ := (hG.associatedLocalSystemTrivialIso_hom_app_coinvariantsTensorMk k k
+    (initialSheet τ) a 1).trans (one_smul k a)
+  refine (congrArg (fun v ↦ f₃ (f₂ v)) h₁).trans ((congrArg f₃ (h₂ _)).trans ?_)
+  refine (congrArg (fun v ↦ f₃ ((ιTwistedChainComplex _ n _).hom v)) h₃).trans ?_
+  refine (ModuleCat.comp_apply
+    (ιTwistedChainComplex ((constantFunctor _).obj (ModuleCat.of k k)) n _)
+    ((twistedChainComplexConstantIso.{u, u, u} B (ModuleCat.of k k)).hom.f n) a).symm.trans ?_
+  rw [ιTwistedChainComplex_twistedChainComplexConstantIso_hom_f]
+  -- `simplexChain σ a` unfolds via `SSet.ιChainComplex` to `(Sigma.ι _ σ).hom a`.
+  rfl
+
+/-- **The two group-homology comparisons for a contractible quotient cover agree for trivial
+coefficients `k`.** The ordinary comparison
+`IsQuotientCoveringMap.singularHomologyIsoGroupHomology` equals the composite of the
+constant-system comparison `twistedHomologyConstantIso`, the identification of the local system
+of the trivial representation with the constant system, and
+`IsQuotientCoveringMap.twistedHomologyIsoGroupHomology`. -/
+theorem singularHomologyIsoGroupHomology_eq_twisted [ContractibleSpace E] (n : ℕ) :
+    hG.singularHomologyIsoGroupHomology k n =
+      (twistedHomologyConstantIso.{u, u, u} B (ModuleCat.of k k) n).symm ≪≫
+        twistedHomologyCoefficientIso (hG.associatedLocalSystemTrivialIso k k).symm n ≪≫
+        hG.twistedHomologyIsoGroupHomology k (Rep.trivial k G k) n := by
+  have := hG.toContinuousConstSMul
+  have := hG.isCancelSMul
+  let := Classical.decEq G
+  have hinv :
+      (twistedChainComplexConstantIso.{u, u, u} B (ModuleCat.of k k)).inv ≫
+        twistedChainComplexCoefficientMap.{u, u, u}
+          (hG.associatedLocalSystemTrivialIso k k).inv ≫
+        (hG.coinvariantsTensorSingularChainsRepIsoTwisted k (Rep.trivial k G k)).inv =
+      (hG.singularChainsRepCoinvariantsTensorIso k).inv := by
+    refine (Iso.inv_ext ?_).symm
+    rw [hG.singularChainsRepCoinvariantsTensorIso_hom_eq_twisted k]
+    simp only [Category.assoc, Iso.hom_inv_id_assoc,
+      ← twistedChainComplexCoefficientMap_comp_assoc, Iso.hom_inv_id,
+      twistedChainComplexCoefficientMap_id, Category.id_comp, Iso.hom_inv_id]
+  refine (Iso.ext ?_).symm
+  rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, twistedHomologyCoefficientIso_hom,
+    Iso.symm_hom, hG.twistedHomologyIsoGroupHomology_hom_eq,
+    hG.singularHomologyIsoGroupHomology_hom_eq]
+  -- `twistedHomologyConstantIso` and `singularChainsResolution` are unexposed outside their
+  -- modules, so `homologyMap_comp_assoc` is applied in term mode where definitional equalities
+  -- hold.
+  exact (congrArg (· ≫ _) (twistedHomologyConstantIso_inv.{u, u, u} B (ModuleCat.of k k)
+      n)).trans
+    ((congrArg (_ ≫ ·) (HomologicalComplex.homologyMap_comp_assoc
+      (twistedChainComplexCoefficientMap.{u, u, u} (hG.associatedLocalSystemTrivialIso k k).inv)
+      (hG.coinvariantsTensorSingularChainsRepIsoTwisted k (Rep.trivial k G k)).inv n _).symm).trans
+      ((HomologicalComplex.homologyMap_comp_assoc
+        (twistedChainComplexConstantIso.{u, u, u} B (ModuleCat.of k k)).inv
+        (twistedChainComplexCoefficientMap.{u, u, u}
+          (hG.associatedLocalSystemTrivialIso k k).inv ≫
+          (hG.coinvariantsTensorSingularChainsRepIsoTwisted k
+            (Rep.trivial k G k)).inv) n _).symm.trans
+        (congrArg (fun f ↦ HomologicalComplex.homologyMap f n ≫ _) hinv)))
 
 end IsQuotientCoveringMap

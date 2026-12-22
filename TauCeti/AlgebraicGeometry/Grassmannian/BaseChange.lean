@@ -220,14 +220,20 @@ theorem grassmannianSchemeHom_comp :
       ← IsScalarTower.algebraMap_eq R' R'' A]
     exact RingHom.algebraMap_toAlgebra _
   rw [toSchemeHom_comp_grassmannianSchemeHom_assoc, toSchemeHom_comp_grassmannianSchemeHom,
-    toSchemeHom_comp_grassmannianSchemeHom]
-  congr 1
-  ext : 1
-  rw [toSubmodule_grassmannianEquiv, toSubmodule_grassmannianEquiv, toSubmodule_grassmannianEquiv,
-    ← Submodule.map_comp, ← LinearEquiv.coe_trans,
-    cancelBaseChange_trans_cancelBaseChange hf hg (hf.comp hg) A A]
+    toSchemeHom_comp_grassmannianSchemeHom,
+    hf.grassmannianEquiv_grassmannianEquiv hg (hf.comp hg) rfl N]
 
 end Comp
+
+variable (k) in
+-- Simplify before `LinearEquiv.refl_toLinearMap` changes the implicit linear map.
+/-- The identity linear equivalence induces the identity on the Grassmannian scheme. -/
+@[simp↓]
+theorem grassmannianSchemeHom_refl :
+    (ofEquiv (LinearEquiv.refl R M)).grassmannianSchemeHom k = 𝟙 _ := by
+  refine scheme_hom_ext fun A _ _ N ↦ ?_
+  rw [toSchemeHom_comp_grassmannianSchemeHom, grassmannianEquiv_apply, cancelBaseChange_ofEquiv]
+  simp
 
 end Scheme
 
