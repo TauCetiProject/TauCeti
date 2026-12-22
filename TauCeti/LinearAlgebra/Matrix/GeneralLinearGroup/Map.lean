@@ -42,6 +42,8 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.mul_inv_entry_mem`: an entry of `(x * y)⁻¹` lies in an additive
   submonoid whenever every summand of `y⁻¹ * x⁻¹` at that entry does.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
+* `Matrix.GeneralLinearGroup.map_units_smul`: change of scalars commutes with multiplication by a
+  unit.
 * `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
 * `Matrix.GeneralLinearGroup.map_mul_mul_eq_mul_mul` and
   `Matrix.GeneralLinearGroup.map_inv_mul_eq_mul_inv`:
@@ -229,6 +231,15 @@ protected theorem map_neg (f : R →+* S) (g : GL n R) :
     Matrix.GeneralLinearGroup.map f (-g) = -Matrix.GeneralLinearGroup.map f g := by
   ext i j
   simp [Matrix.GeneralLinearGroup.map_apply]
+
+/-- Change of scalars commutes with multiplication by a unit: `map f (u • g)` is
+`f u • map f g`. -/
+@[simp]
+theorem map_units_smul (f : R →+* S) (u : Rˣ) (g : GL n R) :
+    Matrix.GeneralLinearGroup.map f (u • g) =
+      Units.map (f : R →* S) u • Matrix.GeneralLinearGroup.map f g := by
+  ext i j
+  simp [Matrix.GeneralLinearGroup.map_apply, Units.val_smul, Units.smul_def]
 
 /-- A general linear matrix maps to the identity exactly when every entry of its difference
 from the identity belongs to the kernel of the scalar map. -/
