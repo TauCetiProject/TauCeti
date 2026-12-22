@@ -232,7 +232,7 @@ theorem realCoord_realMatrix_mulVec (M : Matrix n m (InfiniteAdeleRing E))
 
 omit [DecidableEq (InfinitePlace E)] in
 /-- The real coordinates of the entries of a matrix `Z` over `E_∞`, read as a matrix at the infinite
-place `w`, are `κ_w⁻¹ Φ_w(Z_w)`. -/
+place `w`, are `r_w⁻¹ Φ_w(Z_w)`, with `r_w` the real scale `TauCeti.WeilData.realScale` at `w`. -/
 theorem of_realCoord_symm_vec_transpose {a b : Type*} (Z : Matrix a b (InfiniteAdeleRing E))
     (w : InfinitePlace E) :
     of (fun i j ↦ W.realCoord.symm (vec Zᵀ) (w, i, j)) =
