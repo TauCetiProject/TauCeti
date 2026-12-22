@@ -20,27 +20,26 @@ ratio of the restricted form relative to the subspace inner product.
 
 public noncomputable section
 
-open ContinuousLinearMap
 open scoped InnerProductSpace
 
-namespace ContinuousLinearMap
+namespace Submodule
 
 /-- In the inner product on a finite-dimensional subspace, the Gram determinant ratio of a
 restricted form is the determinant of its compression. -/
-theorem detRatio_innerₗ_comp_eq_det_compression
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-    (A : E →L[ℝ] E) (S : Submodule ℝ E) [FiniteDimensional ℝ S] :
+theorem detRatio_innerₗ_comp_eq_det_orthogonalCompression
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (S : Submodule ℝ E) [FiniteDimensional ℝ S] (A : Module.End ℝ E) :
     LinearMap.BilinForm.detRatio (innerₗ S)
-        (LinearMap.BilinForm.comp (innerₗ E) S.subtype (A.toLinearMap.comp S.subtype)) =
-      (A.compression S.subtypeL).det := by
+        (LinearMap.BilinForm.comp (innerₗ E) S.subtype (A.comp S.subtype)) =
+      LinearMap.det (S.orthogonalCompression A) := by
   let b := stdOrthonormalBasis ℝ S
   rw [b.toBasis.bilinFormDetRatio_eq_det_bilinFormToMatrix_of_eq_one
       (LinearMap.BilinForm.toMatrix_innerₗ_orthonormalBasis b),
-    ContinuousLinearMap.det, ← LinearMap.det_toMatrix b.toBasis]
+    ← LinearMap.det_toMatrix b.toBasis]
   congr 1
   ext i j
-  rw [LinearMap.toMatrix_apply, b.coe_toBasis_repr_apply, b.repr_apply_apply, coe_coe,
-    inner_compression_apply]
+  rw [LinearMap.toMatrix_apply, b.coe_toBasis_repr_apply, b.repr_apply_apply,
+    S.inner_orthogonalCompression_apply]
   simp [LinearMap.BilinForm.toMatrix_apply, LinearMap.BilinForm.comp_apply]
 
-end ContinuousLinearMap
+end Submodule
