@@ -19,7 +19,7 @@ Let `χ` be a multiplicative character of a commutative ring `R`. The group `GL 
 functions of matrices with rows `n` by the twisted translations
 `(A • Ψ) x = χ (det A) * Ψ (A⁻¹ * x)` (`TauCeti.detTranslation`). For a function `F` of `n × c`
 matrices, the row block function `x = [x₁ | x₂] ↦ χ (det x₂) * F (x₂⁻¹ * x₁)`
-(`TauCeti.blockRowDatum`) is invariant under this action.
+(`TauCeti.rowBlockFunction`) is invariant under this action.
 
 Let `H = embRowStabilizer φ w e` be the row stabiliser of an embedding `e` and suppose that `F` is
 invariant under left multiplication by `H`. Then the restriction of the row block function to the
@@ -107,14 +107,14 @@ theorem embStabilizerDatum_eq_ite
     {x : Matrix n (c ⊕ n) R} {z : GL n R} (hz : (z : Matrix n n R) = x.toCols₂)
     [Decidable (z ∈ embRowStabilizer φ w e)] :
     embStabilizerDatum χ φ w e F x =
-      if z ∈ embRowStabilizer φ w e then blockRowDatum χ F x else 0 := by
+      if z ∈ embRowStabilizer φ w e then rowBlockFunction χ F x else 0 := by
   classical
   have hcol : z ∈ columnRowFixingSubgroup R (Set.range e)ᶜ ∅ ↔
       ∀ j ∉ Set.range e, ∀ i, x.toCols₂ i j = (1 : Matrix n n R) i j := by
     simp [mem_columnRowFixingSubgroup_iff, hz]
   rw [embStabilizerDatum_apply]
   by_cases h : z ∈ columnRowFixingSubgroup R (Set.range e)ᶜ ∅
-  · rw [ite_eq_left (hcol.1 h), blockRowDatum_apply, ← hz,
+  · rw [ite_eq_left (hcol.1 h), rowBlockFunction_apply, ← hz,
       embColumnDatum_mul_eq_ite_mem_embRowStabilizer hF h, coe_units_inv]
   · rw [ite_eq_right (mt hcol.2 h), ite_eq_right fun hH ↦ h (mem_embRowStabilizer_iff.1 hH).1]
 
@@ -126,12 +126,12 @@ theorem detTranslation_embStabilizerDatum_apply
     {x : Matrix n (c ⊕ n) R} {z : GL n R} (hz : (z : Matrix n n R) = x.toCols₂)
     [Decidable (A⁻¹ * z ∈ embRowStabilizer φ w e)] :
     detTranslation χ A (embStabilizerDatum χ φ w e F) x =
-      if A⁻¹ * z ∈ embRowStabilizer φ w e then blockRowDatum χ F x else 0 := by
+      if A⁻¹ * z ∈ embRowStabilizer φ w e then rowBlockFunction χ F x else 0 := by
   have hz' : ((A⁻¹ * z : GL n R) : Matrix n n R) =
       ((↑A⁻¹ : Matrix n n R) * x).toCols₂ := by
     rw [Units.val_mul, hz, toCols₂_mul]
   rw [detTranslation_apply, embStabilizerDatum_eq_ite hF hz', mul_ite, mul_zero,
-    ← detTranslation_apply, detTranslation_blockRowDatum]
+    ← detTranslation_apply, detTranslation_rowBlockFunction]
 
 /-- The twisted translates of the product datum vanish where the square block is not
 invertible. -/
@@ -162,14 +162,14 @@ invertible square block lies in exactly one coset of `H`. -/
 theorem relNorm_embStabilizerDatum [Fintype (GL n R ⧸ embRowStabilizer φ w e)]
     (hF : ∀ A ∈ embRowStabilizer φ w e, ∀ y, F ((A : Matrix n n R) * y) = F y) :
     (detTranslation χ).relNorm (embRowStabilizer φ w e) (embStabilizerDatum χ φ w e F) =
-      blockRowDatum χ F := by
+      rowBlockFunction χ F := by
   classical
   ext x
   rw [Representation.relNorm_apply, Finset.sum_apply]
   by_cases hx : IsUnit x.toCols₂
   · obtain ⟨z, hz⟩ := hx
     simp [detTranslation_embStabilizerDatum_apply hF _ hz, ← QuotientGroup.eq]
-  · simp [detTranslation_embStabilizerDatum_eq_zero _ hx, blockRowDatum_eq_zero hx]
+  · simp [detTranslation_embStabilizerDatum_eq_zero _ hx, rowBlockFunction_eq_zero hx]
 
 /-! ### Class sums -/
 
@@ -191,22 +191,22 @@ theorem doubleCosetClassSum_embStabilizerDatum [(embRowStabilizer φ w e).Finite
       θ (embStabilizerDatum χ φ w e F) g) :
     doubleCosetClassSum Γ (((embRowStabilizer φ w e).comap ρ).map K.subtype)
         (θ (embStabilizerDatum χ φ w e F)) =
-      doubleCosetClassSum Γ K (θ (blockRowDatum χ F)) := by
+      doubleCosetClassSum Γ K (θ (rowBlockFunction χ F)) := by
   let H := embRowStabilizer φ w e
   let J : Subgroup G := (H.comap ρ).map K.subtype
-  have hJ (k : K) : k ∈ J.subgroupOf K ↔ ρ k ∈ H := by
-    simp [J, Subgroup.mem_subgroupOf]
+  have hJK : J.subgroupOf K = H.comap ρ :=
+    Subgroup.comap_map_eq_self_of_injective K.subtype_injective _
   have : (J.subgroupOf K).FiniteIndex := by
-    rw [show J.subgroupOf K = H.comap ρ from Subgroup.ext hJ]
+    rw [hJK]
     infer_instance
   let _ : Fintype (K ⧸ J.subgroupOf K) := Subgroup.fintypeQuotientOfFiniteIndex
   let _ : Fintype (GL n R ⧸ H) := Subgroup.fintypeQuotientOfFiniteIndex
   -- The images under `ρ` of representatives of `K ⧸ J` represent `GL n R ⧸ H`.
   have hbij : Function.Bijective
       fun q : K ⧸ J.subgroupOf K ↦ (QuotientGroup.mk (ρ q.out) : GL n R ⧸ H) := by
-    rw [show J.subgroupOf K = H.comap ρ from Subgroup.ext hJ]
+    rw [hJK]
     exact Subgroup.mk_map_out_comap_bijective hρ H
-  have hsum : θ (blockRowDatum χ F) = fun g ↦ ∑ q : K ⧸ J.subgroupOf K,
+  have hsum : θ (rowBlockFunction χ F) = fun g ↦ ∑ q : K ⧸ J.subgroupOf K,
       θ (embStabilizerDatum χ φ w e F) (g * (q.out : K)) := by
     rw [← relNorm_embStabilizerDatum hF, Representation.relNorm_apply_eq_sum_of_bijective _ _ hbij
       fun h ↦ detTranslation_embStabilizerDatum_of_mem hF h.property]
