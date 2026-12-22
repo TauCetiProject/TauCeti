@@ -29,6 +29,9 @@ of `K(T)` for which the integral Laurent polynomials are those without positive 
   `T⁻ᵐ A_∞`.
 * `TauCeti.range_laurentToRatFunc_comp_mapRingHom_inf_integers_infty`: the Laurent polynomials with
   coefficients from `R` regular at `∞` are the polynomials in `T⁻¹` with coefficients from `R`.
+* `TauCeti.valuationSubring_eq_integers_infty_of_one_lt_valuation_X`: `A_∞` is the valuation ring of
+  every valuation trivial on `K` and greater than one on `T`, by Mathlib's Ostrowski theorem for
+  `K(T)`.
 * `TauCeti.valuationSubring_eq_integers_infty`: the characterization of `A_∞` by its Laurent
   polynomials.
 
@@ -108,73 +111,34 @@ theorem range_laurentToRatFunc_comp_mapRingHom_inf_integers_infty (φ : R →+* 
 section Valuation
 
 variable {Γ : Type*} [LinearOrderedCommGroupWithZero Γ] {w : Valuation (RatFunc K) Γ}
-  (hw : ∀ p : K[T;T⁻¹], w (laurentToRatFunc K p) ≤ 1 ↔ ∀ n, 0 < n → p.coeff n = 0)
 
-include hw
-
-private theorem valuation_X_inv_lt_one : w (RatFunc.X : RatFunc K)⁻¹ < 1 := by
-  have h1 : ¬ w RatFunc.X ≤ 1 := by
-    have := (hw (LaurentPolynomial.T 1)).not.2 fun h => by simpa using h 1 one_pos
-    simpa using this
-  rw [map_inv₀]
-  exact inv_lt_one_of_one_lt₀ (not_le.1 h1)
-
-private theorem valuation_le_one_of_mem_integers_infty {f : RatFunc K}
-    (hf : f ∈ (Place.infty K).integers) : w f ≤ 1 := by
-  have hX := valuation_X_inv_lt_one hw
-  let σ := RatFunc.branchPointAut K (swap 0 2)
-  have hσ (a : K) : σ (algebraMap K[X] (RatFunc K) (C a)) = algebraMap K (RatFunc K) a := by
-    simpa using σ.commutes a
-  have hpoly (q : K[X]) : w (σ (algebraMap K[X] (RatFunc K) q)) ≤ 1 := by
-    rw [← laurentToRatFunc_toLaurent, RatFunc.branchPointAut_swap_zero_two_laurentToRatFunc, hw]
-    intro n hn
-    rw [LaurentPolynomial.invert_apply]
-    exact exists_toLaurent_eq_iff.1 ⟨q, rfl⟩ _ (by lia)
-  -- `f(T⁻¹)` is regular at `0`, so its denominator `b` has a nonzero constant term `b₀`.
-  let g := σ f
-  have hb : g.denom.eval 0 ≠ 0 := mem_regularSubring_iff.1
-    (RatFunc.branchPointAut_swap_zero_two_mem_regularSubring_zero_iff.2 hf)
-  have hbw : w (σ (algebraMap K[X] (RatFunc K) g.denom)) = 1 := by
-    have hC (a : K) : w (algebraMap K (RatFunc K) a) ≤ 1 := hσ a ▸ hpoly (C a)
-    have hC1 : w (algebraMap K (RatFunc K) (g.denom.eval 0)) = 1 := by
-      refine le_antisymm (hC _) ?_
-      have h := hC (g.denom.eval 0)⁻¹
-      rwa [map_inv₀, map_inv₀, inv_le_one₀ (by simpa [pos_iff_ne_zero] using hb)] at h
-    obtain ⟨r, hr⟩ := X_dvd_iff.2 (show (g.denom - C (g.denom.eval 0)).coeff 0 = 0 by
-      simp [coeff_zero_eq_eval_zero])
-    rw [sub_eq_iff_eq_add'.1 hr, map_add, map_add, map_mul, map_mul]
-    have hr1 : w (σ (algebraMap K[X] (RatFunc K) X) * σ (algebraMap K[X] (RatFunc K) r)) < 1 := by
-      rw [RatFunc.algebraMap_X, RatFunc.branchPointAut_swap_zero_two_X, map_mul]
-      exact mul_lt_one_of_lt_of_le hX (hpoly r)
-    have h0 : w (σ (algebraMap K[X] (RatFunc K) (C (g.denom.eval 0)))) = 1 := by rw [hσ, hC1]
-    rw [Valuation.map_add_eq_of_lt_left _ (by rwa [h0]), h0]
-  have hfg : f = σ (algebraMap K[X] (RatFunc K) g.num) *
-      (σ (algebraMap K[X] (RatFunc K) g.denom))⁻¹ := by
-    rw [← map_inv₀, ← map_mul, ← div_eq_mul_inv, RatFunc.num_div_denom]
-    exact RatFunc.branchPointAut_swap_zero_two_apply_apply.symm
-  rw [hfg, map_mul, map_inv₀, hbw, inv_one, mul_one]
-  exact hpoly _
+/-- **Uniqueness of the valuation ring at infinity.** If a valuation of `K(T)` is trivial on `K` and
+greater than one on `T`, then its valuation ring is `A_∞`. -/
+theorem valuationSubring_eq_integers_infty_of_one_lt_valuation_X [w.IsTrivialOn K]
+    (h : 1 < w RatFunc.X) : w.valuationSubring = (Place.infty K).integers := by
+  classical
+  rw [Place.integers_def, Place.valuation_infty]
+  exact (Valuation.isEquiv_iff_valuationSubring _ _).1
+    (RatFunc.valuation_isEquiv_inftyValuation_of_one_lt_valuation_X h)
 
 /-- **`A_∞` is determined by its Laurent polynomials.** If the Laurent polynomials integral for a
 valuation `w` of `K(T)` are those without positive powers of `T`, then the valuation ring of `w` is
 `A_∞`. -/
-theorem valuationSubring_eq_integers_infty : w.valuationSubring = (Place.infty K).integers := by
-  -- `w < 1` on `T⁻¹ A_∞`, and every function outside `A_∞` is inverse to one there.
-  ext f
-  refine ⟨fun hf => ?_, fun hf => valuation_le_one_of_mem_integers_infty hw hf⟩
-  by_contra h
-  have hf0 : f ≠ 0 := by rintro rfl; exact h (zero_mem _)
-  have hf' : RatFunc.X * f⁻¹ ∈ (Place.infty K).integers := by
-    rw [Place.mem_integers_iff_ord_nonneg] at h ⊢
-    rw [Place.ord_mul _ RatFunc.X_ne_zero (inv_ne_zero hf0), Place.ord_inv, Place.ord_infty,
-      RatFunc.intDegree_X]
-    lia
-  have h1 : w f⁻¹ < 1 := by
-    rw [← inv_mul_cancel_left₀ (RatFunc.X_ne_zero (K := K)) f⁻¹, map_mul]
-    exact mul_lt_one_of_lt_of_le (valuation_X_inv_lt_one hw)
-      (valuation_le_one_of_mem_integers_infty hw hf')
-  rw [map_inv₀, inv_lt_one₀ (by simpa [pos_iff_ne_zero] using hf0)] at h1
-  exact h1.not_ge hf
+theorem valuationSubring_eq_integers_infty
+    (hw : ∀ p : K[T;T⁻¹], w (laurentToRatFunc K p) ≤ 1 ↔ ∀ n, 0 < n → p.coeff n = 0) :
+    w.valuationSubring = (Place.infty K).integers := by
+  have hC (a : K) : w (algebraMap K (RatFunc K) a) ≤ 1 := by
+    have h := (hw (algebraMap K K[T;T⁻¹] a)).2 fun n hn => by
+      rw [← LaurentPolynomial.C_eq_algebraMap, ← mul_one (LaurentPolynomial.C a),
+        ← LaurentPolynomial.T_zero, LaurentPolynomial.coeff_C_mul_T, ite_eq_right hn.ne]
+    rwa [AlgHom.commutes] at h
+  have : w.IsTrivialOn K := ⟨fun a ha => by
+    refine le_antisymm (hC a) ?_
+    have h := hC a⁻¹
+    rwa [map_inv₀, map_inv₀, inv_le_one₀ (by simpa [pos_iff_ne_zero] using ha)] at h⟩
+  refine valuationSubring_eq_integers_infty_of_one_lt_valuation_X (not_le.1 fun h => ?_)
+  have h1 := (hw (LaurentPolynomial.T 1)).1 (by simpa using h) 1 one_pos
+  simp at h1
 
 end Valuation
 
