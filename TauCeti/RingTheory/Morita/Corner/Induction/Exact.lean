@@ -7,13 +7,15 @@ module
 
 public import TauCeti.RingTheory.Morita.Corner.Induction
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Exact
+public import Mathlib.Algebra.Category.ModuleCat.Ulift
 
 /-!
 # Exactness of induction into a corner
 
 Let `e` be an idempotent of a ring `B` and `φ : A →+* eBe` a ring homomorphism into its corner.
 Induction `N ↦ Be ⊗_A N` along `φ` (`IsIdempotentElem.Induction.functor`) is always right exact,
-being a left adjoint. If the left ideal `Be` is projective as a right `A`-module through `φ`, it
+being a left adjoint; comparing with induction of `ULift`ed modules, this holds at every source
+module universe. If the left ideal `Be` is projective as a right `A`-module through `φ`, it
 is exact: it preserves exact sequences and injections, hence finite limits.
 
 The induced maps are the maps `Be ⊗_A g` of balanced tensor products
@@ -25,7 +27,8 @@ module (`TauCeti.BalancedTensorProduct.lTensor_exact_of_projective`).
 * `IsIdempotentElem.Induction.map_exact`: induction along `φ` preserves exact sequences when `Be`
   is a projective right `A`-module.
 * `IsIdempotentElem.Induction.map_injective`: it preserves injections.
-* The functor `IsIdempotentElem.Induction.functor he φ` then preserves finite limits.
+* The functor `IsIdempotentElem.Induction.functor he φ` preserves finite colimits at every source
+  module universe, and finite limits when `Be` is a projective right `A`-module.
 
 ## References
 
@@ -47,6 +50,31 @@ variable {A : Type u₁} {B : Type u₂} [Ring A] [Ring B] {e : B} {he : IsIdemp
   {φ : A →+* he.Corner}
   {N N' N'' : Type*} [AddCommGroup N] [Module A N] [AddCommGroup N'] [Module A N']
   [AddCommGroup N''] [Module A N'']
+
+/-- Induction of a linear equivalence. -/
+private noncomputable def mapEquiv (g : N ≃ₗ[A] N') : he.Induction φ N ≃ₗ[B] he.Induction φ N' :=
+  LinearEquiv.ofLinearMap (map he φ g.toLinearMap) (map he φ g.symm.toLinearMap)
+    (by rw [← map_comp, LinearEquiv.comp_symm, map_id])
+    (by rw [← map_comp, LinearEquiv.symm_comp, map_id])
+
+/-- Induction of `ULift N` agrees with induction of `N`: the natural isomorphism induced by
+`ULift.moduleEquiv`. -/
+private noncomputable def uliftFunctorCompFunctorIso :
+    ModuleCat.uliftFunctor.{u₂, v} A ⋙ functor.{u₁, u₂, max u₂ v} he φ ≅
+      functor.{u₁, u₂, v} he φ :=
+  NatIso.ofComponents (fun N ↦ (mapEquiv (ULift.moduleEquiv (R := A) (M := N))).toModuleIso)
+    fun {X _} g ↦ ModuleCat.hom_ext <| by
+      change map he φ _ ∘ₗ map he φ (ULift.moduleEquiv.symm.toLinearMap ∘ₗ g.hom ∘ₗ
+        (ULift.moduleEquiv (R := A) (M := X)).toLinearMap) = map he φ g.hom ∘ₗ map he φ _
+      rw [← map_comp, ← map_comp, ← LinearMap.comp_assoc, LinearEquiv.comp_symm,
+        LinearMap.id_comp]
+
+/-- Induction is right exact at every source module universe: at universe `max u₂ v` it is a left
+adjoint, and induction of `N` agrees with induction of `ULift N`. -/
+instance : Limits.PreservesFiniteColimits (functor.{u₁, u₂, v} he φ) :=
+  Limits.preservesFiniteColimits_of_natIso uliftFunctorCompFunctorIso
+
+section Projective
 
 variable [Module.Projective Aᵐᵒᵖ (he.InductionBimodule φ)]
 
@@ -71,18 +99,10 @@ theorem functor_map_exact (S : ShortComplex (ModuleCat.{v} A)) (hS : S.Exact) :
   rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact] at hS ⊢
   exact map_exact hS
 
-private theorem functor_preservesFiniteLimitsAndColimits :
-    Limits.PreservesFiniteLimits (functor.{u₁, u₂, v} he φ) ∧
-      Limits.PreservesFiniteColimits (functor.{u₁, u₂, v} he φ) :=
-  ((Functor.exact_tfae (functor.{u₁, u₂, v} he φ)).out 2 4).mp functor_map_exact
-
 /-- If `Be` is a projective right `A`-module through `φ`, then induction is left exact. -/
 instance : Limits.PreservesFiniteLimits (functor.{u₁, u₂, v} he φ) :=
-  functor_preservesFiniteLimitsAndColimits.1
+  And.left (((Functor.exact_tfae (functor.{u₁, u₂, v} he φ)).out 2 4).mp functor_map_exact)
 
-/-- If `Be` is a projective right `A`-module through `φ`, then induction is right exact
-at every source module universe. -/
-instance : Limits.PreservesFiniteColimits (functor.{u₁, u₂, v} he φ) :=
-  functor_preservesFiniteLimitsAndColimits.2
+end Projective
 
 end IsIdempotentElem.Induction
