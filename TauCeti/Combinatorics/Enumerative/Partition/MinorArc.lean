@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
-import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NormOneSub
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
-import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 
 /-!
 # The minor-arc bound for the partition generating function
@@ -17,8 +18,8 @@ Away from the positive real axis the partition generating function `P(q) = ∑ p
 (`TauCeti.partitionGenFun`) is much smaller than on it. Comparing the Lambert series of `log P` at
 `q` and at `‖q‖` term by term, and keeping the first term, gives
 `‖P(q)‖ ≤ ‖P(‖q‖)‖ exp (Re (q / (1 - q)) - ‖q‖ / (1 - ‖q‖))`. At `q = e^{-(t + iθ)}` with
-`t ≤ |θ| ≤ π` the exponent is at most `1 - 1 / (11t)`, so `P` is exponentially smaller there than
-at `e^{-t}` as `t → 0`. This is the estimate on the minor arcs in the circle method for `p(n)`.
+`0 < t ≤ |θ| ≤ π` the exponent is at most `1 - 1 / (11t)`, so `P` is exponentially smaller than
+at `e^{-t}` as `t → 0⁺`. This is the estimate on the minor arcs in the circle method for `p(n)`.
 
 ## Main results
 
@@ -44,7 +45,7 @@ namespace TauCeti
 /-- **Comparison of the partition generating function with its values on the real axis**:
 `‖P(q)‖ ≤ ‖P(‖q‖)‖ exp (Re (q / (1 - q)) - ‖q‖ / (1 - ‖q‖))`. Outside the open unit disc both sides
 are `0`. -/
-theorem norm_partitionGenFun_le_mul_exp (q : ℂ) :
+theorem norm_partitionGenFun_le_mul_exp {q : ℂ} :
     ‖partitionGenFun q‖ ≤
       ‖partitionGenFun (‖q‖ : ℂ)‖ * Real.exp ((q / (1 - q)).re - ‖q‖ / (1 - ‖q‖)) := by
   rcases le_or_gt 1 ‖q‖ with hq | hq
@@ -66,35 +67,6 @@ theorem norm_partitionGenFun_le_mul_exp (q : ℂ) :
     ← Real.exp_add]
   exact Real.exp_le_exp.2 (by linarith)
 
-/-- For `t ≤ 1 / 11` and `t ≤ |θ| ≤ π`, the point `e^{-(t + iθ)}` has distance at least
-`11 t / 10` from `1`. -/
-private theorem le_norm_one_sub_exp {t θ : ℝ} (ht : t ≤ 1 / 11) (hθ1 : t ≤ |θ|) (hθ2 : |θ| ≤ π) :
-    11 / 10 * t ≤ ‖1 - cexp (-(t + θ * I))‖ := by
-  rcases le_or_gt t 0 with ht0 | ht0
-  · exact (by linarith : 11 / 10 * t ≤ 0).trans (norm_nonneg _)
-  refine abs_le_of_sq_le_sq' ?_ (norm_nonneg _) |>.2
-  set r := Real.exp (-t)
-  have hr : 1 - t ≤ r := Real.one_sub_le_exp_neg t
-  have hr' : r ≤ 1 + -t + (-t) ^ 2 / 2 := Real.exp_le_one_add_add_sq_div_two_of_nonpos (by linarith)
-  have hre : (cexp (-(t + θ * I))).re = r * Real.cos θ := by simp [exp_re, r]
-  have hnorm : ‖1 - cexp (-(t + θ * I))‖ ^ 2 = (1 - r) ^ 2 + 2 * r * (1 - Real.cos θ) := by
-    have hn : ‖cexp (-(t + θ * I))‖ = r := by simp [norm_exp, r]
-    rw [← normSq_eq_norm_sq, normSq_sub, normSq_eq_norm_sq (cexp _), hn, one_mul, conj_re, hre,
-      normSq_one]
-    ring
-  have hπ : π ^ 2 ≤ 10 := by nlinarith [Real.pi_lt_d2, Real.pi_pos]
-  have hcos : t ^ 2 / 5 ≤ 1 - Real.cos θ := by
-    have hθ : t ^ 2 ≤ θ ^ 2 := sq_abs θ ▸ pow_le_pow_left₀ ht0.le hθ1 2
-    calc t ^ 2 / 5 = 2 / 10 * t ^ 2 := by ring
-      _ ≤ 2 / π ^ 2 * θ ^ 2 := by gcongr
-      _ ≤ 1 - Real.cos θ := by linarith [Real.cos_le_one_sub_mul_cos_sq hθ2]
-  have h1 : (21 / 22 * t) ^ 2 ≤ (1 - r) ^ 2 := pow_le_pow_left₀ (by positivity) (by nlinarith) 2
-  have h2 : 2 * (10 / 11) * (t ^ 2 / 5) ≤ 2 * r * (1 - Real.cos θ) := by
-    gcongr
-    linarith
-  rw [hnorm]
-  linarith [sq_nonneg t]
-
 /-- **Explicit minor-arc bound**: `‖P(e^{-(t + iθ)})‖ ≤ ‖P(e^{-t})‖ exp (1 - 1 / (11t))` for
 `t ≤ |θ| ≤ π`. For `t ≤ 0` both sides are `0`. -/
 theorem norm_partitionGenFun_exp_neg_le_of_le_abs {t θ : ℝ} (hθ1 : t ≤ |θ|) (hθ2 : |θ| ≤ π) :
@@ -107,30 +79,24 @@ theorem norm_partitionGenFun_exp_neg_le_of_le_abs {t θ : ℝ} (hθ1 : t ≤ |θ
   · refine (norm_partitionGenFun_le q).trans ?_
     rw [hq]
     exact le_mul_of_one_le_right (norm_nonneg _) (Real.one_le_exp (sub_nonneg.2 h))
-  have ht0 : 0 < t := by
-    by_contra! ht
-    exact absurd h (not_lt.2 ((one_div_nonpos.2 (by linarith)).trans zero_le_one))
-  have ht : t ≤ 1 / 11 := by
-    rw [lt_div_iff₀ (by positivity)] at h
-    linarith
-  refine (norm_partitionGenFun_le_mul_exp q).trans ?_
+  rw [one_div, one_lt_inv_iff₀] at h
+  have ht0 : 0 < t := by linarith [h.1]
+  have ht : t ≤ 1 / 11 := by linarith [h.2]
+  refine (norm_partitionGenFun_le_mul_exp (q := q)).trans ?_
   rw [hq]
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _)
   have hr : Real.exp (-t) < 1 := Real.exp_lt_one_iff.2 (neg_lt_zero.2 ht0)
-  have hne : 1 - q ≠ 0 := fun h ↦ by
-    rw [← sub_eq_zero.1 h, norm_one] at hq
-    exact hr.ne hq.symm
+  have hne := one_sub_ne_zero_of_norm_lt_one (hq.trans_lt hr)
   -- Both fractions are `1 / (1 - w) - 1`, with `|1 - q| ≥ 11 t / 10` and `1 - e^{-t} ≤ t`.
   have hA : (q / (1 - q)).re ≤ 1 / (11 / 10 * t) - 1 := by
-    have : q / (1 - q) = (1 - q)⁻¹ - 1 := by field_simp; ring
-    rw [this, sub_re, one_re]
+    rw [eq_sub_iff_add_eq'.2 (one_add_div_one_sub hne), sub_re, one_re]
     gcongr
     refine (re_le_norm _).trans ?_
     rw [norm_inv, ← one_div]
     exact one_div_le_one_div_of_le (by positivity) (le_norm_one_sub_exp ht hθ1 hθ2)
   have hB : 1 / t - 1 ≤ Real.exp (-t) / (1 - Real.exp (-t)) := by
-    have := sub_pos.2 hr
-    rw [show Real.exp (-t) / (1 - Real.exp (-t)) = 1 / (1 - Real.exp (-t)) - 1 by field_simp; ring]
+    have hpos := sub_pos.2 hr
+    rw [eq_sub_iff_add_eq'.2 (one_add_div_one_sub hpos.ne'), ← one_div]
     gcongr
     linarith [Real.one_sub_le_exp_neg t]
   have : 1 / (11 / 10 * t) - 1 / t = -(1 / (11 * t)) := by field_simp; norm_num
