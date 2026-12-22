@@ -12,6 +12,10 @@ public import Mathlib.MeasureTheory.Measure.Prod
 /-!
 # Densities against a product of marginals
 
+If `μ' ≪ μ` and `ν' ≪ ν` are σ-finite, the density of `μ' ⊗ ν'` against `μ ⊗ ν` is the product of
+the two densities (`MeasureTheory.Measure.rnDeriv_prod_prod`). The other results concern measures
+on the product that need not be products.
+
 Let `μ` and `ν` be σ-finite measures on `α` and `β`, and let `m` be an s-finite measure on
 `α × β`, absolutely continuous with respect to the product `μ.prod ν`. Integrating the density
 `dm/d(μ ⊗ ν)` in the second variable against `ν` gives, `μ`-almost everywhere, the density of the
@@ -39,6 +43,19 @@ namespace MeasureTheory.Measure
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
   {m : Measure (α × β)} [SigmaFinite μ] [SigmaFinite ν]
+
+/-- **The density of a product measure.** If `μ' ≪ μ` and `ν' ≪ ν`, the density of `μ' ⊗ ν'`
+against `μ ⊗ ν` is the product of the densities of the factors. -/
+theorem rnDeriv_prod_prod {μ' : Measure α} {ν' : Measure β} [SFinite μ'] [SFinite ν']
+    (hμ : μ' ≪ μ) (hν : ν' ≪ ν) :
+    (μ'.prod ν').rnDeriv (μ.prod ν) =ᵐ[μ.prod ν]
+      fun z ↦ μ'.rnDeriv μ z.1 * ν'.rnDeriv ν z.2 := by
+  have h : μ'.prod ν' = (μ.prod ν).withDensity
+      fun z ↦ μ'.rnDeriv μ z.1 * ν'.rnDeriv ν z.2 := by
+    rw [← prod_withDensity (measurable_rnDeriv _ _) (measurable_rnDeriv _ _),
+      withDensity_rnDeriv_eq _ _ hμ, withDensity_rnDeriv_eq _ _ hν]
+  rw [h]
+  exact rnDeriv_withDensity _ (by fun_prop)
 
 /-- If `m` is s-finite and `m ≪ μ ⊗ ν`, then integrating the density of `m` against `μ ⊗ ν` in the
 second variable gives, `μ`-almost everywhere, the density of the first marginal of `m` against
