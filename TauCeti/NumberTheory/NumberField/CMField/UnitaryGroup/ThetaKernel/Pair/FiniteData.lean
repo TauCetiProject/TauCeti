@@ -72,12 +72,12 @@ Adapted from `New.Exchange.thetaLarge` in `src/Lib/Weil/DualPair/ThetaIntegrals.
 `New.Exchange.ReadsAt.star` in `src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean` of the
 community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean); additivity is adapted from
-`New.Exchange.exists_linear_thetaLarge` in the last of these files. There the character is the one
-of a bundled
+descends from https://github.com/lsernau/grh-lean). There the character is the one of a bundled
 split tame character, `f` is any function on matrices and the theta functional is fixed; here
 `ν` is any automorphic character, `f` and `f'` are locally constant with compact support, as
 `TauCeti.WeilData.localDatum` requires, and the form `θ` and the measure are parameters.
+Additivity is adapted from `New.Exchange.exists_linear_thetaLarge` in
+`src/New/Determinant/Exchange/EquivariantDifference.lean` of the same repository.
 -/
 
 public section
