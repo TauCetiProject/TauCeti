@@ -13,6 +13,7 @@ import TauCeti.Dynamics.TopologicalEntropy.Basic
 import TauCeti.Dynamics.TopologicalEntropy.Iterate
 import TauCeti.Dynamics.TopologicalEntropy.OrbitTracking
 import TauCeti.Topology.Homeomorph.Semiconj
+import TauCeti.Topology.MetricSpace.Equicontinuity
 import Mathlib.Dynamics.TopologicalEntropy.Subset
 
 /-!
@@ -37,13 +38,13 @@ distances, for instance the identity of `[0, 1]`, is entropy-expansive at every 
   `TauCeti.IsEntropyExpansive.coverEntropy_lt_top`: a continuous map of a compact space which is
   entropy-expansive at a scale `ε > 0` has finite entropy, equal to its entropy at the entourage
   `{p | dist p.1 p.2 ≤ ε}`.
-* `Homeomorph.isEntropyExpansive_iff`: for a homeomorphism of a compact space and `ε ≥ 0`, the
-  forward sets can be replaced by the sets of points whose orbit stays within `ε` at all integer
-  times.
+* `Homeomorph.isEntropyExpansive_iff`: for a homeomorphism of a compact space, the forward sets
+  can be replaced by the sets of points whose orbit stays within `ε` at all integer times.
 * `TauCeti.IsExpansive.isEntropyExpansive`: an expansive homeomorphism of a compact space is
   entropy-expansive at every scale between `0` and its expansive constant.
-* `LipschitzWith.isEntropyExpansive`: a map of a compact space which does not increase distances
-  is entropy-expansive at every scale `ε ≥ 0`.
+* `TauCeti.IsEntropyExpansive.of_uniformEquicontinuous`, `LipschitzWith.isEntropyExpansive`: a map
+  of a compact space whose iterates are uniformly equicontinuous, for instance one which does not
+  increase distances, is entropy-expansive at every scale `ε ≥ 0`.
 * `TauCeti.IsEntropyExpansive.exists_isEntropyExpansive_iterate`: a uniformly continuous map which
   is entropy-expansive at a positive scale has iterates `T^[k]`, `k ≥ 1`, which are
   entropy-expansive at some positive scale.
@@ -122,20 +123,31 @@ theorem IsEntropyExpansive.coverEntropy_lt_top (h : IsEntropyExpansive T ε)
   exact coverEntropyEntourage_finite_of_isCompact_invariant isCompact_univ (mapsTo_univ _ _)
     (Metric.uniformity_basis_dist_le.mem_of_mem hε)
 
+/-- A map of a compact space whose iterates are uniformly equicontinuous is entropy-expansive at
+every scale `ε ≥ 0`. -/
+theorem IsEntropyExpansive.of_uniformEquicontinuous
+    (hT : UniformEquicontinuous fun n : ℕ ↦ T^[n]) (hε : 0 ≤ ε) : IsEntropyExpansive T ε :=
+  fun x ↦ coverEntropy_eq_zero_of_uniformEquicontinuous hT
+    (isCompact_univ.totallyBounded.subset (subset_univ _)) ⟨x, mem_localStableSet_self hε⟩
+
 /-- A map of a compact space which does not increase distances, such as an isometry, is
 entropy-expansive at every scale `ε ≥ 0`. In particular the identity of a compact interval is
 entropy-expansive, although it is not expansive. -/
 theorem _root_.LipschitzWith.isEntropyExpansive (hT : LipschitzWith 1 T) (hε : 0 ≤ ε) :
-    IsEntropyExpansive T ε := fun x ↦
-  coverEntropy_eq_zero_of_lipschitzWith_one hT
-    (isCompact_univ.totallyBounded.subset (subset_univ _)) ⟨x, mem_localStableSet_self hε⟩
+    IsEntropyExpansive T ε :=
+  .of_uniformEquicontinuous hT.uniformEquicontinuous_iterate hε
 
-/-- For a homeomorphism `f` of a compact space and `ε ≥ 0`, entropy-expansiveness at scale `ε` can
-be tested on the sets of points whose orbit stays within `ε` of that of `x` at all integer
-times. -/
-theorem _root_.Homeomorph.isEntropyExpansive_iff (f : X ≃ₜ X) (hε : 0 ≤ ε) :
+/-- For a homeomorphism `f` of a compact space, entropy-expansiveness at scale `ε` can be tested on
+the sets of points whose orbit stays within `ε` of that of `x` at all integer times. -/
+theorem _root_.Homeomorph.isEntropyExpansive_iff (f : X ≃ₜ X) :
     IsEntropyExpansive f ε ↔
       ∀ x, coverEntropy f (localStableSet f x ε ∩ f.localUnstableSet x ε) = 0 := by
+  rcases lt_or_ge ε 0 with hε | hε
+  · -- at a negative scale both sets are empty
+    refine forall_congr' fun x ↦ ?_
+    have : localStableSet f x ε = ∅ := eq_empty_of_forall_notMem fun w hw ↦
+      (dist_nonneg.trans (dist_le_of_mem_localStableSet hw)).not_gt hε
+    rw [this, empty_inter]
   constructor
   · exact fun h x ↦ le_antisymm
       ((coverEntropy_monotone f inter_subset_left).trans (h x).le)
@@ -148,7 +160,7 @@ theorem _root_.Homeomorph.isEntropyExpansive_iff (f : X ≃ₜ X) (hε : 0 ≤ �
 space, with expansive constant `δ`, is entropy-expansive at every scale `0 ≤ ε ≤ δ`. -/
 theorem IsExpansive.isEntropyExpansive {f : X ≃ₜ X} {δ : ℝ} (h : IsExpansive f.toEquiv δ)
     (hε : 0 ≤ ε) (hεδ : ε ≤ δ) : IsEntropyExpansive f ε := by
-  refine (f.isEntropyExpansive_iff hε).2 fun x ↦ ?_
+  refine f.isEntropyExpansive_iff.2 fun x ↦ ?_
   have : localStableSet f x ε ∩ f.localUnstableSet x ε = {x} := by
     refine Subset.antisymm (fun y hy ↦ ?_) (singleton_subset_iff.2
       ⟨mem_localStableSet_self hε, Homeomorph.mem_localUnstableSet_self hε⟩)
