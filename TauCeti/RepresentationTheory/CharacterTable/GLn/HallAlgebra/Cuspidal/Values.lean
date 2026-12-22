@@ -21,8 +21,8 @@ semisimple. If `f(g)` is nilpotent for a polynomial `f`, every invariant subspac
 semisimple lies in the kernel of `f(g)`, so `C_η(g) = C_η(g|_{ker f(g)})`.
 
 Let `f` be irreducible of degree `d`, so that `g` is *primary*: its characteristic polynomial is a
-power of the monic associate of `f`. On `ker f(g)` the map `g` is multiplication by a root of `f` on a vector space of
-some dimension `ℓ` over the field `k[X]/(f)` with `q ^ d` elements, where
+power of the monic associate of `f`. On `ker f(g)` the map `g` is multiplication by a root of `f`
+on a vector space of some dimension `ℓ` over the field `k[X]/(f)` with `q ^ d` elements, where
 `TauCeti.HallAlgebra.greenCuspidal_ofEnd_lsmul` computes `C_η`. When `V` is nonzero, this gives
 Green's formula
 
@@ -195,10 +195,10 @@ theorem greenTau_ofEnd_of_isNilpotent (T : MulChar K ℂ) {P : k[X]} (hP : Irred
   rw [hn, Nat.add_sub_cancel, pow_succ]
   ring
 
-/-- **The values of Green's cuspidal function `τ_P`.** Let `P` be irreducible with a root `x ∈ K`, of
-degree `n = dim_k V`, and `θ = T.thetaChar (q ^ n - 1) x`. Let `s` be an automorphism annihilated by
-an irreducible `f` of degree `d`, and `u` a unipotent endomorphism commuting with `s`. Then
-`τ_P(s u) = (-1) ^ (n - 1) (∏_{1 ≤ i < ℓ} (1 - q ^ (d i))) ∑_α θ(α)`, where
+/-- **The values of Green's cuspidal function `τ_P`.** Let `P` be irreducible with a root `x ∈ K`,
+of degree `n = dim_k V`, and `θ = T.thetaChar (q ^ n - 1) x`. Let `s` be an automorphism
+annihilated by an irreducible `f` of degree `d`, and `u` a unipotent endomorphism commuting with
+`s`. Then `τ_P(s u) = (-1) ^ (n - 1) (∏_{1 ≤ i < ℓ} (1 - q ^ (d i))) ∑_α θ(α)`, where
 `ℓ = dim_k ker (u - 1) / d` is the number of Jordan blocks of `u` over `k[X]/(f)` and `α` runs
 over the roots of `f` in `K`. -/
 theorem greenTau_ofEnd_mul (T : MulChar K ℂ) {P : k[X]} (hP : Irreducible P) {x : K}
