@@ -67,14 +67,30 @@ variable (A B : Type u) [CommRing A] [CommRing B] [Algebra A B]
 /-- **André–Quillen homology.** For an `A`-algebra `B` and `n : ℕ`, the functor sending a
 `B`-module `N` to `D_n(B|A, N) = H^{-n}(N ⊗^L_B L_(B/A))`, the cohomology in degree `-n` of the
 derived tensor product of `N`, placed in degree zero, with the cotangent complex of `B` over `A`.
-A `B`-linear map of coefficients `N ⟶ N'` induces the map `D_n(B|A, N) ⟶ D_n(B|A, N')`. This is an
-abbreviation, so that `D_n(B|A, N)` and its maps are cohomology objects and maps of the derived
-category, to which morphisms of the derived category, such as those of distinguished triangles,
-apply. -/
-abbrev andreQuillenHomology (n : ℕ) : ModuleCat.{u} B ⥤ ModuleCat.{u} B :=
+A `B`-linear map of coefficients `N ⟶ N'` induces the map `D_n(B|A, N) ⟶ D_n(B|A, N')`. Its values
+and maps are cohomology objects and maps of the derived category (`andreQuillenHomology_obj`,
+`andreQuillenHomology_map`). -/
+@[expose] def andreQuillenHomology (n : ℕ) : ModuleCat.{u} B ⥤ ModuleCat.{u} B :=
   DerivedCategory.singleFunctor _ 0 ⋙
     (derivedTensor (ModuleCat.{u} B)).flip.obj (CotangentComplex A B) ⋙
       DerivedCategory.homologyFunctor _ (-n)
+
+/-- `D_n(B|A, N)` is the cohomology in degree `-n` of the derived tensor product of `N`, placed in
+degree zero, with the cotangent complex. -/
+lemma andreQuillenHomology_obj (n : ℕ) (N : ModuleCat.{u} B) :
+    (andreQuillenHomology A B n).obj N = (DerivedCategory.homologyFunctor _ (-n)).obj
+      (((derivedTensor (ModuleCat.{u} B)).obj
+        ((DerivedCategory.singleFunctor _ 0).obj N)).obj (CotangentComplex A B)) :=
+  (rfl)
+
+/-- The map `D_n(B|A, N) ⟶ D_n(B|A, N')` induced by a map of coefficients `f : N ⟶ N'` is the map on
+cohomology in degree `-n` induced by the derived tensor product of `f`, placed in degree zero, with
+the cotangent complex. -/
+lemma andreQuillenHomology_map (n : ℕ) {N N' : ModuleCat.{u} B} (f : N ⟶ N') :
+    (andreQuillenHomology A B n).map f = (DerivedCategory.homologyFunctor _ (-n)).map
+      (((derivedTensor (ModuleCat.{u} B)).map
+        ((DerivedCategory.singleFunctor _ 0).map f)).app (CotangentComplex A B)) :=
+  (rfl)
 
 /-- **André–Quillen homology on the differential model.** `D_n(B|A, N)` is the cohomology in degree
 `-n` of the tensor product of `N`, placed in degree zero, with the differential model of the

@@ -113,19 +113,15 @@ lemma mapHomologyIsoOfDEqZero_hom_naturality {F G : C ⥤ D} [F.PreservesZeroMor
   -- `(K.sc i).map G`, up to unfolding.
   have : ((K.sc i).map F).HasHomology := ‹((F.mapHomologicalComplex c).obj K).HasHomology i›
   have : ((K.sc i).map G).HasHomology := ‹((G.mapHomologicalComplex c).obj K).HasHomology i›
-  let hr := (K.sc i).homologyData.right
-  -- Evaluating `τ` on a right homology data of `K.sc i` gives right homology map data.
-  let ψ : ShortComplex.RightHomologyMapData ((K.sc i).mapNatTrans τ) (hr.map F) (hr.map G) :=
-    { φQ := τ.app hr.Q
-      φH := τ.app hr.H
-      commp := by simp
-      commg' := by simp
-      commι := by simp }
+  -- The first map of `K.sc i` is the incoming differential, up to unfolding.
+  have : PreservesColimit (parallelPair (K.sc i).f 0) F := ‹_›
+  have : PreservesColimit (parallelPair (K.sc i).f 0) G := ‹_›
+  have := F.preservesLeftHomology_of_zero_g (K.sc i) h
+  have := G.preservesLeftHomology_of_zero_g (K.sc i) h
   -- The map of short complexes induced by `τ` in degree `i` is `(K.sc i).mapNatTrans τ`, up to
   -- unfolding.
   change ShortComplex.homologyMap ((K.sc i).mapNatTrans τ) ≫ ((K.sc i).mapHomologyIso' G).hom =
     ((K.sc i).mapHomologyIso' F).hom ≫ τ.app _
-  rw [ψ.homologyMap_eq]
-  simp [ShortComplex.mapHomologyIso', ψ, hr]
+  simp [ShortComplex.mapHomologyIso'_eq_mapHomologyIso, ShortComplex.homologyMap_mapNatTrans]
 
 end HomologicalComplex
