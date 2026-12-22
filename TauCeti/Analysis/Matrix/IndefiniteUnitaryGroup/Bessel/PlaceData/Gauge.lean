@@ -217,20 +217,16 @@ theorem one_le_loss : 1 ≤ Γ.loss := one_le_two.trans Γ.two_le_loss
 /-- The vectors of size `j` form a compact set. -/
 theorem isCompact_vecsOfSize {n : Type*} (j : ℕ) :
     IsCompact (Γ.vecsOfSize j : Set (n → A)) := by
-  have h : (Γ.vecsOfSize j : Set (n → A)) = Set.univ.pi fun _ ↦ Γ.ofSize j := by
-    ext v
-    simp [GramSize.mem_vecsOfSize]
-  exact h ▸ isCompact_univ_pi fun _ ↦ Γ.isCompact_ofSize j
+  have h : (Γ.vecsOfSize j : Set (n → A)) = {v | ∀ k, v k ∈ Γ.ofSize j} :=
+    Set.ext fun _ ↦ Γ.mem_vecsOfSize
+  exact h ▸ isCompact_pi_infinite fun _ ↦ Γ.isCompact_ofSize j
 
 /-- The matrices of size `j` form a compact set. -/
 theorem isCompact_matsOfSize {n n' : Type*} (j : ℕ) :
     IsCompact (Γ.matsOfSize j : Set (Matrix n n' A)) := by
-  have h : (Γ.matsOfSize j : Set (Matrix n n' A)) =
-      Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ Γ.ofSize j := by
-    ext M
-    exact ⟨fun h a _ b _ ↦ Γ.mem_matsOfSize.1 h a b,
-      fun h ↦ Γ.mem_matsOfSize.2 fun a b ↦ h a trivial b trivial⟩
-  exact h ▸ isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ Γ.isCompact_ofSize j
+  have h : (Γ.matsOfSize j : Set (Matrix n n' A)) = (Γ.ofSize j).matrix :=
+    Set.ext fun _ ↦ Γ.mem_matsOfSize.trans Set.mem_matrix.symm
+  exact h ▸ (Γ.isCompact_ofSize j).matrix
 
 /-- **Near points are balanced.** If `g` is near the box at `j`, then for `a < j` the vector `e_a`
 has a lift modulo the earlier ones and a dual vector, both of size `5` read at `g`. -/
