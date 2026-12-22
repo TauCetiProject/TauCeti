@@ -109,6 +109,13 @@ noncomputable def tilt (P : Pair B) : Pair (uniformTilt p B) where
 theorem tilt_plus (P : Pair B) : (P.tilt (p := p)).plus =
     uniformTilt.plusSubring p P.isRingOfIntegralElements := (rfl)
 
+/-- The tilt of the largest Huber pair `(B, B°)` is the largest Huber pair `(B♭, B♭°)`. -/
+@[simp]
+theorem tilt_powerBounded :
+    (powerBounded B).tilt (p := p) = powerBounded (uniformTilt p B) :=
+  Pair.ext <| by
+    simp only [tilt_plus, powerBounded_plus, uniformTilt.plusSubring_powerBoundedSubring]
+
 variable {C : Type*} [CommRing C] [UniformSpace C] [IsUniformAddGroup C]
   [IsTopologicalRing C] [IsTateRing C] [CompleteSpace C] [T2Space C] [IsUniform C]
   [Fact (IsTopologicallyNilpotent (p : C))] [IsTateRing (uniformTilt p C)]
