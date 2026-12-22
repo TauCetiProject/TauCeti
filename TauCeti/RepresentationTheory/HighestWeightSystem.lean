@@ -5,21 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.Algebra.Module.GradedModule.Internal
-
-import Mathlib.LinearAlgebra.Prod
+import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.Module.GradedModule.Prod
+import TauCeti.Algebra.Module.GradedModule.Quotient
 
 /-!
 # Uniqueness of simple highest-weight modules with given commutation relations
 
 Let `M` be a vector space over a division ring, graded by an abelian group `Q`, with operators
-`Eᵢ^(n)` and `Fᵢ^(n)` of degrees `n αᵢ` and `-n αᵢ`, where `Eᵢ^(0) = Fᵢ^(0) = 1`. Suppose that
+`Eᵢ^(n)` and `Fᵢ^(n)`, where `Fᵢ^(n)` has degree `-n αᵢ` and `Eᵢ^(0) = Fᵢ^(0) = 1`. Suppose that
 `Eᵢ^(a)` commutes with `Fⱼ^(b)` for `i ≠ j`, that `Eᵢ^(a) Fᵢ^(b)` is a combination of the
 `Fᵢ^(b-t) Eᵢ^(a-t)` with prescribed coefficients on each graded piece, that `M` has no proper
 nonzero graded subspace stable under the operators, and that a nonzero vector of degree `λ` is
-killed by the `Eᵢ^(n)`, `n ≥ 1`. If the `αᵢ` are linearly independent, then `M` with its operators
-is determined up to isomorphism by `λ` and the coefficients.
+killed by the `Eᵢ^(n)`, `n ≥ 1`. Then `Eᵢ^(n)` has degree `n αᵢ`. If no nontrivial combination of
+the `αᵢ` with coefficients in `ℕ` is zero, for instance if the `αᵢ` are linearly independent, then
+`M` with its operators is determined up to isomorphism by `λ` and the coefficients.
 
 No relation among the `Fᵢ^(n)`, or among the `Eᵢ^(n)`, is needed. The graph of the isomorphism is
 the subspace of `M × M'` spanned by the pairs of vectors obtained from the two highest-weight
@@ -31,7 +32,11 @@ vectors by the same word in the `Fᵢ^(n)`.
 
 ## Main results
 
-* `TauCeti.IsHighestWeightSystem.existsUnique_linearEquiv`: the uniqueness theorem.
+* `TauCeti.IsHighestWeightSystem.isHomogeneous_e`: `Eᵢ^(n)` has degree `n αᵢ`.
+* `TauCeti.IsHighestWeightSystem.existsUnique_linearEquiv`: the uniqueness theorem, when no
+  nontrivial combination of the `αᵢ` with coefficients in `ℕ` is zero.
+* `TauCeti.IsHighestWeightSystem.existsUnique_linearEquiv_of_linearIndependent`: the case of
+  linearly independent `αᵢ`.
 
 ## References
 
@@ -49,17 +54,16 @@ namespace TauCeti
 variable {ι Q k M M' : Type*} [AddCommGroup Q] [DecidableEq Q] [DivisionRing k] [AddCommGroup M]
   [Module k M] [AddCommGroup M'] [Module k M']
 
-/-- Operators `Eᵢ^(n)` and `Fᵢ^(n)` on a graded vector space `M` of degrees `n αᵢ` and `-n αᵢ`, with
+/-- Operators `Eᵢ^(n)` and `Fᵢ^(n)` on a graded vector space `M`, with `Fᵢ^(n)` of degree `-n αᵢ`,
 `Eᵢ^(0) = Fᵢ^(0) = 1` and the commutation coefficients `c`, making `M` graded-simple with
-highest-weight vector `m` of degree `λ`. -/
+highest-weight vector `m` of degree `λ`. It follows that `Eᵢ^(n)` has degree `n αᵢ`
+(`IsHighestWeightSystem.isHomogeneous_e`). -/
 structure IsHighestWeightSystem (α : ι → Q) (c : ι → Q → ℕ → ℕ → ℕ → k)
     (G : InternalGrading k M Q) (E F : ι → ℕ → M →ₗ[k] M) (lam : Q) (m : M) : Prop where
   /-- `Fᵢ^(0) = 1`. -/
   f_zero (i : ι) (x : M) : F i 0 x = x
   /-- `Eᵢ^(0) = 1`. -/
   e_zero (i : ι) (x : M) : E i 0 x = x
-  /-- `Eᵢ^(n)` has degree `n αᵢ`. -/
-  isHomogeneous_e (i : ι) (n : ℕ) : LinearMap.IsHomogeneous (E i n) G.piece G.piece (n • α i)
   /-- `Fᵢ^(n)` has degree `-n αᵢ`. -/
   isHomogeneous_f (i : ι) (n : ℕ) : LinearMap.IsHomogeneous (F i n) G.piece G.piece (-(n • α i))
   /-- `Eᵢ^(a)` and `Fⱼ^(b)` commute for `i ≠ j`. -/
@@ -97,24 +101,17 @@ private theorem wordWeight_cons (α : ι → Q) (p : ι × ℕ+) (a : List (ι �
     wordWeight α (p :: a) = (p.2 : ℕ) • α p.1 + wordWeight α a := by simp [wordWeight]
 
 omit [DecidableEq Q] in
-private theorem wordWeight_cons_ne_zero {α : ι → Q} (hα : LinearIndependent ℤ α) (p : ι × ℕ+)
+private theorem wordWeight_cons_ne_zero {α : ι → Q}
+    (hα : ∀ d : ι →₀ ℕ, Finsupp.linearCombination ℕ α d = 0 → d = 0) (p : ι × ℕ+)
     (a : List (ι × ℕ+)) : wordWeight α (p :: a) ≠ 0 := by
-  classical
-  let deg (a : List (ι × ℕ+)) : ι →₀ ℕ := (a.map fun p => Finsupp.single p.1 (p.2 : ℕ)).sum
-  have hcons (p a) : deg (p :: a) = Finsupp.single p.1 (p.2 : ℕ) + deg a := by simp [deg]
-  have hdeg (a) : Finsupp.linearCombination ℤ α ((deg a).mapRange (Nat.cast) (by simp)) =
-      wordWeight α a := by
-    induction a with
-    | nil => simp [deg, wordWeight]
-    | cons p a ih =>
-      rw [hcons, Finsupp.mapRange_add (by simp), map_add, ih, wordWeight_cons]
-      simp
   intro h
-  rw [← hdeg, ← map_zero (Finsupp.linearCombination ℤ α)] at h
-  have h1 := DFunLike.congr_fun (hα h) p.1
-  have h2 := p.2.pos
-  simp only [Finsupp.mapRange_apply, FunLike.coe_zero, Pi.zero_apply, hcons,
-    _root_.add_apply, Finsupp.single_eq_same, Nat.cast_eq_zero] at h1
+  have h1 := hα ((p :: a).map fun p => Finsupp.single p.1 (p.2 : ℕ)).sum (by
+    rw [← h, wordWeight, map_list_sum, List.map_map]
+    simp [Function.comp_def])
+  have h2 := DFunLike.congr_fun h1 p.1
+  have h3 := p.2.pos
+  simp only [List.map_cons, List.sum_cons, _root_.add_apply, Finsupp.single_eq_same,
+    FunLike.coe_zero, Pi.zero_apply] at h2
   omega
 
 variable {α : ι → Q} {c : ι → Q → ℕ → ℕ → ℕ → k} {G : InternalGrading k M Q}
@@ -174,10 +171,8 @@ private theorem pairSpan_e (h : IsHighestWeightSystem α c G E F lam m)
     rw [word_cons, word_cons]
     obtain rfl | hij := eq_or_ne i j
     · rw [h.e_f_self (h.word_mem a), h'.e_f_self (h'.word_mem a)]
-      have h2 := sum_mem (t := range (min n b + 1)) fun t _ => Submodule.smul_mem _
-        (c i (lam - wordWeight α a) n b t) (pairSpan_f h h' i (b - t) (ih (n - t)))
-      convert h2 using 1
-      exact Prod.ext (by simp [Prod.fst_sum]) (by simp [Prod.snd_sum])
+      rw [prod_mk_sum]
+      exact sum_mem fun t _ => Submodule.smul_mem _ _ (pairSpan_f h h' i (b - t) (ih (n - t)))
     · rw [h.e_f_of_ne (h.word_mem a) hij, h'.e_f_of_ne (h'.word_mem a) hij]
       exact pairSpan_f h h' j _ (ih n)
 
@@ -186,49 +181,39 @@ private theorem pairSpan_decompose (h : IsHighestWeightSystem α c G E F lam m)
     (h' : IsHighestWeightSystem α c G' E' F' lam m') (μ : Q) {z : M × M'}
     (hz : z ∈ pairSpan F F' m m') :
     ((decompose G.piece z.1 μ : M), (decompose G'.piece z.2 μ : M')) ∈ pairSpan F F' m m' := by
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨a, rfl⟩ := hz
-    obtain rfl | hμ := eq_or_ne (lam - wordWeight α a) μ
-    · rw [decompose_of_mem_same _ (h.word_mem a), decompose_of_mem_same _ (h'.word_mem a)]
-      exact word_mem_pairSpan a
-    · rw [decompose_of_mem_ne _ (h.word_mem a) hμ, decompose_of_mem_ne _ (h'.word_mem a) hμ]
-      exact zero_mem _
-  | zero => simp [Prod.mk_zero_zero]
-  | add x y _ _ hx hy => simpa using add_mem hx hy
-  | smul r x _ hx => simpa [DirectSum.smul_apply] using Submodule.smul_mem _ r hx
+  have hN := (InternalGrading.isHomogeneous_ofDecomposition_piece_iff _ _).1
+    (InternalGrading.isHomogeneous_span
+      (.ofDecomposition fun μ => (G.piece μ).prod (G'.piece μ))
+      (Set.range fun a => (word F m a, word F' m' a)) (by
+        rintro _ ⟨a, rfl⟩
+        refine ⟨lam - wordWeight α a, ?_⟩
+        rw [InternalGrading.ofDecomposition_piece]
+        exact ⟨h.word_mem a, h'.word_mem a⟩))
+  rw [← coe_decompose_prod G.piece G'.piece z μ]
+  exact hN μ hz
 
 /-- In degree `λ` the span of pairs is the line of `(m, m')`. -/
-private theorem pairSpan_top (hα : LinearIndependent ℤ α)
-    (h : IsHighestWeightSystem α c G E F lam m) (h' : IsHighestWeightSystem α c G' E' F' lam m')
-    {z : M × M'} (hz : z ∈ pairSpan F F' m m') :
-    ∃ r : k, (decompose G.piece z.1 lam : M) = r • m ∧
-      (decompose G'.piece z.2 lam : M') = r • m' := by
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨a, rfl⟩ := hz
-    dsimp only
-    obtain _ | ⟨p, a⟩ := a
-    · refine ⟨1, ?_, ?_⟩
-      · rw [one_smul]; exact decompose_of_mem_same G.piece h.mem
-      · rw [one_smul]; exact decompose_of_mem_same G'.piece h'.mem
-    · have hne : lam - wordWeight α (p :: a) ≠ lam := fun h0 =>
-        wordWeight_cons_ne_zero hα p a (sub_eq_self.1 h0)
-      exact ⟨0, by rw [zero_smul, decompose_of_mem_ne _ (h.word_mem _) hne],
-        by rw [zero_smul, decompose_of_mem_ne _ (h'.word_mem _) hne]⟩
-  | zero => exact ⟨0, by simp, by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨r, h1, h2⟩ := hx
-    obtain ⟨r', h1', h2'⟩ := hy
-    exact ⟨r + r', by simp [add_smul, h1, h1'], by simp [add_smul, h2, h2']⟩
-  | smul s x _ hx =>
-    obtain ⟨r, h1, h2⟩ := hx
-    exact ⟨s * r, by simp [DirectSum.smul_apply, h1, mul_smul],
-      by simp [DirectSum.smul_apply, h2, mul_smul]⟩
+private theorem pairSpan_top (h : IsHighestWeightSystem α c G E F lam m)
+    (h' : IsHighestWeightSystem α c G' E' F' lam m')
+    (hα : ∀ d : ι →₀ ℕ, Finsupp.linearCombination ℕ α d = 0 → d = 0) {z : M × M'}
+    (hz : z ∈ pairSpan F F' m m') :
+    ((decompose G.piece z.1 lam : M), (decompose G'.piece z.2 lam : M')) ∈
+      Submodule.span k {(m, m')} := by
+  rw [← homogeneousComponent_apply, ← homogeneousComponent_apply, ← LinearMap.prodMap_apply]
+  refine map_mem_of_mem_pairSpan _ (fun a => ?_) hz
+  rw [LinearMap.prodMap_apply, homogeneousComponent_apply, homogeneousComponent_apply]
+  obtain _ | ⟨p, a⟩ := a
+  · rw [word_nil, word_nil, decompose_of_mem_same _ h.mem, decompose_of_mem_same _ h'.mem]
+    exact Submodule.mem_span_singleton_self _
+  · have hne : lam - wordWeight α (p :: a) ≠ lam := fun h0 =>
+      wordWeight_cons_ne_zero hα p a (sub_eq_self.1 h0)
+    rw [decompose_of_mem_ne _ (h.word_mem _) hne, decompose_of_mem_ne _ (h'.word_mem _) hne]
+    exact zero_mem _
 
 /-- The span of pairs is the graph of a function: `(0, y)` lies in it only for `y = 0`. -/
-private theorem eq_zero_of_mk_zero_mem_pairSpan (hα : LinearIndependent ℤ α)
-    (h : IsHighestWeightSystem α c G E F lam m) (h' : IsHighestWeightSystem α c G' E' F' lam m')
+private theorem eq_zero_of_mk_zero_mem_pairSpan (h : IsHighestWeightSystem α c G E F lam m)
+    (h' : IsHighestWeightSystem α c G' E' F' lam m')
+    (hα : ∀ d : ι →₀ ℕ, Finsupp.linearCombination ℕ α d = 0 → d = 0)
     {y : M'} (hy : (0, y) ∈ pairSpan F F' m m') : y = 0 := by
   suffices h0 : (pairSpan F F' m m').comap (LinearMap.inr k M M') = ⊥ from
     (Submodule.mem_bot k).1 (h0 ▸ hy)
@@ -237,11 +222,12 @@ private theorem eq_zero_of_mk_zero_mem_pairSpan (hα : LinearIndependent ℤ α)
   · simpa using pairSpan_e h h' i n hy
   · simpa using pairSpan_f h h' i n hy
   · simpa using pairSpan_decompose h h' μ hy
-  · obtain ⟨r, h1, h2⟩ := pairSpan_top hα h h'
-      (h0 ▸ Submodule.mem_top : m' ∈ (pairSpan F F' m m').comap (LinearMap.inr k M M'))
-    have hr : r = 0 := by simpa [h.ne_zero] using h1.symm
-    rw [hr, zero_smul, LinearMap.inr_apply, decompose_of_mem_same _ h'.mem] at h2
-    exact h'.ne_zero h2
+  · obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1 (pairSpan_top h h' hα
+      (h0 ▸ Submodule.mem_top : m' ∈ (pairSpan F F' m m').comap (LinearMap.inr k M M')))
+    obtain ⟨h1, h2⟩ := Prod.ext_iff.1 hr
+    have hr : r = 0 := by simpa [h.ne_zero] using h1
+    rw [LinearMap.inr_apply, decompose_of_mem_same _ h'.mem, hr, zero_smul] at h2
+    exact h'.ne_zero h2.symm
 
 /-- Every vector of `M` is the first component of an element of the span of pairs. -/
 private theorem exists_mk_mem_pairSpan (h : IsHighestWeightSystem α c G E F lam m)
@@ -260,33 +246,76 @@ private theorem exists_mk_mem_pairSpan (h : IsHighestWeightSystem α c G E F lam
     exact ⟨_, pairSpan_decompose h h' μ hz, rfl⟩
   · exact (Submodule.mem_bot k).1 (h0 ▸ ⟨_, hm, rfl⟩)
 
+private theorem e_word_mem (h : IsHighestWeightSystem α c G E F lam m) (i : ι)
+    (a : List (ι × ℕ+)) (n : ℕ) :
+    E i n (word F m a) ∈ G.piece (lam - wordWeight α a + n • α i) := by
+  induction a generalizing n with
+  | nil =>
+    obtain _ | n := n
+    · simpa [word_nil, wordWeight, h.e_zero] using h.mem
+    · rw [word_nil, h.e_add_one_apply_eq_zero]
+      exact zero_mem _
+  | cons p a ih =>
+    obtain ⟨j, b⟩ := p
+    rw [word_cons, wordWeight_cons]
+    dsimp only
+    generalize (b : ℕ) = b
+    obtain rfl | hij := eq_or_ne i j
+    · rw [h.e_f_self (h.word_mem a)]
+      refine sum_mem fun t ht => Submodule.smul_mem _ _ ?_
+      rw [mem_range, Nat.lt_succ_iff, le_min_iff] at ht
+      obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' ht.1
+      obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le' ht.2
+      rw [Nat.add_sub_cancel, Nat.add_sub_cancel]
+      convert (h.isHomogeneous_f i b).map_mem (ih n) using 2
+      rw [add_smul, add_smul]
+      abel
+    · rw [h.e_f_of_ne (h.word_mem a) hij]
+      convert (h.isHomogeneous_f j b).map_mem (ih n) using 2
+      abel
+
+/-- In a highest-weight system `Eᵢ^(n)` has degree `n αᵢ`. This needs no assumption on the `αᵢ`:
+the vectors obtained from `m` by words in the `Fᵢ^(n)` span `M`, and on them the degree is given by
+the commutation relations. -/
+theorem isHomogeneous_e (h : IsHighestWeightSystem α c G E F lam m) (i : ι) (n : ℕ) :
+    LinearMap.IsHomogeneous (E i n) G.piece G.piece (n • α i) :=
+  LinearMap.isHomogeneous_def.2 fun μ x hx => by
+    obtain ⟨y, hy⟩ := exists_mk_mem_pairSpan h h x
+    rw [← homogeneousComponent_apply_of_mem _ hx]
+    refine map_mem_of_mem_pairSpan (E i n ∘ₗ homogeneousComponent G.piece μ ∘ₗ LinearMap.fst k M M)
+      (fun a => ?_) hy
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.fst_apply,
+      homogeneousComponent_apply]
+    obtain rfl | hμ := eq_or_ne (lam - wordWeight α a) μ
+    · rw [decompose_of_mem_same _ (h.word_mem a)]
+      exact h.e_word_mem i a n
+    · rw [decompose_of_mem_ne _ (h.word_mem a) hμ, map_zero]
+      exact zero_mem _
+
 omit [AddCommGroup Q] [DecidableEq Q] in
 private theorem swap_mem_pairSpan {z : M × M'} (hz : z ∈ pairSpan F F' m m') :
     z.swap ∈ pairSpan F' F m' m := by
   rw [← LinearEquiv.prodComm_apply k, ← LinearEquiv.coe_toLinearMap]
   exact map_mem_of_mem_pairSpan _ (fun a => word_mem_pairSpan a) hz
 
-/-- The span of pairs lies in the graph of every map that sends `m` to `m'` and commutes with the
-`Fᵢ^(n)`. -/
+/-- The span of pairs lies in the graph of every linear map that sends `m` to `m'` and commutes with
+the `Fᵢ^(n)`. -/
 private theorem apply_fst_eq_snd {e : M →ₗ[k] M'} (he : e m = m')
     (heF : ∀ i n x, e (F i n x) = F' i n (e x)) {z : M × M'} (hz : z ∈ pairSpan F F' m m') :
     e z.1 = z.2 := by
-  have h := map_mem_of_mem_pairSpan (S := ⊥)
-    (e ∘ₗ LinearMap.fst k M M' - LinearMap.snd k M M') (fun a => ?_) hz
-  · simpa [sub_eq_zero] using h
-  · suffices h : e (word F m a) = word F' m' a by simp [h]
-    induction a with
-    | nil => rwa [word_nil, word_nil]
-    | cons p a ih => rw [word_cons, word_cons, heF, ih]
+  refine LinearMap.eqOn_span (f := e ∘ₗ LinearMap.fst k M M') (g := LinearMap.snd k M M') ?_ hz
+  rintro _ ⟨a, rfl⟩
+  simp only [LinearMap.comp_apply, LinearMap.fst_apply, LinearMap.snd_apply, word, ← he]
+  exact (List.foldr_hom e fun p x => (heF p.1 p.2 x).symm).symm
 
 /-- **Uniqueness of simple highest-weight modules.** Two graded vector spaces with operators
 `Eᵢ^(n)`, `Fᵢ^(n)` that satisfy `IsHighestWeightSystem` for the same degrees `αᵢ`, the same
-commutation coefficients and the same highest weight are isomorphic, if the `αᵢ` are linearly
-independent. There is exactly one isomorphism compatible with the operators, the gradings and the
-highest-weight vectors. -/
-theorem existsUnique_linearEquiv (hα : LinearIndependent ℤ α)
-    (h : IsHighestWeightSystem α c G E F lam m)
-    (h' : IsHighestWeightSystem α c G' E' F' lam m') :
+commutation coefficients and the same highest weight are isomorphic, if no nontrivial combination of
+the `αᵢ` with coefficients in `ℕ` is zero. There is exactly one isomorphism compatible with the
+operators, the gradings and the highest-weight vectors. -/
+theorem existsUnique_linearEquiv (h : IsHighestWeightSystem α c G E F lam m)
+    (h' : IsHighestWeightSystem α c G' E' F' lam m')
+    (hα : ∀ d : ι →₀ ℕ, Finsupp.linearCombination ℕ α d = 0 → d = 0) :
     ∃! e : M ≃ₗ[k] M', e m = m' ∧ (∀ i n x, e (E i n x) = E' i n (e x)) ∧
       (∀ i n x, e (F i n x) = F' i n (e x)) ∧ ∀ μ x, x ∈ G.piece μ ↔ e x ∈ G'.piece μ := by
   let P := pairSpan F F' m m'
@@ -294,7 +323,7 @@ theorem existsUnique_linearEquiv (hα : LinearIndependent ℤ α)
     refine ⟨(injective_iff_map_eq_zero (LinearMap.fst k M M' ∘ₗ P.subtype)).2 ?_, fun x => ?_⟩
     · rintro ⟨⟨x, y⟩, hz⟩ hx
       obtain rfl : x = 0 := by simpa using hx
-      exact Subtype.ext (Prod.ext rfl (eq_zero_of_mk_zero_mem_pairSpan hα h h' hz))
+      exact Subtype.ext (Prod.ext rfl (eq_zero_of_mk_zero_mem_pairSpan h h' hα hz))
     · obtain ⟨y, hy⟩ := exists_mk_mem_pairSpan h h' x
       exact ⟨⟨_, hy⟩, rfl⟩
   have h2 : Function.Bijective (Prod.snd ∘ P.subtype) := by
@@ -302,7 +331,7 @@ theorem existsUnique_linearEquiv (hα : LinearIndependent ℤ α)
     · rintro ⟨⟨x, y⟩, hz⟩ hy
       obtain rfl : y = 0 := by simpa using hy
       exact Subtype.ext
-        (Prod.ext (eq_zero_of_mk_zero_mem_pairSpan hα h' h (swap_mem_pairSpan hz)) rfl)
+        (Prod.ext (eq_zero_of_mk_zero_mem_pairSpan h' h hα (swap_mem_pairSpan hz)) rfl)
     · obtain ⟨x, hx⟩ := exists_mk_mem_pairSpan h' h y
       exact ⟨⟨_, swap_mem_pairSpan hx⟩, rfl⟩
   obtain ⟨e, he⟩ := Submodule.exists_equiv_eq_graph h1 h2
@@ -323,6 +352,15 @@ theorem existsUnique_linearEquiv (hα : LinearIndependent ℤ α)
     fun μ x => (hhom.linearEquiv_mem_piece_iff μ x).symm⟩,
     fun e' he' => LinearEquiv.ext fun x =>
       apply_fst_eq_snd (e := e'.toLinearMap) he'.1 he'.2.2.1 (heP x)⟩
+
+/-- Uniqueness of simple highest-weight modules for linearly independent `αᵢ`, for instance simple
+roots. -/
+theorem existsUnique_linearEquiv_of_linearIndependent (h : IsHighestWeightSystem α c G E F lam m)
+    (h' : IsHighestWeightSystem α c G' E' F' lam m') (hα : LinearIndependent ℤ α) :
+    ∃! e : M ≃ₗ[k] M', e m = m' ∧ (∀ i n x, e (E i n x) = E' i n (e x)) ∧
+      (∀ i n x, e (F i n x) = F' i n (e x)) ∧ ∀ μ x, x ∈ G.piece μ ↔ e x ∈ G'.piece μ :=
+  h.existsUnique_linearEquiv h' fun _ hd =>
+    hα.restrict_scalars' ℕ (hd.trans (map_zero (Finsupp.linearCombination ℕ α)).symm)
 
 end IsHighestWeightSystem
 
