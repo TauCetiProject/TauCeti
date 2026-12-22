@@ -15,7 +15,7 @@ A spanning set of short vectors with uniformly cleared denominators gives a lowe
 covolume plus twice the index of any independent family. The auxiliary cost is paid only for
 the missing dimensions. When only a bound on the missing fraction is known, this cost can be
 bounded by a budget per ambient dimension. When the family already spans and the trivial twist
-is allowed everywhere, there is no auxiliary cost and `0 ≤ c + 2 * δ`.
+is allowed everywhere with injective lift, there is no auxiliary cost and `0 ≤ c + 2 * δ`.
 
 This is the basis completion step of `New.Data.integral_forms_long` in
 `grh/src/New/Determinant/Twist/LongForms.lean` of [lsernau/grh-lean][short-proof].

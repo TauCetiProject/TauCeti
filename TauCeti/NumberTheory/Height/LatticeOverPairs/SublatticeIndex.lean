@@ -24,11 +24,11 @@ coordinates are rational vectors `r`, independent over `ℚ`, and let
 normal form) makes `y` integral, and its determinant is `±[ℤ·r : A]`, whose norm at a pair over
 `ℓ` is `ℓ ^ (-v_ℓ [ℤ·r : A])` (`TauCeti.norm_intCast_eq_inv_pow_factorization`).
 
-When `y` is a basis of the ambient space, the lower bound for covolume and index
-(`TauCeti.TwistedLattice.CovolumeLE.add_two_mul_index_nonneg_of_span_eq_top`) applies, since the
-trivial twist is allowed at every prime of the twisted lattice of `L`, and gives `0 ≤ c + 2 δ`
-whenever `y` has covolume at most `c` and index at most `δ`. For `y` with rational coordinates
-`r`, the covolume of `y` is the Gram determinant `disc(ℤ·r) = det (rᵀ G r)`
+When `lift` is injective and `y` is a basis of the ambient space, the lower bound for covolume
+and index (`TauCeti.TwistedLattice.CovolumeLE.add_two_mul_index_nonneg_of_span_eq_top`)
+applies, since the trivial twist is allowed at every prime of the twisted lattice of `L`, and
+gives `0 ≤ c + 2 δ` whenever `y` has covolume at most `c` and index at most `δ`. For `y` with
+rational coordinates `r`, the covolume of `y` is the Gram determinant `disc(ℤ·r) = det (rᵀ G r)`
 (`TauCeti.TwistedLattice.covolumeLE_iff_det_le`), so with the index bound above this lower
 bound gives `disc(ℤ·r) [ℤ·r : A] ^ 2 ≥ 1`, that is `disc(A) ≥ 1`.
 
@@ -36,8 +36,8 @@ bound gives `disc(ℤ·r) [ℤ·r : A] ^ 2 ≥ 1`, that is `disc(A) ≥ 1`.
 
 * `TauCeti.TwistedLattice.indexLe_ofLattice_log_relIndex`: a family with rational coordinates
   `r` has index at most `log [ℤ·r : ℤ·r ∩ L]`.
-* `TauCeti.TwistedLattice.ofLattice_add_two_mul_index_nonneg`: for a basis `y`, covolume at most
-  `c` and index at most `δ` give `0 ≤ c + 2 δ`.
+* `TauCeti.TwistedLattice.ofLattice_add_two_mul_index_nonneg`: for injective `lift` and a basis
+  `y`, covolume at most `c` and index at most `δ` give `0 ≤ c + 2 δ`.
 -/
 
 public section
@@ -90,13 +90,11 @@ theorem indexLe_ofLattice_log_relIndex {y : n → V} {r : n → C → ℚ}
   have hU : U.det = bM.det ((↑) ∘ bN) := by
     rw [Matrix.det_transpose, Basis.det_apply]
   have hrow (i : n) : ∑ j, U i j • r j = ((bN i : M) : C → ℚ) := by
-    have h := bM.sum_repr (bN i : M)
-    have h' := congrArg (fun x : M ↦ (x : C → ℚ)) h
-    simp only [Submodule.coe_sum, Submodule.coe_smul] at h'
-    rw [← h']
+    have h := bM.sum_toMatrix_smul_self ((↑) ∘ bN) i
+    rw [Function.comp_apply] at h
+    rw [← h, Submodule.coe_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [U, bM, Matrix.transpose_apply, Basis.toMatrix_apply, Function.comp_apply]
-    congr 1
+    simp only [U, bM, Matrix.transpose_apply, Submodule.coe_smul]
     rw [Basis.span_apply (hr.restrict_scalars' ℤ) j]
   refine indexLe_iff.mpr ⟨fun p ↦ (D.factorization p : ℝ), fun p _ ↦ Nat.cast_nonneg _,
     fun S _ ↦ Nat.sum_factorization_mul_log_le_log D S, fun ι ↦ ?_⟩
