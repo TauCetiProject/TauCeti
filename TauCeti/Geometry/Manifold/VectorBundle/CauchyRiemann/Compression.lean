@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.ComplexSplitting
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Splitting
 
 /-!
 # Restricting a real Cauchy–Riemann operator to a complex subbundle

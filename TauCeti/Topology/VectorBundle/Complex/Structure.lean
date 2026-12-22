@@ -81,8 +81,9 @@ nowhere opposite.
   vectors continuous into the total space of `V` is continuous into that of `J.Fiber`.
 * `TauCeti.Bundle.ContinuousComplexStructure.fiberCongr`: the complex linear isomorphisms
   `J₀ b + J₁ b` between the fibres of nowhere opposite complex structures.
-* `TauCeti.Bundle.ContinuousComplexStructure.fiberEquivOfIntertwines`: real linear isomorphisms
-  of fibres intertwining two complex structures, as complex linear isomorphisms.
+* `TauCeti.Bundle.ContinuousComplexStructure.fiberMapOfIntertwines` and
+  `TauCeti.Bundle.ContinuousComplexStructure.fiberEquivOfIntertwines`: real linear maps,
+  respectively isomorphisms, of fibres intertwining two complex structures, as complex linear ones.
 
 ## References
 
@@ -416,23 +417,47 @@ variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F']
   {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)] [∀ b, TopologicalSpace (W b)]
   [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
   [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
-  (K : ContinuousComplexStructure F' W) {f : B → B'} (e : ∀ b, V b ≃L[ℝ] W (f b))
-  (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+  (K : ContinuousComplexStructure F' W) {f : B → B'}
 
-/-- A family of real linear isomorphisms `e b : V b ≃ W (f b)` intertwining the complex structures
-`J b` and `K (f b)`, as complex linear isomorphisms `J.Fiber b ≃ K.Fiber (f b)`. -/
-def fiberEquivOfIntertwines (b : B) : J.Fiber b ≃L[ℂ] K.Fiber (f b) where
-  toFun v := (K.fiberEquiv (f b)).symm (e b (J.fiberEquiv b v))
-  invFun v := (J.fiberEquiv b).symm ((e b).symm (K.fiberEquiv (f b) v))
+section Map
+
+variable (L : ∀ b, V b →L[ℝ] W (f b)) (hL : ∀ b v, L b (J b v) = K (f b) (L b v))
+
+/-- A family of real linear maps `L b : V b → W (f b)` intertwining the complex structures `J b`
+and `K (f b)`, as complex linear maps `J.Fiber b → K.Fiber (f b)`. -/
+def fiberMapOfIntertwines (b : B) : J.Fiber b →L[ℂ] K.Fiber (f b) where
+  toFun v := (K.fiberEquiv (f b)).symm (L b (J.fiberEquiv b v))
   map_add' v w := by simp
   map_smul' z v := by
     apply (K.fiberEquiv (f b)).injective
     simp only [ContinuousLinearEquiv.apply_symm_apply, RingHom.id_apply, fiberEquiv_smul, map_add,
-      map_smul, he]
-  left_inv v := by simp
-  right_inv v := by simp
-  continuous_toFun := (K.fiberEquiv (f b)).symm.continuous.comp
-    ((e b).continuous.comp (J.fiberEquiv b).continuous)
+      map_smul, hL]
+  cont := (K.fiberEquiv (f b)).symm.continuous.comp
+    ((L b).continuous.comp (J.fiberEquiv b).continuous)
+
+theorem fiberMapOfIntertwines_apply (b : B) (v : J.Fiber b) :
+    J.fiberMapOfIntertwines K L hL b v = (K.fiberEquiv (f b)).symm (L b (J.fiberEquiv b v)) :=
+  (rfl)
+
+@[simp]
+theorem fiberEquiv_fiberMapOfIntertwines (b : B) (v : J.Fiber b) :
+    K.fiberEquiv (f b) (J.fiberMapOfIntertwines K L hL b v) = L b (J.fiberEquiv b v) := by
+  rw [fiberMapOfIntertwines_apply, ContinuousLinearEquiv.apply_symm_apply]
+
+end Map
+
+variable (e : ∀ b, V b ≃L[ℝ] W (f b)) (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+
+/-- A family of real linear isomorphisms `e b : V b ≃ W (f b)` intertwining the complex structures
+`J b` and `K (f b)`, as complex linear isomorphisms `J.Fiber b ≃ K.Fiber (f b)`. -/
+def fiberEquivOfIntertwines (b : B) : J.Fiber b ≃L[ℂ] K.Fiber (f b) where
+  __ := J.fiberMapOfIntertwines K (fun b ↦ (e b : V b →L[ℝ] W (f b))) he b
+  invFun v := (J.fiberEquiv b).symm ((e b).symm (K.fiberEquiv (f b) v))
+  left_inv v := by
+    simp [J.fiberMapOfIntertwines_apply K (fun b ↦ (e b : V b →L[ℝ] W (f b))) he b]
+  right_inv v := by
+    simp [J.fiberMapOfIntertwines_apply K (fun b ↦ (e b : V b →L[ℝ] W (f b))) he b]
+  continuous_toFun := (J.fiberMapOfIntertwines K _ he b).continuous
   continuous_invFun := (J.fiberEquiv b).symm.continuous.comp
     ((e b).symm.continuous.comp (K.fiberEquiv (f b)).continuous)
 

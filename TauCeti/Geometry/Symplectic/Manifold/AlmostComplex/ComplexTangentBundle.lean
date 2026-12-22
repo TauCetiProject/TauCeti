@@ -22,9 +22,10 @@ structure `J` is covered through `J.toContMDiff n`. Hence, when `E` is finite-di
 tangent spaces, with `J` as multiplication by `i`, form a complex vector bundle
 `J.toContinuousComplexStructure.Fiber` over `M`, with model fibre any finite-dimensional complex
 normed space `G` with `finrank ℝ E = 2 * finrank ℂ G`
-(`TauCeti.Bundle.ContinuousComplexStructure.vectorPrebundle`), and its total space is the tangent
-bundle (`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceHomeomorph`). When `J` is of class
-`C^n`, it is a `C^n` section of the endomorphism bundle of the tangent bundle
+(`TauCeti.Bundle.ContinuousComplexStructure.vectorPrebundle`), for example `ℂᵐ` with `2 m = dim M`
+(`TauCeti.SmoothAlmostComplexStructure.finrank_eq_two_mul_finrank_fin_fun`), and its total space is
+the tangent bundle (`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceHomeomorph`). When `J` is
+of class `C^n`, it is a `C^n` section of the endomorphism bundle of the tangent bundle
 (`TauCeti.ContMDiffAlmostComplexStructure.contMDiff_toContinuousComplexStructure`), so the
 underlying real bundle of this complex vector bundle is `C^n`
 (`TauCeti.ContMDiffAlmostComplexStructure.contMDiffVectorBundle_fiber`).
@@ -271,6 +272,15 @@ theorem exists_continuous_complex_frame_change_of_intertwine
   rw [hk_apply, ContinuousLinearEquiv.apply_symm_apply]
 
 namespace SmoothAlmostComplexStructure
+
+open Module in
+omit [FiniteDimensional ℝ E] in
+/-- The model space `E` of a nonempty manifold with an almost complex structure has even dimension,
+so `ℂᵐ` with `m = dim E / 2` is a complex model fibre for its tangent bundle. -/
+theorem finrank_eq_two_mul_finrank_fin_fun (J : SmoothAlmostComplexStructure I M) (x : M) :
+    finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ) := by
+  rw [finrank_fin_fun, Nat.two_mul_div_two_of_even]
+  exact (J.almostComplexStructureAt x).even_finrank_real
 
 omit [FiniteDimensional ℝ E] in
 /-- A smooth almost complex structure, viewed at any regularity as a continuous complex structure on

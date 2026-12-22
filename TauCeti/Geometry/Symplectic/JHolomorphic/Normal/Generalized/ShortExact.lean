@@ -51,7 +51,10 @@ one-form `D_u ξ` may have a component in `T_u`.
 ## References
 
 * C. Wendl, *Automatic transversality and orbifolds of punctured holomorphic curves in dimension
-  four*, Comment. Math. Helv. 85 (2010), Section 3.3.
+  four*, Comment. Math. Helv. 85 (2010), arXiv:0802.3842, Section 3.3 (the bundles) and Section 3.4
+  (the splitting of `D_u` into its tangential and normal parts).
+* C. Wendl, *Transversality and super-rigidity for multiply covered holomorphic curves*, Ann. of
+  Math. 198 (2023), arXiv:1609.09867v7, Section 2 (the normal operator).
 * S. Ivashkovich and V. Shevchishin, *Structure of the moduli space in a neighborhood of a cusp
   curve and meromorphic hulls*, Invent. Math. 136 (1999), Section 1.
 -/
@@ -98,9 +101,8 @@ def generalizedNormalProjection (x : S) :
   letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
   (P).fiberMapOfIntertwines K (fun x ↦ (generalizedTangentSpace I u x).mkQL)
     (fun x v ↦ (congrArg (Submodule.Quotient.mk (p := generalizedTangentSpace I u x))
-      (congrArg (fun L : TangentSpace I (u x) →L[ℝ] TangentSpace I (u x) ↦ L v)
-        (pullbackComplexStructure_apply J u x))).trans
-          (generalizedNormalComplexStructure_mk hJu hne x v).symm) x
+      (pullbackComplexStructure_apply_apply J u x v)).trans
+        (generalizedNormalComplexStructure_mk hJu hne x v).symm) x
 
 /-- The projection `u^*(TN, J) → (N_u, J_N)` takes classes of the underlying tangent vectors. -/
 @[simp]
@@ -139,7 +141,9 @@ theorem exact_generalizedTangentInclusion_generalizedNormalProjection (x : S) :
     fiberEquiv_generalizedNormalProjection]
   exact Submodule.Quotient.mk_eq_zero _
 
-variable (G₂ : Type*) [NormedAddCommGroup G₂] [NormedSpace ℂ G₂] [FiniteDimensional ℂ G₂]
+variable (G₁ : Type*) [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [FiniteDimensional ℂ G₁]
+  [Fact (finrank ℝ (Fin 2 → ℝ) = 2 * finrank ℂ G₁)]
+  (G₂ : Type*) [NormedAddCommGroup G₂] [NormedSpace ℂ G₂] [FiniteDimensional ℂ G₂]
   [Fact (finrank ℝ E = 2 * finrank ℂ G₂)]
   (G₃ : Type*) [NormedAddCommGroup G₃] [NormedSpace ℂ G₃] [FiniteDimensional ℂ G₃]
   [Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ G₃)]
@@ -166,9 +170,6 @@ theorem contMDiff_generalizedNormalProjection :
         (contMDiff_totalSpace_mkQ_generalizedNormalPrebundle hJu hne))
 
 /-! ### The short exact sequence of operators -/
-
-variable (G₁ : Type*) [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [FiniteDimensional ℂ G₁]
-  [Fact (finrank ℝ (Fin 2 → ℝ) = 2 * finrank ℂ G₁)]
 
 /-- **The tangent-normal sequence of Cauchy–Riemann operators.** For a nonconstant smooth
 pseudoholomorphic curve `u` on a connected Riemann surface, possibly with critical points, the
@@ -265,7 +266,7 @@ theorem index_linearizedCauchyRiemannOperator_eq_add {p : ℝ≥0∞} [Fact (1 �
   let := VectorBundle.restrictScalars ℝ ℂ G₃ (generalizedNormalComplexStructure hJu hne).Fiber
   have := contMDiffVectorBundle_generalizedTangentComplexStructure hJu hne G₁
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJu hne G₃
-  exact (cauchyRiemannShortExact_generalizedTangent_generalizedNormal hJu hne G₂ G₃
-    G₁).index_eq_add _ _ _ _ _ _ _ _ A₁ A₂ A₃ hp hp_top
+  exact (cauchyRiemannShortExact_generalizedTangent_generalizedNormal hJu hne G₁ G₂
+    G₃).index_eq_add _ _ _ _ _ _ _ _ A₁ A₂ A₃ hp hp_top
 
 end TauCeti

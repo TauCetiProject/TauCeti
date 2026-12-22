@@ -30,6 +30,9 @@ Chern number of the complex line bundle `(T_u, J)`: `c₁(T_u, J)[S] = χ(S) + Z
 
 ## Main results
 
+* `TauCeti.contMDiff_generalizedTangentComplexStructure`,
+  `TauCeti.contMDiffVectorBundle_generalizedTangentComplexStructure`: the complex structure of `T_u`
+  is smooth, and so is the complex line bundle `(T_u, J)`, viewed as a real vector bundle.
 * `TauCeti.orientation_generalizedTangentComplexStructure`: the complex orientation of `(T_u, J)`
   is the orientation `TauCeti.generalizedTangentOrientation`.
 * `TauCeti.evalFundamentalClass_firstChernClass_generalizedTangentComplexStructure`: the first
@@ -91,9 +94,50 @@ theorem coe_generalizedTangentComplexStructure_apply (x : S)
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
   exact (HasLocalContMDiffSubbundleFrames.subbundleComplexStructure_coe_apply _ _ _ _ x v).trans
-    -- The two sides apply `J (u x)` to the same vector, read in the pullback fibre and in
-    -- `TangentSpace I (u x)`, which is that fibre by the definition of the pullback bundle.
-    (by rw [pullbackComplexStructure_apply]; rfl)
+    (pullbackComplexStructure_apply_apply J u x v)
+
+/-- The complex structure of the generalized tangent bundle is a smooth section of its endomorphism
+bundle. -/
+theorem contMDiff_generalizedTangentComplexStructure :
+    letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
+    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
+    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ))) ∞
+      (fun x ↦ TotalSpace.mk' ((Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ))
+        (E := fun x ↦ generalizedTangentSubbundle I u x →L[ℝ] generalizedTangentSubbundle I u x)
+        x (generalizedTangentComplexStructure hJu hne x)) := by
+  let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+  have hT := hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne
+  let := hT.fiberBundle
+  let := hT.vectorBundle
+  refine (contMDiff_hom_bundle_iff _).2 ?_
+  have h := (J.contMDiff_totalSpace_pullbackComplexStructure u).comp
+    hT.contMDiff_totalSpace_inclusion
+  refine (hT.contMDiff_totalSpace_mk le_rfl h fun p ↦ ?_).congr fun p ↦ ?_
+  · exact (pullbackComplexStructure_apply_apply J u p.proj p.snd).symm ▸
+      toEndomorphism_apply_mem_generalizedTangentSpace u.contMDiff hJu hne p.snd.property
+  · exact congrArg (TotalSpace.mk p.proj) (Subtype.ext
+      ((coe_generalizedTangentComplexStructure_apply hJu hne p.proj p.snd).trans
+        (pullbackComplexStructure_apply_apply J u p.proj p.snd).symm))
+
+variable (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ (Fin 2 → ℝ) = 2 * finrank ℂ G)]
+
+/-- The complex line bundle `(T_u, J)`, viewed as a real vector bundle, is smooth. -/
+theorem contMDiffVectorBundle_generalizedTangentComplexStructure :
+    letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
+    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
+    letI := VectorBundle.restrictScalars ℝ ℂ G (generalizedTangentComplexStructure hJu hne).Fiber
+    ContMDiffVectorBundle ∞ G (generalizedTangentComplexStructure hJu hne).Fiber 𝓘(ℝ, ℂ) := by
+  let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+  have hT := hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne
+  let := hT.fiberBundle
+  let := hT.vectorBundle
+  have : ContMDiffVectorBundle ∞ (Fin 2 → ℝ) (fun x ↦ generalizedTangentSubbundle I u x)
+      𝓘(ℝ, ℂ) := hT.contMDiffVectorBundle
+  exact (generalizedTangentComplexStructure hJu hne).contMDiffVectorBundle_fiber G
+    (contMDiff_generalizedTangentComplexStructure hJu hne)
 
 end ComplexStructure
 

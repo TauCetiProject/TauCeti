@@ -352,6 +352,12 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
 def bundleMapL : SobolevSection A μ p k →L[ℝ] SobolevSection (A.ofBaseSet h) μ p k :=
   (A.isCoeffMap_bundleMap h hΦ).mapL μ p k
 
+/-- The action of a smooth bundle map on Sobolev sections is that of the map of sections
+`s ↦ Φ s`, whose chart readings are smooth operator coefficients. -/
+theorem bundleMapL_eq_mapL :
+    bundleMapL A h hΦ μ p k = (A.isCoeffMap_bundleMap h hΦ).mapL μ p k :=
+  (rfl)
+
 variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
 /-- **Smooth bundle morphisms act on Sobolev one-forms.** The continuous linear map from `W^{k,p}`
 `V`-valued one-forms to `W^{k,p}` `W`-valued one-forms induced by a smooth bundle morphism `Φ`,
@@ -360,6 +366,13 @@ sending an element with one-form `θ` to the element with one-form `Φ ∘ θ`
 def tangentHomMapL [IsManifold 𝓘(ℝ, E) 1 M] :
     SobolevSection A.tangentHom μ p k →L[ℝ] SobolevSection (A.ofBaseSet h).tangentHom μ p k :=
   (A.isCoeffMap_tangentHomMap h hΦ).mapL μ p k
+
+variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+/-- The action of a smooth bundle map on Sobolev one-forms is that of the map of one-forms
+`θ ↦ Φ ∘ θ`, whose chart readings are smooth operator coefficients. -/
+theorem tangentHomMapL_eq_mapL [IsManifold 𝓘(ℝ, E) 1 M] :
+    tangentHomMapL A h hΦ μ p k = (A.isCoeffMap_tangentHomMap h hΦ).mapL μ p k :=
+  (rfl)
 
 variable {A h hΦ μ p k}
 

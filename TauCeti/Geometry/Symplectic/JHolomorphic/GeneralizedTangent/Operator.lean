@@ -104,7 +104,7 @@ def generalizedTangentInclusion (x : S) :
   letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
   (T).fiberMapOfIntertwines P (fun x ↦ (generalizedTangentSubbundle I u x).subtypeL)
     (fun x v ↦ (coe_generalizedTangentComplexStructure_apply hJu hne x v).trans
-      (by rw [pullbackComplexStructure_apply]; rfl)) x
+      (pullbackComplexStructure_apply_apply J u x v).symm) x
 
 /-- The inclusion `(T_u, J) → u^*(TN, J)` is the inclusion of the underlying tangent vectors. -/
 @[simp]
@@ -121,7 +121,10 @@ theorem fiberEquiv_generalizedTangentInclusion (x : S)
   letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
   letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-  (T).fiberEquiv_fiberMapOfIntertwines P _ _ x v
+  (T).fiberEquiv_fiberMapOfIntertwines (f := id) P
+    (fun x ↦ (generalizedTangentSubbundle I u x).subtypeL)
+    (fun x v ↦ (coe_generalizedTangentComplexStructure_apply hJu hne x v).trans
+      (pullbackComplexStructure_apply_apply J u x v).symm) x v
 
 theorem injective_generalizedTangentInclusion (x : S) :
     Function.Injective (generalizedTangentInclusion hJu hne x) := by
@@ -150,53 +153,10 @@ theorem mem_range_generalizedTangentInclusion {x : S}
     refine ⟨((T).fiberEquiv x).symm ⟨(P).fiberEquiv x w, hw⟩, ((P).fiberEquiv x).injective ?_⟩
     rw [fiberEquiv_generalizedTangentInclusion, ContinuousLinearEquiv.apply_symm_apply]
 
-/-- The complex structure of the generalized tangent bundle is a smooth section of its endomorphism
-bundle. -/
-theorem contMDiff_generalizedTangentComplexStructure :
-    letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
-    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
-    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ))) ∞
-      (fun x ↦ TotalSpace.mk' ((Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ))
-        (E := fun x ↦ generalizedTangentSubbundle I u x →L[ℝ] generalizedTangentSubbundle I u x)
-        x (generalizedTangentComplexStructure hJu hne x)) := by
-  let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
-  have hT := hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne
-  let := hT.fiberBundle
-  let := hT.vectorBundle
-  refine (contMDiff_hom_bundle_iff _).2 ?_
-  have h := (J.contMDiff_totalSpace_pullbackComplexStructure u).comp
-    hT.contMDiff_totalSpace_inclusion
-  -- `J (u x)`, read in the pullback fibre at `x`, acts as the pulled-back structure.
-  have hP (x : S) (v : V x) : (P x v : TangentSpace I (u x)) = J.toEndomorphism (u x) v :=
-    congrArg (fun L : TangentSpace I (u x) →L[ℝ] TangentSpace I (u x) ↦ L v)
-      (pullbackComplexStructure_apply J u x)
-  refine (hT.contMDiff_totalSpace_mk le_rfl h fun p ↦ ?_).congr fun p ↦ ?_
-  · exact (hP p.proj p.snd).symm ▸
-      toEndomorphism_apply_mem_generalizedTangentSpace u.contMDiff hJu hne p.snd.property
-  · exact congrArg (TotalSpace.mk p.proj) (Subtype.ext
-      ((coe_generalizedTangentComplexStructure_apply hJu hne p.proj p.snd).trans
-        (hP p.proj p.snd).symm))
-
 section Smooth
 
 variable (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ (Fin 2 → ℝ) = 2 * finrank ℂ G)]
-
-/-- The complex line bundle `(T_u, J)`, viewed as a real vector bundle, is smooth. -/
-theorem contMDiffVectorBundle_generalizedTangentComplexStructure :
-    letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
-    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
-    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-    letI := VectorBundle.restrictScalars ℝ ℂ G (generalizedTangentComplexStructure hJu hne).Fiber
-    ContMDiffVectorBundle ∞ G (generalizedTangentComplexStructure hJu hne).Fiber 𝓘(ℝ, ℂ) := by
-  let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
-  have hT := hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne
-  let := hT.fiberBundle
-  let := hT.vectorBundle
-  have : ContMDiffVectorBundle ∞ (Fin 2 → ℝ) (fun x ↦ generalizedTangentSubbundle I u x)
-      𝓘(ℝ, ℂ) := hT.contMDiffVectorBundle
-  exact (T).contMDiffVectorBundle_fiber G (contMDiff_generalizedTangentComplexStructure hJu hne)
 
 variable (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
   [Fact (finrank ℝ E = 2 * finrank ℂ G')]
@@ -227,26 +187,16 @@ end Smooth
 /-! ### The tangential operator -/
 
 /-- Every fibre of `(T_u, J)` has a complex linear projection from the fibre of `u^*(TN, J)`. -/
-private theorem exists_generalizedTangentProjection (x : S) :
-    letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
-    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
-    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-    ∃ r : (J.pullbackComplexStructure u).Fiber x →L[ℂ]
-      (generalizedTangentComplexStructure hJu hne).Fiber x,
-      ∀ v, r (generalizedTangentInclusion hJu hne x v) = v := by
+private theorem hasLeftInverse_generalizedTangentInclusion (x : S) :
+    (generalizedTangentInclusion hJu hne x).HasLeftInverse := by
   let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-  have : FiniteDimensional ℝ (V x) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : FiniteDimensional ℝ ((P).Fiber x) :=
-    ((P).fiberEquiv x).symm.toLinearEquiv.finiteDimensional
-  have : FiniteDimensional ℂ ((P).Fiber x) := .right ℝ ℂ _
-  have : T2Space (V x) := inferInstanceAs (T2Space E)
-  have : T2Space ((P).Fiber x) := ((P).fiberEquiv x).toHomeomorph.isEmbedding.t2Space
-  obtain ⟨r, hr⟩ :=
-    (generalizedTangentInclusion hJu hne x).toLinearMap.exists_leftInverse_of_injective
-      (LinearMap.ker_eq_bot.2 (injective_generalizedTangentInclusion hJu hne x))
-  exact ⟨r.toContinuousLinearMap, fun v ↦ LinearMap.congr_fun hr v⟩
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ)) :=
+    ⟨J.finrank_eq_two_mul_finrank_fin_fun (u x)⟩
+  have := VectorBundle.finiteDimensional ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber x
+  have := FiberBundle.t2Space (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber x
+  exact .of_injective_of_finiteDimensional (injective_generalizedTangentInclusion hJu hne x)
 
 /-- **The tangential Cauchy–Riemann operator** `D_u^T ξ = D_u ξ` of a nonconstant smooth
 pseudoholomorphic curve `u` on a connected Riemann surface: the restriction of the linearized
@@ -264,7 +214,7 @@ def generalizedTangentCauchyRiemannOperator :
   letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
   operatorCompression (generalizedTangentInclusion hJu hne)
-    (fun x ↦ (exists_generalizedTangentProjection hJu hne x).choose)
+    (fun x ↦ (hasLeftInverse_generalizedTangentInclusion hJu hne x).leftInverse)
     (linearizedCauchyRiemannOperator u J)
 
 section Operator
@@ -333,7 +283,8 @@ theorem generalizedTangentInclusion_comp_generalizedTangentCauchyRiemannOperator
     ((generalizedTangentInclusion hJu hne x).restrictScalars ℝ).comp
         (generalizedTangentCauchyRiemannOperator hJu hne ξ x) =
       linearizedCauchyRiemannOperator u J (fun y ↦ generalizedTangentInclusion hJu hne y (ξ y)) x :=
-  comp_operatorCompression (fun x ↦ (exists_generalizedTangentProjection hJu hne x).choose_spec)
+  comp_operatorCompression
+    (fun x ↦ (hasLeftInverse_generalizedTangentInclusion hJu hne x).leftInverse_leftInverse)
     (linearizedCauchyRiemannOperator_mem_range_generalizedTangentInclusion hJu hne hξ)
 
 /-- The tangential operator commutes with `J` on sections of `(T_u, J)` that are `C¹` near a
@@ -369,8 +320,7 @@ private theorem generalizedTangentCauchyRiemannOperator_complex_I_smul
       ((Complex.I • ξ) y))) = fun y ↦ J.toEndomorphism (u y)
         ((P).fiberEquiv y (generalizedTangentInclusion hJu hne y (ξ y))) := by
     funext y
-    rw [Pi.smul_apply, map_smul, (P).fiberEquiv_I_smul, pullbackComplexStructure_apply]
-    rfl
+    rw [Pi.smul_apply, map_smul, (P).fiberEquiv_I_smul, pullbackComplexStructure_apply_apply]
   refine ContinuousLinearMap.ext fun v ↦
     injective_generalizedTangentInclusion hJu hne x (((P).fiberEquiv x).injective ?_)
   have h₁' := congrArg ((P).fiberEquiv x) (DFunLike.congr_fun h₁ v)
@@ -378,21 +328,8 @@ private theorem generalizedTangentCauchyRiemannOperator_complex_I_smul
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
     fiberEquiv_linearizedCauchyRiemannOperator_apply] at h₁' h₂'
   rw [smul_apply, map_smul, (P).fiberEquiv_I_smul, h₁', h₂', hsec, hJ,
-    pullbackComplexStructure_apply]
-  rfl
-
-omit [IsManifold 𝓘(ℂ) ∞ S] [PreconnectedSpace S] [I.Boundaryless] in
-include hne in
-/-- The model space of an almost complex manifold through which a nonconstant map passes is the
-underlying real space of a complex space. -/
-private theorem exists_finrank_eq_two_mul (J' : SmoothAlmostComplexStructure I N) :
-    ∃ m : ℕ, Fact (finrank ℝ E = 2 * finrank ℂ (Fin m → ℂ)) := by
-  obtain ⟨x, -⟩ := hne
-  have : FiniteDimensional ℝ (TangentSpace I (u x)) := inferInstanceAs (FiniteDimensional ℝ E)
-  obtain ⟨m, hm⟩ := (J'.almostComplexStructureAt (u x)).even_finrank_real
-  refine ⟨m, ⟨?_⟩⟩
-  rw [finrank_fin_fun, two_mul]
-  exact hm
+    pullbackComplexStructure_apply_apply]
+  exact ContinuousLinearMap.comp_apply (J.toEndomorphism (u x)) _ v
 
 variable (G)
 
@@ -407,15 +344,16 @@ theorem isRealCauchyRiemannOperator_generalizedTangentCauchyRiemannOperator :
   let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-  obtain ⟨m, _⟩ := exists_finrank_eq_two_mul hne J
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ)) :=
+    ⟨J.finrank_eq_two_mul_finrank_fin_fun (u hne.choose)⟩
   let := VectorBundle.restrictScalars ℝ ℂ G (T).Fiber
-  let := VectorBundle.restrictScalars ℝ ℂ (Fin m → ℂ) (P).Fiber
+  let := VectorBundle.restrictScalars ℝ ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber
   have := contMDiffVectorBundle_generalizedTangentComplexStructure hJu hne G
-  exact (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J (Fin m → ℂ)
+  exact (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J (Fin (finrank ℝ E / 2) → ℂ)
     hJu).compression (fun σ x hσ ↦ MDifferentiableAt.clm_bundle_apply
-      ((contMDiff_generalizedTangentInclusion hJu hne G (Fin m → ℂ) x).mdifferentiableAt
-        (by simp)) hσ)
-    fun x ↦ (exists_generalizedTangentProjection hJu hne x).choose_spec
+      ((contMDiff_generalizedTangentInclusion hJu hne G (Fin (finrank ℝ E / 2) → ℂ)
+        x).mdifferentiableAt (by simp)) hσ)
+    fun x ↦ (hasLeftInverse_generalizedTangentInclusion hJu hne x).leftInverse_leftInverse
 
 /-- **The tangential operator is smooth**: it sends smooth sections of `(T_u, J)` to smooth
 one-forms with values in `(T_u, J)`. -/
@@ -429,15 +367,17 @@ theorem contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator
   let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-  obtain ⟨m, _⟩ := exists_finrank_eq_two_mul hne J
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ)) :=
+    ⟨J.finrank_eq_two_mul_finrank_fin_fun (u hne.choose)⟩
   let := VectorBundle.restrictScalars ℝ ℂ G (T).Fiber
-  let := VectorBundle.restrictScalars ℝ ℂ (Fin m → ℂ) (P).Fiber
+  let := VectorBundle.restrictScalars ℝ ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber
   have := contMDiffVectorBundle_generalizedTangentComplexStructure hJu hne G
   have : FiniteDimensional ℝ G := .complexToReal G
   exact contMDiffCovariantDerivativeOn_operatorCompression
-    (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J (Fin m → ℂ) hJu)
-    (contMDiff_generalizedTangentInclusion hJu hne G (Fin m → ℂ))
-    (fun x ↦ (exists_generalizedTangentProjection hJu hne x).choose_spec)
+    (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J (Fin (finrank ℝ E / 2) → ℂ)
+      hJu)
+    (contMDiff_generalizedTangentInclusion hJu hne G (Fin (finrank ℝ E / 2) → ℂ))
+    (fun x ↦ (hasLeftInverse_generalizedTangentInclusion hJu hne x).leftInverse_leftInverse)
     fun σ hσ x ↦ linearizedCauchyRiemannOperator_mem_range_generalizedTangentInclusion hJu hne
       (G := G) (.of_forall fun y ↦ (hσ y).of_le (by simp))
 
@@ -468,13 +408,15 @@ theorem isComplexLinearOperator_generalizedTangentCauchyRiemannOperator :
   have hτI : generalizedTangentCauchyRiemannOperator hJu hne (Complex.I • τ) x =
       Complex.I • generalizedTangentCauchyRiemannOperator hJu hne τ x :=
     generalizedTangentCauchyRiemannOperator_complex_I_smul hJu hne hτ
-  have hτ0 := hD.antilinearPart_apply (hτ.self_of_nhds.mdifferentiableAt one_ne_zero)
-  have hσ0 := hD.antilinearPart_apply hσ
-  rw [show τ x = σ x from extend_apply_self _ _, hσ0, hτI, smul_smul, Complex.I_mul_I, neg_one_smul,
-    add_neg_cancel, smul_zero, smul_eq_zero_iff_right (by norm_num)] at hτ0
-  have h := congrArg (Complex.I • ·) hτ0
-  simp only [smul_add, smul_smul, Complex.I_mul_I, neg_one_smul, smul_zero] at h
-  exact (add_neg_eq_zero.1 h).symm
+  have h₀ : hD.antilinearPart x (σ x) = 0 := by
+    have h := hD.antilinearPart_apply (hτ.self_of_nhds.mdifferentiableAt one_ne_zero)
+    rwa [hτI, Complex.I_smul_I_smul, add_neg_cancel, smul_zero,
+      show τ x = σ x from extend_apply_self _ _] at h
+  -- So `D σ + i • D (i • σ) = 0` at `x`; multiply by `i`.
+  have h := (hD.antilinearPart_apply hσ).symm.trans h₀
+  have h' := congrArg (Complex.I • ·) ((smul_eq_zero_iff_right (by norm_num)).1 h)
+  simp only [smul_add, Complex.I_smul_I_smul, smul_zero] at h'
+  exact (add_neg_eq_zero.1 h').symm
 
 end Operator
 

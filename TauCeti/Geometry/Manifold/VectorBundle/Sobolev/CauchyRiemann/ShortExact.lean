@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Fredholm.Snake
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Fredholm
 public import TauCeti.LinearAlgebra.Determinant.Snake
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.ComplexSplitting
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Exact
 
 /-!
@@ -17,9 +17,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Exact
 
 Let `0 → V₁ -j→ V₂ -q→ V₃ → 0` be a short exact sequence of smooth complex vector bundles over a
 closed Riemann surface, and let `D₁`, `D₂`, `D₃` be smooth real Cauchy–Riemann operators on them
-with `D₂ (j s) = j ∘ D₁ s` and `D₃ (q s) = q ∘ D₂ s` for `C¹` sections `s`. This is a short exact
-sequence of operators `0 → D₁ → D₂ → D₃ → 0` (`TauCeti.CauchyRiemannShortExact`). No holomorphic
-structure is assumed: the operators may have antilinear zeroth-order terms.
+with `D₂ (j s) = j ∘ D₁ s` and `D₃ (q s) = q ∘ D₂ s` for `C¹` sections `s`, so that
+`0 → D₁ → D₂ → D₃ → 0` is a short exact sequence of operators. No holomorphic structure is assumed:
+the operators may have antilinear zeroth-order terms. The structure
+`TauCeti.CauchyRiemannShortExact` records the bundle maps and the intertwining relations, for
+arbitrary operators `D₁`, `D₂` and `D₃` on sections; that these are smooth real Cauchy–Riemann
+operators is a separate hypothesis of the results that need it.
 
 For every order `k` and every finite `p ≥ 1`, the realizations of the three operators form a
 commutative diagram of Banach spaces
@@ -41,13 +44,14 @@ the additivity of the index, and an isomorphism of determinant lines
 
 The three rows of Sobolev spaces use one family of charts: `A` is a finite bundle atlas of `V₁`
 whose chart domains lie in the base sets of the preferred trivializations of `V₂` and `V₃`
-(`TauCeti.CauchyRiemannShortExact.exists_atlas`). The index formula
+(`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet₂`). The index formula
 `TauCeti.CauchyRiemannShortExact.index_eq_add` is stated for arbitrary atlases of the three
 bundles.
 
 ## Main definitions
 
-* `TauCeti.CauchyRiemannShortExact`: short exact sequences of real Cauchy–Riemann operators.
+* `TauCeti.CauchyRiemannShortExact`: short exact sequences of complex bundle maps that intertwine
+  three operators on sections.
 * `TauCeti.CauchyRiemannShortExact.connectingMap`: the connecting map `δ : ker D₃ → coker D₁`.
 * `TauCeti.CauchyRiemannShortExact.detLineEquiv`: the isomorphism `det D₂ ≃ det D₁ ⊗ det D₃`.
 
@@ -63,6 +67,8 @@ bundles.
   `TauCeti.CauchyRiemannShortExact.exact_coker`: exactness of the six-term sequence at its four
   inner terms.
 * `TauCeti.CauchyRiemannShortExact.index_eq_add`: `index D₂ = index D₁ + index D₃`.
+* `TauCeti.CauchyRiemannShortExact.detLineEquiv_eq`: the isomorphism of determinant lines is
+  `LinearMap.detLineEquivOfExact`, whose values are given by `LinearMap.detLineEquivOfExact_tmul`.
 -/
 
 public section
@@ -75,32 +81,6 @@ open scoped Manifold ENNReal ContDiff TensorProduct TauCeti.ComplexManifold
 namespace TauCeti
 
 open SmoothAlmostComplexStructure FiniteBundleAtlas
-
-section Atlas
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
-  (F₁ : Type*) [TopologicalSpace F₁] (V₁ : M → Type*) [TopologicalSpace (TotalSpace F₁ V₁)]
-  [∀ x, TopologicalSpace (V₁ x)] [FiberBundle F₁ V₁]
-  (F₂ : Type*) [TopologicalSpace F₂] (V₂ : M → Type*) [TopologicalSpace (TotalSpace F₂ V₂)]
-  [∀ x, TopologicalSpace (V₂ x)] [FiberBundle F₂ V₂]
-  (F₃ : Type*) [TopologicalSpace F₃] (V₃ : M → Type*) [TopologicalSpace (TotalSpace F₃ V₃)]
-  [∀ x, TopologicalSpace (V₃ x)] [FiberBundle F₃ V₃]
-
-/-- **Joint atlases of three bundles.** A closed surface has a finite bundle atlas of `V₁` whose
-charts are also charts of `V₂` and `V₃`. See
-`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet` for two bundles. -/
-theorem CauchyRiemannShortExact.exists_atlas [CompactSpace M] [T2Space M] :
-    ∃ A : FiniteBundleAtlas ℂ M F₁ V₁,
-      (∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet) ∧
-        ∀ i, closure (A.dom i) ⊆ (trivializationAt F₃ V₃ (A.center i)).baseSet := by
-  obtain ⟨A, hA⟩ := FiniteBundleAtlas.exists_closure_dom_subset (E := ℂ) (F := F₁) (V := V₁)
-    (fun x ↦ (trivializationAt F₂ V₂ x).baseSet ∩ (trivializationAt F₃ V₃ x).baseSet)
-    (fun x ↦ (trivializationAt F₂ V₂ x).open_baseSet.inter
-      (trivializationAt F₃ V₃ x).open_baseSet)
-    fun x ↦ ⟨mem_baseSet_trivializationAt F₂ V₂ x, mem_baseSet_trivializationAt F₃ V₃ x⟩
-  exact ⟨A, fun i ↦ (hA i).trans inter_subset_left, fun i ↦ (hA i).trans inter_subset_right⟩
-
-end Atlas
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
   {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedSpace ℂ F₁]
@@ -132,9 +112,12 @@ local instance instVectorBundleRealShortExact₃ : VectorBundle ℝ F₃ V₃ :=
   VectorBundle.restrictScalars ℝ ℂ F₃ V₃
 
 variable (F₁ F₂ F₃) in
-/-- **Short exact sequences of real Cauchy–Riemann operators.** The smooth, fibrewise complex
-linear maps `j : V₁ → V₂` and `q : V₂ → V₃` form a short exact sequence in every fibre, and
-`D₂ (j s) = j ∘ D₁ s` and `D₃ (q s) = q ∘ D₂ s` for all `C¹` sections `s`. -/
+/-- **Short exact sequences of operators on complex bundles.** The smooth, fibrewise complex linear
+maps `j : V₁ → V₂` and `q : V₂ → V₃` form a short exact sequence in every fibre and intertwine the
+operators `D₁`, `D₂` and `D₃`: `D₂ (j s) = j ∘ D₁ s` and `D₃ (q s) = q ∘ D₂ s` for all `C¹`
+sections `s`. The operators are arbitrary maps from sections to one-forms. The results on Sobolev
+realizations assume in addition that they are smooth real Cauchy–Riemann operators
+(`TauCeti.IsRealCauchyRiemannOperator`, `ContMDiffCovariantDerivativeOn`). -/
 structure CauchyRiemannShortExact (j : ∀ x, V₁ x →L[ℂ] V₂ x) (q : ∀ x, V₂ x →L[ℂ] V₃ x)
     (D₁ : (Π x : M, V₁ x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V₁ x)
     (D₂ : (Π x : M, V₂ x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V₂ x)
@@ -177,13 +160,26 @@ variable [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, ℂ)] [ContM
 
 include hS
 
+/-- The sequence of bundles `0 → V₁ → V₂ → V₃ → 0` has a smooth complex linear splitting. It need
+not be compatible with the operators. -/
+theorem exists_splitting [SigmaCompactSpace M] :
+    ∃ (r : ∀ x, V₂ x →L[ℂ] V₁ x) (s : ∀ x, V₃ x →L[ℂ] V₂ x),
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F₂ →L[ℝ] F₁)) ∞
+        (fun x ↦ TotalSpace.mk' (F₂ →L[ℝ] F₁) (E := fun x ↦ V₂ x →L[ℝ] V₁ x) x
+          ((r x).restrictScalars ℝ)) ∧
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F₃ →L[ℝ] F₂)) ∞
+        (fun x ↦ TotalSpace.mk' (F₃ →L[ℝ] F₂) (E := fun x ↦ V₃ x →L[ℝ] V₂ x) x
+          ((s x).restrictScalars ℝ)) ∧
+      (∀ x v, r x (j x v) = v) ∧ (∀ x v, q x (s x v) = v) ∧
+      ∀ x w, j x (r x w) + s x (q x w) = w :=
+  hS.contMDiff_left.exists_contMDiff_clm_bundle_complexSplitting (n := ⊤) hS.contMDiff_right
+    hS.injective hS.exact hS.surjective
+
 /-- `W^{k,p}(V₁) → W^{k,p}(V₂)` is injective. -/
 theorem injective_bundleMapL :
     Injective (SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p k) := by
   have := A.compactSpace
-  obtain ⟨r, _, hr, _, hrj, _, _⟩ :=
-    hS.contMDiff_left.exists_contMDiff_clm_bundle_complexSplitting (n := ⊤) hS.contMDiff_right
-      hS.injective hS.exact hS.surjective
+  obtain ⟨r, _, hr, _, hrj, _, _⟩ := hS.exists_splitting
   rw [SobolevSection.bundleMapL_eq_mapL]
   exact ((A.isCoeffMap_bundleMap h₂ hS.contMDiff_left).leftInverse_mapL μ p k
     (A.isCoeffMap_ofBaseSet_bundleMap h₂ hr) fun t ↦ funext fun x ↦ hrj x (t x)).injective
@@ -193,9 +189,7 @@ theorem exact_bundleMapL :
     Exact (SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p k)
       (SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
   have := A.compactSpace
-  obtain ⟨r, s, hr, hs, _, _, hrs⟩ :=
-    hS.contMDiff_left.exists_contMDiff_clm_bundle_complexSplitting (n := ⊤) hS.contMDiff_right
-      hS.injective hS.exact hS.surjective
+  obtain ⟨r, s, hr, hs, _, _, hrs⟩ := hS.exists_splitting
   rw [SobolevSection.bundleMapL_eq_mapL, SobolevSection.bundleMapL_eq_mapL]
   exact (A.isCoeffMap_bundleMap h₂ hS.contMDiff_left).exact_mapL
     ((A.ofBaseSet h₂).isCoeffMap_bundleMap h₃ hS.contMDiff_right) μ p k
@@ -208,9 +202,7 @@ theorem exact_bundleMapL :
 theorem surjective_bundleMapL :
     Surjective (SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
   have := A.compactSpace
-  obtain ⟨_, s, _, hs, _, hqs, _⟩ :=
-    hS.contMDiff_left.exists_contMDiff_clm_bundle_complexSplitting (n := ⊤) hS.contMDiff_right
-      hS.injective hS.exact hS.surjective
+  obtain ⟨_, s, _, hs, _, hqs, _⟩ := hS.exists_splitting
   rw [SobolevSection.bundleMapL_eq_mapL]
   exact (((A.ofBaseSet h₂).isCoeffMap_ofBaseSet_bundleMap h₃ hs).leftInverse_mapL μ p k
     ((A.ofBaseSet h₂).isCoeffMap_bundleMap h₃ hS.contMDiff_right)
@@ -220,9 +212,7 @@ theorem surjective_bundleMapL :
 theorem injective_zeroOneBundleMapL :
     Injective (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k) := by
   have := A.compactSpace
-  obtain ⟨r, _, hr, _, hrj, _, _⟩ :=
-    hS.contMDiff_left.exists_contMDiff_clm_bundle_complexSplitting (n := ⊤) hS.contMDiff_right
-      hS.injective hS.exact hS.surjective
+  obtain ⟨r, _, hr, _, hrj, _, _⟩ := hS.exists_splitting
   have := ((A.isCoeffMap_tangentHomMap h₂ hS.contMDiff_left).leftInverse_mapL μ p k
     (A.isCoeffMap_ofBaseSet_tangentHomMap h₂ hr)
       fun θ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ hrj x (θ x v)).injective
@@ -234,9 +224,7 @@ theorem exact_zeroOneBundleMapL :
     Exact (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k)
       (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
   have := A.compactSpace
-  obtain ⟨r, s, hr, hs, _, _, hrs⟩ :=
-    hS.contMDiff_left.exists_contMDiff_clm_bundle_complexSplitting (n := ⊤) hS.contMDiff_right
-      hS.injective hS.exact hS.surjective
+  obtain ⟨r, s, hr, hs, _, _, hrs⟩ := hS.exists_splitting
   have hr' := A.isCoeffMap_ofBaseSet_tangentHomMap h₂ hr
   have hs' := (A.ofBaseSet h₂).isCoeffMap_ofBaseSet_tangentHomMap h₃ hs
   have hj := A.isCoeffMap_tangentHomMap h₂ hS.contMDiff_left
@@ -263,9 +251,7 @@ theorem exact_zeroOneBundleMapL :
 theorem surjective_zeroOneBundleMapL :
     Surjective (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
   have := A.compactSpace
-  obtain ⟨_, s, _, hs, _, hqs, _⟩ :=
-    hS.contMDiff_left.exists_contMDiff_clm_bundle_complexSplitting (n := ⊤) hS.contMDiff_right
-      hS.injective hS.exact hS.surjective
+  obtain ⟨_, s, _, hs, _, hqs, _⟩ := hS.exists_splitting
   have hs' := (A.ofBaseSet h₂).isCoeffMap_ofBaseSet_tangentHomMap h₃ hs
   have := hs'.leftInverse_mapL μ p k
     ((A.ofBaseSet h₂).isCoeffMap_tangentHomMap h₃ hS.contMDiff_right)
@@ -287,7 +273,7 @@ variable (hD₁ : IsRealCauchyRiemannOperator F₁ (ofComplexManifold ℂ M) D�
 
 omit [FiniteDimensional ℝ F₃] [ContMDiffVectorBundle ∞ F₃ V₃ 𝓘(ℝ, ℂ)] in
 /-- The left square of the diagram of realizations commutes. -/
-theorem comp_left (hp : p ≠ ⊤) :
+theorem zeroOneBundleMapL_comp_sobolevSuccL_left (hp : p ≠ ⊤) :
     (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k).comp (hD₁.sobolevSuccL A hD₁s μ p k) =
       (hD₂.sobolevSuccL (A.ofBaseSet h₂) hD₂s μ p k).comp
         (SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p (k + 1)) :=
@@ -297,7 +283,7 @@ theorem comp_left (hp : p ≠ ⊤) :
 omit [FiniteDimensional ℝ F₁] [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul ℝ (V₁ x)]
   [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, ℂ)] in
 /-- The right square of the diagram of realizations commutes. -/
-theorem comp_right (hp : p ≠ ⊤) :
+theorem zeroOneBundleMapL_comp_sobolevSuccL_right (hp : p ≠ ⊤) :
     (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k).comp
         (hD₂.sobolevSuccL (A.ofBaseSet h₂) hD₂s μ p k) =
       (hD₃.sobolevSuccL ((A.ofBaseSet h₂).ofBaseSet h₃) hD₃s μ p k).comp
@@ -307,23 +293,25 @@ theorem comp_right (hp : p ≠ ⊤) :
 
 omit [FiniteDimensional ℝ F₃] [ContMDiffVectorBundle ∞ F₃ V₃ 𝓘(ℝ, ℂ)] in
 /-- The left square of the diagram, for the underlying linear maps. -/
-theorem toLinearMap_comp_left (hp : p ≠ ⊤) :
+theorem toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left (hp : p ≠ ⊤) :
     (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k).toLinearMap ∘ₗ
         (hD₁.sobolevSuccL A hD₁s μ p k).toLinearMap =
       (hD₂.sobolevSuccL (A.ofBaseSet h₂) hD₂s μ p k).toLinearMap ∘ₗ
         (SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p (k + 1)).toLinearMap :=
-  congrArg ContinuousLinearMap.toLinearMap (hS.comp_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
+  congrArg ContinuousLinearMap.toLinearMap
+    (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
 
 omit [FiniteDimensional ℝ F₁] [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul ℝ (V₁ x)]
   [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, ℂ)] in
 /-- The right square of the diagram, for the underlying linear maps. -/
-theorem toLinearMap_comp_right (hp : p ≠ ⊤) :
+theorem toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right (hp : p ≠ ⊤) :
     (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k).toLinearMap ∘ₗ
         (hD₂.sobolevSuccL (A.ofBaseSet h₂) hD₂s μ p k).toLinearMap =
       (hD₃.sobolevSuccL ((A.ofBaseSet h₂).ofBaseSet h₃) hD₃s μ p k).toLinearMap ∘ₗ
         (SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p
           (k + 1)).toLinearMap :=
-  congrArg ContinuousLinearMap.toLinearMap (hS.comp_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
+  congrArg ContinuousLinearMap.toLinearMap
+    (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
 
 /-- **Exactness at `ker D₂`**: the sequence `ker D₁ → ker D₂ → ker D₃` is exact. The first map is
 injective, as a restriction of `TauCeti.CauchyRiemannShortExact.injective_bundleMapL`. -/
@@ -331,14 +319,15 @@ theorem exact_ker (hp : p ≠ ⊤) :
     Exact
       ((SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p (k + 1)).toLinearMap.restrict
         fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _
-          (hS.toLinearMap_comp_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp))
+          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp))
       ((SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p
         (k + 1)).toLinearMap.restrict fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _
-          (hS.toLinearMap_comp_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)) :=
+          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃
+            hD₃s hp)) :=
   Exact.restrict_ker (hS.exact_bundleMapL A h₂ h₃ μ p (k + 1))
     (hS.injective_zeroOneBundleMapL A h₂ μ p k)
-    (hS.toLinearMap_comp_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
-    (hS.toLinearMap_comp_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
+    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
+    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
 
 /-- **The connecting map** `δ : ker D₃ → coker D₁` of a short exact sequence of real
 Cauchy–Riemann operators, for the realizations `W^{k+1,p} → W^{k,p}`, `1 ≤ p < ∞`. It sends `ζ` to
@@ -351,8 +340,20 @@ def connectingMap (hp : p ≠ ⊤) :
   Exact.snakeδ (hS.exact_bundleMapL A h₂ h₃ μ p (k + 1))
     (hS.exact_zeroOneBundleMapL A h₂ h₃ μ p k) (hS.surjective_bundleMapL A h₂ h₃ μ p (k + 1))
     (hS.injective_zeroOneBundleMapL A h₂ μ p k)
-    (hS.toLinearMap_comp_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
-    (hS.toLinearMap_comp_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
+    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
+    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
+
+/-- The connecting map is the snake map `Function.Exact.snakeδ` of the diagram of realizations. -/
+theorem connectingMap_eq_snakeδ (hp : p ≠ ⊤) :
+    hS.connectingMap A h₂ h₃ μ p k hD₁ hD₁s hD₂ hD₂s hD₃ hD₃s hp =
+      Exact.snakeδ (hS.exact_bundleMapL A h₂ h₃ μ p (k + 1))
+        (hS.exact_zeroOneBundleMapL A h₂ h₃ μ p k)
+        (hS.surjective_bundleMapL A h₂ h₃ μ p (k + 1))
+        (hS.injective_zeroOneBundleMapL A h₂ μ p k)
+        (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
+        (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s
+          hp) :=
+  (rfl)
 
 /-- The connecting map sends `ζ ∈ ker D₃` to the class of `η`, for any `ξ` and `η` such that `ζ`
 is the image of `ξ` and `D₂ ξ` is the image of `η`. -/
@@ -371,7 +372,8 @@ theorem exact_ker_connectingMap (hp : p ≠ ⊤) :
     Exact
       ((SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p
         (k + 1)).toLinearMap.restrict fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _
-          (hS.toLinearMap_comp_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp))
+          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃
+            hD₃s hp))
       (hS.connectingMap A h₂ h₃ μ p k hD₁ hD₁s hD₂ hD₂s hD₃ hD₃s hp) :=
   Exact.restrict_ker_snakeδ _ _ _ _ _ _
 
@@ -380,7 +382,8 @@ theorem exact_connectingMap_coker (hp : p ≠ ⊤) :
     Exact (hS.connectingMap A h₂ h₃ μ p k hD₁ hD₁s hD₂ hD₂s hD₃ hD₃s hp)
       (Submodule.mapQ _ _ (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k).toLinearMap
         (LinearMap.range_le_comap_range_of_comp_eq
-          (hS.toLinearMap_comp_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp))) :=
+          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s
+            hp))) :=
   Exact.snakeδ_mapQ_range _ _ _ _ _ _
 
 /-- **Exactness at `coker D₂`**: the sequence `coker D₁ → coker D₂ → coker D₃` is exact. The last
@@ -390,15 +393,17 @@ theorem exact_coker (hp : p ≠ ⊤) :
     Exact
       (Submodule.mapQ _ _ (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k).toLinearMap
         (LinearMap.range_le_comap_range_of_comp_eq
-          (hS.toLinearMap_comp_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)))
+          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s
+            hp)))
       (Submodule.mapQ _ _
         (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k).toLinearMap
         (LinearMap.range_le_comap_range_of_comp_eq
-          (hS.toLinearMap_comp_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp))) :=
+          (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃
+            hD₃s hp))) :=
   Exact.mapQ_range (hS.exact_zeroOneBundleMapL A h₂ h₃ μ p k)
     (hS.surjective_bundleMapL A h₂ h₃ μ p (k + 1))
-    (hS.toLinearMap_comp_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
-    (hS.toLinearMap_comp_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
+    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ μ p k hD₁ hD₁s hD₂ hD₂s hp)
+    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
 
 /-! ### The index and the determinant line -/
 
@@ -411,7 +416,7 @@ theorem index_eq_add (A₁ : FiniteBundleAtlas ℂ M F₁ V₁) (A₂ : FiniteBu
       (hD₁.sobolevSuccL A₁ hD₁s volume p k).index +
         (hD₃.sobolevSuccL A₃ hD₃s volume p k).index := by
   have := A₁.compactSpace
-  obtain ⟨A, h₂, h₃⟩ := exists_atlas F₁ V₁ F₂ V₂ F₃ V₃
+  obtain ⟨A, h₂, h₃⟩ := exists_closure_dom_subset_baseSet₂ (E := ℂ) (F := F₁) (V := V₁) F₂ V₂ F₃ V₃
   rw [hD₂.index_sobolevSuccL A₂ hD₂s hp hp_top, hD₁.index_sobolevSuccL A₁ hD₁s hp hp_top,
     hD₃.index_sobolevSuccL A₃ hD₃s hp hp_top,
     hD₁.index_sobolevL_eq_of_atlas A A₁ hD₁s volume hp_top,
@@ -427,8 +432,8 @@ theorem index_eq_add (A₁ : FiniteBundleAtlas ℂ M F₁ V₁) (A₂ : FiniteBu
     (hS.surjective_bundleMapL A h₂ h₃ volume p (k + 1))
     (hS.injective_zeroOneBundleMapL A h₂ volume p k)
     (hS.surjective_zeroOneBundleMapL A h₂ h₃ volume p k)
-    (hS.comp_left A h₂ volume p k hD₁ hD₁s hD₂ hD₂s hp_top)
-    (hS.comp_right A h₂ h₃ volume p k hD₂ hD₂s hD₃ hD₃s hp_top)
+    (hS.zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ volume p k hD₁ hD₁s hD₂ hD₂s hp_top)
+    (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ volume p k hD₂ hD₂s hD₃ hD₃s hp_top)
 
 /-- **Determinant lines of a short exact sequence of real Cauchy–Riemann operators.** The
 isomorphism `det D₂ ≃ det D₁ ⊗ det D₃` of determinant lines
@@ -452,8 +457,34 @@ def detLineEquiv (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (hS.surjective_bundleMapL A h₂ h₃ volume p (k + 1))
     (hS.injective_zeroOneBundleMapL A h₂ volume p k)
     (hS.surjective_zeroOneBundleMapL A h₂ h₃ volume p k)
-    (hS.toLinearMap_comp_left A h₂ volume p k hD₁ hD₁s hD₂ hD₂s hp_top)
-    (hS.toLinearMap_comp_right A h₂ h₃ volume p k hD₂ hD₂s hD₃ hD₃s hp_top)
+    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ volume p k hD₁ hD₁s hD₂ hD₂s
+      hp_top)
+    (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ volume p k hD₂ hD₂s hD₃ hD₃s
+      hp_top)
+
+/-- The isomorphism of determinant lines is `LinearMap.detLineEquivOfExact` for the diagram of
+realizations. So `LinearMap.detLineEquivOfExact_tmul` computes its values on exterior products,
+with the connecting map in the form of
+`TauCeti.CauchyRiemannShortExact.connectingMap_eq_snakeδ`. -/
+theorem detLineEquiv_eq (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    haveI := (hD₁.isFredholm_sobolevSuccL A hD₁s hp hp_top k).finite_ker
+    haveI := (hD₁.isFredholm_sobolevSuccL A hD₁s hp hp_top k).finite_coker
+    haveI := (hD₃.isFredholm_sobolevSuccL ((A.ofBaseSet h₂).ofBaseSet h₃) hD₃s hp hp_top
+      k).finite_ker
+    haveI := (hD₃.isFredholm_sobolevSuccL ((A.ofBaseSet h₂).ofBaseSet h₃) hD₃s hp hp_top
+      k).finite_coker
+    hS.detLineEquiv A h₂ h₃ p k hD₁ hD₁s hD₂ hD₂s hD₃ hD₃s hp hp_top =
+      LinearMap.detLineEquivOfExact (hS.exact_bundleMapL A h₂ h₃ volume p (k + 1))
+        (hS.exact_zeroOneBundleMapL A h₂ h₃ volume p k)
+        (hS.injective_bundleMapL A h₂ volume p (k + 1))
+        (hS.surjective_bundleMapL A h₂ h₃ volume p (k + 1))
+        (hS.injective_zeroOneBundleMapL A h₂ volume p k)
+        (hS.surjective_zeroOneBundleMapL A h₂ h₃ volume p k)
+        (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_left A h₂ volume p k hD₁ hD₁s hD₂ hD₂s
+          hp_top)
+        (hS.toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ volume p k hD₂ hD₂s hD₃
+          hD₃s hp_top) :=
+  (rfl)
 
 end CauchyRiemannShortExact
 

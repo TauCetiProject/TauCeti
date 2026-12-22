@@ -9,16 +9,14 @@ public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
-# Bundle maps that intertwine complex structures
+# Smooth bundle maps that intertwine complex structures
 
 Let `V` and `W` be real vector bundles over `B` with continuous complex structures `J` and `K`, and
 let `L b : V b → W b` be real linear maps with `L b (J b v) = K b (L b v)`. Then the `L b` are
 complex linear maps between the fibres of the complex bundles `J.Fiber` and `K.Fiber`
-(`TauCeti.Bundle.ContinuousComplexStructure.fiberMapOfIntertwines`). If `J`, `K` and `L` are smooth,
-then this is a smooth bundle map between the complex bundles, seen as real bundles
-(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberMapOfIntertwines`). For isomorphisms
-`L b`, possibly over a map of base spaces, see
-`TauCeti.Bundle.ContinuousComplexStructure.fiberEquivOfIntertwines`.
+(`TauCeti.Bundle.ContinuousComplexStructure.fiberMapOfIntertwines`). This file proves that if `J`,
+`K` and `L` are smooth, then this is a smooth bundle map between the complex bundles, seen as real
+bundles (`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberMapOfIntertwines`).
 -/
 
 public section
@@ -42,26 +40,6 @@ variable {B : Type*} [TopologicalSpace B]
   (J : ContinuousComplexStructure F V) (K : ContinuousComplexStructure F' W)
   (L : ∀ b, V b →L[ℝ] W b) (hL : ∀ b v, L b (J b v) = K b (L b v))
 
-/-- A family of real linear maps `L b : V b → W b` intertwining the complex structures `J b` and
-`K b`, as complex linear maps `J.Fiber b → K.Fiber b`. -/
-def fiberMapOfIntertwines (b : B) : J.Fiber b →L[ℂ] K.Fiber b where
-  toFun v := (K.fiberEquiv b).symm (L b (J.fiberEquiv b v))
-  map_add' v w := by simp
-  map_smul' z v := by
-    apply (K.fiberEquiv b).injective
-    simp only [ContinuousLinearEquiv.apply_symm_apply, RingHom.id_apply, fiberEquiv_smul, map_add,
-      map_smul, hL]
-  cont := (K.fiberEquiv b).symm.continuous.comp ((L b).continuous.comp (J.fiberEquiv b).continuous)
-
-theorem fiberMapOfIntertwines_apply (b : B) (v : J.Fiber b) :
-    J.fiberMapOfIntertwines K L hL b v = (K.fiberEquiv b).symm (L b (J.fiberEquiv b v)) :=
-  (rfl)
-
-@[simp]
-theorem fiberEquiv_fiberMapOfIntertwines (b : B) (v : J.Fiber b) :
-    K.fiberEquiv b (J.fiberMapOfIntertwines K L hL b v) = L b (J.fiberEquiv b v) := by
-  rw [fiberMapOfIntertwines_apply, ContinuousLinearEquiv.apply_symm_apply]
-
 variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
   {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB B] {n : ℕ∞ω}
   [FiniteDimensional ℝ F] [FiniteDimensional ℝ F']
@@ -83,10 +61,11 @@ theorem contMDiff_hom_fiberMapOfIntertwines
     letI := VectorBundle.restrictScalars ℝ ℂ G' K.Fiber
     ContMDiff IB (IB.prod 𝓘(ℝ, G →L[ℝ] G')) n
       (fun b ↦ TotalSpace.mk' (G →L[ℝ] G') (E := fun b ↦ J.Fiber b →L[ℝ] K.Fiber b) b
-        ((J.fiberMapOfIntertwines K L hL b).restrictScalars ℝ)) := by
+        ((J.fiberMapOfIntertwines K (f := id) L hL b).restrictScalars ℝ)) := by
   let := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
   let := VectorBundle.restrictScalars ℝ ℂ G' K.Fiber
-  exact fun b ↦ (K.contMDiff_hom_fiberEquiv_symm G' hK b).clm_bundle_comp
-    ((hLn b).clm_bundle_comp (J.contMDiffAt_hom_fiberEquiv G (hJ b)))
+  exact fun b ↦ ((K.contMDiff_hom_fiberEquiv_symm G' hK b).clm_bundle_comp ((hLn b).clm_bundle_comp
+    (J.contMDiffAt_hom_fiberEquiv G (hJ b)))).congr_of_eventuallyEq (.of_forall fun b ↦
+      congrArg (TotalSpace.mk b) (ContinuousLinearMap.ext (J.fiberMapOfIntertwines_apply K L hL b)))
 
 end TauCeti.Bundle.ContinuousComplexStructure
