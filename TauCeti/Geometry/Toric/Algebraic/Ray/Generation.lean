@@ -139,16 +139,16 @@ theorem IsToricCone.realCharacter_eq_zero_on_face_iff (hi : IsIntegralLattice i)
   refine ⟨fun h ρ hρ ↦ by exact_mod_cast (hi.realCharacter_apply m _).symm.trans (h _ hρ),
     fun h y hy ↦ ?_⟩
   -- `F` is the cone hull of the primitive ray generators of `σ` that it contains.
-  have hF := F.isFaceOf.eq_hull_inter_of_eq_hull (hσ.hull_primitiveGenerator hi).symm
+  have hF : F.toPointedCone = PointedCone.hull ℝ (i '' Set.range (primitiveGenerator hi hσ) ∩ F) :=
+    F.isFaceOf.eq_hull_inter_of_eq_hull (hσ.hull_primitiveGenerator hi).symm
   have hle : PointedCone.hull ℝ (i '' Set.range (primitiveGenerator hi hσ) ∩ F) ≤
       PointedCone.ofSubmodule (LinearMap.ker (hi.realCharacter m)) := by
     refine Submodule.span_le.2 ?_
     rintro _ ⟨⟨_, ⟨ρ, rfl⟩, rfl⟩, hρF⟩
     refine PointedCone.mem_ofSubmodule_iff.2 (LinearMap.mem_ker.2 ?_)
     rw [hi.realCharacter_apply, h ρ hρF, Int.cast_zero]
-  have hy' : y ∈ F.toSubmodule := hy
-  rw [hF] at hy'
-  exact LinearMap.mem_ker.1 (PointedCone.mem_ofSubmodule_iff.1 (hle hy'))
+  rw [← PointedCone.Face.mem_toPointedCone, hF] at hy
+  exact LinearMap.mem_ker.1 (PointedCone.mem_ofSubmodule_iff.1 (hle hy))
 
 /-- An integral character lies in the dual semigroup of a toric cone exactly when it is
 nonnegative on every primitive ray generator. -/
