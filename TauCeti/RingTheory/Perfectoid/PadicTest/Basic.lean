@@ -26,7 +26,7 @@ nonempty family of cells together with a ring map from `R` to their product `S`.
 base is the ring of integers of `ℂ_p`. Morphisms of tests are `R`-algebra maps between the
 products.
 
-Three functors describe the rings attached to a test.
+Functors describe the rings attached to a test.
 
 * `TauCeti.PadicTest.algFunctor` sends a test to its product ring `S`. Each cell is a test
   ring and integral perfectoid, so the product is too.
@@ -37,6 +37,9 @@ Three functors describe the rings attached to a test.
   ring by `TauCeti.IsTestRing.localization`. Since `p` is regular on `S`, the localization maps
   form a natural transformation `TauCeti.PadicTest.algToGeneric` with injective components.
   The base map extends to `R[1/p] → S[1/p]` via `TauCeti.PadicTest.genericStructureMap`.
+* `TauCeti.PadicTest.genericAlgFunctor ψ` sends a test to `S[1/p]` as a `k`-algebra through
+  `ψ : k → R[1/p] → S[1/p]`, and `TauCeti.PadicTest.genericAddCommGrp` sends it to the additive
+  group of `S[1/p]`.
 
 ## References
 

@@ -30,10 +30,11 @@ When `R` is integral perfectoid and `ξ, τ ∈ W(R♭)` are such that `ξ` gene
 is natural in `S` (`TauCeti.PadicTest.thickeningMap_thickeningι`).
 
 A ring map `ρ : k →+* B_R` makes every `B_S` a `k`-algebra through `B_R → B_S`, naturally in `S`
-(`TauCeti.PadicTest.thickeningFunctor`). If `k` is formally unramified over `ℤ`, this is the only
-family of maps `k → B_S` lifting the maps `k → T` it induces
-(`TauCeti.PadicTest.eq_thickeningStructureMap_comp`). For `R = O_C` and `k` inside an algebraic
-closure of `ℚ_p`, a lift `ρ` of `k → ℂ_p` exists by `TauCeti.existsUnique_lift_fontaineThickening`.
+(`TauCeti.PadicTest.thickeningFunctor`). If `k` is formally unramified over a ring `A` and `ρ` is
+`A`-linear, this is the only family of `A`-linear maps `k → B_S` lifting the maps `k → T` it
+induces (`TauCeti.PadicTest.eq_thickeningStructureMap_comp`), for instance for `A = ℤ_p` and `k`
+inside an algebraic closure of `ℚ_p`. For `R = O_C`, a lift `ρ` of `k → ℂ_p` exists by
+`TauCeti.existsUnique_lift_fontaineThickening`.
 
 ## Main definitions
 
@@ -109,7 +110,7 @@ def thickeningMap (f : c ⟶ d) : c.Thickening →+* d.Thickening :=
   fontaineThickeningMap p 2 f.toRingHom
 
 variable {c} in
-/-- `thickeningMap f` is main's `fontaineThickeningMap` of the underlying ring map. -/
+/-- `thickeningMap f` is `fontaineThickeningMap` of the underlying ring map. -/
 theorem thickeningMap_def (f : c ⟶ d) : thickeningMap f = fontaineThickeningMap p 2 f.toRingHom :=
   (rfl)
 
@@ -147,7 +148,7 @@ variable [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 def thickeningStructureMap : fontaineThickening R p 2 →+* c.Thickening :=
   fontaineThickeningMap p 2 c.structureMap
 
-/-- `thickeningStructureMap` is main's `fontaineThickeningMap` of the structure map. -/
+/-- `thickeningStructureMap` is `fontaineThickeningMap` of the structure map. -/
 theorem thickeningStructureMap_def :
     c.thickeningStructureMap = fontaineThickeningMap p 2 c.structureMap :=
   (rfl)
@@ -173,7 +174,7 @@ def thickeningProj : c.Thickening →+* c.GenericRing :=
   fontaineThickeningProj c.ProdRing p 2 two_ne_zero
 
 omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
-/-- `thickeningProj` is main's `fontaineThickeningProj`. -/
+/-- `thickeningProj` is `fontaineThickeningProj`. -/
 theorem thickeningProj_def :
     c.thickeningProj = fontaineThickeningProj c.ProdRing p 2 two_ne_zero :=
   (rfl)
@@ -268,21 +269,29 @@ theorem algebraMap_thickeningFunctor_obj (ρ : k →+* fontaineThickening R p 2)
     algebraMap k ((thickeningFunctor ρ).obj c) t = c.thickeningStructureMap (ρ t) :=
   (rfl)
 
-/-- **Uniqueness of the lifts of `k`.** If `k` is formally unramified over `ℤ`, a ring map
-`σ : k →+* B_S` lifting the map `k → B_R → R[1/p] → T` along the projection `B_S → T` is the
-composite of `ρ` with the structure map `B_R → B_S`. -/
-theorem eq_thickeningStructureMap_comp [Algebra.FormallyUnramified ℤ k]
-    (ρ : k →+* fontaineThickening R p 2) (σ : k →+* c.Thickening)
+/-- **Uniqueness of the lifts of `k`.** Let `k` be formally unramified over a ring `A` and let
+`ρ : k → B_R` be `A`-linear. A ring map `σ : k →+* B_S` that is `A`-linear for the structure
+`A → B_R → B_S` and lifts the map `k → B_R → R[1/p] → T` along the projection `B_S → T` is the
+composite of `ρ` with the structure map `B_R → B_S`. This covers `A = ℤ_p` and `k` an algebraic
+closure of `ℚ_p`. -/
+theorem eq_thickeningStructureMap_comp {A : Type*} [CommRing A] [Algebra A k]
+    [Algebra.FormallyUnramified A k] [Algebra A (fontaineThickening R p 2)]
+    (ρ : k →ₐ[A] fontaineThickening R p 2) (σ : k →+* c.Thickening)
+    (hσA : ∀ a : A, σ (algebraMap A k a) = c.thickeningStructureMap (algebraMap A _ a))
     (hσ : ∀ t : k, c.thickeningProj (σ t) =
       c.genericStructureMap (fontaineThickeningProj R p 2 two_ne_zero (ρ t))) :
-    σ = c.thickeningStructureMap.comp ρ :=
-  RingHom.ext fun t ↦ .symm <|
-    fontaineThickeningMap_apply_eq_of_formallyUnramified (A := ℤ) p 2 two_ne_zero c.structureMap
-      (fun a ↦ by simp [eq_intCast]) { ρ with commutes' := fun a ↦ by simp [eq_intCast] }
-      { σ with commutes' := fun a ↦ by simp [eq_intCast] }
+    σ = c.thickeningStructureMap.comp ρ.toRingHom := by
+  -- the `A`-algebra structure `A → B_R → B_S` of `B_S`
+  let : Algebra A c.Thickening := (c.thickeningStructureMap.comp (algebraMap A _)).toAlgebra
+  refine RingHom.ext fun t ↦ .symm <|
+    fontaineThickeningMap_apply_eq_of_formallyUnramified p 2 two_ne_zero c.structureMap
+      (fun a ↦ ?_) ρ { σ with commutes' := fun a ↦ ?_ }
       (fun z ↦ by
         rw [← genericStructureMap_eq_awayNatCastMap]
         exact (hσ z).symm) t
+  · rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, thickeningStructureMap_def]
+  · rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
+    exact hσA a
 
 /-! ### The square-zero extension `0 → T → B_S → T → 0` -/
 
