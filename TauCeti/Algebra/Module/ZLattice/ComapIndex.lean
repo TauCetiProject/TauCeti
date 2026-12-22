@@ -49,7 +49,9 @@ Over `ℚ` the same holds for a full `ℤ`-lattice `L` of a `ℚ`-vector space a
 `f L ⊆ L`: `[f⁻¹ L : L] = |det f|` (`Submodule.relIndex_comap_eq_abs_det`). When `det f = 0`, a
 nonzero `v ∈ ker f` has all its rational multiples in `f⁻¹ L`, while a finite index `N` would put
 `N t v` in `L` for every rational `t`, which a nonzero coordinate of `v` in a basis of `L` rules
-out.
+out. If moreover `a` is a `ℚ`-linear map with `a L ⊆ L`, then `det (1 - 2 a) ≠ 0`
+(`LinearMap.det_one_sub_two_smul_ne_zero`): on `L` it is `1 - 2 A` with `A` integral, so its
+determinant over `ℤ` is odd.
 
 ## Main results
 
@@ -65,6 +67,8 @@ out.
   lattice `L` in a finite-dimensional complex space and a complex linear `f` with `f L ⊆ L`.
 * `Submodule.relIndex_comap_eq_abs_det`: `[f⁻¹ L : L] = |det f|` for a full `ℤ`-lattice `L` of a
   `ℚ`-vector space and a `ℚ`-linear `f` with `f L ⊆ L`.
+* `LinearMap.det_one_sub_two_smul_ne_zero`: `det (1 - 2 a) ≠ 0` for a `ℚ`-linear `a` with
+  `a L ⊆ L`.
 * `ZLattice.comapProdEquiv`: product equivalence `L × (f⁻¹ L / L) ≃ L`, `(m, z) ↦ f (z.out + m)`,
   for an injective `f` in finite dimension with `f L ⊆ L`.
 
@@ -319,5 +323,24 @@ theorem relIndex_comap_eq_abs_det (L : Submodule ℤ V) [L.IsFullLattice ℚ] {f
         hf (LinearMap.equivOfDetNeZero f hdet).bijective
     rw [h, Nat.cast_natAbs, Int.cast_abs, ← eq_intCast (algebraMap ℤ ℚ),
       ← LinearMap.det_eq_algebraMap_det_of_isFullLattice f _ fun _ ↦ rfl]
+
+/-- If a `ℚ`-linear endomorphism `a` of `V` maps a full `ℤ`-lattice `L` into itself, then
+`det (1 - 2 a) ≠ 0`. -/
+theorem _root_.LinearMap.det_one_sub_two_smul_ne_zero (L : Submodule ℤ V) [L.IsFullLattice ℚ]
+    {a : V →ₗ[ℚ] V} (ha : ∀ y ∈ L, a y ∈ L) : LinearMap.det (1 - (2 : ℚ) • a) ≠ 0 := by
+  have := Submodule.IsLattice.free ℚ L
+  have := Submodule.IsLattice.finite ℚ L
+  -- `restrict` needs the hypothesis stated for `a.restrictScalars ℤ`
+  have ha' : ∀ y ∈ L, a.restrictScalars ℤ y ∈ L := ha
+  let A := (a.restrictScalars ℤ).restrict ha'
+  -- on `L`, `1 - 2 a` is `1 - 2 A`, whose determinant over `ℤ` is odd
+  rw [LinearMap.det_eq_algebraMap_det_of_isFullLattice _ (1 + (-2 : ℤ) • A) fun y ↦ ?_,
+    ← LinearMap.det_toMatrix (Module.Free.chooseBasis ℤ L), map_add, LinearMap.toMatrix_one,
+    map_smul, Matrix.det_one_add_smul, eq_intCast, Int.cast_ne_zero]
+  · omega
+  · simp only [LinearMap.sub_apply, one_apply_eq_self, LinearMap.smul_apply,
+      LinearMap.add_apply, Submodule.coe_add, SetLike.val_smul_of_tower,
+      LinearMap.coe_restrict_apply, LinearMap.restrictScalars_apply, A]
+    module
 
 end Submodule

@@ -9,8 +9,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.Algebra.Module.Lattice.Full
-import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.RingTheory.Localization.Module
 import Mathlib.RingTheory.Norm.Transitivity
@@ -29,8 +27,8 @@ value of the determinant of `B` over `ℚ`, which is the norm of its determinant
 (`LinearMap.det_restrictScalars`).
 
 If `z ∈ M_n(K)` is integral in the frame `g` and `β ∈ 𝓞_K`, then `B = 1 - 2 β z` maps `Λ` into
-itself; on `Λ` it is `1 - 2 A` with `A` integral, so its determinant over `ℤ` is odd, hence
-nonzero.
+itself, and so does `β z`; hence `det (1 - 2 β z) ≠ 0` by
+`LinearMap.det_one_sub_two_smul_ne_zero`.
 
 ## Main results
 
@@ -134,39 +132,19 @@ theorem det_one_sub_two_mul_smul_ne_zero {g : GL n (FiniteAdeleRing (𝓞 K) K)}
         (↑g : Matrix n n (FiniteAdeleRing (𝓞 K) K))) i j ∈ integralAdeles (𝓞 K) K)
     (β : 𝓞 K) :
     (1 - (2 * (β : K)) • z).det ≠ 0 := by
-  set L := g.frameLattice.restrictScalars ℤ
-  have : Module.Free ℤ L := Submodule.IsLattice.free ℚ L
-  have : Module.Finite ℤ L := Submodule.IsLattice.finite ℚ L
-  set f := (1 - (2 * (β : K)) • z).mulVecLin.restrictScalars ℚ
-  have hf : ∀ y ∈ L, f y ∈ L := fun y hy ↦ one_sub_two_mul_smul_mulVec_mem_frameLattice hz β hy
-  have hzL : ∀ y ∈ L, (((β : K) • z).mulVecLin.restrictScalars ℚ) y ∈ L := fun y hy ↦ by
-    rw [LinearMap.restrictScalars_apply, mulVecLin_apply, smul_mulVec, algebraMap_smul]
-    exact g.frameLattice.smul_mem β (mulVec_mem_frameLattice hz hy)
-  set A := ((((β : K) • z).mulVecLin.restrictScalars ℚ).restrictScalars ℤ).restrict hzL
-  -- on `L`, `f = 1 - 2 A`, whose determinant over `ℤ` is odd
-  have hG : (f.restrictScalars ℤ).restrict hf = 1 + (-2 : ℤ) • A := by
-    refine LinearMap.ext fun y ↦ Subtype.ext ?_
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, one_apply_eq_self, Submodule.coe_add,
-      Submodule.coe_smul]
-    -- `restrict`, both `restrictScalars` and `mulVecLin` are definitionally `*ᵥ` on the
-    -- underlying vectors; `hf` is stated for `f`, so they cannot be rewritten away
-    change (1 - (2 * (β : K)) • z) *ᵥ (y : n → K) =
-      (y : n → K) + (-2 : ℤ) • (((β : K) • z) *ᵥ (y : n → K))
-    exact one_sub_two_mul_smul_mulVec β z y
-  have hdetZ : LinearMap.det ((f.restrictScalars ℤ).restrict hf) ≠ 0 := by
-    let b := Module.Free.chooseBasis ℤ L
-    rw [hG, ← LinearMap.det_toMatrix b, map_add, LinearMap.toMatrix_one, map_smul,
-      det_one_add_smul]
-    omega
-  -- the determinant over `ℤ` is that of `f` over `ℚ`, the norm of `det (1 - 2 β z)`
-  have hcast : ((LinearMap.det ((f.restrictScalars ℤ).restrict hf) : ℤ) : ℚ) =
-      Algebra.norm ℚ (1 - (2 * (β : K)) • z).det := by
-    rw [← Matrix.det_mulVecLin, ← LinearMap.det_restrictScalars]
-    exact (LinearMap.det_eq_algebraMap_det_of_isFullLattice f ((f.restrictScalars ℤ).restrict hf)
-      fun _ ↦ rfl).symm
-  intro h0
-  rw [h0, Algebra.norm_zero] at hcast
-  exact hdetZ (by exact_mod_cast hcast)
+  have h := LinearMap.det_one_sub_two_smul_ne_zero (g.frameLattice.restrictScalars ℤ)
+    (a := ((β : K) • z).mulVecLin.restrictScalars ℚ) fun y hy ↦ by
+      rw [LinearMap.restrictScalars_apply, mulVecLin_apply, smul_mulVec, algebraMap_smul]
+      exact g.frameLattice.smul_mem β (mulVec_mem_frameLattice hz hy)
+  have hB : 1 - (2 : ℚ) • ((β : K) • z).mulVecLin.restrictScalars ℚ =
+      (1 - (2 * (β : K)) • z).mulVecLin.restrictScalars ℚ := by
+    refine LinearMap.ext fun y ↦ ?_
+    rw [LinearMap.sub_apply, one_apply_eq_self, LinearMap.smul_apply,
+      LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
+      mulVecLin_apply, one_sub_two_mul_smul_mulVec]
+    module
+  rw [hB, LinearMap.det_restrictScalars, Matrix.det_mulVecLin] at h
+  exact fun h0 ↦ h (by rw [h0, Algebra.norm_zero])
 
 /-- **The index of a frame lattice in its preimage under `1 - 2 β z`.** If `z ∈ M_n(K)` is
 integral in the frame `g` and `β` is an integer of `K`, then `Λ = Kⁿ ∩ g Ôⁿ` has index
