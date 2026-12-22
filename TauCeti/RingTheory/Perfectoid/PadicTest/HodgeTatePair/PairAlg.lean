@@ -128,9 +128,7 @@ theorem ker_pairRingToGeneric_sq_eq_bot (P : HodgeTatePair p R) :
   rw [Ideal.mem_bot]
   refine Subtype.ext (Prod.ext ?_ ?_)
   · rw [Subring.coe_mul, Prod.fst_mul, Subring.coe_zero, Prod.fst_zero]
-    exact mul_eq_zero_of_mem_ker_fontaineThickeningProj _ p
-      (RingHom.mem_ker.mpr (by rw [← P.test.thickeningProj_def]; exact hx))
-      (RingHom.mem_ker.mpr (by rw [← P.test.thickeningProj_def]; exact hy))
+    exact mul_eq_zero_of_mem_ker_thickeningProj (RingHom.mem_ker.mpr hx) (RingHom.mem_ker.mpr hy)
   · rw [Subring.coe_mul, Prod.snd_mul, Subring.coe_zero, Prod.snd_zero, ← Ideal.mem_bot,
       ← kerIdeal_sq, pow_two]
     exact Ideal.mul_mem_mul (RingHom.mem_ker.mpr hx2) (RingHom.mem_ker.mpr hy2)
