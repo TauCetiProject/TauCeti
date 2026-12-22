@@ -109,7 +109,7 @@ theorem forall_mul_eq_mul_iff_S_T {R m n : Type*} [Semiring R] [Fintype m] [Deci
   refine (forall_mul_eq_mul_iff_of_closure_eq_top
     TauCeti.Matrix.SpecialLinearGroup.submonoidClosure_S_T ((Units.coeHom _).comp ρ)
     ((Units.coeHom _).comp σ) P).trans ?_
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
-  exact Iff.rfl
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq,
+    MonoidHom.comp_apply, Units.coeHom_apply]
 
 end MonoidHom
