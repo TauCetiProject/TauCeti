@@ -54,8 +54,7 @@ including for integrable complex Banach-valued functions with no pointwise Fouri
     rw [poissonDilation_eq_convolution hρ]
     ext x
     simp only [convolution_def, lsmul_apply, k, Complex.coe_smul]
-  rw [heq, AddCircle.fourierCoeff_convolution
-    (hk.integrable_of_hasCompactSupport (.of_compactSpace _)) hf]
+  rw [heq, (hk.integrable_of_hasCompactSupport (.of_compactSpace _)).fourierCoeff_convolution hf]
   simp only [lsmul_apply]
   congr 1
   rw [AddCircle.fourierCoeff]

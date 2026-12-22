@@ -25,11 +25,11 @@ without a pointwise Fourier series.
 
 public section
 
-open MeasureTheory ContinuousLinearMap
+open MeasureTheory ContinuousLinearMap AddCircle
 open TauCeti
 open scoped Convolution
 
-namespace AddCircle
+namespace MeasureTheory.Integrable
 
 variable {T : ℝ} [Fact (0 < T)] {E F G : Type*}
   [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
@@ -41,18 +41,19 @@ along a continuous complex bilinear map into the same pairing of their coefficie
 theorem fourierCoeff_convolution {B : E →L[ℂ] F →L[ℂ] G}
     {k : AddCircle T → E} {f : AddCircle T → F}
     (hk : Integrable k haarAddCircle) (hf : Integrable f haarAddCircle) (n : ℤ) :
-    fourierCoeff (k ⋆[B, haarAddCircle] f) n =
-      B (fourierCoeff k n) (fourierCoeff f n) := by
-  have heq : (fun x ↦ fourier (-n) x • (k ⋆[B, haarAddCircle] f) x) =
-      (fun x ↦ fourier (-n) x • k x) ⋆[B, haarAddCircle]
-        (fun x ↦ fourier (-n) x • f x) := by
+    AddCircle.fourierCoeff (k ⋆[B, haarAddCircle] f) n =
+      B (AddCircle.fourierCoeff k n) (AddCircle.fourierCoeff f n) := by
+  have heq : (fun x ↦ AddCircle.fourier (-n) x • (k ⋆[B, haarAddCircle] f) x) =
+      (fun x ↦ AddCircle.fourier (-n) x • k x) ⋆[B, haarAddCircle]
+        (fun x ↦ AddCircle.fourier (-n) x • f x) := by
     ext x
-    rw [convolution_def, convolution_def, ← integral_smul]
+    rw [convolution_def, convolution_def, ← MeasureTheory.integral_smul]
     apply integral_congr_ae
     filter_upwards with t
     simp only [B.map_smul₂, (B _).map_smul, smul_smul]
     rw [← fourier_apply_add, add_sub_cancel]
-  rw [fourierCoeff, heq, integral_convolution B (hk.fourier_smul (-n)) (hf.fourier_smul (-n))]
-  simp only [fourierCoeff]
+  rw [AddCircle.fourierCoeff, heq,
+    integral_convolution B (hk.fourier_smul (-n)) (hf.fourier_smul (-n))]
+  simp only [AddCircle.fourierCoeff]
 
-end AddCircle
+end MeasureTheory.Integrable
