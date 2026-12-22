@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Predictable.L2
-public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
+public import TauCeti.MeasureTheory.Function.Lp.Trim
 
 /-!
 # Restriction of square-integrable predictable processes
@@ -51,21 +51,14 @@ theorem castLpₗᵢ_ofMeasureLE_restrict (hs : MeasurableSet[𝓕.predictable] 
     castLpₗᵢ (𝕜 := ℝ) (restrict_trim 𝓕.predictable_le_prod ν hs).symm
         (ofMeasureLE E 𝓕 (Measure.restrict_le_self (s := s)) f) =
       LpToLpRestrictCLM _ E ℝ (ν.trim 𝓕.predictable_le_prod) 2 s f := by
-  let : MeasurableSpace (ι × Ω) := 𝓕.predictable
-  apply Lp.ext
-  have hle := ae_mono (restrict_trim 𝓕.predictable_le_prod ν hs).le
-  refine Filter.EventuallyEq.trans (.of_forall (coeFn_castLpₗᵢ (𝕜 := ℝ) _ _)) ?_
-  exact ((coeFn_ofMeasureLE _ f).filter_mono hle).trans (LpToLpRestrictCLM_coeFn ℝ s f).symm
+  simp only [ofMeasureLE_eq]
+  exact Lp.castLpₗᵢ_ofMeasureLE_restrict 𝓕.predictable_le_prod hs f
 
 /-- Every predictable integrand on a predictable set extends by zero to the whole space. -/
 theorem surjective_ofMeasureLE_restrict (hs : MeasurableSet[𝓕.predictable] s) :
     Surjective (ofMeasureLE E 𝓕 (Measure.restrict_le_self (μ := ν) (s := s))) := by
-  intro f
-  let : MeasurableSpace (ι × Ω) := 𝓕.predictable
-  let e := castLpₗᵢ (𝕜 := ℝ) (E := E) (p := 2) (restrict_trim 𝓕.predictable_le_prod ν hs).symm
-  refine ⟨extendByZeroRestrict ℝ _ hs.nullMeasurableSet (e f), e.injective ?_⟩
-  rw [castLpₗᵢ_ofMeasureLE_restrict hs, extendByZeroRestrict_apply,
-    LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ]
+  simp only [ofMeasureLE_eq]
+  exact Lp.surjective_ofMeasureLE_restrict 𝓕.predictable_le_prod hs
 
 /-- The norm for the restricted measure equals the norm of the cutoff integrand. -/
 theorem norm_ofMeasureLE_restrict (hs : MeasurableSet[𝓕.predictable] s)
@@ -73,9 +66,8 @@ theorem norm_ofMeasureLE_restrict (hs : MeasurableSet[𝓕.predictable] s)
     letI : MeasurableSpace (ι × Ω) := 𝓕.predictable
     ‖ofMeasureLE E 𝓕 (Measure.restrict_le_self (s := s)) f‖ =
       ‖Lp.indicatorMultiplication ℝ 2 hs f‖ := by
-  let : MeasurableSpace (ι × Ω) := 𝓕.predictable
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (coeFn_ofMeasureLE _ f),
-    Lp.eLpNorm_indicatorMultiplication, restrict_trim _ _ hs]
+  simp only [ofMeasureLE_eq]
+  exact Lp.norm_ofMeasureLE_restrict 𝓕.predictable_le_prod hs f
 
 /-- Restricting forgets the values outside the predictable set. -/
 @[simp]
@@ -85,12 +77,8 @@ theorem ofMeasureLE_restrict_indicatorMultiplication (hs : MeasurableSet[𝓕.pr
     ofMeasureLE E 𝓕 (Measure.restrict_le_self (s := s))
         (Lp.indicatorMultiplication ℝ 2 hs f) =
       ofMeasureLE E 𝓕 (Measure.restrict_le_self (s := s)) f := by
-  apply Lp.ext
-  refine (coeFn_ofMeasureLE _ _).trans (Filter.EventuallyEq.trans ?_ (coeFn_ofMeasureLE _ f).symm)
-  rw [← restrict_trim _ _ hs]
-  let : MeasurableSpace (ι × Ω) := 𝓕.predictable
-  exact (Lp.indicatorMultiplication_ae (𝕜 := ℝ) hs f).restrict.trans
-    (indicator_ae_eq_restrict hs.nullMeasurableSet)
+  simp only [ofMeasureLE_eq]
+  exact Lp.ofMeasureLE_restrict_indicatorMultiplication 𝓕.predictable_le_prod hs f
 
 /-- The cutoff error is exactly the norm on the complement, in particular on the strict
 future when the predictable set is the closed interval up to a stopping time. -/
@@ -99,8 +87,7 @@ theorem norm_sub_indicatorMultiplication (hs : MeasurableSet[𝓕.predictable] s
     letI : MeasurableSpace (ι × Ω) := 𝓕.predictable
     ‖f - Lp.indicatorMultiplication ℝ 2 hs f‖ =
       ‖ofMeasureLE E 𝓕 (Measure.restrict_le_self (s := sᶜ)) f‖ := by
-  let : MeasurableSpace (ι × Ω) := 𝓕.predictable
-  rw [norm_ofMeasureLE_restrict hs.compl,
-    ← eq_sub_of_add_eq' (Lp.indicatorMultiplication_add_compl (𝕜 := ℝ) hs f)]
+  simp only [ofMeasureLE_eq]
+  exact Lp.norm_sub_indicatorMultiplication 𝓕.predictable_le_prod hs f
 
 end TauCeti.L2Predictable

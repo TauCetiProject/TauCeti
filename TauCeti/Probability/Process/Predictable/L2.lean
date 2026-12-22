@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 public import TauCeti.Probability.Process.Predictable.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
 
@@ -196,15 +196,26 @@ variable (E 𝓕) in
 For stochastic integration this transports an integrand to the measure of a stopped martingale. -/
 noncomputable def ofMeasureLE (h : μ ≤ ν) :
     L2Predictable E 𝓕 ν →L[ℝ] L2Predictable E 𝓕 μ :=
-  Lp.LpToLpOfMeasureLeSMul ENNReal.one_ne_top (by
-    rw [one_smul]
-    exact trim_mono 𝓕.predictable_le_prod h)
+  Lp.ofMeasureLE (trim_mono 𝓕.predictable_le_prod h)
+
+variable (E 𝓕) in
+/-- Predictable transport acts by ordinary Lᵖ transport on the predictable σ-algebra. -/
+theorem ofMeasureLE_eq (h : μ ≤ ν) :
+    ofMeasureLE E 𝓕 h = Lp.ofMeasureLE (trim_mono 𝓕.predictable_le_prod h) := (rfl)
+
+variable (E 𝓕) in
+/-- Predictable transport is Mathlib's change of measure on the trimmed measures. -/
+theorem ofMeasureLE_def (h : μ ≤ ν) :
+    ofMeasureLE E 𝓕 h = Lp.LpToLpOfMeasureLeSMul ENNReal.one_ne_top
+      ((trim_mono 𝓕.predictable_le_prod h).trans_eq (one_smul _ _).symm) := by
+  rw [ofMeasureLE_eq, Lp.ofMeasureLE_def]
 
 /-- The transported class has the same representative almost everywhere for the smaller
 measure trimmed to the predictable σ-algebra. -/
 theorem coeFn_ofMeasureLE (h : μ ≤ ν) (f : L2Predictable E 𝓕 ν) :
-    ofMeasureLE E 𝓕 h f =ᵐ[μ.trim 𝓕.predictable_le_prod] f :=
-  Lp.coeFn_LpToLpOfMeasureLeSMul _ _ _
+    ofMeasureLE E 𝓕 h f =ᵐ[μ.trim 𝓕.predictable_le_prod] f := by
+  rw [ofMeasureLE_eq]
+  exact Lp.coeFn_ofMeasureLE _ f
 
 /-- Changing measure commutes with forming the class of a predictable process. -/
 @[simp]
@@ -219,7 +230,7 @@ theorem ofMeasureLE_toL2Predictable (h : μ ≤ ν) (hV : IsStronglyPredictable 
 
 /-- Passing to a smaller measure is contractive. -/
 theorem norm_ofMeasureLE_le (h : μ ≤ ν) : ‖ofMeasureLE E 𝓕 h‖ ≤ 1 := by
-  unfold ofMeasureLE
+  rw [ofMeasureLE_def]
   simpa using Lp.norm_LpToLpOfMeasureLeSMul_le (p := 2) (E := E) ENNReal.one_ne_top
     (show μ.trim 𝓕.predictable_le_prod ≤ (1 : ℝ≥0∞) • ν.trim 𝓕.predictable_le_prod by
       rw [one_smul]
@@ -229,14 +240,14 @@ theorem norm_ofMeasureLE_le (h : μ ≤ ν) : ‖ofMeasureLE E 𝓕 h‖ ≤ 1 :
 @[simp]
 theorem ofMeasureLE_refl :
     ofMeasureLE E 𝓕 (le_refl ν) = ContinuousLinearMap.id ℝ (L2Predictable E 𝓕 ν) := by
-  ext1 f
-  exact Lp.ext (coeFn_ofMeasureLE _ f)
+  rw [ofMeasureLE_eq, Lp.ofMeasureLE_refl]
 
 /-- Successive changes of measure keep the original representative. -/
 @[simp]
 theorem ofMeasureLE_ofMeasureLE (h : μ ≤ ν) (k : ρ ≤ μ) (f : L2Predictable E 𝓕 ν) :
     ofMeasureLE E 𝓕 k (ofMeasureLE E 𝓕 h f) = ofMeasureLE E 𝓕 (k.trans h) f := by
-  obtain ⟨V, hV, hmem, rfl⟩ := exists_toL2Predictable_eq f
-  simp
+  simp only [ofMeasureLE_eq]
+  exact Lp.ofMeasureLE_ofMeasureLE (trim_mono 𝓕.predictable_le_prod h)
+    (trim_mono 𝓕.predictable_le_prod k) f
 
 end TauCeti.L2Predictable
