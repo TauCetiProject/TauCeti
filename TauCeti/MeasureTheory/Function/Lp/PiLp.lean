@@ -491,7 +491,7 @@ variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 
   {α : Type*} [MeasurableSpace α] {μ : Measure α} [SFinite μ] {ι : Type*} [MeasurableSpace ι]
   [MeasurableSingletonClass ι] [Fintype ι] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-omit [Fintype ι] in
+omit [Fintype ι] [Fact (1 ≤ p)] in
 /-- A finite family `(gᵢ)` in `Lᵖ(μ)` assembles into the function `(x, i) ↦ gᵢ x` in
 `Lᵖ(μ ⊗ count)`; conversely, the slices of a function in `Lᵖ(μ ⊗ count)` are in `Lᵖ(μ)`
 (`MeasureTheory.MemLp.comp_prodMk_right_count`). -/
@@ -502,10 +502,15 @@ theorem memLp_prod_count_uncurry [Finite ι] (g : ι → Lp E p μ) :
     rw [Measure.prod_count_eq_sum_map, aestronglyMeasurable_sum_measure_iff]
     exact fun i ↦ (measurableEmbedding_prod_mk_right i).aestronglyMeasurable_map_iff.2
       (Lp.aestronglyMeasurable (g i))
-  rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne',
-    TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hmeas]
-  exact (eLpNorm_count_lt_top (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2
-    fun i ↦ by simpa using (Lp.memLp (g i)).eLpNorm_lt_top
+  rcases eq_or_ne p 0 with rfl | hp
+  · refine memLp_zero_iff.2 ⟨hmeas, ?_⟩
+    have := Fintype.ofFinite ι
+    rw [Measure.prod_count_eq_sum_map, Measure.sum_apply_of_countable, tsum_fintype]
+    refine ENNReal.sum_lt_top.2 fun i _ ↦ ?_
+    rw [(measurableEmbedding_prod_mk_right i).map_apply]
+    exact (memLp_zero_iff.1 (Lp.memLp (g i))).2
+  rw [memLp_iff_eLpNorm_of_ne_zero hp, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hmeas]
+  exact (eLpNorm_count_lt_top hp).2 fun i ↦ by simpa using (Lp.memLp (g i)).eLpNorm_lt_top
 
 variable (𝕜 E μ ι) in
 /-- **`Lᵖ` of a product with a finite counting measure.** For s-finite `μ`, the slices
