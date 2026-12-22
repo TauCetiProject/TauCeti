@@ -141,8 +141,9 @@ theorem one_le_minkowskiClassBound : 1 ≤ minkowskiClassBound K := by
 integral ideal of norm at most `b`, then the class number of `K` is at most the number of nonzero
 integral ideals of `𝓞 K` of norm at most `b`.
 
-The Minkowski bound `minkowskiClassBound K` is such a `b` (`classNumber_le_card_idealsLE`), and so
-is every real number above one. See Bordellès (2006), Lemma 1.1. -/
+The Minkowski bound `minkowskiClassBound K` is such a `b`, and so is every real number at least
+the Minkowski bound (`classNumber_le_card_idealsLE`), such as `√|d_K|`
+(`minkowskiClassBound_le_sqrt_abs_discr`). See Bordellès (2006), Lemma 1.1. -/
 theorem classNumber_le_card_idealsLE_of_forall_exists_absNorm_le {b : ℝ}
     (hb : ∀ C : ClassGroup (𝓞 K), ∃ I : (Ideal (𝓞 K))⁰, ClassGroup.mk0 I = C ∧
       (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ b) :

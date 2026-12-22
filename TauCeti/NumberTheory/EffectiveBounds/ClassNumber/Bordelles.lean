@@ -8,9 +8,9 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.Zeta
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.NumberField.ClassNumber.Minkowski
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
+import TauCeti.NumberTheory.EffectiveBounds.Discriminant.Basic
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.EffectiveBounds.IdealCount.NormFiber
 
 /-!
@@ -32,7 +32,8 @@ such a `b`, and so is `√d`, which lies above it. At `b = √d` the Nicolas–T
 
 Whenever `2(n - 1) ≤ a log d`, the base `log d / 2 + n - 1` is at most `((a + 1) / 2) log d`,
 which gives the family of bounds `classNumber_le_bordelles_of_two_mul_le_mul_log`. Minkowski's
-lower bound for the discriminant gives `d ≥ (9/4)^{n-1}`, so `a = 3` is always admissible and
+lower bound for the discriminant gives `d ≥ (9/4)^{n-1}`, so `a = 3` is always admissible
+(`NumberField.two_mul_finrank_sub_one_le_three_mul_log_abs_discr`) and
 yields the headline bound with the constant `2^{n-1}`.
 
 ## Main results
@@ -95,8 +96,7 @@ theorem classNumber_le_sqrt_abs_discr_div_factorial_mul_log_add_pow (n : ℕ)
     (NumberField.classNumber K : ℝ) ≤
       Real.sqrt |(NumberField.discr K : ℝ)| / ((n - 1).factorial : ℝ) *
         (Real.log |(NumberField.discr K : ℝ)| / 2 + ((n - 1 : ℕ) : ℝ)) ^ (n - 1) := by
-  have hd : (1 : ℝ) ≤ |(NumberField.discr K : ℝ)| := by
-    exact_mod_cast Int.one_le_abs (NumberField.discr_ne_zero K)
+  have hd : (1 : ℝ) ≤ |(NumberField.discr K : ℝ)| := NumberField.one_le_abs_cast_discr K
   have hn : n - 1 + 1 = n := Nat.sub_add_cancel (hK ▸ finrank_pos)
   have hcount := classNumber_le_sum_Ioc_zeta_pow K (minkowskiClassBound_le_sqrt_abs_discr K)
   rw [hK, ← hn] at hcount
@@ -114,8 +114,8 @@ theorem classNumber_le_bordelles_of_two_mul_le_mul_log (n : ℕ) (hK : finrank �
     (NumberField.classNumber K : ℝ) ≤
       ((a + 1) / 2) ^ (n - 1) * Real.sqrt |(NumberField.discr K : ℝ)| *
         Real.log |(NumberField.discr K : ℝ)| ^ (n - 1) / ((n - 1).factorial : ℝ) := by
-  have hlog : 0 ≤ Real.log |(NumberField.discr K : ℝ)| := Real.log_nonneg
-    (by exact_mod_cast Int.one_le_abs (NumberField.discr_ne_zero K))
+  have hlog : 0 ≤ Real.log |(NumberField.discr K : ℝ)| :=
+    Real.log_nonneg (NumberField.one_le_abs_cast_discr K)
   have hbase : Real.log |(NumberField.discr K : ℝ)| / 2 + ((n - 1 : ℕ) : ℝ) ≤
       (a + 1) / 2 * Real.log |(NumberField.discr K : ℝ)| := by
     linarith
@@ -128,40 +128,6 @@ theorem classNumber_le_bordelles_of_two_mul_le_mul_log (n : ℕ) (hK : finrank �
       rw [mul_pow]
       ring
 
-/-- Minkowski's lower bound for the discriminant in the form `2(n - 1) ≤ 3 log d`, for a number
-field of degree `n` with absolute discriminant `d`. For `n ≥ 2` it follows from
-`d ≥ (4/9)(3π/4)^n ≥ (9/4)^{n-1}` and `log (9/4) = 2 log (3/2) ≥ 2/3`. -/
-private theorem two_mul_finrank_sub_one_le_three_mul_log_abs_discr :
-    2 * ((finrank ℚ K - 1 : ℕ) : ℝ) ≤ 3 * Real.log |(NumberField.discr K : ℝ)| := by
-  rcases Nat.lt_or_ge 1 (finrank ℚ K) with h | h
-  · obtain ⟨k, hk⟩ : ∃ k, finrank ℚ K = k + 1 := ⟨finrank ℚ K - 1, by omega⟩
-    have hdiscr := NumberField.abs_discr_ge h
-    rw [hk] at hdiscr
-    rw [hk, Nat.add_sub_cancel]
-    -- Minkowski's bound gives `(9/4)^k ≤ d`.
-    have hpow : (9 / 4 : ℝ) ^ k ≤ |(NumberField.discr K : ℝ)| := by
-      refine le_trans ?_ (by exact_mod_cast hdiscr)
-      calc
-        (9 / 4 : ℝ) ^ k = 4 / 9 * (9 / 4) ^ (k + 1) := by ring
-        _ ≤ 4 / 9 * (3 * Real.pi / 4) ^ (k + 1) := by
-          gcongr
-          linarith [Real.pi_gt_three]
-    -- And `2/3 ≤ log (9/4)`.
-    have hlog : (2 / 3 : ℝ) ≤ Real.log (9 / 4) := by
-      have h32 := Real.one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 3 / 2)
-      have h94 : Real.log (9 / 4) = 2 * Real.log (3 / 2) := by
-        rw [show (9 / 4 : ℝ) = (3 / 2) ^ 2 by norm_num, Real.log_pow]
-        norm_num
-      rw [h94]
-      norm_num at h32 ⊢
-      linarith
-    have hk' := Real.log_le_log (by positivity) hpow
-    rw [Real.log_pow] at hk'
-    nlinarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
-  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_zero, mul_zero]
-    exact mul_nonneg (by norm_num) (Real.log_nonneg
-      (by exact_mod_cast Int.one_le_abs (NumberField.discr_ne_zero K)))
-
 /-- **Bordellès' regulator-free class-number bound.** For a number field `K` of degree `n` with
 absolute discriminant `d`, `h_K ≤ (2^{n-1} / (n-1)!) · √d · (log d)^{n-1}`. See Bordellès (2002),
 Theorem 5.3. -/
@@ -170,7 +136,7 @@ theorem classNumber_le_bordelles (n : ℕ) (hK : finrank ℚ K = n) :
       2 ^ (n - 1) / ((n - 1).factorial : ℝ) * Real.sqrt |(NumberField.discr K : ℝ)| *
         Real.log |(NumberField.discr K : ℝ)| ^ (n - 1) := by
   have h := classNumber_le_bordelles_of_two_mul_le_mul_log K n hK
-    (hK ▸ two_mul_finrank_sub_one_le_three_mul_log_abs_discr K)
+    (hK ▸ NumberField.two_mul_finrank_sub_one_le_three_mul_log_abs_discr K)
   rw [show ((3 : ℝ) + 1) / 2 = 2 by norm_num] at h
   exact h.trans_eq (by ring)
 

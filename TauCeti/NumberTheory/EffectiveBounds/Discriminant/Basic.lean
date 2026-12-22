@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 import TauCeti.FieldTheory.Trace
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.Internal.QuadraticIntegralBasis
 import Mathlib.Algebra.Polynomial.Monic
+import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
 # An effective discriminant bound from a basis of algebraic integers
@@ -20,12 +23,15 @@ from above:
 `|d_K| ≤ |disc b|`  for every `ℚ`-basis `b` of `𝒪_K`-integers.
 
 This is the elementary upper bound; the deeper bound in the other direction is Minkowski's lower
-bound (Mathlib's `NumberField.abs_discr_ge`).
+bound (Mathlib's `NumberField.abs_discr_ge`). Its logarithmic form, linear in the degree `n`, is
+`2(n - 1) ≤ 3 log |d_K|` (`NumberField.two_mul_finrank_sub_one_le_three_mul_log_abs_discr`).
 
 ## Main results
 
 * `NumberField.abs_discr_le_of_basis_isIntegral`: `|d_K| ≤ |disc b|` for a
   `ℚ`-basis `b` consisting of algebraic integers.
+* `NumberField.two_mul_finrank_sub_one_le_three_mul_log_abs_discr`: Minkowski's lower bound in
+  the form `2(n - 1) ≤ 3 log |d_K|` for a number field of degree `n`.
 
 The remaining declarations are its consumer forms, converting the rational basis-discriminant
 bound into the natural-number and integer-absolute-value shapes that concrete trace-form
@@ -55,6 +61,39 @@ public section
 open Module
 
 namespace NumberField
+
+/-- Minkowski's lower bound for the discriminant in the form `2(n - 1) ≤ 3 log d`, for a number
+field of degree `n` with absolute discriminant `d`. For `n ≥ 2` it follows from
+`d ≥ (4/9)(3π/4)^n ≥ (9/4)^{n-1}` and `log (9/4) = 2 log (3/2) ≥ 2/3`. -/
+theorem two_mul_finrank_sub_one_le_three_mul_log_abs_discr (K : Type*) [Field K] [NumberField K] :
+    2 * ((finrank ℚ K - 1 : ℕ) : ℝ) ≤ 3 * Real.log |(discr K : ℝ)| := by
+  rcases Nat.lt_or_ge 1 (finrank ℚ K) with h | h
+  · obtain ⟨k, hk⟩ : ∃ k, finrank ℚ K = k + 1 := ⟨finrank ℚ K - 1, by omega⟩
+    have hdiscr := abs_discr_ge h
+    rw [hk] at hdiscr
+    rw [hk, Nat.add_sub_cancel]
+    -- Minkowski's bound gives `(9/4)^k ≤ d`.
+    have hpow : (9 / 4 : ℝ) ^ k ≤ |(discr K : ℝ)| := by
+      refine le_trans ?_ (by exact_mod_cast hdiscr)
+      calc
+        (9 / 4 : ℝ) ^ k = 4 / 9 * (9 / 4) ^ (k + 1) := by ring
+        _ ≤ 4 / 9 * (3 * Real.pi / 4) ^ (k + 1) := by
+          gcongr
+          linarith [Real.pi_gt_three]
+    -- And `2/3 ≤ log (9/4)`.
+    have hlog : (2 / 3 : ℝ) ≤ Real.log (9 / 4) := by
+      have h32 := Real.one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 3 / 2)
+      have h94 : Real.log (9 / 4) = 2 * Real.log (3 / 2) := by
+        rw [show (9 / 4 : ℝ) = (3 / 2) ^ 2 by norm_num, Real.log_pow]
+        norm_num
+      rw [h94]
+      norm_num at h32 ⊢
+      linarith
+    have hk' := Real.log_le_log (by positivity) hpow
+    rw [Real.log_pow] at hk'
+    nlinarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
+  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_zero, mul_zero]
+    exact mul_nonneg (by norm_num) (Real.log_nonneg (one_le_abs_cast_discr K))
 
 /-- If `b` is a `ℚ`-basis of a number field `K` consisting of algebraic integers, then
 `|d_K| ≤ |disc b|`. -/
