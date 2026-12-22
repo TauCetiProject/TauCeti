@@ -36,9 +36,8 @@ of a line of `CP²` has degree `1`
 (`TauCeti.ComplexProjectiveSpace.`
 `evalFundamentalClass_firstChernClass_normalComplexStructure_lineEmbedding`), so by the
 Riemann–Roch formula
-(`TauCeti.IsRealCauchyRiemannOperator.`
-`index_sobolevL_eq_eulerChar_add_two_mul_of_eulerChar_ne_zero`) its normal operator has index
-`χ(CP¹) + 2 = 4`, and on a line bundle of degree `1` with index at least `4` the
+(`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_eulerChar_add_two_mul`) its normal
+operator has index `χ(CP¹) + 2 = 4`, and on a line bundle of degree `1` with index at least `4` the
 augmented operator at two distinct points is bijective
 (`TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_le_index`).
 
@@ -150,8 +149,8 @@ theorem normalIncidenceSign_lineEmbedding_eq_one (hA : Injective A)
   rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), lineFirstChernClass_def] at hdeg
   have hχ : eulerChar (OnePoint ℂ) = 2 := by simp [Complex.finrank_real_complex]
   have hind :=
-    IsRealCauchyRiemannOperator.index_sobolevL_eq_eulerChar_add_two_mul_of_eulerChar_ne_zero B hD
-      hDs (by rw [hχ]; norm_num) (p := 4) (by norm_num) (by norm_num) hdeg
+    IsRealCauchyRiemannOperator.index_sobolevL_eq_eulerChar_add_two_mul B hD hDs (p := 4)
+      (by norm_num) (by norm_num) hdeg
   rw [SmoothEmbedding.normalIncidenceSign_eq f J hn hdim hJ hf x B (by norm_num) (by norm_num) hc4]
   exact IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator_of_le_index B hD hDs
     hdeg (SmoothEmbedding.isComplexLinearOperator_normalCauchyRiemannOperator (hn := hn) P ℂ
