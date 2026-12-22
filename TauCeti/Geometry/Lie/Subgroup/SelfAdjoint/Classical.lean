@@ -22,8 +22,8 @@ import TauCeti.Topology.ConnectedComponents
 /-!
 # The classical self-adjoint linear groups
 
-A subgroup of `GL m ℝ` cut out by finitely many polynomial equations in the matrix entries is
-closed and has finitely many connected components
+A subgroup of `GL m ℝ` cut out by polynomial equations in the matrix entries is closed and has
+finitely many connected components
 (`Matrix.GeneralLinearGroup.isClosed_of_forall_eval_eq_zero`,
 `Matrix.GeneralLinearGroup.finite_connectedComponents_of_forall_eval_eq_zero`). So a
 transpose-stable subgroup of this kind is a self-adjoint linear group
@@ -67,10 +67,10 @@ namespace Subgroup
 
 /-! ### Subgroups cut out by polynomial equations -/
 
-/-- A transpose-stable subgroup of `GL m ℝ` cut out by finitely many polynomial equations in the
-matrix entries is a self-adjoint linear group. -/
+/-- A transpose-stable subgroup of `GL m ℝ` cut out by polynomial equations in the matrix entries
+is a self-adjoint linear group. The family of equations may be infinite. -/
 theorem IsSelfAdjointLinearGroup.of_forall_eval_eq_zero {G : Subgroup (GL m ℝ)} {ι : Type*}
-    [Finite ι] (p : ι → MvPolynomial (m × m) ℝ)
+    (p : ι → MvPolynomial (m × m) ℝ)
     (h : ∀ g : GL m ℝ, g ∈ G ↔
       ∀ i, MvPolynomial.eval (fun x ↦ (g : Matrix m m ℝ) x.1 x.2) (p i) = 0)
     (hstar : ∀ g ∈ G, star g ∈ G) : G.IsSelfAdjointLinearGroup :=

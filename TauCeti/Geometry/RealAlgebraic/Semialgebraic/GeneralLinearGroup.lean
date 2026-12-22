@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 public import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Analysis.Matrix.Normed
+import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Components
 
@@ -15,11 +16,12 @@ public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Components
 # Subsets of `GL m ℝ` cut out by polynomial equations
 
 A subset of `GL m ℝ` cut out by polynomial equations in the matrix entries is closed
-(`Matrix.GeneralLinearGroup.isClosed_of_forall_eval_eq_zero`). When finitely many equations
-suffice it has finitely many connected components
-(`Matrix.GeneralLinearGroup.finite_connectedComponents_of_forall_eval_eq_zero`): it is the
-continuous image of the semialgebraic set of the entry vectors that satisfy the equations and
-have nonzero determinant, and a semialgebraic set has finitely many connected components.
+(`Matrix.GeneralLinearGroup.isClosed_of_forall_eval_eq_zero`) and has finitely many connected
+components (`Matrix.GeneralLinearGroup.finite_connectedComponents_of_forall_eval_eq_zero`). The
+family of equations may be infinite, since finitely many of them generate the same ideal. The subset
+is then the continuous image of the semialgebraic set of the entry vectors that satisfy the
+equations and have nonzero determinant, and a semialgebraic set has finitely many connected
+components.
 -/
 
 public section
@@ -47,15 +49,29 @@ theorem isClosed_of_forall_eval_eq_zero : IsClosed S := by
   refine isClosed_iInter fun i ↦ isClosed_eq ((p i).continuous_eval.comp ?_) continuous_const
   exact continuous_pi fun x ↦ Units.continuous_val.matrix_elem x.1 x.2
 
-/-- **A subset of `GL m ℝ` cut out by finitely many polynomial equations in the matrix entries
-has finitely many connected components.** -/
-theorem finite_connectedComponents_of_forall_eval_eq_zero [Finite ι] :
+/-- **A subset of `GL m ℝ` cut out by polynomial equations in the matrix entries has finitely many
+connected components.** The family of equations may be infinite. -/
+theorem finite_connectedComponents_of_forall_eval_eq_zero :
     Finite (ConnectedComponents S) := by
   let T : Set (m × m → ℝ) := (⋂ i, {x | MvPolynomial.eval x (p i) = 0}) ∩
     {x | MvPolynomial.eval x (mvPolynomialX m m ℝ).det ≠ 0}
-  have hT : IsSemialgebraic T :=
-    (IsSemialgebraic.iInter fun i ↦ isSemialgebraic_eval_eq_zero (p i)).inter
-      (isSemialgebraic_eval_ne_zero _)
+  -- Finitely many of the equations generate the same ideal, so they have the same solutions.
+  have hzero : IsSemialgebraic (⋂ i, {x | MvPolynomial.eval x (p i) = 0}) := by
+    obtain ⟨t, -, ht⟩ := (Submodule.fg_span_iff_fg_span_finset_subset (Set.range p)).1
+      (IsNoetherian.noetherian (Ideal.span (Set.range p)))
+    have hle (s : Set (MvPolynomial (m × m) ℝ)) (x : m × m → ℝ) :
+        Ideal.span s ≤ RingHom.ker (MvPolynomial.eval x) ↔
+          ∀ q ∈ s, MvPolynomial.eval x q = 0 := by
+      simp [Ideal.span_le, Set.subset_def, RingHom.mem_ker]
+    have heq : ⋂ i, {x | MvPolynomial.eval x (p i) = 0} =
+        ⋂ q ∈ (t : Set (MvPolynomial (m × m) ℝ)), {x | MvPolynomial.eval x q = 0} := by
+      ext x
+      have h1 := hle (Set.range p) x
+      rw [Ideal.span, ht, ← Ideal.span, hle, Set.forall_mem_range] at h1
+      simpa using h1.symm
+    rw [heq]
+    exact .biInter t.finite_toSet fun q _ ↦ isSemialgebraic_eval_eq_zero q
+  have hT : IsSemialgebraic T := hzero.inter (isSemialgebraic_eval_ne_zero _)
   have := finite_connectedComponents_iff_finite_image_connectedComponentIn.2
     hT.finite_image_connectedComponentIn
   have hdet (x : m × m → ℝ) : MvPolynomial.eval x (mvPolynomialX m m ℝ).det =
