@@ -44,6 +44,9 @@ semicontinuity bounds in the limit by `∫_T q t u dt`.
   `det DF(t)`.
 * `TauCeti.lintegral_encard_levelSet_le`: the same for random maps of `ℝⁿ`, with the determinant
   of the matrix `TauCeti.derivMatrix` of partial derivatives.
+* `TauCeti.lintegral_setLIntegral_bump_eq_setLAverage`: the Tonelli step, which writes the mean of
+  the integral `N^ε` of Kac's counting formula as the average over `B(u, ε)` of
+  `v ↦ ∫_T q t v dt`.
 
 ## References
 
@@ -126,39 +129,34 @@ private theorem eventually_bump_eq_encard {F : E → E} {g : E → Y} {T : Set E
     ← (hfin.subset (t := {t ∈ T | F t = u ∧ g t ∈ B}) fun t ht ↦ ⟨ht.1, ht.2.1⟩).cast_ncard_eq,
     ENat.toENNReal_coe]
 
+omit [TopologicalSpace Y] [OpensMeasurableSpace Y] in
 /-- Joint measurability of the integrand of Kac's counting formula in the point and the sample. -/
 private theorem aemeasurable_bump_integrand {P : Measure Ω} {ν : Measure E} {F : E → Ω → E}
     {g : E → Ω → Y} (hFm : Measurable (Function.uncurry F)) (hgm : Measurable (Function.uncurry g))
-    (hF : ∀ ω, ContDiff ℝ 1 fun t ↦ F t ω) {B : Set Y} (hB : IsOpen B) {φ : E → ℝ≥0∞}
-    (hφ : Measurable φ) :
+    (hF : ∀ ω, Differentiable ℝ fun t ↦ F t ω) {B : Set Y} (hB : MeasurableSet B)
+    {φ : E → ℝ≥0∞} (hφ : Measurable φ) :
     AEMeasurable (Function.uncurry fun ω t ↦ φ (F t ω) *
       ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s ω) t).det| *
         B.indicator (fun _ ↦ (1 : ℝ≥0∞)) (g t ω)) (P.prod ν) := by
   have hF' : Measurable fun p : Ω × E ↦ F p.2 p.1 := hFm.comp measurable_swap
   have hg' : Measurable fun p : Ω × E ↦ g p.2 p.1 := hgm.comp measurable_swap
-  -- The derivative at `t` of the path is the derivative at `0` of its translate by `t`.
-  have hD : AEStronglyMeasurable (fun p : Ω × E ↦ fderiv ℝ (fun y ↦ F (p.2 + y) p.1) 0)
-      (P.prod ν) :=
-    aestronglyMeasurable_fderiv_of_ae_differentiableAt
-      (fun y ↦ (hFm.comp ((measurable_snd.add_const y).prodMk measurable_fst)).aestronglyMeasurable)
-      (.of_forall fun p ↦ ((hF p.1).differentiable one_ne_zero).differentiableAt.comp _
-        (differentiableAt_id.const_add p.2))
-  have hdet : AEMeasurable (fun p : Ω × E ↦ ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s p.1) p.2).det|)
-      (P.prod ν) := by
-    refine ((continuous_abs.comp ContinuousLinearMap.continuous_det).comp_aestronglyMeasurable
-      hD).aemeasurable.ennreal_ofReal.congr (.of_forall fun p ↦ ?_)
-    simp only [Function.comp_apply]
-    rw [fderiv_comp_add_left (f := fun s ↦ F s p.1), add_zero]
-  exact ((hφ.comp hF').aemeasurable.mul hdet).mul
-    ((measurable_const.indicator hB.measurableSet).comp hg').aemeasurable
+  have hD := aestronglyMeasurable_fderiv_uncurry_of_ae_differentiableAt (μ := P.prod ν)
+    (f := fun ω s ↦ F s ω) hF'.stronglyMeasurable (.of_forall fun p ↦ (hF p.1).differentiableAt)
+  exact ((hφ.comp hF').aemeasurable.mul
+    ((continuous_abs.comp ContinuousLinearMap.continuous_det).comp_aestronglyMeasurable
+      hD).aemeasurable.ennreal_ofReal).mul
+    ((measurable_const.indicator hB).comp hg').aemeasurable
 
-/-- The mean of the integral of Kac's counting formula: by Tonelli's theorem and the kernel `q`,
-`E[|B(u, ε)|⁻¹ ∫⁻_T 1_{B(u, ε)}(F t) |det DF(t)| 1_B(g t) dt]` is the average over the ball
-`B(u, ε)` of `v ↦ ∫⁻_T q t v dt`. -/
-private theorem lintegral_bump_eq_setLAverage {P : Measure Ω} [SFinite P] {F : E → Ω → E}
+omit [TopologicalSpace Y] [OpensMeasurableSpace Y] in
+/-- The mean of the integral of Kac's counting formula is an average of the kernel: if the weighted
+law of `F t` has the kernel `q t` for `t ∈ T`, that is
+`E[φ(F t) |det DF(t)| 1_B(g t)] = ∫ φ(v) q t v dv` for all measurable `φ ≥ 0`, then by Tonelli's
+theorem `E[|B(u, ε)|⁻¹ ∫⁻_T 1_{B(u, ε)}(F t) |det DF(t)| 1_B(g t) dt]` is the average over the
+ball `B(u, ε)` of `v ↦ ∫⁻_T q t v dt`. -/
+theorem lintegral_setLIntegral_bump_eq_setLAverage {P : Measure Ω} [SFinite P] {F : E → Ω → E}
     {g : E → Ω → Y} (hFm : Measurable (Function.uncurry F)) (hgm : Measurable (Function.uncurry g))
-    (hF : ∀ ω, ContDiff ℝ 1 fun t ↦ F t ω) {T : Set E} (hT : IsCompact T) {B : Set Y}
-    (hB : IsOpen B) {q : E → E → ℝ≥0∞} (hq : Measurable (Function.uncurry q))
+    (hF : ∀ ω, Differentiable ℝ fun t ↦ F t ω) {T : Set E} (hT : MeasurableSet T) {B : Set Y}
+    (hB : MeasurableSet B) {q : E → E → ℝ≥0∞} (hq : Measurable (Function.uncurry q))
     (hlaw : ∀ t ∈ T, ∀ φ : E → ℝ≥0∞, Measurable φ →
       ∫⁻ ω, φ (F t ω) * ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s ω) t).det| *
           B.indicator (fun _ ↦ (1 : ℝ≥0∞)) (g t ω) ∂P =
@@ -177,7 +175,7 @@ private theorem lintegral_bump_eq_setLAverage {P : Measure Ω} [SFinite P] {F : 
   calc ∫⁻ t in T, ∫⁻ ω, (ball u ε).indicator (fun _ ↦ (1 : ℝ≥0∞)) (F t ω) *
         ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s ω) t).det| * B.indicator (fun _ ↦ 1) (g t ω) ∂P
       = ∫⁻ t in T, ∫⁻ v in ball u ε, q t v := by
-        refine setLIntegral_congr_fun hT.measurableSet fun t ht ↦ ?_
+        refine setLIntegral_congr_fun hT fun t ht ↦ ?_
         rw [hlaw t ht _ (measurable_const.indicator measurableSet_ball),
           ← lintegral_indicator measurableSet_ball]
         congr 1 with v
@@ -206,6 +204,7 @@ theorem lintegral_encard_levelSet_le_of_abs_det_fderiv {P : Measure Ω} [SFinite
         ∫⁻ v, φ v * q t v)
     (hq_usc : UpperSemicontinuousAt (fun v ↦ ∫⁻ t in T, q t v) u) :
     ∫⁻ ω, ({t ∈ T | F t ω = u ∧ g t ω ∈ B}.encard : ℝ≥0∞) ∂P ≤ ∫⁻ t in T, q t u := by
+  have hF' : ∀ ω, Differentiable ℝ fun t ↦ F t ω := fun ω ↦ (hF ω).differentiable one_ne_zero
   -- Almost surely, the count is the limit of the integrals `N^ε` of Kac's counting formula.
   have hpath : ∀ᵐ ω ∂P, ({t ∈ T | F t ω = u ∧ g t ω ∈ B}.encard : ℝ≥0∞) =
       liminf (fun ε ↦ (volume (ball u ε))⁻¹ * ∫⁻ t in T,
@@ -217,10 +216,12 @@ theorem lintegral_encard_levelSet_le_of_abs_det_fderiv {P : Measure Ω} [SFinite
   -- Fatou's lemma, then the means of the `N^ε` are averages of `v ↦ ∫_T q t v dt` over balls.
   calc ∫⁻ ω, ({t ∈ T | F t ω = u ∧ g t ω ∈ B}.encard : ℝ≥0∞) ∂P
       = _ := lintegral_congr_ae hpath
-    _ ≤ _ := lintegral_liminf_le' fun ε ↦ (aemeasurable_bump_integrand hFm hgm hF hB
-          (measurable_const.indicator measurableSet_ball)).lintegral_prod_right'.const_mul _
+    _ ≤ _ := lintegral_liminf_le' fun ε ↦ (aemeasurable_bump_integrand hFm hgm hF'
+          hB.measurableSet (measurable_const.indicator measurableSet_ball)).lintegral_prod_right'
+          |>.const_mul _
     _ = liminf (fun ε ↦ ⨍⁻ v in ball u ε, ∫⁻ t in T, q t v) (𝓝[>] 0) := by
-        simp only [lintegral_bump_eq_setLAverage hFm hgm hF hT hB hq hlaw]
+        simp only [lintegral_setLIntegral_bump_eq_setLAverage hFm hgm hF' hT.measurableSet
+          hB.measurableSet hq hlaw]
     _ ≤ limsup (fun ε ↦ ⨍⁻ v in ball u ε, ∫⁻ t in T, q t v) (𝓝[>] 0) := liminf_le_limsup
     _ ≤ ∫⁻ t in T, q t u := hq_usc.limsup_setLAverage_ball_le volume
 
