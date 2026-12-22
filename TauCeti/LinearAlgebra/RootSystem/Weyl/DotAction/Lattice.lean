@@ -89,17 +89,14 @@ theorem latticeDotAction_eq_dotAction [Invertible (2 : R)] (w : P.weylGroup) (x 
 
 omit [Finite ι] in
 include b in
-/-- An element of the `ℤ`-span of the roots whose double is `0` is `0`: the simple roots are a basis
-of this span over `ℤ`. -/
-private theorem eq_zero_of_two_smul_eq_zero_of_mem_span {z : M}
-    (hz : z ∈ Submodule.span ℤ (Set.range P.root)) (h : (2 : R) • z = 0) : z = 0 := by
-  have hli : LinearIndependent ℤ fun i : (b.support : Set ι) ↦ P.root i :=
-    b.linearIndepOn_root.restrict_scalars' ℤ
-  rw [← b.span_int_root_support, Set.image_eq_range] at hz
-  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp hz
-  have hc := Fintype.linearIndependent_iff.mp hli (fun i ↦ 2 * c i) (by
-    simpa only [mul_smul, two_smul, Finset.sum_add_distrib] using h)
-  exact Finset.sum_eq_zero fun i _ ↦ by rw [show c i = 0 by have := hc i; omega, zero_smul]
+/-- An element of the `ℤ`-span of the roots whose double is `0` is `0`: this span is free over `ℤ`,
+with the simple roots as a basis. -/
+private theorem eq_zero_of_two_smul_eq_zero_of_mem_rootSpan {z : M} (hz : z ∈ P.rootSpan ℤ)
+    (h : (2 : R) • z = 0) : z = 0 := by
+  have : Module.Free ℤ (P.rootSpan ℤ) := .of_basis b.toWeightBasisInt
+  have h' : (2 : ℤ) • (⟨z, hz⟩ : P.rootSpan ℤ) = (2 : ℤ) • 0 :=
+    Subtype.ext (by simpa [two_smul] using h)
+  exact congrArg Subtype.val (smul_right_injective _ two_ne_zero h')
 
 /-- The cocycle identity `ρ - v w ρ = (ρ - v ρ) + v (ρ - w ρ)`. Both sides are in the `ℤ`-span of
 the roots, where `2` can be cancelled. -/
@@ -111,14 +108,14 @@ private theorem sum_root_inversionsFinset_mul (v w : P.weylGroup) :
       twoWeylVector P b - u • twoWeylVector P b := by
     rw [← neg_sub, smul_twoWeylVector_sub_twoWeylVector, neg_smul, neg_neg]
   have hmem (u : P.weylGroup) : ∑ i ∈ inversionsFinset P b u⁻¹, P.root i ∈
-      Submodule.span ℤ (Set.range P.root) :=
+      P.rootSpan ℤ :=
     sum_mem fun i _ ↦ Submodule.subset_span ⟨i, rfl⟩
   have hsmul : v • ∑ i ∈ inversionsFinset P b w⁻¹, P.root i ∈
-      Submodule.span ℤ (Set.range P.root) := by
+      P.rootSpan ℤ := by
     rw [Finset.smul_sum]
     exact sum_mem fun i _ ↦ Submodule.subset_span ⟨_, (P.weylGroup_apply_root v i).symm⟩
   rw [← sub_eq_zero]
-  refine P.eq_zero_of_two_smul_eq_zero_of_mem_span b
+  refine P.eq_zero_of_two_smul_eq_zero_of_mem_rootSpan b
     (sub_mem (hmem _) (add_mem (hmem _) hsmul)) ?_
   rw [smul_sub, smul_add, ← smul_comm v (2 : R), h, h, h, mul_smul, smul_sub]
   abel

@@ -153,9 +153,9 @@ theorem weylDenominator_mul_prod_map_demazureOperator {ω : List b.support}
     (f : AddMonoidAlgebra ℤ M) :
     weylDenominator P b * (ω.map fun m : b.support ↦ P.demazureOperator m).prod f =
       dotAlternatization P b f := by
-  rw [← dotAlternatization_prod_map_demazureOperator P b ω f, ← dotAlternatization_one,
-    mul_comm, ← dotAlternatization_mul_of_isWeylInvariant P b
-      (isWeylInvariant_prod_map_demazureOperator P b hω hdesc f), mul_one]
+  rw [← dotAlternatization_prod_map_demazureOperator P b ω f,
+    IsWeylInvariant.dotAlternatization_eq_weylDenominator_mul
+      (isWeylInvariant_prod_map_demazureOperator P b hω hdesc f)]
 
 /-- **Demazure's formula on a basis element**: `D_{w₀}(e^λ)` is Weyl's quotient. For a reduced word
 `ω` of the longest element `w₀` and a weight `λ`,
