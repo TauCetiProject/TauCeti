@@ -18,8 +18,8 @@ coaction with the Hopf pairing gives the fundamental `U_q(sl₂)` representation
 ## Main declarations
 
 * `TauCeti.OqSL2.fundamentalComodule`: the right comodule with fundamental coefficient matrix.
-* `TauCeti.UqSl2.pairedAction_fundamentalComodule_eq_mulVecLin`: its paired action is the fundamental
-  representation on column vectors.
+* `TauCeti.UqSl2.pairedAction_fundamentalComodule_eq_mulVecLin`: its paired action is the
+  fundamental representation on column vectors.
 * `TauCeti.UqSl2.pairedAction_normalizedBasis_equivFun`: normalized coordinates
   intertwine the positive fundamental ladder action and the paired action.
 -/
