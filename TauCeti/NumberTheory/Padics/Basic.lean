@@ -53,8 +53,9 @@ map of a compatible `ℤ_[p]`-algebra), the norm of a natural number in `K` is i
 `p ^ (-m)` tend to zero by `TauCeti.tendsto_inv_natCast_p_pow`), any element
 of `K` is carried into the closed unit ball by some power of `p`
 (`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer `n` has norm at least
-`1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; for natural numbers in a normed division
-ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
+`1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; so distinct natural numbers below `N` are
+at least `1 / N` apart, `TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for natural numbers in a
+normed division ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
 
 In such an algebra a natural number prime to `p` has norm `1`
 (`TauCeti.norm_natCast_eq_one_of_not_dvd`), and natural numbers congruent modulo `p ^ m` are within
@@ -367,6 +368,20 @@ theorem inv_abs_le_norm_intCast (p : ℕ) [Fact (Nat.Prime p)] {K : Type*} [Semi
     [NormedAlgebra ℚ_[p] K] [NormOneClass K] (n : ℤ) : (|n| : ℝ)⁻¹ ≤ ‖(n : K)‖ := by
   rw [← norm_natAbs n, norm_natCast_eq_norm_padic (p := p), ← Int.cast_abs, ← Nat.cast_natAbs]
   exact Padic.inv_natCast_le_norm_natCast n.natAbs
+
+/-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, two distinct natural numbers below `N` are at
+least `1 / N` apart. -/
+theorem inv_natCast_le_norm_natCast_sub_natCast (p : ℕ) [Fact (Nat.Prime p)] {K : Type*}
+    [SeminormedRing K] [NormedAlgebra ℚ_[p] K] [NormOneClass K] {N i j : ℕ} (hi : i < N)
+    (hj : j < N) (hij : i ≠ j) : (N : ℝ)⁻¹ ≤ ‖(i : K) - j‖ := by
+  have hij' : (i : ℤ) - j ≠ 0 := sub_ne_zero.2 fun h ↦ hij (by exact_mod_cast h)
+  have h := inv_abs_le_norm_intCast p (K := K) ((i : ℤ) - j)
+  push_cast at h
+  refine le_trans (inv_anti₀ (by exact_mod_cast abs_pos.2 hij') ?_) h
+  have : |(i : ℤ) - j| ≤ N := by
+    rw [abs_le]
+    constructor <;> omega
+  exact_mod_cast this
 
 /-- In a normed division ring that is a normed `ℚ_p`-algebra, `‖1 / n‖ ≤ n`: the inverse form of
 `Padic.inv_natCast_le_norm_natCast`. For `n = 0` the left side is `0`. -/

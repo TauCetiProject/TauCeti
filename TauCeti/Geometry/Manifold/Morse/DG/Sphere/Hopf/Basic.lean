@@ -62,9 +62,15 @@ the class of the coefficient of `p`. In degree `-3` it is an isomorphism onto `H
 only critical point of index `2`, every nonzero class of degree `-3` is therefore detected on the
 top column `E^∞_{2,*}` of the index spectral sequence
 (`TauCeti.IsAdaptedPseudoGradient.indexToTopColumnEInfty_ne_zero_hopfSphere2`). This is the DG Morse
-form of the statement that `[S³]` lives over `[S²]` with `j_![S³] = [S¹]`, whose topological form
-is `TauCeti.IsFundamentalClass.livesOverFundamentalClass_hopfHom`; the identification of the
-component at the maximum with the shriek map of the inclusion of a point is not made here.
+form of the statement that `[S³]` lives over `[S²]`, whose topological form is
+`TauCeti.IsFundamentalClass.livesOverFundamentalClass_hopfHom`. For a Morse–Smale map whose
+source function `-f₀` has a single critical point and a continuation chain system representing
+fundamental classes, the component at the maximum detects the shriek map `i_!` of the inclusion of
+a point, which therefore kills no nonzero class of degree `-3`; this is drawn in
+`TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Umkehr`. The component at the maximum of the
+generator is the class `[S¹]` of the fibre, but the value `i_![S³] = [S¹]` is not computed: `i_!`
+is, up to sign, that component multiplied by the class of an entry of the continuation cocycle
+between the minima.
 
 A twisted complex in which the loops act trivially would instead have the homology
 `H_*(S²) ⊗ H_*(S¹)` of the trivial fibration, with `k` in degrees `-1` and `-2` as well; here these
@@ -481,9 +487,10 @@ include hp in
 as `TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_zero_and_apply_eq_hopfSphere2`
 provides. The component at the maximum sends its class to the class of `x₀ · x` in
 `H^{-1}(C_*(F')) = H₁(F')`, a generator of the homology of the circle fibre of the Hopf map
-(`TauCeti.exists_smul_op_sphereAttachingChain_smul_point_add_eq_hopfSphere2`). This is the DG Morse
-form of `j_![S³] = [S¹]`, with the component at the maximum in the place of the shriek map of the
-inclusion of a point. -/
+(`TauCeti.exists_smul_op_sphereAttachingChain_smul_point_add_eq_hopfSphere2`). So the component at
+the maximum sends the generator to `[S¹]`. It is related to the shriek map `i_!` of the inclusion
+of a point in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Umkehr` only up to an entry of the
+continuation cocycle between the minima, and the value of `i_!` is not computed. -/
 theorem coe_dgMorseMaxComponent_homologyπ_hopfSphere2 (g : (𝒦).X (-3))
     (hg : ((𝒦).d (-3) (-3 + 1)).hom g = 0) (hgp : (𝒦e (-3) g : _ → 𝓕) p = α₁) :
     (μ (((𝒦).homologyπ (-3)).hom ((𝒦).moduleCatCyclesMk g (-3 + 1) (by simp) hg)) :
@@ -558,10 +565,12 @@ in total degree `-3`, bijectively onto `H^{-1}(C_*(F')) = H₁(F')`. Both are fr
 the class of a cycle `g` whose coefficient of `p` is `x₀ · x` and on the class of `x₀ · x`
 (`TauCeti.IsAdaptedPseudoGradient.coe_dgMorseMaxComponent_homologyπ_hopfSphere2`). In the
 homological grading it is a map `H₃ → H₁(F')` from the DG Morse homology in the degree of the
-fundamental class of the total space `S³`, which stands in the place of the shriek map of the
-inclusion of a point of `S²`; that identification is not made here. It holds for every twisting
-chain system: unlike the vanishing in the degrees `-1` and `-2`, it does not need the
-Barraud–Cornea entry to be a unit multiple of the attaching cycle. -/
+fundamental class of the total space `S³`. The bijectivity holds for every twisting chain system:
+unlike the vanishing in the degrees `-1` and `-2`, it does not need the Barraud–Cornea entry to be
+a unit multiple of the attaching cycle. Under the hypotheses of
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`, the
+component at the maximum detects the shriek map of the inclusion of a point of `S²`
+(`TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Umkehr`). -/
 theorem bijective_dgMorseMaxComponent_hopfSphere2 : Function.Bijective μ :=
   ⟨injective_dgMorseMaxComponent_hopfSphere2 hp hq,
     surjective_dgMorseMaxComponent_hopfSphere2 hp hq⟩
