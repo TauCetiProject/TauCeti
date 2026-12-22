@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
-public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Hermitian representation counts in the linear-first convention
@@ -46,29 +44,6 @@ namespace LinearMap
 variable {R m n : Type*} [Fintype m] [CommSemiring R] [StarRing R]
   {V W : Type*} [AddCommMonoid V] [Module R V]
   [AddCommMonoid W] [Module R W] [Fintype n] [DecidableEq n] [DecidableEq m]
-
-/-- The representation count on conjugate-first Gram matrices counts all linear maps
-preserving the forms. -/
-theorem hermitianRepresentationCount_toMatrix₂ (G : W →ₗ⋆[R] W →ₗ[R] R)
-    (B : V →ₗ⋆[R] V →ₗ[R] R) (b : Basis n R V) (c : Basis m R W) :
-    hermitianRepresentationCount (toMatrix₂ c c G) (toMatrix₂ b b B) =
-      Nat.card {f : V →ₗ[R] W // ∀ x y, G (f x) (f y) = B x y} := by
-  rw [hermitianRepresentationCount_def]
-  symm
-  exact Nat.card_congr ((toMatrix b c).toEquiv.subtypeEquiv fun f ↦
-    (G.conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix_eq_iff B b c f).symm)
-
-/-- The embedding count on conjugate-first Gram matrices counts exactly the injective linear
-maps preserving the forms. -/
-theorem hermitianEmbeddingCount_toMatrix₂ (G : W →ₗ⋆[R] W →ₗ[R] R)
-    (B : V →ₗ⋆[R] V →ₗ[R] R) (b : Basis n R V) (c : Basis m R W) :
-    hermitianEmbeddingCount (toMatrix₂ c c G) (toMatrix₂ b b B) =
-      Nat.card {f : V →ₗ[R] W // (∀ x y, G (f x) (f y) = B x y) ∧ Function.Injective f} := by
-  rw [hermitianEmbeddingCount_def]
-  symm
-  exact Nat.card_congr ((toMatrix b c).toEquiv.subtypeEquiv fun f ↦
-    and_congr (G.conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix_eq_iff B b c f).symm
-      (f.injective_toMatrix_mulVecLin_iff b c).symm)
 
 variable (G : W →ₗ[R] W →ₗ⋆[R] R) (B : V →ₗ[R] V →ₗ⋆[R] R)
   (b : Basis n R V) (c : Basis m R W)
