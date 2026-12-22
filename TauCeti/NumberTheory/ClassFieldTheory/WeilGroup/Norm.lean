@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Subring.Units
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Abelianization
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
 public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 
@@ -18,7 +19,10 @@ is `w ↦ q ^ deg(w)`, with the arithmetic normalization of `weilDegree`. It is 
 homomorphism into the positive real units and its kernel is inertia. On the abelianized
 Weil group it is given by the same formula in terms of the abelianized degree.
 
-Arithmetic Frobenius has degree one and norm `q`.
+Arithmetic Frobenius has degree one and norm `q`. Since the local Artin map `weilArtinMap K`
+is arithmetic, the norm of the Artin symbol of `x ∈ Kˣ` is `|x|_K⁻¹`, the inverse of the
+normalized absolute value: a uniformizer, of absolute value `q⁻¹`, goes to an element of norm `q`.
+The norm `w ↦ |Art⁻¹(w)|_K` is therefore the inverse of the Weil norm, not the Weil norm itself.
 See Gross and Reeder, *Arithmetic invariants of discrete Langlands parameters*, §2, and
 Haines, *The stable Bernstein center and test functions for Shimura varieties*, §4.
 -/
@@ -29,7 +33,11 @@ noncomputable section
 
 open _root_.ValuativeRel
 
+open scoped NNRat
+
 namespace TauCeti.ClassFieldTheory
+
+section Norm
 
 variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
@@ -109,5 +117,22 @@ theorem coe_weilAbsNormAbelianization (w : TopologicalAbelianization (WeilGroup 
       (Nat.card 𝓀[K] : ℝ) ^ (weilDegreeAbelianization K w).toAdd := by
   induction w using QuotientGroup.induction_on with
   | H w => simp
+
+end Norm
+
+section ArtinMap
+
+variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+
+/-- **The Weil norm of an Artin symbol is the inverse absolute value**: `‖Art(x)‖ = |x|_K⁻¹` for
+every `x ∈ Kˣ`, in every characteristic. In characteristic zero `localWeilArtinEquiv K x` is
+`weilArtinMap K x` (`localWeilArtinEquiv_apply`), so the same formula holds for it. -/
+theorem coe_weilAbsNormAbelianization_weilArtinMap (x : Kˣ) :
+    ((weilAbsNormAbelianization K (weilArtinMap K x) : ℝˣ) : ℝ) =
+      ((normalizedAbsoluteValue K (x : K) : ℚ≥0) : ℝ)⁻¹ := by
+  rw [coe_weilAbsNormAbelianization, weilDegreeAbelianization_weilArtinMap,
+    coe_normalizedAbsoluteValue_eq_zpow, zpow_neg, inv_inv]
+
+end ArtinMap
 
 end TauCeti.ClassFieldTheory
