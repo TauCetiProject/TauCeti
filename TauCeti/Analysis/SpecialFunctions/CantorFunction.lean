@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.Real.OfDigits
 public import TauCeti.MeasureTheory.Measure.Lebesgue.CantorSet
-public import TauCeti.MeasureTheory.Measure.Stieltjes
+public import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun

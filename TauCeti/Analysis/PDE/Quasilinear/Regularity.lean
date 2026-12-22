@@ -155,7 +155,7 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
       (mu := volume) (lam := lam) (Lam := Lam)
   obtain ⟨γ, hγ, hγα₀, hγr, hγq⟩ :=
     exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hqn
-  obtain ⟨C, -, hDG⟩ := hDG hr hrn hq hqn hγ hγα₀ hγr.le hγq.le
+  obtain ⟨C, -, hDG⟩ := hDG hr.le hrn hq hqn hγ hγα₀ hγr.le hγq.le
   -- Restrict the equation to the bounded open set `B = S_R`.
   obtain ⟨B, hBdef⟩ : ∃ B : Opens (EuclideanSpace ℝ (Fin (n + 1))),
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) = thickening R S :=

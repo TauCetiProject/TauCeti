@@ -77,6 +77,20 @@ def recessionCone (R : Type*) [Semiring R] [PartialOrder R] [IsOrderedRing R]
 theorem mem_recessionCone {P : Set V} {v : V} :
     v ∈ recessionCone R P ↔ ∀ x ∈ P, ∀ t : R, 0 ≤ t → x + t • v ∈ P := (Iff.rfl)
 
+/-- The recession cone of a preimage under a surjective linear map is the preimage
+of the recession cone. -/
+theorem recessionCone_preimage {W : Type*} [AddCommMonoid W] [Module R W]
+    {f : V →ₗ[R] W} (hf : Function.Surjective f) (P : Set W) :
+    recessionCone R (f ⁻¹' P) = (recessionCone R P).comap f := by
+  ext v
+  rw [PointedCone.mem_comap, mem_recessionCone, mem_recessionCone]
+  simp only [mem_preimage, map_add, map_smul]
+  constructor
+  · intro h y
+    obtain ⟨x, rfl⟩ := hf y
+    exact h x
+  · exact fun h x ↦ h (f x)
+
 /-- The recession cone of the empty set is the whole space, by vacuity. -/
 @[simp]
 theorem recessionCone_empty : recessionCone R (∅ : Set V) = ⊤ := by
