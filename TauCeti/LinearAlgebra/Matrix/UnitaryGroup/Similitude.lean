@@ -65,6 +65,8 @@ nondegenerate.
 * `Matrix.mem_similitudeGroupOf_id_iff`: for `σ` the identity, membership is `gᵀ Q g = c Q`.
 * `Matrix.similitudeGroupOf.mem_range_toGL_id_iff`: for `σ` the identity, the matrices of the
   similitudes are the `g` with `gᵀ Q g = c Q` for some unit `c`.
+* `Matrix.pos_of_transpose_mul_self_eq_smul_one`: over an ordered semiring, the nonzero multiplier
+  `c` of `hᵀ h = c • 1` is positive.
 * `Matrix.mem_similitudeGroupOf_transpose_mul_mul_iff`,
   `Matrix.natCard_similitudeGroupOf_transpose_mul_mul`, `Matrix.natCard_similitudeGroupOf_reindex`:
   for `σ` the identity, congruence by an invertible `P` conjugates the similitudes by `P`, and the
@@ -280,6 +282,16 @@ theorem natCard_similitudeGroupOf_reindex {m : Type*} [Fintype m] [DecidableEq m
   rw [mem_similitudeGroupOf_id_iff, mem_similitudeGroupOf_id_iff, ← (reindex e e).apply_eq_iff_eq,
     hf₁, hf₂]
   simp [submatrix_smul]
+
+/-- **The multiplier of an orthogonal similitude is positive.** Over an ordered semiring, if
+`hᵀ h = c • 1` for a nonzero `c`, then `c > 0`: it is the squared length of a column of `h`. -/
+theorem pos_of_transpose_mul_self_eq_smul_one {R : Type*} [Semiring R] [LinearOrder R]
+    [IsOrderedRing R] [ExistsAddOfLE R] [Nonempty n] {h : Matrix n n R} {c : R}
+    (hc : hᵀ * h = c • 1) (hc0 : c ≠ 0) : 0 < c := by
+  obtain ⟨i⟩ := ‹Nonempty n›
+  have hii := congrFun (congrFun hc i) i
+  rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one] at hii
+  exact lt_of_le_of_ne (hii ▸ Finset.sum_nonneg fun j _ ↦ mul_self_nonneg _) hc0.symm
 
 end Identity
 

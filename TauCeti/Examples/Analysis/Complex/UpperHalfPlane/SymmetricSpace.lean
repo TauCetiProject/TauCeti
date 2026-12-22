@@ -34,22 +34,22 @@ noncomputable def dilationGL : GL (Fin 2) ℝ :=
   GeneralLinearGroup.mkOfDetNeZero !![2, 0; 0, 1] (by norm_num [det_fin_two])
 
 /-- `diag(-1, 1)` is orthogonal, so it lies in `ℝ^× · O(2)`. -/
-theorem reflectionGL_mem : reflectionGL ∈ (generalLinear 2).conformalCompactSubgroup := by
-  rw [mem_generalLinear_conformalCompactSubgroup_iff]
+theorem reflectionGL_mem : reflectionGL ∈ (generalLinear 2).similitudeSubgroup := by
+  rw [mem_generalLinear_similitudeSubgroup_iff]
   refine ⟨1, ?_⟩
   ext i j
   fin_cases i <;> fin_cases j <;> simp [reflectionGL, Matrix.mul_apply, Fin.sum_univ_two]
 
 -- `2 · 1` is a scalar, so it lies in `ℝ^× · O(2)` (with `gᵀ g = 4 · 1`).
-example : scalarGL ∈ (generalLinear 2).conformalCompactSubgroup := by
-  rw [mem_generalLinear_conformalCompactSubgroup_iff]
+example : scalarGL ∈ (generalLinear 2).similitudeSubgroup := by
+  rw [mem_generalLinear_similitudeSubgroup_iff]
   refine ⟨Units.mk0 4 four_ne_zero, ?_⟩
   ext i j
   fin_cases i <;> fin_cases j <;> norm_num [scalarGL, Matrix.mul_apply, Fin.sum_univ_two]
 
 -- `diag(2, 1)` does not lie in `ℝ^× · O(2)`: `gᵀ g = diag(4, 1)` is not scalar.
-example : dilationGL ∉ (generalLinear 2).conformalCompactSubgroup := by
-  rw [mem_generalLinear_conformalCompactSubgroup_iff]
+example : dilationGL ∉ (generalLinear 2).similitudeSubgroup := by
+  rw [mem_generalLinear_similitudeSubgroup_iff]
   rintro ⟨u, hu⟩
   have h₀₀ := congrFun₂ hu 0 0
   have h₁₁ := congrFun₂ hu 1 1
@@ -65,7 +65,7 @@ example : (UpperHalfPlane.symmetricSpaceHomeomorph (QuotientGroup.mk dilationGL)
 
 -- The orientation-reversing reflection `diag(-1, 1)`, acting by `z ↦ -conj z`, fixes `i`.
 example : reflectionGL • UpperHalfPlane.I = UpperHalfPlane.I := by
-  rw [← MulAction.mem_stabilizer_iff, UpperHalfPlane.stabilizer_I_eq_conformalCompactSubgroup]
+  rw [← MulAction.mem_stabilizer_iff, UpperHalfPlane.stabilizer_I_eq_similitudeSubgroup]
   exact reflectionGL_mem
 
 end TauCeti.UpperHalfPlaneSymmetricSpaceExamples

@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.ProperAction
+public import TauCeti.Analysis.Complex.UpperHalfPlane.UpperLowerHalfPlane
 public import TauCeti.Analysis.Matrix.Cartan.Closed.SymmetricSpace.Conformal
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
-import TauCeti.Analysis.Complex.UpperHalfPlane.UpperLowerHalfPlane
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
 
 /-!
 # The upper half-plane as the symmetric space of `GL(2, ℝ)`
 
 The symmetric space of `GL₂` over `ℚ`, with the positive scalars `A = ℝ_{>0} · 1` of the split
 centre removed, is `GL(2, ℝ) ⧸ K A` for `K = O(2)`, and `K A = ℝ^× · O(2)` is the group of
-orthogonal similitudes (`TauCeti.FiniteCartanMatrixModel.conformalCompactSubgroup` for the model
+orthogonal similitudes (`TauCeti.FiniteCartanMatrixModel.similitudeSubgroup` for the model
 `TauCeti.FiniteCartanMatrixModel.generalLinear 2`). This file identifies it with the upper
 half-plane `ℍ` under Mathlib's action `UpperHalfPlane.glAction`, in which a matrix of negative
 determinant acts by a Möbius transformation followed by complex conjugation.
@@ -33,7 +34,7 @@ the two-sheeted `ℍ^± = GL(2, ℝ) ⧸ ℝ^× · SO(2)` of `TauCeti.UpperLower
 
 ## Main declarations
 
-* `TauCeti.UpperHalfPlane.stabilizer_I_eq_conformalCompactSubgroup`: the stabilizer of `i` is
+* `TauCeti.UpperHalfPlane.stabilizer_I_eq_similitudeSubgroup`: the stabilizer of `i` is
   `ℝ^× · O(2)`.
 * `TauCeti.UpperHalfPlane.symmetricSpaceHomeomorph`: the equivariant homeomorphism
   `GL(2, ℝ) ⧸ ℝ^× · O(2) ≃ₜ ℍ`, `g ↦ g • i`.
@@ -52,80 +53,50 @@ open Matrix UpperHalfPlane TauCeti.FiniteCartanMatrixModel
 
 namespace TauCeti.UpperHalfPlane
 
-/-- The entries of `gᵀ g` for a `2 × 2` matrix `g = !![a, b; c, d]`: it is the scalar `u` exactly
-when `a² + c² = u`, `ab + cd = 0` and `b² + d² = u`. -/
-private theorem transpose_mul_self_eq_smul_one_iff (g : Matrix (Fin 2) (Fin 2) ℝ) (u : ℝ) :
-    gᵀ * g = u • 1 ↔ g 0 0 * g 0 0 + g 1 0 * g 1 0 = u ∧ g 0 0 * g 0 1 + g 1 0 * g 1 1 = 0 ∧
-      g 0 1 * g 0 1 + g 1 1 * g 1 1 = u := by
-  constructor
-  · intro h
-    have e (i j : Fin 2) : (gᵀ * g) i j = (u • (1 : Matrix (Fin 2) (Fin 2) ℝ)) i j := by rw [h]
-    refine ⟨?_, ?_, ?_⟩
-    · simpa [Matrix.mul_apply, Fin.sum_univ_two] using e 0 0
-    · simpa [Matrix.mul_apply, Fin.sum_univ_two] using e 0 1
-    · simpa [Matrix.mul_apply, Fin.sum_univ_two] using e 1 1
-  · rintro ⟨h₀₀, h₀₁, h₁₁⟩
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> linarith
-
 /-- **The stabilizer of `i` in `GL(2, ℝ)` is `ℝ^× · O(2)`**, the group of orthogonal similitudes
 `K A` of the model `GL(2, ℝ)`: `g` fixes `i` exactly when `gᵀ g` is a nonzero scalar matrix. -/
-theorem stabilizer_I_eq_conformalCompactSubgroup :
+theorem stabilizer_I_eq_similitudeSubgroup :
     MulAction.stabilizer (GL (Fin 2) ℝ) UpperHalfPlane.I =
-      (generalLinear 2).conformalCompactSubgroup := by
+      (generalLinear 2).similitudeSubgroup := by
   ext g
-  rw [MulAction.mem_stabilizer_iff, mem_generalLinear_conformalCompactSubgroup_iff]
-  have hdet : (g : Matrix (Fin 2) (Fin 2) ℝ).det = g 0 0 * g 1 1 - g 0 1 * g 1 0 :=
-    det_fin_two _
-  -- the identity `(ad - bc)² = (a² + c²)(b² + d²) - (ab + cd)²` for `g = !![a, b; c, d]`
-  have hL : (g 0 0 * g 1 1 - g 0 1 * g 1 0) ^ 2 =
-      (g 0 0 * g 0 0 + g 1 0 * g 1 0) * (g 0 1 * g 0 1 + g 1 1 * g 1 1) -
-        (g 0 0 * g 0 1 + g 1 0 * g 1 1) ^ 2 := by ring
+  rw [MulAction.mem_stabilizer_iff, mem_generalLinear_similitudeSubgroup_iff]
+  -- for a sign `ε = ±1` with `ε det g > 0`, the fixed-point criterion `a = ε d`, `b = -ε c` for
+  -- `g = !![a, b; c, d]` holds exactly when `gᵀ g` is a nonzero scalar, necessarily `ε det g`
+  have key (ε : ℝ) (hε : ε * ε = 1) (hdet : 0 < ε * (g : Matrix (Fin 2) (Fin 2) ℝ).det) :
+      (g 0 0 = ε * g 1 1 ∧ g 0 1 = -(ε * g 1 0)) ↔
+        ∃ u : ℝˣ, (g : Matrix (Fin 2) (Fin 2) ℝ)ᵀ * g = (u : ℝ) • 1 := by
+    rw [det_fin_two] at hdet
+    refine ⟨fun ⟨ha, hb⟩ ↦ ⟨Units.mk0 _ hdet.ne', ?_⟩, fun ⟨u, hu⟩ ↦ ?_⟩
+    · rw [Units.val_mk0, transpose_mul_self_eq_smul_one_iff_fin_two]
+      refine ⟨?_, ?_, ?_⟩
+      · linear_combination g 0 0 * ha + ε * g 1 0 * hb - g 1 0 * g 1 0 * hε
+      · linear_combination g 0 0 * hb - ε * g 1 0 * ha - g 1 0 * g 1 1 * hε
+      · linear_combination g 0 1 * hb - ε * g 1 1 * ha - g 1 1 * g 1 1 * hε
+    · obtain ⟨h₀₀, h₀₁, h₁₁⟩ := (transpose_mul_self_eq_smul_one_iff_fin_two _).1 hu
+      -- `(ε det g)² = det g ² = (a² + c²)(b² + d²) - (ab + cd)² = u²` with `ε det g, u > 0`
+      have hsq : (ε * (g 0 0 * g 1 1 - g 0 1 * g 1 0) - u) *
+          (ε * (g 0 0 * g 1 1 - g 0 1 * g 1 0) + u) = 0 := by
+        linear_combination (g 0 0 * g 1 1 - g 0 1 * g 1 0) ^ 2 * hε +
+          (g 0 1 * g 0 1 + g 1 1 * g 1 1) * h₀₀ + u * h₁₁ - (g 0 0 * g 0 1 + g 1 0 * g 1 1) * h₀₁
+      have hdu := sub_eq_zero.1 <| (mul_eq_zero.1 hsq).resolve_right <| ne_of_gt <|
+        add_pos_of_pos_of_nonneg hdet (h₀₀ ▸ add_nonneg (mul_self_nonneg _) (mul_self_nonneg _))
+      -- hence `(a - ε d)² + (b + ε c)² = 2u - 2ε det g = 0`
+      have h₁ : (g 0 0 - ε * g 1 1) ^ 2 + (g 0 1 + ε * g 1 0) ^ 2 = 0 := by
+        linear_combination h₀₀ + h₁₁ - 2 * hdu + (g 1 0 * g 1 0 + g 1 1 * g 1 1) * hε
+      constructor <;> nlinarith [sq_nonneg (g 0 0 - ε * g 1 1), sq_nonneg (g 0 1 + ε * g 1 0)]
   rcases g.det_ne_zero.lt_or_gt with hneg | hpos
   · rw [gl_smul_I_eq_I_iff_of_neg hneg]
-    refine ⟨fun ⟨ha, hb⟩ ↦ ⟨Units.mk0 (g 0 0 * g 0 0 + g 1 0 * g 1 0) ?_, ?_⟩, ?_⟩
-    · -- `det g = -(a² + c²)` is nonzero
-      refine fun h ↦ g.det_ne_zero ?_
-      rw [hdet]
-      linear_combination -h + g 0 0 * ha - g 1 0 * hb
-    · rw [Units.val_mk0, transpose_mul_self_eq_smul_one_iff]
-      refine ⟨rfl, ?_, ?_⟩ <;> rw [ha, hb] <;> ring
-    · rintro ⟨u, hu⟩
-      obtain ⟨h₀₀, h₀₁, h₁₁⟩ := (transpose_mul_self_eq_smul_one_iff _ _).1 hu
-      -- `det g = -u`, so `(a + d)² + (b - c)² = 2u + 2 det g = 0`
-      have hdu : g 0 0 * g 1 1 - g 0 1 * g 1 0 = -u := by
-        rw [h₀₀, h₀₁, h₁₁, sq (0 : ℝ), mul_zero, sub_zero, ← sq] at hL
-        rw [hdet] at hneg
-        nlinarith [sq_nonneg (g 0 0), sq_nonneg (g 1 0)]
-      have h₁ : (g 0 0 + g 1 1) ^ 2 + (g 0 1 - g 1 0) ^ 2 = 0 := by
-        linear_combination h₀₀ + h₁₁ + 2 * hdu
-      constructor <;> nlinarith [h₁, sq_nonneg (g 0 0 + g 1 1), sq_nonneg (g 0 1 - g 1 0)]
+    simpa using key (-1) (by norm_num) (by linarith)
   · rw [gl_smul_I_eq_I_iff_of_pos hpos]
-    refine ⟨fun ⟨ha, hb⟩ ↦ ⟨Units.mk0 (g 0 0 * g 0 0 + g 1 0 * g 1 0) ?_, ?_⟩, ?_⟩
-    · -- `det g = a² + c²` is nonzero
-      refine fun h ↦ g.det_ne_zero ?_
-      rw [hdet]
-      linear_combination h - g 0 0 * ha - g 1 0 * hb
-    · rw [Units.val_mk0, transpose_mul_self_eq_smul_one_iff]
-      refine ⟨rfl, ?_, ?_⟩ <;> rw [ha, hb] <;> ring
-    · rintro ⟨u, hu⟩
-      obtain ⟨h₀₀, h₀₁, h₁₁⟩ := (transpose_mul_self_eq_smul_one_iff _ _).1 hu
-      -- `det g = u`, so `(a - d)² + (b + c)² = 2u - 2 det g = 0`
-      have hdu : g 0 0 * g 1 1 - g 0 1 * g 1 0 = u := by
-        rw [h₀₀, h₀₁, h₁₁, sq (0 : ℝ), mul_zero, sub_zero, ← sq] at hL
-        rw [hdet] at hpos
-        nlinarith [sq_nonneg (g 0 0), sq_nonneg (g 1 0)]
-      have h₁ : (g 0 0 - g 1 1) ^ 2 + (g 0 1 + g 1 0) ^ 2 = 0 := by
-        linear_combination h₀₀ + h₁₁ - 2 * hdu
-      constructor <;> nlinarith [h₁, sq_nonneg (g 0 0 - g 1 1), sq_nonneg (g 0 1 + g 1 0)]
+    simpa using key 1 (by norm_num) (by linarith)
 
 /-- **The upper half-plane is the symmetric space of `GL(2, ℝ)`**: the orbit map `g ↦ g • i` of
 `UpperHalfPlane.glAction` induces a homeomorphism `GL(2, ℝ) ⧸ ℝ^× · O(2) ≃ₜ ℍ`. -/
 def symmetricSpaceHomeomorph :
-    GL (Fin 2) ℝ ⧸ (generalLinear 2).conformalCompactSubgroup ≃ₜ ℍ where
+    GL (Fin 2) ℝ ⧸ (generalLinear 2).similitudeSubgroup ≃ₜ ℍ where
   toFun := Quotient.lift (fun g ↦ g • UpperHalfPlane.I) fun a b hab ↦ by
     have h : a⁻¹ * b ∈ MulAction.stabilizer (GL (Fin 2) ℝ) UpperHalfPlane.I := by
-      rw [stabilizer_I_eq_conformalCompactSubgroup]
+      rw [stabilizer_I_eq_similitudeSubgroup]
       exact QuotientGroup.leftRel_apply.1 hab
     rw [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff] at h
     exact h.symm
@@ -133,7 +104,7 @@ def symmetricSpaceHomeomorph :
     QuotientGroup.mk (UpperLowerHalfPlane.sectionGL (UpperLowerHalfPlane.ofUpperHalfPlane z))
   left_inv q := by
     induction q using QuotientGroup.induction_on with | H g => ?_
-    refine QuotientGroup.eq.2 <| (SetLike.ext_iff.1 stabilizer_I_eq_conformalCompactSubgroup _).1 ?_
+    refine QuotientGroup.eq.2 <| (SetLike.ext_iff.1 stabilizer_I_eq_similitudeSubgroup _).1 ?_
     rw [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
     -- the lift evaluates on the class of `g` to `g • i`
     exact (UpperLowerHalfPlane.sectionGL_ofUpperHalfPlane_smul_I (g • UpperHalfPlane.I)).symm
@@ -150,9 +121,16 @@ theorem symmetricSpaceHomeomorph_mk (g : GL (Fin 2) ℝ) :
     symmetricSpaceHomeomorph (QuotientGroup.mk g) = g • UpperHalfPlane.I :=
   (rfl)
 
+/-- The point `z` corresponds to the class of `x + i y ↦ !![y, x; 0, 1]` at `z`. -/
+@[simp]
+theorem symmetricSpaceHomeomorph_symm_apply (z : ℍ) :
+    symmetricSpaceHomeomorph.symm z =
+      QuotientGroup.mk (UpperLowerHalfPlane.sectionGL (UpperLowerHalfPlane.ofUpperHalfPlane z)) :=
+  (rfl)
+
 /-- The homeomorphism `GL(2, ℝ) ⧸ ℝ^× · O(2) ≃ₜ ℍ` is `GL(2, ℝ)`-equivariant. -/
 theorem symmetricSpaceHomeomorph_smul (g : GL (Fin 2) ℝ)
-    (q : GL (Fin 2) ℝ ⧸ (generalLinear 2).conformalCompactSubgroup) :
+    (q : GL (Fin 2) ℝ ⧸ (generalLinear 2).similitudeSubgroup) :
     symmetricSpaceHomeomorph (g • q) = g • symmetricSpaceHomeomorph q := by
   induction q using QuotientGroup.induction_on with | H h => ?_
   rw [MulAction.Quotient.smul_mk, symmetricSpaceHomeomorph_mk, symmetricSpaceHomeomorph_mk,
