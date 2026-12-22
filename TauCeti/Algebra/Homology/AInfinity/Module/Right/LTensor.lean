@@ -7,11 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
-import Mathlib.Algebra.Algebra.Bilinear
+public import TauCeti.LinearAlgebra.Multilinear.TensorProduct
+import Mathlib.Data.Fin.Tuple.Take
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Ring.List
+import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Multilinear.Family
-import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
@@ -43,8 +45,13 @@ Leibniz rule they add up to twice `d_B (b₀ ⋯ bₙ)`, which vanishes in chara
 relation is multilinear in the algebra inputs: `TauCeti.ungradedStasheffCompMultilinear`,
 `TauCeti.ungradedStasheffDiffMultilinear` and `TauCeti.ungradedStasheffMulMultilinear` package its
 three kinds of terms as multilinear maps. So it suffices to check it on pure tensors
-(`MultilinearMap.ext_tmul`). The operations themselves are built with `MultilinearMap.tensorMap`
-from the operations of `M` and the ordered product of `B`.
+(`MultilinearMap.ext_tmul`). In arities `n ≥ 1` the operations are the extensions
+`MultilinearMap.lTensorMul` of the operations of `M` along `B`. The differential and product terms
+of any family extended in this way, with values in linear maps `M → N`, are computed on pure tensors
+in general (`TauCeti.ungradedStasheffDiff_lTensorMul_tmul`,
+`TauCeti.ungradedStasheffMul_lTensorMul_tmul`); they also enter the relations of the morphisms and
+homotopies `B ⊗ f` and `B ⊗ H` (`TauCeti.UngradedAInfinityRightModuleHom.lTensor`,
+`TauCeti.UngradedAInfinityRightModuleHom.Homotopy.lTensor`).
 
 The analogous construction for `ℤ`-graded `A∞` algebras, with Koszul signs, is
 `TauCeti.AInfinityAlgebra.tensorDGAlgebra`.
@@ -60,6 +67,8 @@ pure tensors of units.
 
 ## Main results
 
+* `TauCeti.ungradedStasheffDiff_lTensorMul_tmul` and `TauCeti.ungradedStasheffMul_lTensorMul_tmul`:
+  the differential and product terms of a family extended along `B`, on pure tensors.
 * `TauCeti.UngradedAInfinityRightModule.lTensor_act_tmul_tmul`: the operations on pure tensors.
 * `TauCeti.UngradedAInfinityRightModule.lTensor_act_smul`: the operations are `B`-linear, up to the
   Leibniz rule of `m₁`.
@@ -84,6 +93,54 @@ open Function
 
 namespace TauCeti
 
+/-! ### The terms of the relations of a family extended along `B` -/
+
+section Terms
+
+variable {R A M N B : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] [Ring B] [Algebra R B] {d : A →ₗ[R] A} {dB : B →ₗ[R] B}
+
+/-- **The differential terms of a family extended along `B`.** For a family `F` of multilinear
+maps with values in linear maps `M → N`, the differential terms of the family `B ⊗ F`
+(`MultilinearMap.lTensorMul`) for the differential `d ⊗ 1 + 1 ⊗ d_B` of `A ⊗ B` are, on pure
+tensors, `b₀ b₁ ⋯ bₙ` tensored with the differential terms of `F`, plus `b₀ d_B (b₁ ⋯ bₙ)` tensored
+with `F (a₁, …, aₙ) m`, by the Leibniz rule for `d_B`. -/
+theorem ungradedStasheffDiff_lTensorMul_tmul (hB : IsUngradedDGAlgebra dB)
+    (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N)) (n : ℕ)
+    (a : Fin n → A) (b : Fin n → B) (b₀ : B) (m : M) :
+    ungradedStasheffDiff (V := B ⊗[R] M →ₗ[R] B ⊗[R] N) (fun k => (F k).lTensorMul B)
+        (ungradedTensorDifferential d dB) n (fun i => a i ⊗ₜ[R] b i) (b₀ ⊗ₜ[R] m) =
+      (b₀ * (List.ofFn b).prod) ⊗ₜ[R] ungradedStasheffDiff F d n a m +
+        (b₀ * dB (List.ofFn b).prod) ⊗ₜ[R] F n a m := by
+  rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_apply, TensorProduct.tmul_sum,
+    map_prod_ofFn_of_leibniz dB hB.map_mul, Finset.mul_sum, TensorProduct.sum_tmul,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  -- Updating a tuple of pure tensors at `l` by a pure tensor updates both factor tuples.
+  have hu (x : A) (y : B) : update (fun i => a i ⊗ₜ[R] b i) l (x ⊗ₜ[R] y) =
+      fun i => update a l x i ⊗ₜ[R] update b l y i :=
+    funext fun i => (apply_update₂ (fun _ => (· ⊗ₜ[R] ·)) a b l x y i).symm
+  rw [ungradedTensorDifferential_tmul, MultilinearMap.map_update_add, LinearMap.add_apply]
+  simp [hu]
+
+/-- **The product terms of a family extended along `B`**: on pure tensors, `b₀ b₁ ⋯ bₙ` tensored
+with the product terms of `F`. -/
+theorem ungradedStasheffMul_lTensorMul_tmul
+    (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N)) (n : ℕ)
+    (a : Fin n → A) (b : Fin n → B) (b₀ : B) (m : M) :
+    ungradedStasheffMul (V := B ⊗[R] M →ₗ[R] B ⊗[R] N) (fun k => (F k).lTensorMul B) n
+        (fun i => a i ⊗ₜ[R] b i) (b₀ ⊗ₜ[R] m) =
+      (b₀ * (List.ofFn b).prod) ⊗ₜ[R] ungradedStasheffMul F n a m := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ_apply, TensorProduct.tmul_sum]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [funext (Algebra.TensorProduct.contractNth_tmul (R := R) l.castSucc a b),
+      MultilinearMap.lTensorMul_tmul_tmul, List.prod_ofFn_contractNth]
+
+end Terms
+
 /-! ### The module `B ⊗ M` over `A ⊗ B` -/
 
 namespace UngradedAInfinityRightModule
@@ -91,26 +148,7 @@ namespace UngradedAInfinityRightModule
 variable {R A M B : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module R M]
   [Ring B] [Algebra R B]
 
-private noncomputable def lTensorEval : (M →ₗ[R] M) ⊗[R] B →ₗ[R] (B ⊗[R] M →ₗ[R] B ⊗[R] M) :=
-  TensorProduct.lift
-    ((TensorProduct.mapBilinear (RingHom.id R) B M B M).flip.compl₂ (LinearMap.mul R B).flip)
-
-private theorem lTensorEval_tmul_tmul (φ : M →ₗ[R] M) (b b₀ : B) (m : M) :
-    lTensorEval (φ ⊗ₜ[R] b) (b₀ ⊗ₜ[R] m) = (b₀ * b) ⊗ₜ[R] φ m := by
-  simp [lTensorEval]
-
-
 variable {d : A →ₗ[R] A} (Mm : UngradedAInfinityRightModule d M) (dB : B →ₗ[R] B)
-
-/-- The evaluation map is `B`-linear for left multiplication on the factor `B`. -/
-private theorem lTensorEval_smul (z : (M →ₗ[R] M) ⊗[R] B) (b : B) (y : B ⊗[R] M) :
-    lTensorEval z (b • y) = b • lTensorEval z y := by
-  induction z using TensorProduct.inductionOn with
-  | tmul φ c =>
-    induction y using TensorProduct.inductionOn with
-    | tmul b₀ m => simp [TensorProduct.smul_tmul', lTensorEval_tmul_tmul, mul_assoc]
-    | add y y' hy hy' => simp only [smul_add, map_add, hy, hy']
-  | add z z' hz hz' => simp only [map_add, LinearMap.add_apply, hz, hz', smul_add]
 
 /-- `d_B ⊗ 1` satisfies the Leibniz rule for left multiplication on the factor `B`. -/
 private theorem rTensor_smul {dB : B →ₗ[R] B} (hB : IsUngradedDGAlgebra dB) (b : B)
@@ -121,20 +159,13 @@ private theorem rTensor_smul {dB : B →ₗ[R] B} (hB : IsUngradedDGAlgebra dB) 
 
 private noncomputable def lTensorAct : (n : ℕ) →
     MultilinearMap (RingHom.id R) (fun _ : Fin n => A ⊗[R] B) (B ⊗[R] M →ₗ[R] B ⊗[R] M)
-  | 0 => lTensorEval.compMultilinearMap
-      ((Mm.act 0).tensorMap (MultilinearMap.mkPiAlgebraFin R 0 B)) +
-      MultilinearMap.constOfIsEmpty (RingHom.id R) _ (dB.rTensor M)
-  | n + 1 => lTensorEval.compMultilinearMap
-      ((Mm.act (n + 1)).tensorMap (MultilinearMap.mkPiAlgebraFin R (n + 1) B))
+  | 0 => (Mm.act 0).lTensorMul B + MultilinearMap.constOfIsEmpty (RingHom.id R) _ (dB.rTensor M)
+  | n + 1 => (Mm.act (n + 1)).lTensorMul B
 
 private theorem lTensorAct_tmul_tmul (n : ℕ) (a : Fin n → A) (b : Fin n → B) (b₀ : B) (m : M) :
     Mm.lTensorAct dB n (fun i => a i ⊗ₜ[R] b i) (b₀ ⊗ₜ[R] m) =
       (b₀ * (List.ofFn b).prod) ⊗ₜ[R] Mm.act n a m + if n = 0 then dB b₀ ⊗ₜ[R] m else 0 := by
-  cases n <;> simp [lTensorAct, lTensorEval_tmul_tmul, MultilinearMap.mkPiAlgebraFin_apply]
-
-private theorem prod_ofFn_eq_one {j : ℕ} (hj : j = 0) (f : Fin j → B) : (List.ofFn f).prod = 1 := by
-  subst hj
-  simp
+  cases n <;> simp [lTensorAct]
 
 variable {dB}
 
@@ -161,58 +192,35 @@ private theorem lTensorAct_comp_tmul (hB : IsUngradedDGAlgebra dB) {n : ℕ} (k 
     split_ifs with h
     · have hact : Mm.act k (fun l => a ⟨l, by omega⟩) = Mm.act n a :=
         multilinearFamily_congr Mm.act h fun _ => rfl
-      rw [← hπ, prod_ofFn_eq_one (by omega) (fun l : Fin (n - k) => b ⟨k + l, by omega⟩),
-        mul_one, hact]
+      rw [hact, show List.ofFn (fun l : Fin k => b ⟨l, by omega⟩) = (List.ofFn b).take k from
+        Fin.ofFn_take_eq_take_ofFn (by omega) b, List.take_of_length_le (by simp [h])]
     · rfl
   · split_ifs with h
     · have hact : Mm.act (n - k) (fun l => a ⟨k + l, by omega⟩) = Mm.act n a :=
         multilinearFamily_congr Mm.act (by omega) fun l => congrArg a (Fin.ext (by simp [h]))
-      rw [← hπ, prod_ofFn_eq_one h (fun l : Fin k => b ⟨l, by omega⟩), one_mul, hact]
+      rw [hact, Fin.ofFn_drop_eq_drop_ofFn, h, List.drop_zero]
     · rfl
 
-private theorem stasheffDiff_lTensorAct_tmul (hB : IsUngradedDGAlgebra dB) (n : ℕ) (a : Fin n → A)
-    (b : Fin n → B) (b₀ : B) (m : M) :
-    ungradedStasheffDiff (V := B ⊗[R] M →ₗ[R] B ⊗[R] M) (Mm.lTensorAct dB)
-        (ungradedTensorDifferential d dB) n (fun i => a i ⊗ₜ[R] b i) (b₀ ⊗ₜ[R] m) =
-      (b₀ * (List.ofFn b).prod) ⊗ₜ[R] ungradedStasheffDiff Mm.act d n a m +
-        (b₀ * dB (List.ofFn b).prod) ⊗ₜ[R] Mm.act n a m := by
-  rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_apply, TensorProduct.tmul_sum,
-    map_prod_ofFn_of_leibniz dB hB.map_mul, Finset.mul_sum, TensorProduct.sum_tmul,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun l _ => ?_
-  have hn : n ≠ 0 := Nat.pos_iff_ne_zero.mp l.pos
-  -- Updating a tuple of pure tensors at `l` by a pure tensor updates both factor tuples.
-  have hu (x : A) (y : B) : update (fun i => a i ⊗ₜ[R] b i) l (x ⊗ₜ[R] y) =
-      fun i => update a l x i ⊗ₜ[R] update b l y i :=
-    funext fun i => (apply_update₂ (fun _ => (· ⊗ₜ[R] ·)) a b l x y i).symm
-  rw [ungradedTensorDifferential_tmul, MultilinearMap.map_update_add, LinearMap.add_apply]
-  simp [hu, lTensorAct_tmul_tmul, hn]
-
-private theorem stasheffMul_lTensorAct_tmul (n : ℕ) (a : Fin n → A) (b : Fin n → B) (b₀ : B)
-    (m : M) :
-    ungradedStasheffMul (V := B ⊗[R] M →ₗ[R] B ⊗[R] M) (Mm.lTensorAct dB) n (fun i => a i ⊗ₜ[R] b i)
-        (b₀ ⊗ₜ[R] m) =
-      (b₀ * (List.ofFn b).prod) ⊗ₜ[R] ungradedStasheffMul Mm.act n a m := by
+/-- The differential terms of `B ⊗ M` are those of the family `(Mm.act k).lTensorMul B`, which
+differs from the operations of `B ⊗ M` only in arity `0`. -/
+private theorem ungradedStasheffDiff_lTensorAct (D : A ⊗[R] B →ₗ[R] A ⊗[R] B) (n : ℕ) :
+    ungradedStasheffDiff (V := B ⊗[R] M →ₗ[R] B ⊗[R] M) (Mm.lTensorAct dB) D n =
+      ungradedStasheffDiff (fun k => (Mm.act k).lTensorMul B) D n := by
+  funext a
+  simp only [ungradedStasheffDiff_def]
   cases n with
   | zero => simp
-  | succ n =>
-    rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ_apply, TensorProduct.tmul_sum]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    have hn : n ≠ 0 := Nat.pos_iff_ne_zero.mp l.pos
-    rw [funext (Algebra.TensorProduct.contractNth_tmul (R := R) l.castSucc a b),
-      lTensorAct_tmul_tmul, ite_eq_right hn, add_zero, List.prod_ofFn_contractNth]
+  | succ n => simp only [lTensorAct]
 
-private theorem sum_ite_val_eq_last {N : Type*} [AddCommMonoid N] (n : ℕ) (y : N) :
-    ∑ k : Fin (n + 1), (if (k : ℕ) = n then y else 0) = y := by
-  have h (k : Fin (n + 1)) : (if (k : ℕ) = n then y else 0) = if k = Fin.last n then y else 0 := by
-    simp [Fin.ext_iff]
-  simp only [h, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-
-private theorem sum_ite_val_eq_zero {N : Type*} [AddCommMonoid N] (n : ℕ) (y : N) :
-    ∑ k : Fin (n + 1), (if (k : ℕ) = 0 then y else 0) = y := by
-  have h (k : Fin (n + 1)) : (if (k : ℕ) = 0 then y else 0) = if k = 0 then y else 0 := by
-    exact if_congr Fin.val_eq_zero_iff rfl rfl
-  simp only [h, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+/-- The product terms of `B ⊗ M` are those of the family `(Mm.act k).lTensorMul B`. -/
+private theorem ungradedStasheffMul_lTensorAct (n : ℕ) :
+    ungradedStasheffMul (V := B ⊗[R] M →ₗ[R] B ⊗[R] M) (Mm.lTensorAct dB) n =
+      ungradedStasheffMul (fun k => (Mm.act k).lTensorMul B) n := by
+  funext a
+  rcases n with _ | _ | n
+  · simp
+  · simp [ungradedStasheffMul_succ]
+  · simp only [ungradedStasheffMul_succ, lTensorAct]
 
 private theorem lTensorAct_stasheff [CharP R 2] (hB : IsUngradedDGAlgebra dB) (n : ℕ)
     (x : Fin n → A ⊗[R] B) (y : B ⊗[R] M) :
@@ -237,8 +245,10 @@ private theorem lTensorAct_stasheff [CharP R 2] (hB : IsUngradedDGAlgebra dB) (n
     ungradedStasheffComp_def]
   -- The composite terms.
   rw [Finset.sum_congr rfl fun k _ => Mm.lTensorAct_comp_tmul hB k a b b₀ m,
-    Finset.sum_add_distrib, Finset.sum_add_distrib, sum_ite_val_eq_last, sum_ite_val_eq_zero,
-    ← TensorProduct.tmul_sum, stasheffDiff_lTensorAct_tmul Mm hB, stasheffMul_lTensorAct_tmul]
+    Finset.sum_add_distrib, Finset.sum_add_distrib, sum_ite_val_eq, sum_ite_val_eq,
+    dite_eq_left n.lt_succ_self, dite_eq_left n.succ_pos,
+    ← TensorProduct.tmul_sum, ungradedStasheffDiff_lTensorAct, ungradedStasheffMul_lTensorAct,
+    ungradedStasheffDiff_lTensorMul_tmul hB, ungradedStasheffMul_lTensorMul_tmul]
   have h := Mm.stasheff n a m
   rw [ungradedStasheffComp_def] at h
   have hL := hB.map_mul b₀ (List.ofFn b).prod
@@ -278,6 +288,12 @@ theorem lTensor_act_tmul_tmul (n : ℕ) (a : Fin n → A) (b : Fin n → B) (b�
       (b₀ * (List.ofFn b).prod) ⊗ₜ[R] Mm.act n a m + if n = 0 then dB b₀ ⊗ₜ[R] m else 0 := by
   rw [lTensor_act, lTensorAct_tmul_tmul]
 
+/-- The operations of `B ⊗ M` with at least one algebra input are independent of the
+differential on `B`. -/
+theorem lTensor_act_succ_eq {dB' : B →ₗ[R] B} (hB' : IsUngradedDGAlgebra dB') (n : ℕ) :
+    (Mm.lTensor hB).act (n + 1) = (Mm.lTensor hB').act (n + 1) := by
+  rw [lTensor_act, lTensor_act, lTensorAct, lTensorAct]
+
 /-- **The operations of `B ⊗ M` are `B`-linear**, for left multiplication on the factor `B`,
 except that `m₁` satisfies the Leibniz rule `m₁(b • y) = b • m₁ y + d_B b • y`. -/
 theorem lTensor_act_smul (n : ℕ) (x : Fin n → A ⊗[R] B) (b : B) (y : B ⊗[R] M) :
@@ -286,12 +302,12 @@ theorem lTensor_act_smul (n : ℕ) (x : Fin n → A ⊗[R] B) (b : B) (y : B ⊗
   rw [lTensor_act]
   cases n with
   | zero =>
-    simp only [lTensorAct, _root_.add_apply, LinearMap.compMultilinearMap_apply,
+    simp only [lTensorAct, _root_.add_apply,
       MultilinearMap.constOfIsEmpty_apply, Function.const_apply, LinearMap.add_apply,
-      lTensorEval_smul, rTensor_smul hB, smul_add, ite_true]
+      MultilinearMap.lTensorMul_apply_smul, rTensor_smul hB, smul_add, ite_true]
     abel
   | succ n =>
-    simp only [lTensorAct, LinearMap.compMultilinearMap_apply, lTensorEval_smul,
+    simp only [lTensorAct, MultilinearMap.lTensorMul_apply_smul,
       Nat.succ_ne_zero, ite_false, add_zero]
 
 /-- **`B ⊗ M` is bounded when `M` is**: its operation `m_{n+1}`, `n ≥ 1`, vanishes when that of
@@ -299,8 +315,7 @@ theorem lTensor_act_smul (n : ℕ) (x : Fin n → A ⊗[R] B) (b : B) (y : B ⊗
 theorem lTensor_act_eq_zero {n : ℕ} (hn : n ≠ 0) (h : Mm.act n = 0) :
     (Mm.lTensor hB).act n = 0 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  rw [lTensor_act, lTensorAct, h, MultilinearMap.tensorMap_zero_left,
-    LinearMap.compMultilinearMap_zero]
+  rw [lTensor_act, lTensorAct, h, MultilinearMap.lTensorMul_zero]
 
 /-- The operations of `B ⊗ M` vanish from arity `K + 1` on when those of `M` vanish from arity `K`
 on. -/
@@ -321,9 +336,8 @@ theorem IsStrictlyUnital.lTensor {S T : Type*} {ι : S → A} {ιB : T → B}
     (Mm.lTensor hB).IsStrictlyUnital fun st : S × T => ι st.1 ⊗ₜ[R] ιB st.2 := by
   refine (Mm.lTensor hB).isStrictlyUnital_iff.2 fun n hn a i st hai => ?_
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show n ≠ 0 by omega)
-  rw [lTensor_act, lTensorAct, LinearMap.compMultilinearMap_apply,
-    MultilinearMap.tensorMap_apply_eq_zero _ (fun a' ha' => hMm.act_eq_zero hn ha') hai,
-    map_zero]
+  rw [lTensor_act, lTensorAct,
+    MultilinearMap.lTensorMul_apply_eq_zero (fun a' ha' => hMm.act_eq_zero hn ha') hai]
 
 end UngradedAInfinityRightModule
 

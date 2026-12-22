@@ -135,7 +135,8 @@ theorem cocharEquiv_apply (ψ : Multiplicative (σ →₀ ℤ) →* Multiplicati
 /-- The coordinate evaluation cocharacter corresponds to the standard coordinate vector. -/
 @[simp]
 theorem cocharEquiv_applyAddHom [DecidableEq σ] (i : σ) :
-    cocharEquiv (Finsupp.applyAddHom i).toMultiplicative = (Pi.single i 1 : σ → ℤ) := by
+    cocharEquiv (FunLike.evalAddMonoidHom (σ →₀ ℤ) i).toMultiplicative =
+      (Pi.single i 1 : σ → ℤ) := by
   ext j
   simp [cocharEquiv_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]
 
@@ -152,7 +153,7 @@ operation on the cocharacter lattice) corresponds to pointwise addition of coord
 theorem cocharEquiv_mul (ψ φ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) :
     cocharEquiv (ψ * φ) = cocharEquiv ψ + cocharEquiv φ := by
   ext i
-  simp [MonoidHom.mul_apply, toAdd_mul]
+  simp [mul_apply, toAdd_mul]
 
 /-- The **cocharacter lattice `X_*(T)`** as a `ℤ`-module, bundled: the additive form of
 `cocharEquiv`, identifying `Additive (Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ)` (the
@@ -210,6 +211,11 @@ theorem dotPairing_apply (m : σ →₀ ℤ) (v : σ → ℤ) :
     dotPairing m v = m.sum fun i c => c * v i := by
   simp only [dotPairing, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, Finsupp.llift_apply,
     Finsupp.lift_apply, smul_eq_mul]
+
+/-- The dot-product pairing of `m` with the coordinate vector `Pi.single i n` is `mᵢ n`. -/
+theorem dotPairing_single [DecidableEq σ] (m : σ →₀ ℤ) (i : σ) (n : ℤ) :
+    dotPairing m (Pi.single i n) = m i * n := by
+  simp +contextual [Pi.single_apply]
 
 /-- **The dot-product pairing computes the character–cocharacter pairing.** For a character
 `ofAdd m` and a cocharacter `ψ` (with coordinates `cocharEquiv ψ`), the pairing
@@ -286,7 +292,7 @@ theorem eq_zero_of_forall_pairing_eq_zero {m : σ →₀ ℤ}
     m = 0 := by
   ext j
   -- Pair against the coordinate cocharacter `m ↦ ofAdd (m j)`.
-  have hj := h (AddMonoidHom.toMultiplicative (Finsupp.applyAddHom j))
+  have hj := h (AddMonoidHom.toMultiplicative (FunLike.evalAddMonoidHom (σ →₀ ℤ) j))
   rw [DiagonalizableGroup.pairing_def] at hj
   simpa [AddMonoidHom.coe_toMultiplicative] using hj
 

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Probability.Distributions.Bernoulli
-public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.Kernel.Lazy
+public import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.Probability.MarkovChain.Coupling.Coalescing
 public import TauCeti.Probability.MarkovChain.Coupling.Mixing
 public import TauCeti.Probability.MarkovChain.Mixing
@@ -22,7 +22,9 @@ it stays put with probability `1/2`, steps to `x + 1` with probability `p/2` and
 probability `(1 - p)/2`. It is the lazy version `ProbabilityTheory.Kernel.lazyKernel` of the
 nearest-neighbour walk `cycleStep n p`, which steps to `x + 1` with probability `p` and to `x - 1`
 with probability `1 - p`. Every row is a probability measure and the uniform law is stationary,
-whatever `p` is. Once `n ≥ 3`, the walk is reversible for the uniform law only when `p = 1/2`.
+whatever `p` is. Under the uniform law, reversing `cycleStep n p` exchanges the probabilities
+of the two directions, even when the two neighbours coincide. Once `n ≥ 3`, the lazy walk
+is reversible for the uniform law only when `p = 1/2`.
 
 The main result is the coupling bound `4 t d(t) ≤ n²` on the distance `d(t)` to the uniform law,
 for every `t`, and its consequence `t_mix(1/4) ≤ n²`. The coupling `cycleWalkCoupling n p` moves
@@ -41,6 +43,8 @@ the initial potential, which is at most `n² / 4`.
   `cycleStep n p`.
 * `TauCeti.Probability.cycleWalk_apply_singleton`: the transition probabilities.
 * `TauCeti.Probability.cycleWalk_invariant_uniformOn`: the uniform law is stationary.
+* `TauCeti.Probability.cycleStep_invariant_uniformOn`: the non-lazy walk also preserves this law.
+* `TauCeti.Probability.posterior_cycleStep`: reversal replaces the drift parameter by `1 - p`.
 * `TauCeti.Probability.cycleWalk_isReversible_uniformOn_iff`: for `n ≥ 3`, the walk is reversible
   for the uniform law exactly when `p = 1/2`.
 * `TauCeti.Probability.cycleWalkCoupling`: the coupling that moves one walker chosen by a fair
@@ -58,6 +62,7 @@ the initial potential, which is at most `n² / 4`.
 
 * D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
   second edition, American Mathematical Society, 2017, Section 5.3.2 and Proposition 2.1.
+  See also Example 1.22 for time reversal of the non-lazy walk.
 -/
 
 public section
@@ -137,6 +142,21 @@ theorem cycleWalk_invariant_uniformOn (p : I) :
       sum_dirac_add_apply_singleton]
     rw [← add_smul, toNNReal_add_toNNReal_symm, one_smul]
   simp [uniformOn_univ, tsum_fintype, ← Finset.mul_sum, hsum, -cycleStep_apply]
+
+/-- The uniform law is stationary for the nearest-neighbour walk with any drift. -/
+theorem cycleStep_invariant_uniformOn (p : I) :
+    (cycleStep n p).Invariant (uniformOn Set.univ) := by
+  simpa only [cycleWalk_eq_lazyKernel, Kernel.invariant_lazyKernel_iff] using
+    cycleWalk_invariant_uniformOn (n := n) p
+
+variable (n) in
+/-- Reversing the nearest-neighbour walk under the uniform law exchanges the forward and
+backward probabilities. -/
+@[simp] theorem posterior_cycleStep (p : I) :
+    (cycleStep n p)†(uniformOn Set.univ) = cycleStep n (σ p) := by
+  refine Kernel.ext fun x ↦ Measure.ext_of_singleton fun y ↦ ?_
+  rw [(cycleStep_invariant_uniformOn p).posterior_uniformOn_apply_singleton]
+  simp [bernoulliMeasure_def, Pi.single_apply, sub_eq_iff_eq_add.trans eq_comm, add_comm]
 
 /-- **Reversibility of the lazy walk on the cycle.** Once `n ≥ 3`, the lazy walk on the cycle is
 reversible for the uniform law exactly when it has no drift, that is when `p = 1/2`. For other

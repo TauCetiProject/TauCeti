@@ -61,7 +61,8 @@ theorem DiscreteSeries.HasGap.le_glBlockCasimirEigenvalue_add_root
   let N : ℤ := Fintype.card n
   have hab' : a ≠ b := ne_of_apply_ne σ hab
   have hΛ (i : n) : 2 * Λ i = l i + R i - 2 * r i := by
-    rw [show r = _ from twoRhoOn_congr l (fun i j ↦ Int.decide_units_eq_one_eq_iff (σ i) (σ j))]
+    rw [show r = _ from
+      twoRhoOn_congr l fun i j ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq]
     exact hg.two_mul_lowestKType i
   -- The full-Casimir inequality and the absolute gap fix the direction of the root.
   have hq : 0 ≤ ∑ i : n, (N ^ 2 + μ i * (μ i + l i)) :=

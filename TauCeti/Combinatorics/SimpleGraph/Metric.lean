@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Metric
+public import Mathlib.Data.Nat.Dist
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
@@ -32,8 +33,12 @@ steps form a path of length `n`.
 
 ## Main results
 
+* `SimpleGraph.Walk.dist_getVert_eq`: distances along a shortest walk equal the distances
+  between the vertex indices.
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
+* `SimpleGraph.Adj.dist_le_two`: two vertices joined by a walk of two edges are at distance at
+  most `2`.
 * `SimpleGraph.card_adj_dist_add_card_add_card_eq_degree`: the degree of `y` is the number of its
   neighbours `z` with `dist x z + 1 = dist x y` (one step closer to `x`), `dist x z = dist x y`
   and `dist x z = dist x y + 1` (one step further away).
@@ -66,6 +71,12 @@ steps form a path of length `n`.
 * `SimpleGraph.exists_isPath_length_eq_of_infinite_supp`: if the connected component of `x` is
   infinite and the ball of radius `n` around `x` is finite, then some path of length `n` starts
   at `x`.
+* `SimpleGraph.disjoint_ball_of_add_le_edist_add_one`: open balls whose radii sum to at most one
+  more than the extended distance between their centres are disjoint.
+* `SimpleGraph.not_adj_of_add_le_edist_of_mem_ball`: no edge joins open balls whose radii sum
+  to at most the extended distance between their centres.
+* `SimpleGraph.edist_le_half_length_of_mem_support`: every vertex visited by a closed walk `p` at
+  `v` lies at extended distance at most `p.length / 2` from `v`.
 
 The leaf-distance lemmas are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean`, and the distance-`0` and distance-`1`
@@ -79,6 +90,18 @@ public section
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
+
+/-- Distances between vertices of a shortest walk are the distances between their indices. -/
+theorem Walk.dist_getVert_eq {u v : V} {p : G.Walk u v}
+    (hp : p.length = G.dist u v) {i j : ℕ} (hi : i ≤ p.length) (hj : j ≤ p.length) :
+    G.dist (p.getVert i) (p.getVert j) = Nat.dist i j := by
+  wlog hij : i ≤ j generalizing i j
+  · rw [dist_comm, Nat.dist_comm]
+    exact this hj hi (by omega)
+  have hshort := length_eq_dist_of_subwalk hp
+    (((p.drop i).isSubwalk_take (j - i)).trans (p.isSubwalk_drop i))
+  simpa only [Walk.take_length, Walk.drop_length, inf_eq_left.mpr (Nat.sub_le_sub_right hj i),
+    Walk.drop_getVert, Nat.add_sub_of_le hij, Nat.dist_eq_sub_of_le hij] using hshort.symm
 
 /-- A vertex at positive distance from `x` has a neighbour one step closer to `x`. -/
 theorem exists_adj_dist_add_one_eq {x v : V} (h : G.dist x v ≠ 0) :
@@ -101,6 +124,10 @@ theorem exists_adj_dist_eq {x y : V} {i : ℕ} (h : G.dist x y = i + 1) :
   have h1 := dist_comm (G := G) (u := y) (v := x)
   have h2 := dist_comm (G := G) (u := y) (v := u)
   exact ⟨u, hu.symm, by omega⟩
+
+/-- Two vertices joined by a walk of two edges are at distance at most `2`. -/
+theorem Adj.dist_le_two {a b c : V} (hab : G.Adj a b) (hbc : G.Adj b c) : G.dist a c ≤ 2 :=
+  G.dist_le (.cons hab (.cons hbc .nil))
 
 /-- If `y` is the only neighbour of `x`, then every vertex `b ≠ x` reachable from `x` is one step
 farther from `x` than from `y`. -/
@@ -171,6 +198,54 @@ theorem exists_isPath_length_eq_of_infinite_supp {x : V} {n : ℕ}
   rw [mem_ball, not_lt, edist_comm, ← hr.coe_dist_eq_edist] at hvb
   have hn : n ≤ G.dist x v := by exact_mod_cast hvb
   exact ⟨⟨_, p.take n⟩, hp.take n, by simp only [Walk.take_length]; omega⟩
+
+/-- Open balls whose radii sum to at most one more than the extended distance between their
+centres are disjoint. Infinite radii and centres in different components are allowed. -/
+theorem disjoint_ball_of_add_le_edist_add_one {a b : V} {r s : ℕ∞}
+    (h : r + s ≤ G.edist a b + 1) : Disjoint (G.ball a r) (G.ball b s) := by
+  refine Set.disjoint_left.mpr fun x hx hy ↦ ?_
+  rw [mem_ball] at hx hy
+  obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_lt hx)
+  obtain ⟨e, he⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_lt hy)
+  have htri : G.edist a b ≤ d + e := by
+    rw [hd, he]
+    exact (G.edist_triangle (v := x)).trans_eq (by rw [edist_comm])
+  obtain ⟨f, hf⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_le_ne_top (by simp) htri)
+  have hle : ((d + 1 + (e + 1) : ℕ) : ℕ∞) ≤ f + 1 := by
+    push_cast
+    exact (add_le_add (Order.add_one_le_of_lt (hd ▸ hx)) (Order.add_one_le_of_lt (he ▸ hy))).trans
+      (hf ▸ h)
+  rw [← hf] at htri
+  norm_cast at hle htri
+  omega
+
+/-- No edge joins open balls whose radii sum to at most the extended distance between their
+centres. -/
+theorem not_adj_of_add_le_edist_of_mem_ball {a b x y : V} {r s : ℕ∞}
+    (h : r + s ≤ G.edist a b) (hx : x ∈ G.ball a r) (hy : y ∈ G.ball b s) : ¬G.Adj x y := by
+  intro hxy
+  have hy' : x ∈ G.ball b (s + 1) := by
+    rw [mem_ball] at hy ⊢
+    calc G.edist x b ≤ G.edist x y + G.edist y b := G.edist_triangle
+      _ = G.edist y b + 1 := by rw [edist_eq_one_iff_adj.mpr hxy, add_comm]
+      _ < s + 1 := ENat.add_lt_add_iff_right ENat.one_ne_top |>.mpr hy
+  have hdisj := disjoint_ball_of_add_le_edist_add_one (G := G) (r := r) (s := s + 1)
+    (by rw [← add_assoc]; gcongr)
+  exact Set.disjoint_left.mp hdisj hx hy'
+
+/-- Every vertex visited by a closed walk `p` at `v` lies at extended distance at most
+`p.length / 2` from `v`. -/
+theorem edist_le_half_length_of_mem_support {v w : V} {p : G.Walk v v} (hw : w ∈ p.support) :
+    G.edist v w ≤ ((p.length / 2 : ℕ) : ℕ∞) := by
+  classical
+  have hsum : (p.takeUntil w hw).length + (p.dropUntil w hw).length = p.length := by
+    simpa only [← Walk.length_append] using congrArg Walk.length (p.take_spec hw)
+  by_cases hle : (p.takeUntil w hw).length ≤ p.length / 2
+  · exact (G.edist_le (p.takeUntil w hw)).trans (Nat.cast_le.2 hle)
+  · have hle' : (p.dropUntil w hw).reverse.length ≤ p.length / 2 := by
+      rw [Walk.length_reverse]
+      omega
+    exact (G.edist_le (p.dropUntil w hw).reverse).trans (Nat.cast_le.2 hle')
 
 section Count
 
@@ -303,5 +378,16 @@ theorem card_adj_eq_of_mul_card_le {x : V} {i m : ℕ}
       (by simpa using hw)).symm
 
 end Count
+
+/-- Two vertices at distance `2` have a common neighbour. -/
+theorem exists_adj_of_dist_eq_two {p q : V} (h : G.dist p q = 2) : ∃ L, G.Adj p L ∧ G.Adj q L := by
+  obtain ⟨L, hpL, hLq⟩ := exists_adj_dist_eq (i := 1) h
+  exact ⟨L, hpL, (dist_eq_one_iff_adj.1 hLq).symm⟩
+
+/-- Two distinct non-adjacent vertices with a common neighbour are at distance `2`. -/
+theorem dist_eq_two_of_adj_of_not_adj {p q L : V} (hpq : p ≠ q) (h : ¬G.Adj p q)
+    (hpL : G.Adj p L) (hqL : G.Adj q L) : G.dist p q = 2 := by
+  have he : G.edist p q = 2 := edist_eq_two_iff.2 ⟨hpq, h, ⟨L, hpL, hqL⟩⟩
+  simp [dist, he]
 
 end SimpleGraph

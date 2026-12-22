@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Leibniz
+public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Measure
 public import TauCeti.Data.Set.BoolIndicator
 public import TauCeti.MeasureTheory.Measure.Dirac
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.Probability.UniformOn
 import TauCeti.Probability.UniformSampling
+import Mathlib.MeasureTheory.Measure.Real
 
 /-!
 # Boltzmann measures on torus tilings
@@ -27,7 +29,13 @@ For type weights `w(e) = t(e.k)` the weight of a torus tiling is the product of 
 directions it picks at the white faces of the fundamental domain
 (`TauCeti.torusTilingWeight_eq_prod_torusChoice`); translating the tiling by `v` shifts these
 directions by the class of `v` (`TauCeti.IsTorusTiling.torusChoice_vadd`), so the weight and hence
-the Boltzmann measure are invariant under all of `ℤ²`.
+the Boltzmann measure are invariant under all of `ℤ²`. Counting the lozenges of each type per
+fundamental domain, the weight of a torus tiling with height change `(h₁, h₂)` is
+`t₁^{n₂ h₁} t₂^{n₁ h₂} t₃^{n₁ n₂ − n₂ h₁ − n₁ h₂}`, so it depends only on the height change
+(`TauCeti.torusTilingWeight_eq_pow_heightChange`). Hence `μ^w_{n₁,n₂}` is a mixture of the uniform
+measures `μ^{(a,b)}_{n₁,n₂}` on the torus tilings of a fixed height change
+(`TauCeti.torusBoltzmannMeasure_typeWeight_eq_sum`), and so shares their local properties, such as
+the cylinder identities of lozenge Gibbs measures on windows that fit in the torus.
 
 ## Main definitions
 
@@ -53,10 +61,14 @@ the Boltzmann measure are invariant under all of `ℤ²`.
 * `TauCeti.vaddInvariantMeasure_torusBoltzmannMeasure`,
   `TauCeti.instVAddInvariantMeasureTorusBoltzmannMeasure`: for type weights it is invariant under
   all of `ℤ²`.
+* `TauCeti.torusTilingWeight_eq_pow_heightChange`: for type weights the weight of a torus tiling is
+  determined by its height change.
+* `TauCeti.torusBoltzmannMeasure_typeWeight_eq_sum`: for type weights `μ^w_{n₁,n₂}` is a mixture of
+  the torus measures `μ^{(a,b)}_{n₁,n₂}`.
 
 ## References
 
-* R. Kenyon, *Lectures on dimers*, IAS/Park City Math. Ser. 16 (2009), Section 5.4.
+* R. Kenyon, *Lectures on dimers*, IAS/Park City Math. Ser. 16 (2009), Lemma 4 and Section 5.4.
 * R. Kenyon, A. Okounkov, S. Sheffield, *Dimers and amoebae*, Ann. of Math. 163 (2006),
   Section 2.2.2.
 -/
@@ -161,6 +173,32 @@ theorem torusTilingWeight_vadd [NeZero n₁] [NeZero n₂] {ω : TriEdge → Boo
     torusTilingWeight_eq_prod_torusChoice hω, setOf_vadd_eq_true]
   simp_rw [IsTorusTiling.torusChoice_vadd hω]
   exact Fintype.prod_equiv (Equiv.subRight (torusIndex n₁ n₂ v)) _ _ fun _ => rfl
+
+/-- **The weight of a torus tiling for type weights depends only on its height change.** A torus
+tiling with height change `(h₁, h₂)` has `n₂ h₁` lozenges of type 1, `n₁ h₂` of type 2 and
+`n₁ n₂ − n₂ h₁ − n₁ h₂` of type 3 per fundamental domain, so its weight is
+`t₁^{n₂ h₁} t₂^{n₁ h₂} t₃^{n₁ n₂ − n₂ h₁ − n₁ h₂}`, with `t₁, t₂, t₃` the values of `t` at the
+directions `0, 1, 2`. The natural subtraction is exact by
+`TauCeti.IsTorusTiling.heightChange_le`. -/
+theorem torusTilingWeight_eq_pow_heightChange [NeZero n₁] [NeZero n₂] {ω : TriEdge → Bool}
+    (hω : ω ∈ torusTilingConfigurations n₁ n₂) (t : Fin 3 → ℝ) :
+    torusTilingWeight n₁ n₂ (fun e => t e.k) ω =
+      t 0 ^ (n₂ * (heightChange n₁ n₂ {e | ω e = true}).1) *
+        t 1 ^ (n₁ * (heightChange n₁ n₂ {e | ω e = true}).2) *
+          t 2 ^ (n₁ * n₂ - n₂ * (heightChange n₁ n₂ {e | ω e = true}).1 -
+            n₁ * (heightChange n₁ n₂ {e | ω e = true}).2) := by
+  have hM := mem_torusTilingConfigurations.1 hω
+  have h₀ := hM.card_filter_torusChoice_eq_zero_eq_mul_heightChange_fst
+  have h₁ := hM.card_filter_torusChoice_eq_one_eq_mul_heightChange_snd
+  -- The remaining white faces of the fundamental domain pick the direction `2`.
+  have hsum := Finset.card_eq_sum_card_fiberwise (s := Finset.univ) (t := Finset.univ)
+    (f := torusChoice n₁ n₂ {e | ω e = true}) fun _ _ => Finset.mem_univ _
+  rw [Fin.sum_univ_three, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
+    Fintype.card_fin] at hsum
+  rw [torusTilingWeight_eq_prod_torusChoice hω, ← Finset.prod_fiberwise' Finset.univ _ t]
+  simp only [Finset.prod_const, Fin.prod_univ_three]
+  congr 3
+  omega
 
 /-! ### The Boltzmann measure -/
 
@@ -280,5 +318,88 @@ instance instVAddInvariantMeasureTorusBoltzmannMeasure (t : Fin 3 → ℝ) :
     VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool)
       (torusBoltzmannMeasure n₁ n₂ fun e => t e.k) :=
   vaddInvariantMeasure_torusBoltzmannMeasure t fun _ => rfl
+
+open Classical in
+/-- The torus tiling configurations in `A` with height change `(a, b)` carry the mass of `A` under
+the `(a, b)` summand of `TauCeti.torusBoltzmannMeasure_typeWeight_eq_sum`. -/
+private theorem sum_filter_heightChange_eq (t : Fin 3 → ℝ) (A : Set (TriEdge → Bool))
+    (ab : ℕ × ℕ) :
+    ∑ ω ∈ (finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).toFinset with
+        heightChange n₁ n₂ {e | ω e = true} = ab,
+      A.indicator (fun ω => ENNReal.ofReal (torusTilingWeight n₁ n₂ (fun e => t e.k) ω /
+        torusPartitionFunction n₁ n₂ (fun e => t e.k))) ω =
+      (ENNReal.ofReal (t 0 ^ (n₂ * ab.1) * t 1 ^ (n₁ * ab.2) *
+          t 2 ^ (n₁ * n₂ - n₂ * ab.1 - n₁ * ab.2) *
+          (torusConfigurations n₁ n₂ ab.1 ab.2).ncard /
+          torusPartitionFunction n₁ n₂ (fun e => t e.k)) •
+        torusHeightMeasure n₁ n₂ ab.1 ab.2) A := by
+  set Z := torusPartitionFunction n₁ n₂ (fun e => t e.k)
+  set S := (finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).toFinset
+  set T := torusConfigurations n₁ n₂ ab.1 ab.2
+  set φ := t 0 ^ (n₂ * ab.1) * t 1 ^ (n₁ * ab.2) * t 2 ^ (n₁ * n₂ - n₂ * ab.1 - n₁ * ab.2)
+  have hT : T.Finite := finite_torusConfigurations (NeZero.pos n₁) (NeZero.pos n₂) ab.1 ab.2
+  -- On the fibre of `(a, b)` every torus tiling has mass `φ / Z`.
+  have hfib : ∑ ω ∈ S with heightChange n₁ n₂ {e | ω e = true} = ab, A.indicator (fun ω =>
+      ENNReal.ofReal (torusTilingWeight n₁ n₂ (fun e => t e.k) ω / Z)) ω =
+      ∑ ω ∈ S with heightChange n₁ n₂ {e | ω e = true} = ab,
+        A.indicator (fun _ => ENNReal.ofReal (φ / Z)) ω := by
+    refine Finset.sum_congr rfl fun ω hω => ?_
+    rw [Finset.mem_filter, Set.Finite.mem_toFinset] at hω
+    obtain ⟨hω, rfl⟩ := hω
+    by_cases hA : ω ∈ A
+    · rw [Set.indicator_of_mem hA, Set.indicator_of_mem hA,
+        torusTilingWeight_eq_pow_heightChange hω]
+    · rw [Set.indicator_of_notMem hA, Set.indicator_of_notMem hA]
+  -- The torus tilings in `A` with height change `(a, b)` are those of the fibre.
+  have hcard : ((S.filter fun ω => heightChange n₁ n₂ {e | ω e = true} = ab).filter
+      (· ∈ A)).card = (T ∩ A).ncard := by
+    rw [← Set.ncard_coe_finset]
+    congr 1
+    ext ω
+    simp [S, T, and_assoc]
+  rw [hfib]
+  simp only [Set.indicator_apply, Finset.sum_ite, Finset.sum_const_zero, add_zero,
+    Finset.sum_const, nsmul_eq_mul]
+  rw [hcard, smul_apply, ← ofReal_measureReal, torusHeightMeasure_real_apply]
+  -- When there is no torus tiling with height change `(a, b)` both sides vanish.
+  rcases Nat.eq_zero_or_pos T.ncard with h | h
+  · have : (T ∩ A).ncard = 0 :=
+      Nat.eq_zero_of_le_zero (h ▸ Set.ncard_le_ncard Set.inter_subset_left hT)
+    simp [T, this, h]
+  · have hN : (T.ncard : ℝ) ≠ 0 := Nat.cast_ne_zero.2 h.ne'
+    rw [smul_eq_mul, ← ENNReal.ofReal_mul' (by positivity), ← ENNReal.ofReal_natCast,
+      ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    simp only [T] at hN ⊢
+    field_simp
+
+/-- **For type weights the torus Boltzmann measure is a mixture of the torus measures
+`μ^{(a,b)}_{n₁,n₂}`.** All torus tilings with height change `(a, b)` have the same weight
+`t₁^{n₂ a} t₂^{n₁ b} t₃^{n₁ n₂ − n₂ a − n₁ b}`
+(`TauCeti.torusTilingWeight_eq_pow_heightChange`), so conditioned on the height change `(a, b)` the
+measure `μ^w_{n₁,n₂}` is uniform; `(a, b)` itself has probability the weight times the number of
+torus tilings with height change `(a, b)`, divided by the partition function. The height changes
+range over `[0, n₁] × [0, n₂]` by `TauCeti.IsTorusTiling.heightChange_le`. -/
+theorem torusBoltzmannMeasure_typeWeight_eq_sum (t : Fin 3 → ℝ) :
+    torusBoltzmannMeasure n₁ n₂ (fun e => t e.k) =
+      ∑ ab ∈ Finset.range (n₁ + 1) ×ˢ Finset.range (n₂ + 1),
+        ENNReal.ofReal (t 0 ^ (n₂ * ab.1) * t 1 ^ (n₁ * ab.2) *
+            t 2 ^ (n₁ * n₂ - n₂ * ab.1 - n₁ * ab.2) *
+            (torusConfigurations n₁ n₂ ab.1 ab.2).ncard /
+            torusPartitionFunction n₁ n₂ (fun e => t e.k)) •
+          torusHeightMeasure n₁ n₂ ab.1 ab.2 := by
+  classical
+  ext A -
+  rw [torusBoltzmannMeasure_apply, FunLike.coe_sum, Finset.sum_apply]
+  -- Group the torus tiling configurations by their height change, which lies in
+  -- `[0, n₁] × [0, n₂]`.
+  rw [← Finset.sum_fiberwise_of_maps_to (g := fun ω => heightChange n₁ n₂ {e | ω e = true})
+    (t := Finset.range (n₁ + 1) ×ˢ Finset.range (n₂ + 1)) fun ω hω => ?_]
+  · exact Finset.sum_congr rfl fun ab _ => sum_filter_heightChange_eq t A ab
+  have hle := (mem_torusTilingConfigurations.1
+    ((finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).mem_toFinset.1
+      hω)).heightChange_le
+  simp only [Finset.mem_product, Finset.mem_range]
+  constructor <;> nlinarith [NeZero.pos n₁, NeZero.pos n₂]
 
 end TauCeti

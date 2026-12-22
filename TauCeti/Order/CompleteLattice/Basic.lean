@@ -34,6 +34,8 @@ This file adds supremum and infimum identities for complete lattices that are no
   over `k ≤ m - n` into one over `i ∈ [n, m]`.
 * `TauCeti.biSup_Ici_eq_biSup_Icc`: a supremum over `i ≥ k` of a family vanishing above `m` is
   the supremum over `i ∈ [k, m]`.
+* `TauCeti.iSup_le_two_mul_toNat_add_one_div_two`: reading a family along
+  `m ↦ (m.toNat + 1) / 2` over the integers `m ≤ 2 n` reaches exactly the indices `k ≤ n`.
 * `TauCeti.iInf_mem_range_succ_eq_iInf`: for a family with `S j₀ ≤ S j` for all `j ≥ j₀`, the
   infimum of the first `j₀ + 1` members is the infimum of all members.
 -/
@@ -110,6 +112,14 @@ theorem biSup_Ici_eq_biSup_Icc {ι α : Type*} [LinearOrder ι] [CompleteLattice
   · exact le_biSup f ⟨hi, him⟩
   · rw [hf i him]
     exact bot_le
+
+/-- **Halving the integer times up to `2 n`.** Reading a family `s` along `m ↦ (m.toNat + 1) / 2`
+over the integers `m ≤ 2 n` reaches exactly the indices `k ≤ n`. -/
+theorem iSup_le_two_mul_toNat_add_one_div_two {α : Type*} [CompleteLattice α] {n : ℕ}
+    (s : ℕ → α) : ⨆ m ≤ 2 * (n : ℤ), s ((m.toNat + 1) / 2) = ⨆ k ≤ n, s k :=
+  le_antisymm (iSup₂_le fun m hm ↦ le_iSup₂_of_le ((m.toNat + 1) / 2) (by omega) le_rfl)
+    (iSup₂_le fun k hk ↦ le_iSup₂_of_le (2 * (k : ℤ)) (by omega)
+      (by rw [show ((2 * (k : ℤ)).toNat + 1) / 2 = k by omega]))
 
 /-- If `S j₀ ≤ S j` for all `j ≥ j₀`, then the infimum of the first `j₀ + 1` members of the family
 `S` is the infimum of all members. -/

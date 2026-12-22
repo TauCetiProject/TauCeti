@@ -29,6 +29,9 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
 * `TauCeti.RoughPath.Vec`, `TauCeti.RoughPath.Ten2`: `ℝ^d` and `ℝ^d ⊗ ℝ^d` as Euclidean spaces.
 * `TauCeti.RoughPath.outer`, `TauCeti.RoughPath.transpose2`: the tensor product of two vectors
   and the transpose of a second-level tensor.
+* `TauCeti.RoughPath.contract2 B A`: the contraction `∑ᵢⱼ A (i, j) • B eᵢ eⱼ` of a bilinear map
+  with a second-level tensor, with `contract2 B (x ⊗ y) = B x y` and
+  `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`.
 * `TauCeti.IsHolderRoughPath α T X XX`: `(X, XX)` is an `α`-Hölder rough path on `[0, T]`:
   Chen's relation `XX s t = XX s u + XX u t + (X u - X s) ⊗ (X t - X u)` and the Hölder bounds
   `‖X t - X s‖ ≤ C |t - s| ^ α`, `‖XX s t‖ ≤ C |t - s| ^ (2α)`.
@@ -40,6 +43,8 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
 
 ## Main results
 
+* `TauCeti.norm_le_norm_zero_add_mul_rpow_of_holder`: a path that is `α`-Hölder on `[0, T]`,
+  `α ≥ 0`, is bounded there by `‖f 0‖ + |C| T ^ α`.
 * `TauCeti.canonicalLift_add_adjacent`, `TauCeti.canonicalLift_add_transpose2`: Chen's relation
   and the weak geometricity identity hold for the canonical lift of a `C¹` path at all times.
 * `TauCeti.isHolderRoughPath_canonicalLift`: the canonical lift of a `C¹` path is a weakly
@@ -194,9 +199,112 @@ theorem continuous_transpose2 : Continuous (transpose2 : Ten2 d → Ten2 d) :=
   (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Equiv.prodComm (Fin d) (Fin d))).continuous.congr
     fun A ↦ (transpose2_eq A).symm
 
+section Contraction
+
+open Finset
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+
+/-- The contraction `∑ᵢⱼ A (i, j) • B eᵢ eⱼ` of a bilinear map `B` on `ℝ^d` with a second-level
+tensor `A`. It is linear in `B` and in `A`, and `contract2 B (outer x y) = B x y`. -/
+def contract2 (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) : W :=
+  ∑ i, ∑ j, A (i, j) • B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
+
+theorem contract2_def (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 B A =
+      ∑ i, ∑ j, A (i, j) • B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) :=
+  (rfl)
+
+@[simp]
+theorem contract2_outer (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (x y : Vec d) :
+    contract2 B (outer x y) = B x y := by
+  conv_rhs => rw [← (EuclideanSpace.basisFun (Fin d) ℝ).sum_repr x,
+    ← (EuclideanSpace.basisFun (Fin d) ℝ).sum_repr y]
+  simp only [contract2_def, outer_apply, mul_smul, EuclideanSpace.basisFun_repr,
+    EuclideanSpace.basisFun_apply, map_sum, map_smul, sum_apply, smul_apply, smul_sum]
+  rw [Finset.sum_comm]
+  exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ smul_comm _ _ _
+
+theorem contract2_add_left (B B' : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 (B + B') A = contract2 B A + contract2 B' A := by
+  simp [contract2_def, Finset.sum_add_distrib]
+
+theorem contract2_add_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A A' : Ten2 d) :
+    contract2 B (A + A') = contract2 B A + contract2 B A' := by
+  simp [contract2_def, add_smul, Finset.sum_add_distrib]
+
+theorem contract2_sub_left (B B' : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 (B - B') A = contract2 B A - contract2 B' A := by
+  simp [contract2_def, smul_sub, Finset.sum_sub_distrib]
+
+theorem contract2_sub_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A A' : Ten2 d) :
+    contract2 B (A - A') = contract2 B A - contract2 B A' := by
+  simp [contract2_def, sub_smul, Finset.sum_sub_distrib]
+
+@[simp]
+theorem contract2_smul_left (c : ℝ) (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 (c • B) A = c • contract2 B A := by
+  simp [contract2_def, Finset.smul_sum, smul_comm c]
+
+@[simp]
+theorem contract2_smul_right (c : ℝ) (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 B (c • A) = c • contract2 B A := by
+  simp [contract2_def, Finset.smul_sum, mul_smul]
+
+@[simp]
+theorem contract2_neg_left (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 (-B) A = -contract2 B A := by
+  simp [contract2_def]
+
+@[simp]
+theorem contract2_neg_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    contract2 B (-A) = -contract2 B A := by
+  simp [contract2_def]
+
+@[simp]
+theorem contract2_zero_left (A : Ten2 d) : contract2 (0 : Vec d →L[ℝ] Vec d →L[ℝ] W) A = 0 := by
+  simp [contract2_def]
+
+@[simp]
+theorem contract2_zero_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) : contract2 B 0 = 0 := by
+  simp [contract2_def]
+
+/-- The contraction is bounded: `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`. -/
+theorem norm_contract2_le (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
+    ‖contract2 B A‖ ≤ d ^ 2 * ‖B‖ * ‖A‖ := by
+  have hB : ∀ i j, ‖B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)‖ ≤ ‖B‖ := by
+    intro i j
+    simpa using B.le_opNorm₂ (EuclideanSpace.single i (1 : ℝ)) (EuclideanSpace.single j 1)
+  calc ‖contract2 B A‖ ≤ ∑ _i : Fin d, ∑ _j : Fin d, ‖A‖ * ‖B‖ := by
+        rw [contract2_def]
+        refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ (norm_sum_le _ _).trans
+          (sum_le_sum fun j _ ↦ ?_))
+        rw [norm_smul]
+        exact mul_le_mul (PiLp.norm_apply_le A (i, j)) (hB i j) (norm_nonneg _) (norm_nonneg _)
+    _ = d ^ 2 * ‖B‖ * ‖A‖ := by
+        simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+        ring
+
+end Contraction
+
 end RoughPath
 
 open RoughPath
+
+/-- A path `f : ℝ → E` that is `α`-Hölder on `[0, T]` with constant `C`, `α ≥ 0`, is bounded there
+by `‖f 0‖ + |C| T ^ α`. -/
+theorem norm_le_norm_zero_add_mul_rpow_of_holder {E : Type*} [SeminormedAddCommGroup E]
+    {f : ℝ → E} {α T C : ℝ} (hα : 0 ≤ α)
+    (hf : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖f t - f s‖ ≤ C * |t - s| ^ α)
+    {t : ℝ} (ht : t ∈ Icc 0 T) : ‖f t‖ ≤ ‖f 0‖ + |C| * T ^ α := by
+  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, ht.1.trans ht.2⟩
+  have hT : |t - 0| ^ α ≤ T ^ α := by
+    rw [sub_zero, abs_of_nonneg ht.1]
+    exact Real.rpow_le_rpow ht.1 ht.2 hα
+  calc ‖f t‖ ≤ ‖f 0‖ + ‖f t - f 0‖ := norm_le_norm_add_norm_sub' _ _
+    _ ≤ ‖f 0‖ + |C| * T ^ α := by
+      gcongr
+      exact (hf 0 h0 t ht).trans (mul_le_mul (le_abs_self C) hT (by positivity) (abs_nonneg C))
 
 variable {d : ℕ}
 

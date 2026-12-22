@@ -221,6 +221,15 @@ theorem charge_congr {σ σ' : C(𝔻, Y)} (hσ : σ = σ') (h : IsCompact (σ �
 
 /-! ### Restriction to round subdiscs -/
 
+/-- **Additivity over one subdisc.** If `σ⁻¹(Z)` lies in one round disc `B(c, r) ⊆ 𝔻`, the
+integer of `σ` is that of its restriction to `B(c, r)`. -/
+theorem charge_eq_charge_comp_subdisc {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) {c : ℂ} {r : ℝ}
+    (hc : ‖c‖ + r ≤ 1) (hr : 0 < r) (hcov : ∀ z, σ z ∈ Z → (z : ℂ) ∈ ball c r)
+    (h' : IsCompact ((σ.comp (subdisc c r hc hr)) ⁻¹' Z)) :
+    A.charge σ h = A.charge _ h' := by
+  rw [A.charge_eq_sum σ h (fun _ : Unit ↦ c) (fun _ ↦ r) (fun _ ↦ hc) (fun _ ↦ hr)
+    Subsingleton.pairwise (fun z hz ↦ ⟨(), hcov z hz⟩) (fun _ ↦ h'), Fintype.sum_unique]
+
 /-- If every point of `σ⁻¹(Z)` in the disc `B(c, r')` lies in the smaller disc `B(c, r)`, the
 integers of `σ` on the round subdiscs `B(c, r)` and `B(c, r')` agree for `0 < r ≤ r'`. -/
 theorem charge_comp_subdisc_eq_of_le {σ : C(𝔻, Y)} {c : ℂ} {r r' : ℝ} (hc : ‖c‖ + r ≤ 1)
@@ -244,15 +253,13 @@ theorem charge_comp_subdisc_eq_of_le {σ : C(𝔻, Y)} {c : ℂ} {r r' : ℝ} (h
     simp only [coe_subdisc_apply, Complex.ofReal_div]
     field_simp
     ring
-  have hcov : ∀ z, τ z ∈ Z → ∃ _ : Unit, (z : ℂ) ∈ ball 0 (r / r') := by
+  have hcov : ∀ z, τ z ∈ Z → (z : ℂ) ∈ ball 0 (r / r') := by
     intro z hz
-    refine ⟨(), ?_⟩
     have hmem := hsub _ hz (mem_range_subdisc.1 ⟨z, rfl⟩)
     rw [mem_ball_zero_iff, lt_div_iff₀ hr']
     simpa [dist_eq_norm, abs_of_pos hr', mul_comm] using hmem
   have h'' : IsCompact ((τ.comp (subdisc 0 (r / r') h0 hpos)) ⁻¹' Z) := heq ▸ h
-  rw [A.charge_eq_sum τ h' (fun _ ↦ 0) (fun _ ↦ r / r') (fun _ ↦ h0) (fun _ ↦ hpos)
-    (Subsingleton.pairwise) hcov (fun _ ↦ h''), Fintype.sum_unique]
+  rw [A.charge_eq_charge_comp_subdisc h' h0 hpos hcov h'']
   exact (A.charge_congr heq _ _).symm
 
 /-- If `σ⁻¹(Z)` meets the disc `B(z, R)` only in `z`, then for `0 < r < R` the only point that the
@@ -393,11 +400,9 @@ theorem charge_comp_eq_localIndex_mul (o : HomologicalOrientation 𝔻 ℂ 2) {�
   obtain ⟨r, hr, hrρ, hc⟩ := exists_pos_lt_and_norm_add_le_one x hρ
   have hloc {ψ : C(𝔻, 𝔻)} (hψ : ψ ⁻¹' {φ x} = {x}) (hψc : IsCompact ((σ.comp ψ) ⁻¹' Z)) :
       A.charge (σ.comp ψ) hψc = A.charge ((σ.comp ψ).comp (subdisc x r hc hr))
-        (isCompact_preimage_comp_subdisc_of_isolated hc hr hrρ fun v hv _ ↦ hpre hψ v hv) := by
-    rw [A.charge_eq_sum _ hψc (fun _ : Unit ↦ (x : ℂ)) (fun _ ↦ r) (fun _ ↦ hc) (fun _ ↦ hr)
-      Subsingleton.pairwise (fun v hv ↦ ⟨(), by rw [hpre hψ v hv]; exact mem_ball_self hr⟩)
-      (fun _ ↦ isCompact_preimage_comp_subdisc_of_isolated hc hr hrρ fun v hv _ ↦ hpre hψ v hv),
-      Fintype.sum_unique]
+        (isCompact_preimage_comp_subdisc_of_isolated hc hr hrρ fun v hv _ ↦ hpre hψ v hv) :=
+    A.charge_eq_charge_comp_subdisc hψc hc hr
+      (fun v hv ↦ by rw [hpre hψ v hv]; exact mem_ball_self hr) _
   rw [hloc hφ h', ← hdeg o, ← A.charge_comp o σ h θ hθp hθZ, hloc hθ hθZ]
   refine A.charge_congr (ContinuousMap.ext fun v ↦ ?_) _ _
   simp only [ContinuousMap.comp_apply]

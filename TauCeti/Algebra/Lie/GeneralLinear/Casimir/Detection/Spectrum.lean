@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Detection.Slots
 
 import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Tensor
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
-import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.PiL2.TupleSection
 import Mathlib.Analysis.InnerProductSpace.Semisimple
 
 /-!

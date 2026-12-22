@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Basic.Real.Sign
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Order.Filter.AtTopBot.Archimedean
@@ -18,14 +19,20 @@ For `0 ≤ a`, multiplying by `(√a)⁻¹` and squaring divides the square by `
 `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a`. This is the change of variables `x ↦ (√a)⁻¹ * x` that turns the
 kernel `1 + x ^ 2 / a` into `1 + y ^ 2`. A square factor comes out of a square root as its
 absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes out against the
-quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`.
+quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`. For
+`0 ≤ a` and `0 ≤ x`, the square roots of `x / a` and `x / b` multiply to `x / √(a b)`.
+For `x > 0`, rescaling by `x` carries `(1 ± √(1 / x)) ^ 2` to `(1 ± √x) ^ 2`, which relates the
+spectral edges of Marchenko–Pastur laws of reciprocal ratios.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
 for `x ≤ 0`. Taking square roots in a bound `Z ≤ (K² / r) (T + T')` gives
-`√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. Powers of `(√a)⁻¹` absorb
-integer powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
-normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem. For
-`0 ≤ x` the square root commutes with natural powers, `√(x ^ n) = √x ^ n`, which turns a bound
-in `√(q ^ n)` over a degree-`n` field extension into one in `√q ^ n`.
+`√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. For `0 ≤ a`, a power of `a`
+is an even power of `√a`: `a ^ p = √a ^ (2p)`. Powers of `(√a)⁻¹` absorb integer powers of `a`:
+`(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the normalisation that
+leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem. Scaling a centred average by
+`√n` gives the normalised sum, `√n (n⁻¹ ∑ᵢ yᵢ - c) = (√n)⁻¹ ∑ᵢ (yᵢ - c)`, as in an empirical
+process. For `0 ≤ x` the square root commutes with natural powers, `√(x ^ n) = √x ^ n`, which
+turns a bound in `√(q ^ n)` over a degree-`n` field extension into one in `√q ^ n`. The fourth
+power of the iterated square root is the identity, `√(√x) ^ 4 = x` for `0 ≤ x`.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
@@ -66,7 +73,7 @@ variables. For `p > 0` the substitution `t ↦ t + √(t² + p)` is positive and
 `a ≥ 0`, `{x | x² ≤ a}` is the interval `[-√a, √a]`, and for every `a`, `{x | a ≤ x²}` is a union
 of two rays. Finally, `c √u` tends to `0` as `u → 0` (and through positive values as `u → 0⁺` when
 `c > 0`), `α / (β y + √(y² + c)) → 0` as `y → +∞` for `β ≠ -1`, and the forward difference
-`√x (√(x + 1) - √x)` tends to `1/2` as `x → ∞`.
+`√x (√(x + 1) - √x)` tends to `1/2` as `x → ∞`. Along the natural numbers, `√(1 / n)` tends to zero.
 
 The natural floor of a square root is the integer square root of the natural floor:
 `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`, which extends Mathlib's `Real.nat_floor_real_sqrt_eq_nat_sqrt` from
@@ -84,11 +91,16 @@ original number; this builds unit parameters from positive reals.
   `T - s²` for `s ∈ (0, √τ)`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
   `(x / √a) ^ 2 = x ^ 2 / a` for `0 ≤ a`.
+* `Real.div_sqrt_abs`: `x / √|x| = sign(x) * √|x|`, including at zero.
+* `Real.div_sqrt_abs_sq`, `Real.div_sqrt_abs_mul_inv_sqrt_abs`:
+  `(x / √|x|)² = |x|` and `(x / √|x|) * (√|x|)⁻¹ = sign(x)`.
 * `Real.sqrt_sq_mul`, `Real.sqrt_mul_sq`: `√(x ^ 2 * y) = |x| * √y` and
   `√(x * y ^ 2) = √x * |y|`.
 * `Real.sqrt_mul_eq_mul_sqrt_div`: `√(x * y) = y * √(x / y)` for `0 ≤ y`.
 * `Real.sqrt_div_mul_mul_sqrt_div`: `√(u / t) * t * √(u / t) = u` for `0 ≤ u / t` and `t ≠ 0`.
 * `Real.sqrt_mul_sqrt_of_mul_eq_one`: `√a * √a' = 1` for `0 ≤ a` and `a' * a = 1`.
+* `Real.mul_one_add_sqrt_inv_sq` and `Real.mul_one_sub_sqrt_inv_sq`:
+  `x (1 ± √(1 / x)) ^ 2 = (1 ± √x) ^ 2` for `0 < x`.
 * `Real.sqrt_le_sqrt_two_mul`: `√x ≤ √(2 * x)`.
 * `Real.inv_sqrt_le_of_inv_sq_le`: `(√ρ)⁻¹ ≤ d` when `0 < d` and `(d ^ 2)⁻¹ ≤ ρ`.
 * `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
@@ -96,6 +108,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
 * `Real.map_inv_sqrt_sq_mul`: a ring homomorphism `f` out of `ℝ` satisfies `f (√a)⁻¹ ^ 2 * f a = 1`.
 * `Real.sqrt_pow`: `√(x ^ n) = √x ^ n` for `0 ≤ x`.
+* `Real.sqrt_sqrt_pow_four`: `√(√x) ^ 4 = x` for `0 ≤ x`.
 * `Real.sqrt_natCast_pow_self_pos`: `0 < √n ^ n` for every natural number `n`.
 * `Real.one_sub_sq_two_mul_sqrt_div_one_add`: the complementary square of `2√k / (1 + k)`.
 * `Real.sq_two_mul_sqrt_div_one_add_lt_one`: this square is less than `1` for `k ≠ 1`.
@@ -175,6 +188,7 @@ original number; this builds unit parameters from positive reals.
   iff `t * d ≤ D + v * t ^ 2 / 2` for all `t ≥ 0`.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
   divergence of the normalization of an `(n + 1) × (n + 1)` random matrix.
+* `TauCeti.tendsto_sqrt_one_div_natCast` gives `√(1 / n) → 0` along the natural numbers.
 
 ## References
 
@@ -271,6 +285,31 @@ theorem inv_sqrt_mul_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : ((√a)⁻¹ * x) ^
 theorem div_sqrt_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : (x / √a) ^ 2 = x ^ 2 / a := by
   rw [div_pow, sq_sqrt ha]
 
+/-- Dividing a real number by the square root of its absolute value gives its signed
+square root, including at zero. -/
+theorem div_sqrt_abs (x : ℝ) : x / √|x| = sign x * √|x| := by
+  obtain hn | rfl | hp := lt_trichotomy x (0 : ℝ)
+  · rw [abs_of_neg hn, sign_of_neg hn, neg_one_mul]
+    simpa only [neg_div, neg_neg] using congrArg Neg.neg (div_sqrt (x := -x))
+  · simp
+  · rw [abs_of_pos hp, sign_of_pos hp, one_mul, div_sqrt]
+
+/-- The square of a real number divided by the square root of its absolute value
+is its absolute value. -/
+theorem div_sqrt_abs_sq (x : ℝ) : (x / √|x|) ^ 2 = |x| := by
+  rw [div_sqrt_abs]
+  obtain hn | rfl | hp := lt_trichotomy x (0 : ℝ)
+  · rw [sign_of_neg hn, neg_one_mul, neg_sq, sq_sqrt (abs_nonneg x)]
+  · simp
+  · rw [sign_of_pos hp, one_mul, sq_sqrt (abs_nonneg x)]
+
+/-- Multiplying the signed square root by the inverse square root of the absolute
+value recovers the sign, including at zero. -/
+theorem div_sqrt_abs_mul_inv_sqrt_abs (x : ℝ) : x / √|x| * (√|x|)⁻¹ = sign x := by
+  by_cases hx : x = 0
+  · subst x; simp
+  rw [div_sqrt_abs, mul_assoc, mul_inv_cancel₀ (sqrt_pos.2 (abs_pos.2 hx)).ne', mul_one]
+
 /-- A lower bound `(d ^ 2)⁻¹ ≤ ρ` with `0 < d` bounds the inverse square root: `(√ρ)⁻¹ ≤ d`. -/
 theorem inv_sqrt_le_of_inv_sq_le {ρ d : ℝ} (hd : 0 < d) (h : (d ^ 2)⁻¹ ≤ ρ) : (√ρ)⁻¹ ≤ d := by
   have h' := sqrt_le_sqrt h
@@ -297,11 +336,38 @@ theorem sqrt_div_mul_mul_sqrt_div {u t : ℝ} (h : 0 ≤ u / t) (ht : t ≠ 0) :
     √(u / t) * t * √(u / t) = u := by
   rw [mul_right_comm, mul_self_sqrt h, div_mul_cancel₀ _ ht]
 
+/-- `√(x / a) √(x / b) = x / √(a b)` for `0 ≤ a` and `0 ≤ x`; for `a, b > 0` and `x = A` this is
+the product of the semi-axes of the ellipse `a u² + b y² = A`. There is no sign hypothesis on `b`:
+both sides vanish when `b < 0`. -/
+theorem sqrt_div_mul_sqrt_div {a b x : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) :
+    √(x / a) * √(x / b) = x / √(a * b) := by
+  rcases le_or_gt 0 b with hb | hb
+  · rw [← sqrt_mul (div_nonneg hx ha), div_mul_div_comm, sqrt_div' _ (mul_nonneg ha hb),
+      sqrt_mul_self hx]
+  · rw [sqrt_eq_zero'.2 (div_nonpos_of_nonneg_of_nonpos hx hb.le),
+      sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos ha hb.le), mul_zero, div_zero]
+
 /-- Square roots of reciprocals multiply to `1`: if `0 ≤ a` and `a' * a = 1`, then
 `√a * √a' = 1`. -/
 theorem sqrt_mul_sqrt_of_mul_eq_one {a a' : ℝ} (ha : 0 ≤ a) (h : a' * a = 1) :
     √a * √a' = 1 := by
   rw [← sqrt_mul ha, mul_comm a, h, sqrt_one]
+
+/-- For `0 < x`, rescaling `(1 + √(1 / x)) ^ 2` by `x` gives `(1 + √x) ^ 2`. -/
+theorem mul_one_add_sqrt_inv_sq {x : ℝ} (hx : 0 < x) : x * (1 + √x⁻¹) ^ 2 = (1 + √x) ^ 2 := by
+  have hs : √x ≠ 0 := (sqrt_pos.2 hx).ne'
+  rw [sqrt_inv]
+  nth_rewrite 1 [← sq_sqrt hx.le]
+  field_simp
+  ring
+
+/-- For `0 < x`, rescaling `(1 - √(1 / x)) ^ 2` by `x` gives `(1 - √x) ^ 2`. -/
+theorem mul_one_sub_sqrt_inv_sq {x : ℝ} (hx : 0 < x) : x * (1 - √x⁻¹) ^ 2 = (1 - √x) ^ 2 := by
+  have hs : √x ≠ 0 := (sqrt_pos.2 hx).ne'
+  rw [sqrt_inv]
+  nth_rewrite 1 [← sq_sqrt hx.le]
+  field_simp
+  ring
 
 /-- Doubling the argument does not decrease the square root. There is no sign hypothesis: both
 sides vanish when `x ≤ 0`. -/
@@ -341,18 +407,32 @@ theorem sqrt_le_div_sqrt_mul_add_sqrt {Z T T' K r : ℝ} (hr : 0 ≤ r) (hK : 0 
   calc Z ≤ K ^ 2 / r * (T + T') := hZ
     _ ≤ K ^ 2 / r * (√T + √T') ^ 2 := by gcongr
 
+/-- A power of a nonnegative `a` is an even power of its square root: `a ^ m = √a ^ (2m)`. -/
+theorem pow_eq_sqrt_pow_two_mul {a : ℝ} (ha : 0 ≤ a) (m : ℕ) : a ^ m = √a ^ (2 * m) := by
+  rw [pow_mul, sq_sqrt ha]
+
 /-- Powers of `(√a)⁻¹` absorb powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for
 `0 < a` and `2p ≤ n`. -/
 theorem inv_sqrt_pow_mul_pow {a : ℝ} (ha : 0 < a) {n p : ℕ} (h : 2 * p ≤ n) :
     (√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2 * p) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le h
-  have ha' : a ^ p = √a ^ (2 * p) := by rw [pow_mul, sq_sqrt ha.le]
-  rw [Nat.add_sub_cancel_left, ha', pow_add, mul_right_comm, ← mul_pow,
+  rw [Nat.add_sub_cancel_left, pow_eq_sqrt_pow_two_mul ha.le, pow_add, mul_right_comm, ← mul_pow,
     inv_mul_cancel₀ (sqrt_pos.2 ha).ne', one_pow, one_mul]
 
 /-- `(√a)⁻¹ ^ 2 * a = 1` for `0 < a`. -/
 theorem inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) : (√a)⁻¹ ^ 2 * a = 1 := by
   simpa using inv_sqrt_pow_mul_pow ha (n := 2) (p := 1) le_rfl
+
+/-- Scaling a centred average of `n` reals by `√n` gives their normalised centred sum:
+`√n (n⁻¹ ∑ᵢ yᵢ - c) = (√n)⁻¹ ∑ᵢ (yᵢ - c)`. Both sides vanish for `n = 0`. -/
+theorem sqrt_mul_inv_mul_sum_sub (n : ℕ) (y : Fin n → ℝ) (c : ℝ) :
+    √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, y i - c) = (√(n : ℝ))⁻¹ * ∑ i, (y i - c) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  field_simp
+  rw [sq_sqrt hn'.le]
 
 /-- Any ring homomorphism out of `ℝ` sends `(√a)⁻¹ ^ 2 * a = 1` (for `0 < a`) to its image. -/
 theorem map_inv_sqrt_sq_mul {R : Type*} [Semiring R] (f : ℝ →+* R) {a : ℝ} (ha : 0 < a) :
@@ -363,6 +443,10 @@ theorem map_inv_sqrt_sq_mul {R : Type*} [Semiring R] (f : ℝ →+* R) {a : ℝ}
 `√(x ^ n) = √x ^ n`. -/
 theorem sqrt_pow {x : ℝ} (hx : 0 ≤ x) (n : ℕ) : √(x ^ n) = √x ^ n := by
   rw [← sqrt_sq (pow_nonneg (sqrt_nonneg x) n), ← pow_mul, mul_comm, pow_mul, sq_sqrt hx]
+
+/-- The fourth power of the iterated square root `√(√x)` is `x` for `0 ≤ x`. -/
+theorem sqrt_sqrt_pow_four {x : ℝ} (hx : 0 ≤ x) : √(√x) ^ 4 = x := by
+  rw [show √(√x) ^ 4 = (√(√x) ^ 2) ^ 2 by ring, sq_sqrt (sqrt_nonneg _), sq_sqrt hx]
 
 /-- The power `√n ^ n` (the constant `n^{n/2}`) is positive; it is `1` for `n = 0`. -/
 theorem sqrt_natCast_pow_self_pos (n : ℕ) : 0 < √(n : ℝ) ^ n := by
@@ -1162,5 +1246,11 @@ open Filter in
 theorem tendsto_sqrt_natCast_add_one_atTop :
     Tendsto (fun n : ℕ ↦ √((n + 1 : ℕ) : ℝ)) atTop atTop :=
   Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
+
+open Filter Topology in
+/-- The square root of the reciprocal of a natural number tends to zero as `n → ∞`. -/
+theorem tendsto_sqrt_one_div_natCast :
+    Tendsto (fun n : ℕ ↦ √(1 / (n : ℝ))) atTop (𝓝 0) := by
+  simpa only [Real.sqrt_zero] using (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).sqrt
 
 end TauCeti

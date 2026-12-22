@@ -190,7 +190,7 @@ theorem DiscreteSeries.HasGap.sum_card_sq_add_mul_nonneg {gap : ℕ} {s : n → 
     0 ≤ ∑ a : n, ((Fintype.card n : ℤ) ^ 2 + ν a * (ν a + l a)) := by
   exact hx.sum_card_sq_add_mul_nonneg hg.injective
     (fun a ↦ by
-      rw [twoRhoOn_congr l (fun i j ↦ Int.decide_units_eq_one_eq_iff (s i) (s j))]
+      rw [twoRhoOn_congr l fun i j ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq]
       exact hg.two_mul_lowestKType a) hbound hx_ne
 
 end TauCeti

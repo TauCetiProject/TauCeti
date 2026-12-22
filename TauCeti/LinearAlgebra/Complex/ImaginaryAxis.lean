@@ -41,3 +41,18 @@ theorem imaginaryAxisLinearEquiv_symm_apply (z : ↥Complex.reLm.ker) :
     imaginaryAxisLinearEquiv.symm z = (z : ℂ).im := (rfl)
 
 end TauCeti
+
+namespace Submodule
+
+variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
+
+/-- Restrict a real covector to `V` and regard its values as imaginary coordinates in `ℂ`. -/
+noncomputable def imaginaryRestriction (V : Submodule ℝ E) (x : E →ₗ[ℝ] ℝ) : V →ₗ[ℝ] ℂ :=
+  Complex.reLm.ker.subtype.comp
+    (TauCeti.imaginaryAxisLinearEquiv.toLinearMap.comp (x.comp V.subtype))
+
+@[simp] theorem imaginaryRestriction_apply (V : Submodule ℝ E) (x : E →ₗ[ℝ] ℝ)
+    (v : V) : V.imaginaryRestriction x v = Complex.I * x v := by
+  simp [imaginaryRestriction, Complex.real_smul, mul_comm]
+
+end Submodule

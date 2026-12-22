@@ -19,9 +19,11 @@ map with finite fibres (`IsProperMap.isClosedMap`), and let `Q` be a sheaf on `X
 open-cover Čech cohomology in every degree
 (`TopCat.Hom.isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers`,
 `TauCeti.Topology.cechCohomologyPushforwardIsoOfIsClosedMapOfFiniteFibers`). This is the
-non-compactly-supported part of Pardon's Lemma A.4.8; its compactly supported version is not
-covered here. The quotient map of a finite group action is such a map, which is how Čech cohomology
-of a quotient is compared with the invariant cohomology upstairs.
+non-compactly-supported part of Pardon's Lemma A.4.8; for its compactly supported version see
+`TauCeti.Topology.compactSupportCechCohomologyPushforwardIsoOfIsProperMapOfFiniteFibers`
+(in `TauCeti.Topology.Sheaves.Cech.Supports.Pullback`). The quotient map of a finite group action
+is such a map, which is how Čech cohomology of a quotient is compared with the invariant
+cohomology upstairs.
 
 The inverse-image cover `f⁻¹ U` of a cover `U` of `Y` need not refine a given cover `V` of `X`,
 since a member `f⁻¹(U y)` contains the whole fibre over `y`. It does so after splitting:
@@ -188,7 +190,7 @@ private theorem exists_splitting_of_isClosedMap
   have := TopCat.Sheaf.isIso_cechComplexMap_of_pairwise_disjoint ⟨Q, hQ⟩ split hdisj hcov
   exact ⟨⟨Y, U.opens, U.isOpenCover, _, W, hWcov,
     ⟨fun p ↦ p.2.val, fun p ↦ homOfLE (inf_le_right.trans inf_le_left)⟩ ≫ ψ, split,
-    inferInstance⟩, ⟨⟨id, fun y ↦ homOfLE inf_le_left⟩⟩⟩
+    inferInstance⟩, ⟨PointOpenCover.homOfOpensLE (V := U) fun _ ↦ inf_le_left⟩⟩
 
 /-- **Pullback along a closed map with finite fibres is an isomorphism on Čech cohomology**
 (Pardon, Lemma A.4.8, without compact supports). Let `f : X ⟶ Y` be a closed map with finite

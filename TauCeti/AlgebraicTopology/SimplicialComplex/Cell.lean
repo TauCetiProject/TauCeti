@@ -120,6 +120,13 @@ theorem vertexEmbedding_last (c : RealizationCell K n) :
     c.vertexEmbedding (Fin.last n) = c.val.val.max' ⟨_, c.vertexEmbedding_mem 0⟩ :=
   Finset.orderEmbOfFin_last c.property n.succ_pos
 
+/-- The increasing enumeration of a face is increasing in a map `o` to a preorder which is strictly
+increasing on the face. -/
+theorem strictMono_comp_vertexEmbedding {α : Type*} [Preorder α] {o : ι → α}
+    (c : RealizationCell K n) (ho : StrictMonoOn o (c.val.val : Set ι)) :
+    StrictMono (o ∘ c.vertexEmbedding) := fun _ _ hij =>
+  ho (c.vertexEmbedding_mem _) (c.vertexEmbedding_mem _) (c.strictMono_vertexEmbedding hij)
+
 /-- The only enumerated vertex of the `0`-cell of a vertex is that vertex. -/
 @[simp]
 theorem vertexEmbedding_vertex (v : ι) (i : Fin 1) : (vertex K v).vertexEmbedding i = v :=
@@ -167,7 +174,7 @@ theorem linearCombination_apply_eq_sum_vertexEmbedding {R β : Type*} [Semiring 
   rw [Finsupp.linearCombination_apply,
     Finsupp.sum_of_support_subset f hf (fun q a ↦ a • B q) (fun _ _ ↦ zero_smul R _),
     ← e.image_vertexEmbedding, Finset.sum_image fun _ _ _ _ h ↦ e.vertexEmbedding.injective h,
-    Finsupp.finsetSum_apply]
+    _root_.sum_apply]
   simp
 
 /-- The codimension-one face obtained by deleting the `j`-th vertex in the increasing

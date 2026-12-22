@@ -53,7 +53,12 @@ The main results are the laws of these elements:
   `g` of the unitary group with `g k = k a` is `n(c, b) m(a, g₀)`, where `g₀ = A₀⁻¹ ιᴴ A g ι` is its
   block on the core;
 * `TauCeti.IsotropicSplitting.exists_eq_unipotent_iff`: the unipotent elements are exactly the
-  elements fixing `k` pointwise with core block `1`, the unipotent radical of the parabolic.
+  elements fixing `k` pointwise with core block `1`, the unipotent radical of the parabolic;
+  `TauCeti.IsotropicSplitting.exists_eq_unipotent_iff_mulVec` states this on vectors;
+* `TauCeti.IsotropicSplitting.det_eq_of_mul_k`: an element with `g k = k t` has determinant
+  `det t · det (ιCoord g ι) · conj (det t⁻¹)`, so `det m(a, g₀) = det a · det g₀ · conj (det a⁻¹)`
+  (`TauCeti.IsotropicSplitting.det_levi`) and `det n(c, b) = 1`
+  (`TauCeti.IsotropicSplitting.det_unipotent`).
 
 For `Z + Zᴴ = cᴴ A₀ c`, the unipotent element `n(c, j Z)` has prescribed corner `Z`: it sends `l`
 to `l - ι c - k Z` (`TauCeti.IsotropicSplitting.unipotent_smul_mul_l`).
@@ -61,7 +66,10 @@ to `l - ι c - k Z` (`TauCeti.IsotropicSplitting.unipotent_smul_mul_l`).
 Along the way, an invertible `g` with `g k = k a` acts on the frame by a unit `a`
 (`TauCeti.IsotropicSplitting.isUnit_of_mul_k`), and for `g` in the unitary group and `a = t` a unit
 the coordinate `lCoord = kᴴ A` satisfies `lCoord g = (t⁻¹)ᴴ lCoord`
-(`TauCeti.IsotropicSplitting.lCoord_mul_of_mul_k`).
+(`TauCeti.IsotropicSplitting.lCoord_mul_of_mul_k`) and `lCoord g⁻¹ = tᴴ lCoord`
+(`TauCeti.IsotropicSplitting.lCoord_mul_inv_of_mul_k`); if moreover `g ι = ι g₀ + k B` with `g₀` in
+the unitary group of `A₀`, then `ιCoord g⁻¹ = g₀⁻¹ ιCoord + A₀⁻¹ Bᴴ lCoord`
+(`TauCeti.IsotropicSplitting.ιCoord_mul_inv_of_mul_ι`).
 
 The parabolic subgroup itself is `TauCeti.IsotropicSplitting.parabolic`, the elements `g` with
 `g k = k a` for some `a ∈ GL_p(R)`; its elements are exactly the products `n(c, b) m(a, g₀)`
@@ -95,7 +103,17 @@ group law and the Levi decomposition follow `New.Space.Splitting`,
 `grh/src/Lib/Weil/MixedModel/IsotropicSplitting.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where they are
 stated for adelic frames over a CM field with Weil data. Here they are stated for an arbitrary
-hermitian Gram matrix over a commutative ring with involution.
+hermitian Gram matrix over a commutative ring with involution. The vector form
+`TauCeti.IsotropicSplitting.exists_eq_unipotent_iff_mulVec` is ported from the same lemma in
+`src/Lib/Weil/MixedModel/IsotropicSplitting.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean).
+
+The determinant identity `TauCeti.IsotropicSplitting.det_eq_of_mul_k` is
+`New.Space.Splitting.det_eq_divStar_mul` (file `src/Lib/Weil/DualPair/MixedModel.lean`) of the
+community Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis,
+commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean), where it is
+stated for adelic frames; here it is stated over a commutative ring with involution.
 
 ## References
 
@@ -145,6 +163,13 @@ structure IsotropicSplitting (A : Matrix n n R) (A₀ : Matrix n₀ n₀ R) (p :
   gram_ιl : ιᴴ * A * l = 0
   /-- The rank of the ambient space is the rank of the core plus twice the size of the frames. -/
   card_eq : Fintype.card n = Fintype.card n₀ + 2 * Fintype.card p
+
+/-- A **complete splitting** of the hermitian matrix `A` into `p` hyperbolic planes: an isotropic
+splitting of `A` along `p` with empty core, that is dual isotropic frames `k, l : Matrix n p R`
+with `R^n = l R^p ⊕ k R^p` and `Fintype.card n = 2 * Fintype.card p`. -/
+abbrev _root_.Matrix.CompleteSplitting (A : Matrix n n R) (p : Type*) [Fintype p] [DecidableEq p] :
+    Type _ :=
+  IsotropicSplitting A (1 : Matrix Empty Empty R) p
 
 namespace IsotropicSplitting
 
@@ -223,6 +248,24 @@ theorem kCoord_def : D.kCoord = D.lᴴ * A := (rfl)
 theorem lCoord_def : D.lCoord = D.kᴴ * A := (rfl)
 
 theorem ιCoord_def : D.ιCoord = A₀⁻¹ * D.ιᴴ * A := (rfl)
+
+section CopyCoord
+
+variable {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A) (hA₀ : A₀' = A₀)
+
+@[simp] theorem copy_kCoord : (D.copy hA hA₀).kCoord = D.kCoord := by
+  subst hA hA₀
+  rfl
+
+@[simp] theorem copy_lCoord : (D.copy hA hA₀).lCoord = D.lCoord := by
+  subst hA hA₀
+  rfl
+
+@[simp] theorem copy_ιCoord : (D.copy hA hA₀).ιCoord = D.ιCoord := by
+  subst hA hA₀
+  rfl
+
+end CopyCoord
 
 @[simp]
 theorem conjTranspose_l_mul : D.lᴴ * A = D.kCoord := (rfl)
@@ -353,20 +396,25 @@ def swap : IsotropicSplitting A A₀ p where
 
 /-! ### Spanning and extensionality -/
 
+/-- The coordinates `(kCoord, ιCoord, lCoord)`, stacked as rows, are a left inverse of the frames
+`(k, ι, l)`, stacked as columns. -/
+theorem fromRows_coord_mul_fromCols_frame :
+    fromRows D.kCoord (fromRows D.ιCoord D.lCoord) * fromCols D.k (fromCols D.ι D.l) = 1 := by
+  rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, mul_fromCols]
+  simp
+
 /-- **The frames span**: `k kCoord + ι ιCoord + l lCoord = 1`, that is every vector is
 `y = l a + ι w + k b` with `a = lCoord y`, `w = ιCoord y`, `b = kCoord y`. -/
 theorem k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord [DecidableEq n] :
     D.k * D.kCoord + D.ι * D.ιCoord + D.l * D.lCoord = 1 := by
   -- The coordinates, stacked as rows, are a left inverse of the frames, stacked as columns; both
   -- are square by `card_eq`, so they are also a right inverse.
-  have h_card : Fintype.card ((p ⊕ n₀) ⊕ p) = Fintype.card n := by
+  have h_card : Fintype.card (p ⊕ n₀ ⊕ p) = Fintype.card n := by
     simp only [Fintype.card_sum, D.card_eq]
     ring
-  have h :
-      fromRows (fromRows D.kCoord D.ιCoord) D.lCoord * fromCols (fromCols D.k D.ι) D.l = 1 := by
-    rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, mul_fromCols]
-    simp
-  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows, fromCols_mul_fromRows] at h
+  have h := D.fromRows_coord_mul_fromCols_frame
+  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows, fromCols_mul_fromRows,
+    ← add_assoc] at h
 
 /-- Every matrix `M` with `n` rows is `k (kCoord M) + ι (ιCoord M) + l (lCoord M)`. -/
 theorem k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul {m : Type*}
@@ -546,6 +594,13 @@ theorem levi_mul_ι :
 theorem levi_mul_l :
     ((D.levi x : GL n R) : Matrix n n R) * D.l = D.l * (x.1 : Matrix p p R)⁻¹ᴴ :=
   D.val_levi_eq_leviMatrix x ▸ D.leviMatrix_mul_l x.1 _
+
+/-- The Levi element of `(a, g₀)` acts on the coordinate along `k` by `a`:
+`kCoord m(a, g₀) = a kCoord`. -/
+@[simp]
+theorem kCoord_mul_levi :
+    D.kCoord * ((D.levi x : GL n R) : Matrix n n R) = (x.1 : Matrix p p R) * D.kCoord := by
+  simp [val_levi, Matrix.mul_add, ← Matrix.mul_assoc]
 
 end LeviAction
 
@@ -765,33 +820,92 @@ theorem lCoord_mul_of_mul_k :
           (mem_unitaryGroupOf_iff.mp g.property),
         Matrix.mul_one, conjTranspose_k_mul]
 
-/-- The image of the core under a parabolic element has no component along `l`. -/
-private theorem mul_ι_of_mul_k :
+/-- An element of the unitary group acting on the frame `k` by `t` has inverse acting on the
+coordinate along `l` by `tᴴ`: `lCoord g⁻¹ = tᴴ lCoord`. -/
+theorem lCoord_mul_inv_of_mul_k :
+    D.lCoord * (((g : GL n R)⁻¹ : GL n R) : Matrix n n R) = (t : Matrix p p R)ᴴ * D.lCoord := by
+  -- `lCoord g⁻¹ = kᴴ A g⁻¹ = kᴴ gᴴ A = (g k)ᴴ A`.
+  rw [lCoord_def, Matrix.mul_assoc, mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g.property,
+    ← Matrix.mul_assoc, star_eq_conjTranspose, ← conjTranspose_mul, hk, conjTranspose_mul,
+    Matrix.mul_assoc]
+
+omit hk in
+/-- A frame-preserving unitary element sends the core into the sum of the frame and the core. -/
+theorem mul_ι_of_mul_k {a : Matrix p p R}
+    (hframe : ((g : GL n R) : Matrix n n R) * D.k = D.k * a) :
     ((g : GL n R) : Matrix n n R) * D.ι =
       D.k * (D.kCoord * ((g : GL n R) : Matrix n n R) * D.ι) +
       D.ι * (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) := by
-  set G := ((g : GL n R) : Matrix n n R)
-  conv_lhs => rw [← D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul (G * D.ι),
-    ← Matrix.mul_assoc D.lCoord, D.lCoord_mul_of_mul_k g t hk]
-  simp [Matrix.mul_assoc]
+  obtain ⟨t, rfl⟩ := D.isUnit_of_mul_k (g := g) hframe
+  have hl : D.lCoord * (((g : GL n R) : Matrix n n R) * D.ι) = 0 := by
+    rw [← Matrix.mul_assoc, D.lCoord_mul_of_mul_k g t hframe]
+    simp [Matrix.mul_assoc]
+  simpa only [Matrix.mul_assoc, hl, Matrix.mul_zero, add_zero] using
+    (D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul
+      (((g : GL n R) : Matrix n n R) * D.ι)).symm
 
+omit hk in
 /-- The block on the core of an element of the unitary group that maps the span of `k` to itself
 lies in the unitary group of `A₀`. -/
-private theorem core_mem_of_mul_k :
+theorem core_mem_of_mul_k {a : Matrix p p R}
+    (hframe : ((g : GL n R) : Matrix n n R) * D.k = D.k * a) :
     star (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) * A₀ *
       (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) = A₀ := by
   set G := ((g : GL n R) : Matrix n n R)
+  have hGι := D.mul_ι_of_mul_k g hframe
   -- `G` preserves the Gram matrix `ιᴴ A ι = A₀` of the core.
   have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (R := R)
     (mem_unitaryGroupOf_iff.mp g.property) D.ι D.ι
-  rw [D.mul_ι_of_mul_k g t hk, D.gram_ιι] at h
+  rw [hGι, D.gram_ιι] at h
   generalize D.kCoord * G * D.ι = X at h
   generalize D.ιCoord * G * D.ι = Y at h ⊢
   rw [star_eq_conjTranspose]
   conv_rhs => rw [← h]
   simp [conjTranspose_add, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
 
+/-- **The determinant of an element of the parabolic subgroup**: if `g` in the unitary group of `A`
+acts on the frame `k` by a unit `t` (`g k = k t`), then
+`det g = det t · det (ιCoord g ι) · conj (det t⁻¹)`. -/
+theorem det_eq_of_mul_k :
+    ((g : GL n R) : Matrix n n R).det =
+      (t : Matrix p p R).det * (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι).det *
+        star ((t⁻¹ : GL p R) : Matrix p p R).det := by
+  set G := ((g : GL n R) : Matrix n n R)
+  -- The coordinates `(kCoord, ιCoord, lCoord)`, stacked as rows, invert the frames `(k, ι, l)`,
+  -- stacked as columns.
+  have hQP := D.fromRows_coord_mul_fromCols_frame
+  have hPQ : fromCols D.k (fromCols D.ι D.l) * fromRows D.kCoord (fromRows D.ιCoord D.lCoord) =
+      1 := by
+    simp [fromCols_mul_fromRows, ← add_assoc, D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
+  have hl : D.lCoord * G = (t : Matrix p p R)⁻¹ᴴ * D.lCoord := D.lCoord_mul_of_mul_k g t hk
+  rw [← det_conj_of_mul_eq_one hQP hPQ, fromRows_mul D.kCoord (fromRows D.ιCoord D.lCoord) G,
+    fromRows_mul D.ιCoord D.lCoord G, fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul,
+    mul_fromCols]
+  -- In the frames `(k, ι, l)` the matrix of `g` is block upper triangular with diagonal blocks
+  -- `t`, `ιCoord g ι` and `(t⁻¹)ᴴ`.
+  simp [Matrix.mul_assoc, hk, hl, mul_assoc]
+
 end ParabolicAction
+
+/-- An element `g` of the unitary group mapping the core `ι` to `ι g₀ + k B`, with `g₀` in the
+unitary group of `A₀`, has inverse acting on the coordinate along the core by
+`ιCoord g⁻¹ = g₀⁻¹ ιCoord + A₀⁻¹ Bᴴ lCoord`. -/
+theorem ιCoord_mul_inv_of_mul_ι (g : unitaryGroupOf A) (g₀ : unitaryGroupOf A₀)
+    (B : Matrix p n₀ R)
+    (hι : ((g : GL n R) : Matrix n n R) * D.ι =
+      D.ι * ((g₀ : GL n₀ R) : Matrix n₀ n₀ R) + D.k * B) :
+    D.ιCoord * (((g : GL n R)⁻¹ : GL n R) : Matrix n n R) =
+      (((g₀ : GL n₀ R)⁻¹ : GL n₀ R) : Matrix n₀ n₀ R) * D.ιCoord + A₀⁻¹ * Bᴴ * D.lCoord := by
+  -- `g₀⁻¹ = A₀⁻¹ g₀ᴴ A₀`, as `g₀` preserves `A₀`.
+  have h₀ : A₀⁻¹ * (((g₀ : GL n₀ R) : Matrix n₀ n₀ R)ᴴ * A₀) =
+      (((g₀ : GL n₀ R)⁻¹ : GL n₀ R) : Matrix n₀ n₀ R) := by
+    rw [← star_eq_conjTranspose, ← mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g₀.property,
+      nonsing_inv_mul_cancel_left _ _ ((isUnit_iff_isUnit_det A₀).mp D.isUnit_core)]
+  -- `ιCoord g⁻¹ = A₀⁻¹ (g ι)ᴴ A`, as `g` preserves `A`.
+  rw [ιCoord_mul, Matrix.mul_assoc _ A, mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g.property,
+    ← Matrix.mul_assoc D.ιᴴ, star_eq_conjTranspose, ← conjTranspose_mul, hι, ← h₀]
+  simp only [conjTranspose_add, conjTranspose_mul, Matrix.add_mul, Matrix.mul_add,
+    Matrix.mul_assoc, conjTranspose_ι_mul, conjTranspose_k_mul]
 
 /-! ### The corner of a unipotent element -/
 
@@ -1077,7 +1191,7 @@ theorem exists_eq_unipotent_iff (g : unitaryGroupOf A) :
   have hk' : G * D.k = D.k * ((1 : GL p R) : Matrix p p R) := by simpa using hk
   have hlG : D.lCoord * G = D.lCoord := by simpa using D.lCoord_mul_of_mul_k g 1 hk'
   have hGι : G * D.ι = D.k * (D.kCoord * G * D.ι) + D.ι := by
-    rw [D.mul_ι_of_mul_k g 1 hk', hι, Matrix.mul_one]
+    rw [D.mul_ι_of_mul_k g hk', hι, Matrix.mul_one]
   have hGl : G * D.l = D.k * (D.kCoord * G * D.l) + D.ι * (D.ιCoord * G * D.l) + D.l := by
     conv_lhs => rw [← D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul G, hlG]
     simp [Matrix.add_mul, Matrix.mul_assoc]
@@ -1108,6 +1222,23 @@ theorem exists_eq_unipotent_iff (g : unitaryGroupOf A) :
     simp only [Matrix.mul_neg, sub_neg_eq_add]
     abel
 
+/-- **The unipotent elements, on vectors**: an element `g` of the unitary group of `A` is a
+unipotent element `n(c, b)` exactly when it fixes every vector `k v` and moves every core vector
+`ι w` by a vector `k b`. -/
+theorem exists_eq_unipotent_iff_mulVec (g : unitaryGroupOf A) :
+    (∃ (c : Matrix n₀ p R) (b : Matrix p p R), g = D.unipotent hj c b) ↔
+      (∀ v, ((g : GL n R) : Matrix n n R) *ᵥ (D.k *ᵥ v) = D.k *ᵥ v) ∧
+        ∀ w, ∃ b, ((g : GL n R) : Matrix n n R) *ᵥ (D.ι *ᵥ w) = D.ι *ᵥ w + D.k *ᵥ b := by
+  refine ⟨?_, fun ⟨hk, hι⟩ ↦ (D.exists_eq_unipotent_iff hj g).2 ⟨?_, ?_⟩⟩
+  · rintro ⟨c, b, rfl⟩
+    refine ⟨fun v ↦ by rw [mulVec_mulVec, unipotent_mul_k], fun w ↦ ⟨(cᴴ * A₀) *ᵥ w, ?_⟩⟩
+    rw [mulVec_mulVec, unipotent_mul_ι, add_mulVec, mulVec_mulVec]
+  · exact mulVec_injective (funext fun v ↦ by rw [← mulVec_mulVec, hk])
+  · refine mulVec_injective (funext fun w ↦ ?_)
+    obtain ⟨b, hb⟩ := hι w
+    rw [← mulVec_mulVec, ← mulVec_mulVec, hb]
+    simp [mulVec_add, mulVec_mulVec, ιCoord_mul_ι, ιCoord_mul_k]
+
 /-- **The Levi decomposition**: an element `g` of the unitary group of `A` that acts on the frame
 `k` by a matrix `a` (`g k = k a`) is a product `n(c, b) m(a, g₀)` of a unipotent element and a Levi
 element, where `g₀ = ιCoord g ι` is the block of `g` on the core. -/
@@ -1119,7 +1250,7 @@ theorem exists_eq_unipotent_mul_levi (g : unitaryGroupOf A) {a : Matrix p p R}
   set G := ((g : GL n R) : Matrix n n R)
   obtain ⟨t, rfl⟩ := D.isUnit_of_mul_k (g := g) hk
   let g₀ : unitaryGroupOf A₀ :=
-    unitaryGroupOf.ofMatrix D.isUnit_core _ (D.core_mem_of_mul_k g t hk)
+    unitaryGroupOf.ofMatrix D.isUnit_core _ (D.core_mem_of_mul_k g hk)
   have hg₀ : ((g₀ : GL n₀ R) : Matrix n₀ n₀ R) = D.ιCoord * G * D.ι :=
     unitaryGroupOf.val_ofMatrix _ _ _
   -- `g m(t, g₀)⁻¹` fixes `k` and has core block `1`, so it is a unipotent element.
@@ -1145,6 +1276,29 @@ theorem mem_parabolic_iff_exists_unipotent_mul_levi {g : unitaryGroupOf A} :
     exact mul_mem (D.unipotent_mem_parabolic hj c b) (D.levi_mem_parabolic x)
 
 end Unipotent
+
+/-! ### Determinants of Levi and unipotent elements -/
+
+section Determinant
+
+/-- **The determinant of a Levi element**: `det m(a, g₀) = det a · det g₀ · conj (det a⁻¹)`. -/
+theorem det_levi (x : GL p R × unitaryGroupOf A₀) :
+    ((D.levi x : GL n R) : Matrix n n R).det = (x.1 : Matrix p p R).det *
+      ((x.2 : GL n₀ R) : Matrix n₀ n₀ R).det * star ((x.1⁻¹ : GL p R) : Matrix p p R).det := by
+  rw [D.det_eq_of_mul_k _ x.1 (D.levi_mul_k x), Matrix.mul_assoc, levi_mul_ι, ← Matrix.mul_assoc,
+    ιCoord_mul_ι, Matrix.one_mul]
+
+variable [Invertible (2 : R)] {j : Rˣ} (hj : star (j : R) = -j)
+
+/-- **The unipotent elements have determinant one**: `det n(c, b) = 1`. -/
+@[simp]
+theorem det_unipotent (c : Matrix n₀ p R) (b : Matrix p p R) :
+    ((D.unipotent hj c b : GL n R) : Matrix n n R).det = 1 := by
+  rw [D.det_eq_of_mul_k _ 1 (by rw [unipotent_mul_k, Units.val_one, Matrix.mul_one]),
+    Matrix.mul_assoc, unipotent_mul_ι]
+  simp [Matrix.mul_add, ιCoord_mul_ι, ← Matrix.mul_assoc, ιCoord_mul_k]
+
+end Determinant
 
 end IsotropicSplitting
 

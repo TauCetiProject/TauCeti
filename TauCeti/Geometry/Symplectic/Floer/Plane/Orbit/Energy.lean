@@ -84,7 +84,7 @@ open Floer Floer.PSSPlane
 
 variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M]
-  [IsManifold I ⊤ M] {ω : SmoothTwoForm I M} {p : PSSPlane} {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
+  [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {p : PSSPlane} {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
 
 /-- The discs `D_R = {‖w‖ ≤ exp (2πR)}` of the plane exhaust it as `R → ∞`. -/
 private theorem aecover_closedBall_exp {ι : Type*} {l : Filter ι} {R : ι → ℝ}
