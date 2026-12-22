@@ -62,6 +62,8 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
 * `TauCeti.relIndex_residueLevel`: under the same hypotheses, `[K₀ : K_H] = [∏ᵢ GL_n(k_{wᵢ}) : H]`.
 * `TauCeti.integralAdelicUnitaryGroup.ker_residuePi`: for a family with finite range, the kernel
   of reduction is the principal level of the product of the distinct primes in the range.
+* `TauCeti.integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_principalUnitaryLevel`: an element
+  of `K(N)` reduces to `1` at the places dividing `N`.
 * `TauCeti.principalUnitaryLevel_le_residueLevel`: `K(N) ⊆ K_H` when `N ⊆ wᵢ` for every `i`.
 * `TauCeti.isUnitaryLevel_residueLevel`: for a family with finite range, `K_H` is a level.
 * `TauCeti.inf_supportedOn_compl_le_residueLevel`: `K_H` contains the elements of `K₀` trivial at
@@ -441,6 +443,22 @@ theorem relIndex_conj_residueLevel_subgroupOf_supportedOn_compl_ne_zero
     (by rw [Subgroup.coe_pointwise_smul]; exact (isOpen_integralAdelicUnitaryGroup E ι).smul _)
     (isCompact_integralAdelicUnitaryGroup E ι)
 
+/-- An element of the principal level `K(N)` reduces to `1` at every place `v` dividing `N`, since
+it is congruent to `1` modulo `NÔ`. -/
+theorem integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_principalUnitaryLevel {N : Ideal (𝓞 E)}
+    {v : HeightOneSpectrum (𝓞 E)} (hN : N ≤ v.asIdeal) {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ principalUnitaryLevel E ι N) :
+    residueProj E ι v ⟨g, principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N hg⟩ = 1 := by
+  refine residueProj_eq_one_iff.2 fun a b ↦ ?_
+  obtain ⟨h, hgh, hh⟩ := mem_principalUnitaryLevel_iff.1 hg
+  have hle := FiniteAdeleRing.valued_le_of_mem_completedIdeal (hN.trans (pow_one _).ge) (hh a b)
+  rw [Nat.cast_one] at hle
+  refine lt_one_iff_le_exp_neg_one.2 (Eq.trans_le ?_ hle)
+  rw [proj_apply, ← hgh, FiniteAdeleRing.integralGL_apply]
+  rcases eq_or_ne a b with rfl | hab
+  · simp
+  · simp [one_apply_ne hab]
+
 /-- **`K_H` contains the principal level of every ideal contained in all the `wᵢ`**: an element
 congruent to `1` modulo `NÔ` has components congruent to `1` modulo the maximal ideal at every
 `wᵢ ⊇ N`. -/
@@ -450,16 +468,7 @@ theorem principalUnitaryLevel_le_residueLevel {N : Ideal (𝓞 E)} (hN : ∀ i, 
   have hg₀ := principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N hg
   refine mem_residueLevel_iff.2 ⟨hg₀, ?_⟩
   convert H.one_mem
-  refine funext fun i ↦ residueProj_eq_one_iff.2 fun a b ↦ ?_
-  obtain ⟨h, hgh, hh⟩ := mem_principalUnitaryLevel_iff.1 hg
-  have hle := FiniteAdeleRing.valued_le_of_mem_completedIdeal ((hN i).trans (pow_one _).ge)
-    (hh a b)
-  rw [Nat.cast_one] at hle
-  refine lt_one_iff_le_exp_neg_one.2 (Eq.trans_le ?_ hle)
-  rw [proj_apply, ← hgh, FiniteAdeleRing.integralGL_apply]
-  rcases eq_or_ne a b with rfl | hab
-  · simp
-  · simp [one_apply_ne hab]
+  exact funext fun i ↦ residueProj_eq_one_of_mem_principalUnitaryLevel (hN i) hg
 
 /-- **For a family with finite range, `K_H` is a level**: an open subgroup of `G_f` contained in
 `K₀`. -/
