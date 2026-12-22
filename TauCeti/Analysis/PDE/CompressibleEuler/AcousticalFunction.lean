@@ -337,9 +337,8 @@ theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ
       _ ≤ (2 * M).toNNReal := by
         rw [hnorm _ hq, Real.coe_toNNReal']
         exact (by linarith : ‖v (t, y)‖ + c (t, y) ≤ 2 * M).trans (le_max_left _ _)
-  obtain ⟨x, hx₀, hx⟩ := LocallyLipschitzOn.exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded
-    ((hw.mono hsub).locallyLipschitzOn ((convex_Icc t₀ p.1).prod convex_univ)) ⟨hp₀, le_rfl⟩ _
-    hwM p.2
+  obtain ⟨x, hx₀, hx⟩ :=
+    (hw.mono hsub).exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded ⟨hp₀, le_rfl⟩ _ hwM p.2
   have hxS (t : ℝ) (ht : t ∈ Icc t₀ p.1) : (t, x t) ∈ S := hsub ⟨ht, mem_univ _⟩
   -- Along the curve the derivative of `u` is `L u = 0`, so `u` is constant on it.
   have hdu (t : ℝ) (ht : t ∈ Ico t₀ p.1) :
