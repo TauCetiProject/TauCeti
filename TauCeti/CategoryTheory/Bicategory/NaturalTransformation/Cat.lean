@@ -52,9 +52,9 @@ into a discrete-valued pseudofunctor gives equality (`StrongTrans.eq_of_iso_of_i
 
 Strong transformations into `Cat` whose component functors are equivalences are stable under
 composition (`StrongTrans.isEquivalence_comp_app`). A strong transformation into `Cat` is an
-equivalence whenever its component functors are equivalences, for an arbitrary source bicategory. Specializing `StrongTrans.equivalenceMk` to
-the chosen component quasi-inverses, units, and counits gives
-`StrongTrans.equivalenceOfIsEquivalence`. Its inverse naturality satisfies compatibility with
+equivalence whenever its component functors are equivalences, for an arbitrary source bicategory.
+Specializing `StrongTrans.equivalenceMk` to the chosen component quasi-inverses, units, and counits
+gives `StrongTrans.equivalenceOfIsEquivalence`. Its inverse naturality satisfies compatibility with
 those counits; the component equations allow callers to use the equivalence without unfolding
 its construction. Conversely, the components of an equivalence in the bicategory of
 pseudofunctors into `Cat` form equivalences of categories (`Bicategory.Equivalence.appEquivalence`),

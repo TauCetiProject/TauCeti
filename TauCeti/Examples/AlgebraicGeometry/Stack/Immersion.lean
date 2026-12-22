@@ -50,8 +50,9 @@ theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [IsDomain
       ⟨(⊥ : PrimeSpectrum K), (hη ⊥).trans hq.symm⟩⟩
   have hloc : IsLocallyClosed ({η} : Set (PrimeSpectrum R)) :=
     hrange ▸ Scheme.Hom.isLocallyClosed_range (Spec.map (CommRingCat.ofHom (algebraMap R K)))
-  exact Ring.ne_bot_of_isMaximal_of_not_isField ((PrimeSpectrum.isClosed_singleton_iff_isMaximal η).1
-    (isClosed_singleton_of_isLocallyClosed_singleton hloc)) hR rfl
+  exact Ring.ne_bot_of_isMaximal_of_not_isField
+    ((PrimeSpectrum.isClosed_singleton_iff_isMaximal η).1
+      (isClosed_singleton_of_isLocallyClosed_singleton hloc)) hR rfl
 
 /-- The morphism `Spec S ⟶ Spec R` of a localization `S` of a commutative ring `R` induces a
 monomorphism of stacks. -/
@@ -60,8 +61,10 @@ theorem isMonomorphism_SpecMap_algebraMap {R : Type u} [CommRing R] (M : Submono
     Hom.IsMonomorphism (ofSheafMap (Scheme.fppfTopology.yoneda.map
       (Spec.map (CommRingCat.ofHom (algebraMap R S))))) := by
   have : Epi (CommRingCat.ofHom (algebraMap R S)) := IsLocalization.epi M S
-  rw [isMonomorphism_ofSheafMap_yoneda_map_iff, ← Scheme.Spec_map]
-  infer_instance
+  rw [isMonomorphism_ofSheafMap_yoneda_map_iff]
+  -- By definition `Spec.map f` is the value at `f.op` of the functor `Scheme.Spec`, which preserves
+  -- monomorphisms.
+  exact inferInstanceAs (Mono (Scheme.Spec.map (CommRingCat.ofHom (algebraMap R S)).op))
 
 /-- The generic point `Spec K ⟶ Spec k[t]` of the affine line over a field `k`, where `K` is the
 field of rational functions, induces a monomorphism of stacks. -/

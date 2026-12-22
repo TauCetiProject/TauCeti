@@ -77,7 +77,8 @@ theorem representableProperty_presheaf_iff [Q.IsStableUnderBaseChange] (f : X �
     Sheaf.hom_ext (hpb.w.trans (Category.comp_id _))
   refine ⟨_, hP.rep.snd (𝟙 (yoneda.obj T)), ofSheafMap β ≫ φ,
     have := (isIso_iff_isEquivalence_ofSheafMap_app β).1 hβ
-    fun _ ↦ inferInstance, ?_, hP.property_snd _⟩
+    fun S ↦ Pseudofunctor.StrongTrans.isEquivalence_comp_app (ofSheafMap β) φ S, ?_,
+    hP.property_snd _⟩
   rw [← hw]
   exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
     (α_ _ _ _ ≪≫ whiskerLeftIso (ofSheafMap β) (eqToIso hα) ≪≫ (ofSheafMapComp β α).symm)

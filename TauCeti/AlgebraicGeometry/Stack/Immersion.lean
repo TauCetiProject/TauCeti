@@ -196,6 +196,13 @@ lemma IsFiberwiseEquiv.isClosedImmersion {f : Hom X Y} (hf : f.IsFiberwiseEquiv)
     f.IsClosedImmersion :=
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (f.app S).toFunctor.IsEquivalence :=
     (isFiberwiseEquiv_iff f).1 hf S.as.unop
+  -- Instance search does not unify the predicate `IsClosedImmersion`, a class, with the property in
+  -- these two instances.
+  have : (MorphismProperty.presheaf
+      @_root_.AlgebraicGeometry.IsClosedImmersion.{u}).IsMultiplicative :=
+    MorphismProperty.relative_isMultiplicative _
+  have : (MorphismProperty.presheaf @_root_.AlgebraicGeometry.IsClosedImmersion.{u}).RespectsIso :=
+    MorphismProperty.relative_respectsIso _
   RepresentableProperty.of_isEquivalence
     (MorphismProperty.isomorphisms_le_of_containsIdentities _) f
 
@@ -220,6 +227,10 @@ variable {f : Hom X Y} {g : Hom Y Z}
 /-- A composite of immersions of stacks in groupoids is an immersion. -/
 theorem IsImmersion.comp (hf : f.IsImmersion) (hg : g.IsImmersion) :
     IsImmersion (Pseudofunctor.StrongTrans.vcomp f g) :=
+  -- Instance search does not derive this from the `IsMultiplicative` instance.
+  have : MorphismProperty.IsStableUnderComposition
+      @_root_.AlgebraicGeometry.IsImmersion.{u} :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
   RepresentableProperty.comp_presheaf hf hg
 
 /-- A composite of open immersions of stacks in groupoids is an open immersion. -/
@@ -230,6 +241,10 @@ theorem IsOpenImmersion.comp (hf : f.IsOpenImmersion) (hg : g.IsOpenImmersion) :
 /-- A composite of closed immersions of stacks in groupoids is a closed immersion. -/
 theorem IsClosedImmersion.comp (hf : f.IsClosedImmersion) (hg : g.IsClosedImmersion) :
     IsClosedImmersion (Pseudofunctor.StrongTrans.vcomp f g) :=
+  -- Instance search does not derive this from the `IsMultiplicative` instance.
+  have : MorphismProperty.IsStableUnderComposition
+      @_root_.AlgebraicGeometry.IsClosedImmersion.{u} :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
   RepresentableProperty.comp_presheaf hf hg
 
 end Hom

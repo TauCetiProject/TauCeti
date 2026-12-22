@@ -157,7 +157,7 @@ lemma of_isEquivalence (hP : MorphismProperty.isomorphisms _ ≤ P) (f : X ⟶ Y
   -- `ofSheafMap α` is the composite of the equivalence `φ` and the base change of `f`.
   have : IsIso α := (StackInGroupoids.isIso_iff_isEquivalence_ofSheafMap_app α).2 fun S ↦ by
     rw [← hα]
-    infer_instance
+    exact Pseudofunctor.StrongTrans.isEquivalence_comp_app φ (twoFiberProduct.fst.{u + 1, u} y f) S
   exact (sheafToPresheaf _ _).map_isIso α
 
 end RepresentableProperty

@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Grothendieck
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # Stacks in groupoids over schemes
