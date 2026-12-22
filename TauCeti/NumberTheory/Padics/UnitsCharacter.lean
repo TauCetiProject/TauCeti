@@ -167,8 +167,9 @@ theorem unramifiedCharacter_padicIntUnitsInclusion {G : Type*} [Group G] [Topolo
 entries in `ℤ_pˣ`. -/
 theorem unramifiedTorusCharacter_unitsMap {ι G : Type*} [Fintype ι] [CommGroup G]
     (a : ι → G) (u : ι → ℤ_[p]ˣ) :
-    unramifiedTorusCharacter ℚ_[p] a (fun j ↦ Units.map (algebraMap ℤ_[p] ℚ_[p]) (u j)) = 1 := by
-  simp [PadicInt.valuation_eq_zero_of_isUnit (Units.isUnit _)]
+    unramifiedTorusCharacter ℚ_[p] a (fun j ↦ Units.map (algebraMap ℤ_[p] ℚ_[p]) (u j)) = 1 :=
+  unramifiedTorusCharacter_apply_of_valuation_eq_one a fun j ↦
+    Padic.valuation_eq_one_of_coe_eq (Units.coe_map _ (u j))
 
 /-- **Homomorphisms out of `ℚ_pˣ`.** A homomorphism from `ℚ_pˣ` to a monoid is determined by its
 value at `p` and its restriction to `ℤ_pˣ`. -/

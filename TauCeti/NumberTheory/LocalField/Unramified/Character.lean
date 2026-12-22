@@ -38,6 +38,8 @@ geometric Frobenius to `λ`.
 * `TauCeti.unramifiedCharacter_apply_of_isUniformizer`: `μ_a` sends every uniformizer to `a`.
 * `TauCeti.unramifiedCharacter_apply_of_valuation_eq_one`,
   `TauCeti.unitFiltration_zero_le_ker_unramifiedCharacter`: `μ_a` is trivial on `U(K,0)`.
+* `TauCeti.unramifiedTorusCharacter_apply_of_valuation_eq_one`: the unramified characters of a
+  diagonal torus are trivial on the diagonal matrices with entries in `𝒪[K]ˣ`.
 * `TauCeti.unramifiedCharacter_mul`, `TauCeti.unramifiedCharacter_inv`: `μ_{ab} = μ_a μ_b` and
   `μ_{a⁻¹} = (μ_a)⁻¹` for a commutative group `G`.
 * `TauCeti.apply_eq_unramifiedCharacter_of_isUniformizer`: a homomorphism trivial on `U(K,0)` is
@@ -180,6 +182,14 @@ def unramifiedTorusCharacter (a : ι → G) : (ι → Kˣ) →* G :=
 theorem unramifiedTorusCharacter_apply (a : ι → G) (t : ι → Kˣ) :
     unramifiedTorusCharacter K a t = ∏ j, a j ^ (normalizedValuation K (t j)).toAdd := by
   simp [unramifiedTorusCharacter, zpowersHom_apply]
+
+/-- The unramified character of a diagonal torus is trivial on the diagonal matrices whose entries
+are units of the valuation ring. -/
+theorem unramifiedTorusCharacter_apply_of_valuation_eq_one (a : ι → G) {t : ι → Kˣ}
+    (ht : ∀ j, valuation K (t j : K) = 1) : unramifiedTorusCharacter K a t = 1 := by
+  rw [unramifiedTorusCharacter_apply]
+  refine Finset.prod_eq_one fun j _ ↦ ?_
+  rw [(normalizedValuation_eq_one_iff (t j)).2 (ht j), toAdd_one, zpow_zero]
 
 end Torus
 

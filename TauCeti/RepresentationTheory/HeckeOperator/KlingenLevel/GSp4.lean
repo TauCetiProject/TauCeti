@@ -51,8 +51,10 @@ namespace GSp
 
 variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [NeZero (p : k)]
 
-/-- The roots of the characteristic polynomial in terms of the Hecke parameters. -/
-theorem pow_mul_heckeParameterCharacter {α β γ δ : kˣ} (h : α * δ = β * γ) (j : Fin 2 ⊕ Fin 2) :
+/-- The roots of the characteristic polynomial in terms of the Hecke parameters: the general formula
+for the root at the index `j` gives `p⁻¹ α β`, `p⁻¹ α γ`, `p⁻¹ γ δ` and `p⁻¹ β δ` for `j = inl 0`,
+`inl 1`, `inr 0` and `inr 1`. -/
+private theorem pow_mul_heckeParameterCharacter {α β γ δ : kˣ} (h : α * δ = β * γ) (j : Fin 2 ⊕ Fin 2) :
     Sum.elim ![(α * β / p : k), (α * γ / p : k)] ![(γ * δ / p : k), (β * δ / p : k)] j =
       (p : k) ^ (∑ d with flagRank (Fin 2) d < flagRank (Fin 2) j.swap, klingenWeight j d) *
         (heckeParameterCharacter (p := p) β γ δ
