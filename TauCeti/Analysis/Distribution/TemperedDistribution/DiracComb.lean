@@ -99,13 +99,10 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 theorem fourier_diracComb (L : Submodule ℤ V) [DiscreteTopology L] [IsZLattice ℝ L] :
     𝓕 (diracComb L) = (covolume L : ℂ)⁻¹ • diracComb (dual L) := by
   ext φ
-  have h := SchwartzMap.tsum_eq_tsum_dual_fourier (𝓕 φ) L 0
-  simp only [zero_add, inner_zero_left, Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one,
-    ← SchwartzMap.fourier_coe, SchwartzMap.fourier_fourier_apply] at h
-  -- The sum over `L^∨` is invariant under `m ↦ -m`.
-  have hneg : ∑' m : dual L, φ (-m) = ∑' m : dual L, φ m := by
-    simpa using (Equiv.neg (dual L)).tsum_eq fun m ↦ φ m
-  rw [fourier_apply, diracComb_apply, h, hneg, _root_.smul_apply, diracComb_apply, smul_eq_mul]
+  have h := SchwartzMap.tsum_eq_tsum_dual_fourier_neg (𝓕 φ) L 0
+  simp only [zero_add, inner_zero_left, Complex.ofReal_zero, mul_zero, neg_zero, Complex.exp_zero,
+    mul_one, ← SchwartzMap.fourier_coe, SchwartzMap.fourier_fourier_apply, neg_neg] at h
+  rw [fourier_apply, diracComb_apply, h, _root_.smul_apply, diracComb_apply, smul_eq_mul]
 
 /-- **The Dirac comb of a unimodular lattice is its own Fourier transform.** A unimodular lattice is
 a full lattice, so its counting measure has temperate growth; this is an instance argument because
