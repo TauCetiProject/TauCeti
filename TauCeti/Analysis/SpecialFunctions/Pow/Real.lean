@@ -242,6 +242,7 @@ with the corresponding integral of `q`-th powers.
   `0 < x`.
 * `Real.rpow_sub_mul_rpow_sub`: `x ^ (b - a) x ^ (c - b) = x ^ (c - a)` for `0 < x`.
 * `Real.pow_sub_eq_rpow_sub`: `x ^ (n - j) = x ^ ((n : ℝ) - j)` for natural numbers `j ≤ n`.
+* `Real.rpow_neg_natCast_eq_inv_pow`: `x ^ (-(n : ℝ)) = (x ^ n)⁻¹` for all `x : ℝ`, `n : ℕ`.
 * `Real.rpow_neg_natCast_add`: `x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`.
 * `Real.rpow_mul_le_rpow_add_one`: `T ^ S * x ≤ R' ^ (S + 1)` for `0 < R' ≤ T`, `x ≤ T` and
   `S + 1 ≤ 0`.
@@ -326,6 +327,10 @@ theorem prod_rpow_le_rpow_sum {ι : Type*} {p : ℝ} (hp : 0 ≤ p) (r : ι → 
     rw [Finset.prod_insert hj, Finset.sum_insert hj]
     exact (mul_le_mul_of_nonneg_left ih (rpow_nonneg hp _)).trans (le_rpow_add hp _ _)
 
+/-- A real power with a negated natural exponent is the reciprocal natural power, even when
+the base is negative or zero. -/
+theorem rpow_neg_natCast_eq_inv_pow (x : ℝ) (n : ℕ) : x ^ (-(n : ℝ)) = (x ^ n)⁻¹ := by
+  rw [rpow_neg_natCast, zpow_neg, zpow_natCast]
 
 /-- The inverse square root is the real power with exponent `-1 / 2`: `(√x)⁻¹ = x ^ (-1 / 2)`,
 for every real `x`. -/
@@ -339,7 +344,7 @@ theorem inv_sqrt_eq_rpow (x : ℝ) : (√x)⁻¹ = x ^ (-1 / 2 : ℝ) := by
 /-- A natural power of the inverse square root is a real power: `(√t)⁻¹ ^ n = t ^ (-n/2)` for
 `0 ≤ t`. This is the factor of a parabolic scaling `x ↦ (√t)⁻¹ • x` in dimension `n`. -/
 theorem inv_sqrt_pow_eq_rpow {t : ℝ} (ht : 0 ≤ t) (n : ℕ) : (√t)⁻¹ ^ n = t ^ (-(n : ℝ) / 2) := by
-  rw [rpow_div_two_eq_sqrt _ ht, rpow_neg (sqrt_nonneg t), rpow_natCast, inv_pow]
+  rw [rpow_div_two_eq_sqrt _ ht, rpow_neg_natCast_eq_inv_pow, inv_pow]
 
 /-- A real power of the inverse square root: `(√t)⁻¹ ^ x = t ^ (-x/2)` for `0 ≤ t`. This is the
 factor of a parabolic scaling `x ↦ (√t)⁻¹ • x` on an `Lᵖ` norm. -/

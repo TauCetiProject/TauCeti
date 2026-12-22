@@ -64,10 +64,8 @@ theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
     isDiscrete_iff_discreteTopology.mpr inferInstance
   obtain ⟨O, ho, he⟩ := isDiscrete_iff_forall_mem_exists_isOpen.mp hd 1 (Subgroup.one_mem _)
   have h1 : (1 : G) ∈ O := (show 1 ∈ O ∩ (MulAction.stabilizer G x : Set G) by rw [he]; simp).1
-  borelize G
-  let m : Measure G := Measure.haar
-  obtain ⟨K, hK, _, _, _, hinj, hμ⟩ :=
-    exists_isCompact_forall_mem_compl_thinPart_injOn_smul μ m.inv ho h1
+  obtain ⟨K, hK, hK1, hinj⟩ :=
+    exists_isCompact_forall_mem_compl_thinPart_injOn_smul (X := X) (ho.mem_nhds h1)
   let U := interior K
   have hx : x ∉ thinPart X O := by
     refine mem_compl_thinPart_iff.mpr ?_
@@ -86,7 +84,9 @@ theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
     rintro ⟨a, ha, rfl⟩
     have hinv : g⁻¹ • x = x := by rw [inv_smul_eq_iff, hg]
     exact ⟨a * g⁻¹, by simpa, by simp [mul_smul, hinv]⟩
-  have hpos := hμ x
+  have hpos : 0 < μ ((fun a : G ↦ a • x) '' U) :=
+    measure_isOpen_pos_of_smulInvariant_of_ne_zero G (NeZero.ne μ)
+      (isOpenMap_smul_of_sigmaCompact x _ isOpen_interior) ⟨_, mem_image_of_mem _ hK1⟩
   have hcomp : IsCompact ((fun a : G ↦ a • x) '' K) :=
     hK.image (continuous_id.smul continuous_const)
   have hfin : μ ((fun a : G ↦ a • x) '' U) ≠ ∞ :=

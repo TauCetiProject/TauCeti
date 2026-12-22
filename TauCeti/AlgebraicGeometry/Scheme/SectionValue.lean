@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -63,9 +64,14 @@ the value is the image of the germ of `s` under Mathlib's
   affine open is determined by the values of the regular functions on it.
 * `AlgebraicGeometry.Scheme.Hom.preimage_basicOpen_eq_top_of_isUnit_sectionValue`: a point at
   which the value of a regular function `s` is a unit factors through the basic open of `s`.
+* `AlgebraicGeometry.Scheme.Hom.isUnit_appLE_of_le_preimage_basicOpen`: conversely, a regular
+  function `a` pulls back to a unit on every open that a morphism maps into the basic open of `a`.
 * `AlgebraicGeometry.IsAffineOpen.exists_sectionValue_mul_pow_eq`: near a point of an affine open
   `U`, the values of a regular function are quotients `b / a ^ n` of values of regular functions
   on `U`.
+* `AlgebraicGeometry.IsAffineOpen.exists_algebra_residueField_primeIdealOf`: on an affine open `V`
+  around `s`, the pull-back of regular functions along `Spec κ(s) ⟶ X` factors through the residue
+  field of the prime of `Γ(X, V)` corresponding to `s`.
 -/
 
 public section
@@ -281,6 +287,14 @@ theorem preimage_basicOpen_eq_top_of_isUnit_sectionValue {s : Γ(X, U)}
     have : IsEmpty (Spec R) := inferInstanceAs (IsEmpty (PrimeSpectrum R))
     exact SetLike.ext fun p ↦ isEmptyElim p
 
+/-- A regular function `a` on `V` pulls back along `g : T ⟶ X` to a unit on every open `W` that `g`
+maps into the basic open of `a`. -/
+theorem isUnit_appLE_of_le_preimage_basicOpen {T : Scheme.{u}} (g : T ⟶ X) {V : X.Opens}
+    (a : Γ(X, V)) {W : T.Opens} (hWV : W ≤ g ⁻¹ᵁ V) (hW : W ≤ g ⁻¹ᵁ X.basicOpen a) :
+    IsUnit (g.appLE V W hWV a) := by
+  rw [← g.map_appLE hW (homOfLE (X.basicOpen_le a)).op, CommRingCat.comp_apply]
+  exact (RingedSpace.isUnit_res_basicOpen _ a).map (g.appLE (X.basicOpen a) W hW).hom
+
 /-! ### Points of an affine open -/
 
 section IsAffineOpen
@@ -340,6 +354,35 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_sectionValue_mul_pow_eq {V 
   refine ⟨a, b, n, hpa, fun y hy ↦ ?_⟩
   simpa only [sectionValue_mul, sectionValue_pow _ hy, sectionValue_res _ _ hy]
     using congrArg y.sectionValue hb'
+
+/-- For an affine open `V` containing `s`, the pull-back of regular functions on `V` along
+`Spec κ(s) ⟶ X` factors through the residue field of the prime of `Γ(X, V)` corresponding to `s`:
+`Γ(Spec κ(s), ⊤)` is an algebra over this residue field, compatibly with the pull-back. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_algebra_residueField_primeIdealOf
+    {V : X.Opens} (hV : IsAffineOpen V) {s : X} (hs : s ∈ V)
+    (hle : ⊤ ≤ X.fromSpecResidueField s ⁻¹ᵁ V) :
+    letI := ((X.fromSpecResidueField s).appLE V ⊤ hle).hom.toAlgebra
+    ∃ _ : Algebra (hV.primeIdealOf ⟨s, hs⟩).asIdeal.ResidueField Γ(Spec (X.residueField s), ⊤),
+      IsScalarTower Γ(X, V) (hV.primeIdealOf ⟨s, hs⟩).asIdeal.ResidueField
+        Γ(Spec (X.residueField s), ⊤) := by
+  let p := hV.primeIdealOf ⟨s, hs⟩
+  let g := X.fromSpecResidueField s
+  let φ := g.appLE V ⊤ hle
+  -- The prime `p` is killed by the pull-back and its complement is inverted.
+  have h₀ : p.asIdeal ≤ RingHom.ker φ.hom := fun a ha ↦ by
+    have hs' : s ∉ X.basicOpen a := fun h ↦
+      (hV.mem_basicOpen_iff_notMem_primeIdealOf ⟨s, hs⟩ a).mp h ha
+    refine (basicOpen_eq_bot_iff (φ a)).mp ?_
+    rw [Scheme.basicOpen_appLE, top_inf_eq, eq_bot_iff]
+    intro z hz
+    rw [Scheme.Hom.mem_preimage, Scheme.fromSpecResidueField_apply] at hz
+    exact (hs' hz).elim
+  have h₁ : p.asIdeal.primeCompl ≤ (IsUnit.submonoid _).comap φ.hom := fun a ha ↦
+    isUnit_appLE_of_le_preimage_basicOpen g a hle (Scheme.fromSpecResidueField_preimage_eq_top s
+      ((hV.mem_basicOpen_iff_notMem_primeIdealOf ⟨s, hs⟩ a).mpr ha)).ge
+  let := φ.hom.toAlgebra
+  let := (Ideal.ResidueField.lift p.asIdeal φ.hom h₀ h₁).toAlgebra
+  exact ⟨this, .of_algebraMap_eq fun r ↦ (Ideal.ResidueField.lift_algebraMap _ _ h₀ h₁ r).symm⟩
 
 end IsAffineOpen
 

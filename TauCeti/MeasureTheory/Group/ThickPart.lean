@@ -25,9 +25,9 @@ neighborhood `U` of the identity. This is the set of points whose stabilizer
 has no nonidentity element in `U`. For the version that derives unimodularity
 from a discrete stabilizer, see `isCompact_compl_thinPart_of_discreteTopology_stabilizer`.
 
-The lemma `exists_isCompact_forall_mem_compl_thinPart_injOn_smul` gives a compact
-identity neighborhood. Its interior gives injective orbit charts on the thick
-part with images of positive measure.
+The lemma `MulAction.exists_isCompact_forall_mem_compl_thinPart_injOn_smul` gives
+a compact identity neighborhood. The open orbit maps give chart images of
+positive measure.
 -/
 
 public section
@@ -80,31 +80,6 @@ variable [LocallyCompactSpace G] [LocallyCompactSpace X] [SecondCountableTopolog
   [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [NeZero μ]
   [SMulInvariantMeasure G X μ]
 
-variable [IsLocallyFiniteMeasure μ] in
-/-- For an open identity neighborhood `U`, there is a compact identity neighborhood `K`.
-Its interior gives injective orbit charts at all points of the thick part `(thinPart X U)ᶜ`.
-The interior has positive finite `m`-measure. Each chart image has positive `μ`-measure. -/
-theorem exists_isCompact_forall_mem_compl_thinPart_injOn_smul [MeasurableSpace G]
-    (m : Measure G) [m.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts m]
-    {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
-    ∃ K : Set G, IsCompact K ∧ 1 ∈ interior K ∧ m (interior K) ≠ 0 ∧ m (interior K) ≠ ∞ ∧
-      (∀ y ∈ (thinPart X U)ᶜ, InjOn (fun g : G ↦ g • y) (interior K)) ∧
-      ∀ x : X, 0 < μ ((fun g : G ↦ g • x) '' interior K) := by
-  obtain ⟨V, hV, _, hv, hsub⟩ := exists_closed_nhds_one_inv_eq_mul_subset (ho.mem_nhds h1)
-  obtain ⟨K, hK, hK1, hKV⟩ := exists_compact_subset isOpen_interior
-    (mem_interior_iff_mem_nhds.mpr hV)
-  have hinj (y : X) (hy : y ∈ (thinPart X U)ᶜ) :
-      InjOn (fun g : G ↦ g • y) (interior K) := by
-    apply injOn_smul_of_notMem_thinPart _ hy
-    have hm : interior K ⊆ V := interior_subset.trans (hKV.trans interior_subset)
-    exact (Set.mul_subset_mul (show (interior K)⁻¹ ⊆ V by
-      rw [← hv]; exact Set.inv_subset_inv.mpr hm) hm).trans hsub
-  have hr : m (interior K) ≠ 0 := (isOpen_interior.measure_pos m ⟨1, hK1⟩).ne'
-  have hf : m (interior K) ≠ ∞ := (measure_mono interior_subset |>.trans_lt hK.measure_lt_top).ne
-  refine ⟨K, hK, hK1, hr, hf, hinj, fun x ↦ ?_⟩
-  exact measure_isOpen_pos_of_smulInvariant_of_ne_zero G (NeZero.ne μ)
-    (isOpenMap_smul_of_sigmaCompact x _ isOpen_interior) ⟨_, mem_image_of_mem _ hK1⟩
-
 variable [IsFiniteMeasure μ] [MeasurableSpace G] [BorelSpace G] (m : Measure G)
   [m.IsHaarMeasure] [m.IsInvInvariant]
 
@@ -119,10 +94,14 @@ theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
     infer_instance
   rcases (thinPart X U)ᶜ.eq_empty_or_nonempty with he | ⟨x, hx⟩
   · exact he.symm ▸ isCompact_empty
-  obtain ⟨K, hK, _, hr, hf, hinj, hμ⟩ :=
-    exists_isCompact_forall_mem_compl_thinPart_injOn_smul μ m ho h1
+  obtain ⟨K, hK, hK1, hinj⟩ :=
+    exists_isCompact_forall_mem_compl_thinPart_injOn_smul (X := X) (ho.mem_nhds h1)
+  have hr : m (interior K) ≠ 0 := (isOpen_interior.measure_pos m ⟨1, hK1⟩).ne'
+  have hf : m (interior K) ≠ ∞ := (measure_mono interior_subset |>.trans_lt hK.measure_lt_top).ne
   let A := (fun g : G ↦ g • x) '' interior K
-  have hpos : 0 < μ A := hμ x
+  have hpos : 0 < μ A :=
+    measure_isOpen_pos_of_smulInvariant_of_ne_zero G (NeZero.ne μ)
+      (isOpenMap_smul_of_sigmaCompact x _ isOpen_interior) ⟨_, mem_image_of_mem _ hK1⟩
   obtain ⟨C, _, hC, hC'⟩ := MeasurableSet.univ.exists_isCompact_sdiff_lt
     (measure_ne_top μ univ) hpos.ne'
   have hop : IsOpen (thinPart X U) := isOpen_thinPart isOpenMap_smul_of_sigmaCompact ho

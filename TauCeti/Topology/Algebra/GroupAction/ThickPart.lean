@@ -12,6 +12,8 @@ public import Mathlib.Topology.Algebra.Group.OpenMapping
 
 The thin part for a set `U` consists of the points fixed by a nonidentity
 element of `U`. For an action with open orbit maps, the thin part is open if `U` is open.
+For a locally compact group and an identity neighborhood `U`, one compact identity
+neighborhood gives injective orbit charts at every point outside the thin part.
 -/
 
 public section
@@ -80,6 +82,24 @@ theorem smul_mem_thinPart_iff (a : G) :
     · simp [mul_smul, hx]
   rintro ⟨g, hg, hne, hx⟩
   exact ⟨_, hg, conj_eq_one_iff.not.mpr hne, by simp [mul_smul, hx]⟩
+
+open scoped Pointwise in
+/-- The interior of one compact identity neighborhood gives injective orbit charts
+at every point outside the thin part. No topology on the acted-on set is required. -/
+theorem exists_isCompact_forall_mem_compl_thinPart_injOn_smul
+    [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] (hU : U ∈ 𝓝 1) :
+    ∃ K : Set G, IsCompact K ∧ 1 ∈ interior K ∧
+      ∀ y ∈ (thinPart X U)ᶜ, InjOn (fun g : G ↦ g • y) (interior K) := by
+  obtain ⟨V, hV, _, hv, hsub⟩ := exists_closed_nhds_one_inv_eq_mul_subset hU
+  obtain ⟨K, hK, hK1, hKV⟩ := exists_compact_subset isOpen_interior
+    (mem_interior_iff_mem_nhds.mpr hV)
+  have hinj (y : X) (hy : y ∈ (thinPart X U)ᶜ) :
+      InjOn (fun g : G ↦ g • y) (interior K) := by
+    apply injOn_smul_of_notMem_thinPart _ hy
+    have hm : interior K ⊆ V := interior_subset.trans (hKV.trans interior_subset)
+    exact (Set.mul_subset_mul (show (interior K)⁻¹ ⊆ V by
+      rw [← hv]; exact Set.inv_subset_inv.mpr hm) hm).trans hsub
+  exact ⟨K, hK, hK1, hinj⟩
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X]
 
