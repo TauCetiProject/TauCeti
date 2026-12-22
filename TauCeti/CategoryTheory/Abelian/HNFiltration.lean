@@ -137,6 +137,23 @@ variable [LT T]
 noncomputable abbrev factor (F : HNFiltration P φ E) (i : ℕ) : C :=
   cokernel (Subobject.ofLE (F.chain i) (F.chain (i + 1)) (F.monotone_chain i.le_succ))
 
+/-- The first factor embeds into the filtered object, since the initial step is zero. -/
+theorem exists_mono_factor_zero (F : HNFiltration P φ E) :
+    ∃ f : F.factor 0 ⟶ E, Mono f := by
+  have h : Subobject.ofLE (F.chain 0) (F.chain 1) (F.monotone_chain (Nat.zero_le 1)) = 0 := by
+    rw [← cancel_mono (F.chain 1).arrow, Subobject.ofLE_arrow, zero_comp]
+    exact Subobject.mk_eq_bot_iff_zero.mp (by rw [Subobject.mk_arrow, F.chain_zero])
+  let e := cokernelIsoOfEq h ≪≫ cokernelZeroIsoTarget
+  exact ⟨e.hom ≫ (F.chain 1).arrow, inferInstance⟩
+
+/-- The last factor is a quotient of the filtered object. -/
+theorem exists_epi_factor_last (F : HNFiltration P φ E) :
+    ∃ f : E ⟶ F.factor (F.n - 1), Epi f := by
+  have : IsIso (F.chain (F.n - 1 + 1)).arrow :=
+    (Subobject.isIso_arrow_iff_eq_top _).2 (F.chain_eq_top _ (by omega))
+  exact ⟨inv (F.chain (F.n - 1 + 1)).arrow ≫ cokernel.π
+    (Subobject.ofLE _ _ (F.monotone_chain (F.n - 1).le_succ)), inferInstance⟩
+
 /-- When objects of `P` are nonzero, the first `n` inclusions of a Harder–Narasimhan filtration
 are strict. -/
 lemma chain_lt_chain_succ [P.NotIsZero] (F : HNFiltration P φ E) {i : ℕ} (hi : i < F.n) :
@@ -293,6 +310,16 @@ lemma phase_factor_le (F : HNFiltration P φ E) {i j : ℕ} (hij : i ≤ j) (hj 
 end Preorder
 
 section LinearOrder
+
+/-- A nonzero map forces the last phase of the source to be at most the first phase of the
+target. -/
+theorem phase_factor_last_le_phase_factor_zero_of_ne_zero [LinearOrder T] [P.HomVanishing φ]
+    (F : HNFiltration P φ E) (G : HNFiltration P φ E') {f : E ⟶ E'} (hf : f ≠ 0) :
+    φ (F.factor (F.n - 1)) ≤ φ (G.factor 0) := by
+  by_contra! h
+  exact hf (F.hom_eq_zero_of_phase_lt G f fun i hi j hj ↦
+    (G.phase_factor_le (Nat.zero_le j) hj).trans_lt
+      (h.trans_le (F.phase_factor_le (by omega) (by omega))))
 
 variable [LinearOrder T] [P.NotIsZero] [P.HomVanishing φ]
 
