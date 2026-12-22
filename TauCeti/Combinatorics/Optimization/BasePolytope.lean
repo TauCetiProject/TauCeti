@@ -57,8 +57,9 @@ set `S` satisfies `∑ i, min (x i) 0 = f S`.
 * `TauCeti.isGreatest_image_basePolytope`: Edmonds' greedy theorem.
 * `TauCeti.convexOn_lovaszExtension_iff`: Lovász's theorem.
 * `TauCeti.sum_min_le_of_mem_basePolytope`: weak duality for the least value of `f`.
-* `TauCeti.isGreatest_image_sum_min_basePolytope`: Edmonds' min–max theorem for the least value of
-  a submodular set function.
+* `TauCeti.isGreatest_image_sum_min_basePolytope`: Edmonds' min–max theorem: for submodular `f`
+  with `f ∅ = 0`, the least value of `f` is the greatest value of `x ↦ ∑ i, min (x i) 0` on the
+  base polytope.
 
 ## References
 

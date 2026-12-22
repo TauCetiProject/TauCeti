@@ -61,8 +61,8 @@ problem.
   constant to `f`.
 * `TauCeti.sub_le_lovaszExtension`: a lower bound `m` for `f` gives the lower bound `m - f ∅` for
   the extension on the unit cube.
-* `TauCeti.isLeast_image_lovaszExtension_iff`: the least value of the extension on the unit cube
-  is the least value of `f`.
+* `TauCeti.isLeast_image_lovaszExtension_iff`: for `f ∅ = 0`, the least value of the extension
+  on the unit cube is the least value of `f`.
 
 ## References
 
