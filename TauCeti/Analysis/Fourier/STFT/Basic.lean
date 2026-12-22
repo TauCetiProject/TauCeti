@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Continuous
+import TauCeti.Analysis.Fourier.FourierCharDeriv
 
 /-!
 # Time-frequency shifts and the short-time Fourier transform
@@ -17,7 +18,7 @@ On a finite-dimensional real inner product space with Euclidean volume, the shif
 `(x, ω)` translates by `x` and then modulates by the positive Fourier character at `ω`.
 The shift specializes the polarized representation
 `LinearMap.polarizedSchroedingerLp`. Its coefficient with the shifted window in the first slot
-is the STFT.
+is the STFT. The centered shift is the same action in symmetric coordinates.
 See Gröchenig, *Foundations of Time-Frequency Analysis*, Chapter 3.
 -/
 
@@ -30,35 +31,38 @@ open scoped InnerProductSpace FourierTransform ComplexConjugate
 
 namespace TauCeti.TimeFrequencyAnalysis
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-local notation "H" => Lp ℂ 2 (volume : Measure E)
 local notation "χ" => Circle.coeHom.compAddChar Real.fourierChar
 attribute [local instance] TauCeti.trivialMulDistribMulAction
 
-private theorem measurable_modulation (ω : E) :
-    AEStronglyMeasurable (fun t ↦ χ (innerₗ E t ω)) volume :=
-  (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
-    (continuous_id.inner continuous_const))).aestronglyMeasurable
+/-- The modulation factor shared by the polarized and centered Schrödinger actions. -/
+private theorem aestronglyMeasurable_modulation [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} (ω : E) :
+    AEStronglyMeasurable (fun t ↦ χ (innerₗ E t ω)) μ :=
+  (Real.memLp_top_fourierChar_inner (μ := μ) ω).aestronglyMeasurable
 
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+local notation "H" => Lp ℂ 2 (volume : Measure E)
 local notation "χ_unit" => (fun s ↦ (Circle.norm_coe (Real.fourierChar s) : ‖χ s‖ = 1))
 
 private abbrev model := (innerₗ E).polarizedSchroedingerLp χ ℂ volume 2
-  χ_unit measurable_modulation
+  χ_unit aestronglyMeasurable_modulation
 
 private def lift (z : E × E) :=
   (innerₗ E).polarizedForm.bilinearFactorSet.canonicalSection (ofAdd (-z.1, z.2))
+
+private theorem fourierChar_coe (s : ℝ) : χ s = (Real.fourierChar s : ℂ) := by
+  rw [MonoidHom.coe_compAddChar, Function.comp_apply]
+  exact Circle.coeHom_apply _
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem polarizedSchroedinger_lift_apply (z : E × E) (φ : E → ℂ) (t : E) :
     (innerₗ E).polarizedSchroedinger χ ℂ (lift z) φ t =
       (Real.fourierChar ⟪t, z.2⟫_ℝ : ℂ) * φ (t - z.1) := by
-  have hχ (s : ℝ) : χ s = (Real.fourierChar s : ℂ) := by
-    rw [MonoidHom.coe_compAddChar, Function.comp_apply]
-    exact Circle.coeHom_apply _
   rw [LinearMap.polarizedSchroedinger_apply, lift, FactorSet.canonicalSection_apply]
-  simp [hχ, sub_eq_add_neg]
+  simp [fourierChar_coe, sub_eq_add_neg]
 
 /-- The time-frequency shift `Mω Tₓ` on complex L². -/
 def shift (z : E × E) : H →ₗᵢ[ℂ] H where
@@ -68,22 +72,62 @@ def shift (z : E × E) : H →ₗᵢ[ℂ] H where
 private theorem shift_apply_eq_model (z : E × E) (f : H) :
     shift z f = model (E := E) (lift z) f := rfl
 
+/-- The centered shift, the symmetric Schrödinger representation at central coordinate zero. -/
+def centeredShift (z : E × E) : H ≃ₗᵢ[ℂ] H where
+  toLinearEquiv := LinearMap.GeneralLinearGroup.toLinearEquiv
+    (((innerₗ E).schroedingerLp χ ℂ volume 2 χ_unit aestronglyMeasurable_modulation).asGroupHom
+      ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩)
+  norm_map' := LinearMap.norm_schroedingerLp_apply (B := innerₗ E) (ψ := χ) _ _ _
+
+private theorem centeredShift_apply_eq_model (z : E × E) (f : H) :
+    centeredShift z f = (innerₗ E).schroedingerLp χ ℂ volume 2 χ_unit
+      aestronglyMeasurable_modulation ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f := rfl
+
+/-- Passing from polarized to symmetric coordinates contributes half the phase. -/
+theorem centeredShift_apply (z : E × E) (f : H) :
+    centeredShift z f = (Real.fourierChar (-⟪z.1, z.2⟫_ℝ / 2) : ℂ) • shift z f := by
+  rw [centeredShift_apply_eq_model, shift_apply_eq_model]
+  unfold model
+  rw [LinearMap.schroedingerLp_eq_polarizedSchroedingerLp (B := innerₗ E) (ψ := χ)
+    χ_unit aestronglyMeasurable_modulation]
+  have hs := LinearMap.polarizedSchroedingerLp_eq_smul (B := innerₗ E) (ψ := χ)
+    (V := ℂ) (p := 2) (μ := volume) χ_unit aestronglyMeasurable_modulation
+  rw [hs, hs (lift z)]
+  simp [lift, FactorSet.canonicalSection_apply, LinearMap.BilinMap.polarizationEquiv_apply,
+    LinearMap.polarizedForm_apply, fourierChar_coe, invOf_eq_inv, div_eq_mul_inv, mul_comm]
+
 /-- The shift modulates the translate of any representative almost everywhere. -/
 theorem coeFn_shift (z : E × E) (f : H) :
     ⇑(shift z f) =ᵐ[volume] fun t ↦ (Real.fourierChar ⟪t, z.2⟫_ℝ : ℂ) * f (t - z.1) := by
   rw [shift_apply_eq_model]
   filter_upwards [LinearMap.coeFn_polarizedSchroedingerLp (ψ := χ) χ_unit
-    measurable_modulation (lift z) f] with t ht
+    aestronglyMeasurable_modulation (lift z) f] with t ht
   exact ht.trans (polarizedSchroedinger_lift_apply z f t)
+
+/-- The centered shift modulates the translate with phase measured from the midpoint. -/
+theorem coeFn_centeredShift (z : E × E) (f : H) :
+    ⇑(centeredShift z f) =ᵐ[volume] fun t ↦
+      (Real.fourierChar (⟪t, z.2⟫_ℝ - ⟪z.1, z.2⟫_ℝ / 2) : ℂ) * f (t - z.1) := by
+  rw [centeredShift_apply]
+  refine (Lp.coeFn_smul _ _).trans ?_
+  filter_upwards [coeFn_shift z f] with t ht
+  rw [Pi.smul_apply, smul_eq_mul, ht, ← mul_assoc, ← Circle.coe_mul,
+    ← AddChar.map_add_eq_mul, neg_div, add_comm, ← sub_eq_add_neg]
 
 /-- Shifting a fixed signal is strongly continuous on phase space. -/
 theorem continuous_shift (f : H) : Continuous fun z ↦ shift z f := by
   have h := LinearMap.continuous_polarizedSchroedingerLp_apply
     (B := innerₗ E) (ψ := χ) (by norm_num : (2 : ENNReal) ≠ ⊤) χ_unit
-    measurable_modulation (continuous_subtypeVal.comp Real.continuous_fourierChar)
+    aestronglyMeasurable_modulation (continuous_subtypeVal.comp Real.continuous_fourierChar)
     (fun _ ↦ continuous_const.inner continuous_id) f
   exact h.comp ((FactorSet.continuous_canonicalSection _).comp
     (continuous_ofAdd.comp (continuous_fst.neg.prodMk continuous_snd)))
+
+/-- The centered shifts act strongly continuously on L². -/
+theorem continuous_centeredShift (f : H) : Continuous fun z ↦ centeredShift z f := by
+  simp only [centeredShift_apply]
+  exact (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
+    ((continuous_fst.inner continuous_snd).neg.div_const 2))).smul (continuous_shift f)
 
 @[simp] theorem shift_zero_apply (f : H) : shift (0 : E × E) f = f := by
   apply Lp.ext
@@ -102,7 +146,7 @@ theorem shift_shift (z w : E × E) (f : H) :
   simp only [shift_apply_eq_model]
   rw [← mul_apply_eq_comp, ← map_mul, hz, map_mul, mul_apply_eq_comp]
   exact LinearMap.congr_fun ((innerₗ E).polarizedSchroedingerLp_inl (ψ := χ)
-    χ_unit measurable_modulation (-⟪z.1, w.2⟫_ℝ)) (model (lift (z + w)) f)
+    χ_unit aestronglyMeasurable_modulation (-⟪z.1, w.2⟫_ℝ)) (model (lift (z + w)) f)
 
 /-- The short-time Fourier transform with window `g` and signal `f`, evaluated at `z`. -/
 def stft (g f : H) (z : E × E) : ℂ := ⟪shift z g, f⟫_ℂ

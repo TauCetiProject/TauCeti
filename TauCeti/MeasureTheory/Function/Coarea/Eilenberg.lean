@@ -89,6 +89,10 @@ and is positive on the image of `A`, so `∞` times it is a majorant with integr
 * `LocallyLipschitzOn.ae_hausdorffMeasure_inter_preimage_eq_zero` and
   `LocallyLipschitzOn.ae_euclideanHausdorffMeasure_inter_preimage_eq_zero`: almost every fiber is
   null for maps locally Lipschitz on `A`.
+* `LocallyLipschitzOn.ae_euclideanHausdorffMeasure_inter_preimage_eq_zero_of_le`: the same for
+  `μHE[m]` if `A` is `μHE[k]`-null and `k ≤ m + n`, where `n` is the dimension of the target.
+* `LocallyLipschitzOn.ae_ae_mem_inter_preimage_of_ae`: a property that holds at `μHE[k]`-almost
+  every point of `A` holds, for almost every fiber of `A`, at `μHE[m]`-almost every point of it.
 * `LocallyLipschitzOn.ae_euclideanHausdorffMeasure_inter_preimage_eq_zero_iff_forall_isCompact`:
   for a map locally Lipschitz on a Lebesgue measurable subset `A` of an `n`-dimensional real inner
   product space with `n ≤ m + k`, almost every fiber of `A` is `μHE[k]`-null if and only if almost
@@ -464,6 +468,31 @@ theorem ae_euclideanHausdorffMeasure_inter_preimage_eq_zero (hf : LocallyLipschi
   rw [euclideanHausdorffMeasure_eq_zero_iff, Nat.cast_add] at hA
   filter_upwards [hf.ae_hausdorffMeasure_inter_preimage_eq_zero μ hA] with y hy
   exact euclideanHausdorffMeasure_eq_zero_iff.2 hy
+
+omit [FiniteDimensional ℝ Y] in
+/-- If `f` is locally Lipschitz on a `μHE[k]`-null set `A` with values in a real normed space `Y`
+and `k ≤ finrank ℝ Y + m`, then for almost every `y` the fiber `A ∩ f ⁻¹' {y}` is `μHE[m]`-null.
+With the truncated subtraction, `m = k - finrank ℝ Y` satisfies the hypothesis for all `k`. -/
+theorem ae_euclideanHausdorffMeasure_inter_preimage_eq_zero_of_le
+    (hf : LocallyLipschitzOn A f) {k m : ℕ} (hk : k ≤ finrank ℝ Y + m) (hA : μHE[k] A = 0) :
+    ∀ᵐ y ∂μ, μHE[m] (A ∩ f ⁻¹' {y}) = 0 := by
+  refine hf.ae_euclideanHausdorffMeasure_inter_preimage_eq_zero μ ?_
+  rw [euclideanHausdorffMeasure_eq_zero_iff] at hA ⊢
+  exact nonpos_iff_eq_zero.1 (hA ▸ hausdorffMeasure_mono (by exact_mod_cast hk) A)
+
+omit [FiniteDimensional ℝ Y] in
+/-- If `f` is locally Lipschitz on `A` and a property holds at `μHE[k]`-almost every point of `A`,
+then for almost every `y` it holds at `μHE[m]`-almost every point of the fiber `A ∩ f ⁻¹' {y}`, for
+every `m` with `k ≤ finrank ℝ Y + m`. -/
+theorem ae_ae_mem_inter_preimage_of_ae (hf : LocallyLipschitzOn A f) {k m : ℕ}
+    (hk : k ≤ finrank ℝ Y + m) {p : X → Prop} (hp : ∀ᵐ x ∂μHE[k], x ∈ A → p x) :
+    ∀ᵐ y ∂μ, ∀ᵐ x ∂μHE[m], x ∈ A ∩ f ⁻¹' {y} → p x := by
+  have hN : μHE[k] {x ∈ A | ¬p x} = 0 := by simpa only [ae_iff, Classical.not_imp] using hp
+  have hae := (hf.mono
+    (sep_subset A _)).ae_euclideanHausdorffMeasure_inter_preimage_eq_zero_of_le μ hk hN
+  filter_upwards [hae] with y hy
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hy] with x hx hxA
+  exact of_not_not fun hpx ↦ hx ⟨⟨hxA.1, hpx⟩, hxA.2⟩
 
 omit [FiniteDimensional ℝ Y] in
 /-- For a map `f` locally Lipschitz on a Lebesgue measurable subset `A` of an `n`-dimensional real

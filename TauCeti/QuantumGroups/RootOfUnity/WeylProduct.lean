@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.RootOfUnity
-public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl
+public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.Basic
 public import TauCeti.QuantumGroups.RootOfUnity.QuantumDimension
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
