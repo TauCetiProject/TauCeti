@@ -51,7 +51,8 @@ determined by its restrictions to the sets of an open cover of `W`
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.isCompact_setOf_coe_fst_mem`: the pairs over a compact subset of `W` form a compact
   set.
-* `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`.
+* `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`, in
+  particular on the open balls whose closure lies in `W` (`Euclidean.weight_ball_ne_top`).
   Read on `W`, as `(Euclidean.weight V).comap (↑)`, it is a Radon measure on `W`
   (`Euclidean.isFiniteMeasureOnCompacts_comap_weight`).
 * `Euclidean.integrable_weight_of_hasCompactSupport`,
@@ -216,6 +217,12 @@ theorem weight_lt_top_of_isCompact [FiniteDimensional ℝ E] [IsFiniteMeasureOnC
     {K : Set E} (hK : IsCompact K) (hKW : K ⊆ W) : weight V K < ∞ := by
   rw [weight_apply hK.measurableSet]
   exact (isCompact_setOf_coe_fst_mem hK hKW).measure_lt_top
+
+/-- The weight of a varifold is finite on every open ball whose closure lies in `W`. -/
+theorem weight_ball_ne_top [FiniteDimensional ℝ E] [IsFiniteMeasureOnCompacts V] {x : E} {s : ℝ}
+    (hsW : Metric.closedBall x s ⊆ W) : weight V (Metric.ball x s) ≠ ∞ :=
+  ((measure_mono Metric.ball_subset_closedBall).trans_lt
+    (weight_lt_top_of_isCompact (isCompact_closedBall x s) hsW)).ne
 
 /-- A continuous function compactly supported in `W` is integrable against the weight of a
 varifold finite on compact sets. -/
