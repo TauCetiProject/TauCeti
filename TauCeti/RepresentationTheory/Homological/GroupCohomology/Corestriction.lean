@@ -200,12 +200,7 @@ theorem map_subtype_id_comp_corestriction (A : Rep.{u} k G) (n : ℕ) :
       (HomologicalComplex.homologyFunctor _ _ n).map ((cochainsFunctor k G).map (S.index • 𝟙 A)) :=
     rfl
   -- The adjunct of the identity is the unit of restriction–coinduction.
-  have hunit : resCoindToHom S.subtype A (res S.subtype A) (𝟙 _) =
-      (resCoindAdjunction k S.subtype).unit.app A := by
-    rw [← Adjunction.homEquiv_id, Adjunction.mkOfHomEquiv_homEquiv]
-    dsimp only
-    rw [LinearEquiv.coe_toEquiv, resCoindHomEquiv_apply]
-  rw [map_subtype_comp_corestriction, hunit,
+  rw [map_subtype_comp_corestriction, ← resCoindAdjunction_homEquiv_apply, Adjunction.homEquiv_id,
     Subgroup.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app, hsmul,
     CategoryTheory.Functor.map_nsmul, CategoryTheory.Functor.map_nsmul,
     CategoryTheory.Functor.map_id]
