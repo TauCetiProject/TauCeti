@@ -193,6 +193,20 @@ noncomputable def finiteSubextensionSpecOverDiagramObjIso (E : FiniteSubextensio
   Over.isoMk (eqToIso (congrArg Spec (finiteSubextensionDiagram_obj K L E))) (by
     simp [finiteSubextensionSpecToBase_app, Spec.map_comp, Spec.map_eqToHom])
 
+/-- The scheme morphism underlying `finiteSubextensionSpecOverDiagramObjIso` is the identification
+of the stage of the diagram with `Spec E`. -/
+@[simp]
+theorem finiteSubextensionSpecOverDiagramObjIso_hom_left (E : FiniteSubextension K L) :
+    (finiteSubextensionSpecOverDiagramObjIso K L g E).hom.left =
+      eqToHom (congrArg Spec (finiteSubextensionDiagram_obj K L E)) := (rfl)
+
+/-- The scheme morphism underlying the inverse of `finiteSubextensionSpecOverDiagramObjIso` is the
+identification of `Spec E` with the stage of the diagram. -/
+@[simp]
+theorem finiteSubextensionSpecOverDiagramObjIso_inv_left (E : FiniteSubextension K L) :
+    (finiteSubextensionSpecOverDiagramObjIso K L g E).inv.left =
+      eqToHom (congrArg Spec (finiteSubextensionDiagram_obj K L E)).symm := (rfl)
+
 /-- The cone of `Spec L` over the spectra of the finite intermediate fields of `L / K`, as schemes
 over `S`. Its body is exposed so that its cone point is `Over.mk (Spec.algebraMap K L ≫ g)` by
 definition, also in other modules (`finiteSubextensionSpecOverCone_pt`). -/
@@ -212,14 +226,18 @@ noncomputable def finiteSubextensionSpecOverCone : Cone (finiteSubextensionSpecO
 theorem finiteSubextensionSpecOverCone_pt :
     (finiteSubextensionSpecOverCone K L g).pt = Over.mk (Spec.algebraMap K L ≫ g) := (rfl)
 
-/-- The projections of `finiteSubextensionSpecOverCone` are the morphisms `Spec L ⟶ Spec E`. -/
+/-- The projections of `finiteSubextensionSpecOverCone` are the morphisms `Spec L ⟶ Spec E`,
+followed by the identification of `Spec E` with the stage of the diagram. -/
 @[simp]
 theorem finiteSubextensionSpecOverCone_π_app_left (E : FiniteSubextension K L) :
     ((finiteSubextensionSpecOverCone K L g).π.app (op E)).left =
-      Spec.algebraMap E.val L ≫ (finiteSubextensionSpecOverDiagramObjIso K L g E).inv.left :=
-  -- Both sides are the projection of `finiteSubextensionSpecCone` between explicit spectra.
-  (Iso.eq_comp_inv ((Over.forget S).mapIso (finiteSubextensionSpecOverDiagramObjIso K L g E))).2
-    (finiteSubextensionSpecCone_π_app K L E)
+      Spec.algebraMap E.val L ≫
+        eqToHom (congrArg Spec (finiteSubextensionDiagram_obj K L E)).symm := by
+  simp only [finiteSubextensionSpecOverCone, Over.liftCone_π_app, Over.homMk_left, Cone.extend_π,
+    NatTrans.comp_app, Functor.const_map_app]
+  -- The projection of `finiteSubextensionSpecCone`, between explicit spectra, is `Spec L ⟶ Spec E`.
+  rw [← finiteSubextensionSpecCone_π_app K L E, Category.assoc, Category.assoc, eqToHom_trans,
+    eqToHom_refl, Category.comp_id]
 
 end Over
 

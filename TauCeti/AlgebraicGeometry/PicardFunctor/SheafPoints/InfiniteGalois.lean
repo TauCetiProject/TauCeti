@@ -7,10 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints.Galois
 public import TauCeti.AlgebraicGeometry.LineBundle.Limit.FieldExtension
+public import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.FieldTheory.IsSepClosed
-import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Normal.Closure
@@ -286,19 +284,33 @@ private lemma bijective_toGaloisInvariants : Function.Bijective (toGaloisInvaria
 extension.** Let `g : Spec k ⟶ S` be a point of `S` with values in a field, such that the fibre
 `Spec k ×_S X` of `f : X ⟶ S` is geometrically integral, universally closed and quasi-separated
 over `k`, and let `K / k` be a Galois extension, possibly infinite, such as a separable closure of
-`k`. If `X` has a rational point over some finite subextension `E₀` of `K / k`, then the sections
-of the relative Picard fppf sheaf of `X` over `g`, written multiplicatively, form the group
-`Pic(X_K)^{Gal(K/k)}` of `Gal(K/k)`-invariant line-bundle classes on `X_K = Spec K ×_S X`. A
-section is sent to the class on `X_K` representing its restriction to `Spec K`
-(`coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply`); the equivalence does
-not depend on the rational point
-(`relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_eq`).
+`k`. If `X` has a rational point over some finite subextension `E₀` of `K / k` (the hypothesis
+`h`), then the sections of the relative Picard fppf sheaf of `X` over `g`, written
+multiplicatively, form the group `Pic(X_K)^{Gal(K/k)}` of `Gal(K/k)`-invariant line-bundle classes
+on `X_K = Spec K ×_S X`. A section is sent to the class on `X_K` representing its restriction to
+`Spec K`, read through any `K`-rational point of `X_K`
+(`coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply`).
 
 For a finite Galois extension this is `relativePicardFppfSheafObjMulEquivGaloisInvariants`. -/
-def relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois :
+def relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois
+    (h : ∃ (E₀ : IntermediateField k K) (_ : FiniteDimensional k E₀)
+      (s₀ : Spec (.of E₀) ⟶ pullback (Spec.algebraMap k E₀ ≫ g) f),
+        s₀ ≫ pullback.fst (Spec.algebraMap k E₀ ≫ g) f = 𝟙 _) :
     Multiplicative ((relativePicardFppfSheaf f).obj.obj (op (Over.mk g))) ≃*
       lineBundleClassGaloisInvariants f K (K ≃ₐ[k] K) g :=
-  MulEquiv.ofBijective (toGaloisInvariants f g s₀ hs₀) (bijective_toGaloisInvariants f g s₀ hs₀)
+  -- The construction uses a rational point `s₀` over a finite subextension, chosen from `h`, with
+  -- the `FiniteDimensional` instance of that subextension. The characteristic lemma
+  -- `coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply` shows that the
+  -- result reads the restriction to `Spec K` through any `K`-point, whatever the choice.
+  haveI := h.choose_spec.choose
+  MulEquiv.ofBijective (toGaloisInvariants f g h.choose_spec.choose_spec.choose
+      h.choose_spec.choose_spec.choose_spec)
+    (bijective_toGaloisInvariants f g h.choose_spec.choose_spec.choose
+      h.choose_spec.choose_spec.choose_spec)
+
+variable (h : ∃ (E₀ : IntermediateField k K) (_ : FiniteDimensional k E₀)
+  (s₀ : Spec (.of E₀) ⟶ pullback (Spec.algebraMap k E₀ ≫ g) f),
+    s₀ ≫ pullback.fst (Spec.algebraMap k E₀ ≫ g) f = 𝟙 _)
 
 /-- `relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois` sends a section over `g` to the
 line-bundle class on `X_K` representing its restriction to `Spec K`, read through any `K`-rational
@@ -306,7 +318,7 @@ point `s` of `X_K`. -/
 lemma coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply
     (s : Spec (.of K) ⟶ pullback (Spec.algebraMap k K ≫ g) f) (hs : s ≫ pullback.fst _ f = 𝟙 _)
     (x : Multiplicative ((relativePicardFppfSheaf f).obj.obj (op (Over.mk g)))) :
-    (relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois f g s₀ hs₀ x :
+    (relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois f g h x :
         LineBundleClass (pullback (Spec.algebraMap k K ≫ g) f)) =
       relativePicardFppfSheafObjMulEquivOfSection f (Spec.algebraMap k K ≫ g) s hs
         (.ofAdd ((relativePicardFppfSheaf f).obj.map (Over.homMk (Spec.algebraMap k K) :
@@ -314,20 +326,6 @@ lemma coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply
   rw [relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois, MulEquiv.ofBijective_apply,
     toGaloisInvariants, MonoidHom.codRestrict_apply, Subtype.coe_mk, toLineBundleClass_apply,
     relativePicardFppfSheafObjMulEquivOfSection_eq f _ s hs]
-
-/-- `relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois` does not depend on the rational
-point over a finite subextension. -/
-lemma relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_eq
-    {E₁ : IntermediateField k K} [FiniteDimensional k E₁]
-    (s₁ : Spec (.of E₁) ⟶ pullback (Spec.algebraMap k E₁ ≫ g) f)
-    (hs₁ : s₁ ≫ pullback.fst (Spec.algebraMap k E₁ ≫ g) f = 𝟙 _) :
-    relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois f g s₀ hs₀ =
-      relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois f g s₁ hs₁ :=
-  MulEquiv.ext fun x ↦ Subtype.ext <| by
-    rw [coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply f g s₀ hs₀
-        (sectionOfTower f g K s₀ hs₀) (sectionOfTower_fst f g K s₀ hs₀),
-      coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply f g s₁ hs₁
-        (sectionOfTower f g K s₀ hs₀) (sectionOfTower_fst f g K s₀ hs₀)]
 
 /-- The class `relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois` attaches to a section
 over `g` is the pullback along `X_K ⟶ X_L` of the class the finite Galois stage `L` attaches to it,
@@ -337,11 +335,11 @@ lemma coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_eq_pullba
     [IsGalois k L] (s : Spec (.of L) ⟶ pullback (Spec.algebraMap k L ≫ g) f)
     (hs : s ≫ pullback.fst _ f = 𝟙 _)
     (x : Multiplicative ((relativePicardFppfSheaf f).obj.obj (op (Over.mk g)))) :
-    (relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois f g s₀ hs₀ x :
+    (relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois f g h x :
         LineBundleClass (pullback (Spec.algebraMap k K ≫ g) f)) =
       LineBundleClass.pullback (fiberTowerMap f g L K)
         (relativePicardFppfSheafObjMulEquivGaloisInvariants f L (L ≃ₐ[k] L) g s hs x) := by
-  rw [coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply f g s₀ hs₀
+  rw [coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply f g h
     (sectionOfTower f g K s hs) (sectionOfTower_fst f g K s hs),
     coe_relativePicardFppfSheafObjMulEquivGaloisInvariants_apply]
   exact relativePicardFppfSheafObjMulEquivOfSection_map_eq_pullback f g L K _ _ _ _ x
@@ -353,14 +351,16 @@ lemma map_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_symm_appl
     (a : lineBundleClassGaloisInvariants f K (K ≃ₐ[k] K) g) :
     (relativePicardFppfSheaf f).obj.map
         (Over.homMk (Spec.algebraMap k K) : Over.mk (Spec.algebraMap k K ≫ g) ⟶ Over.mk g).op
-        ((relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois f g s₀ hs₀).symm a).toAdd =
+        ((relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois f g h).symm a).toAdd =
       (relativePicardToFppfSheaf f).app (op (Over.mk (Spec.algebraMap k K ≫ g)))
         (relativePicardAddPresheafMk f _ a.val) := by
-  have h := coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply f g s₀ hs₀
+  -- A `K`-point of `X_K`, through which to read the restriction to `Spec K`.
+  obtain ⟨E₀, _, s₀, hs₀⟩ := id h
+  have h' := coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply f g h
     (sectionOfTower f g K s₀ hs₀) (sectionOfTower_fst f g K s₀ hs₀)
-    ((relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois f g s₀ hs₀).symm a)
-  rw [MulEquiv.apply_symm_apply] at h
-  rw [h, relativePicardToFppfSheaf_app_mk_relativePicardFppfSheafObjMulEquivOfSection,
+    ((relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois f g h).symm a)
+  rw [MulEquiv.apply_symm_apply] at h'
+  rw [h', relativePicardToFppfSheaf_app_mk_relativePicardFppfSheafObjMulEquivOfSection,
     toAdd_ofAdd]
 
 end Galois
@@ -368,25 +368,26 @@ end Galois
 section GroundField
 
 variable {Y : Scheme.{u}} (p : Y ⟶ Spec (.of k)) {K : Type u} [Field K] [Algebra k K]
-  {E₀ : IntermediateField k K} (s₀ : Spec (.of E₀) ⟶ pullback (Spec.algebraMap k E₀) p)
-  (hs₀ : s₀ ≫ pullback.fst (Spec.algebraMap k E₀) p = 𝟙 _)
+  (h : ∃ (E₀ : IntermediateField k K) (_ : FiniteDimensional k E₀)
+    (s₀ : Spec (.of E₀) ⟶ pullback (Spec.algebraMap k E₀) p),
+      s₀ ≫ pullback.fst (Spec.algebraMap k E₀) p = 𝟙 _)
   [GeometricallyIntegral p] [UniversallyClosed p] [QuasiSeparated p] [IsGalois k K]
-  [FiniteDimensional k E₀]
 
 /-- **The `k`-points of the relative Picard sheaf as Galois-invariant classes over a Galois
 extension.** Let `p : Y ⟶ Spec k` be geometrically integral, universally closed and
 quasi-separated, and let `K / k` be a Galois extension, possibly infinite, such as a separable
-closure of `k`. If `Y` has a rational point over some finite subextension `E₀` of `K / k`, then the
-`k`-points `picardSheafPoints p = Pic_{Y/k}(k)`, the `k`-rational divisor classes, written
-multiplicatively, form the group `Pic(Y_K)^{Gal(K/k)}` of `Gal(K/k)`-invariant line-bundle classes
-on `Y_K = Spec K ×_k Y`. A `k`-point is sent to the class on `Y_K` representing its restriction to
-`Spec K` (`coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply`).
+closure of `k`. If `Y` has a rational point over some finite subextension `E₀` of `K / k` (the
+hypothesis `h`), then the `k`-points `picardSheafPoints p = Pic_{Y/k}(k)`, the `k`-rational
+divisor classes, written multiplicatively, form the group `Pic(Y_K)^{Gal(K/k)}` of
+`Gal(K/k)`-invariant line-bundle classes on `Y_K = Spec K ×_k Y`. A `k`-point is sent to the class
+on `Y_K` representing its restriction to `Spec K`
+(`coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply`).
 
 This is `relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois` at `g = 𝟙 (Spec k)`. For a
 finite Galois extension it is `picardSheafPointsMulEquivGaloisInvariants`. -/
 def picardSheafPointsMulEquivGaloisInvariantsOfIsGalois :
     Multiplicative (picardSheafPoints p) ≃* lineBundleClassGaloisInvariants p K (K ≃ₐ[k] K) (𝟙 _) :=
-  relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois p (𝟙 _) s₀ hs₀
+  relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois p (𝟙 _) h
 
 /-- `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` sends a `k`-point of the relative
 Picard sheaf to the line-bundle class on `Y_K` representing its restriction to `Spec K`, read
@@ -394,22 +395,12 @@ through any `K`-rational point `s` of `Y_K`. -/
 lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply
     (s : Spec (.of K) ⟶ pullback (Spec.algebraMap k K) p) (hs : s ≫ pullback.fst _ p = 𝟙 _)
     (x : Multiplicative (picardSheafPoints p)) :
-    (picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p s₀ hs₀ x :
+    (picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p h x :
         LineBundleClass (pullback (Spec.algebraMap k K ≫ 𝟙 _) p)) =
       relativePicardFppfSheafObjMulEquivOfSection p (Spec.algebraMap k K ≫ 𝟙 _) s hs
         (.ofAdd ((relativePicardFppfSheaf p).obj.map (Over.homMk (Spec.algebraMap k K) :
           Over.mk (Spec.algebraMap k K ≫ 𝟙 _) ⟶ Over.mk (𝟙 _)).op x.toAdd)) :=
-  coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply p (𝟙 _) s₀ hs₀ s hs x
-
-/-- `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` does not depend on the rational point
-over a finite subextension. -/
-lemma picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_eq
-    {E₁ : IntermediateField k K} [FiniteDimensional k E₁]
-    (s₁ : Spec (.of E₁) ⟶ pullback (Spec.algebraMap k E₁) p)
-    (hs₁ : s₁ ≫ pullback.fst (Spec.algebraMap k E₁) p = 𝟙 _) :
-    picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p s₀ hs₀ =
-      picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p s₁ hs₁ :=
-  relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_eq p (𝟙 _) s₀ hs₀ s₁ hs₁
+  coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply p (𝟙 _) h s hs x
 
 /-- The class `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` attaches to a `k`-point is the
 pullback along `Y_K ⟶ Y_L` of the class the finite Galois stage `L` attaches to it, for every
@@ -418,11 +409,11 @@ lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_eq_pullback (L : T
     [Algebra k L] [Algebra L K] [IsScalarTower k L K] [FiniteDimensional k L] [IsGalois k L]
     (s : Spec (.of L) ⟶ pullback (Spec.algebraMap k L) p) (hs : s ≫ pullback.fst _ p = 𝟙 _)
     (x : Multiplicative (picardSheafPoints p)) :
-    (picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p s₀ hs₀ x :
+    (picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p h x :
         LineBundleClass (pullback (Spec.algebraMap k K ≫ 𝟙 _) p)) =
       LineBundleClass.pullback (fiberTowerMap p (𝟙 _) L K)
         (picardSheafPointsMulEquivGaloisInvariants L (L ≃ₐ[k] L) p s hs x) := by
-  rw [coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply p s₀ hs₀
+  rw [coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply p h
     (sectionOfTower p (𝟙 _) K s hs) (sectionOfTower_fst p (𝟙 _) K s hs),
     coe_picardSheafPointsMulEquivGaloisInvariants_apply]
   exact relativePicardFppfSheafObjMulEquivOfSection_map_eq_pullback p (𝟙 _) L K _ _ _ _ x
@@ -435,10 +426,10 @@ lemma map_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_symm_apply
     (relativePicardFppfSheaf p).obj.map
         (Over.homMk (Spec.algebraMap k K) :
           Over.mk (Spec.algebraMap k K ≫ 𝟙 _) ⟶ Over.mk (𝟙 _)).op
-        ((picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p s₀ hs₀).symm a).toAdd =
+        ((picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p h).symm a).toAdd =
       (relativePicardToFppfSheaf p).app (op (Over.mk (Spec.algebraMap k K ≫ 𝟙 _)))
         (relativePicardAddPresheafMk p _ a.val) :=
-  map_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_symm_apply p (𝟙 _) s₀ hs₀ a
+  map_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_symm_apply p (𝟙 _) h a
 
 /-- **Line bundles on `Y` go to their pullbacks.** Under
 `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois`, the `k`-point given by a line-bundle class
@@ -447,11 +438,13 @@ becomes pullback `Pic(Y) → Pic(Y_K)^{Gal(K/k)}`. -/
 @[simp]
 lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_ofLineBundleClass
     (a : LineBundleClass Y) :
-    (picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p s₀ hs₀
+    (picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p h
         (.ofAdd (picardSheafPoints.ofLineBundleClass p (.ofMul a))) :
         LineBundleClass (pullback (Spec.algebraMap k K ≫ 𝟙 _) p)) =
       LineBundleClass.pullback (pullback.snd (Spec.algebraMap k K ≫ 𝟙 _) p) a := by
-  rw [coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply p s₀ hs₀
+  -- A `K`-point of `Y_K`, through which to read the restriction to `Spec K`.
+  obtain ⟨E₀, _, s₀, hs₀⟩ := id h
+  rw [coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply p h
       (sectionOfTower p (𝟙 _) K s₀ hs₀) (sectionOfTower_fst p (𝟙 _) K s₀ hs₀), toAdd_ofAdd,
     picardSheafPoints.map_ofLineBundleClass, toMul_ofMul,
     ← relativePicardFppfSheafObjMulEquivOfSection_symm_apply p (Spec.algebraMap k K ≫ 𝟙 _)
@@ -471,88 +464,17 @@ closure.** For a smooth proper geometrically integral curve `p : Y ⟶ Spec k` a
 closure `K` of `k`, the `k`-points `picardSheafPoints p = Pic_{Y/k}(k)`, the `k`-rational divisor
 classes, written multiplicatively, form the group `Pic(Y_K)^{Gal(K/k)}` of Galois-invariant
 line-bundle classes on `Y_K`, although `Y` need not have a `k`-rational point. This is
-`picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` at a rational point of `Y` over a finite
-subextension of `K`, which exists by
-`AlgebraicGeometry.Scheme.Hom.exists_finiteDimensional_section_of_isSepClosed`, and equals it at
-any such point (`picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_eq`), through which the
-characteristic lemmas of `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` apply to it. -/
-def picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure :
+`picardSheafPointsMulEquivGaloisInvariantsOfIsGalois`, whose rational point over a finite
+subextension of `K` is supplied by
+`AlgebraicGeometry.Scheme.Hom.exists_finiteDimensional_section_of_isSepClosed`. It is an
+abbreviation, so the characteristic lemmas of `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois`
+apply to it directly. -/
+abbrev picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure :
     Multiplicative (picardSheafPoints p) ≃* lineBundleClassGaloisInvariants p K (K ≃ₐ[k] K) (𝟙 _) :=
   haveI : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
   haveI : IsSepClosed K := IsSepClosure.sep_closed k
-  have h := p.exists_finiteDimensional_section_of_isSepClosed K
-  -- The `FiniteDimensional` instance of the chosen subextension.
-  have := h.choose_spec.choose
-  picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p h.choose_spec.choose_spec.choose
-    h.choose_spec.choose_spec.choose_spec
-
-/-- `picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure` is
-`picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` at any rational point of `Y` over a finite
-subextension of `K`. -/
-lemma picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_eq {E₀ : IntermediateField k K}
-    [FiniteDimensional k E₀] (s₀ : Spec (.of E₀) ⟶ pullback (Spec.algebraMap k E₀) p)
-    (hs₀ : s₀ ≫ pullback.fst (Spec.algebraMap k E₀) p = 𝟙 _) :
-    picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure p K =
-      picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p s₀ hs₀ := by
-  -- The definition is `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` at the point chosen
-  -- by `exists_finiteDimensional_section_of_isSepClosed`, which does not depend on the point.
-  unfold picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure
-  have : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
-  have : IsSepClosed K := IsSepClosure.sep_closed k
-  -- The `FiniteDimensional` instance of the chosen subextension, for the lemma applied below.
-  have := (p.exists_finiteDimensional_section_of_isSepClosed K).choose_spec.choose
-  exact picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_eq p _ _ s₀ hs₀
-
-/-- `picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure` sends a `k`-point of the relative
-Picard sheaf to the line-bundle class on `Y_K` representing its restriction to `Spec K`, read
-through any `K`-rational point `s` of `Y_K`. -/
-lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_apply
-    (s : Spec (.of K) ⟶ pullback (Spec.algebraMap k K) p) (hs : s ≫ pullback.fst _ p = 𝟙 _)
-    (x : Multiplicative (picardSheafPoints p)) :
-    (picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure p K x :
-        LineBundleClass (pullback (Spec.algebraMap k K ≫ 𝟙 _) p)) =
-      relativePicardFppfSheafObjMulEquivOfSection p (Spec.algebraMap k K ≫ 𝟙 _) s hs
-        (.ofAdd ((relativePicardFppfSheaf p).obj.map (Over.homMk (Spec.algebraMap k K) :
-          Over.mk (Spec.algebraMap k K ≫ 𝟙 _) ⟶ Over.mk (𝟙 _)).op x.toAdd)) := by
-  have : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
-  have : IsSepClosed K := IsSepClosure.sep_closed k
-  obtain ⟨E₀, _, s₀, hs₀⟩ := p.exists_finiteDimensional_section_of_isSepClosed K
-  rw [picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_eq p K s₀ hs₀]
-  exact coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply p s₀ hs₀ s hs x
-
-/-- The `k`-point of the relative Picard sheaf corresponding under
-`picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure` to a `Gal(K/k)`-invariant line-bundle
-class `a` on `Y_K` restricts over `Spec K` to the section represented by `a`. -/
-@[simp]
-lemma map_picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_symm_apply
-    (a : lineBundleClassGaloisInvariants p K (K ≃ₐ[k] K) (𝟙 _)) :
-    (relativePicardFppfSheaf p).obj.map
-        (Over.homMk (Spec.algebraMap k K) :
-          Over.mk (Spec.algebraMap k K ≫ 𝟙 _) ⟶ Over.mk (𝟙 _)).op
-        ((picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure p K).symm a).toAdd =
-      (relativePicardToFppfSheaf p).app (op (Over.mk (Spec.algebraMap k K ≫ 𝟙 _)))
-        (relativePicardAddPresheafMk p _ a.val) := by
-  have : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
-  have : IsSepClosed K := IsSepClosure.sep_closed k
-  obtain ⟨E₀, _, s₀, hs₀⟩ := p.exists_finiteDimensional_section_of_isSepClosed K
-  rw [picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_eq p K s₀ hs₀]
-  exact map_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_symm_apply p s₀ hs₀ a
-
-/-- **Line bundles on `Y` go to their pullbacks.** Under
-`picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure`, the `k`-point given by a line-bundle
-class `a` on `Y` corresponds to the pullback of `a` to `Y_K`. -/
-@[simp]
-lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_ofLineBundleClass
-    (a : LineBundleClass Y) :
-    (picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure p K
-        (.ofAdd (picardSheafPoints.ofLineBundleClass p (.ofMul a))) :
-        LineBundleClass (pullback (Spec.algebraMap k K ≫ 𝟙 _) p)) =
-      LineBundleClass.pullback (pullback.snd (Spec.algebraMap k K ≫ 𝟙 _) p) a := by
-  have : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
-  have : IsSepClosed K := IsSepClosure.sep_closed k
-  obtain ⟨E₀, _, s₀, hs₀⟩ := p.exists_finiteDimensional_section_of_isSepClosed K
-  rw [picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_eq p K s₀ hs₀]
-  exact coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_ofLineBundleClass p s₀ hs₀ a
+  picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p
+    (p.exists_finiteDimensional_section_of_isSepClosed K)
 
 end SeparableClosure
 
