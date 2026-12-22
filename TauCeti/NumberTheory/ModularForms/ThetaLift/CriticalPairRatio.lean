@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.PartialLValue
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Twist
-public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Conductor
 
 /-!
@@ -26,30 +25,24 @@ quotient at `y` with `s = 1` (`TauCeti.CriticalPair.ratioProd`).
 A function `F` of the `m`-fold twists is a **ramified ratio** if there are a ramified critical
 pair `p` and `1 ≤ n ≤ m` with `F ϑ = Λ(ν, z; ϑ^n)` for every twist `ϑ`
 (`TauCeti.CriticalPair.IsRamifiedRatio`). A ramified ratio is nonnegative and, for uniformizers
-`ϖ`, equals `1` at the trivial twist. A family of twists `θ_ι` indexed by the pairs `ι` of a prime
-`ℓ` and an isomorphism `ℂ ≃ PadicAlgCl ℓ` has **small ratios** if its moduli are prime to the
-primes of the indices and the inverse ratios at its powers have bounded height
-(`TauCeti.CriticalPair.HasSmallRatios`).
+`ϖ`, equals `1` at the trivial twist.
 
 ## Main definitions and results
 
 * `TauCeti.CriticalPair.ratio` and `TauCeti.CriticalPair.ratioProd`: the ratio and the ratio
   product of a critical pair and a tame character.
 * `TauCeti.CriticalPair.ratioProd_one`: the ratio product at the trivial character is `1`.
-* `TauCeti.CriticalPair.normOnePartialLValueProd_mul` and `normOnePartialLValueProd_inv_mul`:
-  for a tame character `ϑ` whose modulus `T` is disjoint from `Q`,
-  `L_*(Q ∪ T, (ν ϑ)^{±1}, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`.
+* `TauCeti.CriticalPair.normOnePartialLValueProd_union_mul` and
+  `normOnePartialLValueProd_union_mul_inv`: for a tame character `ϑ` whose modulus `T` is
+  disjoint from `Q`, `L_*(Q ∪ T, (ν ϑ)^{±1}, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`.
 * `TauCeti.CriticalPair.IsRamified.exists_isTameFor_mul_twist`: a ramified pair twisted by an
   `m`-fold twist is tame, from `TauCeti.GlobalNumberFields.NormOneTameCharacter.hasWeightTamePart`.
-* `TauCeti.CriticalPair.HasSmallRatios`: a family of twists has small ratios.
 * `TauCeti.CriticalPair.IsRamifiedRatio`, with `isRamifiedRatio_iff`, `IsRamifiedRatio.nonneg` and
   `IsRamifiedRatio.apply_one`.
 
 ## References
 
-[ShortProof], `TauCetiRoadmap/ShortGRH/DeterminantsOfThetaLiftChains/README.md` §1.1 (b), (c), (e),
-(f), §1.2 (c) and §1.3 (a). Adapted from `New.Data.CriticalPair.ratio` and
-`New.Data.HasSmallRatios` in `src/New/Determinant/Twist/FitTwists.lean` and from
+Adapted from `New.Data.CriticalPair.ratio` in `src/New/Determinant/Twist/FitTwists.lean` and from
 `New.Data.lRatioProd`, `New.Data.CriticalPair.isTameFor_mul_and_lValueProd_eq`,
 `New.Data.IsRamifiedRatio`, `New.Data.IsRamifiedRatio.nonneg` and
 `New.Data.IsRamifiedRatio.one` in `src/New/Determinant/Chain/Moduli.lean` of the community Riemann
@@ -92,6 +85,14 @@ omit [IsCMField E] in
 @[simp]
 theorem automorphicCharacter_one :
     (1 : NormOneTameCharacter (maximalRealSubfield E) E T).automorphicCharacter = 1 := by
+  ext x
+  simp
+
+omit [IsCMField E] in
+/-- The automorphic character of a product is the product. -/
+@[simp]
+theorem automorphicCharacter_mul (ϑ ψ : NormOneTameCharacter (maximalRealSubfield E) E T) :
+    (ϑ * ψ).automorphicCharacter = ϑ.automorphicCharacter * ψ.automorphicCharacter := by
   ext x
   simp
 
@@ -194,6 +195,14 @@ def ratio (p : CriticalPair Φ Q t B) (ϑ : NormOneTameCharacter (maximalRealSub
   ‖normOnePartialLValue (p.automorphicCharacter * ϑ.automorphicCharacter ^ s)⁻¹ ϖ (↑Q ∪ ↑T)
       p.point‖ / ‖normOnePartialLValue p.automorphicCharacter⁻¹ ϖ Q p.point‖
 
+/-- The defining formula of `TauCeti.CriticalPair.ratio`. -/
+theorem ratio_def (p : CriticalPair Φ Q t B)
+    (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) (s : ℤ) :
+    p.ratio ϖ ϑ s =
+      ‖normOnePartialLValue (p.automorphicCharacter * ϑ.automorphicCharacter ^ s)⁻¹ ϖ (↑Q ∪ ↑T)
+        p.point‖ / ‖normOnePartialLValue p.automorphicCharacter⁻¹ ϖ Q p.point‖ :=
+  (rfl)
+
 /-- The ratio of a critical pair is nonnegative. -/
 theorem ratio_nonneg (p : CriticalPair Φ Q t B)
     (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) (s : ℤ) : 0 ≤ p.ratio ϖ ϑ s :=
@@ -205,6 +214,13 @@ the uniformizers `ϖ`. -/
 def ratioProd (p : CriticalPair Φ Q t B)
     (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) : ℝ :=
   normOnePartialLRatioProd p.automorphicCharacter ϖ Q ϑ.automorphicCharacter T p.point
+
+/-- The defining formula of `TauCeti.CriticalPair.ratioProd`. -/
+theorem ratioProd_def (p : CriticalPair Φ Q t B)
+    (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) :
+    p.ratioProd ϖ ϑ =
+      normOnePartialLRatioProd p.automorphicCharacter ϖ Q ϑ.automorphicCharacter T p.point :=
+  (rfl)
 
 /-- The ratio product of a critical pair is nonnegative. -/
 theorem ratioProd_nonneg (p : CriticalPair Φ Q t B)
@@ -235,7 +251,7 @@ theorem ratioProd_one (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZ
 /-- **The L-value product of a twisted pair.** For uniformizers `ϖ`, a critical pair `(ν, z)` with
 tame support `Q` and a tame character `ϑ` whose modulus `T` is disjoint from `Q`,
 `L_*(Q ∪ T, (ν ϑ)⁻¹, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`. -/
-theorem normOnePartialLValueProd_inv_mul
+theorem normOnePartialLValueProd_union_mul_inv
     (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
     (p : CriticalPair Φ Q t B) (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T)
     (hQT : Disjoint Q T) :
@@ -243,14 +259,14 @@ theorem normOnePartialLValueProd_inv_mul
         p.point =
       normOnePartialLValueProd p.automorphicCharacter ϖ Q p.point *
         (∏ v ∈ T, (v.asIdeal.absNorm : ℝ)) ^ p.point ^ 2 * p.ratioProd ϖ ϑ ^ 2 := by
-  rw [normOnePartialLValueProd_union_mul_inv
+  rw [GlobalNumberFields.HeckeCharacter.normOnePartialLValueProd_union_mul_inv
     p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one p.weightToDefault_negWeight_ne_zero hϖ
     Q.finite_toSet _ T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset, ratioProd]
 
 /-- **The L-value product of a twisted pair.** For uniformizers `ϖ`, a critical pair `(ν, z)` with
 tame support `Q` and a tame character `ϑ` whose modulus `T` is disjoint from `Q`,
 `L_*(Q ∪ T, ν ϑ, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`. -/
-theorem normOnePartialLValueProd_mul
+theorem normOnePartialLValueProd_union_mul
     (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
     (p : CriticalPair Φ Q t B) (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T)
     (hQT : Disjoint Q T) :
@@ -261,7 +277,7 @@ theorem normOnePartialLValueProd_mul
   rw [← normOnePartialLValueProd_inv
     (p.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one ϑ)
     p.weightToDefault_negWeight_ne_zero hϖ (Q.finite_toSet.union T.finite_toSet),
-    p.normOnePartialLValueProd_inv_mul hϖ ϑ hQT]
+    p.normOnePartialLValueProd_union_mul_inv hϖ ϑ hQT]
 
 end CriticalPair
 
@@ -300,19 +316,6 @@ theorem IsRamifiedRatio.apply_one
   obtain ⟨p, -, n, -, -, h⟩ := hF
   rw [h, MFoldTwist.toTameCharacter_one, one_pow]
   exact p.ratioProd_one hϖ
-
-variable (Φ Q t B ϖ) in
-/-- A family `θ` of `m`-fold twists, one for each pair `ι` of a prime `ℓ` and an isomorphism
-`ℂ ≃ PadicAlgCl ℓ`, has **small ratios** of height at most `c` if the modulus of `θ ι` is prime
-to `ℓ` and, for `1 ≤ j ≤ m`, every ramified critical pair `p` and `s = ±1`, the inverse ratios
-`ι ↦ ratio(p, θ_ι ^ j, s)⁻¹` form a family of height at most `c`. -/
-structure HasSmallRatios (c : ℝ) (θ : PrimePadicIso → MFoldTwist L M m) : Prop where
-  /-- The norm of the modulus of `θ ι` is prime to the prime of `ι`. -/
-  allowedAt (ι : PrimePadicIso) : (θ ι).AllowedAt ι.prime
-  /-- The inverse ratios at the powers of the twists have height at most `c`. -/
-  heightLe {j : ℕ} (hj : 1 ≤ j) (hjm : j ≤ m) (p : CriticalPair Φ Q t B) (hp : p.IsRamified)
-    (s : ℤˣ) :
-    PrimePadicIso.HeightLe (fun ι ↦ (((p.ratio ϖ ((θ ι).toTameCharacter ^ j) s)⁻¹ : ℝ) : ℂ)) c
 
 end CriticalPair
 
