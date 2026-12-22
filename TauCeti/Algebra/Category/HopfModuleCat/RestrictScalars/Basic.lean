@@ -48,6 +48,7 @@ def restrictScalarsEquiv (M : HopfModuleCat k H') : (restrictScalars g).obj M �
 theorem restrictScalarsEquiv_smul (M : HopfModuleCat k H') (x : H)
     (m : (restrictScalars g).obj M) :
     restrictScalarsEquiv g M (x • m) = g x • restrictScalarsEquiv g M m :=
+  -- `restrictScalarsEquiv` is the identity on the common carrier by definition.
   ModuleCat.restrictScalars.smul_def g.toRingHom x m
 
 /-- Restriction of scalars keeps the underlying function of a morphism. -/
@@ -56,6 +57,7 @@ theorem restrictScalarsEquiv_map {M N : HopfModuleCat k H'} (f : M ⟶ N)
     (m : (restrictScalars g).obj M) :
     restrictScalarsEquiv g N (((restrictScalars g).map f).hom m) =
       f.hom (restrictScalarsEquiv g M m) :=
+  -- `restrictScalarsEquiv` is the identity on the common carrier by definition.
   ModuleCat.restrictScalars.map_apply g.toRingHom f m
 
 instance : (restrictScalars g).Additive :=
@@ -64,12 +66,8 @@ instance : (restrictScalars g).Additive :=
 instance : (restrictScalars g).Faithful :=
   inferInstanceAs (ModuleCat.restrictScalars g.toRingHom).Faithful
 
-instance : (restrictScalars g).Linear k where
-  map_smul {M N} f a := by
-    ext m
-    apply (restrictScalarsEquiv g N).injective
-    rw [restrictScalarsEquiv_map, hom_smul, hom_smul, LinearMap.smul_apply, LinearMap.smul_apply,
-      map_smul, restrictScalarsEquiv_map]
+instance : (restrictScalars g).Linear k :=
+  inferInstanceAs ((ModuleCat.restrictScalars g.toRingHom).Linear k)
 
 end HopfModuleCat
 
