@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -111,10 +110,8 @@ private theorem not_forall_mul_rpow_le_mul_rpow {F P : ℝ → ℝ} {R a c e j :
     field_simp
     ring
   have hanti : AntitoneOn (fun s ↦ F s ^ (-e) + e * c / j * (R + s) ^ j) (Ici a) :=
-    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici a)
-      (fun t ht ↦ (hG t ht).continuousAt.continuousWithinAt)
-      (fun t ht ↦ (hG t (interior_subset ht)).hasDerivWithinAt)
-      fun t ht ↦ mul_nonpos_of_nonneg_of_nonpos he.le (sub_nonpos.2 (hlower t (interior_subset ht)))
+    antitoneOn_of_hasDerivAt_nonpos (convex_Ici a) hG fun t ht ↦
+      mul_nonpos_of_nonneg_of_nonpos he.le (sub_nonpos.2 (hlower t (interior_subset ht)))
   have htend : Tendsto (fun t : ℝ ↦ e * c / j * (R + t) ^ j) atTop atTop :=
     ((tendsto_rpow_atTop hj).comp (tendsto_atTop_add_const_left atTop R tendsto_id)).const_mul_atTop
       (by positivity)
@@ -186,10 +183,7 @@ private theorem exists_le_and_nonneg {F P : ℝ → ℝ} {R a δ : ℝ} (hδ : 0
     ∃ b, a ≤ b ∧ 0 ≤ P b := by
   by_contra! hneg
   have hanti : AntitoneOn F (Ici a) :=
-    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici a)
-      (fun t ht ↦ (hF t ht).continuousAt.continuousWithinAt)
-      (fun t ht ↦ (hF t (interior_subset ht)).hasDerivWithinAt)
-      fun t ht ↦ (hneg t (interior_subset ht)).le
+    antitoneOn_of_hasDerivAt_nonpos (convex_Ici a) hF fun t ht ↦ (hneg t (interior_subset ht)).le
   obtain ⟨t, ht⟩ : ∃ t, t = max a (F a / δ - R + 1) := ⟨_, rfl⟩
   have hat : a ≤ t := ht ▸ le_max_left _ _
   have h₁ : F a / δ - R + 1 ≤ t := ht ▸ le_max_right _ _

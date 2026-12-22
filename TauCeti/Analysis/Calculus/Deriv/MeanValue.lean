@@ -20,7 +20,8 @@ for derivatives within `interior D` at each interior point
 (`HasDerivWithinAt f (f' x) (interior D) x`). When the function has a derivative (`HasDerivAt`)
 at every point of `D`, both hypotheses follow, and `TauCeti.monotoneOn_of_hasDerivAt_nonneg`
 packages this common special case; as in Mathlib, the derivative need only be nonnegative on
-`interior D`. `TauCeti.strictMonoOn_of_hasDerivAt_pos` is the strict analogue, and
+`interior D`. `TauCeti.antitoneOn_of_hasDerivAt_nonpos` is the antitone counterpart for a
+nonpositive derivative, `TauCeti.strictMonoOn_of_hasDerivAt_pos` is the strict analogue, and
 `TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos` its variant for a closed interval `[a, b]`, which
 asks for a derivative only on the open interval `(a, b)` and for continuity on `[a, b]`.
 
@@ -39,6 +40,7 @@ equating it with a derivative value, and covers `u = v`.
 ## Main results
 
 * `TauCeti.monotoneOn_of_hasDerivAt_nonneg`: monotonicity from a nonnegative derivative.
+* `TauCeti.antitoneOn_of_hasDerivAt_nonpos`: antitonicity from a nonpositive derivative.
 * `TauCeti.strictMonoOn_of_hasDerivAt_pos`: strict monotonicity from a positive derivative.
 * `TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos`: strict monotonicity on `[a, b]` from a positive
   derivative on `(a, b)`.
@@ -96,6 +98,15 @@ theorem monotoneOn_of_hasDerivAt_nonneg {D : Set ℝ} (hD : Convex ℝ D) {f f' 
     (hf : ∀ x ∈ D, HasDerivAt f (f' x) x) (hf' : ∀ x ∈ interior D, 0 ≤ f' x) :
     MonotoneOn f D :=
   monotoneOn_of_hasDerivWithinAt_nonneg hD
+    (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
+
+/-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, nonpositive on the
+interior of `D`, is antitone on `D`. -/
+theorem antitoneOn_of_hasDerivAt_nonpos {D : Set ℝ} (hD : Convex ℝ D) {f f' : ℝ → ℝ}
+    (hf : ∀ x ∈ D, HasDerivAt f (f' x) x) (hf' : ∀ x ∈ interior D, f' x ≤ 0) :
+    AntitoneOn f D :=
+  antitoneOn_of_hasDerivWithinAt_nonpos hD
     (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
     (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
 
