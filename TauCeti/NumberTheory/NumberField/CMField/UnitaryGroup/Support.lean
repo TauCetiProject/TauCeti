@@ -65,7 +65,8 @@ the canonical cut along `S ∪ conj S`.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_cut`: the components of a cut.
 * `TauCeti.finiteAdelicUnitaryGroup.range_cut`, `TauCeti.finiteAdelicUnitaryGroup.ker_cut`: the
   cut along `S` has image the elements supported on `S` and kernel the elements trivial on `S`;
-  `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
+  `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous, and so is the cut on `G(s)`
+  (`TauCeti.adelicUnitaryGroup.continuous_cut`).
 * `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
   `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
 * `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.comp_eq_cut`,
@@ -742,6 +743,13 @@ theorem finitePart_cut (s : ι → ℤˣ) {S : Set (HeightOneSpectrum (𝓞 E))}
     finitePart E s (cut E s S hS g) =
       finiteAdelicUnitaryGroup.cut E ι S hS (finitePart E s g) := by
   rw [cut_apply, finitePart_ofFinite]
+
+/-- Cutting along `S` is continuous on `G(s)`. -/
+@[fun_prop]
+theorem continuous_cut (s : ι → ℤˣ) {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) : Continuous (cut E s S hS) :=
+  ((continuous_ofFinite s).comp ((finiteAdelicUnitaryGroup.continuous_cut S hS).comp
+    (continuous_finitePart s))).congr fun g ↦ (cut_apply s hS g).symm
 
 /-- **Right invariance under `G_f^S` gives left invariance.** If right translation by the finite
 points supported on `S` fixes a function `f` on `G(s)`, so does left translation by them. -/
