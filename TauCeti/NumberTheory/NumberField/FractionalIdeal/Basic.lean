@@ -25,7 +25,7 @@ sublattice through the norm of its generator.
 
 Every invertible fractional ideal `I` has a positive integer multiple `n I` that is a nonzero
 integral ideal; this clears the denominator of `I` by an integer rather than by an element of
-`𝓞 K`.
+`𝓞 K`. Every nonzero `𝓞 K`-submodule of `K` also contains a positive integer.
 
 ## Main results
 
@@ -37,6 +37,8 @@ integral ideal; this clears the denominator of `I` by an integer rather than by 
   section in a rank-one lattice is the reciprocal norm of its coefficient ideal.
 * `NumberField.exists_mk0_eq_toPrincipalIdeal_natCast_mul`: some positive integer multiple `n I`
   of an invertible fractional ideal `I` is a nonzero integral ideal.
+* `NumberField.exists_pos_natCast_mem_of_ne_bot`: a nonzero `𝓞 K`-submodule of `K`, such as a
+  nonzero fractional ideal, contains a positive integer.
 -/
 
 public section
@@ -126,5 +128,23 @@ theorem exists_mk0_eq_toPrincipalIdeal_natCast_mul (I : (FractionalIdeal (𝓞 K
     exact mul_ne_zero (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hn) I.ne_zero
   exact ⟨n, hn, ⟨_, hJ0⟩, Units.ext (by
     rw [FractionalIdeal.coe_mk0, Units.val_mul, coe_toPrincipalIdeal, Units.val_mk0, hJ])⟩
+
+/-- A nonzero `𝓞 K`-submodule `I` of a number field `K`, such as a nonzero fractional ideal,
+contains a positive integer: the absolute norm of a nonzero principal ideal inside it. -/
+theorem exists_pos_natCast_mem_of_ne_bot {I : Submodule (𝓞 K) K} (hI : I ≠ ⊥) :
+    ∃ n : ℕ, 0 < n ∧ (n : K) ∈ I := by
+  obtain ⟨x, hxI, hx₀⟩ := I.exists_mem_ne_zero_of_ne_bot hI
+  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := 𝓞 K) x
+  have hb₀ : (algebraMap (𝓞 K) K b) ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective (𝓞 K) K)).mpr (nonZeroDivisors.ne_zero hb)
+  -- `a = b • (a / b)` is a nonzero element of `I ∩ 𝓞 K`.
+  have haI : algebraMap (𝓞 K) K a ∈ I := by
+    simpa [Algebra.smul_def, mul_div_cancel₀ _ hb₀] using I.smul_mem b hxI
+  have ha₀ : a ≠ 0 := by rintro rfl; simp at hx₀
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp (Ideal.absNorm_mem (Ideal.span {a}))
+  refine ⟨Ideal.absNorm (Ideal.span {a}), Nat.pos_of_ne_zero ?_, ?_⟩
+  · rwa [Ne, Ideal.absNorm_eq_zero_iff, Ideal.span_singleton_eq_bot]
+  · have := I.smul_mem c haI
+    rwa [Algebra.smul_def, ← map_mul, hc, map_natCast] at this
 
 end NumberField

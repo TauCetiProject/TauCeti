@@ -11,7 +11,11 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.RowCol
 public import TauCeti.Topology.Instances.Matrix
+public import Mathlib.Algebra.Star.UnitaryStarAlgAut
+public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
+import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
@@ -34,6 +38,10 @@ when either index type is empty. Thus a density on Euclidean vector coordinates 
 matrix density without a Jacobian factor. The proofs regroup product coordinates with
 `TauCeti.measurePreserving_piCurry` and `TauCeti.measurePreserving_curry`, and use Mathlib's
 `PiLp.volume_preserving_toLp` for the Euclidean volume normalization.
+
+Conjugation by a unitary matrix preserves product Lebesgue measure on complex square matrices
+(`Matrix.UnitaryGroup.measurePreserving_conjStarAlgAut_volume`), since as a real-linear map it has
+determinant one.
 -/
 
 public section
@@ -280,3 +288,38 @@ theorem measurePreserving_schurMatrixEquiv [Semiring R] [MeasureSpace R]
   exact measurePreserving_schurMatrixMeasurableEquiv
 
 end TauCeti
+
+namespace Matrix.UnitaryGroup
+
+/-- Conjugation by a unitary matrix preserves product Lebesgue measure on complex square
+matrices: as a real-linear map it has determinant one. -/
+theorem measurePreserving_conjStarAlgAut_volume {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (U : Matrix.unitaryGroup ι ℂ) :
+    MeasurePreserving (Unitary.conjStarAlgAut ℂ (Matrix ι ι ℂ) U) volume volume := by
+  let e : Matrix ι ι ℂ ≃ₗ[ℝ] (ι → ι → ℂ) := (Matrix.ofLinearEquiv ℝ).symm
+  let C : Matrix ι ι ℂ →ₗ[ℝ] Matrix ι ι ℂ :=
+    (Unitary.conjStarAlgAut ℂ _ U).toAlgEquiv.toLinearMap.restrictScalars ℝ
+  let L : (ι → ι → ℂ) →ₗ[ℝ] ι → ι → ℂ := (e : Matrix ι ι ℂ →ₗ[ℝ] _) ∘ₗ C ∘ₗ (e.symm : _ →ₗ[ℝ] _)
+  have hL : LinearMap.det L = 1 := by
+    rw [LinearMap.det_conj C e]
+    exact Matrix.UnitaryGroup.det_conjStarAlgAut_restrictScalars U
+  have : (volume : Measure (ι → ℂ)).IsAddHaarMeasure := Measure.pi.isAddHaarMeasure _
+  have : (volume : Measure (ι → ι → ℂ)).IsAddHaarMeasure := Measure.pi.isAddHaarMeasure _
+  have hLm : MeasurePreserving L volume volume := by
+    refine ⟨L.continuous_of_finiteDimensional.measurable, ?_⟩
+    rw [Measure.map_linearMap_addHaar_eq_smul_addHaar _ (by simp [hL]), hL]
+    simp
+  have hof := Matrix.volume_preserving_ofMeasurableEquiv ι ι ℂ
+  -- Reading the entries off, conjugating and reassembling the matrix is the conjugation.
+  have hfun : ⇑(Unitary.conjStarAlgAut ℂ (Matrix ι ι ℂ) U) =
+      Matrix.ofMeasurableEquiv ι ι ℂ ∘ L ∘ (Matrix.ofMeasurableEquiv ι ι ℂ).symm := by
+    ext A : 1
+    simp only [Function.comp_apply, Matrix.coe_ofMeasurableEquiv, Matrix.coe_ofMeasurableEquiv_symm,
+      L, C, e, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm,
+      Matrix.coe_ofLinearEquiv, Matrix.coe_ofLinearEquiv_symm, Equiv.apply_symm_apply,
+      LinearMap.coe_restrictScalars]
+    exact (AlgEquiv.toLinearMap_apply (Unitary.conjStarAlgAut ℂ _ U).toAlgEquiv A).symm
+  rw [hfun]
+  exact hof.comp (hLm.comp (hof.symm _))
+
+end Matrix.UnitaryGroup

@@ -125,11 +125,6 @@ lemma isRepresentableBySpace_iff_of_isEquivalence {P Q : SchPseudofunctor.{u}} (
     [∀ S, (ψ.app S).toFunctor.IsEquivalence] :
     IsRepresentableBySpace P ↔ IsRepresentableBySpace Q := by
   refine ⟨IsRepresentableBySpace.of_isEquivalence ψ, fun hQ ↦ ?_⟩
-  -- The inverse of `ψ` has the chosen quasi-inverses of the components of `ψ` as components.
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-      (ψ.equivalenceOfIsEquivalence.inv.app S).toFunctor.IsEquivalence := by
-    rw [Pseudofunctor.StrongTrans.equivalenceOfIsEquivalence_inv_app, Functor.toCatHom_toFunctor]
-    infer_instance
   exact hQ.of_isEquivalence ψ.equivalenceOfIsEquivalence.inv
 
 /-- A morphism `f : X ⟶ Y` of pseudofunctors on schemes is *representable by algebraic spaces* if

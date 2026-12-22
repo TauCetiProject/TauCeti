@@ -34,7 +34,8 @@ in `E`, for `x, y ∈ K` and `a, b ≥ 0` with `a + b = 1`, is an *affine self-m
 assumed to be the restriction of an affine map of `E`. It preserves every finite convex
 combination of points of `K` (`TauCeti.apply_eq_sum_smul_of_affine`), and the common fixed points
 of a family of affine self-maps of `K` form a convex subset of `E`
-(`TauCeti.convex_image_biInter_fixedPoints`).
+(`TauCeti.convex_image_biInter_fixedPoints`), as do the fixed points of a monoid acting on `K` by
+affine maps (`TauCeti.convex_image_fixedPoints`).
 -/
 
 public section
@@ -137,6 +138,16 @@ theorem convex_image_biInter_fixedPoints {ι : Type*} {T : ι → K → K}
   simp only [mem_iInter₂, mem_fixedPoints] at hx hy ⊢
   exact fun i hi ↦ Subtype.ext <| by
     simp only [haff i x y a b ha hb hab, (hx i hi).eq, (hy i hi).eq]
+
+/-- The points fixed by a monoid `M` acting on a convex set `K` by affine maps form a convex
+subset of `E`. -/
+theorem convex_image_fixedPoints {M : Type*} [Monoid M] [MulAction M K]
+    (haff : ∀ (m : M) (x y : K) (a b : 𝕜) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
+      ((m • (⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩ : K) : K) : E) =
+        a • ((m • x : K) : E) + b • ((m • y : K) : E)) :
+    Convex 𝕜 (Subtype.val '' MulAction.fixedPoints M K) := by
+  rw [MulAction.fixed_eq_iInter_fixedBy, ← biInter_univ]
+  exact convex_image_biInter_fixedPoints haff univ
 
 end FixedPoints
 

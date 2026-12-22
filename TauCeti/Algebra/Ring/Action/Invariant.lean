@@ -34,6 +34,13 @@ and the tower infrastructure `B^G ≤ B^H` (`TauCeti.fixedPoints_subalgebra_le`,
 
 public section
 
+/-- Coercing the action on an invariant subring gives the ambient action. -/
+@[simp low, norm_cast] -- Prefer specialized rules such as `TauCeti.coe_smul_integer`.
+theorem IsInvariantSubring.coe_smul {M R : Type*} [Monoid M] [Ring R] [MulSemiringAction M R]
+    {S : Subring R} [IsInvariantSubring M S] (g : M) (a : S) :
+    ((g • a : S) : R) = g • (a : R) :=
+  (rfl)
+
 namespace Submonoid
 
 variable {M R : Type*} [Monoid M] [Ring R] [MulSemiringAction M R]

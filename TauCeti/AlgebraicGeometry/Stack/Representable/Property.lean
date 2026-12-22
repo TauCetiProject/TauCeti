@@ -75,7 +75,6 @@ theorem exists_isIso_comp_eq {Z : SchPseudofunctor.{u}} {G : Sheaf Scheme.fppfTo
     have hβS (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
         ((ofSheafMap β).app S).toFunctor.IsEquivalence := by
       rw [← hβ]
-      have := e.isEquivalence_inv_app S
       infer_instance
     exact (isIso_iff_isEquivalence_ofSheafMap_app β).2 hβS
   · -- `β ≫ α₁` induces `(φ₂ ≫ e.inv) ≫ φ₁ ≫ p`, isomorphic to `φ₂ ≫ p` through the counit of `e`.
