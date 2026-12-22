@@ -124,24 +124,15 @@ def universalAut : toStack x ≅ toStack x :=
   Pseudofunctor.StrongTrans.isoOfCells (s := (toBase x).hom) (t := (toBase x).hom) (point x)
     (fun _ r ↦ (show Aut _ from r.2).asIso) (fun {a b} f r ↦ by
       obtain ⟨g, s⟩ := r
-      have h := X.toSchPseudofunctor.automorphismPresheaf_map_hom x
+      have h := X.toSchPseudofunctor.automorphismPresheaf_map_hom_eq_mapComp' x
         (Over.homMk f.as.unop rfl : Over.mk (f.as.unop ≫ g) ⟶ Over.mk g).op s
-      -- Restriction of automorphisms is `Pseudofunctor.LocallyDiscreteOpToCat.pullHom`, which is
-      -- by definition conjugation of the pulled back morphism by the composition comparison.
-      have h' : ((X.toSchPseudofunctor.automorphismPresheaf x).map
-          (Over.homMk f.as.unop rfl : Over.mk (f.as.unop ≫ g) ⟶ Over.mk g).op s).asIso.hom =
-          (X.toSchPseudofunctor.mapComp' g.op.toLoc f
-              (f.as.unop ≫ g).op.toLoc).hom.toNatTrans.app x ≫
-            (X.toSchPseudofunctor.map f).toFunctor.map (show Aut _ from s).asIso.hom ≫
-            (X.toSchPseudofunctor.mapComp' g.op.toLoc f
-              (f.as.unop ≫ g).op.toLoc).inv.toNatTrans.app x := h
       -- Restriction conjugates by the composition comparison `k`, which is also the naturality
       -- isomorphism of `point x`; the two identifications at equal sections are identities.
       have aux {D : Type _} [Category D] {A B : D} {p i j : A ⟶ A} {o : A ⟶ B} (k : A ≅ B)
           {m : B ⟶ B} (hp : p = k.hom ≫ m ≫ k.inv) (hi : i = 𝟙 _) (hj : j = 𝟙 _)
           (ho : o = k.hom) : p ≫ i ≫ o = j ≫ o ≫ m := by simp [hp, hi, hj, ho]
       exact aux ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapComp' g.op.toLoc f
-          (f.as.unop ≫ g).op.toLoc)).app x) h'
+          (f.as.unop ≫ g).op.toLoc)).app x) h
         (Pseudofunctor.StrongTrans.objAppMap_rfl _ _) (Pseudofunctor.StrongTrans.objAppMap_rfl _ _)
         ((Pseudofunctor.StrongTrans.objAppIso_hom (point x) f g).trans
           (Pseudofunctor.yonedaPullbackNaturality_hom_toNatTrans_app _ _ _ _ _)))

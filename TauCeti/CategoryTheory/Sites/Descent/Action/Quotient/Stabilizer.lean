@@ -120,7 +120,7 @@ theorem automorphismPresheafEquivStabilizer_map (x : T ⟶ X) (f : V ⟶ T) {W :
   let R := pointPullbackIso J (G := G) (f ≫ x) h
   -- The coherence of `pointPullbackIso` for the composite `h ≫ f`.
   have hP : P ≪≫ E = k ≪≫ K.mapIso Q ≪≫ R := Iso.ext (pointPullbackIso_comp_hom J x f h)
-  have ha := (actionQuotient G X J).automorphismPresheaf_map_hom (point J (G := G) x)
+  have ha := (actionQuotient G X J).automorphismPresheaf_map_hom_eq_mapComp' (point J (G := G) x)
     (Over.homMk h rfl : Over.mk (h ≫ f) ⟶ Over.mk f).op a
   let m := k.hom ≫ K.map a.asIso.hom ≫ k.inv
   have hE : E.inv ≫ (P.inv ≫ m ≫ P.hom) ≫ E.hom =
@@ -131,6 +131,8 @@ theorem automorphismPresheafEquivStabilizer_map (x : T ⟶ X) (f : V ⟶ T) {W :
   have hE₂ : (homEquiv J _ _ E.inv).val = 1 := homEquiv_eqToHom J (Category.assoc h f x).symm
   refine Eq.trans ?_ (congrArg (fun c ↦ (homEquiv J _ _ c).val) hE)
   rw [homEquiv_comp, homEquiv_comp, hE₁, hE₂, _root_.one_mul, _root_.mul_one]
-  exact congrArg (fun c ↦ (homEquiv J _ _ (P.inv ≫ c ≫ P.hom)).val) ha
+  -- The right side of `ha` is `m`, with the components of the isomorphism `k` written out.
+  rw [ha]
+  rfl
 
 end CategoryTheory.ModObj.actionQuotient
