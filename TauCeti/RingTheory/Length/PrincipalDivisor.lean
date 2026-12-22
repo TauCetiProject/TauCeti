@@ -9,10 +9,12 @@ public import TauCeti.RingTheory.Length.MinimalPrimes
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.RingTheory.Ideal.Height
+import TauCeti.RingTheory.Intersection.Basic
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Localization
 import TauCeti.RingTheory.LocalRing.Length
 import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # The intersection of two principal divisors
@@ -78,9 +80,8 @@ theorem length_torsionBy_quotient_span_singleton_comm {a b : R} (ha : a ∈ R⁰
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     rw [LinearMap.mem_ker, QuotSMulTop.map_apply_mk, mem_torsionBy_iff,
       ← Submodule.Quotient.mk_smul, smul_eq_mul, LinearMap.mulLeft_apply]
-  have hspan : (b • ⊤ : Ideal R) = span {b} := by simp [← Submodule.ideal_span_singleton_smul]
   rw [(LinearEquiv.ofInjective _ hinj).length_eq, ← LinearMap.exact_iff.1 hex, hker]
-  exact congrArg (fun J : Ideal R ↦ Module.length R (torsionBy R (R ⧸ J) a)) hspan
+  exact (QuotSMulTop.equivQuotSpanSingleton b).length_torsionBy_eq a
 
 /-- **The length of `R ⧸ (a, b)`.** Let `R` be a Noetherian ring and `a`, `b` elements such that
 `R ⧸ aR` has dimension at most one and `b` lies in no minimal prime of `aR`. Then
@@ -104,11 +105,8 @@ theorem length_quotient_span_singleton_sup_span_singleton [IsNoetherianRing R] {
     (fun q hq hbq ↦ hab _ ((hmin q).1 hq) hbq) (R ⧸ span {a})
   have hl : Module.length (R ⧸ span {a}) (QuotSMulTop (π b) (R ⧸ span {a})) =
       Module.length R (R ⧸ span {a} ⊔ span {b}) := by
-    have hspan : (π b • ⊤ : Ideal (R ⧸ span {a})) = (span {b}).map π := by
-      simp [← Submodule.ideal_span_singleton_smul, Ideal.map_span]
-    rw [(Submodule.quotEquivOfEq _ _ hspan).length_eq,
-      ← Module.length_eq_of_surjective (S := R) (R := R ⧸ span {a}) hπ]
-    exact (DoubleQuot.quotQuotEquivQuotSupₐ R (span {a}) (span {b})).toLinearEquiv.length_eq
+    rw [← Ideal.span_insert, ← ord_eq_length_quotient_span_pair, Ring.ord]
+    exact (QuotSMulTop.equivQuotSpanSingleton (π b)).length_eq
   rw [← hl, h, ← length_torsionBy_algebraMap_of_surjective (S := R ⧸ span {a}) hπ,
     Ideal.Quotient.algebraMap_eq]
   congr 1

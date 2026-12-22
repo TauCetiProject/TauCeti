@@ -65,6 +65,8 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
   containing an element lying in no minimal prime is minimal over its principal ideal.
 * `Ideal.finite_setOf_mem_of_height_eq_one`: in a Noetherian ring, only finitely many primes of
   height one contain a given element lying in no minimal prime.
+* `Ideal.finite_setOf_mem_of_height_eq_one_of_ne_zero`: the same for a nonzero element of a
+  Noetherian domain, as a set of primes of height one.
 * `Ideal.exists_le_isPrime_height_eq_one`: a prime of finite positive height contains a prime of
   height one.
 * `Ideal.exists_isPrime_height_eq_one_of_not_isField`: a domain which is not a field and whose
@@ -171,6 +173,15 @@ theorem finite_setOf_mem_of_height_eq_one {R : Type*} [CommRing R] [IsNoetherian
       rintro _ ⟨q, hq, rfl⟩
       exact mem_minimalPrimes_span_singleton_of_height_eq_one ha hq.2 hq.1)
     fun q _ q' _ h ↦ PrimeSpectrum.ext h
+
+/-- In a Noetherian domain, only finitely many primes of height one contain a given nonzero
+element. -/
+theorem finite_setOf_mem_of_height_eq_one_of_ne_zero {R : Type*} [CommRing R] [IsDomain R]
+    [IsNoetherianRing R] {a : R} (ha : a ≠ 0) :
+    {q : {q : PrimeSpectrum R // q.asIdeal.height = 1} | a ∈ q.val.asIdeal}.Finite :=
+  ((finite_setOf_mem_of_height_eq_one
+    (by simpa [IsDomain.minimalPrimes_eq_singleton_bot] using ha)).preimage
+      Subtype.val_injective.injOn).subset fun q hq ↦ ⟨q.property, hq⟩
 
 /-- A prime `p` of finite positive height contains a prime of height one. In a domain, every
 nonzero prime has positive height, see `Ideal.height_eq_zero_iff_eq_bot`. -/
