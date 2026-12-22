@@ -87,7 +87,7 @@ private theorem map_wVec_eq (hW : IsIsonormal W P) {ρ₁ ρ₂ : Measure Ω} [I
   -- Along `wVec W k`, the exponential `exp ⟪u, ·⟫` is `exp (W (∑ᵢ uᵢ • kᵢ))` almost surely.
   have hlin (u : EuclideanSpace ℝ ι) : (fun ω ↦ exp ⟪u, wVec W k ω⟫) =ᵐ[P]
       fun ω ↦ exp (W (∑ i, u i • k i) ω) := by
-    filter_upwards [hW.ae_eq_sum Finset.univ u k] with ω hω
+    filter_upwards [hW.isRandomField.apply_sum_smul Finset.univ u k] with ω hω
     simp [hω, PiLp.inner_apply, mul_comm]
   refine Measure.ext_of_integral_exp_inner_eq (.of_forall fun u ↦ ?_) (.of_forall fun u ↦ ?_)
   · rw [integrable_map_measure (by fun_prop) hV.aemeasurable]
@@ -169,7 +169,7 @@ theorem ae_eq_zero_of_forall_integral_mul_exp_eq_zero (hW : IsIsonormal W P) {X 
   -- `X` is integrable: `exp (W 0) = 1` almost surely.
   have hXint : Integrable X P := by
     refine (hint 0).congr ?_
-    filter_upwards [hW.ae_eq_zero] with ω hω
+    filter_upwards [hW.isRandomField.apply_zero] with ω hω
     simp [hω]
   have hmap := hW.map_path_withDensity_eq hXint hint hzero
   -- `X` integrates to zero over every set `(ω ↦ (h ↦ W h ω))⁻¹' B` of `isonormalSigma W`.

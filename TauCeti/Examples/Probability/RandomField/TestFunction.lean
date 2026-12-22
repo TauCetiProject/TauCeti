@@ -46,26 +46,30 @@ def densityFunctional {h : EuclideanSpace ℝ (Fin d) → ℝ} (hh : LocallyInte
   map_smul' c f := by
     simp [mul_assoc, integral_const_mul]
 
+/-- The value of `densityFunctional` at a test function `f` is `∫ f h`. -/
+@[simp]
+theorem densityFunctional_apply {h : EuclideanSpace ℝ (Fin d) → ℝ} (hh : LocallyIntegrable h)
+    (f : C_c(EuclideanSpace ℝ (Fin d), ℝ)) : densityFunctional hh f = ∫ x, f x * h x :=
+  (rfl)
+
 /-- The deterministic field `T_f = ∫ f h` of a locally integrable function `h`. -/
 theorem isRandomField_integral_mul {h : EuclideanSpace ℝ (Fin d) → ℝ} (hh : LocallyIntegrable h) :
-    IsRandomField (fun (f : C_c(EuclideanSpace ℝ (Fin d), ℝ)) (_ : Ω) ↦ ∫ x, f x * h x) P :=
-  (densityFunctional hh).isRandomField_const P
+    IsRandomField (fun (f : C_c(EuclideanSpace ℝ (Fin d), ℝ)) (_ : Ω) ↦ ∫ x, f x * h x) P := by
+  simpa only [densityFunctional_apply] using (densityFunctional hh).isRandomField_const P
 
 /-- The finite-dimensional laws of a deterministic field are Dirac measures. -/
 theorem map_restrict_integral_mul [IsProbabilityMeasure P] (h : EuclideanSpace ℝ (Fin d) → ℝ)
     (I : Finset C_c(EuclideanSpace ℝ (Fin d), ℝ)) :
     P.map (fun _ ↦ I.restrict fun f : C_c(EuclideanSpace ℝ (Fin d), ℝ) ↦ ∫ x, f x * h x) =
       Measure.dirac fun f : I ↦ ∫ x, f.val x * h x := by
-  rw [Measure.map_const, measure_univ, one_smul]
-  rfl
+  rw [Measure.map_const, measure_univ, one_smul, Finset.restrict_def]
 
 /-- **White noise.** For an isonormal process `W` on `L²(ℝ^d)`, the family `T_f = W(f)` indexed by
 test functions is a random field. -/
 theorem isRandomField_whiteNoise {W : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) → Ω → ℝ}
     (hW : IsIsonormal W P) :
-    IsRandomField (fun f ↦ W (CompactlySupportedContinuousMap.toLp 2 volume ℝ f)) P where
-  measurable _ := hW.measurable _
-  ae_eq_add f g a b := by simpa using hW.ae_eq_add a b _ _
+    IsRandomField (fun f ↦ W (CompactlySupportedContinuousMap.toLp 2 volume ℝ f)) P :=
+  hW.isRandomField.comp_linearMap (CompactlySupportedContinuousMap.toLp 2 volume ℝ)
 
 /-- The covariance of white noise is `E[T_f T_g] = ∫ f g`. -/
 theorem integral_whiteNoise_mul {W : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) → Ω → ℝ}
@@ -85,7 +89,7 @@ theorem not_isRandomField_abs_integral [NeZero P] :
   -- A bump function has positive integral.
   let b : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)) := ⟨1, 2, one_pos, one_lt_two⟩
   let f : C_c(EuclideanSpace ℝ (Fin d), ℝ) := ⟨⟨b, b.continuous⟩, b.hasCompactSupport⟩
-  have hf : 0 < ∫ x, f x := b.integral_pos
+  have hf : 0 < ∫ x, f x := by simpa [f] using b.integral_pos
   obtain ⟨_, hω⟩ := (H.apply_neg f).exists
   simp only [CompactlySupportedContinuousMap.neg_apply, integral_neg, abs_neg, Pi.neg_apply,
     abs_of_pos hf] at hω

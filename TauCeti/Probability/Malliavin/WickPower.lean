@@ -156,7 +156,7 @@ this uses `W 0 = 0` almost surely. -/
 theorem wickPower_ae_eq_eval_hermiteHeat (hW : IsIsonormal W P) (n : ℕ) (h : H) :
     wickPower W n h =ᵐ[P] fun ω ↦ (hermiteHeat n (‖h‖ ^ 2)).eval (W h ω) := by
   rcases eq_or_ne h 0 with rfl | hh
-  · filter_upwards [hW.ae_eq_zero] with ω hω
+  · filter_upwards [hW.isRandomField.apply_zero] with ω hω
     rw [wickPower_eq_mul_hermite]
     rcases eq_or_ne n 0 with rfl | hn
     · simp
@@ -168,7 +168,7 @@ theorem wickPower_ae_eq_eval_hermiteHeat (hW : IsIsonormal W P) (n : ℕ) (h : H
 theorem ae_hasSum_wickPower_div_factorial (hW : IsIsonormal W P) (h : H) :
     ∀ᵐ ω ∂P, HasSum (fun n ↦ wickPower W n h ω / n !) (Real.exp (W h ω - ‖h‖ ^ 2 / 2)) := by
   rcases eq_or_ne h 0 with rfl | hh
-  · filter_upwards [hW.ae_eq_zero] with ω hω
+  · filter_upwards [hW.isRandomField.apply_zero] with ω hω
     simp only [wickPower_of_norm_eq_zero W _ norm_zero, hω, Pi.zero_apply, norm_zero]
     rw [show Real.exp (0 - 0 ^ 2 / 2) = 0 ^ 0 / ((0 ! : ℕ) : ℝ) by simp]
     exact hasSum_single 0 fun n hn ↦ by simp [hn]

@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 
-import Mathlib.Probability.Process.FiniteDimensionalLaws
 import TauCeti.MeasureTheory.Measure.ProjectiveLimit.StandardBorel
 
 /-!
@@ -27,21 +26,22 @@ measure on `F → ℝ` with the product `σ`-algebra. Equality of the laws of `T
 different probability spaces, is
 `ProbabilityTheory.IdentDistrib (fun ω f ↦ T f ω) (fun ω f ↦ T' f ω) P P'`, which is reflexive,
 symmetric and transitive; it is equality of all finite-dimensional laws
-(`TauCeti.IsRandomField.identDistrib_iff_forall_finset`).
+(`ProbabilityTheory.identDistrib_iff_forall_finset_map_restrict_eq`, which holds for all processes).
 
 ## Main declarations
 
-* `TauCeti.IsRandomField T P`: the random variables `T_f`, `f : F`, are almost surely linear in `f`.
-  Being a random field is a property of the law
+* `TauCeti.IsRandomField T P`: the functions `T_f`, `f : F`, are measurable, and each relation
+  `T_{a f + b g} = a T_f + b T_g` holds almost surely, with a null set that may depend on `f`, `g`,
+  `a` and `b`. Being a random field is a property of the law
   (`isRandomField_map_iff`, `IsRandomField.of_identDistrib`).
 * `TauCeti.isRandomField_eval_iff_forall_finset`: the coordinates `ω ↦ ω f` on `F → ℝ` are a random
-  field under a finite measure `μ` exactly when every finite-dimensional marginal of `μ` is
+  field under a measure `μ` exactly when every finite-dimensional marginal of `μ` is
   carried by the vectors satisfying the linear relations between its indices.
 * `TauCeti.exists_isRandomField_eval`: **realisation**. A projective family of probability measures
   on the spaces `I → ℝ`, `I ⊆ F` finite, that satisfies these linear relations is the family of
   finite-dimensional laws of a random field, the coordinate field on `F → ℝ`.
 * Closure: `IsRandomField.comp_linearMap` (transport along a linear map of test functions),
-  `IsRandomField.comp_cocompactMap` (transport along a proper map of the underlying spaces, in
+  `IsRandomField.comp_cocompactMap` (transport along a cocompact map of the underlying spaces, in
   particular along translations, dilations and linear isometries of `ℝ^d`), `IsRandomField.neg`,
   `IsRandomField.const_smul`, `IsRandomField.add` and `IsRandomField.fst_add_snd` (the sum of
   independent fields).
@@ -71,7 +71,8 @@ the case `F = C_c(EuclideanSpace ℝ (Fin d), ℝ)`. -/
 structure IsRandomField (T : F → Ω → ℝ) (P : Measure Ω) : Prop where
   /-- Every `T f` is a random variable. -/
   measurable (f : F) : Measurable (T f)
-  /-- The random variables depend linearly on the test function, almost surely. -/
+  /-- Each linear relation between test functions holds between the random variables almost surely;
+  the null set may depend on `f`, `g`, `a` and `b`. -/
   ae_eq_add (f g : F) (a b : ℝ) : T (a • f + b • g) =ᵐ[P] fun ω ↦ a * T f ω + b * T g ω
 
 namespace IsRandomField
@@ -83,7 +84,7 @@ theorem measurable_pi (hT : IsRandomField T P) : Measurable fun ω f ↦ T f ω 
   measurable_pi_iff.mpr hT.measurable
 
 /-- The value of a random field at the zero test function vanishes almost surely. -/
-theorem ae_eq_zero (hT : IsRandomField T P) : T 0 =ᵐ[P] 0 := by
+theorem apply_zero (hT : IsRandomField T P) : T 0 =ᵐ[P] 0 := by
   filter_upwards [hT.ae_eq_add 0 0 0 0] with ω h
   simpa using h
 
@@ -112,7 +113,7 @@ theorem apply_sum_smul (hT : IsRandomField T P) {ι : Type*} (s : Finset ι) (a 
     (f : ι → F) : T (∑ i ∈ s, a i • f i) =ᵐ[P] fun ω ↦ ∑ i ∈ s, a i * T (f i) ω := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using! hT.ae_eq_zero
+  | empty => simpa using! hT.apply_zero
   | insert i s hi ih =>
     filter_upwards [hT.ae_eq_add (f i) (∑ j ∈ s, a j • f j) (a i) 1, ih] with ω h h'
     simpa [Finset.sum_insert hi, h'] using h
@@ -162,19 +163,6 @@ theorem of_identDistrib (hT : IsRandomField T P)
   rw [← isRandomField_map_iff hT', ← h.map_eq]
   exact (isRandomField_map_iff hT.measurable).mpr hT
 
-/-- **Equality up to finite-dimensional distributions.** Two random fields, possibly over different
-probability spaces, have the same law exactly when all their finite-dimensional laws agree. -/
-theorem identDistrib_iff_forall_finset [IsFiniteMeasure P] (hT : IsRandomField T P)
-    (hT' : IsRandomField T' P') :
-    IdentDistrib (fun ω f ↦ T f ω) (fun ω f ↦ T' f ω) P P' ↔
-      ∀ I : Finset F, P.map (fun ω ↦ I.restrict (T · ω)) = P'.map fun ω ↦ I.restrict (T' · ω) := by
-  refine ⟨fun h I ↦ (h.comp (Finset.measurable_restrict I)).map_eq,
-    fun h ↦ ⟨hT.measurable_pi.aemeasurable, hT'.measurable_pi.aemeasurable, ?_⟩⟩
-  have : ∀ I : Finset F, IsFiniteMeasure (P.map fun ω ↦ I.restrict (T · ω)) := fun _ ↦ inferInstance
-  refine IsProjectiveLimit.unique (isProjectiveLimit_map hT.measurable_pi.aemeasurable) ?_
-  rw [funext h]
-  exact isProjectiveLimit_map hT'.measurable_pi.aemeasurable
-
 end IsRandomField
 
 /-! ### Realisation -/
@@ -188,8 +176,10 @@ theorem isRandomField_eval_iff_forall_finset {μ : Measure (F → ℝ)} :
         ∀ᵐ v ∂μ.map I.restrict, v h = a * v f + b * v g := by
   classical
   have key (I : Finset F) (f g h : I) (a b : ℝ) :
-      (∀ᵐ v ∂μ.map I.restrict, v h = a * v f + b * v g) ↔ ∀ᵐ ω ∂μ, ω h = a * ω f + b * ω g :=
-    ae_map_iff (Finset.measurable_restrict I).aemeasurable (measurableSet_linearRelation h f g a b)
+      (∀ᵐ v ∂μ.map I.restrict, v h = a * v f + b * v g) ↔ ∀ᵐ ω ∂μ, ω h = a * ω f + b * ω g := by
+    rw [ae_map_iff (Finset.measurable_restrict I).aemeasurable
+      (measurableSet_linearRelation h f g a b)]
+    simp only [Finset.restrict_def]
   refine ⟨fun H I f g h a b hh ↦ (key I f g h a b).mpr ?_,
     fun H ↦ ⟨measurable_pi_apply, fun f g a b ↦ ?_⟩⟩
   · rw [hh]
@@ -202,8 +192,8 @@ theorem isRandomField_eval_iff_forall_finset {μ : Measure (F → ℝ)} :
 projective family of probability measures on `I → ℝ`, each carried by the vectors `v` with
 `v h = a * v f + b * v g` whenever `f`, `g` and `h = a • f + b • g` lie in `I`. Then there is a
 probability measure on `F → ℝ` under which the coordinate family is a random field with
-finite-dimensional laws `ν`. By `IsRandomField.identDistrib_iff_forall_finset` every random field
-with these finite-dimensional laws has the same law. -/
+finite-dimensional laws `ν`. By `ProbabilityTheory.identDistrib_iff_forall_finset_map_restrict_eq`
+every random field with these finite-dimensional laws has the same law. -/
 theorem exists_isRandomField_eval (ν : ∀ I : Finset F, Measure (I → ℝ))
     [∀ I, IsProbabilityMeasure (ν I)] (hν : IsProjectiveMeasureFamily (α := fun _ : F ↦ ℝ) ν)
     (hlin : ∀ (I : Finset F) (f g h : I) (a b : ℝ), (h : F) = a • (f : F) + b • (g : F) →
@@ -238,8 +228,10 @@ theorem comp_linearMap {F' : Type*} [AddCommGroup F'] [Module ℝ F'] (hT : IsRa
   ae_eq_add f g a b := by simpa using hT.ae_eq_add (ℓ f) (ℓ g) a b
 
 /-- **Transport along maps of the underlying space.** If `T` is a random field indexed by the
-compactly supported continuous functions on `X` and `φ : X → Y` is continuous and proper, then
-`f ↦ T (f ∘ φ)` is a random field indexed by the compactly supported continuous functions on `Y`.
+compactly supported continuous functions on `X` and `φ : X → Y` is continuous and tends to the
+cocompact filter of `Y` along the cocompact filter of `X`, then `f ↦ T (f ∘ φ)` is a random field
+indexed by the compactly supported continuous functions on `Y`. Between locally compact Hausdorff
+spaces, such as `ℝ^d`, these are the proper maps.
 For `X = Y = ℝ^d` this applies to translations, dilations and linear isometries, through
 `Homeomorph.toCocompactMap`. -/
 theorem comp_cocompactMap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]

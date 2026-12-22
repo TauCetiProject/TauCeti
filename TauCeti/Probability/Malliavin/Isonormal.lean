@@ -11,6 +11,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Gaussian.Coordinate
 public import TauCeti.Probability.Independence.DisjointBlocks
+public import TauCeti.Probability.RandomField.TestFunction
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -48,6 +49,8 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
 * `TauCeti.IsIsonormal.hasLaw`: `W h` has law `N(0, ‖h‖²)`.
 * `TauCeti.IsIsonormal.covariance_eq`: the covariance of `W h` and `W g` is `⟪h, g⟫`.
 * `TauCeti.IsIsonormal.ae_eq_add`: `W (a • h + b • g) = a * W h + b * W g` almost surely.
+* `TauCeti.IsIsonormal.isRandomField`: `W` is a random field indexed by `H`
+  (`TauCeti.IsRandomField`), so `W 0 = 0` and `W (∑ᵢ cᵢ • kᵢ) = ∑ᵢ cᵢ * W kᵢ` almost surely.
 * `TauCeti.IsIsonormal.indepFun_iff`: `W h` and `W g` are independent exactly when `⟪h, g⟫ = 0`.
 * `TauCeti.IsIsonormal.iIndepFun_iff`: the coordinates `W (e i)` along a family `e` are mutually
   independent exactly when `e` is pairwise orthogonal.
@@ -215,21 +218,13 @@ theorem ae_eq_add (hW : IsIsonormal W P) (a b : ℝ) (h g : H) :
   rw [← h₁, h₇, h₄, Pi.add_apply, h₅, h₆]
   simp [h₂, h₃]
 
-/-- `W 0 = 0` almost surely. -/
-theorem ae_eq_zero (hW : IsIsonormal W P) : W 0 =ᵐ[P] 0 := by
-  filter_upwards [hW.ae_eq_add 0 0 0 0] with ω hω
-  simpa using hω
-
-/-- **Linearity on finite sums.** `W (∑ᵢ cᵢ • kᵢ) = ∑ᵢ cᵢ W kᵢ` almost surely. -/
-theorem ae_eq_sum (hW : IsIsonormal W P) {ι : Type*} (s : Finset ι) (c : ι → ℝ) (k : ι → H) :
-    W (∑ i ∈ s, c i • k i) =ᵐ[P] fun ω ↦ ∑ i ∈ s, c i * W (k i) ω := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa [Pi.zero_def] using hW.ae_eq_zero
-  | insert a s ha ih =>
-    filter_upwards [hW.ae_eq_add (c a) 1 (k a) (∑ i ∈ s, c i • k i), ih] with ω h₁ h₂
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, ← one_smul ℝ (∑ i ∈ s, c i • k i), h₁, h₂,
-      one_mul]
+/-- **An isonormal process is a random field** indexed by `H`: each of its coordinates is measurable
+and each linear relation in `H` holds between the coordinates almost surely. The values at `0` and
+at finite linear combinations are given by `TauCeti.IsRandomField.apply_zero` and
+`TauCeti.IsRandomField.apply_sum_smul`. -/
+theorem isRandomField (hW : IsIsonormal W P) : IsRandomField W P where
+  measurable := hW.measurable
+  ae_eq_add h g a b := hW.ae_eq_add a b h g
 
 /-- **Independence.** `W h` and `W g` are independent exactly when `h` and `g` are orthogonal. -/
 theorem indepFun_iff (hW : IsIsonormal W P) (h g : H) :
