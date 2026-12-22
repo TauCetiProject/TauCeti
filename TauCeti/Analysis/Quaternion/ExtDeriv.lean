@@ -36,9 +36,9 @@ and both sides are `0`. This is the smooth-form reading of the pointwise diverge
 
 ## Main declarations
 
-* `TauCeti.Quaternion.extDeriv_compContinuousAlternatingMap_Dq`: the exterior derivative of
+* `TauCeti.Quaternion.extDeriv_compContinuousAlternatingMap_Dq_apply`: the exterior derivative of
   `y ↦ B y ∘ Dq` for an arbitrary coefficient field `B : (Fin 4 → ℝ) → ℍ →L[ℝ] E`.
-* `TauCeti.Quaternion.extDeriv_Dq_mul`, `TauCeti.Quaternion.extDeriv_mul_Dq`:
+* `TauCeti.Quaternion.extDeriv_Dq_mul_apply`, `TauCeti.Quaternion.extDeriv_mul_Dq_apply`:
   `d (Dq * f) = (Fₗ f) dV` and `d (f * Dq) = (Fᵣ f) dV`.
 * `TauCeti.Quaternion.leftFueterAt_iff_differentiableAt_and_extDeriv_Dq_mul_eq_zero`,
   `TauCeti.Quaternion.rightFueterAt_iff_differentiableAt_and_extDeriv_mul_Dq_eq_zero`:
@@ -90,7 +90,7 @@ private theorem sum_neg_one_pow_smul_apply_Dq_removeNth (D : (Fin 4 → ℝ) →
     conv_lhs => rw [hv k, Dq_apply]
     simp only [map_sum, map_smul, dq_single, one_smul, _root_.sum_apply, _root_.smul_apply,
       Finset.smul_sum, smul_smul]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring_nf
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by congr 1; ring
   simp only [hD, Finset.smul_sum, smul_smul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -130,7 +130,7 @@ coefficients `B : (Fin 4 → ℝ) → ℍ →L[ℝ] E`, the exterior derivative 
 rows `v`) times the divergence `∑ᵢ ∂ᵢB (eᵢ)` of the ordered field `B (eᵢ)`, `e = (1, i, j, k)`.
 No differentiability of `B` is assumed: when `B` is not differentiable at `x`, neither is the
 form, and both sides are `0`. -/
-theorem extDeriv_compContinuousAlternatingMap_Dq (B : (Fin 4 → ℝ) → ℍ →L[ℝ] E)
+theorem extDeriv_compContinuousAlternatingMap_Dq_apply (B : (Fin 4 → ℝ) → ℍ →L[ℝ] E)
     (x : Fin 4 → ℝ) (v : Fin 4 → Fin 4 → ℝ) :
     extDeriv (fun y ↦ (B y).compContinuousAlternatingMap Dq) x v =
       (Matrix.of v).det • ∑ i : Fin 4, fderiv ℝ B x (Pi.single i 1) (dq (Pi.single i 1)) := by
@@ -162,7 +162,8 @@ private theorem fderiv_comp_dq_of_apply_one {M : ℍ →L[ℝ] ℍ →L[ℝ] ℍ
   by_cases hf : DifferentiableAt ℝ f (dq x)
   · exact (M.hasFDerivAt.comp x (hf.hasFDerivAt.comp x dq.hasFDerivAt)).fderiv
   · let e := (QuaternionAlgebra.linearEquivTuple (-1 : ℝ) 0 (-1)).symm.toContinuousLinearEquiv
-    have he (y : Fin 4 → ℝ) : dq y = e y := congrFun coe_dq y
+    have he (y : Fin 4 → ℝ) : dq y = e y := by
+      rw [coe_dq, LinearEquiv.coe_toContinuousLinearEquiv']
     have hB : ¬ DifferentiableAt ℝ (fun y ↦ M (f (dq y))) x := by
       refine fun hB ↦ hf ?_
       have h : DifferentiableAt ℝ (f ∘ e) x := by
@@ -177,10 +178,10 @@ coefficient `f : ℍ → ℍ` read in the coordinates `dq` and multiplied on the
 left Fueter operator of `f` times the volume form `dt∧dx∧dy∧dz`, the determinant of the four
 tangent vectors. No regularity of `f` is assumed: when `f` is not differentiable at `dq x`, both
 sides are `0`. -/
-theorem extDeriv_Dq_mul (f : ℍ → ℍ) (x : Fin 4 → ℝ) (v : Fin 4 → Fin 4 → ℝ) :
+theorem extDeriv_Dq_mul_apply (f : ℍ → ℍ) (x : Fin 4 → ℝ) (v : Fin 4 → Fin 4 → ℝ) :
     extDeriv (fun y ↦ ((ContinuousLinearMap.mul ℝ ℍ).flip (f (dq y))).compContinuousAlternatingMap
       Dq) x v = (Matrix.of v).det • fueterLeft (fderiv ℝ f (dq x)) := by
-  rw [extDeriv_compContinuousAlternatingMap_Dq,
+  rw [extDeriv_compContinuousAlternatingMap_Dq_apply,
     fderiv_comp_dq_of_apply_one (fun a ↦ by simp) f x, fueterLeft_eq_sum]
   simp
 
@@ -188,12 +189,21 @@ theorem extDeriv_Dq_mul (f : ℍ → ℍ) (x : Fin 4 → ℝ) (v : Fin 4 → Fin
 coefficient `f : ℍ → ℍ` read in the coordinates `dq` and multiplied on the left of `Dq`, is the
 right Fueter operator of `f` times the volume form `dt∧dx∧dy∧dz`. No regularity of `f` is
 assumed. -/
-theorem extDeriv_mul_Dq (f : ℍ → ℍ) (x : Fin 4 → ℝ) (v : Fin 4 → Fin 4 → ℝ) :
+theorem extDeriv_mul_Dq_apply (f : ℍ → ℍ) (x : Fin 4 → ℝ) (v : Fin 4 → Fin 4 → ℝ) :
     extDeriv (fun y ↦ (ContinuousLinearMap.mul ℝ ℍ (f (dq y))).compContinuousAlternatingMap Dq)
       x v = (Matrix.of v).det • fueterRight (fderiv ℝ f (dq x)) := by
-  rw [extDeriv_compContinuousAlternatingMap_Dq,
+  rw [extDeriv_compContinuousAlternatingMap_Dq_apply,
     fderiv_comp_dq_of_apply_one (fun a ↦ by simp) f x, fueterRight_eq_sum]
   simp
+
+/-- A `4`-form on `Fin 4 → ℝ` that is the volume form times a constant `c` vanishes exactly when
+`c` does. -/
+private theorem eq_zero_iff_of_apply_eq_det_smul {ω : (Fin 4 → ℝ) [⋀^Fin 4]→L[ℝ] E} {c : E}
+    (h : ∀ v, ω v = (Matrix.of v).det • c) : ω = 0 ↔ c = 0 := by
+  refine ⟨fun hω ↦ ?_, fun hc ↦ ContinuousAlternatingMap.ext fun v ↦ by simp [h, hc]⟩
+  have hI : (Matrix.of fun i : Fin 4 ↦ (Pi.single i 1 : Fin 4 → ℝ)) = 1 :=
+    Matrix.ext fun _ _ ↦ Matrix.one_eq_pi_single.symm
+  simpa [hω, hI] using (h fun i ↦ Pi.single i 1).symm
 
 /-- `f` is left Fueter regular at `dq x` exactly when it is differentiable there and the form
 `Dq * f` is closed at `x`. -/
@@ -201,15 +211,8 @@ theorem leftFueterAt_iff_differentiableAt_and_extDeriv_Dq_mul_eq_zero {f : ℍ �
     LeftFueterAt f (dq x) ↔ DifferentiableAt ℝ f (dq x) ∧
       extDeriv (fun y ↦ ((ContinuousLinearMap.mul ℝ ℍ).flip (f (dq y))).compContinuousAlternatingMap
         Dq) x = 0 := by
-  refine ⟨fun hf ↦ ⟨hf.differentiableAt, ?_⟩, fun ⟨hf, h⟩ ↦ ?_⟩
-  · refine ContinuousAlternatingMap.ext fun v ↦ ?_
-    simp [extDeriv_Dq_mul, hf.fueterLeft_fderiv]
-  · have h1 := congrArg (fun ω ↦ ω fun i ↦ Pi.single i 1) h
-    have hI : (Matrix.of fun i : Fin 4 ↦ (Pi.single i 1 : Fin 4 → ℝ)) = 1 :=
-      Matrix.ext fun _ _ ↦ Matrix.one_eq_pi_single.symm
-    simp only [extDeriv_Dq_mul, hI, Matrix.det_one, one_smul] at h1
-    rw [hf.hasFDerivAt.leftFueterAt_iff]
-    simpa using h1
+  rw [leftFueterAt_iff]
+  exact and_congr_right fun _ ↦ (eq_zero_iff_of_apply_eq_det_smul (extDeriv_Dq_mul_apply f x)).symm
 
 /-- `f` is right Fueter regular at `dq x` exactly when it is differentiable there and the form
 `f * Dq` is closed at `x`. -/
@@ -217,14 +220,7 @@ theorem rightFueterAt_iff_differentiableAt_and_extDeriv_mul_Dq_eq_zero {f : ℍ 
     RightFueterAt f (dq x) ↔ DifferentiableAt ℝ f (dq x) ∧
       extDeriv (fun y ↦ (ContinuousLinearMap.mul ℝ ℍ (f (dq y))).compContinuousAlternatingMap Dq)
         x = 0 := by
-  refine ⟨fun hf ↦ ⟨hf.differentiableAt, ?_⟩, fun ⟨hf, h⟩ ↦ ?_⟩
-  · refine ContinuousAlternatingMap.ext fun v ↦ ?_
-    simp [extDeriv_mul_Dq, hf.fueterRight_fderiv]
-  · have h1 := congrArg (fun ω ↦ ω fun i ↦ Pi.single i 1) h
-    have hI : (Matrix.of fun i : Fin 4 ↦ (Pi.single i 1 : Fin 4 → ℝ)) = 1 :=
-      Matrix.ext fun _ _ ↦ Matrix.one_eq_pi_single.symm
-    simp only [extDeriv_mul_Dq, hI, Matrix.det_one, one_smul] at h1
-    rw [hf.hasFDerivAt.rightFueterAt_iff]
-    simpa using h1
+  rw [rightFueterAt_iff]
+  exact and_congr_right fun _ ↦ (eq_zero_iff_of_apply_eq_det_smul (extDeriv_mul_Dq_apply f x)).symm
 
 end TauCeti.Quaternion
