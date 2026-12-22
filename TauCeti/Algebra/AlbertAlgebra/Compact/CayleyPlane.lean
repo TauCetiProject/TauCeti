@@ -88,6 +88,7 @@ def cayleyPlane : Set (CompactAlbertAlgebra R) :=
   {A | IsIdempotentElem A ∧ trace A = 1}
 
 /-- A point of the Cayley plane is an idempotent of trace one. -/
+@[simp]
 theorem mem_cayleyPlane {A : CompactAlbertAlgebra R} :
     A ∈ cayleyPlane R ↔ IsIdempotentElem A ∧ trace A = 1 :=
   Iff.rfl

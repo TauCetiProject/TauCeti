@@ -28,6 +28,11 @@ isometry of a finite-dimensional space is bijective, and these form a closed sub
 ball of `J →L[ℝ] J`. This is the compactness of the group `F₄`; its Lie group structure, its
 dimension `52` and its transitive action on `𝕆P²` are not proved here.
 
+## Main definitions
+
+* `TauCeti.CompactAlbertAlgebra.automorphismGroupToContinuousLinearMap`: `F₄` embedded in
+  `J →L[ℝ] J`, as a monoid homomorphism; `F₄` carries the induced topology.
+
 ## Main results
 
 * `TauCeti.CompactAlbertAlgebra.norm_eq_one_of_mem_cayleyPlane` and
@@ -37,10 +42,11 @@ dimension `52` and its transitive action on `𝕆P²` are not proved here.
   `TauCeti.CompactAlbertAlgebra.isCompact_cayleyPlane`: **the Cayley plane is compact**, with the
   corresponding `CompactSpace` instance.
 * The `IsIsometricSMul` instances: `F₄` acts by isometries on `J` and on `𝕆P²`.
-* `TauCeti.CompactAlbertAlgebra.image_toContinuousLinearMap_automorphismGroup`: the
+* `TauCeti.CompactAlbertAlgebra.range_automorphismGroupToContinuousLinearMap`: the
   automorphisms, as continuous linear maps, are the multiplicative linear isometries.
-* `TauCeti.CompactAlbertAlgebra.isCompact_image_toContinuousLinearMap_automorphismGroup`:
-  **`F₄` is compact**.
+* `TauCeti.CompactAlbertAlgebra.isCompact_range_automorphismGroupToContinuousLinearMap` and the
+  `CompactSpace` instance on `F₄`, with the topology induced from `J →L[ℝ] J`: **`F₄` is
+  compact**.
 
 ## References
 
@@ -106,42 +112,64 @@ instance : IsIsometricSMul (automorphismGroup ℝ (CompactAlbertAlgebra ℝ)) (c
 
 /-! ### Compactness of `F₄` -/
 
+/-- **`F₄` as a group of continuous linear maps**: the embedding of the automorphism group of the
+compact Albert algebra `J` into the continuous linear endomorphisms `J →L[ℝ] J`, as a monoid
+homomorphism. Its range is the set of multiplicative linear isometries of `J`
+(`TauCeti.CompactAlbertAlgebra.range_automorphismGroupToContinuousLinearMap`), which is compact.
+-/
+noncomputable def automorphismGroupToContinuousLinearMap :
+    automorphismGroup ℝ (CompactAlbertAlgebra ℝ) →*
+      (CompactAlbertAlgebra ℝ →L[ℝ] CompactAlbertAlgebra ℝ) where
+  toFun g := LinearMap.toContinuousLinearMap
+    ((g : CompactAlbertAlgebra ℝ ≃ₗ[ℝ] CompactAlbertAlgebra ℝ) :
+      CompactAlbertAlgebra ℝ →ₗ[ℝ] CompactAlbertAlgebra ℝ)
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- The embedding of `F₄` into `J →L[ℝ] J` applies the automorphism. -/
+@[simp]
+theorem automorphismGroupToContinuousLinearMap_apply
+    (g : automorphismGroup ℝ (CompactAlbertAlgebra ℝ)) (A : CompactAlbertAlgebra ℝ) :
+    automorphismGroupToContinuousLinearMap g A =
+      (g : CompactAlbertAlgebra ℝ ≃ₗ[ℝ] CompactAlbertAlgebra ℝ) A :=
+  (rfl)
+
+/-- The embedding of `F₄` into `J →L[ℝ] J` is injective. -/
+theorem automorphismGroupToContinuousLinearMap_injective :
+    Function.Injective automorphismGroupToContinuousLinearMap :=
+  fun g h hgh => Subtype.ext <| LinearEquiv.ext fun A => by
+    simpa using DFunLike.congr_fun hgh A
+
 /-- **The automorphisms of the compact Albert algebra are its multiplicative linear isometries**:
 viewed as continuous linear maps, the automorphisms are exactly the `T : J →L[ℝ] J` with
 `T (A ∘ B) = T A ∘ T B` and `‖T A‖ = ‖A‖`. An automorphism is an isometry because it preserves the
 trace form, and a linear isometry of the finite-dimensional space `J` is bijective. -/
-theorem image_toContinuousLinearMap_automorphismGroup :
-    (fun g : CompactAlbertAlgebra ℝ ≃ₗ[ℝ] CompactAlbertAlgebra ℝ =>
-        LinearMap.toContinuousLinearMap
-          (g : CompactAlbertAlgebra ℝ →ₗ[ℝ] CompactAlbertAlgebra ℝ)) ''
-        (automorphismGroup ℝ (CompactAlbertAlgebra ℝ) : Set _) =
+theorem range_automorphismGroupToContinuousLinearMap :
+    Set.range automorphismGroupToContinuousLinearMap =
       {T : CompactAlbertAlgebra ℝ →L[ℝ] CompactAlbertAlgebra ℝ |
         (∀ A B, T (A * B) = T A * T B) ∧ ∀ A, ‖T A‖ = ‖A‖} := by
   ext T
   constructor
-  · rintro ⟨g, hg, rfl⟩
-    exact ⟨map_mul_of_mem_automorphismGroup hg,
-      norm_map_of_map_mul g (map_mul_of_mem_automorphismGroup hg)⟩
+  · rintro ⟨g, rfl⟩
+    exact ⟨by simp,
+      by simpa using norm_map_of_map_mul _ (map_mul_of_mem_automorphismGroup g.property)⟩
   · rintro ⟨hmul, hnorm⟩
     have hinj : Function.Injective (T : CompactAlbertAlgebra ℝ →ₗ[ℝ] CompactAlbertAlgebra ℝ) := by
       refine (injective_iff_map_eq_zero _).mpr fun A hA => norm_eq_zero.mp ?_
       rw [← hnorm A]
       simpa using hA
-    refine ⟨LinearEquiv.ofInjectiveEndo _ hinj, mem_automorphismGroup_iff_map_mul.mpr hmul, ?_⟩
+    refine ⟨⟨LinearEquiv.ofInjectiveEndo _ hinj, mem_automorphismGroup_iff_map_mul.mpr hmul⟩, ?_⟩
     ext A : 1
     simp [LinearEquiv.coe_ofInjectiveEndo]
 
 /-- **`F₄` is compact**: the automorphisms of the compact Albert algebra, viewed as continuous
 linear maps, form a compact subset of `J →L[ℝ] J`. By
-`TauCeti.CompactAlbertAlgebra.image_toContinuousLinearMap_automorphismGroup` they are the
+`TauCeti.CompactAlbertAlgebra.range_automorphismGroupToContinuousLinearMap` they are the
 multiplicative linear isometries, a closed subset of the unit ball of the finite-dimensional
 space `J →L[ℝ] J`. -/
-theorem isCompact_image_toContinuousLinearMap_automorphismGroup :
-    IsCompact ((fun g : CompactAlbertAlgebra ℝ ≃ₗ[ℝ] CompactAlbertAlgebra ℝ =>
-        LinearMap.toContinuousLinearMap
-          (g : CompactAlbertAlgebra ℝ →ₗ[ℝ] CompactAlbertAlgebra ℝ)) ''
-        (automorphismGroup ℝ (CompactAlbertAlgebra ℝ) : Set _)) := by
-  rw [image_toContinuousLinearMap_automorphismGroup]
+theorem isCompact_range_automorphismGroupToContinuousLinearMap :
+    IsCompact (Set.range automorphismGroupToContinuousLinearMap) := by
+  rw [range_automorphismGroupToContinuousLinearMap]
   -- Instance search does not find the properness of this finite-dimensional space by itself.
   have := FiniteDimensional.proper_real (CompactAlbertAlgebra ℝ →L[ℝ] CompactAlbertAlgebra ℝ)
   refine Metric.isCompact_of_isClosed_isBounded ?_
@@ -162,6 +190,23 @@ theorem isCompact_image_toContinuousLinearMap_automorphismGroup :
   · rintro T ⟨-, hnorm⟩
     exact mem_closedBall_zero_iff.mpr <|
       ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun A => by rw [hnorm, one_mul]
+
+/-- **The topology of `F₄`**: the topology induced by its embedding into `J →L[ℝ] J`, the topology
+of uniform convergence on the unit ball, or equivalently, `J` being finite-dimensional, of
+pointwise convergence. -/
+noncomputable instance : TopologicalSpace (automorphismGroup ℝ (CompactAlbertAlgebra ℝ)) :=
+  .induced automorphismGroupToContinuousLinearMap inferInstance
+
+/-- The embedding of `F₄` into `J →L[ℝ] J` is a topological embedding. -/
+theorem isEmbedding_automorphismGroupToContinuousLinearMap :
+    Topology.IsEmbedding automorphismGroupToContinuousLinearMap :=
+  ⟨⟨rfl⟩, automorphismGroupToContinuousLinearMap_injective⟩
+
+/-- **`F₄` is a compact space.** -/
+instance : CompactSpace (automorphismGroup ℝ (CompactAlbertAlgebra ℝ)) :=
+  ⟨isEmbedding_automorphismGroupToContinuousLinearMap.isCompact_iff.mpr <| by
+    rw [Set.image_univ]
+    exact isCompact_range_automorphismGroupToContinuousLinearMap⟩
 
 end CompactAlbertAlgebra
 
