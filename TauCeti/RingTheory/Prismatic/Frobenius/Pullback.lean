@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RingTheory.DeltaRing.Distinguished
 public import TauCeti.RingTheory.Prismatic.Prism
 import TauCeti.Algebra.Category.ModuleCat.Invertible
-import TauCeti.RingTheory.LocalProperties.Submodule
+import TauCeti.Algebra.Module.Submodule.LocalGlobal
 import TauCeti.RingTheory.PicardGroup.Submodule
 
 /-!
@@ -152,7 +152,7 @@ private theorem span_sum_smul_eq_top {N : Type*} [AddCommGroup N] [Module B N]
     Submodule.span B {c.sum fun x a ↦ a • g x} = ⊤ := by
   rw [eq_top_iff, ← hg, Submodule.span_le]
   rintro _ ⟨y, rfl⟩
-  refine Submodule.mem_of_forall_isMaximal_exists_smul_mem _ fun m hm ↦ ?_
+  refine Submodule.mem_of_forall_maximal_exists_smul_mem _ _ fun m hm ↦ ?_
   have hpm : (p : B) ∈ m := Ring.jacobson_le_of_isMaximal m P.natCast_mem_jacobson
   obtain ⟨e, s, t, hs, ht, hT⟩ := exists_local_generator hc m
   have hX : (c.sum fun x a ↦ a * frobenius p B (t x)) ∉ m := by
@@ -174,7 +174,8 @@ private theorem span_sum_smul_eq_top {N : Type*} [AddCommGroup N] [Module B N]
 `∑ cₓ δ(x) = 1`. -/
 private theorem ideal_pow_eq_span (hc : (c.sum fun x a ↦ a * delta p (x : B)) = 1) :
     P.ideal ^ p = span {c.sum fun x a ↦ a * (x : B) ^ p} := by
-  refine le_antisymm (fun y hy ↦ Submodule.mem_of_forall_isMaximal_exists_smul_mem _ fun m hm ↦ ?_)
+  refine le_antisymm
+    (fun y hy ↦ Submodule.mem_of_forall_maximal_exists_smul_mem _ _ fun m hm ↦ ?_)
     ((span_singleton_le_iff_mem _).mpr (sum_mem fun x _ ↦
       mul_mem_left _ _ (pow_mem_pow x.property p)))
   obtain ⟨e, s, t, hs, ht, hT⟩ := exists_local_generator hc m
@@ -208,10 +209,13 @@ theorem isPrincipal_map_frobenius : (P.ideal.map (frobenius p B)).IsPrincipal :=
     { toFun x := ⟨frobenius p B x, mem_map_of_mem _ x.property⟩
       map_add' x y := Subtype.ext (map_add _ _ _)
       map_smul' a x := Subtype.ext (map_mul _ _ _) }
+  have hg_apply (x : P.ideal) : (g x : B) = frobenius p B x := rfl
   have hg : Submodule.span B (Set.range g) = ⊤ := by
     apply Submodule.map_injective_of_injective (Submodule.injective_subtype _)
     rw [Submodule.map_span, Submodule.map_top, Submodule.range_subtype, ← Set.range_comp]
-    exact congrArg (Submodule.span B) (Set.image_eq_range (frobenius p B) P.ideal).symm
+    conv_rhs => rw [Ideal.map, Set.image_eq_range]
+    simp only [Function.comp_def, Submodule.subtype_apply, hg_apply]
+    exact Ideal.submodule_span_eq
   have h := congrArg (Submodule.map (Submodule.subtype _)) (span_sum_smul_eq_top g hg hc)
   rw [Submodule.map_span, Set.image_singleton, Submodule.map_top, Submodule.range_subtype] at h
   exact ⟨_, h.symm⟩
@@ -244,9 +248,8 @@ theorem isPrincipal_ideal_pow : (P.ideal ^ p).IsPrincipal := by
   exact ⟨_, P.ideal_pow_eq_span hc⟩
 
 /-- **`I ^ p` is free of rank one** for a prism `(A, I)` (Bhatt and Scholze, Lemma 3.6). -/
-theorem nonempty_linearEquiv_ideal_pow : Nonempty (↥(P.ideal ^ p) ≃ₗ[B] B) := by
-  have := invertible_pow P.ideal p
-  exact Module.Invertible.free_iff_linearEquiv.mp
+theorem nonempty_linearEquiv_ideal_pow : Nonempty (↥(P.ideal ^ p) ≃ₗ[B] B) :=
+  Module.Invertible.free_iff_linearEquiv.mp
     ((Submodule.free_iff_isPrincipal _).mpr P.isPrincipal_ideal_pow)
 
 section ExtendScalars
@@ -266,12 +269,14 @@ theorem nonempty_linearEquiv_extendScalars_frobenius :
   let g : P.ideal →ₛₗ[frobenius p B] N :=
     (ModuleCat.semilinearMapAddEquiv (frobenius p B) (ModuleCat.of B P.ideal) N).symm
       ((ModuleCat.extendRestrictScalarsAdj (frobenius p B)).unit.app (ModuleCat.of B P.ideal))
+  have hgx (x : P.ideal) : g x = (1 : B) ⊗ₜ[B, frobenius p B] x :=
+    ModuleCat.extendRestrictScalarsAdj_unit_app_apply _ _ _
   have hg : Submodule.span B (Set.range g) = ⊤ := by
     have h0 : ModuleCat.ofHom (Submodule.span B (Set.range g)).mkQ = 0 :=
       ModuleCat.ExtendScalars.hom_ext fun x ↦
-        (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.subset_span ⟨x, rfl⟩)
+        (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.subset_span ⟨x, hgx x⟩)
     rw [← Submodule.ker_mkQ (Submodule.span B (Set.range g)), LinearMap.ker_eq_top]
-    exact congrArg ModuleCat.Hom.hom h0
+    simpa using congrArg ModuleCat.Hom.hom h0
   have hs : Function.Surjective (LinearMap.toSpanSingleton B N (c.sum fun x a ↦ a • g x)) := by
     rw [← LinearMap.range_eq_top, LinearMap.range_toSpanSingleton]
     exact span_sum_smul_eq_top g hg hc

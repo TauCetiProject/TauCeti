@@ -126,20 +126,15 @@ variable {R : Type*} [CommRing R] (I J : Ideal R) [Module.Invertible R I]
 
 /-- **The product of two invertible ideals is an invertible module**: invertible ideals are flat, so
 multiplication `I ⊗ J → I J` is an isomorphism. -/
-theorem invertible_mul [Module.Invertible R J] : Module.Invertible R ↥(I * J) := by
+instance invertible_mul [Module.Invertible R J] : Module.Invertible R ↥(I * J) := by
   have hinj : Function.Injective (Submodule.mulMap I J) := by
-    have h : Submodule.mulMap I J =
-        LinearMap.mul' R R ∘ₗ I.subtype.rTensor R ∘ₗ J.subtype.lTensor I := by
-      ext
-      simp
-    rw [h]
-    exact (TensorProduct.lid R R).injective.comp <|
-      (Module.Flat.rTensor_preserves_injective_linearMap _ I.injective_subtype).comp
-        (Module.Flat.lTensor_preserves_injective_linearMap _ J.injective_subtype)
+    rw [Submodule.mulMap_eq_mul'_comp_mapIncl]
+    exact (TensorProduct.lid R R).injective.comp
+      (Module.Flat.tensorProduct_mapIncl_injective_of_right I J)
   exact .congr (.ofInjective _ hinj ≪≫ₗ .ofEq _ _ (Submodule.mulMap_range I J))
 
 /-- **The powers of an invertible ideal are invertible modules.** -/
-theorem invertible_pow (n : ℕ) : Module.Invertible R ↥(I ^ n) := by
+instance invertible_pow (n : ℕ) : Module.Invertible R ↥(I ^ n) := by
   induction n with
   | zero =>
     rw [pow_zero, one_eq_top]

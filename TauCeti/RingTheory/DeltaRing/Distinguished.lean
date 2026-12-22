@@ -227,8 +227,8 @@ theorem natCast_mem_pow_sup_map_frobenius (h : span (delta p '' (J : Set A)) = �
       rw [frobenius_apply]; ring]
     exact add_mem (Ideal.mem_sup_left (neg_mem (pow_mem_pow hx p)))
       (Ideal.mem_sup_right (mem_map_of_mem _ hx))
-  have h1 := Submodule.mem_colon_singleton.mp (hle (h ▸ Submodule.mem_top (x := (1 : A))))
-  rwa [one_smul] at h1
+  exact Set.singleton_subset_iff.mp
+    (Submodule.colon_eq_top_iff_subset.mp (top_le_iff.mp (h ▸ hle)))
 
 /-- **The prism condition in terms of `δ`.** Let `J` be an ideal of a `δ`-ring with `p` in the
 Jacobson radical. The elements `δ x` for `x ∈ J` generate the unit ideal if and only if
