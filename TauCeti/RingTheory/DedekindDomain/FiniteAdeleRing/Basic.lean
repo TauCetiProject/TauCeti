@@ -120,7 +120,10 @@ approximates `a`.
   `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean`: the `IsReduced (FiniteAdeleRing R K)` instance
   is adapted from the step `h_reduced` of
   `New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow`, stated there for the finite adeles
-  of a number field.
+  of a number field. `eventually_mem_sIntegralAdeles` is adapted from
+  `New.Filling.eventually_mem_integralOff` in `src/New/Spanning/MainTerm/FillingLevel.lean` of the
+  same repository, stated there for a CM field and for finitely many adeles and an invertible
+  matrix at once.
 -/
 
 public section
