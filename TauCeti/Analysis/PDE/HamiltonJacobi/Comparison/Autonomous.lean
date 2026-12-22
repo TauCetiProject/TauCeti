@@ -32,9 +32,11 @@ convex or Lipschitz.
 
 ## Main statements
 
-* `TauCeti.IsViscositySubsolution.le_of_isViscositySupersolution_evolutionEquation_of_uniformContinuousOn`:
+*
+  `TauCeti.IsViscositySubsolution.le_of_isViscositySupersolution_evolutionEquation_of_uniformContinuousOn`:
   the comparison principle.
-* `TauCeti.IsViscositySolution.eqOn_of_isViscositySolution_evolutionEquation_of_uniformContinuousOn`:
+*
+  `TauCeti.IsViscositySolution.eqOn_of_isViscositySolution_evolutionEquation_of_uniformContinuousOn`:
   uniqueness for the Cauchy problem in this class.
 
 ## Proof
