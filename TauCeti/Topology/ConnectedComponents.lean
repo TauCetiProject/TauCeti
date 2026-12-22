@@ -22,6 +22,7 @@ import Mathlib.Topology.Compactness.LocallyFinite
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Topology.Clopen
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Connected.Basic
 
@@ -133,8 +134,6 @@ space by them.
   irreducible components implies finiteness of the connected components.
 * `Continuous.finite_connectedComponents_of_surjective`: a continuous surjection preserves
   finiteness of the connected-component quotient.
-* `TauCeti.isClopen_of_finite_pairwiseDisjoint_closed_cover`: each member of a finite pairwise
-  disjoint closed cover is clopen.
 * `TauCeti.natCard_connectedComponents_eq_of_iUnion_eq_univ`: a space covered by finitely many
   pairwise disjoint closed connected sets has exactly as many connected components as sets.
 * `TauCeti.connectedComponentIn_eq_of_natCard_eq_two`: if a set with exactly two connected
@@ -1261,17 +1260,6 @@ theorem finite_connectedComponents_of_finite_irreducibleComponents
     obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
     exact Set.mem_biUnion (irreducibleComponent_mem_irreducibleComponents x)
       ⟨x, mem_irreducibleComponent, rfl⟩
-
-/-- Every member of a finite pairwise disjoint closed cover is clopen. -/
-theorem isClopen_of_finite_pairwiseDisjoint_closed_cover {ι : Type*} [Finite ι] {U : ι → Set X}
-    (hclosed : ∀ i, IsClosed (U i)) (hdisj : Pairwise (Disjoint on U))
-    (hunion : ⋃ i, U i = univ) (i : ι) : IsClopen (U i) := by
-  refine ⟨hclosed i, ?_⟩
-  rw [← isClosed_compl_iff, compl_eq_univ_sdiff, ← hunion, iUnion_sdiff]
-  refine isClosed_iUnion_of_finite fun j ↦ ?_
-  rcases eq_or_ne j i with rfl | hne
-  · simp
-  · simpa only [(hdisj hne).sdiff_eq_left] using hclosed j
 
 /-- A space covered by finitely many pairwise disjoint closed connected sets has exactly as many
 connected components as sets: the sets are its connected components. -/

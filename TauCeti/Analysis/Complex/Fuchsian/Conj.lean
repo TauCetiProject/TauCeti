@@ -99,8 +99,10 @@ the biholomorphism `z ↦ g • z`. Proper discontinuity of `Γ'` follows from t
 theorem mdifferentiable_quotientConjHomeomorph [ProperlyDiscontinuousSMul Γ ℍ]
     (h : ConjAct.toConjAct g • Γ = Γ') :
     letI := TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq (X := ℍ) h
+      (continuous_const_smul g⁻¹)
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (quotientConjHomeomorph h) := fun p ↦ by
   have := TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq (X := ℍ) h
+      (continuous_const_smul g⁻¹)
   induction p using Quotient.inductionOn with | h z => ?_
   refine mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk
     (.of_forall fun w ↦ ?_)
@@ -116,8 +118,10 @@ holomorphic**: it is the homeomorphism induced by `g⁻¹` (`Subgroup.quotientCo
 theorem mdifferentiable_quotientConjHomeomorph_symm [ProperlyDiscontinuousSMul Γ ℍ]
     (h : ConjAct.toConjAct g • Γ = Γ') :
     letI := TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq (X := ℍ) h
+      (continuous_const_smul g⁻¹)
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (quotientConjHomeomorph h).symm := by
   have := TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq (X := ℍ) h
+      (continuous_const_smul g⁻¹)
   rw [quotientConjHomeomorph_symm]
   exact mdifferentiable_quotientConjHomeomorph _
 

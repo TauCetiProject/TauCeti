@@ -182,7 +182,7 @@ theorem isClopen_preimage_val_orbit_criticalPoints [CompactSpace G] (hT : IsMaxi
   -- `Z_G(X)` is a closed subgroup of the compact group `G`.
   have := isCompact_iff_compactSpace.1 (isClosed_stabilizer_continuousAdjointRepresentation
     (X : LeftInvariantDerivation I G)).isCompact
-  exact (finite_image_orbit_criticalPoints hT hB hsep μ X).isClopen_preimage_val_orbit_of_finite
+  exact (finite_image_orbit_criticalPoints hT hB hsep μ X).isClopen_preimage_val_orbit
     (fun y _ ↦ (continuous_id.smul continuous_const).isCompact_orbit.isClosed.preimage
       continuous_subtypeVal) x
 

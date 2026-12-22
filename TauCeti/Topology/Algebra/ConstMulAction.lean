@@ -19,13 +19,10 @@ public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.LocallyFinite
-public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
 import Mathlib.GroupTheory.GroupAction.Blocks
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Topology.Clopen
 import TauCeti.Topology.Compactness.Compact
-import TauCeti.Topology.ConnectedComponents
-import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
 # Transfer instances for restricted and properly discontinuous actions
@@ -48,10 +45,7 @@ countable, and that the translates of a compact set under it form a locally fini
 Conversely, for a scalar action of a `T₁` topological space `G` with continuous orbit maps, local
 finiteness of the translates of any nonempty set forces the topology on `G` to be discrete.
 Likewise, a nonempty open set disjoint from all of its nontrivial translates forces the acting
-group, with any topology for which the orbit maps are continuous, to be discrete. For a group
-acting by homeomorphisms, on any open set where it is injective (in particular one disjoint from
-its nontrivial translates), the orbit projection is an open embedding and an open partial
-homeomorphism onto its image.
+group, with any topology for which the orbit maps are continuous, to be discrete.
 
 ## Main results
 
@@ -71,7 +65,7 @@ homeomorphism onto its image.
 * `Function.Surjective.properlyDiscontinuousSMul`: proper discontinuity pushes forward along a
   surjective map of acting types that is compatible with the actions.
 * `TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq`: a conjugate `g H g⁻¹` of a
-  properly discontinuous subgroup `H` acts properly discontinuously.
+  properly discontinuous subgroup `H` acts properly discontinuously if `x ↦ g⁻¹ • x` is continuous.
 * `TauCeti.isOpen_setOf_forall_smul_mem`: under a continuous action of a compact space, the
   points whose whole orbit lies in an open set form an open set.
 * `TopologicalSpace.Opens.invariantCore`: the largest invariant open subset of an open set, under
@@ -88,7 +82,7 @@ homeomorphism onto its image.
   space is closed.
 * `TauCeti.isClosed_orbit_of_forall_isOpen_orbit`: if every orbit of a group action is open,
   then every orbit is closed.
-* `Set.Finite.isClopen_preimage_val_orbit_of_finite`: if a set meets finitely many orbits, all
+* `Set.Finite.isClopen_preimage_val_orbit`: if a set meets finitely many orbits, all
   closed in that set, then every orbit is open and closed in the set.
 * `TauCeti.frontier_smul` and `TauCeti.frontier_smul₀`: under an action by continuous scalar
   multiplications, `frontier (c • s) = c • frontier s` for group elements and nonzero elements of a
@@ -106,13 +100,6 @@ homeomorphism onto its image.
   action with continuous orbit maps are locally finite, then the acting group is discrete.
 * `TauCeti.isClosed_iUnion_smul_of_isCompact`: the union of the translates of a closed compact set
   under such an action of a group is closed.
-* `IsOpen.isOpenEmbedding_quotientMk_domRestrict` and
-  `IsOpen.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul`: for a group acting by
-  homeomorphisms, the orbit projection is an open embedding on an open set on which it is injective
-  (in particular one disjoint from its nontrivial translates).
-* `IsOpen.quotientMkOn`: for a group acting by homeomorphisms, the orbit projection restricted to
-  an open set on which it is injective, as an open partial homeomorphism onto its image (with
-  additive counterpart `IsOpen.addQuotientMkOn`).
 * `TauCeti.discreteTopology_of_disjoint_smul`: if a group acts with continuous orbit maps and a
   nonempty open set is disjoint from every translate by a nonidentity element, then the acting
   group is discrete.
@@ -231,10 +218,10 @@ theorem isClosed_orbit_of_isLocallyClosed_of_forall_mem_closure {G X : Type*} [G
 /-- If a set `s` meets only finitely many orbits of a group action, and the orbits of its points
 are closed in `s`, then every orbit is open and closed in `s`: inside `s`, the orbits meeting `s`
 form a finite pairwise disjoint closed cover. -/
-@[to_additive isClopen_preimage_val_addOrbit_of_finite
+@[to_additive isClopen_preimage_val_addOrbit
 /-- If a set `s` meets only finitely many orbits of an additive group action, and the orbits of
 its points are closed in `s`, then every orbit is open and closed in `s`. -/]
-theorem _root_.Set.Finite.isClopen_preimage_val_orbit_of_finite {G X : Type*} [Group G]
+theorem _root_.Set.Finite.isClopen_preimage_val_orbit {G X : Type*} [Group G]
     [MulAction G X] [TopologicalSpace X] {s : Set X} (hfin : (MulAction.orbit G '' s).Finite)
     (hclosed : ∀ y ∈ s, IsClosed ((↑) ⁻¹' MulAction.orbit G y : Set s)) (x : X) :
     IsClopen ((↑) ⁻¹' MulAction.orbit G x : Set s) := by
@@ -289,108 +276,6 @@ theorem specializes_iff_orbit_subset_closure_orbit {G X : Type*} [Group G] [MulA
   rw [horbit, horbit, ← hπ.isOpenMap.preimage_closure_eq_closure_preimage hπ.continuous,
     Set.preimage_subset_preimage_iff (hπ.surjective.range_eq ▸ Set.subset_univ _),
     Set.singleton_subset_iff, specializes_iff_mem_closure]
-
-section QuotientCharts
-
-open Set
-
-variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X]
-  {U : Set X}
-
-/-- For a group acting by homeomorphisms, the orbit projection is an open embedding on any open
-set where it is injective. -/
-@[to_additive isOpenEmbedding_quotientMk_domRestrict_add
-/-- For an additive group acting by homeomorphisms, the additive orbit projection is an open
-embedding on any open set where it is injective. -/]
-theorem _root_.IsOpen.isOpenEmbedding_quotientMk_domRestrict (hU_open : IsOpen U)
-    (hinj : Set.InjOn (Quotient.mk'' : X → MulAction.orbitRel.Quotient G X) U) :
-    IsOpenEmbedding
-      (U.domRestrict (Quotient.mk'' : X → MulAction.orbitRel.Quotient G X)) :=
-  MulAction.isOpenQuotientMap_quotientMk.isOpenMap.isOpenEmbedding_domRestrict
-    continuous_quot_mk.continuousOn hU_open hinj
-
-/-- For a group acting by homeomorphisms, on an open set disjoint from each of its nontrivial
-translates, the orbit projection is an open embedding. Thus this set is an honest open chart in
-the orbit space, not merely a set of orbit representatives. -/
-@[to_additive
-/-- For an additive group acting by homeomorphisms, on an open set disjoint from each of its
-nontrivial additive translates, the additive orbit projection is an open embedding. -/]
-theorem _root_.IsOpen.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul (hU_open : IsOpen U)
-    (hU : ∀ g : G, g ≠ 1 → Disjoint (g • U) U) :
-    IsOpenEmbedding
-      (U.domRestrict (Quotient.mk'' : X → MulAction.orbitRel.Quotient G X)) :=
-  hU_open.isOpenEmbedding_quotientMk_domRestrict (MulAction.injOn_quotientMk_of_disjoint_smul hU)
-
-end QuotientCharts
-
-section QuotientMkOn
-
-open Set
-
-variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X]
-  {s : Set X} (hs : IsOpen s)
-  (hinj : InjOn (Quotient.mk (MulAction.orbitRel G X)) s)
-
-open Classical in
-/-- For a group acting by homeomorphisms, the orbit projection restricted to an open set on which
-it is injective, as an open partial homeomorphism onto its image. -/
-@[to_additive addQuotientMkOn
-/-- For an additive group acting by homeomorphisms, the additive orbit projection restricted to an
-open set on which it is injective, as an open partial homeomorphism onto its image. -/]
-noncomputable def _root_.IsOpen.quotientMkOn :
-    OpenPartialHomeomorph X (MulAction.orbitRel.Quotient G X) :=
-  if h : Nonempty X then
-    OpenPartialHomeomorph.ofContinuousOpen (hinj.toPartialEquiv _ s) continuous_quot_mk.continuousOn
-      isOpenMap_quotient_mk'_mul hs
-  else
-    haveI : IsEmpty X := not_nonempty_iff.mp h
-    Homeomorph.empty.toOpenPartialHomeomorphOfImageEq s hs
-      (Quotient.mk (MulAction.orbitRel G X) '' s)
-      ((Set.eq_empty_of_isEmpty _).trans (Set.eq_empty_of_isEmpty _).symm)
-
-/-- The source of `IsOpen.quotientMkOn` is the given open set. -/
-@[to_additive (attr := simp) addQuotientMkOn_source
-/-- The source of `IsOpen.addQuotientMkOn` is the given open set. -/]
-theorem _root_.IsOpen.quotientMkOn_source : (hs.quotientMkOn hinj).source = s := by
-  unfold IsOpen.quotientMkOn
-  split_ifs <;> rfl
-
-/-- The target of `IsOpen.quotientMkOn` is the image of the open set in the orbit space. -/
-@[to_additive (attr := simp) addQuotientMkOn_target
-/-- The target of `IsOpen.addQuotientMkOn` is the image of the open set in the orbit space. -/]
-theorem _root_.IsOpen.quotientMkOn_target :
-    (hs.quotientMkOn hinj).target = Quotient.mk (MulAction.orbitRel G X) '' s := by
-  unfold IsOpen.quotientMkOn
-  split_ifs <;> rfl
-
-/-- `IsOpen.quotientMkOn` is the orbit projection. -/
-@[to_additive (attr := simp) coe_addQuotientMkOn
-/-- `IsOpen.addQuotientMkOn` is the additive orbit projection. -/]
-theorem _root_.IsOpen.coe_quotientMkOn :
-    ⇑(hs.quotientMkOn hinj) = Quotient.mk (MulAction.orbitRel G X) := by
-  unfold IsOpen.quotientMkOn
-  split_ifs with h
-  · rfl
-  · have : IsEmpty X := not_nonempty_iff.mp h
-    exact funext isEmptyElim
-
-/-- The inverse of `IsOpen.quotientMkOn` sends the orbit of a point of `s` back to that point. -/
-@[to_additive (attr := simp) addQuotientMkOn_symm_apply
-/-- The inverse of `IsOpen.addQuotientMkOn` sends the additive orbit of a point of `s` back to
-that point. -/]
-theorem _root_.IsOpen.quotientMkOn_symm_apply {x : X} (hx : x ∈ s) :
-    (hs.quotientMkOn hinj).symm (Quotient.mk (MulAction.orbitRel G X) x) = x := by
-  simpa only [IsOpen.coe_quotientMkOn] using
-    (hs.quotientMkOn hinj).left_inv (by rwa [IsOpen.quotientMkOn_source])
-
-/-- The inverse of `IsOpen.quotientMkOn` picks the representative in the open set. -/
-@[to_additive (attr := simp) coe_addQuotientMkOn_symm
-/-- The inverse of `IsOpen.addQuotientMkOn` picks the representative in the open set. -/]
-theorem _root_.IsOpen.coe_quotientMkOn_symm [Nonempty X] :
-    ⇑(hs.quotientMkOn hinj).symm = Function.invFunOn (Quotient.mk (MulAction.orbitRel G X)) s := by
-  simp [IsOpen.quotientMkOn, ‹Nonempty X›]
-
-end QuotientMkOn
 
 section DiscreteTopology
 
@@ -560,12 +445,13 @@ instance SMulMemClass.properlyDiscontinuousSMul {G X S : Type*} [TopologicalSpac
 namespace TauCeti
 
 open scoped Pointwise in
-/-- **Conjugation preserves proper discontinuity**: if `H'` is the conjugate `g H g⁻¹` of a
-subgroup `H` acting properly discontinuously, then `H'` acts properly discontinuously, since
+/-- If `x ↦ g⁻¹ • x` is continuous and `H` acts properly discontinuously, then its conjugate
+`H'` by `g` acts properly discontinuously. Indeed,
 `g k g⁻¹` moves `K` to meet `L` exactly when `k` moves `g⁻¹ • K` to meet `g⁻¹ • L`. -/
 theorem properlyDiscontinuousSMul_of_conjAct_smul_eq {G X : Type*} [Group G] [TopologicalSpace X]
-    [MulAction G X] [ContinuousConstSMul G X] {H H' : Subgroup G} {g : G}
-    [ProperlyDiscontinuousSMul H X] (h : ConjAct.toConjAct g • H = H') :
+    [MulAction G X] {H H' : Subgroup G} {g : G}
+    [ProperlyDiscontinuousSMul H X] (h : ConjAct.toConjAct g • H = H')
+    (hg : Continuous fun x : X ↦ g⁻¹ • x) :
     ProperlyDiscontinuousSMul H' X := by
   subst h
   exact MulActionHom.properlyDiscontinuousSMul
@@ -575,7 +461,7 @@ theorem properlyDiscontinuousSMul_of_conjAct_smul_eq {G X : Type*} [Group G] [To
         Subgroup.equivSMul_symm_apply_coe (ConjAct.toConjAct g) H k,
         ← ConjAct.toConjAct_inv, ConjAct.toConjAct_inv_smul]
       simp [mul_smul]⟩
-    (continuous_const_smul g⁻¹)
+    hg
 
 /-- **A properly discontinuous action has finite point stabilisers**, as a `Finite` instance.
 
