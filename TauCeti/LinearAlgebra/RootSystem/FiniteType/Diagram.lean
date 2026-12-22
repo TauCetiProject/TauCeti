@@ -367,9 +367,8 @@ theorem preconnected_diagramGraph_cartanMatrix [P.IsReduced] [P.IsIrreducible] (
   · exact hp.trans (SimpleGraph.Adj.reachable (diagramGraph_adj.mpr
       ⟨hpq, fun hc ↦ hne (b.cartanMatrix_apply_eq_zero_iff_symm.mp hc), hne⟩))
 
-variable [Nonempty ι] [P.IsRootSystem] [P.IsReduced] [P.IsIrreducible] (b : P.Base)
+variable [Nonempty ι] [P.IsReduced] [P.IsIrreducible] (b : P.Base)
 
-omit [P.IsRootSystem] in
 include b in
 /-- **The Dynkin diagram of an irreducible root system is connected**, as a `Connected` graph: a
 root system with at least one root has at least one simple root. -/
@@ -381,7 +380,7 @@ theorem connected_diagramGraph_cartanMatrix : (diagramGraph b.cartanMatrix).Conn
 the Cartan matrix: acyclicity because it is of finite type, connectedness because the root system is
 irreducible. -/
 theorem isTree_diagramGraph_cartanMatrix : (diagramGraph b.cartanMatrix).IsTree :=
-  (isFiniteType_cartanMatrix b).isTree_diagramGraph (connected_diagramGraph_cartanMatrix b)
+  b.isFiniteType_cartanMatrix.isTree_diagramGraph (connected_diagramGraph_cartanMatrix b)
 
 /-- **The Dynkin diagram of an irreducible root system has one edge fewer than it has simple
 roots.** With the degree bound of `TauCeti.IsFiniteType.degree_le_three`, this is the shape

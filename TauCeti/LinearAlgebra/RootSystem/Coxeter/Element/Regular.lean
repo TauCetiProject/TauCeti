@@ -368,7 +368,7 @@ theorem exists_isRegularWeight_bipartiteCoxeterElement_smul_eq_smul_isPrimitiveR
   · exact exists_isRegularWeight_smul_eq_of_subsingleton P b c
   -- At least two simple roots: the Perron eigenvector of the Cartan matrix spans the plane.
   obtain ⟨κ, hκ, hκ2, y, hy0, hyC⟩ :=
-    (isFiniteType_cartanMatrix b).exists_pos_vecMul_eq_smul b.cartanMatrix_isIndecomposable
+    b.isFiniteType_cartanMatrix.exists_pos_vecMul_eq_smul b.cartanMatrix_isIndecomposable
   have hy : ∀ j : b.support, ∑ i : b.support, y i * P.pairingIn ℤ i j = κ * y j := fun j ↦ by
     simpa [Matrix.vecMul, dotProduct, Base.cartanMatrixIn_def] using congrFun hyC j
   obtain ⟨μ, hμ⟩ := exists_quadratic_root (algebraMap ℝ K (2 - κ))

@@ -93,9 +93,9 @@ universe u v w x
 variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] [CharZero R] [IsDomain R]
-  [P.IsRootSystem] [P.IsCrystallographic] (b : P.Base)
+  [P.IsCrystallographic] (b : P.Base)
 
-omit [Finite ι] [CharZero R] [IsDomain R] [P.IsRootSystem] in
+omit [Finite ι] [CharZero R] [IsDomain R] in
 /-- The value of a simple coroot on a natural combination of the simple roots, as an integer read
 off the Cartan matrix. -/
 private theorem coroot'_sum_nsmul_root (f : ι → ℕ) (i : ι) :
@@ -146,7 +146,7 @@ theorem finite_setOf_dominant_sub_mem_posRootCone (lam : M) :
     simp only [hydef]
     push_cast
     ring
-  obtain ⟨d, hd, hpd⟩ := (isFiniteType_cartanMatrix b).transpose.exists_symmetrizer
+  obtain ⟨d, hd, hpd⟩ := b.isFiniteType_cartanMatrix.transpose.exists_symmetrizer
   refine Set.Finite.subset
     ((finite_setOf_forall_sum_mul_le d hd hpd y).image
       fun c : b.support → ℕ ↦ lam - ∑ j : b.support, c j • P.root j) ?_
@@ -170,7 +170,7 @@ theorem finite_setOf_dominant_sub_mem_posRootCone (lam : M) :
     rw [← hf]
     abel
 
-omit [Finite ι] [IsDomain R] [P.IsRootSystem] [P.IsCrystallographic] in
+omit [Finite ι] [IsDomain R] [P.IsCrystallographic] in
 /-- **A reflection-stable set containing the dominant members contains everything below `lam`.**
 The induction is on the height `∑ j, f j` of `lam - mu`: a member on which some simple coroot is
 negative is moved by that reflection strictly closer to `lam`. -/
@@ -234,7 +234,7 @@ private theorem mem_of_sub_eq_sum_nsmul_root_of_reflection_stable {lam : M} {S T
     have hback : P.reflection i (P.reflection i mu) = mu := P.reflection_same i mu
     exact hback ▸ hTrefl i _ hmem
 
-omit [Finite ι] [CharZero R] [IsDomain R] [P.IsRootSystem] [P.IsCrystallographic] in
+omit [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] in
 /-- **A member of a reflection-stable set of weights below a weight has a dominant Weyl
 translate in the set.** Let `S` be a set of weights with `lam - mu` in the positive root cone for
 every `mu ∈ S`, on which every simple coroot takes integer values, and which every simple
@@ -301,7 +301,8 @@ Stability is what replaces dominance in
 dominant member by
 `TauCeti.exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone`, and both
 the dominant members and the Weyl group are finite. -/
-theorem finite_of_forall_reflection_mem_of_sub_mem_posRootCone {lam : M} {S : Set M}
+theorem finite_of_forall_reflection_mem_of_sub_mem_posRootCone [P.IsRootSystem]
+    {lam : M} {S : Set M}
     (hcone : ∀ mu ∈ S, lam - mu ∈ posRootCone P b)
     (hint : ∀ mu ∈ S, ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i mu = (z : R))
     (hrefl : ∀ mu ∈ S, ∀ i ∈ b.support, P.reflection i mu ∈ S) :
@@ -376,7 +377,7 @@ open TauCeti
 variable {ι : Type*} {R : Type*} {M : Type*} {N : Type*}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   (P : RootPairing ι R M N) [Finite ι] [CharZero R] [IsDomain R]
-  [P.IsRootSystem] [P.IsCrystallographic] (b : P.Base)
+  [P.IsCrystallographic] (b : P.Base)
 
 /-- The **dominant integral weights below `lam`**: the weights `mu` with `lam - mu` in the positive
 root cone of `b`, on which every simple coroot takes a natural value. There are only finitely many

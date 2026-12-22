@@ -72,14 +72,14 @@ theorem graph_coxeterMatrixOfBase :
     ← cartanMatrix_mul_cartanMatrix_eq_zero_iff_isOrthogonal, mul_eq_zero, not_or]
 
 /-- **The Coxeter graph of a base of a root system is a forest.** -/
-theorem isAcyclic_graph_coxeterMatrixOfBase [P.IsRootSystem] :
+theorem isAcyclic_graph_coxeterMatrixOfBase :
     (coxeterMatrixOfBase P b).graph.IsAcyclic := by
   rw [graph_coxeterMatrixOfBase]
-  exact (isFiniteType_cartanMatrix b).isAcyclic_diagramGraph
+  exact b.isFiniteType_cartanMatrix.isAcyclic_diagramGraph
 
 /-- **The Dynkin diagram of a root system has a two-colouring**: its simple roots can be coloured
 by `Bool` so that simple roots of the same colour are orthogonal. -/
-theorem nonempty_coloring_graph_coxeterMatrixOfBase [P.IsRootSystem] :
+theorem nonempty_coloring_graph_coxeterMatrixOfBase :
     Nonempty ((coxeterMatrixOfBase P b).graph.Coloring Bool) :=
   Nonempty.map ((coxeterMatrixOfBase P b).graph.recolorOfEquiv finTwoEquiv)
     (isAcyclic_graph_coxeterMatrixOfBase P b).isBipartite

@@ -201,7 +201,7 @@ section RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] [CharZero R] [IsDomain R]
-  [P.IsRootSystem] [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
+  [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
 
 /-- **An irreducible root system with a double edge has a unique valid Dynkin type.** The type is
 one of `Bₙ`, `Cₙ`, or `F₄`. -/
@@ -210,7 +210,7 @@ theorem existsUnique_dynkinType_of_apply_mul_apply_eq_two (b : P.Base)
     ∃! t : DynkinType, t.Valid ∧ HasCartanType P b t := by
   have : Nonempty ι := ⟨u.val⟩
   obtain ⟨t, ⟨ht, e, he⟩, -⟩ :=
-    (isFiniteType_cartanMatrix b).existsUnique_dynkinType_of_apply_mul_apply_eq_two
+    b.isFiniteType_cartanMatrix.existsUnique_dynkinType_of_apply_mul_apply_eq_two
       (connected_diagramGraph_cartanMatrix b).preconnected huv
   exact ((hasCartanType_iff b t).mpr ⟨e, he⟩).existsUnique_of_valid ht
 
