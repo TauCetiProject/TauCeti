@@ -21,9 +21,20 @@ In particular the base change of a circle-valued character with a weight and a t
 is unramified at every finite place outside `Q ∪ conj Q`
 (`TauCeti.CMType.HasWeightTamePart.conductorExponent_ofNormOneHom_eq_zero`).
 
+If a circle-valued character is the weight character of `e` on the norm-one ideles with trivial
+finite part, its automorphic character there is a product of powers of the infinite coordinates
+read through the default embeddings, with the exponents `TauCeti.CMType.weightToDefault`
+(`TauCeti.CMType.coe_circleNormOneAutomorphicCharacter_of_toFiniteIdele_eq_one`). This is the
+form of the weight in the results on partial L-values in
+`TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.PartialLValue`.
+
 The pullback is the one used for characters of theta lifts in
 `New.Data.charUnramifiedAt_rankTwist_of_N_mem` in `New/UpperBound/Objects/CharactersAtLevel.lean`
 of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh).
+The values on ideles with trivial finite part are adapted from the first step of
+`New.Exchange.SplitTameChar.L_ne_zero` in `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the
+community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0).
 -/
 
 public section
@@ -153,5 +164,26 @@ theorem HasWeightTamePart.conductorExponent_ofNormOneHom_eq_zero
   refine conductorExponent_ofNormOne_eq_zero _ _ hv hvc fun x a hx hred ↦ ?_
   rw [circleNormOneAutomorphicCharacter_apply,
     h.apply_eq_one_of_integralUnitsReduction_eq_one x a hx hred, map_one]
+
+/-- On a norm-one idele `x` with trivial finite part, a circle-valued character `ν` of the norm-one
+ideles that is trivial on the principal ones and is the weight character of `e` on the ideles with
+trivial finite part is, read as an automorphic character of `U(1)`, the product over the infinite
+places `w` of the powers of the coordinates of `x`, read through the default embeddings, with
+exponent `e w` if the default embedding of `w` is in `Φ` and `-e w` if not. -/
+theorem coe_circleNormOneAutomorphicCharacter_of_toFiniteIdele_eq_one {Φ : CMType E}
+    {e : InfinitePlace E → ℤ} {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+    (hw : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 → ν x = Φ.normOneWeightCharacter e x)
+    (hprin : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    (x : normOneIdeles (maximalRealSubfield E) E)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
+    ((circleNormOneAutomorphicCharacter ν hprin).val x : ℂ) =
+      ∏ w, InfinitePlace.Completion.extensionEmbedding w
+        (w.ideleInfiniteCoord x.val : w.Completion) ^ Φ.weightToDefault e w := by
+  rw [coe_circleNormOneAutomorphicCharacter_apply, hw x hx, normOneWeightCharacter_def,
+    GlobalNumberFields.normOneWeightCharacter_apply]
+  exact (map_prod Circle.coeHom _ _).trans (Finset.prod_congr rfl fun w _ ↦
+    (Circle.coe_zpow _ _).trans (congrArg (· ^ _) (InfinitePlace.coe_normOneCircleCoord w x)))
 
 end TauCeti.CMType
