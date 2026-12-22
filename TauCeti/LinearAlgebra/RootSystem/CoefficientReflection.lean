@@ -53,8 +53,9 @@ the Weyl orbit of the simple root `α`, so reducedness cannot be dropped from th
 * `RootPairing.Base.eq_highestRoot_of_forall_rootCoefficients_le`: a root whose column dominates
   every root column is the highest root.
 * `RootPairing.Base.rootCoefficients_le_rootCoefficients_highestRoot` and
-  `RootPairing.Base.abs_rootCoefficients_le`: conversely, in a reduced irreducible system the
-  column of the highest root dominates every root column, even in absolute value.
+  `RootPairing.Base.abs_rootCoefficients_le_rootCoefficients_highestRoot`: conversely, in a reduced
+  irreducible system the column of the highest root dominates every root column, even in absolute
+  value.
 * `RootPairing.Base.coefficientReflection_map` and `RootPairing.Base.rootCoefficients_map`:
   compatibility with transporting a base along an equivalence of root pairings.
 * `RootPairing.Base.orbit_rootCoefficients_eq_image`: the orbit of a root column is the image of the
@@ -278,7 +279,7 @@ theorem rootCoefficients_le_rootCoefficients_highestRoot (i : ι) :
 
 /-- **The coefficients of every root are bounded in absolute value by those of the highest
 root.** -/
-theorem abs_rootCoefficients_le (i : ι) (k : b.support) :
+theorem abs_rootCoefficients_le_rootCoefficients_highestRoot (i : ι) (k : b.support) :
     |b.rootCoefficients i k| ≤ b.rootCoefficients b.highestRoot k := by
   have hneg := b.rootCoefficients_le_rootCoefficients_highestRoot (P.reflectionPerm i i) k
   rw [rootCoefficients_reflectionPerm_self, Pi.neg_apply] at hneg
@@ -286,11 +287,13 @@ theorem abs_rootCoefficients_le (i : ι) (k : b.support) :
 
 /-- The value of integer labels at a root is bounded by the weighting of the highest root by the
 absolute values of the labels. -/
-theorem abs_sum_rootCoefficients_mul_le (i : ι) (a : b.support → ℤ) :
+theorem abs_sum_rootCoefficients_mul_le_sum_abs_mul_rootCoefficients_highestRoot (i : ι)
+    (a : b.support → ℤ) :
     |∑ k, b.rootCoefficients i k * a k| ≤ ∑ k, |a k| * b.rootCoefficients b.highestRoot k := by
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
   rw [abs_mul, mul_comm]
-  exact mul_le_mul_of_nonneg_left (b.abs_rootCoefficients_le i k) (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_left (b.abs_rootCoefficients_le_rootCoefficients_highestRoot i k)
+    (abs_nonneg _)
 
 end HighestRoot
 

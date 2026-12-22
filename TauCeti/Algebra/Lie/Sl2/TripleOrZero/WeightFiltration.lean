@@ -374,28 +374,9 @@ theorem finrank_weightFiltration_eq_iff_finrank_eigenspace_eq {h : L} {h' : L'} 
   have step' (i : ℤ) :=
     finrank_weightFiltration_sub_one_add_finrank_eigenspace (K := K) (M := M') h' i
   refine ⟨fun H i ↦ by have := H i; have := H (i - 1); have := step i; have := step' i; omega,
-    fun H ↦ ?_⟩
-  -- Below the index `N` both filtrations vanish; above it, induct on the distance from `N`.
-  obtain ⟨N, hN⟩ := exists_weightFiltration_eq_bot (K := K) (M := M) h
-  obtain ⟨N', hN'⟩ := exists_weightFiltration_eq_bot (K := K) (M := M') h'
-  have base (i : ℤ) (hi : i ≤ min N N') :
-      finrank K (weightFiltration K h M i) = finrank K (weightFiltration K h' M' i) := by
-    rw [hN i (by omega), hN' i (by omega), finrank_bot, finrank_bot]
-  have above (n : ℕ) : finrank K (weightFiltration K h M (min N N' + n)) =
-      finrank K (weightFiltration K h' M' (min N N' + n)) := by
-    induction n with
-    | zero => exact base _ (by simp)
-    | succ n ih =>
-      have h₁ := step (min N N' + (n + 1 : ℕ))
-      have h₂ := step' (min N N' + (n + 1 : ℕ))
-      have h₃ := H (min N N' + (n + 1 : ℕ))
-      rw [show min N N' + ((n + 1 : ℕ) : ℤ) - 1 = min N N' + n by push_cast; ring] at h₁ h₂
-      omega
-  intro i
-  rcases le_or_gt i (min N N') with hi | hi
-  · exact base i hi
-  obtain ⟨n, rfl⟩ := Int.le.dest hi.le
-  exact above n
+    fun H i ↦ ?_⟩
+  rw [finrank_weightFiltration_eq_finsum, finrank_weightFiltration_eq_finsum]
+  exact finsum_congr fun j ↦ finsum_congr fun _ ↦ H j
 
 end Field
 

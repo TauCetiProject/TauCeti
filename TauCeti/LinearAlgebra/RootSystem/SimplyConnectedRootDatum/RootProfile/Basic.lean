@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.AdjointProfile
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coefficient
-public import Mathlib.Data.Finsupp.Weight
+import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coefficient
 
 /-!
 # Adjoint root profiles
@@ -14,11 +15,14 @@ public import Mathlib.Data.Finsupp.Weight
 The root profile of a labelled Dynkin diagram counts roots by the value of the corresponding
 linear functional, and adds the rank in degree zero for the Cartan subalgebra. It is a finitely
 supported function on the integers, retaining graded multiplicities rather than cumulative
-filtration dimensions. The construction uses the Bourbaki-numbered simple-root coefficients
-of the pinned root datum. It applies to every valid Dynkin type, including the exceptional types.
+filtration dimensions. It is the general profile `RootPairing.Base.adjointProfile` of the pinned
+base, with the labels read in the Bourbaki numbering of the simple roots, so that its values are
+given by the Bourbaki-numbered simple-root coefficients. It applies to every valid Dynkin type,
+including the exceptional types.
 
 The profile is symmetric, has total mass equal to the rank plus the number of roots, and at the
-zero diagram is concentrated in degree zero. These properties are independent of whether the
+zero diagram is concentrated in degree zero; these are the general laws of
+`RootPairing.Base.adjointProfile` read in the numbering. They are independent of whether the
 labels are the characteristic of an sl₂ triple. In particular, no orbit classification is assumed.
 
 ## References
@@ -37,59 +41,48 @@ namespace TauCeti.DynkinType
 
 variable (t : DynkinType) (ht : t.Valid)
 
-/-- The graded adjoint root multiplicities of an integral labelled diagram. The rank term in
-degree zero accounts for the Cartan subalgebra. -/
+/-- The graded adjoint root multiplicities of an integral labelled diagram: the adjoint root
+profile `RootPairing.Base.adjointProfile` of the pinned base, with the labels read in the Bourbaki
+numbering. The rank term in degree zero accounts for the Cartan subalgebra. -/
 def adjointRootProfile (a : Fin t.rank → ℤ) : ℤ →₀ ℕ :=
-  Finsupp.single 0 t.rank +
-    ∑ k : Fin t.numRoots, Finsupp.single (∑ i, t.simpleRootCoefficients ht k i * a i) 1
+  (t.simplyConnectedBase ht).adjointProfile (a ∘ (t.simpleSupportEquivSimplyConnectedBase ht).symm)
 
 /-- A profile coefficient is the Cartan contribution plus the number of roots taking that value. -/
 theorem adjointRootProfile_apply (a : Fin t.rank → ℤ) (m : ℤ) :
     t.adjointRootProfile ht a m = (if m = 0 then t.rank else 0) +
       (Finset.univ.filter fun k : Fin t.numRoots ↦
         ∑ i, t.simpleRootCoefficients ht k i * a i = m).card := by
-  classical
-  simp [adjointRootProfile, Finsupp.single_apply, eq_comm]
+  rw [adjointRootProfile, RootPairing.Base.adjointProfile_apply, card_support_simplyConnectedBase]
+  simp only [simpleRootCoefficients, Function.comp_apply,
+    ← (t.simpleSupportEquivSimplyConnectedBase ht).sum_comp, Equiv.symm_apply_apply]
+  -- The two sides differ only in their instance arguments.
+  congr 2
 
 /-- The total graded multiplicity is the rank plus the number of roots. -/
 @[simp]
 theorem degree_adjointRootProfile (a : Fin t.rank → ℤ) :
     (t.adjointRootProfile ht a).degree = t.rank + t.numRoots := by
-  classical
-  simp [adjointRootProfile]
+  rw [adjointRootProfile, RootPairing.Base.degree_adjointProfile, card_support_simplyConnectedBase,
+    Fintype.card_fin]
 
 /-- The zero diagram has the whole adjoint dimension in degree zero. -/
 @[simp]
 theorem adjointRootProfile_zero :
     t.adjointRootProfile ht 0 = Finsupp.single 0 (t.rank + t.numRoots) := by
-  classical
-  ext m
-  by_cases hm : m = 0 <;> simp [adjointRootProfile_apply, hm, eq_comm]
+  rw [adjointRootProfile, Pi.zero_comp, RootPairing.Base.adjointProfile_zero,
+    card_support_simplyConnectedBase, Fintype.card_fin]
 
 /-- Negating the labels reverses the grading. -/
 @[simp]
 theorem adjointRootProfile_neg_apply (a : Fin t.rank → ℤ) (m : ℤ) :
     t.adjointRootProfile ht (-a) m = t.adjointRootProfile ht a (-m) := by
-  classical
-  simp only [adjointRootProfile_apply, Pi.neg_apply, mul_neg, Finset.sum_neg_distrib,
-    neg_eq_iff_eq_neg]
-  simp
+  rw [adjointRootProfile, adjointRootProfile, Pi.neg_comp, RootPairing.Base.adjointProfile_neg,
+    RootPairing.Base.adjointProfile_apply_neg]
 
 /-- Opposite degrees have equal graded adjoint root multiplicities. -/
 @[simp]
 theorem adjointRootProfile_apply_neg (a : Fin t.rank → ℤ) (m : ℤ) :
-    t.adjointRootProfile ht a (-m) = t.adjointRootProfile ht a m := by
-  classical
-  let P := t.simplyConnectedRootDatum ht
-  let := P.indexNeg
-  let σ := Equiv.neg (Fin t.numRoots)
-  have hv (k : Fin t.numRoots) :
-      (∑ i, t.simpleRootCoefficients ht (σ k) i * a i) =
-        -(∑ i, t.simpleRootCoefficients ht k i * a i) :=
-    by simp [σ, RootPairing.indexNeg_neg, P, Finset.sum_neg_distrib]
-  simp only [adjointRootProfile, add_apply, sum_apply, Finsupp.single_apply]
-  congr 1
-  · simp
-  · exact Fintype.sum_equiv σ _ _ (fun k ↦ by simp only [hv, neg_eq_iff_eq_neg])
+    t.adjointRootProfile ht a (-m) = t.adjointRootProfile ht a m :=
+  RootPairing.Base.adjointProfile_apply_neg _ _ _
 
 end TauCeti.DynkinType

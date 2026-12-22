@@ -124,7 +124,7 @@ theorem finrank_ad_eigenspace_eq_adjointProfile
     simpa [ha, Int.cast_sum, Int.cast_mul] using hα.symm
   have hrank : finrank K H = #b.support := by
     simpa using Module.finrank_eq_card_basis b.toWeightBasis
-  rw [H.finrank_ad_eigenspace_eq_ite_finrank_cartan_add_card_root, adjointProfile_def, hrank]
+  rw [H.finrank_ad_eigenspace_eq_ite_finrank_cartan_add_card_root, adjointProfile_apply, hrank]
   simp only [Int.cast_eq_zero]
   congr 1
   apply Finset.card_bij
