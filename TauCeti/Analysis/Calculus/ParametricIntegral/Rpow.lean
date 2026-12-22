@@ -34,16 +34,18 @@ variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
 
 /-- Differentiate a moment whose positive integrand and exponent both vary in time.
 The compact parameter space needs no differentiable structure, and the exponent may be any
-real number and need only be differentiable at the evaluation point. -/
+real number and need only be differentiable at the evaluation point. The time domain need
+only be a neighbourhood of that point. -/
 theorem hasDerivAt_integral_rpow_of_continuousOn
-    (hU : IsOpen U) (hg : ContinuousOn g (U ×ˢ univ))
+    (hU : U ∈ 𝓝 t) (hg : ContinuousOn g (U ×ˢ univ))
     (hg' : ContinuousOn g' (U ×ˢ univ))
     (hdg : ∀ s ∈ U, ∀ x, HasDerivAt (fun r ↦ g (r, x)) (g' (s, x)) s)
     (hdq : HasDerivAt q q' t)
-    (hpos : ∀ s ∈ U, ∀ x, 0 < g (s, x)) (ht : t ∈ U) :
+    (hpos : ∀ s ∈ U, ∀ x, 0 < g (s, x)) :
     HasDerivAt (fun s ↦ ∫ x, g (s, x) ^ q s ∂μ)
       (∫ x, g' (t, x) * q t * g (t, x) ^ (q t - 1) +
         q' * g (t, x) ^ q t * Real.log (g (t, x)) ∂μ) t := by
+  have ht := mem_of_mem_nhds hU
   let V : Set (ℝ × ℝ) := U ×ˢ univ
   let G : (ℝ × ℝ) × X → ℝ := fun z ↦ g (z.1.1, z.2)
   let P : (ℝ × ℝ) × X → ℝ := fun z ↦ z.1.2
@@ -66,15 +68,12 @@ theorem hasDerivAt_integral_rpow_of_continuousOn
       (fun z hz ↦ Or.inl (hposG z hz).ne'))).smul (hG'.smul continuousOn_const)).add
         ((hpow.mul (hG.log (fun z hz ↦ (hposG z hz).ne'))).smul continuousOn_const)
   have hd (p : ℝ × ℝ) (hp : p ∈ V) (x : X) :
-      HasFDerivAt (fun r : ℝ × ℝ ↦ g (r.1, x) ^ r.2) (A (p, x)) p := by
-    exact (((hdg p.1 hp.1 x).hasFDerivAt.comp p hasFDerivAt_fst).rpow
-      hasFDerivAt_snd (hpos p.1 hp.1 x)).congr_fderiv (by
-        apply ContinuousLinearMap.ext
-        intro v
-        simp [A, G, mul_comm])
+      HasFDerivAt (fun r : ℝ × ℝ ↦ g (r.1, x) ^ r.2) (A (p, x)) p :=
+    ((hdg p.1 hp.1 x).comp_hasFDerivAt p hasFDerivAt_fst).rpow
+      hasFDerivAt_snd (hpos p.1 hp.1 x)
   have hi := TauCeti.hasFDerivAt_integral_of_compact_support (μ := μ)
     (t₀ := (t, q t)) (D := fun p x ↦ g (p.1, x) ^ p.2) (D₁ := fun p x ↦ A (p, x))
-    ((hU.prod isOpen_univ).mem_nhds ⟨ht, mem_univ _⟩) isCompact_univ
+    (prod_mem_nhds hU univ_mem) isCompact_univ
     (fun p hp ↦ hpow.comp_continuous (continuous_const.prodMk continuous_id)
       (fun _ ↦ ⟨hp, mem_univ _⟩)) hA hd (by simp)
   have hint : Integrable (fun x ↦ A ((t, q t), x)) μ :=

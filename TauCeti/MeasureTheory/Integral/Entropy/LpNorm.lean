@@ -50,18 +50,19 @@ variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
 
 /-- The derivative of the logarithmic `Lᵖ` norm of a positive smooth family on a compact
 space, when the exponent is differentiable at the evaluation point. The exponent derivative
-contributes the entropy of the corresponding power. The measure may be any finite measure,
-including the zero measure. -/
+contributes the entropy of the corresponding power. The time domain need only be a
+neighbourhood of that point. The measure may be any finite measure, including the zero measure. -/
 theorem hasDerivAt_log_lpNorm_of_continuousOn
-    (hU : IsOpen U) (hg : ContinuousOn g (U ×ˢ univ))
+    (hU : U ∈ 𝓝 t) (hg : ContinuousOn g (U ×ˢ univ))
     (hg' : ContinuousOn g' (U ×ˢ univ))
     (hdg : ∀ s ∈ U, ∀ x, HasDerivAt (fun r ↦ g (r, x)) (g' (s, x)) s)
     (hdq : HasDerivAt q q' t)
-    (hpos : ∀ s ∈ U, ∀ x, 0 < g (s, x)) (ht : t ∈ U) (hqt : 0 < q t) :
+    (hpos : ∀ s ∈ U, ∀ x, 0 < g (s, x)) (hqt : 0 < q t) :
     HasDerivAt (fun s ↦ Real.log (lpNorm (fun x ↦ g (s, x)) (.ofReal (q s)) μ))
       ((q' / q t ^ 2 * μ.entropy (fun x ↦ g (t, x) ^ q t) +
         ∫ x, g (t, x) ^ (q t - 1) * g' (t, x) ∂μ) /
         (∫ x, g (t, x) ^ q t ∂μ)) t := by
+  have ht := mem_of_mem_nhds hU
   rcases eq_zero_or_neZero μ with rfl | hμ
   · simp only [lpNorm_measure_zero, Real.log_zero, Measure.entropy_zero_measure,
       integral_zero_measure, mul_zero, zero_add, zero_div]
@@ -83,7 +84,7 @@ theorem hasDerivAt_log_lpNorm_of_continuousOn
     have hLi : Integrable (fun x ↦ g (t, x) ^ q t * Real.log (g (t, x))) μ :=
       ((hpow _).mul hlog).integrable_of_compactSpace
     convert hasDerivAt_integral_rpow_of_continuousOn (μ := μ)
-      hU hg hg' hdg hdq hpos ht using 1
+      hU hg hg' hdg hdq hpos using 1
     rw [← integral_const_mul, ← integral_const_mul,
       ← integral_add (hDi.const_mul _) (hLi.const_mul _)]
     apply integral_congr_ae
@@ -101,8 +102,7 @@ theorem hasDerivAt_log_lpNorm_of_continuousOn
     exact ae_of_all _ fun x ↦ by dsimp only; rw [Real.log_rpow (hpos t ht x)]; ring
   have hev : (fun s ↦ Real.log (lpNorm (fun x ↦ g (s, x)) (.ofReal (q s)) μ))
       =ᶠ[𝓝 t] fun s ↦ Real.log (M s) / q s := by
-    filter_upwards [hU.mem_nhds ht,
-      hdq.continuousAt.eventually (lt_mem_nhds hqt)] with s hs hqs
+    filter_upwards [hU, hdq.continuousAt.eventually (lt_mem_nhds hqt)] with s hs hqs
     have hgs : Continuous (fun x ↦ g (s, x)) :=
       hg.comp_continuous (continuous_const.prodMk continuous_id) (fun _ ↦ ⟨hs, mem_univ _⟩)
     rw [log_lpNorm_eq_log_integral_norm_rpow_div hgs.aestronglyMeasurable hqs]
