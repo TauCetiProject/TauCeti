@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # The reachable subspace and the Kalman rank condition
@@ -220,11 +221,7 @@ theorem reachableSubspace_replicateCol (b : n → R) :
       Submodule.span R (Set.range fun j : Fin (Fintype.card n) => A ^ (j : ℕ) *ᵥ b) := by
   rw [reachableSubspace_eq_iSup_fin_card, Submodule.span_range_eq_iSup]
   refine iSup_congr fun j => ?_
-  rw [← replicateCol_mulVec, range_mulVecLin]
-  congr 1
-  ext x
-  -- The column `(replicateCol Unit w).col ()` is `w` by definition of `col` and `replicateCol`.
-  exact ⟨fun ⟨_, hy⟩ => hy.symm, fun hx => ⟨(), hx.symm⟩⟩
+  rw [← replicateCol_mulVec, range_mulVecLin_replicateCol]
 
 end CommRing
 

@@ -69,10 +69,18 @@ differential forms on an almost complex manifold.
 * `ContinuousLinearMap.sum_typeProjection`: a form is the sum of its components of each type.
 * `ContinuousLinearMap.typeProjection_alternatingDerivation`: the type projections commute with
   the derivation.
+* `ContinuousLinearMap.typeProjection_eq_zero_of_alternatingDerivation_eq_smul`: an eigenform of
+  the derivation has no component of a type of another eigenvalue.
 * `ContinuousLinearMap.isOfType_typeProjection`,
   `ContinuousAlternatingMap.IsOfType.typeProjection_self`: the projections land in, and fix, the
   forms of their type.
 * `ContinuousLinearMap.typeProjection_eq_of_sum_eq`: uniqueness of the type decomposition.
+* `ContinuousLinearMap.typeForms`, `ContinuousLinearMap.range_typeProjection`: the complex
+  subspace of forms of type `(p,q)`, the range of the type projection for `J² = -1`.
+* `ContinuousLinearMap.typeFormsCongr`: pullback along an isomorphism intertwining two
+  endomorphisms identifies their forms of type `(p,q)`.
+* `TauCeti.typeFormsFinrank`: the real dimension of the forms of type `(p,q)` on `ℂᵐ`, the model
+  fibre of the bundle of forms of type `(p,q)` on an almost complex manifold.
 * `ContinuousAlternatingMap.isOfType_one_zero_iff`,
   `ContinuousAlternatingMap.isOfType_zero_one_iff`, `ContinuousLinearMap.typeProjection_one_zero`
   and `ContinuousLinearMap.typeProjection_zero_one`: one-forms.
@@ -867,6 +875,17 @@ theorem typeProjection_alternatingDerivation (hJ : ∀ v, J (J v) = -v) (ω : V 
   rw [aeval_X] at h
   exact (LinearMap.congr_fun h ω).symm
 
+/-- The type-`(p,q)` component of an eigenform of the derivation of `J` vanishes unless its
+eigenvalue is `(p - q) * I`, the eigenvalue on the forms of type `(p,q)`. -/
+theorem typeProjection_eq_zero_of_alternatingDerivation_eq_smul (hJ : ∀ v, J (J v) = -v)
+    {c : ℂ} (h : J.alternatingDerivation ω = c • ω) (hc : c ≠ ((p : ℂ) - q) * I) :
+    J.typeProjection p q ω = 0 := by
+  have h₁ := J.typeProjection_alternatingDerivation (p := p) (q := q) hJ ω
+  rw [h, map_smul] at h₁
+  have h₂ : (c - ((p : ℂ) - q) * I) • J.typeProjection p q ω = 0 := by
+    rw [sub_smul, h₁, sub_self]
+  exact (smul_eq_zero.1 h₂).resolve_left (sub_ne_zero.2 hc)
+
 /-- The type-`(p,q)` component of a form has type `(p,q)`. -/
 theorem isOfType_typeProjection (hJ : ∀ v, J (J v) = -v) (hpq : p + q = k)
     (ω : V [⋀^Fin k]→L[ℝ] F) : (J.typeProjection p q ω).IsOfType J p q :=
@@ -901,7 +920,85 @@ theorem typeProjection_typeProjection (hJ : ∀ v, J (J v) = -v) (ω : V [⋀^Fi
 
 end Decomposition
 
+section TypeForms
+
+variable (J : V →L[ℝ] V) (p q : ℕ)
+
+/-- The complex subspace of the complex-valued `(p + q)`-forms of type `(p,q)` for `J`: the
+eigenspace of the derivation induced by `J` for the eigenvalue `(p - q) * I`. -/
+def typeForms : Submodule ℂ (V [⋀^Fin (p + q)]→L[ℝ] F) :=
+  Module.End.eigenspace J.alternatingDerivation (((p : ℂ) - q) * Complex.I)
+
+variable {J p q} in
+@[simp]
+theorem mem_typeForms {ω : V [⋀^Fin (p + q)]→L[ℝ] F} :
+    ω ∈ J.typeForms p q ↔ ω.IsOfType J p q := by
+  simp [typeForms, ContinuousAlternatingMap.isOfType_iff]
+
+/-- For a complex structure `J`, the forms of type `(p,q)` are the range of the type
+projection. -/
+theorem range_typeProjection (hJ : ∀ v, J (J v) = -v) :
+    LinearMap.range (J.typeProjection (F := F) (k := p + q) p q) = J.typeForms p q := by
+  ext ω
+  rw [LinearMap.mem_range, mem_typeForms]
+  exact ⟨fun ⟨η, hη⟩ ↦ hη ▸ isOfType_typeProjection hJ rfl η,
+    fun h ↦ ⟨ω, h.typeProjection_self⟩⟩
+
+variable {J} in
+/-- Pullback along an isomorphism `f` with `J ∘ f = f ∘ K` identifies the forms of type `(p,q)`
+for `J` with those for `K`. -/
+def typeFormsCongr {K : W →L[ℝ] W} (f : W ≃L[ℝ] V) (hf : ∀ w, J (f w) = f (K w)) :
+    J.typeForms (F := F) p q ≃ₗ[ℂ] K.typeForms (F := F) p q := by
+  have hf' (v : V) : K (f.symm v) = f.symm (J v) := by
+    apply f.injective
+    rw [← hf, ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
+  exact LinearEquiv.ofLinearMap
+    ((ContinuousAlternatingMap.compContinuousLinearMapLinear ℂ (f : W →L[ℝ] V)).restrict
+      fun ω hω ↦ by
+        rw [mem_typeForms, ContinuousAlternatingMap.compContinuousLinearMapLinear_apply]
+        exact (mem_typeForms.1 hω).compContinuousLinearMap hf)
+    ((ContinuousAlternatingMap.compContinuousLinearMapLinear ℂ (f.symm : V →L[ℝ] W)).restrict
+      fun ω hω ↦ by
+        rw [mem_typeForms, ContinuousAlternatingMap.compContinuousLinearMapLinear_apply]
+        exact (mem_typeForms.1 hω).compContinuousLinearMap hf')
+    (LinearMap.ext fun ω ↦ Subtype.ext <| ContinuousAlternatingMap.ext fun v ↦ by simp)
+    (LinearMap.ext fun ω ↦ Subtype.ext <| ContinuousAlternatingMap.ext fun v ↦ by simp)
+
+variable {J} in
+@[simp]
+theorem coe_typeFormsCongr_apply {K : W →L[ℝ] W} (f : W ≃L[ℝ] V) (hf : ∀ w, J (f w) = f (K w))
+    (ω : J.typeForms (F := F) p q) :
+    (typeFormsCongr p q f hf ω : W [⋀^Fin (p + q)]→L[ℝ] F) =
+      (ω : V [⋀^Fin (p + q)]→L[ℝ] F).compContinuousLinearMap f := by
+  simp [typeFormsCongr]
+
+variable {J} in
+@[simp]
+theorem coe_typeFormsCongr_symm_apply {K : W →L[ℝ] W} (f : W ≃L[ℝ] V)
+    (hf : ∀ w, J (f w) = f (K w)) (ω : K.typeForms (F := F) p q) :
+    ((typeFormsCongr p q f hf).symm ω : V [⋀^Fin (p + q)]→L[ℝ] F) =
+      (ω : W [⋀^Fin (p + q)]→L[ℝ] F).compContinuousLinearMap (f.symm : V →L[ℝ] W) := by
+  simp [typeFormsCongr]
+
+end TypeForms
+
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- The real dimension of the complex-valued forms of type `(p,q)` on `ℂᵐ`, with values in `F`,
+for the standard complex structure of `ℂᵐ`. -/
+def typeFormsFinrank (m : ℕ) (F : Type*) [AddCommGroup F] [Module ℂ F] [Module ℝ F]
+    [IsScalarTower ℝ ℂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul ℂ F] (p q : ℕ) : ℕ :=
+  Module.finrank ℝ ((I • ContinuousLinearMap.id ℝ (Fin m → ℂ)).typeForms (F := F) p q)
+
+theorem typeFormsFinrank_def (m : ℕ) (p q : ℕ) :
+    typeFormsFinrank m F p q =
+      Module.finrank ℝ ((I • ContinuousLinearMap.id ℝ (Fin m → ℂ)).typeForms (F := F) p q) :=
+  (rfl)
+
+end TauCeti
 
 namespace ContinuousAlternatingMap
 
@@ -915,13 +1012,8 @@ theorem eq_zero_of_alternatingDerivation_eq_smul (hJ : ∀ v, J (J v) = -v)
     {ω : V [⋀^Fin k]→L[ℝ] F} {c : ℂ} (hc : ∀ p q, p + q = k → c ≠ ((p : ℂ) - q) * I)
     (h : J.alternatingDerivation ω = c • ω) : ω = 0 := by
   rw [← J.sum_typeProjection ω]
-  refine Finset.sum_eq_zero fun pq hpq ↦ ?_
-  have h₁ := J.typeProjection_alternatingDerivation (p := pq.1) (q := pq.2) hJ ω
-  rw [h, map_smul] at h₁
-  have h₂ : (c - ((pq.1 : ℂ) - pq.2) * I) • J.typeProjection pq.1 pq.2 ω = 0 := by
-    rw [sub_smul, h₁, sub_self]
-  exact (smul_eq_zero.1 h₂).resolve_left
-    (sub_ne_zero.2 (hc _ _ (Finset.mem_antidiagonal.1 hpq)))
+  exact Finset.sum_eq_zero fun pq hpq ↦ J.typeProjection_eq_zero_of_alternatingDerivation_eq_smul
+    hJ h (hc _ _ (Finset.mem_antidiagonal.1 hpq))
 
 /-- For `J² = -1`, a form of type `(0,k)` is conjugate-linear in each argument for `J`:
 applying `J` to one argument multiplies the value by `-I`. -/

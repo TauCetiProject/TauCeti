@@ -48,9 +48,11 @@ theorem exists_aeval_eq_coset_mean_and_eval_one_eq_subgroup_mean
     obtain ⟨P, hP, h₁⟩ := Representation.exists_aeval_eq_character_and_eval_one_eq_finrank
       ρ hζ hg
     refine ⟨P, hP.trans ?_, ?_⟩
-    · exact Representation.character_quotientToInvariants_mk V.ρ N g
+    · simpa only [Representation.sphericalFunction_apply, Nat.card_eq_fintype_card,
+        FDRep.character_ρ] using Representation.character_quotientToInvariants_mk V.ρ N g
     · rw [h₁, Int.cast_natCast, ← Representation.char_one ρ]
-      simpa only [ρ, map_one, one_mul, FDRep.character_ρ] using
+      simpa only [ρ, Representation.sphericalFunction_apply, Nat.card_eq_fintype_card,
+        map_one, one_mul, FDRep.character_ρ] using
         Representation.character_quotientToInvariants_mk V.ρ N 1
   obtain ⟨V, W, rfl⟩ := exists_eq_character_sub_character hX
   obtain ⟨P, hP, hP₁⟩ := h V

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Primitive
+public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
 import TauCeti.Algebra.DirectSum.Internal
 
@@ -217,6 +218,41 @@ theorem formDualLefschetz_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis
     J.formDualLefschetz k α = (2⁻¹ : ℝ) • ∑ i, ((α.curryLeft (b i)).curryLeft (J (b i))) := by
   obtain ⟨x, rfl⟩ := (alternatingFormEquiv V (k + 2)).surjective α
   simp [dualLefschetz_eq_sum J b, alternatingFormEquiv_koszulDifferential]
+
+/-- The bilinear map `(a, c) ↦ ι_{J c} ι_a α` of a `(k + 2)`-form `α`, whose metric trace is `2 Λ α`
+(`TauCeti.AlmostComplexStructure.formDualLefschetz_eq_smul_metricTrace`). -/
+def formDualLefschetzBilin (k : ℕ) (α : V [⋀^Fin (k + 2)]→L[ℝ] ℝ) :
+    LinearMap.BilinMap ℝ V (V [⋀^Fin k]→L[ℝ] ℝ) :=
+  LinearMap.mk₂ ℝ (fun a c ↦ (α.curryLeft a).curryLeft (J c))
+    (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
+
+omit [FiniteDimensional ℝ V] in
+/-- The value of `TauCeti.AlmostComplexStructure.formDualLefschetzBilin`. -/
+@[simp]
+theorem formDualLefschetzBilin_apply (k : ℕ) (α : V [⋀^Fin (k + 2)]→L[ℝ] ℝ) (a c : V) :
+    J.formDualLefschetzBilin k α a c = (α.curryLeft a).curryLeft (J c) :=
+  (rfl)
+
+/-- **`Λ` is half a metric trace**: `Λ α = (1/2)` times the metric trace of the bilinear map
+`(a, c) ↦ ι_{J c} ι_a α`. -/
+theorem formDualLefschetz_eq_smul_metricTrace (k : ℕ) (α : V [⋀^Fin (k + 2)]→L[ℝ] ℝ) :
+    J.formDualLefschetz k α = (2⁻¹ : ℝ) • LinearMap.BilinMap.metricTrace
+      (J.formDualLefschetzBilin k α) := by
+  rw [J.formDualLefschetz_eq_sum (stdOrthonormalBasis ℝ V),
+    LinearMap.BilinMap.metricTrace_eq_sum _ (stdOrthonormalBasis ℝ V)]
+  simp
+
+/-- **`Λ` in an arbitrary basis**: `Λ α = (1/2) ∑ᵢ ι_{J bᵢ'} ι_{bᵢ} α` for every basis `b` of
+`V`, where `b'` is its dual basis for the inner product and `ι_u` is the interior product by `u`.
+For an orthonormal basis `b' = b`, and this is
+`TauCeti.AlmostComplexStructure.formDualLefschetz_eq_sum`. -/
+theorem formDualLefschetz_eq_sum_dualBasis {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι ℝ V) (k : ℕ) (α : V [⋀^Fin (k + 2)]→L[ℝ] ℝ) :
+    J.formDualLefschetz k α = (2⁻¹ : ℝ) • ∑ i, (α.curryLeft (b i)).curryLeft
+      (J (LinearMap.BilinForm.dualBasis (innerₗ V) TauCeti.nondegenerate_inner b i)) := by
+  rw [J.formDualLefschetz_eq_smul_metricTrace k α,
+    LinearMap.BilinMap.metricTrace_eq_sum_dualBasis _ b]
+  simp
 
 /-- **On two-forms, `Λ` is the inner product with the Kähler form**: `Λ β = ⟨ω, β⟩`, read as a
 constant function. -/

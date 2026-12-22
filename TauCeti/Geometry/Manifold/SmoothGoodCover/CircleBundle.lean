@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Sheaf.Smooth.GroupCocycle
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.Exponential
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.SingularCohomology
 public import TauCeti.Topology.Sheaves.Cech.Pullback
+import TauCeti.Topology.FiberBundle.Countable
 import TauCeti.Topology.FiberBundle.Pullback.Atlas
 
 /-!
@@ -153,9 +154,13 @@ second projection of its restriction to a slice `{s₀} × N`, torsion classes i
 
 The first Chern class of a circle bundle is this class up to a sign, which depends on the
 character through which the associated line bundle is formed and is fixed by the normalization
-on the Hopf bundle; no sign is chosen here. Nor is the class compared here with the first Chern
-class of a complex line bundle defined as the Euler class of its underlying oriented plane bundle
-(`TauCeti.lineFirstChernClass`).
+on the Hopf bundle; no sign is chosen here. The class is compared with the first Chern class of
+the associated line, defined as the Euler class of its underlying oriented plane bundle
+(`TauCeti.lineFirstChernClass`), in
+`TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.FirstChernClass`: over a compact manifold
+the transition class vanishes exactly when that first Chern class does
+(`TauCeti.circleBundleTransitionClass_eq_zero_iff_lineFirstChernClass_eq_zero`), again without
+fixing a sign relating the two classes.
 
 ## Main definitions
 
@@ -199,6 +204,9 @@ class of a complex line bundle defined as the Euler class of its underlying orie
   tensor product exactly when its transition class is the sum of the two classes.
 * `TauCeti.circleBundleTransitionClass_pullback`: the transition class of a pullback bundle is the
   pulled-back transition class.
+* `TauCeti.singularCohomologyMap_proj_circleBundleTransitionClass_eq_zero`: the transition class
+  pulls back to zero on the total space of the bundle, where the pulled-back bundle has the
+  tautological section.
 * `TauCeti.circleBundleTransitionClass_mem_range_iff_exists_equivariant_pullback`,
   `TauCeti.circleBundleTransitionClass_mem_range_snd_iff_exists_equivariant_pullback`: a bundle
   has its class pulled back along a smooth map with a smooth section, such as the projection of a
@@ -1082,6 +1090,49 @@ theorem circleBundleTransitionClass_mem_range_snd_iff_exists_equivariant_pullbac
 end Product
 
 end CircleBundle
+
+section TotalSpace
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*}
+  [TopologicalSpace HM] {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
+  (P : M → Type) [TopologicalSpace (TotalSpace Circle P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle Circle P] [∀ x, MulAction Circleᵐᵒᵖ (P x)] [PrincipalBundle Circle P]
+  (IM : ModelWithCorners ℝ EM HM) [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M]
+  [SecondCountableTopology M] [IM.Boundaryless] [ContMDiffFiberBundle ∞ Circle P IM (𝓡 1)]
+
+/-- **The transition class dies on the total space.** The pullback of the transition class of a
+smooth principal circle bundle `P` to the total space of `P`, along the projection, is zero. -/
+theorem singularCohomologyMap_proj_circleBundleTransitionClass_eq_zero :
+    (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map
+      (TopCat.singularCohomologyMap (R := ModuleCat.of ℤ ℤ) (k := ℤ) (M := ModuleCat.of ℤ ℤ)
+        (TopCat.ofHom ⟨TotalSpace.proj, FiberBundle.continuous_proj Circle P⟩) 2)
+      (circleBundleTransitionClass P IM) = 0 := by
+  let (x : M) := nonempty_fiber_of_nonempty Circle P x
+  -- The total space, charted through the fibre, is a manifold to which the pullback applies.
+  have : T2Space (ManifoldTotalSpace Circle P) := inferInstanceAs (T2Space (TotalSpace Circle P))
+  have : SecondCountableTopology (ManifoldTotalSpace Circle P) :=
+    inferInstanceAs (SecondCountableTopology (TotalSpace Circle P))
+  let p : C^∞⟮IM.prod (𝓡 1), ManifoldTotalSpace Circle P; IM, M⟯ :=
+    ⟨fun x ↦ ((homeomorph Circle P).symm x).proj, contMDiff_proj ∞ Circle P IM (𝓡 1)⟩
+  have h := circleBundleTransitionClass_pullback (P := P) (IM := IM) p
+  -- The pullback of `P` to its own total space has the tautological section `x ↦ x`.
+  have h0 : circleBundleTransitionClass ((p : ManifoldTotalSpace Circle P → M) *ᵖ P)
+      (IM.prod (𝓡 1)) = 0 :=
+    (circleBundleTransitionClass_eq_zero_iff_exists_section _ _).2
+      ⟨fun x ↦ ((homeomorph Circle P).symm x).snd,
+        (contMDiff_pullback_iff _ p.contMDiff).2 ⟨contMDiff_id,
+          contMDiff_id.congr fun x ↦ (homeomorph Circle P).apply_symm_apply x⟩⟩
+  -- The projection of the total space is the projection of its charted copy.
+  have hp : TopCat.ofHom ⟨TotalSpace.proj, FiberBundle.continuous_proj Circle P⟩ =
+      TopCat.ofHom ⟨_, (homeomorph Circle P).continuous⟩ ≫
+        TopCat.ofHom ⟨p, p.contMDiff.continuous⟩ := by
+    ext x
+    rw [ConcreteCategory.comp_apply]
+    exact congrArg TotalSpace.proj ((homeomorph Circle P).symm_apply_apply x).symm
+  rw [hp, TopCat.singularCohomologyMap_comp, Functor.map_comp, ConcreteCategory.comp_apply, ← h, h0,
+    map_zero]
+
+end TotalSpace
 
 section Glued
 

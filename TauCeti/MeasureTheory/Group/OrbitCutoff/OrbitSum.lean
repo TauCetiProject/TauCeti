@@ -10,18 +10,20 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 /-!
 # Unfolding sums over orbits
 
-Let a discrete subgroup `Γ` of a second countable locally compact group `G` act on a countable set
-`Y`, and let `k_y` (`y ∈ Y`) be measurable functions on `G` with `k_{γ • y} (γ x) = k_y (x)`. The
+Let a discrete subgroup `Γ` of a second countable locally compact group `G` act on a set `Y`, and
+let `k_y` (`y ∈ Y`) be measurable functions on `G` with `k_{γ • y} (γ x) = k_y (x)`. The
 integral over `Γ \ G` of the sum of the `k_z` over the orbit of `y` is the integral of `k_y` over
 `Γ_y \ G`, where `Γ_y` is the stabiliser of `y`
 (`Subgroup.integral_tsum_orbit_eq_integral_stabilizer`). The hypothesis is that the sum of the
 norms `‖k_z‖` over the orbit has finite integral over `Γ \ G`, or equivalently that `k_y` is
 integrable over `Γ_y \ G`; integrability over `Γ \ G` of the sum of the `k_z` themselves does not
-suffice, since it allows cancellation. This is the unfolding of Poincaré-type series.
+suffice, since it allows cancellation. This is the unfolding of Poincaré-type series. The same holds
+for a group `Γ` acting on `Y` and embedded in `G` by an injective homomorphism with discrete image
+(`MonoidHom.integral_tsum_orbit_eq_integral_map_stabilizer`).
 
-More generally, if `C ⊂ Y` is a block, in the sense that `γ` carries a point of `C` into `C`
-exactly when `γ` lies in a subgroup `S ⊂ Γ`, and `∑_{y ∈ D} ‖k_y‖` has finite integral over
-`Γ \ G`, or equivalently `∑_{y ∈ C} ‖k_y‖` has finite integral over `S \ G`, then the integral
+More generally, if `Y` is countable and `C ⊂ Y` is a block, in the sense that `γ` carries a point of
+`C` into `C` exactly when `γ` lies in a subgroup `S ⊂ Γ`, and `∑_{y ∈ D} ‖k_y‖` has finite integral
+over `Γ \ G`, or equivalently `∑_{y ∈ C} ‖k_y‖` has finite integral over `S \ G`, then the integral
 over `Γ \ G` of the sum over the union `D` of the translates of `C` is the integral over `S \ G` of
 the sum over `C` (`Subgroup.integral_tsum_block`).
 
@@ -34,7 +36,10 @@ The statements and proofs are adapted from grh-lean (https://github.com/lsernau/
 2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/QuotientMeasure/IwasawaUnfolding.lean`
 (`New.tsum_cutoff_smul_mem_block`, `New.lintegral_tsum_block`,
 `New.integral_tsum_eq_integral_tsum_block`, `New.tsum_integral_eq_integral_tsum_block`,
-`New.integral_tsum_block`, `New.integral_tsum_orbit_eq_integral_stabilizer`).
+`New.integral_tsum_block`, `New.integral_tsum_orbit_eq_integral_stabilizer`). The version for an
+embedded group is adapted from `New.integral_tsum_orbit_of_lt_top_or_integrable` in the same file of
+leanprover-community/riemann-hypothesis (https://github.com/leanprover-community/riemann-hypothesis,
+commit `bc0e48a9c6`, Apache 2.0, descended from grh-lean).
 -/
 
 public section
@@ -167,13 +172,14 @@ theorem integral_tsum_block (hS : S ≤ Γ) (hC : ∀ γ : Γ, ∀ y ∈ C, γ �
       _ = ∫ x, ∑' y : C, k y x ∂S.cutoffMeasure μ :=
         integral_prod_count_eq_integral_tsum (k := fun (y : C) x ↦ k y x) hC_int
 
-/-- **Unfolding over an orbit.** Let the `k_y` be measurable with `k_{γ • y} (γ x) = k_y (x)`, and
-let `Γ_y` be the stabiliser of `y`, as a subgroup of `G`. If the sum of `‖k_z‖` over the orbit of
-`y` has finite integral over `Γ \ G`, or `k_y` is integrable over `Γ_y \ G`, then both hold, the
-sum of the `k_z` over the orbit is integrable over `Γ \ G`, and
+omit [Countable Y] in
+/-- **Unfolding over an orbit.** Let `y ∈ Y`, let `k_y` be measurable, and let
+`k_{γ • y} (γ x) = k_y (x)`. Let `Γ_y` be the stabiliser of `y`, as a subgroup of `G`. If the sum of
+`‖k_z‖` over the orbit of `y` has finite integral over `Γ \ G`, or `k_y` is integrable over
+`Γ_y \ G`, then both hold, the sum of the `k_z` over the orbit is integrable over `Γ \ G`, and
 `∫_{Γ\G} ∑_{z ∈ Γ y} k_z = ∫_{Γ_y\G} k_y`. -/
-theorem integral_tsum_orbit_eq_integral_stabilizer {k : Y → G → E} (hk : ∀ y, Measurable (k y))
-    (hk_inv : ∀ (γ : Γ) y x, k (γ • y) (γ * x) = k y x) {y : Y}
+theorem integral_tsum_orbit_eq_integral_stabilizer {k : Y → G → E} {y : Y} (hk : Measurable (k y))
+    (hk_inv : ∀ (γ : Γ) x, k (γ • y) (γ * x) = k y x)
     (h_fin : ∫⁻ x, ∑' z : orbit Γ y, ‖k z x‖ₑ ∂Γ.cutoffMeasure μ < ∞ ∨
       Integrable (k y) (((stabilizer Γ y).map Γ.subtype).cutoffMeasure μ)) :
     ∫⁻ x, ∑' z : orbit Γ y, ‖k z x‖ₑ ∂Γ.cutoffMeasure μ < ∞ ∧
@@ -181,21 +187,84 @@ theorem integral_tsum_orbit_eq_integral_stabilizer {k : Y → G → E} (hk : ∀
       Integrable (k y) (((stabilizer Γ y).map Γ.subtype).cutoffMeasure μ) ∧
       ∫ x, ∑' z : orbit Γ y, k z x ∂Γ.cutoffMeasure μ =
         ∫ x, k y x ∂((stabilizer Γ y).map Γ.subtype).cutoffMeasure μ := by
-  -- The block `C = {y}`: the orbit is the union of its translates.
+  have : Countable Γ := countable_of_Lindelof_of_discrete
+  have : Countable (orbit Γ y) := (countable_range fun γ : Γ ↦ γ • y).to_subtype
+  -- The functions on the orbit are left translates of `k_y`.
+  have hk_smul (γ : Γ) (x : G) : k (γ • y) x = k y ((γ : G)⁻¹ * x) := by
+    rw [← hk_inv γ, mul_inv_cancel_left]
+  have h_meas (z : orbit Γ y) : Measurable (k z) := by
+    obtain ⟨γ, hγ⟩ := mem_orbit_iff.1 z.property
+    rw [← hγ, funext (hk_smul γ)]
+    exact hk.comp (measurable_const_mul _)
+  have h_inv (γ : Γ) (z : orbit Γ y) (x : G) : k ↑(γ • z) (γ * x) = k z x := by
+    obtain ⟨γ₀, hγ₀⟩ := mem_orbit_iff.1 z.property
+    rw [orbit.coe_smul, ← hγ₀, smul_smul, hk_smul, hk_smul, coe_mul, mul_inv_rev, mul_assoc,
+      inv_mul_cancel_left]
+  -- The block is the point `y` of the orbit, and its translates cover the orbit.
+  let C : Set (orbit Γ y) := {⟨y, mem_orbit_self y⟩}
   have hS : (stabilizer Γ y).map Γ.subtype ≤ Γ := by
     simpa using (stabilizer Γ y).map_le_range Γ.subtype
-  have hC (γ : Γ) : ∀ z ∈ ({y} : Set Y), γ • z ∈ ({y} : Set Y) ↔
-      ↑γ ∈ (stabilizer Γ y).map Γ.subtype := by
-    simp
-  have hD (z : Y) : z ∈ orbit Γ y ↔ ∃ γ : Γ, γ • z ∈ ({y} : Set Y) := by
-    simp [mem_orbit_symm (a₁ := z), mem_orbit_iff]
-  have h_block : ∫⁻ x, ∑' z : orbit Γ y, ‖k z x‖ₑ ∂Γ.cutoffMeasure μ < ∞ ∨
-      ∫⁻ x, ∑' z : ({y} : Set Y), ‖k z x‖ₑ ∂((stabilizer Γ y).map Γ.subtype).cutoffMeasure μ < ∞ :=
-    h_fin.imp_right fun h_int ↦ by simpa [HasFiniteIntegral] using h_int.hasFiniteIntegral
-  obtain ⟨h_orbit, -, h_int, h_int', h_eq⟩ :=
-    integral_tsum_block (μ := μ) hS hC hD hk hk_inv h_block
-  simp only [tsum_fintype, Finset.univ_unique, default_coe_singleton, Finset.sum_singleton]
-    at h_int' h_eq
+  have hC (γ : Γ) : ∀ z ∈ C, γ • z ∈ C ↔ ↑γ ∈ (stabilizer Γ y).map Γ.subtype := by
+    have h : γ • (⟨y, mem_orbit_self y⟩ : orbit Γ y) = ⟨y, mem_orbit_self y⟩ ↔ γ • y = y := by
+      rw [Subtype.ext_iff, orbit.coe_smul]
+    simp [C, h]
+  have hD (z : orbit Γ y) : z ∈ univ ↔ ∃ γ : Γ, γ • z ∈ C := by
+    simp only [C, mem_singleton_iff]
+    exact ⟨fun _ ↦ exists_smul_eq Γ z _, fun _ ↦ mem_univ z⟩
+  have h_univ (x : G) : ∑' z : (univ : Set (orbit Γ y)), ‖k z x‖ₑ = ∑' z : orbit Γ y, ‖k z x‖ₑ :=
+    tsum_univ fun z : orbit Γ y ↦ ‖k z x‖ₑ
+  have h_univ' (x : G) : ∑' z : (univ : Set (orbit Γ y)), k z x = ∑' z : orbit Γ y, k z x :=
+    tsum_univ fun z : orbit Γ y ↦ k z x
+  have h_block : ∫⁻ x, ∑' z : (univ : Set (orbit Γ y)), ‖k z x‖ₑ ∂Γ.cutoffMeasure μ < ∞ ∨
+      ∫⁻ x, ∑' z : C, ‖k z x‖ₑ ∂((stabilizer Γ y).map Γ.subtype).cutoffMeasure μ < ∞ :=
+    h_fin.imp (fun h ↦ by simpa only [h_univ] using h)
+      fun h ↦ by simpa [C, HasFiniteIntegral] using h.hasFiniteIntegral
+  obtain ⟨h_orbit, -, h_int, h_int', h_eq⟩ := integral_tsum_block (μ := μ)
+    (k := fun z : orbit Γ y ↦ k z) hS hC hD h_meas h_inv h_block
+  simp only [C, h_univ, h_univ', tsum_fintype, Finset.univ_unique, default_coe_singleton,
+    Finset.sum_singleton] at h_orbit h_int h_int' h_eq
   exact ⟨h_orbit, h_int, h_int', h_eq⟩
 
 end Subgroup
+
+variable {G Y : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
+  [BorelSpace G] {μ : Measure G} [μ.IsHaarMeasure]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [MeasurableSpace E]
+  [BorelSpace E] [SecondCountableTopology E]
+
+/-- **Unfolding over an orbit of an embedded group.** Let `φ : Γ → G` be an injective homomorphism
+with discrete image, let `Γ` act on `Y`, and let `y ∈ Y`. Let `k_y` be measurable, and let
+`k_{γ • y} (φ(γ) x) = k_y (x)`. If the sum of `‖k_z‖` over the orbit of `y` has finite integral over
+`φ(Γ) \ G`, or `k_y` is integrable over `φ(Γ_y) \ G` for the stabiliser `Γ_y` of `y`, then both
+hold, the sum of the `k_z` over the orbit is integrable over `φ(Γ) \ G`, and
+`∫_{φ(Γ)\G} ∑_{z ∈ Γ y} k_z = ∫_{φ(Γ_y)\G} k_y`. -/
+theorem MonoidHom.integral_tsum_orbit_eq_integral_map_stabilizer {Γ : Type*} [Group Γ]
+    [MulAction Γ Y] (φ : Γ →* G) (hφ : Function.Injective φ) [DiscreteTopology φ.range]
+    {k : Y → G → E} {y : Y} (hk : Measurable (k y))
+    (hk_inv : ∀ (γ : Γ) x, k (γ • y) (φ γ * x) = k y x)
+    (h_fin : ∫⁻ x, ∑' z : orbit Γ y, ‖k z x‖ₑ ∂φ.range.cutoffMeasure μ < ∞ ∨
+      Integrable (k y) (((stabilizer Γ y).map φ).cutoffMeasure μ)) :
+    ∫⁻ x, ∑' z : orbit Γ y, ‖k z x‖ₑ ∂φ.range.cutoffMeasure μ < ∞ ∧
+      Integrable (fun x ↦ ∑' z : orbit Γ y, k z x) (φ.range.cutoffMeasure μ) ∧
+      Integrable (k y) (((stabilizer Γ y).map φ).cutoffMeasure μ) ∧
+      ∫ x, ∑' z : orbit Γ y, k z x ∂φ.range.cutoffMeasure μ =
+        ∫ x, k y x ∂((stabilizer Γ y).map φ).cutoffMeasure μ := by
+  -- The image of `φ` acts on `Y` through the inverse of `φ`.
+  let e : Γ ≃* φ.range := MonoidHom.ofInjective hφ
+  let : MulAction φ.range Y := MulAction.compHom Y e.symm.toMonoidHom
+  have he (γ : Γ) : (e γ : G) = φ γ := MonoidHom.ofInjective_apply hφ
+  have h_smul (γ : Γ) (z : Y) : e γ • z = γ • z := by
+    rw [MulAction.compHom_smul_def, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      e.symm_apply_apply]
+  have h_orbit : orbit φ.range y = orbit Γ y := by
+    ext z
+    simp only [mem_orbit_iff, e.surjective.exists, h_smul]
+  have h_stab : (stabilizer φ.range y).map φ.range.subtype = (stabilizer Γ y).map φ := by
+    ext x
+    simp only [Subgroup.mem_map, e.surjective.exists, mem_stabilizer_iff, h_smul,
+      Subgroup.subtype_apply, he]
+  have h := Subgroup.integral_tsum_orbit_eq_integral_stabilizer (Γ := φ.range) (μ := μ) (y := y)
+    hk (e.surjective.forall.2 fun γ x ↦ by rw [h_smul, he, hk_inv])
+  rw [h_orbit, h_stab] at h
+  exact h h_fin
