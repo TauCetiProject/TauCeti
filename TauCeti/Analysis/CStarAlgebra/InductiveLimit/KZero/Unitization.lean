@@ -46,6 +46,8 @@ namespace CStarInductiveLimit
 
 open NonUnitalStarRingHom (ofClass)
 
+attribute [local instance] Unitization.directedSystem_starMap
+
 variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {A : ι → Type*}
   [∀ i, NonUnitalCStarAlgebra (A i)] {f : ∀ i j, i ≤ j → A i →⋆ₙₐ[ℂ] A j}
   [DirectedSystem A (f · · ·)] {B : Type*} [NonUnitalCStarAlgebra B] {g : ∀ i, A i →⋆ₙₐ[ℂ] B}
@@ -54,19 +56,28 @@ variable (hg : ∀ i j h a, g j (f i j h a) = g i a) (hg₀ : ∀ i a, g i a = 0
   (hd : Dense (⋃ i, Set.range (g i)))
 
 include hg hg₀ hd in
+/-- On the stage `(A i)⁺`, the isomorphism `lim (A i)⁺ ≃ B⁺` induces on `K₀` the map of
+`(g i)⁺`. -/
+private theorem projectionKZero_mapEquiv_unitizationEquiv_map_of (i : ι)
+    (y : ProjectionKZero (Unitization ℂ (A i))) :
+    ProjectionKZero.mapEquiv (unitizationEquiv hg hg₀ hd).toStarRingEquiv
+        (ProjectionKZero.map (ofClass (of (fun i ↦ Unitization ℂ (A i))
+          (fun i j h ↦ (Unitization.starMap (f i j h)).toNonUnitalStarAlgHom) i)) y) =
+      ProjectionKZero.map (ofClass (Unitization.starMap (g i))) y := by
+  rw [ProjectionKZero.mapEquiv_apply, ProjectionKZero.map_map]
+  congr 2
+  ext1 a
+  exact unitizationEquiv_of hg hg₀ hd i a
+
+include hg hg₀ hd in
 /-- **Continuity of `K₀`, surjectivity.** Every class of `K₀(B)` comes from a stage. -/
 theorem exists_unitizationKZero_map_eq (x : UnitizationKZero ℂ B) :
     ∃ i, ∃ y : UnitizationKZero ℂ (A i), UnitizationKZero.map (g i) y = x := by
-  let := Unitization.directedSystem_starMap (f := f)
-  let e := unitizationEquiv hg hg₀ hd
   obtain ⟨i, y, hy⟩ := exists_projectionKZero_map_of_eq
-    ((ProjectionKZero.mapEquiv e.toStarRingEquiv).symm x)
+    ((ProjectionKZero.mapEquiv (unitizationEquiv hg hg₀ hd).toStarRingEquiv).symm x)
   have h : ProjectionKZero.map (ofClass (Unitization.starMap (g i))) y = x := by
-    rw [AddEquiv.eq_symm_apply, ProjectionKZero.mapEquiv_apply, ProjectionKZero.map_map] at hy
-    rw [← hy]
-    congr 2
-    ext1 a
-    exact (unitizationEquiv_of hg hg₀ hd i a).symm
+    rw [AddEquiv.eq_symm_apply, projectionKZero_mapEquiv_unitizationEquiv_map_of] at hy
+    exact hy
   refine ⟨i, ⟨y, ?_⟩, Subtype.ext ((UnitizationKZero.coe_map _ _).trans h)⟩
   rw [UnitizationKZero.mem_iff, ← UnitizationKZero.augmentation_map_starMap (g i), h]
   exact (UnitizationKZero.mem_iff _).1 x.property
@@ -77,20 +88,14 @@ a later stage. -/
 theorem exists_unitizationKZero_map_f_eq_zero_of_map_eq_zero {i : ι}
     {y : UnitizationKZero ℂ (A i)} (hy : UnitizationKZero.map (g i) y = 0) :
     ∃ j, ∃ h : i ≤ j, UnitizationKZero.map (f i j h) y = 0 := by
-  let := Unitization.directedSystem_starMap (f := f)
-  let e := unitizationEquiv hg hg₀ hd
   obtain ⟨j, hij, hj⟩ := exists_projectionKZero_map_f_eq_zero_of_map_of_eq_zero
     (A := fun i ↦ Unitization ℂ (A i))
     (f := fun i j h ↦ (Unitization.starMap (f i j h)).toNonUnitalStarAlgHom)
     (i := i) (y := (y : ProjectionKZero (Unitization ℂ (A i)))) <| by
       refine (injective_iff_map_eq_zero _).1
-        (ProjectionKZero.mapEquiv e.toStarRingEquiv).injective _ ?_
-      rw [ProjectionKZero.mapEquiv_apply, ProjectionKZero.map_map]
-      refine Eq.trans ?_ (congrArg Subtype.val hy)
-      rw [UnitizationKZero.coe_map]
-      congr 2
-      ext1 a
-      exact unitizationEquiv_of hg hg₀ hd i a
+        (ProjectionKZero.mapEquiv (unitizationEquiv hg hg₀ hd).toStarRingEquiv).injective _ ?_
+      rw [projectionKZero_mapEquiv_unitizationEquiv_map_of, ← UnitizationKZero.coe_map]
+      exact congrArg Subtype.val hy
   exact ⟨j, hij, Subtype.ext ((UnitizationKZero.coe_map _ _).trans hj)⟩
 
 /-- **Continuity of `K₀` for the C⋆-inductive limit, surjectivity.** Every class of `K₀` of the
