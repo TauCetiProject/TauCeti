@@ -300,9 +300,12 @@ theorem twoSidedBowenBall_of_isometry (hg : ∀ s, Isometry (g s)) (x : X) (ε :
 
 /-- A point lies in the two-sided Bowen ball of `x` iff, for every `t ≥ 0`, its image under
 `g (-t)` lies in the closed Bowen ball of `g (-t) x` over the horizon `2 * t`. -/
-theorem mem_twoSidedBowenBall_iff_dynamicalDistance_le (hε : 0 ≤ ε) :
+theorem mem_twoSidedBowenBall_iff_dynamicalDistance_le :
     y ∈ g.twoSidedBowenBall x ε ↔
       ∀ t, 0 ≤ t → g.dynamicalDistance (2 * t) (g (-t) x) (g (-t) y) ≤ ε := by
+  rcases lt_or_ge ε 0 with hε | hε
+  · exact iff_of_false (fun h ↦ hε.not_ge (dist_nonneg.trans (h 0)))
+      fun h ↦ hε.not_ge ((g.dynamicalDistance_nonneg _ _ _).trans (h 0 le_rfl))
   simp only [g.dynamicalDistance_le_iff hε, ← g.map_add]
   refine ⟨fun h t _ s _ ↦ h _, fun h t ↦ ?_⟩
   have := h |t| (abs_nonneg t) (t + |t|) ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
@@ -310,9 +313,12 @@ theorem mem_twoSidedBowenBall_iff_dynamicalDistance_le (hε : 0 ≤ ε) :
 
 /-- For `t > 0`, the two-sided Bowen ball of a flow is the set of points tracking the orbit of `x`
 under the time-`t` map at all integer times, for the dynamical distance over the horizon `t`. -/
-theorem mem_twoSidedBowenBall_iff_forall_int (hε : 0 ≤ ε) (ht : 0 < t) :
+theorem mem_twoSidedBowenBall_iff_forall_int (ht : 0 < t) :
     y ∈ g.twoSidedBowenBall x ε ↔
       ∀ k : ℤ, g.dynamicalDistance t (g (k * t) x) (g (k * t) y) ≤ ε := by
+  rcases lt_or_ge ε 0 with hε | hε
+  · exact iff_of_false (fun h ↦ hε.not_ge (dist_nonneg.trans (h 0)))
+      fun h ↦ hε.not_ge ((g.dynamicalDistance_nonneg _ _ _).trans (h 0))
   simp only [g.dynamicalDistance_le_iff hε, ← g.map_add]
   refine ⟨fun h k s _ ↦ h _, fun h s ↦ ?_⟩
   have := h ⌊s / t⌋ (s - ⌊s / t⌋ * t)
