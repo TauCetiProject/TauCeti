@@ -505,9 +505,7 @@ theorem antitone_rayCylinder_rayAddress (r : ℕ → ℕ) :
 
 /-- The cylinders along a ray shrink to the ray itself. -/
 theorem iInter_rayCylinder_rayAddress (r : ℕ → ℕ) : ⋂ n, rayCylinder (rayAddress r n) = {r} := by
-  ext s
-  simp only [mem_iInter, rayCylinder_rayAddress, PiNat.mem_cylinder_iff, mem_singleton_iff]
-  exact ⟨fun h ↦ funext fun i ↦ h (i + 1) i i.lt_succ_self, fun h _ _ _ ↦ h ▸ rfl⟩
+  simpa only [rayCylinder_rayAddress] using PiNat.iInter_cylinder r
 
 /-- **The mass of a single ray is the infimum of the masses of the cylinders along it**, as soon as
 one of them has finite mass. -/
