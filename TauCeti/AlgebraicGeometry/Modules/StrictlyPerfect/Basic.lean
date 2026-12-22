@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Functor
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Retract
+import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -36,6 +38,8 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
   and `prop_shift_iff_of_isStableUnderShift` apply;
 * `isStrictlyPerfect_mappingCone`: the mapping cone of a morphism of strictly perfect complexes is
   strictly perfect (Stacks Tag 08C5);
+* `isStrictlyPerfect_stupidTrunc_embeddingUpIntGE`: the brutal truncation in degrees `≥ m` of a
+  bounded above complex with finite locally free terms is strictly perfect;
 * `isStrictlyPerfect_restrict`: closure under restriction along open immersions;
 * `exists_restrict_free_of_isStrictlyPerfect`: near each point, a strictly perfect complex has
   finite free terms (Stacks Tag 0BCJ);
@@ -197,6 +201,18 @@ theorem isStrictlyPerfect_mappingCone {E F : CochainComplex X.Modules ℤ} (f : 
   ⟨CochainComplex.bounded_mappingCone f hE.1 hF.1, fun i ↦
     (isFiniteLocallyFree X).prop_of_iso (homotopyCofiber.XIsoBiprod f i (i + 1) rfl).symm
       ((isFiniteLocallyFree X).prop_biprod_of_isClosedUnderBinaryProducts (hE.2 (i + 1)) (hF.2 i))⟩
+
+/-- The brutal truncation in degrees `≥ m` of a complex which vanishes in degrees `> b` and has
+finite locally free terms is strictly perfect. -/
+theorem isStrictlyPerfect_stupidTrunc_embeddingUpIntGE {E : CochainComplex X.Modules ℤ} (b : ℤ)
+    [E.IsStrictlyLE b] (hE : ∀ i, isFiniteLocallyFree X (E.X i)) (m : ℤ) :
+    isStrictlyPerfect X (E.stupidTrunc (ComplexShape.embeddingUpIntGE m)) := by
+  refine (isStrictlyPerfect_iff _).2 ⟨(CochainComplex.bounded_iff _ _).2 ⟨m, b, inferInstance,
+    (CochainComplex.isStrictlyLE_iff _ b).2 fun i hi ↦
+      E.isZero_stupidTrunc_X_of_isZero _ (E.isZero_of_isStrictlyLE b i hi)⟩, fun i ↦ ?_⟩
+  exact E.prop_stupidTrunc_X _ (isFiniteLocallyFree X)
+    (fun e h ↦ (isFiniteLocallyFree X).prop_of_iso e h)
+    (fun _ h ↦ (isFiniteLocallyFree X).prop_of_isZero h) (hE i)
 
 end Closure
 
