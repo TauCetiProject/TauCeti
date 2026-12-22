@@ -31,8 +31,8 @@ If `#ι < 2 p` there is no free vector, and `X'` is `0`.
 ## Main results
 
 * `TauCeti.HyperbolicBasis.gram_freeVectors`: the free vectors are orthonormal.
-* `TauCeti.HyperbolicBasis.star_freeVectors_mulVec_dotProduct_freeVectors_mulVec`: the embedding of
-  `X'` is isometric from the standard form to the split form.
+* `TauCeti.HyperbolicBasis.star_freeVectors_mulVec_dotProduct_splitGram_mulVec_freeVectors_mulVec`:
+  the embedding of `X'` is isometric from the standard form to the split form.
 
 ## Attribution
 
@@ -118,7 +118,8 @@ theorem gram_freeVectors :
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
 /-- The embedding of `X'` is isometric from the standard form to the split form. -/
-theorem star_freeVectors_mulVec_dotProduct_freeVectors_mulVec (u w : FreeIndex ι m → A) :
+theorem star_freeVectors_mulVec_dotProduct_splitGram_mulVec_freeVectors_mulVec
+    (u w : FreeIndex ι m → A) :
     star (F.freeVectors ϱ *ᵥ u) ⬝ᵥ splitGram ϱ T *ᵥ F.freeVectors ϱ *ᵥ w = star u ⬝ᵥ w := by
   rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, gram_freeVectors, one_mulVec]
 

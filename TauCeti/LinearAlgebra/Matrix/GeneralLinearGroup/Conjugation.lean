@@ -45,7 +45,8 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
   `g⁻¹ (g v) = v` and `g (g⁻¹ v) = v`; `Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq`:
   a vector fixed by `g` is fixed by `g⁻¹`.
 * `Matrix.GeneralLinearGroup.inv_mulVec_mem_span_of_forall_sub_mem_span`: if `g` is unitriangular
-  on `e₀, …, e_{l-1}`, then `g⁻¹` maps their span into itself.
+  on the vectors `e_b`, `b < l`, indexed by a well-founded preorder, then `g⁻¹` maps their span into
+  itself.
 * `Matrix.GeneralLinearGroup.ne_zero_of_mulVec_eq_smul`: `g` acts on a nonzero eigenvector by a
   nonzero scalar.
 * `Matrix.GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv`: `g (g⁻¹ X h) h⁻¹ = X` for a
@@ -144,10 +145,11 @@ theorem inv_mulVec_eq_of_mulVec_eq [Semiring R] {g : GL n R} {v : n → R}
   conv_lhs => rw [← hv]
   exact inv_mulVec_mulVec g v
 
-/-- If `g ∈ GL n R` is unitriangular on the vectors `e_b`, `b < l`, that is `g e_b - e_b` lies in
-the span of the `e_c`, `c < b`, then `g⁻¹` maps the span of the `e_b`, `b < l`, into itself. -/
-theorem inv_mulVec_mem_span_of_forall_sub_mem_span [CommRing R] (e : ℕ → n → R) {l : ℕ}
-    {g : GL n R}
+/-- Let the vectors `e_b` be indexed by a well-founded preorder, such as `ℕ`. If `g ∈ GL n R` is
+unitriangular on the `e_b`, `b < l`, that is `g e_b - e_b` lies in the span of the `e_c`, `c < b`,
+then `g⁻¹` maps the span of the `e_b`, `b < l`, into itself. -/
+theorem inv_mulVec_mem_span_of_forall_sub_mem_span [CommRing R] {κ : Type*} [Preorder κ]
+    [WellFoundedLT κ] (e : κ → n → R) {l : κ} {g : GL n R}
     (hg : ∀ b < l, (g : Matrix n n R) *ᵥ e b - e b ∈ Submodule.span R (e '' Set.Iio b))
     {v : n → R} (hv : v ∈ Submodule.span R (e '' Set.Iio l)) :
     (g⁻¹ : GL n R) *ᵥ v ∈ Submodule.span R (e '' Set.Iio l) := by
