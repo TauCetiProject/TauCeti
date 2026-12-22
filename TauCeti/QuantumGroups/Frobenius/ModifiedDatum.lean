@@ -196,11 +196,6 @@ theorem mem_modifiedWeightLattice_iff (L : ℕ) (x : X) :
   exact forall_congr' fun i ↦ by
     rw [weightResidue_apply, Pi.zero_apply, ZMod.intCast_zmod_eq_zero_iff_dvd]
 
-/-- Membership in the modified weight lattice in terms of the coweights `⟨λ, hᵢ⟩`. -/
-theorem mem_modifiedWeightLattice_iff_coweight (L : ℕ) (x : X) :
-    x ∈ D.modifiedWeightLattice L ↔ ∀ i, (D.frobeniusOrder L i : ℤ) ∣ D.coweight x i := by
-  simp only [mem_modifiedWeightLattice_iff, coweight_def]
-
 @[simp]
 theorem modifiedWeightLattice_one : D.modifiedWeightLattice 1 = ⊤ := by
   ext x
@@ -228,10 +223,10 @@ theorem Nondivisible.mem_modifiedWeightLattice_iff_exists_nsmul {D : CartanDatum
     (h : D.Nondivisible L) (hD : Function.Bijective D.coweight) {x : X} :
     x ∈ D.modifiedWeightLattice L ↔ ∃ y, L • y = x := by
   refine ⟨fun hx => ?_, ?_⟩
-  · choose c hc using (D.mem_modifiedWeightLattice_iff_coweight L x).1 hx
+  · choose c hc using (h.mem_modifiedWeightLattice_iff x).1 hx
     obtain ⟨y, hy⟩ := hD.2 c
     refine ⟨y, hD.1 (funext fun i => ?_)⟩
-    rw [coweight_nsmul, hy, hc, h.frobeniusOrder_eq, nsmul_eq_mul]
+    rw [coweight_nsmul, hy, coweight_def, hc, nsmul_eq_mul]
   · rintro ⟨y, rfl⟩
     exact D.nsmul_mem_modifiedWeightLattice L y
 
