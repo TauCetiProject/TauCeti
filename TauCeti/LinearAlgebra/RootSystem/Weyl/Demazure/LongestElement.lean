@@ -68,6 +68,7 @@ Since `Δ` is not a zero divisor, `D_{w₀}(e^λ)` is the unique element of `ℤ
   character formula** `Δ · χ(λ) = ∑_w sgn(w) e^{w ⬝ λ}`, which characterizes `χ(λ)`.
 * `RootPairing.weylCharacter_eq_prod_map_demazureOperator`: `χ(λ) = D_{w₀}(e^λ)` along every
   reduced word of `w₀`.
+* `RootPairing.isWeylInvariant_weylCharacter`: `χ(λ)` is Weyl invariant.
 * `RootPairing.weylCharacter_add_of_mem_corootKer`: `χ(λ + z) = e^z χ(λ)` for a weight `z` killed by
   every coroot.
 
@@ -189,6 +190,13 @@ alternatization of `e^λ`. -/
 theorem weylDenominator_mul_weylCharacter (lam : M) :
     weylDenominator P b * weylCharacter P b lam = dotAlternatization P b (single lam 1) :=
   weylDenominator_mul_prod_map_demazureOperator P b
+    (P.exists_isReduced_forall_isLeftDescent b).choose_spec.1
+    (P.exists_isReduced_forall_isLeftDescent b).choose_spec.2 _
+
+omit [Fintype P.weylGroup] in
+/-- **The Weyl character is Weyl invariant.** -/
+theorem isWeylInvariant_weylCharacter (lam : M) : IsWeylInvariant P (weylCharacter P b lam) :=
+  isWeylInvariant_prod_map_demazureOperator P b
     (P.exists_isReduced_forall_isLeftDescent b).choose_spec.1
     (P.exists_isReduced_forall_isLeftDescent b).choose_spec.2 _
 

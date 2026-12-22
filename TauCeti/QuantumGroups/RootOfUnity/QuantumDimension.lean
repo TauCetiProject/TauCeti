@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
-import Mathlib.Algebra.BigOperators.Field
+import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Basic
 
 /-!
 # The quantum Weyl dimension
@@ -44,14 +44,15 @@ formula (`TauCeti.sum_coeff_mul_prod_coroot'_weylVector_eq`), carried out in the
 `θ_y : e^μ ↦ v^{(y, μ)}` for a weight `y`.
 
 * `v^{(y, ρ)} θ_y(Δ) = ∏_{β>0} (v^{(y, β)/2} - v^{-(y, β)/2})` for the Weyl denominator `Δ`, since
-  `2ρ` is the sum of the positive roots.
+  `2ρ` is the sum of the positive roots (`RootPairing.single_mul_mapDomainRingHom_weylDenominator`).
 * Applying `θ_y` to the Weyl denominator identity `J(1) = Δ`
   (`RootPairing.dotAlternatization_one`), which holds for every root datum, gives the alternating
-  sum `∑_w sgn(w) v^{(y, w(2ρ))/2}` as the same product.
+  sum `∑_w sgn(w) v^{(y, w(2ρ))/2}` as the same product
+  (`RootPairing.sum_weylSign_smul_single_eq_prod`).
 * With `y = 2ρ`, the character formula `Δ χ(λ) = ∑_w sgn(w) e^{w ⬝ λ}` turns
   `v^{(2ρ, ρ)} θ_{2ρ}(Δ) θ_{2ρ}(χ(λ))` into `∑_w sgn(w) v^{(2ρ, w(2λ + 2ρ))/2}`, and the
-  invariance of the form together with `w ↦ w⁻¹` makes this the alternating sum of the second
-  point for `y = 2λ + 2ρ`.
+  invariance of the form (`RootPairing.apply_weylGroup_smul_of_apply_root_eq`) together with
+  `w ↦ w⁻¹` makes this the alternating sum of the second point for `y = 2λ + 2ρ`.
 
 Comparing the two products and cancelling the common factor `(v - v⁻¹)^{|Φ⁺|}` gives the formula
 in `ℤ[v, v⁻¹]`.
@@ -172,66 +173,6 @@ section Formula
 
 variable {d} {B : M →ₗ[ℤ] M →ₗ[ℤ] ℚ}
 
-omit [Finite ι] [P.IsReduced] in
-/-- A symmetric form with `(β, x) = d_β ⟨x, β^∨⟩` is invariant under the reflection in `β`. -/
-private theorem apply_reflection_reflection (hsymm : ∀ x y, B x y = B y x)
-    (hB : ∀ i x, B (P.root i) x = d i * P.coroot' i x) (i : ι) (x y : M) :
-    B (P.reflection i x) (P.reflection i y) = B x y := by
-  have h2 : P.coroot' i (P.root i) = 2 := by
-    rw [root_coroot'_eq_pairing, pairing_same]
-  simp only [reflection_apply, map_sub, map_zsmul, LinearMap.sub_apply, LinearMap.smul_apply,
-    zsmul_eq_mul, hsymm x (P.root i), hB, h2]
-  ring
-
-omit [Finite ι] [P.IsReduced] in
-/-- A symmetric form with `(β, x) = d_β ⟨x, β^∨⟩` is invariant under the Weyl group. -/
-private theorem apply_weylGroup_smul (hsymm : ∀ x y, B x y = B y x)
-    (hB : ∀ i x, B (P.root i) x = d i * P.coroot' i x) (w : P.weylGroup) (x y : M) :
-    B (w • x) (w • y) = B x y := by
-  revert x y
-  obtain ⟨g, hg⟩ := w
-  induction hg using weylGroup.induction with
-  | mem i => simpa using apply_reflection_reflection P hsymm hB i
-  | one => simp
-  | mul g₁ g₂ hg₁ hg₂ hg₁' hg₂' =>
-    intro x y
-    rw [← Submonoid.mk_mul_mk _ _ _ hg₁ hg₂, mul_smul, mul_smul, hg₁', hg₂']
-
-omit [P.IsReduced] in
-/-- The specialized Weyl denominator: `v^{g(2ρ)/2} θ_g(Δ) = ∏_{β>0} (v^{g(β)/2} - v^{-g(β)/2})` in
-`ℤ[ℚ]`, for the specialization `θ_g : e^μ ↦ v^{g(μ)}` along an additive map `g`. -/
-private theorem single_mul_mapDomainRingHom_weylDenominator (g : M →+ ℚ) :
-    single (g (twoWeylVector P b) / 2) 1 * mapDomainRingHom ℤ g (weylDenominator P b) =
-      ∏ i ∈ posRootsFinset P b,
-        (single (g (P.root i) / 2) (1 : ℤ) - single (-(g (P.root i) / 2)) 1) := by
-  have hsingle : single (g (twoWeylVector P b) / 2) (1 : ℤ) =
-      ∏ i ∈ posRootsFinset P b, single (g (P.root i) / 2) (1 : ℤ) := by
-    rw [prod_single, Finset.prod_const_one, twoWeylVector_def, map_sum, Finset.sum_div]
-  rw [hsingle, weylDenominator_def, map_prod, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [map_sub, map_one, mapDomainRingHom_apply, mapDomain_single, mul_sub, mul_one,
-    single_mul_single, mul_one, map_neg]
-  congr 2
-  ring
-
-/-- The specialized Weyl denominator identity: `∑_w sgn(w) v^{g(w(2ρ))/2}` is
-`∏_{β>0} (v^{g(β)/2} - v^{-g(β)/2})` in `ℤ[ℚ]`, for every additive map `g`. -/
-private theorem sum_weylSign_smul_single_eq_prod [Fintype P.weylGroup] (g : M →+ ℚ) :
-    ∑ w : P.weylGroup, ((weylSign P b w : ℤ) • single (g (w • twoWeylVector P b) / 2) (1 : ℤ)) =
-      ∏ i ∈ posRootsFinset P b,
-        (single (g (P.root i) / 2) (1 : ℤ) - single (-(g (P.root i) / 2)) 1) := by
-  rw [← single_mul_mapDomainRingHom_weylDenominator, ← dotAlternatization_one, one_def,
-    dotAlternatization_single, map_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun w _ ↦ ?_
-  have hw := congrArg g (smul_twoWeylVector_sub_twoWeylVector P b w)
-  rw [map_sub, map_zsmul] at hw
-  rw [map_zsmul, mapDomainRingHom_apply, mapDomain_single, mul_smul_comm, single_mul_single,
-    mul_one, smul_zero, zero_sub, map_neg]
-  congr 2
-  simp only [zsmul_eq_mul] at hw
-  push_cast at hw
-  linarith
-
 /-- The specialized Weyl numerator: `v^{(2ρ, 2ρ)/2} θ_{2ρ}(J(e^λ))` is the alternating sum
 `∑_w sgn(w) v^{(2λ + 2ρ, w(2ρ))/2}` in `ℤ[ℚ]`. -/
 private theorem single_mul_mapDomainRingHom_dotAlternatization [Fintype P.weylGroup]
@@ -250,12 +191,15 @@ private theorem single_mul_mapDomainRingHom_dotAlternatization [Fintype P.weylGr
   rw [map_sub, map_zsmul] at hw
   -- move `w` across the form: `(2ρ, w y) = (w⁻¹ (2ρ), y) = (y, w⁻¹ (2ρ))`
   have hinv : B σ (w • ((2 : ℤ) • lam + σ)) = B ((2 : ℤ) • lam + σ) (w⁻¹ • σ) := by
-    rw [← apply_weylGroup_smul P hsymm hB w⁻¹, inv_smul_smul, hsymm]
-  rw [Equiv.inv_apply, map_inv, Int.units_inv_eq_self, map_zsmul, mapDomainRingHom_apply,
-    mapDomain_single, mul_smul_comm, single_mul_single, mul_one, LinearMap.toAddMonoidHom_coe,
-    ← hinv, smul_add, smul_comm w (2 : ℤ) lam, map_add, map_zsmul]
+    rw [← apply_weylGroup_smul_of_apply_root_eq (d := fun i ↦ (d i : ℚ)) hsymm
+      (by simpa using hB) w⁻¹, inv_smul_smul, hsymm]
+  simp only [Equiv.inv_apply, map_inv, Int.units_inv_eq_self]
+  simp only [map_zsmul, mapDomainRingHom_apply, mapDomain_single, mul_smul_comm,
+    single_mul_single, mul_one, LinearMap.toAddMonoidHom_coe]
+  rw [← hinv]
   congr 2
-  simp only [map_sub, zsmul_eq_mul] at hw ⊢
+  rw [smul_add, smul_comm w (2 : ℤ) lam]
+  simp only [map_add, map_sub, map_zsmul, zsmul_eq_mul] at hw ⊢
   push_cast at hw ⊢
   linarith
 
@@ -306,11 +250,13 @@ private theorem qWeylDimension_mul_prod_T_sub_T_neg (hsymm : ∀ x y, B x y = B 
   -- the specialization along `(2ρ, -)` factors through `ℤ[v, v⁻¹]`
   have hθ : castExponent (P.qWeylDimension b d lam) =
       mapDomainRingHom ℤ (B (twoWeylVector P b)).toAddMonoidHom (weylCharacter P b lam) := by
-    rw [qWeylDimension_def, castExponent, ← LinearMap.toAddMonoidHom_coe, ← mapDomainRingHom_apply,
-      ← RingHom.comp_apply, ← mapDomainRingHom_comp]
-    congr 3
-    ext x
-    simp [twoRhoPairing_eq P b hB]
+    have hcomp : castExponent.comp (mapDomainRingHom ℤ (P.twoRhoPairing b d).toAddMonoidHom) =
+        mapDomainRingHom ℤ (B (twoWeylVector P b)).toAddMonoidHom := by
+      rw [← mapDomainRingHom_comp]
+      congr 1
+      ext x
+      simp [twoRhoPairing_eq P b hB]
+    exact RingHom.congr_fun hcomp _
   have hfac : ∀ x : M, castExponent (∏ i ∈ posRootsFinset P b,
       (T (P.shiftedPairing b d x i) - T (-P.shiftedPairing b d x i))) =
       ∏ i ∈ posRootsFinset P b,
