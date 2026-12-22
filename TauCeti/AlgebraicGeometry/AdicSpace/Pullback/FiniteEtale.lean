@@ -34,8 +34,10 @@ chart of `f` at `g y` and a stably sheafy affinoid open neighbourhood of `y` lyi
 * `TauCeti.AdicSpace.exists_isPullback_comapOfPair_of_isFiniteEtale`: the base change of a finite
   étale morphism of affinoids along a stably sheafy affinoid is finite étale, and compatible points
   lift to it.
-* `TauCeti.AdicSpace.IsLocallyStablySheafy.exists_isPullback_comapOfPair_of_isFiniteEtale`: the
-  same along stably sheafy affinoid open neighbourhoods lying over a finite étale chart.
+* `TauCeti.AdicSpace.IsLocallyStablySheafy.exists_isPullback_comapOfPair_of_isFiniteEtale`: if `Y`
+  is locally stably sheafy, every point of `Y` over the base `Spa(A, A⁺)` of a finite étale chart
+  lies in the image of an open immersion `V ⟶ Y` such that the base change of the chart along `V` is
+  finite étale, and compatible points lift to it.
 * `TauCeti.AdicSpace.IsFiniteEtale.hasPullback`: existence of the fibre product.
 * `TauCeti.AdicSpace.IsFiniteEtale.of_isPullback`: finite étale morphisms are stable under base
   change to a locally stably sheafy adic space.
