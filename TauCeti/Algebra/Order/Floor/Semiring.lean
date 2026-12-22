@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Algebra.Order.Sub.Defs
-import Mathlib.Algebra.Order.Sub.Basic
 
 /-!
 # The natural floor and truncated subtraction
@@ -26,8 +25,8 @@ public section
 
 namespace Nat
 
-variable {R : Type*} [Semiring R] [LinearOrder R] [FloorSemiring R] [Sub R] [OrderedSub R]
-  [ExistsAddOfLE R] [IsStrictOrderedRing R]
+variable {R : Type*} [Semiring R] [LinearOrder R] [FloorSemiring R] [IsOrderedAddMonoid R] [Sub R]
+  [OrderedSub R] [ExistsAddOfLE R]
 
 /-- A nonnegative element is the sum of its natural floor and the remaining part. -/
 theorem floor_add_self_tsub_floor {a : R} (ha : 0 ≤ a) :
@@ -40,7 +39,6 @@ theorem self_tsub_floor_lt_one (a : R) : a - ⌊a⌋₊ < 1 := by
   · refine lt_of_not_ge fun h ↦ (lt_floor_add_one a).not_ge ?_
     calc (⌊a⌋₊ : R) + 1 ≤ ⌊a⌋₊ + (a - ⌊a⌋₊) := by gcongr
       _ = a := floor_add_self_tsub_floor ha
-  · rw [floor_of_nonpos ha, cast_zero]
-    exact (tsub_le_iff_left.2 (zero_add a).ge).trans_lt (ha.trans_lt one_pos)
+  · simpa [floor_of_nonpos ha] using lt_floor_add_one a
 
 end Nat
