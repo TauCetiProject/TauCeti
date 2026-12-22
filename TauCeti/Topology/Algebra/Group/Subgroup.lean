@@ -118,6 +118,9 @@ series of a profinite group.
   `AddSubgroup.isClosed_of_weaklyLocallyCompactSpace`.
 * `Subgroup.isCompact_sup_of_le_normalizer`: the join of two compact subgroups, the first
   normalizing the second, is compact.
+* `Subgroup.isClosed_sup_of_le_normalizer`: the join of a closed subgroup and a compact subgroup
+  that normalizes it is closed; the additive version is
+  `AddSubgroup.isClosed_sup_of_le_normalizer`.
 * `Subgroup.isCompact_conj_smul`: a conjugate of a compact subgroup is compact.
 * `Subgroup.isOpen_map_conj_iff`: a conjugate of a subgroup is open exactly when the subgroup is.
 * `Subgroup.maximal_isCompact_iff_exists_eq_conj_smul`: if every compact subgroup is conjugate
@@ -356,6 +359,15 @@ theorem isCompact_sup_of_le_normalizer [ContinuousMul G] {H N : Subgroup G}
     IsCompact ((H ⊔ N : Subgroup G) : Set G) := by
   rw [coe_mul_of_left_le_normalizer_right _ _ hHN]
   exact hH.mul hN
+
+/-- The join of a closed subgroup and a compact subgroup that normalizes it is closed. -/
+@[to_additive /-- The join of a closed additive subgroup and a compact additive subgroup
+that normalizes it is closed. -/]
+theorem isClosed_sup_of_le_normalizer {N H : Subgroup G}
+    (hN : IsClosed (N : Set G)) (hH : IsCompact (H : Set G))
+    (hHN : H ≤ normalizer (N : Set G)) : IsClosed (↑(N ⊔ H) : Set G) := by
+  rw [coe_mul_of_right_le_normalizer_left _ _ hHN]
+  exact hN.mul_right_of_isCompact hH
 
 omit [IsTopologicalGroup G] in
 open scoped Pointwise in
