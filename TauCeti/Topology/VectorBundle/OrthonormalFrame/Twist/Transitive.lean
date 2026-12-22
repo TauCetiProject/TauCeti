@@ -339,8 +339,8 @@ private theorem twistMap_smul {x : X} (z : FiberProd s.P (differenceBundle s t h
     (g : G × H) :
     twistMap hμ₁ hker hι (op g • z) = op (μ g) • twistMap hμ₁ hker hι z := by
   obtain ⟨r, h, hz⟩ := Extend.exists_mk z.snd
-  rw [← FiberProd.mk_fst_snd z, ← hz, ← Prod.mk.eta (p := g), FiberProd.op_smul_mk, Extend.smul_mk,
-    twistMap_mk, twistMap_mk, smul_smul, ← op_mul, division_smul_right,
+  rw [← FiberProd.mk_fst_snd z, ← hz, ← Prod.mk.eta (p := g), FiberProd.op_smul_mk,
+    Extend.op_smul_mk, twistMap_mk, twistMap_mk, smul_smul, ← op_mul, division_smul_right,
     MonoidHom.apply_eq_mul_apply_one_mk_of_comp_inl_eq_id hμ₁ g.1]
   congr 2
   rw [μ.apply_one_mk_mul]
