@@ -157,6 +157,7 @@ theorem moduleCatEnrichedOrdinaryCategory_eHomWhiskerLeft (X : C) {Y Z : C}
     ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply, moduleCatEnrichedOrdinaryCategory_eHomEquiv,
     moduleCatEnrichedCategory_eComp_hom_tmul, ModuleCat.hom_ofHom]
+  -- The span-singleton map evaluates at the unit as `(1 : R) • g`, and `rightComp` as `f ≫ g`.
   change f ≫ ((1 : R) • g) = f ≫ g
   rw [one_smul]
 
@@ -183,6 +184,7 @@ theorem moduleCatEnrichedOrdinaryCategory_eHomWhiskerRight {X Y : C} (f : X ⟶ 
     ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
     ModuleCat.MonoidalCategory.whiskerRight_apply, moduleCatEnrichedOrdinaryCategory_eHomEquiv,
     moduleCatEnrichedCategory_eComp_hom_tmul, ModuleCat.hom_ofHom]
+  -- The span-singleton map evaluates at the unit as `(1 : R) • f`, and `leftComp` as `f ≫ g`.
   change ((1 : R) • f) ≫ g = f ≫ g
   rw [one_smul]
 
