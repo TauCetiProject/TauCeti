@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
-public import TauCeti.Topology.Algebra.Group.FiniteComponents
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteComponents
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.PointTopology.RealComponents
 

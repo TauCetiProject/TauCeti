@@ -139,6 +139,11 @@ theorem conjugation_conjugation (x : WithConv (H →ₐ[ℂ] ℂ)) :
     F.conjugation (F.conjugation x) = x :=
   F.point_ext fun a ↦ by simp
 
+/-- The conjugation of a real form is its own inverse. -/
+@[simp]
+theorem conjugation_symm : F.conjugation.symm = F.conjugation :=
+  ContinuousMulEquiv.ext fun x ↦ F.conjugation.symm_apply_eq.mpr (F.conjugation_conjugation x).symm
+
 /-- The conjugation of a real form, as a function, is an involution. -/
 theorem involutive_conjugation : Function.Involutive F.conjugation := F.conjugation_conjugation
 
@@ -271,32 +276,6 @@ end RealPoints
 
 section FiniteType
 
-/-- When `H` is of finite type, finitely many functions defined over `ℝ` generate `H`. -/
-theorem exists_finset_adjoin_eq_top [Algebra.FiniteType ℂ H] :
-    ∃ s : Finset F.coordinateRing,
-      Algebra.adjoin ℂ ((fun a ↦ F.equiv (1 ⊗ₜ a)) '' (s : Set F.coordinateRing)) = ⊤ := by
-  classical
-  obtain ⟨t, ht⟩ := Algebra.FiniteType.out (R := ℂ) (A := H)
-  have key (z : ℂ ⊗[ℝ] F.coordinateRing) : ∃ s : Finset F.coordinateRing,
-      F.equiv z ∈ Algebra.adjoin ℂ ((fun a ↦ F.equiv (1 ⊗ₜ a)) '' (s : Set F.coordinateRing)) := by
-    induction z using TensorProduct.inductionOn with
-    | add y z hy hz =>
-      obtain ⟨s, hs⟩ := hy
-      obtain ⟨u, hu⟩ := hz
-      refine ⟨s ∪ u, ?_⟩
-      rw [map_add]
-      exact add_mem (Algebra.adjoin_mono (Set.image_mono (by simp)) hs)
-        (Algebra.adjoin_mono (Set.image_mono (by simp)) hu)
-    | tmul c a =>
-      refine ⟨{a}, ?_⟩
-      rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul]
-      exact Subalgebra.smul_mem _ (Algebra.subset_adjoin (Set.mem_image_of_mem _ (by simp))) c
-  choose s hs using fun h : H ↦ key (F.equiv.symm h)
-  refine ⟨t.biUnion s, top_le_iff.mp (ht ▸ Algebra.adjoin_le fun h hh ↦ ?_)⟩
-  have h1 := hs h
-  rw [BialgEquiv.apply_symm_apply] at h1
-  exact Algebra.adjoin_mono (Set.image_mono (Finset.subset_biUnion_of_mem s hh)) h1
-
 /-- The coordinate ring of a real form is of finite type over `ℝ` when `H` is of finite type over
 `ℂ`. -/
 instance instFiniteTypeCoordinateRing [Algebra.FiniteType ℂ H] :
@@ -304,6 +283,20 @@ instance instFiniteTypeCoordinateRing [Algebra.FiniteType ℂ H] :
   have : Algebra.FiniteType ℂ (ℂ ⊗[ℝ] F.coordinateRing) :=
     .equiv inferInstance (F.equiv.symm : H ≃ₐ[ℂ] _)
   exact .of_finiteType_tensorProduct_of_faithfullyFlat ℂ
+
+/-- When `H` is of finite type, finitely many functions defined over `ℝ` generate `H`. -/
+theorem exists_finset_adjoin_eq_top [Algebra.FiniteType ℂ H] :
+    ∃ s : Finset F.coordinateRing,
+      Algebra.adjoin ℂ ((fun a ↦ F.equiv (1 ⊗ₜ a)) '' (s : Set F.coordinateRing)) = ⊤ := by
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := ℝ) (A := F.coordinateRing)
+  refine ⟨s, ?_⟩
+  let e : ℂ ⊗[ℝ] F.coordinateRing →ₐ[ℂ] H := (F.equiv : ℂ ⊗[ℝ] F.coordinateRing ≃ₐ[ℂ] H)
+  have he : Function.Surjective e := EquivLike.surjective F.equiv
+  rw [show (fun a ↦ F.equiv (1 ⊗ₜ a)) '' (s : Set F.coordinateRing) =
+      e '' ((1 ⊗ₜ[ℝ] ·) '' (s : Set F.coordinateRing)) from (Set.image_image _ _ _).symm,
+    Algebra.adjoin_image, Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := ℂ) _ hs,
+    Algebra.map_top, AlgHom.range_eq_top]
+  exact he
 
 /-- **The conjugation of a real form is coordinatewise complex conjugation** in a closed embedding
 of `H(ℂ)` in affine space by finitely many regular functions generating `H`. -/

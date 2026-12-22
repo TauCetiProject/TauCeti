@@ -24,6 +24,9 @@ finitely many components itself.
 * `OpenSubgroup.connectedComponentOfOne_le`: it is contained in every open subgroup.
 * `OpenSubgroup.finiteIndex_of_finite_connectedComponents`: open subgroups have finite index.
 * `OpenSubgroup.instFiniteConnectedComponents`: open subgroups have finitely many components.
+
+Each has an additive version for `OpenAddSubgroup`, such as
+`OpenAddSubgroup.connectedComponentOfZero`.
 -/
 
 public section
@@ -37,6 +40,8 @@ variable (G : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- The identity component of a topological group with finitely many connected components, as an
 open subgroup. -/
+@[to_additive /-- The identity component of an additive topological group with finitely many
+connected components, as an open additive subgroup. -/]
 def connectedComponentOfOne : OpenSubgroup G where
   toSubgroup := Subgroup.connectedComponentOfOne G
   isOpen' := by
@@ -44,23 +49,28 @@ def connectedComponentOfOne : OpenSubgroup G where
     exact ConnectedComponents.discreteTopology_iff.mp inferInstance 1
 
 /-- The subgroup underlying the open identity component is the identity component. -/
-@[simp]
+@[to_additive (attr := simp) /-- The additive subgroup underlying the open identity component is
+the identity component. -/]
 theorem toSubgroup_connectedComponentOfOne :
     (connectedComponentOfOne G : Subgroup G) = Subgroup.connectedComponentOfOne G := (rfl)
 
 /-- Membership in the open identity component is membership in the component of `1`. -/
-@[simp]
+@[to_additive (attr := simp) /-- Membership in the open identity component is membership in the
+component of `0`. -/]
 theorem mem_connectedComponentOfOne {g : G} :
     g ∈ connectedComponentOfOne G ↔ g ∈ Subgroup.connectedComponentOfOne G := Iff.rfl
 
 variable {G}
 
 /-- The identity component is contained in every open subgroup. -/
+@[to_additive /-- The identity component is contained in every open additive subgroup. -/]
 theorem connectedComponentOfOne_le (U : OpenSubgroup G) : connectedComponentOfOne G ≤ U :=
   Subgroup.connectedComponentOfOne_le_of_isOpen U.isOpen
 
 /-- An open subgroup of a topological group with finitely many connected components has finite
 index. -/
+@[to_additive /-- An open additive subgroup of an additive topological group with finitely many
+connected components has finite index. -/]
 instance finiteIndex_of_finite_connectedComponents (U : OpenSubgroup G) :
     (U : Subgroup G).FiniteIndex := by
   have hc : Continuous (QuotientGroup.mk : G → G ⧸ (U : Subgroup G)) := continuous_quotient_mk'
@@ -72,6 +82,8 @@ instance finiteIndex_of_finite_connectedComponents (U : OpenSubgroup G) :
 
 /-- An open subgroup of a topological group with finitely many connected components has finitely
 many connected components. -/
+@[to_additive /-- An open additive subgroup of an additive topological group with finitely many
+connected components has finitely many connected components. -/]
 instance instFiniteConnectedComponents (U : OpenSubgroup G) :
     Finite (ConnectedComponents U) :=
   U.isClopen.finite_connectedComponents

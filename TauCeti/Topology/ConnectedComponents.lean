@@ -19,6 +19,7 @@ public import Mathlib.Topology.Sets.Closeds
 public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Compactness.LocallyFinite
+import Mathlib.Topology.Connected.CardComponents
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.IntermediateValue
@@ -1249,16 +1250,10 @@ theorem _root_.Continuous.finite_connectedComponents_of_surjective
 /-- A clopen subspace of a space with finitely many connected components has finitely many
 connected components. -/
 theorem _root_.IsClopen.finite_connectedComponents [Finite (ConnectedComponents X)] {s : Set X}
-    (hs : IsClopen s) : Finite (ConnectedComponents s) := by
-  refine Finite.of_injective
-    (continuous_subtypeVal : Continuous (Subtype.val : s → X)).connectedComponentsMap ?_
-  intro a b h
-  obtain ⟨a, rfl⟩ := ConnectedComponents.surjective_coe a
-  obtain ⟨b, rfl⟩ := ConnectedComponents.surjective_coe b
-  have hab : a.val ∈ connectedComponent b.val := ConnectedComponents.coe_eq_coe'.mp h
-  exact ConnectedComponents.mk_eq_mk_iff_mem_connectedComponentIn.mpr
-    (isPreconnected_connectedComponent.subset_connectedComponentIn mem_connectedComponent
-      (hs.connectedComponent_subset b.property) hab)
+    (hs : IsClopen s) : Finite (ConnectedComponents s) :=
+  hs.isOpen.isOpenMap_subtypeVal.finite_connectedComponents_of_finite_preimage_singleton
+    hs.isClosed.isClosedMap_subtypeVal continuous_subtypeVal
+    fun _ ↦ (Set.finite_singleton _).preimage Subtype.val_injective.injOn
 
 /-- A space with finitely many irreducible components has finitely many connected components. -/
 theorem finite_connectedComponents_of_finite_irreducibleComponents

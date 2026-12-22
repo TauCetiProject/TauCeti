@@ -22,6 +22,8 @@ identity component of that group (`TauCeti.RealReductiveDatum.identityComponent`
 
 * `TauCeti.RealForm.reductive`: a real form of a reductive group is reductive.
 * `TauCeti.RealForm.realReductiveDatum`: the real reductive datum of all real points of a real form.
+* `TauCeti.RealForm.existsUnique_bialgEquiv_of_reductive`: a real form of a reductive group is
+  determined by its conjugation, up to a unique isomorphism over the identity of the complex group.
 * `TauCeti.RealForm.conjugation_eq_iff_of_reductive`: a real form of a reductive group is determined
   by its conjugation, up to an isomorphism over the identity of the complex group.
 -/
@@ -50,15 +52,25 @@ noncomputable def realReductiveDatum (F : RealForm H) (hH : reductiveCommHopfAlg
   reductive := F.reductive hH
   points := ⊤
 
+/-- **A real form of a connected reductive group over `ℂ` is determined by its conjugation.** Two
+real forms with the same conjugation are isomorphic by exactly one isomorphism over the identity of
+the complex group. -/
+theorem existsUnique_bialgEquiv_of_reductive (hH : reductiveCommHopfAlgProperty ℂ H)
+    {F G : RealForm H} (h : F.conjugation = G.conjugation) :
+    ∃! α : F.coordinateRing ≃ₐc[ℝ] G.coordinateRing,
+      ∀ a, G.equiv (1 ⊗ₜ α a) = F.equiv (1 ⊗ₜ a) := by
+  have : Algebra.Smooth ℂ H := hH.smooth
+  have : IsReduced H := isReduced_of_smooth ℂ H
+  exact existsUnique_bialgEquiv h
+
 /-- Two real forms of a connected reductive group over `ℂ` have the same conjugation exactly when
 they are isomorphic over the identity of the complex group. -/
 theorem conjugation_eq_iff_of_reductive (hH : reductiveCommHopfAlgProperty ℂ H)
     {F G : RealForm H} :
     F.conjugation = G.conjugation ↔
       ∃ α : F.coordinateRing ≃ₐc[ℝ] G.coordinateRing,
-        ∀ a, G.equiv (1 ⊗ₜ α a) = F.equiv (1 ⊗ₜ a) := by
-  have : Algebra.Smooth ℂ H := hH.smooth
-  have : IsReduced H := isReduced_of_smooth ℂ H
-  exact conjugation_eq_iff
+        ∀ a, G.equiv (1 ⊗ₜ α a) = F.equiv (1 ⊗ₜ a) :=
+  ⟨fun h ↦ (existsUnique_bialgEquiv_of_reductive hH h).exists,
+    fun ⟨α, hα⟩ ↦ conjugation_eq_of_bialgEquiv α hα⟩
 
 end TauCeti.RealForm
