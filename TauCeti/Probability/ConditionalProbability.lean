@@ -33,7 +33,8 @@ of its conditional measures on the fibres weighted by their masses,
 This extends Mathlib's `ProbabilityTheory.sum_meas_smul_cond_fiber` from finite measures and
 finite value spaces. The fibre condition on measurability holds, for example, if `f` is
 almost-everywhere measurable and singletons in its codomain are measurable. Fibres of mass
-zero contribute nothing.
+zero contribute nothing. The weight cancels the normalization on any event of finite mass,
+even if the event is not measurable (`ProbabilityTheory.measure_smul_cond`).
 
 The real conditional mass of `t` given a null-measurable event `s` is `μ.real (s ∩ t) / μ.real s`
 for every measure (`ProbabilityTheory.cond_real_apply`), and for any subset `t ⊆ s` the
@@ -87,6 +88,7 @@ elementary coupling bound between a law and its conditioning.
 * `MeasureTheory.Measure.sum_meas_smul_cond_fiber_of_countable`
 * `ProbabilityTheory.cond_congr_ae`
 * `ProbabilityTheory.cond_smul` — invariance under positive finite rescaling
+* `ProbabilityTheory.measure_smul_cond` — recovering the restriction from the conditional measure
 * `ProbabilityTheory.cond_prod_cond` — products of conditional measures
 * `ProbabilityTheory.cond_apply₀` and `ProbabilityTheory.cond_real_apply`
 * `ProbabilityTheory.cond_apply_of_subset` and `ProbabilityTheory.cond_real_of_subset`
@@ -149,6 +151,15 @@ theorem cond_smul {k : ℝ≥0∞} (hk₀ : k ≠ 0) (hk : k ≠ ⊤) (μ : Meas
   simp only [cond, Measure.restrict_smul, smul_apply, smul_eq_mul, smul_smul]
   rw [ENNReal.mul_inv (.inl hk₀) (.inl hk), mul_right_comm k⁻¹ _ k,
     ENNReal.inv_mul_cancel hk₀ hk, one_mul]
+
+/-- Weighting a conditional measure by the mass of the event recovers the restriction.
+The event need not be measurable and may have mass zero. -/
+@[simp]
+theorem measure_smul_cond {μ : Measure Ω} {s : Set Ω} (hs : μ s ≠ ∞) :
+    μ s • μ[|s] = μ.restrict s := by
+  rcases eq_or_ne (μ s) 0 with h0 | h0
+  · rw [h0, zero_smul, Measure.restrict_eq_zero.2 h0]
+  · rw [cond, smul_smul, ENNReal.mul_inv_cancel h0 hs, one_smul]
 
 /-- The product of two conditional measures is the product of the restrictions, rescaled by the
 inverse masses of the conditioning events. No measurability, finiteness or s-finiteness is needed:
@@ -252,9 +263,7 @@ theorem _root_.MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral
     (μ : Measure Ω) (s : Set Ω) (f : Ω → E)
     (h : μ s ≠ ⊤) :
     (μ s).toNNReal • ∫ x, f x ∂cond μ s = ∫ x in s, f x ∂μ := by
-  have haverage := measure_smul_setAverage f h
-  rw [← integral_cond_eq_setAverage, Measure.real, ← ENNReal.coe_toNNReal_eq_toReal] at haverage
-  simpa only [NNReal.smul_def] using haverage
+  rw [← measure_smul_cond h, integral_smul_measure, NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal]
 
 /-! ### Measurability in a law and a conditioning event -/
 
@@ -410,14 +419,7 @@ theorem _root_.MeasureTheory.Measure.sum_meas_smul_cond_fiber_of_countable
     {γ : Type*} [Countable γ] {f : Ω → γ} (μ : Measure Ω)
     (hfib : ∀ b, NullMeasurableSet (f ⁻¹' {b}) μ) (hμ : ∀ b, μ (f ⁻¹' {b}) ≠ ∞) :
     Measure.sum (fun b => μ (f ⁻¹' {b}) • μ[|f ⁻¹' {b}]) = μ := by
-  have hrest (b : γ) : μ (f ⁻¹' {b}) • μ[|f ⁻¹' {b}] = μ.restrict (f ⁻¹' {b}) := by
-    have h := measurableSet_toMeasurable μ (f ⁻¹' {b})
-    rw [← Measure.restrict_toMeasurable (hμ b), ← cond_toMeasurable_eq,
-      ← measure_toMeasurable (μ := μ) (f ⁻¹' {b})]
-    ext E
-    rw [_root_.smul_apply, smul_eq_mul, mul_comm (μ _), Measure.restrict_apply' h, inter_comm E]
-    exact cond_mul_eq_inter' h (by simpa using hμ b) E
-  simp_rw [hrest]
+  simp_rw [fun b ↦ measure_smul_cond (hμ b)]
   rw [← Measure.restrict_iUnion_ae (pairwise_disjoint_fiber f).aedisjoint hfib,
     ← preimage_iUnion, iUnion_of_singleton, preimage_univ, Measure.restrict_univ]
 
@@ -602,7 +604,7 @@ theorem cond_inter_le_add_compl (μ : Measure Ω) (s E A : Set Ω) (hs : μ s �
     simpa only [Measure.restrict_apply_univ] using
       restrict_apply_le_restrict_inter_add_compl μ s E univ
   have hmul : μ[A|s ∩ E] * μ (s ∩ E) = μ.restrict (s ∩ E) A := by
-    rw [happly, mul_right_comm, ENNReal.inv_mul_cancel h0 hsE, one_mul]
+    rw [← measure_smul_cond hsE, _root_.smul_apply, smul_eq_mul, mul_comm (μ (s ∩ E))]
   calc μ[A|s ∩ E]
       = μ[A|s ∩ E] * ((μ s)⁻¹ * μ s) := by rw [ENNReal.inv_mul_cancel hs0 hs, mul_one]
     _ ≤ μ[A|s ∩ E] * ((μ s)⁻¹ * (μ (s ∩ E) + μ.restrict s Eᶜ)) := by gcongr
