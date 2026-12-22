@@ -30,12 +30,14 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 Mathlib computes the derivative of `x ↦ ‖x‖ ^ p` on the whole inner-product space when
 `1 < p`.  Negative powers, which occur in the Newtonian kernel, are smooth only away from the
 origin.  This file supplies the corresponding derivative, Hessian, and Laplacian formulas, together
-with the Laplacian of the dipole-type product `x ↦ ⟪a, x⟫ ‖x‖^p`.  Smoothness and `HasFDerivAt`
-statements assume `x ≠ 0`.  The formulas for the values of `fderiv`, the gradient and the Hessian
-of `‖x‖ ^ p`, for the value of `fderiv` of `log ‖x‖`, and for the Laplacians of `‖x‖ ^ p`,
-`log ‖x‖` and the dipole product hold at the origin too, where Mathlib's convention gives the value
-`0` to a derivative that does not exist.  The derivative of the radial field and the Laplacians of
-general radial functions are stated away from the origin.  The critical exponents give the functions
+with the Laplacian of the dipole-type product `x ↦ ⟪a, x⟫ ‖x‖^p`.  For an arbitrary
+real exponent, and for `log ‖x‖`, the smoothness and `HasFDerivAt` statements assume `x ≠ 0`.  The
+formulas for the values of `fderiv`, the gradient and the Hessian of `‖x‖ ^ p`, for the value of
+`fderiv` of `log ‖x‖`, and for the Laplacians of `‖x‖ ^ p`, `log ‖x‖` and the dipole product hold at
+the origin too, where Mathlib's convention gives the value `0` to a derivative that does not exist.
+For an arbitrary real exponent the derivative of the radial field `‖x‖ ^ p • x` is stated away from
+the origin (for `p ≥ 0` it is also given everywhere), and the Laplacians of general radial functions
+are stated away from the origin.  The critical exponents give the functions
 `‖x‖^(2 - dim E)` and
 `⟪a, x⟫ ‖x‖^(-dim E)`, harmonic away from the origin, from which the Poisson kernel of a ball is
 assembled. The logarithm of the norm, the limit of `(‖x‖ ^ p - 1) / p` as `p → 0`, has
@@ -1125,15 +1127,7 @@ theorem trace_rpow_smul_id_add_smulRight (p : ℝ) (x : E) :
       Module.finrank ℝ E * ‖x‖ ^ p + p * ‖x‖ ^ (p - 2) * ‖x‖ ^ 2 := by
     simp [LinearMap.trace_smulRight, mul_comm]
   rw [h]
-  rcases eq_or_ne x 0 with rfl | hx
-  · rcases eq_or_ne p 0 with rfl | hp
-    · simp
-    · simp [Real.zero_rpow hp]
-  · have hp2 : ‖x‖ ^ (p - 2) * ‖x‖ ^ 2 = ‖x‖ ^ p := by
-      rw [← Real.rpow_natCast, ← Real.rpow_add (norm_pos_iff.2 hx)]
-      norm_num
-    rw [mul_assoc p, hp2]
-    ring
+  linear_combination Real.mul_rpow_sub_two_mul_sq p ‖x‖
 
 /-- The Laplacian of a real power of the norm is `p (p + dim E - 2) ‖x‖ ^ (p - 2)`. At the origin
 both sides are `2 dim E` for `p = 2` and `0` otherwise. -/

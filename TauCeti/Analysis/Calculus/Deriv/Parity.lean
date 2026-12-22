@@ -18,9 +18,10 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 The derivative of a function that is odd near `x` takes the same value at `-x` and `x`, and the
 derivative of a function that is even near `x` takes opposite values there. Consequently the
-first derivative at `0` of an even function vanishes (in characteristic zero), and the second
-derivative at `0` of a map between normed spaces that is odd near `0` vanishes, provided the
-codomain has no additive torsion, and in particular so does that of a function of one variable.
+first derivative at `0` of an even function, or of an even map between normed spaces, vanishes (in
+characteristic other than `2`), and the second derivative at `0` of a map between normed spaces that
+is odd near `0` vanishes, provided the codomain has no additive torsion, and in particular so does
+that of a function of one variable.
 Along a curve that is odd near `0`, the third derivative of a composition at `0` reduces to the
 third derivative of the outer map in the direction of the velocity, once the first derivative of
 the outer map has been projected away. A family of maps that is odd near `(t, 0)`
