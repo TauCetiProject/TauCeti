@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Topology.Order.IntermediateValue
@@ -206,13 +207,6 @@ theorem exists_bound_iteratedFDeriv [ProperSpace E] (k : ℕ) :
   refine (χ.contDiff.continuous_iteratedFDeriv (mod_cast le_top)).bounded_above_of_compact_support
     (HasCompactSupport.intro (isCompact_closedBall 0 2) fun ξ hξ ↦ ?_)
   exact χ.iteratedFDeriv_eq_zero_of_two_le_norm hk (by simpa using hξ : 2 < ‖ξ‖).le
-
-/-- Dilation by `t⁻¹` maps the closed ball of radius `t` into the unit ball, also for `t = 0`. -/
-private theorem norm_inv_smul_le_one_of_norm_le {t : ℝ} {ξ : E} (hξ : ‖ξ‖ ≤ t) :
-    ‖t⁻¹ • ξ‖ ≤ 1 := by
-  have ht : 0 ≤ t := (norm_nonneg ξ).trans hξ
-  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht)]
-  exact inv_mul_le_one_of_le₀ hξ ht
 
 /-- The dilated cutoff `ξ ↦ χ (t⁻¹ • ξ)` vanishes on the closed ball of radius `t`. -/
 theorem apply_inv_smul_eq_zero {t : ℝ} {ξ : E} (hξ : ‖ξ‖ ≤ t) : χ (t⁻¹ • ξ) = 0 :=
