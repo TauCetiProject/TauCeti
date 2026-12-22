@@ -98,8 +98,8 @@ theorem formalCharacter_coeff (G : InternalGrading K M X) (μ : X) :
 
 /-- **Graded isomorphisms preserve the formal character.** -/
 theorem _root_.LinearEquiv.formalCharacter_congr [AddMonoid X] {N : Type*} [AddCommMonoid N]
-    [Module K N] [Module.Finite K N] {G : InternalGrading K M X} {H : InternalGrading K N X} (e : M ≃ₗ[K] N)
-    (he : LinearMap.IsHomogeneous e.toLinearMap G.piece H.piece 0) :
+    [Module K N] [Module.Finite K N] {G : InternalGrading K M X} {H : InternalGrading K N X}
+    (e : M ≃ₗ[K] N) (he : LinearMap.IsHomogeneous e.toLinearMap G.piece H.piece 0) :
     G.formalCharacter = H.formalCharacter :=
   AddMonoidAlgebra.ext (Finsupp.ext fun μ ↦ by
     rw [formalCharacter_coeff, formalCharacter_coeff, (he.pieceEquiv μ).finrank_eq])
