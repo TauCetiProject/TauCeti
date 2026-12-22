@@ -754,6 +754,17 @@ theorem pullback_eq_one_of_constant (f : X ⟶ Y)
     exact hf x ▸ hy
   rw [← IsOpenImmersion.lift_fac V.ι f hr, ← pullback_comp, pullback_ι_mk_eq_one e, pullback_one]
 
+/-- A line-bundle class is trivial on an affine open neighbourhood of each point. -/
+theorem exists_isAffineOpen_pullback_fromSpec_eq_one (a : LineBundleClass X) (x : X) :
+    ∃ (V : X.Opens) (hV : IsAffineOpen V), x ∈ V ∧ pullback hV.fromSpec a = 1 := by
+  obtain ⟨L, rfl⟩ := mk_surjective a
+  obtain ⟨W, e, hx⟩ := Scheme.Modules.exists_mem_trivialization L.obj x
+  obtain ⟨V, hV, hxV, hVW⟩ := exists_isAffineOpen_mem_and_subset hx
+  refine ⟨V, hV, hxV, ?_⟩
+  have h : hV.fromSpec = (hV.isoSpec.inv ≫ X.homOfLE (show V ≤ W from hVW)) ≫ W.ι := by
+    rw [Category.assoc, Scheme.homOfLE_ι, IsAffineOpen.isoSpec_inv_ι]
+  rw [h, ← pullback_comp, pullback_ι_mk_eq_one e, pullback_one]
+
 /-- Pullback of line-bundle classes is compatible with tensor product:
 `[f^*(L ⊗ K)] = [f^*L] [f^*K]`. -/
 @[simp]

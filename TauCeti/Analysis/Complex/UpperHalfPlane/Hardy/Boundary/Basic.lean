@@ -168,7 +168,7 @@ theorem exists_eqOn_upperHalfPlanePoissonIntegralFun_and_tendsto_nontangentialFi
       upperHalfPlaneHardyNorm p F = eLpNorm f p volume := by
   obtain ⟨f, hEq⟩ := hF.exists_eqOn_upperHalfPlanePoissonIntegralFun hp hp_top
   have hfi : Integrable f upperHalfPlanePoissonMeasure :=
-    ((Lp.memLp f).mono_measure upperHalfPlanePoissonMeasure_le_volume).integrable hp.le
+    integrable_upperHalfPlanePoissonMeasure_of_memLp (Lp.memLp f) hp.le
   have hlim : ∀ᵐ x : ℝ, ∀ α : ℝ, Tendsto F (nontangentialFilter α x) (𝓝 (f x)) := by
     filter_upwards [ae_tendsto_nontangentialFilter_upperHalfPlanePoissonIntegralFun hfi] with x hx
     intro α
