@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.MixedModel
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.CenterCoeff
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Terms.Parabolic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -22,17 +22,17 @@ subgroup of `D`, the term at `ξ` of a datum `v ⊗ f` depends on the Fock vecto
 value in the real mixed model at the real coordinates of `h⁻¹ x_T⁻¹ ξ m`, a matrix whose Gram matrix
 for the signs `s′` is congruent to `β` at every infinite place.
 
-So the coefficient vanishes if no real matrix with a Gram matrix congruent to `β` supports `v`. We
-state this for vectors `v` supported on matrices whose Gram matrices are `C* diag(t) C` at every
-infinite place, for given signs `t`, and for `β` which are not of this form at some place.
+So, at a point of the parabolic subgroup where the terms of `v ⊗ f` are integrable, the coefficient
+vanishes if no real matrix with a Gram matrix congruent to `β` supports `v`. We state this for an
+infinite place `w`, given signs `t`, vectors `v` supported on matrices whose Gram matrices at `w`
+are of the form `C* diag(t) C`, and `β` which are not of this form at `w`.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.IsBaseAdapted.homSlice_realIntegrated_eq_zero`: a matrix slice of
-  `v ⊗ f` vanishes if the value of `v` at its real coordinates does.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.centerCoeff_integral_eq_zero_of_slice`: the central
-  coefficient at `j β` vanishes on the parabolic subgroup if `β` is not represented by the signs
-  `t` and `v` is supported on matrices with Gram matrices represented by `t`.
+  coefficient at `j β` vanishes at the points `n(c, z) m(m, g₀)` where the terms of `v ⊗ f` are
+  integrable, if at some infinite place `β` is not represented by the signs `t` and `v` is supported
+  on matrices whose Gram matrices are represented by `t`.
 
 ## Attribution
 
@@ -71,24 +71,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infini
   {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
     (V₀.hom T).rationalVectors.range)}
 
-/-- **A matrix slice vanishes with the real slice.** Let `D` be base-adapted with nonzero slice at
-`0`. If the value of the Fock vector `v` in the real mixed model of the induced splitting vanishes
-at the real coordinates of the adelic matrix `X`, then `(v ⊗ f)[X] = 0` for every datum `f`. -/
-theorem IsBaseAdapted.homSlice_realIntegrated_eq_zero (hD : IsBaseAdapted V V₀ D)
-    (hT : (D.homSource T).IsMixedLaw W ((D.homSource T).slice W μ θ θ₀))
-    (hT0 : (D.homSource T).slice W μ θ θ₀ 0 ≠ 0)
-    {X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]}
-    {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))}
-    (hv : ((isAdapted_homSource D T hD).mixedModel W h₄ h₇ hT hT0).slice
-      (W.realCoord.symm (adelicUncurry E n' p X).1) v = 0)
-    (f : W.spaceOfData (pairSigns s' s)) :
-    D.homSlice T W μ θ θ₀ X (W.realIntegrated (pairSigns s' s) v f) = 0 := by
-  have h := (isAdapted_homSource D T hD).apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0
-    (adelicUncurry E n' p X) v f
-  rw [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply,
-    ← homSlice_eq_slice_adelicMulVec] at h
-  rw [h, hv, map_zero, _root_.zero_apply]
-
 omit [DecidableEq (InfinitePlace E)] in
 /-- Read in `ℂ` at the infinite place `w`, the Gram matrix `ξ* J_T ξ` of a rational matrix `ξ` is
 congruent to that of `κ_w x_w`, for the real coordinates `x` of `h⁻¹ x_T⁻¹ ξ m` and the scale `κ_w`:
@@ -122,10 +104,8 @@ private theorem conjTranspose_map_mul_gram_mul_map (ξ : Matrix n' p E)
     simp only [Matrix.map_apply, hic, Matrix.smul_apply, of_apply, smul_eq_mul, r,
       CMType.infiniteAdeleToComplex_apply, completionEmbedding_realCoord_apply]
   -- The Gram matrix of `Y` is the image of `ξ* J_T ξ`, and `h` is unitary.
-  have hG : Yᴴ * ε * Y = (ξᴴ * T.gram * ξ).map (algebraMap E _) := by
-    have hG := congrArg (Matrix.prodEquiv _ _ _ _) (T.pairing_rationalFrameCoords ξ ξ)
-    rw [Equiv.apply_symm_apply, prodEquiv_map_algebraMap] at hG
-    simpa only [rationalFrameCoords_fst, ← coe_units_inv] using congrArg Prod.fst hG
+  have hG : Yᴴ * ε * Y = (ξᴴ * T.gram * ξ).map (algebraMap E _) :=
+    T.pairing_rationalFrameCoords_fst ξ ξ
   have hk : kᴴ * ε * k = ε := by
     have hk := mem_unitaryGroupOf_iff.1 (inv_mem (adelicUnitaryGroup.infinitePart E s' h).property)
     rwa [adelicUnitaryGroup.coe_infinitePart, star_eq_conjTranspose] at hk
@@ -150,10 +130,10 @@ variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant] [IsProbabilityMeasur
 
 include hθ hθ₀ in
 /-- **Central coefficients at matrices that the real slices do not represent.** Let `D` be
-base-adapted with nonzero slice at `0`, and let `t` be signs on a finite set `q`. Suppose that every
-real matrix `x` at which the value `v[x]` of the Fock vector `v` in the real mixed model does not
-vanish has, at every infinite place, a Gram matrix of the form `C* diag(t) C` for the signs `s′`,
-and that `β ∈ M_p(E)` is not of this form at some infinite place. If `v ⊗ f` has integrable terms at
+base-adapted with nonzero slice at `0`, let `t` be signs on a finite set `q`, and let `w` be an
+infinite place. Suppose that every real matrix `x` at which the value `v[x]` of the Fock vector `v`
+in the real mixed model does not vanish has, at `w`, a Gram matrix of the form `C* diag(t) C` for
+the signs `s′`, and that `β ∈ M_p(E)` is not of this form at `w`. If `v ⊗ f` has integrable terms at
 `n(c, z) m(m, g₀)` against `y`, then the Fourier coefficient at `j β` along the centre of the
 theta lift `k ↦ ∫ θ(ω_{a,b}(k, h) (v ⊗ f)) y(h) dν(h)` vanishes at `n(c, z) m(m, g₀)`. Here `θ` is
 invariant under the rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for
@@ -170,13 +150,13 @@ theorem IsBaseAdapted.centerCoeff_integral_eq_zero_of_slice (hD : IsBaseAdapted 
     (hf : D.HasIntegrableTerms T W μ θ θ₀ a b h₄ h₇ ν (W.realIntegrated (pairSigns s' s) v f)
       (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c z * D.adelicLevi (m, g₀)) y)
     (hy : AEStronglyMeasurable y ν) {q : Type*} [Fintype q] [DecidableEq q] {t : q → ℤˣ}
-    (hv : ∀ x : InfinitePlace E × (n' × p) → ℂ,
+    {w : InfinitePlace E} (hv : ∀ x : InfinitePlace E × (n' × p) → ℂ,
       ((isAdapted_homSource D T hD).mixedModel W h₄ h₇
         ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀) hT0).slice x v ≠ 0 →
-      ∀ w, ∃ C : Matrix q p ℂ, (of fun i c ↦ x (w, (i, c)))ᴴ *
+      ∃ C : Matrix q p ℂ, (of fun i c ↦ x (w, (i, c)))ᴴ *
           diagonal (fun i ↦ ((s' i : ℤ) : ℂ)) * (of fun i c ↦ x (w, (i, c))) =
         Cᴴ * diagonal (fun i ↦ ((t i : ℤ) : ℂ)) * C)
-    {β : Matrix p p E} {w : InfinitePlace E}
+    {β : Matrix p p E}
     (hβ : ∀ C : Matrix q p ℂ,
       β.map (Φ.embedding w) ≠ Cᴴ * diagonal (fun i ↦ ((t i : ℤ) : ℂ)) * C) :
     D.centerCoeff (W.j • β) (fun k ↦ ∫ h, θ (W.pairWeilRep s s' a b h₄ h₇ (k, h)
@@ -197,7 +177,7 @@ theorem IsBaseAdapted.centerCoeff_integral_eq_zero_of_slice (hD : IsBaseAdapted 
   · simp only [h_term, map_zero, mul_zero, zero_mul]
   · -- If `v` did not vanish at the real coordinates of `h⁻¹ x_T⁻¹ ξ m`, then `β` would be
     -- represented by `t`, being congruent to their Gram matrix.
-    obtain ⟨C, hC⟩ := hv _ hx w
+    obtain ⟨C, hC⟩ := hv _ hx
     simp only [adelicUncurry_apply] at hC
     have h_gram := conjTranspose_map_mul_gram_mul_map (T := T) W ξ h m.1 w
       (W.realCoord.apply_symm_apply _)

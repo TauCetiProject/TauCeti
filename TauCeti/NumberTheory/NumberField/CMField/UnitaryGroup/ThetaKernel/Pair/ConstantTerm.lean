@@ -252,13 +252,10 @@ theorem thetaTerm_adelicUnipotent_add_of_isotropic {ξ : Matrix n' p E}
     (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
       ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) with hX
   -- `ξ` is isotropic in the frame coordinates of `T`.
-  have hG := congrArg (Matrix.prodEquiv _ _ _ _) (T.pairing_rationalFrameCoords ξ ξ)
-  rw [Equiv.apply_symm_apply, prodEquiv_map_algebraMap, hξ] at hG
-  simp only [rationalFrameCoords_fst, rationalFrameCoords_snd, Prod.mk.injEq,
-    Matrix.map_zero _ (map_zero _)] at hG
   have hX₁ : X.1ᴴ * diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1 = 0 := by
-    simpa only [hX, coe_units_inv] using hG.1
-  have hX₂ : X.2ᴴ * X.2 = 0 := by simpa only [hX, coe_units_inv] using hG.2
+    rw [hX, T.pairing_rationalFrameCoords_fst, hξ, Matrix.map_zero _ (map_zero _)]
+  have hX₂ : X.2ᴴ * X.2 = 0 := by
+    rw [hX, T.pairing_rationalFrameCoords_snd, hξ, Matrix.map_zero _ (map_zero _)]
   set d : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E] :=
     (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * q.map (algebraMap E _),
       ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * q.map (algebraMap E _)) with hd

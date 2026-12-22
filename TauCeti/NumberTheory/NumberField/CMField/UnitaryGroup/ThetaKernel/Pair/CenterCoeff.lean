@@ -167,10 +167,8 @@ theorem thetaTerm_adelicCenter_mul (M : Matrix p p (InfiniteAdeleRing E) × Matr
   simp only [Prod.fst_zero, Prod.snd_zero, conjTranspose_zero, Matrix.mul_zero, Matrix.zero_mul,
     Prod.mk_zero_zero, map_zero, HeisenbergDatum.Representation.zero_apply, map_smul, smul_eq_mul]
   -- The Gram matrix of the frame coordinates of `ξ` is the image of `ξ* J_T ξ`.
-  have hG := congrArg (Matrix.prodEquiv _ _ _ _) (T.pairing_rationalFrameCoords ξ ξ)
-  rw [Equiv.apply_symm_apply, prodEquiv_map_algebraMap] at hG
-  simp only [rationalFrameCoords_fst, rationalFrameCoords_snd, Prod.mk.injEq] at hG
-  simp only [coe_units_inv, hG.1, hG.2, z, j, Units.val_mk0, invOf_two_mul_trace_smul_mul_map,
+  rw [T.pairing_rationalFrameCoords_fst, T.pairing_rationalFrameCoords_snd]
+  simp only [z, j, Units.val_mk0, invOf_two_mul_trace_smul_mul_map,
     adeleAddChar_apply, Circle.coe_mul]
 
 include hθ hθ₀ in

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.HomLocalDatum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Terms
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Unipotent
@@ -23,17 +23,16 @@ only through its matrix slice at `h⁻¹ X m`.
 
 For a local datum `v ⊗ (Ψ ∘ π)·vac` with `Ψ` standard in the adapted frame of `D`, that slice is
 a multiple of the local datum of a value of `v` in the real mixed model and of a slice of `Ψ`, or
-zero if the finite part of `h⁻¹ X m` is not integral.
+zero if the finite part of `h⁻¹ X m` is not integral
+(`TauCeti.IsotropicSplitting.IsBaseAdapted.homSlice_localDatum`).
 
 ## Main results
 
 * `TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_mul`: the term at `n(c, z) g`.
 * `TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_mul_adelicLevi`: the term at
   `n(c, z) m(m, g₀)`.
-* `TauCeti.IsotropicSplitting.IsBaseAdapted.homSlice_localDatum`: the matrix slices of a local
-  datum standard in the adapted frame.
-* `TauCeti.IsotropicSplitting.IsBaseAdapted.thetaTerm_localDatum`: its terms at
-  `n(c, z) m(m, g₀)`.
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.thetaTerm_localDatum`: the terms of a local datum
+  standard in the adapted frame at `n(c, z) m(m, g₀)`.
 
 ## Attribution
 
@@ -42,7 +41,7 @@ Ported from `New.Exchange.thetaTerm_localDatum_of_eq_stdDatum` in
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0,
 Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). There the formula is stated for local data of
 the form `ε 1_O(y) χ⁻¹(det (y (K | I) N))`; here the first two results hold for every datum, and
-the last two for any function of `y (K | I)`.
+the last one for any function of `y (K | I)`.
 -/
 
 public section
@@ -102,13 +101,9 @@ theorem thetaTerm_adelicUnipotent_mul
   have h_split (u : adelicUnitaryGroup E s) : W.pairWeilRep s s' a b h₄ h₇ (u * g, h) f =
       W.pairWeilRep s s' a b h₄ h₇ (u, 1) (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
     rw [show (u * g, h) = (u, 1) * (g, h) by simp, map_mul, mul_apply_eq_comp]
-  -- The Gram matrix of the frame coordinates of `ξ` is the image of `ξ* J_T ξ`.
-  have hG := congrArg (Matrix.prodEquiv _ _ _ _) (T.pairing_rationalFrameCoords ξ ξ)
-  rw [Equiv.apply_symm_apply, prodEquiv_map_algebraMap] at hG
-  simp only [rationalFrameCoords_fst, rationalFrameCoords_snd, Prod.mk.injEq,
-    ← coe_units_inv] at hG
   rw [thetaTerm_def, h_split, D.homSlice_pairWeilRep_adelicUnipotent T W μ hθ hθ₀ h₄ h₇ a b,
-    map_smul, smul_eq_mul, hG.1, hG.2, adeleAddChar_apply, Circle.coe_mul]
+    map_smul, smul_eq_mul, T.pairing_rationalFrameCoords_fst, T.pairing_rationalFrameCoords_snd,
+    adeleAddChar_apply, Circle.coe_mul]
 
 include hθ hθ₀ in
 /-- **The terms of the kernel on the parabolic subgroup.** For adelic matrices `c`, `z`,
@@ -161,33 +156,6 @@ variable {D T} [DecidableEq (InfinitePlace E)] {F : Type*} [Ring F] [Topological
   (Ψ : LocallyConstant.compactlySupported ℂ (n' × n → F) ℂ)
   (Ψ₀ : LocallyConstant.compactlySupported ℂ (n' × n₀ → F) ℂ)
   (G : Matrix n' (p ⊕ n₀) F → ℂ)
-
-include hκ in
-open scoped Classical in
-/-- **The matrix slices of a local datum standard in the adapted frame.** Let `D` be base-adapted
-and let the slice of the induced splitting at `0` be nonzero and map the vacuum to `κ` times the
-vacuum. Let `π` read the components at `A`, disjoint from its conjugate, let `x` be the real and `y`
-the finite coordinates of the adelic matrix `X`, and suppose that `Ψ` agrees with the standard datum
-of `G` for the adapted frame on the matrices `M` with `M K = π(y)`, and that `Ψ₀(w) = G(π(y) | w)`
-for integral `w` and `Ψ₀(w) = 0` for other `w`. Then `(v ⊗ (Ψ ∘ π)·vac)[X]` is
-`κ v[x] ⊗ (Ψ₀ ∘ π)·vac` if `y` is integral, and `0` otherwise, where `v[x]` is the value of `v` at
-`x` in the real mixed model of the induced splitting. -/
-theorem IsBaseAdapted.homSlice_localDatum
-    {X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]}
-    {x : InfinitePlace E × (n' × p) → ℂ} {y : n' × p → 𝔸ᶠ[E]}
-    (hX : adelicUncurry E n' p X = W.coordEquiv (x, y))
-    (h_std : ∀ M : Matrix n' n F, M * (adaptedFrame hD hπ).K = of (fun i c ↦ π (y (i, c))) →
-      Ψ.val (fun q ↦ M q.1 q.2) = (adaptedFrame hD hπ).stdDatum G M)
-    (hΨ₀ : ∀ w, Ψ₀.val w = if ∀ q, w q ∈ O then
-      G (fromCols (of fun i c ↦ π (y (i, c))) (of fun i d ↦ w (i, d))) else 0)
-    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))) :
-    D.homSlice T W μ θ θ₀ X (W.localDatum _ hc hπ Ψ v) =
-      (if ∀ q, y q ∈ integralAdeles (𝓞 E) E then κ else 0) •
-        W.localDatum _ hc hπ Ψ₀ (((isAdapted_homSource D T hD).mixedModel W h₄ h₇
-          ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀) hT0).slice x v) := by
-  rw [homSlice_eq_slice_adelicMulVec, hX]
-  exact hD.apply_localDatum_homSource W h₄ h₇ ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀)
-    hT0 hc hπ hκ Ψ Ψ₀ G x y h_std hΨ₀ v
 
 include hκ in
 open scoped Classical in
