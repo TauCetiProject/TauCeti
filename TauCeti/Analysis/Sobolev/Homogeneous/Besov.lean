@@ -106,12 +106,13 @@ def toHomogeneousBesovSpace :
   (toDistrₗ F φ s p).mkContinuousCodRestrictOfInjective (HomogeneousBesovSpace.toDistrₗ F φ s p ∞)
     HomogeneousBesovSpace.toDistrₗ_injective <| by
       obtain ⟨C, -, h⟩ := exists_toDistr_eq_and_norm_le_top (F := F) φ s
-      exact ⟨C, h⟩
+      exact ⟨C, by simpa only [toDistrₗ_apply, HomogeneousBesovSpace.toDistrₗ_apply] using h⟩
 
 @[simp]
 theorem toDistr_toHomogeneousBesovSpace (u : HomogeneousSobolevSpace F φ s p) :
     (toHomogeneousBesovSpace F φ s p u).toDistr = u.toDistr :=
-  LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u
+  (HomogeneousBesovSpace.toDistrₗ_apply _).symm.trans <|
+    (LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u).trans (toDistrₗ_apply u)
 
 /-- **`\dot W^{s,p} ⊆ \dot B^s_{p,∞}`.** Every element of `\dot W^{s,p}`, for real `s` and
 `1 ≤ p ≤ ∞`, lies in the homogeneous Besov space `\dot B^s_{p,∞}`. The bounded inclusion is
@@ -205,13 +206,13 @@ def ofHomogeneousBesovSpace (hs : HomogeneousBesovSpace.RealizationCondition E s
   (HomogeneousBesovSpace.realization hs).mkContinuousCodRestrictOfInjective (toDistrₗ F φ s p)
     toDistrₗ_injective <| by
       obtain ⟨C, -, h⟩ := exists_toDistr_eq_realization_and_norm_le (F := F) φ s
-      exact ⟨C, h hs⟩
+      exact ⟨C, by simpa only [toDistrₗ_apply] using h hs⟩
 
 @[simp]
 theorem toDistr_ofHomogeneousBesovSpace (hs : HomogeneousBesovSpace.RealizationCondition E s p 1)
     (u : HomogeneousBesovSpace F φ s p 1) :
     (ofHomogeneousBesovSpace hs u).toDistr = HomogeneousBesovSpace.realization hs u :=
-  LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u
+  (toDistrₗ_apply _).symm.trans (LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u)
 
 /-! ### `\dot W^{s,2} = \dot B^s_{2,2}` -/
 
@@ -235,12 +236,15 @@ values in a Hilbert space. For `s < n / 2` it is an isomorphism onto the separat
 def toHomogeneousBesovSpaceTwo :
     HomogeneousSobolevSpace G φ s 2 →L[ℂ] HomogeneousBesovSpace G φ s 2 2 :=
   (toDistrₗ G φ s 2).mkContinuousCodRestrictOfInjective (HomogeneousBesovSpace.toDistrₗ G φ s 2 2)
-    HomogeneousBesovSpace.toDistrₗ_injective (exists_toDistr_eq_and_norm_le_two φ s)
+    HomogeneousBesovSpace.toDistrₗ_injective <| by
+      simpa only [toDistrₗ_apply, HomogeneousBesovSpace.toDistrₗ_apply] using
+        exists_toDistr_eq_and_norm_le_two φ s
 
 @[simp]
 theorem toDistr_toHomogeneousBesovSpaceTwo (u : HomogeneousSobolevSpace G φ s 2) :
     (toHomogeneousBesovSpaceTwo φ s G u).toDistr = u.toDistr :=
-  LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u
+  (HomogeneousBesovSpace.toDistrₗ_apply _).symm.trans <|
+    (LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u).trans (toDistrₗ_apply u)
 
 /-- **`\dot W^{s,2} ⊆ \dot B^s_{2,2}`** for every real `s`, for functions with values in a Hilbert
 space. The bounded inclusion is `TauCeti.HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo`. -/
@@ -321,14 +325,14 @@ def ofHomogeneousBesovSpaceTwo (hs : HomogeneousBesovSpace.RealizationCondition 
   (HomogeneousBesovSpace.realization hs).mkContinuousCodRestrictOfInjective (toDistrₗ G φ s 2)
     toDistrₗ_injective <| by
       obtain ⟨C, h⟩ := exists_toDistr_eq_realization_and_norm_le_two (G := G) φ s
-      exact ⟨C, h hs⟩
+      exact ⟨C, by simpa only [toDistrₗ_apply] using h hs⟩
 
 @[simp]
 theorem toDistr_ofHomogeneousBesovSpaceTwo
     (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
     (u : HomogeneousBesovSpace G φ s 2 2) :
     (ofHomogeneousBesovSpaceTwo hs u).toDistr = HomogeneousBesovSpace.realization hs u :=
-  LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u
+  (toDistrₗ_apply _).symm.trans (LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u)
 
 /-- The realisation of a class in `\dot B^s_{2,2}`, as an element of `\dot W^{s,2}`, represents the
 same class. -/

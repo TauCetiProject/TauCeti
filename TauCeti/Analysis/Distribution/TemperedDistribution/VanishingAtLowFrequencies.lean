@@ -166,7 +166,7 @@ variable (F) in
 `Lᵖ`. For `p < ∞` on a nontrivial space it is all of `Lᵖ`
 (`TemperedDistribution.vanishingAtLowFrequenciesLp_eq_top`); for `p = ∞` it is a proper
 closed subspace, which contains no nonzero constant. -/
-def vanishingAtLowFrequenciesLp (φ : ContDiffBump (0 : E)) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+noncomputable def vanishingAtLowFrequenciesLp (φ : ContDiffBump (0 : E)) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     Submodule ℂ (Lp F p (volume : Measure E)) :=
   (vanishingAtLowFrequencies F φ).comap
     (Lp.toTemperedDistributionCLM F (volume : Measure E) p).toLinearMap

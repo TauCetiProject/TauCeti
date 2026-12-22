@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Homogeneous.Realized
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
 # Completeness of the realised homogeneous Sobolev spaces
@@ -67,29 +68,31 @@ theorem exists_rieszDeriv_eq (hs : s < Module.finrank ℝ E * p.toReal⁻¹)
     ∃ u : HomogeneousSobolevSpace F φ s p, u.rieszDeriv = g ∧
       HasSum (fun j : ℤ ↦ rieszDerivBlock F φ (-s) j (g : 𝓢'(E, F))) u.toDistr := by
   obtain ⟨u, hsum, hu, hblock⟩ := exists_hasSum_rieszDerivBlock_neg φ hs g
-  refine ⟨⟨u, hu, g, hg, fun j ↦ ?_⟩, rfl, hsum⟩
+  refine ⟨⟨u, hu, g, (mem_vanishingAtLowFrequenciesLp φ).1 hg, fun j ↦ ?_⟩, rfl, hsum⟩
   simpa only [neg_neg] using
     (rieszDerivBlock_neg_eq_homogeneousLittlewoodPaleyBlock φ hblock j).symm
 
 /-- The Riesz derivative of an element of `\dot W^{s,p}` lies in `Lᵖ ∩ 𝓢'_h`. -/
 theorem rieszDeriv_mem_vanishingAtLowFrequenciesLp (u : HomogeneousSobolevSpace F φ s p) :
     u.rieszDeriv ∈ vanishingAtLowFrequenciesLp F φ p :=
-  u.mem_vanishingAtLowFrequencies_rieszDeriv
+  (mem_vanishingAtLowFrequenciesLp φ).2 u.mem_vanishingAtLowFrequencies_rieszDeriv
 
 /-- **The Riesz derivative is onto below the critical order.** For `s < n / p`, `u ↦ |D|^s u` is a
 linear isometric equivalence of `\dot W^{s,p}` with the closed subspace `Lᵖ ∩ 𝓢'_h` of `Lᵖ`. -/
 def rieszDerivEquiv (hs : s < Module.finrank ℝ E * p.toReal⁻¹) :
     HomogeneousSobolevSpace F φ s p ≃ₗᵢ[ℂ] vanishingAtLowFrequenciesLp F φ p :=
   LinearIsometryEquiv.ofSurjective
-    ((rieszDerivₗᵢ F φ s p).codRestrict _ rieszDeriv_mem_vanishingAtLowFrequenciesLp) fun ⟨_, hg⟩ ↦
-      let ⟨u, hu, _⟩ := exists_rieszDeriv_eq hs hg
-      ⟨u, Subtype.ext ((rieszDerivₗᵢ_apply u).trans hu)⟩
+    ((rieszDerivₗᵢ F φ s p).codRestrict _ fun u ↦ by
+      rw [rieszDerivₗᵢ_apply]
+      exact rieszDeriv_mem_vanishingAtLowFrequenciesLp u) fun ⟨_, hg⟩ ↦
+        let ⟨u, hu, _⟩ := exists_rieszDeriv_eq hs hg
+        ⟨u, Subtype.ext <| by rw [LinearIsometry.coe_codRestrict_apply, rieszDerivₗᵢ_apply, hu]⟩
 
 @[simp]
 theorem coe_rieszDerivEquiv_apply (hs : s < Module.finrank ℝ E * p.toReal⁻¹)
     (u : HomogeneousSobolevSpace F φ s p) :
     (rieszDerivEquiv hs u : Lp F p (volume : Measure E)) = u.rieszDeriv :=
-  rieszDerivₗᵢ_apply u
+  (LinearIsometry.coe_codRestrict_apply _ _ _ u).trans (rieszDerivₗᵢ_apply u)
 
 @[simp]
 theorem rieszDeriv_rieszDerivEquiv_symm (hs : s < Module.finrank ℝ E * p.toReal⁻¹)

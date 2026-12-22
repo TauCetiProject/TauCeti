@@ -89,6 +89,7 @@ theorem exists_toDistr_eq_toTemperedDistribution_and_norm_le_two (φ : ContDiffB
     (s := 0) (fun j ↦ Lp.fourierMultiplierCLM G (m j) f) b
     (fun j ↦ homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm j) f) fun j ↦ by
       rw [zero_mul, Real.rpow_zero, one_mul]
+      exact le_rfl
   refine ⟨v, hv, hvn.trans (lp.norm_le_of_tsum_le (by simp) (by positivity) ?_)⟩
   simpa [b, mul_pow] using hle
 

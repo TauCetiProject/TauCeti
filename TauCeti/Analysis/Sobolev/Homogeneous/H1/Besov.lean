@@ -61,9 +61,10 @@ private theorem one_lt_finrank_mul (hd : 2 < finrank ℝ E) :
 
 /-- The blocks of `√(-Δ) f` are the Riesz derivatives of the blocks of the realisation of `f`. -/
 theorem homogeneousLittlewoodPaleyBlock_invSqrtNegLaplacian_symm
-    (φ : ContDiffBump (0 : E))
-    (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (f : HomogeneousH1 E) (j : ℤ) :
+    (φ : ContDiffBump (0 : E)) (hq : q ≠ ∞)
+    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (f : HomogeneousH1 E) (j : ℤ) :
     letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+    haveI := nontrivial_of_inv_add_inv_eq_inv two_ne_zero hexp
     homogeneousLittlewoodPaleyBlock ℂ φ j (invSqrtNegLaplacian.symm f : 𝓢'(E, ℂ)) =
       rieszDerivBlock ℂ φ 1 j (sobolevEmbeddingL hexp f : 𝓢'(E, ℂ)) := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
@@ -96,11 +97,15 @@ def equivHomogeneousSobolevSpace (φ : ContDiffBump (0 : E)) (hd : 2 < finrank �
 
 theorem equivHomogeneousSobolevSpace_symm_apply (φ : ContDiffBump (0 : E)) (hd : 2 < finrank ℝ E)
     (u : HomogeneousSobolevSpace ℂ φ 1 2) :
-    (equivHomogeneousSobolevSpace φ hd).symm u = invSqrtNegLaplacian u.rieszDeriv := (rfl)
+    haveI := Module.nontrivial_of_finrank_pos (R := ℝ) (pos_of_gt hd)
+    (equivHomogeneousSobolevSpace φ hd).symm u = invSqrtNegLaplacian u.rieszDeriv :=
+  haveI := Module.nontrivial_of_finrank_pos (R := ℝ) (pos_of_gt hd)
+  congrArg invSqrtNegLaplacian (HomogeneousSobolevSpace.equivLp_apply _ _ u)
 
 @[simp]
 theorem rieszDeriv_equivHomogeneousSobolevSpace (φ : ContDiffBump (0 : E))
     (hd : 2 < finrank ℝ E) (f : HomogeneousH1 E) :
+    haveI := Module.nontrivial_of_finrank_pos (R := ℝ) (pos_of_gt hd)
     (equivHomogeneousSobolevSpace φ hd f).rieszDeriv = invSqrtNegLaplacian.symm f :=
   haveI := Module.nontrivial_of_finrank_pos (R := ℝ) (pos_of_gt hd)
   HomogeneousSobolevSpace.rieszDeriv_equivLp_symm _ _ _
@@ -177,7 +182,6 @@ theorem sobolevEmbeddingL_equivHomogeneousBesovSpace_symm_mk (φ : ContDiffBump 
       𝓢'(E, ℂ)) = HomogeneousBesovSpace.realization
         (HomogeneousBesovSpace.realizationCondition_one_two_two hd) u := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  have hd := two_lt_of_inv_add_inv_eq_inv_two hq hexp
   dsimp only
   rw [← toDistr_equivHomogeneousSobolevSpace φ hq hexp, equivHomogeneousBesovSpace_symm_apply,
     LinearIsometryEquiv.apply_symm_apply,

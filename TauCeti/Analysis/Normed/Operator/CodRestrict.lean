@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Equiv
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
 
 /-!
@@ -32,15 +34,15 @@ variable {𝕜 X Y Z : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommG
 `ι : Y → Z` is an injective linear map and every `f x` is `ι y` for some `y` with `‖y‖ ≤ C ‖x‖`. -/
 def mkContinuousCodRestrictOfInjective : X →L[𝕜] Y :=
   (f.codRestrictOfInjective ι hι fun x ↦
-    (h.choose_spec x).imp fun _ hy ↦ hy.1).mkContinuousOfExistsBound <| by
-      obtain ⟨C, hC⟩ := id h
-      refine ⟨C, fun x ↦ ?_⟩
-      obtain ⟨y, hy, hyC⟩ := hC x
-      rwa [hι ((codRestrictOfInjective_comp_apply f ι hι _ x).trans hy.symm)]
+    mem_range.2 ((h.choose_spec x).imp fun _ hy ↦ hy.1)).mkContinuousOfExistsBound <|
+      h.imp fun C hC x ↦ by
+        obtain ⟨y, hy, hyC⟩ := hC x
+        rwa [← hι (hy.trans (codRestrictOfInjective_comp_apply f ι hι _ x).symm)]
 
 @[simp]
 theorem apply_mkContinuousCodRestrictOfInjective (x : X) :
-    ι (f.mkContinuousCodRestrictOfInjective ι hι h x) = f x :=
-  codRestrictOfInjective_comp_apply f ι hι _ x
+    ι (f.mkContinuousCodRestrictOfInjective ι hι h x) = f x := by
+  rw [mkContinuousCodRestrictOfInjective, mkContinuousOfExistsBound_apply,
+    codRestrictOfInjective_comp_apply]
 
 end LinearMap
