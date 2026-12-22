@@ -10,8 +10,10 @@ public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Scalar extension of images, products and powers of submodules
@@ -50,6 +52,13 @@ consequently any `B`-linear map into `B ⊗[F] V` whose range contains every `1 
 Tensor injectivity of a submodule descends along a surjection under a kernel condition.
 Tensor-kernel elements lift through a smaller submodule if the quotient image inclusion
 stays injective after tensoring.
+
+Let `e : M ≃ₗ[R] N ⊗[R] W` be a linear equivalence with `W` flat, and let `p` and `q` be
+submodules of `M` and `N` such that `e` carries `p` onto the image of `q ⊗ W` in `N ⊗ W`. Since
+`W` is flat, `q ⊗ W → N ⊗ W` is injective, so `e` restricts to an identification
+`p ≃ₗ[R] q ⊗[R] W` (`LinearEquiv.ofSubmodulesRTensor`), which followed by that inclusion is `e`
+(`LinearEquiv.rTensor_subtype_ofSubmodulesRTensor`). This is the counterpart of Mathlib's
+`LinearEquiv.ofSubmodules` when the target submodule is a tensor product.
 -/
 
 public section
@@ -179,14 +188,8 @@ equals the `B`-span of the image of `s`. -/
 theorem span_rTensor_image_span (f : A →ₐ[R] B) (s : Set (A ⊗[R] M)) :
     span B (f.toLinearMap.rTensor M '' (span A s : Set (A ⊗[R] M))) =
       span B (f.toLinearMap.rTensor M '' s) := by
-  let φ : A ⊗[R] M →ₛₗ[f.toRingHom] B ⊗[R] M :=
-    { toFun := f.toLinearMap.rTensor M
-      map_add' := map_add _
-      map_smul' a x := by
-        induction x using TensorProduct.inductionOn with
-        | tmul a' m => simp [TensorProduct.smul_tmul', map_mul]
-        | add x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add] }
-  exact le_antisymm (span_le.mpr (image_span_subset_span φ s))
+  rw [← LinearMap.coe_baseChangeₛₗ_id]
+  exact le_antisymm (span_le.mpr (image_span_subset_span _ s))
     (span_mono (Set.image_mono subset_span))
 
 end ScalarMap
@@ -393,3 +396,31 @@ theorem surjective_of_one_tmul_mem_range {F B V M : Type*} [CommSemiring F]
   exact Submodule.span_le.mpr (Set.range_subset_iff.mpr h)
 
 end LinearMap
+
+namespace LinearEquiv
+
+variable {R M N W : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid W] [Module R W] [Module.Flat R W]
+
+/-- **The restriction of an identification `M ≅ N ⊗ W` to submodules**: if `e` carries `p` onto
+the image of `q ⊗ W` in `N ⊗ W`, for `W` flat, then `e` restricts to `p ≃ₗ[R] q ⊗[R] W`
+(`LinearEquiv.rTensor_subtype_ofSubmodulesRTensor`). -/
+noncomputable def ofSubmodulesRTensor (e : M ≃ₗ[R] N ⊗[R] W) (p : Submodule R M)
+    (q : Submodule R N) (h : p.map e.toLinearMap = LinearMap.range (q.subtype.rTensor W)) :
+    p ≃ₗ[R] q ⊗[R] W :=
+  (e.ofSubmodules _ _ h).trans
+    (LinearEquiv.ofInjective _ (Module.Flat.rTensor_preserves_injective_linearMap _
+      q.injective_subtype)).symm
+
+/-- The restriction `p ≃ₗ[R] q ⊗[R] W` of `e`, followed by the inclusion of `q ⊗ W` into `N ⊗ W`,
+is `e`. -/
+@[simp]
+theorem rTensor_subtype_ofSubmodulesRTensor (e : M ≃ₗ[R] N ⊗[R] W) (p : Submodule R M)
+    (q : Submodule R N) (h : p.map e.toLinearMap = LinearMap.range (q.subtype.rTensor W))
+    (v : p) :
+    q.subtype.rTensor W (e.ofSubmodulesRTensor p q h v) = e v := by
+  rw [ofSubmodulesRTensor, LinearEquiv.trans_apply,
+    ← LinearEquiv.ofInjective_apply (h := Module.Flat.rTensor_preserves_injective_linearMap _
+      q.injective_subtype), LinearEquiv.apply_symm_apply, LinearEquiv.ofSubmodules_apply]
+
+end LinearEquiv

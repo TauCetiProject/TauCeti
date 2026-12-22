@@ -76,6 +76,8 @@ positive root is a nonnegative integer combination of the simple coroots.
   indecomposable positive roots: those that are not the sum of two positive roots.
 * `RootPairing.Base.isPos_flip_iff` says a root is positive for a base exactly when its
   coroot is positive for that base, and `TauCeti.posRoots_flip` restates it for the sets.
+  Both are cases of `RootPairing.Base.isPos_iff_of_reflectionPerm_eq`: positivity agrees for bases
+  with the same simple indices of root pairings with the same reflection permutations.
 * `TauCeti.mem_posRootCone_iff_exists_nat_of_bijOn` describes `Q⁺` by nonnegative integer
   coefficients indexed by any finite type in bijection with the simple roots.
 * `TauCeti.mem_posRoots_iff_root_mem_posRootCone` says the positive roots are exactly the roots
@@ -1066,34 +1068,42 @@ lemma _root_.RootPairing.Base.isPos_reflectionPerm_iff {i j : ι} (hj : j ∈ b.
   have hne : P.reflectionPerm j i ≠ j := fun hc ↦ hij' (by rw [← P.reflectionPerm_self j i, hc])
   simpa [P.reflectionPerm_self] using h.reflectionPerm hj hne
 
-/-- **A root is positive for a base exactly when its coroot is positive for that base.** -/
-@[simp]
-theorem _root_.RootPairing.Base.isPos_flip_iff
-    [P.flip.IsReduced] (i : ι) : b.flip.IsPos i ↔ b.IsPos i := by
+variable {P} in
+/-- **Positivity agrees for bases with the same simple indices of root pairings with the same
+reflection permutations**: if `Q` is a crystallographic reduced root pairing on the same indices
+whose reflections permute the indices as those of `P` do, and `b'` is a base of `Q` with the same
+support as `b`, then `b'.IsPos i ↔ b.IsPos i` for every index `i`. -/
+theorem _root_.RootPairing.Base.isPos_iff_of_reflectionPerm_eq {S M' N' : Type*} [CommRing S]
+    [CharZero S] [IsDomain S] [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
+    {Q : RootPairing ι S M' N'} [Q.IsCrystallographic] [Q.IsReduced] (b' : Q.Base)
+    (hs : b'.support = b.support) (hQ : ∀ i j, Q.reflectionPerm i j = P.reflectionPerm i j)
+    (i : ι) : b'.IsPos i ↔ b.IsPos i := by
   -- Both sides hold for a simple root, both are exchanged by root negation, and away from a
   -- simple root and its negative both are preserved by the corresponding simple reflection, so
   -- the positive-root induction propagates the equivalence over the whole index type.
-  -- The flipped pairing reflects root indices by the very same permutations.
-  have hflip : ∀ k l : ι, P.flip.reflectionPerm k l = P.reflectionPerm k l := fun k l ↦ by
-    rw [P.flip_reflectionPerm k]
-  have hsimple : ∀ k ∈ b.support, (b.flip.IsPos k ↔ b.IsPos k) := fun k hk ↦ by
+  have hsimple : ∀ k ∈ b.support, (b'.IsPos k ↔ b.IsPos k) := fun k hk ↦ by
     simp only [b.isPos_of_mem_support hk, iff_true]
-    exact b.flip.isPos_of_mem_support (by simpa using hk)
-  have hneg : ∀ k : ι, (b.flip.IsPos k ↔ b.IsPos k) →
-      (b.flip.IsPos (P.reflectionPerm k k) ↔ b.IsPos (P.reflectionPerm k k)) := fun k hk ↦ by
-    rw [isPos_reflectionPerm_self_iff_mem_negRoots P b k, mem_negRoots P b k, ← hflip k k,
-      isPos_reflectionPerm_self_iff_mem_negRoots P.flip b.flip k, mem_negRoots P.flip b.flip k, hk]
-  refine b.induction_reflect (p := fun k ↦ b.flip.IsPos k ↔ b.IsPos k) i hneg hsimple
+    exact b'.isPos_of_mem_support (hs ▸ hk)
+  have hneg : ∀ k : ι, (b'.IsPos k ↔ b.IsPos k) →
+      (b'.IsPos (P.reflectionPerm k k) ↔ b.IsPos (P.reflectionPerm k k)) := fun k hk ↦ by
+    rw [isPos_reflectionPerm_self_iff_mem_negRoots P b k, mem_negRoots P b k, ← hQ k k,
+      isPos_reflectionPerm_self_iff_mem_negRoots Q b' k, mem_negRoots Q b' k, hk]
+  refine b.induction_reflect (p := fun k ↦ b'.IsPos k ↔ b.IsPos k) i hneg hsimple
     fun j k hj hk ↦ ?_
   rcases eq_or_ne j k with rfl | hjk
   · exact hneg j hj
   rcases eq_or_ne j (P.reflectionPerm k k) with rfl | hjk'
   · rw [P.reflectionPerm_self k k]
     exact hsimple k hk
-  · rw [RootPairing.Base.isPos_reflectionPerm_iff P b hk hjk hjk', ← hflip k j,
-      RootPairing.Base.isPos_reflectionPerm_iff P.flip b.flip (by simpa using hk) hjk
-        (by rwa [hflip k k])]
+  · rw [RootPairing.Base.isPos_reflectionPerm_iff P b hk hjk hjk', ← hQ k j,
+      RootPairing.Base.isPos_reflectionPerm_iff Q b' (hs ▸ hk) hjk (by rwa [hQ k k])]
     exact hj
+
+/-- **A root is positive for a base exactly when its coroot is positive for that base.** -/
+@[simp]
+theorem _root_.RootPairing.Base.isPos_flip_iff
+    [P.flip.IsReduced] (i : ι) : b.flip.IsPos i ↔ b.IsPos i :=
+  b.isPos_iff_of_reflectionPerm_eq b.flip (by simp) (fun k l ↦ by rw [P.flip_reflectionPerm k]) i
 
 end
 

@@ -46,6 +46,8 @@ result applies to ideals extended from a common commutative semiring, without as
 commutative.
 
 An algebra homomorphism induces a linear map `AlgHom.idealMap` between extensions of a fixed ideal.
+An algebra equivalence `e` restricts to a linear equivalence `AlgEquiv.idealMapEquiv` from an
+ideal `I` of the source ring onto its image `I.map e`.
 A finitely generated submodule of an extended ideal lies in the image of every coefficient
 subalgebra containing a suitable finite set of coefficients.
 
@@ -419,16 +421,24 @@ theorem apply_mem_span_algebraMap_pow {R A B F : Type*} [CommSemiring R] [CommSe
   exact h ▸ mem_map_of_mem (φ : A →+* B) hx
 
 open scoped Pointwise in
+/-- If a scalar becomes a unit, containment after scaling gives the missing inclusion
+for equality of extended ideals. -/
+theorem map_eq_map_of_isUnit_of_smul_le {A B : Type*} [CommSemiring A] [Semiring B]
+    (φ : A →+* B) {K J : Ideal A} {r : A} (hr : IsUnit (φ r)) (hle : r • K ≤ J)
+    (hJ : J.map φ ≤ K.map φ) : K.map φ = J.map φ := by
+  refine le_antisymm (map_le_iff_le_comap.mpr fun a ha ↦ ?_) hJ
+  have := mem_map_of_mem φ (hle (Submodule.smul_mem_pointwise_smul a r K ha))
+  rwa [smul_eq_mul, map_mul, unit_mul_mem_iff_mem _ hr] at this
+
+open scoped Pointwise in
 /-- If `f r` is a unit, `r • I ≤ (t)`, and `t ∈ I`, then `I` generates the principal ideal
 `(f t)` after applying the ring homomorphism `f`. -/
 theorem map_eq_span_singleton_of_isUnit {B B' : Type*} [CommSemiring B] [Semiring B']
     (f : B →+* B') {I : Ideal B} {r t : B} (ht : t ∈ I)
     (h : r • I ≤ span {t}) (hr : IsUnit (f r)) :
     I.map f = span {f t} := by
-  refine le_antisymm (map_le_iff_le_comap.mpr fun i hi ↦ ?_)
-    ((span_singleton_le_iff_mem _).mpr (mem_map_of_mem f ht))
-  have := mem_map_of_mem f (h (Submodule.smul_mem_pointwise_smul i r I hi))
-  rwa [map_span, Set.image_singleton, smul_eq_mul, map_mul, unit_mul_mem_iff_mem _ hr] at this
+  rw [map_eq_map_of_isUnit_of_smul_le f hr h (map_mono (span_singleton_le_iff_mem _ |>.mpr ht)),
+    map_span, Set.image_singleton]
 
 /-- An ideal extended along a ring homomorphism into a finite product equals the product of its
 component extensions. -/
@@ -552,3 +562,30 @@ theorem RingHom.ker_isPrime_of_dvd_total {R B : Type*} [CommSemiring R] [CommSem
     rcases hf y x with h | h
     · exact .inl (hsq hmul h)
     · exact .inr (hsq (mul_comm (f x) (f y) ▸ hmul) h)
+
+/-- An algebra isomorphism restricts to a linear isomorphism from an ideal to its image. -/
+noncomputable def AlgEquiv.idealMapEquiv {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
+    [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) : I ≃ₗ[k] I.map (e : R →+* S) :=
+  e.toLinearEquiv.ofSubmodules (I.restrictScalars k)
+    ((I.map (e : R →+* S)).restrictScalars k) <|
+      SetLike.coe_injective (Ideal.map_eq_image_of_surjective (I := I) (e : R →+* S)
+        e.surjective).symm
+
+/-- The restriction acts on an element of the ideal by the algebra isomorphism. -/
+@[simp]
+theorem AlgEquiv.coe_idealMapEquiv_apply {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
+    [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) (r : I) :
+    (e.idealMapEquiv I r : S) = e r := by
+  unfold AlgEquiv.idealMapEquiv
+  exact e.toLinearEquiv.ofSubmodules_apply (p := I.restrictScalars k)
+    (q := (I.map (e : R →+* S)).restrictScalars k) _ r
+
+/-- The inverse restriction acts on the image ideal by the inverse algebra isomorphism. -/
+@[simp]
+theorem AlgEquiv.coe_idealMapEquiv_symm_apply {k R S : Type*}
+    [CommSemiring k] [Semiring R] [Semiring S]
+    [Algebra k R] [Algebra k S] (e : R ≃ₐ[k] S) (I : Ideal R) (s : I.map (e : R →+* S)) :
+    ((e.idealMapEquiv I).symm s : R) = e.symm s := by
+  unfold AlgEquiv.idealMapEquiv
+  exact e.toLinearEquiv.ofSubmodules_symm_apply (p := I.restrictScalars k)
+    (q := (I.map (e : R →+* S)).restrictScalars k) _ s

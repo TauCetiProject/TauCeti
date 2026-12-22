@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
@@ -78,6 +79,7 @@ def pullbackSections : Γ(M, U) →ₛₗ[(g.app U).hom]
 /-- Pullback of sections is the component of the pullback--pushforward adjunction unit. -/
 lemma pullbackSections_apply (s : Γ(M, U)) :
     pullbackSections g M U s = ((pullbackPushforwardAdjunction g).unit.app M).app U s := (rfl)
+
 /-- Pullback of sections is natural in the coefficient sheaf. -/
 lemma pullbackSections_naturality {N : X.Modules} (f : M ⟶ N) (s : Γ(M, U)) :
     ((pullback g).map f).app (g ⁻¹ᵁ U) (pullbackSections g M U s) =
@@ -460,6 +462,50 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.unitHomEquivTop_symm_pullbackSecti
         symm
         exact unitHomEquivTop_apply _ _
 
+/-- Evaluating a morphism on a pulled-back global section is the global section of the
+composite with the canonical identification of the pulled-back unit. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.app_pullbackSections_eq_unitHomEquivTop_comp
+    (s : Γ(M, ⊤)) {N : Y.Modules} (φ : (pullback g).obj M ⟶ N) :
+    φ.app ⊤ (g.pullbackSections M ⊤ s) =
+      N.unitHomEquivTop ((pullbackObjUnitIso g).inv ≫
+        (pullback g).map (M.unitHomEquivTop.symm s) ≫ φ) := by
+  calc
+    _ = N.unitHomEquivTop
+          (((pullback g).obj M).unitHomEquivTop.symm (g.pullbackSections M ⊤ s) ≫ φ) := by
+      simpa only [((pullback g).obj M).unitHomEquivTop.apply_symm_apply (g.pullbackSections M ⊤ s)]
+        using (unitHomEquivTop_comp ((pullback g).obj M)
+          (((pullback g).obj M).unitHomEquivTop.symm (g.pullbackSections M ⊤ s)) φ).symm
+    _ = _ := by
+      apply congrArg N.unitHomEquivTop
+      rw [unitHomEquivTop_symm_pullbackSections g M s]
+      exact Category.assoc _ _ _
+
+/-- Multiplication by `r` on the structure sheaf corresponds to `r` as a global section. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.unitHomEquivTop_globalSectionsSmul_unit
+    (r : Γ(Y, ⊤)) :
+    (Scheme.Modules.unit Y).unitHomEquivTop (globalSectionsSmul (Scheme.Modules.unit Y) r) = r := by
+  let N := Scheme.Modules.unit Y
+  refine (unitHomEquivTop_apply N _).trans ?_
+  -- Global sections of the structure sheaf are the global functions, with scalar action given
+  -- by multiplication. Evaluate the scalar map at the unit of that ring.
+  let one : Γ(N, ⊤) := (1 : Γ(Y, ⊤))
+  exact (globalSectionsSmul_app_top_apply N r one).trans (mul_one r)
+
+/-- A map to the structure sheaf evaluates a pulled-back section to `r` if the corresponding
+composite out of the structure sheaf is multiplication by `r`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.app_pullbackSections_unitHomEquivTop_eq_of_comp_eq
+    {X Y : Scheme.{u}} (j : Y ⟶ X) {M : X.Modules}
+    (φ : Scheme.Modules.unit X ⟶ M) (τ : (pullback j).obj M ⟶ Scheme.Modules.unit Y)
+    (r : Γ(Y, ⊤)) (h : (pullbackObjUnitIso j).inv ≫ (pullback j).map φ ≫ τ =
+      globalSectionsSmul (Scheme.Modules.unit Y) r) :
+    τ.app ⊤ (j.pullbackSections M ⊤ (M.unitHomEquivTop φ)) = r := by
+  have heval := app_pullbackSections_eq_unitHomEquivTop_comp j M (M.unitHomEquivTop φ) τ
+  simp only [M.unitHomEquivTop.symm_apply_apply φ] at heval
+  have hscalar : τ.app ⊤ (j.pullbackSections M ⊤ (M.unitHomEquivTop φ)) =
+      (Scheme.Modules.unit Y).unitHomEquivTop (globalSectionsSmul (Scheme.Modules.unit Y) r) :=
+    heval.trans (congrArg (Scheme.Modules.unit Y).unitHomEquivTop h)
+  exact hscalar.trans (unitHomEquivTop_globalSectionsSmul_unit r)
+
 /-- Evaluating the pullback–pushforward adjunction transpose of `φ : f^* M ⟶ N` on a section
 `s ∈ Γ(M, V)` agrees with applying `φ` to the pulled-back section `f.pullbackSections M V s`. -/
 lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply
@@ -646,5 +692,24 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.restrictPullbackIso_inv_app_pull
   simp only [Iso.app_hom, Iso.app_inv] at hcancel
   rw [hcomp, Scheme.Hom.pullbackSectionsLE_naturality,
     ← restrictFunctorIsoPullback_hom_app_restrictAppIso_inv, hcancel, hu]
+
+/-- Pull sections back and apply a module morphism, restricting scalars to the source. -/
+noncomputable def appPullbackSectionsLEₗ {N : Y.Modules} (α : (pullback g).obj M ⟶ N)
+    {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U) [Algebra Γ(X, U) Γ(Y, V)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)] :
+    Γ(M, U) →ₗ[Γ(X, U)] Γ(N, V) :=
+  ((α.appₗ V).comp (g.pullbackSectionsLE M U V hVU)).toLinearMapOfCompHom fun r m ↦ by
+    rw [← algebraMap_smul Γ(Y, V) r m, hA r]
+
+/-- Evaluation of the restricted linear pullback of sections. -/
+@[simp] theorem appPullbackSectionsLEₗ_apply {N : Y.Modules}
+    (α : (pullback g).obj M ⟶ N) {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U)
+    [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)] (s : Γ(M, U)) :
+    g.appPullbackSectionsLEₗ M α hVU hA s = α.app V (g.pullbackSectionsLE M U V hVU s) :=
+  by
+    rw [appPullbackSectionsLEₗ, LinearMap.coe_toLinearMapOfCompHom, LinearMap.comp_apply,
+      Scheme.Modules.Hom.appₗ_apply]
 
 end AlgebraicGeometry.Scheme.Hom

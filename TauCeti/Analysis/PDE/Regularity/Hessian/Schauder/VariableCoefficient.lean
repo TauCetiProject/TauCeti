@@ -36,6 +36,12 @@ Hölder norm of the Hessian. The freezing step
 that they also serve the estimate up to a flat boundary. The pointwise interpolation estimate is
 the arbitrary-scale form of `HolderWith.enorm_le_add_eLpNorm`.
 
+The last section records how the principal part and the bounds on its coefficients scale when the
+coefficients are divided by the ellipticity constant `λ`
+(`TauCeti.sum_smul_fderiv_fderiv_smul_coefficients`,
+`TauCeti.PDE.inv_smul_principal_coefficients_of_le_mul`), the step that normalizes the Schauder
+estimates so that they depend on the ellipticity constants only through their ratio.
+
 ## References
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
@@ -198,5 +204,32 @@ theorem exists_holderWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_of_abs_su
   rw [hBc]
   gcongr
   linarith
+
+/-! ### Normalization by the ellipticity constant -/
+
+/-- **Dividing the principal coefficients by `λ`.** If `a` has ellipticity bounds `λ, ratio · λ`
+on `s`, entries `α`-Hölder with constant `L λ` on `t` and bounded by `M λ` on `v`, then `λ⁻¹ • a`
+satisfies the same bounds with `λ = 1`. -/
+theorem inv_smul_principal_coefficients_of_le_mul {α : ℝ≥0} {s t v : Set E} {ratio : ℝ}
+    {L M lam : ℝ≥0} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hlam : 0 < lam)
+    (hEll : ∀ z ∈ s, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (a z).toQuadraticForm' ξ)
+    (hEll' : ∀ z ∈ s, ∀ ξ : E, (a z).toQuadraticForm' ξ ≤ ratio * lam * ‖ξ‖ ^ 2)
+    (hL : ∀ i j, HolderOnWith (L * lam) α (fun z => a z i j) t)
+    (hM : ∀ z ∈ v, ∀ i j, |a z i j| ≤ M * lam) :
+    (∀ z ∈ s, ∀ ξ : E, 1 * ‖ξ‖ ^ 2 ≤ (((lam : ℝ)⁻¹ • a) z).toQuadraticForm' ξ) ∧
+      (∀ z ∈ s, ∀ ξ : E, (((lam : ℝ)⁻¹ • a) z).toQuadraticForm' ξ ≤ ratio * ‖ξ‖ ^ 2) ∧
+      (∀ i j, HolderOnWith L α (fun z => ((lam : ℝ)⁻¹ • a) z i j) t) ∧
+      ∀ z ∈ v, ∀ i j, |((lam : ℝ)⁻¹ • a) z i j| ≤ M := by
+  have hlamR : (0 : ℝ) < lam := hlam
+  refine ⟨fun z hz ξ => ?_, fun z hz ξ => ?_, fun i j => ((hL i j).smul _).mono_const
+    (mul_nnnorm_inv_le_of_le_mul hlamR (by push_cast; exact le_rfl)), fun z hz i j => ?_⟩
+  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul,
+      one_mul]
+    exact (le_inv_mul_iff₀ hlamR).2 (hEll z hz ξ)
+  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul]
+    exact (inv_mul_le_iff₀' hlamR).2 ((hEll' z hz ξ).trans_eq (by ring))
+  · simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, abs_mul,
+      abs_of_pos (inv_pos.2 hlamR)]
+    exact (inv_mul_le_iff₀' hlamR).2 (hM z hz i j)
 
 end TauCeti.PDE

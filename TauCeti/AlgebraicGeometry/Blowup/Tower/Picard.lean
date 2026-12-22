@@ -1,0 +1,355 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import TauCeti.AlgebraicGeometry.Blowup.Tower.Projective
+public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
+public import TauCeti.AlgebraicGeometry.Blowup.Tower.Smooth
+public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Blowup
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
+import TauCeti.AlgebraicGeometry.Blowup.Canonical
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal.Regular
+import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.LinearAlgebra.Dimension.Prod
+
+/-!
+# Picard groups and intersection forms of regular point blowup towers
+
+For a regular point tower `T : BlowupTower X n Y`:
+
+* on a Noetherian regular integral scheme `X`, `IsRegularPointTower.picardEquiv` gives
+  `Pic(X) × ℤⁿ ≃+ Pic(Y)` via `(a, c) ↦ T.toBase^* a + ∑ i, c i • Eᵢ`, preserving freeness,
+  finite generation, and increasing Picard rank by `n` (`moduleFree_picard`, `moduleFinite_picard`,
+  `finrank_picard`);
+* over a field `k` with `X` projective over `k`, `classIntersectionNumber_picardHom` compares the
+  truncated Euler-characteristic expressions on `X` and `Y` without requiring global regularity or
+  integrality. When both schemes have dimension at most two, this identifies the intersection form
+  on `Y` with the orthogonal sum of the form on `X` and `n` diagonal summands `-[κ(pᵢ) : k]`;
+* when every centre has residue degree one (`centreResidueDegree_eq_one_of_isAlgClosed` when `k` is
+  algebraically closed), `Y` stays smooth of relative dimension two,
+  `K_Y = T.toBase^* K_X + ∑ i, Eᵢ`, `K_Y² = K_X² - n`, and
+  `rank Pic(Y) + K_Y² = rank Pic(X) + K_X²`.
+
+## References
+
+* R. Hartshorne, *Algebraic Geometry*, Chapter V, Propositions 3.2 and 3.3.
+-/
+
+public section
+
+noncomputable section
+
+open AlgebraicGeometry CategoryTheory TopologicalSpace
+open AlgebraicGeometry.Scheme.IdealSheafData
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry.BlowupTower
+
+variable {X Y : Scheme.{u}} {n : ℕ}
+
+/-- The `i`-th total exceptional class `Eᵢ`, pulled back along subsequent blowups. -/
+def exceptionalClass : {n : ℕ} → {Y : Scheme.{u}} → BlowupTower X n Y → Fin n →
+    LineBundleClass Y
+  | _, _, .nil => Fin.elim0
+  | _, _, .snoc T I =>
+    Fin.snoc (fun i ↦ LineBundleClass.pullback I.blowupToBase (T.exceptionalClass i))
+      I.blowupExceptionalClass
+
+@[simp]
+theorem exceptionalClass_snoc_castSucc (T : BlowupTower X n Y) (I : Y.IdealSheafData) (i : Fin n) :
+    (T.snoc I).exceptionalClass i.castSucc =
+      LineBundleClass.pullback I.blowupToBase (T.exceptionalClass i) :=
+  Fin.snoc_castSucc _ _ i
+
+@[simp]
+theorem exceptionalClass_snoc_last (T : BlowupTower X n Y) (I : Y.IdealSheafData) :
+    (T.snoc I).exceptionalClass (Fin.last n) = I.blowupExceptionalClass :=
+  Fin.snoc_last _ _
+
+/-- The homomorphism `Pic(X) × ℤⁿ →+ Pic(Y)` sending `(a, c)` to `T.toBase^* a ⊗ ⨂ᵢ Eᵢ^{cᵢ}`. -/
+def picardHom {n : ℕ} {Y : Scheme.{u}} (T : BlowupTower X n Y) :
+    Additive (LineBundleClass X) × (Fin n → ℤ) →+ Additive (LineBundleClass Y) :=
+  (MonoidHom.toAdditive (LineBundleClass.pullbackHom T.toBase)).coprod
+    (Fintype.linearCombination ℤ (fun i ↦ Additive.ofMul (T.exceptionalClass i))).toAddMonoidHom
+
+@[simp]
+theorem picardHom_apply_toMul (T : BlowupTower X n Y)
+    (a : Additive (LineBundleClass X) × (Fin n → ℤ)) :
+    (T.picardHom a).toMul =
+      LineBundleClass.pullback T.toBase a.1.toMul * ∏ i, T.exceptionalClass i ^ a.2 i := by
+  simp only [picardHom, AddMonoidHom.coprod_apply, LinearMap.toAddMonoidHom_coe,
+    Fintype.linearCombination_apply, MonoidHom.toAdditive_apply_apply,
+    LineBundleClass.pullbackHom_apply, toMul_add, toMul_sum, toMul_zsmul, toMul_ofMul]
+
+@[simp]
+theorem picardHom_nil (a : Additive (LineBundleClass X) × (Fin 0 → ℤ)) :
+    (BlowupTower.nil (X := X)).picardHom a = a.1 :=
+  Additive.toMul.injective (by simp [toBase_nil])
+
+/-- On a `snoc` tower, `picardHom` pulls back the value of the prefix tower and multiplies by the
+final exceptional power. -/
+theorem picardHom_snoc_toMul (T : BlowupTower X n Y) (I : Y.IdealSheafData)
+    (a : Additive (LineBundleClass X) × (Fin (n + 1) → ℤ)) :
+    ((T.snoc I).picardHom a).toMul =
+      LineBundleClass.pullback I.blowupToBase (T.picardHom (a.1, a.2 ∘ Fin.castSucc)).toMul *
+        I.blowupExceptionalClass ^ a.2 (Fin.last n) := by
+  simp only [picardHom_apply_toMul, toBase_snoc, ← LineBundleClass.pullbackHom_apply,
+    Fin.prod_univ_castSucc, exceptionalClass_snoc_castSucc, exceptionalClass_snoc_last, map_mul,
+    map_prod, map_zpow, ← LineBundleClass.pullbackHom_comp, MonoidHom.comp_apply,
+    Function.comp_apply, mul_assoc]
+
+@[simp]
+theorem picardHom_apply_zero_right (T : BlowupTower X n Y) (a : Additive (LineBundleClass X)) :
+    T.picardHom (a, 0) = Additive.ofMul (LineBundleClass.pullback T.toBase a.toMul) :=
+  Additive.toMul.injective (by simp)
+
+@[simp]
+theorem picardHom_apply_single (T : BlowupTower X n Y) (i : Fin n) :
+    T.picardHom (0, Pi.single i 1) = Additive.ofMul (T.exceptionalClass i) :=
+  Additive.toMul.injective (by simp [Pi.single_apply])
+
+namespace IsRegularPointTower
+
+private theorem bijective_picardHom_snoc_of_ker [IsIntegral Y] [IsNoetherian Y] [IsRegular Y]
+    (T : BlowupTower X n Y) (ih : Function.Bijective T.picardHom) {p : Y}
+    (hp : IsClosed ({p} : Set Y)) (hdim : ringKrullDim (Y.presheaf.stalk p) = 2)
+    (I : Y.IdealSheafData) (hI : (Y.fromSpecResidueField p).ker = I) :
+    Function.Bijective (T.snoc I).picardHom := by
+  subst hI
+  let e : Additive (LineBundleClass X) × (Fin (n + 1) → ℤ) ≃
+      (Additive (LineBundleClass X) × (Fin n → ℤ)) × ℤ :=
+    ((Equiv.refl _).prodCongr
+      ((Fin.snocEquiv (fun _ : Fin (n + 1) ↦ ℤ)).symm.trans (Equiv.prodComm _ _))).trans
+      (Equiv.prodAssoc _ _ _).symm
+  have he (a : Additive (LineBundleClass X)) (c : Fin (n + 1) → ℤ) :
+      e (a, c) = ((a, c ∘ Fin.castSucc), c (Fin.last n)) := by
+    ext <;> simp [e, Fin.init]
+  have hcomp : ⇑(T.snoc (Y.fromSpecResidueField p).ker).picardHom =
+      ⇑(Y.picardPointBlowupEquiv hp hdim) ∘ Prod.map T.picardHom id ∘ e := by
+    ext ⟨a, c⟩; apply Additive.toMul.injective
+    simp only [Function.comp_apply, Prod.map_apply, id_eq,
+      Scheme.picardPointBlowupEquiv_apply_toMul, he, picardHom_snoc_toMul]
+  rw [hcomp]
+  exact (Y.picardPointBlowupEquiv hp hdim).bijective.comp
+    ((ih.prodMap Function.bijective_id).comp e.bijective)
+
+/-- **Picard group decomposition for a regular point tower.** On a Noetherian regular integral
+scheme `X`, `T.picardHom : Pic(X) × ℤⁿ →+ Pic(Y)` is bijective. -/
+theorem bijective_picardHom [IsIntegral X] [IsNoetherian X] [IsRegular X]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) : Function.Bijective T.picardHom := by
+  induction hT with
+  | nil =>
+    refine ⟨fun a b h ↦ Prod.ext ?_ (Subsingleton.elim _ _), fun b ↦ ⟨(b, 0), by simp⟩⟩
+    simpa only [picardHom_nil] using h
+  | @snoc n Y T hT p hp _ hdim ih =>
+    have := hT.isIntegral; have := hT.isRegular
+    have : IsNoetherian Y := isNoetherian_of_finiteType T.toBase
+    exact bijective_picardHom_snoc_of_ker T ih hp hdim _
+      (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
+
+/-- **The Picard equivalence of a regular point tower.** On a Noetherian regular integral
+scheme `X`, `Pic(X) × ℤⁿ ≃+ Pic(Y)` via `(a, c) ↦ T.toBase^* a + ∑ i, c i • Eᵢ`. -/
+def picardEquiv [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
+    (hT : IsRegularPointTower X T) :
+    Additive (LineBundleClass X) × (Fin n → ℤ) ≃+ Additive (LineBundleClass Y) :=
+  AddEquiv.ofBijective T.picardHom hT.bijective_picardHom
+
+/-- The Picard equivalence acts by the Picard homomorphism of the tower. -/
+@[simp] theorem coe_picardEquiv [IsIntegral X] [IsNoetherian X] [IsRegular X]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) :
+    ⇑hT.picardEquiv = T.picardHom := (rfl)
+
+/-- A regular point tower preserves freeness of the Picard group. -/
+theorem moduleFree_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
+    (hT : IsRegularPointTower X T) [Module.Free ℤ (Additive (LineBundleClass X))] :
+    Module.Free ℤ (Additive (LineBundleClass Y)) :=
+  Module.Free.of_equiv hT.picardEquiv.toIntLinearEquiv
+
+/-- A regular point tower preserves finite generation of the Picard group. -/
+theorem moduleFinite_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
+    (hT : IsRegularPointTower X T) [Module.Finite ℤ (Additive (LineBundleClass X))] :
+    Module.Finite ℤ (Additive (LineBundleClass Y)) :=
+  Module.Finite.equiv hT.picardEquiv.toIntLinearEquiv
+
+/-- A regular point tower of length `n` increases the rank of a finitely generated base Picard
+group by `n`. -/
+theorem finrank_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
+    (hT : IsRegularPointTower X T) [Module.Finite ℤ (Additive (LineBundleClass X))] :
+    Module.finrank ℤ (Additive (LineBundleClass Y)) =
+      Module.finrank ℤ (Additive (LineBundleClass X)) + n := by
+  -- ULift aligns the two universes for finrank_prod_of_hasRankNullity.
+  let e : ULift.{u + 1} (Fin n → ℤ) ≃ₗ[ℤ] (Fin n → ℤ) := ULift.moduleEquiv
+  rw [← hT.picardEquiv.toIntLinearEquiv.finrank_eq,
+    ← ((LinearEquiv.refl ℤ (Additive (LineBundleClass X))).prodCongr e).finrank_eq,
+    Module.finrank_prod_of_hasRankNullity (Module.rank_lt_aleph0 ℤ (Additive (LineBundleClass X)))
+      (Module.rank_lt_aleph0 ℤ (ULift.{u + 1} (Fin n → ℤ))),
+    e.finrank_eq, Module.finrank_fin_fun]
+
+section Intersection
+
+variable (k : Type u) [Field k] [hX : X.Over (Spec (.of k))]
+
+private theorem classIntersectionNumber_snoc_of_ker [Y.Over (Spec (.of k))]
+    [Y.IsProjectiveOver k] {p : Y} [IsRegularLocalRing (Y.presheaf.stalk p)]
+    (hp : IsClosed ({p} : Set Y)) (hdim : ringKrullDim (Y.presheaf.stalk p) = 2)
+    (I : Y.IdealSheafData) (hI : (Y.fromSpecResidueField p).ker = I)
+    [I.blowup.Over (Spec (.of k))] [I.blowupToBase.IsOver (Spec (.of k))]
+    (u v : LineBundleClass Y) (c d : ℤ) :
+    Chow.classIntersectionNumber k I.blowup
+        (LineBundleClass.pullback I.blowupToBase u * I.blowupExceptionalClass ^ c)
+        (LineBundleClass.pullback I.blowupToBase v * I.blowupExceptionalClass ^ d) =
+      Chow.classIntersectionNumber k Y u v - c * d * ((Y ↘ Spec (.of k)).residueDegree p : ℤ) := by
+  subst hI
+  exact Chow.classIntersectionNumber_pointBlowup k hp hdim u v c d
+
+/-- The truncated Euler-characteristic expression on `Y` in the coordinates of `T.picardHom`
+is the expression on `X` minus the diagonal contribution weighted by the centre residue degrees.
+When `X` and `Y` have dimension at most two, this gives the orthogonal sum formula for their
+intersection forms. -/
+theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
+    [hY : Y.Over (Spec (.of k))]
+    [hOver : T.toBase.IsOver (Spec (.of k))]
+    (a b : Additive (LineBundleClass X) × (Fin n → ℤ)) :
+    Chow.classIntersectionNumber k Y (T.picardHom a).toMul (T.picardHom b).toMul =
+      Chow.classIntersectionNumber k X a.1.toMul b.1.toMul -
+        ∑ i, a.2 i * b.2 i * (hT.centreResidueDegree k i : ℤ) := by
+  induction Y, n, T, hY, hOver, hT using
+      IsRegularPointTower.induction_on_over (S := Spec (.of k)) with
+  | nil => simp
+  | @snoc n Y T hT p hp hreg hdim _ _ _ _ _ hcomp ih =>
+    have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+    have := T.isLocallyNoetherian
+    have := T.isProjectiveOver k
+    have hstep := classIntersectionNumber_snoc_of_ker k hp hdim _
+      (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
+      (T.picardHom (a.1, a.2 ∘ Fin.castSucc)).toMul
+      (T.picardHom (b.1, b.2 ∘ Fin.castSucc)).toMul (a.2 (Fin.last n)) (b.2 (Fin.last n))
+    rw [← picardHom_snoc_toMul, ← picardHom_snoc_toMul] at hstep
+    rw [hstep, ih (a.1, a.2 ∘ Fin.castSucc) (b.1, b.2 ∘ Fin.castSucc), Fin.sum_univ_castSucc,
+      centreResidueDegree_snoc_last k hT hp hreg hdim]
+    simp only [centreResidueDegree_snoc_castSucc k hT hp hreg hdim, Function.comp_apply]
+    exact (sub_add_eq_sub_sub _ _ _).symm
+
+/-- Every total exceptional class of a regular point tower is orthogonal to pullbacks from the
+base. -/
+theorem classIntersectionNumber_exceptionalClass_pullback [X.IsProjectiveOver k]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
+    [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))] (i : Fin n) (a : LineBundleClass X) :
+    Chow.classIntersectionNumber k Y (T.exceptionalClass i) (LineBundleClass.pullback T.toBase a) =
+      0 := by
+  simpa only [picardHom_apply_single, picardHom_apply_zero_right, toMul_ofMul, toMul_zero,
+    Chow.classIntersectionNumber_one_left, mul_zero, zero_mul, Pi.zero_apply,
+    Finset.sum_const_zero, sub_zero]
+    using hT.classIntersectionNumber_picardHom k (0, Pi.single i 1) (Additive.ofMul a, 0)
+
+/-- The `i`-th total exceptional class has square minus the residue degree of its centre. -/
+theorem classIntersectionNumber_exceptionalClass_self [X.IsProjectiveOver k]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
+    [Y.Over (Spec (.of k))]
+    [hOver : T.toBase.IsOver (Spec (.of k))] (i : Fin n) :
+    Chow.classIntersectionNumber k Y (T.exceptionalClass i) (T.exceptionalClass i) =
+      -(hT.centreResidueDegree k i : ℤ) := by
+  simpa [Pi.single_apply]
+    using hT.classIntersectionNumber_picardHom k (0, Pi.single i 1) (0, Pi.single i 1)
+
+/-- Distinct total exceptional classes of a regular point tower are orthogonal, including when
+later centres are infinitely near. -/
+theorem classIntersectionNumber_exceptionalClass_of_ne [X.IsProjectiveOver k]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
+    [Y.Over (Spec (.of k))]
+    [hOver : T.toBase.IsOver (Spec (.of k))] {i j : Fin n} (hne : i ≠ j) :
+    Chow.classIntersectionNumber k Y (T.exceptionalClass i) (T.exceptionalClass j) = 0 := by
+  simpa [Pi.single_apply, hne, hne.symm]
+    using hT.classIntersectionNumber_picardHom k (0, Pi.single i 1) (0, Pi.single j 1)
+
+end Intersection
+
+section Canonical
+
+variable (k : Type u) [Field k] [hX : X.Over (Spec (.of k))]
+
+/-- Canonical class of a smooth surface after blowing up `n` closed `k`-rational points:
+`K_Y = T.toBase^* K_X + ∑ᵢ Eᵢ`. -/
+theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
+    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] {T : BlowupTower X n Y}
+    (hT : IsRegularPointTower X T) [hY : Y.Over (Spec (.of k))]
+    [hOver : T.toBase.IsOver (Spec (.of k))]
+    (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
+    haveI := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
+    LineBundleClass.mk (Y.canonicalBundle k 2) =
+      LineBundleClass.pullback T.toBase (LineBundleClass.mk (X.canonicalBundle k 2)) *
+        ∏ i, T.exceptionalClass i := by
+  induction Y, n, T, hY, hOver, hT using
+      IsRegularPointTower.induction_on_over (S := Spec (.of k)) with
+  | nil =>
+    simp only [toBase_nil, LineBundleClass.pullback_id, Finset.univ_eq_empty, Finset.prod_empty,
+      mul_one]
+  | @snoc n Y T hT p hp hreg hdim I _ _ _ _ hcomp ih =>
+    obtain ⟨hdeg', _⟩ := hT.centreResidueDegree_eq_one_of_snoc k hp hreg hdim hdeg
+    have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg'
+    have := (hT.snoc p hp hreg hdim).smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
+    have := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
+    have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+    have hstep := I.mk_canonicalBundle_blowup k 2
+      (isLocallyRegular_vanishingIdeal_closure_singleton hp hdim)
+    rw [hstep, show 2 - 1 = (1 : ℕ) from rfl, pow_one, ih hdeg']
+    simp only [LineBundleClass.pullback_mul, LineBundleClass.pullback_prod, Fin.prod_univ_castSucc,
+      toBase_snoc, ← LineBundleClass.pullback_comp, exceptionalClass_snoc_castSucc,
+      exceptionalClass_snoc_last, mul_assoc]
+
+/-- Each blowup of a closed `k`-rational point lowers `K²` by one: `K_Y² = K_X² - n`. -/
+theorem classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one
+    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] [X.IsProjectiveOver k]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
+    [Y.Over (Spec (.of k))]
+    [hOver : T.toBase.IsOver (Spec (.of k))]
+    (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
+    haveI := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
+    Chow.classIntersectionNumber k Y
+        (LineBundleClass.mk (Y.canonicalBundle k 2)) (LineBundleClass.mk (Y.canonicalBundle k 2)) =
+      Chow.classIntersectionNumber k X
+        (LineBundleClass.mk (X.canonicalBundle k 2))
+        (LineBundleClass.mk (X.canonicalBundle k 2)) - n := by
+  have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
+  have hK : LineBundleClass.mk (Y.canonicalBundle k 2) = (T.picardHom
+      (Additive.ofMul (LineBundleClass.mk (X.canonicalBundle k 2)), fun _ ↦ 1)).toMul := by
+    rw [hT.mk_canonicalBundle_of_centreResidueDegree_eq_one k hdeg]; simp
+  rw [hK, hT.classIntersectionNumber_picardHom k]; simp [hdeg]
+
+/-- **Invariance of `rank Pic + K²` under rational-centre point blow-ups.** -/
+theorem
+  finrank_picard_add_classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one
+    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X]
+    [Module.Finite ℤ (Additive (LineBundleClass X))] {T : BlowupTower X n Y}
+    (hT : IsRegularPointTower X T) [Y.Over (Spec (.of k))]
+    [hOver : T.toBase.IsOver (Spec (.of k))]
+    (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
+    haveI := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
+    (Module.finrank ℤ (Additive (LineBundleClass Y)) : ℤ) +
+        Chow.classIntersectionNumber k Y (LineBundleClass.mk (Y.canonicalBundle k 2))
+          (LineBundleClass.mk (Y.canonicalBundle k 2)) =
+      (Module.finrank ℤ (Additive (LineBundleClass X)) : ℤ) +
+        Chow.classIntersectionNumber k X (LineBundleClass.mk (X.canonicalBundle k 2))
+          (LineBundleClass.mk (X.canonicalBundle k 2)) := by
+  have : Smooth (X ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 _
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : IsRegular X := AlgebraicGeometry.IsRegular.of_smooth (X ↘ Spec (.of k))
+  have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
+  rw [hT.finrank_picard, Nat.cast_add,
+    hT.classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one k hdeg]
+  ring
+
+end Canonical
+
+end IsRegularPointTower
+
+end TauCeti.AlgebraicGeometry.BlowupTower
