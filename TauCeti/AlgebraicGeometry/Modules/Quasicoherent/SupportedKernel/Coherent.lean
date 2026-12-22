@@ -43,8 +43,8 @@ section Coherent
 variable {Y V : Scheme.{u}} (N : Y.Modules) (j : V ⟶ Y) [IsOpenImmersion j] [IsLocallyNoetherian Y]
   [N.IsFinitePresentation]
 
-/-- **The supported kernel of a coherent module is coherent** on a locally Noetherian scheme, along an
-open immersion. -/
+/-- **The supported kernel of a coherent module is coherent** on a locally Noetherian scheme, along
+an open immersion. -/
 instance isFinitePresentation_supportedKernel : (N.supportedKernel j).IsFinitePresentation := by
   rw [supportedKernel_def]
   exact isFinitePresentation_kernel (M := N) (N := (pushforward j).obj (N.restrict j)) _
