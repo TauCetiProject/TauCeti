@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
+public import TauCeti.Probability.Process.LeftValue
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 public import TauCeti.Probability.Process.StopIndicator
 public import Mathlib.Probability.Process.Indistinguishable
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 
 /-!
@@ -19,8 +21,9 @@ A *control process* of a process `X : ι → Ω → F`, for a continuous bilinea
 right-continuous paths which bounds the elementary integrals against `X` in `L²`, strictly before
 every stopping time `τ`: for every simple process `V`,
 `E[sup_{t < τ} ‖(V ●[B] X)_t‖²] ≤ E[A_{τ-} ∫_{(⊥, τ)} ‖V‖² dA]`.
-Here `A_{τ-} = sup_{t < τ} A_t`, and `dA` is the Stieltjes measure of the paths of `A`. Both sides
-are lower Lebesgue integrals with values in `[0, ∞]`, so nothing has to be integrable.
+Here `A_{τ-} = sup_{t < τ} A_t` is the left value `TauCeti.leftValue A τ`, and `dA` is the Stieltjes
+measure of the paths of `A`. Both sides are lower Lebesgue integrals with values in `[0, ∞]`, so
+nothing has to be integrable.
 
 The left value and the open interval are essential. If `τ` is the first time at which `A` reaches a
 level `k`, then `A_{τ-} ≤ k` and `(⊥, τ)` has `dA`-mass at most `k`, even when `A` jumps above `k`
@@ -88,20 +91,19 @@ variable [SeminormedAddCommGroup E] [SeminormedAddCommGroup E']
   {A A' : ι → Ω → ℝ} {τ σ : Ω → WithTop ι} {V : ι → Ω → E}
 
 /-- The **squared control seminorm** `E[A_{τ-} ∫_{(⊥, τ)} ‖V‖² dA]` of a process `V`, for a real
-process `A` and a random time `τ`. Here `A_{τ-}` is the supremum over the times `t < τ` of the
-positive part of `A_t`, with value `0` if there is no such time, and `dA` is the Stieltjes measure
-of the path of `A`, which is `0` if the path is not monotone and right-continuous. Both integrals
-are lower Lebesgue integrals: no measurability is required. -/
+process `A` and a random time `τ`. Here `A_{τ-}` is the left value `leftValue A τ`, and `dA` is the
+Stieltjes measure of the path of `A`, which is `0` if the path is not monotone and right-continuous.
+Both integrals are lower Lebesgue integrals: no measurability is required. -/
 noncomputable def controlNormSq (P : Measure Ω) (A : ι → Ω → ℝ) (τ : Ω → WithTop ι)
     (V : ι → Ω → E) : ℝ≥0∞ :=
-  ∫⁻ ω, (⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ENNReal.ofReal (A t ω)) *
+  ∫⁻ ω, leftValue A τ ω *
     ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < τ ω}, ‖V s ω‖ₑ ^ 2
       ∂(stieltjesMeasureOfMono (A · ω)) ∂P
 
 /-- Unfolding `controlNormSq`. -/
 theorem controlNormSq_def (P : Measure Ω) (A : ι → Ω → ℝ) (τ : Ω → WithTop ι) (V : ι → Ω → E) :
     controlNormSq P A τ V =
-      ∫⁻ ω, (⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ENNReal.ofReal (A t ω)) *
+      ∫⁻ ω, leftValue A τ ω *
         ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < τ ω}, ‖V s ω‖ₑ ^ 2
           ∂(stieltjesMeasureOfMono (A · ω)) ∂P :=
   (rfl)
@@ -137,7 +139,7 @@ theorem controlNormSq_mono_right (h : τ ≤ᵐ[P] σ) (V : ι → Ω → E) :
     controlNormSq P A τ V ≤ controlNormSq P A σ V := by
   refine lintegral_mono_ae ?_
   filter_upwards [h] with ω hω
-  exact mul_le_mul' (iSup_mono fun _ ↦ iSup_mono' fun ht ↦ ⟨ht.trans_le hω, le_rfl⟩)
+  exact mul_le_mul' (leftValue_mono_right hω)
     (lintegral_mono_set fun _ hs ↦ ⟨hs.1, hs.2.trans_le hω⟩)
 
 /-- The control seminorm is monotone in the control: it suffices that the paths of `A'` be larger
@@ -147,8 +149,8 @@ theorem controlNormSq_le_of_le (h_le : ∀ᵐ ω ∂P, ∀ t, A t ω ≤ A' t ω
     (V : ι → Ω → E) : controlNormSq P A τ V ≤ controlNormSq P A' τ V := by
   refine lintegral_mono_ae ?_
   filter_upwards [h_le, h_meas] with ω hω hω'
+  refine mul_le_mul' (leftValue_mono fun t _ ↦ hω t) ?_
   gcongr
-  exact hω _
 
 /-- The control seminorm of the zero process is `0`. -/
 @[simp]
@@ -170,9 +172,8 @@ theorem controlNormSq_const_mul {c : ℝ} (hc : 0 ≤ c) (V : ι → Ω → E) :
       ENNReal.ofReal c ^ 2 * controlNormSq P A τ V := by
   rw [controlNormSq, controlNormSq, ← lintegral_const_mul' _ _ (by simp)]
   refine lintegral_congr fun ω ↦ ?_
-  simp_rw [ENNReal.ofReal_mul hc, ← ENNReal.mul_iSup]
-  rw [stieltjesMeasureOfMono_const_mul hc, Measure.restrict_smul, lintegral_smul_measure,
-    smul_eq_mul]
+  rw [leftValue_const_mul hc, stieltjesMeasureOfMono_const_mul hc, Measure.restrict_smul,
+    lintegral_smul_measure, smul_eq_mul]
   ring
 
 /-- The squared control seminorm is superadditive in the control. -/
@@ -189,8 +190,8 @@ theorem controlNormSq_add_controlNormSq_le [CompactIccSpace ι]
     h_mono.stieltjesMeasureOfMono_add h_rc h'_mono h'_rc
   rw [h_add, Measure.restrict_add, lintegral_add_measure, mul_add]
   gcongr
-  · exact le_add_of_nonneg_right (h' _)
-  · exact le_add_of_nonneg_left (h _)
+  · exact leftValue_mono fun t _ ↦ le_add_of_nonneg_right (h' t)
+  · exact leftValue_mono fun t _ ↦ le_add_of_nonneg_left (h t)
 
 /-- If, on almost every path, `A ≤ a` and `‖V‖ ≤ c` strictly before `τ`, then the squared control
 seminorm of `V` at `τ` is at most `c ^ 2 * a ^ 2 * P univ`. -/
@@ -213,7 +214,7 @@ theorem controlNormSq_le_of_forall_le [CompactIccSpace ι] (hA_nonneg : ∀ᵐ �
         gcongr
         exact iSup₂_le fun t ht ↦
           (ENNReal.ofReal_le_ofReal (sub_le_self _ h_nonneg)).trans (hAω t ht)
-  calc _ ≤ a * (c ^ 2 * a) := mul_le_mul' (iSup₂_le hAω) h_int
+  calc _ ≤ a * (c ^ 2 * a) := mul_le_mul' (leftValue_le_iff.2 hAω) h_int
     _ = c ^ 2 * a ^ 2 := by ring
 
 end ControlNormSq
@@ -408,14 +409,8 @@ private theorem aemeasurable_iSup_eNorm_integral_sq_lt (hX : ∀ t, AEStronglyMe
         Set.indicator_of_notMem (s := {ω | (s : WithTop ι) < τ ω})
           (not_lt.2 (ht.trans (WithTop.coe_le_coe.2 hs))) _
       exact continuousWithinAt_const.congr (fun s hs ↦ h_zero (le_of_lt hs)) (h_zero le_rfl)
-  -- exhaust the index by countably many intervals `(-∞, u n]`
-  obtain ⟨u, hu⟩ := exists_seq_tendsto (atTop : Filter ι)
-  have h_exhaust (ω : Ω) : ⨆ t, f t ω = ⨆ n, ⨆ t ≤ u n, f t ω := by
-    refine le_antisymm (iSup_le fun t ↦ ?_) (iSup_le fun n ↦ iSup₂_le fun t _ ↦ le_iSup (f · ω) t)
-    obtain ⟨n, hn⟩ := (hu.eventually_ge_atTop t).exists
-    exact le_iSup_of_le n (le_iSup₂_of_le t hn le_rfl)
-  simp_rw [hf_iSup, h_exhaust]
-  exact AEMeasurable.iSup fun n ↦ aemeasurable_iSup_le (fun t _ ↦ hf_meas t)
+  simp_rw [hf_iSup]
+  exact aemeasurable_iSup_of_forall_biSup_le fun T ↦ aemeasurable_iSup_le (fun t _ ↦ hf_meas t)
     (hf_rc.mono fun ω hω t _ ↦ hω t)
 
 /-- **A criterion for control processes.** Let `A` be adapted, with nonnegative, nondecreasing and
@@ -440,7 +435,7 @@ theorem one_add_of_lintegral_iSup_le (hA_adapted : Adapted 𝓕 A) (hA_nonneg : 
     rw [h_meas]
     rcases eq_or_ne (τ ω) ⊥ with hω | hω
     · simp [hω]
-    · refine le_mul_of_one_le_left zero_le (le_iSup₂_of_le ⊥ (bot_lt_iff_ne_bot.2 hω) ?_)
+    · refine le_mul_of_one_le_left zero_le (le_trans ?_ (le_leftValue (bot_lt_iff_ne_bot.2 hω)))
       exact ENNReal.one_le_ofReal.2 (le_add_of_nonneg_right (hA_nonneg ⊥ ω))
 
 section Add

@@ -118,7 +118,7 @@ theorem isControlProcess_singleJump (B : E →L[ℝ] F →L[ℝ] G) {r : ι} (hr
           exact (B.le_opNorm₂ _ _).trans_eq (by ring)
       _ = ENNReal.ofReal (‖B‖ * ‖x‖) * (ENNReal.ofReal (‖B‖ * ‖x‖) * ‖V r ω‖ₑ ^ 2) := by ring
       _ ≤ _ := by
-          refine mul_le_mul' (le_iSup₂_of_le r hrτ (by simp [singleJump])) ?_
+          refine mul_le_mul' (le_trans (by simp [singleJump]) (le_leftValue hrτ)) ?_
           rw [h_meas, Measure.restrict_smul, lintegral_smul_measure, smul_eq_mul]
           gcongr
           classical

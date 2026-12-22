@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
+import TauCeti.Probability.Process.HittingTime.Monotone
 import TauCeti.Probability.Process.LevelLocalizer
 
 /-!
@@ -75,7 +76,8 @@ theorem measure_le_eNorm_integral_le (hA : IsControlProcess B X A 𝓕 P)
   have hA_rc (ω : Ω) (s : ι) : ContinuousWithinAt (A · ω) (Ici s) s :=
     isRightContinuous_iff_continuousWithinAt_Ici.1 (hA.isRightContinuous ω) s
   have hσ : IsStoppingTime 𝓕 σ :=
-    hA.adapted.isStoppingTime_hittingAfter_Ici_of_monotone hA_rc hA.monotone k ⊥
+    hA.adapted.isStoppingTime_hittingAfter_of_monotone hA.monotone hA.isRightContinuous
+      isClosed_Ici (IsUpperSet.Ici k) ⊥
   have hσ_iff (s : ι) (ω : Ω) : (s : WithTop ι) < σ ω ↔ A s ω < k := by
     simpa using (hA.monotone ω).lt_hittingAfter_Ici_iff (n := ⊥) (t := s) (c := k) (hA_rc ω)
   -- before `σ`, the elementary integral is bounded in `L²`
