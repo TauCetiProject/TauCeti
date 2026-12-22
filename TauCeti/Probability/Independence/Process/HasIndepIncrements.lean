@@ -30,7 +30,8 @@ increment is independent of the natural filtration at its starting time
 
 The extension from finite vectors uses Mathlib's `IndepFun.process_indepFun`; equality of
 path laws uses `HasIndepIncrements.identDistrib_finset` and
-`identDistrib_iff_forall_finset_map_restrict_eq`. `HasIndepIncrements.shift` preserves independent increments, and so do
+`identDistrib_iff_forall_finset_map_restrict_eq`. `HasIndepIncrements.shift` preserves
+independent increments, and so do
 monotone and antitone changes of time (`HasIndepIncrements.comp_monotone`,
 `HasIndepIncrements.comp_antitone`; the latter reverses time, as in the duality of a Lévy process
 with its reversal). Also
