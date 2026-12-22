@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
-public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
 import Mathlib.LinearAlgebra.Matrix.Dual
@@ -26,10 +25,7 @@ a discrete subgroup. The tangent spaces of the quotient are read in its charts, 
 inverses of the projection, so the differential of the projection is the identity of `ι → ℝ`
 (`AddSubgroup.mfderiv_quotientMk`) and the descended metric is again the dot product
 (`AddSubgroup.quotientDotProductMetric_inner`). With these metrics the projection is a local
-Riemannian isometry (`AddSubgroup.isLocalRiemannianIsometry_quotientMk`). In the same way it
-descends along the covering map `(ι → ℝ) → ∀ i, AddCircle (p i)` to the flat metric of the torus,
-with its product structure (`AddCircle.flatMetric`), which is the dot product in the product
-charts (`AddCircle.flatMetric_inner`). The torus carries this metric by instance.
+Riemannian isometry (`AddSubgroup.isLocalRiemannianIsometry_quotientMk`).
 
 For any manifold modelled on `ι → ℝ` whose metric is the dot product in its charts, such as
 `ι → ℝ` itself and its quotients by discrete subgroups, the gradient of a function is the vector of
@@ -43,13 +39,11 @@ quotient of `ℝⁿ` by the diagonal integers `ℤ (1, …, 1)`, a circle times 
 
 * `TauCeti.dotProductMetric ι`: the Euclidean metric `⟪v, w⟫ = v ⬝ᵥ w` on `ι → ℝ`.
 * `AddSubgroup.quotientDotProductMetric N`: the metric descended to `(ι → ℝ) ⧸ N`.
-* `AddCircle.flatMetric p`: the flat metric of the torus `∀ i, AddCircle (p i)`.
 
 ## Main results
 
-* `TauCeti.dotProductMetric_inner`, `AddSubgroup.quotientDotProductMetric_inner`,
-  `AddCircle.flatMetric_inner`, `AddCircle.inner_tangentSpace`: these metrics are the dot
-  product.
+* `TauCeti.dotProductMetric_inner`, `AddSubgroup.quotientDotProductMetric_inner`: both metrics
+  are the dot product.
 * `AddSubgroup.isLocalRiemannianIsometry_quotientMk`: the projection is a local Riemannian
   isometry.
 * `TauCeti.Manifold.mgradient_eq_of_inner_eq_dotProduct`: for the dot-product metric, the gradient
@@ -154,81 +148,6 @@ theorem isLocalRiemannianIsometry_quotientMk :
     QuotientAddGroup.mk_surjective (dotProductMetric_inner_eq_of_mk_eq N)
 
 end AddSubgroup
-
-namespace AddCircle
-
-variable {ι : Type*} [Fintype ι] (p : ι → ℝ) [∀ i, Fact (0 < p i)]
-
-/-- The dot-product metric is compatible with the covering map `(ι → ℝ) → ∀ i, AddCircle (p i)`:
-the differential of the covering map is the identity at every point. -/
-private theorem dotProductMetric_inner_eq_of_coe_pi_eq (x x' : ι → ℝ)
-    (v w : TangentSpace 𝓘(ℝ, ι → ℝ) x) (v' w' : TangentSpace 𝓘(ℝ, ι → ℝ) x')
-    (_ : (fun i ↦ (x i : AddCircle (p i))) = fun i ↦ (x' i : AddCircle (p i)))
-    (hv : mfderiv 𝓘(ℝ, ι → ℝ) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-        (fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle (p i))) x v =
-      mfderiv 𝓘(ℝ, ι → ℝ) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-        (fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle (p i))) x' v')
-    (hw : mfderiv 𝓘(ℝ, ι → ℝ) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-        (fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle (p i))) x w =
-      mfderiv 𝓘(ℝ, ι → ℝ) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-        (fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle (p i))) x' w') :
-    (TauCeti.dotProductMetric ι).inner x v w = (TauCeti.dotProductMetric ι).inner x' v' w' := by
-  simp only [mfderiv_coe_pi] at hv hw
-  rw [TauCeti.dotProductMetric_inner, TauCeti.dotProductMetric_inner]
-  -- `hv` and `hw` state `v = v'` and `w = w'`, through the identity map of `ι → ℝ`
-  exact congrArg₂ (fun a b : ι → ℝ ↦ dotProduct a b) hv hw
-
-/-- The **flat metric** of the torus `∀ i, AddCircle (p i)`: the dot-product metric of `ι → ℝ`,
-descended along the covering map `t ↦ ([t i])ᵢ`. In the product charts of the torus it is the dot
-product of the tangent vectors (`AddCircle.flatMetric_inner`). -/
-def flatMetric :
-    ContMDiffRiemannianMetric (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ (ι → ℝ)
-      (fun x : ∀ i, AddCircle (p i) ↦ TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :=
-  (TauCeti.dotProductMetric ι).descend (isLocalDiffeomorph_coe_pi p (∞ + 1)) (surjective_coe_pi p)
-    (dotProductMetric_inner_eq_of_coe_pi_eq p)
-
-/-- The flat metric of the torus is the dot product of the tangent vectors, read in `ι → ℝ` in the
-product charts of the torus. -/
-@[simp]
-theorem flatMetric_inner (x : ∀ i, AddCircle (p i))
-    (v w : TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :
-    (flatMetric p).inner x v w = dotProduct (v : ι → ℝ) w := by
-  obtain ⟨t, rfl⟩ := surjective_coe_pi p x
-  have h := (TauCeti.dotProductMetric ι).descend_inner_mfderiv
-    (isLocalDiffeomorph_coe_pi p (∞ + 1)) (surjective_coe_pi p)
-    (dotProductMetric_inner_eq_of_coe_pi_eq p) t v w
-  rw [mfderiv_coe_pi] at h
-  exact h.trans (TauCeti.dotProductMetric_inner ι t v w)
-
-variable {p}
-
-/-- The torus `∀ i, AddCircle (p i)` carries its flat metric `AddCircle.flatMetric`. -/
-instance instRiemannianBundleFlatMetric :
-    RiemannianBundle
-      (fun x : ∀ i, AddCircle (p i) ↦ TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :=
-  ⟨(flatMetric p).toRiemannianMetric⟩
-
-/-- The flat metric of the torus is smooth. -/
-instance instIsContMDiffRiemannianBundleFlatMetric :
-    IsContMDiffRiemannianBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ (ι → ℝ)
-      (fun x : ∀ i, AddCircle (p i) ↦ TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :=
-  Bundle.instIsContMDiffRiemannianBundle (flatMetric p)
-
-/-- The flat metric of the torus is continuous. -/
-instance instIsContinuousRiemannianBundleFlatMetric :
-    IsContinuousRiemannianBundle (ι → ℝ)
-      (fun x : ∀ i, AddCircle (p i) ↦ TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :=
-  Bundle.instIsContinuousRiemannianBundle (flatMetric p).toContinuousRiemannianMetric
-
-/-- In the flat metric that the torus `∀ i, AddCircle (p i)` carries by instance, the inner product
-of two tangent vectors is their dot product, read in `ι → ℝ` in the product charts. -/
-@[simp]
-theorem inner_tangentSpace (x : ∀ i, AddCircle (p i))
-    (v w : TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :
-    inner ℝ v w = dotProduct (v : ι → ℝ) w :=
-  flatMetric_inner p x v w
-
-end AddCircle
 
 namespace TauCeti.Manifold
 

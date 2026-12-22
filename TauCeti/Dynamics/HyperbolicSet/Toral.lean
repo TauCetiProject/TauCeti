@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.Dynamics.HyperbolicSet.Basic
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
+public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.AddCircle
 public import TauCeti.LinearAlgebra.Charpoly.Spectral.Subspace
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Dynamics.HyperbolicSet.ConstantDerivative

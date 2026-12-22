@@ -14,6 +14,7 @@ import TauCeti.Dynamics.HyperbolicSet.Uniqueness
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # Hyperbolicity of a diffeomorphism with constant derivative
@@ -219,13 +220,6 @@ section FixedPoint
 
 variable [IsManifold I 1 M] {p : M}
 
-omit [RiemannianBundle (TangentSpace I : M → Type _)] [FiniteDimensional ℝ E] in
-/-- Over `{p}`, the identification `T_pM = E` is continuous. -/
-private theorem continuousOn_tangentBundle_mk_singleton :
-    ContinuousOn (fun q : M × E ↦ (⟨q.1, q.2⟩ : TangentBundle I M)) ({p} ×ˢ univ) :=
-  ((FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) p).comp
-    continuous_snd).continuousOn.congr fun q hq ↦ by rw [mem_singleton_iff.1 hq.1]; rfl
-
 /-- **The eigenvalue criterion for a hyperbolic fixed point.** For a continuous metric, a fixed
 point `p` of a `C¹` diffeomorphism `f` is a hyperbolic set `{p}` exactly when no complex
 characteristic root of `Df_p`, that is, no complex eigenvalue, has modulus `1`. -/
@@ -235,7 +229,7 @@ theorem isHyperbolicSet_singleton_iff
       ∀ z ∈ (fixedPointDerivative I f ⟨p, hp⟩).charpoly.aroots ℂ, ‖z‖ ≠ 1 := by
   rw [← toLinearMap_mfderiv_eq_fixedPointDerivative (f := ⇑f) hp]
   exact isHyperbolicSet_iff_of_mfderiv_eq isCompact_singleton (singleton_nonempty p)
-    (by rw [image_singleton, hp]) continuousOn_tangentBundle_mk_singleton
+    (by rw [image_singleton, hp]) (TangentBundle.continuousOn_mk_singleton_prod_univ p)
     (by rintro x rfl; rfl)
 
 /-- The stable subspace of a hyperbolic fixed point `p` is the real subspace of the eigenvalues of
@@ -244,7 +238,7 @@ theorem IsHyperbolicSet.stable_singleton_eq (h : IsHyperbolicSet I f {p}) (hp : 
     (S : HyperbolicSplitting I f {p}) :
     S.stable ⟨p, rfl⟩ = (fixedPointDerivative I f ⟨p, hp⟩).spectralSubspace {z | ‖z‖ < 1} := by
   rw [← toLinearMap_mfderiv_eq_fixedPointDerivative (f := ⇑f) hp]
-  exact h.stable_eq_spectralSubspace S continuousOn_tangentBundle_mk_singleton
+  exact h.stable_eq_spectralSubspace S (TangentBundle.continuousOn_mk_singleton_prod_univ p)
     (by rintro x rfl; rfl) ⟨p, rfl⟩
 
 /-- The unstable subspace of a hyperbolic fixed point `p` is the real subspace of the eigenvalues of
@@ -253,7 +247,7 @@ theorem IsHyperbolicSet.unstable_singleton_eq (h : IsHyperbolicSet I f {p}) (hp 
     (S : HyperbolicSplitting I f {p}) :
     S.unstable ⟨p, rfl⟩ = (fixedPointDerivative I f ⟨p, hp⟩).spectralSubspace {z | 1 < ‖z‖} := by
   rw [← toLinearMap_mfderiv_eq_fixedPointDerivative (f := ⇑f) hp]
-  exact h.unstable_eq_spectralSubspace S continuousOn_tangentBundle_mk_singleton
+  exact h.unstable_eq_spectralSubspace S (TangentBundle.continuousOn_mk_singleton_prod_univ p)
     (by rintro x rfl; rfl) ⟨p, rfl⟩
 
 end FixedPoint

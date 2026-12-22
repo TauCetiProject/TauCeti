@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.CatMap
 public import TauCeti.Dynamics.HyperbolicSet.Toral
-import TauCeti.Geometry.Manifold.Riemannian.DotProduct
+import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.AddCircle
 
 /-!
 # Anosov and non-Anosov toral automorphisms

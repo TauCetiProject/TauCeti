@@ -40,7 +40,6 @@ theorem exists_norm_pow_apply_le_mul_pow_of_mem_spectralSubspace {f g : End ℝ 
       (∀ (k : ℕ), ∀ v ∈ f.spectralSubspace {z | ‖z‖ < 1}, ‖(f ^ k) v‖ ≤ C * r ^ k * ‖v‖) ∧
       ∀ (k : ℕ), ∀ v ∈ f.spectralSubspace {z | 1 < ‖z‖}, ‖(g ^ k) v‖ ≤ C * r ^ k * ‖v‖ := by
   classical
-  have hgf : g * f = 1 := mul_eq_one_comm.1 hfg
   have hroots {s : Set ℂ} (hconj : ∀ z : ℂ, starRingEnd ℂ z ∈ s ↔ z ∈ s) (z : ℂ)
       (hz : z ∈ (f.restrict fun _ ↦ f.apply_mem_spectralSubspace s).charpoly.aroots ℂ) :
       z ∈ s := by
@@ -49,24 +48,9 @@ theorem exists_norm_pow_apply_le_mul_pow_of_mem_spectralSubspace {f g : End ℝ 
   obtain ⟨C₁, r₁, hC₁, hr₁, hr₁1, h₁⟩ :=
     exists_norm_pow_apply_le_mul_pow_of_aroots_lt_one _
       (hroots (s := {z | ‖z‖ < 1}) fun z ↦ by simp)
-  obtain ⟨e, he, C₂, r₂, -, hr₂, hr₂1, h₂⟩ :=
-    exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots _
-      (hroots (s := {z | 1 < ‖z‖}) fun z ↦ by simp)
-  -- On the expanding subspace `g` is the inverse of the restriction of `f`.
-  have hsymm (w : f.spectralSubspace {z | 1 < ‖z‖}) : g w = e.symm w := by
-    have h : f (e.symm w) = w := by
-      have := congrArg Subtype.val (LinearMap.congr_fun he (e.symm w))
-      rw [LinearEquiv.coe_toLinearMap, e.apply_symm_apply] at this
-      exact this.symm
-    rw [← h]
-    exact LinearMap.congr_fun hgf _
-  have hpow (k : ℕ) (w : f.spectralSubspace {z | 1 < ‖z‖}) :
-      (g ^ k) w = ((e.symm : End ℝ _) ^ k) w := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, ih, hsymm,
-        LinearEquiv.coe_toLinearMap]
+  obtain ⟨C₂, r₂, -, hr₂, hr₂1, h₂⟩ :=
+    exists_norm_pow_apply_le_mul_pow_of_one_lt_aroots_restrict hfg
+      (fun _ ↦ f.apply_mem_spectralSubspace _) (hroots (s := {z | 1 < ‖z‖}) fun z ↦ by simp)
   refine ⟨max C₁ C₂, max r₁ r₂, lt_max_of_lt_left hC₁, lt_max_of_lt_left hr₁, max_lt hr₁1 hr₂1,
     fun k v hv ↦ ?_, fun k v hv ↦ ?_⟩
   · have h := h₁ k ⟨v, hv⟩
@@ -75,9 +59,7 @@ theorem exists_norm_pow_apply_le_mul_pow_of_mem_spectralSubspace {f g : End ℝ 
     rw [← Submodule.norm_coe]
     gcongr
     exacts [le_max_left _ _, le_max_left _ _]
-  · rw [hpow k ⟨v, hv⟩]
-    refine (h₂ k ⟨v, hv⟩).trans ?_
-    rw [← Submodule.norm_coe]
+  · refine (h₂ k v hv).trans ?_
     gcongr
     exacts [le_max_right _ _, le_max_right _ _]
 

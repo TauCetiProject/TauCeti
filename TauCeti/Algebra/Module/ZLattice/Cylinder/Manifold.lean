@@ -141,8 +141,7 @@ private theorem contMDiff_orbitRelQuotientCylinderEquiv_symm :
       (Diffeomorph.refl 𝓘(ℝ, κ → ℝ) (κ → ℝ) n).isLocalDiffeomorph
   have hqs : Function.Surjective
       (Prod.map (fun t : ι → ℝ ↦ fun i ↦ (t i : UnitAddCircle)) (id : (κ → ℝ) → κ → ℝ)) :=
-    (Function.Surjective.piMap fun _ ↦ QuotientAddGroup.mk_surjective).prodMap
-      Function.surjective_id
+    (AddCircle.surjective_coe_pi fun _ ↦ 1).prodMap Function.surjective_id
   refine (hq.contMDiff_comp_iff hqs le_rfl).1 ?_
   -- The vector with coordinates `(t, y)` is their image under a linear equivalence.
   have h : ⇑(B.orbitRelQuotientCylinderEquiv hL).symm ∘
