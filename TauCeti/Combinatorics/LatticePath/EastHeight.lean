@@ -16,6 +16,8 @@ A north-east lattice path from `u` to `v` takes exactly one east step out of eac
 `u.x ≤ x < v.x`; `Quiver.Path.eastHeight p x` is the height of that step, the common
 `y`-coordinate of its two endpoints `(x, p.eastHeight x)` and `(x + 1, p.eastHeight x)`
 (`Quiver.Path.mem_vertices_eastHeight`, `Quiver.Path.mem_vertices_eastHeight_add_one`).
+The heights of a composite `p.comp q` are those of `q` in the columns of `q` and those of `p`
+elsewhere (`Quiver.Path.eastHeight_comp`).
 
 Along the path the heights increase weakly and stay between `u.y` and `v.y`
 (`Quiver.Path.eastHeight_mono`, `Quiver.Path.eastHeight_mem_Icc`). A vertex of the path in the
@@ -64,6 +66,20 @@ is an east step, at the height `w.y`, and changes no other height. -/
 theorem eastHeight_cons {w : LatticeQuiver} (p : Path u w) (e : w ⟶ v) (x : ℤ) :
     (p.cons e).eastHeight x = if x = w.x ∧ w.x < v.x then w.y else p.eastHeight x :=
   (rfl)
+
+/-- The east steps of the composite of `p : Path u w` and `q : Path w v` are those of `q` in the
+columns `w.x ≤ x < v.x` and those of `p` elsewhere; outside the columns `u.x ≤ x < v.x` both sides
+are the junk value `u.y`. -/
+@[simp]
+theorem eastHeight_comp {w : LatticeQuiver} (p : Path u w) (q : Path w v) (x : ℤ) :
+    (p.comp q).eastHeight x = if w.x ≤ x ∧ x < v.x then q.eastHeight x else p.eastHeight x := by
+  induction q with
+  | nil => rw [comp_nil, ite_eq_right (by omega)]
+  | @cons v' v q e ih =>
+    have := e.down
+    have := le_of_path q
+    rw [comp_cons, eastHeight_cons, eastHeight_cons, ih]
+    split_ifs <;> first | rfl | omega
 
 /-- Outside the columns `u.x ≤ x < v.x` of its east steps, the height function of a path takes
 the junk value `u.y`. -/
