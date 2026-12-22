@@ -12,8 +12,6 @@ public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
 import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.Gaussian.TemperateGrowth
-import TauCeti.Probability.Distributions.Semicircle.Chebyshev
-import TauCeti.Probability.Distributions.Semicircle.Moments
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Basic
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.WignerCoupling

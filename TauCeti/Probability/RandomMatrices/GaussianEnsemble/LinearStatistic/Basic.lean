@@ -45,8 +45,8 @@ theorem trace_aeval_gaussianEnsemble (g : Fin n × Fin n → ℝ) (p : ℝ[X]) :
     (aeval (gaussianEnsemble β n g) p).trace =
       ((∑ i, p.eval ((isHermitian_gaussianEnsemble β n g).eigenvalues i) : ℝ) : ℂ) := by
   have hH := isHermitian_gaussianEnsemble β n g
-  rw [← cfc_polynomial p _ hH.isSelfAdjoint, hH.trace_cfc, Complex.ofReal_sum]
-  rfl
+  simp only [← cfc_polynomial p _ hH.isSelfAdjoint, hH.trace_cfc, Complex.ofReal_sum,
+    RCLike.ofReal_eq_complex_ofReal]
 
 /-- The linear statistic `tr p(H)` is real. -/
 theorem ofReal_re_trace_aeval_gaussianEnsemble (g : Fin n × Fin n → ℝ) (p : ℝ[X]) :
@@ -94,6 +94,9 @@ section Growth
 
 open scoped Matrix.Norms.Frobenius
 
+-- The topology of the Frobenius norm is the entrywise topology of `Matrix.traceCLM` by definition,
+-- but not syntactically. So `Matrix.traceCLM_apply` is applied below as a term, not by rewriting.
+
 private theorem hasTemperateGrowth_aeval_gaussianEnsemble (p : ℝ[X]) :
     (fun g ↦ aeval (gaussianEnsemble β n g) p).HasTemperateGrowth := by
   have hH : (gaussianEnsemble β n).HasTemperateGrowth :=
@@ -108,8 +111,12 @@ private theorem hasTemperateGrowth_aeval_gaussianEnsemble (p : ℝ[X]) :
 
 /-- For a fixed matrix `A` the statistic `tr (A p(H))` has temperate growth in the coordinates. -/
 theorem hasTemperateGrowth_trace_mul_aeval_gaussianEnsemble (A : Matrix (Fin n) (Fin n) ℂ)
-    (p : ℝ[X]) : (fun g ↦ (A * aeval (gaussianEnsemble β n g) p).trace).HasTemperateGrowth :=
-  (traceCLM (Fin n) ℝ ℂ).hasTemperateGrowth.comp
+    (p : ℝ[X]) : (fun g ↦ (A * aeval (gaussianEnsemble β n g) p).trace).HasTemperateGrowth := by
+  have h : (fun g ↦ (A * aeval (gaussianEnsemble β n g) p).trace) =
+      traceCLM (Fin n) ℝ ℂ ∘ fun g ↦ A * aeval (gaussianEnsemble β n g) p :=
+    funext fun _ ↦ (traceCLM_apply ℝ _).symm
+  rw [h]
+  exact (traceCLM (Fin n) ℝ ℂ).hasTemperateGrowth.comp
     ((Function.HasTemperateGrowth.const A).fun_mul (hasTemperateGrowth_aeval_gaussianEnsemble p))
 
 private theorem hasDerivAt_gaussianEnsemble_add_smul (g v : Fin n × Fin n → ℝ) :
@@ -136,8 +143,10 @@ theorem fderiv_trace_mul_aeval_chebyshevS_succ_gaussianEnsemble (A : Matrix (Fin
     fderiv ℝ (fun g ↦ (A * aeval (gaussianEnsemble β n g) (S ℝ (k + 1 : ℕ))).trace) g v =
       ∑ p ∈ antidiagonal k, (A * (aeval (gaussianEnsemble β n g) (S ℝ p.1) *
         gaussianEnsemble β n v * aeval (gaussianEnsemble β n g) (S ℝ p.2))).trace := by
-  have h := (traceCLM (Fin n) ℝ ℂ).hasFDerivAt.comp_hasDerivAt 0
-    (((hasDerivAt_gaussianEnsemble_add_smul (β := β) g v).aeval_chebyshevS_succ k).const_mul A)
+  have h := (((traceCLM (Fin n) ℝ ℂ).hasFDerivAt.comp_hasDerivAt 0
+    (((hasDerivAt_gaussianEnsemble_add_smul (β := β) g v).aeval_chebyshevS_succ k).const_mul
+      A)).congr_deriv (traceCLM_apply ℝ _)).congr_of_eventuallyEq
+        (.of_forall fun _ ↦ (traceCLM_apply ℝ _).symm)
   simp only [zero_smul, add_zero] at h
   rw [← trace_sum, ← Finset.mul_sum]
   exact fderiv_comp_gaussianEnsemble_eq_of_hasDerivAt
@@ -154,8 +163,12 @@ theorem hasTemperateGrowth_trace_aeval_gaussianEnsemble (p : ℝ[X]) :
 theorem fderiv_trace_aeval_gaussianEnsemble (p : ℝ[X]) (g v : Fin n × Fin n → ℝ) :
     fderiv ℝ (fun g ↦ (aeval (gaussianEnsemble β n g) p).trace) g v =
       (aeval (gaussianEnsemble β n g) (derivative p) * gaussianEnsemble β n v).trace := by
-  have h := (hasDerivAt_gaussianEnsemble_add_smul (β := β) g v).map_aeval_of_map_mul_comm
-    (traceCLM (Fin n) ℝ ℂ) trace_mul_comm p
+  have hτ (a b : Matrix (Fin n) (Fin n) ℂ) :
+      traceCLM (Fin n) ℝ ℂ (a * b) = traceCLM (Fin n) ℝ ℂ (b * a) := by
+    simpa only [traceCLM_apply] using trace_mul_comm a b
+  have h := (((hasDerivAt_gaussianEnsemble_add_smul (β := β) g v).map_aeval_of_map_mul_comm
+    (traceCLM (Fin n) ℝ ℂ) hτ p).congr_deriv (traceCLM_apply ℝ _)).congr_of_eventuallyEq
+      (.of_forall fun _ ↦ (traceCLM_apply ℝ _).symm)
   simp only [zero_smul, add_zero] at h
   exact fderiv_comp_gaussianEnsemble_eq_of_hasDerivAt (F := fun M ↦ (aeval M p).trace)
     (hasTemperateGrowth_trace_aeval_gaussianEnsemble p) h

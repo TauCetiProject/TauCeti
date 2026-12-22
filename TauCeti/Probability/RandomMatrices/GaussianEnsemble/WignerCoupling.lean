@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi

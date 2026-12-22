@@ -16,8 +16,8 @@ For the entrywise product topology the trace of a square matrix is a finite sum 
 functions, so `Matrix.traceLinearMap` is a continuous linear map. The entries may lie in any
 topological module over the ring of scalars, so this covers for instance the trace of complex
 matrices as a real linear map. The topologies of Mathlib's scoped matrix norms agree with the
-product topology by definition, so the map can be used with each of them; its definition is exposed
-so that its values unfold to traces there too.
+product topology by definition, so the map can be used with each of them, and
+`Matrix.traceCLM_apply` gives its values there too.
 
 ## Main definitions
 
@@ -32,7 +32,7 @@ variable (n R A : Type*) [Fintype n] [Semiring R] [AddCommMonoid A] [Topological
   [ContinuousAdd A] [Module R A]
 
 /-- The trace of square matrices as a continuous linear map, for the entrywise product topology. -/
-@[expose] def traceCLM : Matrix n n A →L[R] A where
+def traceCLM : Matrix n n A →L[R] A where
   toLinearMap := traceLinearMap n R A
   cont := continuous_id.matrix_trace
 

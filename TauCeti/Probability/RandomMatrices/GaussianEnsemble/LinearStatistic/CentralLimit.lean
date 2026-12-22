@@ -14,6 +14,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.Calculus.FDeriv.ExpSmul
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Dilated
 import TauCeti.MeasureTheory.Function.TendstoInDistribution

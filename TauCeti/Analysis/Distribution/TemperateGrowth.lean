@@ -109,7 +109,8 @@ have temperate growth.
   determinant and the Jacobian determinant have temperate growth.
 * `Function.HasTemperateGrowth.abs`: `|f|` has temperate growth if `f` has no zeros.
 * `Function.HasTemperateGrowth.cexp_mul_I`: `x ↦ exp(i t f(x))` has temperate growth if the real
-  function `f` has, with the derivative given by `DifferentiableAt.fderiv_cexp_mul_I`.
+  function `f` has. Its derivative is `DifferentiableAt.fderiv_cexp_mul_I`, in
+  `TauCeti.Analysis.Calculus.FDeriv.ExpSmul`.
 * `Function.HasTemperateGrowth.abs_det_fderiv_symm`: the Jacobian factor `|det Dφ⁻¹|` of a
   bijection `φ` such that `φ` and `φ⁻¹` have temperate growth.
 * `Function.HasTemperateGrowth.exists_norm_iteratedFDeriv_abs_det_fderiv_symm_le`: the Jacobian
@@ -333,18 +334,6 @@ theorem cexp_mul_I {f : E → ℝ} (hf : f.HasTemperateGrowth) (t : ℝ) :
     Complex.hasTemperateGrowth_exp_mul_I.comp ((HasTemperateGrowth.const t).fun_mul hf)
 
 end Function.HasTemperateGrowth
-
-/-- The derivative of `x ↦ exp(i t f(x))` in the direction `v` is `i t exp(i t f(x)) Df(x) v`, for a
-real function `f` and a real number `t`. -/
-theorem DifferentiableAt.fderiv_cexp_mul_I {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : E → ℝ} {x : E} (hf : DifferentiableAt ℝ f x) (t : ℝ) (v : E) :
-    fderiv ℝ (fun y ↦ Complex.exp (t * f y * Complex.I)) x v =
-      t * Complex.I * (Complex.exp (t * f x * Complex.I) * (fderiv ℝ f x v : ℝ)) := by
-  have h := (((Complex.ofRealCLM.hasFDerivAt.comp x hf.hasFDerivAt).const_mul
-    (t : ℂ)).mul_const Complex.I).cexp
-  refine congr($(h.fderiv) v).trans ?_
-  simp
-  ring
 
 /-- Precomposing with a continuous linear equivalence preserves and reflects temperate growth. -/
 theorem ContinuousLinearEquiv.hasTemperateGrowth_comp_iff {D V W : Type*} [NormedAddCommGroup D]
