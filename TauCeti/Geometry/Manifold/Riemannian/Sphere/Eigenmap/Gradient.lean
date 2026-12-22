@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Eigenmap.Basic
+import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 
@@ -33,6 +34,11 @@ on `T_x Sᵐ` does not depend on the basis, so it is invariant under the linear 
 * `TauCeti.Manifold.Eigenmap.sum_inner_mgradient`: `Σᵢ ‖∇fᵢ‖² = λ N / Vol(Sᵐ)`.
 * `TauCeti.Manifold.Eigenmap.sum_mvfderiv_mul_mvfderiv`: `Σᵢ dfᵢ ⊗ dfᵢ = (λ N / (m Vol)) g`.
 
+Adapted from Giada Franz’s formalization in
+`riccardobrasca/ColdingMinicozziTheory`,
+`ForTauCeti/Geometry/Manifold/Riemannian/Sphere/Eigenmap/Gradient.lean`,
+revision `3b38ea5c0d5957adecd615e1d7f87605d1a4ee1f`.
+
 ## References
 
 * T. Takahashi, *Minimal immersions of Riemannian manifolds*, J. Math. Soc. Japan 18 (1966),
@@ -56,25 +62,6 @@ local notation "volₘ" => riemannianVolume (𝓡 m) (sphere (0 : EuclideanSpace
 
 attribute [local instance] TauCeti.finrank_euclideanSpace_fin_succ_fact
 
-/-- The continuous representatives of the spherical harmonics are smooth. -/
-theorem contMDiff_toContinuousMap (w : harmonicsL2 m d) {k : ℕ∞ω} :
-    ContMDiff (𝓡 m) 𝓘(ℝ) k (toContinuousMap m d w) := by
-  have hmem := toContinuousMap_mem m d w
-  rw [harmonics_def] at hmem
-  obtain ⟨p, hp⟩ := hmem
-  rw [← hp]
-  exact TauCeti.contMDiff_harmonicSphereRestriction d p
-
-/-- The continuous representatives are eigenfunctions: `Δ f = -λ f` with `λ = d (d + m - 1)`. -/
-theorem laplaceBeltrami_toContinuousMap (w : harmonicsL2 m d) (x : Sₘ) :
-    laplaceBeltrami (𝓡 m) (toContinuousMap m d w) x =
-      -((d : ℝ) * (d + m - 1)) * toContinuousMap m d w x := by
-  have hmem := toContinuousMap_mem m d w
-  rw [harmonics_def] at hmem
-  obtain ⟨p, hp⟩ := hmem
-  rw [← hp, TauCeti.laplaceBeltrami_harmonicSphereRestriction]
-  ring
-
 /-- The derivative in the direction `v` at `x`, as a linear functional on the harmonics. -/
 private def derivFunctional (x : Sₘ) (v : TangentSpace (𝓡 m) x) :
     harmonicsL2 m d →ₗ[ℝ] ℝ where
@@ -85,29 +72,13 @@ private def derivFunctional (x : Sₘ) (v : TangentSpace (𝓡 m) x) :
       ((contMDiff_toContinuousMap m d w' (k := 1)).mdifferentiableAt one_ne_zero)]
     rfl
   map_smul' c w := by
-    rw [map_smul, FunLike.coe_smul]
-    change mvfderiv (𝓡 m) (fun y ↦ c • toContinuousMap m d w y) x v = _
-    rw [mvfderiv_const_smul
-      ((contMDiff_toContinuousMap m d w (k := 1)).mdifferentiableAt one_ne_zero)]
-    rfl
+    rw [map_smul, FunLike.coe_smul, mvfderiv_const_smul_field]
+    simp only [FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply]
 
 private theorem derivFunctional_apply (x : Sₘ) (v : TangentSpace (𝓡 m) x)
     (w : harmonicsL2 m d) :
     derivFunctional m d x v w = mvfderiv (𝓡 m) (toContinuousMap m d w) x v :=
   (rfl)
-
-/-- For linear functionals `α`, `β` on a finite-dimensional inner product space,
-`Σᵢ α(bᵢ) β(bᵢ)` does not depend on the orthonormal basis `b`. -/
-private theorem sum_mul_eq_inner {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    [FiniteDimensional ℝ V] {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
-    (α β : V →ₗ[ℝ] ℝ) :
-    ∑ i, α (b i) * β (b i) =
-      ⟪(InnerProductSpace.toDual ℝ V).symm (LinearMap.toContinuousLinearMap α),
-        (InnerProductSpace.toDual ℝ V).symm (LinearMap.toContinuousLinearMap β)⟫_ℝ := by
-  rw [← b.sum_inner_mul_inner]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [InnerProductSpace.toDual_symm_apply, real_inner_comm, InnerProductSpace.toDual_symm_apply]
-  rfl
 
 /-- The derivative of a transformed representative: `d(f ∘ e)_x v = df_(e x)(de v)`. -/
 private theorem derivFunctional_act (e : Eₘ ≃ₗᵢ[ℝ] Eₘ) (x : Sₘ) (v : TangentSpace (𝓡 m) x)
@@ -117,12 +88,11 @@ private theorem derivFunctional_act (e : Eₘ ≃ₗᵢ[ℝ] Eₘ) (x : Sₘ) (v
   have hfun : ⇑(toContinuousMap m d (act m d e w)) =
       toContinuousMap m d w ∘ fun y : Sₘ ↦ e • y :=
     funext (toContinuousMap_act m d e w)
-  have he : MDifferentiableAt (𝓡 m) (𝓡 m) (fun y : Sₘ ↦ e • y) x :=
-    (e.contMDiff_unitSphereEquiv (n := m) (k := m) (m := 1)).mdifferentiableAt one_ne_zero
-  change mvfderiv (𝓡 m) (toContinuousMap m d (act m d e w)) x v = _
-  rw [hfun, mvfderiv_comp_apply x
+  have he : MDifferentiableAt (𝓡 m) (𝓡 m) (fun y : Sₘ ↦ e • y) x := by
+    rw [← e.coe_unitSphereEquiv_eq_smul]
+    exact (e.contMDiff_unitSphereEquiv (n := m) (k := m) (m := 1)).mdifferentiableAt one_ne_zero
+  rw [derivFunctional_apply, derivFunctional_apply, hfun, mvfderiv_comp_apply x
     ((contMDiff_toContinuousMap m d w (k := 1)).mdifferentiableAt one_ne_zero) he]
-  rfl
 
 /-- **The form `Σᵢ dfᵢ ⊗ dfᵢ` is invariant under the linear isometries.** -/
 theorem sum_mvfderiv_mul_mvfderiv_smul {ι : Type*} [Fintype ι]
@@ -134,10 +104,11 @@ theorem sum_mvfderiv_mul_mvfderiv_smul {ι : Type*} [Fintype ι]
           (mfderiv (𝓡 m) (𝓡 m) (fun y : Sₘ ↦ e • y) x w) =
       ∑ i, mvfderiv (𝓡 m) (toContinuousMap m d (b i)) x v *
         mvfderiv (𝓡 m) (toContinuousMap m d (b i)) x w := by
-  have h := (sum_mul_eq_inner (b.map (actEquiv m d e)) (derivFunctional m d x v)
-    (derivFunctional m d x w)).trans
-      (sum_mul_eq_inner b (derivFunctional m d x v) (derivFunctional m d x w)).symm
-  simp only [OrthonormalBasis.map_apply, actEquiv_apply, derivFunctional_act] at h
+  let B := LinearMap.BilinForm.linMulLin (derivFunctional m d x v) (derivFunctional m d x w)
+  have h := (LinearMap.BilinMap.metricTrace_eq_sum B (b.map (actEquiv m d e))).symm.trans
+    (LinearMap.BilinMap.metricTrace_eq_sum B b)
+  simp only [B, LinearMap.BilinForm.linMulLin_apply, OrthonormalBasis.map_apply, actEquiv_apply,
+    derivFunctional_act] at h
   simpa only [derivFunctional_apply] using h
 
 /-- `Σᵢ ‖∇fᵢ‖² = λ N / Vol(Sᵐ)`, by applying the Laplacian to the constant `Σᵢ fᵢ²`. -/
@@ -171,55 +142,50 @@ section Form
 variable {m d} {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (harmonicsL2 m d))
 
 /-- The symmetric bilinear form `B_x(v, w) = Σᵢ dfᵢ(v) dfᵢ(w)`. -/
-private def form (x : Sₘ) (v w : TangentSpace (𝓡 m) x) : ℝ :=
-  ∑ i, mvfderiv (𝓡 m) (toContinuousMap m d (b i)) x v *
-    mvfderiv (𝓡 m) (toContinuousMap m d (b i)) x w
+private def form (x : Sₘ) : LinearMap.BilinForm ℝ (TangentSpace (𝓡 m) x) :=
+  ∑ i, let L := innerₗ (TangentSpace (𝓡 m) x) (mgradient (𝓡 m) (toContinuousMap m d (b i)) x)
+       L.smulRight L
+
+private theorem form_apply (x : Sₘ) (v w : TangentSpace (𝓡 m) x) :
+    form b x v w = ∑ i, mvfderiv (𝓡 m) (toContinuousMap m d (b i)) x v *
+      mvfderiv (𝓡 m) (toContinuousMap m d (b i)) x w := by
+  simp only [form, LinearMap.sum_apply, LinearMap.smulRight_apply, LinearMap.smul_apply,
+    smul_eq_mul, innerₗ_apply_apply, inner_mgradient]
 
 /-- The form takes the same value on tangent vectors of the same length. -/
 private theorem form_self_eq_of_norm_eq (x : Sₘ) {u u' : TangentSpace (𝓡 m) x}
     (h : ‖u‖ = ‖u'‖) : form b x u u = form b x u' u' := by
   obtain ⟨e, hx, -, hu⟩ :=
     TauCeti.exists_linearIsometryEquiv_unitSphereEquiv_apply_eq_self_and_mfderiv_eq x h
-  have hinv := sum_mvfderiv_mul_mvfderiv_smul m d b e x u u
-  suffices ∀ (y : Sₘ) (hy : y = x) (v : TangentSpace (𝓡 m) y), (hy ▸ v) = u' →
-      form b y v v = form b x u' u' from
-    hinv.symm.trans (this _ hx _ hu)
-  rintro y rfl v rfl
+  let v : TangentSpace (𝓡 m) (e.unitSphereEquiv x) :=
+    mfderiv (𝓡 m) (𝓡 m) e.unitSphereEquiv x u
+  have hinv : form b (e.unitSphereEquiv x) v v = form b x u u := by
+    have hinv := sum_mvfderiv_mul_mvfderiv_smul m d b e x u u
+    rw [← e.coe_unitSphereEquiv_eq_smul, ← e.unitSphereEquiv_apply_eq_smul] at hinv
+    simpa only [form_apply, v] using hinv
+  suffices ∀ (y : Sₘ) (hy : y = x) (w : TangentSpace (𝓡 m) y), (hy ▸ w) = u' →
+      form b y w w = form b x u' u' from
+    hinv.symm.trans (this _ hx v hu)
+  rintro y rfl w rfl
   rfl
-
-private theorem form_smul_smul (x : Sₘ) (c : ℝ) (v : TangentSpace (𝓡 m) x) :
-    form b x (c • v) (c • v) = c ^ 2 * form b x v v := by
-  simp only [form, map_smul, smul_eq_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  ring
-
-private theorem form_polarization (x : Sₘ) (v w : TangentSpace (𝓡 m) x) :
-    form b x v w = (form b x (v + w) (v + w) - form b x (v - w) (v - w)) / 4 := by
-  simp only [form, map_add, map_sub, ← Finset.sum_sub_distrib, Finset.sum_div]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  ring
 
 /-- The form is a multiple of the round metric. -/
 private theorem exists_form_eq (hm : 1 ≤ m) (x : Sₘ) :
-    ∃ c : ℝ, ∀ v w : TangentSpace (𝓡 m) x, form b x v w = c * ⟪v, w⟫_ℝ := by
+    ∃ c : ℝ, form b x = c • innerₗ (TangentSpace (𝓡 m) x) := by
   have : Nontrivial (TangentSpace (𝓡 m) x) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [TauCeti.finrank_tangentSpace]; simp; omega)
-  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : TangentSpace (𝓡 m) x)
-  have hunit {v : TangentSpace (𝓡 m) x} (hv : v ≠ 0) : ‖‖v‖⁻¹ • v‖ = 1 := by
-    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv)]
-  obtain ⟨c, hc⟩ : ∃ c, c = form b x (‖v₀‖⁻¹ • v₀) (‖v₀‖⁻¹ • v₀) := ⟨_, rfl⟩
-  have hdiag (v : TangentSpace (𝓡 m) x) : form b x v v = c * ‖v‖ ^ 2 := by
-    rcases eq_or_ne v 0 with rfl | hv
-    · simp only [form, map_zero, mul_zero, Finset.sum_const_zero, norm_zero]
-      ring
-    · have hu : ‖‖v‖⁻¹ • v‖ = ‖‖v₀‖⁻¹ • v₀‖ := by rw [hunit hv, hunit hv₀]
-      have hvv : v = ‖v‖ • (‖v‖⁻¹ • v) := by
-        rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hv), one_smul]
-      conv_lhs => rw [hvv]
-      rw [form_smul_smul, form_self_eq_of_norm_eq b x hu, ← hc]
-      ring
-  refine ⟨c, fun v w ↦ ?_⟩
-  rw [form_polarization, hdiag (v + w), hdiag (v - w), norm_add_sq_real, norm_sub_sq_real]
+  obtain ⟨u, hu⟩ := exists_norm_eq (TangentSpace (𝓡 m) x) zero_le_one
+  have hform : (form b x).IsSymm := ⟨fun v w ↦ by
+    rw [form_apply, form_apply]
+    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _⟩
+  let c := form b x u u
+  have hc : LinearMap.BilinForm.IsSymm (c • innerₗ (TangentSpace (𝓡 m) x)) := ⟨fun v w ↦ by
+    simp only [LinearMap.smul_apply, innerₗ_apply_apply]
+    rw [real_inner_comm v w]⟩
+  refine ⟨c, LinearMap.BilinForm.ext_of_isSymm hform hc fun v ↦ ?_⟩
+  rw [form_self_eq_of_norm_eq b x (u' := ‖v‖ • u) (by simp [norm_smul, hu]),
+    LinearMap.BilinForm.smul_left, LinearMap.BilinForm.smul_right]
+  simp only [LinearMap.smul_apply, innerₗ_apply_apply, real_inner_self_eq_norm_sq, smul_eq_mul, c]
   ring
 
 /-- **`Σᵢ dfᵢ ⊗ dfᵢ = (λ N / (m Vol(Sᵐ))) g`** for an orthonormal basis `f₁, …, f_N` of the
@@ -233,28 +199,19 @@ theorem sum_mvfderiv_mul_mvfderiv (x : Sₘ) (v w : TangentSpace (𝓡 m) x) :
   · obtain rfl : v = 0 := Subsingleton.elim (α := EuclideanSpace ℝ (Fin 0)) v 0
     simp
   obtain ⟨c, hc⟩ := exists_form_eq b hm x
-  let t := stdOrthonormalBasis ℝ (TangentSpace (𝓡 m) x)
   have hdim : finrank ℝ (TangentSpace (𝓡 m) x) = m := by
     rw [TauCeti.finrank_tangentSpace]
     simp
   have htrace : c * m = (d : ℝ) * (d + m - 1) * Fintype.card ι / (volₘ).real univ := by
-    rw [← sum_inner_mgradient m d b x]
-    have h1 : ∑ j, form b x (t j) (t j) = c * m := by
-      simp only [hc, real_inner_self_eq_norm_sq, t.orthonormal.1, one_pow, mul_one,
-        Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hdim]
-      ring
-    rw [← h1]
-    simp only [form]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← t.sum_inner_mul_inner]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [inner_mgradient, real_inner_comm, inner_mgradient]
+    have hh := congrArg (LinearMap.BilinMap.metricTrace (W := TangentSpace (𝓡 m) x) (N := ℝ)) hc
+    simp only [map_smul, smul_eq_mul, LinearMap.BilinMap.metricTrace_inner, hdim] at hh
+    rw [← hh, ← sum_inner_mgradient m d b x]
+    simp only [form, map_sum, LinearMap.BilinMap.metricTrace_innerₗ_smulRight, innerₗ_apply_apply]
   have hm0 : (m : ℝ) ≠ 0 := by exact_mod_cast (by omega : m ≠ 0)
   have hc' : c = (d : ℝ) * (d + m - 1) * Fintype.card ι / (m * (volₘ).real univ) := by
     rw [mul_comm (m : ℝ), ← div_div, ← htrace, mul_div_cancel_right₀ _ hm0]
-  rw [← hc', ← hc]
-  rfl
+  rw [← form_apply, hc, hc']
+  simp only [LinearMap.smul_apply, innerₗ_apply_apply, smul_eq_mul]
 
 end Form
 

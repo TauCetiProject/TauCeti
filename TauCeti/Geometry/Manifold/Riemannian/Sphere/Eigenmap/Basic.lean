@@ -41,6 +41,10 @@ the constant is `N / Vol(Sᵐ)`.
 
 ## Main results
 
+* `TauCeti.Manifold.Eigenmap.contMDiff_toContinuousMap` and
+  `TauCeti.Manifold.Eigenmap.laplaceBeltrami_toContinuousMap`: the continuous representatives
+  of spherical harmonics are smooth and satisfy their eigenvalue equation.
+
 * `TauCeti.Manifold.Eigenmap.finrank_harmonicsL2_pos`: the harmonic subspaces are nonzero
   when `1 ≤ m`.
 * `TauCeti.Manifold.Eigenmap.inner_eq_integral`: the inner product is `∫ f g`.
@@ -135,6 +139,25 @@ theorem coe_harmonicsEquivHarmonicsL2 (f : harmonics m d) :
 
 theorem toContinuousMap_mem (w : harmonicsL2 m d) : toContinuousMap m d w ∈ harmonics m d :=
   ((harmonicsEquivHarmonicsL2 m d).symm w).property
+
+/-- The continuous representatives of the spherical harmonics are smooth. -/
+theorem contMDiff_toContinuousMap (w : harmonicsL2 m d) {k : ℕ∞ω} :
+    ContMDiff (𝓡 m) 𝓘(ℝ) k (toContinuousMap m d w) := by
+  have hmem := toContinuousMap_mem m d w
+  rw [harmonics_def] at hmem
+  obtain ⟨p, hp⟩ := hmem
+  rw [← hp]
+  exact TauCeti.contMDiff_harmonicSphereRestriction d p
+
+/-- The continuous representatives are eigenfunctions: `Δ f = -λ f` with `λ = d (d + m - 1)`. -/
+theorem laplaceBeltrami_toContinuousMap (w : harmonicsL2 m d) (x : Sₘ) :
+    laplaceBeltrami (𝓡 m) (toContinuousMap m d w) x =
+      -((d : ℝ) * (d + m - 1)) * toContinuousMap m d w x := by
+  have hmem := toContinuousMap_mem m d w
+  rw [harmonics_def] at hmem
+  obtain ⟨p, hp⟩ := hmem
+  rw [← hp, TauCeti.laplaceBeltrami_harmonicSphereRestriction]
+  ring
 
 /-- Sending a continuous representative back to `L²` recovers the original class. -/
 @[simp]
