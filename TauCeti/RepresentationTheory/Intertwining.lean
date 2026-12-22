@@ -265,7 +265,7 @@ theorem comp_centralAlgebraMul (f : IntertwiningMap ρ σ) {z : MonoidAlgebra A 
 @[simp]
 theorem centralMul_apply (ρ : Representation A G V) (g : G) (hg : g ∈ Submonoid.center G)
     (v : V) : centralMul ρ g hg v = ρ g v :=
-  rfl
+  (rfl)
 
 section lcomp
 

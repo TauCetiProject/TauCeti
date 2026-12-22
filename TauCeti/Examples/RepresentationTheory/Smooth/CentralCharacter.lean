@@ -27,7 +27,7 @@ open Matrix
 
 namespace Representation
 
-variable {k : Type*} [Field k]
+variable {k : Type*} [CommSemiring k]
 
 /-- For a commutative group the central character of the line of `χ` is `χ`. -/
 example {G : Type*} [CommGroup G] (χ : G →* kˣ) (g : G) :
@@ -44,7 +44,7 @@ example {G : Type*} [Group G] :
 
 section GeneralLinear
 
-variable {F V n : Type*} [CommRing F] [Fintype n] [DecidableEq n] [AddCommGroup V] [Module k V]
+variable {F V n : Type*} [CommRing F] [Fintype n] [DecidableEq n] [AddCommMonoid V] [Module k V]
   {ρ : Representation k (GL n F) V}
   (h : Function.Bijective (algebraMap k (IntertwiningMap ρ ρ))) (χ : Fˣ →* kˣ)
 

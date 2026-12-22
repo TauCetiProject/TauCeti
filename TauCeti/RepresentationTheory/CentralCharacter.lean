@@ -34,6 +34,8 @@ The latter case is in `TauCeti.RepresentationTheory.Smooth.CentralCharacter`.
 * `Representation.apply_eq_centralCharacterOfBijectiveAlgebraMap_smul`: a central element `z` acts
   as multiplication by `ω z`, and `Representation.eq_centralCharacterOfBijectiveAlgebraMap_iff`:
   this determines `ω`.
+* `Representation.val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul_of_ne_zero`: over
+  a field, `ω z` is the scalar by which `z` acts on any single nonzero vector.
 * `Representation.ker_centralCharacterOfBijectiveAlgebraMap_eq_subgroupOf_stabilizer`: over a
   field, the kernel of the central character is cut out by the stabilizer of any nonzero vector.
 * `Representation.Equiv.centralCharacterOfBijectiveAlgebraMap_eq`: equivalent representations have
@@ -98,8 +100,8 @@ theorem apply_eq_centralCharacterOfBijectiveAlgebraMap_smul (z : Subgroup.center
   simpa [IntertwiningMap.algebraMap_apply, Units.smul_def] using this.symm
 
 /-- The central character at `z` is any scalar by which `z` acts. -/
-theorem val_centralCharacterOfBijectiveAlgebraMap_eq_of_forall {z : Subgroup.center G} {c : k}
-    (hc : ∀ v, ρ z v = c • v) : (ρ.centralCharacterOfBijectiveAlgebraMap h z : k) = c := by
+theorem val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul {z : Subgroup.center G}
+    {c : k} (hc : ∀ v, ρ z v = c • v) : (ρ.centralCharacterOfBijectiveAlgebraMap h z : k) = c := by
   refine h.injective ?_
   ext v
   have := apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h z v
@@ -113,7 +115,7 @@ theorem eq_centralCharacterOfBijectiveAlgebraMap_iff {ω : Subgroup.center G →
       ∀ (z : Subgroup.center G) (v : V), ρ z v = ω z • v := by
   refine ⟨fun hω z v ↦ hω ▸ apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h z v,
     fun hω ↦ MonoidHom.ext fun z ↦ Units.ext ?_⟩
-  exact (val_centralCharacterOfBijectiveAlgebraMap_eq_of_forall h (hω z)).symm
+  exact (val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul h (hω z)).symm
 
 /-- The kernel of the central character consists of the central elements which act trivially. -/
 theorem mem_ker_centralCharacterOfBijectiveAlgebraMap_iff {z : Subgroup.center G} :
@@ -121,7 +123,7 @@ theorem mem_ker_centralCharacterOfBijectiveAlgebraMap_iff {z : Subgroup.center G
   refine ⟨fun hz ↦ LinearMap.ext fun v ↦ ?_, fun hz ↦ Units.ext ?_⟩
   · rw [apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h, MonoidHom.mem_ker.1 hz, one_smul,
       one_apply_eq_self]
-  · exact val_centralCharacterOfBijectiveAlgebraMap_eq_of_forall h fun v ↦ by simp [hz]
+  · exact val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul h fun v ↦ by simp [hz]
 
 /-- **Equivalent representations have the same central character.** -/
 theorem Equiv.centralCharacterOfBijectiveAlgebraMap_eq (e : ρ.Equiv σ) :
@@ -131,15 +133,6 @@ theorem Equiv.centralCharacterOfBijectiveAlgebraMap_eq (e : ρ.Equiv σ) :
   refine (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap z v).symm.trans ?_
   rw [apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h]
   simp [Units.smul_def]
-
-/-- The twist of a representation with scalar endomorphisms by a character has scalar
-endomorphisms. -/
-theorem algebraMap_intertwiningMap_charTwist_bijective_iff (χ : G →* kˣ) :
-    Function.Bijective (algebraMap k (IntertwiningMap (charTwist χ ρ) (charTwist χ ρ))) ↔
-      Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) := by
-  rw [← (IntertwiningMap.charTwistLinearEquiv χ (ρ := ρ) (σ := ρ)).bijective.of_comp_iff']
-  refine iff_of_eq (congrArg _ (funext fun c ↦ IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)))
-  simp
 
 omit h in
 /-- **The central character of a twist**: `ω_{χ ⊗ ρ} = χ|_Z · ω_ρ`. -/
@@ -153,14 +146,6 @@ theorem centralCharacterOfBijectiveAlgebraMap_charTwist (χ : G →* kˣ)
   rw [charTwist_apply_apply, apply_eq_centralCharacterOfBijectiveAlgebraMap_smul
     ((algebraMap_intertwiningMap_charTwist_bijective_iff χ).1 h)]
   simp [mul_smul, Units.smul_def]
-
-/-- The line of a character has scalar endomorphisms. -/
-theorem algebraMap_intertwiningMap_ofLinearCharacter_bijective (χ : G →* kˣ) :
-    Function.Bijective
-      (algebraMap k (IntertwiningMap (ofLinearCharacter χ) (ofLinearCharacter χ))) := by
-  refine ⟨fun a b hab ↦ ?_, fun f ↦ ⟨f 1, IntertwiningMap.ext (LinearMap.ext_ring ?_)⟩⟩
-  · simpa using DFunLike.congr_fun hab (1 : k)
-  · simp
 
 /-- **The central character of a line**: for a character `χ` of `G` it is the restriction of `χ` to
 the centre. -/
@@ -179,6 +164,16 @@ section Field
 variable [Field k] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
   {ρ : Representation k G V} {σ : Representation k G W}
 
+/-- Over a field, the central character at `z` is the scalar by which `z` acts on any single
+nonzero vector. -/
+theorem val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul_of_ne_zero
+    (h : Function.Bijective (algebraMap k (IntertwiningMap ρ ρ))) {z : Subgroup.center G} {c : k}
+    {v : V} (hv : v ≠ 0) (hc : ρ z v = c • v) :
+    (ρ.centralCharacterOfBijectiveAlgebraMap h z : k) = c :=
+  smul_left_injective k hv <| by
+    simpa [Units.smul_def] using
+      (apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h z v).symm.trans hc
+
 /-- The kernel of the central character is the intersection of the centre with the stabilizer of
 any nonzero vector. -/
 theorem ker_centralCharacterOfBijectiveAlgebraMap_eq_subgroupOf_stabilizer
@@ -186,10 +181,10 @@ theorem ker_centralCharacterOfBijectiveAlgebraMap_eq_subgroupOf_stabilizer
     (ρ.centralCharacterOfBijectiveAlgebraMap h).ker =
       (ρ.stabilizer v).subgroupOf (Subgroup.center G) := by
   ext z
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_stabilizer,
-    apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h, Units.smul_def]
-  exact ⟨fun hz ↦ by simp [hz],
-    fun hz ↦ Units.ext (smul_left_injective k hv (hz.trans (one_smul k v).symm))⟩
+  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_stabilizer]
+  refine ⟨fun hz ↦ by simp [apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h, hz], fun hz ↦
+    Units.ext (val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul_of_ne_zero h hv ?_)⟩
+  simpa using hz
 
 /-- **Two representations with a nonzero intertwining map between them have the same central
 character.** -/
@@ -199,11 +194,10 @@ theorem IntertwiningMap.centralCharacterOfBijectiveAlgebraMap_eq_of_ne_zero
     (hf : f ≠ 0) :
     ρ.centralCharacterOfBijectiveAlgebraMap h = σ.centralCharacterOfBijectiveAlgebraMap h' := by
   obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 hf
-  refine MonoidHom.ext fun z ↦ Units.ext (smul_left_injective k hv ?_)
-  have := isIntertwining ρ σ f z v
-  rw [apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h,
-    apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h'] at this
-  simpa [Units.smul_def] using this
+  refine MonoidHom.ext fun z ↦ Units.ext ?_
+  refine (val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul_of_ne_zero h' hv ?_).symm
+  rw [← isIntertwining, apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h]
+  simp [Units.smul_def]
 
 /-- **Irreducible representations of commutative groups are lines**, if their endomorphisms are the
 scalars. -/
