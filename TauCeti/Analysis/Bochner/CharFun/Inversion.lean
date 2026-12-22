@@ -83,7 +83,7 @@ theorem eq_withDensity_re_fourierInv_charFun {μ : Measure V} [IsFiniteMeasure �
   have hcont : Continuous F :=
     TauCeti.continuous_charFun_of_opensMeasurableSpace.comp (continuous_const_smul _)
   have := isFiniteMeasure_withDensity_ofReal
-    (TauCeti.integrable_fourierInv_of_posSemidef F hpd hint hcont).re.hasFiniteIntegral
+    (TauCeti.integrable_fourierInv_of_posSemidef F hpd hcont).re.hasFiniteIntegral
   refine TauCeti.Measure.ext_of_forall_integral_fourierAtom_eq fun v ↦ ?_
   rw [TauCeti.integral_fourierAtom_withDensity_re_fourierInv F hpd hint hcont v, hF]
 

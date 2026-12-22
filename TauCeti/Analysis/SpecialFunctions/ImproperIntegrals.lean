@@ -72,6 +72,10 @@ zero and one.
   for `y < 0`.
 * `TauCeti.integrableOn_rpow_mul_sqrt_div_sub_one`: `w ↦ w ^ a √(w / (w - 1))` is integrable
   on `(1, ∞)` for `a < -1`.
+* `TauCeti.lintegral_Ici_ofReal_inv_eq_top`, `TauCeti.lintegral_Ioi_ofReal_inv_eq_top`, and
+  `TauCeti.lintegral_Ici_ofReal_mul_inv_eq_top`: divergence of
+  `∫⁻ t in Ici b, ENNReal.ofReal t⁻¹`, `∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹`, and
+  `∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹)` for `0 < a` and any `b : ℝ`.
 -/
 
 public section
@@ -513,5 +517,31 @@ theorem integrableOn_rpow_mul_sqrt_div_sub_one {a : ℝ} (ha : a < -1) :
     gcongr
     rw [div_le_iff₀ (by linarith)]
     linarith
+
+/-- Divergence of `∫⁻ t in Ici b, ENNReal.ofReal t⁻¹` for any real `b`. -/
+@[simp]
+theorem lintegral_Ici_ofReal_inv_eq_top (b : ℝ) :
+    ∫⁻ t in Ici b, ENNReal.ofReal t⁻¹ = ⊤ := by
+  set c : ℝ := max b 1
+  have hc : 0 < c := zero_lt_one.trans_le (le_max_right b 1)
+  have htop : ∫⁻ t in Ici c, ENNReal.ofReal t⁻¹ = ⊤ := by
+    by_contra hne
+    have hnonneg : ∀ᵐ t ∂volume.restrict (Ici c), 0 ≤ t⁻¹ :=
+      ae_restrict_of_forall_mem measurableSet_Ici fun t ht ↦ inv_nonneg.2 (hc.le.trans ht)
+    exact not_integrableOn_Ici_inv
+      ((lintegral_ofReal_ne_top_iff_integrable measurable_inv.aestronglyMeasurable hnonneg).1 hne)
+  exact top_unique (htop ▸ lintegral_mono_set (Ici_subset_Ici.2 (le_max_left b 1)))
+
+/-- Divergence of `∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹` for any real `b`. -/
+@[simp]
+theorem lintegral_Ioi_ofReal_inv_eq_top (b : ℝ) :
+    ∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹ = ⊤ :=
+  (setLIntegral_congr Ioi_ae_eq_Ici).trans (lintegral_Ici_ofReal_inv_eq_top b)
+
+/-- Divergence of `∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹)` for `a > 0` and any real `b`. -/
+theorem lintegral_Ici_ofReal_mul_inv_eq_top {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    ∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹) = ⊤ := by
+  simp_rw [ENNReal.ofReal_mul ha.le, lintegral_const_mul _ measurable_inv.ennreal_ofReal,
+    lintegral_Ici_ofReal_inv_eq_top, ENNReal.mul_top (ENNReal.ofReal_pos.2 ha).ne']
 
 end TauCeti

@@ -223,7 +223,10 @@ variable {R : Type*} [CommSemiring R] {r : Set X → Set X → Prop} {w : Set X 
 /-- **The count vanishes in a bad class.** Suppose that the candidate images meet every
 exceptional image other than themselves nonnegatively, as positivity of intersections gives, and
 that an exceptional image is counted with multiplicity one only, `w S k = 0` for `k ≥ 2`. If `A`
-is not good, the weighted count of configurations in class `A` vanishes. -/
+is not good, the weighted count of configurations in class `A` vanishes. For the intersection form
+of a closed oriented four-manifold the positivity hypothesis follows from the adjunction formula on
+the exceptional images
+(`TauCeti.HomologicalOrientation.configurationCount_eq_zero_of_not_isGoodClass`). -/
 theorem configurationCount_eq_zero_of_not_isGoodClass
     (hpos : ∀ S ∈ exceptionalImages J B, ∀ c ∈ s, c ≠ S →
       0 ≤ B (embeddedCurveClass J c) (embeddedCurveClass J S))
