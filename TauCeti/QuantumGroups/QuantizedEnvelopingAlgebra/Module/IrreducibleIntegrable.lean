@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.WeightIdeal
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
@@ -454,32 +455,19 @@ theorem integrableKernel_le_ker_halfAugmentation (lam : X) :
   iSup_le fun _ => Submodule.span_le.mpr (by simp [pow_succ, RingHom.mem_ker])
 
 variable (D q) in
-/-- The character `K[Y] → K`, `e_y ↦ q^⟨λ, y⟩`. -/
-private def torusEval (hq : q ≠ 0) (lam : X) : AddMonoidAlgebra K Y →ₐ[K] K :=
-  AddMonoidAlgebra.lift K K Y
-    { toFun := fun y => q ^ D.pairing lam y.toAdd
-      map_one' := by simp
-      map_mul' := fun a b => by simp [zpow_add₀ hq] }
-
-variable (D q) in
-/-- The map `U → f`, `x⁻ K_w z⁺ ↦ q^⟨λ, w⟩ ε(z) x`, read off the triangular decomposition. -/
+/-- The map `U → f`, `x⁻ K_w z⁺ ↦ q^⟨λ, w⟩ ε(z) x`: the coordinates in `f ⊗ f` modulo the left ideal
+of the weight `λ`, followed by the augmentation of the second factor. -/
 private def highestProj (hq : q ≠ 0) (lam : X) : QuantizedEnvelopingAlgebra D q →ₗ[K] H :=
-  (TensorProduct.rid K H).toLinearMap ∘ₗ
-    LinearMap.lTensor H (LinearMap.mul' K K ∘ₗ
-      TensorProduct.map (torusEval D q hq lam).toLinearMap (halfAugmentation _ _).toLinearMap) ∘ₗ
-    (triangularEquiv hq).symm.toLinearMap
+  (TensorProduct.rid K H).toLinearMap ∘ₗ (halfAugmentation _ _).toLinearMap.lTensor H ∘ₗ
+    weightCoordinates D hq lam
 
 variable (D q) in
 private theorem highestProj_mon (hq : q ≠ 0) (lam : X) (x : H) (w : Y) (z : H) :
     highestProj D q hq lam (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
       (q ^ D.pairing lam w * halfAugmentation _ _ z) • x := by
-  have h : negativeHalf D q x * (k D q w * positiveHalf D q z) =
-      triangularEquiv hq (x ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z)) := by
-    simp [triangularEquiv_apply]
-  rw [h, highestProj]
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply]
-  simp [torusEval]
+  simp only [highestProj, LinearMap.comp_apply, weightCoordinates_mul, map_smul,
+    LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, halfAugmentation_halfScale,
+    LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul, smul_smul]
 
 private theorem highestProj_negativeHalf (hq : q ≠ 0) (x : H) :
     highestProj D q hq lam (negativeHalf D q x) = x := by
@@ -487,14 +475,7 @@ private theorem highestProj_negativeHalf (hq : q ≠ 0) (x : H) :
 
 private theorem highestProj_mul_k (hq : q ≠ 0) (y : Y) (a : QuantizedEnvelopingAlgebra D q) :
     highestProj D q hq lam (a * k D q y) = q ^ D.pairing lam y • highestProj D q hq lam a := by
-  induction a using triangular_induction hq with
-  | zero => simp
-  | add a b ha hb => rw [add_mul, map_add, ha, hb, map_add, smul_add]
-  | smul c a ha => rw [smul_mul_assoc, map_smul, ha, map_smul, smul_comm]
-  | mon x w z =>
-    rw [mul_assoc, mul_assoc, positiveHalf_mul_k, ← mul_assoc (k D q w), k_mul_k, highestProj_mon,
-      highestProj_mon, halfAugmentation_halfScale, smul_smul, map_add, zpow_add₀ hq]
-    ring_nf
+  simp only [highestProj, LinearMap.comp_apply, weightCoordinates_mul_k, map_smul]
 
 private theorem highestProj_mul_e (hq : q ≠ 0) (i : ι) (a : QuantizedEnvelopingAlgebra D q) :
     highestProj D q hq lam (a * e D q i) = 0 := by

@@ -346,23 +346,12 @@ theorem linearMap_ext_triangular {N : Type*} [AddCommMonoid N] [Module K N]
       g (negativeHalf D q x * (k D q w * positiveHalf D q z))) : f = g := by
   refine LinearMap.ext fun u => ?_
   rcases eq_or_ne q 0 with rfl | hq
-  · have he (i : ι) : e D (0 : K) i = 0 := by
-      have := k_neg_mul_k D (0 : K) (D.coroot i)
-      have h₀ := k_mul_e D (0 : K) (D.coroot i) i
-      rw [D.pairing_root_coroot, D.cartan_apply_self, zero_zpow _ two_ne_zero, zero_smul] at h₀
-      rw [← one_mul (e D (0 : K) i), ← this, mul_assoc, h₀, mul_zero]
-    have hf (i : ι) : TauCeti.QuantizedEnvelopingAlgebra.f D (0 : K) i = 0 := by
-      have := k_neg_mul_k D (0 : K) (D.coroot i)
-      have h₀ := k_mul_f D (0 : K) (D.coroot i) i
-      rw [D.pairing_root_coroot, D.cartan_apply_self, zero_zpow _ (by decide), zero_smul] at h₀
-      rw [← one_mul (TauCeti.QuantizedEnvelopingAlgebra.f D (0 : K) i), ← this, mul_assoc, h₀,
-        mul_zero]
-    have htop : (torusAlgHom D (0 : K)).range = ⊤ := by
+  · have htop : (torusAlgHom D (0 : K)).range = ⊤ := by
       rw [eq_top_iff, ← adjoin_range_generator, Algebra.adjoin_le_iff]
       rintro _ ⟨a, rfl⟩
       cases a with
-      | e i => exact ⟨0, by simp [he]⟩
-      | f i => exact ⟨0, by simp [hf]⟩
+      | e i => exact ⟨0, by simp⟩
+      | f i => exact ⟨0, by simp⟩
       | k y => exact ⟨AddMonoidAlgebra.single y 1, by simp⟩
     obtain ⟨a, rfl⟩ := (AlgHom.range_eq_top _).mp htop u
     induction a using AddMonoidAlgebra.induction_linear with

@@ -122,8 +122,10 @@ def weightCoordinates (hq : q ≠ 0) (μ : X) : U →ₗ[K] H ⊗[K] H :=
 variable {D}
 
 /-- The coordinates of an ordered product: `x(F) K_w z(E)` has coordinates `q^⟨μ, w⟩ x ⊗ z'`, where
-`z'` is `z` with each `θᵢ` scaled by `q^⟨αᵢ, w⟩`. -/
-@[simp]
+`z'` is `z` with each `θᵢ` scaled by `q^⟨αᵢ, w⟩`. This and the next two rules are used by `simp`
+before it simplifies the arguments, because `x(F)` and `z(E)` change form when `x` and `z` are
+generators. -/
+@[simp↓]
 theorem weightCoordinates_mul (hq : q ≠ 0) (μ : X) (x z : H) (w : Y) :
     weightCoordinates D hq μ (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
       q ^ D.pairing μ w • x ⊗ₜ conj[w] z := by
@@ -133,7 +135,7 @@ theorem weightCoordinates_mul (hq : q ≠ 0) (μ : X) (x z : H) (w : Y) :
     LinearMap.lTensor_tmul, torusEval_single_tmul, TensorProduct.tmul_smul]
 
 /-- The product `x(F) z(E)` has coordinates `x ⊗ z` at every weight. -/
-@[simp]
+@[simp↓]
 theorem weightCoordinates_negativeHalf_mul_positiveHalf (hq : q ≠ 0) (μ : X) (x z : H) :
     weightCoordinates D hq μ (negativeHalf D q x * positiveHalf D q z) = x ⊗ₜ z := by
   have h : (fun i => q ^ D.pairing (D.root i) (0 : Y)) = 1 := funext fun i => by simp
@@ -147,7 +149,7 @@ private theorem conj_add_neg (hq : q ≠ 0) (w y : Y) (z : H) :
     rw [Pi.mul_apply, ← zpow_add₀ hq, ← map_add, add_neg_cancel_right])) z
 
 /-- An element `x(F) z(E)` of `U⁻U⁺` is its own coordinate vector. -/
-@[simp]
+@[simp↓]
 theorem weightCoordinates_halvesMul (hq : q ≠ 0) (μ : X) (t : H ⊗[K] H) :
     weightCoordinates D hq μ (halvesMul D q t) = t := by
   induction t using TensorProduct.inductionOn with
@@ -215,9 +217,7 @@ theorem mul_mem_weightLeftIdeal {μ β : X} {x u : U}
   by_cases h0 : ∃ y, q ^ D.pairing β y = 0
   · -- Here `K_y x = 0`, so `x = 0`.
     obtain ⟨y, hy⟩ := h0
-    have hx0 : x = 0 := by
-      have h := congrArg (k D q (-y) * ·) (hx y)
-      simpa [hy, ← mul_assoc, k_neg_mul_k] using h
+    have hx0 : x = 0 := (isUnit_k D q y).mul_right_eq_zero.mp (by simpa [hy] using hx y)
     rw [hx0, mul_zero]
     exact zero_mem _
   push Not at h0
@@ -228,7 +228,8 @@ theorem mul_mem_weightLeftIdeal {μ β : X} {x u : U}
       rw [hz, add_zero, zpow_zero, mul_one]
     · exact zpow_add₀ hq _ _
   suffices h : weightLeftIdeal D q (μ + β) ≤
-      (weightLeftIdeal D q μ).comap (LinearMap.toSpanSingleton U U x) from h hu
+      (weightLeftIdeal D q μ).comap (LinearMap.toSpanSingleton U U x) by
+    simpa only [Submodule.mem_comap, LinearMap.toSpanSingleton_apply, smul_eq_mul] using h hu
   refine weightLeftIdeal_le_iff.mpr fun y => ?_
   have hcomm : (k D q y - algebraMap K U (q ^ D.pairing (μ + β) y)) * x =
       (q ^ D.pairing β y • x) * (k D q y - algebraMap K U (q ^ D.pairing μ y)) := by
