@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Basic
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
-import Mathlib.Topology.MetricSpace.Sequences
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
-import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
+import TauCeti.Algebra.Module.ZLattice.ClosedSubgroup
 
 /-!
 # Dense additive subgroups of finite-dimensional real spaces
@@ -26,20 +25,16 @@ spanning `E` the vectors `α` with `H + ℤ α` dense are themselves dense
 the level sets of the functionals with integer coefficients in a basis of `E` taken inside `H`,
 and the Baire category theorem applies.
 
-The proof uses the structure of closed subgroups. A closed subgroup `G` is discrete exactly when
-it contains no line through the origin
-(`AddSubgroup.discreteTopology_iff_forall_smul_mem_imp_eq_zero`). In general, the vectors `v`
-with `ℝ v ⊆ G` form a subspace `V ⊆ G`, and `G` is the sum of `V` and its trace on a
-complement `W` of `V`, which is discrete. If `G ≠ E` spans `E`, that trace is a lattice in
-`W ≠ 0`, and a coordinate functional of a lattice basis, composed with the projection onto `W`,
-is integer-valued on `G` (`AddSubgroup.exists_dual_ne_zero_of_isClosed`).
+The proof uses the structure of closed subgroups (`AddSubgroup.exists_basis_of_isClosed`): in the
+coordinates of a suitable basis, a closed subgroup `G` consists of the vectors with arbitrary
+coordinates on a set `s` of indices, integer coordinates on a set `t`, and zero coordinates
+elsewhere. If `G ≠ E`, some index is not in `s`, and the corresponding coordinate functional is
+integer-valued on `G` (`AddSubgroup.exists_dual_ne_zero_of_isClosed`).
 
 ## Main results
 
 * `ZLattice.exists_dual_ne_zero`: a full lattice in a nonzero space admits a nonzero linear
   functional with integer values on it.
-* `AddSubgroup.discreteTopology_iff_forall_smul_mem_imp_eq_zero`: a closed subgroup is discrete
-  if and only if it contains no line through the origin.
 * `AddSubgroup.exists_dual_ne_zero_of_isClosed`: a proper closed subgroup admits a nonzero linear
   functional with integer values on it.
 * `AddSubgroup.dense_iff_forall_dual_eq_zero`: a subgroup is dense if and only if every linear
@@ -62,42 +57,6 @@ namespace AddSubgroup
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- A closed additive subgroup of a finite-dimensional real normed space is discrete if and only
-if it contains no line through the origin. -/
-theorem discreteTopology_iff_forall_smul_mem_imp_eq_zero {G : AddSubgroup E}
-    (hG : IsClosed (G : Set E)) :
-    DiscreteTopology G ↔ ∀ v : E, (∀ t : ℝ, t • v ∈ G) → v = 0 := by
-  refine ⟨fun _ v hv ↦ G.eq_zero_of_forall_smul_mem hv, fun hline ↦ ?_⟩
-  rw [discreteTopology_iff_isOpen_singleton_zero, Metric.isOpen_singleton_iff]
-  by_contra! h
-  -- Nonzero elements `g k` of norm `r k < 1 / (k + 1)`, with unit vectors `u k = g k / r k`.
-  choose g hg hg0 using fun k : ℕ ↦ h (1 / (k + 1)) Nat.one_div_pos_of_nat
-  set r : ℕ → ℝ := fun k ↦ ‖(g k : E)‖
-  have hr : ∀ k, 0 < r k := fun k ↦ norm_pos_iff.2 fun h0 ↦ hg0 k (Subtype.ext h0)
-  have hr0 : Tendsto r atTop (𝓝 0) :=
-    squeeze_zero (fun k ↦ (hr k).le) (fun k ↦ by simpa [dist_zero_right] using (hg k).le)
-      tendsto_one_div_add_atTop_nhds_zero_nat
-  set u : ℕ → E := fun k ↦ (r k)⁻¹ • (g k : E)
-  have hu : ∀ k, u k ∈ Metric.sphere (0 : E) 1 := fun k ↦ by
-    simpa [u, r] using norm_smul_inv_norm (𝕜 := ℝ) fun h0 ↦ hg0 k (Subtype.ext h0)
-  obtain ⟨a, ha, φ, hφ, hlim⟩ := tendsto_subseq_of_bounded Metric.isBounded_sphere hu
-  rw [Metric.isClosed_sphere.closure_eq, mem_sphere_zero_iff_norm] at ha
-  refine (norm_ne_zero_iff.1 (ha ▸ one_ne_zero)) (hline a fun t ↦ ?_)
-  -- The multiples `⌊t / r k⌋ • g k ∈ G` lie within `r k` of `t • u k`, so they tend to `t • a`.
-  have hclose : ∀ k, ‖(⌊t / r k⌋ : ℝ) • (g k : E) - t • u k‖ ≤ r k := fun k ↦ by
-    have : (⌊t / r k⌋ : ℝ) • (g k : E) - t • u k = -(Int.fract (t / r k) • (g k : E)) := by
-      simp only [u, smul_smul, Int.fract, ← sub_smul, ← neg_smul, div_eq_mul_inv]
-      ring_nf
-    rw [this, norm_neg, norm_smul, Real.norm_of_nonneg (Int.fract_nonneg _)]
-    exact mul_le_of_le_one_left (hr k).le (Int.fract_lt_one _).le
-  have hdiff : Tendsto (fun k ↦ (⌊t / r k⌋ : ℝ) • (g k : E) - t • u k) atTop (𝓝 0) :=
-    squeeze_zero_norm hclose hr0
-  have hmem : Tendsto (fun k ↦ (⌊t / r (φ k)⌋ : ℝ) • (g (φ k) : E)) atTop (𝓝 (t • a)) := by
-    simpa using (hdiff.comp hφ.tendsto_atTop).add (hlim.const_smul t)
-  refine hG.mem_of_tendsto hmem (Eventually.of_forall fun k ↦ ?_)
-  rw [Int.cast_smul_eq_zsmul]
-  exact G.zsmul_mem (g (φ k)).property _
-
 /-- A full lattice `L` in a nonzero finite-dimensional real normed space admits a nonzero real
 linear functional taking integer values on `L`, for instance a coordinate functional of a
 `ℤ`-basis of `L`. -/
@@ -115,47 +74,19 @@ theorem _root_.ZLattice.exists_dual_ne_zero [Nontrivial E] (L : Submodule ℤ E)
 integer values on `G`. -/
 theorem exists_dual_ne_zero_of_isClosed {G : AddSubgroup E} (hG : IsClosed (G : Set E))
     (hne : G ≠ ⊤) : ∃ f : Dual ℝ E, f ≠ 0 ∧ ∀ g ∈ G, ∃ k : ℤ, f g = k := by
-  by_cases hspan : span ℝ (G : Set E) = ⊤
-  swap
-  · -- A functional vanishing on the span of `G` will do.
-    obtain ⟨f, hf, hker⟩ := (span ℝ (G : Set E)).exists_le_ker_of_lt_top (lt_top_iff_ne_top.2 hspan)
-    exact ⟨f, hf, fun g hg ↦ ⟨0, by simpa using hker (subset_span hg)⟩⟩
-  -- The subspace `V` of vectors whose whole line lies in `G`, and a complement `W`.
-  let V : Submodule ℝ E :=
-    { carrier := {v | ∀ t : ℝ, t • v ∈ G}
-      add_mem' := fun hv hw t ↦ by simpa [smul_add] using G.add_mem (hv t) (hw t)
-      zero_mem' := fun t ↦ by simp
-      smul_mem' := fun c v hv t ↦ by simpa [smul_smul] using hv (t * c) }
-  have hVG : ∀ v ∈ V, v ∈ G := fun v hv ↦ by simpa using hv 1
-  obtain ⟨W, hVW⟩ := V.exists_isCompl
-  let π := W.projectionOnto V hVW.symm
-  have hπ : ∀ g ∈ G, (π g : E) ∈ G := fun g hg ↦ by
-    have hV : g - π g ∈ V := by
-      rw [← projectionOnto_apply_eq_zero_iff hVW.symm, map_sub,
-        projectionOnto_apply_left hVW.symm, sub_self]
-    simpa using G.sub_mem hg (hVG _ hV)
-  -- The trace of `G` on `W` is a lattice in `W`.
-  let L : Submodule ℤ W := G.toIntSubmodule.comap (W.subtype.restrictScalars ℤ)
-  have hLmem : ∀ w : W, w ∈ L ↔ (w : E) ∈ G := fun _ ↦ by
-    simp [L, ← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule]
-  have : DiscreteTopology L := by
-    have hL : IsClosed (L : Set W) := hG.preimage continuous_subtypeVal
-    -- `L` and `L.toAddSubgroup` have the same underlying subtype.
-    refine (discreteTopology_iff_forall_smul_mem_imp_eq_zero (G := L.toAddSubgroup) hL).2
-      fun w hw ↦ ?_
-    have hwV : (w : E) ∈ V := fun t ↦ (hLmem _).1 (hw t)
-    exact Subtype.ext ((Submodule.disjoint_def.1 hVW.disjoint) _ hwV w.property)
-  have : IsZLattice ℝ L := by
-    refine ⟨eq_top_iff.2 ?_⟩
-    rw [← LinearMap.range_eq_top.2 (projectionOnto_surjective hVW.symm), LinearMap.range_eq_map,
-      ← hspan, map_span]
-    exact span_mono (Set.image_subset_iff.2 fun g hg ↦ (hLmem _).2 (hπ g hg))
-  have : Nontrivial W := Submodule.nontrivial_iff_ne_bot.2 fun hW ↦
-    hne (eq_top_iff.2 fun x _ ↦ hVG x (by simp [eq_top_of_isCompl_bot (hW ▸ hVW)]))
-  -- A functional with integer values on the lattice, composed with the projection onto `W`.
-  obtain ⟨f, hf, hfL⟩ := ZLattice.exists_dual_ne_zero L
-  refine ⟨f.comp π, fun h ↦ hf (LinearMap.ext fun w ↦ ?_), fun g hg ↦ hfL _ (hπ g hg)⟩
-  simpa [π, projectionOnto_apply_left] using LinearMap.congr_fun h w
+  -- In adapted coordinates, a coordinate that is not free on `G` is integer-valued on `G`.
+  obtain ⟨v, s, t, hst, rfl⟩ := exists_basis_of_isClosed G hG
+  obtain ⟨i, hi⟩ : ∃ i, i ∉ s := by
+    by_contra! hs
+    refine hne (eq_top_iff.2 fun x _ ↦ ?_)
+    have hx : x ∈ span ℝ (v '' s) := by simp [Set.eq_univ_of_forall hs]
+    rw [← v.lineal_coordAddSubgroup hst] at hx
+    exact lineal_le ℝ _ hx
+  refine ⟨v.coord i, fun h ↦ by simpa using LinearMap.congr_fun h (v i), fun g hg ↦ ?_⟩
+  obtain ⟨hint, hzero⟩ := Basis.mem_coordAddSubgroup.1 hg
+  by_cases ht : i ∈ t
+  · exact hint i ht
+  · exact ⟨0, by simpa using hzero i (by simp [hi, ht])⟩
 
 /-- **Dense subgroups of a finite-dimensional real space.** An additive subgroup `H` of a
 finite-dimensional real normed space is dense if and only if every real linear functional taking
