@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.RieszDerivBlock
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Analysis.Normed.Lp.Reindex
 
 /-!
 # Riesz derivatives shift the order of homogeneous Besov spaces
@@ -86,23 +84,8 @@ theorem exists_lp_eq_rieszDerivBlock_and_norm_le (s t : ℝ) :
   obtain ⟨K, L, hK, hKL⟩ := exists_rieszDerivBlock_eq_and_two_rpow_mul_norm_le (F := F) φ s t
   refine ⟨K * (2 * L), by positivity, fun {p q} _ _ u ↦ ?_⟩
   obtain ⟨f', hf', hle⟩ := hKL u.block fun k ↦ (coe_block u k).symm
-  -- The weighted block norms of `u`, and their window sums, as elements of `ℓ^q(ℤ)`.
-  set b := lp.toNorm u.weightedBlocks
-  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_add_and_norm_le b L
-  have hbound (j : ℤ) : ‖(((2 : ℝ) ^ ((s - t) * j) : ℝ) : ℂ) • f' j‖ ≤ (K • w) j := by
-    rw [norm_smul, Complex.norm_of_nonneg (by positivity), FunLike.coe_smul, Pi.smul_apply,
-      smul_eq_mul, hw]
-    simpa only [b, lp.coe_toNorm, norm_weightedBlocks_apply] using hle j
-  refine ⟨⟨fun j ↦ (((2 : ℝ) ^ ((s - t) * j) : ℝ) : ℂ) • f' j, (lp.memℓp (K • w)).mono hbound⟩,
-    fun j ↦ ?_, ?_⟩
-  · -- The `j`-th term of the sequence is `2^{j(s-t)} f'ⱼ` by definition.
-    rw [hf', ← Lp.toTemperedDistribution_smul]
-    rfl
-  · calc _ ≤ ‖K • w‖ := lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦
-        (hbound j).trans (Real.le_norm_self _)
-      _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
-      _ ≤ K * (2 * L * ‖b‖) := by gcongr
-      _ = K * (2 * L) * ‖u‖ := by rw [lp.norm_toNorm, norm_weightedBlocks, mul_assoc K]
+  obtain ⟨g, hg, hgn⟩ := u.exists_lp_eq_two_rpow_smul_and_norm_le_of_le_sum_Ico hK hle
+  exact ⟨g, fun j ↦ by rw [hg, Lp.toTemperedDistribution_smul, hf'], hgn⟩
 
 variable (F φ) in
 /-- **Riesz derivatives shift the order of homogeneous Besov spaces.** Let `u ∈ \dot B^s_{p,q}`, and

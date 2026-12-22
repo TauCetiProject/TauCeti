@@ -41,6 +41,10 @@ with values in a Hilbert space.
   when the squares of their norms are summable. The homogeneous Besov seminorm vanishes on
   distributions with spectrum at the origin, so the equivalence is with the separation quotient.
 
+The norms of the first two inclusions are bounded uniformly in `p`
+(`TauCeti.HomogeneousSobolevSpace.exists_norm_toHomogeneousBesovSpace_le` and
+`TauCeti.HomogeneousSobolevSpace.exists_norm_ofHomogeneousBesovSpace_le`).
+
 In each case the element of `\dot W^{s,p}` attached to a Besov class is its realisation, and an
 element of `\dot W^{s,p}` is sent to the class of its own distribution.
 
@@ -210,6 +214,16 @@ theorem toDistr_ofHomogeneousBesovSpace (hs : HomogeneousBesovSpace.RealizationC
     (u : HomogeneousBesovSpace F φ s p 1) :
     (ofHomogeneousBesovSpace F φ hs u).toDistr = HomogeneousBesovSpace.realization hs u :=
   (toDistrₗ_apply _).symm.trans (LinearMap.mkContinuousCodRestrictOfInjective_comp_apply _ _ _ _ u)
+
+variable (F φ s) in
+/-- The norm of the inclusion `\dot B^s_{p,1} ⊆ \dot W^{s,p}` is bounded uniformly in `p`. -/
+theorem exists_norm_ofHomogeneousBesovSpace_le :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)]
+      (hs : HomogeneousBesovSpace.RealizationCondition E s p 1)
+      (u : HomogeneousBesovSpace F φ s p 1), ‖ofHomogeneousBesovSpace F φ hs u‖ ≤ C * ‖u‖ := by
+  obtain ⟨C, hC, h⟩ := exists_toDistr_eq_realization_and_norm_le (F := F) φ s
+  exact ⟨C, hC, fun hs u ↦ LinearMap.norm_mkContinuousCodRestrictOfInjective_apply_le _ _ _
+    (by simpa only [toDistrₗ_apply] using h hs) u⟩
 
 /-! ### `\dot W^{s,2} = \dot B^s_{2,2}` -/
 
