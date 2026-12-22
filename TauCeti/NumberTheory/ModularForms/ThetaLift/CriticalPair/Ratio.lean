@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.PartialLValue
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Twist
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Tame
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AutomorphicOfTame
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Conductor
 
 /-!
@@ -35,7 +35,8 @@ pair `p` and `1 ≤ n ≤ m` with `F ϑ = Λ(ν, z; ϑ^n)` for every twist `ϑ`
 * `TauCeti.CriticalPair.ratioProd_one`: the ratio product at the trivial character is `1`.
 * `TauCeti.CriticalPair.normOnePartialLValueProd_union_mul` and
   `normOnePartialLValueProd_union_mul_inv`: for a tame character `ϑ` whose modulus `T` is
-  disjoint from `Q`, `L_*(Q ∪ T, (ν ϑ)^{±1}, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`.
+  disjoint from `Q`, `L_*(Q ∪ T, (ν ϑ)^{±1}, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`,
+  the pair case of main's identities of the same names in `HeckeCharacter.NormOne.PartialLValue`.
 * `TauCeti.CriticalPair.IsRamified.exists_isTameFor_mul_twist`: a ramified pair twisted by an
   `m`-fold twist is tame, from `TauCeti.GlobalNumberFields.NormOneTameCharacter.hasWeightTamePart`.
 * `TauCeti.CriticalPair.IsRamifiedRatio`, with `isRamifiedRatio_iff`, `IsRamifiedRatio.nonneg` and
@@ -224,10 +225,10 @@ theorem normOnePartialLValueProd_union_mul
         p.point =
       normOnePartialLValueProd p.automorphicCharacter ϖ Q p.point *
         (∏ v ∈ T, (v.asIdeal.absNorm : ℝ)) ^ p.point ^ 2 * p.ratioProd ϖ ϑ ^ 2 := by
-  rw [← normOnePartialLValueProd_inv
-    (p.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one ϑ)
-    p.weightToDefault_negWeight_ne_zero hϖ (Q.finite_toSet.union T.finite_toSet),
-    p.normOnePartialLValueProd_union_mul_inv hϖ ϑ hQT]
+  rw [GlobalNumberFields.HeckeCharacter.normOnePartialLValueProd_union_mul
+    p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one p.weightToDefault_negWeight_ne_zero hϖ
+    Q.finite_toSet _ (p.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one ϑ)
+    T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset, ratioProd]
 
 end CriticalPair
 
