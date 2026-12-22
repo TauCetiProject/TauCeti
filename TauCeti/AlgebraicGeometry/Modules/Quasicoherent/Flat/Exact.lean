@@ -58,13 +58,6 @@ theorem flat_stalk_left_of_shortExact {S : ShortComplex X.Modules} (hS : S.Short
     (by simpa only [LinearMap.coe_restrictScalars, Hom.coe_appₗ] using hg)
   exact flat_stalk_of_flat_sections R _ hU ⟨x, hxU⟩
 
-/-- Flatness over the base ring of the stalk of a module sheaf is invariant under isomorphism. -/
-theorem flat_stalk_of_iso {M N : X.Modules} (e : M ≅ N) (x : X)
-    [Module.Flat R (M.presheaf.stalk x)] :
-    Module.Flat R (N.presheaf.stalk x) :=
-  Module.Flat.of_linearEquiv ((LinearEquiv.ofLinearMap (e.inv.stalkₗ x) (e.hom.stalkₗ x)
-    (by rw [← Hom.stalkₗ_comp]; simp) (by rw [← Hom.stalkₗ_comp]; simp)).restrictScalars R)
-
 /-- The pushforward along an affine morphism over `R` of a quasi-coherent sheaf with stalks flat
 over `R` has stalks flat over `R`. -/
 theorem flat_stalk_pushforward_of_isAffineHom {Y : Scheme.{u}} [Y.Over (Spec (.of R))] (f : X ⟶ Y)

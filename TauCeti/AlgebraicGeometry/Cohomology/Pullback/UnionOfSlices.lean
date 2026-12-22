@@ -11,9 +11,10 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.IdealSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Slices
 import TauCeti.AlgebraicGeometry.IdealSheaf.MayerVietoris
-import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import Mathlib.Algebra.Field.Equiv
@@ -52,27 +53,11 @@ namespace CategoryTheory.IsPullback
 
 open AlgebraicGeometry
 
-section BasePoint
-
-variable {C : Type*} [Category C] {X B P S : C} {pX : P ⟶ X} {π : P ⟶ B} {f : X ⟶ S}
-  {b : B ⟶ S}
-
-/-- In a product `P = X ×_S B` with sections `x₀` of `X` and `b₀` of `B`, the slices
-`sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)` pass through the same base point `(x₀, b₀)`. -/
-theorem comp_slice_eq_comp_slice (H : IsPullback pX π f b) {sX : X ⟶ P} (hsX : sX ≫ pX = 𝟙 X)
-    {b₀ : S ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} (hsB : sB ≫ π = 𝟙 B) {x₀ : S ⟶ X}
-    (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _) (hb₀ : b₀ ≫ b = 𝟙 _) :
-    x₀ ≫ sX = b₀ ≫ sB := H.hom_ext
-  (by rw [Category.assoc, Category.assoc, hsX, hsBx, reassoc_of% hb₀, Category.comp_id])
-  (by rw [Category.assoc, Category.assoc, hsXb, hsB, reassoc_of% hx₀, Category.comp_id])
-
-end BasePoint
-
 variable {K : Type u} [Field K] {X B P : Scheme.{u}} {pX : P ⟶ X} {π : P ⟶ B}
   {f : X ⟶ Spec (.of K)} {b : B ⟶ Spec (.of K)}
 
-/-- The base point `(x₀, b₀)` of a product of schemes over `K` lies on the union of the two slices
-`X × {b₀}` and `{x₀} × B`. -/
+/-- The base point `(x₀, b₀)` of a product of schemes over `K` lies on the intersection
+`V(ker sX ⊔ ker sB)` of the two slices `X × {b₀}` and `{x₀} × B`. -/
 theorem ker_sup_ker_le_ker_comp (H : IsPullback pX π f b) {sX : X ⟶ P} (hsX : sX ≫ pX = 𝟙 X)
     {b₀ : Spec (.of K) ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} (hsB : sB ≫ π = 𝟙 B)
     {x₀ : Spec (.of K) ⟶ X} (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _) (hb₀ : b₀ ≫ b = 𝟙 _) :

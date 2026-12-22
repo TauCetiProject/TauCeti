@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
+import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Exact
@@ -59,6 +60,10 @@ theorem flat_stalk_tensor_sheaf [Flat (X ↘ Spec (.of R))]
   · exact flat_stalk_over_base R (E ⊗ 𝟙_ X.Modules) x
   · have := flat_stalk_pushforward_of_isAffineHom R I.subschemeι
       ((Scheme.Modules.pullback I.subschemeι).obj E) (fun x ↦ flat_stalk_over_base R _ x) x
-    exact flat_stalk_of_iso R e.symm x
+    -- Stated at the stalks of `X.Modules`, where the base-ring actions are instances.
+    let eₓ : (E ⊗ I.pushforwardSubscheme).presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
+        ((pushforward I.subschemeι).obj ((pullback I.subschemeι).obj E)).presheaf.stalk x :=
+      PresheafOfModules.stalkLinearEquivCommRing x ((toPresheafOfModules X).mapIso e)
+    exact Module.Flat.of_linearEquiv (eₓ.restrictScalars R)
 
 end AlgebraicGeometry.Scheme.IdealSheafData

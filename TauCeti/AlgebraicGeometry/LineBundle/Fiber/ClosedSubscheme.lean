@@ -12,7 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
-import TauCeti.AlgebraicGeometry.IdealSheaf.TensorFlat
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Flat
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.FinitePresentation
 import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
