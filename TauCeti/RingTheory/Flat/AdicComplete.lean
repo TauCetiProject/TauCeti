@@ -15,6 +15,7 @@ import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Ideal.ArtinRees
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Flatness of adically complete modules
@@ -59,7 +60,10 @@ to come from relations `∑ i, f i * a i = 0` in `R`. Call `v : ι → M` *`d`-r
 a sum of vectors `fun i ↦ a i • m` with `d ∣ ∑ i, f i * a i`.
 
 * Flatness of `M ⧸ x M` writes any `v` with `∑ i, f i • v i ∈ x M` as an `x`-related vector plus
-  `x` times another vector.
+  `x` times another vector. This is the case `J = (x)` of the relative equational criterion
+  `Module.Flat.exists_sub_sum_smul_mem_of_sum_smul_mem`: if `M ⧸ J M` is flat over `R ⧸ J`, a
+  solution modulo `J M` of a finite system of linear forms is, modulo `J M`, a combination of
+  solutions of the system modulo `J`.
 * By induction on `N`, using that `x` is a nonzerodivisor on `M`, any `v` with
   `∑ i, f i • v i ∈ x ^ N M` is an `x ^ N`-related vector plus `x ^ N` times another vector. The
   induction step applies the first point to a relation enlarged by the coefficients produced at
@@ -77,7 +81,8 @@ equational criterion. Fix a finite system of linear forms `f` on `R ^ ι`, and g
 module of relations.
 
 * Flatness of `M ⧸ I ^ (n + c) M` writes a solution of the system modulo `I ^ (n + c) M` as a
-  combination of solutions of the system modulo `I ^ (n + c)`, and the Artin–Rees lemma for the
+  combination of solutions of the system modulo `I ^ (n + c)` (the relative equational criterion
+  for `J = I ^ (n + c)`), and the Artin–Rees lemma for the
   image of `f` moves these to exact solutions up to depth `n`. So every such solution is an
   `M`-combination of the `g` modulo `I ^ n M`, with a shift `c` depending only on `f`.
 * Applied to the system `g`, this shows that the `M`-combinations of the `g` form an `I`-adically
@@ -134,6 +139,52 @@ private theorem sum_smul_eq_zero_of_mem_relSpan_zero {ι : Type*} [Fintype ι] {
     simp [φ, smul_smul, ← Finset.sum_smul, ha]
   simpa [φ] using hle hu
 
+/-- **Flatness modulo `J`** for systems of relations: if `M ⧸ J M` is flat over `R ⧸ J` and `v`
+solves the system of linear forms `f` modulo `J M`, then modulo `J M` it is a combination
+`∑ t, A · t • Y t` of vectors `A · t : ι → R` solving the system modulo `J`. -/
+theorem exists_sub_sum_smul_mem_of_sum_smul_mem {J : Ideal R}
+    [Flat (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M))] {ι κ : Type*} [Fintype ι] [Finite κ]
+    (f : κ → ι → R) (v : ι → M) (hv : ∀ s, ∑ i, f s i • v i ∈ J • (⊤ : Submodule R M)) :
+    ∃ (k : ℕ) (A : ι → Fin k → R) (Y : Fin k → M),
+      (∀ i, v i - ∑ t, A i t • Y t ∈ J • (⊤ : Submodule R M)) ∧ ∀ s t, ∑ i, f s i * A i t ∈ J := by
+  classical
+  have := Fintype.ofFinite κ
+  let Q := J • (⊤ : Submodule R M)
+  have hmk (r : R) (m : M) : Ideal.Quotient.mk J r • Q.mkQ m = Q.mkQ (r • m) :=
+    Module.Quotient.mk_smul_mk M J r m
+  -- The reduction of `v` vanishes on the image of the reduced system, so it factors through a
+  -- finite free module killing that image.
+  let x : (ι → R ⧸ J) →ₗ[R ⧸ J] M ⧸ Q := Fintype.linearCombination _ fun i ↦ Q.mkQ (v i)
+  let F : (κ → R ⧸ J) →ₗ[R ⧸ J] ι → R ⧸ J :=
+    Fintype.linearCombination _ fun s i ↦ Ideal.Quotient.mk _ (f s i)
+  have hxF : x ∘ₗ F = 0 := by
+    refine LinearMap.pi_ext' fun s ↦ LinearMap.ext_ring ?_
+    simp only [x, F, LinearMap.zero_comp, LinearMap.zero_apply, LinearMap.comp_apply,
+      LinearMap.single_apply, Fintype.linearCombination_apply_single, one_smul]
+    rw [Fintype.linearCombination_apply]
+    simp_rw [hmk, ← map_sum, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact hv s
+  obtain ⟨k, a, y, hxa, haF⟩ := Flat.exists_factorization_of_comp_eq_zero_of_free hxF
+  choose A hA using fun i t ↦ Ideal.Quotient.mk_surjective (a (Pi.single i 1) t)
+  choose Y hY using fun t ↦ Q.mkQ_surjective (y (Finsupp.single t 1))
+  refine ⟨k, A, Y, fun i ↦ ?_, fun s t ↦ ?_⟩
+  · have hy (z : Fin k →₀ R ⧸ J) : y z = ∑ t, z t • y (Finsupp.single t 1) := by
+      conv_lhs => rw [← Finsupp.univ_sum_single z]
+      rw [map_sum]
+      exact Finset.sum_congr rfl fun t _ ↦ by rw [← Finsupp.smul_single_one, map_smul]
+    rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sub, map_sum]
+    have hxi : Q.mkQ (v i) = x (Pi.single i 1) := by
+      simp [x, Fintype.linearCombination_apply_single]
+    rw [hxi, hxa, LinearMap.comp_apply, hy, sub_eq_zero]
+    refine Finset.sum_congr rfl fun t _ ↦ ?_
+    rw [← hmk, hA, hY]
+  · have h0 : a (F (Pi.single s 1)) t = 0 := by
+      rw [← LinearMap.comp_apply, haF, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply]
+    rw [Fintype.linearCombination_apply_single, one_smul,
+      pi_eq_sum_univ' fun i ↦ Ideal.Quotient.mk J (f s i), map_sum] at h0
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sum, ← h0]
+    simp [hA]
+
 variable {x : R}
 
 /-- **Flatness modulo `x`** in terms of relations: if `M ⧸ x M` is flat over `R ⧸ (x)` and
@@ -141,28 +192,16 @@ variable {x : R}
 private theorem exists_mem_relSpan_of_sum_smul_eq [Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M)]
     {ι : Type*} [Fintype ι] (f : ι → R) (v : ι → M) {m₀ : M} (hv : ∑ i, f i • v i = x • m₀) :
     ∃ u ∈ relSpan x f, ∃ z : ι → M, v = u + x • z := by
-  have hmk (r : R) (m : M) : Ideal.Quotient.mk (Ideal.span {x}) r •
-      (x • (⊤ : Submodule R M)).mkQ m = (x • (⊤ : Submodule R M)).mkQ (r • m) :=
-    IsTorsionBy.mk_smul (isTorsionBy_quotient_element_smul M x) r _
-  have hrel : ∑ i, Ideal.Quotient.mk (Ideal.span {x}) (f i) •
-      (x • (⊤ : Submodule R M)).mkQ (v i) = 0 := by
-    simp_rw [hmk, ← map_sum, hv, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
-  obtain ⟨k, a', y', hv', ha'⟩ := isTrivialRelation_of_sum_smul_eq_zero hrel
-  choose a ha using fun i j ↦ Ideal.Quotient.mk_surjective (I := Ideal.span {x}) (a' i j)
-  choose y hy using fun j ↦ Submodule.mkQ_surjective (x • (⊤ : Submodule R M)) (y' j)
-  -- Each coordinate of `v - ∑ j, a · j • y j` dies in `M ⧸ x M`.
-  have hdiff (i : ι) : v i - ∑ j, a i j • y j ∈ x • (⊤ : Submodule R M) := by
-    rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sub, map_sum, sub_eq_zero]
-    refine (hv' i).trans (Finset.sum_congr rfl fun j _ ↦ ?_)
-    rw [← hy j, ← ha i j, hmk]
-  choose z hz using fun i ↦ (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hdiff i)
-  refine ⟨∑ j, fun i ↦ a i j • y j, Submodule.sum_mem _ fun j _ ↦ smul_mem_relSpan ?_ _,
-    fun i ↦ z i, ?_⟩
-  · rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, map_sum]
-    simpa [ha] using ha' j
-  · ext i
-    simp [(hz i).2]
+  have : Flat (R ⧸ Ideal.span {x}) (M ⧸ Ideal.span {x} • (⊤ : Submodule R M)) :=
+    .of_linearEquiv (QuotSMulTop.quotSpanSingletonSMulTopEquiv x M)
+  have hx := Submodule.ideal_span_singleton_smul x (⊤ : Submodule R M)
+  obtain ⟨k, A, Y, hA, hfA⟩ := exists_sub_sum_smul_mem_of_sum_smul_mem (fun _ : Unit ↦ f) v
+    fun _ ↦ hx ▸ hv ▸ Submodule.smul_mem_pointwise_smul _ _ _ trivial
+  choose z hz using fun i ↦ (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hx ▸ hA i)
+  refine ⟨∑ t, fun i ↦ A i t • Y t, Submodule.sum_mem _ fun t _ ↦
+    smul_mem_relSpan (Ideal.mem_span_singleton.mp (hfA () t)) _, z, ?_⟩
+  ext i
+  simp [(hz i).2]
 
 /-- Substituting an `x`-related solution of the relation enlarged by `b` back into vectors
 `fun i ↦ a t i • m t` with `∑ i, f i * a t i = x ^ N * b t` gives an `x ^ (N + 1)`-related
@@ -375,53 +414,6 @@ section QuotientPow
 
 variable {I : Ideal R}
 
-/-- **Flatness modulo `J`** for systems of relations: if `M ⧸ J M` is flat over `R ⧸ J` and `v`
-solves the system of linear forms `f` modulo `J M`, then modulo `J M` it is a combination
-`∑ t, A · t • Y t` of vectors `A · t : ι → R` solving the system modulo `J`. -/
-private theorem exists_sub_sum_smul_mem_of_sum_smul_mem {J : Ideal R}
-    [Flat (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M))] {ι κ : Type*} [Fintype ι] [Finite κ]
-    (f : κ → ι → R) (v : ι → M) (hv : ∀ s, ∑ i, f s i • v i ∈ J • (⊤ : Submodule R M)) :
-    ∃ (k : ℕ) (A : ι → Fin k → R) (Y : Fin k → M),
-      (∀ i, v i - ∑ t, A i t • Y t ∈ J • (⊤ : Submodule R M)) ∧ ∀ s t, ∑ i, f s i * A i t ∈ J := by
-  classical
-  have := Fintype.ofFinite κ
-  let Q := J • (⊤ : Submodule R M)
-  have hmk (r : R) (m : M) : Ideal.Quotient.mk J r • Q.mkQ m = Q.mkQ (r • m) := rfl
-  -- The reduction of `v` vanishes on the image of the reduced system, so it factors through a
-  -- finite free module killing that image.
-  let x : (ι → R ⧸ J) →ₗ[R ⧸ J] M ⧸ Q := Fintype.linearCombination _ fun i ↦ Q.mkQ (v i)
-  let F : (κ → R ⧸ J) →ₗ[R ⧸ J] ι → R ⧸ J :=
-    Fintype.linearCombination _ fun s i ↦ Ideal.Quotient.mk _ (f s i)
-  have hxF : x ∘ₗ F = 0 := by
-    refine LinearMap.pi_ext' fun s ↦ LinearMap.ext_ring ?_
-    rw [LinearMap.zero_comp, LinearMap.zero_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearMap.single_apply, Fintype.linearCombination_apply_single, one_smul,
-      Fintype.linearCombination_apply]
-    simp_rw [hmk, ← map_sum, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact hv s
-  obtain ⟨k, a, y, hxa, haF⟩ := Flat.exists_factorization_of_comp_eq_zero_of_free hxF
-  choose A hA using fun i t ↦ Ideal.Quotient.mk_surjective (a (Pi.single i 1) t)
-  choose Y hY using fun t ↦ Q.mkQ_surjective (y (Finsupp.single t 1))
-  refine ⟨k, A, Y, fun i ↦ ?_, fun s t ↦ ?_⟩
-  · have hy (z : Fin k →₀ R ⧸ J) : y z = ∑ t, z t • y (Finsupp.single t 1) := by
-      conv_lhs => rw [← Finsupp.univ_sum_single z]
-      rw [map_sum]
-      exact Finset.sum_congr rfl fun t _ ↦ by rw [← Finsupp.smul_single_one, map_smul]
-    rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sub, map_sum]
-    have hxi : Q.mkQ (v i) = x (Pi.single i 1) := by
-      simp [x, Fintype.linearCombination_apply_single]
-    rw [hxi, hxa, LinearMap.comp_apply, hy, sub_eq_zero]
-    refine Finset.sum_congr rfl fun t _ ↦ ?_
-    rw [← hmk, hA, hY]
-  · have hs : (fun i ↦ Ideal.Quotient.mk J (f s i)) =
-        ∑ i, Ideal.Quotient.mk J (f s i) • Pi.single i 1 := by
-      ext j
-      simp [Pi.single_apply]
-    have h0 : a (F (Pi.single s 1)) t = 0 := by rw [← LinearMap.comp_apply, haF]; rfl
-    rw [Fintype.linearCombination_apply_single, one_smul, hs, map_sum] at h0
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sum, ← h0]
-    simp [hA]
-
 /-- **Artin–Rees after tensoring with `M`.** Let `M` have flat reductions modulo every power of
 `I` over a noetherian ring, and let `f` be a finite system of linear forms on `R ^ ι`, with
 relation module generated by `g`. Then there is a shift `c` such that every solution of the
@@ -438,9 +430,10 @@ private theorem exists_sub_sum_smul_mem_of_forall_flat [IsNoetherianRing R]
     (IsNoetherian.noetherian (LinearMap.ker φ))
   have hgker (t : Fin k) : g t ∈ LinearMap.ker φ := hg ▸ Submodule.subset_span ⟨t, rfl⟩
   obtain ⟨c, hc⟩ := TauCeti.ArtinRees.exists_controlled_lift I (LinearMap.range φ)
-  refine ⟨k, g, c, fun t s ↦ by simpa [hφ] using congr_fun (hgker t) s, fun n v hv ↦ ?_⟩
+  refine ⟨k, g, c, fun t s ↦ by simpa [hφ] using congr_fun (LinearMap.mem_ker.mp (hgker t)) s,
+    fun n v hv ↦ ?_⟩
   have := hflat (n + c)
-  obtain ⟨k', A, Y, hvA, hfA⟩ := exists_sub_sum_smul_mem_of_sum_smul_mem f v hv
+  obtain ⟨k', A, Y, hvA, hfA⟩ := Flat.exists_sub_sum_smul_mem_of_sum_smul_mem f v hv
   -- Artin–Rees moves each solution `A · t` of the system modulo `I ^ (n + c)` to an exact
   -- solution, a combination of the `g`, at the cost of a correction `S t` of depth `n`.
   choose S hS hφS using fun t ↦ hc φ.rangeRestrict φ.surjective_rangeRestrict n

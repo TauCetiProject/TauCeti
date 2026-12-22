@@ -96,13 +96,8 @@ variable {I} in
 theorem IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem [IsPrecomplete I M] {u : ℕ → M}
     (hu : ∀ n, u (n + 1) - u n ∈ I ^ n • (⊤ : Submodule R M)) :
     ∃ L : M, ∀ n, u n - L ∈ I ^ n • (⊤ : Submodule R M) := by
-  obtain ⟨L, hL⟩ := IsPrecomplete.prec ‹_› (f := u) fun {m n} hmn ↦ by
-    induction n, hmn using Nat.le_induction with
-    | base => rfl
-    | succ n hmn ih =>
-      refine ih.trans (SModEq.sub_mem.mpr ?_)
-      rw [← neg_sub]
-      exact neg_mem (Submodule.smul_mono_left (Ideal.pow_le_pow_right hmn) (hu n))
+  obtain ⟨L, hL⟩ := IsPrecomplete.prec ‹_› ((AdicCompletion.isAdicCauchy_iff I M u).mpr
+    fun n ↦ SModEq.sub_mem.mpr (by rw [← neg_sub]; exact neg_mem (hu n)))
   exact ⟨L, fun n ↦ SModEq.sub_mem.mp (hL n)⟩
 
 variable {I} in
