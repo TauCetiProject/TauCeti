@@ -162,24 +162,19 @@ private theorem exists_mixedTensor_iSup_stabilizerHopfIdeal_eq_regular
   let : Comodule k H (Fin d → N) := pi (fun _ ↦ N) fun _ ↦ inferInstance
   -- The coefficients of `N` are the values of one morphism on copies of `N`, so `c` is the image
   -- of a family `p` of vectors of `N` with the same stabilizer.
-  obtain ⟨p, hp⟩ : ∃ p : Fin d → N, stabilizerHopfIdeal k H p = stabilizerHopfIdeal k H c := by
-    refine exists_stabilizerHopfIdeal_eq_of_mem_range hG
-      (matrixCoefficientSumHom (C := H) (Module.finBasis k N)) ?_
-    have hmem : c ∈ LinearMap.range
-        (matrixCoefficientSumHom (C := H) (Module.finBasis k N)).toLinearMap := by
-      rw [range_matrixCoefficientSumHom]
-      exact hcN rfl
-    obtain ⟨y, hy⟩ := hmem
-    exact ⟨y, hy⟩
+  have hmem : c ∈ LinearMap.range
+      (matrixCoefficientSumHom (C := H) (Module.finBasis k N)).toLinearMap := by
+    rw [range_matrixCoefficientSumHom]
+    exact hcN (Set.mem_singleton c)
+  obtain ⟨p, -, hp⟩ := exists_stabilizerHopfIdeal_eq_of_mem_range hG.isCompletelyReducible
+    (matrixCoefficientSumHom (C := H) (Module.finBasis k N)) hmem
   refine ⟨d, fun j ↦ (p j : TensorAlgebra k (V × Module.Dual k V)), ?_⟩
   -- The stabilizer of a family is the supremum of the stabilizers of its members.
   rw [← hp, stabilizerHopfIdeal_eq_iSup_of_forall_eq_zero (piProj (R := k) (C := H)
     (fun _ ↦ N) (fun _ ↦ inferInstance)) (fun _ hm ↦ funext fun j ↦ by simpa using hm j) p]
   congr! 2 with j
   dsimp only
-  rw [piProj_apply, ← Subcomodule.subtype_apply N (p j)]
-  exact stabilizerHopfIdeal_map_of_injective (Subcomodule.subtype N)
-    (Subcomodule.subtype_injective N) (p j)
+  rw [piProj_apply, stabilizerHopfIdeal_coe]
 
 /-- **Vector stabilizers are mixed-tensor stabilizers.** Let `V` be a faithful representation of
 a linearly reductive affine group over a field. The scheme-theoretic stabilizer of a vector of any
@@ -197,9 +192,8 @@ theorem exists_mixedTensor_iSup_stabilizerHopfIdeal_eq_stabilizerHopfIdeal
   -- `v` lies in a finite-dimensional subcomodule `M₀`, where it has the same stabilizer.
   obtain ⟨M₀, hM₀, hvM₀⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) v
   let : Module.Finite k M₀ := hM₀
-  have hv := stabilizerHopfIdeal_map_of_injective (Subcomodule.subtype M₀)
-    (Subcomodule.subtype_injective M₀) ⟨v, hvM₀⟩
-  simp only [Subcomodule.subtype_apply] at hv
+  have hv : stabilizerHopfIdeal k H v = stabilizerHopfIdeal k H (⟨v, hvM₀⟩ : M₀) :=
+    stabilizerHopfIdeal_coe M₀ ⟨v, hvM₀⟩
   -- There the stabilizer of `v` is cut out by those of finitely many regular functions.
   let b := Module.finBasis k M₀
   choose n t ht using fun i ↦ exists_mixedTensor_iSup_stabilizerHopfIdeal_eq_regular hV hG

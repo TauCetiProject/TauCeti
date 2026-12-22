@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
@@ -65,10 +66,12 @@ zero that the centralizer has dimension `dim ker (ad x)`.
 * `TauCeti.Comodule.stabilizerHopfIdeal_eq_iSup_of_forall_eq_zero` and
   `TauCeti.Comodule.stabilizerHopfIdeal_map_of_injective`: comodule morphisms that jointly detect
   zero cut out the stabilizer of `v` as the intersection of the stabilizers of the images of `v`.
+  In particular, `TauCeti.Comodule.stabilizerHopfIdeal_coe`: a vector of a subcomodule has the
+  same stabilizer in the ambient comodule.
 * `TauCeti.Comodule.stabilizerHopfIdeal_eq_iSup_matrixCoefficient`: the stabilizer of `v` is the
   intersection of the stabilizers of its matrix coefficients in the regular representation.
-* `TauCeti.Comodule.exists_stabilizerHopfIdeal_eq_of_mem_range`: for a linearly reductive group,
-  a vector in the image of a comodule morphism has a preimage with the same stabilizer.
+* `TauCeti.Comodule.exists_stabilizerHopfIdeal_eq_of_mem_range`: for a completely reducible
+  source, a vector in the image of a comodule morphism has a preimage with the same stabilizer.
 * `TauCeti.Comodule.mem_lieSubalgebra_stabilizerHopfIdeal_iff` and
   `TauCeti.Comodule.lieSubalgebra_stabilizerHopfIdeal`: its Lie algebra is the annihilator of `v`
   under the differentiated representation.
@@ -428,6 +431,14 @@ theorem stabilizerHopfIdeal_map_of_injective {N : Type*} [AddCommGroup N] [Modul
   rw [stabilizerHopfIdeal_eq_iSup_of_forall_eq_zero (fun _ : Unit ↦ f)
     (fun m hm ↦ hf (by rw [hm (), map_zero])) v, iSup_const]
 
+/-- **Stabilizers in a subcomodule.** A vector of a subcomodule has the same stabilizer in the
+ambient comodule. -/
+@[simp]
+theorem stabilizerHopfIdeal_coe (N : Subcomodule k H M) (x : N) :
+    stabilizerHopfIdeal k H (x : M) = stabilizerHopfIdeal k H x := by
+  simpa only [Subcomodule.subtype_apply] using
+    stabilizerHopfIdeal_map_of_injective (Subcomodule.subtype N) (Subcomodule.subtype_injective N) x
+
 /-- **Stabilizers through regular functions.** The stabilizer of a vector `v` is the
 intersection of the stabilizers, in the regular representation, of the matrix coefficients of `v`
 against the coordinate functionals of a basis. For a finite-dimensional representation these are
@@ -445,34 +456,21 @@ theorem stabilizerHopfIdeal_eq_iSup_matrixCoefficient {ι : Type*}
   rw [LinearMap.comp_apply, Hom.coe_toLinearMap, hm i, map_zero] at h
   simpa using h.symm
 
-/-- **Lifting a stabilizer along a morphism of a linearly reductive group.** For a comodule
-morphism `Φ : P → W` of representations of a linearly reductive affine group, every vector in the
-image of `Φ` has a preimage with the same stabilizer: one in a subcomodule complement of the
-kernel. -/
+/-- **Lifting a stabilizer along a morphism from a completely reducible comodule.** For a
+comodule morphism `Φ : P → W` with completely reducible source, for instance a representation of
+a linearly reductive affine group, every vector in the image of `Φ` has a preimage with the same
+stabilizer: one in a subcomodule complement of the kernel. -/
 theorem exists_stabilizerHopfIdeal_eq_of_mem_range
-    (hG : Coalgebra.IsLinearlyReductive.{u, v, u} k H)
     {P W : Type*} [AddCommGroup P] [Module k P] [Comodule k H P]
-    [AddCommGroup W] [Module k W] [Comodule k H W] (Φ : Hom k H P W) {w : W}
-    (hw : w ∈ Set.range Φ) :
-    ∃ p : P, stabilizerHopfIdeal k H p = stabilizerHopfIdeal k H w := by
-  obtain ⟨p, rfl⟩ := hw
-  -- Split `p` along a subcomodule complement `Q` of the kernel; `Φ` is injective on `Q`.
-  obtain ⟨Q, hQ⟩ := (hG.isCompletelyReducible (V := P)).exists_isCompl (Hom.ker Φ)
-  have hp : p ∈ (Hom.ker Φ).toSubmodule ⊔ Q.toSubmodule := hQ.sup_eq_top ▸ Submodule.mem_top
-  obtain ⟨a, ha, q, hq, rfl⟩ := Submodule.mem_sup.mp hp
-  have hinj : Function.Injective (Φ.comp (Subcomodule.subtype Q)) := fun x y hxy ↦ by
-    have hmem : (x : P) - y ∈ (Hom.ker Φ).toSubmodule ⊓ Q.toSubmodule := by
-      refine Submodule.mem_inf.mpr ⟨?_, Q.toSubmodule.sub_mem x.property y.property⟩
-      rw [Subcomodule.mem_toSubmodule, Hom.mem_ker, map_sub, sub_eq_zero]
-      simpa using hxy
-    rw [hQ.inf_eq_bot, Submodule.mem_bot, sub_eq_zero] at hmem
-    exact Subtype.ext hmem
-  refine ⟨q, ?_⟩
-  rw [map_add, Hom.mem_ker.mp (Subcomodule.mem_toSubmodule.mp ha), zero_add]
-  have hΦ := stabilizerHopfIdeal_map_of_injective _ hinj ⟨q, hq⟩
-  have hQq := stabilizerHopfIdeal_map_of_injective _ (Subcomodule.subtype_injective Q) ⟨q, hq⟩
-  simp only [Hom.comp_apply, Subcomodule.subtype_apply] at hΦ hQq
-  rw [hΦ, hQq]
+    [AddCommGroup W] [Module k W] [Comodule k H W] (hP : IsCompletelyReducible k H P)
+    (Φ : Hom k H P W) {w : W} (hw : w ∈ LinearMap.range Φ.toLinearMap) :
+    ∃ p : P, Φ p = w ∧ stabilizerHopfIdeal k H p = stabilizerHopfIdeal k H w := by
+  -- Lift `w` to a subcomodule `Q` on which `Φ` is injective; neither inclusion moves stabilizers.
+  obtain ⟨Q, q, hinj, rfl⟩ := Φ.exists_subcomodule_injective_preimage hP hw
+  refine ⟨q, rfl, ?_⟩
+  have hΦ := stabilizerHopfIdeal_map_of_injective _ hinj q
+  rw [Hom.comp_apply, Subcomodule.subtype_apply] at hΦ
+  rw [hΦ, stabilizerHopfIdeal_coe]
 
 end Map
 
