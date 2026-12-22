@@ -192,14 +192,13 @@ theorem map_tilted {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   exact map_withDensity_comp hf.aemeasurable ((hg.exp.div_const _).ennreal_ofReal).aemeasurable
 
 /-- **Tilts of the factors of a finite product.** Tilting each factor `μ i` of a finite product
-of σ-finite measures by `f i` is tilting the product measure by `x ↦ ∑ i, f i (x i)`. No
-integrability is needed: if some `exp ∘ f i` is not integrable, both sides are zero. -/
+of σ-finite measures by `f i` is tilting the product measure by `x ↦ ∑ i, f i (x i)`. Neither
+measurability nor integrability is needed: if some `exp ∘ f i` is not integrable, both sides are
+zero. -/
 theorem pi_tilted {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
-    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {f : ∀ i, α i → ℝ}
-    (hf : ∀ i, AEMeasurable (f i) (μ i)) :
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (f : ∀ i, α i → ℝ) :
     Measure.pi (fun i ↦ (μ i).tilted (f i)) = (Measure.pi μ).tilted fun x ↦ ∑ i, f i (x i) := by
-  simp_rw [Measure.tilted]
-  rw [TauCeti.pi_withDensity₀ μ fun i ↦ by fun_prop]
+  rw [TauCeti.pi_tilted_eq_withDensity, Measure.tilted]
   congr with x
   have hnorm : ∫ x, exp (∑ i, f i (x i)) ∂Measure.pi μ = ∏ i, ∫ y, exp (f i y) ∂μ i := by
     simp_rw [exp_sum]
