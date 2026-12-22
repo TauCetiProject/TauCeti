@@ -91,7 +91,7 @@ theorem hasWeakMFDerivFun_opens_iff [CompleteSpace F]
       (chartWeakMFDeriv 𝓘(ℝ, E) (chartAt E x) Df) ↔ HasWeakFDerivOn volume Ω f Du := by
     rw [Opens.mk_interior_extChartAt_opens_target]
     have hf := ae_restrict_of_forall_mem (μ := volume) Ω.isOpen.measurableSet
-      (Opens.eqOn_comp_extChartAt_opens_model_space_symm f x)
+      (Opens.eqOn_comp_extChartAt_opens_model_space_symm (𝕜 := ℝ) f x)
     have hD : ∀ᵐ y ∂volume.restrict (Ω : Set E),
         chartWeakMFDeriv 𝓘(ℝ, E) (chartAt E x) Df y = Du y :=
       ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun y hy ↦ by
