@@ -147,7 +147,10 @@ private theorem measure_Ioo_inter_eval_monic_ne_zero {a b : ℝ} (hab : ∀ᵐ x
   have : t = a ∨ t = b ∨ (monic μ n).eval t = 0 := by
     by_contra! h
     exact ht0 ⟨⟨lt_of_le_of_ne ht.1 (Ne.symm h.1), lt_of_le_of_ne ht.2 h.2.1⟩, h.2.2⟩
-  rcases this with rfl | rfl | h <;> simp [q, *]
+  rcases this with rfl | rfl | h
+  · simp [q]
+  · simp [q]
+  · simp [q, h]
 
 /-- **The remainder of Gauss quadrature** (Gautschi, *Orthogonal Polynomials*, (1.4.14)). Let `μ`
 be an orthogonality measure carried by `[a, b]` and let `f` be `2n` times continuously
@@ -178,7 +181,8 @@ theorem exists_gauss_remainder {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Icc a b)
         omega
       · exact (natDegree_lt_iff_degree_lt hH0).2 hH
   have hfi : Integrable f μ :=
-    Measure.restrict_eq_self_of_ae_mem hab ▸ hf.continuousOn.integrableOn_compact isCompact_Icc
+    (hf.continuousOn.integrableOn_compact isCompact_Icc).integrable_of_ae_notMem_eq_zero
+      (hab.mono fun _ ht h ↦ (h ht).elim)
   rw [hrule, ← integral_sub hfi (hμ.integrable_eval H), normSq_def, pairing_def]
   -- The interior mean value theorem applied to `f - H = F(η) π_n²`.
   refine exists_mem_Ioo_integral_eq_mul_integral

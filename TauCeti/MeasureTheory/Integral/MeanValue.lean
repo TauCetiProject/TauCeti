@@ -45,7 +45,7 @@ open MeasureTheory Set
 
 namespace TauCeti
 
-variable {μ : Measure ℝ} {a b c : ℝ} {F g w : ℝ → ℝ}
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {a b c : ℝ} {F : ℝ → ℝ} {g w : α → ℝ}
 
 /-- The contradiction behind `exists_mem_Ioo_integral_eq_mul_integral`: the mean `c` cannot lie
 strictly below every value of `F` on `(a, b)`. -/
