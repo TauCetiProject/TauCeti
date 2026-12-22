@@ -34,7 +34,7 @@ theorem floor_add_self_tsub_floor [ExistsAddOfLE R] [IsStrictOrderedRing R] {a :
   add_tsub_cancel_of_le (floor_le ha)
 
 /-- The difference of an element and its natural floor is at most one. -/
-theorem self_tsub_floor_le_one [IsStrictOrderedRing R] (a : R) : a - ⌊a⌋₊ ≤ 1 :=
+theorem self_tsub_floor_le_one (a : R) : a - ⌊a⌋₊ ≤ 1 :=
   tsub_le_iff_left.2 (lt_floor_add_one a).le
 
 end Nat
