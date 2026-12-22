@@ -37,15 +37,15 @@ namespace TauCeti
 @[simp] theorem rescale_neg_one_laurentQuantumInteger (n : ℤ) :
     rescale ℤ (-1) (laurentQuantumInteger n) =
       ((n + 1).negOnePow : ℤ) • laurentQuantumInteger n := by
+  -- Apply `v ↦ -v` to `(v - v⁻¹) [n] = vⁿ - v⁻ⁿ`: the factor `v - v⁻¹` changes sign, and the
+  -- right side is multiplied by `(-1)ⁿ`.
   have hT : (T 1 - T (-1) : ℤ[T;T⁻¹]) ≠ 0 := T_sub_T_ne_zero (by omega)
   have h := congrArg (rescale ℤ (-1)) (T_sub_T_neg_mul_laurentQuantumInteger n)
-  rw [map_mul, map_sub, map_sub, rescale_neg_one_T, rescale_neg_one_T, rescale_neg_one_T,
-    rescale_neg_one_T,
-    Int.negOnePow_neg, Int.negOnePow_neg, Int.negOnePow_one, ← smul_sub, ← smul_sub,
-    ← T_sub_T_neg_mul_laurentQuantumInteger n, Units.val_neg, Units.val_one, neg_one_smul,
-    neg_mul, neg_eq_iff_eq_neg] at h
-  refine mul_left_cancel₀ hT (h.trans ?_)
-  rw [Int.negOnePow_succ, Units.val_neg, neg_smul, mul_neg, mul_smul_comm]
+  refine mul_left_cancel₀ hT ?_
+  simp only [map_mul, map_sub, rescale_neg_one_T, Int.negOnePow_neg, Int.negOnePow_succ,
+    Int.negOnePow_one, Units.val_neg, Units.val_one, zsmul_eq_mul, Int.cast_neg, Int.cast_one]
+    at h ⊢
+  linear_combination -h + ((n.negOnePow : ℤ) : ℤ[T;T⁻¹]) * T_sub_T_neg_mul_laurentQuantumInteger n
 
 /-- The quantum factorial `[n]!` goes to `(-1)^(n(n-1)/2) [n]!` under `v ↦ -v`. -/
 @[simp] theorem rescale_neg_one_laurentQuantumFactorial (n : ℕ) :
@@ -55,10 +55,11 @@ namespace TauCeti
   | zero => simp
   | succ n ih =>
     have h : (((n : ℤ) + 1 + 1).negOnePow : ℤ) = (-1) ^ n := by
-      rw [add_assoc, Int.negOnePow_add, Int.negOnePow_even (1 + 1) (by decide), mul_one,
-        Int.negOnePow_def, zpow_natCast, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
+      rw [← Int.coe_negOnePow_natCast, add_assoc, Int.negOnePow_add,
+        Int.negOnePow_even (1 + 1) (by decide), mul_one]
     rw [laurentQuantumFactorial_succ, map_mul, ih, rescale_neg_one_laurentQuantumInteger, h,
-      smul_mul_smul_comm, ← pow_add, Nat.choose_succ_succ' n 1, Nat.choose_one_right, add_comm n]
+      smul_mul_smul_comm, ← pow_add]
+    simp only [Nat.choose_succ_succ' n 1, Nat.choose_one_right, add_comm]
 
 /-! ### Gaussian binomials -/
 
@@ -70,27 +71,24 @@ every integer `m`. -/
   induction r with
   | zero => simp
   | succ r ih =>
-    have h := congrArg (rescale ℤ (-1)) (signedLaurentQuantumBinomial_succ_right_eq m r)
-    rw [map_mul, map_mul, ih, rescale_neg_one_laurentQuantumInteger,
-      rescale_neg_one_laurentQuantumInteger,
-      smul_mul_smul_comm, ← signedLaurentQuantumBinomial_succ_right_eq, mul_smul_comm,
-      ← Units.val_mul, ← Int.negOnePow_add] at h
-    refine mul_right_cancel₀ (laurentQuantumInteger_ne_zero (n := r + 1) (by omega)) ?_
-    have h2 := congrArg (((r : ℤ) + 1 + 1).negOnePow.val • ·) h
-    simp only [smul_smul, ← Units.val_mul, ← Int.negOnePow_add] at h2
-    rw [Int.negOnePow_even _ (Even.add_self _), Units.val_one, one_smul] at h2
-    rw [h2, smul_mul_assoc]
-    congr 2
-    rw [show (r : ℤ) + 1 + 1 + (r * (m + 1) + (m - r + 1)) = ((r + 1 : ℕ) : ℤ) * (m + 1) + 2 * 1 by
-      push_cast; ring, Int.negOnePow_add, Int.negOnePow_two_mul, mul_one]
+    have hs : (r * (m + 1) + (m - r + 1) : ℤ).negOnePow =
+        (((r + 1 : ℕ) : ℤ) * (m + 1) + (r + 1 + 1)).negOnePow :=
+      (Int.negOnePow_eq_iff _ _).mpr ⟨-(r + 1), by push_cast; ring⟩
+    -- Cancel the image of `[r + 1]` in the image of the absorption identity.
+    refine mul_right_cancel₀ (b := rescale ℤ (-1) (laurentQuantumInteger (r + 1))) ?_ ?_
+    · rw [rescale_neg_one_laurentQuantumInteger]
+      exact smul_ne_zero (Units.ne_zero _) (laurentQuantumInteger_ne_zero (by omega))
+    · rw [← map_mul, signedLaurentQuantumBinomial_succ_right_eq]
+      simp only [map_mul, ih, rescale_neg_one_laurentQuantumInteger, smul_mul_smul_comm]
+      simp only [← signedLaurentQuantumBinomial_succ_right_eq, ← Units.val_mul,
+        ← Int.negOnePow_add, hs]
 
 /-- The Gaussian binomial `[n choose r]` goes to `(-1)^(r(n+1)) [n choose r]` under `v ↦ -v`. -/
 @[simp] theorem rescale_neg_one_laurentQuantumBinomial (n r : ℕ) :
     rescale ℤ (-1) (laurentQuantumBinomial n r) =
       (-1 : ℤ) ^ (r * (n + 1)) • laurentQuantumBinomial n r := by
   have h := rescale_neg_one_signedLaurentQuantumBinomial n r
-  rwa [signedLaurentQuantumBinomial_natCast, show (r * (n + 1) : ℤ) = ((r * (n + 1) : ℕ) : ℤ) by
-    push_cast; rfl, Int.negOnePow_def, zpow_natCast, Units.val_pow_eq_pow_val, Units.val_neg,
-    Units.val_one] at h
+  have hs : (r * (n + 1) : ℤ) = ((r * (n + 1) : ℕ) : ℤ) := by push_cast; rfl
+  rwa [signedLaurentQuantumBinomial_natCast, hs, Int.coe_negOnePow_natCast] at h
 
 end TauCeti

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Ring.NegOnePow
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
+import TauCeti.Algebra.Ring.NegOnePow
+
 /-!
 # Homomorphisms of Laurent polynomials whose values at `T` are proportional
 
@@ -18,8 +20,9 @@ this holds for ring homomorphisms out of `ℤ[T;T⁻¹]`.
 ## Main results
 
 * `LaurentPolynomial.rescale_neg_one_T`: `T ↦ -T` multiplies `Tⁿ` by the sign `(-1)ⁿ`.
-* `LaurentPolynomial.algHom_rescale_of_map_T_eq_smul`,
-  `LaurentPolynomial.map_rescale_neg_one_of_map_T_eq_neg`: the comparison of two homomorphisms.
+* `LaurentPolynomial.apply_eq_apply_rescale_of_map_T_eq_smul`,
+  `LaurentPolynomial.apply_eq_apply_rescale_neg_one_of_map_T_eq_neg`: the comparison of two
+  homomorphisms.
 -/
 
 public section
@@ -31,27 +34,23 @@ namespace LaurentPolynomial
 /-- The substitution `T ↦ -T` sends `Tⁿ` to `(-1)ⁿ Tⁿ`, with the sign as an integer. -/
 theorem rescale_neg_one_T {R : Type*} [CommRing R] (n : ℤ) :
     rescale R (-1) (T n) = (n.negOnePow : ℤ) • T n := by
-  rw [rescale_T]
-  rcases Int.even_or_odd n with hn | hn
-  · rw [hn.neg_zpow, one_zpow, Int.negOnePow_even n hn, Units.val_one, Units.val_one, map_one,
-      one_mul, one_smul]
-  · rw [hn.neg_zpow, one_zpow, Int.negOnePow_odd n hn, Units.val_neg, Units.val_neg, Units.val_one,
-      Units.val_one, map_neg, map_one, neg_one_mul, neg_one_smul]
+  rw [rescale_T, val_neg_one_zpow_eq_negOnePowCast, negOnePowCast_eq_intCast, ← smul_eq_C_mul,
+    Int.cast_smul_eq_zsmul]
 
 /-- Two algebra homomorphisms out of `R[T;T⁻¹]` whose values at `T` differ by a unit `c` of `R`
 differ by the rescaling `T ↦ c T`. -/
-theorem algHom_rescale_of_map_T_eq_smul {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    {φ ψ : R[T;T⁻¹] →ₐ[R] A} {c : Rˣ} (h : φ (T 1) = (c : R) • ψ (T 1)) (a : R[T;T⁻¹]) :
+theorem apply_eq_apply_rescale_of_map_T_eq_smul {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] {φ ψ : R[T;T⁻¹] →ₐ[R] A} {c : Rˣ} (h : φ (T 1) = (c : R) • ψ (T 1))
+    (a : R[T;T⁻¹]) :
     φ a = ψ (rescale R c a) := by
   refine DFunLike.congr_fun (LaurentPolynomial.algHom_ext (f := φ) (g := ψ.comp (rescale R c)) ?_) a
-  change φ (T 1) = ψ (rescale R c (T 1))
-  rw [rescale_T, zpow_one, ← smul_eq_C_mul, map_smul, h]
+  rw [AlgHom.comp_apply, rescale_T, zpow_one, ← smul_eq_C_mul, map_smul, h]
 
 /-- Two ring homomorphisms out of `ℤ[T;T⁻¹]` whose values at `T` differ by a sign differ by the
 substitution `T ↦ -T`. -/
-theorem map_rescale_neg_one_of_map_T_eq_neg {A : Type*} [Ring A] {φ ψ : ℤ[T;T⁻¹] →+* A}
-    (h : φ (T 1) = -ψ (T 1)) (a : ℤ[T;T⁻¹]) : φ a = ψ (rescale ℤ (-1) a) :=
-  algHom_rescale_of_map_T_eq_smul (φ := φ.toIntAlgHom) (ψ := ψ.toIntAlgHom) (c := -1)
+theorem apply_eq_apply_rescale_neg_one_of_map_T_eq_neg {A : Type*} [Ring A]
+    {φ ψ : ℤ[T;T⁻¹] →+* A} (h : φ (T 1) = -ψ (T 1)) (a : ℤ[T;T⁻¹]) : φ a = ψ (rescale ℤ (-1) a) :=
+  apply_eq_apply_rescale_of_map_T_eq_smul (φ := φ.toIntAlgHom) (ψ := ψ.toIntAlgHom) (c := -1)
     (by rw [Units.val_neg, Units.val_one, neg_one_smul]; exact h) a
 
 end LaurentPolynomial

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 public import TauCeti.RingTheory.Polynomial.Dickson
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # Laurent polynomials fixed by signed inversion
@@ -78,10 +79,8 @@ coefficient with the parity sign. -/
 theorem invert_rescale_neg_one (p : R[T;T⁻¹]) : invert (rescale R (-1) p) = signedInvert p := by
   ext n
   have h : (((-1 : Rˣ) ^ (-n) : Rˣ) : R) = (-1) ^ n.natAbs := by
-    rcases Int.even_or_odd n with hn | hn
-    · rw [hn.neg.neg_zpow, one_zpow, Units.val_one, (Int.natAbs_even.2 hn).neg_one_pow]
-    · rw [hn.neg.neg_zpow, one_zpow, Units.val_neg, Units.val_one,
-        (Int.natAbs_odd.2 hn).neg_one_pow]
+    rw [TauCeti.val_neg_one_zpow_eq_negOnePowCast, TauCeti.negOnePowCast_eq_intCast,
+      Int.negOnePow_neg, Int.coe_negOnePow]
   rw [coeff_signedInvert, ← h, ← coeff_rescale]
   simp
 
