@@ -99,7 +99,7 @@ private theorem exists_openPartialHomeomorph_source_eq_ball {ψ : ℂ → ℂ}
         rw [← NNReal.coe_le_coe, coe_nnNorm, ContinuousLinearEquiv.coe_refl]
         simpa using hψ' z (hsub hz)
   exact ⟨hA.toOpenPartialHomeomorph ψ (ball 0 1)
-    (ContinuousLinearEquiv.subsingleton_or_lt_inv_nnNorm_refl_symm (by norm_num)) isOpen_ball,
+    (subsingleton_or_lt_inv_nnNorm_refl_symm (by norm_num)) isOpen_ball,
     rfl, rfl⟩
 
 /-- **Normalizing converging coefficients.** Let `μ_m → μ` uniformly on `ball c ρ`, with the `μ_m`

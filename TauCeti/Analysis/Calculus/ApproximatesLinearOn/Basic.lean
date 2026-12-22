@@ -36,9 +36,9 @@ By the mean value inequality, a map on a convex set whose derivative stays withi
 approximates `L` with constant `c` (`Convex.approximatesLinearOn_of_nnnorm_fderiv_sub_le`). In
 particular, a map on a convex set whose derivative stays within `c < 1` of the identity is
 injective there, with invertible differential
-(`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`) Any constant
+(`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`). Any constant
 `c < 1` is admissible in the inverse function theorem at the identity
-(`ContinuousLinearEquiv.subsingleton_or_lt_inv_nnNorm_refl_symm`).
+(`TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm`).
 
 Combining the last two facts, a zero at which a continuous field of operators `D` is invertible
 persists: every map whose derivative stays close to `D` on a small ball around `x`, and which
@@ -332,15 +332,19 @@ end Straightening
 
 end ApproximatesLinearOn
 
+namespace TauCeti
+
 /-- Any constant below `1` is admissible in the inverse function theorem
 (`ApproximatesLinearOn.injOn`, `ApproximatesLinearOn.surjective`) for a map approximating the
 identity. -/
-theorem ContinuousLinearEquiv.subsingleton_or_lt_inv_nnNorm_refl_symm {𝕜 E : Type*}
+theorem subsingleton_or_lt_inv_nnNorm_refl_symm {𝕜 E : Type*}
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {c : ℝ≥0} (hc : c < 1) :
     Subsingleton E ∨ c < ‖((ContinuousLinearEquiv.refl 𝕜 E).symm : E →L[𝕜] E)‖₊⁻¹ :=
   (subsingleton_or_nontrivial E).imp id fun (_ : Nontrivial E) ↦ by
     rwa [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl,
       ContinuousLinearMap.nnNorm_id, inv_one]
+
+end TauCeti
 
 /-- **A map with a derivative within a convex set close to a linear map admitting a continuous
 linear left inverse is injective there.**
@@ -369,8 +373,7 @@ theorem Convex.injOn_and_injective_of_norm_hasFDerivWithin_sub_le {𝕜 E F : Ty
         (fun v hv => P.hasFDerivAt.comp_hasFDerivWithinAt v (hh v hv))
         (fun v hv => (hclose v hv).trans_eq (by simp)) hy hx
     exact InjOn.of_comp (g := ⇑P) <| happ.injOn <|
-      ContinuousLinearEquiv.subsingleton_or_lt_inv_nnNorm_refl_symm
-        (NNReal.half_lt_self one_ne_zero)
+      TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm (NNReal.half_lt_self one_ne_zero)
   · -- `P ∘ h' u - id` sends `w` to `-w` and has norm at most `1 / 2`, so `w = 0`.
     have h1 := (P.comp (h' u) - ContinuousLinearMap.id 𝕜 E).le_of_opNorm_le (hclose u hu) w
     have hw' : (P.comp (h' u) - ContinuousLinearMap.id 𝕜 E) w = -w := by simp [hw]
@@ -408,7 +411,7 @@ theorem Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le {E : Type*}
     hS.approximatesLinearOn_of_nnnorm_fderiv_sub_le hd fun p hp ↦ by
       rw [← NNReal.coe_le_coe, coe_nnNorm]
       exact (hb p hp).trans (Real.le_coe_toNNReal c)
-  refine ⟨happ.injOn (ContinuousLinearEquiv.subsingleton_or_lt_inv_nnNorm_refl_symm hc1),
+  refine ⟨happ.injOn (TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm hc1),
     fun p hp ↦ ?_⟩
   refine ContinuousLinearMap.isInvertible_of_norm_sub_lt (ContinuousLinearEquiv.refl ℝ E) ?_
   rw [← NNReal.coe_lt_coe]

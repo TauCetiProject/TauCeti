@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.FDeriv.Uncurry
 import TauCeti.Analysis.Calculus.Gradient
@@ -684,11 +683,11 @@ theorem bijOn_charMap (hL : LipschitzWith L (gradient u₀))
   · rintro ⟨t, y⟩ hq ⟨t', y'⟩ - h
     obtain ⟨rfl, h⟩ := Prod.mk.inj h
     exact congrArg _ ((hH.approximatesLinearOn_charFlow t₀ hL (habs hq.1)).injOn
-      (ContinuousLinearEquiv.subsingleton_or_lt_inv_nnNorm_refl_symm (Real.toNNReal_lt_one.2 hτ))
+      (subsingleton_or_lt_inv_nnNorm_refl_symm (Real.toNNReal_lt_one.2 hτ))
       (mem_univ y) (mem_univ y') h)
   · rintro ⟨t, x⟩ hq
     obtain ⟨y, hy⟩ := (hH.approximatesLinearOn_charFlow t₀ hL (habs hq.1)).surjective
-      (ContinuousLinearEquiv.subsingleton_or_lt_inv_nnNorm_refl_symm (Real.toNNReal_lt_one.2 hτ)) x
+      (subsingleton_or_lt_inv_nnNorm_refl_symm (Real.toNNReal_lt_one.2 hτ)) x
     exact ⟨(t, y), ⟨hq.1, mem_univ _⟩, Prod.ext rfl hy⟩
 
 /-- On the slab of `bijOn_charMap` the spacetime position map has invertible derivative. -/

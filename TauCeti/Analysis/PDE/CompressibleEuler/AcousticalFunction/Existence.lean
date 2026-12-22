@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.TangentCone.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.PDE.HamiltonJacobi.Characteristics
@@ -75,6 +76,38 @@ private theorem contDiffOn_cutoffHamiltonian {c : ℝ × E → ℝ} {v : ℝ × 
   exact ((hv.comp hm.contDiffOn hmaps).inner ℝ hg'.fst.contDiffOn).sub
     ((hc.comp hm.contDiffOn hmaps).mul hg'.snd.contDiffOn)
 
+/-- A pairing `z ↦ B (f (t, z.1)) (h z.2)`, by a bilinear map `B` of norm at most `1`, of a time
+slice of a `C²` field `f` on `I ×ˢ univ` with a `C²` map `h` is `C²`, and its derivatives of order
+at most two are bounded by `4 |C| D` when those of `f` on `J ×ˢ univ` are bounded by `C` and those
+of `h` by `D`. -/
+private theorem contDiff_and_norm_iteratedFDeriv_bilinear_slice_le {F G K : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [NormedAddCommGroup K] [NormedSpace ℝ K] (B : F →L[ℝ] G →L[ℝ] K) (hB : ‖B‖ ≤ 1)
+    {f : ℝ × E → F} {h : E → G} {I J : Set ℝ} (hI : UniqueDiffOn ℝ I) (hJ : J ⊆ I)
+    (hf : ContDiffOn ℝ 2 f (I ×ˢ univ)) (hh : ContDiff ℝ 2 h) {C D : ℝ}
+    (hC : ∀ p ∈ J ×ˢ (univ : Set E), ∀ i ≤ 2, ‖iteratedFDerivWithin ℝ i f (I ×ˢ univ) p‖ ≤ C)
+    (hD : ∀ i ≤ 2, ∀ x, ‖iteratedFDeriv ℝ i h x‖ ≤ D) {t : ℝ} (ht : t ∈ J) :
+    ContDiff ℝ 2 (fun z : E × E ↦ B (f (t, z.1)) (h z.2)) ∧
+      ∀ n ≤ 2, ∀ z, ‖iteratedFDeriv ℝ n (fun z : E × E ↦ B (f (t, z.1)) (h z.2)) z‖ ≤
+        4 * (|C| * D) := by
+  have hft : ContDiff ℝ 2 fun x ↦ f (t, x) := contDiffOn_univ.1 (hf.comp_prodMk_right (hJ ht))
+  refine ⟨(B.contDiff.comp (hft.comp contDiff_fst)).clm_apply (hh.comp contDiff_snd),
+    fun n hn z ↦ ?_⟩
+  -- The derivatives of the slice of the field are bounded by those of the field.
+  have hfC (i : ℕ) (hi : i ≤ 2) : ‖iteratedFDeriv ℝ i ((fun x ↦ f (t, x)) ∘ Prod.fst) z‖ ≤ |C| := by
+    rw [Prod.norm_iteratedFDeriv_comp_fst, ← iteratedFDerivWithin_univ]
+    exact (hf.norm_iteratedFDerivWithin_prod_right_le (hI.prod uniqueDiffOn_univ) i
+      (by exact_mod_cast hi) (hJ ht) (mem_univ _)).trans
+      ((hC (t, z.1) ⟨ht, mem_univ _⟩ i hi).trans (le_abs_self C))
+  refine (B.norm_iteratedFDeriv_le_two_pow_mul_of_bilinear hB (N := 2) (hft.comp contDiff_fst)
+    (hh.comp contDiff_snd) hfC
+    (fun i hi ↦ by rw [Prod.norm_iteratedFDeriv_comp_snd]; exact hD i hi _) hn).trans ?_
+  have hCD : 0 ≤ |C| * D :=
+    mul_nonneg (abs_nonneg C) ((norm_nonneg _).trans (hD 0 (by norm_num) z.2))
+  gcongr
+  calc (2 : ℝ) ^ n ≤ 2 ^ 2 := pow_le_pow_right₀ (by norm_num) hn
+    _ = 4 := by norm_num
+
 /-- The first and second derivatives of the cut-off Hamiltonian in the phase variables are bounded
 when the derivatives of the field up to order two are. -/
 private theorem exists_forall_norm_iteratedFDeriv_cutoffHamiltonian_le {c : ℝ × E → ℝ}
@@ -85,51 +118,26 @@ private theorem exists_forall_norm_iteratedFDeriv_cutoffHamiltonian_le {c : ℝ 
       ‖iteratedFDerivWithin ℝ i v (I ×ˢ univ) p‖ ≤ C) :
     ∃ M : ℝ≥0, ∀ n ≤ 2, ∀ t ∈ J, ∀ z : E × E,
       ‖iteratedFDeriv ℝ n (fun z ↦ cutoffHamiltonian c v g (t, z)) z‖ ≤ M := by
-  obtain ⟨D₁, hD₁₀, hD₁⟩ :=
+  obtain ⟨D₁, -, hD₁⟩ :=
     (hgc.comp_left (g := Prod.fst) rfl).exists_bound_iteratedFDeriv_of_contDiff hg.fst
-  obtain ⟨D₂, hD₂₀, hD₂⟩ :=
+  obtain ⟨D₂, -, hD₂⟩ :=
     (hgc.comp_left (g := Prod.snd) rfl).exists_bound_iteratedFDeriv_of_contDiff hg.snd
   refine ⟨(4 * (|C| * D₁) + 4 * (|C| * D₂)).toNNReal, fun n hn t ht z ↦ ?_⟩
-  have hvt : ContDiff ℝ 2 fun x ↦ v (t, x) := contDiffOn_univ.1 (hv.comp_prodMk_right (hJ ht))
-  have hct : ContDiff ℝ 2 fun x ↦ c (t, x) := contDiffOn_univ.1 (hc.comp_prodMk_right (hJ ht))
-  -- The derivatives of the slices of the field are bounded by those of the field.
-  have hI' : UniqueDiffOn ℝ (I ×ˢ (univ : Set E)) := hI.prod uniqueDiffOn_univ
-  have hvC (i : ℕ) (hi : i ≤ 2) : ‖iteratedFDeriv ℝ i ((fun x ↦ v (t, x)) ∘ Prod.fst) z‖ ≤ |C| := by
-    rw [Prod.norm_iteratedFDeriv_comp_fst, ← iteratedFDerivWithin_univ]
-    exact (hv.norm_iteratedFDerivWithin_prod_right_le hI' i (by exact_mod_cast hi) (hJ ht)
-      (mem_univ _)).trans ((hC (t, z.1) ⟨ht, mem_univ _⟩ i hi).2.trans (le_abs_self C))
-  have hcC (i : ℕ) (hi : i ≤ 2) : ‖iteratedFDeriv ℝ i ((fun x ↦ c (t, x)) ∘ Prod.fst) z‖ ≤ |C| := by
-    rw [Prod.norm_iteratedFDeriv_comp_fst, ← iteratedFDerivWithin_univ]
-    exact (hc.norm_iteratedFDerivWithin_prod_right_le hI' i (by exact_mod_cast hi) (hJ ht)
-      (mem_univ _)).trans ((hC (t, z.1) ⟨ht, mem_univ _⟩ i hi).1.trans (le_abs_self C))
-  have h₁ : ‖iteratedFDeriv ℝ n (fun z : E × E ↦ innerSL ℝ (v (t, z.1)) (g z.2).1) z‖ ≤
-      2 ^ n * (|C| * D₁) :=
-    (innerSL ℝ).norm_iteratedFDeriv_le_two_pow_mul_of_bilinear (norm_innerSL_le ℝ) (N := 2)
-      (hvt.comp contDiff_fst) (hg.fst.comp contDiff_snd) hvC
-      (fun i hi ↦ by rw [Prod.norm_iteratedFDeriv_comp_snd]; exact hD₁ i hi _) hn
-  have h₂ : ‖iteratedFDeriv ℝ n
-      (fun z : E × E ↦ ContinuousLinearMap.mul ℝ ℝ (c (t, z.1)) (g z.2).2) z‖ ≤
-      2 ^ n * (|C| * D₂) :=
-    (ContinuousLinearMap.mul ℝ ℝ).norm_iteratedFDeriv_le_two_pow_mul_of_bilinear
-      (ContinuousLinearMap.opNorm_mul_le ℝ ℝ) (N := 2)
-      (hct.comp contDiff_fst) (hg.snd.comp contDiff_snd) hcC
-      (fun i hi ↦ by rw [Prod.norm_iteratedFDeriv_comp_snd]; exact hD₂ i hi _) hn
-  have hn' : (n : WithTop ℕ∞) ≤ 2 := by exact_mod_cast hn
-  have hd₁ : ContDiff ℝ 2 fun z : E × E ↦ innerSL ℝ (v (t, z.1)) (g z.2).1 :=
-    (hvt.comp contDiff_fst).inner ℝ (hg.fst.comp contDiff_snd)
-  have hd₂ : ContDiff ℝ 2 fun z : E × E ↦ ContinuousLinearMap.mul ℝ ℝ (c (t, z.1)) (g z.2).2 :=
-    (hct.comp contDiff_fst).mul (hg.snd.comp contDiff_snd)
+  -- The Hamiltonian is the difference of the pairings `⟪v, g₁⟫` and `c * g₂`.
+  obtain ⟨hd₁, h₁⟩ := contDiff_and_norm_iteratedFDeriv_bilinear_slice_le (innerSL ℝ)
+    (norm_innerSL_le ℝ) hI hJ hv hg.fst (fun p hp i hi ↦ (hC p hp i hi).2) hD₁ ht
+  obtain ⟨hd₂, h₂⟩ := contDiff_and_norm_iteratedFDeriv_bilinear_slice_le
+    (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.opNorm_mul_le ℝ ℝ) hI hJ hc hg.snd
+    (fun p hp i hi ↦ (hC p hp i hi).1) hD₂ ht
   have heq : (fun z ↦ cutoffHamiltonian c v g (t, z)) =
       (fun z : E × E ↦ innerSL ℝ (v (t, z.1)) (g z.2).1) -
         fun z : E × E ↦ ContinuousLinearMap.mul ℝ ℝ (c (t, z.1)) (g z.2).2 := by
     funext z
     simp [cutoffHamiltonian]
-  have h4 : (2 : ℝ) ^ n ≤ 4 := by
-    calc (2 : ℝ) ^ n ≤ 2 ^ 2 := pow_le_pow_right₀ (by norm_num) hn
-      _ = 4 := by norm_num
+  have hn' : (n : WithTop ℕ∞) ≤ 2 := by exact_mod_cast hn
   rw [heq, iteratedFDeriv_sub_apply (hd₁.of_le hn').contDiffAt (hd₂.of_le hn').contDiffAt]
-  refine (norm_sub_le _ _).trans ((add_le_add h₁ h₂).trans (le_trans ?_ (Real.le_coe_toNNReal _)))
-  gcongr
+  exact (norm_sub_le _ _).trans ((add_le_add (h₁ n hn z) (h₂ n hn z)).trans
+    (Real.le_coe_toNNReal _))
 
 /-- A function on `W` whose differential at each point `(t, x)` is `⟪P, dx⟫ - H(t, x, P) dt` for a
 nonzero covector `P`, with `H = ⟪v, P⟫ - c |P|` the eikonal Hamiltonian there, is an acoustical
@@ -246,7 +254,6 @@ theorem exists_isAcousticalFunction_slab {c : ℝ × E → ℝ} {v : ℝ × E �
   obtain ⟨C₀, hC₀⟩ := hu₀bdd
   obtain ⟨δ, hδ, hδu⟩ := hu₀low
   have hI : UniqueDiffOn ℝ (Ico t₀ t₁) := uniqueDiffOn_Ico t₀ t₁
-  have hnorm (y : E) : ‖gradient u₀ y‖ = ‖fderiv ℝ u₀ y‖ := LinearIsometryEquiv.norm_map _ _
   -- Cut off `p` and `|p|` outside the annulus `δ / 2 ≤ |p| ≤ C₀ + δ`.
   obtain ⟨g, hg, hgc, hgK⟩ := exists_cutoff_norm (E := E) (half_pos hδ) (C₀ + δ)
   -- Freeze the time outside `[t₀, t₂]`.
@@ -261,7 +268,7 @@ theorem exists_isAcousticalFunction_slab {c : ℝ × E → ℝ} {v : ℝ × E �
   have hH : IsRegularHamiltonian (fun t z ↦ cutoffHamiltonian c v g (ρ t, z)) M :=
     .of_contDiffOn hI hhC hρc (fun t ↦ hJ (hρmem t)) fun t ↦ hM 2 le_rfl _ (hρmem t)
   have hL : LipschitzWith C₀.toNNReal (gradient u₀) := by
-    rw [← one_mul C₀.toNNReal]
+    rw [gradient_eq_toDual_symm_comp_fderiv, ← one_mul C₀.toNNReal]
     exact (toDual ℝ E).symm.lipschitzWith.comp (lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
       ((hu₀.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) fun x ↦ (hC₀ x).2)
   have hH₁ : ContDiffOn ℝ 1 (fun q : ℝ × (E × E) ↦ cutoffHamiltonian c v g (ρ q.1, q.2))
@@ -275,7 +282,8 @@ theorem exists_isAcousticalFunction_slab {c : ℝ × E → ℝ} {v : ℝ × E �
   obtain ⟨τ, hτ, h⟩ := exists_isAcousticalFunction_of_isRegularHamiltonian (c := c) (v := v)
     h₀₂ hH hM₁ hH₁ (half_pos hδ) (half_pos hδ) (b := C₀ + δ)
     (fun t ht x P h₁ h₂ ↦ by simp only [cutoffHamiltonian, hρ ht, hgK P h₁ h₂]) hu₀ hL
-    (fun x ↦ by linarith [hδu x, hnorm x]) (fun x ↦ by linarith [(hC₀ x).1, hnorm x])
+    (fun x ↦ by linarith [hδu x, norm_gradient_eq_norm_fderiv u₀ x])
+    (fun x ↦ by linarith [(hC₀ x).1, norm_gradient_eq_norm_fderiv u₀ x])
   exact ⟨τ, ⟨hτ.1, by linarith [hτ.2]⟩, h⟩
 
 end TauCeti.CompressibleEuler
