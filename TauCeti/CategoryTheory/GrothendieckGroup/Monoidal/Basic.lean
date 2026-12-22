@@ -149,8 +149,8 @@ exposes the value of an instance, which a private declaration may not enter. -/
 @[reducible]
 private noncomputable def nonUnitalNonAssocRing : NonUnitalNonAssocRing (SplitK0 C) where
   left_distrib a b c := map_add (mulHom C a) b c
-  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, AddMonoidHom.add_apply]
-  zero_mul a := by rw [mul_def, map_zero, AddMonoidHom.zero_apply]
+  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, add_apply]
+  zero_mul a := by rw [mul_def, map_zero, zero_apply]
   mul_zero a := map_zero (mulHom C a)
 
 section Associativity
@@ -174,8 +174,8 @@ of `C`, and the unit laws are its unitors. -/
 noncomputable instance instRing : Ring (SplitK0 C) where
   __ := (inferInstance : AddCommGroup (SplitK0 C))
   left_distrib a b c := map_add (mulHom C a) b c
-  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, AddMonoidHom.add_apply]
-  zero_mul a := by rw [mul_def, map_zero, AddMonoidHom.zero_apply]
+  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, add_apply]
+  zero_mul a := by rw [mul_def, map_zero, zero_apply]
   mul_zero a := map_zero (mulHom C a)
   mul_assoc a b c := by
     simpa only [AddMonoidHom.mulLeft₃_apply, AddMonoidHom.mulRight₃_apply] using
