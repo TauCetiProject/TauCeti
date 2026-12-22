@@ -36,6 +36,8 @@ computed.
   `2^{-|V|} ∑_s exp (-H_J(s))`.
 * `integral_gibbsMeasure_rademacherMeasure`: the expectation of `F` is
   `(∑_s exp (-H_J(s)) F(s)) / ∑_s exp (-H_J(s))`.
+* `isProbabilityMeasure_gibbsMeasure_rademacherMeasure`: the Ising Gibbs measure is a probability
+  measure for every coupling.
 * `ae_gibbsMeasure_rademacherMeasure_mem_range`: Ising configurations are almost surely spin
   configurations.
 
@@ -55,6 +57,11 @@ open scoped ENNReal
 namespace TauCeti.LatticeFieldTheory
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- The Ising Gibbs measure is a probability measure for every coupling. -/
+instance isProbabilityMeasure_gibbsMeasure_rademacherMeasure (J : Sym2 V → ℝ) :
+    IsProbabilityMeasure (gibbsMeasure J rademacherMeasure) :=
+  isAdmissible_rademacherMeasure.isProbabilityMeasure_gibbsMeasure J
 
 /-- The Ising Gibbs measure is the image in `V → ℝ` of the Gibbs law of the energy `H_J` on the
 finite set of spin configurations `s : V → ℤˣ`, at inverse temperature `1`. -/

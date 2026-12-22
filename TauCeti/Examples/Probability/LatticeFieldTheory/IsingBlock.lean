@@ -20,8 +20,8 @@ Blocks of two Ising spins give the first Ising-block measures that are not Ising
   uniform measure on `{-1, 0, 1}` (Simon, *Twelve tales in mathematical physics*, Section 3).
 * With weights `(1, -1)`, whose signs differ, and coupling `(log 3) / 2`, the block measure is
   `¾ δ₀ + ⅛ (δ₂ + δ₋₂)`, with `∫ φ⁴ = 4 > 3 = 3 (∫ φ²)²`. This violates the inequality
-  `∫ φ⁴ ≤ 3 (∫ φ²)²` satisfied by blocks with nonnegative weights, and is why
-  `TauCeti.LatticeFieldTheory.IsIsingBlock` asks for `q ≥ 0`.
+  `∫ φ⁴ ≤ 3 (∫ φ²)²` satisfied by blocks with a ferromagnetic coupling and nonnegative weights,
+  and is why `TauCeti.LatticeFieldTheory.IsIsingBlock` asks for `q ≥ 0`.
 
 For two sites with the single-site measure `½ (δ_{-s} + δ_s)`, the block-spin representation gives
 the two-point function `s² tanh (J s²)`.

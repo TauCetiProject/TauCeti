@@ -15,13 +15,15 @@ import TauCeti.MeasureTheory.Group.Measure
 # Ising-block measures and block spins
 
 An *Ising-block measure* `ρ_{ι,K,q}` is the law of a weighted sum `∑_n q_n σ_n` of finitely many
-Ising spins `σ : ι → ℝ` distributed by the Gibbs measure of a coupling `K` on `ι`. With a
-ferromagnetic coupling `K ≥ 0` and weights `q ≥ 0` these are the single-site measures whose lattice
-fields are images of Ising systems: replacing every site `x` of `V` by a block `{x} × ι` of Ising
-spins, coupled inside the block by `K` and between the blocks at `x ≠ y` by `J_{xy} q_n q_m`, the
-block spins `φ_x = ∑_n q_n σ_{(x,n)}` have the Gibbs law with coupling `J` and single-site measure
-`ρ_{ι,K,q}`. Correlation inequalities for ferromagnetic Ising systems pass through this
-representation to Ising-block fields, and from them to weak limits such as the φ⁴ fields.
+Ising spins `σ : ι → ℝ` distributed by the Gibbs measure of a coupling `K` on `ι`. Lattice fields
+with these single-site measures are images of Ising systems, for every coupling `K` and all weights
+`q`: replacing every site `x` of `V` by a block `{x} × ι` of Ising spins, coupled inside the block
+by `K` and between the blocks at `x ≠ y` by `J_{xy} q_n q_m`, the block spins
+`φ_x = ∑_n q_n σ_{(x,n)}` have the Gibbs law with coupling `J` and single-site measure
+`ρ_{ι,K,q}`. The Ising system on `V × ι` is ferromagnetic when `J`, `K` and `q` are nonnegative
+(`blockCoupling_nonneg`). For such `J`, `K` and `q`, correlation inequalities for ferromagnetic
+Ising systems pass through this representation to Ising-block fields, and from them to weak limits
+such as the φ⁴ fields.
 
 ## Main declarations
 
@@ -72,8 +74,8 @@ theorem isingBlockMeasure_def (K : Sym2 ι → ℝ) (q : ι → ℝ) :
 /-- An Ising-block measure is a probability measure. -/
 instance isProbabilityMeasure_isingBlockMeasure (K : Sym2 ι → ℝ) (q : ι → ℝ) :
     IsProbabilityMeasure (isingBlockMeasure K q) := by
-  have := isAdmissible_rademacherMeasure.isProbabilityMeasure_gibbsMeasure K
-  exact (Measure.isProbabilityMeasure_map_iff (Measurable.aemeasurable (by fun_prop))).mpr this
+  exact (Measure.isProbabilityMeasure_map_iff (Measurable.aemeasurable (by fun_prop))).mpr
+    inferInstance
 
 /-- An Ising-block measure is even. -/
 instance isNegInvariant_isingBlockMeasure (K : Sym2 ι → ℝ) (q : ι → ℝ) :
@@ -139,7 +141,6 @@ theorem isingBlockMeasure_map_const_mul (K : Sym2 ι → ℝ) (q : ι → ℝ) (
 @[simp]
 theorem isingBlockMeasure_zero_right (K : Sym2 ι → ℝ) :
     isingBlockMeasure K 0 = Measure.dirac 0 := by
-  have := isAdmissible_rademacherMeasure.isProbabilityMeasure_gibbsMeasure K
   simp [isingBlockMeasure]
 
 /-- The Ising-block measure of an empty block is `δ₀`. -/
@@ -163,8 +164,6 @@ theorem isingBlockMeasure_eq_conv {K : Sym2 (ι ⊕ κ) → ℝ} (hK : ∀ n m, 
     (q : ι ⊕ κ → ℝ) :
     isingBlockMeasure K q = isingBlockMeasure (K ∘ Sym2.map .inl) (q ∘ .inl) ∗
       isingBlockMeasure (K ∘ Sym2.map .inr) (q ∘ .inr) := by
-  have := isAdmissible_rademacherMeasure.isProbabilityMeasure_gibbsMeasure (K ∘ Sym2.map .inl)
-  have := isAdmissible_rademacherMeasure.isProbabilityMeasure_gibbsMeasure (K ∘ Sym2.map .inr)
   simp_rw [isingBlockMeasure]
   rw [Measure.conv, Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
     ← gibbsMeasure_map_sumPiEquivProdPi hK, Measure.map_map (by fun_prop) (by fun_prop),
