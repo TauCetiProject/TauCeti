@@ -240,9 +240,13 @@ theorem Definable.setOf_eventually_nhdsGT {n : ℕ} {P : (Fin n → R) → R →
 below and near the coordinate `x i`. The variable `y` is placed in coordinate `0`. -/
 theorem Definable.setOf_eventually_nhdsLT {n : ℕ} {P : (Fin n → R) → R → Prop}
     (hP : S.Definable (n + 1) {z | P (Fin.tail z) (z 0)}) (i : Fin n) :
-    S.Definable n {x | ∀ᶠ y in 𝓝[<] (x i), P x y} :=
-  S.definable_orderDual_iff.1 <| Definable.setOf_eventually_nhdsGT
+    S.Definable n {x | ∀ᶠ y in 𝓝[<] (x i), P x y} := by
+  have h := S.definable_orderDual_iff.1 <| Definable.setOf_eventually_nhdsGT
     (P := fun x y => P (ofDual ∘ x) (ofDual y)) (S.definable_orderDual_iff.2 hP) i
+  -- The points above and near `toDual (x i)` are those below and near `x i`.
+  convert h using 1
+  ext x
+  simp [eventually_nhdsWithin_iff, nhds_toDual, ← Function.comp_assoc]
 
 end Topology
 

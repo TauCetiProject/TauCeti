@@ -290,11 +290,19 @@ private theorem not_forall_isLocalMin (hf : S.Definable 2 {x | f (x 0) < f (x 1)
   obtain ⟨u, hu, hsub⟩ := (mem_nhdsLT_iff_exists_mem_Ico_Ioo_subset hab).1
     (eventually_exists_jump hf hab hinj hL hR)
   have hub {x : R} (hx : x ∈ Ioo u b) : x ∈ Ioo a b := ⟨hu.1.trans_lt hx.1, hx.2⟩
+  have hub' {x : Rᵒᵈ} (hx : x ∈ Ioo (toDual b) (toDual u)) : ofDual x ∈ Ioo a b := by
+    rw [Ioo_toDual] at hx
+    exact hub hx
   -- Reversing the order of the line, `f` jumps up at every point near `u`.
-  have hup : ∀ᶠ x in 𝓝[>] u, ∃ c, (∀ᶠ y in 𝓝[>] x, f c < f y) ∧ ∀ᶠ y in 𝓝[<] x, f y < f c :=
-    eventually_exists_jump (S := S.orderDual) (f := f ∘ ofDual) (a := toDual b) (b := toDual u)
-      (S.definable_orderDual_iff.2 hf) hu.2 (fun x hx y hy h => hinj (hub hx.symm) (hub hy.symm) h)
-      (fun x hx => hR (ofDual x) (hub hx.symm)) (fun x hx => hL (ofDual x) (hub hx.symm))
+  have hup : ∀ᶠ x in 𝓝[>] u, ∃ c, (∀ᶠ y in 𝓝[>] x, f c < f y) ∧ ∀ᶠ y in 𝓝[<] x, f y < f c := by
+    have h := eventually_exists_jump (S := S.orderDual) (f := f ∘ ofDual) (a := toDual b)
+      (b := toDual u) (S.definable_orderDual_iff.2 hf) (toDual_lt_toDual.2 hu.2)
+      (fun x hx y hy h => ofDual.injective (hinj (hub' hx) (hub' hy) h))
+      (OrderDual.forall.2 fun x hx => by
+        simpa [eventually_nhdsWithin_iff, nhds_toDual] using hR x (hub' hx))
+      (OrderDual.forall.2 fun x hx => by
+        simpa [eventually_nhdsWithin_iff, nhds_toDual] using hL x (hub' hx))
+    simpa [eventually_nhdsWithin_iff, nhds_toDual] using h
   obtain ⟨x, hx, c', hc'R, hc'L⟩ := hup.exists_mem_Ioo_right hu.2
   obtain ⟨c, hcL, hcR⟩ := hsub hx
   obtain ⟨y, -, hy, hy'⟩ := (hcL.and hc'L).exists_mem_Ioo_left hx.1
@@ -423,7 +431,7 @@ private theorem DefinableFunOn.finite_setOf_not_continuousAt_of_univ {f : R → 
     (hf : S.DefinableFunOn (fun x : Fin 1 → R => f (x 0)) univ) :
     {x | ¬ ContinuousAt f x}.Finite := by
   obtain ⟨F, hF⟩ :=
-    hf.definable_setOf_map_lt.exists_finset_strictMonoOn_or_strictAntiOn_or_forall_eq
+    hf.definable_setOf_map_lt_map.exists_finset_strictMonoOn_or_strictAntiOn_or_forall_eq
   rw [← univ_inter {x | ¬ ContinuousAt f x}]
   refine finite_inter_of_forall_disjoint (S := S) F (by simp) ordConnected_univ
     fun J _ hJ hJo hJF => ?_
@@ -467,7 +475,7 @@ theorem monotonicity (S : OMinimalStructure R) {A : Set R} {f : R → R}
   classical
   obtain ⟨g, hg, hgf⟩ := hf.exists_eqOn_univ_one
   obtain ⟨F, hF⟩ :=
-    hg.definable_setOf_map_lt.exists_finset_strictMonoOn_or_strictAntiOn_or_forall_eq
+    hg.definable_setOf_map_lt_map.exists_finset_strictMonoOn_or_strictAntiOn_or_forall_eq
   refine ⟨F ∪ hf.finite_setOf_not_continuousAt.toFinset, fun I hIA hI => ⟨fun x hx => ?_, ?_⟩⟩
   · refine ContinuousAt.continuousWithinAt (not_not.1 fun h => (hIA hx).2 ?_)
     simp [(hIA hx).1, h]

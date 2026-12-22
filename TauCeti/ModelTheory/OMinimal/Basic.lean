@@ -59,8 +59,8 @@ first factor are read in `Fin.append` coordinates.
   into `Rᵏ` is definable exactly when each of its coordinates is.
 * `TauCeti.OMinimalStructure.DefinableFunOn.definable_inter_setOf_lt`: the part of `A` where one
   function definable on `A` is smaller than another is definable.
-* `TauCeti.OMinimalStructure.DefinableFunOn.definable_setOf_map_lt`: for `f : R → R` definable on
-  the line, `f x < f y` is a definable condition on `(x, y)`.
+* `TauCeti.OMinimalStructure.DefinableFunOn.definable_setOf_map_lt_map`: for `f : R → R` definable
+  on the line, `f x < f y` is a definable condition on `(x, y)`.
 * `TauCeti.OMinimalStructure.DefinableFunOn.exists_eqOn_univ`,
   `TauCeti.OMinimalStructure.DefinableFunOn.exists_eqOn_univ_one`: a function definable on `A`
   agrees on `A` with a function definable on the whole space, for functions of several variables and
@@ -771,7 +771,7 @@ theorem DefinableFunOn.definable_inter_setOf_lt {f₁ f₂ : (Fin m → R) → R
     (hf₁.definableMapOn_vecCons hf₂).definable_inter_preimage (S.definable_setOf_lt 0 1)
 
 /-- For a function `f` definable on the line, `f x < f y` is a definable condition on `(x, y)`. -/
-theorem DefinableFunOn.definable_setOf_map_lt {f : R → R}
+theorem DefinableFunOn.definable_setOf_map_lt_map {f : R → R}
     (hf : S.DefinableFunOn (fun x : Fin 1 → R => f (x 0)) univ) :
     S.Definable 2 {x | f (x 0) < f (x 1)} := by
   have hcoord (i : Fin 2) : S.DefinableFunOn (fun x : Fin 2 → R => f (x i)) univ :=
