@@ -17,11 +17,15 @@ Let `χ` be a symmetric matrix of scalars indexed by a disjoint union `I ⊕ J`,
 of the two diagonal blocks. We prove this over a commutative ring over which the second factor is
 projective, in particular over every field, without any condition on the entries of the blocks.
 
-The point is that the relations of `χ`, the radical of Lusztig's form on the free algebra, follow
-from those of the blocks and the commutation of the `θᵢ` with the `θⱼ`. Let `S` be the map from the
-free algebra on `I ⊕ J` to the tensor product. Then `B(x, z w)` is the pairing of `S x` with `z ⊗ w`
-for the product of the two forms, so `S` kills the radical because the product of the forms is
-nondegenerate.
+The point is that, under this hypothesis, the relations of `χ`, the radical of Lusztig's form on the
+free algebra, follow from those of the blocks and the commutation of the `θᵢ` with the `θⱼ`. Let `S`
+be the map from the free algebra on `I ⊕ J` to the tensor product. Then `B(x, z w)` is the pairing
+of `S x` with `z ⊗ w` for the product of the two forms, so `S` kills the radical because the product
+of the forms is nondegenerate.
+
+Projectivity cannot be dropped. Over `R = k[ε]` with `ε² = 0`, take one index in each block and
+`χ i i = ε - 1`. The square of each generator spans `R ⧸ (ε)`, so `θ₁² ⊗ θ₂²` is not zero, but
+`θ₁² θ₂²` is in the radical of `χ`, because its pairing with every word is `0` or `ε² = 0`.
 
 ## Main definitions
 
@@ -171,7 +175,9 @@ theorem lift_sumElim_eq_zero_of_mem_halfRadical (h : ∀ i j, χ (.inl i) (.inr 
     ext (i | j) <;> simp [toTensor_ι_inl, toTensor_ι_inr, φ, ψ]
   rw [← hS, AlgHom.comp_apply, toTensor_eq_zero χ hχ h hx, map_zero]
 
-/-- **The half algebra of an orthogonal sum** is the tensor product of the half algebras of the two
+/-- **The half algebra of an orthogonal sum.** Let `χ` be symmetric with `χ i j = 1` for `i ∈ I` and
+`j ∈ J`, and let the half algebra of the second diagonal block be projective, which is automatic
+over a field. Then the half algebra of `χ` is the tensor product of the half algebras of the two
 diagonal blocks: `θᵢ ↦ θᵢ ⊗ 1` for `i ∈ I` and `θⱼ ↦ 1 ⊗ θⱼ` for `j ∈ J`. -/
 def halfSumEquiv (h : ∀ i j, χ (.inl i) (.inr j) = 1) : Half χ hχ ≃ₐ[R] Hₗ ⊗[R] Hᵣ :=
   AlgEquiv.ofAlgHom (halfLift χ hχ (toTensor χ hχ) fun _ => toTensor_eq_zero χ hχ h)
@@ -203,8 +209,9 @@ private theorem halfSumEquiv_halfMk (h : ∀ i j, χ (.inl i) (.inr j) = 1)
     (x : FreeAlgebra R (I ⊕ J)) : halfSumEquiv χ hχ h (halfMk χ hχ x) = toTensor χ hχ x :=
   halfLift_halfMk ..
 
-/-- The isomorphism carries Lusztig's form of an orthogonal sum to the product of the forms of the
-summands. -/
+/-- The isomorphism `halfSumEquiv` carries Lusztig's form of `χ` to the product of the forms of the
+two diagonal blocks. As there, `χ i j = 1` for `i ∈ I` and `j ∈ J`, and the half algebra of the
+second block is projective. -/
 theorem tmul_halfPairing_halfSumEquiv (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x y : Half χ hχ) :
     ((halfPairing χₗ hₗ).tmul (halfPairing χᵣ hᵣ))
         (halfSumEquiv χ hχ h x) (halfSumEquiv χ hχ h y) = halfPairing χ hχ x y := by
