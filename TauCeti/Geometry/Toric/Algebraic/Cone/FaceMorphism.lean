@@ -20,7 +20,7 @@ We use the existing lattice and cone of each cell, so no choice of coordinates i
 The ordinary cone morphism condition is inclusion of the image cone in the target.
 For a face morphism, use `h.isFaceOf.faceOrderIso (hi.extend_injective hj h.injective)`
 to transport the face lattice. The lattice equality on the whole image descends to
-every subcone, which makes the face morphism condition stable under composition.
+every cone in the source space, which makes the face morphism condition stable under composition.
 
 ## References
 
@@ -31,6 +31,72 @@ every subcone, which makes the face morphism condition stable under composition.
 
 public section
 
+namespace PointedCone.IsFaceOf
+
+open TauCeti.Toric
+
+variable {V V' V'' : Type*} [AddCommGroup V] [AddCommGroup V'] [AddCommGroup V'']
+  [Module ℝ V] [Module ℝ V'] [Module ℝ V'']
+  {σ : PointedCone ℝ V} {τ : PointedCone ℝ V'} {υ : PointedCone ℝ V''}
+  {F : V →ₗ[ℝ] V'} {G : V' →ₗ[ℝ] V''}
+
+/-- An injective linear map onto a face embeds the rays of the source into the target. -/
+noncomputable def rayEmbedding (h : (σ.map F).IsFaceOf τ) (hf : Function.Injective F) :
+    ToricRay σ ↪ ToricRay τ :=
+  ((h.faceOrderIso hf).toEquiv.toEmbedding.trans (Function.Embedding.subtype _)).subtypeMap
+    fun {ρ} hρ ↦ (h.faceOrderIso_finrank_span hf ρ).trans hρ
+
+@[simp]
+theorem rayEmbedding_apply_toPointedCone (h : (σ.map F).IsFaceOf τ) (hf : Function.Injective F)
+    (ρ : ToricRay σ) : (h.rayEmbedding hf ρ).toPointedCone = ρ.toPointedCone.map F :=
+  h.faceOrderIso_apply hf _
+
+@[simp]
+theorem mem_rayEmbedding (h : (σ.map F).IsFaceOf τ) (hf : Function.Injective F)
+    (ρ : ToricRay σ) {y : V'} :
+    y ∈ h.rayEmbedding hf ρ ↔ ∃ x ∈ ρ, F x = y :=
+  h.mem_faceOrderIso hf ρ.val
+
+/-- The image rays are precisely the rays lying in the image face. -/
+@[simp]
+theorem range_rayEmbedding (h : (σ.map F).IsFaceOf τ) (hf : Function.Injective F) :
+    Set.range (h.rayEmbedding hf) =
+      {ρ : ToricRay τ | ρ.toPointedCone ≤ σ.map F} := by
+  let e := h.faceOrderIso hf
+  ext ρ
+  constructor
+  · rintro ⟨ν, rfl⟩
+    simp only [Set.mem_ofPred_eq, rayEmbedding_apply_toPointedCone]
+    exact Submodule.map_mono ν.val.isFaceOf.le
+  · intro hρ
+    obtain ⟨F, hF⟩ := e.surjective ⟨ρ.val, PointedCone.Face.toPointedCone_le_toPointedCone.mp hρ⟩
+    have hdim := h.faceOrderIso_finrank_span hf F
+    rw [hF] at hdim
+    exact ⟨⟨F, hdim.symm.trans ρ.property⟩, Subtype.ext (congrArg (fun G ↦ G.val) hF)⟩
+
+/-- The identity fixes every ray. -/
+@[simp]
+theorem rayEmbedding_id (h : (σ.map LinearMap.id).IsFaceOf σ) :
+    h.rayEmbedding Function.injective_id = Function.Embedding.refl (ToricRay σ) := by
+  apply Function.Embedding.ext
+  intro ρ
+  apply ToricRay.toPointedCone_injective
+  simp
+
+/-- Ray transport respects composition through an intermediate face. -/
+theorem rayEmbedding_comp (hg : (τ.map G).IsFaceOf υ) (hf : (σ.map F).IsFaceOf τ)
+    (hG : Function.Injective G) (hF : Function.Injective F) :
+    (show (σ.map (G.comp F)).IsFaceOf υ by
+      rw [← PointedCone.map_map]
+      exact (hf.map G hG).trans hg).rayEmbedding (hG.comp hF) =
+      (hf.rayEmbedding hF).trans (hg.rayEmbedding hG) := by
+  apply Function.Embedding.ext
+  intro ρ
+  apply ToricRay.toPointedCone_injective
+  simp [PointedCone.map_map]
+
+end PointedCone.IsFaceOf
+
 namespace TauCeti.Toric
 
 variable {N N' N'' V V' V'' : Type*} [AddCommGroup N] [AddCommGroup N'] [AddCommGroup N'']
@@ -38,8 +104,9 @@ variable {N N' N'' V V' V'' : Type*} [AddCommGroup N] [AddCommGroup N'] [AddComm
   {i : N →+ V} {j : N' →+ V'} {k : N'' →+ V''}
   {σ : PointedCone ℝ V} {τ : PointedCone ℝ V'} {υ : PointedCone ℝ V''}
 
-/-- An integral cone morphism identifying its source with a face of the target,
-including the entire sublattice in the span of that face. -/
+/-- An injective additive map whose real image cone is a face and whose range is the full
+sublattice of that face. When `IsIntegralLattice j` holds, the real extension is injective
+and identifies the source cone with this face. -/
 structure IsFaceMorphism (hi : IsIntegralLattice i) (j : N' →+ V')
     (σ : PointedCone ℝ V) (τ : PointedCone ℝ V') (f : N →+ N') : Prop where
   /-- The lattice map is injective. -/
@@ -63,13 +130,24 @@ theorem id (hi : IsIntegralLattice i) (hσ : Submodule.span ℝ (σ : Set V) = �
     ext n
     simp [hσ]
 
-/-- Every subcone inherits the full lattice on its image, even if it is not a face. -/
+/-- Every cone in the source space inherits the full lattice on its image. -/
 theorem map_coneSublattice (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
-    {C : PointedCone ℝ V} (hC : C ≤ σ) :
+    (C : PointedCone ℝ V) :
     (coneSublattice i C).map f = coneSublattice j (C.map (hi.extend j f)) := by
+  have hspan : LinearMap.range (hi.extend j f) ≤
+      Submodule.span ℝ (σ.map (hi.extend j f) : Set V') := by
+    rw [← Submodule.map_top, ← hi.span_range_eq_top, Submodule.map_span]
+    apply Submodule.span_le.mpr
+    rintro _ ⟨_, ⟨m, rfl⟩, rfl⟩
+    rw [hi.extend_apply]
+    apply mem_coneSublattice.mp
+    rw [← h.range_eq]
+    exact ⟨m, rfl⟩
   have hr : coneSublattice j (C.map (hi.extend j f)) ≤ f.range := by
-    rw [h.range_eq]
-    exact coneSublattice_mono (Submodule.map_mono hC)
+    intro n hn
+    rw [h.range_eq, mem_coneSublattice]
+    rw [mem_coneSublattice, PointedCone.coe_map, ← Submodule.map_span] at hn
+    exact hspan (LinearMap.map_le_range hn)
   refine Eq.trans ?_ (AddSubgroup.map_comap_eq_self hr)
   congr 1
   ext n
@@ -85,7 +163,7 @@ theorem comp (hg : IsFaceMorphism hj k τ υ g) (hf : IsFaceMorphism hi j σ τ 
     rw [← hi.extend_comp hj, ← PointedCone.map_map]
     exact (hf.isFaceOf.map _ (hj.extend_injective hk hg.injective)).trans hg.isFaceOf
   range_eq := by
-    rw [AddMonoidHom.range_comp, hf.range_eq, hg.map_coneSublattice hk hf.isFaceOf.le,
+    rw [AddMonoidHom.range_comp, hf.range_eq, hg.map_coneSublattice hk _,
       PointedCone.map_map, hi.extend_comp]
 
 /-- Two parametrizations of the same face differ by a unique lattice isomorphism carrying
@@ -115,7 +193,7 @@ theorem existsUnique_addEquiv_of_map_eq {f' : N →+ N''}
 theorem isPrimitive (h : IsFaceMorphism hi j σ τ f) [Module.Free ℤ N']
     {v : N} (hv : IsPrimitive v) : IsPrimitive (f v) := by
   obtain ⟨d, w, hd, hw, he⟩ := exists_eq_nsmul_isPrimitive
-    ((h.injective.ne hv.ne_zero).trans_eq (map_zero f))
+    (hv.map_ne_zero h.injective)
   have hw' : w ∈ f.range := by
     rw [h.range_eq]
     apply mem_coneSublattice_of_zsmul_mem (k := (d : ℤ)) (by positivity)
@@ -127,82 +205,26 @@ theorem isPrimitive (h : IsFaceMorphism hi j σ τ f) [Module.Free ℤ N']
   rw [he, hd', one_smul]
   exact hw
 
-/-- The embedding of rays induced by a face morphism. -/
-noncomputable def rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j) :
-    ToricRay σ ↪ ToricRay τ where
-  toFun ρ := by
-    have hf := hi.extend_injective hj h.injective
-    refine ⟨(h.isFaceOf.faceOrderIso hf ρ.val).val, ?_⟩
-    rw [PointedCone.IsFaceOf.faceOrderIso_finrank_span]
-    exact ρ.property
-  inj' := fun _ _ he ↦ Subtype.ext <|
-    (h.isFaceOf.faceOrderIso (hi.extend_injective hj h.injective)).injective
-      (Subtype.ext (congrArg (fun r : ToricRay τ ↦ r.val) he))
+/-- The ray embedding for the real extension of an integral face morphism. -/
+noncomputable abbrev rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j) :
+    ToricRay σ ↪ ToricRay τ :=
+  h.isFaceOf.rayEmbedding (hi.extend_injective hj h.injective)
 
-@[simp]
-theorem rayEmbedding_apply_toPointedCone (h : IsFaceMorphism hi j σ τ f)
-    (hj : IsIntegralLattice j) (ρ : ToricRay σ) :
-    (h.rayEmbedding hj ρ).toPointedCone = ρ.toPointedCone.map (hi.extend j f) :=
-  h.isFaceOf.faceOrderIso_apply _ _
-
-@[simp]
-theorem mem_rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
-    (ρ : ToricRay σ) {y : V'} :
-    y ∈ h.rayEmbedding hj ρ ↔ ∃ x ∈ ρ, hi.extend j f x = y := by
-  -- Ray membership is membership in the underlying pointed cone.
-  change y ∈ (h.rayEmbedding hj ρ).toPointedCone ↔ _
-  rw [rayEmbedding_apply_toPointedCone]
-  exact PointedCone.mem_map
-
-/-- The image rays are precisely the rays lying in the image face. -/
-@[simp]
-theorem range_rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j) :
-    Set.range (h.rayEmbedding hj) =
-      {ρ : ToricRay τ | ρ.toPointedCone ≤ σ.map (hi.extend j f)} := by
-  have hf := hi.extend_injective hj h.injective
-  let e := h.isFaceOf.faceOrderIso hf
-  ext ρ
-  constructor
-  · rintro ⟨ν, rfl⟩
-    simp only [Set.mem_ofPred_eq, rayEmbedding_apply_toPointedCone]
-    exact Submodule.map_mono ν.val.isFaceOf.le
-  · intro hρ
-    obtain ⟨F, hF⟩ := e.surjective ⟨ρ.val, hρ⟩
-    have hdim := h.isFaceOf.faceOrderIso_finrank_span hf F
-    rw [hF] at hdim
-    exact ⟨⟨F, hdim.symm.trans ρ.property⟩, Subtype.ext (congrArg (fun G ↦ G.val) hF)⟩
-
-/-- The identity on a spanning cone fixes its rays. -/
-@[simp]
-theorem rayEmbedding_id (hi : IsIntegralLattice i) (hσ : Submodule.span ℝ (σ : Set V) = ⊤) :
-    (id hi hσ).rayEmbedding hi = Function.Embedding.refl (ToricRay σ) := by
-  apply Function.Embedding.ext
-  intro ρ
-  apply SetLike.ext
-  intro y
-  simp
-
-/-- Ray transport respects composition. The intermediate cone is supplied by the two
-face morphisms and cannot be inferred from the composite alone. -/
-theorem rayEmbedding_comp (hg : IsFaceMorphism hj k τ υ g) (hf : IsFaceMorphism hi j σ τ f)
-    (hk : IsIntegralLattice k) :
-    (hg.comp hf hk).rayEmbedding hk = (hf.rayEmbedding hj).trans (hg.rayEmbedding hk) := by
-  apply Function.Embedding.ext
-  intro ρ
-  apply SetLike.ext'
-  -- Compare the carriers via the underlying pointed cones.
-  apply congrArg (fun C : PointedCone ℝ V'' ↦ (C : Set V''))
-  simp [rayEmbedding_apply_toPointedCone, PointedCone.map_map]
+/-- A face morphism carries any given primitive generator to one of the image ray. -/
+theorem isPrimitiveGenerator (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
+    {ρ : ToricRay σ} {v : N} (hv : IsPrimitiveGenerator i ρ v) :
+    IsPrimitiveGenerator j (h.rayEmbedding hj ρ) (f v) := by
+  have := hj.free
+  refine isPrimitiveGenerator_iff.mpr ⟨?_, h.isPrimitive hv.isPrimitive⟩
+  exact (h.isFaceOf.mem_rayEmbedding (hi.extend_injective hj h.injective) ρ).mpr
+    ⟨i v, hv.mem, hi.extend_apply j f v⟩
 
 /-- The primitive generator of a ray maps to the primitive generator of the image ray. -/
 theorem map_primitiveGenerator (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
     (hσ : IsToricCone i σ) (hτ : IsToricCone j τ) (ρ : ToricRay σ) :
-    f (primitiveGenerator hi hσ ρ) = primitiveGenerator hj hτ (h.rayEmbedding hj ρ) := by
-  have := hj.free
-  apply IsPrimitiveGenerator.eq_primitiveGenerator
-  refine isPrimitiveGenerator_iff.mpr ⟨?_, h.isPrimitive (primitiveGenerator_isPrimitive hi hσ ρ)⟩
-  exact (h.mem_rayEmbedding hj ρ).mpr
-    ⟨_, primitiveGenerator_mem hi hσ ρ, hi.extend_apply j f _⟩
+    f (primitiveGenerator hi hσ ρ) = primitiveGenerator hj hτ (h.rayEmbedding hj ρ) :=
+  (h.isPrimitiveGenerator hj
+    (isPrimitiveGenerator_primitiveGenerator hi hσ ρ)).eq_primitiveGenerator hj hτ
 
 end IsFaceMorphism
 
@@ -211,11 +233,10 @@ theorem isFaceMorphism_coneSublattice_subtype {C : PointedCone ℝ V}
     (h : IsIntegralLattice (coneSublatticeMap i C)) (hC : C.IsFaceOf σ) :
     IsFaceMorphism h i (C.comap (Submodule.span ℝ (C : Set V)).subtype) σ
       (coneSublattice i C).subtype := by
-  let L := Submodule.span ℝ (C : Set V)
-  have he : (C.comap L.subtype).map (h.extend i (coneSublattice i C).subtype) = C := by
-    rw [h.extend_coneSublattice_subtype]
-    exact Submodule.map_comap_eq_of_le (f := (L.subtype : L →ₗ[Nonneg ℝ] V))
-      fun x hx ↦ ⟨⟨x, Submodule.subset_span hx⟩, rfl⟩
-  exact ⟨Subtype.val_injective, he.symm ▸ hC, by rw [he, AddSubgroup.range_subtype]⟩
+  constructor
+  · exact Subtype.val_injective
+  · simpa only [h.extend_coneSublattice_subtype, PointedCone.map_comap_span_subtype] using hC
+  · rw [h.extend_coneSublattice_subtype, PointedCone.map_comap_span_subtype,
+      AddSubgroup.range_subtype]
 
 end TauCeti.Toric

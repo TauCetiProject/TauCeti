@@ -32,6 +32,7 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
 * `ConvexCone.Salient.map`: the image of a salient convex cone under an injective linear map is
   salient.
 * `ConvexCone.Salient.prod`: a product of salient pointed cones is salient.
+* `PointedCone.map_comap_span_subtype`: inclusion of the span recovers the original cone.
 * `PointedCone.salient_hull_singleton`: the cone hull of a single vector is salient.
 * `PointedCone.apply_nonneg_of_mem_hull`: a linear functional nonnegative on a set is nonnegative
   on its cone hull.
@@ -82,6 +83,16 @@ theorem prod [IsOrderedRing R] {σ : PointedCone R V} {τ : PointedCone R V'}
 end ConvexCone.Salient
 
 namespace PointedCone
+
+/-- Including a cone from its own span recovers the original cone. -/
+@[simp]
+theorem map_comap_span_subtype {R V : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+    [AddCommMonoid V] [Module R V] (C : PointedCone R V) :
+    (C.comap (Submodule.span R (C : Set V)).subtype).map
+      (Submodule.span R (C : Set V)).subtype = C := by
+  let L := Submodule.span R (C : Set V)
+  exact Submodule.map_comap_eq_of_le (f := (L.subtype : L →ₗ[Nonneg R] V))
+    fun x hx ↦ ⟨⟨x, Submodule.subset_span hx⟩, rfl⟩
 
 section HullSalient
 

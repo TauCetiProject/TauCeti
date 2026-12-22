@@ -344,13 +344,9 @@ theorem IsIntegralLattice.extend_injective (h : IsIntegralLattice i)
     (linearIndependent_comp_iff_of_liftBaseChange_injective
       h'.isBaseChange.liftBaseChange_injective).2
       (b.linearIndependent.map' f.toIntLinearMap (LinearMap.ker_eq_bot.2 hf))
-  have he : h.extend i' f = (h.isBaseChange.basis b).constr ℝ (i' ∘ (f ∘ b)) := by
-    apply (h.isBaseChange.basis b).ext
-    intro k
-    rw [Module.Basis.constr_basis, h.isBaseChange.basis_apply]
-    simp
-  rw [he]
-  exact (h.isBaseChange.basis b).injective_constr_of_linearIndependent hli
+  apply LinearMap.injective_of_linearIndependent (h.isBaseChange.basis b).span_eq
+  simpa only [Function.comp_def, IsBaseChange.basis_apply,
+    AddMonoidHom.coe_toIntLinearMap, extend_apply] using hli
 
 /-- The real-linear extension of an integral character. Extension is additive in the character,
 so this is bundled as an additive homomorphism into the real dual space. -/
