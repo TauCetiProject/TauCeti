@@ -289,8 +289,8 @@ theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [Field K]
   have hrange : Set.range (Spec.map (CommRingCat.ofHom (algebraMap R K))) = ({η} : Set _) := by
     have hη (p : PrimeSpectrum K) : PrimeSpectrum.comap (algebraMap R K) p = η := by
       refine PrimeSpectrum.ext ?_
-      rw [PrimeSpectrum.comap_asIdeal, Ideal.eq_bot_of_prime p.asIdeal]
-      exact (RingHom.injective_iff_ker_eq_bot _).1 (FaithfulSMul.algebraMap_injective R K)
+      rw [PrimeSpectrum.comap_asIdeal, Ideal.eq_bot_of_prime p.asIdeal, PrimeSpectrum.asIdeal_bot]
+      exact Ideal.comap_bot_of_injective _ (FaithfulSMul.algebraMap_injective R K)
     ext q
     exact ⟨fun ⟨p, hp⟩ ↦ hp.symm.trans (hη p), fun hq ↦
       ⟨(⊥ : PrimeSpectrum K), (hη ⊥).trans hq.symm⟩⟩
@@ -298,6 +298,6 @@ theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [Field K]
     hrange ▸ Scheme.Hom.isLocallyClosed_range (Spec.map (CommRingCat.ofHom (algebraMap R K)))
   exact Ring.ne_bot_of_isMaximal_of_not_isField
     ((PrimeSpectrum.isClosed_singleton_iff_isMaximal η).1
-      (isClosed_singleton_of_isLocallyClosed_singleton hloc)) hR rfl
+      (isClosed_singleton_of_isLocallyClosed_singleton hloc)) hR PrimeSpectrum.asIdeal_bot
 
 end TauCeti.AlgebraicGeometry
