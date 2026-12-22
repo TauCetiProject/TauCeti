@@ -46,13 +46,7 @@ theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_even_iff_surjective_p
   rw [subsingleton_groupCohomology_even_iff_surjective_smul ℤ (Additive M) i hi]
   -- On Additive M, natural scalar multiplication reduces to powering.
   simp only [natCast_zsmul]
-  constructor
-  · intro h u
-    obtain ⟨v, hv⟩ := h (Additive.ofMul u)
-    exact ⟨v.toMul, congrArg Additive.toMul hv⟩
-  · intro h u
-    obtain ⟨v, hv⟩ := h u.toMul
-    exact ⟨Additive.ofMul v, congrArg Additive.ofMul hv⟩
+  exact Iff.rfl
 
 /-- In particular, divisible coefficients give zero cohomology in every positive even degree. -/
 theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_even_of_isRootableBy
