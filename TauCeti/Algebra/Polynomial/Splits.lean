@@ -42,8 +42,9 @@ by `g`.
   are the images of its roots in `A` under any algebra homomorphism `A →ₐ B`.
 * `Polynomial.Splits.eq_of_roots_eq_of_leadingCoeff_eq`: split polynomials over a domain with the
   same roots and leading coefficient are equal.
-* `Polynomial.Splits.exists_splits_natDegree_le_and_prod_eq`: over a domain, a split polynomial of
-  degree at most `Σ_{i ∈ s} d_i` is a product of split polynomials of degrees at most `d_i`.
+* `Polynomial.Splits.exists_splits_natDegree_le_and_prod_eq`: over a commutative semiring, a split
+  polynomial of degree at most `Σ_{i ∈ s} d_i`, with `s` nonempty, is a product of split
+  polynomials of degrees at most `d_i`.
 * `Polynomial.Splits.eval_root_derivative_eq_leadingCoeff_mul`: at a root `x`, the derivative of a
   split polynomial is its leading coefficient times the product of `x - a` over the other roots.
 * `Polynomial.Splits.derivative_eq_sum_roots_divByMonic`: the derivative of a split polynomial is
@@ -136,43 +137,66 @@ theorem Splits.eq_of_roots_eq_of_leadingCoeff_eq {R : Type*} [CommRing R] [IsDom
     (hl : f.leadingCoeff = g.leadingCoeff) : f = g := by
   rw [hf.eq_prod_roots, hg.eq_prod_roots, hr, hl]
 
-/-- **Distributing a split polynomial among degree bounds.** Over a domain, a split polynomial of
-degree at most `Σ_{i ∈ s} d_i`, with `s` nonempty, is a product of split polynomials `p_i` of
-degrees at most `d_i`: each factor takes as many roots as its bound allows, and the leading
-coefficient goes with the remaining roots. -/
-theorem Splits.exists_splits_natDegree_le_and_prod_eq {R ι : Type*} [CommRing R] [IsDomain R]
+/-- **Distributing a split polynomial among degree bounds.** Over a commutative semiring, a split
+polynomial of degree at most `Σ_{i ∈ s} d_i`, with `s` nonempty, is a product of split polynomials
+`p_i` of degrees at most `d_i`: each factor takes as many linear factors as its bound allows, and
+the leading coefficient goes with the remaining ones. The distribution of the linear factors
+follows that of the roots in `Polynomial.exists_natDegree_le_and_prod_eq_iff` and its private
+helper `exists_mul_eq` (`TauCeti/Algebra/Polynomial/RealClosed/Factorization.lean`). -/
+theorem Splits.exists_splits_natDegree_le_and_prod_eq {R ι : Type*} [CommSemiring R]
     {s : Finset ι} (hs : s.Nonempty) {d : ι → ℕ} {P : R[X]} (hP : P.Splits)
     (hdeg : P.natDegree ≤ ∑ i ∈ s, d i) :
     ∃ p : ι → R[X], (∀ i ∈ s, (p i).Splits ∧ (p i).natDegree ≤ d i) ∧ ∏ i ∈ s, p i = P := by
-  have hlin (m : Multiset R) : ((m.map fun x ↦ X - C x).prod).Splits :=
-    Splits.multisetProd fun f hf ↦ by
+  classical
+  have hlin (m : Multiset R) : ((m.map fun x ↦ X + C x).prod).Splits ∧
+      ((m.map fun x ↦ X + C x).prod).natDegree ≤ m.card := by
+    refine ⟨Splits.multisetProd fun f hf ↦ ?_, (natDegree_multiset_prod_le _).trans ?_⟩
+    · obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
+      exact Splits.X_add_C x
+    · refine (Multiset.sum_le_card_nsmul _ 1 fun n hn ↦ ?_).trans (by simp)
+      obtain ⟨f, hf, rfl⟩ := Multiset.mem_map.mp hn
       obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
-      exact Splits.X_sub_C x
-  induction hs using Finset.Nonempty.cons_induction generalizing P with
-  | singleton a => exact ⟨fun _ ↦ P, by simpa using ⟨hP, hdeg⟩, by simp⟩
+      rw [natDegree_add_C]
+      exact natDegree_X_le
+  -- `P` is `C c` times a product of at most `Σ_{i ∈ s} d_i` linear factors `X + C x`.
+  obtain ⟨c, m, hm, rfl⟩ : ∃ (c : R) (m : Multiset R),
+      m.card ≤ ∑ i ∈ s, d i ∧ P = C c * (m.map fun x ↦ X + C x).prod := by
+    rcases eq_or_ne P 0 with rfl | hP0
+    · exact ⟨0, 0, by simp, by simp⟩
+    have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne P 0 hP0)
+    obtain ⟨m, hm⟩ := splits_iff_exists_multiset'.mp hP
+    have hmon : (m.map fun x ↦ X + C x).prod.Monic :=
+      monic_multiset_prod_of_monic _ _ fun x _ ↦ monic_X_add_C x
+    refine ⟨_, m, ?_, hm⟩
+    have hc : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hP0
+    rw [hm, mul_comm, hmon.natDegree_mul' (by simpa using hc), natDegree_C, add_zero,
+      natDegree_multiset_prod_of_monic _ fun f hf ↦ by
+        obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
+        exact monic_X_add_C x] at hdeg
+    simpa using hdeg
+  clear hP hdeg
+  induction hs using Finset.Nonempty.cons_induction generalizing m with
+  | singleton a =>
+    refine ⟨fun _ ↦ C c * (m.map fun x ↦ X + C x).prod, fun i hi ↦ ?_, by simp⟩
+    obtain rfl := Finset.mem_singleton.mp hi
+    exact ⟨(hlin m).1.C_mul c,
+      (natDegree_C_mul_le _ _).trans ((hlin m).2.trans (by simpa using hm))⟩
   | cons a s ha _ ih =>
-    classical
-    rw [Finset.sum_cons] at hdeg
-    have hcard := hP.natDegree_eq_card_roots
-    -- The factor at `a` takes a sub-multiset `t` of `min (d a) #P.roots` roots of `P`.
+    rw [Finset.sum_cons] at hm
+    -- The factor at `a` takes a sub-multiset `t` of `min (d a) #m` linear factors.
     obtain ⟨t, ht⟩ := Multiset.card_pos_iff_exists_mem.mp
       (by rw [Multiset.card_powersetCard]; exact Nat.choose_pos (min_le_right _ _) :
-        0 < (Multiset.powersetCard (min (d a) P.roots.card) P.roots).card)
-    obtain ⟨htP, htcard⟩ := Multiset.mem_powersetCard.mp ht
-    have hQdeg : (C P.leadingCoeff * ((P.roots - t).map fun x ↦ X - C x).prod).natDegree ≤
-        ∑ i ∈ s, d i := by
-      refine natDegree_C_mul_le _ _ |>.trans ?_
-      rw [natDegree_multiset_prod_X_sub_C_eq_card, Multiset.card_sub htP]
-      omega
-    obtain ⟨p, hp, hprod⟩ := ih ((hlin _).C_mul _) hQdeg
-    refine ⟨Function.update p a (t.map fun x ↦ X - C x).prod, fun i hi ↦ ?_, ?_⟩
+        0 < (Multiset.powersetCard (min (d a) m.card) m).card)
+    obtain ⟨htm, htcard⟩ := Multiset.mem_powersetCard.mp ht
+    obtain ⟨p, hp, hprod⟩ := ih (m - t) (by rw [Multiset.card_sub htm]; omega)
+    refine ⟨Function.update p a (t.map fun x ↦ X + C x).prod, fun i hi ↦ ?_, ?_⟩
     · rcases Finset.mem_cons.mp hi with rfl | hi
-      · rw [Function.update_self, natDegree_multiset_prod_X_sub_C_eq_card]
-        exact ⟨hlin t, by omega⟩
+      · rw [Function.update_self]
+        exact ⟨(hlin t).1, (hlin t).2.trans (by omega)⟩
       · rw [Function.update_of_ne (ne_of_mem_of_not_mem hi ha)]
         exact hp i hi
     · rw [Finset.prod_cons, Function.update_self, Finset.prod_update_of_notMem ha, hprod]
-      conv_rhs => rw [hP.eq_prod_roots, ← add_tsub_cancel_of_le htP]
+      conv_rhs => rw [← add_tsub_cancel_of_le htm]
       rw [Multiset.map_add, Multiset.prod_add]
       ring
 

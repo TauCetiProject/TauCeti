@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.Geometry.Neuromanifold.Convolution.FilterPolynomial
+import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 import TauCeti.Algebra.Polynomial.RealClosed.Factorization
 import TauCeti.Algebra.Polynomial.Splits
@@ -41,14 +41,15 @@ product of the layers' filter polynomials. Factoring forms over `K`
 * `ConvolutionSpec.realizedFunctions_realizeWeights_eq_range_iff`: it realizes every convolution of
   filter length `k` (it is *filling*) if and only if at most one filter length is even.
 
-Over an arbitrary field, filters whose polynomial splits are always realized: their linear factors
-can be distributed among the layers (`Polynomial.Splits.exists_splits_natDegree_le_and_prod_eq`).
+Over any commutative semiring, filters whose polynomial splits are always realized: their linear
+factors can be distributed among the layers
+(`Polynomial.Splits.exists_splits_natDegree_le_and_prod_eq`).
 When every filter length is `1` or `2`, each layer contributes a factor of degree at most one, and
 these are the only realized filters. This gives two examples of Kohn–Merkh–Montúfar–Trager:
 
-* `ConvolutionSpec.convolution_mem_realizedFunctions_realizeWeights_of_splits`: over a domain,
-  every convolution of filter length `k` whose filter polynomial splits is realized;
-* `ConvolutionSpec.realizedFunctions_realizeWeights_of_filterLength_le_two`: over a field, with
+* `ConvolutionSpec.convolution_mem_realizedFunctions_realizeWeights_of_splits`: every convolution
+  of filter length `k` whose filter polynomial splits is realized;
+* `ConvolutionSpec.realizedFunctions_realizeWeights_of_filterLength_le_two`: over a semifield, with
   filter lengths `1` or `2`, the network realizes exactly these convolutions; for example four
   layers of filter length `2` realize exactly the real quartic forms with only real roots;
 * `ConvolutionSpec.realizedFunctions_realizeWeights_of_depth_two`: two such layers realize exactly
@@ -142,11 +143,27 @@ private theorem evenFilterCount_eq_card_filter_odd {R : Type*} (A : ConvolutionS
 
 section Splits
 
-/-- **Split filters are realized at stride one.** Over a domain, a bias-free convolutional network
-with at least one layer, identity hidden activations, all strides `1`, positive filter lengths and
-a nonempty output realizes every valid convolution of filter length `compositeLength A` whose
-filter polynomial splits: its linear factors can be distributed among the layers. -/
-theorem convolution_mem_realizedFunctions_realizeWeights_of_splits [CommRing K] [IsDomain K]
+/-- A factorization of the filter polynomial of `u` into factors `p i` of degrees below the filter
+lengths gives weights realizing the convolution with filter `u`: layer `i` takes the coefficients
+of `p i`. -/
+private theorem convolution_mem_realizedFunctions_realizeWeights_of_prod_eq [CommSemiring K]
+    [DecidableEq K] (A : ConvolutionSpec K L) (hact : ∀ j, A.activation j = id)
+    (hs : ∀ i, A.stride i = 1) (hk : ∀ i, 0 < A.filterLength i) (hm : 0 < A.width (Fin.last L))
+    {u : Fin A.compositeLength → K} {p : Fin L → K[X]}
+    (hp : ∀ i, (p i).natDegree ≤ A.filterLength i - 1)
+    (hprod : ∏ i, p i = ofFn A.compositeLength u) :
+    convolution (A.width_zero_eq_compositeLength hk hm) u ∈ realizedFunctions A.realizeWeights := by
+  refine (mem_realizedFunctions _ _).mpr ⟨fun i ↦ toFn (A.filterLength i) (p i), ?_⟩
+  rw [A.realizeWeights_eq_convolution hact hk hm, A.compositeFilterPoly_of_stride_eq_one hs,
+    prod_congr rfl fun i _ ↦ ofFn_comp_toFn_eq_id_of_natDegree_lt
+      (Nat.lt_of_le_sub_one (hk i) (hp i)), hprod, toFn_comp_ofFn_eq_id]
+
+/-- **Split filters are realized at stride one.** Over a commutative semiring, a bias-free
+convolutional network with at least one layer, identity hidden activations, all strides `1`,
+positive filter lengths and a nonempty output realizes every valid convolution of filter length
+`compositeLength A` whose filter polynomial splits: its linear factors can be distributed among the
+layers. -/
+theorem convolution_mem_realizedFunctions_realizeWeights_of_splits [CommSemiring K]
     [DecidableEq K] (A : ConvolutionSpec K L) (hL : 0 < L) (hact : ∀ j, A.activation j = id)
     (hs : ∀ i, A.stride i = 1) (hk : ∀ i, 0 < A.filterLength i) (hm : 0 < A.width (Fin.last L))
     {u : Fin A.compositeLength → K} (hu : (ofFn A.compositeLength u).Splits) :
@@ -156,21 +173,17 @@ theorem convolution_mem_realizedFunctions_realizeWeights_of_splits [CommRing K] 
     have := A.compositeLength_of_stride_eq_one hs
     omega
   obtain ⟨p, hp, hprod⟩ := hu.exists_splits_natDegree_le_and_prod_eq ⟨⟨0, hL⟩, mem_univ _⟩ hdeg
-  -- Layer `i` takes the coefficients of the factor `p i`.
-  refine (mem_realizedFunctions _ _).mpr ⟨fun i ↦ toFn (A.filterLength i) (p i), ?_⟩
-  rw [A.realizeWeights_eq_convolution hact hk hm, A.compositeFilterPoly_of_stride_eq_one hs,
-    prod_congr rfl fun i _ ↦ ofFn_comp_toFn_eq_id_of_natDegree_lt
-      (Nat.lt_of_le_sub_one (hk i) (hp i (mem_univ i)).2), hprod, toFn_comp_ofFn_eq_id]
-
-variable [Field K] [DecidableEq K]
+  exact A.convolution_mem_realizedFunctions_realizeWeights_of_prod_eq hact hs hk hm
+    (fun i ↦ (hp i (mem_univ i)).2) hprod
 
 /-- **Networks of filter lengths at most two** (Kohn–Merkh–Montúfar–Trager, Examples 2.4 and 4.3).
-Over a field, a bias-free convolutional network with at least one layer, identity hidden
+Over a semifield, a bias-free convolutional network with at least one layer, identity hidden
 activations, all strides `1`, filter lengths `1` or `2` and a nonempty output realizes exactly the
 valid convolutions of filter length `compositeLength A` whose filter polynomial splits. Over `ℝ`
 these are the filters whose binary form has only real roots on the projective line; for instance
 four layers of filter length `2` realize exactly the quartic forms whose roots are all real. -/
-theorem realizedFunctions_realizeWeights_of_filterLength_le_two (A : ConvolutionSpec K L)
+theorem realizedFunctions_realizeWeights_of_filterLength_le_two [Semifield K] [DecidableEq K]
+    (A : ConvolutionSpec K L)
     (hL : 0 < L) (hact : ∀ j, A.activation j = id) (hs : ∀ i, A.stride i = 1)
     (hk : ∀ i, 0 < A.filterLength i) (hk₂ : ∀ i, A.filterLength i ≤ 2)
     (hm : 0 < A.width (Fin.last L)) :
@@ -192,12 +205,15 @@ theorem realizedFunctions_realizeWeights_of_filterLength_le_two (A : Convolution
     exact (mem_realizedFunctions _ _).mp
       (A.convolution_mem_realizedFunctions_realizeWeights_of_splits hL hact hs hk hm hu)
 
+variable [Field K] [DecidableEq K]
+
 /-- **Two layers of filter length at most two** (Kohn–Merkh–Montúfar–Trager, Example 2.4). Over a
 field of characteristic other than two, a bias-free convolutional network with two layers, identity
 activations, strides `1`, filter lengths `1` or `2` and a nonempty output realizes exactly the
 valid convolutions of filter length `compositeLength A` whose filter polynomial `a X² + b X + c`
-has a square discriminant `b² - 4 a c`. For `a = 0` the discriminant `b²` is always a square: the
-binary form then has its root at infinity. -/
+has a square discriminant `b² - 4 a c`. When both filter lengths are `2`, the filter is a binary
+quadratic form; for `a = 0` its discriminant `b²` is always a square, the form then having a root at
+infinity. -/
 theorem realizedFunctions_realizeWeights_of_depth_two [NeZero (2 : K)] (A : ConvolutionSpec K 2)
     (hact : ∀ j, A.activation j = id) (hs : ∀ i, A.stride i = 1)
     (hk : ∀ i, 0 < A.filterLength i) (hk₂ : ∀ i, A.filterLength i ≤ 2)
@@ -218,13 +234,7 @@ theorem realizedFunctions_realizeWeights_of_depth_two [NeZero (2 : K)] (A : Conv
     omega
   set P := ofFn A.compositeLength u
   -- A polynomial of degree at most two is the quadratic with its first three coefficients.
-  have hPq : P = C (P.coeff 2) * X ^ 2 + C (P.coeff 1) * X + C (P.coeff 0) := by
-    ext (_ | _ | _ | n)
-    · simp
-    · simp
-    · simp
-    · simp [coeff_eq_zero_of_natDegree_lt (hP.trans_le (by omega : 3 ≤ n + 3))]
-  conv_lhs => rw [hPq]
+  conv_lhs => rw [eq_quadratic_of_degree_le_two (degree_le_of_natDegree_le (Nat.le_of_lt_succ hP))]
   exact splits_quadratic_iff_isSquare
 
 /-- **Two layers of filter length at most two over `ℝ`** (Kohn–Merkh–Montúfar–Trager,
@@ -283,12 +293,9 @@ theorem realizedFunctions_realizeWeights_of_stride_eq_one [DecidableEq K] (A : C
       omega
     rw [projectiveRootCount_def, hlen] at hcount
     obtain ⟨p, hpdeg, hprod⟩ := (exists_natDegree_le_and_prod_eq_iff hne _ hPdeg).mpr hcount
-    -- Layer `i` takes the coefficients of the factor `p i`.
-    refine ⟨fun i ↦ toFn (A.filterLength i) (p i), congrArg _ ?_⟩
-    rw [A.compositeFilterPoly_of_stride_eq_one hs,
-      prod_congr rfl fun i _ ↦ ofFn_comp_toFn_eq_id_of_natDegree_lt
-        (Nat.lt_of_le_sub_one (hk i) (hpdeg i (mem_univ i))),
-      hprod, toFn_comp_ofFn_eq_id]
+    simpa only [mem_realizedFunctions, A.realizeWeights_eq_convolution hact hk hm] using
+      A.convolution_mem_realizedFunctions_realizeWeights_of_prod_eq hact hs hk hm
+        (fun i ↦ hpdeg i (mem_univ i)) hprod
 
 /-- **The filling criterion at stride one** (Kohn–Merkh–Montúfar–Trager, Theorem 4.1). Over a real
 closed field, a bias-free convolutional network with at least one layer, identity hidden
