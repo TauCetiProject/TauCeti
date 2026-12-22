@@ -160,16 +160,17 @@ theorem map_unramifiedConstants (f : R →+* S) (x : K(p, k)) :
       ACris.map_unramifiedConstants]
   exact DFunLike.congr_fun h x
 
-include hξ in
-/-- For p-torsion-free untilts, the unramified coefficient map is an embedding. -/
-theorem unramifiedConstants_injective (hp : IsRegular (p : R)) :
+/-- For p-torsion-free untilts, the unramified coefficient map is an embedding
+for any element of Fontaine's kernel. -/
+theorem unramifiedConstants_injective (hξ : _root_.WittVector.fontaineTheta R p ξ = 0)
+    (hp : IsRegular (p : R)) :
     Function.Injective (unramifiedConstants p ξ ι) := by
   have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun h ↦
     (Fact.out : ¬IsUnit (p : R)) (isUnit_of_subsingleton _)
   have : Nontrivial (Localization.Away (p : R)) :=
     (IsLocalization.injective _ (Submonoid.powers_le.mpr hp.mem_nonZeroDivisors)).nontrivial
-  have : Nontrivial (BCrisPlus p ξ) :=
-    (Localization.awayNatCastMap p (ACris.theta p hξ hp)).domain_nontrivial
+  let θ := (_root_.WittVector.fontaineTheta R p).augmentPeriodPDEnvelopeCompletion hξ hp
+  have : Nontrivial (BCrisPlus p ξ) := (Localization.awayNatCastMap p θ).domain_nontrivial
   exact (unramifiedConstants p ξ ι).injective
 
 end BCrisPlus
