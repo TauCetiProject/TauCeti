@@ -123,7 +123,8 @@ theorem ρ_orthogonalDiagonalReflection_mem_compactWeightSpace
 
 /-- The reflection `A = diag(1, -1)` acts by an involution. -/
 @[simp]
-theorem ρ_orthogonalDiagonalReflection_apply_self (M : GKModule (orthogonalAd (Fin 2)) V) (v : V) :
+theorem ρ_orthogonalDiagonalReflection_ρ_orthogonalDiagonalReflection
+    (M : GKModule (orthogonalAd (Fin 2)) V) (v : V) :
     M.ρ (orthogonalDiagonalReflection ℝ 1) (M.ρ (orthogonalDiagonalReflection ℝ 1) v) = v := by
   rw [← mul_apply_eq_comp, ← map_mul, orthogonalDiagonalReflection_mul_self, map_one,
     one_apply_eq_self]

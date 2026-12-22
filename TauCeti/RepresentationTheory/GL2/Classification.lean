@@ -294,7 +294,8 @@ private theorem isWeightFamily_ladderFamily (h : M.HasCompactWeights) {k : ℂ}
       · simp [ladder, h2]
   · obtain ⟨n, rfl | rfl⟩ := exists_eq_of_mem_discreteSeriesWeights hℓ
     · rw [hneg, neg_one_pow_smul_smul, ladderFamily_natCast]
-    · rw [hneg, neg_neg, map_smul, ρ_orthogonalDiagonalReflection_apply_self, ladderFamily_natCast]
+    · rw [hneg, neg_neg, map_smul, ρ_orthogonalDiagonalReflection_ρ_orthogonalDiagonalReflection,
+        ladderFamily_natCast]
 
 /-! ### Finding a ladder that closes -/
 
@@ -317,7 +318,7 @@ private theorem exists_least_weight [Nontrivial V] (h : M.HasCompactWeights) :
       · refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
         have := ρ_orthogonalDiagonalReflection_mem_compactWeightSpace hv
         rw [neg_neg, hall, Submodule.mem_bot] at this
-        rw [← M.ρ_orthogonalDiagonalReflection_apply_self v, this, map_zero]
+        rw [← M.ρ_orthogonalDiagonalReflection_ρ_orthogonalDiagonalReflection v, this, map_zero]
     have := h.iSup_compactWeightSpace_eq_top
     simp [hall'] at this
   exact ⟨Nat.find hex, Nat.find_spec hex, fun j hj ↦ not_not.1 (Nat.find_min hex hj)⟩
@@ -329,7 +330,8 @@ private theorem exists_ladderCloses_zero (k : ℂ) {v : V} (hv : v ∈ M.compact
   have hAv := ρ_orthogonalDiagonalReflection_mem_compactWeightSpace hv
   rw [Nat.cast_zero, neg_zero] at hAv
   obtain ⟨w, hw, hw0, h | h⟩ := Module.End.exists_eigenvector_of_apply_apply_eq_sq_smul (c := 1)
-    (by rw [ρ_orthogonalDiagonalReflection_apply_self, one_pow, one_smul]) hv hAv hv0
+    (by rw [ρ_orthogonalDiagonalReflection_ρ_orthogonalDiagonalReflection, one_pow, one_smul])
+    hv hAv hv0
   · exact ⟨0, w, hw0, hw, .inl ⟨rfl, by simpa using h⟩⟩
   · exact ⟨1, w, hw0, hw, .inl ⟨rfl, by simpa [ZMod.val_one] using h⟩⟩
 
@@ -345,7 +347,8 @@ private theorem exists_ladderCloses_one (h : M.HasCompactWeights) {k : ℂ}
     simp only [T, LinearMap.comp_apply, LieModule.toEnd_apply_apply]
   have hT : T (T v) = ((k - 1) / 2) ^ 2 • v := by
     rw [hT_apply, hT_apply, ρ_orthogonalDiagonalReflection_lie_compactCartanY,
-      ρ_orthogonalDiagonalReflection_apply_self, h.lie_compactCartanX_lie_compactCartanY (hc _) hv]
+      ρ_orthogonalDiagonalReflection_ρ_orthogonalDiagonalReflection,
+      h.lie_compactCartanX_lie_compactCartanY (hc _) hv]
     congr 1
     push_cast
     ring
