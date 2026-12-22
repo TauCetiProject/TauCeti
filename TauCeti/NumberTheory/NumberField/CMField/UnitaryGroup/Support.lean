@@ -81,6 +81,9 @@ the canonical cut along `S ∪ conj S`.
   under those trivial on `S` is right invariant under `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
+* `TauCeti.finiteAdelicUnitaryGroup.mul_cut_eq_cut_mul_of_cut_eq`,
+  `TauCeti.adelicUnitaryGroup.mul_cut_eq_cut_mul_of_cut_eq`: if `h` and `g` have the same cut along
+  `S` and `g y = z g`, then `h · cut_S(y) = cut_S(z) · h`.
 * `TauCeti.finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn`: an element
   supported on any set `T` of places, stable under conjugation or not, is its own cut along the
   indicator of `T` in `GL_n(𝔸_f)`.
@@ -156,6 +159,10 @@ leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from grh-lean), which keeps the components on `S ∪ conj S`; here it is the composite of
 `finitePart`, the cut of `G_f` and `ofFinite`, for `S` stable under conjugation.
+
+`TauCeti.adelicUnitaryGroup.mul_cut_eq_cut_mul_of_cut_eq` is adapted from the step `h_comm` of
+`New.Exchange.centreCoeff_mul_radicalCentre` in the same file of
+leanprover-community/riemann-hypothesis, where it is shown place by place.
 
 `TauCeti.adelicUnitaryGroup.apply_ofFinite_mul_eq` is adapted from the step `h_agree` of
 `New.Exchange.IsAutFunction.apply_eq_apply_one` in
@@ -458,6 +465,25 @@ theorem cut_compl_mul_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace
     cut E ι Sᶜ (by rw [Set.preimage_compl, hS]) g * cut E ι S hS g = g :=
   (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left (cut_mem_supportedOn _ g)
     (cut_mem_supportedOn hS g)).eq.trans (cut_mul_cut_compl hS g)
+
+/-- **Moving a cut past a point with the same cut.** If `h` and `g` in `G_f` have the same cut
+along a conjugation-stable set `S` of finite places and `g y = z g`, then
+`h · cut_S(y) = cut_S(z) · h`. -/
+theorem mul_cut_eq_cut_mul_of_cut_eq {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) {g h y z : finiteAdelicUnitaryGroup E ι}
+    (hgh : cut E ι S hS h = cut E ι S hS g) (hyz : g * y = z * g) :
+    h * cut E ι S hS y = cut E ι S hS z * h := by
+  have he := FiniteAdeleRing.isIdempotentElem_indicatorOne (R := 𝓞 E) (K := E) S
+  have hmat (x : finiteAdelicUnitaryGroup E ι) :
+      ((cut E ι S hS x : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) =
+        he.cut ((x : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
+    rw [val_cut, he.cut_apply]
+  refine Subtype.ext (Units.ext ?_)
+  simp only [Subgroup.coe_mul, Units.val_mul, hmat]
+  refine he.mul_cut_eq_cut_mul_of_cut_eq (g := ((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]))
+    (by rw [← hmat, ← hmat, hgh]) ?_
+  simpa only [Subgroup.coe_mul, Units.val_mul] using
+    congrArg (fun x : finiteAdelicUnitaryGroup E ι ↦ ((x : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])) hyz
 
 /-! ### Cuts and the integral subgroup `K₀` -/
 
@@ -819,5 +845,19 @@ theorem apply_mul_ofFinite_eq_of_mem_integralAdelicUnitaryGroup {s : ι → ℤ�
       finiteAdelicUnitaryGroup.cut_mem_supportedOn hS k⟩,
     hfK _ ⟨finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup _ hk,
       finiteAdelicUnitaryGroup.cut_mem_supportedOn _ k⟩]
+
+/-- **Moving a cut past a point with the same cut.** If `h` and `g` in `G(s)` have the same cut
+along a conjugation-stable set `S` of finite places and `g y = z g`, then
+`h · cut_S(y) = cut_S(z) · h`. -/
+theorem mul_cut_eq_cut_mul_of_cut_eq {s : ι → ℤˣ} {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) {g h y z : adelicUnitaryGroup E s}
+    (hgh : cut E s S hS h = cut E s S hS g) (hyz : g * y = z * g) :
+    h * cut E s S hS y = cut E s S hS z * h := by
+  have hf := finiteAdelicUnitaryGroup.mul_cut_eq_cut_mul_of_cut_eq hS
+    (by simpa only [finitePart_cut] using congrArg (finitePart E s) hgh)
+    (by simpa only [map_mul] using congrArg (finitePart E s) hyz)
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simp [cut_apply]
+  · simpa [cut_apply] using congrArg (fun x : finiteAdelicUnitaryGroup E ι ↦ (x : GL ι 𝔸ᶠ[E])) hf
 
 end TauCeti.adelicUnitaryGroup
