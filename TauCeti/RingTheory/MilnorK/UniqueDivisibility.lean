@@ -126,8 +126,7 @@ private theorem exists_ringHom_addMonoidHom_nsmul_eq (q : MilnorK R →+* A) {m 
     upperTriangular.comp ((of.comp τ.toAdditive).prod ((of.comp ρ.toAdditive).prod of))
   have hf (u : Rˣ) :
       f (.ofMul u) = upperTriangular (T (ofUnit u), q (ofUnit (ρ u)), q (ofUnit u)) := by
-    rw [hT]
-    rfl
+    simp [f, of, hT]
   let D : MilnorK R →+* Matrix (Fin 2) (Fin 2) A := lift f fun a b h ↦ by
     rw [hf, hf, upperTriangular_mul, ← map_mul T, ← map_mul q (ofUnit a),
       ofUnit_mul_ofUnit_of_add_eq_one h, hT, hρ a b h, map_zero, map_zero]
@@ -248,17 +247,6 @@ private theorem ofUnit_mul_ofUnit_norm_eq_zero {K : Type*} [Field K] [Algebra F 
     (degreeOneEquiv (.ofMul u)) 0 (by simp [hau])
   simpa [simpleTransfer_degreeOneEquiv] using hproj.symm
 
-/-- The norm of `1 - ξ a` from `F⟮ξ⟯` is `a ^ d g(a⁻¹)`, where `g` is the minimal polynomial of `ξ`
-and `d` is its degree. -/
-private theorem norm_one_sub_gen_mul_algebraMap {K : Type*} [Field K] [Algebra F K] {ξ : K}
-    (h : IsIntegral F ξ) (a : Fˣ) :
-    Algebra.norm F (1 - IntermediateField.AdjoinSimple.gen F ξ * algebraMap F F⟮ξ⟯ a) =
-      a ^ (minpoly F ξ).natDegree * (minpoly F ξ).eval ((a⁻¹ : Fˣ) : F) := by
-  have hsub := (IntermediateField.adjoin.powerBasis h).norm_algebraMap_sub_gen ((a⁻¹ : Fˣ) : F)
-  rw [IntermediateField.adjoin.powerBasis_gen h, IntermediateField.minpoly_gen] at hsub
-  rw [← hsub, ← IntermediateField.adjoin.finrank h, ← Algebra.norm_algebraMap, ← map_mul, mul_sub,
-    ← map_mul, Units.mul_inv, map_one, mul_comm]
-
 /-- If `g` is a monic irreducible divisor of `X ^ M - 1` of degree `d`, then
 `{α}{α ^ d g(α⁻¹)} = 0`: the second entry is the norm of `1 - ξ α` for a root `ξ` of `g`. -/
 private theorem ofUnit_mul_ofUnit_eq_zero_of_irreducible {M : ℕ} (hM : IsUnit (M : O)) {a : O}
@@ -273,8 +261,8 @@ private theorem ofUnit_mul_ofUnit_eq_zero_of_irreducible {M : ℕ} (hM : IsUnit 
   have hM0 : M ≠ 0 := by
     rintro rfl
     simpa using hM.map (algebraMap O F)
-  have hN := norm_one_sub_gen_mul_algebraMap hint α
-  rw [hmin, ← he] at hN
+  have hN := (IntermediateField.adjoin.powerBasis hint).norm_one_sub_gen_mul_algebraMap α
+  rw [IntermediateField.adjoin.powerBasis_gen, IntermediateField.minpoly_gen, hmin, ← he] at hN
   have : FiniteDimensional F F⟮ξ⟯ := IntermediateField.adjoin.finiteDimensional hint
   have hu0 : 1 - IntermediateField.AdjoinSimple.gen F ξ * algebraMap F F⟮ξ⟯ α ≠ 0 := fun h0 ↦
     e.ne_zero (by rw [← hN, h0, Algebra.norm_zero])
@@ -445,6 +433,57 @@ private theorem ofUnit_mul_ofUnit_ρ_eq_zero {a b : Fˣ} (hab : (a : F) + b = 1)
   rw [Units.val_one, one_mul, ← Units.val_pow_eq_pow_val, s.ρ_pow_eq hb, ← hab,
     add_sub_cancel_right]
 
+omit [HenselianRing v.valuationSubring (maximalIdeal v.valuationSubring)] in
+/-- For a unit `c` of the valuation ring, `τ c` is a unit of the valuation ring with the same
+residue. -/
+private theorem exists_coe_eq_τ (c : v.valuationSubring.unitGroup) :
+    ∃ d : v.valuationSubring.unitGroup, (d : Fˣ) = s.τ c ∧
+      v.valuationSubring.unitGroupToResidueFieldUnits d =
+        v.valuationSubring.unitGroupToResidueFieldUnits c := by
+  let r : v.valuationSubring.unitGroup :=
+    ⟨s.ρ c, v.valuationSubring.principal_units_le_units (s.ρ_mem c)⟩
+  have hr : v.valuationSubring.unitGroupToResidueFieldUnits r = 1 := by
+    rw [← MonoidHom.mem_ker, ValuationSubring.ker_unitGroupToResidueFieldUnits]
+    exact s.ρ_mem c
+  refine ⟨c / r ^ m, ?_, by rw [map_div, map_pow, hr, one_pow, div_one]⟩
+  rw [Subgroup.coe_div, Subgroup.coe_pow]
+  exact div_eq_iff_eq_mul.2 (s.mul_pow c).symm
+
+include hN in
+/-- The map `τ` respects the Steinberg relation of the residue field: `{τ c, τ e} = 0` for units `c`
+and `e` of the valuation ring whose residues add up to `1`. -/
+private theorem ofUnit_τ_mul_ofUnit_τ_eq_zero_of_residue_add_eq_one
+    {c e : v.valuationSubring.unitGroup}
+    (h : (v.valuationSubring.unitGroupToResidueFieldUnits c : ResidueField v.valuationSubring) +
+      v.valuationSubring.unitGroupToResidueFieldUnits e = 1) :
+    ofUnit (s.τ c) * ofUnit (s.τ e) = 0 := by
+  -- Compare `e` with the unit `f = 1 - τ c`, which has the same residue.
+  have hπ (a : v.valuationSubring.unitGroup) :
+      (v.valuationSubring.unitGroupToResidueFieldUnits a : ResidueField v.valuationSubring) =
+        IsLocalRing.residue v.valuationSubring (v.valuationSubring.unitGroupMulEquiv a) :=
+    v.valuationSubring.coe_unitGroupToResidueFieldUnits_apply a
+  obtain ⟨d, hd, hdc⟩ := s.exists_coe_eq_τ c
+  have hres : IsLocalRing.residue v.valuationSubring
+      (1 - (v.valuationSubring.unitGroupMulEquiv d : v.valuationSubring)) =
+        v.valuationSubring.unitGroupToResidueFieldUnits e := by
+    rw [_root_.map_sub, _root_.map_one, ← hπ, hdc, ← h, add_sub_cancel_left]
+  obtain ⟨f, hf⟩ := (IsLocalRing.residue_ne_zero_iff_isUnit _).1 (hres ▸ Units.ne_zero _)
+  obtain ⟨f, rfl⟩ := v.valuationSubring.unitGroupMulEquiv.surjective f
+  have hdf : ((d : Fˣ) : F) + (f : Fˣ) = 1 := by
+    simpa [eq_sub_iff_add_eq'] using congrArg (algebraMap v.valuationSubring F) hf
+  have hef : s.τ e = s.τ f := by
+    rw [← div_eq_one, ← map_div, ← Subgroup.coe_div]
+    refine s.τ_eq_one _ ?_
+    rw [← Subgroup.coe_subtype, ← Subgroup.mem_comap,
+      ← ValuationSubring.ker_unitGroupToResidueFieldUnits, MonoidHom.mem_ker, map_div, div_eq_one]
+    exact Units.ext (by rw [← hres, ← hf, hπ])
+  have hf0 : ofUnit (s.τ c) * ofUnit (f : Fˣ) = 0 := hd ▸ ofUnit_mul_ofUnit_of_add_eq_one hdf
+  have hρ : ofUnit (s.τ c) * ofUnit (s.ρ f) = 0 :=
+    ofUnit_mul_ofUnit_eq_zero_of_mem_principalUnitGroup v hN
+      (s.τ_pow c ((v.mem_unitGroup_iff_ord_eq_zero _).1 c.property)) (s.ρ_mem _)
+  rw [hef, eq_sub_of_add_eq (s.ofUnit_τ_add_nsmul_ofUnit_ρ f), mul_sub, mul_smul_comm, hf0, hρ,
+    smul_zero, sub_zero]
+
 include hN in
 /-- When the residue field is finite, `{τ a, τ b} = 0` for units `a` and `b` of the valuation ring:
 these symbols define a Steinberg pairing on the residue field. -/
@@ -455,14 +494,9 @@ private theorem ofUnit_τ_mul_ofUnit_τ_eq_zero [Finite (ResidueField v.valuatio
   let π : U →* (ResidueField v.valuationSubring)ˣ :=
     v.valuationSubring.unitGroupToResidueFieldUnits
   have hπ : Function.Surjective π := v.valuationSubring.surjective_unitGroupToResidueFieldUnits
-  have hker (c : U) : c ∈ π.ker ↔ (c : Fˣ) ∈ v.valuationSubring.principalUnitGroup := by
-    rw [ValuationSubring.ker_unitGroupToResidueFieldUnits, Subgroup.mem_comap, Subgroup.coe_subtype]
-  have hres (c : U) : (π c : ResidueField v.valuationSubring) =
-      IsLocalRing.residue v.valuationSubring
-        (v.valuationSubring.unitGroupMulEquiv c : v.valuationSubring) :=
-    v.valuationSubring.coe_unitGroupToResidueFieldUnits_apply c
   -- The map `τ` on units of the valuation ring factors through the residue field.
-  let ω := π.liftOfSurjective hπ ⟨s.τ.comp U.subtype, fun c hc ↦ s.τ_eq_one _ ((hker c).1 hc)⟩
+  let ω := π.liftOfSurjective hπ ⟨s.τ.comp U.subtype, fun c hc ↦ s.τ_eq_one _ <| by
+    rwa [ValuationSubring.ker_unitGroupToResidueFieldUnits] at hc⟩
   have hω (c : U) : ω (π c) = s.τ c := π.liftOfRightInverse_comp_apply _ _ _ c
   have hc : IsSteinbergPairing fun x y ↦ ofUnit (ω x) * ofUnit (ω y) :=
     { map_mul_left x y z := by rw [map_mul, ofUnit_mul, add_mul]
@@ -471,30 +505,9 @@ private theorem ofUnit_τ_mul_ofUnit_τ_eq_zero [Finite (ResidueField v.valuatio
       map_one_right x := by simp
       map_add_eq_one x y hxy := by
         obtain ⟨c, rfl⟩ := hπ x
-        -- Lift `x` to the root of unity `τ c` and `y` to `1 - τ c`.
-        have hcd : (c : Fˣ) / s.τ c = s.ρ c ^ m := div_eq_of_eq_mul' (s.mul_pow c).symm
-        have hρ := pow_mem (s.ρ_mem c) m
-        have hdU : s.τ c ∈ U := by
-          rw [← div_div_cancel (c : Fˣ) (s.τ c), hcd]
-          exact div_mem c.property (v.valuationSubring.principal_units_le_units hρ)
-        have hπd : π c = π ⟨s.τ c, hdU⟩ := by
-          rw [← div_eq_one, ← map_div, ← MonoidHom.mem_ker, hker, Subgroup.coe_div, hcd]
-          exact hρ
-        let d := v.valuationSubring.unitGroupMulEquiv ⟨s.τ c, hdU⟩
-        have hy : IsLocalRing.residue v.valuationSubring (1 - d) = y := by
-          rw [_root_.map_sub, _root_.map_one, sub_eq_iff_eq_add', ← hxy, hπd, hres]
-        obtain ⟨e, he⟩ : IsUnit (1 - (d : v.valuationSubring)) :=
-          (IsLocalRing.residue_ne_zero_iff_isUnit _).1 (hy ▸ y.ne_zero)
-        obtain ⟨e, rfl⟩ := v.valuationSubring.unitGroupMulEquiv.surjective e
-        obtain rfl : π e = y := Units.ext (by rw [← hy, ← he, hres])
-        have h0 : ofUnit (s.τ c) * ofUnit (e : Fˣ) = 0 :=
-          ofUnit_mul_ofUnit_of_add_eq_one <| by
-            have h := congrArg (algebraMap v.valuationSubring F) he
-            simpa [d, eq_sub_iff_add_eq'] using h
-        rwa [← s.mul_pow e, ofUnit_mul, ofUnit_pow, mul_add, mul_smul_comm,
-          ofUnit_mul_ofUnit_eq_zero_of_mem_principalUnitGroup v hN
-            (s.τ_pow c ((v.mem_unitGroup_iff_ord_eq_zero _).1 c.property)) (s.ρ_mem _), smul_zero,
-          add_zero, ← hω, ← hω] at h0 }
+        obtain ⟨e, rfl⟩ := hπ y
+        rw [hω, hω]
+        exact s.ofUnit_τ_mul_ofUnit_τ_eq_zero_of_residue_add_eq_one hN hxy }
   have h := hc.eq_zero_of_finite (π ⟨a, (v.mem_unitGroup_iff_ord_eq_zero a).2 ha⟩)
     (π ⟨b, (v.mem_unitGroup_iff_ord_eq_zero b).2 hb⟩)
   rwa [hω, hω] at h
@@ -519,12 +532,15 @@ private theorem map_ofUnit_τ_mul_map_ofUnit_τ [Finite (ResidueField v.valuatio
   have neg {a b : Fˣ} (hab : (a : F) + b = 1) (ha : v.ord (a : F) < 0) :
       q (ofUnit (s.τ a)) * q (ofUnit (s.τ b)) = 0 := by
     obtain ⟨c, hc, -, rfl⟩ := v.exists_eq_neg_mul_of_add_eq_one hab ha
-    have h1 := eq_sub_of_add_eq (s.ofUnit_τ_add_nsmul_ofUnit_ρ (-1))
     -- `{τ a, τ b} = {τ a, -1} + {τ a, τ a} = 2 {τ a, -1}` up to a multiple of `{τ a, ρ (-1)}`.
-    rw [map_mul, map_mul, s.τ_eq_one c hc, mul_one, ofUnit_mul, h1, map_add, mul_add, map_sub,
-      mul_sub, map_nsmul, mul_smul_comm, hq', smul_zero, sub_zero, ← map_mul, ← map_mul,
-      ofUnit_mul_ofUnit_self, ← map_add, ← two_nsmul, ← mul_smul_comm, two_nsmul_ofUnit_neg_one,
-      mul_zero, map_zero]
+    have h1 : ofUnit (s.τ a) * ofUnit (s.τ (-1 * a * c)) =
+        ofUnit (s.τ a) * (2 • ofUnit (-1)) - m • (ofUnit (s.τ a) * ofUnit (s.ρ (-1))) := by
+      simp only [map_mul, s.τ_eq_one c hc, mul_one, ofUnit_mul,
+        eq_sub_of_add_eq (s.ofUnit_τ_add_nsmul_ofUnit_ρ (-1)), mul_add, mul_sub, mul_smul_comm,
+        ofUnit_mul_ofUnit_self]
+      abel
+    rw [← map_mul, h1, two_nsmul_ofUnit_neg_one]
+    simp [hq']
   have hba : (b : F) + a = 1 := by rw [add_comm, hab]
   rcases lt_trichotomy (v.ord (a : F)) 0 with ha | ha | ha
   · exact neg hab ha
@@ -554,8 +570,8 @@ private theorem map_ofUnit_τ_mul_map_ofUnit_ρ_add {a b : Fˣ} (hab : (a : F) +
       rw [add_smul, one_smul, ← h2, ← add_zero (_ + (_ + _)), ← h0]
       simp only [map_mul, ofUnit_mul, mul_add]
       abel
-    rw [← map_mul, ← map_mul, ← map_add, h3, map_add, map_nsmul, map_mul, map_mul, hq',
-      hq _ (s.ρ_mem a), smul_zero, add_zero]
+    rw [← map_mul, ← map_mul, ← map_add, h3]
+    simp [hq', hq _ (s.ρ_mem a)]
   · -- `τ a` is a root of unity, and `b = 1 - τ a (ρ a) ^ m`.
     rw [← map_mul, ← map_mul,
       ofUnit_mul_ofUnit_eq_zero_of_mem_principalUnitGroup v hN (s.τ_pow a ha) (s.ρ_mem b),

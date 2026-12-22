@@ -116,8 +116,7 @@ theorem normResidueHom_natCard_residueField_sub_one_eq_zero_iff {t : Kˣ}
       fun x ↦ v.milnorResidue_mem_degree t ht ((degreeTwoEquiv K).symm x).property
   have hδ (x : SymbolGroup K) :
       x ∈ δ.ker ↔ v.milnorResidue t ht ((degreeTwoEquiv K).symm x) = 0 := by
-    rw [AddMonoidHom.mem_ker, Subtype.ext_iff]
-    rfl
+    simp [δ]
   have hcard : Nat.card (degree (ResidueField v.valuationSubring) 1) = Nat.card 𝓀[K] - 1 := by
     rw [Nat.card_congr (degreeOneEquiv.toEquiv.symm.trans Additive.toMul), Nat.card_units]
     -- `𝒪[K]` and `(valuation K).valuationSubring` are the same subtype with the same structure.
