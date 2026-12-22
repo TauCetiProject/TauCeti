@@ -13,17 +13,17 @@ public import TauCeti.Topology.Algebra.PointTopology.Smooth.TangentSpace
 
 Let `K` be a complete nontrivially normed field and `G = Spec H` a smooth affine group, or monoid,
 over `K`. The identity of `G(K)` is the counit of `H`, and `TauCeti.Bialgebra.CotangentSpace K H` is
-the cotangent space there. In an analytic chart `e` of `G(K)` at the identity, the space of
-coordinates is the `K`-linear dual of this cotangent space
-(`TauCeti.PointTopology.IsAnalyticChart.tangentEquivOne`): the derivative of a coordinate `h ∈ H`
-evaluates a tangent vector on the cotangent class of `h`.
+the cotangent space there. So for an analytic chart `e` of `G(K)` at the identity,
+`TauCeti.PointTopology.IsAnalyticChart.tangentEquiv` identifies the space of coordinates with the
+`K`-linear dual of this cotangent space, and the derivative of a coordinate `h ∈ H` evaluates a
+tangent vector on the cotangent class of `h`
+(`TauCeti.PointTopology.IsAnalyticChart.tangentEquiv_cotangentMap`).
 
 Through `Derivation.cotangentLinearEquiv` this compares the tangent space of `G(K)` at the identity
 with the Lie algebra of `G`, the derivations of `H` with values in the counit module: a coordinate
 vector `v` acts on `H` by differentiating evaluations in the direction `v`
-(`TauCeti.PointTopology.IsAnalyticChart.cotangentLinearEquiv_tangentEquivOne`). In particular an
-analytic chart at the identity has as many coordinates as the dimension of the Lie algebra. The
-characteristic of `K` is arbitrary.
+(`TauCeti.PointTopology.IsAnalyticChart.cotangentLinearEquiv_tangentEquiv`). The characteristic of
+`K` is arbitrary.
 
 ## References
 
@@ -41,19 +41,12 @@ variable {K H E : Type*} [NontriviallyNormedField K] [CompleteSpace K] [CommRing
   [_root_.Bialgebra K H] [Algebra.Smooth K H] [NormedAddCommGroup E] [NormedSpace K E]
   {e : OpenPartialHomeomorph (H →ₐ[K] K) E}
 
-/-- **The tangent space at the identity of `G(K)`.** For an analytic chart `e` at the identity, a
-coordinate vector `v` corresponds to the functional on the cotangent space of `H` that sends the
-class of `h` to the derivative of the evaluation at `h` in the direction `v`. -/
-noncomputable def tangentEquivOne (he : IsAnalyticChart e)
-    (h₁ : _root_.Bialgebra.counitAlgHom K H ∈ e.source) :
-    E ≃ₗ[K] Module.Dual K (Bialgebra.CotangentSpace K H) :=
-  he.tangentEquiv h₁
-
-/-- The derivative of a coordinate `h` evaluates a tangent vector on the cotangent class of `h`. -/
+/-- **The tangent space at the identity of `G(K)`.** The tangent vector of a coordinate vector `v`
+sends the cotangent class of `h` to the derivative of the coordinate `h` in the direction `v`. -/
 @[simp]
-theorem tangentEquivOne_cotangentMap (he : IsAnalyticChart e)
+theorem tangentEquiv_cotangentMap (he : IsAnalyticChart e)
     (h₁ : _root_.Bialgebra.counitAlgHom K H ∈ e.source) (v : E) (h : H) :
-    he.tangentEquivOne h₁ v (Bialgebra.cotangentMap K H h) =
+    he.tangentEquiv h₁ v (Bialgebra.cotangentMap K H h) =
       fderiv K (fun w ↦ e.symm w h) (e (_root_.Bialgebra.counitAlgHom K H)) v := by
   rw [Bialgebra.cotangentMap_apply]
   refine (he.tangentEquiv_toCotangent h₁ v _).trans ?_
@@ -61,18 +54,11 @@ theorem tangentEquivOne_cotangentMap (he : IsAnalyticChart e)
 
 /-- The derivation of `H` attached to a coordinate vector `v` differentiates evaluations in the
 direction `v`. -/
-theorem cotangentLinearEquiv_tangentEquivOne (he : IsAnalyticChart e)
+theorem cotangentLinearEquiv_tangentEquiv (he : IsAnalyticChart e)
     (h₁ : _root_.Bialgebra.counitAlgHom K H ∈ e.source) (v : E) (h : H) :
     Bialgebra.CounitAlgebra.algEquivSelf K H K
-        (Derivation.cotangentLinearEquiv (he.tangentEquivOne h₁ v) h) =
+        (Derivation.cotangentLinearEquiv (he.tangentEquiv h₁ v) h) =
       fderiv K (fun w ↦ e.symm w h) (e (_root_.Bialgebra.counitAlgHom K H)) v := by
-  rw [Derivation.algEquivSelf_cotangentLinearEquiv_apply, tangentEquivOne_cotangentMap]
-
-/-- An analytic chart at the identity has as many coordinates as the dimension of the cotangent
-space there. -/
-theorem finrank_eq_finrank_cotangentSpace (he : IsAnalyticChart e)
-    (h₁ : _root_.Bialgebra.counitAlgHom K H ∈ e.source) :
-    Module.finrank K E = Module.finrank K (Bialgebra.CotangentSpace K H) :=
-  he.finrank_eq_finrank_cotangent h₁
+  rw [Derivation.algEquivSelf_cotangentLinearEquiv_apply, tangentEquiv_cotangentMap]
 
 end TauCeti.PointTopology.IsAnalyticChart

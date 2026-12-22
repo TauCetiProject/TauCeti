@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.RingTheory.Ideal.Cotangent
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Smooth.AnalyticChart
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.RingTheory.Kaehler.Section
+import TauCeti.Topology.Algebra.PointTopology.Smooth.Chart
 
 /-!
 # The tangent space of the points of a smooth algebra
@@ -198,7 +200,7 @@ theorem tangentMap_bijective (he : IsAnalyticChart e) (hx : x ∈ e.source) :
     Function.Bijective (he.tangentMap hx) := by
   refine ⟨he.tangentMap_injective hx, ?_⟩
   -- in a chart with as many coordinates as the dimension of the cotangent space, count dimensions
-  obtain ⟨e₀, hx₀, he₀⟩ := Algebra.Smooth.exists_isAnalyticChart x
+  obtain ⟨e₀, _, _, hx₀, -, -, -, he₀⟩ := Algebra.Smooth.exists_openPartialHomeomorph_points x
   have hs : Function.Surjective (he₀.tangentMap hx₀) :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
       rw [Module.finrank_fin_fun, Subspace.dual_finrank_eq])).1 (he₀.tangentMap_injective hx₀)

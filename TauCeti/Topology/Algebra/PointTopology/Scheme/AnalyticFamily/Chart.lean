@@ -203,7 +203,8 @@ theorem exists_openPartialHomeomorph_sectionValue {x : Points (R := K) f} {U : X
     rw [OpenPartialHomeomorph.liftOpenEmbedding_apply, he, sectionValue_chartPoint f hW hWU hi]
   · rw [OpenPartialHomeomorph.liftOpenEmbedding_target] at hw
     rw [OpenPartialHomeomorph.liftOpenEmbedding_symm, chartPoint_eq_map_comp_homEquivAlgHom_symm]
-    exact (isAnalyticFamilyAt_homEquivAlgHom_symm_iff.mpr (han w hw)).map hW.fromSpec hi
+    exact (isAnalyticFamilyAt_homEquivAlgHom_symm_iff.mpr fun a ↦
+      han.analyticAt_symm_apply hw a).map hW.fromSpec hi
 
 /-- **Analytic charts on a smooth curve.** On a scheme smooth of relative dimension one over
 `Spec K`, every `K`-point `x` lies in the source of a chart given by a regular function `t` on an

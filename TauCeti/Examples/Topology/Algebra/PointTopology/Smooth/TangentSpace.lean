@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+public import TauCeti.Algebra.Polynomial.Laurent.Smooth
 public import TauCeti.Topology.Algebra.PointTopology.Localization
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.TangentSpace
 
 /-!
@@ -62,27 +62,10 @@ example [CompleteSpace K] (x : K[X] →ₐ[K] K) (hx : x ∈ (lineChart (K := K)
   rw [h, fderiv_sub_const]
   simp
 
-/-- The constants of `K[T;T⁻¹]` are those of `K[X]`. -/
-instance isScalarTower_laurent : IsScalarTower K K[X] K[T;T⁻¹] :=
-  .of_algebraMap_eq fun r ↦ by
-    rw [LaurentPolynomial.algebraMap_eq_toLaurent, Polynomial.algebraMap_apply,
-      Polynomial.toLaurent_C]
-    rfl
-
-/-- The multiplicative group is smooth. -/
-instance smooth_laurent : Algebra.Smooth K K[T;T⁻¹] :=
-  have : Algebra.Etale K[X] K[T;T⁻¹] := .of_isLocalizationAway (X : K[X])
-  .comp K K[X] K[T;T⁻¹]
-
-private theorem isOpenEmbedding_val_units : IsOpenEmbedding (Units.val : Kˣ → K) :=
-  ⟨Units.isEmbedding_val₀, by
-    convert isOpen_ne (x := (0 : K)) using 1
-    exact Set.ext fun _ ↦ isUnit_iff_ne_zero⟩
-
 /-- Evaluation at `T` on the points of the multiplicative group. -/
 noncomputable def unitsChart : OpenPartialHomeomorph (K[T;T⁻¹] →ₐ[K] K) K :=
   (localizationAwayXHomeomorph K K[T;T⁻¹] K).toOpenPartialHomeomorph.trans
-    (isOpenEmbedding_val_units.toOpenPartialHomeomorph _)
+    (Units.isOpenEmbedding_val.toOpenPartialHomeomorph _)
 
 /-- The chart of the multiplicative group is evaluation at `T`. -/
 theorem unitsChart_apply (x : K[T;T⁻¹] →ₐ[K] K) : unitsChart x = x (T 1) := by
@@ -147,25 +130,25 @@ variable [CompleteSpace K]
 /-- The coordinate `T` of the multiplicative group has derivative `1` at the identity: it is dual to
 the class of `T - 1`. -/
 example (v : K) :
-    isAnalyticChart_unitsChart.tangentEquivOne counitAlgHom_mem_unitsChart_source v
+    isAnalyticChart_unitsChart.tangentEquiv counitAlgHom_mem_unitsChart_source v
       (Bialgebra.cotangentMap K _ (T 1)) = v := by
   have h : (fun w : K ↦ unitsChart.symm w (T 1)) =ᶠ[𝓝 1] id := by
     filter_upwards [unitsChart.open_target.mem_nhds one_mem_unitsChart_target] with w hw
     exact unitsChart_symm_T hw
-  rw [IsAnalyticChart.tangentEquivOne_cotangentMap, unitsChart_apply]
+  rw [IsAnalyticChart.tangentEquiv_cotangentMap, unitsChart_apply]
   simp [h.fderiv_eq]
 
 /-- Inversion of the multiplicative group, which pulls `T` back to `T⁻¹`, has derivative `-1` at the
 identity. In characteristic two this is `1`. -/
 example (v : K) :
-    isAnalyticChart_unitsChart.tangentEquivOne counitAlgHom_mem_unitsChart_source v
+    isAnalyticChart_unitsChart.tangentEquiv counitAlgHom_mem_unitsChart_source v
       (Bialgebra.cotangentMap K _ (HopfAlgebraStruct.antipode K (T 1 : K[T;T⁻¹]))) = -v := by
   have h : (fun w : K ↦ unitsChart.symm w (T (-1))) =ᶠ[𝓝 1] fun w ↦ w⁻¹ := by
     filter_upwards [unitsChart.open_target.mem_nhds one_mem_unitsChart_target] with w hw
     refine eq_inv_of_mul_eq_one_left ?_
     rw [← congrArg (_ * ·) (unitsChart_symm_T hw), ← map_mul, ← T_add]
     simp
-  rw [IsAnalyticChart.tangentEquivOne_cotangentMap, unitsChart_apply]
+  rw [IsAnalyticChart.tangentEquiv_cotangentMap, unitsChart_apply]
   simp [h.fderiv_eq]
 
 end MultiplicativeGroup
