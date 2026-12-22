@@ -39,8 +39,8 @@ exactly when it maps to `𝒢`. A point of `𝒢(O)` lies in `𝒢°(O)` exactly
 * `TauCeti.IntegralModel.SmoothModel.Hom.identityComponent`: functoriality.
 * `TauCeti.IntegralModel.SmoothModel.nonempty_hom_identityComponent_iff`: a model with connected
   fibers maps to `𝒢°` exactly when it maps to `𝒢`.
-* `TauCeti.IntegralModel.SmoothModel.hasConnectedFibers_iff_isIso_identityComponentHom`: `𝒢` has
-  connected fibers exactly when `𝒢° = 𝒢`; in particular for `GL_n`
+* `TauCeti.IntegralModel.SmoothModel.hasConnectedFibers_iff_isIso_identityComponentHom`: if `G` is
+  connected, `𝒢` has connected fibers exactly when `𝒢° = 𝒢`; in particular for `GL_n`
   (`SmoothModel.isIso_identityComponentHom_generalLinear`).
 * `TauCeti.IntegralModel.SmoothModel.integralPoints_identityComponent_le`,
   `TauCeti.IntegralModel.SmoothModel.mem_integralPoints_identityComponent_iff`,
@@ -49,9 +49,9 @@ exactly when it maps to `𝒢`. A point of `𝒢(O)` lies in `𝒢°(O)` exactly
 
 ## References
 
-* `TauCetiRoadmap/ReductiveGroupsPartII/README.md`, RG2.3.1.
 * F. Bruhat, J. Tits, *Groupes réductifs sur un corps local II*, Publ. Math. IHÉS 60 (1984),
   1.2.2–1.2.5 and 1.2.12, pp. 17–20, and Lemma 2.2.6, p. 46.
+* S. Bosch, W. Lütkebohmert and M. Raynaud, *Néron Models*, §3.2, for dilatations.
 -/
 
 public section
@@ -81,34 +81,29 @@ noncomputable def identityComponentCenter :
 
 /-- A function on `𝒢` lies in the dilatation center of the identity component exactly when its
 restriction to the special fiber vanishes on `(𝒢_κ)°`. -/
+@[simp]
 theorem mem_toIdeal_identityComponentCenter {x : 𝒢.coord} :
     x ∈ 𝒢.identityComponentCenter.toIdeal ↔
       (1 ⊗ₜ[O] x : ResidueField O ⊗[O] 𝒢.coord) ∈
         HopfAlgebra.identityComponentHopfIdeal (k := ResidueField O) (H := 𝒢.specialFiber) :=
   DilatationCenter.mem_toIdeal_ofHopfIdeal
 
-omit [IsDomain O] [IsDiscreteValuationRing O] [Field K] [Algebra O K] in
-private theorem exists_isIdempotentElem {k : Type u} [Field k]
-    (G : FiniteTypeCommHopfAlgCat.{u, u} k) : ∃ e : G, IsIdempotentElem e ∧
-      (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := G)).toIdeal = Ideal.span {1 - e} :=
-  have : IsNoetherianRing G := Algebra.FiniteType.isNoetherianRing k G
-  ⟨_, PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent _,
-    HopfAlgebra.identityComponentHopfIdeal_toIdeal_eq_span⟩
-
 /-- The identity component of the special fiber is open: there is a function on `𝒢` whose
 restriction to the special fiber is the indicator function of `(𝒢_κ)°`. -/
 private theorem exists_lift_idempotent : ∃ f : 𝒢.coord,
     1 - f ∈ 𝒢.identityComponentCenter.toIdeal ∧ ∀ x ∈ 𝒢.identityComponentCenter.toIdeal,
       algebraMap O 𝒢.coord (IsDiscreteValuationRing.exists_irreducible O).choose ∣ f * x := by
-  obtain ⟨e, he, hJ⟩ := exists_isIdempotentElem 𝒢.specialFiber
+  obtain ⟨e, he, hJ⟩ :=
+    HopfAlgebra.exists_isIdempotentElem_identityComponentHopfIdeal_toIdeal_eq_span
+      (k := ResidueField O) (H := 𝒢.specialFiber)
   obtain ⟨f, hf⟩ := Algebra.TensorProduct.includeRight_surjective 𝒢.coord residue_surjective e
   refine ⟨f, ?_, 𝒢.identityComponentCenter.dvd_mul_of_one_tmul_eq residue_surjective
     ker_algebraMap_residueField he hf
       fun x hx ↦ hJ.le (𝒢.mem_toIdeal_identityComponentCenter.mp hx)⟩
   refine 𝒢.mem_toIdeal_identityComponentCenter.mpr (hJ.ge ?_)
   have h : (1 ⊗ₜ[O] (1 - f) : ResidueField O ⊗[O] 𝒢.coord) = 1 - e := by
-    rw [TensorProduct.tmul_sub, ← hf]
-    rfl
+    rw [TensorProduct.tmul_sub, ← hf, Algebra.TensorProduct.one_def,
+      Algebra.TensorProduct.includeRight_apply]
   rw [h]
   exact Ideal.mem_span_singleton_self _
 
@@ -117,11 +112,6 @@ instance smooth_dilatation_identityComponentCenter :
     Algebra.Smooth O 𝒢.identityComponentCenter.Dilatation :=
   have ⟨_, h1, hf⟩ := 𝒢.exists_lift_idempotent
   𝒢.identityComponentCenter.smooth_dilatation h1 hf
-
-/-- The dilatation in the identity component of the special fiber is of finite type. -/
-instance finiteType_dilatation_identityComponentCenter :
-    Algebra.FiniteType O 𝒢.identityComponentCenter.Dilatation :=
-  inferInstance
 
 /-- The base change of `O[𝒢] → O[𝒢°]` to an `O`-algebra `L`, as a map of algebras. -/
 private theorem coe_baseChangeMap_toDilatation (L : Type u) [CommRing L] [Algebra O L] :
@@ -282,9 +272,7 @@ private noncomputable def coordOfCenter : 𝒢.identityComponent.coord ⟶ 𝒢'
 private theorem left_comp_coordOfCenter :
     (𝒢.identityComponentHom.left : 𝒢.coord ⟶ 𝒢.identityComponent.coord) ≫ coordOfCenter f hf =
       f.left :=
-  FiniteTypeCommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦
-    (congrArg _ (𝒢.identityComponentCenter.toDilatation_apply x)).trans
-      (𝒢.identityComponentCenter.liftBialgHom_algebraMap _ hf x))
+  FiniteTypeCommHopfAlgCat.hom_ext (𝒢.identityComponentCenter.liftBialgHom_comp_toDilatation _ hf)
 
 /-- A morphism of models `𝒢' → 𝒢` whose special fiber lands in `(𝒢_κ)°` factors through `𝒢°`. -/
 private noncomputable def homOfCenter : Hom 𝒢.identityComponent 𝒢' :=
@@ -315,7 +303,8 @@ noncomputable def homIdentityComponentOfConnected (f : Hom 𝒢 𝒢')
     (h𝒢' : geometricallyConnectedCommHopfAlgProperty (ResidueField O) 𝒢'.specialFiber.obj) :
     Hom 𝒢.identityComponent 𝒢' :=
   homOfCenter f fun x hx ↦ Ideal.mem_span_singleton.mpr
-    (DilatationCenter.dvd_of_one_tmul_eq_zero residue_surjective ker_algebraMap_residueField (by
+    (Algebra.TensorProduct.dvd_of_one_tmul_eq_zero residue_surjective
+      ker_algebraMap_residueField (by
     have := h𝒢'.connectedSpace
     have h := one_tmul_map_mem f hx
     rwa [HopfAlgebra.identityComponentHopfIdeal_eq_bot_iff_connectedSpace.mpr this,
@@ -361,35 +350,6 @@ theorem integralPoints_identityComponent_le :
     𝒢.identityComponent.integralPoints ≤ 𝒢.integralPoints :=
   𝒢.identityComponentHom.integralPoints_le
 
-/-- The points `𝒢(O)` as a subgroup of `G(K)`, as a homomorphism with range the integral points. -/
-private noncomputable def integralPointsHom :
-    WithConv (𝒢.coord →ₐ[O] O) →* WithConv (H →ₐ[K] K) :=
-  (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv) :
-    WithConv (K ⊗[O] 𝒢.coord →ₐ[K] K) →* WithConv (H →ₐ[K] K)).comp
-      (AlgHom.pointsBaseChange (k := O) (A := 𝒢.coord) K)
-
-omit [IsDomain O] [IsDiscreteValuationRing O] [FaithfulSMul O K] in
-private theorem integralPointsHom_apply (x : WithConv (𝒢.coord →ₐ[O] O)) (a : 𝒢.coord) :
-    𝒢.integralPointsHom x (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a)) =
-      algebraMap O K (x a) := by
-  rw [integralPointsHom, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply,
-    FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply, AlgHom.pointsBaseChange_apply_tmul, one_mul]
-
-omit [IsDomain O] [IsDiscreteValuationRing O] [FaithfulSMul O K] in
-private theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPoints := by
-  ext g
-  rw [mem_integralPoints_iff_mapDomain, mem_integralPoints_iff_exists, MonoidHom.mem_range]
-  refine exists_congr fun x ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← h]
-    refine WithConv.ext (AlgHom.ext fun z ↦ ?_)
-    change AlgHom.pointsBaseChange (k := O) (A := 𝒢.coord) K x z = BialgHom.mapDomain _ _ z
-    rw [BialgHom.mapDomain_apply_apply, integralPointsHom, MonoidHom.comp_apply,
-      BialgHom.mapDomain_apply_apply, FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply]
-  · refine WithConv.ext (AlgHom.ext fun z ↦ ?_)
-    change 𝒢.integralPointsHom x z = g z
-    rw [integralPointsHom, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply, h,
-      BialgHom.mapDomain_apply_apply, FiniteTypeCommHopfAlgCat.toBialgHom_hom_inv_apply]
-
 /-- **The integral points of the identity component.** Let `g ∈ 𝒢(O)`, given by an algebra map
 `x : O[𝒢] → O`. Then `g` lies in `𝒢°(O)` exactly when its reduction lies in `(𝒢_κ)°(κ)`. -/
 theorem mem_integralPoints_identityComponent_iff {g : WithConv (H →ₐ[K] K)}
@@ -407,6 +367,10 @@ theorem mem_integralPoints_identityComponent_iff {g : WithConv (H →ₐ[K] K)}
       𝒢.identityComponent.genericFiberIso.hom).toAlgHom).restrictScalars O).comp
         (Algebra.TensorProduct.includeRight :
           𝒢.identityComponent.coord →ₐ[O] K ⊗[O] 𝒢.identityComponent.coord)
+  -- This unfolds `y`. It is proved by `rfl` because `b` is typed in the dilatation, and the bundled
+  -- `𝒢.identityComponent.coord` is that ring only after unfolding `identityComponent`.
+  have hyb (b : 𝒢.identityComponentCenter.Dilatation) : y b = g (FiniteTypeCommHopfAlgCat.toBialgHom
+      𝒢.identityComponent.genericFiberIso.hom (1 ⊗ₜ[O] b)) := rfl
   have hy (a : 𝒢.coord) : y (algebraMap _ _ a) = algebraMap O K (x a) := by
     rw [← hx, ← 𝒢.identityComponentHom.genericFiberIso_hom_one_tmul a]
     exact congrArg y (𝒢.identityComponentCenter.toDilatation_apply a).symm
@@ -419,15 +383,17 @@ theorem mem_integralPoints_identityComponent_iff {g : WithConv (H →ₐ[K] K)}
     · obtain ⟨b, hb⟩ := 𝒢.identityComponentCenter.exists_smul_eq_algebraMap ha
       obtain ⟨c, hc⟩ := h b
       refine Ideal.mem_span_singleton.mpr ⟨c, hinj ?_⟩
-      have hc' : algebraMap O K c = y b := hc
-      rw [← hy, ← hb, map_smul, map_mul, hc', Algebra.smul_def]
+      rw [← hyb] at hc
+      rw [← hy, ← hb, map_smul, map_mul, hc, Algebra.smul_def]
     · have : Module.IsTorsionFree O K := inferInstance
+      have hreg (C : Type u) [CommRing C] [Algebra O C] [Module.Flat O C] :
+          IsSMulRegular C (IsDiscreteValuationRing.exists_irreducible O).choose :=
+        Module.Flat.isSMulRegular_of_isRegular 𝒢.identityComponentCenter.isRegular
       have hlift : y = (Algebra.ofId O K).comp
-          (𝒢.identityComponentCenter.lift (C := O) x.ofConv h) :=
-        𝒢.identityComponentCenter.hom_ext fun a ↦ by
-          rw [hy, AlgHom.comp_apply, DilatationCenter.lift_algebraMap]
-          rfl
-      exact ⟨_, (DFunLike.congr_fun hlift b).symm⟩
+          (𝒢.identityComponentCenter.lift (C := O) (hreg O) x.ofConv h) :=
+        𝒢.identityComponentCenter.hom_ext (hreg K) fun a ↦ by
+          rw [hy, AlgHom.comp_apply, DilatationCenter.lift_algebraMap, Algebra.ofId_apply]
+      exact ⟨_, ((hyb b).symm.trans (DFunLike.congr_fun hlift b)).symm⟩
   · rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
     have key (a : 𝒢.coord) : AlgHom.pointsBaseChange (k := O) (A := 𝒢.coord) (ResidueField O) x
         (1 ⊗ₜ[O] a) = 0 ↔ x a ∈
@@ -451,10 +417,9 @@ instance integralPoints_identityComponent_finiteIndex :
       Subgroup.comap (AlgHom.pointsBaseChange (k := O) (A := 𝒢.coord) (ResidueField O)) Q := by
     ext x
     exact 𝒢.mem_integralPoints_identityComponent_iff (𝒢.integralPointsHom_apply x)
-  refine ⟨?_⟩
-  change 𝒢.identityComponent.integralPoints.relIndex 𝒢.integralPoints ≠ 0
-  rw [← 𝒢.range_integralPointsHom, ← Subgroup.index_comap, h, Subgroup.index_comap]
-  exact fun h0 ↦ hQ.index_ne_zero (Subgroup.index_eq_zero_of_relIndex_eq_zero h0)
+  rw [← Subgroup.isFiniteRelIndex_iff_finiteIndex, Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero,
+    ← 𝒢.range_integralPointsHom, ← Subgroup.index_comap, h]
+  exact Subgroup.FiniteIndex.index_ne_zero
 
 /-- The standard model of `GL_n` is its own identity component. -/
 theorem isIso_identityComponentHom_generalLinear (n : ℕ) :

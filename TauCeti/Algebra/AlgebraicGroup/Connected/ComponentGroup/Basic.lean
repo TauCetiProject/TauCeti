@@ -276,8 +276,7 @@ private theorem componentGroupPointsToConnectedComponents_surjective [IsAlgClose
   rw [← PrimeSpectrum.basicOpen_connectedComponentIdempotent]
   exact (AlgHom.kernelPoint_mem_basicOpen_iff g.ofConv e).mpr hf
 
-/-- Distinct classes of rational points modulo `H⁰(k)` lie in distinct connected components. -/
-theorem componentGroupPointsToConnectedComponents_injective
+private theorem componentGroupPointsToConnectedComponents_injective
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     Function.Injective (componentGroupPointsToConnectedComponents H) := by
   intro x y hxy
@@ -318,11 +317,11 @@ theorem componentGroupPointsEquivConnectedComponents_apply [IsAlgClosed k]
       componentGroupPointsToConnectedComponents H q :=
   (rfl)
 
-/-- The rational pointwise component group of a finite-type affine group over an algebraically
-closed field is finite. -/
-noncomputable instance instFiniteComponentGroupPoints [IsAlgClosed k]
+/-- The rational pointwise component group of a finite-type affine group over a field is finite,
+since it embeds in the set of connected components. -/
+instance instFiniteComponentGroupPoints
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) : Finite (componentGroupPoints H) :=
-  Finite.of_equiv (ConnectedComponents (PrimeSpectrum H))
-    (componentGroupPointsEquivConnectedComponents H).symm
+  have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
+  Finite.of_injective _ (componentGroupPointsToConnectedComponents_injective H)
 
 end TauCeti.FiniteTypeCommHopfAlgCat

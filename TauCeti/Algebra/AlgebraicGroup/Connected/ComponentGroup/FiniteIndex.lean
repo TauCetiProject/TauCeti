@@ -20,11 +20,6 @@ not algebraically closed, a component of `G` need not contain a rational point.
 
 * `TauCeti.FiniteTypeCommHopfAlgCat.finiteIndex_identityComponentPoints`: the subgroup `G⁰(k)` of
   `G(k)` has finite index.
-
-## References
-
-* This is used for the integral points of the identity component of a smooth model in
-  `TauCetiRoadmap/ReductiveGroupsPartII/README.md`, RG2.3.1.
 -/
 
 public section
@@ -43,10 +38,8 @@ components. -/
 instance finiteIndex_identityComponentPoints (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     (CommHopfAlgCat.quotientPointsSubgroup H.obj
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
-        (CommAlgCat.of k k)).FiniteIndex := by
-  have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  have : Finite (componentGroupPoints H) :=
-    Finite.of_injective _ (componentGroupPointsToConnectedComponents_injective H)
-  exact Subgroup.finiteIndex_of_finite_quotient
+        (CommAlgCat.of k k)).FiniteIndex :=
+  have : Finite (componentGroupPoints H) := inferInstance
+  Subgroup.finiteIndex_of_finite_quotient
 
 end TauCeti.FiniteTypeCommHopfAlgCat
