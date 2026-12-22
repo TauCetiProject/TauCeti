@@ -32,4 +32,13 @@ abbrev toCommRingCat : SimplicialObject.Augmented (CommAlgCat.{u} A) ⥤
     SimplicialObject.Augmented CommRingCat.{u} :=
   (SimplicialObject.Augmented.whiskering _ _).obj (forget₂ (CommAlgCat.{u} A) CommRingCat.{u})
 
+/-- In each degree, the augmentation of the underlying augmented simplicial ring is the ring
+homomorphism underlying the augmentation of the simplicial algebra. -/
+lemma toCommRingCat_obj_hom_app (P : SimplicialObject.Augmented (CommAlgCat.{u} A))
+    (n : SimplexCategoryᵒᵖ) :
+    ((toCommRingCat A).obj P).hom.app n =
+      (forget₂ (CommAlgCat.{u} A) CommRingCat.{u}).map (P.hom.app n) :=
+  -- Whiskering composes with the identity which compares the two constant simplicial objects.
+  Category.comp_id _
+
 end CategoryTheory.SimplicialObject.Augmented

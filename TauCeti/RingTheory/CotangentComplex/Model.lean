@@ -243,9 +243,12 @@ variable {φ a b}
 
 lemma IsOver.augmentation (h : IsOver φ a b) (n : SimplexCategoryᵒᵖ) (t : P.left.obj n) :
     P'.augmentation n (ringMap φ n t) = b (P.augmentation n t) := by
-  have h₁ := congrArg (fun ψ ↦ ψ.hom t) (congr_app φ.w n)
+  have h₁ : φ.left.app n ≫ ((toCommRingCat A').obj P').hom.app n =
+      ((toCommRingCat A).obj P).hom.app n ≫ φ.right := congr_app φ.w n
+  rw [toCommRingCat_obj_hom_app, toCommRingCat_obj_hom_app, CommAlgCat.forget₂_commRingCat_map,
+    CommAlgCat.forget₂_commRingCat_map] at h₁
   rw [← h.right_hom]
-  exact h₁
+  exact ConcreteCategory.congr_hom h₁ t
 
 /-- The map of simplicial differential modules induced by a morphism of augmented simplicial
 rings over `a : A →+* A'` and `b : B →+* B'`. It is semilinear along `b`. -/
@@ -296,7 +299,12 @@ lemma differentialsComplexMap_D (h : IsOver φ a b) (n : ℕ) (t : P.left.obj (o
   let ψ : K ⟶ (F.mapHomologicalComplex _).obj K' :=
     (alternatingFaceMapComplex _).map (differentialsMap h) ≫
       (alternatingFaceMapComplexCompMapHomologicalComplexIso F).inv.app P'.differentials
-  have hψ : ψ.f n = (differentialsMap h).app (op (.mk n)) := Category.comp_id _
+  have hψ : ψ.f n = (differentialsMap h).app (op (.mk n)) := by
+    simp only [ψ, HomologicalComplex.comp_f, alternatingFaceMapComplex_map_f,
+      alternatingFaceMapComplexCompMapHomologicalComplexIso_inv_app_f]
+    -- The codomain of `(differentialsMap h).app _` is `F.obj (P'.differentials.obj _)` by the
+    -- definition of whiskering, which `simp` does not unfold to cancel the identity.
+    exact Category.comp_id _
   have hn : embeddingDownNat.f n = (-n : ℤ) := rfl
   have key : (K.extendXIso embeddingDownNat (i := n) rfl).inv ≫
       (HomologicalComplex.extendMap ψ embeddingDownNat ≫

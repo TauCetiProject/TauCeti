@@ -258,7 +258,7 @@ private lemma toCommRingCat_hom_app (B : CommAlgCat.{u} R) (n : ℕ) :
         (op (SimplexCategory.mk n)) =
       CommRingCat.ofHom
         (((polynomialComonad.{u, u} R).resolutionCounit (n + 1)).app B).hom.toRingHom :=
-  (Category.comp_id _).trans (congrArg (forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).map
+  (toCommRingCat_obj_hom_app _ _ _).trans (congrArg (forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).map
     (polynomialAugmentedResolution_hom_app.{u, u} R B n))
 
 private lemma squareMapApp_δ (f : R →+* S) (g : B →+* C)
