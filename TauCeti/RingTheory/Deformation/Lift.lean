@@ -13,9 +13,8 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 
-import Mathlib.RingTheory.KrullDimension.Zero
+import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
@@ -138,9 +137,8 @@ theorem isOfFinOrder_map_augmentation_iff {A : ArtinLocalAlg Λ k} {m : ℕ} (hm
       IsOfFinOrder a := by
   refine ⟨fun h ↦ ?_, fun h ↦ MonoidHom.isOfFinOrder _ h⟩
   obtain ⟨r, hr, ha⟩ := isOfFinOrder_iff_pow_eq_one.mp h
-  have hI : IsNilpotent (IsLocalRing.maximalIdeal A.obj.left) := by
-    rw [← IsLocalRing.ringJacobson_eq_maximalIdeal]
-    exact IsArtinianRing.isNilpotent_jacobson _
+  have hI : IsNilpotent (IsLocalRing.maximalIdeal A.obj.left) :=
+    (isArtinianRing_iff_isNilpotent_maximalIdeal _).mp inferInstance
   -- The matrix `a ^ r` reduces to one, so `a ^ r - 1` has entries in the maximal ideal.
   have hX : IsNilpotent (((a ^ r : GL n A.obj.left) : Matrix n n A.obj.left) - 1) := by
     refine isNilpotent_of_forall_apply_mem hI fun i j ↦ ?_
@@ -315,6 +313,13 @@ def map (f : A ⟶ B) (ρ : Lift ρbar A) : Lift ρbar B where
 theorem map_apply (f : A ⟶ B) (ρ : Lift ρbar A) (g : G) :
     map f ρ g = GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left) (ρ g) :=
   (rfl)
+
+/-- Pushing a lift forward along `f` applies `f` to the entries of `(ρ g - 1) ^ m`. -/
+theorem coe_map_apply_sub_one_pow (f : A ⟶ B) (ρ : Lift ρbar A) (g : G) (m : ℕ) :
+    ((map f ρ g : Matrix n n B.obj.left) - 1) ^ m =
+      (((ρ g : Matrix n n A.obj.left) - 1) ^ m).map f.hom.left.hom := by
+  rw [map_apply, GeneralLinearGroup.val_map_apply, RingHom.coe_coe, ← AlgHom.mapMatrix_apply,
+    ← AlgHom.mapMatrix_apply, map_pow, map_sub, map_one]
 
 /-- Pushforward along the identity is the identity. -/
 @[simp]

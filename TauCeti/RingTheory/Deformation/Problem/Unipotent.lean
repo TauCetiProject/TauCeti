@@ -41,17 +41,6 @@ variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
   {n : Type x} [Fintype n] [DecidableEq n] {G : Type w} [Monoid G] [TopologicalSpace G]
   {ρbar : G →* GL n k} {A B : ArtinLocalAlg Λ k}
 
-/-- Pushing a lift forward along `f` applies `f` to the entries of `(ρ g - 1) ^ m`. -/
-theorem Lift.coe_map_apply_sub_one_pow (f : A ⟶ B) (ρ : Lift ρbar A) (g : G) (m : ℕ) :
-    ((ρ.map f g : Matrix n n B.obj.left) - 1) ^ m =
-      (((ρ g : Matrix n n A.obj.left) - 1) ^ m).map f.hom.left.hom := by
-  have h : (ρ.map f g : Matrix n n B.obj.left) =
-      (f.hom.left.hom : A.obj.left →+* B.obj.left).mapMatrix (ρ g : Matrix n n A.obj.left) := by
-    rw [Lift.map_apply]
-    exact Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j (ρ g)
-  rw [h, ← map_one (f.hom.left.hom : A.obj.left →+* B.obj.left).mapMatrix, ← map_sub, ← map_pow,
-    RingHom.mapMatrix_apply, RingHom.coe_coe]
-
 namespace DeformationProblem
 
 variable (Λ) in

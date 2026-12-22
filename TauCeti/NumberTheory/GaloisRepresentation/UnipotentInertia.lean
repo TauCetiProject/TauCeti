@@ -294,14 +294,10 @@ private theorem exists_lift_of_intertwiningPair
     exact (semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero hN _ _).mpr
       (by rw [hΦ, Nat.cast_smul_eq_nsmul])))
   have hTτ : GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) T = ρbar (iwasawaTau K) :=
-    Units.ext (by
-      rw [← hτ, ← hT]
-      exact Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j T)
+    Units.ext (by rw [GeneralLinearGroup.val_map_apply, hT, RingHom.coe_coe, hτ])
   have hFσ : GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) F =
       ρbar (iwasawaSigma K) :=
-    Units.ext (by
-      rw [← hσ, ← hF]
-      exact Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j F)
+    Units.ext (by rw [GeneralLinearGroup.val_map_apply, hF, RingHom.coe_coe, hσ])
   -- The elements `T` and `F` have finite order because their reductions do.
   obtain ⟨m, hm₀, hm⟩ := h.exists_natCast_eq_zero
   obtain ⟨φ, hφ, hφσ, hφτ⟩ := IwasawaGroup.exists_isLocallyConstant_monoidHom K
