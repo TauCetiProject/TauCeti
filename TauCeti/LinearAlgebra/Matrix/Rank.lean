@@ -78,7 +78,7 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   matrix-vector multiplication.
 * `Matrix.finite_of_mulVec_surjective`: a matrix whose `mulVec` is surjective has finitely many
   rows.
-* `Matrix.card_le_card_of_mul_eq_one`: over a nontrivial commutative ring, a matrix with a left
+* `Matrix.card_le_card_of_mul_eq_one`: over a semiring with the rank condition, a matrix with a left
   inverse has at least as many rows as columns.
 * `Matrix.mulVec_surjective_iff_linearIndependent_row`: over a field, `A.mulVec` is surjective
   exactly when the rows of `A` are linearly independent.
@@ -569,12 +569,13 @@ end FullColumnRank
 
 section LeftInverse
 
-/-- A matrix with a left inverse has at least as many rows as columns. -/
-theorem card_le_card_of_mul_eq_one {R m n : Type*} [CommRing R] [Nontrivial R] [Fintype m]
+/-- A matrix with a left inverse has at least as many rows as columns, over a semiring with the rank
+condition, such as a nontrivial commutative ring. -/
+theorem card_le_card_of_mul_eq_one {R m n : Type*} [Semiring R] [RankCondition R] [Fintype m]
     [Fintype n] [DecidableEq n] {B : Matrix n m R} {A : Matrix m n R} (h : B * A = 1) :
-    Fintype.card n ≤ Fintype.card m := by
-  have h_rank := (rank_mul_le_right B A).trans A.rank_le_card_height
-  rwa [h, rank_one] at h_rank
+    Fintype.card n ≤ Fintype.card m :=
+  -- every row vector `w` is `(w ᵥ* B) ᵥ* A`
+  card_le_of_surjective R (vecMulLinear A) fun w ↦ ⟨w ᵥ* B, by simp [vecMul_vecMul, h]⟩
 
 end LeftInverse
 
