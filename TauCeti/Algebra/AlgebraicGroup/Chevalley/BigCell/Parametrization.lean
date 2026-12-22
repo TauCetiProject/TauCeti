@@ -20,6 +20,11 @@ point of the open into these three factors.
 
 The coordinate ring of the source and its generic point are those of
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Dense`.
+
+## References
+
+* R. Steinberg, *Lectures on Chevalley Groups*, Chapter 5, Theorem 7.
+* B. Conrad, *Reductive group schemes*, Theorem 5.1.13.
 -/
 
 public section
@@ -57,7 +62,9 @@ theorem blockBigCellPointsEquiv_comp_bigCellParametrization
       (D.pointsPresentation _).map (D.pointsPresentation A) f.toRingHom D.genericBigCellPoint := by
   rw [blockBigCellPointsEquiv_comp, blockBigCellPointsEquiv_bigCellParametrization]
 
-private theorem comp_bigCellParametrization_injective :
+/-- A ring-valued point of the root and torus coordinates is determined by its composite
+with the parametrization. -/
+theorem comp_bigCellParametrization_injective :
     Function.Injective fun f : t.BigCellCoordinateRing →ₐ[ℤ] A =>
       f.comp D.bigCellParametrization := by
   intro f g h
@@ -65,6 +72,12 @@ private theorem comp_bigCellParametrization_injective :
   apply D.map_genericBigCellPoint_injective A
   simpa only [blockBigCellPointsEquiv_comp_bigCellParametrization, AlgHom.toRingHom_eq_coe] using
     congrArg (fun q => (D.blockBigCellPointsEquiv ρ q).val) h
+
+/-- Cancellation of the parametrization on ring-valued points. -/
+@[simp]
+theorem comp_bigCellParametrization_inj {f g : t.BigCellCoordinateRing →ₐ[ℤ] A} :
+    f.comp D.bigCellParametrization = g.comp D.bigCellParametrization ↔ f = g :=
+  D.comp_bigCellParametrization_injective.eq_iff
 
 /-- A point of the open lifts uniquely to root and torus coordinates exactly when
 its underlying group element admits a negative-torus-positive factorization. -/
