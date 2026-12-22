@@ -299,6 +299,28 @@ theorem toComplexAnalyticSpaceHomEquiv_symm_hom_comp_toSpecQuotient {A : Complex
     ((toComplexAnalyticSpaceHomEquiv I A).symm f).hom ≫ toSpecQuotient I = f :=
   (toComplexAnalyticSpaceHomEquiv I A).apply_symm_apply f
 
+/-- The morphism into the affine analytic model attached to the composite of `l` with the comparison
+is `l`. -/
+@[simp]
+theorem toComplexAnalyticSpaceHomEquiv_symm_hom_comp {A : ComplexAnalyticSpace.{u}}
+    (l : A ⟶ toComplexAnalyticSpace.{u} I) :
+    (toComplexAnalyticSpaceHomEquiv I A).symm (l.hom ≫ toSpecQuotient I) = l :=
+  (toComplexAnalyticSpaceHomEquiv I A).symm_apply_apply l
+
+/-- The morphism into the affine analytic model attached to the comparison is the identity. -/
+@[simp]
+theorem toComplexAnalyticSpaceHomEquiv_symm_toSpecQuotient :
+    (toComplexAnalyticSpaceHomEquiv I _).symm (toSpecQuotient.{u} I) = 𝟙 _ :=
+  (toComplexAnalyticSpaceHomEquiv I _).symm_apply_eq.mpr (Category.id_comp _).symm
+
+/-- The morphism into the affine analytic model attached to `f` is natural in the source of `f`. -/
+theorem toComplexAnalyticSpaceHomEquiv_symm_comp {A B : ComplexAnalyticSpace.{u}} (g : B ⟶ A)
+    (f : A.obj ⟶ Over.mk (Spec.locallyRingedSpaceMap
+      (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift))) :
+    (toComplexAnalyticSpaceHomEquiv I B).symm (g.hom ≫ f) =
+      g ≫ (toComplexAnalyticSpaceHomEquiv I A).symm f :=
+  (toComplexAnalyticSpaceHomEquiv I B).symm_apply_eq.mpr (by simp)
+
 /-- **The affine analytic model is the analytification of `Spec (ℂ[X] ⧸ I)`.** It represents the
 functor sending a complex analytic space `A` to the morphisms from `A` to `Spec (ℂ[X] ⧸ I)` in
 locally ringed spaces over `Spec ℂ`. The universal element is the comparison
