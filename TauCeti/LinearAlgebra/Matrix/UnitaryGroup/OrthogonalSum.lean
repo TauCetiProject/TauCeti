@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -433,9 +434,8 @@ theorem toCols₁_mul_fromBlocksHom (h : unitaryGroupOf (fromBlocks A 0 0 D)) (c
     (d : unitaryGroupOf D) :
     (((h * fromBlocksHom A D (c, d) : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
         Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ =
-      ((h : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ * ((c : GL m R) : Matrix m m R) := by
-  rw [Subgroup.coe_mul, Units.val_mul, coe_fromBlocksHom, coe_fromBlocksGL, toCols₁_mul_fromBlocks,
-    Matrix.mul_zero, add_zero]
+      ((h : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ * ((c : GL m R) : Matrix m m R) :=
+  GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL (h : GL (m ⊕ n) R) c d
 
 /-- Let `A` be left-regular and `c ∈ U(A)`. The first block of columns of `g` is that of `h` times
 `c` if and only if `g = h * diag(c, d)` for some `d ∈ U(D)`. -/
