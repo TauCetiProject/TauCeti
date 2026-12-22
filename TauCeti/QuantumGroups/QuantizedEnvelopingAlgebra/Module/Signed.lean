@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.SignTwist
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Algebra.Ring.Int.Units.MonoidHom
 
 /-!
 # Signed modules over the quantized enveloping algebra
@@ -42,12 +44,17 @@ In characteristic two all the signs act as `1`, and `σ` cannot be recovered.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.e_smul_mem_signedWeightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.f_smul_mem_signedWeightSpace`: `Eᵢ` and `Fᵢ` shift the weight
+  by `±αᵢ` and preserve the sign.
 * `TauCeti.QuantizedEnvelopingAlgebra.isSignedWeightModule_signTwist_iff`: the twist by `σ` has
   sign `τ` if and only if the module has sign `στ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_eq_units_iff`: for generic `q`, if every
   `q^⟨μ, y⟩` is a sign, then `μ = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.injective_sign_mul_zpow_pairing`: for generic `q` in
   characteristic different from two, the character `y ↦ σ(y) q^⟨λ, y⟩` determines `(σ, λ)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.not_injective_sign_mul_zpow_pairing`: in characteristic two
+  it does not determine `σ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_signedWeightSpace`: for generic `q` in
   characteristic different from two, the signed weight spaces of all signs and weights are
   independent.
@@ -77,11 +84,9 @@ variable (M : Type*) [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingA
 
 /-- The **signed weight space** `M_(λ,σ)`: the vectors on which every `K_y` acts by
 `σ(y) q^⟨λ, y⟩`. -/
-def signedWeightSpace (σ : Multiplicative Y →* ℤˣ) (lam : X) : Submodule K M where
-  carrier := {m | ∀ y, k D q y • m = (((σ (.ofAdd y) : ℤ) : K) * q ^ D.pairing lam y) • m}
-  add_mem' {a b} ha hb y := by rw [smul_add, smul_add, ha y, hb y]
-  zero_mem' y := by rw [smul_zero, smul_zero]
-  smul_mem' c m hm y := by rw [smul_comm, hm y, smul_comm]
+noncomputable def signedWeightSpace (σ : Multiplicative Y →* ℤˣ) (lam : X) : Submodule K M :=
+  ⨅ y, End.eigenspace (DistribSMul.toLinearMap K M (k D q y))
+    (((σ (.ofAdd y) : ℤ) : K) * q ^ D.pairing lam y)
 
 /-- A **signed module of sign `σ`**: the signed weight spaces for `σ` span `M`. At a generic
 parameter their sum is direct (`IsSignedWeightModule.isInternal`). -/
@@ -95,11 +100,44 @@ section Basic
 variable {D q} {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] {σ : Multiplicative Y →* ℤˣ} {lam : X}
 
+/-- The signed weight space `M_(λ,σ)` is the joint eigenspace of the operators `K_y` with
+eigenvalues `σ(y) q^⟨λ, y⟩`. -/
+theorem signedWeightSpace_eq_iInf_eigenspace (σ : Multiplicative Y →* ℤˣ) (lam : X) :
+    signedWeightSpace D q M σ lam =
+      ⨅ y, End.eigenspace (DistribSMul.toLinearMap K M (k D q y))
+        (((σ (.ofAdd y) : ℤ) : K) * q ^ D.pairing lam y) :=
+  (rfl)
+
 /-- The defining property of `M_(λ,σ)`. -/
 @[simp]
 theorem mem_signedWeightSpace {m : M} : m ∈ signedWeightSpace D q M σ lam ↔
-    ∀ y, k D q y • m = (((σ (.ofAdd y) : ℤ) : K) * q ^ D.pairing lam y) • m :=
-  Iff.rfl
+    ∀ y, k D q y • m = (((σ (.ofAdd y) : ℤ) : K) * q ^ D.pairing lam y) • m := by
+  simp only [signedWeightSpace_eq_iInf_eigenspace, Submodule.mem_iInf, End.mem_eigenspace_iff,
+    DistribSMul.toLinearMap_apply]
+
+/-- `Eᵢ` raises weights by `αᵢ` and preserves the sign: `Eᵢ M_(λ,σ) ⊆ M_(λ+αᵢ,σ)`. -/
+theorem e_smul_mem_signedWeightSpace {m : M} (hm : m ∈ signedWeightSpace D q M σ lam) (i : ι) :
+    e D q i • m ∈ signedWeightSpace D q M σ (lam + D.root i) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  refine mem_signedWeightSpace.mpr fun y => ?_
+  rw [← mul_smul, k_mul_e, smul_assoc, mul_smul, mem_signedWeightSpace.mp hm y,
+    smul_comm (e D q i), smul_smul]
+  simp only [map_add, LinearMap.add_apply, zpow_add₀ hq]
+  congr 1
+  ring
+
+/-- `Fᵢ` lowers weights by `αᵢ` and preserves the sign: `Fᵢ M_(λ,σ) ⊆ M_(λ-αᵢ,σ)`. -/
+theorem f_smul_mem_signedWeightSpace {m : M} (hm : m ∈ signedWeightSpace D q M σ lam) (i : ι) :
+    f D q i • m ∈ signedWeightSpace D q M σ (lam - D.root i) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  refine mem_signedWeightSpace.mpr fun y => ?_
+  rw [← mul_smul, k_mul_f, smul_assoc, mul_smul, mem_signedWeightSpace.mp hm y,
+    smul_comm (f D q i), smul_smul]
+  simp only [map_sub, LinearMap.sub_apply, zpow_sub₀ hq, zpow_neg]
+  congr 1
+  ring
 
 /-- The defining property of a signed module. -/
 theorem isSignedWeightModule_iff :
@@ -122,19 +160,22 @@ theorem isSignedWeightModule_one :
 theorem map_mem_signedWeightSpace {N : Type*} [AddCommGroup N] [Module K N]
     [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
     (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {m : M}
-    (hm : m ∈ signedWeightSpace D q M σ lam) : g m ∈ signedWeightSpace D q N σ lam := fun y => by
-  rw [← map_smul, hm y, g.map_smul_of_tower]
+    (hm : m ∈ signedWeightSpace D q M σ lam) : g m ∈ signedWeightSpace D q N σ lam :=
+  mem_signedWeightSpace.mpr fun y => by
+    rw [← map_smul, mem_signedWeightSpace.mp hm y, g.map_smul_of_tower]
 
 /-- The image of a signed module under a surjective `U`-linear map is signed of the same sign. -/
 theorem IsSignedWeightModule.of_surjective {N : Type*} [AddCommGroup N] [Module K N]
     [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
     (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (hg : Function.Surjective g)
     (h : IsSignedWeightModule D q M σ) : IsSignedWeightModule D q N σ := by
-  rw [isSignedWeightModule_iff, eq_top_iff, ← LinearMap.range_eq_top.mpr
-    (show Function.Surjective (g.restrictScalars K) from hg), LinearMap.range_eq_map,
-    ← isSignedWeightModule_iff.mp h, Submodule.map_iSup]
-  exact iSup_mono fun lam => Submodule.map_le_iff_le_comap.mpr fun m hm =>
-    map_mem_signedWeightSpace g hm
+  have hg' : Function.Surjective (g.restrictScalars K) := by
+    simpa only [LinearMap.coe_restrictScalars] using hg
+  rw [isSignedWeightModule_iff, eq_top_iff, ← LinearMap.range_eq_top.mpr hg',
+    LinearMap.range_eq_map, ← isSignedWeightModule_iff.mp h, Submodule.map_iSup]
+  refine iSup_mono fun lam => Submodule.map_le_iff_le_comap.mpr fun m hm => ?_
+  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply]
+  exact map_mem_signedWeightSpace g hm
 
 /-- `U`-isomorphic modules are signed of the same sign. -/
 theorem isSignedWeightModule_congr {N : Type*} [AddCommGroup N] [Module K N]
@@ -205,14 +246,12 @@ weight `λ` in the original module. -/
 theorem toSignTwist_mem_signedWeightSpace_iff {lam : X} {m : M} :
     toSignTwist D q σ M m ∈ signedWeightSpace D q (SignTwist D q σ M) τ lam ↔
       m ∈ signedWeightSpace D q M (σ * τ) lam := by
-  have h (y : Y) : ((σ (.ofAdd y) : ℤ) : K) * ((σ (.ofAdd y) : ℤ) : K) = 1 := by
-    rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
   simp only [mem_signedWeightSpace, k_smul_toSignTwist, ← map_smul,
     (toSignTwist D q σ M).injective.eq_iff, mul_apply, Units.val_mul, Int.cast_mul,
     mul_assoc]
   refine forall_congr' fun y => ⟨fun hy => ?_, fun hy => ?_⟩
-  · rw [mul_smul, ← hy, smul_smul, h, one_smul]
-  · rw [hy, smul_smul, ← mul_assoc, h, one_mul]
+  · rw [mul_smul, ← hy, smul_smul, Int.cast_units_mul_self, one_smul]
+  · rw [hy, smul_smul, ← mul_assoc, Int.cast_units_mul_self, one_mul]
 
 /-- The signed weight spaces of the twist by `σ` are those of `M`, with the signs multiplied by
 `σ`. -/
@@ -236,10 +275,10 @@ theorem isSignedWeightModule_signTwist_iff :
 /-- The twist of `M` by `σ` is signed of sign `σ` if and only if `M` is a type-1 weight module. -/
 theorem isSignedWeightModule_signTwist_self_iff :
     IsSignedWeightModule D q (SignTwist D q σ M) σ ↔ IsTypeOneWeightModule D q M := by
-  rw [isSignedWeightModule_signTwist_iff, show σ * σ = 1 from
-    MonoidHom.ext fun y => Int.units_mul_self _, isSignedWeightModule_one]
+  rw [isSignedWeightModule_signTwist_iff, MonoidHom.intUnits_mul_self, isSignedWeightModule_one]
 
 /-- The twist of `M` by `σ` is a type-1 weight module if and only if `M` is signed of sign `σ`. -/
+@[simp]
 theorem isTypeOneWeightModule_signTwist_iff :
     IsTypeOneWeightModule D q (SignTwist D q σ M) ↔ IsSignedWeightModule D q M σ := by
   rw [← isSignedWeightModule_one, isSignedWeightModule_signTwist_iff, mul_one]
@@ -287,7 +326,7 @@ theorem finrank_signModule : finrank K (SignModule D q σ) = 1 := by
 @[simp]
 theorem signedWeightSpace_signModule_zero :
     signedWeightSpace D q (SignModule D q σ) σ 0 = ⊤ := by
-  refine Submodule.eq_top_iff'.mpr fun m y => ?_
+  refine Submodule.eq_top_iff'.mpr fun m => mem_signedWeightSpace.mpr fun y => ?_
   obtain ⟨m, rfl⟩ := (toSignModule D q σ).surjective m
   simp [← smul_eq_mul]
 
@@ -494,21 +533,22 @@ variable {D q}
 
 omit [DecidableEq ι] in
 /-- At a generic parameter, a weight `μ` for which every `q^⟨μ, y⟩` is a sign is zero. -/
-theorem zpow_pairing_eq_units_iff (hq : IsGenericQuantumParameter q) {mu : X} :
+theorem zpow_pairing_eq_units_iff {K : Type*} [DivisionRing K] {q : K}
+    (hq : IsGenericQuantumParameter q) {mu : X} :
     (∀ y : Y, ∃ ε : ℤˣ, q ^ D.pairing mu y = ((ε : ℤ) : K)) ↔ mu = 0 := by
   refine ⟨fun h => ?_, by rintro rfl y; exact ⟨1, by simp⟩⟩
   refine (LinearMap.IsPerfPair.bijective_left D.pairing).injective (LinearMap.ext fun y => ?_)
   obtain ⟨ε, hε⟩ := h y
   have h2 : q ^ (D.pairing mu y * 2) = q ^ (0 : ℤ) := by
-    rw [zpow_mul, hε, zpow_zero]
-    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
+    rw [zpow_mul, hε, zpow_zero, zpow_two, Int.cast_units_mul_self]
   have := hq.zpow_injective h2
   simpa using this
 
 omit [DecidableEq ι] in
 /-- At a generic parameter in characteristic different from two, the character
 `y ↦ σ(y) q^⟨λ, y⟩` of `Y` determines the sign `σ` and the weight `λ`. -/
-theorem injective_sign_mul_zpow_pairing [NeZero (2 : K)] (hq : IsGenericQuantumParameter q) :
+theorem injective_sign_mul_zpow_pairing {K : Type*} [DivisionRing K] [NeZero (2 : K)] {q : K}
+    (hq : IsGenericQuantumParameter q) :
     Function.Injective fun (p : (Multiplicative Y →* ℤˣ) × X) (y : Y) =>
       ((p.1 (.ofAdd y) : ℤ) : K) * q ^ D.pairing p.2 y := by
   rintro ⟨σ, a⟩ ⟨τ, b⟩ hab
@@ -517,18 +557,23 @@ theorem injective_sign_mul_zpow_pairing [NeZero (2 : K)] (hq : IsGenericQuantumP
   exact (LinearMap.IsPerfPair.bijective_left D.pairing).injective
     (LinearMap.ext fun y => (h y).2)
 
+omit [DecidableEq ι] in
+/-- In characteristic two the character `y ↦ σ(y) q^⟨λ, y⟩` of `Y` does not determine the sign `σ`,
+for any `q`, as soon as `Y` has a nontrivial character with values in `{±1}`. -/
+theorem not_injective_sign_mul_zpow_pairing {K : Type*} [DivisionRing K] (h2 : (2 : K) = 0)
+    (q : K) {σ : Multiplicative Y →* ℤˣ} (hσ : σ ≠ 1) :
+    ¬ Function.Injective fun (p : (Multiplicative Y →* ℤˣ) × X) (y : Y) =>
+      ((p.1 (.ofAdd y) : ℤ) : K) * q ^ D.pairing p.2 y := by
+  intro h
+  have key : ((σ, 0) : (Multiplicative Y →* ℤˣ) × X) = (1, 0) := by
+    refine h (funext fun y => congrArg (· * _) ?_)
+    rcases Int.units_eq_one_or (σ (.ofAdd y)) with hy | hy
+    · simp [hy]
+    · simp [hy, neg_eq_iff_add_eq_zero, one_add_one_eq_two, h2]
+  exact hσ (congrArg Prod.fst key)
+
 variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
-
-/-- The signed weight space `M_(λ,σ)` is the joint eigenspace of the operators `K_y` with
-eigenvalues `σ(y) q^⟨λ, y⟩`. -/
-theorem signedWeightSpace_eq_iInf_eigenspace (σ : Multiplicative Y →* ℤˣ) (lam : X) :
-    signedWeightSpace D q M σ lam =
-      ⨅ y, End.eigenspace (DistribSMul.toLinearMap K M (k D q y))
-        (((σ (.ofAdd y) : ℤ) : K) * q ^ D.pairing lam y) := by
-  ext m
-  simp only [Submodule.mem_iInf, End.mem_eigenspace_iff, DistribSMul.toLinearMap_apply,
-    mem_signedWeightSpace]
 
 /-- At a generic parameter in characteristic different from two, the signed weight spaces of all
 signs and all weights are independent. -/

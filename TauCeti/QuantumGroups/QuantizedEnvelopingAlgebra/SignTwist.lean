@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 
 /-!
@@ -36,7 +37,8 @@ The signs are defined on the whole of `Y`, not only on the coroots. A character 
 
 * `TauCeti.QuantizedEnvelopingAlgebra.signTwist_apply_eq_lid`: `τ_σ(u) = χ_σ(u₁) u₂`.
 * `TauCeti.QuantizedEnvelopingAlgebra.signTwist_mul`: `τ_(σσ') = τ_σ τ_σ'`.
-* `TauCeti.QuantizedEnvelopingAlgebra.signTwist_symm`: `τ_σ` is an involution.
+* `TauCeti.QuantizedEnvelopingAlgebra.signTwist_symm`,
+  `TauCeti.QuantizedEnvelopingAlgebra.signTwist_signTwist`: `τ_σ` is an involution.
 
 ## References
 
@@ -117,14 +119,12 @@ private theorem signTwistHom_k (y : Y) : signTwistHom D q σ (k D q y) =
 
 private theorem signTwistHom_comp_self :
     (signTwistHom D q σ).comp (signTwistHom D q σ) = AlgHom.id K _ := by
-  have h (y : Y) : ((σ (.ofAdd y) : ℤ) : K) * ((σ (.ofAdd y) : ℤ) : K) = 1 := by
-    rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
   refine hom_ext (fun i => ?_) (fun i => ?_) (fun y => ?_)
-  · simp only [AlgHom.comp_apply, signTwistHom_e, map_smul, smul_smul, h, one_smul,
-      AlgHom.id_apply]
+  · simp only [AlgHom.comp_apply, signTwistHom_e, map_smul, smul_smul, Int.cast_units_mul_self,
+      one_smul, AlgHom.id_apply]
   · simp only [AlgHom.comp_apply, signTwistHom_f, AlgHom.id_apply]
-  · simp only [AlgHom.comp_apply, signTwistHom_k, map_smul, smul_smul, h, one_smul,
-      AlgHom.id_apply]
+  · simp only [AlgHom.comp_apply, signTwistHom_k, map_smul, smul_smul, Int.cast_units_mul_self,
+      one_smul, AlgHom.id_apply]
 
 /-- The **sign twist** `τ_σ` of a character `σ : Y → {±1}`: the algebra automorphism of `U_q(D)`
 with `Eᵢ ↦ σ(dᵢ hᵢ) Eᵢ`, `Fᵢ ↦ Fᵢ` and `K_y ↦ σ(y) K_y`. -/
@@ -162,6 +162,11 @@ theorem signTwist_apply_eq_lid (u : QuantizedEnvelopingAlgebra D q) :
 @[simp] theorem signTwist_symm : (signTwist D q σ).symm = signTwist D q σ :=
   (rfl)
 
+/-- The sign twist is an involution: applying it twice gives back every element. -/
+@[simp] theorem signTwist_signTwist (u : QuantizedEnvelopingAlgebra D q) :
+    signTwist D q σ (signTwist D q σ u) = u := by
+  simpa only [signTwist_symm] using (signTwist D q σ).symm_apply_apply u
+
 /-- The sign twist of the trivial character is the identity. -/
 @[simp] theorem signTwist_one : signTwist D q 1 = AlgEquiv.refl :=
   AlgEquiv.coe_toAlgHom_injective <| hom_ext (by simp) (by simp) (by simp)
@@ -185,7 +190,7 @@ section Checks
 open CartanDatum
 
 /-- Simply connected `A₁` (`Y = ℤh`): the character with `σ(h) = -1` changes the sign of `E` and of
-`K = K_h`, so on a twisted module `K` has the eigenvalues `-q^k`. -/
+`K = K_h`. So a vector of type-1 weight `k` has the eigenvalue `-q^k` for `K` after twisting. -/
 example (q : K) :
     let D := rankOne ((2 : ℤ) • (LinearMap.id : Module.Dual ℤ ℤ)) 1 rfl
     let σ := zpowersHom ℤˣ (-1)
@@ -194,7 +199,7 @@ example (q : K) :
   simp [simpleTorus_def]
 
 /-- Adjoint `A₁` (`Y = ℤϖ`, `h = 2ϖ`): the character with `σ(ϖ) = -1` has `σ(h) = 1`. Its twist
-fixes `E`, `F` and `K_h`, and only `K_ϖ` changes sign. -/
+fixes `E`, `F` and `K_h`, and changes the sign of `K_ϖ`. -/
 example (q : K) :
     let D := rankOne (LinearMap.id : Module.Dual ℤ ℤ) 2 rfl
     let σ := zpowersHom ℤˣ (-1)
