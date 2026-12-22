@@ -274,24 +274,12 @@ private theorem HasGramDensity.lintegral_conjTranspose_mulVec
 /-- The square matrix with the columns of `Y` followed by the column `v`. -/
 private def snocCol (Y : Matrix (Fin (k + 1)) (Fin k) ℂ) (v : Fin (k + 1) → ℂ) :
     Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ :=
-  of fun i j ↦ Fin.lastCases (v i) (fun j ↦ Y i j) j
+  of fun i ↦ Fin.snoc (Y i) (v i)
 
 private theorem measurePreserving_snocCol :
     MeasurePreserving
       (fun p : Matrix (Fin (k + 1)) (Fin k) ℂ × (Fin (k + 1) → ℂ) ↦ snocCol p.1 p.2) := by
-  have h_rows : MeasurePreserving fun (z : Fin (k + 1) → ℂ × (Fin k → ℂ)) i ↦
-      (MeasurableEquiv.piFinSuccAbove (fun _ ↦ ℂ) (Fin.last k)).symm (z i) :=
-    volume_preserving_pi fun _ ↦ (volume_preserving_piFinSuccAbove (fun _ ↦ ℂ) (Fin.last k)).symm _
-  have h := (Matrix.volume_preserving_ofMeasurableEquiv _ _ ℂ).comp <| h_rows.comp <|
-    ((volume_measurePreserving_arrowProdEquivProdArrow ℂ (Fin k → ℂ) (Fin (k + 1))).symm _).comp <|
-      (Measure.measurePreserving_swap (μ := volume) (ν := volume)).comp
-        (((Matrix.volume_preserving_ofMeasurableEquiv _ _ ℂ).symm _).prod (.id volume))
-  convert h using 1
-  funext p
-  ext i j
-  cases j using Fin.lastCases <;>
-    simp [snocCol, Matrix.ofMeasurableEquiv_apply, MeasurableEquiv.arrowProdEquivProdArrow,
-      Equiv.arrowProdEquivProdArrow, MeasurableEquiv.symm_mk, MeasurableEquiv.coe_mk]
+  simpa only [snocCol] using volume_preserving_snocCol (r := Fin (k + 1)) (A := ℂ) k
 
 /-- The Gram matrix of `snocCol Y v`, split by `hermitianCornerEquiv`: the Gram matrix of `Y`, the
 products `Yᴴ v` and the squared norm of `v`. -/
