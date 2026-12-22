@@ -20,13 +20,13 @@ supported on the class of `x`: the **class form** `v ↦ δ_x(v)`
 (`TauCeti.FramedHermitianSpace.levelDeltaForm`), with value
 `δ_x(v)(y) = ∑ χ(x⁻¹ γ y) • ρ(γ_∞)⁻¹ v` over the rational points `γ` with `x⁻¹ γ_f y ∈ K`.
 
-For a pairing `P` on `W` invariant under `ρ`, a character `χ` with `σ(χ(k)) χ(k) = 1` and a
-point `x` whose stabiliser `Γ_{V,f} ∩ x K x⁻¹` is finite, the class form is the reproducing kernel
-of evaluation at `x`: the class sum, weighted by the inverse orders of the stabilisers, of
-`P(δ_x(v), f)` is `P(v, f(x))` for every form `f` of level `(K, χ)`
-(`TauCeti.FramedHermitianSpace.doubleCosetClassSum_pairing_levelDeltaForm`). For a unitary `ρ` and a
-unitary `χ` this is the reproducing property `⟪δ_x(v), f⟫ = ⟪v, f(x)⟫` of Gross's class-sum
-inner product (`TauCeti.FramedHermitianSpace.doubleCosetClassSum_inner_levelDeltaForm`).
+For a pairing `P` on `W` invariant under `ρ`, characters `χ'`, `χ` with `σ(χ'(k)) χ(k) = 1`
+and a point `x` whose stabiliser `Γ_{V,f} ∩ x K x⁻¹` is finite, the class form is the reproducing
+kernel of evaluation at `x`: the class sum, weighted by the inverse orders of the stabilisers, of
+`P(δ_x(v), f)`, for the class form of level `(K, χ')`, is `P(v, f(x))` for every form `f` of level
+`(K, χ)` (`TauCeti.FramedHermitianSpace.doubleCosetClassSum_pairing_levelDeltaForm`). For a
+unitary `ρ` and a unitary `χ` this is the reproducing property `⟪δ_x(v), f⟫ = ⟪v, f(x)⟫` of Gross's
+class-sum inner product (`TauCeti.FramedHermitianSpace.doubleCosetClassSum_inner_levelDeltaForm`).
 
 ## Main definitions
 
@@ -107,21 +107,22 @@ section Pairing
 
 variable {A W M' : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W] [AddCommGroup M']
   [Module A M'] [Module ℚ M'] {ρ : Representation A (infiniteAdelicUnitaryGroup E s) W}
-  {χ : K →* A}
+  {χ χ' : K →* A}
 
 /-- **The reproducing property of the class form, for a pairing.** Let `K` be an open level, `χ`
-a character of `K` with open kernel and `σ(χ(k)) χ(k) = 1`, `P` a `σ`-sesquilinear pairing on `W`
-invariant under `ρ`, and `x` a point whose stabiliser `Γ_{V,f} ∩ x K x⁻¹` is finite. Then the
-class sum, weighted by the inverse orders of the stabilisers, of `P(δ_x(v), f)` is `P(v, f(x))`
+and `χ'` characters of `K` with `σ(χ'(k)) χ(k) = 1`, the kernel of `χ'` open, `P` a
+`σ`-sesquilinear pairing on `W` invariant under `ρ`, and `x` a point whose stabiliser
+`Γ_{V,f} ∩ x K x⁻¹` is finite. Then the class sum, weighted by the inverse orders of the
+stabilisers, of `P(δ_x(v), f)`, for the class form `δ_x(v)` of level `(K, χ')`, is `P(v, f(x))`
 for every form `f` of level `(K, χ)`. -/
 theorem doubleCosetClassSum_pairing_levelDeltaForm {σ : A →+* A} (P : W →ₛₗ[σ] W →ₗ[A] M')
     (hP : ∀ g (v w : W), P (ρ g v) (ρ g w) = P v w)
-    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι))) (hχ : IsOpen (χ.ker : Set K))
-    (hχ₁ : ∀ k, σ (χ k) * χ k = 1) (x : finiteAdelicUnitaryGroup E ι)
+    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι))) (hχ' : IsOpen (χ'.ker : Set K))
+    (hχ₁ : ∀ k, σ (χ' k) * χ k = 1) (x : finiteAdelicUnitaryGroup E ι)
     [hx : Finite (mackeySubgroup x K V.finiteRationalPoints)] (v : W)
     (f : V.algebraicModularFormsOfLevel ρ K χ) :
     doubleCosetClassSum V.finiteRationalPoints K
-        (fun g ↦ P ((V.levelDeltaForm ρ hK hχ x v).val.val g) (f.val.val g)) =
+        (fun g ↦ P ((V.levelDeltaForm ρ hK hχ' x v).val.val g) (f.val.val g)) =
       P v (f.val.val x) := by
   rw [finiteRationalPoints_def] at hx ⊢
   simp only [levelDeltaForm_apply_val_val]

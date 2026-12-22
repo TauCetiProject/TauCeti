@@ -25,9 +25,10 @@ of `TauCeti.deltaForm`. It is coinduced along `φ` and transforms by `χ` on the
 in the `χ`-weight space of the restriction to `K` of the coinduced representation; as a function
 of `v` it is linear (`Representation.coindDeltaFormₗ`). It is supported on the double coset
 `φ(H) x K`, and if the stabiliser `φ(H) ∩ x K x⁻¹` is finite it is the reproducing kernel of
-evaluation at `x` for the stabiliser-weighted class sum: for a pairing `P` invariant under `ρ` and
-a character `χ` with `σ(χ(k)) χ(k) = 1`, the class sum of `P(δ_{x,v}, f)` for a form `f` of the
-same level is `P(v, f(x))`, and in particular the class-sum inner product of `δ_{x,v}` with `f` is
+evaluation at `x` for the stabiliser-weighted class sum: for a pairing `P` with
+`P(ρ'(h) v, ρ(h) w) = P(v, w)` and characters `χ'`, `χ` with `σ(χ'(k)) χ(k) = 1`, the class sum
+of `P(δ_{x,v}, f)`, for the delta form of `ρ'` of level `(K, χ')` and a form `f` of `ρ` of level
+`(K, χ)`, is `P(v, f(x))`, and in particular the class-sum inner product of `δ_{x,v}` with `f` is
 `⟪v, f(x)⟫` for a unitary `ρ` and a unitary character `χ`. For algebraic modular forms
 these are the forms supported on one class, and the inner product formula is the reproducing
 property of Gross's class-sum inner product.
@@ -262,24 +263,27 @@ end Semiring
 
 section Pairing
 
-variable {R V M' : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V] [AddCommGroup M']
-  [Module R M'] [Module ℚ M'] {ρ : Representation R H V} {φ : H →* G} {χ : K →* R}
+variable {R V W M' : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V] [AddCommMonoid W]
+  [Module R W] [AddCommGroup M'] [Module R M'] [Module ℚ M'] {ρ : Representation R H V}
+  {ρ' : Representation R H W} {φ : H →* G} {χ χ' : K →* R}
 
 /-- **The reproducing property of a delta form, for a pairing.** Let `φ` be injective,
-`φ(H) ∩ x K x⁻¹` finite, `P` a `σ`-sesquilinear pairing invariant under `ρ` and `χ` a character
-with `σ(χ(k)) χ(k) = 1`. Then the stabiliser-weighted class sum of `P(δ_{x,v}, f)` is
-`P(v, f(x))` for every coinduced function `f` of level `(K, χ)`. -/
+`φ(H) ∩ x K x⁻¹` finite, `P` a `σ`-sesquilinear pairing of `W` with `V` such that
+`P(ρ'(h) v, ρ(h) w) = P(v, w)`, and `χ'`, `χ` characters with `σ(χ'(k)) χ(k) = 1`. Then the
+stabiliser-weighted class sum of `P(δ_{x,v}, f)`, for the delta form `δ_{x,v}` of `ρ'` and `χ'`,
+is `P(v, f(x))` for every function `f` coinduced from `ρ` of level `(K, χ)`. -/
 theorem doubleCosetClassSum_pairing_coindDeltaForm (hφ : Function.Injective φ) {σ : R →+* R}
-    (P : V →ₛₗ[σ] V →ₗ[R] M') (hP : ∀ (h : H) (v w : V), P (ρ h v) (ρ h w) = P v w)
-    (hχ : ∀ k, σ (χ k) * χ k = 1) (x : G) [Finite (mackeySubgroup x K φ.range)] (v : V)
+    (P : W →ₛₗ[σ] V →ₗ[R] M') (hP : ∀ (h : H) (v : W) (w : V), P (ρ' h v) (ρ h w) = P v w)
+    (hχ : ∀ k, σ (χ' k) * χ k = 1) (x : G) [Finite (mackeySubgroup x K φ.range)] (v : W)
     (f : weightSpace ((coind φ ρ).comp K.subtype) χ) :
-    doubleCosetClassSum φ.range K (fun g ↦ P (coindDeltaForm ρ φ χ x v g) (f.val.val g)) =
+    doubleCosetClassSum φ.range K (fun g ↦ P (coindDeltaForm ρ' φ χ' x v g) (f.val.val g)) =
       P v (f.val.val x) := by
+  let _ := rangeDistribMulAction ρ' hφ
   let _ := rangeDistribMulAction ρ hφ
-  rw [coindDeltaForm_eq_deltaForm ρ φ χ hφ (rangeDistribMulAction_smul ρ hφ)]
+  rw [coindDeltaForm_eq_deltaForm ρ' φ χ' hφ (rangeDistribMulAction_smul ρ' hφ)]
   refine doubleCosetClassSum_pairing_deltaForm P v (fun γ ↦ ?_) hχ fun γ k ↦ ?_
   · obtain ⟨h, rfl⟩ := φ.rangeRestrict_surjective γ
-    rw [rangeDistribMulAction_smul ρ hφ, rangeDistribMulAction_smul ρ hφ, hP]
+    rw [rangeDistribMulAction_smul ρ' hφ, rangeDistribMulAction_smul ρ hφ, hP]
   · obtain ⟨h, rfl⟩ := φ.rangeRestrict_surjective γ
     rw [rangeDistribMulAction_smul ρ hφ, φ.coe_rangeRestrict]
     exact weightSpaceCoind_val_mul_mul f h x k
