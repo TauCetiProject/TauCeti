@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Cocoercive
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.Optimization.ConvexSmooth
 import TauCeti.Analysis.Optimization.GradientDescent.PolyakLojasiewicz
 
 /-!
@@ -25,7 +26,10 @@ constant `max (1 - η * μ) 0` (`StrongConvexOn.lipschitzWith_gradientStep`), an
 For `0 ≤ μ` and `K`-smooth `f`, `TauCeti.gradientDescent_strongConvex_rate` bounds the
 squared distance to a minimizer under the same step restriction. Its factor per step is
 `1 - 2 * η * μ * K / (μ + K)`. It lies in `[0, 1)` when `η`, `μ` and `K` are all positive
-and equals one if any of them vanishes.
+and equals one if any of them vanishes. For `0 ≤ μ` and `η * K ≤ 1`, one step multiplies the
+squared distance to the minimizer by at most `1 - η * μ`
+(`StrongConvexOn.norm_gradientStep_sub_sq_le`); this weaker factor survives the variance term of
+stochastic gradient descent.
 
 Two step sizes give the rates in terms of the condition number `κ = K / μ`, which is defined
 for `0 < μ ≤ K`. For `0 ≤ μ ≤ K` with `0 < K`, the step `2 / (μ + K)` gives
@@ -108,6 +112,29 @@ theorem gradientDescent_strongConvex_rate
   refine le_trans ?_ hfactor
   rw [sq_le_sq, NNReal.abs_eq]
   exact Real.coe_toNNReal_le _
+
+/-- **One gradient step on a strongly convex smooth function.** For a `μ`-strongly convex,
+`K`-smooth function with `0 ≤ μ` and minimizer `xstar`, a gradient step with `0 ≤ η` and
+`η * K ≤ 1` satisfies `‖gradientStep f η x - xstar‖ ^ 2 ≤ (1 - η * μ) * ‖x - xstar‖ ^ 2`. -/
+theorem _root_.StrongConvexOn.norm_gradientStep_sub_sq_le (hμ : 0 ≤ μ)
+    (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
+    (hmin : ∀ y, f xstar ≤ f y) (hη : 0 ≤ η) (hηK : η * K ≤ 1) (x : E) :
+    ‖gradientStep f η x - xstar‖ ^ 2 ≤ (1 - η * μ) * ‖x - xstar‖ ^ 2 := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [Subsingleton.elim x xstar, Subsingleton.elim (gradientStep f η xstar) xstar]
+  -- On a nontrivial space `μ ≤ K`, so the factor `1 - 2 * η * μ * K / (μ + K)` of the
+  -- squared-distance rate is at most `1 - η * μ`.
+  have hμK : μ ≤ (K : ℝ) := hs.le_of_lipschitzSmoothWith hf Set.nontrivial_univ
+  have h := gradientDescent_strongConvex_rate hμ hs hf hmin hη
+    (by nlinarith [mul_le_mul_of_nonneg_left hμK hη]) x 1
+  rw [gradientDescent_succ, gradientDescent_zero, pow_one] at h
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
+  rcases (add_nonneg hμ K.coe_nonneg).eq_or_lt with h0 | h0
+  · have hμ0 : μ = 0 := by linarith [K.coe_nonneg]
+    simp [hμ0]
+  rw [sub_le_sub_iff_left]
+  exact (_root_.le_div_iff₀ h0).2
+    (by linear_combination mul_nonneg (mul_nonneg hη hμ) (sub_nonneg.2 hμK))
 
 /-- **The rate of gradient descent with step `2 / (μ + K)`.** For a `μ`-strongly convex,
 `K`-smooth function with `0 ≤ μ ≤ K`, `0 < K` and minimizer `xstar`, gradient descent with step
