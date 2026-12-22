@@ -216,11 +216,9 @@ theorem exists_orthogonal_eq_span_of_finrank_add_one (hb : b.Nondegenerate)
   have h1 : finrank K (b.orthogonal W) = 1 := by
     rw [finrank_orthogonal hb]
     omega
-  obtain ⟨v, hv, hspan⟩ := finrank_eq_one_iff'.mp h1
-  refine ⟨v, fun h ↦ hv (Subtype.ext h), le_antisymm (fun w hw ↦ ?_) ?_⟩
-  · obtain ⟨c, hc⟩ := hspan ⟨w, hw⟩
-    exact Submodule.mem_span_singleton.mpr ⟨c, congrArg Subtype.val hc⟩
-  · exact (Submodule.span_singleton_le_iff_mem _ _).mpr v.property
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (Submodule.one_le_finrank_iff.mp h1.ge)
+  exact ⟨v, hv0, eq_span_singleton_of_mem_of_finrank_eq_one h1 hv hv0⟩
 
 /-- A reflexive nondegenerate form is degenerate on a hyperplane `W` exactly when the normal line
 `W^⊥` is contained in `W`. -/

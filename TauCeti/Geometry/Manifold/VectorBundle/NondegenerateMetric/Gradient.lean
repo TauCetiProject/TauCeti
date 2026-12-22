@@ -104,7 +104,7 @@ theorem gradient_add_const (u : M → ℝ) (a : ℝ) (x : M) :
   rw [gradient_def, gradient_def, mvfderiv_add_const]
 
 /-- The metric gradient of `-u` is `-grad u`. -/
-@[simp]
+@[simp, to_fun gradient_fun_neg]
 theorem gradient_neg (u : M → ℝ) (x : M) : g.gradient (-u) x = -g.gradient u x := by
   rw [gradient_def, gradient_def, mvfderiv_neg, ContinuousLinearMap.toLinearMap_neg, map_neg]
 
@@ -115,7 +115,15 @@ theorem gradient_const_smul (c : ℝ) (u : M → ℝ) (x : M) :
   rw [gradient_def, gradient_def, _root_.mvfderiv_const_smul, ContinuousLinearMap.toLinearMap_smul,
     map_smul]
 
+/-- The metric gradient of `c * u` is `c • grad u`. This is `gradient_const_smul` for a function
+written pointwise, in the form in which `simp` writes a real scalar multiple. -/
+@[simp]
+theorem gradient_const_mul (c : ℝ) (u : M → ℝ) (x : M) :
+    g.gradient (fun y ↦ c * u y) x = c • g.gradient u x :=
+  g.gradient_const_smul c u x
+
 /-- The metric gradient is additive at a point where both functions are differentiable. -/
+@[to_fun gradient_fun_add_apply]
 theorem gradient_add_apply {u w : M → ℝ} {x : M} (hu : MDifferentiableAt I 𝓘(ℝ) u x)
     (hw : MDifferentiableAt I 𝓘(ℝ) w x) :
     g.gradient (u + w) x = g.gradient u x + g.gradient w x := by

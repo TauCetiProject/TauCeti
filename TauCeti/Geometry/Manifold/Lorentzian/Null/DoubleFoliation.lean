@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Null.OpticalFunction
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Submersion.Split
+import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Subspace
 import TauCeti.LinearAlgebra.BilinearForm.Null.Pair
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -264,15 +265,21 @@ theorem LorentzianMetric.apply_mfderiv_pos_of_isDoubleNullFoliationOn {g : Loren
     (hu : ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) (hw : ∀ᶠ z in 𝓝 y, w (F z) = w (F y))
     {v : TangentSpace J y} (hv : v ≠ 0) :
     0 < g (F y) (mfderiv J I F y v) (mfderiv J I F y v) := by
-  have hnd := h.restrict_nondegenerate hinj hFU hdim hu hw
-  have hneg := (h.sigPos_sigNeg_restrict hinj hFU hdim hu hw).2
-  rw [g.val.isLorentzian_iff_signature.mp g.property (F y)] at hneg
-  have hpos : ((g.val (F y)).toBilinForm.restrict (mfderiv J I F y).range).toQuadraticMap.PosDef :=
-    (QuadraticForm.posDef_iff_sigNeg_eq_zero_and_radical_eq_bot _).mpr ⟨hneg, by
-      rw [LinearMap.BilinForm.radical_toQuadraticMap _ ((g.val.symm _).restrict _)]
-      exact LinearMap.separatingLeft_iff_ker_eq_bot.mp hnd.1⟩
-  have := hpos ⟨mfderiv J I F y v, v, rfl⟩ fun h0 ↦
-    hv (hinj ((congrArg Subtype.val h0).trans (map_zero _).symm))
-  simpa using this
+  have hmem : mfderiv J I F y v ∈ (mfderiv J I F y).range := ⟨v, rfl⟩
+  rw [h.range_mfderiv_eq hinj hFU hdim hu hw, val_apply] at hmem
+  have hsum : g.val.gradient u (F y) + g.val.gradient w (F y) ∈
+      Submodule.span ℝ {g.val.gradient u (F y), g.val.gradient w (F y)} :=
+    add_mem (Submodule.subset_span (Set.mem_insert _ _))
+      (Submodule.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _)))
+  have hsp := (g.isLorentzian (F y)).forall_isSpacelike_orthogonal_iff.mpr ⟨_, hsum, ?_⟩ _ hmem
+  · refine (LinearMap.BilinForm.isSpacelike_iff.mp hsp).resolve_right fun h0 ↦ hv (hinj ?_)
+    rw [h0, map_zero]
+  -- The sum of the gradients is timelike: its square is `2 g(grad u, grad w) < 0`.
+  · have huw := h.apply_gradient_neg _ hFU
+    have huu := h.left.eikonal _ hFU
+    have hww := h.right.eikonal _ hFU
+    rw [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply, ← val_apply]
+    rw [map_add, map_add, add_apply, add_apply, huu, hww, g.val.apply_comm _ (g.val.gradient w _)]
+    linarith
 
 end TauCeti.Manifold

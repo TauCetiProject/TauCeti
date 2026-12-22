@@ -9,8 +9,8 @@ public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Normal
 import TauCeti.Geometry.Manifold.Immersion.Basic
-import TauCeti.Geometry.Manifold.Immersion.DefiningFunction
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -58,14 +58,10 @@ The manifolds `M` and `S` may have boundary and corners.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_restrict` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_lift_radical`:
   the indices `(p - 1, q - 1)` of the induced form and of its nondegenerate quotient.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.exists_isNormalOn`: local
-  existence of null normals.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.isNull`,
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.mem_range_mfderiv` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.map_subtype_ker_restrict_eq_span`:
   a null normal is null, tangent, and spans the radical of the induced form.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.exists_continuousOn_eq_smul`:
-  uniqueness of null normals up to a continuous nowhere vanishing factor.
 * `TauCeti.Manifold.LorentzianMetric.existsUnique_isNormalOn_apply_eq_neg_one` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_isNormalOn_isFutureCausal`: the
   global future-directed null normal in a time-oriented Lorentzian manifold.
@@ -118,11 +114,6 @@ section FiniteDimensional
 
 variable [FiniteDimensional ℝ E]
 
-omit [FiniteDimensional ℝ E] in
-/-- The bilinear form of a metric at a point is reflexive. -/
-private theorem isRefl (x : M) : (g x).toBilinForm.IsRefl :=
-  (g.symm x).isRefl
-
 omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
 /-- The tangent image of a codimension-one immersion is a hyperplane. -/
 private theorem finrank_range_mfderiv_add_one {y : S} (hinj : Injective (mfderiv J I F y))
@@ -137,7 +128,7 @@ theorem isNullHypersurface_iff_orthogonal_le (hF : Manifold.IsImmersion J I 1 F)
     g.IsNullHypersurface J F ↔ ∀ y, (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range ≤
       (mfderiv J I F y).range := by
   have key (y : S) := LinearMap.BilinForm.not_restrict_nondegenerate_iff_orthogonal_le
-    (g.nondegenerate (F y)) (isRefl (F y))
+    (g.nondegenerate (F y)) (g.symm (F y)).isRefl
     (finrank_range_mfderiv_add_one (hF.mfderiv_injective one_ne_zero y) hdim)
   exact ⟨fun h y ↦ (key y).mp (h.not_nondegenerate y),
     fun h ↦ ⟨hF, hdim, fun y ↦ (key y).mpr (h y)⟩⟩
@@ -149,7 +140,7 @@ theorem isNullHypersurface_iff_exists_orthogonal_eq_span (hF : Manifold.IsImmers
     g.IsNullHypersurface J F ↔ ∀ y, ∃ v, (g (F y)).toBilinForm.IsNull v ∧
       (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range = Submodule.span ℝ {v} := by
   have key (y : S) := LinearMap.BilinForm.not_restrict_nondegenerate_iff_exists_orthogonal_eq_span
-    (g.nondegenerate (F y)) (isRefl (F y))
+    (g.nondegenerate (F y)) (g.symm (F y)).isRefl
     (finrank_range_mfderiv_add_one (hF.mfderiv_injective one_ne_zero y) hdim)
   exact ⟨fun h y ↦ (key y).mp (h.not_nondegenerate y),
     fun h ↦ ⟨hF, hdim, fun y ↦ (key y).mpr (h y)⟩⟩
@@ -168,7 +159,8 @@ theorem not_restrict_range_mfderiv_nondegenerate_iff {y : S} {u : M → ℝ}
   have hξ : (mvfderiv I u (F y) : TangentSpace I (F y) →ₗ[ℝ] ℝ) ≠ 0 := by
     rw [ne_eq, ← ContinuousLinearMap.toLinearMap_zero, ContinuousLinearMap.coe_inj]
     exact hdu
-  rw [LinearMap.BilinForm.restrict_ker_nondegenerate_iff (g.nondegenerate (F y)) (isRefl (F y)) hξ,
+  rw [LinearMap.BilinForm.restrict_ker_nondegenerate_iff (g.nondegenerate (F y))
+      (g.symm (F y)).isRefl hξ,
     ← flat_eq_toDual, flat_symm, ← gradient_def, ContinuousLinearMap.toBilinForm_apply]
 
 namespace IsNullHypersurface
@@ -212,32 +204,11 @@ omit [FiniteDimensional ℝ E] in
 theorem continuous : Continuous F :=
   hF.isImmersion.contMDiff.continuous
 
-/-- **Local existence of null normals.** Every point of a null hypersurface has an open
-neighbourhood with a null normal, the gradient of a local defining function. -/
-theorem exists_isNormalOn (y : S) :
-    ∃ U, IsOpen U ∧ y ∈ U ∧ ∃ L : (z : S) → TangentSpace I (F z), g.IsNormalOn J F L U := by
-  obtain ⟨U, hU, hyU, u, hu, hconst, hreg⟩ :=
-    (hF.isImmersion.isImmersionAt y).exists_definingFunction (P := ℝ) one_ne_zero
-      (by simpa using hF.finrank_add_one)
-  exact ⟨U, hU, hyU, _, isNormalOn_gradient hF.continuous.continuousOn hu
-    (fun z hz ↦ isRegularPoint_iff_mvfderiv_ne_zero.mp (hreg z hz)) hconst⟩
-
 end IsNullHypersurface
 
 namespace IsNormalOn
 
-variable {L L' : (y : S) → TangentSpace I (F y)} {s : Set S} {y : S}
-
-/-- The normal line of a null hypersurface is spanned by any null normal. -/
-theorem orthogonal_eq_span (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F)
-    (hy : y ∈ s) :
-    (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range = Submodule.span ℝ {L y} := by
-  obtain ⟨v, -, hspan⟩ := hF.exists_orthogonal_eq_span y
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hspan ▸ hL.mem_orthogonal hy)
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    exact hL.ne_zero y hy (by rw [← hc, zero_smul])
-  rw [hspan, ← hc, Submodule.span_singleton_smul_eq hc0.isUnit]
+variable {L : (y : S) → TangentSpace I (F y)} {s : Set S} {y : S}
 
 /-- A null normal of a null hypersurface is tangent to it. -/
 theorem mem_range_mfderiv (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F)
@@ -258,41 +229,9 @@ theorem map_subtype_ker_restrict_eq_span (hL : g.IsNormalOn J F L s)
     (hF : g.IsNullHypersurface J F) (hy : y ∈ s) :
     (LinearMap.ker ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range)).map
       (mfderiv J I F y).range.subtype = Submodule.span ℝ {L y} := by
-  rw [LinearMap.BilinForm.map_subtype_ker_restrict_eq_inf_orthogonal (isRefl (F y)),
-    inf_eq_right.mpr (hF.orthogonal_le y), hL.orthogonal_eq_span hF hy]
-
-/-- **Uniqueness of null normals.** Two null normals of a null hypersurface on a set differ there
-by a continuous nowhere vanishing factor. -/
-theorem exists_continuousOn_eq_smul (hL : g.IsNormalOn J F L s)
-    (hL' : g.IsNormalOn J F L' s) (hF : g.IsNullHypersurface J F) :
-    ∃ c : S → ℝ, ContinuousOn c s ∧ (∀ y ∈ s, c y ≠ 0) ∧ ∀ y ∈ s, L' y = c y • L y := by
-  have hex (y : S) (hy : y ∈ s) : ∃ c : ℝ, c • L y = L' y :=
-    Submodule.mem_span_singleton.mp (hL.orthogonal_eq_span hF hy ▸ hL'.mem_orthogonal hy)
-  choose! c hc using hex
-  refine ⟨c, fun y hy ↦ ?_, fun y hy h0 ↦ hL'.ne_zero y hy ?_, fun y hy ↦ (hc y hy).symm⟩
-  · -- Read both sections in the trivialization `e` at `F y`, and pair them there with a covector
-    -- `φ` that does not vanish on the first one: near `y`, `c` is the quotient of the pairings.
-    set e := trivializationAt E (TangentSpace I : M → Type _) (F y)
-    have hcoord {K : (z : S) → TangentSpace I (F z)} (hK : g.IsNormalOn J F K s) :
-        ContinuousWithinAt (fun z ↦ (e ⟨F z, K z⟩).2) s y :=
-      ((FiberBundle.continuousWithinAt_totalSpace E _).mp (hK.continuousOn y hy)).2
-    have hlin (z : S) (hz : F z ∈ e.baseSet) (v : TangentSpace I (F z)) :
-        (e ⟨F z, v⟩).2 = e.continuousLinearEquivAt ℝ (F z) hz v :=
-      (e.continuousLinearEquivAt_apply' (R := ℝ) ⟨F z, v⟩ (e.mem_source.mpr hz)).symm
-    have hbase : ∀ᶠ z in 𝓝[s] y, F z ∈ e.baseSet :=
-      hF.continuous.continuousAt.continuousWithinAt.eventually_mem
-        (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E _ (F y)))
-    have hy0 : (e ⟨F y, L y⟩).2 ≠ 0 := by
-      rw [hlin y (mem_baseSet_trivializationAt E _ (F y))]
-      exact (e.continuousLinearEquivAt ℝ (F y) _).map_ne_zero_iff.mpr (hL.ne_zero y hy)
-    obtain ⟨φ, hφ⟩ := SeparatingDual.exists_ne_zero (R := ℝ) hy0
-    have hφL := φ.continuous.continuousAt.comp_continuousWithinAt (hcoord hL)
-    have hφL' := φ.continuous.continuousAt.comp_continuousWithinAt (hcoord hL')
-    refine (hφL'.div hφL hφ).congr_of_eventuallyEq_of_mem ?_ hy
-    filter_upwards [hbase, hφL.eventually_ne hφ, self_mem_nhdsWithin] with z hz hz0 hzs
-    rw [Pi.div_apply, eq_div_iff hz0, comp_apply, comp_apply, ← hc z hzs, hlin z hz, hlin z hz,
-      map_smul, map_smul, smul_eq_mul]
-  · rw [← hc y hy, h0, zero_smul]
+  rw [LinearMap.BilinForm.map_subtype_ker_restrict_eq_inf_orthogonal (g.symm (F y)).isRefl,
+    inf_eq_right.mpr (hF.orthogonal_le y),
+    hL.orthogonal_eq_span (hF.isImmersion.mfderiv_injective one_ne_zero y) hF.finrank_add_one hy]
 
 end IsNormalOn
 
@@ -320,7 +259,7 @@ theorem existsUnique_isNormalOn_apply_eq_neg_one (hF : g.val.IsNullHypersurface 
     (T : g.TimelikeVectorField) :
     ∃! L : (y : S) → TangentSpace I (F y),
       g.val.IsNormalOn J F L univ ∧ ∀ y, g (F y) (L y) (T (F y)) = -1 := by
-  choose U hU hyU N hN using hF.exists_isNormalOn
+  choose U hU hyU N hN using hF.isImmersion.exists_isNormalOn (g := g.val) hF.finrank_add_one
   -- The normalization of the local normal `N x` agrees at `y` for all `x` with `y ∈ U x`.
   let R (x y : S) : TangentSpace I (F y) := (-(g (F y) (N x y) (T (F y)))⁻¹) • N x y
   have hTF : Continuous fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (T (F y)) :=
@@ -339,7 +278,7 @@ theorem existsUnique_isNormalOn_apply_eq_neg_one (hF : g.val.IsNullHypersurface 
       (hL : g.val.IsNormalOn J F L s) (hL' : g.val.IsNormalOn J F L' s) {y : S}
       (hy : y ∈ s) (h : g (F y) (L y) (T (F y)) = -1) (h' : g (F y) (L' y) (T (F y)) = -1) :
       L y = L' y := by
-    obtain ⟨c, -, -, hc⟩ := hL.exists_continuousOn_eq_smul hL' hF
+    obtain ⟨c, -, -, hc⟩ := hL.exists_continuousOn_eq_smul hL' hF.isImmersion hF.finrank_add_one
     rw [hc y hy, map_smul, smul_apply, h, smul_eq_mul, mul_neg_one, neg_inj] at h'
     rw [hc y hy, h', one_smul]
   refine ⟨fun y ↦ R y y, ⟨⟨fun y _ ↦ ?_, fun y _ ↦ (hR y).ne_zero y (hyU y),
@@ -379,7 +318,7 @@ theorem exists_continuousOn_pos_eq_smul (hF : g.val.IsNullHypersurface J F)
     (hfL' : ∀ y ∈ s, τ.IsFutureCausal (L' y)) :
     ∃ c : S → ℝ, ContinuousOn c s ∧ (∀ y ∈ s, 0 < c y) ∧ ∀ y ∈ s, L' y = c y • L y := by
   induction τ using TimeOrientation.ind with | h T => ?_
-  obtain ⟨c, hcont, -, hc⟩ := hL.exists_continuousOn_eq_smul hL' hF
+  obtain ⟨c, hcont, -, hc⟩ := hL.exists_continuousOn_eq_smul hL' hF.isImmersion hF.finrank_add_one
   refine ⟨c, hcont, fun y hy ↦ ?_, hc⟩
   have h := (isFutureCausal_mk_iff.mp (hfL y hy)).2
   have h' := (isFutureCausal_mk_iff.mp (hfL' y hy)).2

@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
+import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.Immersion.DefiningFunction
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Topology.VectorBundle.Smul
 
@@ -18,7 +22,8 @@ a set `s ⊆ S` is a section `L` of the ambient tangent bundle along `F` that is
 vanishes nowhere on `s`, and is orthogonal there to the tangent image `dF_y(T_y S)`. Normals
 restrict to subsets and can be rescaled by continuous nowhere vanishing functions. The metric
 gradient of a `C¹` function with nonzero differential that is locally constant along `F` is a
-normal of `F`.
+normal of `F`. A codimension-one immersion has normals locally, and two of them differ by a
+continuous nowhere vanishing factor.
 
 For a null hypersurface the normals are its null normals; see
 `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface`.
@@ -35,13 +40,19 @@ For a null hypersurface the normals are its null normals; see
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.smul`: rescaling a normal.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNormalOn_gradient`: the gradient of a function
   that is locally constant along a map is a normal.
+* `Manifold.IsImmersion.exists_isNormalOn`: local existence of normals of a codimension-one
+  immersion.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.orthogonal_eq_span` and
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.exists_continuousOn_eq_smul`: a normal
+  of a codimension-one immersion spans the normal line, and is unique up to a continuous nowhere
+  vanishing factor.
 -/
 
 public section
 
 noncomputable section
 
-open Bundle Set Topology
+open Bundle Function Module Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
@@ -111,5 +122,66 @@ theorem isNormalOn_gradient {u : M → ℝ} {s : Set S} (hF : ContinuousOn F s)
       exact range_mfderiv_le_ker_mfderiv_of_eventually_eq (hconst y hy) ⟨v, rfl⟩
     rw [apply_gradient_left]
     exact LinearMap.mem_ker.mp h
+
+namespace IsNormalOn
+
+variable {L L' : (y : S) → TangentSpace I (F y)} {s : Set S}
+
+/-- The normal line of a codimension-one immersion is spanned by any normal. -/
+theorem orthogonal_eq_span (hL : g.IsNormalOn J F L s) {y : S}
+    (hinj : Injective (mfderiv J I F y)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) (hy : y ∈ s) :
+    (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range = Submodule.span ℝ {L y} := by
+  refine eq_span_singleton_of_mem_of_finrank_eq_one ?_ (hL.mem_orthogonal hy) (hL.ne_zero y hy)
+  rw [LinearMap.BilinForm.finrank_orthogonal (g.nondegenerate (F y)),
+    LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace, ← hdim,
+    Nat.add_sub_cancel_left]
+
+/-- **Uniqueness of normals.** Two normals of a codimension-one immersion on a set differ there by a
+continuous nowhere vanishing factor. -/
+theorem exists_continuousOn_eq_smul (hL : g.IsNormalOn J F L s)
+    (hL' : g.IsNormalOn J F L' s) (hF : Manifold.IsImmersion J I 1 F)
+    (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
+    ∃ c : S → ℝ, ContinuousOn c s ∧ (∀ y ∈ s, c y ≠ 0) ∧ ∀ y ∈ s, L' y = c y • L y := by
+  have hex (y : S) (hy : y ∈ s) : ∃ c : ℝ, c • L y = L' y :=
+    Submodule.mem_span_singleton.mp
+      (hL.orthogonal_eq_span (hF.mfderiv_injective one_ne_zero y) hdim hy ▸ hL'.mem_orthogonal hy)
+  choose! c hc using hex
+  refine ⟨c, fun y hy ↦ ?_, fun y hy h0 ↦ hL'.ne_zero y hy ?_, fun y hy ↦ (hc y hy).symm⟩
+  · -- Read both sections in the trivialization `e` at `F y`, and pair them there with a covector
+    -- `φ` that does not vanish on the first one: near `y`, `c` is the quotient of the pairings.
+    set e := trivializationAt E (TangentSpace I : M → Type _) (F y)
+    have hcoord {K : (z : S) → TangentSpace I (F z)} (hK : g.IsNormalOn J F K s) :
+        ContinuousWithinAt (fun z ↦ (e ⟨F z, K z⟩).2) s y :=
+      ((FiberBundle.continuousWithinAt_totalSpace E _).mp (hK.continuousOn y hy)).2
+    have hlin (z : S) (hz : F z ∈ e.baseSet) (v : TangentSpace I (F z)) :
+        (e ⟨F z, v⟩).2 = e.continuousLinearEquivAt ℝ (F z) hz v :=
+      (e.continuousLinearEquivAt_apply' (R := ℝ) ⟨F z, v⟩ (e.mem_source.mpr hz)).symm
+    have hbase : ∀ᶠ z in 𝓝[s] y, F z ∈ e.baseSet :=
+      hF.contMDiff.continuous.continuousAt.continuousWithinAt.eventually_mem
+        (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E _ (F y)))
+    have hy0 : (e ⟨F y, L y⟩).2 ≠ 0 := by
+      rw [hlin y (mem_baseSet_trivializationAt E _ (F y))]
+      exact (e.continuousLinearEquivAt ℝ (F y) _).map_ne_zero_iff.mpr (hL.ne_zero y hy)
+    obtain ⟨φ, hφ⟩ := SeparatingDual.exists_ne_zero (R := ℝ) hy0
+    have hφL := φ.continuous.continuousAt.comp_continuousWithinAt (hcoord hL)
+    have hφL' := φ.continuous.continuousAt.comp_continuousWithinAt (hcoord hL')
+    refine (hφL'.div hφL hφ).congr_of_eventuallyEq_of_mem ?_ hy
+    filter_upwards [hbase, hφL.eventually_ne hφ, self_mem_nhdsWithin] with z hz hz0 hzs
+    rw [Pi.div_apply, eq_div_iff hz0, comp_apply, comp_apply, ← hc z hzs, hlin z hz, hlin z hz,
+      map_smul, map_smul, smul_eq_mul]
+  · rw [← hc y hy, h0, zero_smul]
+
+end IsNormalOn
+
+/-- **Local existence of normals.** Every point of the source of a codimension-one immersion has an
+open neighbourhood on which the immersion has a normal, the gradient of a local defining
+function. -/
+theorem _root_.Manifold.IsImmersion.exists_isNormalOn (hF : Manifold.IsImmersion J I 1 F)
+    (hdim : finrank ℝ E' + 1 = finrank ℝ E) (y : S) :
+    ∃ U, IsOpen U ∧ y ∈ U ∧ ∃ L : (z : S) → TangentSpace I (F z), g.IsNormalOn J F L U := by
+  obtain ⟨U, hU, hyU, u, hu, hconst, hreg⟩ :=
+    (hF.isImmersionAt y).exists_definingFunction (P := ℝ) one_ne_zero (by simpa using hdim)
+  exact ⟨U, hU, hyU, _, isNormalOn_gradient hF.contMDiff.continuous.continuousOn hu
+    (fun z hz ↦ isRegularPoint_iff_mvfderiv_ne_zero.mp (hreg z hz)) hconst⟩
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

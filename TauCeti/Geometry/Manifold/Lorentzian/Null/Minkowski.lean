@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Minkowski
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.DoubleFoliation
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -63,12 +62,6 @@ theorem gradient_minkowskiMetric_of_hasFDerivAt {u : ℝ × E → ℝ} {p : ℝ 
   have key (v : ℝ × E) : minkowskiForm E (-a, b) v = φ v := by simp [hφ]
   exact (minkowskiMetric_apply p _ w).trans (key w)
 
-/-- The pairing of two vectors `(a, b)`, `(a', b')` for the Minkowski metric. -/
-private theorem minkowskiMetric_apply_mk (p : ℝ × E) (v w : ℝ × E) :
-    (minkowskiMetric E k).val p v w = -(v.1 * w.1) + ⟪v.2, w.2⟫_ℝ := by
-  rw [val_apply]
-  exact (minkowskiMetric_apply p v w).trans (minkowskiForm_apply v w)
-
 /-! ### Functions with a unit spatial gradient -/
 
 section FstSub
@@ -101,8 +94,8 @@ theorem isOpticalFunctionOn_fst_sub {V : Set E} {b : E → E} (hV : IsOpen V)
     rw [ne_eq, ← (minkowskiMetric E k).val.gradient_eq_zero_iff, gradient_fst_sub (hfb p.2 hp)]
     exact fun h ↦ neg_ne_zero.mpr one_ne_zero (congrArg Prod.fst h)
   eikonal p hp := by
-    rw [gradient_fst_sub (hfb p.2 hp), minkowskiMetric_apply_mk, inner_neg_neg,
-      real_inner_self_eq_norm_sq, hb p.2 hp]
+    rw [gradient_fst_sub (hfb p.2 hp), val_apply, minkowskiMetric_apply_eq_inner,
+      inner_neg_neg, real_inner_self_eq_norm_sq, hb p.2 hp]
     norm_num
 
 /-- If `f` has a gradient `b` of norm one at `x`, the null normal `(1, b)` of the levels of
@@ -148,7 +141,7 @@ theorem minkowskiMetric_apply_gradient_fst (p : ℝ × E) :
     (minkowskiMetric E k).val p ((minkowskiMetric E k).val.gradient Prod.fst p)
       ((minkowskiMetric E k).val.gradient Prod.fst p) = -1 := by
   rw [gradient_minkowskiMetric_of_hasFDerivAt (a := 1) (b := 0) hasFDerivAt_fst (by simp),
-    minkowskiMetric_apply_mk]
+    val_apply, minkowskiMetric_apply_eq_inner]
   simp
 
 /-- For a unit vector `e` the hyperplanes `{⟪e, x⟫ = c}` are not null: the differential of
@@ -161,43 +154,25 @@ theorem minkowskiMetric_apply_gradient_inner {e : E} (he : ‖e‖ = 1) (p : ℝ
       ((innerSL ℝ e).comp (ContinuousLinearMap.snd ℝ ℝ E)) p :=
     (innerSL ℝ e).hasFDerivAt.comp p hasFDerivAt_snd
   rw [gradient_minkowskiMetric_of_hasFDerivAt (a := 0) (b := e) h (by simp),
-    minkowskiMetric_apply_mk]
+    val_apply, minkowskiMetric_apply_eq_inner]
   simp [he]
 
 /-! ### Light cones -/
-
-omit [FiniteDimensional ℝ E] in
-/-- Away from `0` the norm has gradient `x / ‖x‖`. -/
-private theorem hasFDerivAt_norm {x : E} (hx : x ≠ 0) :
-    HasFDerivAt (fun y : E ↦ ‖y‖) (innerSL ℝ (‖x‖⁻¹ • x)) x := by
-  refine ((hasFDerivAt_id x).norm hx).congr_fderiv ?_
-  ext v
-  simp only [smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
-    coe_innerSL_apply, id_eq, real_inner_smul_left, smul_eq_mul]
-
-omit [FiniteDimensional ℝ E] in
-/-- Away from `0` the negative of the norm has gradient `-x / ‖x‖`. -/
-private theorem hasFDerivAt_neg_norm {x : E} (hx : x ≠ 0) :
-    HasFDerivAt (fun y : E ↦ -‖y‖) (innerSL ℝ (-(‖x‖⁻¹ • x))) x := by
-  rw [map_neg]
-  exact (hasFDerivAt_norm hx).neg
-
-omit [FiniteDimensional ℝ E] in
-private theorem norm_inv_norm_smul {x : E} (hx : x ≠ 0) : ‖‖x‖⁻¹ • x‖ = 1 :=
-  norm_smul_inv_norm hx
 
 /-- The gradient of the retarded time `t - ‖x‖` on Minkowski space is `-(1, x / ‖x‖)`. -/
 theorem gradient_fst_sub_norm {p : ℝ × E} (hp : p.2 ≠ 0) :
     (minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) p =
       ((-1, -(‖p.2‖⁻¹ • p.2)) : ℝ × E) :=
-  gradient_fst_sub (f := fun x ↦ ‖x‖) (hasFDerivAt_norm hp)
+  gradient_fst_sub (f := fun x ↦ ‖x‖)
+    ((hasFDerivAt_norm_of_ne hp).congr_fderiv (map_smul _ _ _).symm)
 
 /-- The gradient of the advanced time `t + ‖x‖` on Minkowski space is `(-1, x / ‖x‖)`. -/
 theorem gradient_fst_add_norm {p : ℝ × E} (hp : p.2 ≠ 0) :
     (minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 + ‖q.2‖) p =
       ((-1, ‖p.2‖⁻¹ • p.2) : ℝ × E) := by
   simpa only [sub_neg_eq_add, neg_neg] using
-    gradient_fst_sub (k := k) (f := fun x ↦ -‖x‖) (hasFDerivAt_neg_norm hp)
+    gradient_fst_sub (k := k) (f := fun x ↦ -‖x‖) (b := -(‖p.2‖⁻¹ • p.2))
+      ((hasFDerivAt_norm_of_ne hp).neg.congr_fderiv (by ext v; simp))
 
 /-- **Light cones.** The retarded time `t - ‖x‖` is optical on the complement of the time axis of
 Minkowski space. -/
@@ -205,8 +180,9 @@ theorem isOpticalFunctionOn_fst_sub_norm :
     (minkowskiMetric E k).val.IsOpticalFunctionOn (fun q : ℝ × E ↦ q.1 - ‖q.2‖)
       {p | p.2 ≠ 0} :=
   isOpticalFunctionOn_fst_sub (f := fun x ↦ ‖x‖) (V := {x | x ≠ 0}) isOpen_ne
-    (fun _ hx ↦ (contDiffAt_norm ℝ hx).contDiffWithinAt) (fun _ hx ↦ hasFDerivAt_norm hx)
-    fun _ hx ↦ norm_inv_norm_smul hx
+    (fun _ hx ↦ (contDiffAt_norm ℝ hx).contDiffWithinAt)
+      (fun _ hx ↦ (hasFDerivAt_norm_of_ne hx).congr_fderiv (map_smul _ _ _).symm)
+    fun _ hx ↦ norm_smul_inv_norm hx
 
 /-- The advanced time `t + ‖x‖` is optical on the complement of the time axis of Minkowski
 space. -/
@@ -214,17 +190,19 @@ theorem isOpticalFunctionOn_fst_add_norm :
     (minkowskiMetric E k).val.IsOpticalFunctionOn (fun q : ℝ × E ↦ q.1 + ‖q.2‖)
       {p | p.2 ≠ 0} := by
   simpa only [sub_neg_eq_add, mem_ofPred_eq] using
-    isOpticalFunctionOn_fst_sub (k := k) (f := fun x ↦ -‖x‖) (V := {x | x ≠ 0}) isOpen_ne
-      (fun _ hx ↦ (contDiffAt_norm ℝ hx).neg.contDiffWithinAt) (fun _ hx ↦ hasFDerivAt_neg_norm hx)
-      fun _ hx ↦ (norm_neg _).trans (norm_inv_norm_smul hx)
+    isOpticalFunctionOn_fst_sub (k := k) (f := fun x ↦ -‖x‖) (V := {x | x ≠ 0})
+      (b := fun x ↦ -(‖x‖⁻¹ • x)) isOpen_ne
+      (fun _ hx ↦ (contDiffAt_norm ℝ hx).neg.contDiffWithinAt)
+      (fun _ hx ↦ (hasFDerivAt_norm_of_ne hx).neg.congr_fderiv (by ext v; simp))
+      fun _ hx ↦ (norm_neg _).trans (by simpa using norm_smul_inv_norm (𝕜 := ℝ) hx)
 
 /-- The null normal `(1, x / ‖x‖)` of the light cones `{t = ‖x‖ + c, x ≠ 0}` is
 future-directed. -/
 theorem isFutureCausal_neg_gradient_fst_sub_norm {p : ℝ × E} (hp : p.2 ≠ 0) :
     (minkowskiTimeOrientation E k).IsFutureCausal
       (-(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) p) :=
-  isFutureCausal_neg_gradient_fst_sub (f := fun x ↦ ‖x‖) (hasFDerivAt_norm hp)
-    (norm_inv_norm_smul hp)
+  isFutureCausal_neg_gradient_fst_sub (f := fun x ↦ ‖x‖)
+    ((hasFDerivAt_norm_of_ne hp).congr_fderiv (map_smul _ _ _).symm) (norm_smul_inv_norm hp)
 
 /-- For the retarded time `u = t - ‖x‖` and the advanced time `w = t + ‖x‖`,
 `g⁻¹(du, dw) = -2`. -/
@@ -232,8 +210,9 @@ theorem minkowskiMetric_apply_gradient_fst_sub_norm_fst_add_norm {p : ℝ × E} 
     (minkowskiMetric E k).val p
       ((minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) p)
       ((minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 + ‖q.2‖) p) = -2 := by
-  rw [gradient_fst_sub_norm hp, gradient_fst_add_norm hp, minkowskiMetric_apply_mk, inner_neg_left,
-    real_inner_self_eq_norm_sq, norm_inv_norm_smul hp]
+  have hn : ‖‖p.2‖⁻¹ • p.2‖ = 1 := by simpa using norm_smul_inv_norm (𝕜 := ℝ) hp
+  rw [gradient_fst_sub_norm hp, gradient_fst_add_norm hp, val_apply, minkowskiMetric_apply_eq_inner,
+    inner_neg_left, real_inner_self_eq_norm_sq, hn]
   norm_num
 
 /-- **The double null foliation of Minkowski space** by the retarded and the advanced time, on the
