@@ -113,8 +113,7 @@ theorem elementarySubgroup_le_conjStabilizer_iff {j : Fin (n + 1)} (hj₀ : j �
     rwa [GeneralLinearGroup.unop_reflectedTranspose_transvectionUnit,
       transvectionUnit_congr _ hk₀ (Equiv.swap_apply_of_ne_of_ne hk₀ hk)
         (Equiv.swap_apply_right _ _)] at h'
-  rw [elementarySubgroup_def, Subgroup.closure_le]
-  rintro _ ⟨i, k, hik, c, rfl⟩
+  refine elementarySubgroup_le_iff.2 fun i k hik c ↦ ?_
   rcases eq_or_ne k 0 with rfl | hk₀
   · rcases eq_or_ne i (Fin.last n) with rfl | hi
     · -- The lower left corner `e_{n,0}(c)`.
