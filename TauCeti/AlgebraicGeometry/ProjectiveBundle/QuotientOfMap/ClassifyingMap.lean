@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Classifying
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TautologicalLine
 public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Factorization
 
 /-!
 # Invertible quotients pulled back from a projective bundle
@@ -51,10 +52,8 @@ variable (f) (L : InvertibleSheaf T)
 /-- The pullback of `𝒪(1)` along the classifying map of `q : f^* E ⟶ L` is isomorphic to `L`. -/
 def classifyingMapTwistIso :
     (pullback (classifyingMap f E L q)).obj (twistingSheaf S E.obj 1).obj ≅ L.obj :=
-  (pullbackCongr (classifyingMap_def f E L q)).app _ ≪≫
-  (pullbackComp (sectionOfQuotient L q) (pullbackHom f E)).symm.app _ ≪≫
-    (pullback (sectionOfQuotient L q)).mapIso (pullbackHomTwistingSheafIso f E 1) ≪≫
-    sectionOfQuotientTwistIso L q
+  pullbackObjIsoOfEqComp (classifyingMap_def f E L q) (pullbackHomTwistingSheafIso f E 1)
+    (sectionOfQuotientTwistIso L q)
 
 /-- The classifying-map comparison first identifies the composite pullback, then applies
 the twist comparisons for base change and for the quotient section. -/
@@ -64,7 +63,7 @@ theorem classifyingMapTwistIso_hom :
         (pullbackComp (sectionOfQuotient L q) (pullbackHom f E)).inv.app _ ≫
         (pullback (sectionOfQuotient L q)).map (pullbackHomTwistingSheafIso f E 1).hom ≫
         (sectionOfQuotientTwistIso L q).hom :=
-  (rfl)
+  pullbackObjIsoOfEqComp_hom ..
 
 private theorem quotientOfMap_comp_classifyingMapTwistIso :
     let hf := sectionOfQuotient_projection_assoc L q f
