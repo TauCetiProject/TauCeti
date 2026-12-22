@@ -135,9 +135,13 @@ theorem prod_filter_lt_eq_prod_filter_succ_lt_mul {M : Type*} [CommMonoid M] (s 
     (d : M → ℕ) (j : ℕ) :
     (s.filter (j < d ·)).prod =
       (s.filter (j + 1 < d ·)).prod * (s.filter (d · = j + 1)).prod := by
-  rw [← prod_filter_mul_prod_filter_not (s := s.filter (j < d ·)) (j + 1 < d ·), filter_filter,
-    filter_filter, filter_congr fun x _ ↦ (show j + 1 < d x ∧ j < d x ↔ j + 1 < d x by omega),
-    filter_congr fun x _ ↦ (show ¬j + 1 < d x ∧ j < d x ↔ d x = j + 1 by omega)]
+  have hlt : (s.filter (j < d ·)).filter (j + 1 < d ·) = s.filter (j + 1 < d ·) := by
+    rw [filter_filter]
+    exact filter_congr fun x _ ↦ by omega
+  have heq : (s.filter (j < d ·)).filter (¬j + 1 < d ·) = s.filter (d · = j + 1) := by
+    rw [filter_filter]
+    exact filter_congr fun x _ ↦ by omega
+  rw [← hlt, ← heq, prod_filter_mul_prod_filter_not]
 
 /-- Filtering a multiset of pairs on the second coordinate `b` and projecting to the first
 coordinate counts `a` as often as the pair `(a, b)` occurs. -/
