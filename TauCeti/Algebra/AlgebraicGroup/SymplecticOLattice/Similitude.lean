@@ -126,7 +126,8 @@ theorem similitudePointsEquivMatrix_similitudeMap {S : Type*} [CommRing S] (φ :
   simp only [LinearMap.rTensor_tmul, map_one, AlgHom.toLinearMap_apply] at h
   rw [Module.Basis.coe_toGL, LinearMap.toMatrix_apply, Module.Basis.baseChange_apply,
     LinearEquiv.coe_toLinearMap, h, LinearMap.rTensor_def, ← Module.Basis.map_baseChange_repr]
-  simp [LinearMap.toMatrix_apply]
+  -- `map_baseChange_repr` is a simp lemma, which would undo the last rewrite.
+  simp [-Module.Basis.map_baseChange_repr, LinearMap.toMatrix_apply]
 
 end MatrixPoints
 
