@@ -202,8 +202,11 @@ theorem padicQuotientDualEquiv_symm_apply_level (x : ℤ_[p]) (n : ℕ) (b : ZMo
 
 -- State torsion with the multiplicative type tag explicitly so that the biduality
 -- equations can be rewritten without unfolding the additive definition of torsion.
-private theorem isMulTorsion_padicQuotient : IsMulTorsion (Multiplicative D) :=
-  (isAddPGroup_padicQuotient p).isAddTorsion (Fact.out : p.Prime).ne_zero
+private theorem isMulTorsion_padicQuotient : IsMulTorsion (Multiplicative D) := by
+  intro x
+  cases x with | ofAdd y =>
+  rw [isOfFinOrder_ofAdd_iff]
+  exact (isAddPGroup_padicQuotient p).isAddTorsion (Fact.out : p.Prime).ne_zero y
 
 /-- By biduality, the Pontryagin dual of the additive group of p-adic integers is the
 discrete Prüfer p-group. -/
