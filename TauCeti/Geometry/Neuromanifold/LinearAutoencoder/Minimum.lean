@@ -11,6 +11,7 @@ public import Mathlib.Order.Filter.Extr
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Loss
 import TauCeti.Analysis.Matrix.EckartYoung
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Order.Filter.Extr
 
 /-!
 # The least value of the square loss of a linear autoencoder
@@ -25,9 +26,10 @@ No assumption is made on the data: `Σ` need not be invertible and `p` need not 
 The lower bound is the Eckart–Young–Mirsky theorem `Matrix.isLeast_rankApproximation_frobenius_sq`,
 since `B A X` has rank at most `p`, with the squared tail of the singular values of `X` read as a
 sum of eigenvalues of `X Xᴴ` (`Matrix.tailSq_eq_sum_eigenvalues₀`). For `p ≤ n` the bound is
-attained by `(Qᴴ, Q)`, where the `p` orthonormal columns of `Q` are leading left singular vectors
-of `X` (`Matrix.exists_columns_leftSingularVector`), so that `Q Qᴴ X` is the truncated singular
-value expansion of `X`; for `p > n` the network realizes the identity and the loss vanishes.
+attained by `(Qᴴ, Q)`, where `Q` has `p` orthonormal columns, the first `p` vectors of an
+orthonormal basis extending the left singular vectors of `X` for its nonzero singular values
+(`Matrix.exists_columns_leftSingularVector`), so that `Q Qᴴ X` is the truncated singular value
+expansion of `X`; for `p > n` the network realizes the identity and the loss vanishes.
 
 ## Main statements
 
@@ -86,8 +88,8 @@ theorem exists_linearAutoencoderLoss_eq_sum_eigenvalues₀ (X : Matrix (Fin n) �
     obtain ⟨L, R, hLR⟩ := (rank_le_iff_exists_eq_mul (1 : Matrix (Fin n) (Fin n) ℝ) p).1
       (by simpa using hnp.le)
     refine ⟨(R, L), ?_⟩
-    rw [Finset.sum_eq_zero fun j hj ↦ absurd (Finset.mem_filter.1 hj).2 (by
-      simpa using (j.isLt.trans_le (Fintype.card_fin n).le).trans hnp),
+    rw [← tailSq_eq_sum_eigenvalues₀,
+      tailSq_eq_zero_of_rank_le X (X.rank_le_card_height.trans (by simpa using hnp.le)),
       linearAutoencoderLoss_eq_zero_iff, ← hLR, Matrix.one_mul]
 
 /-- **Eckart–Young for the linear autoencoder.** The least value of the square loss of a linear
@@ -106,10 +108,9 @@ theorem isMinOn_univ_linearAutoencoderLoss_iff {X : Matrix (Fin n) ι ℝ}
     {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ} :
     IsMinOn (linearAutoencoderLoss X) Set.univ q ↔
       linearAutoencoderLoss X q = ∑ j : Fin (Fintype.card (Fin n)) with p ≤ j.val,
-        (isHermitian_mul_conjTranspose_self X).eigenvalues₀ j := by
-  rw [isMinOn_univ_iff]
-  refine ⟨fun h ↦ ?_, fun h y ↦ h ▸ sum_eigenvalues₀_le_linearAutoencoderLoss X y⟩
-  obtain ⟨q₀, hq₀⟩ := exists_linearAutoencoderLoss_eq_sum_eigenvalues₀ (p := p) X
-  exact le_antisymm (hq₀ ▸ h q₀) (sum_eigenvalues₀_le_linearAutoencoderLoss X q)
+        (isHermitian_mul_conjTranspose_self X).eigenvalues₀ j :=
+  isMaxOn_univ_iff_eq (β := ℝᵒᵈ) (f := fun q ↦ OrderDual.toDual (linearAutoencoderLoss X q))
+    (sum_eigenvalues₀_le_linearAutoencoderLoss X)
+    (exists_linearAutoencoderLoss_eq_sum_eigenvalues₀ X)
 
 end TauCeti.Neuromanifold

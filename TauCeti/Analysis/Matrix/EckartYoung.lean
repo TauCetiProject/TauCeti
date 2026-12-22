@@ -140,28 +140,17 @@ theorem tailSq_eq_sum_eigenvalues₀ [DecidableEq m] (A : Matrix m n 𝕜) (k : 
     tailSq A k = ∑ j : Fin (Fintype.card m) with k ≤ j.val,
       (isHermitian_mul_conjTranspose_self A).eigenvalues₀ j := by
   set σ := (toEuclideanLin A).singularValues
-  -- Both sides are sums of `σᵢ²` over `k ≤ i < N`, for an `N` beyond which `σ` vanishes.
-  have hext {N : ℕ} (hNM : N ≤ Fintype.card m + Fintype.card n) (hN : ∀ i, N ≤ i → σ i = 0) :
-      ∑ i ∈ Finset.Ico k N, σ i ^ 2 =
-        ∑ i ∈ Finset.Ico k (Fintype.card m + Fintype.card n), σ i ^ 2 := by
-    refine Finset.sum_subset (Finset.Ico_subset_Ico_right hNM) fun i hi hi' ↦ ?_
-    rw [Finset.mem_Ico] at hi hi'
-    rw [hN i (by omega), sq, zero_mul]
   have hrow : ∑ j : Fin (Fintype.card m) with k ≤ j.val,
       (isHermitian_mul_conjTranspose_self A).eigenvalues₀ j =
         ∑ i ∈ Finset.Ico k (Fintype.card m), σ i ^ 2 := by
     simp_rw [eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues]
     rw [Finset.sum_filter, Fin.sum_univ_eq_sum_range (fun i ↦ if k ≤ i then σ i ^ 2 else 0),
-      ← Finset.sum_filter]
-    congr 1
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
-    omega
-  rw [hrow, tailSq_def,
-    hext (Nat.le_add_left _ _) fun i hi ↦
-      singularValues_toEuclideanLin_eq_zero_of_rank_le A.rank_le_card_width hi,
-    hext (Nat.le_add_right _ _) fun i hi ↦
-      singularValues_toEuclideanLin_eq_zero_of_rank_le A.rank_le_card_height hi]
+      ← Finset.sum_filter, Finset.range_eq_Ico, Finset.Ico_filter_le_of_left_le (Nat.zero_le k)]
+  -- Both sides sum `σᵢ²` over intervals from `k`, and `σ` vanishes outside their intersection.
+  rw [hrow, tailSq_def]
+  refine Finset.sum_congr_of_eq_on_inter ?_ ?_ fun _ _ _ ↦ rfl <;> intro i hi hi' <;>
+    simp only [Finset.mem_Ico] at hi hi' <;>
+    rw [singularValues_toEuclideanLin_eq_zero_of_min_le A (by omega), sq, zero_mul]
 
 /-- The operator of the truncated expansion is the sum of the rank-one maps
 `x ↦ σᵢ ⟪vᵢ, x⟫ uᵢ` over `i < k`. -/
