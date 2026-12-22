@@ -115,9 +115,10 @@ theorem pathInf_stop_of_le {u : ℝ≥0} (htu : t ≤ u) :
 theorem pathInf_mul_of_forall_apply_eq {y : Cadlag ℝ} {a : ℝ} {c : ℝ≥0} (ha : 0 ≤ a)
     (hc : c ≠ 0) (hy : ∀ r, y r = a * x (r / c)) (s t : ℝ≥0) :
     y.pathInf (c * s) (c * t) = a * x.pathInf s t := by
+  have hy' : ⇑y = (a * ·) ∘ x ∘ OrderIso.divRight₀ c (pos_of_ne_zero hc) :=
+    funext fun r ↦ by rw [Function.comp_apply, Function.comp_apply, OrderIso.divRight₀_apply, hy]
   have himage : y '' Icc (c * s) (c * t) = a • x '' Icc s t := by
-    rw [show ⇑y = (a * ·) ∘ x ∘ OrderIso.divRight₀ c (pos_of_ne_zero hc) from funext hy,
-      image_comp, image_comp, OrderIso.image_Icc]
+    rw [hy', image_comp, image_comp, OrderIso.image_Icc]
     simp only [OrderIso.divRight₀_apply, mul_div_cancel_left₀ _ hc]
     simp only [← smul_eq_mul, image_smul]
   rw [pathInf, himage, Real.sInf_smul_of_nonneg ha, smul_eq_mul, pathInf]
