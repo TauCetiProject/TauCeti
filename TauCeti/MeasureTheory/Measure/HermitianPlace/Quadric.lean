@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Kernel.Defs
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Disintegration
 public import TauCeti.Topology.Algebra.Star.SkewAdjoint
+import Mathlib.Probability.Kernel.Composition.Prod
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
+import TauCeti.Probability.Kernel.Randomization
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -50,6 +53,8 @@ quadric `x*Jx = δ⁻¹β`, and the continuity makes the family unique at every 
   quadric over units.
 * `TauCeti.HermitianPlace.lintegral_quadricMeasure`, `TauCeti.HermitianPlace.ae_quadricMeasure`:
   integration against the quadric measure, and its support.
+* `TauCeti.HermitianPlace.exists_kernel_eq_quadricMeasure`: the quadric measures are an s-finite
+  kernel in the skew level.
 * `TauCeti.HermitianPlace.lintegral_splitGram_eq_lintegral_quadricMeasure`: for hermitian `T`,
   the disintegration integral formula for `TauCeti.HermitianPlace.quadricMeasure` along
   `TauCeti.splitGram 1 T`.
@@ -189,6 +194,17 @@ theorem quadricMeasure_apply {s : Set (SplitIndex 1 ι → A)} (hs : MeasurableS
     P.quadricMeasure T β s = ((volume : Measure A).prod ((volume : Measure (ι → A)).prod P.ν))
       (P.quadricChart T β ⁻¹' s) := by
   rw [quadricMeasure_def, Measure.map_apply (P.measurable_quadricChart T β) hs]
+
+open ProbabilityTheory in
+/-- The quadric measures are an s-finite kernel in the skew level `β`. -/
+theorem exists_kernel_eq_quadricMeasure :
+    ∃ q : Kernel (skewAdjoint A) (SplitIndex 1 ι → A),
+      IsSFiniteKernel q ∧ ⇑q = P.quadricMeasure T := by
+  have := P.isAddHaarMeasure_volume
+  refine ⟨(Kernel.id ×ₖ Kernel.const _ ((volume : Measure A).prod
+    ((volume : Measure (ι → A)).prod P.ν))).map fun r ↦ P.quadricChart T r.1 r.2,
+    inferInstance, funext fun β ↦ ?_⟩
+  rw [Kernel.map_id_prod_const_apply _ _ (P.measurable_quadricChart_uncurry T), quadricMeasure_def]
 
 variable [(volume : Measure A).IsAddHaarMeasure]
 
