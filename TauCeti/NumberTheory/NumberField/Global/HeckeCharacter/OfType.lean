@@ -118,11 +118,11 @@ theorem IsHeckeOfType.norm_heckeCoeff (hψ : ψ.IsHeckeOfType n)
 theorem IsHeckeOfType.pow (hψ : ψ.IsHeckeOfType n) (k : ℕ) :
     (ψ ^ k).IsHeckeOfType (fun w ↦ (k : ℤ) * n w) where
   isOpen_ker := Subgroup.isOpen_mono (fun x hx ↦ by
-    rw [MonoidHom.mem_ker, MonoidHom.pow_apply, MonoidHom.mem_ker.mp hx, one_pow]) hψ.isOpen_ker
+    rw [MonoidHom.mem_ker, pow_apply, MonoidHom.mem_ker.mp hx, one_pow]) hψ.isOpen_ker
   map_unitEmbedding_mul_prod_eq_one x := by
     have h := congrArg (· ^ k) (hψ.map_unitEmbedding_mul_prod_eq_one x)
     rw [mul_pow, one_pow, ← Finset.prod_pow, ← Units.val_pow_eq_pow_val] at h
-    simpa only [MonoidHom.pow_apply, ← zpow_natCast, ← zpow_mul, mul_comm (n _)] using h
+    simpa only [pow_apply, ← zpow_natCast, ← zpow_mul, mul_comm (n _)] using h
 
 end HeckeType
 
@@ -191,7 +191,7 @@ principal ideles by `IsHeckeOfType.map_unitEmbedding_mul_prod_eq_one` and contin
 noncomputable def toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
     {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n) : HeckeCharacter K :=
   ContinuousMonoidHom.liftOfIsQuotientMap
-    (⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩ :
+    (QuotientTopGroup.mk _ :
       IdeleGroup (𝓞 K) K →ₜ* IdeleClassGroup (𝓞 K) K)
     (QuotientGroup.isQuotientMap_mk (IdeleGroup.principalSubgroup (𝓞 K) K))
     (toHeckeCharacterIdele hψ) fun x hx ↦ by
@@ -213,7 +213,7 @@ theorem toHeckeCharacter_apply_mk {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂ�
         (ψ (IdeleGroup.toFiniteIdele (𝓞 K) K x) : ℂ) := by
   have h : hψ.toHeckeCharacter (QuotientGroup.mk x) = toHeckeCharacterIdele hψ x :=
     ContinuousMonoidHom.liftOfIsQuotientMap_comp_apply
-      (⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩ :
+      (QuotientTopGroup.mk _ :
         IdeleGroup (𝓞 K) K →ₜ* IdeleClassGroup (𝓞 K) K)
       (QuotientGroup.isQuotientMap_mk (IdeleGroup.principalSubgroup (𝓞 K) K))
       (toHeckeCharacterIdele hψ) _ x
@@ -310,7 +310,7 @@ theorem pow_ne_one_of_isComplex {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
   have hfin : hψ.toHeckeCharacter.finitePart ^ k = 1 := by
     refine ContinuousMonoidHom.ext fun x ↦ ?_
     have hx : (ψ x) ^ k = 1 := by
-      simpa only [MonoidHom.pow_apply, MonoidHom.one_apply] using DFunLike.congr_fun h x
+      simpa only [pow_apply, _root_.one_apply] using DFunLike.congr_fun h x
     rw [_root_.pow_apply, hψ.finitePart_toHeckeCharacter, hx, _root_.one_apply]
   exact hψ.toHeckeCharacter.finitePart_pow_ne_one_of_complexAngularFrequency_ne_zero
     (w := ⟨w, hw⟩) (by simpa [hψ.complexAngularFrequency_toHeckeCharacter] using hn) hk hfin

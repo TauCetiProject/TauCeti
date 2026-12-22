@@ -39,6 +39,9 @@ distributive negation.
 * `TauCeti.forall_sign_eq_iff_sum_sq_eq_zero_and_pos`: prescribed signs of the entries of a finite
   family as one sum-of-squares equation and positivity conditions.
 * `TauCeti.coe_sign_mul_coe_sign_of_ne_zero`: the sign of a nonzero element squares to `1`.
+* `TauCeti.sign_eq_neg_one_or_eq_one`: the sign of a nonzero element is `-1` or `1`.
+* `TauCeti.sign_eq_and_eq_of_sign_mul_eq`: `sign a * d = sign a' * d'` with `a` nonzero and
+  `d, d'` negative forces `sign a = sign a'` and `d = d'`.
 * `TauCeti.sign_mul_pow_mul_sign_mul_pow_of_ne_zero`: the product of the signs of `u * lc ^ a`
   and `u * lc ^ b` is the sign of `lc` when `u ≠ 0` and `a + b` is odd.
 * `TauCeti.coe_units_eq_sign_iff`: a unit of `ℤ` is the sign of a nonzero `x` exactly when it is
@@ -120,6 +123,30 @@ theorem coe_sign_mul_coe_sign_of_ne_zero {R α : Type*} [Zero R] [LinearOrder R]
     [Zero α] [MulOneClass α] [HasDistribNeg α] {r : R} (hr : r ≠ 0) :
     (SignType.sign r : α) * SignType.sign r = 1 := by
   rcases lt_or_gt_of_ne hr with hr | hr <;> simp [sign_neg, sign_pos, hr]
+
+/-- In a linear order with zero, the sign of a nonzero element is `-1` or `1`. -/
+theorem sign_eq_neg_one_or_eq_one {α : Type*} [Zero α] [LinearOrder α] {a : α} (ha : a ≠ 0) :
+    SignType.sign a = -1 ∨ SignType.sign a = 1 :=
+  ha.lt_or_gt.imp sign_eq_neg_one_iff.2 sign_eq_one_iff.2
+
+/-- In a linearly ordered ring, a nonzero sign times a negative element determines both: if
+`sign a * d = sign a' * d'` with `a ≠ 0` and `d, d' < 0`, then `sign a = sign a'` and `d = d'`.
+Then `a' ≠ 0` too, since the left side does not vanish. -/
+theorem sign_eq_and_eq_of_sign_mul_eq {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    {a a' d d' : R} (ha : a ≠ 0) (hd : d < 0) (hd' : d' < 0)
+    (h : (SignType.sign a : R) * d = SignType.sign a' * d') :
+    SignType.sign a = SignType.sign a' ∧ d = d' := by
+  have ha' : a' ≠ 0 := by
+    rintro rfl
+    rcases sign_eq_neg_one_or_eq_one ha with h₁ | h₁ <;> simp [h₁, hd.ne] at h
+  rcases sign_eq_neg_one_or_eq_one ha with h₁ | h₁ <;>
+    rcases sign_eq_neg_one_or_eq_one ha' with h₂ | h₂ <;>
+    rw [h₁, h₂] at h ⊢ <;>
+    simp only [SignType.coe_neg, SignType.coe_one, neg_mul, one_mul, neg_inj] at h
+  · exact ⟨rfl, h⟩
+  · exact (lt_asymm hd' (h ▸ neg_pos.2 hd)).elim
+  · exact (lt_asymm hd (h ▸ neg_pos.2 hd')).elim
+  · exact ⟨rfl, h⟩
 
 /-- If `u ≠ 0` and `a + b` is odd, the signs of `u * lc ^ a` and `u * lc ^ b` multiply to the sign
 of `lc`, cast into any `MulZeroOneClass` with distributive negation. -/

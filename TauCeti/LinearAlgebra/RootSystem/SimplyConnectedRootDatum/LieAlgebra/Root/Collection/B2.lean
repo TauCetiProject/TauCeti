@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Commutator.DoublyLaced
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Positive
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Transport
 import TauCeti.Algebra.Group.Subgroup.OrderedProduct
 
 /-!
@@ -51,21 +52,6 @@ variable (ρ : _root_.UniversalEnvelopingAlgebra ℚ ((B 2).lieAlgebra ht) →�
 
 attribute [local instance high] Algebra.toModule
 
-private lemma b2_root_eq_nsmul_add (a b c : Fin 8) (n : ℕ)
-    (h : b2Root c = n • b2Root a + b2Root b) :
-    ((B 2).simplyConnectedRootDatum ht).root (b2Index c) =
-      n • ((B 2).simplyConnectedRootDatum ht).root (b2Index a) +
-        ((B 2).simplyConnectedRootDatum ht).root (b2Index b) := by
-  simpa +instances only [simplyConnectedRootDatum_B, rank, numRoots, root_b2Index] using h
-
-private lemma b2_nsmul_add_nsmul_not_mem_range (a b : Fin 8) (m n : ℕ)
-    (h : m • b2Root a + n • b2Root b ∉ Set.range b2Root) :
-    m • ((B 2).simplyConnectedRootDatum ht).root (b2Index a) +
-        n • ((B 2).simplyConnectedRootDatum ht).root (b2Index b) ∉
-      Set.range ((B 2).simplyConnectedRootDatum ht).root := by
-  simpa +instances only [simplyConnectedRootDatum_B, rank, numRoots, root_b2Index,
-    range_root_typeBSimplyConnectedRootDatum_two] using h
-
 private theorem b2_positive_commutator_mem (A : CommAlgCat ℤ) (P : Subgroup
     (LinearMap.GeneralLinearGroup A (A ⊗[ℤ] M)))
     (i j : Fin 4) (hij : i < j)
@@ -81,19 +67,22 @@ private theorem b2_positive_commutator_mem (A : CommAlgCat ℤ) (P : Subgroup
     have hc := commutatorElement_chevalleyRootSubgroup_of_ne_G2_of_root_eq_add_of_root_eq_add
       (t := B 2) (ht := ht) (α := b2Index 1) (β := b2Index 0) ρ M hM hnil
       (γ := b2Index 2) (δ := b2Index 3) (by simp)
-      (by simpa only [one_smul] using b2_root_eq_nsmul_add (ht := ht) 1 0 2 1 (by decide))
-      (by simpa only [one_smul] using b2_root_eq_nsmul_add (ht := ht) 1 2 3 1 (by decide)) A u v
+      (by simpa only [b2RootIndex_def] using
+        (root_b2RootIndex_eq_add_iff ht 1 0 2).2 (by decide))
+      (by simpa only [b2RootIndex_def] using
+        (root_b2RootIndex_eq_add_iff ht 1 2 3).2 (by decide)) A u v
     exact hc.symm ▸ P.mul_mem (hP 2 (by decide) ⟨_, rfl⟩) (hP 3 (by decide) ⟨_, rfl⟩)
   by_cases h12 : i = 1 ∧ j = 2
   · rcases h12 with ⟨rfl, rfl⟩
     have hc := commutatorElement_chevalleyRootSubgroup_of_root_eq_add
       (t := B 2) (ht := ht) (α := b2Index 2) (β := b2Index 1) ρ M hM hnil
       (γ := b2Index 3)
-      (by simpa only [one_smul] using b2_root_eq_nsmul_add (ht := ht) 2 1 3 1 (by decide))
-      (by simpa only [one_smul] using
-        b2_nsmul_add_nsmul_not_mem_range (ht := ht) 2 1 2 1 (by decide))
-      (by simpa only [one_smul] using
-        b2_nsmul_add_nsmul_not_mem_range (ht := ht) 2 1 1 2 (by decide)) A u v
+      (by simpa only [b2RootIndex_def] using
+        (root_b2RootIndex_eq_add_iff ht 2 1 3).2 (by decide))
+      (by simpa only [b2RootIndex_def] using
+        (nsmul_add_mem_range_root_B_two_iff ht 2 1 2).not.2 (by decide))
+      (by simpa only [b2RootIndex_def] using
+        (add_nsmul_mem_range_root_B_two_iff ht 2 1 2).not.2 (by decide)) A u v
     exact hc.symm ▸ hP 3 (by decide) ⟨_, rfl⟩
   have hz : b2Root (Fin.castAdd 4 j) + b2Root (Fin.castAdd 4 i) ∉ Set.range b2Root ∧
       b2Root (Fin.castAdd 4 j) + b2Root (Fin.castAdd 4 i) ≠ 0 := by
@@ -101,15 +90,11 @@ private theorem b2_positive_commutator_mem (A : CommAlgCat ℤ) (P : Subgroup
     fin_cases i <;> fin_cases j <;> decide
   have hc := commutatorElement_eq_one_iff_commute.mpr
     (commute_chevalleyRootSubgroup ρ M hM hnil
-      (by simpa only [one_smul] using
-        (b2_nsmul_add_nsmul_not_mem_range (ht := ht) (Fin.castAdd 4 j) (Fin.castAdd 4 i)
-          1 1 (by simpa only [one_smul] using hz.1)))
+      (by simpa only [b2RootIndex_def] using
+        ((add_mem_range_root_B_two_iff ht (Fin.castAdd 4 j) (Fin.castAdd 4 i)).not.2 hz.1))
       (by
-        simp +instances only [simplyConnectedRootDatum_B, rank, numRoots, root_b2Index]
-        intro hzero
-        apply hz.2
-        funext k
-        exact congrFun hzero k)
+        rw [← b2RootIndex_def, ← b2RootIndex_def, root_b2RootIndex, root_b2RootIndex]
+        exact hz.2)
       A u v)
   exact hc.symm ▸ P.one_mem
 

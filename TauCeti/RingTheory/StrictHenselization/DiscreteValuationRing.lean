@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.RegularLocalRing.StrictHenselization
 public import TauCeti.RingTheory.RegularLocalRing.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.Etale
+import TauCeti.RingTheory.DiscreteValuationRing.Flat
 
 /-!
 # Strict henselizations of discrete valuation rings
