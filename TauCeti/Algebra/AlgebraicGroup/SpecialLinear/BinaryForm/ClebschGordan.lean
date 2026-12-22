@@ -52,6 +52,8 @@ exactness in the middle, and injectivity follows by comparing ranks:
 * `TauCeti.SpecialLinear.binaryFormsMulHom_surjective`,
   `TauCeti.SpecialLinear.binaryFormsDetMulHom_injective` and
   `TauCeti.SpecialLinear.exact_binaryFormsDetMulHom_binaryFormsMulHom`: the sequence is exact.
+* `TauCeti.SpecialLinear.binaryFormsMulHom_bijective`: multiplication `R_a ⊗ R_b → R_(a+b)` is
+  bijective if `a = 0` or `b = 0`.
 
 ## References
 
@@ -297,6 +299,17 @@ private theorem binaryFormsMulHom_mulSection (f : binaryForms R (a + b)) :
 monomials of degrees `a` and `b`. -/
 theorem binaryFormsMulHom_surjective : Function.Surjective (binaryFormsMulHom R a b) :=
   fun f ↦ ⟨mulSection R a b f, binaryFormsMulHom_mulSection f⟩
+
+/-- When one of the degrees is zero, multiplication of binary forms is bijective, so it is an
+isomorphism of representations `R_a ⊗ R_b ≅ R_(a+b)`. -/
+theorem binaryFormsMulHom_bijective (h : a = 0 ∨ b = 0) :
+    Function.Bijective (binaryFormsMulHom R a b) := by
+  nontriviality R
+  rw [← Comodule.Hom.coe_toLinearMap]
+  refine OrzechProperty.bijective_of_surjective_of_finrank_le _
+    (by rw [Comodule.Hom.coe_toLinearMap]; exact binaryFormsMulHom_surjective) (Eq.le ?_)
+  rw [Module.finrank_tensorProduct, finrank_binaryForms, finrank_binaryForms, finrank_binaryForms]
+  rcases h with rfl | rfl <;> simp
 
 /-- The determinant vanishes on the diagonal, so the composite of the two maps is zero. -/
 @[simp]

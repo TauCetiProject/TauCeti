@@ -63,16 +63,6 @@ private noncomputable abbrev binaryFormsObj (d : ℕ) :
     FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) :=
   FGComoduleCat.of (binaryForms R d)
 
-/-- When one of the degrees is zero, multiplication of binary forms is an isomorphism. -/
-private theorem binaryFormsMulHom_bijective {a b : ℕ} (h : a = 0 ∨ b = 0) :
-    Function.Bijective (binaryFormsMulHom R a b) := by
-  nontriviality R
-  rw [← Comodule.Hom.coe_toLinearMap]
-  refine OrzechProperty.bijective_of_surjective_of_finrank_le _
-    (by rw [Comodule.Hom.coe_toLinearMap]; exact binaryFormsMulHom_surjective) (Eq.le ?_)
-  rw [Module.finrank_tensorProduct, finrank_binaryForms, finrank_binaryForms, finrank_binaryForms]
-  rcases h with rfl | rfl <;> simp
-
 /-- The sequence `R_a ⊗ R_b ⟶ R_(a+1) ⊗ R_(b+1) ⟶ R_(a+b+2)` of representations of `SL₂`, given by
 the determinant and by multiplication. -/
 @[expose, simps]
@@ -142,7 +132,7 @@ theorem nonempty_tensor_binaryForms_iso_biproduct (a b : ℕ) :
     exact ⟨FGComoduleCat.isoOfLinearEquiv (M := binaryFormsObj k a ⊗ binaryFormsObj k b)
         (N := binaryFormsObj k (a + b))
         (LinearEquiv.ofBijective (binaryFormsMulHom k a b).toLinearMap
-          (binaryFormsMulHom_bijective k h)) (binaryFormsMulHom k a b).map_coact ≪≫
+          (binaryFormsMulHom_bijective h)) (binaryFormsMulHom k a b).map_coact ≪≫
       eqToIso (congrArg (binaryFormsObj k) (by
         have := (default : Fin (0 + 1)).isLt
         omega)) ≪≫
