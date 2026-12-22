@@ -1,7 +1,8 @@
 /-
-Copyright (c) 2026 Kitware, Inc. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and Kitware, Inc. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jon Crall, Claude Opus 5, qwen3.8-27b-dbirks-hyperqwen-huge
+Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5,
+  qwen3.8-27b-dbirks-hyperqwen-huge, GPT-6
 -/
 module
 
@@ -37,6 +38,10 @@ This module collects operator identities independent of projection-valued measur
 * `ContinuousLinearMap.isSelfAdjoint_of_im_apply_one_eq_zero` and
   `ContinuousLinearMap.re_inner_apply_self_eq_re_apply_one_mul`: an operator on `ℂ` with real
   value `T 1` is self-adjoint, and every operator on `ℂ` has `re ⟪T v, v⟫ = re (T 1) ‖v‖²`.
+* `TauCeti.inner_star_mul_right` and `TauCeti.norm_sq_apply_eq_re_inner_star_mul`: for any
+  multiplicative star-preserving map `π` into bounded operators on a real or complex Hilbert
+  space, `⟪ξ, π (star f * g) η⟫ = ⟪π f ξ, π g η⟫` and
+  `‖π f ξ‖² = re ⟪ξ, π (star f * f) ξ⟫`.
 
 The first two identities and the polarization bound use only linearity, so they are stated
 for linear maps on seminormed inner product spaces; apply them to a continuous linear map `T`
@@ -195,3 +200,24 @@ theorem re_inner_apply_self_eq_re_apply_one_mul (T : ℂ →L[ℂ] ℂ) (v : ℂ
   ring
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+variable {𝕜 A H F : Type*} [RCLike 𝕜] [Mul A] [Star A]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  [FunLike F A (H →L[𝕜] H)] [MulHomClass F A (H →L[𝕜] H)] [StarHomClass F A (H →L[𝕜] H)]
+
+/-- Moving the left factor of a multiplicative star-preserving map across an inner product
+takes its `star`: `⟪ξ, π (star f * g) η⟫ = ⟪π f ξ, π g η⟫`. -/
+theorem inner_star_mul_right (π : F) (ξ η : H) (f g : A) :
+    ⟪ξ, π (star f * g) η⟫_𝕜 = ⟪π f ξ, π g η⟫_𝕜 := by
+  simp [map_star, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
+
+/-- The squared norm of a represented vector equals the real part of its
+quadratic matrix coefficient, for any multiplicative star-preserving map into bounded operators
+on a Hilbert space. -/
+theorem norm_sq_apply_eq_re_inner_star_mul (π : F) (ξ : H) (f : A) :
+    ‖π f ξ‖ ^ 2 = RCLike.re ⟪ξ, π (star f * f) ξ⟫_𝕜 := by
+  rw [inner_star_mul_right, inner_self_eq_norm_sq]
+
+end TauCeti

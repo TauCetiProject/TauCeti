@@ -45,7 +45,11 @@ For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides
 
 * the base-point projection `CategoryTheory.Witnessed.fst`, the identification of one-witness
   points with `L` (`CategoryTheory.Witnessed.functorOneGraphIso`), and the degree-0 isomorphism
-  `CategoryTheory.Witnessed.isIso_boundaryFromCoker_zero`; and
+  `CategoryTheory.Witnessed.isIso_boundaryFromCoker_zero`;
+* the fibre powers `CategoryTheory.Arrow.fiberPower m` of a map of sets `f : E ⟶ Y`: the points
+  of the image of `f` with `m` witnesses in `E`, for the graph of `E ⟶ im f`; for `m ≥ 1` these
+  are the families of `m` points of `E` with a common image in `Y`
+  (`CategoryTheory.Arrow.fiberPowerObjEquiv`); and
 * the comparison map `CategoryTheory.Functor.witnessedComparison` between witnessed functors along
   relation-preserving maps, together with its pullback property for graph relations
   (`CategoryTheory.Functor.isPullback_witnessedComparison_graph`).
@@ -180,6 +184,72 @@ lemma functorOneGraphIso_inv_app_val_snd {V L : C ⥤ Type w} (q : L ⟶ V) (A :
     (i : Fin 1) :
     ((functorOneGraphIso q).inv.app A l).val.snd i = l :=
   (rfl)
+
+/-- The functor sending a map of sets `f : E ⟶ Y` to the points of the image of `f` with `m`
+witnesses in `E` over them, through the graph of the corestriction `E ⟶ im f`
+(`Subfunctor.toRange Arrow.leftToRight`); see `CategoryTheory.Arrow.fiberPower_eq`. The witnesses
+have a common image in `Y`, which is the base point, so for `m ≥ 1` this is the `m`-fold fibre
+power `E ×_Y ⋯ ×_Y E` (`CategoryTheory.Arrow.fiberPowerObjEquiv`); for `m = 0` it is the image of
+`f`. -/
+noncomputable def _root_.CategoryTheory.Arrow.fiberPower (m : ℕ) : Arrow (Type w) ⥤ Type w :=
+  functor (Subfunctor.graph (Subfunctor.toRange (Arrow.leftToRight (C := Type w)))) m
+
+/-- `Arrow.fiberPower m` is the functor of points with `m` witnesses for the graph of the
+corestriction `E ⟶ im f`. -/
+theorem _root_.CategoryTheory.Arrow.fiberPower_eq (m : ℕ) :
+    Arrow.fiberPower.{w} m =
+      functor (Subfunctor.graph (Subfunctor.toRange (Arrow.leftToRight (C := Type w)))) m :=
+  (rfl)
+
+/-- A witness of a point for the graph of `E ⟶ im f` maps to the base point under `f`. -/
+private lemma hom_snd_eq_fst_of_graph_toRange {f : Arrow (Type w)} {m : ℕ}
+    (x : (functor (Subfunctor.graph (Subfunctor.toRange (Arrow.leftToRight (C := Type w)))) m).obj
+      f) (i : Fin m) :
+    f.hom (x.val.snd i) = x.val.fst.val :=
+  (Subfunctor.toRange_app_val _ _).symm.trans
+    (congrArg Subtype.val ((Subfunctor.mem_graph_obj _ _).1 (x.property i)))
+
+/-- A point of `Arrow.fiberPower (m + 1)` at `f : E ⟶ Y` is a family of `m + 1` points of `E` with
+a common image in `Y`: forget the base point, which is that common image. -/
+noncomputable def _root_.CategoryTheory.Arrow.fiberPowerObjEquiv (f : Arrow (Type w)) (m : ℕ) :
+    (Arrow.fiberPower (m + 1)).obj f ≃
+      {e : Fin (m + 1) → f.left // ∀ i k, f.hom (e i) = f.hom (e k)} where
+  toFun x := ⟨(Subtype.val x).snd, fun i k ↦
+    (hom_snd_eq_fst_of_graph_toRange x i).trans (hom_snd_eq_fst_of_graph_toRange x k).symm⟩
+  invFun e := ⟨(⟨f.hom (e.val 0), e.val 0, rfl⟩, e.val), fun i ↦
+    (Subfunctor.mem_graph_obj _ _).2 (Subtype.ext ((Subfunctor.toRange_app_val _ _).trans
+      (e.property i 0)))⟩
+  left_inv x := Subtype.ext (Prod.ext (Subtype.ext (hom_snd_eq_fst_of_graph_toRange x 0)) rfl)
+  right_inv _ := rfl
+
+/-- `Arrow.fiberPowerObjEquiv` is natural: mapping a point along `φ : f ⟶ g` applies `φ.left` to
+each member of the family. -/
+@[simp]
+theorem _root_.CategoryTheory.Arrow.fiberPowerObjEquiv_map_apply {f g : Arrow (Type w)}
+    (φ : f ⟶ g) {m : ℕ} (x : (Arrow.fiberPower (m + 1)).obj f) (i : Fin (m + 1)) :
+    (Arrow.fiberPowerObjEquiv g m ((Arrow.fiberPower (m + 1)).map φ x)).val i =
+      φ.left ((Arrow.fiberPowerObjEquiv f m x).val i) :=
+  (rfl)
+
+/-- `Arrow.fiberPowerObjEquiv` is natural in the inverse direction: the point of
+`Arrow.fiberPower (m + 1)` at `g` with family `φ.left ∘ e` is the image along `φ : f ⟶ g` of the
+point at `f` with family `e`. -/
+theorem _root_.CategoryTheory.Arrow.fiberPower_map_fiberPowerObjEquiv_symm {f g : Arrow (Type w)}
+    (φ : f ⟶ g) {m : ℕ} (e : {e : Fin (m + 1) → f.left // ∀ i k, f.hom (e i) = f.hom (e k)}) :
+    (Arrow.fiberPower (m + 1)).map φ ((Arrow.fiberPowerObjEquiv f m).symm e) =
+      (Arrow.fiberPowerObjEquiv g m).symm ⟨fun i ↦ φ.left (e.val i), fun i k ↦
+        (ConcreteCategory.congr_hom (Arrow.w φ) (e.val i)).trans
+          ((congrArg φ.right (e.property i k)).trans
+            (ConcreteCategory.congr_hom (Arrow.w φ) (e.val k)).symm)⟩ :=
+  (Arrow.fiberPowerObjEquiv g m).injective (Subtype.ext (funext fun i ↦ by simp))
+
+/-- The witnesses of a point of `Arrow.fiberPower (m + 1)` at `f : E ⟶ Y` have a common image in
+`Y`. -/
+theorem _root_.CategoryTheory.Arrow.fiberPower_hom_eq {f : Arrow (Type w)} {m : ℕ}
+    (x : (Arrow.fiberPower (m + 1)).obj f) (i k : Fin (m + 1)) :
+    f.hom ((Arrow.fiberPowerObjEquiv f m x).val i) =
+      f.hom ((Arrow.fiberPowerObjEquiv f m x).val k) :=
+  (Arrow.fiberPowerObjEquiv f m x).property i k
 
 /-- The augmented simplicial object of witnessed points `⦋k⦌ ↦ functor R (k + 1)` augmented over
 `V` via `functorZeroIso`. Marked `@[expose]` so that under `module`, the public morphism lemmas

@@ -40,10 +40,9 @@ because filtered colimits of abelian groups are exact.
 * `CategoryTheory.IsExtContinuousUpTo F c r`: continuity up to level `r` along a cone of functors
   to abelian groups, and `CategoryTheory.IsCohomContinuousUpTo F c r` its version for functors to
   sets.
-* `CategoryTheory.Arrow.fiberPower m`: the functor sending a map of sets `f : E ⟶ Y` to the
-  points of the image of `f` with `m` witnesses in `E`; the witnesses of a point have a common
-  image in `Y` (`CategoryTheory.Arrow.fiberPower_hom_eq`), so for `m ≥ 1` these are the `m`-fold
-  fibre powers of `E` over `Y`.
+
+The fibre powers in the descent theorem are `CategoryTheory.Arrow.fiberPower`, from
+`TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle`.
 
 ## Main results
 
@@ -75,30 +74,19 @@ variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 section Definitions
 
 /-- For a cofiltered system `D` of functors to abelian groups, the system `j ↦ Extⁿ(D j, F)`, with
-transition maps given by pulling back along the maps of `D`. -/
-@[expose, simps]
+transition maps given by pulling back along the maps of `D`: the composite of `D` with Mathlib's
+`Abelian.extFunctor n` evaluated at `F`. -/
+@[expose]
 noncomputable def extSystem (D : Jᵒᵖ ⥤ C ⥤ AddCommGrpCat.{w}) (n : ℕ) :
-    J ⥤ AddCommGrpCat.{t} where
-  obj j := AddCommGrpCat.of (Ext.{t} (D.obj (op j)) F n)
-  map f := AddCommGrpCat.ofHom ((Ext.mk₀ (D.map f.op)).precomp F (zero_add n))
-  map_id j := by
-    ext x
-    simp
-  map_comp f g := by
-    ext x
-    simp
+    J ⥤ AddCommGrpCat.{t} :=
+  D.rightOp ⋙ (extFunctor.{t} n).flip.obj F
 
 /-- A cone `c` over `D` gives a cocone over `extSystem F D n` with vertex `Extⁿ(c.pt, F)`, by
 pulling back along the projections of `c`. -/
-@[expose, simps]
+@[expose]
 noncomputable def extCocone {D : Jᵒᵖ ⥤ C ⥤ AddCommGrpCat.{w}} (c : Cone D) (n : ℕ) :
-    Cocone (extSystem.{t} F D n) where
-  pt := AddCommGrpCat.of (Ext.{t} c.pt F n)
-  ι.app j := AddCommGrpCat.ofHom ((Ext.mk₀ (c.π.app (op j))).precomp F (zero_add n))
-  ι.naturality j j' f := by
-    ext x
-    exact (Ext.mk₀_comp_mk₀_assoc _ _ x).trans
-      (congrArg (fun k ↦ (Ext.mk₀ k).comp x (zero_add n)) (c.w f.op))
+    Cocone (extSystem.{t} F D n) :=
+  ((extFunctor.{t} n).flip.obj F).mapCocone (coconeRightOpOfCone c)
 
 /-- The comparison map `colim_j Extⁿ(D j, F) ⟶ Extⁿ(c.pt, F)` for a cone `c` over `D`. -/
 noncomputable def extColimitMap {D : Jᵒᵖ ⥤ C ⥤ AddCommGrpCat.{w}} (c : Cone D) (n : ℕ) :
@@ -119,13 +107,10 @@ def IsCohomContinuousUpTo {D : Jᵒᵖ ⥤ C ⥤ Type w} (c : Cone D) (r : ℕ) 
 
 /-- A morphism `η : D ⟶ D'` of systems induces the pull-back map of systems
 `extSystem F D' n ⟶ extSystem F D n`. -/
-@[expose, simps]
+@[expose]
 noncomputable def extSystemMap {D D' : Jᵒᵖ ⥤ C ⥤ AddCommGrpCat.{w}} (η : D ⟶ D') (n : ℕ) :
-    extSystem.{t} F D' n ⟶ extSystem.{t} F D n where
-  app j := AddCommGrpCat.ofHom ((Ext.mk₀ (η.app (op j))).precomp F (zero_add n))
-  naturality j j' f := by
-    ext x
-    exact Ext.mk₀_comp_mk₀_comp_eq_of_comp_eq (η.naturality f.op).symm x
+    extSystem.{t} F D' n ⟶ extSystem.{t} F D n :=
+  Functor.whiskerRight (NatTrans.rightOp η) ((extFunctor.{t} n).flip.obj F)
 
 variable {F}
 
@@ -159,6 +144,17 @@ theorem isExtContinuousUpTo_zero {D : Jᵒᵖ ⥤ C ⥤ AddCommGrpCat.{w}} (c : 
     IsExtContinuousUpTo.{t} F c 0 :=
   bijectiveUpTo_zero _
 
+/-- Continuity of cohomology up to level `r` is antitone in `r`. -/
+theorem IsCohomContinuousUpTo.mono {D : Jᵒᵖ ⥤ C ⥤ Type w} {c : Cone D} {r s : ℕ}
+    (h : IsCohomContinuousUpTo.{t} F c r) (hsr : s ≤ r) : IsCohomContinuousUpTo.{t} F c s :=
+  (isCohomContinuousUpTo_iff c s).2 (((isCohomContinuousUpTo_iff c r).1 h).mono hsr)
+
+/-- Continuity of cohomology up to level `0` holds for every cone. -/
+@[simp]
+theorem isCohomContinuousUpTo_zero {D : Jᵒᵖ ⥤ C ⥤ Type w} (c : Cone D) :
+    IsCohomContinuousUpTo.{t} F c 0 :=
+  (isCohomContinuousUpTo_iff c 0).2 (isExtContinuousUpTo_zero _)
+
 /-- The comparison maps commute with maps of systems `τ` and of vertices `v` that are compatible
 with the projections. -/
 theorem extColimitMap_colimMap_apply {D D' : Jᵒᵖ ⥤ C ⥤ AddCommGrpCat.{w}}
@@ -184,6 +180,15 @@ section Coefficients
 
 variable {F} {B : Type*} [Category* B] {P : Jᵒᵖ ⥤ C ⥤ B} (a : Cone P)
 
+/-- Continuity of cohomology along the values of a cone `a` in a functor `G : B ⥤ Type w` is
+continuity along the values of `a` in the free abelian functor `G ⋙ ℤ[-]`. The two cones agree by
+definition: whiskering by `G` and then by `AddCommGrpCat.free` is whiskering by their composite. -/
+theorem isCohomContinuousUpTo_mapCone_iff (G : B ⥤ Type w) {r : ℕ} :
+    IsCohomContinuousUpTo.{t} F (((Functor.whiskeringRight C B _).obj G).mapCone a) r ↔
+      IsExtContinuousUpTo.{t} F
+        (((Functor.whiskeringRight C B _).obj (G ⋙ AddCommGrpCat.free)).mapCone a) r :=
+  isCohomContinuousUpTo_iff _ r
+
 /-- The comparison maps commute with the change of coefficients along `β : N ⟶ N'`: pulling back
 along `β` on the members and then comparing agrees with comparing and then pulling back along `β`
 at the vertex. -/
@@ -199,8 +204,11 @@ theorem extColimitMap_colimMap_extSystemMap_apply {N N' : B ⥤ AddCommGrpCat.{w
     (c' := ((Functor.whiskeringRight C B _).obj N).mapCone a)
     (extSystemMap.{t} F (Functor.whiskerLeft P ((Functor.whiskeringRight C B _).map β)) n)
     ((Ext.mk₀ (Functor.whiskerLeft a.pt β)).precomp F (zero_add n)) (fun j y ↦ ?_) x
-  exact Ext.mk₀_comp_mk₀_comp_eq_of_comp_eq
-    (Functor.whiskerLeft_comp_whiskerRight (a.π.app (op j)) β).symm y
+  -- both sides pull `y` back along one side of the square `whiskerLeft_comp_whiskerRight`
+  exact (Ext.mk₀_comp_mk₀_assoc _ _ y).trans
+    ((congrArg (fun k ↦ (Ext.mk₀ k).comp y (zero_add n))
+      (Functor.whiskerLeft_comp_whiskerRight (a.π.app (op j)) β).symm).trans
+        (Ext.mk₀_comp_mk₀_assoc _ _ y).symm)
 
 /-- Continuity along the values of a cone `a` in two coefficient functors agrees when a morphism
 `β : N ⟶ N'` is an equivalence for `F` at every member and at the vertex. -/
@@ -284,23 +292,6 @@ end Coefficients
 
 section Cech
 
-/-- The functor sending a map of sets `f : E ⟶ Y` to the points of the image of `f` with `m`
-witnesses in `E` over them, through the graph of the corestriction `E ⟶ im f`
-(`Subfunctor.toRange Arrow.leftToRight`). The witnesses have a common image in `Y`
-(`CategoryTheory.Arrow.fiberPower_hom_eq`), which is the base point, so for `m ≥ 1` this is the
-`m`-fold fibre power `E ×_Y ⋯ ×_Y E`; for `m = 0` it is the image of `f`. -/
-@[expose]
-noncomputable def Arrow.fiberPower (m : ℕ) : Arrow (Type w) ⥤ Type w :=
-  Witnessed.functor (Subfunctor.graph (Subfunctor.toRange (Arrow.leftToRight (C := Type w)))) m
-
-/-- The witnesses of a point of `Arrow.fiberPower m` at `f : E ⟶ Y` have a common image in `Y`. -/
-theorem Arrow.fiberPower_hom_eq {f : Arrow (Type w)} {m : ℕ} (x : (Arrow.fiberPower m).obj f)
-    (i k : Fin m) : f.hom ((Subtype.val x).snd i) = f.hom ((Subtype.val x).snd k) := by
-  have h (l : Fin m) : f.hom ((Subtype.val x).snd l) = (Subtype.val x).fst.val :=
-    (Subfunctor.toRange_app_val _ _).symm.trans
-      (congrArg Subtype.val ((Subfunctor.mem_graph_obj _ _).1 (Subtype.property x l)))
-  exact (h i).trans (h k).symm
-
 variable {F}
 
 /-- **Descent of continuity along covers.** Let `a` be a cone over a cofiltered system of maps
@@ -324,6 +315,13 @@ theorem IsCohomContinuousUpTo.of_cech [IsFiltered J] {P : Jᵒᵖ ⥤ C ⥤ Arro
       (fun j ↦ isExtEquivFor_of_isIso (Functor.isoWhiskerLeft (P.obj j) e).hom)
       (isExtEquivFor_of_isIso (Functor.isoWhiskerLeft a.pt e).hom)
   let R := Subfunctor.graph (Subfunctor.toRange (Arrow.leftToRight (C := Type w)))
+  -- the hypotheses, read along free abelian functors; `Arrow.fiberPower` is the witnessed functor
+  -- of `R` (`Arrow.fiberPower_eq`)
+  have h_src' := (isCohomContinuousUpTo_mapCone_iff a Arrow.leftFunc).1 h_src
+  have h_cech' (m : ℕ) : IsExtContinuousUpTo.{t} F (((Functor.whiskeringRight C _ _).obj
+      (Witnessed.functor R (m + 2) ⋙ AddCommGrpCat.free)).mapCone a) (r - 1) := by
+    have := (isCohomContinuousUpTo_mapCone_iff a _).1 (h_cech m)
+    rwa [Arrow.fiberPower_eq] at this
   have hR (f : Arrow (Type w)) (y : (Subfunctor.range Arrow.leftToRight).toFunctor.obj f) :
       ∃ e, (y, e) ∈ R.obj f := by
     obtain ⟨_, e, rfl⟩ := y
@@ -337,7 +335,7 @@ theorem IsCohomContinuousUpTo.of_cech [IsFiltered J] {P : Jᵒᵖ ⥤ C ⥤ Arro
     | succ k ih =>
       exact isExtContinuousUpTo_X₃_of_shortExact a
         (Witnessed.shortExact_boundaryFromCoker (R := R) (m + 2))
-        (IsExtContinuousUpTo.mono (h_cech m) hk) (ih (by omega) (m + 1))
+        ((h_cech' m).mono hk) (ih (by omega) (m + 1))
   have h_one : IsExtContinuousUpTo.{t} F
       (((Functor.whiskeringRight C _ _).obj (cokernel (Witnessed.boundary R 1))).mapCone a) r := by
     cases r with
@@ -347,15 +345,21 @@ theorem IsCohomContinuousUpTo.of_cech [IsFiltered J] {P : Jᵒᵖ ⥤ C ⥤ Arro
         (Witnessed.shortExact_boundaryFromCoker (R := R) 1) ?_ (h_high k (by omega) 0)
       exact (hiso (Functor.isoWhiskerRight
         (Witnessed.functorOneGraphIso (Subfunctor.toRange (Arrow.leftToRight (C := Type w))))
-        AddCommGrpCat.free)).1 h_src
+        AddCommGrpCat.free)).1 h_src'
   -- the cokernel in degree one is the free functor on the image
   have : IsIso (Witnessed.boundaryFromCoker R 0) := Witnessed.isIso_boundaryFromCoker_zero R hR
   have h_image := (hiso (asIso (Witnessed.boundaryFromCoker R 0) ≪≫
       Functor.isoWhiskerRight (Witnessed.functorZeroIso R) AddCommGrpCat.free)).2 h_one
-  -- and the inclusion of the image is an equivalence at every member and at the vertex
-  exact (isExtContinuousUpTo_iff_of_isExtEquivFor a
-    (Functor.whiskerRight (Subfunctor.range Arrow.leftToRight).ι AddCommGrpCat.free)
-    (fun j ↦ (isCoverFor_iff _).1 (hp j)) ((isCoverFor_iff _).1 hq)).2 h_image
+  -- and the inclusion of the image is an equivalence at every member and at the vertex: the range
+  -- of a whiskered map is by definition the whiskered range, so the covers give these directly
+  have hpj (j : Jᵒᵖ) : IsExtEquivFor.{t} F (Functor.whiskerLeft (P.obj j)
+      (Functor.whiskerRight (Subfunctor.range Arrow.leftToRight).ι AddCommGrpCat.free)) :=
+    (isCoverFor_iff _).1 (hp j)
+  have hqa : IsExtEquivFor.{t} F (Functor.whiskerLeft a.pt
+      (Functor.whiskerRight (Subfunctor.range Arrow.leftToRight).ι AddCommGrpCat.free)) :=
+    (isCoverFor_iff _).1 hq
+  exact (isCohomContinuousUpTo_mapCone_iff a Arrow.rightFunc).2
+    ((isExtContinuousUpTo_iff_of_isExtEquivFor a _ hpj hqa).2 h_image)
 
 end Cech
 

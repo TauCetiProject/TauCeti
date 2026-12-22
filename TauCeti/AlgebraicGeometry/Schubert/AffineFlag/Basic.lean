@@ -53,6 +53,7 @@ Grassmannians formalization.
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.flagGrassmannianProduct`: the product of the Grassmannians.
+  `TauCeti.AlgebraicGeometry.flagGrassmannianProductIsLimit` is its universal property.
 * `TauCeti.AlgebraicGeometry.transitionIncidence`, `TauCeti.AlgebraicGeometry.transitionScheme`:
   the ideal sheaf cut out by the transition conditions and its closed subscheme.
 * `TauCeti.AlgebraicGeometry.flagIncidence`, `TauCeti.AlgebraicGeometry.flagScheme`: the flag
@@ -153,6 +154,14 @@ theorem flagGrassmannianProduct_hom_ext {X : Over (Spec (.of R))}
   apply Pi.hom_ext (f := flagFactors R M q)
   intro i
   exact Over.OverMorphism.ext (h i)
+
+/-- The projections exhibit the ambient product as the product of the Grassmannians in
+`Over (Spec R)`. -/
+noncomputable def flagGrassmannianProductIsLimit :
+    IsLimit (Fan.mk (flagGrassmannianProduct R M q) fun i ↦
+      (Over.homMk (flagGrassmannianProductπ R M q i) (flagGrassmannianProductπ_toSpec R M q i) :
+        flagGrassmannianProduct R M q ⟶ Over.mk (Module.Grassmannian.toSpec R M (q i)))) :=
+  productIsProduct (flagFactors R M q)
 
 variable {R M q}
 variable {A B : Type u} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
@@ -465,6 +474,13 @@ transition scheme of the identity transitions from the `i`th to the `j`th step f
 noncomputable def flagScheme : Over (Spec (.of R)) :=
   transitionScheme R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
     fun _ ↦ 1
+
+/-- The flag scheme is the transition scheme for the identity maps from step `i` to step `j`
+for all `i < j`. -/
+theorem flagScheme_def :
+    flagScheme R M q = transitionScheme R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1)
+      (fun p ↦ p.val.2) (fun _ ↦ 1) := by
+  rfl
 
 /-- The closed immersion of the flag scheme into the product of its Grassmannians. -/
 noncomputable def flagSchemeι : flagScheme R M q ⟶ flagGrassmannianProduct R M q :=

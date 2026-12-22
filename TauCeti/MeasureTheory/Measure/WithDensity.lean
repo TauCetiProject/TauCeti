@@ -123,6 +123,8 @@ requiring the reference measure itself to be sigma-finite.
   along a map injective and differentiable on a measurable set.
 * `TauCeti.MeasureTheory.map_sq_withDensity_restrict_Ioi`: its instance for squaring on the
   positive half-line.
+* `MeasureTheory.integral_snd_withDensity`: integration against the second marginal after
+  weighting by a nonnegative function of the first coordinate.
 
 -/
 public section
@@ -599,6 +601,18 @@ theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
   funext fun x ↦ (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).1 <| congrFun
     ((withDensity_eq_iff_of_continuous (ENNReal.continuous_ofReal.comp hp)
       (ENNReal.continuous_ofReal.comp hq)).1 h) x
+
+/-- Integrating against the second marginal after weighting by a nonnegative function of
+the first coordinate. -/
+theorem integral_snd_withDensity {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
+    (m : Measure (A × B)) {g : A → ℝ} (hg : Measurable g) (hg₀ : ∀ a, 0 ≤ g a)
+    {f : B → ℝ} (hf : AEStronglyMeasurable f (m.withDensity fun p ↦ ENNReal.ofReal (g p.1)).snd) :
+    ∫ y, f y ∂(m.withDensity fun p ↦ ENNReal.ofReal (g p.1)).snd =
+      ∫ p, g p.1 * f p.2 ∂m := by
+  rw [Measure.snd, integral_map measurable_snd.aemeasurable hf,
+    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal (hg₀ _), smul_eq_mul]
 
 /-- A measure with log-density bounded above almost everywhere against a finite measure is
 finite. -/

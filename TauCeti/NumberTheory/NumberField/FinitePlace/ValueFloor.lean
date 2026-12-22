@@ -63,23 +63,26 @@ theorem floorValue_nonneg (v : FinitePlace K) (t : ℝ) : 0 ≤ v.floorValue t :
 theorem floorValue_pos (v : FinitePlace K) {t : ℝ} (ht : 0 < t) :
     0 < v.floorValue t := by
   rw [v.floorValue_of_pos ht]
-  exact zpow_pos (by exact_mod_cast (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal).pos) _
+  exact zpow_pos (by exact_mod_cast
+    (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top).pos) _
 
 /-- Rounding a nonnegative bound never increases it. -/
 theorem floorValue_le (v : FinitePlace K) {t : ℝ} (ht : 0 ≤ t) : v.floorValue t ≤ t := by
   rcases ht.eq_or_lt with rfl | ht
   · simp
   · rw [v.floorValue_of_pos ht]
-    exact Int.zpow_log_le_self (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal) ht
+    exact Int.zpow_log_le_self
+      (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top) ht
 
 /-- The original positive bound is strictly less than the next possible finite-place value. -/
 theorem lt_absNorm_mul_floorValue (v : FinitePlace K) {t : ℝ} (ht : 0 < t) :
     t < (v.maximalIdeal.asIdeal.absNorm : ℝ) * v.floorValue t := by
   have hN : (v.maximalIdeal.asIdeal.absNorm : ℝ) ≠ 0 := by
-    exact_mod_cast (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal).ne_zero
+    exact_mod_cast
+      (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top).ne_zero
   rw [v.floorValue_of_pos ht, mul_comm]
   simpa only [zpow_add₀ hN, zpow_one] using Int.lt_zpow_succ_log_self
-    (R := ℝ) (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal) t
+    (R := ℝ) (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top) t
 
 /-- Replacing a positive bound by its value floor leaves every local inequality unchanged,
 including the inequality at zero. -/
@@ -90,8 +93,10 @@ theorem apply_le_iff_le_floorValue (v : FinitePlace K) {t : ℝ} (ht : 0 < t) (x
   · simpa using v.floorValue_nonneg t
   rw [v.apply_eq_absNorm_zpow hx, v.floorValue_of_pos ht]
   exact zpow_le_zpow_right₀
-    (by exact_mod_cast (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal).le)
-    ((Int.zpow_le_iff_le_log (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal) ht).mp
+    (by exact_mod_cast
+      (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top).le)
+    ((Int.zpow_le_iff_le_log
+      (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top) ht).mp
       ((v.apply_eq_absNorm_zpow hx) ▸ h))
 
 /-- The value floor of a positive bound is attained by a nonzero element. -/

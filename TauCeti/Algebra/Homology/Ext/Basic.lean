@@ -29,9 +29,7 @@ This file collects general `Ext` API that Mathlib does not state in this form:
 * `CategoryTheory.Abelian.Ext.comp_assoc_of_first_deg_zero`: associativity of composition when the
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
-  with the class of a composite is the composite of the precompositions;
-  `CategoryTheory.Abelian.Ext.mk₀_comp_mk₀_comp_eq_of_comp_eq`: pulling back along the two sides
-  of a commutative square agrees, and
+  with the class of a composite is the composite of the precompositions; and
   `CategoryTheory.ShortComplex.ShortExact.extClass_comp_mk₀_comp`: the naturality of extension
   classes applied to a class;
 * the functor `Extⁿ(X, -)` of `CategoryTheory.Abelian.linearExtFunctorObj` is `R`-linear
@@ -435,13 +433,13 @@ theorem sub_comp {X Y Z : C} {n : ℕ} (α β : Ext.{w} X Y n) {m : ℕ} (γ : E
 @[simp]
 theorem nsmul_comp {X Y Z : C} {n m p : ℕ} (k : ℕ) (α : Ext.{w} X Y n) (β : Ext.{w} Y Z m)
     (h : n + m = p) : (k • α).comp β h = k • α.comp β h := by
-  rw [← bilinearComp_apply_apply, map_nsmul, AddMonoidHom.nsmul_apply, bilinearComp_apply_apply]
+  rw [← bilinearComp_apply_apply, map_nsmul, smul_apply, bilinearComp_apply_apply]
 
 /-- Composition of `Ext` classes is `ℤ`-linear in the first argument. -/
 @[simp]
 theorem zsmul_comp {X Y Z : C} {n m p : ℕ} (k : ℤ) (α : Ext.{w} X Y n) (β : Ext.{w} Y Z m)
     (h : n + m = p) : (k • α).comp β h = k • α.comp β h := by
-  rw [← bilinearComp_apply_apply, map_zsmul, AddMonoidHom.zsmul_apply, bilinearComp_apply_apply]
+  rw [← bilinearComp_apply_apply, map_zsmul, smul_apply, bilinearComp_apply_apply]
 
 /-- Composition of `Ext` classes is `ℤ`-linear in the second argument. -/
 @[simp]
@@ -481,14 +479,6 @@ theorem precomp_mk₀_comp {X X' X'' : C} (Y : C) (α' : X'' ⟶ X') (α : X' �
       (mk₀ α').precomp Y (zero_add n) ∘ (mk₀ α).precomp Y (zero_add n) := by
   ext x
   simp [mk₀_comp_mk₀_assoc]
-
-/-- Pulling a class back along the two sides of a commutative square `f ≫ g = f' ≫ g'` gives the
-same class. -/
-theorem mk₀_comp_mk₀_comp_eq_of_comp_eq {X Y Y' Z T : C} {f : X ⟶ Y} {g : Y ⟶ Z} {f' : X ⟶ Y'}
-    {g' : Y' ⟶ Z} (h : f ≫ g = f' ≫ g') {n : ℕ} (x : Ext.{w} Z T n) :
-    (mk₀ f).comp ((mk₀ g).comp x (zero_add n)) (zero_add n) =
-      (mk₀ f').comp ((mk₀ g').comp x (zero_add n)) (zero_add n) := by
-  rw [mk₀_comp_mk₀_assoc, mk₀_comp_mk₀_assoc, h]
 
 /-- The naturality of extension classes along a morphism `φ` of short exact sequences, applied to
 a class `x`: pulling `x` back along `φ.τ₁` and then along the extension class of `S₁` agrees with

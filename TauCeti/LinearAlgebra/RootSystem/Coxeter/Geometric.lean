@@ -16,11 +16,14 @@ For a pair of nodes with equal weighted Cartan entries and nonnegative first
 weight, the rescaling identity holds if the nodes coincide or their Cartan
 product is less than four.
 
-Every finite-type Cartan matrix gives a positive definite geometric Gram matrix.
-For a positive rational symmetrizer with weights `d i`, scaling each unit root by
-`√(d i)` takes twice the geometric Gram matrix to the symmetrized Cartan matrix
-over the reals. This gives the Dynkin cases of Davis, *The Geometry and Topology
-of Coxeter Groups*, Lemma C.2.1.
+When all off-diagonal products are below four, scaling each unit root by
+`√(d i)` for positive rational symmetrizing weights `d i` takes twice the geometric
+Gram matrix to the symmetrized Cartan matrix over the reals. Thus the two matrices
+are positive definite together
+(`Matrix.IsGeneralizedCartan.posDef_symmetrization_iff_posDef_geometricGram`).
+In particular every finite-type Cartan matrix gives a positive definite geometric
+Gram matrix. This gives the Dynkin cases of Davis, *The Geometry and Topology of
+Coxeter Groups*, Lemma C.2.1.
 -/
 
 public section
@@ -67,6 +70,30 @@ theorem Matrix.IsGeneralizedCartan.mul_geometricGram_eq (hA : A.IsGeneralizedCar
     mul_neg, two_mul_cos_pi_div_coxeterOrder hmem]
   linarith only [hsqrt]
 
+open TauCeti in
+/-- For positive rational symmetrizing weights and off-diagonal Cartan products
+below four, the symmetrization is positive definite exactly when the geometric
+Gram matrix is positive definite. -/
+theorem Matrix.IsGeneralizedCartan.posDef_symmetrization_iff_posDef_geometricGram
+    (hA : A.IsGeneralizedCartan) {d : B → ℚ} (hd : ∀ i, 0 < d i)
+    (hs : ∀ i j, d j * (A j i : ℚ) = d i * (A i j : ℚ))
+    (hm : ∀ i j, i ≠ j → A i j * A j i < 4) :
+    (Matrix.of fun i j ↦ d i * (A i j : ℚ)).PosDef ↔
+      (coxeterMatrixOfGeneralizedCartanMatrix A).geometricGram.PosDef := by
+  have hpos (i) : 0 < (d i : ℝ) := by exact_mod_cast hd i
+  -- Cast only finite principal submatrices so the index type may be infinite.
+  rw [Matrix.posDef_iff_submatrix_finset, Matrix.posDef_iff_submatrix_finset]
+  refine forall_congr' fun s ↦ ?_
+  rw [← Matrix.posDef_map_ratCast_iff (K := ℝ)]
+  refine Matrix.posDef_iff_of_apply_eq_mul_mul_conj
+    (d := fun i : s ↦ √(d i : ℝ)) (by norm_num : (0 : ℝ) < 2)
+    (fun i ↦ (Real.sqrt_pos.mpr (hpos i)).ne') ?_
+  intro i j
+  have he : (d j : ℝ) * A j i = (d i : ℝ) * A i j := by exact_mod_cast hs i j
+  simp only [Matrix.map_apply, Matrix.submatrix_apply, Matrix.of_apply, Rat.cast_mul,
+    Rat.cast_intCast, RCLike.ofReal_real_eq_id, id_eq, conj_trivial]
+  linear_combination (hA.mul_geometricGram_eq i j (hm i j) (hpos i).le he).symm
+
 namespace TauCeti
 
 namespace IsFiniteType
@@ -74,20 +101,10 @@ namespace IsFiniteType
 /-- The geometric Gram matrix associated to a finite-type Cartan matrix is positive definite. -/
 theorem posDef_geometricGram (h : IsFiniteType A) :
     (coxeterMatrixOfGeneralizedCartanMatrix A).geometricGram.PosDef := by
-  have := h.finite
   obtain ⟨d, hd, hp⟩ := h.exists_symmetrizer
-  have hpd := (TauCeti.Matrix.posDef_map_ratCast_iff (K := ℝ)).mpr hp
-  have hpos (i) : 0 < (d i : ℝ) := by exact_mod_cast hd i
-  refine (Matrix.posDef_iff_of_apply_eq_mul_mul_conj
-    (d := fun i ↦ √(d i : ℝ)) (by norm_num : (0 : ℝ) < 2)
-    (fun i ↦ (Real.sqrt_pos.mpr (hpos i)).ne') ?_).mp hpd
-  intro i j
-  have hs : (d j : ℝ) * A j i = (d i : ℝ) * A i j := by
-    exact_mod_cast IsFiniteType.symmetrization_apply_comm hp i j
-  simp only [Matrix.map_apply, Matrix.of_apply, Rat.cast_mul, Rat.cast_intCast,
-    RCLike.ofReal_real_eq_id, id_eq, conj_trivial]
-  have hm (hij : i ≠ j) := (mem_zero_one_two_three_iff.mp (h.apply_mul_apply_mem_of_ne hij)).2
-  linear_combination (h.isGeneralizedCartan.mul_geometricGram_eq i j hm (hpos i).le hs).symm
+  exact (h.isGeneralizedCartan.posDef_symmetrization_iff_posDef_geometricGram hd
+    (symmetrization_apply_comm hp) fun _ _ hij ↦
+      (mem_zero_one_two_three_iff.mp (h.apply_mul_apply_mem_of_ne hij)).2).mp hp
 
 end IsFiniteType
 
