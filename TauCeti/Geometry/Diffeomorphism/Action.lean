@@ -46,6 +46,8 @@ homomorphism to the group of self-diffeomorphisms. No topology on the acting gro
   of `f` consists of its iterates below the minimal period.
 * `Diffeomorph.apply_zpow_apply_of_invariant`: a function invariant under `f` is invariant under
   every integer power of `f`.
+* `Diffeomorph.coe_zpow_neg_natCast`: the `(-j)`-th power of `f` is the `j`-th iterate of its
+  inverse.
 -/
 
 public section
@@ -115,6 +117,11 @@ theorem apply_zpow_apply_of_invariant {β : Type*} {g : M → β} (f : M ≃ₘ^
   | zero => rfl
   | succ k ih => rw [zpow_add_one, mul_apply, ih, hg]
   | pred k ih => rw [zpow_sub_one, mul_apply, ih, inv_apply, ← hg, apply_symm_apply]
+
+/-- The underlying function of the `(-j)`-th power of a self-diffeomorphism, for `j : ℕ`, is the
+`j`-th iterate of its inverse. -/
+theorem coe_zpow_neg_natCast (f : M ≃ₘ^n⟮I, I⟯ M) (j : ℕ) : ⇑(f ^ (-(j : ℤ))) = (⇑f.symm)^[j] := by
+  rw [zpow_neg, zpow_natCast, inv_def, coe_symm_pow]
 
 /-- The tautological action of `M ≃ₘ^n⟮I, I⟯ M` on `M` is faithful. -/
 instance applyFaithfulSMul : FaithfulSMul (M ≃ₘ^n⟮I, I⟯ M) M :=

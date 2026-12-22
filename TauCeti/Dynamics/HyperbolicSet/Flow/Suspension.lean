@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.HyperbolicSet.Basic
 public import TauCeti.Dynamics.HyperbolicSet.Flow.Basic
 public import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 public import TauCeti.Geometry.Manifold.VectorField.MappingTorus
+import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 import TauCeti.Dynamics.HyperbolicSet.Flow.Uniqueness
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.MappingTorus.Linearization
@@ -224,12 +225,6 @@ section Anosov
 
 open SmoothMappingTorus
 
-/-- Every point of the mapping torus is `[t, x]` for some `t ∈ [0, 1]`. -/
-private theorem exists_mk_eq_of_mem_Icc (φ : M ≃ₘ⟮I, I⟯ M) (y : SmoothMappingTorus φ) :
-    ∃ t ∈ Icc (0 : ℝ) 1, ∃ x, mk φ t x = y := by
-  obtain ⟨⟨t, x⟩, ⟨ht, -⟩, h⟩ := (uncurry_mk_image_Icc_prod_univ φ).symm.subset (mem_univ y)
-  exact ⟨t, ht, x, h⟩
-
 /-- A natural power of a smooth `φ` is an iterate of `φ` seen as a `C¹` diffeomorphism. -/
 private theorem coe_zpow_natCast (φ : M ≃ₘ⟮I, I⟯ M) (n : ℕ) :
     ⇑(φ ^ (n : ℤ)) = (⇑(φ.ofLE (m := 1) (by simp)))^[n] := by
@@ -239,8 +234,7 @@ private theorem coe_zpow_natCast (φ : M ≃ₘ⟮I, I⟯ M) (n : ℕ) :
 diffeomorphism. -/
 private theorem coe_zpow_neg_natCast (φ : M ≃ₘ⟮I, I⟯ M) (n : ℕ) :
     ⇑(φ ^ (-(n : ℤ))) = (⇑(φ.ofLE (m := 1) (by simp)).symm)^[n] := by
-  rw [zpow_neg, zpow_natCast, Diffeomorph.inv_def, Diffeomorph.coe_symm_pow,
-    Diffeomorph.ofLE_symm, Diffeomorph.coe_ofLE]
+  rw [Diffeomorph.coe_zpow_neg_natCast, Diffeomorph.ofLE_symm, Diffeomorph.coe_ofLE]
 
 variable [CompactSpace M] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ E]
   [RiemannianBundle (TangentSpace I : M → Type _)] {φ : M ≃ₘ⟮I, I⟯ M}
@@ -262,14 +256,6 @@ private theorem exists_sub_natCast_eq {a : ℝ} (ha : a ≤ 1) :
   · rwa [Nat.ceil_eq_zero.2 h, Nat.cast_zero, add_zero]
   · linarith [Nat.ceil_lt_add_one h]
 
-/-- Decay in continuous time from decay in discrete time: `aⁿ ≤ a⁻¹ e^(-κs)` for `κ = -log a`,
-`0 < a < 1` and `s ≤ n + 1`. -/
-private theorem pow_le_inv_mul_exp {a s : ℝ} (ha0 : 0 < a) (ha1 : a < 1) {n : ℕ}
-    (hs : s ≤ n + 1) : a ^ n ≤ a⁻¹ * Real.exp (-(-Real.log a * s)) := by
-  rw [neg_mul, neg_neg, ← Real.rpow_def_of_pos ha0, ← div_eq_inv_mul, le_div_iff₀ ha0, ← pow_succ,
-    ← Real.rpow_natCast]
-  exact Real.rpow_le_rpow_of_exponent_ge ha0 ha1.le (by push_cast; exact hs)
-
 omit [IsManifold I ∞ M] [FiniteDimensional ℝ E]
   [IsContinuousRiemannianBundle (ℝ × E)
     (TangentSpace (𝓘(ℝ).prod I) : SmoothMappingTorus φ → Type _)] in
@@ -290,7 +276,8 @@ private theorem norm_mfderiv_mk_le {K C a : ℝ} (hK : 0 < K) (hC : 0 < C) (ha0 
       gcongr
       refine hw.trans ?_
       gcongr
-      exacts [pow_le_inv_mul_exp ha0 ha1 hs, (hKv t ht x v).2]
+      exacts [(Real.pow_le_inv_mul_exp_log_mul ha0 ha1.le hs).trans_eq (by rw [neg_mul, neg_neg]),
+        (hKv t ht x v).2]
     _ = _ := by ring
 
 omit [FiniteDimensional ℝ E] [RiemannianBundle (TangentSpace I : M → Type _)]
@@ -371,7 +358,7 @@ theorem HyperbolicSplitting.exists_flowHyperbolicSplitting_flow
     fun t x ↦ fiberSubspace_mk φ (P := fun x ↦ S.stable ⟨x, mem_univ x⟩) hP t x,
     fun t x ↦ fiberSubspace_mk φ (P := fun x ↦ S.unstable ⟨x, mem_univ x⟩) hQ t x⟩
   -- Represent `y` as `[t, x]` with `t ∈ [0, 1]`.
-  · obtain ⟨t, ht, x, rfl⟩ := exists_mk_eq_of_mem_Icc φ y
+  · obtain ⟨t, ht, x, rfl⟩ := exists_mem_Icc_mk_eq φ y
     rw [fiberSubspace_mk φ (P := fun x ↦ S.stable ⟨x, mem_univ x⟩) hP] at hv
     obtain ⟨v, hv, rfl⟩ := hv
     -- In time `s` the flow passes the fibre at height one `n` times.
@@ -380,7 +367,7 @@ theorem HyperbolicSplitting.exists_flowHyperbolicSplitting_flow
       (norm_mfderiv_mk_le hK S.C_pos S.rate_pos S.rate_lt_one hKv ht hr (n := n)
         (by linarith [ht.1, hr.2]) ?_)
     exact norm_mfderiv_le_of_eq (coe_zpow_natCast φ n) (S.norm_stable_le ⟨x, mem_univ x⟩ n v hv)
-  · obtain ⟨t, ht, x, rfl⟩ := exists_mk_eq_of_mem_Icc φ y
+  · obtain ⟨t, ht, x, rfl⟩ := exists_mem_Icc_mk_eq φ y
     rw [fiberSubspace_mk φ (P := fun x ↦ S.unstable ⟨x, mem_univ x⟩) hQ] at hv
     obtain ⟨v, hv, rfl⟩ := hv
     obtain ⟨n, r, hr, hrn⟩ := exists_sub_natCast_eq (a := t + -s) (by linarith [ht.2])
