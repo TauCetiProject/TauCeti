@@ -55,6 +55,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
+* `Complex.exists_arg_div_pi_eq_ratCast_iff`: `arg z / π` is rational exactly when a positive even
+  power of `z` is a nonnegative real number.
 * `Complex.exists_arg_pow_div_pi_eq`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even integer.
 * `Complex.arg_pos_of_im_pos`: a point of the open upper half-plane has positive argument.
 * `Complex.arg_pos_iff`: a complex number has positive argument exactly when it lies in the open
@@ -203,6 +205,35 @@ theorem exists_arg_div_add_arg_eq {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0
   rw [← Real.Angle.coe_sub, Real.Angle.angle_eq_iff_two_pi_dvd_sub] at h
   obtain ⟨m, hm⟩ := h
   exact ⟨m, by linarith⟩
+
+/-- `arg z / π` is rational exactly when some positive even power `z ^ (2 * m)` equals
+`‖z‖ ^ (2 * m)`, that is, is a nonnegative real number. -/
+theorem exists_arg_div_pi_eq_ratCast_iff (z : ℂ) :
+    (∃ r : ℚ, arg z / Real.pi = r) ↔
+      ∃ m : ℕ, 0 < m ∧ z ^ (2 * m) = (‖z‖ : ℂ) ^ (2 * m) := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · exact iff_of_true ⟨0, by simp⟩ ⟨1, one_pos, by simp⟩
+  have key (m : ℕ) : z ^ (2 * m) = (‖z‖ : ℂ) ^ (2 * m) ↔
+      ∃ k : ℤ, arg z / Real.pi * m = k := by
+    have hn : (‖z‖ : ℂ) ^ (2 * m) ≠ 0 := pow_ne_zero _ (by simpa using hz)
+    conv_lhs => lhs; rw [← norm_mul_exp_arg_mul_I z]
+    rw [mul_pow, mul_eq_left₀ hn, ← exp_natCast_mul, exp_eq_one_iff]
+    refine exists_congr fun k => ?_
+    have h2 : (2 * I : ℂ) ≠ 0 := mul_ne_zero two_ne_zero I_ne_zero
+    rw [show ((2 * m : ℕ) : ℂ) * (arg z * I) = (arg z * m : ℂ) * (2 * I) by push_cast; ring,
+      show (k : ℂ) * (2 * Real.pi * I) = (k * Real.pi : ℂ) * (2 * I) by ring,
+      mul_left_inj' h2, div_mul_eq_mul_div, div_eq_iff Real.pi_ne_zero, ← ofReal_inj]
+    exact_mod_cast Iff.rfl
+  constructor
+  · rintro ⟨r, hr⟩
+    refine ⟨r.den, r.den_pos, (key _).mpr ⟨r.num, ?_⟩⟩
+    rw [hr]
+    exact_mod_cast r.mul_den_eq_num
+  · rintro ⟨m, hm, h⟩
+    obtain ⟨k, hk⟩ := (key m).mp h
+    refine ⟨k / m, ?_⟩
+    push_cast
+    rw [eq_div_iff (by positivity), hk]
 
 /-- The argument of a power, in units of `π`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even
 integer. -/
