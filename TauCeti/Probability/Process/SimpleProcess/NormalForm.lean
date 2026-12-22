@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
-import TauCeti.Data.Finset.Grid
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.Order.Interval.Finite
 
 /-!
 # The disjoint normal form of a simple process
@@ -25,8 +24,8 @@ a discrete martingale transform with the predictable heights `V (τ (k + 1))`. H
 integral depends only on the process of `V`, and not on its presentation.
 
 The *disjoint normal form* `V.normalForm` is the presentation of the same process with height
-`V u` on `(u', u]` for each pair `u' < u` of consecutive points among `⊥` and the endpoints of
-`V`. Its intervals are pairwise disjoint and its heights are values of the process of `V`.
+`V u` on `(u', u]` for each pair `u' < u` of consecutive endpoints of `V`. Its intervals are
+pairwise disjoint and its heights are values of the process of `V`.
 
 ## Main definitions
 
@@ -59,29 +58,99 @@ open MeasureTheory
 
 namespace TauCeti.SimpleProcess
 
-variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedAddCommGroup G] [NormedSpace ℝ G] {𝓕 𝓖 : Filtration ι mΩ} {B : E →L[ℝ] F →L[ℝ] G}
-
 /-! ### The endpoints of the intervals -/
 
+section Endpoints
+
+variable {ι Ω E : Type*} [Preorder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] {𝓕 : Filtration ι mΩ}
+
+open scoped Classical in
 /-- The finite set of the left and right endpoints of the intervals of a simple process. -/
 def endpoints (V : SimpleProcess E 𝓕) : Finset ι :=
   V.value.support.image Prod.fst ∪ V.value.support.image Prod.snd
 
 /-- The endpoints of a simple process are those of the intervals of its support. -/
+@[simp, grind =]
 theorem mem_endpoints {V : SimpleProcess E 𝓕} {u : ι} :
     u ∈ V.endpoints ↔ ∃ p ∈ V.value.support, u = p.1 ∨ u = p.2 := by
   simp only [endpoints, Finset.mem_union, Finset.mem_image, ← exists_or, ← and_or_left,
     eq_comm (a := u)]
 
+theorem endpoints_def [DecidableEq ι] (V : SimpleProcess E 𝓕) :
+    V.endpoints = V.value.support.image Prod.fst ∪ V.value.support.image Prod.snd := by
+  rw [endpoints]
+  congr!
+
+@[grind →]
 theorem fst_mem_endpoints {V : SimpleProcess E 𝓕} {p : ι × ι} (hp : p ∈ V.value.support) :
     p.1 ∈ V.endpoints :=
   mem_endpoints.2 ⟨p, hp, .inl rfl⟩
 
+@[grind →]
 theorem snd_mem_endpoints {V : SimpleProcess E 𝓕} {p : ι × ι} (hp : p ∈ V.value.support) :
     p.2 ∈ V.endpoints :=
   mem_endpoints.2 ⟨p, hp, .inr rfl⟩
+
+@[simp]
+theorem endpoints_zero : (0 : SimpleProcess E 𝓕).endpoints = ∅ := by
+  simp [endpoints]
+
+/-- A simple process has no endpoint exactly when it has no interval. -/
+@[simp]
+theorem endpoints_eq_empty {V : SimpleProcess E 𝓕} : V.endpoints = ∅ ↔ V.value = 0 := by
+  simp [endpoints, Finset.union_eq_empty]
+
+@[simp]
+theorem endpoints_neg (V : SimpleProcess E 𝓕) : (-V).endpoints = V.endpoints := by
+  simp [endpoints]
+
+theorem endpoints_add_subset [DecidableEq ι] (V W : SimpleProcess E 𝓕) :
+    (V + W).endpoints ⊆ V.endpoints ∪ W.endpoints := by
+  intro u hu
+  obtain ⟨p, hp, hu⟩ := mem_endpoints.1 hu
+  rw [value_add] at hp
+  exact Finset.mem_union.2 ((Finset.mem_union.1 (Finsupp.support_add hp)).imp
+    (fun hp ↦ mem_endpoints.2 ⟨p, hp, hu⟩) fun hp ↦ mem_endpoints.2 ⟨p, hp, hu⟩)
+
+theorem endpoints_sub_subset [DecidableEq ι] (V W : SimpleProcess E 𝓕) :
+    (V - W).endpoints ⊆ V.endpoints ∪ W.endpoints := by
+  rw [sub_eq_add_neg, ← endpoints_neg W]
+  exact endpoints_add_subset V (-W)
+
+theorem endpoints_smul_subset (c : ℝ) (V : SimpleProcess E 𝓕) :
+    (c • V).endpoints ⊆ V.endpoints := by
+  intro u hu
+  obtain ⟨p, hp, hu⟩ := mem_endpoints.1 hu
+  exact mem_endpoints.2 ⟨p, Finsupp.support_smul hp, hu⟩
+
+/-- Multiplying a simple process by a nonzero scalar does not change its endpoints. -/
+theorem endpoints_smul {c : ℝ} (hc : c ≠ 0) (V : SimpleProcess E 𝓕) :
+    (c • V).endpoints = V.endpoints := by
+  refine (endpoints_smul_subset c V).antisymm ?_
+  simpa [smul_smul, hc] using endpoints_smul_subset c⁻¹ (c • V)
+
+/-- After the last endpoint, a simple process vanishes. -/
+theorem apply_eq_zero_of_forall_lt (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)
+    (h : ∀ e ∈ V.endpoints, e < t) : V t = 0 := by
+  ext ω
+  rw [apply_of_ne_bot _ ht]
+  exact Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem
+    (fun hpt : t ∈ Set.Ioc p.1 p.2 ↦ (h _ (snd_mem_endpoints hp)).not_ge hpt.2) _
+
+/-- Up to the first endpoint, a simple process vanishes, except possibly at `⊥`. -/
+theorem apply_eq_zero_of_forall_ge (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)
+    (h : ∀ e ∈ V.endpoints, t ≤ e) : V t = 0 := by
+  ext ω
+  rw [apply_of_ne_bot _ ht]
+  exact Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem
+    (fun hpt : t ∈ Set.Ioc p.1 p.2 ↦ (h _ (fst_mem_endpoints hp)).not_gt hpt.1) _
+
+end Endpoints
+
+variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] {𝓕 𝓖 : Filtration ι mΩ} {B : E →L[ℝ] F →L[ℝ] G}
 
 /-! ### Between two consecutive endpoints -/
 
@@ -118,18 +187,21 @@ theorem apply_eq_of_mem_Ioc (V : SimpleProcess E 𝓕) {u' u t : ι}
 /-- If no endpoint of `V` lies in the open interval `(u', u)`, then the value of `V` at `u` is
 known at time `u'`. -/
 theorem stronglyMeasurable_apply_of_notMem_Ioo (V : SimpleProcess E 𝓕) {u' u : ι}
-    (hu : u' < u) (h : ∀ e ∈ V.endpoints, e ∉ Set.Ioo u' u) : StronglyMeasurable[𝓕 u'] (V u) := by
+    (h : ∀ e ∈ V.endpoints, e ∉ Set.Ioo u' u) : StronglyMeasurable[𝓕 u'] (V u) := by
+  rcases le_or_gt u u' with hu | hu
+  · -- the intervals that contain `u` start before `u ≤ u'`
+    rcases eq_or_ne u ⊥ with rfl | hu₀
+    · rw [funext V.apply_bot]
+      exact V.stronglyMeasurable_valueBot.mono (𝓕.mono bot_le)
+    rw [funext (V.apply_of_ne_bot hu₀)]
+    refine Finset.stronglyMeasurable_fun_sum _ fun p _ ↦ ?_
+    by_cases hp : u ∈ Set.Ioc p.1 p.2
+    · simpa only [Set.indicator_of_mem hp] using
+        (V.stronglyMeasurable_value p).mono (𝓕.mono (hp.1.le.trans hu))
+    · simpa only [Set.indicator_of_notMem hp] using stronglyMeasurable_const
   rw [apply_eq_sum_filter h (Set.right_mem_Ioc.2 hu)]
   exact Finset.stronglyMeasurable_sum _ fun p hp ↦
     (V.stronglyMeasurable_value p).mono (𝓕.mono (Finset.mem_filter.1 hp).2.1)
-
-/-- After the last endpoint, a simple process vanishes. -/
-theorem apply_eq_zero_of_forall_lt (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)
-    (h : ∀ e ∈ V.endpoints, e < t) : V t = 0 := by
-  ext ω
-  rw [apply_of_ne_bot _ ht]
-  exact Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem
-    (fun hpt : t ∈ Set.Ioc p.1 p.2 ↦ (h _ (snd_mem_endpoints hp)).not_ge hpt.2) _
 
 /-! ### The elementary integral along a grid -/
 
@@ -151,17 +223,17 @@ theorem integral_apply_sub_integral_apply (V : SimpleProcess E 𝓕) (X : ι →
   rw [← map_sub]
   split_ifs with hpu
   · -- the interval contains `(u', u]`
-    rw [min_eq_right hpu.2, min_eq_left (hpu.1.trans hu.le), min_eq_right (hu.le.trans hpu.2),
-      min_eq_left hpu.1, sub_sub_sub_cancel_right]
+    simp only [min_eq_right hpu.2, min_eq_left (hpu.1.trans hu.le),
+      min_eq_right (hu.le.trans hpu.2), min_eq_left hpu.1, sub_sub_sub_cancel_right]
   · rcases le_or_gt p.1 u' with hp₁ | hp₁
     · -- the interval ends before `u'`
       have hp₂ : p.2 ≤ u' := le_of_not_gt fun hlt ↦ hpu ⟨hp₁, h₂ hlt⟩
-      rw [min_eq_left (hp₂.trans hu.le), min_eq_left (hp₁.trans hu.le), min_eq_left hp₂,
+      simp only [min_eq_left (hp₂.trans hu.le), min_eq_left (hp₁.trans hu.le), min_eq_left hp₂,
         min_eq_left hp₁, sub_self, map_zero]
     · -- the interval starts after `u`
       have hu₁ : u ≤ p.1 := h₁ hp₁
-      rw [min_eq_right (hu₁.trans hp12), min_eq_right hu₁, min_eq_right (hp₁.le.trans hp12),
-        min_eq_right hp₁.le, sub_self, sub_self, sub_self, map_zero]
+      simp only [min_eq_right (hu₁.trans hp12), min_eq_right hu₁, min_eq_right (hp₁.le.trans hp12),
+        min_eq_right hp₁.le, sub_self, map_zero]
 
 /-- Along a nondecreasing grid with no endpoint of `V` strictly between two consecutive points,
 the increment of the elementary integral is the discrete transform
@@ -214,10 +286,9 @@ theorem integral_congr_coe {V : SimpleProcess E 𝓕} {W : SimpleProcess E 𝓖}
 
 /-! ### The disjoint normal form -/
 
-/-- `(u', u]` is a cell of `V`: `u' < u` are consecutive among `⊥` and the endpoints of `V`. -/
+/-- `(u', u]` is a cell of `V`: `u' < u` are consecutive endpoints of `V`. -/
 private def IsCell (V : SimpleProcess E 𝓕) (p : ι × ι) : Prop :=
-  p.1 ∈ insert ⊥ V.endpoints ∧ p.2 ∈ V.endpoints ∧ p.1 < p.2 ∧
-    ∀ e ∈ V.endpoints, e ∉ Set.Ioo p.1 p.2
+  p.1 ∈ V.endpoints ∧ p.2 ∈ V.endpoints ∧ p.1 < p.2 ∧ ∀ e ∈ V.endpoints, e ∉ Set.Ioo p.1 p.2
 
 private theorem IsCell.disjoint_of_ne {V : SimpleProcess E 𝓕} {p q : ι × ι} (hp : V.IsCell p)
     (hq : V.IsCell q) (hpq : p ≠ q) : Disjoint (Set.Ioc p.1 p.2) (Set.Ioc q.1 q.2) := by
@@ -225,37 +296,35 @@ private theorem IsCell.disjoint_of_ne {V : SimpleProcess E 𝓕} {p q : ι × ι
   have key {p q : ι × ι} (hp : V.IsCell p) (hq : V.IsCell q) {t : ι} (htp : t ∈ Set.Ioc p.1 p.2)
       (htq : t ∈ Set.Ioc q.1 q.2) : p.1 ≤ q.1 ∧ p.2 ≤ q.2 := by
     constructor
-    · rcases Finset.mem_insert.1 hp.1 with h | h
-      · exact h ▸ bot_le
-      · exact le_of_not_gt fun hlt ↦ hq.2.2.2 _ h ⟨hlt, htp.1.trans_le htq.2⟩
+    · exact le_of_not_gt fun hlt ↦ hq.2.2.2 _ hp.1 ⟨hlt, htp.1.trans_le htq.2⟩
     · exact le_of_not_gt fun hlt ↦ hp.2.2.2 _ hq.2.1 ⟨htp.1.trans_le htq.2, hlt⟩
   refine Set.disjoint_left.2 fun t htp htq ↦ hpq ?_
   have h₁ := key hp hq htp htq
   have h₂ := key hq hp htq htp
   exact Prod.ext (h₁.1.antisymm h₂.1) (h₁.2.antisymm h₂.2)
 
-private theorem exists_isCell {V : SimpleProcess E 𝓕} {t u : ι} (ht : t ≠ ⊥)
-    (hu : u ∈ V.endpoints) (htu : t ≤ u) : ∃ p, V.IsCell p ∧ t ∈ Set.Ioc p.1 p.2 := by
-  -- The cell runs from the last point before `t` to the first endpoint at or after `t`.
-  have hl : ((insert ⊥ V.endpoints).filter (· < t)).Nonempty :=
-    ⟨⊥, by simpa using bot_lt_iff_ne_bot.2 ht⟩
+private theorem exists_isCell {V : SimpleProcess E 𝓕} {s t u : ι} (hs : s ∈ V.endpoints)
+    (hst : s < t) (hu : u ∈ V.endpoints) (htu : t ≤ u) :
+    ∃ p, V.IsCell p ∧ t ∈ Set.Ioc p.1 p.2 := by
+  -- The cell runs from the last endpoint before `t` to the first endpoint at or after `t`.
+  have hl : (V.endpoints.filter (· < t)).Nonempty := ⟨s, Finset.mem_filter.2 ⟨hs, hst⟩⟩
   have hr : (V.endpoints.filter (t ≤ ·)).Nonempty := ⟨u, Finset.mem_filter.2 ⟨hu, htu⟩⟩
   obtain ⟨hl₁, hl₂⟩ := Finset.mem_filter.1 (Finset.max'_mem _ hl)
   obtain ⟨hr₁, hr₂⟩ := Finset.mem_filter.1 (Finset.min'_mem _ hr)
   refine ⟨(_, _), ⟨hl₁, hr₁, hl₂.trans_le hr₂, fun e he hlt ↦ ?_⟩, hl₂, hr₂⟩
   rcases lt_or_ge e t with het | het
   · exact hlt.1.not_ge
-      (Finset.le_max' _ _ (Finset.mem_filter.2 ⟨Finset.mem_insert_of_mem he, het⟩))
+      (Finset.le_max' _ _ (Finset.mem_filter.2 ⟨he, het⟩))
   · exact hlt.2.not_ge (Finset.min'_le _ _ (Finset.mem_filter.2 ⟨he, het⟩))
 
 open scoped Classical in
 /-- The **disjoint normal form** of a simple process `V`: the value of `V` at `⊥`, and the height
-`V u` on `(u', u]` for each pair `u' < u` of consecutive points among `⊥` and the endpoints of the
-intervals of `V`. It has the same process as `V` (`coe_normalForm`) and pairwise disjoint
-intervals (`pairwiseDisjoint_normalForm`). -/
+`V u` on `(u', u]` for each pair `u' < u` of consecutive endpoints of the intervals of `V`. It has
+the same process as `V` (`coe_normalForm`) and pairwise disjoint intervals
+(`pairwiseDisjoint_normalForm`). -/
 def normalForm (V : SimpleProcess E 𝓕) : SimpleProcess E 𝓕 where
   valueBot := V.valueBot
-  value := Finsupp.onFinset (insert ⊥ V.endpoints ×ˢ V.endpoints)
+  value := Finsupp.onFinset (V.endpoints ×ˢ V.endpoints)
     (fun p ↦ if V.IsCell p then V p.2 else 0) fun p hp ↦ by
       have hp : V.IsCell p := by_contra fun h ↦ hp (ite_eq_right h)
       exact Finset.mem_product.2 ⟨hp.1, hp.2.1⟩
@@ -267,7 +336,7 @@ def normalForm (V : SimpleProcess E 𝓕) : SimpleProcess E 𝓕 where
   stronglyMeasurable_value' p _ := by
     rw [Finsupp.onFinset_apply]
     split_ifs with hp
-    · exact V.stronglyMeasurable_apply_of_notMem_Ioo hp.2.2.1 hp.2.2.2
+    · exact V.stronglyMeasurable_apply_of_notMem_Ioo hp.2.2.2
     · exact stronglyMeasurable_zero
   bounded_valueBot := V.bounded_valueBot
   bounded_value := by
@@ -281,23 +350,32 @@ def normalForm (V : SimpleProcess E 𝓕) : SimpleProcess E 𝓕 where
 @[simp] theorem valueBot_normalForm (V : SimpleProcess E 𝓕) :
     V.normalForm.valueBot = V.valueBot := (rfl)
 
-/-- The heights of the normal form: `V u` on `(u', u]` when `u' < u` are consecutive points among
-`⊥` and the endpoints of `V`, and `0` on every other interval. -/
+/-- The heights of the normal form: `V u` on `(u', u]` when `u' < u` are consecutive endpoints of
+`V`, and `0` on every other interval. -/
 theorem value_normalForm_apply (V : SimpleProcess E 𝓕) (p : ι × ι)
-    [Decidable (p.1 ∈ insert ⊥ V.endpoints ∧ p.2 ∈ V.endpoints ∧ p.1 < p.2 ∧
+    [Decidable (p.1 ∈ V.endpoints ∧ p.2 ∈ V.endpoints ∧ p.1 < p.2 ∧
       ∀ e ∈ V.endpoints, e ∉ Set.Ioo p.1 p.2)] :
     V.normalForm.value p =
-      if p.1 ∈ insert ⊥ V.endpoints ∧ p.2 ∈ V.endpoints ∧ p.1 < p.2 ∧
+      if p.1 ∈ V.endpoints ∧ p.2 ∈ V.endpoints ∧ p.1 < p.2 ∧
         ∀ e ∈ V.endpoints, e ∉ Set.Ioo p.1 p.2 then V p.2 else 0 := by
   classical
   rw [normalForm, Finsupp.onFinset_apply]
   exact if_congr Iff.rfl rfl rfl
 
-private theorem isCell_of_mem_support {V : SimpleProcess E 𝓕} {p : ι × ι}
-    (hp : p ∈ V.normalForm.value.support) : V.IsCell p := by
+/-- The intervals of the normal form are the `(u', u]`, for `u' < u` consecutive endpoints of `V`,
+on which the process of `V` is not zero. -/
+@[grind =]
+theorem mem_support_value_normalForm {V : SimpleProcess E 𝓕} {p : ι × ι} :
+    p ∈ V.normalForm.value.support ↔ p.1 ∈ V.endpoints ∧ p.2 ∈ V.endpoints ∧ p.1 < p.2 ∧
+      (∀ e ∈ V.endpoints, e ∉ Set.Ioo p.1 p.2) ∧ V p.2 ≠ 0 := by
   classical
-  rw [Finsupp.mem_support_iff, value_normalForm_apply] at hp
-  exact by_contra fun h ↦ hp (ite_eq_right h)
+  rw [Finsupp.mem_support_iff, value_normalForm_apply, ite_ne_right_iff]
+  simp only [and_assoc]
+
+private theorem isCell_of_mem_support {V : SimpleProcess E 𝓕} {p : ι × ι}
+    (hp : p ∈ V.normalForm.value.support) : V.IsCell p :=
+  have h := mem_support_value_normalForm.1 hp
+  ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
 
 /-- The height of the normal form on each of its intervals `(u', u]` is the value of the process
 at `u`. -/
@@ -312,13 +390,13 @@ theorem lt_of_mem_support_normalForm {V : SimpleProcess E 𝓕} {p : ι × ι}
     (hp : p ∈ V.normalForm.value.support) : p.1 < p.2 :=
   (isCell_of_mem_support hp).2.2.1
 
-/-- The endpoints of the normal form are among `⊥` and the endpoints of the simple process. -/
+/-- The endpoints of the normal form are among the endpoints of the simple process. -/
 theorem endpoints_normalForm_subset (V : SimpleProcess E 𝓕) :
-    V.normalForm.endpoints ⊆ insert ⊥ V.endpoints := by
+    V.normalForm.endpoints ⊆ V.endpoints := by
   intro u hu
   obtain ⟨p, hp, rfl | rfl⟩ := mem_endpoints.1 hu
   · exact (isCell_of_mem_support hp).1
-  · exact Finset.mem_insert_of_mem (isCell_of_mem_support hp).2.1
+  · exact (isCell_of_mem_support hp).2.1
 
 /-- The intervals of the normal form are pairwise disjoint. -/
 theorem pairwiseDisjoint_normalForm (V : SimpleProcess E 𝓕) :
@@ -331,31 +409,93 @@ theorem coe_normalForm (V : SimpleProcess E 𝓕) : ⇑V.normalForm = ⇑V := by
   ext t ω
   rcases eq_or_ne t ⊥ with rfl | ht
   · simp
-  rw [apply_of_ne_bot _ ht]
-  by_cases h : ∃ u ∈ V.endpoints, t ≤ u
+  by_cases h : (∃ s ∈ V.endpoints, s < t) ∧ ∃ u ∈ V.endpoints, t ≤ u
   · -- `t` lies in exactly one cell `(p.1, p.2]`, and `V` is constant there
-    obtain ⟨u, hu, htu⟩ := h
-    obtain ⟨p, hp, htp⟩ := exists_isCell ht hu htu
+    obtain ⟨⟨s, hs, hst⟩, u, hu, htu⟩ := h
+    obtain ⟨p, hp, htp⟩ := exists_isCell hs hst hu htu
     have hval : V.normalForm.value p = V p.2 := by
       classical
       rw [value_normalForm_apply]
       exact ite_eq_left hp
-    rw [Finset.sum_eq_single p, Set.indicator_of_mem htp, hval,
+    rw [apply_of_ne_bot _ ht, Finset.sum_eq_single p, Set.indicator_of_mem htp, hval,
       V.apply_eq_of_mem_Ioc hp.2.2.2 htp]
     · exact fun q hq hqp ↦ Set.indicator_of_notMem (fun htq ↦ Set.disjoint_left.1
         ((isCell_of_mem_support hq).disjoint_of_ne hp hqp) htq htp) _
     · intro hp'
       simp [Finsupp.notMem_support_iff.1 hp']
-  · -- `t` is after the last endpoint
-    push Not at h
-    rw [V.apply_eq_zero_of_forall_lt ht h, Pi.zero_apply]
-    exact Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem
-      (fun htp : t ∈ Set.Ioc p.1 p.2 ↦ (h _ (isCell_of_mem_support hp).2.1).not_ge htp.2) _
+  · -- `t` is not between two endpoints, and both processes vanish at `t`
+    rcases not_and_or.1 h with h | h <;> push Not at h
+    · rw [V.apply_eq_zero_of_forall_ge ht h, V.normalForm.apply_eq_zero_of_forall_ge ht
+        fun e he ↦ h e (V.endpoints_normalForm_subset he)]
+    · rw [V.apply_eq_zero_of_forall_lt ht h, V.normalForm.apply_eq_zero_of_forall_lt ht
+        fun e he ↦ h e (V.endpoints_normalForm_subset he)]
 
 /-- A simple process and its normal form have the same elementary integrals. -/
 @[simp]
 theorem integral_normalForm (V : SimpleProcess E 𝓕) (X : ι → Ω → F) :
     (V.normalForm ●[B] X) = (V ●[B] X) :=
   integral_congr_coe V.coe_normalForm X
+
+@[simp]
+theorem normalForm_zero : (0 : SimpleProcess E 𝓕).normalForm = 0 := by
+  classical
+  ext1
+  · simp
+  · ext1 p
+    simp [value_normalForm_apply]
+
+@[simp]
+theorem normalForm_neg (V : SimpleProcess E 𝓕) : (-V).normalForm = -V.normalForm := by
+  classical
+  ext1
+  · simp
+  · ext1 p
+    rw [value_neg, neg_apply, value_normalForm_apply, value_normalForm_apply]
+    simp only [endpoints_neg, coe_neg, Pi.neg_apply]
+    split_ifs <;> simp
+
+@[simp]
+theorem normalForm_smul (c : ℝ) (V : SimpleProcess E 𝓕) :
+    (c • V).normalForm = c • V.normalForm := by
+  classical
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  ext1
+  · simp
+  · ext1 p
+    rw [value_smul, smul_apply, value_normalForm_apply, value_normalForm_apply]
+    simp only [endpoints_smul hc, coe_smul, Pi.smul_apply]
+    split_ifs <;> simp
+
+/-- Taking the normal form is idempotent. -/
+@[simp]
+theorem normalForm_normalForm (V : SimpleProcess E 𝓕) :
+    V.normalForm.normalForm = V.normalForm := by
+  have key (p : ι × ι) :
+      p ∈ V.normalForm.normalForm.value.support ↔ p ∈ V.normalForm.value.support := by
+    have hsub := V.endpoints_normalForm_subset
+    constructor <;> intro h
+    · obtain ⟨h₁, h₂, hlt, havoid, hne⟩ := mem_support_value_normalForm.1 h
+      rw [coe_normalForm] at hne
+      -- The cell of `V` that ends at `p.2` is in the support, so it starts at or before `p.1`.
+      obtain ⟨q, hq, hpq⟩ := exists_isCell (hsub h₁) hlt (hsub h₂) le_rfl
+      have hq₂ : q.2 = p.2 :=
+        (le_of_not_gt fun hlt' ↦ hq.2.2.2 _ (hsub h₂) ⟨hpq.1, hlt'⟩).antisymm hpq.2
+      have hqs : q ∈ V.normalForm.value.support := mem_support_value_normalForm.2
+        ⟨hq.1, hq.2.1, hq.2.2.1, hq.2.2.2, hq₂ ▸ hne⟩
+      have hq₁ : q.1 ≤ p.1 :=
+        le_of_not_gt fun hlt' ↦ havoid _ (fst_mem_endpoints hqs) ⟨hlt', hpq.1⟩
+      exact mem_support_value_normalForm.2 ⟨hsub h₁, hsub h₂, hlt,
+        fun e he hep ↦ hq.2.2.2 e he ⟨hq₁.trans_lt hep.1, hq₂ ▸ hep.2⟩, hne⟩
+    · obtain ⟨-, -, hlt, havoid, hne⟩ := mem_support_value_normalForm.1 h
+      exact mem_support_value_normalForm.2 ⟨fst_mem_endpoints h, snd_mem_endpoints h, hlt,
+        fun e he ↦ havoid e (hsub he), by rwa [coe_normalForm]⟩
+  ext1
+  · simp
+  · ext1 p
+    by_cases hp : p ∈ V.normalForm.value.support
+    · rw [value_normalForm_of_mem_support ((key p).2 hp), value_normalForm_of_mem_support hp,
+        coe_normalForm]
+    · rw [Finsupp.notMem_support_iff.1 hp, Finsupp.notMem_support_iff.1 (mt (key p).1 hp)]
 
 end TauCeti.SimpleProcess
