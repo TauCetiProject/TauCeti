@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Dynamics.HardSphere.TwoBody.Map
 
 /-!
-# Displacement and exchange symmetry of the two-body map
+# Displacement of the two-body map
 
 For a diameter `0 ≤ ε`, an initial displacement with `ε ≤ ‖a‖` and a time `0 ≤ s`, the position of
 the two-body map is the time integral of its velocity,
@@ -17,9 +17,6 @@ the two-body map is the time integral of its velocity,
 relative speed is conserved, so the displacement in time `s` is at most `s ‖u‖`
 (`TauCeti.HardSphere.norm_twoBodyMap_fst_sub_le`). From a contact state the motion is free with the
 final velocity (`TauCeti.HardSphere.twoBodyMap_fst_sub_smul_snd_of_norm_eq`).
-
-Exchanging the two particles changes the sign of the relative position and velocity, and the
-two-body map commutes with this change of sign (`TauCeti.HardSphere.twoBodyMap_neg_neg`).
 
 ## References
 
@@ -36,45 +33,6 @@ open scoped InnerProductSpace
 namespace TauCeti.HardSphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The reduced discriminant does not change when the position changes sign. -/
-@[simp]
-theorem collisionDiscriminant_neg_position (ε : ℝ) (a u : E) :
-    collisionDiscriminant ε (-a) u = collisionDiscriminant ε a u := by
-  simp [collisionDiscriminant_def]
-
-/-- The collision time does not change when position and velocity change sign. -/
-@[simp]
-theorem collisionTime_neg_neg (ε : ℝ) (a u : E) :
-    collisionTime ε (-a) (-u) = collisionTime ε a u := by
-  simp [collisionTime_def]
-
-/-- The collision point changes sign with position and velocity. -/
-@[simp]
-theorem collisionPoint_neg_neg (ε : ℝ) (a u : E) :
-    collisionPoint ε (-a) (-u) = -collisionPoint ε a u := by
-  simp [collisionPoint_def, neg_add_rev, add_comm]
-
-/-- The collision condition does not change when position and velocity change sign. -/
-@[simp]
-theorem hasCollisionBy_neg_neg {ε s : ℝ} {a u : E} :
-    HasCollisionBy ε s (-a) (-u) ↔ HasCollisionBy ε s a u := by
-  simp [hasCollisionBy_iff]
-
-/-- **Exchange symmetry of the two-body map**: `B_s(−a, −u) = −B_s(a, u)`. -/
-theorem twoBodyMap_neg_neg (ε s : ℝ) (a u : E) :
-    twoBodyMap ε s (-a) (-u) = -twoBodyMap ε s a u := by
-  by_cases h : HasCollisionBy ε s a u
-  · rw [twoBodyMap_of_hasCollisionBy h, twoBodyMap_of_hasCollisionBy (hasCollisionBy_neg_neg.2 h)]
-    have hspan : (ℝ ∙ -collisionPoint ε a u) = ℝ ∙ collisionPoint ε a u := by
-      rw [← Set.neg_singleton, Submodule.span_neg]
-    simp only [collisionPoint_neg_neg, collisionTime_neg_neg, hspan, map_neg, Prod.neg_mk]
-    congr 1
-    module
-  · rw [twoBodyMap_of_not_hasCollisionBy h,
-      twoBodyMap_of_not_hasCollisionBy (hasCollisionBy_neg_neg.not.2 h), Prod.neg_mk]
-    congr 1
-    module
 
 /-- The velocity of the two-body map is constant before and after the collision, so it is integrable
 in time, for an initial displacement with `0 ≤ ε ≤ ‖a‖` and a time `0 ≤ s`; its integral is the

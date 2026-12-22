@@ -19,18 +19,20 @@ import TauCeti.MeasureTheory.Constructions.Pi
 For distinct particles `i ≠ j`, a diameter `0 ≤ ε` and a time `0 ≤ s`, the pair map `P^{ij}_s`
 (`TauCeti.HardSphere.pairMap`) is, on its domain `TauCeti.HardSphere.pairMapDomain`,
 
-* injective off the null set of the configurations in which `i` and `j` are at an incoming contact
-  (`TauCeti.HardSphere.injOn_pairMap`);
+* injective off the configurations in which `i` and `j` are at an incoming contact
+  (`TauCeti.HardSphere.injOn_pairMap`), which form a null set
+  (`TauCeti.HardSphere.volume_pairMapDomain_inter_contact_normalVelocity_neg_eq_zero`);
 * volume preserving: every measurable subset of the domain has the volume of its image
   (`TauCeti.HardSphere.volume_image_pairMap`), and for every measurable subset `A` of the domain
   `P^{ij}_s` is measure preserving from the volume restricted to `A` to the volume restricted to
   `P^{ij}_s(A)` (`TauCeti.HardSphere.measurePreserving_pairMap`).
 
-In the coordinates given by the relative state `r = z_i − z_j` in the group `X × E` and the state
-`z_j` of the second particle, a measure-preserving change of coordinates, the pair map is a skew
-product. Its base map is the two-body map, read through the short lift of the relative position.
-Its fibre maps move `x_j` by a displacement depending on `r` and `v_j`, and `v_j` by a displacement
-depending on `r`. The two-body map preserves volume (`TauCeti.HardSphere.addHaar_image_twoBodyMap`),
+In the coordinates given by the relative state `r = z_i − z_j` in the group `X × E` and the states
+of the particles other than `i`, a measure-preserving change of coordinates
+(`TauCeti.measurePreserving_piSplitAtSub`), the pair map is a skew product. Its base map is the
+two-body map, read through the short lift of the relative position. Its fibre maps move `x_j` by a
+displacement depending on `r` and `v_j`, and `v_j` by a displacement depending on `r`. The two-body
+map preserves volume (`TauCeti.HardSphere.addHaar_image_twoBodyMap`),
 the cover preserves the volume of sets inside the injectivity ball, and the fibre maps preserve
 volume since that of `X` is translation invariant. The contact states are treated separately: free
 motion backwards from the image of a contact state leads to a contact, so these images form a null
@@ -64,16 +66,13 @@ theorem measurable_relativeMotion (ε s : ℝ) (i j : Fin N) :
     Measurable (relativeMotion (X := X) d ε s i j) := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
   simp only [funext (relativeMotion_def (X := X) (d := d) ε s i j)]
-  exact (measurable_twoBodyMap (E := E[d]) ε s).comp
-    (f := fun Z : Fin N → X × E[d] ↦ (shortLift ((Z i).1 - (Z j).1), (Z i).2 - (Z j).2))
-    (by fun_prop)
+  fun_prop
 
 /-- The pair map is Borel. -/
 @[fun_prop]
 theorem measurable_pairMap (ε s : ℝ) (i j : Fin N) :
     Measurable (pairMap (X := X) d ε s i j) := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
-  have hc : Measurable (cover (d := d) (X := X)) := lipschitzWith_cover.continuous.measurable
   refine measurable_pi_iff.2 fun k ↦ ?_
   by_cases hki : k = i
   · subst hki
@@ -113,7 +112,7 @@ theorem injOn_pairMap (hε : 0 ≤ ε) (hs : 0 ≤ s) :
         {p : E[d] × E[d] | ε ≤ ‖p.1‖} \ {p | ‖p.1‖ = ε ∧ inner ℝ p.1 p.2 < 0} := by
     have hn := norm_shortLift (enorm_sub_lt_radius_of_mem_pairMapDomain hs hZ.1)
     rw [← dist_eq_norm] at hn
-    refine ⟨((mem_pairMapDomain_iff.1 hZ.1).1).trans_eq hn.symm,
+    refine ⟨le_norm_shortLift_of_mem_pairMapDomain hs hZ.1,
       fun h ↦ hZ.2 ⟨hn.symm.trans h.1, ?_⟩⟩
     have hε' : 0 < ε := hε.lt_of_ne fun h0 ↦ by
       have ha : shortLift (d := d) ((Z i).1 - (Z j).1) = 0 :=
@@ -162,9 +161,8 @@ private def relativeDomain (d : ℕ) (X : Type*) [NormedAddCommGroup X] [ProperS
 
 private theorem measurable_relativeMap (ε s : ℝ) :
     Measurable (relativeMap (X := X) (d := d) ε s) := by
-  have hc : Measurable (cover (d := d) (X := X)) := lipschitzWith_cover.continuous.measurable
-  exact (hc.prodMap measurable_id).comp ((measurable_twoBodyMap (E := E[d]) ε s).comp
-    (f := fun r : X × E[d] ↦ (shortLift r.1, r.2)) (by fun_prop))
+  have := secondCountableTopology_of_cover (d := d) (X := X)
+  exact (measurable_cover.prodMap measurable_id).comp (by fun_prop)
 
 private theorem measurableSet_relativeDomain (ε s : ℝ) :
     MeasurableSet (relativeDomain d X ε s) :=
@@ -197,14 +195,12 @@ private theorem volume_image_cover_prodMap {C : Set (E[d] × E[d])} (hC : Measur
     (hCU : C ⊆ liftedStates d X) :
     volume ((Prod.map cover id : E[d] × E[d] → X × E[d]) '' C) = volume C := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
-  refine measurePreserving_cover_prodMap.measure_image_of_injOn ?_ hCU hC fun p hp ↦ ?_
-  · rintro ⟨a, u⟩ ha ⟨a', u'⟩ ha' h
-    obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 h
-    have hsub := (eball_zero_eq d X).subset
-    exact Prod.ext (injOn_cover (hsub ha.1) (hsub ha'.1) h₁) h₂
-  · refine ⟨?_, mem_univ _⟩
-    have h := mem_image_of_mem (cover (d := d) (X := X)) (hCU hp).1
-    rwa [image_eball_cover 0 le_rfl, map_zero] at h
+  have hmaps : MapsTo (cover (d := d) (X := X)) (Metric.eball 0 (radius d X))
+      (Metric.eball 0 (radius d X)) := by
+    rw [mapsTo_iff_image_subset, image_eball_cover 0 le_rfl, map_zero]
+  exact measurePreserving_cover_prodMap.measure_image_of_injOn
+    ((injOn_cover.mono (eball_zero_eq d X).subset).prodMap (injOn_id univ)) hCU hC
+    ((hmaps.prodMap (mapsTo_univ id univ)).mono_left hCU)
 
 /-- Off contact, the two-body map sends measurable sets to measurable sets of the same volume. -/
 private theorem measurableSet_and_volume_image_twoBodyMap (hε : 0 ≤ ε) (s : ℝ)
@@ -267,42 +263,6 @@ private theorem volume_image_relativeMap (hε : 0 ≤ ε) (hs : 0 ≤ s) {A : Se
 
 /-! ### Relative coordinates -/
 
-/-- The coordinates of a configuration given by the state of `i` relative to `j` and the states of
-the particles other than `i`. -/
-private def relativeCoordinates (hij : i ≠ j) :
-    (Fin N → X × E[d]) ≃ᵐ (X × E[d]) × ({k : Fin N // k ≠ i} → X × E[d]) where
-  toFun Z := (Z i - Z j, fun k ↦ Z k)
-  invFun p := (MeasurableEquiv.piSplitAt i fun _ ↦ X × E[d]).symm (p.1 + p.2 ⟨j, hij.symm⟩, p.2)
-  left_inv Z := by
-    funext k
-    by_cases hk : k = i
-    · subst hk
-      simp
-    · simp [MeasurableEquiv.piSplitAt_symm_apply_ne _ _ k hk]
-  right_inv p := by
-    refine Prod.ext ?_ (funext fun k ↦ ?_)
-    · simp [MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j hij.symm]
-    · simp [MeasurableEquiv.piSplitAt_symm_apply_ne _ _ _ k.property]
-  measurable_toFun := by
-    simp only [Equiv.coe_fn_mk]
-    fun_prop
-  measurable_invFun := by
-    simp only [Equiv.coe_fn_symm_mk]
-    fun_prop
-
-omit [FlatPositionSpace d X] in
-private theorem measurePreserving_relativeCoordinates
-    [SigmaFinite (volume : Measure X)] [(volume : Measure X).IsAddRightInvariant] (hij : i ≠ j) :
-    MeasurePreserving (relativeCoordinates (X := X) (d := d) hij) volume volume := by
-  have : (volume : Measure (X × E[d])).IsAddRightInvariant :=
-    inferInstanceAs ((volume : Measure X).prod (volume : Measure E[d])).IsAddRightInvariant
-  have h := (measurePreserving_piSplitAt (fun _ : Fin N ↦ (volume : Measure (X × E[d]))) i).comp
-    (measurePreserving_update_sub (volume : Measure (X × E[d])) hij.symm)
-  convert h using 1
-  funext Z
-  refine Prod.ext (by simp [relativeCoordinates]) (funext fun k ↦ ?_)
-  simp [relativeCoordinates, update_of_ne k.property]
-
 /-- The state of the second particle after the pair map, as a function of its state `z` and of the
 relative state `r` of the pair. -/
 private noncomputable def fibreMap (ε s : ℝ) (r z : X × E[d]) : X × E[d] :=
@@ -313,11 +273,6 @@ private noncomputable def fibreMap (ε s : ℝ) (r z : X × E[d]) : X × E[d] :=
 private theorem measurable_fibreMap (ε s : ℝ) :
     Measurable (uncurry (fibreMap (X := X) (d := d) ε s)) := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
-  have hc : Measurable (cover (d := d) (X := X)) := lipschitzWith_cover.continuous.measurable
-  have : Measurable fun p : (X × E[d]) × (X × E[d]) ↦
-      twoBodyMap ε s (shortLift p.1.1) p.1.2 :=
-    (measurable_twoBodyMap (E := E[d]) ε s).comp
-      (f := fun p : (X × E[d]) × (X × E[d]) ↦ (shortLift p.1.1, p.1.2)) (by fun_prop)
   unfold fibreMap uncurry
   fun_prop
 
@@ -328,7 +283,6 @@ private theorem measurePreserving_fibreMap (ε s : ℝ) (r : X × E[d]) :
   have := secondCountableTopology_of_cover (d := d) (X := X)
   have := sigmaFinite_volume (d := d) (X := X)
   have := isAddLeftInvariant_volume (d := d) (X := X)
-  have hc : Measurable (cover (d := d) (X := X)) := lipschitzWith_cover.continuous.measurable
   have hskew := (measurePreserving_add_right (volume : Measure E[d])
     ((2 : ℝ)⁻¹ • (r.2 - (twoBodyMap ε s (shortLift r.1) r.2).2))).skew_product
     (μc := (volume : Measure X)) (μd := volume)
@@ -349,8 +303,8 @@ private theorem measurePreserving_skewMap (hε : 0 ≤ ε) (hs : 0 ≤ s) (i j :
       (volume.restrict ((relativeMap ε s '' relativeDomain d X ε s) ×ˢ univ)) := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
   have := sigmaFinite_volume (d := d) (X := X)
-  have hbase := measurePreserving_restrict_image (μ := (volume : Measure (X × E[d])))
-    (ν := volume) (measurable_relativeMap ε s) (measurableSet_relativeDomain ε s)
+  have hbase := (measurable_relativeMap ε s).measurePreserving_restrict_image
+    (μ := (volume : Measure (X × E[d]))) (ν := volume) (measurableSet_relativeDomain ε s)
     fun _ ↦ volume_image_relativeMap hε hs
   have h := hbase.skew_product
     (μc := (volume : Measure ({k : Fin N // k ≠ i} → X × E[d]))) (μd := volume)
@@ -379,25 +333,27 @@ private theorem measurePreserving_skewMap (hε : 0 ≤ ε) (hs : 0 ≤ s) (i j :
 
 /-- In relative coordinates the pair map is the skew product `skewMap`, as long as the relative
 position has a short lift. -/
-private theorem relativeCoordinates_pairMap (hij : i ≠ j)
+private theorem piSplitAtSub_pairMap (hij : i ≠ j)
     (s : ℝ) {Z : Fin N → X × E[d]} (hρ : ‖(Z i).1 - (Z j).1‖ₑ < radius d X) :
-    relativeCoordinates hij (pairMap d ε s i j Z) =
-      skewMap ε s i j (relativeCoordinates hij Z) := by
+    MeasurableEquiv.piSplitAtSub hij (pairMap d ε s i j Z) =
+      skewMap ε s i j (MeasurableEquiv.piSplitAtSub hij Z) := by
   refine Prod.ext (Prod.ext ?_ ?_) (funext fun k ↦ ?_)
-  · exact (pairMap_fst_sub hρ s).trans (by rw [relativeMotion_def]; rfl)
-  · exact (pairMap_snd_sub ε s Z).trans (by rw [relativeMotion_def]; rfl)
+  · simp only [MeasurableEquiv.piSplitAtSub_apply, skewMap, relativeMap, Prod.fst_sub,
+      Prod.snd_sub, pairMap_fst_sub hρ s, relativeMotion_def, Prod.map_fst]
+  · simp only [MeasurableEquiv.piSplitAtSub_apply, skewMap, relativeMap, Prod.fst_sub,
+      Prod.snd_sub, pairMap_snd_sub ε s Z, relativeMotion_def, Prod.map_snd, id_eq]
   · by_cases hk : k.val = j
     · obtain ⟨k, hki⟩ := k
       subst hk
-      simp only [relativeCoordinates, skewMap, fibreMap, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk,
-        ↓reduceIte, pairMap_apply_right, relativeMotion_def, Prod.fst_sub, Prod.snd_sub]
+      simp only [MeasurableEquiv.piSplitAtSub_apply, skewMap, fibreMap, ↓reduceIte,
+        pairMap_apply_right, relativeMotion_def, Prod.fst_sub, Prod.snd_sub]
       refine Prod.ext ?_ ?_
       · simp only
         congr 3
         module
       · simp only
         module
-    · simp [relativeCoordinates, skewMap, hk, pairMap_apply_of_ne _ _ k.property hk]
+    · simp [skewMap, hk, pairMap_apply_of_ne _ _ k.property hk]
 
 /-! ### Volume preservation -/
 
@@ -416,6 +372,31 @@ private theorem volume_pairContact_eq_zero (hd : 0 < d) (hε : 0 ≤ ε)
     exact measure_singleton _
   · exact volume_sphere_eq_zero x hε hρ
 
+/-- A diameter `ε` with a configuration in the domain of the pair map at a time `0 ≤ s` is below the
+injectivity radius. -/
+private theorem ofReal_lt_radius_of_mem_pairMapDomain (hs : 0 ≤ s) {Z : Fin N → X × E[d]}
+    (hZ : Z ∈ pairMapDomain (X := X) d ε s i j) : ENNReal.ofReal ε < radius d X := by
+  have h := mem_pairMapDomain_iff.1 hZ
+  exact (ENNReal.ofReal_le_ofReal (h.1.trans (le_add_of_nonneg_right (by positivity)))).trans_lt h.2
+
+/-- **The exceptional set of `injOn_pairMap` is null**: for distinct particles `i ≠ j`, a diameter
+`0 ≤ ε` and a time `0 ≤ s`, the configurations of the domain of the pair map `P^{ij}_s` in which
+`i` and `j` are at contact with negative normal relative velocity have volume zero. -/
+theorem volume_pairMapDomain_inter_contact_normalVelocity_neg_eq_zero (hε : 0 ≤ ε) (hs : 0 ≤ s)
+    (hij : i ≠ j) :
+    volume (pairMapDomain (X := X) d ε s i j ∩
+      {Z | dist (Z i).1 (Z j).1 = ε ∧ normalVelocity d ε Z i j < 0}) = 0 := by
+  rcases (pairMapDomain (X := X) d ε s i j ∩
+      {Z | dist (Z i).1 (Z j).1 = ε ∧ normalVelocity d ε Z i j < 0}).eq_empty_or_nonempty with
+    h | ⟨Z₀, hZ₀, -, hn⟩
+  · rw [h, measure_empty]
+  rcases d.eq_zero_or_pos with rfl | hd
+  · -- In dimension zero the velocities vanish, so the normal velocity is zero.
+    rw [normalVelocity_def, Subsingleton.elim ((Z₀ i).2 - (Z₀ j).2) 0, inner_zero_left] at hn
+    exact absurd hn (lt_irrefl 0)
+  exact measure_mono_null (fun Z hZ ↦ hZ.2.1)
+    (volume_pairContact_eq_zero hd hε (ofReal_lt_radius_of_mem_pairMapDomain hs hZ₀) hij)
+
 /-- The images under the pair map of the configurations with `i` and `j` at contact are null: free
 motion backwards from such an image leads to a contact. -/
 private theorem volume_image_pairMap_contact_eq_zero (hd : 0 < d) (hε : 0 ≤ ε)
@@ -427,9 +408,15 @@ private theorem volume_image_pairMap_contact_eq_zero (hd : 0 < d) (hε : 0 ≤ �
   rintro _ ⟨Z, hZ, rfl⟩
   rw [mem_ofPred_eq, dist_eq_norm] at hZ
   have hlt : ‖(Z i).1 - (Z j).1‖ₑ < radius d X := by rwa [← ofReal_norm, hZ]
-  rw [mem_preimage, mem_ofPred_eq, freeFlow_apply, freeFlow_apply, dist_eq_norm, add_sub_add_comm,
-    pairMap_fst_sub hlt, ← map_sub, ← smul_sub, pairMap_snd_sub, ← map_add, neg_smul,
-    ← sub_eq_add_neg, relativeMotion_def,
+  -- Free motion backwards for time `s` moves the relative position back by `s` times the final
+  -- relative velocity.
+  have hback : (freeFlow d X N (-s) (pairMap d ε s i j Z) i).1 -
+      (freeFlow d X N (-s) (pairMap d ε s i j Z) j).1 =
+        cover ((relativeMotion d ε s i j Z).1 - s • (relativeMotion d ε s i j Z).2) := by
+    rw [freeFlow_apply, freeFlow_apply, add_sub_add_comm, pairMap_fst_sub hlt, ← map_sub,
+      ← smul_sub, pairMap_snd_sub, ← map_add, neg_smul, ← sub_eq_add_neg]
+  -- From a contact state, this undoes the motion back to the contact.
+  rw [mem_preimage, mem_ofPred_eq, dist_eq_norm, hback, relativeMotion_def,
     twoBodyMap_fst_sub_smul_snd_of_norm_eq s ((norm_shortLift hlt).trans hZ), cover_shortLift hlt,
     hZ]
 
@@ -441,15 +428,19 @@ private theorem volume_image_pairMap_of_lt (hε : 0 ≤ ε) (hs : 0 ≤ s) (hij 
   have := secondCountableTopology_of_cover (d := d) (X := X)
   have := sigmaFinite_volume (d := d) (X := X)
   have := isAddLeftInvariant_volume (d := d) (X := X)
-  let T := relativeCoordinates (X := X) (d := d) hij
-  have hT : MeasurePreserving T volume volume := measurePreserving_relativeCoordinates hij
+  have : (volume : Measure (X × E[d])).IsAddRightInvariant :=
+    inferInstanceAs ((volume : Measure X).prod (volume : Measure E[d])).IsAddRightInvariant
+  let T := MeasurableEquiv.piSplitAtSub (β := X × E[d]) hij
+  have hT : MeasurePreserving T volume volume := measurePreserving_piSplitAtSub volume hij
   let U := relativeDomain d X ε s ×ˢ (univ : Set ({k : Fin N // k ≠ i} → X × E[d]))
   let V := (relativeMap (X := X) (d := d) ε s '' relativeDomain d X ε s) ×ˢ
     (univ : Set ({k : Fin N // k ≠ i} → X × E[d]))
   have hU : ∀ Z ∈ T ⁻¹' U, Z ∈ pairMapDomain (X := X) d ε s i j ∧ ε < dist (Z i).1 (Z j).1 := by
     intro Z hZ
     have h : ε < ‖(Z i).1 - (Z j).1‖ ∧ ENNReal.ofReal
-        (‖(Z i).1 - (Z j).1‖ + s * ‖(Z i).2 - (Z j).2‖) < radius d X := hZ.1
+        (‖(Z i).1 - (Z j).1‖ + s * ‖(Z i).2 - (Z j).2‖) < radius d X := by
+      simpa only [T, U, relativeDomain, mem_ofPred_eq, mem_preimage, mem_prod,
+        MeasurableEquiv.piSplitAtSub_apply, Prod.fst_sub, Prod.snd_sub, mem_univ, and_true] using hZ
     rw [← dist_eq_norm] at h
     exact ⟨mem_pairMapDomain_iff.2 ⟨h.1.le, h.2⟩, h.1⟩
   have hAU : A ⊆ T ⁻¹' U := fun Z hZ ↦ by
@@ -457,9 +448,10 @@ private theorem volume_image_pairMap_of_lt (hε : 0 ≤ ε) (hs : 0 ≤ s) (hij 
         (dist (Z i).1 (Z j).1 + s * ‖(Z i).2 - (Z j).2‖) < radius d X :=
       ⟨hAε Z hZ, (mem_pairMapDomain_iff.1 (hAD hZ)).2⟩
     rw [dist_eq_norm] at h
-    exact ⟨h, mem_univ _⟩
+    simpa only [T, U, relativeDomain, mem_ofPred_eq, mem_preimage, mem_prod,
+      MeasurableEquiv.piSplitAtSub_apply, Prod.fst_sub, Prod.snd_sub, mem_univ, and_true] using h
   have hcomm : ∀ Z ∈ T ⁻¹' U, T (pairMap d ε s i j Z) = skewMap ε s i j (T Z) := fun Z hZ ↦
-    relativeCoordinates_pairMap hij s (enorm_sub_lt_radius_of_mem_pairMapDomain hs (hU Z hZ).1)
+    piSplitAtSub_pairMap hij s (enorm_sub_lt_radius_of_mem_pairMapDomain hs (hU Z hZ).1)
   -- The pair map is measure preserving, being the skew product read in relative coordinates.
   have hP : MeasurePreserving (pairMap (X := X) d ε s i j) (volume.restrict (T ⁻¹' U))
       (volume.restrict (T ⁻¹' V)) := by
@@ -493,10 +485,7 @@ theorem volume_image_pairMap (hε : 0 ≤ ε) (hs : 0 ≤ s) (hij : i ≠ j)
   have := secondCountableTopology_of_cover (d := d) (X := X)
   rcases A.eq_empty_or_nonempty with rfl | ⟨Z₀, hZ₀⟩
   · rw [image_empty]
-  have hρ : ENNReal.ofReal ε < radius d X := by
-    have h := mem_pairMapDomain_iff.1 (hAD hZ₀)
-    exact (ENNReal.ofReal_le_ofReal
-      (h.1.trans (le_add_of_nonneg_right (by positivity)))).trans_lt h.2
+  have hρ : ENNReal.ofReal ε < radius d X := ofReal_lt_radius_of_mem_pairMapDomain hs (hAD hZ₀)
   let C : Set (Fin N → X × E[d]) := {Z | dist (Z i).1 (Z j).1 = ε}
   have hC : MeasurableSet C := measurableSet_eq_fun (by fun_prop) (by fun_prop)
   have hC₀ : volume C = 0 := volume_pairContact_eq_zero hd hε hρ hij
@@ -524,7 +513,7 @@ theorem measurePreserving_pairMap (hε : 0 ≤ ε) (hs : 0 ≤ s) (hij : i ≠ j
     (hA : MeasurableSet A) :
     MeasurePreserving (pairMap d ε s i j) (volume.restrict A)
       (volume.restrict (pairMap d ε s i j '' A)) :=
-  measurePreserving_restrict_image (measurable_pairMap ε s i j) hA fun _ hB hBm ↦
+  (measurable_pairMap ε s i j).measurePreserving_restrict_image hA fun _ hB hBm ↦
     volume_image_pairMap hε hs hij (hB.trans hAD) hBm
 
 end TauCeti.HardSphere

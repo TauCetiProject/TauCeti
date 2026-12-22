@@ -66,6 +66,9 @@ index wants the one-element half collapsed to the factor itself.
 **Shearing one coordinate by another.** For a right-invariant measure on an additive group,
 `x ↦ Function.update x j (x j - x i)` with `i ≠ j` preserves the product of copies of it: in the
 splitting at `j` it is a skew product whose fibre maps are translations.
+Followed by the splitting at `i`, the shear of `i` by `j` gives the relative coordinates
+`MeasurableEquiv.piSplitAtSub`, `x ↦ (x i - x j, x restricted to the indices other than i)`,
+which carry the product of copies of `μ` to `μ` times the product over the other indices.
 Shearing two coordinates `j` and `k` by a third coordinate `i` bounds the measure of the
 assignments whose coordinates `j` and `k` lie in a set `S` relative to the coordinate `i` by the
 measure of a box.
@@ -581,6 +584,64 @@ theorem measurePreserving_update_sub {β : Type*} [MeasurableSpace β] [AddGroup
   · subst hl
     simp [e]
   · simp [e, hl, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ l hl]
+
+omit [Fintype ι] in
+/-- **Relative coordinates of two coordinates.** For distinct `i` and `j`, an assignment
+`x : ι → β` corresponds to the difference `x i - x j` paired with its values at the indices other
+than `i`. -/
+def _root_.MeasurableEquiv.piSplitAtSub {β : Type*} [MeasurableSpace β] [AddGroup β]
+    [MeasurableAdd₂ β] [MeasurableSub₂ β] {i j : ι} (hij : i ≠ j) :
+    (ι → β) ≃ᵐ β × ({k // k ≠ i} → β) where
+  toFun x := (x i - x j, fun k ↦ x k)
+  invFun p := (MeasurableEquiv.piSplitAt i fun _ ↦ β).symm (p.1 + p.2 ⟨j, hij.symm⟩, p.2)
+  left_inv x := by
+    funext k
+    by_cases hk : k = i
+    · subst hk
+      simp
+    · simp [MeasurableEquiv.piSplitAt_symm_apply_ne _ _ k hk]
+  right_inv p := by
+    refine Prod.ext ?_ (funext fun k ↦ ?_)
+    · simp [MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j hij.symm]
+    · simp [MeasurableEquiv.piSplitAt_symm_apply_ne _ _ _ k.property]
+  measurable_toFun := by
+    simp only [Equiv.coe_fn_mk]
+    fun_prop
+  measurable_invFun := by
+    simp only [Equiv.coe_fn_symm_mk]
+    fun_prop
+
+omit [Fintype ι] in
+/-- `MeasurableEquiv.piSplitAtSub` reads off the difference of the two coordinates and the values
+at the indices other than `i`. -/
+@[simp]
+theorem _root_.MeasurableEquiv.piSplitAtSub_apply {β : Type*} [MeasurableSpace β] [AddGroup β]
+    [MeasurableAdd₂ β] [MeasurableSub₂ β] {i j : ι} (hij : i ≠ j) (x : ι → β) :
+    MeasurableEquiv.piSplitAtSub hij x = (x i - x j, fun k : {k // k ≠ i} ↦ x k) := (rfl)
+
+omit [Fintype ι] in
+/-- The inverse of `MeasurableEquiv.piSplitAtSub` recovers the coordinate `i` as the difference
+plus the coordinate `j`. -/
+@[simp]
+theorem _root_.MeasurableEquiv.piSplitAtSub_symm_apply {β : Type*} [MeasurableSpace β]
+    [AddGroup β] [MeasurableAdd₂ β] [MeasurableSub₂ β] {i j : ι} (hij : i ≠ j)
+    (p : β × ({k // k ≠ i} → β)) :
+    (MeasurableEquiv.piSplitAtSub hij).symm p =
+      (MeasurableEquiv.piSplitAt i fun _ ↦ β).symm (p.1 + p.2 ⟨j, hij.symm⟩, p.2) := (rfl)
+
+/-- **Relative coordinates preserve a product of copies of a right-invariant measure**: for
+distinct `i` and `j`, `MeasurableEquiv.piSplitAtSub` pushes `Measure.pi fun _ ↦ μ` forward to
+`μ ⊗ Measure.pi fun _ : {k // k ≠ i} ↦ μ`. -/
+theorem measurePreserving_piSplitAtSub {β : Type*} [MeasurableSpace β] [AddGroup β]
+    [MeasurableAdd₂ β] [MeasurableSub₂ β] (μ : Measure β) [SigmaFinite μ]
+    [μ.IsAddRightInvariant] {i j : ι} (hij : i ≠ j) :
+    MeasurePreserving (MeasurableEquiv.piSplitAtSub hij) (Measure.pi fun _ ↦ μ)
+      (μ.prod (Measure.pi fun _ : {k // k ≠ i} ↦ μ)) := by
+  convert (measurePreserving_piSplitAt (fun _ : ι ↦ μ) i).comp
+    (measurePreserving_update_sub μ hij.symm) using 1
+  funext x
+  refine Prod.ext (by simp) (funext fun k ↦ ?_)
+  simp [update_of_ne k.property]
 
 omit [DecidableEq ι] in
 /-- **Two coordinates near a third.** In a product of copies of a right-invariant measure, the

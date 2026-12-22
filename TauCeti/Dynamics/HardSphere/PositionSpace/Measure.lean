@@ -144,16 +144,20 @@ theorem regular_volume : Regular (volume : Measure X) := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
   infer_instance
 
+/-- The cover is a Borel map. -/
+@[fun_prop]
+theorem measurable_cover : Measurable (cover (d := d) (X := X)) :=
+  lipschitzWith_cover.continuous.measurable
+
 /-- **The cover is measure preserving between the injectivity balls.** -/
 theorem measurePreserving_cover_restrict_eball :
     MeasurePreserving (cover (d := d) (X := X))
       (volume.restrict (Metric.eball 0 (radius d X)))
       (volume.restrict (Metric.eball 0 (radius d X))) := by
-  have hc : Measurable (cover (d := d) (X := X)) := lipschitzWith_cover.continuous.measurable
   have himage : (cover (d := d) (X := X)) '' Metric.eball 0 (radius d X) =
       Metric.eball 0 (radius d X) := by
     rw [image_eball_cover 0 le_rfl, map_zero]
-  have h := measurePreserving_restrict_image (ν := (volume : Measure X)) hc
+  have h := measurable_cover.measurePreserving_restrict_image (ν := (volume : Measure X))
     (Metric.isOpen_eball (x := 0) (r := radius d X)).measurableSet
     fun B hB hBm ↦ volume_image_cover _ hBm (hB.trans (eball_zero_eq d X).subset)
   rwa [himage] at h

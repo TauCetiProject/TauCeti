@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.HardSphere.Configurations.Velocity
 public import TauCeti.Dynamics.HardSphere.FreeFlow.Basic
 public import TauCeti.Dynamics.HardSphere.TwoBody.Displacement
 
@@ -22,9 +21,9 @@ Euclidean cover differ by the displacement `b − a` of the relative motion.
 
 The map describes the motion of the pair on the domain `TauCeti.HardSphere.pairMapDomain` of the
 configurations with `ε ≤ ‖x_i − x_j‖` and `‖x_i − x_j‖ + s ‖v_i − v_j‖ < ρ`, with `ρ` the
-injectivity radius: there the separation stays below `ρ` up to time `s`. It contains the
-configurations with `‖x_i − x_j‖ + 2 R s < ρ` whose speeds `‖v_i‖`, `‖v_j‖` are at most `R`
-(`TauCeti.HardSphere.mem_pairMapDomain_of_norm_le`).
+injectivity radius: there the separation stays below `ρ` up to time `s`. For `0 ≤ s` it contains
+the configurations with `ε ≤ ‖x_i − x_j‖` and `‖x_i − x_j‖ + 2 R s < ρ` whose speeds `‖v_i‖`,
+`‖v_j‖` are at most `R` (`TauCeti.HardSphere.mem_pairMapDomain_of_norm_le`).
 
 ## Main results
 
@@ -78,9 +77,10 @@ private noncomputable def pairState (ε s : ℝ) (i j : Fin N)
       ((relativeMotion d ε s i j Z).1 - shortLift ((Z i).1 - (Z j).1)))),
     (2 : ℝ)⁻¹ • ((Z i).2 + (Z j).2 + (relativeMotion d ε s i j Z).2))
 
-/-- The **pair map** `P^{ij}_s`: the particles `i` and `j` move for time `s` as two hard spheres of
-diameter `ε`, and every other particle keeps its position and velocity. With `a = ℓ(x_i − x_j)`,
-`w = v_i + v_j` and `(b, u') = B_s(a, v_i − v_j)`, the particle `i` goes to
+/-- The **pair map** `P^{ij}_s`: on the domain `pairMapDomain` and for `0 ≤ s`, the particles `i`
+and `j` move for time `s` as two hard spheres of diameter `ε`, and every other particle keeps its
+position and velocity. The map is defined everywhere by the following formula. With
+`a = ℓ(x_i − x_j)`, `w = v_i + v_j` and `(b, u') = B_s(a, v_i − v_j)`, the particle `i` goes to
 `(x_i + π((s w + (b − a)) / 2), (w + u') / 2)` and `j` to
 `(x_j + π((s w − (b − a)) / 2), (w − u') / 2)`. -/
 noncomputable def pairMap (d : ℕ) [FlatPositionSpace d X] (ε s : ℝ) (i j : Fin N)
@@ -128,6 +128,13 @@ theorem enorm_sub_lt_radius_of_mem_pairMapDomain (hs : 0 ≤ s)
     (hZ : Z ∈ pairMapDomain (X := X) d ε s i j) : ‖(Z i).1 - (Z j).1‖ₑ < radius d X := by
   rw [← ofReal_norm, ← dist_eq_norm]
   exact (ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right (by positivity))).trans_lt hZ.2
+
+/-- On the domain of the pair map, the short lift of the relative position has norm at least `ε`. -/
+theorem le_norm_shortLift_of_mem_pairMapDomain (hs : 0 ≤ s)
+    (hZ : Z ∈ pairMapDomain (X := X) d ε s i j) :
+    ε ≤ ‖shortLift (d := d) ((Z i).1 - (Z j).1)‖ := by
+  rw [norm_shortLift (enorm_sub_lt_radius_of_mem_pairMapDomain hs hZ), ← dist_eq_norm]
+  exact hZ.1
 
 /-! ### The new states -/
 
@@ -201,7 +208,8 @@ theorem enorm_relativeMotion_fst_lt_radius (hε : 0 ≤ ε) (hs : 0 ≤ s)
   rw [← dist_eq_norm] at ha
   rw [← ofReal_norm]
   refine (ENNReal.ofReal_le_ofReal ?_).trans_lt hZ.2
-  have h := norm_twoBodyMap_fst_sub_le (u := (Z i).2 - (Z j).2) hε (ha ▸ hZ.1) hs
+  have h := norm_twoBodyMap_fst_sub_le (u := (Z i).2 - (Z j).2) hε
+    (le_norm_shortLift_of_mem_pairMapDomain hs hZ) hs
   rw [← relativeMotion_def] at h
   linarith [norm_le_norm_add_norm_sub' (relativeMotion d ε s i j Z).1
     (shortLift ((Z i).1 - (Z j).1))]
@@ -228,12 +236,10 @@ theorem le_dist_pairMap (hε : 0 ≤ ε) (hs : 0 ≤ s)
     (hZ : Z ∈ pairMapDomain (X := X) d ε s i j) :
     ε ≤ dist (pairMap d ε s i j Z i).1 (pairMap d ε s i j Z j).1 := by
   rw [dist_pairMap hε hs hZ]
-  refine le_norm_twoBodyMap_fst ?_ hs
-  rw [norm_shortLift (enorm_sub_lt_radius_of_mem_pairMapDomain hs hZ), ← dist_eq_norm]
-  exact hZ.1
+  exact le_norm_twoBodyMap_fst (le_norm_shortLift_of_mem_pairMapDomain hs hZ) hs
 
-/-- When the relative motion has no collision by time `s`, the pair map is free transport of the
-two particles. -/
+/-- When the relative motion has no collision by time `s`, the first particle of the pair moves by
+free transport. -/
 theorem pairMap_apply_left_of_not_hasCollisionBy
     (h : ¬ HasCollisionBy ε s (shortLift ((Z i).1 - (Z j).1)) ((Z i).2 - (Z j).2)) :
     pairMap d ε s i j Z i = freeFlow d X N s Z i := by
@@ -243,8 +249,8 @@ theorem pairMap_apply_left_of_not_hasCollisionBy
     module
   · module
 
-/-- When the relative motion has no collision by time `s`, the pair map is free transport of the
-two particles. -/
+/-- When the relative motion has no collision by time `s`, the second particle of the pair moves
+by free transport. -/
 theorem pairMap_apply_right_of_not_hasCollisionBy
     (h : ¬ HasCollisionBy ε s (shortLift ((Z i).1 - (Z j).1)) ((Z i).2 - (Z j).2)) :
     pairMap d ε s i j Z j = freeFlow d X N s Z j := by
@@ -336,9 +342,7 @@ theorem pairMap_fst_left_eq_add_integral (hε : 0 ≤ ε) (hs : 0 ≤ s)
     (hZ : Z ∈ pairMapDomain (X := X) d ε s i j) :
     (pairMap d ε s i j Z i).1 =
       (Z i).1 + cover (∫ r in (0 : ℝ)..s, (pairMap d ε r i j Z i).2) := by
-  have ha : ε ≤ ‖shortLift (d := d) ((Z i).1 - (Z j).1)‖ := by
-    rw [norm_shortLift (enorm_sub_lt_radius_of_mem_pairMapDomain hs hZ), ← dist_eq_norm]
-    exact hZ.1
+  have ha := le_norm_shortLift_of_mem_pairMapDomain hs hZ
   have hint := twoBodyMap_fst_eq_add_integral (u := (Z i).2 - (Z j).2) hε ha hs
   simp only [pairMap_apply_left, relativeMotion]
   rw [intervalIntegral.integral_smul, intervalIntegral.integral_add intervalIntegrable_const
@@ -353,7 +357,9 @@ theorem pairMap_fst_right_eq_add_integral (hε : 0 ≤ ε) (hs : 0 ≤ s)
   simp only [← pairMap_swap (X := X) (d := d) ε _ i j]
   exact pairMap_fst_left_eq_add_integral hε hs (pairMapDomain_swap (X := X) (d := d) ε s i j ▸ hZ)
 
-/-- Without an incoming contact of the pair, the pair map at time `0` is the identity. -/
+/-- When the relative state has no collision by time `0`, the pair map at time `0` is the identity.
+On the domain of the pair map this means that the pair is not at an incoming contact; off it, an
+overlapping approaching pair has a collision by time `0`. -/
 theorem pairMap_zero (h : ¬ HasCollisionBy ε 0 (shortLift ((Z i).1 - (Z j).1))
     ((Z i).2 - (Z j).2)) : pairMap d ε 0 i j Z = Z := by
   funext k
@@ -365,34 +371,40 @@ theorem pairMap_zero (h : ¬ HasCollisionBy ε 0 (shortLift ((Z i).1 - (Z j).1))
     rw [pairMap_apply_right_of_not_hasCollisionBy h, Flow.map_zero_apply]
   rw [pairMap_apply_of_ne _ _ hki hkj]
 
+/-- The relative motion of the pair for time `s + r` is that for time `r` after the pair map for
+time `s`, at times `0 ≤ s` and `0 ≤ r`, on the domain of `P^{ij}_s`. -/
+theorem relativeMotion_add {r : ℝ} (hε : 0 ≤ ε) (hs : 0 ≤ s) (hr : 0 ≤ r)
+    (hZ : Z ∈ pairMapDomain (X := X) d ε s i j) :
+    relativeMotion d ε (s + r) i j Z = relativeMotion d ε r i j (pairMap d ε s i j Z) := by
+  rw [relativeMotion, twoBodyMap_add hs hr, relativeMotion, shortLift_pairMap hε hs hZ,
+    pairMap_snd_sub, relativeMotion]
+
+/-- The semigroup law for the first particle of the pair, at times `0 ≤ s` and `0 ≤ r`, on the
+domain of `P^{ij}_s`. -/
+theorem pairMap_add_apply_left {r : ℝ} (hε : 0 ≤ ε) (hs : 0 ≤ s) (hr : 0 ≤ r)
+    (hZ : Z ∈ pairMapDomain (X := X) d ε s i j) :
+    pairMap d ε (s + r) i j Z i = pairMap d ε r i j (pairMap d ε s i j Z) i := by
+  rw [pairMap_apply_left, pairMap_apply_left, pairMap_snd_add, shortLift_pairMap hε hs hZ,
+    ← relativeMotion_add hε hs hr hZ, pairMap_apply_left]
+  congr 1
+  simp only
+  rw [add_assoc, ← map_add]
+  congr 2
+  module
+
 /-- **The semigroup law of the pair map**: `P^{ij}_{s + r} = P^{ij}_r ∘ P^{ij}_s` at times
 `0 ≤ s` and `0 ≤ r`, on the domain of `P^{ij}_s`. -/
 theorem pairMap_add {r : ℝ} (hε : 0 ≤ ε) (hs : 0 ≤ s) (hr : 0 ≤ r)
     (hZ : Z ∈ pairMapDomain (X := X) d ε s i j) :
     pairMap d ε (s + r) i j Z = pairMap d ε r i j (pairMap d ε s i j Z) := by
-  have hrel : relativeMotion d ε (s + r) i j Z =
-      relativeMotion d ε r i j (pairMap d ε s i j Z) := by
-    rw [relativeMotion, twoBodyMap_add hs hr, relativeMotion, shortLift_pairMap hε hs hZ,
-      pairMap_snd_sub, relativeMotion]
   funext k
   by_cases hki : k = i
   · subst hki
-    rw [pairMap_apply_left, pairMap_apply_left, pairMap_snd_add, shortLift_pairMap hε hs hZ,
-      ← hrel, pairMap_apply_left]
-    congr 1
-    simp only
-    rw [add_assoc, ← map_add]
-    congr 2
-    module
+    exact pairMap_add_apply_left hε hs hr hZ
   by_cases hkj : k = j
   · subst hkj
-    rw [pairMap_apply_right, pairMap_apply_right, pairMap_snd_add, shortLift_pairMap hε hs hZ,
-      ← hrel, pairMap_apply_right]
-    congr 1
-    simp only
-    rw [add_assoc, ← map_add]
-    congr 2
-    module
+    simp only [← pairMap_swap (X := X) (d := d) ε _ i k]
+    exact pairMap_add_apply_left hε hs hr (pairMapDomain_swap (X := X) (d := d) ε s i k ▸ hZ)
   simp only [pairMap_apply_of_ne _ _ hki hkj]
 
 end TauCeti.HardSphere
