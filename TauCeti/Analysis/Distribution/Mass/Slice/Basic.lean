@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Distribution.Mass.Extension
 public import TauCeti.Analysis.Distribution.Mass.Normal
+import TauCeti.Analysis.Distribution.Mass.Measurable
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Analysis.Normed.Module.Alternating.SecondCountable
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
@@ -56,7 +58,10 @@ of a normal current by a Lipschitz function is normal.
 * `Distribution.slice`: the slice `⟨T, u, t⟩`, zero by convention when `u` is not measurable.
 * `Distribution.slice_eq_zero_of_not_finiteDimensional`: if `E` is infinite-dimensional, every
   slice is zero.
+* `Distribution.slice_smul`: slicing commutes with real multiples.
 * `Distribution.slice_comp_extDerivCLM`: the boundary law `∂⟨T, u, t⟩ = -⟨∂T, u, t⟩`.
+* `Distribution.measurable_slice_apply`: slices depend measurably on the level, and on a parameter
+  on which the current depends measurably.
 * `Distribution.dsupport_slice_subset`: `spt ⟨T, u, t⟩ ⊆ spt T ∩ u⁻¹{t}`.
 * `Distribution.lintegral_mass_slice_le`: the slicing inequality
   `∫ M(⟨T, u, t⟩) dt ≤ (k + 1) ∫ ‖du‖ d‖T‖` for smooth `u`.
@@ -137,6 +142,21 @@ theorem slice_zero : slice (0 : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[�
     simp [slice_apply _ hu]
   · simp [hu]
 
+/-- Slicing commutes with real multiples. -/
+@[simp]
+theorem slice_smul (a : ℝ) : slice (a • T) u t = a • slice T u t := by
+  by_cases hu : Measurable u
+  · ext φ
+    simp [slice_apply _ hu, massRestrict_smul, ContinuousLinearMap.smul_comp, mul_sub]
+  · simp [hu]
+
+/-- Slicing commutes with negation. -/
+@[simp]
+theorem slice_neg : slice (-T) u t = -slice T u t := by
+  rw [← neg_one_smul ℝ T, slice_smul]
+  ext φ
+  simp
+
 /-- If `E` is infinite-dimensional, every test form is zero, so every slice is zero. -/
 theorem slice_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) :
     slice T u t = 0 := by
@@ -154,6 +174,23 @@ theorem slice_comp_extDerivCLM (T : 𝓓(Ω, E [⋀^Fin (k + 2)]→L[ℝ] F) →
       rw [ContinuousLinearMap.comp_assoc, extDerivCLM_comp_extDerivCLM,
         ContinuousLinearMap.comp_zero]
     simp [slice_apply _ hu, hdd]
+  · simp [hu]
+
+/-- **Slices are measurable in the level.** Let `a ↦ T a` be a family of currents such that
+`a ↦ T a φ` is measurable for every test form `φ`. Then `⟨T a, u, t⟩ φ` is measurable in
+`(a, t)`. -/
+theorem measurable_slice_apply [SecondCountableTopology F] {α : Type*} [MeasurableSpace α]
+    {T : α → 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : ∀ φ, Measurable fun a => T a φ)
+    (u : E → ℝ) (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
+    Measurable fun p : α × ℝ => slice (T p.1) u p.2 φ := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · simp [slice_eq_zero_of_not_finiteDimensional _ hE]
+  by_cases hu : Measurable u
+  · simp_rw [slice_apply _ hu]
+    exact (measurable_massRestrict_lt_apply hT (hu.comp measurable_subtypeVal) _).sub
+      (measurable_massRestrict_lt_apply (T := fun a => T a ∘L extDerivCLM)
+        (fun ψ => hT (extDerivCLM ψ)) (hu.comp measurable_subtypeVal) φ)
   · simp [hu]
 
 /-! ### Support -/
