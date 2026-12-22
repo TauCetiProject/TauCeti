@@ -49,7 +49,7 @@ inner product (`TauCeti.FramedHermitianSpace.doubleCosetClassSum_inner_levelDelt
 ## Attribution
 
 Adapted from `New.Rows.classForm` and `New.Rows.inner_classForm` in
-`src/New/OneLift/TestedForms.lean` and from `New.deltaForm` and `New.mem_smoothFunctions_of_eigen`
+`src/New/OneLift/TestedForms.lean` and from `New.deltaForm`
 in `src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean` of the community Riemann hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`,
 Apache 2.0, descending from grh-lean, Copyright 2026 Anthropic, PBC). There the class form is

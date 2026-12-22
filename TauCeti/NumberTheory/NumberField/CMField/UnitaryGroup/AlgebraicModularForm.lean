@@ -85,9 +85,13 @@ compared with automorphic functions on `G(s)`.
 The objects defined here, the coefficient representation, the algebraic modular forms with their
 action of `G_f`, and the function `φ_L`, follow `New.Space.weightRep`, `New.AlgForm`,
 `New.algFormRep` and `New.ofAlgForm` in `src/Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms.lean`
-of grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
+of grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); their
 formalization here, through coinduced representations and their smooth vectors, is independent of
-that code.
+that code. `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_eq_weightSpace` is adapted
+from `New.mem_smoothFunctions_of_eigen` in `src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean`
+of the community Riemann hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descending from grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
