@@ -21,8 +21,8 @@ diagram of commutative algebras gives a diagram of de Rham DG algebras or cochai
 functor composition. In particular, this supplies the DG algebra step for polynomial forms on
 simplices and the coefficient functor for Čech–de Rham total complexes.
 
-The construction reuses `KaehlerDeRham.isDGAlgebra`, `map`, `map_id`, `map_comp`,
-`IsDGAlgebra.toCochainComplex`, and `DGAlgHom.toCochainMap`.
+The construction reuses `KaehlerDeRham.isDGAlgebra`, `map`, `map_id`, `map_comp`, and
+`TauCeti.DGAlgCat.toCochainComplexFunctor`.
 It requires no characteristic or smoothness assumptions.
 -/
 
@@ -76,31 +76,28 @@ theorem functor_map_eq {R : Type r} [CommRing R] {A B : CommAlgCat.{u} R} (f : A
 
 /-- The algebraic de Rham cochain complex as a functor from commutative `R`-algebras to
 integer-graded cochain complexes of `R`-modules, lifted to universe `max r u w` so it admits
-products indexed by types in universe `w`. Exposed so its object and morphism formulas match
-`(isDGAlgebra R A).toCochainComplex` and `(map f.hom).toCochainMap` directly without `eqToHom`. -/
-@[expose]
+products indexed by types in universe `w`. -/
 noncomputable def cochainComplexFunctor (R : Type r) [CommRing R] :
-    CommAlgCat.{u} R ⥤ CochainComplex (ModuleCat.{max r u w} R) ℤ where
-  obj A := (isDGAlgebra R A).toCochainComplex.{r, u, max r u w}
-  map {A B} f := (map f.hom).toCochainMap.{r, u, u, max r u w}
-  map_id A := by
-    simp only [CommAlgCat.hom_id, map_id, DGAlgHom.toCochainMap_id]
-  map_comp {A B D} f g := by
-    simp only [CommAlgCat.hom_comp, map_comp, DGAlgHom.toCochainMap_comp.{r, u, u, u, max r u w}]
+    CommAlgCat.{u} R ⥤ CochainComplex (ModuleCat.{max r u w} R) ℤ :=
+  functor.{u, r} R ⋙ DGAlgCat.toCochainComplexFunctor.{r, u, w} R
 
 /-- On objects, `cochainComplexFunctor R` returns `(isDGAlgebra R A).toCochainComplex`. -/
 @[simp]
 theorem cochainComplexFunctor_obj (R : Type r) [CommRing R] (A : CommAlgCat.{u} R) :
     (cochainComplexFunctor.{u, r, w} R).obj A =
-      (isDGAlgebra R A).toCochainComplex.{r, u, max r u w} :=
-  (rfl)
+      (isDGAlgebra R A).toCochainComplex.{r, u, max r u w} := by
+  simp [cochainComplexFunctor]
 
-/-- On morphisms, `cochainComplexFunctor R` returns `(map f.hom).toCochainMap`. -/
-@[simp]
+/-- On morphisms, `cochainComplexFunctor R` returns `(map f.hom).toCochainMap` transported along
+the object formulas. -/
 theorem cochainComplexFunctor_map (R : Type r) [CommRing R] {A B : CommAlgCat.{u} R}
     (f : A ⟶ B) :
     (cochainComplexFunctor.{u, r, w} R).map f =
-      (map f.hom).toCochainMap.{r, u, u, max r u w} :=
-  (rfl)
+      eqToHom (cochainComplexFunctor_obj.{u, r, w} R A) ≫
+        (map f.hom).toCochainMap.{r, u, u, max r u w} ≫
+        eqToHom (cochainComplexFunctor_obj.{u, r, w} R B).symm := by
+  dsimp only [cochainComplexFunctor]
+  rw [Functor.comp_map, DGAlgCat.toCochainComplexFunctor_map]
+  rfl
 
 end TauCeti.KaehlerDeRham

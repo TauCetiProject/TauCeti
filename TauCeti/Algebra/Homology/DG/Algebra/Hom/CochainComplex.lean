@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Algebra.Category
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.Algebra.Homology.DG.Algebra.CochainComplex
 public import TauCeti.RingTheory.GradedAlgebra.AlgHom
@@ -15,7 +16,9 @@ public import TauCeti.RingTheory.GradedAlgebra.AlgHom
 A DG algebra morphism is, in particular, a map of cochain complexes. This interface connects
 the internal direct-sum grading used for algebra multiplication to Mathlib's cochain-complex API.
 The map on degree `n` is the restriction of the algebra morphism to homogeneous degree `n`.
-It supplies the Hom-complex map for the one-object DG functor of a DG algebra morphism.
+It supplies the Hom-complex map for the one-object DG functor of a DG algebra morphism, and
+bundles the forgetful functor `TauCeti.DGAlgCat.toCochainComplexFunctor` from `DGAlgCat R` to
+`CochainComplex (ModuleCat R) ℤ`.
 
 ## References
 
@@ -112,5 +115,42 @@ theorem toCochainMap_comp (g : DGAlgHom hB hC) (f : DGAlgHom hA hB) :
       gradedCochainComplexMap_comp _ _ _ _ _ _
 
 end DGAlgHom
+
+namespace DGAlgCat
+
+/-- The forgetful functor sending a bundled differential graded `R`-algebra to its underlying
+integer-graded cochain complex of `R`-modules (lifted to universe `max uR uA uExtra`). -/
+noncomputable def toCochainComplexFunctor (R : Type uR) [CommRing R] :
+    DGAlgCat.{uA} R ⥤ CochainComplex (ModuleCat.{max uR uA uExtra} R) ℤ where
+  obj X := X.isDGAlgebra.toCochainComplex.{uR, uA, max uR uA uExtra}
+  map {X Y} f := f.hom.toCochainMap.{uR, uA, uA, max uR uA uExtra}
+  map_id X := by
+    simpa only [DGAlgCat.hom_id] using DGAlgHom.toCochainMap_id X.isDGAlgebra
+  map_comp {X Y Z} f g := by
+    simpa only [DGAlgCat.hom_comp] using
+      DGAlgHom.toCochainMap_comp.{uR, uA, uA, uA, max uR uA uExtra} g.hom f.hom
+
+/-- On objects, `toCochainComplexFunctor R` returns `X.isDGAlgebra.toCochainComplex`. -/
+@[simp]
+theorem toCochainComplexFunctor_obj (R : Type uR) [CommRing R] (X : DGAlgCat.{uA} R) :
+    (toCochainComplexFunctor.{uR, uA, uExtra} R).obj X =
+      X.isDGAlgebra.toCochainComplex.{uR, uA, max uR uA uExtra} :=
+  (rfl)
+
+/-- On morphisms, `toCochainComplexFunctor R` returns `f.hom.toCochainMap` transported along the
+object formulas. -/
+theorem toCochainComplexFunctor_map (R : Type uR) [CommRing R] {X Y : DGAlgCat.{uA} R}
+    (f : X ⟶ Y) :
+    (toCochainComplexFunctor.{uR, uA, uExtra} R).map f =
+      eqToHom (toCochainComplexFunctor_obj.{uR, uA, uExtra} R X) ≫
+        f.hom.toCochainMap.{uR, uA, uA, max uR uA uExtra} ≫
+        eqToHom (toCochainComplexFunctor_obj.{uR, uA, uExtra} R Y).symm := by
+  have hX : eqToHom (toCochainComplexFunctor_obj.{uR, uA, uExtra} R X) = 𝟙 _ := eqToHom_refl _ _
+  have hY : eqToHom (toCochainComplexFunctor_obj.{uR, uA, uExtra} R Y).symm = 𝟙 _ :=
+    eqToHom_refl _ _
+  rw [hX, hY]
+  simp only [toCochainComplexFunctor, Category.id_comp, Category.comp_id]
+
+end DGAlgCat
 
 end TauCeti
