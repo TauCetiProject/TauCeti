@@ -25,7 +25,7 @@ number field `K`, where `B` and `C` stand for the points over `Kˢ` and `A` for 
 Take the zero local condition on `B` at every place. Then `Sel(B)` is the Tate–Shafarevich group
 of `B`. The pulled-back condition on `A` is the kernel of `H¹(K_v, A) → H¹(K_v, B)`, which is the
 image of the local connecting map, so `Sel(A)` is the `φ`-Selmer group. The sequence becomes the
-descent sequence `0 → C(K) / φ(B(K)) → Sel_φ → ker (Ш(B) → Ш(C)) → 0`.
+descent sequence `0 → C(K) / φ(B(K)) → Sel_φ → ker (Sha(B) → Sha(C)) → 0`.
 
 The invariants of `C` are read through a homomorphism `e : X → H⁰(G, C)`, for instance from the
 group `X = C(K)` of rational points, as in
@@ -118,8 +118,10 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
   (S : DiscreteShortExact G A B C)
   (hker : (explicitCoeff1 G A S.inclDistribMulActionHom continuous_of_discreteTopology).ker ≤
     𝓕.selmerGroup)
-  (hSel : 𝓕.selmerGroup = 𝓖.selmerGroup.comap
+  (hle : 𝓕.selmerGroup ≤ 𝓖.selmerGroup.comap
     (explicitCoeff1 G A S.inclDistribMulActionHom continuous_of_discreteTopology))
+  (hge : 𝓖.selmerGroup.comap
+    (explicitCoeff1 G A S.inclDistribMulActionHom continuous_of_discreteTopology) ≤ 𝓕.selmerGroup)
   {X : Type*} [AddCommGroup X] {e : X →+ H0 G C} {N : AddSubgroup X}
 
 include hker in
@@ -159,28 +161,30 @@ theorem descentConnecting_injective (hN : (S.explicitDelta0.comp e).ker = N) :
     rw [QuotientAddGroup.eq_zero_iff, ← hN, AddMonoidHom.mem_ker, AddMonoidHom.comp_apply,
       ← coe_descentConnecting_mk S hker hN.ge, hx, ZeroMemClass.coe_zero]
 
-include hSel in
-/-- If `Sel(A)` is the preimage of `Sel(B)`, it contains the classes that vanish in `H¹(G, B)`. -/
+include hge in
+/-- If `Sel(A)` contains the preimage of `Sel(B)`, it contains the classes that vanish in
+`H¹(G, B)`. -/
 theorem ker_explicitCoeff1_le_selmerGroup :
     (explicitCoeff1 G A S.inclDistribMulActionHom continuous_of_discreteTopology).ker ≤
       𝓕.selmerGroup :=
-  (AddMonoidHom.ker_le_comap _ _).trans hSel.ge
+  (AddMonoidHom.ker_le_comap _ _).trans hge
 
 variable [ContinuousSMul G C]
 
 /-- **The second map of the descent sequence**, from `Sel(A)` to the kernel of
-`Sel(B) → H¹(G, C)`, induced by the inclusion `A → B`. -/
+`Sel(B) → H¹(G, C)`, induced by the inclusion `A → B`, for local conditions on `A` whose Selmer
+group maps into `Sel(B)`. -/
 def descentMap : 𝓕.selmerGroup →+
     ((explicitCoeff1 G B S.projDistribMulActionHom continuous_of_discreteTopology).comp
       𝓖.selmerGroup.subtype).ker :=
   (((explicitCoeff1 G A S.inclDistribMulActionHom continuous_of_discreteTopology).comp
-    𝓕.selmerGroup.subtype).codRestrict 𝓖.selmerGroup fun c ↦ hSel.le c.property).codRestrict _
+    𝓕.selmerGroup.subtype).codRestrict 𝓖.selmerGroup fun c ↦ hle c.property).codRestrict _
       fun c ↦ S.explicitLongExact_H1B.le ⟨c, rfl⟩
 
 /-- `descentMap` is induced by the inclusion `A → B`. -/
 @[simp]
 theorem coe_descentMap (c : 𝓕.selmerGroup) :
-    ((descentMap S hSel c : 𝓖.selmerGroup) : H1 G B) =
+    ((descentMap S hle c : 𝓖.selmerGroup) : H1 G B) =
       explicitCoeff1 G A S.inclDistribMulActionHom continuous_of_discreteTopology c :=
   (rfl)
 
@@ -188,19 +192,19 @@ theorem coe_descentMap (c : 𝓕.selmerGroup) :
 connecting class. -/
 theorem exact_descentConnecting_descentMap (he : Function.Surjective e)
     (hN : N ≤ (S.explicitDelta0.comp e).ker) :
-    Function.Exact (descentConnecting S (ker_explicitCoeff1_le_selmerGroup S hSel) hN)
-      (descentMap S hSel) := by
+    Function.Exact (descentConnecting S hker hN) (descentMap S hle) := by
   intro c
   rw [← Subtype.val_inj, ← Subtype.val_inj, coe_descentMap]
   refine (S.exact_lift_explicitDelta0_comp he hN (c : H1 G A)).trans ?_
   simp only [Set.mem_range, Subtype.ext_iff, coe_descentConnecting]
 
+include hge in
 /-- **Exactness on the right**: a Selmer class of `B` which dies in `H¹(G, C)` comes from a Selmer
-class of `A`. -/
-theorem descentMap_surjective : Function.Surjective (descentMap S hSel) := by
+class of `A`, when `Sel(A)` contains the preimage of `Sel(B)`. -/
+theorem descentMap_surjective : Function.Surjective (descentMap S hle) := by
   rintro ⟨⟨b, hb⟩, hbC⟩
   obtain ⟨a, rfl⟩ := S.explicitLongExact_H1B.ge hbC
-  exact ⟨⟨a, hSel.ge hb⟩, Subtype.ext (Subtype.ext (coe_descentMap S hSel _))⟩
+  exact ⟨⟨a, hge hb⟩, Subtype.ext (Subtype.ext (coe_descentMap S hle _))⟩
 
 end Descent
 
