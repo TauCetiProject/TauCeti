@@ -13,13 +13,8 @@ public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.UpperLower.Basic
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Tactic.FieldSimp
@@ -337,9 +332,9 @@ theorem IsListSchedule.card_nsmul_sum_le [Fintype κ] (hσ : IsListSchedule p σ
 
 end ListSchedule
 
-section Graham
+section ThreeTimes
 
-variable [LinearOrder ι] [Fintype ι] [Fintype κ] [Nonempty κ] [DecidableEq κ] [Field R]
+variable [LinearOrder ι] [Fintype ι] [Fintype κ] [Nonempty κ] [DecidableEq κ] [Semiring R]
   [LinearOrder R] [IsStrictOrderedRing R] {p : ι → R} {σ : ι → κ}
 
 /-- For nonnegative processing times, the makespan is at most the load of the machine of some
@@ -359,6 +354,122 @@ private theorem exists_makespan_le_sum_add [Nonempty ι] (hp : ∀ j, 0 ≤ p j)
     have hj₀ : σ j₀ = i := (mem_filter.1 (max'_mem _ h)).2
     refine ⟨j₀, le_of_eq ?_⟩
     rw [← hi, ← hj₀, load_eq_sum_add fun k hk ↦ le_max' _ k (by simp [hk, hj₀])]
+
+omit [Fintype κ] [Nonempty κ] in
+/-- For nonnegative processing times, the jobs up to `j₀` on a machine take at most its load. -/
+private theorem sum_filter_le_load (hp : ∀ j, 0 ≤ p j) (τ : ι → κ) (j₀ : ι) (i : κ) :
+    ∑ k with k ≤ j₀ ∧ τ k = i, p k ≤ load p τ i :=
+  sum_le_sum_of_subset_of_nonneg (monotone_filter_right _ fun _ _ h ↦ h.2) fun k _ _ ↦ hp k
+
+omit [LinearOrder ι] [Fintype ι] in
+/-- Jobs that take at least `p j₀` each and at most `T < 3 * p j₀` together have total weight at
+most `2`, where a job weighs `2` when it does not fit beside `j₀` within `T` and `1` otherwise:
+there are at most two such jobs, and two of them both fit beside `j₀`. -/
+private theorem sum_weight_le_two {s : Finset ι} {j₀ : ι} {T : R} (hp : ∀ k ∈ s, 0 ≤ p k)
+    (hs : ∀ k ∈ s, p j₀ ≤ p k) (hsum : ∑ k ∈ s, p k ≤ T) (hT : T < 3 * p j₀) :
+    ∑ k ∈ s, (if T < p k + p j₀ then 2 else 1 : ℕ) ≤ 2 := by
+  classical
+  have hcard : #s ≤ 2 := by
+    by_contra! h
+    obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := two_lt_card.1 h
+    have : p a + p b + p c ≤ T :=
+      calc p a + p b + p c = ∑ k ∈ {a, b, c}, p k := by
+            rw [sum_insert (by simp [hab, hac]), sum_pair hbc, add_assoc]
+        _ ≤ ∑ k ∈ s, p k :=
+            sum_le_sum_of_subset_of_nonneg (by simp [insert_subset_iff, ha, hb, hc])
+              fun k hk _ ↦ hp k hk
+        _ ≤ T := hsum
+    have h3 : 3 * p j₀ ≤ p a + p b + p c := by
+      rw [show (3 : R) = 2 + 1 by norm_num, add_mul, two_mul, one_mul]
+      exact add_le_add (add_le_add (hs a ha) (hs b hb)) (hs c hc)
+    exact lt_irrefl _ ((hT.trans_le h3).trans_le this)
+  rcases Nat.lt_or_ge #s 2 with h | h
+  · calc ∑ k ∈ s, (if T < p k + p j₀ then 2 else 1 : ℕ) ≤ #s • 2 :=
+          sum_le_card_nsmul _ _ _ fun k _ ↦ by split_ifs <;> omega
+      _ ≤ 2 := by rw [nsmul_eq_mul, Nat.cast_id]; omega
+  · obtain ⟨a, b, hab, hs'⟩ := card_eq_two.1 (le_antisymm hcard h)
+    have ha : a ∈ s := hs' ▸ mem_insert_self a {b}
+    have hb : b ∈ s := hs' ▸ mem_insert_of_mem (mem_singleton_self b)
+    have hpair := (add_le_sum hp ha hb hab).trans hsum
+    have ha' : ¬T < p a + p j₀ := not_lt.2 ((add_le_add le_rfl (hs b hb)).trans hpair)
+    have hb' : ¬T < p b + p j₀ :=
+      not_lt.2 ((add_le_add le_rfl (hs a ha)).trans ((add_comm _ _).trans_le hpair))
+    simp [hs', sum_pair hab, ha', hb']
+
+omit [LinearOrder ι] [Fintype ι] [IsStrictOrderedRing R] in
+/-- Jobs that do not fit beside `j₀` within `T ≥ p j₀` together have total weight at least `2`,
+where a job weighs `2` when it does not fit beside `j₀` within `T` and `1` otherwise: there are at
+least two such jobs, or one that does not fit beside `j₀`. -/
+private theorem two_le_sum_weight {s : Finset ι} {j₀ : ι} {T : R} (hpj₀ : p j₀ ≤ T)
+    (hs : T < ∑ k ∈ s, p k + p j₀) :
+    2 ≤ ∑ k ∈ s, (if T < p k + p j₀ then 2 else 1 : ℕ) := by
+  rcases Nat.lt_or_ge #s 2 with h | h
+  · rcases Nat.lt_or_ge #s 1 with h' | h'
+    · rw [card_eq_zero.1 (Nat.lt_one_iff.1 h'), sum_empty, zero_add] at hs
+      exact absurd hpj₀ (not_le.2 hs)
+    · obtain ⟨k, rfl⟩ := card_eq_one.1 (le_antisymm (Nat.lt_succ_iff.1 h) h')
+      rw [sum_singleton] at hs
+      simp [hs]
+  · calc 2 ≤ #s • 1 := by rw [nsmul_eq_mul, Nat.cast_id]; omega
+      _ ≤ ∑ k ∈ s, (if T < p k + p j₀ then 2 else 1 : ℕ) :=
+        card_nsmul_le_sum _ _ _ fun k _ ↦ by split_ifs <;> omega
+
+omit [Fintype κ] [Nonempty κ] in
+/-- The counting step behind Graham's bound for nonincreasing processing times. Let the
+processing times be nonnegative and nonincreasing, and let `τ` place the jobs up to `j₀` with
+total processing time at most `T` on every machine, where `T < 3 * p j₀`. Then a list schedule
+places `j₀` on a machine whose load just after `j₀` is placed is at most `T`.
+
+Give each job weight `2` when it does not fit beside `j₀` within `T`, and weight `1` otherwise.
+The jobs up to `j₀` are longer than `T / 3`, so `τ` puts weight at most `2` on every machine. If
+the claim failed, every machine would carry weight at least `2` from the jobs before `j₀` in the
+list schedule, and the jobs before `j₀` would weigh as much as the jobs up to `j₀`. -/
+private theorem IsListSchedule.sum_add_le_of_lt_three_mul [Finite κ] (hσ : IsListSchedule p σ)
+    (hp : ∀ j, 0 ≤ p j) (hanti : Antitone p) {j₀ : ι} (τ : ι → κ) {T : R}
+    (hτ : ∀ i, ∑ k with k ≤ j₀ ∧ τ k = i, p k ≤ T) (hT : T < 3 * p j₀) :
+    ∑ k with k < j₀ ∧ σ k = σ j₀, p k + p j₀ ≤ T := by
+  have := Fintype.ofFinite κ
+  by_contra! hlt
+  set w : ι → ℕ := fun k ↦ if T < p k + p j₀ then 2 else 1 with hw
+  have hpj₀ : p j₀ ≤ T := (single_le_sum (fun k _ ↦ hp k) (by simp)).trans (hτ (τ j₀))
+  -- summing over the machines, the jobs up to `j₀` weigh at most `2 * m`
+  have hle : ∑ k with k ≤ j₀, w k ≤ Fintype.card κ * 2 := by
+    have := sum_fiberwise (univ.filter (· ≤ j₀)) τ w
+    simp only [filter_filter] at this
+    rw [← this, ← card_univ, ← Nat.cast_id #univ, ← nsmul_eq_mul]
+    exact sum_le_card_nsmul _ _ _ fun i _ ↦ sum_weight_le_two (fun k _ ↦ hp k)
+      (fun k hk ↦ hanti (mem_filter.1 hk).2.1) (hτ i) hT
+  -- while the jobs before `j₀` weigh at least `2 * m`
+  have hge : Fintype.card κ * 2 ≤ ∑ k with k < j₀, w k := by
+    have := sum_fiberwise (univ.filter (· < j₀)) σ w
+    simp only [filter_filter] at this
+    rw [← this, ← card_univ, ← Nat.cast_id #univ, ← nsmul_eq_mul]
+    exact card_nsmul_le_sum _ _ _ fun i _ ↦ two_le_sum_weight hpj₀
+      (hlt.trans_le (add_le_add (hσ j₀ i) le_rfl))
+  have hsplit : ∑ k with k ≤ j₀, w k = ∑ k with k < j₀, w k + w j₀ := by
+    rw [show univ.filter (· ≤ j₀) = insert j₀ (univ.filter (· < j₀)) by
+      ext k; simp [le_iff_lt_or_eq, or_comm], sum_insert (by simp), add_comm]
+  have : 1 ≤ w j₀ := by simp only [hw]; split_ifs <;> omega
+  omega
+
+/-- For nonnegative and nonincreasing processing times, a list schedule has makespan at most
+that of every assignment `τ` whose makespan is less than three times every processing time. -/
+theorem IsListSchedule.makespan_le_of_forall_lt_three_mul (hσ : IsListSchedule p σ)
+    (hp : ∀ j, 0 ≤ p j) (hanti : Antitone p) (τ : ι → κ) (h : ∀ j, makespan p τ < 3 * p j) :
+    makespan p σ ≤ makespan p τ := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [makespan_of_isEmpty]
+    exact makespan_nonneg hp τ
+  obtain ⟨j₀, hj₀⟩ := exists_makespan_le_sum_add hp σ
+  exact hj₀.trans (hσ.sum_add_le_of_lt_three_mul hp hanti τ
+    (fun i ↦ (sum_filter_le_load hp τ j₀ i).trans (load_le_makespan p τ i)) (h j₀))
+
+end ThreeTimes
+
+section Graham
+
+variable [LinearOrder ι] [Fintype ι] [Fintype κ] [Nonempty κ] [DecidableEq κ] [Field R]
+  [LinearOrder R] [IsStrictOrderedRing R] {p : ι → R} {σ : ι → κ}
 
 /-- In a list schedule with nonnegative processing times on `m` machines, the load of the
 machine of `j₀` just after `j₀` is placed is at most the total processing time divided by `m`
@@ -406,111 +517,6 @@ theorem IsListSchedule.makespan_le (hσ : IsListSchedule p σ) (hp : ∀ j, 0 �
       add_le_add (sum_div_card_le_makespan p τ)
         (mul_le_mul_of_nonneg_left (le_makespan hp τ j₀) hcoef)
     _ = (2 - 1 / Fintype.card κ) * makespan p τ := by ring
-
-omit [Fintype κ] [Nonempty κ] in
-/-- For nonnegative processing times, the jobs up to `j₀` on a machine take at most its load. -/
-private theorem sum_filter_le_load (hp : ∀ j, 0 ≤ p j) (τ : ι → κ) (j₀ : ι) (i : κ) :
-    ∑ k with k ≤ j₀ ∧ τ k = i, p k ≤ load p τ i :=
-  sum_le_sum_of_subset_of_nonneg (monotone_filter_right _ fun _ _ h ↦ h.2) fun k _ _ ↦ hp k
-
-omit [LinearOrder ι] [Fintype ι] in
-/-- Jobs that take at least `p j₀` each and at most `T < 3 * p j₀` together have total weight at
-most `2`, where a job weighs `2` when it does not fit beside `j₀` within `T` and `1` otherwise:
-there are at most two such jobs, and two of them both fit beside `j₀`. -/
-private theorem sum_weight_le_two {s : Finset ι} {j₀ : ι} {T : R} (hp : ∀ k ∈ s, 0 ≤ p k)
-    (hs : ∀ k ∈ s, p j₀ ≤ p k) (hsum : ∑ k ∈ s, p k ≤ T) (hT : T < 3 * p j₀) :
-    ∑ k ∈ s, (if T < p k + p j₀ then 2 else 1 : ℕ) ≤ 2 := by
-  classical
-  have hcard : #s ≤ 2 := by
-    by_contra! h
-    obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := two_lt_card.1 h
-    have : p a + p b + p c ≤ T :=
-      calc p a + p b + p c = ∑ k ∈ {a, b, c}, p k := by
-            rw [sum_insert (by simp [hab, hac]), sum_pair hbc, add_assoc]
-        _ ≤ ∑ k ∈ s, p k :=
-            sum_le_sum_of_subset_of_nonneg (by simp [insert_subset_iff, ha, hb, hc])
-              fun k hk _ ↦ hp k hk
-        _ ≤ T := hsum
-    linarith [hs a ha, hs b hb, hs c hc]
-  rcases Nat.lt_or_ge #s 2 with h | h
-  · calc ∑ k ∈ s, (if T < p k + p j₀ then 2 else 1 : ℕ) ≤ #s • 2 :=
-          sum_le_card_nsmul _ _ _ fun k _ ↦ by split_ifs <;> omega
-      _ ≤ 2 := by rw [nsmul_eq_mul, Nat.cast_id]; omega
-  · obtain ⟨a, b, hab, hs'⟩ := card_eq_two.1 (le_antisymm hcard h)
-    have ha : a ∈ s := hs' ▸ mem_insert_self a {b}
-    have hb : b ∈ s := hs' ▸ mem_insert_of_mem (mem_singleton_self b)
-    have hpair := (add_le_sum hp ha hb hab).trans hsum
-    have ha' : ¬T < p a + p j₀ := by linarith [hs b hb]
-    have hb' : ¬T < p b + p j₀ := by linarith [hs a ha]
-    simp [hs', sum_pair hab, ha', hb']
-
-omit [LinearOrder ι] [Fintype ι] in
-/-- Jobs that take more than `T - p j₀ ≥ 0` together have total weight at least `2`, where a job
-weighs `2` when it does not fit beside `j₀` within `T` and `1` otherwise: there are at least two
-such jobs, or one that does not fit beside `j₀`. -/
-private theorem two_le_sum_weight {s : Finset ι} {j₀ : ι} {T : R} (hpj₀ : p j₀ ≤ T)
-    (hs : T - p j₀ < ∑ k ∈ s, p k) :
-    2 ≤ ∑ k ∈ s, (if T < p k + p j₀ then 2 else 1 : ℕ) := by
-  rcases Nat.lt_or_ge #s 2 with h | h
-  · rcases Nat.lt_or_ge #s 1 with h' | h'
-    · rw [card_eq_zero.1 (Nat.lt_one_iff.1 h'), sum_empty] at hs
-      linarith
-    · obtain ⟨k, rfl⟩ := card_eq_one.1 (le_antisymm (Nat.lt_succ_iff.1 h) h')
-      rw [sum_singleton] at hs
-      have hk : T < p k + p j₀ := by linarith
-      simp [hk]
-  · calc 2 ≤ #s • 1 := by rw [nsmul_eq_mul, Nat.cast_id]; omega
-      _ ≤ ∑ k ∈ s, (if T < p k + p j₀ then 2 else 1 : ℕ) :=
-        card_nsmul_le_sum _ _ _ fun k _ ↦ by split_ifs <;> omega
-
-omit [Fintype κ] [Nonempty κ] in
-/-- The counting step behind Graham's bound for nonincreasing processing times. Let the
-processing times be nonnegative and nonincreasing, and let `τ` place the jobs up to `j₀` with
-total processing time at most `T` on every machine, where `T < 3 * p j₀`. Then a list schedule
-places `j₀` on a machine whose load just after `j₀` is placed is at most `T`.
-
-Give each job weight `2` when it does not fit beside `j₀` within `T`, and weight `1` otherwise.
-The jobs up to `j₀` are longer than `T / 3`, so `τ` puts weight at most `2` on every machine. If
-the claim failed, every machine would carry weight at least `2` from the jobs before `j₀` in the
-list schedule, and the jobs before `j₀` would weigh as much as the jobs up to `j₀`. -/
-private theorem IsListSchedule.sum_add_le_of_lt_three_mul [Finite κ] (hσ : IsListSchedule p σ)
-    (hp : ∀ j, 0 ≤ p j) (hanti : Antitone p) {j₀ : ι} (τ : ι → κ) {T : R}
-    (hτ : ∀ i, ∑ k with k ≤ j₀ ∧ τ k = i, p k ≤ T) (hT : T < 3 * p j₀) :
-    ∑ k with k < j₀ ∧ σ k = σ j₀, p k + p j₀ ≤ T := by
-  have := Fintype.ofFinite κ
-  by_contra! hlt
-  set w : ι → ℕ := fun k ↦ if T < p k + p j₀ then 2 else 1 with hw
-  have hpj₀ : p j₀ ≤ T := (single_le_sum (fun k _ ↦ hp k) (by simp)).trans (hτ (τ j₀))
-  -- summing over the machines, the jobs up to `j₀` weigh at most `2 * m`
-  have hle : ∑ k with k ≤ j₀, w k ≤ Fintype.card κ * 2 := by
-    have := sum_fiberwise (univ.filter (· ≤ j₀)) τ w
-    simp only [filter_filter] at this
-    rw [← this, ← card_univ, ← Nat.cast_id #univ, ← nsmul_eq_mul]
-    exact sum_le_card_nsmul _ _ _ fun i _ ↦ sum_weight_le_two (fun k _ ↦ hp k)
-      (fun k hk ↦ hanti (mem_filter.1 hk).2.1) (hτ i) hT
-  -- while the jobs before `j₀` weigh at least `2 * m`
-  have hge : Fintype.card κ * 2 ≤ ∑ k with k < j₀, w k := by
-    have := sum_fiberwise (univ.filter (· < j₀)) σ w
-    simp only [filter_filter] at this
-    rw [← this, ← card_univ, ← Nat.cast_id #univ, ← nsmul_eq_mul]
-    exact card_nsmul_le_sum _ _ _ fun i _ ↦ two_le_sum_weight hpj₀ (by linarith [hσ j₀ i])
-  have hsplit : ∑ k with k ≤ j₀, w k = ∑ k with k < j₀, w k + w j₀ := by
-    rw [show univ.filter (· ≤ j₀) = insert j₀ (univ.filter (· < j₀)) by
-      ext k; simp [le_iff_lt_or_eq, or_comm], sum_insert (by simp), add_comm]
-  have : 1 ≤ w j₀ := by simp only [hw]; split_ifs <;> omega
-  omega
-
-/-- For nonnegative and nonincreasing processing times, a list schedule has makespan at most
-that of every assignment `τ` whose makespan is less than three times every processing time. -/
-theorem IsListSchedule.makespan_le_of_forall_lt_three_mul (hσ : IsListSchedule p σ)
-    (hp : ∀ j, 0 ≤ p j) (hanti : Antitone p) (τ : ι → κ) (h : ∀ j, makespan p τ < 3 * p j) :
-    makespan p σ ≤ makespan p τ := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · rw [makespan_of_isEmpty]
-    exact makespan_nonneg hp τ
-  obtain ⟨j₀, hj₀⟩ := exists_makespan_le_sum_add hp σ
-  exact hj₀.trans (hσ.sum_add_le_of_lt_three_mul hp hanti τ
-    (fun i ↦ (sum_filter_le_load hp τ j₀ i).trans (load_le_makespan p τ i)) (h j₀))
 
 /-- *Graham's bound for nonincreasing processing times*: for nonnegative and nonincreasing
 processing times on `m` machines, every list schedule has makespan at most `4 / 3 - 1 / (3 * m)`
@@ -775,9 +781,9 @@ theorem grahamAntitoneTightTimes_last [NatCast R] (m : ℕ) :
   congr 1
   omega
 
-theorem grahamAntitoneTightTimes_nonneg [Semiring R] [PartialOrder R] [IsOrderedRing R] (m : ℕ)
-    (j : Fin (2 * m + 1)) : 0 ≤ grahamAntitoneTightTimes (R := R) m j :=
-  Nat.cast_nonneg _
+theorem grahamAntitoneTightTimes_nonneg [AddMonoidWithOne R] [PartialOrder R] [AddLeftMono R]
+    [ZeroLEOneClass R] (m : ℕ) (j : Fin (2 * m + 1)) : 0 ≤ grahamAntitoneTightTimes (R := R) m j :=
+  Nat.cast_nonneg' _
 
 theorem antitone_grahamAntitoneTightTimes [AddMonoidWithOne R] [PartialOrder R] [AddLeftMono R]
     [ZeroLEOneClass R] (m : ℕ) : Antitone (grahamAntitoneTightTimes (R := R) m) := by
@@ -845,16 +851,15 @@ private theorem sum_grahamAntitoneTightTimes_castSucc [AddCommMonoidWithOne R] {
   dsimp only
   omega
 
-variable [Fintype κ] [Nonempty κ] [DecidableEq κ] [Field R] [LinearOrder R]
-  [IsStrictOrderedRing R]
+variable [Fintype κ] [Nonempty κ] [DecidableEq κ]
 
-omit [LinearOrder R] [IsStrictOrderedRing R] in
 /-- On `m` machines, Graham's tightness family for nonincreasing processing times has an
 assignment that puts load `3 * m` on every machine. -/
-private theorem exists_load_grahamAntitoneTightTimes_eq {m : ℕ} (hm : Fintype.card κ = m) :
+private theorem exists_load_grahamAntitoneTightTimes_eq [Semiring R] {m : ℕ}
+    (hm : Fintype.card κ = m) :
     ∃ τ : Fin (2 * m + 1) → κ, ∀ i, load (grahamAntitoneTightTimes (R := R) m) τ i = 3 * m := by
   have hm0 : 0 < m := hm ▸ Fintype.card_pos
-  let e := (Fintype.equivFin κ).trans (finCongr hm)
+  let e := Fintype.equivFinOfCardEq hm
   refine ⟨fun j ↦ e.symm ⟨_, grahamAntitoneTightMachine_lt (j := j) hm0⟩, fun i ↦ ?_⟩
   rw [load_def]
   simp_rw [Equiv.symm_apply_eq, Fin.ext_iff]
@@ -863,27 +868,23 @@ private theorem exists_load_grahamAntitoneTightTimes_eq {m : ℕ} (hm : Fintype.
   -- the two sides differ only in the path to the `NatCast R` instance
   rfl
 
-omit [IsStrictOrderedRing R] in
 /-- Graham's tightness family for nonincreasing processing times has an assignment of makespan
 `3 * m` on `m` machines. -/
-theorem exists_makespan_grahamAntitoneTightTimes_eq :
+theorem exists_makespan_grahamAntitoneTightTimes_eq [Semiring R] [LinearOrder R] :
     ∃ τ : Fin (2 * Fintype.card κ + 1) → κ,
       makespan (grahamAntitoneTightTimes (R := R) (Fintype.card κ)) τ = 3 * Fintype.card κ := by
   obtain ⟨τ, hτ⟩ := exists_load_grahamAntitoneTightTimes_eq (R := R) (κ := κ) rfl
-  refine ⟨τ, le_antisymm (makespan_le_iff.2 fun i ↦ (hτ i).le) ?_⟩
-  rw [← hτ (Classical.arbitrary κ)]
-  exact load_le_makespan _ _ _
+  exact ⟨τ, sup'_eq_of_forall univ_nonempty _ fun i _ ↦ hτ i⟩
 
-omit [LinearOrder R] [IsStrictOrderedRing R] in
 /-- On `m` machines, the first `2 * m` jobs of Graham's tightness family for nonincreasing
 processing times have an assignment that puts load `3 * m - 1` on every machine: pair job `k`
 with job `2 * m - 1 - k`. -/
-private theorem exists_load_grahamAntitoneTightTimes_castSucc_eq {m : ℕ}
+private theorem exists_load_grahamAntitoneTightTimes_castSucc_eq [Ring R] {m : ℕ}
     (hm : Fintype.card κ = m) :
     ∃ τ : Fin (2 * m) → κ, ∀ i,
       load (grahamAntitoneTightTimes (R := R) m ∘ Fin.castSucc) τ i = 3 * m - 1 := by
   have hm0 : 0 < m := hm ▸ Fintype.card_pos
-  let e := (Fintype.equivFin κ).trans (finCongr hm)
+  let e := Fintype.equivFinOfCardEq hm
   refine ⟨fun k ↦ e.symm ⟨min (k : ℕ) (2 * m - 1 - k), by omega⟩, fun i ↦ ?_⟩
   rw [load_def]
   simp_rw [Equiv.symm_apply_eq, Fin.ext_iff, Function.comp_apply]
@@ -891,6 +892,8 @@ private theorem exists_load_grahamAntitoneTightTimes_castSucc_eq {m : ℕ}
   push_cast
   -- the two sides differ only in the path to the `NatCast R` instance
   rfl
+
+variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- In a list schedule of Graham's tightness family for nonincreasing processing times on `m`
 machines, the machine of the last job carries load at least `3 * m - 1` from the earlier
@@ -902,16 +905,11 @@ private theorem IsListSchedule.le_sum_grahamAntitoneTightTimes {m : ℕ}
       grahamAntitoneTightTimes (R := R) m k := by
   obtain ⟨τ, hτ⟩ := exists_load_grahamAntitoneTightTimes_castSucc_eq (R := R) hm
   set p := grahamAntitoneTightTimes (R := R) m
-  have hm0 : 0 < m := hm ▸ Fintype.card_pos
   have hτm : makespan (p ∘ Fin.castSucc) τ = 3 * m - 1 :=
-    le_antisymm (makespan_le_iff.2 fun i ↦ (hτ i).le) (hτ (Classical.arbitrary κ) ▸
-      load_le_makespan _ _ _)
+    sup'_eq_of_forall univ_nonempty _ fun i _ ↦ hτ i
   -- the jobs before the last one form a list schedule, of makespan at most `3 * m - 1`
-  have hσ' : IsListSchedule (p ∘ Fin.castSucc) (σ ∘ Fin.castSucc) := by
-    have := hσ.comp Fin.castSuccOrderEmb (by
-      rw [Fin.coe_castSuccOrderEmb, Fin.range_castSucc]
-      exact fun a b hba ha ↦ lt_of_le_of_lt (Fin.le_iff_val_le_val.1 hba) ha)
-    rwa [Fin.coe_castSuccOrderEmb] at this
+  have hσ' : IsListSchedule (p ∘ Fin.castSucc) (σ ∘ Fin.castSucc) :=
+    hσ.comp_castLE (Nat.le_succ (2 * m))
   have hmk : makespan (p ∘ Fin.castSucc) (σ ∘ Fin.castSucc) ≤ 3 * m - 1 := by
     rw [← hτm]
     refine hσ'.makespan_le_of_forall_lt_three_mul (fun k ↦ grahamAntitoneTightTimes_nonneg _ _)
@@ -922,26 +920,16 @@ private theorem IsListSchedule.le_sum_grahamAntitoneTightTimes {m : ℕ}
       exact_mod_cast le_max_left _ _
     rw [hτm, Function.comp_apply]
     linarith
-  -- the loads before the last job are at most `3 * m - 1` and add up to `m * (3 * m - 1)`
+  -- the loads before the last job are at most those of `τ` and add up to the same total, so the
+  -- machine of the last job carries load `3 * m - 1` before it
   have hpre : ∀ i, ∑ k with k < Fin.last _ ∧ σ k = i, p k =
       load (p ∘ Fin.castSucc) (σ ∘ Fin.castSucc) i := by
     intro i
     simp [load_def, sum_filter, Fin.sum_univ_castSucc, Fin.castSucc_lt_last]
-  have htot : ∑ i, load (p ∘ Fin.castSucc) (σ ∘ Fin.castSucc) i = m * (3 * m - 1) := by
-    rw [sum_load, ← sum_load (p ∘ Fin.castSucc) τ]
-    simp only [hτ, sum_const, card_univ, hm, nsmul_eq_mul]
-  set i₀ := σ (Fin.last _)
-  have hrest : ∑ i ∈ univ.erase i₀, load (p ∘ Fin.castSucc) (σ ∘ Fin.castSucc) i ≤
-      (m - 1) * (3 * m - 1) := by
-    calc ∑ i ∈ univ.erase i₀, load (p ∘ Fin.castSucc) (σ ∘ Fin.castSucc) i
-        ≤ #(univ.erase i₀) • (3 * m - 1 : R) :=
-          sum_le_card_nsmul _ _ _ fun i _ ↦ (load_le_makespan _ _ i).trans hmk
-      _ = (m - 1) * (3 * m - 1) := by
-        rw [card_erase_of_mem (mem_univ _), card_univ, hm, nsmul_eq_mul, Nat.cast_sub hm0,
-          Nat.cast_one]
-  rw [← add_sum_erase univ _ (mem_univ i₀)] at htot
-  rw [hpre]
-  linarith
+  have heq := (sum_eq_sum_iff_of_le fun i _ ↦
+    (load_le_makespan _ _ i).trans (hmk.trans (hτ i).ge)).1 (by simp only [sum_load])
+    (σ (Fin.last _)) (mem_univ _)
+  rw [hpre, heq, hτ]
 
 /-- *Graham's bound for nonincreasing processing times is attained*: on `m` machines, every list
 schedule of Graham's tightness family has makespan `4 * m - 1`, which is `4 / 3 - 1 / (3 * m)`
