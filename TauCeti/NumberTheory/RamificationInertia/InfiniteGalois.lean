@@ -181,31 +181,14 @@ theorem inertia_eq_top_iff_forall_ramificationIdx_eq_finrank (Q : Ideal (𝓞 L)
       (Ideal.inertia_eq_top_iff_ramificationIdx_eq_finrank _).mpr (h E)]
     exact Subgroup.mem_top _
 
--- The bundled finite normal closure has an opaque underlying field. Give its inclusion
--- algebra and both scalar towers locally, using the compatibility of intermediate-field
--- inclusions with the base and ambient field maps.
-private noncomputable local instance (E : IntermediateField K L) [FiniteDimensional K E] :
-    Algebra E (FiniteGaloisIntermediateField.normalClosure K E) :=
-  (IntermediateField.inclusion (FiniteGaloisIntermediateField.le_normalClosure K E)).toAlgebra
-
-private local instance (E : IntermediateField K L) [FiniteDimensional K E] :
-    IsScalarTower K E (FiniteGaloisIntermediateField.normalClosure K E) :=
-  IsScalarTower.of_algHom
-    (IntermediateField.inclusion (FiniteGaloisIntermediateField.le_normalClosure K E))
-
-private local instance (E : IntermediateField K L) [FiniteDimensional K E] :
-    IsScalarTower E (FiniteGaloisIntermediateField.normalClosure K E) L :=
-  IsScalarTower.of_algebraMap_eq fun x ↦
-    (IntermediateField.coe_inclusion (FiniteGaloisIntermediateField.le_normalClosure K E) x).symm
-
 /-- Full inertia implies total ramification at the contracted prime even in a finite intermediate
 field which is not normal. -/
 theorem ramificationIdx_under_eq_finrank_of_inertia_eq_top (Q : Ideal (𝓞 L)) [Q.IsPrime]
     (hQ : Q.inertia (L ≃ₐ[K] L) = ⊤) (E : IntermediateField K L) [FiniteDimensional K E] :
     (Q.under (𝓞 E)).ramificationIdx (𝓞 K) = Module.finrank K E := by
-  let F := FiniteGaloisIntermediateField.normalClosure K E
+  let F := IntermediateField.normalClosure K E L
   have : NumberField F := NumberField.of_module_finite K F
-  have hF := Q.inertia_eq_top_iff_forall_ramificationIdx_eq_finrank.mp hQ F
+  have hF := Q.inertia_eq_top_iff_forall_ramificationIdx_eq_finrank.mp hQ ⟨F⟩
   have hE := ((Q.under (𝓞 F)).ramificationIdx_eq_finrank_iff_tower_of_numberField
     (K := K) (E := E)).mp hF
   simpa only [Ideal.under_under] using hE.1
@@ -215,10 +198,10 @@ field which is not normal. -/
 theorem isUnramifiedAt_under_of_inertia_eq_bot (Q : Ideal (𝓞 L)) [Q.IsPrime]
     (hQ : Q.inertia (L ≃ₐ[K] L) = ⊥) (E : IntermediateField K L) [FiniteDimensional K E] :
     Algebra.IsUnramifiedAt (𝓞 K) (Q.under (𝓞 E)) := by
-  let F := FiniteGaloisIntermediateField.normalClosure K E
+  let F := IntermediateField.normalClosure K E L
   have : NumberField E := NumberField.of_module_finite K E
   have : NumberField F := NumberField.of_module_finite K F
-  have hF := Q.inertia_eq_bot_iff_forall_isUnramifiedAt.mp hQ F
+  have hF := Q.inertia_eq_bot_iff_forall_isUnramifiedAt.mp hQ ⟨F⟩
   simpa only [Ideal.under_under] using
     Algebra.IsUnramifiedAt.of_liesOver (𝓞 K) ((Q.under (𝓞 F)).under (𝓞 E)) (Q.under (𝓞 F))
 
