@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
-import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
