@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Basic
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 
 /-!
 # Tame local components of a norm-one pullback
@@ -16,6 +17,9 @@ takes the quotient of the two residue evaluations on local units. The pullback i
 under the weaker assumption that the character kills ideles with trivial reduction at all the
 selected places. At a selected place whose conjugate is not selected, its conductor exponent
 is one exactly when the specified residue character is nontrivial.
+In particular the base change of a circle-valued character with a weight and a tame part on `Q`
+is unramified at every finite place outside `Q ∪ conj Q`
+(`TauCeti.CMType.HasWeightTamePart.conductorExponent_ofNormOneHom_eq_zero`).
 
 The pullback is the one used for characters of theta lifts in
 `New.Data.charUnramifiedAt_rankTwist_of_N_mem` in `New/UpperBound/Objects/CharactersAtLevel.lean`
@@ -126,3 +130,28 @@ theorem conductorExponent_ofNormOne_eq_one_iff
   omega
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
+
+namespace TauCeti.CMType
+
+open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+
+/-- **Unramifiedness of a character with a weight and a tame part.** If a circle-valued character
+`ν` of the norm-one ideles, trivial on the principal ones, has a weight and a tame part on `Q`, its
+base change is unramified at every finite place `v` such that neither `v` nor its conjugate is in
+`Q`. -/
+theorem HasWeightTamePart.conductorExponent_ofNormOneHom_eq_zero
+    {Q : Finset (HeightOneSpectrum (𝓞 E))} {Φ : CMType E} {e : InfinitePlace E → ℤ}
+    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ ν)
+    (hprin : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    {v : HeightOneSpectrum (𝓞 E)} (hv : v ∉ Q) (hvc : v.conjPlace ∉ Q) :
+    (ofNormOneHom (circleNormOneAutomorphicCharacter ν hprin)).conductorExponent v = 0 := by
+  rw [ofNormOneHom_apply]
+  refine conductorExponent_ofNormOne_eq_zero _ _ hv hvc fun x a hx hred ↦ ?_
+  rw [circleNormOneAutomorphicCharacter_apply,
+    h.apply_eq_one_of_integralUnitsReduction_eq_one x a hx hred, map_one]
+
+end TauCeti.CMType
