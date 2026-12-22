@@ -54,7 +54,6 @@ example (R : Subring (AlgebraicClosure ℚ)) {S T : Set ℕ} (hS : IsCycloAdjCon
   have : Algebra.IsAlgebraic ℤ R := ⟨fun x ↦ (isAlgebraic_algHom_iff R.subtype.toIntAlgHom
     Subtype.val_injective).1 ((IsFractionRing.isAlgebraic_iff ℤ ℚ _).2
       (Algebra.IsAlgebraic.isAlgebraic _))⟩
-  let := FractionRing.liftAlgebra R (AlgebraicClosure ℚ)
   exact pi_evalRoot_injective hS hTS hn hadj ζ hζ hirr
 
 /-- No element of the Habiro ring is detected by the empty family of roots. -/

@@ -362,7 +362,7 @@ protected theorem Monic.resultant_eq_zero_iff_dvd [IsDomain R] [IsIntegrallyClos
 `R`. If `f` is irreducible over `F`, it divides every polynomial over `R` vanishing at `x`. The
 algebra `A` may have zero divisors, need not be commutative and needs no map from `F`. -/
 theorem Monic.dvd_of_aeval_eq_zero {R F A : Type*} [CommRing R] [CommRing F] [IsDomain F]
-    [IsIntegrallyClosed F] [Algebra R F] [FaithfulSMul R F] [Ring A] [Algebra R A]
+    [IsIntegrallyClosed F] [Algebra R F] [FaithfulSMul R F] [Semiring A] [Algebra R A]
     [FaithfulSMul R A] {f : R[X]} (hf : f.Monic) (hirr : Irreducible (f.map (algebraMap R F)))
     {x : A} (hfx : aeval x f = 0) {p : R[X]} (hp : aeval x p = 0) : f ∣ p := by
   have hinj := FaithfulSMul.algebraMap_injective R F
@@ -377,8 +377,8 @@ theorem Monic.dvd_of_aeval_eq_zero {R F A : Type*} [CommRing R] [CommRing F] [Is
     apply FaithfulSMul.algebraMap_injective R A
     simpa only [map_add, map_mul, hfx, hp, zero_mul, zero_add, aeval_C, map_zero] using h.symm
   rw [← map_dvd_map (algebraMap R F) hinj hf, ← (hf.map _).resultant_eq_zero_iff_dvd hirr,
-    natDegree_map_eq_of_injective hinj, natDegree_map_eq_of_injective hinj, resultant_map_map,
-    hres, map_zero]
+    resultant_map_of_natDegree_eq _ (natDegree_map_eq_of_injective hinj f)
+      (natDegree_map_eq_of_injective hinj p), hres, map_zero]
 
 /-- **Coprimality lifts along the Jacobson radical.** If `g` is monic and the reductions of `g`
 and `h` modulo an ideal `I` in the Jacobson radical are coprime, then `g` and `h` are coprime. -/

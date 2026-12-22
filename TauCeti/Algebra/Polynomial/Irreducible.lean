@@ -42,7 +42,7 @@ end Irreducible
 namespace TauCeti.Polynomial
 
 /-- Over a domain, `X ^ 2 - a` is irreducible exactly when `a` is not a square. For a field this
-is Mathlib's `Polynomial.irreducible_X_sq_sub_C_iff_not_isSquare`. -/
+is Mathlib's `irreducible_X_sq_sub_C_iff_not_isSquare`. -/
 theorem irreducible_X_sq_sub_C_iff_of_isDomain {R : Type*} [CommRing R] [IsDomain R] {a : R} :
     Irreducible (X ^ 2 - C a) ↔ ¬IsSquare a := by
   have hdeg : (X ^ 2 - C a).natDegree = 2 := natDegree_X_pow_sub_C a

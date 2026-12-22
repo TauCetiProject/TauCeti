@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Resultant.Basic
+public import Mathlib.FieldTheory.Minpoly.Field
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
 # Factors of the minimal polynomial and divisibility

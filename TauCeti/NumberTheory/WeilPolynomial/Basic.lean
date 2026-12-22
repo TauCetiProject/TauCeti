@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.WeilNumber.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.NumberTheory.WeilNumber.Embedding
+import TauCeti.Analysis.Complex.Polynomial.Conjugation
 
 /-!
 # Weil polynomials
@@ -33,21 +34,21 @@ in integers `(P.coeff j) ^ 2 ≤ binomial(n, j) ^ 2 * q ^ (n - j)`
 (`IsWeilPolynomial.coeff_sq_le`). The Mahler measure is computed in
 `TauCeti.NumberTheory.WeilPolynomial.MahlerMeasure`, and the finiteness of the Weil polynomials
 of each degree in `TauCeti.NumberTheory.WeilPolynomial.Finiteness`.
-A real root of a Weil `q`-polynomial is `±√q` (`IsWeilPolynomial.eq_sqrt_or_eq_neg_sqrt`), and for
-`0 < n` the binomial `X ^ n - r` is a Weil `q`-polynomial exactly when `r ^ 2 = q ^ n`
-(`isWeilPolynomial_X_pow_sub_intCast_iff`).
 For `q = 0` the Weil polynomials are exactly the powers of `X`
 (`isWeilPolynomial_zero_iff_exists_eq_X_pow`); the case `q = 1` is Kronecker's theorem, in
 `TauCeti.NumberTheory.WeilPolynomial.Cyclotomic`.
 In particular `X` is the only irreducible Weil `0`-polynomial
 (`IsWeilPolynomial.eq_X_of_irreducible`).
+A real root of a Weil `q`-polynomial is `±√q` (`IsWeilPolynomial.eq_sqrt_or_eq_neg_sqrt`), and for
+`0 < n` the binomial `X ^ n - r` is a Weil `q`-polynomial exactly when `r ^ 2 = q ^ n`
+(`isWeilPolynomial_X_pow_sub_intCast_iff`).
 -/
 
 public section
 
-namespace TauCeti
-
 open Polynomial
+
+namespace TauCeti
 
 /-- A Weil `q`-polynomial is a monic polynomial over `ℤ` all of whose complex roots have
 absolute value `Real.sqrt q`. The parameter `q` may be any natural number. -/
@@ -167,7 +168,7 @@ theorem IsWeilPolynomial.eq_sqrt_or_eq_neg_sqrt {q : ℕ} {P : ℤ[X]} (hP : IsW
     {x : ℝ} (hx : aeval x P = 0) : x = Real.sqrt q ∨ x = -Real.sqrt q := by
   have hmem : (x : ℂ) ∈ P.aroots ℂ := by
     refine mem_aroots.mpr ⟨hP.monic.ne_zero, ?_⟩
-    rw [← Complex.coe_algebraMap, aeval_algebraMap_apply, hx, map_zero]
+    rw [← ofReal_aeval, hx, Complex.ofReal_zero]
   have hnorm := hP.norm_eq_of_mem_aroots hmem
   rw [Complex.norm_real, Real.norm_eq_abs] at hnorm
   exact eq_or_eq_neg_of_abs_eq hnorm
