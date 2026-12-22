@@ -21,6 +21,9 @@ on `X`. Let `π : X ⟶ Y` be invariant, `g ≫ π = π` for every `g`, for inst
 over the invariant open `π⁻¹ V` by the coefficient morphism of `g⁻¹`
 (`TauCeti.Topology.pushforwardAction`).
 
+If `Γ` is finite and any two points with the same image under `π` lie in one orbit, then the fibres
+of `π` are finite (`TauCeti.Topology.finite_preimage_singleton_of_transitive`).
+
 Mathlib's `AlgebraicGeometry.PresheafedSpace.pushforwardDiagramToColimit` builds the same direct
 images, valued in the opposite category, for the colimit of the underlying spaces only; here `π`
 is any invariant map.
@@ -35,6 +38,16 @@ open CategoryTheory TopologicalSpace Opposite AlgebraicGeometry
 universe u v w
 
 namespace TauCeti.Topology
+
+/-- If a finite monoid `Γ` acts on a space `X` by `T`, and any two points of `X` with the same image
+under `π : X ⟶ Y` lie in one orbit, then the fibres of `π` are finite. -/
+theorem finite_preimage_singleton_of_transitive {Γ : Type*} [Monoid Γ] [Finite Γ]
+    (T : SingleObj Γ ⥤ TopCat.{u}) {Y : TopCat.{u}} (π : T.obj (SingleObj.star Γ) ⟶ Y)
+    (htrans : ∀ x x', π x = π x' → ∃ g, T.map g x = x') (y : Y) : (π ⁻¹' {y}).Finite := by
+  obtain h | ⟨x, hx⟩ := (π ⁻¹' {y}).eq_empty_or_nonempty
+  · exact h ▸ Set.finite_empty
+  · exact (Set.finite_range fun g : Γ ↦ T.map g x).subset fun x' hx' ↦
+      htrans x x' (hx.trans hx'.symm)
 
 variable {A : Type v} [Category.{w} A] {Γ : Type*} [Group Γ]
   (E : SingleObj Γ ⥤ PresheafedSpace.{w, v, u} A)

@@ -237,15 +237,6 @@ end CompactSupport
 
 end Comparison
 
-/-- The fibres of a map whose fibres are orbits of a finite group are finite. -/
-private theorem finite_preimage_singleton {Γ : Type*} [Monoid Γ] [Finite Γ]
-    (T : SingleObj Γ ⥤ TopCat.{u}) {Y : TopCat.{u}} (π : T.obj (SingleObj.star Γ) ⟶ Y)
-    (htrans : ∀ x x', π x = π x' → ∃ g, T.map g x = x') (y : Y) : (π ⁻¹' {y}).Finite := by
-  obtain h | ⟨x, hx⟩ := (π ⁻¹' {y}).eq_empty_or_nonempty
-  · exact h ▸ Set.finite_empty
-  · exact (Set.finite_range fun g : Γ ↦ T.map g x).subset fun x' hx' ↦
-      htrans x x' (hx.trans hx'.symm)
-
 section Pullback
 
 variable {A : Type v} [Category.{u} A] {FA : A → A → Type*} {CA : A → Type u}
@@ -273,7 +264,8 @@ def cechCohomologyIsoLimitPullbackAction (hcl : IsClosedMap π) :
   (cechCohomology Y A n).mapIso
       (isoLimitPushforwardActionPullbackAction T π hπ F hcl hsurj htrans) ≪≫
     cechCohomologyLimitPushforwardActionIso (pullbackAction T π hπ F) π hπ n hcl
-      (finite_preimage_singleton T π htrans) ((TopCat.Sheaf.pullback A π).obj F).property hΓ
+      (finite_preimage_singleton_of_transitive T π htrans)
+      ((TopCat.Sheaf.pullback A π).obj F).property hΓ
 
 /-- The isomorphism `Hⁿ(Y; F) ≅ Hⁿ(X; π^* F)^Γ`, followed by the inclusion of the invariants, is
 pullback along `π` with the unit `F ⟶ π_* π^* F` as coefficient morphism. -/
@@ -305,7 +297,8 @@ def compactSupportCechCohomologyIsoLimitPullbackAction (hπp : IsProperMap π) :
   (compactSupportCechCohomology Y A n).mapIso
       (isoLimitPushforwardActionPullbackAction T π hπ F hπp.isClosedMap hsurj htrans) ≪≫
     compactSupportCechCohomologyLimitPushforwardActionIso (pullbackAction T π hπ F) π hπ n
-      (finite_preimage_singleton T π htrans) ((TopCat.Sheaf.pullback A π).obj F).property hπp hΓ
+      (finite_preimage_singleton_of_transitive T π htrans)
+      ((TopCat.Sheaf.pullback A π).obj F).property hπp hΓ
 
 /-- The isomorphism `Hⁿ_c(Y; F) ≅ Hⁿ_c(X; π^* F)^Γ`, followed by the inclusion of the invariants,
 is pullback with compact supports along `π` with the unit `F ⟶ π_* π^* F` as coefficient

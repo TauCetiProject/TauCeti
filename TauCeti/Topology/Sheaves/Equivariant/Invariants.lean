@@ -10,7 +10,7 @@ public import Mathlib.Geometry.RingedSpace.Stalks
 public import Mathlib.Topology.Sheaves.Stalks
 public import TauCeti.Topology.Sheaves.Equivariant
 import TauCeti.CategoryTheory.Thin
-import TauCeti.Topology.Sheaves.Stalks
+import TauCeti.Topology.Sheaves.FiberStalk
 
 /-!
 # Invariant sections of a direct image
