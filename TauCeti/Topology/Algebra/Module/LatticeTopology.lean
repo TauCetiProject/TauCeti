@@ -66,6 +66,7 @@ when the `s • M` do (`Filter.HasBasis.nhds_zero_latticeTopology_smul_range`).
   place of unfolding the definition.
 * `TauCeti.continuous_mk'_latticeTopology`, `TauCeti.continuous_latticeTopology`: the maps
   `m ↦ f m / s` and `f` are continuous.
+* `TauCeti.IsOpenLattice.isOpen`: an open lattice is open for the lattice topology.
 * `TauCeti.isOpenLattice_iff`: the open lattices are the open `R`-submodules absorbing `V`.
 * `TauCeti.continuousSMul_latticeTopology`: `V` is a topological `K`-module.
 * `TauCeti.continuous_of_continuous_comp_latticeTopology`: a `K`-linear map out of `V` is
@@ -212,6 +213,14 @@ theorem isLinearTopology_latticeTopology : @IsLinearTopology R V _ _ _ (latticeT
   @IsLinearTopology.mk_of_hasBasis R V _ _ _ (latticeTopology S f) _ _ _ _ _ _ _
     (hasBasis_nhds_zero_latticeTopology S f)
 
+variable {S f} in
+/-- An open lattice is open for the lattice topology. No continuity assumption on `M` is needed. -/
+theorem IsOpenLattice.isOpen {Ω : Submodule R V} (h : IsOpenLattice S f Ω) :
+    IsOpen[latticeTopology S f] (Ω : Set V) :=
+  let _ := latticeTopology S f
+  have := isTopologicalAddGroup_latticeTopology S f
+  Ω.toAddSubgroup.isOpen_of_mem_nhds ((hasBasis_nhds_zero_latticeTopology S f).mem_of_mem h)
+
 /-- For every `s ∈ S`, the map `m ↦ f m / s` from `M` to `V` with the lattice topology is
 continuous. -/
 theorem continuous_mk'_latticeTopology [IsTopologicalAddGroup M] (s : S) :
@@ -236,9 +245,7 @@ theorem isOpenLattice_iff [IsTopologicalAddGroup M] {Ω : Submodule R V} :
     IsOpenLattice S f Ω ↔
       (∀ v, ∃ s : S, s • v ∈ Ω) ∧ IsOpen[latticeTopology S f] (Ω : Set V) := by
   let _ := latticeTopology S f
-  have := isTopologicalAddGroup_latticeTopology S f
-  refine ⟨fun h ↦ ⟨h.exists_smul_mem, Ω.toAddSubgroup.isOpen_of_mem_nhds
-    ((hasBasis_nhds_zero_latticeTopology S f).mem_of_mem h)⟩, fun ⟨h, hΩ⟩ ↦ ⟨h, fun s ↦ ?_⟩⟩
+  refine ⟨fun h ↦ ⟨h.exists_smul_mem, h.isOpen⟩, fun ⟨h, hΩ⟩ ↦ ⟨h, fun s ↦ ?_⟩⟩
   exact hΩ.preimage (continuous_mk'_latticeTopology S f s)
 
 section Adic
@@ -251,11 +258,8 @@ topology). -/
 theorem isOpen_range_latticeTopology
     (hM : ∀ s : S, IsOpen ((Ideal.span {(s : R)} • ⊤ : Submodule R M) : Set M)) :
     IsOpen[latticeTopology S f] (Set.range f) := by
-  let _ := latticeTopology S f
-  have := isTopologicalAddGroup_latticeTopology S f
-  rw [← LinearMap.coe_range, ← Submodule.coe_toAddSubgroup]
-  exact AddSubgroup.isOpen_of_mem_nhds _
-    ((hasBasis_nhds_zero_latticeTopology S f).mem_of_mem (isOpenLattice_range hM))
+  rw [← LinearMap.coe_range]
+  exact (isOpenLattice_range hM).isOpen
 
 /-- **The lattice topology of an adic module.** If the submodules `s • M` with `s ∈ S` form a
 basis of neighbourhoods of zero in `M`, as for the `S`-adic topology, then the submodules
