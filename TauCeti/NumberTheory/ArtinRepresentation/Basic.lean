@@ -142,6 +142,12 @@ theorem toRepresentation_apply (ρ : ArtinRep F V) (g : Field.absoluteGaloisGrou
     ρ.toRepresentation g v = ρ g v :=
   (rfl)
 
+/-- The operators of the underlying linear representation are the linear maps underlying the
+operators of `ρ`. -/
+theorem toRepresentation_apply_eq_coe (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F) :
+    ρ.toRepresentation g = (ρ g : V →ₗ[ℂ] V) :=
+  LinearMap.ext (toRepresentation_apply ρ g)
+
 /-- An Artin representation is determined by its underlying linear representation. -/
 theorem toRepresentation_injective :
     Function.Injective (toRepresentation : ArtinRep F V → _) :=
@@ -383,6 +389,20 @@ theorem mem_ker_iff_character_eq (ρ : ArtinRep F V) {g : Field.absoluteGaloisGr
   rw [mem_ker, ContRepresentation.character_one, character_apply,
     Module.End.trace_eq_finrank_iff Subgroup.index_ne_zero_of_finite hpow,
     ← ContinuousLinearMap.toLinearMap_one, ContinuousLinearMap.coe_inj]
+
+/-- **The character at an inverse is the complex conjugate of the character.** The operator `ρ g`
+has finite order, so its eigenvalues are roots of unity and its inverse is a power of it. -/
+theorem character_inv (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F) :
+    ρ.character g⁻¹ = starRingEnd ℂ (ρ.character g) := by
+  have hn : ρ.ker.index ≠ 0 := Subgroup.index_ne_zero_of_finite
+  have hpow : ρ.toRepresentation g ^ ρ.ker.index = 1 := ρ.toRepresentation_pow_index_ker g
+  -- The power `ρ g ^ (n - 1)` and `ρ g⁻¹` are both inverses of `ρ g`.
+  have hinv : ρ.toRepresentation g ^ (ρ.ker.index - 1) = ρ.toRepresentation g⁻¹ :=
+    left_inv_eq_right_inv ((pow_sub_one_mul hn _).trans hpow)
+      (by rw [← map_mul, mul_inv_cancel, map_one])
+  rw [character_apply, character_apply, ← toRepresentation_apply_eq_coe,
+    ← toRepresentation_apply_eq_coe,
+    Module.End.conj_trace_eq_trace_pow_sub_one hn hpow, hinv]
 
 /-- The character of the trivial Artin representation is the constant function at the dimension
 of `V`. -/
