@@ -14,11 +14,12 @@ import Mathlib.LinearAlgebra.Matrix.Rank
 
 Let `A` be a hermitian Gram matrix on `n`, graded by integer weights `w : n → ℤ` so that `A` pairs
 two basis vectors only if their weights add up to zero. A **part of grade zero**
-(`TauCeti.GradeZeroPart`) is a matrix `ι` embedding a Gram matrix `A₀` on `n₀` onto the span of
-the basis vectors of weight zero, with a bijection of `n₀` onto the indices of weight zero. If `A`
-and `A₀` are invertible, the basis vectors of positive weight span an isotropic frame `k`, and
-with the dual frame `l = A⁻¹ k` and `ι` they form an isotropic splitting of `A` over `A₀`
-(`TauCeti.GradeZeroPart.splitting`).
+(`TauCeti.GradeZeroPart`) is an `n × n₀` matrix `ι` that vanishes in the rows of nonzero weight and
+pulls `A` back to a Gram matrix `A₀` on `n₀`, with a bijection of `n₀` onto the indices of weight
+zero. For invertible `A₀` the columns of `ι` are independent, so `ι` embeds `A₀` onto the span of
+the basis vectors of weight zero. If `A` and `A₀` are invertible, the basis vectors of positive
+weight span an isotropic frame `k`, and with the dual frame `l = A⁻¹ k` and `ι` they form an
+isotropic splitting of `A` over `A₀` (`TauCeti.GradeZeroPart.splitting`).
 
 ## Main definitions
 
@@ -55,19 +56,20 @@ namespace TauCeti
 variable {K : Type*} [Field K] [StarRing K] {n n₀ : Type*} [Fintype n]
 
 /-- A **part of grade zero** of a Gram matrix `A` on `n` graded by integer weights `w`, where `A`
-pairs two basis vectors only if their weights add up to zero: a matrix `ι` embedding the Gram
-matrix `A₀` on `n₀` onto the span of the basis vectors of weight zero, together with a bijection
-of `n₀` onto the indices of weight zero. -/
+pairs two basis vectors only if their weights add up to zero: an `n × n₀` matrix `ι` that
+vanishes in the rows of nonzero weight and pulls `A` back to the Gram matrix `A₀` on `n₀`,
+together with a bijection of `n₀` onto the indices of weight zero. For invertible `A₀`, `ι` embeds
+`A₀` onto the span of the basis vectors of weight zero. -/
 structure GradeZeroPart (A : Matrix n n K) (A₀ : Matrix n₀ n₀ K) (w : n → ℤ) where
   /-- An injection that labels the indices of weight zero by `n₀`. -/
   index : n₀ ↪ n
   /-- The image of `index` is the set of indices of weight zero. -/
   mem_range_index (i : n) : i ∈ Set.range index ↔ w i = 0
-  /-- The matrix of the embedding of `A₀`. -/
+  /-- The matrix `ι`, with columns indexed by `n₀`. -/
   ι : Matrix n n₀ K
-  /-- The embedding has no component along basis vectors of nonzero weight. -/
+  /-- `ι` vanishes in the rows of nonzero weight. -/
   ι_eq_zero (a : n) (b : n₀) : w a ≠ 0 → ι a b = 0
-  /-- The embedding pulls `A` back to `A₀`. -/
+  /-- `ι` pulls `A` back to `A₀`. -/
   gram_ι : ιᴴ * A * ι = A₀
   /-- `A` pairs two basis vectors only if their weights add up to zero. -/
   add_eq_zero_of_ne_zero (a b : n) : A a b ≠ 0 → w a + w b = 0
