@@ -17,7 +17,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 Let `ν` be a character of the norm-one ideles that is tame for `(𝔪, χ)`, and let `S`, the set of
 places dividing `𝔪`, contain no place together with its conjugate. Then the local character of `ν`
 on `∏_{v ∈ S} 𝒪_v` is `χ`, extended by zero, at the reduction modulo `𝔪`
-(`TauCeti.CMType.IsTameFor.coe_semilocalIntegerCharacter`,
+(`TauCeti.CMType.IsTameFor.semilocalIntegerCharacter_eq_compLocalHom`,
 `TauCeti.CMType.IsTameFor.semilocalIntegerCharacter_apply`).
 
 ## References
@@ -46,18 +46,15 @@ namespace IsTameFor
 
 /-- If `ν` is tame for `(𝔪, χ)` and `S`, the set of places dividing `𝔪`, contains no place together
 with its conjugate, then the local character of `ν` on `∏_{v ∈ S} 𝒪_v` is `χ`, extended by zero,
-composed with the reduction modulo `𝔪`. -/
-theorem coe_semilocalIntegerCharacter (h : Φ.IsTameFor 𝔪 ν d χ)
+composed with the reduction modulo `𝔪`. The reduction is a local homomorphism by
+`isLocalHom_piIntegersQuotient`. -/
+theorem semilocalIntegerCharacter_eq_compLocalHom (h : Φ.IsTameFor 𝔪 ν d χ)
     {S : Finset (HeightOneSpectrum (𝓞 E))} (hS : ∀ v, v ∈ S ↔ 𝔪 ≤ v.asIdeal)
-    (hconj : ∀ v ∈ S, v.conjPlace ∉ S) :
-    ⇑(semilocalIntegerCharacter S.finite_toSet ν) =
-      quotientCompletedIdealMulChar E h.ne_bot χ ∘ piIntegersQuotient fun v hv ↦ (hS v).2 hv := by
-  have := isLocalHom_piIntegersQuotient (K := E) (S := S) (fun v hv ↦ (hS v).2 hv)
-    fun v hv ↦ (hS v).1 hv
+    (hconj : ∀ v ∈ S, v.conjPlace ∉ S)
+    [IsLocalHom (piIntegersQuotient (K := E) (S := S) fun v hv ↦ (hS v).2 hv)] :
+    semilocalIntegerCharacter S.finite_toSet ν = (quotientCompletedIdealMulChar E h.ne_bot
+      χ).compLocalHom (piIntegersQuotient (K := E) (S := S) fun v hv ↦ (hS v).2 hv) := by
   -- both sides vanish off the units, so it suffices to compare them on units
-  suffices heq : semilocalIntegerCharacter S.finite_toSet ν = (quotientCompletedIdealMulChar E
-      h.ne_bot χ).compLocalHom (piIntegersQuotient (K := E) (S := S) fun v hv ↦ (hS v).2 hv) by
-    rw [heq]; rfl
   obtain ⟨-, Q, hQ, ψ, hν, -, rfl⟩ := CMType.isTameFor_iff.1 h
   obtain rfl : Q = S := Finset.ext fun v ↦ (hQ v).trans (hS v).symm
   refine MulChar.ext fun t ↦ ?_
@@ -78,8 +75,11 @@ theorem semilocalIntegerCharacter_apply (h : Φ.IsTameFor 𝔪 ν d χ)
     {S : Finset (HeightOneSpectrum (𝓞 E))} (hS : ∀ v, v ∈ S ↔ 𝔪 ≤ v.asIdeal)
     (hconj : ∀ v ∈ S, v.conjPlace ∉ S) (x : piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))) :
     semilocalIntegerCharacter S.finite_toSet ν x =
-      quotientCompletedIdealMulChar E h.ne_bot χ (piIntegersQuotient (fun v hv ↦ (hS v).2 hv) x) :=
-  congrFun (h.coe_semilocalIntegerCharacter hS hconj) x
+      quotientCompletedIdealMulChar E h.ne_bot χ
+        (piIntegersQuotient (fun v hv ↦ (hS v).2 hv) x) := by
+  have := isLocalHom_piIntegersQuotient (K := E) (S := S) (fun v hv ↦ (hS v).2 hv)
+    fun v hv ↦ (hS v).1 hv
+  rw [h.semilocalIntegerCharacter_eq_compLocalHom hS hconj, MulChar.compLocalHom_apply]
 
 end IsTameFor
 

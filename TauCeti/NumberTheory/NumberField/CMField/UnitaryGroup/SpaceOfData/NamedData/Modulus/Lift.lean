@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Sem
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Residue.MatrixLift
 
 /-!
-# Matched functions modulo an ideal, on the completions at the ramified places
+# Matched functions modulo an ideal, on the completions at the places dividing it
 
 Let `𝔪` be a nonzero ideal of the ring of integers of a CM field `E` and `S` the set of places that
 divide it. A function of matrices over `Ô ⧸ 𝔪Ô` lifts to a function of matrices over
@@ -88,10 +88,7 @@ theorem CMType.IsTameFor.areMatrixPartners_piIntegersQuotientLift (h : Φ.IsTame
         fun i ↦ y i.1 i.2) := by
   have := isLocalHom_piIntegersQuotient (K := E) (S := S) (fun v hv ↦ (hS v).2 hv)
     fun v hv ↦ (hS v).1 hv
-  have hχ : semilocalIntegerCharacter S.finite_toSet ν = (quotientCompletedIdealMulChar E h.ne_bot
-      χ).compLocalHom (piIntegersQuotient (K := E) (S := S) fun v hv ↦ (hS v).2 hv) :=
-    DFunLike.coe_injective (h.coe_semilocalIntegerCharacter hS hconj)
-  rw [hχ]
+  rw [h.semilocalIntegerCharacter_eq_compLocalHom hS hconj]
   simp only [piIntegersQuotientLift_apply]
   exact hm.matrixLift_of_top _ (piIntegersQuotient_surjective _)
 
