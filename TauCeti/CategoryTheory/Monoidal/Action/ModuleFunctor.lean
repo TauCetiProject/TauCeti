@@ -277,19 +277,32 @@ theorem tensorObj_eq_comp : F ⊗ G = comp G F := (rfl)
 theorem tensorUnit_eq_id : 𝟙_ (ModuleFunctor R C M M) = id := (rfl)
 
 /-- The underlying functor of the tensor unit is the identity functor. -/
-@[simp] theorem tensorUnit_toFunctor : (𝟙_ (ModuleFunctor R C M M)).toFunctor = 𝟭 M := (rfl)
+@[simp] theorem tensorUnit_toFunctor : (𝟙_ (ModuleFunctor R C M M)).toFunctor = 𝟭 M :=
+  id_toFunctor
+
+/-- The lax lineator of the tensor unit is the identity. -/
+@[simp] theorem tensorUnit_μₗ (c : C) (x : M) :
+    Functor.LaxLeftLinear.μₗ (𝟙_ (ModuleFunctor R C M M)).toFunctor c x = 𝟙 (c ⊙ₗ x) :=
+  id_μₗ c x
+
+/-- The oplax lineator of the tensor unit is the identity. -/
+@[simp] theorem tensorUnit_δₗ (c : C) (x : M) :
+    Functor.OplaxLeftLinear.δₗ (𝟙_ (ModuleFunctor R C M M)).toFunctor c x = 𝟙 (c ⊙ₗ x) :=
+  id_δₗ c x
 
 /-- The lax lineator of `F ⊗ G` applies the lineator of `F` and then `F` to that of `G`. -/
 @[simp] theorem tensorObj_μₗ (c : C) (x : M) :
     Functor.LaxLeftLinear.μₗ (F ⊗ G).toFunctor c x =
       Functor.LaxLeftLinear.μₗ F.toFunctor c (G.toFunctor.obj x) ≫
-        F.toFunctor.map (Functor.LaxLeftLinear.μₗ G.toFunctor c x) := (rfl)
+        F.toFunctor.map (Functor.LaxLeftLinear.μₗ G.toFunctor c x) :=
+  comp_μₗ G F c x
 
 /-- The oplax lineator of `F ⊗ G` applies `F` to the lineator of `G` and then that of `F`. -/
 @[simp] theorem tensorObj_δₗ (c : C) (x : M) :
     Functor.OplaxLeftLinear.δₗ (F ⊗ G).toFunctor c x =
       F.toFunctor.map (Functor.OplaxLeftLinear.δₗ G.toFunctor c x) ≫
-        Functor.OplaxLeftLinear.δₗ F.toFunctor c (G.toFunctor.obj x) := (rfl)
+        Functor.OplaxLeftLinear.δₗ F.toFunctor c (G.toFunctor.obj x) :=
+  comp_δₗ G F c x
 
 variable {F G}
 
