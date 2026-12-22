@@ -12,7 +12,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.Splitting
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum.WeilAction
-import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 
 /-!
 # Translating the small theta integral by finite points

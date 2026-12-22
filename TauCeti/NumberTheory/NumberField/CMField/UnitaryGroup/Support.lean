@@ -299,7 +299,9 @@ theorem star_det_cutGL_preimage_conjPlace
     rw [IsIdempotentElem.val_cutGL, IsIdempotentElem.val_cutGL, FiniteAdeleRing.star_indicatorOne,
       Function.Involutive.preimage conjPlace_conjPlace S]
   rw [← map_inv, ← hstar]
-  exact Units.ext (det_conjTranspose _).symm
+  ext
+  rw [Units.coe_star, GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply,
+    Units.coe_star, star_eq_conjTranspose, det_conjTranspose]
 
 /-- For `g ∈ K₀`, the determinant of the cut of `g` along an idempotent finite adele `e`, such as
 the indicator `e_S` of a set `S` of finite places, is an everywhere-integral finite idele. -/
