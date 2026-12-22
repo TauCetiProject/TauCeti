@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.MeasureTheory.Integral.Gamma
 
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
@@ -40,6 +43,8 @@ The whole-line absolute real-power moments are also characterized and evaluated.
   valid for all `b : ℝ`.
 * `TauCeti.integral_pow_two_mul_mul_exp_neg_sq_div_two`: the even moments of the standard
   Gaussian weight, `∫ x ^ (2 * m) * exp (-x ^ 2 / 2) dx = √(2π) (2m - 1)‼`.
+* `Polynomial.integrable_eval_mul_exp_neg_mul_sq`: for `0 < b`, every real or complex polynomial
+  evaluated on the real line, times `exp (-b * x ^ 2)`, is integrable over the whole line.
 -/
 
 public section
@@ -47,7 +52,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped ENNReal Nat
+open scoped ENNReal Nat Polynomial
 
 namespace TauCeti
 
@@ -174,5 +179,20 @@ theorem integral_pow_two_mul_mul_exp_neg_sq_div_two (m : ℕ) :
   norm_num
 
 end TauCeti
+
+namespace Polynomial
+
+/-- Every polynomial over `ℝ` or `ℂ`, evaluated on the real line and multiplied by the Gaussian
+weight `exp (-b * x ^ 2)` with `0 < b`, is integrable over the whole line. -/
+theorem integrable_eval_mul_exp_neg_mul_sq {𝕜 : Type*} [RCLike 𝕜] (q : 𝕜[X]) {b : ℝ}
+    (hb : 0 < b) : Integrable fun x : ℝ => q.eval (x : 𝕜) * (Real.exp (-b * x ^ 2) : 𝕜) := by
+  simp_rw [eval_eq_sum, sum_def, Finset.sum_mul]
+  refine integrable_finsetSum _ fun k _ => ?_
+  simp_rw [mul_assoc, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul]
+  refine (Integrable.ofReal ?_).const_mul _
+  simpa only [Real.rpow_natCast] using
+    integrable_rpow_mul_exp_neg_mul_sq hb (s := k) (by linarith [Nat.cast_nonneg (α := ℝ) k])
+
+end Polynomial
 
 end
