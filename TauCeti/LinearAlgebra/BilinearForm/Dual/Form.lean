@@ -42,6 +42,8 @@ value `1/2`, so it is not integral; here `e = 2`, and `2 E^∨ = E₀^∨` is pr
 ## Main results
 
 * `LinearMap.BilinForm.dualForm_toDual_toDual`: `Q^∨(Q♭ x, Q♭ y) = Q(x, y)`.
+* `LinearMap.BilinForm.dualForm_comp_comp`: a map preserving `Q` preserves `Q^∨` on pulled-back
+  covectors.
 * `LinearMap.BilinForm.comp_scaledDualPreimage`: `Q` pulls back along `η ↦ y_η` to `a` times
   the integral form `a Q^∨`.
 * `LinearMap.BilinForm.algebraMap_scaledDualForm`: `a Q^∨` restricts to the integral form.
@@ -120,6 +122,18 @@ theorem dualForm_smul {c : K} (hc : c ≠ 0) (hcQ : (c • Q).Nondegenerate) :
   obtain ⟨y, rfl⟩ := (Q.toDual hQ).surjective η
   rw [LinearMap.smul_apply, LinearMap.smul_apply, dualForm_apply_toDual_right, ← h,
     dualForm_apply_toDual_right, map_smul]
+
+/-- **The dual form is invariant under orthogonal maps.** If `f` preserves `Q`, then
+`Q^∨(ξ ∘ f, η ∘ f) = Q^∨(ξ, η)`: pulling covectors back along `f` preserves the dual form. -/
+theorem dualForm_comp_comp {f : V →ₗ[K] V} (hf : Q.IsOrthogonal f) (ξ η : Dual K V) :
+    Q.dualForm hQ (ξ ∘ₗ f) (η ∘ₗ f) = Q.dualForm hQ ξ η := by
+  have key (w : V) : Q.toDual hQ (f w) ∘ₗ f = Q.toDual hQ w :=
+    LinearMap.ext fun v ↦ by rw [LinearMap.comp_apply, toDual_def, toDual_def, hf w v]
+  have hsurj : Function.Surjective f := LinearMap.injective_iff_surjective.1 fun a b hab ↦
+    (Q.toDual hQ).injective (by rw [← key a, ← key b, hab])
+  obtain ⟨w, rfl⟩ := ((Q.toDual hQ).surjective.comp hsurj) η
+  rw [Function.comp_apply, key, dualForm_apply_toDual_right, dualForm_apply_toDual_right,
+    LinearMap.comp_apply]
 
 end Field
 
