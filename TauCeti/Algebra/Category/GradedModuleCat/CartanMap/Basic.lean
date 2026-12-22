@@ -197,6 +197,12 @@ instance : (gradedFiniteModules 𝒜).IsClosedUnderIsomorphisms where
     exact Module.Finite.equiv
       (((GradedModuleCat.toModuleCat (𝒜 := 𝒜)).mapIso e).toLinearEquiv)
 
+/-- A graded quotient of a finitely generated graded module is finitely generated. -/
+instance : (gradedFiniteModules 𝒜).IsClosedUnderQuotients where
+  prop_of_epi {M N} f _ hM := by
+    let _ : Module.Finite A M := hM
+    exact Module.Finite.of_surjective f.hom ((GradedModuleCat.epi_iff_surjective f).1 inferInstance)
+
 /-- A retract of a finite graded projective is a finite graded projective: its underlying module is
 a direct summand of a finitely generated projective module. -/
 instance : (gradedFiniteProjectiveModules 𝒜).IsStableUnderRetracts where

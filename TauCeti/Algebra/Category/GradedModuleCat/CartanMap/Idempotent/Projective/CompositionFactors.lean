@@ -26,10 +26,10 @@ The field need not split the simple modules.
 
 ## Main results
 
-* `TauCeti.coeff_gradedProjectiveSimplePairing_of_left_eq_card`: the graded multiplicity pairing
-  counts composition factors.
-* `TauCeti.coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_eq_card`: the graded
-  Cartan matrix of the graded projectives `A eⱼ` counts their composition factors.
+* `TauCeti.coeff_gradedProjectiveSimplePairing_of_left_eq_compositionMultiplicity`: the graded
+  multiplicity pairing counts composition factors.
+* `coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_eq_compositionMultiplicity`:
+  the graded Cartan matrix of the graded projectives `A eⱼ` counts their composition factors.
 
 ## References
 
@@ -88,16 +88,14 @@ local notation "S" => (fun i : I ↦
 /-- **The graded multiplicity pairing counts composition factors**: for every graded composition
 series `s` of a finite graded module `M` from `⊥` to `⊤`, the coefficient of `qᵈ` in `⟨[A eᵢ], [M]⟩`
 is the number of factors of `s` isomorphic to `Sᵢ{d}`. -/
-theorem coeff_gradedProjectiveSimplePairing_of_left_eq_card
+theorem coeff_gradedProjectiveSimplePairing_of_left_eq_compositionMultiplicity
     (M : (gradedFiniteModules 𝒜).FullSubcategory)
     (s : CompositionSeries (Subobject M.obj)) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤) (i : I) (d : ℤ) :
     (gradedProjectiveSimplePairing hneg he he₀ hprim hnoniso (LaurentK0.of.{uA} _ (P i))
         (LaurentK0.of.{uA} _ M)).coeff d =
-      Nat.card {l : Fin s.length // Nonempty
-        (cokernel (Subobject.ofLE (s l.castSucc) (s l.succ) (s.step l).le) ≅
-          (S i).obj.shiftObj d)} := by
+      Subobject.compositionMultiplicity s ((S i).obj.shiftObj d) := by
   rw [gradedProjectiveSimplePairing_of_left]
-  exact coeff_repr_laurentK0_of_eq_card
+  exact coeff_repr_laurentK0_of_eq_compositionMultiplicity
     (isExhaustiveGradedSimpleFamily_gradedPositiveMulQuotient_of_isPrimitiveIdempotent hneg he he₀
       hprim) (bS) (gradedIdempotentHeadBasisOfPrimitive_apply hneg he he₀ hprim hnoniso)
     M s h₀ h₁ i d
@@ -106,14 +104,13 @@ theorem coeff_gradedProjectiveSimplePairing_of_left_eq_card
 composition series `s` of `A eⱼ` from `⊥` to `⊤`, the coefficient of `qᵈ` in the `(i, j)` entry of
 the graded Cartan matrix in the bases `[A eⱼ]` and `[Sᵢ]` is the number of factors of `s` isomorphic
 to `Sᵢ{d}`. -/
-theorem coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_eq_card (j : I)
-    (s : CompositionSeries (Subobject (P j).obj)) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤) (i : I)
-    (d : ℤ) :
+theorem
+    coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_eq_compositionMultiplicity
+    (j : I) (s : CompositionSeries (Subobject (P j).obj)) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤)
+    (i : I) (d : ℤ) :
     (gradedCartanMatrix 𝒜 (bP) (bS) i j).coeff d =
-      Nat.card {l : Fin s.length // Nonempty
-        (cokernel (Subobject.ofLE (s l.castSucc) (s l.succ) (s.step l).le) ≅
-          (S i).obj.shiftObj d)} :=
-  coeff_gradedCartanMatrix_eq_card
+      Subobject.compositionMultiplicity s ((S i).obj.shiftObj d) :=
+  coeff_gradedCartanMatrix_eq_compositionMultiplicity
     (isExhaustiveGradedSimpleFamily_gradedPositiveMulQuotient_of_isPrimitiveIdempotent hneg he he₀
       hprim) (bP) (bS) (gradedIdempotentHeadBasisOfPrimitive_apply hneg he he₀ hprim hnoniso)
     j (P j) (gradedIdempotentProjectiveBasisOfPrimitive_apply _ _ _ _ j) s h₀ h₁ i d

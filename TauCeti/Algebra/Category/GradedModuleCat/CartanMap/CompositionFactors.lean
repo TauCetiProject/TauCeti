@@ -20,7 +20,9 @@ Let `A` be a graded algebra over a commutative ring `k`, with homogeneous pieces
 abelian category of graded modules, so a graded composition series of `M` is a Mathlib
 `CompositionSeries (Subobject M)` running from `⊥` to `⊤`, and its factors are the cokernels of the
 inclusions of consecutive terms. A graded module of finite length has such a series
-(`TauCeti.GradedModuleCat.exists_compositionSeries_of_isNoetherian_isArtinian`).
+(`TauCeti.GradedModuleCat.exists_compositionSeries_of_isNoetherian_isArtinian`). The number of
+factors of a series `s` that are isomorphic to a graded module `S` is
+`CategoryTheory.Subobject.compositionMultiplicity s S`.
 
 Suppose that the classes `[Sᵢ]` of a family of finite graded modules form a `ℤ[q,q⁻¹]`-basis of the
 graded Grothendieck group, and that every simple finite graded module is a shift `Sᵢ{d}`. Then the
@@ -42,9 +44,10 @@ hypothesis is needed, and the `Sᵢ` need not be concentrated in one degree.
 
 * `TauCeti.laurentK0_of_eq_sum_cokernel`: the class of a finite graded module is the sum of the
   classes of the successive quotients of a finite chain of finite graded submodules.
-* `TauCeti.coeff_repr_laurentK0_of_eq_card`: the coordinates of `[M]` in a basis of classes `[Sᵢ]`
-  count composition factors.
-* `TauCeti.coeff_gradedCartanMatrix_eq_card` and `TauCeti.gradedCartanMatrix_apply_eq_finsum_card`:
+* `TauCeti.coeff_repr_laurentK0_of_eq_compositionMultiplicity`: the coordinates of `[M]` in a basis
+  of classes `[Sᵢ]` count composition factors.
+* `TauCeti.coeff_gradedCartanMatrix_eq_compositionMultiplicity` and
+  `TauCeti.gradedCartanMatrix_apply_eq_finsum_compositionMultiplicity`:
   **the entries of the graded Cartan matrix are graded composition multiplicities**, coefficientwise
   and as Laurent polynomials.
 
@@ -71,15 +74,6 @@ variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
 
 /-! ### Classes of filtered graded modules -/
 
-/-- The quotient `B' / B` of graded submodules is finitely generated when `B'` is. -/
-theorem gradedFiniteModules_cokernel_ofLE {M : GradedModuleCat.{uA} 𝒜} {B B' : Subobject M}
-    (h : B ≤ B') (hB' : gradedFiniteModules 𝒜 (B' : GradedModuleCat.{uA} 𝒜)) :
-    gradedFiniteModules 𝒜 (cokernel (Subobject.ofLE B B' h)) := by
-  have := gradedFiniteModules_iff.1 hB'
-  exact gradedFiniteModules_iff.2 <|
-    Module.Finite.of_surjective (cokernel.π (Subobject.ofLE B B' h)).hom
-      ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)
-
 /-- **The class of a filtered graded module is the sum of the classes of its factors.** For a
 chain `⊥ = s 0 ≤ ⋯ ≤ s n = ⊤` of finitely generated graded submodules of `M`, the class of `M` in
 the graded Grothendieck group is the sum of the classes of the quotients `s (i + 1) / s i`. -/
@@ -90,18 +84,19 @@ theorem laurentK0_of_eq_sum_cokernel (M : (gradedFiniteModules 𝒜).FullSubcate
     LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) M =
       ∑ i : Fin n, LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜)
         ⟨cokernel (Subobject.ofLE (s i.castSucc) (s i.succ) (hs i.castSucc_le_succ)),
-          gradedFiniteModules_cokernel_ofLE _ (hfin i.succ)⟩ := by
+          (gradedFiniteModules 𝒜).prop_of_epi (cokernel.π _) (hfin i.succ)⟩ := by
   -- The class `c i` of the term `s i`; the factors have class `c (i + 1) - c i`.
   let c (i : Fin (n + 1)) := LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜)
     ⟨(s i : GradedModuleCat.{uA} 𝒜), hfin i⟩
   have hstep (i : Fin n) :
       LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜)
         ⟨cokernel (Subobject.ofLE (s i.castSucc) (s i.succ) (hs i.castSucc_le_succ)),
-          gradedFiniteModules_cokernel_ofLE _ (hfin i.succ)⟩ = c i.succ - c i.castSucc := by
+          (gradedFiniteModules 𝒜).prop_of_epi (cokernel.π _) (hfin i.succ)⟩ =
+        c i.succ - c i.castSucc := by
     let f := Subobject.ofLE (s i.castSucc) (s i.succ) (hs i.castSucc_le_succ)
     let T : ShortComplex (gradedFiniteModules 𝒜).FullSubcategory :=
       ShortComplex.mk (X₁ := ⟨_, hfin i.castSucc⟩) (X₂ := ⟨_, hfin i.succ⟩)
-        (X₃ := ⟨cokernel f, gradedFiniteModules_cokernel_ofLE _ (hfin i.succ)⟩)
+        (X₃ := ⟨cokernel f, (gradedFiniteModules 𝒜).prop_of_epi (cokernel.π _) (hfin i.succ)⟩)
         (ObjectProperty.homMk f) (ObjectProperty.homMk (cokernel.π f))
         ((gradedFiniteModules 𝒜).ι.map_injective (by simp))
     have hT : (gradedFiniteModulesExactStructure 𝒜).Conflation T :=
@@ -179,7 +174,7 @@ family of graded simples up to shift whose classes form a basis of the graded Gr
 finite graded modules. For every graded composition series `s` of `M` from `⊥` to `⊤`, the
 coefficient of `qᵈ` in the `i`th coordinate of `[M]` is the number of factors of `s` isomorphic to
 `Sᵢ{d}`. -/
-theorem coeff_repr_laurentK0_of_eq_card
+theorem coeff_repr_laurentK0_of_eq_compositionMultiplicity
     {S : I → (gradedFiniteModules 𝒜).FullSubcategory} (hS : IsExhaustiveGradedSimpleFamily S)
     (b : Module.Basis I (LaurentPolynomial ℤ)
       (LaurentK0.{uA} (gradedFiniteModulesExactStructure 𝒜)))
@@ -187,17 +182,16 @@ theorem coeff_repr_laurentK0_of_eq_card
     (M : (gradedFiniteModules 𝒜).FullSubcategory)
     (s : CompositionSeries (Subobject M.obj)) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤) (i : I) (d : ℤ) :
     (b.repr (LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) M) i).coeff d =
-      Nat.card {l : Fin s.length // Nonempty
-        (cokernel (Subobject.ofLE (s l.castSucc) (s l.succ) (s.step l).le) ≅
-          (S i).obj.shiftObj d)} := by
+      Subobject.compositionMultiplicity s ((S i).obj.shiftObj d) := by
   classical
   have hfin := gradedFiniteModules_compositionSeries s h₀
   rw [laurentK0_of_eq_sum_cokernel M s s.strictMono.monotone hfin h₀ h₁, map_sum,
     _root_.sum_apply, AddMonoidAlgebra.coeff_sum, _root_.sum_apply,
-    Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter, Nat.cast_sum]
+    Subobject.compositionMultiplicity_def, Nat.card_eq_fintype_card, Fintype.card_subtype,
+    Finset.card_filter, Nat.cast_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   obtain ⟨j, d', ⟨e⟩⟩ := (isExhaustiveGradedSimpleFamily_iff S).1 hS
-    ⟨_, gradedFiniteModules_cokernel_ofLE (s.step l).le (hfin l.succ)⟩
+    ⟨_, (gradedFiniteModules 𝒜).prop_of_epi (cokernel.π _) (hfin l.succ)⟩
     (simple_cokernel_ofLE_of_covBy (s.step l))
   rw [coeff_repr_of_iso_shiftObj b hb _ e, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
 
@@ -207,7 +201,7 @@ variable {J : Type uJ} [Fintype J] [Finite I]
 projective basis vector is the class of a graded projective `P`, then the coefficient of `qᵈ` in the
 `(i, j)` entry is `[P : Sᵢ{d}]`, the number of factors isomorphic to `Sᵢ{d}` in any graded
 composition series of `P` from `⊥` to `⊤`. -/
-theorem coeff_gradedCartanMatrix_eq_card
+theorem coeff_gradedCartanMatrix_eq_compositionMultiplicity
     {S : I → (gradedFiniteModules 𝒜).FullSubcategory} (hS : IsExhaustiveGradedSimpleFamily S)
     (bP : Module.Basis J (LaurentPolynomial ℤ)
       (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)))
@@ -218,18 +212,16 @@ theorem coeff_gradedCartanMatrix_eq_card
     (hj : bP j = LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) P)
     (s : CompositionSeries (Subobject P.obj)) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤) (i : I) (d : ℤ) :
     (gradedCartanMatrix 𝒜 bP bM i j).coeff d =
-      Nat.card {l : Fin s.length // Nonempty
-        (cokernel (Subobject.ofLE (s l.castSucc) (s l.succ) (s.step l).le) ≅
-          (S i).obj.shiftObj d)} := by
+      Subobject.compositionMultiplicity s ((S i).obj.shiftObj d) := by
   rw [gradedCartanMatrix_apply_of 𝒜 bP bM i j P.obj P.property hj]
-  exact coeff_repr_laurentK0_of_eq_card hS bM hbM
+  exact coeff_repr_laurentK0_of_eq_compositionMultiplicity hS bM hbM
     ⟨P.obj, gradedFiniteProjectiveModules_le_finiteModules _ P.property⟩ s h₀ h₁ i d
 
 /-- **The graded Cartan matrix as a matrix of Laurent polynomials**: its `(i, j)` entry is the
 graded multiplicity `∑_d [P : Sᵢ{d}] qᵈ`, where `[P : Sᵢ{d}]` is the number of factors isomorphic to
 `Sᵢ{d}` in any graded composition series of `P` from `⊥` to `⊤`. Only finitely many terms are
 nonzero. -/
-theorem gradedCartanMatrix_apply_eq_finsum_card
+theorem gradedCartanMatrix_apply_eq_finsum_compositionMultiplicity
     {S : I → (gradedFiniteModules 𝒜).FullSubcategory} (hS : IsExhaustiveGradedSimpleFamily S)
     (bP : Module.Basis J (LaurentPolynomial ℤ)
       (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)))
@@ -240,10 +232,9 @@ theorem gradedCartanMatrix_apply_eq_finsum_card
     (hj : bP j = LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) P)
     (s : CompositionSeries (Subobject P.obj)) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤) (i : I) :
     gradedCartanMatrix 𝒜 bP bM i j =
-      ∑ᶠ d : ℤ, Nat.card {l : Fin s.length // Nonempty
-        (cokernel (Subobject.ofLE (s l.castSucc) (s l.succ) (s.step l).le) ≅
-          (S i).obj.shiftObj d)} • (T d : LaurentPolynomial ℤ) := by
-  have h := coeff_gradedCartanMatrix_eq_card hS bP bM hbM j P hj s h₀ h₁ i
+      ∑ᶠ d : ℤ, Subobject.compositionMultiplicity s ((S i).obj.shiftObj d) •
+        (T d : LaurentPolynomial ℤ) := by
+  have h := coeff_gradedCartanMatrix_eq_compositionMultiplicity hS bP bM hbM j P hj s h₀ h₁ i
   generalize gradedCartanMatrix 𝒜 bP bM i j = f at h ⊢
   rw [finsum_eq_sum_of_support_subset (s := f.coeff.support) _
     fun d hd ↦ ?_]
