@@ -74,9 +74,16 @@ theorem IsLeftResolution.corestrict {D : Type x} [AddCommMonoid D] [Module R D] 
     {V : FGComoduleCat.{u, v, w} R C} {ε : K.X 0 ⟶ V} (h : IsLeftResolution ε) :
     IsLeftResolution (K := ((FGComoduleCat.corestrict f).mapHomologicalComplex _).obj K)
       ((FGComoduleCat.corestrict f).map ε) where
+  -- By definition, `corestrict f` changes neither the underlying modules nor the underlying
+  -- functions of morphisms (`corestrict_obj_coe` and `corestrict_map_apply`). So each condition for
+  -- the images under `corestrict f` is the condition for the original morphisms.
   surjective := h.surjective
-  exact_zero := h.exact_zero
-  exact_succ := h.exact_succ
+  exact_zero := by
+    rw [Functor.mapHomologicalComplex_obj_d]
+    exact h.exact_zero
+  exact_succ n := by
+    rw [Functor.mapHomologicalComplex_obj_d, Functor.mapHomologicalComplex_obj_d]
+    exact h.exact_succ n
 
 section Kernel
 

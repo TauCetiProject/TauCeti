@@ -29,9 +29,9 @@ finite comodules, where both are characterized by matrix coefficients.
 * `TauCeti.IsSumOfUnits.of_iso`: the property is invariant under isomorphism.
 * `TauCeti.isSumOfUnits_tensorUnit`: the unit is a sum of units.
 * `TauCeti.IsSumOfUnits.subquotientHull_tensorUnit`: a sum of units lies in the hull of the unit.
-* `TauCeti.IsSumOfUnits.exists_tensor_iso_biproduct` and
-  `TauCeti.IsSumOfUnits.exists_iso_biproduct_tensor`: tensoring an object with a sum of units gives
-  a finite direct sum of copies of the object.
+* `TauCeti.IsSumOfUnits.exists_tensor_iso_biproduct_right` and
+  `TauCeti.IsSumOfUnits.exists_tensor_iso_biproduct_left`: tensoring an object with a sum of
+  units, on the right or on the left, gives a finite direct sum of copies of the object.
 * `CategoryTheory.Functor.map_isSumOfUnits`: strong monoidal functors preserving finite products
   send sums of units to sums of units.
 * `CategoryTheory.Equivalence.isSumOfUnits_obj_iff`: monoidal equivalences preserve and reflect
@@ -100,14 +100,14 @@ theorem IsSumOfUnits.subquotientHull_tensorUnit (h : IsSumOfUnits X) :
   exact subquotientHull.of_mono e.hom
 
 /-- Tensoring an object `Y` with a sum of units gives a finite direct sum of copies of `Y`. -/
-theorem IsSumOfUnits.exists_tensor_iso_biproduct [MonoidalPreadditive C] (h : IsSumOfUnits X)
+theorem IsSumOfUnits.exists_tensor_iso_biproduct_right [MonoidalPreadditive C] (h : IsSumOfUnits X)
     (Y : C) : ∃ (ι : Type) (_ : Finite ι), Nonempty (Y ⊗ X ≅ ⨁ fun _ : ι ↦ Y) := by
   obtain ⟨ι, _, ⟨e⟩⟩ := h
   exact ⟨ι, inferInstance, ⟨whiskerLeftIso Y e ≪≫ leftDistributor Y _ ≪≫
     biproduct.mapIso fun _ ↦ ρ_ Y⟩⟩
 
 /-- Tensoring a sum of units with an object `Y` gives a finite direct sum of copies of `Y`. -/
-theorem IsSumOfUnits.exists_iso_biproduct_tensor [MonoidalPreadditive C] (h : IsSumOfUnits X)
+theorem IsSumOfUnits.exists_tensor_iso_biproduct_left [MonoidalPreadditive C] (h : IsSumOfUnits X)
     (Y : C) : ∃ (ι : Type) (_ : Finite ι), Nonempty (X ⊗ Y ≅ ⨁ fun _ : ι ↦ Y) := by
   obtain ⟨ι, _, ⟨e⟩⟩ := h
   exact ⟨ι, inferInstance, ⟨whiskerRightIso e Y ≪≫ rightDistributor _ Y ≪≫

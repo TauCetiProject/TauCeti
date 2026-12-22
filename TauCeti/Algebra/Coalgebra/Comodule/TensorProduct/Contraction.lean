@@ -26,8 +26,8 @@ commutative, then `(N ⊗ M) ⊗ Mᵛ → N` is a morphism for every comodule `N
 ## Main definitions
 
 * `TauCeti.Comodule.Hom.contractLeft`: the evaluation `Mᵛ ⊗ M → R`, as a morphism of comodules.
-* `TauCeti.Comodule.Hom.contractRight`: the contraction `(N ⊗ M) ⊗ Mᵛ → N`, as a morphism of
-  comodules over a commutative Hopf algebra.
+* `TauCeti.Comodule.Hom.lTensorContractRight`: the contraction `(N ⊗ M) ⊗ Mᵛ → N`, as a morphism
+  of comodules over a commutative Hopf algebra.
 
 ## Main results
 
@@ -143,7 +143,7 @@ variable (R H M N) in
 /-- **Contraction on the right.** For a finite projective comodule `M` over a commutative Hopf
 algebra and a comodule `N`, the map `(n ⊗ m) ⊗ φ ↦ φ m • n` is a morphism of comodules from
 `(N ⊗ M) ⊗ Mᵛ` to `N`. -/
-def contractRight : Hom R H ((N ⊗[R] M) ⊗[R] Module.Dual R M) N where
+def lTensorContractRight : Hom R H ((N ⊗[R] M) ⊗[R] Module.Dual R M) N where
   toLinearMap := (TensorProduct.rid R N).toLinearMap ∘ₗ
     (_root_.contractRight R M).lTensor N ∘ₗ
       (TensorProduct.assoc R N M (Module.Dual R M)).toLinearMap
@@ -173,17 +173,17 @@ def contractRight : Hom R H ((N ⊗[R] M) ⊗[R] Module.Dual R M) N where
     simp
 
 /-- The linear map underlying the contraction contracts `M ⊗ Mᵛ` after reassociation. -/
-theorem contractRight_toLinearMap :
-    (contractRight R H M N).toLinearMap = (TensorProduct.rid R N).toLinearMap ∘ₗ
+theorem lTensorContractRight_toLinearMap :
+    (lTensorContractRight R H M N).toLinearMap = (TensorProduct.rid R N).toLinearMap ∘ₗ
       (_root_.contractRight R M).lTensor N ∘ₗ
         (TensorProduct.assoc R N M (Module.Dual R M)).toLinearMap :=
   (rfl)
 
 /-- The contraction sends `(n ⊗ m) ⊗ φ` to `φ m • n`. -/
 @[simp]
-theorem contractRight_tmul (n : N) (m : M) (φ : Module.Dual R M) :
-    contractRight R H M N (n ⊗ₜ[R] m ⊗ₜ[R] φ) = φ m • n := by
-  rw [← coe_toLinearMap, contractRight_toLinearMap]
+theorem lTensorContractRight_tmul (n : N) (m : M) (φ : Module.Dual R M) :
+    lTensorContractRight R H M N (n ⊗ₜ[R] m ⊗ₜ[R] φ) = φ m • n := by
+  rw [← coe_toLinearMap, lTensorContractRight_toLinearMap]
   simp
 
 end ContractRight

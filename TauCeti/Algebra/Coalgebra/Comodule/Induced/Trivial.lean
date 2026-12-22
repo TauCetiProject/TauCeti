@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.TensorIdentity
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Functor
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 import TauCeti.Algebra.Coalgebra.Comodule.Induced.LeftRegular
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Contraction
@@ -44,6 +43,8 @@ the regular representation of `G`.
 
 ## Main results
 
+* `TauCeti.Comodule.eq_tensorInducedTrivialLift_iff`: the morphism `W → M ⊗ O(G/H)` is the unique
+  one which recovers `p` on evaluation at the identity of `G`.
 * `TauCeti.Comodule.tensorDualInducedTrivialDesc_surjective`: the morphism `W ⊗ O(G/H)^∨ → M` is
   surjective if `p` is.
 * `TauCeti.HopfIdeal.IsNormal.fixedSubcomodule_corestrict_inducedTrivial_eq_top`: a normal subgroup
@@ -116,17 +117,19 @@ theorem fixedSubcomodule_corestrict_inducedTrivial_eq_top [Module.Flat R D]
   have hfc := h c ((one_tmul_mem_inducedTrivial_iff f).mp (hc ▸ t.property))
   refine Module.Flat.rTensor_preserves_injective_linearMap (M := D)
     (SMulMemClass.subtype (inducedTrivial f)) Subtype.val_injective ?_
-  rw [corestrict_coact_apply, ← LinearMap.lTensor_def, ← LinearMap.comp_apply,
-    LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
-    Subcomodule.subtype_rTensor_coact, hc,
-    cofree_coact_tmul, LinearMap.rTensor_tmul, SMulMemClass.subtype_apply, hc]
-  have key (y : C ⊗[R] C) : (f.toCoalgHom : C →ₗ[R] D).lTensor (R ⊗[R] C)
-      ((TensorProduct.assoc R R C C).symm (1 ⊗ₜ[R] y)) =
-        (TensorProduct.assoc R R C D).symm (1 ⊗ₜ[R] (f.toCoalgHom : C →ₗ[R] D).lTensor C y) := by
-    induction y with
-    | tmul a b => simp
-    | add a b ha hb => simp only [TensorProduct.tmul_add, map_add, ha, hb]
-  exact (key _).trans (by rw [hfc, TensorProduct.assoc_symm_tmul])
+  have key : (SMulMemClass.subtype (inducedTrivial f)).rTensor D (coact (R := R) (C := D) t) =
+      (TensorProduct.assoc R R C D).symm
+        (1 ⊗ₜ[R] (f.toCoalgHom : C →ₗ[R] D).lTensor C (Coalgebra.comul c)) :=
+    calc
+      _ = (f.toCoalgHom : C →ₗ[R] D).lTensor (R ⊗[R] C)
+          ((SMulMemClass.subtype (inducedTrivial f)).rTensor C (coact (R := R) (C := C) t)) := by
+        simp [LinearMap.rTensor_def, LinearMap.lTensor_def, TensorProduct.map_map]
+      _ = (f.toCoalgHom : C →ₗ[R] D).lTensor (R ⊗[R] C)
+          ((TensorProduct.assoc R R C C).symm (1 ⊗ₜ[R] Coalgebra.comul c)) := by
+        rw [Subcomodule.subtype_rTensor_coact, hc, cofree_coact_tmul]
+      _ = _ := by simp [LinearMap.lTensor_tensor]
+  rw [key, hfc, TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul, SMulMemClass.subtype_apply,
+    hc]
 
 variable (R C) in
 /-- The morphism `c ↦ 1 ⊗ c` from the regular comodule to the comodule induced from the trivial
@@ -210,16 +213,6 @@ variable {W : Type y} [AddCommMonoid W] [Module R W] [Comodule R C W]
 
 attribute [local instance] tensor
 
-/-- The right unitor `m ↦ m ⊗ 1`, as a morphism to the tensor product with the trivial
-comodule. -/
-private def ridSymmHom (M : Type x) [AddCommMonoid M] [Module R M] [Comodule R D M] :
-    letI : Comodule R D R := trivial
-    Hom R D M (M ⊗[R] R) :=
-  letI : Comodule R D R := trivial
-  { toLinearMap := (TensorProduct.rid R M).symm.toLinearMap
-    map_coact := LinearMap.ext fun m ↦ by
-      simpa using (tensorCombine_rid_symm (coact (R := R) (C := D) m)).symm }
-
 /-- Let `p : W → M` be a morphism of the corestrictions of two `C`-comodules along `f`. This is the
 morphism `W → M ⊗ O(G/H)` of `C`-comodules which corresponds to `p` under Frobenius reciprocity and
 the tensor identity `M ⊗ Ind_f R ≃ Ind_f (M ⊗ R)`. -/
@@ -231,7 +224,7 @@ def tensorInducedTrivialLift
   letI := Corestrict (M := W) f.toCoalgHom
   letI := Corestrict (M := M) f.toCoalgHom
   Hom.comp ((tensorInducedHom f M R).inverse (tensorInducedHom_bijective f))
-    (inducedLift f.toCoalgHom (Hom.comp (ridSymmHom M) p))
+    (inducedLift f.toCoalgHom (Hom.comp (Hom.ridSymm R D M) p))
 
 /-- Evaluation at the identity on the second factor recovers `p` from `tensorInducedTrivialLift`. -/
 theorem rid_lTensor_tensorInducedTrivialLift
@@ -248,16 +241,40 @@ theorem rid_lTensor_tensorInducedTrivialLift
   let := Corestrict (M := induced f.toCoalgHom (M ⊗[R] R)) f.toCoalgHom
   -- The tensor identity carries the lift to the lift given by Frobenius reciprocity.
   have h₁ : tensorInducedHom f M R (tensorInducedTrivialLift f p w) =
-      inducedLift f.toCoalgHom (Hom.comp (ridSymmHom M) p) w := by
+      inducedLift f.toCoalgHom (Hom.comp (Hom.ridSymm R D M) p) w := by
     rw [tensorInducedTrivialLift, Hom.comp_apply, Hom.apply_inverse_apply]
   have h₂ := inducedEval_tensorInducedHom f (tensorInducedTrivialLift f p w)
   have h₃ := congrArg (fun g ↦ g w)
-    ((inducedEquiv f.toCoalgHom).apply_symm_apply (Hom.comp (ridSymmHom M) p))
+    ((inducedEquiv f.toCoalgHom).apply_symm_apply (Hom.comp (Hom.ridSymm R D M) p))
   rw [inducedEquiv_symm_apply, inducedEquiv_apply, Hom.comp_apply, corestrictHom_apply] at h₃
   rw [h₁, h₃, inducedEval_toLinearMap] at h₂
-  rw [inducedTrivialEval, ← h₂]
-  -- By definition `Hom.comp (ridSymmHom M) p` acts as `w ↦ p w ⊗ 1`.
-  exact (TensorProduct.rid R M).apply_symm_apply (p w)
+  rw [inducedTrivialEval, ← h₂, Hom.comp_apply, Hom.ridSymm_apply, TensorProduct.rid_tmul, one_smul]
+
+/-- **Uniqueness of the lift.** A morphism `g : W → M ⊗ O(G/H)` of `C`-comodules is the lift of `p`
+exactly when evaluation at the identity on the second factor recovers `p` from it. -/
+theorem eq_tensorInducedTrivialLift_iff
+    (p : letI := Corestrict (M := W) f.toCoalgHom; letI := Corestrict (M := M) f.toCoalgHom
+      Hom R D W M) (g : Hom R C W (M ⊗[R] inducedTrivial f)) :
+    letI := Corestrict (M := W) f.toCoalgHom
+    letI := Corestrict (M := M) f.toCoalgHom
+    g = tensorInducedTrivialLift f p ↔
+      ∀ w, TensorProduct.rid R M ((inducedTrivialEval f).lTensor M (g w)) = p w := by
+  let : Comodule R D R := trivial
+  let := Corestrict (M := W) f.toCoalgHom
+  let := Corestrict (M := M) f.toCoalgHom
+  let := Corestrict (M := induced f.toCoalgHom R) f.toCoalgHom
+  let := Corestrict (M := induced f.toCoalgHom (M ⊗[R] R)) f.toCoalgHom
+  refine ⟨fun h w ↦ h ▸ rid_lTensor_tensorInducedTrivialLift f p w, fun h ↦ ?_⟩
+  -- By the tensor identity and Frobenius reciprocity, it suffices to compare evaluations.
+  have hcomp : Hom.comp (tensorInducedHom f M R) g =
+      Hom.comp (tensorInducedHom f M R) (tensorInducedTrivialLift f p) := by
+    refine (inducedEquiv f.toCoalgHom).injective (Hom.ext fun w ↦ ?_)
+    rw [inducedEquiv_apply, inducedEquiv_apply, Hom.comp_apply, Hom.comp_apply,
+      corestrictHom_apply, corestrictHom_apply, Hom.comp_apply, Hom.comp_apply,
+      inducedEval_tensorInducedHom, inducedEval_tensorInducedHom, inducedEval_toLinearMap]
+    exact (TensorProduct.rid R M).injective
+      ((h w).trans (rid_lTensor_tensorInducedTrivialLift f p w).symm)
+  exact Hom.ext fun w ↦ (tensorInducedHom_bijective f).injective (DFunLike.congr_fun hcomp w)
 
 end Hopf
 
@@ -279,7 +296,7 @@ def tensorDualInducedTrivialDesc
     (p : letI := Corestrict (M := W) f.toCoalgHom; letI := Corestrict (M := M) f.toCoalgHom
       Hom R D W M) :
     Hom R C (W ⊗[R] Module.Dual R (inducedTrivial f)) M :=
-  (Hom.contractRight R C (inducedTrivial f) M).comp
+  (Hom.lTensorContractRight R C (inducedTrivial f) M).comp
     (Hom.tensorMap (tensorInducedTrivialLift f p) (Hom.id R C _))
 
 /-- The morphism `W ⊗ O(G/H)^∨ → M` sends `w ⊗ φ` to the contraction of the lift of `w` with `φ`. -/

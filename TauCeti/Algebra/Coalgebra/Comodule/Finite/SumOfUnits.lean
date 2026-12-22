@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.FiberFunctor
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Functor
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.CategoryTheory.Monoidal.SumOfUnits
 
 /-!
@@ -27,6 +27,8 @@ retract of one; and in general it is a quotient of one.
 ## Main results
 
 * `TauCeti.FGComoduleCat.isSumOfUnits_of_fixedSubcomodule_eq_top`: the free case.
+* `TauCeti.FGComoduleCat.exists_isSumOfUnits_linearMap_surjective`: every finite module is the image
+  of a sum of units under a linear map.
 * `TauCeti.FGComoduleCat.exists_isSumOfUnits_nonempty_retract`: the projective case.
 * `TauCeti.FGComoduleCat.exists_isSumOfUnits_surjective`: the general case.
 * `TauCeti.FGComoduleCat.exists_nonempty_retract_tensor_biproduct`: tensoring with a projective
@@ -64,10 +66,14 @@ theorem ofFixed_hom_toLinearMap : (ofFixed hX g hg).hom.toLinearMap = g :=
 theorem ofFixed_apply (x : X) : ofFixed hX g hg x = g x :=
   Hom.ofFixed_apply hX g hg x
 
+/-- The morphism `ofFixed` is surjective if the given linear map is. -/
+theorem ofFixed_surjective (hs : Function.Surjective g) : Function.Surjective (ofFixed hX g hg) :=
+  fun y ↦ (hs y).imp fun x hx ↦ (ofFixed_apply hX g hg x).trans hx
+
 end OfFixed
 
 /-- The coaction of the tensor unit is trivial. -/
-theorem fixedSubcomodule_tensorUnit :
+theorem fixedSubcomodule_tensorUnit_eq_top :
     fixedSubcomodule R C (𝟙_ (FGComoduleCat.{u, v, u} R C)) = ⊤ := by
   refine fixedSubcomodule_eq_top_iff.mpr fun r ↦ ?_
   let _ : Comodule R C R := trivial (R := R) (C := C) (M := R)
@@ -81,9 +87,9 @@ theorem isSumOfUnits_of_fixedSubcomodule_eq_top [Module.Free R X]
   -- The coordinates of a basis `b`, and the maps `r ↦ r • b i`, form a biproduct bicone.
   let b := (Module.Free.chooseBasis R X).reindex (Fintype.equivFin _)
   let π i : X ⟶ 𝟙_ (FGComoduleCat.{u, v, u} R C) := ofFixed h (b.coord i) fun _ ↦ by
-    rw [fixedSubcomodule_tensorUnit]
+    rw [fixedSubcomodule_tensorUnit_eq_top]
     exact Subcomodule.mem_top _
-  let ι i : 𝟙_ (FGComoduleCat.{u, v, u} R C) ⟶ X := ofFixed fixedSubcomodule_tensorUnit
+  let ι i : 𝟙_ (FGComoduleCat.{u, v, u} R C) ⟶ X := ofFixed fixedSubcomodule_tensorUnit_eq_top
     (LinearMap.toSpanSingleton R X (b i)) fun _ ↦ h ▸ Subcomodule.mem_top _
   have hπ i x : π i x = b.coord i x := ofFixed_apply _ _ _ x
   have hι i r : ι i r = r • b i := ofFixed_apply _ _ _ r
@@ -105,32 +111,37 @@ theorem isSumOfUnits_of_fixedSubcomodule_eq_top [Module.Free R X]
     simp [c, hπ, hι]
   exact .mk (biproduct.uniqueUpToIso _ (isBilimitOfTotal c htotal))
 
+variable (C) in
+/-- Every finite `R`-module `V` is the image, under a linear map, of a sum of units whose underlying
+module is free. -/
+theorem exists_isSumOfUnits_linearMap_surjective (V : Type*) [AddCommMonoid V] [Module R V]
+    [Module.Finite R V] :
+    ∃ Y : FGComoduleCat.{u, v, u} R C, IsSumOfUnits Y ∧ fixedSubcomodule R C Y = ⊤ ∧
+      Module.Free R Y ∧ ∃ g : Y →ₗ[R] V, Function.Surjective g := by
+  obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin' R V
+  let _ : Comodule R C (Fin n → R) := trivial
+  let Y : FGComoduleCat.{u, v, u} R C := of (Fin n → R)
+  have hY : fixedSubcomodule R C Y = ⊤ := fixedSubcomodule_eq_top_iff.mpr trivial_coact_apply
+  have : Module.Free R Y := inferInstanceAs (Module.Free R (Fin n → R))
+  exact ⟨Y, isSumOfUnits_of_fixedSubcomodule_eq_top hY, hY, this, g, hg⟩
+
 /-- A finite comodule with trivial coaction is a quotient of a sum of units. -/
 theorem exists_isSumOfUnits_surjective (h : fixedSubcomodule R C X = ⊤) :
     ∃ Y : FGComoduleCat.{u, v, u} R C, IsSumOfUnits Y ∧
       ∃ p : Y ⟶ X, Function.Surjective p := by
-  obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin' R X
-  let _ : Comodule R C (Fin n → R) := trivial
-  have hn : fixedSubcomodule R C (Fin n → R) = ⊤ :=
-    fixedSubcomodule_eq_top_iff.mpr trivial_coact_apply
-  refine ⟨of (Fin n → R), isSumOfUnits_of_fixedSubcomodule_eq_top (X := of (Fin n → R)) hn,
-    ofFixed (X := of (Fin n → R)) hn g fun _ ↦ h ▸ Subcomodule.mem_top _, fun x ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := hg x
-  exact ⟨y, ofFixed_apply (X := of (Fin n → R)) hn g _ y⟩
+  obtain ⟨Y, hY, hYfix, -, g, hg⟩ := exists_isSumOfUnits_linearMap_surjective (R := R) C X
+  exact ⟨Y, hY, ofFixed hYfix g fun _ ↦ h ▸ Subcomodule.mem_top _, ofFixed_surjective _ _ _ hg⟩
 
 /-- A finite comodule with projective underlying module and trivial coaction is a retract of a sum
 of units. -/
 theorem exists_isSumOfUnits_nonempty_retract [Module.Projective R X]
     (h : fixedSubcomodule R C X = ⊤) :
     ∃ Y : FGComoduleCat.{u, v, u} R C, IsSumOfUnits Y ∧ Nonempty (Retract X Y) := by
-  obtain ⟨n, g, i, -, -, hgi⟩ := Module.Finite.exists_comp_eq_id_of_projective R X
-  let _ : Comodule R C (Fin n → R) := trivial
-  have hn : fixedSubcomodule R C (Fin n → R) = ⊤ :=
-    fixedSubcomodule_eq_top_iff.mpr trivial_coact_apply
-  refine ⟨of (Fin n → R), isSumOfUnits_of_fixedSubcomodule_eq_top (X := of (Fin n → R)) hn,
-    ⟨{ i := ofFixed (Y := of (Fin n → R)) h i fun _ ↦ hn ▸ Subcomodule.mem_top _
-       r := ofFixed (X := of (Fin n → R)) hn g fun _ ↦ h ▸ Subcomodule.mem_top _
-       retract := hom_ext_toLinearMap ?_ }⟩⟩
+  obtain ⟨Y, hY, hYfix, -, g, hg⟩ := exists_isSumOfUnits_linearMap_surjective (R := R) C X
+  obtain ⟨i, hgi⟩ := Module.projective_lifting_property g LinearMap.id hg
+  refine ⟨Y, hY, ⟨{ i := ofFixed h i fun _ ↦ hYfix ▸ Subcomodule.mem_top _
+                    r := ofFixed hYfix g fun _ ↦ h ▸ Subcomodule.mem_top _
+                    retract := hom_ext_toLinearMap ?_ }⟩⟩
   rw [toLinearMap_comp, ofFixed_hom_toLinearMap, ofFixed_hom_toLinearMap, hgi, toLinearMap_id]
 
 /-- Tensoring a finite comodule `W` with a finite projective comodule with trivial coaction gives a
@@ -139,7 +150,7 @@ theorem exists_nonempty_retract_tensor_biproduct [Module.Projective R X]
     (h : fixedSubcomodule R C X = ⊤) (W : FGComoduleCat.{u, v, u} R C) :
     ∃ (ι : Type) (_ : Finite ι), Nonempty (Retract (W ⊗ X) (⨁ fun _ : ι ↦ W)) := by
   obtain ⟨Y, hY, ⟨r⟩⟩ := exists_isSumOfUnits_nonempty_retract h
-  obtain ⟨ι, _, ⟨e⟩⟩ := hY.exists_tensor_iso_biproduct W
+  obtain ⟨ι, _, ⟨e⟩⟩ := hY.exists_tensor_iso_biproduct_right W
   exact ⟨ι, inferInstance, ⟨(r.map (tensorLeft W)).trans (.ofIso e)⟩⟩
 
 end TauCeti.FGComoduleCat

@@ -16,9 +16,6 @@ The fixed submodule of a right comodule is functorial in comodule morphisms.
 `TauCeti.ComoduleCat.fixedFunctor` bundles this construction as an additive functor to
 `R`-modules; its action on vectors is restriction of the original comodule morphism.
 Over a flat coalgebra, invariants are left exact: the functor preserves finite limits.
-
-Conversely, `TauCeti.Comodule.Hom.ofFixed` turns a linear map from a comodule with trivial coaction
-into the invariants of another comodule into a comodule morphism.
 -/
 
 public section
@@ -26,52 +23,9 @@ public section
 open CategoryTheory
 open scoped TensorProduct
 
-universe u v w x
-
-namespace TauCeti.Comodule
-
-/-- Every comodule over the base ring, regarded as a coalgebra over itself, has trivial coaction.
-This says that the trivial group acts trivially. -/
-theorem fixedSubcomodule_base_eq_top (R : Type u) (M : Type w) [CommSemiring R] [AddCommMonoid M]
-    [Module R M] [Comodule R R M] : fixedSubcomodule R R M = ⊤ := by
-  refine fixedSubcomodule_eq_top_iff.mpr fun m ↦ ?_
-  -- The counit of `R` is the identity, so this is the counit law.
-  have h : Coalgebra.counit (R := R) (A := R) = LinearMap.id := LinearMap.ext_ring rfl
-  simpa [h] using lTensor_counit_coact (R := R) (C := R) m
-
-end TauCeti.Comodule
-
-namespace TauCeti.Comodule.Hom
-
-variable {R : Type u} {C : Type v} {M : Type w} {N : Type x}
-variable [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C] [One C]
-variable [AddCommMonoid M] [Module R M] [Comodule R C M]
-variable [AddCommMonoid N] [Module R N] [Comodule R C N]
-
-/-- A linear map from a comodule with trivial coaction into the invariant vectors of `N` is a
-comodule morphism. -/
-def ofFixed (hM : fixedSubcomodule R C M = ⊤) (g : M →ₗ[R] N)
-    (hg : ∀ m, g m ∈ fixedSubcomodule R C N) : Hom R C M N where
-  toLinearMap := g
-  map_coact := LinearMap.ext fun m ↦ by
-    rw [LinearMap.comp_apply, fixedSubcomodule_eq_top_iff.mp hM m, LinearMap.comp_apply,
-      Comodule.mem_fixedSubcomodule.mp (hg m), TensorProduct.map_tmul, LinearMap.id_apply]
-
-/-- The linear map underlying `ofFixed` is the given one. -/
-@[simp]
-theorem ofFixed_toLinearMap (hM : fixedSubcomodule R C M = ⊤) (g : M →ₗ[R] N)
-    (hg : ∀ m, g m ∈ fixedSubcomodule R C N) : (ofFixed hM g hg).toLinearMap = g :=
-  (rfl)
-
-/-- The morphism `ofFixed` acts as the given linear map. -/
-@[simp]
-theorem ofFixed_apply (hM : fixedSubcomodule R C M = ⊤) (g : M →ₗ[R] N)
-    (hg : ∀ m, g m ∈ fixedSubcomodule R C N) (m : M) : ofFixed hM g hg m = g m :=
-  (rfl)
-
-end TauCeti.Comodule.Hom
-
 namespace TauCeti.ComoduleCat
+
+universe u v w
 
 variable (R : Type u) [CommRing R] (H : Type v)
   [AddCommMonoid H] [Module R H] [Coalgebra R H] [One H]

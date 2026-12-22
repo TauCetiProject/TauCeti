@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Trivial
-import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Fixed
+import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Dual
 
 /-!
 # Left resolutions of representations and restriction to a normal subgroup
@@ -35,8 +35,8 @@ regular representation of a finite group scheme `G`.
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.inducedTrivialDual`: the comodule `O(G/H)^∨`.
-* `TauCeti.FGComoduleCat.inducedTrivialDualCounitIso`: it is the dual of the regular comodule if `H`
-  is trivial.
+* `TauCeti.FGComoduleCat.inducedTrivialDualCounitBialgHomIso`: it is the dual of the regular
+  comodule if `H` is trivial.
 
 ## Main results
 
@@ -85,10 +85,10 @@ theorem isProjective_inducedTrivialDual : isProjective R C (inducedTrivialDual f
 
 attribute [local instance] Comodule.dual Comodule.tensor in
 /-- **Covers of representations from covers over a subgroup.** Let `V` and `W` be finite comodules
-over `C`, with `V` projective over `R`. If the restriction of `V` along `f` is a quotient of the
+over `C`, with `V` flat over `R`. If the restriction of `V` along `f` is a quotient of the
 restriction of `W`, then `V` is a quotient of `W ⊗ O(G/H)^∨`. -/
 theorem exists_surjective_tensor_inducedTrivialDual {V W : FGComoduleCat.{u, u, u} R C}
-    [Module.Projective R V]
+    [Module.Flat R V]
     (p : (corestrict f.toCoalgHom).obj W ⟶ (corestrict f.toCoalgHom).obj V)
     (hp : Function.Surjective p) :
     ∃ q : W ⊗ inducedTrivialDual f ⟶ V, Function.Surjective q := by
@@ -106,13 +106,6 @@ section Bounded
 variable {D : Type w} [Semiring D] [HopfAlgebra R D] (f : C →ₐc[R] D)
 variable [Module.Finite R (inducedTrivial f)] [Module.Projective R (inducedTrivial f)]
 
-/-- If `H` acts trivially on `O(G/H)`, then it acts trivially on `O(G/H)^∨`. -/
-theorem fixedSubcomodule_corestrict_inducedTrivialDual
-    (hf : letI := Corestrict (M := inducedTrivial f) f.toCoalgHom
-      fixedSubcomodule R D (inducedTrivial f) = ⊤) :
-    fixedSubcomodule R D ((corestrict f.toCoalgHom).obj (inducedTrivialDual f)) = ⊤ :=
-  fixedSubcomodule_corestrict_dual_eq_top f hf
-
 variable (hf : letI := Corestrict (M := inducedTrivial f) f.toCoalgHom
   fixedSubcomodule R D (inducedTrivial f) = ⊤)
   (P : ObjectProperty (FGComoduleCat.{u, w, u} R D)) [P.IsClosedUnderFiniteProducts]
@@ -129,7 +122,8 @@ theorem prop_corestrict_tensor_inducedTrivialDual {W : FGComoduleCat.{u, u, u} R
   have : Module.Projective R ((corestrict f.toCoalgHom).obj (inducedTrivialDual f)) :=
     inferInstanceAs (Module.Projective R (Module.Dual R (inducedTrivial f)))
   obtain ⟨ι, _, ⟨r⟩⟩ := exists_nonempty_retract_tensor_biproduct
-    (fixedSubcomodule_corestrict_inducedTrivialDual f hf) ((corestrict f.toCoalgHom).obj W)
+    (X := (corestrict f.toCoalgHom).obj (inducedTrivialDual f))
+    (fixedSubcomodule_corestrict_dual_eq_top f hf) ((corestrict f.toCoalgHom).obj W)
   let r' := (Retract.ofIso (Functor.Monoidal.μIso (corestrict f.toCoalgHom) W
     (inducedTrivialDual f)).symm).trans r
   exact P.prop_of_mono r'.i (P.prop_of_isLimit_fan (biproduct.isLimit _) fun _ ↦ hW)
@@ -182,20 +176,21 @@ attribute [local instance] Comodule.dual
 
 variable (R C) in
 /-- For the trivial subgroup, `O(G/H)^∨` is the dual of the regular comodule. -/
-noncomputable def inducedTrivialDualCounitIso :
+noncomputable def inducedTrivialDualCounitBialgHomIso :
     inducedTrivialDual (Bialgebra.counitBialgHom R C) ≅ of (R := R) (C := C) (Module.Dual R C) :=
   let e : C ≃ₗ[R] inducedTrivial (Bialgebra.counitBialgHom R C) :=
     .ofBijective (selfToInducedTrivial R C).toLinearMap (selfToInducedTrivial_bijective R C)
   isoOfLinearEquiv e.dualMap <| by
     have he : (e.dualMap : Module.Dual R _ →ₗ[R] Module.Dual R C) =
-      (selfToInducedTrivial R C).dualMap.toLinearMap := (Hom.dualMap_toLinearMap _).symm
+        (selfToInducedTrivial R C).dualMap.toLinearMap :=
+      LinearMap.ext fun φ ↦ LinearMap.ext fun c ↦ by simp [e]
     rw [he]
     exact (selfToInducedTrivial R C).dualMap.map_coact
 
-/-- The comparison `inducedTrivialDualCounitIso` restricts functionals along `c ↦ 1 ⊗ c`. -/
-theorem inducedTrivialDualCounitIso_hom_apply
+/-- The comparison `inducedTrivialDualCounitBialgHomIso` restricts functionals along `c ↦ 1 ⊗ c`. -/
+theorem inducedTrivialDualCounitBialgHomIso_hom_apply
     (φ : Module.Dual R (inducedTrivial (Bialgebra.counitBialgHom R C))) :
-    (inducedTrivialDualCounitIso R C).hom φ = φ ∘ₗ (selfToInducedTrivial R C).toLinearMap :=
+    (inducedTrivialDualCounitBialgHomIso R C).hom φ = φ ∘ₗ (selfToInducedTrivial R C).toLinearMap :=
   (rfl)
 
 /-- **Left resolutions by the regular representation.** Let `C` be a commutative Hopf algebra which
@@ -217,27 +212,21 @@ theorem exists_isLeftResolution_biproduct_dual_self (V : FGComoduleCat.{u, u, u}
   have hcover (V : FGComoduleCat.{u, u, u} R C) : ∃ W, 𝒲 W ∧
       ∃ p : (corestrict f.toCoalgHom).obj W ⟶ (corestrict f.toCoalgHom).obj V,
         Function.Surjective p := by
-    obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin' R V
-    let _ : Comodule R C (Fin n → R) := Comodule.trivial
-    let W : FGComoduleCat.{u, u, u} R C := of (Fin n → R)
-    have hW : fixedSubcomodule R C W = ⊤ := fixedSubcomodule_eq_top_iff.mpr trivial_coact_apply
-    have : Module.Free R W := inferInstanceAs (Module.Free R (Fin n → R))
-    refine ⟨W, ⟨isSumOfUnits_of_fixedSubcomodule_eq_top hW, (isProjective_iff W).mpr inferInstance⟩,
+    obtain ⟨W, hW, -, _, g, hg⟩ := exists_isSumOfUnits_linearMap_surjective (R := R) C V
+    refine ⟨W, ⟨hW, (isProjective_iff W).mpr inferInstance⟩,
       ofFixed (X := (corestrict f.toCoalgHom).obj W) (Y := (corestrict f.toCoalgHom).obj V)
-        (fixedSubcomodule_base_eq_top R _) g fun w ↦ ?_, fun v ↦ ?_⟩
-    · rw [fixedSubcomodule_base_eq_top]
-      exact Subcomodule.mem_top _
-    · obtain ⟨w, rfl⟩ := hg v
-      exact ⟨w, ofFixed_apply (X := (corestrict f.toCoalgHom).obj W)
-        (Y := (corestrict f.toCoalgHom).obj V) (fixedSubcomodule_base_eq_top R _) g _ w⟩
+        (fixedSubcomodule_base_eq_top R _) g fun w ↦ ?_, ofFixed_surjective _ _ _ hg⟩
+    rw [fixedSubcomodule_base_eq_top]
+    exact Subcomodule.mem_top _
   -- There is no condition on the restrictions to the trivial group.
   have : (⊤ : ObjectProperty (FGComoduleCat.{u, u, u} R R)).IsClosedUnderFiniteProducts := { }
   -- The tensor product of a sum of units with the dual regular comodule is a sum of copies of it.
   let 𝒲' : ObjectProperty (FGComoduleCat.{u, u, u} R C) := fun Y ↦
     ∃ (ι : Type) (_ : Finite ι), Nonempty (Y ≅ ⨁ fun _ : ι ↦ of (Module.Dual R C))
   have h𝒲' (W : FGComoduleCat.{u, u, u} R C) (hW : 𝒲 W) : 𝒲' (W ⊗ inducedTrivialDual f) := by
-    obtain ⟨ι, _, ⟨j⟩⟩ := hW.1.exists_iso_biproduct_tensor (inducedTrivialDual f)
-    exact ⟨ι, inferInstance, ⟨j ≪≫ biproduct.mapIso fun _ ↦ inducedTrivialDualCounitIso R C⟩⟩
+    obtain ⟨ι, _, ⟨j⟩⟩ := hW.1.exists_tensor_iso_biproduct_left (inducedTrivialDual f)
+    exact ⟨ι, inferInstance,
+      ⟨j ≪≫ biproduct.mapIso fun _ ↦ inducedTrivialDualCounitBialgHomIso R C⟩⟩
   obtain ⟨K, ε, hε, hK⟩ := exists_isLeftResolution_of_corestrict f
     (fixedSubcomodule_base_eq_top R (inducedTrivial f)) ⊤ 𝒲 𝒲' (fun W hW ↦ hW.2) h𝒲'
     (fun V _ _ ↦ (hcover V).imp fun _ h ↦ ⟨h.1, trivial, h.2⟩) V hV trivial
