@@ -70,8 +70,7 @@ open scoped TensorProduct
 
 namespace Representation
 
--- `k : Type`, as `Representation.symmetricPower` requires its ring of scalars in `Type`.
-variable {k : Type} {G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   [FiniteDimensional k V]
 
 /-- The eigenvalues `α^{p+r-1-j} β^j` of `Sym^{p+r-1}` sorted by the exponent `j` of `β`:
