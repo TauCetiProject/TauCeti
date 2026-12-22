@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.AmbientStability
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SphereProd
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Sphere.Prod
+import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.ConstantCurvature
 import TauCeti.Geometry.Manifold.Riemannian.Cone.Minimal
 
@@ -25,18 +26,20 @@ cone over the Clifford torus, `C_{1,1} ⊂ ℝ² × ℝ²`, is not stable.
 
 The cone is parametrized by `(r, x, y) ↦ r (a x, b y)` for `r > 0` and unit vectors `x`, `y`, with
 `a² + b² = 1` and `p b² = q a²`. Such `a` and `b` exist by
-`TauCeti.Manifold.Cone.exists_minimal_radii`.
+`TauCeti.Manifold.exists_minimal_radii`.
 
 ## Main results
 
 * `TauCeti.Manifold.Cone.range_parametrization_sphereProdMap`: the cone is
   `{z ≠ 0 | b² ‖x‖² = a² ‖ξ‖²}`.
+* `TauCeti.Manifold.Cone.range_parametrization_sphereProdMap_self`: for equal radii it is
+  `{z ≠ 0 | ‖x‖ = ‖ξ‖}`.
 * `TauCeti.Manifold.Cone.isMinimalImmersion_parametrization_sphereProdMap_iff`: the cone is minimal
   exactly when `p b² = q a²`.
-* `TauCeti.Manifold.Cone.isAmbientStable_sphereProdMap_iff`: a minimal one is stable exactly when
-  `6 ≤ p + q`.
-* `TauCeti.Manifold.Cone.isAmbientStrictlyStable_sphereProdMap_iff`: a minimal one is strictly
-  stable with weight `|X|` exactly when `6 ≤ p + q`.
+* `TauCeti.Manifold.Cone.isAmbientStable_parametrization_sphereProdMap_iff`: a minimal one is
+  stable exactly when `6 ≤ p + q`.
+* `TauCeti.Manifold.Cone.isAmbientStrictlyStable_parametrization_sphereProdMap_iff`: a minimal one
+  is strictly stable with weight `|X|` exactly when `6 ≤ p + q`.
 * `TauCeti.Manifold.Cone.isAmbientStrictlyStable_simonsCone`: the Simons cone is strictly stable.
 * `TauCeti.Manifold.Cone.not_isAmbientStable_cliffordCone`: the cone over the Clifford torus is not
   stable.
@@ -54,19 +57,6 @@ open Bundle CovariantDerivative MeasureTheory Metric Module Set
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.Cone
-
-/-! ### The minimal radii -/
-
-/-- **The minimal radii exist.** For `p, q ≥ 1` there are `a, b > 0` with `a² + b² = 1` and
-`p b² = q a²`, namely `a = √(p/(p+q))` and `b = √(q/(p+q))`: these are the radii of the minimal
-product `S^p(a) × S^q(b)`. -/
-theorem exists_minimal_radii {p q : ℕ} (hp : p ≠ 0) (hq : q ≠ 0) :
-    ∃ a b : ℝ, 0 < a ∧ 0 < b ∧ a ^ 2 + b ^ 2 = 1 ∧ p * b ^ 2 = q * a ^ 2 := by
-  refine ⟨√(p / (p + q)), √(q / (p + q)), by positivity, by positivity, ?_, ?_⟩
-  · rw [Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
-    field_simp
-  · rw [Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
-    ring
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] {a b : ℝ}
@@ -91,7 +81,8 @@ theorem range_parametrization_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (ha : a �
   · rintro ⟨⟨⟨r, hr⟩, w⟩, rfl⟩
     have hr0 : r ≠ 0 := ne_of_gt (by simpa using hr)
     refine ⟨smul_ne_zero hr0 (ne_zero_of_mem_unit_sphere _), ?_⟩
-    simp [norm_smul, mul_pow]
+    simp only [WithLp.smul_fst, WithLp.smul_snd, coe_sphereProdMap, WithLp.toLp_fst,
+      WithLp.toLp_snd, norm_smul, norm_eq_of_mem_sphere, mul_pow, Real.norm_eq_abs, sq_abs]
     ring
   · rintro ⟨hz, h⟩
     have hz' : 0 < ‖z‖ := norm_pos_iff.2 hz
@@ -116,15 +107,6 @@ variable {p q : ℕ} [Fact (finrank ℝ E = p + 1)] [Fact (finrank ℝ F = q + 1
 local notation "Ipq" => ModelWithCorners.prod (𝓡 p) (𝓡 q)
 local notation "Icone" => ModelWithCorners.prod 𝓘(ℝ) (ModelWithCorners.prod (𝓡 p) (𝓡 q))
 
-/-- `E × F` has dimension `p + q + 2`, so its unit sphere has dimension `p + q + 1`. -/
-private theorem fact_finrank_withLp : Fact (finrank ℝ (WithLp 2 (E × F)) = p + q + 1 + 1) := by
-  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ p
-  have : FiniteDimensional ℝ F := .of_fact_finrank_eq_succ q
-  refine ⟨?_⟩
-  rw [(WithLp.linearEquiv 2 ℝ (E × F)).finrank_eq, finrank_prod,
-    (Fact.out : finrank ℝ E = p + 1), (Fact.out : finrank ℝ F = q + 1)]
-  ring
-
 /-- **The cone over a product of spheres `S^p(|a|) × S^q(|b|)` is minimal exactly when
 `p b² = q a²`.** -/
 theorem isMinimalImmersion_parametrization_sphereProdMap_iff [FiniteDimensional ℝ E]
@@ -133,7 +115,9 @@ theorem isMinimalImmersion_parametrization_sphereProdMap_iff [FiniteDimensional 
       ⟨(sphereProdMetric hab ha hb).cone.toRiemannianMetric⟩
     IsMinimalImmersion Icone ∇₀ (parametrization (incl ∘ sphereProdMap hab)) ↔
       p * b ^ 2 = q * a ^ 2 :=
-  have : Fact (finrank ℝ W = p + q + 1 + 1) := fact_finrank_withLp
+  have : Fact (finrank ℝ W = p + q + 1 + 1) := ⟨by
+    rw [WithLp.finrank_prod, (Fact.out : finrank ℝ E = p + 1), (Fact.out : finrank ℝ F = q + 1)]
+    ring⟩
   (isMinimalImmersion_parametrization_sphere_iff (n := p + q + 1)
     (sphereProdMetric hab ha hb)).trans
     (isMinimalImmersion_sphereProdMap_iff hab ha hb)
@@ -157,7 +141,8 @@ private theorem add_two_le_sq_iff {m : ℕ} :
   exact ⟨⟨h₂, fun h ↦ (h₁ h).le⟩, ⟨fun h ↦ h₂ h.le, h₁⟩⟩
 
 /-- Stability and strict stability of the cone over a minimal product of spheres. -/
-private theorem ambientStable_sphereProdMap_iff [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+private theorem ambientStable_parametrization_sphereProdMap_iff [FiniteDimensional ℝ E]
+    [FiniteDimensional ℝ F]
     (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) (hmin : p * b ^ 2 = q * a ^ 2)
     (hp : p ≠ 0) :
     letI : RiemannianBundle (fun z : radiusDomain × (SE × SF) ↦ TangentSpace Icone z) :=
@@ -181,7 +166,9 @@ private theorem ambientStable_sphereProdMap_iff [FiniteDimensional ℝ E] [Finit
     ((Fact.out : finrank ℝ F = q + 1) ▸ q.succ_pos)
   have : Nonempty SE := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
   have : Nonempty SF := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  have : Fact (finrank ℝ W = p + q + 1 + 1) := fact_finrank_withLp
+  have : Fact (finrank ℝ W = p + q + 1 + 1) := ⟨by
+    rw [WithLp.finrank_prod, (Fact.out : finrank ℝ E = p + 1), (Fact.out : finrank ℝ F = q + 1)]
+    ring⟩
   let f : SmoothEmbedding Ipq (𝓡 (p + q + 1)) ∞ (SE × SF) (sphere (0 : W) 1) :=
     sphereProdEmbedding hab ha hb
   have hf : ⇑f = sphereProdMap hab := coe_sphereProdEmbedding hab ha hb
@@ -197,7 +184,8 @@ private theorem ambientStable_sphereProdMap_iff [FiniteDimensional ℝ E] [Finit
 
 /-- **Stability of the cones `C_{p,q}`.** The cone over a minimal product of spheres
 `S^p(|a|) × S^q(|b|)` with `p ≠ 0` is stable exactly when `p + q ≥ 6`. -/
-theorem isAmbientStable_sphereProdMap_iff [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+theorem isAmbientStable_parametrization_sphereProdMap_iff [FiniteDimensional ℝ E]
+    [FiniteDimensional ℝ F]
     (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) (hmin : p * b ^ 2 = q * a ^ 2)
     (hp : p ≠ 0) :
     letI : RiemannianBundle (fun z : radiusDomain × (SE × SF) ↦ TangentSpace Icone z) :=
@@ -209,12 +197,13 @@ theorem isAmbientStable_sphereProdMap_iff [FiniteDimensional ℝ E] [FiniteDimen
         (sphereProdMetric hab ha hb).cone.toContinuousRiemannianMetric
     IsAmbientStable (I := Icone) ∇₀ (parametrization (incl ∘ sphereProdMap hab))
       (riemannianVolume Icone (radiusDomain × (SE × SF))) ↔ 6 ≤ p + q :=
-  (ambientStable_sphereProdMap_iff hab ha hb hmin hp).1
+  (ambientStable_parametrization_sphereProdMap_iff hab ha hb hmin hp).1
 
 /-- **Strict stability of the cones `C_{p,q}`.** The cone over a minimal product of spheres
 `S^p(|a|) × S^q(|b|)` with `p ≠ 0` is strictly stable with weight `|X|` exactly when
 `p + q ≥ 6`, that is, exactly when it is stable. -/
-theorem isAmbientStrictlyStable_sphereProdMap_iff [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+theorem isAmbientStrictlyStable_parametrization_sphereProdMap_iff [FiniteDimensional ℝ E]
+    [FiniteDimensional ℝ F]
     (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) (hmin : p * b ^ 2 = q * a ^ 2)
     (hp : p ≠ 0) :
     letI : RiemannianBundle (fun z : radiusDomain × (SE × SF) ↦ TangentSpace Icone z) :=
@@ -226,7 +215,7 @@ theorem isAmbientStrictlyStable_sphereProdMap_iff [FiniteDimensional ℝ E] [Fin
         (sphereProdMetric hab ha hb).cone.toContinuousRiemannianMetric
     IsAmbientStrictlyStable (I := Icone) ∇₀ (parametrization (incl ∘ sphereProdMap hab))
       (riemannianVolume Icone (radiusDomain × (SE × SF))) ambientRadialWeight ↔ 6 ≤ p + q :=
-  (ambientStable_sphereProdMap_iff hab ha hb hmin hp).2
+  (ambientStable_parametrization_sphereProdMap_iff hab ha hb hmin hp).2
 
 end Stability
 
@@ -235,11 +224,15 @@ end Stability
 local notation "ISimons" => ModelWithCorners.prod 𝓘(ℝ) (ModelWithCorners.prod (𝓡 3) (𝓡 3))
 local notation "IClifford" => ModelWithCorners.prod 𝓘(ℝ) (ModelWithCorners.prod (𝓡 1) (𝓡 1))
 
-/-- **The Simons cone is `{‖x‖ = ‖ξ‖}`**, without its vertex: it is the cone over the product of
-spheres of equal radii `a = 1/√2`. -/
-theorem range_parametrization_sphereProdMap_self (hab : a ^ 2 + a ^ 2 = 1) (ha : a ≠ 0) :
+/-- **The cone over a product of spheres of equal radii is `{‖x‖ = ‖ξ‖}`**, without its vertex:
+here `a² = 1/2`, and `E` and `F` are arbitrary. For `E = F = ℝ⁴` it is the Simons cone, and for
+`E = F = ℝ²` the cone over the Clifford torus. -/
+theorem range_parametrization_sphereProdMap_self (hab : a ^ 2 + a ^ 2 = 1) :
     range (parametrization (incl ∘ sphereProdMap (E := E) (F := F) hab)) =
       {z : W | z ≠ 0 ∧ ‖z.fst‖ = ‖z.snd‖} := by
+  have ha : a ≠ 0 := by
+    rintro rfl
+    norm_num at hab
   rw [range_parametrization_sphereProdMap hab ha ha]
   ext z
   simp only [mem_ofPred_eq, mul_right_inj' (pow_ne_zero 2 ha),
@@ -261,7 +254,8 @@ theorem isAmbientStrictlyStable_simonsCone [FiniteDimensional ℝ E] [FiniteDime
     IsAmbientStrictlyStable (I := ISimons) ∇₀
       (parametrization (incl ∘ sphereProdMap hab))
       (riemannianVolume ISimons (radiusDomain × (SE × SF))) ambientRadialWeight := by
-  exact (isAmbientStrictlyStable_sphereProdMap_iff hab ha ha rfl three_ne_zero).2 le_rfl
+  exact (isAmbientStrictlyStable_parametrization_sphereProdMap_iff hab ha ha rfl
+    three_ne_zero).2 le_rfl
 
 /-- **The cone over the Clifford torus is not stable**: it is the cone `{‖x‖ = ‖ξ‖} ⊂ ℝ² × ℝ²`
 over `S¹(a) × S¹(a)` with `a² = 1/2`. -/
@@ -279,6 +273,6 @@ theorem not_isAmbientStable_cliffordCone [FiniteDimensional ℝ E] [FiniteDimens
     ¬ IsAmbientStable (I := IClifford) ∇₀ (parametrization (incl ∘ sphereProdMap hab))
       (riemannianVolume IClifford (radiusDomain × (SE × SF))) := by
   exact fun h ↦ absurd
-    ((isAmbientStable_sphereProdMap_iff hab ha ha rfl one_ne_zero).1 h) (by norm_num)
+    ((isAmbientStable_parametrization_sphereProdMap_iff hab ha ha rfl one_ne_zero).1 h) (by norm_num)
 
 end TauCeti.Manifold.Cone

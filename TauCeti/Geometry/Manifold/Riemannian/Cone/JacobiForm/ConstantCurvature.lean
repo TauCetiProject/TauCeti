@@ -6,26 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.AmbientStability
-import TauCeti.Geometry.Manifold.Riemannian.DirichletEnergy.Basic
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
+import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Constant
 
 /-!
 # Stability of cones over links of constant `|A|²`
 
 Let `Σ` be a closed link in the unit sphere `Sⁿ` whose second fundamental form has constant squared
 norm `|A|² = c`. The lowest eigenvalue of `-Δ - |A|²` on `Σ` is then `-c`, attained by the
-constants, so the criterion `TauCeti.Manifold.Cone.exists_ambientStable_iff_linkRayleigh` becomes
-numerical: with `d = dim Σ + 1` the dimension of the cone,
+constants (`TauCeti.Manifold.isLeast_rayleigh_of_const`), so the criterion
+`TauCeti.Manifold.Cone.exists_ambientStable_iff_linkRayleigh` becomes numerical. If `Σ` has
+dimension at least `2`, so that the dimension `d = dim Σ + 1` of the cone is at least `3`, then
 
 * the cone is stable exactly when `c ≤ ((d - 2)/2)²`;
 * the cone is strictly stable with weight `|X|` exactly when `c < ((d - 2)/2)²`.
 
-A great sphere has `c = 0`: a hyperplane of dimension at least `3` is strictly stable.
-
 ## Main results
 
-* `TauCeti.Manifold.isLeast_rayleigh_of_const`: on a closed manifold the least Rayleigh quotient of
-  `-Δ - c` is `-c`.
 * `TauCeti.Manifold.Cone.ambientStable_iff_of_linkSecondFundamentalFormNormSq_eq`: the numerical
   stability criterion.
 
@@ -47,27 +43,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] [MeasurableSpace M] [BorelSpace M] [CompactSpace M]
   [SecondCountableTopology M] [T2Space M] [Nonempty M]
-
-/-- **The least Rayleigh quotient of `-Δ - c` on a closed Riemannian manifold is `-c`**, attained
-by the constant functions. -/
-theorem isLeast_rayleigh_of_const [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (c : ℝ) :
-    IsLeast {q : ℝ | ∃ v : M → ℝ, ContMDiff I 𝓘(ℝ) 1 v ∧
-      0 < (∫ x, v x ^ 2 ∂riemannianVolume I M) ∧
-      (∫ x, ‖mgradient I v x‖ ^ 2 - c * v x ^ 2 ∂riemannianVolume I M) /
-        (∫ x, v x ^ 2 ∂riemannianVolume I M) = q} (-c) := by
-  have : IsLocallyFiniteMeasure (riemannianVolume I M) := isLocallyFiniteMeasure_riemannianVolume
-  constructor
-  · have hpos : 0 < (riemannianVolume I M).real univ := measureReal_univ_pos
-    refine ⟨fun _ ↦ 1, contMDiff_const, by simp, ?_⟩
-    simp [neg_div, hpos.ne']
-  · rintro _ ⟨v, hv, hm, rfl⟩
-    have hG : Integrable (fun x ↦ ‖mgradient I v x‖ ^ 2) (riemannianVolume I M) :=
-      integrable_norm_sq_mgradient hv (.of_compactSpace _)
-    have hv2 : Integrable (fun x ↦ v x ^ 2) (riemannianVolume I M) :=
-      (hv.continuous.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)
-    rw [le_div_iff₀ hm, integral_sub hG (hv2.const_mul c), integral_const_mul, neg_mul]
-    linarith [integral_nonneg (μ := riemannianVolume I M) fun x ↦ sq_nonneg ‖mgradient I v x‖]
 
 namespace Cone
 
