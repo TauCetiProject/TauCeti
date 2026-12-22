@@ -57,6 +57,8 @@ isomorphism of `GL_∞` also gives the Morita invariance of the Steinberg group 
 
 * `TauCeti.map_compGL_elementarySubgroup`: flattening maps `E m (Matrix ι ι R)` onto
   `E (m × ι) R` when `m` has two distinct elements.
+* `TauCeti.unitsMap_mapMatrix_compGL`, `TauCeti.reindexGL_sumProdDistrib_compGL_fromBlocksGL`:
+  flattening commutes with ring homomorphisms and with block sums.
 * `TauCeti.flattenGL_stabilizeGL`: flattening commutes with stabilization.
 * `TauCeti.StableGeneralLinearGroup.matrixEquiv_of`,
   `TauCeti.StableGeneralLinearGroup.matrixEquiv_symm_of`: the Morita isomorphism of `GL_∞` and its
@@ -124,6 +126,22 @@ theorem compGL_reindexGL {m' : Type*} [Fintype m'] [DecidableEq m'] (e : m ≃ m
       (e.prodCongr (Equiv.refl ι)).reindexGL R (compGL m ι R u) := by
   ext ⟨i, a⟩ ⟨j, b⟩
   simp
+
+/-- Flattening commutes with applying a ring homomorphism to the entries. -/
+theorem unitsMap_mapMatrix_compGL {S : Type*} [Semiring S] (f : R →+* S)
+    (u : GL m (Matrix ι ι R)) :
+    Units.map (f.mapMatrix (m := m × ι)).toMonoidHom (compGL m ι R u) =
+      compGL m ι S (Units.map (f.mapMatrix.mapMatrix (m := m)).toMonoidHom u) := by
+  ext p q
+  simp
+
+/-- Flattening a block sum gives the block sum of the flattenings, once the indices
+`(m ⊕ k) × ι` are rewritten as `m × ι ⊕ k × ι`. -/
+theorem reindexGL_sumProdDistrib_compGL_fromBlocksGL {A k : Type*} [Ring A] [Fintype k]
+    [DecidableEq k] (u : GL m (Matrix ι ι A)) (v : GL k (Matrix ι ι A)) :
+    (Equiv.sumProdDistrib m k ι).reindexGL A (compGL (m ⊕ k) ι A (fromBlocksGL (u, v))) =
+      fromBlocksGL (compGL m ι A u, compGL k ι A v) := by
+  ext (⟨i, a⟩ | ⟨i, a⟩) (⟨j, b⟩ | ⟨j, b⟩) <;> simp
 
 variable (ι R) in
 /-- **Block flattening at a finite stage**: an invertible `k × k` matrix with entries in the
