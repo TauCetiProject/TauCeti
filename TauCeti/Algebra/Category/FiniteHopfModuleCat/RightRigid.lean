@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal
+public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Basic
 public import TauCeti.Algebra.HopfAlgebra.Module.Dual
 import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 
@@ -177,12 +177,8 @@ theorem tensor_evaluation_tmul (X₁ X₂ : FiniteHopfModuleCat k H)
     (ε_ (X₁ ⊗ X₂) (X₂ᘁ ⊗ X₁ᘁ)).hom.hom
         (tmul k H (tmul k H β α : ↑(X₂ᘁ ⊗ X₁ᘁ)) (tmul k H x₁ x₂ : ↑(X₁ ⊗ X₂))) =
       (trivialEquiv k H).symm (dualEquiv k H X₁ α x₁ * dualEquiv k H X₂ β x₂) := by
-  have h : ε_ (X₁ ⊗ X₂) (X₂ᘁ ⊗ X₁ᘁ) = (α_ _ _ _).hom ≫
-      (X₂ᘁ : FiniteHopfModuleCat k H) ◁ (α_ _ _ _).inv ≫
-      (X₂ᘁ : FiniteHopfModuleCat k H) ◁ (ε_ X₁ X₁ᘁ ▷ X₂) ≫
-      (X₂ᘁ : FiniteHopfModuleCat k H) ◁ (λ_ X₂).hom ≫ ε_ X₂ X₂ᘁ := by
-    rw [ExactPairing.tensor_evaluation]; monoidal
-  rw [h, show ε_ X₁ X₁ᘁ = dualEvaluation X₁ from rfl, show ε_ X₂ X₂ᘁ = dualEvaluation X₂ from rfl]
+  rw [ExactPairing.tensor_evaluation_eq_comp, show ε_ X₁ X₁ᘁ = dualEvaluation X₁ from rfl,
+    show ε_ X₂ X₂ᘁ = dualEvaluation X₂ from rfl]
   simp only [hom_hom_comp, whiskerLeft_hom_hom, whiskerRight_hom_hom, associator_hom_hom,
     associator_inv_hom, leftUnitor_hom_hom, dualEvaluation_hom_hom]
   -- The carriers of the categorical tensor products and duals agree with the module-level

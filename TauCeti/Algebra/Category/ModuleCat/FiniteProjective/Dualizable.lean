@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.DualTensorIhom
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
+import TauCeti.LinearAlgebra.Contraction
 
 /-!
 # Dualizable modules and finite projectivity
@@ -121,16 +122,7 @@ theorem dualTensorHom_comm_lTensor_coevaluation {Y : ModuleCat.{u} R} [ExactPair
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply,
     MonoidalCategory.leftUnitor_hom_apply, one_smul,
     MonoidalCategory.whiskerRight_apply] at h
-  refine Eq.trans ?_ h
-  generalize (η_ M Y).hom 1 = c
-  induction c using TensorProduct.inductionOn with
-  | tmul m y =>
-    -- The associator and the whiskering act on pure tensors by definition
-    -- (`ModuleCat.MonoidalCategory.associator_hom_apply` and `whiskerLeft_apply`), but those
-    -- lemmas do not fire here, so the right unitor's formula is applied up to definitional
-    -- equality.
-    exact (MonoidalCategory.rightUnitor_hom_apply m _).symm
-  | add c c' hc hc' => simp_all [TensorProduct.add_tmul]
+  exact (LinearMap.dualTensorHom_comm_lTensor_apply (ε_ M Y).hom ((η_ M Y).hom 1) x).trans h
 
 /-- The coevaluation of the algebraic dual is a finite dual basis: under the identification of
 `M ⊗ M^∨` with `End M`, `m ⊗ f ↦ (x ↦ f x • m)`, it is the identity. -/

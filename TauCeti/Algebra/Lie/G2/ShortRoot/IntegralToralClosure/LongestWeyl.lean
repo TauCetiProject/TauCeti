@@ -148,6 +148,16 @@ private theorem longestWeylPointMatrix_map_apply' (a b : Fin 7) :
   rw [← longestWeylPointMatrix_map_apply b a, Matrix.map_apply, Matrix.map_apply,
     ← Matrix.transpose_apply longestWeylPointMatrix, longestWeylPointMatrix_transpose]
 
+/-- **Left multiplication by the longest Weyl representative reverses the rows of a matrix**,
+with the sign `(-1) ^ a` at the row `a`. -/
+theorem coe_longestWeylPoint_mul_apply (g : Matrix.GeneralLinearGroup (Fin 7) A) (a b : Fin 7) :
+    (((longestWeylPoint A : Matrix.GeneralLinearGroup (Fin 7) A) * g :
+        Matrix.GeneralLinearGroup (Fin 7) A) : Matrix (Fin 7) (Fin 7) A) a b =
+      (-1) ^ (a : ℕ) * (g : Matrix (Fin 7) (Fin 7) A) a.rev b := by
+  rw [Units.val_mul, coe_longestWeylPoint, Matrix.mul_apply]
+  simp only [longestWeylPointMatrix_map_apply, ite_mul, zero_mul, Finset.sum_ite_eq',
+    Finset.mem_univ, ↓reduceIte]
+
 /-- **Conjugation by the longest Weyl representative reverses both indices of a matrix**, with
 the sign `(-1) ^ (a + b)` at the entry `(a, b)`. In particular it exchanges upper and lower
 triangular matrices. -/

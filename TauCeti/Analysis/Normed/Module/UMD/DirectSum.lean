@@ -55,21 +55,15 @@ theorem cubeBound_lp_iff (hp : p ≠ ∞) {C : ℝ≥0} :
   · intro h
     rw [cubeBound_iff]
     intro n v c hc
-    have hr : 0 < p.toReal := ENNReal.toReal_pos
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
     have hcoord (w : (k : ℕ) → (Fin k → Bool) → lp E p) (i : ι) :
         (fun a ↦ paleyWalshCube (0 : lp E p) w n a i) =
           paleyWalshCube 0 (fun k a ↦ w k a i) n := by
       funext a
       simpa only [map_zero, lp.evalₗ_apply] using
         map_paleyWalshCube (lp.evalₗ (𝕜 := 𝕜) E p i) 0 w n a
-    rw [← ENNReal.rpow_le_rpow_iff hr, ENNReal.mul_rpow_of_nonneg _ _ hr.le,
-      eLpNorm_lp_rpow_eq_tsum hp, eLpNorm_lp_rpow_eq_tsum hp,
-      ← ENNReal.tsum_mul_left]
-    refine tsum_le_tsum fun i ↦ ?_
-    rw [← ENNReal.mul_rpow_of_nonneg _ _ hr.le, hcoord, hcoord]
-    simpa only [lp.coeFn_smul, Pi.smul_apply] using
-      ENNReal.rpow_le_rpow (cubeBound_iff.mp (h i) n (fun k a ↦ v k a i) c hc) hr.le
+    exact eLpNorm_lp_le_mul_of_forall_coordinate _ _ hp fun i ↦ by
+      simpa only [hcoord, FunLike.coe_smul, Pi.smul_apply] using
+        cubeBound_iff.mp (h i) n (fun k a ↦ v k a i) c hc
 
 /-- The optimal cube constant of an arbitrary ℓᵖ direct sum, at the matching finite exponent,
 is the supremum of its coordinate constants. This includes infinite constants and empty

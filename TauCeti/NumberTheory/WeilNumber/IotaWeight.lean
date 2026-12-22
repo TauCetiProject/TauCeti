@@ -225,13 +225,19 @@ theorem isIotaPure_comp_iff (τ : F →+* E) {α : F} :
 
 /-! ### Rational powers of `q` and roots of unity -/
 
+/-- A rational number `r` has `ι`-weight `2 log_q |r|` relative to `q`, for every `ι`. -/
+@[simp]
+theorem iotaWeight_ratCast (q : ℝ) (r : ℚ) : iotaWeight ι q (r : E) = 2 * logb q |(r : ℝ)| := by
+  have := ι.charZero
+  rw [iotaWeight_def, map_ratCast, Complex.norm_ratCast]
+
 /-- A positive rational number `q ≠ 1` has `ι`-weight `2` relative to itself. -/
 theorem iotaWeight_ratCast_self {q : ℚ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) :
     iotaWeight ι q (q : E) = 2 := by
-  have hnorm : ‖ι q‖ = q := by simp [hq₀.le]
   have hq₀' : (0 : ℝ) < q := by exact_mod_cast hq₀
   have hq₁' : (q : ℝ) ≠ 1 := by exact_mod_cast hq₁
-  rw [iotaWeight_def, hnorm, logb_self_eq_one_iff.mpr ⟨hq₀'.ne', hq₁', by linarith⟩, mul_one]
+  rw [iotaWeight_ratCast, abs_of_pos hq₀', logb_self_eq_one_iff.mpr ⟨hq₀'.ne', hq₁', by linarith⟩,
+    mul_one]
 
 /-- For a positive rational number `q ≠ 1`, `q ^ k` is `ι`-pure of weight `2 * k` relative to `q`.
 With `k = -1` this is the weight `-2` of the Tate line, on which geometric Frobenius acts by

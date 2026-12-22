@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.Polynomial.Resultant.Remainder
+public import TauCeti.RingTheory.Polynomial.Resultant.Remainder
 
 /-!
 # Examples: the simultaneous remainder matrix and its determinant
@@ -18,12 +18,14 @@ absolute value of the determinant is that of the resultant, and for the cyclotom
 and `q + 1` of `q² - 1` it is `2`.
 -/
 
+public section
+
 open Polynomial
 
 namespace TauCeti.Examples
 
 /-- For `(1, q - 1)` the remainder matrix is the one-entry matrix `[1]`. -/
-example : remainderMatrix (1 : ℤ[X]) (X - 1) 0 1 = !![1] := by
+theorem remainderMatrix_one_X_sub_one : remainderMatrix (1 : ℤ[X]) (X - 1) 0 1 = !![1] := by
   have h (p : ℤ[X]) : p %ₘ (X - 1) = C (p.eval 1) := by
     simpa using modByMonic_X_sub_C_eq_C_eval p 1
   ext i k
@@ -34,7 +36,8 @@ example : remainderMatrix (1 : ℤ[X]) (X - 1) 0 1 = !![1] := by
   simp
 
 /-- For `(q - 1, q + 1)` the remainder matrix has rows `[1, 1]` and `[1, -1]`. -/
-example : remainderMatrix (X - 1 : ℤ[X]) (X + 1) 1 1 = !![1, 1; 1, -1] := by
+theorem remainderMatrix_X_sub_one_X_add_one :
+    remainderMatrix (X - 1 : ℤ[X]) (X + 1) 1 1 = !![1, 1; 1, -1] := by
   have h₁ (p : ℤ[X]) : p %ₘ (X - 1) = C (p.eval 1) := by
     simpa using modByMonic_X_sub_C_eq_C_eval p 1
   have h₂ (p : ℤ[X]) : p %ₘ (X + 1) = C (p.eval (-1)) := by
@@ -46,7 +49,7 @@ example : remainderMatrix (X - 1 : ℤ[X]) (X + 1) 1 1 = !![1, 1; 1, -1] := by
 
 /-- For `(q - 1, q² + q + 1)` the remainder matrix has rows `[1, 1, 1]`, `[1, 0, -1]` and
 `[0, 1, -1]`: the remainder of `q²` modulo `q² + q + 1` is `-q - 1`. -/
-example :
+theorem remainderMatrix_X_sub_one_X_sq_add_X_add_one :
     remainderMatrix (X - 1 : ℤ[X]) (X ^ 2 + X + 1) 1 2 = !![1, 1, 1; 1, 0, -1; 0, 1, -1] := by
   have hm : (X ^ 2 + X + 1 : ℤ[X]).Monic := by monicity!
   have hn : (X ^ 2 + X + 1 : ℤ[X]).natDegree = 2 := by compute_degree!

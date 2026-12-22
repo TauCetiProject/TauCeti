@@ -172,6 +172,17 @@ theorem ExternalTensor.tmul_smul (a : 𝕜) (v : V p.1) (w : W p.2) :
   map_smul (TensorProduct.mk 𝕜 (((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p)
     (((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p) v) a w
 
+/-- Two linear maps out of a fibre of `V ⊠ W` agree when they agree on the pure tensors `v ⊗ w` of
+vectors `v ∈ V x` and `w ∈ W y`. This is `TensorProduct.ext'` stated for vectors of `V p.1` and
+`W p.2` rather than of the pullback fibres. -/
+@[ext]
+theorem ExternalTensor.linearMap_ext {P : Type*} [AddCommMonoid P] [Module 𝕜 P]
+    {f g : ExternalTensor 𝕜 V W p →ₗ[𝕜] P}
+    (h : ∀ (v : V p.1) (w : W p.2),
+      f (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = g (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p)) :
+    f = g :=
+  TensorProduct.ext' h
+
 variable [∀ x, TopologicalSpace (V x)] [∀ y, TopologicalSpace (W y)]
   {A : Type*} [Semiring A] [Algebra 𝕜 A] [TopologicalSpace A] [ContinuousAdd A]
   [ContinuousSMul 𝕜 A]
@@ -279,6 +290,19 @@ theorem externalTensor_apply_mk_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t'.
   -- The pulled-back trivializations read `v` and `w` as `t` and `t'` do at `p.1` and `p.2`.
   simp only [pullback_apply]
   rfl
+
+/-- Over the product of the base sets, the trivialization of `V ⊠ W` induced by `t` and `t'`
+reads the pure tensor `v ⊗ w` as the pure tensor of the readings of `v` by `t` and of `w` by
+`t'`. -/
+theorem continuousLinearMapAt_externalTensor_tmul {p : M × N}
+    (hp : p ∈ t.baseSet ×ˢ t'.baseSet) (v : V p.1) (w : W p.2) :
+    (t.externalTensor 𝕜 t').continuousLinearMapAt 𝕜 p (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      ProjectiveTensor.mk
+        (t.continuousLinearMapAt 𝕜 p.1 v ⊗ₜ[𝕜] t'.continuousLinearMapAt 𝕜 p.2 w) := by
+  rw [continuousLinearMapAt_apply_of_mem (R := 𝕜) (t.externalTensor 𝕜 t')
+      (by rwa [baseSet_externalTensor]),
+    externalTensor_apply_mk_tmul hp, continuousLinearMapAt_apply_of_mem (R := 𝕜) t hp.1,
+    continuousLinearMapAt_apply_of_mem (R := 𝕜) t' hp.2]
 
 /-- Over the product of the base sets, the trivialization of `V ⊠ W` induced by `t` and `t'`
 reads the pure tensor `v ⊗ w` of model vectors back as `t⁻¹ v ⊗ t'⁻¹ w`. -/

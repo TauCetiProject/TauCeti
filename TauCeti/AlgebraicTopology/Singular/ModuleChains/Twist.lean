@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.Extend
-public import TauCeti.Algebra.Homology.Embedding.DownNatAdd
+public import TauCeti.Algebra.Homology.Embedding.Add
 public import TauCeti.Algebra.Homology.Embedding.MapExtend
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.EquivariantMap
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Resolution
@@ -106,11 +106,11 @@ Forgetting the action of `G`, the singular chains of `Y` twisted by the characte
 def singularChainsRepTwistExtendForget₂Iso (n : ℕ) :
     ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).obj
         ((((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n)) ≅
+          (singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n)) ≅
       ((TopCat.toSSet.obj Y).chainComplex (ModuleCat.of k k)).extend
-        (ComplexShape.embeddingDownNatAdd n) :=
+        (ComplexShape.embeddingDownAdd n) :=
   HomologicalComplex.mapExtendIso _ _ _ ≪≫
-    ((ComplexShape.embeddingDownNatAdd n).extendFunctor _).mapIso
+    ((ComplexShape.embeddingDownAdd n).extendFunctor _).mapIso
       (singularChainsRepTwistForget₂Iso k Y χ)
 
 /-- `TauCeti.singularChainsRepTwistExtendForget₂Iso` is the commutation of the forgetful functor
@@ -119,9 +119,9 @@ theorem singularChainsRepTwistExtendForget₂Iso_hom (n : ℕ) :
     (singularChainsRepTwistExtendForget₂Iso k Y χ n).hom =
       (HomologicalComplex.mapExtendIso (forget₂ (Rep.{u} k G) (ModuleCat.{u} k))
           (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-            (singularChainsRep k Y G)) (ComplexShape.embeddingDownNatAdd n)).hom ≫
+            (singularChainsRep k Y G)) (ComplexShape.embeddingDownAdd n)).hom ≫
         HomologicalComplex.extendMap (singularChainsRepTwistForget₂Iso k Y χ).hom
-          (ComplexShape.embeddingDownNatAdd n) := by
+          (ComplexShape.embeddingDownAdd n) := by
   rw [singularChainsRepTwistExtendForget₂Iso, Iso.trans_hom, Functor.mapIso_hom,
     ComplexShape.Embedding.extendFunctor_map]
 
@@ -132,15 +132,15 @@ terms of both shifted complexes. -/
 theorem singularChainsRepTwistExtendForget₂Iso_hom_f (n q : ℕ) :
     (singularChainsRepTwistExtendForget₂Iso k Y χ n).hom.f (q + n) =
       (forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).map
-          (HomologicalComplex.extendXIso _ (ComplexShape.embeddingDownNatAdd n)
-            (ComplexShape.embeddingDownNatAdd_f n q)).hom ≫
+          (HomologicalComplex.extendXIso _ (ComplexShape.embeddingDownAdd n)
+            (ComplexShape.embeddingDownAdd_f n q)).hom ≫
         (singularChainsRepTwistForget₂Iso k Y χ).hom.f q ≫
-          (HomologicalComplex.extendXIso _ (ComplexShape.embeddingDownNatAdd n)
-            (ComplexShape.embeddingDownNatAdd_f n q)).inv := by
+          (HomologicalComplex.extendXIso _ (ComplexShape.embeddingDownAdd n)
+            (ComplexShape.embeddingDownAdd_f n q)).inv := by
   rw [singularChainsRepTwistExtendForget₂Iso, Iso.trans_hom, HomologicalComplex.comp_f,
-    HomologicalComplex.mapExtendIso_hom_f _ _ _ (ComplexShape.embeddingDownNatAdd_f n q),
+    HomologicalComplex.mapExtendIso_hom_f _ _ _ (ComplexShape.embeddingDownAdd_f n q),
     Functor.mapIso_hom, ComplexShape.Embedding.extendFunctor_map,
-    HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownNatAdd_f n q), Category.assoc,
+    HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownAdd_f n q), Category.assoc,
     Iso.inv_hom_id_assoc]
 
 variable (k Y) in
@@ -200,20 +200,20 @@ theorem map_extendMap_map_singularChainsRepMap_comp_singularChainsRepTwistExtend
     ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map
         (HomologicalComplex.extendMap
           (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).map
-            (singularChainsRepMap k G f hf)) (ComplexShape.embeddingDownNatAdd n)) ≫
+            (singularChainsRepMap k G f hf)) (ComplexShape.embeddingDownAdd n)) ≫
         (singularChainsRepTwistExtendForget₂Iso k F χ n).hom =
       (singularChainsRepTwistExtendForget₂Iso k E χ n).hom ≫
         HomologicalComplex.extendMap (SSet.chainComplexMap (TopCat.toSSet.map f) (ModuleCat.of k k))
-          (ComplexShape.embeddingDownNatAdd n) := by
+          (ComplexShape.embeddingDownAdd n) := by
   ext m : 1
   rcases lt_or_ge m n with hm | hm
-  · exact (HomologicalComplex.isZero_extend_embeddingDownNatAdd_X _ hm).eq_of_tgt _ _
+  · exact (HomologicalComplex.isZero_extend_embeddingDownAdd_X _ hm.not_ge).eq_of_tgt _ _
   · obtain ⟨q, rfl⟩ : ∃ q, m = q + n := ⟨m - n, by omega⟩
     rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f,
       singularChainsRepTwistExtendForget₂Iso_hom_f, singularChainsRepTwistExtendForget₂Iso_hom_f,
       Functor.mapHomologicalComplex_map_f,
-      HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownNatAdd_f n q),
-      HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownNatAdd_f n q)]
+      HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownAdd_f n q),
+      HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownAdd_f n q)]
     have h := HomologicalComplex.congr_hom
       (map_map_singularChainsRepMap_comp_singularChainsRepTwistForget₂Iso_hom k f hf χ) q
     rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f,

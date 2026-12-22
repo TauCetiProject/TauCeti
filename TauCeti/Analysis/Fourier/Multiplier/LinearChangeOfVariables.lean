@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.ChangeOfVariables
+public import TauCeti.Analysis.Fourier.Multiplier.Norm
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 
@@ -24,6 +25,10 @@ impose no spatial `L¹` assumption. The covariance itself requires no regularity
 uniform essential boundedness and strong measurability on each vector ensure that the
 multiplied frequency data are integrable when the estimates are used for bounded multipliers.
 
+Linear isometries also transport the full multiplier condition and its optimal norm between
+frequency spaces with different underlying types. This permits orthogonal decompositions of
+frequency space without choosing a basis for its orthogonal complement.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces, Volume I*,
@@ -33,7 +38,7 @@ multiplied frequency data are integrable when the estimates are used for bounded
 public section
 
 open MeasureTheory
-open scoped ENNReal FourierTransform
+open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
 
@@ -54,13 +59,7 @@ theorem eLpNorm_fourierInv_symbol_comp_continuousLinearEquiv_le
   have hv : Integrable v := memLp_one_iff_integrable.1
     ((memLp_one_iff_integrable.2 hg).comp_continuousLinearEquiv A.symm)
   have hvp : MemLp (𝓕⁻ v) p volume := by
-    have hv_eq : 𝓕⁻ v = |LinearMap.det (A.symm : V →ₗ[ℝ] V)|⁻¹ •
-        (𝓕⁻ g ∘ A.adjointEquiv) := by
-      ext x
-      simp only [v, A.symm.fourierInv_comp, ContinuousLinearEquiv.symm_symm,
-        ContinuousLinearEquiv.adjointEquiv_apply, Pi.smul_apply, Function.comp_apply]
-    rw [hv_eq]
-    exact (hgp.comp_continuousLinearEquiv A.adjointEquiv).const_smul _
+    simpa [v, Function.comp_def] using hgp.fourierInv_comp_affine A.symm 0
   have h := hm v hv hvp
   have hout : (fun ξ ↦ m ξ (v ξ)) = (fun ξ ↦ m (A ξ) (g ξ)) ∘ A.symm := by
     ext ξ
@@ -86,5 +85,74 @@ theorem eLpNorm_fourierInv_symbol_comp_continuousLinearEquiv_le_iff
     simpa using eLpNorm_fourierInv_symbol_comp_continuousLinearEquiv_le hm A.symm hg hgp
   · intro hm g hg hgp
     exact eLpNorm_fourierInv_symbol_comp_continuousLinearEquiv_le hm A hg hgp
+
+end TauCeti
+
+namespace TauCeti
+
+variable {V W X Y : Type*}
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V]
+  [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
+  [MeasurableSpace W] [BorelSpace W]
+  [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+  [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+  {p : ℝ≥0∞} {m : V → X →L[ℂ] Y} {C : ℝ≥0}
+
+/-- Transporting a symbol along a linear isometry between Euclidean frequency spaces
+preserves every full-core multiplier bound, including at the extended endpoints. -/
+theorem FourierMultiplierBound.comp_linearIsometryEquiv
+    (h : FourierMultiplierBound p m C) (A : W ≃ₗᵢ[ℝ] V) :
+    FourierMultiplierBound p (m ∘ A) C := by
+  refine ⟨h.isFourierSymbol.comp_quasiMeasurePreserving
+    A.measurePreserving.quasiMeasurePreserving, fun {g} hg hgp ↦ ?_⟩
+  have hcov : 𝓕⁻ (g ∘ A.symm) = 𝓕⁻ g ∘ A.symm :=
+    funext (Real.fourierInv_comp_linearIsometry A.symm g)
+  have hv : Integrable (g ∘ A.symm) :=
+    A.symm.measurePreserving.integrable_comp_of_integrable hg
+  have hvp : MemLp (𝓕⁻ (g ∘ A.symm)) p volume := by
+    rw [hcov]
+    exact hgp.comp_measurePreserving A.symm.measurePreserving
+  obtain ⟨hout, hle⟩ := h.memLp_and_eLpNorm_le hv hvp
+  have heq : (fun ξ ↦ m ξ ((g ∘ A.symm) ξ)) =
+      (fun ξ ↦ m (A ξ) (g ξ)) ∘ A.symm := by
+    ext ξ
+    simp
+  have hcov' : 𝓕⁻ ((fun ξ ↦ m (A ξ) (g ξ)) ∘ A.symm) =
+      𝓕⁻ (fun ξ ↦ m (A ξ) (g ξ)) ∘ A.symm :=
+    funext (Real.fourierInv_comp_linearIsometry A.symm _)
+  rw [heq, hcov'] at hout hle
+  rw [hcov] at hle
+  refine ⟨?_, ?_⟩
+  · simpa only [Function.comp_def, A.symm_apply_apply] using
+      hout.comp_measurePreserving A.measurePreserving
+  · have hi : Integrable (fun ξ ↦ m (A ξ) (g ξ)) :=
+      (h.isFourierSymbol.comp_quasiMeasurePreserving
+        A.measurePreserving.quasiMeasurePreserving).integrable_apply hg
+    rwa [eLpNorm_comp_measurePreserving hi.continuous_fourierInv.aestronglyMeasurable
+      A.symm.measurePreserving,
+      eLpNorm_comp_measurePreserving hg.continuous_fourierInv.aestronglyMeasurable
+        A.symm.measurePreserving] at hle
+
+/-- Linear isometries of frequency spaces preserve exactly the admissible multiplier
+constants, even when the spaces have different underlying types. -/
+@[simp]
+theorem fourierMultiplierBound_comp_linearIsometryEquiv_iff (m : V → X →L[ℂ] Y)
+    (A : W ≃ₗᵢ[ℝ] V) :
+    FourierMultiplierBound p (m ∘ A) C ↔ FourierMultiplierBound p m C := by
+  constructor
+  · intro h
+    simpa only [Function.comp_assoc, A.self_comp_symm, Function.comp_id] using
+      h.comp_linearIsometryEquiv A.symm
+  · exact fun h ↦ h.comp_linearIsometryEquiv A
+
+/-- The optimal Fourier multiplier norm is unchanged under a linear isometry of
+Euclidean frequency spaces, including when it is infinite. -/
+@[simp]
+theorem fourierMultiplierNorm_comp_linearIsometryEquiv (m : V → X →L[ℂ] Y)
+    (A : W ≃ₗᵢ[ℝ] V) :
+    fourierMultiplierNorm p (m ∘ A) = fourierMultiplierNorm p m := by
+  simp only [fourierMultiplierNorm_def, iInf_subtype,
+    fourierMultiplierBound_comp_linearIsometryEquiv_iff]
 
 end TauCeti

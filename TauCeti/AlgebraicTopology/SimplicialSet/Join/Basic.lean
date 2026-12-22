@@ -49,6 +49,7 @@ on standard simplices, and `SSet.join.homEquiv` identifies its maps from `X` wit
 * `SSet.join.hom_ext_joinFiber`: maps to a join are equal when they agree on the parts over the two
   vertices of `Δ[1]`; `SSet.join.hom_ext_of_comp_π`: maps of joins over `Δ[1]` are determined by
   their restrictions to the two factors.
+* `SSet.join.exists_eq_map`: every map of joins over `Δ[1]` is the join of two maps.
 * `SSet.join.homEquiv`: maps `X ⟶ K ⋆ L` correspond to join data on `X`, naturally in `X`
   (`SSet.join.homEquiv_comp`); this is the representability `SSet.join.representableBy`.
 * `SSet.join.edge_mem_joinFiber_zero`, `SSet.join.edge_mem_joinFiber_one`: an edge of `K ⋆ L`
@@ -307,6 +308,12 @@ lemma map_comp (f : K ⟶ K') (g : L ⟶ L') (f' : K' ⟶ K'') (g' : L' ⟶ L'')
     rw [homEquiv_comp_map, map, map, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
       JoinData.postcomp_postcomp])
 
+/-- Applying maps in the two variables of a join commutes. -/
+@[reassoc]
+lemma map_id_comp_id_map (f : K ⟶ K') (g : L ⟶ L') :
+    map f (𝟙 L) ≫ map (𝟙 K') g = map (𝟙 K) g ≫ map f (𝟙 L') := by
+  simp only [← map_comp, Category.id_comp, Category.comp_id]
+
 variable (K L) in
 /-- The inclusion of `K` into the join `K ⋆ L`, as the part over the vertex `0`. -/
 def inl : K ⟶ join K L :=
@@ -550,6 +557,18 @@ lemma comp_homEquiv_symm_right (d : JoinData X K L) {a : Y ⟶ X}
     a ≫ homEquiv.symm d = Subcomplex.lift a ha ≫ d.right ≫ inr K L := by
   rw [← joinFiber_one_ι_comp_homEquiv_symm, Subcomplex.lift_ι_assoc]
 
+/-- A map out of a join to a standard simplex has prescribed composite with the
+map classified by join data if it agrees on the two fibres of the join projection. -/
+lemma homEquiv_symm_comp_eq_of_joinFiber {m : ℕ} (e : JoinData Z K L) (g : join K L ⟶ Δ[m])
+    (b : Z ⟶ Δ[m]) (hl : e.left ≫ inl K L ≫ g = (joinFiber e.p 0).ι ≫ b)
+    (hr : e.right ≫ inr K L ≫ g = (joinFiber e.p 1).ι ≫ b) :
+    homEquiv.symm e ≫ g = b := by
+  apply hom_ext_joinFiber_stdSimplex e.p
+  intro j
+  fin_cases j
+  · exact (joinFiber_zero_ι_comp_homEquiv_symm_assoc e g).trans hl
+  · exact (joinFiber_one_ι_comp_homEquiv_symm_assoc e g).trans hr
+
 /-- The map to `K ⋆ L` given by join data lies over the map to `Δ[1]` of the join data. -/
 @[reassoc (attr := simp)]
 lemma homEquiv_symm_comp_π (d : JoinData X K L) : homEquiv.symm d ≫ π K L = d.p := by
@@ -585,6 +604,40 @@ lemma exists_comp_inr_eq_iff {F : X ⟶ join K L} :
     (∃ a : X ⟶ L, a ≫ inr K L = F) ↔ F ≫ π K L = const (stdSimplex.const 1 1 _) := by
   rw [← range_le_joinFiber_iff, ← range_inr, Subcomplex.exists_comp_eq_iff_range_le]
 
+/-- If a map over the interval is monic on both ends of a join, it is monic. -/
+lemma mono_of_mono_inl_of_mono_inr (a : join X Y ⟶ Z) (p : Z ⟶ Δ[1])
+    (hp : a ≫ p = π X Y) (hl : Mono (inl X Y ≫ a)) (hr : Mono (inr X Y ≫ a)) :
+    Mono a where
+  right_cancellation {T} f g h := by
+    have e : f ≫ π X Y = g ≫ π X Y := by rw [← hp, ← Category.assoc, h, Category.assoc]
+    refine hom_ext_joinFiber fun i ↦ ?_
+    have cancel {D U : SSet.{u}} (ι : D ⟶ T) (k : U ⟶ join X Y) [Mono (k ≫ a)]
+        (hf : ∃ f', f' ≫ k = ι ≫ f) (hg : ∃ g', g' ≫ k = ι ≫ g) :
+        ι ≫ f = ι ≫ g := by
+      obtain ⟨f', hf⟩ := hf
+      obtain ⟨g', hg⟩ := hg
+      have h' : f' = g' := (cancel_mono (k ≫ a)).1 (by
+        rw [← Category.assoc, hf, ← Category.assoc, hg, Category.assoc, h, Category.assoc])
+      exact hf.symm.trans (h' ▸ hg)
+    fin_cases i
+    · exact cancel _ (inl X Y) (exists_comp_inl_eq_iff.2 (by simp))
+        (exists_comp_inl_eq_iff.2 (by simp [← e]))
+    · exact cancel _ (inr X Y) (exists_comp_inr_eq_iff.2 (by simp))
+        (exists_comp_inr_eq_iff.2 (by simp [← e]))
+/-- A map to `Δ[0] ⋆ L` over the vertex `0` is constant at the cone point. -/
+lemma eq_from_comp_inl {F : X ⟶ join Δ[0] L} (hF : F ≫ π _ _ = const (stdSimplex.const 1 0 _)) :
+    F = stdSimplex.isTerminalObj₀.from X ≫ inl _ _ := by
+  obtain ⟨a, rfl⟩ := exists_comp_inl_eq_iff.2 hF
+  rw [stdSimplex.isTerminalObj₀.hom_ext a]
+
+/-- Maps to `Δ[0] ⋆ L` are equal when they have the same projection to `Δ[1]` and agree on the part
+over the vertex `1`. -/
+lemma hom_ext_joinFiber_one {F G : X ⟶ join Δ[0] L} (h : F ≫ π _ _ = G ≫ π _ _)
+    (h₁ : (joinFiber (F ≫ π _ _) 1).ι ≫ F = (joinFiber (F ≫ π _ _) 1).ι ≫ G) : F = G := by
+  refine hom_ext_joinFiber (Fin.forall_fin_two.2 ⟨?_, h₁⟩)
+  rw [eq_from_comp_inl (F := (joinFiber (F ≫ π _ _) 0).ι ≫ F) (by simp),
+    eq_from_comp_inl (F := (joinFiber (F ≫ π _ _) 0).ι ≫ G) (by rw [Category.assoc, ← h]; simp)]
+
 @[reassoc (attr := simp)]
 lemma inl_map (f : K ⟶ K') (g : L ⟶ L') : inl K L ≫ map f g = f ≫ inl K' L' := by
   apply homEquiv.injective
@@ -601,6 +654,12 @@ lemma inr_map (f : K ⟶ K') (g : L ⟶ L') : inr K L ≫ map f g = g ≫ inr K'
   refine JoinData.ext (by simp) (fun n x hx _ ↦ ?_) (fun _ _ _ _ ↦ rfl)
   simp at hx
 
+/-- Restricting a family of cones along a map of parameter spaces preserves its diagram. -/
+lemma inr_comp_eq_of_map_id_comp_eq {f : K ⟶ K'} {a : join K L ⟶ X}
+    {b : join K' L ⟶ X} (h : map f (𝟙 L) ≫ b = a) :
+    inr K' L ≫ b = inr K L ≫ a := by
+  rw [← h, inr_map_assoc, Category.id_comp]
+
 /-- A map of joins over `Δ[1]` is equal to every map with the same restrictions to the two
 factors. -/
 lemma hom_ext_of_comp_π {F G : join K L ⟶ join K' L'} (hF : F ≫ π K' L' = π K L)
@@ -612,6 +671,13 @@ lemma hom_ext_of_comp_π {F G : join K L ⟶ join K' L'} (hF : F ≫ π K' L' = 
     rw [← ha, Category.assoc, hl, Category.assoc]
   · obtain ⟨a, ha⟩ := exists_comp_inr_eq_iff.2 (joinFiber_ι_comp (π K L) 1)
     rw [← ha, Category.assoc, hr, Category.assoc]
+
+/-- A map of joins over `Δ[1]` is the join of two maps. -/
+lemma exists_eq_map {F : join K L ⟶ join K' L'} (hF : F ≫ π K' L' = π K L) :
+    ∃ (u : K ⟶ K') (v : L ⟶ L'), F = map u v := by
+  obtain ⟨u, hu⟩ := exists_comp_inl_eq_iff.2 (by simp [hF] : (inl K L ≫ F) ≫ π K' L' = _)
+  obtain ⟨v, hv⟩ := exists_comp_inr_eq_iff.2 (by simp [hF] : (inr K L ≫ F) ≫ π K' L' = _)
+  exact ⟨u, v, hom_ext_of_comp_π hF (by simp [hu]) (by simp [hv])⟩
 
 /-- The join of two terminal simplicial sets, such as `Δ[0] ⋆ Δ[0]`, is `Δ[1]`, through the
 projection `π K L`. -/

@@ -21,6 +21,10 @@ rank–nullity the rank of the Gram matrix is the dimension of the span of the f
 (`Matrix.rank_gram`), while its kernel has dimension the number of vectors minus that dimension
 (`Matrix.finrank_ker_mulVecLin_gram`).
 
+The second description of the entries needs no definiteness: over a seminormed inner product
+space the Gram matrix still factors through `Fintype.linearCombination 𝕜 v`, so its rank is at
+most the dimension of the span of the family (`Matrix.rank_gram_le`).
+
 For equiangular lines, where the Gram matrix is `I + α S` for a Seidel matrix `S`, the kernel
 dimension is the multiplicity of the Seidel eigenvalue `-1/α`.
 
@@ -37,7 +41,28 @@ open scoped InnerProductSpace
 
 namespace Matrix
 
-variable {𝕜 E n : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [Fintype n]
+variable {𝕜 E n : Type*} [RCLike 𝕜]
+
+section Seminormed
+
+variable [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The rank of the Gram matrix of a finite family of vectors is at most the dimension of their
+span. This needs no definiteness of the inner product; over a normed space it is an equality,
+`Matrix.rank_gram`. -/
+theorem rank_gram_le [Finite n] (v : n → E) :
+    (gram 𝕜 v).rank ≤ finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) := by
+  have := Fintype.ofFinite n
+  have h : (gram 𝕜 v).mulVecLin =
+      (LinearMap.pi fun i => innerₛₗ 𝕜 (v i)) ∘ₗ Fintype.linearCombination 𝕜 v := by
+    refine LinearMap.ext fun c => funext fun i => ?_
+    simp [mulVec, dotProduct, Fintype.linearCombination_apply, mul_comm]
+  rw [← finrank_range_mulVecLin, h, LinearMap.range_comp, ← Fintype.range_linearCombination]
+  exact Submodule.finrank_map_le _ _
+
+end Seminormed
+
+variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [Fintype n]
 
 /-- The Gram matrix of a family `v` kills the coefficient vector `c` exactly when the linear
 combination `∑ i, c i • v i` vanishes. -/

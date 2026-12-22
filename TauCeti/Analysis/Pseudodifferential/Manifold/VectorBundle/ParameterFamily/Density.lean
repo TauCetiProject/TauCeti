@@ -181,10 +181,10 @@ theorem continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow_of_eq_with
   refine (((hg' (r + s * m)).clm_comp hL'c).clm_comp (hg r)).congr fun y ↦
     LinearMap.rangeClosure_ext _ fun u ↦ ?_
   obtain ⟨v, hv⟩ := (hPe y).exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm (hA y)
-    (h y) (hpos y) (hker y) (hP y) s u
+    (h y) (hP y) s u
   rw [hL y u v hv]
   exact comp_comp_sectionChartSobolevExtension_smul_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow
-    (g y) (hgν y) (hP y) (hQ y) (hPQ y) (hpos y) (hker y) s r _ (fun u v huv ↦ hL' y u v huv) hv
+    (g y) (hgν y) (hP y) (hQ y) (hPQ y) s r _ (fun u v huv ↦ hL' y u v huv) hv
 
 end IsSectionClassicalElliptic
 

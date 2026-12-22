@@ -95,7 +95,8 @@ theorem eq_basis_repr_clebschGordanProjection_smul_of_forall_smul_eq
   set ℓ := LadderModule.lift hq hw he hf
   have hproj (j : Fin (min m m + 1)) : clebschGordanProjection hq j x =
       schurScalar ((clebschGordanProjection hq j).comp ℓ) • vec q _ _ 0 := by
-    rw [← apply_vec_eq_schurScalar_smul hq, LinearMap.comp_apply, lift_vec_zero]
+    rw [← apply_vec_eq_schurScalar_smul (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _), LinearMap.comp_apply, lift_vec_zero]
   conv_lhs => rw [← sum_clebschGordanInclusion_projection hq x]
   rw [Finset.sum_eq_single ⟨m, by simp⟩ (fun j _ hj => ?_) (by simp), hproj,
     LinearMap.map_smul_of_tower, clebschGordanInclusion_vec_zero]
@@ -195,16 +196,8 @@ private theorem coevalCoord_tensorMap_dualCoeval (hq : IsGenericQuantumParameter
     coevalCoord hq (tensorMap ℂ (UqSl2 q) LinearMap.id
         (hopfDualEquiv (m := m) (ε := ε) hq).symm.toLinearMap
         (dualCoeval ℂ (UqSl2 q) (LadderModule q m ε) r)) = trivialEquiv ℂ (UqSl2 q) r := by
-  let b := Module.Basis.ofVectorSpace ℂ (LadderModule q m ε)
-  simp only [dualCoeval_apply_eq_sum, map_sum, tensorMap_tmul, coevalCoord_tmul,
-    LinearEquiv.coe_toLinearMap, LinearMap.id_apply, hopfDualEquiv_symm_apply,
-    LinearEquiv.apply_symm_apply, map_smul, smul_eq_mul]
-  simp_rw [mul_assoc]
-  rw [← Finset.mul_sum]
-  conv_rhs => rw [← mul_one (trivialEquiv ℂ (UqSl2 q) r)]
-  congr 1
-  have := congrArg ((basis q m ε).coord 0) (b.sum_repr (vec q m ε 0))
-  simpa [map_sum, b, mul_comm] using this
+  simp [dualCoeval_apply_eq_sum ℂ (UqSl2 q) _ (basis q m ε), coevalCoord_tmul,
+    hopfDualEquiv_symm_apply, Module.Basis.coord_apply]
 
 /-- On the trivial-channel Clebsch–Gordan vector the functional `coevalCoord` is the corner
 entry `C(v_m)(v₀) = (-ε)^m q^m`. -/

@@ -18,8 +18,10 @@ In a sober space, the generic points of irreducible components are precisely the
 with no proper generization. Every point of a closed subset is a specialization of such a
 generic point of that subset, which has no proper generization in the subset
 (`IsClosed.exists_maximal_specializes`). These facts let one choose component-generic points
-without Noetherianity or a dimension argument. In a Noetherian space, every dense open set contains
-all the component-generic points.
+without Noetherianity or a dimension argument. Likewise, a component-generic point in the image of
+a continuous map from a quasi-sober space is the image of a component-generic point
+(`Continuous.exists_mem_genericPoints_specializes_apply_eq`). In a Noetherian space, every dense
+open set contains all the component-generic points.
 
 In a quasi-sober space where the closure of every component-generic point has nonempty
 interior, a generization-stable subset is dense exactly when it contains all component-generic
@@ -46,6 +48,18 @@ variable {X : Type*} [TopologicalSpace X]
 theorem Specializes.closure_eq_of_mem_genericPoints {x y : X}
     (hy : y ⤳ x) (hx : x ∈ genericPoints X) : _root_.closure {y} = _root_.closure {x} :=
   (hx.2 isIrreducible_singleton.closure hy.closure_subset).antisymm hy.closure_subset
+
+/-- If a continuous map from a quasi-sober space sends `x` to a component-generic point of a `T₀`
+space, then some component-generic point of the source specializing to `x` has the same image. In
+particular every component-generic point in the image is the image of a component-generic point. -/
+theorem Continuous.exists_mem_genericPoints_specializes_apply_eq {Y : Type*}
+    [TopologicalSpace Y] [QuasiSober X] [T0Space Y] {f : X → Y} (hf : Continuous f) {x : X}
+    (hx : f x ∈ genericPoints Y) : ∃ η ∈ genericPoints X, η ⤳ x ∧ f η = f x := by
+  let C : irreducibleComponents X :=
+    ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
+  have hη := (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent
+  exact ⟨_, (genericPoints.ofComponent C).property, hη,
+    (inseparable_iff_closure_eq.mpr ((hη.map hf).closure_eq_of_mem_genericPoints hx)).eq⟩
 
 namespace TauCeti
 
@@ -141,6 +155,16 @@ theorem Dense.genericPoints_subset {X : Type*} [TopologicalSpace X]
   obtain ⟨y, hyo, hyU⟩ := hU.inter_open_nonempty o ho hne
   exact (isGenericPoint_closure (x := η)).mem_open_set_iff hUo |>.mpr ⟨y, hoC hyo, hyU⟩
 
+/-- A finite dense subset of a `T₀` space contains every component-generic point. -/
+theorem Dense.genericPoints_subset_of_finite [T0Space X] {s : Set X} (hd : Dense s)
+    (hs : s.Finite) : genericPoints X ⊆ s := by
+  intro x hx
+  have h := hd x
+  rw [← biUnion_of_singleton s, hs.closure_biUnion] at h
+  obtain ⟨y, hy, hyx⟩ := mem_iUnion₂.mp h
+  have hxy := (specializes_iff_mem_closure.mpr hyx).closure_eq_of_mem_genericPoints hx
+  exact (inseparable_iff_closure_eq.mpr hxy).eq ▸ hy
+
 section Maps
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
@@ -228,6 +252,14 @@ theorem Topology.IsOpenEmbedding.mem_genericPoints_iff {j : X → Y}
     rintro y ⟨hy, z, rfl⟩
     have hz := hpre hy
     rwa [hcl] at hz
+
+/-- An open embedding maps the component-generic points onto the component-generic points in
+its range. -/
+theorem Topology.IsOpenEmbedding.image_genericPoints {j : X → Y}
+    (hj : IsOpenEmbedding j) : j '' genericPoints X = genericPoints Y ∩ range j := by
+  have hpre : j ⁻¹' genericPoints Y = genericPoints X :=
+    Set.ext fun x ↦ hj.mem_genericPoints_iff x
+  rw [← hpre, Set.image_preimage_eq_inter_range]
 
 /-- For a continuous map between sober spaces, bijectivity on component-generic points is
 equivalent to bijectivity on irreducible components by closure of image. -/

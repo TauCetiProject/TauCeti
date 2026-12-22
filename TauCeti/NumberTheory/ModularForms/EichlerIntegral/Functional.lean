@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EichlerIntegral.Integral
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Period.Map
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
@@ -53,6 +54,10 @@ derivative `-f(τ) P(τ, 1)` (`TauCeti.CuspFormClass.hasDerivAt_eichlerFunctiona
   the period of the modular symbol `{γ • ∞, ∞} ⊗ P` as correction.
 * `TauCeti.CuspFormClass.eichlerIntegral_eq_eichlerFunctional`: the scalar Eichler integral is the
   Eichler functional on `(X - τY)ʷ`, up to `(-2πi)ʷ⁺¹ / w!`.
+* `TauCeti.CuspFormClass.eichlerFunctional_binaryFormMonomialBasis`: conversely, on the monomials
+  the Eichler functional is a polynomial in `τ` with the scalar Eichler integrals as coefficients.
+* `TauCeti.CuspFormClass.isBigO_eichlerFunctional`: on vertical strips, `E_f(τ)(P) = O((Im τ)ʷ)`
+  at `i∞`.
 
 ## References
 
@@ -63,7 +68,8 @@ derivative `-f(τ) P(τ, 1)` (`TauCeti.CuspFormClass.hasDerivAt_eichlerFunctiona
 
 public section
 
-open Complex Filter MeasureTheory MvPolynomial Set Matrix Matrix.SpecialLinearGroup MulOpposite
+open Asymptotics Complex Filter MeasureTheory MvPolynomial Set Matrix Matrix.SpecialLinearGroup
+  MulOpposite
 open TauCeti.ModularSymbols
 open UpperHalfPlane hiding I
 open scoped Real Nat Topology Manifold MatrixGroups ModularForm OnePoint
@@ -127,6 +133,71 @@ theorem CuspFormClass.eichlerIntegral_eq_eichlerFunctional [CuspFormClass F 𝒢
     aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one, Algebra.algebraMap_self,
     RingHom.id_apply, hz]
   ring
+
+/-- On the monomial `XʲYʷ⁻ʲ`, the Eichler functional is a polynomial in `τ` whose coefficients are
+the scalar Eichler integrals of `f`: expanding `zʲ = ((z - τ) + τ)ʲ`, it is
+`∑_{l ≤ j} (j choose l) τʲ⁻ˡ l! / (-2πi)ˡ⁺¹ · E_{l+1} f (τ)`. -/
+theorem CuspFormClass.eichlerFunctional_binaryFormMonomialBasis [CuspFormClass F 𝒢 k]
+    [𝒢.IsArithmetic] (f : F) (j : Fin (w + 1)) (τ : ℍ) :
+    eichlerFunctional ℂ w f τ (binaryFormMonomialBasis ℂ w j) =
+      ∑ l ∈ Finset.range ((j : ℕ) + 1), ((j : ℕ).choose l : ℂ) * (τ : ℂ) ^ ((j : ℕ) - l) *
+        ((l ! : ℂ) / (-2 * π * I) ^ (l + 1) *
+          eichlerIntegral 𝒢.strictWidthInfty (l + 1) f τ) := by
+  have hh := 𝒢.strictWidthInfty_pos
+  have hΓ := 𝒢.strictWidthInfty_mem_strictPeriods
+  have heq : EqOn (fun t : ℝ ↦ periodIntegrand f (binaryFormMonomialBasis ℂ w j)
+        (ofComplex (τ + t * I)) * I)
+      (fun t ↦ ∑ l ∈ Finset.range ((j : ℕ) + 1), ((j : ℕ).choose l : ℂ) *
+        (τ : ℂ) ^ ((j : ℕ) - l) * (f (ofComplex (τ + t * I)) * (t * I) ^ l * I)) (Ioi 0) :=
+    fun t ht ↦ by
+      have hz : ((ofComplex ((τ : ℂ) + t * I) : ℍ) : ℂ) = τ + t * I :=
+        eq_add_of_sub_eq' (coe_ofComplex_add_mul_I_sub τ ht)
+      simp only [periodIntegrand_apply, coe_binaryFormMonomialBasis, map_mul, map_pow, aeval_X,
+        Matrix.cons_val_zero, Matrix.cons_val_one, one_pow, mul_one, hz]
+      rw [add_comm (τ : ℂ), add_pow, Finset.mul_sum, Finset.sum_mul]
+      exact Finset.sum_congr rfl fun l _ ↦ by ring
+  rw [eichlerFunctional_apply, setIntegral_congr_fun measurableSet_Ioi heq, integral_finsetSum _
+    fun l _ ↦ (CuspFormClass.integrableOn_eichlerIntegrand f hh hΓ l τ).const_mul _]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  have h2 : (-2 * π * I : ℂ) ^ (l + 1) ≠ 0 := pow_ne_zero _ (by simp [Real.pi_ne_zero, I_ne_zero])
+  have hl : (l ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr l.factorial_ne_zero
+  have hc : (l ! : ℂ) / (-2 * π * I) ^ (l + 1) * ((-2 * π * I) ^ (l + 1) / l !) = 1 := by
+    rw [div_mul_div_comm, mul_comm (l ! : ℂ), div_self (mul_ne_zero h2 hl)]
+  rw [integral_const_mul, CuspFormClass.eichlerIntegral_eq_integral f hh hΓ l τ,
+    ← mul_assoc _ _ (∫ _ in _, _), hc, one_mul]
+
+private theorem isBigO_eichlerFunctional_binaryFormMonomialBasis [CuspFormClass F 𝒢 k]
+    [𝒢.IsArithmetic] (f : F) (j : Fin (w + 1)) (x₁ x₂ : ℝ) :
+    (fun τ ↦ eichlerFunctional ℂ w f τ (binaryFormMonomialBasis ℂ w j)) =O[atImInfty ⊓
+      𝓟 {τ : ℍ | τ.re ∈ Icc x₁ x₂}] fun τ ↦ τ.im ^ w := by
+  have hh := 𝒢.strictWidthInfty_pos
+  have hΓ := 𝒢.strictWidthInfty_mem_strictPeriods
+  simp only [CuspFormClass.eichlerFunctional_binaryFormMonomialBasis]
+  refine IsBigO.fun_sum fun l _ ↦ ?_
+  have hE : (fun τ ↦ eichlerIntegral 𝒢.strictWidthInfty (l + 1) f τ) =O[atImInfty ⊓
+      𝓟 {τ : ℍ | τ.re ∈ Icc x₁ x₂}] fun _ ↦ (1 : ℝ) :=
+    ((isZeroAtImInfty_eichlerIntegral hh (SlashInvariantFormClass.periodic_comp_ofComplex f hΓ)
+      (ModularFormClass.holo f) (ModularFormClass.bdd_at_infty f) l).isBigO_one ℝ).mono
+        inf_le_left
+  have hpow : (fun τ : ℍ ↦ (τ : ℂ) ^ ((j : ℕ) - l)) =O[atImInfty ⊓
+      𝓟 {τ : ℍ | τ.re ∈ Icc x₁ x₂}] fun τ ↦ τ.im ^ w :=
+    ((UpperHalfPlane.isBigO_coe_im_strip x₁ x₂).pow _).trans
+      ((UpperHalfPlane.isBigO_im_pow_of_le ((Nat.sub_le _ _).trans
+        (Nat.lt_succ_iff.mp j.isLt))).mono inf_le_left)
+  simpa [mul_assoc] using (hpow.const_mul_left ((j : ℕ).choose l : ℂ)).mul
+    (hE.const_mul_left ((l ! : ℂ) / (-2 * π * I) ^ (l + 1)))
+
+/-- **Growth at `i∞`.** On vertical strips, the Eichler functional of a cusp form grows at most
+like `(Im τ)ʷ` at `i∞`: `E_f(τ)(P)` is a polynomial of degree at most `w` in `τ` whose
+coefficients are bounded there. -/
+theorem CuspFormClass.isBigO_eichlerFunctional [CuspFormClass F 𝒢 k] [𝒢.IsArithmetic] (f : F)
+    (P : homogeneousSubmodule (Fin 2) ℂ w) (x₁ x₂ : ℝ) :
+    (fun τ ↦ eichlerFunctional ℂ w f τ P) =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc x₁ x₂}]
+      fun τ ↦ τ.im ^ w := by
+  rw [← (binaryFormMonomialBasis ℂ w).sum_repr P]
+  simp only [map_sum, map_smul, smul_eq_mul]
+  exact IsBigO.fun_sum fun j _ ↦
+    (isBigO_eichlerFunctional_binaryFormMonomialBasis f j x₁ x₂).const_mul_left _
 
 end CommSemiring
 
