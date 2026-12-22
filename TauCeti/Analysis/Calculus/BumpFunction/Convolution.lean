@@ -15,7 +15,6 @@ import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Measure
 import TauCeti.Analysis.Convolution.Holder
 import TauCeti.Analysis.Normed.Group.Pointwise
-import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
@@ -33,16 +32,15 @@ For uniformly continuous functions, this upgrades the pointwise convergence of M
 `ContDiffBump.convolution_tendsto_right_of_continuous` to uniform convergence, and allows
 simultaneous approximation of the derivatives of a compactly supported smooth function.
 For translation-invariant measures, mollifying a locally integrable function gives a smooth one
-(`ContDiffBump.contDiff_normed_convolution`); for a function locally integrable on an open set,
-the mollification is smooth at every point whose closed ball of radius `ρ.rOut` lies in the set
-(`ContDiffBump.contDiffAt_normed_convolution`).
+(`ContDiffBump.contDiff_normed_convolution`).
 Normalized-bump convolution also preserves an almost-everywhere bound on a function
 (`ContDiffBump.norm_normed_convolution_le`), and the increments of the mollification of a bounded
 function are controlled by the `L¹` modulus of continuity of the bump
 (`ContDiffBump.norm_normed_convolution_add_sub_le`). It also preserves almost-everywhere
-membership in a closed convex set (`ContDiffBump.normed_convolution_mem_of_convex`) and the
+membership in a closed convex set (`ContDiffBump.normed_convolution_mem_of_convex`), the
 Lipschitz constant of a function, since it averages the differences of translates
-(`ContDiffBump.dist_normed_convolution_le_of_dist_sub_le`).
+(`ContDiffBump.dist_normed_convolution_le_of_dist_sub_le`), and upper bounds on second
+differences (`ContDiffBump.normed_convolution_sub_two_mul_add_le`).
 For `K`-Lipschitz data, the pointwise approximation error is at most `K * ρ.rOut`
 (`LipschitzWith.dist_normed_convolution_le`).
 The convolution at a point only reads the function on the ball of radius `ρ.rOut` around it
@@ -64,8 +62,8 @@ tube, vanishes outside `K × G` for a compact set `K` of finite measure
 (`ContDiffBump.tendsto_integral_prod_normed_smul`).
 
 The file also bounds the topological support of `ρ.normed μ ⋆ g` by the Minkowski sum
-`closedBall 0 ρ.rOut + tsupport g`, which for compactly supported `g` is the closed
-`ρ.rOut`-thickening of `tsupport g` (`ContDiffBump.tsupport_normed_convolution_subset_cthickening`),
+`closedBall 0 ρ.rOut + tsupport g` and by the closed `ρ.rOut`-thickening of `tsupport g`
+(`ContDiffBump.tsupport_normed_convolution_subset_cthickening`),
 and provides the standard shrinking sequence of bumps
 `ContDiffBump.shrinking`, of radii `R / (n + 1)` and `R / (2 * (n + 1))`. These bumps are all
 rescalings of the first one (`ContDiffBump.shrinking_apply_eq`), so integrals against their
@@ -81,6 +79,10 @@ the support of `h` (`Continuous.exists_contDiff_norm_le_lintegral_sub_le`).
 
 * https://github.com/frenzymath/lean-eval-submissions
 * https://github.com/frenzymath/PoincareConjecture
+* `ContDiffBump.normed_convolution_sub_two_mul_add_le` is adapted from
+  `PDE.Analysis.second_difference_convolution_le` of PDEAtlas
+  (https://github.com/lean-dojo/PDEAtlas), commit `3109340`,
+  `PDE/Analysis/Convolution/SecondDifference.lean`, Apache-2.0.
 -/
 
 public section
@@ -231,13 +233,11 @@ theorem tsupport_normed_convolution_subset (ρ : ContDiffBump (0 : G)) :
       (Set.add_subset_add ((ρ.support_normed_subset μ).trans ball_subset_closedBall) subset_closure)
   · exact (isClosed_tsupport g).add_left_of_isCompact (isCompact_closedBall _ _)
 
-/-- For `g` with compact support, the support of a normalized-bump convolution `ρ.normed μ ⋆ g`
-lies in the closed `ρ.rOut`-thickening of the support of `g`. -/
-theorem tsupport_normed_convolution_subset_cthickening (ρ : ContDiffBump (0 : G))
-    (hg : HasCompactSupport g) :
-    tsupport (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) ⊆ cthickening ρ.rOut (tsupport g) := by
-  have := ρ.tsupport_normed_convolution_subset (μ := μ) (g := g)
-  rwa [hg.isCompact.closedBall_add ρ.rOut_pos.le, zero_vadd] at this
+/-- The support of a normalized-bump convolution `ρ.normed μ ⋆ g` lies in the closed
+`ρ.rOut`-thickening of the support of `g`. -/
+theorem tsupport_normed_convolution_subset_cthickening (ρ : ContDiffBump (0 : G)) :
+    tsupport (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) ⊆ cthickening ρ.rOut (tsupport g) :=
+  tsupport_convolution_subset_cthickening _ (ρ.support_normed_subset μ)
 
 /-- Shrinking normalized-bump convolutions and the original function have a common compact
 support inside any neighbourhood of the original support, for every measure. -/
@@ -247,7 +247,7 @@ theorem _root_.HasCompactSupport.exists_shrinking_normed_convolution_tsupport_su
       ∀ n : ℕ, tsupport ((shrinking (c := (0 : G)) hδ n).normed μ ⋆[lsmul ℝ ℝ, μ] g) ⊆ K := by
   obtain ⟨δ, hδ, hδU⟩ := (hasBasis_nhdsSet_cthickening hg.isCompact).mem_iff.1 hU
   refine ⟨δ, hδ, _, hg.isCompact.cthickening, hδU, self_subset_cthickening _, fun n ↦ ?_⟩
-  exact ((shrinking hδ n).tsupport_normed_convolution_subset_cthickening hg).trans
+  exact (shrinking hδ n).tsupport_normed_convolution_subset_cthickening.trans
     (cthickening_mono (rOut_shrinking_le hδ n) _)
 
 /-- Every available Fréchet derivative of a `C^N` function commutes with normalized-bump
@@ -282,24 +282,6 @@ theorem contDiff_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (
       (ball_subset_closedBall ht)).ge).trans_lt hfin).ne
   have : μ.IsNegInvariant := Measure.isNegInvariant_of_isAddRightInvariant μ
   exact (ρ.hasCompactSupport_normed' μ).contDiff_convolution_left (lsmul ℝ ℝ) ρ.contDiff_normed hg
-
-/-- Mollification smooths a function that is only locally integrable on an open set `U`, at every
-point `x` whose closed ball of radius `ρ.rOut` lies in `U`: near `x` the mollification only reads
-the function on a compact subset of `U`. -/
-theorem contDiffAt_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (0 : G))
-    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
-    (hx : closedBall x ρ.rOut ⊆ U) {n : ℕ∞} :
-    ContDiffAt ℝ n (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x := by
-  obtain ⟨δ, hδ, hδU⟩ := TauCeti.exists_pos_closedBall_add_subset hU ρ.rOut_pos.le hx
-  have hgK : Integrable ((closedBall x (δ + ρ.rOut)).indicator g) μ :=
-    (hg.integrableOn_compact_subset hδU (isCompact_closedBall _ _)).integrable_indicator
-      measurableSet_closedBall
-  refine (ρ.contDiff_normed_convolution hgK.locallyIntegrable).contDiffAt.congr_of_eventuallyEq ?_
-  filter_upwards [ball_mem_nhds x hδ] with y hy
-  refine ρ.normed_convolution_eq_of_eqOn fun z hz ↦ (Set.indicator_of_mem ?_ g).symm
-  rw [mem_ball] at hy
-  exact ball_subset_closedBall <|
-    ball_subset_ball' (by linarith : ρ.rOut + dist y x ≤ δ + ρ.rOut) hz
 
 /-- On a product `X × G`, multiplying a function `H` that is continuous on `X × ball 0 δ` and
 vanishes there outside `k × G` (with `k` compact) by a normalized bump of outer radius below `δ` in
@@ -556,6 +538,35 @@ theorem normed_convolution_mem_Icc (φ : ContDiffBump (0 : G)) {w : G → ℝ} {
     (hw : LocallyIntegrable w μ) (hwab : ∀ᵐ x ∂μ, w x ∈ Set.Icc a b) (x : G) :
     (φ.normed μ ⋆[lsmul ℝ ℝ, μ] w) x ∈ Set.Icc a b :=
   φ.normed_convolution_mem_of_convex (convex_Icc a b) isClosed_Icc hw hwab x
+
+/-- Convolution with a normalized bump averages second differences: if
+`g (x + w - q) - 2 * g (x - q) + g (x - w - q) ≤ B` for every `q` in the support
+`ball 0 φ.rOut` of `φ`, then the convolution `φ.normed μ ⋆ g` satisfies the same bound on its
+second difference at `x` in direction `w`. -/
+theorem normed_convolution_sub_two_mul_add_le (φ : ContDiffBump (0 : G)) {g : G → ℝ}
+    (hg : LocallyIntegrable g μ) {x w : G} {B : ℝ}
+    (hB : ∀ q ∈ ball (0 : G) φ.rOut,
+      g (x + w - q) - 2 * g (x - q) + g (x - w - q) ≤ B) :
+    (φ.normed μ ⋆[lsmul ℝ ℝ, μ] g) (x + w) -
+        2 * (φ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x +
+        (φ.normed μ ⋆[lsmul ℝ ℝ, μ] g) (x - w) ≤ B := by
+  set ρ := φ.normed μ
+  have hint (p : G) : Integrable (fun q ↦ ρ q * g (p - q)) μ :=
+    φ.hasCompactSupport_normed.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hg p
+  have hdiff : Integrable (fun q ↦ ρ q * g (x + w - q) - 2 * (ρ q * g (x - q))) μ :=
+    (hint _).sub ((hint _).const_mul 2)
+  simp only [convolution_def, lsmul_apply, smul_eq_mul]
+  rw [← integral_const_mul, ← integral_sub (hint _) ((hint _).const_mul 2),
+    ← integral_add hdiff (hint _)]
+  calc
+    _ ≤ ∫ q, ρ q * B ∂μ := by
+      refine integral_mono (hdiff.add (hint _)) (φ.integrable_normed.mul_const _) fun q ↦ ?_
+      by_cases hq : ρ q = 0
+      · simp [hq]
+      have hq' : q ∈ ball (0 : G) φ.rOut := φ.support_normed_subset μ hq
+      have h' := mul_le_mul_of_nonneg_left (hB q hq') (φ.nonneg_normed (μ := μ) q)
+      linarith
+    _ = B := by rw [integral_mul_const, φ.integral_normed, one_mul]
 
 end FiniteDim
 

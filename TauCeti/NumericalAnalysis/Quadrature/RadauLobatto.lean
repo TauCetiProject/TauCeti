@@ -9,14 +9,16 @@ public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 public import TauCeti.NumericalAnalysis.Quadrature.Interpolatory
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.OrthogonalPolynomials.GaussQuadrature
+import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.NumericalAnalysis.Quadrature.Steklov
 
 /-!
 # The Gauss–Radau and Gauss–Lobatto rules
 
 Let `μ` be an orthogonality measure. The *Gauss–Radau rule* with `n + 1` nodes prescribes the node
-`a` at the left end of the support of `μ` and takes as the other `n` nodes the zeros of the `n`-th
+`a` at or to the left of the support of `μ` and takes as the other `n` nodes the zeros of the `n`-th
 monic orthogonal polynomial of the *Radau measure* `|x − a| dμ(x)`. The *Gauss–Lobatto rule* with
-`n + 2` nodes prescribes both ends `a` and `b` and takes as the other `n` nodes the zeros of the
+`n + 2` nodes fixes both endpoints of `[a, b]` and takes as the other `n` nodes the zeros of the
 `n`-th monic orthogonal polynomial of the *Lobatto measure* `|x − a| |x − b| dμ(x)`. Both rules
 have the interpolatory weights of their nodes (`TauCeti.interpWeight`).
 
@@ -30,6 +32,11 @@ of its Lagrange basis polynomial, which has degree `2n`; the Lobatto weight at a
 `∫ q dμ / q(x_j)` for a polynomial `q` of degree at most `2n + 1` that is nonnegative on `[a, b]`,
 positive at `x_j` and zero at every other node, namely `(b − x) π_n²`, `(x − a) π_n²`, or
 `(x − a)(b − x) (π_n / (x − x_j))²`.
+
+If `μ` is concentrated on `[a, b]`, all nodes of both rules lie in this interval. Both rules
+have positive weights and integrate each fixed polynomial exactly for all sufficiently large `n`.
+Steklov's theorem (Kress, Corollary 12.5) applied to the dense set of polynomials gives
+convergence for every function continuous on `[a, b]`.
 
 ## Main definitions
 
@@ -45,15 +52,23 @@ positive at `x_j` and zero at every other node, namely `(b − x) π_n²`, `(x �
 * `TauCeti.OrthogonalPolynomials.radau_lobatto_spec`: for `μ` concentrated on `[a, b]`, both
   measures are orthogonality measures, both families of nodes are distinct, and the interior
   nodes lie in `(a, b)`.
+* `TauCeti.OrthogonalPolynomials.radauNode_mem_Icc` and
+  `TauCeti.OrthogonalPolynomials.lobattoNode_mem_Icc`: if `μ` is
+  concentrated on `[a, b]`, every node of either rule lies in `[a, b]`, including the fixed nodes.
 * `TauCeti.OrthogonalPolynomials.radau_exact`: the Radau rule is exact for every polynomial of
   degree at most `2n`, and its weights are positive.
 * `TauCeti.OrthogonalPolynomials.lobatto_exact`: the Lobatto rule is exact for every polynomial
   of degree at most `2n + 1`, and its weights are positive.
+* `TauCeti.OrthogonalPolynomials.tendsto_sum_interpWeight_radauNode` and
+  `TauCeti.OrthogonalPolynomials.tendsto_sum_interpWeight_lobattoNode`:
+  for `μ` concentrated on `[a, b]`, both rules converge to the integral of every real-valued
+  function continuous on `[a, b]`.
 
 ## References
 
 * W. Gautschi, *Orthogonal Polynomials: Computation and Approximation*, Oxford University Press,
   2004, §1.4.2, (1.4.21)–(1.4.22), pp. 25–26.
+* R. Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014, Corollary 12.5, p. 222.
 -/
 
 public section
@@ -200,12 +215,31 @@ theorem zeros_radauMeasure_mem_Ioo (hμ : IsOrthogonalityMeasure μ)
   (isOrthogonalityMeasure_radauMeasure hμ a).zeros_mem_Ioo
     (radauMeasure_absolutelyContinuous μ a |>.ae_le hab) n i
 
+/-- If an orthogonality measure `μ` is concentrated on `[a, b]`, all `n + 1` Radau nodes
+with fixed node `a` lie in `[a, b]`. -/
+theorem radauNode_mem_Icc (hμ : IsOrthogonalityMeasure μ)
+    (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) (n : ℕ) : ∀ i, radauNode μ a n i ∈ Icc a b := by
+  simp only [Fin.forall_fin_succ, radauNode_zero, radauNode_succ]
+  exact ⟨Set.left_mem_Icc.mpr (hμ.support_infinite.nontrivial.lt_of_ae_mem_Icc hab).le,
+    fun i ↦ Ioo_subset_Icc_self (zeros_radauMeasure_mem_Ioo hμ hab n i)⟩
+
 /-- If `μ` is concentrated on `[a, b]`, the interior Lobatto nodes lie in `(a, b)`. -/
 theorem zeros_lobattoMeasure_mem_Ioo (hμ : IsOrthogonalityMeasure μ)
     (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) (n : ℕ) (i : Fin n) :
     zeros (lobattoMeasure μ a b) n i ∈ Ioo a b :=
   (isOrthogonalityMeasure_lobattoMeasure hμ a b).zeros_mem_Ioo
     (lobattoMeasure_absolutelyContinuous μ a b |>.ae_le hab) n i
+
+/-- If an orthogonality measure `μ` is concentrated on `[a, b]`, all `n + 2` Lobatto nodes
+lie in `[a, b]`, including both endpoints. -/
+theorem lobattoNode_mem_Icc (hμ : IsOrthogonalityMeasure μ)
+    (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) (n : ℕ) : ∀ i, lobattoNode μ a b n i ∈ Icc a b := by
+  have hle := (hμ.support_infinite.nontrivial.lt_of_ae_mem_Icc hab).le
+  simp only [Fin.forall_fin_succ (n := n + 1), Fin.forall_fin_succ' (n := n), Fin.succ_last,
+    lobattoNode_zero, lobattoNode_succ_castSucc, lobattoNode_last]
+  exact ⟨Set.left_mem_Icc.mpr hle,
+    fun i ↦ Ioo_subset_Icc_self (zeros_lobattoMeasure_mem_Ioo hμ hab n i),
+    Set.right_mem_Icc.mpr hle⟩
 
 /-- If `μ` is concentrated on `[a, ∞)`, the Radau nodes are distinct. -/
 theorem radauNode_injective (hμ : IsOrthogonalityMeasure μ) (ha : ∀ᵐ x ∂μ, a ≤ x) (n : ℕ) :
@@ -217,15 +251,13 @@ theorem radauNode_injective (hμ : IsOrthogonalityMeasure μ) (ha : ∀ᵐ x ∂
 /-- If `μ` is concentrated on `[a, b]`, the Lobatto nodes are distinct. -/
 theorem lobattoNode_injective (hμ : IsOrthogonalityMeasure μ) (hab : ∀ᵐ x ∂μ, x ∈ Icc a b)
     (n : ℕ) : Function.Injective (lobattoNode μ a b n) := by
-  -- `a < b`, since the zero of `π_1` lies strictly between them
-  have hlt := hμ.zeros_mem_Ioo hab 1 0
   have hmem := zeros_lobattoMeasure_mem_Ioo hμ hab n
   refine Fin.cons_injective_of_injective ?_ (Fin.snoc_injective_of_injective
     ((isOrthogonalityMeasure_lobattoMeasure hμ a b).zeros_injective n)
     (fun ⟨i, hi⟩ ↦ (hmem i).2.ne hi))
   rintro ⟨j, hj⟩
   induction j using Fin.lastCases with
-  | last => exact (hlt.1.trans hlt.2).ne' (by simpa using hj)
+  | last => exact (hμ.support_infinite.nontrivial.lt_of_ae_mem_Icc hab).ne' (by simpa using hj)
   | cast i => exact (hmem i).1.ne' (by simpa using hj)
 
 /-! ### Exactness -/
@@ -418,5 +450,35 @@ theorem lobatto_exact (hμ : IsOrthogonalityMeasure μ) (hab : ∀ᵐ x ∂μ, x
       ∀ i, 0 < interpWeight μ (lobattoNode μ a b n) i :=
   ⟨fun _ hq ↦ integral_eval_eq_sum_interpWeight_lobattoNode_mul hμ hab hq,
     interpWeight_lobattoNode_pos hμ hab n⟩
+
+open Filter Topology
+
+/-- **Convergence of Gauss–Radau quadrature.** For an orthogonality measure `μ` concentrated
+on `[a, b]`, the `(n + 1)`-point Radau sums with fixed node `a` converge as `n → ∞` to the
+integral of every real-valued function continuous on `[a, b]`. -/
+theorem tendsto_sum_interpWeight_radauNode (hμ : IsOrthogonalityMeasure μ)
+    (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) {f : ℝ → ℝ} (hf : ContinuousOn f (Icc a b)) :
+    Tendsto (fun n : ℕ ↦ ∑ i, interpWeight μ (radauNode μ a n) i * f (radauNode μ a n i))
+      atTop (𝓝 (∫ t, f t ∂μ)) := by
+  have := hμ.isFiniteMeasure
+  have hRadau := radau_exact hμ (hab.mono fun _ hx ↦ hx.1)
+  exact tendsto_sum_of_nonneg_of_exact (κ := fun n ↦ Fin (n + 1)) hab
+    (Eventually.of_forall (radauNode_mem_Icc hμ hab))
+    (Eventually.of_forall fun n i ↦ ((hRadau n).2 i).le)
+    (fun p ↦ (eventually_ge_atTop p.natDegree).mono fun n hn ↦ (hRadau n).1 p (by omega)) hf
+
+/-- **Convergence of Gauss–Lobatto quadrature.** For an orthogonality measure `μ` concentrated
+on `[a, b]`, the `(n + 2)`-point Lobatto sums with fixed nodes `a` and `b` converge as `n → ∞`
+to the integral of every real-valued function continuous on `[a, b]`. -/
+theorem tendsto_sum_interpWeight_lobattoNode (hμ : IsOrthogonalityMeasure μ)
+    (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) {f : ℝ → ℝ} (hf : ContinuousOn f (Icc a b)) :
+    Tendsto (fun n : ℕ ↦ ∑ i, interpWeight μ (lobattoNode μ a b n) i * f (lobattoNode μ a b n i))
+      atTop (𝓝 (∫ t, f t ∂μ)) := by
+  have := hμ.isFiniteMeasure
+  have hLobatto := lobatto_exact hμ hab
+  exact tendsto_sum_of_nonneg_of_exact (κ := fun n ↦ Fin (n + 2)) hab
+    (Eventually.of_forall (lobattoNode_mem_Icc hμ hab))
+    (Eventually.of_forall fun n i ↦ ((hLobatto n).2 i).le)
+    (fun p ↦ (eventually_ge_atTop p.natDegree).mono fun n hn ↦ (hLobatto n).1 p (by omega)) hf
 
 end TauCeti.OrthogonalPolynomials

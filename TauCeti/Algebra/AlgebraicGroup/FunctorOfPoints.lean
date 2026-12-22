@@ -50,7 +50,8 @@ the inverse.
   convolution monoids, with `AlgHom.ofConv_comp_mapValue` describing it on underlying
   homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp` and `AlgHom.mapValue_mapValue`
   recording its functoriality in the value algebra, `AlgHom.mapValue_injective` recording that it
-  loses no information when `φ` does not, and `AlgHom.range_mapValue` describing its image.
+  loses no information when `φ` does not, `AlgHom.range_mapValue` describing its image and
+  `AlgHom.mapValue_surjective` recording that points lift when algebra homomorphisms do.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq_mapValue`: points preserve equalizers; when an
   injective `φ` maps onto the equalizer of `ψ₁` and `ψ₂`, the points coming from the source of `φ`
   are those on which `mapValue ψ₁` and `mapValue ψ₂` agree.
@@ -223,6 +224,13 @@ lemma range_mapValue (φ : A →ₐ[R] B) :
   · rintro ⟨g, rfl⟩
     exact ⟨g.ofConv, by simp⟩
   · simp [hg]
+
+/-- If post-composition with `φ` is surjective on algebra homomorphisms from `H`, then the map on
+points is surjective. -/
+lemma mapValue_surjective {φ : A →ₐ[R] B}
+    (hφ : Function.Surjective fun f : H →ₐ[R] A ↦ φ.comp f) :
+    Function.Surjective (mapValue (H := H) φ) := by
+  rw [← Set.range_eq_univ, range_mapValue, Set.range_eq_univ.mpr hφ, Set.preimage_univ]
 
 /-- For an injective homomorphism `φ` of value algebras, a point comes from a point valued in the
 source of `φ` exactly when each of its values lies in the range of `φ`. -/

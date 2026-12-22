@@ -64,6 +64,8 @@ here.
   when its transition maps are locally given by the action of `G`.
 * `TauCeti.exists_smul_eventuallyEq_chartAt`: near each point of its source, a chart of a
   (G, X)-manifold is the preferred chart there followed by the action of an element of `G`.
+* `TauCeti.mem_maximalAtlas_smulGroupoid_iff`: the charts of the maximal atlas are the open partial
+  homeomorphisms with this property.
 * `TauCeti.smulGroupoid_le`: a group whose action is realised by another group's action gives a
   smaller groupoid.
 * `TauCeti.contMDiffOn_of_mem_smulGroupoid`: for an action by `C^n` maps, every member of
@@ -74,6 +76,9 @@ here.
   acts by `C^n` maps on the `C^n` manifold `X`.
 * `TauCeti.contMDiffOn_of_mem_atlas_of_hasGroupoid_smulGroupoid`: each `X`-valued chart of such a
   manifold is then `C^n` on its source.
+* `TauCeti.hasGroupoid_smulGroupoid_quotient_of_forall_rel`: the quotient of `X` by an equivalence
+  relation is a (G, X)-manifold if the projection is a local homeomorphism and equivalent points are
+  related by elements of `G` that preserve every equivalence class.
 * `TauCeti.hasGroupoid_smulGroupoid_quotient`: the orbit space of a free, properly discontinuous
   action of `Γ` on `X` is a (Γ, X)-manifold.
 
@@ -172,18 +177,86 @@ theorem hasGroupoid_smulGroupoid_iff {M : Type*} [TopologicalSpace M] [ChartedSp
   ⟨fun h _ he _ he' ↦ mem_smulGroupoid_iff.1 (h.compatible he he'),
     fun h ↦ ⟨fun he he' ↦ mem_smulGroupoid_iff.2 (h _ he _ he')⟩⟩
 
+/-- If the transition map between `e` and `e'` is locally given by the action of `G`, then near a
+point of both sources they differ by the action of an element of `G`. -/
+theorem exists_smul_eventuallyEq_of_symm_trans_mem {M : Type*} [TopologicalSpace M]
+    {e e' : OpenPartialHomeomorph M X} (h : e.symm ≫ₕ e' ∈ smulGroupoid G X) {y : M}
+    (hy : y ∈ e.source) (hy' : y ∈ e'.source) : ∃ g : G, e' =ᶠ[𝓝 y] fun z ↦ g • e z := by
+  obtain ⟨g, hg⟩ := mem_smulGroupoid_iff.1 h (e y) (by simp [hy, hy'])
+  refine ⟨g, ?_⟩
+  filter_upwards [(e.continuousAt hy).eventually hg, e.open_source.mem_nhds hy] with z hz hzs
+  simpa [e.left_inv hzs] using hz
+
+/-- Near a point of both sources, two charts of the maximal (G, X)-atlas differ by the action of an
+element of `G`. -/
+theorem exists_smul_eventuallyEq_of_mem_maximalAtlas {M : Type*} [TopologicalSpace M]
+    [ChartedSpace X M] {e e' : OpenPartialHomeomorph M X}
+    (he : e ∈ (smulGroupoid G X).maximalAtlas M) (he' : e' ∈ (smulGroupoid G X).maximalAtlas M)
+    {y : M} (hy : y ∈ e.source) (hy' : y ∈ e'.source) : ∃ g : G, e' =ᶠ[𝓝 y] fun z ↦ g • e z :=
+  exists_smul_eventuallyEq_of_symm_trans_mem
+    ((smulGroupoid G X).compatible_of_mem_maximalAtlas he he') hy hy'
+
 /-- Near a point `y` of its source, every chart of a (G, X)-manifold is the preferred chart at `y`
 followed by the action of an element of `G`. -/
 theorem exists_smul_eventuallyEq_chartAt {M : Type*} [TopologicalSpace M] [ChartedSpace X M]
     [HasGroupoid M (smulGroupoid G X)] {e : OpenPartialHomeomorph M X} (he : e ∈ atlas X M)
-    {y : M} (hy : y ∈ e.source) : ∃ g : G, e =ᶠ[𝓝 y] fun z ↦ g • chartAt X y z := by
-  have hmem : chartAt X y y ∈ ((chartAt X y).symm ≫ₕ e).source := by
-    simp [mem_chart_source, hy]
-  obtain ⟨g, hg⟩ := hasGroupoid_smulGroupoid_iff.1 ‹_› _ (chart_mem_atlas X y) _ he _ hmem
-  refine ⟨g, ?_⟩
-  filter_upwards [((chartAt X y).continuousAt (mem_chart_source X y)).eventually hg,
-    (chartAt X y).open_source.mem_nhds (mem_chart_source X y)] with z hz hzs
-  simpa [(chartAt X y).left_inv hzs] using hz
+    {y : M} (hy : y ∈ e.source) : ∃ g : G, e =ᶠ[𝓝 y] fun z ↦ g • chartAt X y z :=
+  exists_smul_eventuallyEq_of_mem_maximalAtlas ((smulGroupoid G X).chart_mem_maximalAtlas y)
+    ((smulGroupoid G X).subset_maximalAtlas he) (mem_chart_source X y) hy
+
+/-- If near a point of the source of a chart `e'` of a (G, X)-manifold an open partial homeomorphism
+`e` is the preferred chart there followed by the action of an element of `G`, then near the image of
+the point the transition map from `e'` to `e` is the action of an element of `G`. -/
+theorem exists_symm_trans_eventuallyEq_smul {M : Type*} [TopologicalSpace M] [ChartedSpace X M]
+    [HasGroupoid M (smulGroupoid G X)] {e e' : OpenPartialHomeomorph M X} (he' : e' ∈ atlas X M)
+    {x : X} (hx : x ∈ e'.target)
+    (h : ∃ g : G, e =ᶠ[𝓝 (e'.symm x)] fun z ↦ g • chartAt X (e'.symm x) z) :
+    ∃ g : G, e'.symm ≫ₕ e =ᶠ[𝓝 x] (g • ·) := by
+  obtain ⟨g, hg⟩ := h
+  obtain ⟨g', hg'⟩ := exists_smul_eventuallyEq_chartAt (G := G) he' (e'.map_target hx)
+  refine ⟨g * g'⁻¹, ?_⟩
+  filter_upwards [(e'.continuousAt_symm hx).eventually (hg.and hg'),
+    e'.open_target.mem_nhds hx] with z hz hzt
+  have h₁ : g'⁻¹ • z = chartAt X (e'.symm x) (e'.symm z) := by
+    rw [inv_smul_eq_iff, ← hz.2, e'.right_inv hzt]
+  simpa [mul_smul, h₁] using hz.1
+
+/-- An open partial homeomorphism is a chart of the maximal (G, X)-atlas exactly when, near each
+point `y` of its source, it is the preferred chart at `y` followed by the action of an element
+of `G`. -/
+theorem mem_maximalAtlas_smulGroupoid_iff {M : Type*} [TopologicalSpace M] [ChartedSpace X M]
+    [HasGroupoid M (smulGroupoid G X)] {e : OpenPartialHomeomorph M X} :
+    e ∈ (smulGroupoid G X).maximalAtlas M ↔
+      ∀ y ∈ e.source, ∃ g : G, e =ᶠ[𝓝 y] fun z ↦ g • chartAt X y z := by
+  refine ⟨fun he y ↦ exists_smul_eventuallyEq_of_mem_maximalAtlas
+    ((smulGroupoid G X).chart_mem_maximalAtlas y) he (mem_chart_source X y), fun h e' he' ↦ ?_⟩
+  suffices hmem : e'.symm ≫ₕ e ∈ smulGroupoid G X from
+    ⟨by
+      simpa [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm] using
+        (smulGroupoid G X).symm hmem,
+      hmem⟩
+  refine mem_smulGroupoid_iff.2 fun x hx ↦ ?_
+  rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at hx
+  exact exists_symm_trans_eventuallyEq_smul he' hx.1 (h _ hx.2)
+
+/-- If a function `f` agrees near `q` with the preferred chart at `q` followed by the action of an
+element of `G`, then on some neighbourhood of `q` inside a given one it is a chart of the maximal
+(G, X)-atlas. -/
+theorem exists_mem_maximalAtlas_of_eventuallyEq_smul_chartAt {M : Type*} [TopologicalSpace M]
+    [ChartedSpace X M] [HasGroupoid M (smulGroupoid G X)] {f : M → X} {q : M} {g : G}
+    (h : f =ᶠ[𝓝 q] fun y ↦ g • chartAt X q y) {s : Set M} (hs : s ∈ 𝓝 q) :
+    ∃ e ∈ (smulGroupoid G X).maximalAtlas M, q ∈ e.source ∧
+      ∀ y ∈ e.source, y ∈ s ∧ e y = f y := by
+  obtain ⟨t, ht, hto, hqt⟩ := eventually_nhds_iff.1 (h.and hs)
+  refine ⟨((chartAt X q).transHomeomorph (Homeomorph.smul g)).restr t,
+    mem_maximalAtlas_smulGroupoid_iff.2 fun y hy ↦ ?_, by simp [hto.interior_eq, hqt],
+    fun y hy ↦ ?_⟩
+  · rw [OpenPartialHomeomorph.restr_source] at hy
+    obtain ⟨g', hg'⟩ := exists_smul_eventuallyEq_chartAt (G := G) (chart_mem_atlas X q)
+      (y := y) (by simpa using hy.1)
+    exact ⟨g * g', hg'.mono fun z hz ↦ by simp [mul_smul, hz]⟩
+  · rw [OpenPartialHomeomorph.restr_source, hto.interior_eq] at hy
+    exact ⟨(ht y hy.2).2, by simp [(ht y hy.2).1]⟩
 
 /-- The groupoid `smulGroupoid G X` is closed under restriction, so open subsets of a
 (G, X)-manifold inherit the same (G, X)-structure. -/
@@ -280,6 +353,18 @@ theorem _root_.IsLocalHomeomorph.hasGroupoid_smulGroupoid_chartedSpaceOfRightInv
     (hgx ▸ L.map_source hxL) hfg
   simpa [hf.localInverseAt_symm] using key
 
+/-- Let `s` be an equivalence relation on `X` whose projection `X → X / s` is a local homeomorphism.
+If equivalent points are related by elements of `G` that preserve every equivalence class, then the
+quotient, with the charts pushed forward along the projection, is a (G, X)-manifold. -/
+theorem hasGroupoid_smulGroupoid_quotient_of_forall_rel {s : Setoid X}
+    (hs : IsLocalHomeomorph (Quotient.mk s))
+    (h : ∀ z w, s w z → ∃ g : G, g • z = w ∧ ∀ y, s (g • y) y) :
+    letI := hs.chartedSpaceOfRightInverse (H := X) Quotient.out_eq
+    HasGroupoid (Quotient s) (smulGroupoid G X) :=
+  hs.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse Quotient.out_eq fun z w hzw ↦ by
+    obtain ⟨g, hg, hy⟩ := h z w (Quotient.exact hzw.symm)
+    exact ⟨g, hg, Eventually.of_forall fun y ↦ Quotient.sound (hy y)⟩
+
 variable [T2Space X] [LocallyCompactSpace X]
 
 /-- The orbit space of a free, properly discontinuous action of a group `Γ` on `X`, with the charts
@@ -287,11 +372,12 @@ pushed forward along the orbit projection, is a (Γ, X)-manifold. -/
 instance hasGroupoid_smulGroupoid_quotient (Γ : Type*) [Group Γ] [MulAction Γ X]
     [ContinuousConstSMul Γ X] [ProperlyDiscontinuousSMul Γ X] [IsCancelSMul Γ X] :
     HasGroupoid (MulAction.orbitRel.Quotient Γ X) (smulGroupoid Γ X) :=
-  (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ) (E := X)).isCoveringMap
-    |>.isLocalHomeomorph |>.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse
-      Quotient.out_eq fun z w h ↦ by
-        obtain ⟨γ, hγ⟩ := Quotient.exact h.symm
-        exact ⟨γ, hγ, Eventually.of_forall fun y ↦ Quotient.sound ⟨γ, rfl⟩⟩
+  hasGroupoid_smulGroupoid_quotient_of_forall_rel (s := MulAction.orbitRel Γ X)
+    (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ)
+      (E := X)).isCoveringMap.isLocalHomeomorph
+    fun _ _ h ↦ by
+      obtain ⟨γ, hγ⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 h)
+      exact ⟨γ, hγ, fun y ↦ MulAction.orbitRel_apply.2 (MulAction.mem_orbit y γ)⟩
 
 /-- The orbit space `X / Γ` of a free, properly discontinuous action of a subgroup `Γ` of `G` is a
 (G, X)-manifold. -/
