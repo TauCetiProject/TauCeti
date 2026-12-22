@@ -94,9 +94,9 @@ private theorem hasFDerivAt_compDisplacedFieldL_apply (hk : 2 ≤ k)
     simp [L, heightDerivative_apply hΩ p j _ a w v (hmem hw)]
 
 omit htube in
-/-- Derivative of restriction in both the coefficient and the graph. The first summand restricts
-the coefficient increment, and the second applies the ambient derivative along the graph to its
-displacement. -/
+/-- Candidate derivative of restriction in the coefficient and the displacement. It restricts the
+coefficient increment and applies the ambient derivative to the displacement increment.
+See `hasFDerivAt_compDisplacedField` for the domain on which it is the Fréchet derivative. -/
 def compDisplacedFieldFDeriv (hk : 1 ≤ k)
     (z : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V) :
     CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V →L[ℝ] HolderSpace α X F :=
@@ -141,8 +141,9 @@ theorem hasFDerivAt_compDisplacedField (hk : 2 ≤ k)
   · exact Eventually.of_forall fun w ↦ by simp [R, Function.comp_def]
   · simp [R, compDisplacedFieldFDeriv]
 
-/-- Restriction of a `C³` (or more regular) coefficient to a moving graph is a jointly `C¹`
-map to Hölder functions on a directional tube in the actual convex coordinate domain. -/
+/-- Restriction of a `C^{k+1,β}` coefficient to the graph `p + j ∘ u` is jointly `C¹` in the
+coefficient and displacement at every `u` with `‖u‖ < r`. The target consists of Hölder functions
+on `X`. The coordinate domain contains the tube of points `p x + j t` with `‖t‖ < r`. -/
 theorem contDiffAt_compDisplacedField (hk : 2 ≤ k)
     (z : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V) (hu : ‖z.2‖ < r) :
     ContDiffAt ℝ 1 (fun w : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V ↦
