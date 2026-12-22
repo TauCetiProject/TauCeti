@@ -130,8 +130,7 @@ theorem formPowIntegral_mul_complexLaplacian (hκ : κ.Compatible J) (hdκ : κ.
       (Manifold.mgradient 𝓘(ℝ, E) u x) :=
     (Manifold.contMDiff_inner_mgradient (n := 0) (by simpa using hv)
       (by simpa using hu.of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 2))).continuous
-  have hL : Continuous (complexLaplacian E κ u) :=
-    continuous_iff_continuousAt.2 fun x ↦ hκ.continuousAt_complexLaplacian (hu x)
+  have hL : Continuous (complexLaplacian E κ u) := hκ.continuous_complexLaplacian hu
   have hsupp : HasCompactSupport fun x ↦ inner ℝ (Manifold.mgradient 𝓘(ℝ, E) v x)
       (Manifold.mgradient 𝓘(ℝ, E) u x) :=
     hvc.inner_mgradient (I := 𝓘(ℝ, E)) (Manifold.mgradient 𝓘(ℝ, E) u)
@@ -168,16 +167,13 @@ theorem formPowIntegral_mul_complexLaplacian_comm (hκ : κ.Compatible J) (hdκ 
     funext x
     rw [← hκ.two_mul_complexLaplacian_eq_laplaceBeltrami_of_isClosed hdκ (hw x)]
     ring
-  have hcont : ∀ {w : X → ℝ}, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 w →
-      Continuous (complexLaplacian E κ w) := fun hw ↦
-    continuous_iff_continuousAt.2 fun x ↦ hκ.continuousAt_complexLaplacian (hw x)
   have hvL : HasCompactSupport (complexLaplacian E κ v) := by
     rw [hL hv]
     exact (hvc.laplaceBeltrami (I := 𝓘(ℝ, E))).mul_left
   rw [hκ.formPowIntegral_eq_factorial_mul_integral (f := fun x ↦ u x * complexLaplacian E κ v x)
-      (hu.continuous.mul (hcont hv)) hvL.mul_left,
+      (hu.continuous.mul (hκ.continuous_complexLaplacian hv)) hvL.mul_left,
     hκ.formPowIntegral_eq_factorial_mul_integral (f := fun x ↦ v x * complexLaplacian E κ u x)
-      (hv.continuous.mul (hcont hu)) hvc.mul_right, hL hu, hL hv]
+      (hv.continuous.mul (hκ.continuous_complexLaplacian hu)) hvc.mul_right, hL hu, hL hv]
   have hg := Manifold.integral_mul_laplaceBeltrami_right_eq_left hv hvc hu
   have h1 : (fun x ↦ u x * (2⁻¹ * Manifold.laplaceBeltrami 𝓘(ℝ, E) v x)) =
       fun x ↦ 2⁻¹ * (Manifold.laplaceBeltrami 𝓘(ℝ, E) v x * u x) := by
