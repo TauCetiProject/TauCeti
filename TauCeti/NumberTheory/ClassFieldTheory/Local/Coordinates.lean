@@ -21,7 +21,8 @@ property of the profinite integers give a continuous homomorphism
 
 `TauCeti.ClassFieldTheory.artinCoordinateHom`. Its unramified coordinate is `a ^ v_K(ϖ)`, so it
 reads off the second component when `ϖ` is a uniformizer. In that case the map is surjective:
-its image is compact, hence closed, and contains the dense image of `Kˣ = 𝒪_K^× · ϖ^ℤ`. In
+dividing `g ∈ G_K^ab` by the matching power of `Art_K(ϖ)` leaves a class with trivial unramified
+coordinate, that is, the image of inertia, which is `Art_K(𝒪_K^×)`. In
 characteristic zero, where the Artin map is injective, it is injective as soon as `ϖ` is not a
 unit. For a uniformizer it is therefore an isomorphism of topological groups
 `TauCeti.ClassFieldTheory.artinCoordinateEquiv`: the profinite completion `(Kˣ)^ ≅ G_K^ab` of
@@ -104,24 +105,21 @@ theorem unramifiedCoordinate_artinCoordinateHom_of_isUniformizer {ϖ : Kˣ}
 `Art_K(u) · Art_K(ϖ)^a` for some unit `u` of `𝒪_K` and some `a ∈ ℤ̂`. -/
 theorem artinCoordinateHom_surjective {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
     Function.Surjective (artinCoordinateHom K ϖ) := by
-  have hc : IsClosed (Set.range (artinCoordinateHom K ϖ)) :=
-    (isCompact_range (artinCoordinateHom K ϖ).continuous).isClosed
-  have hr : Set.range (artinMap K) ⊆ Set.range (artinCoordinateHom K ϖ) := by
-    rintro _ ⟨x, rfl⟩
-    -- Write `x = u · ϖ ^ v_K(x)` with `u = x ϖ ^ (-v_K(x))` a unit of `𝒪[K]`.
-    obtain ⟨u, -, hu⟩ := mem_unitFiltration_iff_exists.mp
-      (mul_zpow_neg_mem_unitFiltration_zero ((isUniformizer_def ϖ).1 hϖ) x)
-    refine ⟨(u, zHat.ofInt (normalizedValuation K x)), ?_⟩
-    have hx : Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u *
-        ϖ ^ (normalizedValuation K x).toAdd = x := by
-      rw [show Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u =
-          x * ϖ ^ (-(normalizedValuation K x).toAdd) from Units.ext hu,
-        mul_assoc, ← zpow_add, neg_add_cancel, zpow_zero, mul_one]
-    rw [artinCoordinateHom_apply, ← ofAdd_toAdd (normalizedValuation K x), zHat.ofInt_ofAdd,
-      map_zpow, zHat.lift_gen, ← map_zpow, ← map_mul]
-    exact congrArg (artinMap K) hx
-  rw [← Set.range_eq_univ, ← hc.closure_eq]
-  exact Set.eq_univ_of_univ_subset ((denseRange_artinMap K).closure_range ▸ closure_mono hr)
+  intro g
+  -- Dividing `g` by `Art_K(ϖ)` to the power of its unramified coordinate lands in the image of
+  -- inertia, which is the image of the units of `𝒪[K]`.
+  have hg : g * (zHat.lift (artinMap K ϖ) (unramifiedCoordinate K g))⁻¹ ∈
+      (unramifiedCoordinate K).toMonoidHom.ker := by
+    have h := unramifiedCoordinate_artinCoordinateHom_of_isUniformizer hϖ
+      (1, unramifiedCoordinate K g)
+    rw [artinCoordinateHom_apply, map_one, map_one, one_mul] at h
+    simp [MonoidHom.mem_ker, h]
+  rw [ker_unramifiedCoordinate, ← map_artinMap_unitFiltration_zero] at hg
+  obtain ⟨x, hx, hxg⟩ := hg
+  obtain ⟨u, -, hu⟩ := mem_unitFiltration_iff_exists.mp hx
+  refine ⟨(u, unramifiedCoordinate K g), ?_⟩
+  rw [artinCoordinateHom_apply, show Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u = x from
+    Units.ext hu, hxg, inv_mul_cancel_right]
 
 /-- In characteristic zero the Artin coordinates attached to any `ϖ` of nonzero valuation are
 injective. -/
