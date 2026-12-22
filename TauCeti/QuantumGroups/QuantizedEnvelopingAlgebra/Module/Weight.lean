@@ -60,6 +60,8 @@ direct sums, and under submodules.
   are independent.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_smul_mem_weightSpace`: the toral binomials
   preserve the weight spaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.eq_weightSpace_of_iSup_eq_top`: for generic `q`, spanning
+  submodules on which the `K_y` act by the characters of the weights are the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
@@ -303,6 +305,19 @@ theorem iSupIndep_weightSpace (hq : IsGenericQuantumParameter q) :
   refine (hind.comp (injective_zpow_pairing (D := D) hq)).mono fun lam => ?_
   rw [weightSpace_eq_iInf_eigenspace, Function.comp_apply]
   exact iInf_mono fun y => Module.End.eigenspace_le_maxGenEigenspace
+
+/-- For generic `q`, submodules `G λ` that span `M`, with `K_y` acting on `G λ` by `q^⟨λ, y⟩`, are
+the type-1 weight spaces of `M`. -/
+theorem eq_weightSpace_of_iSup_eq_top (hq : IsGenericQuantumParameter q) {G : X → Submodule K M}
+    (hG : ⨆ lam, G lam = ⊤)
+    (hk : ∀ lam y, ∀ m ∈ G lam, k D q y • m = q ^ D.pairing lam y • m) :
+    G = weightSpace D q M := by
+  funext lam
+  rw [weightSpace_eq_iInf_eigenspace]
+  refine (iInf_eigenspace_eq_of_iSup_eq_top _ (fun mu => ?_) hG
+    (injective_zpow_pairing (D := D) hq) lam).symm
+  rw [← weightSpace_eq_iInf_eigenspace]
+  exact fun m hm => mem_weightSpace.mpr fun y => hk mu y m hm
 
 /-- A `U`-submodule `S` meets the sum of the type-1 weight spaces in the sum of its intersections
 with them, for every `q`. -/
