@@ -124,6 +124,12 @@ theorem orderedGlobalFlowDiffeotopy_apply (p : unitInterval × M) :
     rw [orderedGlobalFlowDiffeotopy_succ, Diffeotopy.trans_apply, ih,
       globalFlowDiffeotopyAlong_apply, orderedFlowOf_succ, Function.comp_apply, flowOf_apply]
 
+/-- Every common zero of the generating fields is fixed throughout the ordered diffeotopy. -/
+theorem orderedGlobalFlowDiffeotopy_apply_of_forall_eq_zero {x : M} (hx : ∀ i, v i x = 0)
+    (t : unitInterval) : orderedGlobalFlowDiffeotopy hn v hv hc A hA hA₀ (t, x) = x := by
+  rw [orderedGlobalFlowDiffeotopy_apply]
+  exact orderedFlowOf_eq_self_of_forall_eq_zero (fun i ↦ (hv i).of_le (by exact_mod_cast hn)) hx _
+
 namespace Diffeotopy
 
 /-- The time-`t` map of the ordered diffeotopy is the ordered flow

@@ -318,8 +318,8 @@ private theorem coe_cosetIsoClassAux_mk [NeZero n]
 private theorem bijective_cosetIsoClassAux [NeZero n] :
     Function.Bijective (cosetIsoClassAux (a := a) (b := b) (c := c) (n := n)) := by
   refine ⟨fun q₁ q₂ h ↦ ?_, fun C ↦ ?_⟩
-  · induction q₁ using Quotient.inductionOn' with | h H₁ =>
-    induction q₂ using Quotient.inductionOn' with | h H₂ =>
+  · induction q₁ using Quotient.inductionOn with | h H₁ =>
+    induction q₂ using Quotient.inductionOn with | h H₂ =>
     have hmk :
         IsoClass.mk (cosetTriple H₁.val (H₁.val.quotientEquivFin
             (Subgroup.mem_ofIndex.mp H₁.property))) =
@@ -531,7 +531,7 @@ theorem natCard_orbit_ofIndex_eq_div_automorphismOrder [NeZero n]
       (Subgroup.ofIndex (TriangleGroup a b c) n)) :
     Nat.card (MulAction.orbitRel.Quotient.orbit ω) =
       n / (cosetConnectedIsoClassEquiv ω).val.automorphismOrder :=
-  Quotient.inductionOn' ω fun H ↦ by
+  Quotient.inductionOn ω fun H ↦ by
     let e := H.val.quotientEquivFin (Subgroup.mem_ofIndex.mp H.property)
     rw [MulAction.orbitRel.Quotient.orbit_mk, Nat.card_congr (Subgroup.orbitOfIndexEquiv H),
       natCard_orbit_conjAct_eq_div_automorphismGroup H.val e,

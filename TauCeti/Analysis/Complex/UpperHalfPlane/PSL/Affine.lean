@@ -132,8 +132,8 @@ def toPoint (P : ℍ) : PSL(2, ℝ) := upperRightHom P.re * ↑(dilation (Real.l
 
 /-- `toPoint P` acts on `ℍ` as `z ↦ P.im * z + P.re`. -/
 theorem coe_toPoint_smul (P z : ℍ) : ((toPoint P • z : ℍ) : ℂ) = P.im * z + P.re := by
-  rw [toPoint, mul_smul, UpperHalfPlane.pslMk_smul, upperRightHom_smul, UpperHalfPlane.coe_vadd,
-    coe_dilation_smul, Real.exp_log P.im_pos, add_comm]
+  rw [toPoint, mul_smul, UpperHalfPlane.pslMk_smul, TauCeti.UpperHalfPlane.upperRightHom_smul,
+    UpperHalfPlane.coe_vadd, coe_dilation_smul, Real.exp_log P.im_pos, add_comm]
 
 /-- `toPoint P` sends `I` to `P`. -/
 @[simp]

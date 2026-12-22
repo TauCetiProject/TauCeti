@@ -10,7 +10,9 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Order.UpperLower.Relative
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.Lebesgue.InitialSegment
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # The Gauss measure of a star-shaped set and the ball of volume one
@@ -49,6 +51,8 @@ no Gamma function and no closed form for the radius of the ball of volume one is
   the ball.
 * `TauCeti.lintegral_ofReal_exp_neg_pi_mul_sq_norm`: the Gauss density `exp (-π ‖x‖ ^ 2)` has
   total mass one.
+* `TauCeti.lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm`: so does its product
+  `exp (-π ∑ i, ‖x i‖ ^ 2)` on a finite product `∀ i, α i`.
 * `TauCeti.setLIntegral_ofReal_exp_neg_pi_mul_sq_norm_le_volume_inter_closedBall`: the Gauss
   measure of a measurable set star-shaped about the origin is at most its volume inside a closed
   ball of volume at least one.
@@ -78,16 +82,12 @@ section Ray
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A point at radius `r > 0` on the ray in direction `u` has norm `r`. -/
-private lemma norm_smul_of_mem_sphere (u : sphere (0 : E) 1) {r : ℝ} (hr : r ∈ Ioi 0) :
-    ‖r • (u : E)‖ = r := by
-  rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg (le_of_lt hr)]
-
 /-- Along the ray in direction `u`, the closed ball `closedBall 0 ρ` is the radii `(0, ρ]`. -/
 private lemma indicator_closedBall_smul (u : sphere (0 : E) 1) {r ρ : ℝ} (hr : r ∈ Ioi 0) :
     (closedBall (0 : E) ρ).indicator 1 (r • (u : E)) = (Iic ρ).indicator (1 : ℝ → ℝ≥0∞) r := by
   classical
-  rw [indicator_apply, indicator_apply, mem_closedBall_zero_iff, norm_smul_of_mem_sphere u hr]
+  rw [indicator_apply, indicator_apply, mem_closedBall_zero_iff,
+    norm_smul_of_mem_sphere (le_of_lt hr) u]
   simp only [mem_Iic, Pi.one_apply]
 
 /-- The comparison along the ray in direction `u`, for a set `A` star-shaped about the origin:
@@ -114,8 +114,8 @@ private lemma lintegral_ray_le {w φ : ℝ → ℝ≥0∞} {ρ : ℝ}
       = ∫⁻ r in Ioi (0 : ℝ), R.indicator (fun r ↦ w r * φ r) r := by
         refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
         rw [indicator_mul_right]
-        exact congrArg (w r * ·) <|
-          indicator_eq_indicator mem_preimage.symm (congrArg φ (norm_smul_of_mem_sphere u hr))
+        exact congrArg (w r * ·) <| indicator_eq_indicator mem_preimage.symm
+          (congrArg φ (norm_smul_of_mem_sphere (le_of_lt hr) u))
     _ ≤ ∫⁻ r in Ioi (0 : ℝ), (R ∩ Iic ρ).indicator w r :=
         setLIntegral_indicator_le_setLIntegral_indicator_inter measurableSet_Ioi.nullMeasurableSet
           (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr ↦ mul_le_of_le_one_right' (hφ r hr))
@@ -159,7 +159,8 @@ theorem setLIntegral_comp_norm_le_measure_inter_closedBall {φ : ℝ → ℝ≥0
   set c := ∫⁻ r in Ioi (0 : ℝ), w r * φ r
   set d := ∫⁻ r in Ioi (0 : ℝ), (Iic ρ).indicator w r
   have hc (u : sphere (0 : E) 1) : ∫⁻ r in Ioi (0 : ℝ), w r * φ ‖r • (u : E)‖ = c :=
-    setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by rw [norm_smul_of_mem_sphere u hr]
+    setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by
+      rw [norm_smul_of_mem_sphere (le_of_lt hr) u]
   have hd (u : sphere (0 : E) 1) :
       ∫⁻ r in Ioi (0 : ℝ), w r * (closedBall (0 : E) ρ).indicator 1 (r • (u : E)) = d := by
     refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
@@ -230,5 +231,34 @@ theorem setLIntegral_ofReal_exp_neg_pi_mul_sq_norm_le_volume_inter_closedBall {�
     (lintegral_ofReal_exp_neg_pi_mul_sq_norm.le.trans hρ) hA hA₀
 
 end Gauss
+
+/-- **The Gauss measure on a finite product is a probability measure.** For a finite family of
+finite-dimensional real inner product spaces `α i`, the density `exp (-π ∑ i, ‖x i‖ ^ 2)` has total
+mass one for the product of the Lebesgue measures. -/
+theorem lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, NormedAddCommGroup (α i)] [∀ i, InnerProductSpace ℝ (α i)]
+    [∀ i, FiniteDimensional ℝ (α i)] [∀ i, MeasurableSpace (α i)] [∀ i, BorelSpace (α i)] :
+    ∫⁻ x : ∀ i, α i, ENNReal.ofReal (Real.exp (-π * ∑ i, ‖x i‖ ^ 2)) = 1 := by
+  -- The density is a product over `ι`, so its integral is the product of the integrals.
+  simp_rw [Finset.mul_sum, Real.exp_sum,
+    ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le]
+  rw [volume_pi]
+  refine (lintegral_fintype_prod_eq_prod (fun i : ι ↦ (volume : Measure (α i)))
+    (f := fun _ v ↦ ENNReal.ofReal (Real.exp (-π * ‖v‖ ^ 2))) fun _ ↦ by fun_prop).trans ?_
+  simp only [lintegral_ofReal_exp_neg_pi_mul_sq_norm, Finset.prod_const_one]
+
+/-- **Product of two normalized Gauss densities.** If `exp (-π * f x)` and `exp (-π * g y)` each
+have total mass one with respect to `μ` and `ν`, then `exp (-π * (f p.1 + g p.2))` has total mass
+one with respect to `μ.prod ν`. -/
+theorem lintegral_ofReal_exp_neg_pi_mul_add {E F : Type*} [MeasurableSpace E] [MeasurableSpace F]
+    {μ : Measure E} {ν : Measure F} [SFinite ν] {f : E → ℝ} {g : F → ℝ}
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g ν)
+    (hμ : ∫⁻ x, ENNReal.ofReal (Real.exp (-π * f x)) ∂μ = 1)
+    (hν : ∫⁻ y, ENNReal.ofReal (Real.exp (-π * g y)) ∂ν = 1) :
+    ∫⁻ p : E × F, ENNReal.ofReal (Real.exp (-π * (f p.1 + g p.2))) ∂(μ.prod ν) = 1 := by
+  simp_rw [mul_add, Real.exp_add, ENNReal.ofReal_mul (Real.exp_pos _).le]
+  rw [lintegral_prod_mul (f := fun x ↦ ENNReal.ofReal (Real.exp (-π * f x)))
+      (g := fun y ↦ ENNReal.ofReal (Real.exp (-π * g y)))
+      (by fun_prop) (by fun_prop), hμ, hν, one_mul]
 
 end TauCeti

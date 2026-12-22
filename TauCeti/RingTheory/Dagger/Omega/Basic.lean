@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Dagger.Derivative
 public import Mathlib.RingTheory.Kaehler.Basic
 
 import TauCeti.RingTheory.Dagger.Noetherian
+import TauCeti.RingTheory.Derivation.Pi
 
 /-!
 # Universally finite differentials of overconvergent algebras
@@ -38,13 +39,13 @@ with constant coefficients and hence distinguished at the unit radius. These inp
 * `TauCeti.Dagger.Omega K A`: the universally finite module of differentials of `A` over `K`.
 * `TauCeti.Dagger.Omega.d`: its universal derivation, and `TauCeti.Dagger.Omega.ofKaehler`, the
   canonical surjection from Mathlib's Kähler differentials.
-* `TauCeti.Dagger.Omega.lift`: the linear map induced by a derivation into a noetherian module.
+* `TauCeti.Dagger.Omega.lift`: the universal property of `Omega.d`, the linear equivalence between
+  derivations into a noetherian module `M` and linear maps `Ω¹_{A/K} → M`.
 * `TauCeti.Dagger.Omega.washnitzerBasis`: the basis `dX₁, …, dXₙ` of `Ω¹_W`, which is therefore a
   finite free `W`-module.
 
 ## Main results
 
-* `TauCeti.Dagger.Omega.existsUnique_lift`: the universal property of `Omega.d`.
 * `TauCeti.Dagger.Omega.washnitzerBasis_repr_d`: the coordinates of `dg` are the partial
   derivatives of `g`.
 
@@ -145,10 +146,17 @@ private theorem finiteKer_le_ker (D : Derivation K A M) :
   iInf₂_le (LinearMap.ker D.liftKaehlerDifferential)
     (Module.Finite.equiv D.liftKaehlerDifferential.quotKerEquivRange.symm)
 
-/-- The linear map `Ω¹_{A/K} → M` induced by a derivation into a noetherian module, for instance
-a finite module over a noetherian ring. -/
-noncomputable def lift (D : Derivation K A M) : Omega K A →ₗ[A] M :=
-  (finiteKer K A).liftQ D.liftKaehlerDifferential (finiteKer_le_ker D)
+/-- **The universal property of `Ω¹_{A/K}`.** Every derivation into a noetherian module, for
+instance a finite module over a noetherian ring, factors uniquely through `d`: derivations
+`A → M` correspond to linear maps `Ω¹_{A/K} → M`, with inverse `u ↦ u ∘ d`. This is modelled on
+Mathlib's `KaehlerDifferential.linearMapEquivDerivation` for `Ω[A⁄K]`, whose inverse direction it
+takes as the forward map. -/
+noncomputable def lift : Derivation K A M ≃ₗ[A] (Omega K A →ₗ[A] M) :=
+  LinearEquiv.symm
+    { Derivation.llcomp.flip (d K A) with
+      invFun D := (finiteKer K A).liftQ D.liftKaehlerDifferential (finiteKer_le_ker D)
+      left_inv u := hom_ext fun a ↦ (u.compDer (d K A)).liftKaehlerDifferential_comp_D a
+      right_inv D := Derivation.ext fun a ↦ D.liftKaehlerDifferential_comp_D a }
 
 /-- On Kähler differentials, `lift D` is the linear map induced by `D`. -/
 @[simp]
@@ -161,11 +169,10 @@ theorem lift_ofKaehler (D : Derivation K A M) (x : Ω[A⁄K]) :
 theorem lift_d (D : Derivation K A M) (a : A) : lift D (d K A a) = D a :=
   D.liftKaehlerDifferential_comp_D a
 
-/-- **The universal property of `Ω¹_{A/K}`.** Every derivation into a noetherian module, for
-instance a finite module over a noetherian ring, factors uniquely through `d`. -/
-theorem existsUnique_lift (D : Derivation K A M) :
-    ∃! u : Omega K A →ₗ[A] M, ∀ a, u (d K A a) = D a :=
-  ⟨lift D, lift_d D, fun _ hu ↦ hom_ext fun a ↦ (hu a).trans (lift_d D a).symm⟩
+/-- The inverse of `lift` composes a linear map with `d`. -/
+@[simp]
+theorem lift_symm_apply (u : Omega K A →ₗ[A] M) : lift.symm u = u.compDer (d K A) :=
+  (rfl)
 
 end Omega
 
@@ -179,26 +186,20 @@ variable (σ K : Type*) [Finite σ] [NormedField K] [IsUltrametricDist K] [Compl
 
 local notation "W" => washnitzerAlgebra σ K
 
-/-- The partial derivatives, assembled into a derivation into the free module `σ → W`. -/
-private noncomputable def pderivPi : Derivation K W (σ → W) where
-  toLinearMap := LinearMap.pi fun i ↦ (pderiv σ K i).toLinearMap
-  map_one_eq_zero' := funext fun i ↦ (pderiv σ K i).map_one_eq_zero
-  leibniz' a b := funext fun i ↦ (pderiv σ K i).leibniz a b
-
-omit [Finite σ] [CompleteSpace K] in
-private theorem pderivPi_apply (g : W) (i : σ) : pderivPi σ K g i = pderiv σ K i g :=
-  (rfl)
-
 omit [CompleteSpace K] in
-private theorem pderivPi_X (i : σ) : pderivPi σ K (X σ K i) = Pi.basisFun W σ i := by
+/-- The partial derivatives, assembled into a derivation into the free module `σ → W`, send
+`Xᵢ` to the `i`-th standard basis vector. -/
+private theorem pi_pderiv_X (i : σ) :
+    Derivation.pi (pderiv σ K) (X σ K i) = Pi.basisFun W σ i := by
   classical
   funext j
   obtain rfl | h := eq_or_ne j i
-  · simp [pderivPi_apply]
-  · simp [pderivPi_apply, washnitzerAlgebra.pderiv_X_of_ne h.symm, h]
+  · simp
+  · simp [washnitzerAlgebra.pderiv_X_of_ne h.symm, h]
 
 /-- The coordinate map `Ω¹_W → σ → W`, `dg ↦ (∂g/∂Xᵢ)ᵢ`, is bijective. -/
-private theorem bijective_lift_pderivPi : Function.Bijective (lift (pderivPi σ K)) := by
+private theorem bijective_lift_pi_pderiv :
+    Function.Bijective (lift (Derivation.pi (pderiv σ K))) := by
   classical
   have := Fintype.ofFinite σ
   refine ⟨(injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_, ?_⟩
@@ -208,21 +209,21 @@ private theorem bijective_lift_pderivPi : Function.Bijective (lift (pderivPi σ 
     -- On the finite quotient by `N`, the universal derivation is `∑ᵢ (∂/∂Xᵢ) • dXᵢ`.
     let DN := N.mkQ.compDer (KaehlerDifferential.D K W)
     let v := Fintype.linearCombination W fun i ↦ DN (X σ K i)
-    have hD : v.compDer (pderivPi σ K) = DN := derivation_ext fun i ↦ by
-      simp [v, pderivPi_X, Fintype.linearCombination_apply_single]
-    have hmk : N.mkQ = v ∘ₗ (pderivPi σ K).liftKaehlerDifferential :=
+    have hD : v.compDer (Derivation.pi (pderiv σ K)) = DN := derivation_ext fun i ↦ by
+      simp [v, pi_pderiv_X, Fintype.linearCombination_apply_single]
+    have hmk : N.mkQ = v ∘ₗ (Derivation.pi (pderiv σ K)).liftKaehlerDifferential :=
       Derivation.liftKaehlerDifferential_unique _ _ <| Derivation.ext fun a ↦
         (DFunLike.congr_fun hD a).symm.trans
-          (congrArg v ((pderivPi σ K).liftKaehlerDifferential_comp_D a)).symm
+          (congrArg v ((Derivation.pi (pderiv σ K)).liftKaehlerDifferential_comp_D a)).symm
     rw [← Submodule.Quotient.mk_eq_zero, ← N.mkQ_apply, hmk, LinearMap.comp_apply, hz, map_zero]
   · rw [← LinearMap.range_eq_top, eq_top_iff, ← (Pi.basisFun W σ).span_eq, Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    exact ⟨d K W (X σ K i), by rw [lift_d, pderivPi_X]⟩
+    exact ⟨d K W (X σ K i), by rw [lift_d, pi_pderiv_X]⟩
 
 /-- **The module of differentials of the Monsky–Washnitzer algebra is free** on the differentials
 `dX₁, …, dXₙ` of the variables. -/
 noncomputable def washnitzerBasis : Module.Basis σ W (Omega K W) :=
-  .ofEquivFun (.ofBijective _ (bijective_lift_pderivPi σ K))
+  .ofEquivFun (.ofBijective _ (bijective_lift_pi_pderiv σ K))
 
 instance : Module.Free W (Omega K W) := .of_basis (washnitzerBasis σ K)
 
@@ -234,7 +235,7 @@ variable {σ K}
 @[simp]
 theorem washnitzerBasis_repr_d (g : W) (i : σ) :
     (washnitzerBasis σ K).repr (d K W g) i = pderiv σ K i g := by
-  simp [washnitzerBasis, pderivPi_apply]
+  simp [washnitzerBasis]
 
 /-- The basis vectors are the differentials of the variables. -/
 @[simp]

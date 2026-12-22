@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
+public import TauCeti.Analysis.CStarAlgebra.Module.AdjointPair
 
 /-!
 # A C⋆-algebra as a right Hilbert module over itself
@@ -32,6 +33,8 @@ left self-module of `Aᵐᵒᵖ` transported along `MulOpposite.op : A → Aᵐ�
   in `A`. Consequently their closed linear span is all of `A`
   (`CStarModule.topologicalClosure_span_range_unop_inner_mulOpposite`): `A` is full as a right
   Hilbert module over itself.
+* `CStarModule.isAdjointPair_mulLeft`, `CStarModule.isAdjointPair_mulLeft_of_isSelfAdjoint`:
+  left multiplication by `a` has adjoint left multiplication by `star a` on the right self-module.
 
 ## References
 
@@ -56,7 +59,7 @@ instance instMulOpposite : CStarModule Aᵐᵒᵖ A where
   inner_add_right := by simp [mul_add]
   inner_self_nonneg := op_nonneg.mpr (star_mul_self_nonneg _)
   inner_self := by simp
-  inner_op_smul_right := by simp [smul_eq_mul_unop, mul_assoc]
+  inner_smul_right := by simp [smul_eq_mul_unop, mul_assoc]
   inner_smul_right_complex := by simp [mul_smul_comm]
   star_inner _ _ := by simp
   norm_eq_sqrt_norm_inner_self x := by
@@ -70,6 +73,7 @@ lemma inner_mulOpposite (x y : A) : inner Aᵐᵒᵖ x y = op (star x * y) := (r
 @[simp]
 lemma unop_inner_mulOpposite (x y : A) : unop (inner Aᵐᵒᵖ x y) = star x * y := (rfl)
 
+open scoped WithCStarModule in
 /-- The right self-module of `A` is the left self-module of `Aᵐᵒᵖ` (Mathlib's
 `CStarModule Aᵐᵒᵖ Aᵐᵒᵖ`, with inner product `⟪u, v⟫ = v * star u`) transported along
 `MulOpposite.op`. -/
@@ -94,5 +98,20 @@ theorem topologicalClosure_span_range_unop_inner_mulOpposite :
       = ⊤ :=
   Submodule.dense_iff_topologicalClosure_eq_top.mp <|
     dense_range_unop_inner_mulOpposite.mono Submodule.subset_span
+
+/-- Left multiplication by `a : A` and `star a` form an adjoint pair on the right self-module
+`CStarModule Aᵐᵒᵖ A`. -/
+theorem isAdjointPair_mulLeft (a : A) :
+    LinearMap.IsAdjointPair (innerₛₗ (A := Aᵐᵒᵖ) (E := A)).flip
+      (innerₛₗ (A := Aᵐᵒᵖ) (E := A)).flip (fun x ↦ a * x) (fun x ↦ star a * x) :=
+  isAdjointPair_inner_iff.mpr fun x y ↦ unop_injective <| by
+    simp only [unop_inner_mulOpposite, star_mul, mul_assoc]
+
+/-- Left multiplication by a self-adjoint element `p : A` is self-adjoint on the right self-module
+`CStarModule Aᵐᵒᵖ A`. -/
+theorem isAdjointPair_mulLeft_of_isSelfAdjoint {p : A} (hp : IsSelfAdjoint p) :
+    LinearMap.IsAdjointPair (innerₛₗ (A := Aᵐᵒᵖ) (E := A)).flip
+      (innerₛₗ (A := Aᵐᵒᵖ) (E := A)).flip (fun x ↦ p * x) (fun x ↦ p * x) := by
+  simpa only [hp.star_eq] using isAdjointPair_mulLeft p
 
 end CStarModule

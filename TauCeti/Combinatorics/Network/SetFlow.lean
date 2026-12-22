@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.AuxiliaryTerminals.Basic
+public import TauCeti.Combinatorics.Network.Bounds
 public import TauCeti.Combinatorics.Network.ShortestAugmentation
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Group.Int
@@ -329,12 +330,11 @@ section AuxFlow
 
 variable [PartialOrder K] {cap : Assignment Q K} {A B : Finset V}
 
-namespace SetFlow
-
 /-- The excess at an original vertex of the restriction of an ordinary flow of the auxiliary
 network is the value sent to the fresh sink minus the value arriving from the fresh source. -/
-private theorem excessAt_auxTerminalRestrict
-    (g : Flow (setFlowCapacity cap A B) (inr false) (inr true)) (v : V) :
+theorem Flow.excessAt_auxTerminalRestrict
+    {auxCap : Assignment (AuxTerminalHom Q A B) K}
+    (g : Flow auxCap (inr false) (inr true)) (v : V) :
     excessAt (auxTerminalRestrict g.toFun) v =
       ∑ e : AuxTerminalHom Q A B (inl v) (inr true), g.toFun e -
         ∑ e : AuxTerminalHom Q A B (inr false) (inl v), g.toFun e := by
@@ -342,6 +342,8 @@ private theorem excessAt_auxTerminalRestrict
   rw [AuxTerminalHom.excessAt_inl] at h
   rw [← sub_eq_zero, ← h]
   abel
+
+namespace SetFlow
 
 /-- The assignment of the auxiliary network corresponding to an `A`–`B` flow is conserved at every
 original vertex. -/
@@ -397,68 +399,83 @@ end SetFlow
 variable [IsOrderedAddMonoid K]
 
 /-- The `A`–`B` flow corresponding to an ordinary flow from the fresh source to the fresh sink of
-the auxiliary network, for disjoint `A` and `B`: its restriction to the original arrows. -/
-def Flow.toSetFlow (g : Flow (setFlowCapacity cap A B) (inr false) (inr true))
+an auxiliary network, for disjoint `A` and `B`: its restriction to the original arrows. -/
+def Flow.toSetFlow {auxCap : Assignment (AuxTerminalHom Q A B) K}
+    (g : Flow auxCap (inr false) (inr true))
+    (hcap : ∀ (x y : V) (e : Q x y), auxCap (AuxTerminalHom.original e) ≤ cap e)
     (hAB : Disjoint A B) : SetFlow cap A B where
   toFun := auxTerminalRestrict g.toFun
   mem_Icc := ⟨fun _ _ e ↦ by simpa using g.nonneg (AuxTerminalHom.original e),
-    fun _ _ e ↦ by simpa using g.le_upper (AuxTerminalHom.original e)⟩
+    fun x y e ↦ by simpa using (g.le_upper (AuxTerminalHom.original e)).trans (hcap x y e)⟩
   conserve v hA hB := by
-    rw [SetFlow.excessAt_auxTerminalRestrict, AuxTerminalHom.sum_sink_of_notMem hB,
+    rw [g.excessAt_auxTerminalRestrict, AuxTerminalHom.sum_sink_of_notMem hB,
       AuxTerminalHom.sum_source_of_notMem hA, sub_zero]
   excessAt_nonpos a ha := by
-    rw [SetFlow.excessAt_auxTerminalRestrict,
+    rw [g.excessAt_auxTerminalRestrict,
       AuxTerminalHom.sum_sink_of_notMem (disjoint_left.1 hAB ha), zero_sub, neg_nonpos]
     exact sum_nonneg fun e _ ↦ g.nonneg e
   excessAt_nonneg b hb := by
-    rw [SetFlow.excessAt_auxTerminalRestrict,
+    rw [g.excessAt_auxTerminalRestrict,
       AuxTerminalHom.sum_source_of_notMem (disjoint_right.1 hAB hb), sub_zero]
     exact sum_nonneg fun e _ ↦ g.nonneg e
 
 @[simp]
-theorem Flow.toSetFlow_toFun (g : Flow (setFlowCapacity cap A B) (inr false) (inr true))
-    (hAB : Disjoint A B) : (g.toSetFlow hAB).toFun = auxTerminalRestrict g.toFun :=
+theorem Flow.toSetFlow_toFun {auxCap : Assignment (AuxTerminalHom Q A B) K}
+    (g : Flow auxCap (inr false) (inr true))
+    (hcap : ∀ (x y : V) (e : Q x y), auxCap (AuxTerminalHom.original e) ≤ cap e)
+    (hAB : Disjoint A B) : (g.toSetFlow hcap hAB).toFun = auxTerminalRestrict g.toFun :=
   (rfl)
 
 namespace SetFlow
 
 /-- **Reduction to single terminals.** For disjoint `A` and `B`, the `A`–`B` flows correspond to
-the ordinary flows from the fresh source to the fresh sink for the auxiliary capacities
-`setFlowCapacity cap A B`, by `SetFlow.toAuxFlow` and `Flow.toSetFlow`. An `A`–`B` flow keeps its
-values on the original arrows, and carries minus its excess at `a` on the arrow from the fresh
-source to `a ∈ A` and its excess at `b` on the arrow from `b ∈ B` to the fresh sink. -/
-def auxFlowEquiv (hAB : Disjoint A B) :
-    SetFlow cap A B ≃ Flow (setFlowCapacity cap A B) (inr false) (inr true) where
-  toFun := toAuxFlow
-  invFun g := g.toSetFlow hAB
-  left_inv f := SetFlow.ext (auxTerminalRestrict_auxTerminalCapacity _ _ _)
+the ordinary flows from the fresh source to the fresh sink for any larger auxiliary capacities
+that agree with `cap` on original arrows. An `A`–`B` flow keeps its values on the original arrows,
+and carries minus its excess at `a` on the arrow from the fresh source to `a ∈ A` and its excess at
+`b` on the arrow from `b ∈ B` to the fresh sink. -/
+def auxFlowEquiv {auxCap : Assignment (AuxTerminalHom Q A B) K} (hAB : Disjoint A B)
+    (hle : setFlowCapacity cap A B ≤ auxCap)
+    (hcap : ∀ (x y : V) (e : Q x y), auxCap (AuxTerminalHom.original e) ≤ cap e) :
+    SetFlow cap A B ≃ Flow auxCap (inr false) (inr true) where
+  toFun f := f.toAuxFlow.mono hle
+  invFun g := g.toSetFlow hcap hAB
+  left_inv f := by
+    apply SetFlow.ext
+    rw [Flow.toSetFlow_toFun, Flow.mono_toFun, toAuxFlow_toFun,
+      auxTerminalRestrict_auxTerminalCapacity]
   right_inv g := by
     refine Flow.ext (funext₃ (AuxTerminalHom.forall_iff.2
       ⟨fun _ _ e ↦ ?_, fun a ha ↦ ?_, fun b hb ↦ ?_⟩)) <;>
-      simp only [toAuxFlow_toFun, Flow.toSetFlow_toFun]
+      simp only [Flow.mono_toFun, toAuxFlow_toFun, Flow.toSetFlow_toFun]
     · rw [auxTerminalCapacity_original, auxTerminalRestrict_apply]
-    · rw [auxTerminalCapacity_source, excessAt_auxTerminalRestrict,
+    · rw [auxTerminalCapacity_source, Flow.excessAt_auxTerminalRestrict,
         AuxTerminalHom.sum_sink_of_notMem (disjoint_left.1 hAB ha), AuxTerminalHom.sum_source ha,
         zero_sub, neg_neg]
-    · rw [auxTerminalCapacity_sink, excessAt_auxTerminalRestrict,
+    · rw [auxTerminalCapacity_sink, Flow.excessAt_auxTerminalRestrict,
         AuxTerminalHom.sum_source_of_notMem (disjoint_right.1 hAB hb), AuxTerminalHom.sum_sink hb,
         sub_zero]
 
 @[simp]
-theorem auxFlowEquiv_apply (hAB : Disjoint A B) (f : SetFlow cap A B) :
-    auxFlowEquiv hAB f = f.toAuxFlow :=
+theorem auxFlowEquiv_apply {auxCap : Assignment (AuxTerminalHom Q A B) K}
+    (hAB : Disjoint A B) (hle : setFlowCapacity cap A B ≤ auxCap)
+    (hcap : ∀ (x y : V) (e : Q x y), auxCap (AuxTerminalHom.original e) ≤ cap e)
+    (f : SetFlow cap A B) :
+    auxFlowEquiv hAB hle hcap f = f.toAuxFlow.mono hle :=
   (rfl)
 
 @[simp]
-theorem auxFlowEquiv_symm_apply (hAB : Disjoint A B)
-    (g : Flow (setFlowCapacity cap A B) (inr false) (inr true)) :
-    (auxFlowEquiv hAB).symm g = g.toSetFlow hAB :=
+theorem auxFlowEquiv_symm_apply {auxCap : Assignment (AuxTerminalHom Q A B) K}
+    (hAB : Disjoint A B) (hle : setFlowCapacity cap A B ≤ auxCap)
+    (hcap : ∀ (x y : V) (e : Q x y), auxCap (AuxTerminalHom.original e) ≤ cap e)
+    (g : Flow auxCap (inr false) (inr true)) :
+    (auxFlowEquiv hAB hle hcap).symm g = g.toSetFlow hcap hAB :=
   (rfl)
 
 @[simp]
 theorem toAuxFlow_toSetFlow (hAB : Disjoint A B) (f : SetFlow cap A B) :
-    f.toAuxFlow.toSetFlow hAB = f :=
-  (auxFlowEquiv hAB).symm_apply_apply f
+    f.toAuxFlow.toSetFlow (setFlowCapacity_original_le cap) hAB = f := by
+  simpa only [auxFlowEquiv_apply, auxFlowEquiv_symm_apply, Flow.mono_refl] using
+    (auxFlowEquiv hAB le_rfl (setFlowCapacity_original_le cap)).symm_apply_apply f
 
 /-- The ordinary flow of the auxiliary network corresponding to an `A`–`B` flow has the same
 value. -/
@@ -472,22 +489,35 @@ end SetFlow
 @[simp]
 theorem Flow.toSetFlow_toAuxFlow (hAB : Disjoint A B)
     (g : Flow (setFlowCapacity cap A B) (inr false) (inr true)) :
-    (g.toSetFlow hAB).toAuxFlow = g :=
-  (SetFlow.auxFlowEquiv hAB).apply_symm_apply g
+    (g.toSetFlow (setFlowCapacity_original_le cap) hAB).toAuxFlow = g := by
+  simpa only [SetFlow.auxFlowEquiv_apply, SetFlow.auxFlowEquiv_symm_apply,
+    Flow.mono_refl] using
+    (SetFlow.auxFlowEquiv hAB le_rfl (setFlowCapacity_original_le cap)).apply_symm_apply g
 
-/-- The `A`–`B` flow corresponding to an ordinary flow of the auxiliary network has the same
-value. -/
+/-- Restricting a flow for larger auxiliary capacities preserves its value. -/
 @[simp]
-theorem Flow.val_toSetFlow (hAB : Disjoint A B)
-    (g : Flow (setFlowCapacity cap A B) (inr false) (inr true)) :
-    (g.toSetFlow hAB).val = g.val := by
-  rw [← SetFlow.val_toAuxFlow, g.toSetFlow_toAuxFlow hAB]
+theorem Flow.val_toSetFlow {auxCap : Assignment (AuxTerminalHom Q A B) K}
+    (hAB : Disjoint A B)
+    (hcap : ∀ (x y : V) (e : Q x y), auxCap (AuxTerminalHom.original e) ≤ cap e)
+    (g : Flow auxCap (inr false) (inr true)) :
+    (g.toSetFlow hcap hAB).val = g.val := by
+  rw [SetFlow.val_def, BoundedFlow.val_def, AuxTerminalHom.excessAt_inr_true]
+  calc
+    ∑ b ∈ B, excessAt (auxTerminalRestrict g.toFun) b =
+        ∑ b ∈ B, ∑ e : AuxTerminalHom Q A B (inl b) (inr true), g.toFun e := by
+      apply sum_congr rfl
+      intro b hb
+      rw [g.excessAt_auxTerminalRestrict,
+        AuxTerminalHom.sum_source_of_notMem (disjoint_right.1 hAB hb), sub_zero]
+    _ = ∑ b, ∑ e : AuxTerminalHom Q A B (inl b) (inr true), g.toFun e :=
+      sum_subset (subset_univ B) fun b _ hb ↦ AuxTerminalHom.sum_sink_of_notMem hb _
 
 /-- An `A`–`B` flow is maximum exactly when the corresponding flow of the auxiliary network is. -/
 @[simp]
 theorem SetFlow.isMaximum_toAuxFlow (hAB : Disjoint A B) {f : SetFlow cap A B} :
     f.toAuxFlow.IsMaximum ↔ f.IsMaximum := by
-  rw [Flow.isMaximum_iff, isMaximum_iff, (auxFlowEquiv hAB).forall_congr_left]
+  rw [Flow.isMaximum_iff, isMaximum_iff,
+    (auxFlowEquiv hAB le_rfl (setFlowCapacity_original_le cap)).forall_congr_left]
   simp
 
 end AuxFlow
@@ -602,7 +632,8 @@ theorem exists_isMaximum_mem (hcap : 0 ≤ cap) (H : AddSubgroup K)
   have hAB : Disjoint (A \ B) (B \ A) := disjoint_sdiff_sdiff
   obtain ⟨g, hg, hgH⟩ := Flow.exists_isMaximum_mem (s := inr false) (t := inr true)
     (setFlowCapacity_nonneg (A := A \ B) (B := B \ A) hcap) H (setFlowCapacity_mem hcapH)
-  refine ⟨(g.toSetFlow hAB).ofSdiff, ?_, fun _ _ e ↦ by simpa using hgH (AuxTerminalHom.original e)⟩
+  refine ⟨(g.toSetFlow (setFlowCapacity_original_le cap) hAB).ofSdiff, ?_,
+    fun _ _ e ↦ by simpa using hgH (AuxTerminalHom.original e)⟩
   rwa [isMaximum_ofSdiff, ← isMaximum_toAuxFlow hAB, Flow.toSetFlow_toAuxFlow]
 
 omit [DecidableEq V] in

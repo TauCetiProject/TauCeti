@@ -164,16 +164,8 @@ lemma weightedAbelJacobiDivisorClass_eq_iff_linearlyEquivalent_of_weightedDegree
     S.weightedAbelJacobiDivisorClass w h hx₀ D =
         S.weightedAbelJacobiDivisorClass w h hx₀ E ↔
       S.LinearlyEquivalent D E := by
-  rw [S.weightedAbelJacobiDivisorClass_eq_iff_linearlyEquivalent w h hx₀, hDE]
-  constructor
-  · intro hlin
-    have hlin' :=
-      LinearlyEquivalent.add_right (S := S) hlin (weightedDegree w E • ofPoint x₀)
-    simpa only [sub_add_cancel] using hlin'
-  · intro hlin
-    have hlin' :=
-      LinearlyEquivalent.add_right (S := S) hlin (-(weightedDegree w E • ofPoint x₀))
-    simpa only [sub_eq_add_neg] using hlin'
+  rw [S.weightedAbelJacobiDivisorClass_eq_iff_linearlyEquivalent w h hx₀, hDE,
+    linearlyEquivalent_iff, linearlyEquivalent_iff, sub_sub_sub_cancel_right]
 
 /-- In the unweighted theory, equal-degree divisors have the same Abel-Jacobi class exactly when
 they are linearly equivalent. -/

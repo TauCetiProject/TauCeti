@@ -84,6 +84,10 @@ Two statements are worth singling out.
   membership of a matrix in `Matrix.isometryMatrices` of the Gram matrix.
 * `TauCeti.BilinForm.IsIsometry.det_sq_eq_one`: `(det f) ^ 2 = 1` for an isometry of a form whose
   Gram determinant is a non-zero-divisor.
+* `TauCeti.BilinForm.IsIsometry.det_eq_one_of_isSquare`: over a linearly ordered ring, an isometry
+  of a left-separating form that is the square of an endomorphism has determinant `1`.
+* `TauCeti.BilinForm.IsIsometry.toMatrix_mem_symplecticGroup`: the matrix of an isometry in a
+  basis in which `B` has the standard symplectic matrix `Matrix.J` is symplectic.
 * `TauCeti.BilinForm.IsIsometry.det_eq_one_of_isAlt`: an isometry of a nondegenerate alternating
   form on a vector space has determinant `1` (by convention when the space is
   infinite-dimensional).
@@ -238,34 +242,17 @@ theorem coe_isometryGroupEquivIsometryEquiv_symm (B : BilinForm R M) (e : B.Isom
 
 section Congr
 
-/-- Conjugation by `e` carries `Aut(M, B)` onto `Aut(M', B ∘ e⁻¹)`. -/
-private theorem map_isometryGroup (B : BilinForm R M) (e : M ≃ₗ[R] M') :
-    (isometryGroup B).map (LinearEquiv.autCongr e : _ →* _)
-      = isometryGroup (LinearMap.BilinForm.congr e B) := by
-  ext g
-  simp only [Subgroup.mem_map, MonoidHom.coe_ofClass, mem_isometryGroup_iff]
-  constructor
-  · rintro ⟨a, ha, rfl⟩ x y
-    simp only [LinearEquiv.autCongr_apply_apply, LinearMap.BilinForm.congr_apply,
-      LinearEquiv.symm_apply_apply]
-    exact ha _ _
-  · refine fun hg => ⟨(LinearEquiv.autCongr e).symm g, fun x y => ?_,
-      (LinearEquiv.autCongr e).apply_symm_apply g⟩
-    have := hg (e x) (e y)
-    simpa only [LinearEquiv.autCongr_symm_apply_apply, LinearMap.BilinForm.congr_apply,
-      LinearEquiv.symm_apply_apply] using this
-
 /-- Transporting a bilinear form along a linear equivalence transports its isometry group:
 conjugation by `e : M ≃ₗ[R] M'` carries `Aut(M, B)` onto `Aut(M', B ∘ e⁻¹)`. -/
 def isometryGroupCongr (B : BilinForm R M) (e : M ≃ₗ[R] M') :
     isometryGroup B ≃* isometryGroup (LinearMap.BilinForm.congr e B) :=
-  TauCeti.Subgroup.congrOfMapEq (LinearEquiv.autCongr e) (map_isometryGroup B e)
+  LinearMap.isometryGroupCongr e fun x y ↦ by simp
 
 /-- Conjugation by `e` acts on `Aut(M, B)` as `x ↦ e (a (e⁻¹ x))`. -/
 @[simp]
 theorem coe_isometryGroupCongr_apply (B : BilinForm R M) (e : M ≃ₗ[R] M') (a : isometryGroup B)
     (x : M') : (isometryGroupCongr B e a : M' ≃ₗ[R] M') x = e ((a : M ≃ₗ[R] M) (e.symm x)) := by
-  simp [isometryGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply]
+  simp [isometryGroupCongr]
 
 /-- The inverse of conjugation by `e` acts as `x ↦ e⁻¹ (a (e x))`. -/
 @[simp]
@@ -273,7 +260,7 @@ theorem coe_isometryGroupCongr_symm_apply (B : BilinForm R M) (e : M ≃ₗ[R] M
     (a : isometryGroup (LinearMap.BilinForm.congr e B)) (x : M) :
     ((isometryGroupCongr B e).symm a : M ≃ₗ[R] M) x
       = e.symm ((a : M' ≃ₗ[R] M') (e x)) := by
-  simp [isometryGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply]
+  simp [isometryGroupCongr]
 
 end Congr
 
@@ -463,14 +450,22 @@ theorem isUnit_det (b : Basis ι R M)
     (hf : IsIsometry B f) : IsUnit (LinearMap.det f) :=
   IsUnit.of_mul_eq_one _ (by rw [← sq]; exact hf.det_sq_eq_one b hG)
 
+/-- **The matrix of an isometry in a symplectic basis is symplectic**: if the matrix of `B` in a
+basis `b` is the standard symplectic matrix `Matrix.J`, the matrix in `b` of an isometry of `B`
+lies in the symplectic group. -/
+theorem toMatrix_mem_symplecticGroup {l : Type*} [Fintype l] [DecidableEq l]
+    (b : Basis (l ⊕ l) R M) (hb : LinearMap.BilinForm.toMatrix b B = Matrix.J l R)
+    (hf : IsIsometry B f) : LinearMap.toMatrix b b f ∈ Matrix.symplecticGroup l R := by
+  have h := (isIsometry_iff_toMatrix b).mp hf
+  rwa [hb, ← SymplecticGroup.mem_iff'] at h
+
 /-- An isometry of a form whose matrix in some basis is the standard symplectic matrix
 `Matrix.J` has determinant `1`: its matrix in that basis is symplectic. -/
 theorem det_eq_one_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l]
     (b : Basis (l ⊕ l) R M) (hb : LinearMap.BilinForm.toMatrix b B = Matrix.J l R)
     (hf : IsIsometry B f) : LinearMap.det f = 1 := by
-  have h := (isIsometry_iff_toMatrix b).mp hf
-  rw [hb, ← SymplecticGroup.mem_iff'] at h
-  rw [← LinearMap.det_toMatrix b, SymplecticGroup.det_eq_one h]
+  rw [← LinearMap.det_toMatrix b,
+    SymplecticGroup.det_eq_one (hf.toMatrix_mem_symplecticGroup b hb)]
 
 end IsIsometry
 
@@ -552,6 +547,25 @@ theorem bijective (hB : B.SeparatingLeft) (hf : IsIsometry B f) : Function.Bijec
 end IsIsometry
 
 end SeparatingLeft
+
+section LinearOrder
+
+variable [LinearOrder R] [IsStrictOrderedRing R] [Module.Free R M] [Module.Finite R M]
+
+/-- Over a linearly ordered commutative ring, an isometry of a left-separating form on a finite
+free module that is the square of an endomorphism has determinant `1`. For a representation of a
+group in which every element is a square, such as the unitary group `U(n)`, by isometries of such
+a form, this says the representation preserves every orientation. -/
+theorem IsIsometry.det_eq_one_of_isSquare (hB : B.SeparatingLeft) (hf : IsIsometry B f)
+    (hsq : IsSquare f) : LinearMap.det f = 1 := by
+  have h1 : LinearMap.det f ^ 2 = 1 :=
+    hf.det_sq_eq_one (Module.Free.chooseBasis R M)
+      (mem_nonZeroDivisors_of_ne_zero ((LinearMap.separatingLeft_iff_det_ne_zero _).mp hB))
+  obtain ⟨g, rfl⟩ := hsq
+  rw [map_mul] at h1 ⊢
+  exact (pow_eq_one_iff_of_nonneg (mul_self_nonneg _) two_ne_zero).mp h1
+
+end LinearOrder
 
 end CommRing
 
@@ -709,7 +723,7 @@ private theorem map_specialIsometryGroup (B : BilinForm R M) (e : M ≃ₗ[R] M'
     (specialIsometryGroup B).map (LinearEquiv.autCongr e : _ →* _) =
       specialIsometryGroup (LinearMap.BilinForm.congr e B) := by
   refine (Subgroup.map_inf_eq _ _ _ (LinearEquiv.autCongr e).injective).trans
-    (congrArg₂ (· ⊓ ·) (map_isometryGroup B e) ?_)
+    (congrArg₂ (· ⊓ ·) (LinearMap.map_isometryGroup_autCongr e fun x y ↦ by simp) ?_)
   rw [Subgroup.map_equiv_eq_comap_symm, MonoidHom.comap_ker]
   congr 1
   ext g

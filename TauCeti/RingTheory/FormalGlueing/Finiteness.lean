@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGlueing.Detection
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.Algebra.Module.FinitePresentation
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
@@ -54,10 +54,9 @@ theorem finite_iff_baseChange_and_localized
   classical
   refine ⟨fun _ ↦ ⟨inferInstance, fun _ _ ↦ inferInstance⟩, ?_⟩
   rintro ⟨hS, hloc⟩
-  obtain ⟨P, hP, hPS⟩ := Submodule.exists_fg_baseChange_eq_top (R := R) (A := S) (M := M)
-  have hfg (g : G) : ∃ Q : Submodule R M, Q.FG ∧ Q.baseChange (Localization.Away g.val) = ⊤ := by
-    have := hloc g.val g.property
-    exact Submodule.exists_fg_baseChange_eq_top
+  obtain ⟨P, hP, hPS⟩ := Submodule.exists_fg_baseChange_eq_top_iff.mpr hS
+  have hfg (g : G) : ∃ Q : Submodule R M, Q.FG ∧ Q.baseChange (Localization.Away g.val) = ⊤ :=
+    Submodule.exists_fg_baseChange_eq_top_iff.mpr (hloc g.val g.property)
   choose Q hQ hQg using hfg
   let N := P ⊔ ⨆ g : G, Q g
   have hN : N.FG := hP.sup (Submodule.fg_iSup _ hQ)

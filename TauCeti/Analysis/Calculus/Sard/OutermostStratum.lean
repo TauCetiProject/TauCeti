@@ -158,8 +158,8 @@ private theorem addHaar_image_criticalPoints_inter_eq_zero {K : Set E} (hK : IsC
     (hrec : ∀ t, (addHaar : Measure G₂) ((fun z ↦ ρ (f (Θ (t, z)))) ''
       ({z | (t, z) ∈ V} ∩ {z | ¬ Surjective (fderiv ℝ (fun w ↦ ρ (f (Θ (t, w)))) z)})) = 0) :
     ν (f '' ({x | ¬ Surjective (fderiv ℝ f x)} ∩ K)) = 0 := by
-  refine addHaar_eq_zero_of_prod_mk_preimage_image_eq_zero ν addHaar addHaar eF
-    (hK.image_inter_setOf_not_surjective_fderiv hfK hfK').isClosed.measurableSet
+  refine (addHaar_eq_zero_iff_ae_prodMk_preimage_image_eq_zero ν addHaar addHaar eF
+    (hK.image_inter_setOf_not_surjective_fderiv hfK hfK').isClosed.nullMeasurableSet).2
     (.of_forall fun t ↦ measure_mono_null ?_ (hrec t))
   rintro y ⟨-, ⟨x, ⟨hxc, hxK⟩, rfl⟩, hxy⟩
   obtain ⟨hxΘ, hxV⟩ := hKV x hxK
@@ -271,7 +271,7 @@ private theorem addHaar_image_criticalPoints_eq_zero_aux (k : ℕ) (hk1 : 1 ≤ 
     rcases subsingleton_or_nontrivial F with _ | _
     · simp [surjective_to_subsingleton]
     · have : Subsingleton E := Module.finrank_zero_iff.mp (Nat.le_zero.mp hE)
-      exact (Set.Subsingleton.image (fun x _ y _ ↦ Subsingleton.elim x y) f).measure_zero ν
+      exact (Set.Subsingleton.image f (fun x _ y _ ↦ Subsingleton.elim x y)).measure_zero ν
   | succ n ih =>
     intro E _ _ _ hE F _ _ _ _ _ ν _ hkEF U hU f hf
     -- A trivial target has no critical points at all.

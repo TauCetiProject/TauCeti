@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Analytic.Germ
 public import TauCeti.Analysis.Analytic.Complexification.Basic
+import TauCeti.Analysis.Complex.PiBall
 
 /-!
 # Complexification of analytic germs
@@ -211,12 +212,9 @@ theorem exists_complexify_eq_iff_eventually_apply_star {F : (ι → ℂ) → ℂ
   have hreal := (by fun_prop : Continuous (fun (x : ι → ℝ) i ↦
     (x i : ℂ))).continuousAt.eventually hstar
   filter_upwards [hreal] with x hx
-  have hxstar : star (fun i ↦ (x i : ℂ)) = fun i ↦ (x i : ℂ) := by
-    ext i
-    simp
   have h : (F fun i ↦ (x i : ℂ)).im = -(F fun i ↦ (x i : ℂ)).im := by
-    simpa only [Function.comp_apply, hxstar, Complex.star_def, Complex.conj_im] using
-      congrArg Complex.im hx
+    simpa only [Function.comp_apply, Complex.pi_star_ofReal, Complex.star_def,
+      Complex.conj_im] using congrArg Complex.im hx
   linarith
 
 end TauCeti.analyticGerms

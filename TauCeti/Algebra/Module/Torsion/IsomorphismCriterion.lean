@@ -42,8 +42,10 @@ after inverting `ϖ` and on residual socles, but has cokernel `O`.
 
 * `TauCeti.surjective_iff_disjoint_torsionBySet_ker_quotSMulTop_map`: with `r`-power-torsion
   cokernel, `f` is surjective exactly when `f mod r` is injective on the `I`-torsion of `M ⧸ rM`.
+* `TauCeti.bijective_iff_injective_quotSMulTop_map`: a map which becomes bijective after
+  inverting `r` is bijective exactly when `f mod r` is injective.
 * `TauCeti.bijective_iff_disjoint_torsionBySet_ker_quotSMulTop_map`: the criterion for a map
-  which becomes bijective after inverting `r`.
+  which becomes bijective after inverting `r`, tested on the `I`-torsion of `M ⧸ rM`.
 
 ## References
 
@@ -73,6 +75,25 @@ theorem surjective_iff_disjoint_torsionBySet_ker_quotSMulTop_map {I : Ideal R}
   (surjective_iff_injective_quotSMulTop_map hf hN hC).trans
     (injective_iff_disjoint_torsionBySet_ker hM)
 
+/-- **Recovering an isomorphism from its reduction.** Let `r` be regular on `M` and on `N`, and
+suppose `f` becomes bijective after inverting `r`: its localization `M' → N'` at the powers of `r`
+is bijective. Then `f` is bijective exactly when `f mod r` is injective. -/
+theorem bijective_iff_injective_quotSMulTop_map
+    {M' N' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+    (i : M →ₗ[R] M') (j : N →ₗ[R] N') [IsLocalizedModule (.powers r) i]
+    [IsLocalizedModule (.powers r) j] (hM : IsSMulRegular M r) (hN : IsSMulRegular N r)
+    (hloc : Bijective (IsLocalizedModule.map (.powers r) i j f)) :
+    Bijective f ↔ Injective (QuotSMulTop.map r f) := by
+  have hf : Injective f := IsLocalizedModule.injective_of_map_injective (.powers r) i j
+    (fun ⟨_, n, hn⟩ ↦ hn ▸ hM.pow n) hloc.1
+  -- Rational surjectivity makes the cokernel of `f` `r`-power torsion.
+  have hC (y : N) : ∃ n : ℕ, r ^ n • y ∈ range f := by
+    obtain ⟨⟨_, n, rfl⟩, hy⟩ :=
+      IsLocalizedModule.exists_smul_mem_range_of_map_surjective (.powers r) i j hloc.2 y
+    exact ⟨n, hy⟩
+  rw [Bijective, and_iff_right hf]
+  exact surjective_iff_injective_quotSMulTop_map hf hN hC
+
 /-- **The integral isomorphism criterion.** Let `r` be regular on `M` and on `N`, and suppose
 `f` becomes bijective after inverting `r`: its localization `M' → N'` at the powers of `r` is
 bijective. If `M ⧸ rM` is `I`-power torsion, then `f` is bijective exactly when `f mod r` is
@@ -84,15 +105,8 @@ theorem bijective_iff_disjoint_torsionBySet_ker_quotSMulTop_map {I : Ideal R}
     (hloc : Bijective (IsLocalizedModule.map (.powers r) i j f))
     (hMI : I.primaryComponent (QuotSMulTop r M) = ⊤) :
     Bijective f ↔
-      Disjoint (torsionBySet R (QuotSMulTop r M) I) (ker (QuotSMulTop.map r f)) := by
-  have hf : Injective f := IsLocalizedModule.injective_of_map_injective (.powers r) i j
-    (fun ⟨_, n, hn⟩ ↦ hn ▸ hM.pow n) hloc.1
-  -- Rational surjectivity makes the cokernel of `f` `r`-power torsion.
-  have hC (y : N) : ∃ n : ℕ, r ^ n • y ∈ range f := by
-    obtain ⟨⟨_, n, rfl⟩, hy⟩ :=
-      IsLocalizedModule.exists_smul_mem_range_of_map_surjective (.powers r) i j hloc.2 y
-    exact ⟨n, hy⟩
-  rw [Bijective, and_iff_right hf]
-  exact surjective_iff_disjoint_torsionBySet_ker_quotSMulTop_map hf hN hC hMI
+      Disjoint (torsionBySet R (QuotSMulTop r M) I) (ker (QuotSMulTop.map r f)) :=
+  (bijective_iff_injective_quotSMulTop_map i j hM hN hloc).trans
+    (injective_iff_disjoint_torsionBySet_ker hMI)
 
 end TauCeti

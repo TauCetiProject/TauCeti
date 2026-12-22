@@ -397,6 +397,12 @@ theorem points_def (A : Type v) [CommRing A] :
   exact TauCeti.UniversalEnvelopingAlgebra.kostantToralPointsSubgroup_def
     _ _ _ _ _ _ _ _ A
 
+/-- The integral Hopf-ideal presentation of the short-root carrier's matrix points, used to
+change the coefficient ring. -/
+noncomputable abbrev pointsPresentation (A : Type v) [CommRing A] :
+    TauCeti.GeneralLinear.IntegralPointsPresentation 7 definingIdeal A :=
+  ⟨points A, points_def A⟩
+
 /-- A matrix is a point of the integral toral closure exactly when its associated convolution
 point kills the defining Hopf ideal. -/
 -- Not `@[simp]`: rewriting membership into this raw condition defeats the membership lemmas.
@@ -551,7 +557,7 @@ theorem coe_weightTorusPoints_eq_diagonal (A : Type v) [CommRing A] (s : Fin 2 �
         Matrix (Fin 7) (Fin 7) A) =
       Matrix.diagonal fun a => (torusCharacter s (weight a) : A) := by
   rw [coe_weightTorusPoints, TauCeti.UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-    diagGL_coe]
+    Matrix.GeneralLinearGroup.coe_diagonal_apply]
 
 /-! ## Closed subgroups and the pinning equation -/
 

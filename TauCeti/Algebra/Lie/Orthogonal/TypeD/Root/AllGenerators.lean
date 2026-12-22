@@ -28,7 +28,7 @@ membership in the split type-`D` Lie algebra immediate from `Matrix.fromBlocks_m
 
 The entry-support criterion for the diagonal Cartan then places each generator in its named root
 space over an arbitrary commutative ring. At the simple roots, these families agree with the
-previously defined Bourbaki-numbered raising and lowering generators.
+previously defined numbered raising and lowering generators.
 
 The bracket table covers all pairs of generator families and all index collisions, including
 diagonal difference-root generators. It holds over every commutative ring and identifies the
@@ -449,46 +449,60 @@ theorem negSumRootGenerator_mem_rootSpace (i j : ι) :
 
 /-! ## Compatibility with the numbered simple generators -/
 
-/-- On a chain node, the all-root difference generator is the numbered raising generator. -/
+/-- On a chain node `i.rev`, the all-root difference generator `E_{i,i+1}` is the numbered
+raising generator. -/
 theorem differenceRootGenerator_chain_eq_rootGenerator (n : ℕ) (hn : 4 ≤ n)
     (i : Fin n) (hi : (i : ℕ) + 1 < n) :
     differenceRootGenerator (K := K) i (chainNext n i hi) =
-      rootGenerator (K := K) n hn (.inl i) := by
+      rootGenerator (K := K) n hn (.inl i.rev) := by
   apply Subtype.ext
   rw [val_differenceRootGenerator, val_rootGenerator_inl, raisingMatrix_of_chain n hn hi]
   rfl
 
-/-- At the fork node, the all-root positive sum generator is the numbered raising generator. -/
+/-- At the fork node `0`, the all-root positive sum generator is the numbered raising
+generator. -/
 theorem sumRootGenerator_fork_eq_rootGenerator (n : ℕ) (hn : 4 ≤ n) :
     sumRootGenerator (K := K) (forkLeft n hn) (forkRight n hn) =
-      rootGenerator (K := K) n hn (.inl (forkRight n hn)) := by
+      rootGenerator (K := K) n hn (.inl ⟨0, by omega⟩) := by
   apply Subtype.ext
   rw [val_sumRootGenerator, val_rootGenerator_inl]
   have hfork : ¬((forkRight n hn : Fin n) : ℕ) + 1 < n := by
     rw [forkRight_val]
     omega
+  have hzero : (⟨0, by omega⟩ : Fin n) = (forkRight n hn).rev := by
+    ext
+    simp only [Fin.val_rev, forkRight_val]
+    omega
+  rw [hzero]
   rw [raisingMatrix_of_fork n hn hfork]
   rfl
 
-/-- On a chain node, the reversed difference generator is the numbered lowering generator. -/
+/-- On a chain node `i.rev`, the reversed difference generator is the numbered lowering
+generator. -/
 theorem differenceRootGenerator_reverse_chain_eq_rootGenerator (n : ℕ) (hn : 4 ≤ n)
     (i : Fin n) (hi : (i : ℕ) + 1 < n) :
     differenceRootGenerator (K := K) (chainNext n i hi) i =
-      rootGenerator (K := K) n hn (.inr i) := by
+      rootGenerator (K := K) n hn (.inr i.rev) := by
   apply Subtype.ext
   rw [val_differenceRootGenerator, val_rootGenerator_inr, loweringMatrix_of_chain n hn hi]
   ext (a | a) (b | b) <;>
     simp [differenceRootMatrix, Matrix.fromBlocks, Matrix.single_apply]
 
-/-- At the fork node, the reversed negative sum generator is the numbered lowering generator. -/
+/-- At the fork node `0`, the reversed negative sum generator is the numbered lowering
+generator. -/
 theorem negSumRootGenerator_reverse_fork_eq_rootGenerator (n : ℕ) (hn : 4 ≤ n) :
     negSumRootGenerator (K := K) (forkRight n hn) (forkLeft n hn) =
-      rootGenerator (K := K) n hn (.inr (forkRight n hn)) := by
+      rootGenerator (K := K) n hn (.inr ⟨0, by omega⟩) := by
   apply Subtype.ext
   rw [val_negSumRootGenerator, val_rootGenerator_inr]
   have hfork : ¬((forkRight n hn : Fin n) : ℕ) + 1 < n := by
     rw [forkRight_val]
     omega
+  have hzero : (⟨0, by omega⟩ : Fin n) = (forkRight n hn).rev := by
+    ext
+    simp only [Fin.val_rev, forkRight_val]
+    omega
+  rw [hzero]
   rw [loweringMatrix_of_fork n hn hfork]
   ext (a | a) (b | b) <;>
     simp [negSumRootMatrix, Matrix.fromBlocks, Matrix.single_apply]

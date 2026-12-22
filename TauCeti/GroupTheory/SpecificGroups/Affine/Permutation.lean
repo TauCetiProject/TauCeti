@@ -5,89 +5,67 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Primitive
-import TauCeti.Data.Nat.Factorial.Basic
+public import TauCeti.GroupTheory.Subgroup.Centralizer
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Data.Finite.Perm
 import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Factorial.Basic
+import TauCeti.GroupTheory.Perm.Centralizer.Basic
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
-# The affine group as a permutation group
+# Affine permutations: membership, centralizers and normalizers
 
-The affine group `TauCeti.AffineGroup F` of a ring `F` acts faithfully on `F` by
-`x ↦ b + a x`, so it is isomorphic to its image `(MulAction.toPermHom (AffineGroup F) F).range`
-in the permutations of `F`. This file describes that image and its position inside
-`Equiv.Perm F`.
+The faithful action of `AffineGroup F` realizes it as a subgroup of `Equiv.Perm F`.
+A permutation of the form `x ↦ b + a * x` lies in this subgroup, `a` being automatically a unit.
+For a finite division ring the subgroup is all of `Equiv.Perm F` exactly when `F` has at most
+three elements; in particular the affine group of `𝔽₃` is the full symmetric group.
 
-* A permutation of `F` lies in the image exactly when it has the form `x ↦ a x + b`; for a
-  permutation of this form `a` is automatically a unit.
-* For a finite division ring the image is all of `Equiv.Perm F` exactly when `F` has at most
-  three elements; in particular the affine group of `𝔽₃` is the full symmetric group.
-* When `F` has no zero divisors and a unit other than `1`, the centralizer of the image in
-  `Equiv.Perm F` is trivial. Hence the affine group has trivial centre, and an automorphism of
-  the form `x ↦ h x h⁻¹` fixes no surjection onto the affine group unless `h = 1`.
-* For a prime `p`, the image of the affine group of `ZMod p` is its own normalizer in
-  `Equiv.Perm (ZMod p)`. Consequently two surjections from a group onto the affine group of
-  `ZMod p` are conjugate under all permutations of `ZMod p` exactly when they are conjugate
-  under the affine group itself.
+Over a prime field this subgroup is self-normalizing: conjugating translation by one
+gives another translation, which determines the conjugating permutation on the whole field.
+Over any ring without zero divisors and with a nonidentity unit, the centralizer of the
+affine subgroup is trivial.
 
-The last two facts say that a transitive permutation representation of a group with image
-`AGL(1, p)` determines its surjection onto `AGL(1, p)` up to a unique inner automorphism; this is
-how Lawrence and Venkatesh count covers of a curve with monodromy group `AGL(1, p)`.
-
-## Main results
-
-* `TauCeti.AffineGroup.mem_range_toPermHom_iff`: the affine permutations are the maps
-  `x ↦ a x + b`.
-* `TauCeti.AffineGroup.range_toPermHom_eq_top_iff`: the affine permutations exhaust
-  `Equiv.Perm F` iff `|F| ≤ 3`.
-* `TauCeti.AffineGroup.centralizer_range_toPermHom_eq_bot`,
-  `TauCeti.AffineGroup.center_eq_bot`: the affine group is centre-free and has trivial
-  centralizer among all permutations.
-* `TauCeti.AffineGroup.normalizer_range_toPermHom_zmod`: `AGL(1, p)` is self-normalizing in
-  `Sym(𝔽_p)`.
-* `TauCeti.AffineGroup.exists_perm_conj_iff_exists_conj`: conjugacy of surjections onto
-  `AGL(1, p)` under `Sym(𝔽_p)` and under `AGL(1, p)` agree.
+These facts identify permutation conjugacy with affine conjugacy for surjections onto the
+affine group, and ensure uniqueness of lifts of connected covers with affine monodromy.
+Conjugation on surjections is free by `MonoidHom.conj_eq_self_iff_of_surjective`
+applied to `center_eq_bot`.
 
 ## References
 
 * B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
-  Invent. Math. 221 (2020), §2.6 and §8.2.
-* J. D. Dixon and B. Mortimer, *Permutation Groups*, §3.3 and §7.7.
+  Invent. Math. 221 (2020), §2.6, §8.2, footnote 5, and §8.2.1.
 -/
 
 public section
 
-open Equiv MulAction
-
-namespace TauCeti
-
-namespace AffineGroup
+namespace TauCeti.AffineGroup
 
 section Ring
 
 variable {F : Type*} [Ring F]
 
-/-- **The affine permutations of a ring.** A permutation of `F` comes from the affine group
-exactly when it has the form `x ↦ a x + b`. No condition on `a` is needed: bijectivity of such a
-map forces `a` to be a unit. -/
-theorem mem_range_toPermHom_iff {σ : Perm F} :
-    σ ∈ (toPermHom (AffineGroup F) F).range ↔ ∃ a b : F, ∀ x, σ x = a * x + b := by
+/-- An affine permutation has the form `x ↦ b + a * x` for a unit `a`. -/
+theorem mem_range_toPermHom_iff {s : Equiv.Perm F} :
+    s ∈ (MulAction.toPermHom (AffineGroup F) F).range ↔
+      ∃ b : F, ∃ a : Fˣ, ∀ x, s x = b + (a : F) * x := by
   constructor
   · rintro ⟨g, rfl⟩
-    exact ⟨g.right, g.left.toAdd, fun x ↦ by simp [smul_def, add_comm]⟩
-  · rintro ⟨a, b, hσ⟩
-    -- Surjectivity of `σ` gives a right inverse `c` of `a`, and injectivity makes it two-sided.
-    obtain ⟨c, hc⟩ := σ.surjective (1 + b)
-    have hac : a * c = 1 := add_right_cancel ((hσ c).symm.trans hc)
-    have hca : c * a = 1 := by
-      have h : σ (c * a) = σ 1 := by rw [hσ, hσ, ← mul_assoc, hac, one_mul, mul_one]
-      exact σ.injective h
-    refine ⟨⟨Multiplicative.ofAdd b, ⟨a, c, hac, hca⟩⟩, Equiv.ext fun x ↦ ?_⟩
-    simp [smul_def, hσ, add_comm]
+    exact ⟨g.left.toAdd, g.right, fun x ↦ by simp [smul_def]⟩
+  · rintro ⟨b, a, h⟩
+    exact ⟨⟨Multiplicative.ofAdd b, a⟩, Equiv.ext fun x ↦ by simp [smul_def, h]⟩
+
+/-- A permutation of the form `x ↦ b + a * x` is affine. No condition on `a` is needed:
+bijectivity of such a map forces `a` to be a unit. -/
+theorem mem_range_toPermHom_of_forall_apply_eq {s : Equiv.Perm F} {a b : F}
+    (hs : ∀ x, s x = b + a * x) : s ∈ (MulAction.toPermHom (AffineGroup F) F).range := by
+  -- Surjectivity of `s` gives a right inverse `c` of `a`, and injectivity makes it two-sided.
+  obtain ⟨c, hc⟩ := s.surjective (b + 1)
+  have hac : a * c = 1 := add_left_cancel ((hs c).symm.trans hc)
+  have hca : c * a = 1 := s.injective <| by rw [hs, hs, ← mul_assoc, hac, one_mul, mul_one]
+  exact mem_range_toPermHom_iff.mpr ⟨b, ⟨a, c, hac, hca⟩, hs⟩
 
 end Ring
 
@@ -99,7 +77,7 @@ variable {F : Type*} [DivisionRing F] [Finite F]
 affine permutations, of which there are `|F| (|F| - 1)`, exhaust the `|F|!` permutations of `F`
 exactly when `|F| ≤ 3`. -/
 theorem range_toPermHom_eq_top_iff :
-    (toPermHom (AffineGroup F) F).range = ⊤ ↔ Nat.card F ≤ 3 := by
+    (MulAction.toPermHom (AffineGroup F) F).range = ⊤ ↔ Nat.card F ≤ 3 := by
   have hcard := natCard_range_toPermHom (F := F)
   have h2 : 2 ≤ Nat.card F := Finite.one_lt_card
   constructor
@@ -113,7 +91,7 @@ theorem range_toPermHom_eq_top_iff :
 
 /-- The affine group of `𝔽₃` is the full symmetric group of `𝔽₃`. -/
 theorem range_toPermHom_zmod_three_eq_top :
-    (toPermHom (AffineGroup (ZMod 3)) (ZMod 3)).range = ⊤ := by
+    (MulAction.toPermHom (AffineGroup (ZMod 3)) (ZMod 3)).range = ⊤ := by
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   exact (range_toPermHom_eq_top_iff (F := ZMod 3)).2 (by rw [Nat.card_zmod])
 
@@ -123,125 +101,122 @@ section NoZeroDivisors
 
 variable {F : Type*} [Ring F] [NoZeroDivisors F] [Nontrivial Fˣ]
 
-/-- **The affine group has trivial centralizer in the symmetric group.** If `F` has no zero
-divisors and a unit other than `1`, the only permutation of `F` commuting with every affine map is
-the identity: commuting with the translations makes it a translation, and commuting with a
-dilation `x ↦ u x` with `u ≠ 1` makes that translation trivial. -/
+/-- Over a ring without zero divisors and with a nonidentity unit, only the identity
+permutation commutes with every affine permutation. -/
+@[simp]
 theorem centralizer_range_toPermHom_eq_bot :
-    Subgroup.centralizer ((toPermHom (AffineGroup F) F).range : Set (Perm F)) = ⊥ := by
-  rw [eq_bot_iff]
-  intro c hc
-  rw [Subgroup.mem_centralizer_iff] at hc
-  have hcomm (g : AffineGroup F) (x : F) : g • c x = c (g • x) := by
-    simpa using congrArg (· x) (hc (toPermHom (AffineGroup F) F g) ⟨g, rfl⟩)
-  -- Commuting with the translation by `t` gives `c t = t + c 0`.
-  have htrans (t : F) : c t = t + c 0 := by
-    simpa [smul_def] using (hcomm (SemidirectProduct.inl (Multiplicative.ofAdd t)) 0).symm
-  -- Commuting with the dilation by `u ≠ 1` gives `u (c 0) = c 0`, so `c 0 = 0`.
-  obtain ⟨u, hu⟩ := exists_ne (1 : Fˣ)
-  have hdil : (u : F) * c 0 = c 0 := by simpa [smul_def] using hcomm (SemidirectProduct.inr u) 0
-  have h0 : c 0 = 0 := by
-    have h : ((u : F) - 1) * c 0 = 0 := by rw [sub_mul, one_mul, hdil, sub_self]
-    exact (mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 fun h ↦ hu (Units.ext h))
-  rw [Subgroup.mem_bot]
-  exact Equiv.ext fun t ↦ by rw [htrans, h0, add_zero, Perm.one_apply]
+    Subgroup.centralizer (Set.range (MulAction.toPermHom (AffineGroup F) F)) = ⊥ := by
+  apply (Subgroup.eq_bot_iff_forall _).mpr
+  intro s hs
+  have hcomm := MulAction.mem_centralizer_range_toPermHom_iff.mp hs
+  obtain ⟨a, ha⟩ := exists_ne (1 : Fˣ)
+  have hfix : (a : F) * s 0 = s 0 := by
+    simpa [smul_def] using (hcomm (SemidirectProduct.inr a) 0).symm
+  have hzero : s 0 = 0 := by
+    have hmul : ((a : F) - 1) * s 0 = 0 := by rw [sub_mul, one_mul, hfix, sub_self]
+    exact (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr fun h ↦ ha (Units.ext h))
+  exact Subgroup.eq_one_of_mem_centralizer_of_apply_eq
+    ((MulAction.isPretransitive_range_toPermHom_iff _ _).mpr inferInstance) hs hzero
 
-/-- **The affine group is centre-free** when `F` has no zero divisors and a unit other than `1`. -/
+/-- The affine group of a ring without zero divisors and with a nonidentity unit is
+centre-free. -/
+@[simp]
 theorem center_eq_bot : Subgroup.center (AffineGroup F) = ⊥ := by
-  rw [eq_bot_iff]
+  let ρ := MulAction.toPermHom (AffineGroup F) F
+  apply (Subgroup.eq_bot_iff_forall _).mpr
   intro g hg
-  rw [Subgroup.mem_center_iff] at hg
-  have hmem : toPermHom (AffineGroup F) F g ∈
-      Subgroup.centralizer ((toPermHom (AffineGroup F) F).range : Set (Perm F)) := by
-    rw [Subgroup.mem_centralizer_iff]
+  have hmem : ρ g ∈ Subgroup.centralizer (Set.range ρ) := by
     rintro _ ⟨h, rfl⟩
-    rw [← map_mul, ← map_mul, hg]
-  rw [centralizer_range_toPermHom_eq_bot, Subgroup.mem_bot,
-    ← map_one (toPermHom (AffineGroup F) F)] at hmem
-  exact Subgroup.mem_bot.2 (toPerm_injective (β := F) hmem)
-
-/-- **A surjection onto the affine group has trivial stabilizer under conjugation**: if
-conjugation by `h` fixes a surjection `φ : Γ →* AffineGroup F`, then `h = 1`. -/
-theorem eq_one_of_forall_mul_mul_inv_eq {Γ : Type*} [Group Γ] {φ : Γ →* AffineGroup F}
-    (hφ : Function.Surjective φ) {h : AffineGroup F} (hh : ∀ γ, h * φ γ * h⁻¹ = φ γ) : h = 1 := by
-  rw [← Subgroup.mem_bot, ← center_eq_bot, Subgroup.mem_center_iff]
-  intro g
-  obtain ⟨γ, rfl⟩ := hφ g
-  exact (mul_inv_eq_iff_eq_mul.1 (hh γ)).symm
+    simpa only [map_mul] using congrArg ρ (Subgroup.mem_center_iff.mp hg h)
+  rw [centralizer_range_toPermHom_eq_bot, Subgroup.mem_bot] at hmem
+  apply MulAction.toPerm_injective (β := F)
+  simpa only [ρ, ← MulAction.toPermHom_apply, map_one] using hmem
 
 end NoZeroDivisors
 
-section ZMod
+section Prime
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- **A permutation of `𝔽_p` conjugating the unit translation into the affine group is affine.**
-If `s τ s⁻¹` is affine for the translation `τ : x ↦ x + 1`, then `s τ s⁻¹` has no fixed point, so
-it is a translation `x ↦ x + c`; then `s (x + 1) = s x + c` for every `x`, and since `𝔽_p` is
-generated by `1` this forces `s x = c x + s 0`. -/
-theorem mem_range_toPermHom_zmod_of_mul_mul_inv_mem {s : Perm (ZMod p)}
-    (hs : s * toPermHom (AffineGroup (ZMod p)) (ZMod p)
-        (SemidirectProduct.inl (Multiplicative.ofAdd 1)) * s⁻¹ ∈
-      (toPermHom (AffineGroup (ZMod p)) (ZMod p)).range) :
-    s ∈ (toPermHom (AffineGroup (ZMod p)) (ZMod p)).range := by
-  obtain ⟨g, hg⟩ := hs
-  -- `s (x + 1) = g • s x` for every `x`.
-  have hstep (x : ZMod p) : s (x + 1) = g.left.toAdd + (g.right : ZMod p) * s x := by
-    have := congrArg (· (s x)) hg
-    simp only [toPermHom_apply, toPerm_apply, smul_def, Perm.mul_apply,
-      SemidirectProduct.left_inl, SemidirectProduct.right_inl, toAdd_ofAdd, Units.val_one,
-      one_mul] at this
-    simpa [add_comm] using this.symm
-  -- The linear part of `g` is `1`: otherwise `g` would fix the point `s z` for some `z`, and then
-  -- `s (z + 1) = s z`, which is impossible.
-  have hg1 : (g.right : ZMod p) = 1 := by
-    by_contra hne
-    have hne' : (1 : ZMod p) - g.right ≠ 0 := sub_ne_zero.2 (Ne.symm hne)
-    obtain ⟨w, hw⟩ := hne'.isUnit.exists_left_inv
-    set y := g.left.toAdd * w
-    have hfix : g.left.toAdd + (g.right : ZMod p) * y = y := by
-      linear_combination (-g.left.toAdd) * hw
-    have h := hstep (s⁻¹ y)
-    rw [Perm.coe_inv, Equiv.apply_symm_apply, hfix] at h
-    have h' : s (s.symm y + 1) = s (s.symm y) := by rw [h, Equiv.apply_symm_apply]
-    exact one_ne_zero (add_eq_left.1 (s.injective h'))
-  -- Hence `s n = n c + s 0` for every natural number `n`, and every element of `ZMod p` is one.
-  have hnat (n : ℕ) : s n = g.left.toAdd * n + s 0 := by
+private theorem affine_of_conj_translation (s : Equiv.Perm (ZMod p))
+    (g : AffineGroup (ZMod p))
+    (hg : MulAction.toPerm g = s *
+      MulAction.toPerm (SemidirectProduct.inl (Multiplicative.ofAdd (1 : ZMod p)) :
+        AffineGroup (ZMod p)) * s⁻¹) :
+    s ∈ (MulAction.toPermHom (AffineGroup (ZMod p)) (ZMod p)).range := by
+  let ρ := MulAction.toPermHom (AffineGroup (ZMod p)) (ZMod p)
+  let t : AffineGroup (ZMod p) := SemidirectProduct.inl (Multiplicative.ofAdd 1)
+  have hgρ : ρ g = s * ρ t * s⁻¹ := by
+    simpa only [ρ, t, MulAction.toPermHom_apply] using hg
+  have ht : t ^ p = 1 := by
+    have h := pow_card_eq_one (x := Multiplicative.ofAdd (1 : ZMod p))
+    have h' := congrArg (SemidirectProduct.inl :
+      Multiplicative (ZMod p) →* AffineGroup (ZMod p)) h
+    simpa [t] using h'
+  have hgp : g ^ p = 1 := by
+    apply MulAction.toPerm_injective (β := ZMod p)
+    have h : ρ (g ^ p) = ρ 1 := calc
+      ρ (g ^ p) = s * ρ (t ^ p) * s⁻¹ := by simp only [map_pow, hgρ, conj_pow]
+      _ = ρ 1 := by simp [ht]
+    simpa only [ρ, MulAction.toPermHom_apply] using h
+  -- The linear part has `a ^ p = 1`, whereas Fermat gives `a ^ p = a`.
+  have hr : g.right = 1 := by
+    have hpow : g.right ^ p = 1 :=
+      (map_pow (SemidirectProduct.rightHom (φ := affineAction (ZMod p))) g p).symm.trans
+        (congrArg (fun k : AffineGroup (ZMod p) ↦ k.right) hgp)
+    apply Units.ext
+    have h := congrArg (fun a : (ZMod p)ˣ ↦ (a : ZMod p)) hpow
+    simpa only [Units.val_pow_eq_pow_val, Units.val_one, ZMod.pow_card] using h
+  have hstep (x : ZMod p) : s (x + 1) = g.left.toAdd + s x := by
+    have h := congrArg (fun u : Equiv.Perm (ZMod p) ↦ u (s x)) hg
+    simpa [smul_def, hr, add_comm] using h.symm
+  have hnat (n : ℕ) : s (n : ZMod p) = s 0 + (n : ZMod p) * g.left.toAdd := by
     induction n with
     | zero => simp
-    | succ n ih => rw [Nat.cast_succ, hstep, hg1, one_mul, ih]; ring
-  rw [mem_range_toPermHom_iff]
-  exact ⟨g.left.toAdd, s 0, fun x ↦ by rw [← ZMod.natCast_zmod_val x, hnat]⟩
+    | succ n ih => rw [Nat.cast_add, Nat.cast_one, hstep, ih]; ring
+  have hformula (x : ZMod p) : s x = s 0 + g.left.toAdd * x := by
+    simpa [mul_comm] using hnat x.val
+  exact mem_range_toPermHom_of_forall_apply_eq hformula
 
-/-- **`AGL(1, p)` is self-normalizing in `Sym(𝔽_p)`.** -/
-theorem normalizer_range_toPermHom_zmod :
-    Subgroup.normalizer ((toPermHom (AffineGroup (ZMod p)) (ZMod p)).range : Set (Perm (ZMod p))) =
-      (toPermHom (AffineGroup (ZMod p)) (ZMod p)).range := by
-  refine le_antisymm (fun s hs ↦ mem_range_toPermHom_zmod_of_mul_mul_inv_mem ?_)
-    Subgroup.le_normalizer
-  exact (Subgroup.mem_normalizer_iff.1 hs _).1 ⟨_, rfl⟩
+/-- The affine permutation group of a prime field is self-normalizing, including at `p = 2`. -/
+@[simp]
+theorem normalizer_range_toPermHom_zmod_eq_self :
+    Subgroup.normalizer (Set.range (MulAction.toPermHom (AffineGroup (ZMod p)) (ZMod p))) =
+      (MulAction.toPermHom (AffineGroup (ZMod p)) (ZMod p)).range := by
+  rw [← MonoidHom.coe_range]
+  apply le_antisymm ?_ Subgroup.le_normalizer
+  intro s hs
+  let t : AffineGroup (ZMod p) := SemidirectProduct.inl (Multiplicative.ofAdd 1)
+  obtain ⟨g, hg⟩ := (Subgroup.mem_normalizer_iff.mp hs (MulAction.toPerm t)).mp ⟨t, rfl⟩
+  exact affine_of_conj_translation s g hg
 
-/-- **Conjugacy of surjections onto `AGL(1, p)`.** Let `φ ψ : Γ →* AffineGroup (ZMod p)` with `φ`
-surjective. The permutation representations they induce on `𝔽_p` are conjugate by a
-permutation of `𝔽_p` exactly when `φ` and `ψ` are conjugate by an element of the affine group. -/
-theorem exists_perm_conj_iff_exists_conj {Γ : Type*} [Group Γ]
-    {φ ψ : Γ →* AffineGroup (ZMod p)} (hφ : Function.Surjective φ) :
-    (∃ s : Perm (ZMod p), ∀ γ, toPermHom _ _ (ψ γ) = s * toPermHom _ _ (φ γ) * s⁻¹) ↔
-      ∃ h : AffineGroup (ZMod p), ∀ γ, ψ γ = h * φ γ * h⁻¹ := by
+/-- A surjection onto the prime-field affine group is conjugate to another homomorphism
+as a permutation representation exactly when they are conjugate by an affine transformation.
+Surjectivity of the second homomorphism need not be assumed. -/
+theorem _root_.MonoidHom.exists_perm_conj_affine_iff {Γ : Type*} [Group Γ]
+    (φ ψ : Γ →* AffineGroup (ZMod p))
+    (hφ : Function.Surjective φ) :
+    (∃ s : Equiv.Perm (ZMod p), ∀ γ,
+      s * MulAction.toPerm (φ γ) * s⁻¹ = MulAction.toPerm (ψ γ)) ↔
+    ∃ a : AffineGroup (ZMod p), ∀ γ, a * φ γ * a⁻¹ = ψ γ := by
+  let ρ := MulAction.toPermHom (AffineGroup (ZMod p)) (ZMod p)
+  simp only [← MulAction.toPermHom_apply (AffineGroup (ZMod p)) (ZMod p)]
   constructor
-  · rintro ⟨s, hs⟩
-    obtain ⟨γ₀, hγ₀⟩ := hφ (SemidirectProduct.inl (Multiplicative.ofAdd 1))
-    obtain ⟨h, rfl⟩ := mem_range_toPermHom_zmod_of_mul_mul_inv_mem (s := s)
-      (by rw [← hγ₀, ← hs]; exact ⟨_, rfl⟩)
-    refine ⟨h, fun γ ↦ toPerm_injective (β := ZMod p) ?_⟩
-    have hγ := hs γ
-    rw [← map_inv, ← map_mul, ← map_mul] at hγ
-    exact hγ
-  · rintro ⟨h, hh⟩
-    exact ⟨toPermHom _ _ h, fun γ ↦ by rw [hh, map_mul, map_mul, map_inv]⟩
+  · rintro ⟨s, h⟩
+    obtain ⟨γ, hγ⟩ := hφ (SemidirectProduct.inl (Multiplicative.ofAdd 1))
+    have hs : s ∈ ρ.range :=
+      affine_of_conj_translation s (ψ γ)
+        (by simpa only [hγ, MulAction.toPermHom_apply] using (h γ).symm)
+    obtain ⟨a, ha⟩ := hs
+    refine ⟨a, fun γ ↦ ?_⟩
+    apply MulAction.toPerm_injective (β := ZMod p)
+    have hρ : ρ (a * φ γ * a⁻¹) = ρ (ψ γ) := by
+      simpa only [map_mul, map_inv, ha] using h γ
+    simpa only [ρ, MulAction.toPermHom_apply] using hρ
+  · rintro ⟨a, ha⟩
+    refine ⟨ρ a, fun γ ↦ ?_⟩
+    simpa only [map_mul, map_inv] using congrArg ρ (ha γ)
 
-end ZMod
+end Prime
 
-end AffineGroup
-
-end TauCeti
+end TauCeti.AffineGroup

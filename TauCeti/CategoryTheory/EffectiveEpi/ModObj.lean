@@ -60,9 +60,10 @@ apply to fpqc and fppf descent of actions of group schemes and of finite groups.
 
 public section
 
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj
+
 namespace TauCeti
 
-open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj
 open scoped Obj
 
 attribute [local instance] Over.cartesianMonoidalCategory Over.braidedCategory

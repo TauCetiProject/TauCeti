@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 
 /-!
 # Points of kernel quotients
@@ -44,6 +46,9 @@ closed-subgroup inclusion assumes the source Hopf algebra `H` is commutative.
   the kernel consists exactly of points obtained by pre-composition with the morphism.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range_mapPointsFunctor`: its form
   for morphisms of bundled commutative Hopf algebras.
+* `TauCeti.HopfIdeal.map_quotientPointsSubgroup` and
+  `TauCeti.HopfIdeal.quotientPointsSubgroup_comap_eq_map`: the image of the points of a closed
+  subgroup under a homomorphism, and the points of its image.
 
 ## References
 
@@ -86,8 +91,7 @@ theorem quotientKerPointsMulEquiv_apply (f : H →ₐc[R] K)
     (g : WithConv (H ⧸ (kerOfSurjective f hf).toIdeal →ₐ[R] A)) :
     quotientKerPointsMulEquiv f hf A g =
       BialgHom.mapDomain (A := A)
-        ((kerLiftBialgEquiv f hf).symm :
-          K →ₐc[R] H ⧸ (kerOfSurjective f hf).toIdeal) g := by
+        (kerLiftBialgEquiv f hf).symm.toBialgHom g := by
   rw [quotientKerPointsMulEquiv, BialgEquiv.mapDomainMulEquiv_symm_apply]
 
 /-- The inverse quotient-kernel point equivalence acts by pre-composition with the
@@ -97,7 +101,7 @@ theorem quotientKerPointsMulEquiv_symm_apply (f : H →ₐc[R] K)
     (g : WithConv (K →ₐ[R] A)) :
     (quotientKerPointsMulEquiv f hf A).symm g =
       BialgHom.mapDomain (A := A)
-        (kerLiftBialgEquiv f hf : H ⧸ (kerOfSurjective f hf).toIdeal →ₐc[R] K) g := by
+        (kerLiftBialgEquiv f hf).toBialgHom g := by
   rw [quotientKerPointsMulEquiv, MulEquiv.symm_symm, BialgEquiv.mapDomainMulEquiv_apply]
 
 /-- The quotient-kernel point equivalence is natural in the value algebra. -/
@@ -110,8 +114,7 @@ theorem quotientKerPointsMulEquiv_mapValue {B : Type*} [CommRing B] [Algebra R B
   rw [quotientKerPointsMulEquiv_apply, quotientKerPointsMulEquiv_apply]
   exact DFunLike.congr_fun
     (BialgHom.mapValue_mapDomain
-      ((kerLiftBialgEquiv f hf).symm :
-        K →ₐc[R] H ⧸ (kerOfSurjective f hf).toIdeal) χ) g
+      (kerLiftBialgEquiv f hf).symm.toBialgHom χ) g
 
 /-- The inverse quotient-kernel point equivalence is natural in the value algebra. -/
 theorem mapValue_quotientKerPointsMulEquiv_symm_apply {B : Type*} [CommRing B] [Algebra R B]
@@ -124,7 +127,7 @@ theorem mapValue_quotientKerPointsMulEquiv_symm_apply {B : Type*} [CommRing B] [
   rw [quotientKerPointsMulEquiv_symm_apply, quotientKerPointsMulEquiv_symm_apply]
   exact (DFunLike.congr_fun
     (BialgHom.mapValue_mapDomain
-      (kerLiftBialgEquiv f hf : H ⧸ (kerOfSurjective f hf).toIdeal →ₐc[R] K) χ) g).symm
+      (kerLiftBialgEquiv f hf).toBialgHom χ) g).symm
 
 end RingSource
 
@@ -200,6 +203,38 @@ theorem quotientPointsSubgroup_kerOfSurjective_eq_range_mapPointsFunctor
     CommHopfAlgCat.quotientPointsSubgroup H (kerOfSurjective f.hom hf) A =
       ((CommHopfAlgCat.Hom.mapPointsFunctor f).app A).hom.range :=
   quotientPointsSubgroup_kerOfSurjective_eq_range f.hom hf A
+
+/-- The image of the points of the closed subgroup `Spec L → Spec K`, for a surjective coordinate
+morphism `g : K ⟶ L`, under the homomorphism `Spec K → Spec H` represented by `f : H ⟶ K`. -/
+theorem map_quotientPointsSubgroup_kerOfSurjective {H K L : _root_.CommHopfAlgCat.{v} R}
+    (f : H ⟶ K) (g : K ⟶ L) (hg : Function.Surjective g.hom) (A : CommAlgCat.{x} R) :
+    (CommHopfAlgCat.quotientPointsSubgroup K (kerOfSurjective g.hom hg) A).map
+        (BialgHom.mapDomain (A := A) f.hom) =
+      (BialgHom.mapDomain (A := A) (f ≫ g).hom).range :=
+  (congrArg (Subgroup.map (BialgHom.mapDomain (A := A) f.hom))
+    (quotientPointsSubgroup_kerOfSurjective_eq_range g.hom hg A)).trans
+    ((MonoidHom.map_range _ _).trans (congrArg MonoidHom.range
+      (by rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp])))
+
+/-- The image of the points of a closed subgroup under a homomorphism, as the range of the
+restriction of the homomorphism to the subgroup. -/
+theorem map_quotientPointsSubgroup {H K : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K)
+    (J : HopfIdeal R K) (A : CommAlgCat.{x} R) :
+    (CommHopfAlgCat.quotientPointsSubgroup K J A).map (BialgHom.mapDomain (A := A) f.hom) =
+      (BialgHom.mapDomain (A := A) (f ≫ CommHopfAlgCat.mkQuotient K J).hom).range := by
+  rw [← map_quotientPointsSubgroup_kerOfSurjective f _ (CommHopfAlgCat.mkQuotient_surjective K J)]
+  simp only [CommHopfAlgCat.hom_mkQuotient, kerOfSurjective_mkBialgHom]
+
+/-- **Points of an image.** If a homomorphism `Spec K → Spec H`, represented by `f : H ⟶ K`,
+restricts to a closed immersion on the closed subgroup cut out by `J`, then the points of the image
+of this subgroup, cut out by `J.comap f`, are the images of its points. -/
+theorem quotientPointsSubgroup_comap_eq_map {k : Type u} [Field k]
+    {H K : _root_.CommHopfAlgCat.{v} k} (f : H ⟶ K) (J : HopfIdeal k K)
+    (hJ : Function.Surjective (f ≫ CommHopfAlgCat.mkQuotient K J).hom) (A : CommAlgCat.{x} k) :
+    CommHopfAlgCat.quotientPointsSubgroup H (J.comap f.hom) A =
+      (CommHopfAlgCat.quotientPointsSubgroup K J A).map (BialgHom.mapDomain (A := A) f.hom) := by
+  rw [← CommHopfAlgCat.kerOfSurjective_comp_mkQuotient f J hJ, map_quotientPointsSubgroup]
+  exact quotientPointsSubgroup_kerOfSurjective_eq_range _ hJ A
 
 end CommSource
 

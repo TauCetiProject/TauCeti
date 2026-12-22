@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.Defs
 
 /-!
@@ -22,15 +23,20 @@ embedding `U(1) × U(m) → U(m + 1)`.
 
 ## Main definitions
 
+* `Matrix.fromBlocksFinSucc`: assembles a matrix from its top-left entry, the rest of the
+  first row and column, and its trailing block.
 * `Matrix.cornerBlockSucc`: the block-diagonal matrix `diag(c, B)` of size `m + 1`, with the scalar
   `c` in the corner indexed by `0`.
 
 ## Main results
 
-* `Matrix.cornerBlockSucc_inj`: `diag(c, B)` determines `c` and `B`.
+* `Matrix.cornerBlockSucc_inj`: `diag(c, B)` determines `c` and `B`;
+  `Matrix.submatrix_succ_succ_cornerBlockSucc`: removing its first row and column leaves `B`.
 * `Matrix.cornerBlockSucc_mul_cornerBlockSucc`, `Matrix.cornerBlockSucc_one`,
   `Matrix.star_cornerBlockSucc`: `diag(c, B)` is multiplicative and unital, and commutes with the
   star operation, blockwise.
+* `Matrix.cornerBlockSucc_diagonal`, `Matrix.det_cornerBlockSucc`: `diag(c, diag(d))` is diagonal,
+  and over a commutative ring `diag(c, B)` has determinant `c * det B`.
 -/
 
 public section
@@ -38,6 +44,42 @@ public section
 open scoped Matrix
 
 namespace Matrix
+
+variable {α : Type*} {m n : ℕ} in
+/-- Assemble a matrix from its top-left entry, the rest of its first row and column, and its
+trailing block. -/
+def fromBlocksFinSucc (a : α) (row : Fin n → α) (col : Fin m → α) (A : Matrix (Fin m) (Fin n) α) :
+    Matrix (Fin (m + 1)) (Fin (n + 1)) α :=
+  of (Fin.cons (Fin.cons a row) fun i ↦ Fin.cons (col i) (A i))
+
+section FromBlocksFinSucc
+
+variable {α : Type*} {m n : ℕ}
+  (a : α) (row : Fin n → α) (col : Fin m → α) (A : Matrix (Fin m) (Fin n) α)
+
+/-- The first row is prepended to the rows obtained by prepending the column entries to `A`. -/
+theorem fromBlocksFinSucc_def :
+    fromBlocksFinSucc a row col A = of (Fin.cons (Fin.cons a row) fun i ↦ Fin.cons (col i) (A i)) :=
+  (rfl)
+
+@[simp]
+theorem fromBlocksFinSucc_zero_zero : fromBlocksFinSucc a row col A 0 0 = a :=
+  (rfl)
+
+@[simp]
+theorem fromBlocksFinSucc_zero_succ (j : Fin n) : fromBlocksFinSucc a row col A 0 j.succ = row j :=
+  (rfl)
+
+@[simp]
+theorem fromBlocksFinSucc_succ_zero (i : Fin m) : fromBlocksFinSucc a row col A i.succ 0 = col i :=
+  (rfl)
+
+@[simp]
+theorem fromBlocksFinSucc_succ_succ (i : Fin m) (j : Fin n) :
+    fromBlocksFinSucc a row col A i.succ j.succ = A i j :=
+  (rfl)
+
+end FromBlocksFinSucc
 
 variable {α : Type*} {m : ℕ}
 
@@ -49,7 +91,7 @@ variable [Zero α]
 and `B` on the indices `Fin.succ`. -/
 def cornerBlockSucc (c : α) (B : Matrix (Fin m) (Fin m) α) :
     Matrix (Fin (m + 1)) (Fin (m + 1)) α :=
-  of (Fin.cons (Fin.cons c 0) fun i ↦ Fin.cons 0 (B i))
+  fromBlocksFinSucc c 0 0 B
 
 /-- Defining formula for `Matrix.cornerBlockSucc` in terms of `Fin.cons`. -/
 theorem cornerBlockSucc_def (c : α) (B : Matrix (Fin m) (Fin m) α) :
@@ -84,6 +126,13 @@ theorem cornerBlockSucc_inj {c c' : α} {B B' : Matrix (Fin m) (Fin m) α} :
   · simpa using congrFun (congrFun h 0) 0
   · simpa using congrFun (congrFun h i.succ) j.succ
 
+/-- Removing the row and the column indexed by `0` from `diag(c, B)` leaves `B`. -/
+@[simp]
+theorem submatrix_succ_succ_cornerBlockSucc (c : α) (B : Matrix (Fin m) (Fin m) α) :
+    (cornerBlockSucc c B).submatrix Fin.succ Fin.succ = B := by
+  ext i j
+  simp
+
 end Zero
 
 /-- Block-diagonal matrices `diag(c, B)` multiply blockwise. -/
@@ -108,5 +157,19 @@ theorem star_cornerBlockSucc [AddMonoid α] [StarAddMonoid α] (c : α)
     star (cornerBlockSucc c B) = cornerBlockSucc (star c) (star B) := by
   refine ext_fin_succ ?_ (fun j ↦ ?_) (fun i ↦ ?_) (fun i j ↦ ?_) <;>
     simp [star_eq_conjTranspose, conjTranspose_apply]
+
+/-- The block-diagonal matrix `diag(c, diag(d))` is the diagonal matrix with entries
+`c, d₀, d₁, …`. -/
+theorem cornerBlockSucc_diagonal [Zero α] (c : α) (d : Fin m → α) :
+    cornerBlockSucc c (diagonal d) = diagonal (Fin.cons c d) := by
+  refine ext_fin_succ ?_ (fun j ↦ ?_) (fun i ↦ ?_) (fun i j ↦ ?_) <;>
+    simp [diagonal_apply, Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm]
+
+/-- Over a commutative ring, the block-diagonal matrix `diag(c, B)` has determinant `c * det B`. -/
+@[simp]
+theorem det_cornerBlockSucc [CommRing α] (c : α) (B : Matrix (Fin m) (Fin m) α) :
+    (cornerBlockSucc c B).det = c * B.det := by
+  rw [det_succ_row_zero, Fin.sum_univ_succ]
+  simp [submatrix_succ_succ_cornerBlockSucc]
 
 end Matrix

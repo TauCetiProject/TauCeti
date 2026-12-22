@@ -90,6 +90,13 @@ theorem uniformMeasure_map_affine {a b : ℝ} (hab : a < b) (c s : ℝ) :
     simp [hs.ne', min_eq_left horder, max_eq_right horder,
       uniformMeasure_map_affine_pos a b c hs]
 
+/-- Reflection about the midpoint preserves the uniform law on an interval. -/
+theorem measurePreserving_add_sub_uniformMeasure (a b : ℝ) :
+    MeasurePreserving (fun x : ℝ ↦ a + b - x) (uniformMeasure a b) (uniformMeasure a b) := by
+  refine ⟨by fun_prop, ?_⟩
+  simpa only [neg_one_mul, ← sub_eq_add_neg, add_sub_cancel_right, add_sub_cancel_left] using
+    uniformMeasure_map_affine_neg a b (a + b) (s := -1) (by norm_num)
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory

@@ -209,7 +209,7 @@ theorem stabilizeXHomologyMap_unblockedHomologyClass
         ((G.stabilizeX s.castSucc (G.X s).castSucc s).unblockedHomologyClass R z) =
       G.unblockedHomologyClass R
         ⟨G.stabilizeXChainMap s R z, G.stabilizeXChainMap_mem_ker s R z.property⟩ := by
-  simp only [stabilizeXHomologyMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [stabilizeXHomologyMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_eq]
   rw [Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply,
     unblockedHomologyIso_hom_unblockedHomologyClass,

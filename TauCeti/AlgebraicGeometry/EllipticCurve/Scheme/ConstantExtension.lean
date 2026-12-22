@@ -14,7 +14,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
 # Elliptic function fields under constant field extension
 
 The projective model of an elliptic curve `W` over a field `k` is smooth, proper and
-geometrically integral, with function field `k(W)`. So the genus of `k(W)` is invariant under
+geometrically integral, with function field `k(W)`. Its genus is one
+(`WeierstrassCurve.genus_projModel`), and the genus of `k(W)` is invariant under
 every algebraic constant field extension `k' / k`, separable or not
 (`TauCeti.AlgebraicGeometry.genus_eq_genus_of_constantCompositum_eq_top_of_algEquiv`):
 `k(W) · k'` has genus one. Conversely, a field whose genus drops under some algebraic constant
@@ -50,7 +51,17 @@ namespace WeierstrassCurve
 -- structure morphism, which is the one used by the genus theory of smooth curves.
 attribute [local instance high] Scheme.functionFieldBaseAlgebra
 
-variable {k : Type u} [Field k] (W : WeierstrassCurve k) [W.IsElliptic]
+variable {k : Type u} [Field k] (W : WeierstrassCurve k)
+
+variable [W.IsElliptic]
+
+/-- The projective model of an elliptic Weierstrass curve has genus one. -/
+theorem genus_projModel : W.projModel.genus k = 1 := by
+  let e := W.projModelFunctionFieldBaseAlgEquiv
+  have h := genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
+  exact (W.projModel.genus_eq_genus_functionField_of_smooth.trans h.symm).trans
+    W.toAffine.genus_functionField
+
 variable {k' : Type u} [Field k'] [Algebra k k'] [Algebra.IsAlgebraic k k'] {F' : Type*} [Field F']
   [Algebra k' F'] [Algebra k F'] [IsScalarTower k k' F']
 
@@ -60,9 +71,6 @@ extension**: if `F' = k(W) · k'` for an elliptic curve `W` over `k` and an alge
 theorem genus_eq_one_of_constantCompositum_eq_top [Algebra W.toAffine.FunctionField F']
     [IsScalarTower k W.toAffine.FunctionField F']
     (h : constantCompositum W.toAffine.FunctionField k' F' = ⊤) : genus k' F' = 1 := by
-  have : GeometricallyIntegral (W.projModel ↘ Spec (.of k)) := by
-    rw [over_projModel]
-    infer_instance
   rw [genus_eq_genus_of_constantCompositum_eq_top_of_algEquiv
     W.projModelFunctionFieldBaseAlgEquiv.symm h]
   exact W.toAffine.genus_functionField
@@ -73,9 +81,6 @@ is not `k`-isomorphic to the function field of any elliptic curve over `k`. -/
 theorem isEmpty_algEquiv_functionField_of_genus_lt {F : Type*} [Field F] [Algebra k F]
     [Algebra F F'] [IsScalarTower k F F'] (h : constantCompositum F k' F' = ⊤)
     (hlt : genus k' F' < genus k F) : IsEmpty (F ≃ₐ[k] W.toAffine.FunctionField) := by
-  have : GeometricallyIntegral (W.projModel ↘ Spec (.of k)) := by
-    rw [over_projModel]
-    infer_instance
   have := AlgebraicGeometry.isEmpty_algEquiv_functionField_of_genus_lt (X := W.projModel) h hlt
   exact ⟨fun e ↦ this.false (e.trans W.projModelFunctionFieldBaseAlgEquiv.symm)⟩
 

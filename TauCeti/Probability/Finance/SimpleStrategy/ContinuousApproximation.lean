@@ -26,6 +26,11 @@ surely, simultaneously at positive times on the horizon; fixed-time modification
 suffice. The origin, at which a simple holding vanishes, has zero time mass. Zero horizons and
 empty grids are allowed. All energies use the native finite-horizon time-product measure.
 
+Pathwise, on a single sample path that is measurable, bounded on the horizon and left-continuous at
+its positive times, the left-sampled holdings converge to the path in square energy on the horizon
+(`TauCeti.Finance.tendsto_lintegral_enorm_simpleHolding_sub_sq`). This needs no integrability in
+the sample, and yields convergence of the square energies in probability.
+
 ## References
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
@@ -96,6 +101,40 @@ theorem tendsto_simpleHolding_of_continuousWithinAt
   have hlim := hc.tendsto.comp (tendsto_nhdsWithin_iff.mpr
     ⟨hsample, .of_forall fun k ↦ (htj k).1.le⟩)
   exact hlim.congr fun k ↦ (simpleHolding_of_mem_Ioc (hgrid k) (hj k) (htj k) ω).symm
+
+/-- **Pathwise left-endpoint approximation.** On a single sample path that is measurable in time,
+bounded on the horizon and left-continuous at its positive times, left-sampled holdings converge
+to the path in square energy on `(0, T]` along every vanishing-mesh family of grids. No other
+sample point and no integrability in the sample is involved. -/
+theorem tendsto_lintegral_enorm_simpleHolding_sub_sq
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {N : ι → ℕ} {grid : ι → ℕ → ℝ≥0}
+    (hgrid : ∀ k, MonotoneOn (grid k) (Iic (N k)))
+    (hzero : ∀ k, grid k 0 = 0) (hlast : ∀ k, grid k (N k) = T)
+    {δ : ι → ℝ} (hmesh : ∀ k j, j < N k →
+      (grid k (j + 1) : ℝ) - grid k j ≤ δ k) (hδ : Tendsto δ l (𝓝 0)) (ω : Ω)
+    (hm : Measurable (H · ω)) (hcont : ∀ t ∈ Ioc 0 T, ContinuousWithinAt (H · ω) (Iic t) t)
+    {C : ℝ} (hbound : ∀ s ∈ Icc 0 T, ‖H s ω‖ ≤ C) :
+    Tendsto (fun k ↦ ∫⁻ s, ‖simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω - H s ω‖ₑ ^ 2
+      ∂TauCeti.Probability.timeMeasure T) l (𝓝 0) := by
+  have htime := TauCeti.Probability.ae_mem_Ioc_timeMeasure T
+  have hlim := tendsto_lintegral_filter_of_dominated_convergence (l := l)
+    (μ := TauCeti.Probability.timeMeasure T) (f := fun _ ↦ 0)
+    (F := fun k s ↦ ‖simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω - H s ω‖ₑ ^ 2)
+    (fun _ ↦ ENNReal.ofReal (2 * C) ^ 2) (.of_forall fun k ↦ ?_) (.of_forall fun k ↦ ?_) ?_ ?_
+  · simpa using hlim
+  · simp only [simpleHolding_def]
+    exact ((Finset.measurable_fun_sum _ fun j _ ↦
+      measurable_const.indicator measurableSet_Ioc).sub hm).eNorm.pow_const 2
+  · filter_upwards [htime] with s hs
+    gcongr
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal
+      (norm_simpleHolding_sub_le_of_bound (hgrid k) (hzero k) (hlast k) hs ω hbound)
+  · simp [ENNReal.mul_eq_top]
+  · filter_upwards [htime] with s hs
+    have h := tendsto_simpleHolding_of_continuousWithinAt hgrid hzero hlast hmesh hδ hs ω
+      (hcont s hs)
+    simpa using ENNReal.Tendsto.pow (n := 2) (h.sub_const (H s ω)).eNorm
 
 end TauCeti.Finance
 

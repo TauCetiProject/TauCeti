@@ -5,23 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LocalRing.RingHom
+public import TauCeti.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.RingTheory.StableRange
-public import Mathlib.RingTheory.HopkinsLevitzki
+public import Mathlib.RingTheory.KrullDimension.Basic
 
 import TauCeti.RingTheory.Ideal.PrimeAvoidance
+import TauCeti.RingTheory.KrullDimension.Zero
 import TauCeti.RingTheory.KrullDimension.Regular
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 
 /-!
-# Bass stable range of commutative semilocal and noetherian rings
+# Bass stable range of commutative rings
 
-This file bounds the Bass stable range `TauCeti.HasStableRangeLE` of two classes of commutative
+This file bounds the Bass stable range `TauCeti.HasStableRangeLE` of several classes of commutative
 rings, the bounds used for elementary reduction of invertible matrices in algebraic `K₁`.
 
 * A commutative **semilocal** ring, one with finitely many maximal ideals, has stable range at
   most `1`. If `a` and `b` are coprime, then `a` is a unit modulo `b`; units lift along the
   quotient map `R → R ⧸ (b)` of a semilocal ring, so some `a + b * c` is a unit.
+* A commutative ring of Krull dimension at most zero has stable range at most `1`, even
+  without Noetherianity: for a unimodular pair `(a, b)`, one can choose `c` so that `a + b * c`
+  is a unit. The coefficient comes from `TauCeti.span_singleton_sup_nilradical_colon_eq_top`.
+  This supplies the stable range hypothesis for special linear lifting over such rings.
 * **Bass's reduction step.** If every unimodular row `(a₀, …, aₛ₊₁)` has an element
   `x ∈ a₀ + (a₁, …, aₛ₊₁)` with `R ⧸ (x)` of stable range at most `s`, then `R` has stable range
   at most `s + 1`: the row `(a₁, …, aₛ₊₁)` is unimodular modulo `x`, and a shortening of it
@@ -30,15 +35,17 @@ rings, the bounds used for elementary reduction of invertible matrices in algebr
   outside every minimal prime when there are finitely many of those.
 * **Bass's bound.** A commutative noetherian ring of Krull dimension at most `d` has stable range
   at most `d + 1`. Dividing by an element outside every minimal prime lowers the Krull dimension,
-  so the reduction step gives the bound by induction on `d`, starting from the artinian, hence
-  semilocal, rings of dimension zero. For instance a Dedekind domain such as `ℤ`, or a ring of
-  `S`-integers, has stable range at most `2`.
+  so the reduction step gives the bound by induction on `d`, starting in dimension zero.
+  A Dedekind domain such as `ℤ` or a ring of
+  `S`-integers therefore has stable range at most `2`.
 
 ## Main results
 
 * `IsCoprime.exists_isUnit_add_mul`: in a semilocal ring, coprime `a`, `b` have a unit
   of the form `a + b * c`.
 * `TauCeti.hasStableRangeLE_one_of_finite_maximalSpectrum`: commutative semilocal rings have
+  stable range at most `1`.
+* `TauCeti.hasStableRangeLE_one_of_krullDimLE_zero`: zero-dimensional commutative rings have
   stable range at most `1`.
 * `TauCeti.hasStableRangeLE_succ_of_forall_exists`: Bass's reduction step.
 * `TauCeti.hasStableRangeLE_succ_of_forall_ne_zero` and
@@ -202,6 +209,28 @@ theorem hasStableRangeLE_succ_of_forall_notMem_minimalPrimes {s : ℕ}
   obtain ⟨y, hy, hay⟩ := Ideal.exists_mem_forall_add_notMem hfin (fun p hp ↦ hp.1.1) hp
   exact ⟨a 0 + y, by simpa using hy, h _ hay⟩
 
+/-- A commutative ring of Krull dimension at most zero has Bass stable range at most one. -/
+theorem hasStableRangeLE_one_of_krullDimLE_zero (R : Type*) [CommRing R]
+    [Ring.KrullDimLE 0 R] : HasStableRangeLE R 1 := by
+  refine hasStableRangeLE_one_iff.mpr fun a b x y hab ↦ ?_
+  let J := (nilradical R).colon (Ideal.span {a})
+  have hone : 1 ∈ Ideal.span {a} ⊔ J :=
+    (Ideal.eq_top_iff_one _).mp (span_singleton_sup_nilradical_colon_eq_top a)
+  obtain ⟨u, hu, c, hc, huc⟩ := Submodule.mem_sup.mp hone
+  refine ⟨c, by_contra fun hunit ↦ ?_⟩
+  obtain ⟨P, hP, hac⟩ := exists_max_ideal_of_mem_nonunits hunit
+  have hPrime := hP.isPrime
+  have hca : c * a ∈ P := nilradical_le_prime P (Ideal.mem_colon_span_singleton.mp hc)
+  have haP : a ∈ P := (hPrime.mem_or_mem hca).elim
+    (fun hcP ↦ (P.add_mem_iff_left (P.mul_mem_left b hcP)).mp hac) id
+  have huP : u ∈ P := (Ideal.span_singleton_le_iff_mem P).mpr haP hu
+  have hcP : c ∉ P :=
+    fun hcP ↦ hP.ne_top (P.eq_top_iff_one.mpr (huc ▸ P.add_mem huP hcP))
+  have hbP : b ∈ P :=
+    (hPrime.mem_or_mem ((P.add_mem_iff_right haP).mp hac)).resolve_right hcP
+  exact hP.ne_top (P.eq_top_iff_one.mpr (hab ▸
+    P.add_mem (P.mul_mem_right x haP) (P.mul_mem_right y hbP)))
+
 /-- **Bass's bound** (Bass, Theorem V.3.5). A commutative noetherian ring of Krull dimension at
 most `d` has stable range at most `d + 1`. For instance a Dedekind domain such as `ℤ`, or a ring
 of `S`-integers, has stable range at most `2`. -/
@@ -209,10 +238,8 @@ theorem hasStableRangeLE_of_ringKrullDim_le (A : Type*) [CommRing A] [IsNoetheri
     (d : ℕ) (h : ringKrullDim A ≤ d) : HasStableRangeLE A (d + 1) := by
   induction d generalizing A with
   | zero =>
-    -- A zero-dimensional noetherian ring is artinian, hence semilocal.
     have : Ring.KrullDimLE 0 A := Ring.krullDimLE_iff.mpr (by simpa using h)
-    have := IsNoetherianRing.isArtinianRing_of_krullDimLE_zero (R := A)
-    exact hasStableRangeLE_one_of_finite_maximalSpectrum A
+    exact hasStableRangeLE_one_of_krullDimLE_zero A
   | succ d ih =>
     refine hasStableRangeLE_succ_of_forall_notMem_minimalPrimes
       (minimalPrimes.finite_of_isNoetherianRing A) fun x hx ↦ ih _ ?_

@@ -8,6 +8,7 @@ module
 import TauCeti.Combinatorics.SimpleGraph.RelationalConfiguration
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty
 
 /-!
 # Regression examples: relational configurations and simple graphs
@@ -22,7 +23,9 @@ that a relational configuration must get right:
   map gives the empty graph;
 * finite injections, as in the consistency of exchangeable graph laws, and windows of graphs on
   `ℕ` commute with encoding;
-* measurability of encoding and restriction.
+* measurability of encoding and restriction;
+* measurability of the isomorphism class of a fixed countable graph, among graphs on the same,
+  another or an uncountable vertex type.
 -/
 
 open MeasureTheory TauCeti TauCeti.RelationalConfiguration
@@ -89,3 +92,17 @@ example (n : ℕ) :
     Measurable fun G : SimpleGraph ℕ =>
       G.toRelationalConfiguration.restrict (Fin.val : Fin n → ℕ) :=
   (measurable_restrict _).comp SimpleGraph.measurable_toRelationalConfiguration
+
+/-! ### Isomorphism classes -/
+
+-- The isomorphism class of the Rado graph is a measurable set of graphs on `ℕ`.
+example : MeasurableSet {G : SimpleGraph ℕ | Nonempty (G ≃g TauCeti.radoGraph)} :=
+  SimpleGraph.measurableSet_setOf_nonempty_iso _
+
+-- The fixed graph may live on another countable vertex type, here a finite one.
+example : MeasurableSet {G : SimpleGraph ℕ | Nonempty (G ≃g (⊤ : SimpleGraph (Fin 3)))} :=
+  SimpleGraph.measurableSet_setOf_nonempty_iso _
+
+-- The vertex type of the varying graph need not be countable; on `ℝ` the class is empty.
+example : MeasurableSet {G : SimpleGraph ℝ | Nonempty (G ≃g TauCeti.radoGraph)} :=
+  SimpleGraph.measurableSet_setOf_nonempty_iso _

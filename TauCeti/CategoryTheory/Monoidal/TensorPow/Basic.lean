@@ -29,9 +29,11 @@ identity.
 ## Main declarations
 
 * `TauCeti.tensorPow`: the tensor powers of an object;
+* `TauCeti.tensorPowUnitTensorIso`: removing a tensor power of the unit on the left;
 * `TauCeti.tensorPowUnitIso`: tensor powers of the monoidal unit are isomorphic to the unit;
 * `TauCeti.tensorPowAddIso` and `TauCeti.tensorPowAddIso_assoc`: the block decomposition
   isomorphisms and their associativity;
+* `TauCeti.tensorPowMulIso`: iterated tensor powers `(X^{⊗m})^{⊗n} ≅ X^{⊗(m * n)}`;
 * `TauCeti.tensorPowSuccIso`: appending a factor on the right, with its compatibilities
   `TauCeti.tensorPowSuccIso_hom_whiskerRight_tensorPowAddIso_hom` and
   `TauCeti.tensorPowAddIso_hom_whiskerRight_tensorPowSuccIso_hom`.
@@ -89,6 +91,22 @@ theorem tensorPowUnitIso_succ_hom (n : ℕ) :
 theorem tensorPowUnitIso_succ_inv (n : ℕ) :
     (tensorPowUnitIso (C := C) (n + 1)).inv =
       (tensorPowUnitIso n).inv ≫ (λ_ (tensorPow (𝟙_ C) n)).inv :=
+  (rfl)
+
+/-- Tensoring on the left by a power of the unit leaves an object unchanged up to isomorphism. -/
+def tensorPowUnitTensorIso (n : ℕ) (X : C) : tensorPow (𝟙_ C) n ⊗ X ≅ X :=
+  whiskerRightIso (tensorPowUnitIso n) X ≪≫ λ_ X
+
+/-- Collapse the unit factors and then apply the left unitor. -/
+@[simp]
+theorem tensorPowUnitTensorIso_hom (n : ℕ) (X : C) :
+    (tensorPowUnitTensorIso n X).hom = (tensorPowUnitIso n).hom ▷ X ≫ (λ_ X).hom :=
+  (rfl)
+
+/-- Insert the unit factors after applying the inverse left unitor. -/
+@[simp]
+theorem tensorPowUnitTensorIso_inv (n : ℕ) (X : C) :
+    (tensorPowUnitTensorIso n X).inv = (λ_ X).inv ≫ (tensorPowUnitIso n).inv ▷ X :=
   (rfl)
 
 /-- The block decomposition `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X (n + m)` of a tensor
@@ -192,6 +210,16 @@ theorem whiskerLeft_eqToHom_tensorPowAddIso_hom (X : C) (m : ℕ) {n n' : ℕ} (
     tensorPow X m ◁ eqToHom (congrArg (tensorPow X) h) ≫ (tensorPowAddIso X m n').hom =
       (tensorPowAddIso X m n).hom ≫ eqToHom (congrArg (fun k ↦ tensorPow X (k + m)) h) := by
   subst h; simp
+
+/-- Iterated tensor powers `(X^{⊗m})^{⊗n} ≅ X^{⊗(m * n)}`, built by recursion on `n` using
+`tensorPowAddIso`. -/
+def tensorPowMulIso (X : C) (m : ℕ) :
+    (n : ℕ) → tensorPow (tensorPow X m) n ≅ tensorPow X (m * n)
+  | 0 => Iso.refl _
+  | n + 1 =>
+    whiskerLeftIso (tensorPow X m) (tensorPowMulIso X m n) ≪≫
+      tensorPowAddIso X m (m * n) ≪≫
+      eqToIso (congrArg (tensorPow X) (by rw [Nat.mul_succ, Nat.add_comm]))
 
 /-- Appending a factor on the right: `tensorPow X n ⊗ X ≅ tensorPow X (n + 1)`, the block
 decomposition with a second block of length one. -/
@@ -309,6 +337,12 @@ theorem tensorPowMapIso_hom {X Y : C} (e : X ≅ Y) (n : ℕ) :
 theorem tensorPowMapIso_inv {X Y : C} (e : X ≅ Y) (n : ℕ) :
     (tensorPowMapIso e n).inv = tensorPowMap e.inv n :=
   (rfl)
+
+/-- The tensor powers of an identity isomorphism are identity isomorphisms. -/
+@[simp]
+theorem tensorPowMapIso_refl (X : C) (n : ℕ) :
+    tensorPowMapIso (Iso.refl X) n = Iso.refl (tensorPow X n) :=
+  Iso.ext (tensorPowMap_id X n)
 
 /-- The block decompositions are natural. -/
 @[reassoc]

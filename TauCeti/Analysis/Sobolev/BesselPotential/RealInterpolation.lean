@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.RealInterpolation
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Contraction
 public import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 public import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
@@ -48,6 +49,18 @@ couple between two Besov couples at the extreme fine indices `1` and `∞`:
   `K`-method (`TauCeti.CompatibleCouple.KMethodSpace.map`) furnishes mutually inverse continuous
   linear maps between `(H^{s₀,p}, H^{s₁,p})_{θ,q}` and `B^{s_θ}_{p,q}`.
 
+The isomorphism need not be isometric, and the interpolation norm depends on `q`: for `p = ∞`,
+`θ = 1 / 2` and `q = 2` the constant `1` has interpolation norm `√2` and Besov norm `1`. For
+`s₀ ≤ s₁` the inclusion `H^{s₁,p} ⊆ H^{s₀,p}` does not increase norms
+(`BesselPotentialSpace.norm_inclusion_apply_le`), so the sum `H^{s₀,p} + H^{s₁,p}` is `H^{s₀,p}`
+with its own norm, and an element `u ∈ H^{s₁,p}` with the same norm in `H^{s₀,p}` has
+`K(t, u) = min 1 t * ‖u‖` and interpolation norm `c_{θ,q} ‖u‖`, where `c_{θ,q}` is
+`TauCeti.CompatibleCouple.kMethodConst`: `1` for `q = ∞` and `0 ≤ θ ≤ 1`
+(`TauCeti.CompatibleCouple.kMethodConst_top`), and `√2` for `θ = 1 / 2`, `q = 2`
+(`TauCeti.CompatibleCouple.kMethodConst_half_two`).
+Examples are the constant `1` in `H^{s,∞}` and, in `H^{s,1}`, the Bessel potentials of
+nonnegative integrable functions (`BesselPotentialSpace.norm_inclusion_ofLp_of_norm_integral_eq`).
+
 ## Main declarations
 
 * `TauCeti.CompatibleCouple.besselPotentialSpaceSumToMin`: the inclusion of the sum space of the
@@ -62,6 +75,11 @@ couple between two Besov couples at the extreme fine indices `1` and `∞`:
   `TauCeti.CompatibleCouple.mem_kMethod_besselPotentialSpace_iff`, and
   `TauCeti.CompatibleCouple.memBesov_iff_exists_mem_kMethod_besselPotentialSpace`: membership and
   image characterizations of `(H^{s₀,p}, H^{s₁,p})_{θ,q}`.
+* `TauCeti.CompatibleCouple.norm_besselPotentialSpace_fstToSum`,
+  `TauCeti.CompatibleCouple.kFunctional_besselPotentialSpace_sndToSum` and
+  `TauCeti.CompatibleCouple.kMethodENorm_besselPotentialSpace_sndToSum`: for `s₀ ≤ s₁`, the sum
+  norm, and the `K`-functional and interpolation norm of an element of `H^{s₁,p}` whose two norms
+  agree.
 * `TauCeti.CompatibleCouple.mem_kMethod_besselPotentialSpace_two_iff`,
   `TauCeti.CompatibleCouple.memSobolev_iff_exists_mem_kMethod_besselPotentialSpace_two`, and
   `TauCeti.CompatibleCouple.besselPotentialSpaceHilbertKMethodEquiv`: the Hilbert-space
@@ -353,6 +371,47 @@ theorem memBesov_iff_exists_mem_kMethod_besselPotentialSpace (hs : s₀ ≠ s₁
     exact (mem_kMethod_besselPotentialSpace_iff φ hs hθ hq).1 hu
 
 end Interpolation
+
+/-! ### Elements with equal norms in `H^{s₀,p}` and `H^{s₁,p}` -/
+
+section Contraction
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {s₀ s₁ : ℝ}
+
+/-- The inclusion `H^{s₁,p} ⊆ H^{s₀,p}` is compatible with the embeddings of the couple
+`(H^{s₀,p}, H^{s₁,p})` into the tempered distributions. -/
+private theorem besselPotentialSpace_embed₀_inclusion (h : s₀ ≤ s₁) (u : H^{s₁, p}(E, F)) :
+    (besselPotentialSpace E F s₀ p s₁ p).embed₀ (inclusion h u) =
+      (besselPotentialSpace E F s₀ p s₁ p).embed₁ u := by
+  simp
+
+/-- **The sum norm of the Bessel-potential couple.** For `s₀ ≤ s₁`, the sum `H^{s₀,p} + H^{s₁,p}`
+is `H^{s₀,p}` with its own norm. -/
+theorem norm_besselPotentialSpace_fstToSum (h : s₀ ≤ s₁) (u : H^{s₀, p}(E, F)) :
+    ‖(besselPotentialSpace E F s₀ p s₁ p).fstToSum u‖ = ‖u‖ :=
+  norm_fstToSum_of_norm_le (besselPotentialSpace_embed₀_inclusion h)
+    (norm_inclusion_apply_le h) u
+
+/-- **The `K`-functional in the Bessel-potential couple.** For `s₀ ≤ s₁` and `u ∈ H^{s₁,p}` with
+the same norm in `H^{s₀,p}`, `K(t, u) = min 1 t * ‖u‖` for `t ≥ 0`. -/
+theorem kFunctional_besselPotentialSpace_sndToSum (h : s₀ ≤ s₁) {u : H^{s₁, p}(E, F)}
+    (hu : ‖inclusion h u‖ = ‖u‖) {t : ℝ} (ht : 0 ≤ t) :
+    (besselPotentialSpace E F s₀ p s₁ p).kFunctional t
+        ((besselPotentialSpace E F s₀ p s₁ p).sndToSum u) = min 1 t * ‖u‖ :=
+  kFunctional_sndToSum_of_norm_le (besselPotentialSpace_embed₀_inclusion h)
+    (norm_inclusion_apply_le h) hu ht
+
+/-- **The real interpolation norm in the Bessel-potential couple.** For `s₀ ≤ s₁` and
+`u ∈ H^{s₁,p}` with the same norm in `H^{s₀,p}`, the `K`-method norm of `u` is `c_{θ,q} ‖u‖`,
+where `c_{θ,q}` is `TauCeti.CompatibleCouple.kMethodConst`. -/
+theorem kMethodENorm_besselPotentialSpace_sndToSum (h : s₀ ≤ s₁) {u : H^{s₁, p}(E, F)}
+    (hu : ‖inclusion h u‖ = ‖u‖) (θ : ℝ) (q : ℝ≥0∞) :
+    (besselPotentialSpace E F s₀ p s₁ p).kMethodENorm θ q
+        ((besselPotentialSpace E F s₀ p s₁ p).sndToSum u) = kMethodConst θ q * ‖u‖ₑ :=
+  kMethodENorm_sndToSum_of_norm_le (besselPotentialSpace_embed₀_inclusion h)
+    (norm_inclusion_apply_le h) hu θ q
+
+end Contraction
 
 end Banach
 

@@ -84,7 +84,7 @@ theorem integral_exp_div_add_of_norm_lt_of_pos {b c : ℂ} (hcb : ‖c‖ < ‖b
     (hn : 0 < n) :
     ∫ θ in (0 : ℝ)..2 * π, exp (n * θ * I) / (b + c * exp (θ * I)) = 0 := by
   simp_rw [exp_div_add_eq]
-  simpa using (diffContOnCl_inv_add hcb).intervalIntegral_circleMap_zpow_smul_eq_zero one_pos hn
+  simpa using (diffContOnCl_inv_add hcb).intervalIntegral_circleMap_zpow_smul_eq_zero zero_le_one hn
 
 /-- For `‖c‖ < ‖b‖` and `n ≤ 0`, `∫₀^{2π} e^{inθ} / (b + c e^{iθ}) dθ = 2π (-c)^{-n} b^{n-1}`. -/
 theorem integral_exp_div_add_of_norm_lt_of_nonpos {b c : ℂ} (hcb : ‖c‖ < ‖b‖) {n : ℤ}

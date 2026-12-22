@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.FocusFocus
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Morse.NormSq
@@ -21,7 +21,7 @@ The phase space of the spherical pendulum is `T*S² = {(q, p) : ‖q‖ = 1, ⟪
 `ℝ³ × ℝ³` (`TauCeti.sphericalPendulumPhaseSpace`), with the symplectic form restricted from
 `ω₀((a, b), (a', b')) = ⟪a, b'⟫ - ⟪b, a'⟫`, and the energy–momentum map is `F = (H, J)`,
 `H(q, p) = ‖p‖² / 2 + q₃` and `J(q, p) = q₁ p₂ - q₂ p₁`
-(`TauCeti.sphericalPendulumEnergyMomentum`). This file shows that the unstable equilibrium, the
+(`TauCeti.sphericalPendulumEnergyMomentumMap`). This file shows that the unstable equilibrium, the
 pendulum at rest at the north pole `(q, p) = (e₃, 0)`, is a nondegenerate rank-zero point of `F`
 of focus–focus type.
 
@@ -48,11 +48,12 @@ planes, an elliptic map with square `-4`, and they commute
 focus–focus criterion
 `TauCeti.SymplecticForm.isNondegenerateQuadraticFamily_of_mul_self_eq_one_of_mul_self_eq_neg_one`,
 the Hessians span a Cartan subalgebra of `sp(4, ℝ)`: the origin is a nondegenerate rank-zero
-point of `F` read in these coordinates
-(`isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam`),
+point of `F` read in these coordinates (see
+`isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumUpperParam`),
 and the linearized flows of the two integrals are one hyperbolic and one elliptic generator, the
 focus–focus block of Williamson's classification. Its value `F(e₃, 0) = (1, 0)` is the isolated
-critical value of `F` (`TauCeti.eventually_isRegularValue_sphericalPendulumEnergyMomentum_nhdsNE`).
+critical value of `F`
+(`TauCeti.eventually_isRegularValue_sphericalPendulumEnergyMomentumMap_nhdsNE`).
 
 ## Main results
 
@@ -68,8 +69,8 @@ critical value of `F` (`TauCeti.eventually_isRegularValue_sphericalPendulumEnerg
   `hamiltonianEnd_hessianQuadraticForm_angularMomentum_comp_sphericalPendulumUpperParam_mul_self`,
   `quadraticPoissonBracket_hessianQuadraticForm_comp_sphericalPendulumUpperParam_eq_zero`: the
   focus–focus type of the Hessians, one hyperbolic and one elliptic commuting generator.
-* `isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam`:
-  the north pole equilibrium is a nondegenerate rank-zero point.
+* `isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumUpperParam`
+  states that the north pole equilibrium is a nondegenerate rank-zero point.
 
 ## References
 
@@ -382,14 +383,14 @@ theorem angularMomentum_sphericalPendulumUpperParam :
 
 /-- In the canonical coordinates, the north pole equilibrium is a critical point of the
 energy–momentum map. -/
-theorem fderiv_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam_zero :
-    fderiv ℝ (sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam) 0 = 0 := by
+theorem fderiv_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumUpperParam_zero :
+    fderiv ℝ (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumUpperParam) 0 = 0 := by
   have hz : ‖(0 : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)).1‖ < 1 := by simp
-  rw [fderiv_comp _ ((contDiff_sphericalPendulumEnergyMomentum (n := 1)).differentiable
+  rw [fderiv_comp _ ((contDiff_sphericalPendulumEnergyMomentumMap (n := 1)).differentiable
     one_ne_zero _) (hasFDerivAt_sphericalPendulumUpperParam hz).differentiableAt,
     (hasFDerivAt_sphericalPendulumUpperParam hz).fderiv]
   refine ContinuousLinearMap.ext fun u ↦ ?_
-  rw [ContinuousLinearMap.comp_apply, fderiv_sphericalPendulumEnergyMomentum_apply]
+  rw [ContinuousLinearMap.comp_apply, fderiv_sphericalPendulumEnergyMomentumMap_apply]
   simp [positionFDeriv]
 
 /-! ### The Hessians at the north pole -/
@@ -574,22 +575,6 @@ theorem quadraticPoissonBracket_hessianQuadraticForm_comp_sphericalPendulumUpper
     hamiltonianEnd_hessianQuadraticForm_angularMomentum]
   exact (commute_swapEnd_rotEnd.smul_left _).smul_right _
 
-/-- The halved coordinate functionals of `ℝ × ℝ` span its dual. -/
-private theorem span_range_half_fst_half_snd :
-    Submodule.span ℝ (range ![(1 / 2 : ℝ) • ContinuousLinearMap.fst ℝ ℝ ℝ,
-      (1 / 2 : ℝ) • ContinuousLinearMap.snd ℝ ℝ ℝ]) = ⊤ := by
-  refine eq_top_iff.2 fun ℓ _ ↦ (Submodule.mem_span_range_iff_exists_fun ℝ).2
-    ⟨![2 * ℓ (1, 0), 2 * ℓ (0, 1)], ?_⟩
-  ext <;>
-  simp only [one_div, Fin.sum_univ_two, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, ContinuousLinearMap.add_comp, ContinuousLinearMap.smul_comp,
-    ContinuousLinearMap.fst_comp_inl, ContinuousLinearMap.snd_comp_inl,
-    ContinuousLinearMap.fst_comp_inr, ContinuousLinearMap.snd_comp_inr, smul_zero, add_zero,
-    zero_add, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply,
-    ContinuousLinearMap.inr_apply] <;>
-  ring
-
 /-- **The unstable equilibrium of the spherical pendulum is a nondegenerate rank-zero point.**
 Read in the canonical coordinates `TauCeti.sphericalPendulumUpperParam`, a symplectic
 parametrization of the phase space near the north pole `(e₃, 0)`, the energy–momentum map
@@ -601,33 +586,25 @@ Hessians of `H` and `J` span a Cartan subalgebra of `sp(4, ℝ)`. Its type is fo
 Hamiltonian endomorphisms of the Hessians have squares `4` and `-4` and commute: one hyperbolic
 and one elliptic commuting generator, the focus–focus block. -/
 theorem
-    isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsNondegenerateRankZeroPoint
-      (sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam) 0 := by
-  have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam) 0 :=
-    contDiff_sphericalPendulumEnergyMomentum.contDiffAt.comp 0
+    isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumUpperParam
+    : (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsNondegenerateRankZeroPoint
+      (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumUpperParam) 0 := by
+  have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumUpperParam) 0 :=
+    contDiff_sphericalPendulumEnergyMomentumMap.contDiffAt.comp 0
       (contDiffAt_sphericalPendulumUpperParam (by simp))
   set QH := hessianQuadraticForm (sphericalPendulumHamiltonian ∘ sphericalPendulumUpperParam) 0
   set QJ := hessianQuadraticForm (angularMomentum (EuclideanSpace.single 0 1)
     (EuclideanSpace.single 1 1) ∘ sphericalPendulumUpperParam) 0
-  -- The Hessians of `ℓ ∘ F` for all functionals `ℓ` span the same space as `½ QH` and `½ QJ`,
-  -- the Hessians of `(½ fst) ∘ F` and `(½ snd) ∘ F`.
-  let L : Fin 2 → ℝ × ℝ →L[ℝ] ℝ :=
-    ![(1 / 2 : ℝ) • ContinuousLinearMap.fst ℝ ℝ ℝ, (1 / 2 : ℝ) • ContinuousLinearMap.snd ℝ ℝ ℝ]
-  have hL : Submodule.span ℝ (range L) = ⊤ := span_range_half_fst_half_snd
-  have hQ : (fun i ↦ hessianQuadraticForm (L i ∘ (sphericalPendulumEnergyMomentum ∘
-      sphericalPendulumUpperParam)) 0) = ![(1 / 2 : ℝ) • QH, (1 / 2 : ℝ) • QJ] := by
-    funext i
-    fin_cases i <;>
-    · simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one, QH, QJ]
-      rw [← hessianQuadraticForm_smul]
-      congr 1
-      funext z
-      simp [L]
+  -- The Hessians of `ℓ ∘ F` for all functionals `ℓ` span the same space as `QH` and `QJ`, hence
+  -- as `½ QH` and `½ QJ`.
   rw [SymplecticForm.isNondegenerateRankZeroPoint_iff_of_span_eq
     (Q := ![(1 / 2 : ℝ) • QH, (1 / 2 : ℝ) • QJ])
-    fun hF _ ↦ by rw [span_range_hessianQuadraticForm_comp_left hF hL, hQ]]
-  refine ⟨hF, fderiv_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam_zero, ?_⟩
+    fun hF _ ↦ by
+      rw [span_range_hessianQuadraticForm_prod hF, ← Matrix.smul_vec2, Pi.smul_def,
+        Set.range_smul, Submodule.span_smul_eq_of_isUnit _ _ (by norm_num)]
+      simp only [QH, QJ, Function.comp_def, fst_sphericalPendulumEnergyMomentumMap,
+        snd_sphericalPendulumEnergyMomentumMap]]
+  refine ⟨hF, fderiv_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumUpperParam_zero, ?_⟩
   -- `½ A_H` and `½ A_J` are commuting square roots of `1` and `-1`: a focus–focus pair.
   have h4 : (4 : Module.End ℝ (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2))) =
       (4 : ℝ) • 1 := by

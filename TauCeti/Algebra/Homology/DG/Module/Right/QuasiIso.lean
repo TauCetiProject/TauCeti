@@ -50,6 +50,13 @@ roofs `M ← P → N` are Mathlib's right fractions for it.
   whose relative cycles are relative boundaries.
 * `TauCeti.DGRightModuleHom.isQuasiIso_of_subsingleton`: a morphism between modules without
   nonzero elements is a quasi-isomorphism.
+* `TauCeti.DGRightModuleHom.IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq`: a
+  quasi-isomorphism is surjective in each degree of cohomology, so it induces bijections
+  `TauCeti.DGRightModuleHom.cohomologyGradingMap` in each degree
+  (`TauCeti.DGRightModuleHom.IsQuasiIso.bijective_cohomologyGradingMap`).
+* `TauCeti.DGRightModuleHom.IsQuasiIso.bijective_of_differential_eq_zero`,
+  `TauCeti.DGRightModuleCat.IsQuasiIso.bijective_of_differential_eq_zero`: a quasi-isomorphism
+  between modules with zero differentials is bijective.
 * `TauCeti.DGRightModuleHom.isQuasiIso_of_homotopyRetract`: a morphism is a quasi-isomorphism
   when it is, compatibly, a homotopy retract of a map whose relative cycles are relative
   boundaries.
@@ -218,26 +225,9 @@ theorem isQuasiIso_iff_bijective_homologyMap (f : DGRightModuleHom hM hN) :
     f.IsQuasiIso ↔ Function.Bijective (LinearMap.homologyMap (f.toLinearMap.restrictScalars R)
       (LinearMap.ext hM.sq_zero) (LinearMap.ext hN.sq_zero)
       (LinearMap.ext fun x ↦ (f.map_d x).symm)) := by
-  rw [← LinearMap.ker_le_range_mappingCone_iff, isQuasiIso_iff_forall_exists]
-  constructor
-  · rintro H ⟨x, y⟩ hxy
-    simp only [LinearMap.mem_ker, LinearMap.mappingCone_apply, LinearMap.restrictScalars_apply,
-      coe_toLinearMap, Prod.mk_eq_zero, neg_eq_zero] at hxy
-    obtain ⟨u, v, hu, hv⟩ := H x (-y) hxy.1 (by
-      rw [map_neg]
-      exact eq_neg_of_add_eq_zero_left hxy.2)
-    refine ⟨(-u, -v), ?_⟩
-    simp only [LinearMap.mappingCone_apply, LinearMap.restrictScalars_apply, coe_toLinearMap,
-      map_neg, neg_neg, hu, ← neg_add, hv]
-  · intro H x y hx hxy
-    have hxy' : (x, -y) ∈ LinearMap.ker (LinearMap.mappingCone dM dN
-        (f.toLinearMap.restrictScalars R)) := by
-      simp [LinearMap.mappingCone_apply, hx, hxy]
-    obtain ⟨⟨u, v⟩, huv⟩ := H hxy'
-    simp only [LinearMap.mappingCone_apply, LinearMap.restrictScalars_apply, coe_toLinearMap,
-      Prod.mk.injEq] at huv
-    exact ⟨-u, -v, by rw [map_neg, huv.1],
-      by rw [map_neg, map_neg, ← neg_add, huv.2, neg_neg]⟩
+  rw [← LinearMap.ker_le_range_mappingCone_iff,
+    LinearMap.ker_le_range_mappingCone_iff_forall_exists, isQuasiIso_iff_forall_exists]
+  simp only [LinearMap.restrictScalars_apply, coe_toLinearMap]
 
 /-- A morphism between DG right modules without nonzero elements is a quasi-isomorphism. -/
 theorem isQuasiIso_of_subsingleton [Subsingleton M] [Subsingleton N]
@@ -283,6 +273,38 @@ theorem isQuasiIso_of_homotopyRetract (f : DGRightModuleHom hM hN)
   · rw [map_add, hu₁, hrM, hc₀, map_zero, add_zero]
   · rw [map_add f, hr, map_sub dN, hrN, ← add_sub_assoc, add_assoc (f _), hv₀]
     abel
+
+/-- **A quasi-isomorphism between DG right modules with zero differentials is bijective**: such a
+module is its own cohomology. -/
+theorem IsQuasiIso.bijective_of_differential_eq_zero {f : DGRightModuleHom hM hN}
+    (hf : f.IsQuasiIso) (hdM : dM = 0) (hdN : dN = 0) : Function.Bijective f := by
+  rw [isQuasiIso_iff_forall_exists] at hf
+  refine ⟨(injective_iff_map_eq_zero f).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨u, -, hu, -⟩ := hf x 0 (by rw [hdM, LinearMap.zero_apply])
+      (by rw [hx, map_zero])
+    rw [← hu, hdM, LinearMap.zero_apply]
+  · obtain ⟨u, v, -, huv⟩ := hf 0 y (map_zero _) (by rw [map_zero, hdN, LinearMap.zero_apply])
+    exact ⟨u, by rw [← huv, LinearMap.congr_fun hdN v, LinearMap.zero_apply, add_zero]⟩
+
+/-- **A quasi-isomorphism is surjective in each degree of cohomology**: every class of degree `p`
+of the target is the image of a class of degree `p` of the source. -/
+theorem IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq {f : DGRightModuleHom hM hN}
+    (hf : f.IsQuasiIso) {p : ℤ} {y : hN.Cohomology} (hy : y ∈ hN.cohomologyGrading p) :
+    ∃ x ∈ hM.cohomologyGrading p, f.cohomologyMap x = y := by
+  obtain ⟨x, rfl⟩ := ((isQuasiIso_iff f).1 hf).2 y
+  refine ⟨DirectSum.decompose hM.cohomologyGrading x p, SetLike.coe_mem _, ?_⟩
+  -- The image of the component of degree `p` is the component of degree `p` of the image.
+  rw [DirectSum.map_decompose_restrict hN.cohomologyGrading hM.cohomologyGrading f.cohomologyMap
+    (fun _ _ ↦ f.cohomologyMap_mem_cohomologyGrading) p x,
+    DirectSum.decompose_of_mem_same _ hy]
+
+/-- **A quasi-isomorphism is bijective in each degree of cohomology.** -/
+theorem IsQuasiIso.bijective_cohomologyGradingMap {f : DGRightModuleHom hM hN}
+    (hf : f.IsQuasiIso) (p : ℤ) : Function.Bijective (f.cohomologyGradingMap p) := by
+  refine ⟨fun v w hvw ↦ Subtype.ext (((isQuasiIso_iff f).1 hf).1 ?_), fun w ↦ ?_⟩
+  · rw [← coe_cohomologyGradingMap_apply, ← coe_cohomologyGradingMap_apply, hvw]
+  · obtain ⟨v, hv, hfv⟩ := hf.exists_mem_cohomologyGrading_cohomologyMap_eq w.property
+    exact ⟨⟨v, hv⟩, Subtype.ext ((coe_cohomologyGradingMap_apply f p _).trans hfv)⟩
 
 end DGRightModuleHom
 
@@ -330,6 +352,13 @@ that no instance search on their carriers is needed. -/
 theorem IsQuasiIso.comp {M N P : DGRightModuleCat.{uR, uA, uM} h} {f : M ⟶ N} {g : N ⟶ P}
     (hf : IsQuasiIso f) (hg : IsQuasiIso g) : IsQuasiIso (f ≫ g) :=
   DGRightModuleHom.IsQuasiIso.comp hg hf
+
+/-- **A quasi-isomorphism between bundled DG right modules with zero differentials is
+bijective**: such a module is its own cohomology. -/
+theorem IsQuasiIso.bijective_of_differential_eq_zero {M N : DGRightModuleCat.{uR, uA, uM} h}
+    {f : M ⟶ N} (hf : IsQuasiIso f) (hM : M.differential = 0) (hN : N.differential = 0) :
+    Function.Bijective f :=
+  DGRightModuleHom.IsQuasiIso.bijective_of_differential_eq_zero hf hM hN
 
 /-- An isomorphism of bundled DG right modules is a quasi-isomorphism. -/
 theorem isQuasiIso_of_isIso {M N : DGRightModuleCat.{uR, uA, uM} h} (f : M ⟶ N) [IsIso f] :

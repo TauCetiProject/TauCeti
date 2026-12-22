@@ -33,6 +33,7 @@ in this sense are the tables on which the billiard ball map of a convex billiard
 ## Main definitions
 
 * `TauCeti.ConvexTable k ℓ`: convex billiard tables of class `C^k` and perimeter `ℓ`.
+* `TauCeti.ConvexTable.tangent`: the unit tangent `τ` of a table, as a point of `Circle`.
 * `TauCeti.ConvexTable.curvature`: the signed curvature `τ × τ'` of a table.
 * `TauCeti.ConvexTable.circleParam`: the parametrisation of the boundary by `AddCircle ℓ`.
 * `TauCeti.ConvexTable.shift`, `TauCeti.ConvexTable.rigidMotion`, `TauCeti.ConvexTable.ofLE`:
@@ -159,6 +160,20 @@ theorem continuous_deriv : Continuous (deriv T) :=
 /-- The unit tangent of a table is `ℓ`-periodic. -/
 theorem periodic_deriv : Periodic (deriv T) ℓ := T.periodic.deriv
 
+/-- The unit tangent `τ(s)` of a table, as a point of the unit circle. -/
+def tangent (s : ℝ) : Circle :=
+  ⟨deriv T s, mem_sphere_zero_iff_norm.2 (T.norm_deriv s)⟩
+
+@[simp]
+theorem coe_tangent (s : ℝ) : (T.tangent s : ℂ) = deriv T s :=
+  (rfl)
+
+theorem continuous_tangent : Continuous T.tangent :=
+  T.continuous_deriv.subtype_mk _
+
+theorem periodic_tangent : Periodic T.tangent ℓ := fun s =>
+  Circle.ext (by simp [T.periodic_deriv s])
+
 /-- Every point `γ t` with `t ≢ s` modulo `ℓ` lies strictly to the left of the tangent line at
 `γ s`. -/
 theorem im_conj_deriv_mul_sub_pos {s t : ℝ} (h : (s : AddCircle ℓ) ≠ t) :
@@ -166,6 +181,13 @@ theorem im_conj_deriv_mul_sub_pos {s t : ℝ} (h : (s : AddCircle ℓ) ≠ t) :
   refine T.left_of_tangent' s t fun m hm => h ?_
   rw [eq_comm, ← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
   exact ⟨m, by rw [hm, zsmul_eq_mul]⟩
+
+/-- Every point `γ t` with `t ∈ (s, s + ℓ)` lies strictly to the left of the tangent line at
+`γ s`. -/
+theorem im_conj_deriv_mul_sub_pos_of_mem_Ioo {s t : ℝ} (ht : t ∈ Ioo s (s + ℓ)) :
+    0 < (conj (deriv T s) * (T t - T s)).im :=
+  T.im_conj_deriv_mul_sub_pos fun h => ht.1.ne <| (AddCircle.coe_eq_coe_iff_of_mem_Ico
+    ⟨le_rfl, lt_add_of_pos_right s Fact.out⟩ (Ioo_subset_Ico_self ht)).1 h
 
 /-- A table is injective on every half-open interval of length `ℓ`. -/
 theorem injOn_Ico (a : ℝ) : InjOn T (Ico a (a + ℓ)) := fun _ hs _ ht hst => by_contra fun h => by
@@ -239,8 +261,7 @@ theorem curvature_nonneg (s : ℝ) : 0 ≤ T.curvature s := by
       s < s + ℓ))).exists
   have hpos : 0 < φ (T t - T s) := by
     rw [hφ]
-    exact T.im_conj_deriv_mul_sub_pos fun h =>
-      ht.1.ne ((AddCircle.coe_eq_coe_iff_of_mem_Ico ⟨le_rfl, by linarith⟩ ⟨ht.1.le, ht.2⟩).1 h)
+    exact T.im_conj_deriv_mul_sub_pos_of_mem_Ioo ht
   simp only [sub_self, map_zero] at hts
   linarith
 
@@ -475,7 +496,10 @@ theorem curvature_circle (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s : ℝ) :
 
 /-- A convex table is a strictly convex billiard table, of period `ℓ`, for the standard orientation
 of `ℂ`, whose area form is the cross product `(a, b) ↦ Im (conj a * b)`. -/
-def toStrictConvexBilliardTable : StrictConvexBilliardTable Complex.orientation where
+-- Exposed so that the period is definitionally `ℓ` at the type level: the conjugation in
+-- `TauCeti.ConvexTable.closedBilliardHomeomorph` identifies `AddCircle ℓ` with `AddCircle` of this
+-- period, where `TauCeti.ConvexTable.toStrictConvexBilliardTable_period` cannot be used to rewrite.
+@[expose] def toStrictConvexBilliardTable : StrictConvexBilliardTable Complex.orientation where
   toFun := T
   period := ℓ
   period_pos := Fact.out

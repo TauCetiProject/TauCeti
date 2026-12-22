@@ -7,23 +7,24 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
 
 /-!
 # Nondegenerate metrics on open submanifolds
 
-This file restricts a smooth symmetric nondegenerate metric `g` on `M`, of any signature, to an
-open submanifold `U`. Mathlib models every tangent space on the model vector space, so at
+This file restricts a symmetric nondegenerate metric `g` of class `C^k` on `M`, of any signature,
+to an open submanifold `U`. Mathlib models every tangent space on the model vector space, so at
 `x ∈ U` the restricted metric `g|_U` is the ambient form read through the canonical
-identification `T_x U ≃ T_x M`; the content is that this field is again smooth, symmetric and
-nondegenerate.
+identification `T_x U ≃ T_x M`; the content is that this field is again of class `C^k`, symmetric
+and nondegenerate.
 
-The inclusion `U → M` is then a local isometry from `g|_U` to `g`, so the naturality of
-Levi-Civita connections under local isometries applies to it: a Levi-Civita connection of `g|_U`
-differentiates the restriction of a vector field on `M` as a Levi-Civita connection of `g`
-differentiates the field itself. Since the Koszul formula can be read through the inclusion, the
-same argument shows, with no connection on all of `M`, that Levi-Civita connections of the
-restrictions of `g` to two open sets differentiate the restrictions of a vector field on `M` in
-the same way at every point of their intersection.
+For a smooth metric, the inclusion `U → M` is then a local isometry from `g|_U` to `g`, so the
+naturality of Levi-Civita connections under local isometries applies to it: a Levi-Civita
+connection of `g|_U` differentiates the restriction of a vector field on `M` as a Levi-Civita
+connection of `g` differentiates the field itself. Since the Koszul formula can be read through
+the inclusion, the same argument shows, with no connection on all of `M`, that Levi-Civita
+connections of the restrictions of `g` to two open sets differentiate the restrictions of a vector
+field on `M` in the same way at every point of their intersection.
 
 For the metric of a smooth Riemannian bundle, restriction agrees with the restriction of the
 Riemannian bundle to `U`.
@@ -32,10 +33,13 @@ Riemannian bundle to `U`.
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
-* `restrictOpenTangentSpace`: the restriction of a smooth nondegenerate metric to an open
+* `restrictOpenTangentSpace`: the restriction of a nondegenerate metric of class `C^k` to an open
   submanifold, with `restrictOpenTangentSpace_apply`.
 * `restrictOpenTangentSpace_eq_of_apply_eq`: metrics that agree on an open set have equal
   restrictions to it.
+* `signature_restrictOpenTangentSpace`: restriction keeps the signature.
+* `apply_mfderiv_subtype_val`: the inclusion of an open submanifold pulls the metric back to its
+  restriction.
 * `isLocalIsometry_subtype_val`: the inclusion of an open submanifold is a local isometry.
 * `ofRiemannianBundle_restrictOpenTangentSpace`: the positive-definite comparison with the
   restricted Riemannian bundle.
@@ -67,13 +71,13 @@ namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {k : ℕ∞ω}
 
-/-- The restriction of a smooth nondegenerate metric to an open submanifold `U`: at `x ∈ U` it
-pairs tangent vectors as the ambient metric does, through the canonical identification of
-`T_x U` with `T_x M`. -/
-def restrictOpenTangentSpace (g : ContMDiffNondegenerateMetric (I := I) (M := M))
-    (U : Opens M) : ContMDiffNondegenerateMetric (I := I) (M := U) where
+/-- The restriction of a nondegenerate metric of class `C^k` to an open submanifold `U`, again of
+class `C^k`: at `x ∈ U` it pairs tangent vectors as the ambient metric does, through the canonical
+identification of `T_x U` with `T_x M`. -/
+def restrictOpenTangentSpace (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (U : Opens M) : ContMDiffNondegenerateMetric (I := I) (M := U) k where
   toContMDiffSection := ⟨restrictOpenTangentSpaceBilinear g U,
     fun x ↦ contMDiffAt_restrictOpenTangentSpaceBilinear (g.contMDiff x)⟩
   -- The section built above coerces to `restrictOpenTangentSpaceBilinear g U` by definition, so the
@@ -95,32 +99,56 @@ def restrictOpenTangentSpace (g : ContMDiffNondegenerateMetric (I := I) (M := M)
         LinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv]
     exact key
 
-variable (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (U : Opens M)
-
 /-- The restricted metric is the ambient metric under the canonical tangent-space
 identification. -/
 @[simp]
-theorem restrictOpenTangentSpace_apply (x : U) (v w : TangentSpace I x) :
+theorem restrictOpenTangentSpace_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (U : Opens M) (x : U) (v w : TangentSpace I x) :
     g.restrictOpenTangentSpace U x v w =
       g x (tangentSpaceOpenEquiv (I := I) x v) (tangentSpaceOpenEquiv (I := I) x w) :=
   restrictOpenTangentSpaceBilinear_apply _ U x v w
 
-/-- Two smooth nondegenerate metrics that agree on an open set `U` have equal restrictions
+/-- Two nondegenerate metrics of class `C^k` that agree on an open set `U` have equal restrictions
 to `U`. -/
-theorem restrictOpenTangentSpace_eq_of_apply_eq
-    {g₁ g₂ : ContMDiffNondegenerateMetric (I := I) (M := M)} (h : ∀ x ∈ U, g₁ x = g₂ x) :
+theorem restrictOpenTangentSpace_eq_of_apply_eq (U : Opens M)
+    {g₁ g₂ : ContMDiffNondegenerateMetric (I := I) (M := M) k} (h : ∀ x ∈ U, g₁ x = g₂ x) :
     g₁.restrictOpenTangentSpace U = g₂.restrictOpenTangentSpace U := by
   ext x v w
   simp only [restrictOpenTangentSpace_apply, h x x.property]
+
+/-- Restricting a nondegenerate metric of class `C^k` to an open submanifold keeps its signature:
+at `x ∈ U` the restricted form is the ambient form read through `tangentSpaceOpenEquiv`. -/
+@[simp]
+theorem signature_restrictOpenTangentSpace (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (U : Opens M) (x : U) : (g.restrictOpenTangentSpace U).signature x = g.signature x := by
+  have hequiv : QuadraticMap.Equivalent
+      (g.restrictOpenTangentSpace U x).toBilinForm.toQuadraticMap
+      (g x).toBilinForm.toQuadraticMap :=
+    ⟨{ toLinearEquiv := (tangentSpaceOpenEquiv (I := I) x).toLinearEquiv
+       map_app' := fun v ↦ by
+        simp only [LinearMap.BilinMap.toQuadraticMap_apply, ContinuousLinearMap.toBilinForm_apply,
+          restrictOpenTangentSpace_apply, LinearEquiv.toFun_eq_coe,
+          ContinuousLinearEquiv.coe_toLinearEquiv] }⟩
+  exact Prod.ext (by rw [signature_fst, signature_fst, hequiv.sigPos_eq])
+    (by rw [signature_snd, signature_snd, hequiv.sigNeg_eq])
+
+/-- The inclusion of an open submanifold `U` pulls a nondegenerate metric of class `C^k` back to
+its restriction to `U`. -/
+theorem apply_mfderiv_subtype_val (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (U : Opens M) (x : U) (v w : TangentSpace I x) :
+    g x (mfderiv I I (Subtype.val : U → M) x v) (mfderiv I I (Subtype.val : U → M) x w) =
+      g.restrictOpenTangentSpace U x v w := by
+  simp only [mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe, restrictOpenTangentSpace_apply]
+
+variable (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (U : Opens M)
 
 /-- The inclusion of an open submanifold is a local isometry from the restricted metric to the
 ambient one. -/
 theorem isLocalIsometry_subtype_val :
     (g.restrictOpenTangentSpace U).IsLocalIsometry g (Subtype.val : U → M) where
   contMDiff := contMDiff_subtypeVal
-  isInvertible_mfderiv x := ⟨tangentSpaceOpenEquiv (I := I) x, (mfderiv_subtype_val x).symm⟩
-  apply_mfderiv x v w := by
-    simp only [mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe, restrictOpenTangentSpace_apply]
+  isInvertible_mfderiv := isInvertible_mfderiv_subtype_val
+  apply_mfderiv := g.apply_mfderiv_subtype_val U
 
 open scoped TauCeti in
 /-- Restricting the metric of a smooth Riemannian bundle to an open submanifold gives the metric

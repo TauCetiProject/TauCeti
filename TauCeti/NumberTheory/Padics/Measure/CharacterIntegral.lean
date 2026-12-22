@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.Measure.Monoid
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.Topology.Algebra.Group.Units
+import Mathlib.Topology.AlexandrovDiscrete
 
 /-!
 # Integration of continuous characters and pushforward along homomorphisms
@@ -40,6 +41,7 @@ natural for it (`characterIntegralAlgHom_comp_mapAlgHom`).
 * `AbstractMeasure.algebraMap_apply`: the scalar measure `r` integrates `f` to `r * f 1`.
 * `AbstractMeasure.convolveFunRight_continuousMonoidHom`: convolution against a character.
 * `AbstractMeasure.mul_apply_one`: the total mass of a convolution.
+* `AbstractMeasure.dirac_mul`: convolution with a Dirac measure is pushforward by translation.
 * `ContinuousMonoidHom.characterIntegralAlgHom_diracHom`: the character integral recovers the
   character on Dirac measures.
 
@@ -64,8 +66,9 @@ variable [Monoid G] [ContinuousMul G]
 eigenvalue `ν κ`. -/
 @[simp]
 theorem convolveFunRight_continuousMonoidHom (ν : D(G, R)) (κ : G →ₜ* R) :
-    convolveFunRight ν (κ : C(G, R)) = ν κ • (κ : C(G, R)) := by
-  simpa using convolveFunRight_eq_sum (s := {()}) ν (f := κ) (g := fun _ ↦ κ) (h := fun _ ↦ κ)
+    convolveFunRight ν κ.toContinuousMap = ν κ.toContinuousMap • κ.toContinuousMap := by
+  simpa using convolveFunRight_eq_sum (s := {()}) ν (f := κ.toContinuousMap)
+    (g := fun _ ↦ κ.toContinuousMap) (h := fun _ ↦ κ.toContinuousMap)
     (by simp)
 
 variable [LocallyCompactSpace G]
@@ -82,6 +85,14 @@ theorem mul_apply_one (μ ν : D(G, R)) : (μ * ν) 1 = μ 1 * ν 1 := by
   simpa using mul_apply_eq_sum (s := {()}) μ ν (f := 1) (g := fun _ ↦ 1) (h := fun _ ↦ 1)
     (by simp)
 
+/-- Convolving on the left with the Dirac measure at `g` is pushforward by left multiplication by
+`g`. -/
+theorem dirac_mul (g : G) (μ : D(G, R)) : dirac R g * μ = map (ContinuousMap.mulLeft g) μ := by
+  ext f
+  simp only [mul_apply, dirac_apply, convolveFunRight_apply, map_apply]
+  -- both sides integrate `y ↦ f (g * y)`
+  exact congrArg μ (ContinuousMap.ext fun y ↦ by simp)
+
 end AbstractMeasure
 
 namespace ContinuousMonoidHom
@@ -93,7 +104,7 @@ variable [Monoid G] [ContinuousMul G] [LocallyCompactSpace G]
 /-- Integration against a continuous character `κ : G →ₜ* R`, `μ ↦ μ κ`, as an `R`-algebra
 homomorphism from the convolution algebra `D(G, R)` to `R`. -/
 def characterIntegralAlgHom (κ : G →ₜ* R) : D(G, R) →ₐ[R] R where
-  toFun μ := μ κ
+  toFun μ := μ κ.toContinuousMap
   map_one' := by simp
   map_mul' μ ν := by simp [AbstractMeasure.mul_apply, mul_comm]
   map_zero' := rfl
@@ -103,7 +114,7 @@ def characterIntegralAlgHom (κ : G →ₜ* R) : D(G, R) →ₐ[R] R where
 /-- The character integral `characterIntegralAlgHom κ` evaluates a measure `μ` at `κ`. -/
 @[simp]
 theorem characterIntegralAlgHom_apply (κ : G →ₜ* R) (μ : D(G, R)) :
-    characterIntegralAlgHom κ μ = μ κ :=
+    characterIntegralAlgHom κ μ = μ κ.toContinuousMap :=
   (rfl)
 
 /-- The character integral of the Dirac measure at `g` is the value `κ g`. -/
@@ -135,7 +146,7 @@ variable [Monoid G] [ContinuousMul G] [LocallyCompactSpace G]
 /-- Pushforward of measures along a continuous monoid homomorphism `φ : G →ₜ* H`, as an
 `R`-algebra homomorphism between the convolution algebras. -/
 def mapAlgHom (φ : G →ₜ* H) : D(G, R) →ₐ[R] D(H, R) where
-  toFun := AbstractMeasure.map (φ : C(G, H))
+  toFun := AbstractMeasure.map φ.toContinuousMap
   map_one' := by simp [AbstractMeasure.one_def]
   map_mul' μ ν := by
     ext f
@@ -154,13 +165,13 @@ def mapAlgHom (φ : G →ₜ* H) : D(G, R) →ₐ[R] D(H, R) where
 /-- The algebra homomorphism `mapAlgHom φ` sends `μ` to its pushforward `map φ μ`. -/
 @[simp]
 theorem mapAlgHom_apply (φ : G →ₜ* H) (μ : D(G, R)) :
-    mapAlgHom φ μ = AbstractMeasure.map (φ : C(G, H)) μ :=
+    mapAlgHom φ μ = AbstractMeasure.map φ.toContinuousMap μ :=
   (rfl)
 
 /-- The linear map underlying `mapAlgHom φ` is the pushforward `map φ`. -/
 @[simp]
 theorem mapAlgHom_toLinearMap (φ : G →ₜ* H) :
-    (mapAlgHom φ).toLinearMap = (AbstractMeasure.map (φ : C(G, H)) : D(G, R) →ₗ[R] D(H, R)) :=
+    (mapAlgHom φ).toLinearMap = (AbstractMeasure.map φ.toContinuousMap : D(G, R) →ₗ[R] D(H, R)) :=
   (rfl)
 
 /-- Pushforward along the identity is the identity. -/
@@ -195,7 +206,7 @@ open AbstractMeasure
 
 /-- The trivial character integrates `δ₁ + δ₋₁` to its total mass `2`. -/
 example : characterIntegralAlgHom (1 : ℤˣ →ₜ* ℤ) (dirac ℤ 1 + dirac ℤ (-1)) = 2 := by
-  simp only [map_add, characterIntegralAlgHom_dirac, ContinuousMonoidHom.coe_one, Pi.one_apply]
+  simp only [map_add, characterIntegralAlgHom_dirac, FunLike.coe_one, Pi.one_apply]
   rfl
 
 /-- The sign character integrates `δ₁ + δ₋₁` to `0` and `δ₁ - δ₋₁` to `2`. -/

@@ -23,6 +23,9 @@ The proof tests the second coordinate jet against the open set of bilinear forms
 complex subspace of codimension at most `q`. Compactness gives a uniform tolerance on each
 member of a locally finite compact chart cover; holomorphic chart invariance then transports the
 test back to the manifold. Strict plurisubharmonicity is the case `q = 0`.
+The same test and `TauCeti.isOpen_setOf_extChartAt_mem` give
+`TauCeti.isOpen_setOf_isManifoldStronglyPseudoconvexAt`, openness of the strongly
+`q`-pseudoconvex locus of a real `C²` function.
 
 ## References
 
@@ -90,6 +93,40 @@ theorem exists_isOpen_chartIteratedFDeriv_mem_iff_isManifoldStronglyPseudoconvex
       (isManifoldStronglyPseudoconvexAt_iff_of_mem_maximalAtlas
         (IsManifold.chart_mem_maximalAtlas a) hx (g.contMDiff.of_le hr).contMDiffAt).symm
   exact ⟨V, hV, htest⟩
+
+/-- The strongly `q`-pseudoconvex locus of a `C²` function on a finite-dimensional complex
+manifold is open. -/
+theorem isOpen_setOf_isManifoldStronglyPseudoconvexAt [IsManifold 𝓘(ℂ, E) 2 M]
+    (q : ℕ) {p : M → ℝ} (hp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 p) :
+    IsOpen {x | IsManifoldStronglyPseudoconvexAt E q p x} := by
+  have : IsManifold 𝓘(ℝ, E) 2 M := IsManifold.restrictScalars ℝ
+    (inferInstance : IsManifold 𝓘(ℂ, E) 2 M)
+  obtain ⟨V, hV, htest⟩ :=
+    exists_isOpen_chartIteratedFDeriv_mem_iff_isManifoldStronglyPseudoconvexAt
+      (E := E) (M := M) (r := 2) le_rfl q
+  let f : C^2⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯ := ⟨p, hp⟩
+  rw [isOpen_iff_mem_nhds]
+  intro x hx
+  let e := extChartAt 𝓘(ℝ, E) x
+  let A := (ContMDiffMap.chartIteratedFDeriv f x 2 le_rfl) ⁻¹' V
+  have hA : IsOpen A := hV.preimage (ContMDiffMap.chartIteratedFDeriv f x 2 le_rfl).continuous
+  have htestAt (y : M) (hy : y ∈ e.source) :
+      ⟨e y, e.map_source hy⟩ ∈ A ↔ IsManifoldStronglyPseudoconvexAt E q p y := by
+    have h : ⟨e y, e.map_source hy⟩ ∈ A ↔ IsManifoldStronglyPseudoconvexAt E q p (e.symm (e y)) :=
+      htest f x ⟨e y, e.map_source hy⟩
+    rwa [e.left_inv hy] at h
+  have hxSource : x ∈ e.source := mem_extChartAt_source x
+  exact Filter.mem_of_superset
+    ((isOpen_setOf_extChartAt_mem x hA).mem_nhds ⟨hxSource, (htestAt x hxSource).mpr hx⟩)
+    (fun y ⟨hy, hjet⟩ ↦ (htestAt y hy).mp hjet)
+
+/-- The strictly plurisubharmonic locus of a `C²` function on a finite-dimensional complex
+manifold is open, by the strongly `0`-pseudoconvex case. -/
+theorem isOpen_setOf_isManifoldStrictlyPlurisubharmonicAt [IsManifold 𝓘(ℂ, E) 2 M]
+    {p : M → ℝ} (hp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 p) :
+    IsOpen {x | IsManifoldStrictlyPlurisubharmonicAt E p x} := by
+  simpa only [isManifoldStronglyPseudoconvexAt_zero_iff] using
+    isOpen_setOf_isManifoldStronglyPseudoconvexAt 0 hp
 
 /-- A globally strongly `q`-pseudoconvex `C^r` function, `r ≥ 2`, has a strong Whitney ball of
 order exactly two consisting of globally strongly `q`-pseudoconvex functions. The control uses a

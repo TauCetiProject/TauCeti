@@ -10,6 +10,7 @@ public import Mathlib.Order.RelSeries
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Order.Atoms.Finite
 import Mathlib.Data.SetLike.Fintype
+import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
 import TauCeti.FieldTheory.IntermediateField.Lift
 
 /-!
@@ -85,9 +86,6 @@ theorem exists_prime_finrank_intermediateField_series
           (IntermediateField.inclusion (s.step i).le).toAlgebra
         (Module.finrank (s i.castSucc) (s i.succ)).Prime ∧
           IsAbelianGalois (s i.castSucc) (s i.succ) := by
-  have : Finite (IntermediateField K L) :=
-    Finite.of_injective IsGalois.intermediateFieldEquivSubgroup
-      IsGalois.intermediateFieldEquivSubgroup.injective
   obtain ⟨s, _, _, hhead, hlast⟩ :=
     LTSeries.exists_relSeries_covBy_and_head_eq_bot_and_last_eq_bot
       (RelSeries.singleton _ (⊥ : IntermediateField K L))

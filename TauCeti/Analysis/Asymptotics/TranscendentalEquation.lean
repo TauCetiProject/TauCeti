@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Topology.Order.IntermediateValue
 
+import TauCeti.Order.Filter.AtTopBot
+
 /-!
 # Inversion of `f(x) ∼ x` (DLMF 2.2.1–2.2.2)
 
@@ -52,15 +54,7 @@ such that `g y` is eventually a root of `f(x) = y` in `[a, ∞)` satisfies `g(y)
 theorem MonotoneOn.root_isEquivalent {f : ℝ → ℝ} {a : ℝ} (hmono : MonotoneOn f (Ici a))
     (hfx : f ~[atTop] id) {g : ℝ → ℝ} (hg : ∀ᶠ y in atTop, a ≤ g y ∧ f (g y) = y) :
     g ~[atTop] id := by
-  have hgt : Tendsto g atTop atTop := by
-    refine tendsto_atTop.mpr fun M => ?_
-    set M' := max M a
-    filter_upwards [hg, eventually_gt_atTop (f M')] with y hy hyM
-    by_contra hlt
-    push Not at hlt
-    have h1 : f (g y) ≤ f M' := hmono (mem_Ici.mpr hy.1)
-      (mem_Ici.mpr (le_max_right M a)) (hlt.le.trans (le_max_left M a))
-    linarith [hy.2]
+  have hgt := hmono.tendsto_atTop_of_eventually_apply_eq hg
   have h := hfx.comp_tendsto hgt
   refine (IsEquivalent.congr_left h ?_).symm
   filter_upwards [hg] with y hy

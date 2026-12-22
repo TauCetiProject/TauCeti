@@ -173,7 +173,7 @@ private lemma extToHomology_homBoundary (i j : α) [Projective (X.cycles j)]
     [IsSplitMono (X.iCycles j)] (β : kernel (X.homologyπ j) ⟶ Y) :
     extToHomology.{w} k X Y i j (homBoundary k (boundaries_shortExact j) Y β) =
       boundariesHom k Y i j β := by
-  rw [homBoundary_apply, extToHomology, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [homBoundary_apply, extToHomology, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     homCokernelEquivExt_symm_comp_mk₀, Submodule.liftQ_apply]
 
 /-- **The characterization of `TauCeti.ChainComplex.extToHomology`**: the class in `Ext¹(Hⱼ(X), Y)`

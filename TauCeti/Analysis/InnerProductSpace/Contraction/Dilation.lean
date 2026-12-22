@@ -11,7 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
 public import TauCeti.Analysis.InnerProductSpace.ProdL2
-public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt
+public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # The unitary dilation of a self-adjoint contraction
@@ -24,6 +24,10 @@ is self-adjoint (`ContinuousLinearMap.isSelfAdjoint_doublingOperator`), and when
 a contraction it is an involution (`ContinuousLinearMap.doublingOperator_mul_self`), because
 `√(1 - F²)` commutes with `F` and `F² + √(1 - F²)² = 1`. So a self-adjoint contraction is the
 compression of a self-adjoint unitary.
+
+The commutator of the doubling operator with `X ⊕ 0` is the block operator
+`[[[F, X], -X √(1 - F²)], [√(1 - F²) X, 0]]`
+(`ContinuousLinearMap.doublingOperator_mul_withLpProdMap_zero_sub_withLpProdMap_zero_mul`).
 
 ## References
 
@@ -75,5 +79,16 @@ theorem doublingOperator_mul_self {F : H →L[ℂ] H} (hF : IsSelfAdjoint F) (hF
   have hFS : F * S = S * F := (Commute.refl F).cfcSqrt_one_sub_mul_self.eq.symm
   simp only [← mul_def, mul_neg, neg_mul, neg_neg, hSS, hFS, WithLp.blockL2_inj]
   refine ⟨?_, ?_, ?_, ?_⟩ <;> abel
+
+/-- **The commutator with the doubling operator.** The commutator of the doubling operator of `F`
+with `X ⊕ 0` is the block operator `[[[F, X], -X √(1 - F²)], [√(1 - F²) X, 0]]`. -/
+theorem doublingOperator_mul_withLpProdMap_zero_sub_withLpProdMap_zero_mul (F X : H →L[ℂ] H) :
+    doublingOperator F * X.withLpProdMap 2 (0 : H →L[ℂ] H) -
+        X.withLpProdMap 2 (0 : H →L[ℂ] H) * doublingOperator F =
+      WithLp.blockL2 (F * X - X * F) (-(X * CFC.sqrt (1 - F * F)))
+        (CFC.sqrt (1 - F * F) * X) 0 := by
+  rw [doublingOperator_def, ← WithLp.blockL2_zero_zero, WithLp.blockL2_mul_blockL2,
+    WithLp.blockL2_mul_blockL2, WithLp.blockL2_sub_blockL2]
+  simp [← mul_def]
 
 end ContinuousLinearMap

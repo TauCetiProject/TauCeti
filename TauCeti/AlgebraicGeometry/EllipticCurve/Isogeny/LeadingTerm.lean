@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Wronskian
-public import TauCeti.RingTheory.Valuation.RootMonic
+public import TauCeti.RingTheory.Valuation.Root.Monic
 
 import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
 import TauCeti.Data.Nat.Cast.Basic

@@ -456,7 +456,7 @@ is definite. A pre-order `simp` lemma, so that it fires before
 theorem trace_mul_self_eq_zero_iff {A : CompactAlbertAlgebra R} : trace (A * A) = 0 ↔ A = 0 := by
   refine ⟨fun h => ?_, fun h => by simp [h]⟩
   rw [trace_mul_self] at h
-  obtain ⟨hd, hx⟩ := (add_eq_zero_iff_of_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+  obtain ⟨hd, hx⟩ := (add_eq_zero_iff_of_nonneg_left (Finset.sum_nonneg fun _ _ => sq_nonneg _)
     (mul_nonneg zero_le_two (Finset.sum_nonneg fun _ _ => CayleyDickson.normSq_nonneg))).mp h
   rw [Finset.sum_eq_zero_iff_of_nonneg fun _ _ => sq_nonneg _] at hd
   rw [mul_eq_zero, Finset.sum_eq_zero_iff_of_nonneg fun _ _ => CayleyDickson.normSq_nonneg] at hx
@@ -478,11 +478,12 @@ theorem trace_nonneg_of_isSumSq {s : CompactAlbertAlgebra R} (hs : IsSumSq s) : 
 /-- **The compact Albert algebra is formally real**: a sum of squares vanishes only when each of
 its terms does, because the trace of a square is positive unless the square root vanishes. -/
 instance : IsFormallyReal (CompactAlbertAlgebra R) :=
-  .of_eq_zero_of_eq_zero_of_mul_self_add fun {_ a} hs h => by
+  .of_eq_zero_of_mul_self_add fun {_ a} hs h => by
     have h' := congrArg trace h
     rw [map_add, map_zero] at h'
     exact trace_mul_self_eq_zero_iff.mp
-      ((add_eq_zero_iff_of_nonneg (trace_mul_self_nonneg a) (trace_nonneg_of_isSumSq hs)).mp h').1
+      ((add_eq_zero_iff_of_nonneg_left (trace_mul_self_nonneg a)
+        (trace_nonneg_of_isSumSq hs)).mp h').1
 
 end Ordered
 

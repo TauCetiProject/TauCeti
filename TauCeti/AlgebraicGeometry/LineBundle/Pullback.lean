@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
+public import Mathlib.AlgebraicGeometry.Pullbacks
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
@@ -16,6 +18,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 
 Let `f : X ⟶ Y` be a morphism of schemes. The inverse image `f^* L` of a line bundle `L` on `Y`
 is a line bundle on `X`, giving a pullback functor on line bundles.
+Over an affine base, pulling back along the residue-field fibre gives an invertible sheaf
+on that fibre.
 The generic restriction compatibility used to establish this result is provided by
 `TauCeti.AlgebraicGeometry.Modules.Pullback.Basic`.
 
@@ -34,13 +38,23 @@ The generic restriction compatibility used to establish this result is provided 
   the trivializing open exactly when the pullback identifies the corresponding functions;
 * `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_pullback`: the pullback of an invertible
   sheaf is invertible;
+* `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_pullback_comp_iff`: composite and
+  iterated pullbacks have equivalent invertibility;
+* `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_pullback_comp`: invertibility of the
+  first pullback implies invertibility of the composite pullback;
 * `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_iff_forall_restrict`: a sheaf of modules
   is invertible exactly when its restrictions to the members of an open cover are invertible;
+* `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_iff_forall_pullback`: invertibility can
+  equivalently be checked on the pullbacks to the members of an open cover;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullback`: the pullback functor on line bundles;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.residueFiber`: the induced line bundle on a
+  residue-field fibre over an affine base;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullback_map_eq_pullback_map_iff`: two morphisms of
   line bundles have equal pullbacks exactly when their underlying module morphisms do;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackTrivialObjIso`: the pullback of the structure
-  sheaf is the structure sheaf.
+  sheaf is the structure sheaf;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.restrictTrivialObjIso`: the restriction of the
+  structure sheaf along an open immersion is the structure sheaf.
 
 ## References
 
@@ -141,6 +155,21 @@ instance isInvertible_pullback (M : Y.Modules) [hM : isInvertible Y M] :
       ⟨Scheme.Modules.unitIsoRestrictPullback f le_rfl (e i).some⟩⟩
   rw [IsOpenCover, ← Scheme.Hom.preimage_iSup, hV.iSup_eq_top, Scheme.Hom.preimage_top]
 
+/-- The composite pullback of a module is invertible exactly when the iterated pullback is. -/
+theorem isInvertible_pullback_comp_iff {A B C : Scheme.{u}}
+    (M : A.Modules) (f : B ⟶ A) (g : C ⟶ B) :
+    isInvertible C ((Scheme.Modules.pullback (g ≫ f)).obj M) ↔
+      isInvertible C ((Scheme.Modules.pullback g).obj ((Scheme.Modules.pullback f).obj M)) :=
+  ⟨(isInvertible C).prop_of_iso ((Scheme.Modules.pullbackComp g f).app M).symm,
+    (isInvertible C).prop_of_iso ((Scheme.Modules.pullbackComp g f).app M)⟩
+
+/-- The composite pullback of a module is invertible if the first pullback is invertible. -/
+theorem isInvertible_pullback_comp {A B C : Scheme.{u}}
+    (M : A.Modules) (f : B ⟶ A) (g : C ⟶ B)
+    [hM : isInvertible B ((Scheme.Modules.pullback f).obj M)] :
+    isInvertible C ((Scheme.Modules.pullback (g ≫ f)).obj M) :=
+  (isInvertible_pullback_comp_iff M f g).2 (isInvertible_pullback g _ (hM := hM))
+
 /-- Restriction of an invertible sheaf along an open immersion is invertible. -/
 instance isInvertible_restrict [IsOpenImmersion f] (M : Y.Modules) [isInvertible Y M] :
     isInvertible X (M.restrict f) :=
@@ -168,6 +197,17 @@ theorem isInvertible_iff_forall_restrict (𝒰 : X.OpenCover) (M : X.Modules) :
   -- `(𝒰.f i).isoImage (W i k)` of open subschemes.
   exact Scheme.Modules.unitIsoRestrictImage (𝒰.f (i x)) (W (i x) (k x))
     (e (i x) (k x)).some
+
+/-- A sheaf of modules is invertible exactly when its pullback to each member of an open cover
+is invertible. -/
+theorem isInvertible_iff_forall_pullback (𝒰 : X.OpenCover) (M : X.Modules) :
+    isInvertible X M ↔
+      ∀ i, isInvertible (𝒰.X i) ((Scheme.Modules.pullback (𝒰.f i)).obj M) := by
+  refine ⟨fun h i ↦ ?_, fun h ↦ (isInvertible_iff_forall_restrict 𝒰 M).2 fun i ↦ ?_⟩
+  · have := h
+    exact isInvertible_pullback (𝒰.f i) M
+  · exact (isInvertible (𝒰.X i)).prop_of_iso
+      ((Scheme.Modules.restrictFunctorIsoPullback (𝒰.f i)).app M).symm (h i)
 
 end SheafOfModules
 
@@ -216,6 +256,49 @@ def pullbackTrivialObjIso (f : X ⟶ Y) :
     (Scheme.Modules.pullback f).obj (trivial Y).obj ≅ (trivial X).obj :=
   (Scheme.Modules.pullback f).mapIso (trivialObjIsoUnit Y) ≪≫
     Scheme.Modules.pullbackObjUnitIso f ≪≫ (trivialObjIsoUnit X).symm
+
+/-- The comparison `f^* 𝒪_Y ≅ 𝒪_X` of trivial line bundles is the comparison
+`Scheme.Modules.pullbackObjUnitIso f` of structure sheaves, read through `trivialObjIsoUnit`. -/
+lemma pullbackTrivialObjIso_def (f : X ⟶ Y) :
+    pullbackTrivialObjIso f = (Scheme.Modules.pullback f).mapIso (trivialObjIsoUnit Y) ≪≫
+      Scheme.Modules.pullbackObjUnitIso f ≪≫ (trivialObjIsoUnit X).symm := (rfl)
+
+/-- The restriction of the structure sheaf along an open immersion is the structure sheaf:
+`𝒪_Y|_X ≅ 𝒪_X` for `f : X ⟶ Y` an open immersion, both represented by trivial line bundles. -/
+def restrictTrivialObjIso (f : X ⟶ Y) [IsOpenImmersion f] :
+    (Scheme.Modules.restrictFunctor f).obj (trivial Y).obj ≅ (trivial X).obj :=
+  (Scheme.Modules.restrictFunctorIsoPullback f).app _ ≪≫ pullbackTrivialObjIso f
+
+/-- The comparison `𝒪_Y|_X ≅ 𝒪_X` is the comparison `Scheme.Modules.restrictFunctorIsoPullback f`
+of restriction with pullback, followed by `pullbackTrivialObjIso f`. -/
+lemma restrictTrivialObjIso_def (f : X ⟶ Y) [IsOpenImmersion f] :
+    restrictTrivialObjIso f =
+      (Scheme.Modules.restrictFunctorIsoPullback f).app _ ≪≫ pullbackTrivialObjIso f := (rfl)
+
+section ResidueFiber
+
+variable {R : Type u} [CommRing R] {S : Scheme.{u}} [S.Over (Spec (.of R))]
+
+/-- The residue-field pullback of a line bundle at a prime of the affine base. -/
+def residueFiber (L : InvertibleSheaf S) (p : PrimeSpectrum R) :
+    InvertibleSheaf
+      (Limits.pullback (S ↘ Spec (.of R)) (Spec.algebraMap R p.asIdeal.ResidueField)) :=
+  (pullback (Limits.pullback.fst _ _)).obj L
+
+/-- The residue fibre pulls the bundle back along the first projection. -/
+theorem residueFiber_def (L : InvertibleSheaf S) (p : PrimeSpectrum R) :
+    L.residueFiber p = (pullback (Limits.pullback.fst (S ↘ Spec (.of R))
+      (Spec.algebraMap R p.asIdeal.ResidueField))).obj L := (rfl)
+
+/-- The underlying module of a residue-fibre bundle is the module pullback. -/
+@[simp]
+theorem residueFiber_obj (L : InvertibleSheaf S) (p : PrimeSpectrum R) :
+    (L.residueFiber p).obj =
+      (Scheme.Modules.pullback (Limits.pullback.fst (S ↘ Spec (.of R))
+        (Spec.algebraMap R p.asIdeal.ResidueField))).obj L.obj := by
+  rw [residueFiber_def, pullback_obj_obj]
+
+end ResidueFiber
 
 end InvertibleSheaf
 

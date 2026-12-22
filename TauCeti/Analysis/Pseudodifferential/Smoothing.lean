@@ -8,10 +8,11 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.TemperedDistribution
 public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
-public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Little
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.FiniteOrder
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Postcomp
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 
@@ -71,6 +72,12 @@ multiplication by the Schwartz function `ψ y_j` preserves every `H^t`.
   equal to `1` on the spatial support of `r`.
 * `TauCeti.Symbol.IsSmoothing.memBesov_quantizeTempered`: hence `Op(r) T` lies in every Besov
   space `B^s_{p,q}`, `q ≠ 0`.
+* `TauCeti.Symbol.IsSmoothing.memBesov_toDistr_quantizeSobolev`: for a smoothing symbol with
+  values in `V →L[ℂ] W` between finite-dimensional complex inner product spaces, `Op(r) u` lies in
+  every Besov space for every `u ∈ H^t(ℝⁿ; V)`, by the scalar statement applied to its entries.
+* `TauCeti.Symbol.IsSmoothing.memLittleBesov_toDistr_quantizeSobolev`: likewise `Op(r) u` lies in
+  every little Besov space `b^s_{p,∞}`, since its coordinates are compactly supported Schwartz
+  functions.
 
 ## References
 
@@ -369,6 +376,36 @@ theorem IsSmoothing.memBesov_quantizeTempered (hsm : r.IsSmoothing)
     (hq : q ≠ 0) : (quantizeTempered ℂ r hr.isUniform T).MemBesov φ s p q := by
   obtain ⟨f, -, hf⟩ := hsm.exists_hasCompactSupport_quantizeTempered_eq hr T
   exact hf ▸ f.memBesov φ s p hq
+
+/-- **Matrix-valued smoothing operators on Besov spaces.** For a smoothing symbol `r` with values in
+`V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, with compact spatial
+support, `Op(r) u` lies in every Besov space `B^s_{p,q}`, `q ≠ 0`, for every `u ∈ H^t(ℝⁿ; V)`. -/
+theorem IsSmoothing.memBesov_toDistr_quantizeSobolev {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [CompleteSpace V] [FiniteDimensional ℂ V] [NormedAddCommGroup W]
+    [InnerProductSpace ℂ W] [CompleteSpace W] [FiniteDimensional ℂ W] {r : Symbol n V W m}
+    (hsm : r.IsSmoothing) (hr : r.HasCompactSpatialSupport) {t : ℝ}
+    (u : H^{t}(CoordinateSpace n, V)) (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] {q : ℝ≥0∞} (hq : q ≠ 0) :
+    (r.quantizeSobolev hr t u).toDistr.MemBesov φ s p q := by
+  refine (memBesov_iff_forall_postcomp_coord (Module.finBasis ℂ W)).2 fun k ↦ ?_
+  rw [postcomp_toDistr_quantizeSobolev hr (Module.finBasis ℂ V)]
+  exact MemBesov.sum fun j _ ↦ (hsm.map _).memBesov_quantizeTempered (hr.map _) _ φ s p hq
+
+/-- **Matrix-valued smoothing operators on little Besov spaces.** For a smoothing symbol `r` with
+values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, with compact
+spatial support, `Op(r) u` lies in every little Besov space `b^s_{p,∞}`, `1 ≤ p ≤ ∞`, for every
+`u ∈ H^t(ℝⁿ; V)`: its coordinates are compactly supported smooth functions. -/
+theorem IsSmoothing.memLittleBesov_toDistr_quantizeSobolev {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [CompleteSpace V] [FiniteDimensional ℂ V] [NormedAddCommGroup W]
+    [InnerProductSpace ℂ W] [CompleteSpace W] [FiniteDimensional ℂ W] {r : Symbol n V W m}
+    (hsm : r.IsSmoothing) (hr : r.HasCompactSpatialSupport) {t : ℝ}
+    (u : H^{t}(CoordinateSpace n, V)) (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] : (r.quantizeSobolev hr t u).toDistr.MemLittleBesov φ s p := by
+  refine (memLittleBesov_iff_forall_postcomp_coord (Module.finBasis ℂ W)).2 fun k ↦ ?_
+  rw [postcomp_toDistr_quantizeSobolev hr (Module.finBasis ℂ V)]
+  refine MemLittleBesov.sum fun j _ ↦ ?_
+  obtain ⟨f, -, hf⟩ := (hsm.map _).exists_hasCompactSupport_quantizeTempered_eq (hr.map _) _
+  exact hf ▸ f.memLittleBesov φ s p
 
 end Tempered
 

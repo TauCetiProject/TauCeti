@@ -31,9 +31,9 @@ while values jump freely across components.
 
 On a bounded Lipschitz domain `Ω`, however, the Rellich–Kondrachov theorem makes the Sobolev value
 projection `W^{1,1}(Ω) → L¹(Ω)` a compact operator
-(`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith`), and strict `W^{1,1}`
+(`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`), and strict `W^{1,1}`
 approximation transfers compactness from `W^{1,1}(Ω)` to `BV(Ω)`
-(`TauCeti.BV.isCompactOperator_toL1CLM_iff_isCompactOperator_valueL`). Combined with the
+(`TauCeti.BV.isCompactOperator_toL1CLM_iff_isCompactOperator_value`). Combined with the
 domain-independent consequences of `IsCompactOperator BV.toL1CLM` in
 `TauCeti.Analysis.BoundedVariation.Compactness` and isometric transport in
 `TauCeti.Analysis.BoundedVariation.Isometry`, this file proves global `L¹(Ω)` compactness for
@@ -92,8 +92,8 @@ theorem BV.isCompactOperator_toL1CLM_of_isLipschitzDomainWith
     IsCompactOperator (BV.toL1CLM (μ := μ) (Ω := Ω)) := by
   rw [Measure.isAddLeftInvariant_eq_smul μ volume]
   exact BV.isCompactOperator_toL1CLM_smul_measure _
-    (BV.isCompactOperator_toL1CLM_iff_isCompactOperator_valueL.mpr
-      (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hΩ hb))
+    (BV.isCompactOperator_toL1CLM_iff_isCompactOperator_value.mpr
+      (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb))
 
 end ModelSpace
 
@@ -147,13 +147,13 @@ private theorem isCompactOperator_toL1CLM_of_frontier_eq_empty
   have hcl : closure (Ω : Set F) ⊆ (Ω : Set F) :=
     (isClopen_iff_frontier_eq_empty.mpr hfr).isClosed.closure_subset
   have hW1 : IsCompactOperator
-      ((W1p.valueL (mu := μ) (Omega := Ω) (p := 1)).comp (W1p.restrictL le_rfl)) :=
-    W1p.isCompactOperator_valueL_restrictL hb.isCompact_closure hcl
-  have heq : W1p.valueL (mu := μ) (Omega := Ω) (p := 1) =
-      (W1p.valueL (mu := μ) (Omega := Ω) (p := 1)).comp (W1p.restrictL le_rfl) := by
+      ((W1p.value (mu := μ) (Omega := Ω) (p := 1)).comp (W1p.restrictL le_rfl)) :=
+    W1p.isCompactOperator_value_restrictL hb.isCompact_closure hcl
+  have heq : W1p.value (mu := μ) (Omega := Ω) (p := 1) =
+      (W1p.value (mu := μ) (Omega := Ω) (p := 1)).comp (W1p.restrictL le_rfl) := by
     ext1 u
     simp
-  exact BV.isCompactOperator_toL1CLM_iff_isCompactOperator_valueL.mpr (heq ▸ hW1)
+  exact BV.isCompactOperator_toL1CLM_iff_isCompactOperator_value.mpr (heq ▸ hW1)
 
 /-- **Global `L¹` compactness of `BV` on bounded Lipschitz domains.** Let `F` be a
 finite-dimensional real inner product space, `μ` an additive Haar measure on `F`, and `Ω ⊆ F` a

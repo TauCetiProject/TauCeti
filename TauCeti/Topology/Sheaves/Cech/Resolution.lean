@@ -110,7 +110,7 @@ private lemma isLimitSucc_lift (n : ℕ) :
 private def isLimitZero :
     IsLimit (KernelFork.ofι ((Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).map
       (CochainComplex.fromSingle₀Equiv K F ι).val)
-      (Functor.map_fromSingle₀Equiv_val_comp_d _ ι) :
+      (CochainComplex.map_augmentation_comp_d _ (CochainComplex.fromSingle₀Equiv K F ι).property) :
         KernelFork ((((Sheaf.Γ (Opens.grothendieckTopology X)
           (ModuleCat.{u} R)).mapHomologicalComplex _).obj K).sc' 0 0 1).g) :=
   KernelFork.mapIsLimit _ (CochainComplex.exact_f_zero_of_quasiIsoAt ι).fIsKernel _
@@ -137,7 +137,7 @@ private abbrev leftHomologyDataZero :
   i := (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).map
     (CochainComplex.fromSingle₀Equiv K F ι).val
   π := (sectionsIsoCechZero F).hom
-  wi := Functor.map_fromSingle₀Equiv_val_comp_d _ ι
+  wi := CochainComplex.map_augmentation_comp_d _ (CochainComplex.fromSingle₀Equiv K F ι).property
   hi := isLimitZero ι
   wπ := isLimitZero_lift_comp ι
   hπ := ((ShortComplex.exact_iff_mono (ShortComplex.mk _ _ (isLimitZero_lift_comp ι))
@@ -158,7 +158,8 @@ private lemma leftHomologyDataZero_cyclesIso_inv :
       (((Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).mapHomologicalComplex _).obj
         K).liftCycles ((Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).map
           (CochainComplex.fromSingle₀Equiv K F ι).val) 1 (by simp)
-          (Functor.map_fromSingle₀Equiv_val_comp_d _ ι) := by
+          (CochainComplex.map_augmentation_comp_d _
+            (CochainComplex.fromSingle₀Equiv K F ι).property) := by
   rw [← cancel_mono (HomologicalComplex.iCycles _ _), Category.assoc,
     HomologicalComplex.cyclesIsoSc'_inv_iCycles,
     ShortComplex.LeftHomologyData.cyclesIso_inv_comp_iCycles, HomologicalComplex.liftCycles_i]
@@ -350,7 +351,8 @@ theorem cechCohomologyObjIsoOfIsFlasque_zero_hom :
       (((Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).mapHomologicalComplex _).obj
         K).liftCycles ((Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).map
           (CochainComplex.fromSingle₀Equiv K F ι).val) 1 (by simp)
-          (Functor.map_fromSingle₀Equiv_val_comp_d _ ι) ≫
+          (CochainComplex.map_augmentation_comp_d _
+            (CochainComplex.fromSingle₀Equiv K F ι).property) ≫
         (((Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).mapHomologicalComplex _).obj
           K).homologyπ 0 := by
   rw [cechCohomologyObjIsoOfIsFlasque, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom,

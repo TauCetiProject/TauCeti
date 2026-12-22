@@ -112,7 +112,7 @@ noncomputable def spanOrbitEquiv {α : 𝒪[L]}
     ext σ : 2
     refine Subtype.ext ?_
     simp only [LinearMap.coe_comp, Function.comp_apply, MonoidAlgebra.lsingle_apply,
-      Representation.ofMulAction_single, smul_eq_mul, LinearEquiv.coe_coe,
+      Representation.ofMulAction_single, smul_eq_mul, LinearEquiv.coe_toLinearMap,
       Representation.subrepresentation_apply, LinearMap.coe_restrict_apply,
       Representation.ofDistribMulAction_apply_apply]
     rw [coe_linearCombinationEquiv_coeffLinearEquiv_single h,

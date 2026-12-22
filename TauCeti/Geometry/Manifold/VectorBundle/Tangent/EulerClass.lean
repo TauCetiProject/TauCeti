@@ -123,7 +123,7 @@ theorem sectionIndex_eq_sign_det_vectorFieldChartDerivative {V : (x : M) → Tan
     have hDL : (D.toLinearEquiv : TangentSpace 𝓘(ℝ, X) z →ₗ[ℝ] TangentSpace 𝓘(ℝ, X) z) =
         vectorFieldChartDerivative 𝓘(ℝ, X) V z := by
       ext v
-      rw [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+      rw [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
         ← ContinuousLinearEquiv.coe_coe, hD]
       exact hL v
     rw [toVectorBundleOrientation_apply, Orientation.map_eq_iff_det_pos _ _ hcard, hDL]

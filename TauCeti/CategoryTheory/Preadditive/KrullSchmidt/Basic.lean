@@ -7,11 +7,15 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.Indecomposable
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Opposite
+import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.Idempotents.Split
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.RingTheory.LocalRing.Basic
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Krull-Schmidt categories
@@ -31,6 +35,7 @@ to a finite biproduct of objects with local endomorphism rings.
   object is indecomposable exactly when its endomorphism ring is local.
 * `CategoryTheory.Equivalence.isKrullSchmidt`: the Krull-Schmidt property is invariant under
   equivalence of categories.
+* `TauCeti.isKrullSchmidt_op`: the opposite of a Krull-Schmidt category is Krull-Schmidt.
 
 ## Implementation notes
 
@@ -194,6 +199,16 @@ class IsKrullSchmidt [HasFiniteBiproducts C] : Prop where
 
 variable {C} [HasFiniteBiproducts C]
 
+/-- The opposite of a Krull-Schmidt category is Krull-Schmidt. -/
+instance isKrullSchmidt_op [IsKrullSchmidt C] : IsKrullSchmidt Cᵒᵖ where
+  exists_iso_biproduct X := by
+    obtain ⟨n, P, hP, ⟨e⟩⟩ := IsKrullSchmidt.exists_iso_biproduct X.unop
+    refine ⟨n, fun i ↦ Opposite.op (P i), fun i ↦ ?_,
+      ⟨e.symm.op ≪≫ (biproduct.isoCoproduct P).symm.op ≪≫
+        opCoproductIsoProduct P ≪≫ (biproduct.isoProduct _).symm⟩⟩
+    let := hP i
+    exact (End.opRingEquiv (P i)).isLocalRing
+
 /-- **A Krull-Schmidt category is idempotent complete.** -/
 instance isIdempotentComplete_of_isKrullSchmidt [IsKrullSchmidt C] : IsIdempotentComplete C where
   idempotents_split X p hp := by
@@ -241,8 +256,7 @@ theorem _root_.CategoryTheory.Equivalence.isKrullSchmidt {C D : Type*} [Category
       ⟨(e.counitIso.app Y).symm ≪≫ e.functor.mapIso φ ≪≫ e.functor.mapBiproduct P⟩⟩
     have := hP i
     have : Nontrivial (End (e.functor.obj (P i))) :=
-      ⟨⟨0, 1, fun h ↦ zero_ne_one (α := End (P i)) (End.ext (e.functor.map_injective (by
-        simpa using congrArg End.asHom h)))⟩⟩
+      ((e.functor.mapEnd_injective_iff (P i)).2 e.functor.map_injective).nontrivial
     exact IsLocalRing.of_surjective' _ (e.functor.mapEndRingHom_surjective (P i))
 
 end TauCeti

@@ -11,6 +11,12 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.Basis.Fin
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Tactic.FinCases
+public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.LinearAlgebra.Alternating.Basic
+import TauCeti.LinearAlgebra.Determinant.Basic
+public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # Top-degree alternating forms and hyperplanes
@@ -29,9 +35,26 @@ proportional to `f W` (`AlternatingMap.smul_map_vecCons_eq`). In dimension two t
 area contractions with conormal values, providing the linear-algebra input for independence
 of boundary orientation from the choice of inward transverse vector.
 
+A nonzero top-degree form vanishes exactly on the linearly dependent families
+(`AlternatingMap.map_eq_zero_iff_not_linearIndependent`): a linearly independent family of the
+right size is a basis, on which a nonzero form does not vanish. In dimension two this says that
+`ω (u, w) = 0` for a nonzero `u` exactly when `w` is a multiple of `u`
+(`AlternatingMap.map_eq_zero_iff_exists_smul_eq`).
+
+An alternating map of top degree with values in any module vanishes exactly when it vanishes on a
+basis (`AlternatingMap.map_basis_eq_zero_iff'`), the module-valued form of Mathlib's
+`AlternatingMap.map_basis_eq_zero_iff`.
+
+On a free rank-two module over a commutative ring, any alternating 2-form `f` satisfies the
+expansion `f ![z, y] • x + f ![x, z] • y = f ![x, y] • z`
+(`AlternatingMap.smul_add_smul_eq_smul_of_finrank_eq_two`), and if `f ![x, y]` is a
+unit then `f` is nondegenerate (`AlternatingMap.eq_zero_of_forall_map_vecCons_eq_zero`).
+
 These are the steps from a top wedge power to nondegeneracy: a two-form with a nonzero vector in
 its kernel has vanishing top power, and the top-degree form `α ∧ (dα)ⁿ` on a space of dimension
 `2 n + 1` is determined by `(dα)ⁿ` on the hyperplane `ker α`.
+
+* `AlternatingMap.dualEquivOfIsUnit` gives rank-two duality from a unit determinant.
 -/
 
 public section
@@ -39,6 +62,116 @@ public section
 open Module
 
 namespace AlternatingMap
+
+section Module
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N]
+
+/-- **A top-degree alternating map vanishing on a basis vanishes.** This is Mathlib's
+`AlternatingMap.map_basis_eq_zero_iff` with values in an arbitrary module rather than in `R`. -/
+theorem map_basis_eq_zero_iff' [Finite ι] (e : Basis ι R M) (f : M [⋀^ι]→ₗ[R] N) :
+    f e = 0 ↔ f = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, zero_apply]⟩
+  cases nonempty_fintype ι
+  classical
+  -- `f` is its value on `e` times the determinant of `e`.
+  rw [eq_basis_det_smulRight e f, h]
+  ext v
+  rw [smulRight_apply, smul_zero, zero_apply]
+
+/-- **A nonzero top-degree alternating map does not vanish on a basis.** This is Mathlib's
+`AlternatingMap.map_basis_ne_zero_iff` with values in an arbitrary module rather than in `R`. -/
+theorem map_basis_ne_zero_iff' [Finite ι] (e : Basis ι R M) (f : M [⋀^ι]→ₗ[R] N) :
+    f e ≠ 0 ↔ f ≠ 0 :=
+  not_congr (f.map_basis_eq_zero_iff' e)
+
+/-- **Rank-two expansion for an alternating 2-form.** On a free module of rank two, every
+alternating 2-form `f` satisfies `f ![z, y] • x + f ![x, z] • y = f ![x, y] • z`. -/
+theorem smul_add_smul_eq_smul_of_finrank_eq_two {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
+    (hM : Module.finrank S M = 2) (x y z : M) :
+    f ![z, y] • x + f ![x, z] • y = f ![x, y] • z := by
+  rcases subsingleton_or_nontrivial S with _ | _
+  · have := Module.subsingleton S M
+    exact Subsingleton.elim _ _
+  have := Module.finite_of_finrank_eq_succ hM
+  let b : Module.Basis (Fin 2) S M := Module.finBasisOfFinrankEq S M hM
+  have hexp (v w : M) :
+      f ![v, w] = f b * (b.repr v 0 * b.repr w 1 - b.repr w 0 * b.repr v 1) := by
+    have hdet := congrArg (fun g : M [⋀^Fin 2]→ₗ[S] S ↦ g ![v, w]) (f.eq_smul_basis_det b)
+    rw [smul_apply, smul_eq_mul, b.det_apply, Matrix.det_fin_two] at hdet
+    simpa [b.toMatrix_apply] using hdet
+  apply b.repr.injective
+  ext k
+  simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+    smul_eq_mul, hexp]
+  fin_cases k <;> dsimp <;> ring
+
+/-- On a free module of rank two, an alternating 2-form taking a unit value on some pair is
+nondegenerate: any vector orthogonal to all vectors is zero. -/
+theorem eq_zero_of_forall_map_vecCons_eq_zero {S M : Type*} [CommRing S] [AddCommGroup M]
+    [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S) (hM : Module.finrank S M = 2)
+    {x y : M} (hxy : IsUnit (f ![x, y])) {z : M} (hz : ∀ w, f ![z, w] = 0) : z = 0 := by
+  have hexp := f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y z
+  have hxz : f ![x, z] = 0 := by
+    have hswap := f.map_swap ![z, x] (i := 0) (j := 1) Fin.zero_ne_one
+    simpa [hz x] using hswap
+  rw [hz y, hxz, zero_smul, zero_smul, add_zero] at hexp
+  obtain ⟨u, hu⟩ := hxy
+  have hzu : u • z = 0 := by rw [Units.smul_def, hu, ← hexp]
+  simpa using congrArg (u⁻¹ • ·) hzu
+
+/-- A rank-two alternating form that takes a unit value induces a perfect pairing. -/
+theorem isPerfPair_toBilinMap_of_isUnit {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
+    (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) :
+    f.toMultilinearMap.toBilinMap.IsPerfPair := by
+  rcases subsingleton_or_nontrivial S with _ | _
+  · exact LinearMap.isPerfPair_of_subsingleton _
+  have := Module.finite_of_finrank_eq_succ hM
+  let b := Module.finBasisOfFinrankEq S M hM
+  have hu : IsUnit (f b) := by
+    have h := congrArg (fun g : M [⋀^Fin 2]→ₗ[S] S ↦ g ![x, y]) (f.eq_smul_basis_det b)
+    rw [smul_apply, smul_eq_mul] at h
+    exact isUnit_of_mul_isUnit_left (h ▸ hxy)
+  apply b.isPerfPair_of_isUnit_det b
+  have hb : ![b 0, b 1] = (b : Fin 2 → M) := by ext i; fin_cases i <;> rfl
+  rw [Matrix.det_fin_two]
+  simp only [LinearMap.toMatrix₂_apply, MultilinearMap.toBilinMap_apply, coe_multilinearMap,
+    f.map_vecCons_self, f.map_vecCons_swap (b 1) (b 0), hb, zero_mul, mul_neg, sub_neg_eq_add,
+    zero_add]
+  exact hu.mul hu
+
+/-- On a free module of rank two, an alternating 2-form taking a unit value on some pair
+identifies the module with its dual via `v ↦ (w ↦ f ![v, w])`. -/
+noncomputable def dualEquivOfIsUnit {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
+    (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) :
+    M ≃ₗ[S] Dual S M :=
+  letI := f.isPerfPair_toBilinMap_of_isUnit hM hxy
+  f.toMultilinearMap.toBilinMap.toPerfPair
+
+/-- Evaluation of `AlternatingMap.dualEquivOfIsUnit`:
+`(dualEquivOfIsUnit f hM hxy v) w = f ![v, w]`. -/
+@[simp]
+theorem dualEquivOfIsUnit_apply_apply {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
+    (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) (v w : M) :
+    dualEquivOfIsUnit f hM hxy v w = f ![v, w] := by
+  rw [dualEquivOfIsUnit, LinearMap.toPerfPair_apply, MultilinearMap.toBilinMap_apply,
+    coe_multilinearMap]
+
+/-- The linear map underlying orientation duality is the associated bilinear form. -/
+theorem dualEquivOfIsUnit_toLinearMap {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
+    (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) :
+    (dualEquivOfIsUnit f hM hxy).toLinearMap = f.toMultilinearMap.toBilinMap := by
+  apply LinearMap.ext
+  intro v
+  rw [LinearEquiv.coe_toLinearMap, dualEquivOfIsUnit, LinearMap.toLinearMap_toPerfPair]
+
+end Module
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {n : ℕ}
 
@@ -99,5 +232,25 @@ theorem eq_zero_of_curryLeft_eq_zero (hn : finrank K V = n + 1) (ω : V [⋀^Fin
     {v : V} (hv : v ≠ 0) (hω : ω.curryLeft v = 0) : ω = 0 := by
   obtain ⟨f, hf⟩ := Projective.exists_dual_eq_one K hv
   rw [← curryLeft_compLinearMap_subtype_eq_zero_iff hn ω hf, hω, zero_compLinearMap]
+
+/-- **A nonzero top-degree form vanishes exactly on linearly dependent families.** On a
+finite-dimensional space `V`, a nonzero alternating form `ω` of degree `finrank K V` vanishes on a
+family `v` exactly when `v` is linearly dependent. -/
+theorem map_eq_zero_iff_not_linearIndependent [FiniteDimensional K V] {ι : Type*} [Fintype ι]
+    (hι : Fintype.card ι = finrank K V) {ω : V [⋀^ι]→ₗ[K] K} (hω : ω ≠ 0) {v : ι → V} :
+    ω v = 0 ↔ ¬LinearIndependent K v := by
+  refine ⟨fun h hv ↦ ?_, fun hv ↦ ω.map_linearDependent v hv⟩
+  have hb := (map_basis_ne_zero_iff (basisOfLinearIndependentOfCardEqFinrank' v hv hι) ω).2 hω
+  rw [coe_basisOfLinearIndependentOfCardEqFinrank'] at hb
+  exact hb h
+
+/-- **A nonzero area form vanishes exactly on parallel pairs.** On a space of dimension two, a
+nonzero alternating form `ω` of degree two vanishes on `(u, w)`, for a nonzero `u`, exactly when
+`w` is a multiple of `u`. -/
+theorem map_eq_zero_iff_exists_smul_eq (hV : finrank K V = 2) {ω : V [⋀^Fin 2]→ₗ[K] K}
+    (hω : ω ≠ 0) {u : V} (hu : u ≠ 0) (w : V) : ω ![u, w] = 0 ↔ ∃ a : K, a • u = w := by
+  have := Module.finite_of_finrank_eq_succ hV
+  rw [map_eq_zero_iff_not_linearIndependent (by simp [hV]) hω, LinearIndependent.pair_iff' hu]
+  simp only [not_forall, not_not]
 
 end AlternatingMap

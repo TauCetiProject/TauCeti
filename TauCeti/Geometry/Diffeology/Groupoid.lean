@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Diffeology.Quotient
 public import TauCeti.Topology.CategoryTheory.Etale
 public import TauCeti.Topology.CategoryTheory.IsomorphismClasses
 public import TauCeti.CategoryTheory.IsomorphismClasses
+public import TauCeti.Geometry.Diffeology.Equiv
+public import TauCeti.Geometry.Manifold.Etale.Linearization
+public import TauCeti.Topology.CategoryTheory.Groupoid.Effective.Basic
 
 /-!
 # The coarse diffeology of an étale groupoid
@@ -45,6 +48,21 @@ induction and an open embedding
 arrow is retained as a label of this action, including arrows acting trivially on `U`; the coarse
 diffeology does not see this ineffective part of the isotropy.
 
+The same criterion applies to inductions `f : X → C` onto D-open sets of objects
+(`TauCeti.Diffeology.isInduction_of_mk_eq_isomorphismClassesMk_of_isInduction`). Applied to the
+linear-ball charts of a proper étale groupoid (`TauCeti.exists_linear_ball_isotropy_chart`), it
+makes the isotropy action on a coarse chart linear: when the model space `E` carries an inner
+product, every object `x` has a coarse chart `B / Aut x` with `B` open in `E` and `Aut x` acting
+through a continuous representation `σ`, in which `σ g` is the identity exactly when the arrow `g`
+is ineffective
+(`TauCeti.Diffeology.exists_linear_isotropy_action_isInduction_of_proper_source_target`).
+Dividing out the ineffective kernel gives the effective local model: an induction with D-open image
+from `B / Γ`, where the linear group `Γ`, the image of `Aut x` in the general linear group of
+`E`, is finite (as `Aut x` is, `TauCeti.finite_aut_of_proper_source_target`) and acts faithfully
+(`TauCeti.Diffeology.exists_linear_quotient_isInduction_of_proper_source_target`). So the coarse
+diffeology is locally modelled on quotients of open sets of `E` by finite linear groups, as are the
+diffeological orbifolds of Iglesias-Zemmour, Karshon and Zadka.
+
 Full functors between groupoids with local-diffeomorphism object maps induce inductions on these
 coarse diffeologies
 (`CategoryTheory.Functor.isInduction_isomorphismClasses_map_of_isLocalDiffeomorph`).
@@ -62,6 +80,14 @@ dimension or separation assumption is needed.
 * `TauCeti.Diffeology.isOpen_range_of_mk_eq_isomorphismClassesMk`: their images are D-open.
 * `TauCeti.Diffeology.exists_isotropy_action_isInduction_of_proper_source_target`: finite
   quotient charts of the coarse diffeology of a smooth proper étale groupoid.
+* `TauCeti.Diffeology.isInduction_of_mk_eq_isomorphismClassesMk_of_isInduction`,
+  `TauCeti.Diffeology.isOpen_range_of_mk_eq_isomorphismClassesMk_of_isOpen_range`: the same
+  pieces, from inductions onto D-open sets of objects.
+* `TauCeti.Diffeology.exists_linear_isotropy_action_isInduction_of_proper_source_target`: coarse
+  charts on which the full isotropy group acts linearly, all arrows retained.
+* `TauCeti.Diffeology.exists_linear_quotient_isInduction_of_proper_source_target`: coarse charts
+  modelled on quotients of open sets by finite linear groups, the image of the isotropy group with
+  the ineffective arrows as kernel.
 * `CategoryTheory.Functor.dSmooth_isomorphismClasses_map`: functors smooth on objects induce
   smooth coarse maps.
 * `CategoryTheory.Functor.isInduction_isomorphismClasses_map_of_isLocalDiffeomorph`: full functors
@@ -170,6 +196,58 @@ theorem isOpen_range_of_mk_eq_isomorphismClassesMk
   rw [mem_preimage, hτ]
   exact huU
 
+/-- **Inductions of quotients into the coarse diffeology.** Let `f : X → C` be an induction onto a
+D-open set of objects of a groupoid and `r` a relation on `X` relating any two points whose images
+are joined by an arrow. Suppose every arrow into the image of `f` extends to a smooth local
+transport, as in `TauCeti.Diffeology.isInduction_of_mk_eq_isomorphismClassesMk`. Then a map
+`X / r → C / ≅` sending the class of each `y` to the isomorphism class of `f y` is an induction. -/
+theorem isInduction_of_mk_eq_isomorphismClassesMk_of_isInduction {X : Type*} [DiffeologicalSpace X]
+    {f : X → C} {r : Setoid X} {φ : Quotient r → Quotient (isIsomorphicSetoid C)}
+    (hf : IsInduction f) (hU : IsOpen[_root_.Diffeology.dTopology] (range f))
+    (htr : ∀ ⦃y u : C⦄, (y ⟶ u) → u ∈ range f → ∃ V : Set C,
+      IsOpen[_root_.Diffeology.dTopology] V ∧ y ∈ V ∧ ∃ τ : C → C, τ y = u ∧
+        _root_.Diffeology.DSmooth (V.domRestrict τ) ∧ ∀ z ∈ V, Nonempty (z ⟶ τ z))
+    (hr : ∀ y y' : X, Nonempty (f y ⟶ f y') → r y y')
+    (hφ : ∀ y, φ (Quotient.mk r y) = Quotient.mk (isIsomorphicSetoid C) (f y)) :
+    IsInduction φ := by
+  -- Transport `r` to the image of `f` and apply the criterion for sets of objects.
+  let ψ := hf.toDSmoothEquivRange
+  let e := ψ.quotientCongr (s := r) (t := r.comap ψ.symm) fun a b ↦ by
+    simp only [Setoid.comap_rel, DSmoothEquiv.symm_apply_apply]
+  have he : φ = (φ ∘ e.symm) ∘ e := by
+    rw [Function.comp_assoc, DSmoothEquiv.symm_comp_self, Function.comp_id]
+  rw [he]
+  refine (isInduction_of_mk_eq_isomorphismClassesMk hU htr (fun y y' h ↦ ?_) fun y ↦ ?_).comp
+    e.isInduction
+  · rw [Setoid.comap_rel]
+    apply hr
+    rwa [hf.apply_toDSmoothEquivRange_symm, hf.apply_toDSmoothEquivRange_symm]
+  · rw [Function.comp_apply, DSmoothEquiv.quotientCongr_symm_mk, hφ,
+      hf.apply_toDSmoothEquivRange_symm]
+
+/-- Under the hypotheses of
+`TauCeti.Diffeology.isInduction_of_mk_eq_isomorphismClassesMk_of_isInduction`, the image of
+`X / r` in the coarse space, the set of classes meeting the image of `f`, is open for the
+D-topology. Neither `f` nor `r` needs to satisfy any further condition. -/
+theorem isOpen_range_of_mk_eq_isomorphismClassesMk_of_isOpen_range {X : Type*} {f : X → C}
+    {r : Setoid X} {φ : Quotient r → Quotient (isIsomorphicSetoid C)}
+    (hU : IsOpen[_root_.Diffeology.dTopology] (range f))
+    (htr : ∀ ⦃y u : C⦄, (y ⟶ u) → u ∈ range f → ∃ V : Set C,
+      IsOpen[_root_.Diffeology.dTopology] V ∧ y ∈ V ∧ ∃ τ : C → C, τ y = u ∧
+        _root_.Diffeology.DSmooth (V.domRestrict τ) ∧ ∀ z ∈ V, Nonempty (z ⟶ τ z))
+    (hφ : ∀ y, φ (Quotient.mk r y) = Quotient.mk (isIsomorphicSetoid C) (f y)) :
+    IsOpen[_root_.Diffeology.dTopology] (range φ) := by
+  -- Both `φ` and the map induced by the inclusion of `range f` have image the classes of `f`.
+  let φU : Quotient ((isIsomorphicSetoid C).comap ((↑) : range f → C)) →
+      Quotient (isIsomorphicSetoid C) :=
+    Quotient.map Subtype.val fun _ _ h ↦ h
+  have hrange : range φ = range φU := by
+    ext c
+    simp only [mem_range, Quotient.exists, hφ, φU, Quotient.map_mk, Subtype.exists,
+      exists_prop, exists_exists_eq_and]
+  rw [hrange]
+  exact isOpen_range_of_mk_eq_isomorphismClassesMk hU htr fun _ ↦ rfl
+
 end Transport
 
 section LocalTransport
@@ -254,6 +332,134 @@ theorem exists_isotropy_action_isInduction_of_proper_source_target [T2Space (Qui
       (fun y y' ↦ (hr y y').mpr) hφ⟩
 
 end Manifold
+
+section LinearQuotient
+
+variable {E E' : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [DiffeologicalSpace E] [_root_.Diffeology.IsContDiffCompatible E]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {C : Type*} [Groupoid C] [TopologicalSpace C] [ChartedSpace E C] [IsManifold 𝓘(ℝ, E) ∞ C]
+  [DiffeologicalSpace C] [IsContMDiffCompatible E C]
+  [TopologicalSpace (Quiver.Total C)] [ChartedSpace E' (Quiver.Total C)]
+
+/-- **Retained-arrow linear charts of the coarse diffeology.** Under the hypotheses of
+`TauCeti.Diffeology.exists_isotropy_action_isInduction_of_proper_source_target`, with an inner
+product on the model space `E`, every object `x` has a coarse chart on which its full isotropy
+group acts linearly: there are a continuous representation `σ` of `Aut x` on `E`, an open subset
+`B` of `E` containing `0` on which `Aut x` acts through `σ`, and an induction `B / Aut x → C / ≅`
+with D-open image sending the orbit of `0` to the class of `x`.
+
+Every isotropy arrow is kept as a label, and `σ g` is the identity exactly when the arrow `g` is
+ineffective, that is, induces the identity germ at `x`. -/
+theorem exists_linear_isotropy_action_isInduction_of_proper_source_target
+    [T2Space (Quiver.Total C)]
+    (hp : IsProperMap (fun a : Quiver.Total C ↦ (a.left, a.right)))
+    (hs : IsLocalDiffeomorph 𝓘(ℝ, E') 𝓘(ℝ, E) ∞ (Quiver.Total.left : Quiver.Total C → C))
+    (ht : IsLocalDiffeomorph 𝓘(ℝ, E') 𝓘(ℝ, E) ∞ (Quiver.Total.right : Quiver.Total C → C))
+    (hu : Continuous fun y : C ↦ (⟨y, y, 𝟙 y⟩ : Quiver.Total C))
+    (hc : Continuous fun p : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
+      p.val.1.comp p.val.2 p.property)
+    (x : C) :
+    ∃ (σ : ContRepresentation ℝ (Aut x) E) (B : TopologicalSpace.Opens E)
+      (_ : MulAction (Aut x) B) (z : B)
+      (φ : orbitRel.Quotient (Aut x) B → Quotient (isIsomorphicSetoid C)),
+      (z : E) = 0 ∧ (∀ (g : Aut x) (v : B), (g • v : B).val = σ g v) ∧
+      (∀ g : Aut x, σ g = 1 ↔ (⟨x, x, g.asIso.hom⟩ : Quiver.Total C) ∈ ineffectiveArrows C) ∧
+      φ (Quotient.mk _ z) = Quotient.mk _ x ∧ IsInduction φ ∧
+      IsOpen[_root_.Diffeology.dTopology] (range φ) := by
+  obtain ⟨_, σ, -, B, _, f, z, F, -, -, hz, hfz, hsmul, -, hfopen, hfdiff, -, hF, _, -, hbopen,
+    -, hcentre⟩ := exists_linear_ball_isotropy_chart (I := 𝓘(ℝ, E)) (n := ∞) hp hs ht hu hc
+      (by simp) x Filter.univ_mem
+  have hobj (b : B) : F.obj (ActionCategory.objEquiv (Aut x) B b) = f b :=
+    (hF _).trans (congrArg f ((ActionCategory.objEquiv (Aut x) B).left_inv b))
+  -- Since `F` is full, orbits in `B` are the isomorphism classes of `C` met by the chart.
+  have hr (v w : B) : orbitRel (Aut x) B v w ↔ Nonempty (f v ⟶ f w) := by
+    rw [ActionCategory.orbitRel_iff_isIsomorphic_obj_of_full F, hobj, hobj]
+    exact Groupoid.isIsomorphic_iff_nonempty_hom
+  let φ : orbitRel.Quotient (Aut x) B → Quotient (isIsomorphicSetoid C) :=
+    Quotient.lift (fun v ↦ Quotient.mk _ (f v)) fun v w h ↦
+      isomorphismClassesMk_eq_iff.mpr ((hr v w).mp h)
+  have hU : IsOpen[_root_.Diffeology.dTopology] (range f) := by
+    rw [_root_.Diffeology.IsDTopologyCompatible.dTop_eq C]
+    exact hfopen.isOpen_range
+  have htr : ∀ ⦃y u : C⦄, (y ⟶ u) → u ∈ range f → _ :=
+    fun _ _ a _ ↦ exists_transport hs ht.contMDiff a
+  refine ⟨σ, B, inferInstance, z, φ, hz, hsmul, fun g ↦ ?_, congrArg _ hfz,
+    isInduction_of_mk_eq_isomorphismClassesMk_of_isInduction
+      (hfdiff.isInduction_of_injective hfopen.injective) hU htr (fun v w ↦ (hr v w).mpr)
+      fun _ ↦ rfl,
+    isOpen_range_of_mk_eq_isomorphismClassesMk_of_isOpen_range hU htr fun _ ↦ rfl⟩
+  -- The arrows labelled `g` are parametrized by their sources near `z`, so the arrow `g` is
+  -- ineffective exactly when its label fixes every point near `z`.
+  let a (v : B) : Quiver.Total C :=
+    ⟨_, _, F.map ((ActionCategory.totalEquiv (Aut x) B).symm (g, v)).hom⟩
+  have hlr (v : B) : (a v).left = (a v).right ↔ g • v = v := by
+    simp only [a, ActionCategory.totalEquiv_symm_apply_left,
+      ActionCategory.totalEquiv_symm_apply_right, hobj, hfopen.injective.eq_iff]
+    exact eq_comm
+  rw [← hcentre g, mem_ineffectiveArrows_iff, ← (hbopen g).map_nhds_eq, Filter.eventually_map,
+    Filter.eventually_congr (.of_forall hlr), σ.map_eq_one_iff_mem_germKernel hsmul (z := z)]
+  exact MulAction.mem_germKernel
+
+/-- **Linear quotient charts of the coarse diffeology of a proper étale groupoid.** Under the
+hypotheses of `TauCeti.Diffeology.exists_isotropy_action_isInduction_of_proper_source_target`,
+with an inner product on the model space `E`, every object `x` has a coarse chart modelled on a
+finite linear quotient: there are a homomorphism `ρ` from the isotropy group `Aut x` to the general
+linear group of `E` with finite image `ρ.range` (since `Aut x` is finite, by
+`TauCeti.finite_aut_of_proper_source_target`), an open subset `B` of `E` containing `0` and
+invariant under `ρ.range`, and an induction `B / ρ.range → C / ≅` with D-open image sending
+the orbit of `0` to the class of `x`. So the coarse diffeology is locally diffeomorphic to
+quotients of open subsets of `E` by finite subgroups of its general linear group.
+
+An isotropy arrow `g` lies in the kernel of `ρ` exactly when it is ineffective, that is, induces
+the identity germ at `x`. For a topological groupoid these arrows form the ineffective kernel
+`TauCeti.ineffectiveKernel` at `x`, so the faithful linear group `ρ.range` is isomorphic to the
+quotient of `Aut x` by it, which is the isotropy group of `x` in the effective quotient
+(`TauCeti.quotientIneffectiveKernelMulEquivAut`). -/
+theorem exists_linear_quotient_isInduction_of_proper_source_target [T2Space (Quiver.Total C)]
+    (hp : IsProperMap (fun a : Quiver.Total C ↦ (a.left, a.right)))
+    (hs : IsLocalDiffeomorph 𝓘(ℝ, E') 𝓘(ℝ, E) ∞ (Quiver.Total.left : Quiver.Total C → C))
+    (ht : IsLocalDiffeomorph 𝓘(ℝ, E') 𝓘(ℝ, E) ∞ (Quiver.Total.right : Quiver.Total C → C))
+    (hu : Continuous fun y : C ↦ (⟨y, y, 𝟙 y⟩ : Quiver.Total C))
+    (hc : Continuous fun p : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
+      p.val.1.comp p.val.2 p.property)
+    (x : C) :
+    ∃ (ρ : Aut x →* (E →L[ℝ] E)ˣ) (B : SubMulAction ρ.range E) (h₀ : (0 : E) ∈ B)
+      (φ : orbitRel.Quotient ρ.range B → Quotient (isIsomorphicSetoid C)), Finite ρ.range ∧
+      (∀ g : Aut x, ρ g = 1 ↔ (⟨x, x, g.asIso.hom⟩ : Quiver.Total C) ∈ ineffectiveArrows C) ∧
+      IsOpen (B : Set E) ∧ φ (Quotient.mk _ ⟨0, h₀⟩) = Quotient.mk _ x ∧ IsInduction φ ∧
+      IsOpen[_root_.Diffeology.dTopology] (range φ) := by
+  obtain ⟨σ, B, _, z, φ, hz, hsmul, hker, hφx, hφ, hφo⟩ :=
+    exists_linear_isotropy_action_isInduction_of_proper_source_target hp hs ht hu hc x
+  let ρ : Aut x →* (E →L[ℝ] E)ˣ := σ.toMonoidHom.toHomUnits
+  -- The linear group `ρ.range` acts on `B` through the representation `σ`.
+  let Bs : SubMulAction ρ.range E := σ.subMulActionRange hsmul
+  have hBs : (Bs : Set E) = B := σ.coe_subMulActionRange hsmul
+  have hBo : IsOpen (Bs : Set E) := hBs ▸ B.isOpen
+  have h₀ : (0 : E) ∈ Bs := by
+    rw [← SetLike.mem_coe, hBs, ← hz]
+    exact z.property
+  -- `Bs` and `B` are the same subspace of `E`, with the same orbits.
+  let ι : DSmoothEquiv Bs B :=
+    ⟨Equiv.subtypeEquivRight (Set.ext_iff.mp hBs), dSmooth_subtype_val.subtype_mk _,
+      dSmooth_subtype_val.subtype_mk _⟩
+  -- By definition, `ι v` is `v` regarded as a point of `B`.
+  have hι (v : Bs) : (ι v : E) = v := rfl
+  -- The orbit lemma states its right side at `⟨v, v.property⟩`, which is `ι v` by `hι`.
+  have hrel (v w : Bs) : orbitRel ρ.range Bs v w ↔ orbitRel (Aut x) B (ι v) (ι w) := by
+    convert σ.orbitRel_subMulActionRange_iff hsmul v w using 2 <;> exact Subtype.ext (hι _)
+  let e := ι.quotientCongr hrel
+  -- The basepoint `0` of `Bs` corresponds to the basepoint `z` of `B`.
+  have hιz : ι ⟨0, h₀⟩ = z := Subtype.ext ((hι _).trans hz.symm)
+  have := finite_aut_of_proper_source_target hp hs.isLocalHomeomorph x
+  refine ⟨ρ, Bs, h₀, φ ∘ e, .of_surjective _ ρ.rangeRestrict_surjective, fun g ↦ ?_, hBo,
+    ?_, hφ.comp e.isInduction, ?_⟩
+  · rw [← hker, ← Units.val_eq_one, MonoidHom.coe_toHomUnits, ContRepresentation.toMonoidHom_apply]
+  · rw [Function.comp_apply, DSmoothEquiv.quotientCongr_mk, hιz, hφx]
+  · rw [range_comp, EquivLike.range_eq_univ, image_univ]
+    exact hφo
+
+end LinearQuotient
 
 end TauCeti.Diffeology
 

@@ -302,13 +302,13 @@ def exteriorCovariantDerivativeTwo :
     apply SmoothBundleForm.ext
     intro x v
     simpa only [Submodule.coe_add, exteriorTwoAlternating_apply, Pi.add_apply,
-      ContinuousAlternatingMap.add_apply] using
+      _root_.add_apply] using
       exteriorTwoValue_add cov covT α β x (v 0) (v 1) (v 2)
   map_smul' c α := by
     apply SmoothBundleForm.ext
     intro x v
     simpa only [Submodule.coe_smul, exteriorTwoAlternating_apply, Pi.smul_apply,
-      ContinuousAlternatingMap.smul_apply, RingHom.id_apply] using
+      _root_.smul_apply, RingHom.id_apply] using
       exteriorTwoValue_smul cov covT c α x (v 0) (v 1) (v 2)
 
 /-- The intrinsic formula for exterior covariant differentiation on three vector fields
@@ -366,7 +366,7 @@ theorem exteriorCovariantDerivativeTwo_curvatureForm [FiniteDimensional ℝ F] :
     exteriorTwoAlternating_apply, exteriorTwoValue, hΩ,
     ← cov.derivCurvatureTensorCLM_eq_hom covT x, derivCurvatureTensorCLM_apply,
     curvatureTensorCLM_apply, Pi.zero_apply,
-    Submodule.coe_zero, ContinuousAlternatingMap.coe_zero, zero_apply, add_apply]
+    Submodule.coe_zero, zero_apply, add_apply]
   have h := congrArg (fun A ↦ A s)
     (cov.derivCurvatureTensor_cyclic_eq_neg_torsion covT x (v 0) (v 1) (v 2))
   simp only [LinearMap.add_apply, LinearMap.neg_apply] at h

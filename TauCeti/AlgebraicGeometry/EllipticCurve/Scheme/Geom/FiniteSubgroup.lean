@@ -132,8 +132,9 @@ theorem IsFiberwiseInjective.exists_grpObj_isMonHom_pointsDivisor (hφ : E.IsFib
     have h : (Scheme.Pullback.openCoverOfLeftRight 𝒰 𝒰 D.hom D.hom).f (a, b) ≫
         ((i ⊗ₘ i) ≫ μ[Over.mk E.structureMap]).left =
         pullback.fst ((s a).left ≫ D.hom) ((s b).left ≫ D.hom) ≫ (φ (a * b)).left := by
-      have h := TauCeti.CategoryTheory.Over.pullback_map_comp_mul_left i (s a) (s b)
-      rw [hs a, hs b, ← map_mul] at h
+      have h := Over.pullback_map_eq_fst_comp_lift_left_assoc (s a) (s b)
+        ((i ⊗ₘ i) ≫ μ[Over.mk E.structureMap]).left
+      rw [← Over.comp_left, lift_map_assoc, ← Hom.mul_def, hs a, hs b, ← map_mul] at h
       exact h
     rw [h]
     exact (E.pointsDivisor_le_ker φ (a * b)).trans (Scheme.Hom.le_ker_comp _ _)

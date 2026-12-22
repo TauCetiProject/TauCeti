@@ -83,6 +83,14 @@ theorem oscillatorGeneratingFunction_apply (t : ℝ) (x : ℝ × ℝ) :
       (2 * x.1 * x.2 - (x.1 ^ 2 + x.2 ^ 2) * Real.cos t) / (2 * Real.sin t) :=
   (rfl)
 
+/-- At a quarter period the oscillator generating function is `S(q, Q) = q Q`. -/
+theorem oscillatorGeneratingFunction_pi_div_two :
+    oscillatorGeneratingFunction (Real.pi / 2) = fun x ↦ x.1 * x.2 := by
+  funext x
+  simp only [oscillatorGeneratingFunction_apply, Real.cos_pi_div_two, mul_zero, sub_zero,
+    Real.sin_pi_div_two, mul_one]
+  ring
+
 /-- For fixed time the generating function is smooth in both position variables. -/
 theorem contDiff_oscillatorGeneratingFunction {n : WithTop ℕ∞} (t : ℝ) :
     ContDiff ℝ n (oscillatorGeneratingFunction t) :=

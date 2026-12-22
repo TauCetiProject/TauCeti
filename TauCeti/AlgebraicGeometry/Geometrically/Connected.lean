@@ -12,10 +12,11 @@ import Mathlib.AlgebraicGeometry.ResidueField
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Topology.Connected.CardComponents
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 import TauCeti.Topology.ConnectedComponents
 
 /-!
-# Geometric connectedness: affine products and rational points
+# Geometric connectedness: affine products, rational points and surjective descent
 
 This file proves that the spectrum of a tensor product of commutative algebras is geometrically
 connected when the spectra of both factors are geometrically connected and universally open over
@@ -27,6 +28,11 @@ section of its structure morphism, is geometrically connected. The rational poin
 separable quadratic extension `L` of `k`, the connected scheme `Spec L` becomes two points over
 `L`. Smooth connected schemes with a rational point are therefore geometrically integral
 (`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`).
+
+Finally, it proves that geometric connectedness descends along surjective morphisms: if `f ≫ g`
+is geometrically connected and `f` is surjective, then `g` is geometrically connected. In
+particular a retract over `S` of a geometrically connected scheme over `S` is geometrically
+connected.
 
 ## Implementation notes
 
@@ -45,6 +51,12 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   with geometrically connected, universally open spectra is geometrically connected.
 * `TauCeti.geometricallyConnected_of_section`: a connected scheme over a field with a rational
   point is geometrically connected.
+* `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
+  connected and `f` is surjective, then `g` is geometrically connected. In particular a retract of
+  a geometrically connected scheme over `S` is geometrically connected over `S`.
+* `AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`: a morphism
+  whose base changes along field-valued points are isomorphisms on global functions is
+  geometrically connected.
 
 ## References
 
@@ -57,9 +69,9 @@ public section
 open CategoryTheory Limits AlgebraicGeometry
 open scoped TensorProduct
 
-namespace TauCeti
-
 universe u
+
+namespace TauCeti
 
 /-- Geometric connectedness of morphisms of schemes respects isomorphisms, being stable under
 base change. -/
@@ -146,3 +158,35 @@ theorem geometricallyConnected_of_section (hs : s ≫ f = 𝟙 _) : Geometricall
 end RationalPoint
 
 end TauCeti
+
+namespace AlgebraicGeometry
+
+/-- **Geometric connectedness descends along surjections.** If `f ≫ g` is geometrically connected
+and `f` is surjective, then `g` is geometrically connected: every geometric fibre of `g` is the
+image of the corresponding connected fibre of `f ≫ g` under the base change of `f`, which is
+again surjective. -/
+theorem GeometricallyConnected.of_comp_surjective {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    [GeometricallyConnected (f ≫ g)] [Surjective f] : GeometricallyConnected g := by
+  refine ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩
+  have : ConnectedSpace (pullback (f ≫ g) y : Scheme.{u}) :=
+    pullback_of_geometrically GeometricallyConnected.geometrically_connectedSpace _ _
+  have : ConnectedSpace (pullback f (pullback.fst g y) : Scheme.{u}) :=
+    (pullbackRightPullbackFstIso g y f).hom.homeomorph.connectedSpace_iff.mpr inferInstance
+  exact (pullback.snd f (pullback.fst g y)).surjective.connectedSpace
+    (pullback.snd f (pullback.fst g y)).continuous
+
+/-- A morphism `f : X ⟶ S` is geometrically connected if, for every field-valued point
+`y : Spec K ⟶ S`, the base change `X ×_S Spec K ⟶ Spec K` is an isomorphism on global functions:
+then the global functions of `X ×_S Spec K` are `K`, a local ring, so it is connected. -/
+theorem GeometricallyConnected.of_forall_isIso_appTop_pullback_snd {X S : Scheme.{u}}
+    {f : X ⟶ S}
+    (H : ∀ (K : Type u) [Field K] (y : Spec (.of K) ⟶ S), IsIso (pullback.snd f y).appTop) :
+    GeometricallyConnected f := by
+  refine ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩
+  have := H K y
+  let e : CommRingCat.of K ≅ Γ(pullback f y, ⊤) :=
+    (Scheme.ΓSpecIso (.of K)).symm ≪≫ asIso (pullback.snd f y).appTop
+  have : IsLocalRing Γ(pullback f y, ⊤) := e.commRingCatIsoToRingEquiv.isLocalRing
+  exact Scheme.connectedSpace_of_isLocalRing_Γ _
+
+end AlgebraicGeometry

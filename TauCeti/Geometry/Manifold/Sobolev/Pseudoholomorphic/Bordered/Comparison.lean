@@ -145,8 +145,8 @@ private theorem continuousOn_chartPushforward_chart (J₀ : SmoothAlmostComplexS
       (φ.continuousOn_extend_symm.mono inter_subset_left) fun _ hz ↦ hz.2.1)
         fun _ hz ↦ by simpa using hz.2.2)
   refine ((J₀.toContMDiff ℓ).contDiffOn_chartPushforward
-    (ψ.contMDiffOn_extendTrans hψ (Ψ := Homeomorph.refl E) contDiff_id)
-    (ψ.contMDiffOn_extendTrans_symm hψ (Ψ := Homeomorph.refl E) contDiff_id)
+    (ψ.contMDiffOn_extendTrans hψ (Ψ := Homeomorph.refl E) contDiff_id.contDiffOn)
+    (ψ.contMDiffOn_extendTrans_symm hψ (Ψ := Homeomorph.refl E) contDiff_id.contDiffOn)
       le_top).continuousOn.comp hc fun _ hz ↦ ?_
   exact (ψ.extendTrans I (Homeomorph.refl E)).map_source (by simpa using hz.2.2)
 
@@ -189,10 +189,10 @@ private theorem isPseudoholomorphicAt_of_fderivWithin_chart
     exact mem_chart_source H (u x)
   have hcr := ((J₀.toContMDiff ℓ).fderivWithin_chart_comp_add_eq_zero_iff hg
     (closedUpperHalfPlaneModel.uniqueDiffOn _ (mem_range_self _)) (hgz ▸ huψ)
-    (hgz ▸ (ψ.contMDiffAt_extendTrans hψ contDiff_id (mem_chart_source H (u x))).mdifferentiableAt
-      (by simp))
-    (hgz ▸ (ψ.contMDiffAt_extendTrans_symm hψ contDiff_id (ψ'.map_source huψ)).mdifferentiableAt
-      (by simp))).1 h
+    (hgz ▸ (ψ.contMDiffAt_extendTrans hψ contDiff_id.contDiffAt
+      (mem_chart_source H (u x))).mdifferentiableAt (by simp))
+    (hgz ▸ (ψ.contMDiffAt_extendTrans_symm hψ contDiff_id.contDiffAt
+      (ψ'.map_source huψ)).mdifferentiableAt (by simp))).1 h
   rw [hgz] at hcr
   refine isPseudoholomorphicAt_iff_mfderiv.2 ⟨hud, fun (w : ℂ) ↦ ?_⟩
   rw [SmoothAlmostComplexStructure.ofBorderedHolomorphic_apply, smul_eq_mul,
@@ -300,8 +300,8 @@ private theorem isWeakCauchyRiemannOn_chart_of_isPseudoholomorphicOn
     (hs.mem_nhds hzU.2.1)
   -- Compose the equation `du ∘ j = J₀ ∘ du` at `x` with the derivative of the inverse chart.
   refine ((J₀.toContMDiff ℓ).fderiv_chart_comp_add_eq_zero_iff (hux.comp z hφs) hy
-    ((ψ.contMDiffAt_extendTrans hψ contDiff_id hzU.2.2).mdifferentiableAt (by simp))
-    ((ψ.contMDiffAt_extendTrans_symm hψ contDiff_id (ψ'.map_source hy)).mdifferentiableAt
+    ((ψ.contMDiffAt_extendTrans hψ contDiff_id.contDiffAt hzU.2.2).mdifferentiableAt (by simp))
+    ((ψ.contMDiffAt_extendTrans_symm hψ contDiff_id.contDiffAt (ψ'.map_source hy)).mdifferentiableAt
       (by simp))).2 fun w ↦ ?_
   have hc := hpx.mfderiv_apply_commute
     (mfderiv 𝓘(ℝ, ℂ) closedUpperHalfPlaneModel (φ.extend closedUpperHalfPlaneModel).symm z w)

@@ -38,8 +38,8 @@ height-one primes, so the completion condition is vacuous there.
 For the monoid algebra `Λ = A[G]`, local freeness of rank one says that every completion has a
 normal basis: an `𝒪_v`-basis indexed by `G` whose elements are the translates `g • b₁` of one
 element. Over `Λ = A`, a nonzero ideal of `A` is locally free of rank one, since its completions
-are nonzero ideals of the discrete valuation rings `𝒪_v`; a nonprincipal ideal is not free, so
-local freeness does not imply freeness.
+are nonzero ideals of the discrete valuation rings `𝒪_v`; a nonprincipal ideal is not free
+(`Ideal.isPrincipal_of_free`), so local freeness does not imply freeness.
 
 ## Main definitions
 
@@ -65,8 +65,6 @@ local freeness does not imply freeness.
   rank one is the existence of a normal basis of every completion.
 * `TauCeti.LocallyFree.isLocallyFreeOfRank_one_of_ne_bot`: a nonzero ideal of `A` is locally
   free of rank one over `A`.
-* `TauCeti.LocallyFree.not_free_of_not_isPrincipal`: a nonprincipal ideal is not free, so local
-  freeness does not imply freeness.
 
 ## References
 
@@ -247,7 +245,7 @@ theorem isLocallyFreeOfRank_one_groupRing_iff :
     have hψ : ψ.restrictScalars (v.adicCompletionIntegers K) =
         ((tensorBasis A G _).equiv b (.refl G)).toLinearMap :=
       (tensorBasis A G _).ext fun g ↦ by
-        rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_coe, Basis.equiv_apply,
+        rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, Basis.equiv_apply,
           Equiv.refl_apply, hb, tensorBasis_apply, map_smul,
           CentralBaseChange.freeHomEquiv_symm_apply_tmul_single]
     have hbij : Function.Bijective ψ := by
@@ -279,7 +277,7 @@ theorem isLocallyFreeOfRank_one_of_ne_bot {I : Ideal A} (hI : I ≠ ⊥) :
       have : f (1 ⊗ₜ ⟨a, ha⟩) ∈ LinearMap.range f := LinearMap.mem_range_self f _
       rw [hx, Submodule.span_singleton_eq_bot.mpr rfl, Submodule.mem_bot] at this
       simp only [f, LinearMap.coe_comp, Function.comp_apply, LinearMap.baseChange_tmul,
-        Submodule.coe_subtype, LinearEquiv.coe_coe, AlgebraTensorModule.rid_tmul,
+        Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, AlgebraTensorModule.rid_tmul,
         Algebra.smul_def, mul_one] at this
       exact ha0 (FaithfulSMul.algebraMap_injective A _ (this.trans (map_zero _).symm))
     -- `𝒪_v ⊗[A] I ≃ range f = (x) ≃ 𝒪_v ≃ 𝒪_v ⊗[A] A¹`, and `𝒪_v`-linear maps are
@@ -293,16 +291,6 @@ theorem isLocallyFreeOfRank_one_of_ne_bot {I : Ideal A} (hI : I ≠ ⊥) :
         (LinearEquiv.toSpanNonzeroSingleton _ _ x hx0).symm.trans <|
           (AlgebraTensorModule.rid A _ _).symm.trans
             ((LinearEquiv.funUnique (Fin 1) A A).symm.baseChange A _ _ _)⟩
-
-omit [IsDedekindDomain A] in
-/-- **Local freeness does not imply freeness.** A nonprincipal ideal `I` of `A` is not a free
-`A`-module. Over a Dedekind domain it is still locally free of rank one, by
-`isLocallyFreeOfRank_one_of_ne_bot`. -/
-theorem not_free_of_not_isPrincipal [Nontrivial A] {I : Ideal A} (hI : ¬I.IsPrincipal) :
-    ¬Module.Free A I :=
-  -- A free ideal has rank at most one, hence is principal.
-  fun _ ↦ hI <|
-    (Submodule.rank_le_one_iff_isPrincipal I).mp ((Submodule.rank_le I).trans_eq (rank_self A))
 
 end Ideal
 

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.BoundedVariation.Space
 import TauCeti.Analysis.BoundedVariation.Convolution
 import TauCeti.Analysis.Calculus.FDeriv.NormComparison
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 /-!
 # Lipschitz composition of functions of bounded variation
@@ -64,16 +65,8 @@ private theorem totalVariationOn_comp_le_of_isCompact_closure
   obtain ⟨w, hw, hconv, hvar⟩ := exists_mollifier_seq_of_isCompact_closure hu hc hsub
   -- The Lipschitz estimate transports convergence in local `L¹` through `g`.
   have hlim (A : Set E) (hA : IsCompact A) (hAΩ' : A ⊆ Ω') :
-      Tendsto (fun n => ∫⁻ x in A, ‖(g ∘ w n) x - (g ∘ u) x‖ₑ ∂μ) atTop (𝓝 0) := by
-    have hlim := hconv A hA (hAΩ'.trans subset_closure)
-    have hscale := ENNReal.Tendsto.const_mul hlim (a := (C : ℝ≥0∞))
-      (Or.inr ENNReal.coe_ne_top)
-    rw [mul_zero] at hscale
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hscale
-      (fun _ => zero_le) fun n => ?_
-    rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-    exact lintegral_mono fun x => by
-      simpa only [Function.comp_apply, ← eDist_eq_eNorm_sub] using hg (w n x) (u x)
+      Tendsto (fun n => ∫⁻ x in A, ‖(g ∘ w n) x - (g ∘ u) x‖ₑ ∂μ) atTop (𝓝 0) :=
+    hg.tendsto_lintegral_enorm_comp_sub (hconv A hA (hAΩ'.trans subset_closure))
   -- Lower semicontinuity passes the smooth-inner-function estimate to `u`.
   have hli (n : ℕ) : LocallyIntegrableOn (g ∘ w n) Ω' μ :=
     (hg.continuous.comp (hw n).continuous).locallyIntegrable.locallyIntegrableOn _

@@ -127,7 +127,7 @@ theorem exists_comp_eq_of_finitePresentation [DirectedSystem G (f · · ·)]
   refine ⟨j, K.liftQ (f i j hij ∘ₗ w) hle ∘ₗ e.toLinearMap, LinearMap.ext fun x ↦ ?_⟩
   obtain ⟨y, hy⟩ := K.mkQ_surjective (e x)
   have hwy := LinearMap.congr_fun hw y
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hwy ⊢
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hwy ⊢
   rw [← hy, Submodule.mkQ_apply, Submodule.liftQ_apply, LinearMap.comp_apply, hφf, hwy, hy,
     LinearEquiv.symm_apply_apply]
 
@@ -218,7 +218,7 @@ theorem exists_lTensor_map_eq_of_lTensor_map_of_eq {i : ι} {x y : P ⊗[R] (G i
     (by
       have h₁x := LinearMap.congr_fun h₁ x
       have h₁y := LinearMap.congr_fun h₁ y
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h₁x h₁y
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h₁x h₁y
       rw [h₁x, h₁y, h])
   -- Then pass to a stage `j` in the left factor, inside `(P ⊗ Gⱼ) ⊗ Gₖ`.
   let e := directLimitRight f P

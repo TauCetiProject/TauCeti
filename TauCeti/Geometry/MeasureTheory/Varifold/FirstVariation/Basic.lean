@@ -54,8 +54,14 @@ supported continuous function on `W × G(E, k)`). In the degenerate dimensions, 
 ## Main results
 
 * `Euclidean.abs_tangentialDivergence_le`: `|div_P X (x)| ≤ k ‖DX(x)‖` for `P ∈ G(E, k)`.
+* `Euclidean.tangentialDivergence_spanLine`: along the line `span {w}` of a unit vector `w`,
+  `div_P X (x) = ⟪w, DX(x) w⟫`.
 * `Euclidean.tangentialDivergence_comp_sub`, `Euclidean.tangentialDivergence_comp_smul`: the
   tangential divergence of a translated or rescaled vector field.
+* `Euclidean.tangentialDivergence_smul`: the product rule
+  `div_P (g X) (x) = g(x) div_P X (x) + Dg(x) (P X(x))`.
+* `Euclidean.tangentialDivergence_sub_const`: the position field `y ↦ y - a` has tangential
+  divergence `k` along every plane of `G(E, k)`.
 * `Euclidean.firstVariation_apply`: `δV(X) = ∫ div_P X (x) dV(x, P)`.
 * `Euclidean.firstVariation_map_apply`: the first variation of the image `ν.map f` of a measure
   under a proper map `f`, as an integral against `ν`.
@@ -78,7 +84,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set TopologicalSpace Filter Module
-open scoped Distributions Topology NNReal CompactlySupported
+open scoped Distributions Topology NNReal CompactlySupported InnerProductSpace
 
 namespace Euclidean
 
@@ -181,6 +187,35 @@ theorem tangentialDivergence_of_mem_grassmannian_finrank {P : E →L[ℝ] E}
     tangentialDivergence X x P = LinearMap.trace ℝ E (fderiv ℝ X x : E →ₗ[ℝ] E) := by
   have hP1 : P = 1 := by rwa [grassmannian_finrank, mem_singleton_iff] at hP
   simp [tangentialDivergence_def, hP1, Module.End.one_eq_id]
+
+/-- Along the line `span {w}` of a unit vector `w`, the tangential divergence is
+`⟪w, DX(x) w⟫`. -/
+theorem tangentialDivergence_spanLine (X : E → E) (x : E) {w : E} (hw : w ≠ 0) (h : ‖w‖ = 1) :
+    tangentialDivergence X x (grassmannian.spanLine ℝ w hw) = ⟪w, fderiv ℝ X x w⟫_ℝ := by
+  rw [tangentialDivergence_def, grassmannian.coe_spanLine_of_norm_eq_one hw h,
+    ContinuousLinearMap.toLinearMap_comp, LinearMap.trace_comp_comm',
+    ← ContinuousLinearMap.toLinearMap_comp, InnerProductSpace.comp_rankOne,
+    InnerProductSpace.trace_rankOne]
+
+/-- **The product rule for the tangential divergence**: for a scalar function `g` and a vector
+field `X`, both differentiable at `x`, `div_P (g X) (x) = g(x) div_P X (x) + Dg(x) (P X(x))`. -/
+theorem tangentialDivergence_smul {g : E → ℝ} {X : E → E} {x : E} (hg : DifferentiableAt ℝ g x)
+    (hX : DifferentiableAt ℝ X x) (P : E →L[ℝ] E) :
+    tangentialDivergence (fun y ↦ g y • X y) x P =
+      g x * tangentialDivergence X x P + fderiv ℝ g x (P (X x)) := by
+  rw [tangentialDivergence_def, tangentialDivergence_def, fderiv_fun_smul hg hX]
+  have h : P ∘L (g x • fderiv ℝ X x + (fderiv ℝ g x).smulRight (X x)) =
+      g x • (P ∘L fderiv ℝ X x) + (fderiv ℝ g x).smulRight (P (X x)) := by
+    ext v
+    simp
+  rw [h]
+  simp
+
+/-- Along a plane of `G(E, k)`, the position field `y ↦ y - a` has tangential divergence `k`. -/
+theorem tangentialDivergence_sub_const {P : E →L[ℝ] E} (hP : P ∈ grassmannian ℝ E k) (a x : E) :
+    tangentialDivergence (fun y ↦ y - a) x P = k := by
+  rw [tangentialDivergence_def, fderiv_sub_const, fderiv_fun_id, ContinuousLinearMap.comp_id,
+    grassmannian.trace_eq hP]
 
 /-! ### The first variation -/
 

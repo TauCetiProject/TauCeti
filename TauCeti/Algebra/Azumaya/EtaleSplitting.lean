@@ -49,7 +49,7 @@ each splits `R`, that is `B i ⊗[A] R ≃ₐ[B i] Matrix n n (B i)`, then the p
 affine étale cover to a single algebra in Grothendieck, *Le groupe de Brauer I*,
 Théorème 5.1. -/
 theorem etale_matrix_splitting_of_finite_cover {A R ι : Type*} [CommRing A]
-    [Semiring R] [Algebra A R] {n : Type*} [Fintype n] [DecidableEq n] [Finite ι]
+    [Semiring R] [Algebra A R] {n : Type*} [Fintype n] [Finite ι]
     {B : ι → Type*} [∀ i, CommRing (B i)] [∀ i, Algebra A (B i)] [∀ i, Algebra.Etale A (B i)]
     (hcover : ∀ p : PrimeSpectrum A, ∃ i, ∃ q : PrimeSpectrum (B i),
       q.asIdeal.comap (algebraMap A (B i)) = p.asIdeal)

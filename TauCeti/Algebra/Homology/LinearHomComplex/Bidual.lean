@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
-public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.Dual.Basis
 public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
 
 /-!
@@ -16,7 +16,8 @@ Let `K` be a cochain complex of modules over a commutative ring `R`. Its dual co
 `K∨ = Hom(K, R)` (`CochainComplex.linearDual`) is Mathlib's Hom complex into `R` placed in degree
 `0`. Its term of degree `n` is the dual of `K⁻ⁿ` (`CochainComplex.linearDualXEquiv`), and its
 differential is `d f = (-1)^(n + 1) f ∘ d_K` on a form `f` of degree `n`
-(`CochainComplex.linearDualXEquiv_d_apply`).
+(`CochainComplex.linearDualXEquiv_d_apply`), expanded in a dual basis by
+`CochainComplex.linearDual_d_linearDualXEquiv_symm_eq_sum`.
 
 Evaluation `x ↦ (f ↦ f x)` sends `Kᵖ` to the linear forms on `(K∨)⁻ᵖ`, that is, to the term of
 degree `p` of the double dual `K∨∨` (`CochainComplex.bidualEval`). With this sign convention for
@@ -38,6 +39,9 @@ basic properties; the tensor identifications are not treated here.
 * `CochainComplex.isIso_bidualHom_iff`: the bidual map is an isomorphism of complexes exactly when
   every term of `K` is a reflexive module, for instance a finitely generated projective one
   (`CochainComplex.isIso_bidualHom`), such as a free module of rank one.
+* `CochainComplex.positiveBidualIso`: the signed bidual isomorphism `(-1)ⁿ j : K ≅ K∨∨`, which
+  is the unsigned evaluation on elements of degree `-n`
+  (`CochainComplex.linearDualXEquiv_positiveBidualIso_hom_f_apply`).
 
 The dual complex, its differential and the identification of its terms with cochains are those of
 Mathlib's `CochainComplex.HomComplex` and `CochainComplex.HomComplex.Cochain.toSingleLinearEquiv`.
@@ -100,6 +104,25 @@ theorem linearDualXEquiv_d_apply {p p' n n' : ℤ} (h : p + n = 0) (h' : p' + n'
   rw [linearDualXEquiv_symm_apply, linearHomComplex_d_hom_apply,
     Cochain.δ_toSingleMk (h' := h')]
   simp
+
+/-- **The differential of the dual complex on a basis.** For a form `f` on `Kᵖ`, of degree `-p`,
+and a finite basis `(bⱼ)` of `Kᵖ⁻¹` with dual basis `(bⱼ*)`, the differential is
+`d f = (-1)^(-p + 1) ∑ⱼ f(d bⱼ) • bⱼ*`. -/
+theorem linearDual_d_linearDualXEquiv_symm_eq_sum {p : ℤ} {κ : Type*} [Fintype κ]
+    (b : Module.Basis κ R (K.X (p - 1))) (f : Module.Dual R (K.X p)) :
+    ((linearDual R K).d (-p) (-p + 1)).hom ((linearDualXEquiv K (add_neg_cancel p)).symm f) =
+      (-p + 1).negOnePow • ∑ j, f ((K.d (p - 1) p).hom (b j)) •
+        (linearDualXEquiv K (show p - 1 + (-p + 1) = 0 by omega)).symm (b.coord j) := by
+  have h' : p - 1 + (-p + 1) = 0 := by omega
+  apply (linearDualXEquiv K h').injective
+  rw [Units.smul_def, map_zsmul, map_sum]
+  simp only [map_smul, LinearEquiv.apply_symm_apply]
+  have hsum := b.sum_dual_apply_smul_coord (f ∘ₗ (K.d (p - 1) p).hom)
+  simp only [LinearMap.comp_apply] at hsum
+  rw [hsum]
+  ext x
+  rw [linearDualXEquiv_d_apply (add_neg_cancel p) h', LinearEquiv.apply_symm_apply,
+    Units.smul_def, LinearMap.smul_apply, LinearMap.comp_apply]
 
 /-- Precomposition by a morphism `φ : K ⟶ L` acts on the dual complexes by the transpose of `φ`. -/
 theorem linearDualXEquiv_linearHomComplexPrecomp_f_apply (φ : K ⟶ L) {p n : ℤ} (h : p + n = 0)
@@ -231,5 +254,41 @@ theorem linearDualXEquiv_inv_bidualHom_f_apply [∀ p, Module.IsReflexive R (K.X
   conv_rhs => rw [← Iso.inv_hom_id_apply (HomologicalComplex.Hom.isoApp (asIso (bidualHom K)) p) y]
   rw [HomologicalComplex.Hom.isoApp_hom, HomologicalComplex.Hom.isoApp_inv, asIso_hom, asIso_inv,
     linearDualXEquiv_bidualHom_f_apply, smul_smul, Int.units_mul_self, one_smul]
+
+section Positive
+
+variable [∀ p, Module.IsReflexive R (K.X p)]
+
+variable (K) in
+/-- The **positive bidual map** `(-1)ⁿ j : K ≅ K∨∨`, the chain-compatible bidual map
+`CochainComplex.bidualHom` times `(-1)ⁿ`, for a complex of reflexive modules. On an element of
+degree `-n`, such as a basis vector of a line of homological degree `n`, it is the unsigned
+evaluation `ξ ↦ ξ(e)` (`CochainComplex.linearDualXEquiv_positiveBidualIso_hom_f_apply`). -/
+def positiveBidualIso (n : ℤ) : K ≅ linearDual R (linearDual R K) :=
+  n.negOnePow • asIso (bidualHom K)
+
+variable (K) in
+/-- The positive bidual map is `(-1)ⁿ` times the chain-compatible bidual map. -/
+theorem positiveBidualIso_hom (n : ℤ) :
+    (positiveBidualIso K n).hom = n.negOnePow • bidualHom K :=
+  Preadditive.smul_iso_hom _ _
+
+variable (K) in
+/-- The inverse of the positive bidual map is `(-1)ⁿ` times the inverse of the chain-compatible
+bidual map. -/
+theorem positiveBidualIso_inv (n : ℤ) :
+    (positiveBidualIso K n).inv = n.negOnePow • inv (bidualHom K) := by
+  rw [positiveBidualIso, Preadditive.smul_iso_inv, Int.units_inv_eq_self, asIso_inv]
+
+/-- The positive bidual map sends `x` of degree `p` to the form `ξ ↦ (-1)^(n + p) ξ(x)`, which is
+`ξ ↦ ξ(x)` when `p = -n`. -/
+theorem linearDualXEquiv_positiveBidualIso_hom_f_apply (n : ℤ) {p q : ℤ} (h' : q + p = 0)
+    (x : K.X p) (f : (linearDual R K).X q) :
+    linearDualXEquiv (linearDual R K) h' (((positiveBidualIso K n).hom.f p).hom x) f =
+      (n + p).negOnePow • linearDualXEquiv K (by omega) f x := by
+  simpa [positiveBidualIso_hom, Int.negOnePow_add, mul_smul] using
+    linearDualXEquiv_bidualHom_f_apply h' x f
+
+end Positive
 
 end CochainComplex

@@ -7,9 +7,15 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Evaluation
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
+public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
+import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # The sheaf associated with a tensor product of modules
@@ -33,6 +39,10 @@ at `N = R`, hence everywhere (`TauCeti.ModuleCat.isIso_of_isIso_app_self`).
   comparisons are the identification `AlgebraicGeometry.tildeSelf` of `R~` with `𝒪_{Spec R}`;
 * `TauCeti.AlgebraicGeometry.tilde_μ_app_top_toOpen`: on global sections, the tensor comparison
   sends the product of the sections `m` and `n` to the section `m ⊗ₜ n`.
+
+* `tildeBraided` and `moduleSpecΓFunctorLaxBraided` equip sheafification and global sections
+  with braided structures.
+* `TauCeti.AlgebraicGeometry.isMonoidal_toTildeΓNatIso_hom`: the adjunction unit is monoidal.
 
 ## References
 
@@ -61,8 +71,8 @@ private def forgetSpec :
     (Spec R).Modules ⥤ PresheafOfModulesOfCommRing.{u} (Spec R).presheaf :=
   _root_.SheafOfModules.forget _
 
-private instance : (forgetSpec (R := R)).LaxMonoidal :=
-  SheafOfModules.forgetLaxMonoidal (Spec R).sheaf
+private instance : (forgetSpec (R := R)).LaxBraided :=
+  SheafOfModules.forgetLaxBraided (Spec R).sheaf
 
 /-- Global sections of `𝒪_{Spec R}`-modules, as a composite of lax monoidal functors: sections
 over `⊤` of the underlying presheaf of modules, with scalars restricted along `R ≅ Γ(Spec R, ⊤)`.
@@ -71,9 +81,21 @@ private def globalSections : (Spec R).Modules ⥤ ModuleCat.{u} R :=
   forgetSpec ⋙ PresheafOfModulesOfCommRing.evaluation (R := (Spec R).presheaf) (.op ⊤) ⋙
     ModuleCat.restrictScalars (Scheme.ΓSpecIso R).inv.hom
 
-private instance : (globalSections (R := R)).LaxMonoidal := by
+private instance : (globalSections (R := R)).LaxBraided := by
   unfold globalSections
   infer_instance
+
+private lemma forgetSpec_map_app'_apply {A B : (Spec R).Modules} (f : A ⟶ B)
+    (U : (Spec R).Opens) (x : (forgetSpec.obj A).obj (.op U)) :
+    (forgetSpec.map f).app' (.op U) x = f.app U x :=
+  -- `forgetSpec` forgets to `f.val`, whose `U`-component acts as `f.app U` on sections.
+  rfl
+
+private lemma globalSections_map_apply {A B : (Spec R).Modules} (f : A ⟶ B)
+    (x : globalSections.obj A) :
+    globalSections.map f x = f.app ⊤ x :=
+  -- `globalSections` evaluates on `⊤` and restricts scalars, leaving `f.app ⊤` unchanged.
+  rfl
 
 private lemma globalSections_ε_apply (r : R) :
     ε (globalSections (R := R)) r = (Scheme.ΓSpecIso R).inv r := by
@@ -91,24 +113,19 @@ private instance : IsIso (ε (globalSections (R := R))) := by
 /-- Mathlib's global sections functor agrees with `globalSections`: both are the sections over
 `⊤`, with the same action of `R`. -/
 private def moduleSpecΓFunctorIso : moduleSpecΓFunctor (R := R) ≅ globalSections :=
-  NatIso.ofComponents (fun M ↦
-    let e : moduleSpecΓFunctor.obj M ≃ₗ[R] globalSections.obj M :=
-      { AddEquiv.refl _ with
-        map_smul' := fun r x ↦ by
-          -- `moduleSpecΓFunctor` lets `R` act through the restriction of `Γ(Spec R, ⊤)` along the
-          -- endomorphism of `⊤` given by initiality, which is the identity.
-          have h : ((Spec R).ringCatSheaf.obj.map
-              ((initialOpOfTerminal isTerminalTop).to (.op ⊤))).hom = RingHom.id _ := by
-            rw [IsInitial.to_self, CategoryTheory.Functor.map_id]
-            rfl
-          exact congrArg (fun f : _ →+* _ ↦ f ((Scheme.ΓSpecIso R).inv.hom r) •
-            (show M.val.obj (.op ⊤) from x)) h }
-    e.toModuleIso)
-    (fun _ ↦ by ext; rfl)
+  NatIso.ofComponents
+    (fun M ↦ (M.moduleSpecΓAddEquiv.toLinearEquiv M.moduleSpecΓAddEquiv_smul).toModuleIso)
+    fun f ↦ ModuleCat.hom_ext <| LinearMap.ext f.moduleSpecΓAddEquiv_naturality
 
 /-- The tilde--global sections adjunction, with right adjoint the lax monoidal `globalSections`. -/
 private def tildeAdjunction : tilde.functor R ⊣ globalSections :=
   tilde.adjunction.ofNatIsoRight moduleSpecΓFunctorIso
+
+private lemma tildeAdjunction_unit_apply (M : ModuleCat.{u} R) (m : M) :
+    tildeAdjunction.unit.app M m = tilde.toOpen M ⊤ m := by
+  simp only [tildeAdjunction, moduleSpecΓFunctorIso, Adjunction.ofNatIsoRight_unit,
+    NatTrans.comp_app, Functor.whiskerLeft_app, ConcreteCategory.comp_apply]
+  exact Scheme.Modules.moduleSpecΓAddEquiv_toOpen_top M m
 
 private lemma isIso_η :
     letI := (tildeAdjunction (R := R)).leftAdjointOplaxMonoidal
@@ -154,7 +171,27 @@ def tildeMonoidal : (tilde.functor R).Monoidal :=
   haveI := isIso_δ (R := R)
   Functor.Monoidal.ofOplaxMonoidal _
 
-attribute [instance] tildeMonoidal
+/-- The functor `M ↦ M~` preserves the symmetric braiding, as the left adjoint of the lax
+braided global-sections functor. -/
+@[instance_reducible]
+def tildeBraided : (tilde.functor R).Braided :=
+  letI := (tildeAdjunction (R := R)).leftAdjointOplaxMonoidal
+  letI := tildeMonoidal (R := R)
+  (tildeAdjunction (R := R)).leftAdjointBraided
+
+attribute [instance] tildeBraided
+
+/-- The global sections functor on `𝒪_{Spec R}`-modules is lax braided, as the right adjoint of
+the braided strong monoidal associated-sheaf functor. -/
+instance moduleSpecΓFunctorLaxBraided : (moduleSpecΓFunctor (R := R)).LaxBraided :=
+  letI := (tilde.adjunction (R := R)).rightAdjointLaxMonoidal
+  (tilde.adjunction (R := R)).rightAdjointLaxBraided
+
+/-- The canonical identification with sections of the associated sheaf is monoidal. -/
+instance isMonoidal_toTildeΓNatIso_hom :
+    NatTrans.IsMonoidal (tilde.toTildeΓNatIso (R := R)).hom := by
+  rw [← tilde_adjunction_unit]
+  infer_instance
 
 /-- The inverse unit comparison `R~ ⟶ 𝒪_{Spec R}` of `M ↦ M~` is the identification
 `AlgebraicGeometry.tildeSelf` of `R~` with `𝒪_{Spec R}`. -/
@@ -166,6 +203,12 @@ theorem tilde_η : η (tilde.functor R) = (tildeSelf (R := R)).hom := by
     Equiv.apply_symm_apply]
   ext
   rw [globalSections_ε_apply]
+  refine Eq.symm <| (ConcreteCategory.congr_hom
+    (tildeAdjunction.homEquiv_unit _ _ (tildeSelf (R := R)).hom) (1 : R)).trans <|
+    (ConcreteCategory.comp_apply _ _ _).trans <|
+    (globalSections_map_apply (tildeSelf (R := R)).hom _).trans <|
+    (congrArg (Scheme.Modules.Hom.app (tildeSelf (R := R)).hom ⊤)
+      (tildeAdjunction_unit_apply (ModuleCat.of R R) (1 : R))).trans ?_
   -- Both sides are the image of `1` in `Γ(Spec R, ⊤)`.
   rfl
 
@@ -187,6 +230,42 @@ private lemma globalSections_μ_apply (A B : (Spec R).Modules) (a : globalSectio
   exact congrArg (fun x ↦ (μ forgetSpec A B).app' (.op ⊤) x)
     (ModuleCat.restrictScalars_μ_tmul (Scheme.ΓSpecIso R).inv.hom _ _ a b)
 
+private instance : (tildeAdjunction (R := R)).IsMonoidal := by
+  let := (tildeAdjunction (R := R)).leftAdjointOplaxMonoidal
+  infer_instance
+
+private instance : NatTrans.IsMonoidal (moduleSpecΓFunctorIso (R := R)).hom :=
+  by
+    have : (tilde.adjunction.ofNatIsoRight (moduleSpecΓFunctorIso (R := R))).IsMonoidal :=
+      inferInstanceAs (tildeAdjunction (R := R)).IsMonoidal
+    exact NatTrans.IsMonoidal.of_isMonoidal_ofNatIsoRight tilde.adjunction moduleSpecΓFunctorIso
+
+private theorem moduleSpecΓFunctorIso_apply (A : (Spec R).Modules) (a : moduleSpecΓFunctor.obj A) :
+    moduleSpecΓFunctorIso.hom.app A a = a :=
+  Scheme.Modules.moduleSpecΓAddEquiv_apply A a
+
+/-- On sections the unit comparison is the structure map from the base ring. -/
+@[simp] theorem moduleSpecΓFunctor_ε_apply (r : R) :
+    ε moduleSpecΓFunctor r =
+      (Scheme.ΓSpecIso R).inv r := by
+  have h := NatTrans.IsMonoidal.unit (τ := (moduleSpecΓFunctorIso (R := R)).hom)
+  have he := ConcreteCategory.congr_hom h r
+  rw [ConcreteCategory.comp_apply, moduleSpecΓFunctorIso_apply] at he
+  exact he.trans (globalSections_ε_apply r)
+
+/-- On pure tensors the comparison takes the sectionwise tensor product. -/
+@[simp] theorem moduleSpecΓFunctor_μ_tmul (A B : (Spec R).Modules)
+    (a : moduleSpecΓFunctor.obj A) (b : moduleSpecΓFunctor.obj B) :
+    μ moduleSpecΓFunctor A B (a ⊗ₜ b) =
+      (μ (_root_.SheafOfModules.forget (Spec R).ringCatSheaf) A B).app' (.op ⊤)
+        (a ⊗ₜ b) := by
+  have h := NatTrans.IsMonoidal.tensor (τ := moduleSpecΓFunctorIso.hom) A B
+  have he := ConcreteCategory.congr_hom h (a ⊗ₜ b)
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    ModuleCat.MonoidalCategory.tensorHom_tmul, globalSections_μ_apply,
+    moduleSpecΓFunctorIso_apply, moduleSpecΓFunctorIso_apply, moduleSpecΓFunctorIso_apply] at he
+  exact he
+
 /-- On global sections, the tensor comparison `M~ ⊗ N~ ⟶ (M ⊗_R N)~` of `M ↦ M~` sends the
 product of the sections `m` and `n` to the section `m ⊗ₜ n`. Here the product of two sections is
 their image under the tensor map of the inclusion of sheaves of modules into presheaves of modules,
@@ -203,29 +282,58 @@ theorem tilde_μ_app_top_toOpen (M N : ModuleCat.{u} R) (m : M) (n : N) :
       (tildeAdjunction.unit.app M ⊗ₘ tildeAdjunction.unit.app N) ≫ μ globalSections _ _ :=
     (tildeAdjunction.homEquiv_unit _ _ _).symm.trans
       ((tildeAdjunction.homEquiv _ _).apply_symm_apply _)
+  have htmul : (tildeAdjunction.unit.app M ⊗ₘ tildeAdjunction.unit.app N) (m ⊗ₜ n) =
+      tilde.toOpen M ⊤ m ⊗ₜ[R] tilde.toOpen N ⊤ n :=
+    (ModuleCat.MonoidalCategory.tensorHom_tmul _ _ m n).trans
+      (congrArg₂ (· ⊗ₜ[R] ·) (tildeAdjunction_unit_apply M m) (tildeAdjunction_unit_apply N n))
   have key : globalSections.map (δ (tilde.functor R) M N) (tildeAdjunction.unit.app (M ⊗ N)
       (m ⊗ₜ n)) =
       (μ forgetSpec (tilde M) (tilde N)).app' (.op ⊤)
         (tilde.toOpen M ⊤ m ⊗ₜ tilde.toOpen N ⊤ n) := by
     have hA := ConcreteCategory.congr_hom h (m ⊗ₜ n)
     simp only [ConcreteCategory.comp_apply] at hA
-    exact hA.trans (globalSections_μ_apply (tilde M) (tilde N) (tilde.toOpen M ⊤ m)
-      (tilde.toOpen N ⊤ n))
-  -- The goal is stated with `SheafOfModules.forget`, which is `forgetSpec` with the same lax
-  -- monoidal structure.
+    exact hA.trans ((congrArg (μ globalSections (tilde M) (tilde N)) htmul).trans
+      (globalSections_μ_apply (tilde M) (tilde N) (tilde.toOpen M ⊤ m) (tilde.toOpen N ⊤ n)))
+  -- `μ` undoes `δ`, and the unit of `tildeAdjunction` is `tilde.toOpen`.
+  have hδμ : (μ (tilde.functor R) M N).app ⊤
+      (globalSections.map (δ (tilde.functor R) M N) (tildeAdjunction.unit.app (M ⊗ N) (m ⊗ₜ n))) =
+      tilde.toOpen (M ⊗ N) ⊤ (m ⊗ₜ n) := by
+    rw [← globalSections_map_apply, ← ConcreteCategory.comp_apply,
+      ← CategoryTheory.Functor.map_comp, Functor.Monoidal.δ_μ,
+      CategoryTheory.Functor.map_id, ConcreteCategory.id_apply, tildeAdjunction_unit_apply]
+  -- The goal binds `SheafOfModules.forget` (with `forgetLaxMonoidal`) via `letI`, which is
+  -- `forgetSpec` (`rw` cannot reach inside the `letI` or across `μ`'s functor-dependent
+  -- `LaxMonoidal` instance).
   change (forgetSpec.map (μ (tilde.functor R) M N)).app' (.op ⊤)
     ((μ forgetSpec (tilde M) (tilde N)).app' (.op ⊤)
       (tilde.toOpen M ⊤ m ⊗ₜ tilde.toOpen N ⊤ n)) = _
   rw [← key]
-  -- It remains to see that `μ` undoes `δ`. On underlying sections, `globalSections.map f` is
-  -- `(forgetSpec.map f).app' (.op ⊤)`, and the unit of `tildeAdjunction` is `tilde.toOpen`.
-  change globalSections.map (μ (tilde.functor R) M N)
-    (globalSections.map (δ (tilde.functor R) M N) (tildeAdjunction.unit.app (M ⊗ N) (m ⊗ₜ n))) =
-      tildeAdjunction.unit.app (M ⊗ N) (m ⊗ₜ n)
-  rw [← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp, Functor.Monoidal.δ_μ,
-    CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+  exact (forgetSpec_map_app'_apply (μ (tilde.functor R) M N) ⊤ _).trans hδμ
+
+/-- On global sections, the inverse tensor comparison sends the section of `m ⊗ₜ n` to
+the product of the sections of `m` and `n`. -/
+theorem tilde_δ_app_top_toOpen (M N : ModuleCat.{u} R)
+    (m : M) (n : N) :
+    (δ (tilde.functor R) M N).app ⊤ (tilde.toOpen (M ⊗ N) ⊤ (m ⊗ₜ n)) =
+      (μ (_root_.SheafOfModules.forget (Spec R).ringCatSheaf) (tilde M) (tilde N)).app' (.op ⊤)
+        (tilde.toOpen M ⊤ m ⊗ₜ tilde.toOpen N ⊤ n) := by
+  rw [← tilde_μ_app_top_toOpen M N m n]
+  have h := congrArg (fun φ ↦ φ.app ⊤) (Functor.Monoidal.μ_δ (tilde.functor R) M N)
+  rw [Scheme.Modules.Hom.comp_app, Scheme.Modules.Hom.id_app] at h
+  exact ConcreteCategory.congr_hom h _
 
 end
+
+/-- The associated sheaf of an arbitrarily generated free module is flat. -/
+instance preservesFiniteLimits_tensorLeft_tilde_free (R : CommRingCat.{u}) (I : Type u) :
+    PreservesFiniteLimits
+      (tensorLeft ((tilde.functor R).obj ((ModuleCat.free R).obj I))) := by
+  have : PreservesFiniteLimits
+      (tensorLeft (C := (Spec R).Modules) (_root_.SheafOfModules.free I)) := inferInstance
+  -- Expose Mathlib's Finsupp comparison at the free-functor interface once.
+  let e : (tilde.functor R).obj ((ModuleCat.free R).obj I) ≅
+      (show (Spec R).Modules from _root_.SheafOfModules.free I) := tildeFinsupp I
+  exact preservesFiniteLimits_of_natIso ((curriedTensor (Spec R).Modules).mapIso e.symm)
 
 end AlgebraicGeometry
 

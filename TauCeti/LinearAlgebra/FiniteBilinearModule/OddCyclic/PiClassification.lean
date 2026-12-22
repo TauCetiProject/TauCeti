@@ -16,6 +16,8 @@ import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Classification
 import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.GaussSum
 import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Relations
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.NumberTheory.LegendreSymbol.SquareClass
+import Mathlib.Data.ZMod.Units
 
 /-!
 # Classification of orthogonal sums of odd cyclic generators
@@ -185,12 +187,41 @@ private theorem exists_isometry_oddCyclic_prod_pi (hp : Odd p) {n : ℕ} (k : Fi
             ((QuadraticMap.IsometryEquiv.prodLeftComm _ _ _).trans
               ((QuadraticMap.IsometryEquiv.refl _).prod u))))⟩
 
+/-- **Matching first summands, and the classification of the tails, give isometric sums.** Let
+`⊕ q_{θ'_i}^{(p)}(p^{k_i})` and `⊕ q_{η_i}^{(p)}(p^{k_i})` have `n + 1` summands, with the same
+product of Legendre symbols of the coefficients over the summands of order `p^m`, for every
+`m ≥ 1`. If the two sums of the last `n` summands are isometric whenever these products agree
+(`ih`), then the two sums are isometric as soon as the first exponent `k 0` is zero or the first
+coefficient `θ' 0` is coprime to `p` and has the same Legendre symbol as `η 0`. -/
+private theorem nonempty_isometry_pi_oddCyclic_of_head_eq_zero_or_legendreSym_eq (hp : Odd p)
+    {n : ℕ} (k : Fin (n + 1) → ℕ) {θ' η : Fin (n + 1) → ℤ}
+    (ih : (∀ m, 0 < m → ∏ i : Fin n with k i.succ = m, legendreSym p (θ' i.succ) =
+        ∏ i : Fin n with k i.succ = m, legendreSym p (η i.succ)) →
+      Nonempty (Isometry (pi fun i : Fin n ↦ oddCyclic (p ^ k i.succ) hp.pow (θ' i.succ))
+        (pi fun i : Fin n ↦ oddCyclic (p ^ k i.succ) hp.pow (η i.succ))))
+    (h' : ∀ m, 0 < m → ∏ i with k i = m, legendreSym p (θ' i) =
+      ∏ i with k i = m, legendreSym p (η i))
+    (h0 : k 0 = 0 ∨ IsCoprime (p : ℤ) (θ' 0) ∧ legendreSym p (θ' 0) = legendreSym p (η 0)) :
+    Nonempty (Isometry (pi fun i ↦ oddCyclic (p ^ k i) hp.pow (θ' i))
+      (pi fun i ↦ oddCyclic (p ^ k i) hp.pow (η i))) := by
+  obtain ⟨g⟩ : Nonempty (Isometry (oddCyclic (p ^ k 0) hp.pow (θ' 0))
+      (oddCyclic (p ^ k 0) hp.pow (η 0))) := by
+    rcases h0 with h0 | ⟨hθ'0, h0⟩
+    · exact nonempty_isometry_oddCyclic_of_eq_zero hp h0 _ _
+    · exact nonempty_isometry_oddCyclic_of_legendreSym_eq hp (k 0) hθ'0 h0
+  obtain ⟨g'⟩ := ih fun m hm ↦ Fin.prod_filter_succ_eq_of_prod_filter_eq (k · = m) (h' m hm)
+    (fun hk ↦ (legendreSym.ne_zero_iff_isCoprime p _).2 (h0.resolve_left (by omega)).1)
+    fun hk ↦ (h0.resolve_left (by omega)).2
+  exact ⟨(QuadraticMap.IsometryEquiv.consPi fun i ↦
+      (oddCyclic (p ^ k i) hp.pow (θ' i)).quadratic).symm.trans
+    ((g.prod g').trans (QuadraticMap.IsometryEquiv.consPi fun i ↦
+      (oddCyclic (p ^ k i) hp.pow (η i)).quadratic))⟩
+
 /-- **Equal level products give isometric sums.** If for every `m ≥ 1` the Legendre symbols of
 the coefficients of the summands of order `p^m` have the same product, then the orthogonal sums
 `⊕ q_{θ_i}^{(p)}(p^{k_i})` and `⊕ q_{η_i}^{(p)}(p^{k_i})` are isometric. -/
 private theorem nonempty_isometry_pi_oddCyclic_of_prod_legendreSym_eq_fin (hp : Odd p) {n : ℕ}
     (k : Fin n → ℕ) {θ η : Fin n → ℤ} (hθ : ∀ i, IsCoprime (p : ℤ) (θ i))
-    (hη : ∀ i, IsCoprime (p : ℤ) (η i))
     (h : ∀ m, 0 < m →
       ∏ i with k i = m, legendreSym p (θ i) = ∏ i with k i = m, legendreSym p (η i)) :
     Nonempty (Isometry (pi fun i ↦ oddCyclic (p ^ k i) hp.pow (θ i))
@@ -198,29 +229,9 @@ private theorem nonempty_isometry_pi_oddCyclic_of_prod_legendreSym_eq_fin (hp : 
   induction n with
   | zero => exact ⟨Isometry.ofSubsingleton⟩
   | succ n ih =>
-    -- If the first summands match, split them off and use the induction hypothesis.
-    have step (θ' : Fin (n + 1) → ℤ) (hθ' : ∀ i, IsCoprime (p : ℤ) (θ' i))
-        (h' : ∀ m, 0 < m → ∏ i with k i = m, legendreSym p (θ' i) =
-          ∏ i with k i = m, legendreSym p (η i))
-        (h0 : k 0 = 0 ∨ legendreSym p (θ' 0) = legendreSym p (η 0)) :
-        Nonempty (Isometry (pi fun i ↦ oddCyclic (p ^ k i) hp.pow (θ' i))
-          (pi fun i ↦ oddCyclic (p ^ k i) hp.pow (η i))) := by
-      obtain ⟨g⟩ : Nonempty (Isometry (oddCyclic (p ^ k 0) hp.pow (θ' 0))
-          (oddCyclic (p ^ k 0) hp.pow (η 0))) := by
-        rcases h0 with h0 | h0
-        · exact nonempty_isometry_oddCyclic_of_eq_zero hp h0 _ _
-        · exact nonempty_isometry_oddCyclic_of_legendreSym_eq hp (k 0) (hθ' 0) h0
-      obtain ⟨g'⟩ := ih (fun i ↦ k i.succ) (fun i ↦ hθ' i.succ) (fun i ↦ hη i.succ)
-        fun m hm ↦ Fin.prod_filter_succ_eq_of_prod_filter_eq (k · = m) (h' m hm)
-          (fun _ h ↦ ((ZMod.isUnit_intCast_iff_isCoprime _ p).2 (hθ' 0)).ne_zero
-            ((legendreSym.eq_zero_iff p _).1 h))
-          fun hk ↦ h0.resolve_left (by omega)
-      exact ⟨(QuadraticMap.IsometryEquiv.consPi fun i ↦
-          (oddCyclic (p ^ k i) hp.pow (θ' i)).quadratic).symm.trans
-        ((g.prod g').trans (QuadraticMap.IsometryEquiv.consPi fun i ↦
-          (oddCyclic (p ^ k i) hp.pow (η i)).quadratic))⟩
     by_cases h0 : k 0 = 0 ∨ legendreSym p (θ 0) = legendreSym p (η 0)
-    · exact step θ hθ h h0
+    · exact nonempty_isometry_pi_oddCyclic_of_head_eq_zero_or_legendreSym_eq hp k
+        (ih (fun i ↦ k i.succ) (fun i ↦ hθ i.succ)) h (h0.imp_right fun h ↦ ⟨hθ 0, h⟩)
     push Not at h0
     obtain ⟨hk0, hχ⟩ := h0
     -- Otherwise the tail has a summand of order `p^{k 0}`, which can absorb the mismatch.
@@ -231,25 +242,33 @@ private theorem nonempty_isometry_pi_oddCyclic_of_prod_legendreSym_eq_fin (hp : 
       simp only [Fin.prod_filter_univ_succ, hne', Finset.filter_false, Finset.prod_empty,
         mul_one, ↓reduceIte] at hm
       exact hχ hm
+    -- The level `k 0 > 0` product of the `η` symbols is a nonzero `±1`, so `η 0` is coprime to `p`.
+    have hη0 : IsCoprime (p : ℤ) (η 0) := by
+      have hne : ∏ i with k i = k 0, legendreSym p (θ i) ≠ 0 :=
+        Finset.prod_ne_zero_iff.2 fun i _ ↦ (legendreSym.ne_zero_iff_isCoprime p _).2 (hθ i)
+      rw [h (k 0) (Nat.pos_of_ne_zero hk0)] at hne
+      exact (legendreSym.ne_zero_iff_isCoprime p _).1 (Finset.prod_ne_zero_iff.1 hne 0 (by simp))
     obtain ⟨θ', hθ', ⟨g⟩⟩ :=
-      exists_isometry_oddCyclic_prod_pi hp (fun i ↦ k i.succ) (fun i ↦ hθ i.succ) (hθ 0) (hη 0) hk
+      exists_isometry_oddCyclic_prod_pi hp (fun i ↦ k i.succ) (fun i ↦ hθ i.succ) (hθ 0) hη0 hk
     have hθ'' : ∀ i, IsCoprime (p : ℤ) ((Fin.cons (η 0) θ' : Fin (n + 1) → ℤ) i) := by
-      intro i; cases i using Fin.cases <;> simp [hη, hθ']
+      intro i; cases i using Fin.cases <;> simp [hη0, hθ']
     obtain ⟨u⟩ := nonempty_isometry_prod_pi_oddCyclic_cons hp k (η 0) θ'
     let f : Isometry (pi fun i ↦ oddCyclic (p ^ k i) hp.pow (θ i))
         (pi fun i ↦ oddCyclic (p ^ k i) hp.pow ((Fin.cons (η 0) θ' : Fin (n + 1) → ℤ) i)) :=
       (QuadraticMap.IsometryEquiv.consPi fun i ↦
           (oddCyclic (p ^ k i) hp.pow (θ i)).quadratic).symm.trans (g.trans u)
-    obtain ⟨f'⟩ := step _ hθ'' (fun m hm ↦
-      (prod_legendreSym_eq_of_isometry_pi_oddCyclic hp k hθ hθ'' f hm).symm.trans (h m hm))
-      (Or.inr (by rw [Fin.cons_zero]))
+    obtain ⟨f'⟩ := nonempty_isometry_pi_oddCyclic_of_head_eq_zero_or_legendreSym_eq hp k
+      (ih (fun i ↦ k i.succ) (fun i ↦ hθ'' i.succ))
+      (fun m hm ↦ (prod_legendreSym_eq_of_isometry_pi_oddCyclic hp k hθ hθ'' f hm).symm.trans
+        (h m hm))
+      (Or.inr ⟨hθ'' 0, by rw [Fin.cons_zero]⟩)
     exact ⟨f.trans f'⟩
 
 /-- **Equal level products give isometric sums.** If for every `m ≥ 1` the Legendre symbols of
 the coefficients of the summands of order `p^m` have the same product, then the orthogonal sums
 `⊕ q_{θ_i}^{(p)}(p^{k_i})` and `⊕ q_{η_i}^{(p)}(p^{k_i})` are isometric. -/
 private theorem nonempty_isometry_pi_oddCyclic_of_prod_legendreSym_eq (hp : Odd p) (k : ι → ℕ)
-    {θ η : ι → ℤ} (hθ : ∀ i, IsCoprime (p : ℤ) (θ i)) (hη : ∀ i, IsCoprime (p : ℤ) (η i))
+    {θ η : ι → ℤ} (hθ : ∀ i, IsCoprime (p : ℤ) (θ i))
     (h : ∀ m, 0 < m →
       ∏ i with k i = m, legendreSym p (θ i) = ∏ i with k i = m, legendreSym p (η i)) :
     Nonempty (Isometry (pi fun i ↦ oddCyclic (p ^ k i) hp.pow (θ i))
@@ -261,7 +280,7 @@ private theorem nonempty_isometry_pi_oddCyclic_of_prod_legendreSym_eq (hp : Odd 
   let v := QuadraticMap.IsometryEquiv.piCongrLeft
     (fun i ↦ (oddCyclic (p ^ k i) hp.pow (η i)).quadratic) e
   obtain ⟨g⟩ := nonempty_isometry_pi_oddCyclic_of_prod_legendreSym_eq_fin hp (fun j ↦ k (e j))
-    (fun j ↦ hθ (e j)) (fun j ↦ hη (e j)) fun m hm ↦ by
+    (η := fun j ↦ η (e j)) (fun j ↦ hθ (e j)) fun m hm ↦ by
       have hm' := h m hm
       rw [Finset.prod_filter, Finset.prod_filter] at hm' ⊢
       rwa [← e.prod_comp, ← e.prod_comp] at hm'
@@ -334,8 +353,7 @@ theorem nonempty_isometry_pi_oddCyclic_iff (hp : Odd p) (k : ι → ℕ) (l : κ
         (D.symm.trans (f.trans G)) hm)
     · intro h
       obtain ⟨g⟩ := nonempty_isometry_pi_oddCyclic_of_prod_legendreSym_eq hp
-        (fun i : {i // k i ≠ 0} ↦ k i) (fun i ↦ hθ i) (fun i ↦ hη (σ i))
-        fun m hm ↦ (hprod m hm).mpr (h m hm)
+        (fun i : {i // k i ≠ 0} ↦ k i) (fun i ↦ hθ i) fun m hm ↦ (hprod m hm).mpr (h m hm)
       exact ⟨D.trans (g.trans G.symm)⟩
   constructor
   · intro hf

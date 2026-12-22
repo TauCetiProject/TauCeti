@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.Variance
-public import TauCeti.Probability.IdentDistrib
+public import TauCeti.Probability.IdentDistrib.Basic
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 
 /-!
 # Bounded centered approximations in mean square
@@ -26,7 +27,11 @@ space, the mean-square error of approximating `X - ∫ X` by the centered trunca
 bounded by the second moment of `X` outside that ball. On a finite measure space with values in
 any real normed space, the centered truncations of an `Lᵖ` variable (`1 ≤ p ≤ ∞`) converge in
 `Lᵖ` to `X - ∫ X`, so for `p = 2` the mean-square error tends to zero and the second moments of
-the approximations converge to that of `X - ∫ X`. When `X` is almost everywhere strongly
+the approximations converge to that of `X - ∫ X`. For real variables `X k` with a common
+square-integrable law, truncated at levels `r k → ∞`, the second moments of the centered
+truncations therefore converge to the common variance, and so do their averages over `k < n`;
+these are the variances of the bounded summands in truncation arguments such as that for the
+Hartman–Wintner law of the iterated logarithm. When `X` is almost everywhere strongly
 measurable but not square-integrable, the displayed squared-error Bochner integral equals zero
 at every radius by convention, so the error bound and zero-limit statements still hold formally.
 These approximations allow moment arguments for bounded variables to be transferred to
@@ -442,3 +447,48 @@ theorem iIndepFun.centeredTruncation {ι : Type*} {E : ι → Type*}
       (∫ ω, {ω | ‖X i ω‖ ≤ R i}.indicator (X i) ω ∂P)
 
 end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+open ProbabilityTheory
+
+variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω} {Q : Measure Ω'}
+  [IsFiniteMeasure Q] {X : ℕ → Ω → ℝ} {Y : Ω' → ℝ} {r : ℕ → ℝ≥0}
+
+/-- Let `X k` be identically distributed with a square-integrable `Y` and truncate `X k` at
+levels `r k → ∞`. The second moments of the centered truncations converge to the variance of
+`Y`. -/
+theorem tendsto_integral_centeredTruncation_sq_of_identDistrib
+    (hident : ∀ k, IdentDistrib (X k) Y P Q) (hY : MemLp Y 2 Q) (hr : Tendsto r atTop atTop) :
+    Tendsto (fun k ↦ ∫ ω, centeredTruncation (X k) P (r k) ω ^ 2 ∂P) atTop (𝓝 Var[Y; Q]) := by
+  have hlim := hY.tendsto_integral_norm_centeredTruncation_sq.comp hr
+  simp only [Real.norm_eq_abs, sq_abs,
+    ← variance_eq_integral hY.aestronglyMeasurable.aemeasurable] at hlim
+  refine hlim.congr fun k ↦ ?_
+  simpa only [Function.comp_def] using (((hident k).prodMk_centeredTruncation (r k)).comp
+    (measurable_snd.pow_const 2)).integral_eq.symm
+
+/-- Let `X k` be identically distributed with a square-integrable `Y` and truncate `X k` at
+levels `r k → ∞`. The averages `(1 / n) ∑ k < n, E[Y k ^ 2]` of the second moments of the
+centered truncations `Y k` converge to the variance of `Y`. -/
+theorem tendsto_sum_integral_centeredTruncation_sq_div_of_identDistrib
+    (hident : ∀ k, IdentDistrib (X k) Y P Q) (hY : MemLp Y 2 Q) (hr : Tendsto r atTop atTop) :
+    Tendsto (fun n : ℕ ↦ (∑ k ∈ Finset.range n, ∫ ω, centeredTruncation (X k) P (r k) ω ^ 2 ∂P) /
+      n) atTop (𝓝 Var[Y; Q]) :=
+  (tendsto_integral_centeredTruncation_sq_of_identDistrib hident hY hr).cesaro.congr
+    fun _ ↦ inv_mul_eq_div _ _
+
+/-- Let `X k` be identically distributed with a square-integrable `Y` of positive variance and
+truncate `X k` at levels `r k → ∞`. The sums `∑ k < n, E[Y k ^ 2]` of the second moments of the
+centered truncations `Y k` tend to infinity. -/
+theorem tendsto_sum_integral_centeredTruncation_sq_atTop_of_identDistrib
+    (hident : ∀ k, IdentDistrib (X k) Y P Q) (hY : MemLp Y 2 Q) (hr : Tendsto r atTop atTop)
+    (hvar : 0 < Var[Y; Q]) :
+    Tendsto (fun n : ℕ ↦ ∑ k ∈ Finset.range n, ∫ ω, centeredTruncation (X k) P (r k) ω ^ 2 ∂P)
+      atTop atTop := by
+  refine ((tendsto_sum_integral_centeredTruncation_sq_div_of_identDistrib hident hY
+    hr).pos_mul_atTop hvar tendsto_natCast_atTop_atTop).congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hn)
+
+end TauCeti.Probability

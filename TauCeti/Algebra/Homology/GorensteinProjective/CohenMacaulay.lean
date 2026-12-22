@@ -49,11 +49,9 @@ theorem depth_self_le_depth {M : ModuleCat.{v} R} (hM : IsGorensteinProjective R
     | succ k ih =>
       intro N hN; obtain ⟨T, hT, ⟨e⟩, _, hP, hQ⟩ := hN.exists_projectiveCopresentation
       have hX₂ : IsLocalRing.depth (ModuleCat.of R R) ≤ IsLocalRing.depth T.X₂ := by
-        cases subsingleton_or_nontrivial T.X₂
-        · rw [IsLocalRing.depth_eq_top_of_subsingleton T.X₂]; exact le_top
-        · have : Module.Projective R T.X₂ := (IsProjective.iff_projective T.X₂).2 hP
-          have : Module.Free R T.X₂ := Module.free_of_flat_of_isLocalRing
-          exact (IsLocalRing.depth_eq_depth_self_of_free T.X₂).ge
+        have : Module.Projective R T.X₂ := (IsProjective.iff_projective T.X₂).2 hP
+        simpa only [IsLocalRing.depth] using
+          (IsLocalRing.maximalIdeal R).depth_self_le_depth_of_projective T.X₂
       have hX₃ : (k : ℕ∞) + 1 ≤ IsLocalRing.depth T.X₃ + 1 :=
         add_le_add_left (ih ((Nat.cast_le.2 (Nat.le_succ k)).trans hk) hQ) 1
       have hex := IsLocalRing.depth_min_snd_trd_add_one_le_fst_of_exact T.f.hom T.g.hom

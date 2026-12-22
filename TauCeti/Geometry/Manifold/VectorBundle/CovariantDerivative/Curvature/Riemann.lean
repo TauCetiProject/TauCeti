@@ -29,6 +29,8 @@ The sign and argument conventions follow J. M. Lee, *Introduction to Riemannian 
 ## Main declarations
 
 * `CovariantDerivative.riemannCurvatureTensor`: the metric-lowered curvature tensor.
+* `CovariantDerivative.riemannCurvatureTensorMiddleSlice`: the bilinear form with the outer
+  slots fixed.
 * `CovariantDerivative.IsMetricCompatible.riemannCurvatureTensor_swap_pairs`:
   pair-interchange symmetry.
 * `CovariantDerivative.IsMetricCompatible.twentyFour_mul_riemannCurvatureTensor_eq`:
@@ -41,6 +43,8 @@ The sign and argument conventions follow J. M. Lee, *Introduction to Riemannian 
 * `CovariantDerivative.ricciTensor_eq_sum_riemannCurvatureTensor` and
   `CovariantDerivative.scalarCurvature_eq_sum_riemannCurvatureTensor`: the Ricci and scalar
   contractions in an orthonormal basis.
+* `CovariantDerivative.scalarCurvature_nonneg_of_riemannCurvatureTensor_nonneg`: nonnegative
+  sectional numerators imply nonnegative scalar curvature.
 -/
 
 public section
@@ -81,6 +85,17 @@ theorem riemannCurvatureTensor_apply (x : M) (u v w z : TangentSpace I x) :
     cov.riemannCurvatureTensor x u v w z = inner ℝ (curvature x u v w) z :=
   (rfl)
 
+/-- Fixing the first and last slots of lowered curvature leaves a bilinear form. -/
+def riemannCurvatureTensorMiddleSlice (x : M) (u v : TangentSpace I x) :
+    LinearMap.BilinForm ℝ (TangentSpace I x) :=
+  (cov.riemannCurvatureTensor x u).compr₂ (LinearMap.applyₗ (R := ℝ) v)
+
+/-- Evaluate the bilinear form given by the two fixed outer slots of lowered curvature. -/
+@[simp] theorem riemannCurvatureTensorMiddleSlice_apply (x : M) (u v a c : TangentSpace I x) :
+    cov.riemannCurvatureTensorMiddleSlice x u v a c = inner ℝ (curvature x u a c) v := by
+  rw [riemannCurvatureTensorMiddleSlice, LinearMap.compr₂_apply, LinearMap.applyₗ_apply_apply,
+    riemannCurvatureTensor_apply]
+
 /-- In an orthonormal basis, Ricci curvature is the contraction of the first and fourth
 arguments of the Riemann curvature tensor. -/
 theorem ricciTensor_eq_sum_riemannCurvatureTensor {i : Type*} [Fintype i] (x : M)
@@ -99,6 +114,15 @@ theorem scalarCurvature_eq_sum_riemannCurvatureTensor {i : Type*} [Fintype i] (x
   rw [cov.scalarCurvature_eq_sum_inner_curvatureTensor x b]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
   rw [riemannCurvatureTensor_apply, real_inner_comm]
+
+/-- Nonnegative sectional numerators imply nonnegative scalar curvature. Neither metric
+compatibility nor smoothness of the metric is required. -/
+theorem scalarCurvature_nonneg_of_riemannCurvatureTensor_nonneg
+    (x : M) (hpos : ∀ u v, 0 ≤ cov.riemannCurvatureTensor x u v v u) :
+    0 ≤ cov.scalarCurvature x := by
+  rw [cov.scalarCurvature_eq_sum_riemannCurvatureTensor x
+    (stdOrthonormalBasis ℝ (TangentSpace I x))]
+  exact Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ hpos _ _
 
 /-- The Riemann curvature tensor is antisymmetric in its first pair of arguments. -/
 theorem riemannCurvatureTensor_antisymm_first (x : M) (u v w z : TangentSpace I x) :

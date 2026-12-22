@@ -23,7 +23,8 @@ some variables is multiplied by a Wronskian in another variable.
 
 The file also bounds the variables of renamed polynomials, using Mathlib's
 `MvPolynomial.vars_rename`: every variable of `rename f a` is the image under `f` of a variable
-of `a`. Over a commutative ring and a well-founded variable order, a triangular substitution
+of `a`, and a substitution fixing every variable of a polynomial fixes the polynomial. Over a
+commutative ring and a well-founded variable order, a triangular substitution
 `X i ↦ c i • X i + r i`, where each `c i` is a unit and `r i` involves only variables strictly
 below `i`, is an automorphism of `MvPolynomial σ R`: its inverse is constructed by well-founded
 recursion along the variable order.
@@ -36,6 +37,8 @@ recursion along the variable order.
   every variable of `rename f a` lies above `i`.
 * `MvPolynomial.exists_rename_eq_of_vars_subset_range'`: a polynomial whose variables all lie in
   the range of `f` is the renaming along `f` of a polynomial, with no injectivity assumption on `f`.
+* `MvPolynomial.aeval_eq_self_of_forall_mem_vars`: a substitution fixing every variable of `p`
+  fixes `p`.
 * `MvPolynomial.bijective_aeval_of_vars_sub_smul_X_lt` and
   `MvPolynomial.bijective_aeval_of_vars_sub_X_lt`: a triangular substitution with unit diagonal
   coefficients along a well-founded variable order is bijective.
@@ -83,6 +86,12 @@ theorem exists_rename_eq_of_vars_subset_range' {τ : Type*} (p : MvPolynomial σ
   refine ⟨rename (fun x : Set.range f ↦ x.property.choose) q, ?_⟩
   rw [rename_rename, ← hq]
   exact congrArg (fun f ↦ rename f q) (funext fun x ↦ x.property.choose_spec)
+
+/-- A substitution fixing every variable of `p` fixes `p`. -/
+theorem aeval_eq_self_of_forall_mem_vars {f : σ → MvPolynomial σ R} {p : MvPolynomial σ R}
+    (h : ∀ j ∈ p.vars, f j = X j) : aeval f p = p := by
+  simpa using hom_congr_vars (f₁ := (aeval f).toRingHom) (f₂ := RingHom.id _) (by ext; simp)
+    (fun j hj _ ↦ by simp [h j hj]) rfl
 
 section Triangular
 

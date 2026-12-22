@@ -36,10 +36,10 @@ measure-theoretic essential range of `f`.
 * `MeasureTheory.Lp.norm_resolvent_maximalMultiplication_le`: over a nontrivially normed field,
   the operator norm of the resolvent at `z` is at most `ε⁻¹` when `ε ≤ ‖f x - z‖` almost
   everywhere.
-* `MeasureTheory.Lp.aestronglyMeasurable_of_mem_resolventSet_maximalMultiplication`: on a
+* `MeasureTheory.Lp.aestronglyMeasurable_of_mem_continuousResolventSet_maximalMultiplication`: on a
   sigma-finite measure space with nontrivial fiber, nonempty resolvent set implies `f` is
   almost-everywhere strongly measurable.
-* `MeasureTheory.Lp.mem_resolventSet_maximalMultiplication_iff` and
+* `MeasureTheory.Lp.mem_continuousResolventSet_maximalMultiplication_iff` and
   `MeasureTheory.Lp.spectrum_maximalMultiplication`: on a sigma-finite space with nontrivial
   fiber and `1 ≤ p ≤ ∞`, for an almost-everywhere strongly measurable symbol `f`, the spectrum of
   `maximalMultiplication p μ f` is the measure-theoretic essential range
@@ -106,11 +106,11 @@ theorem isResolventAt_maximalMultiplication_of_ae_le_norm_sub {f : α → 𝕜}
 
 /-- When an almost-everywhere strongly measurable symbol `f` satisfies `ε ≤ ‖f x - z‖` almost
 everywhere for some `ε > 0`, `z` belongs to the resolvent set of `maximalMultiplication p μ f`. -/
-theorem mem_resolventSet_maximalMultiplication_of_ae_le_norm_sub {f : α → 𝕜}
+theorem mem_continuousResolventSet_maximalMultiplication_of_ae_le_norm_sub {f : α → 𝕜}
     (hf : AEStronglyMeasurable f μ) {z : 𝕜} {ε : ℝ} (hε : 0 < ε)
     (hbound : ∀ᵐ x ∂μ, ε ≤ ‖f x - z‖) :
-    z ∈ (maximalMultiplication (E := E) p μ f).resolventSet :=
-  (isResolventAt_maximalMultiplication_of_ae_le_norm_sub hf hε hbound).mem_resolventSet
+    z ∈ (maximalMultiplication (E := E) p μ f).continuousResolventSet :=
+  (isResolventAt_maximalMultiplication_of_ae_le_norm_sub hf hε hbound).mem_continuousResolventSet
 
 /-- When an almost-everywhere strongly measurable symbol `f` satisfies `ε ≤ ‖f x - z‖` almost
 everywhere for some `ε > 0`, the resolvent of `maximalMultiplication p μ f` at `z` equals
@@ -127,7 +127,7 @@ theorem resolvent_maximalMultiplication_eq_multiplicationOperator_of_ae_le_norm_
 /-- At any `z` in the resolvent set of `maximalMultiplication p μ f`, the resolvent acts almost
 everywhere as pointwise scalar multiplication by `(z - f)⁻¹`. -/
 theorem resolvent_maximalMultiplication_ae {f : α → 𝕜} {z : 𝕜}
-    (hz : z ∈ (maximalMultiplication (E := E) p μ f).resolventSet) (y : Lp E p μ) :
+    (hz : z ∈ (maximalMultiplication (E := E) p μ f).continuousResolventSet) (y : Lp E p μ) :
     (maximalMultiplication (E := E) p μ f).resolvent z y =ᵐ[μ]
       fun x ↦ (z - f x)⁻¹ • y x := by
   set T := maximalMultiplication (E := E) p μ f
@@ -215,7 +215,7 @@ theorem norm_resolvent_maximalMultiplication_le {f : α → 𝕜} (hf : AEStrong
   refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.2 hε.le) fun y ↦
     Lp.norm_le_mul_norm_of_ae_le_mul ?_
   filter_upwards [resolvent_maximalMultiplication_ae
-      (mem_resolventSet_maximalMultiplication_of_ae_le_norm_sub hf hε hbound) y, hbound]
+      (mem_continuousResolventSet_maximalMultiplication_of_ae_le_norm_sub hf hε hbound) y, hbound]
     with x hRy hx
   rw [hRy, norm_smul, norm_inv, norm_sub_rev]
   exact mul_le_mul_of_nonneg_right (inv_anti₀ hε hx) (norm_nonneg _)
@@ -269,11 +269,11 @@ variable {α 𝕜 E : Type*} [MeasurableSpace α] [NormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure α}
 
 /-- On a sigma-finite measure space with nontrivial fiber `E`, if `maximalMultiplication p μ f` has
-nonempty resolvent set (`z ∈ resolventSet`), then the symbol `f` is automatically almost-everywhere
-strongly measurable. -/
-theorem aestronglyMeasurable_of_mem_resolventSet_maximalMultiplication
+nonempty resolvent set (`z ∈ continuousResolventSet`), then the symbol `f` is automatically
+almost-everywhere strongly measurable. -/
+theorem aestronglyMeasurable_of_mem_continuousResolventSet_maximalMultiplication
     [SigmaFinite μ] [Nontrivial E] {f : α → 𝕜} {z : 𝕜}
-    (hz : z ∈ (maximalMultiplication (E := E) p μ f).resolventSet) :
+    (hz : z ∈ (maximalMultiplication (E := E) p μ f).continuousResolventSet) :
     AEStronglyMeasurable f μ := by
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   have hemb : Topology.IsEmbedding (fun c : 𝕜 ↦ c • v) :=
@@ -306,9 +306,9 @@ theorem aestronglyMeasurable_of_mem_resolventSet_maximalMultiplication
 /-- On a sigma-finite measure space with nontrivial fiber `E`, `z` belongs to the resolvent set of
 `maximalMultiplication p μ f` for an almost-everywhere strongly measurable symbol `f` if and only
 if `{x | ‖f x - z‖ < ε}` is `μ`-null for some `ε > 0`. -/
-theorem mem_resolventSet_maximalMultiplication_iff [SigmaFinite μ] [Nontrivial E]
+theorem mem_continuousResolventSet_maximalMultiplication_iff [SigmaFinite μ] [Nontrivial E]
     {f : α → 𝕜} (hf : AEStronglyMeasurable f μ) (z : 𝕜) :
-    z ∈ (maximalMultiplication (E := E) p μ f).resolventSet ↔
+    z ∈ (maximalMultiplication (E := E) p μ f).continuousResolventSet ↔
       ∃ ε > 0, μ {x | ‖f x - z‖ < ε} = 0 := by
   refine ⟨fun hz ↦ ?_, fun ⟨ε, hε, hμ⟩ ↦ ?_⟩
   · by_cases htriv : ∀ a : 𝕜, a ≠ 0 → ‖a‖ = 1
@@ -328,18 +328,19 @@ theorem mem_resolventSet_maximalMultiplication_iff [SigmaFinite μ] [Nontrivial 
       let _ : NontriviallyNormedField 𝕜 := .ofNormNeOne htriv
       exact exists_measure_lt_norm_sub_eq_zero_of_nontrivial (𝕜 := 𝕜) hf
         (LinearPMap.isResolventAt_resolvent hz).apply_smul_sub
-  · refine mem_resolventSet_maximalMultiplication_of_ae_le_norm_sub hf hε ?_
+  · refine mem_continuousResolventSet_maximalMultiplication_of_ae_le_norm_sub hf hε ?_
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 hμ] with x hx
     exact not_lt.1 hx
 
 /-- On a sigma-finite measure space with nontrivial fiber `E`, whenever `z` belongs to the
 resolvent set of `maximalMultiplication p μ f`, the reciprocal `x ↦ (z - f x)⁻¹` is essentially
 bounded (`MemLp · ∞ μ`). -/
-theorem memLp_top_inv_sub_of_mem_resolventSet_maximalMultiplication [SigmaFinite μ] [Nontrivial E]
-    {f : α → 𝕜} {z : 𝕜} (hz : z ∈ (maximalMultiplication (E := E) p μ f).resolventSet) :
+theorem memLp_top_inv_sub_of_mem_continuousResolventSet_maximalMultiplication [SigmaFinite μ]
+    [Nontrivial E] {f : α → 𝕜} {z : 𝕜}
+    (hz : z ∈ (maximalMultiplication (E := E) p μ f).continuousResolventSet) :
     MemLp (fun x ↦ (z - f x)⁻¹) ∞ μ := by
-  have hf := aestronglyMeasurable_of_mem_resolventSet_maximalMultiplication hz
-  obtain ⟨ε, hε, hμ⟩ := (mem_resolventSet_maximalMultiplication_iff (E := E) hf z).1 hz
+  have hf := aestronglyMeasurable_of_mem_continuousResolventSet_maximalMultiplication hz
+  obtain ⟨ε, hε, hμ⟩ := (mem_continuousResolventSet_maximalMultiplication_iff (E := E) hf z).1 hz
   refine memLp_top_inv_sub_of_ae_le_norm_sub hf hε ?_
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 hμ] with x hx
   exact not_lt.1 hx
@@ -348,13 +349,13 @@ theorem memLp_top_inv_sub_of_mem_resolventSet_maximalMultiplication [SigmaFinite
 resolvent set of `maximalMultiplication p μ f`, bounded multiplication by the `L∞` reciprocal
 `(z - f)⁻¹` is the resolvent at `z`. -/
 theorem isResolventAt_maximalMultiplication [SigmaFinite μ] [Nontrivial E]
-    {f : α → 𝕜} {z : 𝕜} (hz : z ∈ (maximalMultiplication (E := E) p μ f).resolventSet) :
+    {f : α → 𝕜} {z : 𝕜} (hz : z ∈ (maximalMultiplication (E := E) p μ f).continuousResolventSet) :
     LinearPMap.IsResolventAt (maximalMultiplication (E := E) p μ f) z
       (multiplicationOperator (E := E) (p := p)
-        ((memLp_top_inv_sub_of_mem_resolventSet_maximalMultiplication hz).toLp
+        ((memLp_top_inv_sub_of_mem_continuousResolventSet_maximalMultiplication hz).toLp
           (fun x ↦ (z - f x)⁻¹))) := by
-  have hf := aestronglyMeasurable_of_mem_resolventSet_maximalMultiplication hz
-  obtain ⟨ε, hε, hμ⟩ := (mem_resolventSet_maximalMultiplication_iff (E := E) hf z).1 hz
+  have hf := aestronglyMeasurable_of_mem_continuousResolventSet_maximalMultiplication hz
+  obtain ⟨ε, hε, hμ⟩ := (mem_continuousResolventSet_maximalMultiplication_iff (E := E) hf z).1 hz
   have hbound : ∀ᵐ x ∂μ, ε ≤ ‖f x - z‖ :=
     (measure_eq_zero_iff_ae_notMem.1 hμ).mono fun _ hx ↦ not_lt.1 hx
   exact isResolventAt_maximalMultiplication_of_ae_le_norm_sub hf hε hbound
@@ -363,10 +364,10 @@ theorem isResolventAt_maximalMultiplication [SigmaFinite μ] [Nontrivial E]
 resolvent set of `maximalMultiplication p μ f`, the resolvent at `z` equals `multiplicationOperator`
 of the `L∞` reciprocal `(z - f)⁻¹`. -/
 theorem resolvent_maximalMultiplication_eq_multiplicationOperator [SigmaFinite μ] [Nontrivial E]
-    {f : α → 𝕜} {z : 𝕜} (hz : z ∈ (maximalMultiplication (E := E) p μ f).resolventSet) :
+    {f : α → 𝕜} {z : 𝕜} (hz : z ∈ (maximalMultiplication (E := E) p μ f).continuousResolventSet) :
     (maximalMultiplication (E := E) p μ f).resolvent z =
       multiplicationOperator (E := E) (p := p)
-        ((memLp_top_inv_sub_of_mem_resolventSet_maximalMultiplication hz).toLp
+        ((memLp_top_inv_sub_of_mem_continuousResolventSet_maximalMultiplication hz).toLp
           (fun x ↦ (z - f x)⁻¹)) :=
   LinearPMap.resolvent_eq_of_isResolventAt (isResolventAt_maximalMultiplication hz)
 
@@ -379,8 +380,9 @@ theorem spectrum_maximalMultiplication [SigmaFinite μ] [Nontrivial E]
     (maximalMultiplication (E := E) p μ f).spectrum =
       {z : 𝕜 | ∀ ε > 0, μ {x | ‖f x - z‖ < ε} ≠ 0} := by
   ext z
-  simp only [LinearPMap.mem_spectrum_iff, mem_resolventSet_maximalMultiplication_iff (E := E) hf,
-    Set.mem_ofPred_eq, not_exists, not_and]
+  simp only [LinearPMap.mem_spectrum_iff,
+    mem_continuousResolventSet_maximalMultiplication_iff (E := E) hf, Set.mem_ofPred_eq, not_exists,
+    not_and]
 
 end Spectrum
 

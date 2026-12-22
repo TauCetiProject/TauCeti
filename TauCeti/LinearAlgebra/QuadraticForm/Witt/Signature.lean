@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.FundamentalIdeal
+public import TauCeti.LinearAlgebra.QuadraticForm.Witt.TotallyIsotropic
 
 /-!
 # Signature on Witt rings over ordered fields
@@ -36,6 +37,16 @@ available in `Mathlib.FieldTheory.IsRealClosed.Real`.
   the signature.
 * `RegularFormClass.eq_iff_rank_eq_and_signature_eq`: Sylvester's law of inertia for isometry
   classes over ordered real closed fields.
+* `QuadraticForm.exists_isTotallyIsotropic_iff_sigPos_eq_sigNeg`: over an ordered real closed
+  field, a nondegenerate form has a totally isotropic subspace of half its dimension exactly when
+  its two indices of inertia agree. The forward direction,
+  `QuadraticForm.sigPos_eq_sigNeg_of_isTotallyIsotropic`, holds over any ordered field.
+* `WittRing.dimMod2_eq_intCast_signature` and `mem_fundamentalIdeal_iff_even_signature`: over any
+  ordered field, dimension modulo two agrees with signature modulo two.
+* `WittRing.signature_oneFoldPfisterClass`: over any ordered field, the signature of a one-fold
+  Pfister class `⟨⟨a⟩⟩` is `0` for `a > 0` and `2` for `a < 0`.
+* `mem_fundamentalIdeal_pow_iff_dvd_signature`: over an ordered real closed field, `I(K)^n`
+  consists of the Witt classes whose signature is divisible by `2^n`.
 
 ## References
 
@@ -61,7 +72,7 @@ noncomputable def WittGrothendieckRing.signature : WittGrothendieckRing K →+* 
 theorem WittGrothendieckRing.signature_toWittGrothendieck (x : RegularFormClass K) :
     signature (toWittGrothendieck x) = RegularFormClass.signature x := by
   rw [signature, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, toWittGrothendieck_apply,
+    RingHom.coe_coe, toWittGrothendieck_apply,
     Algebra.GrothendieckAddGroup.liftRingHom_apply_of, RegularFormClass.signatureHom_apply]
 
 /-- The integer signature of a Witt class over an ordered field. Signature vanishes on hyperbolic
@@ -85,6 +96,58 @@ theorem WittRing.signature_mk (x : WittGrothendieckRing K) :
 theorem WittRing.signature_wittClass (x : RegularFormClass K) :
     signature (wittClass x) = RegularFormClass.signature x := by
   rw [wittClass_apply, signature_mk, WittGrothendieckRing.signature_toWittGrothendieck]
+
+/-- The signature of a numeral `(ofNat(n) : WittRing K)` (`n ≥ 2`) is `n`. -/
+@[simp]
+theorem WittRing.signature_ofNat (n : ℕ) [n.AtLeastTwo] :
+    signature (ofNat(n) : WittRing K) = ofNat(n) :=
+  map_ofNat signature n
+
+/-- Over any ordered field, the dimension modulo two of a Witt class equals its integer signature
+modulo two, since `p + q` and `p - q` have the same parity. -/
+theorem WittRing.dimMod2_eq_intCast_signature (x : WittRing K) :
+    dimMod2 x = (signature x : ZMod 2) := by
+  obtain ⟨q, rfl⟩ := wittClass_surjective x
+  rw [dimMod2_wittClass, signature_wittClass, ← RegularFormClass.sigPos_add_sigNeg_eq_rank,
+    RegularFormClass.signature_eq_sigPos_sub_sigNeg]
+  push_cast
+  exact (CharTwo.sub_eq_add (q.sigPos : ZMod 2) (q.sigNeg : ZMod 2)).symm
+
+/-- Over any ordered field, a Witt class lies in the fundamental ideal if and only if its integer
+signature is even. -/
+theorem mem_fundamentalIdeal_iff_even_signature {x : WittRing K} :
+    x ∈ fundamentalIdeal K ↔ Even (WittRing.signature x) := by
+  rw [mem_fundamentalIdeal_iff, WittRing.dimMod2_eq_intCast_signature,
+    ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_ofNat, even_iff_two_dvd]
+
+/-- Over any ordered field, membership in `I(K)^n` forces `2^n` to divide the integer signature. -/
+theorem dvd_signature_of_mem_fundamentalIdeal_pow {x : WittRing K} {n : ℕ}
+    (hx : x ∈ fundamentalIdeal K ^ n) : (2 ^ n : ℤ) ∣ WittRing.signature x := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ'] at hx
+    refine Submodule.mul_induction_on hx ?_ ?_
+    · intro a ha b hb
+      obtain ⟨u, hu⟩ := even_iff_two_dvd.mp (mem_fundamentalIdeal_iff_even_signature.mp ha)
+      obtain ⟨v, hv⟩ := ih hb
+      refine ⟨u * v, ?_⟩
+      rw [map_mul, hu, hv, pow_succ']
+      ring
+    · intro a b ha hb
+      rw [map_add]
+      exact dvd_add ha hb
+
+/-- Over any ordered field, the signature of a one-fold Pfister class `⟨⟨a⟩⟩ = ⟨1, -a⟩` is `0` when
+`a > 0` and `2` when `a < 0`. -/
+@[simp]
+theorem WittRing.signature_oneFoldPfisterClass (a : Kˣ) :
+    signature (oneFoldPfisterClass a) = if 0 < (a : K) then 0 else 2 := by
+  rw [oneFoldPfisterClass_eq, map_add, map_one, signature_wittClass,
+    RegularFormClass.signature_mk_rankOne]
+  rcases lt_or_gt_of_ne a.ne_zero with ha | ha
+  · simp [ha, ha.not_gt]
+  · simp [ha, not_lt_of_gt ha]
 
 variable [IsRealClosed K]
 
@@ -143,4 +206,58 @@ theorem RegularFormClass.eq_iff_rank_eq_and_signature_eq {x y : RegularFormClass
   subst hab
   exact add_left_cancel h
 
+/-- **Powers of the fundamental ideal over an ordered real closed field.** A Witt class lies in
+`I(K)^n` if and only if its integer signature is divisible by `2^n`. -/
+theorem mem_fundamentalIdeal_pow_iff_dvd_signature {x : WittRing K} (n : ℕ) :
+    x ∈ fundamentalIdeal K ^ n ↔ (2 ^ n : ℤ) ∣ WittRing.signature x := by
+  refine ⟨dvd_signature_of_mem_fundamentalIdeal_pow, fun ⟨k, hk⟩ => ?_⟩
+  rw [← WittRing.intCast_signature x, hk]
+  push_cast
+  exact Ideal.mul_mem_right (k : WittRing K) (fundamentalIdeal K ^ n)
+    (two_pow_mem_fundamentalIdeal_pow n)
+
 end TauCeti
+
+/-! ### Totally isotropic subspaces over ordered fields -/
+
+namespace QuadraticForm
+
+open TauCeti
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Invertible (2 : K)]
+variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
+
+/-- Over an ordered field, a nondegenerate form with a totally isotropic subspace of half its
+dimension has equal positive and negative indices of inertia: it is a sum of hyperbolic planes. -/
+theorem sigPos_eq_sigNeg_of_isTotallyIsotropic (hQ : Q.Nondegenerate) {W : Submodule K V}
+    (hW : Q.IsTotallyIsotropic W) (h : 2 * Module.finrank K W = Module.finrank K V) :
+    sigPos Q = sigNeg Q := by
+  have := congrArg RegularFormClass.signature (hW.formClass_eq_nsmul_hyperbolicClass hQ h)
+  rw [signature_formClass, RegularFormClass.signature_nsmul,
+    RegularFormClass.signature_hyperbolicClass, smul_zero] at this
+  omega
+
+/-- **Sylvester's law and totally isotropic subspaces.** Over an ordered real closed field, a
+nondegenerate form has a totally isotropic subspace of half its dimension exactly when its
+positive and negative indices of inertia agree. -/
+theorem exists_isTotallyIsotropic_iff_sigPos_eq_sigNeg [IsRealClosed K] (hQ : Q.Nondegenerate) :
+    (∃ W : Submodule K V, 2 * Module.finrank K W = Module.finrank K V ∧ Q.IsTotallyIsotropic W) ↔
+      sigPos Q = sigNeg Q := by
+  refine ⟨fun ⟨W, hW, hWi⟩ ↦ sigPos_eq_sigNeg_of_isTotallyIsotropic hQ hWi hW, fun h ↦ ?_⟩
+  have hrank : Module.finrank K V = 2 * sigPos Q := by
+    have := sigPos_add_sigNeg_of_nondegenerate Q hQ
+    omega
+  -- By Sylvester's law over `K`, the form is `sigPos Q` hyperbolic planes, whose Witt index is
+  -- `sigPos Q`.
+  have hclass : formClass Q hQ = sigPos Q • hyperbolicClass K := by
+    rw [RegularFormClass.eq_iff_rank_eq_and_signature_eq, rank_formClass,
+      rank_nsmul_hyperbolicClass, signature_formClass, RegularFormClass.signature_nsmul,
+      RegularFormClass.signature_hyperbolicClass, h]
+    simp [hrank, h]
+  have hwitt : RegularFormClass.wittIndex (formClass Q hQ) = sigPos Q := by
+    rw [hclass, RegularFormClass.wittIndex_nsmul_hyperbolicClass]
+  obtain ⟨W, hW, hWr⟩ :=
+    (hQ.exists_isTotallyIsotropic_finrank_eq_iff_le_wittIndex (sigPos Q)).mpr hwitt.ge
+  exact ⟨W, by omega, hW⟩
+
+end QuadraticForm

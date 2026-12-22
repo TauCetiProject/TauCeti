@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Circle.Loop
+public import Mathlib.Analysis.Normed.Module.Connected
+public import Mathlib.Topology.Homotopy.Contractible
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Topology.Circle.Normalize
 
@@ -23,11 +25,18 @@ construction of them.
 * The degree is invariant under homotopies avoiding `0`: the direction maps of the two ends of a
   continuous family `F : [0, 1] × S¹ → ℂ` without zeros have the same degree
   (`Circle.degree_toBasedLoop_eq_of_homotopy_div_norm`).
+* It is unchanged by a perturbation smaller than the function, Rouché's principle: if
+  `‖f ζ - g ζ‖ < ‖g ζ‖` on the circle, the direction maps of `f` and `g` have the same degree
+  (`Circle.degree_toBasedLoop_eq_of_norm_sub_lt`).
 * It vanishes when `f` is continuous and has no zero on the whole closed disc, since contracting
   the disc to its centre is such a homotopy to a constant map
   (`Circle.degree_toBasedLoop_eq_zero_of_forall_ne_zero`).
 * Consequently, if the degree is not zero then `f` has a zero in the open disc
   (`Circle.exists_mem_ball_eq_zero_of_degree_toBasedLoop_ne_zero`).
+
+The boundary circle `ζ ↦ r ζ` of the closed disc of radius `r`, as a loop in that disc
+(`TauCeti.circleToClosedBall`), is nullhomotopic there
+(`TauCeti.nullhomotopic_circleToClosedBall`).
 
 When `f ∘ circleMap c r` is `C¹`, the degree is the contour winding number of `f` along the circle
 (`TauCeti.Contour.windingNumber_comp_circleMap_eq_degree_toBasedLoop`).
@@ -55,6 +64,17 @@ theorem degree_toBasedLoop_eq_of_homotopy_div_norm (F : C(I × Circle, ℂ)) (hn
   degree_eq_of_homotopy_div_norm _ _ (F.comp ((ContinuousMap.id I).prodMap TauCeti.unitToCircle))
     (fun _ ↦ hne _) (fun t ↦ by simp [h₀]) (fun t ↦ by simp [h₁])
     (fun s ↦ by simp [TauCeti.unitToCircle_zero, TauCeti.unitToCircle_one])
+
+/-- **Rouché's principle for direction maps (dog on a leash).** Let `u` and `v` be the direction
+maps `ζ ↦ f ζ / ‖f ζ‖` and `ζ ↦ g ζ / ‖g ζ‖` of two functions on the circle. If `f` stays closer to
+`g` than `g` is to the origin, `‖f ζ - g ζ‖ < ‖g ζ‖` for every `ζ`, then `u` and `v` have the same
+degree. -/
+theorem degree_toBasedLoop_eq_of_norm_sub_lt {f g : Circle → ℂ} {u v : C(Circle, Circle)}
+    (hu : ∀ ζ, (u ζ : ℂ) = f ζ / ‖f ζ‖) (hv : ∀ ζ, (v ζ : ℂ) = g ζ / ‖g ζ‖)
+    (h : ∀ ζ, ‖f ζ - g ζ‖ < ‖g ζ‖) : degree u.toBasedLoop = degree v.toBasedLoop :=
+  degree_eq_of_norm_sub_lt _ _ (z := fun t ↦ f (TauCeti.unitToCircle t))
+    (w := fun t ↦ g (TauCeti.unitToCircle t)) (fun _ ↦ by rw [ContinuousMap.toBasedLoop_apply, hu])
+    (fun _ ↦ by rw [ContinuousMap.toBasedLoop_apply, hv]) fun _ ↦ h _
 
 /-- **A map without zeros on a closed disc has boundary degree zero.** If `f` is continuous and
 nonzero on the closed disc of radius `r ≥ 0` about `c`, its boundary direction map
@@ -103,3 +123,26 @@ theorem exists_mem_ball_eq_zero_of_degree_toBasedLoop_ne_zero {f : ℂ → ℂ} 
   exact ne_zero_of_coe_eq_div_norm h0 hz₀
 
 end Circle
+
+namespace TauCeti
+
+open Metric
+
+/-- The boundary circle `ζ ↦ r ζ` of the closed disc of radius `r ≥ 0` about `0`, as a loop in
+that disc. -/
+def circleToClosedBall {r : ℝ} (hr : 0 ≤ r) : C(Circle, closedBall (0 : ℂ) r) :=
+  ⟨fun ζ ↦ ⟨r * ζ, by simp [abs_of_nonneg hr]⟩,
+    (continuous_const.mul continuous_subtypeVal).subtype_mk _⟩
+
+@[simp]
+theorem coe_circleToClosedBall {r : ℝ} (hr : 0 ≤ r) (ζ : Circle) :
+    (circleToClosedBall hr ζ : ℂ) = r * ζ :=
+  (rfl)
+
+/-- The boundary circle of a closed disc is nullhomotopic in the disc, which is contractible. -/
+theorem nullhomotopic_circleToClosedBall {r : ℝ} (hr : 0 ≤ r) :
+    (circleToClosedBall hr).Nullhomotopic := by
+  have := contractibleSpace_closedBall (x := (0 : ℂ)) hr
+  simpa using (id_nullhomotopic (closedBall (0 : ℂ) r)).comp_left (circleToClosedBall hr)
+
+end TauCeti

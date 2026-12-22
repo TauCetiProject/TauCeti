@@ -7,7 +7,9 @@ module
 
 public import Mathlib.NumberTheory.LSeries.PrimesInAP
 public import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
+import Mathlib.NumberTheory.LSeries.Linearity
 import TauCeti.Algebra.Order.GroupWithZero.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 import TauCeti.NumberTheory.LSeries.ThreeFourOne
 
 /-!
@@ -28,7 +30,8 @@ character the logarithmic derivative is moreover real, and the prime series is t
 corresponding real series.
 
 The file also records the triangle-inequality comparison `‖L′/L(s, χ)‖ ≤ -Re (ζ′/ζ(σ))` on
-`1 < σ ≤ re s`, its tail-extension corollary from `re s ≤ σ₀` to all `s : ℂ`, and the classical
+`1 < σ ≤ re s`, the resulting bound `‖L′/L(1 + η, χ)‖ ≤ η⁻¹ + C` with an absolute `C` for
+`0 < η ≤ 1`, its tail-extension corollary from `re s ≤ σ₀` to all `s : ℂ`, and the classical
 nonpositive weighted sums of real logarithmic derivatives
 (`Re (ζ′/ζ(re s)) + Re (L′/L(s, χ)) ≤ 0` and
 `3 Re (ζ′/ζ(σ)) + 4 Re (L′/L(σ + i t, χ)) + Re (L′/L(σ + 2 i t, χ²)) ≤ 0`).
@@ -51,12 +54,18 @@ The constant's summability, `ArithmeticFunction.vonMangoldt.summable_nonprime_di
 * `DirichletCharacter.norm_term_twist_vonMangoldt` and
   `DirichletCharacter.re_term_twist_vonMangoldt_add`: norm and real-part formulas for terms of the
   twisted von Mangoldt series.
+* `DirichletCharacter.abscissaOfAbsConv_twist_vonMangoldt_le_one` and
+  `DirichletCharacter.norm_add_term_twist_vonMangoldt_le`: absolute convergence of the twisted
+  series right of `re s = 1`, and the termwise comparison of the `χ` and `χψ` terms with the
+  principal and `ψ` terms for a real-valued `ψ`.
 * `DirichletCharacter.norm_logDeriv_LFunction_le_of_le_re`,
   `DirichletCharacter.norm_logDeriv_LFunction_le`,
+  `DirichletCharacter.exists_norm_logDeriv_LFunction_one_add_le`,
   `DirichletCharacter.neg_re_logDeriv_LFunction_le_max_mul_of_bound_on_left`,
   `DirichletCharacter.re_logDeriv_riemannZeta_add_re_logDeriv_LFunction_nonpos`, and
   `DirichletCharacter.threeFourOne_re_logDeriv_riemannZeta_LFunction_nonpos`: the half-plane
-  triangle inequality, its right-tail extension, and the `1 + χ` and `3-4-1` logarithmic-derivative
+  triangle inequality, its pole bound `‖L′/L(1 + η, χ)‖ ≤ η⁻¹ + C` on `0 < η ≤ 1`, its right-tail
+  extension, and the `1 + χ` and `3-4-1` logarithmic-derivative
   inequalities.
 -/
 
@@ -102,6 +111,48 @@ private theorem re_term_modOne_twist_vonMangoldt_ofReal (χ₀ : DirichletCharac
   simpa [Subsingleton.elim χ₀ 1, MulChar.one_apply (isUnit_of_subsingleton _)] using
     χ₀.re_term_twist_vonMangoldt_add σ 0 n
 
+omit χ in
+/-- A Dirichlet twist of the von Mangoldt series has abscissa of absolute convergence at most 1. -/
+theorem abscissaOfAbsConv_twist_vonMangoldt_le_one (χ : DirichletCharacter ℂ N) :
+    abscissaOfAbsConv (↗χ * ↗Λ) ≤ 1 := by
+  apply abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable'
+  exact fun _ hz ↦ LSeriesSummable_twist_vonMangoldt χ (by exact_mod_cast hz)
+
+open scoped ComplexOrder in
+omit χ in
+/-- For a character `ψ` with `ψ n` real, the `n`-th terms of the twisted von Mangoldt series for
+`χ` and `χψ` at `s` have sum of norm at most the real part of the sum of the terms for the
+principal character and `ψ` at any real `σ ≤ re s`. -/
+theorem norm_add_term_twist_vonMangoldt_le (χ ψ : DirichletCharacter ℂ N)
+    {σ : ℝ} {s : ℂ} (hs : σ ≤ s.re) (n : ℕ) (hψ : (ψ n).im = 0) :
+    ‖term (↗χ * ↗Λ) s n + term (↗(χ * ψ) * ↗Λ) s n‖ ≤
+      (term (↗(1 : DirichletCharacter ℂ N) * ↗Λ) σ n + term (↗ψ * ↗Λ) σ n).re := by
+  let A : ℕ → ℂ := ↗(1 : DirichletCharacter ℂ N) * ↗Λ + ↗ψ * ↗Λ
+  let B : ℕ → ℂ := ↗χ * ↗Λ + ↗(χ * ψ) * ↗Λ
+  have hA : 0 ≤ A n := by
+    rw [Complex.le_def]
+    simp only [A, Pi.add_apply, Pi.mul_apply, ← add_mul, Complex.zero_re, Complex.zero_im,
+      mul_comm _ (↑(Λ n) : ℂ), Complex.re_ofReal_mul, Complex.im_ofReal_mul]
+    by_cases hu : IsUnit (n : ZMod N)
+    · simp only [MulChar.one_apply hu, Complex.add_re, Complex.add_im, Complex.one_re,
+        Complex.one_im, hψ, add_zero, mul_zero, and_true]
+      have h := (Complex.abs_re_le_norm (ψ n)).trans (ψ.norm_le_one n)
+      exact mul_nonneg vonMangoldt_nonneg (by linarith [(abs_le.mp h).1])
+    · rw [MulChar.map_nonunit _ hu, ψ.map_nonunit hu]
+      simp
+  have hB : B n = χ n * A n := by
+    have hχ : χ n * (1 : DirichletCharacter ℂ N) n = χ n := by
+      rw [← MulChar.mul_apply, mul_one]
+    simp only [A, B, Pi.add_apply, Pi.mul_apply, MulChar.mul_apply]
+    rw [mul_add, ← mul_assoc, ← mul_assoc, hχ]
+  simp only [← term_add_apply]
+  calc
+    ‖term B s n‖ ≤ ‖term A s n‖ := norm_term_le s (by
+      rw [hB, norm_mul]
+      exact mul_le_of_le_one_left (norm_nonneg _) (χ.norm_le_one n))
+    _ ≤ ‖term A σ n‖ := norm_term_le_of_re_le_re A (by simpa using hs) n
+    _ = (term A σ n).re := (Complex.re_eq_norm.mpr (term_nonneg hA σ)).symm
+
 /-- On `1 ≤ re s`, the terms of the twisted von Mangoldt series at non-prime `n` are bounded by
 `Λ n / n`, independently of the character and of `s`. -/
 theorem norm_term_twist_vonMangoldt_nonprime_le (hs : 1 ≤ s.re) (n : ℕ) :
@@ -123,7 +174,7 @@ private theorem summable_term_twist_vonMangoldt_nonprime (hs : 1 ≤ s.re) :
 
 private theorem summable_term_twist_vonMangoldt_prime (hs : 1 < s.re) :
     Summable fun n ↦ if n.Prime then term (↗χ * ↗Λ) s n else 0 :=
-  ((LSeriesSummable_twist_vonMangoldt χ hs).sub
+  (Summable.sub (LSeriesSummable_twist_vonMangoldt χ hs)
     (χ.summable_term_twist_vonMangoldt_nonprime hs.le)).congr fun n ↦ by split_ifs <;> simp
 
 /-- The prime terms of the twisted von Mangoldt series, indexed by the primes. -/
@@ -141,11 +192,15 @@ theorem summable_prime_mul_log_div_cpow (hs : 1 < s.re) :
     Summable fun p : Nat.Primes ↦ χ p * Real.log p / (p : ℂ) ^ s :=
   (χ.hasSum_prime_mul_log_div_cpow hs).summable
 
-/-- The terms of the prime series vanish at the primes dividing the level. -/
-theorem prime_mul_log_div_cpow_eq_zero_of_dvd {p : ℕ} (hp : p.Prime) (hpN : p ∣ N) (s : ℂ) :
+/-- `χ p * log p / p ^ s` vanishes for every natural number `p` dividing the level, in particular
+at the primes dividing the level. -/
+theorem prime_mul_log_div_cpow_eq_zero_of_dvd {p : ℕ} (hpN : p ∣ N) (s : ℂ) :
     χ p * Real.log p / (p : ℂ) ^ s = 0 := by
-  rw [MulChar.map_nonunit _ fun hu ↦ (ZMod.isUnit_prime_iff_not_dvd hp).mp hu hpN, zero_mul,
-    zero_div]
+  rcases eq_or_ne p 1 with rfl | hp1
+  · simp -- `log 1 = 0`
+  · -- `p` is not a unit mod `N`
+    rw [MulChar.map_nonunit _ fun hu ↦
+      hp1 (((ZMod.isUnit_iff_coprime p N).mp hu).eq_one_of_dvd hpN), zero_mul, zero_div]
 
 /-- For `1 < re s`, the logarithmic derivative of `L(s, χ)` is minus the twisted von Mangoldt
 series `∑ χ(n) Λ(n) / n ^ s`. -/
@@ -285,6 +340,19 @@ theorem norm_logDeriv_LFunction_le_of_le_re [NeZero N] {σ : ℝ} (hσ : 1 < σ)
 theorem norm_logDeriv_LFunction_le [NeZero N] (hs : 1 < s.re) :
     ‖logDeriv (LFunction χ) s‖ ≤ -(logDeriv riemannZeta s.re).re :=
   χ.norm_logDeriv_LFunction_le_of_le_re hs le_rfl
+
+/-- **The pole bound for `L′/L` right of `1`.** One absolute constant `C ≥ 0` satisfies
+`‖L′/L(1 + η, χ)‖ ≤ η⁻¹ + C` for every Dirichlet character `χ` of every positive level, principal
+or not, and every `0 < η ≤ 1`. -/
+theorem exists_norm_logDeriv_LFunction_one_add_le :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) {η : ℝ}, 0 < η → η ≤ 1 →
+      ‖logDeriv (LFunction χ) (1 + η)‖ ≤ η⁻¹ + C := by
+  obtain ⟨C, hC, hζ⟩ := TauCeti.exists_neg_re_logDeriv_riemannZeta_one_add_le
+  refine ⟨C, hC, fun _ _ χ η hη hη₁ ↦ ?_⟩
+  have h := χ.norm_logDeriv_LFunction_le (s := 1 + η) (by simpa using hη)
+  simp only [Complex.add_re, Complex.one_re, Complex.ofReal_re] at h
+  push_cast at h
+  exact h.trans (hζ hη hη₁)
 
 /-- Extending an upper bound `-(logDeriv (LFunction χ) s).re ≤ A₀ * M` from `s.re ≤ σ₀`
 (`1 < σ₀`) to arbitrary `s : ℂ` via the Dirichlet-series comparison

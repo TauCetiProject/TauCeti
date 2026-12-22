@@ -292,7 +292,7 @@ theorem bijective_pullbackCup_prodThomPair [FiniteDimensional ℝ F]
       singularCohomologyMap_prodThomPairFiberMap_pullbackCup, LinearEquiv.coe_toLinearMap,
       map_smul, Submodule.map_top, LinearEquiv.range] at hb
     exact isUnit_of_mul_isUnit_left (Ideal.span_singleton_eq_top.1 hb)
-  obtain ⟨c', hcc', hc'c⟩ := exists_singularCup_eq_one c hc
+  obtain ⟨c', hcc', -⟩ := exists_singularCup_eq_one c hc
   -- So the Thom map of `u` is that of `v` after the bijective cup product with `c`.
   have hcomp : ⇑((prodThomPair B F).pullbackCup M (prodThomPairProj B F) _ p m h
       ((prodThomPair B F).pullbackCup (ModuleCat.of K K) (prodThomPairProj B F) _ 0 _
@@ -301,7 +301,7 @@ theorem bijective_pullbackCup_prodThomPair [FiniteDimensional ℝ F]
         (TopCat.of B).singularCup K (λ_ (𝟙_ (ModuleCat.{w} K))).inv (ρ_ M).hom p 0 p rfl a c :=
     funext (TopPair.pullbackCup_pullbackCup _ _ (add_zero p) (zero_add _) h h v c)
   rw [hcomp]
-  exact (hv M p m h).comp (bijective_singularCup_left_of_singularCup_eq_one hcc' hc'c M p)
+  exact (hv M p m h).comp (bijective_singularCup_left_of_singularCup_eq_one hcc' M p)
 
 /-- **The Thom map of `pr₂^* g` on a product bundle is bijective.** For any generator `g` of
 `Hʳ(F, F ∖ {0}; K)`, `r = finrank ℝ F`, the map `a ↦ π^* a ⌣ pr₂^* g` is bijective from `Hᵖ(B; M)`

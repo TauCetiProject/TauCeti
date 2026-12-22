@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.BoundedVariation.RelativeIsoperimetric
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.MeasureTheory.Covering.Besicovitch
@@ -55,7 +56,10 @@ proves their basic properties.
   `TauCeti.measure_inter_ball_pos`). Its perimeter in a small ball `ball x r` is at most the
   perimeter measure of `closedBall x r`, as for any point of `Ω` when `s` has locally finite
   perimeter (`TauCeti.eventually_perimeter_ball_le_variationMeasure_closedBall`,
-  `TauCeti.eventually_perimeter_ball_le_variationMeasure_closedBall_of_mem_reducedBoundary`), and,
+  `TauCeti.eventually_perimeter_ball_le_variationMeasure_closedBall_of_mem_reducedBoundary`), and
+  it is nonzero when `s` and its complement both charge the ball
+  (`TauCeti.variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`).
+  Moreover,
   when `μ` is an additive Haar measure, the point lies in the topological frontier of `s`
   (`TauCeti.reducedBoundary_subset_frontier`). Then `|Dχ_s|` vanishes off the frontier
   (`TauCeti.variationMeasure_indicator_compl_frontier_eq_zero`).
@@ -67,7 +71,9 @@ proves their basic properties.
   (`TauCeti.reducedBoundary_congr_ae`, `TauCeti.outerNormal_congr_ae`); in particular
   `∂*(s ∩ Ω) = ∂*s` (`TauCeti.reducedBoundary_inter_opens`). When `μ` is an additive
   Haar measure, the complement has the same reduced boundary with the opposite normal
-  (`TauCeti.reducedBoundary_compl`, `TauCeti.outerNormal_compl`).
+  (`TauCeti.reducedBoundary_compl`, `TauCeti.outerNormal_compl`), and the whole space has empty
+  reduced boundary (`TauCeti.reducedBoundary_univ`). The empty set has empty reduced boundary
+  against any measure (`TauCeti.reducedBoundary_empty`).
 * Both the reduced boundary and the outer normal are Borel measurable
   (`TauCeti.measurableSet_reducedBoundary`, `TauCeti.measurable_outerNormal`,
   `TauCeti.stronglyMeasurable_outerNormal`): for fixed `r > 0` the closed-ball average is strongly
@@ -231,6 +237,22 @@ theorem perimeter_ball_le_variationMeasure_closedBall
       variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) := by
   rw [perimeter_def, ← variationMeasure_preimage_coe hu hfin (U := ⟨ball x r, isOpen_ball⟩) hr]
   exact measure_mono (preimage_mono ball_subset_closedBall)
+
+/-- **The perimeter measure charges a ball that `s` splits.** For a set of locally finite
+perimeter in `Ω` and a ball `ball x r ⊆ Ω` such that both `s ∩ ball x r` and `ball x r \ s` have
+nonzero measure, the perimeter measure of `closedBall x r` is nonzero: by the Poincaré inequality
+`s` has nonzero perimeter in `ball x r`
+(`TauCeti.perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`). -/
+theorem variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
+    [μ.IsAddHaarMeasure] (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞) {r : ℝ}
+    (hr : ball x r ⊆ Ω) (hin : μ (s ∩ ball x r) ≠ 0) (hout : μ (ball x r \ s) ≠ 0) :
+    variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) ≠ 0 := fun h0 =>
+  perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
+    ((aemeasurable_indicator_const_iff (1 : ℝ)).1
+      (hu.mono_set hr).aestronglyMeasurable.aemeasurable) hin hout
+    (nonpos_iff_eq_zero.1 ((perimeter_ball_le_variationMeasure_closedBall hu hfin hr).trans_eq h0))
 
 /-- For a set of locally finite perimeter in `Ω` and a point `x ∈ Ω`, for every small `r > 0`, the
 perimeter of `s` in `ball x r` is at most the perimeter measure of `closedBall x r`. -/
@@ -504,6 +526,17 @@ theorem reducedBoundary_compl [μ.IsAddHaarMeasure] :
   refine and_congr_right fun _ => ⟨fun ⟨ν, h1, hν⟩ => ⟨-ν, by rwa [norm_neg], ?_⟩,
     fun ⟨ν, h1, hν⟩ => ⟨-ν, by rwa [norm_neg], hν.neg⟩⟩
   simpa using hν.neg
+
+/-- The empty set has empty reduced boundary: its perimeter in every ball is zero. -/
+@[simp]
+theorem reducedBoundary_empty : reducedBoundary μ Ω (∅ : Set E) = ∅ :=
+  eq_empty_of_forall_notMem fun _ hx => perimeter_ball_ne_zero hx one_pos perimeter_empty
+
+/-- The whole space has empty reduced boundary, against an additive Haar measure: its perimeter
+in every ball is zero. -/
+@[simp]
+theorem reducedBoundary_univ [μ.IsAddHaarMeasure] : reducedBoundary μ Ω (univ : Set E) = ∅ :=
+  eq_empty_of_forall_notMem fun _ hx => perimeter_ball_ne_zero hx one_pos perimeter_univ
 
 /-- **The complement has the opposite outer normal** at every point of the reduced boundary,
 against an additive Haar measure. -/

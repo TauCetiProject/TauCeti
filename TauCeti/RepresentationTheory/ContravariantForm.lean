@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Contravariant forms and Schur's lemma
@@ -70,9 +71,7 @@ theorem eq_zero_of_isEmpty_equiv [FiniteDimensional 𝕜 V] [ρ.IsIrreducible] [
     (hρ : ∀ g x y, B (ρ g x) y = B x (ρ (star g) y)) {S : V →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜}
     (hS : ∀ g x y, S (ρ g x) y = S x (σ (star g) y)) (hne : IsEmpty (σ.Equiv ρ)) : S = 0 := by
   obtain ⟨T, hT⟩ := exists_intertwiningMap_forall_apply_eq_apply ρ σ hB hρ hS
-  have hT0 : T = 0 := by
-    refine (IsIrreducible.bijective_or_eq_zero T).resolve_left fun hbij ↦ ?_
-    exact hne.false (T.ofBijective hbij)
+  have hT0 : T = 0 := not_not.1 fun h ↦ hne.false (IsIrreducible.nonempty_equiv_of_ne_zero T h).some
   ext x y
   simp [hT, hT0]
 

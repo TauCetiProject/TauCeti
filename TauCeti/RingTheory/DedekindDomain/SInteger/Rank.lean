@@ -101,7 +101,8 @@ theorem pow_mem_range_unitValuation (S : Set (HeightOneSpectrum R)) [Finite S]
   apply funext
   intro v
   apply Multiplicative.toAdd.injective
-  simpa [Set.unitValuation_apply, v.property, Int.toAdd_pow, mul_comm] using huval v.val
+  simpa [Set.unitValuation_apply, v.property, toAdd_pow, toAdd_zpow, smul_eq_mul, mul_comm] using
+    huval v.val
 
 /-- For a finite set S and finite class group, the S-unit valuation lattice has finite index
 in the integer tuples on S. -/
@@ -151,8 +152,6 @@ theorem finrank_sUnits [Finite (ClassGroup R)] [Monoid.FG Rˣ]
       (Set.unitEmptyEquivUnits K))
   have hker : Module.finrank ℤ f.ker = Module.finrank ℤ (Additive Rˣ) :=
     (eker.trans ek.toAdditive).toIntLinearEquiv.finrank_eq
-  have : Module.Finite ℤ (Additive (S.unit K)) := Module.Finite.iff_addGroup_fg.mpr
-    (AddGroup.fg_iff_mul_fg.mpr inferInstance)
   have h := f.ker.finrank_quotient_add_finrank
   rw [f.quotKerEquivRange.finrank_eq, hrange, hker] at h
   exact h.symm.trans (Nat.add_comm _ _)

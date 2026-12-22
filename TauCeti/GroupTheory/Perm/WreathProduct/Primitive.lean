@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupAction.Primitive
+public import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 
 import Mathlib.Algebra.Group.Subgroup.Finite

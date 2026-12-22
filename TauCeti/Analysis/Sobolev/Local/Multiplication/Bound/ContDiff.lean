@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Local.Norm.ContDiff
 import TauCeti.Analysis.Calculus.ContDiff.Integrable
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
@@ -82,7 +82,7 @@ theorem eLpNormWkp_bilin_le (hp : 1 ≤ p) (B : G₁ →L[ℝ] G₂ →L[ℝ] G�
       eLpNorm (iteratedFDeriv ℝ l (fun y ↦ B (a y) (f y))) p (volume.restrict U) ≤
         M * eLpNormWkp p V k f := by
     -- The derivative vanishes on `U \ V`, so only `V` contributes.
-    rw [← eLpNorm_restrict_eq_of_ae_compl_eq_zero (μ := volume.restrict U) hV.nullMeasurableSet
+    rw [← eLpNorm_restrict_eq_of_ae_compl_eq_zero (μ := volume.restrict U)
       ((ae_restrict_mem hU.measurableSet).mono fun x hx hxV ↦ h0 x ⟨hx, hxV⟩ l hl),
       Measure.restrict_restrict_of_subset hVU]
     calc eLpNorm (iteratedFDeriv ℝ l (fun y ↦ B (a y) (f y))) p (volume.restrict V)
@@ -111,7 +111,7 @@ theorem eLpNormWkp_clm_apply_le (hp : 1 ≤ p) {U V : Set ℂ} (hU : IsOpen U) (
     (h0 : ∀ x ∈ U \ V, ∀ l ≤ k, iteratedFDeriv ℝ l (fun y ↦ a y (f y)) x = 0) :
     eLpNormWkp p U k (fun y ↦ a y (f y)) ≤ ((k + 1) * (c * 2 ^ k) : ℝ≥0) * eLpNormWkp p V k f := by
   have h1 : ‖ContinuousLinearMap.id ℝ (G₂ →L[ℝ] G₃)‖₊ * c ≤ c :=
-    mul_le_of_le_one_left c.property ContinuousLinearMap.norm_id_le
+    mul_le_of_le_one_left c.val_nonneg ContinuousLinearMap.norm_id_le
   exact (eLpNormWkp_bilin_le hp (ContinuousLinearMap.id ℝ (G₂ →L[ℝ] G₃)) hU hV hVU ha hf hc
     h0).trans (by gcongr)
 

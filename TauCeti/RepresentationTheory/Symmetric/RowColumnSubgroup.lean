@@ -22,7 +22,9 @@ theory rests on: the row and column groups meet trivially, because a cell is det
 together with its column; and each of them is the product of the symmetric groups of the rows,
 respectively columns, of `μ`.  It also records the transpositions that the two groups contain:
 swapping two labels of a common row lies in the row group, and swapping two labels of a common
-column lies in the column group.  Finally it recognises the two extreme shapes: the row group is
+column lies in the column group, and how relabelling conjugates the row group: after relabelling
+`s` and `t` to a common tableau, `σ` lands in its row group exactly when `σ` carries each row of
+`t` onto the same row of `s`.  Finally it recognises the two extreme shapes: the row group is
 everything exactly when the diagram has at most one row, the column group is everything exactly
 when it has at most one column, and either of those forces the other group to be trivial.  Last,
 transposing a tableau exchanges the two groups, the labels of `tᵗ` being identified with those of
@@ -85,6 +87,20 @@ theorem swap_mem_colSubgroup {t : YoungTableau μ} {x y : Fin μ.card}
     (h : colIndex t x = colIndex t y) : Equiv.swap x y ∈ colSubgroup t := by
   rw [colSubgroup_def]
   exact swap_mem_fiberSubgroup h
+
+/-- **Conjugating the row group by relabellings.** After relabelling `s` and `t` to a common
+tableau `u`, a permutation `σ` of the labels becomes a member of the row group of `u` exactly when
+`σ` carries each row of `t` onto the same row of `s`. -/
+theorem relabelPerm_mul_mul_inv_relabelPerm_mem_rowSubgroup_iff (s t u : YoungTableau μ)
+    (σ : Equiv.Perm (Fin μ.card)) :
+    relabelPerm s u * σ * (relabelPerm t u)⁻¹ ∈ rowSubgroup u ↔
+      ∀ k, rowIndex s (σ k) = rowIndex t k := by
+  rw [mem_rowSubgroup]
+  refine ⟨fun h k => ?_, fun h k => ?_⟩
+  · simpa only [Equiv.Perm.mul_apply, Equiv.Perm.inv_def, Equiv.symm_apply_apply,
+      rowIndex_relabelPerm] using h (relabelPerm t u k)
+  · rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, rowIndex_relabelPerm, h, relabelPerm_inv,
+      rowIndex_relabelPerm]
 
 /-- The row and column groups of a `μ`-tableau meet only in the identity: a permutation of the
 labels that stays inside the rows and inside the columns fixes every cell. -/

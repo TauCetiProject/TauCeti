@@ -188,22 +188,23 @@ private theorem rep_serreH_ne_zero (i : Fin n) :
     rep n hn (_root_.UniversalEnvelopingAlgebra.ι ℚ
       (TauCeti.serreH ℚ (CartanMatrix.D n) i)) ≠ 0 := by
   intro hzero
-  by_cases hnext : (i : ℕ) + 1 < n
+  by_cases hnext : 0 < (i : ℕ)
   · have hweight :=
       (isCartanWeightVector_iff
         (TauCeti.serreH ℚ (CartanMatrix.D n)) (rep n hn)).1
         ((polarization n).isCartanWeightVector_typeDSpinRep_exteriorBasis
-          (polarizationBasis n) hn {i}) i
+          (polarizationBasis n) hn {i.rev}) i
     rw [hzero, LinearMap.zero_apply] at hweight
     simp only [TauCeti.DynkinType.typeDSpinWeight_apply, dite_eq_left hnext,
       Finset.mem_singleton, ↓reduceIte] at hweight
-    have hne : (⟨(i : ℕ) + 1, hnext⟩ : Fin n) ≠ i := by
+    have hne : (⟨n - i, by omega⟩ : Fin n) ≠ i.rev := by
       intro h
-      have hval : (i : ℕ) + 1 = i := congrArg Fin.val h
+      have hval := congrArg Fin.val h
+      simp only [Fin.val_rev] at hval
       omega
     rw [ite_eq_right hne] at hweight
     simp only [sub_zero, Int.cast_one, one_smul] at hweight
-    exact (polarizationBasis n).ExteriorAlgebra.ne_zero {i} hweight.symm
+    exact (polarizationBasis n).ExteriorAlgebra.ne_zero {i.rev} hweight.symm
   · have hweight :=
       (isCartanWeightVector_iff
         (TauCeti.serreH ℚ (CartanMatrix.D n)) (rep n hn)).1

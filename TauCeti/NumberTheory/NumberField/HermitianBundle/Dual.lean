@@ -167,7 +167,7 @@ theorem dualVector_def :
 
 theorem dualVector_eq_iff {a : Codomain σ ⊗[𝓞 K] Module.Dual (𝓞 K) E}
     {x : Codomain σ ⊗[𝓞 K] E} : h.dualVector σ a = x ↔ h.form σ x = dualPairing E σ a := by
-  rw [dualVector, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_eq]
+  rw [dualVector, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq]
   exact eq_comm
 
 @[simp]
@@ -322,6 +322,13 @@ variable {K : Type u} [Field K]
 
 theorem dual_metric (Ē : HermitianBundle.{u, v} K) : Ē.dual.metric = Ē.metric.dual :=
   (rfl)
+
+/-- The dual of a hermitian vector bundle has the same rank. -/
+@[simp]
+theorem rank_dual (Ē : HermitianBundle.{u, v} K) : Ē.dual.rank = Ē.rank := by
+  rw [rank_eq_finrank_tensorProduct, rank_eq_finrank_tensorProduct]
+  exact (TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := 𝓞 K) (M := Ē)
+    (A := K)).finrank_eq.trans Subspace.dual_finrank_eq
 
 end HermitianBundle
 

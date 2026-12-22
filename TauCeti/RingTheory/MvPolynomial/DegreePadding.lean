@@ -44,7 +44,7 @@ larger bounded-degree space. -/
     boundedCoefficientPadding h (boundedCoefficientEquiv σ R J d v) =
       boundedCoefficientEquiv σ R J e
         (fun j => Submodule.inclusion (restrictTotalDegree_mono σ R h) (v j)) := by
-  simp only [boundedCoefficientPadding, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [boundedCoefficientPadding, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
   congr 1
 
@@ -142,7 +142,7 @@ This equality does not require the scalars to be infinite. -/
     tupleEvaluation J (restrictTotalDegree σ R e)
         ((boundedCoefficientEquiv σ R J e).symm (boundedCoefficientPadding h a)) =
       tupleEvaluation J (restrictTotalDegree σ R d) ((boundedCoefficientEquiv σ R J d).symm a) := by
-  simp only [boundedCoefficientPadding, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [boundedCoefficientPadding, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
   funext x j
   simp

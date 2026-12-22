@@ -45,7 +45,9 @@ multiplied by `φ z - φ x` off `x`, and reads `τ x` in the chart of `E` at `x`
 `C^n` exactly when the first is `C^n` off `x` and the second is `C^n` at `x`
 (`TauCeti.contMDiff_pointTwist_section_iff`). Conversely, `TauCeti.pointTwistOfPole` builds a
 `C^n` section of `E(x)` from every section of `E` that is `C^n` off `x` and whose product with
-`φ z - φ x` extends to a section `C^n` at `x`. Thus the holomorphic sections of `L(x)` are the
+`φ z - φ x` extends to a section `C^n` at `x`. The regularity proof appears in
+`PointTwist.Iterate` as the simple-pole case of the iterated lift
+(`TauCeti.contMDiff_pointTwistOfPole`). Thus the holomorphic sections of `L(x)` are the
 sections of `L` with at most a simple pole at `x`.
 
 In the proof of the Riemann–Roch theorem for holomorphic line bundles over a closed Riemann
@@ -76,7 +78,7 @@ this file are the bundle-level input to that comparison.
   a `C^n` bundle; for `n = ∞` over `𝓘(ℂ)` this is its holomorphic structure.
 * `TauCeti.continuous_pointTwistMul_section` and `TauCeti.contMDiff_pointTwistMul_section`:
   multiplication by the canonical section preserves continuous and `C^n` sections.
-* `TauCeti.contMDiff_pointTwist_section_iff` and `TauCeti.contMDiff_pointTwistOfPole`: the `C^n`
+* `TauCeti.contMDiff_pointTwist_section_iff`: the `C^n`
   sections of the twist are the sections of `E` with at most a simple pole at `x`.
 * `TauCeti.contMDiff_pointTwistSection`, `TauCeti.pointTwistSection_eq_zero_iff` and
   `TauCeti.pointTwistCore_localTriv_pointTwistSection`: the canonical section of `𝒪(x)` is
@@ -584,6 +586,19 @@ theorem mem_chart_source_of_mem_signedPointTwistCore_trivializationAt_baseSet {x
   rw [signedPointTwistCore_trivializationAt_self] at hz
   exact hz.2
 
+/-- Away from `x`, in the charts at `x`, a vector of the point twist reads as the centred chart
+coordinate times its image under `TauCeti.pointTwistDiv`: reading a vector of `E(x)` as a vector of
+`E` divides its coordinate by the centred chart coordinate. -/
+theorem pointTwistCoord_smul_trivializationAt_pointTwistDiv {x z : X}
+    (hz : z ∈ (trivializationAt F E x).baseSet) (hzx : z ≠ x) (w : F) :
+    pointTwistCoord x z • (trivializationAt F E x ⟨z, pointTwistDiv F E x z w⟩).2 =
+      (trivializationAt F (pointTwistCore F E x).Fiber x ⟨z, w⟩).2 := by
+  classical
+  rw [signedPointTwistCore_trivializationAt_self, signedPointTwistCore_localTriv_apply,
+    decide_eq_false hzx, signedPointTwistFactor_true, pointTwistFactor_false_true,
+    Trivialization.coordChangeL_apply _ _ ⟨mem_baseSet_trivializationAt F E z, hz⟩,
+    pointTwistDiv_apply_of_ne hzx]
+
 /-- Away from `x`, the twisted vector vanishes exactly when the vector does. -/
 theorem pointTwistMul_eq_zero_iff_of_ne {x z : X} (h : z ≠ x) (v : E z) :
     pointTwistMul F E x z v = 0 ↔ v = 0 := by
@@ -704,6 +719,35 @@ theorem pointTwistDiv_pointTwistOfPole {x z : X} (h : z ≠ x) (σ ρ : ∀ z, E
   · refine (pointTwistPoleMul_eq_smul_pointTwistDiv h _).trans ?_
     rw [pointTwistDiv_pointTwistOfPole h, hz.resolve_left h]
 
+open Classical in
+/-- The preferred chart of the signed twist multiplies a scalar coordinate by its transition
+factor and reads the underlying vector in the chart at the new centre. -/
+theorem signedPointTwistCore_trivializationAt_smul {x a z : X} {s : Bool}
+    (hzE : z ∈ (trivializationAt F E a).baseSet) (v : E z) (c : ℂ) :
+    (trivializationAt F (signedPointTwistCore F E x s).Fiber a
+      ⟨z, c • (trivializationAt F E z ⟨z, v⟩).2⟩).2 =
+      (signedPointTwistFactor x s (decide (z = x)) (decide (a = x)) z * c) •
+        (trivializationAt F E a ⟨z, v⟩).2 := by
+  have hz := mem_baseSet_trivializationAt F E z
+  simp only [signedPointTwistCore_trivializationAt, signedPointTwistCore_localTriv_apply,
+    map_smul]
+  simp only [Trivialization.coordChangeL_apply _ _ ⟨hz, hzE⟩,
+    Trivialization.symm_apply_apply_mk _ hz]
+  exact smul_smul _ _ _
+
+open Classical in
+/-- The negative twist of a core multiplies its chart by the negative twist factor. -/
+theorem _root_.VectorBundleCore.negPointTwistCore_chart {ι : Type*}
+    (Z : VectorBundleCore ℂ X F ι)
+    {a z : X} (hz : z ∈ (trivializationAt F Z.Fiber a).baseSet) (y : X) (v : F) :
+    (trivializationAt F (signedPointTwistCore F Z.Fiber y false).Fiber a ⟨z, v⟩).2 =
+      signedPointTwistFactor y false (decide (z = y)) (decide (a = y)) z •
+        (trivializationAt F Z.Fiber a ⟨z, v⟩).2 := by
+  -- In a core the preferred chart at its own centre reads the fibre coordinate unchanged.
+  simpa only [one_smul, mul_one, VectorBundleCore.trivializationAt,
+    VectorBundleCore.localTrivAt_apply_mk] using
+    signedPointTwistCore_trivializationAt_smul (x := y) (s := false) hz v 1
+
 end Bundle
 
 section ContMDiffBundle
@@ -755,6 +799,7 @@ theorem contMDiff_pointTwistMul_section {x : X} {σ : ∀ z, E z}
         (pointTwistMul F E x z (σ z))) :=
   fun z₀ ↦ contMDiffAt_pointTwistMul_section (hσ z₀)
 
+omit [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)] in
 /-- Away from `x`, a section of the point twist is `C^n` exactly when it is `C^n` as a section of
 `E`. -/
 theorem contMDiffAt_pointTwist_section_iff_of_ne {x z₀ : X} (h : z₀ ≠ x)
@@ -764,9 +809,7 @@ theorem contMDiffAt_pointTwist_section_iff_of_ne {x z₀ : X} (h : z₀ ≠ x)
         (fun z ↦ TotalSpace.mk' F z (pointTwistDiv F E x z (τ z))) z₀ := by
   have hz₀ : z₀ ∈ (pointTwistCore F E x).baseSet (z₀, false) :=
     ⟨mem_baseSet_trivializationAt F E z₀, h⟩
-  rw [(trivializationAt F (pointTwistCore F E x).Fiber z₀).contMDiffAt_section_iff
-      (mem_baseSet_trivializationAt F _ z₀),
-    (trivializationAt F E z₀).contMDiffAt_section_iff (mem_baseSet_trivializationAt F E z₀),
+  rw [contMDiffAt_section_iff, contMDiffAt_section_iff,
     signedPointTwistCore_trivializationAt_of_ne h]
   refine Filter.EventuallyEq.contMDiffAt_iff ?_
   filter_upwards [((pointTwistCore F E x).isOpen_baseSet _).mem_nhds hz₀] with z hz
@@ -808,25 +851,6 @@ theorem contMDiff_pointTwist_section_iff {x : X} {τ : ∀ z, (pointTwistCore F 
     exact contMDiffAt_pointTwist_section_iff_self.2 h₂
   · exact (contMDiffAt_pointTwist_section_iff_of_ne hz).2
       (h₁.contMDiffAt (isOpen_compl_singleton.mem_nhds hz))
-
-/-- Conversely to `contMDiff_pointTwist_section_iff`, every section `σ` of `E` that is `C^n` off
-`x` and has at most a simple pole at `x`, in the sense that its product with the centred chart
-coordinate extends to a section `ρ` that is `C^n` at `x`, comes from a `C^n` section of the point
-twist. -/
-theorem contMDiff_pointTwistOfPole {x : X} {σ ρ : ∀ z, E z}
-    (hσ : ContMDiffOn 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (σ z)) {x}ᶜ)
-    (hρ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (ρ z)) x)
-    (hρσ : ∀ᶠ z in 𝓝[≠] x, ρ z = pointTwistCoord x z • σ z) :
-    ContMDiff 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n
-      (fun z ↦ TotalSpace.mk' F z (pointTwistOfPole F x σ ρ z)) := by
-  refine contMDiff_pointTwist_section_iff.2 ⟨hσ.congr fun z hz ↦ ?_, ?_⟩
-  · rw [pointTwistDiv_pointTwistOfPole hz]
-  · refine hρ.congr_of_eventuallyEq ?_
-    have h : ∀ᶠ z in 𝓝 x, z = x ∨ ρ z = pointTwistCoord x z • σ z := by
-      rw [← nhdsNE_sup_pure, eventually_sup]
-      exact ⟨hρσ.mono fun _ h ↦ Or.inr h, Or.inl rfl⟩
-    filter_upwards [h] with z hz
-    rw [pointTwistPoleMul_pointTwistOfPole hz]
 
 end ContMDiffBundle
 

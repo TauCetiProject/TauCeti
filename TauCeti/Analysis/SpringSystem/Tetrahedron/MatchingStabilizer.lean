@@ -320,7 +320,7 @@ theorem range_tetrahedronDisplacementRep_centralizer_matchingSeed (m : Fin 3) :
 
 /-- The matching seeds lie in the eigenspace of the force matrix for `-2`. -/
 theorem tetrahedronMatchingSeed_mem_eigenspace (m : Fin 3) :
-    tetrahedronMatchingSeed m ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-2) := by
+    tetrahedronMatchingSeed m ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-2) := by
   rw [tetrahedronMatchingSeed_def, tetrahedronAffineFieldEquiv_mem_eigenspace_neg_two_iff]
   exact ⟨rfl, isDiag_tetrahedronMatchingSeedMatrix m, trace_tetrahedronMatchingSeedMatrix m⟩
 
@@ -328,7 +328,7 @@ theorem tetrahedronMatchingSeed_mem_eigenspace (m : Fin 3) :
 two-dimensional irreducible summand. -/
 theorem span_range_tetrahedronMatchingSeed :
     Submodule.span ℝ (Set.range tetrahedronMatchingSeed) =
-      Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-2) := by
+      Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-2) := by
   refine le_antisymm (Submodule.span_le.mpr ?_) fun u hu ↦ ?_
   · rintro _ ⟨m, rfl⟩
     exact tetrahedronMatchingSeed_mem_eigenspace m
@@ -473,7 +473,7 @@ theorem finrank_invariants_tetrahedronDisplacementRep_comp_centralizer (m : Fin 
 theorem invariants_tetrahedronDisplacementRep_comp_centralizer_inf_eigenspace (m : Fin 3) :
     Representation.invariants (tetrahedronDisplacementRep.comp
         (Subgroup.centralizer {symmetricGroupFourMatching m}).subtype) ⊓
-        Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-2) =
+        Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-2) =
       ℝ ∙ tetrahedronMatchingSeed m := by
   rw [invariants_tetrahedronDisplacementRep_comp_centralizer]
   refine le_antisymm (fun u hu ↦ ?_) ?_

@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupAction.Orbit.Finset
 public import TauCeti.GroupTheory.Perm.Partition
 import Mathlib.Data.ZMod.QuotientGroup
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
 /-!
 # Executable full cycle types
@@ -153,6 +154,11 @@ theorem cycleMin_eq_self_iff {σ : Perm α} {i : α} :
       intro j hj
       exact hi j (mem_orbitFinset_singleton_iff_sameCycle.mp hj)
 
+/-- A cycle minimum in the cycle of `i` is the canonical representative of `i`. -/
+theorem cycleMin_eq_of_sameCycle_of_isCycleMin {σ : Perm α} {i j : α} (hij : σ.SameCycle i j)
+    (hj : σ.IsCycleMin j) : σ.cycleMin i = j :=
+  (cycleMin_eq_cycleMin_iff.mpr hij).trans (cycleMin_eq_self_iff.mpr hj)
+
 /-- Taking the cycle minimum is idempotent. -/
 @[simp]
 theorem cycleMin_cycleMin (σ : Perm α) (i : α) :
@@ -174,6 +180,25 @@ theorem image_cycleMin (σ : Perm α) :
   simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_filter]
   exact ⟨fun ⟨j, hj⟩ => hj ▸ σ.isCycleMin_cycleMin j,
     fun hi => ⟨i, cycleMin_eq_self_iff.mpr hi⟩⟩
+
+/-- Sum over a finite linear order by visiting each cycle once, starting at its least point. -/
+theorem sum_image_cycleMin {M : Type*} [AddCommMonoid M] (σ : Perm α) (f : α → M) :
+    ∑ x ∈ Finset.univ.image σ.cycleMin, ∑ j : Fin (Function.minimalPeriod σ x),
+      f ((σ ^ (j : ℕ)) x) = ∑ x, f x := by
+  let _ := Fintype.ofFinite (Quotient (SameCycle.setoid σ))
+  rw [← σ.sum_quotient_sameCycle_sum_range f]
+  symm
+  refine Finset.sum_bij (fun q _ => σ.cycleMin q.out)
+    (fun _ _ => Finset.mem_image_of_mem _ (Finset.mem_univ _)) ?_ ?_ ?_
+  · intro q _ r _ h
+    exact q.out_eq.symm.trans ((Quotient.sound (cycleMin_eq_cycleMin_iff.mp h)).trans r.out_eq)
+  · intro x hx
+    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hx
+    exact ⟨⟦y⟧, Finset.mem_univ _, cycleMin_eq_cycleMin_iff.mpr (σ.sameCycle_out_iff.mpr rfl)⟩
+  · intro q _
+    rw [Fin.sum_univ_eq_sum_range (fun j => f ((σ ^ j) (σ.cycleMin q.out))),
+      sum_range_minimalPeriod, sum_range_minimalPeriod]
+    simp only [← cycleMin_eq_cycleMin_iff, cycleMin_cycleMin]
 
 /-- The full cycle type computed by listing the length at the least point of every cycle. -/
 @[expose] def computedCycleType (σ : Perm α) : Multiset ℕ :=

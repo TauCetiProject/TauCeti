@@ -22,6 +22,8 @@ closed subset of `ℂ`, it is locally compact (`ClosedUpperHalfPlane.instLocally
 `closedUpperHalfPlaneModel` is its real model with corners in `ℂ`. Its manifold interior is the
 open upper half-plane, and its manifold boundary is the real axis. The inverse of the model
 retracts the lower half-plane onto the real axis; it is only a model inverse on the model range.
+Read in `ℂ`, it is a `1`-Lipschitz retraction of the plane onto the closed upper half-plane
+(`TauCeti.lipschitzWith_coe_closedUpperHalfPlaneModel_symm`).
 
 `ClosedUpperHalfPlane.upperHalfPlaneChart` is the inclusion of the open upper half-plane into `ℂ`,
 as an open partial homeomorphism. A chart change that is `C^n` up to the boundary, read in `ℂ`
@@ -128,6 +130,28 @@ theorem coe_closedUpperHalfPlaneModel_symm_of_im_nonneg {z : ℂ} (hz : 0 ≤ z.
     (closedUpperHalfPlaneModel.symm z : ℂ) = z := by
   rw [closedUpperHalfPlaneModel_symm_apply, max_eq_left hz, re_add_im]
 
+/-- The model inverse keeps the real part. -/
+@[simp]
+theorem closedUpperHalfPlaneModel_symm_re (z : ℂ) :
+    (closedUpperHalfPlaneModel.symm z : ℂ).re = z.re := by
+  simp [closedUpperHalfPlaneModel_symm_apply]
+
+/-- The model inverse clamps the imaginary part at zero. -/
+@[simp]
+theorem closedUpperHalfPlaneModel_symm_im (z : ℂ) :
+    (closedUpperHalfPlaneModel.symm z : ℂ).im = max z.im 0 := by
+  simp [closedUpperHalfPlaneModel_symm_apply]
+
+/-- The model inverse, read in `ℂ`, is a `1`-Lipschitz retraction of the plane onto the closed
+upper half-plane. -/
+theorem lipschitzWith_coe_closedUpperHalfPlaneModel_symm :
+    LipschitzWith 1 fun z : ℂ ↦ (closedUpperHalfPlaneModel.symm z : ℂ) :=
+  LipschitzWith.of_dist_le_mul fun z z' ↦ by
+    rw [NNReal.coe_one, one_mul, dist_eq_re_im, dist_eq_re_im, closedUpperHalfPlaneModel_symm_re,
+      closedUpperHalfPlaneModel_symm_re, closedUpperHalfPlaneModel_symm_im,
+      closedUpperHalfPlaneModel_symm_im]
+    exact Real.sqrt_le_sqrt (add_le_add_right (sq_le_sq.2 (abs_max_sub_max_le_abs _ _ _)) _)
+
 /-- The model inverse is a left inverse of the inclusion. -/
 @[simp]
 theorem closedUpperHalfPlaneModel_symm_coe (z : ClosedUpperHalfPlane) :
@@ -205,7 +229,6 @@ theorem exists_isOpen_extChartAt_target_inter_preimage {M : Type*} [TopologicalS
   (chartAt ClosedUpperHalfPlane x).exists_isOpen_extend_target_inter_preimage hW
 
 /-- The manifold interior of the model consists exactly of points with positive imaginary part. -/
-@[simp]
 theorem closedUpperHalfPlaneModel_isInteriorPoint_iff (z : ClosedUpperHalfPlane) :
     closedUpperHalfPlaneModel.IsInteriorPoint z ↔ 0 < (z : ℂ).im := by
   simp [ModelWithCorners.IsInteriorPoint, mfld_simps]

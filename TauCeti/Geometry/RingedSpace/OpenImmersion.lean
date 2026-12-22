@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.RingedSpace.OpenImmersion
 public import TauCeti.Topology.Sheaves.Functors
+import Mathlib.Topology.Sheaves.SheafCondition.Sites
 
 /-!
 # Open immersions of presheafed and locally ringed spaces
@@ -27,10 +28,20 @@ presheafed spaces of rings, whose stalk maps are isomorphisms
   `f x`.
 * `AlgebraicGeometry.PresheafedSpace.IsOpenImmersion.isSheaf_iff_of_range_eq`: the sources of two
   open immersions with the same range satisfy the sheaf condition together.
+* `AlgebraicGeometry.PresheafedSpace.IsOpenImmersion.isOpenImmersion_lift`: lifting an open
+  immersion through an open immersion gives an open immersion.
+* `AlgebraicGeometry.PresheafedSpace.IsOpenImmersion.isOpenImmersion_of_isEmpty`: every morphism of
+  sheafy presheafed spaces out of an empty space is an open immersion.
 * `AlgebraicGeometry.LocallyRingedSpace.range_iso_inv_comp`: precomposing a morphism of locally
   ringed spaces with an isomorphism does not change its image.
 * `AlgebraicGeometry.LocallyRingedSpace.IsOpenImmersion.isOpenImmersion_lift`: lifting an open
   immersion through an open immersion gives an open immersion.
+* `AlgebraicGeometry.LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv`: an open immersion of
+  locally ringed spaces identifies the local rings of its source with those of its target.
+* `AlgebraicGeometry.LocallyRingedSpace.IsOpenImmersion.isPullback`: a commutative square of
+  locally ringed spaces whose side `U ⟶ X` is an open immersion and whose side `V ⟶ Y` is a
+  monomorphism is a pullback square once the image of `U` contains the preimage of the image of
+  `V`.
 -/
 
 public section
@@ -64,6 +75,28 @@ theorem isSheaf_iff_of_range_eq {X Y Z : PresheafedSpace C} (f : X ⟶ Z) [IsOpe
   (TopCat.Presheaf.isSheaf_iff_of_iso_pushforward ((forget C).mapIso (isoOfRangeEq f g e))
     (sheafIsoOfIso (isoOfRangeEq f g e))).symm
 
+/-- The lift of an open immersion through an open immersion is an open immersion. -/
+instance isOpenImmersion_lift {X Y Z : PresheafedSpace C}
+    (f : X ⟶ Z) (g : Y ⟶ Z) [IsOpenImmersion f] [IsOpenImmersion g]
+    (H : Set.range g.base ⊆ Set.range f.base) : IsOpenImmersion (lift f g H) := by
+  have := pullback_snd_isIso_of_range_subset f g H
+  dsimp only [lift]
+  infer_instance
+
+/-- **Every morphism of sheafy presheafed spaces out of an empty space is an open immersion.** -/
+theorem isOpenImmersion_of_isEmpty {X Y : PresheafedSpace C} (f : Y ⟶ X) [IsEmpty Y]
+    (hY : Y.presheaf.IsSheaf) (hX : X.presheaf.IsSheaf) : IsOpenImmersion f := by
+  have hopen : Topology.IsOpenEmbedding f.base := Topology.IsOpenEmbedding.of_isEmpty f.base
+  refine ⟨hopen, fun U ↦ ?_⟩
+  have hmapU : (TopologicalSpace.Opens.map f.base).obj (hopen.functor.obj U) = ⊥ :=
+    Subsingleton.elim _ ⊥
+  have himgU : hopen.functor.obj U = ⊥ := by
+    ext x
+    exact ⟨fun ⟨y, _, _⟩ ↦ IsEmpty.false y, False.elim⟩
+  have hTY := TopCat.Sheaf.isTerminalOfEqEmpty ⟨Y.presheaf, hY⟩ hmapU
+  have hTX := TopCat.Sheaf.isTerminalOfEqEmpty ⟨X.presheaf, hX⟩ himgU
+  exact ⟨hTX.from _, hTX.hom_ext _ _, hTY.hom_ext _ _⟩
+
 end IsOpenImmersion
 
 /-- **Cancelling an invertible stalk map against an open immersion.** If `f ≫ g` is an open
@@ -95,5 +128,35 @@ instance IsOpenImmersion.isOpenImmersion_lift {X Y Z : LocallyRingedSpace.{u}}
   have := IsOpenImmersion.pullback_snd_isIso_of_range_subset f g H
   dsimp only [IsOpenImmersion.lift]
   infer_instance
+
+/-- An open immersion `f : X ⟶ Y` of locally ringed spaces identifies the local ring of `Y` at
+`f x` with the local ring of `X` at `x`. -/
+noncomputable def IsOpenImmersion.stalkRingEquiv {X Y : LocallyRingedSpace.{u}} (f : X ⟶ Y)
+    [IsOpenImmersion f] (x : X) : Y.presheaf.stalk (f.base x) ≃+* X.presheaf.stalk x :=
+  (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv
+
+/-- The stalk ring equivalence of an open immersion is the stalk map of `f`. -/
+@[simp]
+theorem IsOpenImmersion.stalkRingEquiv_apply {X Y : LocallyRingedSpace.{u}} (f : X ⟶ Y)
+    [IsOpenImmersion f] (x : X) (a : Y.presheaf.stalk (f.base x)) :
+    IsOpenImmersion.stalkRingEquiv f x a = (f.stalkMap x).hom a := (rfl)
+
+/-- **Open immersions with matching images form pullback squares.** In a commutative square of
+locally ringed spaces whose side `iU : U ⟶ X` is an open immersion and whose side `iV : V ⟶ Y` is a
+monomorphism, if the preimage under `f : X ⟶ Y` of the image of `iV` lies in the image of `iU`,
+then `U` is the pullback of `V` along `f`. This is the analogue for locally ringed spaces of
+`AlgebraicGeometry.IsOpenImmersion.isPullback`. -/
+theorem IsOpenImmersion.isPullback {U V X Y : LocallyRingedSpace.{u}} (g : U ⟶ V) (iU : U ⟶ X)
+    (iV : V ⟶ Y) (f : X ⟶ Y) [IsOpenImmersion iU] [Mono iV] (H : iU ≫ f = g ≫ iV)
+    (H' : f.base ⁻¹' Set.range iV.base ⊆ Set.range iU.base) : IsPullback g iU iV f := by
+  -- A cone `s` factors through `iU`, since `f` sends the image of `s.snd` into that of `iV`.
+  have hs (s : Limits.PullbackCone iV f) : Set.range s.snd.base ⊆ Set.range iU.base := by
+    rintro _ ⟨x, rfl⟩
+    refine H' ⟨s.fst.base x, ?_⟩
+    rw [← ConcreteCategory.comp_apply, ← comp_base, s.condition, comp_base,
+      ConcreteCategory.comp_apply]
+  refine ⟨⟨H.symm⟩, ⟨Limits.PullbackCone.IsLimit.mk _ (fun s ↦ lift iU s.snd (hs s))
+    (fun s ↦ ?_) (fun s ↦ lift_fac _ _ _) fun s m _ hm ↦ lift_uniq _ _ _ _ hm⟩⟩
+  rw [← cancel_mono iV, Category.assoc, ← H, lift_fac_assoc, s.condition]
 
 end AlgebraicGeometry.LocallyRingedSpace

@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Ideal.ArtinMap
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 public import TauCeti.RingTheory.Ideal.PrimesOver
 import TauCeti.FieldTheory.Galois.Abelian.Basic
-import TauCeti.GroupTheory.ExponentPrime
+import TauCeti.GroupTheory.ExponentPrime.Basic
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Frobenius.Tower
 

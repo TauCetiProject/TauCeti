@@ -65,7 +65,7 @@ instance faithfullyFlat_adicCompletion [IsNoetherianRing R] :
     .of_linearEquiv (completionEquiv I).symm.toLinearEquiv
   have : Module.Flat (algebra I) (AdicCompletion (extended I) (algebra I)) :=
     Algebra.WeaklyEtale.flat_iff.mpr this
-  exact AdicCompletion.faithfullyFlat_of_le_jacobson ((henselian I).jac.trans Ideal.jacobson_bot.ge)
+  exact AdicCompletion.faithfullyFlat_of_le_jacobson (henselian I).jac
 
 /-- The henselization of a Noetherian ring along any ideal is Noetherian. -/
 @[stacks 0AGV "Noetherianity of the henselization"]
@@ -77,7 +77,7 @@ instance isNoetherianRing [IsNoetherianRing R] : IsNoetherianRing (algebra I) :=
 /-- When `I` lies in the Jacobson radical of `R`, the henselization of `(R, I)` is Noetherian
 exactly when `R` is. This applies to a local ring and its maximal ideal. -/
 @[stacks 06LJ "henselization of a local ring"]
-theorem isNoetherianRing_iff_of_le_jacobson (hI : I ≤ (⊥ : Ideal R).jacobson) :
+theorem isNoetherianRing_iff_of_le_jacobson (hI : I ≤ Ring.jacobson R) :
     IsNoetherianRing (algebra I) ↔ IsNoetherianRing R := by
   refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
   have := faithfullyFlat_of_le_jacobson I hI

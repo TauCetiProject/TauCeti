@@ -178,7 +178,7 @@ theorem IsOfType.exists_delBar_eq_projectivization
           (SmoothForm.mpullback (affineParam l) (contMDiff_affineParam_real l) α).val t
             ![(1 : ℂ)] := by
     funext t
-    simp only [SmoothForm.mpullback_apply, coe_funSMulₗ, ContinuousAlternatingMap.smul_apply]
+    simp only [SmoothForm.mpullback_apply, coe_funSMulₗ, _root_.smul_apply]
   obtain ⟨f₁, hf₁⟩ := exists_delBar_eq_of_hasCompactSupport (htype ρ) 1
     (by rw [hcoeff]; exact h1.smul_right)
   obtain ⟨f₀, hf₀⟩ := exists_delBar_eq_of_hasCompactSupport (htype (1 - ρ)) 0

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.HookLength.BetaNumbers
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # The hook-content formula
@@ -75,16 +76,8 @@ variable {n i : ℕ} {μ : YoungDiagram}
 
 /-! ### The product of the contents -/
 
-/-- The cells of row `i` of `μ` have contents `n + j - i` running over the `μ.rowLen i` consecutive
-integers starting at `n - i`, so their product completes `(n - 1 - i)!` to `βᵢ !`. -/
-private theorem factorial_mul_prod_range_rowLen (μ : YoungDiagram) (h : i < n) :
-    (n - 1 - i)! * ∏ j ∈ range (μ.rowLen i), (n - i + j) = (μ.betaNumber n i)! := by
-  have hshift : n - i = (n - 1 - i) + 1 := by omega
-  rw [← Nat.ascFactorial_eq_prod_range, hshift, Nat.factorial_mul_ascFactorial,
-    YoungDiagram.betaNumber_def, Nat.add_comm]
-
-/-- The factorials left over by `TauCeti.factorial_mul_prod_range_rowLen` are `0!, 1!, …, (n-1)!`,
-whose product is the superfactorial. -/
+/-- The factorials `(n - 1 - i)!` left over by the content products of the rows are
+`0!, 1!, …, (n-1)!`, whose product is the superfactorial. -/
 private theorem prod_range_factorial_sub (n : ℕ) :
     ∏ i ∈ range n, (n - 1 - i)! = (n - 1).superFactorial := by
   rw [Finset.prod_range_reflect (fun i => i !) n]
@@ -98,14 +91,9 @@ its beta-numbers. -/
 private theorem prod_cells_mul_superFactorial (hμ : μ.colLen 0 ≤ n) :
     (∏ c ∈ μ.cells, (n + c.2 - c.1)) * (n - 1).superFactorial
       = ∏ i ∈ range n, (μ.betaNumber n i)! := by
-  rw [YoungDiagram.prod_cells_eq_prod_range μ hμ, ← prod_range_factorial_sub n,
-    ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i hi => ?_
-  have hi' : i < n := Finset.mem_range.mp hi
-  have hcontent : ∏ j ∈ range (μ.rowLen i), (n + j - i) = ∏ j ∈ range (μ.rowLen i), (n - i + j) :=
-    Finset.prod_congr rfl fun j _ => by omega
-  rw [hcontent, mul_comm]
-  exact factorial_mul_prod_range_rowLen μ hi'
+  have := YoungDiagram.prod_cells_apply_add_sub_mul_prod_range_eq_prod_range_betaNumber μ hμ id
+  simp only [id, prod_range_add_one_eq_factorial] at this
+  rwa [← prod_range_factorial_sub]
 
 /-! ### The numerator of the Weyl dimension formula -/
 
@@ -117,18 +105,12 @@ private theorem prod_betaNumber_sub_eq_weylDimensionNumerator (n : ℕ) (μ : Yo
     (∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n,
         ((μ.betaNumber n i : ℤ) - (μ.betaNumber n j : ℤ)))
       = weylDimensionNumerator (weightOfShape n μ) := by
-  rw [weylDimensionNumerator_eq_prod_prod,
-    ← Fin.prod_univ_eq_prod_range
-      (fun i => ∏ j ∈ Ico (i + 1) n,
-        ((μ.betaNumber n i : ℤ) - (μ.betaNumber n j : ℤ))) n]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  have hIco : Finset.Ico ((i : ℕ) + 1) n = Finset.Ioo (i : ℕ) n := by
-    ext j; simp only [Finset.mem_Ico, Finset.mem_Ioo]; omega
-  rw [hIco, ← Fin.map_valEmbedding_Ioi, Finset.prod_map]
-  refine Finset.prod_congr rfl fun j hj => ?_
+  rw [weylDimensionNumerator_eq_prod_prod, ← Fin.prod_prod_Ioi_eq_prod_range_prod_Ico n
+    fun i j => (μ.betaNumber n i : ℤ) - (μ.betaNumber n j : ℤ)]
+  refine Finset.prod_congr rfl fun i _ => Finset.prod_congr rfl fun j hj => ?_
   have hij : (i : ℕ) < (j : ℕ) := Fin.lt_def.mp (Finset.mem_Ioi.mp hj)
   have _ : μ.rowLen j ≤ μ.rowLen i := μ.rowLen_anti _ _ hij.le
-  simp only [Fin.valEmbedding_apply, YoungDiagram.betaNumber_def, weightOfShape_apply]
+  simp only [YoungDiagram.betaNumber_def, weightOfShape_apply]
   omega
 
 /-! ### The hook-content formula -/

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.PresentedGroup
-public import TauCeti.NumberTheory.Modular.Generators
+public import Mathlib.GroupTheory.PushoutI
+public import TauCeti.NumberTheory.Modular.SpecialLinearPresentation
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Triangle.Group
+import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
@@ -28,12 +30,24 @@ the subgroup it generates is presented by `⟨s, v | s², v³⟩`. The triangle 
 `TauCeti.ModularGroup.modularEquiv : Δ(3, 2, ∞) ≃* PSL(2, ℤ)` inverts the induced map of this
 quotient onto `PSL(2, ℤ)`, so the kernel lies in `{1, s²}`, and `s²` maps to `-1 ≠ 1`.
 
+Comparing universal properties, `SL(2, ℤ)` is then the amalgamated free product itself: the
+pushout `Monoid.PushoutI` of `ℤ/4 ← ℤ/2 → ℤ/6` along `1 ↦ 2` and `1 ↦ 3`.
+
+The relators `s⁴` and `s² v⁻³` in `FreeGroup (Fin 2)` are `TauCeti.ModularGroup.slRelators`, from
+`TauCeti.NumberTheory.Modular.SpecialLinearPresentation`, which presents `SL(2, ℤ)` on the same
+relators with the second generator sent to `R = S T` instead of `-U`.
+
 ## Main declarations
 
-* `TauCeti.ModularGroup.sl2zRelators`: the relators `s⁴` and `s² v⁻³` in `FreeGroup (Fin 2)`.
 * `TauCeti.ModularGroup.sl2zLift`: the universal property of the presentation.
 * `TauCeti.ModularGroup.sl2zPresentationEquiv`: the presentation
-  `PresentedGroup sl2zRelators ≃* SL(2, ℤ)`, sending the generators to `S` and `-U`.
+  `PresentedGroup slRelators ≃* SL(2, ℤ)`, sending the generators to `S` and `-U`.
+* `TauCeti.ModularGroup.slAmalgamEmbedding`: the maps `ℤ/2 → ℤ/4` and `ℤ/2 → ℤ/6`, `1 ↦ 2` and
+  `1 ↦ 3`, along which the amalgam is formed; they are injective
+  (`TauCeti.ModularGroup.slAmalgamEmbedding_injective`).
+* `TauCeti.ModularGroup.slAmalgamEquiv`: the amalgamated free product
+  `Monoid.PushoutI slAmalgamEmbedding = ℤ/4 ∗_{ℤ/2} ℤ/6` is isomorphic to `SL(2, ℤ)`, with the
+  generators of `ℤ/4`, `ℤ/6` and `ℤ/2` sent to `S`, `-U` and `-1`.
 
 ## References
 
@@ -49,18 +63,14 @@ namespace TauCeti.ModularGroup
 
 open _root_.ModularGroup
 
-/-- The relators of the amalgam presentation `⟨s, v | s⁴ = 1, s² = v³⟩` of `SL(2, ℤ)`, in
-`FreeGroup (Fin 2)`: `s⁴` and `s² v⁻³`, where `s` and `v` are the generators `0` and `1`. -/
-def sl2zRelators : Set (FreeGroup (Fin 2)) :=
-  {FreeGroup.of 0 ^ 4, FreeGroup.of 0 ^ 2 * (FreeGroup.of 1 ^ 3)⁻¹}
-
 /-- **The universal property of the amalgam presentation.** Elements `p` and `q` of a group with
 `p⁴ = 1` and `p² = q³` define a homomorphism out of `⟨s, v | s⁴ = 1, s² = v³⟩` sending `s` and
 `v` to `p` and `q`. -/
 def sl2zLift {G : Type*} [Group G] (p q : G) (hp : p ^ 4 = 1) (hpq : p ^ 2 = q ^ 3) :
-    PresentedGroup sl2zRelators →* G :=
+    PresentedGroup slRelators →* G :=
   PresentedGroup.toGroup (f := ![p, q]) <| by
-    rintro _ (rfl | rfl) <;> simp [FreeGroup.lift_apply_of, hp, hpq]
+    rintro _ hr
+    rcases mem_slRelators_iff.1 hr with rfl | rfl <;> simp [FreeGroup.lift_apply_of, hp, hpq]
 
 /-- The lift of the amalgam presentation sends the first generator to `p`. -/
 @[simp]
@@ -77,7 +87,7 @@ theorem sl2zLift_of_one {G : Type*} [Group G] (p q : G) (hp : p ^ 4 = 1)
 /-! ### The presentation map -/
 
 /-- The homomorphism from the amalgam to `SL(2, ℤ)` sending `s` and `v` to `S` and `-U`. -/
-private def presentationHom : PresentedGroup sl2zRelators →* SL(2, ℤ) :=
+private def presentationHom : PresentedGroup slRelators →* SL(2, ℤ) :=
   sl2zLift S (-U) S_pow_four (by rw [S_sq, neg_U_pow_three])
 
 private theorem presentationHom_of_zero : presentationHom (.of 0) = S :=
@@ -98,50 +108,15 @@ private theorem presentationHom_surjective : Function.Surjective presentationHom
 
 /-! ### Relations in the amalgam -/
 
-/-- A generator of the amalgam is the image of the corresponding free generator. -/
-private theorem mk_of (i : Fin 2) :
-    PresentedGroup.mk sl2zRelators (FreeGroup.of i) = .of i :=
-  rfl
-
-private theorem of_zero_pow_four : (.of 0 : PresentedGroup sl2zRelators) ^ 4 = 1 := by
-  rw [← mk_of, ← map_pow]
-  exact PresentedGroup.one_of_mem (by simp [sl2zRelators])
-
-private theorem of_zero_sq : (.of 0 : PresentedGroup sl2zRelators) ^ 2 = .of 1 ^ 3 := by
-  have h := PresentedGroup.one_of_mem (rels := sl2zRelators)
-    (x := FreeGroup.of 0 ^ 2 * (FreeGroup.of 1 ^ 3)⁻¹) (by simp [sl2zRelators])
-  rw [map_mul, map_inv, map_pow, map_pow, mk_of, mk_of] at h
-  exact mul_inv_eq_one.1 h
-
-/-- The square of `s` is central in the amalgam: it commutes with `s`, and with `v` since it
-equals `v³`. -/
-private theorem of_zero_sq_mem_center :
-    (.of 0 : PresentedGroup sl2zRelators) ^ 2 ∈ Subgroup.center _ := by
-  have h : Subgroup.closure (Set.range PresentedGroup.of) ≤
-      Subgroup.centralizer {(.of 0 : PresentedGroup sl2zRelators) ^ 2} := by
-    rw [Subgroup.closure_le]
-    rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, Subgroup.mem_centralizer_singleton_iff]
-    fin_cases i
-    · exact (Commute.refl _).pow_right 2
-    · rw [of_zero_sq]
-      exact (Commute.refl _).pow_right 3
-  rw [PresentedGroup.closure_range_of, top_le_iff] at h
-  rw [Subgroup.mem_center_iff]
-  intro g
-  have hg : g ∈ Subgroup.centralizer {(.of 0 : PresentedGroup sl2zRelators) ^ 2} :=
-    h ▸ Subgroup.mem_top g
-  exact Subgroup.mem_centralizer_singleton_iff.1 hg
-
 /-- The central subgroup of the amalgam generated by `s²`, the amalgamated `ℤ/2`. -/
-private def centralSq : Subgroup (PresentedGroup sl2zRelators) :=
+private def centralSq : Subgroup (PresentedGroup slRelators) :=
   Subgroup.zpowers (.of 0 ^ 2)
 
 private instance : centralSq.Normal :=
-  Subgroup.normal_of_le_center (Subgroup.zpowers_le.2 of_zero_sq_mem_center)
+  Subgroup.normal_of_le_center (Subgroup.zpowers_le.2 slRelators_of_zero_sq_mem_center)
 
 /-- The map of the amalgam modulo `s²` onto `PSL(2, ℤ)`. -/
-private def quotientToPSL : PresentedGroup sl2zRelators ⧸ centralSq →* PSL(2, ℤ) :=
+private def quotientToPSL : PresentedGroup slRelators ⧸ centralSq →* PSL(2, ℤ) :=
   QuotientGroup.lift _ ((QuotientGroup.mk' _).comp presentationHom) <| by
     -- Unfold `centralSq` by `rw`, not `simp`, so the proof keeps its stated type
     -- `centralSq ≤ _` and `QuotientGroup.lift_mk` still applies to `quotientToPSL` below.
@@ -150,11 +125,11 @@ private def quotientToPSL : PresentedGroup sl2zRelators ⧸ centralSq →* PSL(2
 
 /-- The triangle group `Δ(3, 2, ∞)` maps to the amalgam modulo `s²`, sending `x` and `y` to the
 classes of `v` and `s`. -/
-private def triangleToQuotient : TriangleGroup 3 2 0 →* PresentedGroup sl2zRelators ⧸ centralSq :=
-  TriangleGroup.lift (.of 1 : PresentedGroup sl2zRelators) (.of 0 : PresentedGroup sl2zRelators)
-    ((.of 1 : PresentedGroup sl2zRelators)⁻¹ * (.of 0 : PresentedGroup sl2zRelators)⁻¹ :
-      PresentedGroup sl2zRelators)
-    (by rw [← QuotientGroup.mk_pow, ← of_zero_sq, QuotientGroup.eq_one_iff]
+private def triangleToQuotient : TriangleGroup 3 2 0 →* PresentedGroup slRelators ⧸ centralSq :=
+  TriangleGroup.lift (.of 1 : PresentedGroup slRelators) (.of 0 : PresentedGroup slRelators)
+    ((.of 1 : PresentedGroup slRelators)⁻¹ * (.of 0 : PresentedGroup slRelators)⁻¹ :
+      PresentedGroup slRelators)
+    (by rw [← QuotientGroup.mk_pow, ← slRelators_of_zero_sq, QuotientGroup.eq_one_iff]
         exact Subgroup.mem_zpowers _)
     (by rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
         exact Subgroup.mem_zpowers _)
@@ -177,26 +152,28 @@ private theorem triangleToQuotient_comp_quotientToPSL :
 private theorem presentationHom_injective : Function.Injective presentationHom := by
   refine (injective_iff_map_eq_one _).2 fun p hp ↦ ?_
   -- the class of `p` modulo `s²` is trivial, since its image in `PSL(2, ℤ)` is
-  have hq : (p : PresentedGroup sl2zRelators ⧸ centralSq) = 1 := by
+  have hq : (p : PresentedGroup slRelators ⧸ centralSq) = 1 := by
     have h := DFunLike.congr_fun triangleToQuotient_comp_quotientToPSL
-      (p : PresentedGroup sl2zRelators ⧸ centralSq)
+      (p : PresentedGroup slRelators ⧸ centralSq)
     simp only [MonoidHom.comp_apply, quotientToPSL, QuotientGroup.lift_mk, hp, map_one,
       MonoidHom.id_apply] at h
     exact h.symm
   -- so `p` is a power of `s²`, which is `1` or `s²`; the latter maps to `-1 ≠ 1`
   have hp' : p ∈ centralSq := (QuotientGroup.eq_one_iff p).1 hq
   obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 hp'
-  have h4 : ((.of 0 : PresentedGroup sl2zRelators) ^ 2) ^ (2 : ℤ) = 1 := by
-    rw [zpow_ofNat, ← pow_mul, of_zero_pow_four]
+  have h4 : ((.of 0 : PresentedGroup slRelators) ^ 2) ^ (2 : ℤ) = 1 := by
+    rw [zpow_ofNat, ← pow_mul, slRelators_of_zero_pow_four]
   obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' k
   · rw [_root_.zpow_mul, h4, one_zpow]
   · rw [_root_.zpow_add_one, _root_.zpow_mul, h4, one_zpow, one_mul, map_pow,
       presentationHom_of_zero, S_sq] at hp
     exact absurd hp (by decide)
 
-/-- **The amalgam presentation of `SL(2, ℤ)`**: `SL(2, ℤ) ≅ ℤ/4 ∗_{ℤ/2} ℤ/6`, presented as
-`⟨s, v | s⁴ = 1, s² = v³⟩` with `s ↦ S` and `v ↦ -U = [[0, 1], [-1, 1]]`. -/
-noncomputable def sl2zPresentationEquiv : PresentedGroup sl2zRelators ≃* SL(2, ℤ) :=
+/-- **The amalgam presentation of `SL(2, ℤ)`**: `SL(2, ℤ)` is the group
+`⟨s, v | s⁴ = 1, s² = v³⟩`, with `s ↦ S` and `v ↦ -U = [[0, 1], [-1, 1]]`. These are the
+relations of the amalgam `ℤ/4 ∗_{ℤ/2} ℤ/6`; the amalgamated free product itself is identified with
+`SL(2, ℤ)` by `slAmalgamEquiv`. -/
+noncomputable def sl2zPresentationEquiv : PresentedGroup slRelators ≃* SL(2, ℤ) :=
   MulEquiv.ofBijective presentationHom ⟨presentationHom_injective, presentationHom_surjective⟩
 
 /-- The amalgam presentation sends the first generator to `S`. -/
@@ -218,5 +195,150 @@ theorem sl2zPresentationEquiv_symm_S : sl2zPresentationEquiv.symm S = .of 0 :=
 @[simp]
 theorem sl2zPresentationEquiv_symm_neg_U : sl2zPresentationEquiv.symm (-U) = .of 1 :=
   (MulEquiv.symm_apply_eq _).2 sl2zPresentationEquiv_of_one.symm
+
+/-! ### The amalgamated free product `ℤ/4 ∗_{ℤ/2} ℤ/6` -/
+
+/-- The orders `4` and `6` of the two cyclic factors of the amalgam `ℤ/4 ∗_{ℤ/2} ℤ/6`. -/
+def slAmalgamOrder : Fin 2 → ℕ := ![4, 6]
+
+/-- The first factor of the amalgam `ℤ/4 ∗_{ℤ/2} ℤ/6` has order `4`. -/
+theorem slAmalgamOrder_zero : slAmalgamOrder 0 = 4 := (rfl)
+
+/-- The second factor of the amalgam `ℤ/4 ∗_{ℤ/2} ℤ/6` has order `6`. -/
+theorem slAmalgamOrder_one : slAmalgamOrder 1 = 6 := (rfl)
+
+/-- The orders `4` and `6` of the factors of the amalgam are nonzero. -/
+instance (i : Fin 2) : NeZero (slAmalgamOrder i) :=
+  ⟨by fin_cases i <;> decide⟩
+
+/-- The factors `ℤ/4` (for `i = 0`) and `ℤ/6` (for `i = 1`) of the amalgam
+`ℤ/4 ∗_{ℤ/2} ℤ/6`, written multiplicatively. -/
+abbrev slAmalgamFactor (i : Fin 2) : Type := Multiplicative (ZMod (slAmalgamOrder i))
+
+/-- The embeddings of `ℤ/2` into `ℤ/4` and `ℤ/6` along which `SL(2, ℤ)` is amalgamated: the
+generator `1` goes to `2 ∈ ℤ/4` and to `3 ∈ ℤ/6`. -/
+noncomputable def slAmalgamEmbedding (i : Fin 2) : Multiplicative (ZMod 2) →* slAmalgamFactor i :=
+  (zmodMonoidHomEquiv 2 _).symm ⟨.ofAdd 1 ^ ![2, 3] i, by fin_cases i <;> decide⟩
+
+/-- The embedding `slAmalgamEmbedding i` sends the generator of `ℤ/2` to the square of the
+generator of `ℤ/4` (for `i = 0`) or the cube of the generator of `ℤ/6` (for `i = 1`). -/
+theorem slAmalgamEmbedding_ofAdd_one (i : Fin 2) :
+    slAmalgamEmbedding i (.ofAdd 1) = .ofAdd 1 ^ ![2, 3] i := by
+  rw [slAmalgamEmbedding, zmodMonoidHomEquiv_symm_apply_ofAdd_one]
+
+/-- The embedding of `ℤ/2` into `ℤ/4` sends the generator to the square of the generator. -/
+@[simp]
+theorem slAmalgamEmbedding_zero_ofAdd_one :
+    slAmalgamEmbedding 0 (.ofAdd 1) = .ofAdd 1 ^ 2 := by
+  simp [slAmalgamEmbedding_ofAdd_one]
+
+/-- The embedding of `ℤ/2` into `ℤ/6` sends the generator to the cube of the generator. -/
+@[simp]
+theorem slAmalgamEmbedding_one_ofAdd_one :
+    slAmalgamEmbedding 1 (.ofAdd 1) = .ofAdd 1 ^ 3 := by
+  simp [slAmalgamEmbedding_ofAdd_one]
+
+/-- The embeddings `ℤ/2 → ℤ/4` and `ℤ/2 → ℤ/6` are injective. This is the hypothesis of
+`Monoid.PushoutI.of_injective` and `Monoid.PushoutI.base_injective`, by which `ℤ/4`, `ℤ/6` and the
+amalgamated `ℤ/2` embed in the amalgam. -/
+theorem slAmalgamEmbedding_injective (i : Fin 2) : Function.Injective (slAmalgamEmbedding i) := by
+  -- the only element of `ℤ/2` other than `1` is the generator, which does not go to `1`
+  have h : ∀ a : Multiplicative (ZMod 2), a = 1 ∨ a = .ofAdd 1 := by decide
+  refine (injective_iff_map_eq_one _).2 fun a ha ↦ (h a).resolve_right ?_
+  rintro rfl
+  rw [slAmalgamEmbedding_ofAdd_one] at ha
+  fin_cases i <;> exact absurd ha (by decide)
+
+/-- The homomorphism from the amalgam to `SL(2, ℤ)` sending the generators to `S` and `-U`; the
+homomorphisms out of the cyclic factors are given by `TauCeti.zmodMonoidHomEquiv`. -/
+private noncomputable def amalgamToSL : Monoid.PushoutI slAmalgamEmbedding →* SL(2, ℤ) :=
+  Monoid.PushoutI.lift
+    (fun i ↦ (zmodMonoidHomEquiv _ _).symm ⟨![S, -U] i, by
+      fin_cases i
+      · simp [slAmalgamOrder_zero, S_pow_four]
+      · calc ![S, -U] _ ^ slAmalgamOrder _
+          _ = (-U) ^ (3 * 2) := by simp [slAmalgamOrder_one]
+          _ = 1 := by rw [pow_mul, neg_U_pow_three, neg_one_sq]⟩)
+    ((zmodMonoidHomEquiv 2 _).symm ⟨-1, neg_one_sq⟩) fun i ↦ MonoidHom.ext_mzmod <| by
+      simp only [MonoidHom.comp_apply, slAmalgamEmbedding_ofAdd_one, map_pow,
+        zmodMonoidHomEquiv_symm_apply_ofAdd_one]
+      fin_cases i <;> simp [S_sq, neg_U_pow_three]
+
+private theorem amalgamToSL_of (i : Fin 2) :
+    amalgamToSL (.of i (.ofAdd 1)) = ![S, -U] i := by
+  rw [amalgamToSL, Monoid.PushoutI.lift_of, zmodMonoidHomEquiv_symm_apply_ofAdd_one]
+
+/-- The homomorphism from `SL(2, ℤ)` to the amalgam sending `S` and `-U` to the generators of
+`ℤ/4` and `ℤ/6`, read off the presentation `sl2zPresentationEquiv`: the square of the first and
+the cube of the second are both the image of the generator of `ℤ/2`. -/
+private noncomputable def slToAmalgam : SL(2, ℤ) →* Monoid.PushoutI slAmalgamEmbedding :=
+  (sl2zLift (.of 0 (.ofAdd 1)) (.of 1 (.ofAdd 1))
+    (by rw [← map_pow, ← slAmalgamOrder_zero, Multiplicative.ofAdd_one_pow, map_one])
+    (by simp only [← map_pow, ← slAmalgamEmbedding_zero_ofAdd_one,
+      ← slAmalgamEmbedding_one_ofAdd_one, Monoid.PushoutI.of_apply_eq_base])).comp
+    sl2zPresentationEquiv.symm.toMonoidHom
+
+private theorem slToAmalgam_S : slToAmalgam S = .of 0 (.ofAdd 1) := by
+  simp [slToAmalgam]
+
+private theorem slToAmalgam_neg_U : slToAmalgam (-U) = .of 1 (.ofAdd 1) := by
+  simp [slToAmalgam]
+
+/-- **`SL(2, ℤ)` is the amalgamated free product `ℤ/4 ∗_{ℤ/2} ℤ/6`.** The pushout of
+`ℤ/4 ← ℤ/2 → ℤ/6`, along `1 ↦ 2` and `1 ↦ 3`, is isomorphic to `SL(2, ℤ)`, with the generators
+of `ℤ/4` and `ℤ/6` sent to `S` and `-U = [[0, 1], [-1, 1]]`, and the generator of `ℤ/2` to
+`-1`. -/
+noncomputable def slAmalgamEquiv : Monoid.PushoutI slAmalgamEmbedding ≃* SL(2, ℤ) :=
+  MonoidHom.toMulEquiv amalgamToSL slToAmalgam
+    (Monoid.PushoutI.hom_ext_nonempty <| Fin.forall_fin_two.2
+      ⟨MonoidHom.ext_mzmod <| by simp [amalgamToSL_of, slToAmalgam_S],
+        MonoidHom.ext_mzmod <| by simp [amalgamToSL_of, slToAmalgam_neg_U]⟩)
+    ((MonoidHom.cancel_right (f := sl2zPresentationEquiv.toMonoidHom)
+      sl2zPresentationEquiv.surjective).1 <| PresentedGroup.ext <| Fin.forall_fin_two.2
+        ⟨by simp [slToAmalgam_S, amalgamToSL_of], by simp [slToAmalgam_neg_U, amalgamToSL_of]⟩)
+
+/-- The isomorphism `slAmalgamEquiv` acts by the homomorphism `amalgamToSL` it is built from. -/
+private theorem slAmalgamEquiv_apply (x : Monoid.PushoutI slAmalgamEmbedding) :
+    slAmalgamEquiv x = amalgamToSL x := by
+  rw [slAmalgamEquiv, MonoidHom.toMulEquiv_apply]
+
+/-- The isomorphism `ℤ/4 ∗_{ℤ/2} ℤ/6 ≃* SL(2, ℤ)` sends the generator of `ℤ/4` to `S`. -/
+@[simp]
+theorem slAmalgamEquiv_of_zero :
+    slAmalgamEquiv (Monoid.PushoutI.of (φ := slAmalgamEmbedding) 0 (.ofAdd 1)) = S := by
+  simp [slAmalgamEquiv_apply, amalgamToSL_of]
+
+/-- The isomorphism `ℤ/4 ∗_{ℤ/2} ℤ/6 ≃* SL(2, ℤ)` sends the generator of `ℤ/6` to
+`-U = [[0, 1], [-1, 1]]`. -/
+@[simp]
+theorem slAmalgamEquiv_of_one :
+    slAmalgamEquiv (Monoid.PushoutI.of (φ := slAmalgamEmbedding) 1 (.ofAdd 1)) = -U := by
+  simp [slAmalgamEquiv_apply, amalgamToSL_of]
+
+/-- The isomorphism `ℤ/4 ∗_{ℤ/2} ℤ/6 ≃* SL(2, ℤ)` sends the generator of `ℤ/2` to `-1`. -/
+@[simp]
+theorem slAmalgamEquiv_base :
+    slAmalgamEquiv (Monoid.PushoutI.base slAmalgamEmbedding (.ofAdd 1)) = -1 := by
+  rw [slAmalgamEquiv_apply, amalgamToSL, Monoid.PushoutI.lift_base,
+    zmodMonoidHomEquiv_symm_apply_ofAdd_one]
+
+/-- The inverse isomorphism `SL(2, ℤ) ≃* ℤ/4 ∗_{ℤ/2} ℤ/6` sends `S` to the generator of `ℤ/4`. -/
+@[simp]
+theorem slAmalgamEquiv_symm_S :
+    slAmalgamEquiv.symm S = Monoid.PushoutI.of (φ := slAmalgamEmbedding) 0 (.ofAdd 1) :=
+  (MulEquiv.symm_apply_eq _).2 slAmalgamEquiv_of_zero.symm
+
+/-- The inverse isomorphism `SL(2, ℤ) ≃* ℤ/4 ∗_{ℤ/2} ℤ/6` sends `-U = [[0, 1], [-1, 1]]` to the
+generator of `ℤ/6`. -/
+@[simp]
+theorem slAmalgamEquiv_symm_neg_U :
+    slAmalgamEquiv.symm (-U) = Monoid.PushoutI.of (φ := slAmalgamEmbedding) 1 (.ofAdd 1) :=
+  (MulEquiv.symm_apply_eq _).2 slAmalgamEquiv_of_one.symm
+
+/-- The inverse isomorphism `SL(2, ℤ) ≃* ℤ/4 ∗_{ℤ/2} ℤ/6` sends `-1` to the generator of `ℤ/2`. -/
+@[simp]
+theorem slAmalgamEquiv_symm_neg_one :
+    slAmalgamEquiv.symm (-1) = Monoid.PushoutI.base slAmalgamEmbedding (.ofAdd 1) :=
+  (MulEquiv.symm_apply_eq _).2 slAmalgamEquiv_base.symm
 
 end TauCeti.ModularGroup

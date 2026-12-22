@@ -198,7 +198,7 @@ theorem isSemialgebraicOn_stdSimplexExtension {ι : Type*} [Fintype ι] [Decidab
         fun ⟨hx, i, hi⟩ => ⟨hx, fun h => (h i).ne' hi⟩⟩
     have hopen : Δ ∩ P = openStdSimplex ℝ ι := by
       ext x
-      simp [Δ, P]
+      simp only [Δ, P, Set.mem_inter_iff, Set.mem_ofPred_eq, mem_openStdSimplex_iff]
     have hS : IsSemialgebraic (Δ ∩ P) := hopen ▸ isSemialgebraic_openStdSimplex
     have hinv (i : ι) : IsSemialgebraicOn (fun x (_ : Unit) => (x i)⁻¹) (Δ ∩ P) :=
       (isSemialgebraicOn_eval (fun _ : Unit => (X i : MvPolynomial ι ℝ)) hS).inv.congr

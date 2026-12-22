@@ -250,10 +250,6 @@ theorem hasDerivAt_antiperiodicGaugeLoop_iff (S : C(AddCircle T, E →L[ℝ] E))
 
 variable [FiniteDimensional ℂ E]
 
-/-- A finite-dimensional complex space is complete, as needed for propagators. -/
-local instance instCompleteSpaceAntiperiodic : CompleteSpace E :=
-  FiniteDimensional.completeSpace ℂ E
-
 /-- **The propagator of `Sₐ`.** With `Ψ` and `Ψₐ` the propagators of `ζ' = S ζ` and
 `η' = Sₐ η`, `Ψₐ(t) = u(t)⁻¹ Ψ(t)` for `u(t) = exp (π i t / T)`. -/
 theorem dysonSeriesLeft_antiperiodicGaugeLoop_apply (S : C(AddCircle T, E →L[ℝ] E)) (t : ℝ)
@@ -324,7 +320,7 @@ theorem isInvertible_loopOperator_antiperiodicGaugeLoop_iff (S : C(AddCircle T, 
       exact hζ x
     have h0 := h ηc hsol
     funext t
-    rw [← huη t, ← hηc_coe, h0, ContinuousMap.zero_apply, smul_zero, Pi.zero_apply]
+    rw [← huη t, ← hηc_coe, h0, zero_apply, smul_zero, Pi.zero_apply]
   · intro h η hη
     -- `u η` is an antiperiodic solution of `ζ' = S ζ`.
     have hsol (x : ℝ) : HasDerivAt (fun y ↦ cexp (↑(π / T * y) * I) • η y)

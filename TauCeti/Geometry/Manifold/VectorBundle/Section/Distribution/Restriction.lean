@@ -31,7 +31,9 @@ public noncomputable section
 
 open Bundle FiberBundle Filter Set Topology TopologicalSpace ContMDiffSection
 open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney CompactConvergenceCLM
-open TauCeti.DensityBundle (openHomBundle ambientHomBundle pullbackAmbientHomBundle)
+open TauCeti.DensityBundle (openHomBundle ambientHomBundle pullbackAmbientHomBundle
+  contMDiff_openHomEquiv contMDiff_openHomEquiv_symm openHomSectionEquiv openHomSectionEquiv_apply
+  openHomSectionEquiv_symm_apply)
 
 namespace TauCeti.BundleTest
 
@@ -81,24 +83,6 @@ private abbrev openHomLinearEquiv (x : U) :
   (TauCeti.DensityBundle.openHomEquiv x).toLinearEquiv
 
 omit [ContMDiffVectorBundle ∞ F V I] in
-private theorem contMDiff_openHomEquiv :
-    ContMDiff (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun p : TotalSpace (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U)) ↦
-        (⟨p.proj, TauCeti.DensityBundle.openHomEquiv p.proj p.snd⟩ :
-          TotalSpace (F →L[ℝ] ℝ) (pullbackAmbientHomBundle (I := I) (V := V) (U := U)))) :=
-  (TauCeti.DensityBundle.openHomDiffeomorph (I := I) (F := F) (V := V)).contMDiff.congr
-    fun p ↦ (TauCeti.DensityBundle.openHomDiffeomorph_apply p).symm
-
-omit [ContMDiffVectorBundle ∞ F V I] in
-private theorem contMDiff_openHomEquiv_symm :
-    ContMDiff (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun p : TotalSpace (F →L[ℝ] ℝ) (pullbackAmbientHomBundle (I := I) (V := V) (U := U)) ↦
-        (⟨p.proj, (TauCeti.DensityBundle.openHomEquiv p.proj).symm p.snd⟩ :
-          TotalSpace (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U)))) :=
-  (TauCeti.DensityBundle.openHomDiffeomorph (I := I) (F := F) (V := V)).symm.contMDiff.congr
-    fun p ↦ (TauCeti.DensityBundle.openHomDiffeomorph_symm_apply p).symm
-
-omit [ContMDiffVectorBundle ∞ F V I] in
 private theorem coefficientFrameDomain_subset_intrinsic (i : U) :
     (coefficientFrameDomain (I := I) (F := F) (V := V) i : Set U) ⊆
       (intrinsicFrame (I := I) (F := F) (V := V) i).baseSet :=
@@ -112,40 +96,40 @@ private theorem coefficientFrameDomain_subset_pulled (i : U) :
 
 /-- On the comparison domain, the open dual-density comparison has the identity as frame
 expression. -/
-private theorem frameCoordinates_mapEquiv_openHomEquiv (i : U)
+private theorem frameCoordinates_openHomSectionEquiv (i : U)
     (s : Cₛ^∞⟮I; F →L[ℝ] ℝ, openHomBundle (I := I) (V := V) (U := U)⟯)
     (y : coefficientFrameDomain (I := I) (F := F) (V := V) i) :
     (pulledFrame (I := I) (F := F) (V := V) i).frameCoordinates
-      (coefficientFrameDomain_subset_pulled i)
-      (mapEquiv (openHomLinearEquiv (I := I) (V := V) (U := U))
-        contMDiff_openHomEquiv contMDiff_openHomEquiv_symm s) y =
+      (coefficientFrameDomain_subset_pulled i) (openHomSectionEquiv s) y =
     (intrinsicFrame (I := I) (F := F) (V := V) i).frameCoordinates
       (coefficientFrameDomain_subset_intrinsic i) s y := by
   rw [Trivialization.frameCoordinates_apply, Trivialization.frameCoordinates_apply]
   -- After `frameCoordinates_apply` the goal is not type-correct at `rw`'s transparency (the
-  -- section is read in the unfolded pullback fibre), so `rw` cannot abstract `mapEquiv_apply`.
-  erw [mapEquiv_apply]
+  -- section is read in the unfolded pullback fibre), so `rw` cannot abstract
+  -- `openHomSectionEquiv_apply`.
+  erw [openHomSectionEquiv_apply]
+  have h := (interior_subset y.property.2) (s y)
+  rw [TauCeti.DensityBundle.openHomEquiv_apply] at h
   -- The preferred pulled-back frame at `i` is the pullback of the ambient frame at `i`.
-  exact (interior_subset y.property.2) (s y)
+  exact h
 
 /-- On the comparison domain, the inverse comparison has the identity as frame expression. -/
-private theorem frameCoordinates_mapEquiv_openHomEquiv_symm (i : U)
+private theorem frameCoordinates_openHomSectionEquiv_symm (i : U)
     (s : Cₛ^∞⟮I; F →L[ℝ] ℝ, pullbackAmbientHomBundle (I := I) (V := V) (U := U)⟯)
     (y : coefficientFrameDomain (I := I) (F := F) (V := V) i) :
     (intrinsicFrame (I := I) (F := F) (V := V) i).frameCoordinates
-      (coefficientFrameDomain_subset_intrinsic i)
-      ((mapEquiv (openHomLinearEquiv (I := I) (V := V) (U := U))
-        contMDiff_openHomEquiv contMDiff_openHomEquiv_symm).symm s) y =
+      (coefficientFrameDomain_subset_intrinsic i) (openHomSectionEquiv.symm s) y =
     (pulledFrame (I := I) (F := F) (V := V) i).frameCoordinates
       (coefficientFrameDomain_subset_pulled i) s y := by
   rw [Trivialization.frameCoordinates_apply, Trivialization.frameCoordinates_apply]
   -- After `frameCoordinates_apply` the goal is not type-correct at `rw`'s transparency (the
-  -- section is read in the unfolded pullback fibre), so `rw` cannot abstract `mapEquiv_symm`.
-  erw [mapEquiv_symm, mapEquiv_apply]
-  have h := (interior_subset y.property.2) ((TauCeti.DensityBundle.openHomEquiv (y : U)).symm (s y))
-  -- The fibre is displayed as `ambientHomBundle (y : M)` rather than the codomain of
-  -- `openHomEquiv y`, which `rw` does not identify.
-  erw [ContinuousLinearEquiv.apply_symm_apply] at h
+  -- section is read in the unfolded pullback fibre), so `rw` cannot abstract
+  -- `openHomSectionEquiv_symm_apply`.
+  erw [openHomSectionEquiv_symm_apply]
+  have h := (interior_subset y.property.2) (s y)
+  -- `s y` is displayed in the intrinsic fibre rather than the domain of `openHomEquiv y`, which
+  -- `rw` does not identify.
+  erw [TauCeti.DensityBundle.openHomEquiv_apply] at h
   -- The preferred pulled-back frame at `i` is the pullback of the ambient frame at `i`.
   exact h.symm
 
@@ -165,7 +149,9 @@ def openDensityHomCLE :
     contMDiff_openHomEquiv contMDiff_openHomEquiv_symm
     (fun _ ↦ ContMDiffMap.const (ContinuousLinearMap.id ℝ (F →L[ℝ] ℝ)))
     (fun _ ↦ ContMDiffMap.const (ContinuousLinearMap.id ℝ (F →L[ℝ] ℝ)))
-    frameCoordinates_mapEquiv_openHomEquiv frameCoordinates_mapEquiv_openHomEquiv_symm
+    -- `openHomSectionEquiv` is by definition the section transport `mapEquiv` of
+    -- `openHomLinearEquiv`, which is the form these frame hypotheses of `mapCLE` take.
+    frameCoordinates_openHomSectionEquiv frameCoordinates_openHomSectionEquiv_symm
 
 /-- The intrinsic test comparison evaluates by the native pointwise open-density map. -/
 @[simp]

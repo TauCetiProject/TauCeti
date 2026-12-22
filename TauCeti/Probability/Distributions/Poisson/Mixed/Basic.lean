@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Poisson.Basic
-public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.GeneratingFunction
+public import TauCeti.Probability.Moments.IntegrableExpMul
 
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.Data.Nat.Factorial.Basic
@@ -429,11 +429,9 @@ theorem integrableExpSet_natCast_mixedPoissonMeasure
     (hN : HasLaw N (mixedPoissonMeasure ρ) P) :
     integrableExpSet (fun ω ↦ (N ω : ℝ)) P =
       {t | Real.exp t - 1 ∈ integrableExpSet (fun x : ℝ≥0 ↦ (x : ℝ)) ρ} := by
-  rw [← TauCeti.Probability.integrableExpSet_natCast_mixedPoissonMeasure]
-  ext t
-  simp only [integrableExpSet, Set.mem_ofPred_eq]
-  rw [← hN.map_eq, integrable_map_measure (by fun_prop) hN.aemeasurable]
-  rfl
+  simpa only [Function.comp_def] using
+    (hN.integrableExpSet_comp (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete).trans
+      (TauCeti.Probability.integrableExpSet_natCast_mixedPoissonMeasure ρ)
 
 /-- The real cast of a mixed Poisson random variable has a finite exponential moment at `t`
 exactly when the mixing law has one at `exp t - 1`. -/

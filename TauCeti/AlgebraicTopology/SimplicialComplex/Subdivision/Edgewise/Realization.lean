@@ -43,6 +43,8 @@ and the resulting homeomorphism, are proved in
 * `AbstractSimplicialComplex.edgewiseSubdivisionFaceMap`: the map from the closed simplex on a
   face of the edgewise subdivision to the closed simplex on a set `σ` containing the entries of
   its vertices, sending each vertex `u` to `edgewisePoint u`.
+* `AbstractSimplicialComplex.edgewiseVertexPoint`: a vertex `a` of a face of the edgewise
+  subdivision, placed at `edgewisePoint a` in the closed simplex on such a set `σ`.
 * `AbstractSimplicialComplex.edgewiseSubdivisionRealizationMap`: the canonical continuous map
   from the realization of the edgewise subdivision to the realization of `K`.
 
@@ -114,7 +116,7 @@ theorem edgewiseSubdivisionFaceMap_apply {ρ : Finset (K.EdgewiseVertex k)} {σ 
   have hsupp : x.val ∈ Finsupp.supported ℝ ℝ (↑ρ : Set (K.EdgewiseVertex k)) :=
     (Finsupp.mem_supported ℝ x.val).mpr (StandardSimplex.support_subset x)
   rw [edgewiseSubdivisionFaceMap_val, Finsupp.linearCombination_apply_of_mem_supported ℝ hsupp]
-  simp only [Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul]
+  simp only [sum_apply, smul_apply, smul_eq_mul]
 
 /-- The edgewise face map is continuous. -/
 theorem continuous_edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
@@ -124,6 +126,31 @@ theorem continuous_edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)}
   have hcoe : Continuous fun x : StandardSimplex ρ => (x.val : K.EdgewiseVertex k → ℝ) :=
     continuous_induced_dom
   exact continuous_finsetSum _ fun u _ => ((continuous_apply u).comp hcoe).mul continuous_const
+
+/-- The vertex `a` of a simplex `ρ` of the edgewise subdivision, placed at `edgewisePoint a` in
+the closed simplex on a set `σ` containing the entries of all vertices of `ρ`. -/
+def edgewiseVertexPoint {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
+    (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) (a : ρ) : StandardSimplex σ :=
+  ⟨edgewisePoint a.val.val, by
+    simpa only [coe_image] using edgewisePoint_mem_convexHull a.val.ne_zero (hρσ a.val a.property)⟩
+
+/-- The placed vertex `edgewiseVertexPoint hρσ a` has coordinates `edgewisePoint a`. -/
+@[simp]
+theorem coe_edgewiseVertexPoint {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
+    (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) (a : ρ) :
+    (edgewiseVertexPoint hρσ a : ι →₀ ℝ) = edgewisePoint a.val.val :=
+  (rfl)
+
+/-- The coordinates of the edgewise face map are the combinations of the coordinates of the placed
+vertices `edgewiseVertexPoint hρσ a`, weighted by the barycentric coordinates. -/
+theorem edgewiseSubdivisionFaceMap_apply_eq_sum_edgewiseVertexPoint
+    {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι} (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ)
+    (x : StandardSimplex ρ) (i : ι) :
+    (edgewiseSubdivisionFaceMap hρσ x : ι →₀ ℝ) i =
+      ∑ a : ρ, x.val a • (edgewiseVertexPoint hρσ a : ι →₀ ℝ) i := by
+  rw [edgewiseSubdivisionFaceMap_apply]
+  simp only [coe_edgewiseVertexPoint, smul_eq_mul]
+  exact (Finset.sum_coe_sort ρ fun a => x.val a * edgewisePoint a.val i).symm
 
 /-! ### The realization map -/
 
@@ -188,7 +215,7 @@ theorem range_edgewiseSubdivisionRealizationMap_faceInclusion
   congr 1
   funext x
   simp only [Function.comp_apply, edgewiseSubdivisionRealizationMap_val, linearExtension_apply,
-    Finsupp.linearCombination_apply, Finsupp.coe_sum, Finsupp.coe_smul]
+    Finsupp.linearCombination_apply, Finsupp.coe_sum, FunLike.coe_smul]
 
 /-- The edgewise realization map is continuous for the weak topologies on both realizations. -/
 theorem continuous_edgewiseSubdivisionRealizationMap :

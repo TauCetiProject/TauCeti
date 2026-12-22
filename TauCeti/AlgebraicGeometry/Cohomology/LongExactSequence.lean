@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 public import TauCeti.LinearAlgebra.Exact
+import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
 # The long exact cohomology sequence of a short exact sequence of sheaves of modules
@@ -33,18 +34,20 @@ varies the coefficients.
   `Scheme.Modules.exact_cohomologyδ_cohomologyMap`;
 * `Scheme.Modules.cohomologyMap_injective`, the injectivity in degree zero at which the sequence
   starts, and `Scheme.Modules.cohomologyMap_surjective`, the surjectivity it gives when the next
-  cohomology group of `M₁` vanishes;
+  cohomology group of `M₁` vanishes, and `Scheme.Modules.cohomologyMap_f_bijective`, the
+  bijectivity of `Hⁿ(X, M₁) → Hⁿ(X, M₂)` when the adjacent cohomology groups of `M₃` vanish;
 * `Scheme.Modules.subsingleton_cohomology_X₂`, `Scheme.Modules.subsingleton_cohomology_X₃` and
   `Scheme.Modules.subsingleton_cohomology_X₁`, the vanishing consequences, and
   `Scheme.Modules.cohomologyδ_surjective` and `Scheme.Modules.cohomologyδ_bijective`, the
   connecting map is onto, or bijective, when the adjacent cohomology of `M₂` vanishes;
-* `Scheme.Modules.finiteDimensional_cohomology_X₂`: in a short exact sequence, `Hⁱ(X, M₂)` is
-  finite-dimensional when `Hⁱ(X, M₁)` and `Hⁱ(X, M₃)` are, and
-  `Scheme.Modules.finiteDimensional_cohomology_X₁`: `Hⁱ⁺¹(X, M₁)` is finite-dimensional when
-  `Hⁱ(X, M₃)` and `Hⁱ⁺¹(X, M₂)` are, and `Scheme.Modules.finiteDimensional_cohomology_zero_of_mono`:
-  `H⁰(X, M)` is finite-dimensional when `H⁰(X, N)` is, for a monomorphism `M ⟶ N`;
-* `Scheme.Modules.finite_cohomology_X₃`: over a base ring, `Hⁱ(X, M₃)` is finitely generated when
-  `Hⁱ(X, M₂)` is finitely generated and `Hⁱ⁺¹(X, M₁)` is Noetherian;
+* `Scheme.Modules.finite_cohomology_X₁`, `Scheme.Modules.finite_cohomology_X₂` and
+  `Scheme.Modules.finite_cohomology_X₃`: in the long exact sequence, a cohomology group is
+  finitely generated when the preceding group is finitely generated and the following group
+  is Noetherian;
+* `Scheme.Modules.finite_cohomology_zero_of_mono` and
+  `Scheme.Modules.finite_cohomology_of_kernel_cokernel`:
+  over a Noetherian base, finiteness transfers along a monomorphism in degree zero and along a
+  morphism with finite cohomology of its kernel, cokernel and target in all degrees;
 * `Scheme.Modules.exact_sections` and `Scheme.Modules.sections_injective`: global sections are
   left exact, and `Scheme.Modules.sections_surjective`: they are exact on the right as soon as
   `H¹(X, M₁)` vanishes. This last statement is the form in which the sequence is normally used;
@@ -54,9 +57,11 @@ varies the coefficients.
   over a commutative ring. The maps induced by morphisms of sheaves are already linear, so this
   makes the whole long exact sequence one of modules; a dimension count in it needs that.
   `Scheme.Modules.coe_cohomologyMapBaseLinear` and `Scheme.Modules.coe_cohomologyδBaseLinear`
-  identify the underlying maps, and
-  `Scheme.Modules.exact_cohomologyMapBaseLinear_cohomologyδBaseLinear` is exactness at `Hⁿ(X, M₃)`
-  for these linear maps.
+  identify the underlying maps. The base-linear sequence has natural connecting maps
+  (`cohomologyδBaseLinear_naturality`) and is exact at all three terms
+  (`exact_cohomologyMapBaseLinear_cohomologyMapBaseLinear`,
+  `exact_cohomologyMapBaseLinear_cohomologyδBaseLinear` and
+  `exact_cohomologyδBaseLinear_cohomologyMapBaseLinear`).
 
 Additivity of the Euler characteristic, and with it Riemann-Roch, rest on this sequence. The
 sequence itself is Mathlib's `CategoryTheory.Sheaf.H.longSequence`, repackaged in
@@ -91,6 +96,14 @@ underlying morphism of abelian sheaves. -/
 lemma cohomologyMap_eq {M N : X.Modules} (f : M ⟶ N) (n : ℕ) :
     cohomologyMap f n = CategoryTheory.Sheaf.H.map ((toSheaf X).map f) n :=
   (rfl)
+
+/-- The identity morphism of a sheaf of modules induces the identity on cohomology. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMap_id (M : X.Modules) (n : ℕ) :
+    cohomologyMap (𝟙 M) n = AddMonoidHom.id _ := by
+  ext x
+  rw [cohomologyMap_eq, CategoryTheory.Functor.map_id]
+  exact CategoryTheory.Sheaf.H.map_id_apply x
 
 @[simp]
 lemma cohomologyFunctor_map {M N : X.Modules} (f : M ⟶ N) (n : ℕ) :
@@ -190,6 +203,15 @@ theorem cohomologyMap_surjective (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
     (h₁ : Subsingleton (Cohomology S.X₁ n₁)) :
     Function.Surjective (cohomologyMap S.g n₀) :=
   CategoryTheory.Sheaf.H.map_g_surjective (shortExact_map_toSheaf hS) n₀ n₁ h h₁
+
+/-- If `Hⁿ⁰(X, M₃)` and `Hⁿ¹(X, M₃)` vanish, then `Hⁿ¹(X, M₁) →+ Hⁿ¹(X, M₂)` is bijective. -/
+theorem cohomologyMap_f_bijective (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Subsingleton (Cohomology S.X₃ n₀)) (h₁ : Subsingleton (Cohomology S.X₃ n₁)) :
+    Function.Bijective (cohomologyMap S.f n₁) := by
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_,
+    fun y ↦ (exact_cohomologyMap_cohomologyMap hS n₁ y).mp (h₁.elim _ _)⟩
+  obtain ⟨z, rfl⟩ := (exact_cohomologyδ_cohomologyMap hS n₀ n₁ h x).mp hx
+  exact (congrArg _ (h₀.elim z 0)).trans (map_zero _)
 
 /-- If `Hⁿ(X, M₁)` and `Hⁿ(X, M₃)` vanish, then so does `Hⁿ(X, M₂)`. -/
 theorem subsingleton_cohomology_X₂ (n : ℕ) (h₁ : Subsingleton (Cohomology S.X₁ n))
@@ -322,6 +344,22 @@ lemma coe_cohomologyδBaseLinear (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀
     ⇑(cohomologyδBaseLinear R X hS n₀ n₁ h) = ⇑(cohomologyδ hS n₀ n₁ h) :=
   funext (cohomologyδBaseLinear_apply R X hS n₀ n₁ h)
 
+/-- The base-linear connecting maps are natural in the short exact sequence. -/
+theorem cohomologyδBaseLinear_naturality {T : ShortComplex X.Modules}
+    (hS : S.ShortExact) (hT : T.ShortExact) (φ : S ⟶ T) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (x : Cohomology S.X₃ n₀) :
+    cohomologyMapBaseLinear R X φ.τ₁ n₁ (cohomologyδBaseLinear R X hS n₀ n₁ h x) =
+      cohomologyδBaseLinear R X hT n₀ n₁ h (cohomologyMapBaseLinear R X φ.τ₃ n₀ x) := by
+  simp only [coe_cohomologyMapBaseLinear, coe_cohomologyδBaseLinear]
+  exact cohomologyδ_naturality hS hT φ n₀ n₁ h x
+
+/-- The base-linear cohomology sequence is exact at `Hⁱ(X, M₂)`. -/
+theorem exact_cohomologyMapBaseLinear_cohomologyMapBaseLinear (hS : S.ShortExact) (i : ℕ) :
+    Function.Exact (cohomologyMapBaseLinear R X S.f i)
+      (cohomologyMapBaseLinear R X S.g i) := by
+  rw [coe_cohomologyMapBaseLinear, coe_cohomologyMapBaseLinear]
+  exact exact_cohomologyMap_cohomologyMap hS i
+
 /-- The long exact cohomology sequence is exact at `Hⁱ(X, M₃)`, as a sequence of modules over
 the base ring. -/
 theorem exact_cohomologyMapBaseLinear_cohomologyδBaseLinear (hS : S.ShortExact) (i : ℕ) :
@@ -329,6 +367,29 @@ theorem exact_cohomologyMapBaseLinear_cohomologyδBaseLinear (hS : S.ShortExact)
       (cohomologyδBaseLinear R X hS i (i + 1) rfl) := by
   rw [coe_cohomologyδBaseLinear R X hS, coe_cohomologyMapBaseLinear R X]
   exact exact_cohomologyMap_cohomologyδ hS i (i + 1) rfl
+
+/-- The base-linear cohomology sequence is exact at `Hⁿ¹(X, M₁)` in successor degree. -/
+theorem exact_cohomologyδBaseLinear_cohomologyMapBaseLinear (hS : S.ShortExact)
+    (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
+    Function.Exact (cohomologyδBaseLinear R X hS n₀ n₁ h)
+      (cohomologyMapBaseLinear R X S.f n₁) := by
+  rw [coe_cohomologyδBaseLinear, coe_cohomologyMapBaseLinear]
+  exact exact_cohomologyδ_cohomologyMap hS n₀ n₁ h
+
+/-- In the long exact sequence, `Hⁿ¹(X, M₁)` is finitely generated when `Hⁿ⁰(X, M₃)` is finitely
+generated and `Hⁿ¹(X, M₂)` is Noetherian, where `n₀ + 1 = n₁`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.finite_cohomology_X₁
+    (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    [Module.Finite R (Cohomology S.X₃ n₀)] [_root_.IsNoetherian R (Cohomology S.X₂ n₁)] :
+    Module.Finite R (Cohomology S.X₁ n₁) := by
+  exact (exact_cohomologyδBaseLinear_cohomologyMapBaseLinear R X hS n₀ n₁ h).moduleFinite
+
+/-- In the long exact sequence, `Hⁱ(X, M₂)` is finitely generated when `Hⁱ(X, M₁)` is finitely
+generated and `Hⁱ(X, M₃)` is Noetherian. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.finite_cohomology_X₂
+    (hS : S.ShortExact) (i : ℕ) [Module.Finite R (Cohomology S.X₁ i)]
+    [_root_.IsNoetherian R (Cohomology S.X₃ i)] : Module.Finite R (Cohomology S.X₂ i) := by
+  exact (exact_cohomologyMapBaseLinear_cohomologyMapBaseLinear R X hS i).moduleFinite
 
 /-- `Hⁿ⁰(X, M₃)` sits in the exact sequence `Hⁿ⁰(X, M₂) ⟶ Hⁿ⁰(X, M₃) ⟶ Hⁿ¹(X, M₁)`, where
 `n₀ + 1 = n₁`, so it is finitely generated over the base ring as soon as `Hⁿ⁰(X, M₂)` is finitely
@@ -341,46 +402,64 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.finite_cohomology_X₃ (hS : S.S
   subst h
   exact (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS n₀).moduleFinite
 
-end Base
+variable {X}
 
-section Field
-
-variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
-  {S : ShortComplex X.Modules}
-
-/-- `Hⁱ(X, M₂)` is squeezed by the exact sequence between `Hⁱ(X, M₁)` and `Hⁱ(X, M₃)`, so it is
-finite-dimensional as soon as those two are. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.finiteDimensional_cohomology_X₂
-    (hS : S.ShortExact) (i : ℕ) [FiniteDimensional k (Cohomology S.X₁ i)]
-    [FiniteDimensional k (Cohomology S.X₃ i)] :
-    FiniteDimensional k (Cohomology S.X₂ i) := by
-  have hex : Function.Exact (cohomologyMapBaseLinear k X S.f i)
-      (cohomologyMapBaseLinear k X S.g i) := by
-    rw [coe_cohomologyMapBaseLinear, coe_cohomologyMapBaseLinear]
-    exact exact_cohomologyMap_cohomologyMap hS i
-  exact hex.moduleFinite
-
-/-- `Hⁿ¹(X, M₁)` is squeezed by the exact sequence between `Hⁿ⁰(X, M₃)` and `Hⁿ¹(X, M₂)`, where
-`n₀ + 1 = n₁`, so it is finite-dimensional as soon as those two are. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.finiteDimensional_cohomology_X₁
-    (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    [FiniteDimensional k (Cohomology S.X₃ n₀)] [FiniteDimensional k (Cohomology S.X₂ n₁)] :
-    FiniteDimensional k (Cohomology S.X₁ n₁) := by
-  have hex : Function.Exact (cohomologyδBaseLinear k X hS n₀ n₁ h)
-      (cohomologyMapBaseLinear k X S.f n₁) := by
-    simpa only [coe_cohomologyδBaseLinear, coe_cohomologyMapBaseLinear] using
-      exact_cohomologyδ_cohomologyMap hS n₀ n₁ h
-  exact hex.moduleFinite
-
-/-- A monomorphism `M ⟶ N` embeds `H⁰(X, M)` into `H⁰(X, N)`, so `H⁰(X, M)` is
-finite-dimensional as soon as `H⁰(X, N)` is. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.finiteDimensional_cohomology_zero_of_mono
-    {M N : X.Modules} (f : M ⟶ N) [Mono f] [FiniteDimensional k (Cohomology N 0)] :
-    FiniteDimensional k (Cohomology M 0) := by
-  exact Module.Finite.of_injective (cohomologyMapBaseLinear k X f 0)
+/-- If `H⁰(X, N)` is Noetherian over the base ring, a monomorphism `M ⟶ N` makes
+`H⁰(X, M)` finitely generated. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.finite_cohomology_zero_of_mono
+    {M N : X.Modules} (f : M ⟶ N) [Mono f] [_root_.IsNoetherian R (Cohomology N 0)] :
+    Module.Finite R (Cohomology M 0) :=
+  Module.Finite.of_injective (cohomologyMapBaseLinear R X f 0)
     (by simpa only [coe_cohomologyMapBaseLinear] using cohomologyMap_injective f)
 
-end Field
+variable [IsNoetherianRing R]
+
+private theorem finite_cohomology_image {M N : X.Modules} (f : M ⟶ N)
+    (hN : ∀ q, Module.Finite R (Cohomology N q))
+    (hC : ∀ q, Module.Finite R (Cohomology (cokernel f) q)) (q : ℕ) :
+    Module.Finite R (Cohomology (image f) q) := by
+  cases q with
+  | zero =>
+    have := hN 0
+    have : _root_.IsNoetherian R (Cohomology N 0) :=
+      isNoetherian_of_isNoetherianRing_of_finite R _
+    exact finite_cohomology_zero_of_mono R (image.ι f)
+  | succ q =>
+    let S := ShortComplex.cokernelSequence (image.ι f)
+    have hS : S.ShortExact := ShortComplex.ShortExact.mk'
+      (ShortComplex.cokernelSequence_exact _)
+      (inferInstanceAs (Mono (image.ι f)))
+      (inferInstanceAs (Epi (cokernel.π (image.ι f))))
+    have : Module.Finite R (Cohomology S.X₂ (q + 1)) := hN (q + 1)
+    have : _root_.IsNoetherian R (Cohomology S.X₂ (q + 1)) :=
+      isNoetherian_of_isNoetherianRing_of_finite R _
+    have := hC q
+    have : Module.Finite R (Cohomology S.X₃ q) :=
+      Module.Finite.equiv (cohomologyBaseLinearEquivOfIso R (cokernelImageι f).symm q)
+    exact finite_cohomology_X₁ R X hS q (q + 1) rfl
+
+/-- If the kernel, cokernel and target of a module morphism have finite cohomology over a
+Noetherian base, so does the source. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_kernel_cokernel
+    {M N : X.Modules} (f : M ⟶ N)
+    (hK : ∀ q, Module.Finite R (Cohomology (kernel f) q))
+    (hC : ∀ q, Module.Finite R (Cohomology (cokernel f) q))
+    (hN : ∀ q, Module.Finite R (Cohomology N q)) (q : ℕ) :
+    Module.Finite R (Cohomology M q) := by
+  let S := ShortComplex.kernelSequence (factorThruImage f)
+  have hS : S.ShortExact := ShortComplex.ShortExact.mk'
+    (ShortComplex.kernelSequence_exact _)
+    (inferInstanceAs (Mono (kernel.ι (factorThruImage f))))
+    (inferInstanceAs (Epi (factorThruImage f)))
+  have := hK q
+  have : Module.Finite R (Cohomology S.X₁ q) :=
+    Module.Finite.equiv (cohomologyBaseLinearEquivOfIso R (kernelFactorThruImage f).symm q)
+  have : Module.Finite R (Cohomology S.X₃ q) := finite_cohomology_image R f hN hC q
+  have : _root_.IsNoetherian R (Cohomology S.X₃ q) :=
+    isNoetherian_of_isNoetherianRing_of_finite R _
+  exact finite_cohomology_X₂ R X hS q
+
+end Base
 
 end Scheme.Modules
 

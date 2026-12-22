@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.PowerSeries.Radius
 import Mathlib.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
@@ -21,7 +23,8 @@ series `FormalMultilinearSeries.ofScalars K (coeff · g)`. Conversely, if `F : K
 series `P` on the ball of radius `r` about `a`, then the formal power series with the coefficients
 of `P` has radius at least `r` and takes the value `F z` at `z - a` on that ball. Two series of
 radius at least `r > 0` that agree as functions of `z - a` on the open ball of radius `r` about
-`a` are equal.
+`a` are equal. Inside the radius, the function `z ↦ g(z)` is differentiable, with derivative
+the value of the formal derivative `d⁄dX g`.
 
 ## Main results
 
@@ -32,6 +35,8 @@ radius at least `r > 0` that agree as functions of `z - a` on the open ball of r
   converse comparison.
 * `PowerSeries.eq_of_forall_evalAt_sub_eq`: uniqueness of the series representing a function on a
   ball of positive radius.
+* `PowerSeries.hasDerivAt_evalAt`: termwise differentiation, `(z ↦ g(z))' = (d⁄dX g)(z)` inside the
+  radius.
 -/
 
 public section
@@ -96,5 +101,21 @@ theorem _root_.HasFPowerSeriesOnBall.evalAt_mk_coeff_sub {F : K → K}
   rw [add_sub_cancel] at h
   rw [evalAt_def, ← h.tsum_eq]
   simp [mul_comm]
+
+/-- **Termwise differentiation inside the radius.** Over a complete nontrivially normed field, at
+every point `z` with `‖z‖` below the radius of `g`, the function `w ↦ g(w)` has derivative
+`(d⁄dX g)(z)`. -/
+theorem hasDerivAt_evalAt [CompleteSpace K] {g : K⟦X⟧} {z : K} (hz : ‖z‖ₑ < g.radius) :
+    HasDerivAt (fun w ↦ g.evalAt w) ((d⁄dX g).evalAt z) z := by
+  have h := hasFPowerSeriesOnBall_evalAt_sub g (pos_of_gt hz) 0
+  simp only [sub_zero] at h
+  have hz' : z ∈ eball (0 : K) g.radius := by simpa using hz
+  have hderiv := h.deriv_ofScalars.evalAt_mk_coeff_sub hz'
+  rw [sub_zero] at hderiv
+  convert (h.differentiableOn.differentiableAt (isOpen_eball.mem_nhds hz')).hasDerivAt using 1
+  rw [← hderiv]
+  congr 1
+  ext n
+  simp [coeff_derivative, mul_comm]
 
 end PowerSeries

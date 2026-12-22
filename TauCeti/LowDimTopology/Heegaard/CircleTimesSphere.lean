@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.BasepointChange
+public import TauCeti.LowDimTopology.Heegaard.CurveHomology
+public import TauCeti.LowDimTopology.Heegaard.Grading
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
 public import TauCeti.LowDimTopology.Heegaard.RelativeGrading
 public import TauCeti.LowDimTopology.Heegaard.StrongAdmissibility
@@ -56,6 +58,10 @@ differential vanishes and the hat chain complex is `𝔽₂²` with zero differe
 * `TauCeti.HeegaardRegionSystem.circleTimesSphere`: the diagram, with its basepoint in a given
   region.
 * `TauCeti.HeegaardRegionSystem.circleTimesSphereGenerator`: its two generators.
+* `TauCeti.HeegaardRegionSystem.circleTimesSpherePeriodicDomain`: with the basepoint in the
+  annulus, the periodic domain `B₁ - B₂`.
+* `TauCeti.HeegaardRegionSystem.circleTimesSphereChainEquiv`: the chains on its two generators,
+  split into their coefficients at `p₀` and at `p₁`.
 
 ## Main results
 
@@ -84,6 +90,9 @@ differential vanishes and the hat chain complex is `𝔽₂²` with zero differe
   `TauCeti.HeegaardRegionSystem.coe_relativeGrading_circleTimesSphere_one`: with the basepoint
   in a bigon, the periodic Maslov indices are the even integers, and the relative grading of
   `p₀` over `p₁` is one modulo two.
+* `TauCeti.HeegaardRegionSystem.exists_isMaslovGradingMod_circleTimesSphere_one` and
+  `TauCeti.HeegaardRegionSystem.not_exists_isMaslovGrading_circleTimesSphere_one`: with the
+  basepoint in a bigon, the generators carry a Maslov grading modulo two but no Maslov grading.
 * `TauCeti.HeegaardRegionSystem.weaklyAdmissibleAt_circleTimesSphere_one` and
   `TauCeti.HeegaardRegionSystem.stronglyAdmissible_circleTimesSphere_one`: with the basepoint in
   a bigon, the diagram is weakly and strongly admissible at both generators.
@@ -98,6 +107,9 @@ differential vanishes and the hat chain complex is `𝔽₂²` with zero differe
   `TauCeti.HeegaardRegionSystem.maslovIndex_basepointChangeEquiv_circleTimesSphere`: moving the
   basepoint across `α` from the annulus into `B₁` carries `B₁ - B₂` to `-(A + 2 B₂)` and lowers its
   Maslov index from `0` to `-2` at both generators.
+* `TauCeti.HeegaardRegionSystem.mem_arcCycles_circleTimesSphere_iff` and
+  `TauCeti.HeegaardRegionSystem.subsingleton_curveHomology_circleTimesSphere`: the cycles of
+  `α ∪ β`, and the vanishing of the curve homology of the diagram.
 
 ## References
 
@@ -275,6 +287,24 @@ theorem periodicDomains_circleTimesSphere_zero :
     fin_cases i <;> simp <;> omega
   · rintro ⟨k, rfl⟩
     simp
+
+/-- The periodic domain `B₁ - B₂` of the genus-one diagram of `S¹ × S²` with its basepoint in the
+annulus, the difference of its two bigons. -/
+def circleTimesSpherePeriodicDomain : (circleTimesSphere 0).periodicDomains :=
+  ⟨Pi.single 1 1 - Pi.single 2 1, by
+    rw [periodicDomains_circleTimesSphere_zero]
+    exact AddSubgroup.mem_zmultiples _⟩
+
+@[simp]
+theorem coe_circleTimesSpherePeriodicDomain :
+    (circleTimesSpherePeriodicDomain : Fin 3 → ℤ) = Pi.single 1 1 - Pi.single 2 1 :=
+  (rfl)
+
+/-- The periodic domain `B₁ - B₂` is not zero. -/
+theorem circleTimesSpherePeriodicDomain_ne_zero : circleTimesSpherePeriodicDomain ≠ 0 := by
+  intro h
+  have := congrFun (congrArg Subtype.val h) 1
+  simp at this
 
 /-- With the basepoint in the annulus, the genus-one diagram of `S¹ × S²` is weakly
 admissible. -/
@@ -483,6 +513,53 @@ theorem circleTimesSphereGenerator_bijective (r : Fin 3) :
   ⟨fun a b h => by simpa using congrFun (congrArg (circleTimesSphere r).point h) 0,
     fun x => ⟨_, circleTimesSphereGenerator_snd_zero r x⟩⟩
 
+/-- The generators `p₀` and `p₁` of `circleTimesSphere r` are different. -/
+theorem circleTimesSphereGenerator_zero_ne_one (r : Fin 3) :
+    circleTimesSphereGenerator r 0 ≠ circleTimesSphereGenerator r 1 :=
+  (circleTimesSphereGenerator_bijective r).1.ne (by decide)
+
+/-- The chains of `circleTimesSphere r` with coefficients in `X`, split into their coefficients at
+`p₀` and at `p₁`. -/
+noncomputable def circleTimesSphereChainEquiv (r : Fin 3) (S X : Type*) [Semiring S]
+    [AddCommMonoid X] [Module S X] : ((circleTimesSphere r).Generator →₀ X) ≃ₗ[S] X × X :=
+  Finsupp.linearEquivFunOnFinite S X _ ≪≫ₗ
+    LinearEquiv.funCongrLeft S X (Equiv.ofBijective _ (circleTimesSphereGenerator_bijective r)) ≪≫ₗ
+    LinearEquiv.finTwoArrow S X
+
+@[simp]
+theorem circleTimesSphereChainEquiv_apply (r : Fin 3) (S X : Type*) [Semiring S]
+    [AddCommMonoid X] [Module S X] (c : (circleTimesSphere r).Generator →₀ X) :
+    circleTimesSphereChainEquiv r S X c =
+      (c (circleTimesSphereGenerator r 0), c (circleTimesSphereGenerator r 1)) :=
+  (rfl)
+
+/-- With the basepoint in the bigon `B₁`, the generators carry a Maslov grading modulo two, the
+relative `ℤ / 2` grading of this diagram: every generator is joined to `p₀` by a domain, and the
+periodic Maslov indices are the even integers. -/
+theorem exists_isMaslovGradingMod_circleTimesSphere_one :
+    ∃ gr, (circleTimesSphere 1).IsMaslovGradingMod (AddSubgroup.zmultiples 2) ![0, 1, 1] gr := by
+  obtain ⟨gr, hgr⟩ := exists_coe_sub_eq_of_maslovIndex_sub_two_mul_sum_mem (χ := ![0, 1, 1])
+    (x₀ := circleTimesSphereGenerator 1 0) (Λ := AddSubgroup.zmultiples 2) fun E hE => by
+      rw [← periodicMaslovIndices_circleTimesSphere_one 0]
+      exact maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_of_subsingleton () (by decide) _
+        E hE
+  refine ⟨gr, ⟨fun {x _ _} hD => ?_⟩⟩
+  obtain ⟨a, rfl⟩ := (circleTimesSphereGenerator_bijective 1).2 x
+  fin_cases a
+  · exact hgr (isDomainBetween_zero _) hD
+  · exact hgr (isDomainBetween_circleTimesSphere_single_two 1) hD
+
+/-- With the basepoint in the bigon `B₁`, the generators carry no Maslov grading, since the
+periodic domain `A + 2 B₂` has Maslov index two. -/
+theorem not_exists_isMaslovGrading_circleTimesSphere_one :
+    ¬∃ gr, (circleTimesSphere 1).IsMaslovGrading ![0, 1, 1] gr := by
+  rw [exists_isMaslovGrading_iff_forall_periodicMaslovIndices_eq_bot
+    (maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_of_subsingleton () (by decide))]
+  intro h
+  have h2 := h (circleTimesSphereGenerator 1 0)
+  rw [periodicMaslovIndices_circleTimesSphere_one, AddSubgroup.zmultiples_eq_bot] at h2
+  norm_num at h2
+
 /-- With the basepoint in the annulus, the domains counted by the hat differential from `p₀` to
 `p₁` are the two bigons. -/
 theorem hatDomains_circleTimesSphere_zero_zero_one :
@@ -605,6 +682,35 @@ theorem maslovIndex_basepointChangeEquiv_circleTimesSphere (a : Fin 2) :
   norm_num
 
 end BasepointChange
+
+/-! ### Curve homology -/
+
+/-- **The cycles of `α ∪ β`.** In the diagram of `S¹ × S²` every arc runs from one intersection
+point to the other, so a `1`-chain is a cycle exactly when its coefficients on the two arcs
+leaving `p₀` and on the two arcs leaving `p₁` have the same sum. -/
+theorem mem_arcCycles_circleTimesSphere_iff {r : Fin 3} {c : (Fin 2 → ℤ) × (Fin 2 → ℤ)} :
+    c ∈ (circleTimesSphere r).arcCycles ↔ c.1 0 + c.2 0 = c.1 1 + c.2 1 := by
+  rw [mem_arcCycles_iff, funext_iff, Fin.forall_fin_two]
+  simp only [Pi.add_apply, alphaArcBoundary_apply, betaArcBoundary_apply,
+    circleTimesSphere_alphaNext_symm, circleTimesSphere_betaNext_symm, Equiv.swap_apply_left,
+    Equiv.swap_apply_right, Pi.zero_apply]
+  omega
+
+/-- **The curve homology of the diagram of `S¹ × S²` vanishes.** Every cycle of `α ∪ β` is the
+boundary of a domain plus a combination of whole curves. -/
+instance subsingleton_curveHomology_circleTimesSphere {r : Fin 3} :
+    Subsingleton (circleTimesSphere r).CurveHomology := by
+  refine subsingleton_of_forall_eq 0 fun x => ?_
+  obtain ⟨⟨c, hc⟩, rfl⟩ := CurveHomology.mk_surjective _ x
+  rw [CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
+  have h := mem_arcCycles_circleTimesSphere_iff.mp hc
+  -- the cycle differs from the boundary of the domain with multiplicity `c₀ - c₁` on the bigon
+  -- `B₂`, for `c₀` and `c₁` its coefficients on the two `α`-arcs, by whole curves
+  refine ⟨![0, 0, c.1 0 - c.1 1], mem_curveCycles_iff_exists.mpr
+    ⟨⟨fun _ => c.1 0, fun p => ?_⟩, ⟨fun _ => c.2 0, fun p => ?_⟩⟩⟩ <;>
+  fin_cases p <;> simp
+  -- only the second `β`-coefficient needs the cycle condition
+  omega
 
 end HeegaardRegionSystem
 

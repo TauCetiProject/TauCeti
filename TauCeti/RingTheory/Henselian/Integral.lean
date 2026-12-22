@@ -42,6 +42,9 @@ pairs by their finite algebras, and by their integral algebras.
 * `TauCeti.exists_isIdempotentElem_eq_of_isIntegral`: over a Henselian local ring, an idempotent
   image of an integral element of a possibly noncommutative algebra, under an algebra map killing
   the maximal ideal, is the image of an idempotent.
+* `Function.Surjective.surjOn_isIdempotentElem_of_henselianRing`: over a Henselian local ring,
+  idempotents lift along a surjective map of algebras out of an integral algebra, when the
+  maximal ideal acts by zero on the target.
 * `Ideal.henselianRing_map_of_isIntegral`: if `(R, I)` is Henselian and `S` is an integral
   `R`-algebra, then `(S, IS)` is Henselian.
 * `TauCeti.isLocalRing_of_isDomain_of_isIntegral_of_henselianRing`: a domain integral over a
@@ -173,9 +176,7 @@ an integral `R`-algebra, then `(S, IS)` is Henselian. -/
 instance henselianRing_map_of_isIntegral :
     HenselianRing S (I.map (algebraMap R S)) :=
   TauCeti.henselianRing_of_forall_exists_isIdempotentElem_adjoinRoot
-    (by
-      rw [← jacobson_bot]
-      exact map_le_jacobson_of_isIntegral bot_le (by rw [jacobson_bot]; exact HenselianRing.jac))
+    (map_le_ringJacobson_of_isIntegral HenselianRing.jac)
     fun f hf s hs ↦ by
       have : Module.Finite S (AdjoinRoot f) := hf.finite_adjoinRoot
       have : Algebra.IsIntegral R (AdjoinRoot f) := Algebra.IsIntegral.trans S
@@ -275,8 +276,8 @@ theorem henselianRing_iff_forall_bijOn_isIdempotentElem {R : Type u} [CommRing R
   refine ⟨fun _ S _ _ _ ↦ HenselianRing.bijOn_quotient_mk_isIdempotentElem _,
     fun H ↦ henselianRing_of_forall_exists_isIdempotentElem_adjoinRoot ?_ fun f hf s hs ↦ ?_⟩
   · -- If `I ⊄ 𝔪` for a maximal ideal `𝔪`, then `0` and `1` in the field `R ⧸ 𝔪` both reduce to `0`.
-    rw [← Ideal.jacobson_bot]
-    refine le_sInf fun m ⟨_, hm⟩ ↦ ?_
+    rw [Ring.jacobson_eq_sInf_isMaximal]
+    refine le_sInf fun m (hm : m.IsMaximal) ↦ ?_
     by_contra hIm
     obtain ⟨i, hi, him⟩ := Set.not_subset.mp hIm
     have : Nontrivial (R ⧸ m) := Ideal.Quotient.nontrivial_iff.mpr hm.ne_top
@@ -394,6 +395,19 @@ theorem exists_isIdempotentElem_eq_of_isIntegral (hB : ∀ r ∈ maximalIdeal R,
     simpa [hH₀1, hU] using this
   rw [← aeval_algHom_apply, map_mul, hGb, hb.aeval_mul_self,
     Ideal.algebraMap_eq_one_of_mk_eq_one hB hU1, one_mul]
+
+/-- **Idempotents lift along a surjection out of an integral algebra over a Henselian local
+ring** that kills the maximal ideal. Let `R` be a Henselian local ring, `A` an integral
+`R`-algebra and `π : A → B` a surjective map of `R`-algebras, not necessarily commutative, such
+that the maximal ideal of `R` acts by zero on `B`. Then every idempotent of `B` is the image of an
+idempotent of `A`. -/
+theorem _root_.Function.Surjective.surjOn_isIdempotentElem_of_henselianRing
+    [Algebra.IsIntegral R A] (hB : ∀ r ∈ maximalIdeal R, algebraMap R B r = 0) {π : A →ₐ[R] B}
+    (hπ : Function.Surjective π) :
+    Set.SurjOn π {e | IsIdempotentElem e} {e | IsIdempotentElem e} := by
+  intro b (hb : IsIdempotentElem b)
+  obtain ⟨x, rfl⟩ := hπ b
+  exact exists_isIdempotentElem_eq_of_isIntegral hB π (Algebra.IsIntegral.isIntegral x) hb
 
 end Noncommutative
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Subgroup.ModularLaw
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
-public import TauCeti.Topology.Algebra.Group.Generation
+public import TauCeti.Topology.Algebra.Group.Generation.Basic
 import Mathlib.Topology.Separation.Connected
 
 /-!

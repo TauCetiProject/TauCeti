@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -20,12 +23,16 @@ continuous, so the results apply to a discontinuous functional on an infinite-di
 For such a `φ` the set need not be topologically open, which is why it is called strict rather
 than open here.
 
-For continuous functionals, the second part of the file describes the interior of an
-intersection of closed half-spaces `{x | 0 ≤ φ i x}` over a compact family of indices `i ∈ S` on
-which `φ` depends continuously: as soon as no `φ i` vanishes, the interior is the intersection
-`{x | ∀ i ∈ S, 0 < φ i x}` of the open half-spaces. Compactness makes this intersection open; it
-is what identifies a closed convex cone given by infinitely many linear inequalities, such as a
-cone of curvature tensors, with its strict counterpart.
+The second part of the file describes interiors. A nonzero linear functional, again possibly
+discontinuous, bounded below by `c` on a set exceeds `c` at every interior point of the set
+(`TauCeti.lt_apply_of_mem_interior`). For continuous functionals it follows that the interior
+of a finite intersection of closed half-spaces `{x | c i ≤ φ i x}` with nonzero `φ i` is the
+intersection of the open ones (`TauCeti.interior_setOf_forall_le_apply`). The same holds for
+the interior of an intersection of closed half-spaces `{x | 0 ≤ φ i x}` over a compact family of
+indices `i ∈ S` on which `φ` depends continuously: as soon as no `φ i` vanishes, the interior is
+the intersection `{x | ∀ i ∈ S, 0 < φ i x}` of the open half-spaces. Compactness makes this
+intersection open; it is what identifies a closed convex cone given by infinitely many linear
+inequalities, such as a cone of curvature tensors, with its strict counterpart.
 
 ## Main results
 
@@ -33,6 +40,10 @@ cone of curvature tensors, with its strict counterpart.
   of a nonzero linear functional holds points of arbitrarily large norm.
 * `TauCeti.not_isBounded_halfSpace_lt` and `TauCeti.not_isBounded_halfSpace_gt` — either strict
   half-space is unbounded.
+* `TauCeti.lt_apply_of_mem_interior` — a nonzero linear functional bounded below by `c` on a
+  set exceeds `c` at its interior points.
+* `TauCeti.interior_setOf_forall_le_apply` — the interior of a finite intersection of closed
+  half-spaces is the intersection of the open ones.
 * `TauCeti.isOpen_setOf_forall_mem_pos_apply` — over a compact continuous family of continuous
   functionals, the intersection of the open half-spaces is open.
 * `TauCeti.interior_setOf_forall_mem_nonneg_apply` — the interior of the intersection of the
@@ -40,6 +51,10 @@ cone of curvature tensors, with its strict counterpart.
 * `TauCeti.interior_setOf_forall_nonneg_apply` — the same for a continuous family indexed by a
   proper space that scales quadratically, `φ (c • v) = c ^ 2 • φ v`: the conditions on the unit
   sphere, which is compact, are those at every vector, respectively every nonzero vector.
+* `TauCeti.isOpenEmbedding_val_val_halfSpace_pos` — the open half-space `{x | 0 < f x}` of the
+  closed half-space `{x | 0 ≤ f x}` embeds openly into the ambient space.
+* `TauCeti.locallyCompactSpace_halfSpace` — a closed half-space `{x | 0 ≤ f x}` of a
+  finite-dimensional space is locally compact.
 -/
 
 public section
@@ -86,6 +101,32 @@ theorem not_isBounded_halfSpace_gt {φ : E →ₗ[ℝ] ℝ} (hφ : φ ≠ 0) (u 
     ¬ IsBounded {y | u < φ y} := by
   simpa using not_isBounded_halfSpace_lt (neg_ne_zero.mpr hφ) (-u)
 
+/-! ### Interior points and supporting half-spaces -/
+
+/-- **Interior points lie strictly inside a supporting half-space.** If a nonzero linear
+functional `φ` is at least `c` on a set `s`, it is greater than `c` at every interior point of
+`s`. -/
+theorem lt_apply_of_mem_interior {s : Set E} {φ : E →ₗ[ℝ] ℝ} (hφ : φ ≠ 0) {c : ℝ}
+    (hs : ∀ y ∈ s, c ≤ φ y) {x : E} (hx : x ∈ interior s) : c < φ x := by
+  -- A nonzero functional is open onto `ℝ`, so it maps `interior s` into `interior (Ici c)`.
+  have himage : φ '' s ⊆ Ici c := image_subset_iff.2 fun y hy ↦ mem_Ici.2 (hs y hy)
+  rw [← mem_Ioi, ← interior_Ici]
+  exact interior_mono himage <|
+    (φ.isOpenMap_of_finiteDimensional (LinearMap.surjective hφ)).image_interior_subset s
+      ⟨x, hx, rfl⟩
+
+/-- **The interior of a finite intersection of closed half-spaces.** If no `φ i` vanishes, the
+interior of `{x | ∀ i, c i ≤ φ i x}` is `{x | ∀ i, c i < φ i x}`. -/
+theorem interior_setOf_forall_le_apply {ι : Type*} [Finite ι] {φ : ι → StrongDual ℝ E}
+    (hφ : ∀ i, φ i ≠ 0) (c : ι → ℝ) :
+    interior {x | ∀ i, c i ≤ φ i x} = {x | ∀ i, c i < φ i x} := by
+  refine Subset.antisymm (fun _ hx i ↦
+    lt_apply_of_mem_interior (s := {x | ∀ i, c i ≤ φ i x})
+      (ContinuousLinearMap.coe_injective.ne (hφ i)) (fun _ hy ↦ hy i) hx) ?_
+  refine interior_maximal (fun _ hx i ↦ (hx i).le) ?_
+  simp only [ofPred_forall]
+  exact isOpen_iInter_of_finite fun i ↦ isOpen_lt continuous_const (φ i).continuous
+
 /-! ### Intersections of half-spaces over a compact family -/
 
 section Compact
@@ -108,26 +149,12 @@ depends continuously on `i` in the compact set `S` and no `φ i` with `i ∈ S` 
 interior of `{x | ∀ i ∈ S, 0 ≤ φ i x}` is `{x | ∀ i ∈ S, 0 < φ i x}`. -/
 theorem interior_setOf_forall_mem_nonneg_apply (hS : IsCompact S) (hφ : ContinuousOn φ S)
     (hφ₀ : ∀ i ∈ S, φ i ≠ 0) :
-    interior {x | ∀ i ∈ S, 0 ≤ φ i x} = {x | ∀ i ∈ S, 0 < φ i x} := by
-  refine Subset.antisymm (fun x hx i hi ↦ ?_)
-    ((isOpen_setOf_forall_mem_pos_apply hS hφ).subset_interior_iff.mpr fun x hx i hi ↦
+    interior {x | ∀ i ∈ S, 0 ≤ φ i x} = {x | ∀ i ∈ S, 0 < φ i x} :=
+  Subset.antisymm
+    (fun _ hx i hi ↦ lt_apply_of_mem_interior (s := {x | ∀ i ∈ S, 0 ≤ φ i x})
+      (ContinuousLinearMap.coe_injective.ne (hφ₀ i hi)) (fun _ hy ↦ hy i hi) hx)
+    ((isOpen_setOf_forall_mem_pos_apply hS hφ).subset_interior_iff.mpr fun _ hx i hi ↦
       (hx i hi).le)
-  -- Push `x` slightly against a direction `y` in which `φ i` increases; it stays in the set.
-  obtain ⟨y, hy⟩ : ∃ y, 0 < φ i y := by
-    obtain ⟨y, hy⟩ := DFunLike.ne_iff.mp (hφ₀ i hi)
-    rw [zero_apply] at hy
-    rcases hy.lt_or_gt with h | h
-    · exact ⟨-y, by simpa using h⟩
-    · exact ⟨y, h⟩
-  have hlim : Tendsto (fun t : ℝ ↦ x - t • y) (𝓝[>] 0) (𝓝 x) := by
-    have : Tendsto (fun t : ℝ ↦ x - t • y) (𝓝 0) (𝓝 (x - (0 : ℝ) • y)) :=
-      tendsto_const_nhds.sub (tendsto_id.smul_const y)
-    simpa using this.mono_left nhdsWithin_le_nhds
-  obtain ⟨t, ht, ht₀⟩ :=
-    ((hlim.eventually (mem_interior_iff_mem_nhds.mp hx)).and self_mem_nhdsWithin).exists
-  have := ht i hi
-  rw [map_sub, map_smul, smul_eq_mul] at this
-  nlinarith [mem_Ioi.mp ht₀]
 
 end Compact
 
@@ -171,5 +198,27 @@ theorem interior_setOf_forall_nonneg_apply [ProperSpace F] (hcont : Continuous �
     fun v hv ↦ hφ₀ v (by rintro rfl; simp at hv)
 
 end Homogeneous
+
+/-! ### Topology of a closed half-space -/
+
+/-- **The open half-space of a closed half-space embeds openly into the ambient space.** The
+inclusion of `{x | 0 < f x}`, as a subspace of the closed half-space `H = {x | 0 ≤ f x}`, into `E`
+is an open embedding: its range is the open half-space `{y | 0 < f y}` of `E`. -/
+theorem isOpenEmbedding_val_val_halfSpace_pos {f : StrongDual ℝ E} :
+    IsOpenEmbedding fun z : {x : ↥{x : E | 0 ≤ f x} | 0 < f x} ↦ (z.val : E) := by
+  refine ⟨IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal, ?_⟩
+  have : range (fun z : {x : ↥{x : E | 0 ≤ f x} | 0 < f x} ↦ (z.val : E)) = {y : E | 0 < f y} := by
+    ext y
+    refine ⟨?_, fun (hy : 0 < f y) ↦ ⟨⟨⟨y, hy.le⟩, hy⟩, rfl⟩⟩
+    rintro ⟨z, rfl⟩
+    exact z.property
+  rw [this]
+  exact isOpen_lt continuous_const f.continuous
+
+/-- A closed half-space `{x | 0 ≤ f x}` of a finite-dimensional real normed space is locally
+compact. -/
+instance locallyCompactSpace_halfSpace [FiniteDimensional ℝ E] {f : StrongDual ℝ E} :
+    LocallyCompactSpace ↥{x : E | 0 ≤ f x} :=
+  (isClosed_le continuous_const f.continuous).locallyCompactSpace
 
 end TauCeti

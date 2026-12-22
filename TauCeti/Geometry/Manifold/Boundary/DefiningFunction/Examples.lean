@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.DefiningFunction.Basic
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Inclusion
 public import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Geometry.Manifold.Instances.Icc
 
 /-!
 # Boundary defining functions of the closed ball and of closed intervals
@@ -167,22 +168,15 @@ theorem mvfderiv_intervalDefiningFunction_one (x : Icc a b) :
     -- `𝓡∂ (0 + 1)` by definition.
     mvfderiv (𝓡∂ (0 + 1)) (intervalDefiningFunction a b) x (1 : TangentSpace (𝓡∂ 1) x) =
       a + b - 2 * (x : ℝ) := by
-  have hg : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ) (fun r : ℝ ↦ (r - a) * (b - r)) (x : ℝ) :=
-    (contDiff_sub_mul_sub (k := 1)).contMDiff.mdifferentiableAt one_ne_zero
-  have hι : MDifferentiableAt (𝓡∂ (0 + 1)) 𝓘(ℝ) (Subtype.val : Icc a b → ℝ) x :=
-    (contMDiff_subtypeVal_Icc (n := 1)).mdifferentiableAt one_ne_zero
-  have hcomp : intervalDefiningFunction a b =
-      (fun r : ℝ ↦ (r - a) * (b - r)) ∘ (Subtype.val : Icc a b → ℝ) := rfl
-  -- `mfderiv_subtypeVal_Icc_one` is stated at `𝓡∂ 1`; it applies at `𝓡∂ (0 + 1)` because the two
-  -- models, and their interval charts, agree by definition.
-  rw [hcomp, mvfderiv_comp_apply x hg hι, mfderiv_subtypeVal_Icc_one, mvfderiv_eq_fderiv]
   have hd : HasDerivAt (fun r : ℝ ↦ (r - a) * (b - r)) (1 * (b - (x : ℝ)) + ((x : ℝ) - a) * (0 - 1))
       (x : ℝ) :=
     ((hasDerivAt_id _).sub_const a).mul ((hasDerivAt_const _ _).sub (hasDerivAt_id _))
-  -- `mvfderiv_eq_fderiv` composes with the identification `TangentSpace 𝓘(ℝ) x = ℝ`, which is
-  -- the identity by definition; drop it to read the differential as the derivative.
-  change fderiv ℝ (fun r : ℝ ↦ (r - a) * (b - r)) (x : ℝ) 1 = a + b - 2 * (x : ℝ)
-  rw [fderiv_apply_one_eq_deriv, hd.deriv]
+  have hcomp : intervalDefiningFunction a b =
+      (fun r : ℝ ↦ (r - a) * (b - r)) ∘ (Subtype.val : Icc a b → ℝ) := rfl
+  -- `HasDerivAt.mvfderiv_comp_subtypeVal_Icc_one` is stated at `𝓡∂ 1`; it applies at
+  -- `𝓡∂ (0 + 1)` because the two models, and their interval charts, agree by definition.
+  rw [hcomp]
+  refine hd.mvfderiv_comp_subtypeVal_Icc_one.trans ?_
   ring
 
 /-- **`(x - a) (b - x)` is a global boundary defining function of `[a, b]`.** For `a = 0` and

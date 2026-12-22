@@ -15,6 +15,7 @@ import Mathlib.FieldTheory.Normal.Closure
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.PurelyInseparable
 import TauCeti.FieldTheory.Normal.FixedField
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Weakly stable fields
@@ -138,14 +139,15 @@ private theorem isWeaklyStable_of_norm_eq {K : Type*} {K' : Type*} [NormedField 
   have : FiniteDimensional K L' := Module.Finite.trans K' L'
   have heAlg (x : K) : e (algebraMap K K x) = algebraMap K K' x := by
     simp [RingHom.algebraMap_toAlgebra]
-  let eAlg : K ≃ₐ[K] K' := AlgEquiv.ofRingEquiv (f := e) heAlg
+  let eAlg : K ≃ₐ[K] K' := AlgEquiv.ofCommutes e heAlg
   let φ : Module.Dual K L' := eAlg.symm.toLinearMap.comp (φ'.restrictScalars K)
   obtain ⟨C, hC⟩ := hK.exists_bound_spectralNorm φ
   refine ⟨C, fun y ↦ ?_⟩
   have hnorm : ‖φ y‖ = ‖φ' y‖ := by
     dsimp only [φ, eAlg]
-    rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply, AlgEquiv.toLinearMap_apply,
-      AlgEquiv.ofRingEquiv_symm_apply, ← he (e.symm (φ' y)), e.apply_symm_apply]
+    rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply, AlgEquiv.toLinearMap_apply]
+    change ‖e.symm (φ' y)‖ = _
+    rw [← he (e.symm (φ' y)), e.apply_symm_apply]
   have hcomp : (algebraMap K' L').comp e.toRingHom =
       (RingEquiv.refl L').toRingHom.comp (algebraMap K L') := by
     simp [RingHom.algebraMap_toAlgebra]

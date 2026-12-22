@@ -33,6 +33,11 @@ with the subgroup `TauCeti.infinitesimalDualNumberAut`; its inverse reads off th
 `TauCeti.derivationEquivInfinitesimalDualNumberAut` is obtained from it through
 `TauCeti.derivationEquivDerivationLieAlgebra`.
 
+A derivation `d` of a commutative algebra `A` also acts on `A[ε]` coefficientwise,
+`a + b ε ↦ d a + (d b) ε` (`Derivation.mapCoeffsToDualNumber`). This is the derivation used to
+differentiate along `d` with first-order infinitesimal coefficients, for instance to compute the
+infinitesimal gauge action of an affine group on connections.
+
 ## References
 
 * R. Hartshorne, *Deformation Theory*, Chapter 1, for infinitesimal automorphisms
@@ -182,6 +187,60 @@ theorem dualNumberMap_comp_toDualNumberAut_eq_iff {B : Type*} [CommRing B] [Alge
       ∀ a, f (d a) = 0 := by
   simpa [AlgEquiv.aut_one] using
     (toDualNumberAut_comp_iff d (0 : Derivation R B B) f)
+
+/-- A derivation `d` of `A` acting coefficientwise on the dual numbers `A[ε]`:
+`a + b ε ↦ d a + (d b) ε`. It is the derivation of the trivial first-order deformation of `A`
+that kills `ε`, and the inclusion `A → A[ε]` intertwines it with `d`. -/
+def mapCoeffsToDualNumber (d : Derivation R A A) : Derivation R A[ε] A[ε] where
+  toFun z := inl (d z.fst) + inr (d z.snd)
+  map_add' z w := by ext <;> simp
+  map_smul' r z := by ext <;> simp
+  map_one_eq_zero' := by ext <;> simp
+  leibniz' z w := by
+    ext
+    · simp [add_comm]
+    · simp only [LinearMap.coe_mk, AddHom.coe_mk, DualNumber.snd_mul, TrivSqZeroExt.fst_mul,
+        smul_eq_mul, map_add, Derivation.leibniz, snd_add, snd_inl, snd_inr, fst_add, fst_inl,
+        fst_inr]
+      ring
+
+@[simp]
+theorem mapCoeffsToDualNumber_fst (d : Derivation R A A) (z : A[ε]) :
+    (d.mapCoeffsToDualNumber z).fst = d z.fst := by
+  simp [mapCoeffsToDualNumber]
+
+@[simp]
+theorem mapCoeffsToDualNumber_snd (d : Derivation R A A) (z : A[ε]) :
+    (d.mapCoeffsToDualNumber z).snd = d z.snd := by
+  simp [mapCoeffsToDualNumber]
+
+/-- The coefficientwise derivation restricts to `d` on the constant dual numbers. -/
+@[simp]
+theorem mapCoeffsToDualNumber_inl (d : Derivation R A A) (a : A) :
+    d.mapCoeffsToDualNumber (inl a) = inl (d a) := by
+  ext <;> simp
+
+@[simp]
+theorem mapCoeffsToDualNumber_eps (d : Derivation R A A) :
+    d.mapCoeffsToDualNumber (ε : A[ε]) = 0 := by
+  ext <;> simp
+
+/-- The classical part of `d` extended to `A[ε]` is `d` applied to the classical part. -/
+theorem fstHom_comp_mapCoeffsToDualNumber_comp {M : Type*} [AddCommMonoid M] [Module R M]
+    (d : Derivation R A A) (f : M →ₗ[R] A[ε]) :
+    (fstHom R A A).toLinearMap ∘ₗ (d.mapCoeffsToDualNumber : A[ε] →ₗ[R] A[ε]) ∘ₗ f =
+      (d : A →ₗ[R] A) ∘ₗ (fstHom R A A).toLinearMap ∘ₗ f := by
+  ext a
+  simp
+
+/-- The infinitesimal part of `d` extended to `A[ε]` is `d` applied to the infinitesimal part. -/
+theorem sndHom_comp_mapCoeffsToDualNumber_comp {M : Type*} [AddCommMonoid M] [Module R M]
+    (d : Derivation R A A) (f : M →ₗ[R] A[ε]) :
+    (sndHom A A).restrictScalars R ∘ₗ
+        (d.mapCoeffsToDualNumber : A[ε] →ₗ[R] A[ε]) ∘ₗ f =
+      (d : A →ₗ[R] A) ∘ₗ (sndHom A A).restrictScalars R ∘ₗ f := by
+  ext a
+  simp
 
 end Derivation
 

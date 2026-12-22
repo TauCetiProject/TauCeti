@@ -90,7 +90,7 @@ theorem exists_setLIntegral_edist_rpow_le_of_tendsto_lintegral
     (h : Tendsto μs L (𝓝 μ)) (x : X) (hμ : ∫⁻ y, edist x y ^ p.toReal ∂(μ : Measure X) ≠ ∞)
     (hlim : Tendsto (fun i ↦ ∫⁻ y, edist x y ^ p.toReal ∂(μs i : Measure X)) L
       (𝓝 (∫⁻ y, edist x y ^ p.toReal ∂(μ : Measure X)))) {ε : ℝ≥0∞} (hε : 0 < ε) :
-    ∃ R : ℝ≥0, ∀ᶠ i in L, ∫⁻ y in {y | R ≤ nndist x y}, edist x y ^ p.toReal
+    ∃ R : ℝ≥0, ∀ᶠ i in L, ∫⁻ y in {y | R ≤ nnDist x y}, edist x y ^ p.toReal
       ∂(μs i : Measure X) ≤ ε := by
   by_cases hq : 0 < p.toReal
   swap
@@ -98,7 +98,7 @@ theorem exists_setLIntegral_edist_rpow_le_of_tendsto_lintegral
     have h0 : p.toReal = 0 := le_antisymm (not_lt.1 hq) ENNReal.toReal_nonneg
     simp only [h0, ENNReal.rpow_zero, lintegral_const, one_mul, Measure.restrict_apply_univ]
     exact ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto h x hε
-  set g : X → ℝ≥0 := fun y ↦ nndist x y ^ p.toReal
+  set g : X → ℝ≥0 := fun y ↦ nnDist x y ^ p.toReal
   have hg : Continuous g := continuous_nndist_rpow_const hq.le x
   have hcoe (y : X) : (g y : ℝ≥0∞) = edist x y ^ p.toReal :=
     coe_nndist_rpow hq.le x y
@@ -106,7 +106,7 @@ theorem exists_setLIntegral_edist_rpow_le_of_tendsto_lintegral
     ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds L).1 h)
     (by simpa [hcoe] using hμ) (by simpa [hcoe] using hlim) hε
   refine ⟨R ^ p.toReal⁻¹, hR.mono fun i hi ↦ ?_⟩
-  have hset : {y | R ^ p.toReal⁻¹ ≤ nndist x y} = {y | R ≤ g y} := by
+  have hset : {y | R ^ p.toReal⁻¹ ≤ nnDist x y} = {y | R ≤ g y} := by
     ext y
     exact NNReal.rpow_inv_le_iff hq
   simpa [hset, hcoe] using hi
@@ -115,9 +115,9 @@ theorem exists_setLIntegral_edist_rpow_le_of_tendsto_lintegral
 semicontinuous function of the law, its integrand being lower semicontinuous. -/
 theorem lowerSemicontinuous_setLIntegral_edist_rpow {q : ℝ} (x : X) (r : ℝ≥0) :
     LowerSemicontinuous fun ν : ProbabilityMeasure X ↦
-      ∫⁻ y in {y | r < nndist x y}, edist x y ^ q ∂(ν : Measure X) := by
-  have hU : IsOpen {y | r < nndist x y} :=
-    isOpen_lt continuous_const (continuous_const.nndist continuous_id)
+      ∫⁻ y in {y | r < nnDist x y}, edist x y ^ q ∂(ν : Measure X) := by
+  have hU : IsOpen {y | r < nnDist x y} :=
+    isOpen_lt continuous_const (continuous_const.nnDist continuous_id)
   have hG : Continuous fun y ↦ edist x y ^ q :=
     ENNReal.continuous_rpow_const.comp (continuous_const.edist continuous_id)
   simp_rw [← lintegral_indicator hU.measurableSet]
@@ -125,7 +125,7 @@ theorem lowerSemicontinuous_setLIntegral_edist_rpow {q : ℝ} (x : X) (r : ℝ�
     lowerSemicontinuous_iff_isOpen_preimage.2 fun a ↦ ?_
   convert hU.inter ((isOpen_Ioi (a := a)).preimage hG) using 1
   ext y
-  by_cases hy : r < nndist x y <;> simp [hy]
+  by_cases hy : r < nnDist x y <;> simp [hy]
 
 omit [OpensMeasurableSpace X] in
 /-- A moment of a probability measure is at most the `q`-th power of a radius plus the part of
@@ -133,17 +133,17 @@ the moment coming from the open region beyond that radius. -/
 theorem lintegral_edist_rpow_le_add {q : ℝ} (hq : 0 ≤ q) (ν : Measure X)
     [IsProbabilityMeasure ν] (x : X) (r : ℝ≥0) :
     ∫⁻ y, edist x y ^ q ∂ν ≤ (r : ℝ≥0∞) ^ q +
-      ∫⁻ y in {y | r < nndist x y}, edist x y ^ q ∂ν := by
+      ∫⁻ y in {y | r < nnDist x y}, edist x y ^ q ∂ν := by
   calc ∫⁻ y, edist x y ^ q ∂ν
       ≤ ∫⁻ y, (r : ℝ≥0∞) ^ q +
-          {y | r < nndist x y}.indicator (fun y ↦ edist x y ^ q) y ∂ν := by
+          {y | r < nnDist x y}.indicator (fun y ↦ edist x y ^ q) y ∂ν := by
         refine lintegral_mono fun y ↦ ?_
-        by_cases hy : r < nndist x y
+        by_cases hy : r < nnDist x y
         · simp [hy]
-        · rw [indicator_of_notMem (s := {y | r < nndist x y}) hy, add_zero, edist_nndist]
+        · rw [indicator_of_notMem (s := {y | r < nnDist x y}) hy, add_zero, eDist_nnDist]
           gcongr
           exact_mod_cast not_lt.1 hy
-    _ ≤ (r : ℝ≥0∞) ^ q + ∫⁻ y in {y | r < nndist x y}, edist x y ^ q ∂ν := by
+    _ ≤ (r : ℝ≥0∞) ^ q + ∫⁻ y in {y | r < nnDist x y}, edist x y ^ q ∂ν := by
         rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
         exact add_le_add le_rfl (lintegral_indicator_le _ _)
 
@@ -152,7 +152,7 @@ open regions beyond some radii, the `q`-moments converge to the `q`-moment of th
 theorem tendsto_lintegral_edist_rpow {q : ℝ} (hq : 0 < q) {γ : Type*} {L : Filter γ}
     {μs : γ → ProbabilityMeasure X} {μ : ProbabilityMeasure X} (h : Tendsto μs L (𝓝 μ)) (x : X)
     (htail : ∀ ε : ℝ≥0∞, 0 < ε → ∃ r : ℝ≥0, ∀ᶠ i in L,
-      ∫⁻ y in {y | r < nndist x y}, edist x y ^ q ∂(μs i : Measure X) ≤ ε) :
+      ∫⁻ y in {y | r < nnDist x y}, edist x y ^ q ∂(μs i : Measure X) ≤ ε) :
     Tendsto (fun i ↦ ∫⁻ y, edist x y ^ q ∂(μs i : Measure X)) L
       (𝓝 (∫⁻ y, edist x y ^ q ∂(μ : Measure X))) := by
   simp_rw [← coe_nndist_rpow hq.le x]
@@ -161,7 +161,7 @@ theorem tendsto_lintegral_edist_rpow {q : ℝ} (hq : 0 < q) {γ : Type*} {L : Fi
     ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds L).1 h) fun ε hε ↦ ?_
   obtain ⟨r, hr⟩ := htail ε hε
   refine ⟨(r + 1) ^ q, hr.mono fun i hi ↦ ?_⟩
-  have hsub : {y | (r + 1) ^ q ≤ nndist x y ^ q} ⊆ {y | r < nndist x y} :=
+  have hsub : {y | (r + 1) ^ q ≤ nnDist x y ^ q} ⊆ {y | r < nnDist x y} :=
     fun y hy ↦ (lt_add_one r).trans_le ((NNReal.rpow_le_rpow_iff hq).1 hy)
   simp_rw [coe_nndist_rpow hq.le x]
   exact (lintegral_mono_set hsub).trans hi
@@ -255,7 +255,7 @@ the conclusion bounds the mass outside the ball of radius `R` rather than an inf
 theorem exists_setLIntegral_edist_rpow_le {γ : Type*} {L : Filter γ}
     {μs : γ → WassersteinSpace p X} {μ : WassersteinSpace p X} (h : Tendsto μs L (𝓝 μ)) (x : X)
     {ε : ℝ≥0∞} (hε : 0 < ε) :
-    ∃ R : ℝ≥0, ∀ᶠ i in L, ∫⁻ y in {y | R ≤ nndist x y}, edist x y ^ p.toReal
+    ∃ R : ℝ≥0, ∀ᶠ i in L, ∫⁻ y in {y | R ≤ nnDist x y}, edist x y ^ p.toReal
       ∂((μs i : ProbabilityMeasure X) : Measure X) ≤ ε :=
   exists_setLIntegral_edist_rpow_le_of_tendsto_lintegral
     ((continuous_toProbabilityMeasure.tendsto μ).comp h) x (lintegral_edist_rpow_ne_top μ x)
@@ -272,15 +272,15 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableS
 `q`-moment of `ν` beyond some smaller radius `R'` is at most `τ`. -/
 private theorem lintegral_const_mul_indicator_edist_rpow_le {q : ℝ} (hq : 0 ≤ q) (x : X)
     {R R' : ℝ≥0} (hR' : R' ≤ R) {ν : Measure X} {τ : ℝ≥0∞}
-    (hν : ∫⁻ y in {y | R' ≤ nndist x y}, edist x y ^ q ∂ν ≤ τ) :
-    ∫⁻ y, 2 ^ q * {w | R ≤ nndist x w}.indicator (fun w ↦ edist x w ^ q) y ∂ν ≤ 2 ^ q * τ := by
-  have hS : MeasurableSet {w | R ≤ nndist x w} :=
-    measurableSet_le measurable_const (continuous_const.nndist continuous_id).measurable
+    (hν : ∫⁻ y in {y | R' ≤ nnDist x y}, edist x y ^ q ∂ν ≤ τ) :
+    ∫⁻ y, 2 ^ q * {w | R ≤ nnDist x w}.indicator (fun w ↦ edist x w ^ q) y ∂ν ≤ 2 ^ q * τ := by
+  have hS : MeasurableSet {w | R ≤ nnDist x w} :=
+    measurableSet_le measurable_const (continuous_const.nnDist continuous_id).measurable
   rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hq ENNReal.ofNat_ne_top),
     lintegral_indicator hS]
   gcongr
-  exact (lintegral_mono_set (s := {y | R ≤ nndist x y}) (t := {y | R' ≤ nndist x y})
-    fun y (hy : R ≤ nndist x y) ↦ hR'.trans hy).trans hν
+  exact (lintegral_mono_set (s := {y | R ≤ nnDist x y}) (t := {y | R' ≤ nnDist x y})
+    fun y (hy : R ≤ nnDist x y) ↦ hR'.trans hy).trans hν
 
 /-- **Weak convergence and convergence of moments give Wasserstein convergence.** On a separable
 pseudometric space, let probability measures `μᵢ` converge weakly to `μ`, and let their
@@ -314,9 +314,9 @@ theorem tendsto_wassersteinEDist_of_tendsto_probabilityMeasure_of_tendsto_linteg
     exists_setLIntegral_edist_rpow_le_of_tendsto_lintegral (L := (⊤ : Filter Unit))
     (μs := fun _ ↦ μ) tendsto_const_nhds x hμ tendsto_const_nhds hτ
   set R : ℝ≥0 := max R₁ R₂
-  set S : Set X := {w | R ≤ nndist x w}
+  set S : Set X := {w | R ≤ nnDist x w}
   have hS : MeasurableSet S :=
-    measurableSet_le measurable_const (continuous_const.nndist continuous_id).measurable
+    measurableSet_le measurable_const (continuous_const.nnDist continuous_id).measurable
   have hf : Measurable fun w ↦ 2 ^ p.toReal * S.indicator (fun w ↦ edist x w ^ p.toReal) w :=
     (((continuous_const.edist continuous_id).measurable.pow_const _).indicator hS).const_mul _
   have hcore := tendsto_transportCost_min_edist_rpow_of_tendsto_probabilityMeasure hp0 hp (2 * R) h

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
+public import TauCeti.CategoryTheory.Linear.Int
 public import TauCeti.CategoryTheory.Monoidal.Limits
 
 /-!
@@ -25,18 +26,27 @@ Consequently, if a natural number `e` kills an object `X`, in the sense that `e 
 kills `X ⊗ Y` and `Y ⊗ X` (`CategoryTheory.nsmul_id_tensor_eq_zero_of_left` and
 `CategoryTheory.nsmul_id_tensor_eq_zero_of_right`).
 
-In particular every monoidal preadditive category is `MonoidalLinear ℤ` for the `ℤ`-linear
-structure `CategoryTheory.Linear.preadditiveIntLinear` of a preadditive category
-(`CategoryTheory.MonoidalPreadditive.monoidalLinearInt`).  For a category of modules such as
-`ModuleCat ℤ` this is the `ℤ`-linear structure found by instance search, to which Mathlib's
+In particular every monoidal preadditive category is `MonoidalLinear ℤ` for any `ℤ`-linear
+structure on it (`CategoryTheory.MonoidalPreadditive.monoidalLinearInt`), since that structure is
+unique (`CategoryTheory.Linear.subsingletonInt`) and so is the structure
+`CategoryTheory.Linear.preadditiveIntLinear` of a preadditive category.  For a category of modules
+such as `ModuleCat ℤ` the latter is the one found by instance search, to which Mathlib's
 `MonoidalLinear` instance for its structure as a category of modules does not apply; files working
-with integral coefficients install it as a local instance.  It is not a global instance, as the
-simp lemmas of `MonoidalLinear` would then subsume the integer-multiple simp lemmas above.
+with integral coefficients install `monoidalLinearInt` as a local instance.  It is not a global
+instance, as the simp lemmas of `MonoidalLinear` would then subsume the integer-multiple simp
+lemmas above.
 
 Since whiskering is additive, it preserves finite biproducts, so morphisms out of `(⨁ f) ⊗ U` or
 `U ⊗ ⨁ f` are determined by their restrictions to the whiskered summands
 (`CategoryTheory.Limits.biproduct.hom_ext_whiskerRight` and
-`CategoryTheory.Limits.biproduct.hom_ext_whiskerLeft`).
+`CategoryTheory.Limits.biproduct.hom_ext_whiskerLeft`). Dually, morphisms into `V ⊗ ⨁ f'` are
+determined by their whiskered projections, so a morphism `(⨁ f) ⊗ U ⟶ V ⊗ ⨁ f'` is determined by
+its components between whiskered summands
+(`CategoryTheory.Limits.biproduct.hom_ext_whiskerRight_whiskerLeft`). Such a morphism is the matrix
+of its components (`CategoryTheory.Limits.biproduct.ι_whiskerRight_sum_sum_whiskerLeft_π`), and
+the components of a composite of two of them, whiskered and composed through `⨁ f'`, are the sums
+of the products of their components
+(`CategoryTheory.Limits.biproduct.ι_whiskerRight_whiskerRight_whiskerLeft_whiskerLeft_π`).
 -/
 
 public section
@@ -111,12 +121,14 @@ lemma tensorHom_zsmul {W X Y Z : C} (m : ℤ) (f : W ⟶ X) (g : Y ⟶ Z) :
   rw [tensorHom_def', tensorHom_def', ← Preadditive.zsmul_comp]
   exact congrArg (· ≫ f ▷ Z) ((tensorLeft W).map_zsmul (f := g) (r := m))
 
-/-- A monoidal preadditive category is monoidal linear over `ℤ`, for the `ℤ`-linear structure
-`Linear.preadditiveIntLinear` of a preadditive category: whiskering commutes with integer
-multiples. Install it with `attribute [local instance]` where needed. -/
-lemma MonoidalPreadditive.monoidalLinearInt : MonoidalLinear ℤ C where
-  whiskerLeft_smul X _ _ r f := whiskerLeft_zsmul r X f
-  smul_whiskerRight r _ _ f X := zsmul_whiskerRight r f X
+/-- A monoidal preadditive category is monoidal linear over `ℤ` for any `ℤ`-linear structure on
+it, such as the structure `Linear.preadditiveIntLinear` every preadditive category carries: that
+structure is unique (`Linear.subsingletonInt`), and whiskering commutes with integer multiples.
+Install it with `attribute [local instance]` where needed. -/
+lemma MonoidalPreadditive.monoidalLinearInt [Linear ℤ C] : MonoidalLinear ℤ C := by
+  obtain rfl := Subsingleton.elim ‹Linear ℤ C› Linear.preadditiveIntLinear
+  exact { whiskerLeft_smul X _ _ r f := whiskerLeft_zsmul r X f
+          smul_whiskerRight r _ _ f X := zsmul_whiskerRight r f X }
 
 namespace Limits
 
@@ -135,6 +147,124 @@ on the left preserves since it is additive. -/
 theorem biproduct.hom_ext_whiskerLeft {U Z : C} {g h : U ⊗ (⨁ f) ⟶ Z}
     (w : ∀ j, U ◁ biproduct.ι f j ≫ g = U ◁ biproduct.ι f j ≫ h) : g = h :=
   (biproduct.isColimit f).hom_ext_whiskerLeft fun j ↦ w j.as
+
+/-- Morphisms `(⨁ f) ⊗ U ⟶ V ⊗ ⨁ f'` agree if their components
+`biproduct.ι f j ▷ U ≫ _ ≫ V ◁ biproduct.π f' k` between the whiskered summands agree:
+`biproduct.hom_ext_whiskerRight` on the source, and `IsLimit.hom_ext_whiskerLeft` for the
+biproduct cone on the target, which tensoring on the left preserves since it is additive. -/
+theorem biproduct.hom_ext_whiskerRight_whiskerLeft {K : Type*} [Finite K] {f' : K → C}
+    [HasBiproduct f'] {U V : C} {g h : (⨁ f) ⊗ U ⟶ V ⊗ ⨁ f'}
+    (w : ∀ j k, biproduct.ι f j ▷ U ≫ g ≫ V ◁ biproduct.π f' k =
+      biproduct.ι f j ▷ U ≫ h ≫ V ◁ biproduct.π f' k) : g = h :=
+  biproduct.hom_ext_whiskerRight fun j ↦
+    (biproduct.isLimit f').hom_ext_whiskerLeft fun k ↦ by simpa using w j k.as
+
+/-- Morphisms `U ⊗ ⨁ f ⟶ (⨁ f') ⊗ V` agree if their components
+`U ◁ biproduct.ι f j ≫ _ ≫ biproduct.π f' k ▷ V` between the whiskered summands agree: the mirror
+image of `biproduct.hom_ext_whiskerRight_whiskerLeft`. -/
+theorem biproduct.hom_ext_whiskerLeft_whiskerRight {K : Type*} [Finite K] {f' : K → C}
+    [HasBiproduct f'] {U V : C} {g h : U ⊗ (⨁ f) ⟶ (⨁ f') ⊗ V}
+    (w : ∀ j k, U ◁ biproduct.ι f j ≫ g ≫ biproduct.π f' k ▷ V =
+      U ◁ biproduct.ι f j ≫ h ≫ biproduct.π f' k ▷ V) : g = h :=
+  biproduct.hom_ext_whiskerLeft fun j ↦
+    (biproduct.isLimit f').hom_ext_whiskerRight fun k ↦ by simpa using w j k.as
+
+section Matrix
+
+variable {K L : Type*} [Fintype K] {f' : K → C} {f'' : L → C} [HasBiproduct f']
+  [HasBiproduct f'']
+
+omit [Finite J] in
+/-- The components of the morphism `(⨁ f) ⊗ U ⟶ V ⊗ ⨁ f'` assembled from morphisms
+`c j k : f j ⊗ U ⟶ V ⊗ f' k` are the `c j k`. -/
+theorem biproduct.ι_whiskerRight_sum_sum_whiskerLeft_π [Fintype J] {U V : C}
+    (c : ∀ j k, f j ⊗ U ⟶ V ⊗ f' k) (j : J) (k : K) :
+    biproduct.ι f j ▷ U ≫
+        (∑ j', ∑ k', biproduct.π f j' ▷ U ≫ c j' k' ≫ V ◁ biproduct.ι f' k') ≫
+          V ◁ biproduct.π f' k = c j k := by
+  classical
+  simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc, ← whiskerLeft_comp,
+    ← comp_whiskerRight_assoc, biproduct.ι_π]
+  rw [Finset.sum_eq_single j, Finset.sum_eq_single k]
+  · simp
+  · intro k' _ hk'
+    simp [hk']
+  · simp
+  · intro j' _ hj'
+    simp [Ne.symm hj']
+  · simp
+
+omit [Finite J] in
+/-- The components of the composite of `g ▷ Z` and `Y ◁ h`, for `g : (⨁ f) ⊗ Y ⟶ Y ⊗ ⨁ f'` and
+`h : (⨁ f') ⊗ Z ⟶ Z ⊗ ⨁ f''`, are the sums over `k` of the composites of the components of `g`
+into `f' k` and of `h` out of `f' k`: insert the decomposition `biproduct.total` of the identity
+of `⨁ f'` between them. -/
+@[reassoc]
+theorem biproduct.ι_whiskerRight_whiskerRight_whiskerLeft_whiskerLeft_π {Y Z : C}
+    (g : (⨁ f) ⊗ Y ⟶ Y ⊗ ⨁ f') (h : (⨁ f') ⊗ Z ⟶ Z ⊗ ⨁ f'') (j : J) (l : L) :
+    biproduct.ι f j ▷ (Y ⊗ Z) ≫ (α_ _ _ _).inv ≫ g ▷ Z ≫ (α_ _ _ _).hom ≫ Y ◁ h ≫
+        (α_ _ _ _).inv ≫ (Y ⊗ Z) ◁ biproduct.π f'' l =
+      ∑ k, (α_ _ _ _).inv ≫ (biproduct.ι f j ▷ Y ≫ g ≫ Y ◁ biproduct.π f' k) ▷ Z ≫
+        (α_ _ _ _).hom ≫ Y ◁ (biproduct.ι f' k ▷ Z ≫ h ≫ Z ◁ biproduct.π f'' l) ≫
+          (α_ _ _ _).inv := by
+  calc
+    _ = (α_ _ _ _).inv ≫ (biproduct.ι f j ▷ Y ≫ g ≫
+          Y ◁ ∑ k, biproduct.π f' k ≫ biproduct.ι f' k) ▷ Z ≫
+            (α_ _ _ _).hom ≫ Y ◁ (h ≫ Z ◁ biproduct.π f'' l) ≫ (α_ _ _ _).inv := by
+      simp only [biproduct.total, whiskerLeft_id, Category.comp_id, comp_whiskerRight,
+        whiskerLeft_comp, Category.assoc, associator_inv_naturality_left_assoc,
+        associator_inv_naturality_right]
+    _ = _ := by
+      simp only [whiskerLeft_sum, Preadditive.comp_sum, sum_whiskerRight, Preadditive.sum_comp,
+        comp_whiskerRight, whiskerLeft_comp, Category.assoc, associator_naturality_middle_assoc]
+
+omit [Finite J] in
+/-- The components of the morphism `U ⊗ ⨁ f ⟶ (⨁ f') ⊗ V` assembled from morphisms
+`c j k : U ⊗ f j ⟶ f' k ⊗ V` are the `c j k`: the mirror image of
+`biproduct.ι_whiskerRight_sum_sum_whiskerLeft_π`. -/
+theorem biproduct.whiskerLeft_ι_sum_sum_whiskerRight_π [Fintype J] {U V : C}
+    (c : ∀ j k, U ⊗ f j ⟶ f' k ⊗ V) (j : J) (k : K) :
+    U ◁ biproduct.ι f j ≫
+        (∑ j', ∑ k', U ◁ biproduct.π f j' ≫ c j' k' ≫ biproduct.ι f' k' ▷ V) ≫
+          biproduct.π f' k ▷ V = c j k := by
+  classical
+  simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc, ← whiskerLeft_comp_assoc,
+    ← comp_whiskerRight, biproduct.ι_π]
+  rw [Finset.sum_eq_single j, Finset.sum_eq_single k]
+  · simp
+  · intro k' _ hk'
+    simp [hk']
+  · simp
+  · intro j' _ hj'
+    simp [Ne.symm hj']
+  · simp
+
+omit [Finite J] in
+/-- The components of the composite of `Y ◁ h` and `g ▷ Z`, for `h : Z ⊗ ⨁ f'' ⟶ (⨁ f') ⊗ Z` and
+`g : Y ⊗ ⨁ f' ⟶ (⨁ f) ⊗ Y`, are the sums over `k` of the composites of the components of `h`
+into `f' k` and of `g` out of `f' k`: the mirror image of
+`biproduct.ι_whiskerRight_whiskerRight_whiskerLeft_whiskerLeft_π`. -/
+@[reassoc]
+theorem biproduct.whiskerLeft_whiskerLeft_ι_whiskerRight_whiskerRight_π {Y Z : C}
+    (h : Z ⊗ (⨁ f'') ⟶ (⨁ f') ⊗ Z) (g : Y ⊗ (⨁ f') ⟶ (⨁ f) ⊗ Y) (l : L) (j : J) :
+    (Y ⊗ Z) ◁ biproduct.ι f'' l ≫ (α_ _ _ _).hom ≫ Y ◁ h ≫ (α_ _ _ _).inv ≫ g ▷ Z ≫
+        (α_ _ _ _).hom ≫ biproduct.π f j ▷ (Y ⊗ Z) =
+      ∑ k, (α_ _ _ _).hom ≫ Y ◁ (Z ◁ biproduct.ι f'' l ≫ h ≫ biproduct.π f' k ▷ Z) ≫
+        (α_ _ _ _).inv ≫ (Y ◁ biproduct.ι f' k ≫ g ≫ biproduct.π f j ▷ Y) ▷ Z ≫
+          (α_ _ _ _).hom := by
+  calc
+    _ = (α_ _ _ _).hom ≫ Y ◁ (Z ◁ biproduct.ι f'' l ≫ h ≫
+          (∑ k, biproduct.π f' k ≫ biproduct.ι f' k) ▷ Z) ≫
+            (α_ _ _ _).inv ≫ (g ≫ biproduct.π f j ▷ Y) ▷ Z ≫ (α_ _ _ _).hom := by
+      simp only [biproduct.total, id_whiskerRight, Category.comp_id, comp_whiskerRight,
+        whiskerLeft_comp, Category.assoc, associator_naturality_right_assoc,
+        associator_naturality_left]
+    _ = _ := by
+      simp only [sum_whiskerRight, whiskerLeft_sum, Preadditive.comp_sum, Preadditive.sum_comp,
+        comp_whiskerRight, whiskerLeft_comp, Category.assoc,
+        associator_inv_naturality_middle_assoc]
+
+end Matrix
 
 end Limits
 

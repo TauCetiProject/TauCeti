@@ -146,7 +146,7 @@ theorem exists_mem_primitiveGaussReducedForms_picClass_eq (hpos : 0 < D)
           (mem_primitiveGaussReducedForms.mp f.property).2.2⟩⟩ = c := by
   obtain ⟨n, rfl⟩ := (QuadraticOrder.numberFieldOrder D hD).narrowToPic_surjective c
   obtain ⟨q, rfl⟩ := (primitiveCycleEquivNarrowPic D hD hpos).surjective n
-  refine Quotient.inductionOn' q fun f ↦ ⟨f, ?_⟩
+  refine Quotient.inductionOn q fun f ↦ ⟨f, ?_⟩
   rw [primitiveCycleEquivNarrowPic_mk, narrowToPic_narrowPicClass]
 
 end Order
@@ -174,7 +174,7 @@ private theorem nat_card_narrowPic_eq_one_of_sameCycle {D : ℤ} (hD : D % 4 = 0
     Nat.card (NarrowPic (QuadraticOrder.numberFieldOrder D hD)) = 1 := by
   rw [nat_card_narrowPic D hD hpos]
   have : Subsingleton (Quotient (Equiv.Perm.SameCycle.setoid (primitiveReductionPerm D))) :=
-    ⟨fun a b ↦ Quotient.inductionOn₂' a b fun y z ↦ Quotient.sound' ((h y).symm.trans (h z))⟩
+    ⟨fun a b ↦ Quotient.inductionOn₂ a b fun y z ↦ Quotient.sound' ((h y).symm.trans (h z))⟩
   have : Nonempty (Quotient (Equiv.Perm.SameCycle.setoid (primitiveReductionPerm D))) :=
     ⟨Quotient.mk'' f₀⟩
   exact Nat.card_unique
@@ -461,7 +461,7 @@ theorem nat_card_narrowPic_twelve :
   let φ : Bool → Quotient (Equiv.Perm.SameCycle.setoid (primitiveReductionPerm 12)) := fun b ↦
     cond b (Quotient.mk'' ⟨⟨-1, 2, 2⟩, h₁⟩) (Quotient.mk'' ⟨⟨1, 2, -2⟩, h₀⟩)
   have hbij : Function.Bijective φ := by
-    refine ⟨fun b₁ b₂ hb ↦ ?_, Quotient.ind' fun g ↦ ?_⟩
+    refine ⟨fun b₁ b₂ hb ↦ ?_, Quotient.ind fun g ↦ ?_⟩
     · cases b₁ <;> cases b₂
       · rfl
       · exact absurd (Quotient.exact' hb) (not_sameCycle_twelve h₀ h₁)

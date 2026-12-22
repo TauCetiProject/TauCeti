@@ -9,6 +9,8 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.Independence.Pi
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
 # Sums and sample means of real Gaussian laws
@@ -16,7 +18,9 @@ import TauCeti.Probability.Independence.ConvolutionPower
 Iterating Mathlib's `ProbabilityTheory.gaussianReal_conv_gaussianReal`, the `n`-fold convolution
 power of `gaussianReal m v` is `gaussianReal (n * m) (n * v)`: this is the law of a sum of `n`
 independent random variables with common law `gaussianReal m v`. Rescaling, their sample mean has
-law `gaussianReal m (v / n)`.
+law `gaussianReal m (v / n)`. More generally, a linear combination `∑ i ∈ s, a i * X i` of
+independent variables `X i ∼ N(μ i, v i)` is Gaussian with mean `∑ i ∈ s, a i * μ i` and variance
+`∑ i ∈ s, v i * a i ^ 2`.
 
 ## Main results
 
@@ -24,6 +28,8 @@ law `gaussianReal m (v / n)`.
   law.
 * `ProbabilityTheory.iIndepFun.hasLaw_finset_sum_div_card_gaussianReal`: the law of the sample
   mean of independent random variables with a common real Gaussian law.
+* `ProbabilityTheory.iIndepFun.hasLaw_sum_mul_gaussianReal`: the law of a linear combination of
+  independent real Gaussian variables.
 -/
 
 public section
@@ -67,5 +73,18 @@ theorem hasLaw_finset_sum_div_card_gaussianReal {ι Ω : Type*} [MeasurableSpace
   · ext
     simp only [NNReal.coe_div, NNReal.coe_mk, NNReal.coe_mul, NNReal.coe_inv, NNReal.coe_natCast]
     field_simp
+
+/-- **Linear combinations of independent real Gaussians.** If the variables indexed by `s` are
+independent with laws `gaussianReal (μ i) (v i)`, then `∑ i ∈ s, a i * X i` has law
+`gaussianReal (∑ i ∈ s, a i * μ i) (∑ i ∈ s, v i * ‖a i‖₊ ^ 2)`. -/
+theorem hasLaw_sum_mul_gaussianReal {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : ι → Ω → ℝ} {s : Finset ι} {μ : ι → ℝ} {v : ι → ℝ≥0} (hInd : iIndepFun (s.restrict X) P)
+    (hLaw : ∀ i ∈ s, HasLaw (X i) (gaussianReal (μ i) (v i)) P) (a : ι → ℝ) :
+    HasLaw (fun ω ↦ ∑ i ∈ s, a i * X i ω)
+      (gaussianReal (∑ i ∈ s, a i * μ i) (∑ i ∈ s, v i * ‖a i‖₊ ^ 2)) P := by
+  convert hInd.hasLaw_sum_mul hLaw a using 1
+  -- Write both parameters as sums over the subtype of `s`, as in the product law.
+  rw [← Finset.sum_coe_sort s, ← Finset.sum_coe_sort s]
+  exact (map_dotProduct_pi_gaussianReal (fun i : s ↦ a i) (fun i : s ↦ μ i) fun i : s ↦ v i).symm
 
 end ProbabilityTheory.iIndepFun

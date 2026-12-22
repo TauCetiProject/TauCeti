@@ -89,20 +89,13 @@ theorem existsUnique_smul_eq_and_smul_eq {x₁ x₂ y₁ y₂ : F} (hx : x₁ �
   obtain ⟨g, hg₁, hg₂⟩ :=
     (is_two_pretransitive_iff (G := AffineGroup F)).1 inferInstance hx hy
   refine ⟨g, ⟨hg₁, hg₂⟩, fun h ⟨hh₁, hh₂⟩ ↦ ?_⟩
-  rw [AffineGroup.smul_def] at hg₁ hg₂ hh₁ hh₂
-  -- Subtracting the values at `x₁` from those at `x₂` shows that the linear parts agree.
-  have hr : (h.right : F) = g.right := by
-    have hh : (h.right : F) * (x₂ - x₁) = y₂ - y₁ := by
-      rw [mul_sub, ← hh₂, ← hh₁]
-      abel
-    have hg : (g.right : F) * (x₂ - x₁) = y₂ - y₁ := by
-      rw [mul_sub, ← hg₂, ← hg₁]
-      abel
-    have h0 : ((h.right : F) - g.right) * (x₂ - x₁) = 0 := by rw [sub_mul, hh, hg, sub_self]
-    exact sub_eq_zero.1 ((mul_eq_zero.1 h0).resolve_right (sub_ne_zero.2 hx.symm))
+  -- Both linear parts multiply `x₂ - x₁` to `y₂ - y₁`, so they agree.
+  have hr : (h.right : F) = g.right := mul_right_cancel₀ (sub_ne_zero.2 hx.symm) <| by
+    rw [← smul_sub_smul, ← smul_sub_smul, hh₁, hh₂, hg₁, hg₂]
   refine AffineGroup.ext ?_ hr
-  rw [hr] at hh₁
-  exact add_right_cancel (hh₁.trans hg₁.symm)
+  have h₁ := hh₁.trans hg₁.symm
+  rw [smul_def, smul_def, hr] at h₁
+  exact add_right_cancel h₁
 
 /-- The affine group of a division ring acts primitively on it. -/
 instance isPreprimitive : IsPreprimitive (AffineGroup F) F :=
@@ -136,7 +129,7 @@ theorem not_alternatingGroup_le_range_toPermHom [Fintype F] [DecidableEq F]
 prime, the transitive group `AGL(1, F)` contains a cycle moving every point. -/
 theorem exists_isCycle_mem_range_toPermHom_support_eq_univ [Fintype F] [DecidableEq F]
     (hp : (Nat.card F).Prime) :
-    ∃ g ∈ (toPermHom (AffineGroup F) F).range, g.IsCycle ∧ g.support = univ :=
+    ∃ g ∈ (toPermHom (AffineGroup F) F).range, g.IsCycle ∧ g.supportFinset = univ :=
   exists_isCycle_mem_of_isPretransitive_of_prime_card
     ((isPretransitive_range_toPermHom_iff _ _).2 inferInstance)
     (Nat.card_eq_fintype_card (α := F) ▸ hp)
@@ -151,7 +144,7 @@ variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 elements, multiplication by a generator of the cyclic group `Fˣ` is a single cycle moving every
 nonzero element and fixing `0`. -/
 theorem exists_isCycle_mem_range_toPermHom_support_eq_compl_zero (hF : 2 < Nat.card F) :
-    ∃ g ∈ (toPermHom (AffineGroup F) F).range, g.IsCycle ∧ g.support = {0}ᶜ := by
+    ∃ g ∈ (toPermHom (AffineGroup F) F).range, g.IsCycle ∧ g.supportFinset = {0}ᶜ := by
   obtain ⟨u, hu⟩ := IsCyclic.exists_generator (α := Fˣ)
   have hu1 : u ≠ 1 := by
     rintro rfl
@@ -175,7 +168,7 @@ theorem exists_isCycle_mem_range_toPermHom_support_eq_compl_zero (hF : 2 < Nat.c
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (hu (Units.mk0 y hy0))
     exact ⟨k, by rw [hpow, hk, Units.val_mk0, mul_one]⟩
   · ext x
-    simp [mem_support, hfix]
+    simp [mem_supportFinset_iff, hfix]
 
 end Field
 

@@ -186,6 +186,13 @@ noncomputable def toSpec : scheme R M k ⟶ Spec (.of R) :=
         simp [← IsScalarTower.algebraMap_apply]
       exact h
 
+/-- The Grassmannian is over the coefficient ring through its native structure morphism. -/
+noncomputable instance instOverScheme : (scheme R M k).Over (Spec (.of R)) :=
+  ⟨toSpec R M k⟩
+
+/-- The specified structure morphism of the Grassmannian is `toSpec`. -/
+theorem over_scheme : scheme R M k ↘ Spec (.of R) = toSpec R M k := (rfl)
+
 variable {M k} in
 /-- The **chart at `x`** of the Grassmannian: the open immersion
 `Spec (ChartAlgebra R x) ⟶ G(k, M)` of the standard chart at `x`, that is, the morphism
@@ -205,6 +212,18 @@ theorem chartι_toSpec (x : Fin k → M) :
     chartι R x ≫ toSpec R M k =
       Spec.map (CommRingCat.ofHom (algebraMap R (ChartAlgebra R x))) :=
   Multicoequalizer.π_desc _ _ _ _ _
+
+/-- The morphism to the Grassmannian from a quotient of an affine chart is over the base. -/
+@[reassoc]
+theorem specMap_quotient_mk_chartι_toSpec {x : Fin k → M} (I : Ideal (ChartAlgebra R x)) :
+    Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) ≫ chartι R x ≫ toSpec R M k =
+      Spec.map (CommRingCat.ofHom (algebraMap R (ChartAlgebra R x ⧸ I))) := by
+  rw [chartι_toSpec, ← Spec.map_comp]
+  apply congrArg Spec.map
+  apply CommRingCat.hom_ext
+  simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom,
+    IsScalarTower.algebraMap_eq R (ChartAlgebra R x) (ChartAlgebra R x ⧸ I),
+    Ideal.Quotient.algebraMap_eq]
 
 /-- **The charts cover the Grassmannian.** -/
 theorem chartι_jointly_surjective (z : scheme R M k) :

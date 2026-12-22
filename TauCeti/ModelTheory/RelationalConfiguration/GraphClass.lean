@@ -40,17 +40,28 @@ when the configurations are isomorphic
 * `TauCeti.RelationalConfiguration.measurableSet_graphClass`,
   `TauCeti.RelationalConfiguration.isomorphismInvariant_graphClass`: `graphClass` is an
   isomorphism-invariant Borel class.
+* `TauCeti.RelationalConfiguration.isClosed_graphClass`,
+  `TauCeti.RelationalConfiguration.range_toRelationalConfiguration_eq_graphClass`,
+  `TauCeti.RelationalConfiguration.instStandardBorelSpaceGraphClass`: it is closed, it is the range
+  of the coding of simple graphs, and it is a standard Borel space.
 * `TauCeti.RelationalConfiguration.isoSetoid_toRelationalConfiguration_iff`: codes of simple
   graphs are isomorphic exactly when the graphs are.
 * `TauCeti.RelationalConfiguration.borelComplete_graphClass`: countable graphs are Borel complete.
+* `TauCeti.RelationalConfiguration.borelComplete_iff_graphClass`: a class is Borel complete
+  exactly when isomorphism of countable graphs is Borel reducible to isomorphism on it.
 
 ## References
 
 * H. Friedman and L. Stanley, *A Borel reducibility theory for classes of countable structures*,
   J. Symbolic Logic 54 (1989), Theorem 1.
+* R. Camerlo and S. Gao, *The completeness of the isomorphism relation for countable Boolean
+  algebras*, Trans. Amer. Math. Soc. 353 (2001), §1.
+* S. Gao, *Invariant Descriptive Set Theory*, CRC Press, 2009, §13.1.
 -/
 
 public section
+
+universe u v
 
 open FirstOrder FirstOrder.Language
 
@@ -97,6 +108,21 @@ theorem toRelationalConfiguration_mem_graphClass (G : SimpleGraph ℕ) :
 /-- The class of codes of simple graphs is Borel. -/
 theorem measurableSet_graphClass : MeasurableSet graphClass :=
   measurableSet_setOf_isSimpleGraph
+
+/-- The class of codes of simple graphs is closed: an intersection of conditions on one or two
+atoms. -/
+theorem isClosed_graphClass : IsClosed graphClass :=
+  isClosed_setOf_isSimpleGraph
+
+/-- `graphClass` is the range of the coding of simple graphs on `ℕ`. -/
+theorem range_toRelationalConfiguration_eq_graphClass :
+    Set.range (SimpleGraph.toRelationalConfiguration :
+      SimpleGraph ℕ → RelationalConfiguration Language.graph ℕ) = graphClass :=
+  SimpleGraph.range_toRelationalConfiguration
+
+/-- As a Borel subset of a Polish space, `graphClass` is a standard Borel space. -/
+instance instStandardBorelSpaceGraphClass : StandardBorelSpace graphClass :=
+  measurableSet_graphClass.standardBorel
 
 /-- The class of codes of simple graphs is isomorphism invariant. -/
 theorem isomorphismInvariant_graphClass : IsomorphismInvariant graphClass := by
@@ -149,5 +175,15 @@ countable structures in any countable relational language is Borel reducible to 
 countable graphs. -/
 theorem borelComplete_graphClass : BorelComplete graphClass :=
   borelComplete_iff_forall_isoSetoid.2 fun _ _ _ => isoSetoid_borelReducible_classIso_graphClass
+
+/-- **Graphs test Borel completeness.** A class is Borel complete exactly when isomorphism of
+countable graphs is Borel reducible to isomorphism on it (Camerlo–Gao, §1; Gao, *Invariant
+Descriptive Set Theory*, §13.1). -/
+theorem borelComplete_iff_graphClass {L : Language.{u, v}} [L.IsRelational]
+    {K : Set (RelationalConfiguration L ℕ)} :
+    BorelComplete K ↔ (classIso graphClass).BorelReducible (classIso K) :=
+  ⟨fun hK => borelComplete_iff.1 hK Language.graph graphClass measurableSet_graphClass
+      isomorphismInvariant_graphClass,
+    borelComplete_graphClass.of_borelReducible⟩
 
 end TauCeti.RelationalConfiguration

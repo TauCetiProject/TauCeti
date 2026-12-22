@@ -40,13 +40,21 @@ of squares.
   (`QuadraticMap.nondegenerate_weightedSumSquares_one_neg`,
   `QuadraticMap.nondegenerate_weightedSumSquares_neg_self_mul`,
   `QuadraticMap.nondegenerate_weightedSumSquares_one_self_neg`).
+* `QuadraticMap.weightedSumSquares_sumElim_apply`: a diagonal form indexed by a sum type is the
+  sum of the diagonal forms of the two blocks.
+* `QuadraticMap.weightedSumSquares_mul_left_apply`: multiplying the weights by `c` multiplies the
+  values by `c`.
+* `QuadraticMap.map_weightedSumSquares`: a ring homomorphism carries a diagonal form to the
+  diagonal form with the image weights.
 * `QuadraticMap.weightedSumSquares_units`: unit weights may be replaced by the scalars they name.
 * `QuadraticMap.smul_weightedSumSquares` and `QuadraticMap.neg_weightedSumSquares`: scaling or
   negating a diagonal form scales or negates its weights.
 * `QuadraticMap.weightedSumSquares_apply_single`, `QuadraticMap.isOrtho_weightedSumSquares_single`,
   and `QuadraticMap.isOrthoᵢ_associated_weightedSumSquares`: single-coordinate evaluation and
   orthogonality of distinct coordinate vectors and of the standard coordinate basis `Pi.basisFun`.
-* `QuadraticMap.weightedSumSquares_fin_two_apply`: evaluating a binary diagonal form.
+* `QuadraticMap.weightedSumSquares_fin_two_apply` and
+  `QuadraticMap.weightedSumSquares_fin_succ_ite_apply`: evaluating a binary diagonal form, and a
+  diagonal form on `R^(n+1)` with one weight on the first `n` coordinates and another on the last.
 * `QuadraticMap.weightedSumSquares_apply_three_single` and
   `QuadraticMap.not_anisotropic_weightedSumSquares_of_ternary_eq_zero`: evaluating a diagonal form
   on a linear combination of three distinct basis vectors, and deducing that a ternary solution with
@@ -92,7 +100,7 @@ noncomputable def isometryEquivWeightedSumSquaresOfPair (hij : i ≠ j)
     have hx : x ∘ ![i, j] = ![x i, x j] := (FinVec.map_eq x ![i, j]).symm
     simp only [weightedSumSquares_apply, Fin.sum_univ_two, Matrix.cons_val_zero,
       Matrix.cons_val_one] at he
-    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, weightedSumSquares_apply,
+    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, weightedSumSquares_apply,
       ← (Equiv.ofInjectiveSumCompl _ (Matrix.injective_pair_iff_ne.2 hij)).sum_comp,
       Fintype.sum_sum_type, Equiv.ofInjectiveSumCompl_apply_inl,
       Equiv.ofInjectiveSumCompl_apply_inr, LinearEquiv.piExtendOfInjective_apply_apply, hx,
@@ -231,6 +239,26 @@ theorem _root_.QuadraticForm.equivalent_weightedSumSquares_of_comp_eq
 
 end Reindex
 
+/-- A diagonal form indexed by a sum type is the sum of the diagonal forms of the two blocks. -/
+theorem _root_.QuadraticMap.weightedSumSquares_sumElim_apply {S : Type*} [Monoid S]
+    [DistribMulAction S R] [SMulCommClass S R R] (w : ι → S) (w' : κ → S) (x : ι ⊕ κ → R) :
+    weightedSumSquares R (Sum.elim w w') x =
+      weightedSumSquares R w (fun i ↦ x (.inl i)) + weightedSumSquares R w' fun j ↦ x (.inr j) := by
+  simp [weightedSumSquares_apply, Fintype.sum_sum_type]
+
+/-- Multiplying every weight of a diagonal form by `c` multiplies its values by `c`. This is the
+pointwise form of `QuadraticMap.smul_weightedSumSquares` for weights in the ring itself. -/
+theorem _root_.QuadraticMap.weightedSumSquares_mul_left_apply (c : R) (w x : ι → R) :
+    weightedSumSquares R (fun i ↦ c * w i) x = c * weightedSumSquares R w x := by
+  simp [weightedSumSquares_apply, Finset.mul_sum, mul_assoc]
+
+/-- A ring homomorphism carries the value of a diagonal form to the value of the diagonal form with
+the image weights at the image vector. -/
+theorem _root_.QuadraticMap.map_weightedSumSquares {S F : Type*} [CommSemiring S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) (w x : ι → R) :
+    f (weightedSumSquares R w x) = weightedSumSquares S (fun i ↦ f (w i)) fun i ↦ f (x i) := by
+  simp [weightedSumSquares_apply, map_sum, map_mul]
+
 /-- A diagonal form with unit weights is the diagonal form with the underlying scalar weights. -/
 theorem _root_.QuadraticMap.weightedSumSquares_units (w : ι → Rˣ) :
     QuadraticMap.weightedSumSquares R w
@@ -278,6 +306,14 @@ theorem _root_.QuadraticMap.isOrtho_weightedSumSquares_single {S : Type*} [Monoi
 theorem _root_.QuadraticMap.weightedSumSquares_fin_two_apply (a b : R) (x : Fin 2 → R) :
     QuadraticMap.weightedSumSquares R ![a, b] x = a * (x 0 * x 0) + b * (x 1 * x 1) := by
   simp [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_two]
+
+/-- Evaluate a diagonal form on `R^(n+1)` with weight `a` on the first `n` coordinates and weight
+`b` on the last one. -/
+theorem _root_.QuadraticMap.weightedSumSquares_fin_succ_ite_apply {n : ℕ} (a b : R)
+    (x : Fin (n + 1) → R) :
+    QuadraticMap.weightedSumSquares R (fun i : Fin (n + 1) ↦ if (i : ℕ) < n then a else b) x =
+      a * ∑ j : Fin n, x j.castSucc ^ 2 + b * x (Fin.last n) ^ 2 := by
+  simp [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_castSucc, Finset.mul_sum, pow_two]
 
 /-- Evaluate a diagonal form on a linear combination of three distinct coordinate vectors. -/
 -- Apply before the generic `weightedSumSquares_apply` expansion.

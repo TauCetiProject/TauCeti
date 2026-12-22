@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.LocalCoefficient
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.HomotopyInvariance
+public import Mathlib.Topology.Homotopy.TopCat.Path
+public import TauCeti.Topology.Category.TopCat.Pullback
 public import TauCeti.Topology.Homotopy.HurewiczFibration.Transport
 
 /-!
@@ -20,6 +22,9 @@ transport `p⁻¹ b₀ → p⁻¹ b₁` along `γ` (`TauCeti.LiftingFunction.tra
 ## Main definitions
 
 * `TauCeti.fiberTransport Λ γ`: the transport along `γ` as a map of fibers in `TopCat`.
+* `TauCeti.pullbackFiberιHomotopyFiberTransport Λ γ`: the homotopy, in the base change of `p`
+  along `γ`, from the inclusion of the fiber over `b₀` to the transport followed by the inclusion
+  of the fiber over `b₁`.
 * `TauCeti.fiberLocalSystem Λ k t`: the local system `b ↦ H_t(p⁻¹ b; k)`.
 * `TauCeti.fiberLocalSystemObjIso`, `TauCeti.fiberLocalSystemSingularObjIso`: its value at a point,
   identified with the cubical or simplicial singular homology of the fiber.
@@ -59,6 +64,31 @@ def fiberTransport {b₀ b₁ : B} (γ : Path b₀ b₁) : p.fiber b₀ ⟶ p.fi
 theorem fiberTransport_hom {b₀ b₁ : B} (γ : Path b₀ b₁) :
     (fiberTransport Λ γ).hom = Λ.transport γ :=
   (rfl)
+
+/-- **The lifts of a path form a homotopy from a fiber inclusion to the transport.** For a path `γ`
+from `b₀` to `b₁`, the lifts of `γ` from the points of the fiber over `b₀` form a homotopy, in the
+base change `γ*E` of `p` along `γ`, from the inclusion of the fiber over `b₀` to the transport
+`fiberTransport Λ γ` followed by the inclusion of the fiber over `b₁`. -/
+def pullbackFiberιHomotopyFiberTransport {b₀ b₁ : B} (γ : Path b₀ b₁) :
+    TopCat.Homotopy
+      (p.pullbackFiberι (TopCat.pathEquiv.symm γ).hom (k := 0) (TopCat.pathEquiv.symm γ).hom₀)
+      (fiberTransport Λ γ ≫
+        p.pullbackFiberι (TopCat.pathEquiv.symm γ).hom (k := 1)
+          (TopCat.pathEquiv.symm γ).hom₁) where
+  toFun x := ⟨(TopCat.I.homeomorph.symm x.1, Λ.lift x.2.val γ.toContinuousMap
+      (γ.source.trans (x.2.property : p x.2.val = b₀).symm) x.1),
+    (Λ.apply_lift _ _ _ x.1).symm⟩
+  continuous_toFun := by
+    refine Continuous.subtype_mk (Continuous.prodMk (by fun_prop) ?_) _
+    exact continuous_eval.comp
+      ((Λ.continuous_lift (by fun_prop) continuous_const _).prodMk continuous_fst)
+  map_zero_left x := Subtype.ext <| by
+    rw [TopCat.Hom.coe_pullbackFiberι_apply]
+    exact Prod.ext rfl (Λ.lift_zero _ _ _)
+  map_one_left x := Subtype.ext <| by
+    rw [ConcreteCategory.comp_apply, TopCat.Hom.coe_pullbackFiberι_apply]
+    exact Prod.ext rfl ((Λ.transport_apply_coe γ x).symm.trans
+      (congrArg Subtype.val (ContinuousMap.congr_fun (fiberTransport_hom Λ γ).symm x)))
 
 variable (k : Type u) [Ring k]
 

@@ -69,7 +69,7 @@ variable {G H K : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   /-- The pullback `x ↦ f (φ x)` of a function in `addUcb H` along a continuous additive
   homomorphism `φ : G →ₜ+ H` lies in `addUcb G`. -/]
 theorem compContinuous_mem_ucb {f : H →ᵇ ℝ} (hf : f ∈ ucb H) (φ : G →ₜ* H) :
-    f.compContinuous (φ : C(G, H)) ∈ ucb G := by
+    f.compContinuous φ.toContinuousMap ∈ ucb G := by
   have hφ : Tendsto φ (𝓝 1) (𝓝 1) := by
     simpa using φ.continuous.tendsto (1 : G)
   rw [mem_ucb_iff] at hf ⊢
@@ -85,7 +85,7 @@ homomorphism from `UCB H` to `UCB G`. -/
   /-- The pullback `f ↦ f ∘ φ` along a continuous additive homomorphism `φ : G →ₜ+ H`, as a unital
   algebra homomorphism from `AddUCB H` to `AddUCB G`. -/]
 def compRightAlgHom (φ : G →ₜ* H) : UCB H →ₐ[ℝ] UCB G where
-  toFun f := ⟨(f : H →ᵇ ℝ).compContinuous (φ : C(G, H)), compContinuous_mem_ucb f.property φ⟩
+  toFun f := ⟨(f : H →ᵇ ℝ).compContinuous φ.toContinuousMap, compContinuous_mem_ucb f.property φ⟩
   map_one' := rfl
   map_mul' _ _ := rfl
   map_zero' := rfl
@@ -95,7 +95,7 @@ def compRightAlgHom (φ : G →ₜ* H) : UCB H →ₐ[ℝ] UCB G where
 /-- The pullback `f ∘ φ` is the precomposition of `f` with `φ`. -/
 @[to_additive /-- The pullback `f ∘ φ` is the precomposition of `f` with `φ`. -/]
 theorem coe_compRightAlgHom (φ : G →ₜ* H) (f : UCB H) :
-    (compRightAlgHom φ f : G →ᵇ ℝ) = (f : H →ᵇ ℝ).compContinuous (φ : C(G, H)) :=
+    (compRightAlgHom φ f : G →ᵇ ℝ) = (f : H →ᵇ ℝ).compContinuous φ.toContinuousMap :=
   (rfl)
 
 @[to_additive (attr := simp)]

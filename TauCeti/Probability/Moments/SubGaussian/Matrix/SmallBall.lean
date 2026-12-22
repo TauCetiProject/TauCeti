@@ -10,7 +10,6 @@ import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.SquaredSum
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Probability.Independence.Matrix
-import TauCeti.Probability.Moments.SampleMean
 
 /-!
 # Lower tails in a fixed matrix direction
@@ -107,24 +106,15 @@ theorem measureReal_norm_toEuclideanLin_lt_le [DecidableEq n]
   have : IsProbabilityMeasure P := hind.isProbabilityMeasure
   have hxi : ∑ j, x j ^ 2 = 1 := by rw [← EuclideanSpace.real_norm_sq_eq, hx, one_pow]
   have hrows := hind.matrix_row (fun i j ↦ (hA i j).aemeasurable)
-  have hrow (i : m) : iIndepFun (fun j ω ↦ A ω i j) P :=
-    hind.precomp (g := fun j : n ↦ (i, j)) (fun _ _ h ↦ congrArg Prod.snd h)
-  refine hrows.measureReal_norm_toEuclideanLin_lt_le_of_rows x ?_ ?_
-  · intro i
-    have hproxy : ∑ j, ‖x j‖₊ ^ 2 * c = c := by
-      apply NNReal.coe_injective
-      simp only [NNReal.coe_sum, NNReal.coe_mul, NNReal.coe_pow, coe_nnNorm,
-        Real.norm_eq_abs, sq_abs, ← sum_mul, hxi, one_mul]
-    simpa only [hproxy] using (hrow i).hasSubgaussianMGF_dotProduct (hA i) x
-  · calc
-      _ = ∑ _i : m, v := by simp [nsmul_eq_mul]
-      _ ≤ _ := sum_le_sum fun i _ ↦ by
-        simp only [dotProduct, mul_comm (A _ _ _) (x _)]
-        rw [TauCeti.integral_sq_sum_mul_of_pairwise_indepFun
-          (fun j ↦ (hA i j).memLp 2) (fun j ↦ (hA i j).integral_eq_zero)
-          (fun _ _ hij ↦ (hrow i).indepFun hij)]
-        calc
-          v = ∑ j, x j ^ 2 * v := by rw [← sum_mul, hxi, one_mul]
-          _ ≤ _ := sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hvar i j) (sq_nonneg _)
+  refine hrows.measureReal_norm_toEuclideanLin_lt_le_of_rows x
+    (fun i ↦ hind.hasSubgaussianMGF_matrix_dotProduct i (hA i) hx) ?_
+  calc
+    _ = ∑ _i : m, v := by simp [nsmul_eq_mul]
+    _ ≤ _ := sum_le_sum fun i _ ↦ by
+      rw [hind.integral_matrix_dotProduct_sq i (fun j ↦ (hA i j).memLp 2)
+        (fun j ↦ (hA i j).integral_eq_zero)]
+      calc
+        v = ∑ j, x j ^ 2 * v := by rw [← sum_mul, hxi, one_mul]
+        _ ≤ _ := sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hvar i j) (sq_nonneg _)
 
 end ProbabilityTheory.iIndepFun

@@ -108,8 +108,8 @@ theorem ι_mul_exteriorAlgebra_eq_zero_iff (v : M) :
       TauCeti.ExteriorAlgebra.contractLeft_coord_basis, ite_eq_right his',
       mul_zero, sub_zero, map_zero] at hc
     have hz := congrArg (fun x ↦ b.ExteriorAlgebra.repr x s) hc
-    simp only [map_smul, Finsupp.smul_apply, Basis.repr_self, Finsupp.single_eq_same,
-      smul_eq_mul, mul_one, map_zero, Finsupp.zero_apply, Basis.coord_apply] at hz
+    simp only [map_smul, smul_apply, Basis.repr_self, Finsupp.single_eq_same,
+      smul_eq_mul, mul_one, map_zero, zero_apply, Basis.coord_apply] at hz
     exact (Finsupp.mem_support_iff.mp hi) hz
   · intro h
     induction h using Submodule.span_induction with
@@ -173,7 +173,7 @@ theorem map_span_exteriorAlgebra_eq_iff (f : M ≃ₗ[R] M) :
     ext v
     have hv := hann v
     rw [(b.map f).ι_mul_exteriorAlgebra_eq_zero_iff, b.ι_mul_exteriorAlgebra_eq_zero_iff] at hv
-    simpa only [Basis.coe_map, Function.comp_def, LinearEquiv.coe_coe] using hv
+    simpa only [Basis.coe_map, Function.comp_def, LinearEquiv.coe_toLinearMap] using hv
   · intro h
     apply le_antisymm (b.map_span_exteriorAlgebra_le s f.toLinearMap h.le)
     have hi : (span R (b '' (s : Set I))).map f.symm.toLinearMap =

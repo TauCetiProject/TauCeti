@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
 # Iterated duals in a rigid monoidal category
@@ -21,6 +21,14 @@ Taking one more dual shifts the level by one (`TauCeti.iteratedDualRightDualIso`
 identification `(ᘁY)ᘁ ≅ Y` or `ᘁ(Yᘁ) ≅ Y` is Mathlib's comparison `rightDualIso` or `leftDualIso`
 between two duals of the same object. Two duals of the same handedness are never identified, so
 no pivotal structure is used.
+
+Consecutive levels are paired: `TauCeti.iteratedDualExactPairing n X` is an exact pairing between
+the iterated duals at levels `n` and `n + 1`, the chosen right dual pairing for `n ≥ 0` and the
+chosen left dual pairing for `n < 0`, and `TauCeti.iteratedDualLeftExactPairing n X` is the same
+pairing indexed by its right member, between the levels `n - 1` and `n`. These are the cup and cap
+of a strand whose endpoints have consecutive levels. The level shifts are exactly the comparisons
+between duals that these pairings determine (`TauCeti.iteratedDualRightDualIso_eq_rightDualIso`,
+`TauCeti.iteratedDualLeftDualIso_eq_leftDualIso`).
 
 The integer-level convention is that of Joyal and Street, *Planar diagrams and tensor
 algebra*, §2: the right dual of an object at level `n` is at level `n + 1`.
@@ -152,5 +160,85 @@ and `(n : ℤ) + 1` reduces to `.ofNat (n + 1)`, so the defining pattern match f
 
 @[simp] theorem iteratedDualLeftDualIso_negSucc (n : ℕ) (X : C) :
     iteratedDualLeftDualIso (.negSucc n) X = Iso.refl _ := (rfl)
+
+/-- The exact pairing between the iterated duals at consecutive levels `n` and `n + 1`: the chosen
+right dual pairing of the `n`-fold iterated right dual for `n ≥ 0`, and the chosen left dual
+pairing of the `-(n + 1)`-fold iterated left dual for `n < 0`. It is the cup and cap of a strand
+whose left endpoint has level `n` and whose right endpoint has level `n + 1`. -/
+@[instance_reducible]
+noncomputable def iteratedDualExactPairing :
+    (n : ℤ) → (X : C) → ExactPairing (iteratedDual n X) (iteratedDual (n + 1) X)
+  -- As in `iteratedDualRightDualIso`, `Int.add` computes on constructors, so each case's right
+  -- member is definitionally the dual named by the chosen pairing.
+  | .ofNat n, X => HasRightDual.exact (X := iteratedRightDual n X)
+  | .negSucc 0, X => HasLeftDual.exact (Y := X)
+  | .negSucc (n + 1), X => HasLeftDual.exact (Y := iteratedLeftDual (n + 1) X)
+
+/-- The exact pairing between the iterated duals at consecutive levels `n - 1` and `n`, indexed
+by its right member: the chosen left dual pairing of the iterated dual at level `n` for `n ≤ 0`,
+and the chosen right dual pairing of the `(n - 1)`-fold iterated right dual for `n > 0`. -/
+@[instance_reducible]
+noncomputable def iteratedDualLeftExactPairing :
+    (n : ℤ) → (X : C) → ExactPairing (iteratedDual (n - 1) X) (iteratedDual n X)
+  -- As in `iteratedDualLeftDualIso`, `.ofNat 0 - 1` and `.negSucc n - 1` reduce by definition to
+  -- `.negSucc 0` and `.negSucc (n + 1)`; for `.ofNat (n + 1)` the left member is identified with
+  -- the `n`-fold iterated right dual by `eqToIso`.
+  | .ofNat 0, X => HasLeftDual.exact (Y := X)
+  | .ofNat (n + 1), X =>
+    @exactPairingCongrLeft C _ _ _ (iteratedRightDual n X) _ HasRightDual.exact (eqToIso (by simp))
+  | .negSucc n, X => HasLeftDual.exact (Y := iteratedLeftDual (n + 1) X)
+
+/-! As for the level shifts, the following equation lemmas hold by `rfl`, since the defining
+pattern matches fire on `(n : ℤ)`, `.negSucc n` and `(n : ℤ) + 1`. -/
+
+@[simp] theorem iteratedDualExactPairing_natCast (n : ℕ) (X : C) :
+    iteratedDualExactPairing (n : ℤ) X = HasRightDual.exact (X := iteratedRightDual n X) := (rfl)
+
+@[simp] theorem iteratedDualExactPairing_negSucc_zero (X : C) :
+    iteratedDualExactPairing (.negSucc 0) X = HasLeftDual.exact (Y := X) := (rfl)
+
+@[simp] theorem iteratedDualExactPairing_negSucc_succ (n : ℕ) (X : C) :
+    iteratedDualExactPairing (.negSucc (n + 1)) X =
+      HasLeftDual.exact (Y := iteratedLeftDual (n + 1) X) := (rfl)
+
+@[simp] theorem iteratedDualLeftExactPairing_zero (X : C) :
+    iteratedDualLeftExactPairing 0 X = HasLeftDual.exact (Y := X) := (rfl)
+
+@[simp] theorem iteratedDualLeftExactPairing_natCast_add_one (n : ℕ) (X : C) :
+    iteratedDualLeftExactPairing ((n : ℤ) + 1) X =
+      @exactPairingCongrLeft C _ _ _ (iteratedRightDual n X) _ HasRightDual.exact
+        (eqToIso (by simp)) := (rfl)
+
+@[simp] theorem iteratedDualLeftExactPairing_negSucc (n : ℕ) (X : C) :
+    iteratedDualLeftExactPairing (.negSucc n) X =
+      HasLeftDual.exact (Y := iteratedLeftDual (n + 1) X) := (rfl)
+
+/-- Raising the level by one is the comparison between the chosen right dual of the iterated dual
+at level `n` and the iterated dual at level `n + 1`, paired by `iteratedDualExactPairing`. -/
+theorem iteratedDualRightDualIso_eq_rightDualIso :
+    (n : ℤ) → (X : C) →
+      iteratedDualRightDualIso n X = rightDualIso HasRightDual.exact (iteratedDualExactPairing n X)
+  -- For `n ≥ 0` both pairings are the chosen right dual pairing; for `n < 0` the two sides agree
+  -- by definition.
+  | .ofNat _, _ => (rightDualIso_id _).symm
+  | .negSucc 0, _ => rfl
+  | .negSucc (_ + 1), _ => rfl
+
+/-- Lowering the level by one is the comparison between the chosen left dual of the iterated dual
+at level `n` and the iterated dual at level `n - 1`, paired by `iteratedDualLeftExactPairing`. -/
+theorem iteratedDualLeftDualIso_eq_leftDualIso :
+    (n : ℤ) → (X : C) →
+      iteratedDualLeftDualIso n X = leftDualIso HasLeftDual.exact (iteratedDualLeftExactPairing n X)
+  | .ofNat 0, _ => (leftDualIso_id _).symm
+  | .ofNat (n + 1), X => by
+    -- The transported pairing is stated up to the definitional unfolding of
+    -- `iteratedDual (.ofNat (n + 1)) X` to `(iteratedRightDual n X)ᘁ`, which `rw` cannot match, so
+    -- the comparison lemma is applied as a term. What remains holds by definition of
+    -- `iteratedDualLeftDualIso`, since `(eqToIso h).symm` has components `eqToHom h.symm` and
+    -- `eqToHom h`.
+    refine Eq.trans ?_ (ExactPairing.leftDualIso_exactPairingCongrLeft _ _ _).symm
+    ext
+    rfl
+  | .negSucc _, _ => (leftDualIso_id _).symm
 
 end TauCeti

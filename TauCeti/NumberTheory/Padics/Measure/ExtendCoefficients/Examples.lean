@@ -9,7 +9,7 @@ import TauCeti.NumberTheory.Padics.Measure.Dirac
 import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.BaseChange
 import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.Clopen
 import TauCeti.NumberTheory.Padics.Measure.IntegralUnitBall
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Arithmetic examples of coefficient extension

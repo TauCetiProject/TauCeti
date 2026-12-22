@@ -62,8 +62,8 @@ coordinate by `c - d i`. -/
 theorem algebraMap_sub_diagonalCLM_apply (d : ℓ^∞(ι, 𝕜)) (c : 𝕜) (x : ℓ^p(ι, 𝕜)) (i : ι) :
     ((algebraMap 𝕜 (ℓ^p(ι, 𝕜) →L[𝕜] ℓ^p(ι, 𝕜)) c - diagonalCLM (p := p) d) x) i =
       (c - d i) * x i := by
-  simp only [sub_apply, ContinuousLinearMap.algebraMap_apply, lp.coeFn_sub, Pi.sub_apply,
-    lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, diagonalCLM_apply]
+  simp only [sub_apply, ContinuousLinearMap.algebraMap_apply, FunLike.coe_smul, Pi.smul_apply,
+    smul_eq_mul, diagonalCLM_apply]
   ring
 
 /-- Diagonal operators act diagonally on the coordinate vectors. -/
@@ -170,7 +170,7 @@ supported coefficient family `∑ i ∈ s, lp.single ∞ i (d i)`. -/
 theorem diagonalTruncation_eq_diagonalCLM (d : ℓ^∞(ι, 𝕜)) (s : Finset ι) :
     diagonalTruncation (p := p) d s = diagonalCLM (p := p) (∑ i ∈ s, lp.single ∞ i (d i)) := by
   ext x j
-  simp only [diagonalTruncation_apply, diagonalCLM_apply, lp.coeFn_sum, lp.coeFn_single,
+  simp only [diagonalTruncation_apply, diagonalCLM_apply, FunLike.coe_sum, lp.coeFn_single,
     Finset.sum_apply, Finset.sum_pi_single, ite_mul, zero_mul]
 
 /-- A finite diagonal truncation has rank at most the number of retained coordinates. -/
@@ -313,12 +313,9 @@ theorem isCompactOperator_diagonalCLM [LocallyCompactSpace 𝕜]
     IsCompactOperator (diagonalCLM (p := p) d) := by
   classical
   have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
-  refine isCompactOperator_of_tendsto (tendsto_diagonalTruncation d hd)
-    (Eventually.of_forall fun s ↦ ?_)
-  have : Module.Finite 𝕜 (LinearMap.range (diagonalTruncation (p := p) d s).toLinearMap) :=
-    Module.rank_lt_aleph0_iff.mp
-      ((rank_diagonalTruncation_le (p := p) d s).trans_lt Cardinal.natCast_lt_aleph0)
-  exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp this)
+  exact isCompactOperator_of_tendsto (tendsto_diagonalTruncation d hd)
+    (Eventually.of_forall fun s ↦
+      ContinuousLinearMap.isCompactOperator_of_rank_le (rank_diagonalTruncation_le (p := p) d s))
 
 end Multiplier
 
@@ -349,3 +346,13 @@ theorem ofAntitone_apply_nonneg (𝕜 : Type*) [RCLike 𝕜] {c : ℕ → ℝ≥
     0 ≤ ofAntitone 𝕜 hc n := by simp
 
 end lp
+
+namespace TauCeti
+
+/-- The coefficients `1 / (n + 1)` decrease, so they define the diagonal sequence
+`lp.ofAntitone 𝕜 TauCeti.antitone_one_div_add_one`. -/
+theorem antitone_one_div_add_one : Antitone fun n : ℕ ↦ (1 / (n + 1) : ℝ≥0) := fun _ _ h ↦ by
+  dsimp only
+  gcongr
+
+end TauCeti

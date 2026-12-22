@@ -41,7 +41,7 @@ pair `v, t` in `TauCeti.LinearAlgebra.BilinearForm.HyperbolicPair` and
 `TauCeti.Geometry.Symplectic.Manifold.Suspension.Chamber`, such as
 `LinearMap.BilinForm.even_apply_self_of_isOfFinAddOrder_span` and
 `LinearMap.BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span`, applied to
-`H = H²(X; ℤ)` with its `ℤ`-module structure `AddCommGroup.toIntModule`.
+`H = H²(X; ℤ)` with its cohomology `ℤ`-module structure.
 
 The proof combines three computations. The cohomology of a product with a circle splits as
 `H²((ℝ / pℤ) × Y; ℤ) ≅ H²(Y; ℤ) × H¹(Y; ℤ)` by slant products
@@ -71,8 +71,10 @@ Against the homology cross product `[ℝ / pℤ] × y` of the circuit class with
 a class `y` with `⟨v ⌣ [dt], y⟩ = ⟨v, i_*[F]⟩ = 1`, one whose image under the Wang connecting
 morphism is `±[F]`
 (`TauCeti.MappingTorus.exists_singularCupPairing_baseClass_eq_evalFundamentalClass`), so `v, t`
-is a hyperbolic pair of the cup pairing against `[ℝ / pℤ] × y`. That `y` is the fundamental class
-of the three-manifold `Y_φ` is not proved here.
+is a hyperbolic pair of the cup pairing against `[ℝ / pℤ] × y`. For the fundamental class `[Y_φ]`
+itself, that `⟨v ⌣ a, [Y_φ]⟩ = 1` for a suitable generator `a`, which makes `v, t` a hyperbolic
+pair of the intersection form, follows from Poincaré duality on `Y_φ`
+(`TauCeti.MappingTorus.exists_forall_eq_zsmul_and_singularCupPairing_eq_one`).
 
 **The first cohomology.** For a path-connected `Y`, the same slant decomposition in degree one,
 `H¹((ℝ / pℤ) × Y; ℤ) ≃ H¹(Y; ℤ) × H⁰(Y; ℤ)`, together with `H⁰(Y; ℤ) ≅ ℤ`
@@ -448,7 +450,7 @@ theorem isOfFinAddOrder_smul_add_smul_integralCup_integralBasisAddCircleProd_iff
   set eY := (TopCat.of (MappingTorus φ)).integralCohomologyEquiv 2
   -- No nonzero multiple of `v` has finite order: it pairs to `m` with the fibre class.
   have hv' : ∀ m : ℤ, IsOfFinAddOrder (m • eY v) → m = 0 := fun m hm ↦ by
-    have h := (isOfFinAddOrder_iff_evalFundamentalClass_eq_zero φ o hn hφ hdet (m • v)).1
+    have h := (isOfFinAddOrder_iff_evalFundamentalClass_eq_zero φ o hn hφ hdet _ (m • v)).1
       (by simpa [eY] using eY.symm.toLinearMap.toAddMonoidHom.isOfFinAddOrder hm)
     simpa [hv] using h
   -- No nonzero multiple of the base class has finite order: it is a basis vector.

@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Analysis.Calculus.Incidence.Basic
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
@@ -27,12 +32,16 @@ On normed spaces the differentials are Fréchet derivatives
 `F : E' × P → V'` and a map `j : W → V'` that are differentiable at the incidence points of the
 slice at `p`, the slice `F(·, p)` is transverse to `j` at every point exactly when `p` is a
 regular incidence parameter (`TauCeti.isRegularIncidenceParameter_iff_forall_isTransverseAt`).
+On boundaryless `C¹` manifolds the defining surjectivity can be read in any charts around `x` and
+`y`, not only the preferred ones
+(`TauCeti.surjective_coprod_fderiv_comp_extChartAt_symm_iff`).
 Transversality at `x` depends only on the germ of `g` at `x`
 (`Filter.EventuallyEq.isTransverseAt_iff`); it is unchanged when `g` and `j` are both followed by
 one diffeomorphism of `V`, in particular by an affine isomorphism
 (`Diffeomorph.isTransverseAt_diffeomorph_comp_iff`), and when either source is reparametrized by a
 diffeomorphism (`Diffeomorph.isTransverseAt_comp_diffeomorph_iff`,
-`Diffeomorph.isTransverseAt_comp_diffeomorph_right_iff`). When the model dimensions satisfy
+`Diffeomorph.isTransverseAt_comp_diffeomorph_right_iff`), or the first source by a local
+diffeomorphism (`IsLocalDiffeomorphAt.isTransverseAt_comp_iff`). When the model dimensions satisfy
 `dim E + dim F < dim V`, transversality at `x` means that `g x` avoids the range of `j`
 (`TauCeti.isTransverseAt_iff_notMem_range`).
 
@@ -43,9 +52,13 @@ diffeomorphism (`Diffeomorph.isTransverseAt_comp_diffeomorph_iff`,
   `TauCeti.isTransverseAt_of_surjective_mvfderiv_right`: the vacuous case and submersions.
 * `TauCeti.isRegularIncidenceParameter_iff_forall_isTransverseAt`: agreement with regular
   incidence parameters on normed spaces.
+* `TauCeti.surjective_coprod_fderiv_comp_extChartAt_symm_iff`: the transversality condition read
+  in arbitrary charts.
 * `Diffeomorph.isTransverseAt_diffeomorph_comp_iff`,
   `Diffeomorph.isTransverseAt_comp_diffeomorph_iff`,
   `Diffeomorph.isTransverseAt_comp_diffeomorph_right_iff`: invariance under diffeomorphisms.
+* `IsLocalDiffeomorphAt.isTransverseAt_comp_iff`: invariance under local diffeomorphisms of the
+  first source.
 * `TauCeti.isTransverseAt_iff_notMem_range`: dimension-counting avoidance.
 
 ## References
@@ -184,6 +197,24 @@ theorem isRegularIncidenceParameter_iff_forall_isTransverseAt {F : E' × P → V
 
 end Incidence
 
+section Charts
+
+/-- **Transversality in charts.** On boundaryless `C¹` manifolds, the surjectivity condition
+defining `TauCeti.IsTransverseAt` at a pair `(x, y)` can be read in any extended charts whose
+sources contain `x` and `y`: it holds for the Fréchet derivatives of `g` and `j` in these charts
+exactly when it holds for their manifold differentials. -/
+theorem surjective_coprod_fderiv_comp_extChartAt_symm_iff [I.Boundaryless] [J.Boundaryless]
+    [IsManifold I 1 M] [IsManifold J 1 N] {g : M → V} {j : N → V} {a x : M} {b y : N}
+    (hx : x ∈ (extChartAt I a).source) (hy : y ∈ (extChartAt J b).source) :
+    Surjective ((fderiv 𝕜 (g ∘ (extChartAt I a).symm) (extChartAt I a x)).coprod
+        (-fderiv 𝕜 (j ∘ (extChartAt J b).symm) (extChartAt J b y))) ↔
+      Surjective ((mvfderiv I g x).coprod (-mvfderiv J j y)) := by
+  simp only [ContinuousLinearMap.surjective_coprod_neg_iff,
+    range_mvfderiv_eq_range_fderiv_comp_extChartAt_symm_of_mem_source hx,
+    range_mvfderiv_eq_range_fderiv_comp_extChartAt_symm_of_mem_source hy]
+
+end Charts
+
 end TauCeti
 
 namespace Diffeomorph
@@ -217,12 +248,20 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
 
+/-- **Invariance under local diffeomorphisms of the first source.** If `ψ : M' → M` is a `C^n`
+local diffeomorphism at `x` with `n ≠ 0`, then `g ∘ ψ` is transverse to `j` at `x` exactly when `g`
+is transverse to `j` at `ψ x`. For instance, transversality on an open submanifold is
+transversality in the ambient manifold. -/
+theorem _root_.IsLocalDiffeomorphAt.isTransverseAt_comp_iff {ψ : M' → M} {x : M'}
+    (hψ : IsLocalDiffeomorphAt I' I n ψ x) (hn : n ≠ 0) :
+    IsTransverseAt I' J (g ∘ ψ) j x ↔ IsTransverseAt I J g j (ψ x) := by
+  simp only [isTransverseAt_iff_range_sup_eq_top, comp_apply, hψ.range_mvfderiv_comp hn]
+
 /-- **Invariance under diffeomorphisms of the first source.** For a diffeomorphism `ψ : M' → M`,
 `g ∘ ψ` is transverse to `j` at `x` exactly when `g` is transverse to `j` at `ψ x`. -/
 theorem isTransverseAt_comp_diffeomorph_iff (ψ : M' ≃ₘ^n⟮I', I⟯ M) (hn : n ≠ 0) {x : M'} :
-    IsTransverseAt I' J (g ∘ ψ) j x ↔ IsTransverseAt I J g j (ψ x) := by
-  simp only [isTransverseAt_iff_range_sup_eq_top, comp_apply,
-    ψ.range_mvfderiv_comp_diffeomorph hn]
+    IsTransverseAt I' J (g ∘ ψ) j x ↔ IsTransverseAt I J g j (ψ x) :=
+  (ψ.isLocalDiffeomorph x).isTransverseAt_comp_iff hn
 
 /-- **Invariance under diffeomorphisms of the second source.** For a diffeomorphism `ψ : N' → N`,
 `g` is transverse to `j ∘ ψ` at `x` exactly when it is transverse to `j` at `x`. -/
@@ -231,7 +270,7 @@ theorem isTransverseAt_comp_diffeomorph_right_iff {F' : Type*} [NormedAddCommGro
     {N' : Type*} [TopologicalSpace N'] [ChartedSpace G' N'] (ψ : N' ≃ₘ^n⟮J', J⟯ N) (hn : n ≠ 0) :
     IsTransverseAt I J' g (j ∘ ψ) x ↔ IsTransverseAt I J g j x := by
   simp only [isTransverseAt_iff_range_sup_eq_top, comp_apply,
-    ψ.range_mvfderiv_comp_diffeomorph hn]
+    fun y ↦ (ψ.isLocalDiffeomorph y).range_mvfderiv_comp (g := j) hn]
   refine ⟨fun h y hy ↦ ?_, fun h y' hy ↦ h (ψ y') hy⟩
   have hψ := h (ψ.symm y) (by rwa [ψ.apply_symm_apply])
   rwa [ψ.apply_symm_apply] at hψ

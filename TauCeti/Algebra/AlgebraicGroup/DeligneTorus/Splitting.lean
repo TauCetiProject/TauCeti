@@ -42,6 +42,8 @@ is defined.
   `TauCeti.DeligneTorus.characterGroup_mapValue`: the splitting, `μ` and the characters are natural
   in `R`.
 * `TauCeti.DeligneTorus.complexSplitting_real`: the image of a real point `z` is `(z, conj z)`.
+* `TauCeti.DeligneTorus.complexSplitting_imaginaryUnitPoint`: the image of
+  `imaginaryUnitPoint` is `(i, -i)`.
 * `TauCeti.DeligneTorus.complexSplitting_conj`: complex conjugation on `S(ℂ)` is
   `(z₁, z₂) ↦ (conj z₂, conj z₁)`.
 * `TauCeti.DeligneTorus.complexSplitting_diagonal`, `TauCeti.DeligneTorus.complexSplitting_weight`:
@@ -144,10 +146,11 @@ theorem complexSplitting_conj (f : WithConv (S →ₐ[ℝ] ℂ)) :
 
 /-- The real point `i` goes to `(i, -i)` in `S(ℂ) ≃ ℂˣ × ℂˣ`, which pins the order of the two
 factors. -/
-example : complexSplitting ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ)
-      (realPointsMulEquiv.symm (Units.mk0 _ Complex.I_ne_zero))) =
+@[simp]
+theorem complexSplitting_imaginaryUnitPoint :
+    complexSplitting ℂ (WithConv.toConv ((Algebra.ofId ℝ ℂ).comp imaginaryUnitPoint.ofConv)) =
     (Units.mk0 _ Complex.I_ne_zero, Units.mk0 (-Complex.I) (neg_ne_zero.2 Complex.I_ne_zero)) := by
-  rw [complexSplitting_real, MulEquiv.apply_symm_apply]
+  rw [← AlgHom.mapValue_apply, complexSplitting_real, realPointsMulEquiv_imaginaryUnitPoint]
   ext <;> simp
 
 /-- The `ℂ`-point with value `1 ⊗ i`, the diagonal `d(i)`, goes to `(i, i)`; compare the real point
@@ -221,7 +224,7 @@ noncomputable def characterGroup : Multiplicative (ℤ × ℤ) →* (WithConv (S
         exact mul_mul_mul_comm _ _ _ _ }
   map_one' := MonoidHom.ext fun f ↦ by simp
   map_mul' pq pq' := MonoidHom.ext fun f ↦ by
-    simp only [MonoidHom.mul_apply, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_mul, Prod.fst_add,
+    simp only [mul_apply, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_mul, Prod.fst_add,
       Prod.snd_add, zpow_add]
     exact mul_mul_mul_comm _ _ _ _
 
@@ -237,12 +240,12 @@ theorem characterGroup_apply (p q : ℤ) (f : WithConv (S →ₐ[ℝ] R)) :
 theorem characterGroup_add_apply (a b : ℤ × ℤ) (f : WithConv (S →ₐ[ℝ] R)) :
     characterGroup R (.ofAdd (a + b)) f =
       characterGroup R (.ofAdd a) f * characterGroup R (.ofAdd b) f := by
-  rw [ofAdd_add, map_mul, MonoidHom.mul_apply]
+  rw [ofAdd_add, map_mul, mul_apply]
 
 /-- The character of the negative of a pair is the inverse of the character. -/
 theorem characterGroup_neg_apply (a : ℤ × ℤ) (f : WithConv (S →ₐ[ℝ] R)) :
     characterGroup R (.ofAdd (-a)) f = (characterGroup R (.ofAdd a) f)⁻¹ := by
-  rw [ofAdd_neg, map_inv, MonoidHom.inv_apply]
+  rw [ofAdd_neg, map_inv, inv_apply]
 
 /-- The character `(p, q)` takes the value `z ^ p` on `μ(z)`; in particular `(1, 0)` takes the
 value `z` and `(0, 1)` the value `1`. -/
@@ -277,8 +280,8 @@ theorem coe_norm_eq_mul (f : WithConv (S →ₐ[ℝ] R)) :
     (norm R f : R) = (complexSplitting R f).1 * (complexSplitting R f).2 := by
   -- `R ⊗[ℝ] ℂ ≃ₐ[R] R × R`, `x ⊗ a ↦ (a • x, conj a • x)`; the type is not written out, since
   -- with `Algebra ℂ R` in scope the notation `R ⊗[ℝ] ℂ` would pick the real structure of `ℂ`
-  let e := AlgEquiv.ofRingEquiv (R := R)
-    (f := ((Algebra.TensorProduct.comm ℝ ℂ R).symm.trans
+  let e := AlgEquiv.ofCommutes (R := R)
+    (e := ((Algebra.TensorProduct.comm ℝ ℂ R).symm.trans
       (complexTensorProductEquivProd R)).toRingEquiv)
     fun r ↦ by simp [Algebra.TensorProduct.algebraMap_apply]
   have he : ∀ x, e (Algebra.TensorProduct.comm ℝ ℂ R x) = complexTensorProductEquivProd R x :=
@@ -331,7 +334,7 @@ theorem characterGroup_injective : Function.Injective (characterGroup ℂ) := by
   have h₂ := DFunLike.congr_fun h ((complexSplitting ℂ).symm (1, Units.mk0 2 two_ne_zero))
   obtain ⟨⟨p, q⟩, rfl⟩ : ∃ pq' : ℤ × ℤ, Multiplicative.ofAdd pq' = pq := ⟨pq.toAdd, rfl⟩
   simp only [characterGroup_apply, MulEquiv.apply_symm_apply, one_zpow, mul_one, one_mul,
-    MonoidHom.one_apply] at h₁ h₂
+    one_apply] at h₁ h₂
   simp [key p h₁, key q h₂]
 
 end TauCeti.DeligneTorus

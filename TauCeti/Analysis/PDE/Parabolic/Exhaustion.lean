@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.DirichletProblem.Exhaustion
 import TauCeti.Analysis.PDE.HeatKernel.Generator
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.Semigroups.TrotterKato
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The Dirichlet heat flows of an exhaustion of `ℝⁿ`
@@ -114,11 +115,6 @@ private theorem extendL_value (U : Opens (EuclideanSpace ℝ ι)) (w : W1p0 volu
   filter_upwards [coeFn_castLpₗᵢ_extendByZeroLpₗᵢ ℝ U.isOpen.nullMeasurableSet
     (W1p.value (w : W1p volume U 2)), W1p0.value_extendByZeroL_top_ae w] with z h1 h2
   rw [extendL_apply, h1, coeFn_castLpₗᵢ, W1p0.valueL_apply, h2]
-
-/-- Integrals over the whole space, as an open set, are integrals against `volume`. -/
-private theorem setIntegral_top (F : EuclideanSpace ℝ ι → ℝ) :
-    ∫ z in ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι)), F z = ∫ z, F z := by
-  rw [Measure.restrict_coe_opens_top]
 
 /-! ### A semigroup on `L²(U)`, extended by the identity off `U` -/
 
@@ -223,20 +219,6 @@ open scoped InnerProductSpace
 
 variable [DecidableEq ι]
 
-/-- The energy form of `-Δ + 1` is that of `-Δ` plus the `L²` pairing. -/
-private theorem energyFormH1_one_zero_one {Omega : Opens (EuclideanSpace ℝ ι)}
-    (u v : W1p volume Omega 2) :
-    energyFormH1 (fun _ => (1 : Matrix ι ι ℝ)) 0 (fun _ => 1) u v =
-      energyFormH1 (fun _ => (1 : Matrix ι ι ℝ)) 0 0 u v + ⟪W1p.value u, W1p.value v⟫_ℝ := by
-  have h := energyFormH1_mass_sub_const
-    (memLp_energyIntegrand_const_zero_zero (mu := volume) (Omega := Omega) 1) (-1) u v
-  have hc : (fun x : EuclideanSpace ℝ ι => (0 : EuclideanSpace ℝ ι → ℝ) x - -1) = fun _ => 1 := by
-    funext x
-    simp
-  rw [hc] at h
-  rw [h]
-  ring
-
 /-- **The resolvent of the Dirichlet semigroup of `-Δ` at `1`.** On an open set `U` where the
 energy form of `-Δ` is coercive, `R(1) z` is the value of the weak solution `w ∈ H¹₀(U)` of
 `-Δw + w = z`. -/
@@ -251,9 +233,9 @@ private theorem exists_value_eq_resolvent_dirichletSemigroup {U : Opens (Euclide
       IsWeakSolutionDirichlet (fun _ => (1 : Matrix ι ι ℝ)) 0 (fun _ => 1) z w := by
   set L := dirichletOperator _ hcoercive
   rw [dirichletSemigroup_generator]
-  have hres : (1 : ℝ) ∈ LinearPMap.resolventSet (-L) := by
+  have hres : (1 : ℝ) ∈ LinearPMap.continuousResolventSet (-L) := by
     simpa only [dirichletSemigroup_generator] using
-      (dirichletSemigroup _ hcoercive).mem_resolventSet_generator one_pos
+      (dirichletSemigroup _ hcoercive).mem_continuousResolventSet_generator one_pos
   set y := LinearPMap.resolvent (-L) 1 z
   have hy : y ∈ L.domain := LinearPMap.resolvent_mem_domain hres z
   -- The generator is `-L`, so `-L y = y - z`, that is `L y = z - y`.
@@ -264,8 +246,8 @@ private theorem exists_value_eq_resolvent_dirichletSemigroup {U : Opens (Euclide
   obtain ⟨w, hw, hsol⟩ := (mem_graph_dirichletOperator_iff _ hcoercive).1
     (hLy ▸ L.mem_graph ⟨y, hy⟩)
   refine ⟨w, hw, (isWeakSolutionDirichlet_iff_inner _ _).2 fun v => ?_⟩
-  rw [energyFormH1_one_zero_one, (isWeakSolutionDirichlet_iff_inner _ _).1 hsol v, hw,
-    inner_sub_left, sub_add_cancel]
+  rw [energyFormH1_one_zero_const, one_mul, (isWeakSolutionDirichlet_iff_inner _ _).1 hsol v,
+    hw, inner_sub_left, sub_add_cancel]
 
 /-- **The resolvent of the heat semigroup at `1`.** For `x ∈ L²(ℝⁿ)`, `R(1) x` is the weak
 solution `u ∈ H¹(ℝⁿ)` of `-Δu + u = x`; here `f` and `y` are `x` and the value of `u`, read in
@@ -279,21 +261,21 @@ private theorem resolvent_heatSemigroup_eq (x : Lp ℝ 2 (volume : Measure (Eucl
     LinearPMap.resolvent (heatSemigroup (E := EuclideanSpace ℝ ι) (F := ℝ) (p := 2)
       ENNReal.ofNat_ne_top).toStronglyContinuousSemigroup.generator 1 x = y := by
   have hres := (heatSemigroup (E := EuclideanSpace ℝ ι) (F := ℝ) (p := 2)
-    ENNReal.ofNat_ne_top).mem_resolventSet_generator one_pos
+    ENNReal.ofNat_ne_top).mem_continuousResolventSet_generator one_pos
   rw [generator_heatSemigroup_eq_weakLaplacianLp] at hres ⊢
   -- `u` solves `-Δu = f - u` weakly, hence in the sense of distributions.
   have h0 : IsWeakSolutionDirichlet (fun _ => (1 : Matrix ι ι ℝ)) 0 0
       (f - W1p.value (u : W1p volume ⊤ 2)) u := by
     refine (isWeakSolutionDirichlet_iff_inner _ _).2 fun v => ?_
     have h := (isWeakSolutionDirichlet_iff_inner _ _).1 hu v
-    rw [energyFormH1_one_zero_one] at h
+    rw [energyFormH1_one_zero_const, one_mul] at h
     rw [inner_sub_left, ← h, add_sub_cancel_right]
   have hdist := (isWeakSolutionDirichlet_one_zero_zero_iff_forall_neg_setIntegral_laplacian_mul_eq
     _ u).1 h0
   have hgraph : (y, y - x) ∈ (weakLaplacianLp (EuclideanSpace ℝ ι) ℝ 2).graph := by
     refine mem_graph_weakLaplacianLp_iff.2 fun φ => ?_
     have h := hdist φ
-    rw [setIntegral_top, setIntegral_top] at h
+    rw [integral_restrict_coe_opens_top, integral_restrict_coe_opens_top] at h
     have hsub := (Lp.coeFn_sub f (W1p.value (u : W1p volume ⊤ 2))).filter_mono
       Measure.ae_le_ae_restrict_coe_opens_top
     calc ∫ z, Δ (φ : EuclideanSpace ℝ ι → ℝ) z • y z

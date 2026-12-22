@@ -47,7 +47,7 @@ def congruenceIdeal (r n : ℕ) : Ideal D(Γ, ℤ_[p]) :=
 /-- Membership in a congruence ideal means vanishing of the corresponding joint projection. -/
 @[simp]
 theorem mem_congruenceIdeal (r n : ℕ) (μ : D(Γ, ℤ_[p])) :
-    μ ∈ T.congruenceIdeal r n ↔ jointFiniteProjection r (T.q n : C(Γ, A n)) μ = 0 := by
+    μ ∈ T.congruenceIdeal r n ↔ jointFiniteProjection r (T.q n).toContinuousMap μ = 0 := by
   simp [congruenceIdeal, ContinuousMonoidHom.jointFiniteProjectionRingHom_apply]
 
 /-- Precision zero imposes no congruence condition. -/
@@ -56,18 +56,18 @@ theorem congruenceIdeal_zero_precision (n : ℕ) : T.congruenceIdeal (p := p) 0 
   apply top_unique
   intro μ _
   exact (T.mem_congruenceIdeal 0 n μ).mpr
-    (jointFiniteProjection_zero_precision (T.q n : C(Γ, A n)) μ)
+    (jointFiniteProjection_zero_precision (T.q n).toContinuousMap μ)
 
 /-- Increasing either coefficient precision or tower depth makes a congruence ideal smaller. -/
 theorem congruenceIdeal_anti {r s m n : ℕ} (hrs : r ≤ s) (hmn : m ≤ n) :
     T.congruenceIdeal (p := p) s n ≤ T.congruenceIdeal r m := by
   intro μ hμ
   rw [mem_congruenceIdeal] at hμ ⊢
-  have hprec : jointFiniteProjection r (T.q n : C(Γ, A n)) μ = 0 := by
+  have hprec : jointFiniteProjection r (T.q n).toContinuousMap μ = 0 := by
     rw [← jointFiniteProjection_cast r s hrs, hμ]
     exact Finsupp.mapRange_zero
-  have hq : (T.q m : C(Γ, A m)) =
-      (⟨T.t hmn, continuous_of_discreteTopology⟩ : C(A n, A m)).comp (T.q n) := by
+  have hq : (T.q m).toContinuousMap =
+      (⟨T.t hmn, continuous_of_discreteTopology⟩ : C(A n, A m)).comp (T.q n).toContinuousMap := by
     ext
     simp
   rw [hq, jointFiniteProjection_comp, hprec, Finsupp.mapDomain_zero]
@@ -96,7 +96,7 @@ theorem isOpen_congruenceIdeal (r n : ℕ) :
     @IsOpen _ WeakTopology (T.congruenceIdeal (p := p) r n : Set D(Γ, ℤ_[p])) := by
   let : TopologicalSpace D(Γ, ℤ_[p]) := WeakTopology
   convert (isOpen_discrete ({0} : Set (A n → ZMod (p ^ r)))).preimage
-    (continuous_jointFiniteProjection r (T.q n : C(Γ, A n))) using 1
+    (continuous_jointFiniteProjection r (T.q n).toContinuousMap) using 1
   ext μ
   simp [Finsupp.ext_iff, funext_iff]
 

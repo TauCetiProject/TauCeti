@@ -33,7 +33,12 @@ The characteristic formula on a homogeneous elementary vector is
 `D(single x α) = single x (dM α) + (-1)^|α| ∑_y single y (α · m x y)`,
 where the sum is over the finite support of the row. The tensor identification preserves
 total degree. For finite `P`, the finite-support/function equivalence recovers the existing
-finite twisted differential with the same right action and Koszul sign.
+finite twisted differential with the same right action and Koszul sign. With the algebra itself
+as coefficients, acting by right multiplication, the twisted complex is the free module `K_m`
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule`).
+When the rows at the generators of a set `s` are carried by `s`, the coefficient vectors carried
+by `s` form a subcomplex
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_mem_supported`).
 
 These are ordinary tensor products; no semi-free filtration, resolution or derived
 comparison is asserted.
@@ -68,8 +73,6 @@ variable {R : Type uR} {A : Type uA} {M : Type uM} {P : Type uP}
 
 namespace BalancedTensorProduct
 
-attribute [local instance] tensorGradedRight tensorGradedLeft
-
 local notation "coefficientGrading" => grading (𝒜 := 𝒜) (InternalGrading.ofDecomposition ℳ)
   (InternalGrading.ofDecomposition (rowFiniteTotalGrading 𝒜 ind))
 
@@ -82,7 +85,7 @@ theorem finsuppScalarRight_mem_rowFiniteTotalGrading {n : ℤ}
     _ ≤ (rowFiniteTotalGrading ℳ ind n).comap (finsuppScalarRight R A M P).toLinearMap) hz
   rw [InternalGrading.ofDecomposition_piece] at hα hg
   rw [mem_rowFiniteTotalGrading_iff] at hg
-  rw [Submodule.mem_comap, LinearEquiv.coe_coe, mk_apply, mem_rowFiniteTotalGrading_iff]
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mk_apply, mem_rowFiniteTotalGrading_iff]
   intro y
   rw [finsuppScalarRight_tmul_apply]
   have := op_smul_mem_of_mem_graded (hg y) hα
@@ -154,6 +157,24 @@ theorem coefficientDifferential_single (x : P) {q : ℤ} {α : M} (hα : α ∈ 
   rw [negOnePow_smul_eq_negOnePowCast_smul (R := R), negOnePowCast_eq_intCast]
   simp
 
+/-- **With coefficients in the algebra itself, the twisted complex is the free module `K_m`.** For
+`A` acting on itself by right multiplication (`TauCeti.IsDGAlgebra.isDGRightModule`), the
+coefficient differential is the differential of the free left module `K_m = P →₀ A`,
+`D(single x a) = single x (d a) + (-1)^|a| a • m x`. -/
+theorem coefficientDifferential_isDGRightModule :
+    m.coefficientDifferential hA.isDGRightModule =
+      rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := dA) m.m := by
+  classical
+  refine Finsupp.lhom_ext fun x a ↦ ?_
+  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | @homogeneous q a =>
+    rw [m.coefficientDifferential_single _ x a.property,
+      rowFiniteTwistedDifferential_single _ x a.property]
+    conv_rhs => rw [← Finsupp.sum_single (m.m x), Finsupp.smul_sum]
+    simp [Finsupp.smul_single]
+  | add a a' ha ha' => rw [Finsupp.single_add, map_add, map_add, ha, ha']
+
 /-- On an elementary vector at `x`, the twisting part of the differential is carried by the
 generators occurring in the row of `x`: it vanishes at every `z` with `m x z = 0`. -/
 theorem coefficientDifferential_single_sub_apply_of_m_eq_zero (x : P) (α : M) {z : P}
@@ -164,12 +185,20 @@ theorem coefficientDifferential_single_sub_apply_of_m_eq_zero (x : P) (α : M) {
   | zero => simp
   | @homogeneous q α =>
     rw [m.coefficientDifferential_single hM x α.property, add_sub_cancel_left, Units.smul_def,
-      Finsupp.smul_apply, Finsupp.sum_apply,
+      _root_.smul_apply, Finsupp.sum_apply,
       Finsupp.sum_eq_single z (fun y _ hyz ↦ by simp [hyz]) (by simp)]
     simp [hz]
   | add α β hα hβ =>
     rw [Finsupp.single_add, map_add, map_add, Finsupp.single_add, add_sub_add_comm,
-      Finsupp.add_apply, hα, hβ, add_zero]
+      _root_.add_apply, hα, hβ, add_zero]
+
+/-- At a generator `x` whose row vanishes, the coefficient differential of an elementary vector at
+`x` is the differential of the module applied to its coefficient. -/
+theorem coefficientDifferential_single_of_forall_m_eq_zero (x : P) (α : M)
+    (hx : ∀ z, m.m x z = 0) :
+    m.coefficientDifferential hM (Finsupp.single x α) = Finsupp.single x (dM α) :=
+  sub_eq_zero.1 <| Finsupp.ext fun z ↦
+    m.coefficientDifferential_single_sub_apply_of_m_eq_zero hM x α (hx z)
 
 /-- At a generator `x` occurring in the row of no generator that carries `f`, the coefficient
 differential of `f` is the differential of the module applied to the coefficient of `x`. -/
@@ -179,15 +208,36 @@ theorem coefficientDifferential_apply_of_forall_m_eq_zero {f : P →₀ M} {x : 
   classical
   have hsingle (y : P) (hy : y ∈ f.support) :
       m.coefficientDifferential hM (Finsupp.single y (f y)) x = Finsupp.single y (dM (f y)) x := by
-    rw [← sub_eq_zero, ← Finsupp.sub_apply]
+    rw [← sub_eq_zero, ← _root_.sub_apply]
     exact m.coefficientDifferential_single_sub_apply_of_m_eq_zero hM y (f y)
       (hx y (Finsupp.mem_support_iff.mp hy))
   conv_lhs => rw [← Finsupp.sum_single f]
-  rw [map_finsuppSum, Finsupp.sum, Finsupp.finsetSum_apply, Finset.sum_congr rfl hsingle]
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq', Finsupp.mem_support_iff]
+  rw [map_finsuppSum, Finsupp.sum, _root_.sum_apply, Finset.sum_congr rfl hsingle]
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq, Finsupp.mem_support_iff]
   split_ifs with h
   · rfl
   · rw [not_not.mp h, map_zero]
+
+/-- If the rows at the generators of `s` are carried by `s`, the coefficient differential sends
+coefficient vectors carried by `s` to coefficient vectors carried by `s`. So the coefficient
+vectors carried by `s` form a subcomplex. -/
+theorem coefficientDifferential_mem_supported {s : Set P}
+    (hs : ∀ x ∈ s, m.m x ∈ Finsupp.supported A A s) {f : P →₀ M}
+    (hf : f ∈ Finsupp.supported M R s) :
+    m.coefficientDifferential hM f ∈ Finsupp.supported M R s := by
+  classical
+  rw [← Finsupp.sum_single f, map_finsuppSum]
+  refine Submodule.sum_mem _ fun x hx ↦ ?_
+  have hxs := (Finsupp.mem_supported R f).1 hf hx
+  dsimp only
+  induction f x using DirectSum.Decomposition.inductionOn ℳ with
+  | zero => simp
+  | @homogeneous q α =>
+    rw [m.coefficientDifferential_single hM x α.property, Units.smul_def]
+    exact Submodule.add_mem _ (Finsupp.single_mem_supported R _ hxs) <| zsmul_mem
+      (Submodule.sum_mem _ fun y hy ↦ Finsupp.single_mem_supported R _
+        ((Finsupp.mem_supported A _).1 (hs x hxs) hy)) _
+  | add α β hα hβ => rw [Finsupp.single_add, map_add]; exact Submodule.add_mem _ hα hβ
 
 /-- The coefficient differential squares to zero by the balanced tensor differential law. -/
 @[simp]
@@ -332,6 +382,18 @@ theorem coefficientCochainComplexMap_comp {Q : Type uM} [AddCommGroup Q] [Module
   ext
   simp
 
+/-- Coefficient maps preserve composition of morphisms of DG right modules, in homology. -/
+@[reassoc]
+theorem homologyMap_coefficientCochainComplexMap_comp {Q : Type uM} [AddCommGroup Q] [Module R Q]
+    [Module Aᵐᵒᵖ Q] [IsScalarTower R Aᵐᵒᵖ Q] {𝒬 : ℤ → Submodule R Q} [DirectSum.Decomposition 𝒬]
+    [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece 𝒬]
+    {dQ : Q →ₗ[R] Q} (hQ : IsDGRightModule hA 𝒬 dQ)
+    (f : DGRightModuleHom hM hN) (g : DGRightModuleHom hN hQ) (i : ℤ) :
+    HomologicalComplex.homologyMap (m.coefficientCochainComplexMap hM hQ (g.comp f)) i =
+      HomologicalComplex.homologyMap (m.coefficientCochainComplexMap hM hN f) i ≫
+        HomologicalComplex.homologyMap (m.coefficientCochainComplexMap hN hQ g) i := by
+  rw [coefficientCochainComplexMap_comp, HomologicalComplex.homologyMap_comp]
+
 /-- **Quasi-isomorphisms of coefficient maps, on elements.** The coefficient map of `f` is a
 quasi-isomorphism exactly when every relative cycle `(g, k)` of coefficient vectors, with
 `D g = 0` and `f g = D k`, is a relative boundary `(D u, f u + D v)` in the matching degrees. -/
@@ -362,6 +424,29 @@ theorem coefficientCochainComplexXEquiv_d (n : ℤ) (x : (m.coefficientCochainCo
         (((m.coefficientCochainComplex hM).d n (n + 1)).hom x) : P →₀ M) =
       m.coefficientDifferential hM (m.coefficientCochainComplexXEquiv hM n x) :=
   gradedCochainComplexXEquiv_d n x
+
+/-- Under `coefficientCochainComplexXEquiv`, `x` is a cocycle of the coefficient complex exactly
+when its coefficient vector is a cycle of the coefficient differential. -/
+theorem coefficientCochainComplex_d_eq_zero_iff {p q : ℤ} (hpq : p + 1 = q)
+    (x : (m.coefficientCochainComplex hM).X p) :
+    ((m.coefficientCochainComplex hM).d p q).hom x = 0 ↔
+      m.coefficientDifferential hM (m.coefficientCochainComplexXEquiv hM p x) = 0 :=
+  gradedCochainComplex_d_eq_zero_iff hpq x
+
+/-- The component of total degree `q + 1` of a coefficient boundary `D v` is the coefficient
+boundary of the component of total degree `q` of `v`. -/
+theorem coefficientDifferential_decompose (v : P →₀ M) (q : ℤ) :
+    m.coefficientDifferential hM (decompose (rowFiniteTotalGrading ℳ ind) v q) =
+      decompose (rowFiniteTotalGrading ℳ ind) (m.coefficientDifferential hM v) (q + 1) :=
+  (m.isHomogeneous_coefficientDifferential hM).map_decompose q v
+
+/-- A term `x` of degree `q` of the coefficient complex is a boundary as soon as its coefficient
+vector is a coefficient boundary `D v` of any vector `v`, homogeneous or not. -/
+theorem mem_range_coefficientCochainComplex_d_of_coefficientDifferential_eq {p q : ℤ}
+    (hpq : p + 1 = q) (x : (m.coefficientCochainComplex hM).X q) {v : P →₀ M}
+    (hv : m.coefficientDifferential hM v = m.coefficientCochainComplexXEquiv hM q x) :
+    x ∈ LinearMap.range ((m.coefficientCochainComplex hM).d p q).hom :=
+  mem_range_gradedCochainComplex_d_of_eq hpq x hv
 
 section CoefficientMap
 

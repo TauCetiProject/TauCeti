@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Lie.AdjointAction.Frobenius
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Augmentation.Basic
+public import TauCeti.Algebra.Lie.UniversalEnveloping.BaseChange
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Central `p`-polynomials in a universal enveloping algebra
@@ -35,18 +37,19 @@ Two ingredients drive the proof, and neither needs the Poincaré-Birkhoff-Witt t
   `(LieAlgebra.ad R L x ^ p ^ i)` cannot grow forever.  The first repetition is a monic linearized
   relation.  Over a field this Noetherian hypothesis is finite-dimensionality of `L`, which is the
   form the theory is used in.
-* The Frobenius commutator identity `TauCeti.LieAlgebra.ad_pow_expChar_pow` turns that relation
-  into a statement about the inner derivation of `U(L)` attached to `ι x`: a linearized
-  polynomial in an inner derivation is again a derivation, because each `p`-th power of a
-  derivation is one in characteristic `p`, and here that derivation is inner, attached to the
-  corresponding polynomial in `ι x`.  A derivation vanishing on the canonical Lie generators
-  vanishes, so the polynomial is central.
+* For a linearized polynomial `P`, the bracket of `P(ι x)` with a generator `ι y` is
+  `ι (P(ad x) y)`. This follows from the Frobenius commutator identity
+  `TauCeti.LieAlgebra.ad_pow_expChar_pow` and the compatibility of `ι` with iterated
+  adjoint actions (`LieHom.map_ad_pow`). Thus `P(ad x) = 0` implies centrality of `P(ι x)`.
 
 ⚠ Centrality is *not* natural for an arbitrary Lie homomorphism `f : L →ₗ⁅R⁆ L'`.  For the
 abelian `L = R x` one may take the polynomial `ι x` itself, since `LieAlgebra.ad R L x = 0`; its
 image in `U(L')` for `L' = ⟨x, y⟩` with `⁅x, y⁆ = y` is `ι x`, which is not central there.  What
 does survive is naturality along *surjections*, where the image of `ι (L)` still generates, and
-that is `TauCeti.UniversalEnvelopingAlgebra.pPolynomial_map_mem_center_of_surjective` below.
+that is `TauCeti.UniversalEnvelopingAlgebra.pPolynomial_map_mem_center_of_surjective` below.  It
+also survives extension of scalars `L ↦ A ⊗[R] L`, where the elements `ι (1 ⊗ y)` span the
+generators of the target over `A`: that is
+`TauCeti.UniversalEnvelopingAlgebra.pPolynomial_baseChange_mem_center`.
 
 ## Main statements
 
@@ -69,6 +72,8 @@ that is `TauCeti.UniversalEnvelopingAlgebra.pPolynomial_map_mem_center_of_surjec
   `LieAlgebra.ad R U(L) (ι x)` is itself nilpotent.
 * `TauCeti.UniversalEnvelopingAlgebra.pPolynomial_map_mem_center_of_surjective`: centrality is
   natural along surjective Lie homomorphisms.
+* `TauCeti.UniversalEnvelopingAlgebra.pPolynomial_baseChange_mem_center`: centrality is natural
+  under extension of scalars, with the same exponent and coefficients.
 
 ## References
 
@@ -95,12 +100,7 @@ local notation "U" => _root_.UniversalEnvelopingAlgebra R L
 /-- **A monic linearized relation on `ad x` produces a central element of `U(L)`.**  If the
 Frobenius powers of `LieAlgebra.ad R L x` satisfy the monic relation with coefficients `a`, then
 the same linearized polynomial evaluated at the canonical Lie generator `ι x` is central in
-`U(L)`.
-
-The passage between the two is the Frobenius commutator identity: bracketing with the polynomial
-in `ι x` is the corresponding polynomial in the inner derivation attached to `ι x`, which on the
-Lie generators is the polynomial in `LieAlgebra.ad R L x`.  A derivation of `U(L)` vanishing on
-the Lie generators vanishes. -/
+`U(L)`. -/
 theorem mem_center_of_ad_pPolynomial_eq_zero (p : ℕ) [ExpChar R p] {e : ℕ} {a : Fin e → R} {x : L}
     (h : LieAlgebra.ad R L x ^ p ^ e +
         ∑ i : Fin e, a i • LieAlgebra.ad R L x ^ p ^ (i : ℕ) = 0) :
@@ -111,27 +111,11 @@ theorem mem_center_of_ad_pPolynomial_eq_zero (p : ℕ) [ExpChar R p] {e : ℕ} {
     expChar_of_injective_algebraMap (Bialgebra.algebraMap_injective (R := R) U) p
   rw [mem_center_iff_forall_lie_ι R L]
   intro y
-  -- Bracketing with the polynomial in `ι x` is the polynomial in the inner derivation of `ι x`.
-  have hlin : LieAlgebra.ad R U (_root_.UniversalEnvelopingAlgebra.ι R x ^ p ^ e +
-        ∑ i : Fin e, a i • _root_.UniversalEnvelopingAlgebra.ι R x ^ p ^ (i : ℕ)) =
-      LieAlgebra.ad R U (_root_.UniversalEnvelopingAlgebra.ι R x) ^ p ^ e +
-        ∑ i : Fin e,
-          a i • LieAlgebra.ad R U (_root_.UniversalEnvelopingAlgebra.ι R x) ^ p ^ (i : ℕ) := by
-    rw [map_add, map_sum]
-    simp only [map_smul, LieAlgebra.ad_pow_expChar_pow]
-  -- On the Lie generators it is the image of the polynomial in `LieAlgebra.ad R L x`.
-  have happ : LieAlgebra.ad R U (_root_.UniversalEnvelopingAlgebra.ι R x ^ p ^ e +
-          ∑ i : Fin e, a i • _root_.UniversalEnvelopingAlgebra.ι R x ^ p ^ (i : ℕ))
-        (_root_.UniversalEnvelopingAlgebra.ι R y) =
-      _root_.UniversalEnvelopingAlgebra.ι R ((LieAlgebra.ad R L x ^ p ^ e +
-        ∑ i : Fin e, a i • LieAlgebra.ad R L x ^ p ^ (i : ℕ)) y) := by
-    rw [hlin]
-    simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, ad_ι_pow_apply_ι,
-      map_add, map_sum, map_smul]
-  have hzero : _root_.UniversalEnvelopingAlgebra.ι R ((LieAlgebra.ad R L x ^ p ^ e +
-      ∑ i : Fin e, a i • LieAlgebra.ad R L x ^ p ^ (i : ℕ)) y) = 0 := by
-    rw [h, LinearMap.zero_apply, map_zero]
-  exact happ.trans hzero
+  -- Apply the relation to `y` and transport it along `ι` to compute the bracket with `ι y`.
+  rw [← LieAlgebra.ad_apply R U]
+  simpa only [map_add, map_sum, map_smul, LieAlgebra.ad_pow_expChar_pow, LinearMap.add_apply,
+    LinearMap.sum_apply, LinearMap.smul_apply, LieHom.map_ad_pow, LinearMap.zero_apply, map_zero]
+    using congrArg (_root_.UniversalEnvelopingAlgebra.ι R) (LinearMap.congr_fun h y)
 
 variable (R L)
 
@@ -223,6 +207,24 @@ theorem pPolynomial_map_mem_center_of_surjective {L' : Type w} [LieRing L'] [Lie
       _root_.UniversalEnvelopingAlgebra.ι R (f x) ^ n := fun n => by rw [map_pow, map_ι]
   rw [map_add, map_sum, hpow]
   exact congrArg _ (Finset.sum_congr rfl fun i _ => by rw [map_smul, hpow])
+
+open TensorProduct in
+/-- **Centrality of a `p`-polynomial is natural under extension of scalars.**  For a commutative
+`R`-algebra `A` (for instance a field extension of a field `R`), a central `p`-polynomial of `x` in
+`U_R(L)` gives the central `p`-polynomial of `1 ⊗ x` in `U_A(A ⊗[R] L)` with the same exponent and
+the same coefficients, read in `A`. -/
+theorem pPolynomial_baseChange_mem_center (A : Type w) [CommRing A] [Algebra R A] {p e : ℕ}
+    {a : Fin e → R} {x : L}
+    (h : _root_.UniversalEnvelopingAlgebra.ι R x ^ p ^ e +
+        ∑ i : Fin e, a i • _root_.UniversalEnvelopingAlgebra.ι R x ^ p ^ (i : ℕ) ∈
+      Subalgebra.center R U) :
+    _root_.UniversalEnvelopingAlgebra.ι A ((1 : A) ⊗ₜ[R] x) ^ p ^ e +
+        ∑ i : Fin e, algebraMap R A (a i) •
+          _root_.UniversalEnvelopingAlgebra.ι A ((1 : A) ⊗ₜ[R] x) ^ p ^ (i : ℕ) ∈
+      Subalgebra.center A (_root_.UniversalEnvelopingAlgebra A (A ⊗[R] L)) := by
+  simpa only [map_add, map_sum, _root_.UniversalEnvelopingAlgebra.baseChangeRingHom_smul, map_pow,
+    _root_.UniversalEnvelopingAlgebra.baseChangeRingHom_ι] using
+    _root_.UniversalEnvelopingAlgebra.baseChangeRingHom_mem_center (A := A) h
 
 end CommRing
 

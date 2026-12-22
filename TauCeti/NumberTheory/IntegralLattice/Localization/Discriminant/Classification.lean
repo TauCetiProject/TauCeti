@@ -8,13 +8,10 @@ module
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Form
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Unimodular
 import Mathlib.NumberTheory.LegendreSymbol.Basic
-import TauCeti.Data.Fintype.Fiber
-import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Bilinear
-import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.NumberTheory.IntegralLattice.Diagonalization
 import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Diagonal
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.Squares
 import TauCeti.RingTheory.Henselian.Basic
@@ -74,23 +71,6 @@ variable {V W : Type*} [AddCommGroup V] [Module ℚ V] [AddCommGroup W] [Module 
 
 /-! ### Diagonal Jordan data -/
 
-/-- In an orthogonal basis of `L_p` with self-pairings `uᵢ pᵏⁱ`, the Gram determinant
-`(∏ uᵢ) p^{∑ kᵢ}` is the determinant of `L` up to the square of a unit. -/
-private theorem exists_prod_mul_pow_eq_unit_sq_mul_determinant {ι : Type*} [Fintype ι]
-    (L : IntegralLattice V) {b : Basis ι ℤ_[p] (L.LocalCarrier p)}
-    {u : ι → ℤ_[p]ˣ} {k : ι → ℕ} (hb : (L.localIntegralForm p).iIsOrtho b)
-    (hbu : ∀ i, L.localIntegralForm p (b i) (b i) = u i * (p : ℤ_[p]) ^ k i) :
-    ∃ w : ℤ_[p]ˣ, ((∏ i, u i : ℤ_[p]ˣ) : ℤ_[p]) * (p : ℤ_[p]) ^ (∑ i, k i) =
-      (w : ℤ_[p]) ^ 2 * (L.determinant : ℤ_[p]) := by
-  classical
-  obtain ⟨w, hw⟩ := LinearMap.BilinForm.Equivalent.exists_det_eq_unit_sq_mul_det
-    ⟨LinearMap.BilinForm.IsometryEquiv.refl (L.localIntegralForm p)⟩ b
-    ((Module.finBasis ℤ L).baseChange ℤ_[p])
-  refine ⟨w, ?_⟩
-  rw [← L.det_toMatrix_localIntegralForm p (Module.finBasis ℤ L), ← hw, hb.toMatrix_eq_diagonal,
-    Matrix.det_diagonal]
-  simp [hbu, prod_mul_distrib, prod_pow_eq_pow_sum]
-
 /-- **Square classes of the diagonal Jordan data.** Let `u` and `v` be families of `p`-adic units,
 grouped by exponents `k` and `l`, with integer representatives `θ` and `η` modulo `p`. If the
 products of the Legendre symbols of the representatives agree in every positive exponent, and the
@@ -99,25 +79,17 @@ square class. -/
 private theorem isSquare_prod_filter_mul_prod_filter (hp : p ≠ 2) {ι κ : Type*} [Fintype ι]
     [Fintype κ] {u : ι → ℤ_[p]ˣ} {v : κ → ℤ_[p]ˣ} {k : ι → ℕ} {l : κ → ℕ} {θ : ι → ℤ} {η : κ → ℤ}
     (hθz : ∀ i, PadicInt.toZMod (u i : ℤ_[p]) = θ i)
-    (hηz : ∀ j, PadicInt.toZMod (v j : ℤ_[p]) = η j) (hθ0 : ∀ i, (θ i : ZMod p) ≠ 0)
+    (hηz : ∀ j, PadicInt.toZMod (v j : ℤ_[p]) = η j)
     (hleg : ∀ m, 0 < m →
       ∏ i with k i = m, legendreSym p (θ i) = ∏ j with l j = m, legendreSym p (η j))
     (htot : IsSquare ((∏ i, u i) * ∏ j, v j)) (m : ℕ) :
     IsSquare ((∏ i with k i = m, u i) * ∏ j with l j = m, v j) := by
   have hpos m (hm : 0 < m) : IsSquare ((∏ i with k i = m, u i) * ∏ j with l j = m, v j) := by
-    set θm := (∏ i with k i = m, θ i) * ∏ j with l j = m, η j
-    have hθmz : PadicInt.toZMod ((∏ i with k i = m, u i) * ∏ j with l j = m, v j : ℤ_[p]ˣ) =
-        (θm : ZMod p) := by
-      simp [θm, map_prod, hθz, hηz]
-    refine Units.isSquare_coe_iff.mp
-      ((PadicInt.isSquare_iff_isSquare_toZMod hp (Units.isUnit _)).mpr
-        (hθmz ▸ (legendreSym.eq_one_iff p (hθmz ▸ ((Units.isUnit _).map _).ne_zero)).mp ?_))
-    have hθm : legendreSym p (∏ i with k i = m, θ i) = ∏ i with k i = m, legendreSym p (θ i) :=
-      map_prod (legendreSym.hom p) _ _
-    have hηm : legendreSym p (∏ j with l j = m, η j) = ∏ j with l j = m, legendreSym p (η j) :=
-      map_prod (legendreSym.hom p) _ _
-    rw [legendreSym.mul, hθm, hηm, ← hleg m hm, ← prod_mul_distrib]
-    exact prod_eq_one fun i _ ↦ by rw [← sq, legendreSym.sq_one p (hθ0 i)]
+    refine Units.isSquare_coe_iff.mp ?_
+    push_cast
+    exact PadicInt.isSquare_prod_mul_prod_of_prod_legendreSym_eq hp (fun i _ ↦ hθz i)
+      (fun j _ ↦ hηz j) (fun j _ ↦ hηz j ▸ ((v j).isUnit.map PadicInt.toZMod).ne_zero)
+      (hleg m hm)
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · -- The unimodular part is the quotient of the total product by the positive exponents.
     set T := insert 0 (univ.image k ∪ univ.image l)
@@ -165,12 +137,8 @@ private theorem localIntegralForm_equivalent_of_isometry (hp : p ≠ 2)
   -- The numbers of unimodular basis vectors agree as well, the total numbers being the ranks.
   have hcard m : #{i | k i = m} = #{j | l j = m} := by
     rcases Nat.eq_zero_or_pos m with rfl | hm
-    · obtain ⟨σ, -⟩ := Function.exists_equiv_subtype_ne_of_occCount_eq (u := k) (v := l)
-        (z := 0) fun a ha ↦ by
-          rw [Function.occCount_eq_card_filter, Function.occCount_eq_card_filter]
-          exact (hdata a (Nat.pos_of_ne_zero ha)).1
-      have hσ := Fintype.card_congr σ
-      rw [Fintype.card_subtype, Fintype.card_subtype] at hσ
+    · have hσ := FiniteBilinearModule.card_filter_ne_zero_eq_of_isometry_pi_oddCyclic hodd
+        (fun i ↦ hcop (hθ0 i)) (fun j ↦ hcop (hη0 j)) (g.trans (f.trans g'.symm))
       have hn : finrank ℤ_[p] (L.LocalCarrier p) = finrank ℤ_[p] (M.LocalCarrier p) := by
         rw [finrank_baseChange, finrank_baseChange, hrank]
       have hk0 := card_filter_add_card_filter_not (s := univ) (k · = 0)
@@ -191,7 +159,7 @@ private theorem localIntegralForm_equivalent_of_isometry (hp : p ≠ 2)
       ((w : ℤ_[p]) ^ 2 * L.determinant) * hw' + ((w : ℤ_[p]) ^ 2 * (w' : ℤ_[p]) ^ 2) * hr
   exact LinearMap.BilinForm.iIsOrtho.equivalent_of_card_eq_of_isSquare_prod_mul_prod
     (PadicInt.isUnit_two hp) hb hc hbu hcv hcard
-    (isSquare_prod_filter_mul_prod_filter hp hθz hηz hθ0 (fun m hm ↦ (hdata m hm).2) htot)
+    (isSquare_prod_filter_mul_prod_filter hp hθz hηz (fun m hm ↦ (hdata m hm).2) htot)
 
 /-- **Localizations at odd primes from the discriminant bilinear form.** At an odd prime `p`, the
 localizations of two nondegenerate lattices are integrally isometric exactly when the lattices

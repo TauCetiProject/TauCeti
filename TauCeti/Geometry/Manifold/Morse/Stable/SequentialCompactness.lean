@@ -115,7 +115,7 @@ theorem exists_subseq_tendsto_broken_of_tendsto_mem_stableSet (h : hX.IsMorseSma
       hX.exists_tendsto_mem_unstableSet_of_tendsto_mem_stableSet hf hy hv
         (Frequently.of_forall fun j ↦ (Flow.disjoint_stableSet hbr).notMem_of_mem_right (hvr j))
     obtain ⟨ψ, hψ, hn₁ψ⟩ := strictMono_subseq_of_tendsto_atTop hn₁
-    obtain ⟨b', -, hwb'⟩ := hX.exists_tendsto_atTop hf w
+    obtain ⟨b', -, hwb'⟩ := hX.exists_tendsto_atTop w
     have hwb' : w ∈ hX.flow.stableSet b' := Flow.mem_stableSet.2 hwb'
     have hbb' : b ≠ b' := by
       rintro rfl
@@ -229,7 +229,7 @@ theorem exists_subseq_tendsto_broken_of_mem_level (h : hX.IsMorseSmale)
   -- The point `y` where this component crosses the level `c`. Shifting every time by `τ` moves
   -- the points `z i'` along their orbits, and makes `y` the point of this component.
   obtain ⟨τ, hτ, -⟩ :=
-    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hne i) (hz i) hlo hhi
+    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hz i) hlo hhi
   set y := hX.flow τ (z i)
   have hy : y ∈ hX.flow.unstableSet (x i.castSucc) ∩ hX.flow.stableSet (x i.succ) :=
     ⟨Flow.isInvariant_unstableSet _ _ τ (hz i).1, Flow.isInvariant_stableSet _ _ τ (hz i).2⟩

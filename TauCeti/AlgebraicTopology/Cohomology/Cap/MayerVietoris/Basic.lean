@@ -426,7 +426,8 @@ private lemma signed_duality_on_compact_union (U V : Opens Mₜ)
     TopCat.exists_singularCohomologyComplMayerVietorisδ_representatives ℤₘ ℤ L
     K.isCompact.isClosed N.isCompact.isClosed p a ζ hζ
   erw [ChainComplex.linearYonedaObj_d_apply, TopPair.singularCochainComplexMap_f_apply] at hφ hψ
-  simp only [TopPair.singularCochainComplexMap_f_apply] at hα
+  simp only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier,
+    TopPair.singularCochainComplexMap_f_apply] at hα
   obtain ⟨z, hz⟩ := exists_small_fundamentalCycle o hn (K ⊔ N) F hF hcov
   have hs := ConcreteCategory.congr_hom
     (capCycles_homologyπ_mayerVietorisδ L S U V A B C D hUV hCA hCB hAD hBD hSU hSV hSW

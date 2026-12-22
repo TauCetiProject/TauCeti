@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Triangular
 import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Maximal minors and their gcd
@@ -21,7 +22,9 @@ determinant `det (A.submatrix id e)` of the square submatrix on all the rows and
 picked out by an embedding `e : m ↪ n`. Over an integral domain the rows of `A` are linearly
 independent exactly when some maximal minor is nonzero, by the criterion in
 `TauCeti.LinearAlgebra.Matrix.Rank`. That module also proves invariance of row independence under
-scalar extension between domains.
+scalar extension between domains. Full-column row selections of `A.fromRows (a • 1)` are treated
+in `TauCeti.LinearAlgebra.Matrix.RowLattice`, with their valuation and kernel-length formula in
+`TauCeti.RingTheory.DiscreteValuationRing.KernelLength`.
 
 A matrix `A` whose maximal minor `A.submatrix id s` on the columns picked out by an injective `s`
 is invertible is surjective (`Matrix.mulVec_surjective_of_isUnit_det_submatrix`): the inverse of
@@ -52,6 +55,8 @@ its positivity, a consequence of the Cauchy–Binet formula, is in
 
 ## Main results
 
+* `Matrix.det_submatrix_mul_left` and `Matrix.det_submatrix_mul_right`: left or right
+  multiplication by a square matrix scales every full-row or full-column minor by its determinant.
 * `Matrix.det_submatrix_mul_left_of_det_eq_one`,
   `Matrix.IsUpperUnitriangular.det_submatrix_mul_left` and
   `Matrix.det_submatrix_mul_left_of_isUpperUnitriangular_transpose`: a row change of
@@ -88,6 +93,11 @@ variable {m n R : Type*} [Fintype m] [DecidableEq m]
 theorem det_submatrix_mul_left [CommRing R] (B : Matrix m m R) (A : Matrix m n R) (e : m → n) :
     ((B * A).submatrix id e).det = B.det * (A.submatrix id e).det := by
   rw [submatrix_mul B A id id e Function.bijective_id, submatrix_id_id, det_mul]
+
+/-- A minor of `A * M` on all the columns is the corresponding minor of `A` times `det M`. -/
+theorem det_submatrix_mul_right [CommRing R] (A : Matrix n m R) (M : Matrix m m R) (r : m → n) :
+    ((A * M).submatrix r id).det = (A.submatrix r id).det * M.det := by
+  rw [submatrix_mul A M r id id Function.bijective_id, submatrix_id_id, det_mul]
 
 /-! ### Row and column changes of determinant one -/
 
@@ -132,9 +142,7 @@ theorem det_submatrix_list_prod_mul_left [LinearOrder m] (L : List (Matrix m m R
 `r = id` this is `det (A * U) = det A`. -/
 theorem det_submatrix_mul_right_of_det_eq_one (hU : U.det = 1) (A : Matrix n m R) (r : m → n) :
     ((A * U).submatrix r id).det = (A.submatrix r id).det := by
-  rw [← det_transpose, transpose_submatrix, transpose_mul,
-    det_submatrix_mul_left_of_det_eq_one (by rwa [det_transpose]), ← transpose_submatrix,
-    det_transpose]
+  rw [det_submatrix_mul_right, hU, mul_one]
 
 /-- An upper-unitriangular column change preserves every full-column minor. -/
 theorem IsUpperUnitriangular.det_submatrix_mul_right [LinearOrder m]
@@ -180,13 +188,8 @@ theorem isCompl_ker_mulVecLin_ker_funLeft (A : Matrix σ ι K) {s : σ → ι}
   · rw [Submodule.disjoint_def]
     intro v hv hv'
     rw [hmem] at hv'
-    have hext : v = Function.extend s (v ∘ s) 0 := by
-      ext i
-      by_cases hi : i ∈ Set.range s
-      · obtain ⟨j, rfl⟩ := hi
-        rw [hs.extend_apply, Function.comp_apply]
-      · rw [Function.extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ hi ⟨j, hj⟩]
-        exact hv' i hi
+    have hext : v = Function.extend s (v ∘ s) 0 :=
+      (Function.extend_comp_eq_of_forall_notMem_range hv').symm
     rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, hext, Matrix.mulVec_extend_zero hs] at hv
     have h0 : v ∘ s = 0 := by
       simpa [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hA] using

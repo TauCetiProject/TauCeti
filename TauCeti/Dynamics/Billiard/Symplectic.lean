@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.Exact
 public import TauCeti.Dynamics.Billiard.Smooth
 public import TauCeti.Geometry.Symplectic.Liouville.Plane
 import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # The billiard map is exact symplectic
@@ -32,9 +31,9 @@ tangential components, `∂_s S(s, t) = v` and `∂_t S(s, t) = -w`, so differen
 exactness identity. It holds at a state `(s, v)` at which `χ` is `C²` at `s` and at `t`, which
 makes `B` differentiable there. Applying `d` to it, `d(dℓ) = 0` and `d(B^*λ) = B^*(dλ)` give
 `B^*ω = ω`; this step needs `χ` to be `C³` at `s` and at `t`, which makes `B` and `ℓ` `C²` near
-`(s, v)`. Equivalently, the Jacobian determinant of
-`B` is one at every state of the strip
-(`TauCeti.StrictConvexBilliardTable.det_fderiv_nextCollision`).
+`(s, v)`. The equivalent statement that the Jacobian determinant of `B` is one, which needs `χ`
+to be only `C²` at `s` and at `t`, is proved from the generating function in
+`TauCeti.Dynamics.Billiard.Measure` (`TauCeti.StrictConvexBilliardTable.det_fderiv_nextCollision`).
 
 The chord length is invariant under the deck translation `(s, v) ↦ (s + L, v)`
 (`TauCeti.StrictConvexBilliardTable.chordLength_add_period`), like `λ` and `B`, so it is a function
@@ -52,8 +51,6 @@ on the space of collision states `AddCircle L × (-1, 1)`.
   `B^*λ - λ = dℓ`.
 * `TauCeti.StrictConvexBilliardTable.wedge_compContinuousLinearMap_fderiv_nextCollision`:
   `B^*(ds ∧ dv) = ds ∧ dv`.
-* `TauCeti.StrictConvexBilliardTable.det_fderiv_nextCollision`: the Jacobian determinant of `B`
-  is one.
 
 ## References
 
@@ -198,24 +195,6 @@ theorem wedge_compContinuousLinearMap_fderiv_nextCollision (hs : ContDiffAt ℝ 
     extDeriv_realPlaneYDx, extDeriv_realPlaneYDx] at hd
   ext v
   simpa using congr(-$hd v)
-
-/-- **The billiard map is area preserving**: the Jacobian determinant of `B` is one at every state
-of the strip at which `χ` is `C³` at `s` and at `t`. -/
-theorem det_fderiv_nextCollision (hs : ContDiffAt ℝ 3 χ x.1)
-    (ht : ContDiffAt ℝ 3 χ (χ.nextParam x.1 x.2)) (hx : x.2 ∈ Ioo (-1) 1) :
-    (fderiv ℝ χ.nextCollision x).det = 1 := by
-  set A := fderiv ℝ χ.nextCollision x
-  have h :=
-    congr($(χ.wedge_compContinuousLinearMap_fderiv_nextCollision hs ht hx) ![(1, 0), (0, 1)])
-  -- Evaluate both sides on the standard basis, where `ds ∧ dv` is the `2 × 2` determinant.
-  have hv : ⇑A ∘ ![((1 : ℝ), (0 : ℝ)), (0, 1)] = ![A (1, 0), A (0, 1)] := by
-    funext i
-    fin_cases i <;> rfl
-  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hv,
-    ContinuousAlternatingMap.wedge_apply_one_one,
-    ContinuousAlternatingMap.wedge_apply_one_one] at h
-  rw [ContinuousLinearMap.det, LinearMap.det_finTwoProd]
-  simpa [mul_comm] using h
 
 end StrictConvexBilliardTable
 

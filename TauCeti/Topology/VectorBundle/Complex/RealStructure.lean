@@ -82,9 +82,6 @@ variable {X : Type*} [TopologicalSpace X]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
   [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)] {x : X}
 
-/-- The finite-dimensional model fibre is complete, as `TauCeti.exists_continuous_frame` needs. -/
-private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-
 section Map
 
 variable {Y : Type*} [TopologicalSpace Y] {y : Y}
@@ -173,7 +170,7 @@ theorem clutchingNumberHom_eq_zero_of_conjugateLinear (κ : ∀ x, E x ≃L⋆[�
   refine AddMonoidHom.ext fun a ↦ ?_
   obtain ⟨p, hp⟩ := Quotient.exists_rep a.toMul
   rw [← ofMul_toMul a, ← hp, clutchingNumberHom_apply_mk,
-    clutchingNumber_eq_zero_of_conjugateLinear κ hκ, AddMonoidHom.zero_apply]
+    clutchingNumber_eq_zero_of_conjugateLinear κ hκ, zero_apply]
 
 section Complexification
 

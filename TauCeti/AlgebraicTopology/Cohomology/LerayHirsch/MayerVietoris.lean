@@ -174,7 +174,7 @@ private lemma lerayHirschPair_lof (m d q : ℕ) (h : d + q = m) (i : ι d)
     lerayHirschPair p e U V m (DirectSum.lof k (Idx ι m) _ ⟨⟨(d, q), h⟩, i⟩ (y, z)) =
       (lerayHirschRestrict p e U m (DirectSum.lof k (Idx ι m) _ ⟨⟨(d, q), h⟩, i⟩ y),
         lerayHirschRestrict p e V m (DirectSum.lof k (Idx ι m) _ ⟨⟨(d, q), h⟩, i⟩ z)) := by
-  simp only [lerayHirschPair, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [lerayHirschPair, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.prodLinearEquiv_lof,
     LinearMap.prodMap_apply]
 

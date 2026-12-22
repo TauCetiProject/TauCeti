@@ -57,6 +57,16 @@ instance : CoeSort FormalScheme Type* := ⟨fun X ↦ X.toLocallyRingedSpace⟩
 instance (X : FormalScheme) : TopologicalSpace X :=
   inferInstanceAs (TopologicalSpace X.toLocallyRingedSpace)
 
+/-- The underlying space of a formal scheme is T₀: two inseparable points lie in a common open
+formal spectrum, whose underlying space is a subspace of a prime spectrum. -/
+instance (X : FormalScheme) : T0Space X := by
+  refine (t0Space_iff_inseparable X).mpr fun x y h ↦ ?_
+  obtain ⟨A, _, _, _, _, f, hf, x', rfl⟩ := X.local_spf x
+  obtain ⟨y', rfl⟩ := (h.mem_open_iff hf.base_open.isOpen_range).mp ⟨x', rfl⟩
+  -- the points of `Spf A` are open primes of `A`, with the subspace topology of `Spec A`
+  have : T0Space (Spf A).toPresheafedSpace := inferInstanceAs (T0Space (Spf.carrier A))
+  exact congrArg f.base (hf.base_open.isInducing.inseparable_iff.mp h).eq
+
 /-- Formal schemes have exactly the morphisms of their underlying locally ringed spaces. -/
 instance : Category FormalScheme :=
   inferInstanceAs (Category (InducedCategory LocallyRingedSpace toLocallyRingedSpace))
@@ -84,21 +94,6 @@ instance : forgetToLocallyRingedSpace.Full :=
 instance : forgetToLocallyRingedSpace.Faithful :=
   fullyFaithfulForgetToLocallyRingedSpace.faithful
 
-/-- An open immersion `f : X ⟶ Y` identifies the local ring of `Y` at `f x` with the local ring of
-`X` at `x`. -/
-noncomputable def stalkRingEquivOfIsOpenImmersion {X Y : FormalScheme} (f : X ⟶ Y)
-    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f)] (x : X) :
-    Y.presheaf.stalk (f.hom.base x) ≃+* X.presheaf.stalk x :=
-  have := LocallyRingedSpace.IsOpenImmersion.stalk_iso (forgetToLocallyRingedSpace.map f) x
-  (asIso ((forgetToLocallyRingedSpace.map f).stalkMap x)).commRingCatIsoToRingEquiv
-
-/-- The stalk ring equivalence of an open immersion is the stalk map of `f`. -/
-@[simp]
-theorem stalkRingEquivOfIsOpenImmersion_apply {X Y : FormalScheme} (f : X ⟶ Y)
-    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f)] (x : X)
-    (a : Y.presheaf.stalk (f.hom.base x)) :
-    stalkRingEquivOfIsOpenImmersion f x a = (f.hom.stalkMap x).hom a := (rfl)
-
 /-- The formal spectrum with its affine formal atlas.
 The carrier is exposed so the opens and points of `Spf A` apply directly to `ofSpf A`. -/
 @[expose] noncomputable def ofSpf (A : Type u) [CommRing A] [TopologicalSpace A]
@@ -123,6 +118,15 @@ noncomputable def ofSpfMap (φ : A →+* B) (hφ : Continuous φ) : ofSpf B ⟶ 
 
 @[simp] theorem forgetToLocallyRingedSpace_map_ofSpfMap (φ : A →+* B) (hφ : Continuous φ) :
     forgetToLocallyRingedSpace.map (ofSpfMap φ hφ) = Spf.map φ hφ := (rfl)
+
+/-- On points, the morphism induced by a continuous ring homomorphism pulls back open primes. -/
+@[simp]
+theorem ofSpfMap_base_apply (φ : A →+* B) (hφ : Continuous φ) (q : Spf.carrier B) :
+    (ofSpfMap φ hφ).hom.base q = Spf.comap φ hφ q := by
+  rw [← forgetToLocallyRingedSpace_map, forgetToLocallyRingedSpace_map_ofSpfMap, Spf.map_base]
+  -- The underlying topological space of `ofSpf R` is definitionally `TopCat.of (Spf.carrier R)`.
+  exact TopCat.ofHom_apply (Spf.comap φ hφ) q
+
 @[simp] theorem ofSpfMap_id : ofSpfMap (RingHom.id A) continuous_id = 𝟙 (ofSpf A) :=
   InducedCategory.hom_ext Spf.map_id
 @[reassoc] theorem ofSpfMap_comp (φ : B →+* C) (hφ : Continuous φ) (ψ : A →+* B)
@@ -281,6 +285,16 @@ instance (X : FormalScheme) (U : Opens X) :
   inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
     (X.toLocallyRingedSpace.ofRestrict U.isOpenEmbedding))
 
+/-- The maps of local rings of an open immersion of formal schemes are bijective. -/
+theorem stalkMap_bijective_of_isOpenImmersion {X Z : FormalScheme} (f : Z ⟶ X)
+    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f)] (z : Z) :
+    Function.Bijective (f.hom.stalkMap z) := by
+  have h := (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv
+    (forgetToLocallyRingedSpace.map f) z).bijective
+  rw [funext (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply
+    (forgetToLocallyRingedSpace.map f) z), forgetToLocallyRingedSpace_map] at h
+  exact h
+
 /-- The image of the inclusion of an open formal subscheme is precisely that open. -/
 @[simp]
 theorem range_ofRestrict (X : FormalScheme) (U : Opens X) :
@@ -403,23 +417,6 @@ theorem forgetToLocallyRingedSpace_map_ofSchemeSpecIso_inv (R : Type u) [CommRin
     forgetToLocallyRingedSpace.map (ofSchemeSpecIso R).inv =
       (Spf.discreteIsoSpec R).hom := (rfl)
 
-/-- Every affine open of an ordinary scheme `X` is an affine formal open of `ofScheme.obj X`. -/
-theorem isAffineOpen_ofScheme {X : Scheme.{u}} {U : X.Opens}
-    (hU : AlgebraicGeometry.IsAffineOpen U) : (ofScheme.obj X).IsAffineOpen U := by
-  let R : Type u := X.presheaf.obj (op U)
-  let _ : TopologicalSpace R := ⊥; have : DiscreteTopology R := ⟨rfl⟩
-  exact ((ofScheme.obj X).isAffineOpen_iff U).mpr ⟨R, inferInstance, ⊥, inferInstance,
-    inferInstance, ⟨Scheme.forgetToLocallyRingedSpace.mapIso hU.isoSpec ≪≫
-      (Spf.discreteIsoSpec R).symm⟩⟩
-
-/-- Viewing schemes as formal schemes does not change their morphisms. -/
-noncomputable def fullyFaithfulOfScheme : ofScheme.FullyFaithful where
-  preimage f := ⟨f.hom⟩
-
-instance : ofScheme.Full := fullyFaithfulOfScheme.full
-
-instance : ofScheme.Faithful := fullyFaithfulOfScheme.faithful
-
 /-- An affine open `U` of a scheme `X` is an affine formal open of `X` regarded as a formal
 scheme: it is the image of the formal spectrum of the discrete ring `Γ(X, U)`. -/
 theorem _root_.AlgebraicGeometry.IsAffineOpen.isAffineOpen_toFormalScheme {X : Scheme.{u}}
@@ -433,6 +430,14 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.isAffineOpen_toFormalScheme {X : S
     @LocallyRingedSpace.IsOpenImmersion.comp _ _ _ e.inv inferInstance hU.fromSpec.toLRSHom
       hU.isOpenImmersion_fromSpec,
     (LocallyRingedSpace.range_iso_inv_comp e _).trans hU.range_fromSpec⟩
+
+/-- Viewing schemes as formal schemes does not change their morphisms. -/
+noncomputable def fullyFaithfulOfScheme : ofScheme.FullyFaithful where
+  preimage f := ⟨f.hom⟩
+
+instance : ofScheme.Full := fullyFaithfulOfScheme.full
+
+instance : ofScheme.Faithful := fullyFaithfulOfScheme.faithful
 
 /-- Forgetting the formal atlas of an ordinary scheme recovers the original scheme's
 locally ringed space, on objects and morphisms. -/

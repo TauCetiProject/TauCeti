@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.CategoryTheory.Exact.YonedaExt.LongExact
 public import TauCeti.CategoryTheory.Exact.YonedaExt.TrivialIdeal
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Linear
@@ -38,6 +39,10 @@ These are the categorical sides of the covariant and contravariant defects of `e
 
 * `TauCeti.ExactStructure.Extension.exists_mk_pushout_eq_of_isProjective`: every class in
   `Ext¹_E(Z, W)` is a cobase change of `[e]`.
+* `TauCeti.ExactStructure.Extension.isFiniteLength_ext1_of_isProjective`: it suffices to bound
+  the length of `Hom(X, W)` for a conflation `X ⟶ P ⟶ Z` with projective middle term.
+* `TauCeti.ExactStructure.EnoughProjectives.isFiniteLength_ext1`: if `Hom(-, W)` takes values of
+  finite length, then so does `Ext¹_E(-, W)`.
 
 ## References
 
@@ -61,24 +66,25 @@ variable {E : ExactStructure C} {W X Y Z : C}
 
 /-- A projective presentation `K ⟶ P ⟶ X` as an extension of `X` by `K`. -/
 def ProjectivePresentation.extension (P : E.ProjectivePresentation X) : E.Extension X P.K :=
-  ⟨P.P, P.i, P.p, P.zero, P.conflation⟩
+  Extension.ofConflation (ShortComplex.mk P.i P.p P.zero) P.conflation
 
 /-- The middle term of the extension of a projective presentation `K ⟶ P ⟶ X` is `P`. -/
 @[simp]
 theorem ProjectivePresentation.extension_obj (P : E.ProjectivePresentation X) :
     P.extension.obj = P.P :=
-  (rfl)
+  Extension.ofConflation_obj _ _
 
 /-- The short complex of the extension of a projective presentation is `K ⟶ P ⟶ X`. -/
 @[simp]
 theorem ProjectivePresentation.extension_shortComplex (P : E.ProjectivePresentation X) :
     P.extension.shortComplex = ShortComplex.mk P.i P.p P.zero :=
-  (rfl)
+  Extension.ofConflation_shortComplex _ _
 
 /-- The middle term of the extension of a projective presentation is relatively projective. -/
 theorem ProjectivePresentation.isProjective_extension_obj (P : E.ProjectivePresentation X) :
-    E.isProjective P.extension.obj :=
-  P.isProjective
+    E.isProjective P.extension.obj := by
+  rw [P.extension_obj]
+  exact P.isProjective
 
 namespace Extension
 
@@ -124,6 +130,13 @@ theorem homQuotientEquivExt1OfIsProjective_mk {W : C} (v : X ⟶ W) :
       (Ext1.mk e).pushout v :=
   (rfl)
 
+/-- For a conflation `X ⟶ P ⟶ Z` with relatively projective middle term, `Ext¹_E(Z, W)` has
+finite length if `Hom(X, W)` does. -/
+theorem isFiniteLength_ext1_of_isProjective (W : C) (hW : IsFiniteLength R (X ⟶ W)) :
+    IsFiniteLength R (E.Ext1 Z W) :=
+  (e.homQuotientEquivExt1OfIsProjective he R W).isFiniteLength
+    (hW.of_surjective (Submodule.mkQ_surjective _))
+
 /-- **Stable `Hom` as a cokernel.** If the middle term of `e : X ⟶ P ⟶ Z` is relatively
 projective, the quotient functor identifies the cokernel of `Hom(Y, P) → Hom(Y, Z)` with the
 `Hom` space of the projective stable category. -/
@@ -147,6 +160,14 @@ theorem homQuotientEquivStableHom_mk {Y : C} (f : Y ⟶ Z) :
 end Linear
 
 end Extension
+
+/-- In an exact category with enough projectives, `Ext¹_E(Z, W)` has finite length if every
+`Hom(K, W)` has finite length. -/
+theorem EnoughProjectives.isFiniteLength_ext1 (h : E.EnoughProjectives)
+    (R : Type*) [Ring R] [Linear R C] (Z W : C)
+    (hW : ∀ K : C, IsFiniteLength R (K ⟶ W)) : IsFiniteLength R (E.Ext1 Z W) := by
+  let P := h.projectivePresentation Z
+  exact P.extension.isFiniteLength_ext1_of_isProjective P.isProjective_extension_obj R W (hW P.K)
 
 end ExactStructure
 

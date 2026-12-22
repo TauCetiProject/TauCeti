@@ -403,12 +403,12 @@ private theorem isWeakCauchyRiemannOn_chart_iff (J₀ : SmoothAlmostComplexStruc
       fun _ hz ↦ hz.2.1
   have hf : ContDiffOn ℝ 1 (ψ' ∘ u ∘ φ.symm) (φ.target ∩ φ.symm ⁻¹' (s ∩ u ⁻¹' ψ.source)) :=
     contMDiffOn_iff_contDiffOn.mp
-      (((ψ.contMDiffOn_extendTrans hψ hΨ).of_le (by exact_mod_cast le_top)).comp hg
+      (((ψ.contMDiffOn_extendTrans hψ hΨ.contDiffOn).of_le (by exact_mod_cast le_top)).comp hg
         fun _ hz ↦ by simpa [ψ'] using hz.2.2)
   have hJ : ContinuousOn (fun z ↦ (J₀.toContMDiff ℓ).chartPushforward ψ' ((ψ' ∘ u ∘ φ.symm) z))
       (φ.target ∩ φ.symm ⁻¹' (s ∩ u ⁻¹' ψ.source)) :=
-    ((J₀.toContMDiff ℓ).contDiffOn_chartPushforward (ψ.contMDiffOn_extendTrans hψ hΨ)
-      (ψ.contMDiffOn_extendTrans_symm hψ hΨs) le_top).continuousOn.comp
+    ((J₀.toContMDiff ℓ).contDiffOn_chartPushforward (ψ.contMDiffOn_extendTrans hψ hΨ.contDiffOn)
+      (ψ.contMDiffOn_extendTrans_symm hψ hΨs.contDiffOn) le_top).continuousOn.comp
         hf.continuousOn fun _ hz ↦ ψ'.map_source (by simpa [ψ'] using hz.2.2)
   rw [ContMDiffAlmostComplexStructureFamily.chartField_const, InhomogeneousTerm.chartTerm_zero]
   -- For `C¹` maps the weak equation is the pointwise one, which the chart reading translates.
@@ -419,8 +419,9 @@ private theorem isWeakCauchyRiemannOn_chart_iff (J₀ : SmoothAlmostComplexStruc
   have hy : (u ∘ φ.symm) z ∈ ψ'.source := by simpa [ψ'] using hz.2.2
   simpa only [SmoothAlmostComplexStructure.toContMDiff_apply, Function.comp_apply] using
     (J₀.toContMDiff ℓ).fderiv_chart_comp_add_eq_zero_iff hgz hy
-      ((ψ.contMDiffAt_extendTrans hψ hΨ hz.2.2).mdifferentiableAt (by simp))
-      ((ψ.contMDiffAt_extendTrans_symm hψ hΨs (ψ'.map_source hy)).mdifferentiableAt (by simp))
+      ((ψ.contMDiffAt_extendTrans hψ hΨ.contDiffAt hz.2.2).mdifferentiableAt (by simp))
+      ((ψ.contMDiffAt_extendTrans_symm hψ hΨs.contDiffAt (ψ'.map_source hy)).mdifferentiableAt
+        (by simp))
 
 /-- **Comparison with `IsPseudoholomorphicOn`.** For the zero inhomogeneous term, a smooth almost
 complex structure `J₀` on `M` regarded as a domain-independent family, and a map `u` of class `C¹`
@@ -609,8 +610,8 @@ theorem isWeakPseudoholomorphicOn_const_iff_complex
     fun {ψ} hψ hy φ z ↦ by
       have hy' : y ∈ (ψ.extendTrans I (Homeomorph.refl E)).source := by simpa using hy
       exact InhomogeneousTerm.chartTerm_apply_eq_zero_iff ν φ hy'
-        ((ψ.contMDiffAt_extendTrans hψ hΨ hy).mdifferentiableAt (by simp))
-        ((ψ.contMDiffAt_extendTrans_symm hψ hΨs
+        ((ψ.contMDiffAt_extendTrans hψ hΨ.contDiffAt hy).mdifferentiableAt (by simp))
+        ((ψ.contMDiffAt_extendTrans_symm hψ hΨs.contDiffAt
           ((ψ.extendTrans I _).map_source hy')).mdifferentiableAt (by simp)) z
   constructor
   · intro h

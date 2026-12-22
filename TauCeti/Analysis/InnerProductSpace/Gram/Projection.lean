@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 public import TauCeti.Analysis.InnerProductSpace.Gram.Fischer
+import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 
 /-!
 # Gram determinants of a family completed by a second family
@@ -27,13 +28,21 @@ finite-dimensionality hypothesis is needed, and either family may be empty.
 
 ## Main results
 
+* `Matrix.gram_starProjection_orthogonal_sub_of_le`: for nested subspaces `K ≤ K'` admitting
+  orthogonal projections,
+  `gram 𝕜 (fun i ↦ Kᗮ.starProjection (v i)) - gram 𝕜 (fun i ↦ K'ᗮ.starProjection (v i))` equals
+  `gram 𝕜 (fun i ↦ K'.starProjection (v i) - K.starProjection (v i))`.
 * `Matrix.det_gram_sumElim_eq_mul_det_gram_starProjection`: if `span (range u) = W`, then
   `det (gram (Sum.elim u v)) = det (gram u) * det (gram (fun j ↦ Wᗮ.starProjection (v j)))`.
+* `Matrix.det_gram_sumElim_eq_mul_infDist_sq`: completing a finite family `u` by one vector `g`
+  multiplies its Gram determinant by the squared distance from `g` to `span (range u)`.
 
 ## References
 
 * T. Horesh and Y. Karasik, *Equidistribution of primitive lattices in ℝⁿ*, Q. J. Math. 74
   (2023), 1253–1294, Proposition B.4, p. 1290.
+* R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren der mathematischen
+  Wissenschaften 303, Springer, Berlin, 1993, Chapter 11, Proposition 5.3, p. 346.
 -/
 
 public section
@@ -42,6 +51,26 @@ open Submodule
 open scoped InnerProductSpace
 
 namespace Matrix
+
+/-- For nested subspaces `K ≤ K'` admitting orthogonal projections, projecting onto `Kᗮ` rather
+than `K'ᗮ` increases the Gram matrix by the Gram matrix of the projection difference
+`K'.starProjection - K.starProjection`. -/
+theorem gram_starProjection_orthogonal_sub_of_le {𝕜 E ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {K K' : Submodule 𝕜 E}
+    [K.HasOrthogonalProjection] [K'.HasOrthogonalProjection] (h : K ≤ K') (v : ι → E) :
+    gram 𝕜 (fun i ↦ Kᗮ.starProjection (v i)) -
+        gram 𝕜 (fun i ↦ K'ᗮ.starProjection (v i)) =
+      gram 𝕜 (fun i ↦ K'.starProjection (v i) - K.starProjection (v i)) := by
+  have hsplit : (fun i ↦ Kᗮ.starProjection (v i)) =
+      (fun i ↦ K'ᗮ.starProjection (v i)) +
+        (fun i ↦ K'.starProjection (v i) - K.starProjection (v i)) := by
+    ext i
+    simp [Submodule.starProjection_orthogonal_val]
+  rw [hsplit, gram_add_of_inner_eq_zero, add_sub_cancel_left]
+  intro i j
+  exact Submodule.inner_left_of_mem_orthogonal
+    (K'.sub_mem (K'.starProjection_apply_mem _) (h (K.starProjection_apply_mem _)))
+    (K'ᗮ.starProjection_apply_mem _)
 
 variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
@@ -73,5 +102,21 @@ theorem det_gram_sumElim_eq_mul_det_gram_starProjection (u : ι → E) (v : κ �
       (Wᗮ.starProjection_apply_mem (v j))
   rw [hchange, det_gram_sum_smul_of_det_eq_one hdet, gram_sumElim, horth, conjTranspose_zero,
     det_fromBlocks_zero₂₁]
+
+/-- **The Gram determinant and the distance to a span.** Completing a finite family `u` by one
+vector `g` multiplies its Gram determinant by the squared distance from `g` to the span of `u`:
+`det G(u, g) = det G(u) * dist(g, span (range u)) ^ 2`. For linearly independent `u` this is the
+classical formula `dist(g, span (range u)) ^ 2 = det G(u, g) / det G(u)`; for dependent `u` both
+sides vanish. -/
+theorem det_gram_sumElim_eq_mul_infDist_sq (u : ι → E) (g : E) :
+    (gram 𝕜 (Sum.elim u fun _ : Unit ↦ g)).det =
+      (gram 𝕜 u).det * ((Metric.infDist g (span 𝕜 (Set.range u) : Set E) ^ 2 : ℝ) : 𝕜) := by
+  have : FiniteDimensional 𝕜 (span 𝕜 (Set.range u)) :=
+    FiniteDimensional.span_of_finite 𝕜 (Set.finite_range u)
+  rw [det_gram_sumElim_eq_mul_det_gram_starProjection u (fun _ : Unit ↦ g) rfl]
+  congr 1
+  rw [det_unique, gram_apply, inner_self_eq_norm_sq_to_K, starProjection_orthogonal_val,
+    ← dist_eq_norm, dist_starProjection_eq_infDist]
+  norm_cast
 
 end Matrix

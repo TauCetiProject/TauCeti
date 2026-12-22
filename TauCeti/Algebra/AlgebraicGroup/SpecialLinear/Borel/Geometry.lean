@@ -179,7 +179,7 @@ private theorem coordinateToPresentation_comp_presentationToCoordinate :
     have hcoeff :
         (presentationToCoordinate R).comp Polynomial.CAlgHom =
           presentationCoefficientToCoordinate R := by
-      ext x
+      ext
       simp [presentationToCoordinate, Polynomial.aevalTower_C]
     rw [hcoeff]
     apply (laurentEvalEquiv (R := R) (A := presentationRing R)).symm.injective

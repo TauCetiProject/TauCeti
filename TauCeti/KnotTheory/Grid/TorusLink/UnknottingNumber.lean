@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.Grid.CrossingChange.Transpose
 public import TauCeti.KnotTheory.Grid.TorusLink.FullTwist
 public import TauCeti.KnotTheory.Grid.TorusLink.Move
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Nat.GCD
 

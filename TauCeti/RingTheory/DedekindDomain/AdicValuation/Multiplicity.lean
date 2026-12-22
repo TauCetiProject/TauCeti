@@ -31,7 +31,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 extension to the integer ring of the `v`-adic completion. -/
 @[simp]
 theorem multiplicity_map_adicCompletionIntegers (v : HeightOneSpectrum R)
-    (I : Ideal R) (hI : I ≠ ⊥) :
+    (I : Ideal R) (_hI : I ≠ ⊥) :
     multiplicity (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K))
         (I.map (algebraMap R (v.adicCompletionIntegers K))) =
       multiplicity v.asIdeal I := by
@@ -44,19 +44,13 @@ theorem multiplicity_map_adicCompletionIntegers (v : HeightOneSpectrum R)
   have : P.LiesOver v.asIdeal :=
     (Ideal.liesOver_iff_dvd_map hPprime.ne_top).2
       (by rw [hmap])
-  have hidx : Ideal.ramificationIdx' v.asIdeal P = 1 := by
-    rw [← hmap]
-    exact Ideal.ramificationIdx'_map_self_eq_one
-      (by rw [hmap]; exact hPprime.ne_top)
-      (by rw [hmap]; exact hP)
-  have h := Ideal.IsDedekindDomain.emultiplicity_map_eq_ramificationIdx'_mul hI
-    v.irreducible (Ideal.prime_of_isPrime hP hPprime).irreducible hP
-  rw [hidx, Nat.cast_one, one_mul,
-    (FiniteMultiplicity.of_prime_left
-      (Ideal.prime_of_isPrime hP hPprime)
-        (Ideal.map_ne_bot_of_ne_bot hI)).emultiplicity_eq_multiplicity,
-    (FiniteMultiplicity.of_prime_left v.prime hI).emultiplicity_eq_multiplicity] at h
-  exact_mod_cast h
+  have hP' : Prime P := Ideal.prime_of_isPrime hP hPprime
+  have hidx : P.ramificationIdx R = 1 := by
+    rw [Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity v.asIdeal P
+      (by rw [hmap]; exact hP), hmap]
+    exact multiplicity_self (FiniteMultiplicity.of_prime_left hP' hP)
+  rw [Ideal.IsDedekindDomain.multiplicity_map_eq_ramificationIdx_mul v.asIdeal P hP I, hidx,
+    one_mul]
 
 end IsDedekindDomain.HeightOneSpectrum
 

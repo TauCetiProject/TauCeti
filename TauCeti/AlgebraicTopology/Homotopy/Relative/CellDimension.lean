@@ -25,6 +25,11 @@ In degree zero, at a base point `a ∈ D`, these say that every point of `C` is 
 a point of `D` (for `n ≥ 1`), and that two points of `D` joined by a path in `C` are joined by a
 path in `D` (for `n ≥ 2`).
 
+For an absolute CW complex with a single `0`-cell, the same applies to its `n`-skeleton, which is
+the point of that cell when there are no cells in the dimensions `1, …, n`: such a complex is path
+connected (`TauCeti.pathConnectedSpace_of_unique_cell_zero`) and has trivial `πₖ` for `k ≤ n` at
+every base point (`TauCeti.subsingleton_homotopyGroup_of_isEmpty_cell`).
+
 The same connectivity then holds for any map `j : B → Y` that is weakly equivalent to the
 inclusion `D ↪ C`: given weak homotopy equivalences `f : D → B` and `g : C → Y` with
 `g ∘ (D ↪ C) = j ∘ f`, every point of `Y` is joined by a path to a point of the image of `j`
@@ -142,5 +147,43 @@ theorem injective_homotopyGroupMap_of_isEmpty_cell_of_comp_eq {N : Type v} [Fini
     (injective_homotopyGroupMap_of_isEmpty_cell hcell hN) b
 
 end Transport
+
+/-! ### CW complexes with a single `0`-cell -/
+
+section Absolute
+
+variable {C : Set X} [CWComplex C] [Unique (cell C 0)]
+
+/-- At the point of the `0`-cell, the homotopy groups of a CW complex with a single `0`-cell and no
+cells in the dimensions `1, …, n` vanish up to degree `n`: the `n`-skeleton is that point
+(`TauCeti.skeletonLT_eq_insert_of_isEmpty_cell`), and its inclusion is onto on `πₖ` for `k ≤ n`. -/
+private theorem subsingleton_homotopyGroup_map_zero_of_isEmpty_cell {N : Type v} [Finite N]
+    (hcell : ∀ m, 0 < m → m ≤ n → IsEmpty (cell C m)) (hN : Nat.card N ≤ n) :
+    Subsingleton (HomotopyGroup N C ⟨map (C := C) 0 default 0,
+      closedCell_subset_complex 0 default (map_zero_mem_closedCell _ _)⟩) := by
+  have hA : (skeletonLT C ((n : ℕ∞) + 1) : Set X) = {map (C := C) 0 default 0} := by
+    rw [skeletonLT_eq_insert_of_isEmpty_cell C n hcell, insert_empty_eq]
+  have hAC : {map (C := C) 0 default 0} ⊆ C :=
+    hA ▸ (skeletonLT C ((n : ℕ∞) + 1)).subset_complex
+  exact (surjective_homotopyGroupMap_skeletonLT hN hA hAC ⟨_, mem_singleton _⟩).subsingleton
+
+variable (C) in
+/-- **A CW complex with a single `0`-cell is path connected.** -/
+theorem pathConnectedSpace_of_unique_cell_zero : PathConnectedSpace C :=
+  (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) _).2
+    (subsingleton_homotopyGroup_map_zero_of_isEmpty_cell (n := 0) (fun _ _ _ ↦ by omega)
+      (by simp))
+
+/-- **A CW complex with a single `0`-cell and no cells in the dimensions `1, …, n` is
+`n`-connected** (Hatcher, Corollary 4.12): the homotopy group `πₖ(C, x)` is trivial at every point
+`x`, where `k = Nat.card N ≤ n`. -/
+theorem subsingleton_homotopyGroup_of_isEmpty_cell {N : Type v} [Finite N]
+    (hcell : ∀ m, 0 < m → m ≤ n → IsEmpty (cell C m)) (hN : Nat.card N ≤ n) (x : C) :
+    Subsingleton (HomotopyGroup N C x) :=
+  have := pathConnectedSpace_of_unique_cell_zero C
+  subsingleton_homotopyGroup_of_pathConnectedSpace
+    (subsingleton_homotopyGroup_map_zero_of_isEmpty_cell hcell hN)
+
+end Absolute
 
 end TauCeti

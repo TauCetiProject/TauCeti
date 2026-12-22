@@ -266,10 +266,10 @@ the open star retraction of the barycentric subdivision onto the full subcomplex
 faces of `P`, transported along the subdivision homeomorphism. -/
 def openSimplicialNeighborhoodRetraction :
     C(K.openSimplicialNeighborhood P, {y : Realization K | y.val.support ∈ P}) :=
-  (fullHomeomorph K P : C(_, _)).comp
+  (fullHomeomorph K P).toContinuousMap.comp
     (((TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex).openStarRetraction {σ : Face K | σ.val ∈ P}).comp
-        ((openStarHomeomorph K P).symm : C(_, _)))
+        (openStarHomeomorph K P).symm.toContinuousMap)
 
 /-- The retraction commutes with the subdivision homeomorphism: on the image of a point of the
 open star of the face-vertices of `P`, it is the image of the open star retraction. -/
@@ -285,7 +285,7 @@ theorem openSimplicialNeighborhoodRetraction_barycentricSubdivisionRealizationMa
         ((TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
           K.toPreAbstractSimplicialComplex).openStarRetraction {σ : Face K | σ.val ∈ P} x) := by
   simp only [openSimplicialNeighborhoodRetraction, ContinuousMap.comp_apply,
-    ContinuousMap.coe_ofClass, openStarHomeomorph_symm_mk, Homeomorph.subtype_apply_coe,
+    Homeomorph.coe_toContinuousMap, openStarHomeomorph_symm_mk, Homeomorph.subtype_apply_coe,
     barycentricSubdivisionRealizationHomeomorph_apply]
 
 /-- The retraction fixes the polyhedron of `P`. -/
@@ -300,7 +300,7 @@ theorem openSimplicialNeighborhoodRetraction_inclusion
         ((fullHomeomorph K P).symm y) :=
     Subtype.ext (by simp)
   simp only [openSimplicialNeighborhoodRetraction, ContinuousMap.comp_apply,
-    ContinuousMap.coe_ofClass, hx, openStarRetraction_inclusion, Homeomorph.apply_symm_apply]
+    Homeomorph.coe_toContinuousMap, hx, openStarRetraction_inclusion, Homeomorph.apply_symm_apply]
 
 /-- **The open simplicial neighbourhood of a subcomplex deformation retracts onto it.** At time
 `t` a point is moved to the subdivision homeomorphism image of the open star deformation, at time

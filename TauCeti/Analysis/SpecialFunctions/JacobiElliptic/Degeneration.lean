@@ -52,7 +52,7 @@ theorem tendsto_jacobiAm_nhdsLT_one (u : ℝ) :
     simpa using (tendsto_const_nhds (x := u)).dist hF
   refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' ?_ ?_ herr)
   · exact Eventually.of_forall fun _ ↦ dist_nonneg
-  · filter_upwards [eventually_sq_lt_one_nhdsLT_one] with k hk
+  · filter_upwards [eventually_pow_lt_one_nhdsLT_one two_ne_zero] with k hk
     simpa only [NNReal.coe_one, one_mul, jacobiAm_legendreF hk] using
       (lipschitzWith_jacobiAm k).dist_le_mul u (legendreF (arcsin (tanh u)) k)
 

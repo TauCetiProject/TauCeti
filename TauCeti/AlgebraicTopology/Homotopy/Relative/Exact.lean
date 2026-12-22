@@ -87,7 +87,7 @@ namespace RelGenLoop
 `{0} × I^N` is constant at the basepoint. -/
 def ofGenLoop (γ : Ω^ (Option N) X.pair.fst (X.pair.map X.basepoint)) : RelGenLoop N X :=
   mk ((γ : C(I^(Option N), X.pair.fst)).comp
-      ((piOptionEquivProdHomeomorph fun _ : Option N => I).symm : C(I × (I^N), I^(Option N))))
+      (piOptionEquivProdHomeomorph fun _ : Option N => I).symm.toContinuousMap)
     (fun _ => mem_range.2 ⟨X.basepoint, by
       simpa using (γ.property _ <| piOptionEquivProdHomeomorph_symm_mem_boundary <|
         Cube.mk_zero_mem_prodBoundary _).symm⟩)
@@ -272,7 +272,8 @@ theorem exists_homotopic_map_of_homotopic_const
     ∃ α : Ω^ (Option N) X.pair.snd X.basepoint,
       GenLoop.Homotopic γ (GenLoop.map X.pair.map.hom rfl α) := by
   obtain ⟨q, ⟨H⟩, hq⟩ := exists_homotopicRel_of_homotopic_const h
-  let e : C(I^(Option N), I × (I^N)) := piOptionEquivProdHomeomorph fun _ : Option N => I
+  let e : C(I^(Option N), I × (I^N)) :=
+    (piOptionEquivProdHomeomorph fun _ : Option N => I).toContinuousMap
   have hb {y : I^(Option N)} (hy : y ∈ Cube.boundary (Option N)) : e y ∈ Cube.prodBoundary N :=
     piOptionEquivProdHomeomorph_mem_prodBoundary_iff.2 hy
   have hγ (y : I^(Option N)) : ofGenLoop γ (e y) = γ y := by

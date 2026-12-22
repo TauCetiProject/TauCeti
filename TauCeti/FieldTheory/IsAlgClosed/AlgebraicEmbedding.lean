@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.Algebra.Algebra.Hom.Rat
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
+import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.FieldTheory.Normal.Embeddings
 
 /-!
@@ -28,6 +29,12 @@ of `ℂ` of finite degree over `ℚ` is the restriction of an automorphism of `�
   algebraic intermediate field of `Ω / F` extends to an `F`-automorphism of `Ω`.
 * `IntermediateField.exists_ringEquiv_apply_eq_of_isAlgebraic`: the same for ring
   homomorphisms of algebraic subfields of a field of characteristic zero, over `ℚ`.
+* `IntermediateField.normal_iff_forall_map_le_of_isAlgebraic`: an algebraic intermediate field of
+  `Ω / F` is normal over `F` iff every `F`-automorphism of `Ω` maps it into itself.
+* `AlgHom.exists_algEquiv_comp_eq_of_isAlgebraic`: any two `F`-embeddings into `Ω` of an algebraic
+  extension of `F` differ by an `F`-automorphism of `Ω`, and
+  `RingHom.exists_ringEquiv_comp_eq_of_isAlgebraic` is the same over `ℚ` for ring homomorphisms. For
+  `Ω = ℂ`, `Aut(ℂ)` acts transitively on the complex embeddings of a number field.
 -/
 
 public section
@@ -66,4 +73,55 @@ theorem exists_ringEquiv_apply_eq_of_isAlgebraic [CharZero Ω] (K : Intermediate
   obtain ⟨τ, hτ⟩ := exists_algEquiv_apply_eq_of_isAlgebraic K φ.toRatAlgHom
   exact ⟨τ.toRingEquiv, hτ⟩
 
+/-- **Normality inside an algebraically closed field.** An intermediate field `K` of `Ω / F`,
+algebraic over `F`, is normal over `F` exactly when every `F`-automorphism of `Ω` maps `K` into
+itself. For `Ω = ℂ`, a subfield of `ℂ` of finite degree over `ℚ` is normal over `ℚ` iff it is
+stable under `Aut(ℂ)`. Unlike `IntermediateField.normal_iff_forall_map_le'`, `Ω` need not be
+normal (that is, algebraic) over `F`. -/
+theorem normal_iff_forall_map_le_of_isAlgebraic (K : IntermediateField F Ω)
+    [Algebra.IsAlgebraic F K] : Normal F K ↔ ∀ σ : Ω ≃ₐ[F] Ω, K.map (σ : Ω →ₐ[F] Ω) ≤ K := by
+  refine ⟨fun _ σ ↦ ?_, fun h ↦ ?_⟩
+  · rintro _ ⟨y, hy, rfl⟩
+    rw [← AlgHom.fieldRange_of_normal ((σ : Ω →ₐ[F] Ω).comp K.val)]
+    exact ⟨⟨y, hy⟩, rfl⟩
+  · -- `K` is its own normal closure in `Ω`, since every `F`-embedding of `K` extends to `Ω`.
+    have hK : normalClosure F K Ω = K := by
+      refine le_antisymm (normalClosure_le_iff.mpr fun f ↦ ?_) (le_normalClosure K)
+      obtain ⟨σ, hσ⟩ := exists_algEquiv_apply_eq_of_isAlgebraic K f
+      rintro _ ⟨y, rfl⟩
+      exact hσ y ▸ h σ ⟨y, y.property, rfl⟩
+    exact hK ▸ TauCeti.normal_normalClosure_of_isAlgClosed
+
 end IntermediateField
+
+namespace AlgHom
+
+variable {F Ω : Type*} [Field F] [Field Ω] [IsAlgClosed Ω] [Algebra F Ω]
+
+/-- **Embeddings of an algebraic extension are conjugate.** Two `F`-embeddings of an algebraic
+extension `K` of `F` into an algebraically closed field `Ω` differ by an `F`-automorphism of
+`Ω`. -/
+theorem exists_algEquiv_comp_eq_of_isAlgebraic {K : Type*} [Field K] [Algebra F K]
+    [Algebra.IsAlgebraic F K] (φ ψ : K →ₐ[F] Ω) :
+    ∃ τ : Ω ≃ₐ[F] Ω, (τ : Ω →ₐ[F] Ω).comp φ = ψ := by
+  have : Algebra.IsAlgebraic F φ.fieldRange := φ.equivFieldRange.isAlgebraic
+  obtain ⟨τ, hτ⟩ := IntermediateField.exists_algEquiv_apply_eq_of_isAlgebraic φ.fieldRange
+    (ψ.comp φ.equivFieldRange.symm.toAlgHom)
+  exact ⟨τ, AlgHom.ext fun x ↦ by simpa using hτ (φ.equivFieldRange x)⟩
+
+end AlgHom
+
+namespace RingHom
+
+variable {Ω : Type*} [Field Ω] [IsAlgClosed Ω] [CharZero Ω]
+
+/-- **Ring embeddings of an algebraic extension of `ℚ` are conjugate.** Two ring homomorphisms
+from a field algebraic over `ℚ` to an algebraically closed field `Ω` of characteristic zero differ
+by a ring automorphism of `Ω`. For `Ω = ℂ`, the automorphisms of `ℂ` act transitively on the
+complex embeddings of a number field. -/
+theorem exists_ringEquiv_comp_eq_of_isAlgebraic {K : Type*} [Field K] [CharZero K]
+    [Algebra.IsAlgebraic ℚ K] (φ ψ : K →+* Ω) : ∃ τ : Ω ≃+* Ω, (τ : Ω →+* Ω).comp φ = ψ := by
+  obtain ⟨τ, hτ⟩ := φ.toRatAlgHom.exists_algEquiv_comp_eq_of_isAlgebraic ψ.toRatAlgHom
+  exact ⟨τ.toRingEquiv, RingHom.ext fun x ↦ AlgHom.congr_fun hτ x⟩
+
+end RingHom

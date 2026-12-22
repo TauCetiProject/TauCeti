@@ -46,6 +46,11 @@ variable [Finite ι] {L : Type*} [Field L] [Algebra ℚ L] (D : ι → ℤ)
   (hroot : ∀ i, root i ^ 2 =
     algebraMap ℚ L ((primeDiscriminantRadicand (D i) : ℤ) : ℚ))
 
+-- The `ℚ`-action on the Galois groups below is the algebra action of `adjoin ℚ (Set.range root)`,
+-- not the `ℚ`-action of a subfield: for an arbitrary `Algebra ℚ L` the two agree only
+-- propositionally.
+attribute [local instance 2000] Algebra.toSMul
+
 /-- **The Galois group from prime-discriminant radicands is `(ℤ/2)ⁿ`.** For an injective
 family of prime discriminants `D : ι → ℤ` which does not contain all three even prime
 discriminants `-4`, `8`, and `-8`, and chosen roots of their squarefree radicands, the Galois

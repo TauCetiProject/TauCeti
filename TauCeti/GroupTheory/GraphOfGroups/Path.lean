@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GraphOfGroups.Presentation
 public import TauCeti.Combinatorics.Graph.Serre.Path.Group
-public import TauCeti.Combinatorics.Quiver.PathWeight
+public import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Paths in a graph of groups and the fundamental group at a vertex
@@ -275,6 +275,20 @@ theorem dart_αArrow_ωArrow {a b : Γ.V} (e : a ⟶ b) (c : 𝔸.edgeGroup (Γ.
   rw [inv_mul_cancel_right]
   exact .refl _
 
+/-- A dart followed by its reverse cancels between vertex group letters: the letters
+`x, e, y, x', e⁻¹, y'` with `y x' = 1` are homotopic to the letter `x y'`. The reverse dart is
+given as any dart `e'` equal to `e⁻¹`. -/
+theorem dart_comp_reverse_of_mul_eq_one {a b : Γ.V} (e : a ⟶ b) {e' : b ⟶ a}
+    (he : e' = Quiver.reverse e) (x : 𝔸.vertexGroup a) {y x' : 𝔸.vertexGroup b}
+    (y' : 𝔸.vertexGroup a) (h : y * x' = 1) :
+    Homotopic ((((ofVertex x).cons (Letter.dart e)).cons (Letter.vertex y)).comp
+      (((ofVertex x').cons (Letter.dart e')).cons (Letter.vertex y'))) (ofVertex (x * y')) := by
+  subst he
+  simp only [ofVertex_eq_nil_cons, Quiver.Path.comp_cons, Quiver.Path.comp_nil]
+  refine ((((Homotopic.mul _ y x').cons _).cons _).trans ?_).trans (.mul _ x y')
+  rw [h]
+  exact (((Homotopic.one _).cons _).cons _).trans ((Homotopic.dart_reverse _ e).cons _)
+
 /-- The vertex group letter `1` is homotopic to the empty path. -/
 theorem ofVertex_one {a : Γ.V} : Homotopic (ofVertex (1 : 𝔸.vertexGroup a)) Quiver.Path.nil :=
   .one .nil
@@ -326,7 +340,20 @@ theorem comp_left_iff {p : 𝔸.Path x y} {q r : 𝔸.Path y z} :
   rw [Quiver.Path.nil_comp, Quiver.Path.nil_comp] at hq hr
   exact hq.symm.trans ((h.comp_left p.reverse).trans hr)
 
+/-- Transporting the endpoints of homotopic paths along equalities gives homotopic paths. -/
+theorem cast {x' y' : 𝔸.LetterVertex} (hx : x = x') (hy : y = y') {p q : 𝔸.Path x y}
+    (h : Homotopic p q) : Homotopic (Quiver.Path.cast hx hy p) (Quiver.Path.cast hx hy q) := by
+  subst hx hy
+  simpa only [Quiver.Path.cast_rfl_rfl] using h
+
 end Homotopic
+
+/-- Transporting a vertex group letter along an equality of vertices transports the element. -/
+theorem cast_ofVertex {a a' : Γ.V} (h : a = a') (g : 𝔸.vertexGroup a) :
+    Quiver.Path.cast (congrArg LetterVertex.mk h) (congrArg LetterVertex.mk h) (ofVertex g) =
+      ofVertex (MulEquiv.cast (M := 𝔸.vertexGroup) h g) := by
+  subst h
+  simp [MulEquiv.cast_apply]
 
 /-- A path is homotopic to `r p⁻¹` exactly when its concatenation with `p` is homotopic to `r`. -/
 theorem homotopic_comp_reverse_iff {x y z : 𝔸.LetterVertex} {q : 𝔸.Path x y} {p : 𝔸.Path y z}

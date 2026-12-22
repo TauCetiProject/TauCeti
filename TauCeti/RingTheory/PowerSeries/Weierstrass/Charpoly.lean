@@ -39,6 +39,9 @@ distinguished polynomial of a torsion module `O⟦T⟧ ⧸ (g)` off the action o
 (NSW (5.3.1)–(5.3.4)): `O⟦T⟧ ⧸ (g)` is free over `O` of rank the degree of the distinguished
 factor of `g`, and `T` acts on it with characteristic polynomial that distinguished factor.
 
+The degree of the distinguished factor is the order of the reduction of `g`, which is therefore
+the rank of `A⟦X⟧ ⧸ (g)`.
+
 ## Main definitions
 
 * `PowerSeries.IsWeierstrassFactorizationAt.powerBasis`: the power basis of `A⟦X⟧ ⧸ (g)` over `A`
@@ -61,6 +64,10 @@ factor of `g`, and `T` acts on it with characteristic polynomial that distinguis
   the distinguished factor `PowerSeries.weierstrassDistinguished g`.
 * `Polynomial.IsDistinguishedAt.isWeierstrassFactorizationAt`: a distinguished polynomial is its
   own Weierstrass factorization, so the results apply to `A⟦X⟧ ⧸ (f)` for distinguished `f`.
+* `PowerSeries.free_quotient_of_map_residue_ne_zero` and
+  `PowerSeries.finrank_quotient_eq_toNat_order_map`: over a complete local ring, if the reduction
+  of `g` modulo the maximal ideal is nonzero, then `A⟦X⟧ ⧸ (g)` is free of rank the order of that
+  reduction.
 
 ## References
 
@@ -186,5 +193,24 @@ theorem charpoly_lmul_mk_X_eq_weierstrassDistinguished [IsLocalRing A]
     (Algebra.lmul A (A⟦X⟧ ⧸ Ideal.span {g}) (Ideal.Quotient.mk _ X)).charpoly =
       g.weierstrassDistinguished hg :=
   (g.isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit hg).charpoly_lmul_mk_X
+
+section IsLocalRing
+
+variable [IsLocalRing A] [IsAdicComplete (IsLocalRing.maximalIdeal A) A] {g : A⟦X⟧}
+
+/-- Over a complete local ring, if the reduction of `g` modulo the maximal ideal is nonzero, then
+`A⟦X⟧ ⧸ (g)` is a free `A`-module. -/
+theorem free_quotient_of_map_residue_ne_zero (hg : g.map (IsLocalRing.residue A) ≠ 0) :
+    Module.Free A (A⟦X⟧ ⧸ Ideal.span {g}) :=
+  (g.isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit hg).free_quotient
+
+/-- Over a complete local ring, if the reduction of `g` modulo the maximal ideal is nonzero, then
+`A⟦X⟧ ⧸ (g)` is free of rank the order of that reduction. -/
+theorem finrank_quotient_eq_toNat_order_map (hg : g.map (IsLocalRing.residue A) ≠ 0) :
+    Module.finrank A (A⟦X⟧ ⧸ Ideal.span {g}) = (g.map (IsLocalRing.residue A)).order.toNat := by
+  have H := g.isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit hg
+  rw [H.finrank_quotient, H.natDegree_eq_toNat_order_map]
+
+end IsLocalRing
 
 end PowerSeries

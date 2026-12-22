@@ -369,7 +369,8 @@ theorem exists_norm_iteratedFDeriv_japaneseBracketCpow_le_div_pow (N : ℕ) :
               Real.rpow_le_rpow_of_exponent_le (by nlinarith [sq_nonneg ‖ξ‖]) (by linarith)
           _ ≤ 1 / ‖ξ‖ ^ k := by
             simpa [add_comm, one_div] using
-              norm_sq_add_rpow_div_two_le zero_le_one hξ (neg_nonpos.2 (Nat.cast_nonneg k))
+              norm_sq_add_rpow_div_two_le zero_le_one (norm_ne_zero_iff.2 hξ)
+                (neg_nonpos.2 (Nat.cast_nonneg k))
     _ = _ := by
         push_cast
         ring

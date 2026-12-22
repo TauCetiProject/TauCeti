@@ -1,0 +1,249 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mixed
+public import TauCeti.Analysis.MvPolynomial.NewtonMaclaurin
+import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Convex.SpectralFunction
+import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.TopPower
+import TauCeti.Analysis.PDE.FullyNonlinear.HessianCone
+import TauCeti.Analysis.PDE.FullyNonlinear.HessianCone.Concave
+
+/-!
+# Gårding's mixed inequality for (1,1)-forms
+
+Let `E` be a complex inner product space of dimension `n`, with `ω` the Kähler form of
+multiplication by `i`, and let `M_k` be the polarization of `α ↦ σ_k(λ[α])` on real (1,1)-forms
+(`TauCeti.AlmostComplexStructure.mixedEsymm`). **Gårding's mixed inequality** says that for
+`λ[α]` in the closure of `Γ_k` and `λ[β] ∈ Γ_k`
+
+`M_k(α, β, …, β) ≥ σ_k(λ[α]) ^ (1 / k) · σ_k(λ[β]) ^ ((k - 1) / k)`,
+
+so that, by the mixed form identity
+`α ∧ β ^ (k - 1) ∧ ω ^ (n - k) = (k! (n - k)! / n!) · M_k(α, β, …, β) · ω ^ n`
+(`TauCeti.AlmostComplexStructure.wedge_wedgeProd_wedgePow_ofComplexModule`),
+
+`α ∧ β ^ (k - 1) ∧ ω ^ (n - k) ≥ (k! (n - k)! / n!) · σ_k(λ[α]) ^ (1 / k) ·
+  σ_k(λ[β]) ^ ((k - 1) / k) · ω ^ n`
+
+on every tuple on which `ω ^ n` is nonnegative.
+
+The proof is the first-order form of a concavity. The function `F(γ) = σ_k(λ[γ]) ^ (1 / k)` is
+concave along segments of forms with eigenvalues in `Γ_k`: `σ_k ^ (1 / k)` is concave on `Γ_k`
+(`TauCeti.concaveOn_esymm_rpow`), and a concave symmetric function of the eigenvalues is concave
+in the operator (`LinearMap.IsSymmetric.le_apply_eigenvalues_smul_add_smul`). So
+`g(t) = F(β + t (α - β))` lies above its chord on `[0, 1]`, and its right derivative at `0` is at
+least `F(α) - F(β)`. By `M_k` as a derivative
+(`TauCeti.AlmostComplexStructure.hasDerivAt_esymm_relEigenvalues_add_smul_cons`) and
+multilinearity, `g'(0) = σ_k(λ[β]) ^ (1 / k - 1) · (M_k(α, β, …, β) - σ_k(λ[β]))`, and the
+inequality follows for `λ[α] ∈ Γ_k`. For `λ[α]` in the closure, apply it to `α + ε ω`, whose
+eigenvalues `λ[α] + ε` lie in `Γ_k`, and let `ε → 0⁺`.
+
+## Main results
+
+All results are in the namespace `TauCeti.AlmostComplexStructure`.
+
+* `rpow_mul_rpow_le_mixedEsymm_cons`: Gårding's mixed inequality for `M_k`, `λ[α], λ[β] ∈ Γ_k`.
+* `rpow_mul_rpow_le_mixedEsymm_cons_of_mem_closure`: the same for `λ[α]` in the closure of
+  `Γ_k`.
+* `rpow_mul_rpow_mul_wedgePow_le_wedge_wedgeProd_cons`: its form version,
+  `α ∧ β ^ (k - 1) ∧ ω ^ (n - k) ≥ (k! (n - k)! / n!) σ_k(λ[α]) ^ (1 / k)
+  σ_k(λ[β]) ^ ((k - 1) / k) ω ^ n`.
+
+## References
+
+* S. Dinew and S. Kołodziej, *A priori estimates for complex Hessian equations*, Anal. PDE 7
+  (2014), read as arXiv:1112.3063v1 (Gårding's inequality for the mixed forms, lines 165–172,
+  and Proposition 1.7, lines 259–263).
+-/
+
+public section
+
+noncomputable section
+
+open Module ContinuousAlternatingMap Complex MvPolynomial Filter Topology
+
+namespace TauCeti.AlmostComplexStructure
+
+attribute [local instance] InnerProductSpace.complexToReal
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
+
+/-- The chord inequality for `γ ↦ σ_{m+1}(λ[γ]) ^ (1 / (m + 1))` on the segment from `β` to `α`,
+from its concavity on the forms with eigenvalues in `Γ_{m+1}`. -/
+private theorem chord_le_rpow_esymm {n m : ℕ} (hn : finrank ℂ E = n) {α β : realOneOneForms E}
+    (hα : (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn ∈
+      hessianCone n (m + 1))
+    (hβ : (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn ∈
+      hessianCone n (m + 1)) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    (1 - t) * eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn)
+          (esymm (Fin n) ℝ (m + 1)) ^ ((m + 1 : ℕ) : ℝ)⁻¹ +
+        t * eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn)
+          (esymm (Fin n) ℝ (m + 1)) ^ ((m + 1 : ℕ) : ℝ)⁻¹ ≤
+      eval ((isSymm_hermitianSesqForm
+          (realOneOneForms_apply_I_smul (β + t • (α - β)))).relEigenvalues hn)
+          (esymm (Fin n) ℝ (m + 1)) ^ ((m + 1 : ℕ) : ℝ)⁻¹ := by
+  rw [LinearMap.IsSymm.relEigenvalues_def] at hα hβ
+  have hconc := LinearMap.IsSymmetric.le_apply_eigenvalues_smul_add_smul
+    (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).isSymmetric_toSesqForm_symm
+    (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).isSymmetric_toSesqForm_symm hn
+    (fun σ μ hμ ↦ comp_perm_mem_hessianCone σ hμ)
+    (fun σ μ _ ↦ by rw [eval_comp_perm_esymm])
+    (concaveOn_esymm_rpow n (m + 1)) hβ hα (sub_nonneg.2 ht1) ht0 (by ring)
+  have hline : β + t • (α - β) = (1 - t) • β + t • α := by module
+  rw [hline, relEigenvalues_smul_add_smul hn β α (1 - t) t, LinearMap.IsSymm.relEigenvalues_def,
+    LinearMap.IsSymm.relEigenvalues_def]
+  exact hconc
+
+/-- Multilinearity of `M_{m+1}` in its first slot: `M(α - β, β, …, β) = M(α, β, …, β) -
+σ_{m+1}(λ[β])`. -/
+private theorem mixedEsymm_cons_sub {n m : ℕ} (hn : finrank ℂ E = n) (α β : realOneOneForms E) :
+    mixedEsymm hn (Fin.cons (α - β) fun _ : Fin m ↦ β) =
+      mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) -
+        eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn)
+          (esymm (Fin n) ℝ (m + 1)) := by
+  have hβ : (Fin.cons β fun _ : Fin m ↦ β : Fin (m + 1) → realOneOneForms E) = fun _ ↦ β :=
+    funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
+  rw [eq_sub_iff_add_eq, ← mixedEsymm_const, ← hβ, ← mixedEsymm_cons_add, sub_add_cancel α β]
+
+/-- **Gårding's mixed inequality.** On a complex inner product space of dimension `n`, real
+(1,1)-forms `α` and `β` with `λ[α], λ[β] ∈ Γ_{m+1}` satisfy
+`σ_{m+1}(λ[α]) ^ (1 / (m + 1)) · σ_{m+1}(λ[β]) ^ (m / (m + 1)) ≤ M_{m+1}(α, β, …, β)`. -/
+theorem rpow_mul_rpow_le_mixedEsymm_cons {n m : ℕ} (hn : finrank ℂ E = n)
+    {α β : realOneOneForms E}
+    (hα : (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn ∈
+      hessianCone n (m + 1))
+    (hβ : (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn ∈
+      hessianCone n (m + 1)) :
+    eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn)
+          (esymm (Fin n) ℝ (m + 1)) ^ ((m + 1 : ℕ) : ℝ)⁻¹ *
+        eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn)
+          (esymm (Fin n) ℝ (m + 1)) ^ (1 - ((m + 1 : ℕ) : ℝ)⁻¹) ≤
+      mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) := by
+  set c : ℝ := ((m + 1 : ℕ) : ℝ)⁻¹ with hc
+  set P : realOneOneForms E → ℝ := fun γ ↦
+    eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul γ)).relEigenvalues hn)
+      (esymm (Fin n) ℝ (m + 1))
+  have hPβ : 0 < P β := mem_hessianCone.1 hβ (m + 1) (Finset.mem_Icc.2 ⟨by omega, le_rfl⟩)
+  set g : ℝ → ℝ := fun t ↦ P (β + t • (α - β)) ^ c with hg
+  -- The derivative of `g` at `0`.
+  have hderiv : HasDerivAt g
+      ((m + 1) * mixedEsymm hn (Fin.cons (α - β) fun _ : Fin m ↦ β) * c * P β ^ (c - 1)) 0 := by
+    have hβ0 : β + (0 : ℝ) • (α - β) = β := by simp
+    have h := (hasDerivAt_esymm_relEigenvalues_add_smul_cons (m := m) hn (α - β) β).rpow_const
+      (p := c) (Or.inl (by rw [hβ0]; exact hPβ.ne'))
+    rw [hβ0] at h
+    exact h
+  -- The right derivative at `0` is at least the slope of the chord over `[0, 1]`.
+  have hg0 : g 0 = P β ^ c := by simp [hg]
+  have hslope := hderiv.hasDerivWithinAt.sub_le_of_chord_le (A := P α ^ c) fun t ht ↦ by
+    rw [hg0]
+    exact chord_le_rpow_esymm hn hα hβ ht.1.le ht.2.le
+  have hsub : mixedEsymm hn (Fin.cons (α - β) fun _ : Fin m ↦ β) =
+      mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) - P β := mixedEsymm_cons_sub hn α β
+  rw [hg0] at hslope
+  rw [hsub] at hslope
+  -- Clear the factor `P β ^ (c - 1)`.
+  have hm : ((m : ℝ) + 1) * c = 1 := by rw [hc]; push_cast; field_simp
+  have hpow : P β ^ (c - 1) * P β ^ (1 - c) = 1 := by
+    rw [← Real.rpow_add hPβ]; simp
+  have hpow' : P β ^ c * P β ^ (1 - c) = P β := by
+    rw [← Real.rpow_add hPβ]; simp
+  have hpos : 0 < P β ^ (1 - c) := Real.rpow_pos_of_pos hPβ _
+  have := mul_le_mul_of_nonneg_right hslope hpos.le
+  calc P α ^ c * P β ^ (1 - c)
+      = (P α ^ c - P β ^ c) * P β ^ (1 - c) + P β := by linear_combination hpow'
+    _ ≤ (m + 1) * (mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) - P β) * c * P β ^ (c - 1) *
+          P β ^ (1 - c) + P β := by linarith
+    _ = mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) := by
+      linear_combination (mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) - P β) *
+        ((m + 1) * c * hpow + hm)
+
+/-- **Gårding's mixed inequality on the closed cone.** On a complex inner product space of
+dimension `n`, real (1,1)-forms `α` and `β` with `λ[α]` in the closure of `Γ_{m+1}` and
+`λ[β] ∈ Γ_{m+1}` satisfy
+`σ_{m+1}(λ[α]) ^ (1 / (m + 1)) · σ_{m+1}(λ[β]) ^ (m / (m + 1)) ≤ M_{m+1}(α, β, …, β)`. -/
+theorem rpow_mul_rpow_le_mixedEsymm_cons_of_mem_closure {n m : ℕ} (hn : finrank ℂ E = n)
+    {α β : realOneOneForms E}
+    (hα : (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn ∈
+      closure (hessianCone n (m + 1)))
+    (hβ : (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn ∈
+      hessianCone n (m + 1)) :
+    eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn)
+          (esymm (Fin n) ℝ (m + 1)) ^ ((m + 1 : ℕ) : ℝ)⁻¹ *
+        eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn)
+          (esymm (Fin n) ℝ (m + 1)) ^ (1 - ((m + 1 : ℕ) : ℝ)⁻¹) ≤
+      mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) := by
+  set ω₀ := kahlerRealOneOneForm E
+  set μ := (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn
+  set B := eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn)
+    (esymm (Fin n) ℝ (m + 1)) ^ (1 - ((m + 1 : ℕ) : ℝ)⁻¹)
+  have hkn : m + 1 ≤ n := by
+    by_contra h
+    rw [hessianCone_eq_empty (by omega)] at hβ
+    exact hβ
+  -- For `ε > 0`, `α + ε ω` has eigenvalues `λ[α] + ε ∈ Γ_{m+1}`.
+  have hε (ε : ℝ) (hε : 0 < ε) :
+      eval (μ + fun _ ↦ ε) (esymm (Fin n) ℝ (m + 1)) ^ ((m + 1 : ℕ) : ℝ)⁻¹ * B ≤
+        mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) +
+          ε * mixedEsymm hn (Fin.cons ω₀ fun _ : Fin m ↦ β) := by
+    have hmem : μ + (fun _ ↦ ε) ∈ hessianCone n (m + 1) := by
+      have hx : (fun _ ↦ ε : Fin n → ℝ) ∈ hessianCone n (m + 1) :=
+        mem_hessianCone_of_pos (fun _ ↦ hε) hkn
+      rw [← gardingCone_esymm_eq_hessianCone] at hx ⊢
+      rw [← gardingCone_esymm_eq_hessianCone] at hα
+      rw [add_comm μ]
+      have hhyp : IsHyperbolic (esymm (Fin n) ℝ (m + 1)) (m + 1) 1 :=
+        isHyperbolic_esymm (by simpa using hkn)
+      exact hhyp.add_mem_gardingCone_of_mem_closure hx hα
+    have h := rpow_mul_rpow_le_mixedEsymm_cons hn (α := α + ε • ω₀) (β := β)
+      (by rw [relEigenvalues_add_smul_kahlerRealOneOneForm]; exact hmem) hβ
+    rwa [relEigenvalues_add_smul_kahlerRealOneOneForm, mixedEsymm_cons_add,
+      mixedEsymm_cons_smul] at h
+  -- Let `ε → 0⁺`.
+  have hcont : Continuous fun ε : ℝ ↦
+      eval (μ + fun _ ↦ ε) (esymm (Fin n) ℝ (m + 1)) ^ ((m + 1 : ℕ) : ℝ)⁻¹ * B :=
+    (((continuous_eval _).comp
+      (continuous_const.add (continuous_pi fun _ ↦ continuous_id))).rpow_const
+        fun _ ↦ Or.inr (by positivity)).mul continuous_const
+  have hcont' : Continuous fun ε : ℝ ↦ mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) +
+      ε * mixedEsymm hn (Fin.cons ω₀ fun _ : Fin m ↦ β) := by fun_prop
+  have h := le_of_tendsto_of_tendsto ((hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s :=
+    Set.Ioi 0))) ((hcont'.tendsto 0).mono_left nhdsWithin_le_nhds)
+    (eventually_nhdsWithin_of_forall fun ε (hε' : 0 < ε) ↦ hε ε hε')
+  have h0 : (μ + fun _ ↦ (0 : ℝ)) = μ := by ext; simp
+  simpa [h0] using h
+
+/-- **Gårding's mixed inequality for forms.** On a complex inner product space of dimension `n`,
+with `ω` the Kähler form of multiplication by `i`, real (1,1)-forms `α` and `β` with
+`λ[α]` in the closure of `Γ_{m+1}` and `λ[β] ∈ Γ_{m+1}` satisfy, for `(m + 1) + l = n` and on
+every tuple `v` of `2 n` vectors with `ω ^ n (v) ≥ 0`,
+`((m + 1)! l! / n!) σ_{m+1}(λ[α]) ^ (1 / (m + 1)) σ_{m+1}(λ[β]) ^ (m / (m + 1)) ω ^ n (v) ≤
+(α ∧ β ^ m ∧ ω ^ l)(v)`, where `α ∧ β ^ m` is the wedge product of the family `(α, β, …, β)`. -/
+theorem rpow_mul_rpow_mul_wedgePow_le_wedge_wedgeProd_cons {n m l : ℕ}
+    (hn : finrank ℂ E = n) (hml : m + 1 + l = n) {α β : realOneOneForms E}
+    (hα : (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn ∈
+      closure (hessianCone n (m + 1)))
+    (hβ : (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn ∈
+      hessianCone n (m + 1))
+    (v : Fin (2 * n) → E)
+    (hv : 0 ≤ (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow n v) :
+    ((m + 1).factorial * l.factorial / n.factorial *
+        (eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn)
+            (esymm (Fin n) ℝ (m + 1)) ^ ((m + 1 : ℕ) : ℝ)⁻¹ *
+          eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn)
+            (esymm (Fin n) ℝ (m + 1)) ^ (1 - ((m + 1 : ℕ) : ℝ)⁻¹))) *
+        (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow n v ≤
+      wedge (wedgeProd fun i ↦ ((Fin.cons α fun _ : Fin m ↦ β : Fin (m + 1) → realOneOneForms E) i :
+          E [⋀^Fin 2]→L[ℝ] ℝ))
+        ((alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow l)
+        (v ∘ Fin.cast (by omega)) := by
+  rw [wedge_wedgeProd_wedgePow_ofComplexModule hn hml]
+  gcongr
+  exact rpow_mul_rpow_le_mixedEsymm_cons_of_mem_closure hn hα hβ
+
+end TauCeti.AlmostComplexStructure

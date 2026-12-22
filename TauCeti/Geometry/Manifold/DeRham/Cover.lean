@@ -187,7 +187,7 @@ theorem apply_deckSubgroupQuotientProjEquivOfNormal_mk_apply [PathConnectedSpace
     (g : FundamentalGroup M x) (y : SubgroupQuotient x K) :
     f ((deckSubgroupQuotientProjEquivOfNormal x K (QuotientGroup.mk g)).val y) =
       f y - periodHom θ x (Additive.ofMul g) := by
-  induction y using Quotient.inductionOn' with | h e =>
+  induction y using Quotient.inductionOn with | h e =>
   obtain ⟨y, q⟩ := e
   have hg : pathClassIntegral θ g⁻¹.toPath = -periodHom θ x (Additive.ofMul g) := by
     simpa using map_neg (periodHom θ x) (Additive.ofMul g)

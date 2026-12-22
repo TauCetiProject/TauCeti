@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
+public import Mathlib.GroupTheory.SpecificGroups.Alternating
 
 /-!
 # The permutation model of `M₂₂`, its order, and the surjection from its presented group
@@ -61,6 +62,7 @@ The first two lists also establish double transitivity of the model on its `22` 
 ## Main declarations
 
 * `TauCeti.Sporadic.M22`: the permutation model of `M₂₂` on `22` points.
+* `TauCeti.Sporadic.M22.le_alternatingGroup`: the model consists of even permutations.
 * `TauCeti.Sporadic.M22.presentationImage`: the images of the presentation generators.
 * `TauCeti.Sporadic.M22.lift_presentationImage_toFreeGroup_eq_one`: every transcribed relator of
   the presentation of `M₂₂` evaluates to `1` at these images.
@@ -125,6 +127,12 @@ theorem M22_def : M22 = Subgroup.closure {a, b} := (rfl)
 theorem a_mem : a ∈ M22 := Subgroup.subset_closure (by simp)
 
 theorem b_mem : b ∈ M22 := Subgroup.subset_closure (by simp)
+
+/-- Both ATLAS generators of the model of `M₂₂` are even permutations, so every element of
+the model lies in the alternating group of degree `22`. -/
+theorem le_alternatingGroup : M22 ≤ alternatingGroup (Fin 22) := by
+  rw [M22_def, Subgroup.closure_le, Set.pair_subset_iff]
+  constructor <;> apply Equiv.Perm.mem_alternatingGroup.mpr <;> decide +kernel
 
 /-! ### Generator orders -/
 

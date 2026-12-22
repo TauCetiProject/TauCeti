@@ -37,6 +37,9 @@ Neumann algebra `M_f = π(A)''`: for `x ∈ M_f`, the operator `J x J` commutes 
 * `PositiveLinearMap.gnsRightNonUnitalStarAlgHom_eq_gnsConjOperator`: `πᵒᵖ(bᵒᵖ) = J π(b⋆) J`.
 * `PositiveLinearMap.gnsConjOperator_mem_commutant`: `J M_f J ⊆ M_f'`.
 * `PositiveLinearMap.gnsConj_apply_apply_gnsVector_of_mem`: `J x Ω = x⋆ Ω` for `x ∈ M_f`.
+* `PositiveLinearMap.gnsConj_apply_apply_gnsVector_of_mem_commutant`: `J R Ω = R⋆ Ω` for
+  `R ∈ M_f'`.
+* `PositiveLinearMap.gnsConjOperator_mem_gnsVonNeumannAlgebra`: `J M_f' J ⊆ M_f`.
 
 ## References
 
@@ -61,6 +64,10 @@ linear. -/
 noncomputable def gnsConjOperator :
     (f.GNS →L[ℂ] f.GNS) ≃ₗᵢ⋆[ℂ] (f.GNS →L[ℂ] f.GNS) :=
   (gnsConj f hf).conjOperator
+
+/-- Defining formula for `PositiveLinearMap.gnsConjOperator`. -/
+theorem gnsConjOperator_def : gnsConjOperator f hf = (gnsConj f hf).conjOperator :=
+  (rfl)
 
 /-- The operator `J x J` acts by `y ↦ J (x (J y))`. -/
 @[simp]
@@ -174,6 +181,73 @@ theorem gnsConj_apply_apply_gnsVector_of_mem {x : g.GNS →L[ℂ] g.GNS}
     _ = starRingEnd ℂ (inner ℂ (gnsConj g hg u) (x g.gnsVector)) := by
         rw [inner_gnsConj_gnsConj, inner_conj_symm]
     _ = inner ℂ (x u) g.gnsVector := by rw [h, inner_conj_symm]
+
+/-- **`J R Ω = R⋆ Ω` on the GNS commutant.** For a tracial positive functional on a unital
+C⋆-algebra and `R ∈ M_g'`, the modular conjugation sends `R Ω` to `R⋆ Ω`. -/
+theorem gnsConj_apply_apply_gnsVector_of_mem_commutant {R : g.GNS →L[ℂ] g.GNS}
+    (hR : R ∈ g.gnsVonNeumannAlgebra.commutant) :
+    gnsConj g hg (R g.gnsVector) = star R g.gnsVector := by
+  let ρ := g.gnsNonUnitalStarAlgHom
+  refine g.denseRange_toGNS.eq_of_inner_right ℂ fun a ↦ ?_
+  have hcomm := g.mem_gnsVonNeumannAlgebra_commutant_iff.mp (star_mem hR) (star a)
+  calc inner ℂ (g.toGNS a) (gnsConj g hg (R g.gnsVector))
+      = inner ℂ (gnsConj g hg (gnsConj g hg (g.toGNS a))) (gnsConj g hg (R g.gnsVector)) := by
+        rw [gnsConj_gnsConj]
+    _ = inner ℂ (R g.gnsVector) (g.toGNS (star a)) := by
+        rw [inner_gnsConj_gnsConj, gnsConj_apply_toGNS]
+    _ = inner ℂ g.gnsVector ((star R * ρ (star a)) g.gnsVector) := by
+        rw [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
+          ContinuousLinearMap.adjoint_inner_right]
+        simp [ρ, toGNS_apply, gnsVector_def]
+    _ = inner ℂ g.gnsVector ((ρ (star a) * star R) g.gnsVector) := by rw [← hcomm]
+    _ = inner ℂ (g.toGNS a) (star R g.gnsVector) := by
+        rw [mul_apply_eq_comp, map_star, ContinuousLinearMap.star_eq_adjoint,
+          ContinuousLinearMap.adjoint_inner_right]
+        simp [ρ, toGNS_apply, gnsVector_def]
+
+/-- **`J M_g' J ⊆ M_g`.** Conjugating an operator in the commutant `M_g'` of a tracial positive
+functional on a unital C⋆-algebra by the modular conjugation gives an element of `M_g`. -/
+theorem gnsConjOperator_mem_gnsVonNeumannAlgebra {R : g.GNS →L[ℂ] g.GNS}
+    (hR : R ∈ g.gnsVonNeumannAlgebra.commutant) :
+    gnsConjOperator g hg R ∈ g.gnsVonNeumannAlgebra := by
+  -- Show `(J R J)` commutes with every `R' ∈ M_g'` on GNS classes `[a]`, using that
+  -- `R * (J π(a) J) * R'⋆ ∈ M_g'` and applying `J (S Ω) = S⋆ Ω` for commutant operators `S`.
+  let ρ := g.gnsNonUnitalStarAlgHom
+  rw [← g.gnsVonNeumannAlgebra.commutant_commutant, VonNeumannAlgebra.mem_commutant_iff]
+  intro R' hR'; ext v
+  refine g.denseRange_toGNS.induction_on v (isClosed_eq (by fun_prop) (by fun_prop)) fun a ↦ ?_
+  let La := gnsConjOperator g hg (ρ a)
+  have hLa : La ∈ g.gnsVonNeumannAlgebra.commutant :=
+    gnsConjOperator_mem_commutant g hg (g.gnsNonUnitalStarAlgHom_mem_gnsVonNeumannAlgebra a)
+  have hprod : R * La * star R' ∈ g.gnsVonNeumannAlgebra.commutant :=
+    mul_mem (mul_mem hR hLa) (star_mem hR')
+  have h1 : R' (g.toGNS a) = ρ a (R' g.gnsVector) := by
+    rw [g.toGNS_apply, ← g.gnsNonUnitalStarAlgHom_apply_gnsVector]
+    exact (g.mem_gnsVonNeumannAlgebra_commutant_iff_apply.mp hR' a g.gnsVector).symm
+  have h2 : gnsConj g hg (R' (g.toGNS a)) = (La * star R') g.gnsVector := by
+    rw [h1, mul_apply_eq_comp,
+      ← gnsConj_apply_apply_gnsVector_of_mem_commutant g hg hR']
+    simp [La, gnsConjOperator_apply]
+  symm
+  calc (gnsConjOperator g hg R * R') (g.toGNS a)
+      = gnsConj g hg (R (gnsConj g hg (R' (g.toGNS a)))) := by
+        simp [mul_apply_eq_comp, gnsConjOperator_apply]
+    _ = gnsConj g hg ((R * La * star R') g.gnsVector) := by
+        rw [h2, ← mul_apply_eq_comp, ← mul_assoc]
+    _ = (R' * star La * star R) g.gnsVector := by
+        rw [gnsConj_apply_apply_gnsVector_of_mem_commutant g hg hprod, star_mul, star_mul,
+          star_star, mul_assoc]
+    _ = R' (gnsConj g hg (ρ (star a) (R g.gnsVector))) := by
+        have hstarLa : star La = gnsConjOperator g hg (ρ (star a)) := by
+          simp [La, ← gnsConjOperator_star, map_star]
+        rw [mul_apply_eq_comp, mul_apply_eq_comp,
+          ← gnsConj_apply_apply_gnsVector_of_mem_commutant g hg hR, hstarLa, gnsConjOperator_apply,
+          gnsConj_gnsConj]
+    _ = R' (gnsConj g hg (R (gnsConj g hg (g.toGNS a)))) := by
+        rw [g.mem_gnsVonNeumannAlgebra_commutant_iff_apply.mp hR (star a) g.gnsVector,
+          g.gnsNonUnitalStarAlgHom_apply_gnsVector, ← g.toGNS_apply, ← gnsConj_apply_toGNS]
+    _ = (R' * gnsConjOperator g hg R) (g.toGNS a) := by
+        rw [mul_apply_eq_comp, gnsConjOperator_apply]
 
 end Unital
 

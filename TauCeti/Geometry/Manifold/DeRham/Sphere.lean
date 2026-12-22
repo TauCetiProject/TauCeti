@@ -101,14 +101,16 @@ theorem subsingleton_deRhamCohomology_sphere_one (hn : 1 < n) :
   obtain ⟨v⟩ := nonempty_sphere (E := E) (m := n) Fact.out
   set U : Opens (sphere (0 : E) 1) := ⟨{v}ᶜ, isOpen_compl_singleton⟩
   set V : Opens (sphere (0 : E) 1) := ⟨{-v}ᶜ, isOpen_compl_singleton⟩
-  -- `U ⊓ V` is connected, as it is diffeomorphic to `ℝⁿ \ {0}` with `n ≥ 2`. The domain of
-  -- `stereographicPuncturedDiffeomorph v` is the open set with carrier `{v}ᶜ ∩ {-v}ᶜ`, which
-  -- `Opens.mk_inf_mk` identifies with `U ⊓ V`.
+  -- The overlap is diffeomorphic to punctured Euclidean space, which is connected for `n ≥ 2`.
   have : ConnectedSpace (U ⊓ V : Opens (sphere (0 : E) 1)) := by
-    simp only [U, V, Opens.mk_inf_mk]
+    have hUV : U ⊓ V = sphereWithoutPoles v :=
+      compl_singleton_inf_compl_singleton_neg_eq_sphereWithoutPoles v
+    rw [hUV]
     exact (stereographicPuncturedDiffeomorph v).toHomeomorph.connectedSpace_iff.mpr <|
-      isConnected_iff_connectedSpace.mp <| isConnected_compl_singleton_of_one_lt_rank
-        (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; exact_mod_cast hn) 0
+      isConnected_iff_connectedSpace.mp <| by
+        rw [coe_puncturedSpace]
+        exact isConnected_compl_singleton_of_one_lt_rank
+          (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; exact_mod_cast hn) 0
   rw [(deRhamCohomology.equivOfDiffeomorph
     (Diffeomorph.ofTop _ (compl_singleton_sup_compl_singleton_neg_eq_top v)) 1).toEquiv
       |>.subsingleton_congr]
@@ -141,7 +143,7 @@ theorem nonempty_linearEquiv_deRhamCohomology_sphere_succ [Fact (finrank ℝ E =
     (subsingleton_deRhamCohomology_sphere_compl_singleton (-v) (k + 1))
   -- Identify the intersection of the cover with the domain `{v}ᶜ ∩ {-v}ᶜ` of
   -- `stereographicPuncturedDiffeomorph v`.
-  simp only [Opens.mk_inf_mk] at e
+  rw [compl_singleton_inf_compl_singleton_neg_eq_sphereWithoutPoles v] at e
   exact ⟨(deRhamCohomology.puncturedSpaceEquivSphere (EuclideanSpace ℝ (Fin (n + 1))) n
       (k + 1)).symm ≪≫ₗ
     deRhamCohomology.equivOfDiffeomorph (stereographicPuncturedDiffeomorph v) (k + 1) ≪≫ₗ e ≪≫ₗ
@@ -215,14 +217,16 @@ private theorem finrank_deRhamCohomology_sphere_one_one [Fact (finrank ℝ E = 1
     ((stereographicDiffeomorph v).toHomeomorph.connectedSpace_iff.mpr hℝ).toPreconnectedSpace
   have : PreconnectedSpace V :=
     ((stereographicDiffeomorph (-v)).toHomeomorph.connectedSpace_iff.mpr hℝ).toPreconnectedSpace
+  have hUV : U ⊓ V = sphereWithoutPoles v :=
+    compl_singleton_inf_compl_singleton_neg_eq_sphereWithoutPoles v
   -- `U ⊓ V` is diffeomorphic to `ℝ \ {0}`, whose cohomology is that of `S⁰`.
   have h₂ : finrank ℝ (deRhamCohomology (𝓡 1) (U ⊓ V : Opens (sphere (0 : E) 1)) 0) = 2 := by
-    simp only [U, V, Opens.mk_inf_mk]
+    rw [hUV]
     rw [← (deRhamCohomology.equivOfDiffeomorph (stereographicPuncturedDiffeomorph v) 0).finrank_eq,
       (deRhamCohomology.puncturedSpaceEquivSphere (EuclideanSpace ℝ (Fin 1)) 0 0).finrank_eq]
     exact finrank_deRhamCohomology_zero_sphere_of_finrank_eq_one
   have : Nonempty (U ⊓ V : Opens (sphere (0 : E) 1)) := by
-    simp only [U, V, Opens.mk_inf_mk]
+    rw [hUV]
     exact ⟨(stereographicPuncturedDiffeomorph v).symm
       ⟨EuclideanSpace.single (0 : Fin 1) 1, by simp⟩⟩
   have : FiniteDimensional ℝ (deRhamCohomology (𝓡 1) (U ⊓ V : Opens (sphere (0 : E) 1)) 0) :=

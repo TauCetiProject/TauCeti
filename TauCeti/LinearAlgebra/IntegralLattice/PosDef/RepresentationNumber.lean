@@ -181,7 +181,7 @@ same norm of the target. -/
 theorem map_span_vectorsOfNorm (e : Isometry L M) (n : ℚ) :
     (Submodule.span ℤ (L.vectorsOfNorm n)).map (e.carrierEquiv : L →ₗ[ℤ] M) =
       Submodule.span ℤ (M.vectorsOfNorm n) := by
-  rw [Submodule.map_span, LinearEquiv.coe_coe, e.carrierEquiv_image_vectorsOfNorm]
+  rw [Submodule.map_span, LinearEquiv.coe_toLinearMap, e.carrierEquiv_image_vectorsOfNorm]
 
 /-- Spanning the lattice by vectors of a given norm is an isometry invariant. For norm two this
 says that the root sublattice is the whole lattice. -/

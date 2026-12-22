@@ -80,12 +80,8 @@ theorem exists_isProperMap_eqOn_localIndex_eq_degree (hE : finrank ℝ E = n) (h
     f.continuous.continuousOn.exists_isProperMap_eqOn_closedBall_and_le_norm_sub hr hδ hfδ
   -- Outside the open ball `g` stays at distance at least `δ` from `f x`, so its fibre over a value
   -- `y` within `δ` of `f x` is the set of solutions in the open ball.
-  have hgfib (y : F) (hy : ‖y - f x‖ < δ) : g ⁻¹' {y} = {z ∈ ball x r | f z = y} := by
-    ext z
-    simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq]
-    refine ⟨fun hz ↦ ?_, fun hz ↦ (hgf (ball_subset_closedBall hz.1)).trans hz.2⟩
-    have hzb : z ∈ ball x r := mem_ball.2 (not_le.1 fun h ↦ (hgout z h).not_gt (hz ▸ hy))
-    exact ⟨hzb, (hgf (ball_subset_closedBall hzb)).symm.trans hz⟩
+  have hgfib (y : F) (hy : ‖y - f x‖ < δ) : g ⁻¹' {y} = {z ∈ ball x r | f z = y} :=
+    hgf.preimage_singleton_eq_of_le_norm_sub hgout hy
   refine ⟨g, hgp, hgf, hgout, hgfib, ?_⟩
   -- `x` is the only preimage of `f x` under `g`, so the local index is the degree.
   have hfib₀ : g ⁻¹' {f x} = {x} := by

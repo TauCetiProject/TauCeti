@@ -7,6 +7,8 @@ module
 
 public import TauCeti.KnotTheory.Grid.Homology.Commutation.Basic
 public import TauCeti.KnotTheory.Grid.Homology.NonTorsion
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # The commutation map on the `X`-marking state

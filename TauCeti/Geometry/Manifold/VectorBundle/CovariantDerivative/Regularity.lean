@@ -35,7 +35,11 @@ local frame.
   to a `C^(n + 1)` section along a `C^n` vector field produces a `C^n` section.
 * `CovariantDerivative.alongVectorField`: hence a smooth covariant derivative along a smooth vector
   field `X` is a linear operator `∇_X` on smooth sections.
+* `CovariantDerivative.smoothCovariantDerivative`: a smooth covariant derivative is a linear
+  operator `∇` from smooth sections to smooth `V`-valued one-forms.
 * `CovariantDerivative.apply_smul`: the Leibniz rule `∇(a σ) = a ∇σ + da ⊗ σ` for smooth sections.
+* `CovariantDerivative.apply_smul_smul_sub`: hence the double commutator of `∇` with
+  multiplication by two smooth functions vanishes on smooth sections.
 * `CovariantDerivative.alongVectorField_smul`: the Leibniz rule for `∇_X`.
 * `ContMDiffCovariantDerivativeOn.mono_of_isOpen_of_eventuallyEq`: on a smooth real manifold, an
   operator from sections to one-forms which is `C^n` on a set and local at the points of an open
@@ -45,6 +49,8 @@ local frame.
   derivative.
 * `CovariantDerivative.contMDiffCovariantDerivativeOn_of_isOpen`: a `C^n` covariant derivative
   is `C^n` on every open set.
+* `CovariantDerivative.contMDiffOn_apply`: hence it sends a section and a vector field which are
+  `C^(n + 1)` and `C^n` on an open set to a section which is `C^n` there.
 -/
 
 public section
@@ -123,14 +129,54 @@ theorem alongVectorField_apply (cov : CovariantDerivative I F V)
     (σ : Cₛ^∞⟮I; F, V⟯) (x : M) : cov.alongVectorField X σ x = cov σ x (X x) :=
   (rfl)
 
+/-- The covariant derivative `σ ↦ ∇σ` of a smooth connection, as a linear operator from the smooth
+sections of `V` to the smooth sections of the bundle `Hom(TM, V)` of `V`-valued one-forms. Up to
+the identification of `Hom(TM, V)` with the one-argument multilinear maps, it is the first iterated
+covariant derivative `CovariantDerivative.iteratedCovariantDerivativeLinearMap` with `j = 1`
+(`CovariantDerivative.iteratedCovariantDerivativeLinearMap_one_apply`); the `Hom(TM, V)` form is
+the one on which the formal adjoint `CovariantDerivative.formalAdjoint` and the Hilbert–Schmidt
+pairing of one-forms act. Over `ℝ`, `CovariantDerivative.covariantOneForm` transports it along
+`SmoothBundleForm.degreeOneEquiv` to smooth bundle-valued one-forms. -/
+def smoothCovariantDerivative (cov : CovariantDerivative I F V)
+    [ContMDiffCovariantDerivative cov ∞] :
+    Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] Cₛ^∞⟮I; E →L[𝕜] F, fun x : M ↦ TangentSpace I x →L[𝕜] V x⟯ where
+  toFun σ := ⟨cov σ, cov.contMDiff_covariantDerivative (by simpa using σ.contMDiff)⟩
+  map_add' σ τ := ContMDiffSection.ext fun x ↦ by
+    simp [cov.isCovariantDerivativeOnUniv.add σ.mdifferentiableAt τ.mdifferentiableAt]
+  map_smul' c σ := ContMDiffSection.ext fun x ↦ by
+    simp [cov.isCovariantDerivativeOnUniv.smul_const c σ.mdifferentiableAt]
+
+@[simp]
+theorem coe_smoothCovariantDerivative (cov : CovariantDerivative I F V)
+    [ContMDiffCovariantDerivative cov ∞] (σ : Cₛ^∞⟮I; F, V⟯) :
+    ⇑(cov.smoothCovariantDerivative σ) = cov σ :=
+  (rfl)
+
+theorem smoothCovariantDerivative_apply (cov : CovariantDerivative I F V)
+    [ContMDiffCovariantDerivative cov ∞] (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
+    cov.smoothCovariantDerivative σ x = cov σ x :=
+  (rfl)
+
 omit [IsManifold I 1 M] in
 /-- **The Leibniz rule for smooth sections**: `∇(a σ) = a ∇σ + da ⊗ σ` for a smooth function `a`
 and a smooth section `σ`. -/
 theorem apply_smul (cov : CovariantDerivative I F V) (a : C^∞⟮I, M; 𝕜⟯) (σ : Cₛ^∞⟮I; F, V⟯)
     (x : M) : cov ⇑(a • σ) x = a x • cov σ x + (mvfderiv I a x).smulRight (σ x) := by
-  have hfun : ⇑(a • σ) = (⇑a : M → 𝕜) • ⇑σ := funext fun y ↦ ContMDiffSection.smul_apply a σ y
-  rw [hfun, cov.isCovariantDerivativeOnUniv.leibniz σ.mdifferentiableAt
-    (a.contMDiff.mdifferentiableAt (by simp))]
+  rw [ContMDiffSection.coe_smul_contMDiffMap,
+    cov.isCovariantDerivativeOnUniv.leibniz σ.mdifferentiableAt
+      (a.contMDiff.mdifferentiableAt (by simp))]
+
+omit [IsManifold I 1 M] in
+/-- The double commutator of a connection `∇` with multiplication by smooth functions `f` and `g`
+vanishes on smooth sections: `∇` is a first-order operator. -/
+theorem apply_smul_smul_sub (cov : CovariantDerivative I F V) (f g : C^∞⟮I, M; 𝕜⟯)
+    (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
+    cov ⇑(f • g • σ) x - f x • cov ⇑(g • σ) x - g x • cov ⇑(f • σ) x + (f x * g x) • cov σ x =
+      0 := by
+  simp only [cov.apply_smul, ContMDiffSection.smul_apply]
+  ext u
+  simp only [add_apply, sub_apply, smul_apply, ContinuousLinearMap.smulRight_apply, zero_apply]
+  module
 
 /-- **The Leibniz rule for `∇_X`**: `∇_X (a σ) = a ∇_X σ + X(a) σ` for a smooth function `a`. -/
 theorem alongVectorField_smul (cov : CovariantDerivative I F V)
@@ -216,6 +262,16 @@ theorem contMDiffCovariantDerivativeOn_of_isOpen {n : ℕ∞ω} [ENat.LEInfty n]
     (hu : IsOpen u) : ContMDiffCovariantDerivativeOn F n cov.toFun u :=
   ContMDiffCovariantDerivative.contMDiff.mono_of_isOpen cov.isCovariantDerivativeOn hu
     (Set.subset_univ u)
+
+/-- Applying a `C^n` covariant derivative on a smooth real manifold to a section which is
+`C^(n + 1)` on an open set `u`, along a vector field which is `C^n` on `u`, produces a section
+which is `C^n` on `u`. -/
+theorem contMDiffOn_apply {n : ℕ∞ω} [ENat.LEInfty n]
+    (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov n] {u : Set M}
+    (hu : IsOpen u) {X : Π x : M, TangentSpace I x} {σ : Π x : M, V x}
+    (hX : CMDiff[u] n (T% X)) (hσ : CMDiff[u] (n + 1) (T% σ)) :
+    CMDiff[u] n (T% (fun x ↦ cov σ x (X x))) :=
+  ((cov.contMDiffCovariantDerivativeOn_of_isOpen hu).contMDiff hσ).clm_bundle_apply hX
 
 end Real
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.CompletedGenericField.Basic
 public import TauCeti.RingTheory.Derivation.AdicCompletion
+import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 import TauCeti.RingTheory.Derivation.Localization
 import TauCeti.RingTheory.Derivation.ValuationIntegers
 
@@ -26,6 +27,10 @@ For a smooth affine lift `A` of a curve over a discrete valuation ring with unif
 is the derivation of the generic differential modules and of their Taylor expansions. A derivation
 of `A` itself first extends to `A_(π)` by `Derivation.extendOfIsLocalization`.
 
+More generally, a derivation `D : A → Ô` of `A` with values in the completion, rather than in `A`
+or `A_(π)`, extends in the same way to `Ô` and to `E`. This is the form in which a derivation of a
+weak completion of `A`, which need not preserve `A`, reaches the completed generic field.
+
 Extending to a completion requires no continuity hypothesis on `D`: by the Leibniz rule every
 derivation maps the `(n + 1)`-st power of an ideal into its `n`-th power
 (`Derivation.adicCompletion`). Uniqueness on the field does require a condition. For
@@ -35,10 +40,12 @@ itself.
 
 ## Main definitions
 
-* `TauCeti.AdicCompletion.completedGenericIntegersDerivation`: the extension of a derivation of
-  `A_(π)` to the completion `Ô`.
-* `TauCeti.AdicCompletion.completedGenericFieldDerivation`: its extension to the completed generic
-  field.
+* `TauCeti.AdicCompletion.completedGenericIntegersDerivationLift` and
+  `TauCeti.AdicCompletion.completedGenericFieldDerivationLift`: the extensions of a derivation
+  `A → Ô` to `Ô` and to `E`.
+* `TauCeti.AdicCompletion.completedGenericIntegersDerivation` and
+  `TauCeti.AdicCompletion.completedGenericFieldDerivation`: the extensions of a derivation of
+  `A_(π)` to `Ô` and to `E`, as the extensions of its restriction to `A`.
 
 ## Main results
 
@@ -51,6 +58,14 @@ itself.
   determined by its values on `A`.
 * `TauCeti.AdicCompletion.completedGenericField_derivation_ext`: a derivation of `E` mapping the
   valuation ring into itself is determined by its values on `A`.
+* `TauCeti.AdicCompletion.eq_completedGenericIntegersDerivationLift` and
+  `TauCeti.AdicCompletion.eq_completedGenericFieldDerivationLift`: the extensions of `D : A → Ô`
+  are the only ones agreeing with `D` on `A` (and, on `E`, mapping the valuation ring into itself).
+
+* `TauCeti.AdicCompletion.valuation_completedGenericField_derivation_le` and
+  `TauCeti.AdicCompletion.continuous_completedGenericField_derivation_of_le_one`: a derivation
+  preserving the valuation ring and vanishing on the uniformizer does not increase valuations
+  and is continuous.
 
 ## References
 
@@ -67,25 +82,6 @@ namespace TauCeti.AdicCompletion
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (π : A) [(Ideal.span {π}).IsPrime]
 
 section Integers
-
-/-- The extension of an `R`-derivation of the generic local ring `A_(π)` to its completion: the
-derivation `Derivation.adicCompletion` of the maximal-ideal completion, as a derivation of the ring
-`completedGenericIntegers π` with values in itself. -/
-noncomputable def completedGenericIntegersDerivation
-    (D : Derivation R (genericLocalRing π) (genericLocalRing π)) :
-    Derivation R (completedGenericIntegers π) (completedGenericIntegers π) :=
-  D.adicCompletion (maximalIdeal (genericLocalRing π))
-
-/-- The extension of `D` to the completion agrees with `D` on the generic local ring. -/
-@[simp]
-theorem completedGenericIntegersDerivation_algebraMap
-    (D : Derivation R (genericLocalRing π) (genericLocalRing π)) (x : genericLocalRing π) :
-    completedGenericIntegersDerivation π D
-        (algebraMap (genericLocalRing π) (completedGenericIntegers π) x) =
-      algebraMap (genericLocalRing π) (completedGenericIntegers π) (D x) := by
-  simp only [completedGenericIntegersDerivation, _root_.AdicCompletion.algebraMap_apply,
-    Algebra.algebraMap_self, RingHom.id_apply]
-  exact Derivation.adicCompletion_of _ D x
 
 /-- An `R`-derivation of the completed generic ring is determined by its values on `A`. -/
 theorem completedGenericIntegers_derivation_ext
@@ -104,65 +100,65 @@ theorem completedGenericIntegers_derivation_ext
     Algebra.algebraMap_self, RingHom.id_apply] at hx
   exact hx
 
-/-- The extension of `D` to the completion is the only derivation of the completed generic ring
-agreeing with `D` on `A`. -/
-theorem eq_completedGenericIntegersDerivation
-    (D : Derivation R (genericLocalRing π) (genericLocalRing π))
+/-- An `R`-derivation of `A` into the completed generic ring extends to an `R`-derivation of the
+completed generic ring: first to the generic local ring `A_(π)` by the quotient rule, then to its
+completion. It is the only derivation agreeing with `D` on `A`
+(`TauCeti.AdicCompletion.eq_completedGenericIntegersDerivationLift`). -/
+noncomputable def completedGenericIntegersDerivationLift
+    (D : Derivation R A (completedGenericIntegers π)) :
+    Derivation R (completedGenericIntegers π) (completedGenericIntegers π) :=
+  (D.extendOfIsLocalization (Ideal.span {π}).primeCompl
+    (T := genericLocalRing π)).liftAdicCompletion (maximalIdeal (genericLocalRing π))
+      (fg_maximalIdeal_genericLocalRing π)
+
+/-- The extension of `D : A → Ô` to the completed generic ring agrees with `D` on `A`. -/
+@[simp]
+theorem completedGenericIntegersDerivationLift_algebraMap
+    (D : Derivation R A (completedGenericIntegers π)) (a : A) :
+    completedGenericIntegersDerivationLift π D (algebraMap A (completedGenericIntegers π) a) =
+      D a := by
+  simp [completedGenericIntegersDerivationLift, _root_.AdicCompletion.algebraMap_apply,
+    IsScalarTower.algebraMap_apply A (genericLocalRing π) (completedGenericIntegers π)]
+
+/-- The extension of `D : A → Ô` is the only derivation of the completed generic ring agreeing
+with `D` on `A`. -/
+theorem eq_completedGenericIntegersDerivationLift
+    (D : Derivation R A (completedGenericIntegers π))
     {D' : Derivation R (completedGenericIntegers π) (completedGenericIntegers π)}
-    (h : ∀ a : A, D' (algebraMap A (completedGenericIntegers π) a) =
-      algebraMap (genericLocalRing π) (completedGenericIntegers π)
-        (D (algebraMap A (genericLocalRing π) a))) :
-    D' = completedGenericIntegersDerivation π D :=
+    (h : ∀ a : A, D' (algebraMap A (completedGenericIntegers π) a) = D a) :
+    D' = completedGenericIntegersDerivationLift π D :=
   completedGenericIntegers_derivation_ext π fun a ↦ by
-    rw [h, IsScalarTower.algebraMap_apply A (genericLocalRing π) (completedGenericIntegers π),
-      completedGenericIntegersDerivation_algebraMap]
+    rw [h, completedGenericIntegersDerivationLift_algebraMap]
+
+/-- The extension of an `R`-derivation `D` of the generic local ring `A_(π)` to its completion:
+the extension `TauCeti.AdicCompletion.completedGenericIntegersDerivationLift` of the restriction
+of `D` to `A`, viewed with values in the completed generic ring. -/
+noncomputable def completedGenericIntegersDerivation
+    (D : Derivation R (genericLocalRing π) (genericLocalRing π)) :
+    Derivation R (completedGenericIntegers π) (completedGenericIntegers π) :=
+  completedGenericIntegersDerivationLift π
+    (((Algebra.linearMap (genericLocalRing π) (completedGenericIntegers π)).compDer
+      D).compAlgebraMap A)
+
+/-- The extension of `D` to the completion agrees with `D` on the generic local ring. -/
+@[simp]
+theorem completedGenericIntegersDerivation_algebraMap
+    (D : Derivation R (genericLocalRing π) (genericLocalRing π)) (x : genericLocalRing π) :
+    completedGenericIntegersDerivation π D
+        (algebraMap (genericLocalRing π) (completedGenericIntegers π) x) =
+      algebraMap (genericLocalRing π) (completedGenericIntegers π) (D x) :=
+  -- both sides are derivations of the localization `A_(π)` of `A` agreeing on `A`
+  congrFun (IsLocalization.eq_of_leibniz (Ideal.span {π}).primeCompl
+    (δ₁ := (completedGenericIntegersDerivation π D).compAlgebraMap (genericLocalRing π))
+    (δ₂ := (Algebra.linearMap (genericLocalRing π) (completedGenericIntegers π)).compDer D)
+    (fun x y ↦ Derivation.leibniz _ x y) (fun x y ↦ Derivation.leibniz _ x y) fun a ↦ by
+      simp [completedGenericIntegersDerivation, ← IsScalarTower.algebraMap_apply]) x
 
 end Integers
 
 section Field
 
 variable [IsNoetherianRing A] (hπ : π ∈ nonZeroDivisors A)
-
-/-- The extension of an `R`-derivation of the generic local ring `A_(π)` to the completed generic
-field. It maps the valuation ring into itself, where it is
-`TauCeti.AdicCompletion.completedGenericIntegersDerivation`. -/
-noncomputable def completedGenericFieldDerivation
-    (D : Derivation R (genericLocalRing π) (genericLocalRing π)) :
-    Derivation R (completedGenericField π hπ) (completedGenericField π hπ) :=
-  ((Algebra.linearMap (completedGenericIntegers π) (completedGenericField π hπ)).compDer
-    (completedGenericIntegersDerivation π D)).extendOfIsLocalization
-      (nonZeroDivisors (completedGenericIntegers π))
-
-/-- On the valuation ring, the derivation of the completed generic field is the derivation of the
-completed generic ring. -/
-@[simp]
-theorem completedGenericFieldDerivation_algebraMap
-    (D : Derivation R (genericLocalRing π) (genericLocalRing π))
-    (x : completedGenericIntegers π) :
-    completedGenericFieldDerivation π hπ D
-        (algebraMap (completedGenericIntegers π) (completedGenericField π hπ) x) =
-      algebraMap (completedGenericIntegers π) (completedGenericField π hπ)
-        (completedGenericIntegersDerivation π D x) := by
-  simp [completedGenericFieldDerivation]
-
-/-- The derivation of the completed generic field agrees with `D` on the generic local ring. -/
-@[simp]
-theorem completedGenericFieldDerivation_algebraMap_genericLocalRing
-    (D : Derivation R (genericLocalRing π) (genericLocalRing π)) (x : genericLocalRing π) :
-    completedGenericFieldDerivation π hπ D
-        (algebraMap (genericLocalRing π) (completedGenericField π hπ) x) =
-      algebraMap (genericLocalRing π) (completedGenericField π hπ) (D x) := by
-  simp only [IsScalarTower.algebraMap_apply (genericLocalRing π) (completedGenericIntegers π)
-    (completedGenericField π hπ), completedGenericFieldDerivation_algebraMap,
-    completedGenericIntegersDerivation_algebraMap]
-
-/-- The derivation of the completed generic field maps the valuation ring into itself. -/
-theorem valuation_completedGenericFieldDerivation_le_one
-    (D : Derivation R (genericLocalRing π) (genericLocalRing π)) {x : completedGenericField π hπ}
-    (hx : Valued.v x ≤ 1) : Valued.v (completedGenericFieldDerivation π hπ D x) ≤ 1 := by
-  obtain ⟨y, rfl⟩ := (completedGenericField_integers π hπ).exists_of_le_one hx
-  rw [completedGenericFieldDerivation_algebraMap]
-  exact (completedGenericField_integers π hπ).map_le_one _
 
 /-- An `R`-derivation of the completed generic field mapping the valuation ring into itself is
 determined by its values on `A`. -/
@@ -184,23 +180,159 @@ theorem completedGenericField_derivation_ext
     (fun x y ↦ D₂.leibniz x y) fun x ↦ ?_
   rw [← D₁.algebraMap_restrictIntegers hv hD₁, ← D₂.algebraMap_restrictIntegers hv hD₂, hint]
 
-/-- The derivation of the completed generic field extending `D` is the only derivation mapping
+/-- The extension of an `R`-derivation `D : A → Ô` to the completed generic field, through
+`TauCeti.AdicCompletion.completedGenericIntegersDerivationLift`. It maps the valuation ring into
+itself, and it is the only derivation that does and agrees with `D` on `A`
+(`TauCeti.AdicCompletion.eq_completedGenericFieldDerivationLift`). -/
+noncomputable def completedGenericFieldDerivationLift
+    (D : Derivation R A (completedGenericIntegers π)) :
+    Derivation R (completedGenericField π hπ) (completedGenericField π hπ) :=
+  ((Algebra.linearMap (completedGenericIntegers π) (completedGenericField π hπ)).compDer
+    (completedGenericIntegersDerivationLift π D)).extendOfIsLocalization
+      (nonZeroDivisors (completedGenericIntegers π))
+
+/-- On the valuation ring, the extension of `D : A → Ô` to the completed generic field is its
+extension to the completed generic ring. -/
+@[simp]
+theorem completedGenericFieldDerivationLift_algebraMap_completedGenericIntegers
+    (D : Derivation R A (completedGenericIntegers π)) (x : completedGenericIntegers π) :
+    completedGenericFieldDerivationLift π hπ D
+        (algebraMap (completedGenericIntegers π) (completedGenericField π hπ) x) =
+      algebraMap (completedGenericIntegers π) (completedGenericField π hπ)
+        (completedGenericIntegersDerivationLift π D x) := by
+  simp [completedGenericFieldDerivationLift]
+
+/-- The extension of `D : A → Ô` to the completed generic field agrees with `D` on `A`. -/
+@[simp]
+theorem completedGenericFieldDerivationLift_algebraMap
+    (D : Derivation R A (completedGenericIntegers π)) (a : A) :
+    completedGenericFieldDerivationLift π hπ D (algebraMap A (completedGenericField π hπ) a) =
+      algebraMap (completedGenericIntegers π) (completedGenericField π hπ) (D a) := by
+  rw [IsScalarTower.algebraMap_apply A (completedGenericIntegers π) (completedGenericField π hπ),
+    completedGenericFieldDerivationLift_algebraMap_completedGenericIntegers,
+    completedGenericIntegersDerivationLift_algebraMap]
+
+/-- The extension of `D : A → Ô` to the completed generic field maps the valuation ring into
+itself. -/
+theorem valuation_completedGenericFieldDerivationLift_le_one
+    (D : Derivation R A (completedGenericIntegers π)) {x : completedGenericField π hπ}
+    (hx : Valued.v x ≤ 1) : Valued.v (completedGenericFieldDerivationLift π hπ D x) ≤ 1 := by
+  obtain ⟨y, rfl⟩ := (completedGenericField_integers π hπ).exists_of_le_one hx
+  rw [completedGenericFieldDerivationLift_algebraMap_completedGenericIntegers]
+  exact (completedGenericField_integers π hπ).map_le_one _
+
+/-- The extension of `D : A → Ô` to the completed generic field is the only derivation mapping
 the valuation ring into itself and agreeing with `D` on `A`. -/
-theorem eq_completedGenericFieldDerivation
-    (D : Derivation R (genericLocalRing π) (genericLocalRing π))
+theorem eq_completedGenericFieldDerivationLift
+    (D : Derivation R A (completedGenericIntegers π))
     {D' : Derivation R (completedGenericField π hπ) (completedGenericField π hπ)}
     (hD' : ∀ x, Valued.v x ≤ 1 → Valued.v (D' x) ≤ 1)
     (h : ∀ a : A, D' (algebraMap A (completedGenericField π hπ) a) =
-      algebraMap (genericLocalRing π) (completedGenericField π hπ)
-        (D (algebraMap A (genericLocalRing π) a))) :
-    D' = completedGenericFieldDerivation π hπ D :=
+      algebraMap (completedGenericIntegers π) (completedGenericField π hπ) (D a)) :
+    D' = completedGenericFieldDerivationLift π hπ D :=
   completedGenericField_derivation_ext π hπ hD'
-    (fun _ ↦ valuation_completedGenericFieldDerivation_le_one π hπ D) fun a ↦ by
-      rw [h, IsScalarTower.algebraMap_apply A (completedGenericIntegers π)
-          (completedGenericField π hπ),
-        IsScalarTower.algebraMap_apply A (genericLocalRing π) (completedGenericIntegers π),
-        completedGenericFieldDerivation_algebraMap, completedGenericIntegersDerivation_algebraMap,
-        ← IsScalarTower.algebraMap_apply]
+    (fun _ ↦ valuation_completedGenericFieldDerivationLift_le_one π hπ D) fun a ↦ by
+      rw [h, completedGenericFieldDerivationLift_algebraMap]
+
+/-- The extension of an `R`-derivation `D` of the generic local ring `A_(π)` to the completed
+generic field: the extension `TauCeti.AdicCompletion.completedGenericFieldDerivationLift` of the
+restriction of `D` to `A`. It maps the valuation ring into itself, where it is
+`TauCeti.AdicCompletion.completedGenericIntegersDerivation`. -/
+noncomputable def completedGenericFieldDerivation
+    (D : Derivation R (genericLocalRing π) (genericLocalRing π)) :
+    Derivation R (completedGenericField π hπ) (completedGenericField π hπ) :=
+  completedGenericFieldDerivationLift π hπ
+    (((Algebra.linearMap (genericLocalRing π) (completedGenericIntegers π)).compDer
+      D).compAlgebraMap A)
+
+/-- The extension of a derivation of the generic local ring maps the valuation ring into itself. -/
+theorem valuation_completedGenericFieldDerivation_le_one
+    (D : Derivation R (genericLocalRing π) (genericLocalRing π))
+    {x : completedGenericField π hπ} (hx : Valued.v x ≤ 1) :
+    Valued.v (completedGenericFieldDerivation π hπ D x) ≤ 1 :=
+  valuation_completedGenericFieldDerivationLift_le_one π hπ _ hx
+
+/-- On the valuation ring, the derivation of the completed generic field is the derivation of the
+completed generic ring. -/
+@[simp]
+theorem completedGenericFieldDerivation_algebraMap
+    (D : Derivation R (genericLocalRing π) (genericLocalRing π))
+    (x : completedGenericIntegers π) :
+    completedGenericFieldDerivation π hπ D
+        (algebraMap (completedGenericIntegers π) (completedGenericField π hπ) x) =
+      algebraMap (completedGenericIntegers π) (completedGenericField π hπ)
+        (completedGenericIntegersDerivation π D x) :=
+  completedGenericFieldDerivationLift_algebraMap_completedGenericIntegers π hπ _ x
+
+/-- The derivation of the completed generic field agrees with `D` on the generic local ring. -/
+@[simp]
+theorem completedGenericFieldDerivation_algebraMap_genericLocalRing
+    (D : Derivation R (genericLocalRing π) (genericLocalRing π)) (x : genericLocalRing π) :
+    completedGenericFieldDerivation π hπ D
+        (algebraMap (genericLocalRing π) (completedGenericField π hπ) x) =
+      algebraMap (genericLocalRing π) (completedGenericField π hπ) (D x) := by
+  simp only [IsScalarTower.algebraMap_apply (genericLocalRing π) (completedGenericIntegers π)
+    (completedGenericField π hπ), completedGenericFieldDerivation_algebraMap,
+    completedGenericIntegersDerivation_algebraMap]
+
+/-- If the uniformizer comes from the coefficient ring, every derivation over that ring
+vanishes on the uniformizer. -/
+theorem completedGenericField_derivation_uniformizer_eq_zero (ϖ : R)
+    (hϖ : algebraMap R A ϖ = π)
+    (D : Derivation R (completedGenericField π hπ) (completedGenericField π hπ)) :
+    D (algebraMap A (completedGenericField π hπ) π) = 0 := by
+  have : IsScalarTower R A (completedGenericField π hπ) :=
+    .to₁₂₄ R A (completedGenericIntegers π) _
+  have ht := (IsScalarTower.algebraMap_apply R A (completedGenericField π hπ) ϖ).trans
+    (congrArg (algebraMap A (completedGenericField π hπ)) hϖ)
+  rw [← ht, D.map_algebraMap]
+
+open scoped WithZero in
+/-- A derivation preserving the valuation ring and vanishing on the uniformizer does not increase
+the valuation of any element of the completed generic field. -/
+theorem valuation_completedGenericField_derivation_le
+    (D : Derivation R (completedGenericField π hπ) (completedGenericField π hπ))
+    (hDt : D (algebraMap A (completedGenericField π hπ) π) = 0)
+    (hD : ∀ a, Valued.v a ≤ 1 → Valued.v (D a) ≤ 1) (a : completedGenericField π hπ) :
+    Valued.v (D a) ≤ Valued.v a := by
+  let v : Valuation (completedGenericField π hπ) ℤᵐ⁰ := Valued.v
+  let t := algebraMap A (completedGenericField π hπ) π
+  have ht : v t = WithZero.exp (-1 : ℤ) := valuation_completedGenericField_algebraMap π hπ
+  by_cases ha : a = 0
+  · simp [ha]
+  -- Divide by a power of the uniformizer with the same valuation as `a`.
+  have hva : v a ≠ 0 := by simpa [v] using ha
+  let n := -WithZero.log (v a)
+  have hn : v (t ^ n) = v a := by
+    rw [map_zpow₀, ht, ← WithZero.exp_zsmul]
+    simpa [n] using WithZero.exp_log hva
+  have huv : v (a / t ^ n) ≤ 1 := by rw [map_div₀, hn, div_self hva]
+  have hDu : v (D (a / t ^ n)) ≤ 1 := hD _ huv
+  have hDpow : D (t ^ n) = 0 := by rw [D.leibniz_zpow, hDt, smul_zero, smul_zero]
+  have hne : t ^ n ≠ 0 := by
+    intro hz
+    exact hva (by simpa [hz] using hn.symm)
+  have hmul : t ^ n * (a / t ^ n) = a := by rw [mul_comm, div_mul_cancel₀ _ hne]
+  have hcalc : D a = t ^ n * D (a / t ^ n) := calc
+    D a = D (t ^ n * (a / t ^ n)) := congrArg D hmul.symm
+    _ = _ := by simp [D.leibniz, hDpow, smul_eq_mul]
+  calc
+    v (D a) = v (t ^ n) * v (D (a / t ^ n)) := by rw [hcalc, map_mul]
+    _ ≤ v a := hn ▸ mul_le_of_le_one_right zero_le hDu
+
+open scoped WithZero in
+/-- A derivation preserving the valuation ring and vanishing on the uniformizer is continuous. -/
+theorem continuous_completedGenericField_derivation_of_le_one
+    (D : Derivation R (completedGenericField π hπ) (completedGenericField π hπ))
+    (hDt : D (algebraMap A (completedGenericField π hπ) π) = 0)
+    (hD : ∀ a, Valued.v a ≤ 1 → Valued.v (D a) ≤ 1) : Continuous D := by
+  refine (uniformContinuous_of_continuousAt_zero D ?_).continuous
+  have hb := Valued.hasBasis_nhds_zero (completedGenericField π hπ) ℤᵐ⁰
+  rw [ContinuousAt, map_zero, hb.tendsto_iff hb]
+  simp only [true_and, forall_const]
+  exact fun γ ↦ ⟨γ, fun a ha ↦
+    (Valued.v.restrict_le_iff.mpr
+      (valuation_completedGenericField_derivation_le π hπ D hDt hD a)).trans_lt ha⟩
 
 end Field
 

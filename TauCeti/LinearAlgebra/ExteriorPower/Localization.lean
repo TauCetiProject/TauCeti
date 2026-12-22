@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import Mathlib.RingTheory.Localization.BaseChange
+public import Mathlib.LinearAlgebra.ExteriorPower.WedgePairing
+import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
 # Exterior powers of localized modules
@@ -15,13 +17,14 @@ public import Mathlib.RingTheory.Localization.BaseChange
 If `f : M →ₗ[R] N` exhibits `N` as an extension of scalars to an `R`-algebra `A`, the
 exterior power of `N` is the scalar extension of the exterior power of `M`. The comparison
 sends `a ⊗ (m₁ ∧ ⋯ ∧ mₙ)` to `a • (f m₁ ∧ ⋯ ∧ f mₙ)` and is natural in maps commuting
-with `f`.
+with `f`, and it commutes with the wedge product of exterior powers
+(`IsBaseChange.wedge_exteriorPowerEquiv_one_tmul`).
 
 In particular, a map on exterior powers sending each wedge to the wedge of the images is a
 localization when `f` is a localization. This allows the sectionwise exterior power of a
 quasicoherent sheaf to be computed on basic affine opens.
 
-The construction combines `TauCeti.exteriorPower.equivBaseChange` with Mathlib's
+The construction combines Mathlib's `exteriorPower.baseChangeEquiv` with
 `IsBaseChange.equiv` and `IsLocalizedModule.isBaseChange`.
 
 ## References
@@ -44,7 +47,7 @@ namespace IsBaseChange
 /-- Exterior powers commute with a specified scalar extension. -/
 def exteriorPowerEquiv (h : IsBaseChange A f) (n : ℕ) :
     A ⊗[R] (⋀[R]^n M) ≃ₗ[A] ⋀[A]^n N :=
-  (TauCeti.exteriorPower.equivBaseChange A n).symm.trans (h.equiv.exteriorPower n)
+  (exteriorPower.baseChangeEquiv R M A n).trans (h.equiv.exteriorPower n)
 
 /-- The scalar-extension comparison sends a pure tensor of a wedge to the scaled wedge of
 the images. -/
@@ -70,6 +73,18 @@ theorem exteriorPower (h : IsBaseChange A f) (n : ℕ) :
     IsBaseChange A ((h.exteriorPowerEquiv n).toLinearMap.restrictScalars R ∘ₗ
       TensorProduct.mk R A (⋀[R]^n M) 1) :=
   .of_equiv (h.exteriorPowerEquiv n) fun _ ↦ rfl
+
+/-- The scalar-extension comparison of exterior powers commutes with the wedge product:
+`1 ⊗ x ∧ 1 ⊗ y = 1 ⊗ (x ∧ y)`. -/
+theorem wedge_exteriorPowerEquiv_one_tmul (h : IsBaseChange A f) {k l : ℕ} (x : ⋀[R]^k M)
+    (y : ⋀[R]^l M) :
+    exteriorPower.wedge A N k l (h.exteriorPowerEquiv k (1 ⊗ₜ x))
+        (h.exteriorPowerEquiv l (1 ⊗ₜ y)) =
+      h.exteriorPowerEquiv (k + l) (1 ⊗ₜ exteriorPower.wedge R M k l x y) := by
+  apply Subtype.ext
+  simp only [exteriorPowerEquiv, LinearEquiv.trans_apply, exteriorPower.coe_wedge,
+    LinearEquiv.coe_exteriorPower_apply, TauCeti.exteriorPower.coe_baseChangeEquiv_tmul,
+    ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
 
 variable {M' N' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N']
   [Module R N'] [Module A N'] [IsScalarTower R A N'] {f' : M' →ₗ[R] N'}
@@ -101,7 +116,7 @@ theorem exteriorPowerEquiv_naturality (h : IsBaseChange A f) (h' : IsBaseChange 
     apply AlternatingMap.ext
     intro m
     simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
-      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
       exteriorPowerEquiv_tmul_ιMulti, LinearMap.baseChange_tmul,
       exteriorPower.map_apply_ιMulti, map_smul]
     congr 2
@@ -137,7 +152,7 @@ theorem isLocalizedModule_exteriorPower (n : ℕ) [extR : Module R (⋀[A]^n N)]
     apply AlternatingMap.ext
     intro m
     simpa only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
-      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
       IsBaseChange.exteriorPowerEquiv_tmul_ιMulti, one_smul] using (hg m).symm
   exact fun x ↦ LinearMap.congr_fun h x
 

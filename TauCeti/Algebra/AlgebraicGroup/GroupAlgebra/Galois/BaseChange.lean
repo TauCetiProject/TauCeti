@@ -56,7 +56,9 @@ theorem liftEquiv_groupAlgebraInvariants_surjective
       ext x
       simp [Representation.mem_invariants, ρ]
     rw [← hinv]
-    exact span_invariants_eq_top (ρ := ρ) (groupAlgebraAction_smul rho)
+    exact span_invariants_eq_top (ρ := ρ) fun σ a x ↦ by
+      rw [AlgEquiv.smul_def]
+      exact groupAlgebraAction_smul rho σ a x
   let f := AlgHom.liftEquiv k L (groupAlgebraInvariants rho)
     (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val
   apply (LinearMap.range_eq_top (f := f.toLinearMap)).mp

@@ -14,8 +14,9 @@ Mathlib records the graded pieces of an exterior algebra in full: `exteriorPower
 that `⋀[R]^n M` is free when `M` is, and `exteriorPower.finrank_eq` computes its rank as
 `(finrank R M).choose n`. It also builds the basis `Module.Basis.ExteriorAlgebra` of the whole
 algebra, indexed by the *finite subsets* of the index set of a basis of `M`. This file records the
-consequences for the whole algebra: `ExteriorAlgebra R M` is a free module when `M` is free, a
-finite module when `M` is finite, and of rank `2 ^ finrank R M` when `M` is finite free.
+consequences for the whole algebra: `ExteriorAlgebra R M` is a free module when `M` is free, hence
+without `ℤ`-torsion when `R` has none, a finite module when `M` is finite, and of rank
+`2 ^ finrank R M` when `M` is finite free.
 
 The rank count is `Fintype.card_finset`, the observation that a finite set with `n` elements has
 `2 ^ n` subsets, which is the same `∑ₖ (n choose k) = 2 ^ n` that summing
@@ -32,6 +33,8 @@ commutative ring.
 ## Main results
 
 * `TauCeti.ExteriorAlgebra.instFree`: the exterior algebra of a free module is free.
+* `TauCeti.ExteriorAlgebra.instHasUniqueDiv`: the exterior algebra of a free module over a ring
+  without `ℤ`-torsion has no `ℤ`-torsion.
 * `TauCeti.ExteriorAlgebra.instFinite`: the exterior algebra of a finite module is a finite module.
 * `TauCeti.ExteriorAlgebra.finrank_eq_two_pow`: `finrank R (ExteriorAlgebra R M) = 2 ^ finrank R M`.
 * `TauCeti.ExteriorAlgebra.finrank_exteriorPower_sup`: over a field, exterior powers of two distinct
@@ -56,6 +59,15 @@ variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
 instance instFree [Module.Free R M] : Module.Free R (ExteriorAlgebra R M) :=
   let : LinearOrder (Free.ChooseBasisIndex R M) := WellOrderingRel.isWellOrder.linearOrder
   .of_basis (Free.chooseBasis R M).ExteriorAlgebra
+
+/-- The exterior algebra of a free module over a ring without `ℤ`-torsion, for instance of a free
+`ℤ`-module or of a free module over a domain of characteristic zero, has no `ℤ`-torsion: as an
+additive group it is a direct sum of copies of the ring. -/
+instance instHasUniqueDiv [HasUniqueDiv R] [Module.Free R M] :
+    HasUniqueDiv (ExteriorAlgebra R M) :=
+  let : LinearOrder (Free.ChooseBasisIndex R M) := WellOrderingRel.isWellOrder.linearOrder
+  Function.Injective.hasUniqueDiv (Free.chooseBasis R M).ExteriorAlgebra.repr.toAddMonoidHom
+    (Free.chooseBasis R M).ExteriorAlgebra.repr.injective
 
 /-- The exterior algebra of a finite module is a finite module. -/
 instance instFinite [Module.Finite R M] : Module.Finite R (ExteriorAlgebra R M) := by

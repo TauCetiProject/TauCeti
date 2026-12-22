@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Cap.AbsoluteRelative
 public import TauCeti.Geometry.Manifold.PontryaginThom.FundamentalClass
 public import TauCeti.Geometry.Manifold.PontryaginThom.ThomCollapse
 import TauCeti.AlgebraicTopology.Cohomology.Cap.CrossRel
+import TauCeti.AlgebraicTopology.Singular.Homotopy.IntoSubspace
 
 /-!
 # The shriek map of a framed submanifold and Poincaré duality
@@ -39,7 +40,7 @@ This file computes it in the two ways in which Barraud, Damian, Humilière and O
   `TauCeti.IsFramedTube.singularHomologyπ_singularCap_eq`, which needs no closedness of the core).
   So when capping with `[M]` is a bijection `D_M`, as for the fundamental class of a closed
   oriented manifold (Poincaré duality,
-  `TauCeti.HomologicalOrientation.bijective_singularCap_fundamentalClass`, stated in its own
+  `TauCeti.HomologicalOrientation.bijective_singularCapAddHom_fundamentalClass`, stated in its own
   coefficient convention), the shriek map is
   `i_! = (-1)^(r j) D_S ∘ f^* ∘ D_M⁻¹` with `D_S` the cap product with `[S] = i_![M]`
   (`TauCeti.IsFramedTube.shriek_eq_singularCap_symm`).
@@ -51,6 +52,10 @@ This file computes it in the two ways in which Barraud, Damian, Humilière and O
 
 Together these say that the Poincaré duality form of the shriek map of a closed submanifold is the
 map induced by its collapse onto the Thom space followed by the inverse of the suspension by `o`.
+
+A core that is homotopic to a map missing its image, such as a parallel copy of it, has `f_* x = 0`
+in `H_n(M, M ∖ f(S))`, so the shriek map kills the image of its homology
+(`TauCeti.IsFramedTube.shriek_map_eq_zero_of_homotopic`).
 
 The codimension-zero case `r = 0` of the cap product formula is excluded: the computation inverts
 the Thom isomorphism by the homology Thom map of
@@ -79,6 +84,8 @@ map and the projection formula `TopPair.map_singularCap_absoluteSingularCap`).
 * `TauCeti.IsFramedTube.shriek_singularCap`: `i_!(z ⌢ φ) = (-1)^(r j) i_!(z) ⌢ f^* φ`.
 * `TauCeti.IsFramedTube.shriek_eq_singularCap_symm`: `i_! = (-1)^(r j) D_S ∘ f^* ∘ D_M⁻¹` when
   capping is bijective.
+* `TauCeti.IsFramedTube.shriek_map_eq_zero_of_homotopic`: `i_!(f_* x) = 0` when `f` is homotopic
+  to a map missing `f(S)`.
 * `TauCeti.IsFramedTube.shriek_map_thomCollapse`: `i_!` is the Thom collapse followed by the
   shriek map of the Thom space.
 
@@ -214,8 +221,8 @@ theorem shriek_singularCap (hr₀ : r ≠ 0) {j q m n : ℕ} (hn : r + (j + q) =
 /-- **The shriek map through Poincaré duality.** Let `r = dim V ≠ 0` and let `z ∈ H_n(M; k ⊗ L)`
 be a class such that capping with it is a bijection `D : Hʲ(M; k) → H_m(M; k ⊗ L)`, as capping
 with the fundamental class of a closed oriented manifold is (Poincaré duality,
-`TauCeti.HomologicalOrientation.bijective_singularCap_fundamentalClass`, in its own coefficient
-convention). Then the shriek map is
+`TauCeti.HomologicalOrientation.bijective_singularCapAddHom_fundamentalClass`, in its own
+coefficient convention). Then the shriek map is
 
 `i_!(y) = (-1)^(r j) i_!(z) ⌢ f^* (D⁻¹ y)`.
 
@@ -241,6 +248,26 @@ theorem shriek_eq_singularCap_symm (hr₀ : r ≠ 0) {j q m n : ℕ} (hn : r + (
         (h.shriek L hf hr o ho (j + q) n hn z) := by
   conv_lhs => rw [← Equiv.ofBijective_apply_symm_apply _ hD y]
   exact h.shriek_singularCap L hf hr o ho hr₀ hn hm hjm _ z
+
+/-- **The shriek map kills the classes of a core that moves off itself.** If the core `f` is
+homotopic to a map `g` that misses `f(S)`, then `i_!(f_* x) = 0` for every `x ∈ H_n(S; k ⊗ L)`:
+the class `f_* x = g_* x` comes from the complement of `f(S)`, so it vanishes in
+`H_n(M, M ∖ f(S); k ⊗ L)`. -/
+theorem shriek_map_eq_zero_of_homotopic {g : C(S, M)}
+    (H : ContinuousMap.Homotopic ⟨f, h.continuous⟩ g) (hg : ∀ s, g s ∉ range f) (q n : ℕ)
+    (hn : r + q = n)
+    (x : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k) ⊗ L)).obj
+      (TopCat.of S)) :
+    h.shriek L hf hr o ho q n hn
+        (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k) ⊗ L)).map
+          (TopCat.ofHom ⟨f, h.continuous⟩) x) = 0 := by
+  rw [shriek_apply, EmbeddingLike.map_eq_zero_iff]
+  -- The source of the map to `H_n(M, M ∖ f(S))` is `H_n(M)` only up to unfolding a definition
+  -- that is not exposed, so `rw [← ConcreteCategory.comp_apply]` fails on this goal and the
+  -- composite is evaluated at `x` by unification instead.
+  exact (ConcreteCategory.comp_apply _ _ x).symm.trans ((ConcreteCategory.congr_hom
+    (TopPair.map_comp_singularHomologyπ_eq_zero_of_homotopic H (A := (range f)ᶜ) hg
+      (𝟙_ (ModuleCat.{w} k) ⊗ L) n) x).trans (LinearMap.zero_apply _))
 
 end ShriekMap
 

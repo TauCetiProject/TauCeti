@@ -64,7 +64,7 @@ theorem geckTorusPositiveBaseChangeIdeal_comap_le_geckPositiveGeneratedDefiningI
             CommHopfAlgCat.mkQuotient _ (t.geckTorusPositiveBaseChangeIdeal ht A) ≫
             t.geckRootSubgroupToTorusPositiveBaseChangeCoordinateMap ht A i ≫
             (_root_.CommHopfAlgCat.ofHom
-              (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A))) =
+              (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A)).toBialgHom) =
           t.geckRootSubgroupBaseChangeCoordinateMap ht A (.inl i) := by
       rw [← Category.assoc,
         ← t.mkQuotient_comp_geckTorusPositiveBaseChangeInclusionCoordinateMap ht A,
@@ -82,7 +82,7 @@ theorem geckTorusPositiveBaseChangeIdeal_comap_le_geckPositiveGeneratedDefiningI
             t.geckWeightTorusToTorusPositiveBaseChangeCoordinateMap ht A ≫
             (_root_.CommHopfAlgCat.ofHom
               (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
-                (G := SplitTorus.characterGroup (Fin t.rank)))) =
+                (G := SplitTorus.characterGroup (Fin t.rank))).toBialgHom) =
           t.geckWeightTorusBaseChangeCoordinateMap ht A := by
       rw [← Category.assoc,
         ← t.mkQuotient_comp_geckTorusPositiveBaseChangeInclusionCoordinateMap ht A,

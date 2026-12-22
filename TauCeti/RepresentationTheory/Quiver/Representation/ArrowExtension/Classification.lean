@@ -144,7 +144,7 @@ noncomputable def vertexSplittingHom :
 @[simp]
 theorem vertexSplittingHom_app_apply (i : Q)
     (x : vertexSpace k Q S.X₁ i × vertexSpace k Q S.X₃ i) :
-    ((vertexSplittingHom sp).app ((Paths.of Q).obj i)).hom x =
+    ((vertexSplittingHom sp).app i).hom x =
       homVertex S.X₁ S.X₂ S.f i x.1 + vertexSplittingSection sp i x.2 := (rfl)
 
 /-- The presentation morphism fixes the inclusion of the subrepresentation. -/
@@ -175,7 +175,7 @@ theorem vertexSplittingHom_comp_g :
   change Q at i
   change vertexSpace k Q S.X₁ i × vertexSpace k Q S.X₃ i at x
   change (S.g.app ((Paths.of Q).obj i)).hom
-      (((vertexSplittingHom sp).app ((Paths.of Q).obj i)).hom x) =
+      (((vertexSplittingHom sp).app i).hom x) =
     ((arrowExtensionSnd S.X₃ S.X₁ (vertexSplittingArrow sp)).app ((Paths.of Q).obj i)).hom x
   rw [arrowExtensionSnd_app_apply]
   -- `erw` sees the product vertex spaces across the path-object retyping.

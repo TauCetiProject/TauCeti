@@ -11,6 +11,8 @@ public import TauCeti.Analysis.Meromorphic.Continuation
 public import TauCeti.NumberTheory.LFunctions.Data.Basic
 
 import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
+import TauCeti.Analysis.Meromorphic.Order
+import TauCeti.Analysis.Polynomial.Order
 
 /-!
 # Entire completions of meromorphic L-function records
@@ -83,6 +85,15 @@ theorem meromorphicOrderAt_polarPolynomial (s : ℂ) :
       (pow_ne_zero _ (sub_ne_zero.mpr (Ne.symm hps)))
   · intro hs
     simpa [Finsupp.notMem_support_iff.mp hs] using meromorphicOrderAt_const s (1 : ℂ)
+
+/-- The root multiplicity of the polar polynomial at a point is the recorded polar order there. -/
+@[simp]
+theorem rootMultiplicity_polarPolynomial (s : ℂ) :
+    d.polarPolynomial.rootMultiplicity s = d.polarOrder s := by
+  have h := d.meromorphicOrderAt_polarPolynomial s
+  rw [(AnalyticOnNhd.eval_polynomial (𝕜 := ℂ) d.polarPolynomial s trivial).meromorphicOrderAt_eq,
+    Polynomial.analyticOrderAt_eval d.monic_polarPolynomial.ne_zero, ENat.map_natCast] at h
+  exact_mod_cast h
 
 /-- The roots of the polar polynomial are precisely the recorded poles. -/
 @[simp]
@@ -222,6 +233,16 @@ theorem HasMeromorphicContinuation.entireCompletion_ne_zero_of_pole {s : ℂ}
     (hs : d.polarOrder s ≠ 0) : d.entireCompletion s ≠ 0 :=
   (h.analyticAt_entireCompletion s).meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.mp
     (h.meromorphicOrderAt_entireCompletion_of_pole hs)
+
+/-- Zeros of the entire completion are exactly the points of positive order of the completed
+function. In particular this characterization does not read the value at a pole. -/
+theorem HasMeromorphicContinuation.entireCompletion_eq_zero_iff_meromorphicOrderAt_completed_pos
+    {s : ℂ} : d.entireCompletion s = 0 ↔ 0 < meromorphicOrderAt d.completed s := by
+  rw [← (h.analyticAt_entireCompletion s).meromorphicOrderAt_pos_iff_eq_zero]
+  by_cases hs : d.polarOrder s = 0
+  · simp [h.meromorphicOrderAt_entireCompletion, hs]
+  · rw [h.meromorphicOrderAt_entireCompletion_of_pole hs, h.meromorphicOrderAt_eq s hs]
+    simp
 
 /-- Pointwise divisor formula, including at the cleared poles. -/
 theorem HasMeromorphicContinuation.divisor_entireCompletion (s : ℂ) :

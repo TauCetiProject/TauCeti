@@ -287,6 +287,27 @@ theorem W1p.exists_w1p0_value_ae_eq_mul_restrictL {U' : Opens E} (hU' : (U' : Se
     ae_restrict_of_ae_restrict_of_subset inter_subset_left hv] with x h1 h2 h3
   rw [h1, h3, h2]
 
+/-- Multiplication by a cutoff supported on a smaller patch belongs to the zero-boundary
+submodule if the original section has zero boundary values on the larger patch. -/
+theorem W1p.contDiffSMul_restrictL_mem_w1p0Submodule {W : Opens E}
+    (hWU : (W : Set E) ⊆ U) {u : W1p μ Ω p}
+    (hu0 : ∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ →
+      tsupport ψ ⊆ U → ∃ v : W1p0 μ Ω p,
+        W1p.value (v : W1p μ Ω p) =ᵐ[μ.restrict Ω] fun x => ψ x * W1p.value u x)
+    {ψ : E → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
+    (hψs : tsupport ψ ⊆ W) {N : ℝ} (hN : 0 ≤ N)
+    (hψN : ∀ x, |ψ x| ≤ N) (hgradN : ∀ x, ‖∇ ψ x‖ ≤ N) :
+    W1p.contDiffSMul ψ hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
+      (W1p.restrictL (inf_le_left : Ω ⊓ W ≤ Ω) u) ∈ w1p0Submodule μ (Ω ⊓ W) p := by
+  obtain ⟨v, hv⟩ := W1p.exists_w1p0_value_ae_eq_mul_restrictL hWU hu0 hψ hψc hψs
+  have heq : W1p.contDiffSMul ψ hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
+      (W1p.restrictL (inf_le_left : Ω ⊓ W ≤ Ω) u) = (v : W1p μ (Ω ⊓ W) p) := by
+    refine W1p.ext_value (Lp.ext ?_)
+    filter_upwards [W1p.value_contDiffSMul_ae hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
+      (W1p.restrictL (inf_le_left : Ω ⊓ W ≤ Ω) u), hv] with x h₁ h₂
+    rw [h₁, h₂, smul_eq_mul]
+  exact heq ▸ v.property
+
 /-- **Zero boundary values transfer between domains that agree near the support.** Let `Ω`, `V`
 and `U` be open with `Ω ∩ U = V ∩ U`, and let `u ∈ W^{1,p}_0(Ω)` vanish almost everywhere
 off a compact set `K ⊆ U`. Then every `w ∈ W^{1,p}(V)` that agrees with `u` on `Ω` and vanishes

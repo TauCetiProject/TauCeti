@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
+import TauCeti.Analysis.CStarAlgebra.Module.Factorization
 
 /-!
 # Adjointable and module-compact operators on the right self-module
@@ -174,6 +175,17 @@ multiplication by `a * star b`. -/
 theorem rankOne_eq_mulLeft (a b : A) : rankOne Aᵐᵒᵖ a b = mulLeft A (a * star b) :=
   ext fun x ↦ by simp [MulOpposite.smul_eq_mul_unop]
 
+/-- Every vector in a right Hilbert module is the image of a coefficient under a
+rank-one operator out of the self-module. -/
+theorem exists_rankOne_apply_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [SMul Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E] [CompleteSpace E] (x : E) :
+    ∃ (z : E) (a : A), rankOne Aᵐᵒᵖ z a a = x := by
+  obtain ⟨z, hz, -⟩ := CStarModule.existsUnique_inner_self_smul_eq (A := Aᵐᵒᵖ) x
+  obtain ⟨a, ha⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp
+    (MulOpposite.unop_nonneg.mpr (CStarModule.inner_self_nonneg (A := Aᵐᵒᵖ) (x := z)))
+  exact ⟨z, a, by rw [rankOne_apply, CStarModule.inner_mulOpposite, ← ha,
+    MulOpposite.op_unop, hz]⟩
+
 /-- Every left multiplication on the right self-module is module-compact: it is the limit of the
 rank-one operators `θ_{a,e} = L_{a * e}` along an increasing approximate unit `e` of `A`. -/
 theorem mulLeft_mem_compactOperator (a : A) : mulLeft A a ∈ compactOperator Aᵐᵒᵖ A A := by
@@ -227,10 +239,8 @@ theorem coe_compactOperatorMulOppositeStarAlgEquiv_apply (a : A) :
 /-- The inverse of `compactOperatorMulOppositeStarAlgEquiv` sends `θ_{a,b}` to `a * star b`. -/
 @[simp]
 theorem compactOperatorMulOppositeStarAlgEquiv_symm_rankOne (a b : A) :
-    (compactOperatorMulOppositeStarAlgEquiv A).symm
-        ⟨rankOne Aᵐᵒᵖ a b, mem_compactOperatorIdeal.mpr (rankOne_mem_compactOperator a b)⟩ =
-      a * star b :=
-  (StarAlgEquiv.symm_apply_eq _).mpr <| Subtype.ext <|
+    (compactOperatorMulOppositeStarAlgEquiv A).symm (rankOneIdeal Aᵐᵒᵖ a b) = a * star b :=
+  (StarAlgEquiv.symm_apply_eq _).mpr <| Subtype.ext <| (coe_rankOneIdeal a b).trans <|
     (rankOne_eq_mulLeft a b).trans (coe_compactOperatorMulOppositeStarAlgEquiv_apply _).symm
 
 /-- Left multiplication by the preimage of a module-compact operator `T` under

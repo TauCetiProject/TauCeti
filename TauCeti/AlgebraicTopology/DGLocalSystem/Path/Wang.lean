@@ -224,7 +224,7 @@ theorem wangMap_homologyπ (q : ℕ)
     (isCubicalRepresentative_cubicalHomologyCubeBoundaryEquiv τ h₀ h₁ k q z)
   -- the image of `[z]` in `H_{q+m+1}(f^*P_b X, f^*P_b X|_{∂Iᵐ⁺¹})` is the class of `r`, and its
   -- image in `H_{q+m+1}(P_b X, Ω_b X)` is the class of the image of `r`
-  rw [wangMap, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, ← hrz,
+  rw [wangMap, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← hrz,
     ← ModuleCat.comp_apply (homologyπ _ _), homologyπ_naturality, ModuleCat.comp_apply, ← map_smul,
     TopPair.cubicalHomologyδ_def k (pathFromLoopPair X b) (q + (m + 1)) (q + m)]
   refine (TopPair.shortExact_cubicalChainComplexShortComplex k
@@ -260,7 +260,7 @@ theorem bijective_wangMap (q : ℕ)
     inferInstanceAs (ContractibleSpace (MoorePathFrom X b))
   have := TopPair.isIso_cubicalHomologyδ_of_contractibleSpace_of_ne_zero k (pathFromLoopPair X b)
     (n := q + (m + 1)) rfl hqm
-  rw [wangMap, LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_coe]
+  rw [wangMap, LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact (ConcreteCategory.bijective_of_isIso
     ((pathFromLoopPair X b).cubicalHomologyδ k (q + (m + 1)) (q + m) rfl)).comp
       ((ConcreteCategory.bijective_of_isIso _).comp (LinearEquiv.bijective _))

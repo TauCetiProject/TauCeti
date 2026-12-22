@@ -194,7 +194,7 @@ lemma weightedOrderOfVanishingOnOrbit_norm_eq_finsum_mem
     weightedOrderOfVanishingOnOrbit (_root_.ModularForm.norm 𝒮ℒ f) P =
       ∑ᶠ o ∈ slOrbitOfSubgroupOrbit (Γ := Γ) ⁻¹' {P},
         weightedOrderOfVanishingOnSubgroupOrbit f o := by
-  induction P using Quotient.inductionOn' with
+  induction P using Quotient.inductionOn with
   | h p =>
     have hcast : ((∑ᶠ o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ,
           Nat.card {q : 𝒮ℒ ⧸ (Γ : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ //
@@ -334,7 +334,7 @@ theorem
       cardStabilizerOnOrbit o < 24) :
     orderOfVanishingOnSubgroupOrbit f o = 0 := by
   rcases eq_or_ne (⇑f : ℍ → ℂ) 0 with hf | hf
-  · induction o using Quotient.inductionOn' with
+  · induction o using Quotient.inductionOn with
     | _ p => simp [hf]
   · have hbound :=
       twentyFour_mul_orderOfVanishingOnSubgroupOrbit_le_weight_mul_index_mul_cardStabilizer

@@ -113,7 +113,7 @@ theorem coe_traceCoeffBlockIsometry (model : IrrepModel 𝕜 G)
         simp [hM, IrrepModel.basis_def, EuclideanSpace.basisFun_apply,
           Matrix.vecMulVec_apply, PiLp.single_apply, hi, hj, Prod.ext_iff]
     rw [EuclideanSpace.basisFun_apply] at hmatrix
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, OrthonormalBasis.coe_toBasis,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, OrthonormalBasis.coe_toBasis,
       LinearMap.smul_apply, LinearIsometryEquiv.coe_toLinearEquiv,
       Submodule.subtype_apply, StarAlgEquiv.coe_toAlgEquiv, AlgEquiv.coe_toLinearEquiv,
       hmatrix, EuclideanSpace.basisFun_apply, traceCoeffBlockIsometry_single]

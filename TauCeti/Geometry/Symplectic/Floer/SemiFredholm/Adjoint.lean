@@ -93,6 +93,11 @@ In the namespace `TauCeti.SymplecticForm`:
   core of the pair of pants shares. It is the adjoint counterpart of
   `exists_forall_setIntegral_le_mul_integral_floerLinearization_add_of_lt`, and the estimate on
   the compact core of a plane with one cylindrical end, such as a PSS plane.
+* `exists_forall_setIntegral_sobolevDensity_le_mul_setIntegral_floerLinearizationAdjoint_add_of_lt`:
+  the unweighted estimate
+  `∫_{‖z‖ ≤ a} (‖∂s η‖² + ‖∂t η‖² + ‖η‖²) ≤ C ∫_{‖z‖ ≤ b} (‖D_u^* η‖² + ‖η‖²)` on a disc, for
+  covector fields of arbitrary support, with hypotheses only on the larger disc `‖z‖ ≤ b`, through
+  a cutoff between the two discs.
 
 The Sobolev completion of `D_u^*`, the regularity of weak `L²` cokernel elements and the Fredholm
 property are not treated here.
@@ -609,26 +614,6 @@ private theorem continuous_adjointCoeff_of_isCylindricalNearEnds (ω : Symplecti
         (fun z _ ↦ hcyl.contDiffAt_almostComplex z) (fun z _ ↦ hcyl.contDiffAt_hamiltonianS z)
         (fun z _ ↦ hcyl.contDiffAt_hamiltonianT z) fun _ _ ↦ hu.contDiffAt))
 
-/-- Beyond `R`, the data agree near every point with the data of the positive end. -/
-private theorem eventually_atTop_of_isCylindricalNearEnds
-    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u) :
-    ∀ᶠ s in atTop, ∀ t, ∀ᶠ w in 𝓝 (s, t), J w = Jp w.2 ∧ Ks w = 0 ∧ Kt w = Hp w.2 := by
-  filter_upwards [eventually_gt_atTop R] with s hs t
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-    (show R < (s, t).1 from hs)] with w hw
-  exact ⟨hcyl.almostComplex_eq_of_le w hw.le,
-    hcyl.hamiltonianS_eq_zero w fun h ↦ h.2.not_ge hw.le, hcyl.hamiltonianT_eq_of_le w hw.le⟩
-
-/-- Below `-R`, the data agree near every point with the data of the negative end. -/
-private theorem eventually_atBot_of_isCylindricalNearEnds
-    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u) :
-    ∀ᶠ s in atBot, ∀ t, ∀ᶠ w in 𝓝 (s, t), J w = Jm w.2 ∧ Ks w = 0 ∧ Kt w = Hm w.2 := by
-  filter_upwards [eventually_lt_atBot (-R)] with s hs t
-  filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds
-    (show (s, t).1 < -R from hs)] with w hw
-  exact ⟨hcyl.almostComplex_eq_of_le_neg w hw.le,
-    hcyl.hamiltonianS_eq_zero w fun h ↦ h.1.not_ge hw.le, hcyl.hamiltonianT_eq_of_le_neg w hw.le⟩
-
 end Cylindrical
 
 /-! ### The semi-Fredholm estimate of the formal adjoint -/
@@ -683,8 +668,8 @@ theorem exists_forall_setIntegral_le_mul_setIntegral_floerLinearizationAdjoint_a
             ∫ z in Icc (-T) T ×ˢ Icc (0 : ℝ) 1, ‖η z‖ ^ 2) := by
   have hJu₁ := contDiff_almostComplex_of_isCylindricalNearEnds hcyl hu
   have hAc := continuous_adjointCoeff_of_isCylindricalNearEnds ω hcyl hu
-  have hagp := eventually_atTop_of_isCylindricalNearEnds hcyl
-  have hagm := eventually_atBot_of_isCylindricalNearEnds hcyl
+  have hagp := hcyl.eventually_atTop
+  have hagm := hcyl.eventually_atBot
   -- The ends of the reflected operator: its positive end is the negative end of `u`.
   have hud {l : Filter ℝ} : ∀ᶠ s in l, ∀ t, DifferentiableAt ℝ u (s, t) :=
     .of_forall fun _ _ ↦ hu.differentiable one_ne_zero _
@@ -1200,7 +1185,8 @@ theorem exists_forall_setIntegral_sobolevDensity_le_mul_integral_floerLinearizat
     nlinarith [mul_nonneg (mul_nonneg (inv_pos.2 hm).le hC₁) hX, mul_nonneg (inv_pos.2 hm).le hY]
   calc _ ≤ ∫ z in K, sobolevDensity η₀ z :=
         setIntegral_sobolevDensity_le_of_eventuallyEq_one
-          (isCompact_setOf_norm_equivRealProdCLM_symm_le a).measurableSet hK
+          (s := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ a})
+          hK
           (ofPred_subset_ofPred.2 fun _ hz ↦ hz.trans hab.le) hβ1 (hη₀.of_le one_le_two)
     _ ≤ C₀ * (m⁻¹ * (∫ z, w z * ‖ω.floerLinearizationAdjoint J' Ks Kt u η₀ z‖ ^ 2) +
           ∫ z in K, ‖η₀ z‖ ^ 2) :=
@@ -1213,6 +1199,103 @@ theorem exists_forall_setIntegral_sobolevDensity_le_mul_integral_floerLinearizat
         exact herr (hη.of_le one_le_two) hηc
     _ ≤ C₀ * ((m⁻¹ * (2 + C₁) + 1) * (X + Y)) := mul_le_mul_of_nonneg_left h hC₀
     _ = _ := by ring
+
+/-- **The formal adjoint and the `L²` norm on a cut-off covector field, pointwise.** If
+`0 ≤ f ≤ 1`, `‖df‖ ≤ M` and `‖J‖ ≤ B` at `z`, then
+`‖D^* (f η)‖² + ‖f η‖² ≤ (2 (M (1 + B))² + 2) (‖D^* η‖² + ‖η‖²)` at `z`. -/
+private theorem norm_floerLinearizationAdjoint_fun_smul_sq_add_sq_le {ω : SymplecticForm V}
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} {f : ℝ × ℝ → ℝ} {z : ℝ × ℝ} (hf : DifferentiableAt ℝ f z)
+    (hη : DifferentiableAt ℝ η z) (hJu : DifferentiableAt ℝ (fun w ↦ J w (u w)) z)
+    (hf01 : f z ∈ Icc 0 1) {M B : ℝ} (hM : ‖fderiv ℝ f z‖ ≤ M) (hB : ‖J z (u z)‖ ≤ B) :
+    ‖ω.floerLinearizationAdjoint J Ks Kt u (fun w ↦ f w • η w) z‖ ^ 2 + ‖f z • η z‖ ^ 2 ≤
+      (2 * (M * (1 + B)) ^ 2 + 2) *
+        (‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2 + ‖η z‖ ^ 2) := by
+  have h := norm_floerLinearizationAdjoint_fun_smul_sq_le (ω := ω) (Ks := Ks) (Kt := Kt) hf hη
+    hJu (abs_le.2 ⟨by linarith [hf01.1], hf01.2⟩) hM hB
+  have h₀ : ‖f z • η z‖ ^ 2 ≤ ‖η z‖ ^ 2 := by
+    rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+    exact mul_le_of_le_one_left (sq_nonneg _) (pow_le_one₀ hf01.1 hf01.2)
+  nlinarith [sq_nonneg ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖,
+    mul_nonneg (sq_nonneg (M * (1 + B))) (sq_nonneg ‖η z‖)]
+
+/-- **The `L²` estimate of the formal adjoint on a disc.** Let `a < b`, and suppose that at every
+`z` in the disc `‖w‖ ≤ b` the structure `J(z, u z)` is `ω`-compatible, `J` is `C¹` and the
+Hamiltonians `K_s`, `K_t` are `C²` at `(z, u z)`, and `u` is `C¹` at `z`. Then there is a constant
+`C ≥ 0` such that every `C²` covector field `η` satisfies
+
+`∫_{‖w‖ ≤ a} (‖∂s η‖² + ‖∂t η‖² + ‖η‖²) ≤ C ∫_{‖w‖ ≤ b} (‖D_u^* η‖² + ‖η‖²)`
+
+for the formal adjoint `D_u^*` of the linearized Floer operator, the discs read in real
+coordinates. A cutoff between the two discs reduces this to the estimate on covector fields
+supported in the larger disc,
+`exists_forall_setIntegral_sobolevDensity_le_mul_setIntegral_floerLinearizationAdjoint_add`. This
+is the adjoint counterpart of
+`exists_forall_setIntegral_le_mul_integral_floerLinearization_add_of_lt`. -/
+theorem
+    exists_forall_setIntegral_sobolevDensity_le_mul_setIntegral_floerLinearizationAdjoint_add_of_lt
+    (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {u : ℝ × ℝ → V} {a b : ℝ} (hab : a < b)
+    (hJ : ∀ z, ‖Complex.equivRealProdCLM.symm z‖ ≤ b → ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hKs : ∀ z, ‖Complex.equivRealProdCLM.symm z‖ ≤ b → ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z, ‖Complex.equivRealProdCLM.symm z‖ ≤ b → ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hu : ∀ z, ‖Complex.equivRealProdCLM.symm z‖ ≤ b → ContDiffAt ℝ 1 u z)
+    (hc : ∀ z, ‖Complex.equivRealProdCLM.symm z‖ ≤ b → ω.Compatible (J z (u z))) :
+    ∃ C, 0 ≤ C ∧ ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η →
+      ∫ z in {z | ‖Complex.equivRealProdCLM.symm z‖ ≤ a}, sobolevDensity η z ≤
+        C * ∫ z in {z | ‖Complex.equivRealProdCLM.symm z‖ ≤ b},
+          (‖ω.floerLinearizationAdjoint (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
+            Ks Kt u η z‖ ^ 2 + ‖η z‖ ^ 2) := by
+  set J' : ℝ × ℝ → V → V →L[ℝ] V := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap
+  set K := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ b}
+  have hK : IsCompact K := isCompact_setOf_norm_equivRealProdCLM_symm_le b
+  obtain ⟨C₀, hC₀, hint⟩ :=
+    ω.exists_forall_setIntegral_sobolevDensity_le_mul_setIntegral_floerLinearizationAdjoint_add
+      hK hJ hKs hKt hu hc
+  -- A cutoff `β` equal to `1` near `‖w‖ ≤ a` and vanishing near `‖w‖ ≥ b`.
+  obtain ⟨β, hβ, hβ01, hβ1, hβ0, -⟩ :=
+    (isCompact_setOf_norm_equivRealProdCLM_symm_le a).exists_contDiff_cutoff_sublevel
+      Complex.equivRealProdCLM.symm.continuous.norm hab
+  have hβ2 : ContDiff ℝ 2 β := hβ.of_le (by simp)
+  -- Bounds on `K` for `J` along `u` and for the derivative of the cutoff.
+  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (f := fun z ↦ J' z (u z)) fun z hz ↦
+    ((hJ z hz).continuousAt.comp₂ continuousAt_id (hu z hz).continuousAt).continuousWithinAt
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hβ2.continuous_fderiv two_ne_zero).continuousOn
+  refine ⟨C₀ * (2 * (max M 0 * (1 + max B 0)) ^ 2 + 2), by positivity, fun η hη ↦ ?_⟩
+  set η₀ : ℝ × ℝ → V →L[ℝ] ℝ := fun w ↦ β w • η w
+  have hη₀ : ContDiff ℝ 2 η₀ := hβ2.smul hη
+  have hη₀K : tsupport η₀ ⊆ K :=
+    (tsupport_smul_subset_left _ _).trans fun z hz ↦
+      le_of_not_ge fun h ↦ notMem_tsupport_iff_eventuallyEq.2 (hβ0 z h) hz
+  have hI {g : ℝ × ℝ → ℝ} (hg : ContinuousOn g K) : IntegrableOn g K := hg.integrableOn_compact hK
+  have hDc {θ : ℝ × ℝ → V →L[ℝ] ℝ} (hθ : ContDiff ℝ 2 θ) :
+      ContinuousOn (ω.floerLinearizationAdjoint J' Ks Kt u θ) K := fun z hz ↦
+    (continuousAt_floerLinearizationAdjoint (hJ z hz) (hKs z hz) (hKt z hz) (hu z hz)
+      (hθ.of_le one_le_two).contDiffAt).continuousWithinAt
+  -- Pointwise on `K`, the cutoff costs `2 c² ‖η‖²` in the adjoint and nothing in `L²`.
+  have hpt (z : ℝ × ℝ) (hz : z ∈ K) :=
+    norm_floerLinearizationAdjoint_fun_smul_sq_add_sq_le (ω := ω) (Ks := Ks) (Kt := Kt)
+      (hβ2.differentiable two_ne_zero z) (hη.differentiable two_ne_zero z)
+      (((hJ z hz).differentiableAt one_ne_zero).comp (f := fun x ↦ (x, u x)) z
+        (differentiableAt_id.prodMk ((hu z hz).differentiableAt one_ne_zero))) (hβ01 z)
+      ((hM z hz).trans (le_max_left M 0)) ((hB z hz).trans (le_max_left B 0))
+  have hF : ContinuousOn
+      (fun z ↦ ‖ω.floerLinearizationAdjoint J' Ks Kt u η z‖ ^ 2 + ‖η z‖ ^ 2) K :=
+    ((hDc hη).norm.pow 2).add (hη.continuous.norm.pow 2).continuousOn
+  calc _ ≤ _ :=
+        setIntegral_sobolevDensity_le_of_eventuallyEq_one
+          (s := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ a})
+          hK
+          (ofPred_subset_ofPred.2 fun _ hz ↦ hz.trans hab.le) hβ1 (hη₀.of_le one_le_two)
+    _ ≤ C₀ * ∫ z in K, (‖ω.floerLinearizationAdjoint J' Ks Kt u η₀ z‖ ^ 2 + ‖η₀ z‖ ^ 2) :=
+        hint hη₀ hη₀K
+    _ ≤ C₀ * ∫ z in K, (2 * (max M 0 * (1 + max B 0)) ^ 2 + 2) *
+          (‖ω.floerLinearizationAdjoint J' Ks Kt u η z‖ ^ 2 + ‖η z‖ ^ 2) :=
+        mul_le_mul_of_nonneg_left (setIntegral_mono_on (hI (((hDc hη₀).norm.pow 2).add
+          (hη₀.continuous.norm.pow 2).continuousOn)) (hI (continuousOn_const.mul hF))
+          hK.measurableSet hpt) hC₀
+    _ = _ := by rw [integral_const_mul, mul_assoc]
 
 end Disc
 

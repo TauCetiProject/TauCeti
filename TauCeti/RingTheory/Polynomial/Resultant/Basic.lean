@@ -51,6 +51,9 @@ polynomial lifts from the reductions modulo an ideal in the Jacobson radical.
 
 * `Polynomial.sylvester_apply_of_lt`, `Polynomial.sylvester_apply_of_le`: the entries of the
   Sylvester matrix in its first `n` and its last `m` columns.
+* `Polynomial.sylvester_eq_coeff_X_pow_mul`: for `deg f ≤ m` and `deg g ≤ n`, the `j`-th column
+  of `sylvester f g m n` is the coefficient vector of `X ^ j g` for `j < m`, and of `X ^ (j - m) f`
+  otherwise.
 * `Polynomial.resultant_C_sub_X_right`
 * `Polynomial.resultant_one_sub_C_mul_X_right`: `Res_(n,1)(f, 1 - t X) = (reflect n f)(t)`.
 * `Polynomial.resultant_mul_left_of_natDegree_le`: multiplicativity in the left argument at
@@ -73,6 +76,10 @@ polynomial lifts from the reductions modulo an ideal in the Jacobson radical.
   irreducible polynomial has nonzero resultant against every polynomial it does not divide.
 * `Polynomial.resultant_congr_of_coeff_eq`: the resultant at degree bounds `m` and `n` only sees
   the coefficients of index at most `m` and `n`.
+* `Polynomial.resultant_C_mul_X_add_C_C_mul_X_add_C`: `Res_{1,1}(a X + b, c X + e) = a e - b c`.
+* `Polynomial.exists_mul_add_mul_eq_C_resultant_mul`: for `f`, `g` of degrees at most `m`, `n` and
+  any `P` of degree less than `m + n` there are `p`, `q` of degrees less than `n`, `m` with
+  `f p + g q = Res_{m,n}(f, g) P`.
 * `Polynomial.isCoprime_of_isCoprime_map`: a monic polynomial and any polynomial whose reductions
   modulo an ideal in the Jacobson radical are coprime are themselves coprime.
 * `Polynomial.IsDistinguishedAt.isUnit_resultant_of_isUnit_coeff_zero`: a polynomial distinguished
@@ -116,6 +123,32 @@ theorem sylvester_apply_of_le (f g : S[X]) {n m : ℕ} (i x : Fin (n + m))
   congr 1
   · exact propext (by omega)
   · congr 1; omega
+
+/-- A Sylvester-matrix entry `p.coeff (i - a)` on the band `a ≤ i ≤ a + d` is the `i`-th
+coefficient of `X ^ a * p` when `deg p ≤ d`. -/
+private theorem ite_coeff_eq_coeff_X_pow_mul {p : S[X]} {a d i : ℕ} (hp : p.natDegree ≤ d) :
+    (if i ∈ Set.Icc a (a + d) then p.coeff (i - a) else 0) = (X ^ a * p).coeff i := by
+  simp only [coeff_X_pow_mul', Set.mem_Icc]
+  split_ifs with h₁ h₂ h₂
+  · rfl
+  · exact absurd h₁.1 h₂
+  · exact (coeff_eq_zero_of_natDegree_lt (p := p) (by omega)).symm
+  · rfl
+
+/-- For `deg f ≤ m` and `deg g ≤ n`, the `j`-th column of the Sylvester matrix `sylvester f g m n`
+is the coefficient vector of `X ^ j g` for `j < m`, and of `X ^ (j - m) f` otherwise. -/
+theorem sylvester_eq_coeff_X_pow_mul {f g : S[X]} {m n : ℕ} (hf : f.natDegree ≤ m)
+    (hg : g.natDegree ≤ n) :
+    sylvester f g m n = Matrix.of fun (i j : Fin (m + n)) ↦
+      (Fin.addCases (fun a ↦ X ^ (a : ℕ) * g) (fun b ↦ X ^ (b : ℕ) * f) j : S[X]).coeff i := by
+  ext i j
+  induction j using Fin.addCases with
+  | left a =>
+    simpa only [sylvester, Matrix.of_apply, Fin.addCases_left] using
+      ite_coeff_eq_coeff_X_pow_mul hg
+  | right b =>
+    simpa only [sylvester, Matrix.of_apply, Fin.addCases_right] using
+      ite_coeff_eq_coeff_X_pow_mul hf
 
 /-- The permutation of `Fin (m + n)` reversing each of the blocks `Fin m` and `Fin n`. -/
 private def blockRevPerm (m n : ℕ) : Equiv.Perm (Fin (m + n)) :=
@@ -387,5 +420,35 @@ theorem Monic.resultant_ne_zero_of_not_dvd [IsDomain R] [IsIntegrallyClosed R] {
   rw [resultant_comm, mul_ne_zero_iff]
   exact ⟨pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero),
     (hg.resultant_eq_zero_iff_dvd hirr).not.mpr hdvd⟩
+
+/-- The resultant of two linear polynomials is the determinant of their coefficient matrix:
+`Res_{1,1}(a X + b, c X + e) = a e - b c`. -/
+@[simp]
+theorem resultant_C_mul_X_add_C_C_mul_X_add_C (a b c e : R) :
+    (C a * X + C b).resultant (C c * X + C e) 1 1 = a * e - b * c := by
+  -- The Sylvester matrix has the coefficients of `c X + e` in its first column and those of
+  -- `a X + b` in its second.
+  have h : sylvester (C a * X + C b) (C c * X + C e) 1 1 = !![e, b; c, a] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [sylvester, Fin.addCases]
+  rw [resultant, h, Matrix.det_fin_two_of, mul_comm e a]
+
+/-- **Bézout identity for the resultant with an arbitrary right-hand side.** For `f` and `g` of
+degrees at most `m` and `n` and any `P` of degree less than `m + n`, there are `p` and `q` of
+degrees less than `n` and `m` with `f p + g q = Res_{m,n}(f, g) P`. Mathlib's
+`Polynomial.exists_mul_add_mul_eq_C_resultant` is the case `P = 1`; the proof is the same, applying
+the adjugate `Polynomial.adjSylvester` of the Sylvester map to `P` instead of to `1`. -/
+theorem exists_mul_add_mul_eq_C_resultant_mul {f g : R[X]} {m n : ℕ} (hf : f.natDegree ≤ m)
+    (hg : g.natDegree ≤ n) {P : R[X]} (hP : P.degree < ↑(m + n)) :
+    ∃ p q : R[X], p.degree < n ∧ q.degree < m ∧ f * p + g * q = C (f.resultant g m n) * P := by
+  let P' : R[X]_(m + n) := ⟨P, mem_degreeLT.mpr hP⟩
+  let pq := adjSylvester f g P'
+  have key : sylvesterMap f g hf hg pq = f.resultant g m n • P' := by
+    rw [← LinearMap.comp_apply, sylvesterMap_comp_adjSylvester, LinearMap.smul_apply,
+      LinearMap.id_apply]
+  refine ⟨pq.2, pq.1, mem_degreeLT.mp pq.2.property, mem_degreeLT.mp pq.1.property, ?_⟩
+  -- By definition, `sylvesterMap f g hf hg` sends `(p, q)` to `f q + g p`.
+  have hval : (sylvesterMap f g hf hg pq : R[X]) = f * pq.2 + g * pq.1 := rfl
+  rw [← hval, key, Submodule.coe_smul, smul_eq_C_mul]
 
 end Polynomial

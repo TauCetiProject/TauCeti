@@ -9,12 +9,13 @@ module
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 -- `FDRep.ofLinearCharacter` and `TauCeti.indFDRep` are the bodies of the constructions below.
 public import TauCeti.RepresentationTheory.Induction.LinearCharacter
--- `TauCeti.GL2NonSplitTorus`, `TauCeti.diagGL` and `TauCeti.jordanGL` occur in the statements
+-- `TauCeti.GL2NonSplitTorus`, `Matrix.GeneralLinearGroup.diagonal` and `TauCeti.jordanGL` occur in
+-- the statements
 -- below, and the centralizer of an elliptic element is what pins the two contributing cosets.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 -- Non-public: the conjugacy classification of the non-scalar elements of `GL₂` is used only
 -- inside the proofs.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 -- Non-public: the `q`-power map on a quadratic extension of a finite field, whose fixed points
 -- are the base field, is used only inside the proofs.
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
@@ -80,7 +81,7 @@ scalars its elements have no eigenvalue in `F`
   `TauCeti.character_GL2EllipticInduction_gl2NonSplitTorusHom`: its four character values.
 
 That the four normal forms exhaust the conjugacy classes is
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses`; as in
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes`; as in
 `TauCeti/RepresentationTheory/CharacterTable/GL2/CharacterValues.lean`, the values below are
 stated at the normal forms themselves rather than assembled into a single case distinction. None
 of the four class-function values is a `simp` lemma: they evaluate `Subgroup.indClassFun` of an
@@ -148,15 +149,15 @@ theorem indClassFun_scalar (f : GL2NonSplitTorus F E → k) (a : Fˣ) :
 /-- **The induced class function vanishes on the split semisimple classes**: an invertible
 diagonal matrix with distinct entries is non-scalar and has its entries as eigenvalues in `F`. -/
 theorem indClassFun_diagGL (f : GL2NonSplitTorus F E → k) {t : Fin 2 → Fˣ} (ht : t 0 ≠ t 1) :
-    Subgroup.indClassFun (GL2NonSplitTorus F E) f (diagGL t) = 0 := by
+    Subgroup.indClassFun (GL2NonSplitTorus F E) f (GeneralLinearGroup.diagonal t) = 0 := by
   refine indClassFun_eq_zero_of_det_sub_algebraMap_eq_zero f
     (notMem_range_scalar_diagGL ht) (a := (t 0 : F)) ?_
-  have hsub : ((diagGL t : Matrix (Fin 2) (Fin 2) F) -
+  have hsub : ((GeneralLinearGroup.diagonal t : Matrix (Fin 2) (Fin 2) F) -
       algebraMap F (Matrix (Fin 2) (Fin 2) F) (t 0 : F)) =
       !![0, 0; 0, (t 1 : F) - (t 0 : F)] := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [Matrix.algebraMap_matrix_apply, diagGL_coe]
+      simp [Matrix.algebraMap_matrix_apply, GeneralLinearGroup.coe_diagonal_apply]
   rw [hsub, Matrix.det_fin_two_of, mul_zero, zero_mul, sub_zero]
 
 /-- **The induced class function vanishes on the non-semisimple classes**: a Jordan block with
@@ -388,7 +389,7 @@ theorem character_GL2EllipticInduction_scalar (θ : Eˣ →* ℂˣ) (a : Fˣ) :
 /-- **The elliptic induced character vanishes on split regular semisimple elements.** -/
 @[simp]
 theorem character_GL2EllipticInduction_diagGL (θ : Eˣ →* ℂˣ) {t : Fin 2 → Fˣ} (ht : t 0 ≠ t 1) :
-    (GL2EllipticInduction F E θ).character (diagGL t) = 0 := by
+    (GL2EllipticInduction F E θ).character (GeneralLinearGroup.diagonal t) = 0 := by
   rw [GL2EllipticInduction_def, ← Subgroup.indClassFun_ofFDRep_character]
   exact GL2NonSplitTorus.indClassFun_diagGL _ ht
 

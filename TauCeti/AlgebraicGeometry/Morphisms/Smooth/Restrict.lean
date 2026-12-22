@@ -5,7 +5,10 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 
 /-!
 # Smooth morphisms on open subschemes
@@ -13,6 +16,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 Smoothness of relative dimension `n` restricts to every open subscheme of the source. In
 particular, an open subscheme of a scheme smooth of relative dimension `n` over a base is
 smooth of the same relative dimension over that base, without a connectedness assumption.
+On the target, restriction to an open preserves the relative dimension of fibres over its points.
 
 ## Main declarations
 
@@ -20,11 +24,14 @@ smooth of the same relative dimension over that base, without a connectedness as
   a smooth morphism to an open subscheme preserves its relative dimension.
 * `AlgebraicGeometry.Scheme.Opens.smoothOfRelativeDimension_over`: an open subscheme of a
   scheme smooth of relative dimension `n` over a base is smooth of that relative dimension.
+* `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_fiberToSpecResidueField_of_restrict`:
+  smoothness of a given relative dimension over an open implies the same for the original
+  residue-field fibres at its points.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 namespace AlgebraicGeometry.Scheme.Opens
 
@@ -44,3 +51,37 @@ instance smoothOfRelativeDimension_over {X S : Scheme.{u}} [X.Over S] (U : X.Ope
   infer_instance
 
 end AlgebraicGeometry.Scheme.Opens
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- The original residue-field fibre of a morphism over a point of an open where the morphism
+is smooth of relative dimension `d` is smooth of relative dimension `d`. -/
+theorem smoothOfRelativeDimension_fiberToSpecResidueField_of_restrict {X Y : Scheme.{u}}
+    (f : X ⟶ Y) (U : Y.Opens) {d : ℕ} [SmoothOfRelativeDimension d (f ∣_ U)]
+    {y : Y} (hy : y ∈ U) : SmoothOfRelativeDimension d (f.fiberToSpecResidueField y) := by
+  let y' : U.toScheme := ⟨y, hy⟩
+  let hU := (isPullback_morphismRestrict f U).flip
+  let g := hU.toCommSq.fiberBaseChangeMap y'
+  have : IsIso (U.ι.residueFieldMap y') := inferInstance
+  have hbase : IsIso (Spec.map (U.ι.residueFieldMap y')) :=
+    inferInstanceAs (IsIso (Scheme.Spec.map (U.ι.residueFieldMap y').op))
+  have : IsIso g := by
+    dsimp only [g]
+    rw [CommSq.fiberBaseChangeMap_def]
+    delta Scheme.Hom.fiber
+    exact (isPullback_fiberToSpecResidueField_of_isPullback hU y').isIso_fst_of_isIso hbase
+  -- The open immersion `U.ι` sends the subtype point `y'` to its underlying point `y`.
+  change SmoothOfRelativeDimension d (f.fiberToSpecResidueField (U.ι y'))
+  refine (MorphismProperty.cancel_left_of_respectsIso (P := @SmoothOfRelativeDimension d)
+    g _).mp ?_
+  dsimp only [g]
+  rw [hU.toCommSq.fiberBaseChangeMap_comp_fiberToSpecResidueField]
+  have : SmoothOfRelativeDimension d ((f ∣_ U).fiberToSpecResidueField y') :=
+    inferInstanceAs (SmoothOfRelativeDimension d (pullback.snd (f ∣_ U)
+      (U.toScheme.fromSpecResidueField y')))
+  have : SmoothOfRelativeDimension 0 (Spec.map (U.ι.residueFieldMap y')) := inferInstance
+  simpa only [Nat.add_zero] using
+    (inferInstance : SmoothOfRelativeDimension (d + 0)
+      ((f ∣_ U).fiberToSpecResidueField y' ≫ Spec.map (U.ι.residueFieldMap y')))
+
+end AlgebraicGeometry.Scheme.Hom

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Ring.Unbundled.Rat
-public import Mathlib.Data.Rat.Lemmas
+public import Mathlib.Algebra.Order.Field.Rat
+public import TauCeti.Data.Rat.Lemmas
 
 /-!
 # The abc triple of a rational number
@@ -24,45 +24,43 @@ form `m / (m + n)` for positive natural numbers `m` and `n`. The middle term is 
 
 * `Rat.num_one_sub`: the numerator of `1 - q` is `q.den - q.num`.
 * `Rat.den_sub_num_ne_zero`: `q.den - q.num ≠ 0` if and only if `q ≠ 1`.
-* `Rat.exists_eq_div_add_of_pos_of_lt_one`: a rational strictly between `0` and `1` is
-  `m / (m + n)` for positive natural numbers `m` and `n`.
+* `Rat.pos_and_lt_one_iff_exists_eq_div_add`: a rational lies strictly between `0` and `1` if and
+  only if it is `m / (m + n)` for positive natural numbers `m` and `n`.
 -/
 
 public section
 
 namespace Rat
 
-/-- The middle term `q.den - q.num` of the abc triple of `q` is nonzero if and only if `q ≠ 1`. -/
-@[simp]
-theorem den_sub_num_ne_zero (q : ℚ) : (q.den : ℤ) - q.num ≠ 0 ↔ q ≠ 1 := by
-  refine sub_ne_zero.trans (not_congr ⟨fun h => ?_, fun h => by simp [h]⟩)
-  rw [← q.num_div_den, ← h, Int.cast_natCast, div_self (Nat.cast_ne_zero.mpr q.den_ne_zero)]
-
 /-- The numerator of `1 - q` is the middle term `q.den - q.num` of the abc triple of `q`: the
 fraction `(q.den - q.num) / q.den` is already in lowest terms. -/
 @[simp]
 theorem num_one_sub (q : ℚ) : (1 - q).num = q.den - q.num := by
-  have h : 1 - q = ((q.den - q.num : ℤ) : ℚ) / ((q.den : ℤ) : ℚ) := by
-    rw [eq_div_iff (by exact_mod_cast q.den_ne_zero), Int.cast_sub, Int.cast_natCast, sub_mul,
-      one_mul, mul_den_eq_num]
-  rw [h]
-  refine num_div_eq_of_coprime (by exact_mod_cast q.den_pos) ?_
-  -- `gcd(den - num, den) = gcd(num, den) = 1`
-  rw [Nat.coprime_iff_gcd_eq_one, ← Int.gcd_eq_natAbs_gcd_natAbs, Int.gcd_self_sub_left,
-    Int.gcd_eq_natAbs_gcd_natAbs, Int.natAbs_natCast]
-  exact q.reduced
+  simpa [neg_add_eq_sub] using add_intCast_num (-q) 1
 
-/-- A rational number strictly between `0` and `1` has the form `m / (m + n)` for positive
-natural numbers `m` and `n`, namely `m = q.num` and `n = q.den - q.num`. -/
-theorem exists_eq_div_add_of_pos_of_lt_one {q : ℚ} (h0 : 0 < q) (h1 : q < 1) :
-    ∃ m n : ℕ, m ≠ 0 ∧ n ≠ 0 ∧ q = (m : ℚ) / (m + n) := by
-  have hnum : 0 < q.num := Rat.num_pos.mpr h0
-  have hden : q.num < q.den := Rat.num_lt_denom_iff.mpr h1
-  refine ⟨q.num.toNat, q.den - q.num.toNat, by omega, by omega, ?_⟩
-  have hle : q.num.toNat ≤ q.den := by omega
-  rw [← Nat.cast_add, Nat.add_sub_cancel' hle]
-  have : ((q.num.toNat : ℕ) : ℚ) = q.num := by exact_mod_cast Int.toNat_of_nonneg hnum.le
-  rw [this, Rat.num_div_den]
+/-- The middle term `q.den - q.num` of the abc triple of `q` is nonzero if and only if `q ≠ 1`. -/
+@[simp]
+theorem den_sub_num_ne_zero (q : ℚ) : (q.den : ℤ) - q.num ≠ 0 ↔ q ≠ 1 := by
+  rw [← num_one_sub, num_ne_zero, sub_ne_zero, ne_comm]
+
+/-- A rational number lies strictly between `0` and `1` if and only if it has the form
+`m / (m + n)` for positive natural numbers `m` and `n`; for such `q` one can take `m = q.num` and
+`n = q.den - q.num`. -/
+theorem pos_and_lt_one_iff_exists_eq_div_add {q : ℚ} :
+    0 < q ∧ q < 1 ↔ ∃ m n : ℕ, m ≠ 0 ∧ n ≠ 0 ∧ q = (m : ℚ) / (m + n) := by
+  refine ⟨fun ⟨h0, h1⟩ => ?_, ?_⟩
+  · have hnum : 0 < q.num := Rat.num_pos.mpr h0
+    have hden : q.num < q.den := Rat.num_lt_denom_iff.mpr h1
+    refine ⟨q.num.toNat, q.den - q.num.toNat, by omega, by omega, ?_⟩
+    have hle : q.num.toNat ≤ q.den := by omega
+    rw [← Nat.cast_add, Nat.add_sub_cancel' hle]
+    have : ((q.num.toNat : ℕ) : ℚ) = q.num := by exact_mod_cast Int.toNat_of_nonneg hnum.le
+    rw [this, Rat.num_div_den]
+  · rintro ⟨m, n, hm, hn, rfl⟩
+    have hm' : (0 : ℚ) < m := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hm)
+    have hn' : (0 : ℚ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
+    exact ⟨div_pos hm' (add_pos hm' hn'),
+      (div_lt_one₀ (add_pos hm' hn')).mpr (lt_add_of_pos_right _ hn')⟩
 
 end Rat
 

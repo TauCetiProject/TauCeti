@@ -23,7 +23,8 @@ origin, and the translated equation is the scaled Legendre equation
 
 This is a coefficient identity over every commutative ring
 (`WeierstrassCurve.smul_eq_scaledLegendre`). Over a field with distinct roots one takes
-`l = (e₂ - e₀) / (e₁ - e₀)`, so `d ≠ 0`, `l ≠ 0` and `l ≠ 1`.
+`l = (e₂ - e₀) / (e₁ - e₀)`, so `d ≠ 0`, `l ≠ 0` and `l ≠ 1`
+(`WeierstrassCurve.smul_eq_scaledLegendre_of_split_cubic`).
 
 Over a field `K`, an elliptic curve `E` whose group `E(K)` has exactly four points killed by `2`
 lives in characteristic `≠ 2`
@@ -41,6 +42,8 @@ classification of automorphisms and covers `j = 0` and `j = 1728`, characteristi
 
 * `WeierstrassCurve.smul_eq_scaledLegendre`: translating a root of a split cubic to the origin
   gives a scaled Legendre equation.
+* `WeierstrassCurve.smul_eq_scaledLegendre_of_split_cubic`: the explicit translation and
+  nondegenerate parameters over a field when `a₁ = a₃ = 0` and the cubic has three distinct roots.
 * `WeierstrassCurve.exists_scaledLegendre_of_full_two_torsion`: an elliptic curve with full
   rational `2`-torsion is a change of coordinates away from a scaled Legendre equation.
 
@@ -79,6 +82,25 @@ theorem smul_eq_scaledLegendre {R : Type*} [CommRing R] (W : WeierstrassCurve R)
   · linear_combination -(e₁ - e₀) * hl
   · ring
 
+/-- For `W` in the normal form `a₁ = a₃ = 0`, translating the first of three distinct roots of
+its cubic to the origin gives the scaled Legendre equation with scale `e₁ - e₀` and parameter
+`(e₂ - e₀) / (e₁ - e₀)`. The scale is nonzero and the parameter is neither `0` nor `1`.
+See Bennett–Siksek, §6, before Lemma 6.2. -/
+theorem smul_eq_scaledLegendre_of_split_cubic {K : Type*} [Field K] (W : WeierstrassCurve K)
+    [W.IsCharNeTwoNF] {e₀ e₁ e₂ : K}
+    (hf : W.toAffine.f = (X - C e₀) * (X - C e₁) * (X - C e₂))
+    (h₁₀ : e₁ ≠ e₀) (h₂₀ : e₂ ≠ e₀) (h₂₁ : e₂ ≠ e₁) :
+    e₁ - e₀ ≠ 0 ∧ (e₂ - e₀) / (e₁ - e₀) ≠ 0 ∧
+      (e₂ - e₀) / (e₁ - e₀) ≠ 1 ∧
+      (⟨1, e₀, 0, 0⟩ : VariableChange K) • W =
+        scaledLegendre (e₁ - e₀) ((e₂ - e₀) / (e₁ - e₀)) := by
+  have hd : e₁ - e₀ ≠ 0 := sub_ne_zero.mpr h₁₀
+  have hl₀ : (e₂ - e₀) / (e₁ - e₀) ≠ 0 := div_ne_zero (sub_ne_zero.mpr h₂₀) hd
+  have hl₁ : (e₂ - e₀) / (e₁ - e₀) ≠ 1 := by
+    rwa [Ne, div_eq_one_iff_eq hd, sub_left_inj]
+  exact ⟨hd, hl₀, hl₁,
+    W.smul_eq_scaledLegendre hf (mul_div_cancel₀ _ hd)⟩
+
 /-- **An elliptic curve with full rational `2`-torsion is a change of coordinates away from a
 scaled Legendre equation.** Let `E` be an elliptic curve over a field `K` whose group of
 `K`-points has exactly four elements killed by `2`. Then some change of coordinates carries `E` to
@@ -110,13 +132,9 @@ theorem exists_scaledLegendre_of_full_two_torsion {K : Type*} [Field K] [Decidab
     eq_prod_X_sub_C_of_monic_of_isRoot W.toAffine.monic_f (by simp [W.toAffine.natDegree_f])
       hinj.injOn fun i _ ↦ (e i).property
   rw [Fin.prod_univ_three] at hf
-  have h01 : (e 1).val - (e 0).val ≠ 0 := sub_ne_zero.mpr (hinj.ne (by decide))
-  refine ⟨⟨1, (e 0).val, 0, 0⟩ * E.toCharNeTwoNF, (e 1).val - (e 0).val,
-    ((e 2).val - (e 0).val) / ((e 1).val - (e 0).val), h01, ?_, ?_, ?_⟩
-  · exact div_ne_zero (sub_ne_zero.mpr (hinj.ne (by decide))) h01
-  · rw [Ne, div_eq_one_iff_eq h01, sub_left_inj]
-    exact hinj.ne (by decide)
-  · rw [mul_smul]
-    exact W.smul_eq_scaledLegendre hf (mul_div_cancel₀ _ h01)
+  obtain ⟨hd, hl₀, hl₁, hT⟩ := W.smul_eq_scaledLegendre_of_split_cubic hf
+    (hinj.ne (by decide)) (hinj.ne (by decide)) (hinj.ne (by decide))
+  exact ⟨⟨1, (e 0).val, 0, 0⟩ * E.toCharNeTwoNF, _, _, hd, hl₀, hl₁,
+    (mul_smul ..).trans hT⟩
 
 end WeierstrassCurve

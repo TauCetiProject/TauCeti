@@ -100,7 +100,7 @@ on the image of every unit vector. -/
 protected theorem inductionOn {motive : QuaternionicProjectiveSpace n → Prop}
     (x : QuaternionicProjectiveSpace n)
     (h : ∀ y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1, motive (mk n y)) : motive x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 /-- Two unit vectors define the same point of quaternionic projective space exactly when they
 differ by a unit quaternion acting on the right. -/

@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.Algebra.Lie.Orthogonal.CoadjointOrbit
 public import TauCeti.RepresentationTheory.SU2.LieAlgebra
 public import TauCeti.RepresentationTheory.SU2.StandardBasis
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The coadjoint orbits of `SU(2)`
@@ -49,14 +49,17 @@ of `SU(2)` through `ν_m` is the sphere of radius `√(m ⬝ᵥ m)`**:
 
 `{Ad*_g ν_m | g ∈ SU(2)} = {ν_p | p ⬝ᵥ p = m ⬝ᵥ m}`
 
-(`TauCeti.SU2.range_coadjointRepresentation_suTwoDualEquiv`). These are the same spheres as the
+(`TauCeti.SU2.range_coadjointRepresentation_suTwoDualEquiv`), so each orbit is symmetric under
+`ν ↦ -ν` (`TauCeti.SU2.neg_mem_range_coadjointRepresentation`). These are the same spheres as the
 coadjoint orbits of `SO(3)`
 (`TauCeti.range_specialOrthogonalCoadjointRepresentation_soThreeDualEquiv`), while their isotropy
 groups are the preimages of those of `SO(3)` and contain the center `{±1}`.
 Concretely, the rotation `toSO3 g` fixes `e₃` exactly when `g` is diagonal
 (`TauCeti.SU2.toSO3_mulVec_single_two_eq_self_iff`), so the stabilizer of `ν_(c e₃)`, `c ≠ 0`, is
 the maximal torus `T = {diag(z, z⁻¹)}`
-(`TauCeti.SU2.stabilizer_coadjointRepresentation_suTwoDualEquiv_smul_single_two`), and the
+(`TauCeti.SU2.stabilizer_coadjointRepresentation_suTwoDualEquiv_smul_single_two`), the covectors
+fixed by all of `T` are exactly the `ν_(c e₃)`, `c ∈ ℝ`
+(`TauCeti.SU2.forall_mem_torus_coadjointRepresentation_suTwoDualEquiv_eq_iff`), and the
 stabilizer of any nonzero `ν` is a conjugate `g T g⁻¹`
 (`TauCeti.SU2.exists_stabilizer_coadjointRepresentation_eq_torus_map_conj`).
 The two groups differ in the period of the torus generator `-iσ₃/2`, which is `4π` in `SU(2)` and
@@ -91,6 +94,8 @@ proves the corresponding statements for these concrete models, through `suTwoLie
 * `TauCeti.SU2.stabilizer_coadjointRepresentation_suTwoDualEquiv_smul_single_two`,
   `TauCeti.SU2.exists_stabilizer_coadjointRepresentation_eq_torus_map_conj`: the coadjoint
   stabilizer of a nonzero point is a maximal torus.
+* `TauCeti.SU2.forall_mem_torus_coadjointRepresentation_suTwoDualEquiv_eq_iff`: the `T`-fixed
+  covectors are the `ν_(c e₃)`.
 
 ## References
 
@@ -222,6 +227,14 @@ theorem suTwoDualEquiv_mem_range_coadjointRepresentation_iff {m p : Fin 3 → �
   rw [range_coadjointRepresentation_suTwoDualEquiv, suTwoDualEquiv.injective.mem_set_image,
     Set.mem_ofPred_eq]
 
+/-- **The coadjoint orbits of `SU(2)` are symmetric**: `-ν` lies on the coadjoint orbit through `ν`,
+since the antipode of a point of a sphere about the origin lies on the same sphere. -/
+theorem neg_mem_range_coadjointRepresentation (ν : Dual ℝ lieAlgebra) :
+    -ν ∈ Set.range (fun g ↦ coadjointRepresentation g ν) := by
+  obtain ⟨m, rfl⟩ := suTwoDualEquiv.surjective ν
+  rw [← map_neg, suTwoDualEquiv_mem_range_coadjointRepresentation_iff, neg_dotProduct,
+    dotProduct_neg, neg_neg]
+
 /-- **The coadjoint stabilizer of `ν_(c e₃)`, `c ≠ 0`, is the maximal torus** `T = {diag(z, z⁻¹)}`
 of `SU(2)`. -/
 theorem stabilizer_coadjointRepresentation_suTwoDualEquiv_smul_single_two {c : ℝ} (hc : c ≠ 0) :
@@ -229,6 +242,39 @@ theorem stabilizer_coadjointRepresentation_suTwoDualEquiv_smul_single_two {c : �
   ext g
   rw [mem_stabilizer_coadjointRepresentation_suTwoDualEquiv_iff, mulVec_smul,
     (smul_right_injective _ hc).eq_iff, toSO3_mulVec_single_two_eq_self_iff]
+
+/-- **The torus-fixed covectors of `𝔰𝔲(2)*` are the multiples of `ν_(e₃)`**: `ν_p` is fixed by the
+coadjoint action of every element of the maximal torus `T` exactly when `p` lies on the axis
+`ℝ e₃`. This identifies `𝔱*` with the `T`-fixed covectors. -/
+theorem forall_mem_torus_coadjointRepresentation_suTwoDualEquiv_eq_iff {p : Fin 3 → ℝ} :
+    (∀ t ∈ torus, coadjointRepresentation t (suTwoDualEquiv p) = suTwoDualEquiv p) ↔
+      ∃ c : ℝ, p = c • Pi.single 2 1 := by
+  constructor
+  · intro h
+    -- The torus element `diag (z, z⁻¹)` with `z² = i` rotates by a quarter turn about `e₃`.
+    have hz : ((Circle.exp (Real.pi / 4) : ℂ) ^ 2) = Complex.I := by
+      rw [Circle.coe_exp, sq, ← Complex.exp_add]
+      convert Complex.exp_pi_div_two_mul_I using 2
+      push_cast
+      ring
+    have hp := h _ (torusHom_mem_torus (Circle.exp (Real.pi / 4)))
+    rw [coadjointRepresentation_suTwoDualEquiv, suTwoDualEquiv.injective.eq_iff,
+      coe_toSO3_torusHom, hz, Complex.I_re, Complex.I_im] at hp
+    -- The quarter turn sends `(p₀, p₁, p₂)` to `(p₁, -p₀, p₂)`, so `p₀ = p₁ = -p₀`.
+    have hrot : !![0, 1, 0; -1, 0, 0; 0, 0, 1] *ᵥ p = ![p 1, -p 0, p 2] := by
+      ext i
+      fin_cases i <;> simp [mulVec, vecHead, vecTail]
+    rw [hrot] at hp
+    have h0 : p 1 = p 0 := by simpa using congrFun hp 0
+    have h1 : -p 0 = p 1 := by simpa using congrFun hp 1
+    have hp0 : p 0 = 0 := by linarith
+    have hp1 : p 1 = 0 := by linarith
+    exact ⟨p 2, by ext i; fin_cases i <;> simp [hp0, hp1]⟩
+  · rintro ⟨c, rfl⟩ t ht
+    rcases eq_or_ne c 0 with rfl | hc
+    · simp
+    · rw [← stabilizer_coadjointRepresentation_suTwoDualEquiv_smul_single_two hc] at ht
+      exact Representation.mem_stabilizer.1 ht
 
 /-- **The coadjoint stabilizer of a nonzero point of `𝔰𝔲(2)*` is a maximal torus**: a conjugate
 `g T g⁻¹` of the diagonal torus. -/

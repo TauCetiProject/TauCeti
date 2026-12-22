@@ -91,7 +91,7 @@ theorem segmentCurrent_apply (p q : E) (ω : 𝓓^{n}(Ω, E [⋀^Fin 1]→L[ℝ]
     segmentCurrent p q ω =
       ∫ᶜ x in .segment p q,
         (ContinuousAlternatingMap.ofSubsingleton ℝ E ℝ (0 : Fin 1)).symm (ω x) := by
-  simp [segmentCurrent]
+  simp [segmentCurrent, TestFunction.coe_toBoundedContinuousFunction]
 
 /-- The segment current evaluated on a test `1`-form is the integral of the form along the
 affinely parametrized segment, applied to the direction `q - p`. -/
@@ -156,7 +156,7 @@ theorem segmentCurrent_comp_extDerivCLM (p q : E) :
         (BoundedContinuousFunction.evalCLM ℝ q - BoundedContinuousFunction.evalCLM ℝ p) ∘L
           toBoundedContinuousFunctionCLM ℝ := by
   ext g
-  simp
+  simp [TestFunction.coe_toBoundedContinuousFunction]
 
 /-- The segment current is compatible with restriction: on a test form extended by zero from a
 smaller open set `Ω'`, the segment current on `Ω` is the segment current on `Ω'`. -/

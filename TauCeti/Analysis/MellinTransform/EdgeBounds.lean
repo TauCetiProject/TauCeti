@@ -120,7 +120,8 @@ theorem norm_intervalIntegral_vertical_le {f : ℂ → ℂ} {σ K T : ℝ} (hσ 
           (by linarith [abs_le_norm_ofReal_add_mul_I σ t])).trans_eq ?_
         field_simp
     _ = 4 * K * Real.log (1 + T / σ) := by
-        rw [intervalIntegral.integral_const_mul, integral_inv_add_abs hσ hT]
+        rw [intervalIntegral.integral_const_mul,
+          integral_inv_add_abs (notMem_uIcc_of_lt hσ (by linarith)) hT]
         ring
 
 /-- **A horizontal segment.** If `σ₁ ≤ σ₂`, `T ≠ 0`, `ε > 0`, `x ≥ 1` and

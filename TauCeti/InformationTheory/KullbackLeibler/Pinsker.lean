@@ -26,7 +26,8 @@ The measurable-event versions are `two_mul_sq_measureReal_sub_le_klDiv` and
 they control the absolute difference in both directions.
 
 These bounds turn small relative entropy into uniform control of probabilities of measurable
-events and of the total-variation distance.
+events and of the total-variation distance. In real form, `tvDist_div_two_le_sqrt_of_klDiv_le`
+states that `klDiv μ ν ≤ a` gives `tvDist μ ν / 2 ≤ √(a / 2)` for probability measures.
 -/
 
 public section
@@ -149,5 +150,23 @@ absolute-continuity assumption. Mathlib's `etvDist` on the left is twice the usu
 theorem etvDist_sq_le_two_mul_klDiv [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
     etvDist μ ν ^ 2 ≤ 2 * klDiv μ ν := by
   simpa using etvDist_sq_le_two_mul_mass_mul_klDiv (μ := μ) (ν := ν) (by simp)
+
+/-- **Pinsker's inequality** in real form: for probability measures with `klDiv μ ν ≤ a`, the
+statistical distance `tvDist μ ν / 2` is at most `√(a / 2)`. For `a ≤ 0` the hypothesis forces
+`tvDist μ ν = 0`. -/
+theorem tvDist_div_two_le_sqrt_of_klDiv_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {a : ℝ} (h : klDiv μ ν ≤ ENNReal.ofReal a) : tvDist μ ν / 2 ≤ √(a / 2) := by
+  have hP : etvDist μ ν ^ 2 ≤ 2 * ENNReal.ofReal a :=
+    etvDist_sq_le_two_mul_klDiv.trans (by gcongr)
+  rcases le_total a 0 with ha | ha
+  · rw [ENNReal.ofReal_of_nonpos ha, mul_zero, nonpos_iff_eq_zero, pow_eq_zero_iff two_ne_zero]
+      at hP
+    rw [tvDist, hP, ENNReal.toReal_zero, zero_div]
+    exact Real.sqrt_nonneg _
+  have hsq : tvDist μ ν ^ 2 ≤ 2 * a := by
+    rw [tvDist, ← ENNReal.toReal_pow, ← ENNReal.toReal_ofReal (by positivity : 0 ≤ 2 * a),
+      ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
+    exact ENNReal.toReal_mono (by finiteness) hP
+  exact (le_abs_self _).trans (Real.abs_le_sqrt (by nlinarith))
 
 end TauCeti

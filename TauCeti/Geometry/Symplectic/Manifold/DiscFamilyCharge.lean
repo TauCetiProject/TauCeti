@@ -164,12 +164,11 @@ theorem eventually_exists_charge_comp_subdisc_eq_localCharge [LocallyPathConnect
         simpa [dist_eq_norm, norm_mul, abs_of_pos hr] using mem_ball.1 hlt
       exact (lt_of_mul_lt_mul_left (by linarith) hr.le).le
     · exact absurd (ball_subset_closedBall (mem_ball.2 hζr)) hgt
-  have hσ₀ := isCompact_curry_preimage u hZ hK hKZ.self_of_nhds
   have h₀ := isCompact_curry_preimage v hZ hK' hKZ'.self_of_nhds
   filter_upwards [A.eventually_charge_eq v hZ hK' hKZ' h₀] with w ⟨h, hw⟩
   refine ⟨hv w ▸ h, (A.charge_congr (hv w) h _).symm.trans (hw.trans ?_)⟩
   exact (A.charge_congr (hv w₀) h₀ _).trans
-    (A.localCharge_eq_charge_comp_subdisc hσ₀ hc hr hrR hiso).symm
+    (A.localCharge_eq_charge_comp_subdisc hc hr hrR hiso).symm
 
 open Classical in
 /-- **Conservation of local charges, in terms of the local charges of nearby leaves.** Under the
@@ -184,9 +183,8 @@ theorem eventually_sum_localCharge_eq [LocallyPathConnectedSpace P] (hZ : IsClos
       ∑ z ∈ s.filter fun z : 𝔻 ↦ (z : ℂ) ∈ ball (z₀ : ℂ) r, A.localCharge (u.curry w) z =
         A.localCharge (u.curry w₀) z₀ := by
   filter_upwards [A.eventually_exists_charge_comp_subdisc_eq_localCharge u hZ hK hKZ hc hr hrR
-    hiso, hKZ] with w ⟨h', hw⟩ hwK s hs
-  rw [← hw, A.charge_comp_subdisc_eq_sum_localCharge (isCompact_curry_preimage u hZ hK hwK) s hs
-    hc hr h']
+    hiso] with w ⟨h', hw⟩ s hs
+  rw [← hw, A.charge_comp_subdisc_eq_sum_localCharge s hs hc hr h']
 
 /-- **Retention of charged intersection points.** Under the hypotheses of
 `eventually_exists_charge_comp_subdisc_eq_localCharge`, if the leaf over `w₀` has nonzero local
@@ -224,14 +222,13 @@ theorem eventually_card_le_localCharge [LocallyPathConnectedSpace P] (hZ : IsClo
       (∀ z ∈ s, ∀ ε > 0, ∃ z' : 𝔻, dist (z' : ℂ) z < ε ∧ u (w, z') ≠ u (w, z)) →
       ((s.filter fun z : 𝔻 ↦ (z : ℂ) ∈ ball (z₀ : ℂ) r).card : ℤ) ≤
         A.localCharge (u.curry w₀) z₀ := by
-  filter_upwards [A.eventually_sum_localCharge_eq u hZ hK hKZ hc hr hrR hiso, hKZ] with
-    w hw hwK hhol s hs hnc
-  have h := isCompact_curry_preimage u hZ hK hwK
+  filter_upwards [A.eventually_sum_localCharge_eq u hZ hK hKZ hc hr hrR hiso] with
+    w hw hhol s hs hnc
   rw [← hw s hs, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
   refine Finset.sum_le_sum fun z hz ↦ ?_
   have hzs := (Finset.mem_filter.1 hz).1
   obtain ⟨R', hR', hiso'⟩ := z.exists_pos_forall_mem_ball_eq s
-  have hpos := A.localCharge_pos h (v w) (hv w) hhol ((hs z).2 hzs) hR'
+  have hpos := A.localCharge_pos (σ := u.curry w) (v w) (hv w) hhol ((hs z).2 hzs) hR'
     (fun z' hz' ↦ hiso' z' ((hs z').1 hz')) (hnc z hzs)
   omega
 

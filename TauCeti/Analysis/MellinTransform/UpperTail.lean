@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MellinTransform.Basic
-import TauCeti.Analysis.MellinTransform
+import TauCeti.Analysis.MellinTransform.Beta
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -214,7 +214,9 @@ theorem hasMellin_max_one_sub_mul_inv {r : ℝ} (hr : 0 < r) {s : ℂ} (hs : 1 <
     HasMellin (fun y : ℝ ↦ ((max (1 - r * y⁻¹) 0 : ℝ) : ℂ)) (1 - s)
       ((r : ℂ) ^ (1 - s) / (s * (s - 1))) := by
   have hs1 : 0 < (s - 1).re := by simp only [sub_re, one_re]; linarith
-  have h1 := hasMellin_max_one_sub_zero hs1
+  have h1 : HasMellin (fun t : ℝ ↦ ((max (1 - t) 0 : ℝ) : ℂ)) (s - 1)
+      (((s - 1) * s)⁻¹) := by
+    simpa [ascPochhammer_succ_eval] using hasMellin_max_one_sub_pow_div_factorial 1 le_rfl hs1
   have hconv : MellinConvergent (fun y : ℝ ↦ ((max (1 - r * y⁻¹) 0 : ℝ) : ℂ)) (1 - s) := by
     have hinv : (1 - s) / ((-1 : ℝ) : ℂ) = s - 1 := by push_cast; ring
     simpa only [Real.rpow_neg_one] using
@@ -224,7 +226,7 @@ theorem hasMellin_max_one_sub_mul_inv {r : ℝ} (hr : 0 < r) {s : ℂ} (hs : 1 <
   refine ⟨hconv, ?_⟩
   rw [mellin_comp_inv (fun t : ℝ ↦ ((max (1 - r * t) 0 : ℝ) : ℂ)), neg_sub,
     mellin_comp_mul_left (fun t : ℝ ↦ ((max (1 - t) 0 : ℝ) : ℂ)) (s - 1) hr, h1.2, smul_eq_mul]
-  simp only [neg_sub, sub_add_cancel, div_eq_mul_inv, mul_comm s]
+  simp only [neg_sub, div_eq_mul_inv, mul_comm s]
 
 private theorem mul_ramp_mul_cpow_eq {r y : ℝ} (hr : 0 < r) (hy : r < y) (s : ℂ) :
     (y : ℂ) ^ (-s) * ((max (1 - r * y⁻¹) 0 : ℝ) : ℂ) =

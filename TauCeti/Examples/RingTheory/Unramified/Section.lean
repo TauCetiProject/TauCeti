@@ -26,7 +26,8 @@ variable (R : Type*) [CommRing R]
 -- One selector for a two-sheet algebra gives its kernel, localization, and product split.
 -- Use the public names in the section-selector namespace explicitly.
 example : ∃ e : Fin 2 → R, IsIdempotentElem e ∧
-    RingHom.ker (Pi.evalAlgHom R (fun _ : Fin 2 ↦ R) 0) = Ideal.span {1 - e} ∧
+    RingHom.ker (Pi.evalAlgHom R (fun _ : Fin 2 ↦ R) 0 : (Fin 2 → R) →+* R) =
+      Ideal.span {1 - e} ∧
     (let _ := (Pi.evalAlgHom R (fun _ : Fin 2 ↦ R) 0).toRingHom.toAlgebra;
       IsLocalization.Away e R) ∧
     ∃ E : (Fin 2 → R) ≃ₐ[R] R × ((Fin 2 → R) ⧸ Ideal.span {e}),
@@ -56,8 +57,7 @@ example : ∃ e : Fin 2 → ZMod 1, IsIdempotentElem e ∧
 example (J : Ideal R) [HenselianRing R J] {S : Type*} [CommRing S] [Algebra R S]
     [Algebra.Etale R S] (f g : S →ₐ[R] R)
     (h : (Ideal.Quotient.mkₐ R J).comp f = (Ideal.Quotient.mkₐ R J).comp g) : f = g :=
-  ext_of_quotient_eq R S J
-    (by simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (R := R) (I := J))) h
+  ext_of_quotient_eq R S J HenselianRing.jac h
 
 -- A proper ideal is not enough: the second sheet can still move.
 example [Nontrivial R] :

@@ -439,14 +439,15 @@ private theorem exists_im_eq_zero_and_sq_eq_one_of_meromorphicOrderAt_pos (c₃ 
 /-- **The classical zero-free region for Dirichlet `L`-functions.** There is an absolute constant
 `c` with `0 < c ≤ log 3 / 2` such that for every modulus `q ≥ 1` and every Dirichlet character `χ`
 modulo `q`, any zero `ρ` of `L(·, χ)` (in the sense `0 < meromorphicOrderAt χ.LFunction ρ`) with
-`1 - c / log (q (|Im ρ| + 3)) ≤ Re ρ` is real, simple, and occurs only for a real character
-(`χ ^ 2 = 1`), and there is at most one such zero. -/
+`1 - c / log (q (|Im ρ| + 3)) ≤ Re ρ` is real, simple, and occurs only for a real nonprincipal
+character (`χ ^ 2 = 1`, `χ ≠ 1`), and there is at most one such zero. -/
 theorem dirichletLFunction_zeroFreeRegion :
     ∃ c : ℝ, 0 < c ∧ c ≤ Real.log 3 / 2 ∧
       ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q),
         (∀ ρ : ℂ, 1 - c / Real.log (q * (|ρ.im| + 3)) ≤ ρ.re →
           0 < meromorphicOrderAt (DirichletCharacter.LFunction χ) ρ →
-          ρ.im = 0 ∧ χ ^ 2 = 1 ∧ meromorphicOrderAt (DirichletCharacter.LFunction χ) ρ = 1) ∧
+          ρ.im = 0 ∧ χ ^ 2 = 1 ∧ χ ≠ 1 ∧
+            meromorphicOrderAt (DirichletCharacter.LFunction χ) ρ = 1) ∧
         ∀ ρ₁ ρ₂ : ℂ, 1 - c / Real.log (q * (|ρ₁.im| + 3)) ≤ ρ₁.re →
           1 - c / Real.log (q * (|ρ₂.im| + 3)) ≤ ρ₂.re →
           0 < meromorphicOrderAt (DirichletCharacter.LFunction χ) ρ₁ →
@@ -456,7 +457,7 @@ theorem dirichletLFunction_zeroFreeRegion :
     exists_im_eq_zero_and_sq_eq_one_of_meromorphicOrderAt_pos c₃ hc₃
   refine ⟨c, hc, hc_half, fun q _ χ ↦ ⟨fun ρ hre hord ↦ ?_, fun ρ₁ ρ₂ hre₁ hre₂ hord₁ hord₂ ↦ ?_⟩⟩
   · obtain ⟨him, hsq, hχ, hc3⟩ := hreal χ hre hord
-    exact ⟨him, hsq, (hreal_zero χ hχ).1 ρ him hc3 hord⟩
+    exact ⟨him, hsq, hχ, (hreal_zero χ hχ).1 ρ him hc3 hord⟩
   · obtain ⟨him₁, -, hχ, hc3₁⟩ := hreal χ hre₁ hord₁
     obtain ⟨him₂, -, -, hc3₂⟩ := hreal χ hre₂ hord₂
     exact (hreal_zero χ hχ).2 ρ₁ ρ₂ him₁ him₂ hc3₁ hc3₂ hord₁ hord₂

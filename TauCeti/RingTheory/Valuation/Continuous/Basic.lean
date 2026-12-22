@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.Topology.Algebra.WithZeroTopology
+import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.RingTheory.Valuation.LtAddSubgroup
 
 /-!
 # Continuous valuations
@@ -74,6 +76,8 @@ sets are *literally equal* for equivalent valuations, which is
 * `Valuation.isContinuous_iff_continuous` : **Remark 7.8(1)**, that once the attained
   ratios are coinitial in `Γ₀` — in particular on a codomain no larger than `Γ_v ∪ {0}` —
   continuity is ordinary continuity into `WithZeroTopology`.
+* `Valuation.isContinuous_iff_of_hasBasis_nhds_zero` : continuity tested against a basis of
+  neighbourhoods of `0`, under `[SeparatelyContinuousAdd A]`.
 * `Valuation.IsContinuous.isOpen_le_div` : **Remark 7.8(3)**, the non-strict sets are
   open too, again over the whole value group; `IsContinuous.isOpen_le` is its attained-value
   case.
@@ -91,6 +95,7 @@ sets are *literally equal* for equivalent valuations, which is
 * `Valuation.IsContinuous.isEquiv_of_dense` : two continuous valuations with the same zeros that
   agree in their comparisons on a dense subset are equivalent.
 * `Valuation.IsContinuous.isClosed_supp` : the support of a continuous valuation is closed.
+* `Valuation.isContinuous_of_isOpen_supp` : a valuation with open support is continuous.
 
 ## References
 
@@ -206,6 +211,20 @@ theorem IsContinuous.eventually_eq [SeparatelyContinuousAdd A] {v : Valuation A 
     (hv : v.IsContinuous) {x : A} (hx : v x ≠ 0) : ∀ᶠ y in 𝓝 x, v y = v x :=
   Filter.mem_of_superset (hv.sub_lt_mem_nhds x hx) fun _ ↦ v.map_eq_of_sub_lt
 
+/-- **Continuity, tested against a basis of neighbourhoods of `0`.** If the sets `s i` with
+`p i` form a basis of neighbourhoods of `0`, a valuation `v` is continuous exactly when every set
+`{a | v a < v b}` with `v b ≠ 0` contains some basic set `s i`: such a set is an additive subgroup
+(`Valuation.ltAddSubgroupOfNeZero`), so it is open as soon as it is a neighbourhood of `0`. -/
+theorem isContinuous_iff_of_hasBasis_nhds_zero [SeparatelyContinuousAdd A]
+    {v : Valuation A Γ₀} {ι : Sort*} {p : ι → Prop} {s : ι → Set A}
+    (h : (𝓝 (0 : A)).HasBasis p s) :
+    v.IsContinuous ↔ ∀ b : A, v b ≠ 0 → ∃ i, p i ∧ s i ⊆ {a : A | v a < v b} := by
+  rw [isContinuous_iff_forall_ne_zero]
+  refine forall₂_congr fun b hb ↦ ?_
+  rw [← h.mem_iff, ← coe_ltAddSubgroupOfNeZero hb]
+  exact ⟨fun ho ↦ ho.mem_nhds (by simpa using pos_iff_ne_zero.mpr hb),
+    AddSubgroup.isOpen_of_mem_nhds _⟩
+
 /-- **Wedhorn Remark 7.8(3), at an attained value.** The non-strict set `{a | v a ≤ v b}` is
 open: it is a union of translates of the open `{a | v a < v b}`, since adding an element of
 value `< v b` to one of value `≤ v b` keeps the value `≤ v b`. For an arbitrary element of the
@@ -279,6 +298,17 @@ theorem IsContinuous.isClosed_supp {v : Valuation R Γ₀} (hv : v.IsContinuous)
   rw [mem_compl_iff, SetLike.mem_coe, mem_supp_iff] at hx
   filter_upwards [hv.eventually_eq hx] with y hy
   simpa [hy] using hx
+
+/-- **A valuation with open support is continuous.** For `v b ≠ 0` the set `{a | v a < v b}` is an
+additive subgroup containing the support, so it is open as soon as the support is. -/
+theorem isContinuous_of_isOpen_supp {v : Valuation R Γ₀} (hv : IsOpen (v.supp : Set R)) :
+    v.IsContinuous := by
+  rw [isContinuous_iff_forall_ne_zero]
+  intro b hb
+  rw [← coe_ltAddSubgroupOfNeZero hb]
+  refine AddSubgroup.isOpen_mono (H₁ := v.supp.toAddSubgroup) (fun a ha ↦ ?_) hv
+  rw [mem_ltAddSubgroupOfNeZero, (mem_supp_iff v a).mp ha]
+  exact pos_iff_ne_zero.mpr hb
 
 end CommRing
 

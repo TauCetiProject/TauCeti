@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Fintype.Prod
-public import TauCeti.GroupTheory.FreeGroup.GenEq.Basic
+public import TauCeti.GroupTheory.FreeGroup.GenEq.Solution
 
 /-!
 # Surgery on generalised equations: removing variable bases

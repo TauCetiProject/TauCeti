@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Automorphy.Basic
+import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Linearizing
+import TauCeti.Analysis.Complex.RootsOfUnity.TwistedDescent
 
 /-!
 # Local sections of the automorphy sheaf from functions of the quotient coordinate
@@ -33,11 +35,19 @@ For a function `G` of the quotient coordinate, `Subgroup.LinearizingCoordinate.a
 * It satisfies the weight-`k` transformation law on the invariant disc for every `g ∈ SL(2, ℝ)`
   fixing `z` that lifts an element of `Γ` and satisfies `denom g z ^ (2 * r + k) = 1`
   (`Subgroup.LinearizingCoordinate.automorphySection_smul`).
-* Its coefficient is `G`
+* If `r ≤ m` and `G` is continuous at zero, descent recovers `G`
   (`Subgroup.LinearizingCoordinate.eqOn_automorphyDescent_automorphySection`). Conversely, every
   local section is the section of its coefficient: rewriting with
   `Subgroup.LinearizingCoordinate.automorphySection_coe`, this is
   `Subgroup.LinearizingCoordinate.automorphyFrame_mul_automorphyDescent`.
+* Multiplying sections with exponents `r`, `t` and coefficients `G`, `H` gives a section with
+  exponent `(r + t) % m` and coefficient `w ↦ w ^ ((r + t) / m) * (G w * H w)`
+  (`Subgroup.LinearizingCoordinate.automorphySection_mul_automorphySection`). The same formula
+  for frames takes both coefficients equal to one
+  (`Subgroup.LinearizingCoordinate.automorphyFrame_mul_automorphyFrame`).
+* For coefficients analytic at zero, their orders add with the correction `(r + t) / m`
+  in the [order formula](https://taucetiproject.github.io/TauCeti/docs/TauCeti/Analysis/Complex/Fuchsian/Elliptic/Automorphy/Section.html#Subgroup.LinearizingCoordinate.analyticOrderAt_automorphyDescent_automorphySection_mul_automorphySection).
+  In particular, for `r, t < m` the correction is one exactly when `m ≤ r + t`.
 
 ## References
 
@@ -49,9 +59,9 @@ public section
 
 noncomputable section
 
-open Metric MulAction Set UpperHalfPlane TauCeti
+open Filter Metric MulAction Set UpperHalfPlane TauCeti
 
-open scoped ComplexConjugate Manifold MatrixGroups
+open scoped ComplexConjugate Manifold MatrixGroups Topology
 
 namespace Subgroup
 
@@ -102,6 +112,33 @@ theorem automorphySection_const_smul (k : ℤ) (r : ℕ) (c : ℂ) (G : ℂ → 
   simp only [automorphySection_def, Pi.smul_apply, smul_eq_mul]
   ring
 
+/-- The weight and the exponents add under multiplication. Reducing the exponent modulo the
+stabilizer order transfers one factor of the quotient coordinate to the coefficient for each
+full multiple of that order. -/
+theorem automorphySection_mul_automorphySection (k l : ℤ) (r t : ℕ) (G H : ℂ → ℂ) :
+    ψ.automorphySection k r G * ψ.automorphySection l t H =
+      ψ.automorphySection (k + l) ((r + t) % Nat.card (stabilizer Γ z))
+        (id ^ ((r + t) / Nat.card (stabilizer Γ z)) * (G * H)) := by
+  funext τ
+  let m := Nat.card (stabilizer Γ z)
+  let u := ψ.toEquiv (UpperHalfPlane.discCoordinate z τ)
+  have hu : u ^ (r + t) = u ^ ((r + t) % m) * (u ^ m) ^ ((r + t) / m) := by
+    rw [← pow_mul, ← pow_add, Nat.mod_add_div]
+  simp only [Pi.mul_apply, automorphySection_def, Pi.pow_apply, id_eq, neg_add,
+    zpow_add₀ (coe_sub_conj_ne_zero z τ)]
+  linear_combination
+    ((τ : ℂ) - conj (z : ℂ)) ^ (-k) * ((τ : ℂ) - conj (z : ℂ)) ^ (-l) *
+      (G (u ^ m) * H (u ^ m)) * hu
+
+/-- In the reduced frame for the sum of the weights the product of two frames has coefficient
+a power of the quotient coordinate. -/
+theorem automorphyFrame_mul_automorphyFrame (k l : ℤ) (r t : ℕ) (τ : stabilizerBall Γ z ε) :
+    ψ.automorphyFrame k r τ * ψ.automorphyFrame l t τ =
+      ψ.automorphyFrame (k + l) ((r + t) % Nat.card (stabilizer Γ z)) τ *
+        ψ.quotientCoordinate τ ^ ((r + t) / Nat.card (stabilizer Γ z)) := by
+  simpa only [Pi.mul_apply, automorphySection_coe, Pi.one_apply, Pi.pow_apply, id_eq, mul_one]
+    using congrFun (ψ.automorphySection_mul_automorphySection k l r t 1 1) τ
+
 variable {k : ℤ} {r : ℕ} {G : ℂ → ℂ}
 
 /-- **The local section with a holomorphic coefficient is holomorphic** on the invariant disc. -/
@@ -133,36 +170,43 @@ theorem automorphySection_smul {g : SL(2, ℝ)} (hg : (g : PSL(2, ℝ)) ∈ Γ) 
     ψ.automorphyFrame_smul k r q rfl hk, quotientCoordinate_smul, mul_assoc]
 
 /-- **The coefficient of the local section with coefficient `G` is `G`** on the set of local
-quotient-coordinate values, when `r < m` and `G` is holomorphic there. -/
-theorem eqOn_automorphyDescent_automorphySection (hr : r < Nat.card (stabilizer Γ z))
-    (hG : DifferentiableOn ℂ G ψ.quotientImage) :
+quotient-coordinate values, when `r ≤ m` and `G` is continuous at zero. -/
+theorem eqOn_automorphyDescent_automorphySection (hr : r ≤ Nat.card (stabilizer Γ z))
+    (hG : ContinuousAt G 0) :
     EqOn G (ψ.automorphyDescent k r (ψ.automorphySection k r G)) ψ.quotientImage := by
   have : NeZero (Nat.card (stabilizer Γ z)) := ⟨Nat.card_pos.ne'⟩
-  -- The untwisted section is `u ↦ u ^ r * G (u ^ m)`.
-  have hU (τ : stabilizerBall Γ z ε) :
-      ψ.automorphyUntwist k (ψ.automorphySection k r G) (ψ.coordinate τ) =
-        ψ.coordinate τ ^ r * G (ψ.coordinate τ ^ Nat.card (stabilizer Γ z)) := by
-    rw [automorphyUntwist_coordinate, automorphySection_coe, ← mul_assoc,
-      zpow_mul_automorphyFrame, quotientCoordinate_def]
-  have hU' : EqOn (ψ.automorphyUntwist k (ψ.automorphySection k r G))
-      (fun u ↦ u ^ r * G (u ^ Nat.card (stabilizer Γ z))) ψ.toEquiv.target := fun u hu ↦ by
-    obtain ⟨τ, rfl⟩ := (ψ.mem_target_iff u).mp hu
-    exact hU τ
-  rw [quotientImage_def] at hG ⊢
   rw [automorphyDescent_def]
-  refine eqOn_descendPowTwist ψ.isOpen_target hr
-    (((differentiableOn_id.pow r).mul (hG.comp (differentiableOn_id.pow _)
-      (mapsTo_image _ _))).congr hU') (fun u hu ζ ↦ ?_) hG.continuousOn
-    fun u hu ↦ by rw [hU' hu, smul_eq_mul]
-  obtain ⟨τ, rfl⟩ := (ψ.mem_target_iff u).mp hu
-  set q := (stabilizerRotationEquiv Γ z).symm ζ
+  refine eqOn_descendPowTwist_of_pow_mem ψ.quotientImage_mem_nhds hr hG ?_
+  intro u hu
+  obtain ⟨τ, hτ⟩ := (ψ.mem_quotientImage_iff _).mp hu
+  rw [quotientCoordinate_def] at hτ
+  obtain ⟨ζ, hζ⟩ := (pow_eq_pow_iff_exists_rootsOfUnity_smul Nat.card_pos.ne').mp hτ.symm
+  let q := (stabilizerRotationEquiv Γ z).symm ζ
   have hq : stabilizerRotation Γ z q = ζ := by
     rw [← coe_stabilizerRotationEquiv]
     exact (stabilizerRotationEquiv Γ z).apply_symm_apply ζ
-  have hζ : ((ζ : ℂˣ) : ℂ) ^ Nat.card (stabilizer Γ z) = 1 := by
-    rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity _ (ζ : ℂˣ)).mp ζ.property, Units.val_one]
-  rw [rootsOfUnity.smul_eq_mul, ← hq, ← coordinate_smul, hU, hU, coordinate_smul, hq, mul_pow,
-    mul_pow, hζ, one_mul, smul_eq_mul, mul_assoc]
+  have hu' : ψ.coordinate (q • τ) = u := by
+    rw [coordinate_smul, hq, ← rootsOfUnity.smul_eq_mul]
+    exact hζ
+  rw [← hu', automorphyUntwist_coordinate, automorphySection_coe, ← mul_assoc,
+    zpow_mul_automorphyFrame, quotientCoordinate_def, smul_eq_mul]
+
+/-- For coefficients `G` and `H` analytic at zero, the order of the product coefficient in the
+reduced frame is the sum of their orders plus the integer part of `(r + t) / m`, where `m` is the
+stabilizer order. The formula includes coefficients vanishing identically near the centre. -/
+theorem analyticOrderAt_automorphyDescent_automorphySection_mul_automorphySection
+    (k l : ℤ) (r t : ℕ) {H : ℂ → ℂ} (hG : AnalyticAt ℂ G 0) (hH : AnalyticAt ℂ H 0) :
+    analyticOrderAt (ψ.automorphyDescent (k + l) ((r + t) % Nat.card (stabilizer Γ z))
+      (ψ.automorphySection k r G * ψ.automorphySection l t H)) 0 =
+        ((r + t) / Nat.card (stabilizer Γ z) : ℕ) +
+          (analyticOrderAt G 0 + analyticOrderAt H 0) := by
+  have h := (analyticAt_id.pow ((r + t) / Nat.card (stabilizer Γ z))).mul (hG.mul hH)
+  have heq := ψ.eqOn_automorphyDescent_automorphySection (k := k + l)
+    (Nat.mod_lt (r + t) Nat.card_pos).le h.continuousAt
+  rw [automorphySection_mul_automorphySection,
+    analyticOrderAt_congr (heq.symm.eventuallyEq_of_mem ψ.quotientImage_mem_nhds),
+    analyticOrderAt_mul (analyticAt_id.pow _) (hG.mul hH), analyticOrderAt_pow analyticAt_id,
+    analyticOrderAt_id, nsmul_eq_mul, mul_one, analyticOrderAt_mul hG hH]
 
 end LinearizingCoordinate
 

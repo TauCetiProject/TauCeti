@@ -42,6 +42,13 @@ an odd `a` and a multiple `t` of `N` prime to `a`,
 `t = -12`, this is `36`, while `det L · (D_L / a) · a^k = 4 · (-4 / 3) · 3 = -12`. The hypothesis
 that fails is that `t` is prime to `a`.
 
+**The discriminant Gauss sum is multiplicative.** In rank `1`, `L = √2 ℤ b` has discriminant
+group `L^∨ / L ≅ ℤ/2` with `q_L = 0, 1/4`, so `∑_{γ ∈ L^∨/L} e(q_L(γ)) = 1 + i`. Rank `1` is odd,
+so this is not an instance of Milgram's formula. The orthogonal sum of two such lattices, a copy of
+`√2 ℤ²`, has discriminant Gauss sum `(1 + i)² = 2i`, the product of the sums of its summands
+(`ZLattice.IsEven.sum_discriminantQuadraticChar_orthSum`), which is also the value `√4 · i` of
+Milgram's formula in rank `2`.
+
 **Reciprocity on `√2 ℤ²` is the squared Landsberg–Schaar identity.** In the coordinates of `b`,
 `L / cL` is `(ℤ / c)ⁿ` and, since `aL = 2a L^∨`, `L^∨ / aL` is `(ℤ / 2a)ⁿ`; both Gauss sums
 factor over the coordinates: `G_L(a, c) = (∑_{u < c} e(a u² / c))ⁿ` and
@@ -66,6 +73,10 @@ for all positive integers `a` and `c`, the square of the Landsberg–Schaar iden
 * `ZLattice.gaussSum_sqrt_two_smul_span_orthonormalBasis_eq_pow`,
   `ZLattice.dualGaussSum_sqrt_two_smul_span_orthonormalBasis_eq_pow`: the two Gauss sums of
   `√2 ℤ b` as powers of one-variable quadratic Gauss sums.
+* `ZLattice.finsum_discriminantQuadraticChar_sqrt_two_smul_span_orthonormalBasis`: in rank `1`,
+  the Gauss sum of the discriminant form of `√2 ℤ b` is `1 + i`.
+* `ZLattice.finsum_discriminantQuadraticChar_orthSum_sqrt_two_smul_span_orthonormalBasis`: the
+  Gauss sum of the discriminant form of `√2 ℤ ⊕ √2 ℤ` is `(1 + i)² = 2i`.
 * `TauCeti.sq_sum_range_cexp_two_pi_I_mul_sq_div`: the squared Landsberg–Schaar identity.
 
 ## References
@@ -321,6 +332,63 @@ theorem dualGaussSum_sqrt_two_smul_span_orthonormalBasis_eq_pow (t : ℤ) (a : �
     ring
   · rw [dualGaussTerm_mk]
     exact congrArg (fun x : ℝ ↦ cexp (2 * π * I * x)) (by ring)
+
+/-- **The discriminant Gauss sum of `√2 ℤ`.** For an orthonormal basis `b` of a space of dimension
+`1`, the discriminant group of `L = √2 ℤ b` is `{0, γ}` with `γ` the class of `(1/√2) b`, of
+quadratic phase `e(q_L(γ)) = e(1/4) = i`, so `∑_{γ ∈ L^∨/L} e(q_L(γ)) = 1 + i`. -/
+theorem finsum_discriminantQuadraticChar_sqrt_two_smul_span_orthonormalBasis
+    [FiniteDimensional ℝ E] [Unique ι] :
+    ∑ᶠ γ, (isEven_sqrt_two_smul_span_orthonormalBasis b).discriminantQuadraticChar γ = 1 + I := by
+  classical
+  set hL := isEven_sqrt_two_smul_span_orthonormalBasis b
+  have := hL.isIntegral.finite_discriminantGroup
+  let _ := Fintype.ofFinite (DiscriminantGroup (√2 • span ℤ (Set.range b)))
+  have hx : (√(2 : ℝ))⁻¹ • b default ∈ dual (√2 • span ℤ (Set.range b)) := by
+    rw [dual_smul _ (NeZero.ne _), dual_span_orthonormalBasis]
+    exact smul_mem_pointwise_smul _ _ _ (subset_span ⟨default, rfl⟩)
+  set γ : DiscriminantGroup (√2 • span ℤ (Set.range b)) := Submodule.Quotient.mk ⟨_, hx⟩
+  -- The class of `x = (1/√2) b` has quadratic phase `exp (πi ‖x‖²) = exp (πi / 2) = i`.
+  have hx2 : ‖(√(2 : ℝ))⁻¹ • b default‖ ^ 2 = 1 / 2 := by
+    simp [norm_smul, b.orthonormal.1]
+  have hγ : hL.discriminantQuadraticChar γ = I := by
+    rw [IsEven.discriminantQuadraticChar_mk]
+    convert exp_pi_div_two_mul_I using 2
+    rw [hx2]
+    push_cast
+    ring
+  have hγ0 : γ ≠ 0 := fun h ↦ by
+    rw [h, IsEven.discriminantQuadraticChar_zero] at hγ
+    simpa using congrArg im hγ
+  -- The discriminant group has order `2 ^ 1 = 2`, so it is `{0, γ}`.
+  have hcard : Fintype.card (DiscriminantGroup (√2 • span ℤ (Set.range b))) = 2 := by
+    rw [Fintype.card_eq_nat_card]
+    simpa [finrank_eq_card_basis b.toBasis] using
+      natCard_discriminantGroup_sqrt_smul_span_orthonormalBasis b (m := 2)
+  have huniv : (Finset.univ : Finset (DiscriminantGroup (√2 • span ℤ (Set.range b)))) = {0, γ} :=
+    (Finset.eq_univ_of_card _ (by rw [Finset.card_pair hγ0.symm, hcard])).symm
+  rw [finsum_eq_sum_of_fintype, huniv, Finset.sum_pair hγ0.symm,
+    IsEven.discriminantQuadraticChar_zero, hγ]
+
+section OrthSum
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {κ : Type*} [Fintype κ]
+  (c : OrthonormalBasis κ ℝ F)
+
+/-- **The discriminant Gauss sum of `√2 ℤ ⊕ √2 ℤ`.** For orthonormal bases `b` and `c` of spaces
+of dimension `1`, the Gauss sum of the discriminant form of the orthogonal sum `√2 ℤ b ⊕ √2 ℤ c`,
+a copy of `√2 ℤ²`, is the product `(1 + i)² = 2i` of the sums of the two summands. This is the
+value `√4 · i` that Milgram's formula `ZLattice.IsEven.sum_discriminantQuadraticChar` gives in
+rank `2` for the discriminant group `(ℤ/2)²`. -/
+theorem finsum_discriminantQuadraticChar_orthSum_sqrt_two_smul_span_orthonormalBasis
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [Unique ι] [Unique κ] :
+    ∑ᶠ γ, (isEven_orthSum_iff.mpr ⟨isEven_sqrt_two_smul_span_orthonormalBasis b,
+      isEven_sqrt_two_smul_span_orthonormalBasis c⟩).discriminantQuadraticChar γ = 2 * I := by
+  rw [IsEven.finsum_discriminantQuadraticChar_orthSum,
+    finsum_discriminantQuadraticChar_sqrt_two_smul_span_orthonormalBasis,
+    finsum_discriminantQuadraticChar_sqrt_two_smul_span_orthonormalBasis]
+  linear_combination I_sq
+
+end OrthSum
 
 end ZLattice
 

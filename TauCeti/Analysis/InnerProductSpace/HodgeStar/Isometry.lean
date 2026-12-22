@@ -43,6 +43,8 @@ companions). Consequently a self-dual or anti-self-dual two-vector is determined
 along `e₀ ∧ e₁`, `e₀ ∧ e₂` and `e₀ ∧ e₃`, and its squared norm is twice the sum of their squares
 (`Orientation.inner_ιMulti_two_of_hodgeStar_eq_neg`, `Orientation.norm_sq_of_hodgeStar_eq_neg`,
 `Orientation.inner_ιMulti_two_of_hodgeStar_eq_self`, `Orientation.norm_sq_of_hodgeStar_eq_self`). A
+self-dual two-vector is these coordinates times `e₀ ∧ e₁ + e₂ ∧ e₃`, `e₀ ∧ e₂ - e₁ ∧ e₃` and
+`e₀ ∧ e₃ + e₁ ∧ e₂` (`Orientation.eq_inner_smul_add_of_hodgeStar_eq_self`). A
 self-dual or anti-self-dual two-vector thus vanishes exactly when these three coordinates do
 (`Orientation.eq_zero_iff_of_hodgeStar_eq_neg`, `Orientation.eq_zero_iff_of_hodgeStar_eq_self`).
 
@@ -133,7 +135,7 @@ theorem inner_hodgeStar_left {k l : ℕ} (hkl : k + l = finrank ℝ V) (hlk : l 
 `⟪⋆x, y⟫ = ⟪x, ⋆y⟫`, being an isometric involution. This covers two-forms in dimension four. -/
 theorem isSymmetric_hodgeStar_of_even {k : ℕ} (hk : Even k) (hkk : k + k = finrank ℝ V) :
     (o.hodgeStar hkk : ⋀[ℝ]^k V →ₗ[ℝ] ⋀[ℝ]^k V).IsSymmetric := fun x y ↦ by
-  rw [LinearEquiv.coe_coe, o.inner_hodgeStar_left hkk hkk,
+  rw [LinearEquiv.coe_toLinearMap, o.inner_hodgeStar_left hkk hkk,
     (hk.mul_right k).neg_one_pow, one_mul]
 
 /-- A self-dual `η`, with `⋆η = η`, in an even middle degree pairs with `⋆y` as with `y`:
@@ -142,7 +144,7 @@ theorem inner_hodgeStar_right_of_hodgeStar_eq_self {k : ℕ} (hk : Even k)
     (hkk : k + k = finrank ℝ V) {η : ⋀[ℝ]^k V} (hη : o.hodgeStar hkk η = η) (y : ⋀[ℝ]^k V) :
     ⟪η, o.hodgeStar hkk y⟫ = ⟪η, y⟫ := by
   have h := o.isSymmetric_hodgeStar_of_even hk hkk η y
-  simp only [LinearEquiv.coe_coe, hη] at h
+  simp only [LinearEquiv.coe_toLinearMap, hη] at h
   exact h.symm
 
 /-- An anti-self-dual `μ`, with `⋆μ = -μ`, in an even middle degree pairs with `⋆y` as with
@@ -151,7 +153,7 @@ theorem inner_hodgeStar_right_of_hodgeStar_eq_neg {k : ℕ} (hk : Even k)
     (hkk : k + k = finrank ℝ V) {μ : ⋀[ℝ]^k V} (hμ : o.hodgeStar hkk μ = -μ) (y : ⋀[ℝ]^k V) :
     ⟪μ, o.hodgeStar hkk y⟫ = -⟪μ, y⟫ := by
   have h := o.isSymmetric_hodgeStar_of_even hk hkk μ y
-  simp only [LinearEquiv.coe_coe, hμ, inner_neg_left] at h
+  simp only [LinearEquiv.coe_toLinearMap, hμ, inner_neg_left] at h
   exact h.symm
 
 /-- **The wedge characterization of the Hodge star**: `α ∧ ⋆β = ⟪α, β⟫ vol`, that is, the
@@ -201,7 +203,7 @@ theorem hodgeStar_neg_orientation {k l : ℕ} (hkl : k + l = finrank ℝ V)
   refine LinearMap.congr_fun ((b.toBasis.exteriorPower k).ext
     (f₁ := ((-o).hodgeStar hkl).toLinearMap)
     (f₂ := -(o.hodgeStar hkl).toLinearMap) fun s ↦ ?_) x
-  simp only [LinearEquiv.coe_coe, LinearMap.neg_apply]
+  simp only [LinearEquiv.coe_toLinearMap, LinearMap.neg_apply]
   rw [hodgeStar_orthonormalBasis, hodgeStar_orthonormalBasis]
   simp [volumeForm_neg_orientation]
 
@@ -231,7 +233,7 @@ theorem hodgeStar_map (φ : V ≃ₗᵢ[ℝ] W) {k l : ℕ}
     (f₁ := ((Orientation.map (Fin n) φ.toLinearEquiv o).hodgeStar hW).toLinearMap ∘ₗ
       exteriorPower.map k φ.toLinearMap)
     (f₂ := exteriorPower.map l φ.toLinearMap ∘ₗ (o.hodgeStar hV).toLinearMap) fun s ↦ ?_) x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [hb, hodgeStar_orthonormalBasis, hodgeStar_orthonormalBasis, hvol,
     map_smul, map_zsmul_unit, hb]
 
@@ -370,6 +372,17 @@ theorem norm_sq_of_hodgeStar_eq_self {F : ⋀[ℝ]^2 V} (hF : o.hodgeStar hkl F 
   obtain ⟨h23, h13, h12⟩ := o.inner_ιMulti_two_of_hodgeStar_eq_self hkl he hF
   rw [e.norm_sq_eq_sum_sq_inner_ιMulti_two, h23, h13, h12]
   ring
+
+/-- For a positively oriented orthonormal basis `e` in dimension four, a self-dual `F`, with
+`⋆F = F`, is its coordinates along `e₀ ∧ e₁`, `e₀ ∧ e₂` and `e₀ ∧ e₃` times the self-dual
+two-vectors `e₀ ∧ e₁ + e₂ ∧ e₃`, `e₀ ∧ e₂ - e₁ ∧ e₃` and `e₀ ∧ e₃ + e₁ ∧ e₂`. -/
+theorem eq_inner_smul_add_of_hodgeStar_eq_self {F : ⋀[ℝ]^2 V} (hF : o.hodgeStar hkl F = F) :
+    F = ⟪F, ιMulti ℝ 2 ![e 0, e 1]⟫ • (ιMulti ℝ 2 ![e 0, e 1] + ιMulti ℝ 2 ![e 2, e 3]) +
+      ⟪F, ιMulti ℝ 2 ![e 0, e 2]⟫ • (ιMulti ℝ 2 ![e 0, e 2] - ιMulti ℝ 2 ![e 1, e 3]) +
+      ⟪F, ιMulti ℝ 2 ![e 0, e 3]⟫ • (ιMulti ℝ 2 ![e 0, e 3] + ιMulti ℝ 2 ![e 1, e 2]) := by
+  obtain ⟨h23, h13, h12⟩ := o.inner_ιMulti_two_of_hodgeStar_eq_self hkl he hF
+  conv_lhs => rw [e.eq_sum_inner_smul_ιMulti_two F, h23, h13, h12]
+  module
 
 omit [Fact (finrank ℝ V = 4)] he in
 /-- A two-vector whose squared norm is twice the sum of the squares of its coordinates along

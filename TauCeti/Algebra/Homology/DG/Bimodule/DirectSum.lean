@@ -100,6 +100,13 @@ abbrev directSumObj : DGBimoduleCat.{uR, uA, uB, max uI uM} hA hB :=
 /-- The grading of the direct sum is the direct sum of the internal gradings. -/
 theorem directSumObj_grading : (directSumObj M).grading = (G).piece := (rfl)
 
+/-- Direct sums of bimodules concentrated in degree zero remain concentrated in degree zero. -/
+theorem isConcentratedInDegreeZero_directSumObj
+    (hM : ∀ i, (M i).toDGRightModuleCat.IsConcentratedInDegreeZero) :
+    (directSumObj M).toDGRightModuleCat.IsConcentratedInDegreeZero :=
+  DGRightModuleCat.IsConcentratedInDegreeZero.of_forall_mem_grading_zero
+    fun x ↦ (mem_sum_grading M 0 x).2 fun i ↦ (hM i).mem_grading_zero (x i)
+
 /-- The differential of a direct sum is the componentwise differential. -/
 @[simp]
 theorem directSumObj_differential_apply (x : directSumObj M) (i : ι) :
@@ -216,10 +223,10 @@ theorem directSum_hom_ext {N : DGBimoduleCat hA hB}
 
 section Coproduct
 
-variable {κ : Type uM} (N : κ → DGBimoduleCat.{uR, uA, uB, uM} hA hB)
+variable {κ : Type uI} (N : κ → DGBimoduleCat.{uR, uA, uB, max uI uM} hA hB)
 
-/-- The direct-sum inclusions as a categorical coproduct cocone. The index and carrier
-universes agree so the sum stays in the same category of bimodules. The abbreviation
+/-- The direct-sum inclusions as a categorical coproduct cocone. The carrier universe
+contains the indexing universe so the sum stays in the same category of bimodules. The abbreviation
 retains the direct-sum carrier as the cocone point. -/
 abbrev directSumCofan : Cofan N :=
   Cofan.mk (directSumObj N) (directSumι N)
@@ -249,8 +256,8 @@ def directSumCofanIsColimit : IsColimit (directSumCofan N) := by
     rw [directSumDesc_ι]
     exact h
 
-/-- DG bimodules have coproducts indexed in their carrier universe. -/
-instance : HasCoproducts.{uM} (DGBimoduleCat.{uR, uA, uB, uM} hA hB) :=
+/-- DG bimodules have coproducts indexed in any universe contained in the carrier universe. -/
+instance : HasCoproducts.{uI} (DGBimoduleCat.{uR, uA, uB, max uI uM} hA hB) :=
   hasCoproducts_of_colimit_cofans directSumCofan directSumCofanIsColimit
 
 end Coproduct

@@ -194,6 +194,37 @@ theorem exists_flow_append_eq_concatLevelRecords {k₁ k₂ : ℕ} {z₁ : Fin k
     (fun i ↦ (h₂ i).elim fun j h ↦ ⟨Fin.natAdd k₁ j, by rwa [Fin.append_right]⟩) i
 
 variable {hX} in
+/-- **Two chains of critical points joined by trajectories, put end to end, form such a chain.** If
+the chain `x₁` is joined by the orbits of the points `z₁ j`, the chain `x₂` by the orbits of the
+points `z₂ j`, and `x₁` ends where `x₂` starts, then the chain `Fin.append (Fin.init x₁) x₂` starts
+at `x₁ 0`, consists of critical points, has distinct neighbours, and is joined by the orbits of the
+points `Fin.append z₁ z₂ j`. -/
+theorem chain_append {k₁ : ℕ} {x₁ : Fin (k₁ + 1) → M} {z₁ : Fin k₁ → M} {k₂ : ℕ}
+    {x₂ : Fin (k₂ + 1) → M} {z₂ : Fin k₂ → M} (h₁₂ : x₁ (Fin.last k₁) = x₂ 0)
+    (hxc₁ : ∀ j, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (x₁ j) = 0)
+    (hxne₁ : ∀ j : Fin k₁, x₁ j.castSucc ≠ x₁ j.succ)
+    (hz₁ : ∀ j : Fin k₁, z₁ j ∈ hX.flow.unstableSet (x₁ j.castSucc) ∩ hX.flow.stableSet (x₁ j.succ))
+    (hxc₂ : ∀ j, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (x₂ j) = 0)
+    (hxne₂ : ∀ j : Fin k₂, x₂ j.castSucc ≠ x₂ j.succ)
+    (hz₂ : ∀ j : Fin k₂,
+      z₂ j ∈ hX.flow.unstableSet (x₂ j.castSucc) ∩ hX.flow.stableSet (x₂ j.succ)) :
+    Fin.append (Fin.init x₁) x₂ (0 : Fin (k₁ + k₂ + 1)) = x₁ 0 ∧
+      (∀ j : Fin (k₁ + k₂ + 1), mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (Fin.append (Fin.init x₁) x₂ j) = 0) ∧
+      (∀ j : Fin (k₁ + k₂),
+        Fin.append (Fin.init x₁) x₂ j.castSucc ≠ Fin.append (Fin.init x₁) x₂ j.succ) ∧
+      ∀ j : Fin (k₁ + k₂), Fin.append z₁ z₂ j ∈
+        hX.flow.unstableSet (Fin.append (Fin.init x₁) x₂ j.castSucc) ∩
+          hX.flow.stableSet (Fin.append (Fin.init x₁) x₂ j.succ) := by
+  refine ⟨Fin.append_init_zero h₁₂, fun l ↦ ?_,
+    Fin.forall_append_init_castSucc_succ (z₁ := z₁) (z₂ := z₂) (P := fun a b _ ↦ a ≠ b) h₁₂
+      hxne₁ hxne₂,
+    Fin.forall_append_init_castSucc_succ
+      (P := fun a b y ↦ y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) h₁₂ hz₁ hz₂⟩
+  rcases Fin.append_init_eq_or_eq l with ⟨l₁, h⟩ | ⟨l₂, h⟩
+  · exact h ▸ hxc₁ l₁
+  · exact h ▸ hxc₂ l₂
+
+variable {hX} in
 /-- **The glued chain of two broken trajectories records their concatenation.** If `w₁` is
 recorded along the chain `x₁` of critical points from `p` to `q`, joined by the orbits of the
 points `z₁ j`, and `w₂` along the chain `x₂` from `q` to `r`, joined by the orbits of the points
@@ -222,18 +253,12 @@ theorem chain_concatLevelRecords {k₁ : ℕ} {x₁ : Fin (k₁ + 1) → M} {z�
       ∀ i, f (concatLevelRecords c hq w₁ w₂ i) = c i ∧
         ∃ j t, hX.flow t (Fin.append z₁ z₂ j) = concatLevelRecords c hq w₁ w₂ i := by
   -- The broken trajectory runs through the first one up to `q`, and then through the second one.
-  have h₁₂ : x₁ (Fin.last k₁) = x₂ 0 := hxk₁.trans hx0₂.symm
-  refine ⟨(Fin.append_init_zero h₁₂).trans hx0₁, Fin.append_init_last.trans hxk₂, fun l ↦ ?_,
-    Fin.forall_append_init_castSucc_succ (z₁ := z₁) (z₂ := z₂) (P := fun a b _ ↦ a ≠ b) h₁₂
-      hxne₁ hxne₂,
-    Fin.forall_append_init_castSucc_succ
-      (P := fun a b y ↦ y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) h₁₂ hz₁ hz₂,
+  obtain ⟨h0, hxc, hxne, hz⟩ :=
+    chain_append (hxk₁.trans hx0₂.symm) hxc₁ hxne₁ hz₁ hxc₂ hxne₂ hz₂
+  exact ⟨h0.trans hx0₁, Fin.append_init_last.trans hxk₂, hxc, hxne, hz,
     fun i ↦ ⟨concatLevelRecords_induction (P := fun i m ↦ f m = c i) hq w₁ w₂
       (fun i ↦ (hw₁ i).1) (fun i ↦ (hw₂ i).1) i,
       exists_flow_append_eq_concatLevelRecords hq (fun i ↦ (hw₁ i).2) (fun i ↦ (hw₂ i).2) i⟩⟩
-  rcases Fin.append_init_eq_or_eq l with ⟨l₁, h⟩ | ⟨l₂, h⟩
-  · exact h ▸ hxc₁ l₁
-  · exact h ▸ hxc₂ l₂
 
 variable (hw₁ : w₁ ∈ hX.morseBrokenTrajectoryRecords p q ((c ⁻¹' Ioo (f q) (f p)).domRestrict c))
   (hw₂ : w₂ ∈ hX.morseBrokenTrajectoryRecords q r ((c ⁻¹' Ioo (f r) (f q)).domRestrict c))
@@ -327,38 +352,19 @@ private theorem mem_iUnion_image2_concatLevelRecords_of_chain {k : ℕ} {x : Fin
       image2 (concatLevelRecords c (hc q hq.1))
         (hX.morseTrajectoryRecords p q ((c ⁻¹' Ioo (f q) (f p)).domRestrict c))
         (hX.morseBrokenTrajectoryRecords q r ((c ⁻¹' Ioo (f r) (f q)).domRestrict c)) := by
-  set q := x 1 with hq
+  set q := x 1
   have hanti := hX.strictAnti_apply_of_chain hne hz
   have hfq : f q ∈ Ioo (f r) (f p) := by
     rw [← hx0, ← hxk]
     exact ⟨hanti Fin.one_lt_last, hanti Fin.zero_lt_one⟩
-  -- The values of `f` on the component `j` lie between those at the ends of the step `j`.
-  have hcomp (j : Fin (k + 2)) (t : ℝ) :
-      f (hX.flow t (z j)) ∈ Icc (f (x j.succ)) (f (x j.castSucc)) :=
-    hX.mem_Icc_of_mem_unstableSet_inter_stableSet
-      (hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t (hz j))
   refine mem_iUnion₂.2 ⟨q, ⟨hxc 1, fun h ↦ hfq.2.ne (congrArg f h),
     fun h ↦ hfq.1.ne' (congrArg f h)⟩,
-    fun i ↦ w ⟨i, hfq.1.trans i.property.1, i.property.2⟩, ?_,
-    fun i ↦ w ⟨i, i.property.1, i.property.2.trans hfq.2⟩, ?_, funext fun i ↦ ?_⟩
-  -- Above `f q`, the record is that of the first component.
-  · exact hX.mem_morseTrajectoryRecords.2 ⟨z 0, by simpa [← hx0] using hz 0, fun i ↦ ⟨(hw _).1,
-      hX.exists_flow_eq_of_mem_Ioo hz hw (j := 0) (by
-        have hi : f q < c i ∧ c i < f p := i.property
-        simpa [hx0] using hi)⟩⟩
-  -- Below `f q`, it is a broken trajectory along the rest of the chain.
-  · refine hX.mem_morseBrokenTrajectoryRecords.2 ⟨k + 1, Fin.tail x, Fin.tail z,
-      by simp [Fin.tail, hq], by simpa [Fin.tail] using hxk, fun j ↦ hxc _, fun j ↦ ?_,
-      fun j ↦ ?_, fun i ↦ ?_⟩
-    · simpa [Fin.tail, ← Fin.succ_castSucc] using hne j.succ
-    · simpa [Fin.tail, ← Fin.succ_castSucc] using hz j.succ
-    obtain ⟨hwc, j, t, ht⟩ := hw ⟨i, i.property.1, i.property.2.trans hfq.2⟩
-    induction j using Fin.cases with
-    | zero =>
-      have h := hcomp 0 t
-      rw [ht, hwc] at h
-      exact absurd i.property.2 (not_lt.2 (by simpa [hq] using h.1))
-    | succ j => exact ⟨hwc, j, t, ht⟩
+    fun i ↦ w ⟨i, hfq.1.trans i.property.1, i.property.2⟩,
+    hX.mem_morseTrajectoryRecords_of_chain hx0 rfl hz (fun _ ↦ hw _) fun i ↦ i.property,
+    fun i ↦ w ⟨i, i.property.1, i.property.2.trans hfq.2⟩,
+    hX.mem_morseBrokenTrajectoryRecords_of_chain rfl hxk hxc hne hz (fun _ ↦ hw _)
+      fun i ↦ i.property.2,
+    funext fun i ↦ ?_⟩
   -- The two parts concatenate to the record, since no level is `f q`.
   · rcases lt_or_gt_of_ne (hc q (hxc 1) i) with h | h
     · rw [concatLevelRecords_of_gt _ _ _ h]
@@ -389,10 +395,7 @@ theorem morseBrokenTrajectoryRecords_eq_union (hpr : p ≠ r)
   -- unbroken, and otherwise it splits at its first breaking point.
   obtain _ | _ | k := k
   · exact absurd (hx0.symm.trans hxk) hpr
-  · refine Or.inl (hX.mem_morseTrajectoryRecords.2 ⟨z 0, by simpa [← hx0, ← hxk] using hz 0,
-      fun i ↦ ?_⟩)
-    obtain ⟨hwc, j, t, ht⟩ := hw i
-    exact ⟨hwc, t, by rwa [Fin.fin_one_eq_zero j] at ht⟩
+  · exact Or.inl (hX.mem_morseTrajectoryRecords_of_chain hx0 hxk hz hw fun i ↦ i.property)
   · exact Or.inr (hX.mem_iUnion_image2_concatLevelRecords_of_chain hx0 hxk hxc hne hz hw hc)
 
 end Split

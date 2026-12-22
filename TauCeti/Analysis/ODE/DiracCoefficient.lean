@@ -22,7 +22,8 @@ the coefficient at `z = 0`, which multiplies the norm of every vector by `|q(t)|
 (`TauCeti.norm_toEuclideanCLM_diracCoeff_zero_apply`). Hence in the Euclidean operator norm
 `‖-Ω(z - Q_q(t))‖ ≤ |z| + |q(t)|` (`TauCeti.norm_toEuclideanCLM_diracCoeff_le`), and for `q`
 integrable on `[a, b]` the propagator of the Dirac coefficient is an entire function of `z`
-(`TauCeti.differentiable_propagator_diracCoeff`).
+(`TauCeti.differentiable_propagator_diracCoeff`). The coefficient squares to the scalar
+`|q(t)|² - z²` (`TauCeti.diracCoeff_mul_self`).
 
 Since `Ω* = -Ω` and `Q_q(t)` is Hermitian, the coefficients at two spectral parameters satisfy
 `P_λ(t)* Ω + Ω P_z(t) = z - conj λ` (`TauCeti.conjTranspose_diracCoeff_mul_add_mul_diracCoeff`),
@@ -87,6 +88,28 @@ theorem diracCoeff_eq_smul_add (q : ℝ → ℂ) (z : ℂ) (t : ℝ) :
     diracCoeff q z t = z • !![0, -1; 1, 0] + diracCoeff q 0 t := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [diracCoeff_def] <;> ring
+
+/-- The Dirac coefficient of a constant potential `c` at `z = 0`:
+`Ω Q_c = [[Re c, -Im c], [-Im c, -Re c]]`. -/
+theorem diracCoeff_const_zero (c : ℂ) (s : ℝ) :
+    diracCoeff (fun _ ↦ c) 0 s = !![(c.re : ℂ), -(c.im : ℂ); -(c.im : ℂ), -(c.re : ℂ)] := by
+  simp [diracCoeff_def]
+
+/-- For a constant potential the Dirac coefficient does not depend on the time. -/
+theorem diracCoeff_const_apply (c z : ℂ) (s : ℝ) :
+    diracCoeff (fun _ ↦ c) z s = diracCoeff (fun _ ↦ c) z 0 :=
+  (rfl)
+
+/-- The Dirac coefficient squares to a scalar: `(-Ω(z - Q_q(t)))² = |q(t)|² - z²`. -/
+theorem diracCoeff_mul_self (q : ℝ → ℂ) (z : ℂ) (t : ℝ) :
+    diracCoeff q z t * diracCoeff q z t = ((‖q t‖ : ℂ) ^ 2 - z ^ 2) • 1 := by
+  have h : (‖q t‖ : ℂ) ^ 2 = ((q t).re : ℂ) ^ 2 + ((q t).im : ℂ) ^ 2 := by
+    rw [← Complex.ofReal_pow, Complex.sq_norm, Complex.normSq_apply]
+    push_cast
+    ring
+  rw [h, diracCoeff_def]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 /-- At `z = 0` the Dirac coefficient `Ω Q_q(t)` multiplies the norm of every vector of `ℂ²` by
 `|q(t)|`. -/

@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Ideal
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
-import TauCeti.RingTheory.Ideal.Span
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Power residue symbols in cyclotomic fields
@@ -64,7 +64,7 @@ theorem powerResidueSymbolIdeal_pow_val_galEquivZMod (𝔞 : Ideal (𝓞 K)) (hn
   have hτ_hom : (τ : 𝓞 K →+* 𝓞 K) = MulSemiringAction.toRingHom Gal(K/ℚ) (𝓞 K) σ :=
     RingHom.ext (MulSemiringAction.toRingEquiv_apply_apply _ _ σ)
   have hτ𝔞 : 𝔞.map τ = σ • 𝔞 := by
-    rw [← Ideal.map_coe, hτ_hom, Ideal.pointwise_smul_def]
+    rw [hτ_hom, Ideal.pointwise_smul_def]
   have hpow : powerResidueSymbolIdeal 𝔞 n (Quotient.mk 𝔞 α) ^ (galEquivZMod n K σ : ZMod n).val =
       τ (powerResidueSymbolIdeal 𝔞 n (Quotient.mk 𝔞 α)) := by
     rw [MulSemiringAction.toRingEquiv_apply_apply]
@@ -85,7 +85,8 @@ theorem powerResidueSymbolIdeal_map_intCast_mul_eq_one {σ : Gal(K/ℚ)}
   have hx : powerResidueSymbolIdeal 𝔞 n m ^ n = 1 := powerResidueSymbolIdeal_pow_eq_one hm
   -- Galois equivariance, with `σ m = m`.
   have hmap := map_powerResidueSymbolIdeal (n := n) 𝔞 τ m
-  rw [map_intCast τ, map_intCast (Quotient.mk 𝔞), map_intCast (Quotient.mk (𝔞.map τ))] at hmap
+  rw [map_intCast τ, map_intCast (Quotient.mk 𝔞),
+    map_intCast (Quotient.mk (𝔞.map (τ : 𝓞 K →+* 𝓞 K)))] at hmap
   -- `σ` raises every `n`-th root of unity to the power `n - 1`.
   have hτ : τ (powerResidueSymbolIdeal 𝔞 n m) = powerResidueSymbolIdeal 𝔞 n m ^ (n - 1) := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)

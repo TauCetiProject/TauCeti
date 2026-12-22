@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Basic
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Order
 import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Compact
+import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Sym.Cons
 
 /-!
@@ -28,7 +29,8 @@ local noncontainment input to the basepoint multiplicity `n_z` of such a disk, t
 chart-independent local intersection orders `TauCeti.basepointIntersectionOrder`, which is
 `TauCeti.basepointIntersectionNumber`.
 
-The local analytic equation is `TauCeti.basepointDivisor_intersection_order`, and the compact
+The local analytic equation is `TauCeti.basepointDivisor_intersection_order`; the propagation along
+a preconnected set is the general `IsPreconnected.mapsTo_of_eventually_mem`. The compact
 finiteness statement that these results feed is
 `TauCeti.finite_basepointDivisor_intersections_of_not_eventually_mem`. The geometric interpretation
 follows Ozsváth--Szabó, *Holomorphic disks and topological invariants for closed three-manifolds*,
@@ -36,6 +38,8 @@ Section 2.
 
 ## Main declarations
 
+* `TauCeti.eventually_mem_basepointDivisor_or_eventually_notMem`: near an intersection, the curve
+  either lies in the divisor or meets it only at that parameter.
 * `TauCeti.mapsTo_basepointDivisor_of_isPreconnected_of_eventually_mem`: a curve locally
   contained in the basepoint divisor near one parameter of a preconnected set lies in the divisor
   on all of it.
@@ -59,6 +63,20 @@ namespace TauCeti
 variable {α : Type*} [TopologicalSpace α] [T2Space α] [ChartedSpace ℂ α] {n : ℕ}
 variable {f : ℂ → Sym α n} {U K : Set ℂ}
 
+/-- **A curve meets the basepoint divisor at isolated parameters, or lies in it near them.** If a
+curve `f` in `Sym α n` is continuous at an intersection parameter `w` with the basepoint divisor of
+`z`, with analytic symmetric-chart coordinates at `w`, then either `f` lies in the divisor near `w`,
+or `f` avoids the divisor at all parameters `t ≠ w` near `w`. -/
+theorem eventually_mem_basepointDivisor_or_eventually_notMem (z : α) {w : ℂ}
+    (hf : ContinuousAt f w) (ha : AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (hwD : f w ∈ Sym.basepointDivisor z) :
+    (∀ᶠ t in 𝓝 w, f t ∈ Sym.basepointDivisor z) ∨
+      ∀ᶠ t in 𝓝[≠] w, f t ∉ Sym.basepointDivisor z := by
+  -- the local equation at `w` has either infinite or finite analytic order
+  obtain ⟨_, _, g, _, _, _, _, _, htop, hisolated⟩ :=
+    basepointDivisor_intersection_order z f w hf ha hwD
+  exact (em (analyticOrderAt g w = ⊤)).imp htop.mp hisolated
+
 /-- **Identity principle for the basepoint divisor.** Let `f` be continuous on a preconnected
 parameter set `U`, with analytic symmetric-chart coordinates at each parameter of `U` sent into the
 basepoint divisor of `z`. If `f` lies in the divisor on a neighbourhood of one parameter of `U`,
@@ -68,46 +86,25 @@ theorem mapsTo_basepointDivisor_of_isPreconnected_of_eventually_mem (z : α)
     (ha : ∀ w ∈ U, f w ∈ Sym.basepointDivisor z →
       AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
     {w : ℂ} (hw : w ∈ U) (hev : ∀ᶠ t in 𝓝 w, f t ∈ Sym.basepointDivisor z) :
-    MapsTo f U (Sym.basepointDivisor z) := by
-  -- the parameters near which `f` is contained in the divisor form an open set `S`; it suffices to
-  -- show that `S` is relatively closed in `U`, since `U` is preconnected and meets `S` at `w`
-  set S : Set ℂ := {t | ∀ᶠ s in 𝓝 t, f s ∈ Sym.basepointDivisor z}
-  have hSD : S ⊆ f ⁻¹' Sym.basepointDivisor z := fun s hs => hs.self_of_nhds
-  suffices hsub : U ⊆ S from fun t ht => hSD (hsub ht)
-  refine hU.subset_of_closure_inter_subset isOpen_setOfPred_eventually_nhds ⟨w, hw, hev⟩ ?_
-  rintro t ⟨htS, htU⟩
-  -- a closure point `t ∈ U` of `S` is an intersection, by continuity and closedness of the divisor
-  have htD : f t ∈ Sym.basepointDivisor z :=
-    ((Sym.isClosed_basepointDivisor z).closure_subset_iff.mpr (image_subset_iff.mpr hSD))
-      (mem_closure_image (hf t htU) htS)
-  -- the local equation at `t` has zeros accumulating at `t`, so its order there is infinite
-  obtain ⟨_, _, g, _, _, _, _, _, htop, hisolated⟩ :=
-    basepointDivisor_intersection_order z f t (hf t htU) (ha t htU htD) htD
-  by_contra htS'
-  have hfreq : ∃ᶠ s in 𝓝[≠] t, s ∈ S :=
-    frequently_nhdsWithin_iff.mpr <| (mem_closure_iff_frequently.mp htS).mono fun s hs =>
-      ⟨hs, fun hst => htS' (mem_singleton_iff.mp hst ▸ hs)⟩
-  obtain ⟨s, hsS, hsD⟩ :=
-    (hfreq.and_eventually (hisolated fun htop' => htS' (htop.mp htop'))).exists
-  exact hsD (hSD hsS)
+    MapsTo f U (Sym.basepointDivisor z) :=
+  hU.mapsTo_of_eventually_mem (Sym.isClosed_basepointDivisor z) hf
+    (fun t ht htD => eventually_mem_basepointDivisor_or_eventually_notMem z (hf t ht)
+      (ha t ht htD) htD) hw hev
 
 /-- If a curve with analytic symmetric-chart coordinates leaves the basepoint divisor at some
-parameter of a preconnected set `U`, then each of its intersections with the divisor in `U` is
-isolated: the curve avoids the divisor at all sufficiently close other parameters. -/
+parameter of a preconnected set `U`, then its intersections with the divisor in `U` are isolated:
+near each parameter `w ∈ U`, the curve avoids the divisor at all other parameters. -/
 theorem eventually_notMem_basepointDivisor_of_isPreconnected (z : α)
     (hU : IsPreconnected U)
     (hf : ∀ w ∈ U, ContinuousAt f w)
     (ha : ∀ w ∈ U, f w ∈ Sym.basepointDivisor z →
       AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
     (houtside : ∃ t ∈ U, f t ∉ Sym.basepointDivisor z)
-    {w : ℂ} (hw : w ∈ U) (hwD : f w ∈ Sym.basepointDivisor z) :
-    ∀ᶠ t in 𝓝[≠] w, f t ∉ Sym.basepointDivisor z := by
-  obtain ⟨_, _, g, _, _, _, _, _, htop, hisolated⟩ :=
-    basepointDivisor_intersection_order z f w (hf w hw) (ha w hw hwD) hwD
-  refine hisolated fun htop' => ?_
-  obtain ⟨t, htU, htD⟩ := houtside
-  exact htD (mapsTo_basepointDivisor_of_isPreconnected_of_eventually_mem z hU hf ha hw
-    (htop.mp htop') htU)
+    {w : ℂ} (hw : w ∈ U) :
+    ∀ᶠ t in 𝓝[≠] w, f t ∉ Sym.basepointDivisor z :=
+  hU.eventually_notMem_of_exists_notMem (Sym.isClosed_basepointDivisor z) hf
+    (fun t ht htD => eventually_mem_basepointDivisor_or_eventually_notMem z (hf t ht)
+      (ha t ht htD) htD) houtside hw
 
 /-- A curve with analytic symmetric-chart coordinates on a preconnected parameter set, leaving the
 basepoint divisor at some parameter of that set, meets the divisor at only finitely many parameters

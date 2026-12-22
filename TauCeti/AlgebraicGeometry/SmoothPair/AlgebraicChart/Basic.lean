@@ -94,10 +94,19 @@ namespace AlgebraicChart
 noncomputable def generator (c : AlgebraicChart K σ I) : R :=
   c.coord (∏ i : Fin c.r, X (Fin.castLE c.le i))
 
-/-- The local equation is the product of the images of the boundary coordinates. -/
+/-- The boundary coordinate `x_i = c.coord (X i)` of a chart, for `i < r`. -/
+noncomputable def boundaryCoord (c : AlgebraicChart K σ I) (i : Fin c.r) : R :=
+  c.coord (X (Fin.castLE c.le i))
+
+/-- The `i`th boundary coordinate is the image of the corresponding affine coordinate. -/
+theorem boundaryCoord_def (c : AlgebraicChart K σ I) (i : Fin c.r) :
+    c.boundaryCoord i = c.coord (X (Fin.castLE c.le i)) :=
+  (rfl)
+
+/-- The local equation is the product of the boundary coordinates. -/
 theorem generator_eq_prod (c : AlgebraicChart K σ I) :
-    c.generator = ∏ i : Fin c.r, c.coord (X (Fin.castLE c.le i)) := by
-  simp only [generator, map_prod]
+    c.generator = ∏ i : Fin c.r, c.boundaryCoord i := by
+  simp only [generator, map_prod, boundaryCoord_def]
 
 /-- The boundary ideal is principal, with the specified coordinate-product generator. -/
 theorem ideal_eq_span_generator (c : AlgebraicChart K σ I) :
@@ -162,6 +171,14 @@ instance isEmpty_bot [Nontrivial R] : IsEmpty (AlgebraicChart K σ (⊥ : Ideal 
   ⟨fun c ↦ c.ideal_ne_bot rfl⟩
 
 end AlgebraicChart
+
+/-- The boundary coordinates of the model chart are the corresponding polynomial variables. -/
+@[simp]
+theorem modelAlgebraicChart_boundaryCoord (n r : ℕ) (hr : r ≤ n)
+    (i : Fin (modelAlgebraicChart K n r hr).r) :
+    (modelAlgebraicChart K n r hr).boundaryCoord i = X (Fin.castLE hr i) := by
+  rw [AlgebraicChart.boundaryCoord_def]
+  exact modelAlgebraicChart_coord_apply n r hr _
 
 /-- The model equation is the product of its distinct boundary coordinates. -/
 @[simp] theorem modelAlgebraicChart_generator (n r : ℕ) (hr : r ≤ n) :

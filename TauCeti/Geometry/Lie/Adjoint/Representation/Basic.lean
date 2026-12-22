@@ -25,6 +25,8 @@ then derives joint smoothness of the action by evaluation.
 ## Main results
 
 * `TauCeti.Lie.contMDiff_Ad_apply`: the joint action `(g, X) ↦ Ad g X` is smooth.
+* `TauCeti.Lie.continuous_repr_Ad`: the coordinates of `Ad g Y` in a real basis of the Lie algebra
+  are continuous in `g`.
 * `TauCeti.Lie.continuous_continuousAdjointRepresentation_apply`: the joint action, read through
   the adjoint representation, is continuous.
 * `TauCeti.Lie.contMDiff_continuousAdjointRepresentation`: the bounded-operator-valued
@@ -130,6 +132,13 @@ theorem contMDiff_Ad_apply :
     exact (continuousAdjointRepresentation_apply (I := I) p.1 p.2).symm]
   exact ((contMDiff_continuousAdjointRepresentation (I := I) (G := G)).comp
     contMDiff_fst).clm_apply contMDiff_snd
+
+/-- The coordinates of `Ad g Y` in a real basis of the Lie algebra are continuous in `g`. -/
+theorem continuous_repr_Ad {ι : Type*} (b : Module.Basis ι ℝ (LeftInvariantDerivation I G))
+    (Y : LeftInvariantDerivation I G) (i : ι) :
+    Continuous fun g : G ↦ b.repr (Ad (I := I) g Y) i :=
+  (b.coord i).continuous_of_finiteDimensional.comp
+    ((contMDiff_Ad_apply (I := I) (G := G)).continuous.comp (continuous_id.prodMk continuous_const))
 
 /-- The adjoint action `(g, X) ↦ Ad_g X`, read through the adjoint representation, is jointly
 continuous. -/

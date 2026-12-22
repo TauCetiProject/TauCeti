@@ -23,7 +23,9 @@ deletion is antitone in the deleted set, `Graph.deleteEdges_anti_right`, complem
 canonical isomorphism `Graph.toSimpleGraphDeleteVertsIso`; more generally,
 `Graph.toSimpleGraphInduceIso` identifies simplification after induction with induction after
 simplification when the inducing set consists of actual vertices. Both vertex maps retain the
-original point.
+original point. The identities `Graph.deleteVerts_deleteVerts`,
+`Graph.deleteVerts_inter_vertexSet`, and `Graph.deleteEdges_inter_edgeSet` compose vertex
+deletions and normalize deleted sets to the actual vertices or edges of the graph.
 -/
 
 public section
@@ -32,7 +34,14 @@ open Set
 
 namespace Graph
 
-variable {α β : Type*}
+variable {α β : Type*} {G H : Graph α β}
+
+/-- An induced subgraph is the ambient graph induced on its vertex set. -/
+theorem IsInducedSubgraph.eq_induce_vertexSet (h : H ≤i G) : H = G.induce V(H) :=
+  Graph.ext (vertexSet_induce ..).symm fun _ _ _ ↦ by
+    rw [induce_isLink]
+    exact ⟨fun hxy ↦ ⟨hxy.mono h.le, hxy.left_mem, hxy.right_mem⟩,
+      fun hxy ↦ h.isLink_of_mem_mem hxy.1 hxy.2.1 hxy.2.2⟩
 
 /-- Deleting more edges gives a smaller graph. -/
 @[gcongr]
@@ -63,6 +72,14 @@ theorem deleteVerts_eq_induce (G : Graph α β) (X : Set α) :
   simp only [deleteVerts_isLink, induce_isLink, mem_sdiff, and_congr_right_iff]
   intro h
   simp only [h.left_mem, h.right_mem, true_and]
+
+/-- Vertex deletion is monotone in the graph. -/
+@[gcongr]
+theorem deleteVerts_mono_left (h : H ≤ G) (X : Set α) : H.deleteVerts X ≤ G.deleteVerts X :=
+  ⟨by simpa only [vertexSet_deleteVerts] using sdiff_subset_sdiff_left h.vertexSet_mono,
+    fun _ _ _ he ↦ by
+      rw [deleteVerts_isLink] at he ⊢
+      exact ⟨h.isLink_mono he.1, he.2⟩⟩
 
 /-- Simplifying a multigraph induced on actual vertices gives the simple graph induced on the
 corresponding vertices. The isomorphism retains the underlying ambient vertex. -/
@@ -149,5 +166,33 @@ theorem coe_toSimpleGraphDeleteVertsIso_symm_apply (G : Graph α β) (X : Set α
   symm
   simpa using G.coe_toSimpleGraphDeleteVertsIso_apply X
     ((G.toSimpleGraphDeleteVertsIso X).symm v)
+
+/-- Successive vertex deletions delete the union of the two vertex sets. -/
+@[simp]
+theorem deleteVerts_deleteVerts (G : Graph α β) (X Y : Set α) :
+    (G.deleteVerts X).deleteVerts Y = G.deleteVerts (X ∪ Y) := by
+  refine Graph.ext (by simp [Set.sdiff_sdiff]) fun e x y ↦ ?_
+  simp only [deleteVerts_isLink, Set.mem_union, not_or]
+  aesop
+
+/-- Deleting more vertices gives a smaller graph. -/
+@[gcongr]
+theorem deleteVerts_anti_right (G : Graph α β) {X Y : Set α} (h : X ⊆ Y) :
+    G.deleteVerts Y ≤ G.deleteVerts X := by
+  have hle := (G.deleteVerts X).deleteVerts_le (X := Y)
+  rwa [deleteVerts_deleteVerts, union_eq_right.mpr h] at hle
+
+/-- Deleting vertices outside the actual vertex set has no effect. -/
+@[simp]
+theorem deleteVerts_inter_vertexSet (G : Graph α β) (X : Set α) :
+    G.deleteVerts (V(G) ∩ X) = G.deleteVerts X := by
+  rw [inter_comm, deleteVerts_eq_induce, deleteVerts_eq_induce, sdiff_inter_self_eq_sdiff]
+
+/-- Deleting edges outside the actual edge set has no effect. -/
+@[simp]
+theorem deleteEdges_inter_edgeSet (G : Graph α β) (F : Set β) :
+    G.deleteEdges (E(G) ∩ F) = G.deleteEdges F := by
+  rw [inter_comm, ← restrict_edgeSet_sdiff_eq_deleteEdges, ← restrict_edgeSet_sdiff_eq_deleteEdges,
+    sdiff_inter_self_eq_sdiff]
 
 end Graph
