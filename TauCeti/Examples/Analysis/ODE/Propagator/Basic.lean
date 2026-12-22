@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.ODE.Propagator
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import Mathlib.Tactic.FinCases
 
 /-!

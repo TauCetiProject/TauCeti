@@ -18,7 +18,8 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 For `x ≠ 0`, a function `v ∘ log` is differentiable at `x` exactly when `v` is differentiable at
 `log x`, by evenness of `v ∘ log` for `x < 0`.
 Where `0 < f ≤ 1`, the gradient of `f = exp (log f)` is at most that of `log f`, and at a zero of
-a continuous `f` the derivative of `log f` is `0`. Where `g` is differentiable and nonzero,
+a continuous `f` the derivative of `log f` is `0`, so that `d log f = f⁻¹ df` at every point of
+continuity of `f`. Where `g` is differentiable and nonzero,
 the chain rule for `log (g ^ 2)` gives `dg = (g / 2) d log (g ^ 2)`.
 The derivative of `x / log x ^ n` is also computed wherever `log x ≠ 0`, together with its
 real-exponent analogue `x / log x ^ k` wherever `log x > 0`, that of `log x ^ n / x` wherever
@@ -34,6 +35,7 @@ with those of `-log t` and of `-log (1 - t)`.
 * `TauCeti.norm_fderiv_le_norm_fderiv_log`: where `f z ≠ 0` and `|f z| ≤ 1`, `‖∇ f‖ ≤ ‖∇ log f‖`.
 * `TauCeti.fderiv_log_comp_eq_zero_of_continuousAt`: where `f` is continuous with `f z = 0`,
   `∇ log f (z) = 0`.
+* `TauCeti.fderiv_log_comp_of_continuousAt`: where `f` is continuous, `d log f = f⁻¹ df`.
 * `TauCeti.fderiv_eq_half_smul_fderiv_log_sq`: where `g` is differentiable and nonzero,
   `dg = (g / 2) d log (g ^ 2)`.
 * `TauCeti.Real.hasDerivAt_div_log_pow`: the derivative of `x / log x ^ n` for every natural
@@ -136,6 +138,26 @@ theorem fderiv_log_comp_eq_zero_of_continuousAt {f : E → ℝ} {z : E} (hf : Co
     rw [log_abs] at this
     exact lt_irrefl _ (this.trans hy.1)
   exact h0.fderiv_eq.trans (fderiv_const_apply 0)
+
+/-- **The chain rule for `log f` at a point of continuity of `f`**: `d log f = f⁻¹ df`, with no
+differentiability assumption. Where `f` vanishes, both sides are `0`
+(`TauCeti.fderiv_log_comp_eq_zero_of_continuousAt`); where `f` is nonzero but not differentiable,
+`log f` is not differentiable either, since `f = ± exp (log f)` near the point. -/
+theorem fderiv_log_comp_of_continuousAt {f : E → ℝ} {z : E} (hf : ContinuousAt f z) :
+    fderiv ℝ (fun y ↦ log (f y)) z = (f z)⁻¹ • fderiv ℝ f z := by
+  rcases eq_or_ne (f z) 0 with hz | hz
+  · rw [fderiv_log_comp_eq_zero_of_continuousAt hf hz, hz, inv_zero, zero_smul]
+  by_cases hd : DifferentiableAt ℝ f z
+  · exact (hd.hasFDerivAt.log hz).fderiv
+  have hl : ¬ DifferentiableAt ℝ (fun y ↦ log (f y)) z := fun hl ↦ hd <| by
+    rcases hz.lt_or_gt with hneg | hpos
+    · refine hl.exp.neg.congr_of_eventuallyEq ?_
+      filter_upwards [hf.eventually (gt_mem_nhds hneg)] with y hy
+      rw [Pi.neg_apply, exp_log_eq_abs hy.ne, abs_of_neg hy, neg_neg]
+    · refine hl.exp.congr_of_eventuallyEq ?_
+      filter_upwards [hf.eventually (lt_mem_nhds hpos)] with y hy
+      rw [exp_log hy]
+  rw [fderiv_zero_of_not_differentiableAt hl, fderiv_zero_of_not_differentiableAt hd, smul_zero]
 
 /-- `dg = (g / 2) d log (g ^ 2)` where `g` is differentiable and nonzero, by the chain rule for
 `log (g ^ 2)`. -/

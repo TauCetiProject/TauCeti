@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Matrix.Exponential.EuclideanCLM
 public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.Analysis.ODE.Propagator.Liouville
 public import TauCeti.Examples.Analysis.ODE.Propagator.Basic
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import Mathlib.Tactic.FinCases
 
 /-!

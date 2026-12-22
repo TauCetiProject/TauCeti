@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Pretransitive
+public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Finite
@@ -33,6 +35,11 @@ contains a vertex with fewer than `k` neighbours in it: the greedy step of colou
 
 The *conjugate degree sequence* is `d*ᵢ = #{x | i ≤ d(x)}`, the conjugate partition of the degree
 sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph on `n` vertices.
+
+For any vertex `v` of a finite graph, splitting the degree sum `∑ u, d(u) = 2m` along the
+closed neighbourhood of `v` yields the identity
+`∑ u ∈ G.neighborFinset v, d(u) + ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, (d(u) - 1) = 2m - n + 1`
+over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`).
 
 ## Main definitions
 
@@ -109,7 +116,7 @@ theorem exists_injective_adj_ne_of_lt_degree {V : Type*} {G : SimpleGraph V} {v 
     ∃ c : Fin k → V, Function.Injective c ∧ (∀ i, G.Adj v (c i)) ∧ ∀ i, c i ≠ x := by
   classical
   have hk : k ≤ ((G.neighborFinset v).erase x).card := by
-    have := Finset.pred_card_le_card_erase (s := G.neighborFinset v) (a := x)
+    have := Finset.card_sub_one_le_card_erase (s := G.neighborFinset v) (a := x)
     rw [card_neighborFinset_eq_degree] at this
     omega
   obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le
@@ -362,5 +369,25 @@ theorem conjDegree_compl_add {i j : ℕ} (h : i + j = Fintype.card V) :
   rw [conjDegree_def, conjDegree_def, hf, add_comm, card_filter_add_card_filter_not, card_univ]
 
 end ConjDegree
+
+
+open Finset in
+/-- The degrees of the neighbours of `v` add up to `2m - n + 1` minus the sum of `d(u) - 1`
+over the vertices `u` outside the closed neighbourhood of `v`. -/
+theorem sum_neighborFinset_degree_add_sum_compl {V R : Type*} [CommRing R] [Fintype V]
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
+    ∑ u ∈ G.neighborFinset v, (G.degree u : R) +
+        ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, ((G.degree u : R) - 1) =
+      2 * #G.edgeFinset - Fintype.card V + 1 := by
+  have hsum : ∑ u, (G.degree u : R) = 2 * #G.edgeFinset := by
+    simpa [Nat.cast_sum] using congrArg ((↑) : ℕ → R) G.sum_degrees_eq_twice_card_edges
+  have hcard : (#(insert v (G.neighborFinset v))ᶜ : R) = Fintype.card V - (G.degree v + 1) := by
+    rw [Finset.card_compl, Nat.cast_sub (Finset.card_le_univ _),
+      Finset.card_insert_of_notMem (G.notMem_neighborFinset_self v), card_neighborFinset_eq_degree,
+      Nat.cast_succ]
+  rw [← Finset.sum_add_sum_compl (insert v (G.neighborFinset v)),
+    Finset.sum_insert (G.notMem_neighborFinset_self v)] at hsum
+  rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, hcard, ← hsum]
+  ring
 
 end SimpleGraph

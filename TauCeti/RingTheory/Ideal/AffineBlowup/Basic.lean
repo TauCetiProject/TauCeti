@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.Flat.Localization
 
@@ -34,6 +35,8 @@ of a scheme along a closed subscheme is glued from these affine charts.
 * `Ideal.affineBlowup I a S`: the affine blowup algebra `A[I/a]`, as a subalgebra of a
   localization `S` of `A` away from `a`.
 * `Ideal.affineBlowupLift`: the `A`-algebra map `A[I/a] → B` of the universal property.
+
+* `TauCeti.affineBlowupChartRatio`: the second generator divided by the first.
 
 ## Main results
 
@@ -401,6 +404,87 @@ noncomputable def affineBlowupLift (hI : I.map (algebraMap A B) ≤ span {algebr
       fun z ↦ map_affineBlowup_le_range (S := S) hI ⟨z.val, z.property, rfl⟩)
 
 end Lift
+
+section ChartRatio
+
+open TauCeti
+
+variable {R : Type*} [CommSemiring R] (T : Type*) [CommSemiring T] [Algebra R T]
+
+/-- The chart coordinate `g/a` in any localization away from `a`. -/
+noncomputable def _root_.TauCeti.affineBlowupChartRatio (a g : R) [IsLocalization.Away a T] :
+    (span {a, g}).affineBlowup a T :=
+  ⟨divBy g a, divBy_mem_affineBlowup (subset_span (Set.mem_insert_of_mem a rfl))⟩
+
+@[simp] theorem _root_.TauCeti.coe_affineBlowupChartRatio (a g : R) [IsLocalization.Away a T] :
+    (affineBlowupChartRatio T a g : T) = divBy g a := (rfl)
+
+/-- Multiplying the chart coordinate by the first generator recovers the second. -/
+@[simp]
+theorem _root_.TauCeti.affineBlowupChartRatio_mul_algebraMap
+    (a g : R) [IsLocalization.Away a T] :
+    affineBlowupChartRatio T a g * algebraMap R ((span {a, g}).affineBlowup a T) a =
+      algebraMap R ((span {a, g}).affineBlowup a T) g :=
+  Subtype.ext (TauCeti.Localization.divBy_mul_algebraMap (S := T) g a)
+
+/-- Left multiplication by the first generator recovers the numerator of the chart ratio. -/
+@[simp]
+theorem _root_.TauCeti.algebraMap_mul_affineBlowupChartRatio
+    (a g : R) [IsLocalization.Away a T] :
+    algebraMap R ((span {a, g}).affineBlowup a T) a * affineBlowupChartRatio T a g =
+      algebraMap R ((span {a, g}).affineBlowup a T) g := by
+  rw [mul_comm, affineBlowupChartRatio_mul_algebraMap]
+
+end ChartRatio
+
+section ChartRatioPolynomial
+
+open Polynomial TauCeti
+
+variable {A : Type*} [CommSemiring A] {x y : A} (T : Type*) [CommSemiring T] [Algebra A T]
+  [IsLocalization.Away x T]
+
+/-- Clearing the denominator of a polynomial of degree at most `k` in `y/x` gives the
+coefficient sum `∑ qᵢ x^(k - i) yⁱ`. -/
+theorem _root_.TauCeti.algebraMap_pow_mul_aeval_affineBlowupChartRatio
+    {k : ℕ} {q : A[X]} (hq : q.natDegree ≤ k) :
+    algebraMap A ((Ideal.span {x, y}).affineBlowup x T) x ^ k *
+      aeval (affineBlowupChartRatio T x y) q =
+      algebraMap A ((Ideal.span {x, y}).affineBlowup x T)
+        (∑ i ∈ Finset.range (k + 1), q.coeff i * x ^ (k - i) * y ^ i) := by
+  rw [aeval_eq_sum_range' (Nat.lt_succ_of_le hq), Finset.mul_sum, map_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  have hpow : x ^ k = x ^ (k - i) * x ^ i := by
+    calc
+      x ^ k = x ^ (k - i + i) := congrArg (x ^ ·) (Nat.sub_add_cancel hik).symm
+      _ = _ := pow_add x (k - i) i
+  have hmap := congrArg (algebraMap A ((Ideal.span {x, y}).affineBlowup x T)) hpow
+  simp only [map_mul, map_pow] at hmap
+  simp only [map_mul, map_pow, Algebra.smul_def, ← algebraMap_mul_affineBlowupChartRatio T x y,
+    mul_pow, hmap]
+  ring
+
+/-- In the blowup chart, every element of `(x, y)^k` is `xᵏ` times a polynomial of degree
+at most `k` in `y/x`. -/
+theorem _root_.TauCeti.exists_natDegree_le_algebraMap_pow_mul_aeval_affineBlowupChartRatio_eq
+    {k : ℕ} {a : A}
+    (ha : a ∈ Ideal.span {x, y} ^ k) :
+    ∃ q : A[X], q.natDegree ≤ k ∧
+      algebraMap A ((Ideal.span {x, y}).affineBlowup x T) x ^ k *
+          aeval (affineBlowupChartRatio T x y) q =
+        algebraMap A ((Ideal.span {x, y}).affineBlowup x T) a := by
+  obtain ⟨c, rfl⟩ := Ideal.mem_span_pair_pow_iff.mp ha
+  have hq : (∑ i ∈ Finset.range (k + 1), C (c i) * X ^ i).natDegree ≤ k :=
+    natDegree_sum_le_of_forall_le _ _ fun i hi ↦
+      (natDegree_C_mul_X_pow_le _ _).trans (by simpa [Nat.lt_succ_iff] using hi)
+  refine ⟨_, hq, ?_⟩
+  rw [algebraMap_pow_mul_aeval_affineBlowupChartRatio T hq]
+  refine congrArg _ (Finset.sum_congr rfl fun i hi ↦ ?_)
+  have hi' : i < k + 1 := Finset.mem_range.mp hi
+  simp [coeff_X_pow, hi']
+
+end ChartRatioPolynomial
 
 section Cover
 

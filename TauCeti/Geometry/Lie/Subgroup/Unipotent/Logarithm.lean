@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
-public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
 
 /-!

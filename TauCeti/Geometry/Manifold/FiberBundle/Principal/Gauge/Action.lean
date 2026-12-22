@@ -49,6 +49,8 @@ connections, are constructed in `TauCeti.Geometry.Manifold.FiberBundle.Principal
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_smul_apply`: `F_{u • A} = Ad(u) F_A`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_smul_eq_zero_iff`: flatness is gauge
   invariant.
+* `TauCeti.PrincipalBundle.mpullback_mem_flatConnectionForms`: the pullback of a flat connection
+  form along a smooth equivariant map of principal bundles is a flat connection form.
 
 ## References
 
@@ -201,6 +203,23 @@ theorem mem_flatConnectionForms_iff (hβ : ∀ a b : GroupLieAlgebra IG G, β a 
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} :
     A ∈ flatConnectionForms G P IB IG hβ ↔ IsConnectionForm A ∧ gaugeCurvature β A = 0 :=
   Iff.rfl
+
+/-- **Pulling back a flat connection form along an equivariant map.** For a smooth map `f` from the
+total space of `P` to that of a principal `G`-bundle `Q` over a manifold `B'`, with
+`f (x · g) = f x · g`, the pullback `f^* A'` of a flat connection form `A'` on `Q` is a flat
+connection form on `P`. -/
+theorem mpullback_mem_flatConnectionForms (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    {B' : Type*} [TopologicalSpace B'] {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
+    {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'} [ChartedSpace HB' B']
+    [IsManifold IB' ∞ B'] {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)]
+    [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)]
+    [PrincipalBundle G Q] [ContMDiffFiberBundle ∞ G Q IB' IG]
+    {A' : SmoothForm (IB'.prod IG) (ManifoldTotalSpace G Q) EG 1}
+    {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q} (hA' : IsConnectionForm A')
+    (hF : gaugeCurvature β A' = 0) (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
+    (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x) :
+    SmoothForm.mpullback f hf A' ∈ flatConnectionForms G P IB IG hβ :=
+  ⟨hA'.mpullback hf hfg, gaugeCurvature_mpullback_eq_zero hf hF⟩
 
 /-- Flat connection forms are connection forms. -/
 theorem flatConnectionForms_le_connectionForms

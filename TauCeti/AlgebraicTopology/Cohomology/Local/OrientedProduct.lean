@@ -55,6 +55,8 @@ bundles, which give the Whitney product formulas for integral Thom and Euler cla
   product of local classes with the local cross product of local homology classes.
 * `Orientation.complZeroPairCross_localCohomologyClass`: the product of the generators selected by
   two orientations is the Koszul sign times the generator selected by the product orientation.
+* `Orientation.complZeroPairCross_localCohomologyClass_reindex`: the same, recorded in any degree
+  equal to the sum of the two dimensions.
 
 ## References
 
@@ -235,5 +237,26 @@ theorem complZeroPairCross_localCohomologyClass {E F : Type} [NormedAddCommGroup
     ((singularKronecker_complZeroPairCross_localHomologyCross _ hE hF _ _ _ _).trans ?_)
   rw [kronecker_localCohomologyClass, kronecker_localCohomologyClass]
   exact (ModuleCat.uliftTensorSelfIso_hom_tmul ℤ 1 1).trans (ULift.ext (mul_one _))
+
+/-- **The product of oriented local cohomology generators, in any recorded degree.** The product
+`pr₁^* g₁ ⌣ pr₂^* g₂` of the generators selected by orientations `ω₁` and `ω₂` of `E` and `F`,
+recorded in a degree `k + 1` equal to `(m + 1) + (n + 1)`, is `(-1) ^ ((m + 1) (n + 1))` times the
+generator selected by the product orientation `ω₁.prod ω₂`, with its index type recast to
+`Fin (k + 1)`. This is `Orientation.complZeroPairCross_localCohomologyClass` for a degree that is
+equal, but not definitionally equal, to `(m + 1) + (n + 1)`. -/
+theorem complZeroPairCross_localCohomologyClass_reindex {E F : Type} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F] {m n k : ℕ} (ω₁ : Orientation ℝ E (Fin (m + 1)))
+    (ω₂ : Orientation ℝ F (Fin (n + 1))) (hE : finrank ℝ E = m + 1) (hF : finrank ℝ F = n + 1)
+    (h : m + 1 + (n + 1) = k + 1) :
+    complZeroPairCross ℤ E F (ModuleCat.uliftTensorSelfIso ℤ).inv
+        (ModuleCat.uliftTensorSelfIso ℤ).hom (m + 1) (n + 1) (k + 1) h
+        (ω₁.localCohomologyClass hE) (ω₂.localCohomologyClass hF) =
+      (-1 : ℤ) ^ ((m + 1) * (n + 1)) •
+        (Orientation.reindex ℝ (E × F) (finCongr h) (ω₁.prod ω₂ hE hF)).localCohomologyClass
+          (finrank_prod_eq_succ hE hF h) := by
+  obtain rfl : k = m + 1 + n := by omega
+  simpa only [finCongr_refl, Orientation.reindex_refl, Equiv.refl_apply] using
+    complZeroPairCross_localCohomologyClass ω₁ ω₂ hE hF
 
 end Orientation

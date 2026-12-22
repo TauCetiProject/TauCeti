@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Data.Fintype.Lattice
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Finite
 import TauCeti.Combinatorics.SimpleGraph.Join
 
@@ -43,6 +44,9 @@ leaves `G − U`.
 ## Main results
 
 * `SimpleGraph.even_card_add_ncard_add_numOddComponents`: `n + |U| + o(G − U)` is even.
+* `SimpleGraph.exists_finset_oddComponents`: the vertex sets of the odd components of `G − U`
+  are `o(G − U)` pairwise disjoint finsets of odd size, and an edge leaving one of them ends in
+  `U`.
 * `SimpleGraph.numOddComponents_deleteIncidenceSet_sdiff_singleton`: putting a deleted vertex back
   without its edges adds one odd component.
 * `SimpleGraph.Subgraph.IsMatching.ncard_verts_add_numOddComponents_le`: a matching `M` of a finite
@@ -104,6 +108,54 @@ theorem even_card_add_ncard_add_numOddComponents [Finite V] (U : Set V) :
     Subgraph.verts_top, ← compl_eq_univ_sdiff] at h
   rw [← ncard_add_ncard_compl U]
   grind
+
+/-- The vertex sets of the odd components of `G − U`: there are `o(G − U)` of them, they are
+pairwise disjoint and of odd size, and every edge of `G` leaving one of them ends in `U`. -/
+theorem exists_finset_oddComponents (G : SimpleGraph V) (U : Set V) :
+    ∃ O : Finset (Finset V), O.card = G.numOddComponents U ∧
+      (O : Set (Finset V)).PairwiseDisjoint id ∧
+      ∀ S ∈ O, Odd S.card ∧ ∀ x y, x ∈ S → y ∉ S → G.Adj x y → y ∈ U := by
+  classical
+  set H := (⊤ : G.Subgraph).deleteVerts U
+  by_cases hfin : H.coe.oddComponents.Finite
+  · have hsuppFin (c : H.coe.ConnectedComponent) (hc : c ∈ H.coe.oddComponents) :
+        (Subtype.val '' c.supp).Finite :=
+      (Set.finite_of_ncard_ne_zero hc.pos.ne').image Subtype.val
+    let S : H.coe.ConnectedComponent → Finset V := fun c ↦
+      if hc : c ∈ H.coe.oddComponents then (hsuppFin c hc).toFinset else ∅
+    have hmemS {c : H.coe.ConnectedComponent} (hc : c ∈ H.coe.oddComponents) {v : V} :
+        v ∈ S c ↔ v ∈ Subtype.val '' c.supp := by
+      dsimp only [S]
+      rw [dite_eq_left hc, Set.Finite.mem_toFinset]
+    have hdisj {c d : H.coe.ConnectedComponent} (hc : c ∈ H.coe.oddComponents)
+        (hd : d ∈ H.coe.oddComponents) (h : c ≠ d) : Disjoint (S c) (S d) :=
+      Finset.disjoint_left.2 fun _ hxc hxd ↦
+        h (ConnectedComponent.eq_of_mem_image_val_supp ((hmemS hc).1 hxc) ((hmemS hd).1 hxd))
+    have hinj : Set.InjOn S hfin.toFinset := fun c hc d hd h ↦ by
+      have hc' : c ∈ H.coe.oddComponents := hfin.mem_toFinset.1 hc
+      have hd' : d ∈ H.coe.oddComponents := hfin.mem_toFinset.1 hd
+      obtain ⟨v, hv⟩ := c.nonempty_supp
+      have hvc : (v : V) ∈ S c := (hmemS hc').2 ⟨v, hv, rfl⟩
+      exact ConnectedComponent.eq_of_mem_image_val_supp ((hmemS hc').1 hvc)
+        ((hmemS hd').1 (h ▸ hvc))
+    refine ⟨hfin.toFinset.image S, ?_, ?_, ?_⟩
+    · rw [Finset.card_image_of_injOn hinj, numOddComponents_def,
+        Set.ncard_eq_toFinset_card _ hfin]
+    · rintro _ hA _ hB hAB
+      obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hA
+      obtain ⟨d, hd, rfl⟩ := Finset.mem_image.1 hB
+      exact hdisj (hfin.mem_toFinset.1 hc) (hfin.mem_toFinset.1 hd) fun h ↦ hAB (h ▸ rfl)
+    rintro _ hA
+    obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hA
+    have hc' : c ∈ H.coe.oddComponents := hfin.mem_toFinset.1 hc
+    refine ⟨?_, fun x y hx hy hxy ↦
+      ConnectedComponent.mem_of_mem_image_val_supp_of_adj
+        ((hmemS hc').1 hx) (mt (hmemS hc').2 hy) hxy⟩
+    have hcoe : (S c : Set V) = Subtype.val '' c.supp := by ext; simp [hmemS hc']
+    rw [← Set.ncard_coe_finset, hcoe, Set.ncard_image_of_injective _ Subtype.val_injective]
+    exact hc'
+  · refine ⟨∅, ?_, by simp, by simp⟩
+    rw [numOddComponents_def, Set.Infinite.ncard hfin, Finset.card_empty]
 
 /-- Putting a deleted vertex `a ∈ U` back without its edges adds one odd component: the components
 of `(G − a) − (U \ {a})`, where `G − a` keeps `a` as an isolated vertex, are those of `G − U`

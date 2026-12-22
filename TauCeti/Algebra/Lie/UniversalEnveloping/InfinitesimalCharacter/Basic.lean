@@ -79,6 +79,8 @@ of these characters on the trace-form Casimir of `gl n` are computed in
 
 * `TauCeti.UniversalEnvelopingAlgebra.hasInfinitesimalCharacter_iff`,
   `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.apply`: the defining property.
+* `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.ker_le_annihilator`: for a
+  compatible `U(L)`-module structure, the ideal `ker χ` of the centre acts by zero.
 * `TauCeti.UniversalEnvelopingAlgebra.hasInfinitesimalCharacter_iff_centerEigenspace_eq_top`.
 * `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.of_injective`, `.of_surjective`,
   `.lieSubmodule`, `.quotient`: invariance under homomorphisms of Lie modules.
@@ -410,6 +412,21 @@ theorem HasInfinitesimalCharacter.apply {χ : Subalgebra.center R U →ₐ[R] R}
     (h : HasInfinitesimalCharacter R L M χ) (z : Subalgebra.center R U) (m : M) :
     centralAction R L M z m = χ z • m :=
   hasInfinitesimalCharacter_iff.mp h z m
+
+/-- **The kernel of an infinitesimal character kills the module.** For a `U(L)`-module structure on
+`M` compatible with the `R`-structure and with the Lie action, if `M` has infinitesimal character
+`χ`, then `ker χ` lies in the annihilator of `M` as a module over the centre. -/
+theorem HasInfinitesimalCharacter.ker_le_annihilator
+    [Module (_root_.UniversalEnvelopingAlgebra R L) M]
+    [IsScalarTower R (_root_.UniversalEnvelopingAlgebra R L) M]
+    (hcompat : ∀ (x : L) (m : M), _root_.UniversalEnvelopingAlgebra.ι R x • m = ⁅x, m⁆)
+    {χ : Subalgebra.center R U →ₐ[R] R} (h : HasInfinitesimalCharacter R L M χ) :
+    RingHom.ker (χ : Subalgebra.center R U →+* R) ≤
+      Module.annihilator (Subalgebra.center R U) M := fun z hz ↦
+  Module.mem_annihilator.mpr fun m ↦ by
+    rw [RingHom.mem_ker, RingHom.coe_coe] at hz
+    rw [Subalgebra.smul_def, ← representation_apply_eq_smul hcompat, ← centralAction_apply,
+      h.apply, hz, zero_smul]
 
 /-- A module has infinitesimal character `χ` if and only if its centre eigenspace for `χ` is the
 whole module. -/

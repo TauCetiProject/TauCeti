@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Conjugate.Basic
+public import TauCeti.Analysis.Convex.MonotoneSet
 public import Mathlib.Analysis.Asymptotics.Defs
 
 /-!
@@ -56,7 +57,8 @@ convex.
   adding the affine function `z ↦ B z q + c` translates subdifferentials and subgradient images
   by `q`, and `TauCeti.convex_epigraph_add_affine_iff` — it preserves convexity of the real
   epigraph;
-* `TauCeti.apply_le_apply_of_mem_subdifferential` — the subdifferential is monotone;
+* `TauCeti.apply_le_apply_of_mem_subdifferential` — the subdifferential is monotone, and
+  `TauCeti.isMonotoneSet_subdifferential` — its graph is a monotone set;
 * `StrictConvexOn.eq_of_mem_subdifferential` — a strictly convex function has disjoint
   subdifferentials at distinct points;
 * `TauCeti.convex_subdifferential` and `TauCeti.isClosed_subdifferential` — the subdifferential
@@ -219,6 +221,15 @@ theorem apply_le_apply_of_mem_subdifferential {x₁ x₂ : E} {y₁ y₂ : F}
     (ne_top_of_mem_subdifferential B h₂)).1 h₂ x₁ (ne_top_of_mem_subdifferential B h₁)
   rw [← neg_sub x₂ x₁, map_neg, LinearMap.neg_apply] at e₂
   linarith
+
+/-- The graph `{(x, y) | y ∈ ∂f(x)}` of the subdifferential of any extended-real function is a
+monotone set for the pairing `B`. -/
+theorem isMonotoneSet_subdifferential {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (f : E → EReal) :
+    IsMonotoneSet B {p : E × F | p.2 ∈ subdifferential B f p.1} :=
+  isMonotoneSet_iff.2 fun p hp q hq ↦ by
+    rw [map_sub (B (p.1 - q.1)), sub_nonneg]
+    exact apply_le_apply_of_mem_subdifferential B hq hp
 
 /-- **Strict convexity separates subdifferentials.** If `f` is strictly convex on `s`, two points
 of `s` at which `f` has a common subgradient coincide: the subdifferentials of `f` at distinct
