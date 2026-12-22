@@ -167,7 +167,7 @@ Registered separately from `FDRep.simple_of_isIrreducible` because instance sear
 the representation carried by `FDRep.of ρ` with `ρ`. -/
 instance FDRep.simple_of_of_isIrreducible {V : Type u} [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] (ρ : Representation k G V) [ρ.IsIrreducible] : Simple (FDRep.of ρ) :=
-  FDRep.simple_of_isIrreducible _
+  (FDRep.simple_iff_isIrreducible (FDRep.of ρ)).mpr ‹ρ.IsIrreducible›
 
 /-- A simple object of `FDRep k G` carries an irreducible representation. -/
 theorem FDRep.isIrreducible_of_simple (X : FDRep k G) [Simple X] :
