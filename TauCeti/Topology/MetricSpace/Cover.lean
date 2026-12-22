@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Cover
-import Mathlib.Order.Preorder.PairwiseChain
+import TauCeti.Basic.Rel.Separated
 
 /-!
 # Existence of maximal separated covers
 
-This file proves, via Zorn's lemma and `Metric.IsCover.of_maximal_isSeparated`, that every subset
-`s` of a pseudo-emetric space admits an `ε`-separated subset `N ⊆ s` which is also an `ε`-cover
-of `s`. This is the standard maximal separated net ingredient used to construct dyadic systems on
-spaces of homogeneous type (Christ 1990, Theorem 11; Hytönen–Kairema 2012, Theorem 2.2).
+This file proves, via `SetRel.IsSeparated.exists_le_maximal` and
+`SetRel.IsCover.of_maximal_isSeparated`, that every subset `s` of a pseudo-emetric space admits an
+`ε`-separated subset `N ⊆ s` which is also an `ε`-cover of `s`. This is the standard maximal
+separated net ingredient used to construct dyadic systems on spaces of homogeneous type
+(Christ 1990, Theorem 11; Hytönen–Kairema 2012, Theorem 2.2).
 
 ## Main results
 
@@ -31,7 +32,6 @@ spaces of homogeneous type (Christ 1990, Theorem 11; Hytönen–Kairema 2012, Th
 
 public section
 
-open Set
 open scoped NNReal
 
 namespace TauCeti.Metric
@@ -42,9 +42,10 @@ variable {X : Type*} [PseudoEMetricSpace X]
 also an `ε`-cover of `s`. -/
 theorem exists_isSeparated_isCover (ε : ℝ≥0) (s : Set X) :
     ∃ N ⊆ s, Metric.IsSeparated ε N ∧ Metric.IsCover ε s N := by
-  obtain ⟨N, hmax⟩ := zorn_subset {N | N ⊆ s ∧ Metric.IsSeparated ε N} fun c hc hch ↦
-    ⟨⋃₀ c, ⟨sUnion_subset fun _ h ↦ (hc h).1,
-      hch.pairwise_sUnion.2 fun _ h ↦ (hc h).2⟩, fun _ ↦ subset_sUnion_of_mem⟩
-  exact ⟨N, hmax.prop.1, hmax.prop.2, Metric.IsCover.of_maximal_isSeparated hmax⟩
+  obtain ⟨N, -, hmax⟩ :=
+    (SetRel.IsSeparated.empty (R := {(x, y) : X × X | edist x y ≤ ε})).exists_le_maximal
+      (Set.empty_subset s)
+  exact ⟨N, hmax.prop.1, Metric.isSeparated_iff_setRelIsSeparated.mpr hmax.prop.2,
+    SetRel.IsCover.of_maximal_isSeparated hmax⟩
 
 end TauCeti.Metric
