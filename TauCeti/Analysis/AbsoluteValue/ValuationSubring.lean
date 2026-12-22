@@ -13,6 +13,8 @@ public import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 public import TauCeti.RingTheory.Valuation.AbsoluteValue
 public import TauCeti.Topology.Algebra.Valued.NormedValued
 
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+
 /-!
 # The valuation subring of a nonarchimedean absolute value
 
@@ -28,8 +30,8 @@ explicit argument, as in `AbsoluteValue.nonarchRpow`, rather than an instance.
 
 * `AbsoluteValue.valuationSubring`: the valuation subring `{x | w x ≤ 1}` of a nonarchimedean
   absolute value `w` on a field.
-* `AbsoluteValue.HasFiniteResidueField`: the elements with `w x ≤ 1` fall into finitely many
-  classes modulo those with `w x < 1`.
+* `AbsoluteValue.HasFiniteResidueField`: the closed unit ball `{x | w x ≤ 1}` is covered by
+  finitely many open unit balls `{x | w (x - y) < 1}`.
 
 ## Main results
 
@@ -42,10 +44,12 @@ explicit argument, as in `AbsoluteValue.nonarchRpow`, rather than an instance.
   elements with `w x < 1` and its units are the elements with `w x = 1`.
 * `AbsoluteValue.residue_eq_zero_iff`, `AbsoluteValue.charP_residueField`: the residue map kills
   exactly the elements with `w x < 1`, so the residue field has characteristic `p` when
-  `w p < 1` for a prime `p`.
-* `AbsoluteValue.hasFiniteResidueField_iff_finite_residueField`: the elementary condition
-  `AbsoluteValue.HasFiniteResidueField`, finitely many classes of `{x | w x ≤ 1}` modulo
-  `{x | w x < 1}`, is finiteness of the residue field; it is invariant under equivalence
+  `w p < 1` for a prime `p`. Two elements have the same residue exactly when `w (a - b) < 1`
+  (`AbsoluteValue.residue_eq_residue_iff_sub_lt_one`).
+* `AbsoluteValue.hasFiniteResidueField_iff_finite_residueField`: for a nonarchimedean absolute
+  value the elementary condition `AbsoluteValue.HasFiniteResidueField`, a finite cover of
+  `{x | w x ≤ 1}` by open unit balls, is finiteness of the residue field, the open unit balls
+  being the residue classes; the condition is invariant under equivalence
   (`AbsoluteValue.IsEquiv.hasFiniteResidueField_iff`).
 * `AbsoluteValue.valuationSubring_eq_top_iff`: the valuation subring is the whole field if and only
   if `w` is trivial.
@@ -80,10 +84,11 @@ open scoped NNReal
 
 namespace AbsoluteValue
 
-/-- An absolute value has **finite residue field** if the elements with `v x ≤ 1` fall into
-finitely many classes modulo the elements with `v x < 1`: there is a finite set `s` such that every
-`x` with `v x ≤ 1` has `v (x - y) < 1` for some `y ∈ s`. For a nonarchimedean absolute value on a
-field this is finiteness of the residue field of its valuation subring
+/-- An absolute value has **finite residue field** if its closed unit ball `{x | v x ≤ 1}` is
+covered by finitely many open unit balls: there is a finite set `s` such that every `x` with
+`v x ≤ 1` has `v (x - y) < 1` for some `y ∈ s`. For a nonarchimedean absolute value on a field the
+open unit balls in the closed one are the residue classes, and the condition is finiteness of the
+residue field of the valuation subring
 (`AbsoluteValue.hasFiniteResidueField_iff_finite_residueField`). -/
 def HasFiniteResidueField {R S : Type*} [Ring R] [Semiring S] [PartialOrder S]
     (v : AbsoluteValue R S) : Prop :=
@@ -95,7 +100,7 @@ theorem hasFiniteResidueField_iff {R S : Type*} [Ring R] [Semiring S] [PartialOr
     v.HasFiniteResidueField ↔ ∃ s : Finset R, ∀ x, v x ≤ 1 → ∃ y ∈ s, v (x - y) < 1 :=
   Iff.rfl
 
-/-- Equivalent absolute values have finitely many residue classes simultaneously. -/
+/-- Equivalent absolute values have finite residue field simultaneously. -/
 theorem IsEquiv.hasFiniteResidueField_iff {R S : Type*} [Ring R] [Nontrivial R] [Semiring S]
     [PartialOrder S] [IsDomain S] {v w : AbsoluteValue R S} (h : v.IsEquiv w) :
     v.HasFiniteResidueField ↔ w.HasFiniteResidueField := by
@@ -159,6 +164,15 @@ theorem residue_eq_zero_iff (hw : IsNonarchimedean w) {a : w.valuationSubring hw
     residue (w.valuationSubring hw) a = 0 ↔ w a < 1 := by
   rw [IsLocalRing.residue_eq_zero_iff, mem_maximalIdeal_valuationSubring_iff]
 
+/-- Two elements of the valuation subring of `w` have the same residue exactly when their
+difference has `w (a - b) < 1`: the form of `TauCeti.residue_eq_residue_iff` for an absolute
+value. -/
+theorem residue_eq_residue_iff_sub_lt_one (hw : IsNonarchimedean w)
+    {a b : w.valuationSubring hw} :
+    residue (w.valuationSubring hw) a = residue (w.valuationSubring hw) b ↔ w (a - b : K) < 1 := by
+  rw [TauCeti.residue_eq_residue_iff, mem_maximalIdeal_valuationSubring_iff,
+    AddSubgroupClass.coe_sub]
+
 /-- If `w p < 1` for a prime `p`, then the residue field of the valuation subring of `w` has
 characteristic `p`. -/
 theorem charP_residueField (hw : IsNonarchimedean w) {p : ℕ} (hp : p.Prime) (hwp : w p < 1) :
@@ -192,12 +206,11 @@ theorem IsEquiv.valuationSubring_eq {v : AbsoluteValue K S} (h : v.IsEquiv w)
     v.valuationSubring hv = w.valuationSubring hw :=
   (isEquiv_iff_valuationSubring hv hw).1 h
 
-/-- For a nonarchimedean absolute value, having finitely many residue classes is finiteness of the
-residue field of its valuation subring. -/
+/-- For a nonarchimedean absolute value, `AbsoluteValue.HasFiniteResidueField` is finiteness of the
+residue field of its valuation subring: the open unit balls in the closed unit ball are the residue
+classes. -/
 theorem hasFiniteResidueField_iff_finite_residueField (hw : IsNonarchimedean w) :
     w.HasFiniteResidueField ↔ Finite (ResidueField (w.valuationSubring hw)) := by
-  have hres {a b : w.valuationSubring hw} : residue _ a = residue _ b ↔ w (a - b : K) < 1 := by
-    rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, AddSubgroupClass.coe_sub]
   constructor
   · -- Every residue class has a representative in the finite set of integral elements of `s`.
     rintro ⟨s, hs⟩
@@ -207,7 +220,7 @@ theorem hasFiniteResidueField_iff_finite_residueField (hw : IsNonarchimedean w) 
     obtain ⟨y, hy, hay⟩ := hs a a.property
     have hy₁ : w y ≤ 1 := by
       simpa using sub_mem a.property ((mem_valuationSubring_iff hw).2 hay.le)
-    exact ⟨⟨⟨y, hy⟩, hy₁⟩, (hres.2 hay).symm⟩
+    exact ⟨⟨⟨y, hy⟩, hy₁⟩, ((residue_eq_residue_iff_sub_lt_one hw).2 hay).symm⟩
   · -- Take one representative of every residue class.
     intro hfin
     classical
@@ -215,7 +228,8 @@ theorem hasFiniteResidueField_iff_finite_residueField (hw : IsNonarchimedean w) 
     let r (c : ResidueField (w.valuationSubring hw)) := (residue_surjective c).choose
     refine ⟨Finset.univ.image fun c ↦ (r c : K), fun x hx ↦ ⟨r (residue _ ⟨x, hx⟩),
       Finset.mem_image_of_mem _ (Finset.mem_univ _), ?_⟩⟩
-    exact hres.1 (residue_surjective (residue _ ⟨x, hx⟩)).choose_spec.symm
+    exact (residue_eq_residue_iff_sub_lt_one hw).1
+      (residue_surjective (residue _ ⟨x, hx⟩)).choose_spec.symm
 
 /-- Restricting a nonarchimedean absolute value along a field homomorphism pulls back its
 valuation subring. -/

@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.AbsoluteValue.Discrete
 public import TauCeti.FieldTheory.Place.ProductFormula
 
+import Mathlib.Algebra.CharZero.Infinite
+
 /-!
 # Global fields
 
@@ -24,8 +26,8 @@ fields in one variable over finite fields. A product formula family with a membe
 Axiom 2 has an archimedean member exactly in characteristic zero: otherwise its field of constants
 (`TauCeti.IsProductFormulaFamily.constants`) is defined, and it is finite because the member of
 Axiom 2 then has finite residue field (`TauCeti.IsProductFormulaFamily.finite_constants`). In
-positive characteristic this field of constants is the algebraic closure of the prime field
-(`TauCeti.IsProductFormulaFamily.mem_constants_iff_isIntegral_of_finite`).
+positive characteristic this field of constants is the relative algebraic closure of the prime
+field in `K` (`TauCeti.IsProductFormulaFamily.mem_constants_iff_isIntegral_of_finite`).
 
 ## Main definitions
 
@@ -39,8 +41,8 @@ positive characteristic this field of constants is the algebraic closure of the 
 * `AbsoluteValue.IsEquiv.satisfiesAxiomTwo_iff`: Axiom 2 depends only on the place.
 * `TauCeti.IsProductFormulaFamily.charZero_iff_exists_not_isNonarchimedean`: a product formula
   family with a member satisfying Axiom 2 has an archimedean member exactly in characteristic zero.
-  The archimedean members are then the members restricting to `ℚ` as the real absolute value
-  (`Rat.AbsoluteValue.under_isEquiv_real_iff`), and there are finitely many of them
+  The archimedean members are then the members whose restriction to `ℚ` is equivalent to the real
+  absolute value (`Rat.AbsoluteValue.under_isEquiv_real_iff`), and there are finitely many of them
   (`TauCeti.IsProductFormulaFamily.finite_setOf_not_isNonarchimedean`).
 * `TauCeti.IsGlobalField.of_isProductFormulaFamily`: a product formula family indexed by any type,
   with a member satisfying Axiom 2, makes `K` a global field.
@@ -72,24 +74,22 @@ theorem satisfiesAxiomTwo_iff {R : Type*} [Ring R] {v : AbsoluteValue R ℝ} :
     v.SatisfiesAxiomTwo ↔ ¬ IsNonarchimedean v ∨ v.IsDiscrete ∧ v.HasFiniteResidueField :=
   Iff.rfl
 
-variable {K : Type*} [Field K] {v w : AbsoluteValue K ℝ}
-
-/-- Equivalent absolute values satisfy Axiom 2 simultaneously, so Axiom 2 is a property of a
-place. -/
-theorem IsEquiv.satisfiesAxiomTwo_iff (h : v.IsEquiv w) :
-    v.SatisfiesAxiomTwo ↔ w.SatisfiesAxiomTwo := by
-  simp only [SatisfiesAxiomTwo, h.isNonarchimedean_iff, h.isDiscrete_iff,
-    h.hasFiniteResidueField_iff]
-
 /-- A nonarchimedean absolute value satisfying Axiom 2 is discrete. -/
-theorem SatisfiesAxiomTwo.isDiscrete (h : v.SatisfiesAxiomTwo) (hv : IsNonarchimedean v) :
-    v.IsDiscrete :=
+theorem SatisfiesAxiomTwo.isDiscrete {R : Type*} [Ring R] {v : AbsoluteValue R ℝ}
+    (h : v.SatisfiesAxiomTwo) (hv : IsNonarchimedean v) : v.IsDiscrete :=
   (h.resolve_left (not_not_intro hv)).1
 
 /-- A nonarchimedean absolute value satisfying Axiom 2 has finite residue field. -/
-theorem SatisfiesAxiomTwo.hasFiniteResidueField (h : v.SatisfiesAxiomTwo)
-    (hv : IsNonarchimedean v) : v.HasFiniteResidueField :=
+theorem SatisfiesAxiomTwo.hasFiniteResidueField {R : Type*} [Ring R] {v : AbsoluteValue R ℝ}
+    (h : v.SatisfiesAxiomTwo) (hv : IsNonarchimedean v) : v.HasFiniteResidueField :=
   (h.resolve_left (not_not_intro hv)).2
+
+/-- Equivalent absolute values satisfy Axiom 2 simultaneously, so Axiom 2 is a property of a
+place. -/
+theorem IsEquiv.satisfiesAxiomTwo_iff {K : Type*} [Field K] {v w : AbsoluteValue K ℝ}
+    (h : v.IsEquiv w) : v.SatisfiesAxiomTwo ↔ w.SatisfiesAxiomTwo := by
+  simp only [SatisfiesAxiomTwo, h.isNonarchimedean_iff, h.isDiscrete_iff,
+    h.hasFiniteResidueField_iff]
 
 end AbsoluteValue
 
@@ -111,9 +111,7 @@ theorem charZero_iff_exists_not_isNonarchimedean {i : ι} (hi : (v i).SatisfiesA
   refine ⟨fun _ ↦ ?_, fun ⟨j, hj⟩ ↦ AbsoluteValue.charZero_of_not_isNonarchimedean hj⟩
   by_contra! hv
   have := h.finite_constants hv (hi.hasFiniteResidueField (hv i))
-  exact not_finite_iff_infinite.2 (Infinite.of_injective
-    (fun n : ℕ ↦ (⟨n, natCast_mem _ n⟩ : h.constants hv))
-    fun m n hmn ↦ Nat.cast_injective (congrArg Subtype.val hmn)) this
+  exact not_finite (h.constants hv)
 
 end IsProductFormulaFamily
 
@@ -161,16 +159,16 @@ for instance `ZMod p`, the elements of a global field integral over `R` form a f
 theorem finite_setOf_isIntegral (R : Type*) [CommRing R] [Finite R] [Algebra R K] :
     {x : K | IsIntegral R x}.Finite := by
   obtain ⟨ι, v, e, h, i, hi⟩ := exists_isProductFormulaFamily (K := K)
-  -- `K` has positive characteristic, since `ℕ → R → K` is not injective.
-  have hK : ¬ CharZero K := fun _ ↦ by
-    obtain ⟨m, n, hmn, h⟩ := Finite.exists_ne_map_eq_of_infinite fun n : ℕ ↦ (n : R)
-    exact hmn (Nat.cast_injective (R := K) (by simpa using congrArg (algebraMap R K) h))
+  -- `K` has positive characteristic, since the finite ring `R` does.
+  have hK : ¬ CharZero K := fun _ ↦
+    have := CharZero.of_module (R := R) K
+    not_finite R
   have hv : ∀ j, IsNonarchimedean (v j) := fun j ↦ by
     by_contra hj
     exact hK ((h.charZero_iff_exists_not_isNonarchimedean hi).2 ⟨j, hj⟩)
   have := h.finite_constants hv (hi.hasFiniteResidueField (hv i))
   refine (Set.toFinite (h.constants hv : Set K)).subset fun x hx ↦ ?_
-  exact (h.mem_constants_iff_isIntegral_of_finite hv R (hi.hasFiniteResidueField (hv i))).2 hx
+  exact (h.mem_constants_iff_isIntegral_of_finite hv R).2 hx
 
 end IsGlobalField
 
