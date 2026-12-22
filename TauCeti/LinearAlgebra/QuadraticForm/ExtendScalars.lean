@@ -22,7 +22,7 @@ import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.QuadraticForm.FreeBaseChange
+import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.RingTheory.MvPolynomial.DualNumber
 
@@ -541,12 +541,12 @@ theorem nondegenerate_extendScalars_iff (A : Type*) [CommRing A] [Algebra K A]
     [Nontrivial A] [IsReduced A] (Q : QuadraticForm K (ι → K)) :
     (Q.extendScalars A).Nondegenerate ↔ Q.Nondegenerate := by
   let e := TensorProduct.piScalarRight K A A ι
-  have he : (Q.extendScalars A).comp e.toLinearMap = Q.freeBaseChange A :=
-    eq_freeBaseChange_iff.mpr fun v ↦ by
+  have he : (Q.extendScalars A).comp e.toLinearMap = Q.scalarExtension A :=
+    eq_scalarExtension_iff.mpr fun v ↦ by
       rw [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.piScalarRight_one_tmul, extendScalars_apply_algebraMap_comp]
   have hnd := ((Q.extendScalars A).isometryEquivOfCompLinearEquiv e).nondegenerate_iff
-  simpa only [he, nondegenerate_freeBaseChange_iff] using hnd
+  simpa only [he, nondegenerate_scalarExtension_iff] using hnd
 
 end Field
 
