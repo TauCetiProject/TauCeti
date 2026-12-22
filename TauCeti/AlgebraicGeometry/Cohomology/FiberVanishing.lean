@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -31,13 +31,14 @@ closed point `m` and `M_m` for the pullback of `M` to it. Fix a degree `n` and s
   (`projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber`), and the canonical
   comparison on global sections is bijective after arbitrary scalar extension
   (`bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber`).
-
-All declarations are in the namespace `TauCeti.AlgebraicGeometry`.
+  A global section on which a functional takes the value one has nonzero pullback over any
+  nontrivial target ring (`pullbackSections_ne_zero_of_forall_subsingleton_cohomology_one_fiber`).
 
 For a family of curves, vanishing of `H¹` on every closed fibre therefore makes `H⁰` locally free
-with formation commuting with every base change, over any Noetherian base. Grauert's theorem
-(`TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_pullback_of_succ`) gives the
-same conclusions for any locally constant fibre dimension, but needs `R` reduced.
+with formation commuting with every base change, over any Noetherian base. Over a reduced base,
+local constancy of the dimension of fibre `H¹` gives local freeness by
+`projective_cohomology_zero_of_isLocallyConstant_finrank_cohomology_one_fiber` and base change by
+`bijective_cohomologyBaseChange_of_isLocallyConstant_succ`.
 
 The proof applies the algebraic fibre-vanishing theorem for complexes
 (`HomologicalComplex.subsingleton_homology_extendScalars_of_forall_subsingleton` and its
@@ -218,5 +219,31 @@ theorem bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_on
   have := isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered (R' := R') U M P ψ
   have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU hcover
   exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
+
+variable {S : Type u} [CommRing S] [Algebra R S] [Nontrivial S]
+  {Y : Scheme.{u}} [Y.Over (Spec (.of S))] {g : Y ⟶ X}
+  (H : IsPullback g (Y ↘ Spec (.of S)) (X ↘ Spec (.of R))
+    (Spec.map (CommRingCat.ofHom (algebraMap R S))))
+  (hvan : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
+    (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))))).obj M) 1))
+
+include H hvan
+
+/-- Under closed-fibre first-cohomology vanishing, a section on which a linear functional
+takes the value one has nonzero pullback under base change to a nontrivial ring. -/
+theorem pullbackSections_ne_zero_of_forall_subsingleton_cohomology_one_fiber
+    (s : Γ(M, ⊤)) (φ : Γ(M, ⊤) →ₗ[R] R) (hs : φ s = 1) :
+    g.pullbackSections M ⊤ s ≠ 0 :=
+  pullbackSections_ne_zero_of_functional H M
+    (bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
+      M hM hfin hvan H).injective s φ hs
+
+/-- Under closed-fibre first-cohomology vanishing, each basis section pulls back nontrivially
+under base change to a nontrivial ring. -/
+theorem pullbackSections_basis_ne_zero_of_forall_subsingleton_cohomology_one_fiber {ι : Type*}
+    (b : Module.Basis ι R Γ(M, ⊤)) (i : ι) : g.pullbackSections M ⊤ (b i) ≠ 0 :=
+  pullbackSections_ne_zero_of_forall_subsingleton_cohomology_one_fiber
+    M hM hfin H hvan (b i) (b.coord i) (by simp)
 
 end TauCeti.AlgebraicGeometry

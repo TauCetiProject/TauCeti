@@ -33,6 +33,12 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 
 * `standardWeight`, `standardWeight_antitone`, and `standardWeight_lt_iff`: standard block
   weights and their decreasing-weight criterion.
+* `standardWeight_compl_singleton_lt_iff`: the label `{a}ᶜ` separates the coordinates `≤ a`
+  from the coordinates `> a`.
+* `standardWeight_lt_iff_exists_orderEmbOfFin`: the weights of `J` drop exactly across a step
+  `{0, …, a}`, `a ∉ J`, of the standard partial flag.
+* `standardWeight_empty_lt_iff_exists_mem_Iic`: the weights of the empty label drop exactly across
+  a step of the standard full flag.
 * `standardWeight_map_revPerm_lt_iff`: reversing the label reverses the order of the weights.
 * `standardWeight_castSucc_eq_succ_iff`: adjacent weights are equal exactly at the selected
   indices.
@@ -130,6 +136,39 @@ theorem standardWeight_map_revPerm_lt_iff (J : Finset (Fin n)) (i j : Fin (n + 1
     refine ⟨b.rev, by rw [Fin.val_rev]; omega, by rw [Fin.val_rev]; omega, ?_⟩
     rwa [Fin.rev_rev]
 
+/-- **The weight of a maximal standard parabolic.** For the label `{a}ᶜ` omitting only `a`, the
+standard weight takes one value on the coordinates `≤ a` and a smaller one on the coordinates
+`> a`, so its weights drop exactly from the first block to the second. -/
+theorem standardWeight_compl_singleton_lt_iff (a : Fin n) (i j : Fin (n + 1)) :
+    standardWeight ({a}ᶜ : Finset (Fin n)) i < standardWeight ({a}ᶜ : Finset (Fin n)) j ↔
+      i ∉ Finset.Iic a.castSucc ∧ j ∈ Finset.Iic a.castSucc := by
+  rw [standardWeight_lt_iff]
+  simp only [Finset.mem_compl, Finset.mem_singleton, not_not, Finset.mem_Iic, Fin.le_def,
+    Fin.val_castSucc, not_le]
+  constructor
+  · rintro ⟨b, hjb, hbi, rfl⟩
+    exact ⟨hbi, hjb⟩
+  · rintro ⟨hi, hj⟩
+    exact ⟨a, hj, hi, rfl⟩
+
+/-- **The weight of a standard parabolic separates the steps of its flag.** List the indices
+`a ∉ J` in increasing order as `a₀ < a₁ < ⋯`. The standard weight of `J` drops from `j` to `i`
+exactly when some step `{0, …, a_l}` of the standard partial flag contains `j` but not `i`. -/
+theorem standardWeight_lt_iff_exists_orderEmbOfFin (J : Finset (Fin n)) (i j : Fin (n + 1)) :
+    standardWeight J i < standardWeight J j ↔
+      ∃ l : Fin Jᶜ.card, i ∉ Finset.Iic (Jᶜ.orderEmbOfFin rfl l).castSucc ∧
+        j ∈ Finset.Iic (Jᶜ.orderEmbOfFin rfl l).castSucc := by
+  rw [standardWeight_lt_iff]
+  simp only [Finset.mem_Iic, Fin.le_def, Fin.val_castSucc, not_le]
+  constructor
+  · rintro ⟨a, hja, hai, haJ⟩
+    obtain ⟨l, rfl⟩ : a ∈ Set.range (Jᶜ.orderEmbOfFin rfl) := by
+      rw [Finset.range_orderEmbOfFin]
+      simpa using haJ
+    exact ⟨l, hai, hja⟩
+  · rintro ⟨l, hi, hj⟩
+    exact ⟨_, hj, hi, Finset.mem_compl.mp (Finset.orderEmbOfFin_mem _ _ l)⟩
+
 /-- Equal weights on adjacent coordinates recover exactly the chosen label. -/
 @[simp]
 theorem standardWeight_castSucc_eq_succ_iff (J : Finset (Fin n)) (i : Fin n) :
@@ -161,6 +200,17 @@ theorem standardWeight_zero (J : Finset (Fin n)) : standardWeight J 0 = 0 := by
 theorem standardWeight_empty (i : Fin (n + 1)) :
     standardWeight (∅ : Finset (Fin n)) i = -(i.val : ℤ) := by
   simp [standardWeight, Fin.card_filter_val_lt, Nat.min_eq_right (Nat.le_of_lt_succ i.isLt)]
+
+/-- **The weight of the upper-triangular subgroup separates the steps of the full flag.** The
+weights of the empty label drop from `j` to `i` exactly when some step `{0, …, l}` of the standard
+full flag contains `j` but not `i`. -/
+theorem standardWeight_empty_lt_iff_exists_mem_Iic (i j : Fin (n + 1)) :
+    standardWeight (∅ : Finset (Fin n)) i < standardWeight (∅ : Finset (Fin n)) j ↔
+      ∃ l : Fin n, i ∉ Finset.Iic l.castSucc ∧ j ∈ Finset.Iic l.castSucc := by
+  rw [standardWeight_lt_iff]
+  simp only [Finset.notMem_empty, not_false_eq_true, and_true, Finset.mem_Iic, Fin.le_def,
+    Fin.val_castSucc, not_le]
+  exact exists_congr fun _ ↦ and_comm
 
 /-- Retaining every adjacent index gives the constant zero weight. -/
 @[simp]
@@ -264,7 +314,7 @@ theorem standardWeightParabolicOrderEmbedding_apply [Nontrivial R] (J : Finset (
 
 section Field
 
-variable (k : Type u) [Field k] [Nontrivial kˣ]
+variable (k : Type u) [Field k]
 
 /-- The selected simple reflections are those represented by the adjacent indices in `J`. -/
 theorem weightParabolicSimple_standardWeight (J : Finset (Fin n)) :

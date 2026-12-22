@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.SmoothNumbers
+public import Mathlib.Algebra.BigOperators.Finprod
 
 /-!
 # `P`-numbers
@@ -30,7 +31,9 @@ notion in which Temkin's tameness theorem for `p`-closed valued fields is stated
   numbers prime to `p`;
 * `TauCeti.isPNumber_inter_setOf_prime_iff`: only the primes of `P` matter;
 * `TauCeti.isPNumber_coe_finset_iff`: for a finset `s`, the `s`-numbers are
-  `Nat.factoredNumbers s`.
+  `Nat.factoredNumbers s`;
+* `TauCeti.IsPNumber.exists_of_finsum`: when `P` contains no prime, or all primes but at most one,
+  a sum that is a `P`-number has a summand that is a `P`-number.
 -/
 
 public section
@@ -145,5 +148,35 @@ theorem isPNumber_compl_singleton_iff {p : ℕ} (hp : p.Prime) :
 theorem isPNumber_coe_finset_iff {s : Finset ℕ} : IsPNumber ↑s n ↔ n ∈ Nat.factoredNumbers s := by
   rw [isPNumber_iff_primeFactors_subset, Nat.mem_factoredNumbers_iff_primeFactors_subset,
     Finset.coe_subset]
+
+/-- **Summands of `P`-numbers.** Suppose that `P` contains no prime, or every prime but at most one,
+as for the `ℓ′`-numbers `{ℓ}ᶜ`. If a finite sum of natural numbers is a `P`-number, one of the
+summands is a `P`-number. For every other `P` this fails; for instance `5 = 2 + 3` is a
+`{2, 3}ᶜ`-number. -/
+theorem IsPNumber.exists_of_finsum {ι : Type*} {f : ι → ℕ}
+    (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
+    (h : IsPNumber P (∑ᶠ i, f i)) : ∃ i, IsPNumber P (f i) := by
+  have hs : (Function.support f).Finite := by
+    by_contra hs
+    exact h.ne_zero (finsum_of_infinite_support hs)
+  rw [finsum_eq_sum f hs] at h
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero h.ne_zero
+  rcases hP with hP | hP
+  · -- A `P`-number without prime factors is `1`, so the nonzero summand `f i` is `1`.
+    have h₁ : ∑ j ∈ hs.toFinset, f j = 1 := by
+      rwa [← isPNumber_inter_setOf_prime_iff, Set.inter_comm, hP, isPNumber_empty_iff] at h
+    have := Finset.single_le_sum (fun j _ ↦ Nat.zero_le (f j)) (hs.mem_toFinset.mpr hi)
+    exact ⟨i, by rw [show f i = 1 by omega]; exact isPNumber_one⟩
+  · -- Otherwise every summand is divisible by the unique prime `ℓ` outside `P`, and so is the sum.
+    by_contra hne
+    push Not at hne
+    have key (j : ι) (hj : f j ≠ 0) : ∃ ℓ, ℓ.Prime ∧ ℓ ∣ f j ∧ ℓ ∉ P := by
+      simpa [isPNumber_iff, Nat.pos_iff_ne_zero, hj] using hne j
+    obtain ⟨ℓ, hℓ, -, hℓP⟩ := key i hi
+    refine hℓP (h.mem_of_prime_of_dvd hℓ (Finset.dvd_sum fun j _ ↦ ?_))
+    by_cases hj : f j = 0
+    · simp [hj]
+    obtain ⟨q, hq, hqj, hqP⟩ := key j hj
+    rwa [hP ⟨hℓ, hℓP⟩ ⟨hq, hqP⟩]
 
 end TauCeti

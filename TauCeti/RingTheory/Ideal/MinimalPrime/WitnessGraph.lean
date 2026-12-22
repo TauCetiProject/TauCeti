@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import TauCeti.Combinatorics.SimpleGraph.IntersectionGraph
+public import TauCeti.RingTheory.KrullDimension.Connectedness
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Logic.Relation
+import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
+import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.Spectrum.Prime.Basic
+
+/-!
+# Connecting minimal primes through prescribed points
+
+Two components of a spectrum are joined when their intersection meets a specified set of
+points. For finitely many components, connectedness of this graph can be tested on the same
+partitions that define the connectedness dimension. A lower bound on that dimension therefore
+suffices if every sufficiently large irreducible closed subset contains a prescribed point.
+
+This is the component argument of Newton and Thorne, *Symmetric power functoriality for
+Hilbert modular forms*, §3, Propositions 3.10 and 3.14. In the special fibre of a deformation
+ring the points are dimension-one generic primes. Only finitely many are needed to retain
+all edges, so a single base change can be sought at which a local theorem applies at each
+of them. The last result propagates containment of an ideal (the extended Hecke kernel)
+from one component using such a local theorem.
+-/
+
+public section
+
+open PrimeSpectrum
+
+namespace TauCeti.minimalPrimes
+
+variable {R : Type*} [CommSemiring R] {W W' : Set (PrimeSpectrum R)}
+
+/-- The graph on minimal primes joining distinct components that meet at a point of `W`. -/
+def witnessGraph (W : Set (PrimeSpectrum R)) : SimpleGraph (minimalPrimes R) :=
+  SimpleGraph.intersectionGraph fun P : minimalPrimes R ↦ {x : W | P.val ≤ x.val.asIdeal}
+
+@[simp]
+theorem witnessGraph_adj {P Q : minimalPrimes R} :
+    (witnessGraph W).Adj P Q ↔ P ≠ Q ∧ ∃ x ∈ W, P.val ⊔ Q.val ≤ x.asIdeal := by
+  rw [witnessGraph, SimpleGraph.intersectionGraph_adj]
+  simp only [Set.Nonempty, Set.mem_inter_iff, Set.mem_ofPred_eq, Subtype.exists, sup_le_iff,
+    exists_prop]
+
+/-- Enlarging the set of witnesses can only add edges. -/
+theorem witnessGraph_mono (h : W ⊆ W') : witnessGraph W ≤ witnessGraph W' := by
+  intro P Q hPQ
+  obtain ⟨hne, x, hx, hle⟩ := witnessGraph_adj.mp hPQ
+  exact witnessGraph_adj.mpr ⟨hne, x, h hx, hle⟩
+
+/-- With finitely many components, a finite subset of the witnesses retains every edge. -/
+theorem exists_finite_witnessGraph_eq (hM : (minimalPrimes R).Finite)
+    (W : Set (PrimeSpectrum R)) :
+    ∃ S ⊆ W, S.Finite ∧ witnessGraph S = witnessGraph W := by
+  let := hM.to_subtype
+  have hw (e : (witnessGraph W).Dart) : ∃ x ∈ W, e.fst.val ⊔ e.snd.val ≤ x.asIdeal :=
+    (witnessGraph_adj.mp e.adj).2
+  choose f hf hle using hw
+  have hs : Set.range f ⊆ W := Set.range_subset_iff.mpr hf
+  refine ⟨_, hs, Set.finite_range f, le_antisymm (witnessGraph_mono hs) ?_⟩
+  intro P Q hPQ
+  let e : (witnessGraph W).Dart := ⟨(P, Q), hPQ⟩
+  exact witnessGraph_adj.mpr ⟨e.fst_ne_snd, f e, Set.mem_range_self e, hle e⟩
+
+/-- For a nonempty finite family of components, the graph is connected precisely when the
+unions on the two sides of each nontrivial partition meet at some point of `W`. -/
+theorem connected_witnessGraph_iff [Nontrivial R] (hM : (minimalPrimes R).Finite) :
+    (witnessGraph W).Connected ↔ ∀ C ⊆ minimalPrimes R, C.Nonempty →
+      (minimalPrimes R \ C).Nonempty →
+        ∃ x ∈ W, sInf C ⊔ sInf (minimalPrimes R \ C) ≤ x.asIdeal := by
+  have hne : Nonempty (minimalPrimes R) := Ideal.nonempty_minimalPrimes bot_ne_top
+  rw [SimpleGraph.connected_iff, and_iff_left hne, SimpleGraph.Preconnected,
+    SimpleGraph.reachable_eq_reflTransGen, Relation.forall_reflTransGen_iff]
+  constructor
+  · rintro h C hC ⟨P, hP⟩ ⟨Q, hQ, hQC⟩
+    obtain ⟨A, ha, B, hb, hab⟩ := h (Subtype.val ⁻¹' C) ⟨⟨P, hC hP⟩, hP⟩
+      ((Set.ne_univ_iff_exists_notMem _).mpr ⟨⟨Q, hQ⟩, hQC⟩)
+    obtain ⟨-, x, hx, hle⟩ := witnessGraph_adj.mp hab
+    have hb' : B.val ∈ minimalPrimes R \ C := ⟨B.property, hb⟩
+    exact ⟨x, hx, (sup_le_sup (sInf_le (Set.mem_preimage.mp ha)) (sInf_le hb')).trans hle⟩
+  · intro h S hS hne
+    obtain ⟨Q, hQ⟩ := (Set.ne_univ_iff_exists_notMem S).mp hne
+    have hC := Subtype.coe_image_subset (minimalPrimes R) S
+    have hQ' : Q.val ∉ Subtype.val '' S := by
+      rintro ⟨A, ha, he⟩
+      exact hQ (Subtype.ext he ▸ ha)
+    obtain ⟨x, hx, hle⟩ := h _ hC (hS.image Subtype.val)
+      ⟨Q.val, Q.property, hQ'⟩
+    obtain ⟨_, ⟨A, ha, rfl⟩, hA⟩ :=
+      (mem_zeroLocus_sInf_iff_of_finite (hM.subset hC) x).mp
+        ((mem_zeroLocus x _).mpr (SetLike.coe_subset_coe.mpr (le_sup_left.trans hle)))
+    obtain ⟨B, ⟨hb, hbc⟩, hB⟩ :=
+      (mem_zeroLocus_sInf_iff_of_finite (hM.subset Set.sdiff_subset) x).mp
+        ((mem_zeroLocus x _).mpr (SetLike.coe_subset_coe.mpr (le_sup_right.trans hle)))
+    refine ⟨A, ha, ⟨B, hb⟩, fun h ↦ hbc ⟨⟨B, hb⟩, h, rfl⟩, ?_⟩
+    refine witnessGraph_adj.mpr ⟨?_, x, hx, sup_le hA hB⟩
+    exact fun he ↦ hbc ⟨A, ha, congrArg Subtype.val he⟩
+
+/-- If `R` has finitely many minimal primes and every irreducible closed subset of dimension
+at least `d` meets `W`, a connectedness dimension of at least `d` connects the components
+through `W`. The points of `W` themselves may have much smaller dimension. -/
+theorem connected_witnessGraph_of_le_ringConnectednessDim
+    {R : Type*} [CommRing R] {W : Set (PrimeSpectrum R)}
+    (hM : (minimalPrimes R).Finite) {d : ℕ} (hd : (d : WithBot ℕ∞) ≤ ringConnectednessDim R)
+    (hw : ∀ p : PrimeSpectrum R, (d : WithBot ℕ∞) ≤ ringKrullDim (R ⧸ p.asIdeal) →
+      ∃ x ∈ W, p ≤ x) : (witnessGraph W).Connected := by
+  have : Nontrivial R := zero_le_ringKrullDim_iff_nontrivial.mp
+    ((Nat.cast_nonneg d).trans (hd.trans ringConnectednessDim_le_ringKrullDim))
+  refine (connected_witnessGraph_iff hM).mpr fun C hC h₁ h₂ ↦ ?_
+  obtain ⟨p, hp, hdim⟩ := exists_le_and_le_ringKrullDim_quotient
+    (hd.trans (ringConnectednessDim_le_ringKrullDim_quotient hC h₁ h₂))
+  obtain ⟨x, hx, hpx⟩ := hw p hdim
+  exact ⟨x, hx, hp.trans ((asIdeal_le_asIdeal p x).mpr hpx)⟩
+
+/-- Suppose every component through a witness in `V(J)` lies in `V(J)`.
+If one component lies in `V(J)` and the graph is connected, then the whole spectrum lies
+in `V(J)`. This requires no finiteness assumption once connectedness is known. -/
+theorem _root_.SimpleGraph.Connected.le_nilradical_of_witnessGraph (hc : (witnessGraph W).Connected)
+    {J : Ideal R} (hseed : ∃ P ∈ minimalPrimes R, J ≤ P)
+    (hgen : ∀ x ∈ W, J ≤ x.asIdeal → ∀ P ∈ minimalPrimes R, P ≤ x.asIdeal → J ≤ P) :
+    J ≤ nilradical R := by
+  obtain ⟨P, hp, hP⟩ := hseed
+  refine Ideal.le_nilradical_iff_forall_mem_minimalPrimes_le.mpr fun Q hQ ↦
+    (hc ⟨P, hp⟩ ⟨Q, hQ⟩).imp_of_adj (p := fun A ↦ J ≤ A.val) (fun _ B hab ha ↦ ?_) hP
+  obtain ⟨-, x, hx, hle⟩ := witnessGraph_adj.mp hab
+  exact hgen x hx (ha.trans (le_sup_left.trans hle)) B.val B.property (le_sup_right.trans hle)
+
+end TauCeti.minimalPrimes

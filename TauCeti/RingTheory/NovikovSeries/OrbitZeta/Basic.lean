@@ -77,6 +77,8 @@ orbit zeta function of a single orbit is computed in
 * `TauCeti.NovikovSeries.isUnit_orbitZeta`,
   `TauCeti.NovikovSeries.orbitZeta_sub_one_mem_periodFiltration`: the orbit zeta function is a unit
   congruent to `1` above every positive lower bound of the periods.
+* `TauCeti.NovikovSeries.coeff_orbitZeta_eq_zero_of_lt_of_ne_zero`: the orbit zeta function
+  vanishes at every nonzero class of period below a positive lower bound of the periods.
 * `TauCeti.NovikovSeries.log_orbitZeta`, `TauCeti.NovikovSeries.orbitZeta_eq_orbitZeta_iff`: the
   logarithm of the orbit zeta function is the orbit logarithm, so the orbit zeta function
   determines it.
@@ -134,6 +136,13 @@ value `ε i 0` is not used. -/
 def orbitLog (K : Type*) [CommRing K] [Algebra ℚ K] (N : H →+ ℝ) (γ : ι → H) (ε : ι → ℕ → ℤ) :
     NovikovSeries K H N :=
   ∑' p : ι × ℕ, single ((p.2 + 1) • γ p.1) (algebraMap ℚ K ((ε p.1 (p.2 + 1) : ℚ) / (p.2 + 1 : ℕ)))
+
+/-- The orbit logarithm is the sum over the pairs `(i, k)` of the terms
+`ε i (k + 1) / (k + 1) · e^((k + 1) • γ i)`. -/
+theorem orbitLog_def (ε : ι → ℕ → ℤ) :
+    orbitLog K N γ ε = ∑' p : ι × ℕ,
+      single ((p.2 + 1) • γ p.1) (algebraMap ℚ K ((ε p.1 (p.2 + 1) : ℚ) / (p.2 + 1 : ℕ))) :=
+  (rfl)
 
 /-- The **orbit zeta function** `exp (∑ᵢ ∑ₖ ε i (k + 1) / (k + 1) · e^((k + 1) • γ i))`, the
 exponential of the orbit logarithm `TauCeti.NovikovSeries.orbitLog`. -/
@@ -225,6 +234,14 @@ theorem orbitZeta_sub_one_mem_periodFiltration {c : ℝ} (hc₀ : 0 < c) (hc : �
   rw [orbitZeta_def, ← coe_exp_nonnegSubring ⟨orbitLog K N γ ε,
     orbitLog_mem_nonnegSubring (fun i => hc₀.le.trans (hc i)) ε⟩]
   simpa using h
+
+/-- The orbit zeta function vanishes at every nonzero class `h` of period below a positive lower
+bound `c` of the periods: there it agrees with `1`. -/
+theorem coeff_orbitZeta_eq_zero_of_lt_of_ne_zero {c : ℝ} (hc₀ : 0 < c) (hc : ∀ i, c ≤ N (γ i))
+    {ε : ι → ℕ → ℤ} {h : H} (hh : h ≠ 0) (hN : N h < c) : (orbitZeta K N γ ε).coeff h = 0 := by
+  classical
+  simpa [coeff_sub, sub_eq_zero, coeff_one, hh] using
+    mem_periodFiltration.1 (orbitZeta_sub_one_mem_periodFiltration (K := K) hc₀ hc ε) h hN
 
 /-- The orbit zeta function is a unit. -/
 theorem isUnit_orbitZeta (hpos : ∀ i, 0 < N (γ i)) (ε : ι → ℕ → ℤ) :

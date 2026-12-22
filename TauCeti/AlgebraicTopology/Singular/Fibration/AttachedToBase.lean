@@ -339,10 +339,10 @@ def preimageComplexBasePairSingularHomologyIsoSigma [RelCWComplex.FiniteDimensio
       ∐ fun c : {c : Σ m, cell C m // c.fst ≤ k} ↦
         ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (k - c.val.fst)).obj
           (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {map c.val.fst c.val.snd 0} : Set E)) :=
-  (Cofan.isColimitOfEquiv _ (Cofan.isColimitRestrictOfIsZero _
+  (Cofan.isColimitOfEquiv _ (Cofan.isColimitRestrictOfIsInitial _
       (isColimitCofanSingularHomologyPreimageComplexBasePair hp R hD k) {c | c.fst ≤ k}
-      fun c hc ↦ isZero_singularHomology_cellDiskPullbackPair hp R (ModuleCat.of R R) c.snd
-        (not_le.1 hc))
+      fun c hc ↦ (isZero_singularHomology_cellDiskPullbackPair hp R (ModuleCat.of R R) c.snd
+        (not_le.1 hc)).isInitial)
     (Equiv.refl _)
     fun c ↦ (cellDiskPullbackPairSingularHomologyIsoSub hp R c.val.snd c.property).symm
     ).coconePointUniqueUpToIso (coproductIsCoproduct _)

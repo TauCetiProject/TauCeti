@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.Independence.Basic
@@ -308,14 +309,8 @@ theorem countablePartitionEntropy_eq_zero_iff [IsProbabilityMeasure μ] {a : X �
     have hp1 : μ.real (a ⁻¹' {i}) ≤ 1 := measureReal_le_one
     have hpos : 0 < μ.real (a ⁻¹' {i}) :=
       ENNReal.toReal_pos hi (measure_ne_top _ _)
-    have hlog : log (μ.real (a ⁻¹' {i})) = 0 := by
-      have := hterm.antisymm (negMulLog_nonneg hp0 hp1)
-      rw [negMulLog, neg_mul, neg_eq_zero, mul_eq_zero] at this
-      exact this.resolve_left hpos.ne'
-    rcases log_eq_zero.mp hlog with h0 | h1 | hm
-    · exact absurd h0 hpos.ne'
-    · rwa [measureReal_def, ENNReal.toReal_eq_one_iff] at h1
-    · linarith
+    have h01 := (negMulLog_eq_zero_iff hp0).mp (hterm.antisymm (negMulLog_nonneg hp0 hp1))
+    simpa only [measureReal_def, ENNReal.toReal_eq_one_iff] using h01.resolve_left hpos.ne'
   · rintro ⟨i, hi⟩
     have h : a =ᵐ[μ] fun _ ↦ i :=
       (ae_iff_measure_eq (ha (measurableSet_singleton i)).nullMeasurableSet).mpr

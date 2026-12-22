@@ -22,8 +22,9 @@ only if** `∀ r : R, D R S (δ (algebraMap R S r)) = 0` (`Derivation.exists_app
 This condition holds automatically for relative derivations `δ : Derivation R S S`
 (`Derivation.D_apply_algebraMap_eq_zero`), for compatible derivation pairs in
 `Derivation.couple k R S` (`Derivation.Compatible.D_apply_algebraMap_eq_zero`), and is closed under
-addition, negation, subtraction, finite sums, `k`-scalar multiplication in a tower `k → R → S`, and
-Lie brackets (`Derivation.D_commutator_algebraMap_eq_zero`).
+addition, negation, subtraction, finite sums, `k`-scalar multiplication in a tower `k → R → S`,
+`R`-scalar multiplication via `algebraMap R S`, and Lie brackets
+(`Derivation.D_commutator_algebraMap_eq_zero`).
 
 Whenever the condition holds, `δ.kaehlerLieDeriv hδ : Module.End k Ω[S⁄R]` is constructed by
 descending `single x c ↦ δ c • D R S x + c • D R S (δ x)` through
@@ -232,6 +233,14 @@ theorem D_smul_algebraMap_eq_zero [Algebra k R] [IsScalarTower k R S] (c : k)
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) (r : R) :
     KaehlerDifferential.D R S ((c • δ) (algebraMap R S r)) = 0 := by
   rw [_root_.smul_apply, ← IsScalarTower.algebraMap_smul R c, map_smul, hδ, smul_zero]
+
+/-- Scaling a derivation satisfying the Kähler lift condition by an element of `R` preserves the
+Kähler lift condition. -/
+theorem D_algebraMap_smul_algebraMap_eq_zero (r : R) {δ : Derivation k S S}
+    (hδ : ∀ x : R, KaehlerDifferential.D R S (δ (algebraMap R S x)) = 0) (x : R) :
+    KaehlerDifferential.D R S ((algebraMap R S r • δ) (algebraMap R S x)) = 0 := by
+  rw [_root_.smul_apply, smul_eq_mul, Derivation.leibniz, hδ x, Derivation.map_algebraMap,
+    smul_zero, smul_zero, add_zero]
 
 /-- If `δ₁, δ₂ : Derivation k S S` satisfy the lift condition for `Ω[S⁄R]`, so does their
 commutator `⁅δ₁, δ₂⁆`. -/

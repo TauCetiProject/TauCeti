@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Hecke.Operator
-public import TauCeti.LinearAlgebra.Matrix.Polynomial
+public import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Instances.Matrix
@@ -126,7 +126,7 @@ theorem heckeLeftMatrix_eq_toMatrix_heckeLeftMul [DecidableEq W] (i : B) :
   ext v w
   by_cases h : cs.IsLeftDescent w i <;> by_cases hvw : v = w <;>
     simp [LinearMap.toMatrix_apply, heckeLeftMatrix, h, hvw, Finsupp.single_apply,
-      eq_comm, mul_sub, sq, add_comm]
+      mul_sub, sq, add_comm]
 
 /-- At a unit parameter the right matrix represents the rescaled regular Hecke operator. -/
 theorem heckeRightMatrix_eq_toMatrix_heckeRightMul [DecidableEq W] (i : B) :
@@ -137,7 +137,7 @@ theorem heckeRightMatrix_eq_toMatrix_heckeRightMul [DecidableEq W] (i : B) :
   ext v w
   by_cases h : cs.IsRightDescent w i <;> by_cases hvw : v = w <;>
     simp [LinearMap.toMatrix_apply, heckeRightMatrix, h, hvw, Finsupp.single_apply,
-      eq_comm, mul_sub, sq, add_comm]
+      mul_sub, sq, add_comm]
 
 end Operators
 

@@ -74,7 +74,7 @@ theorem Martingale.ae_martingale_coeFn [IsFiniteMeasure ν] [Preorder ι] [Count
     · exact (hset i j hij).mono fun _ h _ ↦ h
     · exact .of_forall fun _ h ↦ absurd h hij
   filter_upwards [hall] with t ht
-  refine ⟨fun i ↦ hsm i t, fun i j hij ↦ ?_⟩
+  refine ⟨fun i ↦ hsm i t, fun {i j} hij ↦ ?_⟩
   exact (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le i) (hint j t)
     (fun _ _ _ ↦ (hint i t).integrableOn) (fun A hA _ ↦ ht i j hij A hA)
     (hsm i t).aestronglyMeasurable).symm

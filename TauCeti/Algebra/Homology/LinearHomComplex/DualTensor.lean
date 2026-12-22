@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.Algebra.Homology.LinearHomComplex.Bidual
 public import TauCeti.Algebra.Homology.LinearHomComplex.Composition
 public import TauCeti.Algebra.Homology.LinearHomComplex.Curry
-public import TauCeti.Algebra.Homology.LinearHomComplex.Tensor
+public import TauCeti.Algebra.Homology.LinearHomComplex.Tensor.Basic
 
 /-!
 # The dual-tensor comparison of cochain complexes of modules

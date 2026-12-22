@@ -158,6 +158,24 @@ theorem IsGibbs.cond (hμ : γ.IsGibbs μ) {A : Set X}
   exact (hμ.withDensity fun Λ =>
     Measurable.indicator (m := X.exterior Λ) measurable_const (hA Λ)).smul _
 
+/-- If all Gibbs probabilities of a specification are mutually absolutely continuous,
+there is at most one. -/
+theorem subsingleton_gibbsMeasures_of_absolutelyContinuous [Countable I]
+    (hac : ∀ μ ∈ γ.gibbsMeasures, ∀ ν ∈ γ.gibbsMeasures, μ ≪ ν) :
+    γ.gibbsMeasures.Subsingleton := by
+  intro μ hμ ν hν
+  obtain ⟨_, hγμ⟩ := mem_gibbsMeasures_iff.1 hμ
+  obtain ⟨_, hγν⟩ := mem_gibbsMeasures_iff.1 hν
+  refine eq_of_forall_tail_eq hγμ hγν fun A hA ↦ ?_
+  by_cases h0 : μ A = 0
+  · exact h0.trans (hac ν hν μ hμ h0).symm
+  have hm := Subshift.measurableSet_of_forall_measurableSet_exterior hA
+  have hcond := mem_gibbsMeasures_iff.2 ⟨cond_isProbabilityMeasure h0, hγμ.cond hA⟩
+  have hz : μ[|A] Aᶜ = 0 := by simp [cond_apply hm]
+  have hone (κ) (hκ : κ ∈ γ.gibbsMeasures) [IsProbabilityMeasure κ] : κ A = 1 :=
+    (prob_compl_eq_zero_iff hm).1 (hac κ hκ _ hcond hz)
+  exact (hone μ hμ).trans (hone ν hν).symm
+
 /-- **Extreme Gibbs measures are the tail-trivial ones.** A Gibbs probability measure is an extreme
 point of the Gibbs probability measures `𝒢(γ)` if and only if every event measurable for the
 exterior σ-algebra of every finite set has measure `0` or `1`. -/

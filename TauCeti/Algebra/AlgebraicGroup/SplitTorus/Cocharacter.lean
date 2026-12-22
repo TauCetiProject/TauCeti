@@ -66,7 +66,8 @@ torus.
   the rank-`σ` split torus with `σ → ℤ`, and `TauCeti.SplitTorus.cocharAddEquiv` its bundled
   additive form `Additive (Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) ≃+ (σ → ℤ)`.
 * `TauCeti.SplitTorus.pairing_ofAdd_eq`: the character–cocharacter pairing is the dot product
-  `⟨ofAdd m, ψ⟩ = ∑ᵢ mᵢ · cocharEquiv ψ i`.
+  `⟨ofAdd m, ψ⟩ = ∑ᵢ mᵢ · cocharEquiv ψ i`; in finite rank, the pairing with the cocharacter
+  of coordinates `c` is `∑ᵢ mᵢ cᵢ` (`TauCeti.SplitTorus.pairing_ofAdd_cocharEquiv_symm`).
 * `TauCeti.SplitTorus.charPoints_comp_cocharPoints_ofAdd`: the dot-product pairing is realized
   on points as the corresponding power endomorphism of `𝔾ₘ`.
 * `TauCeti.SplitTorus.eq_zero_of_forall_pairing_eq_zero`,
@@ -134,7 +135,8 @@ theorem cocharEquiv_apply (ψ : Multiplicative (σ →₀ ℤ) →* Multiplicati
 /-- The coordinate evaluation cocharacter corresponds to the standard coordinate vector. -/
 @[simp]
 theorem cocharEquiv_applyAddHom [DecidableEq σ] (i : σ) :
-    cocharEquiv (Finsupp.applyAddHom i).toMultiplicative = (Pi.single i 1 : σ → ℤ) := by
+    cocharEquiv (FunLike.evalAddMonoidHom (σ →₀ ℤ) i).toMultiplicative =
+      (Pi.single i 1 : σ → ℤ) := by
   ext j
   simp [cocharEquiv_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]
 
@@ -151,7 +153,7 @@ operation on the cocharacter lattice) corresponds to pointwise addition of coord
 theorem cocharEquiv_mul (ψ φ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) :
     cocharEquiv (ψ * φ) = cocharEquiv ψ + cocharEquiv φ := by
   ext i
-  simp [MonoidHom.mul_apply, toAdd_mul]
+  simp [mul_apply, toAdd_mul]
 
 /-- The **cocharacter lattice `X_*(T)`** as a `ℤ`-module, bundled: the additive form of
 `cocharEquiv`, identifying `Additive (Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ)` (the
@@ -187,6 +189,13 @@ theorem pairing_ofAdd_eq (ψ : Multiplicative (σ →₀ ℤ) →* Multiplicativ
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [toAdd_zpow, cocharEquiv_apply, freeAbelianCharEquiv_apply, smul_eq_mul]
 
+/-- For a finite-rank split torus, the pairing of the character `ofAdd m` with the cocharacter
+of coordinates `c : σ → ℤ` is the dot product `∑ᵢ mᵢ cᵢ`. -/
+theorem pairing_ofAdd_cocharEquiv_symm [Fintype σ] (m : σ →₀ ℤ) (c : σ → ℤ) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (cocharEquiv.symm c) =
+      ∑ i, m i * c i := by
+  rw [pairing_ofAdd_eq, Equiv.apply_symm_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
+
 /-- **The split-torus character–cocharacter pairing as a `ℤ`-bilinear map.** On the character
 lattice `X*(T) = σ →₀ ℤ` and the cocharacter lattice `X_*(T) = σ → ℤ` (via `cocharEquiv`) the
 pairing is the evaluation/dot product `⟨m, v⟩ = ∑ᵢ mᵢ vᵢ`, packaged from Mathlib's
@@ -202,6 +211,11 @@ theorem dotPairing_apply (m : σ →₀ ℤ) (v : σ → ℤ) :
     dotPairing m v = m.sum fun i c => c * v i := by
   simp only [dotPairing, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, Finsupp.llift_apply,
     Finsupp.lift_apply, smul_eq_mul]
+
+/-- The dot-product pairing of `m` with the coordinate vector `Pi.single i n` is `mᵢ n`. -/
+theorem dotPairing_single [DecidableEq σ] (m : σ →₀ ℤ) (i : σ) (n : ℤ) :
+    dotPairing m (Pi.single i n) = m i * n := by
+  simp +contextual [Pi.single_apply]
 
 /-- **The dot-product pairing computes the character–cocharacter pairing.** For a character
 `ofAdd m` and a cocharacter `ψ` (with coordinates `cocharEquiv ψ`), the pairing
@@ -278,7 +292,7 @@ theorem eq_zero_of_forall_pairing_eq_zero {m : σ →₀ ℤ}
     m = 0 := by
   ext j
   -- Pair against the coordinate cocharacter `m ↦ ofAdd (m j)`.
-  have hj := h (AddMonoidHom.toMultiplicative (Finsupp.applyAddHom j))
+  have hj := h (AddMonoidHom.toMultiplicative (FunLike.evalAddMonoidHom (σ →₀ ℤ) j))
   rw [DiagonalizableGroup.pairing_def] at hj
   simpa [AddMonoidHom.coe_toMultiplicative] using hj
 

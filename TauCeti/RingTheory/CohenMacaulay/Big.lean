@@ -98,6 +98,13 @@ theorem isRegular_iff (h : IsSystemOfParameters R xs) :
   (RingTheory.Sequence.isRegular_iff M xs).trans
     (and_congr_right' (not_congr (eq_comm.trans ((h.smul_top_eq_top_iff M).trans eq_comm))))
 
+/-- A system of parameters `x₁, …, x_d` of a Noetherian local ring `(R, 𝔪)` is a regular sequence
+on an `R`-algebra `B` if and only if it is weakly `B`-regular and `𝔪 B ≠ B`. -/
+theorem isRegular_iff_map_ne_top (h : IsSystemOfParameters R xs) {B : Type v} [CommRing B]
+    [Algebra R B] :
+    IsRegular B xs ↔ IsWeaklyRegular B xs ∧ (maximalIdeal R).map (algebraMap R B) ≠ ⊤ := by
+  rw [h.isRegular_iff, Ideal.smul_top_eq_map, ne_comm, Ne, Submodule.restrictScalars_eq_top_iff]
+
 end TauCeti.IsSystemOfParameters
 
 namespace Module

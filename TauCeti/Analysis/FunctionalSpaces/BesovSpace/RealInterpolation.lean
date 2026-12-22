@@ -183,7 +183,8 @@ private theorem exists_hasSum_enlargedLittlewoodPaleyBlock_and_norm_le
     hgU fun k ↦ hg_bound k
   refine ⟨v, hvU ▸ hHasSum, hvn.trans ?_⟩
   have hM0 : 0 ≤ M := by positivity
-  have hbnorm : ‖bnorm‖ ≤ ‖b‖ := lp.norm_mono hq0 fun j ↦ (Real.norm_of_nonneg (norm_nonneg _)).le
+  have hbnorm : ‖bnorm‖ ≤ ‖b‖ := lp.norm_mono hq0 fun j ↦
+    (Real.norm_of_nonneg (norm_nonneg (b j))).le
   have hwsum : ‖wsum‖ ≤ 2 * (L + L : ℕ) * ‖bnorm‖ :=
     lp.norm_le_of_forall_eq_sum_Ico_sub_add (L + L) fun _ ↦ rfl
   calc ‖M • wsum‖ = M * ‖wsum‖ := by rw [norm_smul, Real.norm_of_nonneg hM0]
