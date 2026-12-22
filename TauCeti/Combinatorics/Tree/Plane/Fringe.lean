@@ -350,9 +350,10 @@ private theorem tsum_prefix_degrees_eq (w : ℕ → ℝ≥0∞) {n : ℕ} {s : P
       ⟨_, (List.ofFn_congr (by omega) v.get).symm.trans (List.ofFn_get v)⟩
     exact ⟨⟨x, by rw [← List.sum_ofFn]; omega⟩, rfl⟩
 
-/-- For product weights, the sum over the trees `t` with `n` vertices of the number of fringe
-subtrees of `t` equal to `s` is the weight of `s` times the sum of the weights of the words of
-length `n - |s|` with letter sum `n - |s|` (Janson, (4.7) and (5.3), for probability weights). -/
+/-- For a product weight and a tree `s` with at most `n` vertices, the sum over the trees `t` with
+`n` vertices of the weight of `t` times the number of fringe subtrees of `t` equal to `s` is the
+weight of `s` times the sum of the weights of the words of length `n - |s|` with letter sum
+`n - |s|` (Janson, (4.7) and (5.3), for probability weights). -/
 theorem tsum_weight_mul_fringeCount (w : ℕ → ℝ≥0∞) {n : ℕ} {s : PlaneTree Unit}
     (hs : s.size ≤ n) :
     ∑' t : {t : PlaneTree Unit // t.size = n}, t.val.weight w * s.fringeCount t.val =
