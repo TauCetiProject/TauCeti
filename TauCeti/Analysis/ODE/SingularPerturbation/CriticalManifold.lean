@@ -94,12 +94,9 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem _root_.HasFDerivAt.fastJacobian_eq_comp {g : E × F × ℝ → F} {h : E → F} {x : E}
     {g' : E × F × ℝ →L[ℝ] F} (hg : HasFDerivAt g g' (x, h x, 0)) :
     fastJacobian g h x =
-      g' ∘L ContinuousLinearMap.inr ℝ E (F × ℝ) ∘L ContinuousLinearMap.inl ℝ F ℝ := by
-  have hin : HasFDerivAt (fun y : F ↦ (x, y, (0 : ℝ)))
-      (ContinuousLinearMap.inr ℝ E (F × ℝ) ∘L ContinuousLinearMap.inl ℝ F ℝ) (h x) :=
-    ((hasFDerivAt_const x (h x)).prodMk ((hasFDerivAt_id (h x)).prodMk
-      (hasFDerivAt_const (0 : ℝ) (h x)))).congr_fderiv (by ext <;> simp)
-  exact (hg.comp (h x) hin).fastJacobian_eq
+      g' ∘L ContinuousLinearMap.inr ℝ E (F × ℝ) ∘L ContinuousLinearMap.inl ℝ F ℝ :=
+  (hg.comp (h x) ((hasFDerivAt_prodMk_right x (h x, (0 : ℝ))).comp (h x)
+    (hasFDerivAt_prodMk_left (h x) (0 : ℝ)))).fastJacobian_eq
 
 /-- If `g` is differentiable at `(x, h x, 0)`, its fast Jacobian is the restriction of its
 derivative there to the fast direction. -/
