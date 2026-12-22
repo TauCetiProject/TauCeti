@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RankOneMap
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Bound
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Unipotent
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cocompact
 
 /-!
@@ -208,9 +207,12 @@ theorem thetaTerm_adelicUnipotent_zero (ξ : Matrix n' p E) (f : W.spaceOfData (
         (D.homSlice T W μ θ θ₀
           (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
             ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f)) := by
-  rw [thetaTerm_def, D.homSlice_pairWeilRep_adelicUnipotent T W μ hθ hθ₀ h₄ h₇ a b]
+  have h := D.thetaTerm_adelicUnipotent_mul T W μ a b h₄ h₇ hθ hθ₀ c 0 f 1 ξ 1
+  rw [mul_one] at h
+  rw [h]
   simp only [Prod.fst_zero, Prod.snd_zero, Matrix.zero_mul, trace_zero, mul_zero,
-    AddChar.map_zero_eq_one, Circle.coe_one, one_mul, one_smul, Matrix.mul_assoc]
+    Prod.mk_zero_zero, AddChar.map_zero_eq_one, Circle.coe_one, one_mul, Prod.mk_one_one, map_one,
+    one_apply_eq_self, Matrix.mul_assoc]
 
 include hθ hθ₀ in
 /-- **The term of an isotropic matrix is periodic along the radical.** For a rational `n′ × p`

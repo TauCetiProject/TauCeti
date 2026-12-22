@@ -165,7 +165,7 @@ theorem eq_zero_of_forall_integral_addChar_smul_eq_zero [CompactSpace G] [OpensM
     rw [hL, hall i, map_zero]
   have hLf_eq : (fun y : G ↦ L (f y)) = 0 :=
     (L.continuous.comp hf).eq_zero_of_forall_integral_smul_eq_zero
-      (hLf_int.integral_smul_eq_zero_of_span_closure_eq_top htop hLf_zero)
+      (hLf_int.integral_smul_eq_zero_of_span_closure_eq_top continuous_id htop hLf_zero)
   exact congrFun hLf_eq x
 
 /-- **Uniform Fourier inversion on a compact additive group.** Let `f : C(G, ℂ)` be a continuous
