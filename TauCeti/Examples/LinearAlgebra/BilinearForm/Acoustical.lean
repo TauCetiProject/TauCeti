@@ -85,8 +85,7 @@ noncomputable abbrev ζ : (ℝ × EuclideanSpace ℝ (Fin 2)) →L[ℝ] ℝ :=
 
 /-- The covector `(-3, 1, 0)` takes the value `-2` on the material direction: it is past. -/
 theorem ζ_velocity : ζ (1, e₀) = -2 := by
-  simp
-  norm_num
+  norm_num [EuclideanSpace.inner_single_left]
 
 /-- The spatial part of `(-3, 1, 0)` is a unit covector. -/
 theorem norm_ζ : ‖ζ.comp (.inr ℝ ℝ _)‖ = 1 := by
@@ -127,7 +126,8 @@ indefinite. -/
 theorem neg_of_mem_ker_dx {q : ℝ × ℝ} (hq : snd ℝ ℝ ℝ q = 0) (hq₀ : q ≠ 0) :
     acousticalForm (innerₗ ℝ) 1 0 q q < 0 := by
   obtain ⟨p, hp, hpt⟩ := exists_isTimelike_ker_dx
-  refine acousticalForm_neg_of_mem_ker (Module.finrank_self ℝ) (fun h ↦ ?_) hp hpt hq hq₀
+  refine acousticalForm_apply_self_neg_of_finrank_eq_one (Module.finrank_self ℝ) (fun h ↦ ?_)
+    hp hpt hq hq₀
   simpa using congrArg (· (0, 1)) h
 
 /-- On `ker dx` the form takes the values `-1` and `-4` at times `1` and `2`. -/

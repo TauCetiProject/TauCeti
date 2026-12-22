@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Acoustical forms
@@ -70,8 +71,8 @@ changes the velocity `v` to `v - w`.
 * `TauCeti.det_acousticalFrame` and `LinearMap.BilinForm.det_toMatrix_acousticalForm`: the
   determinants of the frame map and of the Gram matrix. For an inner product and an orthonormal
   basis, `LinearMap.BilinForm.det_toMatrix_acousticalForm_innerₗ`: the Gram determinant is `-c²`.
-* `LinearMap.BilinForm.isLorentzian_acousticalForm_innerₗ`: over an inner product space the
-  acoustical form of nonzero speed is Lorentzian.
+* `LinearMap.BilinForm.isLorentzian_acousticalForm_innerₗ`: over a finite-dimensional inner
+  product space the acoustical form of nonzero speed is Lorentzian.
 * `LinearMap.BilinForm.acousticalForm_apply_mk_add_smul_mk_add_smul`: Galilean covariance.
 
 ## References
@@ -215,16 +216,6 @@ theorem det_acousticalFrame [Module.Free R V] [Module.Finite R V] (c : R) (v : V
 
 end Frame
 
-/-- A linear map on `R × V` splits along the direction `(1, v)`:
-`ζ (a, X) = a • ζ (1, v) + ζ (0, X - a v)`. For a covector `ζ` and the material direction `(1, v)`,
-the second term is the spatial part of `ζ` evaluated at `X - a v`. -/
-theorem map_eq_fst_smul_add {R V M F : Type*} [Semiring R] [AddCommGroup V] [Module R V]
-    [AddCommMonoid M] [Module R M] [FunLike F (R × V) M] [LinearMapClass F R (R × V) M] (ζ : F)
-    (v : V) (p : R × V) : ζ p = p.1 • ζ (1, v) + ζ (0, p.2 - p.1 • v) := by
-  rw [← map_smul, ← map_add]
-  congr 1
-  ext <;> simp
-
 end TauCeti
 
 namespace LinearMap.BilinForm
@@ -287,16 +278,12 @@ theorem toDual_symm_acousticalForm (hh : h.Nondegenerate) (hc : c ≠ 0) (ξ : D
         (0, (h.toDual hh).symm (ξ ∘ₗ LinearMap.inr K K V)) := by
   rw [LinearEquiv.symm_apply_eq]
   refine LinearMap.ext fun ⟨b, Y⟩ ↦ ?_
-  have hξ (a : K) (X : V) : ξ (a, X) = a * ξ (1, 0) + ξ (0, X) := by
-    rw [← smul_eq_mul, ← map_smul, ← map_add]
-    simp
-  rw [toDual_def, acousticalForm_apply]
+  -- Split `ξ` along `B = (1, v)`.
+  rw [toDual_def, acousticalForm_apply, LinearMap.map_eq_fst_smul_add ξ v (b, Y)]
   simp only [Prod.smul_mk, smul_eq_mul, mul_one, Prod.mk_add_mk, add_zero,
-    add_sub_cancel_left, map_sub, map_smul, apply_toDual_symm_apply, LinearMap.coe_comp,
+    add_sub_cancel_left, apply_toDual_symm_apply, LinearMap.coe_comp,
     Function.comp_apply, LinearMap.inr_apply]
-  rw [hξ b Y, hξ 1 v]
   field_simp
-  ring
 
 /-- **The inverse acoustical form.** For `c ≠ 0` and nondegenerate `h`, the inverse form
 `g⁻¹(ξ, η) = g(ξ^♯, η^♯)` is `-c⁻² ξ(B) η(B) + h⁻¹(ξ ∘ inr, η ∘ inr)`, where `B = (1, v)` and
@@ -470,7 +457,8 @@ theorem sqrt_neg_det_toMatrix_acousticalForm_innerₗ {ι : Type*} [Fintype ι] 
       (acousticalForm (innerₗ E) c v)).det) = c := by
   rw [det_toMatrix_acousticalForm_innerₗ, neg_neg, Real.sqrt_sq hc]
 
-/-- The acoustical form of nonzero speed over an inner product space is Lorentzian. -/
+/-- The acoustical form of nonzero speed over a finite-dimensional inner product space is
+Lorentzian. -/
 theorem isLorentzian_acousticalForm_innerₗ [FiniteDimensional ℝ E] (hc : c ≠ 0) (v : E) :
     (acousticalForm (innerₗ E) c v).IsLorentzian :=
   isLorentzian_acousticalForm_iff.2

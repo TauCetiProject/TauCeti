@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Dual.Form
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Acoustical
 import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Subspace
 import TauCeti.LinearAlgebra.BilinearForm.NullHyperplane
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Sound cones and characteristic covectors of an acoustical form
@@ -39,6 +40,10 @@ hyperplane when `dim E ≥ 2`, and negative definite on it when `dim E = 1`.
 * `LinearMap.BilinForm.forall_isSpacelike_ker_acousticalForm_iff`,
   `LinearMap.BilinForm.not_nondegenerate_restrict_ker_acousticalForm_iff` and
   `LinearMap.BilinForm.exists_isTimelike_ker_acousticalForm_iff`: the causal character of `ker ζ`.
+* `LinearMap.BilinForm.exists_ker_acousticalForm_apply_self_pos_of_two_le_finrank` and
+  `LinearMap.BilinForm.acousticalForm_apply_self_neg_of_finrank_eq_one`: the form takes a positive
+  value on every hyperplane when `dim E ≥ 2`, and is negative definite on the timelike ones when
+  `dim E = 1`.
 
 ## References
 
@@ -73,7 +78,7 @@ theorem forall_isCausal_acousticalForm_nonneg_iff (hc : 0 ≤ c) (ζ : (ℝ × E
       c * ‖ζ.comp (.inr ℝ ℝ E)‖ ≤ ζ (1, v) := by
   -- Split `ζ` along the material direction `(1, v)`.
   have hζ (p : ℝ × E) : ζ p = p.1 * ζ (1, v) + ζ.comp (.inr ℝ ℝ E) (p.2 - p.1 • v) := by
-    rw [TauCeti.map_eq_fst_smul_add ζ v, smul_eq_mul, ContinuousLinearMap.comp_apply,
+    rw [LinearMap.map_eq_fst_smul_add ζ v, smul_eq_mul, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.inr_apply]
   constructor
   · intro h
@@ -218,7 +223,8 @@ end FiniteDimensional
 
 /-- In space dimension at least two every hyperplane contains a vector of positive square. In
 particular the acoustical form is indefinite on every timelike hyperplane. -/
-theorem exists_ker_acousticalForm_pos (hE : 2 ≤ finrank ℝ E) (ζ : (ℝ × E) →L[ℝ] ℝ) (c : ℝ) (v : E) :
+theorem exists_ker_acousticalForm_apply_self_pos_of_two_le_finrank (hE : 2 ≤ finrank ℝ E)
+    (ζ : (ℝ × E) →L[ℝ] ℝ) (c : ℝ) (v : E) :
     ∃ p, ζ p = 0 ∧ 0 < acousticalForm (innerₗ E) c v p p := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
@@ -230,9 +236,10 @@ theorem exists_ker_acousticalForm_pos (hE : 2 ≤ finrank ℝ E) (ζ : (ℝ × E
 
 /-- In space dimension one the acoustical form is negative definite on every timelike hyperplane:
 such a hyperplane is a line. -/
-theorem acousticalForm_neg_of_mem_ker (hE : finrank ℝ E = 1) {ζ : (ℝ × E) →L[ℝ] ℝ} (hζ : ζ ≠ 0)
-    {p q : ℝ × E} (hp : ζ p = 0) (hpt : (acousticalForm (innerₗ E) c v).IsTimelike p)
-    (hq : ζ q = 0) (hq₀ : q ≠ 0) : acousticalForm (innerₗ E) c v q q < 0 := by
+theorem acousticalForm_apply_self_neg_of_finrank_eq_one (hE : finrank ℝ E = 1)
+    {ζ : (ℝ × E) →L[ℝ] ℝ} (hζ : ζ ≠ 0) {p q : ℝ × E} (hp : ζ p = 0)
+    (hpt : (acousticalForm (innerₗ E) c v).IsTimelike p) (hq : ζ q = 0) (hq₀ : q ≠ 0) :
+    acousticalForm (innerₗ E) c v q q < 0 := by
   have hζ' : (ζ : (ℝ × E) →ₗ[ℝ] ℝ) ≠ 0 :=
     fun h ↦ hζ (ContinuousLinearMap.coe_injective h)
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
@@ -240,12 +247,7 @@ theorem acousticalForm_neg_of_mem_ker (hE : finrank ℝ E = 1) {ζ : (ℝ × E) 
     have := Module.Dual.finrank_ker_add_one_of_ne_zero hζ'
     rw [finrank_prod, finrank_self, hE] at this
     omega
-  obtain ⟨a, ha⟩ := exists_smul_eq_of_finrank_eq_one hker (x := ⟨p, hp⟩)
-    (fun h ↦ hpt.ne_zero (congrArg Subtype.val h)) ⟨q, hq⟩
-  obtain rfl : a • p = q := congrArg Subtype.val ha
-  have ha₀ : a ≠ 0 := fun h ↦ hq₀ (by rw [h, zero_smul])
-  rw [map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, ← mul_assoc]
-  exact mul_neg_of_pos_of_neg (mul_self_pos.2 ha₀) (isTimelike_iff.1 hpt)
+  exact isTimelike_iff.1 (hpt.of_finrank_eq_one hker hp hq hq₀)
 
 end InnerProductSpace
 
