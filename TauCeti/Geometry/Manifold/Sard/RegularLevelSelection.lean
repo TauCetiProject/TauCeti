@@ -101,7 +101,8 @@ variable [EMetricSpace M] [LindelofSpace M] [ChartedSpace H M]
 /-- An integral bound on the `d`-dimensional Hausdorff measures of the levels gives a regular level
 with measure at most the corresponding average bound, transverse to the prescribed sides and
 avoiding the prescribed corner values. -/
-theorem exists_short_regularLevel_of_lintegral_le {T : Set ℝ} {d : ℝ} (hT₀ : volume T ≠ 0) (hT : volume T ≠ ⊤)
+theorem exists_short_regularLevel_of_lintegral_le {T : Set ℝ} {d : ℝ}
+    (hT₀ : volume T ≠ 0) (hT : volume T ≠ ⊤)
     (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
     (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
     (hDi : ∀ x ∈ D, I.IsInteriorPoint x)
@@ -122,7 +123,8 @@ theorem exists_short_regularLevel_of_lintegral_le {T : Set ℝ} {d : ℝ} (hT₀
 /-- A Lipschitz bound on the slab of allowed levels gives a regular transverse level whose
 `d`-dimensional Hausdorff measure is controlled by the `(1 + d)`-dimensional Hausdorff measure
 of that slab. On a surface, `d = 1` bounds the length of the level by the area of the slab. -/
-theorem exists_short_regularLevel_of_lipschitzOnWith {T : Set ℝ} {d : ℝ} (hT₀ : volume T ≠ 0) (hT : volume T ≠ ⊤)
+theorem exists_short_regularLevel_of_lipschitzOnWith {T : Set ℝ} {d : ℝ}
+    (hT₀ : volume T ≠ 0) (hT : volume T ≠ ⊤)
     (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
     (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
     (hDi : ∀ x ∈ D, I.IsInteriorPoint x)
