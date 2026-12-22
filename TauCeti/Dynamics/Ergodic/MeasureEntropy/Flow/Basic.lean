@@ -61,21 +61,6 @@ variable {X ι : Type*} [MeasurableSpace X] [AddAction ℝ X] [MeasurableVAdd₂
   [IsZeroOrProbabilityMeasure μ] [VAddInvariantMeasure ℝ X μ]
   [Finite ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] {a : X → ι}
 
-omit [IsZeroOrProbabilityMeasure μ] in
-/-- A finite label of a measurable flow preserving a finite measure agrees with its time-`r`
-translate outside a set of measure tending to `0` as `r → 0`. -/
-theorem tendsto_measure_vadd_ne [IsFiniteMeasure μ] (ha : Measurable a) :
-    Tendsto (fun r : ℝ ↦ μ {x | a (r +ᵥ x) ≠ a x}) (𝓝 0) (𝓝 0) := by
-  have := Fintype.ofFinite ι
-  have hsum : Tendsto (fun r : ℝ ↦
-      ∑ i, μ (((r +ᵥ ·) ⁻¹' (a ⁻¹' {i})) ∆ (a ⁻¹' {i}))) (𝓝 0) (𝓝 0) := by
-    simpa using tendsto_finsetSum Finset.univ fun i _ ↦
-      tendsto_measure_preimage_vadd_symmDiff (μ := μ) (ha (measurableSet_singleton i))
-        (measure_ne_top _ _)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ zero_le)
-    fun r ↦ (measure_mono fun x hx ↦ ?_).trans (measure_iUnion_fintype_le _ _)
-  exact mem_iUnion.2 ⟨a x, Or.inr ⟨rfl, hx⟩⟩
-
 /-- **Continuity of labels under a flow.** For a finite label `a` of a probability-preserving
 measurable flow, `H(a | a ∘ φ_r) → 0` as `r → 0`. -/
 theorem tendsto_conditionalPartitionEntropy_vadd_right (ha : Measurable a) :
