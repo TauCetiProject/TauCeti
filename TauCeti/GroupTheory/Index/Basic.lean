@@ -56,6 +56,8 @@ elements has no proper subgroup of index less than `p`.
   centre already lies inside `Γ`.
 * `Subgroup.relIndex_sup_of_le_normalizer`: if `H` normalises `N`, the relative index of `H` in
   `H ⊔ N` is that in `N`.
+* `Subgroup.relIndex_sup_left_of_le`: a subgroup containing a normal subgroup `N` has the same
+  relative index in `N ⊔ H` as in `H`.
 * `Subgroup.relIndex_eq_index_of_mul_eq_univ`: a subgroup `H` has the same index in a subgroup `K`
   with `K H = G` as in `G`.
 * `Subgroup.index_eq_index_of_mul_eq_univ`: the same statement for a subgroup of `K` identified
@@ -474,6 +476,18 @@ in the whole group. -/
 theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔ M = ⊤) :
     N.relIndex M = N.index := by
   rw [← relIndex_sup_left, h, relIndex_top_right]
+
+/-- A subgroup `A` containing a normal subgroup `N` has the same relative index in `N ⊔ H` as in
+`H`: both are computed in `G ⧸ N`, where `N ⊔ H` and `H` have the same image. For `A = N` this is
+Mathlib's `Subgroup.relIndex_sup_left`. -/
+@[to_additive
+  /-- An additive subgroup `A` containing a normal additive subgroup `N` has the same relative
+  index in `N ⊔ H` as in `H`. -/]
+theorem relIndex_sup_left_of_le {N A : Subgroup G} [N.Normal] (hNA : N ≤ A) (H : Subgroup G) :
+    A.relIndex (N ⊔ H) = A.relIndex H := by
+  have hA : (A.map (QuotientGroup.mk' N)).comap (QuotientGroup.mk' N) = A := by
+    rw [comap_map_eq, QuotientGroup.ker_mk', sup_eq_left.2 hNA]
+  rw [← hA, relIndex_comap, relIndex_comap, map_sup, QuotientGroup.map_mk'_self, bot_sup_eq]
 
 /-- The relative index of a normal subgroup `H` in `K` divides its relative index in any larger
 subgroup `L`: `[K : H ⊓ K]` divides `[L : H ⊓ L]`. This is the counterpart, in the right argument,
