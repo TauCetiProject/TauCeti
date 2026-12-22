@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Dual
 import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # Fundamental invariants of an integral Hermitian lattice
@@ -48,6 +49,8 @@ and local densities of Kudla–Rapoport theory.
   decomposition `L^∨ / L ≃ ∏ i, R ⧸ 𝔪 ^ aᵢ` into `n` factors computes the fundamental invariants.
 * `TauCeti.IntegralHermitianLattice.exists_monotone_linearEquiv_pi`: existence, with the exponents
   in nondecreasing order `a₁ ≤ ⋯ ≤ aₙ`.
+* `TauCeti.IntegralHermitianLattice.fundamentalInvariants_map`, `valuation_map`, `type_map` and
+  `isVertex_map` (same namespace): the invariants are preserved by isometries.
 * `TauCeti.IntegralHermitianLattice.card_fundamentalInvariants`: there are exactly `n` of them.
 * `TauCeti.IntegralHermitianLattice.length_discriminantModule`: `length (L^∨ / L) = val(L)`.
 * `TauCeti.IntegralHermitianLattice.natCard_discriminantModule`: `#(L^∨ / L) = Q ^ val(L)`.
@@ -151,6 +154,48 @@ theorem IsSelfDual.isVertex {L : IntegralHermitianLattice R H} (hL : L.IsSelfDua
   rw [isVertex_iff_forall_mem_elementaryDivisors, elementaryDivisors_eq_zero_of_subsingleton]
   simp
 
+/-- **Transport along an isometry** preserves the fundamental invariants. -/
+@[simp]
+theorem fundamentalInvariants_map {W : Type*} [AddCommGroup W] [Module K W]
+    {G : W →ₛₗ[starRingEnd K] W →ₗ[K] K} (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W)
+    (he : ∀ x y, G (e x) (e y) = H x y) :
+    (L.map e he).fundamentalInvariants = L.fundamentalInvariants := by
+  -- `e` maps `L^∨` onto the dual of the transported lattice and `L` onto its carrier.
+  let g : L.dual ≃ₗ[R] (L.map e he).dual := ((e.restrictScalars R).submoduleMap L.dual).trans
+    (LinearEquiv.ofEq _ _ (L.dual_map e he).symm)
+  have hg (y : (L.map e he).dual) : (g.symm y : V) = e.symm y := rfl
+  have hmap : (L.carrier.submoduleOf L.dual).map (g : L.dual →ₗ[R] (L.map e he).dual) =
+      (L.map e he).carrier.submoduleOf (L.map e he).dual := by
+    ext ⟨x, hx⟩
+    rw [Submodule.mem_submoduleOf, mem_carrier_map_iff, Submodule.mem_map_equiv,
+      Submodule.mem_submoduleOf, hg]
+  rw [fundamentalInvariants_def, fundamentalInvariants_def, e.finrank_eq,
+    elementaryDivisors_congr (Submodule.Quotient.equiv _ _ g hmap)]
+
+/-- **Transport along an isometry** preserves the valuation. -/
+@[simp]
+theorem valuation_map {W : Type*} [AddCommGroup W] [Module K W]
+    {G : W →ₛₗ[starRingEnd K] W →ₗ[K] K} (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W)
+    (he : ∀ x y, G (e x) (e y) = H x y) :
+    (L.map e he).valuation = L.valuation := by
+  rw [valuation_def, valuation_def, fundamentalInvariants_map]
+
+/-- **Transport along an isometry** preserves the type. -/
+@[simp]
+theorem type_map {W : Type*} [AddCommGroup W] [Module K W]
+    {G : W →ₛₗ[starRingEnd K] W →ₗ[K] K} (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W)
+    (he : ∀ x y, G (e x) (e y) = H x y) :
+    (L.map e he).type = L.type := by
+  rw [type_def, type_def, fundamentalInvariants_map]
+
+/-- **Transport along an isometry** preserves vertex lattices. -/
+@[simp]
+theorem isVertex_map {W : Type*} [AddCommGroup W] [Module K W]
+    {G : W →ₛₗ[starRingEnd K] W →ₗ[K] K} (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W)
+    (he : ∀ x y, G (e x) (e y) = H x y) :
+    (L.map e he).IsVertex ↔ L.IsVertex := by
+  rw [isVertex_iff, isVertex_iff, fundamentalInvariants_map]
+
 end Defs
 
 variable {K V : Type*} [Field K] [StarRing K] [AddCommGroup V] [Module K V]
@@ -174,9 +219,9 @@ theorem fundamentalInvariants_eq_of_linearEquiv {ι : Type*} [Fintype ι]
   rw [Multiset.card_add] at hc
   rw [show Fintype.card ι = Multiset.card m by simp [m], ← hc, Nat.add_sub_cancel_left, ← hz, h]
 
-/-- **Lattices of rank one.** If `e` spans `V` and `H e e = u π ^ a` for a uniformizer `π` and a
-unit `u` of `R`, then the lattice `R e` has the single fundamental invariant `a`: its dual is
-`π ^ (-a) R e` and `L^∨ / L ≃ R ⧸ 𝔪 ^ a`. -/
+/-- **Lattices of rank one.** If `L = R e` and `H e e = u π ^ a` for a uniformizer `π` and a unit
+`u` of `R`, then `L` has the single fundamental invariant `a`: its dual is `π ^ (-a) R e` and
+`L^∨ / L ≃ R ⧸ 𝔪 ^ a`. -/
 theorem fundamentalInvariants_eq_singleton {e : V} (hL : L.carrier = R ∙ e) {ϖ : R}
     (hϖ : Irreducible ϖ) (u : Rˣ) (a : ℕ) (hee : H e e = ((u * ϖ ^ a : R) : K)) :
     L.fundamentalInvariants = {a} := by
@@ -203,15 +248,18 @@ theorem fundamentalInvariants_eq_singleton {e : V} (hL : L.carrier = R ∙ e) {�
     obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 (hdual ▸ hx)
     exact ⟨r, rfl⟩
   -- Its kernel is `(u π ^ a) = 𝔪 ^ a`, since `e = H e e • e'`.
+  have hψ0 (r : R) : ψ r = 0 ↔ r • e' ∈ R ∙ e := by
+    rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+      Submodule.mem_submoduleOf, hL, hφ]
+  have hpow : maximalIdeal R ^ a = Ideal.span {u * ϖ ^ a} := by
+    rw [← hϖ.span_pow_eq_maximalIdeal_pow, Ideal.span_singleton_mul_left_unit u.isUnit]
+  have hs (s : R) : s • e = ((s * (u * ϖ ^ a) : R) : K) • e' := by
+    rw [Subring.coe_mul, ← hee, mul_smul, smul_inv_smul₀ hc0, Subring.smul_def]
   have hker : LinearMap.ker ψ = maximalIdeal R ^ a := by
     ext r
-    have hee' : e = H e e • e' := by rw [smul_smul, mul_inv_cancel₀ hc0, one_smul]
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero, Submodule.mem_submoduleOf, hL, hϖ.maximalIdeal_eq,
-      Ideal.span_singleton_pow, ← Ideal.span_singleton_mul_left_unit u.isUnit,
-      Ideal.mem_span_singleton', Submodule.mem_span_singleton]
+    rw [LinearMap.mem_ker, hψ0, hpow, Ideal.mem_span_singleton', Submodule.mem_span_singleton]
     refine exists_congr fun s ↦ ?_
-    rw [hφ, hee', Subring.smul_def, Subring.smul_def, smul_smul, hee, ← Subring.coe_mul]
+    rw [hs, Subring.smul_def]
     exact ⟨fun h ↦ Subtype.ext (smul_left_injective K he'0 h), fun h ↦ by rw [h]⟩
   let f : L.DiscriminantModule ≃ₗ[R] ∀ _ : Unit, R ⧸ maximalIdeal R ^ a :=
     (ψ.quotKerEquivOfSurjective hψ).symm.trans <| (Submodule.quotEquivOfEq _ _ hker).trans
@@ -232,23 +280,6 @@ example (h : L.fundamentalInvariants = {0, 1, 1}) :
     L.valuation = 2 ∧ L.type = 2 ∧ L.IsVertex := by
   rw [valuation_def, type_def, isVertex_iff, h]
   decide
-
-/-- **Transport along an isometry** preserves the fundamental invariants. -/
-@[simp]
-theorem fundamentalInvariants_map {W : Type*} [AddCommGroup W] [Module K W]
-    {G : W →ₛₗ[starRingEnd K] W →ₗ[K] K} (e : V ≃ₗ[K] W) (he : ∀ x y, G (e x) (e y) = H x y) :
-    (L.map e he).fundamentalInvariants = L.fundamentalInvariants := by
-  -- `e` maps `L^∨` onto the dual of the transported lattice and `L` onto its carrier.
-  let g : L.dual ≃ₗ[R] (L.map e he).dual := ((e.restrictScalars R).submoduleMap L.dual).trans
-    (LinearEquiv.ofEq _ _ (L.dual_map e he).symm)
-  have hg (y : (L.map e he).dual) : (g.symm y : V) = e.symm y := rfl
-  have hmap : (L.carrier.submoduleOf L.dual).map (g : L.dual →ₗ[R] (L.map e he).dual) =
-      (L.map e he).carrier.submoduleOf (L.map e he).dual := by
-    ext ⟨x, hx⟩
-    rw [Submodule.mem_submoduleOf, mem_carrier_map_iff, Submodule.mem_map_equiv,
-      Submodule.mem_submoduleOf, hg]
-  rw [fundamentalInvariants_def, fundamentalInvariants_def, e.finrank_eq,
-    elementaryDivisors_congr (Submodule.Quotient.equiv _ _ g hmap)]
 
 variable [IsFractionRing R K] {L}
 

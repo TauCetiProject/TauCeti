@@ -11,13 +11,13 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.FiniteLength
 import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.RingTheory.HopkinsLevitzki
-import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.Length
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.Hall.Threshold
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.Length
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Kernel
 import TauCeti.RingTheory.Length.SMulTop
@@ -47,8 +47,8 @@ Every module of finite length has such a decomposition, so its elementary diviso
 well-defined multiset `TauCeti.IsDiscreteValuationRing.elementaryDivisors R M`, with sum the length
 of `M`, cardinality the minimal number of generators of `M`, and `#M = Q ^ (∑ e i)` when the
 residue field has `Q` elements. Since `𝔪` rather than a uniformizer enters the definition, it does
-not depend on a choice of uniformizer. These are the fundamental invariants of a lattice `L` with
-respect to its dual, read off the discriminant module `L^∨ / L`.
+not depend on a choice of uniformizer. The positive fundamental invariants of a lattice `L` with
+respect to its dual are the elementary divisors of the discriminant module `L^∨ / L`.
 
 The elementary divisors grow along injections. For a module `X` of finite length, `X ⧸ 𝔪 X` and
 the socle `X[ϖ]` have the same length, the kernel and the cokernel of multiplication by a
@@ -94,6 +94,8 @@ self-dual Kolyvagin-system bounds of Castella, Grossi, Lee and Skinner.
   length decomposes with its elementary divisors as exponents.
 * `TauCeti.IsDiscreteValuationRing.exists_monotone_linearEquiv_pi_quotient_pow`: the same with `n`
   nondecreasing exponents, padded with zeros, for any `n` at least the number of generators.
+* `TauCeti.IsDiscreteValuationRing.eq_of_monotone_of_linearEquiv`: these `n` nondecreasing
+  exponents are unique, padded zeros included.
 * `TauCeti.IsDiscreteValuationRing.length_eq_sum_elementaryDivisors`,
   `TauCeti.IsDiscreteValuationRing.card_elementaryDivisors` and
   `TauCeti.IsDiscreteValuationRing.natCard_eq_pow_sum_elementaryDivisors`: length, minimal number
@@ -339,16 +341,37 @@ noncomputable def elementaryDivisors : Multiset ℕ :=
 
 variable {R M}
 
+/-- **Characterisation of the elementary divisors.** If `M ≃ ∏ i, R ⧸ 𝔪 ^ e i` for some positive
+exponents `e`, then the elementary divisors of `M` are the exponents of some such decomposition. -/
+theorem elementaryDivisors_spec (h : ∃ (n : ℕ) (e : Fin n → ℕ), (∀ i, 0 < e i) ∧
+      Nonempty (M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i)) :
+    ∃ (n : ℕ) (e : Fin n → ℕ), (∀ i, 0 < e i) ∧ univ.val.map e = elementaryDivisors R M ∧
+      Nonempty (M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) := by
+  classical
+  have h' : ∃ s : Multiset ℕ, ∃ (n : ℕ) (e : Fin n → ℕ), (∀ i, 0 < e i) ∧
+      univ.val.map e = s ∧ Nonempty (M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) :=
+    let ⟨n, e, he, hf⟩ := h
+    ⟨_, n, e, he, rfl, hf⟩
+  simpa only [elementaryDivisors, h', ↓reduceDIte] using h'.choose_spec
+
+/-- Without a decomposition `M ≃ ∏ i, R ⧸ 𝔪 ^ e i` with positive exponents, `M` has no elementary
+divisors. -/
+theorem elementaryDivisors_eq_zero_of_not (h : ¬∃ (n : ℕ) (e : Fin n → ℕ), (∀ i, 0 < e i) ∧
+      Nonempty (M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i)) :
+    elementaryDivisors R M = 0 := by
+  classical
+  rw [elementaryDivisors, dite_eq_right_iff]
+  exact fun ⟨_, n, e, he, _, hf⟩ ↦ absurd ⟨n, e, he, hf⟩ h
+
 /-- The elementary divisors are positive. -/
 theorem pos_of_mem_elementaryDivisors {a : ℕ} (ha : a ∈ elementaryDivisors R M) : 0 < a := by
-  classical
-  rw [elementaryDivisors] at ha
-  split_ifs at ha with h
-  · obtain ⟨n, e, he, hs, -⟩ := h.choose_spec
+  by_cases h : ∃ (n : ℕ) (e : Fin n → ℕ), (∀ i, 0 < e i) ∧
+      Nonempty (M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i)
+  · obtain ⟨n, e, he, hs, -⟩ := elementaryDivisors_spec h
     rw [← hs] at ha
     obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 ha
     exact he i
-  · simp at ha
+  · simp [elementaryDivisors_eq_zero_of_not h] at ha
 
 /-- Isomorphic modules have the same elementary divisors. -/
 theorem elementaryDivisors_congr {N : Type*} [AddCommGroup N] [Module R N] (f : M ≃ₗ[R] N) :
@@ -363,22 +386,25 @@ theorem elementaryDivisors_congr {N : Type*} [AddCommGroup N] [Module R N] (f : 
   simp only [elementaryDivisors, h]
 
 /-- A trivial module has no elementary divisors. -/
+@[simp]
 theorem elementaryDivisors_eq_zero_of_subsingleton [Subsingleton M] :
     elementaryDivisors R M = 0 := by
-  classical
-  rw [elementaryDivisors]
-  split_ifs with h
-  · obtain ⟨n, e, he, hs, ⟨f⟩⟩ := h.choose_spec
-    rw [← hs]
-    -- A nonempty product of the nontrivial modules `R ⧸ 𝔪 ^ e i` cannot be trivial.
-    rcases n with _ | n
-    · simp
-    · have : Nontrivial (R ⧸ maximalIdeal R ^ e 0) := Ideal.Quotient.nontrivial_iff.2
-        (ne_top_of_le_ne_top (maximalIdeal.isMaximal R).ne_top (Ideal.pow_le_self (he 0).ne'))
-      obtain ⟨x, hx⟩ := exists_ne (0 : R ⧸ maximalIdeal R ^ e 0)
-      exact absurd (congr_fun (f.symm.injective (Subsingleton.elim _ _) :
-        Pi.single (M := fun i ↦ R ⧸ maximalIdeal R ^ e i) 0 x = 0) 0) (by simpa using hx)
-  · rfl
+  -- `M` is the empty product, and a nonempty product of the nontrivial modules `R ⧸ 𝔪 ^ e i`
+  -- cannot be trivial.
+  obtain ⟨n, e, he, hs, ⟨f⟩⟩ := elementaryDivisors_spec (R := R) (M := M)
+    ⟨0, finZeroElim, finZeroElim, ⟨LinearEquiv.ofSubsingleton _ _⟩⟩
+  rcases n with _ | n
+  · simp [← hs]
+  · have : Nontrivial (R ⧸ maximalIdeal R ^ e 0) := Ideal.Quotient.nontrivial_iff.2
+      (ne_top_of_le_ne_top (maximalIdeal.isMaximal R).ne_top (Ideal.pow_le_self (he 0).ne'))
+    obtain ⟨x, hx⟩ := exists_ne (0 : R ⧸ maximalIdeal R ^ e 0)
+    exact absurd (congr_fun (f.symm.injective (Subsingleton.elim _ _) :
+      Pi.single (M := fun i ↦ R ⧸ maximalIdeal R ^ e i) 0 x = 0) 0) (by simpa using hx)
+
+/-- The quotient by the zeroth power of an ideal is trivial. -/
+private theorem subsingleton_quotient_pow_zero {S : Type*} [CommRing S] (I : Ideal S) :
+    Subsingleton (S ⧸ I ^ 0) :=
+  Ideal.Quotient.subsingleton_iff.mpr (by rw [pow_zero, Ideal.one_eq_top])
 
 end Def
 
@@ -394,52 +420,18 @@ private theorem map_eq_map_of_linearEquiv {n n' : ℕ} {e : Fin n → ℕ} {e' :
   conv_rhs => rw [← Multiset.map_univ_val_equiv σ, Multiset.map_map]
   exact Multiset.map_congr rfl fun i _ ↦ hσ i
 
-/-- Discarding the trivial factors `R ⧸ 𝔪 ^ 0` of a finite product `∏ i, R ⧸ 𝔪 ^ e i`. -/
-private theorem exists_linearEquiv_pi_pos {ι : Type*} [Fintype ι] (e : ι → ℕ) :
-    ∃ (n : ℕ) (e' : Fin n → ℕ), (∀ i, 0 < e' i) ∧
-      univ.val.map e' = (univ.val.map e).filter (0 < ·) ∧
-      Nonempty ((∀ i, R ⧸ maximalIdeal R ^ e i) ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e' i) := by
-  classical
-  let s := {i : ι // 0 < e i}
-  have _ : ∀ i : {i : ι // ¬0 < e i}, Unique (R ⧸ maximalIdeal R ^ e i.val) := fun i ↦
-    @Unique.mk' _ ⟨0⟩ (Ideal.Quotient.subsingleton_iff.mpr (by
-      rw [Nat.eq_zero_of_not_pos i.property, pow_zero, Ideal.one_eq_top]))
-  let g : (∀ i, R ⧸ maximalIdeal R ^ e i) ≃ₗ[R]
-      ∀ j : Fin (Fintype.card s), R ⧸ maximalIdeal R ^ e ((Fintype.equivFin s).symm j).val :=
-    (LinearEquiv.piEquivPiSubtypeProd R (fun i ↦ 0 < e i) fun i ↦ R ⧸ maximalIdeal R ^ e i).trans <|
-      LinearEquiv.prodUnique.trans (LinearEquiv.piCongrLeft R
-        (fun i : s ↦ R ⧸ maximalIdeal R ^ e i.val) (Fintype.equivFin s).symm).symm
-  refine ⟨Fintype.card s, fun j ↦ e ((Fintype.equivFin s).symm j).val,
-    fun j ↦ ((Fintype.equivFin s).symm j).property, ?_, ⟨g⟩⟩
-  rw [show (fun j ↦ e ((Fintype.equivFin s).symm j).val) =
-      (fun i : s ↦ e i.val) ∘ (Fintype.equivFin s).symm from rfl,
-    ← Multiset.map_map (fun i : s ↦ e i.val), Multiset.map_univ_val_equiv, Multiset.filter_map,
-    show (fun i : s ↦ e i.val) = e ∘ Subtype.val from rfl, ← Multiset.map_map]
-  congr 1
-  have h := congrArg Finset.val (Finset.subtype_map (s := (univ : Finset ι)) (fun i ↦ 0 < e i))
-  rwa [Finset.map_val, Finset.subtype_univ, Finset.filter_val] at h
-
 /-- **Uniqueness of the elementary divisors.** If `M ≃ ∏ i, R ⧸ 𝔪 ^ e i` for a finite family of
 exponents, then the elementary divisors of `M` are the positive exponents `e i`, counted with
 multiplicity. -/
 theorem elementaryDivisors_eq_of_linearEquiv {ι : Type*} [Fintype ι] {e : ι → ℕ}
     (f : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) :
     elementaryDivisors R M = (univ.val.map e).filter (0 < ·) := by
-  classical
-  obtain ⟨n, e', he', hs, ⟨g⟩⟩ := exists_linearEquiv_pi_pos (R := R) e
-  have h : ∃ s : Multiset ℕ, ∃ (n : ℕ) (e : Fin n → ℕ), (∀ i, 0 < e i) ∧
-      univ.val.map e = s ∧ Nonempty (M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) :=
-    ⟨_, n, e', he', rfl, ⟨f.trans g⟩⟩
-  simp only [elementaryDivisors, h, ↓reduceDIte]
-  obtain ⟨m, d, hd, hds, ⟨k⟩⟩ := h.choose_spec
+  have := subsingleton_quotient_pow_zero (maximalIdeal R)
+  obtain ⟨n, e', he', hs, ⟨g⟩⟩ :=
+    TauCeti.Module.exists_linearEquiv_pi_pos R (fun k ↦ R ⧸ maximalIdeal R ^ k) e
+  obtain ⟨m, d, hd, hds, ⟨k⟩⟩ := elementaryDivisors_spec ⟨n, e', he', ⟨f.trans g⟩⟩
   rw [← hds, ← hs]
   exact map_eq_map_of_linearEquiv hd he' k (f.trans g)
-
-/-- A discrete valuation ring does not have finite length over itself. -/
-private theorem length_self_eq_top : length R R = ⊤ := by
-  by_contra h
-  rw [← ne_eq, length_ne_top_iff, ← isArtinianRing_iff_isFiniteLength] at h
-  exact _root_.IsDiscreteValuationRing.not_isField R (IsArtinianRing.isField_of_isDomain R)
 
 /-- **Structure of modules of finite length over a discrete valuation ring.** A module of finite
 length is a finite product `∏ i, R ⧸ 𝔪 ^ e i` whose exponents are its elementary divisors. -/
@@ -452,15 +444,13 @@ theorem exists_linearEquiv_pi_elementaryDivisors (hM : IsFiniteLength R M) :
   -- The free part vanishes, since `R` does not have finite length.
   obtain rfl : n = 0 := by
     by_contra hn
-    have hle := length_le_of_injective ((f.symm.toLinearMap.comp (LinearMap.inl R _ _)).comp
-      (LinearMap.single R (fun _ ↦ R) ⟨0, Nat.pos_of_ne_zero hn⟩))
-      (f.symm.injective.comp (LinearMap.inl_injective.comp fun _ _ h ↦ Pi.single_injective _ h))
-    rw [length_self_eq_top, top_le_iff] at hle
-    exact (length_ne_top_iff.2 hM) hle
-  have hspan (k : ℕ) : (R ∙ ϖ ^ k : Submodule R R) = maximalIdeal R ^ k := by
-    rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.submodule_span_eq]
+    exact length_ne_top_iff.2 hM (_root_.IsDiscreteValuationRing.length_eq_top_of_injective
+      (f := (f.symm.toLinearMap.comp (LinearMap.inl R _ _)).comp
+        (LinearMap.single R (fun _ ↦ R) ⟨0, Nat.pos_of_ne_zero hn⟩))
+      (f.symm.injective.comp (LinearMap.inl_injective.comp fun _ _ h ↦ Pi.single_injective _ h)))
   let g : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i := f.trans <| LinearEquiv.uniqueProd.trans <|
-    LinearEquiv.piCongrRight fun i ↦ quotEquivOfEq _ _ (hspan (e i))
+    LinearEquiv.piCongrRight fun i ↦ quotEquivOfEq _ _
+      (Ideal.submodule_span_eq.trans (hϖ.span_pow_eq_maximalIdeal_pow (e i)))
   refine ⟨m, e, ?_, ⟨g⟩⟩
   rw [elementaryDivisors_eq_of_linearEquiv g, eq_comm, Multiset.filter_eq_self]
   simp [he]
@@ -502,15 +492,45 @@ theorem exists_monotone_linearEquiv_pi_quotient_pow (hM : IsFiniteLength R M) {n
       Fintype.card_fin] at hn
   -- Pad with `n - m` trivial factors `R ⧸ 𝔪 ^ 0`, then sort the exponents.
   let A : Fin m ⊕ Fin (n - m) → ℕ := Sum.elim d 0
-  have h0 : Unique (R ⧸ maximalIdeal R ^ (0 : ℕ)) :=
-    @Unique.mk' _ ⟨0⟩ (Ideal.Quotient.subsingleton_iff.mpr (by rw [pow_zero, Ideal.one_eq_top]))
-  have (t : Fin (n - m)) : Unique (R ⧸ maximalIdeal R ^ A (Sum.inr t)) := h0
+  have h0 := subsingleton_quotient_pow_zero (maximalIdeal R)
+  -- The padding factors `R ⧸ 𝔪 ^ A (inr t)` are `R ⧸ 𝔪 ^ 0` by definition of `A = Sum.elim d 0`.
+  have (t : Fin (n - m)) : Unique (R ⧸ maximalIdeal R ^ A (Sum.inr t)) :=
+    @uniqueOfSubsingleton _ h0 0
   let g : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ A i := f.trans <| LinearEquiv.prodUnique.symm.trans
     (LinearEquiv.sumPiEquivProdPi R _ _ fun i ↦ R ⧸ maximalIdeal R ^ A i).symm
   let τ : Fin n ≃ Fin m ⊕ Fin (n - m) := (finSumFinEquiv.trans (finCongr (by omega))).symm
   let σ := Tuple.sort (A ∘ τ)
   exact ⟨A ∘ τ ∘ σ, Tuple.monotone_sort (A ∘ τ),
     ⟨g.trans (LinearEquiv.piCongrLeft R (fun i ↦ R ⧸ maximalIdeal R ^ A i) (σ.trans τ)).symm⟩⟩
+
+/-- The zero members of a multiset of natural numbers, as many as its nonpositive members. -/
+private theorem filter_not_pos_eq_replicate (s : Multiset ℕ) :
+    s.filter (¬0 < ·) =
+      Multiset.replicate (Multiset.card s - Multiset.card (s.filter (0 < ·))) 0 := by
+  have hc := congrArg Multiset.card (Multiset.filter_add_not (0 < ·) s)
+  rw [Multiset.card_add] at hc
+  rw [← hc, Nat.add_sub_cancel_left]
+  exact Multiset.eq_replicate_card.2 fun b hb ↦ by simpa using (Multiset.mem_filter.1 hb).2
+
+/-- **Uniqueness of the ordered exponents, padded zeros included.** If
+`M ≃ ∏ i : Fin n, R ⧸ 𝔪 ^ e i` and `M ≃ ∏ i : Fin n, R ⧸ 𝔪 ^ e' i` with `e` and `e'`
+nondecreasing, then `e = e'`. -/
+theorem eq_of_monotone_of_linearEquiv {n : ℕ} {e e' : Fin n → ℕ} (he : Monotone e)
+    (he' : Monotone e') (f : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i)
+    (f' : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e' i) :
+    e = e' := by
+  have h := (elementaryDivisors_eq_of_linearEquiv f).symm.trans
+    (elementaryDivisors_eq_of_linearEquiv f')
+  -- The multisets of exponents agree: their positive members are the elementary divisors, and the
+  -- others are zeros, as many on both sides.
+  have hm : univ.val.map e = univ.val.map e' := by
+    rw [← Multiset.filter_add_not (0 < ·) (univ.val.map e),
+      ← Multiset.filter_add_not (0 < ·) (univ.val.map e'), filter_not_pos_eq_replicate,
+      filter_not_pos_eq_replicate, h]
+    simp
+  rw [Fin.univ_val_map, Fin.univ_val_map, Multiset.coe_eq_coe] at hm
+  exact List.ofFn_injective
+    (hm.eq_of_sortedLE (List.sortedLE_ofFn_iff.2 he) (List.sortedLE_ofFn_iff.2 he'))
 
 /-- A module of finite length has no elementary divisors exactly when it is trivial. -/
 theorem elementaryDivisors_eq_zero_iff (hM : IsFiniteLength R M) :
@@ -524,13 +544,7 @@ elements, a module of finite length has `Q ^ (∑ e i)` elements, the sum runnin
 elementary divisors. When the residue field is infinite both sides are `0` unless `M` is
 trivial. -/
 theorem natCard_eq_pow_sum_elementaryDivisors (hM : IsFiniteLength R M) :
-    Nat.card M = Nat.card (R ⧸ maximalIdeal R) ^ (elementaryDivisors R M).sum := by
-  obtain ⟨n, e, he, ⟨f⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
-  have hcard (k : ℕ) : Nat.card (R ⧸ maximalIdeal R ^ k) = Nat.card (R ⧸ maximalIdeal R) ^ k := by
-    simpa only [cardQuot_apply] using
-      cardQuot_pow_of_prime (_root_.IsDiscreteValuationRing.not_a_field R) (i := k)
-  rw [Nat.card_congr f.toEquiv, Nat.card_pi, ← he, ← Finset.sum_eq_multiset_sum,
-    ← Finset.prod_pow_eq_pow_sum]
-  exact Finset.prod_congr rfl fun i _ ↦ hcard (e i)
+    Nat.card M = Nat.card (R ⧸ maximalIdeal R) ^ (elementaryDivisors R M).sum :=
+  TauCeti.natCard_eq_pow_of_length_eq (length_eq_sum_elementaryDivisors hM)
 
 end TauCeti.IsDiscreteValuationRing
