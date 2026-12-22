@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Dynamics.Ergodic.InducedMap
+import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Data.ENat.ENNReal
 
 /-!
@@ -50,6 +51,9 @@ the level decomposition
   `B = univ` of `TauCeti.measure_eq_sum_preimage_firstEntrySet_inter_add`.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure_iUnion_preimage`.
 * `TauCeti.measure_eq_tsum_lt_positiveReturnTime_inter_preimage`: the level decomposition.
+* `TauCeti.lintegral_eq_tsum_lt_positiveReturnTime`: integration over the excursions from `A`.
+* `TauCeti.lintegral_mul_positiveReturnTime_of_invariant`: Kac's formula with an invariant density,
+  `∫⁻ x in A, f x * positiveReturnTime T A x ∂μ = ∫⁻ x, f x ∂μ` for `f ∘ T = f`.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure_univ`,
   `TauCeti.lintegral_positiveReturnTime_eq_one`, `TauCeti.kac_return_time_integral`.
 
@@ -242,5 +246,51 @@ theorem kac_return_time_integral [IsProbabilityMeasure μ] (hT : Ergodic T μ)
   refine ⟨hfin.mono fun x hx ↦ by simpa using hx.ne, integrable_toReal_of_lintegral_ne_top
     hm.aemeasurable (by simp [hint]), ?_⟩
   rw [integral_toReal hm.aemeasurable hfin, hint, ENNReal.toReal_one]
+
+/-- **Integration over the excursions from `A`.** For a measure-preserving map `T` of a finite
+measure space and a measurable set `A` whose forward saturation has full measure, the integral of
+`f` is the sum over `k` of the integrals of `f ∘ T^[k]` over the points of `A` whose return time
+exceeds `k`. -/
+theorem lintegral_eq_tsum_lt_positiveReturnTime [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
+    (hA : MeasurableSet A) (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ) {f : X → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ x, f x ∂μ =
+      ∑' k : ℕ, ∫⁻ x in {x | (k : ℕ∞) < positiveReturnTime T A x} ∩ A, f (T^[k] x) ∂μ := by
+  have hμ : μ = Measure.sum fun k : ℕ ↦
+      (μ.restrict ({x | (k : ℕ∞) < positiveReturnTime T A x} ∩ A)).map T^[k] := by
+    ext E hE
+    rw [Measure.sum_apply _ hE,
+      measure_eq_tsum_lt_positiveReturnTime_inter_preimage hT hA hsat hE]
+    refine tsum_congr fun k ↦ ?_
+    rw [Measure.map_apply (hT.measurable.iterate k) hE,
+      Measure.restrict_apply (hT.measurable.iterate k hE), inter_comm]
+  conv_lhs => rw [hμ]
+  rw [lintegral_sum_measure]
+  exact tsum_congr fun k ↦ lintegral_map hf (hT.measurable.iterate k)
+
+/-- **Kac's formula with an invariant density.** For a measure-preserving map `T` of a finite
+measure space, a measurable set `A` whose forward saturation has full measure and a measurable
+`T`-invariant `f`, the integral over `A` of `f` times the return time is the integral of `f`. -/
+theorem lintegral_mul_positiveReturnTime_of_invariant [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A)
+    (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ) {f : X → ℝ≥0∞} (hf : Measurable f)
+    (hfT : f ∘ T = f) :
+    ∫⁻ x in A, f x * (positiveReturnTime T A x : ℝ≥0∞) ∂μ = ∫⁻ x, f x ∂μ := by
+  have hiter (k : ℕ) (x : X) : f (T^[k] x) = f x := by
+    induction k generalizing x with
+    | zero => rfl
+    | succ k ih => rw [Function.iterate_succ_apply, ih]; exact congrFun hfT x
+  have hr : Measurable fun x ↦ (positiveReturnTime T A x : ℝ≥0∞) :=
+    (measurable_of_countable _).comp (measurable_positiveReturnTime hT.measurable hA)
+  have hE (k : ℕ) := (measurableSet_lt_positiveReturnTime hT.measurable hA k).inter hA
+  have hdens : ∫⁻ x in A, f x * (positiveReturnTime T A x : ℝ≥0∞) ∂μ =
+      ∫⁻ x in A, (positiveReturnTime T A x : ℝ≥0∞) ∂μ.withDensity f := by
+    rw [restrict_withDensity hA, lintegral_withDensity_eq_lintegral_mul _ hf hr]
+    rfl
+  rw [hdens, lintegral_eq_tsum_lt_positiveReturnTime hT hA hsat hf,
+    lintegral_positiveReturnTime_eq_tsum hT.measurable hA]
+  refine tsum_congr fun k ↦ ?_
+  rw [withDensity_apply _ (hE k)]
+  simp only [hiter]
 
 end TauCeti
