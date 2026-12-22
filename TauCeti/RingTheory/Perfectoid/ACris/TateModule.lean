@@ -49,6 +49,7 @@ variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   (hζ : RingHom.ker (fontaineTheta R p) = Ideal.span {ζ}) (f : O →+* R)
 
 /-- The integral Tate logarithm is natural for maps of untilts. -/
+@[simp]
 theorem ACris.map_tateLogarithm (x : T) :
     ACris.map p hξ hζ f (tateLogarithm p hξ x) =
       tateLogarithm p hζ (TateModule.map (Units.map f.toMonoidHom).toAdditive x) := by
@@ -58,11 +59,9 @@ theorem ACris.map_tateLogarithm (x : T) :
   simp only [toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup]
 
 /-- Changing the generator of the Fontaine kernel preserves the integral Tate logarithm. -/
-@[simp]
 theorem ACris.map_id_tateLogarithm (hη : RingHom.ker (fontaineTheta O p) = Ideal.span {η})
     (x : T) :
     ACris.map p hξ hη (RingHom.id O) (tateLogarithm p hξ x) = tateLogarithm p hη x := by
-  rw [ACris.map_tateLogarithm]
   simp
 
 /-- The rational Tate logarithm into the crystalline plus ring, formed by scalar extension. -/
@@ -78,12 +77,13 @@ theorem rationalTateLogarithm_tmul (a : ℚ_[p]) (x : T) :
 
 /-- On rational Tate periods the crystalline map acts by scalar extension of the
 levelwise map on roots of unity. -/
+@[simp]
 theorem BCrisPlus.map_rationalTateLogarithm (x : ℚ_[p] ⊗[ℤ_[p]] T) :
     BCrisPlus.map p hξ hζ f (rationalTateLogarithm p hξ x) =
       rationalTateLogarithm p hζ
         ((TateModule.mapLinearMap (Units.map f.toMonoidHom).toAdditive).baseChange ℚ_[p] x) := by
   induction x using TensorProduct.inductionOn with
-  | tmul a x => simp [Algebra.smul_def, ACris.map_tateLogarithm]
+  | tmul a x => simp [Algebra.smul_def]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- An isomorphism of untilts preserves the nonzero rational periods used as
@@ -101,12 +101,10 @@ theorem BCrisPlus.mapsTo_nonzero_rationalTateLogarithm (e : O ≃+* R) :
     BCrisPlus.map_id, RingHom.id_apply, map_zero] at he
 
 /-- The rational logarithm is compatible with the change of principal presentation. -/
-@[simp]
 theorem BCrisPlus.map_id_rationalTateLogarithm
     (hη : RingHom.ker (fontaineTheta O p) = Ideal.span {η}) (x : ℚ_[p] ⊗[ℤ_[p]] T) :
     BCrisPlus.map p hξ hη (RingHom.id O) (rationalTateLogarithm p hξ x) =
       rationalTateLogarithm p hη x := by
-  rw [BCrisPlus.map_rationalTateLogarithm]
   simp
 
 variable [IsDomain O] {ε : PreTilt O p} (hε : PreTilt.IsPrimitiveRootSystem ε)

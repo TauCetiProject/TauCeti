@@ -167,6 +167,15 @@ theorem ext_coe_tateModuleProj {x y : PadicTateTwist p K}
       ((TateModule.proj n y : Additive Kˣ).toMul : K)) : x = y :=
   TateModule.ext fun n ↦ tateModuleLevel_ext (h n)
 
+/-- Transport along a monoid homomorphism applies it to each component of the Tate twist. -/
+@[simp↓]
+theorem _root_.MonoidHom.coe_tateModuleProj_map_unitsMap {L : Type*} [CommMonoid L]
+    (f : K →* L) (x : PadicTateTwist p K) (n : ℕ) :
+    ((TateModule.proj n (TateModule.map (Units.map f).toAdditive x) : Additive Lˣ).toMul : L) =
+      f ((TateModule.proj n x : Additive Kˣ).toMul : K) := by
+  simp only [TateModule.proj_map, TateModule.levelMap_apply, MonoidHom.coe_toAdditive,
+    Function.comp_apply, toMul_ofMul, Units.coe_map]
+
 /-- The `n`-th component of `c • x` is the `n`-th component of `x` raised to the residue of `c`
 modulo `p ^ n`. -/
 theorem coe_tateModuleProj_smul [Fact p.Prime] (c : ℤ_[p]) (x : PadicTateTwist p K) (n : ℕ) :

@@ -248,8 +248,7 @@ theorem _root_.AlgEquiv.mapLinearMap_galoisEquiv (g : PadicAlgCl p ≃ₐ[K] Pad
   rw [TateModule.mapLinearMap_apply, LinearMap.smul_apply, LinearMap.id_apply]
   apply PadicTateTwist.ext_coe_tateModuleProj
   intro n
-  simp only [TateModule.proj_map, TateModule.levelMap_apply, MonoidHom.coe_toAdditive,
-    Function.comp_apply, toMul_ofMul, Units.coe_map, RingHom.coe_toMonoidHom,
+  simp only [MonoidHom.coe_tateModuleProj_map_unitsMap, RingHom.coe_toMonoidHom,
     RingEquiv.toRingHom_eq_coe, PadicTateTwist.coe_tateModuleProj_smul]
   apply PadicComplexInt.galoisEquiv_apply_eq_pow_of_pow_eq_one
   rw [← PadicTateTwist.coe_proj, ← Units.val_pow_eq_pow_val,

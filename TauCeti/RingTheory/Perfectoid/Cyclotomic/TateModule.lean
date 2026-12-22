@@ -166,9 +166,8 @@ theorem _root_.RingHom.map_tateModuleEquiv {B : Type*} [CommRing B] [Fact ¬IsUn
         (by rw [untilt_natural, mem_tateSubgroup.mp x.toMul.property, map_one]))) := by
   apply PadicTateTwist.ext_coe_tateModuleProj
   intro n
-  simp only [TateModule.proj_map, TateModule.levelMap_apply, MonoidHom.coe_toAdditive,
-    Function.comp_apply, toMul_ofMul, Units.coe_map, RingHom.coe_toMonoidHom,
-    coe_tateModuleProj_tateModuleEquiv, _root_.PreTilt.coe_toTateSubgroup]
+  simp only [MonoidHom.coe_tateModuleProj_map_unitsMap, RingHom.coe_toMonoidHom,
+    coe_tateModuleProj_tateModuleEquiv, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup]
   rw [← (PreTilt.map p f).map_iterate_frobeniusEquiv_symm p, untilt_natural]
 
 /-- The untilt of the `p ^ n`-th root of the tilt element corresponding to `y` is the `n`-th

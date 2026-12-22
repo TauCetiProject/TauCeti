@@ -387,6 +387,12 @@ theorem mapLinearMap_apply (f : A →+ B) (x : TateModule p A) : mapLinearMap f 
 theorem mapLinearMap_id : mapLinearMap (p := p) (AddMonoidHom.id A) = LinearMap.id :=
   LinearMap.ext fun _ ↦ by simp
 
+/-- Composition of additive homomorphisms induces composition of linear maps on Tate modules. -/
+@[simp]
+theorem mapLinearMap_comp {C : Type*} [AddCommGroup C] (g : B →+ C) (f : A →+ B) :
+    mapLinearMap (p := p) (g.comp f) = (mapLinearMap g).comp (mapLinearMap f) :=
+  LinearMap.ext fun _ ↦ by simp
+
 /-- The linear map induced on Tate modules by an injective homomorphism is injective. -/
 theorem mapLinearMap_injective {f : A →+ B} (hf : Function.Injective f) :
     Function.Injective (mapLinearMap (p := p) f) := by
