@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Idempotents.Basic
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.OfSurjective
 import TauCeti.Algebra.Coalgebra.Comodule.OfSurjective
@@ -255,12 +254,16 @@ private noncomputable def rangeCoact (p : X ⟶ X) :
   (p.hom.rangeRestrict.restrictScalars R).rTensor H ∘ₗ coact ∘ₗ
     (LinearMap.range p.hom).subtype.restrictScalars R
 
+private theorem hom_hom_apply (p : X ⟶ X) (hp : p ≫ p = p) (x : X) :
+    p.hom (p.hom x) = p.hom x := by
+  rw [← LinearMap.comp_apply, ← comp_hom, hp]
+
 private theorem rangeCoact_rangeRestrict (p : X ⟶ X) (hp : p ≫ p = p) (x : X) :
     rangeCoact p (p.hom.rangeRestrict x) =
       (p.hom.rangeRestrict.restrictScalars R).rTensor H (coact x) := by
   have h : p.hom.rangeRestrict.restrictScalars R ∘ₗ p.hom.restrictScalars R =
       p.hom.rangeRestrict.restrictScalars R :=
-    LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun (congrArg Hom.hom hp) x)
+    LinearMap.ext fun x ↦ Subtype.ext (hom_hom_apply p hp x)
   calc rangeCoact p (p.hom.rangeRestrict x)
       = (p.hom.rangeRestrict.restrictScalars R).rTensor H (coact (p.hom x)) := rfl
     _ = _ := by rw [p.map_coact, ← LinearMap.rTensor_comp_apply, h]
@@ -281,11 +284,12 @@ instance instIsIdempotentComplete : IsIdempotentComplete (RelativeHopfModuleCat.
       homMk p.hom.rangeRestrict hr, ?_, hom_ext p.hom.subtype_comp_rangeRestrict⟩
     · intro y
       obtain ⟨x, rfl⟩ := p.hom.surjective_rangeRestrict y
-      rw [hr, ← LinearMap.rTensor_comp_apply]
+      rw [hr, ← LinearMap.rTensor_comp_apply, ← LinearMap.restrictScalars_comp,
+        LinearMap.subtype_comp_rangeRestrict]
       exact p.map_coact x
     · refine hom_ext (LinearMap.ext fun y ↦ Subtype.ext ?_)
       obtain ⟨x, rfl⟩ := p.hom.surjective_rangeRestrict y
-      exact LinearMap.congr_fun (congrArg Hom.hom hp) x
+      exact hom_hom_apply p hp x
 
 end RelativeHopfModuleCat
 

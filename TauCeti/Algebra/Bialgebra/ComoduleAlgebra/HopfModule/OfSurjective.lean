@@ -43,11 +43,6 @@ theorem IsRelativeHopfModule.of_surjective {R H A N P : Type*} [CommSemiring R] 
     obtain ⟨n, rfl⟩ := hr p
     rw [Comodule.tensorCoact_tmul, rTensor_lsmul_tensorCombine_tmul, ← map_smul, h, h,
       coact_smul_eq_tensorSMul]
-    induction coact (R := R) (C := H) a with
-    | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
-    | tmul b x =>
-      induction coact (R := R) (C := H) n with
-      | add y z hy hz => simp only [map_add, hy, hz]
-      | tmul n y => simp
+    exact rTensor_tensorSMul r _ _
 
 end TauCeti

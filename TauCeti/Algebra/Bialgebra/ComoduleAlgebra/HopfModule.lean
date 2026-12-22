@@ -48,7 +48,8 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
 
 * `TauCeti.IsRelativeHopfModule`: an `A`-module with a compatible right `H`-comodule structure.
 * `TauCeti.IsRelativeHopfModule.tensorSMul`: the action `(a ⊗ h) • (n ⊗ h') = a • n ⊗ h h'`, with
-  `TauCeti.IsRelativeHopfModule.coact_smul_eq_tensorSMul`.
+  `TauCeti.IsRelativeHopfModule.coact_smul_eq_tensorSMul`. It commutes with `f ⊗ H` for an
+  `A`-linear map `f` (`TauCeti.IsRelativeHopfModule.rTensor_tensorSMul`).
 * `TauCeti.IsRelativeHopfModule.galoisMap`: the Galois map `A ⊗[B] N → N ⊗[R] H`.
 * `TauCeti.IsRelativeHopfModule.coinvariants`: the `B`-submodule `N^{co H}`.
 * `TauCeti.IsRelativeHopfModule.baseChangeCoinvariantsEquiv`: the descent isomorphism
@@ -158,6 +159,18 @@ theorem rTensor_lsmul_tensorCombine_tmul (x : A ⊗[R] H) (y : N ⊗[R] H) :
       Comodule.tensorCombine = TensorProduct.lift (tensorSMul R H A N) :=
     TensorProduct.ext_fourfold' fun _ _ _ _ ↦ by simp
   exact LinearMap.congr_fun h (x ⊗ₜ y)
+
+/-- The action of `A ⊗[R] H` on `N ⊗[R] H` commutes with `f ⊗ H` for an `A`-linear map `f`. -/
+theorem rTensor_tensorSMul {P : Type*} [AddCommMonoid P] [Module R P] [Module A P]
+    [IsScalarTower R A P] (f : N →ₗ[A] P) (x : A ⊗[R] H) (y : N ⊗[R] H) :
+    (f.restrictScalars R).rTensor H (tensorSMul R H A N x y) =
+      tensorSMul R H A P x ((f.restrictScalars R).rTensor H y) := by
+  induction x with
+  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
+  | tmul a h =>
+    induction y with
+    | add y y' hy hy' => simp only [map_add, hy, hy']
+    | tmul n h' => simp
 
 variable [ComoduleAlgebra R H A] [Comodule R H N] [IsRelativeHopfModule R H A N]
 
