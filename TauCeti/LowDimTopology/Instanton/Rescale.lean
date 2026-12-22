@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Instanton.ReducedHomology
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # Rescaling reducible maps, and the normalization `v = ν / 2`
@@ -194,18 +195,15 @@ theorem reducedBoundaries_rescale (i : ZMod 8) :
 rescaling: both are the same subquotient `Z(I) / B(I)` of the homology. -/
 def reducedHomologyRescaleEquiv (i : ZMod 8) :
     D.reducedHomology i ≃ₗ[R] (D.rescale a b).reducedHomology i :=
-  Submodule.Quotient.equiv _ _ (LinearEquiv.ofEq _ _ (D.reducedCycles_rescale ha hb i).symm) <| by
-    ext ⟨x, hx⟩
-    simp only [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.ofEq_symm, Submodule.subtype_apply, LinearEquiv.coe_ofEq_apply,
-      D.reducedBoundaries_rescale ha hb]
+  Submodule.subquotientEquivOfEq _ _ _ _ (D.reducedBoundaries_rescale ha hb i).symm
+    (D.reducedCycles_rescale ha hb i).symm
 
 /-- The identification `Î(D) ≃ Î(D.rescale a b)` is the identity on classes. -/
 @[simp]
 theorem reducedHomologyRescaleEquiv_mk {i : ZMod 8} (x : D.reducedCycles i) :
     D.reducedHomologyRescaleEquiv ha hb i (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨x, by rw [D.reducedCycles_rescale ha hb i]; exact x.property⟩ :=
-  (rfl)
+  Submodule.subquotientEquivOfEq_mk ..
 
 /-- Under `Î(D) ≃ Î(D.rescale a b)`, the point map of the rescaling is `a b` times the point map
 `u` of `D`. -/
@@ -308,7 +306,7 @@ def reducedHomologyHalfEquiv (i : ZMod 8) : D.reducedHomology i ≃ₗ[R] D.half
 theorem reducedHomologyHalfEquiv_mk {i : ZMod 8} (x : D.reducedCycles i) :
     D.reducedHomologyHalfEquiv i (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨x, by rw [reducedCycles_half]; exact x.property⟩ :=
-  (rfl)
+  D.reducedHomologyRescaleEquiv_mk isUnit_one (isUnit_of_invertible _) x
 
 /-- **`u = 2 v`.** Under the identification of `Î` with the reduced homology of the normalization
 `v = ν / 2`, the point map `u` induced by `ν` is twice the map induced by `v`. -/
