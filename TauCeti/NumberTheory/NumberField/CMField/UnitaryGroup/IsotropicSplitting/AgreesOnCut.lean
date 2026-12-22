@@ -18,6 +18,11 @@ of finite places of the CM field `E` stable under conjugation, with indicator ad
 of `S` (their cuts along `S` are equal) and `X` fixes `k` at every other place, archimedean or
 finite (`X` lies in the stabiliser of `(1, 1 - e_S) k`).
 
+This is the notion used to replace a point `g` by a simpler one in the Siegel-Weil computation of
+the centre coefficients: the cut of `g` along `S` agrees with `g`, agreement survives products and
+line shifts, and a point that agrees with `g` acts on the finite frame as `g` does at `S` and
+trivially elsewhere, so integrality statements about `g` at `S` can be read off from it.
+
 ## Main results
 
 * `TauCeti.IsotropicSplitting.AgreesOnCut.cut_self`: the cut of `g` along `S` agrees with `g`.
@@ -67,7 +72,6 @@ structure AgreesOnCut (X g : adelicUnitaryGroup E s) : Prop where
   mem_frameStabilizer : X ∈ D.frameStabilizer (1, 1 - FiniteAdeleRing.indicatorOne (K := E) S)
 
 variable {D} in
-include hS in
 /-- A finite point supported on `S` fixes the frame of `D` off `S`. -/
 theorem ofFinite_mem_frameStabilizer {h : finiteAdelicUnitaryGroup E n}
     (hh : h ∈ finiteAdelicUnitaryGroup.supportedOn E n S) :
@@ -75,13 +79,12 @@ theorem ofFinite_mem_frameStabilizer {h : finiteAdelicUnitaryGroup E n}
       D.frameStabilizer (1, 1 - FiniteAdeleRing.indicatorOne (K := E) S) := by
   rw [mem_frameStabilizer_iff_smul_mul_eq]
   refine ⟨by simp, ?_⟩
-  rw [adelicUnitaryGroup.coe_ofFinite, ← (finiteAdelicUnitaryGroup.cut_eq_self_iff hS).2 hh,
-    finiteAdelicUnitaryGroup.val_cut]
-  set e := FiniteAdeleRing.indicatorOne (K := E) S
-  have he : IsIdempotentElem e := FiniteAdeleRing.isIdempotentElem_indicatorOne S
+  rw [adelicUnitaryGroup.coe_ofFinite,
+    ← finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hh,
+    IsIdempotentElem.val_cutGL]
+  have he := FiniteAdeleRing.isIdempotentElem_indicatorOne (K := E) S
   simp only [Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul, smul_add, smul_smul]
-  rw [show (1 - e) * e = 0 by rw [sub_mul, one_mul, he.eq, sub_self], he.one_sub.eq,
-    zero_smul, zero_add]
+  rw [he.one_sub_mul_self, he.one_sub.eq, zero_smul, zero_add]
 
 namespace AgreesOnCut
 
@@ -93,16 +96,8 @@ theorem cut_self (g : adelicUnitaryGroup E s) :
   refine ⟨?_, ?_⟩
   · simp only [adelicUnitaryGroup.cut_apply, adelicUnitaryGroup.finitePart_ofFinite,
       finiteAdelicUnitaryGroup.cut_cut, Set.inter_self]
-  · set e := FiniteAdeleRing.indicatorOne (K := E) S
-    have he : IsIdempotentElem e := FiniteAdeleRing.isIdempotentElem_indicatorOne S
-    rw [mem_frameStabilizer_iff_smul_mul_eq]
-    refine ⟨?_, ?_⟩
-    · simp [adelicUnitaryGroup.cut_apply]
-    · simp only [adelicUnitaryGroup.cut_apply, adelicUnitaryGroup.coe_ofFinite,
-        finiteAdelicUnitaryGroup.val_cut, Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul,
-        smul_add, smul_smul]
-      rw [show (1 - e) * e = 0 by rw [sub_mul, one_mul, he.eq, sub_self], he.one_sub.eq,
-        zero_smul, zero_add]
+  · rw [adelicUnitaryGroup.cut_apply]
+    exact ofFinite_mem_frameStabilizer (finiteAdelicUnitaryGroup.cut_mem_supportedOn hS _)
 
 /-- If `X` and `Y` agree with `g` and `h` on `S`, then `X * Y` agrees with `g * h` on `S`. -/
 theorem mul {X Y g h : adelicUnitaryGroup E s} (hX : AgreesOnCut D hS X g)
@@ -147,7 +142,7 @@ theorem finitePart_mul_k {X g : adelicUnitaryGroup E s} (hX : AgreesOnCut D hS X
     simp only [adelicUnitaryGroup.finitePart_cut, finiteAdelicUnitaryGroup.val_cut,
       ← he_def] at h
     simpa only [smul_add, smul_smul, he.eq,
-      show e * (1 - e) = 0 by rw [mul_sub, mul_one, he.eq, sub_self], zero_smul, add_zero] using h
+      he.mul_one_sub_self, zero_smul, add_zero] using h
   -- off `S` it fixes `k`
   have h_off := (D.mem_frameStabilizer_iff_smul_mul_eq.1 hX.mem_frameStabilizer).2
   calc _ = e • (((adelicUnitaryGroup.finitePart E s X : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
