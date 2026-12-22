@@ -276,10 +276,8 @@ theorem lintegral_mul_positiveReturnTime_of_invariant [IsFiniteMeasure μ]
     (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ) {f : X → ℝ≥0∞} (hf : Measurable f)
     (hfT : f ∘ T = f) :
     ∫⁻ x in A, f x * (positiveReturnTime T A x : ℝ≥0∞) ∂μ = ∫⁻ x, f x ∂μ := by
-  have hiter (k : ℕ) (x : X) : f (T^[k] x) = f x := by
-    induction k generalizing x with
-    | zero => rfl
-    | succ k ih => rw [Function.iterate_succ_apply, ih]; exact congrFun hfT x
+  have hiter (k : ℕ) (x : X) : f (T^[k] x) = f x :=
+    congrFun (Function.iterate_invariant hfT k) x
   have hr : Measurable fun x ↦ (positiveReturnTime T A x : ℝ≥0∞) :=
     (measurable_of_countable _).comp (measurable_positiveReturnTime hT.measurable hA)
   have hE (k : ℕ) := (measurableSet_lt_positiveReturnTime hT.measurable hA k).inter hA

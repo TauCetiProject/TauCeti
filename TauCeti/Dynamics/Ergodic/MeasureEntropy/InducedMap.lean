@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Dynamics.Ergodic.InducedMap.Kac
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.LebesgueBochner
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.ShannonMcMillanBreiman.ENNReal
 import TauCeti.InformationTheory.ConditionalLabelEntropy.Countable
 import TauCeti.InformationTheory.PartitionEntropy.Code
+import TauCeti.MeasureTheory.Function.ConditionalLExpectation
+import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 import TauCeti.Probability.Ergodic.PointwiseErgodic
 
 /-!
@@ -166,22 +169,9 @@ private theorem lintegral_mul_ofReal_condExp {m m0 : MeasurableSpace X} {ν : @M
     [IsFiniteMeasure ν] (hm : m ≤ m0) {f : X → ℝ≥0∞} (hf : Measurable[m] f) {g : X → ℝ}
     (hg0 : 0 ≤ g) (hg : Integrable g ν) :
     ∫⁻ x, f x * ENNReal.ofReal (ν[g | m] x) ∂ν = ∫⁻ x, f x * ENNReal.ofReal (g x) ∂ν := by
-  have hf' : Measurable f := hf.mono hm le_rfl
-  have key {r : X → ℝ} (hr : Integrable r ν) :
-      ∫⁻ x, f x * ENNReal.ofReal (r x) ∂ν =
-        ∫⁻ x, f x ∂((ν.withDensity fun x ↦ ENNReal.ofReal (r x)).trim hm) := by
-    rw [lintegral_trim hm hf, lintegral_withDensity_eq_lintegral_mul₀
-      hr.aestronglyMeasurable.aemeasurable.ennreal_ofReal hf'.aemeasurable]
-    exact lintegral_congr fun x ↦ mul_comm _ _
-  rw [key integrable_condExp, key hg]
-  congr 1
-  refine @Measure.ext _ m _ _ fun E hE ↦ ?_
-  rw [trim_measurableSet_eq hm hE, trim_measurableSet_eq hm hE, withDensity_apply _ (hm _ hE),
-    withDensity_apply _ (hm _ hE),
-    ← ofReal_integral_eq_lintegral_ofReal integrable_condExp.integrableOn
-      (ae_restrict_of_ae (condExp_nonneg (.of_forall hg0))),
-    setIntegral_condExp hm hg hE,
-    ofReal_integral_eq_lintegral_ofReal hg.integrableOn (.of_forall hg0)]
+  refine (lintegral_congr_ae ((condLExp_ofReal m hg (.of_forall hg0)).mono fun x hx ↦
+    by rw [hx])).symm.trans
+    (MeasureTheory.lintegral_mul_condLExp hm hg.1.aemeasurable.ennreal_ofReal hf)
 
 variable [MeasurableSpace X] [MeasurableSpace ι] {μ : Measure X}
 
@@ -339,10 +329,8 @@ private theorem lintegral_informationRate_mul (h : Setup μ T A) (hP : Measurabl
       fun x ↦ ENNReal.ofReal (informationRate μ T P x) := by
     ext x
     simp
-  have hiter (k : ℕ) (x : X) : informationRate μ T P (T^[k] x) = informationRate μ T P x := by
-    induction k generalizing x with
-    | zero => rfl
-    | succ k ih => rw [iterate_succ_apply, ih, informationRate_comp_apply]
+  have hiter (k : ℕ) (x : X) : informationRate μ T P (T^[k] x) = informationRate μ T P x :=
+    congrFun (iterate_invariant informationRate_comp k) x
   rw [h.lintegral_mul_meanReturn hg
       (funext fun x ↦ by simp only [comp_apply, inducedMap_def, hiter]),
     h.lintegral_mul_toNat hg hgT,
@@ -394,28 +382,14 @@ private theorem partitionEntropyRate_inducedMap_le (h : Setup μ T A) {α : X �
         gcongr
         exact partitionEntropyRate_le_measureEntropy_of_finite T hP
 
-/-- Every set of excursion labels with values in a finite type is measurable. -/
-private theorem discreteMeasurableSpace_sigma : DiscreteMeasurableSpace (Σ n, Fin n → ι) :=
-  ⟨fun s ↦ MeasurableSpace.measurableSet_iInf.2 fun n ↦ MeasurableSpace.map_def.2
-    (Set.toFinite ((fun w : Fin n → ι ↦ (⟨n, w⟩ : Σ n, Fin n → ι)) ⁻¹' s)).measurableSet⟩
-
+omit [Finite ι] [MeasurableSingletonClass ι] in
 private theorem measurable_excursionLabel (h : Setup μ T A) {ξ : X → ι} (hξ : Measurable ξ) :
     Measurable (excursionLabel T A ξ) := by
-  refine measurable_to_countable' fun ⟨n, w⟩ ↦ ?_
-  have hset : excursionLabel T A ξ ⁻¹' {⟨n, w⟩} =
-      (fun x ↦ (positiveReturnTime T A x).toNat) ⁻¹' {n} ∩
-        iteratedPartitionLabel T ξ n ⁻¹' {w} := by
-    ext x
-    simp only [excursionLabel, mem_preimage, mem_singleton_iff, mem_inter_iff]
-    constructor
-    · intro hx
-      obtain ⟨rfl, hx⟩ := Sigma.mk.inj_iff.1 hx
-      exact ⟨rfl, eq_of_heq hx⟩
-    · rintro ⟨rfl, rfl⟩
-      rfl
-  rw [hset]
-  exact (h.measurable_toNat (measurableSet_singleton n)).inter
-    (measurable_iteratedPartitionLabel h.hT.measurable hξ n (measurableSet_singleton w))
+  have hl : Measurable fun p : ℕ × X ↦
+      (⟨p.1, iteratedPartitionLabel T ξ p.1 p.2⟩ : Σ n, Fin n → ι) :=
+    measurable_from_prod_countable_right fun n ↦ (measurable_sigmaMk n).comp
+      (measurable_iteratedPartitionLabel h.hT.measurable hξ n)
+  exact hl.comp (h.measurable_toNat.prodMk measurable_id)
 
 /-- The excursion label has finite entropy, because the return time has finite mean. -/
 private theorem countablePartitionEntropy_excursionLabel_ne_top (h : Setup μ T A) {ξ : X → ι}
@@ -423,7 +397,6 @@ private theorem countablePartitionEntropy_excursionLabel_ne_top (h : Setup μ T 
   have := h.prob
   have := h.prob_cond
   have := Fintype.ofFinite ι
-  have := discreteMeasurableSpace_sigma (ι := ι)
   refine countablePartitionEntropy_ne_top_of_depth (d := Fintype.card ι + 1) (fun n ↦ ?_)
     (h.measurable_excursionLabel hξ) ?_
   · rw [Fintype.card_fun, Fintype.card_fin]
@@ -440,7 +413,6 @@ private theorem partitionEntropyRate_div_le (h : Setup μ T A) {ξ : X → ι} (
     partitionEntropyRate μ T ξ / μ A ≤ measureEntropy κ[μ, A] (inducedMap T A) := by
   have := h.prob
   have := h.prob_cond
-  have := discreteMeasurableSpace_sigma (ι := ι)
   have hex := h.measurable_excursionLabel hξ
   have hcA : atomInformation (μ A) ≠ ∞ := by simpa using h.hμA
   -- The information functions of the excursion itineraries.
