@@ -77,12 +77,19 @@ variable {σ}
 theorem truncatedExponent_apply (e : σ → Fin q) (i : σ) : truncatedExponent σ q e i = e i :=
   Finsupp.boundedEquivPiFin_symm_apply_coe (fun _ : σ ↦ q) e i
 
+/-- An exponent vector comes from a function `σ → Fin q` if all its exponents are less than `q`.
+This is `mem_range_truncatedExponent_iff` in the normal form of `Set.mem_range`. -/
+@[simp]
+theorem exists_truncatedExponent_eq_iff {d : σ →₀ ℕ} :
+    (∃ e, truncatedExponent σ q e = d) ↔ ∀ i, d i < q := by
+  rw [← Set.mem_range, truncatedExponent, Equiv.asEmbedding_range]
+  exact Iff.rfl
+
 /-- An exponent vector is in the range of `truncatedExponent` if all its exponents are less than
 `q`. -/
 theorem mem_range_truncatedExponent_iff {d : σ →₀ ℕ} :
-    d ∈ Set.range (truncatedExponent σ q) ↔ ∀ i, d i < q := by
-  rw [truncatedExponent, Equiv.asEmbedding_range]
-  exact Iff.rfl
+    d ∈ Set.range (truncatedExponent σ q) ↔ ∀ i, d i < q :=
+  Set.mem_range.trans (exists_truncatedExponent_eq_iff q)
 
 /-- The product of the powers of the variables with the exponents `e` is the monomial with the
 exponent vector of `e`. -/

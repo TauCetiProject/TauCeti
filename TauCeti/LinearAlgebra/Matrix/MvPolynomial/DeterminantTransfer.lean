@@ -209,6 +209,7 @@ def staircaseExponent (n : ℕ) (hq : 0 < q) (a : Fin n × Fin n) : Fin q :=
   if a.1 < a.2 then ⟨q - 1, Nat.sub_lt hq one_pos⟩ else ⟨0, hq⟩
 
 /-- The value of the staircase exponents at a matrix entry. -/
+@[simp]
 theorem staircaseExponent_apply (hq : 0 < q) (a : Fin n × Fin n) :
     staircaseExponent n hq a = if a.1 < a.2 then ⟨q - 1, Nat.sub_lt hq one_pos⟩ else ⟨0, hq⟩ :=
   (rfl)
@@ -218,7 +219,7 @@ private theorem monomial_stair (hq : 0 < q) :
       ∏ j, ∏ i : Fin n, if i < j then X (i, j) ^ (q - 1) else 1 := by
   rw [← prod_X_pow_eq_monomial_truncatedExponent, Fintype.prod_prod_type, Finset.prod_comm]
   refine Finset.prod_congr rfl fun j _ ↦ Finset.prod_congr rfl fun i _ ↦ ?_
-  by_cases h : i < j <;> simp [staircaseExponent, h]
+  by_cases h : i < j <;> simp [h]
 
 private theorem diagonal_mul_stair (hq : 0 < q) :
     ((∏ i : Fin n, X (i, i)) ^ (q - 1) *
@@ -289,7 +290,7 @@ private theorem det_sub_diagonal_mul_stair_mem (hq : 0 < q) :
     (Finset.dvd_prod_of_mem (fun j ↦ X (π j, j)) (Finset.mem_univ j)) _) _) ?_
   rw [X_pow_eq_monomial, monomial_dvd_monomial]
   refine ⟨Or.inr (Finsupp.single_le_iff.mpr ?_), dvd_rfl⟩
-  simp [staircaseExponent, hj]
+  simp [hj]
 
 /-- The transfer of the determinant power fixes the staircase modulo `q`-th powers. -/
 private theorem transfer_det_staircase (hq : 0 < q) (a : Fin n × Fin n → Fin q) :
