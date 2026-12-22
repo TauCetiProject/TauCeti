@@ -31,6 +31,8 @@ For `V = (J, x)` (Gram matrix `J`, adelic frame `x`, signs `s`) over a CM field 
   rational points of the definite group `U(X)` into `R(E)`.
 * `TauCeti.FramedHermitianSpace.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent`:
   for `N ≠ 0`, `r · σ(p(r))⁻¹` is unipotent in the graded coordinates.
+* `TauCeti.FramedHermitianSpace.besselLevi_eq_one_of_mem_besselUnipotent`: `p` is trivial on
+  `U`.
 * `TauCeti.FramedHermitianSpace.ker_besselLevi`: for `N ≠ 0`, the kernel of `p` is `U`.
 * `TauCeti.FramedHermitianSpace.exists_mem_besselUnipotent_mul_besselLeviSection`: for `N ≠ 0`,
   every element of `R(𝔸)` is `u · σ(a)` with `u ∈ U` and `a ∈ U(X)(𝔸)`.
@@ -92,27 +94,22 @@ theorem continuous_besselLevi : Continuous (V.besselLevi Y) :=
 
 /-- The **section** `a ↦ x⁻¹ diag(a, 1) x` of the Levi projection, in graded coordinates. -/
 def besselLeviSection : adelicUnitaryGroup E (1 : X → ℤˣ) →* adelicUnitaryGroup E s :=
-  ((prodEquiv E s).symm.toMonoidHom.comp <| MonoidHom.prodMap
-    ((unitaryGroupOf.frameEquiv V.star_mul_gram_mul_fst).toMonoidHom.comp <|
-      (Y.map _).unitaryGroupEquiv.symm.toMonoidHom.comp <| (gradedInclusion X m _).comp
-        (unitaryEquivOfEq infiniteAdelicUnitaryGroup_one).toMonoidHom)
-    ((MulEquiv.subgroupCongr unitaryGroupOf_one).toMonoidHom.comp <|
-      (unitaryGroupOf.frameEquiv V.star_mul_gram_mul_snd).toMonoidHom.comp <|
-        (Y.map _).unitaryGroupEquiv.symm.toMonoidHom.comp <|
-          (gradedInclusion X m _).comp (unitaryEquivOfEq rfl).toMonoidHom)).comp
+  (V.ofGradedCoords Y).comp <| (MonoidHom.prodMap
+    ((gradedInclusion X m _).comp (unitaryEquivOfEq infiniteAdelicUnitaryGroup_one).toMonoidHom)
+    ((gradedInclusion X m _).comp (unitaryEquivOfEq rfl).toMonoidHom)).comp
     (prodEquiv E 1).toMonoidHom
 
 /-- The infinite graded coordinates of the section at `a` are `diag(a_∞, 1)`. -/
 @[simp] theorem infiniteGradedCoords_besselLeviSection (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
     V.infiniteGradedCoords Y (V.besselLeviSection Y a) = gradedInclusion X m _
       (unitaryEquivOfEq infiniteAdelicUnitaryGroup_one (infinitePart E 1 a)) := by
-  ext : 3; simp [besselLeviSection, mul_assoc]
+  simp [besselLeviSection]
 
 /-- The finite graded coordinates of the section at `a` are `diag(a_f, 1)`. -/
 @[simp] theorem finiteGradedCoords_besselLeviSection (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
     V.finiteGradedCoords Y (V.besselLeviSection Y a) =
       gradedInclusion X m _ (unitaryEquivOfEq rfl (finitePart E 1 a)) := by
-  ext : 3; simp [besselLeviSection, mul_assoc]
+  simp [besselLeviSection]
 
 /-- The section takes values in `R(𝔸)`. -/
 theorem besselLeviSection_mem_besselGroup (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
@@ -138,12 +135,11 @@ theorem besselLeviSection_mem_besselRationalPoints {a : adelicUnitaryGroup E (1 
 /-- The section is continuous. -/
 theorem continuous_besselLeviSection : Continuous (V.besselLeviSection Y) := by
   rw [besselLeviSection, MonoidHom.coe_comp, MonoidHom.coe_comp, MonoidHom.coe_prodMap]
-  refine (prodEquiv E s).symm.continuous.comp ((Continuous.prodMap ?_ ?_).comp
+  refine (V.continuous_ofGradedCoords Y).comp ((Continuous.prodMap ?_ ?_).comp
     (prodEquiv E 1).continuous) <;>
   refine (MonoidHom.continuous_iff_continuous_val_subgroup _).2 ?_ <;>
   simp only [MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulEquiv.subgroupCongr_apply, unitaryGroupOf.coe_frameEquiv, Units.val_mul,
-    Grading.coe_unitaryGroupEquiv_symm, coe_gradedInclusion, coe_unitaryEquivOfEq] <;> fun_prop
+    coe_gradedInclusion, coe_unitaryEquivOfEq] <;> fun_prop
 
 /-- The Levi projection retracts the section. -/
 @[simp] theorem besselLevi_besselLeviSection (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
@@ -191,21 +187,25 @@ theorem exists_mem_besselUnipotent_mul_besselLeviSection (hN : N ≠ 0)
   ⟨_, V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN ⟨g, hg⟩, _,
     (inv_mul_cancel_right _ _).symm⟩
 
+/-- The Levi projection `p : R(𝔸) → U(X)(𝔸)` is trivial on the unipotent subgroup `U`. -/
+theorem besselLevi_eq_one_of_mem_besselUnipotent {r : V.besselGroup Y}
+    (hr : (r : adelicUnitaryGroup E s) ∈ V.besselUnipotent Y) : V.besselLevi Y r = 1 := by
+  -- At each place the graded coordinates of `r` are unipotent, so lie in the kernel of the
+  -- projection to `U(X)`.
+  have h₁ : gradedBesselProj X m _ ⟨_, ((V.mem_besselGroup_iff Y).1 r.property).1⟩ = 1 :=
+    gradedBesselProj_eq_one_of_mem_gradedUnipotent ((V.mem_besselUnipotent_iff Y).1 hr).1
+  have h₂ : gradedBesselProj X m _ ⟨_, ((V.mem_besselGroup_iff Y).1 r.property).2⟩ = 1 :=
+    gradedBesselProj_eq_one_of_mem_gradedUnipotent ((V.mem_besselUnipotent_iff Y).1 hr).2
+  refine (prodEquiv E 1).injective (Prod.ext ?_ ?_) <;> simp [h₁, h₂]
+
 /-- For `N ≠ 0`, the kernel of the Levi projection `p : R(𝔸) → U(X)(𝔸)` is the unipotent
 subgroup `U`. -/
 theorem ker_besselLevi (hN : N ≠ 0) :
     (V.besselLevi Y).ker = (V.besselUnipotent Y).subgroupOf (V.besselGroup Y) := by
   ext r
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_besselUnipotent_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simpa [h] using V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN r
-  -- At each place the graded coordinates of `r` are unipotent, so lie in the kernel of the
-  -- projection to `U(X)`.
-  have h₁ : gradedBesselProj X m _ ⟨_, ((V.mem_besselGroup_iff Y).1 r.property).1⟩ = 1 :=
-    (ker_gradedBesselProj (hN.isUnit.map _).isRegular.left).ge (Subgroup.mem_subgroupOf.2 h.1)
-  have h₂ : gradedBesselProj X m _ ⟨_, ((V.mem_besselGroup_iff Y).1 r.property).2⟩ = 1 :=
-    (ker_gradedBesselProj (hN.isUnit.map _).isRegular.left).ge (Subgroup.mem_subgroupOf.2 h.2)
-  refine (prodEquiv E 1).injective (Prod.ext ?_ ?_) <;> simp [h₁, h₂]
+  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf]
+  refine ⟨fun h ↦ ?_, V.besselLevi_eq_one_of_mem_besselUnipotent Y⟩
+  simpa [h] using V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN r
 
 /-- The Levi projection carries the rational points `R(E)` into the rational points of the
 standard space `I_X`, that is of the definite group `U(X)`. -/

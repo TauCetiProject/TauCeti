@@ -28,7 +28,10 @@ rule `fderiv_smul`, the scalar factor may take values in a normed ring acting on
 not only in the base field.
 
 At a zero of a differentiable scalar factor, continuity of the vector factor suffices for
-Fréchet differentiability of their product, including scalars in a normed algebra.
+Fréchet differentiability of their product, including scalars in a normed algebra; symmetrically,
+at a zero of a differentiable vector factor, continuity of the scalar factor suffices. Applied
+coordinatewise, multiplying each coordinate of a finite product by a factor continuous at the
+origin has there the derivative multiplying the coordinates by the values of the factors.
 
 The dilation `x ↦ a • x` has derivative `a • id` at every point, hence derivative norm
 `‖a‖ ‖id‖` and Jacobian determinant `a ^ n`, where `n` is the dimension.
@@ -37,6 +40,12 @@ The dilation `x ↦ a • x` has derivative `a • id` at every point, hence der
 
 * `HasFDerivWithinAt.smul_of_eq_zero` and `HasFDerivAt.smul_of_eq_zero`: the scalar-multiplication
   rule at a zero of the scalar factor, with only continuity of the vector factor.
+* `HasFDerivWithinAt.smul_of_eq_zero_right` and `HasFDerivAt.smul_of_eq_zero_right`: the
+  scalar-multiplication rule at a zero of the vector factor, with only continuity of the scalar
+  factor.
+* `TauCeti.hasFDerivAt_pi_smul_apply`: multiplying the coordinates of a finite product by factors
+  continuous at the origin has, there, the derivative multiplying them by the values of the
+  factors.
 * `TauCeti.fderiv_smul_apply`: the Leibniz rule for the derivative of a scalar multiple, applied to
   a direction.
 * `TauCeti.norm_fderiv_fun_smul_le`: the Leibniz estimate for the norm of the derivative of a
@@ -85,6 +94,28 @@ theorem _root_.HasFDerivAt.smul_of_eq_zero {c : E → 𝕜'} {c' : E →L[𝕜] 
   rw [← hasFDerivWithinAt_univ]
   exact hc.hasFDerivWithinAt.smul_of_eq_zero hf.continuousWithinAt hc0
 
+/-- At a zero of a vector factor differentiable within the parameter set, the scalar factor need
+only be continuous within that set to differentiate their scalar multiple: the derivative is that of
+the vector factor, multiplied by the value of the scalar factor. Scalars may take values in a normed
+algebra over the base field. -/
+theorem _root_.HasFDerivWithinAt.smul_of_eq_zero_right {c : E → 𝕜'} {f : E → F}
+    {f' : E →L[𝕜] F} {s : Set E} {x : E} (hc : ContinuousWithinAt c s x)
+    (hf : HasFDerivWithinAt f f' s x) (hf0 : f x = 0) :
+    HasFDerivWithinAt (fun y ↦ c y • f y) ((ContinuousLinearMap.lsmul 𝕜 𝕜' (c x)).comp f') s x := by
+  simpa only [Function.comp_apply, ContinuousLinearMap.lsmul_apply] using
+    HasFDerivWithinAt.clm_apply_of_eq_zero
+      ((ContinuousLinearMap.lsmul 𝕜 𝕜' (E := F)).continuous.continuousAt.comp_continuousWithinAt
+        hc) hf hf0
+
+/-- At a zero of a differentiable vector factor, the scalar factor need only be continuous to
+differentiate their scalar multiple: the derivative is that of the vector factor, multiplied by the
+value of the scalar factor. Scalars may take values in a normed algebra over the base field. -/
+theorem _root_.HasFDerivAt.smul_of_eq_zero_right {c : E → 𝕜'} {f : E → F} {f' : E →L[𝕜] F}
+    {x : E} (hc : ContinuousAt c x) (hf : HasFDerivAt f f' x) (hf0 : f x = 0) :
+    HasFDerivAt (fun y ↦ c y • f y) ((ContinuousLinearMap.lsmul 𝕜 𝕜' (c x)).comp f') x := by
+  rw [← hasFDerivWithinAt_univ] at hf ⊢
+  exact hf.smul_of_eq_zero_right hc.continuousWithinAt hf0
+
 /-- **The Leibniz rule for the directional derivative of a scalar multiple.** The derivative of
 `c • f` at `x` in the direction `e` is `c x` times that of `f`, plus that of `c` times `f x`. -/
 theorem fderiv_smul_apply {c : E → 𝕜'} {f : E → F} {x : E} (hc : DifferentiableAt 𝕜 c x)
@@ -102,6 +133,26 @@ theorem norm_fderiv_fun_smul_le {c : E → 𝕜} {f : E → F} {x : E}
   rw [norm_smul, ContinuousLinearMap.norm_smulRight_apply]
 
 end Leibniz
+
+section CoordinatewiseScaling
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {𝕜' : Type*} [NormedRing 𝕜']
+  [NormedAlgebra 𝕜 𝕜'] {κ : Type*} [Finite κ] {F : κ → Type*} [∀ k, NormedAddCommGroup (F k)]
+  [∀ k, NormedSpace 𝕜 (F k)] [∀ k, Module 𝕜' (F k)] [∀ k, IsBoundedSMul 𝕜' (F k)]
+  [∀ k, IsScalarTower 𝕜 𝕜' (F k)]
+
+/-- **Coordinatewise scaling by continuous factors.** Multiplying the `k`-th coordinate of a finite
+product by a scalar factor `g k`, merely continuous at the origin, has at the origin the derivative
+that multiplies the `k`-th coordinate by `g k 0`. -/
+theorem hasFDerivAt_pi_smul_apply {g : κ → (∀ k, F k) → 𝕜'} (hg : ∀ k, ContinuousAt (g k) 0) :
+    HasFDerivAt (fun y k ↦ g k y • y k)
+      (ContinuousLinearMap.piMap fun k ↦ ContinuousLinearMap.lsmul 𝕜 𝕜' (g k 0)) 0 := by
+  have := Fintype.ofFinite κ
+  refine hasFDerivAt_pi'' fun k ↦ ?_
+  rw [ContinuousLinearMap.piMap, ContinuousLinearMap.proj_pi]
+  exact (hasFDerivAt_apply k 0).smul_of_eq_zero_right (hg k) rfl
+
+end CoordinatewiseScaling
 
 section Dilation
 
