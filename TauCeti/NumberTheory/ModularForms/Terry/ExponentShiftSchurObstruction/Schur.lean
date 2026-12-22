@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.Index
+public import TauCeti.LinearAlgebra.Prod
+public import TauCeti.LinearAlgebra.Quotient.Prod
 public import TauCeti.NumberTheory.ModularForms.Terry.ExponentShiftSchurObstruction.Coefficients
 
 /-!
@@ -13,7 +16,13 @@ public import TauCeti.NumberTheory.ModularForms.Terry.ExponentShiftSchurObstruct
 Given the coefficient dictionary of
 `TauCeti.NumberTheory.ModularForms.Terry.ExponentShiftSchurObstruction.Coefficients`, this file
 identifies the shifted principal map with an explicit finite Schur block and computes its kernel,
-cokernel, Fredholm index, range and inverse.
+cokernel, index (`LinearMap.index`), range and inverse.
+
+The Schur block `(x, z) ↦ (x, A x + B z)` is the shear `LinearEquiv.skewProd` composed with
+`LinearMap.id.prodMap B`, so its kernel, cokernel and bijectivity are read off from the product-map
+API (`LinearMap.kerProdMapEquivOfInjective`, `LinearMap.cokerProdMapEquivOfSurjective`,
+`Prod.map_injective`, `Prod.map_surjective`); the shifted principal map is the Schur block
+composed with linear equivalences on both sides, and its results are transported from the block.
 
 The source follows `TauCetiRoadmap/VectorValuedModularFunctions/README.md`, §2.2.
 -/
@@ -21,8 +30,6 @@ The source follows `TauCetiRoadmap/VectorValuedModularFunctions/README.md`, §2.
 public section
 
 namespace TauCeti
-
-open LinearMap
 
 universe u v w x
 
@@ -41,18 +48,21 @@ variable [AddCommGroup Eplus] [Module K Eplus]
 added coordinates.  The common coordinate is unchanged; the new finite coordinates are `A x+B z`.
 -/
 def schurMap (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
-    C × Eminus →ₗ[K] C × Eplus where
-  toFun p := (p.1, A p.1 + B p.2)
-  map_add' p q := by
-    apply Prod.ext
-    · simp
-    · simp only [Prod.fst_add, Prod.snd_add, map_add]
-      abel
-  map_smul' a p := by ext <;> simp
+    C × Eminus →ₗ[K] C × Eplus :=
+  (LinearMap.fst K C Eminus).prod (A.coprod B)
 
 @[simp]
 theorem schurMap_apply (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) (p : C × Eminus) :
-    schurMap A B p = (p.1, A p.1 + B p.2) := by simp [schurMap]
+    schurMap A B p = (p.1, A p.1 + B p.2) := by
+  simp [schurMap]
+
+/-- The Schur block is the shear `(x, y) ↦ (x, y + A x)` composed with `id × B`. -/
+theorem schurMap_eq_skewProd_comp_prodMap (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
+    schurMap A B =
+      ((LinearEquiv.refl K C).skewProd (LinearEquiv.refl K Eplus) A).toLinearMap ∘ₗ
+        LinearMap.id.prodMap B := by
+  refine LinearMap.ext fun p => ?_
+  simp [add_comm]
 
 /-- The actual shifted principal map, constructed from the native coefficient dictionary. -/
 noncomputable def shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
@@ -158,147 +168,69 @@ theorem shiftedPrincipal_apply (D : CoefficientModel K I W) (m : I → ℤ)
             shiftedPrincipal_added_coefficient D m f a
         _ = D.coefficient p.val.fst (p.val.snd + m p.val.fst) f := by rw [hv]
 
-/-- The explicit target shear removing the common-data contribution `A x`. -/
-def targetShear (A : C →ₗ[K] Eplus) : (C × Eplus) ≃ₗ[K] C × Eplus where
-  toFun p := (p.1, p.2 - A p.1)
-  invFun p := (p.1, p.2 + A p.1)
-  map_add' p q := by
-    apply Prod.ext
-    · simp
-    · simp only [Prod.fst_add, Prod.snd_add, map_add]
-      abel
-  map_smul' a p := by ext <;> simp [smul_sub]
-  left_inv p := by ext <;> simp
-  right_inv p := by ext <;> simp
-
-@[simp]
-theorem targetShear_apply (A : C →ₗ[K] Eplus) (p : C × Eplus) :
-    targetShear A p = (p.1, p.2 - A p.1) := by simp [targetShear]
-
-@[simp]
-theorem targetShear_symm_apply (A : C →ₗ[K] Eplus) (p : C × Eplus) :
-    (targetShear A).symm p = (p.1, p.2 + A p.1) := by simp [targetShear]
-
-/-- After the target shear, the shifted principal map is exactly `id × B`. -/
-theorem targetShear_schurMap (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) (p : C × Eminus) :
-    targetShear A (schurMap A B p) = (p.1, B p.2) := by
-  ext <;> simp [schurMap, targetShear]
-
 /-- The kernel of the full block is canonically the kernel of its finite Schur block. -/
-def kerSchurEquiv (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
-    LinearMap.ker (schurMap A B) ≃ₗ[K] LinearMap.ker B where
-  toFun p := ⟨p.val.snd, by
-    have hfst : p.val.fst = 0 := by
-      simpa [schurMap] using congrArg Prod.fst p.property
-    have hsnd := congrArg Prod.snd p.property
-    simpa [schurMap, hfst] using hsnd⟩
-  invFun z := ⟨(0, z.val), by ext <;> simp [schurMap]⟩
-  map_add' p q := rfl
-  map_smul' a p := rfl
-  left_inv p := by
-    apply Subtype.ext
-    have hfst : p.val.fst = 0 := by
-      simpa [schurMap] using congrArg Prod.fst p.property
-    ext <;> simp [hfst]
-  right_inv z := rfl
+noncomputable def kerSchurEquiv (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
+    LinearMap.ker (schurMap A B) ≃ₗ[K] LinearMap.ker B :=
+  (LinearEquiv.ofEq _ _ (by rw [schurMap_eq_skewProd_comp_prodMap, LinearEquiv.ker_comp])).trans
+    (LinearMap.kerProdMapEquivOfInjective (f := LinearMap.id) B Function.injective_id)
 
 @[simp]
 theorem kerSchurEquiv_apply (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
     (p : LinearMap.ker (schurMap A B)) : (kerSchurEquiv A B p).val = p.val.snd := by
-  simp [kerSchurEquiv]
+  rw [kerSchurEquiv, LinearEquiv.trans_apply, LinearMap.coe_kerProdMapEquivOfInjective_apply,
+    LinearEquiv.coe_ofEq_apply]
 
 theorem schurMap_injective_iff (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
     Function.Injective (schurMap A B) ↔ Function.Injective B := by
-  constructor
-  · intro h z z' hz
-    have hp : schurMap A B (0, z) = schurMap A B (0, z') := by
-      ext <;> simp [schurMap, hz]
-    exact congrArg Prod.snd (h hp)
-  · intro h p q hp
-    have hfst : p.1 = q.1 := by
-      simpa [schurMap] using congrArg Prod.fst hp
-    have hsnd := congrArg Prod.snd hp
-    have hB : B p.2 = B q.2 := by
-      simpa [schurMap, hfst] using hsnd
-    exact Prod.ext hfst (h hB)
+  rw [schurMap_eq_skewProd_comp_prodMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    EquivLike.comp_injective, LinearMap.coe_prodMap, LinearMap.id_coe, Prod.map_injective]
+  exact and_iff_right Function.injective_id
 
 theorem schurMap_surjective_iff (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
     Function.Surjective (schurMap A B) ↔ Function.Surjective B := by
-  constructor
-  · intro h y
-    obtain ⟨p, hp⟩ := h (0, y)
-    refine ⟨p.2, ?_⟩
-    have h₁ := congrArg Prod.fst hp
-    have h₂ := congrArg Prod.snd hp
-    simp only [schurMap_apply] at h₁ h₂
-    simpa [h₁] using h₂
-  · intro h p
-    obtain ⟨z, hz⟩ := h (p.2 - A p.1)
-    refine ⟨(p.1, z), ?_⟩
-    ext
-    · rfl
-    · simp [schurMap, hz]
+  rw [schurMap_eq_skewProd_comp_prodMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    EquivLike.comp_surjective, LinearMap.coe_prodMap, LinearMap.id_coe, Prod.map_surjective]
+  exact and_iff_right Function.surjective_id
 
 theorem schurMap_bijective_iff (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
-    Function.Bijective (schurMap A B) ↔ Function.Bijective B := by
-  constructor
-  · rintro ⟨hi, hs⟩
-    exact ⟨(schurMap_injective_iff A B).1 hi, (schurMap_surjective_iff A B).1 hs⟩
-  · rintro ⟨hi, hs⟩
-    exact ⟨(schurMap_injective_iff A B).2 hi, (schurMap_surjective_iff A B).2 hs⟩
+    Function.Bijective (schurMap A B) ↔ Function.Bijective B :=
+  and_congr (schurMap_injective_iff A B) (schurMap_surjective_iff A B)
 
-/-- The constructed shifted principal map is injective exactly when its canonical finite Schur
-block is injective. -/
+/-- The range of the block is the shear image of `C × range B`. -/
+theorem range_schurMap (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
+    LinearMap.range (schurMap A B) =
+      (LinearMap.range (LinearMap.id.prodMap B)).map
+        ((LinearEquiv.refl K C).skewProd (LinearEquiv.refl K Eplus) A).toLinearMap := by
+  rw [schurMap_eq_skewProd_comp_prodMap, LinearMap.range_comp]
+
+/-- The cokernel of the infinite block is canonically the cokernel of the finite Schur block. -/
+noncomputable def cokerSchurEquiv (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
+    ((C × Eplus) ⧸ LinearMap.range (schurMap A B)) ≃ₗ[K] Eplus ⧸ LinearMap.range B :=
+  (Submodule.Quotient.equiv _ _
+      ((LinearEquiv.refl K C).skewProd (LinearEquiv.refl K Eplus) A).symm
+      ((Submodule.map_symm_eq_iff _).2 (range_schurMap A B).symm)).trans
+    (LinearMap.cokerProdMapEquivOfSurjective (f := LinearMap.id) B Function.surjective_id)
+
+/-- The shifted principal map is injective exactly when its canonical finite Schur block is
+injective. -/
 theorem shiftedPrincipal_injective_iff (D : CoefficientModel K I W) (m : I → ℤ) :
     Function.Injective (shiftedPrincipal D m) ↔ Function.Injective (removedToAdded D m) := by
-  constructor
-  · intro h z z' hz
-    let f := (oldCoordinateEquiv D m).symm (0, z)
-    let g := (oldCoordinateEquiv D m).symm (0, z')
-    have hfg : shiftedPrincipal D m f = shiftedPrincipal D m g := by
-      apply (shiftedPrincipalSplit K m).injective
-      rw [shiftedPrincipal_block, shiftedPrincipal_block]
-      ext
-      · simp [f, g]
-      · simp [schurMap, f, g, hz]
-    have := congrArg (oldCoordinateEquiv D m) (h hfg)
-    simpa [f, g] using congrArg Prod.snd this
-  · intro h f g hfg
-    apply (oldCoordinateEquiv D m).injective
-    apply (schurMap_injective_iff (commonToAdded D m) (removedToAdded D m)).2 h
-    rw [← shiftedPrincipal_block, ← shiftedPrincipal_block, hfg]
+  rw [← schurMap_injective_iff (commonToAdded D m), shiftedPrincipal, LinearMap.coe_comp,
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+    EquivLike.comp_injective, EquivLike.injective_comp]
 
-/-- The constructed shifted principal map is surjective exactly when its canonical finite Schur
-block is surjective. -/
+/-- The shifted principal map is surjective exactly when its canonical finite Schur block is
+surjective. -/
 theorem shiftedPrincipal_surjective_iff (D : CoefficientModel K I W) (m : I → ℤ) :
     Function.Surjective (shiftedPrincipal D m) ↔ Function.Surjective (removedToAdded D m) := by
-  constructor
-  · intro h y
-    obtain ⟨f, hf⟩ := h ((shiftedPrincipalSplit K m).symm (0, y))
-    refine ⟨(oldCoordinateEquiv D m f).2, ?_⟩
-    have hs := congrArg (shiftedPrincipalSplit K m) hf
-    rw [shiftedPrincipal_block] at hs
-    have hfst := congrArg Prod.fst hs
-    have hsnd := congrArg Prod.snd hs
-    simp only [LinearEquiv.apply_symm_apply] at hfst hsnd
-    have hx : (oldCoordinateEquiv D m f).1 = 0 := by
-      simpa [schurMap] using hfst
-    simpa [schurMap, hx] using hsnd
-  · intro h q
-    let y := shiftedPrincipalSplit K m q
-    obtain ⟨z, hz⟩ := h (y.2 - commonToAdded D m y.1)
-    refine ⟨(oldCoordinateEquiv D m).symm (y.1, z), ?_⟩
-    apply (shiftedPrincipalSplit K m).injective
-    rw [shiftedPrincipal_block]
-    ext
-    · simp [y]
-    · simp [schurMap, y, hz]
+  rw [← schurMap_surjective_iff (commonToAdded D m), shiftedPrincipal, LinearMap.coe_comp,
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+    EquivLike.comp_surjective, EquivLike.surjective_comp]
 
 /-- Bijectivity of the actual shifted principal map is completely controlled by `B`. -/
 theorem shiftedPrincipal_bijective_iff (D : CoefficientModel K I W) (m : I → ℤ) :
-    Function.Bijective (shiftedPrincipal D m) ↔ Function.Bijective (removedToAdded D m) := by
-  exact and_congr (shiftedPrincipal_injective_iff D m)
-    (shiftedPrincipal_surjective_iff D m)
+    Function.Bijective (shiftedPrincipal D m) ↔ Function.Bijective (removedToAdded D m) :=
+  and_congr (shiftedPrincipal_injective_iff D m) (shiftedPrincipal_surjective_iff D m)
 
 /-- Reindex an equal-size Schur block as an endomorphism of the removed-coordinate space. -/
 noncomputable def squareSchurMap (D : CoefficientModel K I W) (m : I → ℤ)
@@ -311,52 +243,18 @@ noncomputable def schurDeterminant (D : CoefficientModel K I W) (m : I → ℤ)
     (e : RemovedIndex m ≃ AddedIndex m) : K :=
   LinearMap.det (squareSchurMap D m e)
 
-private theorem removedToAdded_bijective_iff_square (D : CoefficientModel K I W)
-    (m : I → ℤ) (e : RemovedIndex m ≃ AddedIndex m) :
-    Function.Bijective (removedToAdded D m) ↔ Function.Bijective (squareSchurMap D m e) := by
-  let E : (AddedIndex m →₀ K) ≃ₗ[K] (RemovedIndex m →₀ K) :=
-    Finsupp.domLCongr e.symm
-  constructor
-  · rintro ⟨hi, hs⟩
-    constructor
-    · exact E.injective.comp hi
-    · intro y
-      obtain ⟨x, hx⟩ := hs (E.symm y)
-      refine ⟨x, ?_⟩
-      change E (removedToAdded D m x) = y
-      rw [hx, E.apply_symm_apply]
-  · rintro ⟨hi, hs⟩
-    constructor
-    · intro x y hxy
-      apply hi
-      change E (removedToAdded D m x) = E (removedToAdded D m y)
-      rw [hxy]
-    · intro y
-      obtain ⟨x, hx⟩ := hs (E y)
-      refine ⟨x, ?_⟩
-      apply E.injective
-      change E (removedToAdded D m x) = E y at hx
-      exact hx
-
 /-- In equal finite dimensions, the actual shifted principal map is bijective exactly when the
 finite Schur determinant is nonzero. -/
 theorem shiftedPrincipal_bijective_iff_schurDeterminant_ne_zero [Finite I]
     (D : CoefficientModel K I W) (m : I → ℤ)
     (e : RemovedIndex m ≃ AddedIndex m) :
     Function.Bijective (shiftedPrincipal D m) ↔ schurDeterminant D m e ≠ 0 := by
-  let fintypeI : Fintype I := Fintype.ofFinite I
-  rw [shiftedPrincipal_bijective_iff, removedToAdded_bijective_iff_square]
-  · let f := squareSchurMap D m e
-    constructor
-    · intro h hdet
-      have hker : LinearMap.ker f = ⊥ := LinearMap.ker_eq_bot.2 h.1
-      exact (LinearMap.det_eq_zero_iff_ker_ne_bot.mp hdet) hker
-    · intro hdet
-      have hker : LinearMap.ker f = ⊥ := by
-        by_contra h
-        exact hdet (LinearMap.det_eq_zero_iff_ker_ne_bot.mpr h)
-      have hi : Function.Injective f := LinearMap.ker_eq_bot.1 hker
-      exact ⟨hi, LinearMap.injective_iff_surjective.mp hi⟩
+  have := Fintype.ofFinite I
+  rw [shiftedPrincipal_bijective_iff,
+    ← EquivLike.comp_bijective (removedToAdded D m) (Finsupp.domLCongr (R := K) e.symm),
+    schurDeterminant, ← isUnit_iff_ne_zero, ← LinearMap.isUnit_iff_isUnit_det,
+    Module.End.isUnit_iff]
+  rfl
 
 theorem removedIndex_false_of_nonnegative (m : I → ℤ) (hm : ∀ i, 0 ≤ m i)
     (e : RemovedIndex m) : False := by
@@ -399,196 +297,54 @@ theorem shiftedPrincipal_bijective_of_isEmpty [IsEmpty I]
 
 /-- The kernel equivalence in the original global function space. -/
 noncomputable def kerShiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I → ℤ) :
-    LinearMap.ker (shiftedPrincipal D m) ≃ₗ[K] LinearMap.ker (removedToAdded D m) where
-  toFun f := ⟨(oldCoordinateEquiv D m f.val).2, by
-    have hs := congrArg (shiftedPrincipalSplit K m) f.property
-    rw [shiftedPrincipal_block] at hs
-    have hx : (oldCoordinateEquiv D m f.val).1 = 0 := by
-      simpa [schurMap] using congrArg Prod.fst hs
-    simpa [schurMap, hx] using congrArg Prod.snd hs⟩
-  invFun z := ⟨(oldCoordinateEquiv D m).symm (0, z.val), by
-    apply (shiftedPrincipalSplit K m).injective
-    rw [shiftedPrincipal_block]
-    simp [schurMap]⟩
-  map_add' f g := by ext; simp
-  map_smul' a f := by ext; simp
-  left_inv f := by
-    apply Subtype.ext
-    apply (oldCoordinateEquiv D m).injective
-    have hs := congrArg (shiftedPrincipalSplit K m) f.property
-    rw [shiftedPrincipal_block] at hs
-    have hx : (oldCoordinateEquiv D m f.val).1 = 0 := by
-      simpa [schurMap] using congrArg Prod.fst hs
-    apply Prod.ext
-    · simpa using hx.symm
-    · simp
-  right_inv z := by ext; simp
+    LinearMap.ker (shiftedPrincipal D m) ≃ₗ[K] LinearMap.ker (removedToAdded D m) :=
+  (LinearEquiv.ofSubmodules (oldCoordinateEquiv D m) _ _
+      (by
+        rw [shiftedPrincipal, LinearEquiv.ker_comp, LinearMap.ker_comp,
+          Submodule.map_comap_eq_of_surjective (oldCoordinateEquiv D m).surjective])).trans
+    (kerSchurEquiv _ _)
 
-/-- The cokernel of a linear map, presented as the quotient by its range. -/
-abbrev Cokernel {M N : Type*} [AddCommGroup M] [Module K M]
-    [AddCommGroup N] [Module K N] (f : M →ₗ[K] N) := N ⧸ LinearMap.range f
-
-private def shearProjection (A : C →ₗ[K] Eplus) : C × Eplus →ₗ[K] Eplus where
-  toFun y := y.2 - A y.1
-  map_add' p q := by simp only [Prod.fst_add, Prod.snd_add, map_add]; abel
-  map_smul' a p := by simp [smul_sub]
-
-private def cokerForward (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
-    Cokernel (schurMap A B) →ₗ[K] Cokernel B :=
-  (LinearMap.range (schurMap A B)).liftQ
-    ((LinearMap.range B).mkQ.comp (shearProjection A)) <| by
-      rintro p ⟨z, rfl⟩
-      simp [shearProjection, schurMap, Submodule.Quotient.mk_eq_zero]
-
-private def cokerBackward (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
-    Cokernel B →ₗ[K] Cokernel (schurMap A B) :=
-  (LinearMap.range B).liftQ
-    ((LinearMap.range (schurMap A B)).mkQ.comp (LinearMap.inr K C Eplus)) <| by
-      rintro y ⟨z, rfl⟩
-      rw [LinearMap.mem_ker]
-      apply (Submodule.Quotient.mk_eq_zero _).2
-      exact ⟨(0, z), by simp [schurMap]⟩
-
-/-- The cokernel of the infinite block is canonically the cokernel of the finite Schur block. -/
-noncomputable def cokerSchurEquiv (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
-    Cokernel (schurMap A B) ≃ₗ[K] Cokernel B :=
-  LinearEquiv.ofLinearMap (cokerForward A B) (cokerBackward A B)
-    (by
-      apply LinearMap.ext
-      intro y
-      obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective (LinearMap.range B) y
-      simp [cokerForward, cokerBackward, shearProjection])
-    (by
-      apply LinearMap.ext
-      intro y
-      obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective (LinearMap.range (schurMap A B)) y
-      apply (Submodule.Quotient.eq _).2
-      refine ⟨(-y.1, 0), ?_⟩
-      rw [schurMap_apply]
-      apply Prod.ext
-      · simp
-      · simp [shearProjection])
-
-private noncomputable def shiftedCokerForward (D : CoefficientModel K I W) (m : I → ℤ) :
-    Cokernel (shiftedPrincipal D m) →ₗ[K] Cokernel (removedToAdded D m) :=
-  (LinearMap.range (shiftedPrincipal D m)).liftQ
-    ((LinearMap.range (removedToAdded D m)).mkQ.comp <|
-      (shearProjection (commonToAdded D m)).comp
-        (shiftedPrincipalSplit K m).toLinearMap) <| by
-      rintro q ⟨f, rfl⟩
-      rw [LinearMap.mem_ker]
-      apply (Submodule.Quotient.mk_eq_zero _).2
-      refine ⟨(oldCoordinateEquiv D m f).2, ?_⟩
-      change removedToAdded D m (oldCoordinateEquiv D m f).2 =
-        shearProjection (commonToAdded D m)
-          (shiftedPrincipalSplit K m (shiftedPrincipal D m f))
-      rw [shiftedPrincipal_block]
-      simp [shearProjection, schurMap]
-
-private noncomputable def shiftedCokerBackward (D : CoefficientModel K I W) (m : I → ℤ) :
-    Cokernel (removedToAdded D m) →ₗ[K] Cokernel (shiftedPrincipal D m) :=
-  (LinearMap.range (removedToAdded D m)).liftQ
-    ((LinearMap.range (shiftedPrincipal D m)).mkQ.comp <|
-      (shiftedPrincipalSplit K m).symm.toLinearMap.comp
-        (LinearMap.inr K (CommonIndex m →₀ K) (AddedIndex m →₀ K))) <| by
-      rintro y ⟨z, rfl⟩
-      rw [LinearMap.mem_ker]
-      apply (Submodule.Quotient.mk_eq_zero _).2
-      refine ⟨(oldCoordinateEquiv D m).symm (0, z), ?_⟩
-      apply (shiftedPrincipalSplit K m).injective
-      rw [shiftedPrincipal_block]
-      simp [schurMap]
+/-- The range of the shifted principal map is the range of its Schur block, transported to the
+shifted principal coordinates. -/
+theorem range_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
+    LinearMap.range (shiftedPrincipal D m) =
+      (LinearMap.range (schurMap (commonToAdded D m) (removedToAdded D m))).map
+        (shiftedPrincipalSplit K m).symm.toLinearMap := by
+  rw [shiftedPrincipal, LinearMap.range_comp, LinearEquiv.range_comp]
 
 /-- The cokernel equivalence in the original shifted principal coordinates. -/
 noncomputable def cokerShiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I → ℤ) :
-    Cokernel (shiftedPrincipal D m) ≃ₗ[K] Cokernel (removedToAdded D m) :=
-  LinearEquiv.ofLinearMap (shiftedCokerForward D m) (shiftedCokerBackward D m)
-    (by
-      apply LinearMap.ext
-      intro y
-      obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective (LinearMap.range (removedToAdded D m)) y
-      simp [shiftedCokerForward, shiftedCokerBackward, shearProjection])
-    (by
-      apply LinearMap.ext
-      intro q
-      obtain ⟨q, rfl⟩ := Submodule.mkQ_surjective (LinearMap.range (shiftedPrincipal D m)) q
-      apply (Submodule.Quotient.eq _).2
-      refine ⟨(oldCoordinateEquiv D m).symm
-        (-(shiftedPrincipalSplit K m q).1, 0), ?_⟩
-      apply (shiftedPrincipalSplit K m).injective
-      rw [shiftedPrincipal_block]
-      apply Prod.ext
-      · simp [shearProjection, schurMap]
-      · simp [shearProjection, schurMap])
+    ((PrincipalIndex I →₀ K) ⧸ LinearMap.range (shiftedPrincipal D m)) ≃ₗ[K]
+      (AddedIndex m →₀ K) ⧸ LinearMap.range (removedToAdded D m) :=
+  (Submodule.Quotient.equiv _ _ (shiftedPrincipalSplit K m)
+      ((Submodule.map_symm_eq_iff (shiftedPrincipalSplit K m).symm).2
+        (range_shiftedPrincipal D m).symm)).trans
+    (cokerSchurEquiv _ _)
 
-/-- If the codomain is zero, the kernel of a map is its whole domain. -/
-def kerEquivOfCodomainSubsingleton {M N : Type*}
-    [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
-    (B : M →ₗ[K] N) (hN : ∀ y : N, y = 0) : LinearMap.ker B ≃ₗ[K] M where
-  toFun x := x.val
-  invFun x := ⟨x, hN (B x)⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := rfl
-  right_inv _ := rfl
+private theorem removedToAdded_eq_zero_of_nonnegative (D : CoefficientModel K I W)
+    (m : I → ℤ) (hm : ∀ i, 0 ≤ m i) : removedToAdded D m = 0 :=
+  LinearMap.ext fun x => by
+    rw [show x = 0 from Finsupp.ext fun e => (removedIndex_false_of_nonnegative m hm e).elim,
+      map_zero, LinearMap.zero_apply]
 
-/-- If the domain is zero, the cokernel of a map is its whole codomain. -/
-noncomputable def cokerEquivOfDomainSubsingleton {M N : Type*}
-    [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
-    (B : M →ₗ[K] N) (hM : ∀ x : M, x = 0) : Cokernel B ≃ₗ[K] N :=
-  LinearEquiv.ofLinearMap
-    ((LinearMap.range B).liftQ LinearMap.id <| by
-      rintro y ⟨x, rfl⟩
-      rw [hM x]
-      simp)
-    (LinearMap.range B).mkQ
-    (by
-      apply LinearMap.ext
-      intro y
-      rfl)
-    (by
-      apply LinearMap.ext
-      intro y
-      obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective (LinearMap.range B) y
-      rfl)
+private theorem removedToAdded_eq_zero_of_nonpositive (D : CoefficientModel K I W)
+    (m : I → ℤ) (hm : ∀ i, m i ≤ 0) : removedToAdded D m = 0 :=
+  LinearMap.ext fun _ => Finsupp.ext fun a => (addedIndex_false_of_nonpositive m hm a).elim
 
 /-- A nonnegative exponent shift has the explicit finite added-window cokernel. -/
 noncomputable def cokerShiftedPrincipalEquivAdded (D : CoefficientModel K I W)
     (m : I → ℤ) (hm : ∀ i, 0 ≤ m i) :
-    Cokernel (shiftedPrincipal D m) ≃ₗ[K] (AddedIndex m →₀ K) :=
-  (cokerShiftedPrincipalEquiv D m).trans <|
-    cokerEquivOfDomainSubsingleton (removedToAdded D m) <| by
-      intro x
-      ext e
-      exact (removedIndex_false_of_nonnegative m hm e).elim
+    ((PrincipalIndex I →₀ K) ⧸ LinearMap.range (shiftedPrincipal D m)) ≃ₗ[K]
+      (AddedIndex m →₀ K) :=
+  (cokerShiftedPrincipalEquiv D m).trans <| Submodule.quotEquivOfEqBot _ <|
+    LinearMap.range_eq_bot.2 (removedToAdded_eq_zero_of_nonnegative D m hm)
 
 /-- A nonpositive exponent shift has the explicit finite removed-window kernel. -/
 noncomputable def kerShiftedPrincipalEquivRemoved (D : CoefficientModel K I W)
     (m : I → ℤ) (hm : ∀ i, m i ≤ 0) :
     LinearMap.ker (shiftedPrincipal D m) ≃ₗ[K] (RemovedIndex m →₀ K) :=
-  (kerShiftedPrincipalEquiv D m).trans <|
-    kerEquivOfCodomainSubsingleton (removedToAdded D m) <| by
-      intro y
-      ext a
-      exact (addedIndex_false_of_nonpositive m hm a).elim
-
-private theorem finsupp_eq_single_of_unique {J : Type*} (e : J)
-    (he : ∀ e' : J, e' = e) (x : J →₀ K) : x = Finsupp.single e (x e) := by
-  ext e'
-  rw [he e']
-  simp
-
-private theorem removedToAdded_apply_of_unique (D : CoefficientModel K I W)
-    (m : I → ℤ) (a : AddedIndex m) (e : RemovedIndex m)
-    (he : ∀ e' : RemovedIndex m, e' = e)
-    (x : RemovedIndex m →₀ K) :
-    removedToAdded D m x a = x e * schurEntry D m a e := by
-  rw [finsupp_eq_single_of_unique e he x]
-  have hs : Finsupp.single e (x e) = (x e) • Finsupp.single e 1 := by
-    ext e'
-    by_cases h : e = e' <;> simp [h]
-  rw [hs, map_smul]
-  simp [removedToAdded_single]
+  (kerShiftedPrincipalEquiv D m).trans <| LinearEquiv.ofTop _ <|
+    LinearMap.ker_eq_top.2 (removedToAdded_eq_zero_of_nonpositive D m hm)
 
 /-- For one removed and one added coordinate, the actual mixed shift is bijective exactly when
 its unique Schur entry is nonzero. -/
@@ -597,106 +353,57 @@ theorem shiftedPrincipal_bijective_iff_single_schurEntry_ne_zero
     (a : AddedIndex m) (e : RemovedIndex m)
     (ha : ∀ a' : AddedIndex m, a' = a) (he : ∀ e' : RemovedIndex m, e' = e) :
     Function.Bijective (shiftedPrincipal D m) ↔ schurEntry D m a e ≠ 0 := by
+  let : Unique (RemovedIndex m) := ⟨⟨e⟩, he⟩
+  have hB (x : RemovedIndex m →₀ K) : removedToAdded D m x a = x e * schurEntry D m a e := by
+    conv_lhs => rw [Finsupp.unique_single x, ← Finsupp.smul_single_one]
+    rw [map_smul, _root_.smul_apply, smul_eq_mul, removedToAdded_single]
+    rfl
   rw [shiftedPrincipal_bijective_iff]
   constructor
-  · intro hB hzero
-    have hz : removedToAdded D m (Finsupp.single e 1) = 0 := by
+  · intro h hzero
+    have hz : removedToAdded D m (Finsupp.single e 1) = removedToAdded D m 0 := by
       ext a'
-      rw [ha a', removedToAdded_single, hzero]
-      simp
-    have hsingle := hB.1 (show
-      removedToAdded D m (Finsupp.single e 1) = removedToAdded D m 0 by simpa using hz)
-    have := DFunLike.congr_fun hsingle e
-    simp at this
+      rw [ha a', hB, hzero, map_zero, mul_zero]
+      rfl
+    simpa using DFunLike.congr_fun (h.1 hz) e
   · intro hentry
-    constructor
-    · intro x y hxy
-      rw [finsupp_eq_single_of_unique e he x, finsupp_eq_single_of_unique e he y]
-      congr 1
-      have hv := DFunLike.congr_fun hxy a
-      rw [removedToAdded_apply_of_unique D m a e he,
-        removedToAdded_apply_of_unique D m a e he] at hv
+    refine ⟨fun x y hxy => Finsupp.ext fun e' => ?_, fun y => ?_⟩
+    · have hv := DFunLike.congr_fun hxy a
+      rw [hB, hB] at hv
+      rw [he e']
       exact mul_right_cancel₀ hentry hv
-    · intro y
-      refine ⟨Finsupp.single e (y a / schurEntry D m a e), ?_⟩
-      ext a'
-      rw [ha a', removedToAdded_apply_of_unique D m a e he]
+    · refine ⟨Finsupp.single e (y a / schurEntry D m a e), Finsupp.ext fun a' => ?_⟩
+      rw [ha a', hB]
       simp [hentry]
 
 section Finite
 
-/-- The Fredholm index, with finite kernel and cokernel dimensions. -/
-noncomputable def fredholmIndex {M N : Type*} [AddCommGroup M] [Module K M]
-    [AddCommGroup N] [Module K N] (f : M →ₗ[K] N) : ℤ :=
-  (Module.finrank K (LinearMap.ker f) : ℤ) - (Module.finrank K (Cokernel f) : ℤ)
-
-theorem finrank_ker_schurMap (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
-    Module.finrank K (LinearMap.ker (schurMap A B)) =
-      Module.finrank K (LinearMap.ker B) :=
-  LinearEquiv.finrank_eq (kerSchurEquiv A B)
-
-theorem finrank_coker_schurMap (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
-    Module.finrank K (Cokernel (schurMap A B)) = Module.finrank K (Cokernel B) :=
-  LinearEquiv.finrank_eq (cokerSchurEquiv A B)
-
 /-- The common infinite summand cancels from the index. -/
-theorem fredholmIndex_schurMap (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
-    fredholmIndex (schurMap A B) = fredholmIndex B := by
-  simp only [fredholmIndex, finrank_ker_schurMap, finrank_coker_schurMap]
-
-/-- Rank-nullity turns the finite Schur index into `dim E₋ - dim E₊`. -/
-theorem fredholmIndex_eq_finrank_sub {M N : Type x}
-    [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
-    [Module.Finite K M] [Module.Finite K N] [HasRankNullity.{x} K]
-    [StrongRankCondition K] (B : M →ₗ[K] N) :
-    fredholmIndex B = (Module.finrank K M : ℤ) - Module.finrank K N := by
-  have hdom := (LinearMap.ker B).finrank_quotient_add_finrank
-  rw [LinearEquiv.finrank_eq B.quotKerEquivRange] at hdom
-  have hcod := (LinearMap.range B).finrank_quotient_add_finrank
-  change (Module.finrank K (LinearMap.ker B) : ℤ) -
-      Module.finrank K (N ⧸ LinearMap.range B) =
-    (Module.finrank K M : ℤ) - Module.finrank K N
-  omega
-
-theorem fredholmIndex_schurMap_eq_finrank_sub
-    {M N : Type x} [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
-    [Module.Finite K M] [Module.Finite K N] [HasRankNullity.{x} K]
-    [StrongRankCondition K] (A : C →ₗ[K] N) (B : M →ₗ[K] N) :
-    fredholmIndex (schurMap A B) =
-      (Module.finrank K M : ℤ) - Module.finrank K N := by
-  rw [fredholmIndex_schurMap, fredholmIndex_eq_finrank_sub]
-
-theorem finrank_ker_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
-    Module.finrank K (LinearMap.ker (shiftedPrincipal D m)) =
-      Module.finrank K (LinearMap.ker (removedToAdded D m)) :=
-  LinearEquiv.finrank_eq (kerShiftedPrincipalEquiv D m)
-
-theorem finrank_coker_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
-    Module.finrank K (Cokernel (shiftedPrincipal D m)) =
-      Module.finrank K (Cokernel (removedToAdded D m)) :=
-  LinearEquiv.finrank_eq (cokerShiftedPrincipalEquiv D m)
+theorem index_schurMap (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
+    (schurMap A B).index = B.index := by
+  rw [LinearMap.index_eq_finrank_sub, LinearMap.index_eq_finrank_sub,
+    (kerSchurEquiv A B).finrank_eq, (cokerSchurEquiv A B).finrank_eq]
 
 /-- The infinite common summand cancels from the actual shifted principal index. -/
-theorem fredholmIndex_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
-    fredholmIndex (shiftedPrincipal D m) = fredholmIndex (removedToAdded D m) := by
-  simp only [fredholmIndex, finrank_ker_shiftedPrincipal, finrank_coker_shiftedPrincipal]
+theorem index_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
+    (shiftedPrincipal D m).index = (removedToAdded D m).index := by
+  rw [LinearMap.index_eq_finrank_sub, LinearMap.index_eq_finrank_sub,
+    (kerShiftedPrincipalEquiv D m).finrank_eq, (cokerShiftedPrincipalEquiv D m).finrank_eq]
 
 /-- Before evaluating the finite interval cardinalities, the index is exactly
 `#Removed - #Added`. -/
-theorem fredholmIndex_shiftedPrincipal_eq_card_sub [Fintype I]
-    [HasRankNullity.{max u v} K] [StrongRankCondition K]
+theorem index_shiftedPrincipal_eq_card_sub [Fintype I]
     (D : CoefficientModel K I W) (m : I → ℤ) :
-    fredholmIndex (shiftedPrincipal D m) =
+    (shiftedPrincipal D m).index =
       (Fintype.card (RemovedIndex m) : ℤ) - Fintype.card (AddedIndex m) := by
-  rw [fredholmIndex_shiftedPrincipal, fredholmIndex_eq_finrank_sub]
+  rw [index_shiftedPrincipal, LinearMap.index_eq_of_finiteDimensional]
   simp [Module.finrank_finsupp_self]
 
 /-- Exact exponent-shift index formula. -/
-theorem fredholmIndex_shiftedPrincipal_eq_neg_sum [Fintype I]
-    [HasRankNullity.{max u v} K] [StrongRankCondition K]
+theorem index_shiftedPrincipal_eq_neg_sum [Fintype I]
     (D : CoefficientModel K I W) (m : I → ℤ) :
-    fredholmIndex (shiftedPrincipal D m) = -∑ i, m i := by
-  rw [fredholmIndex_shiftedPrincipal_eq_card_sub, card_removed_sub_card_added]
+    (shiftedPrincipal D m).index = -∑ i, m i := by
+  rw [index_shiftedPrincipal_eq_card_sub, card_removed_sub_card_added]
 
 end Finite
 
@@ -704,15 +411,7 @@ end Finite
 theorem mem_range_schurMap_iff (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
     (y : C × Eplus) :
     y ∈ LinearMap.range (schurMap A B) ↔ y.2 - A y.1 ∈ LinearMap.range B := by
-  constructor
-  · rintro ⟨p, rfl⟩
-    exact ⟨p.2, by simp [schurMap]⟩
-  · rintro ⟨z, hz⟩
-    refine ⟨(y.1, z), ?_⟩
-    ext
-    · rfl
-    · rw [schurMap_apply, Prod.snd, hz]
-      abel_nf
+  simp [range_schurMap, LinearMap.range_prodMap, Submodule.mem_map_equiv]
 
 /-- Explicit realization from a solution of the finite Schur equation. -/
 theorem schurMap_realizes (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
@@ -746,61 +445,24 @@ theorem mem_range_shiftedPrincipal_iff (D : CoefficientModel K I W) (m : I → �
       (shiftedPrincipalSplit K m q).2 -
           commonToAdded D m (shiftedPrincipalSplit K m q).1 ∈
         LinearMap.range (removedToAdded D m) := by
-  constructor
-  · rintro ⟨f, rfl⟩
-    rw [shiftedPrincipal_block]
-    exact (mem_range_schurMap_iff (commonToAdded D m) (removedToAdded D m) _).1
-      ⟨oldCoordinateEquiv D m f, rfl⟩
-  · intro h
-    obtain ⟨z, hz⟩ := h
-    let y := shiftedPrincipalSplit K m q
-    refine ⟨actualRealizer D m y z, ?_⟩
-    apply (shiftedPrincipalSplit K m).injective
-    apply actualRealizer_spec
-    simpa [y] using hz
+  rw [range_shiftedPrincipal, Submodule.mem_map_equiv, LinearEquiv.symm_symm,
+    mem_range_schurMap_iff]
 
-/-- Two realizers of the same shifted data are equal exactly when their removed components agree;
-in particular, injectivity of `B` gives uniqueness. -/
-theorem schurMap_eq_of_eq_of_injective (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
-    (hB : Function.Injective B) {p q : C × Eminus}
-    (h : schurMap A B p = schurMap A B q) : p = q :=
-  (schurMap_injective_iff A B).2 hB h
-
-/-- The complete inverse of the block map when the finite Schur block is invertible. -/
-def schurEquiv (A : C →ₗ[K] Eplus) (B : Eminus ≃ₗ[K] Eplus) :
-    (C × Eminus) ≃ₗ[K] C × Eplus where
-  toFun := schurMap A B
-  invFun y := (y.1, B.symm (y.2 - A y.1))
-  map_add' p q := by ext <;> simp [add_assoc, add_left_comm, add_comm]
-  map_smul' a p := by simp
-  left_inv p := by ext <;> simp [schurMap]
-  right_inv y := by ext <;> simp [schurMap]
-
-@[simp]
-theorem schurEquiv_apply (A : C →ₗ[K] Eplus) (B : Eminus ≃ₗ[K] Eplus)
-    (p : C × Eminus) : schurEquiv A B p = (p.1, A p.1 + B p.2) := by
-  simp [schurEquiv, schurMap]
-
-@[simp]
-theorem schurEquiv_symm_apply (A : C →ₗ[K] Eplus) (B : Eminus ≃ₗ[K] Eplus)
-    (y : C × Eplus) : (schurEquiv A B).symm y = (y.1, B.symm (y.2 - A y.1)) := by
-  simp [schurEquiv]
-
-/-- The complete actual shifted principal equivalence when the finite Schur block is bijective. -/
+/-- The complete actual shifted principal equivalence when the finite Schur block is bijective;
+it is the shear `LinearEquiv.skewProd` with diagonal blocks `id` and `B`. -/
 noncomputable def shiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I → ℤ)
     (hB : Function.Bijective (removedToAdded D m)) :
     W ≃ₗ[K] (PrincipalIndex I →₀ K) :=
   (oldCoordinateEquiv D m).trans
-    (schurEquiv (commonToAdded D m)
-      (LinearEquiv.ofBijective (removedToAdded D m) hB)) |>.trans
-        (shiftedPrincipalSplit K m).symm
+    ((LinearEquiv.refl K _).skewProd (LinearEquiv.ofBijective (removedToAdded D m) hB)
+      (commonToAdded D m)) |>.trans (shiftedPrincipalSplit K m).symm
 
 @[simp]
 theorem shiftedPrincipalEquiv_apply (D : CoefficientModel K I W) (m : I → ℤ)
     (hB : Function.Bijective (removedToAdded D m)) (f : W) :
     shiftedPrincipalEquiv D m hB f = shiftedPrincipal D m f := by
   apply (shiftedPrincipalSplit K m).injective
-  simp [shiftedPrincipalEquiv, shiftedPrincipal_block, schurEquiv_apply]
+  simp [shiftedPrincipalEquiv, shiftedPrincipal_block, add_comm]
 
 /-- Its inverse is the original global reconstruction with
 `z = B⁻¹ (y₊ - A y_C)`. -/
@@ -811,7 +473,7 @@ theorem shiftedPrincipalEquiv_symm_apply (D : CoefficientModel K I W) (m : I →
         ((LinearEquiv.ofBijective (removedToAdded D m) hB).symm
           ((shiftedPrincipalSplit K m q).2 -
             commonToAdded D m (shiftedPrincipalSplit K m q).1)) := by
-  simp [shiftedPrincipalEquiv, actualRealizer, schurEquiv_symm_apply]
+  simp [shiftedPrincipalEquiv, actualRealizer]
 
 end ExponentShift
 

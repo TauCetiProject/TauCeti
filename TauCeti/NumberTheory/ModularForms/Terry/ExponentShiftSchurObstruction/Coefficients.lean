@@ -9,10 +9,8 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Data.Int.Interval
-public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Finsupp.SumProd
-public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Logic.Equiv.Sum
 public import Mathlib.Analysis.Meromorphic.NormalForm
@@ -20,6 +18,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # Coefficient regions for shifted principal parts
@@ -61,18 +60,12 @@ namespace ExponentShift
   {p : I × ℤ // 1 ≤ p.2 ∧ p.2 ≤ m p.1}
 /-- Removed coordinates as a finite dependent union of integer intervals. -/
 def removedIndexSigmaEquiv {I : Type*} (m : I → ℤ) :
-    RemovedIndex m ≃ Σ i : I, Set.Ioc (m i) 0 where
-  toFun p := ⟨p.val.fst, ⟨p.val.snd, p.property⟩⟩
-  invFun p := ⟨(p.fst, p.snd.val), p.snd.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
+    RemovedIndex m ≃ Σ i : I, Set.Ioc (m i) 0 :=
+  Equiv.subtypeProdEquivSigmaSubtype fun i n => n ∈ Set.Ioc (m i) 0
 /-- Added coordinates as a finite dependent union of integer intervals. -/
 def addedIndexSigmaEquiv {I : Type*} (m : I → ℤ) :
-    AddedIndex m ≃ Σ i : I, Set.Icc 1 (m i) where
-  toFun p := ⟨p.val.fst, ⟨p.val.snd, p.property⟩⟩
-  invFun p := ⟨(p.fst, p.snd.val), p.snd.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
+    AddedIndex m ≃ Σ i : I, Set.Icc 1 (m i) :=
+  Equiv.subtypeProdEquivSigmaSubtype fun i n => n ∈ Set.Icc 1 (m i)
 /-- The removed region is finite for a finite cusp carrier. -/
 noncomputable instance removedIndexFintype {I : Type*} [Fintype I] (m : I → ℤ) :
     Fintype (RemovedIndex m) :=
@@ -142,15 +135,9 @@ theorem oldIndexEquiv_symm_inl_value {I : Type*} (m : I → ℤ) (c : CommonInde
 private def ShiftBoundIndex {I : Type*} (m : I → ℤ) :=
   {p : I × ℤ // p.2 ≤ m p.1}
 
-private def shiftBaseEquiv {I : Type*} (m : I → ℤ) : I × ℤ ≃ I × ℤ where
-  toFun p := (p.1, p.2 + m p.1)
-  invFun p := (p.1, p.2 - m p.1)
-  left_inv p := by ext <;> simp
-  right_inv p := by ext <;> simp
-
 private def shiftPrincipalEquiv {I : Type*} (m : I → ℤ) :
     PrincipalIndex I ≃ ShiftBoundIndex m :=
-  (shiftBaseEquiv m).subtypeEquiv fun p => by simp [shiftBaseEquiv]
+  ((Equiv.refl I).prodShear fun i => Equiv.addRight (m i)).subtypeEquiv fun p => by simp
 
 private def shiftedCommonSubtypeEquiv {I : Type*} (m : I → ℤ) :
     {p : ShiftBoundIndex m // p.val.snd ≤ 0} ≃ CommonIndex m :=
@@ -313,25 +300,6 @@ structure AnalyticCoefficientModel (I : Type v) (W : Type w)
     HasSum (fun n : ℤ ↦ coefficient i n f *
       Complex.exp (2 * Real.pi * Complex.I * n * τ / width)) (gauge i f τ)
 
-/-- The supplied native coefficients genuinely give the convergent Laurent expansion
-of every periodic meromorphic gauge sufficiently high in the cusp. -/
-theorem AnalyticCoefficientModel.hasSum_gauge_of_high
-    {I : Type v} {W : Type w} [AddCommGroup W] [Module ℂ W]
-    (D : AnalyticCoefficientModel I W) (i : I) (f : W) :
-    ∀ τ : ℂ, 0 < τ.im → D.cuspHeight i f < τ.im →
-      HasSum (fun n : ℤ ↦ D.coefficient i n f *
-        Complex.exp (2 * Real.pi * Complex.I * n * τ / D.width)) (D.gauge i f τ) :=
-  D.hasSum_gauge i f
-
-/-- Adding an integer to an arbitrary complex exponent preserves its monodromy. -/
-theorem exp_two_pi_I_add_int (lambda : ℂ) (m : ℤ) :
-    Complex.exp (2 * Real.pi * Complex.I * (lambda + m)) =
-      Complex.exp (2 * Real.pi * Complex.I * lambda) := by
-  rw [show 2 * Real.pi * Complex.I * (lambda + m) =
-    2 * Real.pi * Complex.I * lambda + m * (2 * Real.pi * Complex.I) by ring,
-    Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I]
-  simp
-
 /-- The integer-lifted exponent vector; no reality condition on the original exponents is used. -/
 def AnalyticCoefficientModel.shiftedExponent
     {I : Type v} {W : Type w} [AddCommGroup W] [Module ℂ W]
@@ -343,7 +311,7 @@ theorem AnalyticCoefficientModel.exp_shiftedExponent
     (D : AnalyticCoefficientModel I W) (m : I → ℤ) (i : I) :
     Complex.exp (2 * Real.pi * Complex.I * D.shiftedExponent m i) =
       Complex.exp (2 * Real.pi * Complex.I * D.exponent i) :=
-  exp_two_pi_I_add_int _ _
+  Complex.exp_two_pi_mul_I_mul_add_intCast _ _
 
 /-- The periodic gauge after changing the chosen exponent lift by an integer vector. -/
 noncomputable def AnalyticCoefficientModel.shiftedGauge
@@ -474,53 +442,32 @@ theorem removedToAdded_single (D : CoefficientModel K I W) (m : I → ℤ)
     removedToAdded D m (Finsupp.single e 1) a = schurEntry D m a e := by
   simp [removedToAdded, canonicalRemovedSection, schurEntry, D.added_apply]
 
+/-- A linear map between finitely supported coordinate spaces evaluates by summing its matrix
+entries over the input support. -/
+private theorem finsupp_linearMap_apply_eq_sum_support {J J' : Type*}
+    (F : (J →₀ K) →ₗ[K] (J' →₀ K)) (x : J →₀ K) (a : J') :
+    F x a = ∑ j ∈ x.support, x j * F (Finsupp.single j 1) a := by
+  conv_lhs => rw [← Finsupp.sum_single x]
+  rw [map_finsuppSum, Finsupp.sum_apply, Finsupp.sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [← Finsupp.smul_single_one, map_smul, _root_.smul_apply, smul_eq_mul]
+
 /-- The common contribution is the finite sum of the reconstructed coordinate sections. -/
 theorem commonToAdded_apply_eq_sum_support (D : CoefficientModel K I W) (m : I → ℤ)
     (x : CommonIndex m →₀ K) (a : AddedIndex m) :
     commonToAdded D m x a = ∑ c ∈ x.support, x c *
       D.coefficient a.val.fst a.val.snd
         ((oldCoordinateEquiv D m).symm (Finsupp.single c 1, 0)) := by
-  classical
-  calc
-    commonToAdded D m x a =
-        commonToAdded D m (∑ c ∈ x.support, Finsupp.single c (x c)) a := by
-      congr 2
-      exact (Finsupp.sum_single x).symm
-    _ = ∑ c ∈ x.support, commonToAdded D m (Finsupp.single c (x c)) a := by
-      simp only [map_sum]
-      simp
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro c _
-      calc
-        commonToAdded D m (Finsupp.single c (x c)) a =
-            x c * commonToAdded D m (Finsupp.single c 1) a := by
-          rw [show Finsupp.single c (x c) = (x c) • Finsupp.single c 1 by ext; simp]
-          simp only [map_smul, smul_apply, smul_eq_mul]
-        _ = _ := by rw [commonToAdded_apply]; rfl
+  rw [finsupp_linearMap_apply_eq_sum_support]
+  simp only [commonToAdded_apply]
+  rfl
 
 /-- The finite Schur block evaluates by summing its matrix entries over the input support. -/
 theorem removedToAdded_apply_eq_sum_support (D : CoefficientModel K I W) (m : I → ℤ)
     (z : RemovedIndex m →₀ K) (a : AddedIndex m) :
     removedToAdded D m z a = ∑ e ∈ z.support, z e * schurEntry D m a e := by
-  classical
-  calc
-    removedToAdded D m z a =
-        removedToAdded D m (∑ e ∈ z.support, Finsupp.single e (z e)) a := by
-      congr 2
-      exact (Finsupp.sum_single z).symm
-    _ = ∑ e ∈ z.support, removedToAdded D m (Finsupp.single e (z e)) a := by
-      simp only [map_sum]
-      simp
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro e _
-      calc
-        removedToAdded D m (Finsupp.single e (z e)) a =
-            z e * removedToAdded D m (Finsupp.single e 1) a := by
-          rw [show Finsupp.single e (z e) = (z e) • Finsupp.single e 1 by ext; simp]
-          simp only [map_smul, smul_apply, smul_eq_mul]
-        _ = _ := by rw [removedToAdded_single]
+  rw [finsupp_linearMap_apply_eq_sum_support]
+  simp only [removedToAdded_single]
 
 end ExponentShift
 
