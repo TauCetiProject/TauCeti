@@ -23,12 +23,14 @@ of the `(b - a)`-periodic function agreeing with `f` on `(a, b]`. This file reco
 integrand of such a coefficient stays interval-integrable
 (`IntervalIntegrable.fourier_smul`), the additivity of `fourierCoeffOn`
 on interval-integrable functions (`TauCeti.fourierCoeffOn_add`, `TauCeti.fourierCoeffOn_sub`),
-the interval counterparts of Mathlib's `fourierCoeff.add`, bounds the coefficients by a sup bound
-on `(a, b]` (`TauCeti.norm_fourierCoeffOn_le`), supplies a reusable coordinatewise divisor bound
-for finite complex families (`TauCeti.pi_norm_le_div_of_forall_mul_norm_le`), and computes the
-coefficients of the Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval
-counterpart of Mathlib's `fourierCoeff_fourier`, in particular for a circle
-`c + w e^{2πimt/(b-a)}`
+the interval counterparts of Mathlib's `AddCircle.fourierCoeff_add`, writes the coefficients with
+the exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
+(`TauCeti.fourierCoeffOn_eq_integral_exp`), bounds them by the mean of `‖g‖` on `[a, b]`
+(`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost everywhere bound on `(a, b]`
+(`TauCeti.norm_fourierCoeffOn_le_of_ae_le`) and by a pointwise one
+(`TauCeti.norm_fourierCoeffOn_le`), and computes the coefficients of the
+Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval counterpart of
+Mathlib's `fourierCoeff_fourier`, in particular for a circle `c + w e^{2πimt/(b-a)}`
 (`TauCeti.fourierCoeffOn_const_add_mul_fourier`). Conversely, a function continuous on `[a, b]`
 with values in a complete normed complex space is determined there by its Fourier coefficients
 (`TauCeti.eqOn_Icc_of_fourierCoeffOn_eq`); the endpoint `a`, which the coefficients do not see,
