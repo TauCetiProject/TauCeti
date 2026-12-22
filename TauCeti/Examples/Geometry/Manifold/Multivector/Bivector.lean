@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
-public import TauCeti.Geometry.Manifold.Multivector.Bivector
+public import TauCeti.Geometry.Manifold.Multivector.Poisson
 public import TauCeti.Geometry.Manifold.VectorField.Constant
 
 /-!
@@ -14,11 +14,14 @@ public import TauCeti.Geometry.Manifold.VectorField.Constant
 
 * The constant bivector field `∂_u ∧ ∂_v` on a finite-dimensional real vector space `E` brackets two
   linear functions `ℓ₁`, `ℓ₂` to the constant `ℓ₁(u) ℓ₂(v) - ℓ₂(u) ℓ₁(v)`
-  (`TauCeti.MultivectorField.constWedge_poissonBracket_apply`).
+  (`TauCeti.MultivectorField.constWedge_poissonBracket_apply`), so the constant-coefficient
+  bivector fields `∑ₚ cₚ ∂_{uₚ} ∧ ∂_{vₚ}` are Poisson
+  (`TauCeti.MultivectorField.isPoisson_sum_smul_constWedge`).
 * On the plane `ℝ × ℝ` with coordinates `(x, p)`, the bivector field `∂_x ∧ ∂_p` has `{x, p} = 1`,
-  and its sharp map takes `dx` to `∂_p`, so the derivation `{x, ·}` is `∂_p`.
+  and its sharp map takes `dx` to `∂_p`, so the derivation `{x, ·}` is `∂_p`. In its Poisson
+  algebra `⁅x, p⁆ = 1`. As the plane is a surface, `x ∂_x ∧ ∂_p` is Poisson as well.
 * On `ℝ³` with coordinates `(x, y, z)`, the bivector field `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` has
-  `{x, y} = 1`, `{y, z} = y` and `{x, z} = 0`. Its bracket violates the Jacobi identity:
+  `{x, y} = 1`, `{y, z} = y` and `{x, z} = 0`. Its Jacobiator takes `(dx, dy, dz)` to
   `{x, {y, z}} + {y, {z, x}} + {z, {x, y}} = 1`, so it is not a Poisson bivector field.
 -/
 
@@ -57,6 +60,21 @@ theorem sharp_constWedge_mvfderivDerivation (u v : E) (ℓ : E →L[ℝ] ℝ) :
   simp [constWedge]
   ring
 
+/-- The constant-coefficient bivector field `∑ₚ cₚ ∂_{uₚ} ∧ ∂_{vₚ}` on a vector space is Poisson,
+as it brackets linear functions to constants. -/
+theorem isPoisson_sum_smul_constWedge {ι : Type*} (s : Finset ι) (c : ι → ℝ) (u v : ι → E) :
+    (∑ p ∈ s, c p • constWedge (u p) (v p)).IsPoisson :=
+  isPoisson_of_poissonBracket_eq_algebraMap _ fun ℓ₁ ℓ₂ ↦
+    ⟨∑ p ∈ s, c p * (ℓ₁ (u p) * ℓ₂ (v p) - ℓ₂ (u p) * ℓ₁ (v p)), by
+      ext z
+      simp [constWedge]⟩
+
+/-- The constant bivector field `∂_u ∧ ∂_v` is Poisson. -/
+theorem isPoisson_constWedge (u v : E) : (constWedge u v).IsPoisson :=
+  isPoisson_of_poissonBracket_eq_algebraMap _ fun ℓ₁ ℓ₂ ↦ ⟨ℓ₁ u * ℓ₂ v - ℓ₂ u * ℓ₁ v, by
+    ext z
+    simp [constWedge]⟩
+
 /-! ### The canonical bivector field `∂_x ∧ ∂_p` on the plane -/
 
 section Plane
@@ -90,6 +108,23 @@ example : planeBivector.sharp (mvfderivDerivation 𝓘(ℝ, ℝ × ℝ) (ℝ × 
     constVectorFieldSection ∞ ((0, 1) : ℝ × ℝ) := by
   rw [sharp_constWedge_mvfderivDerivation]
   norm_num
+
+instance : Fact planeBivector.IsPoisson :=
+  ⟨isPoisson_constWedge _ _⟩
+
+/-- In the Poisson algebra of `∂_x ∧ ∂_p`, the bracket of `x` and `p` is `1`. -/
+example : ⁅PoissonFunctions.ofFunctions planeBivector planeX,
+    PoissonFunctions.ofFunctions planeBivector planeP⁆ = 1 := by
+  rw [PoissonFunctions.lie_ofFunctions, ← map_one (PoissonFunctions.ofFunctions planeBivector)]
+  congr 1
+  ext z
+  rw [constWedge_poissonBracket_apply]
+  simp
+
+/-- The plane is a surface, so the bivector field `x ∂_x ∧ ∂_p` with a non-constant coefficient is
+Poisson. -/
+example : (planeX • planeBivector).IsPoisson :=
+  isPoisson_of_finrank_le_two _ (by simp)
 
 end Plane
 
@@ -134,30 +169,25 @@ theorem notPoissonBivector_poissonBracket_x_z :
   rw [notPoissonBivector_poissonBracket_coord_apply]
   simp
 
-/-- The Jacobiator of the coordinate functions is `1`. -/
+/-- The Jacobiator of `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` takes `(dx, dy, dz)` to `1`. -/
 theorem notPoissonBivector_jacobiator :
-    notPoissonBivector.poissonBracket (coord 0)
-        (notPoissonBivector.poissonBracket (coord 1) (coord 2)) +
-      notPoissonBivector.poissonBracket (coord 1)
-        (notPoissonBivector.poissonBracket (coord 2) (coord 0)) +
-      notPoissonBivector.poissonBracket (coord 2)
-        (notPoissonBivector.poissonBracket (coord 0) (coord 1)) = 1 := by
+    notPoissonBivector.jacobiator.multiderivation ![coord 0, coord 1, coord 2] = 1 := by
+  rw [multiderivation_jacobiator]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons]
   rw [notPoissonBivector_poissonBracket_y_z,
     ← poissonBracket_skew notPoissonBivector (coord 2) (coord 0),
     notPoissonBivector_poissonBracket_x_z, neg_zero, notPoissonBivector_poissonBracket_x_y,
     poissonBracket_zero_right, poissonBracket_one_right,
     add_zero, add_zero]
 
-/-- The bracket of `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` violates the Jacobi identity. -/
-theorem not_jacobi_notPoissonBivector :
-    ¬ ∀ f g h : C^∞⟮𝓘(ℝ, Fin 3 → ℝ), Fin 3 → ℝ; ℝ⟯,
-      notPoissonBivector.poissonBracket f (notPoissonBivector.poissonBracket g h) +
-        notPoissonBivector.poissonBracket g (notPoissonBivector.poissonBracket h f) +
-        notPoissonBivector.poissonBracket h (notPoissonBivector.poissonBracket f g) = 0 := by
+/-- The bivector field `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` is not Poisson: its Jacobiator does not vanish. -/
+theorem not_isPoisson_notPoissonBivector : ¬ notPoissonBivector.IsPoisson := by
   intro h
-  have h₁ := congr($(notPoissonBivector_jacobiator.symm.trans (h (coord 0) (coord 1) (coord 2)))
-    (0 : Fin 3 → ℝ))
-  simp at h₁
+  have h₁ := notPoissonBivector_jacobiator
+  rw [(isPoisson_iff_jacobiator_eq_zero _).1 h, multiderivation_zero, zero_apply] at h₁
+  have h₂ := congr($h₁ (0 : Fin 3 → ℝ))
+  simp at h₂
 
 end NotPoisson
 

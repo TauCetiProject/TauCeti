@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Multivector.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Differential
+public import TauCeti.Geometry.Manifold.Multivector.Multiderivation
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -26,7 +25,8 @@ derivation in each argument: `{f, ·}` is a Mathlib `Derivation`
 `TauCeti.MultivectorField.poissonBracket_mul_right` and
 `TauCeti.MultivectorField.poissonBracket_mul_left` and vanishes on constants. It is local: its value
 at a point only depends on the germs of the two functions there
-(`TauCeti.MultivectorField.poissonBracket_apply_eq_of_eventuallyEq`).
+(`TauCeti.MultivectorField.poissonBracket_apply_eq_of_eventuallyEq`). It is the multiderivation of
+`π` on pairs of functions (`TauCeti.MultivectorField.poissonBracket_eq_multiderivation`).
 
 On a finite-dimensional model,
 
@@ -38,9 +38,11 @@ On a finite-dimensional model,
   the differentials there of smooth functions `f`, `g`, so `π(α, β) = {f, g}(x)`
   (`TauCeti.MultivectorField.exists_poissonBracket_apply_eq`), and bivector fields with the same
   bracket are equal (`TauCeti.MultivectorField.eq_of_poissonBracket_eq`,
-  `TauCeti.MultivectorField.poissonBracket_injective`).
+  `TauCeti.MultivectorField.poissonBracket_injective`), the degree-two case of
+  `TauCeti.MultivectorField.multiderivation_injective`.
 
-No Jacobi identity is assumed here: Poisson bivector fields are those whose bracket satisfies it.
+No Jacobi identity is assumed here: Poisson bivector fields, whose bracket satisfies it, are
+`TauCeti.MultivectorField.IsPoisson`.
 
 ## References
 
@@ -76,6 +78,15 @@ def poissonBracket (π : MultivectorField I M 2) (f g : C^∞⟮I, M; ℝ⟯) : 
 theorem poissonBracket_apply (π : MultivectorField I M 2) (f g : C^∞⟮I, M; ℝ⟯) (x : M) :
     π.poissonBracket f g x = π x ![mvfderiv I f x, mvfderiv I g x] := by
   rw [poissonBracket, ContMDiffSection.evalAlternating_apply]
+  congr 1
+  funext i
+  fin_cases i <;> simp
+
+/-- The bracket of a bivector field is its multiderivation on pairs of functions. -/
+theorem poissonBracket_eq_multiderivation (π : MultivectorField I M 2) (f g : C^∞⟮I, M; ℝ⟯) :
+    π.poissonBracket f g = π.multiderivation ![f, g] := by
+  ext x
+  rw [poissonBracket_apply, multiderivation_apply]
   congr 1
   funext i
   fin_cases i <;> simp
@@ -275,12 +286,11 @@ theorem exists_poissonBracket_apply_eq (x : M) (α β : TangentSpace I x →L[�
 /-- On a Hausdorff manifold, a bivector field is determined by its bracket on smooth functions. -/
 theorem eq_of_poissonBracket_eq {π π' : MultivectorField I M 2}
     (h : ∀ f g, π.poissonBracket f g = π'.poissonBracket f g) : π = π' := by
-  ext x v
-  obtain ⟨f, g, hf, hg, -⟩ := π.exists_poissonBracket_apply_eq x (v 0) (v 1)
-  have hv : v = ![mvfderiv I f x, mvfderiv I g x] := by
+  refine multiderivation_injective (AlternatingMap.ext fun f ↦ ?_)
+  have hf : f = ![f 0, f 1] := by
     funext i
-    fin_cases i <;> simp [hf, hg]
-  rw [hv, ← poissonBracket_apply, ← poissonBracket_apply, h]
+    fin_cases i <;> simp
+  rw [hf, ← poissonBracket_eq_multiderivation, ← poissonBracket_eq_multiderivation, h]
 
 theorem poissonBracket_injective :
     Function.Injective (poissonBracket : MultivectorField I M 2 → _) :=
