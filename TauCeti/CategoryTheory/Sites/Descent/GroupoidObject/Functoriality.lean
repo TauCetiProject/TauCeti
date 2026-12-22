@@ -8,13 +8,17 @@ module
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Map
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe
+public import TauCeti.CategoryTheory.Sites.GroupoidObject.Homotopy
+public import TauCeti.CategoryTheory.Sites.GroupoidObject.Restriction
 
 /-!
 # Strong transformations induced by morphisms of groupoid objects
 
 A morphism `(X, R) ⟶ (X', R')` of groupoid objects in presheaves of sets
 (`TauCeti.CategoryTheory.GroupoidObject.Hom`) induces a strong transformation between the
-pseudofunctors `U ↦ (X(U), R(U))`.
+pseudofunctors `U ↦ (X(U), R(U))`. The invertible modifications between two such strong
+transformations are the homotopies between the morphisms, and the strong transformation has fully
+faithful components if and only if `(X, R)` is the restriction of `(X', R')` along `X ⟶ X'`.
 
 ## Main declarations
 
@@ -25,6 +29,13 @@ pseudofunctors `U ↦ (X(U), R(U))`.
   essentially surjective if `X ⟶ X'` is locally surjective.
 * `TauCeti.CategoryTheory.GroupoidObject.Hom.exists_covering_homR_eq`: if it is a relative gerbe,
   then arrows of `R'` between images of sections of `X` lift locally to `R`.
+* `TauCeti.CategoryTheory.GroupoidObject.Homotopy.equivToPseudofunctorMapIso`: homotopies between
+  `F` and `F'` are the same as invertible modifications between the induced strong transformations.
+* `TauCeti.CategoryTheory.GroupoidObject.Hom.isRestriction_iff_nonempty_fullyFaithful`: the
+  components are fully faithful if and only if `F` is a restriction.
+* `TauCeti.CategoryTheory.GroupoidObject.Hom.isLocalEquivalence_iff`: `F` is a local equivalence if
+  and only if it is a restriction and the induced strong transformation is locally essentially
+  surjective.
 
 ## References
 
@@ -159,6 +170,176 @@ lemma exists_covering_homR_eq {J : GrothendieckTopology C}
     f.op.toLoc _)).symm.trans <| (congrArg Fiber.Hom.arr h₁).trans <|
       (toPseudofunctor_comp_arr_of_left _ (F.toPseudofunctorMap_naturality_hom_app_arr
         f.op.toLoc _)).trans (toPseudofunctor_map_map_arr f.op.toLoc φ)
+
+end Hom
+
+namespace Homotopy
+
+variable {F F' : Hom G G'}
+
+/-- The arrow attached by a homotopy to an object of the groupoid of sections of `G`, as a morphism
+of the groupoid of sections of `G'`. -/
+def app (η : Homotopy F F') {a : LocallyDiscrete Cᵒᵖ} (x : (toPseudofunctor.{w'} G).obj a) :
+    (F.toPseudofunctorMap.app a).toFunctor.obj x ⟶ (F'.toPseudofunctorMap.app a).toFunctor.obj x :=
+  ⟨η.hom.app a.as x.as, (η.s_hom _).trans (F.toPseudofunctorMap_app_toFunctor_obj_as x).symm,
+    (η.t_hom _).trans (F'.toPseudofunctorMap_app_toFunctor_obj_as x).symm⟩
+
+/-- The arrow underlying `η.app x` is `η x`. -/
+@[simp]
+lemma app_arr (η : Homotopy F F') {a : LocallyDiscrete Cᵒᵖ} (x : (toPseudofunctor.{w'} G).obj a) :
+    (η.app x).arr = η.hom.app a.as x.as :=
+  (rfl)
+
+/-- The morphism attached by a homotopy to an object is an isomorphism. -/
+instance isIso_app (η : Homotopy F F') {a : LocallyDiscrete Cᵒᵖ}
+    (x : (toPseudofunctor.{w'} G).obj a) : IsIso (η.app x) :=
+  (isGroupoid_toPseudofunctor_obj G' a).all_isIso _
+
+/-- The arrows attached by a homotopy are natural. -/
+@[reassoc]
+lemma map_comp_app (η : Homotopy F F') {a : LocallyDiscrete Cᵒᵖ}
+    {x y : (toPseudofunctor.{w'} G).obj a} (φ : x ⟶ y) :
+    (F.toPseudofunctorMap.app a).toFunctor.map φ ≫ η.app y =
+      η.app x ≫ (F'.toPseudofunctorMap.app a).toFunctor.map φ := by
+  obtain ⟨x⟩ := x
+  obtain ⟨y⟩ := y
+  obtain ⟨r, hs, ht⟩ := φ
+  dsimp only at hs ht
+  subst hs ht
+  exact Fiber.hom_ext (η.homR_c_hom r)
+
+/-- The invertible modification between the strong transformations of pseudofunctors induced by a
+homotopy: its component at a section `x` of `X` is the arrow `η x`. -/
+noncomputable def toPseudofunctorMapIso (η : Homotopy F F') :
+    F.toPseudofunctorMap.{w'} ≅ F'.toPseudofunctorMap.{w'} :=
+  StrongTrans.isoMk
+    (fun _ ↦ Cat.Hom.isoMk (NatIso.ofComponents
+      (fun x ↦ @asIso _ _ _ _ (η.app x) (η.isIso_app x)) η.map_comp_app))
+    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ Fiber.hom_ext <|
+      -- the naturality isomorphisms of both strong transformations are identity arrows
+      (toPseudofunctor_comp_arr_of_right (η.app _)
+        (F'.toPseudofunctorMap_naturality_hom_app_arr f x)).trans <| Eq.symm <|
+      (toPseudofunctor_comp_arr_of_left _
+        (F.toPseudofunctorMap_naturality_hom_app_arr f x)).trans <|
+      (toPseudofunctor_map_map_arr f (η.app x)).trans <|
+      (NatTrans.naturality_apply η.hom f.as x.as).symm.trans
+        (congrArg (η.hom.app _) (toPseudofunctor_map_obj_as f x).symm))
+
+/-- The component at `x` of the modification induced by a homotopy `η` is the arrow `η x`. -/
+@[simp]
+lemma toPseudofunctorMapIso_hom_as_app_toNatTrans_app (η : Homotopy F F')
+    {a : LocallyDiscrete Cᵒᵖ} (x : (toPseudofunctor.{w'} G).obj a) :
+    (η.toPseudofunctorMapIso.hom.as.app a).toNatTrans.app x = η.app x :=
+  (rfl)
+
+/-- The homotopy given by a modification between the induced strong transformations: it attaches to
+a section `x` of `X` the arrow underlying the component of the modification at `x`. -/
+def ofToPseudofunctorMapHom (Γ : F.toPseudofunctorMap.{w'} ⟶ F'.toPseudofunctorMap.{w'}) :
+    Homotopy F F' where
+  hom :=
+    { app U := ↾fun x ↦ ((Γ.as.app (.mk U)).toNatTrans.app ⟨x⟩).arr
+      naturality U V f := by
+        ext x
+        have h := congrArg Fiber.Hom.arr (StrongTrans.app_comp_naturalityObjIso_hom Γ
+          (a := .mk U) (b := .mk V) f.toLoc ⟨x⟩)
+        have hx : ((toPseudofunctor.{w'} G).map f.toLoc).toFunctor.obj ⟨x⟩ = ⟨G.X.map f x⟩ :=
+          Fiber.ext (toPseudofunctor_map_obj_as f.toLoc _)
+        refine Eq.trans ?_ (((toPseudofunctor_comp_arr_of_right _
+          ((congrArg Fiber.Hom.arr (StrongTrans.naturalityObjIso_hom _ _ _)).trans
+            (F'.toPseudofunctorMap_naturality_hom_app_arr _ _))).symm.trans <| h.trans <|
+          (toPseudofunctor_comp_arr_of_left _
+            ((congrArg Fiber.Hom.arr (StrongTrans.naturalityObjIso_hom _ _ _)).trans
+              (F.toPseudofunctorMap_naturality_hom_app_arr _ _))).trans
+            (toPseudofunctor_map_map_arr _ _)))
+        exact congrArg (fun z ↦ ((Γ.as.app (.mk V)).toNatTrans.app z).arr) hx.symm }
+  s_hom U x := ((Γ.as.app (.mk U)).toNatTrans.app ⟨x⟩).s_arr.trans
+    (F.toPseudofunctorMap_app_toFunctor_obj_as _)
+  t_hom U x := ((Γ.as.app (.mk U)).toNatTrans.app ⟨x⟩).t_arr.trans
+    (F'.toPseudofunctorMap_app_toFunctor_obj_as _)
+  homR_c_hom U r := by
+    let φ : (⟨G.s.app U r⟩ : (toPseudofunctor.{w'} G).obj (.mk U)) ⟶ ⟨G.t.app U r⟩ := ⟨r, rfl, rfl⟩
+    exact congrArg Fiber.Hom.arr ((Γ.as.app (.mk U)).toNatTrans.naturality φ)
+
+/-- The homotopy given by a modification attaches to `x` the component of the modification. -/
+@[simp]
+lemma ofToPseudofunctorMapHom_hom_app_apply
+    (Γ : F.toPseudofunctorMap.{w'} ⟶ F'.toPseudofunctorMap.{w'}) {U : Cᵒᵖ} (x : G.X.obj U) :
+    (ofToPseudofunctorMapHom Γ).hom.app U x = ((Γ.as.app (.mk U)).toNatTrans.app ⟨x⟩).arr :=
+  (rfl)
+
+variable (F F') in
+/-- **Homotopies are the 2-morphisms.** Homotopies from `F` to `F'` are the same as invertible
+modifications between the induced strong transformations of the pseudofunctors of `G` and `G'`. -/
+noncomputable def equivToPseudofunctorMapIso :
+    Homotopy F F' ≃ (F.toPseudofunctorMap.{w'} ≅ F'.toPseudofunctorMap.{w'}) where
+  toFun η := η.toPseudofunctorMapIso
+  invFun e := ofToPseudofunctorMapHom e.hom
+  left_inv _ := by
+    ext U x
+    rfl
+  right_inv e := by
+    ext a x
+    exact Fiber.hom_ext rfl
+
+/-- The modification corresponding to a homotopy under `equivToPseudofunctorMapIso`. -/
+@[simp]
+lemma equivToPseudofunctorMapIso_apply (η : Homotopy F F') :
+    equivToPseudofunctorMapIso.{w'} F F' η = η.toPseudofunctorMapIso :=
+  (rfl)
+
+/-- The homotopy corresponding to a modification under `equivToPseudofunctorMapIso`. -/
+@[simp]
+lemma equivToPseudofunctorMapIso_symm_apply
+    (e : F.toPseudofunctorMap.{w'} ≅ F'.toPseudofunctorMap.{w'}) :
+    (equivToPseudofunctorMapIso F F').symm e = ofToPseudofunctorMapHom e.hom :=
+  (rfl)
+
+end Homotopy
+
+namespace Hom
+
+variable (F : Hom G G')
+
+/-- **Restrictions are fully faithful.** The components of the strong transformation induced by `F`
+are fully faithful if and only if `G` is the restriction of `G'` along `F`. -/
+lemma isRestriction_iff_nonempty_fullyFaithful :
+    F.IsRestriction ↔
+      ∀ U : C, Nonempty ((F.toPseudofunctorMap.{w'}).app (.mk (op U))).toFunctor.FullyFaithful := by
+  rw [isRestriction_iff]
+  refine ⟨fun h U ↦ ?_, fun h U x y r' hs ht ↦ ?_⟩
+  · choose r hr hu using h (U := op U)
+    exact ⟨{
+      preimage {x y} φ := ⟨r x.as y.as φ.arr φ.s_arr φ.t_arr, (hr ..).2.1, (hr ..).2.2⟩
+      map_preimage φ := Fiber.hom_ext (hr ..).1
+      preimage_map φ := Fiber.hom_ext (hu _ _ _ _ _ _ ⟨rfl, φ.s_arr, φ.t_arr⟩).symm }⟩
+  · obtain ⟨hF⟩ := h U.unop
+    let φ : ((F.toPseudofunctorMap.{w'}).app (.mk U)).toFunctor.obj ⟨x⟩ ⟶
+      ((F.toPseudofunctorMap.{w'}).app (.mk U)).toFunctor.obj ⟨y⟩ := ⟨r', hs, ht⟩
+    refine ⟨(hF.preimage φ).arr, ⟨congrArg Fiber.Hom.arr (hF.map_preimage φ),
+      (hF.preimage φ).s_arr, (hF.preimage φ).t_arr⟩, fun q ⟨h₀, h₁, h₂⟩ ↦ ?_⟩
+    let ψ : (⟨x⟩ : (toPseudofunctor.{w'} G).obj (.mk U)) ⟶ ⟨y⟩ := ⟨q, h₁, h₂⟩
+    exact congrArg Fiber.Hom.arr (hF.map_injective (f := ψ)
+      ((Fiber.hom_ext h₀).trans (hF.map_preimage φ).symm))
+
+/-- **Local equivalences.** A morphism of groupoid objects is a local equivalence if and only if it
+is a restriction and the strong transformation it induces is locally essentially surjective. -/
+lemma isLocalEquivalence_iff (J : GrothendieckTopology C) :
+    F.IsLocalEquivalence J ↔
+      F.IsRestriction ∧ (F.toPseudofunctorMap.{w'}).IsLocallyEssSurj J := by
+  refine ⟨fun h ↦ ⟨h.isRestriction, ⟨fun {U} y ↦ ?_⟩⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, fun {U} y ↦ ?_⟩⟩
+  · obtain ⟨S, hS, hy⟩ := h.exists_covering y.as
+    refine ⟨S, hS, fun V f hf ↦ ?_⟩
+    obtain ⟨x, r, hs, ht⟩ := hy f hf
+    let φ : ((F.toPseudofunctorMap.{w'}).app (.mk (op V))).toFunctor.obj ⟨x⟩ ⟶
+      ((toPseudofunctor.{w'} G').map f.op.toLoc).toFunctor.obj y :=
+      ⟨r, hs, ht.trans (toPseudofunctor_map_obj_as f.op.toLoc y).symm⟩
+    have : IsIso φ := (isGroupoid_toPseudofunctor_obj G' _).all_isIso _
+    exact ⟨⟨x⟩, ⟨asIso φ⟩⟩
+  · obtain ⟨S, hS, hy⟩ := h₂.exists_covering_lift (U := U) ⟨y⟩
+    refine ⟨S, hS, fun V f hf ↦ ?_⟩
+    obtain ⟨x, ⟨e⟩⟩ := hy f hf
+    exact ⟨x.as, e.hom.arr, e.hom.s_arr,
+      e.hom.t_arr.trans (toPseudofunctor_map_obj_as f.op.toLoc _)⟩
 
 end Hom
 

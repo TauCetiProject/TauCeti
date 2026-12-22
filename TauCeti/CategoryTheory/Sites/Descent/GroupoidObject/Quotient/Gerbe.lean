@@ -27,8 +27,10 @@ relative gerbes.
 
 * `TauCeti.Stack.quotient.map J F`: the strong transformation `[X/R] ⟶ [X'/R']`, compatible with
   identities and composites (`TauCeti.Stack.quotient.mapId`, `TauCeti.Stack.quotient.mapComp`).
-* `TauCeti.Stack.quotient.isLocallyEssSurj_map`: it is locally essentially surjective if `X ⟶ X'` is
-  locally surjective.
+* `TauCeti.Stack.quotient.mapIsoOfHomotopy`: the 2-morphism `map J F ≅ map J F'` induced by a
+  homotopy from `F` to `F'`.
+* `TauCeti.Stack.quotient.isLocallyEssSurj_map`: `map J F` is locally essentially surjective if
+  `X ⟶ X'` is locally surjective.
 * `TauCeti.Stack.quotient.isRelativeGerbe_toPseudofunctorMap`: being a relative gerbe descends from
   the quotient stacks to the prestacks.
 * `TauCeti.Stack.quotient.isRelativeGerbe_terminal_lift`: `[X/R]` is a relative gerbe over the
@@ -82,6 +84,25 @@ def mapComp {G'' : GroupoidObject.{w} C} [(toPseudofunctor.{max (w + 1) u v} G''
 /-- The strong transformation between the quotient stacks extends the one between the prestacks. -/
 def unitCompMapIso : unit J G ≫ map J F ≅ F.toPseudofunctorMap ≫ unit J G' :=
   toStackificationCompStackificationMapIso.{w, w, w} J F.toPseudofunctorMap
+
+section Homotopy
+
+variable {F} {F' : Hom G G'}
+
+/-- The 2-morphism between the morphisms of quotient stacks `[X/R] ⟶ [X'/R']` induced by a
+homotopy: the stackification of the modification between the prestacks. -/
+def mapIsoOfHomotopy (η : Homotopy F F') : map J F ≅ map J F' :=
+  (stackificationMapFunctor.{w} J _ _).mapIso η.toPseudofunctorMapIso
+
+/-- The 2-morphism `mapIsoOfHomotopy J η` extends the modification between the prestacks given by
+the homotopy `η`. -/
+@[reassoc]
+lemma precomp_map_mapIsoOfHomotopy_hom_comp_unitCompMapIso_hom (η : Homotopy F F') :
+    (precomp _ (unit J G)).map (mapIsoOfHomotopy J η).hom ≫ (unitCompMapIso J F').hom =
+      (unitCompMapIso J F).hom ≫ (postcomp _ (unit J G')).map η.toPseudofunctorMapIso.hom :=
+  toStackificationCompStackificationMapIso_naturality.{w, w, w} J η.toPseudofunctorMapIso.hom
+
+end Homotopy
 
 /-- If `X ⟶ X'` is locally surjective, then `[X/R] ⟶ [X'/R']` is locally essentially surjective. -/
 instance isLocallyEssSurj_map [Presheaf.IsLocallySurjective J F.homX] :
