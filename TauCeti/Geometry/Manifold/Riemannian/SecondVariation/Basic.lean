@@ -457,8 +457,7 @@ theorem hasDerivAt_deriv_energy_exponentialVariation {a b : ℝ}
   have hd' : HasDerivAt (deriv fun s ↦ energy I (exponentialVariation I γ' V' s) a b)
       (indexForm I γ' V' V' a b) 0 := by
     have h := hasDerivAt_deriv_energy
-      fun t ht ↦ contMDiffAt_exponentialVariation_zero γ' V'
-        (m := ∞) (k := ∞) (by simp) (by simp) (hV' t ht)
+      fun t ht ↦ contMDiffAt_exponentialVariation_zero γ' V' (hV' t ht)
     simp only [acceleration_exponentialVariation_zero, inner_zero_left,
       intervalIntegral.integral_zero, add_zero, sub_zero] at h
     rwa [variationField_exponentialVariation_eq, exponentialVariation_zero] at h
@@ -581,8 +580,7 @@ theorem IsGeodesicCurveOn.indexForm_nonneg_of_pathELength_eq_edist
   have hγo := hγ.mono (by rw [uIoo_of_le hab.le]; exact uniqueDiffOn_Ioo _ _) hsub
   have hE := eventually_energy_exponentialVariation_lt_of_indexForm_neg hγo
     (fun t ht ↦ (hV t ht).contMDiffWithinAt) (by simp [ha, hb]) hneg
-  have hF := isFixedEndpointVariation_exponentialVariation γ V
-    (m := ∞) (k := ∞) (by simp) (by simp) hV ha hb
+  have hF := isFixedEndpointVariation_exponentialVariation γ V hV ha hb
   have hslice := eventually_contMDiffAt_slice isCompact_uIcc
     (by decide : (1 : ℕ∞ω) ≠ ∞) (hF.of_le (by norm_num : (1 : ℕ∞ω) ≤ 3)).contMDiffAt
   have hFalse : ∀ᶠ _ in 𝓝[≠] (0 : ℝ), False := by

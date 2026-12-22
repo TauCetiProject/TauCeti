@@ -191,7 +191,7 @@ variable {E V H G M N : Type*}
   [TopologicalSpace H] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ V G}
   [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N]
-  [IsManifold J ∞ N] [T2Space N]
+  [IsManifold J ∞ N] [J.Boundaryless] [T2Space N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
   {n : ℕ∞ω} {K : Type*} [Group K] [MulAction K M] [MulAction K N] [ContMDiffConstSMul J ∞ K N]
@@ -230,7 +230,7 @@ variable {E V P H G M N : Type*}
   [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
   {K : Type*} [Group K] [MulAction K M] [MulAction K N] [ContMDiffConstSMul J ∞ K N]
 
-omit [I.Boundaryless] [J.Boundaryless] [SecondCountableTopology N] in
+omit [I.Boundaryless] [SecondCountableTopology N] in
 /-- **Normal exponential discs of an invariant radius are equivariant.** Let a group `K` act on
 `M`, and on a Riemannian manifold `N` by smooth maps preserving the metric, and let `f` be an
 equivariant smooth embedding, `k • f x = f (k • x)`. Let `Φ` be a partial diffeomorphism, equal to

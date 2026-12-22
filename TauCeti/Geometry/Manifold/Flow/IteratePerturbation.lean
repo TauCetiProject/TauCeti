@@ -141,26 +141,6 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
   rw [returnDerivative_natCast_mul hV hP hp hk, ← hret]
   exact hpow k hk
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] in
-/-- A neighbourhood of a point `p i` of one of finitely many pairwise distinct closed orbits
-contains a neighbourhood avoiding all the other orbits. -/
-private theorem inter_mem_nhds_forall_ne_flowOf [IsManifold I 1 M] {ι : Type*} [Finite ι]
-    {v : (x : M) → TangentSpace I x} (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    {p : ι → M} {T : ι → ℝ} (hT : ∀ i, 0 < T i) (hP : ∀ i, (T i, p i) ∈ flowDomain v)
-    (hp : ∀ i, flowOf v (T i) (p i) = p i) (hdisj : Pairwise fun i j ↦ ∀ s, flowOf v s (p i) ≠ p j)
-    {N : Set M} {i : ι} (hN : N ∈ 𝓝 (p i)) :
-    N ∩ {x | ∀ j, j ≠ i → ∀ s, flowOf v s (p j) ≠ x} ∈ 𝓝 (p i) := by
-  refine inter_mem hN (eventually_all.2 fun j ↦ ?_)
-  by_cases hji : j = i
-  · exact Eventually.of_forall fun _ h ↦ absurd hji h
-  -- The orbit of `p j` is the compact image of a period, and does not contain `p i`.
-  have hO : IsClosed ((fun t ↦ flowOf v t (p j)) '' Icc 0 (T j)) :=
-    (isCompact_Icc.image (continuous_flowOf_of_flowOf_eq hv (hP j) (hp j) (hT j).ne')).isClosed
-  refine mem_of_superset (hO.isOpen_compl.mem_nhds fun ⟨t, _, ht⟩ ↦ hdisj hji t ht)
-    fun x hx _ s hs ↦ hx ?_
-  obtain ⟨r, hr, hsr⟩ := (periodic_flowOf_of_flowOf_eq hv (hP j) (hp j)).exists_mem_Ico₀ (hT j) s
-  exact ⟨r, Ico_subset_Icc_self hr, hsr.symm.trans hs⟩
-
 /-- **The closed orbits of bounded period near finitely many closed orbits become nondegenerate
 under one generic flow-box dilation.** Let `v` be a smooth vector field on a smooth manifold with
 finite-dimensional boundaryless model, and let `p i`, for `i` in a finite type, lie on pairwise
@@ -193,7 +173,9 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
   -- Each point `p i` has a neighbourhood avoiding the other orbits, which carries a dilation.
   choose W hW hKex hWorb _hWa hcount using fun i ↦
     exists_contMDiff_countable_setOf_hasEigenvalue_one_pow hv (hT i) (hP i) (hp i) (hmin i)
-      (inter_mem_nhds_forall_ne_flowOf hv1 hT hP hp hdisj (hN i))
+      (inter_mem (hN i) (eventually_forall_ne_flowOf hv1 (Set.toFinite {j | j ≠ i})
+        (fun j _ ↦ (hT j).ne') (fun j _ ↦ hP j) (fun j _ ↦ hp j)
+        (fun _ hji ↦ hdisj hji)))
   choose K hKN hK hWK using hKex
   choose g hg hgv using fun i ↦ exists_contMDiffAt_mvfderiv_ne_zero (I := I)
     (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne (hT i) (hmin i)) 1
@@ -222,11 +204,9 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
       smul_zero, add_zero]
   -- Near the orbit of `p j`, outside the supports of the other `W i`, the field is `v + a • W j`.
   have hVU : EqOn (v + a • W j) V (⋃ i ∈ ({j}ᶜ : Set ι), K i)ᶜ := fun x hx ↦ by
-    have h0 : ∀ i ∈ Finset.univ, i ≠ j → W i x = 0 := fun i _ hij ↦
-      hWK i x fun h ↦ hx (mem_biUnion (mem_compl_singleton_iff.2 hij) h)
-    -- Unfold the local definition `V` and beta-reduce the summed field at `x`.
     change v x + a • W j x = v x + a • (∑ i, W i x)
-    rw [Finset.sum_eq_single j h0 (fun h ↦ absurd (Finset.mem_univ j) h)]
+    rw [Finset.sum_eq_single_of_mem j (Finset.mem_univ j) (fun i _ hij ↦
+      hWK i x fun h ↦ hx (mem_biUnion (mem_compl_singleton_iff.2 hij) h))]
   rw [show flowOf v s (p j) = flowOf V s (p j) from ((htraj s).2).symm]
   refine eventually_not_hasEigenvalue_returnDerivative_of_eqOn hV
     ((hv.add_section (hW j).const_smul_section).of_le (by simp))

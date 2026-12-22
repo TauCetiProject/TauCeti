@@ -598,8 +598,7 @@ theorem hasDerivAt_deriv_toReal_pathELength_exponentialVariation
         (fun t ↦ V' t - (ℝ ∙ curveVelocity I γ' t).starProjection (V' t))
         (fun t ↦ V' t - (ℝ ∙ curveVelocity I γ' t).starProjection (V' t)) a b / C) 0 := by
     have h := hasDerivAt_deriv_toReal_pathELength_of_isGeodesicCurveOn hab
-      (fun t ht ↦ contMDiffAt_exponentialVariation_zero γ' V'
-        (m := ∞) (k := ∞) (by simp) (by simp) (hV' t (by rwa [uIcc_of_le hab])))
+      (fun t ht ↦ contMDiffAt_exponentialVariation_zero γ' V' (hV' t (by rwa [uIcc_of_le hab])))
       (by rw [exponentialVariation_zero]; exact hγ.congr fun r hr ↦ hγEq (Ioo_subset_Icc_self hr))
       hC (fun t ht ↦ by rw [exponentialVariation_zero]; exact hspeed' t ht)
     simp only [acceleration_exponentialVariation_zero, inner_zero_left, add_zero, sub_zero] at h

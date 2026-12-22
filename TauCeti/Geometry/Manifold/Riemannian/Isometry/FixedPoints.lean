@@ -87,7 +87,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-variable [T2Space M]
+variable [I.Boundaryless] [T2Space M]
 
 namespace RiemannianIsometry
 
@@ -226,8 +226,6 @@ theorem isSliceChart_fixedPoints_of_ball {r : ℝ} (hU : IsNormalDomain I M p (M
     fun k _ hw ↦ mfderiv_mem_ball_of_apply_eq_self (hp k) (hK k p) hw
 
 end Manifold.IsNormalDomain
-
-variable [I.Boundaryless]
 
 /-- **A slice chart for the fixed set of a group of isometries.** For a group acting on `M` by
 isometries and a fixed point `p`, there is a smooth chart of `M` around `p` with values in

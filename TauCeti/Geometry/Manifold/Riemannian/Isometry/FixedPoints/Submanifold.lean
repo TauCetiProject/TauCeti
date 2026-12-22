@@ -95,7 +95,7 @@ namespace TauCeti
 open TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
@@ -146,7 +146,6 @@ theorem Manifold.IsNormalDomain.finrank_fixedTangentSubspace_riemannianExp {p : 
     (congrArg (fun V : Submodule ℝ (TangentSpace I p) ↦ Module.finrank ℝ V)
       (Submodule.comap_equiv_eq_map_symm D.toLinearEquiv _).symm)
 
-variable [I.Boundaryless]
 /-- **The dimension of the fixed tangent subspace is locally constant on the fixed set.** -/
 theorem isLocallyConstant_finrank_fixedTangentSubspace :
     IsLocallyConstant fun z : MulAction.fixedPoints K M ↦

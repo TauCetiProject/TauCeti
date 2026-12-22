@@ -49,13 +49,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 section Topological
 
-variable [TopologicalSpace M] [ChartedSpace H M]
+variable [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-section
-
-variable [IsManifold I 2 M]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 variable (I) in
 /-- The map on all of `ℂ` sending `t • z`, for `t ≥ 0` and `z` in the unit circle,
@@ -72,6 +68,13 @@ theorem riemannianExpCone_def (p : M) (U : Set (TangentSpace I p))
     riemannianExpCone I p U γ = riemannianExp I M p ∘ sphereCone (riemannianLog I M p U ∘ γ) :=
   (rfl)
 
+/-- The centre of the cone maps to the base point of the exponential. -/
+@[simp]
+theorem riemannianExpCone_zero [I.Boundaryless] [T2Space M] (p : M) (U : Set (TangentSpace I p))
+    (γ : sphere (0 : ℂ) 1 → M) :
+    riemannianExpCone I p U γ 0 = p := by
+  rw [riemannianExpCone_def, Function.comp_apply, sphereCone_zero, riemannianExp_zero]
+
 /-- On the ray through a point of the unit circle, the disk follows the exponential ray. -/
 theorem riemannianExpCone_smul_coe (p : M) (U : Set (TangentSpace I p))
     (γ : sphere (0 : ℂ) 1 → M) (z : sphere (0 : ℂ) 1) {t : ℝ} (ht : 0 ≤ t) :
@@ -79,15 +82,14 @@ theorem riemannianExpCone_smul_coe (p : M) (U : Set (TangentSpace I p))
       riemannianExp I M p (t • riemannianLog I M p U (γ z)) := by
   rw [riemannianExpCone_def, Function.comp_apply, sphereCone_smul_coe ht, Function.comp_apply]
 
-/-- At a point of the unit circle whose image is in the exponential image of `U`, the
-cone agrees with the loop. -/
-@[simp]
+/-- The cone restricts to the loop on the unit circle whenever the loop lies in
+`riemannianExp I M p '' U`. -/
 theorem riemannianExpCone_coe {p : M} {U : Set (TangentSpace I p)}
     {γ : sphere (0 : ℂ) 1 → M}
-    (z : sphere (0 : ℂ) 1) (hz : γ z ∈ riemannianExp I M p '' U) :
+    (hγ : ∀ z, γ z ∈ riemannianExp I M p '' U) (z : sphere (0 : ℂ) 1) :
     riemannianExpCone I p U γ z = γ z := by
   rw [riemannianExpCone_def, Function.comp_apply, sphereCone_coe, Function.comp_apply]
-  exact riemannianExp_riemannianLog hz
+  exact riemannianExp_riemannianLog (hγ z)
 
 /-- Written in polar coordinates, the cone uses the exponential of the scaled logarithm. -/
 private theorem riemannianExpCone_circleMap (p : M) (U : Set (TangentSpace I p))
@@ -97,18 +99,6 @@ private theorem riemannianExpCone_circleMap (p : M) (U : Set (TangentSpace I p))
   rw [← riemannianExpCone_smul_coe p U γ (Circle.exp θ) hr]
   congr 1
   simp [circleMap, Circle.coe_exp, real_smul]
-
-/-- The centre of the cone maps to the base point of the exponential. -/
-@[simp]
-theorem riemannianExpCone_zero (p : M) (U : Set (TangentSpace I p))
-    (γ : sphere (0 : ℂ) 1 → M) :
-    riemannianExpCone I p U γ 0 = p := by
-  rw [riemannianExpCone_def, Function.comp_apply, sphereCone_zero, riemannianExp_zero]
-
-end
-
-variable [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 variable [I.Boundaryless] [T2Space M]
 
@@ -291,7 +281,7 @@ theorem isLipschitzFilling_riemannianExpCone_of_lipschitzWith_riemannianLog_comp
     (isCompact_closedBall _ _ |>.image hc.continuous)
     ((isPreconnected_closedBall (x := (0 : ℂ)) (r := 1)).image c hc.continuous.continuousOn)
   have hcone := hK.comp hc.lipschitzOnWith (mapsTo_image c (closedBall 0 1))
-  exact ⟨⟨K * (ρ + 2 * L), hcone⟩, fun z ↦ riemannianExpCone_coe z (hγU z)⟩
+  exact ⟨⟨K * (ρ + 2 * L), hcone⟩, riemannianExpCone_coe hγU⟩
 
 /-- A `C¹` loop in the image of a normal domain admits its exponential cone as a Lipschitz
 filling. The exponential is Lipschitz on the compact image of the logarithmic cone. -/

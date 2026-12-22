@@ -265,8 +265,7 @@ arbitrarily, and outside that set it is junk-valued at `x`.
 No hypothesis on `M` or `v` is imposed here, so at this generality the definition only selects the
 value of some witness. Under the hypotheses of `IsMIntegralCurveOn.eqOn_maximalIntegralCurve` — `M`
 Hausdorff and `C^1`, and `v` a `C^1` field — uniqueness of integral curves makes the
-value independent of the witness, and that theorem, rather than this definition, is what all the
-results below use. -/
+value independent of the witness. -/
 noncomputable def maximalIntegralCurve (v : (x : M) → TangentSpace I x) (x : M) (t : ℝ) : M :=
   letI := Classical.dec (t ∈ maximalIntegralCurveInterval v x)
   if h : t ∈ maximalIntegralCurveInterval v x then

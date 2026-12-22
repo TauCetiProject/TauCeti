@@ -70,8 +70,7 @@ private theorem eventually_sq_dist_le_energy_exponentialVariation {a b : ℝ} (h
   let F' := exponentialVariation I γ' V'
   have hF (t : ℝ) (ht : t ∈ uIcc a b) :
       ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ F' z.1 z.2) (0, t) :=
-    contMDiffAt_exponentialVariation_zero γ' V'
-      (m := ∞) (k := ∞) (by simp) (by simp) ((hV' t ht).of_le (by norm_num))
+    contMDiffAt_exponentialVariation_zero γ' V' ((hV' t ht).of_le (by norm_num))
   obtain ⟨U, W, hU, _, h0, hW, hsmooth⟩ :=
     TauCeti.exists_isOpen_prod_contMDiffOn isCompact_uIcc (by simp) hF
   filter_upwards [hU.mem_nhds h0] with z hz

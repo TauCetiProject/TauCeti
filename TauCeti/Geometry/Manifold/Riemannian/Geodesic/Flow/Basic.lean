@@ -8,38 +8,30 @@ module
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.IntegralCurve.SmoothFlow
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
-import TauCeti.Geometry.Manifold.ContMDiff.Prod
 
 /-!
 # The smooth geodesic flow
 
-At an interior initial state `z`, the geodesic spray of a smooth finite-dimensional Riemannian
-manifold has a local family of integral curves through nearby states. The family is jointly smooth
-at the central pair `(z, 0)`. Projecting each spray
+The geodesic spray of a smooth finite-dimensional Riemannian manifold has a family of integral
+curves depending smoothly on the initial tangent vector and on time.  Projecting each spray
 trajectory to the manifold gives the geodesic with that initial position and velocity, on one
 common open time neighbourhood for all nearby initial data.
 
-Now consider a `C²` manifold with a `C¹` metric, possibly with boundary.
 Globally, the maximal integral curves of the spray form the *geodesic flow* on the tangent bundle.
 Its natural domain is the set of pairs `(z, t)` of a tangent vector `z ∈ T_x M` and a time `t` in
-the maximal geodesic interval of `z`. On a boundaryless Hausdorff manifold with a `C³` atlas
-and a `C²` metric this domain is open. The flow is jointly `C¹` on it, and so
+the maximal geodesic interval of `z`; this domain is open, the flow is jointly smooth on it, and so
 is its base projection, the maximal geodesic regarded as a function of its initial data and time.
-For a smooth atlas and metric, both maps are jointly smooth.
 This is the smooth-dependence input for smoothness of the exponential map on its natural domain.
 
 ## Main results
 
-* `TauCeti.Manifold.exists_contMDiffAt_localGeodesicFlow`: the family of local spray trajectories
-  is jointly smooth at `(z, 0)`. Its projections have the prescribed geodesic initial data.
+* `TauCeti.Manifold.exists_contMDiffAt_localGeodesicFlow`: local spray trajectories form a
+  jointly smooth family, and their base projections have the prescribed geodesic initial data.
 * `TauCeti.Manifold.maximalIntegralCurveFlowDomain_geodesicSpray`: the domain of the
   geodesic flow consists of the pairs `(z, t)` with `t` in the maximal geodesic interval of `z`.
 * `TauCeti.Manifold.isOpen_setOfPred_mem_geodesicInterval`: this domain is open in `TM × ℝ`.
-* `TauCeti.Manifold.contMDiffOn_maximalIntegralCurve_geodesicSpray_of_le` and
-  `TauCeti.Manifold.contMDiffOn_maximalGeodesic_of_le`: a C^(n+2) atlas and a C^(n+1) metric
-  give joint Cⁿ dependence for any positive finite order or smooth order.
-* `TauCeti.Manifold.contMDiffOn_one_maximalGeodesic`: joint C¹ dependence already holds
-  with a C³ atlas and C² metric.
+* `TauCeti.Manifold.contMDiffOn_maximalIntegralCurve_geodesicSpray`: the maximal geodesic flow is
+  smooth on its domain.
 * `TauCeti.Manifold.contMDiffOn_maximalGeodesic`: maximal geodesics depend smoothly on their
   initial data and on time.
 * `TauCeti.Manifold.continuousAt_maximalGeodesic_comp`: maximal geodesics depend continuously on
@@ -47,7 +39,7 @@ This is the smooth-dependence input for smoothness of the exponential map on its
 * `TauCeti.Manifold.contMDiffAt_maximalGeodesic_comp`: a curve of initial states gives a
   jointly Cⁿ geodesic variation at each point of the central maximal interval.
 * `TangentBundle.exists_contMDiffOn_maximalGeodesic_of_isCompact`: nearby initial states
-  share a Cⁿ flow domain around any compact subset of a maximal geodesic interval.
+  share a smooth flow domain around any compact subset of a maximal geodesic interval.
 * `TauCeti.Manifold.exists_contMDiffOn_maximalGeodesic_comp_of_isCompact`: a curve of initial
   states gives a geodesic variation on a common domain around a compact time subset.
 
@@ -69,17 +61,16 @@ namespace TauCeti.Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [I.Boundaryless] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-variable [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- **The smooth local geodesic flow.**  Near any interior state `z : TM`, the integral curves
+/-- **The smooth local geodesic flow.**  Near every initial state `z : TM`, the integral curves
 of the geodesic spray exist on a common open time neighbourhood and depend smoothly on the initial
 state and time at `(z, 0)`.  Their base projections are geodesics with the position and velocity
 encoded by each nearby initial state.
 -/
-theorem exists_contMDiffAt_localGeodesicFlow (z : TangentBundle I M)
-    (hz : I.tangent.IsInteriorPoint z) :
+theorem exists_contMDiffAt_localGeodesicFlow (z : TangentBundle I M) :
     ∃ U ∈ nhds z, ∃ s ∈ nhds (0 : ℝ), IsOpen s ∧
       ∃ Φ : TangentBundle I M → ℝ → TangentBundle I M,
         CMDiffAt ∞ (fun p : TangentBundle I M × ℝ ↦ Φ p.1 p.2) (z, 0) ∧
@@ -89,7 +80,8 @@ theorem exists_contMDiffAt_localGeodesicFlow (z : TangentBundle I M)
             IsGeodesicCurveOnFrom I (fun t ↦ (Φ w t).proj) s w.proj w.snd := by
   obtain ⟨U, hU, s, hs, hsopen, Φ, hΦsmooth, hΦ⟩ :=
     exists_contMDiffAt_localFlow (I := I.tangent) (V := univ)
-      (v := geodesicSpray I M) z contMDiff_infty_geodesicSpray.contMDiffOn univ_mem hz
+      (v := geodesicSpray I M) z contMDiff_infty_geodesicSpray.contMDiffOn univ_mem
+      BoundarylessManifold.isInteriorPoint
   refine ⟨U, hU, s, hs, hsopen, Φ, hΦsmooth, ?_⟩
   intro w hw
   obtain ⟨hΦ0, hΦcurve, hΦadd⟩ := hΦ w hw
@@ -98,8 +90,6 @@ theorem exists_contMDiffAt_localGeodesicFlow (z : TangentBundle I M)
 
 /-! ### The maximal geodesic flow -/
 
-variable [IsManifold I 2 M]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 /-- The domain of the maximal flow of the geodesic spray consists of the pairs `(z, t)` for which
 `t` lies in the maximal geodesic interval of the initial data encoded by `z`. -/
 theorem maximalIntegralCurveFlowDomain_geodesicSpray :
@@ -110,46 +100,7 @@ theorem maximalIntegralCurveFlowDomain_geodesicSpray :
   simp only [Set.mem_ofPred_eq]
   rw [← maximalIntegralCurveInterval_geodesicSpray]
 
-variable [I.Boundaryless] [T2Space M]
-
-section
-
-variable [IsManifold I 2 M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  {n : ℕ∞} {m k : ℕ∞ω} [IsManifold I m M]
-  [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
-
-/-- Joint Cⁿ dependence of the spray flow for a C^(n+1) metric on a C^(n+2) manifold. -/
-theorem contMDiffOn_maximalIntegralCurve_geodesicSpray_of_le
-    (hn : 1 ≤ n) (hm : n + 2 ≤ m) (hk : n + 1 ≤ k) :
-    ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I.tangent n
-      (fun q : TangentBundle I M × ℝ ↦ maximalIntegralCurve (geodesicSpray I M) q.1 q.2)
-      {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
-  let _ : IsManifold I (n + (1 : ℕ∞ω)) M :=
-    IsManifold.of_le (n := m) ((by gcongr; norm_num : n + (1 : ℕ∞ω) ≤ n + 2).trans hm)
-  let _ : IsManifold I (n : ℕ∞ω) M := IsManifold.of_le (n := m) (le_self_add.trans hm)
-  let _ : ContMDiffVectorBundle (n : ℕ∞ω) E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
-  rw [← maximalIntegralCurveFlowDomain_geodesicSpray]
-  exact contMDiffOn_maximalIntegralCurve hn (contMDiff_geodesicSpray hm hk)
-
-/-- Projecting the spray flow gives Cⁿ dependence on the initial state and time. -/
-theorem contMDiffOn_maximalGeodesic_of_le
-    (hn : 1 ≤ n) (hm : n + 2 ≤ m) (hk : n + 1 ≤ k) :
-    ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I n
-      (fun q : TangentBundle I M × ℝ ↦ maximalGeodesic I M q.1.proj q.1.snd q.2)
-      {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
-  let _ : IsManifold I (n + (1 : ℕ∞ω)) M :=
-    IsManifold.of_le (n := m) ((by gcongr; norm_num : n + (1 : ℕ∞ω) ≤ n + 2).trans hm)
-  exact ((Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x) (n := n)).comp_contMDiffOn
-    (contMDiffOn_maximalIntegralCurve_geodesicSpray_of_le hn hm hk)).congr
-    fun _ _ ↦ maximalGeodesic_def _ _ _
-
-end
-
-section
-
-variable [IsManifold I 3 M]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+variable [T2Space M]
 
 /-- **The domain of the geodesic flow is open**: the pairs `(z, t)` of a tangent vector and a
 time of its maximal geodesic interval form an open subset of `TM × ℝ`. -/
@@ -158,14 +109,26 @@ theorem isOpen_setOfPred_mem_geodesicInterval :
   rw [← maximalIntegralCurveFlowDomain_geodesicSpray]
   exact isOpen_maximalIntegralCurveFlowDomain contMDiff_one_geodesicSpray
 
-/-- Projecting the geodesic flow gives joint C¹ dependence of the maximal geodesic on the
-initial state and time. -/
-theorem contMDiffOn_one_maximalGeodesic :
-    ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I 1
+/-- **The maximal geodesic flow is smooth.**  The maximal integral curves of the geodesic spray
+depend smoothly, jointly in the initial tangent vector and in time, on the domain of the
+geodesic flow. -/
+theorem contMDiffOn_maximalIntegralCurve_geodesicSpray :
+    ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I.tangent ∞
+      (fun q : TangentBundle I M × ℝ ↦ maximalIntegralCurve (geodesicSpray I M) q.1 q.2)
+      {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
+  rw [← maximalIntegralCurveFlowDomain_geodesicSpray]
+  exact contMDiffOn_maximalIntegralCurve (I := I.tangent) (n := (⊤ : ℕ∞)) (by simp)
+    contMDiff_infty_geodesicSpray
+
+/-- **Smooth dependence of maximal geodesics on initial data.**  The maximal geodesic with initial
+point `z.proj` and initial velocity `z.2`, evaluated at time `t`, is a smooth function of
+`(z, t)` on the domain of the geodesic flow. -/
+theorem contMDiffOn_maximalGeodesic :
+    ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I ∞
       (fun q : TangentBundle I M × ℝ ↦ maximalGeodesic I M q.1.proj q.1.snd q.2)
       {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} :=
-  contMDiffOn_maximalGeodesic_of_le
-    (n := 1) (m := 3) (k := 2) le_rfl (by norm_num) (by norm_num)
+  ((Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x) (n := ∞)).comp_contMDiffOn
+    contMDiffOn_maximalIntegralCurve_geodesicSpray).congr fun _ _ ↦ maximalGeodesic_def _ _ _
 
 /-- **Continuous dependence of maximal geodesics on a parameter.**  Let an initial state `Z` and a
 time `τ` depend on a parameter, continuously at `q`, with `τ q` in the maximal geodesic interval of
@@ -175,54 +138,35 @@ theorem continuousAt_maximalGeodesic_comp {P : Type*} [TopologicalSpace P]
     {Z : P → TangentBundle I M} {τ : P → ℝ} {q : P} (hZ : ContinuousAt Z q)
     (hτ : ContinuousAt τ q) (h : τ q ∈ geodesicInterval I M (Z q).proj (Z q).snd) :
     ContinuousAt (fun q' ↦ maximalGeodesic I M (Z q').proj (Z q').snd (τ q')) q :=
-  (contMDiffOn_one_maximalGeodesic.continuousOn.continuousAt
-    (isOpen_setOfPred_mem_geodesicInterval.mem_nhds (x := (Z q, τ q)) h)).comp
-    (f := fun q' ↦ (Z q', τ q')) (hZ.prodMk hτ)
-
-end
-
-variable [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- **Smooth dependence of maximal geodesics on initial data.**  The maximal geodesic with initial
-point `z.proj` and initial velocity `z.2`, evaluated at time `t`, is a smooth function of
-`(z, t)` on the domain of the geodesic flow. -/
-theorem contMDiffOn_maximalGeodesic :
-    ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I ∞
-      (fun q : TangentBundle I M × ℝ ↦ maximalGeodesic I M q.1.proj q.1.snd q.2)
-      {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} :=
-  contMDiffOn_maximalGeodesic_of_le
-    (n := ⊤) (m := ∞) (k := ∞) (by simp) (by simp) (by simp)
-
-variable [IsManifold I 3 M] [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
-  {m k : ℕ∞ω} [IsManifold I m M] [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
-
-/-! For order `n`, use a C^(n+2) atlas and a C^(n+1) metric, with C³/C² for continuity. -/
+  (contMDiffOn_maximalGeodesic.continuousOn.continuousAt
+    (isOpen_setOfPred_mem_geodesicInterval.mem_nhds h)).comp
+      (f := fun q' ↦ (Z q', τ q')) (hZ.prodMk hτ)
 
 /-- A Cⁿ curve of initial states gives a jointly Cⁿ geodesic variation at each point
-of the central maximal geodesic interval, including smooth order. -/
+of the central maximal geodesic interval, for every finite order `n`. -/
 theorem contMDiffAt_maximalGeodesic_comp
-    {σ : ℝ → TangentBundle I M} {n : ℕ∞}
-    (hm : (max 1 n : ℕ∞) + 2 ≤ m) (hk : (max 1 n : ℕ∞) + 1 ≤ k)
-    (hσ : ContMDiffAt 𝓘(ℝ, ℝ) I.tangent n σ 0) {t : ℝ}
+    {σ : ℝ → TangentBundle I M} {n : ℕ} (hσ : ContMDiffAt 𝓘(ℝ, ℝ) I.tangent n σ 0) {t : ℝ}
     (ht : t ∈ geodesicInterval I M (σ 0).proj (σ 0).snd) :
     ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n
       (fun z : ℝ × ℝ ↦ maximalGeodesic I M (σ z.1).proj (σ z.1).snd z.2) (0, t) := by
-  have h := (contMDiffOn_maximalGeodesic_of_le (I := I) (M := M) (le_max_left 1 n) hm hk).of_le
-    (show (n : ℕ∞ω) ≤ (↑(max 1 n : ℕ∞) : ℕ∞ω) by exact_mod_cast le_max_right 1 n)
-  exact (h.contMDiffAt (x := (σ 0, t)) (isOpen_setOfPred_mem_geodesicInterval.mem_nhds ht)).comp
-    (0, t) (contMDiffAt_prod_modelWithCornersSelf_iff.mp (hσ.prodMap contMDiffAt_id))
+  have hfst : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) n Prod.fst ((0 : ℝ), t) :=
+    (contMDiff_iff_contDiff.mpr contDiff_fst).contMDiffAt
+  have hsnd : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) n Prod.snd ((0 : ℝ), t) :=
+    (contMDiff_iff_contDiff.mpr contDiff_snd).contMDiffAt
+  exact ((contMDiffOn_maximalGeodesic (I := I) (M := M)).contMDiffAt
+    (isOpen_setOfPred_mem_geodesicInterval.mem_nhds ht)).of_le (by simp)
+      |>.comp (0, t) ((hσ.comp (0, t) hfst).prodMk hsnd)
 
 /-- Around a compact subset of a maximal geodesic interval there is one open time domain
-valid for every nearby initial state, on which the geodesic flow is jointly Cⁿ.
+valid for every nearby initial state, on which the geodesic flow is jointly smooth.
 In particular a prescribed compact geodesic segment admits variations on a common time domain,
 even when the metric is incomplete. -/
 theorem _root_.TangentBundle.exists_contMDiffOn_maximalGeodesic_of_isCompact (z : TangentBundle I M)
-    {n : ℕ∞} (hm : (max 1 n : ℕ∞) + 2 ≤ m) (hk : (max 1 n : ℕ∞) + 1 ≤ k)
     {K : Set ℝ} (hK : IsCompact K) (hsub : K ⊆ geodesicInterval I M z.proj z.snd) :
     ∃ (U : Set (TangentBundle I M)) (V : Set ℝ),
       IsOpen U ∧ IsOpen V ∧ z ∈ U ∧ K ⊆ V ∧
         (∀ w ∈ U, V ⊆ geodesicInterval I M w.proj w.snd) ∧
-        ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I n
+        ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I ∞
           (fun q : TangentBundle I M × ℝ ↦ maximalGeodesic I M q.1.proj q.1.snd q.2)
           (U ×ˢ V) := by
   obtain ⟨U, V, hU, hV, hz, hKV, hUV⟩ := generalized_tube_lemma
@@ -231,8 +175,7 @@ theorem _root_.TangentBundle.exists_contMDiffOn_maximalGeodesic_of_isCompact (z 
     (by rintro ⟨w, t⟩ ⟨hw, ht⟩; rcases mem_singleton_iff.mp hw with rfl; exact hsub ht)
   exact ⟨U, V, hU, hV, hz (mem_singleton z), hKV,
     fun w hw t ht ↦ hUV (a := (w, t)) ⟨hw, ht⟩,
-    ((contMDiffOn_maximalGeodesic_of_le (le_max_left 1 n) hm hk).mono hUV).of_le
-      (by exact_mod_cast le_max_right 1 n)⟩
+    contMDiffOn_maximalGeodesic.mono hUV⟩
 
 /-- A Cⁿ curve of initial states gives a Cⁿ geodesic variation on one product neighbourhood of
 any compact subset of the central maximal interval, including smooth regularity
@@ -242,7 +185,6 @@ are unrestricted. The initial-state curve is `C^n` throughout a neighbourhood of
 for `n = ∞`, regularity merely at zero would not suffice. -/
 theorem exists_contMDiffOn_maximalGeodesic_comp_of_isCompact
     {σ : ℝ → TangentBundle I M} {n : ℕ∞}
-    (hm : (max 1 n : ℕ∞) + 2 ≤ m) (hk : (max 1 n : ℕ∞) + 1 ≤ k)
     (hσ : ∀ᶠ q in 𝓝 0, ContMDiffAt 𝓘(ℝ, ℝ) I.tangent n σ q)
     {K : Set ℝ} (hK : IsCompact K)
     (hsub : K ⊆ geodesicInterval I M (σ 0).proj (σ 0).snd) :
@@ -251,7 +193,7 @@ theorem exists_contMDiffOn_maximalGeodesic_comp_of_isCompact
         (fun z : ℝ × ℝ ↦ maximalGeodesic I M (σ z.1).proj (σ z.1).snd z.2) (U ×ˢ V) ∧
       ∀ q ∈ U, IsGeodesicCurveOn I (maximalGeodesic I M (σ q).proj (σ q).snd) V := by
   obtain ⟨A, V, hA, hV, hσA, hKV, hdom, hflow⟩ :=
-    (σ 0).exists_contMDiffOn_maximalGeodesic_of_isCompact hm hk hK hsub
+    (σ 0).exists_contMDiffOn_maximalGeodesic_of_isCompact hK hsub
   obtain ⟨W, hW, hσW⟩ := eventually_iff_exists_mem.mp hσ
   let U := interior W ∩ interior (σ ⁻¹' A)
   have h0 : 0 ∈ U := ⟨mem_interior_iff_mem_nhds.2 hW,
@@ -260,10 +202,17 @@ theorem exists_contMDiffOn_maximalGeodesic_comp_of_isCompact
     fun q hq ↦ (hσW q (interior_subset hq.1)).contMDiffWithinAt
   have hUA : MapsTo σ U A := fun _ hq ↦ (interior_subset (s := σ ⁻¹' A)) hq.2
   refine ⟨U, V, isOpen_interior.inter isOpen_interior, hV, h0, hKV, ?_, ?_⟩
-  · exact hflow.comp (contMDiffOn_prod_modelWithCornersSelf_iff.mp
-      (hσU.prodMap (contMDiffOn_id (s := V)))) (fun z hz ↦ ⟨hUA hz.1, hz.2⟩)
+  · have hfst : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) n Prod.fst :=
+      contMDiff_iff_contDiff.mpr contDiff_fst
+    have hsnd : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) n Prod.snd :=
+      contMDiff_iff_contDiff.mpr contDiff_snd
+    have hσfst : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I.tangent n
+        (fun z : ℝ × ℝ ↦ σ z.1) (U ×ˢ V) :=
+      hσU.comp hfst.contMDiffOn (fun _ h ↦ h.1)
+    exact (hflow.of_le (by simp)).comp (hσfst.prodMk hsnd.contMDiffOn)
+      (fun z hz ↦ ⟨hUA hz.1, hz.2⟩)
   · intro q hq
-    exact (isGeodesicCurveOn_maximalGeodesic (σ q).proj (σ q).snd).mono
+    exact (isGeodesicCurveOnFrom_maximalGeodesic (σ q).proj (σ q).snd).isGeodesicCurveOn.mono
       hV.uniqueDiffOn (hdom (σ q) (hUA hq))
 
 end TauCeti.Manifold

@@ -126,7 +126,7 @@ theorem IsConjugateOn.exists_energy_shortening_variation
   let W : PiecewiseContMDiffSectionAlong (F := E) (V := TangentSpace I) hγp := .ofPiecewise V hV
   have hW (t : Icc a b) : W.val t = V t := PiecewiseContMDiffSectionAlong.ofPiecewise_apply V hV t
   obtain ⟨F, ε, k, τ, hε, hF₀, hτa, hτb, hτ, hF, _, hjoint, hreg⟩ :=
-    W.exists_contMDiffOn_variationField_eq (m := ∞) (k := ∞) (by simp) (by simp)
+    W.exists_contMDiffOn_variationField_eq
   have hends (s : ℝ) : F s a = γ a ∧ F s b = γ b := by
     constructor
     · simpa only [hW, hVa, smul_zero, riemannianExp_zero] using

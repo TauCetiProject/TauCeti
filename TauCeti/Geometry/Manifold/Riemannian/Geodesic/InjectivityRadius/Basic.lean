@@ -165,6 +165,8 @@ theorem isNormalDomain_eball_injectivityRadiusAt {p : M} (hpos : 0 < injectivity
   isOpen := Metric.isOpen_eball
   zero_mem := Metric.mem_eball_self hpos
   starConvex := (convex_eball (0 : TangentSpace I p) _).starConvex (Metric.mem_eball_self hpos)
+  subset_expDomain _ hv := mem_expDomain_of_enorm_lt_injectivityRadiusAt
+    (by simpa only [Metric.mem_eball, edist_zero_right] using hv)
   injOn := injOn_riemannianExp_eball_injectivityRadiusAt p
   isLocalDiffeomorphOn v := isLocalDiffeomorphAt_riemannianExp_of_enorm_lt_injectivityRadiusAt
     (by simpa only [Metric.mem_eball, edist_zero_right] using v.property)
@@ -296,7 +298,7 @@ radius. -/
     injectivityRadiusAt I M p = ⊤ :=
   have : Subsingleton (TangentSpace I p) := (tangentSpaceCastModel I p).injective.subsingleton
   injectivityRadiusAt_eq_top_iff_isNormalDomain_univ.2 ⟨isOpen_univ, mem_univ _, starConvex_univ _,
-    fun v _ w _ _ ↦ Subsingleton.elim v w,
+    fun v _ ↦ Subsingleton.elim v 0 ▸ zero_mem_expDomain p, fun v _ w _ _ ↦ Subsingleton.elim v w,
     fun ⟨v, _⟩ ↦ Subsingleton.elim v 0 ▸ isLocalDiffeomorphAt_riemannianExp_zero p⟩
 
 /-- A zero-dimensional boundaryless Hausdorff manifold has infinite global injectivity radius. -/

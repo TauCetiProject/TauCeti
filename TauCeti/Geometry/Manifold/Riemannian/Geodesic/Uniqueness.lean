@@ -12,11 +12,11 @@ import TauCeti.Topology.FiberBundle.Separation
 /-!
 # Uniqueness of geodesic segments from initial data
 
-On a Hausdorff `C³` manifold with a `C²` metric, possibly with boundary, two geodesics on a
-preconnected parameter set agree if their position and velocity agree at any one parameter,
-including an endpoint. The comparison identifies their velocity lifts without transporting
-tangent vectors by hand. With the same hypotheses, `IsGeodesicCurveOnFrom.eqOn_of_inter`
-gives uniqueness on a preconnected overlap for prescribed initial data.
+Two geodesics on a preconnected parameter set agree if their position and velocity agree
+at any one parameter, including an endpoint. The comparison takes place on the native
+velocity lifts, so it also identifies their velocities without transporting tangent vectors
+by hand. Only a C² metric on a C³ manifold is required for uniqueness, and the manifold may
+have boundary.
 When both curves are differentiable at the initial parameter, equality of their actual
 velocity lifts also suffices, including at the left endpoint of a closed interval.
 
@@ -97,19 +97,6 @@ theorem IsGeodesicCurveOn.eqOn_Icc_of_curveVelocityLift_left_eq
   · exact hγ.eqOn_of_curveVelocityLift_eq hδ isPreconnected_Icc (left_mem_Icc.mpr hab)
       hγdiff hδdiff heq
   · simp only [Icc_eq_empty hab, eqOn_empty]
-
-/-- Geodesics with the same initial data agree on a preconnected overlap of their domains. -/
-theorem IsGeodesicCurveOnFrom.eqOn_of_inter
-    {p : M} {v : TangentSpace I p} {γ γ' : ℝ → M} {s t : Set ℝ}
-    (hγ : IsGeodesicCurveOnFrom I γ s p v) (hγ' : IsGeodesicCurveOnFrom I γ' t p v)
-    (hst : IsPreconnected (s ∩ t)) : EqOn γ γ' (s ∩ t) := by
-  obtain ⟨h, h0⟩ := hγ.isMIntegralCurveOn_lift
-  obtain ⟨h', h0'⟩ := hγ'.isMIntegralCurveOn_lift
-  have heq := (h.mono inter_subset_left).eqOn_of_isPreconnected (h'.mono inter_subset_right)
-    hst ⟨hγ.zero_mem, hγ'.zero_mem⟩ (fun _ _ ↦ contMDiff_one_geodesicSpray.contMDiffAt)
-    (h0.trans h0'.symm)
-  intro x hx
-  simpa only [curveVelocityLiftWithin_proj] using congrArg TotalSpace.proj (heq hx)
 
 end FiniteRegularity
 

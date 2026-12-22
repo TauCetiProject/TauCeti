@@ -227,12 +227,13 @@ theorem isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_le
     (TauCeti.finrank_tangentSpace p)
 
 /-- **Normal-ball criterion under an upper sectional curvature bound.** Let `0 < r`, with
-`r ≤ π / √κ` when `κ > 0`. If `exp_p` is injective on
+`r ≤ π / √κ` when `κ > 0`. If `Metric.ball 0 r ⊆ expDomain I M p`, `exp_p` is injective on
 `Metric.ball 0 r`, and radial planes along every ray in `Metric.ball 0 r` have sectional curvature
 at most `κ`, then `Metric.ball 0 r` is a normal domain at `p`. Notice `r = π / √κ` is included
 because every vector in the open ball satisfies `‖v‖ < r ≤ π / √κ`. -/
 theorem isNormalDomain_ball_of_sectionalCurvature_le
     (hr : 0 < r) (hbound : 0 < κ → r ≤ π / √κ)
+    (hsub : Metric.ball (0 : TangentSpace I p) r ⊆ expDomain I M p)
     (hinj : InjOn (riemannianExp I M p) (Metric.ball 0 r))
     (hK : ∀ v ∈ Metric.ball (0 : TangentSpace I p) r, ∀ t ∈ Ioo (0 : ℝ) 1,
       ∀ u : TangentSpace I (riemannianExp I M p (t • v)),
@@ -245,10 +246,11 @@ theorem isNormalDomain_ball_of_sectionalCurvature_le
   isOpen := Metric.isOpen_ball
   zero_mem := Metric.mem_ball_self hr
   starConvex := (convex_ball (0 : TangentSpace I p) r).starConvex (Metric.mem_ball_self hr)
+  subset_expDomain := hsub
   injOn := hinj
   isLocalDiffeomorphOn w := isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_le
-    (hinj.subset_expDomain (Metric.mem_ball_self hr) w.property) (hK w.val w.property)
-      fun hκ ↦ (mem_ball_zero_iff.mp w.property).trans_le (hbound hκ)
+    (hsub w.property) (hK w.val w.property) fun hκ ↦ (mem_ball_zero_iff.mp w.property).trans_le
+        (hbound hκ)
 
 /-! ### Exponential Jacobian comparison -/
 

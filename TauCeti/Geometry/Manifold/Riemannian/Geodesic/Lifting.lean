@@ -67,9 +67,8 @@ theorem exists_lift_riemannianExp_Icc_from {p : M} {u : TangentSpace I p}
     ∃ l : ℝ → TangentSpace I p, ContDiffOn ℝ 1 l (Icc a b) ∧ l a = u ∧
       EqOn (riemannianExp I M p ∘ l) c (Icc a b) ∧
       MapsTo l (Icc a b) (Metric.closedBall 0 (‖u‖ + r)) := by
-  have hdom := subset_expDomain_of_injective_mfderiv_riemannianExp hinj
-  have hlocal :=
-    isLocalDiffeomorphOn_riemannianExp hinj
+  have hdom := ball_subset_expDomain_of_injective_mfderiv_riemannianExp hinj
+  have hlocal := isLocalDiffeomorphOn_riemannianExp_ball hinj
   have hKU : Metric.closedBall (0 : TangentSpace I p) (‖u‖ + r) ⊆ Metric.ball 0 R :=
     Metric.closedBall_subset_ball huR
   have htrap : ∀ t ∈ Icc a b, ∀ l : ℝ → TangentSpace I p,
@@ -125,8 +124,7 @@ theorem exists_injective_riemannianExp_fiber_at_curve_endpoint {p : M} {ι : Typ
     exists_lift_riemannianExp_Icc_from hr (hmargin i) hinj hc (hproj i) hlen
   let B := Metric.ball (0 : TangentSpace I p) R
   let f := B.domRestrict (riemannianExp I M p)
-  have hf : IsLocalHomeomorph f :=
-    Metric.isOpen_ball.isLocalHomeomorph_riemannianExp (I := I) (p := p) hinj
+  have hf : IsLocalHomeomorph f := isLocalHomeomorph_riemannianExp_ball hinj
   let L (i : ι) (t : Icc a b) : B :=
     ⟨l i t, Metric.closedBall_subset_ball (hmargin i) (hmaps i t.property)⟩
   have hL (i : ι) : Continuous (L i) :=

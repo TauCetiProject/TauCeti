@@ -141,6 +141,6 @@ theorem alongCurveWithin_three_mfderiv_riemannianExp_zero [I.Boundaryless] (p : 
   -- Move only the curvature's base point; the field remains in the fibre over the radial curve.
   refine h.trans ?_
   exact congrArg (fun q : M ↦ (-(leviCivitaConnection I M).curvatureTensor q w v v : E))
-    (riemannianExp_zero_smul p v)
+    ((congrArg (riemannianExp I M p) (zero_smul ℝ v)).trans (riemannianExp_zero p))
 
 end TauCeti.Manifold

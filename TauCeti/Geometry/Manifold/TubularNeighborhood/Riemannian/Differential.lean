@@ -45,19 +45,31 @@ namespace TauCeti.Bundle
 section Fiberwise
 
 variable {E F W H G B N : Type*}
-  [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
-  [TopologicalSpace G] {K : ModelWithCorners ℝ W G}
-  {V : B → Type*} [∀ x, AddCommMonoid (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)]
-  [TopologicalSpace N] [ChartedSpace G N] [IsManifold K 3 N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace K y)]
-  [IsContMDiffRiemannianBundle K 2 W (fun y : N ↦ TangentSpace K y)]
   [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+  [TopologicalSpace H] [TopologicalSpace G]
+  {I : ModelWithCorners ℝ E H} {K : ModelWithCorners ℝ W G}
   [TopologicalSpace B] [ChartedSpace H B]
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [K.Boundaryless] [T2Space N]
+  {V : B → Type*} [∀ x, AddCommMonoid (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  [TopologicalSpace N] [ChartedSpace G N] [IsManifold K ∞ N] [K.Boundaryless] [T2Space N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace K y)]
+  [IsContMDiffRiemannianBundle K ∞ W (fun y : N ↦ TangentSpace K y)]
+
+omit [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace B]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V] in
+/-- The exponential of a fibrewise linear image of a vector bundle sends the zero section to the
+base map. -/
+theorem riemannianExp_fiberwise_zeroSection {b : B → N}
+    (L : ∀ x, V x →L[ℝ] TangentSpace K (b x)) (x : B) :
+    Manifold.riemannianExp K N (b (zeroSection F V x).proj)
+      (L (zeroSection F V x).proj (zeroSection F V x).snd) = b x := by
+  -- The fibre value of the zero section is the zero of the fibre over its projection, which is
+  -- only definitionally the fibre over `x`; restate it over `x` so that `map_zero` applies.
+  change Manifold.riemannianExp K N (b x) (L x 0) = b x
+  rw [map_zero, Manifold.riemannianExp_zero]
 
 /-- Under the splitting of the tangent space along the zero section, the differential of
 `p ↦ exp_{b p.proj} (L p.proj p.2)` sends `(u, v)` to `db u + L v`. -/
@@ -112,10 +124,10 @@ variable {E V P H G M N : Type*}
   [TopologicalSpace H] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ V G}
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (1 + 1) M]
-  [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 3 N]
+  [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
   [J.Boundaryless] [T2Space N] {n : ℕ∞ω}
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J 2 V (fun y : N ↦ TangentSpace J y)]
+  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
 
 /-- The total differential of the normal exponential at zero is the sum of the embedded
 tangent vector and the orthogonal representative of the normal class. -/
@@ -131,12 +143,15 @@ theorem mfderiv_normalExp_zeroSection_apply
         ((Bundle.zeroSectionTangentEquiv (I := I) x).symm (u, v)) =
       mfderiv I J f x u + f.normalRepresentative x hn v := by
   have : IsManifold I 1 M := .of_le (n := 1 + 1) le_add_self
-  have : IsManifold J (1 + 1) N := .of_le (n := 3) (by norm_num)
+  have : IsManifold J (1 + 1) N := .of_le (n := ∞) (by norm_cast)
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := f.normalSpaceContMDiffVectorBundle (m := 1) hn h2 hdim
-  have he :=
-    (f.contMDiffAt_one_normalExp_zeroSection hn h2 hdim x).mdifferentiableAt one_ne_zero
+  have he : MDifferentiableAt (I.prod 𝓘(ℝ, P)) J (f.normalExp (P := P) hn)
+      (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) :=
+    ((f.contMDiffOn_normalExp (m := 1) hn h2 hdim).contMDiffAt
+      ((f.isOpen_normalExpDomain hn hdim).mem_nhds
+        (f.zeroSection_mem_normalExpDomain hn x))).mdifferentiableAt one_ne_zero
   rw [show f.normalExp (P := P) hn = fun p ↦
     Manifold.riemannianExp J N (f p.proj) (f.normalRepresentative p.proj hn p.snd) from
       funext (f.normalExp_apply hn)] at he ⊢
@@ -165,13 +180,16 @@ theorem normalClass_mfderiv_zeroSection_of_apply_smul_eq
           (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x)
           ((Bundle.zeroSectionTangentEquiv (I := I) x).symm (0, v))) = c • v := by
   have : IsManifold I 1 M := .of_le (n := 1 + 1) le_add_self
-  have : IsManifold J (1 + 1) N := .of_le (n := 3) (by norm_num)
+  have : IsManifold J (1 + 1) N := .of_le (n := ∞) (by norm_cast)
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := f.normalSpaceContMDiffVectorBundle (m := 1) hn h2 hdim
   intro T s c hT hs hs0 hTs
-  have he :=
-    (f.contMDiffAt_one_normalExp_zeroSection hn h2 hdim x).mdifferentiableAt one_ne_zero
+  have he : MDifferentiableAt (I.prod 𝓘(ℝ, P)) J (f.normalExp (P := P) hn)
+      (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) :=
+    ((f.contMDiffOn_normalExp (m := 1) hn h2 hdim).contMDiffAt
+      ((f.isOpen_normalExpDomain hn hdim).mem_nhds
+        (f.zeroSection_mem_normalExpDomain hn x))).mdifferentiableAt one_ne_zero
   -- The line through `v` and its reparametrization by `s`, both through the zero vector.
   have hγ := TotalSpace.hasMFDerivAt_smul_curve (IB := I)
     (⟨x, v⟩ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) (hasDerivAt_id' (0 : ℝ))

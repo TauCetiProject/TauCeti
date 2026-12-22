@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Transverse
-import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.Flow.Integral
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -73,29 +73,9 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsManifold I ∞ N] [T2Space N] [BoundarylessManifold I N]
   {Z : (x : N) → TangentSpace I x} {g : N → ℝ}
 
-/-- The vector field `(y, x) ↦ (g x, Z x)` on `ℝ × N`. Its trajectories follow those of `Z` in the
-second component, while the first component integrates `g` along them. -/
-private def integralField (Z : (x : N) → TangentSpace I x) (g : N → ℝ) :
-    (p : ℝ × N) → TangentSpace (𝓘(ℝ).prod I) p :=
-  fun p ↦ (g p.2, Z p.2)
-
 variable (hZ : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, Z x⟩ : TangentBundle I N)))
   (hg : ContMDiff I 𝓘(ℝ) ∞ g)
 include hZ hg
-
-omit [FiniteDimensional ℝ E] [T2Space N] [BoundarylessManifold I N] in
-private theorem contMDiff_integralField :
-    ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent ∞
-      (fun p : ℝ × N ↦ (⟨p, integralField Z g p⟩ : TangentBundle (𝓘(ℝ).prod I) (ℝ × N))) := by
-  have hpair : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ).tangent ∞ (fun p : ℝ × N ↦ (p.1, g p.2)) :=
-    contMDiff_fst.prodMk (hg.comp contMDiff_snd)
-  -- `𝓘(ℝ).tangent` is the model of `ℝ × ℝ`, charted over itself.
-  rw [chartedSpaceSelf_prod] at hpair
-  have h1 : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ).tangent ∞
-      (fun p : ℝ × N ↦ (tangentBundleModelSpaceHomeomorph 𝓘(ℝ)).symm (p.1, g p.2)) :=
-    contMDiff_tangentBundleModelSpaceHomeomorph_symm.comp hpair
-  exact (contMDiff_equivTangentBundleProd_symm (I := 𝓘(ℝ)) (M := ℝ) (I' := I) (M' := N)).comp
-    (h1.prodMk (hZ.comp contMDiff_snd))
 
 omit [FiniteDimensional ℝ E] [BoundarylessManifold I N] in
 /-- If `h` read along the trajectory of `(g, Z)` through `p` agrees, near the time `t`, with the
@@ -119,6 +99,7 @@ private theorem mvfderiv_apply_eq_of_eventuallyEq_flowOf {p : ℝ × N} {t : ℝ
     rw [mvfderiv_eq_fderiv_apply, fderiv_id]
     rfl
   -- The components of `integralField Z g` at a point `(y, x)` are `g x` and `Z x` by definition.
+  simp only [integralField_apply] at H
   exact H.trans (hid _ _)
 
 variable {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
@@ -165,7 +146,7 @@ private theorem mfderiv_snd_flowOf_integralField_zero_apply (s : S)
   have hcomp := mfderiv_comp_apply ((0 : ℝ), s) mdifferentiableAt_snd hF v
   rw [mfderiv_snd] at hcomp
   refine hcomp.trans ((congrArg Prod.snd h).trans ?_)
-  simp only [integralField, id]
+  simp only [integralField_apply, id]
   -- The second components of `v.1 • (g (ι s), Z (ι s))` and of `(0, dι v.2)` are `v.1 • Z (ι s)`
   -- and `dι v.2`, by the definitions of the operations on `ℝ × E`.
   rfl

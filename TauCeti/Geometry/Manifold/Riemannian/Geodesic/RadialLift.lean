@@ -60,8 +60,7 @@ private theorem eqOn_of_riemannianExp_comp_eqOn {p : M} {R r : ℝ}
     funext x
     simpa only [F, S, T, Set.domRestrict_apply, Function.comp_apply] using hproj x.property
   have he := (T2Space.isSeparatedMap F).eq_of_comp_eq
-    (Metric.isOpen_ball.isLocalHomeomorph_riemannianExp (I := I) (p := p) hinj).isLocallyInjective
-      hS hT
+    (isLocalHomeomorph_riemannianExp_ball hinj).isLocallyInjective hS hT
     hcomp ⟨v, hv⟩ (Subtype.ext heq)
   exact fun x hx ↦ congrArg Subtype.val (congrFun he ⟨x, hx⟩)
 
@@ -72,7 +71,7 @@ private theorem exists_lift_riemannianExp_radial {p : M} {R : ℝ}
     ∃ l : ℝ → TangentSpace I p, ContDiffOn ℝ 1 l (Icc 0 1) ∧ l 0 = u ∧
       EqOn (riemannianExp I M p ∘ l) (fun t ↦ riemannianExp I M p (t • v)) (Icc 0 1) ∧
       MapsTo l (Icc 0 1) (closedBall 0 (‖u‖ + ‖v‖)) := by
-  have hdom := subset_expDomain_of_injective_mfderiv_riemannianExp hinj
+  have hdom := ball_subset_expDomain_of_injective_mfderiv_riemannianExp hinj
   have hvdom := hdom (mem_ball_zero_iff.mpr ((le_add_of_nonneg_left (norm_nonneg u)).trans_lt hv))
   have hseg : MapsTo (fun t : ℝ ↦ t • v) (Icc 0 1) (expDomain I M p) :=
     fun _ ht ↦ (starConvex_expDomain p).smul_mem hvdom ht.1 ht.2
@@ -125,9 +124,8 @@ theorem exists_continuous_radial_lift_riemannianExp {p : M} {R : ℝ} {u : Tange
   let B := ball (0 : TangentSpace I p) R
   let f := riemannianExp I M p
   let F := B.domRestrict f
-  have hdom : B ⊆ expDomain I M p := subset_expDomain_of_injective_mfderiv_riemannianExp hinj
-  have hF : IsLocalHomeomorph F :=
-    Metric.isOpen_ball.isLocalHomeomorph_riemannianExp (I := I) (p := p) hinj
+  have hdom : B ⊆ expDomain I M p := ball_subset_expDomain_of_injective_mfderiv_riemannianExp hinj
+  have hF : IsLocalHomeomorph F := isLocalHomeomorph_riemannianExp_ball hinj
   let uB : B := ⟨u, mem_ball_zero_iff.mpr huR⟩
   have hvB (v : A) : (v : TangentSpace I p) ∈ B :=
     mem_ball_zero_iff.mpr ((le_add_of_nonneg_left (norm_nonneg u)).trans_lt v.property)
@@ -146,15 +144,18 @@ theorem exists_continuous_radial_lift_riemannianExp {p : M} {R : ℝ} {u : Tange
           (continuous_subtypeVal.comp continuous_snd))
         (fun tv ↦ hdom (hseg tv.2 tv.1.property))⟩
   have hL0 (v : A) : L v 0 = uB :=
-    Subtype.ext (h0 v)
-  have hproj (v : A) (t : unitInterval) : F (L v t) = G (t, v) := hp v t.property
+    Subtype.ext (by simpa only [L, uB, ContinuousMap.coe_mk, Set.Icc.coe_zero] using h0 v)
+  have hproj (v : A) (t : unitInterval) : F (L v t) = G (t, v) := by
+    simpa only [F, L, G, f, Set.domRestrict_apply, ContinuousMap.coe_mk,
+      Function.comp_apply] using hp v t.property
   have hj : Continuous (fun tv : unitInterval × A ↦ L tv.2 tv.1) :=
     hF.continuous_lift (T2Space.isSeparatedMap F) G
       (funext fun tv ↦ hproj tv.2 tv.1)
       (by simpa only [hL0] using (continuous_const : Continuous (fun _ : A ↦ uB)))
       (fun v ↦ (L v).continuous)
   let D : C(A, B) := ⟨fun v ↦ L v 1, hj.comp (continuous_const.prodMk continuous_id)⟩
-  have hD (v : A) : (D v : TangentSpace I p) = l v 1 := rfl
+  have hD (v : A) : (D v : TangentSpace I p) = l v 1 := by
+    simp only [D, L, ContinuousMap.coe_mk, Set.Icc.coe_one]
   refine ⟨D, ?_, fun v ↦ by rw [hD]; exact mem_closedBall_zero_iff.mp (hm v unitInterval.one_mem),
     ?_, ?_⟩
   · intro v

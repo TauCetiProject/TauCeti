@@ -65,7 +65,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless] [T2Space M]
 
-omit [I.Boundaryless] in
 /-- At a point `x` fixed by `a`, if the differential of the action of `a` preserves the metric and
 maps a normal domain `U` at `x` into itself, then the Riemannian logarithm intertwines `a` with its
 differential on the normal neighbourhood `exp_x '' U`: `log_x (a • y) = d(a •)_x (log_x y)`. -/

@@ -30,7 +30,8 @@ for all time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
 * **The orbit.** The trajectory of `p` is continuous (`TauCeti.continuous_flowOf_of_flowOf_eq`)
   and periodic, so the orbit is the compact image of one period. The trajectories of two points of
   the same closed orbit have the same image (`TauCeti.range_flowOf_eq_of_flowOf_eq`), so distinct
-  closed orbits are disjoint.
+  closed orbits are disjoint. A finite family of closed orbits avoids a neighbourhood of
+  any outside point (`TauCeti.eventually_forall_ne_flowOf`).
 
 ## Main results
 
@@ -98,5 +99,25 @@ theorem range_flowOf_eq_of_flowOf_eq (hP : (T, x) ∈ flowDomain v) (hx : flowOf
     exact ⟨s + r, (h r).symm⟩
   · rintro ⟨r, rfl⟩
     exact ⟨r - s, by beta_reduce; rw [h, add_sub_cancel]⟩
+
+/-- A point outside a finite family of closed orbits has a neighbourhood disjoint from all
+of them. Only the orbits indexed by `S` need a nonzero return time. -/
+theorem eventually_forall_ne_flowOf {ι : Type*} {S : Set ι} (hS : S.Finite)
+    {q : ι → M} {T : ι → ℝ} (hT : ∀ j ∈ S, T j ≠ 0)
+    (hP : ∀ j ∈ S, (T j, q j) ∈ flowDomain v) (hq : ∀ j ∈ S, flowOf v (T j) (q j) = q j)
+    (hdisj : ∀ j ∈ S, ∀ s, flowOf v s (q j) ≠ p) :
+    ∀ᶠ x in 𝓝 p, ∀ j ∈ S, ∀ s, flowOf v s (q j) ≠ x := by
+  refine hS.eventually_all.2 fun j hj ↦ ?_
+  have hcont := continuous_flowOf_of_flowOf_eq hv (hP j hj) (hq j hj) (hT j hj)
+  have hper := periodic_flowOf_of_flowOf_eq hv (hP j hj) (hq j hj)
+  have hpos : Function.Periodic (fun t ↦ flowOf v t (q j)) |T j| := by
+    rcases abs_choice (T j) with h | h <;> rw [h]
+    · exact hper
+    · exact hper.neg
+  have hO := (isCompact_Icc (a := 0) (b := |T j|) |>.image hcont).isClosed
+  refine mem_of_superset (hO.isOpen_compl.mem_nhds fun ⟨t, _, ht⟩ ↦ hdisj j hj t ht)
+    fun x hx s hs ↦ hx ?_
+  obtain ⟨r, hr, hsr⟩ := hpos.exists_mem_Ico₀ (abs_pos.mpr (hT j hj)) s
+  exact ⟨r, Ico_subset_Icc_self hr, hsr.symm.trans hs⟩
 
 end TauCeti

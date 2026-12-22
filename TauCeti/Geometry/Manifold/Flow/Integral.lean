@@ -41,11 +41,13 @@ solved near a hypersurface transverse to the Reeb field.
 
 * `TauCeti.flowIntegral v f t x`: the integral of `f` along the trajectory of `v` through `x`
   from time `0` to time `t`.
+* `TauCeti.integralField v f`: the augmented vector field `(f, v)` on `F × M`.
 
 ## Main results
 
 * `TauCeti.hasDerivAt_flowIntegral`: its time derivative is `f(φₜ x)`.
 * `TauCeti.flowIntegral_add`: additivity along trajectories.
+* `TauCeti.flowOf_integralField`: the augmented flow integrates `f` in its first coordinate.
 * `TauCeti.contMDiffOn_flowIntegral`: joint `C^n` regularity on the domain of the flow.
 * `TauCeti.exists_mvfderiv_apply_eq_of_flowOut`: the transport equation `dh(v) = f`, with zero
   values on a hypersurface, has a `C^n` solution on the image of a flow-out chart.
@@ -87,11 +89,12 @@ theorem flowIntegral_zero (v : (x : M) → TangentSpace I x) (f : M → F) (x : 
     flowIntegral v f 0 x = 0 :=
   intervalIntegral.integral_same
 
+section Trajectory
+
 variable [T2Space M] [IsManifold I 1 M]
   {v : (x : M) → TangentSpace I x} {f : M → F}
 
-variable [CompleteSpace F]
-
+variable [CompleteSpace F] in
 /-- **The time derivative of the trajectory integral** is the value of `f` at the current point:
 `∂ₜ ∫₀ᵗ f(φₛ x) ds = f(φₜ x)`, for a continuous `f` and a time `t` of the flow domain. -/
 theorem hasDerivAt_flowIntegral (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
@@ -106,7 +109,6 @@ theorem hasDerivAt_flowIntegral (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : Tangen
     ((hcont.mono (uIcc_subset_setOf_mem_flowDomain ht)).intervalIntegrable)
     (hcont.stronglyMeasurableAtFilter hopen t ht) (hcont.continuousAt (hopen.mem_nhds ht))
 
-omit [CompleteSpace F] in
 /-- **Additivity of the trajectory integral.** If time `s` is defined at `x` and time `t` is
 defined at `φₛ x`, then `∫₀^(s+t) f(φᵤ x) du = ∫₀ˢ f(φᵤ x) du + ∫₀ᵗ f(φᵤ(φₛ x)) du`. -/
 theorem flowIntegral_add (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
@@ -130,24 +132,24 @@ theorem flowIntegral_add (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle
     ((hcont.mono
       ((ordConnected_setOf_mem_flowDomain v x).uIcc_subset hs hst)).intervalIntegrable), hshift]
 
+end Trajectory
+
 /-! ### Joint regularity -/
 
 /-- The vector field `(r, x) ↦ (f x, v x)` on `F × M`: the equation `x' = v x` with the equation
 `r' = f x` of the trajectory integral adjoined. -/
-private def integralField (v : (x : M) → TangentSpace I x) (f : M → F) :
+def integralField (v : (x : M) → TangentSpace I x) (f : M → F) :
     (p : F × M) → TangentSpace (𝓘(ℝ, F).prod I) p :=
   fun p ↦ (f p.2, v p.2)
 
-omit [T2Space M] [IsManifold I 1 M]
-  [CompleteSpace F] in
 /-- The field `(f, v)` at `p` is `(f p.2, v p.2)`. -/
-private theorem integralField_apply (v : (x : M) → TangentSpace I x) (f : M → F) (p : F × M) :
-    integralField v f p = (f p.2, v p.2) :=
+@[simp] theorem integralField_apply (v : (x : M) → TangentSpace I x) (f : M → F) (p : F × M) :
+    integralField v f p = (f p.2, v p.2) := by
   rfl
 
-omit [T2Space M] [CompleteSpace F] in
+variable [IsManifold I 1 M] {v : (x : M) → TangentSpace I x} {f : M → F} in
 /-- The field `(f, v)` is as regular as `v` and `f`. -/
-private theorem contMDiff_integralField {n : ℕ∞}
+theorem contMDiff_integralField {n : ℕ∞ω}
     (hv : CMDiff n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hf : ContMDiff I 𝓘(ℝ, F) n f) :
     ContMDiff (𝓘(ℝ, F).prod I) (𝓘(ℝ, F).prod I).tangent n
       (fun p : F × M ↦ (⟨p, integralField v f p⟩ : TangentBundle (𝓘(ℝ, F).prod I) (F × M))) := by
@@ -166,19 +168,21 @@ private theorem contMDiff_integralField {n : ℕ∞}
     integralField_apply]
   simp only [Function.comp_apply]
 
-/-- On an open interval of times of the flow domain at `x`, the curve
+variable [T2Space M] [IsManifold I 1 M]
+  {v : (x : M) → TangentSpace I x} {f : M → F}
+  [CompleteSpace F]
+
+/-- On the whole time domain at `x`, the curve
 `σ ↦ (r + I(σ, x), φ_σ x)` is an integral curve of the field `(f, v)`. -/
-private theorem isMIntegralCurveOn_integralField
+theorem isMIntegralCurveOn_integralField
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hf : Continuous f) (r : F)
-    {x : M} {a b : ℝ} (hab : Ioo a b ⊆ {s | (s, x) ∈ flowDomain v}) :
+    (x : M) :
     IsMIntegralCurveOn (fun σ ↦ (r + flowIntegral v f σ x, flowOf v σ x)) (integralField v f)
-      (Ioo a b) := by
-  intro σ hσ
-  have hdom : (σ, x) ∈ flowDomain v := hab hσ
+      {s | (s, x) ∈ flowDomain v} := by
+  intro σ hdom
   have h₂ : HasMFDerivAt 𝓘(ℝ, ℝ) I (fun s ↦ flowOf v s x) σ
       ((1 : ℝ →L[ℝ] ℝ).smulRight (v (flowOf v σ x))) :=
-    ((isMIntegralCurveOn_flowOf hv x).isMIntegralCurveAt
-      (Filter.mem_of_superset (isOpen_Ioo.mem_nhds hσ) hab)).hasMFDerivAt
+    (isMIntegralCurveAt_flowOf hv hdom).hasMFDerivAt
   have h₁ : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, F) (fun s ↦ r + flowIntegral v f s x) σ
       ((1 : ℝ →L[ℝ] ℝ).smulRight (f (flowOf v σ x))) :=
     hasMFDerivAt_iff_hasFDerivAt.2 ((hasDerivAt_flowIntegral hv hf hdom).const_add r).hasFDerivAt
@@ -191,7 +195,7 @@ private theorem isMIntegralCurveOn_integralField
 
 /-- **The flow of the field `(f, v)`.** Where the flow of `v` is defined, so is that of `(f, v)`,
 and it is `(r, x) ↦ (r + I(t, x), φₜ x)`. -/
-private theorem flowOf_integralField
+theorem flowOf_integralField
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hf : ContMDiff I 𝓘(ℝ, F) 1 f)
     {t : ℝ} {x : M} (ht : (t, x) ∈ flowDomain v) (r : F) :
     (t, (r, x)) ∈ flowDomain (integralField v f) ∧
@@ -200,7 +204,7 @@ private theorem flowOf_integralField
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
   have hab : Ioo a b ⊆ {s | (s, x) ∈ flowDomain v} := fun s hs ↦
     mem_flowDomain.mpr (hγ.subset_maximalIntegralCurveInterval h0 hγ0 hs)
-  have hc := isMIntegralCurveOn_integralField hv hf.continuous r hab
+  have hc := (isMIntegralCurveOn_integralField hv hf.continuous r x).mono hab
   have hc0 : (fun σ ↦ (r + flowIntegral v f σ x, flowOf v σ x)) 0 = (r, x) := by
     simp
   refine ⟨mem_flowDomain.mpr (hc.subset_maximalIntegralCurveInterval h0 hc0 htab), ?_⟩

@@ -118,7 +118,7 @@ theorem guenther_of_subset_expDomain {p : M} {κ r : ℝ} (hr : 0 < r)
     let A : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃ₗᵢ[ℝ] TangentSpace I p :=
       tangentEuclideanEquiv (I := I) p
     have hd : Manifold.IsNormalDomain I M p (Metric.ball 0 r) :=
-      Manifold.isNormalDomain_ball_of_sectionalCurvature_le hr hbound hinj hK
+      Manifold.isNormalDomain_ball_of_sectionalCurvature_le hr hbound hsub hinj hK
     have hmodel :
         ENNReal.ofReal ((Module.finrank ℝ E : ℝ) * modelBallVolume κ (Module.finrank ℝ E) r) *
           volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 1) =
@@ -214,7 +214,7 @@ theorem ofReal_pow_mul_volume_ball_le_riemannianVolume_ball_of_sectionalCurvatur
     tangentEuclideanEquiv (I := I) p
   have hd : Manifold.IsNormalDomain I M p (Metric.ball 0 r) :=
     Manifold.isNormalDomain_ball_of_sectionalCurvature_le hr (fun h0 ↦ absurd h0 (lt_irrefl 0))
-      hinj hK
+      hsub hinj hK
   have hlhs : ENNReal.ofReal (r ^ Module.finrank ℝ E) *
       volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 1) =
       ∫⁻ _ in Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) r, (1 : ℝ≥0∞) := by
@@ -254,7 +254,7 @@ theorem riemannianVolume_ball_of_hasSectionalCurvatureAt {p : M} {κ r : ℝ}
   let A : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃ₗᵢ[ℝ] TangentSpace I p :=
     tangentEuclideanEquiv (I := I) p
   have hd : Manifold.IsNormalDomain I M p (Metric.ball 0 r) :=
-    Manifold.isNormalDomain_ball_of_sectionalCurvature_le hr hbound hinj
+    Manifold.isNormalDomain_ball_of_sectionalCurvature_le hr hbound hsub hinj
       fun v hv t ht u huv ↦ ((hK v hv t (Ioo_subset_Icc_self ht)).sectionalCurvature_eq u _ huv).le
   have hcongr : ∀ x ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) r,
       ENNReal.ofReal (LinearMap.normDet (U := TangentSpace I p)

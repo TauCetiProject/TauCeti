@@ -61,7 +61,7 @@ theorem isJacobiFieldOn_variationField_maximalGeodesic
       (geodesicInterval I M (σ 0).proj (σ 0).snd) := by
   refine isJacobiFieldOn_variationField
     (F := fun q ↦ maximalGeodesic I M (σ q).proj (σ q).snd) isOpen_geodesicInterval
-    (fun _ ht ↦ contMDiffAt_maximalGeodesic_comp (m := ∞) (k := ∞) (by simp) (by simp) hσ ht) ?_
+    (fun _ ht ↦ contMDiffAt_maximalGeodesic_comp hσ ht) ?_
   intro t ht
   have hdom : ∀ᶠ q in 𝓝 0, t ∈ geodesicInterval I M (σ q).proj (σ q).snd :=
     (hσ.continuousAt.prodMk continuousAt_const).preimage_mem_nhds
@@ -95,8 +95,7 @@ theorem alongCurveWithin_variationField_maximalGeodesic_zero
     alongCurve_curveVelocity_comm (leviCivitaConnection I M)
       ((isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero I))
       (f := fun q ↦ maximalGeodesic I M (σ q).proj (σ q).snd) (u := 0) (v := 0)
-      ((contMDiffAt_maximalGeodesic_comp
-        (m := ∞) (k := ∞) (by simp) (by simp) hσ zero_mem_geodesicInterval).of_le
+      ((contMDiffAt_maximalGeodesic_comp hσ zero_mem_geodesicInterval).of_le
         (by rw [minSmoothness_of_isRCLikeNormedField]; norm_num))]
   have hvel (q : ℝ) :
       curveVelocity I (maximalGeodesic I M (σ q).proj (σ q).snd) 0 = (σ q).snd := by

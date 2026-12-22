@@ -91,8 +91,7 @@ private theorem exists_geodesicVariation_maximalGeodesic_initialData
   have hinterval : geodesicInterval I M (σ 0).proj (σ 0).snd = geodesicInterval I M p v :=
     congrArg (fun z : TangentBundle I M ↦ geodesicInterval I M z.proj z.snd) hσ0
   obtain ⟨U, V₀, hU, hV₀, h0U, hK₀V₀, hF₀, hgeod₀⟩ :=
-    exists_contMDiffOn_maximalGeodesic_comp_of_isCompact (n := ⊤)
-      (m := ∞) (k := ∞) (by simp) (by simp) hσ hK₀
+    exists_contMDiffOn_maximalGeodesic_comp_of_isCompact (n := ⊤) hσ hK₀
       (hinterval.symm ▸ hdom)
   have hW₀ := isJacobiFieldOn_variationField_maximalGeodesic (hσ.self_of_nhds.of_le (by simp))
   have hW₀_0 := (variationField_maximalGeodesic_zero (I := I) (σ := σ)).trans hpos

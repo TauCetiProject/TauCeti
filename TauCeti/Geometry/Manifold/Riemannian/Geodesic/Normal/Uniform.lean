@@ -148,7 +148,7 @@ private theorem isNormalDomain_ball_of_injOn {O : Set (TangentBundle I M)}
   have hmem (v : TangentSpace I q) (hv : v ∈ Metric.ball 0 r) := hO _ (hball v
     (mem_ball_zero_iff.1 hv))
   refine ⟨Metric.isOpen_ball, Metric.mem_ball_self hr,
-    (convex_ball 0 r).starConvex (Metric.mem_ball_self hr),
+    (convex_ball 0 r).starConvex (Metric.mem_ball_self hr), fun v hv ↦ (hmem v hv).2,
     fun v hv w hw hvw ↦ TotalSpace.mk_inj.1 (hinj (hball v (mem_ball_zero_iff.1 hv))
       (hball w (mem_ball_zero_iff.1 hw)) (by simp only [hvw])),
     fun v ↦ isLocalDiffeomorphAt_riemannianExp_of_prodMk (hmem v v.property).2

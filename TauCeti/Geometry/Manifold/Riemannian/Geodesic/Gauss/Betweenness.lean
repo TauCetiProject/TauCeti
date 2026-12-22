@@ -97,7 +97,8 @@ private theorem brokenGeodesic_zero : brokenGeodesic p u z 0 = p := by
 
 private theorem brokenGeodesic_two :
     brokenGeodesic p u z 2 = riemannianExp I M (riemannianExp I M p u) z := by
-  norm_num [brokenGeodesic, ← riemannianExp_def]
+  rw [eqOn_brokenGeodesic_Icc_one_two ⟨one_le_two, le_rfl⟩, Function.comp_apply,
+    ← one_add_one_eq_two, add_sub_cancel_right, ← riemannianExp_def]
 
 variable [I.Boundaryless] [IsRiemannianManifold I M]
 

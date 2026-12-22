@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
-import TauCeti.Geometry.Manifold.Flow.Related
+import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -378,22 +378,24 @@ theorem uIcc_subset_setOf_mem_timeDependentFlowDomain
   (ordConnected_setOf_mem_timeDependentFlowDomain s x).uIcc_subset
     (mem_timeDependentFlowDomain_self_of_mem h) h
 
-/-- Translating the clock carries any integral curve of the shifted suspension to an
-integral curve of the original suspension. -/
-private theorem mem_timeDependentFlowDomain_of_comp_add_right (θ : ℝ)
-    (h : ((s, t), x) ∈ timeDependentFlowDomain (fun u ↦ X (u + θ))) :
-    ((s + θ, t + θ), x) ∈ timeDependentFlowDomain X := by
+private def clockShift (θ : ℝ) :
+    (ℝ × M) ≃ₘ^1⟮𝓘(ℝ, ℝ).prod I, 𝓘(ℝ, ℝ).prod I⟯ (ℝ × M) :=
+  let τ : ℝ ≃ₘ^1⟮𝓘(ℝ, ℝ), 𝓘(ℝ, ℝ)⟯ ℝ :=
+    ⟨Equiv.addRight θ, (contDiff_id.add contDiff_const).contMDiff,
+      (contDiff_id.sub contDiff_const).contMDiff⟩
+  τ.prodCongr (Diffeomorph.refl I M 1)
+
+/-- Translation identifies the shifted suspension with the original one. -/
+private theorem mfderiv_clockShift (X : ℝ → (x : M) → TangentSpace I x) (θ : ℝ) (p : ℝ × M) :
+    mfderiv (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I) (clockShift (I := I) θ) p
+      (timeDependentSuspensionField (fun u ↦ X (u + θ)) p) =
+        timeDependentSuspensionField X (clockShift (I := I) θ p) := by
   have hd : MDifferentiable 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun u : ℝ ↦ u + θ) :=
     (contDiff_id.add contDiff_const).contMDiff.mdifferentiable one_ne_zero
-  rw [mem_timeDependentFlowDomain, mem_flowDomain, add_sub_add_right_eq_sub]
-  rw [mem_timeDependentFlowDomain, mem_flowDomain] at h
-  refine (hd.prodMap (mdifferentiable_id (I := I) (M := M))).maximalIntegralCurveInterval_subset
-    (X := timeDependentSuspensionField (fun u ↦ X (u + θ)))
-    (Y := timeDependentSuspensionField X) ?_ (s, x) h
-  intro p
+  change mfderiv _ _ (Prod.map (fun u : ℝ ↦ u + θ) (id : M → M)) p _ = _
   rw [mfderiv_prodMap (hd p.1) mdifferentiableAt_id, mfderiv_id,
     mfderiv_eq_fderiv, fderiv_add_const, fderiv_fun_id]
-  -- Clock translation and the identity both have identity derivative on their factors.
+  -- Both factors have identity derivative.
   rfl
 
 /-- **Shifting time**, for the domain: the flow of the shifted field `u ↦ X (u + θ)` from `s` to
@@ -401,12 +403,9 @@ private theorem mem_timeDependentFlowDomain_of_comp_add_right (θ : ℝ)
 theorem mem_timeDependentFlowDomain_comp_add_right_iff (θ : ℝ) :
     ((s, t), x) ∈ timeDependentFlowDomain (fun u ↦ X (u + θ)) ↔
       ((s + θ, t + θ), x) ∈ timeDependentFlowDomain X := by
-  refine ⟨mem_timeDependentFlowDomain_of_comp_add_right θ, fun h ↦ ?_⟩
-  -- Translate the shifted field back by the opposite offset.
-  have h' := mem_timeDependentFlowDomain_of_comp_add_right
-    (X := fun u ↦ X (u + θ)) (-θ) (s := s + θ) (t := t + θ) (x := x)
-  simpa only [neg_add_cancel_right, add_neg_cancel_right] using h' (by
-    simpa only [neg_add_cancel_right] using h)
+  rw [mem_timeDependentFlowDomain, mem_timeDependentFlowDomain, add_sub_add_right_eq_sub]
+  exact ((clockShift θ).mem_flowDomain_apply_iff one_ne_zero
+    (mfderiv_clockShift X θ) (t := t - s) (x := (s, x))).symm
 
 section Flow
 
@@ -511,38 +510,17 @@ theorem contMDiff_comp_add_right_timeDependentField (θ : ℝ) :
       (fun p : ℝ × M ↦ (⟨p.2, X (p.1 + θ) p.2⟩ : TangentBundle I M)) :=
   hX.comp (((contDiff_id.add contDiff_const).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
 
-/-- **Shifting time.** If the flow of `X` from time `s + θ` to time `t + θ` is defined at `x`, then
-the flow of the shifted field `u ↦ X (u + θ)` from `s` to `t` is defined at `x`, with the same
-value: a curve solves the shifted equation exactly when its shift by `θ` solves the original
-one. -/
-theorem timeDependentFlowOf_comp_add_right_of_mem (θ : ℝ)
-    (h : ((s + θ, t + θ), x) ∈ timeDependentFlowDomain X) :
-    ((s, t), x) ∈ timeDependentFlowDomain (fun u ↦ X (u + θ)) ∧
-      timeDependentFlowOf (fun u ↦ X (u + θ)) s t x = timeDependentFlowOf X (s + θ) (t + θ) x := by
-  obtain ⟨a, b, hs, ht, hab⟩ := exists_Ioo_of_mem_timeDependentFlowDomain h
-  -- The trajectory of `X` from `s + θ`, read at time `r + θ`, solves the shifted equation.
-  have hγ (u : ℝ) (hu : u ∈ Ioo (a - θ) (b - θ)) :
-      HasMFDerivAt 𝓘(ℝ, ℝ) I (fun r ↦ timeDependentFlowOf X (s + θ) (r + θ) x) u
-        ((1 : ℝ →L[ℝ] ℝ).smulRight (X (u + θ) (timeDependentFlowOf X (s + θ) (u + θ) x))) := by
-    exact (hasMFDerivAt_timeDependentFlowOf hX
-      (hab (u + θ) ⟨by linarith [hu.1], by linarith [hu.2]⟩)).comp_add_right
-  have hs' : s ∈ Ioo (a - θ) (b - θ) := ⟨by linarith [hs.1], by linarith [hs.2]⟩
-  have ht' : t ∈ Ioo (a - θ) (b - θ) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have hmem := mem_timeDependentFlowDomain_of_hasMFDerivAt (X := fun u ↦ X (u + θ)) hγ hs' ht'
-  have heq := timeDependentFlowOf_eq_of_hasMFDerivAt
-    (contMDiff_comp_add_right_timeDependentField hX θ) (X := fun u ↦ X (u + θ)) hγ hs' ht'
-  simp only [timeDependentFlowOf_self] at hmem heq
-  exact ⟨hmem, heq⟩
-
 /-- **Shifting time.** The flow of the shifted field `u ↦ X (u + θ)` from time `s` to time `t` is
 the flow of `X` from `s + θ` to `t + θ`. Both sides take the junk value `x` outside the domains of
 the flows, which correspond by `TauCeti.mem_timeDependentFlowDomain_comp_add_right_iff`. -/
 theorem timeDependentFlowOf_comp_add_right (θ s t : ℝ) (x : M) :
     timeDependentFlowOf (fun u ↦ X (u + θ)) s t x = timeDependentFlowOf X (s + θ) (t + θ) x := by
-  by_cases h : ((s + θ, t + θ), x) ∈ timeDependentFlowDomain X
-  · exact (timeDependentFlowOf_comp_add_right_of_mem hX θ h).2
-  · rw [timeDependentFlowOf_of_notMem h, timeDependentFlowOf_of_notMem
-      (mt (mem_timeDependentFlowDomain_comp_add_right_iff θ).1 h)]
+  rw [timeDependentFlowOf_def, timeDependentFlowOf_def, add_sub_add_right_eq_sub]
+  have heq := (clockShift θ).apply_flowOf one_ne_zero
+    (contMDiff_timeDependentSuspensionField hX) (mfderiv_clockShift X θ) (t - s) (s, x)
+  -- The clock translation fixes the spatial component.
+  have hspace := congrArg Prod.snd heq
+  exact hspace
 
 /-- On a boundaryless manifold with complete model space, the time-dependent flow of a
 `C¹` field has open domain. -/

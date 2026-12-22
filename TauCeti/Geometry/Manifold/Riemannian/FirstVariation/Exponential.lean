@@ -103,7 +103,7 @@ theorem eventually_pathELength_exponentialVariation_ne_top {a b : ℝ}
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   have hfin := eventually_pathELength_ne_top (I := I) (a := a) (b := b)
     (F := exponentialVariation I γ' V') fun t ht ↦
-      contMDiffAt_exponentialVariation_zero γ' V' (m := ∞) (k := ∞) (by simp) (by simp) (hV' t ht)
+      contMDiffAt_exponentialVariation_zero γ' V' (hV' t ht)
   filter_upwards [hfin] with s hs
   rwa [congrFun (pathELength_exponentialVariation_eq_of_eqOn hExp) s]
 
@@ -118,8 +118,7 @@ theorem eventually_differentiableAt_energy_exponentialVariation {a b : ℝ}
   obtain ⟨γ', V', hV', -, hExp⟩ := exists_contMDiffAt_exponentialVariation_eqOn γ V hV
   rw [energy_exponentialVariation_eq_of_eqOn hExp]
   exact eventually_differentiableAt_energy (I := I) (F := exponentialVariation I γ' V') (a := a)
-    (b := b) (u := 0) fun t ht ↦ contMDiffAt_exponentialVariation_zero γ' V'
-      (m := ∞) (k := ∞) (by simp) (by simp) (hV' t ht)
+    (b := b) (u := 0) fun t ht ↦ contMDiffAt_exponentialVariation_zero γ' V' (hV' t ht)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
@@ -176,8 +175,7 @@ theorem hasDerivAt_energy_exponentialVariation {a b : ℝ}
   have hderiv' : HasDerivAt (fun s ↦ energy I (exponentialVariation I γ' V' s) a b)
       (inner ℝ (V' b) (curveVelocity I γ' b) - inner ℝ (V' a) (curveVelocity I γ' a) -
         ∫ t in a..b, inner ℝ (V' t) (acceleration (leviCivitaConnection I M) γ' t)) 0 := by
-    have h := hasDerivAt_energy fun t ht ↦ contMDiffAt_exponentialVariation_zero γ' V'
-      (m := ∞) (k := ∞) (by simp) (by simp) (hV' t ht)
+    have h := hasDerivAt_energy fun t ht ↦ contMDiffAt_exponentialVariation_zero γ' V' (hV' t ht)
     rwa [variationField_exponentialVariation_eq, exponentialVariation_zero] at h
   rw [energy_exponentialVariation_eq_of_eqOn hExp]
   refine hderiv'.congr_deriv ?_
@@ -207,7 +205,6 @@ theorem eventually_energy_exponentialVariation_eq_sum {n : ℕ} (τ : Fin (n + 1
   have hsum := eventually_energy_eq_sum_of_piecewise τ hτ
     (F := exponentialVariation I γ V) (G := fun i ↦ exponentialVariation I (γi i) (Vi i))
     (fun i t ht ↦ contMDiffAt_exponentialVariation_zero (γi i) (Vi i)
-      (m := ∞) (k := ∞) (by simp) (by simp)
       (hVi i t (by rwa [uIcc_of_le (hτ (Fin.castSucc_le_succ i))])))
     (Eventually.of_forall fun s i t ht ↦
       (hExpi i s (by rwa [uIcc_of_le (hτ (Fin.castSucc_le_succ i))])).symm)
@@ -253,8 +250,7 @@ theorem hasDerivAt_energy_exponentialVariation_of_isPiecewiseContMDiffOn {a b : 
     have hcont : ContinuousOn (fun t ↦ inner ℝ (Vi i t)
         (acceleration (leviCivitaConnection I M) (γi i) t)) (uIcc (τ i.castSucc) (τ i.succ)) :=
       fun t ht ↦ ((continuousAt_inner_variationField_acceleration
-        (contMDiffAt_exponentialVariation_zero (γi i) (Vi i)
-          (m := ∞) (k := ∞) (by simp) (by simp) (hVi i t ht))).congr
+        (contMDiffAt_exponentialVariation_zero (γi i) (Vi i) (hVi i t ht))).congr
           (Eventually.of_forall fun r ↦ TauCeti.inner_eq_of_totalSpaceMk_eq
             (TotalSpace.ext (congrFun (exponentialVariation_zero (γi i) (Vi i)) r)
               (heq_of_eq (variationField_exponentialVariation (γi i) (Vi i) r)))
@@ -317,8 +313,7 @@ theorem hasDerivAt_toReal_pathELength_exponentialVariation {a b : ℝ} (hab : a 
       ((⟪V' b, curveVelocity I γ' b⟫_ℝ - ⟪V' a, curveVelocity I γ' a⟫_ℝ -
         ∫ t in a..b, ⟪V' t, acceleration (leviCivitaConnection I M) γ' t⟫_ℝ) / C) 0 := by
     have h := hasDerivAt_toReal_pathELength hab
-      (fun t ht ↦ contMDiffAt_exponentialVariation_zero γ' V'
-        (m := ∞) (k := ∞) (by simp) (by simp) (hV' t (by rwa [uIcc_of_le hab])))
+      (fun t ht ↦ contMDiffAt_exponentialVariation_zero γ' V' (hV' t (by rwa [uIcc_of_le hab])))
       hC (fun t ht ↦ by rw [exponentialVariation_zero]; exact hspeed' t ht)
     rwa [variationField_exponentialVariation_eq, exponentialVariation_zero] at h
   rw [congrArg (fun f s ↦ (f s).toReal) (pathELength_exponentialVariation_eq_of_eqOn hExp)]

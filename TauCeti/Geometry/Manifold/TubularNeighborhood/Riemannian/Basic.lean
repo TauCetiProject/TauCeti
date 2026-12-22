@@ -18,10 +18,8 @@ Its natural domain consists of the classes whose representatives lie in the doma
 ambient exponential map. This domain contains the zero section and is star-convex in each fibre.
 
 The definitions use only the individual normal spaces of a `C^n` embedding with `n ≠ 0`.
-The model fibre `P` of the total space is arbitrary. A `C²` ambient manifold with a `C¹` metric
-suffices to define the map and its domain. At these orders the map agrees with the embedding
-on the zero section and outside its natural domain, even with boundary and without a Hausdorff
-assumption.
+The model fibre `P` of the total space is arbitrary. For a boundaryless Hausdorff ambient
+manifold the normal exponential restricts to the original embedding on the zero section.
 
 The Riemannian tubular neighbourhood theorem uses a restriction of the normal exponential
 that maps a neighbourhood of the zero section diffeomorphically onto a neighbourhood of
@@ -47,13 +45,9 @@ variable {E V H G M N P : Type*}
   {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ V G}
   [TopologicalSpace M] [ChartedSpace H M]
   [TopologicalSpace N] [ChartedSpace G N] {n : ℕ∞ω}
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsManifold J ∞ N]
+  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
   (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
-
-section Definition
-
-variable [IsManifold J 2 N]
-  [IsContMDiffRiemannianBundle J 1 V (fun y : N ↦ TangentSpace J y)]
 
 /-! ### The natural domain -/
 
@@ -99,7 +93,8 @@ theorem starConvex_normalExpDomain_fiber (x : M) :
 /-! ### The normal exponential -/
 
 /-- The normal exponential sends an intrinsic normal class to the ambient exponential of its
-orthogonal representative. It takes the value `f x` outside its natural domain over `x`. -/
+orthogonal representative. On a boundaryless ambient manifold it takes the value `f x` outside
+its natural domain over `x`. -/
 def normalExp (p : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) : N :=
   Manifold.riemannianExp J N (f p.proj) (f.normalRepresentative p.proj hn p.snd)
 
@@ -127,12 +122,7 @@ theorem normalExp_normalClass_orthogonal (x : M) (v : (f.isImmersion.tangentRang
       Manifold.riemannianExp J N (f x) v := by
   simp only [normalExp_normalClass, Submodule.starProjection_mem_subspace_eq_self]
 
-/-- The normal exponential sends the zero section to the original embedding. -/
-@[simp]
-theorem normalExp_zeroSection (x : M) :
-    f.normalExp hn (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) = f x := by
-  rw [normalExp_apply]
-  exact Bundle.riemannianExp_fiberwise_zeroSection (fun x ↦ f.normalRepresentative x hn) x
+variable [J.Boundaryless]
 
 /-- Outside its natural domain, the normal exponential takes the value of the embedding at
 the base point. -/
@@ -143,6 +133,10 @@ theorem normalExp_of_notMem_normalExpDomain
   rw [normalExp_apply]
   exact Manifold.riemannianExp_of_notMem_expDomain (mt (f.mem_normalExpDomain hn p).2 hp)
 
-end Definition
+/-- The normal exponential sends the zero section to the original embedding. -/
+@[simp]
+theorem normalExp_zeroSection [T2Space N] (x : M) :
+    f.normalExp hn (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) = f x := by
+  rw [normalExp_apply, zeroSection_snd, map_zero, Manifold.riemannianExp_zero, zeroSection_proj]
 
 end TauCeti.SmoothEmbedding

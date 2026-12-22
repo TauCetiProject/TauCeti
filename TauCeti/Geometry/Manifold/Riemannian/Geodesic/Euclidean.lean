@@ -339,7 +339,7 @@ theorem image_riemannianExp_ball_model_space (p : F) (r : ℝ) :
 star-shaped at the origin is a normal domain. -/
 theorem isNormalDomain_model_space (p : F) {U : Set (TangentSpace 𝓘(ℝ, F) p)} (hU : IsOpen U)
     (h0 : 0 ∈ U) (hstar : StarConvex ℝ 0 U) : IsNormalDomain 𝓘(ℝ, F) F p U := by
-  refine ⟨hU, h0, hstar, fun v _ w _ h ↦ ?_,
+  refine ⟨hU, h0, hstar, (expDomain_model_space p).symm ▸ subset_univ U, fun v _ w _ h ↦ ?_,
     fun v ↦ ?_⟩
   · simp only [riemannianExp_model_space, add_right_inj] at h
     exact (NormedSpace.fromTangentSpace p).injective h

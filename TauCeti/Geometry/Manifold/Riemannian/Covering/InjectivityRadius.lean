@@ -53,7 +53,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [Group G] [MulAction G M] {q : M → N} {p : M}
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [FiniteDimensional ℝ F] [T2Space N]
+  [FiniteDimensional ℝ F] [J.Boundaryless] [T2Space N]
   [IsContMDiffRiemannianBundle J ∞ F (fun x : N ↦ TangentSpace J x)]
 
 /-- A radius below the upstairs injectivity radius and half each nonidentity deck
@@ -86,7 +86,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K} [J.Boundaryless]
   {N : Type*} [TopologicalSpace N] [ChartedSpace K N] [IsManifold J ∞ N] [T2Space N]
   [RiemannianBundle (fun x : N ↦ TangentSpace J x)]
   [IsContMDiffRiemannianBundle J ∞ F (fun x : N ↦ TangentSpace J x)]
@@ -101,8 +101,7 @@ theorem injectivityRadiusAt_le_ofReal_dist_smul_div_two (hq : IsQuotientCovering
     injectivityRadiusAt J N (q p) ≤ ENNReal.ofReal (dist p (g • p) / 2) := by
   rw [injectivityRadiusAt_def]
   refine iSup₂_le fun r hN ↦ ENNReal.ofReal_le_ofReal (le_of_not_gt fun hlt ↦ ?_)
-  obtain ⟨hM, hinj⟩ := hf.isNormalDomain_ball_and_injOn_of_isNormalDomain_ball
-    (by rw [expDomain_eq_univ_iff.2 hp]; exact subset_univ _) hN
+  obtain ⟨hM, hinj⟩ := hf.isNormalDomain_ball_and_injOn_of_isNormalDomain_ball hp hN
   rw [hM.image_riemannianExp_ball_eq_ball subset_rfl] at hinj
   obtain ⟨γ, hγ⟩ := exists_isGeodesicSegment_of_expDomain_eq_univ
     (expDomain_eq_univ_iff.2 hp) (g • p)

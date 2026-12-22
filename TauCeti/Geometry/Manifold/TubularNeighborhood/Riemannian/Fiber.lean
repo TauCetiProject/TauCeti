@@ -10,9 +10,8 @@ public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Basic
 /-!
 # The normal exponential on a fixed fibre
 
-With smooth data on a boundaryless Hausdorff manifold the normal exponential is smooth on
-its domain in each orthogonal normal space. Already for a C³ manifold and C² metric its
-differential at zero is the inclusion into the ambient tangent space and it embeds
+On a fixed orthogonal normal space, the normal exponential is smooth on its natural domain.
+Its differential at zero is the inclusion into the ambient tangent space. Moreover, it embeds
 an open neighbourhood of zero into the ambient manifold. These are the vertical regularity
 and nondegeneracy properties used in the tubular neighbourhood theorem for general ambient
 manifolds. They do not assert injectivity between different normal fibres.
@@ -26,8 +25,8 @@ The local embedding is obtained by restricting the ambient exponential's local i
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Theorem 6.24.
 * M. W. Hirsch, *Differential Topology*, Chapter 4, Theorem 6.3.
 
-The local inverse uses the C¹ inverse function theorem and
-`Manifold.mfderiv_riemannianExp_zero`.
+The construction uses `Manifold.isLocalDiffeomorphAt_riemannianExp_zero` and
+`SmoothEmbedding.normalExp_normalClass`.
 -/
 
 public noncomputable section
@@ -45,10 +44,10 @@ variable {E V H G M N P : Type*}
   [TopologicalSpace M] [ChartedSpace H M]
   [TopologicalSpace N] [ChartedSpace G N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [IsManifold J ∞ N] [J.Boundaryless] [T2Space N]
+  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
   {n : ℕ∞ω}
 
-variable [IsManifold J 3 N]
-  [IsContMDiffRiemannianBundle J 2 V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] [T2Space N] in
 /-- The natural domain in a fixed orthogonal normal fibre is open. -/
 theorem isOpen_normalExpDomain_fiber
     (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
@@ -58,11 +57,6 @@ theorem isOpen_normalExpDomain_fiber
         f.normalExpDomain hn} := by
   rw [normalExpDomain_fiber_eq_preimage]
   exact (Manifold.isOpen_expDomain (I := J) (f x)).preimage continuous_subtypeVal
-
-section Smooth
-
-variable [IsManifold J ∞ N]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] [T2Space N]
 
 /-- The normal exponential is smooth in the normal vector at each fixed base point throughout
 its natural domain. No smoothness of a choice of normal representatives in the base is assumed. -/
@@ -81,10 +75,6 @@ theorem contMDiffOn_normalExp_fiber
     ((f.isImmersion.tangentRange x hn)ᗮ.subtypeL.contDiff.contMDiff.contMDiffOn)
     (fun _ hv ↦ hv)
 
-end Smooth
-
-variable [IsManifold J 2 N]
-  [IsContMDiffRiemannianBundle J 1 V (fun y : N ↦ TangentSpace J y)] in
 /-- The normal exponential sends the zero orthogonal normal vector at `x` to `f x`. -/
 theorem normalExp_fiber_zero (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
     f.normalExp (P := P) hn
@@ -92,11 +82,6 @@ theorem normalExp_fiber_zero (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x :
       TangentSpace J (f x))⟩ = f x := by
   rw [Submodule.coe_zero, map_zero]
   exact f.normalExp_zeroSection (P := P) hn x
-
-section Smooth
-
-variable [IsManifold J ∞ N]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] [T2Space N]
 
 /-- The normal exponential is smooth in the normal vector at zero, at each fixed base point. -/
 theorem contMDiffAt_normalExp_fiber_zero
@@ -112,11 +97,6 @@ theorem contMDiffAt_normalExp_fiber_zero
     simp
   exact (f.contMDiffOn_normalExp_fiber (P := P) hn x).contMDiffAt
     ((f.isOpen_normalExpDomain_fiber (P := P) hn x).mem_nhds hmem)
-
-end Smooth
-
-variable [IsManifold J 3 N]
-  [IsContMDiffRiemannianBundle J 2 V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] [T2Space N]
 
 /-- The vertical differential of the normal exponential along its zero section is the
 inclusion of the orthogonal normal space into the ambient tangent space. -/
@@ -140,13 +120,14 @@ theorem mfderiv_normalExp_fiber_zero_apply
     exact Manifold.mfderiv_riemannianExp_apply_zero (I := J) (f x)
       ((NormedSpace.fromTangentSpace (0 : (f.isImmersion.tangentRange x hn)ᗮ)) v)
   · simpa only [map_zero] using
-      (Manifold.contMDiffAt_one_riemannianExp (I := J)
+      (Manifold.contMDiffAt_riemannianExp (I := J)
         (Manifold.zero_mem_expDomain (f x))).mdifferentiableAt (by simp)
   · exact (f.isImmersion.tangentRange x hn)ᗮ.subtypeL.mdifferentiableAt
 
 /-- Each fixed normal fibre has an open neighbourhood of zero on which the normal exponential
-is an embedding. The neighbourhood lies in the natural normal-exponential domain. For a smooth
-metric on a smooth manifold, `contMDiffOn_normalExp_fiber` gives smoothness there. -/
+is an embedding. The neighbourhood lies in the natural normal-exponential domain. Together
+with `contMDiffOn_normalExp_fiber`, this supplies a smooth map that is a topological embedding
+of an open neighbourhood of zero. -/
 theorem exists_isEmbedding_normalExp_fiber
     (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
     ∃ U : TopologicalSpace.Opens ((f.isImmersion.tangentRange x hn)ᗮ),
@@ -158,9 +139,7 @@ theorem exists_isEmbedding_normalExp_fiber
       IsEmbedding (fun v : U ↦
         f.normalExp (P := P) hn
             ⟨x, f.isImmersion.normalClass x hn (v : (f.isImmersion.tangentRange x hn)ᗮ)⟩) := by
-  have hd :=
-    (Manifold.contMDiffOn_one_riemannianExp (I := J) (f x)).isLocalDiffeomorphAt_riemannianExp_zero
-      le_rfl
+  have hd := Manifold.isLocalDiffeomorphAt_riemannianExp_zero (I := J) (f x)
   let S := hd.localInverse.target ∩
     (Manifold.expDomain J N (f x) ∩
       Manifold.riemannianExp J N (f x) ⁻¹' hd.localInverse.source)

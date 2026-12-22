@@ -502,9 +502,11 @@ theorem isNormalDomain_ball_iff_exists_partialDiffeomorph_eball {p : M} {r : ℝ
   have hinj : InjOn (riemannianExp I M p) (Metric.ball 0 r) :=
     (hsrc ▸ e.toOpenPartialHomeomorph.injOn).congr heq
   refine ⟨Metric.isOpen_ball, Metric.mem_ball_self hr,
-    (convex_ball (0 : TangentSpace I p) r).starConvex (Metric.mem_ball_self hr),
+    (convex_ball (0 : TangentSpace I p) r).starConvex (Metric.mem_ball_self hr), fun v hv ↦ ?_,
     hinj, fun ⟨v, hv⟩ ↦
       isLocalDiffeomorphAt_of_eqOn (Φ := e) (hsrc.symm ▸ hv) (hsrc.symm ▸ heq.symm)⟩
+  exact by_contra fun hv' ↦ hv' ((hinj hv (Metric.mem_ball_self hr)
+    (by rw [riemannianExp_of_notMem_expDomain hv', riemannianExp_zero])) ▸ zero_mem_expDomain p)
 
 end
 

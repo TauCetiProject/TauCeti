@@ -76,7 +76,7 @@ theorem injOn_riemannianExp_sphere_ball_pi (p : sphere (0 : E) 1) :
 domain at `p`. -/
 theorem isNormalDomain_ball_sphere_pi (p : sphere (0 : E) 1) :
     IsNormalDomain (𝓡 n) (sphere (0 : E) 1) p (Metric.ball 0 Real.pi) :=
-  isNormalDomain_ball_of_sectionalCurvature_le Real.pi_pos (fun _ ↦ by simp)
+  isNormalDomain_ball_of_sectionalCurvature_le Real.pi_pos (fun _ ↦ by simp) (by simp)
     (injOn_riemannianExp_sphere_ball_pi p) fun _ _ _ _ u huv ↦
     (hasConstantSectionalCurvature_sphere.hasSectionalCurvatureAt _).sectionalCurvature_eq _ _
       huv |>.le

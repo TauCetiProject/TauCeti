@@ -211,7 +211,6 @@ private theorem localizedScalar_minimum_not_inner
   have hneg' := mul_neg_of_pos_of_neg hc₂ hneg
   linarith
 
-omit [I.Boundaryless] in
 private theorem isLocalMin_cutoff_mul_of_sq_dist_upper_support {p x : M} {A : ℝ}
     (hmin : IsMinOn (localizedScalar p A ∇.scalarCurvature) univ x)
     (hRneg : ∇.scalarCurvature x < 0) (w : TangentSpace I x)
