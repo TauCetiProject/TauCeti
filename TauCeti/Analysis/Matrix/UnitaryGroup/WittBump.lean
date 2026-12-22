@@ -37,7 +37,7 @@ orthogonal for `J`, where `γ` inverts the Gram matrix of `Y`, in particular for
 ## Main results
 
 * `Matrix.IsHermitian.exists_isWittBump`: `γ`, `k` and `σ` exist near a nondegenerate frame.
-* `Matrix.IsWittBump.exists_mul_eq_of_ne_zero`: if `σ Y' ≠ 0` for
+* `Matrix.IsWittBump.exists_eq_mul_mul_of_ne_zero`: if `σ Y' ≠ 0` for
   `Y' = frameProjectorWith γ J Y * X`, then `Y = k Y' * X * C`, and `C` carries the Gram matrix of
   `X` to that of `Y`.
 * `Matrix.IsWittBump.eventually_bump_frameProjectorWith_mul_ne_zero`:
@@ -89,7 +89,7 @@ structure IsWittBump (J : Matrix n n 𝕜) (X : Matrix n m 𝕜) (γ : Matrix m 
   /-- Where `σ` does not vanish, `γ` inverts the Gram matrix. -/
   inv_gram {Y : Matrix n m 𝕜} : σ Y ≠ 0 → γ (Yᴴ * J * Y) = (Yᴴ * J * Y)⁻¹
   /-- Where `σ` does not vanish, `Y` lies in the span of `k Y * X`. -/
-  exists_eq_mul {Y : Matrix n m 𝕜} : σ Y ≠ 0 →
+  exists_eq_mul_mul {Y : Matrix n m 𝕜} : σ Y ≠ 0 →
     ∃ C : Matrix m m 𝕜, Y = ((k Y : GL n 𝕜) : Matrix n n 𝕜) * X * C
 
 /-- Smooth Witt data exist near every frame with invertible Gram matrix for a Hermitian form. -/
@@ -126,11 +126,12 @@ theorem frameProjectorWith_mul_frame : frameProjectorWith γ J X * X = X := by
 
 /-- If `σ Y' ≠ 0` for the frame `Y' = frameProjectorWith γ J Y * X`, then
 `Y = k Y' * X * C` for a square matrix `C` that carries the Gram matrix of `X` to that of `Y`. -/
-theorem exists_mul_eq_of_ne_zero {Y : Matrix n m 𝕜} (hY : σ (frameProjectorWith γ J Y * X) ≠ 0) :
+theorem exists_eq_mul_mul_of_ne_zero {Y : Matrix n m 𝕜}
+    (hY : σ (frameProjectorWith γ J Y * X) ≠ 0) :
     ∃ C : Matrix m m 𝕜,
       Y = ((k (frameProjectorWith γ J Y * X) : GL n 𝕜) : Matrix n n 𝕜) * X * C ∧
         Cᴴ * (Xᴴ * J * X) * C = Yᴴ * J * Y := by
-  obtain ⟨C, hC⟩ := h.exists_eq_mul hY
+  obtain ⟨C, hC⟩ := h.exists_eq_mul_mul hY
   -- The frame `frameProjectorWith γ J Y * X` is `Y * A` for a square matrix `A`, which is
   -- invertible because the Gram matrix of this frame is.
   set A := γ (Yᴴ * J * Y) * (Yᴴ * J * X)
