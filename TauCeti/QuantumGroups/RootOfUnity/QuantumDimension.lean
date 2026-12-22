@@ -74,6 +74,9 @@ in `ℤ[v, v⁻¹]`.
 * `RootPairing.qWeylDimension_eq_iff`: `d_λ(v)` is the unique Laurent polynomial with this
   property, and `RootPairing.qWeylNumerator_zero_dvd`: the product formula defines a Laurent
   polynomial.
+* `RootPairing.twoRhoPairing_eq_apply_twoWeylVector` and
+  `RootPairing.shiftedPairing_eq_apply_div_two`: the two integers are the pairings `(2ρ, μ)` and
+  `(2λ + 2ρ, β)/2` of the form.
 * `RootPairing.qWeylDimension_zero`: `d_0(v) = 1`.
 * `RootPairing.qWeylDimension_add_of_mem_corootKer`: `d_{λ + z}(v) = d_λ(v)` for a weight `z`
   killed by every coroot.
@@ -206,18 +209,22 @@ private theorem single_mul_mapDomainRingHom_dotAlternatization [Fintype P.weylGr
   push_cast at hw ⊢
   linarith
 
-/-- `(2λ + 2ρ, β)/2 = (λ + ρ, β)`. -/
-private theorem apply_root_div_two (hsymm : ∀ x y, B x y = B y x)
+/-- **`shiftedPairing` is the pairing of `λ + ρ` with a root** for the form:
+`(λ + ρ, β) = (2λ + 2ρ, β)/2` for a symmetric form `B` with values in `ℚ` and
+`B(β, x) = d_β ⟨x, β^∨⟩`, where `2ρ` is the sum of the positive roots. -/
+theorem shiftedPairing_eq_apply_div_two (hsymm : ∀ x y, B x y = B y x)
     (hB : ∀ i x, B (P.root i) x = d i * P.coroot' i x) (lam : M) (i : ι) :
-    B ((2 : ℤ) • lam + twoWeylVector P b) (P.root i) / 2 = P.shiftedPairing b d lam i := by
+    (P.shiftedPairing b d lam i : ℚ) = B ((2 : ℤ) • lam + twoWeylVector P b) (P.root i) / 2 := by
   rw [hsymm, hB, map_add, map_zsmul, coroot'_twoWeylVector_eq_two_mul_height_flip,
     shiftedPairing_def, smul_eq_mul]
   push_cast
   ring
 
 omit [P.IsReduced] in
-/-- `(2ρ, μ)` is the pairing of `μ` with the sum of the positive roots. -/
-private theorem twoRhoPairing_eq (hB : ∀ i x, B (P.root i) x = d i * P.coroot' i x) (x : M) :
+/-- **`twoRhoPairing` is the pairing with `2ρ` for the form**: `(2ρ, μ) = B(2ρ, μ)` for a form `B`
+with values in `ℚ` and `B(β, x) = d_β ⟨x, β^∨⟩`, where `2ρ` is the sum of the positive roots. -/
+theorem twoRhoPairing_eq_apply_twoWeylVector (hB : ∀ i x, B (P.root i) x = d i * P.coroot' i x)
+    (x : M) :
     (P.twoRhoPairing b d x : ℚ) = B (twoWeylVector P b) x := by
   rw [twoRhoPairing_apply, twoWeylVector_def, map_sum, LinearMap.sum_apply]
   push_cast
@@ -258,7 +265,7 @@ private theorem qWeylDimension_mul_prod_T_sub_T_neg (hsymm : ∀ x y, B x y = B 
       rw [← mapDomainRingHom_comp]
       congr 1
       ext x
-      simp [twoRhoPairing_eq P b hB]
+      simp [twoRhoPairing_eq_apply_twoWeylVector P b hB]
     exact RingHom.congr_fun hcomp _
   have hfac : ∀ x : M, castExponent (∏ i ∈ posRootsFinset P b,
       (T (P.shiftedPairing b d x i) - T (-P.shiftedPairing b d x i))) =
@@ -267,7 +274,7 @@ private theorem qWeylDimension_mul_prod_T_sub_T_neg (hsymm : ∀ x y, B x y = B 
         single (-(B ((2 : ℤ) • x + twoWeylVector P b) (P.root i) / 2)) 1) := fun x ↦ by
     rw [map_prod]
     exact Finset.prod_congr rfl fun i _ ↦ by
-      rw [castExponent_T_sub_T_neg, apply_root_div_two P b hsymm hB]
+      rw [castExponent_T_sub_T_neg, shiftedPairing_eq_apply_div_two P b hsymm hB]
   rw [map_mul, hθ, hfac, hfac, smul_zero, zero_add]
   -- compare both products with the specialized character formula
   have hden :=
