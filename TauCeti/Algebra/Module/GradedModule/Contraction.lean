@@ -16,8 +16,8 @@ import TauCeti.Algebra.DirectSum.Supported
 Let `M = ⨁ i, Mᵢ` be an internally graded module and let `f : κ → ι` be an injective map of index
 types. The *contraction* of `M` along `f` is the submodule `⨁ j, M_(f j)`, graded by `κ`, with
 `M_(f j)` in degree `j`. It is functorial in the linear maps that carry `Mᵢ` to `Nᵢ` for every `i`,
-and it is exact. An operator that carries `M_(f j)` into `M_(f (g j))` for every `j` acts on the
-contraction and there has the effect `j ↦ g j` on degrees.
+and it is exact on such maps. An operator that carries `M_(f j)` into `M_(f (g j))` for every `j`
+acts on the contraction and there has the effect `j ↦ g j` on degrees.
 
 The contraction of quantum group modules is of this kind: for a module graded by the weight lattice
 `X` it is the sum of the weight spaces `M_(Lν)`, for `f ν = L ν`, and the divided powers `Eᵢ^(Lm)`,
@@ -32,7 +32,9 @@ which add `L m αᵢ` to the weight, act on it by adding `m αᵢ` to `ν`.
 ## Main results
 
 * `TauCeti.InternalGrading.contractMap_mem_piece`: the effect on degrees.
-* `TauCeti.InternalGrading.exact_contractMap`: contraction is exact.
+* `TauCeti.InternalGrading.contractMap_id`, `TauCeti.InternalGrading.contractMap_comp`:
+  contraction is functorial.
+* `TauCeti.InternalGrading.exact_contractMap`: contraction is exact on maps that preserve degrees.
 * `TauCeti.InternalGrading.contractMap_injective`, `TauCeti.InternalGrading.contractMap_surjective`:
   it preserves injective and surjective maps.
 -/
@@ -49,6 +51,10 @@ variable {R M N P ι κ : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Ad
 /-- The sum of the pieces `M_(f j)`, the underlying module of the contraction along `f`. -/
 def contractSubmodule (G : InternalGrading R M ι) (f : κ → ι) : Submodule R M :=
   ⨆ j, G.piece (f j)
+
+theorem contractSubmodule_eq_iSup (G : InternalGrading R M ι) (f : κ → ι) :
+    G.contractSubmodule f = ⨆ j, G.piece (f j) :=
+  (rfl)
 
 theorem piece_le_contractSubmodule (G : InternalGrading R M ι) (f : κ → ι) (j : κ) :
     G.piece (f j) ≤ G.contractSubmodule f :=
@@ -143,6 +149,22 @@ theorem coe_contractMap (φ : M →ₗ[R] N)
     (contractMap φ hφ x : N) = φ x :=
   (rfl)
 
+/-- The identity of `M` induces the identity of the contraction. -/
+@[simp]
+theorem contractMap_id
+    (h : ∀ j, G.piece (f j) ≤ (G.contractSubmodule f).comap (LinearMap.id : M →ₗ[R] M)) :
+    contractMap LinearMap.id h = LinearMap.id :=
+  (rfl)
+
+/-- The map of contractions induced by a composite is the composite of the induced maps. -/
+theorem contractMap_comp {κ'' ι'' : Type*} [DecidableEq ι''] {K : InternalGrading R P ι''}
+    {f'' : κ'' → ι''} {φ : M →ₗ[R] N} {ψ : N →ₗ[R] P}
+    (hφ : ∀ j, G.piece (f j) ≤ (H.contractSubmodule f').comap φ)
+    (hψ : ∀ j, H.piece (f' j) ≤ (K.contractSubmodule f'').comap ψ)
+    (h : ∀ j, G.piece (f j) ≤ (K.contractSubmodule f'').comap (ψ ∘ₗ φ)) :
+    contractMap (ψ ∘ₗ φ) h = contractMap ψ hψ ∘ₗ contractMap φ hφ :=
+  (rfl)
+
 /-- If `φ` carries `M_(f j)` into `N_(f' j')`, the induced map of contractions carries degree `j`
 into degree `j'`. -/
 theorem contractMap_mem_piece [DecidableEq κ] [DecidableEq κ'] (hf : Function.Injective f)
@@ -195,7 +217,7 @@ theorem contractMap_surjective {φ : M →ₗ[R] N} (hφ : ∀ i, G.piece i ≤ 
   obtain ⟨z, hz, hzx⟩ := exists_mem_contractSubmodule hφ f x hy
   exact ⟨⟨z, hz⟩, Subtype.ext hzx⟩
 
-/-- **Contraction is exact.** -/
+/-- **Contraction is exact** on maps that preserve degrees. -/
 theorem exact_contractMap {φ : M →ₗ[R] N} {ψ : N →ₗ[R] P}
     (hφ : ∀ i, G.piece i ≤ (H.piece i).comap φ) (hψ : ∀ i, H.piece i ≤ (K.piece i).comap ψ)
     (h : Function.Exact φ ψ) (f : κ → ι) :
