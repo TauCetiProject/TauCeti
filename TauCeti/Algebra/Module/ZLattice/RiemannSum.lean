@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Algebra.Module.ZLattice.GaugeBasis
 import TauCeti.MeasureTheory.Integral.Average.Lipschitz
+import TauCeti.MeasureTheory.Integral.Tent
 import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 
 /-!
@@ -33,9 +34,14 @@ radius `h` about its sample, but the sample need not lie in the cell, since `F` 
 of `f`; if either of them meets the support, the sample lies in the closed `h`-thickening of the
 support. So the error is counted by the points of `t + L` in that thickening. Apart from this
 count, the bound sees `L` only through the radius `h`. The count is finite because a translate
-of a discrete subgroup meets a bounded set in finitely many points: translating by `-t` turns
-them into the points of `L` in a bounded set (`AddSubgroup.finite_inter`). The bound for one cell
+of a discrete subgroup meets a bounded set in finitely many points
+(`AddSubgroup.finite_setOf_add_mem`). The bound for one cell
 is `LipschitzWith.abs_sub_setAverage_le`.
+
+For a tent `x ↦ max (r - dist x y) 0`, the count of points of `t + L` within `h` of the ball of
+radius `s` about `y`, multiplied by `r - (h + s)`, is in turn bounded by the sum of the tent over
+`t + L`: within `h` of that ball the tent is at least `r - (h + s)`. This holds for any discrete
+subgroup `L` of a proper metric additive group.
 
 A fundamental domain of small radius exists as soon as `L` contains `n = dim E` linearly
 independent vectors of norm at most `s`: by Cassels' lemma `ZLattice.exists_basis_gauge_le`,
@@ -48,6 +54,10 @@ closed ball of radius `n ^ 2 * s`.
 * `ZLattice.exists_isAddFundamentalDomain_subset_closedBall`: a fundamental domain inside the
   closed ball of radius `n ^ 2 * s`, from `n` linearly independent lattice vectors of norm at
   most `s`.
+* `AddSubgroup.mul_ncard_cthickening_ball_le_tsum`: for a discrete subgroup `L` of a proper
+  metric additive group, the points of `t + L` within `h` of the ball of radius `s` about `y`,
+  counted with weight `r - (h + s)`, are bounded by the sum over `t + L` of the tent of height `r`
+  about `y`.
 
 ## References
 
@@ -64,6 +74,41 @@ public section
 
 open MeasureTheory Metric Module Set Function Bornology
 open scoped NNReal
+
+namespace AddSubgroup
+
+variable {E : Type*} [AddGroup E] [MetricSpace E] [IsTopologicalAddGroup E] [ProperSpace E]
+
+/-- **Counting lattice points near a ball by a tent.** The points of a translate `t + L` of a
+discrete subgroup within distance `h ≥ 0` of the open ball of radius `s` about `y` lie in the
+closed ball of radius `h + s`, where the tent of height `r` about `y` is at least `r - (h + s)`.
+So their number times `r - (h + s)` is at most the sum of that tent over `t + L`; this bounds the
+error term of `ZLattice.abs_tsum_sub_integral_div_covolume_le` for a tent. -/
+theorem mul_ncard_cthickening_ball_le_tsum (L : AddSubgroup E) [DiscreteTopology L] (y : E)
+    {h : ℝ} (hh : 0 ≤ h) (s r : ℝ) (t : E) :
+    (r - (h + s)) * {ℓ : L | t + (ℓ : E) ∈ cthickening h (ball y s)}.ncard ≤
+      ∑' ℓ : L, max (r - dist (t + ℓ) y) 0 := by
+  have hnonneg : 0 ≤ ∑' ℓ : L, max (r - dist (t + ℓ) y) 0 := tsum_nonneg fun _ ↦ le_max_right _ _
+  -- For `s ≤ 0` the ball is empty, and so is its thickening.
+  rcases le_or_gt s 0 with hs | hs
+  · simp [ball_eq_empty.2 hs, hnonneg]
+  have hsub : cthickening h (ball y s) ⊆ closedBall y (h + s) := by
+    rw [← thickening_singleton s y, ← cthickening_singleton y (add_nonneg hh hs.le)]
+    exact cthickening_thickening_subset hh s {y}
+  set S := {ℓ : L | t + (ℓ : E) ∈ cthickening h (ball y s)}
+  have hS : S.Finite :=
+    (L.finite_setOf_add_mem isBounded_closedBall t).subset fun ℓ hℓ ↦ hsub hℓ
+  -- The tent vanishes off the ball of radius `r`, which meets `t + L` in finitely many points.
+  have hsum : Summable fun ℓ : L ↦ max (r - dist (t + ℓ) y) 0 :=
+    summable_of_hasFiniteSupport <|
+      (L.finite_setOf_add_mem (isBounded_ball (x := y) (r := r)) t).subset
+        fun ℓ hℓ ↦ by rw [mem_ofPred_eq, ← TauCeti.support_max_sub_dist y r]; exact hℓ
+  rw [ncard_eq_toFinset_card S hS, mul_comm, ← nsmul_eq_mul]
+  exact (Finset.card_nsmul_le_sum _ _ _ fun ℓ hℓ ↦
+      TauCeti.sub_le_max_sub_dist (mem_closedBall.1 (hsub (hS.mem_toFinset.1 hℓ))) r).trans
+    (hsum.sum_le_tsum _ fun _ _ ↦ le_max_right _ _)
+
+end AddSubgroup
 
 namespace ZLattice
 
@@ -122,12 +167,9 @@ theorem abs_tsum_sub_integral_div_covolume_le (L : Submodule ℤ E) [DiscreteTop
   set C := cthickening h (support f)
   set S := {ℓ : L | t + (ℓ : E) ∈ C}
   have hC : IsBounded C := (hfs.isCompact.isBounded.subset (subset_tsupport f)).cthickening
-  -- Only finitely many points of `t + L` lie near the support of `f`.
-  -- Translating by `-t` maps them into the points of `L` in the bounded set `-t + C`; the
-  -- discrete topology of `L` is that of `L.toAddSubgroup`, whose carrier type is `↥L`.
-  have hS : S.Finite :=
-    ((L.toAddSubgroup.finite_inter (hC.vadd (-t))).preimage Subtype.val_injective.injOn).subset
-      fun ℓ hℓ ↦ ⟨⟨t + ℓ, hℓ, by simp⟩, ℓ.property⟩
+  -- Only finitely many points of `t + L` lie near the support of `f`; the discrete topology of
+  -- `L` is that of `L.toAddSubgroup`, whose carrier type is `↥L`.
+  have hS : S.Finite := L.toAddSubgroup.finite_setOf_add_mem hC t
   -- The action of `L` on `E` is that of the additive subgroup `L.toAddSubgroup`.
   have : MeasurableConstVAdd L E := (inferInstance : MeasurableConstVAdd L.toAddSubgroup E)
   have : VAddInvariantMeasure L E μ := (inferInstance : VAddInvariantMeasure L.toAddSubgroup E μ)

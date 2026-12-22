@@ -33,6 +33,10 @@ information about possible exceptional zeros used in Siegel's theorem.
   `0 < L(s, χ)`.
 * `DirichletCharacter.LFunction_apply_one_pos`: for a nontrivial quadratic character `χ`,
   `0 < L(1, χ)`.
+* `MulChar.IsQuadratic.one_sub_div_pos`, `DirichletCharacter.LFunction_one_mul_prod_one_sub_pos`:
+  for a quadratic character `χ` every inverse Euler factor `1 - χ(n) / n` with `n > 1` is a
+  positive real number, so for nontrivial `χ` and a finite set `S` of integers `n > 1`,
+  `0 < L(1, χ) ∏_{n ∈ S} (1 - χ(n) / n)`.
 * `DirichletCharacter.LFunction_pos_of_one_le`: for a nontrivial quadratic character `χ` and
   real `s ≥ 1`, `0 < L(s, χ)`.
 * `DirichletCharacter.LFunction_pos_of_forall_ne_zero`,
@@ -69,6 +73,19 @@ private lemma im_neg_log_one_sub_mul_cpow_eq_zero (hχ : χ.IsQuadratic) {s : �
   rw [neg_im, neg_eq_zero, log_im, arg_eq_zero_iff, hx]
   rcases hχ n with h | h | h <;> simp [h] <;> linarith
 
+/-- For a quadratic character and `n > 1`, the inverse Euler factor `1 - χ(n) / n` at `s = 1` is a
+positive real number, since `χ(n) ∈ {0, 1, -1}`. -/
+theorem _root_.MulChar.IsQuadratic.one_sub_div_pos (hχ : χ.IsQuadratic) {n : ℕ} (hn : 1 < n) :
+    0 < 1 - χ n / n := by
+  obtain ⟨r, hr, hχn⟩ : ∃ r : ℝ, r ≤ 1 ∧ χ n = r := by
+    rcases hχ n with h | h | h
+    exacts [⟨0, zero_le_one, by simp [h]⟩, ⟨1, le_rfl, by simp [h]⟩, ⟨-1, by norm_num, by simp [h]⟩]
+  have h1 : (1 : ℝ) < n := by exact_mod_cast hn
+  rw [hχn]
+  -- `ℂ` is only partially ordered, so prove the inequality in `ℝ`, where `div_lt_one` applies, and
+  -- let `exact_mod_cast` transfer it along `ofReal`.
+  exact_mod_cast (show (0 : ℝ) < 1 - r / n by rw [sub_pos, div_lt_one (by linarith)]; linarith)
+
 variable [NeZero N]
 
 /-- The `L`-function of a quadratic Dirichlet character is a positive real number at every real
@@ -96,6 +113,15 @@ theorem LFunction_apply_one_pos (hχ : χ.IsQuadratic) (hχ₁ : χ ≠ 1) :
   rw [← ofReal_one]
   exact ge_of_tendsto hc.tendsto <| eventually_nhdsWithin_of_forall fun s hs ↦
     (LFunction_pos_of_one_lt hχ hs).le
+
+/-- For a nontrivial quadratic character and a finite set `S` of integers `n > 1`, the value
+`L(1, χ) ∏_{n ∈ S} (1 - χ(n) / n)` is a positive real number: `L(1, χ) > 0` and every factor is
+positive. With `S` a set of primes, this is the limit of the ordered Euler product of `χ` at `s = 1`
+with the factors at `S` deleted. -/
+theorem LFunction_one_mul_prod_one_sub_pos (hχ : χ.IsQuadratic) (hχ₁ : χ ≠ 1) {S : Finset ℕ}
+    (hS : ∀ n ∈ S, 1 < n) : 0 < χ.LFunction 1 * ∏ n ∈ S, (1 - χ n / n) :=
+  mul_pos (LFunction_apply_one_pos hχ hχ₁)
+    (Finset.prod_pos fun n hn ↦ hχ.one_sub_div_pos (hS n hn))
 
 /-- The continued `L`-function of a nontrivial quadratic Dirichlet character is a positive real
 number at every real point `s ≥ 1`. -/

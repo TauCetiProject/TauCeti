@@ -926,9 +926,9 @@ Lebesgue measure, including at invalid shapes where the law is zero. -/
 theorem hasPDF_coords_dirichletMeasure (hX : HasLaw X (dirichletMeasure a) P) (i₀ : ι) :
     HasPDF (fun ω (j : {i // i ≠ i₀}) ↦ X ω j) P := by
   by_cases ha : ∀ i, 0 < a i
-  · exact hasPDF_of_hasLaw_withDensity (measurable_dirichletChartPDF a i₀).aemeasurable
-      (hX.coords_dirichletMeasure ha i₀)
-  · refine hasPDF_of_hasLaw_withDensity (f := 0) aemeasurable_const ?_
+  · exact HasLaw.hasPDF (hX.coords_dirichletMeasure ha i₀)
+      (measurable_dirichletChartPDF a i₀).aemeasurable
+  · refine HasLaw.hasPDF (f := 0) ?_ aemeasurable_const
     have hcoords := HasLaw.comp ⟨(by fun_prop : Measurable fun (x : EuclideanSpace ℝ ι)
       (j : {i // i ≠ i₀}) ↦ x j).aemeasurable, rfl⟩ hX
     simpa only [dirichletMeasure_eq_zero_of_invalid (fun h ↦ ha h.2), Measure.map_zero,
@@ -939,7 +939,7 @@ everywhere with the chart density. -/
 theorem pdf_coords_eq_dirichletChartPDF (hX : HasLaw X (dirichletMeasure a) P)
     (ha : ∀ i, 0 < a i) (i₀ : ι) :
     pdf (fun ω (j : {i // i ≠ i₀}) ↦ X ω j) P =ᵐ[volume] dirichletChartPDF a i₀ :=
-  pdf_eq_of_hasLaw_withDensity (measurable_dirichletChartPDF a i₀).aemeasurable
-    (hX.coords_dirichletMeasure ha i₀)
+  HasLaw.pdf_eq (hX.coords_dirichletMeasure ha i₀)
+    (measurable_dirichletChartPDF a i₀).aemeasurable
 
 end ProbabilityTheory.HasLaw

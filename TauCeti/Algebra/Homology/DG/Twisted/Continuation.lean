@@ -38,7 +38,8 @@ theorems take the degree and continuation equations as hypotheses, and the bundl
 * `TauCeti.continuationMap R M ν`: the map `(P → M) →ₗ[R] (Q → M)` of a matrix `ν`, and
   `TauCeti.continuationMapₗ`: the same map as an `R`-linear map in the matrix.
 * `TauCeti.ContinuationCocycle mP mQ`: continuation cocycles between twisting cocycles, with
-  `refl` and `comp`.
+  `refl` and `comp`, and `TauCeti.ContinuationCocycle.reindex`, a continuation cocycle read along
+  bijections of the generators that move both gradings by the same constant.
 
 ## Main results
 
@@ -50,6 +51,8 @@ theorems take the degree and continuation equations as hypotheses, and the bundl
 * `TauCeti.continuationMap_kronecker`, `TauCeti.continuationMap_matMul`: the Kronecker matrix
   induces the identity and the matrix product induces the composite.
 * `TauCeti.continuationMap_diagonal`: a diagonal matrix `v` induces `α ⊗ x ↦ (α · v x) ⊗ x`.
+* `TauCeti.continuationMap_self_eq_vecMul`: on functions to `A` itself, the continuation map is
+  the product of row vectors with the matrix.
 * `TauCeti.continuation_kronecker`, `TauCeti.continuation_matMul`: the Kronecker matrix and the
   matrix product satisfy the continuation equation.
 * `TauCeti.continuation_iff_map`: the continuation equation in matrix form,
@@ -58,6 +61,10 @@ theorems take the degree and continuation equations as hypotheses, and the bundl
   `TauCeti.ContinuationCocycle.d_ν_eq_sum_sub_sum_of_eq_add_one`: for a continuation cocycle that
   does not increase the index, the entries between generators of equal index are cycles of degree
   zero, and the continuation equation at index difference one.
+* `TauCeti.ContinuationCocycle.comp_ν_eq_zero_of_nonpos`,
+  `TauCeti.ContinuationCocycle.comp_ν_self_of_nonpos`: over a nonpositively graded algebra,
+  vanishing between distinct generators of equal index passes to composites, whose diagonal
+  entries are the products of the diagonal entries.
 
 ## References
 
@@ -198,6 +205,20 @@ theorem continuationMap_matMul (F : Matrix P Q A) (G : Matrix Q S A) :
   exact Finset.sum_comm
 
 end MapMatrix
+
+section Self
+
+variable {R : Type uR} {A : Type uA} [CommSemiring R] [Semiring A] [Module R A]
+  [SMulCommClass R Aᵐᵒᵖ A] {P : Type uP} {Q : Type uQ} [Fintype P]
+
+/-- On functions to the coefficient ring itself, the continuation map of a matrix is the product
+of row vectors with the matrix. -/
+theorem continuationMap_self_eq_vecMul (G : Matrix P Q A) (φ : P → A) :
+    continuationMap R A G φ = Matrix.vecMul φ G :=
+  funext fun q => (continuationMap_apply G φ q).trans <| by
+    simp only [op_smul_eq_mul, Matrix.vecMul, dotProduct]
+
+end Self
 
 section Properties
 
@@ -584,6 +605,14 @@ theorem comp_ν (h : IsDGAlgebra 𝒜 d) (ν₁ : ContinuationCocycle mP mQ)
     (ν₂ : ContinuationCocycle mQ mS) : (ν₁.comp h ν₂).ν = Matrix.of ν₁.ν * Matrix.of ν₂.ν :=
   (rfl)
 
+/-- The entries of a composite of continuation cocycles: the entry from `x` to `y` is the sum over
+`z` of the entry of `ν₁` from `x` to `z` times the entry of `ν₂` from `z` to `y`. Unlike `comp_ν`,
+it applies to nested composites one at a time, without wrapping a matrix product in `Matrix.of`. -/
+theorem comp_ν_apply (h : IsDGAlgebra 𝒜 d) (ν₁ : ContinuationCocycle mP mQ)
+    (ν₂ : ContinuationCocycle mQ mS) (x : P) (y : S) :
+    (ν₁.comp h ν₂).ν x y = ∑ z, ν₁.ν x z * ν₂.ν z y := by
+  simp only [comp_ν, Matrix.mul_apply, Matrix.of_apply]
+
 /-- The Kronecker continuation cocycle is a left identity for the composition. -/
 @[simp]
 theorem refl_comp [DecidableEq P] (h : IsDGAlgebra 𝒜 d) (ν : ContinuationCocycle mP mQ) :
@@ -632,6 +661,50 @@ theorem comp_ν_eq_zero_of_add_lt {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ
         _ < actS z := by rwa [add_assoc]
     rw [Matrix.of_apply, Matrix.of_apply, h₂ y z this, mul_zero]
 
+section NonposComp
+
+variable {m₁ m₂ m₃ : TwistingCocycle 𝒜 d P ind} {h : IsDGAlgebra 𝒜 d}
+
+omit [GradedAlgebra 𝒜] in
+/-- Over a nonpositively graded algebra, **a product `ν₁ x z * ν₂ z y` between generators `x` and
+`y` of equal index vanishes through every `z ≠ x`**, when `ν₁` vanishes between distinct
+generators of equal index: if `ind z ≠ ind x`, one of the two factors strictly increases the
+index. -/
+theorem ν_mul_ν_eq_zero_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (ν₁ : ContinuationCocycle m₁ m₂)
+    (ν₂ : ContinuationCocycle m₂ m₃) (hν₁ : ∀ x y, ind x = ind y → x ≠ y → ν₁.ν x y = 0)
+    {x y z : P} (hxy : ind x = ind y) (hzx : z ≠ x) : ν₁.ν x z * ν₂.ν z y = 0 := by
+  rcases lt_trichotomy (ind x) (ind z) with hxz | hxz | hxz
+  · rw [ν₁.ν_eq_zero_of_lt_of_nonpos h𝒜 hxz, zero_mul]
+  · rw [hν₁ x z hxz (Ne.symm hzx), zero_mul]
+  · rw [ν₂.ν_eq_zero_of_lt_of_nonpos h𝒜 (hxy ▸ hxz), mul_zero]
+
+/-- **The composite of continuation cocycles vanishing between distinct generators of equal index
+vanishes there too**, over a nonpositively graded algebra: a product `ν₁ x z * ν₂ z y` through a
+generator `z` of a different index has a factor that strictly increases the index. -/
+theorem comp_ν_eq_zero_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
+    (ν₁ : ContinuationCocycle m₁ m₂) (ν₂ : ContinuationCocycle m₂ m₃)
+    (hν₁ : ∀ x y, ind x = ind y → x ≠ y → ν₁.ν x y = 0)
+    (hν₂ : ∀ x y, ind x = ind y → x ≠ y → ν₂.ν x y = 0) {x y : P} (hxy : ind x = ind y)
+    (hne : x ≠ y) : (ν₁.comp h ν₂).ν x y = 0 := by
+  simp only [comp_ν, Matrix.mul_apply, Matrix.of_apply]
+  refine Finset.sum_eq_zero fun z _ ↦ ?_
+  by_cases hzx : z = x
+  · rw [hzx, hν₂ x y hxy hne, mul_zero]
+  · exact ν_mul_ν_eq_zero_of_nonpos h𝒜 ν₁ ν₂ hν₁ hxy hzx
+
+/-- **The diagonal of a composite of continuation cocycles is the product of the diagonals**, over a
+nonpositively graded algebra, when the first cocycle vanishes between distinct generators of equal
+index. -/
+theorem comp_ν_self_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
+    (ν₁ : ContinuationCocycle m₁ m₂) (ν₂ : ContinuationCocycle m₂ m₃)
+    (hν₁ : ∀ x y, ind x = ind y → x ≠ y → ν₁.ν x y = 0) (x : P) :
+    (ν₁.comp h ν₂).ν x x = ν₁.ν x x * ν₂.ν x x := by
+  simp only [comp_ν, Matrix.mul_apply, Matrix.of_apply]
+  exact Finset.sum_eq_single x (fun z _ hzx ↦ ν_mul_ν_eq_zero_of_nonpos h𝒜 ν₁ ν₂ hν₁ rfl hzx)
+    (by simp)
+
+end NonposComp
+
 section AddCommMonoid
 
 variable [AddCommMonoid M] [Module R M] [Module Aᵐᵒᵖ M] [SMulCommClass R Aᵐᵒᵖ M]
@@ -671,6 +744,44 @@ theorem continuationMap_twistedDifferential (ν : ContinuationCocycle mP mQ)
     continuationMap R M ν.ν (twistedDifferential mP.m ℳ dM f) =
       twistedDifferential mQ.m ℳ dM (continuationMap R M ν.ν f) :=
   TauCeti.continuationMap_twistedDifferential ν.ν mP.m mQ.m dM ν.mem_graded ν.continuation hM f
+
+section Reindex
+
+variable {P' : Type*} {Q' : Type*} [Fintype P'] [Fintype Q'] {ind' : P' → ℤ} {indQ' : Q' → ℤ}
+  {mP' : TwistingCocycle 𝒜 d P' ind'} {mQ' : TwistingCocycle 𝒜 d Q' indQ'}
+
+/-- **Reindexing a continuation cocycle.** Let `eP : P' ≃ P` and `eQ : Q' ≃ Q` identify the
+generators of twisting cocycles `mP'` and `mQ'` with those of `mP` and `mQ`, carrying the entries of
+`mP'` and `mQ'` to those of `mP` and `mQ`, and the gradings to those of `mP` and `mQ` moved by the
+same constant `c`. Then the entries `ν (eP x) (eQ y)` of a continuation cocycle `ν` from `mP` to
+`mQ` form a continuation cocycle from `mP'` to `mQ'`: the degree conditions and the signs of the
+continuation equation involve the gradings only through differences. -/
+def reindex (ν : ContinuationCocycle mP mQ) (eP : P' ≃ P) (eQ : Q' ≃ Q) (c : ℤ)
+    (hind : ∀ x, ind' x = ind (eP x) + c) (hindQ : ∀ y, indQ' y = indQ (eQ y) + c)
+    (hmP : ∀ x x', mP'.m x x' = mP.m (eP x) (eP x'))
+    (hmQ : ∀ y y', mQ'.m y y' = mQ.m (eQ y) (eQ y')) :
+    ContinuationCocycle mP' mQ' where
+  ν x y := ν.ν (eP x) (eQ y)
+  mem_graded x y := by
+    rw [hindQ, hind, add_sub_add_right_eq_sub]
+    exact ν.mem_graded _ _
+  continuation x y := by
+    rw [ν.continuation]
+    congr 1
+    · exact (Fintype.sum_equiv eP _ _ fun z ↦ by rw [hmP]).symm
+    · exact (Fintype.sum_equiv eQ _ _ fun z ↦ by
+        rw [hmQ, hind, hindQ, add_sub_add_right_eq_sub]).symm
+
+omit [GradedAlgebra 𝒜] in
+@[simp]
+theorem reindex_ν (ν : ContinuationCocycle mP mQ) (eP : P' ≃ P) (eQ : Q' ≃ Q) (c : ℤ)
+    (hind : ∀ x, ind' x = ind (eP x) + c) (hindQ : ∀ y, indQ' y = indQ (eQ y) + c)
+    (hmP : ∀ x x', mP'.m x x' = mP.m (eP x) (eP x'))
+    (hmQ : ∀ y y', mQ'.m y y' = mQ.m (eQ y) (eQ y')) (x : P') (y : Q') :
+    (ν.reindex eP eQ c hind hindQ hmP hmQ).ν x y = ν.ν (eP x) (eQ y) :=
+  (rfl)
+
+end Reindex
 
 end ContinuationCocycle
 

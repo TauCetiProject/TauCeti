@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
@@ -38,9 +39,12 @@ for `H'_q` beyond `T₀`, and conversely
 structure `J_q(t)` there, its Floer operator vanishes:
 `TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart_eq_zero`; when `u ∘ φ'_q` is an orbit
 of `H'_q` beyond a height, `u` solves the Floer equation of the pair-of-pants perturbation there:
-`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq`), and its
-energy over a half-cylinder `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u`
-over `S` (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le`).
+`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq`, and its
+loops converge to the orbits with slice defects tending to zero:
+`isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_comp_positiveEndChart_eq`, in the
+same namespace), and its energy over a half-cylinder `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at
+most the energy of `u` over `S`
+(`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le`).
 Its energy over any measurable part `s` of a band `(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width
 one is the energy of `u` over `φ'_q(s)`
 (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset`),
@@ -289,6 +293,40 @@ theorem isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq
   rwa [ω.perturbedFDeriv_congr (Ks' := fun z x ↦
     pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) (Kt' := fun z x ↦
     pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) _ hKs hKt]
+
+/-- **The ends of a map whose ends are orbits.** Let `(J, K_s, K_t)` be Floer data on `S` which
+beyond the height `T ≥ 2` of every end `q` are structures `J_q(t)` of the end coordinate and the
+pair-of-pants perturbation of period-one `C²` Hamiltonians `H`, and let `u` be differentiable on
+`S` with `u ∘ φ'_q` a one-periodic orbit `x_q` of the end Hamiltonian `H'_q` beyond `T`. Then `u`
+solves the Floer equation beyond `T + 1`, and its loops converge to the orbits with slice defects
+tending to zero: the end hypotheses of the Fredholm theory of the pair-of-pants operator. -/
+theorem isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_comp_positiveEndChart_eq
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {x : Puncture → ℝ → V}
+    (hx : ∀ q t, HasDerivAt (x q)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t)) t)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
+    {T : ℝ} (hT : 2 ≤ T) (hJeq : ∀ q (ζ : ℝ × ℝ), T ≤ ζ.1 → J (positiveEndChart q ζ) = Je q ζ.2)
+    {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hK : ∀ q, ∀ z ∈ thricePuncturedSphereReal, T ≤ (positiveEndCoord q z).1 →
+      Ks z = (fun y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1) ∧
+        Kt z = fun y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y Complex.I)
+    {u : ℝ × ℝ → V} (hu : ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ u z)
+    (hux : ∀ q (ζ : ℝ × ℝ), T ≤ ζ.1 → u (positiveEndChart q ζ) = x q ζ.2) :
+    (∀ q, ∀ z ∈ thricePuncturedSphereReal, T + 1 ≤ (positiveEndCoord q z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
+    (∀ q, TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) (x q) atTop
+      (Icc 0 1)) ∧
+    (∀ q, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t))
+        (u ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1)) := by
+  have hHd : ∀ q t, Differentiable ℝ (H q t) := fun q t ↦
+    ((hHs q).differentiable two_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
+  refine ⟨fun q z hz hzT ↦ ?_, fun q ↦ (tendstoUniformly_and_sliceDefect_of_forall_le_eq
+    (hx q) (u := u ∘ positiveEndChart q) (hux q)).1.tendstoUniformlyOn, fun q ↦
+    (tendstoUniformly_and_sliceDefect_of_forall_le_eq (hx q) (hux q)).2.tendstoUniformlyOn⟩
+  exact isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq hH hHd hT
+    (hJeq q) (hK q) (hx q) (hux q) hz (by linarith) (hu z hz)
 
 /-- **The end of a Floer pair of pants in the positive end chart.** Let `K` be equal to `H_q(t) dt`
 beyond `T₀` on each end `q`, and let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` at the

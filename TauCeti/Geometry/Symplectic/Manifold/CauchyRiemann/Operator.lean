@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Linearization
 public import TauCeti.Topology.VectorBundle.Complex.Pullback
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
@@ -142,6 +143,15 @@ theorem contMDiffAt_pullbackComplexStructure (J : SmoothAlmostComplexStructure I
     (fun x ↦ J.toEndomorphism (f x))).2
       ((J.toEndomorphism.contMDiff (f x)).of_le (mod_cast le_top) |>.comp x hf)
   simpa only [pullbackComplexStructure_apply] using h
+
+/-- Along a `C^n` map `f`, the pulled-back structure `x ↦ J (f x)` acts as a `C^n` map on the
+total space of `f *ᵖ TN`. -/
+theorem contMDiff_totalSpace_pullbackComplexStructure (J : SmoothAlmostComplexStructure I N)
+    {n : ℕ∞} (f : C^n⟮IX, X; I, N⟯) :
+    ContMDiff (IX.prod 𝓘(ℝ, E)) (IX.prod 𝓘(ℝ, E)) n
+      (fun p : TotalSpace E ((f : X → N) *ᵖ (TangentSpace I)) ↦
+        TotalSpace.mk' E p.proj (J.pullbackComplexStructure f p.proj p.snd)) :=
+  (contMDiff_hom_bundle_iff _).1 fun x ↦ J.contMDiffAt_pullbackComplexStructure (f.contMDiff x)
 
 /-- Along a `C^n` map `f`, the complex bundle `f^*(TN, J)`, viewed as a real vector bundle, is a
 `C^n` vector bundle. -/

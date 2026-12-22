@@ -1,0 +1,63 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
+public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+
+/-!
+# Restricting finite flags by Hom vanishing
+
+Suppose a flag has factors in two classes `P` and `Q`. If maps to objects of `Q` extend
+across inflations with cokernel in `P`, left orthogonality to `Q` lets us remove the
+`Q` factors. Indeed, any final quotient in `Q` must be zero, and after removing a final
+quotient in `P` the preceding stage is still left orthogonal to `Q`.
+
+This applies to the upper sets of a homological system, with the extension property
+coming from the vanishing of first extensions from the upper set to its complement.
+-/
+
+public section
+
+namespace TauCeti.ExactStructure
+
+open CategoryTheory CategoryTheory.Limits
+
+variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
+  {E : ExactStructure C} {P Q : ObjectProperty C} {X Y : C}
+
+/-- If every morphism from an allowed factor to `Y` vanishes, so does every morphism
+from an object admitting a flag by those factors to `Y`. -/
+lemma hasFiniteFlag.hom_eq_zero (hX : E.hasFiniteFlag P X)
+    (h : ∀ ⦃Z : C⦄, P Z → ∀ f : Z ⟶ Y, f = 0) (f : X ⟶ Y) : f = 0 := by
+  refine hX.induction_on (motive := fun Z ↦ ∀ g : Z ⟶ Y, g = 0)
+    (fun hZ g ↦ hZ.eq_of_src g 0) ?_ f
+  intro S hS ih h₃ g
+  have pair := E.isKernelCokernelPair S hS
+  have hf := ih (S.f ≫ g)
+  rw [← pair.g_desc g hf, h h₃ (pair.desc g hf), comp_zero]
+
+/-- Restrict a flag to `P` if its object is left orthogonal to the other factors `Q`
+and maps to `Q` extend across each inflation with quotient in `P`. -/
+lemma hasFiniteFlag.of_leftOrthogonal (hX : E.hasFiniteFlag (P ⊔ Q) X)
+    (horth : Q.leftOrthogonal X)
+    (hext : ∀ ⦃S : ShortComplex C⦄, E.Conflation S → P S.X₃ →
+      ∀ ⦃Y : C⦄, Q Y → ∀ f : S.X₁ ⟶ Y, ∃ g : S.X₂ ⟶ Y, S.f ≫ g = f) :
+    E.hasFiniteFlag P X := by
+  refine hX.induction_on (motive := fun Z ↦ Q.leftOrthogonal Z → E.hasFiniteFlag P Z)
+    (fun hZ _ ↦ (E.hasFiniteFlag P).prop_of_isZero hZ) ?_ horth
+  intro S hS ih h₃ h₂
+  rcases h₃ with hP | hQ
+  · refine (E.isExtensionClosed_hasFiniteFlag P).prop_X₂ hS (ih ?_) (E.le_hasFiniteFlag P _ hP)
+    intro Y f hY
+    obtain ⟨g, rfl⟩ := hext hS hP hY f
+    rw [h₂ g hY, comp_zero]
+  · have : IsIso S.f :=
+      KernelFork.IsLimit.isIso_ι _ (E.isKernelCokernelPair S hS).fIsKernel (h₂ S.g hQ)
+    exact (E.hasFiniteFlag P).prop_of_iso (asIso S.f)
+      (ih (Q.leftOrthogonal.prop_of_iso (asIso S.f).symm h₂))
+
+end TauCeti.ExactStructure

@@ -35,7 +35,8 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
   `projLinePow_map_apply`.
 * `TauCeti.projLine.unimodularRow`: chosen row `(1 + u * v, v)` of a point, with
   `unimodularRow_def`, `exists_sub_mul_unimodularRow_eq_one`, `exists_unit_smul_unimodularRow`,
-  and `eq_and_eq_of_smul_unimodularRow_eq`.
+  `eq_and_eq_of_smul_unimodularRow_eq`, and `map_eq_map_iff` (two points agree after a ring map
+  exactly when it kills the determinant of their chosen rows).
 * `TauCeti.projLine.rowUnit`: the transition unit of `unimodularRow` along `f : B ⟶ B'`, with
   `unimodularRow_map`, `fst_unimodularRow_map`, `snd_unimodularRow_map`,
   `eq_rowUnit_of_map_unimodularRow_eq_smul`, `rowUnit_id`, `rowUnit_comp`,
@@ -56,7 +57,9 @@ Copyright 2026 Anthropic, PBC), file `grh/src/Lib/Cohomology/ProjectiveLine/Cher
 `New.Variety.projLine.exists_unit_smul_unimodularRow`,
 `New.Variety.projLine.eq_and_eq_of_smul_unimodularRow_eq`, `New.Variety.projLine.rowUnit`,
 `New.Variety.projLine.unimodularRow_map`, `New.Variety.projLine.affinePt`, and
-`New.Variety.projLine.affineChart`).
+`New.Variety.projLine.affineChart`); `map_eq_map_iff` is adapted from the separatedness part of
+the proof of `New.Variety.isProperOver_projLinePow` in
+`grh/src/Lib/Cohomology/ProperBaseChange/Theorem.lean`.
 -/
 
 public section
@@ -166,6 +169,17 @@ theorem eq_and_eq_of_smul_unimodularRow_eq {q q' : projLine.obj B} {a b : Bˣ}
     linear_combination q'.out.snd * hfst - (1 + q'.out.fst * q'.out.snd) * hsnd
   obtain rfl : q = q' := Quotient.out_equiv_out.mp hrel
   exact ⟨Units.ext (by linear_combination hfst - q.out.fst * hsnd), rfl⟩
+
+/-- Two points of `projLine` agree after a ring map `f` exactly when `f` kills the determinant
+of their chosen unimodular rows. -/
+theorem map_eq_map_iff (f : B ⟶ B') (q q' : projLine.obj B) :
+    projLine.map f q = projLine.map f q' ↔
+      f.hom ((unimodularRow q).fst * (unimodularRow q').snd -
+        (unimodularRow q).snd * (unimodularRow q').fst) = 0 := by
+  conv_lhs => rw [← Quotient.out_eq q, ← Quotient.out_eq q', projLine_map_mk, projLine_map_mk]
+  refine Quotient.eq.trans ?_
+  simp only [projLineSetoid_r, unimodularRow_def, map_sub, map_mul, map_add, map_one]
+  constructor <;> intro h <;> linear_combination h
 
 /-- The unique transition unit `ε ∈ B'ˣ` scaling `unimodularRow (projLine.map f q)` to the image
 of `unimodularRow q` under `f : B ⟶ B'`. -/

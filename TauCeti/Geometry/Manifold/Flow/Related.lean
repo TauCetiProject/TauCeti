@@ -20,6 +20,13 @@ Unlike the diffeomorphism case, the flow identity is only asserted on the source
 a related map can collapse an escaping trajectory to a stationary point, so the target
 flow may exist longer. Outside the source domain its junk value need not intertwine.
 
+A **proper** map rules this out when both fields are `C¹`. Over a compact time interval the
+integral curve of `X` through `x` stays in the preimage of a compact arc of the integral curve
+of `Y` through `f x`. That preimage is compact, so by the escape lemma the two maximal intervals
+coincide (`MDifferentiable.maximalIntegralCurveInterval_eq_of_isProperMap`). Hence the flow
+domain of `X` is the preimage of that of `Y`, the flows intertwine at every time, and
+completeness lifts from `Y` to `X` (`MDifferentiable.isCompleteVectorField_of_isProperMap`).
+
 The proofs use `IsMIntegralCurveOn.map_of_mfderiv_eq` and the witness and uniqueness
 characterizations of `maximalIntegralCurve`.
 
@@ -84,5 +91,73 @@ theorem apply_flowOf (hf : MDifferentiable I I' f)
   have hfγ := hγ.map_of_mfderiv_eq (fun s _ ↦ hf (γ s)) (fun s _ ↦ hXY (γ s))
   rw [heq]
   exact ((hfγ.eqOn_maximalIntegralCurve hY h0 (by rw [comp_apply, hγ0])) hta).symm
+
+variable [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+
+/-- **Related integral curves over a proper map live equally long.** If a proper differentiable
+map relates a `C¹` field `X` to a `C¹` field `Y`, the maximal integral curve of `X` through `x` is
+defined exactly on the maximal interval of the integral curve of `Y` through `f x`. -/
+theorem maximalIntegralCurveInterval_eq_of_isProperMap (hf : MDifferentiable I I' f)
+    (hfp : IsProperMap f) (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
+    (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) (x : M) :
+    maximalIntegralCurveInterval X x = maximalIntegralCurveInterval Y (f x) := by
+  refine (hf.maximalIntegralCurveInterval_subset hXY x).antisymm fun t ht ↦ ?_
+  set γ := maximalIntegralCurve Y (f x)
+  have h0 := zero_mem_maximalIntegralCurveInterval_of_mem ht
+  -- the integral curve of `X` lies over `γ` wherever it is defined
+  have hproj (s : ℝ) (hs : s ∈ maximalIntegralCurveInterval X x) :
+      f (maximalIntegralCurve X x s) = γ s := by
+    simpa only [flowOf_apply] using hf.apply_flowOf hY hXY (mem_flowDomain.2 hs)
+  -- so up to time `t` it stays in the compact preimage of the arc `γ [0, t]`
+  have hK : IsCompact (f ⁻¹' (γ '' uIcc 0 t)) := hfp.isCompact_preimage
+    (isCompact_uIcc.image_of_continuousOn
+      ((isMIntegralCurveOn_maximalIntegralCurve hY).continuousOn.mono
+        (ordConnected_maximalIntegralCurveInterval.uIcc_subset h0 ht)))
+  have hmaps {s : ℝ} (hs : s ∈ maximalIntegralCurveInterval X x) (hst : s ∈ uIcc 0 t) :
+      maximalIntegralCurve X x s ∈ f ⁻¹' (γ '' uIcc 0 t) := by
+    rw [mem_preimage, hproj s hs]
+    exact mem_image_of_mem γ hst
+  rcases le_total 0 t with h | h
+  · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico hX hK h fun s hs ↦
+      hmaps hs.1 (Icc_subset_uIcc ⟨hs.2.1, hs.2.2.le⟩)
+  · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ioc hX hK h fun s hs ↦
+      hmaps hs.1 (Icc_subset_uIcc' ⟨hs.2.1.le, hs.2.2⟩)
+
+/-- If a proper differentiable map relates a `C¹` field `X` to a `C¹` field `Y`, the flow domain
+of `X` is the preimage of that of `Y`. -/
+theorem flowDomain_eq_preimage_of_isProperMap (hf : MDifferentiable I I' f)
+    (hfp : IsProperMap f) (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
+    (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) :
+    flowDomain X = Prod.map id f ⁻¹' flowDomain Y := by
+  ext ⟨t, x⟩
+  simp only [mem_flowDomain, mem_preimage, Prod.map_apply, id_eq,
+    hf.maximalIntegralCurveInterval_eq_of_isProperMap hfp hX hY hXY]
+
+/-- A proper differentiable map relating a `C¹` field `X` to a `C¹` field `Y` intertwines their
+maximal flows at every time `t`, inside and outside the flow domains. -/
+theorem apply_flowOf_of_isProperMap (hf : MDifferentiable I I' f) (hfp : IsProperMap f)
+    (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
+    (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) (t : ℝ) (x : M) :
+    f (flowOf X t x) = flowOf Y t (f x) := by
+  by_cases ht : (t, x) ∈ flowDomain X
+  · exact hf.apply_flowOf hY hXY ht
+  · have ht' : (t, f x) ∉ flowDomain Y := by
+      rwa [hf.flowDomain_eq_preimage_of_isProperMap hfp hX hY hXY] at ht
+    rw [flowOf_of_notMem ht, flowOf_of_notMem ht']
+
+/-- Completeness lifts through a proper differentiable map relating a `C¹` field `X` to a
+complete `C¹` field `Y`. -/
+theorem isCompleteVectorField_of_isProperMap (hf : MDifferentiable I I' f) (hfp : IsProperMap f)
+    (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
+    (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) (hYc : IsCompleteVectorField Y) :
+    IsCompleteVectorField X := by
+  rw [isCompleteVectorField_iff_maximalIntegralCurveInterval]
+  intro x
+  rw [hf.maximalIntegralCurveInterval_eq_of_isProperMap hfp hX hY hXY,
+    hYc.maximalIntegralCurveInterval_eq_univ]
 
 end MDifferentiable

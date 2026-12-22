@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Real.Sqrt
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Regular.JucysMurphy
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.SchurElement
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
 public import TauCeti.Combinatorics.Young.StandardTableau.Order
 import Mathlib.Algebra.BigOperators.Group.List.Lemmas
@@ -241,28 +242,22 @@ theorem transpose_regularPathProjector (Q : ℝ)
   exact (List.reverse_perm _).symm.prod_eq'
     (List.pairwise_map.mpr (List.pairwise_of_forall (commute_regularPathFactor Q t))) |>.symm
 
-private noncomputable def sqrtUnit {Q : ℝ} (hQ : 0 < Q) : ℝˣ :=
-  Units.mk0 (Real.sqrt Q) (Real.sqrt_pos.mpr hQ).ne'
-
 private theorem regularPathProjector_sqrt {Q : ℝ} (hQ : 0 < Q)
     (t : Path (n + 1)) :
     regularPathProjector Q t =
-      Algebra.leftMulMatrix (basisTw (sqrtUnit hQ) (permCoxeterSystem (n + 1)))
-        (seminormalPathIdempotent (fun _ hd _ =>
-          additiveContent_natCast_ne_zero_of_pos
-            (sq_pos_of_pos (Real.sqrt_pos.mpr hQ)) hd) t) := by
-  simpa only [sqrtUnit, Units.val_mk0, Real.sq_sqrt hQ.le] using
-    regularPathProjector_eq_leftMulMatrix (sqrtUnit hQ) (Real.sqrt_pos.mpr hQ) _ t
+      Algebra.leftMulMatrix (basisTw (Real.sqrtUnit hQ) (permCoxeterSystem (n + 1)))
+        (seminormalPathIdempotent (additiveContent_sq_ne_zero (Real.sqrtUnit_pos hQ)) t) := by
+  simpa only [Real.sq_sqrtUnit hQ] using
+    regularPathProjector_eq_leftMulMatrix (Real.sqrtUnit hQ) (Real.sqrtUnit_pos hQ) _ t
 
 /-- The regular path matrices form a complete orthogonal family of idempotents. -/
 theorem completeOrthogonalIdempotents_regularPathProjector {Q : ℝ} (hQ : 0 < Q) :
     CompleteOrthogonalIdempotents (regularPathProjector (n := n) Q) := by
   classical
   have h := (completeOrthogonalIdempotents_seminormalPathIdempotent
-    (fun _ hd _ => additiveContent_natCast_ne_zero_of_pos
-      (sq_pos_of_pos (Real.sqrt_pos.mpr hQ)) hd)).map
+    (additiveContent_sq_ne_zero (Real.sqrtUnit_pos hQ))).map
         (Algebra.leftMulMatrix
-          (basisTw (sqrtUnit hQ) (permCoxeterSystem (n + 1)))).toRingHom
+          (basisTw (Real.sqrtUnit hQ) (permCoxeterSystem (n + 1)))).toRingHom
   convert h using 1
   funext t
   exact regularPathProjector_sqrt hQ t
@@ -289,7 +284,7 @@ theorem regularPathProjector_ne_zero {Q : ℝ} (hQ : 0 < Q)
     regularPathProjector Q t ≠ 0 := by
   classical
   rw [regularPathProjector_sqrt hQ]
-  let q := sqrtUnit hQ
+  let q := Real.sqrtUnit hQ
   have hi := Algebra.leftMulMatrix_injective (basisTw q (permCoxeterSystem (n + 1)))
   intro h
   exact seminormalPathIdempotent_ne_zero _ t (hi (h.trans (map_zero _).symm))
@@ -362,9 +357,7 @@ theorem commute_regularYoungProjector_leftMulMatrix (q : ℝˣ) (hq : 0 < (q : �
     Commute (regularYoungProjector ((q : ℝ) ^ 2) μ)
       (Algebra.leftMulMatrix (basisTw q (permCoxeterSystem (n + 1))) x) := by
   classical
-  have hn (d : ℕ) (hd : 0 < d) (_ : d ≤ n + 1) :
-      additiveContent ((q : ℝ) ^ 2) d ≠ 0 :=
-    additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd
+  have hn := additiveContent_sq_ne_zero (m := n + 1) hq
   have h := (commute_sum_seminormalPathIdempotent hn μ x).map
     (Algebra.leftMulMatrix (basisTw q (permCoxeterSystem (n + 1))))
   simpa only [map_sum, regularYoungProjector_def,
@@ -376,9 +369,29 @@ theorem commute_regularYoungProjector_heckeLeftMatrix {Q : ℝ} (hQ : 0 < Q)
     Commute (regularYoungProjector Q μ)
       ((permCoxeterSystem (n + 1)).heckeLeftMatrix (Real.sqrt Q) i) := by
   classical
-  have h := commute_regularYoungProjector_leftMulMatrix (sqrtUnit hQ)
-    (Real.sqrt_pos.mpr hQ) μ ((sqrtUnit hQ : ℝ) • T (n := n + 1) (sqrtUnit hQ) i)
+  have h := commute_regularYoungProjector_leftMulMatrix (Real.sqrtUnit hQ)
+    (Real.sqrtUnit_pos hQ) μ ((Real.sqrtUnit hQ : ℝ) • T (n := n + 1) (Real.sqrtUnit hQ) i)
   rw [← CoxeterSystem.heckeLeftMatrix_eq_leftMulMatrix] at h
-  simpa only [sqrtUnit, Units.val_mk0, Real.sq_sqrt hQ.le] using h
+  rw [Real.sq_sqrtUnit hQ, Real.val_sqrtUnit] at h
+  exact h
+
+/-- **The Young projectors at `Q = 1`.** The first column of the regular Young projector of `μ`
+holds the PBW coefficients of the central idempotent of `μ` in the group algebra of the symmetric
+group: the entry at `w` is `(f^μ / (n + 1)!) χ^μ(w⁻¹)`, where `χ^μ` is the seminormal character
+of shape `μ` at `q = 1`. -/
+theorem regularYoungProjector_one_apply_one (μ : (n + 1).Partition)
+    (w : Equiv.Perm (Fin (n + 1))) :
+    regularYoungProjector 1 μ w 1 =
+      standardCount (YoungDiagram.ofPartition μ) / (n + 1).factorial *
+        seminormalCharacter (additiveContent_sq_ne_zero (q := ((1 : ℝˣ) : ℝ)) one_pos) μ
+          (Tw 1 (permCoxeterSystem (n + 1)) w⁻¹) := by
+  have hn := additiveContent_sq_ne_zero (q := ((1 : ℝˣ) : ℝ)) one_pos (m := n + 1)
+  have h (t) := regularPathProjector_eq_leftMulMatrix (n := n) (1 : ℝˣ) one_pos hn ⟨μ, t⟩
+  simp only [Units.val_one, one_pow] at h
+  rw [regularYoungProjector_def]
+  simp only [h, ← map_sum]
+  rw [Algebra.leftMulMatrix_eq_repr_mul, coe_basisTw, Tw_one, mul_one,
+    sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent,
+    basisTw_repr_seminormalCentralIdempotent_of_eq_inv hn inv_one.symm]
 
 end TauCeti.TypeAHeckeAlgebra

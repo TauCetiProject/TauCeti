@@ -48,6 +48,12 @@ theorem degreeTail_def (n : ℕ) :
 theorem le_degreeTail {n : ℕ} {i : ι} (hi : (n : ℤ) ≤ d i) : ℳ i ≤ degreeTail ℳ d n :=
   le_iSup_of_le i (le_iSup_of_le hi le_rfl)
 
+/-- Increasing the degree of every component enlarges the tail at each fixed cutoff. -/
+theorem degreeTail_mono_degree {d d' : ι → ℤ} {n : ℕ} (h : ∀ i, d i ≤ d' i) :
+    degreeTail ℳ d n ≤ degreeTail ℳ d' n := by
+  rw [degreeTail_def]
+  exact iSup_le fun i ↦ iSup_le fun hi ↦ le_degreeTail ℳ d' (hi.trans (h i))
+
 /-- Higher degree tails are smaller. -/
 theorem degreeTail_antitone : Antitone (degreeTail ℳ d) := by
   intro m n hmn
@@ -104,6 +110,13 @@ theorem iInf_degreeTail_eq_bot : (⨅ n : ℕ, degreeTail ℳ d n) = ⊥ := by
   have hi := (mem_degreeTail_iff ℳ d).mp hxi i (by omega)
   simpa only [decomposeLinearEquiv_apply, decompose_zero,
     _root_.DirectSum.zero_apply, ZeroMemClass.coe_zero] using hi
+
+/-- In an external direct sum `⨁ i, N i`, graded by its summands, an element lies in the degree
+tail of cutoff `n` exactly when its coordinates `x i` of degree `d i < n` vanish. -/
+theorem mem_degreeTail_summand_iff {N : ι → Type*} [∀ i, AddCommMonoid (N i)]
+    [∀ i, Module R (N i)] {n : ℕ} {x : ⨁ i, N i} :
+    x ∈ degreeTail (summand R N) d n ↔ ∀ i, d i < n → x i = 0 := by
+  simp only [mem_degreeTail_iff, coe_decompose_summand, map_eq_zero_iff _ (of_injective _)]
 
 end TauCeti.DirectSum
 

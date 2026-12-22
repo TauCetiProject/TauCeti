@@ -79,6 +79,12 @@ theorem map_of (f : R →+* S) (P : FiniteProjectiveRight R) :
       SplitK0.of.{u} ((RingHom.op f).finiteProjectiveModulesExtendScalars.obj P) :=
   SplitK0.map_of.{u, u} _ P
 
+/-- `K₀(f)` is the map of split Grothendieck groups induced by extension of scalars along
+`fᵐᵒᵖ`. -/
+theorem map_eq_splitK0Map (f : R →+* S) :
+    map f = SplitK0.map.{u, u} (RingHom.op f).finiteProjectiveModulesExtendScalars :=
+  SplitK0.hom_ext fun P ↦ by rw [map_of, SplitK0.map_of]
+
 /-- `K₀(f)` sends the class of `P` to the class of any finitely generated projective right
 `S`-module isomorphic to `P ⊗_R S`, the balanced extension along `fᵐᵒᵖ`. -/
 theorem map_of_linearEquiv (f : R →+* S) (P : FiniteProjectiveRight R)

@@ -51,15 +51,22 @@ terms of Bhatt's quantitative Riemann extension theorem, which compares a perfec
 * `TauCeti.Almost.BasicSetup.isAlmostProZero_comp_iff` and
   `TauCeti.Almost.BasicSetup.isAlmostProZero_monotone_comp_iff`: invariance under cofinal
   reindexing.
+* `TauCeti.Almost.BasicSetup.IsAlmostProZero.comp`: applying a `V`-linear functor termwise, such as
+  `Hom_V(N, -)`, `N ⊗_V -`, `Ext^i_V(N, -)` or `Tor_i^V(N, -)`, preserves almost-pro-zero diagrams
+  (Bhatt, Lemma 3.6).
 * `TauCeti.Almost.BasicSetup.isSerreClass_isAlmostProZero`: almost-pro-zero diagrams over a
   cofiltered index category form a Serre class.
 * `TauCeti.Almost.BasicSetup.almostProIsomorphisms`: the almost-pro-isomorphisms, which contain the
   pro-isomorphisms (`TauCeti.Almost.BasicSetup.proIsomorphisms_le_almostProIsomorphisms`).
+* `TauCeti.Almost.BasicSetup.almostProIsomorphisms_whiskerRight`: applying a `V`-linear functor
+  termwise, exact or not, preserves almost-pro-isomorphisms: for `a, b ∈ m` an
+  almost-pro-isomorphism has an `(a * b)`-scaled pro-inverse
+  (`CategoryTheory.Functor.hasScaledProInverse_of_isProTorsionBy`), which the functor preserves.
 
 ## References
 
 * B. Bhatt, *On the direct summand conjecture and its derived variant*, Invent. Math. 212 (2018),
-  §3, Definition 3.2 and Example 3.3.
+  §3, Definition 3.2, Example 3.3 and Lemma 3.6.
 * O. Gabber, L. Ramero, *Almost ring theory*, Lecture Notes in Mathematics 1800, §2.1.
 -/
 
@@ -131,6 +138,15 @@ theorem isAlmostProZero_zero (F : J ⥤ C) : (zero V).IsAlmostProZero F :=
   (isAlmostProZero_iff_forall_isProTorsionBy F).mpr fun ε hε ↦ by
     rw [zero_ideal, Ideal.mem_bot] at hε
     exact hε ▸ F.isProTorsionBy_zero
+
+/-- **Linear functors preserve almost-pro-zero diagrams** (Bhatt, Lemma 3.6). Applying a `V`-linear
+functor `G` termwise to an almost-pro-zero diagram gives an almost-pro-zero diagram. `G` need not be
+exact: for a diagram of `V`-modules it may be `Hom_V(N, -)`, `N ⊗_V -`, `Ext^i_V(N, -)` or
+`Tor_i^V(N, -)`. -/
+theorem IsAlmostProZero.comp {D : Type u₃} [Category.{v₃} D] [Preadditive D] [Linear V D]
+    {F : J ⥤ C} (hF : S.IsAlmostProZero F) (G : C ⥤ D) [G.Linear V] :
+    S.IsAlmostProZero (F ⋙ G) :=
+  fun ε hε ↦ (hF ε hε).comp G
 
 section RootSetup
 
@@ -247,6 +263,25 @@ theorem almostProIsomorphisms_iff {F G : J ⥤ C} (f : F ⟶ G) :
 example : (S.almostProIsomorphisms J C).IsMultiplicative := inferInstance
 
 example : (S.almostProIsomorphisms J C).HasTwoOutOfThreeProperty := inferInstance
+
+/-- **Linear functors preserve almost-pro-isomorphisms.** If `f` is an almost-pro-isomorphism of
+diagrams in a `V`-linear abelian category over a cofiltered index category, then so is the
+morphism obtained by applying a `V`-linear functor `G` termwise, whether or not `G` is exact. For
+instance, a tower almost-pro-isomorphic to a constant tower stays so after applying
+`Hom_V(N, -)`, `N ⊗_V -`, `Ext^i_V(N, -)` or `Tor_i^V(N, -)` termwise. -/
+theorem almostProIsomorphisms_whiskerRight {D : Type u₃} [Category.{v₃} D] [Abelian D]
+    [Linear V D] {F G : J ⥤ C} {f : F ⟶ G} (hf : S.almostProIsomorphisms J C f) (H : C ⥤ D)
+    [H.Linear V] : S.almostProIsomorphisms J D (Functor.whiskerRight f H) := by
+  simp only [almostProIsomorphisms_iff, isAlmostProZero_iff_forall_isProTorsionBy] at hf ⊢
+  -- For `a, b ∈ m`, the kernel and cokernel of `f` give it an `(a * b)`-scaled pro-inverse, which
+  -- `H` carries to one of `whiskerRight f H`. Such products generate `m` because `m * m = m`, and
+  -- the scalars killing a diagram as a pro-object are closed under addition.
+  have h (a : V) (ha : a ∈ S.ideal) (b : V) (hb : b ∈ S.ideal) :=
+    (Functor.hasScaledProInverse_of_isProTorsionBy f (hf.1 b hb) (hf.2 a ha)).whiskerRight H
+  exact ⟨fun ε hε ↦ S.mul_induction_on hε (fun a ha b hb ↦ (h a ha b hb).isProTorsionBy_kernel)
+      fun _ _ hx hy ↦ hx.add hy,
+    fun ε hε ↦ S.mul_induction_on hε (fun a ha b hb ↦ (h a ha b hb).isProTorsionBy_cokernel)
+      fun _ _ hx hy ↦ hx.add hy⟩
 
 /-- Every pro-isomorphism is an almost-pro-isomorphism. -/
 theorem proIsomorphisms_le_almostProIsomorphisms :

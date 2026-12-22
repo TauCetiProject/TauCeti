@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi.Sum
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
@@ -46,22 +48,24 @@ private abbrev upperMatrix {n : ℕ} : UpperEntries n → CMat n :=
 
 private def splitUpper (n : ℕ) : UpperEntries (n + 1) ≃ᵐ CVec n × UpperEntries n :=
   ((MeasurableEquiv.sumPiEquivProdPi (fun _ ↦ ℂ)).symm.trans
-    (MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (finStrictUpperSuccEquiv n))).symm
+    (MeasurableEquiv.arrowCongr' (finStrictUpperSuccEquiv n) (.refl ℂ))).symm
+
+private theorem coe_splitUpper_symm (n : ℕ) :
+    ⇑(splitUpper n).symm = fun p ↦ Sum.elim p.1 p.2 ∘ (finStrictUpperSuccEquiv n).symm := by
+  rw [splitUpper, MeasurableEquiv.symm_symm,
+    MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr']
 
 private theorem measurePreserving_splitUpper (n : ℕ) :
     MeasurePreserving (splitUpper n) volume volume := by
-  apply MeasurePreserving.symm
-  exact (volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ) (finStrictUpperSuccEquiv n)).comp
-    (volume_measurePreserving_sumPiEquivProdPi_symm (fun _ : Fin n ⊕ FinStrictUpper n ↦ ℂ))
+  have h : MeasurePreserving (splitUpper n).symm volume volume := by
+    rw [coe_splitUpper_symm]
+    exact volume_measurePreserving_sumElim_comp_symm (finStrictUpperSuccEquiv n)
+  simpa only [MeasurableEquiv.symm_symm] using h.symm
 
 private theorem splitUpper_symm_apply {n : ℕ} (v : CVec n) (x : UpperEntries n)
     (p : Fin n ⊕ FinStrictUpper n) :
     (splitUpper n).symm (v, x) (finStrictUpperSuccEquiv n p) = Sum.elim v x p := by
-  simp only [splitUpper, MeasurableEquiv.symm_symm, MeasurableEquiv.trans_apply,
-    MeasurableEquiv.piCongrLeft_apply_apply, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
-    Equiv.sumPiEquivProdPi_symm_apply]
-  -- The remaining `Sum.rec` is definitionally `Sum.elim` for the constant family `ℂ`.
-  rfl
+  simp [coe_splitUpper_symm]
 
 -- The pivot contributes a scaling on each off-diagonal block and a rank-one translation.
 private def pivotLDU {n : ℕ} (a : ℂ) (v u : CVec n) (A : CMat n) : CMat (n + 1) :=

@@ -352,6 +352,9 @@ variable {ρbar} {T T' T'' : Type y} {A B C : ArtinLocalAlg Λ k}
 def mk (x : FramedLift ρbar T A) : FramedStrictClass ρbar T A :=
   Quotient.mk'' x
 
+/-- The named framed-class constructor agrees with the orbit-quotient constructor. -/
+theorem mk_eq_quotient_mk (x : FramedLift ρbar T A) : mk x = Quotient.mk'' x := (rfl)
+
 /-- Every framed deformation is the class of a framed lift. -/
 theorem mk_surjective :
     Function.Surjective (mk : FramedLift ρbar T A → FramedStrictClass ρbar T A) :=

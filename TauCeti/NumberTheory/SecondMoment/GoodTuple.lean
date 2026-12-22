@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Finite.PrimitivePolynomial
+public import TauCeti.FieldTheory.Finite.PrimitivePolynomial.Basic
 public import TauCeti.NumberTheory.SecondMoment.AllowedLabel
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Analysis.SpecialFunctions.Exp
