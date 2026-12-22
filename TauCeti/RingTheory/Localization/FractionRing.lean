@@ -117,8 +117,9 @@ theorem map_algebraMap {A B K L : Type*} [CommRing A] [CommRing B]
     IsFractionRing.map hj (algebraMap A K a) = algebraMap B L (j a) := by
   simp only [IsFractionRing.map, IsLocalization.map_eq]
 
-/-- For a tower of `A ⊆ B` and fraction rings `K ⊆ L`, the map of fraction rings induced by the
-inclusion `A → B` is `algebraMap K L`. -/
+/-- Let `A ⊆ B` be commutative rings with `B` a domain, and let `K` and `L` be fraction rings of `A`
+and `B`, with `L` an algebra over `K` compatibly with the maps from `A` and `B`. The map of fraction
+rings induced by the inclusion `A → B` is `algebraMap K L`. -/
 theorem map_eq_algebraMap {A B K L : Type*} [CommRing A] [CommRing B] [IsDomain B] [Algebra A B]
     [FaithfulSMul A B] [CommRing K] [Algebra A K] [IsFractionRing A K] [CommRing L] [Algebra B L]
     [IsFractionRing B L] [Algebra K L] [Algebra A L] [IsScalarTower A B L] [IsScalarTower A K L] :

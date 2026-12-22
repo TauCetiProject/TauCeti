@@ -48,6 +48,11 @@ Adapted from `New.differentIdeal_eq_top_of_add_star_eq_one` and
 https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/NumberTheory/EmbeddingsAndDifferent.lean)
 of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), factored through the general quadratic
 extension results in `TauCeti/NumberTheory/NumberField/Discriminant/QuadraticExtension.lean`.
+`TauCeti.NumberField.IsCMField.conjugateFractionalIdeal_dual_one` replaces
+`New.multiplicity_star_differentIdeal` in `src/Lib/ClassField/Grunwald.lean` of the community
+Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
+`bc0e48a9c6`, Apache 2.0), which descends from grh-lean and states the conjugation invariance for
+the absolute different.
 -/
 
 public section

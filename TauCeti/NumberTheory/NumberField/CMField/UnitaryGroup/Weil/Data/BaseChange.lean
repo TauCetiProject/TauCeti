@@ -49,7 +49,7 @@ data: the hypothesis is necessary for keeping `j`.
 * `TauCeti.WeilData.baseChange`: the Weil data of `L` for the induced CM type built from Weil data
   of `E` and a finite idele `β` with `β (conj β)` generating `𝔇_{L/E}⁻¹`, with
   `TauCeti.WeilData.baseChange_j`, `TauCeti.WeilData.baseChange_α` and
-  `TauCeti.WeilData.baseChange_upsilon`.
+  `TauCeti.WeilData.baseChange_υ`.
 * `TauCeti.WeilData.nonempty_induced`: Weil data of `L` for the induced CM type exist when
   `𝔇_{L/E}` has even order at the places fixed by conjugation.
 
@@ -160,7 +160,7 @@ theorem baseChange_α : (W.baseChange β hβ).α =
 
 /-- The splitting character of the base change is `υ ∘ N_{L/E}`. -/
 @[simp]
-theorem baseChange_upsilon : (W.baseChange β hβ).υ = HeckeCharacter.baseChange L W.υ := (rfl)
+theorem baseChange_υ : (W.baseChange β hβ).υ = HeckeCharacter.baseChange L W.υ := (rfl)
 
 include W in
 /-- **Weil data on a CM extension exist.** If the relative different `𝔇_{L/E}` has even order at
