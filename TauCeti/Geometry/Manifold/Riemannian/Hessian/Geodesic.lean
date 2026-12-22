@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 import TauCeti.Analysis.Calculus.DerivativeTest
+import TauCeti.Analysis.Calculus.SecondOrderExpansion
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
 
 /-!
 # Scalar Hessians along curves
@@ -20,7 +22,12 @@ parameter set with unique derivatives, such as `[0, ε)`
 gives the one-sided second derivatives along a geodesic which starts at a boundary point. So a
 function with `df(v) ≤ 0` and `Hess f(v, v) < 0` strictly decreases just after time `0` along a
 geodesic with initial velocity `v`
-(`TauCeti.Manifold.IsGeodesicCurveOnFrom.eventually_nhdsGT_lt_of_hessian_neg`).
+(`TauCeti.Manifold.IsGeodesicCurveOnFrom.eventually_nhdsGT_lt_of_hessian_neg`), and on both sides
+of time `0` when `df(v) = 0`
+(`TauCeti.Manifold.IsGeodesicCurveOnFrom.eventually_nhdsNE_lt_of_hessian_neg`). For a `C³` function
+the second-order expansion along a geodesic with initial data `(p, v)` is
+`f (γ r) = f p + r df_p(v) + r² Hess f_p(v, v) / 2 + O(r³)`
+(`TauCeti.Manifold.IsGeodesicCurveOnFrom.isBigO_comp_sub_taylor_two`).
 -/
 
 public noncomputable section
@@ -120,6 +127,56 @@ theorem IsGeodesicCurveOn.hasDerivWithinAt_derivWithin_comp
   simpa only [hγ.accelerationWithin_eq_zero t ht, map_zero, add_zero] using
     hasDerivWithinAt_derivWithin_comp_curve hγ.uniqueDiffOn ht hf hγ.contMDiffOn
 
+/-- A geodesic with initial data `(p, v)` satisfies `(f ∘ γ)'(0) = df_p(v)`, the derivative being
+taken within the parameter set `s` of the geodesic. -/
+theorem IsGeodesicCurveOnFrom.hasDerivWithinAt_comp {p : M} {v : TangentSpace I p}
+    (hγ : IsGeodesicCurveOnFrom I γ s p v) (hf : MDifferentiableAt I 𝓘(ℝ) f p) :
+    HasDerivWithinAt (f ∘ γ) (mvfderiv I f p v) s 0 := by
+  have hp : γ 0 = p := hγ.base_eq
+  subst hp
+  have hv : curveVelocityWithin I γ s 0 = v := eq_of_heq hγ.velocity_heq
+  subst hv
+  exact hasDerivWithinAt_comp_curve hf (hasMFDerivWithinAt_curveVelocityWithin
+    (hγ.isGeodesicCurveOn.mdifferentiableOn 0 hγ.zero_mem))
+
+/-- A geodesic with initial data `(p, v)` satisfies `(f ∘ γ)''(0) = Hess f_p(v, v)`, the
+derivatives being taken within the parameter set `s` of the geodesic. -/
+theorem IsGeodesicCurveOnFrom.hasDerivWithinAt_derivWithin_comp {p : M} {v : TangentSpace I p}
+    (hγ : IsGeodesicCurveOnFrom I γ s p v) (hf : ContMDiffAt I 𝓘(ℝ) 2 f p) :
+    HasDerivWithinAt (derivWithin (f ∘ γ) s) (hessian I f p v v) s 0 := by
+  have hp : γ 0 = p := hγ.base_eq
+  subst hp
+  have hv : curveVelocityWithin I γ s 0 = v := eq_of_heq hγ.velocity_heq
+  subst hv
+  exact hγ.isGeodesicCurveOn.hasDerivWithinAt_derivWithin_comp hγ.zero_mem hf
+
+/-- A geodesic with initial data `(p, v)` on a neighbourhood of `0` satisfies
+`(f ∘ γ)'(0) = df_p(v)`. -/
+theorem IsGeodesicCurveOnFrom.hasDerivAt_comp {p : M} {v : TangentSpace I p}
+    (hγ : IsGeodesicCurveOnFrom I γ s p v) (hs : s ∈ 𝓝 0) (hf : MDifferentiableAt I 𝓘(ℝ) f p) :
+    HasDerivAt (f ∘ γ) (mvfderiv I f p v) 0 :=
+  (hγ.hasDerivWithinAt_comp hf).hasDerivAt hs
+
+/-- A geodesic with initial data `(p, v)` on a neighbourhood of `0` satisfies
+`(f ∘ γ)''(0) = Hess f_p(v, v)`. -/
+theorem IsGeodesicCurveOnFrom.hasDerivAt_deriv_comp {p : M} {v : TangentSpace I p}
+    (hγ : IsGeodesicCurveOnFrom I γ s p v) (hs : s ∈ 𝓝 0) (hf : ContMDiffAt I 𝓘(ℝ) 2 f p) :
+    HasDerivAt (deriv (f ∘ γ)) (hessian I f p v v) 0 :=
+  ((hγ.hasDerivWithinAt_derivWithin_comp hf).hasDerivAt hs).congr_of_eventuallyEq
+    ((eventually_mem_nhds_iff.2 hs).mono fun _ hr ↦ (derivWithin_of_mem_nhds hr).symm)
+
+/-- **A critical direction with negative Hessian is a strict maximum along the geodesic.** Let `γ`
+be a geodesic with initial data `(p, v)` on a neighbourhood of `0`, and let `f` be `C²` at `p` with
+`df_p(v) = 0` and `Hess f_p(v, v) < 0`. Then `f (γ r) < f p` for every `r ≠ 0` close to `0`. -/
+theorem IsGeodesicCurveOnFrom.eventually_nhdsNE_lt_of_hessian_neg {p : M} {v : TangentSpace I p}
+    (hγ : IsGeodesicCurveOnFrom I γ s p v) (hs : s ∈ 𝓝 0) (hf : ContMDiffAt I 𝓘(ℝ) 2 f p)
+    (hd : mvfderiv I f p v = 0) (hH : hessian I f p v v < 0) :
+    ∀ᶠ r in 𝓝[≠] 0, f (γ r) < f p := by
+  have h := hγ.hasDerivAt_comp hs (hf.mdifferentiableAt two_ne_zero)
+  simpa only [Function.comp_apply, hγ.base_eq] using
+    eventually_gt_of_deriv_deriv_neg ((hγ.hasDerivAt_deriv_comp hs hf).deriv.trans_lt hH)
+      (h.deriv.trans hd) h.continuousAt
+
 /-- **A function decreases along a geodesic where its Hessian is negative.** Let `γ` be a geodesic
 on a parameter set `s` which is a neighbourhood of `0` within `[0, ∞)`, starting at `p` with
 velocity `v`, and let `f` be `C²` at `p` with `df_p(v) ≤ 0` and `Hess f_p(v, v) < 0`. Then
@@ -156,6 +213,37 @@ theorem IsGeodesicCurveOnFrom.eventually_nhdsGT_lt_of_hessian_neg {p : M}
     ((hgeo.hasDerivWithinAt_derivWithin_comp h0u hf).mono_of_mem_nhdsWithin hI) hH
 
 end Curve
+
+section Expansion
+
+variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- **The second-order expansion of a function along a geodesic.** A geodesic of a smooth metric
+with initial data `(p, v)` on a neighbourhood of `0` satisfies
+`f (γ r) = f p + r df_p(v) + r² Hess f_p(v, v) / 2 + O(r³)` as `r → 0`, for `f` of class `C³` at
+`p`. -/
+theorem IsGeodesicCurveOnFrom.isBigO_comp_sub_taylor_two {γ : ℝ → M} {s : Set ℝ} {p : M}
+    {v : TangentSpace I p} (hγ : IsGeodesicCurveOnFrom I γ s p v) (hs : s ∈ 𝓝 0)
+    (hf : ContMDiffAt I 𝓘(ℝ) 3 f p) :
+    (fun r ↦ f (γ r) - f p - r * mvfderiv I f p v - r ^ 2 / 2 * hessian I f p v v)
+      =O[𝓝 0] fun r ↦ r ^ 3 := by
+  have hg : ContDiffAt ℝ 3 (f ∘ γ) 0 := contMDiffAt_iff_contDiffAt.1
+    (ContMDiffAt.comp 0 (hγ.base_eq.symm ▸ hf)
+      ((hγ.isGeodesicCurveOn.contMDiffOn_infty.contMDiffAt hs).of_le (by simp)))
+  have h1 := (hγ.hasDerivAt_comp hs (hf.mdifferentiableAt (by norm_num))).deriv
+  have h2 := (hγ.hasDerivAt_deriv_comp hs (hf.of_le (by norm_num))).hasFDerivAt.smul_const
+    (1 : ℝ →L[ℝ] ℝ)
+  have hD : fderiv ℝ (f ∘ γ) = fun r ↦ deriv (f ∘ γ) r • (1 : ℝ →L[ℝ] ℝ) := by
+    ext r
+    simp
+  refine (hg.isBigO_sub_taylor_two.congr' (.of_forall fun r ↦ ?_) (.of_forall fun r ↦ rfl)).trans
+    (.of_norm_left <| .of_bound 1 <| .of_forall fun r ↦ ?_)
+  · rw [hD, h2.fderiv]
+    simp [hγ.base_eq, h1]
+    ring
+  · simp
+
+end Expansion
 
 section Exponential
 

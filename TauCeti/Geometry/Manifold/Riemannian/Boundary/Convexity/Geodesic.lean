@@ -34,6 +34,9 @@ at `q` and `v ≠ 0`, this Hessian is negative, so `ρ ∘ γ < 0` just after `0
   strictly between `a` and `b`: at such a time where it met `∂M` its velocity would be nonzero
   (a geodesic has constant speed) and tangent to `∂M`, and the geodesic would leave `M` just after
   that time.
+* `TauCeti.mem_interior_of_isGeodesicCurveOnFrom`: in particular a geodesic of `M` on `[0, T]` with
+  nonzero initial velocity, for instance one starting at a boundary point in an inward direction,
+  lies in the interior of `M` except possibly at its endpoints.
 
 No Hausdorff or countability hypothesis on `M` is needed.
 
@@ -135,5 +138,27 @@ theorem mem_interior_of_isGeodesicCurveOn (hconv : IsStrictlyConvexBoundary n M)
     (curveVelocity_mem_boundaryTangentSpace γ hb) hv0
     (mem_nhdsWithin_of_mem_nhds (Ioo_mem_nhds (sub_neg.2 ht.1) (sub_pos.2 ht.2)))
     ⟨_, hγo.isGeodesicCurveOnFrom_comp_add_const ht⟩
+
+/-- If the boundary of `M` is strictly convex, a geodesic of `M` on `[0, T]` with nonzero initial
+velocity lies in the interior of `M` at every time strictly between `0` and `T`. This applies to a
+geodesic which starts at a boundary point in an inward direction. -/
+theorem mem_interior_of_isGeodesicCurveOnFrom (hconv : IsStrictlyConvexBoundary n M) {γ : ℝ → M}
+    {T : ℝ} {p : M} {v : TangentSpace (𝓡∂ (n + 1)) p}
+    (hγ : Manifold.IsGeodesicCurveOnFrom (𝓡∂ (n + 1)) γ (Icc 0 T) p v) (hv : v ≠ 0) {t : ℝ}
+    (ht : t ∈ Ioo 0 T) : γ t ∈ (𝓡∂ (n + 1)).interior M := by
+  refine mem_interior_of_isGeodesicCurveOn hconv hγ.isGeodesicCurveOn ?_ ht
+  by_contra! hconst
+  have hp : γ 0 = p := hγ.base_eq
+  subst hp
+  have hvel : Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Icc 0 T) 0 = v :=
+    eq_of_heq hγ.velocity_heq
+  subst hvel
+  -- A constant curve has the derivative `0`.
+  have h0 := (hasMFDerivWithinAt_const (I := 𝓘(ℝ)) (I' := 𝓡∂ (n + 1)) (γ 0) (Icc 0 T) 0).congr_mono
+    hconst rfl subset_rfl
+  have h := (hγ.isGeodesicCurveOn.uniqueDiffOn 0 hγ.zero_mem).uniqueMDiffWithinAt.eq
+    (Manifold.hasMFDerivWithinAt_curveVelocityWithin
+      (hγ.isGeodesicCurveOn.mdifferentiableOn 0 hγ.zero_mem)) h0
+  exact hv ((one_smul ℝ _).symm.trans (DFunLike.congr_fun h (1 : ℝ)))
 
 end TauCeti
