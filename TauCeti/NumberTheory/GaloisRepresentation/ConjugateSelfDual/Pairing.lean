@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.NumberTheory.GaloisRepresentation.ConjugateSelfDual.Contragredient
-import TauCeti.LinearAlgebra.Matrix.BilinearForm.Invariant
 import TauCeti.Algebra.Lie.GeneralLinear.UpperTriangularTraceForm
+import TauCeti.LinearAlgebra.Matrix.BilinearForm.Invariant
 
 /-!
 # Conjugate self-duality from an invariant pairing
@@ -35,6 +35,9 @@ relation for `t = 2`, but its image does not commute, so it is not conjugate sel
 
 ## Main results
 
+* `TauCeti.ConjSelfDual.exists_bilinForm_iff_exists_mul_eq_mul`: over any field, a nondegenerate
+  pairing `B (R(g) v₁) (R(g^c) v₂) = χ(g)^(t - 1) B v₁ v₂` exists exactly when `g ↦ R(g^c)` is
+  conjugate to the twisted contragredient `g ↦ χ(g)^(t - 1) • ᵀR(g⁻¹)`.
 * `TauCeti.ConjSelfDual.IsConjSelfDual.of_bilinForm`: over a field of characteristic zero, a
   continuous semisimple representation with a nondegenerate pairing
   `B (R(g) v₁) (R(g^c) v₂) = χ(g)^(t - 1) B v₁ v₂` is conjugate self-dual.
@@ -82,8 +85,38 @@ end Triangular
 
 section Field
 
-variable [Field K] [TopologicalSpace G] [TopologicalSpace K] {χ : G →* K}
-  {R : G →* Matrix ι ι K}
+variable [Field K] {χ : G →* K} {R : G →* Matrix ι ι K}
+
+/-- **Invariant pairings are intertwiners with the twisted contragredient.** Over any field, a
+nondegenerate bilinear form `B` on `ι → K` with `B (R(g) v₁) (R(g^c) v₂) = χ(g)^(t - 1) B v₁ v₂`
+for all `g`, `v₁`, `v₂` exists exactly when some `P ∈ GL_ι(K)` has
+`R(g^c) P = P (χ(g)^(t - 1) • ᵀR(g⁻¹))` for all `g`. The inverse of the Gram matrix of `B` is
+such a `P`, and the form with Gram matrix `P⁻¹` is such a `B`. -/
+theorem exists_bilinForm_iff_exists_mul_eq_mul :
+    (∃ B : LinearMap.BilinForm K (ι → K), B.Nondegenerate ∧
+        ∀ g v₁ v₂, B (R g *ᵥ v₁) (R (c g) *ᵥ v₂) = χ g ^ (t - 1) * B v₁ v₂) ↔
+      ∃ P : GL ι K, ∀ g, R (c g) * P = P * (χ g ^ (t - 1) • (R g⁻¹)ᵀ) := by
+  have hinv (g : G) : (((R.toHomUnits g)⁻¹ : GL ι K) : Matrix ι ι K) = R g⁻¹ := by
+    rw [← map_inv, MonoidHom.coe_toHomUnits]
+  constructor
+  · rintro ⟨B, hB, hR⟩
+    have hdet : B.toMatrix'.det ≠ 0 := by
+      rwa [← LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero, Matrix.toBilin'_toMatrix']
+    obtain ⟨P, hP⟩ : IsUnit B.toMatrix' := (Matrix.isUnit_iff_isUnit_det _).2 hdet.isUnit
+    refine ⟨P⁻¹, fun g ↦ ?_⟩
+    rw [← hinv, ← GeneralLinearGroup.transpose_mul_mul_eq_smul_iff, MonoidHom.coe_toHomUnits, hP]
+    exact (LinearMap.BilinForm.transpose_mul_toMatrix'_mul_eq_smul_iff B _ _ _).2 (hR g)
+  · rintro ⟨P, hP⟩
+    -- the pairing with Gram matrix `P⁻¹`
+    refine ⟨Matrix.toBilin' ((P⁻¹ : GL ι K) : Matrix ι ι K), ?_, fun g ↦ ?_⟩
+    · rw [LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero]
+      exact ((Matrix.isUnit_iff_isUnit_det _).mp (Units.isUnit P⁻¹)).ne_zero
+    · rw [← LinearMap.BilinForm.transpose_mul_toMatrix'_mul_eq_smul_iff,
+        LinearMap.BilinForm.toMatrix'_toBilin', ← MonoidHom.coe_toHomUnits R g,
+        GeneralLinearGroup.transpose_mul_mul_eq_smul_iff, inv_inv, hinv]
+      exact hP g
+
+variable [TopologicalSpace G] [TopologicalSpace K]
 
 /-- **An invariant perfect pairing makes a representation conjugate self-dual.** Over a field of
 characteristic zero, let `R` be continuous and semisimple, and let `B` be a nondegenerate bilinear
@@ -96,14 +129,8 @@ theorem IsConjSelfDual.of_bilinForm [CharZero K] (hcont : Continuous R)
     (B : LinearMap.BilinForm K (ι → K)) (hB : B.Nondegenerate)
     (hR : ∀ g v₁ v₂, B (R g *ᵥ v₁) (R (c g) *ᵥ v₂) = χ g ^ (t - 1) * B v₁ v₂) :
     IsConjSelfDual c χ t R := by
-  have hdet : B.toMatrix'.det ≠ 0 := by
-    rwa [← LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero, Matrix.toBilin'_toMatrix']
-  obtain ⟨P, hP⟩ : IsUnit B.toMatrix' := (Matrix.isUnit_iff_isUnit_det _).2 hdet.isUnit
-  refine IsConjSelfDual.of_mul_eq_mul hcont P⁻¹ fun g ↦ ?_
-  have hinv : (((R.toHomUnits g)⁻¹ : GL ι K) : Matrix ι ι K) = R g⁻¹ := by
-    rw [← map_inv, MonoidHom.coe_toHomUnits]
-  rw [← hinv, ← GeneralLinearGroup.transpose_mul_mul_eq_smul_iff, MonoidHom.coe_toHomUnits, hP]
-  exact (LinearMap.BilinForm.transpose_mul_toMatrix'_mul_eq_smul_iff B _ _ _).2 (hR g)
+  obtain ⟨P, hP⟩ := exists_bilinForm_iff_exists_mul_eq_mul.mp ⟨B, hB, hR⟩
+  exact IsConjSelfDual.of_mul_eq_mul hcont P hP
 
 /-- **Conjugate self-duality through an invariant pairing.** Over a field of characteristic zero,
 `R` is conjugate self-dual with twist `t` exactly when it is continuous and semisimple and some
@@ -115,19 +142,7 @@ theorem isConjSelfDual_iff_exists_bilinForm [CharZero K] :
         ((toLinAlgEquiv' (R := K) (n := ι)).toMonoidHom.comp R) ∧
       ∃ B : LinearMap.BilinForm K (ι → K), B.Nondegenerate ∧
         ∀ g v₁ v₂, B (R g *ᵥ v₁) (R (c g) *ᵥ v₂) = χ g ^ (t - 1) * B v₁ v₂ := by
-  refine ⟨fun h ↦ ⟨h.continuous, h.isSemisimpleRepresentation, ?_⟩,
-    fun ⟨hcont, _, B, hB, hR⟩ ↦ IsConjSelfDual.of_bilinForm hcont B hB hR⟩
-  obtain ⟨P, hP⟩ := h.exists_mul_eq_mul
-  -- the pairing with Gram matrix `P⁻¹`
-  refine ⟨Matrix.toBilin' ((P⁻¹ : GL ι K) : Matrix ι ι K), ?_, fun g ↦ ?_⟩
-  · rw [LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero]
-    exact ((Matrix.isUnit_iff_isUnit_det _).mp (Units.isUnit P⁻¹)).ne_zero
-  · have hinv : (((R.toHomUnits g)⁻¹ : GL ι K) : Matrix ι ι K) = R g⁻¹ := by
-      rw [← map_inv, MonoidHom.coe_toHomUnits]
-    rw [← LinearMap.BilinForm.transpose_mul_toMatrix'_mul_eq_smul_iff,
-      LinearMap.BilinForm.toMatrix'_toBilin', ← MonoidHom.coe_toHomUnits R g,
-      GeneralLinearGroup.transpose_mul_mul_eq_smul_iff, inv_inv, hinv]
-    exact hP g
+  rw [isConjSelfDual_iff, exists_bilinForm_iff_exists_mul_eq_mul]
 
 end Field
 
