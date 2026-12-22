@@ -156,8 +156,7 @@ lemma preimage_killingPoints {R' : C ⥤ Type w} {A' : C} (h' : R'.Corepresentab
   ext B r
   have hk : h.homEquiv.symm (y.app B r) =
       h.homEquiv.symm (y.app A' (h'.homEquiv (𝟙 A'))) ≫ h'.homEquiv.symm r := by
-    rw [h.homEquiv_symm_comp, ← NatTrans.naturality_apply, ← h'.homEquiv_comp, Category.id_comp,
-      Equiv.apply_symm_apply]
+    rw [h.homEquiv_symm_comp, ← NatTrans.naturality_apply, ← h'.homEquiv_eq, Equiv.apply_symm_apply]
   simp only [Subfunctor.preimage_obj, Set.mem_preimage, mem_killingPoints_iff]
   rw [hk, Functor.map_comp, CommRingCat.comp_apply]
 

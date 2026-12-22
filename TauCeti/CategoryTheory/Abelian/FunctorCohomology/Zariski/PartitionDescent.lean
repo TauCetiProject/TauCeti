@@ -241,7 +241,7 @@ theorem HasPartitions.isDenseFor_killingPoints_one_sup (hF : HasPartitions ι F)
         rw [← map_one (η.app B).hom, hr, NatTrans.naturality_apply]
         exact map_dvd (κ.map (h.homEquiv.symm r)).hom hge
       have hrV := hgV B (h.homEquiv.symm r) hunit
-      rwa [← h.homEquiv_comp, Category.id_comp, Equiv.apply_symm_apply] at hrV
+      rwa [← h.homEquiv_eq, Equiv.apply_symm_apply] at hrV
   exact mem_I.1 (hI ▸ Submodule.mem_top)
 
 /-- Let `F` have partitions for `ι`, and let `η : ι ⟶ κ` be injective at each object. For `R`
@@ -257,7 +257,7 @@ theorem HasPartitions.isDenseFor_preimage_killingPoints_one_sup (hF : HasPartiti
   let h' := R'.corepresentableBy
   have hr' {D : C} (r' : R'.obj D) :
       r' = R'.map (h'.homEquiv.symm r') (h'.homEquiv (𝟙 _)) := by
-    rw [← h'.homEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]
+    rw [← h'.homEquiv_eq, Equiv.apply_symm_apply]
   rcases (y'.app _ (h'.homEquiv (𝟙 _))).property with hp | hp
   · -- The universal point kills `1`: every ring under it is zero.
     have hz (D : C) (r' : R'.obj D) : Subsingleton (ι.obj D) := by
