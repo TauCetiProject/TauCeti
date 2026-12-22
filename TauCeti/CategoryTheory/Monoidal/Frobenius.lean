@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Comon_
-public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Braided
 
 /-!
 # Frobenius objects in monoidal categories
@@ -57,7 +57,7 @@ public section
 
 universe v u
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory BraidedCategory
 open scoped MonObj ComonObj
 
 namespace TauCeti
@@ -121,6 +121,11 @@ variable (A) [BraidedCategory C]
 @[reassoc (attr := simp)]
 theorem braiding_comp_pairing [IsCommMonObj A] : (β_ A A).hom ≫ pairing A = pairing A := by
   rw [pairing_def, IsCommMonObj.mul_comm_assoc]
+
+/-- The pairing of a commutative monoid object is invariant under the inverse braiding. -/
+@[reassoc (attr := simp)]
+theorem braiding_inv_comp_pairing [IsCommMonObj A] : (β_ A A).inv ≫ pairing A = pairing A := by
+  rw [pairing_def, IsCommMonObj.mul_comm'_assoc]
 
 /-- The dimension of a commutative special Frobenius object, computed from its self-duality as
 the loop `c ≫ β ≫ b`, is the closed loop `η ≫ ε`. In particular, when `η ≫ ε = t • 𝟙 (𝟙_ C)` in
@@ -192,39 +197,39 @@ theorem exactPairing_evaluation :
 
 section Morphism
 
-variable {A} {B : C} [MonObj B] [ComonObj B] (f : A ⟶ B) [IsMonHom f] [IsComonHom f]
+variable {A} {B : C} [MonObj B] [ComonObj B] [FrobeniusObj B] (f : A ⟶ B) [IsMonHom f]
+  [IsComonHom f]
 
-private theorem comp_transpose_eq_id :
-    f ≫ (λ_ B).inv ≫ copairing A ▷ B ≫ (α_ A A B).hom ≫ A ◁ (f ▷ B ≫ pairing B) ≫
-      (ρ_ A).hom = 𝟙 A := by
-  rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc, associator_naturality_right_assoc,
-    ← MonoidalCategory.whiskerLeft_comp_assoc, ← Category.assoc (A ◁ f), ← tensorHom_def',
-    tensorHom_comp_pairing, triangle_left]
+private theorem hom_comp_leftMate :
+    f ≫ ExactPairing.leftMate (exactPairing A) (exactPairing B) f = 𝟙 A := by
+  let := exactPairing A
+  let := exactPairing B
+  apply ExactPairing.leftDualHom_ext (Y := A)
+  rw [MonoidalCategory.whiskerLeft_comp_assoc, ExactPairing.leftMate_comp_evaluation,
+    ← tensorHom_def'_assoc, exactPairing_evaluation, exactPairing_evaluation,
+    tensorHom_comp_pairing, MonoidalCategory.whiskerLeft_id, Category.id_comp]
 
-omit [FrobeniusObj A] in
-private theorem transpose_comp_eq_id [FrobeniusObj B] :
-    ((λ_ B).inv ≫ copairing A ▷ B ≫ (α_ A A B).hom ≫ A ◁ (f ▷ B ≫ pairing B) ≫
-      (ρ_ A).hom) ≫ f = 𝟙 B := by
-  simp only [Category.assoc]
-  rw [← rightUnitor_naturality, whisker_exchange_assoc, ← associator_naturality_left_assoc,
-    MonoidalCategory.whiskerLeft_comp, Category.assoc, ← associator_naturality_middle_assoc,
-    ← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc, Category.assoc, ← tensorHom_def,
-    copairing_comp_tensorHom, triangle_left]
+private theorem leftMate_comp_hom :
+    ExactPairing.leftMate (exactPairing A) (exactPairing B) f ≫ f = 𝟙 B := by
+  let := exactPairing A
+  let := exactPairing B
+  apply ExactPairing.leftHom_ext (Y := B)
+  rw [comp_whiskerRight, ExactPairing.coevaluation_comp_leftMate_assoc, ← tensorHom_def',
+    exactPairing_coevaluation, exactPairing_coevaluation, copairing_comp_tensorHom,
+    id_whiskerRight, Category.comp_id]
 
 /-- A morphism of Frobenius objects preserving the multiplication, unit, comultiplication and
 counit is an isomorphism. -/
-theorem isIso_of_isMonHom_of_isComonHom [FrobeniusObj B] : IsIso f :=
-  ⟨_, comp_transpose_eq_id f, transpose_comp_eq_id f⟩
+theorem isIso_of_isMonHom_of_isComonHom : IsIso f :=
+  ⟨_, hom_comp_leftMate f, leftMate_comp_hom f⟩
 
-/-- The inverse of an invertible morphism out of a Frobenius object preserving the multiplication,
-unit, comultiplication and counit is its transpose with respect to the self-duality of the
-source and the pairing of the target: `f⁻¹ y = c₁ · b (f c₂, y)`. When the target is also a
-Frobenius object, `f` is automatically invertible by
-`FrobeniusObj.isIso_of_isMonHom_of_isComonHom`. -/
+/-- The inverse of a morphism of Frobenius objects preserving the multiplication, unit,
+comultiplication and counit is its transpose with respect to the self-dualities of source and
+target, that is its left mate for `FrobeniusObj.exactPairing`: `f⁻¹ y = c₁ · b (f c₂, y)`. Such
+a morphism is invertible by `FrobeniusObj.isIso_of_isMonHom_of_isComonHom`. -/
 theorem inv_eq_of_isMonHom_of_isComonHom [IsIso f] :
-    inv f = (λ_ B).inv ≫ copairing A ▷ B ≫ (α_ A A B).hom ≫ A ◁ (f ▷ B ≫ pairing B) ≫
-      (ρ_ A).hom :=
-  IsIso.inv_eq_of_hom_inv_id (comp_transpose_eq_id f)
+    inv f = ExactPairing.leftMate (exactPairing A) (exactPairing B) f :=
+  IsIso.inv_eq_of_hom_inv_id (hom_comp_leftMate f)
 
 end Morphism
 
@@ -235,17 +240,11 @@ variable [BraidedCategory C] [IsCommMonObj A]
 /-- The copairing of a commutative Frobenius object is invariant under the inverse braiding. -/
 @[reassoc (attr := simp)]
 theorem copairing_comp_braiding_inv : copairing A ≫ (β_ A A).inv = copairing A := by
-  -- The braided swap of the exact pairing `exactPairing A` has coevaluation
-  -- `copairing A ≫ (β_ A A).inv` and evaluation `(β_ A A).hom ≫ pairing A`.
-  have h : A ◁ (copairing A ≫ (β_ A A).inv) ≫ (α_ A A A).inv ≫
-      ((β_ A A).hom ≫ pairing A) ▷ A = (ρ_ A).hom ≫ (λ_ A).inv :=
-    @ExactPairing.coevaluation_evaluation C _ _ A A
-      (@BraidedCategory.exactPairing_swap C _ _ _ A A (exactPairing A))
-  rw [braiding_comp_pairing] at h
-  apply (@tensorLeftHomEquiv C _ _ (𝟙_ C) A A A (exactPairing A)).symm.injective
-  simp only [tensorLeftHomEquiv, Equiv.coe_fn_symm_mk, exactPairing_evaluation]
-  rw [reassoc_of% h, Iso.inv_hom_id, Category.comp_id]
-  exact (((Iso.inv_comp_eq _).1 (triangle_right A)).trans (Category.comp_id _)).symm
+  let := exactPairing A
+  -- Swapping the self-duality `exactPairing A` by the braiding does not change its evaluation
+  -- `pairing A`, so it does not change its coevaluation `copairing A` either.
+  simpa using ExactPairing.coevaluation_eq_of_evaluation_eq (exactPairing_swap A A)
+    (exactPairing A) (by simp)
 
 /-- The copairing of a commutative Frobenius object is invariant under the braiding. -/
 @[reassoc (attr := simp)]
@@ -256,19 +255,19 @@ theorem copairing_comp_braiding : copairing A ≫ (β_ A A).hom = copairing A :=
 /-- A commutative Frobenius object in a braided monoidal category is cocommutative. -/
 instance isCommComonObj : IsCommComonObj A where
   comul_comm := by
-    have h : (ρ_ A).inv ≫ A ◁ copairing A =
-        (λ_ A).inv ≫ copairing A ▷ A ≫ (β_ A (A ⊗ A)).inv := by
-      rw [BraidedCategory.braiding_inv_naturality_left, braiding_inv_tensorUnit_right,
-        Category.assoc, Iso.inv_hom_id_assoc]
-    conv_lhs => rw [comul_eq_whiskerLeft_copairing]
-    rw [Category.assoc, Category.assoc, Category.assoc, BraidedCategory.braiding_naturality_left,
-      BraidedCategory.braiding_tensor_left_hom]
-    simp only [Category.assoc, Iso.inv_hom_id_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc,
-      copairing_comp_braiding]
-    rw [reassoc_of% h, BraidedCategory.braiding_tensor_right_inv]
-    simp only [Category.assoc, Iso.hom_inv_id_assoc, inv_hom_whiskerRight_assoc,
-      Iso.inv_hom_id_assoc, ← MonoidalCategory.whiskerLeft_comp, IsCommMonObj.mul_comm']
-    exact (comul_eq_copairing_whiskerRight A).symm
+    -- In elements: `Δ x = c₁ ⊗ c₂ x`, so its braiding is `c₂ x ⊗ c₁`. Braiding invariance of the
+    -- copairing and commutativity of `μ` turn this into `x c₁ ⊗ c₂ = Δ x`.
+    calc Δ[A] ≫ (β_ A A).hom
+        = (λ_ A).inv ≫ copairing A ▷ A ≫ (α_ A A A).hom ≫ (β_ A (A ⊗ A)).hom ≫ μ[A] ▷ A := by
+          rw [comul_eq_copairing_whiskerRight_assoc, braiding_naturality_right]
+      _ = (λ_ A).inv ≫ (copairing A ≫ (β_ A A).hom) ▷ A ≫ (α_ A A A).hom ≫
+            A ◁ (β_ A A).hom ≫ (α_ A A A).inv ≫ ((β_ A A).hom ≫ μ[A]) ▷ A := by
+          rw [braiding_tensor_right_hom, IsCommMonObj.mul_comm]; monoidal
+      _ = (λ_ A).inv ≫ copairing A ▷ A ≫ (β_ (A ⊗ A) A).hom ≫ (α_ A A A).inv ≫ μ[A] ▷ A := by
+          rw [copairing_comp_braiding, braiding_tensor_left_hom]; monoidal
+      _ = Δ[A] := by
+          rw [braiding_naturality_left_assoc, leftUnitor_inv_braiding_assoc,
+            comul_eq_whiskerLeft_copairing]
 
 end Braided
 

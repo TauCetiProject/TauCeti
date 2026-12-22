@@ -74,6 +74,8 @@ morphism.
   `CategoryTheory.ExactPairing.rightDualIso_inv`: Mathlib's `rightAdjointMate` and `rightDualIso`
   as mates, with the evaluation identities `rightDualIso_hom_whiskerRight_evaluation` and
   `rightDualIso_inv_whiskerRight_evaluation`;
+* `CategoryTheory.ExactPairing.coevaluation_eq_of_evaluation_eq`: an exact pairing is determined
+  by its evaluation;
 * `CategoryTheory.ExactPairing.leftDualHom_ext`: morphisms into a left dual agree once they agree
   after evaluation;
 * `CategoryTheory.ExactPairing.leftMate`: the left adjoint mate with respect to explicit exact
@@ -340,6 +342,22 @@ coevaluation of `p₂`. -/
 theorem coevaluation_comp_whiskerLeft_rightDualIso_hom {X Y₁ Y₂ : C} (p₁ : ExactPairing X Y₁)
     (p₂ : ExactPairing X Y₂) : η_ X Y₁ ≫ X ◁ (rightDualIso p₁ p₂).hom = η_ X Y₂ := by
   rw [rightDualIso_hom, coevaluation_comp_rightMate, id_whiskerRight, Category.comp_id]
+
+/-- An exact pairing is determined by its evaluation: two exact pairings of `X` with `Y` that
+have the same evaluation also have the same coevaluation. -/
+theorem coevaluation_eq_of_evaluation_eq {X Y : C} (p₁ p₂ : ExactPairing X Y)
+    (h : @evaluation C _ _ X Y p₁ = @evaluation C _ _ X Y p₂) :
+    @coevaluation C _ _ X Y p₁ = @coevaluation C _ _ X Y p₂ := by
+  -- The mate of `𝟙 X` from `p₁` to `p₂` pairs against `X` through the common evaluation, so it
+  -- is `𝟙 Y`; it carries the coevaluation of `p₂` to that of `p₁`.
+  have hmate : rightMate p₁ p₂ (𝟙 X) = 𝟙 Y :=
+    @rightHom_ext C _ _ X Y Y p₁ _ _ (by
+      rw [rightMate_comp_evaluation, MonoidalCategory.whiskerLeft_id, Category.id_comp,
+        id_whiskerRight, Category.id_comp, h])
+  have hcoev := coevaluation_comp_rightMate p₁ p₂ (𝟙 X)
+  rw [hmate, MonoidalCategory.whiskerLeft_id, Category.comp_id, id_whiskerRight,
+    Category.comp_id] at hcoev
+  exact hcoev.symm
 
 /-- Mates commute with the comparisons between right duals: replacing the right duals of the
 source and the target of `f` changes its mate by the two comparisons. -/
