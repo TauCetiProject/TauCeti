@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Yamabe.FirstEigenvalue
 public import TauCeti.Geometry.Manifold.Riemannian.PositiveScalarCurvature.Basic
-import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
 /-!
 # The smooth Yamabe invariant
@@ -25,18 +26,23 @@ We prove:
 * **Aubin's bound** `σ(M) ≤ Y(Sⁿ) = n (n - 1) |Sⁿ| ^ (2 / n)`
   (`smoothYamabeInvariant_le_sphereYamabeConstant`), from Aubin's bound `Y(M, [g]) ≤ Y(Sⁿ)` for
   each metric, and the bound `Y(M, [g]) ≤ σ(M)` for every metric `g`
-  (`sInf_weakYamabeQuotient_le_smoothYamabeInvariant`).
+  (`sInf_weakYamabeQuotient_le_smoothYamabeInvariant`). Conversely, `σ(M) ≤ c` and `c < σ(M)` are
+  read off the Yamabe invariants of the individual metrics (`smoothYamabeInvariant_le`,
+  `lt_smoothYamabeInvariant_iff`).
 * **Diffeomorphism invariance**: diffeomorphic closed manifolds have the same smooth Yamabe
   invariant (`Diffeomorph.smoothYamabeInvariant_eq`), since a diffeomorphism `Φ` is a Riemannian
   isometry from `Φ^* g` to `g`.
 * **The positive case of the trichotomy**: on a connected closed manifold, `Y(M, [g]) > 0` if and
   only if `[g]` contains a metric of positive scalar curvature
-  (`sInf_weakYamabeQuotient_pos_iff_exists_mem_conformalClass_hasPositiveScalarCurvature`). If
+  (`sInf_weakYamabeQuotient_pos_iff_exists_mem_conformalClass_hasPositiveScalarCurvature`); the
+  implication from positive scalar curvature needs only `M` nonempty
+  (`sInf_weakYamabeQuotient_pos_of_exists_mem_conformalClass_hasPositiveScalarCurvature`). If
   `Y(M, [g]) > 0`, the first eigenvalue `λ₁` of the conformal Laplacian `L_g` is positive, and for
   the positive first eigenfunction `φ` of `L_g` the metric `φ ^ (4 / (n - 2)) g` has scalar
   curvature `λ₁ φ ^ (-4 / (n - 2)) > 0`.
 * **The sign of `σ`**: `σ(M) > 0` if and only if `M` carries a metric of positive scalar curvature
-  (`smoothYamabeInvariant_pos_iff`).
+  (`smoothYamabeInvariant_pos_iff`); again the implication from positive scalar curvature holds on
+  every nonempty `M` (`smoothYamabeInvariant_pos_of_hasPositiveScalarCurvature`).
 
 ## References
 
@@ -65,6 +71,28 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsManifold I ∞ M]
 
 /-! ### Positive Yamabe invariant and positive scalar curvature -/
+
+/-- **A positive scalar curvature metric in the conformal class makes the Yamabe invariant
+positive.** On a nonempty closed manifold of dimension `n > 2`, if the conformal class of a smooth
+metric `g` contains a metric of positive scalar curvature, then `Y(M, [g]) > 0`. -/
+theorem sInf_weakYamabeQuotient_pos_of_exists_mem_conformalClass_hasPositiveScalarCurvature
+    [I.Boundaryless] [Nonempty M] (hn : 2 < finrank ℝ E)
+    {g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+    (h : ∃ g' ∈ g.conformalClass, g'.HasPositiveScalarCurvature) :
+    0 < sInf (weakYamabeQuotient I '' {w : SobolevH1 I (WithMetric g) | w ≠ 0}) := by
+  let _ : MeasurableSpace M := borel M
+  have _ : BorelSpace M := ⟨rfl⟩
+  obtain ⟨g', hg', hS⟩ := h
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
+  let _ : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
+    instIsContMDiffRiemannianBundle g'
+  let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    instIsContinuousRiemannianBundle g'.toContinuousRiemannianMetric
+  rw [← sInf_weakYamabeQuotient_eq_of_mem_conformalClass (by omega) hg',
+    sInf_weakYamabeQuotient_eq_of_riemannianIsometry (WithMetric.riemannianIsometry g')]
+  exact sInf_weakYamabeQuotient_pos_of_scalarCurvature_pos hn fun x ↦ by
+    rw [← g'.scalarCurvature_def x]
+    exact (ContMDiffRiemannianMetric.hasPositiveScalarCurvature_iff g').1 hS x
 
 /-- **The positive case of the Yamabe trichotomy.** On a connected closed manifold of dimension
 `n > 2`, the Yamabe invariant `Y(M, [g])` of a smooth metric `g` is positive if and only if the
@@ -99,17 +127,7 @@ theorem sInf_weakYamabeQuotient_pos_iff_exists_mem_conformalClass_hasPositiveSca
       (ContMDiffRiemannianMetric.hasPositiveScalarCurvature_iff _).2 fun x ↦ ?_⟩
     rw [g.scalarCurvature_rescale_of_conformalLaplacian_eq_mul hφ_pos (hφ x)]
     exact mul_pos hlam (Real.rpow_pos_of_pos (hφ_pos x) _)
-  · rintro ⟨g', hg', hS⟩
-    let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
-    let _ : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
-      instIsContMDiffRiemannianBundle g'
-    let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-      instIsContinuousRiemannianBundle g'.toContinuousRiemannianMetric
-    rw [← sInf_weakYamabeQuotient_eq_of_mem_conformalClass (by omega) hg',
-      sInf_weakYamabeQuotient_eq_of_riemannianIsometry (WithMetric.riemannianIsometry g')]
-    exact sInf_weakYamabeQuotient_pos_of_scalarCurvature_pos hn fun x ↦ by
-      rw [← g'.scalarCurvature_def x]
-      exact (ContMDiffRiemannianMetric.hasPositiveScalarCurvature_iff g').1 hS x
+  · exact sInf_weakYamabeQuotient_pos_of_exists_mem_conformalClass_hasPositiveScalarCurvature hn
 
 /-! ### The smooth Yamabe invariant -/
 
@@ -132,6 +150,17 @@ theorem smoothYamabeInvariant_def :
         sInf (weakYamabeQuotient I '' {w : SobolevH1 I (WithMetric g) | w ≠ 0}) :=
   (rfl)
 
+/-- An upper bound `c` for the Yamabe invariants `Y(M, [g])` of all smooth metrics `g` bounds the
+smooth Yamabe invariant `σ(M)`. A closed manifold carries a smooth metric
+(`TauCeti.nonempty_contMDiffRiemannianMetric`), so the supremum is over a nonempty family. -/
+theorem smoothYamabeInvariant_le {c : ℝ}
+    (h : ∀ g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x),
+      sInf (weakYamabeQuotient I '' {w : SobolevH1 I (WithMetric g) | w ≠ 0}) ≤ c) :
+    smoothYamabeInvariant I M ≤ c :=
+  have := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := E)
+    (E := fun x : M ↦ TangentSpace I x)
+  ciSup_le h
+
 variable [I.Boundaryless]
 
 /-- On a closed manifold of dimension `n > 2`, the Yamabe invariants of the smooth metrics are
@@ -151,12 +180,31 @@ theorem sInf_weakYamabeQuotient_le_smoothYamabeInvariant (hn : 2 < finrank ℝ E
       smoothYamabeInvariant I M :=
   le_ciSup (bddAbove_range_sInf_weakYamabeQuotient hn) g
 
+/-- On a closed manifold of dimension `n > 2`, a number `c` is below the smooth Yamabe invariant
+`σ(M)` if and only if it is below the Yamabe invariant `Y(M, [g])` of some smooth metric `g`. -/
+theorem lt_smoothYamabeInvariant_iff (hn : 2 < finrank ℝ E) {c : ℝ} :
+    c < smoothYamabeInvariant I M ↔
+      ∃ g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x),
+        c < sInf (weakYamabeQuotient I '' {w : SobolevH1 I (WithMetric g) | w ≠ 0}) := by
+  refine ⟨fun hσ ↦ ?_, fun ⟨g, hg⟩ ↦
+    hg.trans_le (sInf_weakYamabeQuotient_le_smoothYamabeInvariant hn g)⟩
+  by_contra! h
+  exact (smoothYamabeInvariant_le h).not_gt hσ
+
 /-- **Aubin's bound for the smooth Yamabe invariant.** On a closed manifold of dimension `n > 2`,
 `σ(M) ≤ Y(Sⁿ) = n (n - 1) |Sⁿ| ^ (2 / n)`. -/
 theorem smoothYamabeInvariant_le_sphereYamabeConstant (hn : 2 < finrank ℝ E) :
     smoothYamabeInvariant I M ≤ sphereYamabeConstant (finrank ℝ E) :=
-  Real.iSup_le (fun _ ↦ sInf_weakYamabeQuotient_le_sphereYamabeConstant hn)
-    (sphereYamabeConstant_pos (by omega)).le
+  smoothYamabeInvariant_le fun _ ↦ sInf_weakYamabeQuotient_le_sphereYamabeConstant hn
+
+/-- A nonempty closed manifold of dimension `n > 2` carrying a smooth metric of positive scalar
+curvature has positive smooth Yamabe invariant `σ(M)`. -/
+theorem smoothYamabeInvariant_pos_of_hasPositiveScalarCurvature [Nonempty M]
+    (hn : 2 < finrank ℝ E) (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+    (hg : g.HasPositiveScalarCurvature) : 0 < smoothYamabeInvariant I M :=
+  (sInf_weakYamabeQuotient_pos_of_exists_mem_conformalClass_hasPositiveScalarCurvature hn
+    ⟨g, g.self_mem_conformalClass, hg⟩).trans_le
+      (sInf_weakYamabeQuotient_le_smoothYamabeInvariant hn g)
 
 /-- **The sign of the smooth Yamabe invariant.** A connected closed manifold of dimension `n > 2`
 has positive smooth Yamabe invariant `σ(M)` if and only if it carries a smooth metric of positive
@@ -165,21 +213,12 @@ theorem smoothYamabeInvariant_pos_iff [ConnectedSpace M] (hn : 2 < finrank ℝ E
     0 < smoothYamabeInvariant I M ↔
       ∃ g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x),
         g.HasPositiveScalarCurvature := by
-  constructor
-  · intro hσ
-    rcases isEmpty_or_nonempty (ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-      with hE | hE
-    · rw [smoothYamabeInvariant_def, Real.iSup_of_isEmpty] at hσ
-      exact (lt_irrefl 0 hσ).elim
-    obtain ⟨g, hg⟩ := exists_lt_of_lt_ciSup hσ
-    obtain ⟨g', -, hg'⟩ :=
-      (sInf_weakYamabeQuotient_pos_iff_exists_mem_conformalClass_hasPositiveScalarCurvature
-        hn).1 hg
-    exact ⟨g', hg'⟩
-  · rintro ⟨g, hg⟩
-    exact ((sInf_weakYamabeQuotient_pos_iff_exists_mem_conformalClass_hasPositiveScalarCurvature
-      hn).2 ⟨g, g.self_mem_conformalClass, hg⟩).trans_le
-        (sInf_weakYamabeQuotient_le_smoothYamabeInvariant hn g)
+  refine ⟨fun hσ ↦ ?_, fun ⟨g, hg⟩ ↦
+    smoothYamabeInvariant_pos_of_hasPositiveScalarCurvature hn g hg⟩
+  obtain ⟨g, hg⟩ := (lt_smoothYamabeInvariant_iff hn).1 hσ
+  obtain ⟨g', -, hg'⟩ :=
+    (sInf_weakYamabeQuotient_pos_iff_exists_mem_conformalClass_hasPositiveScalarCurvature hn).1 hg
+  exact ⟨g', hg'⟩
 
 end TauCeti.Yamabe
 

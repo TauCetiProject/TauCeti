@@ -17,9 +17,7 @@ preserves tangent inner products when `g` is installed as the `RiemannianBundle`
 (`TauCeti.WithMetric.riemannianIsometry`), or more generally whenever `M` carries an ambient
 `RiemannianBundle` whose inner product agrees pointwise with `g`
 (`TauCeti.WithMetric.riemannianIsometryOfInner`). Two pointwise-equal smooth metrics have
-isometric `WithMetric` copies (`TauCeti.WithMetric.riemannianIsometryOfInnerEq`). A
-diffeomorphism `Φ : M → N` is a Riemannian isometry from the copy of `M` carrying the pullback
-`Φ^* g` to the copy of `N` carrying `g` (`Diffeomorph.withMetricPullbackRiemannianIsometry`).
+isometric `WithMetric` copies (`TauCeti.WithMetric.riemannianIsometryOfInnerEq`).
 -/
 
 public section
@@ -126,46 +124,3 @@ def riemannianIsometryOfInnerEq : RiemannianIsometry I I (WithMetric g₁) (With
 end InnerEq
 
 end TauCeti.WithMetric
-
-namespace Diffeomorph
-
-open TauCeti TauCeti.WithMetric
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' 1 N] {n : ℕ∞ω}
-
-/-- A diffeomorphism `Φ : M → N` is a Riemannian isometry from the copy of `M` carrying the
-pulled-back metric `Φ^* g` to the copy of `N` carrying `g`. -/
-def withMetricPullbackRiemannianIsometry (Φ : M ≃ₘ^∞⟮I, I'⟯ N)
-    (g : ContMDiffRiemannianMetric I' n E' (fun y : N ↦ TangentSpace I' y))
-    (hΦ : ContMDiff I I' (n + 1) Φ) (hinj : ∀ x, Function.Injective (mfderiv I I' Φ x)) :
-    RiemannianIsometry I I' (WithMetric (g.pullback Φ hΦ hinj)) (WithMetric g) where
-  toDiffeomorph := (diffeomorph _ ∞).trans (Φ.trans (diffeomorph g ∞).symm)
-  inner_mfderiv' x v w := by
-    have hcoe : ⇑((diffeomorph (g.pullback Φ hΦ hinj) ∞).trans
-        (Φ.trans (diffeomorph g ∞).symm)) = toWithMetric g ∘ (Φ ∘ ofWithMetric) := by
-      ext y
-      simp
-    rw [hcoe, mfderiv_toWithMetric_comp_ofWithMetric_apply,
-      mfderiv_toWithMetric_comp_ofWithMetric_apply]
-    -- Both inner products are `g` at `Φ x` on the images of `v` and `w` under `dΦ`.
-    exact ((inner_toWithMetric g (Φ x.ofWithMetric) _ _).trans
-      (ContMDiffRiemannianMetric.pullback_inner g Φ hΦ hinj x.ofWithMetric v w).symm).trans
-      (inner_toWithMetric (g.pullback Φ hΦ hinj) x.ofWithMetric v w).symm
-
-/-- As a function, `Φ.withMetricPullbackRiemannianIsometry g hΦ hinj` is `Φ` read on the copies of
-`M` and `N`. -/
-@[simp]
-theorem withMetricPullbackRiemannianIsometry_apply (Φ : M ≃ₘ^∞⟮I, I'⟯ N)
-    (g : ContMDiffRiemannianMetric I' n E' (fun y : N ↦ TangentSpace I' y))
-    (hΦ : ContMDiff I I' (n + 1) Φ) (hinj : ∀ x, Function.Injective (mfderiv I I' Φ x))
-    (x : WithMetric (g.pullback Φ hΦ hinj)) :
-    Φ.withMetricPullbackRiemannianIsometry g hΦ hinj x = toWithMetric g (Φ x.ofWithMetric) := by
-  rw [← RiemannianIsometry.coe_toDiffeomorph]
-  simp [withMetricPullbackRiemannianIsometry]
-
-end Diffeomorph
