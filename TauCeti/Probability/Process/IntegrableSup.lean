@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.Probability.Process.LocalProperty
+import TauCeti.Algebra.Notation.Indicator
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -33,8 +34,8 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
   `τ` is the running supremum of the process at time `min t τ`.
 * `TauCeti.HasIntegrableSup.of_monotone`: a jointly measurable nonnegative real process with
   nondecreasing paths and integrable values has integrable supremum.
-* `TauCeti.HasIntegrableSup.integrable`: a process with integrable supremum is integrable at each
-  time.
+* `TauCeti.HasIntegrableSup.integrable`: a process with integrable supremum and almost everywhere
+  strongly measurable values is integrable at each time.
 * `MeasureTheory.Filtration.isStable_hasStronglyMeasurableSupProcess`,
   `MeasureTheory.Filtration.isStable_hasIntegrableSup`,
   `MeasureTheory.Filtration.isStable_hasLocallyIntegrableSup`: these properties are stable under
@@ -131,10 +132,10 @@ of its running supremum. -/
 theorem indicator (hX : HasStronglyMeasurableSupProcess X) {A : Set Ω} (hA : MeasurableSet A) :
     HasStronglyMeasurableSupProcess fun t ↦ A.indicator (X t) := by
   have h : (fun p : ι × Ω ↦ ⨆ s ≤ p.1, ‖A.indicator (X s) p.2‖ₑ) =
-      (Prod.snd ⁻¹' A).indicator fun p ↦ ⨆ s ≤ p.1, ‖X s p.2‖ₑ := by
+      Function.uncurry fun t ↦ A.indicator fun ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ := by
     ext ⟨t, ω⟩
     by_cases hω : ω ∈ A <;> simp [hω]
-  rw [hasStronglyMeasurableSupProcess_iff, h]
+  rw [hasStronglyMeasurableSupProcess_iff, h, Set.uncurry_indicator, Function.uncurry_def]
   exact StronglyMeasurable.indicator hX (measurable_snd hA)
 
 /-- Stopping a process at a measurable random time preserves the strong measurability of its running
@@ -143,9 +144,14 @@ theorem stoppedProcess [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
     [SecondCountableTopology ι] [BorelSpace ι] (hX : HasStronglyMeasurableSupProcess X)
     {τ : Ω → WithTop ι} (hτ : Measurable τ) :
     HasStronglyMeasurableSupProcess (stoppedProcess X τ) := by
-  simp only [hasStronglyMeasurableSupProcess_iff, biSup_eNorm_stoppedProcess]
-  exact StronglyMeasurable.uncurry_stoppedProcess (X := fun t ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ)
-    (hasStronglyMeasurableSupProcess_iff.1 hX) hτ
+  have h : (fun p : ι × Ω ↦ ⨆ s ≤ p.1, ‖MeasureTheory.stoppedProcess X τ s p.2‖ₑ) =
+      Function.uncurry
+        (MeasureTheory.stoppedProcess (fun t ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ) τ) := by
+    ext ⟨t, ω⟩
+    rw [biSup_eNorm_stoppedProcess, Function.uncurry_apply_pair, stoppedProcess_apply]
+  rw [hasStronglyMeasurableSupProcess_iff, h]
+  refine StronglyMeasurable.uncurry_stoppedProcess ?_ hτ
+  simpa only [Function.uncurry_def] using hasStronglyMeasurableSupProcess_iff.1 hX
 
 end HasStronglyMeasurableSupProcess
 

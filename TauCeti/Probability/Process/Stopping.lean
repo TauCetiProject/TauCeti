@@ -274,6 +274,14 @@ theorem stoppedProcess_apply {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
     (u : ι → Ω → E) (τ : Ω → WithTop ι) (i : ι) (ω : Ω) :
     stoppedProcess u τ i ω = u (min (i : WithTop ι) (τ ω)).untopA ω := rfl
 
+/-- The stopped value of a process restricted to a set of sample points is the restriction of its
+stopped value. -/
+theorem stoppedValue_indicator {ι Ω E : Type*} [Nonempty ι] [Zero E] (u : ι → Ω → E)
+    (τ : Ω → WithTop ι) (s : Set Ω) :
+    stoppedValue (fun i ↦ s.indicator (u i)) τ = s.indicator (stoppedValue u τ) := by
+  ext ω
+  by_cases hω : ω ∈ s <;> simp [stoppedValue, hω]
+
 /-- Two processes that agree on a path up to the random time `τ ω` have equal stopped values
 on that path. -/
 theorem stoppedProcess_congr {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
@@ -291,8 +299,13 @@ theorem StronglyMeasurable.uncurry_stoppedProcess {ι Ω E : Type*} [LinearOrder
     [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
     [BorelSpace ι] {_ : MeasurableSpace Ω} [TopologicalSpace E] {X : ι → Ω → E}
     {τ : Ω → WithTop ι} (hX : StronglyMeasurable (Function.uncurry X)) (hτ : Measurable τ) :
-    StronglyMeasurable (Function.uncurry (stoppedProcess X τ)) :=
-  hX.comp_measurable
+    StronglyMeasurable (Function.uncurry (stoppedProcess X τ)) := by
+  have h : Function.uncurry (stoppedProcess X τ) =
+      Function.uncurry X ∘ fun p ↦ ((min (p.1 : WithTop ι) (τ p.2)).untopA, p.2) := by
+    ext ⟨t, ω⟩
+    simp only [Function.uncurry_apply_pair, Function.comp_apply, stoppedProcess_apply]
+  rw [h]
+  exact hX.comp_measurable
     ((measurable_fst.withTop_coe.min (hτ.comp measurable_snd)).untopA.prodMk measurable_snd)
 
 /-- Before a deterministic time `j`, stopping at `min j τ` is the same as stopping at `τ`. -/

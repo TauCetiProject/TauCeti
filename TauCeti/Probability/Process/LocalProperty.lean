@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 public import TauCeti.Probability.Process.Progressive
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.Stopping
+import TauCeti.Algebra.Notation.Indicator
 
 /-!
 # Adapted representatives of local processes and filtration enlargement
@@ -274,8 +275,9 @@ theorem isStable_stronglyMeasurable_uncurry
     {mΩ : MeasurableSpace Ω} [TopologicalSpace E] [Zero E] (ℱ : Filtration ι mΩ) :
     IsStable ℱ (fun X : ι → Ω → E ↦ StronglyMeasurable (Function.uncurry X)) := by
   intro X hX τ hτ
-  exact StronglyMeasurable.uncurry_stoppedProcess
-    (hX.indicator (measurable_snd (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥)))) hτ.measurable'
+  refine StronglyMeasurable.uncurry_stoppedProcess ?_ hτ.measurable'
+  rw [Set.uncurry_indicator]
+  exact hX.indicator (measurable_snd (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥)))
 
 /-- Almost-sure path continuity is stable under native indicator-stopping. -/
 theorem isStable_ae_continuous

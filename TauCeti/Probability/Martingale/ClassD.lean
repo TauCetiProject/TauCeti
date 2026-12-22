@@ -205,13 +205,15 @@ theorem IsClassD.isClassDL (h : IsClassD X ℱ μ) : IsClassDL X ℱ μ := fun _
 /-! ### Algebraic operations, stopping and domination -/
 
 /-- The opposite of a process of class D is of class D. -/
-protected theorem IsClassD.neg (hX : IsClassD X ℱ μ) : IsClassD (-X) ℱ μ :=
-  hX.uniformIntegrable.neg
+protected theorem IsClassD.neg (hX : IsClassD X ℱ μ) : IsClassD (-X) ℱ μ := by
+  simp only [isClassD_iff, stoppedValue_neg]
+  simpa only [Pi.neg_def] using hX.uniformIntegrable.neg
 
 /-- The difference of two processes of class D is of class D. -/
 protected theorem IsClassD.sub (hX : IsClassD X ℱ μ) (hY : IsClassD Y ℱ μ) :
-    IsClassD (X - Y) ℱ μ :=
-  hX.uniformIntegrable.sub hY.uniformIntegrable
+    IsClassD (X - Y) ℱ μ := by
+  simp only [isClassD_iff, stoppedValue_sub]
+  simpa only [Pi.sub_def] using hX.uniformIntegrable.sub hY.uniformIntegrable
 
 /-- The sum of two processes of class D is of class D. -/
 protected theorem IsClassD.add (hX : IsClassD X ℱ μ) (hY : IsClassD Y ℱ μ) :
@@ -219,13 +221,16 @@ protected theorem IsClassD.add (hX : IsClassD X ℱ μ) (hY : IsClassD Y ℱ μ)
   simpa only [sub_neg_eq_add] using hX.sub hY.neg
 
 /-- The opposite of a process of class DL is of class DL. -/
-protected theorem IsClassDL.neg (hX : IsClassDL X ℱ μ) : IsClassDL (-X) ℱ μ := fun T ↦
-  (hX.uniformIntegrable T).neg
+protected theorem IsClassDL.neg (hX : IsClassDL X ℱ μ) : IsClassDL (-X) ℱ μ := by
+  simp only [isClassDL_iff, stoppedValue_neg]
+  exact fun T ↦ by simpa only [Pi.neg_def] using (hX.uniformIntegrable T).neg
 
 /-- The difference of two processes of class DL is of class DL. -/
 protected theorem IsClassDL.sub (hX : IsClassDL X ℱ μ) (hY : IsClassDL Y ℱ μ) :
-    IsClassDL (X - Y) ℱ μ := fun T ↦
-  (hX.uniformIntegrable T).sub (hY.uniformIntegrable T)
+    IsClassDL (X - Y) ℱ μ := by
+  simp only [isClassDL_iff, stoppedValue_sub]
+  exact fun T ↦ by
+    simpa only [Pi.sub_def] using (hX.uniformIntegrable T).sub (hY.uniformIntegrable T)
 
 /-- The sum of two processes of class DL is of class DL. -/
 protected theorem IsClassDL.add (hX : IsClassDL X ℱ μ) (hY : IsClassDL Y ℱ μ) :
@@ -235,24 +240,26 @@ protected theorem IsClassDL.add (hX : IsClassDL X ℱ μ) (hY : IsClassDL Y ℱ 
 /-- A process indistinguishable from a process of class D is of class D. -/
 protected theorem IsClassD.congr (hX : IsClassD X ℱ μ) (h : ∀ᵐ ω ∂μ, ∀ t, X t ω = Y t ω) :
     IsClassD Y ℱ μ :=
-  hX.uniformIntegrable.ae_eq fun _ ↦ h.mono fun _ hω ↦ hω _
+  hX.uniformIntegrable.ae_eq fun _ ↦ h.mono fun _ hω ↦ by simp only [stoppedValue, hω]
 
 /-- A process indistinguishable from a process of class DL is of class DL. -/
 protected theorem IsClassDL.congr (hX : IsClassDL X ℱ μ) (h : ∀ᵐ ω ∂μ, ∀ t, X t ω = Y t ω) :
     IsClassDL Y ℱ μ := fun T ↦
-  (hX.uniformIntegrable T).ae_eq fun _ ↦ h.mono fun _ hω ↦ hω _
+  (hX.uniformIntegrable T).ae_eq fun _ ↦ h.mono fun _ hω ↦ by simp only [stoppedValue, hω]
 
 /-- Restricting a process of class D to a measurable set of sample points gives a process of
 class D. -/
 protected theorem IsClassD.indicator (hX : IsClassD X ℱ μ) {A : Set Ω} (hA : MeasurableSet A) :
-    IsClassD (fun t ↦ A.indicator (X t)) ℱ μ :=
-  hX.uniformIntegrable.indicator hA.nullMeasurableSet
+    IsClassD (fun t ↦ A.indicator (X t)) ℱ μ := by
+  simpa only [isClassD_iff, stoppedValue_indicator] using
+    hX.uniformIntegrable.indicator hA.nullMeasurableSet
 
 /-- Restricting a process of class DL to a measurable set of sample points gives a process of
 class DL. -/
 protected theorem IsClassDL.indicator (hX : IsClassDL X ℱ μ) {A : Set Ω}
-    (hA : MeasurableSet A) : IsClassDL (fun t ↦ A.indicator (X t)) ℱ μ := fun T ↦
-  (hX.uniformIntegrable T).indicator hA.nullMeasurableSet
+    (hA : MeasurableSet A) : IsClassDL (fun t ↦ A.indicator (X t)) ℱ μ := by
+  simpa only [isClassDL_iff, stoppedValue_indicator] using fun T ↦
+    (hX.uniformIntegrable T).indicator hA.nullMeasurableSet
 
 /-- A process of class D is a uniformly integrable family of random variables. -/
 theorem IsClassD.uniformIntegrable_self (hX : IsClassD X ℱ μ) : UniformIntegrable X 1 μ := by
@@ -341,13 +348,15 @@ variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [
 theorem IsClassD.mono_eNorm (hX : IsClassD X ℱ μ) (hY : IsStronglyProgressive ℱ Y)
     (h : ∀ᵐ ω ∂μ, ∀ t, ‖Y t ω‖ₑ ≤ ‖X t ω‖ₑ) : IsClassD Y ℱ μ :=
   hX.uniformIntegrable.ae_mono (fun τ ↦ ((stronglyMeasurable_stoppedValue_of_le hY τ.property.1
-    τ.property.2.choose_spec).mono (ℱ.le _)).aestronglyMeasurable) fun _ ↦ h.mono fun _ hω ↦ hω _
+    τ.property.2.choose_spec).mono (ℱ.le _)).aestronglyMeasurable) fun τ ↦ h.mono fun ω hω ↦ by
+      simpa only [stoppedValue] using hω (τ.val ω).untopA
 
 /-- A progressive process dominated in norm by a process of class DL is of class DL. -/
 theorem IsClassDL.mono_eNorm (hX : IsClassDL X ℱ μ) (hY : IsStronglyProgressive ℱ Y)
     (h : ∀ᵐ ω ∂μ, ∀ t, ‖Y t ω‖ₑ ≤ ‖X t ω‖ₑ) : IsClassDL Y ℱ μ := fun T ↦
   (hX.uniformIntegrable T).ae_mono (fun τ ↦ ((stronglyMeasurable_stoppedValue_of_le hY
-    τ.property.1 τ.property.2).mono (ℱ.le _)).aestronglyMeasurable) fun _ ↦ h.mono fun _ hω ↦ hω _
+    τ.property.1 τ.property.2).mono (ℱ.le _)).aestronglyMeasurable) fun τ ↦ h.mono fun ω hω ↦ by
+      simpa only [stoppedValue] using hω (τ.val ω).untopA
 
 /-- A progressive process is of class D if and only if its norm is. -/
 theorem isClassD_iff_norm (hX : IsStronglyProgressive ℱ X) :
@@ -377,8 +386,8 @@ theorem isClassDL_of_integrable_biSup_eNorm (hX : IsStronglyProgressive ℱ X)
     (h : ∀ t, Integrable (fun ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ) μ) : IsClassDL X ℱ μ := fun T ↦
   uniformIntegrable_of_eNorm_le_of_integrable (h T)
     (fun τ ↦ ((stronglyMeasurable_stoppedValue_of_le hX τ.property.1 τ.property.2).mono
-      (ℱ.le _)).aestronglyMeasurable) fun τ ω ↦
-    le_iSup₂ (f := fun s (_ : s ≤ T) ↦ ‖X s ω‖ₑ) (τ.val ω).untopA
+      (ℱ.le _)).aestronglyMeasurable) fun τ ω ↦ by
+    simpa only [stoppedValue] using le_iSup₂ (f := fun s (_ : s ≤ T) ↦ ‖X s ω‖ₑ) (τ.val ω).untopA
       (WithTop.untopA_le (τ.property.2 ω))
 
 /-- A progressive process whose supremum over all times is integrable is of class D. -/
@@ -386,8 +395,8 @@ theorem isClassD_of_integrable_iSup_eNorm (hX : IsStronglyProgressive ℱ X)
     (h : Integrable (fun ω ↦ ⨆ t, ‖X t ω‖ₑ) μ) : IsClassD X ℱ μ :=
   uniformIntegrable_of_eNorm_le_of_integrable h
     (fun τ ↦ ((stronglyMeasurable_stoppedValue_of_le hX τ.property.1
-      τ.property.2.choose_spec).mono (ℱ.le _)).aestronglyMeasurable) fun τ ω ↦
-    le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA
+      τ.property.2.choose_spec).mono (ℱ.le _)).aestronglyMeasurable) fun τ ω ↦ by
+    simpa only [stoppedValue] using le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA
 
 /-- A progressive process with integrable supremum is of class DL. -/
 theorem HasIntegrableSup.isClassDL (hX : HasIntegrableSup X μ)
@@ -405,14 +414,15 @@ section Localization
 variable {ι : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   {X : ι → Ω → E} {ℱ : Filtration ι mΩ}
 
-/-- Being locally of class D and being locally of class DL are the same property: stopping moreover
-at deterministic times increasing to infinity turns class DL into class D. -/
+/-- When `atTop` is countably generated, being locally of class D and being locally of class DL are
+the same property. -/
 theorem locally_isClassD_iff_locally_isClassDL [(atTop : Filter ι).IsCountablyGenerated] :
     Locally (IsClassD · ℱ μ) ℱ X μ ↔ Locally (IsClassDL · ℱ μ) ℱ X μ := by
   refine ⟨Locally.mono fun _ h ↦ h.isClassDL, fun hX ↦ ?_⟩
   obtain _ | _ := topOrderOrNoTopOrder ι
   · exact hX.mono fun _ h ↦ h.isClassD
   have := NoTopOrder.to_noMaxOrder ι
+  -- Stopping moreover at deterministic times increasing to infinity turns class DL into class D.
   obtain ⟨v, hv, hv_top⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
   have hτ := (isLocalizingSequence_coe ℱ μ hv hv_top).min hX.isLocalizingSequence_localSeq
   refine locally_iff_stopIndicator.2 ⟨_, hτ, fun n ↦ ?_⟩
