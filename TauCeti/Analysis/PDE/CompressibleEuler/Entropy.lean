@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.Deriv.Prod
-import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.ODE.BoundedSlab
 
 /-!
@@ -35,6 +34,13 @@ namespace TauCeti.CompressibleEuler.EquationOfState.IsSolution
 variable {n : ℕ} {e : EquationOfState}
   {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
 
+private theorem entropy_transport {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    (h : e.IsSolution D U) (q : ℝ × EuclideanSpace ℝ (Fin n)) (hq : q ∈ D) :
+    fderivWithin ℝ (fun r ↦ (U r).2.2) D q (1, (U q).2.1) = 0 := by
+  have hd := h.contDiffOn.differentiableOn one_ne_zero q hq
+  rw [fderivWithin_snd_apply (h.uniqueDiffOn q hq) hd.snd,
+    fderivWithin_snd_apply (h.uniqueDiffOn q hq) hd, h.entropy q hq]
+
 /-- Entropy takes the same value at any two times on a material curve in the solution
 region. The curve may include endpoints on the boundary of the region. -/
 theorem entropy_eq_of_material_curve {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
@@ -43,11 +49,8 @@ theorem entropy_eq_of_material_curve {D : Set (ℝ × EuclideanSpace ℝ (Fin n)
     (hx : ∀ t ∈ I, HasDerivWithinAt x (U (t, x t)).2.1 I t)
     {a b : ℝ} (ha : a ∈ I) (hb : b ∈ I) :
     (U (a, x a)).2.2 = (U (b, x b)).2.2 := by
-  refine hI.eq_of_hasDerivWithinAt_zero (f := fun t ↦ (U (t, x t)).2.2) ?_ ha hb
-  intro t ht
-  have hd := (h.contDiffOn.differentiableOn one_ne_zero _ (hxD t ht)).hasFDerivWithinAt
-  rw [← h.entropy _ (hxD t ht)]
-  exact hd.snd.snd.comp_hasDerivWithinAt t ((hasDerivWithinAt_id t I).prodMk (hx t ht)) hxD
+  exact (h.contDiffOn.snd.snd.differentiableOn one_ne_zero).eq_of_material_curve
+    (v := fun q ↦ (U q).2.1) h.entropy_transport hI hxD hx ha hb
 
 /-- Through every point of a closed slab with bounded velocity there is a material curve
 defined throughout the slab, along which entropy equals its value at the given point. -/
@@ -61,13 +64,9 @@ theorem exists_material_curve_of_mem_slab {D : Set (ℝ × EuclideanSpace ℝ (F
   obtain ⟨M, hM⟩ := hbdd
   have hv := (h.contDiffOn.snd.fst.mono hsub).locallyLipschitzOn
     ((convex_Icc a b).prod convex_univ)
-  obtain ⟨x, hy, hx⟩ := hv.exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded
-    ht₀ M.toNNReal
+  exact hv.exists_material_curve_of_mem_slab (h.contDiffOn.snd.snd.differentiableOn one_ne_zero)
+    h.entropy_transport hsub ht₀ M.toNNReal
     (fun t ht z ↦ (hM (t, z) ⟨ht, mem_univ _⟩).trans (Real.le_coe_toNNReal _)) y
-  refine ⟨x, hy, hx, fun t ht ↦ ?_⟩
-  rw [← hy]
-  exact h.entropy_eq_of_material_curve isPreconnected_Icc
-    (fun u hu ↦ hsub ⟨hu, mem_univ _⟩) hx ht ht₀
 
 /-- Constant initial entropy propagates throughout a half-open slab if the velocity
 is bounded on each closed subslab starting at the initial time. -/
