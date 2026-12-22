@@ -132,3 +132,35 @@ theorem exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball
       (fun z hz ↦ hbound f M hf hM z (ball_subset_closedBall (hsub hz)))).trans_eq (by ring)
 
 end TauCeti
+
+namespace Complex
+
+/-- A boundary bound on a nonempty sphere is nonnegative. -/
+theorem nonneg_of_forall_mem_sphere_norm_le {E : Type*} [SeminormedAddCommGroup E]
+    (H : ℂ → E) {ρ M : ℝ} (hρ : 0 ≤ ρ)
+    (hM : ∀ z ∈ Metric.sphere (0 : ℂ) ρ, ‖H z‖ ≤ M) : 0 ≤ M := by
+  refine (norm_nonneg (H (ρ : ℂ))).trans (hM (ρ : ℂ) ?_)
+  rw [mem_sphere_zero_iff_norm, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hρ]
+
+/-- A Cauchy boundary bound controls each Banach-valued Taylor term on a smaller disc. -/
+theorem norm_taylorCoeff_smul_pow_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    (H : ℂ → E) (ρ M r : ℝ) (hρ : 0 < ρ)
+    (hH : DiffContOnCl ℂ H (Metric.ball (0 : ℂ) ρ))
+    (hM : ∀ z ∈ Metric.sphere (0 : ℂ) ρ, ‖H z‖ ≤ M)
+    (n : ℕ) (q : ℂ) (hq : ‖q‖ ≤ r) :
+    ‖((n.factorial : ℂ)⁻¹ * q ^ n) • iteratedDeriv n H 0‖ ≤ M * (r / ρ) ^ n := by
+  have hc := norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hρ hH hM
+  have hM0 := nonneg_of_forall_mem_sphere_norm_le H hρ.le hM
+  have hr : 0 ≤ r := (norm_nonneg q).trans hq
+  have hfac : (0 : ℝ) < n.factorial := by positivity
+  calc
+    _ = ‖iteratedDeriv n H 0‖ / n.factorial * ‖q‖ ^ n := by
+      simp only [norm_smul, norm_mul, norm_inv, Complex.norm_natCast, norm_pow]
+      ring
+    _ ≤ (n.factorial * M / ρ ^ n) / n.factorial * r ^ n := by gcongr
+    _ = M * (r / ρ) ^ n := by
+      rw [div_pow]
+      field_simp [ne_of_gt hfac, ne_of_gt hρ]
+
+end Complex

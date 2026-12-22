@@ -1169,3 +1169,15 @@ for every real `t`, both sides being `0` for `t = 0`. -/
 theorem Real.neg_one_div_I_mul (t : ℝ) :
     -1 / (Complex.I * (t : ℂ)) = Complex.I * ↑t⁻¹ := by
   simp [div_eq_mul_inv, mul_comm]
+
+namespace Complex
+
+/-- The sum of the absolute real and imaginary parts is at most `√2` times the norm. -/
+theorem abs_re_add_abs_im_le_sqrt_two_mul_norm (z : ℂ) :
+    |z.re| + |z.im| ≤ Real.sqrt 2 * ‖z‖ := by
+  rw [← sq_le_sq₀ (by positivity) (by positivity)]
+  rw [mul_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), Complex.sq_norm,
+    Complex.normSq_apply]
+  nlinarith [sq_nonneg (|z.re| - |z.im|), sq_abs z.re, sq_abs z.im]
+
+end Complex

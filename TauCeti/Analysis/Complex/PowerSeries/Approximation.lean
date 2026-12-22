@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
+public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
@@ -137,3 +139,56 @@ theorem Differentiable.exists_polynomial_norm_sub_lt {f : ℂ → ℂ} (hf : Dif
       FormalMultilinearSeries.apply_eq_pow_smul_coeff, smul_eq_mul, mul_comm]
   rw [hq_eval]
   simpa [zero_add, dist_eq_norm, norm_sub_rev] using hN z (hKsub hz)
+
+namespace TauCeti
+
+noncomputable section
+
+open scoped BigOperators
+
+/-- Uniform Taylor remainder on a smaller disk, including the empty partial sum. -/
+theorem norm_sub_taylor_partialSum_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    (H : ℂ → E) (ρ M r : ℝ)
+    (hH : DiffContOnCl ℂ H (Metric.ball (0 : ℂ) ρ))
+    (hM : ∀ z ∈ Metric.sphere (0 : ℂ) ρ, ‖H z‖ ≤ M)
+    (hrρ : r < ρ) (N : ℕ) (q : ℂ) (hq : ‖q‖ ≤ r) :
+    ‖H q - ∑ n ∈ Finset.range N,
+      ((n.factorial : ℂ)⁻¹ * q ^ n) • iteratedDeriv n H 0‖ ≤
+      M * (r / ρ) ^ N / (1 - r / ρ) := by
+  have hr : 0 ≤ r := (norm_nonneg q).trans hq
+  have hρ : 0 < ρ := hr.trans_lt hrρ
+  have hM0 := Complex.nonneg_of_forall_mem_sphere_norm_le H hρ.le hM
+  let a : ℕ → E := fun n ↦
+    ((n.factorial : ℂ)⁻¹ * q ^ n) • iteratedDeriv n H 0
+  have hqρ : ‖q‖ < ρ := hq.trans_lt hrρ
+  have hqball : q ∈ Metric.ball (0 : ℂ) ρ := by
+    exact mem_ball_zero_iff.mpr hqρ
+  have hseries : HasSum a (H q) := by
+    have hs := Complex.hasSum_taylorSeries_on_ball hH.differentiableOn hqball
+    refine hs.congr_fun fun n ↦ ?_
+    simp only [a, sub_zero, smul_smul]
+  have htail : HasSum (fun n ↦ a (n + N))
+      (H q - ∑ n ∈ Finset.range N, a n) :=
+    (hasSum_nat_add_iff' N).2 hseries
+  have ht0 : 0 ≤ r / ρ := div_nonneg hr hρ.le
+  have ht1 : r / ρ < 1 := (div_lt_one hρ).2 hrρ
+  have hgeom : HasSum (fun n : ℕ ↦ M * (r / ρ) ^ N * (r / ρ) ^ n)
+      (M * (r / ρ) ^ N / (1 - r / ρ)) := by
+    simpa [div_eq_mul_inv, mul_assoc] using
+      (hasSum_geometric_of_lt_one ht0 ht1).mul_left (M * (r / ρ) ^ N)
+  have hterm (k : ℕ) : ‖a k‖ ≤ M * (r / ρ) ^ k :=
+    Complex.norm_taylorCoeff_smul_pow_le H ρ M r hρ hH hM k q hq
+  have htail_bound : ‖H q - ∑ n ∈ Finset.range N, a n‖ ≤
+      M * (r / ρ) ^ N / (1 - r / ρ) := by
+    apply htail.norm_le_of_bounded hgeom
+    intro n
+    refine (hterm (n + N)).trans_eq ?_
+    rw [pow_add]
+    ring
+  simpa [a] using htail_bound
+
+
+end
+
+end TauCeti

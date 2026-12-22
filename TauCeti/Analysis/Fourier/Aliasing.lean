@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -178,5 +179,77 @@ theorem sampleDFT_eq_of_band {N : ℕ} [NeZero N] (f : ℝ → ℂ)
     omega
   have h := (hasSum_sampleDFT_and_norm_sub_le (N := N) f hf hs k).1
   simpa using h.unique (hasSum_single 0 hzero)
+
+private lemma alias_neg_eq_zero
+    (c : ℤ → ℂ) (N k : ℕ) (hk : k < N)
+    (hcoeff_neg : ∀ {n : ℤ}, n < 0 → c n = 0)
+    (l : ℤ) (hl : l < 0) :
+    (if l = 0 then 0 else
+      ‖c ((k : ℤ) + l * N)‖) = 0 := by
+  rw [ite_eq_right (ne_of_lt hl), hcoeff_neg, norm_zero]
+  have hl1 : l ≤ -1 := by omega
+  have hmul : l * (N : ℤ) ≤ -1 * N :=
+    mul_le_mul_of_nonneg_right hl1 (by positivity)
+  have hkz : (k : ℤ) < N := by exact_mod_cast hk
+  omega
+
+private lemma tsum_alias_error_le_geometric (err : ℤ → ℝ) (C p : ℝ)
+    (hp0 : 0 ≤ p) (hp1 : p < 1) (hzero : err 0 = 0)
+    (hneg : ∀ l : ℤ, l < 0 → err l = 0) (hnonneg : ∀ l, 0 ≤ err l)
+    (hbound : ∀ n : ℕ, err ((n + 1 : ℕ) : ℤ) ≤ C * p ^ n) :
+    (∑' l : ℤ, err l) ≤ C / (1 - p) := by
+  have hmajor : Summable fun n : ℕ ↦ C * p ^ n :=
+    (summable_geometric_of_lt_one hp0 hp1).mul_left C
+  have htail : Summable fun n : ℕ ↦ err ((n + 1 : ℕ) : ℤ) :=
+    hmajor.of_nonneg_of_le (fun n ↦ hnonneg _) hbound
+  have hnat : Summable fun n : ℕ ↦ err (n : ℤ) := by
+    apply (summable_nat_add_iff (f := fun n : ℕ ↦ err (n : ℤ)) 1).1
+    simpa only [Nat.cast_add, Nat.cast_one] using htail
+  have hneg_succ (n : ℕ) : err (-((n : ℤ) + 1)) = 0 := hneg _ (by omega)
+  have hsneg : HasSum (fun n : ℕ ↦ err (-((n : ℤ) + 1))) 0 := by
+    simpa only [hneg_succ] using (hasSum_zero : HasSum (fun _ : ℕ ↦ (0 : ℝ)) 0)
+  have hreindex : (∑' l : ℤ, err l) = ∑' n : ℕ, err (n : ℤ) := by
+    simpa only [add_zero] using (hnat.hasSum.of_nat_of_neg_add_one hsneg).tsum_eq
+  rw [hreindex, tsum_eq_zero_add' htail]
+  simp only [Nat.cast_zero, hzero, zero_add]
+  calc
+    _ ≤ ∑' n : ℕ, C * p ^ n := htail.tsum_le_tsum hbound hmajor
+    _ = C * ∑' n : ℕ, p ^ n :=
+      (summable_geometric_of_lt_one hp0 hp1).tsum_mul_left C
+    _ = C / (1 - p) := by
+      rw [tsum_geometric_of_lt_one hp0 hp1]
+      ring
+
+/-- Geometric decay of nonnegative coefficients bounds the nonzero aliases of an integer
+sequence. -/
+theorem tsum_norm_alias_le_geometric (c : ℤ → ℂ) (A : ℕ → ℂ) (M q : ℝ)
+    (N k : ℕ) (hq0 : 0 ≤ q) (hq1 : q < 1) (hk : k < N)
+    (hcoeff_nat : ∀ n : ℕ, c n = A n)
+    (hcoeff_neg : ∀ {n : ℤ}, n < 0 → c n = 0)
+    (hA_bound : ∀ n : ℕ, ‖A n‖ ≤ M * q ^ n) :
+    (∑' l : ℤ, if l = 0 then 0 else
+      ‖c ((k : ℤ) + l * N)‖) ≤
+      M * q ^ (k + N) / (1 - q ^ N) := by
+  let err : ℤ → ℝ := fun l ↦ if l = 0 then 0 else
+    ‖c ((k : ℤ) + l * N)‖
+  have hN0 : N ≠ 0 := Nat.ne_of_gt ((Nat.zero_le k).trans_lt hk)
+  have hM0 : 0 ≤ M := (norm_nonneg (A 0)).trans (by simpa only [pow_zero, mul_one]
+    using (hA_bound 0))
+  have herr_neg (l : ℤ) (hl : l < 0) : err l = 0 :=
+    alias_neg_eq_zero c N k hk hcoeff_neg l hl
+  have hqN0 : 0 ≤ q ^ N := pow_nonneg hq0 N
+  have hqN1 : q ^ N < 1 := pow_lt_one₀ hq0 hq1 hN0
+  have herr_succ (n : ℕ) : err ((n + 1 : ℕ) : ℤ) ≤ M * q ^ (k + N) * (q ^ N) ^ n := by
+    simp only [err]
+    split
+    · positivity
+    · have hindex : (k : ℤ) + ((n + 1 : ℕ) : ℤ) * N = ((k + (n + 1) * N : ℕ) : ℤ) := by
+        push_cast; ring
+      rw [hindex, hcoeff_nat]
+      refine (hA_bound (k + (n + 1) * N)).trans_eq ?_
+      rw [show k + (n + 1) * N = (k + N) + N * n by ring, pow_add, pow_mul]
+      ring
+  exact tsum_alias_error_le_geometric err (M * q ^ (k + N)) (q ^ N) hqN0 hqN1
+    (by simp [err]) herr_neg (fun l ↦ by simp only [err]; positivity) herr_succ
 
 end TauCeti
