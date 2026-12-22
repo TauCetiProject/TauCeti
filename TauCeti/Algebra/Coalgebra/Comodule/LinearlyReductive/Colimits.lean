@@ -34,10 +34,10 @@ colimits, because then they preserve surjections.
 
 * `TauCeti.ComoduleCat.fixedFunctorRetract`: the functor of invariants as a retract of the
   forgetful functor to `k`-modules.
-* `TauCeti.ComoduleCat.preservesColimitsOfSize_fixedFunctor`: the functor of invariants preserves
-  colimits.
-* `TauCeti.ComoduleCat.preservesFiniteColimits_fixedFunctor`: it preserves finite colimits, for
-  comodules in every universe.
+* `TauCeti.ComoduleCat.preservesColimitsOfSize_fixedFunctor_of_isLinearlyReductive`: the functor of
+  invariants preserves colimits.
+* `TauCeti.ComoduleCat.preservesFiniteColimits_fixedFunctor_of_isLinearlyReductive`: it preserves
+  finite colimits, for comodules in every universe.
 * `TauCeti.Coalgebra.isLinearlyReductive_iff_preservesFiniteColimits_fixedFunctor`: linear
   reductivity of a commutative Hopf algebra as right exactness of the functor of invariants.
 
@@ -95,7 +95,7 @@ theorem coe_fixedFunctorRetract_r_app_hom_apply (M : ComoduleCat.{u, v, w} k H) 
 
 include hH in
 /-- **The invariants of a linearly reductive bialgebra preserve colimits.** -/
-theorem preservesColimitsOfSize_fixedFunctor :
+theorem preservesColimitsOfSize_fixedFunctor_of_isLinearlyReductive :
     PreservesColimitsOfSize.{a, b} (fixedFunctor.{u, v, max v w} k H) where
   preservesColimitsOfShape {J} _ :=
     have := (cofreeAdjunction.{u, v, w} k H).leftAdjoint_preservesColimits
@@ -106,7 +106,7 @@ theorem preservesColimitsOfSize_fixedFunctor :
 include hH in
 /-- The invariants of a linearly reductive bialgebra preserve finite colimits, for comodules in
 every universe. -/
-theorem preservesFiniteColimits_fixedFunctor :
+theorem preservesFiniteColimits_fixedFunctor_of_isLinearlyReductive :
     PreservesFiniteColimits (fixedFunctor.{u, v, w} k H) :=
   ObjectProperty.preservesFiniteColimits.prop_of_retract (fixedFunctorRetract hH)
     (inferInstanceAs (PreservesFiniteColimits
@@ -127,7 +127,7 @@ theorem isLinearlyReductive_iff_preservesFiniteColimits_fixedFunctor {k : Type u
     {H : Type v} [CommRing H] [HopfAlgebra k H] :
     IsLinearlyReductive.{u, v, u} k H ↔
       PreservesFiniteColimits (fixedFunctor.{u, v, u} k H) := by
-  refine ⟨fun hH ↦ preservesFiniteColimits_fixedFunctor hH, fun _ ↦ ?_⟩
+  refine ⟨fun hH ↦ preservesFiniteColimits_fixedFunctor_of_isLinearlyReductive hH, fun _ ↦ ?_⟩
   refine isLinearlyReductive_iff_forall_fixedMap_surjective_of_surjective.2
     fun M N f hf ↦ ?_
   let g : ComoduleCat.of k H M ⟶ ComoduleCat.of k H N := f.hom
