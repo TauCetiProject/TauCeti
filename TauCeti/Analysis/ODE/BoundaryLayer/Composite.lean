@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Topology.Order.OpenInterval
 
 /-!
 # The first-order composite approximation of a boundary layer problem
@@ -186,8 +187,8 @@ theorem abs_sub_firstOrderComposite_le {α A₀ A₁ : ℝ} {a b f : ℝ → ℝ
   have h0I : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
   have h1I : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
   -- the reduced solution is `C²` on an open `J ⊇ [0, 1]`, where it solves `a u₀' + b u₀ = f`
-  obtain ⟨J, hJ, hJc, hIJ, haJ⟩ := exists_isOpen_ordConnected_Icc_subset_ne_zero ha.continuous
-    fun x hx ↦ (hα.trans_le (haα x hx)).ne'
+  obtain ⟨J, hJ, hJc, hIJ, haJ⟩ := isPreconnected_Icc.exists_isOpen_ordConnected_between
+    (isOpen_ne_fun ha.continuous continuous_const) fun x hx ↦ (hα.trans_le (haα x hx)).ne'
   have hu₀ : ContDiffOn ℝ 2 (outerCoeff a b f A₁ 0) J := by
     exact_mod_cast contDiffOn_outerCoeff (β := A₁) (m := 1) (k := 0) hJ hJc (hIJ h1I) haJ
       (by simpa using ha.contDiffOn) (by simpa using hb.contDiffOn) (by simpa using hf.contDiffOn)

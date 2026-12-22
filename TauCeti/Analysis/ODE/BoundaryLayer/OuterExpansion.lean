@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.ODE.ScalarLinear.TerminalValue
+import TauCeti.Topology.Order.OpenInterval
 
 /-!
 # The outer expansion of a two-point boundary value problem
@@ -181,18 +182,6 @@ theorem mul_deriv_outerCoeff_succ_add (hJ : IsOpen J) (hJc : J.OrdConnected) (h1
 
 end OpenInterval
 
-/-- An open, order-connected `J ⊇ [0, 1]` on which a continuous `a` that does not vanish on `[0, 1]`
-still does not vanish: the connected component of `{x | a x ≠ 0}` containing `1`. This is the
-setting of `TauCeti.contDiffOn_outerCoeff` and `TauCeti.mul_deriv_outerCoeff_zero_add`. -/
-theorem exists_isOpen_ordConnected_Icc_subset_ne_zero (ha : Continuous a)
-    (ha0 : ∀ x ∈ Icc (0 : ℝ) 1, a x ≠ 0) :
-    ∃ J : Set ℝ, IsOpen J ∧ J.OrdConnected ∧ Icc 0 1 ⊆ J ∧ ∀ x ∈ J, a x ≠ 0 :=
-  ⟨connectedComponentIn {x | a x ≠ 0} 1,
-    (isOpen_ne_fun ha continuous_const).connectedComponentIn,
-    isPreconnected_connectedComponentIn.ordConnected,
-    isPreconnected_Icc.subset_connectedComponentIn (right_mem_Icc.2 zero_le_one) ha0,
-    fun _ hx ↦ connectedComponentIn_subset _ _ hx⟩
-
 /-- **The outer expansion on `[0, 1]`.** Let `a`, `b`, `f` be smooth with `a ≠ 0` on `[0, 1]`. Each
 outer coefficient `u_k` is smooth on `[0, 1]`; `a u₀' + b u₀ = f` and `a u_k' + b u_k = -u_{k-1}''`
 for `k ≥ 1`, at every point of `[0, 1]`, with two-sided derivatives at the endpoints as well; and
@@ -204,7 +193,8 @@ theorem outerCoeff_spec (ha : ContDiff ℝ ∞ a) (hb : ContDiff ℝ ∞ b) (hf 
         if k = 0 then f x else -iteratedDeriv 2 (outerCoeff a b f β (k - 1)) x) ∧
       outerCoeff a b f β k 1 = if k = 0 then β else 0 := by
   have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
-  obtain ⟨J, hJ, hJc, hIJ, haJ⟩ := exists_isOpen_ordConnected_Icc_subset_ne_zero ha.continuous ha0
+  obtain ⟨J, hJ, hJc, hIJ, haJ⟩ := isPreconnected_Icc.exists_isOpen_ordConnected_between
+    (isOpen_ne_fun ha.continuous continuous_const) ha0
   refine ⟨?_, fun x hx ↦ ?_, ?_⟩
   · have h := contDiffOn_outerCoeff (β := β) (m := ⊤) (k := k) hJ hJc (hIJ h1) haJ
       (ha.contDiffOn.of_le (by simp)) (hb.contDiffOn.of_le (by simp))
