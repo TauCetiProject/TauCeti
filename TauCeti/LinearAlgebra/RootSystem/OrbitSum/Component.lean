@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Component.Cycle
-public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Realization
 
 /-!
 # The summand of an orbit-sum fold belonging to a component cycle
@@ -14,9 +13,9 @@ public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Realization
 Let `C` be an irreducible component of a root system and `σ` an automorphism. Folding `C` by
 its return map gives a summand of the fold by `σ`. The inclusion on weights is the cycle sum
 `RootPairing.Equiv.componentCycleMap`, and the inclusion on root indices is
-`RootPairing.Equiv.componentCycleIndex`. In characteristic different from two its image consists
-of the folded roots with nonzero projection to `C`. This description does not require distinct
-orbits to have distinct sums.
+`RootPairing.Equiv.componentCycleIndex`. A nonzero orbit sum lies in its image exactly when
+its projection to `C` is nonzero. In characteristic different from two every root of a realization
+is nonzero, so this test applies to all folded roots. Distinct orbits may have the same sum.
 
 Over a field of characteristic zero the corresponding coroots act by first projecting to `C`,
 so the Cartan entries are unchanged even though the cycle sum scales the root form. Given both
@@ -36,37 +35,6 @@ open TauCeti
 variable {ι K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
   {P : RootPairing ι K M N} [Finite ι] [P.IsRootSystem]
 
-namespace Equiv
-
-variable (σ : P.Aut) (C : P.Component)
-
-/-- The embedding of folded root indices from a component's return map into the ambient fold.
-It sends the distinct sum in the component to the distinct sum around the whole cycle. -/
-noncomputable def componentCycleIndex :
-    (P.componentPairing C).foldedIndices (σ.componentReturn C) ↪ P.foldedIndices σ where
-  toFun u := ⟨σ.componentCycleSum C (u : P.componentSpace C), by
-    obtain ⟨i, hi⟩ := mem_foldedIndices.mp u.prop
-    rw [← hi, componentCycleSum_orbitSum]
-    exact P.orbitSum_mem_foldedIndices σ i⟩
-  inj' u v h := by
-    have he := congrArg (fun w : P.foldedIndices σ ↦ P.componentProj C w) h
-    exact Subtype.ext <| (componentProj_componentCycleSum (σ := σ) u.val.prop).symm.trans
-      (he.trans (componentProj_componentCycleSum (σ := σ) v.val.prop))
-
-@[simp]
-theorem coe_componentCycleIndex_apply
-    (u : (P.componentPairing C).foldedIndices (σ.componentReturn C)) :
-    (σ.componentCycleIndex C u : M) = σ.componentCycleSum C (u : P.componentSpace C) :=
-  (rfl)
-
-@[simp]
-theorem componentCycleIndex_orbitSum (i : C.supp) :
-    σ.componentCycleIndex C ⟨_, (P.componentPairing C).orbitSum_mem_foldedIndices _ i⟩ =
-      ⟨_, P.orbitSum_mem_foldedIndices σ i⟩ :=
-  Subtype.ext (σ.componentCycleSum_orbitSum C i)
-
-end Equiv
-
 namespace OrbitSumRealization
 
 variable {b : P.Base} {σ : P.Aut} {C : P.Component} (F : P.OrbitSumRealization b σ)
@@ -82,31 +50,13 @@ theorem componentCycleProj_root (u : (P.componentPairing C).foldedIndices (σ.co
     σ.componentCycleProj C (F.pairing.root (σ.componentCycleIndex C u)) = G.pairing.root u := by
   rw [← F.componentCycleMap_root G, Equiv.componentCycleProj_componentCycleMap]
 
-/-- A folded root with nonzero projection to `C` comes from the return-map fold. -/
-theorem mem_range_componentCycleIndex_of_ne_zero {v : P.foldedIndices σ}
-    (h : σ.componentCycleProj C (F.pairing.root v) ≠ 0) :
-    v ∈ Set.range (σ.componentCycleIndex C) := by
-  obtain ⟨i, hi⟩ := mem_foldedIndices.mp v.prop
-  have hp : P.componentProj C (P.orbitSum σ i) ≠ 0 := by
-    rw [hi, ← F.coe_root, ← Equiv.coe_componentCycleProj_apply]
-    exact fun he ↦ h (Subtype.ext he)
-  obtain ⟨j, hj⟩ := σ.exists_mem_orbitIndices_of_componentProj_ne_zero C hp
-  refine ⟨⟨_, (P.componentPairing C).orbitSum_mem_foldedIndices _ j⟩, ?_⟩
-  rw [Equiv.componentCycleIndex_orbitSum]
-  exact Subtype.ext ((orbitSum_eq_of_mem hj).trans hi)
-
 /-- A folded root belongs to the cycle of `C` precisely when its projection to `C` is nonzero. -/
-theorem mem_range_componentCycleIndex_iff [NeZero (2 : K)] (C : P.Component)
-    {v : P.foldedIndices σ} :
+theorem mem_range_componentCycleIndex_iff [NeZero (2 : K)] {v : P.foldedIndices σ} :
     v ∈ Set.range (σ.componentCycleIndex C) ↔ σ.componentCycleProj C (F.pairing.root v) ≠ 0 := by
-  refine ⟨?_, F.mem_range_componentCycleIndex_of_ne_zero⟩
-  rintro ⟨u, rfl⟩ h
-  apply F.pairing.ne_zero (σ.componentCycleIndex C u)
-  have he := congrArg Subtype.val h
-  rw [Equiv.coe_componentCycleProj_apply, coe_root, Equiv.coe_componentCycleIndex_apply,
-    Equiv.componentProj_componentCycleSum u.val.prop] at he
-  have hu : u.val = 0 := he
-  exact Subtype.ext (by simp [hu])
+  have hv := F.pairing.ne_zero v
+  rw [Ne, ← Submodule.coe_eq_zero, coe_root] at hv
+  rw [Ne, ← Submodule.coe_eq_zero, Equiv.coe_componentCycleProj_apply, coe_root]
+  exact σ.mem_range_componentCycleIndex_iff hv
 
 /-- The coroot of a root transported around the cycle acts on the whole fixed space by
 projection followed by the corresponding coroot in the return-map fold. -/
@@ -125,7 +75,7 @@ theorem coroot'_componentCycleIndex [CharZero K]
     refine ⟨σ.componentCycleIndex C (G.pairing.reflectionPerm u w), ?_⟩
     rw [F.componentCycleProj_root G, ← F.componentCycleMap_root G, root_reflectionPerm]
     simp only [reflection_apply, map_sub, map_smul, F.componentCycleMap_root G]
-  · have hz := not_ne_iff.mp (mt (F.mem_range_componentCycleIndex_iff C).mpr hv)
+  · have hz := not_ne_iff.mp (mt F.mem_range_componentCycleIndex_iff.mpr hv)
     simp [hz]
 
 /-- The root-row, coroot-column integral pairing is preserved on the cycle summand. -/
@@ -170,7 +120,8 @@ theorem toWeightBasis_repr_componentCycleMap
   classical
   let k : F.base.support := ⟨_, (F.componentCycleIndex_mem_support_iff G).mpr i.prop⟩
   suffices (F.base.toWeightBasis.coord k).comp (σ.componentCycleMap C) =
-      G.base.toWeightBasis.coord i from DFunLike.congr_fun this x
+      G.base.toWeightBasis.coord i by
+    simpa only [LinearMap.comp_apply, Module.Basis.coord_apply] using DFunLike.congr_fun this x
   refine G.base.toWeightBasis.ext fun j ↦ ?_
   rw [LinearMap.comp_apply, Base.toWeightBasis_apply, F.componentCycleMap_root G,
     ← F.base.toWeightBasis_apply ⟨_, (F.componentCycleIndex_mem_support_iff G).mpr j.prop⟩,
@@ -193,7 +144,8 @@ theorem componentCycleMap_mem_posRootCone_iff
     rw [SetLike.mem_coe, AddSubmonoid.mem_comap]
     by_cases h : σ.componentCycleProj C (F.pairing.root v) = 0
     · rw [h]; exact zero_mem _
-    obtain ⟨u, rfl⟩ := F.mem_range_componentCycleIndex_of_ne_zero h
+    rw [← Submodule.coe_eq_zero, Equiv.coe_componentCycleProj_apply, coe_root] at h
+    obtain ⟨u, rfl⟩ := σ.mem_range_componentCycleIndex_of_ne_zero (v := v) h
     rw [F.componentCycleProj_root G]
     exact AddSubmonoid.subset_closure ⟨u, (F.componentCycleIndex_mem_support_iff G).mp hv, rfl⟩
   · intro hx
