@@ -44,7 +44,9 @@ transitivity of algebraic induction `TauCeti.Rep.indFunctorSubgroupOfIso`.
   `Representation.compactInductionCompactInductionEquiv_symm_apply_val_val_val_val`: the
   formulas for the equivalence and its inverse.
 * `Representation.compactInductionCompactInductionEquiv_compactInductionOfSmooth`: for open
-  subgroups, the equivalence sends iterated identity-coset vectors to identity-coset vectors.
+  subgroups, the equivalence sends iterated identity-coset vectors to identity-coset vectors;
+  `Representation.compactInductionCompactInductionEquiv_compactInductionUnit` is the version for
+  smooth `σ`.
 * `TauCeti.SmoothRep.compactInductionToInd_cIndCompCIndIso_hom_app`: for open subgroups, the
   isomorphism `TauCeti.SmoothRep.cIndCompCIndIso` is the transitivity of algebraic induction
   `TauCeti.Rep.indFunctorSubgroupOfIso`.
@@ -346,6 +348,19 @@ variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [Nonarchime
   [WeaklyLocallyCompactSpace G] [AddCommGroup V] [Module A V] {H K : Subgroup G}
   {σ : Representation A (K.subgroupOf H) V} [IsSmooth σ] (hKH : K ≤ H)
 
+/-- For open subgroups `K ≤ H` and smooth `σ`, transitivity of compact induction sends the
+identity-coset vector of the identity-coset vector of `w` to the identity-coset vector of `w`. This
+is not a simp lemma, because the left side does not determine that `K` is open in `G`. -/
+theorem compactInductionCompactInductionEquiv_compactInductionUnit
+    (hH : IsOpen (H : Set G)) (hK : IsOpen (K : Set G)) (hK' : IsOpen (K.subgroupOf H : Set H))
+    [IsSmooth (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)] (w : V) :
+    compactInductionCompactInductionEquiv σ hKH (H.isClosed_of_isOpen hH)
+        (compactInductionUnit hH (compactInductionUnit hK' w)) = compactInductionUnit hK w := by
+  rw [compactInductionUnit_apply hK' w (IsSmooth.isOpen_stabilizer w),
+    compactInductionUnit_apply hH _ (IsSmooth.isOpen_stabilizer _),
+    compactInductionUnit_apply hK w (IsSmooth.isOpen_stabilizer w)]
+  exact compactInductionCompactInductionEquiv_compactInductionOfSmooth hKH hH hK _ _ _
+
 /-- For open subgroups `K ≤ H`, transitivity of compact induction corresponds to the map `Φ` from
 iterated algebraic induction to algebraic induction that sends `⟦1 ⊗ ⟦k ⊗ w⟧⟧` to `⟦k ⊗ w⟧`. -/
 private theorem compactInductionToInd_compactInductionCompactInductionEquiv
@@ -373,15 +388,10 @@ private theorem compactInductionToInd_compactInductionCompactInductionEquiv
   -- Both sides send the translate by `g k` of the vector of `w` to the translate of `⟦1 ⊗ w⟧`.
   have hL : L (compactInductionUnit hH (σ.compactInduction.toRepresentation k
       (compactInductionUnit hK' w))) = IndV.mk K.subtype _ (k : G)⁻¹ w := by
-    have h₁ : E (compactInductionUnit hH (compactInductionUnit hK' w)) =
-        compactInductionUnit hK w := by
-      rw [compactInductionUnit_apply hK' w (IsSmooth.isOpen_stabilizer w),
-        compactInductionUnit_apply hH _ (IsSmooth.isOpen_stabilizer _),
-        compactInductionUnit_apply hK w (IsSmooth.isOpen_stabilizer w)]
-      exact compactInductionCompactInductionEquiv_compactInductionOfSmooth hKH hH hK _ _ _
     have h₂ : L (compactInductionUnit hH (compactInductionUnit hK' w)) =
         IndV.mk K.subtype _ 1 w :=
-      (congrArg (compactInductionToInd hK) h₁).trans
+      (congrArg (compactInductionToInd hK)
+        (compactInductionCompactInductionEquiv_compactInductionUnit hKH hH hK hK' w)).trans
         (compactInductionToInd_compactInductionUnit hK w)
     rw [(compactInductionUnit hH).isIntertwining]
     refine (IntertwiningMap.isIntertwining _ _ L (k : G) _).trans ?_
