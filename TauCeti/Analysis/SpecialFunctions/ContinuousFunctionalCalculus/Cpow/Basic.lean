@@ -14,7 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 In a C⋆-algebra the complex functional calculus gives the complex powers `b ^ z = cfc (· ^ z) b`
 of a nonnegative element `b`, with the principal branch. Since the complex spectrum of a
 self-adjoint element is real (`SpectrumRestricts.algebraMap_image`), for `0 < Re z`
-the power `x ↦ x ^ z` is continuous on the spectrum of a nonnegative `b`, including at `0`
+the power `x ↦ x ^ z` is continuous on the spectrum of every self-adjoint `b`, including at `0`
 (`CFC.continuousOn_cpow_spectrum`), which is the side condition of every `cfc` rewrite of these
 powers.
 
@@ -32,15 +32,16 @@ namespace CFC
 
 variable {B : Type*} [CStarAlgebra B] {b : B} {z : ℂ}
 
-variable [PartialOrder B] [StarOrderedRing B]
-
 /-- For `0 < Re z`, the principal power `x ↦ x ^ z` is continuous on the complex spectrum of a
-nonnegative element, including at `0`. -/
-theorem continuousOn_cpow_spectrum (hb : 0 ≤ b) (hz : 0 < z.re) :
-    ContinuousOn (fun x : ℂ ↦ x ^ z) (spectrum ℂ b) := fun x hx ↦ by
-  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).spectrumRestricts.algebraMap_image ▸ hx
-  exact (continuousAt_cpow_const_of_re_pos (Or.inl (by
-    simpa using spectrum_nonneg_of_nonneg hb hy)) hz).continuousWithinAt
+self-adjoint element, including at `0`: the spectrum is real, and `x ↦ x ^ z` is continuous on the
+real line, also along the negative half-line where the principal branch is cut. -/
+theorem continuousOn_cpow_spectrum (hb : IsSelfAdjoint b) (hz : 0 < z.re) :
+    ContinuousOn (fun x : ℂ ↦ x ^ z) (spectrum ℂ b) := by
+  rw [← hb.spectrumRestricts.algebraMap_image]
+  exact Complex.isometry_ofReal.isEmbedding.isInducing.continuousOn_image_iff.2
+    (continuous_ofReal_cpow_const hz).continuousOn
+
+variable [PartialOrder B] [StarOrderedRing B]
 
 /-- For real `σ`, the complex power `cfc (· ^ (σ : ℂ)) b` of a nonnegative element is its real
 power `b ^ σ`. -/
@@ -68,7 +69,8 @@ integer, this composes the powers in the strip `0 < Re z < 1` with the integer p
 (`cfc_pow_id` after `cpow_natCast`). -/
 theorem cfc_cpow_add (hb : 0 ≤ b) {w : ℂ} (hz : 0 < z.re) (hw : 0 < w.re) :
     cfc (fun x : ℂ ↦ x ^ (z + w)) b = cfc (fun x : ℂ ↦ x ^ z) b * cfc (fun x : ℂ ↦ x ^ w) b := by
-  rw [← cfc_mul _ _ b (continuousOn_cpow_spectrum hb hz) (continuousOn_cpow_spectrum hb hw)]
+  rw [← cfc_mul _ _ b (continuousOn_cpow_spectrum hb.isSelfAdjoint hz)
+    (continuousOn_cpow_spectrum hb.isSelfAdjoint hw)]
   refine cfc_congr fun x _ ↦ ?_
   rcases eq_or_ne x 0 with rfl | hx
   · have hne (u : ℂ) (hu : 0 < u.re) : u ≠ 0 := ne_of_apply_ne re hu.ne'
