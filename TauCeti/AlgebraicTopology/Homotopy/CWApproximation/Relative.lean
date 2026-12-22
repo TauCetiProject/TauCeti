@@ -13,29 +13,35 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 # Relative CW approximation
 
 Let `f : Z ⟶ X` be a map out of a Hausdorff space `Z`, and `z` a point of `Z`. Attaching cells to
-`Z` dimension by dimension extends `f` to a weak homotopy equivalence when `Z` and `X` are
-path-connected (Hatcher, Proposition 4.13 and Example 4.14, where the cells are attached to a CW
-approximation of a subspace). This file builds the resulting space `TauCeti.relCWApproximation f z`,
-a relative CW complex over `Z` (`TauCeti.relCWApproximationRelativeCWComplex`), with the inclusion
+`Z` dimension by dimension extends `f` to a weak homotopy equivalence when `X` is path-connected
+(Hatcher, Proposition 4.13 and Example 4.14, where the cells are attached to a CW approximation of
+a subspace). This file builds the resulting space `TauCeti.relCWApproximation f z`, a relative CW
+complex over `Z` (`TauCeti.relCWApproximationRelativeCWComplex`), with the inclusion
 `TauCeti.relCWApproximationIncl f z` of `Z` and the extension `TauCeti.relCWApproximationMap f z`
 of `f`. The tower of stages is:
 
 * stage `0` is `Z` itself, and no `0`-cells are attached;
-* stage `1` attaches a circle at `z` for every loop of `X` at `f z`, sent onto that loop, so that
-  the map is surjective on `π₁`;
+* stage `1` attaches an arc from `z` to `w` for every point `w` of `Z` and every path from `f z` to
+  `f w`, sent along that path. The arcs from `z` to itself are circles, one for every loop of `X`
+  at `f z`, so that the map is surjective on `π₁`; the other arcs join `z` to the points of `Z`
+  whose images are joined to `f z`, so that `Z` need not be path-connected;
 * stage `n + 1`, for `n ≥ 1`, is the inductive step `TauCeti.cwApproximationStep` applied to stage
   `n`: it attaches `(n + 1)`-cells killing the kernel of the map on `πₙ`, and `(n + 1)`-spheres sent
   onto representatives of every class of `πₙ₊₁(X, f z)`.
 
-Thus `TopCat.Hom.cwApproximationCircleMap` gives the initial map for
+Thus `TopCat.Hom.cwApproximationArcMap` gives the initial map for
 `TopCat.Hom.delayedCWStage` starting in degree one.
 
 Let `k ≥ 1`. The stage carrying the cells of dimension at most `k + 1` maps onto `πₖ` of the
 colimit (Hatcher, Corollary 4.12), and its map to `X` is bijective on `πₖ` by the inductive step.
 So the extension of `f` is bijective on `πₖ` at the image of `z`
-(`TauCeti.bijective_homotopyGroupMap_relCWApproximationMap`). No `0`-cells are attached, so the
-colimit is path-connected when `Z` is, and then the extension is a weak homotopy equivalence as
-soon as `X` is path-connected (`TauCeti.isWeakHomotopyEquivalence_relCWApproximationMap`).
+(`TauCeti.bijective_homotopyGroupMap_relCWApproximationMap`). No `0`-cells are attached, so every
+point of the colimit is joined to a point of `Z`
+(`TauCeti.exists_joined_relCWApproximationIncl`), and that point is joined to `z` along its arc
+when its image is joined to `f z` (`TauCeti.joined_relCWApproximationIncl`). So the colimit is
+path-connected as soon as the image of `f` lies in the path component of `f z`
+(`TauCeti.pathConnectedSpace_relCWApproximation`), and the extension is a weak homotopy equivalence
+as soon as `X` is path-connected (`TauCeti.isWeakHomotopyEquivalence_relCWApproximationMap`).
 
 The CW approximation of a path-connected space (`TauCeti.cwApproximation`) is the case of the
 inclusion of a single point, and the CW approximation of a pair
@@ -44,7 +50,9 @@ subspace followed by its inclusion.
 
 ## Main definitions
 
-* `TopCat.Hom.cwApproximationCircleMap f z`: the extension of `f` across the circles at `z`.
+* `TauCeti.cwApproximationArcAttachingMap X f z`: the attaching maps of the arcs at `z`, built
+  from `TauCeti.arcAttachingMap`, extended by the paths read on the `1`-disk (`Path.diskMap`).
+* `TopCat.Hom.cwApproximationArcMap f z`: the extension of `f` across the arcs at `z`.
 * `TauCeti.relCWApproximationStage f z m`: stage `m + 1` of the tower, with its base point and its
   map to `X`.
 * `TauCeti.relCWApproximationTower f z`: the tower, as a functor `ℕ ⥤ TopCat`, starting with `Z`
@@ -63,8 +71,10 @@ subspace followed by its inclusion.
 * `TauCeti.relCWApproximationIncl_comp_relCWApproximationMap`: the map to `X` extends `f`.
 * `TauCeti.bijective_homotopyGroupMap_relCWApproximationMap`: for Hausdorff `Z`, the map to `X` is
   bijective on `πₖ` for `k ≥ 1` at the image of `z`.
-* `TauCeti.isWeakHomotopyEquivalence_relCWApproximationMap`: for Hausdorff, path-connected `Z` and
-  path-connected `X`, the map to `X` is a weak homotopy equivalence.
+* `TauCeti.pathConnectedSpace_relCWApproximation`: for Hausdorff `Z` whose image lies in the path
+  component of `f z`, the relative CW approximation is path-connected.
+* `TauCeti.isWeakHomotopyEquivalence_relCWApproximationMap`: for Hausdorff `Z` and path-connected
+  `X`, the map to `X` is a weak homotopy equivalence.
 
 ## References
 
@@ -84,39 +94,48 @@ open scoped Topology.Homotopy unitInterval
 
 namespace TauCeti
 
-/-- The attaching maps of the circles of CW approximation: the constant map at the point `y`, once
-for every loop of `X` at the image of `y` under `g`. -/
-@[expose] def cwApproximationCircleAttachingMap (X : TopCat.{u}) {Y : TopCat.{u}} (g : Y ⟶ X)
-    (y : Y) : Ω^ (Fin 1) X (g y) → (TopCat.diskBoundary.{u} 1 ⟶ Y) :=
-  fun _ ↦ TopCat.ofHom (ContinuousMap.const _ y)
+/-- The attaching maps of the arcs of CW approximation: an arc from `y` to `w`, once for every
+point `w` of `Y` and every path in `X` from the image of `y` to the image of `w` under `g`. The arcs
+from `y` to itself are circles at `y`, one for every loop of `X` at `g y`. -/
+def cwApproximationArcAttachingMap (X : TopCat.{u}) {Y : TopCat.{u}} (g : Y ⟶ X)
+    (y : Y) : (Σ w : Y, Path (g y) (g w)) → (TopCat.diskBoundary.{u} 1 ⟶ Y) :=
+  fun a ↦ arcAttachingMap y a.1
+
+@[simp]
+lemma cwApproximationArcAttachingMap_apply (X : TopCat.{u}) {Y : TopCat.{u}} (g : Y ⟶ X) (y : Y)
+    (a : Σ w : Y, Path (g y) (g w)) :
+    cwApproximationArcAttachingMap X g y a = arcAttachingMap y a.1 :=
+  (rfl)
 
 variable {Z X : TopCat.{u}} (f : Z ⟶ X) (z : Z)
 
-/-- Extend `f` over the circles attached at `z`, sending each circle along its indexing loop. -/
-abbrev _root_.TopCat.Hom.cwApproximationCircleMap :
-    cellAttachment (cwApproximationCircleAttachingMap X f z) ⟶ X :=
-  cellAttachmentLift _ f GenLoop.diskMap
-    fun γ ↦ (GenLoop.diskBoundaryInclusion_comp_diskMap γ).symm
+/-- Extend `f` over the arcs attached at `z`, sending each arc along its indexing path. -/
+abbrev _root_.TopCat.Hom.cwApproximationArcMap :
+    cellAttachment (cwApproximationArcAttachingMap X f z) ⟶ X :=
+  cellAttachmentLift _ f (fun a ↦ a.2.diskMap)
+    fun a ↦ (cwApproximationArcAttachingMap_apply X f z a).symm ▸
+      (Path.diskBoundaryInclusion_comp_diskMap f a.2).symm
 
 /-- The stages of the tower of the relative CW approximation of `f : Z ⟶ X` built from `z`, each
 with a base point and a map to `X`. `relCWApproximationStage f z m` is stage `m + 1` of the
 tower, which starts with `Z`:
 
-* stage `1` attaches a circle at `z` for every loop of `X` at `f z`, sent onto that loop;
+* stage `1` attaches an arc from `z` to every point `w` along every path from `f z` to `f w`,
+  among them a circle at `z` for every loop of `X` at `f z`;
 * stage `n + 1` is `TauCeti.cwApproximationStep` applied to stage `n`, for `n ≥ 1`.
 
 The body is exposed so that each stage is a cell attachment to the previous one by definition. -/
 @[expose] def relCWApproximationStage : ℕ → Σ Y : TopCat.{u}, Y × (Y ⟶ X) :=
-  (f.cwApproximationCircleMap z).delayedCWStage (cellAttachmentIncl _ z) 1
+  (f.cwApproximationArcMap z).delayedCWStage (cellAttachmentIncl _ z) 1
 
-/-- The inclusion of `Z` into the first stage of the tower, which attaches circles. -/
+/-- The inclusion of `Z` into the first stage of the tower, which attaches arcs. -/
 abbrev relCWApproximationStageZeroIncl : Z ⟶ (relCWApproximationStage f z 0).1 :=
-  cellAttachmentIncl (cwApproximationCircleAttachingMap X f z)
+  cellAttachmentIncl (cwApproximationArcAttachingMap X f z)
 
 /-- The inclusion of each stage of the tower into the next. -/
 abbrev relCWApproximationStageIncl (m : ℕ) :
     (relCWApproximationStage f z m).1 ⟶ (relCWApproximationStage f z (m + 1)).1 :=
-  (f.cwApproximationCircleMap z).delayedCWStageIncl (relCWApproximationStageZeroIncl f z z) 1 m
+  (f.cwApproximationArcMap z).delayedCWStageIncl (relCWApproximationStageZeroIncl f z z) 1 m
 
 /-- The base point of the first stage is the image of `z`. -/
 @[simp]
@@ -129,7 +148,7 @@ lemma relCWApproximationStageZeroIncl_apply :
 lemma relCWApproximationStageIncl_basepoint (m : ℕ) :
     relCWApproximationStageIncl f z m (relCWApproximationStage f z m).2.1 =
       (relCWApproximationStage f z (m + 1)).2.1 :=
-  (f.cwApproximationCircleMap z).delayedCWStageIncl_basepoint _ 1 m
+  (f.cwApproximationArcMap z).delayedCWStageIncl_basepoint _ 1 m
 
 /-- The map of the first stage to `X` extends `f`. -/
 @[reassoc (attr := simp)]
@@ -142,19 +161,19 @@ lemma relCWApproximationStageZeroIncl_comp :
 lemma relCWApproximationStageIncl_comp (m : ℕ) :
     relCWApproximationStageIncl f z m ≫ (relCWApproximationStage f z (m + 1)).2.2 =
       (relCWApproximationStage f z m).2.2 :=
-  (f.cwApproximationCircleMap z).delayedCWStageIncl_comp _ 1 m
+  (f.cwApproximationArcMap z).delayedCWStageIncl_comp _ 1 m
 
 /-- The map of each stage to `X` sends the base point of the stage to `f z`. -/
 @[simp]
 lemma relCWApproximationStage_map_basepoint (m : ℕ) :
     (relCWApproximationStage f z m).2.2 (relCWApproximationStage f z m).2.1 = f z :=
-  ((f.cwApproximationCircleMap z).delayedCWStage_map_basepoint _ 1 m).trans
+  ((f.cwApproximationArcMap z).delayedCWStage_map_basepoint _ 1 m).trans
     (ConcreteCategory.congr_hom (relCWApproximationStageZeroIncl_comp f z) z)
 
 /-- Every stage of the tower over a Hausdorff space is Hausdorff. -/
 instance instT2SpaceRelCWApproximationStage [T2Space Z] (m : ℕ) :
     T2Space (relCWApproximationStage f z m).1 :=
-  (f.cwApproximationCircleMap z).instT2SpaceDelayedCWStage _ 1 m
+  (f.cwApproximationArcMap z).instT2SpaceDelayedCWStage _ 1 m
 
 /-- The tower of the relative CW approximation of `f` built from `z`, as a functor `ℕ ⥤ TopCat`:
 `Z` twice, followed by the stages `TauCeti.relCWApproximationStage f z` and their inclusions.
@@ -271,7 +290,7 @@ private instance isIso_relCWApproximationTower_map_zero :
   rw [relCWApproximationTower_map_homOfLE_zero]
   exact IsIso.id Z
 
-/-- Step `m` of the tower attaches `m`-cells: none for `m = 0`, circles for `m = 1`, and the cells
+/-- Step `m` of the tower attaches `m`-cells: none for `m = 0`, arcs for `m = 1`, and the cells
 of the inductive step afterwards. -/
 private def towerAttachCells : (m : ℕ) →
     AttachCells.{u} (TopCat.RelativeCWComplex.basicCell m)
@@ -309,11 +328,61 @@ instance isEmpty_relCWApproximationRelativeCWComplex_attachCells_zero :
 instance instT2SpaceRelCWApproximation [T2Space Z] : T2Space (relCWApproximation f z) :=
   (relCWApproximationRelativeCWComplex f z).t2Space
 
+/-- **Every point of the relative CW approximation is joined to a point of `Z`**, for a map out of
+a Hausdorff space: no `0`-cells are attached. -/
+theorem exists_joined_relCWApproximationIncl [T2Space Z] (p : relCWApproximation f z) :
+    ∃ w, Joined (relCWApproximationIncl f z w) p := by
+  have hs := (relCWApproximationRelativeCWComplex f z).surjective_homotopyGroupMap (n := 0)
+    (N := Fin 0) (fun m hm ↦ by obtain rfl := Nat.le_zero.1 hm; infer_instance) (by simp) z
+  -- `π₀` is the set of path components.
+  let e := homotopyGroupEquivZerothHomotopyOfIsEmpty (X := relCWApproximation f z) (Fin 0)
+    (relCWApproximationIncl f z z)
+  obtain ⟨c, hc⟩ := hs (e.symm (ZerothHomotopy.mk p))
+  induction c using Quotient.inductionOn with | h γ => ?_
+  have h := congrArg e hc
+  rw [Equiv.apply_symm_apply, homotopyGroupEquivZerothHomotopyOfIsEmpty_map_mk] at h
+  exact ⟨γ 0, Quotient.exact h⟩
+
+/-- **A point of `Z` whose image is joined to `f z` is joined to `z` in the relative CW
+approximation**, along the arc attached at the first stage for a path from `f z` to its image. -/
+theorem joined_relCWApproximationIncl {w : Z} (h : Joined (f z) (f w)) :
+    Joined (relCWApproximationIncl f z z) (relCWApproximationIncl f z w) := by
+  let φ := cwApproximationArcAttachingMap X f z
+  let i : Σ w : Z, Path (f z) (f w) := ⟨w, h.somePath⟩
+  have hcell (s : TopCat.diskBoundary.{u} 1) :
+      cellAttachmentCell φ i (TopCat.diskBoundaryInclusion 1 s) =
+        relCWApproximationStageZeroIncl f z (arcAttachingMap z w s) :=
+    (ConcreteCategory.congr_hom (cellAttachment_boundary φ i) s).symm
+  -- The ends of the arc are the poles of `S⁰`.
+  have h₀ := hcell sphereMinus
+  have h₁ := hcell spherePlus
+  rw [arcAttachingMap_sphereMinus] at h₀
+  rw [arcAttachingMap_spherePlus] at h₁
+  have hι (w : Z) : colimit.ι (relCWApproximationTower f z) 2
+      (relCWApproximationStageZeroIncl f z w) = relCWApproximationIncl f z w :=
+    ConcreteCategory.congr_hom (relCWApproximationStageZeroIncl_comp_colimit_ι f z) w
+  have hJ := ((PathConnectedSpace.joined (TopCat.diskBoundaryInclusion 1 sphereMinus)
+    (TopCat.diskBoundaryInclusion 1 spherePlus)).map (cellAttachmentCell φ i).hom.continuous).map
+      (colimit.ι (relCWApproximationTower f z) 2).hom.continuous
+  rwa [h₀, h₁, hι, hι] at hJ
+
+/-- **The relative CW approximation is path-connected** when the image of every point of the
+Hausdorff space `Z` is joined to `f z`. -/
+theorem pathConnectedSpace_relCWApproximation [T2Space Z] (hf : ∀ w, Joined (f z) (f w)) :
+    PathConnectedSpace (relCWApproximation f z) where
+  nonempty := ⟨relCWApproximationIncl f z z⟩
+  joined p q := by
+    have hz (p : relCWApproximation f z) : Joined (relCWApproximationIncl f z z) p := by
+      obtain ⟨w, hw⟩ := exists_joined_relCWApproximationIncl f z p
+      exact (joined_relCWApproximationIncl f z (hf w)).trans hw
+    exact (hz p).symm.trans (hz q)
+
 /-- **The relative CW approximation of a map out of a path-connected Hausdorff space is
-path-connected**: no `0`-cells are attached. -/
+path-connected.** -/
 instance instPathConnectedSpaceRelCWApproximation [T2Space Z] [PathConnectedSpace Z] :
     PathConnectedSpace (relCWApproximation f z) :=
-  (relCWApproximationRelativeCWComplex f z).pathConnectedSpace inferInstance
+  pathConnectedSpace_relCWApproximation f z fun w ↦
+    (PathConnectedSpace.joined z w).map f.hom.continuous
 
 /-- The base point of each stage goes to the image of `z` in the relative CW approximation. -/
 @[simp]
@@ -328,22 +397,25 @@ lemma colimit_ι_relCWApproximationStage_basepoint (m : ℕ) :
     rw [relCWApproximationTower_map_homOfLE_succ] at h
     exact h.trans ih
 
-/-- Stage `k + 1` of the tower maps onto `πₖ₊₁(X)`: stage `1` by its circles, and stage `k + 2`
-by its spheres. Here `b` is the image of the base point of the stage, that is `f z`
-(`TauCeti.relCWApproximationStage_map_basepoint`), under any name, passed through `h`. -/
+/-- Stage `k + 1` of the tower maps onto `πₖ₊₁(X)`: stage `1` by its circles, the arcs from `z` to
+itself, and stage `k + 2` by its spheres. Here `b` is the image of the base point of the stage,
+that is `f z` (`TauCeti.relCWApproximationStage_map_basepoint`), under any name, passed through
+`h`. -/
 theorem surjective_homotopyGroupMap_relCWApproximationStage (k : ℕ) {b : X}
     (h : (relCWApproximationStage f z k).2.2 (relCWApproximationStage f z k).2.1 = b) :
     Function.Surjective
       (HomotopyGroup.map (N := Fin (k + 1)) (relCWApproximationStage f z k).2.2.hom h) := by
   rw [Nat.add_comm k 1]
   refine (HomotopyGroup.surjective_map_congr rfl rfl h).1
-    ((f.cwApproximationCircleMap z).surjective_homotopyGroupMap_delayedCWStage
+    ((f.cwApproximationArcMap z).surjective_homotopyGroupMap_delayedCWStage
       (relCWApproximationStageZeroIncl f z z) 1 k fun _ ↦ ?_)
-  -- Each loop of `X` lifts to its circle at the first stage.
+  -- Each loop of `X` lifts to its arc from `z` to itself at the first stage, a circle at `z`.
   refine (HomotopyGroup.surjective_map_congr rfl
     (relCWApproximationStage_map_basepoint f z 0) rfl).1 ?_
-  exact Quotient.ind fun γ ↦ mk_mem_range_homotopyGroupMap_of_cellAttachmentCell_comp _ rfl _ _ γ
-    (cellAttachmentCell_lift _ _ _ _ γ)
+  exact Quotient.ind fun γ ↦ mk_mem_range_homotopyGroupMap_of_cellAttachmentCell_comp
+    (cwApproximationArcAttachingMap X f z) (i := ⟨z, genLoopEquivOfUnique (Fin 1) γ⟩)
+    (arcAttachingMap_self z) _ _ γ
+    ((cellAttachmentCell_lift _ _ _ _ _).trans (Path.diskMap_genLoopEquivOfUnique γ))
 
 /-- Stage `k + 2` of the tower still maps onto `πₖ₊₁(X)`, since its map extends that of stage
 `k + 1`. -/
@@ -370,7 +442,7 @@ theorem injective_homotopyGroupMap_relCWApproximationStage [T2Space Z] (k : ℕ)
     Function.Injective
       (HomotopyGroup.map (N := Fin (k + 1)) (relCWApproximationStage f z (k + 1)).2.2.hom h) := by
   refine (HomotopyGroup.injective_map_congr rfl rfl h).1
-    ((f.cwApproximationCircleMap z).bijective_homotopyGroupMap_delayedCWStage_of_lt
+    ((f.cwApproximationArcMap z).bijective_homotopyGroupMap_delayedCWStage_of_lt
       (relCWApproximationStageZeroIncl f z z) 1 (k + 1) (k + 1) (by omega)
       (by intros; omega) fun _ ↦ ?_).injective
   exact surjective_homotopyGroupMap_relCWApproximationStage f z 0 rfl
@@ -410,11 +482,13 @@ theorem relCWApproximationHomotopyGroupMulEquiv_apply [T2Space Z] (j : ℕ) [NeZ
   HomotopyGroup.mapHom_apply _ _ c
 
 /-- **Relative CW approximation** (Hatcher, Proposition 4.13 and Example 4.14). For a map
-`f : Z ⟶ X` from a Hausdorff, path-connected space to a path-connected space, the map
+`f : Z ⟶ X` from a Hausdorff space to a path-connected space, the map
 `TauCeti.relCWApproximationMap f z` from the relative CW complex `TauCeti.relCWApproximation f z`
-over `Z` to `X`, which extends `f`, is a weak homotopy equivalence. -/
-theorem isWeakHomotopyEquivalence_relCWApproximationMap [T2Space Z] [PathConnectedSpace Z]
-    [PathConnectedSpace X] : (relCWApproximationMap f z).hom.IsWeakHomotopyEquivalence :=
+over `Z` to `X`, which extends `f`, is a weak homotopy equivalence. The space `Z` need not be
+path-connected. -/
+theorem isWeakHomotopyEquivalence_relCWApproximationMap [T2Space Z] [PathConnectedSpace X] :
+    (relCWApproximationMap f z).hom.IsWeakHomotopyEquivalence :=
+  have := pathConnectedSpace_relCWApproximation f z fun _ ↦ PathConnectedSpace.joined _ _
   ContinuousMap.isWeakHomotopyEquivalence_of_forall_bijective_succ rfl
     (bijective_homotopyGroupMap_relCWApproximationMap f z)
 
