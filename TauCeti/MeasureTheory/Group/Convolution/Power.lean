@@ -21,7 +21,8 @@ not s-finite.
 Both powers preserve s-finiteness, finiteness, and probability. The algebraic laws include
 `mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`,
 `mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their
-additive counterparts. The file
+additive counterparts. The masses of points are supermultiplicative along convolution powers
+(`mconvolutionPower_apply_singleton_mul_le`, `apply_singleton_pow_le_mconvolutionPower`). The file
 also records measure-theoretic, measurability, and integration properties of additive powers, the
 distributivity of convolution over countable sums (`conv_sum`), the bound of the mass of `Iic t`
 under a convolution in a canonically ordered monoid (`conv_Iic_le`), the compatibility of
@@ -130,6 +131,40 @@ theorem mconvolutionPower_add (μ : Measure α) (m n : ℕ) :
 theorem mconvolutionPower_succ' (μ : Measure α) [SFinite μ] (n : ℕ) :
     μ.mconvolutionPower (n + 1) = μ ∗ₘ μ.mconvolutionPower n := by
   rw [Nat.add_comm, mconvolutionPower_add, mconvolutionPower_one]
+
+/-- The mass of a product `x * y` under a multiplicative convolution is at least the product of the
+masses of the points `x` and `y`. -/
+@[to_additive apply_singleton_mul_apply_singleton_le_conv
+  /-- The mass of a sum `x + y` under a convolution is at least the product of the masses of the
+  points `x` and `y`. -/]
+theorem apply_singleton_mul_apply_singleton_le_mconv (μ ν : Measure α) [SFinite ν] (x y : α) :
+    μ {x} * ν {y} ≤ (μ ∗ₘ ν) {x * y} := by
+  rw [← prod_prod, mconv]
+  refine (measure_mono ?_).trans (le_map_apply measurable_mul.aemeasurable _)
+  rintro ⟨a, b⟩ ⟨rfl, rfl⟩
+  rfl
+
+/-- The masses of points under multiplicative convolution powers are supermultiplicative. -/
+@[to_additive convolutionPower_apply_singleton_mul_le
+  /-- The masses of points under convolution powers are supermultiplicative. -/]
+theorem mconvolutionPower_apply_singleton_mul_le (μ : Measure α) (m n : ℕ) (x y : α) :
+    μ.mconvolutionPower m {x} * μ.mconvolutionPower n {y} ≤
+      μ.mconvolutionPower (m + n) {x * y} := by
+  rw [mconvolutionPower_add]
+  exact apply_singleton_mul_apply_singleton_le_mconv _ _ x y
+
+/-- The mass of `x ^ n` under the `n`-th multiplicative convolution power is at least the `n`-th
+power of the mass of `x`. -/
+@[to_additive apply_singleton_pow_le_convolutionPower
+  /-- The mass of `n • x` under the `n`-th convolution power is at least the `n`-th power of the
+  mass of `x`. -/]
+theorem apply_singleton_pow_le_mconvolutionPower (μ : Measure α) [SFinite μ] (n : ℕ) (x : α) :
+    μ {x} ^ n ≤ μ.mconvolutionPower n {x ^ n} := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, pow_succ, mconvolutionPower_succ]
+    exact (mul_le_mul_left ih _).trans (apply_singleton_mul_apply_singleton_le_mconv _ _ _ _)
 
 /-- Multiplicative convolution powers of a point mass multiply its atom repeatedly. -/
 @[to_additive convolutionPower_dirac
