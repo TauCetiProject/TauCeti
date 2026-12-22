@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Operator.Bilinear.Instances
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.OpensModelSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Trivialization
@@ -258,17 +259,9 @@ theorem isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_source (hn : (n : ℕ∞�
 
 section FirstDerivative
 
--- Cache the canonical bilinear-space instances locally: synthesizing the metric on the operator
+-- Use the cached canonical bilinear-space instances: synthesizing the metric on the operator
 -- space where the derivative of the chart metric lives fails otherwise.
-/-- The canonical normed additive group on metric bilinear forms, cached for the first derivative
-of the chart metric. -/
-local instance chartMetricBilinearNormedAddCommGroup :
-    NormedAddCommGroup (E →L[ℝ] E →L[ℝ] ℝ) := inferInstance
-
-/-- The canonical real normed space on metric bilinear forms, cached for the first derivative of
-the chart metric. -/
-local instance chartMetricBilinearNormedSpace :
-    NormedSpace ℝ (E →L[ℝ] E →L[ℝ] ℝ) := inferInstance
+attribute [local instance] bilinearFormNormedAddCommGroup bilinearFormNormedSpace
 
 /-- **The `C^{1,α}` condition in a chart.** For a metric of class `C^k` with `k ≥ 1`, and `α ≤ 1`,
 the metric is `C^{1,α}` near `x` exactly when the derivative within `range I` of the chart metric

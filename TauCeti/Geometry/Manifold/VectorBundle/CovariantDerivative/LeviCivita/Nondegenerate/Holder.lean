@@ -56,9 +56,9 @@ open scoped ContDiff Manifold NNReal Topology
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
--- Use the canonical bilinear-space instances cached for jet regularity: synthesizing the metric on
--- the operator space where the derivative of the chart metric lives fails otherwise.
-attribute [local instance] christoffelBilinearNormedAddCommGroup christoffelBilinearNormedSpace
+-- Use the cached canonical bilinear-space instances: synthesizing the metric on the operator
+-- space where the derivative of the chart metric lives fails otherwise.
+attribute [local instance] bilinearFormNormedAddCommGroup bilinearFormNormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
