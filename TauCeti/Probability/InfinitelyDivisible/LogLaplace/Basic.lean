@@ -55,8 +55,8 @@ mean `1`, the law of `1 - C` has `∫ e^{-s x} μ(dx) = ∞` for every `s ≥ 1`
 * `TauCeti.tripletLogLaplace_eq_of_isFiniteMeasure`: the form of `ψ_T` for a finite Lévy measure
   carried by `[0, ∞)`, with the truncation term integrated separately.
 * `TauCeti.tripletLogLaplace_eq_of_integrable_min_one`: for a Lévy measure carried by `[0, ∞)`
-  that integrates `min 1 x`, `ψ_T(s) = σ² s² / 2 - Φ_T(s)`, where `Φ_T` is the subordinator Laplace
-  exponent `TauCeti.laplaceExponent`.
+  that integrates `min 1 x`, `ψ_T(s) = σ² s² / 2 - Φ_T(s)` for `s ≥ 0`, where `Φ_T` is the
+  subordinator Laplace exponent `TauCeti.laplaceExponent`.
 * `TauCeti.HasLevyTriplet.integrable_exp_neg_mul`: `e^{-s x}` is integrable for `s ≥ 0`.
 * `TauCeti.HasLevyTriplet.mgf_id_neg`: `∫ e^{-s x} μ(dx) = exp ψ_T(s)` for `s ≥ 0`.
 * `TauCeti.HasLevyTriplet.logLaplace_eq`: `ψ_μ(s) = ψ_T(s)` for `s ≥ 0`.
@@ -206,18 +206,6 @@ private theorem integrable_exp_neg_mul_levyMeasure [IsFiniteMeasure T.levyMeasur
     rw [Real.norm_of_nonneg (Real.exp_pos _).le]
     exact Real.exp_le_one_iff.2 (by nlinarith))
 
-/-- On `[0, ∞)`, the truncated jump size is the jump size on `(0, 1]`. -/
-private theorem truncate_ae_eq_indicator_Ioc {ν : Measure ℝ} (hν : ∀ᵐ x ∂ν, 0 ≤ x) :
-    Real.truncate 1 =ᵐ[ν] (Ioc 0 1).indicator id :=
-  hν.mono fun x hx ↦ by
-    rcases hx.eq_or_lt with rfl | hx0
-    · simp
-    rcases le_or_gt x 1 with hx1 | hx1
-    · rw [Real.truncate_of_abs_le (by rwa [abs_of_pos hx0]),
-        indicator_of_mem (mem_Ioc.2 ⟨hx0, hx1⟩), id]
-    · rw [Real.truncate_of_lt_abs (by rwa [abs_of_pos hx0]),
-        indicator_of_notMem fun h ↦ hx1.not_ge (mem_Ioc.1 h).2]
-
 /-- **Lévy measures of bounded variation.** When the Lévy measure `ν` of `T = (b, σ², ν)` is
 carried by `[0, ∞)` and integrates `min 1 x`, the truncation term integrates separately and, for
 `s ≥ 0`, `ψ_T(s) = σ² s² / 2 - Φ_T(s)`, where
@@ -227,26 +215,19 @@ are no longer compensated. -/
 theorem tripletLogLaplace_eq_of_integrable_min_one (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x)
     (hint : Integrable (fun x ↦ min 1 x) T.levyMeasure) (hs : 0 ≤ s) :
     tripletLogLaplace T s = T.gaussVar * s ^ 2 / 2 - laplaceExponent T s := by
-  -- On `[0, ∞)`, `|e^{-s x} - 1| ≤ min 1 (s x) ≤ max s 1 * min 1 x`.
-  have hexp : Integrable (fun x ↦ Real.exp (-s * x) - 1) T.levyMeasure :=
-    (hint.const_mul (max s 1)).mono' (by fun_prop) (hν.mono fun x hx ↦ by
-      have h1 : Real.exp (-s * x) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith)
-      have h2 := Real.add_one_le_exp (-s * x)
-      rw [Real.norm_of_nonpos (by linarith)]
-      rcases le_total x 1 with hx1 | hx1
-      · rw [min_eq_right hx1]
-        nlinarith [le_max_left s 1]
-      · rw [min_eq_left hx1]
-        nlinarith [le_max_right s 1, Real.exp_pos (-s * x)])
+  have htrunc : Real.truncate 1 =ᵐ[T.levyMeasure] (Ioc 0 1).indicator id :=
+    hν.mono fun _ hx ↦ Real.truncate_eq_indicator_Ioc_of_nonneg 1 hx
+  -- On `(0, 1]`, the jump size is `min 1 x`.
   have hind : Integrable ((Ioc 0 1).indicator id) T.levyMeasure :=
-    hint.mono' (aestronglyMeasurable_id.indicator measurableSet_Ioc) (hν.mono fun x hx ↦ by
-      rw [Real.norm_eq_abs, indicator_apply]
-      split_ifs with h
-      · rw [id, abs_of_nonneg hx, min_eq_right (mem_Ioc.1 h).2]
-      · simp [hx])
+    (integrable_indicator_iff measurableSet_Ioc).2 <| hint.integrableOn.congr_fun
+      (fun _ hx ↦ min_eq_right (mem_Ioc.1 hx).2) measurableSet_Ioc
+  -- `e^{-s x} - 1` is the Laplace integrand minus the integrable truncation term.
+  have hexp : Integrable (fun x ↦ Real.exp (-s * x) - 1) T.levyMeasure :=
+    (integrable_add_iff_integrable_left' ((hind.congr htrunc.symm).const_mul s)).1
+      (T.integrable_levyLaplaceIntegrand hν hs)
   rw [tripletLogLaplace_def, laplaceExponent_apply]
   simp only [levyLaplaceIntegrand_def]
-  rw [integral_congr_ae ((truncate_ae_eq_indicator_Ioc hν).mono fun x hx ↦ by rw [hx]),
+  rw [integral_congr_ae (htrunc.mono fun x hx ↦ by rw [hx]),
     integral_add hexp (hind.const_mul s), integral_const_mul,
     integral_indicator measurableSet_Ioc]
   simp only [id, neg_mul, ← neg_sub (Real.exp _) 1, integral_neg]
@@ -264,7 +245,8 @@ theorem tripletLogLaplace_eq_of_isFiniteMeasure [IsFiniteMeasure T.levyMeasure]
       rw [Real.norm_of_nonneg (le_min zero_le_one hx)]
       exact min_le_left _ _)
   rw [tripletLogLaplace_eq_of_integrable_min_one hν hint hs, laplaceExponent_apply,
-    integral_congr_ae (truncate_ae_eq_indicator_Ioc hν), integral_indicator measurableSet_Ioc]
+    integral_congr_ae (hν.mono fun _ hx ↦ Real.truncate_eq_indicator_Ioc_of_nonneg 1 hx),
+    integral_indicator measurableSet_Ioc]
   simp only [id, neg_mul, ← neg_sub (Real.exp _) 1, integral_neg]
   ring
 

@@ -34,6 +34,8 @@ laws are all `δ₀`, with triplet `(0, 0, 0)`, but almost none of its paths is 
 
 ## Main results
 
+* `TauCeti.IsLevyProcessInLaw.map_eval_Iio_zero`: under the four conditions, the law of each `X t`
+  does not charge `(-∞, 0)`.
 * `TauCeti.IsLevyProcessInLaw.ae_le_of_le`: under the four conditions, `X s ≤ X t` almost surely
   for `s ≤ t`.
 * `TauCeti.IsLevyProcess.ae_monotone`: under the four conditions, almost every path of a Lévy
@@ -57,7 +59,7 @@ namespace TauCeti
 
 /-- Under the four subordinator conditions on the triplet `T` of the law of `X 1`, the law of
 `X t`, whose triplet is `t • T`, does not charge `(-∞, 0)`. -/
-private theorem IsLevyProcessInLaw.map_eval_Iio_zero (hX : IsLevyProcessInLaw X P)
+theorem IsLevyProcessInLaw.map_eval_Iio_zero (hX : IsLevyProcessInLaw X P)
     (hT : HasLevyTriplet (P.map (X 1)) T) (hσ : T.gaussVar = 0)
     (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hint : Integrable (fun x ↦ min 1 x) T.levyMeasure)
     (hb : 0 ≤ T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure) (t : ℝ≥0) :
