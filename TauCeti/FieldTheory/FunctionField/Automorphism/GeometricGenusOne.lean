@@ -11,8 +11,6 @@ public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Orbit
 
 import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.Algebra.Field.Shrink
-import Mathlib.FieldTheory.RatFunc.AsPolynomial
-import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Nonsmooth
 import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.SmoothLocus
 import TauCeti.FieldTheory.FunctionField.Place.Degree
@@ -167,24 +165,15 @@ theorem finite_algEquiv_of_two_le_genus_of_genus_constantCompositum_eq_one {k : 
     (hc : constantCompositum F K F' = ⊤) (hg : 2 ≤ genus k F) (hK : genus K F' = 1) :
     Finite (F ≃ₐ[k] F) := by
   -- replace `F` by its copy `Shrink F` in the universe of `k`, through `e : Shrink F ≃ₐ[k] F`
-  have : Small.{u} F := by
-    obtain ⟨x, hx⟩ := hF.exists_transcendental
-    have := hF.finiteDimensional_adjoin hx
-    have : Small.{u} k⟮x⟯ := small_of_surjective (RatFunc.algEquivOfTranscendental x hx).surjective
-    exact Module.Finite.small k⟮x⟯ F
+  have : Small.{u} F := hF.small
   let e := Shrink.algEquiv k F
   let f : Shrink.{u} F →ₐ[k] F' := (IsScalarTower.toAlgHom k F F').comp e.toAlgHom
   let : Algebra (Shrink.{u} F) F' := f.toRingHom.toAlgebra
   have : IsScalarTower k (Shrink.{u} F) F' := IsScalarTower.of_algHom f
   have hrange : (algebraMap (Shrink.{u} F) F').range = (algebraMap F F').range :=
     SetLike.coe_injective (e.surjective.range_comp (algebraMap F F'))
-  have : Algebra.EssFiniteType k (Shrink.{u} F) :=
-    (Algebra.EssFiniteType.iff_of_algEquiv e).2 hF.essFiniteType
-  have hF₀ : IsFunctionField k (Shrink.{u} F) := by
-    rw [isFunctionField_iff_trdeg_eq_one]
-    apply Cardinal.lift_injective.{v}
-    rw [e.lift_trdeg_eq, hF.trdeg_eq_one, Cardinal.lift_one, Cardinal.lift_one]
-  have := finite_algEquiv_of_genus_constantCompositum_eq_one_of_univ (K := K) hF₀
+  have := finite_algEquiv_of_genus_constantCompositum_eq_one_of_univ (K := K)
+    (hF.of_algEquiv e.symm)
     (hex.of_ringEquiv (RingEquiv.refl k) e.symm.toRingEquiv e.symm.commutes)
     ((constantCompositum_eq_top_iff_of_range_eq _ K F' hrange).2 hc)
     (by rwa [← genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes]) hK
