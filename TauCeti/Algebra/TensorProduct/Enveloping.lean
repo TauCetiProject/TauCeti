@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Azumaya.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Algebra.CyclicQuotient
+public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 
 /-!
@@ -113,20 +114,16 @@ theorem envelopingRightModule_op_tmul_smul (a b : A) (m : M) :
 variable (A M)
 
 /-- The right module structure of a bimodule over the enveloping algebra is compatible with the
-`k`-module structure. -/
+`k`-module structure. For the left structure this is
+`TauCeti.Algebra.TensorProduct.isScalarTower_module`. -/
 theorem isScalarTower_envelopingRightModule :
     let := envelopingRightModule k A M
     IsScalarTower k (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ M := by
   let := envelopingRightModule k A M
+  let : Module (A ⊗[k] Aᵐᵒᵖ) M := TensorProduct.Algebra.module
+  have := Algebra.TensorProduct.isScalarTower_module (k := k) (A := A) (B := Aᵐᵒᵖ) M
   refine ⟨fun r e m ↦ ?_⟩
-  induction e using MulOpposite.rec' with | _ e
-  induction e using TensorProduct.inductionOn with
-  | tmul a b =>
-    induction b using MulOpposite.rec' with | _ b
-    have : SMulCommClass k A M := IsScalarTower.to_smulCommClass
-    rw [← op_smul, TensorProduct.smul_tmul']
-    simp only [envelopingRightModule_op_tmul_smul, op_smul, smul_assoc, smul_comm b r]
-  | add e f he hf => rw [op_add, smul_add, add_smul, he, hf, add_smul, smul_add]
+  rw [envelopingRightModule_smul_def, envelopingRightModule_smul_def, map_smul, smul_assoc]
 
 end RightModule
 
@@ -210,21 +207,21 @@ private theorem mulMk_balanced (e : A ⊗[k] Aᵐᵒᵖ) (m : M) (x : A) :
     rw [envelopingRightModule_op_tmul_smul, TensorProduct.Algebra.smul_def, mulMk_apply,
       mulMk_apply, ← smul_comm b (op x), ← mk_op_smul_eq_mk_smul]
     simp only [smul_smul, op_smul_eq_mul, smul_eq_mul, op_mul, mul_assoc]
-  | add e f he hf => rw [op_add, add_smul, map_add, LinearMap.add_apply, he, hf, add_smul, map_add]
+  | add e f he hf => simp [add_smul, he, hf]
 
 private theorem op_smul_tmul_one (a : A) (m : M) :
     BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) (op a • m) (1 : A) =
       BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) m a := by
   have h := BalancedTensorProduct.balance k (A ⊗[k] Aᵐᵒᵖ) (a ⊗ₜ[k] op 1) m (1 : A)
-  rwa [envelopingRightModule_op_tmul_smul, one_smul, TensorProduct.Algebra.smul_def, op_one,
-    one_smul, smul_eq_mul, mul_one] at h
+  rw [envelopingRightModule_op_tmul_smul] at h
+  simpa [TensorProduct.Algebra.smul_def] using h
 
 private theorem smul_tmul_one (a : A) (m : M) :
     BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) (a • m) (1 : A) =
       BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) m a := by
   have h := BalancedTensorProduct.balance k (A ⊗[k] Aᵐᵒᵖ) (1 ⊗ₜ[k] op a) m (1 : A)
-  rwa [envelopingRightModule_op_tmul_smul, op_one, one_smul, TensorProduct.Algebra.smul_def,
-    one_smul, op_smul_eq_mul, one_mul] at h
+  rw [envelopingRightModule_op_tmul_smul] at h
+  simpa [TensorProduct.Algebra.smul_def] using h
 
 /-- **The tensor product of a bimodule with the algebra over the enveloping algebra**:
 `M ⊗_{Aᵉ} A ≃ M / [A, M]`, `m ⊗ a ↦ [m a]`, with inverse `[m] ↦ m ⊗ 1`.

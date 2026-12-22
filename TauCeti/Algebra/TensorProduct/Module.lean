@@ -23,7 +23,9 @@ unrelated scalar actions.
 
 The factor actions agree with the ground-ring action. This supplies the restriction needed for
 balanced tensor products of enveloping-algebra modules; it uses Mathlib's scalar restriction
-without a new bimodule type.
+without a new bimodule type. Conversely, for commuting actions of `A` and `B` on `M` that agree
+with the ground-ring action, so does the action of `A ⊗[k] B` by `TensorProduct.Algebra.module`
+(`TauCeti.Algebra.TensorProduct.isScalarTower_module`).
 
 A ground-linear map equivariant for the two factor inclusions is linear over the whole
 tensor-product algebra. `linearMapOfFactors` packages this criterion, so constructions
@@ -168,6 +170,18 @@ theorem moduleRightIsScalarTower :
   rw [smul_moduleRight, ← algebraMap_apply', IsScalarTower.algebraMap_smul]
 
 end ScalarTower
+
+/-- For commuting actions of `A` and `B` on `M`, the action `(a ⊗ b) m = a (b m)` of `A ⊗[k] B` is
+compatible with the ground-ring action. -/
+theorem isScalarTower_module (M : Type*) [AddCommMonoid M] [Module k M] [Module A M] [Module B M]
+    [IsScalarTower k A M] [IsScalarTower k B M] [SMulCommClass A B M] :
+    letI : Module (A ⊗[k] B) M := _root_.TensorProduct.Algebra.module
+    IsScalarTower k (A ⊗[k] B) M := by
+  let : Module (A ⊗[k] B) M := _root_.TensorProduct.Algebra.module
+  refine ⟨fun r e m ↦ ?_⟩
+  induction e using TensorProduct.inductionOn with
+  | tmul a b => simp [TensorProduct.smul_tmul', _root_.TensorProduct.Algebra.smul_def]
+  | add e f he hf => simp [add_smul, he, hf]
 
 section LinearMaps
 
