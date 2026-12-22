@@ -27,7 +27,9 @@ Galois extension `E/K`, with `g` in the subgroup fixing `E`.
 
 For a submonoid `S` of `G` that acts trivially on a finite free `ℤ`-module `X`, the `S`-invariants
 of the product are `X ⊗[ℤ] U^S` (`TauCeti.DiagonalTensorProduct.tensorFixedPointsAddEquiv`). For
-the torus this is the step from the invariants of `(Kˢ)ˣ` to the points `S(E) = X ⊗ Eˣ`.
+the torus this is the step from the invariants of `(Kˢ)ˣ` to the points `S(E) = X ⊗ Eˣ`. The
+isomorphism commutes with each `g : G` that acts on `U^S` compatibly with its action on `U`
+(`TauCeti.DiagonalTensorProduct.coe_tensorFixedPointsAddEquiv_map`).
 
 When `G` carries a topology and acts continuously on the discrete modules `X` and `U`, the
 product with the discrete topology is again a discrete `G`-module
@@ -58,6 +60,8 @@ element acting trivially on `X` uses `Module.Basis.equivFinsuppOfBasisLeft_lTens
   invariant under a submonoid acting trivially on `X` if and only if its coordinates are.
 * `TauCeti.DiagonalTensorProduct.coe_tensorFixedPointsAddEquiv_tmul`: the isomorphism
   `X ⊗[ℤ] U^S ≃+ (X ⊗[ℤ] U)^S` sends `x ⊗ u` to `x ⊗ u`.
+* `TauCeti.DiagonalTensorProduct.coe_tensorFixedPointsAddEquiv_map`: this isomorphism turns
+  `x ⊗ u ↦ (g • x) ⊗ (g • u)` on `X ⊗[ℤ] U^S` into the diagonal action of `g`.
 * `TauCeti.DiagonalTensorProduct.continuousSMul`: the product of two discrete `G`-modules is a
   discrete `G`-module.
 
@@ -285,6 +289,20 @@ theorem coe_tensorFixedPointsAddEquiv_tmul (hS : ∀ g ∈ S, ∀ x : X, g • x
   apply (Module.Free.chooseBasis ℤ X).diagonalTensorProductAddEquiv.injective
   ext i
   simp [tensorFixedPointsAddEquiv, TensorProduct.equivFinsuppOfBasisLeft_apply_tmul]
+
+/-- **`TauCeti.DiagonalTensorProduct.tensorFixedPointsAddEquiv` is equivariant**: let `g : G` and
+let `f` be an additive map of `U^S` that is the action of `g` on `U`, read on the invariants. Then
+`g` acting by `x ⊗ u ↦ (g • x) ⊗ f u` on `X ⊗[ℤ] U^S` corresponds to the diagonal action of `g` on
+`X ⊗[ℤ] U`. For `S` a normal subgroup, `f` is the action of `g` on `U^S`. -/
+theorem coe_tensorFixedPointsAddEquiv_map (hS : ∀ g ∈ S, ∀ x : X, g • x = x) (g : G)
+    (f : FixedPoints.addSubgroup S U →ₗ[ℤ] FixedPoints.addSubgroup S U)
+    (hf : ∀ u, (f u : U) = g • (u : U)) (t : X ⊗[ℤ] FixedPoints.addSubgroup S U) :
+    (tensorFixedPointsAddEquiv hS (TensorProduct.map (DistribMulAction.toModuleEnd ℤ X g) f t) :
+        DiagonalTensorProduct G X U) =
+      g • (tensorFixedPointsAddEquiv hS t : DiagonalTensorProduct G X U) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul x u => simp [hf]
+  | add s t hs ht => simp only [map_add, AddSubgroup.coe_add, smul_add, hs, ht]
 
 end FixedPoints
 
