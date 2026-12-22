@@ -21,6 +21,10 @@ equivalence (`TauCeti.interiorHomotopyEquiv`). This is the compact-boundary case
 homotopy-equivalence part of J. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Theorem 9.26,
 there proved with a smooth collar; only a topological collar is needed.
 
+The sibling module `TauCeti.Geometry.Manifold.Boundary.Collar.Interior.SigmaCompact` drops the
+compactness of the boundary: for a Hausdorff sigma-compact smooth manifold it uses the
+closed-range collar complement equivalence, with normality in place of compactness.
+
 ## Main definitions
 
 * `TauCeti.interiorHomotopyEquiv`: the inclusion of the interior of a Hausdorff charted space over
