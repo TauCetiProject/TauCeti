@@ -89,8 +89,9 @@ theorem PosDef.sum_mul_inner_pos {F : Type*} [NormedAddCommGroup F] [InnerProduc
   let W : ι → K := fun i ↦ ⟨V i, Submodule.subset_span ⟨i, rfl⟩⟩
   let c : _ → ι → ℝ := fun l i ↦ ⟪b l, W i⟫_ℝ
   have hinner (i j : ι) : ⟪V i, V j⟫_ℝ = ∑ l, c l i * c l j := by
-    change ⟪W i, W j⟫_ℝ = _
-    rw [← b.sum_inner_mul_inner (W i) (W j)]
+    -- `W i` is `V i` viewed in `K`, whose inner product is the one of `F` (`coe_inner`).
+    rw [show ⟪V i, V j⟫_ℝ = ⟪W i, W j⟫_ℝ from (K.coe_inner (W i) (W j)).symm,
+      ← b.sum_inner_mul_inner (W i) (W j)]
     exact Finset.sum_congr rfl fun l _ ↦ by rw [real_inner_comm]
   -- The pairing is the sum over `l` of the quadratic forms of `G` at the coordinate vectors.
   have hsum : ∑ i, ∑ j, G i j * ⟪V i, V j⟫_ℝ = ∑ l, c l ⬝ᵥ (G *ᵥ c l) := calc
