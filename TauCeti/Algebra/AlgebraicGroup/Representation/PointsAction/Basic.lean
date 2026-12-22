@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
+public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointAction
@@ -44,6 +45,8 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 * `TauCeti.Comodule.basePointsRepresentation` and
   `TauCeti.Comodule.basePointsRepresentation_apply_eq_tensorComponent`: the action of base-valued
   points on the original comodule, computed by contracting the coefficient leg of the coaction.
+* `TauCeti.Comodule.basePointsRepresentation_eq_convolutionAction`: the same action, read in the
+  convolution algebra of linear functionals on `H`.
 * `TauCeti.Comodule.basePointsRepresentation_apply_of_mem_weightSpace`: base-valued points act on
   a weight vector through the value of the point on its weight.
 * `TauCeti.Comodule.coact_eq_tmul_one_iff_forall_pointsAction_tmul_eq`: geometric fixed-vector
@@ -130,6 +133,13 @@ theorem basePointsRepresentation_apply_eq_tensorComponent
       LinearMap.tensorComponent g.ofConv.toLinearMap (coact (R := R) (C := H) m) := by
   rw [basePointsRepresentation_apply, endOfPoint_tmul, one_smul, TensorProduct.lid_comm,
     LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
+/-- A base-valued point acts through the convolution action of its underlying linear map. -/
+theorem basePointsRepresentation_eq_convolutionAction (g : WithConv (H →ₐ[R] R)) :
+    basePointsRepresentation (H := H) M g =
+      convolutionAction (R := R) (C := H) (M := M) (toConv g.ofConv.toLinearMap) := by
+  ext m
+  rw [basePointsRepresentation_apply_eq_tensorComponent, convolutionAction_apply, ofConv_toConv]
 
 /-- Every subcomodule is stable under the action of base-valued points. -/
 theorem basePointsRepresentation_mem (N : Subcomodule R H M)
