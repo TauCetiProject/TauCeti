@@ -15,7 +15,6 @@ import Mathlib.Analysis.CStarAlgebra.Unitization
 import Mathlib.Data.Matrix.Composition
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.Topology.Instances.Matrix
-import TauCeti.Algebra.Exact.Pi
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.LinearAlgebra.Matrix.PartialIsometry
 
@@ -86,7 +85,8 @@ criterion and positivity-preserving matrix operations, see
   `Π i, M_{n i}(B) → M_{Σ i, n i}(B)`, `x ↦ diag(x_i)`, an injective star homomorphism.
 * `CStarMatrix.map_zero_linearMap`, `CStarMatrix.map_add_linearMap`,
   `CStarMatrix.map_smul_linearMap`: applying `0`, `f + g` or `c • f` to every entry.
-* `CStarMatrix.exact_map`: applying an exact pair of maps to every entry gives an exact pair.
+* `CStarMatrix.exact_map`, `CStarMatrix.exact_mapₙₐ`: applying an exact pair of maps, or of star
+  homomorphisms, to every entry gives an exact pair.
 * `CStarMatrix.norm_ofMatrix_diagonal`: a diagonal matrix `diag(d₁, …, dₙ)` over a C⋆-algebra has
   norm `maxᵢ ‖dᵢ‖`, the sup norm of `d`; `CStarMatrix.norm_ofMatrix_diagonal_fin_two` is the
   `2 × 2` case `‖diag(a, b)‖ = max ‖a‖ ‖b‖`, and `CStarMatrix.norm_ofMatrix_blockDiagonal'` the
@@ -301,8 +301,24 @@ lemma ofMatrix_symm_mapₙₐ {B : Type*} [Fintype n] [Semiring R]
 /-- Applying maps entrywise preserves exactness: if `f` and `g` are exact, so are the entrywise
 maps `M ↦ M.map f` and `M ↦ M.map g`. -/
 theorem exact_map {m B C : Type*} [Zero C] {f : A → B} {g : B → C} (h : Function.Exact f g) :
-    Function.Exact (fun M : CStarMatrix m n A ↦ M.map f) (fun M : CStarMatrix m n B ↦ M.map g) :=
-  Function.Exact.piMap fun _ ↦ Function.Exact.piMap fun _ ↦ h
+    Function.Exact (fun M : CStarMatrix m n A ↦ M.map f)
+      (fun M : CStarMatrix m n B ↦ M.map g) := by
+  refine Function.Exact.of_comp_of_mem_range (funext fun M ↦ CStarMatrix.ext fun i j ↦ ?_)
+    fun M hM ↦ ?_
+  · simp [map_apply, h.apply_apply_eq_zero]
+  · choose N hN using fun i j ↦ (h (M i j)).1 (by simpa [map_apply] using congr_fun₂ hM i j)
+    exact ⟨ofMatrix (.of N), CStarMatrix.ext fun i j ↦ by simp [map_apply, hN]⟩
+
+/-- Applying star homomorphisms entrywise preserves exactness: if `φ` and `ψ` are exact, so are
+`CStarMatrix.mapₙₐ φ` and `CStarMatrix.mapₙₐ ψ`. -/
+theorem exact_mapₙₐ {B C : Type*} [Fintype n] [Semiring R]
+    [NonUnitalNonAssocSemiring A] [Module R A] [Star A]
+    [NonUnitalNonAssocSemiring B] [Module R B] [Star B]
+    [NonUnitalNonAssocSemiring C] [Module R C] [Star C]
+    {φ : A →⋆ₙₐ[R] B} {ψ : B →⋆ₙₐ[R] C} (h : Function.Exact φ ψ) :
+    Function.Exact (mapₙₐ (n := n) φ) (mapₙₐ (n := n) ψ) := by
+  convert exact_map (m := n) (n := n) h using 1 <;>
+    exact funext fun M ↦ CStarMatrix.ext fun i j ↦ by simp [map_apply]
 
 /-- `CStarMatrix.ofMatrixₗ` is `CStarMatrix.ofMatrix`. -/
 @[simp]

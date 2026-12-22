@@ -36,9 +36,8 @@ This file develops matrix-unit identities for `CStarMatrix`:
   `CStarMatrix.matrixUnit_mul_matrixUnit`, `CStarMatrix.isStarProjection_matrixUnit` (`e_ii` is a
   projection), `CStarMatrix.norm_matrixUnit`: `‖e_ij‖ = 1`, and
   `CStarMatrix.ofMatrix_of_matrixUnit_nonneg`: the block matrix `[e_ij]_ij` is positive.
-* `Matrix.singleNonUnitalStarAlgHom` and `CStarMatrix.singleNonUnitalStarAlgHom`: the corner
-  embedding `a ↦ a eᵢᵢ` of a star algebra into its matrices and into its C⋆-matrices, as star
-  homomorphisms, with the entries `CStarMatrix.singleNonUnitalStarAlgHom_apply_apply`; it commutes
+* `CStarMatrix.singleNonUnitalStarAlgHom`: the corner embedding `a ↦ a eᵢᵢ` of a complex star
+  algebra into its C⋆-matrices, as a star homomorphism, with the entries `CStarMatrix.singleNonUnitalStarAlgHom_apply_apply`; it commutes
   with entrywise star homomorphisms (`CStarMatrix.mapₙₐ_comp_singleNonUnitalStarAlgHom`).
 -/
 
@@ -279,25 +278,6 @@ end MatrixUnit
 end CStarMatrix
 
 /-! ### Corner embeddings -/
-
-namespace Matrix
-
-variable (R A : Type*) {n : Type*} [Semiring R] [NonUnitalSemiring A] [StarRing A] [Module R A]
-  [Fintype n] [DecidableEq n]
-
-/-- The corner embedding `a ↦ a eᵢᵢ` of a star algebra into its matrices, as a star
-homomorphism. -/
-def singleNonUnitalStarAlgHom (i : n) : A →⋆ₙₐ[R] Matrix n n A where
-  __ := singleNonUnitalAlgHom R i
-  map_star' a := by
-    simpa using map_star (singleNonUnitalStarRingHom A i) a
-
-@[simp]
-theorem singleNonUnitalStarAlgHom_apply (i : n) (a : A) :
-    singleNonUnitalStarAlgHom R A i a = single i i a :=
-  singleNonUnitalAlgHom_apply R i a
-
-end Matrix
 
 namespace CStarMatrix
 

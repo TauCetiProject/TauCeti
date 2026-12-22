@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Stability
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.UnitalComparison
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Split
 public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Algebra.Algebra.Unitization
 
 /-!
@@ -82,12 +82,13 @@ theorem map_singleNonUnitalStarAlgHom_bijective (i : n) :
   have hι : Function.Injective ι := Unitization.inr_injective
   have hε : ε.comp s = NonUnitalStarAlgHom.id ℂ ℂ := by ext; simp [ε, s]
   have hex : Function.Exact ι ε := Unitization.exact_inrNonUnitalStarAlgHom_fstStarAlgHom
-  have hexₙ : Function.Exact (CStarMatrix.mapₙₐ (n := n) ι) εₙ := CStarMatrix.exact_map hex
+  have hexₙ : Function.Exact (CStarMatrix.mapₙₐ (n := n) ι) εₙ := CStarMatrix.exact_mapₙₐ hex
   have hex' : Function.Exact ιₙ εₙ := fun M ↦ (hexₙ M).trans <| by
     rw [NonUnitalStarAlgHom.coe_comp, Function.Surjective.range_comp]
     exact CStarMatrix.ofMatrixStarAlgEquiv.surjective
   have hsₙ' : εₙ.comp sₙ = NonUnitalStarAlgHom.id ℂ _ :=
-    NonUnitalStarAlgHom.ext fun M ↦ CStarMatrix.ext fun j k ↦ DFunLike.congr_fun hε (M j k)
+    NonUnitalStarAlgHom.ext fun M ↦ CStarMatrix.ext fun j k ↦ by
+      simpa [εₙ, sₙ, CStarMatrix.map_apply] using DFunLike.congr_fun hε (M j k)
   -- the corner embeddings of the three columns commute with the rows
   have h₁ : ιₙ.comp (singleNonUnitalStarAlgHom ℂ A i) =
       (CStarMatrix.singleNonUnitalStarAlgHom _ i).comp ι := by
@@ -115,8 +116,7 @@ theorem cornerEquiv_apply (i : n) (x : UnitizationKZero ℂ A) :
 
 /-- **Matrix stability of `K₀`, for C⋆-matrices.** The corner embedding `a ↦ a eᵢᵢ` of a
 C⋆-algebra into its C⋆-matrices induces a bijection on `K₀`. -/
-theorem map_cstarMatrix_singleNonUnitalStarAlgHom_bijective [PartialOrder A] [StarOrderedRing A]
-    (i : n) :
+theorem map_cstarMatrix_singleNonUnitalStarAlgHom_bijective (i : n) :
     Function.Bijective (map (CStarMatrix.singleNonUnitalStarAlgHom A i)) := by
   rw [CStarMatrix.singleNonUnitalStarAlgHom_eq_comp, map_comp]
   exact (map_starAlgEquiv_bijective _).comp (map_singleNonUnitalStarAlgHom_bijective i)

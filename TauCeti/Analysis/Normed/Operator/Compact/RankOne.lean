@@ -77,17 +77,18 @@ theorem _root_.Orthonormal.isMatrixUnitFamily_compactRankOne {κ : Type*} {v : �
 
 /-- A closed subspace of operators containing the rank-one operators `bᵢ ⊗ bⱼ*` of a Hilbert basis
 contains every compact operator. -/
-theorem mem_of_isCompactOperator_of_forall_rankOne_basis_mem {κ : Type*} (b : HilbertBasis κ ℂ H)
-    {L : Submodule ℂ (H →L[ℂ] H)} (hL : IsClosed (L : Set (H →L[ℂ] H)))
-    (h : ∀ i j, rankOne ℂ (b i) (b j) ∈ L) {T : H →L[ℂ] H} (hT : IsCompactOperator T) :
+theorem mem_of_isCompactOperator_of_forall_rankOne_basis_mem {𝕜 E κ : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E] (b : HilbertBasis κ 𝕜 E)
+    {L : Submodule 𝕜 (E →L[𝕜] E)} (hL : IsClosed (L : Set (E →L[𝕜] E)))
+    (h : ∀ i j, rankOne 𝕜 (b i) (b j) ∈ L) {T : E →L[𝕜] E} (hT : IsCompactOperator T) :
     T ∈ L := by
   have hb := Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span
-  have h₂ (i : κ) (v : H) : rankOne ℂ (b i) v ∈ L :=
-    (rankOne ℂ (b i)).continuous.apply_mem_of_dense_span hb hL (Set.forall_mem_range.2 (h i)) v
-  have h₃ (u v : H) : rankOne ℂ u v ∈ L := by
-    simpa using ((rankOne ℂ (E := H) (F := H)).flip v).continuous.apply_mem_of_dense_span hb hL
+  have h₂ (i : κ) (v : E) : rankOne 𝕜 (b i) v ∈ L :=
+    (rankOne 𝕜 (b i)).continuous.apply_mem_of_dense_span hb hL (Set.forall_mem_range.2 (h i)) v
+  have h₃ (u v : E) : rankOne 𝕜 u v ∈ L := by
+    simpa using ((rankOne 𝕜 (E := E) (F := E)).flip v).continuous.apply_mem_of_dense_span hb hL
       (Set.forall_mem_range.2 fun i ↦ by simpa using h₂ i v) u
-  exact mem_of_isCompactOperator_of_forall_rankOne_mem (𝕜 := ℂ) (s := L) hL h₃ hT
+  exact mem_of_isCompactOperator_of_forall_rankOne_mem (s := L) hL h₃ hT
 
 /-- The rank-one operators of a Hilbert basis span a dense subspace of the compact operators. -/
 theorem _root_.HilbertBasis.dense_span_compactRankOne {κ : Type*} (b : HilbertBasis κ ℂ H) :

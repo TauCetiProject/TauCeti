@@ -183,11 +183,14 @@ private theorem finrank_range_euclidean (i : n) : Module.finrank ℂ
       EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n).range = 1 :=
   finrank_range_compactRankOne ((EuclideanSpace.basisFun n ℂ).orthonormal.1 i)
 
+omit [PartialOrder A] [StarOrderedRing A] in
 /-- The isomorphism `K₀(A) ≃ K₀(M_n(A))` of the corner embedding `a ↦ a eᵢᵢ` does not depend on
 `i`. -/
 theorem UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) :
     map (CStarMatrix.singleNonUnitalStarAlgHom A i) =
       map (CStarMatrix.singleNonUnitalStarAlgHom A j) := by
+  let _ : PartialOrder A := CStarAlgebra.spectralOrder A
+  let _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
   have hi := map_tmulProjection_compact_bijective (A := A)
     (isMatrixUnitFamily_euclidean.isStarProjection i) (finrank_range_euclidean i)
   have h := map_tmulProjection_compact_eq (A := A)

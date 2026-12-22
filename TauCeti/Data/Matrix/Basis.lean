@@ -25,8 +25,9 @@ expands a linear map on matrices along the matrix units, and
 when each single-entry part lands in the subgroup.
 
 `Matrix.singleNonUnitalAlgHom` bundles the diagonal corner `x ↦ Matrix.single r r x` as a nonunital
-algebra homomorphism, and `Matrix.singleNonUnitalStarRingHom` bundles the same corner as a
-nonunital star ring homomorphism. They are accompanied by column, row, and entry matrix-unit
+algebra homomorphism, and `Matrix.singleNonUnitalStarRingHom` and
+`Matrix.singleNonUnitalStarAlgHom` bundle the same corner as a nonunital star ring homomorphism and
+as a nonunital star algebra homomorphism. They are accompanied by column, row, and entry matrix-unit
 identities valid without associativity. `Matrix.mul_single_one_mul_apply` reads off the entries
 of `X * Eⱼᵣ * Y`.
 
@@ -175,6 +176,20 @@ def singleNonUnitalStarRingHom (r : n) : A →⋆ₙ+* Matrix n n A where
 @[simp] theorem singleNonUnitalStarRingHom_apply (r : n) (x : A) :
     singleNonUnitalStarRingHom A r x = single r r x := (rfl)
 end SingleStarCorner
+
+section SingleStarAlgCorner
+variable (R A : Type*) {n : Type*} [Monoid R] [NonUnitalNonAssocSemiring A] [StarRing A]
+  [DistribMulAction R A] [Fintype n] [DecidableEq n]
+
+/-- The diagonal corner embedding `x ↦ Matrix.single r r x` as a nonunital star algebra
+homomorphism. -/
+def singleNonUnitalStarAlgHom (r : n) : A →⋆ₙₐ[R] Matrix n n A where
+  __ := singleNonUnitalAlgHom R r
+  map_star' x := (conjTranspose_single r r x).symm
+/-- Evaluating `Matrix.singleNonUnitalStarAlgHom` places its input in the `(r, r)` entry. -/
+@[simp] theorem singleNonUnitalStarAlgHom_apply (r : n) (x : A) :
+    singleNonUnitalStarAlgHom R A r x = single r r x := (rfl)
+end SingleStarAlgCorner
 
 section NonAssoc
 variable {l m n o p A : Type*} [NonAssocSemiring A]
