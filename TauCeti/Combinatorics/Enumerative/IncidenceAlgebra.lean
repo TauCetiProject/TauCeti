@@ -17,7 +17,8 @@ The Möbius function is invariant under order embeddings with order-connected ra
 maps preserving `1` carry it from one coefficient group to another (`IncidenceAlgebra.map_mu`).
 Hence the Möbius function of an order-connected subset, such as an interval, is the restriction of
 that of the ambient order (`IncidenceAlgebra.mu_subtype`), and `μ(a, b)` only depends on the
-isomorphism type of the interval `[a, b]` (`OrderIso.mu_eq_mu_of_Icc`).
+isomorphism type of the interval `[a, b]` (`OrderIso.mu_eq_mu_of_Icc`). The restriction to an
+order-connected subset is a ring homomorphism of incidence algebras (`IncidenceAlgebra.restrict`).
 
 Mathlib's `IncidenceAlgebra.moebius_inversion_bot` recovers `f` from its lower sums
 `g x = ∑_{y ≤ x} f y` as `f x = ∑_{y ≤ x} μ(y, x) g y`. This file proves the converse direction:
@@ -39,12 +40,19 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 `y < x` with `μ(⊥, y) ≠ 0` is a join of atoms, so `y ≤ a`; hence if `a < x`, only the term
 `y = x` is left and `μ(⊥, x) = 0`.
 
+## Main definitions
+
+* `IncidenceAlgebra.restrict` — the restriction to an order-connected subset `s`, as a ring
+  homomorphism from the incidence algebra of `α` to that of `s`.
+
 ## Main results
 
 * `OrderEmbedding.mu_map` — an order embedding `f` with order-connected range satisfies
   `μ(f a, f b) = μ(a, b)`.
 * `OrderIso.mu_map_subtype` — an order isomorphism onto an order-connected subset preserves `μ`.
 * `IncidenceAlgebra.mu_subtype` — on an order-connected subset `s`, `μ_s(a, b) = μ(a, b)`.
+* `IncidenceAlgebra.restrict_zeta`, `IncidenceAlgebra.restrict_mu` — the restriction to `s` sends
+  `ζ` to `ζ` and `μ` to `μ`.
 * `OrderIso.mu_eq_mu_of_Icc` — if `[a, b] ≃o [c, d]`, then `μ(a, b) = μ(c, d)`.
 * `IncidenceAlgebra.map_mu` — an additive map `f : 𝕜 → 𝕝` with `f 1 = 1` satisfies
   `f (μ_𝕜(a, b)) = μ_𝕝(a, b)`.
@@ -134,6 +142,52 @@ variable {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜] [Preorder α] [Locally
 theorem mu_subtype {s : Set α} [s.OrdConnected] [LocallyFiniteOrder s] [DecidableEq s]
     (a b : s) : mu 𝕜 a b = mu 𝕜 (a : α) b :=
   ((OrderEmbedding.subtype (· ∈ s)).mu_map (by simpa) a b).symm
+
+end IncidenceAlgebra
+
+namespace IncidenceAlgebra
+
+section Restrict
+
+variable {𝕜 α : Type*} [Preorder α] [LocallyFiniteOrder α] [DecidableEq α]
+  (s : Set α) [s.OrdConnected] [LocallyFiniteOrder s] [DecidableEq s]
+
+/-- The restriction of the elements of the incidence algebra of `α` to an order-connected subset
+`s`, for any locally finite order on `s`. It is multiplicative because `s` contains each interval
+`[a, b]` of `α` with `a, b ∈ s`. -/
+def restrict [NonAssocSemiring 𝕜] : IncidenceAlgebra 𝕜 α →+* IncidenceAlgebra 𝕜 s where
+  toFun f := ⟨fun a b ↦ f a b, fun _ _ h ↦ apply_eq_zero_of_not_le (Subtype.coe_le_coe.not.2 h) f⟩
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  map_one' := by
+    ext a b
+    simp [Subtype.ext_iff]
+  map_mul' f g := by
+    ext a b
+    have h : (Icc a b).map (Function.Embedding.subtype (· ∈ s)) = Icc (a : α) b := by
+      rw [← Finset.coe_inj, coe_map, coe_Icc, coe_Icc]
+      exact (OrderEmbedding.subtype (· ∈ s)).image_Icc (by simpa) a b
+    simp [← h]
+
+@[simp]
+theorem restrict_apply [NonAssocSemiring 𝕜] (f : IncidenceAlgebra 𝕜 α) (a b : s) :
+    restrict s f a b = f a b :=
+  (rfl)
+
+/-- The restriction of the zeta function of `α` is the zeta function of `s`. -/
+@[simp]
+theorem restrict_zeta [NonAssocSemiring 𝕜] [DecidableLE α] [DecidableLE s] :
+    restrict s (zeta 𝕜) = zeta 𝕜 := by
+  ext a b
+  simp
+
+/-- The restriction of the Möbius function of `α` is the Möbius function of `s`. -/
+@[simp]
+theorem restrict_mu [NonAssocRing 𝕜] : restrict s (mu 𝕜) = mu 𝕜 := by
+  ext a b
+  simp
+
+end Restrict
 
 end IncidenceAlgebra
 
