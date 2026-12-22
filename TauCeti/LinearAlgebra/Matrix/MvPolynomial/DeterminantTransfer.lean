@@ -34,18 +34,18 @@ group in characteristic `p`.
 
 ## Main definitions
 
-* `MvPolynomial.detTransfer`: the linear map.
+* `TauCeti.MvPolynomial.detTransfer`: the linear map.
 
 ## Main results
 
-* `MvPolynomial.detTransfer_apply`: the entries as coefficients.
-* `MvPolynomial.detTransfer_det_pow_mulVec_single`: for `0 < q` the value at `det ^ (q - 1)` fixes
-  the standard basis vector at `MvPolynomial.staircaseExponent`.
-* `MvPolynomial.det_one_sub_detTransfer_det_pow`: for `0 < q`, the determinant of `1 - M` is zero,
-  where `M` is the value at `det ^ (q - 1)`.
+* `TauCeti.MvPolynomial.detTransfer_apply`: the entries as coefficients.
+* `TauCeti.MvPolynomial.detTransfer_det_pow_mulVec_single`: for `0 < q` the value at
+  `det ^ (q - 1)` fixes the standard basis vector at `TauCeti.MvPolynomial.staircaseExponent`.
+* `TauCeti.MvPolynomial.det_one_sub_detTransfer_det_pow`: for `0 < q`, the determinant of `1 - M`
+  is zero, where `M` is the value at `det ^ (q - 1)`.
 * `Matrix.GeneralLinearGroup.exists_detTransfer_mul_eq`: equivariance under left multiplication in
   prime characteristic `p`, for `q = p ^ r`.
-* `MvPolynomial.detTransfer_map`: compatibility with homomorphisms of semirings.
+* `TauCeti.MvPolynomial.detTransfer_map`: compatibility with homomorphisms of semirings.
 
 ## References
 
@@ -55,9 +55,11 @@ group in characteristic `p`.
 
 public section
 
-open Matrix Kronecker TauCeti.MvPolynomial
+open Matrix Kronecker
 
-namespace MvPolynomial
+namespace TauCeti.MvPolynomial
+
+open _root_.MvPolynomial
 
 section Transfer
 
@@ -132,13 +134,13 @@ theorem detTransfer_apply (F : MvPolynomial (Fin n × Fin n) R) (a b : Fin n × 
         (F * monomial (truncatedExponent _ q b) 1) :
           MvPolynomial (Fin n) (MvPolynomial (Fin n × Fin n) R)).coeff
         (Finsupp.equivFunOnFinite.symm fun _ ↦ q - 1)).coeff (truncatedExponent _ q a) := by
-  rw [detTransfer_eq, truncatedMatrix_apply, transfer_apply, shift]
+  rw [detTransfer_eq, LinearMap.truncatedMatrix_apply, transfer_apply, shift]
 
 /-- The determinant transfer commutes with homomorphisms of semirings. -/
 theorem detTransfer_map {S : Type*} [CommSemiring S] (F : MvPolynomial (Fin n × Fin n) R)
     (f : R →+* S) : detTransfer q (map f F) = (detTransfer q F).map f := by
   ext a b
-  simp only [Matrix.map_apply, detTransfer_eq, truncatedMatrix_apply, transfer_apply]
+  simp only [Matrix.map_apply, detTransfer_eq, LinearMap.truncatedMatrix_apply, transfer_apply]
   have h : map f F * monomial (truncatedExponent _ q b) 1 =
       map f (F * monomial (truncatedExponent _ q b) 1) := by simp
   rw [h, shift_map, coeff_map, coeff_map]
@@ -204,7 +206,7 @@ variable {n : ℕ} {R : Type*} [CommRing R] {q : ℕ}
 
 /-- The staircase exponents: `q - 1` strictly above the diagonal and `0` elsewhere. They index the
 basis vector that the transfer of `det ^ (q - 1)` fixes
-(`MvPolynomial.detTransfer_det_pow_mulVec_single`). -/
+(`TauCeti.MvPolynomial.detTransfer_det_pow_mulVec_single`). -/
 def staircaseExponent (n : ℕ) (hq : 0 < q) (a : Fin n × Fin n) : Fin q :=
   if a.1 < a.2 then ⟨q - 1, Nat.sub_lt hq one_pos⟩ else ⟨0, hq⟩
 
@@ -310,13 +312,13 @@ private theorem transfer_det_staircase (hq : 0 < q) (a : Fin n × Fin n → Fin 
 
 /-- For `0 < q` the determinant transfer of the determinant power `det ^ (q - 1)` fixes the standard
 basis vector at the staircase exponents. The high priority puts this rule before the general rule
-`Matrix.mulVec_single_one`. -/
+`Matrix.mulVec_single`. -/
 @[simp high]
 theorem detTransfer_det_pow_mulVec_single (hq : 0 < q) :
     detTransfer q ((mvPolynomialX (Fin n) (Fin n) R).det ^ (q - 1)) *ᵥ
       Pi.single (staircaseExponent n hq) 1 = Pi.single (staircaseExponent n hq) 1 := by
   refine _root_.funext fun a ↦ ?_
-  rw [mulVec_single_one, col_apply, detTransfer_eq, truncatedMatrix_apply,
+  rw [mulVec_single_one, col_apply, detTransfer_eq, LinearMap.truncatedMatrix_apply,
     transfer_det_staircase hq a, coeff_monomial, Pi.single_apply]
   exact if_congr ⟨fun h ↦ (truncatedExponent _ _).injective h, fun h ↦ h ▸ rfl⟩ rfl rfl
 
@@ -372,4 +374,4 @@ theorem _root_.Matrix.GeneralLinearGroup.exists_detTransfer_mul_eq (g : GL (Fin 
 
 end Equivariant
 
-end MvPolynomial
+end TauCeti.MvPolynomial
