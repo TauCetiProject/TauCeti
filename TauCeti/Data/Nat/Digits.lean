@@ -384,18 +384,12 @@ digit `k` of `∑_k d k * b ^ k` is `d k`, so `Nat.sumMapDigits` applied to this
 theorem sumMapDigits_sum_mul_pow {b n : ℕ} (g : ℕ → ℕ → ℕ) (i : ℕ) {d : Fin n → ℕ}
     (hd : ∀ k, d k < b) :
     sumMapDigits b g (∑ k : Fin n, d k * b ^ (k : ℕ)) i n = ∑ k : Fin n, g (i + k) (d k) := by
-  induction n generalizing i with
-  | zero => simp
-  | succ n ih =>
-    have hb : 0 < b := (Nat.zero_le _).trans_lt (hd 0)
-    -- The word is its lowest digit `d 0` plus `b` times the word of the remaining digits.
-    have hsplit : ∑ k : Fin (n + 1), d k * b ^ (k : ℕ) =
-        d 0 + b * ∑ k : Fin n, d k.succ * b ^ (k : ℕ) := by
-      simp [Fin.sum_univ_succ, pow_succ', Finset.mul_sum, mul_left_comm]
-    rw [sumMapDigits_succ, hsplit, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (hd 0),
-      Nat.add_mul_div_left _ _ hb, Nat.div_eq_of_lt (hd 0), zero_add,
-      ih (i + 1) fun k ↦ hd k.succ, Fin.sum_univ_succ]
-    simp [add_assoc, add_comm 1]
+  rw [sumMapDigits_eq_sum, ← Fin.sum_univ_eq_sum_range (fun k ↦ g (i + k) (_ / b ^ k % b))]
+  -- `finFunctionFinEquiv` recovers the digits `d k` from the packed word.
+  refine Finset.sum_congr rfl fun k _ ↦ congrArg (g (i + k)) ?_
+  have h := congrArg (fun x : Fin n → Fin b ↦ (x k : ℕ))
+    (finFunctionFinEquiv.symm_apply_apply (fun k ↦ ⟨d k, hd k⟩ : Fin n → Fin b))
+  simpa only [finFunctionFinEquiv_symm_apply_val, finFunctionFinEquiv_apply] using h
 
 -- The endpoint has a redundant most-significant-first representation [4, 0].
 example : ofDigits 2 (([4, 0] : List ℕ).reverse) = 2 * 2 ^ 2 := by decide

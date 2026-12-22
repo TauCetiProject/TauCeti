@@ -82,9 +82,6 @@ theorem adjointRootProfile_E8_injective (ht : E8.Valid) :
   -- The roots are listed with the positive ones first, followed by their negatives.
   calc ∑ k, f (E8.simpleRootCoefficients ht k) = ∑ k : Fin (120 + 120), f (e8Coroot k) :=
         Finset.sum_congr rfl fun k _ ↦ congrArg f (simpleRootCoefficients_E8 ht k)
-    _ = _ := by
-      rw [Fin.sum_univ_add]
-      exact congrArg₂ (· + ·) (Finset.sum_congr rfl fun k _ ↦ congrArg f (hpos k))
-        (Finset.sum_congr rfl fun k _ ↦ congrArg f (hneg k))
+    _ = _ := sum_comp_eq_sum_add_sum_neg hpos hneg f
 
 end TauCeti.DynkinType

@@ -81,9 +81,6 @@ theorem adjointRootProfile_E7_injective (ht : E7.Valid) :
   -- The roots are listed with the positive ones first, followed by their negatives.
   calc ∑ k, f (E7.simpleRootCoefficients ht k) = ∑ k : Fin (63 + 63), f (e7Coroot k) :=
         Finset.sum_congr rfl fun k _ ↦ congrArg f (simpleRootCoefficients_E7 ht k)
-    _ = _ := by
-      rw [Fin.sum_univ_add]
-      exact congrArg₂ (· + ·) (Finset.sum_congr rfl fun k _ ↦ congrArg f (hpos k))
-        (Finset.sum_congr rfl fun k _ ↦ congrArg f (hneg k))
+    _ = _ := sum_comp_eq_sum_add_sum_neg hpos hneg f
 
 end TauCeti.DynkinType

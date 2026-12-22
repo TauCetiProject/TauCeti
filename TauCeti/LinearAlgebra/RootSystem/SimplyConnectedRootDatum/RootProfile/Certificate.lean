@@ -23,9 +23,11 @@ their negatives. Then this number is a constant plus `∑_c 256 ^ ⟨c, a⟩`, t
 (`TauCeti.DynkinType.weight_adjointRootProfile_eq_add_sum`). That sum is evaluated by
 `TauCeti.DynkinType.labelPowerSumKey` at the base-`3` code of the labels: the columns of the
 table are packed into base-`256` words, the label-weighted sum of the columns is formed, and its
-base-`256` digits are the values `⟨c, a⟩`. If the remainders of these numbers modulo some `M` are
-pairwise distinct, which `Nat.setBits?` checks in one pass, then the profile is injective
-(`TauCeti.DynkinType.adjointRootProfile_injective_of_setBits?_isSome`).
+base-`256` digits are the values `⟨c, a⟩`. This needs every row to have entries summing to less
+than `128`: then each value `⟨c, a⟩` with labels at most `2` is below `256`, so no digit carries
+(`TauCeti.DynkinType.labelPowerSumKey_finFunctionFinEquiv`). If the remainders of these numbers
+modulo some `M` are pairwise distinct, which `Nat.setBits?` checks in one pass, then the profile
+is injective (`TauCeti.DynkinType.adjointRootProfile_injective_of_setBits?_isSome`).
 
 ## References
 
@@ -39,19 +41,18 @@ namespace TauCeti.DynkinType
 
 variable {r p : ℕ}
 
-/-- Column `i` of a table with `p` rows, packed as a base-`256` word whose digit `k` is the entry
-in row `k`; it is `0` for `i ≥ r`. -/
-@[expose]
-def packedColumn (P : Fin p → Fin r → ℕ) (i : ℕ) : ℕ :=
-  if h : i < r then ∑ k : Fin p, P k ⟨i, h⟩ * 256 ^ (k : ℕ) else 0
-
-/-- The sum of `256 ^ ⟨c, a⟩` over the rows `c` of the table `P`, where `a` is the label vector
-whose base-`3` code is `n` (`TauCeti.DynkinType.labelPowerSumKey_finFunctionFinEquiv`). It is
-computed with `Nat.sumMapDigits`, in a form the kernel evaluates quickly. -/
+/-- When every row of the table `P` has entries summing to less than `128`, this is the sum of
+`256 ^ ⟨c, a⟩` over the rows `c` of `P`, where `a` is the label vector whose base-`3` code is `n`
+(`TauCeti.DynkinType.labelPowerSumKey_finFunctionFinEquiv`). Column `i` of `P` is packed as the
+base-`256` word `∑_k P k i * 256 ^ k`; the label-weighted sum of these words is formed, and
+`256 ^ d` is summed over its lowest `p` base-`256` digits `d`. Without the row bound, digits carry
+and the value has no such meaning. It is computed with `Nat.sumMapDigits`, in a form the kernel
+evaluates quickly. -/
 @[expose]
 def labelPowerSumKey (P : Fin p → Fin r → ℕ) (n : ℕ) : ℕ :=
   Nat.sumMapDigits 256 (fun _ d ↦ 256 ^ d)
-    (Nat.sumMapDigits 3 (fun i d ↦ d * packedColumn P i) n 0 r) 0 p
+    (Nat.sumMapDigits 3 (fun i d ↦
+      d * if h : i < r then ∑ k : Fin p, P k ⟨i, h⟩ * 256 ^ (k : ℕ) else 0) n 0 r) 0 p
 
 /-- At the base-`3` code of a label vector `a`, `TauCeti.DynkinType.labelPowerSumKey` is the sum
 of `256 ^ ⟨c, a⟩` over the rows `c` of the table, provided every row has entries summing to less
@@ -60,10 +61,11 @@ theorem labelPowerSumKey_finFunctionFinEquiv (P : Fin p → Fin r → ℕ)
     (hP : ∀ k, 2 * ∑ i, P k i < 256) (a : Fin r → Fin 3) :
     labelPowerSumKey P (finFunctionFinEquiv a) = ∑ k, 256 ^ ∑ i, (a i : ℕ) * P k i := by
   -- The label-weighted sum of the packed columns is the word whose digits are the values `⟨c, a⟩`.
-  have hword : Nat.sumMapDigits 3 (fun i d ↦ d * packedColumn P i) (finFunctionFinEquiv a) 0 r =
-      ∑ k : Fin p, (∑ i, (a i : ℕ) * P k i) * 256 ^ (k : ℕ) := by
+  have hword : Nat.sumMapDigits 3 (fun i d ↦
+        d * if h : i < r then ∑ k : Fin p, P k ⟨i, h⟩ * 256 ^ (k : ℕ) else 0)
+        (finFunctionFinEquiv a) 0 r = ∑ k : Fin p, (∑ i, (a i : ℕ) * P k i) * 256 ^ (k : ℕ) := by
     rw [finFunctionFinEquiv_apply, Nat.sumMapDigits_sum_mul_pow _ _ fun i ↦ (a i).isLt]
-    simp only [zero_add, packedColumn, Fin.is_lt, ↓reduceDIte, Fin.eta, Finset.mul_sum,
+    simp only [zero_add, Fin.is_lt, ↓reduceDIte, Fin.eta, Finset.mul_sum,
       Finset.sum_mul]
     rw [Finset.sum_comm]
     simp only [mul_assoc]
@@ -72,6 +74,16 @@ theorem labelPowerSumKey_finFunctionFinEquiv (P : Fin p → Fin r → ℕ)
     rw [Finset.mul_sum]
     exact Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_right _ (Nat.le_of_lt_succ (a i).isLt)
   rw [labelPowerSumKey, hword, Nat.sumMapDigits_sum_mul_pow _ _ hlt]
+
+/-- **A table of positive rows followed by their negatives.** If the first `p` entries of `C` are
+the rows of `P` and the last `p` are their negatives, then a sum over `C` splits into a sum over
+the rows of `P` and a sum over their negatives. This is the shape of the hypothesis on the roots
+in `TauCeti.DynkinType.adjointRootProfile_injective_of_setBits?_isSome`. -/
+theorem sum_comp_eq_sum_add_sum_neg {α M : Type*} [Neg α] [AddCommMonoid M] {C : Fin (p + p) → α}
+    {P : Fin p → α} (hpos : ∀ k, C (Fin.castAdd p k) = P k)
+    (hneg : ∀ k, C (Fin.natAdd p k) = -P k) (f : α → M) :
+    ∑ k, f (C k) = ∑ k, f (P k) + ∑ k, f (-P k) := by
+  simp only [Fin.sum_univ_add, hpos, hneg]
 
 variable (t : DynkinType) (ht : t.Valid)
 
