@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Probability.Martingale.Convergence
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
+import TauCeti.Data.ENNReal.Weights
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
@@ -202,8 +203,7 @@ theorem eq_withDensity_limsup_add_restrict [IsFiniteMeasure μ] [IsFiniteMeasure
       rcases eq_or_ne (ν.rnDeriv (μ + ν) ω) 0 with h0 | h0
       · rw [indicator_of_mem (by simp [hLω, h0])]
         simp [h0]
-      · have hG1 : ν.rnDeriv (μ + ν) ω ≠ ∞ :=
-          ne_top_of_le_ne_top ENNReal.one_ne_top (hsum ▸ le_add_self)
+      · have hG1 : ν.rnDeriv (μ + ν) ω ≠ ∞ := ENNReal.ne_top_right_of_add_eq_one hsum
         have hS : ω ∉ {ω | L ω = ∞} := by
           simpa [hLω] using ENNReal.sub_ne_top (b := 1) (ENNReal.inv_ne_top.2 h0)
         rw [indicator_of_notMem hS, add_zero, ENNReal.mul_sub fun _ _ ↦ hG1, mul_one,

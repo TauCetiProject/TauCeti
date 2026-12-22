@@ -9,6 +9,7 @@ public import TauCeti.Probability.Kernel.PMF
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+import TauCeti.Data.ENNReal.Weights
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Kernel.Composition.Power
 
@@ -169,8 +170,8 @@ theorem IsReversible.smul {κ : Kernel α α} {π : Measure α} (h : κ.IsRevers
 theorem invariant_iff_of_apply_eq_smul_dirac_add_smul {κ η : Kernel α α} {a b : ℝ≥0∞}
     (hab : a + b = 1) (hb : b ≠ 0) (hη : ∀ x, η x = a • Measure.dirac x + b • κ x)
     {μ : Measure α} [IsFiniteMeasure μ] : η.Invariant μ ↔ κ.Invariant μ := by
-  have ha : a ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
-  have hb' : b ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
+  have ha : a ≠ ∞ := ENNReal.ne_top_left_of_add_eq_one hab
+  have hb' : b ≠ ∞ := ENNReal.ne_top_right_of_add_eq_one hab
   rw [Invariant, Invariant, Measure.ext_iff, Measure.ext_iff]
   refine forall₂_congr fun s hs => ?_
   -- One step of `η` keeps the fraction `a` of the mass of `s` and moves the rest by `κ`.

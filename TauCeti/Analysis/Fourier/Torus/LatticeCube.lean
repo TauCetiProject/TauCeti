@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Fourier.Interval
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
+import TauCeti.Data.ENNReal.Weights
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
@@ -470,7 +471,7 @@ private theorem eLpNorm_fourier_sum_indicator_cube_eq [CompleteSpace X]
   have hq' : 1 < q.toReal := by
     simpa using ENNReal.toReal_strict_mono hq_top hq
   have hpq' : p.toReal⁻¹ + q.toReal⁻¹ = 1 := by
-    have hp : p⁻¹ ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hpq ▸ le_self_add)
+    have hp : p⁻¹ ≠ ∞ := ENNReal.ne_top_left_of_add_eq_one hpq
     rw [← ENNReal.toReal_inv, ← ENNReal.toReal_inv,
       ← ENNReal.toReal_add hp (ENNReal.inv_ne_top.2 (zero_lt_one.trans hq).ne'), hpq,
       ENNReal.toReal_one]

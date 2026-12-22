@@ -243,11 +243,7 @@ theorem toReal_measureEntropy_add_integral_le_toReal_topologicalPressure
     (measureEntropy μ T).toReal + (∫ x, φ x ∂μ) ≤ (topologicalPressure T φ).toReal := by
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure μ
   have h := measureEntropy_add_integral_le_topologicalPressure hT hTc φ.continuous
-  have hH : measureEntropy μ T ≠ ∞ := by
-    intro htop
-    rw [htop, EReal.coe_ennreal_top, EReal.top_add_coe, top_le_iff,
-      topologicalPressure_continuousMap_eq_top_iff] at h
-    exact hfin.ne h
+  have hH := measureEntropy_ne_top_of_coverEntropy_lt_top hT hfin
   rwa [← EReal.coe_ennreal_toReal hH, ← coe_toReal_topologicalPressure hfin φ, ← EReal.coe_add,
     EReal.coe_le_coe_iff] at h
 

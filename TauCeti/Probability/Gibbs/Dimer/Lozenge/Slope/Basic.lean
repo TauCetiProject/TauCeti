@@ -11,6 +11,7 @@ public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Compact
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Symmetry
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cylinder
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
+import TauCeti.Data.ENNReal.Weights
 
 /-!
 # The slope of a measure on lozenge configurations
@@ -416,8 +417,8 @@ theorem convex_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq (p : ℝ × ℝ) 
   refine ⟨convex_lozengeGibbsInvariant hμ.1 hν.1 ha hb hab, ?_⟩
   have := (mem_lozengeGibbsInvariant_iff.1 hμ.1).1.isProbabilityMeasure
   have := (mem_lozengeGibbsInvariant_iff.1 hν.1).1.isProbabilityMeasure
-  lift a to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
-  lift b to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
+  lift a to ℝ≥0 using ENNReal.ne_top_left_of_add_eq_one hab
+  lift b to ℝ≥0 using ENNReal.ne_top_right_of_add_eq_one hab
   have hab' : (a : ℝ) + b = 1 := by exact_mod_cast hab
   rw [Measure.coe_nnreal_smul, Measure.coe_nnreal_smul, lozengeSlope_add_smul, hμ.2, hν.2,
     ← add_smul, hab', one_smul]

@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 public import TauCeti.Probability.Ergodic.Decomposition
 public import TauCeti.Probability.Kernel.ProbabilityMeasure
+import TauCeti.Data.ENNReal.Weights
 import TauCeti.Dynamics.Ergodic.Factor.KernelProduct
 import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
@@ -54,13 +55,6 @@ namespace TauCeti
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
   {T : X → X}
 
-/-- Weights `a + b = 1` in `ℝ≥0∞` are finite, and their real parts also sum to `1`. -/
-private theorem ne_top_and_ne_top_and_toReal_add_eq_one {a b : ℝ≥0∞} (hab : a + b = 1) :
-    a ≠ ∞ ∧ b ≠ ∞ ∧ a.toReal + b.toReal = 1 := by
-  have ha := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add : a ≤ 1)
-  have hb := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self : b ≤ 1)
-  exact ⟨ha, hb, by rw [← ENNReal.toReal_add ha hb, hab, ENNReal.toReal_one]⟩
-
 omit [MetricSpace X] [CompactSpace X] [BorelSpace X] in
 /-- The entropy is affine on the invariant probabilities. -/
 private theorem measureEntropy_of_eq_add {μ₁ μ₂ ν : ProbabilityMeasure X}
@@ -70,7 +64,7 @@ private theorem measureEntropy_of_eq_add {μ₁ μ₂ ν : ProbabilityMeasure X}
       a * measureEntropy (μ₁ : Measure X) T + b * measureEntropy (μ₂ : Measure X) T := by
   have ha : a ≤ 1 := hab ▸ le_self_add
   have hb : b = 1 - a := by
-    rw [← hab, ENNReal.add_sub_cancel_left (ne_top_of_le_ne_top ENNReal.one_ne_top ha)]
+    rw [← hab, ENNReal.add_sub_cancel_left (ENNReal.ne_top_left_of_add_eq_one hab)]
   subst hb
   rw [← hν, measureEntropy_smul_add_smul ha (mem_invariantProbabilities.1 h₁)
     (mem_invariantProbabilities.1 h₂)]
@@ -84,7 +78,8 @@ private theorem toReal_measureEntropy_add_integral_of_eq_add (φ : C(X, ℝ))
     (measureEntropy (ν : Measure X) T).toReal + ∫ x, φ x ∂(ν : Measure X) =
       a.toReal * ((measureEntropy (μ₁ : Measure X) T).toReal + ∫ x, φ x ∂(μ₁ : Measure X)) +
       b.toReal * ((measureEntropy (μ₂ : Measure X) T).toReal + ∫ x, φ x ∂(μ₂ : Measure X)) := by
-  obtain ⟨ha, hb, -⟩ := ne_top_and_ne_top_and_toReal_add_eq_one hab
+  have ha := ENNReal.ne_top_left_of_add_eq_one hab
+  have hb := ENNReal.ne_top_right_of_add_eq_one hab
   have e₁ := measureEntropy_ne_top_of_coverEntropy_lt_top (mem_invariantProbabilities.1 h₁) hfin
   have e₂ := measureEntropy_ne_top_of_coverEntropy_lt_top (mem_invariantProbabilities.1 h₂) hfin
   have hint : ∫ x, φ x ∂(ν : Measure X) =
@@ -121,7 +116,7 @@ theorem convex_setOf_isEquilibriumState (φ : C(X, ℝ)) :
     rw [toReal_measureEntropy_add_integral_of_eq_add φ hfin hi₁ hi₂ hab hνe,
       ((isEquilibriumState_iff_toReal φ hfin).1 h₁).2,
       ((isEquilibriumState_iff_toReal φ hfin).1 h₂).2, ← add_mul,
-      (ne_top_and_ne_top_and_toReal_add_eq_one hab).2.2, one_mul]
+      ENNReal.toReal_add_toReal_eq_one hab, one_mul]
 
 /-- **The equilibrium states are a face of the invariant probabilities** when the topological
 entropy is finite: if a proper mixture of two invariant probabilities is an equilibrium state,
@@ -135,16 +130,16 @@ theorem isExtreme_setOf_isEquilibriumState (hT : Continuous T) (φ : C(X, ℝ))
   refine mem_image_of_mem _ ((isEquilibriumState_iff_toReal φ hfin).2 ⟨h₁, ?_⟩)
   have hJ := toReal_measureEntropy_add_integral_of_eq_add φ hfin h₁ h₂ hab hνe
   rw [((isEquilibriumState_iff_toReal φ hfin).1 hν).2] at hJ
-  obtain ⟨ha', -, hab'⟩ := ne_top_and_ne_top_and_toReal_add_eq_one hab
   have hl₁ := toReal_measureEntropy_add_integral_le_toReal_topologicalPressure
     (mem_invariantProbabilities.1 h₁) hT hfin φ
   have hl₂ := toReal_measureEntropy_add_integral_le_toReal_topologicalPressure
     (mem_invariantProbabilities.1 h₂) hT hfin φ
-  have ha₀ : 0 < a.toReal := ENNReal.toReal_pos ha.ne' ha'
+  have ha₀ : 0 < a.toReal := ENNReal.toReal_pos ha.ne' (ENNReal.ne_top_left_of_add_eq_one hab)
   have hb₀ : 0 ≤ b.toReal := ENNReal.toReal_nonneg
   refine le_antisymm hl₁ (le_of_mul_le_mul_left ?_ ha₀)
   have hb₂ := mul_le_mul_of_nonneg_left hl₂ hb₀
-  have hp := congrArg (· * (topologicalPressure T φ).toReal) hab'
+  have hp := congrArg (· * (topologicalPressure T φ).toReal)
+    (ENNReal.toReal_add_toReal_eq_one hab)
   simp only [add_mul, one_mul] at hp
   linarith
 
