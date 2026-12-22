@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.Recursion
 import TauCeti.Analysis.Bochner.Herglotz
+import TauCeti.MeasureTheory.Measure.Real
 
 /-!
 # The Verblunsky coefficients determine the measure
@@ -65,9 +66,8 @@ private theorem circleMoment_succ_eq_of_verblunsky_eq {n : ℕ}
   by_cases h0 : μ.real Set.univ = 0
   · rw [Measure.circleMoment_eq_zero_of_measureReal_univ_eq_zero h0,
       Measure.circleMoment_eq_zero_of_measureReal_univ_eq_zero (hmass ▸ h0)]
-  have : IsFiniteMeasure μ := ⟨(ENNReal.toReal_ne_zero.1 h0).2.lt_top⟩
-  rw [hmass] at h0
-  have : IsFiniteMeasure ν := ⟨(ENNReal.toReal_ne_zero.1 h0).2.lt_top⟩
+  have := isFiniteMeasure_of_measureReal_univ_ne_zero h0
+  have := isFiniteMeasure_of_measureReal_univ_ne_zero (hmass ▸ h0)
   -- It suffices to find a polynomial of degree `n + 1` with integral `0` for both measures.
   suffices ∃ Q : ℂ[X], Q.natDegree = n + 1 ∧ polyInner μ 1 Q = 0 ∧ polyInner ν 1 Q = 0 by
     obtain ⟨Q, hdeg, hμ, hν⟩ := this
@@ -118,6 +118,6 @@ theorem eq_of_verblunsky_eq [IsFiniteMeasure μ] (hmass : μ Set.univ = ν Set.u
   have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ Set.univ⟩
   refine Measure.ext_of_forall_integral_circle_pow_eq fun n ↦ ?_
   simpa [Measure.circleMoment_def] using circleMoment_eq_of_verblunsky_eq (n := n)
-    (congrArg ENNReal.toReal hmass) fun j _ ↦ congrFun h j
+    (by rw [measureReal_def, measureReal_def, hmass]) fun j _ ↦ congrFun h j
 
 end TauCeti
