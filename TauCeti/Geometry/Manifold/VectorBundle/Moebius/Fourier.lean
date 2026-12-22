@@ -46,7 +46,7 @@ namespace TauCeti
 
 local notation "Tₘ" => (4 * π : ℝ)
 local notation "H[" s "]" => CircleSobolev s ℂ
-local instance : Fact (0 < Tₘ) := ⟨by positivity⟩
+local instance instFactPosMoebiusFourierPeriod : Fact (0 < Tₘ) := ⟨by positivity⟩
 
 private def periodicComplexLoop {g : ℝ → ℂ} (hg : Continuous g) (hper : Periodic g Tₘ) :
     C(AddCircle Tₘ, ℂ) :=
