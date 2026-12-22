@@ -8,9 +8,8 @@ module
 public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 
-import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.BilinearForm.OfPartial
 import TauCeti.LinearAlgebra.Dual.LinearIndependent
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
 /-!
 # Toral forms and the toral bicharacter of a Cartan datum
@@ -165,38 +164,15 @@ end ToralForm
 the lattices `X` and `Y` need not be free or of finite rank. -/
 instance instNonemptyToralForm [Finite ι] : Nonempty D.ToralForm := by
   classical
-  cases nonempty_fintype ι
   have hf : LinearIndependent ℤ (D.pairing.flip ∘ D.simpleTorus) :=
     D.linearIndependent_simpleTorus.map' D.pairing.flip
       (LinearMap.ker_eq_bot.2 (LinearMap.IsPerfPair.bijective_right D.pairing).injective)
   obtain ⟨a, ha, x, hx⟩ := hf.exists_forall_apply_eq_ite
-  let ψ (i : ι) : Y →ₗ[ℤ] ℤ := D.pairing (x i)
-  let r (i : ι) : Y →ₗ[ℤ] ℤ := D.pairing (D.root i)
-  let M := D.toSymmetrizableDatum.symmetrizedMatrix.toBilin'
-  let P : Y →ₗ[ℤ] ι → ℤ := LinearMap.pi ψ
-  let B : LinearMap.BilinForm ℤ Y :=
-    a • ∑ i, (LinearMap.BilinForm.linMulLin (ψ i) (r i) + .linMulLin (r i) (ψ i)) - M.comp P P
-  have hB (y z : Y) :
-      B y z = a * ∑ i, (ψ i y * r i z + r i y * ψ i z) - M (P y) (P z) := by
-    simp [B, LinearMap.BilinForm.linMulLin_apply, LinearMap.sum_apply]
-  have hM (y z : Y) : M (P y) (P z) =
-      ∑ i, ∑ j, ψ i y * D.pairing (D.root i) (D.simpleTorus j) * ψ j z := by
-    simp [M, P, Matrix.toBilin'_apply, pairing_root_simpleTorus]
-  refine ⟨⟨B, a.natAbs ^ 2, pow_pos (Int.natAbs_pos.2 ha) 2, ?_, fun k z => ?_⟩⟩
-  · refine ⟨fun y z => ?_⟩
-    rw [hB, hB, (Matrix.isSymm_toBilin'_iff_isSymm.2
-      D.toSymmetrizableDatum.isSymm_symmetrizedMatrix).eq (P y) (P z)]
-    congr 2
-    exact Finset.sum_congr rfl fun i _ => by ring
-  · have hψ (i : ι) : ψ i (D.simpleTorus k) = if i = k then a else 0 := by simpa using hx i k
-    simp only [hB, hM, hψ, Finset.sum_add_distrib, ite_mul, zero_mul, Finset.sum_ite_eq',
-      Finset.mem_univ, ite_true, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
-    simp only [r]
-    simp_rw [D.pairing_root_simpleTorus_comm _ k]
-    rw [Finset.sum_comm]
-    simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    simp only [mul_add, Finset.mul_sum]
-    ring_nf
+  obtain ⟨B, hB, h⟩ := LinearMap.BilinForm.exists_isSymm_forall_apply_eq (a := D.simpleTorus)
+    (r := fun i => D.pairing (D.root i)) (ψ := fun i => D.pairing (x i)) (c := a)
+    D.pairing_root_simpleTorus_comm hx
+  refine ⟨⟨B, a.natAbs ^ 2, pow_pos (Int.natAbs_pos.2 ha) 2, hB, fun i y => ?_⟩⟩
+  rw [h, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
 
 end CartanDatum
 
