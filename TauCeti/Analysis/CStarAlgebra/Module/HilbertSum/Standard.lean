@@ -23,8 +23,8 @@ A countable Hilbert direct sum of countably generated modules is countably gener
 when `A` is σ-unital, that is, has a strictly positive element
 (`TauCeti.standardModule.isCountablyGenerated_iff`). For a C⋆-algebra that is not σ-unital, such as
 `K(H)` for a nonseparable Hilbert space `H`
-(`CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal`), the standard module is not
-countably generated.
+(`CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal_of_not_separableSpace`), the
+standard module is not countably generated.
 
 The standard module absorbs `A^n` explicitly, through the shift
 `((a₁, …, aₙ), (b₀, b₁, …)) ↦ (a₁, …, aₙ, b₀, b₁, …)`, a unitary `A^n ⊕ H_A ≅ H_A`

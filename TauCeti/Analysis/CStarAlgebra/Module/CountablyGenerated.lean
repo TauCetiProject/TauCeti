@@ -62,7 +62,7 @@ module-compact operators, that is, to the existence of a strictly positive eleme
   C⋆-algebra `⋆`-isomorphic to `K_A(E)`.
 * `CStarModule.IsCountablyGenerated.separableSpace`: a Hilbert space countably generated over `ℂ`
   is separable, so for a nonseparable Hilbert space `H` the algebra `K(H)` is not σ-unital
-  (`CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal`).
+  (`CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal_of_not_separableSpace`).
 
 ## References
 
@@ -282,7 +282,7 @@ theorem IsCountablyGenerated.separableSpace (h : IsCountablyGenerated ℂ H) :
 
 /-- For a nonseparable Hilbert space `H`, the algebra `K(H)` of compact operators is not σ-unital:
 it has no strictly positive element. -/
-theorem not_exists_isStrictlyPositive_compactOperatorIdeal [CompleteSpace H]
+theorem not_exists_isStrictlyPositive_compactOperatorIdeal_of_not_separableSpace [CompleteSpace H]
     (hH : ¬ TopologicalSpace.SeparableSpace H) :
     ¬ ∃ k : compactOperatorIdeal ℂ H, CStarAlgebra.IsStrictlyPositive k := fun h ↦
   hH (isCountablyGenerated_of_exists_isStrictlyPositive h).separableSpace

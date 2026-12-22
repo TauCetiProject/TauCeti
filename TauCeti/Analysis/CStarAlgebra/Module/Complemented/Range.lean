@@ -14,7 +14,7 @@ import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 
 A closed submodule of a Hilbert C⋆-module need not be orthogonally complemented, but the range of an
 adjointable isometry `V` (`V* ∘ V = id`) is, with orthogonal projection `V ∘ V*`
-(`TauCeti.AdjointableMap.isOrthogonallyComplemented_rangeSubmodule`).
+(`TauCeti.AdjointableMap.isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id`).
 
 ## References
 
@@ -27,7 +27,7 @@ namespace TauCeti.AdjointableMap
 
 /-- The range of an adjointable isometry `V` (`V* ∘ V = id`) is orthogonally complemented, with
 orthogonal projection `V ∘ V*`. -/
-theorem isOrthogonallyComplemented_rangeSubmodule {B E F : Type*}
+theorem isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id {B E F : Type*}
     [NonUnitalCStarAlgebra B] [PartialOrder B]
     [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul B E] [CStarModule B E]
     [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul B F] [CStarModule B F]

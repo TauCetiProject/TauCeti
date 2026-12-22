@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Standard
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.DenseRange
 import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Desc
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Kasparov's stabilization theorem
@@ -38,11 +39,10 @@ of a unitization, so that no separate nonunital argument is needed.
 
 ## Complemented submodules of the standard module
 
-It follows that `E` is unitarily isomorphic to an orthogonally complemented submodule of `H_A`, as
-the range of an adjointable isometry
-(`CStarModule.IsCountablyGenerated.exists_adjoint_comp_self_eq_id_standardModule`,
-`TauCeti.AdjointableMap.isOrthogonallyComplemented_rangeSubmodule`). When `A` is σ-unital this
-characterizes the countably generated modules
+It follows that `E` embeds in `H_A` by an adjointable isometry, whose range is orthogonally
+complemented (`CStarModule.IsCountablyGenerated.exists_adjoint_comp_self_eq_id_standardModule`,
+`TauCeti.AdjointableMap.isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id`).
+When `A` is σ-unital this property characterizes the countably generated modules
 (`CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_id_standardModule`). The
 σ-unitality hypothesis cannot be dropped: for `A` not σ-unital, `H_A` is a complemented submodule of
 itself that is not countably generated (`TauCeti.standardModule.isCountablyGenerated_iff`).
@@ -138,49 +138,52 @@ private theorem summable_norm_component (y : ℕ → E) :
 
 variable [CompleteSpace E]
 
+omit [StarOrderedRing A] in
+/-- An adjointable map has dense range if its range lies in no proper closed subspace. -/
+private theorem denseRange_of_forall_eq_top {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [SMul Aᵐᵒᵖ F] [CStarModule Aᵐᵒᵖ F] [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul Aᵐᵒᵖ G]
+    [CStarModule Aᵐᵒᵖ G] (T : AdjointableMap Aᵐᵒᵖ F G)
+    (h : ∀ N : Submodule ℂ G, IsClosed (N : Set G) → (∀ x, T x ∈ N) → N = ⊤) : DenseRange T := by
+  have hd := Submodule.dense_iff_topologicalClosure_eq_top.mpr <|
+    h (LinearMap.range T.toContinuousLinearMap.toLinearMap).topologicalClosure
+      (Submodule.isClosed_topologicalClosure _) fun x ↦ Submodule.le_topologicalClosure _ <|
+        LinearMap.mem_range.mpr ⟨x, by simp⟩
+  rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe,
+    AdjointableMap.coe_toContinuousLinearMap] at hd
+
 private theorem denseRange_adjoint_desc_component (y : ℕ → E) :
     DenseRange (hilbertSum.desc (component (A := A) y)).adjoint := by
   have hT := summable_norm_component (A := A) y
-  set T := hilbertSum.desc (component (A := A) y)
-  let N := (LinearMap.range T.adjoint.toContinuousLinearMap.toLinearMap).topologicalClosure
-  have hN : N = ⊤ := by
-    refine hilbertSum.eq_top_of_isClosed_of_single_mem (Submodule.isClosed_topologicalClosure _)
-      fun n a ↦ ?_
-    refine Submodule.le_topologicalClosure _ ?_
-    have hc : (weight y n : ℂ) * (1 / 2) ^ n ≠ 0 :=
-      mul_ne_zero (Complex.ofReal_ne_zero.mpr (weight_pos y n).ne') (by simp)
-    -- `T* (0, single n a) = w n * (1 / 2) ^ n • single n a`
-    have key : T.adjoint (AdjointableMap.inr Aᵐᵒᵖ E (standardModule A)
+  refine denseRange_of_forall_eq_top _ fun N hNc hmem ↦
+    hilbertSum.eq_top_of_isClosed_of_single_mem hNc fun n a ↦ ?_
+  have hc : (weight y n : ℂ) * (1 / 2) ^ n ≠ 0 :=
+    mul_ne_zero (Complex.ofReal_ne_zero.mpr (weight_pos y n).ne') (by simp)
+  -- `T* (0, single n a) = w n * (1 / 2) ^ n • single n a`
+  have key : (hilbertSum.desc (component (A := A) y)).adjoint
+      (AdjointableMap.inr Aᵐᵒᵖ E (standardModule A)
         (hilbertSum.single Aᵐᵒᵖ (fun _ : ℕ ↦ A) n a)) =
-        ((weight y n : ℂ) * (1 / 2) ^ n) • hilbertSum.single Aᵐᵒᵖ (fun _ : ℕ ↦ A) n a := by
-      ext i
-      rw [hilbertSum.adjoint_desc_apply hT]
-      rcases eq_or_ne i n with rfl | hi
-      · simp [component, smul_smul]
-      · simp [component, Pi.single_eq_of_ne hi]
-    rw [← Submodule.smul_mem_iff _ hc, ← key]
-    exact ⟨_, rfl⟩
-  have hd := Submodule.dense_iff_topologicalClosure_eq_top.mpr hN
-  rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe,
-    AdjointableMap.coe_toContinuousLinearMap] at hd
+      ((weight y n : ℂ) * (1 / 2) ^ n) • hilbertSum.single Aᵐᵒᵖ (fun _ : ℕ ↦ A) n a := by
+    ext i
+    rw [hilbertSum.adjoint_desc_apply hT]
+    rcases eq_or_ne i n with rfl | hi
+    · simp [component, smul_smul]
+    · simp [component, Pi.single_eq_of_ne hi]
+  rw [← Submodule.smul_mem_iff _ hc, ← key]
+  exact hmem _
 
 private theorem denseRange_desc_component {x : ℕ → E}
     (hx : Dense (Submodule.span ℂ {z | ∃ (a : Aᵐᵒᵖ) (n : ℕ), a • x n = z} : Set E)) :
     DenseRange (hilbertSum.desc (component (A := A) fun n ↦ x n.unpair.1)) := by
   set y : ℕ → E := fun n ↦ x n.unpair.1 with hy
   have hT := summable_norm_component (A := A) y
-  set T := hilbertSum.desc (component (A := A) y)
-  let N := (LinearMap.range T.toContinuousLinearMap.toLinearMap).topologicalClosure
-  have hNc : IsClosed (N : Set C⋆ᵐᵒᵈ(Aᵐᵒᵖ, E × standardModule A)) :=
-    Submodule.isClosed_topologicalClosure _
+  refine denseRange_of_forall_eq_top _ fun N hNc hrange ↦ ?_
   -- the unweighted components lie in the range
   have hmem (n : ℕ) (a : A) : AdjointableMap.inl Aᵐᵒᵖ E (standardModule A) (op a • y n) +
       ((1 / 2 : ℂ) ^ n) • AdjointableMap.inr Aᵐᵒᵖ E (standardModule A)
         (hilbertSum.single Aᵐᵒᵖ (fun _ : ℕ ↦ A) n a) ∈ N := by
-    refine Submodule.le_topologicalClosure _ ?_
     rw [← Submodule.smul_mem_iff _ (Complex.ofReal_ne_zero.mpr (weight_pos y n).ne'),
       ← component_apply, ← hilbertSum.desc_single_apply hT]
-    exact ⟨_, rfl⟩
+    exact hrange _
   -- the generators lie in the closure of the range, since each occurs infinitely often
   have hgen (k : ℕ) (a : A) : AdjointableMap.inl Aᵐᵒᵖ E (standardModule A) (op a • x k) ∈ N := by
     have hlim : Tendsto (fun m : ℕ ↦ ((1 / 2 : ℂ) ^ Nat.pair k m) •
@@ -197,13 +200,9 @@ private theorem denseRange_desc_component {x : ℕ → E}
     refine hNc.mem_of_tendsto (by simpa using tendsto_const_nhds.add hlim)
       (Eventually.of_forall fun m ↦ ?_)
     simpa [hy] using hmem (Nat.pair k m) a
-  have hinl (e : E) : AdjointableMap.inl Aᵐᵒᵖ E (standardModule A) e ∈ N := by
-    refine hx.induction (P := fun e ↦ AdjointableMap.inl Aᵐᵒᵖ E (standardModule A) e ∈ N)
-      (fun z hz ↦ ?_) (hNc.preimage (AdjointableMap.inl Aᵐᵒᵖ E (standardModule A)).continuous) e
-    have hle : Submodule.span ℂ {z | ∃ (a : Aᵐᵒᵖ) (n : ℕ), a • x n = z} ≤ N.comap
-        (AdjointableMap.inl Aᵐᵒᵖ E (standardModule A)).toContinuousLinearMap.toLinearMap :=
-      Submodule.span_le.mpr fun z ⟨a, k, hz⟩ ↦ hz ▸ hgen k a.unop
-    exact hle hz
+  have hinl (e : E) : AdjointableMap.inl Aᵐᵒᵖ E (standardModule A) e ∈ N :=
+    (AdjointableMap.inl Aᵐᵒᵖ E (standardModule A)).continuous.apply_mem_of_dense_span
+      hx hNc (fun _ ⟨a, k, hz⟩ ↦ hz ▸ hgen k a.unop) e
   have hinr : N.comap
       (AdjointableMap.inr Aᵐᵒᵖ E (standardModule A)).toContinuousLinearMap.toLinearMap = ⊤ := by
     refine hilbertSum.eq_top_of_isClosed_of_single_mem
@@ -211,12 +210,8 @@ private theorem denseRange_desc_component {x : ℕ → E}
     have h := N.sub_mem (hmem n a) (hinl (op a • y n))
     rwa [add_sub_cancel_left, Submodule.smul_mem_iff _ (by simp)] at h
   -- every `z = (z.1, 0) + (0, z.2)` lies in `N`
-  have hN : N = ⊤ := Submodule.eq_top_iff'.mpr fun z ↦
-    AdjointableMap.inl_fst_add_inr_snd (A := Aᵐᵒᵖ) z ▸
-      N.add_mem (hinl z.1) (Submodule.eq_top_iff'.mp hinr z.2)
-  have hd := Submodule.dense_iff_topologicalClosure_eq_top.mpr hN
-  rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe,
-    AdjointableMap.coe_toContinuousLinearMap] at hd
+  exact Submodule.eq_top_iff'.mpr fun z ↦ AdjointableMap.inl_fst_add_inr_snd (A := Aᵐᵒᵖ) z ▸
+    N.add_mem (hinl z.1) (Submodule.eq_top_iff'.mp hinr z.2)
 
 end StabilizingMap
 
@@ -236,8 +231,8 @@ theorem _root_.CStarModule.IsCountablyGenerated.nonempty_unitary_prod_standardMo
 /-! ### Complemented submodules of the standard module -/
 
 /-- A countably generated right Hilbert `A`-module `E` embeds into the standard module by an
-adjointable isometry. Its range is an orthogonally complemented copy of `E` in `H_A`, by
-`TauCeti.AdjointableMap.isOrthogonallyComplemented_rangeSubmodule`. -/
+adjointable isometry. The range of the isometry is orthogonally complemented in `H_A`, by
+`TauCeti.AdjointableMap.isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id`. -/
 theorem _root_.CStarModule.IsCountablyGenerated.exists_adjoint_comp_self_eq_id_standardModule
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E]
     [CompleteSpace E] (h : CStarModule.IsCountablyGenerated Aᵐᵒᵖ E) :
@@ -247,9 +242,10 @@ theorem _root_.CStarModule.IsCountablyGenerated.exists_adjoint_comp_self_eq_id_s
   ext x
   simp
 
-/-- Over a σ-unital C⋆-algebra `A`, the countably generated right Hilbert `A`-modules are, up to
-unitary isomorphism, the orthogonally complemented submodules of the standard module `H_A`: the
-modules with an adjointable isometry into `H_A`. -/
+/-- Over a σ-unital C⋆-algebra `A`, a right Hilbert `A`-module is countably generated if and only if
+it embeds into the standard module `H_A` by an adjointable isometry. The range of such an isometry
+is orthogonally complemented, by
+`TauCeti.AdjointableMap.isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id`. -/
 theorem _root_.CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_id_standardModule
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E]
     [CompleteSpace E] (hA : ∃ a : A, CStarAlgebra.IsStrictlyPositive a) :

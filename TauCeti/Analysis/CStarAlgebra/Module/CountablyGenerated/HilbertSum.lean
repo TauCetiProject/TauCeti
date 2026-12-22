@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated
 public import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Countable generation of Hilbert direct sums
@@ -38,14 +39,8 @@ theorem CStarModule.IsCountablyGenerated.hilbertSum [Countable ι]
     (s := ⋃ i, hilbertSum.single A E i '' s i)
     (Set.countable_iUnion fun i ↦ (hs i).image _) ?_
   refine hilbertSum.eq_top_of_isClosed_of_single_mem (Submodule.isClosed_topologicalClosure _)
-    fun i x ↦ ?_
-  -- The vectors sent into the closed span by the inclusion form a closed subspace of `E i`
-  -- containing the generated one, which is dense.
-  refine (hd i).induction (P := fun x ↦ hilbertSum.single A E i x ∈ Submodule.topologicalClosure _)
-    (fun z hz ↦ Submodule.le_topologicalClosure _ ?_)
-    ((Submodule.isClosed_topologicalClosure _).preimage (hilbertSum.single A E i).continuous) x
-  refine Submodule.span_le (p := (Submodule.span ℂ _).comap
-    (hilbertSum.single A E i).toContinuousLinearMap.toLinearMap) |>.mpr ?_ hz
+    fun i x ↦ (hilbertSum.single A E i).continuous.apply_mem_of_dense_span (hd i)
+      (Submodule.isClosed_topologicalClosure _) ?_ x
   rintro _ ⟨a, y, hy, rfl⟩
-  exact Submodule.subset_span ⟨a, _, Set.mem_iUnion.mpr ⟨i, y, hy, rfl⟩,
-    (AdjointableMap.map_smul_coeff ..).symm⟩
+  exact Submodule.le_topologicalClosure _ <| Submodule.subset_span
+    ⟨a, _, Set.mem_iUnion.mpr ⟨i, y, hy, rfl⟩, (AdjointableMap.map_smul_coeff ..).symm⟩

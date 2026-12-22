@@ -22,6 +22,7 @@ isometries `single A E i`. For an arbitrary family the assembled map need not be
 ## Main declarations
 
 * `TauCeti.hilbertSum.desc`: the assembled adjointable map.
+* `TauCeti.hilbertSum.desc_apply`: its value `∑' i, T i (x i)`.
 * `TauCeti.hilbertSum.desc_single_apply`, `TauCeti.hilbertSum.desc_comp_single`: its restriction
   to a summand.
 * `TauCeti.hilbertSum.adjoint_desc_apply`: the coordinates of its adjoint.
@@ -79,6 +80,11 @@ theorem hasSum_desc_apply {T : ∀ i, AdjointableMap A (E i) F} (hT : Summable f
     (x : hilbertSum A E) : HasSum (fun i ↦ T i (x i)) (desc T x) := by
   simpa using ((ContinuousLinearMap.apply ℂ F x).comp
     AdjointableMap.toContinuousLinearMapₗᵢ.toContinuousLinearMap).hasSum (hasSum_desc hT)
+
+/-- The value of the assembled map as a sum in `F`. -/
+theorem desc_apply {T : ∀ i, AdjointableMap A (E i) F} (hT : Summable fun i ↦ ‖T i‖)
+    (x : hilbertSum A E) : desc T x = ∑' i, T i (x i) :=
+  (hasSum_desc_apply hT x).tsum_eq.symm
 
 /-- The assembled map restricts to `T i` on the `i`-th summand. -/
 @[simp]

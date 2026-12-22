@@ -11,9 +11,10 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Stabilization
 # A standard module that is not countably generated
 
 For a nonseparable Hilbert space `H`, the C⋆-algebra `K(H)` of compact operators has no strictly
-positive element (`CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal`), so its standard
-module `H_{K(H)}` is not countably generated. This is why the converse half of the characterization
-of countably generated modules as complemented submodules of `H_A`
+positive element
+(`CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal_of_not_separableSpace`), so its
+standard module `H_{K(H)}` is not countably generated. This is why the converse half of the
+characterization of countably generated modules by adjointable isometries into `H_A`
 (`CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_id_standardModule`) assumes `A`
 to be σ-unital: `H_{K(H)}` is a complemented submodule of itself.
 
@@ -36,7 +37,7 @@ theorem not_isCountablyGenerated_standardModule [CompleteSpace H]
     (hH : ¬ TopologicalSpace.SeparableSpace H) :
     ¬ CStarModule.IsCountablyGenerated (compactOperatorIdeal ℂ H)ᵐᵒᵖ
       (standardModule (compactOperatorIdeal ℂ H)) := fun h ↦
-  CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal hH
+  CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal_of_not_separableSpace hH
     (standardModule.isCountablyGenerated_iff.mp h)
 
 end TauCeti.StabilizationExample
