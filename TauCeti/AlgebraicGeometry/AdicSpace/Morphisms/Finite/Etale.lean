@@ -9,10 +9,8 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyTate
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.FiniteAlgebra
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
 import TauCeti.RingTheory.Huber.ModuleTopology.FiniteEtale
-import TauCeti.RingTheory.Huber.ModuleTopology.NaturallyComplete
 
 /-!
 # Finite étale morphisms of adic spaces
@@ -405,16 +403,10 @@ theorem isFiniteEtale_comapOfPair {A : Type u} [CommRing A] [UniformSpace A] [Is
     (hS : IsSheafyForEveryPresentation S.plus) (hT : IsSheafyForEveryPresentation T.plus)
     (φ : Pair.Hom S T) (hφ : φ.IsFiniteEtale) :
     IsFiniteEtale (AdicSpace.comapOfPair hS hT φ) := by
-  let _ : Algebra A B := φ.toRingHom.toAlgebra
-  have _ : Module.Finite A B := hφ.finite
-  have _ : Algebra.Etale A B := hφ.etale
-  have _ : IsModuleTopology A B := hφ.isModuleTopology
-  have _ : Module.FinitePresentation A B := .of_finite_of_finitePresentation A B
-  have _ : Module.Projective A B := Module.Flat.projective_of_finitePresentation
   let _ : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
   have _ : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
-  obtain ⟨_, _⟩ := isNaturallyComplete_iff.mp (IsNaturallyComplete.of_projective (A := A) (M := B))
   have _ : T2Space A := inferInstance
+  obtain ⟨_, _⟩ := hφ.completeSpace_and_t2Space
   obtain ⟨P, hP, _⟩ := hS.exists_compatible_isSheaf
   obtain ⟨P', hP', _⟩ := hT.exists_compatible_isSheaf
   rw [comapOfPair_iff_comapOfPresentation (fun _ _ f ↦ IsFiniteEtale f) hS hT P hP P' hP' φ,

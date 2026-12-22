@@ -12,9 +12,12 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.FiniteEtale
 # Base change of étale morphisms of adic spaces
 
 Let `f : X ⟶ S` be an étale morphism of analytic adic spaces and `g : Y ⟶ S` any morphism with `Y`
-locally stably sheafy. The fibre product `X ×_S Y` exists, it is locally stably sheafy, and its
-projection to `Y` is étale. Locally `f` is an open immersion followed by a finite étale morphism and
-another open immersion, and each of the three factors is stable under base change.
+locally stably sheafy. The fibre product `X ×_S Y` exists and its projection to `Y` is étale. It is
+locally stably sheafy by
+`TauCeti.AdicSpace.IsLocallyStablySheafy.of_isPullback_of_locallyOfWeaklyFiniteType`, since `f` is
+locally of finite type and `g` is adic (`TauCeti.AdicSpace.IsAdic.of_isAnalytic`). Locally `f` is
+an open immersion followed by a finite étale morphism and another open immersion, and each of the
+three factors is stable under base change.
 
 The map from the points of `X ×_S Y` to the pairs of points of `X` and `Y` with the same image in
 `S` is surjective. In particular the image of the projection to `Y` is the preimage under `g` of the
@@ -23,12 +26,9 @@ base change.
 
 ## Main results
 
-* `TauCeti.AdicSpace.IsAnalytic.of_hom`: a space with a morphism to an analytic space is analytic.
 * `TauCeti.AdicSpace.IsEtaleLocalDescription.hasPullback`: existence of the fibre product.
 * `TauCeti.AdicSpace.IsEtaleLocalDescription.of_isPullback`: étale morphisms are stable under base
   change to a locally stably sheafy adic space.
-* `TauCeti.AdicSpace.IsLocallyStablySheafy.of_isPullback_of_isEtaleLocalDescription`: the fibre
-  product is locally stably sheafy.
 * `TauCeti.AdicSpace.IsEtaleLocalDescription.exists_point_of_isPullback`: compatible points lift to
   the fibre product.
 * `TauCeti.AdicSpace.IsEtaleLocalDescription.exists_point_of_isPullback_family`: base change
@@ -52,12 +52,6 @@ open Huber PreAdicSpace
 universe u
 
 variable {X Y Z S : AdicSpace.{u}}
-
-/-- **An adic space with a morphism to an analytic adic space is analytic**, since points over
-analytic points are analytic. -/
-theorem IsAnalytic.of_hom (g : Y ⟶ S) (hS : S.IsAnalytic) : Y.IsAnalytic :=
-  isAnalytic_iff_analyticPoints_eq_univ.mpr <| Set.eq_univ_of_univ_subset <| by
-    simpa [hS.analyticPoints_eq_univ] using preimage_analyticPoints_subset g.hom
 
 variable {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
 
@@ -109,12 +103,6 @@ theorem IsEtaleLocalDescription.pullback_fst [HasPullback f g] (hg : IsEtaleLoca
     (hX : X.IsLocallyStablySheafy) : IsEtaleLocalDescription (pullback.fst f g) :=
   .of_isPullback_flip (.of_hasPullback f g) hg hX
 
-/-- **The base change of an étale morphism to a locally stably sheafy adic space has locally stably
-sheafy source.** -/
-theorem IsLocallyStablySheafy.of_isPullback_of_isEtaleLocalDescription (hs : IsPullback p q f g)
-    (hf : IsEtaleLocalDescription f) (hY : Y.IsLocallyStablySheafy) : Z.IsLocallyStablySheafy :=
-  hY.of_locallyOfFiniteType (hf.of_isPullback hs hY).locallyOfFiniteType
-
 /-! ### Points of the fibre product -/
 
 /-- **Compatible points lift to the base change of an étale morphism** (Scholze, *Perfectoid
@@ -133,19 +121,9 @@ theorem IsEtaleLocalDescription.exists_point_of_isPullback (hs : IsPullback p q 
       _ = f.hom.base (c.u.hom.base x₀) := by rw [← c.fac, comp_hom_base_apply]
       _ = g.hom.base y := (congrArg f.hom.base hx).trans hxy
   -- a stably sheafy affinoid neighbourhood of `y` over the affinoid `Spa(A, A⁺)` of `S`
-  obtain ⟨C, _, _, _, _, _, _, _, hC, R, hR, k, _, ⟨y₀, rfl⟩, hkU⟩ :=
-    hY.exists_ofPair_isOpenImmersion (y := y) (U := (Opens.map g.hom.base).obj
-      ⟨_, c.isOpenImmersion_i.base_open.isOpen_range⟩) ⟨_, hx₀⟩
-  have hrange : Set.range (k ≫ g).hom.base ⊆ Set.range c.i.hom.base := by
-    rintro _ ⟨v, rfl⟩
-    rw [comp_hom_base_apply]
-    exact hkU ⟨v, rfl⟩
-  let l := liftOfIsOpenImmersion c.i (k ≫ g) hrange
-  have hl : l ≫ c.i = k ≫ g := liftOfIsOpenImmersion_fac _ _ _
-  obtain ⟨E, a, b, hE, -, hpt⟩ := exists_isPullback_comapOfPair_of_isFiniteEtale
-    c.data.isSheafyTarget c.data.isSheafySource hR hC c.data.isFiniteEtale
-    (ofPairHomEquiv c.data.isSheafyTarget hR l)
-  rw [comapOfPair_ofPairHomEquiv] at hE hpt
+  obtain ⟨V, k, l, -, ⟨y₀, rfl⟩, hl, E, a, b, hE, -, hpt⟩ :=
+    hY.exists_isPullback_comapOfPair_of_isFiniteEtale c.data.isSheafyTarget
+      c.data.isSheafySource c.data.isFiniteEtale (i := c.i) ⟨_, hx₀⟩
   obtain ⟨e, hea, heb⟩ := hpt (c.j.hom.base x₀) y₀ <|
     c.isOpenImmersion_i.base_open.injective <| by
       rw [hx₀, ← comp_hom_base_apply, ← comp_hom_base_apply, hl]

@@ -70,6 +70,8 @@ holds whenever `A` is a Tate ring (`TauCeti.AdicSpace.IsAnalytic.spa`).
   `TauCeti.AdicSpace.IsAnalytic.of_jointly_surjective`, `TauCeti.AdicSpace.isAnalytic_spa_iff` and
   `TauCeti.AdicSpace.IsAnalytic.spa`: open immersions, open-immersion covers, general affinoid
   spectra and Tate affinoid spectra.
+* `TauCeti.AdicSpace.IsAnalytic.of_hom`: an adic space with a morphism to an analytic adic space
+  is analytic.
 
 ## References
 
@@ -351,6 +353,12 @@ theorem IsAnalytic.of_jointly_surjective {ι : Type*} {U : ι → AdicSpace.{u}}
 theorem IsAnalytic.of_iso (e : Y ≅ X) (hX : X.IsAnalytic) : Y.IsAnalytic :=
   have : IsIso e.hom.hom := ((ObjectProperty.ι _).mapIso e).isIso_hom
   hX.of_isOpenImmersion e.hom
+
+/-- **An adic space with a morphism to an analytic adic space is analytic**, since points over
+analytic points are analytic. -/
+theorem IsAnalytic.of_hom (g : Y ⟶ X) (hX : X.IsAnalytic) : Y.IsAnalytic :=
+  isAnalytic_iff_analyticPoints_eq_univ.mpr <| Set.eq_univ_of_univ_subset <| by
+    simpa [hX.analyticPoints_eq_univ] using preimage_analyticPoints_subset g.hom
 
 /-- Isomorphic adic spaces are analytic together. -/
 theorem isAnalytic_iff_of_iso (e : Y ≅ X) : Y.IsAnalytic ↔ X.IsAnalytic :=
