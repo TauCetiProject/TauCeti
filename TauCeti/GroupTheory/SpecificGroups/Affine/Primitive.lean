@@ -110,13 +110,12 @@ theorem existsUnique_smul_eq_and_smul_eq {x₁ x₂ y₁ y₂ : F} (hx : x₁ �
   obtain ⟨g, hg₁, hg₂⟩ :=
     (is_two_pretransitive_iff (G := AffineGroup F)).1 inferInstance hx hy
   refine ⟨g, ⟨hg₁, hg₂⟩, fun h ⟨hh₁, hh₂⟩ ↦ ?_⟩
-  -- Both linear parts multiply `x₂ - x₁` to `y₂ - y₁`, so they agree.
-  have hr : (h.right : F) = g.right := mul_right_cancel₀ (sub_ne_zero.2 hx.symm) <| by
-    rw [← smul_sub_smul, ← smul_sub_smul, hh₁, hh₂, hg₁, hg₂]
-  refine AffineGroup.ext ?_ hr
-  have h₁ := hh₁.trans hg₁.symm
-  rw [smul_def, smul_def, hr] at h₁
-  exact add_right_cancel h₁
+  -- Both maps agree on the ordered pair `(x₁, x₂)`, on which the action is free.
+  refine IsCancelSMul.right_cancel h g (Function.Embedding.embFinTwo hx) ?_
+  ext i
+  fin_cases i
+  · simpa [smul_apply, Function.Embedding.embFinTwo_apply_zero] using hh₁.trans hg₁.symm
+  · simpa [smul_apply, Function.Embedding.embFinTwo_apply_one] using hh₂.trans hg₂.symm
 
 /-- The affine group of a division ring acts primitively on it. -/
 instance isPreprimitive : IsPreprimitive (AffineGroup F) F :=

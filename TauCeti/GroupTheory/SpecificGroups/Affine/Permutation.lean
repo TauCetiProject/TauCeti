@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
-public import TauCeti.GroupTheory.SpecificGroups.Affine.Primitive
+public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 public import TauCeti.GroupTheory.Subgroup.Centralizer
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Data.Finite.Perm
@@ -14,6 +14,7 @@ import Mathlib.Tactic.IntervalCases
 import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.GroupTheory.Perm.Centralizer.Basic
 import TauCeti.GroupTheory.Perm.PermCongr
+import TauCeti.GroupTheory.SpecificGroups.Affine.Primitive
 
 /-!
 # Affine permutations: membership, centralizers and normalizers
