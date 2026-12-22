@@ -193,7 +193,8 @@ variable [WellFoundedLT α] (hb : ∀ i, β (b i) - b i ∈ span A (b '' {j | f 
   (hβ : ∀ i, β (β (b i)) = b i) (hN : ∀ s, σ s = -s → ∃! p, p ∈ N ∧ p - σ p = s)
 
 /-- The basis of vectors `c i` fixed by `β`, such that the coordinates of `c i - b i` lie in `N`,
-for a unitriangular semilinear map `β` whose square fixes each `b i`. -/
+for a unitriangular semilinear map `β` whose square fixes each `b i`. It is assumed that every `s`
+with `σ s = -s` is `p - σ p` for a unique `p ∈ N`. -/
 noncomputable def barInvariant : Basis ι A E :=
   b.ofTriangular f (u := 1) (v := fun i ↦ (b.exists_map_eq_self_of_sub_mem_span_image_apply_lt f hb
     hβ (fun s hs ↦ (hN s hs).exists) i).choose) (fun _ ↦ isUnit_one) fun i ↦ by
