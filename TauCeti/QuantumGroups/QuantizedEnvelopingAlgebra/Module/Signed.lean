@@ -45,12 +45,13 @@ In characteristic two all the signs act as `1`, and `σ` cannot be recovered.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.isSignedWeightModule_signTwist_iff`: the twist by `σ` has
   sign `τ` if and only if the module has sign `στ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_eq_units_iff`: if every `q^⟨μ, y⟩` is a sign,
-  then `μ = 0`.
-* `TauCeti.QuantizedEnvelopingAlgebra.injective_sign_mul_zpow_pairing`: the character
-  `y ↦ σ(y) q^⟨λ, y⟩` determines `(σ, λ)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_signedWeightSpace`: the signed weight spaces of all
-  signs and weights are independent.
+* `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_eq_units_iff`: for generic `q`, if every
+  `q^⟨μ, y⟩` is a sign, then `μ = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.injective_sign_mul_zpow_pairing`: for generic `q` in
+  characteristic different from two, the character `y ↦ σ(y) q^⟨λ, y⟩` determines `(σ, λ)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_signedWeightSpace`: for generic `q` in
+  characteristic different from two, the signed weight spaces of all signs and weights are
+  independent.
 
 ## References
 
@@ -143,13 +144,6 @@ theorem isSignedWeightModule_congr {N : Type*} [AddCommGroup N] [Module K N]
     IsSignedWeightModule D q M σ ↔ IsSignedWeightModule D q N σ :=
   ⟨.of_surjective g.toLinearMap g.surjective, .of_surjective g.symm.toLinearMap g.symm.surjective⟩
 
-/-- Being a type-1 weight module depends only on the isomorphism class of the module. -/
-theorem isTypeOneWeightModule_congr {N : Type*} [AddCommGroup N] [Module K N]
-    [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
-    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) :
-    IsTypeOneWeightModule D q M ↔ IsTypeOneWeightModule D q N := by
-  rw [← isSignedWeightModule_one, ← isSignedWeightModule_one, isSignedWeightModule_congr g]
-
 end Basic
 
 /-! ### The pullback along the sign twist -/
@@ -160,7 +154,6 @@ variable (σ τ : Multiplicative Y →* ℤˣ)
 
 /-- The **sign twist** of a `U`-module `M`: the same vector space, with `U` acting through the
 automorphism `τ_σ`. -/
-@[nolint unusedArguments]
 def SignTwist (_D : CartanDatum ι X Y) (_q : K) (_σ : Multiplicative Y →* ℤˣ) (M : Type*) :
     Type _ :=
   M
@@ -261,7 +254,6 @@ section Tensor
 variable (σ : Multiplicative Y →* ℤˣ)
 
 /-- The one-dimensional module `k_σ`: every `Eᵢ` and `Fᵢ` acts by `0`, and `K_y` by `σ(y)`. -/
-@[nolint unusedArguments]
 def SignModule (_D : CartanDatum ι X Y) (_q : K) (_σ : Multiplicative Y →* ℤˣ) : Type _ := K
 
 noncomputable instance : AddCommGroup (SignModule D q σ) := inferInstanceAs (AddCommGroup K)
