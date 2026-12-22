@@ -791,6 +791,8 @@ theorem _root_.Derivation.fstHom_comp_tangentPoint_mul
   have hqF : F ∘ₗ q.ofConv.toLinearMap = g.ofConv.toLinearMap :=
     fstHom_comp_dualNumberConstantPoint R A B g
   have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := A) (B := B) d
+  -- State the goal with the names `p`, `q` and `F`. The linear map of the point `p * q` is the
+  -- convolution product of the linear maps of `p` and `q`, and `F` is multiplicative.
   change F ∘ₗ (p * q).ofConv.toLinearMap = _
   rw [← ofConv_toConv ((p * q).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
   dsimp only [F]
