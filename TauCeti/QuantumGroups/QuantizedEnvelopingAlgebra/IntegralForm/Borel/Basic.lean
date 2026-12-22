@@ -39,23 +39,38 @@ theorem specializedNegativeBorel_def : specializedNegativeBorel D k =
       Set.range (specializedToral D k)) :=
   (rfl)
 
+variable {D k} in
+/-- A subalgebra contains `B_k` if and only if it contains the divided powers `Fᵢ^(n)` and the toral
+generators. -/
+theorem specializedNegativeBorel_le_iff {S : Subalgebra k (IntegralFormBaseChange D k)} :
+    specializedNegativeBorel D k ≤ S ↔
+      (∀ i n, specializedDividedF D k i n ∈ S) ∧ ∀ a, specializedToral D k a ∈ S := by
+  rw [specializedNegativeBorel_def, Algebra.adjoin_le_iff, Set.union_subset_iff,
+    Set.range_subset_iff, Set.range_subset_iff, Prod.forall]
+  rfl
+
+@[simp]
 theorem specializedDividedF_mem_specializedNegativeBorel (i : ι) (n : ℕ) :
     specializedDividedF D k i n ∈ specializedNegativeBorel D k :=
   Algebra.subset_adjoin (Or.inl ⟨(i, n), rfl⟩)
 
+@[simp]
 theorem specializedToral_mem_specializedNegativeBorel (a : ToralIndex ι Y) :
     specializedToral D k a ∈ specializedNegativeBorel D k :=
   Algebra.subset_adjoin (Or.inr ⟨a, rfl⟩)
 
+@[simp]
 theorem specializedK_mem_specializedNegativeBorel (y : Y) :
     specializedK D k y ∈ specializedNegativeBorel D k :=
   specializedToral_inl D k y ▸ specializedToral_mem_specializedNegativeBorel D k (.inl y)
 
+@[simp]
 theorem specializedToralBinomial_mem_specializedNegativeBorel (y : Y) (c : ℤ) (n : ℕ) :
     specializedToralBinomial D k y c n ∈ specializedNegativeBorel D k :=
   specializedToral_inr_inl D k y c n ▸
     specializedToral_mem_specializedNegativeBorel D k (.inr (.inl (y, c, n)))
 
+@[simp]
 theorem specializedSimpleToralBinomial_mem_specializedNegativeBorel (i : ι) (n : ℕ) :
     specializedSimpleToralBinomial D k i n ∈ specializedNegativeBorel D k :=
   specializedToral_inr_inr D k i n ▸

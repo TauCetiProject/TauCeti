@@ -540,21 +540,6 @@ theorem k_mul_positiveHalf_mul_k_neg (y : Y)
       simp [conjK_apply, k_mul_e_mul_k_neg]
   exact DFunLike.congr_fun h v
 
-/-- Moving `K_y` from left to right past an element of the negative half rescales each generator
-`θᵢ` by `q^(-⟨αᵢ, y⟩)`. -/
-theorem k_mul_negativeHalf (y : Y) (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
-    k D q y * negativeHalf D q x =
-      negativeHalf D q (halfScale _ (cartanBraiding_symm D q) (torusScale D q y) x) *
-        k D q y := by
-  have h : (conjK D q y).comp (negativeHalf D q) =
-      (negativeHalf D q).comp (halfScale _ (cartanBraiding_symm D q) (torusScale D q y)) :=
-    half_algHom_ext_generators _ _ fun i => by
-      simp [conjK_apply, k_mul_f_mul_k_neg]
-  have hx : k D q y * negativeHalf D q x * k D q (-y) =
-      negativeHalf D q (halfScale _ (cartanBraiding_symm D q) (torusScale D q y) x) :=
-    DFunLike.congr_fun h x
-  rw [← hx, mul_assoc _ (k D q (-y)), k_neg_mul_k, mul_one]
-
 /-- The commutator of a raising generator with an element of the negative half, in terms of
 the left and right skew derivatives of that element. -/
 theorem e_mul_negativeHalf_sub_negativeHalf_mul_e (i : ι)
@@ -919,6 +904,18 @@ noncomputable def chevalleyInvolution :
     (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     chevalleyInvolution D q (positiveHalf D q z) = negativeHalf D q z := by
   rw [← chevalleyInvolution_negativeHalf, chevalleyInvolution_chevalleyInvolution]
+
+/-- Moving `K_y` from left to right past an element of the negative half rescales each generator
+`θᵢ` by `q^(-⟨αᵢ, y⟩)`. -/
+theorem k_mul_negativeHalf (y : Y) (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    k D q y * negativeHalf D q x =
+      negativeHalf D q (halfScale _ (cartanBraiding_symm D q) (torusScale D q y) x) *
+        k D q y := by
+  have h := congrArg (chevalleyInvolution D q) (k_mul_positiveHalf_mul_k_neg D q (-y) x)
+  simp only [map_mul, chevalleyInvolution_k, chevalleyInvolution_positiveHalf, neg_neg] at h
+  rw [show torusScale D q y = fun i => q ^ D.pairing (D.root i) (-y) from
+    funext fun i => by rw [torusScale_apply, map_neg], ← h, mul_assoc _ (k D q (-y)), k_neg_mul_k,
+    mul_one]
 
 noncomputable section Reversal
 

@@ -35,6 +35,7 @@ before they are specialized.
 
 * `specializedToralBinomial_mul_specializedDividedF`: the commutation of `[K_y; c choose m]` with
   `Fᵢ^(n)`.
+* `specializedK_eq_sub`: `K_y` in terms of the binomials `[K_y; c choose 1]`.
 * `specializedToralValue_eq`: over a field, `specializedToralValue` in terms of the image
   `q` of `v`.
 
@@ -127,6 +128,24 @@ theorem specializedK_add (y z : Y) :
     specializedToralBinomial D R y c 0 = 1 := by
   rw [specializedToralBinomial_def, Algebra.TensorProduct.one_def]
   exact congrArg _ (Subtype.ext (toralBinomial_zero D _ _ y c))
+
+/-- `K_y = [K_y; 1 choose 1] - v⁻¹ [K_y; 0 choose 1]` in `U_R`. -/
+theorem specializedK_eq_sub (y : Y) :
+    specializedK D R y = specializedToralBinomial D R y 1 1 -
+      algebraMap ℤ[T;T⁻¹] R (T (-1)) • specializedToralBinomial D R y 0 1 := by
+  set v := laurentParameter (FractionRing ℤ[T;T⁻¹])
+  have hv : v - v⁻¹ ≠ 0 :=
+    (isGenericQuantumParameter_laurentParameter (FractionRing ℤ[T;T⁻¹])).sub_inv_ne_zero
+  rw [specializedK_def, specializedToralBinomial_def, specializedToralBinomial_def,
+    algebraMap_smul, ← TensorProduct.tmul_smul, ← TensorProduct.tmul_sub]
+  refine congrArg _ (Subtype.ext ?_)
+  have h : (T (-1) : ℤ[T;T⁻¹]) • toralBinomial D v v y 0 1 = v⁻¹ • toralBinomial D v v y 0 1 := by
+    rw [← algebraMap_smul (FractionRing ℤ[T;T⁻¹]), algebraMap_T_eq_laurentParameter_zpow,
+      zpow_neg_one]
+  refine Eq.trans ?_ (congrArg (toralBinomial D v v y 1 1 - ·) h).symm
+  rw [toralBinomial_one, toralBinomial_one, smul_comm v⁻¹, ← smul_sub, zpow_one, zpow_zero,
+    zpow_neg_one, neg_zero, zpow_zero, one_smul, one_smul, smul_sub v⁻¹,
+    sub_sub_sub_cancel_right, ← sub_smul, smul_smul, inv_mul_cancel₀ hv, one_smul]
 
 @[simp] theorem specializedSimpleToralBinomial_zero (i : ι) :
     specializedSimpleToralBinomial D R i 0 = 1 := by
