@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -105,25 +106,10 @@ theorem forall_mul_eq_mul_iff_S_T {R m n : Type*} [Semiring R] [Fintype m] [Deci
     (∀ γ, P * (ρ γ : Matrix n n R) = (σ γ : Matrix m m R) * P) ↔
       P * (ρ S : Matrix n n R) = (σ S : Matrix m m R) * P ∧
         P * (ρ T : Matrix n n R) = (σ T : Matrix m m R) * P := by
-  refine ⟨fun h ↦ ⟨h S, h T⟩, fun ⟨hS, hT⟩ γ ↦ ?_⟩
-  induction SpecialLinearGroup.SL2Z_generators.ge (Subgroup.mem_top γ) using
-    Subgroup.closure_induction with
-  | mem g hg =>
-    obtain rfl | rfl := hg
-    exacts [hS, hT]
-  | one => simp
-  | mul g g' _ _ hg hg' =>
-    rw [map_mul, map_mul, Units.val_mul, Units.val_mul, ← Matrix.mul_assoc, hg,
-      Matrix.mul_assoc, hg', Matrix.mul_assoc]
-  | inv g _ hg =>
-    -- `P ρ(g⁻¹) = σ(g⁻¹) σ(g) P ρ(g⁻¹) = σ(g⁻¹) P ρ(g) ρ(g⁻¹) = σ(g⁻¹) P`.
-    calc P * (ρ g⁻¹ : Matrix n n R)
-        = (σ g⁻¹ : Matrix m m R) * (σ g : Matrix m m R) * P * (ρ g⁻¹ : Matrix n n R) := by
-          rw [← Units.val_mul, ← map_mul, inv_mul_cancel, map_one, Units.val_one,
-            Matrix.one_mul]
-      _ = (σ g⁻¹ : Matrix m m R) * P := by
-          rw [Matrix.mul_assoc _ (σ g : Matrix m m R), ← hg, Matrix.mul_assoc,
-            Matrix.mul_assoc, ← Units.val_mul, ← map_mul, mul_inv_cancel, map_one,
-            Units.val_one, Matrix.mul_one]
+  refine (forall_mul_eq_mul_iff_of_closure_eq_top
+    TauCeti.Matrix.SpecialLinearGroup.submonoidClosure_S_T ((Units.coeHom _).comp ρ)
+    ((Units.coeHom _).comp σ) P).trans ?_
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
+  exact Iff.rfl
 
 end MonoidHom

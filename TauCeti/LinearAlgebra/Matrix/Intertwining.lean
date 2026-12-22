@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Membership
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
@@ -16,6 +17,8 @@ A rectangular matrix intertwining two square matrices also intertwines their pow
 of a twisted intertwining relation. `mul_eq_mul_iff_of_inv_mul_mul_eq` shows that a rectangular
 matrix `P` intertwines `B` with `B'` exactly when `E'⁻¹ P E` intertwines their conjugates
 `E⁻¹ B E` and `E'⁻¹ B' E'`, for any invertible `E` and `E'`.
+`MonoidHom.forall_mul_eq_mul_iff_of_closure_eq_top` tests an intertwiner between two matrix
+representations of a monoid on a set generating it as a monoid.
 -/
 
 public section
@@ -67,3 +70,21 @@ theorem mul_eq_mul_iff_of_inv_mul_mul_eq {m n : Type*} [Fintype m] [DecidableEq 
   simpa only [Matrix.mul_assoc, hf, E.mul_inv, Matrix.mul_one] using h'
 
 end Matrix
+
+namespace MonoidHom
+
+/-- **Matrix intertwiners may be tested on generators.** If `s` generates the monoid `G`, a matrix
+`P`, which may be rectangular, satisfies `P ρ(g) = σ(g) P` for every `g` exactly when it does so for
+every `g ∈ s`. -/
+theorem forall_mul_eq_mul_iff_of_closure_eq_top {G R m n : Type*} [Monoid G] [Semiring R]
+    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] {s : Set G}
+    (hs : Submonoid.closure s = ⊤) (ρ : G →* Matrix n n R) (σ : G →* Matrix m m R)
+    (P : Matrix m n R) : (∀ g, P * ρ g = σ g * P) ↔ ∀ g ∈ s, P * ρ g = σ g * P := by
+  refine ⟨fun h g _ ↦ h g, fun h g ↦ ?_⟩
+  induction hs.ge (Submonoid.mem_top g) using Submonoid.closure_induction with
+  | mem g hg => exact h g hg
+  | one => simp
+  | mul g g' _ _ hg hg' =>
+    rw [map_mul, map_mul, ← Matrix.mul_assoc, hg, Matrix.mul_assoc, hg', Matrix.mul_assoc]
+
+end MonoidHom
