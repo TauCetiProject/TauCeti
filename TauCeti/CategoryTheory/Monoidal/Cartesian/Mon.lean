@@ -33,6 +33,8 @@ representing objects with their monoid structures transported by `MonObj.ofRepre
   additive form is `CategoryTheory.isAddMonHom_iff_forall_zero_comp_add_comp`.
 * `CategoryTheory.isMonHom_iff_mul_hom`: a morphism into a group object is a monoid homomorphism
   exactly when it is compatible with the multiplications.
+* `CategoryTheory.Adjunction.homMulEquiv`: transposition along an adjunction with a monoidal right
+  adjoint, as an isomorphism of point monoids.
 * `CategoryTheory.homMulEquivToProd`: the points of a product `M ⊗ N` of monoid objects are the
   pairs of points of `M` and `N`, as monoids.
 * `CategoryTheory.Functor.RepresentableBy.isMonHom_homOfNatTrans`: the morphism of representing
@@ -96,6 +98,36 @@ theorem isMonHom_iff_mul_hom {M N : C} [MonObj M] [GrpObj N] (f : M ⟶ N) :
       _ = η[M] ≫ f := by rw [MonObj.one_eq_one M, _root_.one_mul]
   rw [MonObj.one_eq_one N]
   exact mul_eq_left.mp idem
+
+namespace Adjunction
+
+open scoped Obj
+
+universe v₁ u₁
+
+variable {D : Type u₁} [Category.{v₁} D] [CartesianMonoidalCategory D] {L : D ⥤ C} {F : C ⥤ D}
+  [F.Monoidal]
+
+/-- **Transposition preserves the multiplication of points.** For `L ⊣ F` with `F` monoidal and a
+monoid object `M`, the bijection `adj.homEquiv T M` between the points of `M` over `L T` and the
+points of `F M` over `T` is an isomorphism of monoids. -/
+def homMulEquiv (adj : L ⊣ F) (T : D) (M : C) [MonObj M] : (L.obj T ⟶ M) ≃* (T ⟶ F.obj M) where
+  toEquiv := adj.homEquiv T M
+  map_mul' x y := by simp [Adjunction.homEquiv_unit, Functor.map_mul, MonObj.comp_mul]
+
+/-- The isomorphism of point monoids is transposition along the adjunction. -/
+@[simp]
+theorem homMulEquiv_apply (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x : L.obj T ⟶ M) :
+    adj.homMulEquiv T M x = adj.homEquiv T M x :=
+  (rfl)
+
+/-- The inverse of the isomorphism of point monoids is transposition along the adjunction. -/
+@[simp]
+theorem homMulEquiv_symm_apply (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x : T ⟶ F.obj M) :
+    (adj.homMulEquiv T M).symm x = (adj.homEquiv T M).symm x :=
+  (rfl)
+
+end Adjunction
 
 /-- **The points of a product of monoid objects are the pairs of points**, as monoids: the
 bijection `homEquivToProd` between `X ⟶ M ⊗ N` and `(X ⟶ M) × (X ⟶ N)` given by the two

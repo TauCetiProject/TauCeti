@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.GrpLimits
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 import TauCeti.AlgebraicGeometry.Cover.Open
@@ -62,7 +63,7 @@ Jacobian library, release `baef7723da528551b7d2f93bd9a9a53303b04dbc`,
 public section
 
 open CategoryTheory MonoidalCategory
-open scoped CategoryTheory.MonObj
+open scoped CategoryTheory.MonObj CategoryTheory.Obj
 namespace TauCeti.GroupScheme
 
 open _root_.AlgebraicGeometry
@@ -77,12 +78,8 @@ base. This identification is multiplicative. -/
 noncomputable def baseChangePointMulEquiv
     (s : Y ⟶ X) (G : Grp (Over X)) (T : Over Y) :
     (T ⟶ ((Over.pullback s).mapGrp.obj G).X) ≃*
-      ((Over.map s).obj T ⟶ G.X) where
-  toFun p := ((Over.mapPullbackAdj s).homEquiv T G.X).symm p
-  invFun p := (Over.mapPullbackAdj s).homEquiv T G.X p
-  left_inv := (Over.mapPullbackAdj s).homEquiv T G.X |>.right_inv
-  right_inv := (Over.mapPullbackAdj s).homEquiv T G.X |>.left_inv
-  map_mul' p q := Over.mapPullbackAdj_homEquiv_symm_mul s p q
+      ((Over.map s).obj T ⟶ G.X) :=
+  ((Over.mapPullbackAdj s).homMulEquiv T G.X).symm
 
 /-- The point-group equivalence is the underlying pullback-adjunction equivalence. -/
 @[simp]
@@ -90,7 +87,8 @@ theorem baseChangePointMulEquiv_apply
     (s : Y ⟶ X) (G : Grp (Over X)) (T : Over Y)
     (p : T ⟶ ((Over.pullback s).mapGrp.obj G).X) :
     baseChangePointMulEquiv s G T p =
-      ((Over.mapPullbackAdj s).homEquiv T G.X).symm p := (rfl)
+      ((Over.mapPullbackAdj s).homEquiv T G.X).symm p :=
+  (Over.mapPullbackAdj s).homMulEquiv_symm_apply p
 
 /-- The inverse point-group equivalence is the forward pullback-adjunction equivalence. -/
 @[simp]
@@ -98,15 +96,17 @@ theorem baseChangePointMulEquiv_symm_apply
     (s : Y ⟶ X) (G : Grp (Over X)) (T : Over Y)
     (p : (Over.map s).obj T ⟶ G.X) :
     (baseChangePointMulEquiv s G T).symm p =
-      (Over.mapPullbackAdj s).homEquiv T G.X p := (rfl)
+      (Over.mapPullbackAdj s).homEquiv T G.X p :=
+  (Over.mapPullbackAdj s).homMulEquiv_apply p
 
 /-- The underlying morphism of the point of `G` attached to a point of the base change is
 postcomposition with the first pullback projection. -/
 theorem baseChangePointMulEquiv_apply_left
     (s : Y ⟶ X) (G : Grp (Over X)) (T : Over Y)
     (p : T ⟶ ((Over.pullback s).mapGrp.obj G).X) :
-    (baseChangePointMulEquiv s G T p).left = p.left ≫ Limits.pullback.fst G.X.hom s :=
-  Over.mapPullbackAdj_homEquiv_symm_left s G.X T p
+    (baseChangePointMulEquiv s G T p).left = p.left ≫ Limits.pullback.fst G.X.hom s := by
+  rw [baseChangePointMulEquiv_apply]
+  exact Over.mapPullbackAdj_homEquiv_symm_left s G.X T p
 
 /-- Combining `baseChangePointMulEquiv` with an isomorphism `e : Z ≅ (Over.map s).obj T` in
 `Over X` identifies `T`-points of the base change of `G` with `Z`-points of `G`. -/

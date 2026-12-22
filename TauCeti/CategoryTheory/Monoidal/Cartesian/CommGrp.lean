@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Monoidal.CommGrp_
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Commutative group objects form a preadditive category
@@ -39,6 +41,10 @@ so `f + g` corresponds to the product of the underlying morphisms (`CommGrp.add_
 * `CategoryTheory.CommGrp.yonedaModule`: the points `T ⟶ G.X` of a commutative group object `G`,
   written additively, as a presheaf of left modules over `End G`, on which an endomorphism acts by
   postcomposition.
+* `CategoryTheory.CommGrp.endProdRingHom`: a pair of endomorphisms of `G` and `H` acts on the
+  product `G ⊗ H`.
+* `CategoryTheory.Adjunction.pointsAddEquiv`: for an adjunction `L ⊣ F` with `F` braided, the
+  points of `F G` over `T` are the points of `G` over `L T`, as groups.
 
 ## Main results
 
@@ -63,6 +69,8 @@ so `f + g` corresponds to the product of the underlying morphisms (`CommGrp.add_
 * `CategoryTheory.Functor.additive_mapCommGrp`: a braided functor induces an additive functor on
   commutative group objects, so it induces ring homomorphisms of endomorphism rings
   (`CategoryTheory.Functor.mapEndRingHom`).
+* `CategoryTheory.Adjunction.pointsAddEquiv_smul`: `pointsAddEquiv` is linear for the action
+  induced by `F`.
 -/
 
 public section
@@ -187,6 +195,32 @@ theorem natCast_hom_hom_hom (A : CommGrp C) (n : ℕ) :
     (n : End A).asHom.hom.hom.hom = 𝟙 A.X ^ n := by
   rw [← Int.cast_natCast, intCast_hom_hom_hom, zpow_natCast]
 
+/-! ### Endomorphisms of a product -/
+
+/-- A pair of endomorphisms of `G` and of `H` acts on the product `G ⊗ H` componentwise. For
+actions `ρ` of `O` on `G` and `σ` of `O` on `H`, the diagonal action of `O` on `G ⊗ H` is
+`(endProdRingHom G H).comp (ρ.prod σ)`. -/
+noncomputable def endProdRingHom (G H : CommGrp C) :
+    End G × End H →+* End (CommGrp.mk (G.X ⊗ H.X)) where
+  toFun e := End.of (homMk (A := .mk (G.X ⊗ H.X)) (B := .mk (G.X ⊗ H.X))
+    (e.fst.asHom.hom.hom.hom ⊗ₘ e.snd.asHom.hom.hom.hom))
+  map_one' := End.ext <| hom_ext _ _ <| by simp
+  map_mul' e f := End.ext <| hom_ext _ _ <| by simp [End.mul_asHom]
+  map_zero' := End.ext <| hom_ext _ _ <| by
+    apply (homMulEquivToProd _ _ _).injective
+    simp [MonObj.comp_one, MonObj.one_comp]
+  map_add' e f := End.ext <| hom_ext _ _ <| by
+    apply (homMulEquivToProd _ _ _).injective
+    simp [MonObj.comp_mul, MonObj.mul_comp]
+
+/-- The pair `e` acts on `G ⊗ H` by the product of its two components, so it sends a point
+`lift x y` to `lift (x ≫ e.1) (y ≫ e.2)`. -/
+@[simp]
+theorem endProdRingHom_apply_asHom_hom_hom_hom {G H : CommGrp C} (e : End G × End H) :
+    (endProdRingHom G H e).asHom.hom.hom.hom =
+      e.fst.asHom.hom.hom.hom ⊗ₘ e.snd.asHom.hom.hom.hom :=
+  homMk_hom_hom_hom _
+
 /-! ### The endomorphism ring acts on points -/
 
 section Points
@@ -309,3 +343,52 @@ instance additive_mapCommGrp : F.mapCommGrp.Additive where
       (F.map_mul f.hom.hom.hom g.hom.hom.hom)
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Adjunction
+
+open scoped Obj
+
+universe v u v₁ u₁
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
+  {D : Type u₁} [Category.{v₁} D] [CartesianMonoidalCategory D] [BraidedCategory D]
+  {L : D ⥤ C} {F : C ⥤ D} [F.Braided]
+
+/-- **Points of the image of a group object under a right adjoint.** For `L ⊣ F` with `F` braided,
+transposition identifies the group of points of `G` over `L T` with that of `F G` over `T`. For
+base change of group schemes along `T' ⟶ S`, this identifies the points over a `T'`-scheme of the
+base change of `G` with its points as an `S`-scheme. -/
+def pointsAddEquiv (adj : L ⊣ F) (T : D) (G : CommGrp C) :
+    Additive (L.obj T ⟶ G.X) ≃+ Additive (T ⟶ (F.mapCommGrp.obj G).X) :=
+  -- The carrier of `F.mapCommGrp.obj G` is `F.obj G.X`, with the group law transported by `F`.
+  (adj.homMulEquiv T G.X).toAdditive
+
+/-- The points equivalence is transposition along the adjunction. -/
+@[simp]
+theorem toMul_pointsAddEquiv_apply (adj : L ⊣ F) {T : D} {G : CommGrp C}
+    (x : Additive (L.obj T ⟶ G.X)) :
+    (adj.pointsAddEquiv T G x).toMul = adj.homEquiv T G.X x.toMul :=
+  adj.homMulEquiv_apply x.toMul
+
+/-- The inverse of the points equivalence is transposition along the adjunction. -/
+@[simp]
+theorem toMul_pointsAddEquiv_symm_apply (adj : L ⊣ F) {T : D} {G : CommGrp C}
+    (x : Additive (T ⟶ (F.mapCommGrp.obj G).X)) :
+    ((adj.pointsAddEquiv T G).symm x).toMul = (adj.homEquiv T G.X).symm x.toMul :=
+  adj.homMulEquiv_symm_apply x.toMul
+
+/-- **Transposition of points is linear.** An endomorphism of `G` acts on the points of `G` over
+`L T` as its image under `F` acts on the points of `F G` over `T`. Applied to the values `ρ a` of
+an action, this says that `pointsAddEquiv` is linear for `ρ` and the induced action
+`(F.mapCommGrp.mapEndRingHom G).comp ρ`. -/
+theorem pointsAddEquiv_smul (adj : L ⊣ F) {T : D} {G : CommGrp C} (e : End G)
+    (x : Additive (L.obj T ⟶ G.X)) :
+    adj.pointsAddEquiv T G (e • x) =
+      F.mapCommGrp.mapEndRingHom G e • adj.pointsAddEquiv T G x :=
+  Additive.toMul.injective <| by
+    simp only [toMul_pointsAddEquiv_apply, CommGrp.toMul_end_smul,
+      Functor.mapEndRingHom_apply_asHom]
+    -- The underlying morphism of `F.mapCommGrp.map f` is `F.map` of the underlying morphism of `f`.
+    exact adj.homEquiv_naturality_right x.toMul e.asHom.hom.hom.hom
+
+end CategoryTheory.Adjunction

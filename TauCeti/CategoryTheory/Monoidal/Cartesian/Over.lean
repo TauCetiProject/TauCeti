@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Products and base-change factorizations in a slice category
@@ -167,10 +168,7 @@ lemma mapPullbackAdj_homEquiv_symm_mul (p q : T ⟶ (Over.pullback s).obj G) :
     ((Over.mapPullbackAdj s).homEquiv T G).symm (p * q) =
       ((Over.mapPullbackAdj s).homEquiv T G).symm p *
         ((Over.mapPullbackAdj s).homEquiv T G).symm q := by
-  -- For the regular action, both the original and base-changed actions are multiplication.
-  let := ModObj.regular G
-  simpa only [Hom.smul_def, Hom.mul_def, Functor.modObjObj_smul, Functor.obj.μ_def,
-    ModObj.smul_eq_mul] using mapPullbackAdj_homEquiv_symm_smul s p q
+  simp only [← Adjunction.homMulEquiv_symm_apply, map_mul]
 
 /-- The transpose along `Over.map s ⊣ Over.pullback s` sends the unit point to the unit point. -/
 @[simp]

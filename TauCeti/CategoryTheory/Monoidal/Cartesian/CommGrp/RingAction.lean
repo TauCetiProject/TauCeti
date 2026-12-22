@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 public import TauCeti.CategoryTheory.Preadditive.RingAction
 
 /-!
@@ -19,27 +18,21 @@ by `a • x = x ≫ ρ a`, and precomposition with a morphism `T' ⟶ T` is `O`-
 that nothing is lost: an action of `O` on `G` is the same as a family of `O`-module structures on
 the groups of points of `G` for which every restriction map is `O`-linear.
 
-In this description the equivariant homomorphisms are those which are `O`-linear on points, the
-diagonal action on a product acts componentwise on pairs of points, and the action induced by a
-right adjoint braided functor, such as base change of group schemes, is the original action on
-transposed points.
+In this description the equivariant homomorphisms are those which are `O`-linear on points. The
+diagonal action on a product is `(CategoryTheory.CommGrp.endProdRingHom G H).comp (ρ.prod σ)`, and
+the action induced by a right adjoint braided functor, such as base change of group schemes, is the
+original action on transposed points (`CategoryTheory.Adjunction.pointsAddEquiv_smul`).
 
 ## Main definitions
 
 * `CategoryTheory.CommGrp.PointModules O G`: natural `O`-module structures on the points of `G`.
 * `CategoryTheory.CommGrp.ringActionEquivPointModules`: actions of `O` on `G` are the same as
   natural `O`-module structures on its points.
-* `CategoryTheory.CommGrp.endProdRingHom`: a pair of endomorphisms of `G` and `H` acts on the
-  product `G ⊗ H`; composing with `ρ.prod σ` gives the diagonal action.
-* `CategoryTheory.Adjunction.pointsAddEquiv`: for an adjunction `L ⊣ F` with `F` braided, the
-  points of `F G` over `T` are the points of `G` over `L T`, as groups.
 
 ## Main results
 
 * `CategoryTheory.CommGrp.mem_equivariantHom_iff_forall_points`: a homomorphism is equivariant
   exactly when it is `O`-linear on points.
-* `CategoryTheory.Adjunction.pointsAddEquiv_smul`: `pointsAddEquiv` is linear for the action
-  induced by `F`.
 -/
 
 public section
@@ -50,7 +43,7 @@ open scoped CategoryTheory.MonObj
 
 namespace CategoryTheory
 
-universe w v u v₁ u₁
+universe w v u
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
 
@@ -96,11 +89,9 @@ private theorem isMonHom_smul_id (M : PointModules O G) (a : O) :
     IsMonHom (a • Additive.ofMul (𝟙 G.X)).toMul := by
   let := M.module
   refine (isMonHom_iff_forall_one_comp_mul_comp _).2 fun T ↦ ⟨?_, fun x y ↦ ?_⟩
-  · exact (M.toMul_smul_eq_comp a (0 : Additive (T ⟶ G.X))).symm.trans
-      (congrArg Additive.toMul (smul_zero a))
-  · exact (M.toMul_smul_eq_comp a (Additive.ofMul x + .ofMul y)).symm.trans <|
-      (congrArg Additive.toMul (smul_add a (Additive.ofMul x) (.ofMul y))).trans <|
-        congrArg₂ (· * ·) (M.toMul_smul_eq_comp a (.ofMul x)) (M.toMul_smul_eq_comp a (.ofMul y))
+  · rw [← toMul_zero, ← M.toMul_smul_eq_comp, smul_zero]
+  · rw [← toMul_ofMul x, ← toMul_ofMul y, ← toMul_add, ← M.toMul_smul_eq_comp, smul_add,
+      toMul_add, M.toMul_smul_eq_comp a (.ofMul x), M.toMul_smul_eq_comp a (.ofMul y)]
 
 /-- The endomorphism of `G` by which a scalar acts on points: its action on the universal point. -/
 private def smulHom (M : PointModules O G) (a : O) : G ⟶ G :=
@@ -132,18 +123,34 @@ noncomputable def toRingHom (M : PointModules O G) : O →+* End G :=
     map_zero' := End.ext <| hom_ext _ _ <| by simp [smulHom_hom]
     map_add' a b := End.ext <| hom_ext _ _ <| by simp [smulHom_hom, add_smul] }
 
+private theorem toRingHom_apply_asHom (M : PointModules O G) (a : O) :
+    (M.toRingHom a).asHom = M.smulHom a :=
+  (rfl)
+
+/-- The endomorphism of `G` by which `a` acts, for the action defined by a natural module structure
+`M` on points, is the action of `a` on the universal point `𝟙 G.X`. -/
+@[simp]
+theorem toRingHom_apply_asHom_hom_hom_hom (M : PointModules O G) (a : O) :
+    (M.toRingHom a).asHom.hom.hom.hom =
+      (letI := M.module G.X; a • Additive.ofMul (𝟙 G.X)).toMul := by
+  rw [toRingHom_apply_asHom, smulHom_hom]
+
 /-- The action defined by a natural module structure `M` on points acts on points by the scalar
 multiplication of `M`. -/
 @[simp]
 theorem toRingHom_smul (M : PointModules O G) {T : C} (a : O) (x : Additive (T ⟶ G.X)) :
     M.toRingHom a • x = (letI := M.module T; a • x) :=
-  Additive.toMul.injective (M.comp_smulHom a x.toMul)
+  Additive.toMul.injective <| by
+    rw [toMul_end_smul, toRingHom_apply_asHom_hom_hom_hom, ← M.toMul_smul_eq_comp]
 
 /-- The natural module structure on points defined by an action `ρ` of `O` on `G`, in which `a`
 acts on a point by postcomposition with `ρ a`. -/
 noncomputable def ofRingHom (ρ : O →+* End G) : PointModules O G where
   module _ := Module.compHom _ ρ
-  comp_smul f _ x := Additive.toMul.injective (Category.assoc f x.toMul _).symm
+  comp_smul f a x := Additive.toMul.injective <| by
+    -- By definition of `Module.compHom`, the scalar `a` acts on points as `ρ a` does.
+    change f ≫ (ρ a • x).toMul = (ρ a • Additive.ofMul (f ≫ x.toMul)).toMul
+    simp
 
 /-- In the module structure defined by `ρ`, a scalar `a` acts through `ρ a`. -/
 @[simp]
@@ -159,10 +166,7 @@ the restriction maps are `O`-linear. The action `ρ` gives `a • x = x ≫ ρ a
 noncomputable def ringActionEquivPointModules : (O →+* End G) ≃ PointModules O G where
   toFun := PointModules.ofRingHom
   invFun := PointModules.toRingHom
-  left_inv ρ := RingHom.ext fun a ↦ End.ext <| hom_ext _ _ <| by
-    have h := congrArg Additive.toMul (((PointModules.ofRingHom ρ).toRingHom_smul a
-      (.ofMul (𝟙 G.X))).trans (PointModules.ofRingHom_smul ρ a _))
-    simpa only [toMul_end_smul, toMul_ofMul, Category.id_comp] using h
+  left_inv ρ := RingHom.ext fun a ↦ End.ext <| hom_ext _ _ <| by simp
   right_inv M := PointModules.ext fun _ _ _ ↦ by simp
 
 @[simp]
@@ -188,85 +192,6 @@ theorem mem_equivariantHom_iff_forall_points {ρ : O →+* End G} {σ : O →+* 
       (RingHom.mem_equivariantHom_iff.1 hu a)
   · simpa using congrArg Additive.toMul (h G.X a (.ofMul (𝟙 G.X)))
 
-/-! ### The diagonal action on a product -/
-
-/-- A pair of endomorphisms of `G` and of `H` acts on the product `G ⊗ H` componentwise. For
-actions `ρ` of `O` on `G` and `σ` of `O` on `H`, the diagonal action of `O` on `G ⊗ H` is
-`(endProdRingHom G H).comp (ρ.prod σ)`. -/
-noncomputable def endProdRingHom (G H : CommGrp C) :
-    End G × End H →+* End (CommGrp.mk (G.X ⊗ H.X)) where
-  toFun e := End.of (homMk (A := .mk (G.X ⊗ H.X)) (B := .mk (G.X ⊗ H.X))
-    (e.fst.asHom.hom.hom.hom ⊗ₘ e.snd.asHom.hom.hom.hom))
-  map_one' := End.ext <| hom_ext _ _ <| by simp
-  map_mul' e f := End.ext <| hom_ext _ _ <| by simp [End.mul_asHom]
-  map_zero' := End.ext <| hom_ext _ _ <| by
-    apply (homMulEquivToProd _ _ _).injective
-    simp [MonObj.comp_one, MonObj.one_comp]
-  map_add' e f := End.ext <| hom_ext _ _ <| by
-    apply (homMulEquivToProd _ _ _).injective
-    simp [MonObj.comp_mul, MonObj.mul_comp]
-
-/-- The pair `e` acts on `G ⊗ H` by the product of its two components, so it sends a point
-`lift x y` to `lift (x ≫ e.1) (y ≫ e.2)`. -/
-@[simp]
-theorem endProdRingHom_apply_asHom_hom_hom_hom (e : End G × End H) :
-    (endProdRingHom G H e).asHom.hom.hom.hom =
-      e.fst.asHom.hom.hom.hom ⊗ₘ e.snd.asHom.hom.hom.hom :=
-  homMk_hom_hom_hom _
-
 end CommGrp
-
-/-! ### Change of base -/
-
-namespace Adjunction
-
-open scoped Obj
-
-variable {D : Type u₁} [Category.{v₁} D] [CartesianMonoidalCategory D] [BraidedCategory D]
-  {L : D ⥤ C} {F : C ⥤ D} [F.Braided]
-
-/-- **Points of the image of a group object under a right adjoint.** For `L ⊣ F` with `F` braided,
-transposition identifies the group of points of `G` over `L T` with that of `F G` over `T`. For
-base change of group schemes along `T' ⟶ S`, this identifies the points over a `T'`-scheme of the
-base change of `G` with its points as an `S`-scheme. -/
-def pointsAddEquiv (adj : L ⊣ F) (T : D) (G : CommGrp C) :
-    Additive (L.obj T ⟶ G.X) ≃+ Additive (T ⟶ (F.mapCommGrp.obj G).X) where
-  toEquiv := Additive.toMul.trans ((adj.homEquiv T G.X).trans Additive.ofMul)
-  map_add' x y := Additive.toMul.injective <| by
-    -- Addition in `Additive` is the product of points, and the carrier of `F.mapCommGrp.obj G` is
-    -- `F.obj G.X` with the group law transported by `F`; both hold by definition.
-    change adj.homEquiv T G.X (x.toMul * y.toMul) =
-      adj.homEquiv T G.X x.toMul * adj.homEquiv T G.X y.toMul
-    simp only [Adjunction.homEquiv_unit, Functor.map_mul, MonObj.comp_mul]
-
-/-- The points equivalence is transposition along the adjunction. -/
-@[simp]
-theorem toMul_pointsAddEquiv_apply (adj : L ⊣ F) {T : D} {G : CommGrp C}
-    (x : Additive (L.obj T ⟶ G.X)) :
-    (adj.pointsAddEquiv T G x).toMul = adj.homEquiv T G.X x.toMul :=
-  (rfl)
-
-/-- The inverse of the points equivalence is transposition along the adjunction. -/
-@[simp]
-theorem toMul_pointsAddEquiv_symm_apply (adj : L ⊣ F) {T : D} {G : CommGrp C}
-    (x : Additive (T ⟶ (F.mapCommGrp.obj G).X)) :
-    ((adj.pointsAddEquiv T G).symm x).toMul = (adj.homEquiv T G.X).symm x.toMul :=
-  (rfl)
-
-/-- **Transposition of points is linear.** An endomorphism of `G` acts on the points of `G` over
-`L T` as its image under `F` acts on the points of `F G` over `T`. Applied to the values `ρ a` of
-an action, this says that `pointsAddEquiv` is linear for `ρ` and the induced action
-`(F.mapCommGrp.mapEndRingHom G).comp ρ`. -/
-theorem pointsAddEquiv_smul (adj : L ⊣ F) {T : D} {G : CommGrp C} (e : End G)
-    (x : Additive (L.obj T ⟶ G.X)) :
-    adj.pointsAddEquiv T G (e • x) =
-      F.mapCommGrp.mapEndRingHom G e • adj.pointsAddEquiv T G x :=
-  Additive.toMul.injective <| by
-    simp only [toMul_pointsAddEquiv_apply, CommGrp.toMul_end_smul,
-      Functor.mapEndRingHom_apply_asHom]
-    -- The underlying morphism of `F.mapCommGrp.map f` is `F.map` of the underlying morphism of `f`.
-    exact adj.homEquiv_naturality_right x.toMul e.asHom.hom.hom.hom
-
-end Adjunction
 
 end CategoryTheory

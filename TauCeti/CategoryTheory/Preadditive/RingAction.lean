@@ -20,8 +20,8 @@ scheme with an action of an order `O`, these are the `O`-linear homomorphisms.
 ## Main definitions
 
 * `RingHom.equivariantHom`: the subgroup of the equivariant morphisms.
-* `RingHom.equivariantHomModule`: over a commutative ring `O`, the equivariant morphisms form an
-  `O`-module, on which `a` acts by composition with `σ a`, or equivalently with `ρ a`.
+* `RingHom.equivariantHomModule`: over a commutative semiring `O`, the equivariant morphisms form
+  an `O`-module, on which `a` acts by composition with `σ a`, or equivalently with `ρ a`.
 
 ## Main results
 
@@ -29,7 +29,7 @@ scheme with an action of an order `O`, these are the `O`-linear homomorphisms.
   contain the identities and are closed under composition.
 * `RingHom.asHom_mem_equivariantHom_self_iff`: the equivariant endomorphisms of `X` are the
   commutant of the image of `O` in `End X`.
-* `RingHom.map_mem_equivariantHom`: an additive functor preserves equivariance.
+* `CategoryTheory.Functor.map_mem_equivariantHom`: an additive functor preserves equivariance.
 -/
 
 public section
@@ -38,8 +38,7 @@ open CategoryTheory
 
 namespace RingHom
 
-variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
-  {X Y Z : C}
+variable {C : Type*} [Category* C] [Preadditive C] {X Y Z : C}
 
 section Semiring
 
@@ -75,26 +74,17 @@ theorem asHom_mem_equivariantHom_self_iff {ρ : O →+* End X} {e : End X} :
     mem_equivariantHom_iff]
   exact forall_congr' fun _ ↦ eq_comm
 
-/-- An additive functor takes equivariant morphisms to morphisms equivariant for the induced
-actions. -/
-theorem map_mem_equivariantHom (F : C ⥤ D) [F.Additive] {ρ : O →+* End X} {σ : O →+* End Y}
-    {u : X ⟶ Y} (hu : u ∈ ρ.equivariantHom σ) :
-    F.map u ∈ ((F.mapEndRingHom X).comp ρ).equivariantHom ((F.mapEndRingHom Y).comp σ) :=
-  fun a ↦ by
-    simp only [RingHom.comp_apply, Functor.mapEndRingHom_apply_asHom]
-    rw [← F.map_comp, hu a, F.map_comp]
-
 end Semiring
 
-section CommRing
+section CommSemiring
 
-variable {O : Type*} [CommRing O] (ρ : O →+* End X) (σ : O →+* End Y)
+variable {O : Type*} [CommSemiring O] (ρ : O →+* End X) (σ : O →+* End Y)
 
 /-- When `O` is commutative, it acts by equivariant endomorphisms. -/
 theorem asHom_apply_mem_equivariantHom (a : O) : (ρ a).asHom ∈ ρ.equivariantHom ρ := fun b ↦ by
   rw [← End.mul_asHom, ← End.mul_asHom, ← map_mul, ← map_mul, mul_comm]
 
-/-- **Equivariant morphisms over a commutative ring form a module**, on which `a` acts by
+/-- **Equivariant morphisms over a commutative semiring form a module**, on which `a` acts by
 `u ↦ u ≫ σ a`. This is not an instance, since for `O = ℤ` it is not definitionally the module
 structure of the additive group of equivariant morphisms. -/
 @[instance_reducible]
@@ -105,6 +95,7 @@ def equivariantHomModule : Module O (ρ.equivariantHom σ) :=
       smul_mem' a _ hu := comp_mem_equivariantHom hu (asHom_apply_mem_equivariantHom σ a) }
 
 /-- An element of `O` acts on an equivariant morphism through its action on the target. -/
+@[simp]
 theorem coe_equivariantHomModule_smul (a : O) (u : ρ.equivariantHom σ) :
     letI := ρ.equivariantHomModule σ
     ((a • u : ρ.equivariantHom σ) : X ⟶ Y) = u.val ≫ (σ a).asHom :=
@@ -116,6 +107,22 @@ theorem coe_equivariantHomModule_smul' (a : O) (u : ρ.equivariantHom σ) :
     ((a • u : ρ.equivariantHom σ) : X ⟶ Y) = (ρ a).asHom ≫ u.val :=
   (u.property a).symm
 
-end CommRing
+end CommSemiring
 
 end RingHom
+
+namespace CategoryTheory.Functor
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  {X Y : C} {O : Type*} [Semiring O]
+
+/-- An additive functor takes equivariant morphisms to morphisms equivariant for the induced
+actions. -/
+theorem map_mem_equivariantHom (F : C ⥤ D) [F.Additive] {ρ : O →+* End X} {σ : O →+* End Y}
+    {u : X ⟶ Y} (hu : u ∈ ρ.equivariantHom σ) :
+    F.map u ∈ ((F.mapEndRingHom X).comp ρ).equivariantHom ((F.mapEndRingHom Y).comp σ) :=
+  fun a ↦ by
+    simp only [RingHom.comp_apply, Functor.mapEndRingHom_apply_asHom]
+    rw [← F.map_comp, hu a, F.map_comp]
+
+end CategoryTheory.Functor
