@@ -17,7 +17,9 @@ even before we know that the range inclusion has an adjoint.
 
 The theorem `isClosed_range_adjoint_iff` transfers closedness between a map and its adjoint.
 The bounded generalized inverse `moorePenroseInverse` gives the orthogonal projections
-onto their ranges by composition in the two orders. For right Hilbert modules, take
+onto their ranges by composition in the two orders. Both products are star projections,
+and `eq_moorePenroseInverse` gives uniqueness from the four Penrose equations.
+For right Hilbert modules, take
 the opposite algebra as coefficient algebra.
 
 ## References
@@ -33,35 +35,6 @@ namespace TauCeti.AdjointableMap
 variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
-
-/-- Restrict the codomain to the range, with adjoint given by restricting the domain of the
-adjoint. The range need not be closed. -/
-noncomputable def rangeRestrict (T : AdjointableMap A E F) :
-    AdjointableMap A E T.rangeSubmodule where
-  toContinuousLinearMap := T.toContinuousLinearMap.codRestrict T.rangeSubmodule.toSubmodule
-    fun x ↦ mem_rangeSubmodule.mpr ⟨x, (T.toContinuousLinearMap_apply x).symm⟩
-  adjoint' := T.adjoint.toContinuousLinearMap.comp T.rangeSubmodule.subtypeL
-  inner_map_eq' x y := by
-    rw [CStarSubmodule.inner_coe, ContinuousLinearMap.comp_apply, CStarSubmodule.subtypeL_apply,
-      toContinuousLinearMap_apply, adjoint_inner_right]
-    -- Coercing the codomain restriction forgets the range membership proof.
-    rfl
-
-@[simp]
-theorem coe_rangeRestrict_apply (T : AdjointableMap A E F) (x : E) :
-    (T.rangeRestrict x : F) = T x := (rfl)
-
-@[simp]
-theorem adjoint_rangeRestrict_apply (T : AdjointableMap A E F) (y : T.rangeSubmodule) :
-    T.rangeRestrict.adjoint y = T.adjoint y := by
-  rw [rangeRestrict, adjoint_mk_apply, ContinuousLinearMap.comp_apply,
-    CStarSubmodule.subtypeL_apply, toContinuousLinearMap_apply]
-
-theorem surjective_rangeRestrict (T : AdjointableMap A E F) :
-    Function.Surjective T.rangeRestrict := by
-  rintro ⟨y, hy⟩
-  obtain ⟨x, rfl⟩ := mem_rangeSubmodule.mp hy
-  exact ⟨x, Subtype.ext (T.coe_rangeRestrict_apply x)⟩
 
 variable [StarOrderedRing A] [CompleteSpace E] [CompleteSpace F]
   {T : AdjointableMap A E F}
@@ -153,6 +126,14 @@ theorem moorePenroseInverse_apply_mem (y : F) :
     T.moorePenroseInverse hT y ∈ T.adjoint.rangeSubmodule :=
   ((T.exists_moorePenroseInverse hT).choose_spec y).2
 
+@[simp]
+theorem comp_moorePenroseInverse_comp_self :
+    T.comp ((T.moorePenroseInverse hT).comp T) = T := by
+  ext x
+  rw [comp_apply, comp_apply, apply_moorePenroseInverse_apply]
+  exact CStarSubmodule.IsOrthogonallyComplemented.starProjection_apply_of_mem _
+    (mem_rangeSubmodule.mpr (Set.mem_range_self x))
+
 /-- In the reverse order the product projects onto the range of the adjoint. -/
 theorem moorePenroseInverse_apply_apply (x : E) :
     T.moorePenroseInverse hT (T x) =
@@ -161,18 +142,9 @@ theorem moorePenroseInverse_apply_apply (x : E) :
   apply CStarSubmodule.IsOrthogonallyComplemented.eq_starProjection_of_mem_orthogonal
     _ (T.moorePenroseInverse_apply_mem hT _)
   rw [← kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint, mem_kerSubmodule, map_sub,
-    apply_moorePenroseInverse_apply, sub_eq_zero]
-  have hc := isOrthogonallyComplemented_rangeSubmodule_of_isClosed_range hT
-  exact (hc.starProjection_apply_of_mem
-    (mem_rangeSubmodule.mpr (Set.mem_range_self x))).symm
-
-@[simp]
-theorem comp_moorePenroseInverse_comp_self :
-    T.comp ((T.moorePenroseInverse hT).comp T) = T := by
-  ext x
-  rw [comp_apply, comp_apply, apply_moorePenroseInverse_apply]
-  exact CStarSubmodule.IsOrthogonallyComplemented.starProjection_apply_of_mem _
-    (mem_rangeSubmodule.mpr (Set.mem_range_self x))
+    sub_eq_zero]
+  simpa only [comp_apply] using (DFunLike.congr_fun
+    (T.comp_moorePenroseInverse_comp_self hT) x).symm
 
 @[simp]
 theorem moorePenroseInverse_comp_self_comp :
@@ -182,6 +154,30 @@ theorem moorePenroseInverse_comp_self_comp :
   rw [comp_apply, comp_apply, moorePenroseInverse_apply_apply]
   exact CStarSubmodule.IsOrthogonallyComplemented.starProjection_apply_of_mem _
     (T.moorePenroseInverse_apply_mem hT y)
+
+omit [CompleteSpace E] in
+private theorem isStarProjection_of_apply_eq_starProjection {P : AdjointableMap A E E}
+    {M : CStarSubmodule A E} (hM : M.IsOrthogonallyComplemented)
+    (h : ∀ x, P x = hM.starProjection x) : IsStarProjection P := by
+  apply isStarProjection_iff_forall_inner.mpr
+  intro x y
+  rw [h, h, ← sub_eq_zero, ← CStarModule.inner_sub_right]
+  exact CStarSubmodule.inner_right_of_mem_orthogonal (hM.starProjection_apply_mem x)
+    (hM.sub_starProjection_mem_orthogonal y)
+
+/-- The product with the inverse on the right is a star projection onto the range. -/
+theorem isStarProjection_comp_moorePenroseInverse :
+    IsStarProjection (T.comp (T.moorePenroseInverse hT)) :=
+  isStarProjection_of_apply_eq_starProjection
+    (isOrthogonallyComplemented_rangeSubmodule_of_isClosed_range hT)
+    (fun y ↦ by rw [comp_apply, apply_moorePenroseInverse_apply])
+
+/-- The product with the inverse on the left is a star projection onto the adjoint range. -/
+theorem isStarProjection_moorePenroseInverse_comp :
+    IsStarProjection ((T.moorePenroseInverse hT).comp T) :=
+  isStarProjection_of_apply_eq_starProjection
+    (isOrthogonallyComplemented_rangeSubmodule_adjoint_of_isClosed_range hT)
+    (fun x ↦ by rw [comp_apply, moorePenroseInverse_apply_apply])
 
 /-- The generalized inverse sends `y` to the unique vector in the range of the adjoint
 whose image is the orthogonal projection of `y` onto the range. -/
@@ -197,6 +193,26 @@ theorem moorePenroseInverse_apply_eq_iff {y : F} {x : E} :
   simp only [comp_apply, apply_moorePenroseInverse_apply, ← hx] at he
   rw [moorePenroseInverse_apply_apply] at he
   exact he.symm.trans (CStarSubmodule.IsOrthogonallyComplemented.starProjection_apply_of_mem _ hm)
+
+/-- The four Penrose equations uniquely determine the Moore–Penrose inverse. -/
+theorem eq_moorePenroseInverse {G : AdjointableMap A F E}
+    (hTGT : T.comp (G.comp T) = T) (hGTG : G.comp (T.comp G) = G)
+    (hTG : IsSelfAdjoint (T.comp G)) (hGT : IsSelfAdjoint (G.comp T)) :
+    G = T.moorePenroseInverse hT := by
+  ext y
+  symm
+  apply (T.moorePenroseInverse_apply_eq_iff hT).mpr
+  constructor
+  · symm
+    apply CStarSubmodule.IsOrthogonallyComplemented.eq_starProjection_of_mem_orthogonal
+      _ (mem_rangeSubmodule.mpr (Set.mem_range_self _))
+    rw [← kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule, mem_kerSubmodule, map_sub,
+      sub_eq_zero, ← comp_apply T G, ← comp_apply, ← isSelfAdjoint_iff_adjoint_eq.mp hTG,
+      ← adjoint_comp, comp_assoc, hTGT]
+  · rw [mem_rangeSubmodule]
+    refine ⟨G.adjoint (G y), ?_⟩
+    rw [← comp_apply, ← adjoint_comp, isSelfAdjoint_iff_adjoint_eq.mp hGT, ← comp_apply,
+      comp_assoc, hGTG]
 
 /-- The generalized inverse vanishes precisely on the kernel of the adjoint. -/
 @[simp]
