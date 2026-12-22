@@ -16,7 +16,8 @@ import TauCeti.GroupTheory.Automorphism.CyclicQuotient
 For a split maximal torus `T = D(X)` in a finite-type affine group and a character
 `α ∈ X`, we consider the image of the rational points of `N_G(T) ∩ Z_G(ker α)` in the Weyl
 group of `T`. It acts trivially on the character group `X / ℤα` of the scheme-theoretic
-kernel of the character.
+kernel of the character, and it contains the Weyl group of `T` in every closed subgroup of
+`Z_G(ker α)` that contains `T`.
 
 Over a field, this image is a group of order at most two. For a nonzero character, any
 nonidentity element acts by a reflection `χ ↦ χ - c(χ) • α`, for a unique integral
@@ -87,6 +88,29 @@ theorem centralizerKerWeylGroup_le_weylGroup (α : ULift.{u} (Fin r) →₀ ℤ)
   rintro w ⟨g, _, rfl⟩
   rw [← BialgHom.coe_normalizerQuotientCentralizerEquiv_mk T.coordinateMap.hom T.surjective g]
   exact Subtype.property _
+
+/-- The Weyl group of `T` in a closed subgroup of `Z_G(ker α)` that contains `T` lies in the Weyl
+image of the rational points of `N_G(T) ∩ Z_G(ker α)`. -/
+theorem weylGroup_restrict_le_centralizerKerWeylGroup (α : ULift.{u} (Fin r) →₀ ℤ)
+    {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal) (hle : T.centralizerKerHopfIdeal α ≤ I) :
+    BialgHom.weylGroup (T.restrict I hI).coordinateMap.hom (T.restrict I hI).surjective ≤
+      T.centralizerKerWeylGroup α := by
+  intro w hw
+  obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff _ _).mp hw
+  let q := (CommHopfAlgCat.mkQuotient H I).hom
+  have hgT : T.coordinateMap.hom.toAlgHom.comp
+      (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q g)⁻¹) =
+      (MonoidAlgebra.domCongr R R w).toAlgHom.comp T.coordinateMap.hom.toAlgHom := by
+    have hq : (T.restrict I hI).coordinateMap.hom.toAlgHom.comp q.toAlgHom =
+        T.coordinateMap.hom.toAlgHom := AlgHom.ext fun x ↦ T.restrict_coordinateMap_mk I hI x
+    rw [← map_inv, ← hq, AlgHom.comp_assoc, BialgHom.comp_pointConjugationAlgHom_mapDomain,
+      ← AlgHom.comp_assoc, hg, AlgHom.comp_assoc]
+  rw [mem_centralizerKerWeylGroup_iff]
+  refine ⟨⟨_, BialgHom.mem_normalizerPoints_of_comp_eq _ T.surjective _ w hgT⟩, ?_,
+    BialgHom.normalizerCharacterHom_of_comp_eq _ T.surjective _ w hgT⟩
+  rw [centralizerKerNormalizerPoints, Subgroup.mem_subgroupOf]
+  exact CommHopfAlgCat.quotientPointsSubgroup_le_of_le H hle _
+    ((CommHopfAlgCat.range_mapDomain_mkQuotient H I).le ⟨g, rfl⟩)
 
 omit [ConnectedSpace (PrimeSpectrum R)] in
 /-- The torus centralizer lies in the normalizer of the torus inside every character-kernel

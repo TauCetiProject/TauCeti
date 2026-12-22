@@ -8,7 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.LieContainment
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import Mathlib.Algebra.Lie.Semisimple.Defs
+public import Mathlib.Algebra.Lie.Sl2
+import TauCeti.Algebra.AlgebraicGroup.Center.Lie
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
+import TauCeti.Algebra.Lie.Reductive.Sl2Triple
 import TauCeti.Algebra.Lie.Solvable.Basic
 
 /-!
@@ -32,6 +38,11 @@ local instance to apply
 `TauCeti.isCompl_center_derivedSeries` and `TauCeti.isKilling_derivedSeries` to the tangent
 Lie algebra. These statements concern the derived ideal of the Lie algebra; comparison
 with the Lie algebra of the group-theoretic derived subgroup is a further step.
+
+The Lie algebra of a connected group in characteristic zero is abelian only if the group is
+commutative, and a commutative reductive group is a torus. So the Lie algebra of a reductive group
+that is not a torus contains an `sl₂` triple
+(`TauCeti.reductiveCommHopfAlgProperty.exists_isSl2Triple`).
 
 ## References
 
@@ -70,5 +81,21 @@ theorem hasCentralRadical_dual_cotangentSpace (hH : reductiveCommHopfAlgProperty
     LieAlgebra.HasCentralRadical k (Module.Dual k (Bialgebra.CotangentSpace k H)) :=
   have := hH.hasCentralRadical_lieAlgebra
   LieAlgebra.hasCentralRadical_of_equiv Derivation.cotangentDualLieEquiv.symm
+
+/-- **A reductive group that is not a torus has an `sl₂` triple in its Lie algebra.** -/
+theorem exists_isSl2Triple (hH : reductiveCommHopfAlgProperty k H)
+    (htorus : ¬ torusCommHopfAlgProperty k H) :
+    ∃ h e f : Derivation k H (Bialgebra.CounitAlgebra k H k), IsSl2Triple h e f := by
+  have := hH.hasCentralRadical_lieAlgebra
+  have := hH.geometricallyConnected.connectedSpace
+  refine exists_isSl2Triple_of_hasCentralRadical k _ fun hab ↦ htorus ?_
+  have hcenter : CommHopfAlgCat.centerDefiningIdeal H.obj = ⊥ := by
+    refine HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero hH.geometricallyConnected _ ?_
+    rw [FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center,
+      (LieAlgebra.isLieAbelian_iff_center_eq_top k _).mp hab, LieIdeal.top_toLieSubalgebra]
+  have : Coalgebra.IsCocomm k H := HopfIdeal.isCentral_bot_iff_isCocomm.mp
+    (hcenter ▸ CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj)
+  exact hH.torus_of_geometricallySolvable
+    (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k H.obj)
 
 end TauCeti.reductiveCommHopfAlgProperty

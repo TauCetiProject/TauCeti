@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.ProjectiveLine
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RankOne
@@ -61,78 +62,12 @@ namespace TauCeti.SplitMaximalTorus
 
 universe u
 
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {r : ℕ}
-  (T : SplitMaximalTorus k H.obj r) (α : ULift.{u} (Fin r) →₀ ℤ)
-
-/-- The identity component of the centralizer of the kernel of a character contains the torus. -/
-theorem identityComponent_centralizerKerHopfIdeal_le_definingIdeal :
-    (T.centralizerKerHopfIdeal α).identityComponent ≤ T.definingIdeal :=
-  HopfIdeal.identityComponent_le_of_le (T.centralizerKerHopfIdeal_le_definingIdeal α)
-    (splitTorusCommHopfAlgProperty.torus k _ T.splitTorus_quotient).geometricallyConnected
-
-/-- Every automorphism of the character lattice induced by a point of a closed subgroup of the
-centralizer of `ker α` lies in the Weyl image of that centralizer. -/
-theorem weylGroup_restrict_le_centralizerKerWeylGroup {I : HopfIdeal k H}
-    (hI : I ≤ T.definingIdeal) (hle : T.centralizerKerHopfIdeal α ≤ I) :
-    BialgHom.weylGroup (T.restrict I hI).coordinateMap.hom (T.restrict I hI).surjective ≤
-      T.centralizerKerWeylGroup α := by
-  intro w hw
-  obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff _ _).mp hw
-  let q := (CommHopfAlgCat.mkQuotient H.obj I).hom
-  have hgT : T.coordinateMap.hom.toAlgHom.comp
-      (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q g)⁻¹) =
-      (MonoidAlgebra.domCongr k k w).toAlgHom.comp T.coordinateMap.hom.toAlgHom := by
-    have hq : (T.restrict I hI).coordinateMap.hom.toAlgHom.comp q.toAlgHom =
-        T.coordinateMap.hom.toAlgHom := AlgHom.ext fun x ↦ T.restrict_coordinateMap_mk I hI x
-    rw [← map_inv, ← hq, AlgHom.comp_assoc, BialgHom.comp_pointConjugationAlgHom_mapDomain,
-      ← AlgHom.comp_assoc, hg, AlgHom.comp_assoc]
-  rw [mem_centralizerKerWeylGroup_iff]
-  refine ⟨⟨_, BialgHom.mem_normalizerPoints_of_comp_eq _ T.surjective _ w hgT⟩, ?_,
-    BialgHom.normalizerCharacterHom_of_comp_eq _ T.surjective _ w hgT⟩
-  rw [centralizerKerNormalizerPoints, Subgroup.mem_subgroupOf]
-  refine CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj hle _
-    ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦ ?_)
-  exact (BialgHom.mapDomain_apply_apply q g x).trans <|
-    (congrArg g.ofConv ((CommHopfAlgCat.mkQuotient_eq_zero_iff H.obj I x).mpr hx)).trans
-    (map_zero _)
-
-variable {α} in
-/-- The identity component of `Z_G(ker α)` is not a torus when `α` is a root: its Lie algebra
-contains the root space of `α`, on which the maximal torus `T` acts nontrivially. -/
-private theorem not_torus_quotient_identityComponent_centralizerKerHopfIdeal
-    (hα : ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
-    ¬ torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H
-      (T.centralizerKerHopfIdeal α).identityComponent) := by
-  intro htorus
-  have hT : HopfIdeal.IsMaximalTorus k H.obj T.definingIdeal :=
-    HopfIdeal.isMaximalTorus_of_baseChange _ _ (Iso.refl _)
-      (splitTorusCommHopfAlgProperty.torus k _ T.splitTorus_quotient) (HopfIdeal.map_id _)
-      (T.isMaximalTorus_geometricFiber (AlgebraicClosure k))
-  -- By maximality the identity component would be `T`, which centralizes `T`.
-  have hle : BialgHom.centralizerHopfIdeal T.coordinateMap.hom ≤
-      (T.centralizerKerHopfIdeal α).identityComponent := by
-    refine le_trans ?_ (((HopfIdeal.isMaximalTorus_iff _ _ _).mp hT).2 _ htorus
-      (T.identityComponent_centralizerKerHopfIdeal_le_definingIdeal α))
-    rw [T.definingIdeal_def]
-    exact BialgHom.centralizerHopfIdeal_le_kerOfSurjective _ T.surjective
-  obtain ⟨hα1, hne⟩ := Derivation.mem_nontrivialAdjointWeights.mp hα
-  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-  have hxLie := (T.cotangentLinearEquiv_mem_lieSubalgebra_centralizerKerHopfIdeal_iff α x).mpr
-    (Submodule.mem_iSup_of_mem 1 (by rwa [one_smul]))
-  rw [← HopfIdeal.lieSubalgebra_identityComponent] at hxLie
-  have hx1 := (BialgHom.cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_iff _ x).mp
-    (HopfIdeal.lieSubalgebra_antitone hle hxLie)
-  -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
-  let : DecidableEq (SplitTorus.characterGroup (ULift.{u} (Fin r))) := Classical.decEq _
-  exact hx0 (Submodule.disjoint_def.mp
-    ((Derivation.isInternal_adjointWeightSpace T.coordinateMap.hom).submodule_iSupIndep
-      |>.pairwiseDisjoint hα1) x hx hx1)
-
-variable [IsAlgClosed k] [CharZero k]
+variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k]
+  {H : FiniteTypeCommHopfAlgCat.{u, u} k} {r : ℕ} (T : SplitMaximalTorus k H.obj r)
 
 section Root
 
-variable {α} (hH : reductiveCommHopfAlgProperty k H)
+variable {α : ULift.{u} (Fin r) →₀ ℤ} (hH : reductiveCommHopfAlgProperty k H)
   (hα : ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom)
 include hH hα
 
@@ -148,7 +83,7 @@ private theorem one_lt_card_weylGroup_restrict :
   exact Finite.one_lt_card_iff_nontrivial.mpr (hred.nontrivial_weylGroup
     (T.not_torus_quotient_identityComponent_centralizerKerHopfIdeal hα) _)
 
-/-- **The Weyl group of the centralizer of the kernel of a root has order two.** The rational points
+/-- **The Weyl image of the centralizer of the kernel of a root has order two.** The rational points
 of the normalizer of `T` that centralize `ker α` act on the characters of `T` in exactly two
 ways. -/
 theorem card_centralizerKerWeylGroup : Nat.card (T.centralizerKerWeylGroup α) = 2 := by
@@ -159,8 +94,8 @@ theorem card_centralizerKerWeylGroup : Nat.card (T.centralizerKerWeylGroup α) =
   rw [ENat.card_eq_coe_natCard] at h
   exact_mod_cast h
 
-/-- The Weyl group of `T` in the identity component `G'` of `Z_G(ker α)` is the whole image of
-`Z_G(ker α)` in the Weyl group of `G`. -/
+/-- The Weyl group of `T` in the identity component `G'` of `Z_G(ker α)` is the whole image of the
+rational points of `N_G(T) ∩ Z_G(ker α)` in the Weyl group of `G`. -/
 theorem weylGroup_restrict_identityComponent_centralizerKerHopfIdeal :
     BialgHom.weylGroup (T.restrict _
       (T.identityComponent_centralizerKerHopfIdeal_le_definingIdeal α)).coordinateMap.hom

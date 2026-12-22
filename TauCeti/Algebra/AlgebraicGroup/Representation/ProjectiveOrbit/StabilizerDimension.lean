@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Flat
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dimension
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Tangent.KrullDimension
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
@@ -64,6 +67,8 @@ dimension among the stabilizers of the lines in a closed set containing it.
   dimension of the orbit plus that of the stabilizer is that of the group.
 * `TauCeti.Comodule.isClosed_range_projectiveOrbitMap_of_forall_mem_ringKrullDim_le`: an orbit
   whose stabilizer has maximal dimension among the lines of a closed set containing it is closed.
+* `TauCeti.Comodule.one_le_topologicalKrullDim_range_projectiveOrbitMap`: an orbit whose line is not
+  stable under the group has positive dimension.
 
 ## References
 
@@ -223,5 +228,24 @@ theorem isClosed_range_projectiveOrbitMap_of_forall_mem_ringKrullDim_le
   have := Bialgebra.nontrivial k (A := H)
   exact (ENat.WithBot.le_iff_le_of_add_eq h h' ringKrullDim_nonneg_of_nontrivial
     (ringKrullDim_lt_top_of_finiteType k H)).2 hle
+
+/-- **An orbit in projective space that is not a fixed point has positive dimension**, for a
+reduced irreducible group. The hypothesis on the stabilizer says that the group does not preserve
+the line `k ∙ m`. -/
+theorem one_le_topologicalKrullDim_range_projectiveOrbitMap [IrreducibleSpace (PrimeSpectrum H)]
+    (m : M) (hm : Module.IsUnimodular k m) (hstab : (k ∙ m).stabilizerHopfIdeal H ≠ ⊥) :
+    1 ≤ topologicalKrullDim (Set.range (projectiveOrbitMap (H := H) m hm)) := by
+  obtain ⟨n, hn⟩ := exists_topologicalKrullDim_range_projectiveOrbitMap_eq_natCast (H := H) m hm
+  rw [hn]
+  refine Nat.one_le_cast.mpr (Nat.one_le_iff_ne_zero.mpr fun h0 ↦ hstab ?_)
+  have := Subtype.irreducibleSpace (isIrreducible_range_projectiveOrbitMap (H := H) m hm)
+  have hsub := topologicalKrullDim_eq_zero_iff_subsingleton.mp (hn.trans (by rw [h0]; rfl))
+  have := (CommHopfAlgCat.isReduced_quotient_bot_iff (_root_.CommHopfAlgCat.of k H)).mpr
+    inferInstance
+  -- The orbit is a point, so every rational point stabilizes the line.
+  refine le_bot_iff.mp (HopfIdeal.le_of_quotientPointsSubgroup_le (K := k)
+    (H := _root_.CommHopfAlgCat.of k H) fun p _ ↦ ?_)
+  exact (mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm p).mpr
+    (congrArg Subtype.val (hsub.elim ⟨_, _, rfl⟩ ⟨_, _, rfl⟩))
 
 end TauCeti.Comodule

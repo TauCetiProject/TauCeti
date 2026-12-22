@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.LinearAlgebra.Trace.Nilpotent
+import TauCeti.Algebra.Lie.LowerCentralSeries
 import TauCeti.LinearAlgebra.Trace.Basic
+import Mathlib.Algebra.Lie.Engel
 
 /-!
 # Identities for the trace form of a Lie module
@@ -58,8 +60,11 @@ of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-subm
   them acting nilpotently, are orthogonal for the trace form.
 * `TauCeti.traceForm_eq_zero_of_isNilpotent_of_lie_lie_eq_zero`: in characteristic zero, the same
   for `x` acting nilpotently and `⁅x, ⁅x, y⁆⁆ = 0`.
-* `TauCeti.traceForm_eq_zero_of_mem_of_isNilpotent`: an ideal acting nilpotently is orthogonal to
+* `LieIdeal.traceForm_eq_zero_of_mem_of_isNilpotent`: an ideal acting nilpotently is orthogonal to
   the whole Lie algebra.
+* `LieIdeal.traceForm_map_eq_zero_of_forall_isNilpotent`: the same for the images of an ideal and of
+  the whole Lie algebra under a homomorphism, if the image of the ideal acts by nilpotent
+  endomorphisms.
 * `LieSubalgebra.trace_restrict_eq_zero_of_mem`: an element of a perfect Lie subalgebra of `𝔤𝔩(V)`
   has trace zero on each of its submodules.
 
@@ -145,29 +150,43 @@ theorem traceForm_eq_zero_of_isNilpotent_of_lie_lie_eq_zero {K : Type*} [Field K
       rw [← LieHom.map_lie, ← LieHom.map_lie, hxy, map_zero]
   · simp [LinearMap.trace_eq_zero_of_not_finite hM]
 
-omit [IsReduced R] in
-/-- The composite of the actions of an element of an ideal `I` and of any other element moves each
-term of the lower central series of `M` as an `I`-module into the next one. -/
-private theorem pow_toEnd_mul_toEnd_apply_mem_lcs (I : LieIdeal R L) {x : L} (hx : x ∈ I) (y : L)
-    (n : ℕ) (m : M) : ((toEnd R L M x * toEnd R L M y) ^ n) m ∈ I.lcs M n := by
-  induction n generalizing m with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, LieIdeal.lcs_succ]
-    exact LieSubmodule.lie_mem_lie hx ((I.lcs M n).lie_mem (ih m))
-
 /-- **An ideal acting nilpotently on a representation is orthogonal, for its trace form, to the
 whole Lie algebra.** The composite of the actions of `x ∈ I` and of any `y` lowers the lower
 central series of `M` as an `I`-module, so it is nilpotent. Mathlib's
 `LieModule.traceForm_eq_zero_of_isNilpotent` is the case `I = ⊤`. -/
-theorem traceForm_eq_zero_of_mem_of_isNilpotent (I : LieIdeal R L) [LieModule.IsNilpotent I M]
-    {x : L} (hx : x ∈ I) (y : L) : traceForm R L M x y = 0 := by
+theorem _root_.LieIdeal.traceForm_eq_zero_of_mem_of_isNilpotent (I : LieIdeal R L)
+    [LieModule.IsNilpotent I M] {x : L} (hx : x ∈ I) (y : L) : traceForm R L M x y = 0 := by
   obtain ⟨n, hn⟩ := LieModule.IsNilpotent.nilpotent R I M
   rw [traceForm_apply_apply, ← isNilpotent_iff_eq_zero]
   refine LinearMap.isNilpotent_trace_of_isNilpotent ⟨n, LinearMap.ext fun m ↦ ?_⟩
-  have hm := pow_toEnd_mul_toEnd_apply_mem_lcs I hx y n m
+  have hm := I.pow_toEnd_mul_toEnd_apply_mem_lcs hx y n m
   rwa [← LieSubmodule.mem_toSubmodule, LieIdeal.coe_lcs_eq, hn, LieSubmodule.bot_toSubmodule,
     Submodule.mem_bot] at hm
+
+/-- **The image of an ideal acting by nilpotent endomorphisms is orthogonal to the image of the
+whole Lie algebra.** Let `φ : L' → L` be a homomorphism of Lie algebras and `I` an ideal of `L'`
+such that `φ z` acts nilpotently on the representation `M` of `L` for every `z ∈ I`. Then `φ x` and
+`φ y` are orthogonal for the trace form of `M` for all `x ∈ I` and `y ∈ L'`, because `I` acts
+nilpotently on `M` by Engel's theorem. -/
+theorem _root_.LieIdeal.traceForm_map_eq_zero_of_forall_isNilpotent {L' : Type*} [LieRing L']
+    [LieAlgebra R L'] [IsNoetherian R M] (I : LieIdeal R L') (φ : L' →ₗ⁅R⁆ L)
+    (hI : ∀ z ∈ I, IsNilpotent (toEnd R L M (φ z))) {x : L'} (hx : x ∈ I) (y : L') :
+    traceForm R L M (φ x) (φ y) = 0 := by
+  let _ : LieRingModule L' M := LieRingModule.compLieHom M φ
+  let _ : LieModule R L' M := LieModule.compLieHom M φ
+  have htoEnd (z : L') : toEnd R L' M z = toEnd R L M (φ z) :=
+    LinearMap.ext fun m ↦ by
+      rw [toEnd_apply_apply, LieRingModule.compLieHom_apply, toEnd_apply_apply]
+  have : LieModule.IsNilpotent I M := by
+    rw [LieModule.isNilpotent_iff_forall' (R := R)]
+    intro z
+    have hz : toEnd R I M z = toEnd R L' M z :=
+      LinearMap.ext fun m ↦ by
+        rw [toEnd_apply_apply, LieIdeal.coe_bracket_of_module, toEnd_apply_apply]
+    rw [hz, htoEnd]
+    exact hI z z.property
+  have h := I.traceForm_eq_zero_of_mem_of_isNilpotent (M := M) hx y
+  rwa [traceForm_apply_apply, htoEnd, htoEnd, ← traceForm_apply_apply] at h
 
 end Nilpotent
 

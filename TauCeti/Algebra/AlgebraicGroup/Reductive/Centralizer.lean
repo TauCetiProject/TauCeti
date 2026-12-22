@@ -8,10 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
-public import Mathlib.Algebra.Lie.TraceForm
 import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
@@ -19,14 +15,10 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Unipotent
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
-import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
-import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Embedding
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.LieAlgebra
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Reductive.Basic
-import TauCeti.Algebra.Lie.TraceForm
 import Mathlib.Algebra.DirectSum.LinearMap
-import Mathlib.Algebra.Lie.Engel
 
 /-!
 # Centralizers of diagonalizable subgroups of reductive groups
@@ -36,18 +28,15 @@ diagonalizable subgroup. The identity component of the centralizer of `D` is aga
 
 The proof compares Lie algebras. The Lie algebra of the unipotent radical `U` of a closed subgroup
 `C` acts nilpotently on the Lie algebra of `G`, and it is an ideal of the Lie algebra of `C`, so it
-is orthogonal to the Lie algebra of `C` for the Killing form of `G`. If `C` is the identity
-component of the centralizer of `D`, then its Lie algebra is the zero weight space of `D`, which is
-orthogonal to the other weight spaces. The Lie algebra of `U` therefore lies in the radical of the
-Killing form, which is the center because `G` is reductive. So `U` is a central, hence normal,
-unipotent subgroup of `G`, and it is trivial.
+is orthogonal to the Lie algebra of `C` for the Killing form of `G`
+(`TauCeti.HopfIdeal.killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical`). If `C` is the
+identity component of the centralizer of `D`, then its Lie algebra is the zero weight space of `D`,
+which is orthogonal to the other weight spaces. The Lie algebra of `U` therefore lies in the radical
+of the Killing form, which is the center because `G` is reductive. So `U` is a central, hence
+normal, unipotent subgroup of `G`, and it is trivial.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.isNilpotent_differential_of_mem_lieSubalgebra`: the Lie algebra of a unipotent
-  closed subgroup acts nilpotently on the representations of the ambient group.
-* `TauCeti.HopfIdeal.killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical`: the Lie algebra of
-  the unipotent radical of a closed subgroup is orthogonal to the Lie algebra of that subgroup.
 * `TauCeti.reductiveCommHopfAlgProperty.identityComponent_centralizerHopfIdeal`: the identity
   component of the centralizer of a diagonalizable subgroup of a reductive group is reductive.
 
@@ -66,95 +55,6 @@ namespace TauCeti
 universe u
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-
-namespace HopfIdeal
-
-/-- **The Lie algebra of a unipotent closed subgroup acts nilpotently** on every
-finite-dimensional representation of the ambient group. -/
-theorem isNilpotent_differential_of_mem_lieSubalgebra {J : HopfIdeal k H}
-    (hJ : smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
-    {V : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] [FiniteDimensional k V]
-    {d : Derivation k H (Bialgebra.CounitAlgebra k H k)} (hd : d ∈ J.lieSubalgebra (B := k)) :
-    IsNilpotent (Comodule.differential (R := k) (H := H) (M := V) d) := by
-  rw [lieSubalgebra_eq_range] at hd
-  obtain ⟨e, rfl⟩ := hd
-  let _ : Comodule k (H ⧸ J.toIdeal) V :=
-    Comodule.Corestrict (Bialgebra.Quotient.mkBialgHom (R := k) J.toIdeal).toCoalgHom
-  obtain ⟨hsmooth, hunipotent⟩ := (smoothUnipotentCommHopfAlgProperty_iff k _).mp hJ
-  have : IsReduced (H ⧸ J.toIdeal) :=
-    isReduced_of_smooth k (FiniteTypeCommHopfAlgCat.quotient H J)
-  obtain ⟨n, b, hb⟩ :=
-    Comodule.exists_basis_coefficientMatrix_isUpperUnitriangular_of_forall_isUnipotentPoint
-      (H := H ⧸ J.toIdeal) (M := V)
-      (geometricallyUnipotentPointsCommHopfAlgProperty.forall_isUnipotentPoint
-        ((geometricallyUnipotentPointsCommHopfAlgProperty_iff k _).mpr hunipotent))
-  have hnil :=
-    e.isNilpotent_tangentMatrix_derivationComp_coordinateBialgHom_of_isUpperUnitriangular b hb
-  rw [Derivation.tangentMatrix_comp_coordinateBialgHom] at hnil
-  have heq : Comodule.differential (R := k) (H := H) (M := V) (J.quotientLieHom e) =
-      Comodule.differential (R := k) (H := H ⧸ J.toIdeal) (M := V) e := by
-    ext v
-    rw [Comodule.differential_corestrict, quotientLieHom_apply]
-  rw [LieHom.coe_toLinearMap, heq]
-  exact (IsNilpotent.map_iff (f := LinearMap.toMatrixAlgEquiv b)
-    (LinearMap.toMatrixAlgEquiv b).injective).mp hnil
-
-/-- **The unipotent radical of a closed subgroup is orthogonal to that subgroup for the Killing
-form** of the Lie algebra of the ambient group. The Lie algebra of the unipotent radical is an
-ideal of the Lie algebra of the subgroup that acts nilpotently. -/
-theorem killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical (C : HopfIdeal k H)
-    {x y : Module.Dual k (Bialgebra.CotangentSpace k H)}
-    (hx : Derivation.cotangentDualLieEquiv x ∈ C.unipotentRadical.lieSubalgebra (B := k))
-    (hy : Derivation.cotangentDualLieEquiv y ∈ C.lieSubalgebra (B := k)) :
-    killingForm k (Module.Dual k (Bialgebra.CotangentSpace k H)) x y = 0 := by
-  let Q := FiniteTypeCommHopfAlgCat.quotient H C
-  have hU : (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal Q).IsNormal :=
-    FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal Q
-  let φ : Derivation k Q (Bialgebra.CounitAlgebra k Q k) →ₗ⁅k⁆
-      Module.Dual k (Bialgebra.CotangentSpace k H) :=
-    (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm.toLieHom.comp
-      (C.quotientLieHom (B := k))
-  let _ : LieRingModule (Derivation k Q (Bialgebra.CounitAlgebra k Q k))
-      (Module.Dual k (Bialgebra.CotangentSpace k H)) := LieRingModule.compLieHom _ φ
-  let _ : LieModule k (Derivation k Q (Bialgebra.CounitAlgebra k Q k))
-      (Module.Dual k (Bialgebra.CotangentSpace k H)) := LieModule.compLieHom _ φ
-  have hφ (z) : Derivation.cotangentDualLieEquiv (φ z) = C.quotientLieHom (B := k) z :=
-    LieEquiv.apply_symm_apply _ _
-  have hmem (z : Derivation k Q (Bialgebra.CounitAlgebra k Q k)) :
-      C.quotientLieHom (B := k) z ∈ C.unipotentRadical.lieSubalgebra (B := k) ↔
-        z ∈ hU.lieIdeal (B := k) := by
-    have hC : C.unipotentRadical =
-        (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal Q).comapOfSurjective
-          (CommHopfAlgCat.mkQuotient H.obj C).hom (CommHopfAlgCat.mkQuotient_surjective _ _) := by
-      ext a
-      rw [mem_unipotentRadical, mem_comapOfSurjective]
-    rw [quotientLieHom_apply, hC, hU.mem_lieIdeal_iff, ← mem_lieSubalgebra_iff]
-    exact derivationComp_mem_lieSubalgebra_comapOfSurjective_iff
-      (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal Q)
-      (CommHopfAlgCat.mkQuotient H.obj C).hom (CommHopfAlgCat.mkQuotient_surjective _ _) z
-  have : LieModule.IsNilpotent (hU.lieIdeal (B := k))
-      (Module.Dual k (Bialgebra.CotangentSpace k H)) := by
-    rw [LieModule.isNilpotent_iff_forall (R := k)]
-    rintro ⟨z, hz⟩
-    let _ : Comodule k H (Module.Dual k (Bialgebra.CotangentSpace k H)) :=
-      Derivation.adjointComodule
-    have hnil := isNilpotent_differential_of_mem_lieSubalgebra C.smoothUnipotent_unipotentRadical
-      (V := Module.Dual k (Bialgebra.CotangentSpace k H)) ((hmem z).mpr hz)
-    convert hnil using 1
-    ext1 v
-    rw [Derivation.differential_adjointComodule]
-    rfl
-  have hxC : Derivation.cotangentDualLieEquiv x ∈ C.lieSubalgebra (B := k) :=
-    lieSubalgebra_antitone (B := k) C.le_unipotentRadical hx
-  rw [lieSubalgebra_eq_range] at hy hxC
-  obtain ⟨y', hy'⟩ := hy
-  obtain ⟨x', hx'⟩ := hxC
-  obtain rfl : φ x' = x := (LieEquiv.symm_apply_eq _).mpr hx'
-  obtain rfl : φ y' = y := (LieEquiv.symm_apply_eq _).mpr hy'
-  rw [hφ, hmem] at hx
-  exact traceForm_eq_zero_of_mem_of_isNilpotent (hU.lieIdeal (B := k)) hx y'
-
-end HopfIdeal
 
 namespace reductiveCommHopfAlgProperty
 
@@ -219,11 +119,8 @@ theorem identityComponent_centralizerHopfIdeal (hH : reductiveCommHopfAlgPropert
     rw [FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center]
     obtain ⟨x, rfl⟩ := Derivation.cotangentDualLieEquiv.surjective d
     have hx := hH.mem_center_of_mem_lieSubalgebra_unipotentRadical π hd
-    rw [LieIdeal.mem_toLieSubalgebra, LieModule.mem_maxTrivSubmodule]
-    intro d'
-    obtain ⟨y, rfl⟩ := Derivation.cotangentDualLieEquiv.surjective d'
-    exact (LieHom.map_lie _ y x).symm.trans <| by
-      rw [(LieModule.mem_maxTrivSubmodule _ _ _ _).mp hx y, map_zero]
+    rw [LieIdeal.mem_toLieSubalgebra]
+    exact Derivation.cotangentDualLieEquiv.apply_mem_center_iff.mpr hx
   have hJ : C.unipotentRadical = HopfIdeal.augmentation k H :=
     hH.eq_augmentation_of_isNormal_of_smoothUnipotent _
       ((CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).mono hle).isNormal

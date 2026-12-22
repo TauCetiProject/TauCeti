@@ -10,13 +10,17 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Tangent.SpecialLinear
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
+import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Augmentation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.SpecialLinear
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.FiniteFlat
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Solvable
 
 /-!
 # The central kernel of an integrated `sl₂` triple and `PGL₂` factorization
@@ -29,7 +33,9 @@ central in `SL₂`, hence either trivial (`HopfIdeal.augmentation`) or `Z(SL₂)
 factors uniquely through `SL₂ ⟶ PGL₂` iff its kernel equals `Z(SL₂)`
 (`IsSl2Triple.existsUnique_comp_conjugationMap_sl2CoordinateMap_iff`). Both types occur via
 `SpecialLinear.isSl2Triple_tangentLieEquivSl_symm_single` and
-`SpecialLinear.isSl2Triple_derivationCompLieHom_conjugationMap`.
+`SpecialLinear.isSl2Triple_derivationCompLieHom_conjugationMap`. Since the kernel is central, the
+image of `SL₂(k)` in `G(k)` is not solvable
+(`IsSl2Triple.not_isSolvable_range_mapDomain_sl2CoordinateMap`).
 
 ## References
 
@@ -130,6 +136,27 @@ theorem existsUnique_comp_conjugationMap_sl2CoordinateMap_iff (t : IsSl2Triple h
   rw [ProjectiveGeneralLinear.existsUnique_comp_conjugationMap_iff]
   exact ⟨fun hle ↦ le_antisymm hle t.centerDefiningIdeal_le_kernelHopfIdeal_sl2CoordinateMap,
     le_of_eq⟩
+
+/-- **The image of `SL₂(k)` in `G(k)` under the morphism of an `sl₂` triple is not solvable.** -/
+theorem not_isSolvable_range_mapDomain_sl2CoordinateMap (t : IsSl2Triple h e f) :
+    ¬ Group.IsSolvable (BialgHom.mapDomain (A := k) t.sl2CoordinateMap.hom).range := by
+  intro hsolv
+  let φ := BialgHom.mapDomain (A := k) t.sl2CoordinateMap.hom
+  -- The kernel is central, so `SL₂(k)` itself would be solvable.
+  have hker : φ.rangeRestrict.ker ≤ (Subgroup.center _).subtype.range := by
+    intro g hg
+    rw [Subgroup.range_subtype]
+    rw [MonoidHom.ker_rangeRestrict, MonoidHom.mem_ker, BialgHom.mapDomain_apply] at hg
+    exact HopfAlgebra.center_le_center (CommHopfAlgCat.quotientPointsSubgroup_le_center _ _
+      t.isCentral_kernelHopfIdeal_sl2CoordinateMap (CommAlgCat.of k k)
+      ((CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff t.sl2CoordinateMap
+        (CommAlgCat.of k k) g).mp hg))
+  have : Group.IsSolvable φ.range := hsolv
+  have := Group.isSolvable_of_ker_le_range _ _ hker
+  exact Matrix.SpecialLinearGroup.not_isSolvable_fin_two_of_infinite k
+    (Group.isSolvable_of_isSolvable_injective
+      (f := (SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm.toMonoidHom)
+      (SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm.injective)
 
 end IsSl2Triple
 

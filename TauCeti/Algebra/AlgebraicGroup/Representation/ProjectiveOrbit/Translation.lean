@@ -392,14 +392,14 @@ theorem projectivePointTranslation_projectiveOrbitMap_kernelPoint
 
 /-- Two rational points `g` and `h` of the group have the same image `g • [m] = h • [m]` in the
 orbit of `[m]` exactly when `g⁻¹ * h` fixes the base point `[m]`. -/
-theorem projectiveOrbitMap_kernelPoint_eq_iff (g h : WithConv (H →ₐ[k] k)) (m : M)
-    (hm : Module.IsUnimodular k m) :
+theorem projectiveOrbitMap_kernelPoint_eq_iff (m : M) (hm : Module.IsUnimodular k m)
+    (g h : WithConv (H →ₐ[k] k)) :
     projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g.ofConv) =
         projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint h.ofConv) ↔
       projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint (g⁻¹ * h).ofConv) =
         projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)) := by
-  have hone : (1 : WithConv (H →ₐ[k] k)).ofConv = Bialgebra.counitAlgHom k H := rfl
-  rw [← projectivePointTranslation_projectiveOrbitMap_kernelPoint g⁻¹ h, ← hone,
+  rw [← projectivePointTranslation_projectiveOrbitMap_kernelPoint g⁻¹ h,
+    ← TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom,
     ← inv_mul_cancel g, ← projectivePointTranslation_projectiveOrbitMap_kernelPoint g⁻¹ g,
     (projectivePointTranslation (M := M) g⁻¹).schemeIsoToHomeo.injective.eq_iff.symm]
   exact eq_comm

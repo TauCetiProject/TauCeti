@@ -58,6 +58,8 @@ subgroup-valued definition of the derived series cannot be compared pointwise in
   which every element squares to one is solvable.
 * `MonoidHom.isSolvable_range_of_isSolvable_map`: a homomorphism whose image of a normal subgroup
   with solvable quotient is solvable has solvable image.
+* `Subgroup.isSolvable_of_forall_conj_mem`: a subgroup with a conjugate inside a solvable
+  subgroup is solvable.
 * `Subgroup.isSolvable_sup_of_le_normalizer`: two solvable subgroups generate a solvable subgroup
   when the first normalizes the second.
 * `MonoidHom.isSolvable_comap`: the preimage of a solvable subgroup under a homomorphism with
@@ -224,6 +226,14 @@ theorem _root_.MonoidHom.isSolvable_range_of_isSolvable_map {G H : Type*} [Group
     (QuotientGroup.map_surjective_of_surjective (N := N) M f.rangeRestrict
       (QuotientGroup.mk_surjective.comp f.rangeRestrict_surjective) (Subgroup.le_comap_map _ _))
   exact Group.isSolvable_of_subgroup_quotient M
+
+/-- A subgroup with a conjugate inside a solvable subgroup is solvable. -/
+theorem _root_.Subgroup.isSolvable_of_forall_conj_mem {G : Type*} [Group G] {K S : Subgroup G}
+    [Group.IsSolvable S] (g : G) (h : ∀ x ∈ K, g⁻¹ * x * g ∈ S) : Group.IsSolvable K := by
+  let ψ : K →* S := ((MulAut.conj g⁻¹).toMonoidHom.comp K.subtype).codRestrict S
+    fun x ↦ by simpa using h x x.property
+  exact Group.isSolvable_of_isSolvable_injective (f := ψ) fun x y hxy ↦
+    Subtype.ext ((MulAut.conj g⁻¹).injective (congrArg Subtype.val hxy))
 
 /-- Two solvable subgroups generate a solvable subgroup when the first normalizes the second. -/
 theorem _root_.Subgroup.isSolvable_sup_of_le_normalizer {G : Type*} [Group G]

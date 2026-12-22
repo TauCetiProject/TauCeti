@@ -63,7 +63,7 @@ private theorem projectiveOrbitMap_kernelPoint_eq_iff_inv_mul_mem (m : M)
         Comodule.projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint h.ofConv) ↔
       g⁻¹ * h ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj
         ((k ∙ m).stabilizerHopfIdeal H) (CommAlgCat.of k k) := by
-  exact (Comodule.projectiveOrbitMap_kernelPoint_eq_iff g h m hm).trans
+  exact (Comodule.projectiveOrbitMap_kernelPoint_eq_iff m hm g h).trans
     (Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm (g⁻¹ * h)).symm
 
 /-- If the diagonalizable subgroup `T` cut out by `π` fixes the point `g • [m]` of the orbit of
@@ -104,11 +104,10 @@ private theorem projectiveOrbitMap_kernelPoint_mul_eq_of_mem_centralizer
         (n * g : WithConv (H →ₐ[k] k)).ofConv) =
       Comodule.projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint
         (p * g : WithConv (H →ₐ[k] k)).ofConv) := by
-  rw [← BialgHom.ker_normalizerCharacterHom, MonoidHom.mem_ker,
-    BialgHom.normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker] at h
   have hmem : (p : WithConv (H →ₐ[k] k))⁻¹ * n ∈
       CommHopfAlgCat.quotientPointsSubgroup H.obj (kerOfSurjective π hπ) (CommAlgCat.of k k) :=
-    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦ h (hcentralizer hx)
+    CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj hcentralizer _
+      (Subgroup.mem_subgroupOf.mp h)
   rw [quotientPointsSubgroup_kerOfSurjective_eq_range] at hmem
   obtain ⟨t, ht⟩ := hmem
   have h := hg t

@@ -25,7 +25,9 @@ These are the facts used to evaluate universal elements of free nilpotent Lie al
 nilpotent Lie algebra. Every quotient of a nilpotent Lie algebra is nilpotent. Once a term of the
 lower central series vanishes, so do all later ones (`LieModule.lowerCentralSeries_eq_bot_of_le`);
 for a nilpotent module the series vanishes at its nilpotency length
-(`LieModule.lowerCentralSeries_nilpotencyLength_eq_bot`).
+(`LieModule.lowerCentralSeries_nilpotencyLength_eq_bot`). If `x` lies in an ideal `I` and `y` is
+arbitrary, the `n`-th power of the composite of their actions maps `M` into the `n`-th term of the
+lower central series of `M` as an `I`-module (`LieIdeal.pow_toEnd_mul_toEnd_apply_mem_lcs`).
 
 ## References
 
@@ -113,6 +115,19 @@ theorem _root_.LieModule.lowerCentralSeries_le_comap (L : Type*) [LieRing L]
     rw [Submodule.mem_comap, he, LieSubmodule.mem_toSubmodule, lowerCentralSeries_succ]
     exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top y)
       (ih hv)
+
+/-- The composite of the actions of an element of an ideal `I` and of any other element moves each
+term of the lower central series of `M` as an `I`-module into the next one, so its `n`-th power maps
+`M` into the `n`-th term. -/
+theorem _root_.LieIdeal.pow_toEnd_mul_toEnd_apply_mem_lcs {R L M : Type*} [CommRing R] [LieRing L]
+    [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+    (I : LieIdeal R L) {x : L} (hx : x ∈ I) (y : L) (n : ℕ) (m : M) :
+    ((toEnd R L M x * toEnd R L M y) ^ n) m ∈ I.lcs M n := by
+  induction n generalizing m with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, LieIdeal.lcs_succ]
+    exact LieSubmodule.lie_mem_lie hx ((I.lcs M n).lie_mem (ih m))
 
 section ClassTwo
 
