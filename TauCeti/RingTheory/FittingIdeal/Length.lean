@@ -27,6 +27,11 @@ the presentations have different sizes. In particular, passing to the top exteri
 preserves the cokernel length of an injective map between free modules of equal rank
 (`LinearMap.length_quotient_range_exteriorPower_top`).
 
+Likewise the transpose `f^* : N^* → M^*` of an injective map `f : M → N` between finite free
+modules of equal rank over a Noetherian domain of dimension at most one has a cokernel of the same
+length as that of `f` (`LinearMap.length_quotient_range_dualMap`), as both cokernels have the same
+zeroth Fitting ideal (`LinearMap.fittingIdeal_coker_zero_dualMap`).
+
 Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, and `R` an
 `O`-algebra. This file compares the minors ideals (`Submodule.minorsIdeal`) of `R`-submodules with
 `O`-lengths.
@@ -47,6 +52,8 @@ Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, an
   for square finite free presentations over a Noetherian domain of dimension at most one.
 * `LinearMap.length_quotient_range_exteriorPower_top`: the top exterior power of an injective
   map between free modules of equal rank has a cokernel of the same length.
+* `LinearMap.length_quotient_range_dualMap`: the transpose of an injective map between free
+  modules of equal rank has a cokernel of the same length.
 * `Submodule.pow_mul_mem_minorsIdeal_of_length_map_mkQ_le`: if the image of `P` in `F ⧸ N` has
   length at most `n`, then `ϖ ^ n` multiplies the minors of `N ⊔ span R P` into those of `N`.
 * `Submodule.exists_mem_minorsIdeal_addVal_eq_length`: some maximal minor `F` of `N ⊆ R^ι` has
@@ -67,6 +74,8 @@ Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, an
 public section
 
 namespace LinearMap
+
+open Module
 
 variable {R M N : Type*} [CommRing R] [IsDomain R] [IsNoetherianRing R]
   [Ring.KrullDimLE 1 R] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
@@ -107,6 +116,21 @@ theorem length_quotient_range_exteriorPower_top (f : M →ₗ[R] N) {n : ℕ}
   have hne := (f.fittingIdeal_coker_zero_ne_bot_iff hr).mpr hf
   rw [(exteriorPower.map n f).length_quotient_range_eq_length_quotient_fittingIdeal_zero
       (by rw [exteriorPower.finrank_eq, exteriorPower.finrank_eq, hr]) (hfit ▸ hne), hfit,
+    f.length_quotient_range_eq_length_quotient_fittingIdeal_zero hr hne]
+
+/-- **Cokernel length of a transpose.** The transpose `f^* : N^* → M^*` of an injective map
+`f : M → N` between finite free modules of the same rank over a Noetherian domain of dimension at
+most one has a cokernel of the same length as that of `f`. Both lengths are the colength of the
+same nonzero zeroth Fitting ideal (`LinearMap.fittingIdeal_coker_zero_dualMap`), so the ring may
+be singular. -/
+theorem length_quotient_range_dualMap (f : M →ₗ[R] N) (hr : finrank R M = finrank R N)
+    (hf : Function.Injective f) :
+    Module.length R (Dual R M ⧸ range f.dualMap) = Module.length R (N ⧸ range f) := by
+  have hne := (f.fittingIdeal_coker_zero_ne_bot_iff hr).mpr hf
+  have hfit := f.fittingIdeal_coker_zero_dualMap hr
+  rw [f.dualMap.length_quotient_range_eq_length_quotient_fittingIdeal_zero (by
+      rw [(Free.chooseBasis R N).toDualEquiv.finrank_eq.symm,
+        (Free.chooseBasis R M).toDualEquiv.finrank_eq.symm, hr]) (hfit ▸ hne), hfit,
     f.length_quotient_range_eq_length_quotient_fittingIdeal_zero hr hne]
 
 end LinearMap
