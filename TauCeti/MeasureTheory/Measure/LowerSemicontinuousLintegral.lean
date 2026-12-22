@@ -153,7 +153,9 @@ theorem le_liminf_lintegral_prodMk_of_tendsto_finiteMeasure {X Ω ι : Type*}
   let g : X → (Ω →ᵇ ℝ) := fun z ↦ ((lscApprox F n).compContinuous
     ⟨fun y ↦ (z, y), continuous_const.prodMk continuous_id⟩).comp
       ((↑) : ℝ≥0 → ℝ) NNReal.isometry_coe.lipschitzWith
-  have hg (z : X) (y : Ω) : g z y = (lscApprox F n (z, y) : ℝ) := rfl
+  have hg (z : X) (y : Ω) : g z y = (lscApprox F n (z, y) : ℝ) := by
+    simp [g, BoundedContinuousFunction.comp_apply,
+      BoundedContinuousFunction.compContinuous_apply]
   have hgL : LipschitzWith (n : ℝ≥0) g := by
     refine LipschitzWith.of_dist_le_mul fun z w ↦ ?_
     refine (BoundedContinuousFunction.dist_le (by positivity)).2 fun y ↦ ?_
