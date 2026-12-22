@@ -101,10 +101,7 @@ theorem apply_classSumCenter_mul_character_one {ψ : Subalgebra.center k k[G] �
   · rw [ρ.char_one, ← TauCeti.Representation.trace_asAlgebraHom_classSum ρ hg,
       ← classSumCenter_coe, hψ, Algebra.algebraMap_eq_smul_one, map_smul, LinearMap.trace_one,
       smul_eq_mul]
-  · -- Without a finite basis every trace, hence every character value, is `0`.
-    have hb : ¬∃ s : Finset V, Nonempty (Module.Basis s k V) :=
-      fun ⟨_, ⟨b⟩⟩ ↦ hV (.of_basis b)
-    simp [character, LinearMap.trace, hb]
+  · simp [ρ.character_eq_zero_of_not_finite hV]
 
 /-- A scalar action of the centre on a class sum, in quotient form, when the degree of the
 representation is nonzero in `k`. -/

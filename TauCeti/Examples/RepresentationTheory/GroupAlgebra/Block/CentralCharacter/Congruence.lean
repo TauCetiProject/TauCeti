@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.CentralCharacter.Congruence
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.Symmetric.Standard
+import TauCeti.GroupTheory.Perm.FinThree.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Symmetric.Three.Character
 
@@ -65,12 +66,6 @@ section S₃
 /-- The symmetric group `S₃`. -/
 abbrev S₃ : Type := Equiv.Perm (Fin 3)
 
-/-- The transposition `(0 1)` has three conjugates in `S₃`. -/
-theorem card_carrier_swap :
-    Nat.card (ConjClasses.mk (Equiv.swap 0 1 : S₃)).carrier = 3 := by
-  rw [Nat.card_eq_fintype_card]
-  decide
-
 variable {O K : Type*} [CommRing O] [IsIntegrallyClosed O] [IsLocalRing O]
   [HenselianRing O (maximalIdeal O)] [Field K] [Algebra O K] [IsFractionRing O K] [CharZero K]
   {ζ : K}
@@ -101,7 +96,8 @@ example (hζ : IsPrimitiveRoot ζ (Monoid.exponent S₃)) (h2 : (2 : O) ∈ maxi
   obtain ⟨m, hm, hm3⟩ := h (Equiv.swap 0 1)
   have h3 : m = 3 := by
     refine IsFractionRing.injective O K (hm3.trans ?_)
-    rw [card_carrier_swap, char_standardRepresentation_fin_three_swap, map_ofNat]
+    rw [card_carrier_conjClasses_mk_swap_perm_fin_three, char_standardRepresentation_fin_three_swap,
+      map_ofNat]
     simp [Representation.char_trivial]
   refine (Ideal.ne_top_iff_one _).mp (maximalIdeal.isMaximal O).ne_top ?_
   have := sub_mem (h3 ▸ hm) h2
