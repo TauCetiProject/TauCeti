@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 
 import TauCeti.Analysis.Matrix.PosDef.Similitude
-import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.ZhatUnits
