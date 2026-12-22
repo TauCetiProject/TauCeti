@@ -119,10 +119,9 @@ theorem toLex_le_toLex_openingWord {q : Rˣ} {D : PerfectMatching (Fin k)} {s : 
     (prod_eq_zero (mem_filter.2 ⟨mem_univ (D.val i), hopen⟩) ?_))
   rw [D.apply_apply, ht, ← hi _ hclose, openingWord_eq_true_iff.2 hopen, spinCup_self]
 
-/-- **The vectors of the planar matchings are triangular at the words of the planar matchings**,
-with units on the diagonal.
-A linear combination of the vectors of the planar matchings is determined by its values at these
-words, and the values are arbitrary. -/
+/-- **The vectors of the planar matchings at the words of the planar matchings**: a linear
+combination of the vectors is determined by its values at these words, and the values are arbitrary.
+The proof is that the matrix of values is triangular with units on the diagonal. -/
 theorem bijective_sum_mul_matchingVector_openingWord (q : Rˣ) :
     Function.Bijective fun (c : PlanarMatching k → R) (y : PlanarMatching k) ↦
       ∑ x, c x * matchingVector q x.val (openingWord y.val) := by
@@ -172,6 +171,7 @@ private theorem sum_mul_mul_spinCup_one (g : Matrix Bool Bool R) (a b : Bool) :
     ∑ p : Bool × Bool, g a p.1 * g b p.2 * spinCup 1 p.1 p.2 = g.det * spinCup 1 a b := by
   have hdet : g false false * g true true - g false true * g true false = g.det := by
     rw [← Matrix.det_reindex_self finTwoEquiv.symm g, Matrix.det_fin_two]
+    -- `finTwoEquiv` sends `0` to `false` and `1` to `true` by definition
     rfl
   rw [Fintype.sum_prod_type]
   cases a <;> cases b <;>
