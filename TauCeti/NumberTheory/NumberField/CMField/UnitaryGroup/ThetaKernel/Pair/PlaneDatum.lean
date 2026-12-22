@@ -256,6 +256,39 @@ theorem planeRowDatum_apply_eq_zero_of_mul_K_eq_zero [Nonempty p] [Nontrivial F]
     exact hKσ.symm
   simpa only [hK, Matrix.mul_zero, zero_ne_one] using fr.dualK_mul_K
 
+/-- The plane row datum vanishes at every `m′ × n′` matrix `X` with `X K = 0`, for the frame `K`
+of the adapted frame of `D`, when `p` is nonempty and `F` nontrivial: on the support of the datum
+the rows of `y I^∨` and of `X` form an invertible matrix, which cannot kill `K` since `I^∨ K = 0`
+and `K^∨ K = 1`. -/
+theorem planeRowDatum_apply_eq_zero_of_mul_K_eq_zero [Nonempty p] [Nontrivial F]
+    {X : Matrix m' n' F}
+    (hX : X * (adaptedFrame hD h).K = 0) :
+    (planeRowDatum hD h σ y χ hχ : LocallyConstant (m' × n' → F) ℂ) (fun q ↦ X q.1 q.2) = 0 := by
+  set fr := adaptedFrame hD h
+  rw [planeRowDatum_apply]
+  by_contra hne
+  obtain ⟨x₀, hx₀, hdet⟩ := (O.standardRowDatum_ne_zero_iff χ _).1 hne
+  set M := fromRows (planeRow hD h σ y) x₀
+  -- Read in `F`, `M` is the matrix with the rows of `y I^∨` and of `X`, columns in the order `σ`.
+  have hM : M.map Subtype.val =
+      (fromRows (y.map Subtype.val * fr.dualI) X).submatrix id σ := by
+    unfold M
+    rw [fromRows_map, hx₀]
+    -- Both sides have entries `(y I^∨) i (σ j)` and `X i (σ j)` by definition.
+    ext (i | i) j <;> rfl
+  have hMK : M.map Subtype.val * fr.K.submatrix σ id = 0 := by
+    rw [hM, submatrix_mul_equiv _ _ _ σ, fromRows_mul, Matrix.mul_assoc, fr.dualI_mul_K, hX]
+    simp
+  have hunit : IsUnit (M.map Subtype.val).det := by
+    have hmap := hdet.map O.subtype
+    rwa [RingHom.map_det] at hmap
+  have hK : fr.K = 0 := by
+    have hKσ := nonsing_inv_mul_cancel_left (A := M.map Subtype.val) (fr.K.submatrix σ id) hunit
+    rw [hMK, Matrix.mul_zero] at hKσ
+    apply submatrix_injective σ.surjective Function.surjective_id
+    exact hKσ.symm
+  simpa only [hK, Matrix.mul_zero, zero_ne_one] using fr.dualK_mul_K
+
 end IsotropicSplitting
 
 /-! ### The plane datum and its constant term -/
