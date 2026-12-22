@@ -63,8 +63,9 @@ this is how the running maximum of an exponential martingale is shown to be inte
 * `MeasureTheory.Submartingale.mul_measure_exists_le_lt_le`,
   `MeasureTheory.Submartingale.mul_measure_exists_le_lt_le_integral_posPart`: the maximal
   inequalities over all times `t ≤ T`, for right-continuous paths.
-* `MeasureTheory.Submartingale.mul_measure_exists_lt_le_iSup`: the maximal inequality over all
-  times, for a nonnegative submartingale with right-continuous paths.
+* `MeasureTheory.Submartingale.mul_measure_exists_lt_le_iSup`,
+  `MeasureTheory.Submartingale.mul_measure_exists_lt_le_iSup_integral_posPart`: the maximal
+  inequalities over all times, for right-continuous paths.
 * `MeasureTheory.Submartingale.sq_mul_measure_lt_iSup_sqrt_le`: the level sets of
   `sup_{t ≤ T} √f_t` satisfy `c² μ{c < sup √f} ≤ E[f_T]`.
 * `MeasureTheory.Submartingale.lintegral_iSup_sqrt_le`,
@@ -346,29 +347,6 @@ theorem mul_measure_exists_le_lt_le [IsFiniteMeasure μ] (hf : Submartingale f �
     (ENNReal.ofReal_le_ofReal
       (setIntegral_le_integral (hf.integrable T) (Eventually.of_forall (hnonneg T))))
 
-/-- **Doob's maximal inequality over all times.** For a nonnegative submartingale `f` with almost
-surely right-continuous paths, `ε P(∃ t, ε < f_t) ≤ sup_t E[f_t]`. The event need not be measurable;
-the bound holds for its outer measure. -/
-theorem mul_measure_exists_lt_le_iSup [IsFiniteMeasure μ] (hf : Submartingale f ℱ μ)
-    (hnonneg : 0 ≤ f) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (f · ω)) (ε : ℝ≥0) :
-    ε * μ {ω | ∃ t, (ε : ℝ) < f t ω} ≤ ⨆ t, ENNReal.ofReal (∫ ω, f t ω ∂μ) := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simp
-  -- Exhaust the times by a cofinal sequence of horizons.
-  obtain ⟨T, hT, hT_top⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
-  have hunion : {ω | ∃ t, (ε : ℝ) < f t ω} = ⋃ k, {ω | ∃ t ≤ T k, (ε : ℝ) < f t ω} := by
-    ext ω
-    simp only [mem_ofPred_eq, mem_iUnion]
-    refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun ⟨_, t, _, ht⟩ ↦ ⟨t, ht⟩⟩
-    obtain ⟨k, hk⟩ := (hT_top.eventually_ge_atTop t).exists
-    exact ⟨k, t, hk, ht⟩
-  have hmono : Monotone fun k ↦ {ω | ∃ t ≤ T k, (ε : ℝ) < f t ω} :=
-    fun k l hkl ω ⟨t, ht, h⟩ ↦ ⟨t, ht.trans (hT hkl), h⟩
-  rw [hunion, hmono.measure_iUnion, ENNReal.mul_iSup]
-  exact iSup_le fun k ↦ (hf.mul_measure_exists_le_lt_le hnonneg
-    (hcont.mono fun ω hω t _ ↦ hω t) ε).trans
-      (le_iSup (fun t ↦ ENNReal.ofReal (∫ ω, f t ω ∂μ)) (T k))
-
 /-- **Event-refined positive-part Doob inequality for strict crossings in continuous time.** -/
 theorem mul_measure_exists_le_lt_le_setIntegral_posPart [IsFiniteMeasure μ]
     (hf : Submartingale f ℱ μ) {T : ι}
@@ -393,6 +371,38 @@ theorem mul_measure_exists_le_lt_le_integral_posPart [IsFiniteMeasure μ]
   (hf.mul_measure_exists_le_lt_le_setIntegral_posPart hcont ε).trans
     (ENNReal.ofReal_le_ofReal (setIntegral_le_integral (hf.pos.integrable T)
       (Eventually.of_forall fun _ ↦ posPart_nonneg _)))
+
+/-- **Positive-part Doob maximal inequality over all times.** For a real submartingale `f` with
+almost surely right-continuous paths, `ε P(∃ t, ε < f_t) ≤ sup_t E[f_t⁺]`. The event need not be
+measurable; the bound holds for its outer measure. -/
+theorem mul_measure_exists_lt_le_iSup_integral_posPart [IsFiniteMeasure μ]
+    (hf : Submartingale f ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (f · ω)) (ε : ℝ≥0) :
+    ε * μ {ω | ∃ t, (ε : ℝ) < f t ω} ≤ ⨆ t, ENNReal.ofReal (∫ ω, (f⁺) t ω ∂μ) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp
+  -- Exhaust the times by a cofinal sequence of horizons.
+  obtain ⟨T, hT, hT_top⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
+  have hunion : {ω | ∃ t, (ε : ℝ) < f t ω} = ⋃ k, {ω | ∃ t ≤ T k, (ε : ℝ) < f t ω} := by
+    ext ω
+    simp only [mem_ofPred_eq, mem_iUnion]
+    refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun ⟨_, t, _, ht⟩ ↦ ⟨t, ht⟩⟩
+    obtain ⟨k, hk⟩ := (hT_top.eventually_ge_atTop t).exists
+    exact ⟨k, t, hk, ht⟩
+  have hmono : Monotone fun k ↦ {ω | ∃ t ≤ T k, (ε : ℝ) < f t ω} :=
+    fun k l hkl ω ⟨t, ht, h⟩ ↦ ⟨t, ht.trans (hT hkl), h⟩
+  rw [hunion, hmono.measure_iUnion, ENNReal.mul_iSup]
+  exact iSup_le fun k ↦ (hf.mul_measure_exists_le_lt_le_integral_posPart
+    (hcont.mono fun ω hω t _ ↦ hω t) ε).trans
+      (le_iSup (fun t ↦ ENNReal.ofReal (∫ ω, (f⁺) t ω ∂μ)) (T k))
+
+/-- **Doob's maximal inequality over all times.** For a nonnegative submartingale `f` with almost
+surely right-continuous paths, `ε P(∃ t, ε < f_t) ≤ sup_t E[f_t]`. The event need not be measurable;
+the bound holds for its outer measure. -/
+theorem mul_measure_exists_lt_le_iSup [IsFiniteMeasure μ] (hf : Submartingale f ℱ μ)
+    (hnonneg : 0 ≤ f) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (f · ω)) (ε : ℝ≥0) :
+    ε * μ {ω | ∃ t, (ε : ℝ) < f t ω} ≤ ⨆ t, ENNReal.ofReal (∫ ω, f t ω ∂μ) := by
+  simpa only [posPart_of_nonneg hnonneg] using
+    hf.mul_measure_exists_lt_le_iSup_integral_posPart hcont ε
 
 /-- **Level sets of the running maximum of `√f`.** For a nonnegative submartingale `f` whose
 paths are almost surely right-continuous before `T`, and any level `c ≥ 0`, the set where

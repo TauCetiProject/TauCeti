@@ -29,17 +29,20 @@ almost surely as time tends to infinity. The time set is a linear order whose or
 second countable, such as `ℕ`, `ℝ≥0` or a closed interval; for the existence of `Z` any directed
 preorder will do. The measure is finite.
 
-Together these give the terminal value `X_∞` of a right-continuous uniformly integrable martingale,
-Mathlib's `𝓕.limitProcess X P`: the paths converge to it almost surely, it closes the martingale,
-and, for `p ≥ 1`, its `Lᵖ` norm is the supremum of the `Lᵖ` norms of the `X t`. Hence `X_∞`
-determines `X` up to modification; for martingales bounded in `L²`, the inner product of the
-terminal values is the one used on the space of square-integrable martingales. Additivity of the
-terminal value is Mathlib's `MeasureTheory.Filtration.limitProcess_add`, applied to
+A right-continuous closed martingale has a terminal value `X_∞`, Mathlib's `𝓕.limitProcess X P`: the
+paths converge to it almost surely, it closes the martingale, and, for `p ≥ 1`, its `Lᵖ` norm is the
+supremum of the `Lᵖ` norms of the `X t`. Hence `X_∞` determines `X` up to modification; for
+martingales bounded in `L²`, the inner product of the terminal values is the one used on the space
+of square-integrable martingales. Each result is stated for a martingale closed by a given `Z`, with
+values in any Banach space, and then for a uniformly integrable martingale with values in a space
+with the Radon–Nikodým property. Additivity of the terminal value is Mathlib's
+`MeasureTheory.Filtration.limitProcess_add`, applied to
+`MeasureTheory.Martingale.hasLimitProcess_of_ae_eq_condExp` or
 `MeasureTheory.Martingale.hasLimitProcess_of_uniformIntegrable`.
 
 Hilbert spaces, and more generally reflexive spaces, have the Radon–Nikodým property
 (`TauCeti.hasRNP_of_surjective_inclusionInDoubleDual`). It is needed to close a uniformly integrable
-martingale, but not for the convergence of a closed one.
+martingale, but not for the convergence of a closed one or the properties of its terminal value.
 
 ## Main results
 
@@ -48,12 +51,17 @@ martingale, but not for the convergence of a closed one.
   it converges in `L¹`.
 * `MeasureTheory.Martingale.ae_tendsto_condExp_iSup`: a right-continuous martingale closed by `Z`
   converges almost surely to `P[Z | ⨆ i, 𝓕 i]`.
+* `MeasureTheory.Martingale.ae_tendsto_limitProcess_of_ae_eq_condExp`,
+  `MeasureTheory.Martingale.condExp_limitProcess_ae_eq_of_ae_eq_condExp`,
+  `MeasureTheory.Martingale.iSup_eLpNorm_eq_eLpNorm_limitProcess_of_ae_eq_condExp`,
+  `MeasureTheory.Martingale.tendsto_eLpNorm_limitProcess_of_ae_eq_condExp`: the terminal value of a
+  right-continuous closed martingale is its almost sure limit and closes it, with its `Lᵖ` norm for
+  `p ≥ 1` and convergence to it in `Lᵖ` for `p < ∞` when it belongs to `Lᵖ`.
 * `MeasureTheory.Martingale.ae_tendsto_limitProcess`,
-  `MeasureTheory.Martingale.condExp_limitProcess_ae_eq`: the terminal value of a right-continuous
-  uniformly integrable martingale is its almost sure limit and closes it.
-* `MeasureTheory.Martingale.iSup_eLpNorm_eq_eLpNorm_limitProcess`,
-  `MeasureTheory.Martingale.tendsto_eLpNorm_limitProcess`: the `Lᵖ` norm of the terminal value for
-  `p ≥ 1`, and convergence to it in `Lᵖ` for `p < ∞` when it belongs to `Lᵖ`.
+  `MeasureTheory.Martingale.condExp_limitProcess_ae_eq`,
+  `MeasureTheory.Martingale.iSup_eLpNorm_eq_eLpNorm_limitProcess`,
+  `MeasureTheory.Martingale.tendsto_eLpNorm_limitProcess`: the same results for a right-continuous
+  uniformly integrable martingale.
 
 ## References
 
@@ -264,9 +272,78 @@ theorem limitProcess_ae_eq_condExp_iSup [Nonempty ι] (hX : Martingale X 𝓕 P)
     𝓕.limitProcess X P =ᵐ[P] P[Z | ⨆ i, 𝓕 i] :=
   𝓕.limitProcess_ae_eq stronglyMeasurable_condExp (hX.ae_tendsto_condExp_iSup hRC hZ)
 
+/-! ### The terminal value of a closed martingale -/
+
+/-- A closed martingale with almost surely right-continuous paths converges almost surely to a
+function which is measurable for `⨆ i, 𝓕 i`. -/
+theorem hasLimitProcess_of_ae_eq_condExp (hX : Martingale X 𝓕 P)
+    (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {Z : Ω → E} (hZ : ∀ i, X i =ᵐ[P] P[Z | 𝓕 i]) :
+    𝓕.HasLimitProcess X P :=
+  ⟨P[Z | ⨆ i, 𝓕 i], stronglyMeasurable_condExp, hX.ae_tendsto_condExp_iSup hRC hZ⟩
+
+/-- A closed martingale with almost surely right-continuous paths converges almost surely to its
+terminal value. -/
+theorem ae_tendsto_limitProcess_of_ae_eq_condExp (hX : Martingale X 𝓕 P)
+    (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {Z : Ω → E} (hZ : ∀ i, X i =ᵐ[P] P[Z | 𝓕 i]) :
+    ∀ᵐ ω ∂P, Tendsto (X · ω) atTop (𝓝 (𝓕.limitProcess X P ω)) :=
+  (hX.hasLimitProcess_of_ae_eq_condExp hRC hZ).ae_tendsto_limitProcess
+
+/-- The terminal value of a closed martingale with almost surely right-continuous paths closes it:
+`P[X_∞ | 𝓕 t] = X t` almost surely. -/
+theorem condExp_limitProcess_ae_eq_of_ae_eq_condExp (hX : Martingale X 𝓕 P)
+    (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {Z : Ω → E} (hZ : ∀ i, X i =ᵐ[P] P[Z | 𝓕 i])
+    (t : ι) : P[𝓕.limitProcess X P | 𝓕 t] =ᵐ[P] X t := by
+  have : Nonempty ι := ⟨t⟩
+  exact (condExp_congr_ae (hX.limitProcess_ae_eq_condExp_iSup hRC hZ)).trans
+    ((condExp_condExp_of_le (le_iSup (fun i ↦ 𝓕 i) t) (iSup_le 𝓕.le)).trans (hZ t).symm)
+
+/-- The terminal value of a closed martingale with almost surely right-continuous paths is
+integrable. -/
+theorem integrable_limitProcess_of_ae_eq_condExp (hX : Martingale X 𝓕 P)
+    (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {Z : Ω → E} (hZ : ∀ i, X i =ᵐ[P] P[Z | 𝓕 i]) :
+    Integrable (𝓕.limitProcess X P) P := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · -- without times, the terminal value is measurable for the trivial σ-algebra, hence constant
+    have h := 𝓕.stronglyMeasurable_limitProcess (X := X) (P := P)
+    rw [iSup_of_empty] at h
+    obtain ⟨c, hc⟩ := stronglyMeasurable_bot_iff.1 h
+    exact hc ▸ integrable_const c
+  exact integrable_condExp.congr (hX.limitProcess_ae_eq_condExp_iSup hRC hZ).symm
+
+/-- For a closed martingale `X` with almost surely right-continuous paths and `p ≥ 1`, the `Lᵖ`
+norm of the terminal value is the supremum of the `Lᵖ` norms of the `X t`. Both may be infinite. -/
+theorem iSup_eLpNorm_eq_eLpNorm_limitProcess_of_ae_eq_condExp [Nonempty ι] (hX : Martingale X 𝓕 P)
+    (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {Z : Ω → E} (hZ : ∀ i, X i =ᵐ[P] P[Z | 𝓕 i])
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    ⨆ t, eLpNorm (X t) p P = eLpNorm (𝓕.limitProcess X P) p P := by
+  refine le_antisymm (iSup_le fun t ↦ ?_) ?_
+  · rw [← eLpNorm_congr_ae (hX.condExp_limitProcess_ae_eq_of_ae_eq_condExp hRC hZ t)]
+    exact eLpNorm_condExp_le_eLpNorm _ hp
+  · exact Lp.eLpNorm_le_of_ae_tendsto (.of_forall (le_iSup fun t ↦ eLpNorm (X t) p P))
+      (fun t ↦ (hX.integrable t).aestronglyMeasurable)
+      (hX.integrable_limitProcess_of_ae_eq_condExp hRC hZ).aestronglyMeasurable
+      (hX.ae_tendsto_limitProcess_of_ae_eq_condExp hRC hZ)
+
+/-- A closed martingale with almost surely right-continuous paths whose terminal value is in `Lᵖ`,
+`p < ∞`, converges to it in `Lᵖ`. If `p ≥ 1`, the terminal value is in `Lᵖ` as soon as the
+martingale is bounded in `Lᵖ`, by
+`MeasureTheory.Martingale.iSup_eLpNorm_eq_eLpNorm_limitProcess_of_ae_eq_condExp`. -/
+theorem tendsto_eLpNorm_limitProcess_of_ae_eq_condExp (hX : Martingale X 𝓕 P)
+    (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {Z : Ω → E} (hZ : ∀ i, X i =ᵐ[P] P[Z | 𝓕 i])
+    {p : ℝ≥0∞} (hp_top : p ≠ ∞) (hXp : MemLp (𝓕.limitProcess X P) p P) :
+    Tendsto (fun t ↦ eLpNorm (X t - 𝓕.limitProcess X P) p P) atTop (𝓝 0) := by
+  refine (hXp.tendsto_eLpNorm_condExp (ℱ := 𝓕) hp_top).congr fun t ↦ ?_
+  rw [condExp_of_stronglyMeasurable (iSup_le 𝓕.le) 𝓕.stronglyMeasurable_limitProcess
+    (hX.integrable_limitProcess_of_ae_eq_condExp hRC hZ)]
+  exact eLpNorm_congr_ae
+    ((hX.condExp_limitProcess_ae_eq_of_ae_eq_condExp hRC hZ t).sub .rfl)
+
 end Convergence
 
-/-! ### The terminal value of a uniformly integrable martingale -/
+/-! ### The terminal value of a uniformly integrable martingale
+
+In a space with the Radon–Nikodým property, a uniformly integrable martingale is closed, so the
+results above apply to it. -/
 
 /-- A uniformly integrable martingale with almost surely right-continuous paths and values in a
 space with the Radon–Nikodým property converges almost surely to a function which is measurable for
@@ -275,8 +352,8 @@ theorem hasLimitProcess_of_uniformIntegrable (hE : TauCeti.HasRNP E) (hX : Marti
     (hUI : UniformIntegrable X 1 P) (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) :
     𝓕.HasLimitProcess X P := by
   have := hE.completeSpace
-  obtain ⟨Z, hZm, hZint, hZ, -⟩ := hX.exists_ae_eq_condExp_of_uniformIntegrable hE hUI
-  exact ⟨Z, hZm, hX.ae_tendsto_of_ae_eq_condExp hRC hZm.aestronglyMeasurable hZint hZ⟩
+  obtain ⟨Z, -, -, hZ, -⟩ := hX.exists_ae_eq_condExp_of_uniformIntegrable hE hUI
+  exact hX.hasLimitProcess_of_ae_eq_condExp hRC hZ
 
 /-- A uniformly integrable martingale with almost surely right-continuous paths and values in a
 space with the Radon–Nikodým property converges almost surely to its terminal value. -/
@@ -291,10 +368,8 @@ theorem condExp_limitProcess_ae_eq (hE : TauCeti.HasRNP E) (hX : Martingale X �
     (hUI : UniformIntegrable X 1 P) (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (t : ι) :
     P[𝓕.limitProcess X P | 𝓕 t] =ᵐ[P] X t := by
   have := hE.completeSpace
-  have : Nonempty ι := ⟨t⟩
   obtain ⟨Z, -, -, hZ, -⟩ := hX.exists_ae_eq_condExp_of_uniformIntegrable hE hUI
-  exact (condExp_congr_ae (hX.limitProcess_ae_eq_condExp_iSup hRC hZ)).trans
-    ((condExp_condExp_of_le (le_iSup (fun i ↦ 𝓕 i) t) (iSup_le 𝓕.le)).trans (hZ t).symm)
+  exact hX.condExp_limitProcess_ae_eq_of_ae_eq_condExp hRC hZ t
 
 /-- The terminal value of a uniformly integrable martingale with almost surely right-continuous
 paths is integrable. -/
@@ -302,14 +377,8 @@ theorem integrable_limitProcess (hE : TauCeti.HasRNP E) (hX : Martingale X 𝓕 
     (hUI : UniformIntegrable X 1 P) (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) :
     Integrable (𝓕.limitProcess X P) P := by
   have := hE.completeSpace
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · -- without times, the terminal value is measurable for the trivial σ-algebra, hence constant
-    have h := 𝓕.stronglyMeasurable_limitProcess (X := X) (P := P)
-    rw [iSup_of_empty] at h
-    obtain ⟨c, hc⟩ := stronglyMeasurable_bot_iff.1 h
-    exact hc ▸ integrable_const c
   obtain ⟨Z, -, -, hZ, -⟩ := hX.exists_ae_eq_condExp_of_uniformIntegrable hE hUI
-  exact integrable_condExp.congr (hX.limitProcess_ae_eq_condExp_iSup hRC hZ).symm
+  exact hX.integrable_limitProcess_of_ae_eq_condExp hRC hZ
 
 /-- For a uniformly integrable martingale `X` with almost surely right-continuous paths and
 `p ≥ 1`, the `Lᵖ` norm of the terminal value is the supremum of the `Lᵖ` norms of the `X t`. Both
@@ -319,13 +388,8 @@ theorem iSup_eLpNorm_eq_eLpNorm_limitProcess [Nonempty ι] (hE : TauCeti.HasRNP 
     (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     ⨆ t, eLpNorm (X t) p P = eLpNorm (𝓕.limitProcess X P) p P := by
   have := hE.completeSpace
-  refine le_antisymm (iSup_le fun t ↦ ?_) ?_
-  · rw [← eLpNorm_congr_ae (hX.condExp_limitProcess_ae_eq hE hUI hRC t)]
-    exact eLpNorm_condExp_le_eLpNorm _ hp
-  · exact Lp.eLpNorm_le_of_ae_tendsto (.of_forall (le_iSup fun t ↦ eLpNorm (X t) p P))
-      (fun t ↦ (hX.integrable t).aestronglyMeasurable)
-      (hX.integrable_limitProcess hE hUI hRC).aestronglyMeasurable
-      (hX.ae_tendsto_limitProcess hE hUI hRC)
+  obtain ⟨Z, -, -, hZ, -⟩ := hX.exists_ae_eq_condExp_of_uniformIntegrable hE hUI
+  exact hX.iSup_eLpNorm_eq_eLpNorm_limitProcess_of_ae_eq_condExp hRC hZ hp
 
 /-- A uniformly integrable martingale with almost surely right-continuous paths whose terminal value
 is in `Lᵖ`, `p < ∞`, converges to it in `Lᵖ`. If `p ≥ 1`, the terminal value is in `Lᵖ` as soon as
@@ -336,9 +400,7 @@ theorem tendsto_eLpNorm_limitProcess (hE : TauCeti.HasRNP E) (hX : Martingale X 
     (hp_top : p ≠ ∞) (hXp : MemLp (𝓕.limitProcess X P) p P) :
     Tendsto (fun t ↦ eLpNorm (X t - 𝓕.limitProcess X P) p P) atTop (𝓝 0) := by
   have := hE.completeSpace
-  refine (hXp.tendsto_eLpNorm_condExp (ℱ := 𝓕) hp_top).congr fun t ↦ ?_
-  rw [condExp_of_stronglyMeasurable (iSup_le 𝓕.le) 𝓕.stronglyMeasurable_limitProcess
-    (hX.integrable_limitProcess hE hUI hRC)]
-  exact eLpNorm_congr_ae ((hX.condExp_limitProcess_ae_eq hE hUI hRC t).sub .rfl)
+  obtain ⟨Z, -, -, hZ, -⟩ := hX.exists_ae_eq_condExp_of_uniformIntegrable hE hUI
+  exact hX.tendsto_eLpNorm_limitProcess_of_ae_eq_condExp hRC hZ hp_top hXp
 
 end MeasureTheory.Martingale
