@@ -32,8 +32,9 @@ how `IntegralForm/Coproduct.lean` uses the formula.
 * `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_toralBinomial`: the coproduct of
   `[K_y; c choose m]_u`.
 * `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_toralBinomial_mem_range_tensorSquareMap_of_mem`:
-  for `u = q = v`, the coproduct of `[K_y; c choose m]` lies in the image of `B ⊗ B` for every
-  `ℤ[v, v⁻¹]`-subalgebra `B` containing the `K_z` and these binomials.
+  for `q = v` and `u = v^d`, the coproduct of `[K_y; c choose m]_u` lies in the image of `B ⊗ B`
+  for every `ℤ[v, v⁻¹]`-subalgebra `B` containing the `K_z` and the binomials
+  `[K_y; c choose a]_u` and `[K_y; 0 choose a]_u`.
 
 ## References
 
@@ -99,22 +100,23 @@ section Integral
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
   {D : CartanDatum ι X Y} {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
 
-/-- `Δ([K_y; c choose m])` lies in the image of `B ⊗[A] B` for every `A`-subalgebra `B` of `U_v`
-containing the `K_z` and the binomials `[K_y; c choose m]`. -/
+/-- Let `u = v^d`. Then `Δ([K_y; c choose m]_u)` lies in the image of `B ⊗[A] B` for every
+`A`-subalgebra `B` of `U_v` containing the `K_z` and the binomials `[K_y; c choose a]_u` and
+`[K_y; 0 choose a]_u`. -/
 theorem comulAlgHom_toralBinomial_mem_range_tensorSquareMap_of_mem
-    {B : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K))} {y : Y}
-    (hk : ∀ z, k D (laurentParameter K) z ∈ B)
-    (hB : ∀ c m, toralBinomial D (laurentParameter K) (laurentParameter K) y c m ∈ B)
-    (c : ℤ) (m : ℕ) :
+    {B : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K))} {d : ℕ} {y : Y}
+    {c : ℤ} (hk : ∀ z, k D (laurentParameter K) z ∈ B)
+    (hc : ∀ a, toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y c a ∈ B)
+    (h0 : ∀ a, toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y 0 a ∈ B) (m : ℕ) :
     comulAlgHom D (laurentParameter K)
-        (toralBinomial D (laurentParameter K) (laurentParameter K) y c m) ∈
+        (toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y c m) ∈
       (Subalgebra.tensorSquareMap K B).range := by
-  by_cases H : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) -
-      laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0
+  by_cases H : ∀ s < m, (laurentParameter K ^ d) ^ ((s : ℤ) + 1) -
+      (laurentParameter K ^ d) ^ (-((s : ℤ) + 1)) ≠ 0
   · rw [comulAlgHom_toralBinomial _ _ H]
-    exact sum_mem fun a _ => laurentParameter_zpow_smul_mem _
+    exact sum_mem fun a _ => laurentParameter_pow_zpow_smul_mem _ _
       (Subalgebra.tmul_mem_range_tensorSquareMap
-        (mul_mem (hB c a) (hk _)) (mul_mem (hk _) (hB 0 _)))
+        (mul_mem (hc a) (hk _)) (mul_mem (hk _) (h0 _)))
   · push Not at H
     obtain ⟨s, hs, h⟩ := H
     rw [toralBinomial_eq_zero_of_lt D _ hs h, map_zero]

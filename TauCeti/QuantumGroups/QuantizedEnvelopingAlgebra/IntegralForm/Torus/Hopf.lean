@@ -67,8 +67,12 @@ theorem isStableUnderHopfOps_integralFormTorus :
     rcases hx with ⟨y, rfl⟩ | ⟨⟨y, c, m⟩, rfl⟩
     · simpa using Subalgebra.tmul_mem_range_tensorSquareMap (k_mem_integralFormTorus D y)
         (k_mem_integralFormTorus D y)
-    · simpa using comulAlgHom_toralBinomial_mem_range_tensorSquareMap_of_mem
-        (k_mem_integralFormTorus D) (toralBinomial_mem_integralFormTorus D y) c m
+    · have h (c : ℤ) (a : ℕ) : toralBinomial D (laurentParameter K) (laurentParameter K ^ 1) y c a ∈
+          integralFormTorus D K := by
+        rw [pow_one]
+        exact toralBinomial_mem_integralFormTorus D y c a
+      simpa using comulAlgHom_toralBinomial_mem_range_tensorSquareMap_of_mem
+        (k_mem_integralFormTorus D) (h c) (h 0) m
   · simpa [Algebra.mem_bot] using
       counitAlgHom_mem_range_of_mem_integralForm (hle (Algebra.subset_adjoin hx))
   · rw [← integralFormTorus_def]
