@@ -148,7 +148,11 @@ theorem det_one_sub_two_mul_smul_ne_zero {g : GL n (FiniteAdeleRing (𝓞 K) K)}
   have hG : (f.restrictScalars ℤ).restrict hf = 1 + (-2 : ℤ) • A := by
     refine LinearMap.ext fun y ↦ Subtype.ext ?_
     simp only [LinearMap.add_apply, LinearMap.smul_apply, one_apply_eq_self, Submodule.coe_add,
-      Submodule.coe_smul, f, A]
+      Submodule.coe_smul]
+    -- `restrict`, both `restrictScalars` and `mulVecLin` are definitionally `*ᵥ` on the
+    -- underlying vectors; `hf` is stated for `f`, so they cannot be rewritten away
+    change (1 - (2 * (β : K)) • z) *ᵥ (y : n → K) =
+      (y : n → K) + (-2 : ℤ) • (((β : K) • z) *ᵥ (y : n → K))
     exact one_sub_two_mul_smul_mulVec β z y
   have hdetZ : LinearMap.det ((f.restrictScalars ℤ).restrict hf) ≠ 0 := by
     let b := Module.Free.chooseBasis ℤ L
