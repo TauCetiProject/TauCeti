@@ -59,9 +59,10 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 - `integral_condExp_smul` and `integral_condExpL1CLM_smul`: integrating against an
   a.e. `m`-measurable Banach-valued `g` does not distinguish an integrable real function, or a
   class in `L¹(μ)`, from its conditional expectation, `∫ μ[f | m] • g = ∫ f • g`.
-- `integral_mul_nonneg_of_condExp_eq_zero`: if `μ[h | m] = 0` and `G * h ≤ u * h` almost
-  everywhere for an almost everywhere `m`-measurable `G`, then `0 ≤ ∫ u * h`, with no
-  integrability asked of `G`.
+- `integral_nonneg_of_sum_mul_le_of_condExp_eq_zero` and
+  `integral_mul_nonneg_of_condExp_eq_zero`: if `μ[h i | m] = 0` and `∑ i, G i * h i ≤ v` almost
+  everywhere for almost everywhere `m`-measurable `G i`, then `0 ≤ ∫ v`, with no integrability
+  asked of the `G i`.
 - `condExpLp`: for a finite measure and `1 ≤ p ≤ ∞`, conditional expectation as a contractive
   continuous linear operator on `Lᵖ`.
 
@@ -505,57 +506,73 @@ theorem integral_condExpL1CLM_smul {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {
   filter_upwards [condExp_ae_eq_condExpL1CLM hm hf] with ω hω
   rw [hω, Integrable.toL1_coeFn]
 
+/-- **Comparison through finitely many conditionally centred differences.** Let `h i` be
+integrable with `μ[h i | m] = 0`, and let `G i` be almost everywhere `m`-measurable with
+`∑ i, G i ω * h i ω ≤ v ω` almost everywhere. Then `0 ≤ ∫ ω, v ω ∂μ`, as soon as `v` is
+integrable. None of `G i` or `G i * h i` need be integrable. This is the form in which a
+conditional Neyman–Pearson argument compares two tests with the same conditional constraints,
+the `G i` being the conditional Lagrange multipliers. -/
+theorem integral_nonneg_of_sum_mul_le_of_condExp_eq_zero {Ω ι : Type*} [Fintype ι]
+    {m mΩ : MeasurableSpace Ω} {μ : Measure Ω} (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+    {h G : ι → Ω → ℝ} {v : Ω → ℝ}
+    (hh : ∀ i, Integrable (h i) μ) (hcond : ∀ i, μ[h i | m] =ᵐ[μ] 0)
+    (hG : ∀ i, AEStronglyMeasurable[m] (G i) μ) (hv : Integrable v μ)
+    (hle : ∀ᵐ ω ∂μ, ∑ i, G i ω * h i ω ≤ v ω) :
+    0 ≤ ∫ ω, v ω ∂μ := by
+  -- Replace each `G i` by an `m`-strongly measurable version.
+  choose G' hG' hGG' using hG
+  replace hle : ∀ᵐ ω ∂μ, ∑ i, G' i ω * h i ω ≤ v ω := by
+    filter_upwards [hle, ae_all_iff.2 hGG'] with ω hω hGω
+    simpa only [hGω] using hω
+  clear hGG' G
+  -- Truncate to the `m`-measurable sets `{∀ i, ‖G' i‖ ≤ n}` and let `n → ∞`.
+  let A : ℕ → Set Ω := fun n ↦ ⋂ i, {ω | ‖G' i ω‖ ≤ n}
+  have hAm (n : ℕ) : MeasurableSet[m] (A n) :=
+    MeasurableSet.iInter fun i ↦ measurableSet_le (hG' i).norm.measurable measurable_const
+  have hA (n : ℕ) : MeasurableSet (A n) := hm _ (hAm n)
+  have hmono : Monotone A := fun n k hnk ω hω ↦ Set.mem_iInter.2 fun i ↦
+    Set.mem_ofPred.2 ((Set.mem_ofPred.1 (Set.mem_iInter.1 hω i)).trans (by exact_mod_cast hnk))
+  have hunion : ⋃ n, A n = Set.univ := Set.eq_univ_of_forall fun ω ↦ by
+    obtain ⟨n, hn⟩ := exists_nat_ge (∑ i, ‖G' i ω‖)
+    exact Set.mem_iUnion.2 ⟨n, Set.mem_iInter.2 fun i ↦ Set.mem_ofPred.2
+      ((Finset.single_le_sum (f := fun j ↦ ‖G' j ω‖) (fun _ _ ↦ norm_nonneg _)
+        (Finset.mem_univ i)).trans hn)⟩
+  have hGh (n : ℕ) (i : ι) : IntegrableOn (fun ω ↦ G' i ω * h i ω) (A n) μ ∧
+      ∫ ω in A n, G' i ω * h i ω ∂μ = 0 := by
+    have hGn : StronglyMeasurable[m] ((A n).indicator (G' i)) := (hG' i).indicator (hAm n)
+    have hint : Integrable (h i • (A n).indicator (G' i)) μ :=
+      (hh i).mul_bdd (c := n) (hGn.mono hm).aestronglyMeasurable (ae_of_all _ fun ω ↦ by
+        by_cases hω : ω ∈ A n
+        · rw [Set.indicator_of_mem hω]; exact Set.mem_ofPred.1 (Set.mem_iInter.1 hω i)
+        · simp [Set.indicator_of_notMem hω])
+    have hind : (A n).indicator (fun ω ↦ G' i ω * h i ω) =
+        fun ω ↦ h i ω • (A n).indicator (G' i) ω := by
+      simpa only [smul_eq_mul, mul_comm] using (A n).indicator_smul (h i) (G' i)
+    refine ⟨(integrable_indicator_iff (hA n)).1 (hind ▸ hint), ?_⟩
+    rw [← integral_indicator (hA n), hind,
+      ← integral_condExp_smul hm (hh i) hGn.aestronglyMeasurable hint]
+    exact integral_eq_zero_of_ae ((hcond i).mono fun ω hω ↦ by simp [hω])
+  have hlim := tendsto_setIntegral_of_monotone hA hmono hv.integrableOn
+  rw [hunion, setIntegral_univ] at hlim
+  refine ge_of_tendsto' hlim fun n ↦ ?_
+  have hsum : ∫ ω in A n, (∑ i, G' i ω * h i ω) ∂μ = 0 := by
+    rw [integral_finsetSum _ fun i _ ↦ (hGh n i).1]
+    exact Finset.sum_eq_zero fun i _ ↦ (hGh n i).2
+  exact hsum.symm.le.trans (setIntegral_mono_ae (integrable_finsetSum _ fun i _ ↦ (hGh n i).1)
+    hv.integrableOn hle)
+
 /-- **Comparison through a conditionally centred difference.** Let `h` be integrable with
 `μ[h | m] = 0`, and let `G` be almost everywhere `m`-measurable with `G * h ≤ u * h` almost
-everywhere. Then
-`0 ≤ ∫ u * h`, as soon as `u * h` is integrable. Neither `G` nor `G * h` need be integrable.
-This is the form in which a conditional Neyman–Pearson argument compares two tests with the same
-conditional size, `G` being the conditional critical value. -/
+everywhere. Then `0 ≤ ∫ u * h`, as soon as `u * h` is integrable. Neither `G` nor `G * h` need
+be integrable. This is the one-constraint case of
+`integral_nonneg_of_sum_mul_le_of_condExp_eq_zero`. -/
 theorem integral_mul_nonneg_of_condExp_eq_zero {Ω : Type*} {m mΩ : MeasurableSpace Ω}
     {μ : Measure Ω} (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] {h u G : Ω → ℝ}
     (hh : Integrable h μ) (hcond : μ[h | m] =ᵐ[μ] 0) (hG : AEStronglyMeasurable[m] G μ)
     (hu : Integrable (fun ω ↦ u ω * h ω) μ) (hle : ∀ᵐ ω ∂μ, G ω * h ω ≤ u ω * h ω) :
-    0 ≤ ∫ ω, u ω * h ω ∂μ := by
-  -- Replace `G` by an `m`-strongly measurable version.
-  obtain ⟨G', hG', hGG'⟩ := hG
-  replace hle : ∀ᵐ ω ∂μ, G' ω * h ω ≤ u ω * h ω := by
-    filter_upwards [hle, hGG'] with ω hω hGω
-    rwa [← hGω]
-  clear hGG' G
-  -- Truncate `G'` to the `m`-measurable sets `{|G'| ≤ n}`, on which it pulls out of the
-  -- conditional expectation, and let `n → ∞`.
-  let A : ℕ → Set Ω := fun n ↦ {ω | ‖G' ω‖ ≤ n}
-  have hAm (n : ℕ) : MeasurableSet[m] (A n) :=
-    measurableSet_le hG'.norm.measurable measurable_const
-  have hA (n : ℕ) : MeasurableSet (A n) := hm _ (hAm n)
-  have hmono : Monotone A := fun n k hnk ω hω ↦ by
-    simp only [A, Set.mem_ofPred_eq] at hω ⊢
-    exact hω.trans (by exact_mod_cast hnk)
-  have hunion : ⋃ n, A n = Set.univ := Set.eq_univ_of_forall fun ω ↦
-    Set.mem_iUnion.2 (exists_nat_ge ‖G' ω‖)
-  -- The truncation `G' 1_{A n}` is bounded and `m`-measurable, so it pulls out of `μ[h | m] = 0`.
-  have hGh (n : ℕ) : IntegrableOn (fun ω ↦ G' ω * h ω) (A n) μ ∧
-      ∫ ω in A n, G' ω * h ω ∂μ = 0 := by
-    have hGn : StronglyMeasurable[m] ((A n).indicator G') := hG'.indicator (hAm n)
-    have hint : Integrable (h • (A n).indicator G') μ := by
-      refine hh.mul_bdd (c := n) (hGn.mono hm).aestronglyMeasurable (ae_of_all _ fun ω ↦ ?_)
-      by_cases hω : ω ∈ A n
-      · rw [Set.indicator_of_mem hω]
-        simpa only [A, Set.mem_ofPred_eq] using hω
-      · simp [Set.indicator_of_notMem hω]
-    have hind : (A n).indicator (fun ω ↦ G' ω * h ω) = fun ω ↦ h ω • (A n).indicator G' ω := by
-      ext ω
-      by_cases hω : ω ∈ A n <;> simp [hω, mul_comm]
-    refine ⟨(integrable_indicator_iff (hA n)).1 (hind ▸ hint), ?_⟩
-    rw [← integral_indicator (hA n), hind,
-      ← integral_condExp_smul hm hh hGn.aestronglyMeasurable hint]
-    refine integral_eq_zero_of_ae ?_
-    filter_upwards [hcond] with ω hω
-    simp [hω]
-  have hlim := tendsto_setIntegral_of_monotone hA hmono hu.integrableOn
-  rw [hunion, setIntegral_univ] at hlim
-  refine ge_of_tendsto' hlim fun n ↦ (hGh n).2.symm.le.trans ?_
-  exact setIntegral_mono_ae (hGh n).1 hu.integrableOn hle
+    0 ≤ ∫ ω, u ω * h ω ∂μ :=
+  integral_nonneg_of_sum_mul_le_of_condExp_eq_zero (ι := Unit) hm (fun _ ↦ hh) (fun _ ↦ hcond)
+    (fun _ ↦ hG) hu (by simpa using hle)
 
 section Lp
 
