@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.ModelTheory.SetTheory.ZFSet
+public import TauCeti.ModelTheory.SetTheory.Class
 
 /-!
 # Transitive sets and ordinals in the language of set theory
@@ -30,7 +30,8 @@ ordinals of a ground model with those of an extension.
 * `ZFSet.realize_isTransitiveFormula`, `ZFSet.realize_isOrdinalFormula`: their satisfaction in
   the universe of sets.
 * `ZFSet.IsTransitive.realize_isTransitiveFormula`, `ZFSet.IsTransitive.realize_isOrdinalFormula`:
-  absoluteness of the two formulas for a transitive set.
+  absoluteness of the two formulas for a transitive set. The ordinal formula is also absolute for
+  transitive classes (`ZFClass.IsTransitive.realize_isOrdinalFormula`).
 
 ## References
 
@@ -120,3 +121,16 @@ theorem IsTransitive.realize_isOrdinalFormula (hM : M.IsTransitive) (v : Fin 1 �
     ZFSet.realize_isOrdinalFormula, Function.comp_apply]
 
 end ZFSet
+
+namespace ZFClass
+
+open FirstOrder Language BoundedFormula
+
+/-- In a transitive class, an element satisfies the formula for being an ordinal exactly when it
+is a von Neumann ordinal. -/
+theorem IsTransitive.realize_isOrdinalFormula {C : ZFClass.{u}} (hC : C.IsTransitive)
+    (v : Fin 1 → C) : set.isOrdinalFormula.Realize v ↔ (v 0 : ZFSet.{u}).IsOrdinal := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_isOrdinalFormula,
+    ZFSet.realize_isOrdinalFormula, Function.comp_apply]
+
+end ZFClass

@@ -8,7 +8,10 @@ module
 public import Mathlib.SetTheory.ZFC.Ordinal
 
 /-!
-# The von Neumann ordinal `ω`
+# Von Neumann ordinals and `ω`
+
+The members of the von Neumann ordinal of `o`, ordered by inclusion, are order-isomorphic to
+the ordinals strictly below `o`.
 
 Mathlib defines the set `ZFSet.omega` of the finite von Neumann ordinals directly, as the set of
 the pre-sets `PSet.ofNat n`, and independently reads every ordinal `o` as the von Neumann ordinal
@@ -26,6 +29,8 @@ hierarchy `V_ α`.
 * `ZFSet.mem_omega_iff`: the members of `ZFSet.omega` are the von Neumann ordinals of the
   natural numbers.
 * `ZFSet.rank_omega`: the rank of `ZFSet.omega` is `ω`.
+* `Ordinal.iioToZFSetOrderIso`: the elements of a von Neumann ordinal, ordered by inclusion, are
+  order-isomorphic to the ordinals below it.
 -/
 
 public section
@@ -35,6 +40,25 @@ universe u
 open Ordinal
 
 namespace Ordinal
+
+/-- The ordinals below `o` correspond, in order, to the members of its von Neumann ordinal. -/
+noncomputable def iioToZFSetOrderIso (o : Ordinal.{u}) : Set.Iio o ≃o o.toZFSet where
+  toFun a := ⟨a.val.toZFSet, toZFSet_mem_toZFSet_iff.2 a.prop⟩
+  invFun x := ⟨ZFSet.rank x.val, by
+    simpa only [Set.mem_Iio, rank_toZFSet] using ZFSet.rank_lt_of_mem x.prop⟩
+  left_inv a := Subtype.ext (rank_toZFSet a.val)
+  right_inv x := Subtype.ext ((ZFSet.isOrdinal_toZFSet o).mem x.prop).toZFSet_rank_eq
+  map_rel_iff' := toZFSet_subset_toZFSet_iff
+
+/-- The forward map sends a smaller ordinal to its von Neumann ordinal. -/
+@[simp]
+theorem iioToZFSetOrderIso_apply_val (o : Ordinal.{u}) (a : Set.Iio o) :
+    (o.iioToZFSetOrderIso a).val = a.val.toZFSet := (rfl)
+
+/-- The inverse map recovers an ordinal as the rank of the corresponding set. -/
+@[simp]
+theorem iioToZFSetOrderIso_symm_apply_val (o : Ordinal.{u}) (x : o.toZFSet) :
+    (o.iioToZFSetOrderIso.symm x).val = ZFSet.rank x.val := (rfl)
 
 /-- The von Neumann ordinal of a natural number `n` is the set represented by the pre-set
 `PSet.ofNat n`, the `n`-th von Neumann ordinal in Mathlib's construction of `ZFSet.omega`. -/
