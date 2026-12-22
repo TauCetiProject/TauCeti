@@ -70,7 +70,7 @@ theorem of_pow {q : M₀} {k : ℕ} (h : IsGenericQuantumParameter (q ^ k)) :
     rintro rfl
     exact h.pow_ne_one one_pos (by simp)
   refine ⟨fun hq => h.ne_zero (by rw [hq, zero_pow hk]), fun n hn hpow => ?_⟩
-  exact h.pow_ne_one hn (by rw [← pow_mul, mul_comm, pow_mul, hpow, one_pow])
+  exact h.pow_ne_one hn (by rw [pow_right_comm, hpow, one_pow])
 
 /-- The natural powers of a generic quantum parameter are pairwise distinct. -/
 theorem pow_injective [IsRightCancelMulZero M₀] {q : M₀} (hq : IsGenericQuantumParameter q) :

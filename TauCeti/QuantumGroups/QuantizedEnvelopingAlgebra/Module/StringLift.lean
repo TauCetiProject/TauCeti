@@ -68,23 +68,20 @@ theorem IsIntegrableAlong.linearMap_ext (hM : IsIntegrableAlong D q M {i})
 variable (G : X → ℕ → M →ₗ[K] P) (hM : IsIntegrableAlong D q M {i})
   (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
 
-private theorem choose_eq {lam : X} {u : M} (hu : u ∈ weightSpace D q M lam) {us : ℕ →₀ M}
-    (h : IsStringDecomposition D q i (f D q i) lam u us) :
-    (hM.existsUnique_isStringDecomposition_f rfl hgen hu).choose = us :=
-  (hM.existsUnique_isStringDecomposition_f rfl hgen hu).choose_spec.1.unique_f hgen h
-
 /-- The string decomposition of the vectors of `M_λ`, as a linear map. -/
 private noncomputable def strings (lam : X) : weightSpace D q M lam →ₗ[K] ℕ →₀ M where
   toFun u := (hM.existsUnique_isStringDecomposition_f rfl hgen u.property).choose
-  map_add' u v := choose_eq hM hgen (u + v).property <|
-    (hM.existsUnique_isStringDecomposition_f rfl hgen u.property).choose_spec.1.add
-      (hM.existsUnique_isStringDecomposition_f rfl hgen v.property).choose_spec.1
-  map_smul' c u := choose_eq hM hgen (c • u).property <|
-    (hM.existsUnique_isStringDecomposition_f rfl hgen u.property).choose_spec.1.smul c
+  map_add' u v :=
+    (hM.existsUnique_isStringDecomposition_f rfl hgen (u + v).property).choose_eq_iff.mpr <|
+      (hM.existsUnique_isStringDecomposition_f rfl hgen u.property).choose_spec.1.add
+        (hM.existsUnique_isStringDecomposition_f rfl hgen v.property).choose_spec.1
+  map_smul' c u :=
+    (hM.existsUnique_isStringDecomposition_f rfl hgen (c • u).property).choose_eq_iff.mpr <|
+      (hM.existsUnique_isStringDecomposition_f rfl hgen u.property).choose_spec.1.smul c
 
 private theorem strings_eq {lam : X} {u : weightSpace D q M lam} {us : ℕ →₀ M}
     (h : IsStringDecomposition D q i (f D q i) lam (u : M) us) : strings hM hgen lam u = us :=
-  choose_eq hM hgen u.property h
+  (hM.existsUnique_isStringDecomposition_f rfl hgen u.property).choose_eq_iff.mpr h
 
 open scoped Classical in
 /-- The linear map on a module integrable along `i`, for generic `qᵢ`, sending `Fᵢ^(n) u` to
