@@ -196,7 +196,7 @@ theorem mk_def {b : B} (p : P b) (v : F) :
 /-- A scalar action commuting with the structure group acts on the associated fibres. -/
 instance (priority := 50) instSMul {M : Type*} [SMul M F] [_comm : SMulCommClass G M F]
     (b : B) : SMul M (AssociatedBundle G P F b) :=
-  inferInstanceAs (SMul M F)
+  (associatedBundleCore G P F).smulFiber M b
 
 /-- A commuting scalar acts on the model coordinate of a class. This is an explicit rewrite
 rule because the vector bundle API simplifies scalar multiplication in the reverse direction. -/
@@ -207,10 +207,8 @@ theorem smul_mk {M : Type*} [SMul M F] [SMulCommClass G M F] {b : B}
 
 /-- A commuting monoid action acts on the associated fibres. -/
 instance (priority := 50) instMulAction {M : Type*} [Monoid M] [MulAction M F]
-    [SMulCommClass G M F] (b : B) : MulAction M (AssociatedBundle G P F b) where
-  toSMul := instSMul b
-  one_smul v := one_smul M (show F from v)
-  mul_smul m n v := mul_smul m n (show F from v)
+    [_comm : SMulCommClass G M F] (b : B) : MulAction M (AssociatedBundle G P F b) :=
+  (associatedBundleCore G P F).mulActionFiber M b
 
 /-- Right multiplication on the model fibre descends when it commutes with the action of `G`. -/
 @[simp]

@@ -34,17 +34,17 @@ namespace FiberBundleCore
 
 variable {ι B F : Type*} [TopologicalSpace B] [TopologicalSpace F] (Z : FiberBundleCore ι B F)
 
+-- The action uses only the model coordinates. Inline both transports before compilation
+-- so that even a noncomputable choice of charts does not enter the executable action.
 /-- Act on a fibre of the core using the scalar action on its stored coordinates. -/
-abbrev smulFiber (M : Type*) [SMul M F] (b : B) :
+@[expose, macro_inline, reducible] def smulFiber (M : Type*) [SMul M F] (b : B) :
     SMul M (Z.Fiber b) :=
-  inferInstanceAs (SMul M F)
+  ‹SMul M F›
 
 /-- A monoid action on the model fibre acts on each fibre of the core. -/
-abbrev mulActionFiber (M : Type*) [Monoid M] [MulAction M F]
-    (b : B) : MulAction M (Z.Fiber b) where
-  toSMul := Z.smulFiber M b
-  one_smul v := one_smul M (show F from v)
-  mul_smul m n v := mul_smul m n (show F from v)
+@[expose, macro_inline, reducible] def mulActionFiber (M : Type*) [Monoid M] [MulAction M F]
+    (b : B) : MulAction M (Z.Fiber b) :=
+  ‹MulAction M F›
 
 /-- In stored coordinates the scalar action is the given action on `F`. Both sides print as
 `m • v`, so this is left out of the simp set in favour of rules such as
