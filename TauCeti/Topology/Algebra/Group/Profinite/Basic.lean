@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.ResiduallyFinite
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import Mathlib.Topology.Separation.Connected
@@ -46,6 +47,7 @@ carry the hypothesis, while the clopen-image statement is valid for an arbitrary
   the quotient of a profinite group by a closed normal subgroup is totally disconnected.
 * `exists_openNormalSubgroup_lt_card_quotient`: an infinite profinite group has finite
   quotients of arbitrarily large order.
+* `TauCeti.residuallyFinite_of_profinite`: profinite groups are residually finite.
 * `Subgroup.iInf_openNormalSubgroup_eq_bot`: the infimum of the open normal subgroups of a
   profinite group is trivial.
 * `Subgroup.exists_openNormalSubgroup_inf_eq_bot`: a finite subgroup of a profinite group meets
@@ -178,6 +180,15 @@ theorem _root_.Subgroup.eq_one_of_mem_iInf_openNormalSubgroup {x : G}
   obtain ⟨U₀, hU₀⟩ :=
     ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hopen hone
   exact (Set.mem_compl_singleton_iff.mp (hU₀ (hx U₀))) rfl
+
+/-- Profinite groups are residually finite since open normal subgroups have finite index
+and separate points. -/
+instance (priority := low) residuallyFinite_of_profinite (G : Type*) [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G] :
+    Group.ResiduallyFinite G :=
+  Group.residuallyFinite_iff_forall_finiteIndex.mpr fun _ hx ↦
+    Subgroup.eq_one_of_mem_iInf_openNormalSubgroup fun U ↦
+      @hx U.toSubgroup Subgroup.finiteIndex_of_finite_quotient
 
 /-- In a profinite group, the infimum of the open normal subgroups is trivial. -/
 @[simp]
