@@ -167,7 +167,8 @@ theorem isGreatest_apply_det_of_pseudoBasis [DecidableEq ι]
         ((v.maximalIdeal.asIdeal.absNorm : ℝ) ^ multiplicity v.maximalIdeal.asIdeal (J i))⁻¹) := by
   have hN (i : ι) :
       0 < (v.maximalIdeal.asIdeal.absNorm : ℝ) ^ multiplicity v.maximalIdeal.asIdeal (J i) :=
-    pow_pos (by exact_mod_cast (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal).pos) _
+    pow_pos (by exact_mod_cast
+      (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top).pos) _
   refine ⟨?_, ?_⟩
   · -- The bound is attained by the vectors `aᵢ • b i`, with `aᵢ ∈ J i` of largest value.
     choose a ha hav using fun i ↦ v.exists_mem_apply_mul_absNorm_pow_eq_one (hJ i)

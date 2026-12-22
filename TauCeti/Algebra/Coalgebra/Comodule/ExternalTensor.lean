@@ -101,6 +101,44 @@ theorem externalCoact_counit :
         | tmul n c => simp [F]
     _ = _ := by simp [F]
 
+/-- Applying the counit of the second coalgebra to the external coaction recovers the coaction of
+the first comodule. -/
+theorem rTensor_coact_eq_lTensor_counit_externalCoact (v : M ⊗[R] N) :
+    (coact (R := R) (C := B) (M := M)).rTensor N v =
+      TensorProduct.rightComm R M N B ((TensorProduct.rid R B ∘ₗ
+        (Coalgebra.counit (R := R) (A := C)).lTensor B).lTensor (M ⊗[R] N)
+          (externalCoact (R := R) (B := B) (C := C) v)) := by
+  have key : (TensorProduct.rightComm R M N B).toLinearMap ∘ₗ (TensorProduct.rid R B ∘ₗ
+      (Coalgebra.counit (R := R) (A := C)).lTensor B).lTensor (M ⊗[R] N) ∘ₗ
+        (tensorTensorTensorComm R M B N C).toLinearMap =
+      map LinearMap.id (TensorProduct.rid R N ∘ₗ
+        (Coalgebra.counit (R := R) (A := C)).lTensor N) :=
+    ext_fourfold' fun m b n c ↦ by simp [tmul_smul, smul_tmul']
+  induction v with
+  | add v v' h h' => simp only [map_add, h, h']
+  | tmul m n =>
+    simpa using (LinearMap.congr_fun key
+      (coact (R := R) (C := B) m ⊗ₜ[R] coact (R := R) (C := C) n)).symm
+
+/-- Applying the counit of the first coalgebra to the external coaction recovers the coaction of
+the second comodule. -/
+theorem lTensor_coact_eq_lTensor_counit_externalCoact (v : M ⊗[R] N) :
+    (coact (R := R) (C := C) (M := N)).lTensor M v =
+      TensorProduct.assoc R M N C ((TensorProduct.lid R C ∘ₗ
+        (Coalgebra.counit (R := R) (A := B)).rTensor C).lTensor (M ⊗[R] N)
+          (externalCoact (R := R) (B := B) (C := C) v)) := by
+  have key : (TensorProduct.assoc R M N C).toLinearMap ∘ₗ (TensorProduct.lid R C ∘ₗ
+      (Coalgebra.counit (R := R) (A := B)).rTensor C).lTensor (M ⊗[R] N) ∘ₗ
+        (tensorTensorTensorComm R M B N C).toLinearMap =
+      map (TensorProduct.rid R M ∘ₗ (Coalgebra.counit (R := R) (A := B)).lTensor M)
+        LinearMap.id :=
+    ext_fourfold' fun m b n c ↦ by simp [tmul_smul, smul_tmul']
+  induction v with
+  | add v v' h h' => simp only [map_add, h, h']
+  | tmul m n =>
+    simpa using (LinearMap.congr_fun key
+      (coact (R := R) (C := B) m ⊗ₜ[R] coact (R := R) (C := C) n)).symm
+
 /-- The external tensor product as a comodule over the tensor-product coalgebra. -/
 @[instance_reducible]
 noncomputable def externalTensor : Comodule R (B ⊗[R] C) (M ⊗[R] N) where

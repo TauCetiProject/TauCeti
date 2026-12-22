@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Algebra.Equiv
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.Topology.Algebra.RestrictedProduct.Away.Decomposition
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # The finite adele ring split along a finite set of places
@@ -32,6 +33,8 @@ coordinate, and whose inverse is continuous because the local integers are open.
   `𝔸_{K,f} → 𝔸_{K,f}^S` forgetting the coordinates at `S`.
 * `IsDedekindDomain.FiniteAdeleRing.Away.integers`: the open subring integral at every place
   outside `S`.
+* `IsDedekindDomain.FiniteAdeleRing.Away.integersSubalgebra`: the same subring, as a subalgebra
+  over the `S'`-integers for `S' ⊆ S`.
 * `IsDedekindDomain.FiniteAdeleRing.awayEquiv R K hS`: the isomorphism of topological
   `K`-algebras `𝔸_{K,f} ≃ (∏_{v ∈ S} K_v) × 𝔸_{K,f}^S` for a finite set `S`.
 * `IsDedekindDomain.FiniteAdeleRing.extendByZero hS`: extension by zero `𝔸_{K,f}^S → 𝔸_{K,f}`,
@@ -44,6 +47,14 @@ coordinate, and whose inverse is continuous because the local integers are open.
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits hS`: the finite idele with given components
   at the places of a finite set `S` and `1` elsewhere.
 
+## Main results
+
+* `IsDedekindDomain.FiniteAdeleRing.Away.isOpen_integers`,
+  `IsDedekindDomain.FiniteAdeleRing.Away.isCompact_integers`: the integers of `𝔸_{K,f}^S` are open,
+  and compact when the local integers are.
+* `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_mem_integralUnits`: if the components of `t`
+  are units of the local integers, `extendByOneUnits hS t` is an everywhere-integral finite idele.
+
 ## References
 
 `piIntegers`, `restrictAt` and `extendByZeroAt` play the roles of `New.evalPlaces` and
@@ -51,7 +62,9 @@ coordinate, and whose inverse is continuous because the local integers are open.
 `src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean); here they come from the decomposition
-`awayEquiv`.
+`awayEquiv`. The coordinate lemmas for `extendByOneUnits` are adapted from the factorisation
+`u = x · ext(u_S) · conj ext((conj u)_S)` in `New.Exchange.lineFinFactor_mul_finPart`, in
+`src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the same repository and commit.
 
 * A. Borel, *Some finiteness properties of adele groups over number fields*, Publ. Math. IHÉS 16
   (1963), §1.2, p. 7.
@@ -150,6 +163,26 @@ theorem isOpen_integers :
     IsOpen (↑(integers : Subring (Away R K S)) : Set (Away R K S)) :=
   RestrictedProduct.isOpen_forall_mem (fun _ ↦ Valued.isOpen_valuationSubring _)
 
+instance instT2Space : T2Space (Away R K S) := inferInstanceAs <| T2Space <|
+  Πʳ v : {v : HeightOneSpectrum R // v ∉ S},
+    [v.val.adicCompletion K, v.val.adicCompletionIntegers K]
+
+/-- The integers in the away ring are compact when every local integer ring is compact, for
+instance for the ring of integers of a number field. -/
+theorem isCompact_integers
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    IsCompact (↑(integers : Subring (Away R K S)) : Set (Away R K S)) := by
+  have hrange : (↑(integers : Subring (Away R K S)) : Set (Away R K S)) =
+      Set.range (RestrictedProduct.structureMap
+        (fun v : {v : HeightOneSpectrum R // v ∉ S} ↦ v.val.adicCompletion K)
+        (fun v ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)))
+        Filter.cofinite) := by
+    ext x
+    rw [RestrictedProduct.range_structureMap, SetLike.mem_coe, Away.mem_integers]
+    exact ⟨fun h v ↦ h ⟨v.val, v.property⟩, fun h v ↦ h ⟨v.val, v.property⟩⟩
+  rw [hrange]
+  exact isCompact_range RestrictedProduct.isEmbedding_structureMap.continuous
+
 end Away
 
 /-- Forgetting the coordinates at `S`, as a ring homomorphism. It is upgraded to the continuous
@@ -173,6 +206,33 @@ instance Away.instAlgebra : Algebra K (Away R K S) :=
 @[simp]
 theorem Away.algebraMap_apply (x : K) (v : {v : HeightOneSpectrum R // v ∉ S}) :
     algebraMap K (Away R K S) x v = (x : v.val.adicCompletion K) :=
+  (rfl)
+
+variable {R K S} in
+/-- For `S' ⊆ S`, the integers of the finite adele ring away from `S` as a subalgebra over the
+`S'`-integers: an `S'`-integer is integral at every place outside `S`. This is the away analogue of
+`IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersSubalgebra`. -/
+def Away.integersSubalgebra {S' : Set (HeightOneSpectrum R)} (h : S' ⊆ S) :
+    Subalgebra (S'.integer K) (Away R K S) where
+  toSubsemiring := Away.integers.toSubsemiring
+  algebraMap_mem' x := Away.mem_integers.2 fun v ↦ by
+    rw [IsScalarTower.algebraMap_apply (S'.integer K) K (Away R K S), Away.algebraMap_apply]
+    exact (algebraMap_mem_adicCompletionIntegers_iff _ _).2
+      (x.property v.val fun hv ↦ v.property (h hv))
+
+variable {R K S} in
+/-- Membership in `Away.integersSubalgebra` is membership in the integers of the away ring. -/
+@[simp]
+theorem Away.mem_integersSubalgebra {S' : Set (HeightOneSpectrum R)} (h : S' ⊆ S)
+    {x : Away R K S} : x ∈ Away.integersSubalgebra h ↔ x ∈ Away.integers :=
+  Iff.rfl
+
+variable {R K S} in
+/-- The underlying set of `Away.integersSubalgebra` is that of the integers of the away ring. -/
+@[simp]
+theorem Away.coe_integersSubalgebra {S' : Set (HeightOneSpectrum R)} (h : S' ⊆ S) :
+    (Away.integersSubalgebra (K := K) h : Set (Away R K S)) =
+      ↑(Away.integers : Subring (Away R K S)) :=
   (rfl)
 
 variable {R} in
@@ -445,6 +505,34 @@ theorem extendByOneUnits_apply_of_notMem (t : (∀ v : S, v.val.adicCompletion K
 theorem restrictAt_extendByOneUnits (t : (∀ v : S, v.val.adicCompletion K)ˣ) :
     restrictAt K S (extendByOneUnits hS t : FiniteAdeleRing R K) = t :=
   funext fun v ↦ by rw [restrictAt_apply, extendByOneUnits_apply_of_mem hS t v.property]
+
+/-- The coordinate of `extendByOneUnits hS t` at a place `v ∉ S` is `1`. -/
+@[simp]
+theorem unitsProj_extendByOneUnits_of_notMem (t : (∀ v : S, v.val.adicCompletion K)ˣ)
+    {v : HeightOneSpectrum R} (hv : v ∉ S) : unitsProj K v (extendByOneUnits hS t) = 1 :=
+  Units.ext (by rw [coe_unitsProj_apply, extendByOneUnits_apply_of_notMem hS t hv, Units.val_one])
+
+/-- The coordinate of `extendByOneUnits hS t` at a place `v ∈ S` is the component of `t` at
+`v`. -/
+@[simp]
+theorem unitsProj_extendByOneUnits_of_mem (t : (∀ v : S, v.val.adicCompletion K)ˣ)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) :
+    unitsProj K v (extendByOneUnits hS t) =
+      Units.map (Pi.evalMonoidHom (fun w : S ↦ w.val.adicCompletion K) ⟨v, hv⟩) t :=
+  Units.ext (by
+    rw [coe_unitsProj_apply, extendByOneUnits_apply_of_mem hS t hv, Units.coe_map,
+      Pi.evalMonoidHom_apply])
+
+/-- If every component of `t` is a unit of the local integers, the finite idele
+`extendByOneUnits hS t` is everywhere integral. -/
+theorem extendByOneUnits_mem_integralUnits {t : (∀ v : S, v.val.adicCompletion K)ˣ}
+    (ht : ∀ v : S, Valued.v ((t : ∀ v : S, v.val.adicCompletion K) v) = 1) :
+    extendByOneUnits hS t ∈ integralUnits R K := by
+  refine mem_integralUnits_iff.2 fun v ↦ ?_
+  by_cases hv : v ∈ S
+  · rw [extendByOneUnits_apply_of_mem hS t hv]
+    exact ht ⟨v, hv⟩
+  · rw [extendByOneUnits_apply_of_notMem hS t hv, map_one]
 
 end restrictAt
 

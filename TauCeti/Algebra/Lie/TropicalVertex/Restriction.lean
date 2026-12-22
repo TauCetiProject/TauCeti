@@ -247,4 +247,17 @@ instance : IsPositiveGrading d (restrictedGrading d ρ U) where
       Submodule.mem_bot] at hx'
     exact (Submodule.mem_bot R).mpr (Subtype.ext hx')
 
+variable {d ρ U} in
+/-- Restricted single fields determine a Lie homomorphism on a character subalgebra. -/
+@[ext high]
+theorem characterSubalgebra_lieHom_ext {L : Type*} [LieRing L] [LieAlgebra R L]
+    {f g : characterSubalgebra d ρ U →ₗ⁅R⁆ L}
+    (h : ∀ n m, f (restrictedSingle d ρ U n m) = g (restrictedSingle d ρ U n m)) : f = g := by
+  apply LieHom.ext
+  intro x
+  induction x using characterSubalgebra_induction_on with
+  | zero => simp only [map_zero]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | single n m => exact h n m
+
 end TauCeti.TropicalVertex
