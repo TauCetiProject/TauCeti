@@ -30,10 +30,11 @@ That scheme is a commutative group scheme under tensor product of line-bundle cl
 
 So it is an abelian variety, the **Jacobian** `jacobian f : AbelianVariety k` of the curve. Its
 underlying group scheme is `Pic⁰_{X/k}` itself (`jacobian_toOver`, `commGrpMk_jacobian_toOver`), so
-the Jacobian represents the degree-zero Picard sheaf through `picardComponentZeroRepresentableBy`,
-and over every field `K / k` where the curve has a rational point its `K`-points are the
-degree-zero line-bundle classes on `X_K` (`picardComponentZeroToLineBundleClassOfSection`). No
-rational point of `X` enters the definition.
+the Jacobian represents the degree-zero Picard sheaf (`jacobianRepresentableBy`, and
+`jacobianMulRepresentableBy` for the sheaf written multiplicatively), and over every field `K / k`
+where the curve has a rational point its `K`-points are the degree-zero line-bundle classes on
+`X_K` (`picardComponentZeroToLineBundleClassOfSection`). No rational point of `X` enters the
+definition.
 
 * **Base change.** For a field extension `K / k`, the Jacobian of the base-changed curve `X_K` is
   the base change of the Jacobian of `X` (`jacobianBaseChangeIso`), through the isomorphism
@@ -118,6 +119,44 @@ line-bundle classes of degree zero: the two are the same commutative group objec
 theorem commGrpMk_jacobian_toOver :
     CommGrp.mk (jacobian f).toOver = CommGrp.mk (picardComponent f 0) :=
   (rfl)
+
+/-- **The Jacobian represents `Pic⁰_{X/k}`**: morphisms `T ⟶ jacobian f` of schemes over `k` are the
+sections over `T` of the degree-zero Picard fppf sheaf. This is the representation
+`picardComponentZeroRepresentableBy` of the underlying scheme `picardComponent f 0`. -/
+def jacobianRepresentableBy :
+    ((relativePicardDegreeZeroFppfSheaf f).obj ⋙
+      forget AddCommGrpCat).RepresentableBy (jacobian f).toOver :=
+  picardComponentZeroRepresentableBy f
+
+-- Not `@[simp]`: `simp` rewrites the type of the represented sections by `Functor.comp_obj`, after
+-- which the left-hand side no longer matches (the `simpNF` linter rejects the attribute), like the
+-- `(picardComponentRepresentableBy f d).homEquiv` lemmas in `ComponentTorsor/Basic.lean`.
+/-- A point of the Jacobian represents the section of `Pic⁰_{X/k}` that it represents as a point of
+`picardComponent f 0`, through the transport `jacobian_toOver`. -/
+theorem jacobianRepresentableBy_homEquiv {T : Over (Spec (.of k))}
+    (φ : T ⟶ (jacobian f).toOver) :
+    (jacobianRepresentableBy f).homEquiv φ =
+      (picardComponentZeroRepresentableBy f).homEquiv (φ ≫ eqToHom (jacobian_toOver f)) :=
+  -- `jacobian_toOver` holds by `rfl`, so its `eqToHom` is the identity.
+  congrArg _ (Category.comp_id φ).symm
+
+/-- The representation of the degree-zero Picard sheaf, written multiplicatively, by the Jacobian:
+the group law of the Jacobian is tensor product of line-bundle classes of degree zero. This is the
+representation `picardComponentZeroMulRepresentableBy` of `picardComponent f 0`. -/
+def jacobianMulRepresentableBy :
+    (((relativePicardDegreeZeroFppfSheaf f).obj ⋙ AddCommGrpCat.toCommGrp) ⋙
+      forget CommGrpCat).RepresentableBy (jacobian f).toOver :=
+  picardComponentZeroMulRepresentableBy f
+
+-- Not `@[simp]`, for the same reason as `jacobianRepresentableBy_homEquiv`.
+/-- A point of the Jacobian represents, multiplicatively, the section of `Pic⁰_{X/k}` that it
+represents as a point of `picardComponent f 0`, through the transport `jacobian_toOver`. -/
+theorem jacobianMulRepresentableBy_homEquiv {T : Over (Spec (.of k))}
+    (φ : T ⟶ (jacobian f).toOver) :
+    (jacobianMulRepresentableBy f).homEquiv φ =
+      (picardComponentZeroMulRepresentableBy f).homEquiv (φ ≫ eqToHom (jacobian_toOver f)) :=
+  -- `jacobian_toOver` holds by `rfl`, so its `eqToHom` is the identity.
+  congrArg _ (Category.comp_id φ).symm
 
 section BaseChange
 
