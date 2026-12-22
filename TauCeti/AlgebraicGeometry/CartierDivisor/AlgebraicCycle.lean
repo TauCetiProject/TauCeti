@@ -26,6 +26,11 @@ point, and the orders of that equation have locally finite support. In contrast 
   Cartier divisor of `f` is the principal cycle `div f`;
 * `Scheme.CartierDivisor.toAlgebraicCycle_toWeilDivisor`: on a Noetherian scheme it is the cycle of
   the associated Weil divisor.
+
+## References
+
+* W. Fulton, *Intersection Theory*, 2nd ed., §2.1.
+* [The Stacks Project, Section 42.24](https://stacks.math.columbia.edu/tag/02SI).
 -/
 
 public section
@@ -82,11 +87,10 @@ noncomputable def toAlgebraicCycle : CartierDivisor X →+ AlgebraicCycle X ℤ 
     ext x
     obtain ⟨f, hf⟩ := D.exists_isLocalEquationAt x
     obtain ⟨g, hg⟩ := E.exists_isLocalEquationAt x
+    rw [Function.locallyFinsuppWithin.coe_add, Pi.add_apply]
     refine (cycleCoeff_eq_ord (hf.mul hg)).trans ?_
-    rw [Units.val_mul, X.ord_mul f.ne_zero g.ne_zero, ← cycleCoeff_eq_ord hf,
-      ← cycleCoeff_eq_ord hg]
-    -- Both sides are the sum of the two coefficient functions at `x`.
-    rfl
+    rw [Units.val_mul, X.ord_mul f.ne_zero g.ne_zero]
+    exact (congrArg₂ (· + ·) (cycleCoeff_eq_ord hf) (cycleCoeff_eq_ord hg)).symm
 
 /-- The coefficient of the cycle of a Cartier divisor at a point is the order there of any local
 equation. -/
@@ -131,9 +135,8 @@ theorem toAlgebraicCycle_toWeilDivisor [IsNoetherian X] (D : CartierDivisor X) :
     SchemeWeilDivisor.toAlgebraicCycle D.toWeilDivisor = D.toAlgebraicCycle := by
   ext x
   by_cases hx : coheight x = 1
-  · rw [SchemeWeilDivisor.toAlgebraicCycle_apply _ ⟨x, hx⟩, D.toAlgebraicCycle_apply ⟨x, hx⟩]
-    -- The coefficient `coeff D x` of a Weil divisor is by definition its value `D x`.
-    exact D.coeff_toWeilDivisor ⟨x, hx⟩
+  · rw [SchemeWeilDivisor.toAlgebraicCycle_apply _ ⟨x, hx⟩, D.toAlgebraicCycle_apply ⟨x, hx⟩,
+      ← WeilDivisor.coeff_eq_apply, coeff_toWeilDivisor]
   · rw [SchemeWeilDivisor.toAlgebraicCycle_apply_of_coheight_ne_one _ _ hx,
       D.toAlgebraicCycle_apply_of_coheight_ne_one hx]
 

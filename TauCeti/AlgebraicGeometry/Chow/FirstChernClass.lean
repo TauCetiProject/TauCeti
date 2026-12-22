@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Chow.TopDimension
 
 /-!
 # The first Chern class of a line bundle on cycles
@@ -38,6 +38,11 @@ cycles. Another choice changes this by `Σ_v α(v) div(r_v)`, which is one ratio
   restrictions of `L`;
 * `Chow.cyclesC1_single`: `c₁(L) ∩ n[closure {v}] = n [D]` for any Cartier divisor `D` on
   the closure of `v` representing the restriction of `L`.
+
+## References
+
+* W. Fulton, *Intersection Theory*, 2nd ed., §2.5.
+* [The Stacks Project, Section 42.25](https://stacks.math.columbia.edu/tag/02SN).
 -/
 
 public section
@@ -47,7 +52,51 @@ open AlgebraicGeometry.Scheme.IdealSheafData
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.Chow
+namespace TauCeti.AlgebraicGeometry
+
+namespace Scheme.CartierDivisor
+
+open Chow
+
+variable {X : Scheme.{u}} [IsLocallyNoetherian X]
+  (κ : Type u) [Field κ] [X.Over (Spec (.of κ))] [LocallyOfFiniteType (X ↘ Spec (.of κ))]
+
+include κ in
+/-- Over a field, the cycle of a Cartier divisor on an integral scheme of dimension `k + 1` is a
+`k`-cycle. -/
+theorem toAlgebraicCycle_mem_cyclesOfDimension [IsIntegral X] (D : CartierDivisor X) {k : ℤ}
+    (hX : genericPoint X ∈ pointsOfDimension X (k + 1)) :
+    D.toAlgebraicCycle ∈ cyclesOfDimension X k := by
+  obtain ⟨m, hm, hmk⟩ := mem_pointsOfDimension.mp hX
+  have hdim : topologicalKrullDim X = m := by
+    rw [← coheight_add_height_eq_topologicalKrullDim κ (genericPoint X),
+      coheight_eq_zero.mpr (Scheme.isMax_iff_eq_genericPoint.mpr rfl), hm]
+    simp
+  obtain rfl : k = m - 1 := by omega
+  exact mem_cyclesOfDimension_iff.mpr fun x hx ↦
+    (coheight_eq_one_iff_mem_pointsOfDimension κ hdim).mp
+      (D.isWeilDivisor_toAlgebraicCycle.coheight_eq_one hx)
+
+include κ in
+/-- Over a field, the cycle of a Cartier divisor on the closure of a point of dimension `k + 1` is a
+`k`-cycle. -/
+theorem toAlgebraicCycle_mem_cyclesOfDimension_of_mem_pointsOfDimension {v : X}
+    (D : CartierDivisor (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme)
+    {k : ℤ} (hv : v ∈ pointsOfDimension X (k + 1)) :
+    D.toAlgebraicCycle ∈
+      cyclesOfDimension (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme k := by
+  let i := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
+  let : (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.Over (Spec (.of κ)) :=
+    ⟨i ≫ X ↘ Spec (.of κ)⟩
+  have : LocallyOfFiniteType
+      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme ↘ Spec (.of κ)) :=
+    inferInstanceAs (LocallyOfFiniteType (i ≫ X ↘ Spec (.of κ)))
+  exact D.toAlgebraicCycle_mem_cyclesOfDimension κ
+    (genericPoint_subscheme_vanishingIdeal_closure_mem_pointsOfDimension hv)
+
+end Scheme.CartierDivisor
+
+namespace Chow
 
 variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 
@@ -92,20 +141,12 @@ theorem cartierIntersection_single [DecidableEq X] (v : X) (n : ℤ) :
 /-- The intersection with a family of Cartier divisors is additive in the family. -/
 theorem cartierIntersection_add :
     cartierIntersection (D + E) = cartierIntersection D + cartierIntersection E := by
-  ext α x
-  have hD := Function.locallyFinsupp.finite_support_apply _
-    (Function.locallyFinsupp.locallyFinite_support_zsmul _
-      (support_map_toAlgebraicCycle_subset D) α) x
-  have hE := Function.locallyFinsupp.finite_support_apply _
-    (Function.locallyFinsupp.locallyFinite_support_zsmul _
-      (support_map_toAlgebraicCycle_subset E) α) x
-  simp only [Function.locallyFinsuppWithin.coe_zsmul, Pi.smul_apply] at hD hE
-  rw [add_apply, Function.locallyFinsuppWithin.coe_add, Pi.add_apply,
-    cartierIntersection_apply, cartierIntersection_apply, cartierIntersection_apply,
-    ← finsum_add_distrib hD hE]
-  refine finsum_congr fun v ↦ ?_
-  rw [Pi.add_apply, map_add, AlgebraicCycle.map_add, Function.locallyFinsuppWithin.coe_add,
-    Pi.add_apply, smul_add]
+  rw [cartierIntersection, cartierIntersection, cartierIntersection,
+    ← Function.locallyFinsupp.linearCombination_add _ _ _ _ fun v ↦ by
+      rw [← AlgebraicCycle.map_add, ← map_add]
+      exact support_map_toAlgebraicCycle_subset (D + E) v]
+  congr 1
+  exact funext fun v ↦ by rw [Pi.add_apply, map_add, AlgebraicCycle.map_add]
 
 /-- The intersection with a family of Cartier divisors, bundled as an additive map in the
 family. -/
@@ -132,15 +173,6 @@ theorem cartierIntersection_congr {α : AlgebraicCycle X ℤ} (h : ∀ v ∈ α.
   · rw [hv, zero_smul, zero_smul]
   · rw [h v hv]
 
-omit [IsLocallyNoetherian X] in
-/-- The generic point of the closure of a point of dimension `d` has dimension `d`. -/
-private lemma genericPoint_mem_pointsOfDimension {d : ℤ} {v : X} (hv : v ∈ pointsOfDimension X d) :
-    genericPoint (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme ∈
-      pointsOfDimension (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme d := by
-  rwa [mem_pointsOfDimension,
-    ← (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.height_apply_eq_height,
-    subschemeι_genericPoint_vanishingIdeal_closure_singleton, ← mem_pointsOfDimension]
-
 /-- The family of the closures of the points of the support of a `(k + 1)`-cycle `α`, with the
 rational functions `r_v ^ α(v)`. -/
 private noncomputable def ratEquivFamilyOfSupport {k : ℤ} (α : cyclesOfDimension X (k + 1))
@@ -150,7 +182,8 @@ private noncomputable def ratEquivFamilyOfSupport {k : ℤ} (α : cyclesOfDimens
   W v := (vanishingIdeal ⟨closure {v.val}, isClosed_closure⟩).subscheme
   i v := (vanishingIdeal ⟨closure {v.val}, isClosed_closure⟩).subschemeι
   genericPoint_mem v :=
-    genericPoint_mem_pointsOfDimension (mem_cyclesOfDimension_iff.mp α.property v.property)
+    genericPoint_subscheme_vanishingIdeal_closure_mem_pointsOfDimension
+      (mem_cyclesOfDimension_iff.mp α.property v.property)
   r v := r v ^ (α : AlgebraicCycle X ℤ) v
   locallyFinite := by
     have h := ((α : AlgebraicCycle X ℤ).locallyFiniteSupport.locallyFinite_support).closure
@@ -205,38 +238,6 @@ section Field
 variable (κ : Type u) [Field κ] [X.Over (Spec (.of κ))] [LocallyOfFiniteType (X ↘ Spec (.of κ))]
 
 include κ in
-/-- Over a field, the cycle of a Cartier divisor on an integral scheme of dimension `k + 1` is a
-`k`-cycle. -/
-theorem toAlgebraicCycle_mem_cyclesOfDimension [IsIntegral X] {k : ℤ}
-    (hX : genericPoint X ∈ pointsOfDimension X (k + 1)) (D : Scheme.CartierDivisor X) :
-    D.toAlgebraicCycle ∈ cyclesOfDimension X k := by
-  obtain ⟨m, hm, hmk⟩ := mem_pointsOfDimension.mp hX
-  have hdim : topologicalKrullDim X = m := by
-    rw [← coheight_add_height_eq_topologicalKrullDim κ (genericPoint X),
-      coheight_eq_zero.mpr (Scheme.isMax_iff_eq_genericPoint.mpr rfl), hm]
-    simp
-  obtain rfl : k = m - 1 := by omega
-  exact mem_cyclesOfDimension_iff.mpr fun x hx ↦
-    (coheight_eq_one_iff_mem_pointsOfDimension κ hdim).mp
-      (D.isWeilDivisor_toAlgebraicCycle.coheight_eq_one hx)
-
-include κ in
-/-- Over a field, the cycle of a Cartier divisor on the closure of a point of dimension `k + 1` is a
-`k`-cycle. -/
-theorem toAlgebraicCycle_mem_cyclesOfDimension_of_mem_pointsOfDimension {k : ℤ} {v : X}
-    (hv : v ∈ pointsOfDimension X (k + 1))
-    (D : Scheme.CartierDivisor (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme) :
-    D.toAlgebraicCycle ∈
-      cyclesOfDimension (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme k := by
-  let i := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
-  let : (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.Over (Spec (.of κ)) :=
-    ⟨i ≫ X ↘ Spec (.of κ)⟩
-  have : LocallyOfFiniteType
-      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme ↘ Spec (.of κ)) :=
-    inferInstanceAs (LocallyOfFiniteType (i ≫ X ↘ Spec (.of κ)))
-  exact toAlgebraicCycle_mem_cyclesOfDimension κ (genericPoint_mem_pointsOfDimension hv) D
-
-include κ in
 /-- Over a field, the intersection of a `(k + 1)`-cycle with a family of Cartier divisors is a
 `k`-cycle. -/
 theorem cartierIntersection_mem_cyclesOfDimension {k : ℤ}
@@ -247,8 +248,8 @@ theorem cartierIntersection_mem_cyclesOfDimension {k : ℤ}
     (Function.locallyFinsupp.support_linearCombination_subset _ _ α).trans <|
       Set.iUnion₂_subset fun v hv ↦ by
         have h := (cyclesPushforward (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
-          ⟨_, toAlgebraicCycle_mem_cyclesOfDimension_of_mem_pointsOfDimension κ
-            (mem_cyclesOfDimension_iff.mp hα hv) (D v)⟩).property
+          ⟨_, (D v).toAlgebraicCycle_mem_cyclesOfDimension_of_mem_pointsOfDimension κ
+            (mem_cyclesOfDimension_iff.mp hα hv)⟩).property
         rw [coe_cyclesPushforward] at h
         exact mem_cyclesOfDimension_iff.mp h
 
@@ -289,7 +290,8 @@ theorem cycleClass_cyclesCartierIntersection_congr {k : ℤ}
 /-- **The first Chern class on cycles**: the operation `c₁(L) ∩ - : Z_{k+1}(X) →+ CH_k(X)` of a line
 bundle class on a scheme locally of finite type over a field. It sends `[closure {v}]` to the class
 of the cycle of any Cartier divisor on the closure of `v` whose line bundle is the restriction of
-`L`, and is extended to locally finite sums. -/
+`L`, and is extended to locally finite sums (Fulton, *Intersection Theory*, §2.5;
+[Stacks, Section 42.25](https://stacks.math.columbia.edu/tag/02SN)). -/
 noncomputable def cyclesC1 (k : ℤ) (a : LineBundleClass X) :
     cyclesOfDimension X (k + 1) →+ ChowGroup X k :=
   cycleClass.comp <| cyclesCartierIntersection κ k fun v ↦
@@ -298,7 +300,8 @@ noncomputable def cyclesC1 (k : ℤ) (a : LineBundleClass X) :
 
 /-- **Independence of the Cartier divisors.** `c₁(L) ∩ α` is the class of `Σ_v α(v) [D_v]` for any
 Cartier divisors `D_v` representing the restrictions of `L` to the closures of the points of the
-support of `α`. -/
+support of `α` (Fulton, *Intersection Theory*, §2.5;
+[Stacks, Section 42.25](https://stacks.math.columbia.edu/tag/02SN)). -/
 theorem cyclesC1_eq_cycleClass {k : ℤ} {a : LineBundleClass X} {α : cyclesOfDimension X (k + 1)}
     {D : ∀ v : X,
       Scheme.CartierDivisor (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme}
@@ -320,7 +323,7 @@ theorem cyclesC1_single [DecidableEq X] {k : ℤ} {a : LineBundleClass X} {v : X
         ⟨Function.locallyFinsuppWithin.single v n, single_mem_cyclesOfDimension hv n⟩ =
       n • ChowGroup.pushforward (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
         (cycleClass ⟨D.toAlgebraicCycle,
-          toAlgebraicCycle_mem_cyclesOfDimension_of_mem_pointsOfDimension κ hv D⟩) := by
+          D.toAlgebraicCycle_mem_cyclesOfDimension_of_mem_pointsOfDimension κ hv⟩) := by
   have hsupp (w : X)
       (hw : w ∈ (Function.locallyFinsuppWithin.single v n : AlgebraicCycle X ℤ).support) :
       w = v := by
@@ -376,4 +379,6 @@ theorem cyclesC1_inv (k : ℤ) (a : LineBundleClass X) : cyclesC1 κ k a⁻¹ = 
 
 end Field
 
-end TauCeti.AlgebraicGeometry.Chow
+end Chow
+
+end TauCeti.AlgebraicGeometry
