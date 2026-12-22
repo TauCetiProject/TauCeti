@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.TensorProduct
 import TauCeti.Algebra.Coalgebra.Subcomodule.Multiplication
+import TauCeti.LinearAlgebra.LinearMap.Coprod
 
 /-!
 # The Clebsch–Gordan sequence of the binary forms
@@ -46,6 +47,8 @@ exactness in the middle, and injectivity follows by comparing ranks:
 * `TauCeti.SpecialLinear.binaryFormsMulHom`: multiplication `R_a ⊗ R_b → R_(a+b)`.
 * `TauCeti.SpecialLinear.binaryFormsDetMulHom`: multiplication by the determinant,
   `R_a ⊗ R_b → R_(a+1) ⊗ R_(b+1)`.
+* `TauCeti.SpecialLinear.binaryFormsMulHom_monomial`,
+  `TauCeti.SpecialLinear.binaryFormsDetMulHom_monomial`: the two maps on monomials.
 * `TauCeti.SpecialLinear.binaryFormsMulHom_surjective`,
   `TauCeti.SpecialLinear.binaryFormsDetMulHom_injective` and
   `TauCeti.SpecialLinear.exact_binaryFormsDetMulHom_binaryFormsMulHom`: the sequence is exact.
@@ -78,9 +81,13 @@ private noncomputable abbrev tensorIncl (a b : ℕ) :
       (MvPolynomial (Fin 2) R ⊗[R] MvPolynomial (Fin 2) R) :=
   Comodule.Hom.tensorMap (Subcomodule.subtype _) (Subcomodule.subtype _)
 
-private theorem tensorIncl_injective : Function.Injective (tensorIncl (R := R) a b) :=
-  TensorProduct.map_injective_of_flat_flat _ _ (Subcomodule.subtype_injective _)
-    (Subcomodule.subtype_injective _)
+private theorem tensorIncl_injective : Function.Injective (tensorIncl (R := R) a b) := by
+  rw [tensorIncl, ← Comodule.Hom.coe_toLinearMap, Comodule.Hom.tensorMap_toLinearMap]
+  refine TensorProduct.map_injective_of_flat_flat _ _ ?_ ?_
+  · rw [Comodule.Hom.coe_toLinearMap]
+    exact Subcomodule.subtype_injective _
+  · rw [Comodule.Hom.coe_toLinearMap]
+    exact Subcomodule.subtype_injective _
 
 variable (R) in
 /-- The determinant `x ⊗ y - y ⊗ x`. -/
@@ -150,11 +157,16 @@ theorem coe_binaryFormsMulHom_tmul (p : binaryForms R a) (q : binaryForms R b) :
 private theorem coe_binaryFormsMulHom (t : binaryForms R a ⊗[R] binaryForms R b) :
     (binaryFormsMulHom R a b t : MvPolynomial (Fin 2) R) =
       Algebra.TensorProduct.lmul' R (tensorIncl a b t) := by
-  induction t with
-  | add s t hs ht => rw [map_add, map_add, map_add, ← hs, ← ht, AddMemClass.coe_add]
-  | tmul p q =>
-    rw [coe_binaryFormsMulHom_tmul, Comodule.Hom.tensorMap_tmul, Subcomodule.subtype_apply,
-      Subcomodule.subtype_apply, Algebra.TensorProduct.lmul'_apply_tmul]
+  let _ := polynomialComoduleAlgebra R 2
+  have h := congrArg Subtype.val (LinearMap.congr_fun (Subcomodule.mulHom_toLinearMap
+    (binaryForms R a) (binaryForms R b) (binaryForms R (a + b)) fun p q ↦ mem_binaryForms.mpr
+      ((mem_binaryForms.mp p.property).mul (mem_binaryForms.mp q.property))) t)
+  rw [Comodule.Hom.tensorMap_apply, Subcomodule.subtype_toLinearMap,
+    Subcomodule.subtype_toLinearMap]
+  -- `Algebra.TensorProduct.lmul'` and `TensorProduct.mapIncl` are by definition the multiplication
+  -- and the tensor product of the two inclusions.
+  exact h.trans (LinearMap.congr_fun (Submodule.mulMap_eq_mul'_comp_mapIncl
+    (binaryForms R a).toSubmodule (binaryForms R b).toSubmodule) t)
 
 variable (R a b) in
 /-- **Multiplication by the determinant** `x ⊗ y - y ⊗ x`, as a morphism of representations
@@ -194,9 +206,22 @@ theorem tensorMap_subtype_binaryFormsDetMulHom_tmul (p : binaryForms R a) (q : b
   rw [tensorMap_subtype_binaryFormsDetMulHom, ← polynomialDetMul_apply,
     polynomialDetMul_tensorIncl_tmul]
 
+/-- The rule `TauCeti.SpecialLinear.tensorMap_subtype_binaryFormsDetMulHom_tmul`, with the left side
+in the form to which `simp` reduces it. -/
+@[simp]
+theorem map_subtype_binaryFormsDetMulHom_tmul (p : binaryForms R a) (q : binaryForms R b) :
+    TensorProduct.map (SMulMemClass.subtype (binaryForms R (a + 1)))
+        (SMulMemClass.subtype (binaryForms R (b + 1))) (binaryFormsDetMulHom R a b (p ⊗ₜ[R] q)) =
+      (X 0 * (p : MvPolynomial (Fin 2) R)) ⊗ₜ[R] (X 1 * (q : MvPolynomial (Fin 2) R)) -
+        (X 1 * (p : MvPolynomial (Fin 2) R)) ⊗ₜ[R] (X 0 * (q : MvPolynomial (Fin 2) R)) := by
+  have h := tensorMap_subtype_binaryFormsDetMulHom_tmul p q
+  rwa [Comodule.Hom.tensorMap_apply, Subcomodule.subtype_toLinearMap,
+    Subcomodule.subtype_toLinearMap] at h
+
 /-! ### The maps on monomials -/
 
-private theorem binaryFormsMulHom_monomial {i j : ℕ} (hi : i ≤ a) (hj : j ≤ b) :
+/-- Multiplication sends `xᵃ⁻ⁱ yⁱ ⊗ xᵇ⁻ʲ yʲ` to `xᵃ⁺ᵇ⁻ⁱ⁻ʲ yⁱ⁺ʲ`. -/
+theorem binaryFormsMulHom_monomial {i j : ℕ} (hi : i ≤ a) (hj : j ≤ b) :
     binaryFormsMulHom R a b (binaryFormsMonomial R a i ⊗ₜ[R] binaryFormsMonomial R b j) =
       binaryFormsMonomial R (a + b) (i + j) := by
   refine Subtype.ext ?_
@@ -228,8 +253,17 @@ private theorem binaryFormsDetMulHom_monomial_add {i j : ℕ} (hi : i ≤ a) (hj
     ← coordMul_one_monomial hj, ← coordMul_one_monomial hi, ← coordMul_zero_monomial hj,
     tensorIncl_coordMul, tensorIncl_coordMul, sub_add_cancel]
 
-/-- The tensor of monomials of degrees `a` and `b` whose product is `x ^ (a + b - m) * y ^ m` and in
-which the first is `x ^ a` or the second is `y ^ b`. -/
+/-- Multiplication by the determinant, on tensors of monomials: it sends `xᵃ⁻ⁱ yⁱ ⊗ xᵇ⁻ʲ yʲ` to
+`xᵃ⁺¹⁻ⁱ yⁱ ⊗ xᵇ⁻ʲ yʲ⁺¹ - xᵃ⁻ⁱ yⁱ⁺¹ ⊗ xᵇ⁺¹⁻ʲ yʲ`. -/
+theorem binaryFormsDetMulHom_monomial {i j : ℕ} (hi : i ≤ a) (hj : j ≤ b) :
+    binaryFormsDetMulHom R a b (binaryFormsMonomial R a i ⊗ₜ[R] binaryFormsMonomial R b j) =
+      binaryFormsMonomial R (a + 1) i ⊗ₜ[R] binaryFormsMonomial R (b + 1) (j + 1) -
+        binaryFormsMonomial R (a + 1) (i + 1) ⊗ₜ[R] binaryFormsMonomial R (b + 1) j :=
+  eq_sub_of_add_eq (binaryFormsDetMulHom_monomial_add hi hj)
+
+/-- For `m ≤ a + b`, the tensor of monomials of degrees `a` and `b` whose product is
+`x ^ (a + b - m) * y ^ m` and in which the first is `x ^ a` or the second is `y ^ b`. For
+`a + b < m` it is zero. -/
 private noncomputable def standardTensor (a b m : ℕ) : binaryForms R a ⊗[R] binaryForms R b :=
   binaryFormsMonomial R a (m - b) ⊗ₜ[R] binaryFormsMonomial R b (min m b)
 
@@ -238,20 +272,13 @@ variable (R a b) in
 `standardTensor a b m`. -/
 private noncomputable def mulSection :
     binaryForms R (a + b) →ₗ[R] binaryForms R a ⊗[R] binaryForms R b :=
-  ∑ m ∈ Finset.range (a + b + 1),
-    ((MvPolynomial.lcoeff R (Finsupp.single 0 (a + b - m) + Finsupp.single 1 m)).comp
-      (SMulMemClass.subtype (binaryForms R (a + b)))).smulRight (standardTensor a b m)
+  (binaryFormsMonomialBasis R (a + b)).constr R fun i ↦ standardTensor a b (a + b - i)
 
 private theorem mulSection_monomial {m : ℕ} (hm : m ≤ a + b) :
     mulSection R a b (binaryFormsMonomial R (a + b) m) = standardTensor a b m := by
-  rw [mulSection, LinearMap.sum_apply, Finset.sum_eq_single m]
-  · rw [LinearMap.smulRight_apply, lcoeff_comp_subtype_binaryFormsMonomial (by omega) hm,
-      ite_eq_left rfl, one_smul]
-  · intro l hl hne
-    have hl' : l ≤ a + b := Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)
-    rw [LinearMap.smulRight_apply, lcoeff_comp_subtype_binaryFormsMonomial (by omega) hm,
-      ite_eq_right hne.symm, zero_smul]
-  · exact fun h ↦ (h (Finset.mem_range.mpr (Nat.lt_succ_of_le hm))).elim
+  have h := (binaryFormsMonomialBasis R (a + b)).constr_basis R
+    (fun i ↦ standardTensor (R := R) a b (a + b - i)) ⟨a + b - m, by omega⟩
+  rwa [binaryFormsMonomialBasis_apply, Nat.sub_sub_self hm] at h
 
 private theorem binaryFormsMulHom_mulSection (f : binaryForms R (a + b)) :
     binaryFormsMulHom R a b (mulSection R a b f) = f := by
@@ -310,28 +337,25 @@ private theorem exists_add_standardTensor_eq (i : ℕ) : ∀ j, i ≤ a + 1 → 
 private theorem exists_add_mulSection_eq (t : binaryForms R (a + 1) ⊗[R] binaryForms R (b + 1)) :
     ∃ s, binaryFormsDetMulHom R a b s +
       mulSection R (a + 1) (b + 1) (binaryFormsMulHom R (a + 1) (b + 1) t) = t := by
-  let S : Submodule R (binaryForms R (a + 1) ⊗[R] binaryForms R (b + 1)) :=
-    { carrier := {t | ∃ s, binaryFormsDetMulHom R a b s +
-        mulSection R (a + 1) (b + 1) (binaryFormsMulHom R (a + 1) (b + 1) t) = t}
-      zero_mem' := ⟨0, by simp only [map_zero, add_zero]⟩
-      add_mem' := by
-        rintro t t' ⟨s, hs⟩ ⟨s', hs'⟩
-        refine ⟨s + s', ?_⟩
-        rw [map_add, map_add, map_add, add_add_add_comm, hs, hs']
-      smul_mem' := by
-        rintro r t ⟨s, hs⟩
-        refine ⟨r • s, ?_⟩
-        rw [map_smul, map_smul, map_smul, ← smul_add, hs] }
-  suffices h : ⊤ ≤ S from h (Submodule.mem_top (x := t))
-  rw [← TensorProduct.map₂_mk_top_top_eq_top, ← span_binaryFormsMonomial R (a + 1),
-    ← span_binaryFormsMonomial R (b + 1), Submodule.map₂_span_span, Submodule.span_le]
-  rintro _ ⟨_, ⟨i, hi, rfl⟩, _, ⟨j, hj, rfl⟩, rfl⟩
-  have hi' : i ≤ a + 1 := hi
-  have hj' : j ≤ b + 1 := hj
-  obtain ⟨s, hs⟩ := exists_add_standardTensor_eq (R := R) i j hi' hj'
+  -- The multiples of the determinant and the values of the section span everything, because their
+  -- span contains the tensors of monomials.
+  have h : LinearMap.range ((binaryFormsDetMulHom R a b).toLinearMap.coprod
+      (mulSection R (a + 1) (b + 1))) = ⊤ := by
+    refine (Submodule.eq_top_iff_forall_basis_mem
+      ((binaryFormsMonomialBasis R (a + 1)).tensorProduct
+        (binaryFormsMonomialBasis R (b + 1)))).mpr fun ⟨i, j⟩ ↦ ?_
+    have hi : a + 1 - (i : ℕ) ≤ a + 1 := Nat.sub_le _ _
+    have hj : b + 1 - (j : ℕ) ≤ b + 1 := Nat.sub_le _ _
+    obtain ⟨s, hs⟩ := exists_add_standardTensor_eq (R := R) _ _ hi hj
+    refine ⟨(s, binaryFormsMonomial R _ (a + 1 - i + (b + 1 - j))), ?_⟩
+    rw [LinearMap.coprod_apply, Comodule.Hom.coe_toLinearMap,
+      mulSection_monomial (add_le_add hi hj), hs, Module.Basis.tensorProduct_apply,
+      binaryFormsMonomialBasis_apply, binaryFormsMonomialBasis_apply]
+  obtain ⟨⟨s, f⟩, hs⟩ := LinearMap.range_eq_top.mp h t
+  rw [LinearMap.coprod_apply, Comodule.Hom.coe_toLinearMap] at hs
   refine ⟨s, ?_⟩
-  simp only [TensorProduct.mk_apply]
-  rw [binaryFormsMulHom_monomial hi' hj', mulSection_monomial (by omega), hs]
+  rw [← hs, map_add, binaryFormsMulHom_binaryFormsDetMulHom_apply_eq_zero, zero_add,
+    binaryFormsMulHom_mulSection]
 
 /-- **The Clebsch–Gordan sequence is exact in the middle.** Over every commutative ring, the kernel
 of the multiplication `R_(a+1) ⊗ R_(b+1) → R_(a+b+2)` of binary forms is the image of `R_a ⊗ R_b`
@@ -366,9 +390,11 @@ theorem binaryFormsDetMulHom_injective : Function.Injective (binaryFormsDetMulHo
       finrank_binaryForms, finrank_binaryForms, finrank_binaryForms, finrank_binaryForms,
       finrank_binaryForms]
     ring
-  intro s t hst
-  refine congrArg Prod.fst (hφ.injective (a₁ := (s, 0)) (a₂ := (t, 0)) ?_)
-  rw [LinearMap.coprod_apply, LinearMap.coprod_apply, Comodule.Hom.coe_toLinearMap, hst]
+  have h := (LinearMap.bijective_coprod_iff (M₁ := binaryForms R a ⊗[R] binaryForms R b)
+    (M₂ := binaryForms R (a + 1 + (b + 1)))
+    (M := binaryForms R (a + 1) ⊗[R] binaryForms R (b + 1))
+    (f := (binaryFormsDetMulHom R a b).toLinearMap) (g := mulSection R (a + 1) (b + 1))).mp hφ |>.1
+  rwa [Comodule.Hom.coe_toLinearMap] at h
 
 end SpecialLinear
 

@@ -86,12 +86,11 @@ noncomputable def mulHom (N P Q : Subcomodule R H A)
     Comodule.Hom.comp (ComoduleAlgebra.mulHom R H A)
       (Comodule.Hom.tensorMap (Subcomodule.subtype N) (Subcomodule.subtype P))
   have hambient : ambient.toLinearMap = Submodule.mulMap N.toSubmodule P.toSubmodule := by
-    apply TensorProduct.ext'
-    intro n p
-    simp only [Comodule.Hom.coe_toLinearMap, ambient, Comodule.Hom.comp_apply,
-      Comodule.Hom.tensorMap_tmul, Subcomodule.subtype_apply,
-      ComoduleAlgebra.mulHom_tmul]
-    erw [Submodule.mulMap_tmul]
+    rw [Submodule.mulMap_eq_mul'_comp_mapIncl]
+    simp only [ambient, Comodule.Hom.comp_toLinearMap, ComoduleAlgebra.mulHom_toLinearMap,
+      Comodule.Hom.tensorMap_toLinearMap, Subcomodule.subtype_toLinearMap]
+    -- `TensorProduct.mapIncl` is by definition the tensor product of the two inclusions.
+    rfl
   have hmem : ∀ x, ambient x ∈ Q := by
     intro x
     rw [← Comodule.Hom.coe_toLinearMap ambient, hambient]

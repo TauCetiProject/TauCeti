@@ -32,7 +32,8 @@ linearly reductive in characteristic zero. The rule follows by induction, starti
 
 ## Main results
 
-* `TauCeti.SpecialLinear.binaryFormsShortComplex_shortExact`: it is short exact, over every field.
+* `TauCeti.SpecialLinear.binaryFormsShortComplex_shortExact`: it is short exact, over every
+  commutative Noetherian ring.
 * `TauCeti.SpecialLinear.nonempty_tensor_binaryForms_succ_iso_biprod`:
   `R_(a+1) ⊗ R_(b+1) ≅ (R_a ⊗ R_b) ⊕ R_(a+b+2)`.
 * `TauCeti.SpecialLinear.nonempty_tensor_binaryForms_iso_biproduct`: the Clebsch–Gordan rule.
@@ -50,19 +51,22 @@ namespace TauCeti.SpecialLinear
 
 universe u
 
-variable (k : Type u) [Field k]
-
 attribute [local instance] polynomialComodule Comodule.tensor
 
-/-- The binary forms of degree `d` as an object of the category of finite-dimensional
+section CommRing
+
+variable (R : Type u) [CommRing R]
+
+/-- The binary forms of degree `d` as an object of the category of finitely generated
 representations of `SL₂`. -/
 private noncomputable abbrev binaryFormsObj (d : ℕ) :
-    FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2) :=
-  FGComoduleCat.of (binaryForms k d)
+    FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) :=
+  FGComoduleCat.of (binaryForms R d)
 
 /-- When one of the degrees is zero, multiplication of binary forms is an isomorphism. -/
 private theorem binaryFormsMulHom_bijective {a b : ℕ} (h : a = 0 ∨ b = 0) :
-    Function.Bijective (binaryFormsMulHom k a b) := by
+    Function.Bijective (binaryFormsMulHom R a b) := by
+  nontriviality R
   rw [← Comodule.Hom.coe_toLinearMap]
   refine OrzechProperty.bijective_of_surjective_of_finrank_le _
     (by rw [Comodule.Hom.coe_toLinearMap]; exact binaryFormsMulHom_surjective) (Eq.le ?_)
@@ -73,36 +77,40 @@ private theorem binaryFormsMulHom_bijective {a b : ℕ} (h : a = 0 ∨ b = 0) :
 the determinant and by multiplication. -/
 @[expose, simps]
 noncomputable def binaryFormsShortComplex (a b : ℕ) :
-    ShortComplex (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) where
-  X₁ := FGComoduleCat.of (binaryForms k a) ⊗ FGComoduleCat.of (binaryForms k b)
-  X₂ := FGComoduleCat.of (binaryForms k (a + 1)) ⊗ FGComoduleCat.of (binaryForms k (b + 1))
-  X₃ := FGComoduleCat.of (binaryForms k (a + 1 + (b + 1)))
-  f := FGComoduleCat.ofHom (binaryFormsDetMulHom k a b)
-  g := FGComoduleCat.ofHom (binaryFormsMulHom k (a + 1) (b + 1))
+    ShortComplex (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)) where
+  X₁ := FGComoduleCat.of (binaryForms R a) ⊗ FGComoduleCat.of (binaryForms R b)
+  X₂ := FGComoduleCat.of (binaryForms R (a + 1)) ⊗ FGComoduleCat.of (binaryForms R (b + 1))
+  X₃ := FGComoduleCat.of (binaryForms R (a + 1 + (b + 1)))
+  f := FGComoduleCat.ofHom (binaryFormsDetMulHom R a b)
+  g := FGComoduleCat.ofHom (binaryFormsMulHom R (a + 1) (b + 1))
   zero := ConcreteCategory.hom_ext _ _ fun t ↦ by
     rw [ConcreteCategory.comp_apply, FGComoduleCat.ofHom_apply, FGComoduleCat.ofHom_apply]
     exact (binaryFormsMulHom_binaryFormsDetMulHom_apply_eq_zero t).trans
-      (FGComoduleCat.zero_apply (M := binaryFormsObj k a ⊗ binaryFormsObj k b)
-        (N := binaryFormsObj k (a + 1 + (b + 1))) t).symm
+      (FGComoduleCat.zero_apply (M := binaryFormsObj R a ⊗ binaryFormsObj R b)
+        (N := binaryFormsObj R (a + 1 + (b + 1))) t).symm
 
 /-- The sequence `0 → R_a ⊗ R_b → R_(a+1) ⊗ R_(b+1) → R_(a+b+2) → 0` of representations of `SL₂` is
-exact, over every field. -/
-theorem binaryFormsShortComplex_shortExact (a b : ℕ) :
-    (binaryFormsShortComplex k a b).ShortExact := by
+exact, over every commutative Noetherian ring. The proof uses the kernels in the category of finite
+representations, which are available over a Noetherian ring. The maps are exact over every
+commutative ring, by `TauCeti.SpecialLinear.exact_binaryFormsDetMulHom_binaryFormsMulHom`. -/
+theorem binaryFormsShortComplex_shortExact [IsNoetherianRing R] (a b : ℕ) :
+    (binaryFormsShortComplex R a b).ShortExact := by
   -- `FGComoduleCat.ofHom f` applies as `f`, by definition.
-  have : Mono (binaryFormsShortComplex k a b).f :=
-    ConcreteCategory.mono_of_injective (FGComoduleCat.ofHom (binaryFormsDetMulHom k a b))
+  have : Mono (binaryFormsShortComplex R a b).f :=
+    ConcreteCategory.mono_of_injective (FGComoduleCat.ofHom (binaryFormsDetMulHom R a b))
       binaryFormsDetMulHom_injective
-  have : Epi (binaryFormsShortComplex k a b).g :=
-    ConcreteCategory.epi_of_surjective (FGComoduleCat.ofHom (binaryFormsMulHom k (a + 1) (b + 1)))
+  have : Epi (binaryFormsShortComplex R a b).g :=
+    ConcreteCategory.epi_of_surjective (FGComoduleCat.ofHom (binaryFormsMulHom R (a + 1) (b + 1)))
       binaryFormsMulHom_surjective
   refine { exact := ?_ }
   rw [← ShortComplex.exact_map_iff_of_faithful _
-    (forget₂ (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) (ModuleCat.{u} k)),
+    (forget₂ (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)) (ModuleCat.{u} R)),
     ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
   exact exact_binaryFormsDetMulHom_binaryFormsMulHom
 
-variable [CharZero k]
+end CommRing
+
+variable (k : Type u) [Field k] [CharZero k]
 
 /-- In characteristic zero, `R_(a+1) ⊗ R_(b+1)` is isomorphic to `(R_a ⊗ R_b) ⊕ R_(a+b+2)` as a
 representation of `SL₂`. -/

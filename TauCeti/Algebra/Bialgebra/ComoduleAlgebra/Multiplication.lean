@@ -52,6 +52,7 @@ theorem mulHom_toLinearMap : (mulHom R H A).toLinearMap = LinearMap.mul' R A := 
 
 /-- `mulHom` sends a pure tensor to the product of its factors. -/
 @[simp]
-theorem mulHom_tmul (a b : A) : mulHom R H A (a ⊗ₜ[R] b) = a * b := (rfl)
+theorem mulHom_tmul (a b : A) : mulHom R H A (a ⊗ₜ[R] b) = a * b := by
+  rw [← Comodule.Hom.coe_toLinearMap, mulHom_toLinearMap, LinearMap.mul'_apply]
 
 end TauCeti.ComoduleAlgebra

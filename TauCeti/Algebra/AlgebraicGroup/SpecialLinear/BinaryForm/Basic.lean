@@ -634,11 +634,8 @@ theorem binaryForms_le_of_X_zero_mul_X_one_mem
   · exact hx
 
 /-- The binary forms of degree `d` are a finitely generated module, over every commutative ring. -/
-instance instFiniteBinaryForms (d : ℕ) : Module.Finite R (binaryForms R d) := by
-  have : Module.Finite R (binaryForms R d).toSubmodule := by
-    rw [binaryForms_toSubmodule]
-    infer_instance
-  exact .equiv (binaryForms R d).toSubmoduleEquiv.symm
+instance instFiniteBinaryForms (d : ℕ) : Module.Finite R (binaryForms R d) :=
+  .of_basis (binaryFormsMonomialBasis R d)
 
 section Field
 
