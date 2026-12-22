@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Probability.IndependentSeries.ChaosMoments.Complex
 public import TauCeti.Probability.IndependentSeries.GaussianExpSquare
-import Mathlib.Analysis.Complex.OperatorNorm
-import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.Analysis.Normed.Module.Dual.Basic
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
+import TauCeti.Order.Filter.AtTopBot.Parity
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 import TauCeti.Probability.Distributions.Gaussian.Series
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Basic
 
 /-!
@@ -56,8 +58,9 @@ the same norm, the real supremum of variances is half of `σ²`.
 public section
 
 open MeasureTheory ProbabilityTheory Filter Real
-open TauCeti.Probability (partialSum partialSum_apply aestronglyMeasurable_partialSum
-  properComplexGaussianScalar map_re_im_properComplexGaussianScalar)
+open TauCeti.Probability (partialSum partialSum_apply partialSum_succ
+  aestronglyMeasurable_partialSum
+  properComplexGaussianScalar map_finTwo_sqrt_two_re_im_properComplexGaussianScalar)
 open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
@@ -85,26 +88,7 @@ private theorem sum_reIm_smul_vecReIm (z : ℂ) (v : E) :
   have h (t : ℝ) : √2 * t * (√2)⁻¹ = t := by field_simp
   simp only [reIm, vecReIm, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_fin_one, smul_smul, h]
-  conv_rhs => rw [← Complex.re_add_im z]
-  rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
-
-/-- The coordinates `√2 Re z` and `√2 Im z` of a standard circular Gaussian are independent real
-standard Gaussians. -/
-private theorem map_reIm_properComplexGaussianScalar :
-    properComplexGaussianScalar.map reIm = Measure.pi fun _ : Fin 2 ↦ gaussianReal 0 1 := by
-  have hs : (gaussianReal 0 (1 / 2)).map (√2 * ·) = gaussianReal 0 1 := by
-    rw [gaussianReal_map_const_mul, mul_zero]
-    congr 1
-    ext
-    simp [Real.sq_sqrt]
-  have hcomp : reIm = MeasurableEquiv.finTwoArrow.symm ∘ Prod.map (√2 * ·) (√2 * ·) ∘
-      fun z : ℂ ↦ (z.re, z.im) := by
-    funext z b
-    fin_cases b <;> simp [reIm]
-  rw [hcomp, ← Measure.map_map (by fun_prop) (by fun_prop), ← Measure.map_map (by fun_prop)
-    (by fun_prop), map_re_im_properComplexGaussianScalar, ← Measure.map_prod_map _ _
-    (by fun_prop) (by fun_prop), hs]
-  exact (MeasurePreserving.symm _ (measurePreserving_finTwoArrow (gaussianReal 0 1))).map_eq
+  exact Complex.re_smul_add_im_smul z v
 
 /-- The interleaved real coefficients `√2 Re γ₀, √2 Im γ₀, √2 Re γ₁, …` of a complex sequence. -/
 private noncomputable def realCoeff (a : ℕ → Ω → ℂ) (j : ℕ) (ω : Ω) : ℝ :=
@@ -114,20 +98,17 @@ private noncomputable def realCoeff (a : ℕ → Ω → ℂ) (j : ℕ) (ω : Ω)
 private noncomputable def realVec (x : ℕ → E) (j : ℕ) : E :=
   vecReIm (x (Nat.divModEquiv 2 j).1) (Nat.divModEquiv 2 j).2
 
-private theorem divModEquiv_two_apply (k : ℕ) (b : Fin 2) :
-    Nat.divModEquiv 2 (k * 2 + b) = (k, b) := by
-  simpa using (Nat.divModEquiv 2).apply_symm_apply (k, b)
-
 omit [MeasurableSpace Ω] in
 private theorem realCoeff_smul_realVec (x : ℕ → E) (k : ℕ) (b : Fin 2) (ω : Ω) :
     realCoeff a (k * 2 + b) ω • realVec x (k * 2 + b) = reIm (a k ω) b • vecReIm (x k) b := by
-  simp only [realCoeff, realVec, divModEquiv_two_apply]
+  rw [← Nat.divModEquiv_symm_apply 2 (k, b)]
+  simp only [realCoeff, realVec, Equiv.apply_symm_apply]
 
 private theorem hasLaw_realCoeff (ha : ∀ i, HasLaw (a i) properComplexGaussianScalar μ) (j : ℕ) :
-    HasLaw (realCoeff a j) (gaussianReal 0 1) μ :=
-  ((measurePreserving_eval (fun _ : Fin 2 ↦ gaussianReal 0 1) _).hasLaw.comp
-    ((HasLaw.mk measurable_reIm.aemeasurable map_reIm_properComplexGaussianScalar).comp
-      (ha _)))
+    HasLaw (realCoeff a j) (gaussianReal 0 1) μ := by
+  have hl := (HasLaw.mk measurable_reIm.aemeasurable
+    map_finTwo_sqrt_two_re_im_properComplexGaussianScalar).comp (ha (Nat.divModEquiv 2 j).1)
+  exact (TauCeti.Probability.hasLaw_pi_iff.mp hl).2 (Nat.divModEquiv 2 j).2
 
 private theorem iIndepFun_realCoeff (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) properComplexGaussianScalar μ) :
@@ -140,12 +121,9 @@ private theorem iIndepFun_realCoeff (hi : iIndepFun a μ)
   have h1 : iIndepFun (fun i ω ↦ reIm (a' i ω)) μ :=
     hi'.comp (fun _ ↦ reIm) fun _ ↦ measurable_reIm
   have h2 (i : ℕ) : iIndepFun (fun b ω ↦ reIm (a' i ω) b) μ := by
-    refine (iIndepFun_iff_map_fun_eq_pi_map fun b ↦
-      ((measurable_pi_apply b).comp (measurable_reIm.comp (ham i))).aemeasurable).2 ?_
     have hl := (HasLaw.mk measurable_reIm.aemeasurable
-      map_reIm_properComplexGaussianScalar).comp (ha' i)
-    refine hl.map_eq.trans (congrArg Measure.pi (funext fun b ↦ ?_))
-    exact ((measurePreserving_eval (fun _ : Fin 2 ↦ gaussianReal 0 1) b).hasLaw.comp hl).map_eq.symm
+      map_finTwo_sqrt_two_re_im_properComplexGaussianScalar).comp (ha' i)
+    exact (TauCeti.Probability.hasLaw_pi_iff.mp hl).1
   refine ((iIndepFun_uncurry' (X := fun i b ω ↦ reIm (a' i ω) b)
     (fun i b ↦ (measurable_pi_apply b).comp (measurable_reIm.comp (ham i))) h1 h2).precomp
       (Nat.divModEquiv 2).injective).congr fun j ↦ ?_
@@ -159,15 +137,12 @@ private theorem partialSum_realCoeff_mul_two (x : ℕ → E) (n : ℕ) :
     partialSum (fun j ω ↦ realCoeff a j ω • realVec x j) (n * 2) =
       partialSum (fun i ω ↦ a i ω • x i) n := by
   funext ω
-  induction n with
-  | zero => simp [partialSum_apply]
-  | succ n ih =>
-    have h0 := realCoeff_smul_realVec (a := a) x n 0 ω
-    have h1 := realCoeff_smul_realVec (a := a) x n 1 ω
-    simp only [Fin.val_zero, Fin.val_one, add_zero] at h0 h1
-    simp only [partialSum_apply] at ih ⊢
-    rw [show (n + 1) * 2 = n * 2 + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_succ, ih, h0, h1, add_assoc, ← sum_reIm_smul_vecReIm, Fin.sum_univ_two]
+  simp only [partialSum_apply]
+  rw [Nat.mul_comm n 2, Finset.sum_range_two_mul, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simpa only [Fin.sum_univ_two, ← realCoeff_smul_realVec (a := a) x k,
+    Fin.val_zero, Fin.val_one, add_zero, Nat.mul_comm 2 k] using
+    sum_reIm_smul_vecReIm (a k ω) (x k)
 
 omit [MeasurableSpace Ω] in
 /-- The odd partial sums of the interleaved real series differ from the even ones by a term
@@ -177,7 +152,7 @@ private theorem norm_partialSum_realCoeff_mul_two_add_one_sub_le (x : ℕ → E)
         partialSum (fun i ω ↦ a i ω • x i) n ω‖ ≤ ‖a n ω • x n‖ := by
   have h0 := realCoeff_smul_realVec (a := a) x n 0 ω
   simp only [Fin.val_zero, add_zero] at h0
-  rw [← partialSum_realCoeff_mul_two, partialSum_apply, partialSum_apply, Finset.sum_range_succ,
+  rw [← partialSum_realCoeff_mul_two, partialSum_succ,
     add_sub_cancel_left, h0, norm_smul, norm_smul]
   simp only [reIm, vecReIm, Matrix.cons_val_zero, norm_smul, Real.norm_eq_abs, abs_mul,
     abs_inv, abs_of_nonneg (Real.sqrt_nonneg 2)]
@@ -210,19 +185,18 @@ private theorem tendsto_eLpNorm_partialSum_realCoeff_sub (hi : iIndepFun a μ)
   have hG (m : ℕ) : AEStronglyMeasurable (G m) μ :=
     aestronglyMeasurable_partialSum fun j _ ↦
       (hasLaw_realCoeff ha j).aemeasurable.aestronglyMeasurable.smul_const _
-  -- Each real partial sum is within one circular term of a circular partial sum.
-  have hbound (m : ℕ) : eLpNorm (G m - S) 2 μ ≤
-      eLpNorm (A (m / 2) - S) 2 μ +
-        (eLpNorm (A (m / 2 + 1) - S) 2 μ + eLpNorm (A (m / 2) - S) 2 μ) := by
-    obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' m
-    · rw [show 2 * k / 2 = k by omega, mul_comm, show G (k * 2) = A k from
-        partialSum_realCoeff_mul_two x k]
-      exact le_self_add
-    rw [show (2 * k + 1) / 2 = k by omega, mul_comm]
-    have hT : eLpNorm (G (k * 2 + 1) - A k) 2 μ ≤ eLpNorm ((A (k + 1) - S) - (A k - S)) 2 μ := by
+  apply TauCeti.tendsto_of_tendsto_two_mul_of_tendsto_two_mul_add_one
+  · simpa only [G, A, Nat.mul_comm 2, partialSum_realCoeff_mul_two] using hconv
+  -- Each odd partial sum is within one circular term of an even partial sum.
+  have hbound (k : ℕ) : eLpNorm (G (2 * k + 1) - S) 2 μ ≤
+      eLpNorm (A k - S) 2 μ +
+        (eLpNorm (A (k + 1) - S) 2 μ + eLpNorm (A k - S) 2 μ) := by
+    rw [Nat.mul_comm 2 k]
+    have hT : eLpNorm (G (k * 2 + 1) - A k) 2 μ ≤
+        eLpNorm ((A (k + 1) - S) - (A k - S)) 2 μ := by
       refine eLpNorm_mono ((hG (k * 2 + 1)).sub (hA k)) fun ω ↦ ?_
       have hstep : A (k + 1) ω - A k ω = a k ω • x k := by
-        simp only [A, partialSum_apply, Finset.sum_range_succ, add_sub_cancel_left]
+        simp only [A, partialSum_succ, add_sub_cancel_left]
       simp only [Pi.sub_apply, sub_sub_sub_cancel_right, hstep]
       exact norm_partialSum_realCoeff_mul_two_add_one_sub_le x k ω
     calc eLpNorm (G (k * 2 + 1) - S) 2 μ
@@ -233,10 +207,9 @@ private theorem tendsto_eLpNorm_partialSum_realCoeff_sub (hi : iIndepFun a μ)
       _ ≤ _ := by
           gcongr
           exact hT.trans (eLpNorm_sub_le one_le_two)
-  have h0 := hconv.comp (Nat.tendsto_div_const_atTop two_ne_zero)
-  have h1 := hconv.comp ((tendsto_add_atTop_nat 1).comp (Nat.tendsto_div_const_atTop two_ne_zero))
+  have h1 := hconv.comp (tendsto_add_atTop_nat 1)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ ↦ bot_le) hbound
-  simpa using h0.add (h1.add h0)
+  simpa using hconv.add (h1.add hconv)
 
 end Convergence
 
@@ -292,49 +265,6 @@ private theorem integral_norm_sq_eq_two_mul_integral_re_sq (hi : iIndepFun a μ)
         integral_add hf2.re.integrable_sq hf2.im.integrable_sq
     _ = 2 * ∫ ω, (f (S ω)).re ^ 2 ∂μ := by rw [heq]; ring
 
-/-- If `𝔼 |f(S)|² = 2 𝔼 (Re f(S))²` for every complex functional `f`, then the supremum of the
-complex second moments over the unit ball of the complex dual is twice the supremum of the real
-second moments over the unit ball of the real dual. -/
-private theorem iSup_integral_norm_sq_eq_two_mul (hS2 : MemLp S 2 μ)
-    (h : ∀ f : StrongDual ℂ E, ∫ ω, ‖f (S ω)‖ ^ 2 ∂μ = 2 * ∫ ω, (f (S ω)).re ^ 2 ∂μ) :
-    (⨆ f : {f : StrongDual ℂ E // ‖f‖ ≤ 1}, ∫ ω, ‖f.val (S ω)‖ ^ 2 ∂μ) =
-      2 * ⨆ φ : {φ : StrongDual ℝ E // ‖φ‖ ≤ 1}, ∫ ω, φ.val (S ω) ^ 2 ∂μ := by
-  have : Nonempty {f : StrongDual ℂ E // ‖f‖ ≤ 1} := ⟨⟨0, by simp⟩⟩
-  have : Nonempty {φ : StrongDual ℝ E // ‖φ‖ ≤ 1} := ⟨⟨0, by simp⟩⟩
-  have hint := hS2.integrable_norm_pow two_ne_zero
-  have hbddℂ : BddAbove (Set.range fun f : {f : StrongDual ℂ E // ‖f‖ ≤ 1} ↦
-      ∫ ω, ‖f.val (S ω)‖ ^ 2 ∂μ) := by
-    refine ⟨∫ ω, ‖S ω‖ ^ 2 ∂μ, ?_⟩
-    rintro _ ⟨f, rfl⟩
-    exact integral_mono ((f.val.comp_memLp' hS2).integrable_norm_pow two_ne_zero) hint fun ω ↦
-      pow_le_pow_left₀ (norm_nonneg _) (StrongDual.norm_apply_le_of_norm_le_one f.property _) 2
-  have hbddℝ : BddAbove (Set.range fun φ : {φ : StrongDual ℝ E // ‖φ‖ ≤ 1} ↦
-      ∫ ω, φ.val (S ω) ^ 2 ∂μ) := by
-    refine ⟨∫ ω, ‖S ω‖ ^ 2 ∂μ, ?_⟩
-    rintro _ ⟨φ, rfl⟩
-    refine integral_mono (φ.val.comp_memLp' hS2).integrable_sq hint fun ω ↦ ?_
-    rw [← sq_abs, ← Real.norm_eq_abs]
-    exact pow_le_pow_left₀ (norm_nonneg _) (StrongDual.norm_apply_le_of_norm_le_one φ.property _) 2
-  refine le_antisymm (ciSup_le fun f ↦ ?_) ?_
-  · -- The real part `Re ∘ f` is a real functional of norm at most `‖f‖`.
-    have hre : ‖Complex.reCLM.comp (f.val.restrictScalars ℝ)‖ ≤ 1 :=
-      (ContinuousLinearMap.opNorm_comp_le _ _).trans <| by
-        rw [Complex.reCLM_norm, ContinuousLinearMap.norm_restrictScalars, one_mul]
-        exact f.property
-    rw [h]
-    exact mul_le_mul_of_nonneg_left (le_ciSup hbddℝ ⟨_, hre⟩) zero_le_two
-  · -- Every real functional is the real part of a complex functional of the same norm.
-    rw [← le_div_iff₀' two_pos]
-    refine ciSup_le fun φ ↦ ?_
-    have hf : ‖(φ.val.extendRCLike : StrongDual ℂ E)‖ ≤ 1 := by
-      rw [StrongDual.norm_extendRCLike]
-      exact φ.property
-    rw [le_div_iff₀' two_pos]
-    refine le_of_eq_of_le ?_ (le_ciSup hbddℂ ⟨_, hf⟩)
-    have hre (v : E) : ((φ.val.extendRCLike : StrongDual ℂ E) v).re = φ.val v :=
-      StrongDual.re_extendRCLike_apply (𝕜 := ℂ) φ.val v
-    simp only [h, hre]
-
 end Threshold
 
 /-- **Exact exponential square integrability of circular Gaussian series.** Let the partial sums
@@ -348,10 +278,11 @@ theorem integrable_exp_mul_norm_sq_iff_of_hasLaw_properComplexGaussianScalar
       (partialSum (fun i ω ↦ a i ω • x i) n - S) (.ofReal r) μ) atTop (𝓝 0)) (δ : ℝ) :
     Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ ↔
       δ * (⨆ f : {f : StrongDual ℂ E // ‖f‖ ≤ 1}, ∫ ω, ‖f.val (S ω)‖ ^ 2 ∂μ) < 1 := by
-  obtain ⟨hS2, hG⟩ := tendsto_eLpNorm_partialSum_realCoeff_sub hi ha x hr hS
+  have hG := (tendsto_eLpNorm_partialSum_realCoeff_sub hi ha x hr hS).2
   rw [integrable_exp_mul_norm_sq_iff_of_hasLaw_gaussianReal (iIndepFun_realCoeff hi ha)
       (hasLaw_realCoeff ha) (realVec x) two_pos (by rwa [ENNReal.ofReal_ofNat]) δ,
-    iSup_integral_norm_sq_eq_two_mul hS2 (integral_norm_sq_eq_two_mul_integral_re_sq hi ha x hr hS)]
+    TauCeti.iSup_integral_norm_sq_eq_two_mul
+      (integral_norm_sq_eq_two_mul_integral_re_sq hi ha x hr hS)]
   constructor <;> intro h <;> linarith
 
 end ProbabilityTheory.iIndepFun
