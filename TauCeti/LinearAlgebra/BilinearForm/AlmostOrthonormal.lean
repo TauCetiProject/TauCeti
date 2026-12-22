@@ -85,6 +85,7 @@ theorem linearIndependent_of_valuation_apply_sub_lt_one [DecidableEq ι]
     (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) : LinearIndependent K b := by
   refine linearIndependent_iff_linearIndepOn_finset.2 fun s ↦ ?_
   rw [LinearIndepOn]
+  -- `Matrix.det_ne_zero_of_valuation_col` needs linearly ordered indices; any order will do.
   let : LinearOrder (s : Set ι) := IsWellOrder.linearOrder WellOrderingRel
   have hdiag (i : (s : Set ι)) : v (B (b i) (b i)) = 1 :=
     v.map_eq_one_of_sub_one_lt_one (by simpa using hb i i)
