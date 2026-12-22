@@ -35,7 +35,7 @@ constants.
 
 ## Main results
 
-* `TauCeti.finite_algEquiv_of_two_le_genus_of_constantCompositum_of_ringChar_eq_zero_or_le`:
+* `TauCeti.finite_algEquiv_of_two_le_genus_constantCompositum_of_ringChar_eq_zero_or_le`:
   finiteness over an arbitrary field `k` when `F · K` has genus `g' ≥ 2` and the characteristic is
   zero or at least `2g' - 1`.
 * `TauCeti.finite_algEquiv_of_two_le_genus_of_perfectField_of_ringChar_eq_zero_or_le`: finiteness
@@ -68,7 +68,7 @@ characteristic zero or large characteristic.** Let `F / k` be a function field w
 constants over an arbitrary field `k`, and let `F' = F · K` for an algebraically closed algebraic
 extension `K / k`. If `F' / K` has genus `g' ≥ 2` and the characteristic of `k` is zero or at least
 `2g' - 1`, then `F` has finitely many `k`-automorphisms. -/
-theorem finite_algEquiv_of_two_le_genus_of_constantCompositum_of_ringChar_eq_zero_or_le
+theorem finite_algEquiv_of_two_le_genus_constantCompositum_of_ringChar_eq_zero_or_le
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) (hc : constantCompositum F K F' = ⊤)
     (hg : 2 ≤ genus K F') (hk : ringChar k = 0 ∨ 2 * genus K F' - 1 ≤ ringChar k) :
     Finite (F ≃ₐ[k] F) := by
@@ -101,7 +101,7 @@ theorem finite_algEquiv_of_two_le_genus_of_perfectField_of_ringChar_eq_zero_or_l
   have hc : constantCompositum F K F' = ⊤ := (constantCompositum_eq_top_iff F K Ω F').2 rfl
   -- `K / k` is separable, so `F' / K` keeps the genus `g`
   have hg' : genus K F' = genus k F := genus_eq_genus_of_constantCompositum_eq_top hF hex hc
-  exact finite_algEquiv_of_two_le_genus_of_constantCompositum_of_ringChar_eq_zero_or_le hF hex hc
+  exact finite_algEquiv_of_two_le_genus_constantCompositum_of_ringChar_eq_zero_or_le hF hex hc
     (hg'.symm ▸ hg) (hg'.symm ▸ hk)
 
 /-- **A function field with exact constants and genus at least two over a field of characteristic
