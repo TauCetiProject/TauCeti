@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
+public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
@@ -34,6 +35,11 @@ original family.
   is the base change of the original morphism to the residue field of the chosen point.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiber_pullback_fst_over_spec`: the same square
   over the spectrum of a commutative ring, with the bottom map induced by the algebra map.
+* `AlgebraicGeometry.Scheme.Hom.ker_stalkMap_le_map_maximalIdeal_of_isPullback`: in a cartesian
+  square with `g : Y' ⟶ Y` a preimmersion, the functions at `g' x'` which vanish on `X'` lie in the
+  ideal of the fibre of `f`, which is contained in `X'`. It uses the lifts
+  `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_fromSpecResidueField` of points of the image of a
+  preimmersion.
 -/
 
 public section
@@ -95,6 +101,78 @@ theorem isPullback_fiber_pullback_fst_over_spec {R : Type u} [CommRing R]
   have h := isPullback_fiber_pullback_fst (Y ↘ Spec (CommRingCat.of R)) f y
   rw [Scheme.fromSpecResidueField_comp_over] at h
   exact h
+
+section Preimmersion
+
+open IsLocalRing
+
+variable {X' Y' : Scheme.{u}}
+
+/-- A preimmersion lifts the inclusion of any point of its image. -/
+theorem exists_comp_eq_fromSpecResidueField (g : Y' ⟶ Y) [IsPreimmersion g] {y : Y} {y' : Y'}
+    (h : g y' = y) : ∃ s : Spec (Y.residueField y) ⟶ Y', s ≫ g = Y.fromSpecResidueField y := by
+  subst h
+  refine ⟨Spec.map (inv (g.residueFieldMap y')) ≫ Y'.fromSpecResidueField y', ?_⟩
+  rw [Category.assoc, ← g.SpecMap_residueFieldMap_fromSpecResidueField, ← Spec.map_comp_assoc,
+    IsIso.hom_inv_id, Spec.map_id, Category.id_comp]
+
+/-- A morphism from the spectrum of a local ring factors through the local ring of any point equal
+to the image of the closed point. -/
+theorem exists_eq_specMap_comp_fromSpecStalk {A : CommRingCat.{u}} [IsLocalRing A]
+    (l : Spec A ⟶ X) {x : X} (h : l (closedPoint A) = x) :
+    ∃ φ : X.presheaf.stalk x ⟶ A, l = Spec.map φ ≫ X.fromSpecStalk x := by
+  subst h
+  exact ⟨_, (Scheme.Spec_stalkClosedPointTo_fromSpecStalk l).symm⟩
+
+/-- In a cartesian square with `g` a preimmersion, a function on `X` at `g' x'` which vanishes on
+`X'` lies in the ideal `𝔪_{f x} 𝒪_{X,x}` of the fibre of `f` through `x = g' x'`: that fibre is
+contained in `X'`. -/
+theorem ker_stalkMap_le_map_maximalIdeal_of_isPullback {g' : X' ⟶ X} {f' : X' ⟶ Y'} {f : X ⟶ Y}
+    {g : Y' ⟶ Y} [IsPreimmersion g] (H : IsPullback g' f' f g) (x' : X') :
+    RingHom.ker (g'.stalkMap x').hom ≤
+      (maximalIdeal (Y.presheaf.stalk (f (g' x')))).map (f.stalkMap (g' x')).hom := by
+  have : IsPreimmersion g' := MorphismProperty.of_isPullback H.flip ‹_›
+  set J := (maximalIdeal (Y.presheaf.stalk (f (g' x')))).map (f.stalkMap (g' x')).hom
+  have : Nontrivial (X.presheaf.stalk (g' x') ⧸ J) :=
+    Ideal.Quotient.nontrivial_iff.mpr (map_maximalIdeal_lt_top _).ne
+  have : IsLocalRing (X.presheaf.stalk (g' x') ⧸ J) :=
+    .of_surjective' (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective
+  let A : CommRingCat.{u} := .of (X.presheaf.stalk (g' x') ⧸ J)
+  have : IsLocalRing A := ‹_›
+  let q : X.presheaf.stalk (g' x') ⟶ A := CommRingCat.ofHom (Ideal.Quotient.mk J)
+  -- The infinitesimal fibre `Spec A` of `f` at `g' x'` maps to `Y` through the point `f (g' x')`.
+  -- The residue field `κ(f (g' x'))` is by definition the quotient of the stalk by its maximal
+  -- ideal, and `Y.residue` is the quotient map, so `ψ` is defined with `Ideal.Quotient.lift` and
+  -- `hψ` holds by definition.
+  let ψ : Y.residueField (f (g' x')) ⟶ A := CommRingCat.ofHom <|
+    Ideal.Quotient.lift _ (q.hom.comp (f.stalkMap (g' x')).hom) fun a ha ↦
+      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem _ ha)
+  have hψ : Y.residue (f (g' x')) ≫ ψ = f.stalkMap (g' x') ≫ q := by
+    ext a
+    rfl
+  obtain ⟨s, hs⟩ := exists_comp_eq_fromSpecResidueField g (y := f (g' x')) (y' := f' x')
+    congr($(H.w) x').symm
+  have hw : (Spec.map q ≫ X.fromSpecStalk (g' x')) ≫ f = (Spec.map ψ ≫ s) ≫ g := by
+    rw [Category.assoc, Category.assoc, hs, ← Scheme.SpecMap_stalkMap_fromSpecStalk,
+      ← Spec.map_comp_assoc, ← hψ, Spec.map_comp_assoc, fromSpecResidueField]
+  -- So it lifts to `X'`, and the lift is centred at `x'`.
+  have hl := H.lift_fst _ _ hw
+  have hc : H.lift _ _ hw (closedPoint A) = x' := by
+    refine g'.isEmbedding.injective ?_
+    refine congr($hl (closedPoint A)).trans ?_
+    have : IsLocalHom q.hom := .of_surjective _ Ideal.Quotient.mk_surjective
+    exact congr(X.fromSpecStalk (g' x') $(comap_closedPoint q.hom)).trans
+      Scheme.fromSpecStalk_closedPoint
+  obtain ⟨φ, hφ⟩ := exists_eq_specMap_comp_fromSpecStalk _ hc
+  rw [hφ, Category.assoc, ← Scheme.SpecMap_stalkMap_fromSpecStalk, ← Spec.map_comp_assoc,
+    cancel_mono] at hl
+  intro a ha
+  refine Ideal.Quotient.eq_zero_iff_mem.mp ?_
+  have := congr($(Spec.map_injective hl) a)
+  rw [CommRingCat.comp_apply, show g'.stalkMap x' a = 0 from ha, map_zero] at this
+  exact this.symm
+
+end Preimmersion
 
 end AlgebraicGeometry.Scheme.Hom
 

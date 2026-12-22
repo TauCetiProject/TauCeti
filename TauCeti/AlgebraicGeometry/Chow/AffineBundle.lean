@@ -7,12 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import TauCeti.AlgebraicGeometry.Chow.FlatPullback
-public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
+public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
+import TauCeti.AlgebraicGeometry.AffineSpace.BaseChange
 import TauCeti.AlgebraicGeometry.Chow.AffineSpace
 import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Chow.PullbackSurjective
-import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
-import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 
 /-!
 # Pullback of cycles to the affine line over a scheme
@@ -32,18 +31,6 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.Chow
 
-/-- The fibres of affine space over `X` are the affine spaces over the residue fields. -/
-private noncomputable def affineSpaceFiberIso (σ : Type u) (X : Scheme.{u}) (x : X) :
-    (𝔸(σ; X) ↘ X).fiber x ≅ Spec (.of (MvPolynomial σ (X.residueField x))) :=
-  (AffineSpace.isPullback_map (n := σ) (X.fromSpecResidueField x)).isoPullback.symm ≪≫
-    AffineSpace.SpecIso σ (X.residueField x)
-
-/-- The affine line over `X` has pure relative dimension one. -/
-instance pureRelativeDimension_one_affineSpace (σ : Type u) [Unique σ] (X : Scheme.{u}) :
-    PureRelativeDimension 1 (𝔸(σ; X) ↘ X) :=
-  haveI := AffineSpace.smoothOfRelativeDimension_of_card_eq X (n := σ) (m := 1) (by simp)
-  inferInstance
-
 /-- **Pullback to the affine line is surjective.** For a quasi-compact scheme `X` locally of finite
 type over a field, every class in `CH_{m+1}(𝔸¹_X)` is the class of the pullback of an `m`-cycle
 on `X`. -/
@@ -56,13 +43,13 @@ theorem cycleClass_comp_cyclesPullback_affineLine_surjective (k : Type u) [Field
       (cyclesPullback k (𝔸(σ; X) ↘ X) 1 (m := m))) := by
   have : CompactSpace 𝔸(σ; X) := QuasiCompact.compactSpace_of_compactSpace (𝔸(σ; X) ↘ X)
   have (x : X) : IsIntegral ((𝔸(σ; X) ↘ X).fiber x) :=
-    isIntegral_of_isOpenImmersion (affineSpaceFiberIso σ X x).hom
+    isIntegral_of_isOpenImmersion (AffineSpace.fiberIso σ X x).hom
   refine cycleClass_comp_cyclesPullback_surjective k _ 1 fun x j hj ↦ ?_
   obtain rfl : j = 0 := by omega
   let K := X.residueField x
   let e : Spec (.of (MvPolynomial σ K)) ≅ Spec (.of (Polynomial K)) :=
     Scheme.Spec.mapIso (MvPolynomial.uniqueAlgEquiv K σ).symm.toRingEquiv.toCommRingCatIso.op
   have := subsingleton_chowGroup_zero_affineLine K
-  exact (ChowGroup.equivOfIso (affineSpaceFiberIso σ X x ≪≫ e)).toEquiv.subsingleton
+  exact (ChowGroup.equivOfIso (AffineSpace.fiberIso σ X x ≪≫ e)).toEquiv.subsingleton
 
 end TauCeti.AlgebraicGeometry.Chow

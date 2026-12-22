@@ -54,9 +54,7 @@ private lemma isIso_stalkMap_toImage (b : G.ι) (w : G.W b) :
     rw [Scheme.Hom.toImage_imageι]
     infer_instance
   have : IsPreimmersion (G.i b ≫ j).toImage := .of_comp _ (G.i b ≫ j).imageι
-  exact (ConcreteCategory.isIso_iff_bijective _).mpr
-    ⟨(G.i b ≫ j).toImage.stalkMap_injective_of_isDominant w,
-      (G.i b ≫ j).toImage.stalkMap_surjective w⟩
+  exact (G.i b ≫ j).toImage.isIso_stalkMap_of_isDominant w
 
 omit [IsPreimmersion j] in
 /-- The closure in `X` of a member `W_b` of a family on `U` is supported on the closure of `W_b`. -/

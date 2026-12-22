@@ -41,6 +41,8 @@ the target is not reduced, although its only local ring is a principal ideal rin
 
 * `AlgebraicGeometry.Scheme.Hom.stalkMap_injective_of_isDominant`: the stalk maps of a dominant
   morphism from an integral scheme to a scheme with reduced local rings are injective.
+* `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_isDominant`: the stalk maps of a dominant
+  preimmersion from an integral scheme to a scheme with reduced local rings are isomorphisms.
 * `AlgebraicGeometry.Scheme.Hom.flat_of_isDominant_of_valuationRing`: a dominant morphism from an
   integral scheme to a scheme whose local rings are valuation rings is flat.
 * `AlgebraicGeometry.Scheme.Hom.flat_of_isDominant_of_smooth`: a dominant morphism from an integral
@@ -87,6 +89,14 @@ theorem stalkMap_injective_of_isDominant (f : X ⟶ Y) [IsIntegral X] [IsDominan
   have := f.mem_preimage.mpr hx'
   rw [preimage_basicOpen, hfg, Scheme.basicOpen_zero] at this
   exact this
+
+/-- A dominant preimmersion from an integral scheme to a scheme with reduced local rings (for
+instance a reduced scheme) induces isomorphisms of local rings: its stalk maps are surjective, and
+injective by `AlgebraicGeometry.Scheme.Hom.stalkMap_injective_of_isDominant`. -/
+theorem isIso_stalkMap_of_isDominant (f : X ⟶ Y) [IsPreimmersion f] [IsIntegral X] [IsDominant f]
+    (x : X) [_root_.IsReduced (Y.presheaf.stalk (f x))] : IsIso (f.stalkMap x) :=
+  (ConcreteCategory.isIso_iff_bijective _).mpr
+    ⟨f.stalkMap_injective_of_isDominant x, f.stalkMap_surjective x⟩
 
 /-- At a point where the target has a valuation ring as local ring, the stalk map of a dominant
 morphism from an integral scheme is flat. -/
