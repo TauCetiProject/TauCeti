@@ -193,8 +193,8 @@ private theorem transfer_mulLeft (p r : ℕ) [Fact p.Prime] [CharP R p]
   have hdet : (g.map C).det = (C g.det : MvPolynomial (Fin n × Fin n) R) :=
     (RingHom.map_det C g).symm
   simp only [transfer_apply]
-  rw [← map_mul, shift_mulLeft, coeff_linearSubst_eq_det_pow_mul, coeff_map, hdet, map_pow]
-  rfl
+  rw [← map_mul, shift_mulLeft, coeff_linearSubst_eq_det_pow_mul, coeff_map, hdet, map_pow,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 end Transfer
 
@@ -257,7 +257,9 @@ private theorem shift_diagonal_mul_stair (hq : 0 < q) :
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       simp only [Fin.le_castSucc_iff]
       split
-      · simp [shift, j.isLt, Fin.succ]
+      · rw [map_pow, shift_X, C_pow]
+        exact congrArg (· ^ (q - 1)) <| (dite_eq_left (Nat.succ_lt_succ j.isLt)).trans <|
+          congrArg (fun a ↦ C (X (i, a))) (Fin.ext (Fin.val_succ j).symm)
       · simp
     · rw [map_prod]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
