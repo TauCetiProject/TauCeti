@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Unramified.Epi
 /-!
 # Differentials of smooth affine groups and étale epimorphisms
 
-The Kähler differentials of a smooth Hopf algebra over a field are free of rank its dimension. An
+The Kähler differentials of a smooth Hopf algebra over a field have rank its dimension. An
 epimorphism of algebras between smooth Hopf algebras of the same dimension over a field is
 therefore étale: it is unramified, so the map on differentials is a surjection between free modules
 of the same rank. The map need not respect the comultiplications.
@@ -40,8 +40,8 @@ universe u
 
 namespace TauCeti.HopfAlgebra
 
-/-- The Kähler differentials of a smooth Hopf algebra over a field are free, of rank its
-dimension. -/
+/-- The rank of the Kähler differentials of a smooth Hopf algebra over a field is the dimension of
+the Hopf algebra. -/
 theorem finrank_kaehlerDifferential_eq_ringKrullDim (k H : Type*) [Field k] [CommRing H]
     [_root_.HopfAlgebra k H] [Algebra.Smooth k H] :
     (Module.finrank H Ω[H⁄k] : WithBot ℕ∞) = ringKrullDim H := by

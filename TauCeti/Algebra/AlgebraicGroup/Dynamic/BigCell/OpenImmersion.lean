@@ -36,9 +36,9 @@ monomorphism is an open immersion.
 
 * `BialgHom.isOpenImmersion_specMap_bigCellCoordinateMap`: multiplication `U_G(λ) × P_G(-λ) → G`
   is an open immersion for a smooth affine group over a field.
-* `BialgHom.parabolicBigCellCoordinateMap`: the coordinate morphism of the multiplication
-  `P_G(-λ) × U_G(λ) → G`, with
-  `BialgHom.isOpenImmersion_specMap_parabolicBigCellCoordinateMap`.
+* `BialgHom.isOpenImmersion_specMap_parabolicBigCellCoordinateMap`: so is multiplication
+  `P_G(-λ) × U_G(λ) → G`, whose coordinate morphism is defined in
+  `TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell`.
 * `BialgHom.tripleBigCellCoordinateMap`: the coordinate morphism of the multiplication
   `U_G(-λ) × Z_G(λ) × U_G(λ) → G`, with
   `BialgHom.isOpenImmersion_specMap_tripleBigCellCoordinateMap` and
@@ -120,8 +120,8 @@ abbrev TripleBigCellRing : Type u :=
 dynamic unipotent subgroup, the dynamic Levi subgroup and the dynamic unipotent subgroup. -/
 noncomputable def tripleBigCellCoordinateMap : H →ₐ[R] l.TripleBigCellRing :=
   (Algebra.TensorProduct.map
-    ((Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R _) (Ideal.Quotient.mkₐ R _)).comp
-      (Bialgebra.comulAlgHom R H)) (Ideal.Quotient.mkₐ R _)).comp (Bialgebra.comulAlgHom R H)
+    (Bialgebra.productCoordinateMap R l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal
+      (leviDefiningHopfIdeal l).toIdeal) (Ideal.Quotient.mkₐ R _)).comp (Bialgebra.comulAlgHom R H)
 
 /-- The coordinate morphism is comultiplication, then comultiplication on the left factor, followed
 by the three quotient maps. -/
@@ -129,7 +129,9 @@ theorem tripleBigCellCoordinateMap_toLinearMap :
     l.tripleBigCellCoordinateMap.toLinearMap =
       TensorProduct.map (TensorProduct.map (Ideal.Quotient.mkₐ R _).toLinearMap
           (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul)
-        (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul := (rfl)
+        (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul := by
+  rw [← Bialgebra.productCoordinateMap_toLinearMap]
+  rfl
 
 /-- Composing a point of the product with the coordinate morphism multiplies its three factors, in
 the point group of the ambient group. -/
@@ -144,9 +146,8 @@ theorem toConv_comp_tripleBigCellCoordinateMap {A : Type*} [CommRing A] [Algebra
   rw [tripleBigCellCoordinateMap, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
   simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
     Algebra.TensorProduct.map_comp_includeRight]
-  rw [← AlgHom.comp_assoc, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
-  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
-    Algebra.TensorProduct.map_comp_includeRight]
+  rw [← AlgHom.comp_assoc, Bialgebra.toConv_comp_productCoordinateMap]
+  simp only [AlgHom.comp_assoc]
 
 /-- The Levi decomposition `U_G(-λ) × Z_G(λ) ≃ P_G(-λ)` turns multiplication of three factors into
 multiplication `P_G(-λ) × U_G(λ) → G`. -/

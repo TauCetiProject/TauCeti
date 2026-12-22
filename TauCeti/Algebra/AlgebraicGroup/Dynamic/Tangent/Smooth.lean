@@ -68,9 +68,6 @@ theorem parabolicDefiningHopfIdeal_eq_bot_iff_forall_neg_adjointWeightSpace_eq_b
       Derivation.adjointWeightSpace
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l)
         (Multiplicative.ofAdd n) = ⊥ := by
-  have : Algebra.Smooth k (H ⧸ (parabolicDefiningHopfIdeal l).toIdeal) :=
-    (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal l)
   rw [← lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff]
   exact ⟨fun h ↦ by rw [h, HopfIdeal.lieSubalgebra_bot],
     HopfIdeal.eq_bot_of_lieSubalgebra_eq_top hH _⟩
@@ -84,9 +81,6 @@ theorem leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
     (l : H →ₐc[k] LaurentPolynomial k) :
     leviDefiningHopfIdeal l = ⊥ ↔ Derivation.nontrivialAdjointWeights
       ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l) = ∅ := by
-  have : Algebra.Smooth k (H ⧸ (leviDefiningHopfIdeal l).toIdeal) :=
-    (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_quotient_leviDefiningHopfIdeal l)
   rw [← lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff]
   exact ⟨fun h ↦ by rw [h, HopfIdeal.lieSubalgebra_bot],
     HopfIdeal.eq_bot_of_lieSubalgebra_eq_top hH _⟩
