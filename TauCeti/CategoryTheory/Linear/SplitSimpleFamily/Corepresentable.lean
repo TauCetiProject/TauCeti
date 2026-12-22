@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Linear.Yoneda
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Basic
+public import TauCeti.CategoryTheory.Preadditive.UniversalElement
 
 /-!
 # Corepresentability of linear functors on split semisimple categories
@@ -22,8 +23,9 @@ by `κ i`, it is the biproduct `P` of the objects `S i` over the pairs `(i, l)` 
 universal element `x` of `F P` is the sum of the images of the vectors `b i l` under the summand
 inclusions. Evaluation `f ↦ F.map f x` is a bijection from `P ⟶ Q` to `F Q` for every object `Q`.
 Since every identity morphism is a finite sum of morphisms factoring through members of the
-family, it suffices to check this when `Q` is a member, where it says that every element of
-`F (S i)` has unique coordinates in the basis `b i`.
+family, it suffices to check this when `Q` is a member
+(`CategoryTheory.Functor.bijective_map_apply_of_sum_comp_eq_id`), where it says that every element
+of `F (S i)` has unique coordinates in the basis `b i`.
 
 ## Main declarations
 
@@ -61,16 +63,7 @@ theorem bijective_map_apply {P : C} (x : F.obj P)
     (hx : ∀ i, Function.Bijective fun f : P ⟶ S i ↦ F.map f x) (Q : C) :
     Function.Bijective fun f : P ⟶ Q ↦ F.map f x := by
   obtain ⟨K, _, m, p, q, hpq⟩ := hS.exists_sum_comp_eq_id Q
-  refine ⟨fun f g hfg ↦ ?_, fun y ↦ ?_⟩
-  · have h (k : K) : f ≫ p k = g ≫ p k := (hx (m k)).1 <| by
-      simpa using congrArg (F.map (p k)) hfg
-    rw [← Category.comp_id f, ← Category.comp_id g, ← hpq]
-    simp only [Preadditive.comp_sum, reassoc_of% h]
-  · choose g hg using fun k ↦ (hx (m k)).2 (F.map (p k) y)
-    refine ⟨∑ k, g k ≫ q k, ?_⟩
-    have hy : ∑ k, F.map (q k) (F.map (p k) y) = y := by
-      simpa [F.map_sum] using congrArg (fun f ↦ F.map f y) hpq
-    simpa [F.map_sum, hg] using hy
+  exact F.bijective_map_apply_of_sum_comp_eq_id x p q hpq fun k ↦ hx (m k)
 
 variable [F.Linear R]
 
@@ -94,19 +87,20 @@ theorem bijective_map_sum_ι {κ : ι → Type*} [Fintype (Σ i, κ i)]
   -- Only the summands `S i` contribute, and there the restrictions are scalars.
   have hsum (f : ⨁ X ⟶ S i) (c : κ i → R) (hc : ∀ l, c l • 𝟙 (S i) = biproduct.ι X ⟨i, l⟩ ≫ f) :
       F.map f x = ∑ l, c l • b i l := by
-    rw [hmap, ← Finset.sum_subset (Finset.subset_univ (Finset.univ.map
-      (Function.Embedding.sigmaMk i))), Finset.sum_map]
-    · refine Finset.sum_congr rfl fun l _ ↦ ?_
-      have hs : F.map (c l • 𝟙 (S i)) (b i l) = c l • b i l := by simp [F.map_smul]
-      rwa [hc] at hs
-    · rintro ⟨j, l⟩ - hj
+    rw [hmap]
+    refine (Fintype.sum_of_injective (Sigma.mk i) sigma_mk_injective _ _ ?_ fun l ↦ ?_).symm
+    · rintro ⟨j, l⟩ hj
       have hji : j ≠ i := by
         rintro rfl
-        simp at hj
+        exact hj ⟨l, rfl⟩
       simp [hS.homOrthogonal.eq_zero hji (biproduct.ι X ⟨j, l⟩ ≫ f)]
+    · have hs : F.map (c l • 𝟙 (S i)) (b i l) = c l • b i l := by simp [F.map_smul]
+      rw [hc] at hs
+      exact hs.symm
   refine ⟨?_, fun y ↦ ?_⟩
-  · refine (injective_iff_map_eq_zero (AddMonoidHom.mk' (fun f : ⨁ X ⟶ S i ↦ F.map f x)
-      fun f g ↦ by simp)).2 fun f hf ↦ ?_
+  · refine (injective_iff_map_eq_zero
+      (((ModuleCat.homLinearEquiv (S := R)).toLinearMap ∘ₗ F.mapLinearMap R).flip x :
+        (⨁ X ⟶ S i) →ₗ[R] F.obj (S i))).2 fun f hf ↦ ?_
     choose c hc using fun l ↦ End.exists_smul_id_eq_of_surjective (hS.bijective_algebraMap i).2
       (biproduct.ι X ⟨i, l⟩ ≫ f)
     have h0 := Fintype.linearIndependent_iff.1 (b i).linearIndependent c
@@ -116,13 +110,9 @@ theorem bijective_map_sum_ι {κ : ι → Type*} [Fintype (Σ i, κ i)]
     · subst hji
       simp [← hc, h0]
     · simp [hS.homOrthogonal.eq_zero hji (biproduct.ι X ⟨j, l⟩ ≫ f)]
-  · refine ⟨∑ l, (b i).repr y l • biproduct.π X ⟨i, l⟩, ?_⟩
-    refine (hsum _ ((b i).repr y) fun l ↦ ?_).trans ((b i).sum_repr y)
-    rw [Preadditive.comp_sum, Finset.sum_eq_single l]
-    · simp [X]
-    · intro l' _ hl
-      simp [biproduct.ι_π_ne X (fun h ↦ hl (sigma_mk_injective h).symm)]
-    · simp
+  · let p : ∀ j, κ j → (S j ⟶ S i) := Pi.single i fun l ↦ (b i).repr y l • 𝟙 (S i)
+    exact ⟨biproduct.desc (f := X) fun j ↦ p j.1 j.2,
+      (hsum _ ((b i).repr y) fun l ↦ by simp [p]).trans ((b i).sum_repr y)⟩
 
 variable [Finite ι]
 
@@ -137,9 +127,8 @@ theorem exists_linearCoyoneda_iso (F : C ⥤ ModuleCat.{v} R) [F.Additive] [F.Li
   let x := ∑ j, F.map (biproduct.ι
     (fun j : Σ i, Module.Free.ChooseBasisIndex R (F.obj (S i)) ↦ S j.1) j) (b j.1 j.2)
   let e (Q : C) := LinearEquiv.ofBijective
-    ({ toFun f := F.map f x
-       map_add' f g := by simp
-       map_smul' r f := by simp [F.map_smul] } : (_ ⟶ Q) →ₗ[R] F.obj Q)
+    (((ModuleCat.homLinearEquiv (S := R)).toLinearMap ∘ₗ F.mapLinearMap R).flip x :
+      (_ ⟶ Q) →ₗ[R] F.obj Q)
     (hS.bijective_map_sum_ι F b Q)
   refine ⟨_, ⟨NatIso.ofComponents (fun Q ↦ (e Q).toModuleIso) fun {Q Q'} g ↦ ?_⟩⟩
   ext f
