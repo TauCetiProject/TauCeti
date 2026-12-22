@@ -48,6 +48,8 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
   induced by a diffeomorphism of the boundaries, preserving depth.
 * `TauCeti.SmoothCollar.reparam`: the collar precomposed with `id × ψ` for an injective local
   diffeomorphism `ψ` of `[0, 1)` fixing `0`.
+* `TauCeti.SmoothCollar.precomp`: the collar precomposed with a diffeomorphism of `∂M × [0, 1)`
+  fixing the zero slice.
 * `TauCeti.SmoothCollar.ofIsEmpty`: the empty collar of a manifold with empty boundary.
 
 ## Main results
@@ -366,6 +368,36 @@ theorem opensRange_reparam (hψs : Surjective ψ) :
   obtain ⟨s, rfl⟩ := hψs t
   exact ⟨(x, s), rfl⟩
 
+/-- **Changing the coordinates of a collar.** Precomposing a smooth collar with a `C^k`
+diffeomorphism of `∂M × [0, 1)` which fixes the zero slice gives a smooth collar. -/
+def precomp (ψ : (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) ≃ₘ^k⟮(𝓡 n).prod (𝓡∂ 1),
+      (𝓡 n).prod (𝓡∂ 1)⟯ (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1))
+    (hψ : ∀ x, ψ (x, normalIioOpensZero one_pos) = (x, normalIioOpensZero one_pos)) :
+    SmoothCollar n k M where
+  toFun := c ∘ ψ
+  isLocalDiffeomorph' p := (ψ.isLocalDiffeomorph p).comp _ _ (c.isLocalDiffeomorph _)
+  injective' := c.injective.comp ψ.injective
+  apply_zero' x := by rw [comp_apply, hψ, c.apply_zero]
+
+/-- The precomposed collar evaluates the collar after the diffeomorphism. -/
+@[simp]
+theorem precomp_apply (ψ : (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)
+      ≃ₘ^k⟮(𝓡 n).prod (𝓡∂ 1), (𝓡 n).prod (𝓡∂ 1)⟯
+        (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1))
+    (hψ : ∀ x, ψ (x, normalIioOpensZero one_pos) = (x, normalIioOpensZero one_pos))
+    (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) : c.precomp ψ hψ p = c (ψ p) := (rfl)
+
+/-- Precomposing with a diffeomorphism of `∂M × [0, 1)` does not change the image of a collar. -/
+@[simp]
+theorem opensRange_precomp (ψ : (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)
+      ≃ₘ^k⟮(𝓡 n).prod (𝓡∂ 1), (𝓡 n).prod (𝓡∂ 1)⟯
+        (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1))
+    (hψ : ∀ x, ψ (x, normalIioOpensZero one_pos) = (x, normalIioOpensZero one_pos)) :
+    (c.precomp ψ hψ).opensRange = c.opensRange := by
+  ext y
+  simp only [SetLike.mem_coe, mem_opensRange, precomp_apply]
+  exact ⟨fun ⟨p, hp⟩ ↦ ⟨ψ p, hp⟩, fun ⟨p, hp⟩ ↦ ⟨ψ.symm p, by rw [ψ.apply_symm_apply, hp]⟩⟩
+
 /-! ### Depth and retraction on the image of a collar -/
 
 section DepthRetraction
@@ -402,6 +434,19 @@ theorem depth_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) 
 theorem retraction_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
     c.retraction ⟨c p, c.apply_mem_opensRange p⟩ = p.1 := by
   simp [retraction]
+
+/-- The depth of a point known to be `c q` is the depth of `q`. -/
+theorem depth_eq_of_apply_eq {q : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1} {x : M}
+    {hx : x ∈ c.opensRange} (h : c q = x) :
+    c.depth ⟨x, hx⟩ = (q.2 : EuclideanHalfSpace 1).val 0 := by
+  subst h
+  exact c.depth_apply q
+
+/-- The retraction of a point known to be `c q` is the boundary point of `q`. -/
+theorem retraction_eq_of_apply_eq {q : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1} {x : M}
+    {hx : x ∈ c.opensRange} (h : c q = x) : c.retraction ⟨x, hx⟩ = q.1 := by
+  subst h
+  exact c.retraction_apply q
 
 /-- The depth is nonnegative. -/
 theorem depth_nonneg (x : c.opensRange) : 0 ≤ c.depth x :=

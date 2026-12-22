@@ -85,9 +85,11 @@ theorem ContMDiffOn.exists_contMDiff_eqOn_prod_Ici [T2Space B] [SigmaCompactSpac
   let t (z : B × ℝ) : Set F := {v | z ∈ K ∩ univ ×ˢ Ici 0 → v = f z}
   have ht (z : B × ℝ) : Convex ℝ (t z) := by
     by_cases hz : z ∈ K ∩ univ ×ˢ Ici 0
-    · rw [show t z = {f z} from Set.ext fun v ↦ by simp only [t, hz, true_imp_iff]; rfl]
+    · rw [show t z = {f z} from Set.ext fun v ↦ by
+        simp only [t, hz, true_imp_iff, mem_ofPred_eq, mem_singleton_iff]]
       exact convex_singleton _
-    · rw [show t z = univ from Set.ext fun v ↦ by simp only [t, hz, false_imp_iff]; rfl]
+    · rw [show t z = univ from Set.ext fun v ↦ by
+        simp only [t, hz, false_imp_iff, mem_ofPred_eq, mem_univ]]
       exact convex_univ
   suffices hloc : ∀ z, ∃ V ∈ 𝓝 z, ∃ g : B × ℝ → F,
       ContMDiffOn (I.prod 𝓘(ℝ)) 𝓘(ℝ, F) n g V ∧ ∀ y ∈ V, g y ∈ t y by

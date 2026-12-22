@@ -83,11 +83,6 @@ private theorem contMDiff_depthMotion
   exact contMDiff_fst.prodMk (contMDiff_snd.fst.prodMk
     ((ContMDiff.subtypeVal_comp_iff (normalIioOpens 1) _).1 hray))
 
-/-- Two points of the depth parameter `[0, ε)` with the same depth are equal. -/
-theorem normalIioOpens_ext {ε : ℝ} {s t : normalIioOpens ε}
-    (h : (s : EuclideanHalfSpace 1).val 0 = (t : EuclideanHalfSpace 1).val 0) : s = t :=
-  Subtype.ext (by rw [← normalRay_normalCoord (s : EuclideanHalfSpace 1), h, normalRay_normalCoord])
-
 omit [TopologicalSpace B] in
 private theorem depthMotion_depthMotion
     (hf : ∀ s x, MapsTo (fun t ↦ f ((s, x), t)) (Ico 0 1) (Ico 0 1))
@@ -128,7 +123,7 @@ theorem exists_diffeotopy_depth (hfd : ContMDiff ((𝓘(ℝ).prod I).prod 𝓘(�
 /-- **A family of increasing depth changes gives a diffeotopy of the cylinder.** Let `B` be a
 boundaryless manifold and let `f ((τ, x), t)` be a `C^k` function on `(ℝ × B) × ℝ`, `1 ≤ k`, whose
 slices in `t` have positive derivative, vanish at `0` and are the identity where `a ≤ |t|`, for some
-`0 < a < 1`, and let `f ((0, x), t) = t`. Then there is a diffeotopy of `B × [0, 1)` which at time
+`a < 1`, and let `f ((0, x), t) = t`. Then there is a diffeotopy of `B × [0, 1)` which at time
 `τ` keeps the base point `x` of a point `(x, t)` and changes its depth to `f ((τ, x), t)`. -/
 theorem exists_diffeotopy_depth_of_deriv_pos [CompleteSpace E] [IsManifold I k B]
     [BoundarylessManifold I B] (hk : 1 ≤ k)

@@ -56,8 +56,9 @@ allows replacing a collar by a thinner one.
 * `TauCeti.EuclideanHalfSpace.exists_diffeotopy_final_apply_eq_normalIioOpensScale`: a diffeotopy
   of `B × [0, 1)` along the depth segments whose final map multiplies the depth by `ε` up to
   depth `1 / 2`, fixing the zero slice and the depths from `3 / 4` on.
-* `TauCeti.SmoothCollar.exists_diffeotopy_extend`: a diffeotopy of `∂M × [0, 1)` supported away
-  from depth `1` extends along a collar to a diffeotopy of `M`.
+* `TauCeti.SmoothCollar.exists_diffeotopy_extend`: a diffeotopy of `∂M × [0, 1)` fixing the zero
+  slice and the points of depth at least some `a < 1` extends along a collar to a diffeotopy of
+  `M` fixing the boundary.
 * `TauCeti.SmoothCollar.exists_diffeotopy_final_apply_eq_shrink`: a collar and its shrinking are
   diffeotopic relative to the boundary.
 
@@ -424,19 +425,20 @@ variable {n : ℕ} {k : WithTop ℕ∞} {M : Type*} [TopologicalSpace M]
   (c : SmoothCollar n k M) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
 
 /-- **Extending a motion of the cylinder along a collar.** A diffeotopy of `∂M × [0, 1)` which fixes
-the zero slice and the points of depth at least `3 / 4` extends along a collar to a diffeotopy of
-`M` fixing the boundary and every point outside the part of the collar of depth at most `3 / 4`. -/
+the zero slice and the points of depth at least some `a < 1` extends along a collar to a diffeotopy
+of `M` fixing the boundary and every point outside the part of the collar of depth at most `a`. -/
 theorem exists_diffeotopy_extend [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
     (Λ : Diffeotopy ((𝓡 n).prod (𝓡∂ 1)) k (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1))
     (hΛ₀ : ∀ t x, Λ (t, (x, normalIioOpensZero one_pos)) = (x, normalIioOpensZero one_pos))
-    (hΛ : ∀ t p, 3 / 4 ≤ (p.2 : EuclideanHalfSpace 1).val 0 → Λ (t, p) = p) :
+    {a : ℝ} (ha : a < 1)
+    (hΛ : ∀ t p, a ≤ (p.2 : EuclideanHalfSpace 1).val 0 → Λ (t, p) = p) :
     ∃ Φ : Diffeotopy (𝓡∂ (n + 1)) k M, (∀ t p, Φ (t, c p) = c (Λ (t, p))) ∧
       (∀ t, ∀ x ∈ (𝓡∂ (n + 1)).boundary M, Φ (t, x) = x) ∧
-      ∀ t, ∀ y ∉ c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ 3 / 4}, Φ (t, y) = y := by
+      ∀ t, ∀ y ∉ c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ a}, Φ (t, y) = y := by
   have hK : IsCompact {p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 |
-      (p.2 : EuclideanHalfSpace 1).val 0 ≤ 3 / 4} := by
+      (p.2 : EuclideanHalfSpace 1).val 0 ≤ a} := by
     convert (isCompact_univ (X := ↥((𝓡∂ (n + 1)).boundary M))).prod
-      (isCompact_setOf_normalCoord_le (t := 3 / 4) (by norm_num)) using 1
+      (isCompact_setOf_normalCoord_le ha) using 1
     ext p
     simp
   obtain ⟨Φ, hΦc, hΦK⟩ := Diffeotopy.exists_extend_of_isCompact c.isLocalDiffeomorph
@@ -461,7 +463,7 @@ theorem exists_diffeotopy_final_apply_eq_shrink [T2Space M]
   obtain ⟨Λ, hΛ₁, hΛ₀, hΛfix, hΛfinal⟩ :=
     exists_diffeotopy_final_apply_eq_normalIioOpensScale (B := ↥((𝓡∂ (n + 1)).boundary M))
       (I := 𝓡 n) hε hε1 hk
-  obtain ⟨Φ, hΦc, hΦb, hΦK⟩ := c.exists_diffeotopy_extend Λ hΛ₀ hΛfix
+  obtain ⟨Φ, hΦc, hΦb, hΦK⟩ := c.exists_diffeotopy_extend Λ hΛ₀ (by norm_num) hΛfix
   refine ⟨Φ, fun t p ↦ ⟨(Λ (t, p)).2, ?_⟩, hΦb, hΦK, fun p hp ↦ ?_⟩
   · rw [hΦc, ← hΛ₁ t p]
   · rw [Diffeotopy.final_apply, hΦc, ← Diffeotopy.final_apply, hΛfinal p hp, shrink_apply]
