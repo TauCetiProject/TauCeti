@@ -87,6 +87,14 @@ theorem exists_forall_vadd_one_eq_add {n : ℕ} {ι M : Type*} [AddCommMonoid M]
     rw [← hstep, heq, Nat.mod_self, Finset.range_zero, Finset.sum_empty,
       ← sum_eq_sum_range_zmod_vadd g i₀, hg]
 
+/-- Shifting a sequence by `k` increases its first moment modulo `n` by `k` times its sum. -/
+theorem sum_mul_sub_shift {n : ℕ} [NeZero n] (f : ZMod n → ℤ) (k : ZMod n) :
+    ∑ i : ZMod n, i * ((f (i - k) - f i : ℤ) : ZMod n) = k * ((∑ i, f i : ℤ) : ZMod n) := by
+  simp only [Int.cast_sub, mul_sub, Finset.sum_sub_distrib]
+  rw [← Equiv.sum_comp (Equiv.addRight k) (fun i ↦ i * (f (i - k) : ZMod n))]
+  simp only [Equiv.coe_addRight, add_sub_cancel_right, add_mul, Finset.sum_add_distrib,
+    ← Finset.mul_sum, Int.cast_sum, add_sub_cancel_left]
+
 /-- A zero-sum integer sequence with vanishing first moment modulo `n` admits a zero-sum
 cyclic antiderivative. -/
 theorem exists_sum_eq_zero_and_sub_sub_one_eq {n : ℕ} [NeZero n] (v : ZMod n → ℤ)

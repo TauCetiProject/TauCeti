@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.ZMod.Torsor
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.CyclicShift
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.WeightedPairing
 
 /-!
 # Realizing translations by isometries rotating a square-zero cycle
 
-Choose a vector pairing to one with the null class. For each even vector of the isotropic
-quotient, correct its pairings with the components by adding a vector of the cycle lattice.
-The weighted pairing gives exactly the rotation for which the correction exists. A lift of
-the corrected vector defines an Eichler transvection, which after the cyclic shift gives the
-desired rotation without changing the prescribed translation on the cycle orthogonal.
+Every even class `w` of the isotropic quotient gives an isometry rotating the components by
+`C.weightedPairing w` and translating the cycle orthogonal by the negative pairing with `w`.
+This realizes the image of the joint pairing by cycle-preserving isometries.
+
+## Main statements
+
+* `Splitting.exists_eichlerTransvection_mul_cyclicShiftHom` constructs the isometry by
+  correcting a lift of `w` modulo the cycle lattice before applying a transvection.
 -/
 
 public section
@@ -27,18 +31,6 @@ namespace TauCeti.IntegralLattice.SquareZeroCycle
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
   {n : ℕ} [NeZero n]
 
-/-- The projected components span an even sublattice, including in lengths one and two. -/
-theorem isotropicQuotientCycle_le_evenSubmodule
-    (C : SquareZeroCycle L n) :
-    C.isotropicQuotientCycle ≤ (L.isotropicQuotient C.nullClass).evenSubmodule := by
-  rw [C.isotropicQuotientCycle_eq_span, span_le]
-  rintro _ ⟨i, rfl⟩
-  rw [SetLike.mem_coe, mem_evenSubmodule_iff, integralNorm_apply,
-    C.integralForm_isotropicQuotientComp, C.integralForm_comp]
-  have h : i = i - 1 ↔ i = i + 1 := by rw [eq_sub_iff_add_eq, eq_comm]
-  simp only [h, ↓reduceIte]
-  split <;> norm_num
-
 namespace Splitting
 
 variable {C : SquareZeroCycle L n} (S : C.Splitting)
@@ -46,16 +38,9 @@ variable {C : SquareZeroCycle L n} (S : C.Splitting)
 local notation "E" => L.isotropicQuotient C.nullClass
 local notation "P" => L.integralForm.orthogonal (ℤ ∙ C.nullClass)
 
-/-- The first moment of the difference of the component coefficients and their rotation. -/
-theorem sum_mul_compCoeff_sub (k : ZMod n) :
-    ∑ i : ZMod n, i * ((S.compCoeff (i - k) - S.compCoeff i : ℤ) : ZMod n) = k := by
-  simp only [Int.cast_sub, mul_sub, Finset.sum_sub_distrib]
-  rw [← Equiv.sum_comp (Equiv.addRight k) (fun i ↦ i * (S.compCoeff (i - k) : ZMod n))]
-  simp only [Equiv.coe_addRight, add_sub_cancel_right, add_mul, Finset.sum_add_distrib,
-    ← Finset.mul_sum, ← Int.cast_sum, S.sum_compCoeff, Int.cast_one, mul_one, add_sub_cancel_left]
-
-/-- Correct a class modulo the cycle lattice so its pairings realize the required rotation. -/
-theorem exists_add_mem_isotropicQuotientCycle_of_weightedPairing (w : E) :
+/-- For any `w`, even or odd, there is a correction `u` in the projected cycle lattice with
+`Dbar_j · (w + u) = d_{j-k} - d_j` for `k = C.weightedPairing w` and `d = S.compCoeff`. -/
+theorem exists_mem_isotropicQuotientCycle_integralForm_add_eq (w : E) :
     ∃ u ∈ C.isotropicQuotientCycle, ∀ j : ZMod n,
       (E).integralForm (C.isotropicQuotientComp j) (w + u) =
         S.compCoeff (j - C.weightedPairing w) - S.compCoeff j := by
@@ -68,12 +53,26 @@ theorem exists_add_mem_isotropicQuotientCycle_of_weightedPairing (w : E) :
   have hm : ∑ j, j * (v j : ZMod n) = 0 := by
     unfold v
     simp_rw [Int.cast_sub _ ((E).integralForm _ w), mul_sub]
-    rw [Finset.sum_sub_distrib, S.sum_mul_compCoeff_sub, ← C.weightedPairing_apply, sub_self]
+    rw [Finset.sum_sub_distrib, sum_mul_sub_shift, S.sum_compCoeff, Int.cast_one, mul_one,
+      ← C.weightedPairing_apply, sub_self]
   obtain ⟨u, hu, h⟩ := C.exists_mem_isotropicQuotientCycle_integralForm_eq v hs hm
   exact ⟨u, hu, fun j ↦ by rw [map_add, h]; exact add_sub_cancel _ _⟩
 
-/-- Each even class in the isotropic quotient yields a cycle rotation and a translation
-on the cycle orthogonal, with parameters given by the two pairings. -/
+/-- Pairing a projected component with the class of a lift `v` equals pairing its
+orthogonal projection in the splitting with `v` itself. -/
+theorem integralForm_isotropicQuotientComp_isotropicQuotientMap (v : P) (j : ZMod n) :
+    (E).integralForm (C.isotropicQuotientComp j) (L.isotropicQuotientMap C.nullClass v) =
+      L.integralForm (S.projOrthogonal (C.comp j) : L) v := by
+  have hv : L.integralForm C.nullClass v = 0 :=
+    (LinearMap.BilinForm.mem_orthogonal_iff.mp v.property) _ (mem_span_singleton_self _)
+  rw [C.isotropicQuotientComp_def, integralForm_restrictRadicalQuotientMap,
+    C.coe_nullOrthogonalComp]
+  conv_lhs => rw [S.comp_eq_projOrthogonal_add j]
+  simp [hv]
+
+/-- For an even class `w` and `k = C.weightedPairing w`, there is a direction `t` for which
+`eichlerTransvection t * S.cyclicShiftHom k` sends `D_i` to `D_{i+k}` and acts on the cycle
+orthogonal by `x ↦ x - (w · xbar) δ`. -/
 theorem exists_eichlerTransvection_mul_cyclicShiftHom (w : E) (hw : Even ((E).integralNorm w)) :
     ∃ t : L.evenOrthogonal C.nullClass,
       let g := eichlerTransvection C.integralNorm_nullClass t *
@@ -82,7 +81,7 @@ theorem exists_eichlerTransvection_mul_cyclicShiftHom (w : E) (hw : Even ((E).in
       ∀ x : P, (x : L) ∈ C.cycleOrthogonal →
         g.carrierEquiv x = (x : L) -
           (E).integralForm w (L.isotropicQuotientMap C.nullClass x) • C.nullClass := by
-  obtain ⟨u, hu, h⟩ := S.exists_add_mem_isotropicQuotientCycle_of_weightedPairing w
+  obtain ⟨u, hu, h⟩ := S.exists_mem_isotropicQuotientCycle_integralForm_add_eq w
   obtain ⟨v, hv⟩ := L.restrictRadicalQuotientMap_surjective P (w + u)
   have he : Even (L.integralNorm (v : L)) := by
     have hh := (E).even_integralNorm_add hw
@@ -96,9 +95,7 @@ theorem exists_eichlerTransvection_mul_cyclicShiftHom (w : E) (hw : Even ((E).in
   · rw [S.eichlerTransvection_mul_cyclicShiftHom_comp_iff]
     intro j
     have hj := h j
-    rw [← hv, C.isotropicQuotientComp_def, integralForm_restrictRadicalQuotientMap,
-      C.coe_nullOrthogonalComp, S.comp_eq_projOrthogonal_add j,
-      map_add, LinearMap.add_apply, map_zsmul, LinearMap.smul_apply, hvδ, smul_zero, add_zero] at hj
+    rw [← hv, S.integralForm_isotropicQuotientComp_isotropicQuotientMap] at hj
     exact hj
   · intro x hx
     rw [Isometry.carrierEquiv_mul_apply, S.cyclicShiftHom_carrierEquiv_of_mem_cycleOrthogonal _ hx,
