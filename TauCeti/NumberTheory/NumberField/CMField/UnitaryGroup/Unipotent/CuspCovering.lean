@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CuspFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Covering
 
+import Mathlib.Data.Fin.Tuple.Sort
+
 /-!
 # Short cusp frames with covered unipotent radical
 
@@ -43,19 +45,17 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
 /-- **Cusps with covered radical.** Let `b` be a rational lattice basis of `ι → E`, of size
-`n + 2 = |ι|`, ordered by length `ℓ`, `N` a positive integer in the different of `E`, `M ≠ 0` and
-`0 ≤ δ ≤ 1`, and let `c = 6 (n + 2)³ [E : ℚ]² N M`. If
-`(ℓ (b 0) * ∏ j, ℓ (b j)) ^ 2 < (δ / c) ^ (n + 3)`, there are a nonzero matrix `X` of lattice
-vectors with `X* J X = 0` and a matrix `Y` of lattice vectors with `X* J Y = 0` and
-`Y e + f X* J = 1` for some `e`, `f`, whose columns have lengths at most `r ≤ R` with
-`c r R ≤ δ`, such that every `u` in the adelic unipotent radical of `x⁻¹ X` is moved by a rational
-point `γ` of that radical into the box: `γ * u` is within `δ` of `1` at every infinite place, with
-finite part in `K(M)`. -/
+`n + 2 = |ι|` and in any order, with lengths `ℓ`, `N` a natural number in the different of `E`,
+`M` a natural number and `0 ≤ δ ≤ 1`, and let `c = 6 (n + 2)³ [E : ℚ]² N M`. If
+`(ℓ (b 0) * ∏ j, ℓ (b j)) ^ 2 < (δ / c) ^ (n + 3)`, which forces `N ≠ 0` and `M ≠ 0`, there are
+a nonzero matrix `X` of lattice vectors with `X* J X = 0` and a matrix `Y` of lattice vectors with
+`X* J Y = 0` and `Y e + f X* J = 1` for some `e`, `f`, whose columns have lengths at most `r ≤ R`
+with `c r R ≤ δ`, such that every `u` in the adelic unipotent radical of `x⁻¹ X` is moved by a
+rational point `γ` of that radical into the box: `γ * u` is within `δ` of `1` at every infinite
+place, with finite part in `K(M)`. -/
 theorem exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox {n : ℕ}
     (b : Basis (Fin (n + 2)) E (ι → E)) (hb : ∀ i, b i ∈ V.lattice)
-    (hs : Monotone (V.vectorLength ∘ b)) {N : ℕ} (hN : N ≠ 0)
-    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {M : ℕ} (hM : M ≠ 0) {δ : ℝ} (hδ : 0 ≤ δ)
-    (hδ₁ : δ ≤ 1)
+    {N : ℕ} (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {M : ℕ} {δ : ℝ} (hδ : 0 ≤ δ) (hδ₁ : δ ≤ 1)
     (hsmall : (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2 <
       (δ / (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M)) ^ (n + 3)) :
     ∃ (X Y : Matrix ι ι E) (r R : ℝ), X ≠ 0 ∧ Xᴴ * V.gram * X = 0 ∧ Xᴴ * V.gram * Y = 0 ∧
@@ -67,6 +67,33 @@ theorem exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox {n : �
         ∃ γ ∈ V.rationalPoints ⊓ adelicUnipotentRadical s (V.adelicFrameInvMul X),
           γ * u ∈ adelicUnitaryGroup.levelBox s δ
             (principalUnitaryLevel E ι (Ideal.span {(M : 𝓞 E)})) := by
+  -- `N ≠ 0` and `M ≠ 0`: otherwise the right side of `hsmall` is `0`.
+  have hNM : N ≠ 0 ∧ M ≠ 0 := by
+    by_contra h
+    have h0 : (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M : ℝ) = 0 := by
+      rcases not_and_or.1 h with h | h <;> simp [not_not.1 h]
+    rw [h0, div_zero, zero_pow (by omega)] at hsmall
+    exact (sq_nonneg _).not_gt hsmall
+  obtain ⟨hN, hM⟩ := hNM
+  -- Sorting `b` by length keeps `hsmall`: the shortest vector replaces `b 0`.
+  set σ := Tuple.sort (V.vectorLength ∘ b)
+  set b' := b.reindex σ.symm
+  have hb'i (i : Fin (n + 2)) : b' i = b (σ i) := by simp [b', Basis.reindex_apply]
+  have hb' (i : Fin (n + 2)) : b' i ∈ V.lattice := hb'i i ▸ hb (σ i)
+  have hs' : Monotone (V.vectorLength ∘ b') := fun i j hij ↦ by
+    simpa only [Function.comp_apply, hb'i] using Tuple.monotone_sort (V.vectorLength ∘ b) hij
+  have hP : 0 ≤ ∏ j, V.vectorLength (b j) := Finset.prod_nonneg fun j _ ↦ V.vectorLength_nonneg _
+  have hsmall' : (V.vectorLength (b' 0) * ∏ j, V.vectorLength (b' j)) ^ 2 <
+      (δ / (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M)) ^ (n + 3) := by
+    refine lt_of_le_of_lt ?_ hsmall
+    have hprod : ∏ j, V.vectorLength (b' j) = ∏ j, V.vectorLength (b j) := by
+      simp only [hb'i]
+      exact Equiv.prod_comp σ fun j ↦ V.vectorLength (b j)
+    have h0 : V.vectorLength (b' 0) ≤ V.vectorLength (b 0) := by
+      simpa [hb'i] using hs' (Fin.zero_le (σ.symm 0))
+    rw [hprod]
+    exact pow_le_pow_left₀ (mul_nonneg (V.vectorLength_nonneg _) hP)
+      (mul_le_mul_of_nonneg_right h0 hP) 2
   set c : ℝ := 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M
   obtain ⟨i₀, -⟩ := Function.ne_iff.1 (b.ne_zero 0)
   have : Nonempty ι := ⟨i₀⟩
@@ -79,8 +106,8 @@ theorem exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox {n : �
       _ ≤ c := by simp only [c]; gcongr
   have hc0 : 0 < c := zero_lt_one.trans_le hc
   obtain ⟨X, Y, e, f, r, R, hX0, hX, hXY, h_split, hXL, hYL, hXr, hYR, hrR, hrRδ⟩ :=
-    V.exists_short_isotropic_matrix b hb hs (div_nonneg hδ hc0.le)
-      ((div_le_self hδ hc).trans hδ₁) hsmall
+    V.exists_short_isotropic_matrix b' hb' hs' (div_nonneg hδ hc0.le)
+      ((div_le_self hδ hc).trans hδ₁) hsmall'
   have hcrR : c * (r * R) ≤ δ := ((lt_div_iff₀' hc0).1 hrRδ).le
   refine ⟨X, Y, r, R, hX0, hX, hXY, ⟨e, f, h_split⟩, hXL, hYL, hXr, hYR, hrR, hcrR,
     fun u hu ↦ ?_⟩
