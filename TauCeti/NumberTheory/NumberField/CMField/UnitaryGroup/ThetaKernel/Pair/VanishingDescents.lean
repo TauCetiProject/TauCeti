@@ -35,11 +35,12 @@ for all data that are vacua above `A`, that is, with `P^A f = f` for the vacuum 
   set of places.
 * `TauCeti.WeilData.descentsVanish_congr_source_character`: the condition does not depend on the
   character `b` of `S`.
-* `TauCeti.WeilData.descentsVanish_compl_iff`: for `Y` of rapid decay and `A` disjoint from its
-  conjugate, `Y` has vanishing descents above the complement of `A ∪ conj A` exactly when its
-  descents vanish for the data `v_P ⊗ (Ψ·vac)`, with `v_P` the Fock vector of a polynomial `P` and
-  `Ψ` a Schwartz–Bruhat function above `A`. For a definite space `T` every automorphic function
-  has rapid decay (`TauCeti.FramedHermitianSpace.IsAutomorphicFunction.hasRapidDecay_of_definite`).
+* `TauCeti.WeilData.descentsVanish_compl_iff_forall_lift_eq_zero`: for `Y` of rapid decay and `A`
+  disjoint from its conjugate, `Y` has vanishing descents above the complement of `A ∪ conj A`
+  exactly when its descents vanish for the data `v_P ⊗ (Ψ·vac)`, with `v_P` the Fock vector of a
+  polynomial `P` and `Ψ` a Schwartz–Bruhat function above `A`. For a definite space `T` every
+  automorphic function has rapid decay
+  (`TauCeti.FramedHermitianSpace.IsAutomorphicFunction.hasRapidDecay_of_definite`).
 
 ## Attribution
 
@@ -47,8 +48,8 @@ Ported from `New.SiegelWeil.DescentsVanish` and `New.SiegelWeil.DescentsVanish.o
 `src/Lib/Weil/Periods/DescentVanishing.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There `b` is trivial, `θ` and the measure are
-fixed, and `of_schrodingerOp` is one direction of `descentsVanish_compl_iff` for a definite space
-`T`; here a function of rapid decay on any `T` is allowed.
+fixed, and `of_schrodingerOp` is one direction of `descentsVanish_compl_iff_forall_lift_eq_zero`
+for a definite space `T`; here a function of rapid decay on any `T` is allowed.
 -/
 
 public section
@@ -128,7 +129,7 @@ finite measure `ν`. Then `Y` has vanishing descents above the complement of `A 
 when its descents vanish for the data `v_P ⊗ (Ψ·vac)`, for all polynomials `P` in the real
 coordinates of `Hom(S, T)`, with Fock vector `v_P`, and all Schwartz–Bruhat functions `Ψ` above
 `A`. -/
-theorem descentsVanish_compl_iff [DecidableEq (InfinitePlace E)]
+theorem descentsVanish_compl_iff_forall_lift_eq_zero [DecidableEq (InfinitePlace E)]
     [OpensMeasurableSpace (adelicUnitaryGroup E s')] [IsFiniteMeasure ν]
     (hA : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0)
     (hY : T.HasRapidDecay Y) (hYm : AEStronglyMeasurable Y ν) :
