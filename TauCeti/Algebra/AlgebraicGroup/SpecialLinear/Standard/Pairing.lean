@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.DetPairing
 
 /-!
@@ -13,8 +13,9 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.DetPairing
 
 The standard representation `R²` of `SL₂` over a commutative ring `R` is self-dual in the category
 of finitely generated representations, by the invariant vector `e₁ ⊗ e₀ - e₀ ⊗ e₁` and the
-determinant form `v ⊗ w ↦ v₀ w₁ - v₁ w₀`. Its closed circle is `-2`, the loop value at which the
-Temperley–Lieb category describes the representations of `SL₂`.
+determinant form `v ⊗ w ↦ v₀ w₁ - v₁ w₀`. Its closed circle is `-2`. So `-2` is the loop value
+for a functor from the Temperley–Lieb category to the representations of `SL₂` which sends the
+generating object to the standard representation with this self-duality.
 
 ## Main definitions
 
@@ -50,6 +51,12 @@ noncomputable def standardPairing :
       (FGComoduleCat.of (Fin 2 → R) : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))
       (FGComoduleCat.of (Fin 2 → R)) :=
   FGComoduleCat.detPairing (det_coefficientMatrix_basisFun R 2)
+
+/-- The self-duality of the standard representation of `SL₂` is the determinant pairing of the
+standard basis. -/
+theorem standardPairing_eq_detPairing :
+    standardPairing R = FGComoduleCat.detPairing (det_coefficientMatrix_basisFun R 2) :=
+  (rfl)
 
 /-- The coevaluation of the standard representation of `SL₂` with itself. -/
 theorem standardPairing_coevaluation_apply (r : R) :
