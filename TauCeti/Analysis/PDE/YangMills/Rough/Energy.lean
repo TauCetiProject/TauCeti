@@ -308,7 +308,8 @@ theorem dilate [μ.IsAddHaarMeasure] {c : ℝ} (hA : S.IsFiniteEnergyPotential �
     (hΩ : MapsTo (c • ·) (Ω' : Set E) Ω) :
     S.IsFiniteEnergyPotential Ω' (fun x => c • A (c • x)) μ := by
   rcases eq_or_ne c 0 with rfl | hc
-  · simpa only [zero_smul] using isFiniteEnergyPotential_zero
+  · simp only [zero_smul]
+    exact isFiniteEnergyPotential_zero
   let V : Opens E := Ω.comap ⟨(c • ·), continuous_const_smul c⟩
   have hV : S.IsFiniteEnergyPotential V (fun x => c • A (c • x)) μ := by
     refine ⟨hA.isRoughPotential.dilate (mapsTo_preimage _ _), ?_⟩
@@ -334,7 +335,7 @@ theorem isFiniteEnergyPotential_iff_of_finrank_eq_four
     (hE : finrank ℝ E = 4) : S.IsFiniteEnergyPotential Ω A μ ↔
       MemW1pLoc 2 Ω A μ ∧ ∃ F, S.HasCurvatureOn Ω A F μ ∧ MemLp F 2 (μ.restrict Ω) := by
   have h2 : ((finrank ℝ E : ℕ) / 2 : ℝ≥0∞) = 2 := by
-    rw [hE, ENNReal.div_eq_iff two_ne_zero ENNReal.ofNat_ne_top]
+    rw [hE, eq_comm, ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top]
     norm_num
   rw [isFiniteEnergyPotential_iff, isRoughPotential_iff, h2]
 
