@@ -33,8 +33,11 @@ hold for forms of a type. On a subspace of arrows, the lift is bilinear in the d
   `Γ_S \ G(s)`, `ω (k, k') φ` is an arrow for finite points `k`, `k'`, and right translation of
   `L_φ y` by `k'` is `L_{ω (k, k') φ}` of the right translate of `y` by `k`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.toRepresentation_formLift_of_eq_smul`:
-  if `ω (k, k') φ = c • φ`, right translation of `L_φ y` by `k'` gives `c` times the lift by `φ`
-  of the right translate of `y` by `k`.
+  if `ω (k, k') φ = c • φ'` for an arrow `φ'`, right translation of `L_φ y` by `k'` gives `c` times
+  the lift by `φ'` of the right translate of `y` by `k`.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.formLift_comp_formLift_of_eq_smul`: if a finite
+  point of the middle group sends the data of two composable arrows to `c` and `d` times two other
+  data, the composite of the lifts is `d c` times the composite of the lifts by the other data.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.integral_mul_formLift_swap`: if `φ` is also
   an arrow from `ε'` to `ε` for the kernel with the groups exchanged, `∫ z · L_φ y = ∫ y · L^t_φ z`
   for forms `y` of type `e` and `z` of type `ε'`.
@@ -49,6 +52,9 @@ Ported from `New.formLift`, `New.IsArrow`, `New.conjForm`, `New.IsArrow.coe_form
 `New.IsArrow.inner_formLift_adjoint` in `src/Lib/Weil/Lift.lean` of grh-lean at `72fead1`
 (https://github.com/lsernau/grh-lean, Apache 2.0). Here the lift of forms is defined for each
 arrow, rather than for all data through left inverses, and the measures are parameters.
+`IsArrow.formLift_comp_formLift_of_eq_smul` is ported from `New.Exchange.formLift_comp_eq_smul` in
+`src/New/Determinant/Exchange/OneSquare.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0).
 -/
 
 public section
@@ -206,19 +212,52 @@ theorem toRepresentation_formLift [IsFiniteMeasure (S.rationalPoints.cutoffMeasu
     coe_formLift, coe_formLift, Subrepresentation.coe_toRepresentation_apply,
     lift_omega_ofFinite]
 
-/-- If the finite pair acts on the datum by a scalar, translation of the lifted form
-intertwines the two finite actions up to that scalar. -/
+/-- If the finite pair `(k, k')` sends the arrow `φ` to `c` times an arrow `φ'`, the right translate
+by `k'` of `L_φ y` is `c` times `L_φ'` of the right translate of `y` by `k`. For `φ' = φ`, the lift
+intertwines the two finite actions up to the scalar `c`. -/
 theorem toRepresentation_formLift_of_eq_smul [IsFiniteMeasure (S.rationalPoints.cutoffMeasure μ)]
-    (hφ : Θ.IsArrow (S.rationalPoints.cutoffMeasure μ) μs μt e e' φ)
+    {φ' : X} (hφ : Θ.IsArrow (S.rationalPoints.cutoffMeasure μ) μs μt e e' φ)
+    (hφ' : Θ.IsArrow (S.rationalPoints.cutoffMeasure μ) μs μt e e' φ')
     (k : finiteAdelicUnitaryGroup E ι) (k' : finiteAdelicUnitaryGroup E κ)
     (c : ℂ) (hω : Θ.ω (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E t k') φ =
-      c • φ) (y : (S.formsOfType μs e).toSubmodule) :
+      c • φ') (y : (S.formsOfType μs e).toSubmodule) :
     (T.formsOfType μt e').toRepresentation k' (hφ.formLift y) =
-      c • hφ.formLift ((S.formsOfType μs e).toRepresentation k y) := by
+      c • hφ'.formLift ((S.formsOfType μs e).toRepresentation k y) := by
   rw [hφ.toRepresentation_formLift k k' y]
   refine Subtype.ext <| BoundedAutomorphicFunction.ext fun h ↦ ?_
   simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, coe_formLift]
   rw [hω, lift_smul_datum]
+
+/-- **Moving a finite point of the middle group through a composite of lifts.** Let `φ`, `φ'` be
+arrows from `e` to `e'` for a theta kernel of `S` and `T`, and `ψ`, `ψ'` arrows from `e'` to `e''`
+for one of `T` and `R`. If a finite point `k` of the group of `T` sends `φ` to `c • φ'` and `ψ` to
+`d • ψ'`, then `L_ψ ∘ L_φ = d c • L_ψ' ∘ L_φ'`. -/
+theorem formLift_comp_formLift_of_eq_smul [IsFiniteMeasure (S.rationalPoints.cutoffMeasure μ)]
+    [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
+    [MeasurableMul₂ (adelicUnitaryGroup E t)] [Countable T.rationalPoints]
+    {μ' : Measure (adelicUnitaryGroup E t)} [SFinite μ'] [μ'.IsMulRightInvariant]
+    [SMulInvariantMeasure T.rationalPoints (adelicUnitaryGroup E t) μ']
+    [HasOrbitCutoff (Measure.count : Measure T.rationalPoints) (adelicUnitaryGroup E t)]
+    [IsFiniteMeasure (T.rationalPoints.cutoffMeasure μ')]
+    {l : Type*} [Fintype l] [DecidableEq l] {r : l → ℤˣ} {R : FramedHermitianSpace E r}
+    [MeasurableSpace (infiniteAdelicUnitaryGroup E r)]
+    [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E r)]
+    {μr : Measure (infiniteAdelicUnitaryGroup E r)} {e'' : infiniteAdelicUnitaryGroup E r → ℂ}
+    {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] {Θ' : ThetaKernel T R Y}
+    {φ' : X} {ψ ψ' : Y}
+    (hφ : Θ.IsArrow (S.rationalPoints.cutoffMeasure μ) μs μt e e' φ)
+    (hφ' : Θ.IsArrow (S.rationalPoints.cutoffMeasure μ) μs μt e e' φ')
+    (hψ : Θ'.IsArrow (T.rationalPoints.cutoffMeasure μ') μt μr e' e'' ψ)
+    (hψ' : Θ'.IsArrow (T.rationalPoints.cutoffMeasure μ') μt μr e' e'' ψ')
+    (k : finiteAdelicUnitaryGroup E κ) {c d : ℂ}
+    (hc : Θ.ω (1, adelicUnitaryGroup.ofFinite E t k) φ = c • φ')
+    (hd : Θ'.ω (adelicUnitaryGroup.ofFinite E t k, 1) ψ = d • ψ') :
+    hψ.formLift ∘ₗ hφ.formLift = (d * c) • (hψ'.formLift ∘ₗ hφ'.formLift) := by
+  refine LinearMap.ext fun y ↦ ?_
+  have h := hφ.toRepresentation_formLift_of_eq_smul hφ' 1 k c (by rwa [map_one]) y
+  have h' := hψ.toRepresentation_formLift_of_eq_smul hψ' k 1 d (by rwa [map_one]) (hφ.formLift y)
+  rw [map_one, one_apply_eq_self] at h h'
+  rw [LinearMap.comp_apply, h', h, map_smul, smul_smul, LinearMap.smul_apply, LinearMap.comp_apply]
 
 end IsArrow
 
