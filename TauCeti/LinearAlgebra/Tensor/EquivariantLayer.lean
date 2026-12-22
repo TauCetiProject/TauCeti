@@ -158,7 +158,15 @@ noncomputable def patternMap (γ : Setoid (Fin (k + l))) :
     ((Fin k → Fin n) → K) →ₗ[K] ((Fin l → Fin n) → K) :=
   Matrix.mulVecLin (Matrix.of fun b a ↦ if Setoid.ker (Fin.append a b) = γ then 1 else 0)
 
-variable {K n k l}
+end PatternMap
+
+end TauCeti
+
+namespace Setoid
+
+variable {K : Type*} [CommSemiring K] {n k l : ℕ}
+
+open TauCeti
 
 open scoped Classical in
 /-- The matrix entry of a pattern map is the indicator of the equality pattern. -/
@@ -184,6 +192,14 @@ theorem patternMap_mem_equivariantMaps (γ : Setoid (Fin (k + l))) :
   intro σ b a
   rw [toMatrix'_patternMap, toMatrix'_patternMap, ker_append_perm_comp]
 
+end Setoid
+
+namespace TauCeti
+
+section PatternMap
+
+variable {K : Type*} [CommSemiring K] {n k l : ℕ}
+
 /-- The pattern map of a set partition with more than `n` blocks is zero: no pair of tuples of
 labels in `Fin n` has this equality pattern. -/
 theorem patternMap_eq_zero {γ : Setoid (Fin (k + l))} (h : n < Nat.card (Quotient γ)) :
@@ -191,7 +207,7 @@ theorem patternMap_eq_zero {γ : Setoid (Fin (k + l))} (h : n < Nat.card (Quotie
   classical
   apply LinearMap.toMatrix'.injective
   ext b a
-  rw [toMatrix'_patternMap, map_zero, Matrix.zero_apply, ite_eq_right_iff]
+  rw [Setoid.toMatrix'_patternMap, map_zero, Matrix.zero_apply, ite_eq_right_iff]
   rintro rfl
   exact absurd (card_quotient_ker_le_of_fin _) h.not_ge
 
@@ -293,7 +309,7 @@ theorem coe_patternBasis (γ : {γ : Setoid (Fin (k + l)) // Nat.card (Quotient 
   classical
   apply LinearMap.toMatrix'.injective
   ext b a
-  rw [patternBasis, Module.Basis.coe_ofEquivFun, toMatrix'_patternMap]
+  rw [patternBasis, Module.Basis.coe_ofEquivFun, Setoid.toMatrix'_patternMap]
   simp [equivariantMapsEquivFun, Pi.single_apply, Subtype.ext_iff]
 
 /-- The coordinate of an equivariant layer at a set partition `γ` in the pattern basis is its
