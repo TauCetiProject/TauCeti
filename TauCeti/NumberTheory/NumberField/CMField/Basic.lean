@@ -112,8 +112,6 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   the squared length at `w` of the column `y i`, and if `yᴴ y = diagonal q`, then
   `∑ i, w (q i) * w (c i) ^ 2` is that of `y c`; `apply_conjTranspose_mul_self_apply_pos`:
   `w ((yᴴ y) i i) > 0` if the column `y i` is nonzero.
-* `NumberField.IsCMField.dotProduct_star_self_eq_zero`: the standard hermitian form on `E^κ` is
-  anisotropic, `star x ⬝ᵥ x = 0` only for `x = 0`.
 
 ## Attribution
 
@@ -609,16 +607,6 @@ theorem apply_conjTranspose_mul_self_apply_pos {y : Matrix κ ι E} {i : ι} (hi
   have h := apply_conjTranspose_mul_self_apply y w i
   rw [h0, map_zero, eq_comm, Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ by positivity] at h
   simpa using h k (Finset.mem_univ k)
-
-/-- The standard hermitian form on `E^κ` is anisotropic: `star x ⬝ᵥ x = 0` only for `x = 0`. -/
-theorem dotProduct_star_self_eq_zero {x : κ → E} : star x ⬝ᵥ x = 0 ↔ x = 0 := by
-  refine ⟨fun h ↦ by_contra fun hx ↦ ?_, fun h ↦ h ▸ dotProduct_zero _⟩
-  obtain ⟨w⟩ : Nonempty (InfinitePlace E) := inferInstance
-  -- `star x ⬝ᵥ x` is the Gram matrix of the matrix with the single column `x`.
-  have hpos := apply_conjTranspose_mul_self_apply_pos (y := replicateCol Unit x) (i := ())
-    (by exact hx) w
-  rw [conjTranspose_replicateCol, replicateRow_mul_replicateCol_apply, h, map_zero] at hpos
-  exact hpos.false
 
 /-- If the columns of `y` are orthogonal, `yᴴ y = diagonal q`, then at every infinite place `w`
 the squared length of `y c` is `∑ i, w (q i) * w (c i) ^ 2`. -/

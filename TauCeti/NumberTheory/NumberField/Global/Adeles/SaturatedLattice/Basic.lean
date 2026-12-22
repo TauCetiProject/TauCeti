@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -189,8 +190,13 @@ private theorem exists_span_col_mul_eq_of_forall_mem_iff [Fintype ι] [Decidable
   -- `b₁` clears the denominators of `H X'`, for `X' = b₂⁻¹ X`.
   obtain ⟨b₁, hb₁, hG⟩ := exists_mem_nonZeroDivisors_forall_mul_mem_integralAdeles
     fun p : ι × Fin r ↦ (H * (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X)) p.1 p.2
-  -- `S` lies in the span of the columns of `b₂⁻¹ X` with finite index, so it is spanned by the
-  -- columns of `b₂⁻¹ X A = X (b₂⁻¹ A)` for an invertible `A`.
+  -- `b₂⁻¹ X = X a₀` for the scalar matrix `a₀ = b₂⁻¹`. The span of its columns contains `S` with
+  -- finite index, so `S` is spanned by the columns of `X (a₀ u)` for some `u ∈ GL_r(𝔸_f)`.
+  have hc : IsUnit (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹) := (inv_ne_zero hβ).isUnit.map _
+  let a₀ : GL (Fin r) 𝔸ᶠ[E] := GeneralLinearGroup.scalar (Fin r) hc.unit
+  have ha₀ : algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X = X * (a₀ : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]) := by
+    rw [GeneralLinearGroup.coe_scalar, IsUnit.unit_spec, scalar_apply, ← smul_one_eq_diagonal,
+      Matrix.mul_smul, Matrix.mul_one]
   have hle : S ≤ Submodule.span (integralAdeles (𝓞 E) E)
       (Set.range (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X).col) := fun u hu ↦ by
     obtain ⟨⟨c, rfl⟩, hint⟩ := (hS u).1 hu
@@ -202,13 +208,9 @@ private theorem exists_span_col_mul_eq_of_forall_mem_iff [Fintype ι] [Decidable
       exact sum_mem fun j _ ↦ by
         rw [← mul_assoc, mul_right_comm]
         exact mul_mem (hG (i, j)) (e j).property⟩
-  obtain ⟨A, hA, hA_span, -⟩ := exists_span_col_mul_eq hle hidx
-  have hc : IsUnit (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹) := (inv_ne_zero hβ).isUnit.map _
-  have hu : IsUnit (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • A).det := by
-    rw [det_smul]
-    exact (hc.pow _).mul hA
-  refine ⟨((isUnit_iff_isUnit_det _).2 hu).unit, ?_⟩
-  rw [IsUnit.unit_spec, Matrix.mul_smul, ← Matrix.smul_mul, hA_span]
+  rw [ha₀] at hle hidx
+  obtain ⟨u, hu, -⟩ := exists_span_col_mul_eq_of_le hle hidx
+  exact ⟨a₀ * u, hu⟩
 
 /-- **A basis of a saturated lattice from a basis of the subspace.** Let `x` be a `κ × r` matrix
 over `E` whose columns are a basis of `U ⊂ E^κ`. If `H` has a left inverse, the saturated lattice
@@ -220,14 +222,12 @@ theorem exists_span_col_mul_eq_saturatedLattice [Fintype ι] [DecidableEq κ] {r
     ∃ a : GL (Fin r) 𝔸ᶠ[E], Submodule.span (integralAdeles (𝓞 E) E)
       (Set.range (x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])).col) =
         saturatedLattice U H := by
-  subst hxU
-  -- The columns of `x`, as a basis of their span.
-  let b := Module.Basis.span hx
-  have hb : (Matrix.of fun k j ↦ (b j : κ → E) k) = x := by
+  have hb : (Matrix.of fun k j ↦ (Module.Basis.ofSpanEq hx hxU j : κ → E) k) = x := by
     ext k j
-    simp [b, Module.Basis.span_apply]
+    simp
   refine exists_span_col_mul_eq_of_forall_mem_iff hx hH fun u ↦ ?_
-  rw [b.mem_saturatedLattice_iff_mem_range_and_mulVec_apply_mem_integralAdeles, hb,
+  rw [(Module.Basis.ofSpanEq hx
+    hxU).mem_saturatedLattice_iff_mem_range_and_mulVec_apply_mem_integralAdeles, hb,
     LinearMap.mem_range]
   simp only [mulVecLin_apply]
 
@@ -238,12 +238,8 @@ theorem isLatticeOfRank_saturatedLattice [Fintype ι] [DecidableEq κ] {U : Subm
     IsLatticeOfRank (Module.finrank E U) (saturatedLattice U H) := by
   let b := Module.finBasis E U
   have hx : LinearIndependent E (Matrix.of fun k j ↦ (b j : κ → E) k).col :=
-    b.linearIndependent.map' U.subtype U.ker_subtype
-  obtain ⟨a, ha⟩ := exists_span_col_mul_eq_of_forall_mem_iff (S := saturatedLattice U H) hx hH
-    fun u ↦ by
-      rw [b.mem_saturatedLattice_iff_mem_range_and_mulVec_apply_mem_integralAdeles,
-        LinearMap.mem_range]
-      simp only [mulVecLin_apply]
+    b.linearIndependent_coe_basis
+  obtain ⟨a, ha⟩ := exists_span_col_mul_eq_saturatedLattice hx b.span_range_coe hH
   exact ha ▸ isLatticeOfRank_span_col hx a
 
 end NumberField.FiniteAdeleRing

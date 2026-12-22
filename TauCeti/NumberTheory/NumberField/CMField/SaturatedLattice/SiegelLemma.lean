@@ -8,8 +8,12 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.SaturatedLattice.Basic
-import TauCeti.LinearAlgebra.Matrix.DotProduct.Orthogonal
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.SesquilinearForm.Rank
+import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basis
+import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.SaturatedLattice.Orthogonal
 
@@ -34,7 +38,7 @@ codimension `s`, with `d(T)` the discriminant of its saturated lattice `T ⊗ �
 `T` is the common `h`-orthogonal of `s` nonzero vectors `X_1, …, X_s` of `Λ` with
 `(∏_i ‖X_i‖)^(2f) ≤ (f s rd_E)^(f s) · d(T)`. The `X_i` are the vectors `y v_j` for an orthogonal
 basis `y` of the orthogonal complement `W` of `T`
-(`Submodule.exists_linearIndependent_col_span_eq_isDiag`), with `a` chosen so that `y a` spans the
+(`TauCeti.exists_isOrthoᵢ_basis_of_forall_form_swap`), with `a` chosen so that `y a` spans the
 saturated lattice of `W`; that lattice has the discriminant of the saturated lattice of `T`
 (`NumberField.FiniteAdeleRing.latticeDiscriminant_saturatedLattice_eq_of_orthogonal`).
 
@@ -150,6 +154,38 @@ theorem exists_linearIndependent_prod_le_mul_latticeDiscriminant_of_conjTranspos
     _ ≤ _ := mul_le_mul_of_nonneg_left hbound (latticeDiscriminant_nonneg _)
     _ = _ := by rw [Fintype.card_fin, mul_comm]
 
+/-- A subspace `T ⊂ E^κ` of codimension `s` is the orthogonal, for the standard hermitian form, of
+the span of the `s` independent columns of a matrix `y` with diagonal Gram matrix `yᴴ y`. -/
+private theorem exists_isDiag_mem_iff_forall_mem_span_col
+    {T : Submodule E (κ → E)} (hs : Module.finrank E T + s = Fintype.card κ) :
+    ∃ y : Matrix κ (Fin s) E, LinearIndependent E y.col ∧ (yᴴ * y).IsDiag ∧
+      ∀ z, z ∈ T ↔ ∀ w ∈ Submodule.span E (Set.range y.col), star w ⬝ᵥ z = 0 := by
+  classical
+  let S := SignedHermitianSpace.standard (starRingEnd E) κ
+  have hS (v w : κ → E) : S.form v w = star v ⬝ᵥ w := SignedHermitianSpace.standard_form_apply v w
+  have hdim (U : Submodule E (κ → E)) :
+      Module.finrank E U + Module.finrank E (U.orthogonalBilin S.form) = Fintype.card κ :=
+    (U.finrank_add_finrank_orthogonalBilin (σ := starRingAut) S.separatingLeft).trans
+      (Module.finrank_fintype_fun_eq_card E)
+  -- An orthogonal basis `b` of the orthogonal complement `W` of `T`.
+  set W := T.orthogonalBilin S.form
+  obtain rfl : Module.finrank E W = s := Nat.add_left_cancel ((hdim T).trans hs.symm)
+  obtain ⟨b, hb⟩ := exists_isOrthoᵢ_basis_of_forall_form_swap
+    (TauCeti.NumberField.IsCMField.exists_star_ne_self E) (B := S.form.domRestrict₁₂ W W)
+    fun u v ↦ S.form_swap u v
+  refine ⟨of fun k j ↦ (b j : κ → E) k, b.linearIndependent_coe_basis, fun i j hij ↦ ?_,
+    fun z ↦ ?_⟩
+  · -- The entries of `yᴴ y` are the values of the form on the columns of `y`.
+    exact (mul_apply' ..).trans ((hS (b i) (b j)).symm.trans (hb hij))
+  · -- `T` lies in the orthogonal complement of `W`, and has the same dimension.
+    have hT : T = W.orthogonalBilin S.form :=
+      Submodule.eq_of_le_of_finrank_eq (fun t ht w hw ↦ by
+        rw [S.form_swap, hw t ht, map_zero, smul_zero]) (by have := hdim W; omega)
+    have hbW : Submodule.span E (Set.range (of fun k j ↦ (b j : κ → E) k).col) = W :=
+      b.span_range_coe
+    rw [hbW, hT, Submodule.mem_orthogonalBilin]
+    simp only [hS]
+
 /-- **Siegel's lemma** over a CM field `E`, with `f` infinite places and root discriminant
 `rd_E`. Let `H` be a `κ × κ` matrix over `𝔸_f` with `Hᴴ H = 1`, so that
 `Λ = {x ∈ E^κ : H x ∈ Ô^κ}` is a lattice of the genus of `𝒪_E^κ` with the standard hermitian form
@@ -169,49 +205,37 @@ theorem exists_mem_iff_forall_star_dotProduct_eq_zero_prod_le_mul_latticeDiscrim
         (Fintype.card (InfinitePlace E) * s * rootDiscr E) ^
             (Fintype.card (InfinitePlace E) * s) *
           latticeDiscriminant (Module.finrank E T) (saturatedLattice T H) := by
-  have hK (x : κ → E) : star x ⬝ᵥ x = 0 → x = 0 := IsCMField.dotProduct_star_self_eq_zero.1
-  -- An orthogonal complement `W` of `T`, of dimension `s`, with an orthogonal basis `y`.
-  obtain ⟨W, hdim, horth⟩ := T.exists_finrank_add_eq_card_forall_star_dotProduct_eq_zero
-  have hWs : Module.finrank E W = s := by omega
-  obtain ⟨y, hy, hyW, hdiag⟩ := W.exists_linearIndependent_col_span_eq_isDiag hK hWs
-  obtain ⟨l, hl⟩ := exists_mul_eq_one_of_linearIndependent_col hy
+  -- An orthogonal basis `y` of the orthogonal complement `W` of `T`, which has dimension `s`.
+  obtain ⟨y, hy, hdiag, hT⟩ := exists_isDiag_mem_iff_forall_mem_span_col hs
+  set W := Submodule.span E (Set.range y.col)
+  have hWs : Module.finrank E W = s := by rw [finrank_span_eq_card hy, Fintype.card_fin]
   -- The saturated lattice of `W` is spanned by the columns of `y a`, and its discriminant is that
   -- of `T`.
-  obtain ⟨a, ha⟩ := exists_span_col_mul_eq_saturatedLattice hy hyW ⟨Hᴴ, hH⟩
+  obtain ⟨a, ha⟩ := exists_span_col_mul_eq_saturatedLattice hy rfl ⟨Hᴴ, hH⟩
   have hd : latticeDiscriminant s (saturatedLattice W H) =
       latticeDiscriminant (Module.finrank E T) (saturatedLattice T H) := by
     rw [← hWs]
-    refine (latticeDiscriminant_saturatedLattice_eq_of_orthogonal hH (fun x hx z hz ↦ ?_)
-      (by omega)).symm
-    exact horth x hx z hz
+    exact latticeDiscriminant_saturatedLattice_eq_of_orthogonal hH
+      (fun w hw t ht ↦ (hT t).1 ht w hw) (by omega)
   -- Short vectors `v j` of `E^s ∩ a Ô^s` for the lengths of the `y v j`.
   obtain ⟨v, hv, hva, hbound⟩ :=
     exists_linearIndependent_prod_le_mul_latticeDiscriminant_of_conjTranspose_mul_eq_diagonal hy
       hdiag.diagonal_diag.symm a
   rw [ha, hd] at hbound
-  have hinj : LinearMap.ker y.mulVecLin = ⊥ := LinearMap.ker_eq_bot'.2 fun c hc ↦ by
-    rw [← Matrix.one_mulVec c, ← hl, ← mulVec_mulVec, show y *ᵥ c = 0 from hc, mulVec_zero]
-  have hind : LinearIndependent E fun i ↦ y *ᵥ v i := hv.map' y.mulVecLin hinj
-  refine ⟨fun i ↦ y *ᵥ v i, fun i ↦ ⟨hind.ne_zero i, fun k ↦ ?_⟩, fun z ↦ ?_, hbound⟩
-  · -- `H y v = (H y a) (a⁻¹ v)` is a product of integral matrices.
-    have hHya := mul_apply_mem_integralAdeles_of_col_mem_saturatedLattice
-      (col_mem_saturatedLattice_of_span_col_le ha.le)
-    have hva' := GeneralLinearGroup.mem_frameLattice_iff.1 (hva i)
-    have heq : (fun j ↦ algebraMap E 𝔸ᶠ[E] ((y *ᵥ v i) j)) =
-        (y.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin s) (Fin s) 𝔸ᶠ[E])) *ᵥ
-          ((↑a⁻¹ : Matrix (Fin s) (Fin s) 𝔸ᶠ[E]) *ᵥ fun j ↦ algebraMap E 𝔸ᶠ[E] (v i j)) := by
-      rw [mulVec_mulVec, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-        Matrix.mul_one]
-      exact funext fun j ↦ RingHom.map_mulVec _ _ _ j
-    beta_reduce
-    rw [heq, mulVec_mulVec, mulVec, dotProduct]
-    exact sum_mem fun j _ ↦ mul_mem (hHya k j) (hva' j)
-  · have hX : Submodule.span E (Set.range fun i ↦ y *ᵥ v i) = W := by
-      refine Submodule.eq_of_le_of_finrank_eq (Submodule.span_le.2 ?_) ?_
-      · rintro _ ⟨i, rfl⟩
-        rw [← hyW, ← range_mulVecLin]
-        exact ⟨v i, rfl⟩
-      · rw [finrank_span_eq_card hind, Fintype.card_fin, hWs]
-    exact Submodule.mem_iff_forall_star_dotProduct_eq_zero_of_span_eq hdim horth hX z
+  have hind : LinearIndependent E fun i ↦ y *ᵥ v i := hv.map' y.mulVecLin
+    (LinearMap.ker_eq_bot.2 (mulVec_injective_iff.2 hy))
+  refine ⟨fun i ↦ y *ᵥ v i, fun i ↦ ⟨hind.ne_zero i, ?_⟩, fun z ↦ ?_, hbound⟩
+  · -- `v i = a c` with `c` integral, so `y v i = (y a) c` lies in the span of the columns of `y a`.
+    obtain ⟨c, hc, hvc⟩ := GeneralLinearGroup.mem_frameLattice_iff_exists.1 (hva i)
+    refine (mem_saturatedLattice.1 (ha.le (mem_span_col_iff.2 ⟨c, hc, ?_⟩))).2
+    rw [← mulVec_mulVec, ← hvc]
+    exact (funext fun j ↦ RingHom.map_mulVec _ _ _ j).symm
+  · have hX : Submodule.span E (Set.range fun i ↦ y *ᵥ v i) = W :=
+      hind.span_range_eq_of_mem_span fun i ↦ by
+        rw [← range_mulVecLin]
+        exact LinearMap.mem_range_self y.mulVecLin (v i)
+    rw [hT, ← hX]
+    exact ⟨fun h i ↦ h _ (Submodule.subset_span (Set.mem_range_self i)), fun h w hw ↦
+      star_dotProduct_eq_zero_of_mem_span (Set.forall_mem_range.2 h) hw⟩
 
 end NumberField.FiniteAdeleRing
