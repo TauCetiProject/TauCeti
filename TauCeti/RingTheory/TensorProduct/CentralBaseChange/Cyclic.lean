@@ -65,10 +65,11 @@ theorem smul_one_tmul_eq_zero_iff (hm : ∀ w : M, ∃ x : Λ, x • m = w) {s :
   have hspan : Submodule.span (S ⊗[A] Λ) ((fun x => (1 : S) ⊗ₜ[A] x) '' s) =
       (Ideal.span s).map (Algebra.TensorProduct.includeRightRingHom : Λ →+* S ⊗[A] Λ) := by
     rw [Ideal.map_span, Ideal.span]
-    congr 1
+    exact congrArg _ (Set.image_congr fun x _ =>
+      (Algebra.TensorProduct.includeRightRingHom_apply x).symm)
   rw [smul_one_tmul_eq_lTensor, ← LinearMap.mem_ker,
-    (lTensor_exact S (f.restrictScalars A).exact_subtype_ker_map hm).linearMap_ker_eq, hspan,
-    ← hf, ← Submodule.restrictScalars_mem A]
+    (lTensor_exact S (f.restrictScalars A).exact_subtype_ker_map hm).linearMap_ker_eq,
+    LinearMap.ker_restrictScalars, hspan, ← hf, ← Submodule.restrictScalars_mem A]
   exact (SetLike.ext_iff.mp (Ideal.map_includeRight_eq (LinearMap.ker f)) u).symm
 
 end Ring
