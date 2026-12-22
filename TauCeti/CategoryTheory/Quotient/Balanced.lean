@@ -16,7 +16,8 @@ public import TauCeti.CategoryTheory.Quotient.Rigid
 The twist of a balanced category descends to its quotient by any monoidal relation, with the
 descended braiding: its components are the classes of the original components. If the category is
 ribbon, then so is the quotient, for the descended duals. This applies to quotients by tensor
-ideals, in particular to the quotient of a ribbon category by its negligible morphisms.
+ideals, in particular to the quotient of a preadditive ribbon category with biadditive tensor
+product by its negligible morphisms.
 
 The construction follows the one for pivotal structures in
 `TauCeti.CategoryTheory.Quotient.Pivotal`, namely `CategoryTheory.Quotient.instPivotalCategory` and
@@ -53,9 +54,14 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {r : HomRel C} [r.Is
 classes of the original components. -/
 noncomputable instance instBalancedCategory : BalancedCategory (Quotient r) where
   twist := natIsoLift r (Functor.isoWhiskerRight (BalancedCategory.twist (C := C)) (functor r))
-  twist_tensor X Y :=
-    (congrArg (functor r).map (BalancedCategory.twist_tensor X.as Y.as)).trans
-      (congrArg (· ≫ (β_ X Y).hom ≫ (β_ Y X).hom) (map_tensorHom_map (r := r) _ _).symm)
+  twist_tensor X Y := by
+    rw [braiding_hom, braiding_hom]
+    -- The components of the lifted isomorphism are definitionally the classes of the original
+    -- components, and `(X ⊗ Y).as` is definitionally `X.as ⊗ Y.as`. Term congruence keeps these
+    -- endpoints together while the quotient functor is distributed over the composite.
+    exact ((congrArg (functor r).map (BalancedCategory.twist_tensor X.as Y.as)).trans
+      ((functor r).map_comp _ _)).trans
+        (congrArg₂ (· ≫ ·) (map_tensorHom_map _ _).symm ((functor r).map_comp _ _))
 
 /-- Each component of the descended twist is the class of the original component. -/
 theorem twist_hom_app (X : Quotient r) :
@@ -78,13 +84,16 @@ instance isBalanced_lift {D : Type*} [Category* D] [MonoidalCategory D] [Braided
     (H : ∀ (X Y : C) (f g : X ⟶ Y), r f g → F.map f = F.map g) :
     (lift r F H).IsBalanced where
   map_twist_hom_app X := by
-    rw [twist_hom_app]
+    rw [twist_hom_app, lift_map_functor_map]
+    -- The lift sends `X` definitionally to `F.obj X.as`.
     exact Functor.IsBalanced.map_twist_hom_app (F := F) X.as
 
 /-- The quotient of a ribbon category by a monoidal relation is ribbon. -/
 instance instRibbonCategory [RigidCategory C] [RibbonCategory C] : RibbonCategory (Quotient r) where
   twist_rightDual X := by
     rw [twist_hom_app, twist_hom_app]
+    -- The underlying object `(Xᘁ).as` is definitionally `(X.as)ᘁ`, as in `rightDual_eq`. Rewriting
+    -- with `rightDual_eq` is not possible, since the endpoints of the twist component depend on it.
     exact (congrArg (functor r).map (RibbonCategory.twist_rightDual X.as)).trans
       (rightAdjointMate_map _).symm
 
