@@ -47,8 +47,11 @@ the class `C_p^∞` of Nualart. Its Malliavin derivative is the `H`-valued rando
   parts `E⟪DF, h⟫ = E[F W h]` for a differentiable `f` whose derivative has polynomial growth.
 * `TauCeti.IsIsonormal.integral_inner_cylinderGrad`: the same identity for smooth `f` all of whose
   derivatives have polynomial growth.
-* `TauCeti.IsIsonormal.integral_mul_inner_cylinderGrad`: product integration by parts,
-  `E[G ⟪DF, h⟫] = E[-F ⟪DG, h⟫ + FG W h]`, using the joint family of coordinates of `F` and `G`.
+* `TauCeti.IsIsonormal.integral_mul_inner_cylinderGrad_of_differentiable`: product integration by
+  parts, `E[G ⟪DF, h⟫] = E[-F ⟪DG, h⟫ + FG W h]`, using the joint family of coordinates of `F` and
+  `G`, for differentiable profiles whose derivatives have polynomial growth.
+* `TauCeti.IsIsonormal.integral_mul_inner_cylinderGrad`: the same identity for smooth profiles all
+  of whose derivatives have polynomial growth.
 
 ## Implementation notes
 
@@ -93,6 +96,11 @@ theorem measurable_isonormalSigma_wVec (W : H → Ω → ℝ) (h : ι → H) :
   exact (WithLp.measurable_toLp 2 _).comp
     (@measurable_pi_iff Ω ι (fun _ ↦ ℝ) (isonormalSigma W) _ _ |>.2
       fun i ↦ measurable_isonormalSigma W (h i))
+
+/-- The vector `(W h₁, …, W hₙ)` is measurable when its coordinates are. -/
+theorem measurable_wVec {W : H → Ω → ℝ} {h : ι → H} (hW : ∀ i, Measurable (W (h i))) :
+    Measurable (wVec W h) :=
+  (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.2 hW)
 
 section Gradient
 
@@ -153,7 +161,7 @@ variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 
 /-- The vector `(W h₁, …, W hₙ)` of an isonormal process is measurable. -/
 theorem measurable_wVec (hW : IsIsonormal W P) (h : ι → H) : Measurable (wVec W h) :=
-  (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.2 fun i ↦ hW.measurable (h i))
+  TauCeti.measurable_wVec fun i ↦ hW.measurable (h i)
 
 /-- Every finite vector `(W h₁, …, W hₙ)` of an isonormal process has Gaussian law. -/
 theorem hasGaussianLaw_wVec [Finite ι] (hW : IsIsonormal W P) (h : ι → H) :
@@ -176,6 +184,16 @@ theorem memLp_comp_wVec [Fintype ι] (hW : IsIsonormal W P) (h : ι → H) {F : 
     MemLp (fun ω ↦ g (wVec W h ω)) p P :=
   (hW.hasGaussianLaw_wVec h).memLp_comp_of_norm_le hg hgC hp
 
+/-- If `W` is isonormal and `f` is differentiable with `‖f' x‖ ≤ C (1 + ‖x‖) ^ m`, then
+`f (W h₁, …, W hₙ)` lies in `Lᵖ` for every finite `p`. -/
+theorem memLp_comp_wVec_of_norm_fderiv_le [Fintype ι] (hW : IsIsonormal W P) (k : ι → H)
+    {f : EuclideanSpace ℝ ι → ℝ} (hf : Differentiable ℝ f) {C : ℝ} {m : ℕ}
+    (hfC : ∀ x, ‖fderiv ℝ f x‖ ≤ C * (1 + ‖x‖) ^ m) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ f (wVec W k ω)) p P :=
+  hW.memLp_comp_wVec k
+    (hf.continuous.comp_aestronglyMeasurable (hW.measurable_wVec k).aestronglyMeasurable)
+    (hf.norm_le_mul_one_add_norm_pow_succ hfC) hp
+
 /-- A profile `f` of temperate growth evaluated on isonormal coordinates belongs to `Lᵖ`
 for every finite `p`. -/
 theorem memLp_comp_wVec_of_hasTemperateGrowth [Fintype ι] (hW : IsIsonormal W P)
@@ -188,16 +206,24 @@ theorem memLp_comp_wVec_of_hasTemperateGrowth [Fintype ι] (hW : IsIsonormal W P
     (fun x ↦ by simpa only [norm_iteratedFDeriv_zero] using hC x) hp
 
 /-- If `W` is isonormal and `‖f' x‖ ≤ C (1 + ‖x‖) ^ m`, then every directional derivative
-`f' (W h₁, …, W hₙ) v` is integrable. -/
-theorem integrable_fderiv_apply_wVec [Fintype ι] (hW : IsIsonormal W P) (k : ι → H)
+`f' (W h₁, …, W hₙ) v` lies in `Lᵖ` for every finite `p`. -/
+theorem memLp_fderiv_apply_wVec [Fintype ι] (hW : IsIsonormal W P) (k : ι → H)
     {f : EuclideanSpace ℝ ι → ℝ} {C : ℝ} {m : ℕ} (hfC : ∀ x, ‖fderiv ℝ f x‖ ≤ C * (1 + ‖x‖) ^ m)
-    (v : EuclideanSpace ℝ ι) : Integrable (fun ω ↦ fderiv ℝ f (wVec W k ω) v) P := by
-  refine memLp_one_iff_integrable.1 (memLp_comp_wVec hW k (g := fun x ↦ fderiv ℝ f x v)
+    (v : EuclideanSpace ℝ ι) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ fderiv ℝ f (wVec W k ω) v) p P := by
+  refine memLp_comp_wVec hW k (g := fun x ↦ fderiv ℝ f x v)
     ((measurable_fderiv_apply_const ℝ f v).comp (hW.measurable_wVec k)).aestronglyMeasurable
-    (C := C * ‖v‖) (m := m) (fun x ↦ ?_) ENNReal.one_ne_top)
+    (C := C * ‖v‖) (m := m) (fun x ↦ ?_) hp
   calc ‖fderiv ℝ f x v‖ ≤ ‖fderiv ℝ f x‖ * ‖v‖ := (fderiv ℝ f x).le_opNorm v
     _ ≤ C * (1 + ‖x‖) ^ m * ‖v‖ := by gcongr; exact hfC x
     _ = C * ‖v‖ * (1 + ‖x‖) ^ m := by ring
+
+/-- If `W` is isonormal and `‖f' x‖ ≤ C (1 + ‖x‖) ^ m`, then every directional derivative
+`f' (W h₁, …, W hₙ) v` is integrable. -/
+theorem integrable_fderiv_apply_wVec [Fintype ι] (hW : IsIsonormal W P) (k : ι → H)
+    {f : EuclideanSpace ℝ ι → ℝ} {C : ℝ} {m : ℕ} (hfC : ∀ x, ‖fderiv ℝ f x‖ ≤ C * (1 + ‖x‖) ^ m)
+    (v : EuclideanSpace ℝ ι) : Integrable (fun ω ↦ fderiv ℝ f (wVec W k ω) v) P :=
+  memLp_one_iff_integrable.1 (hW.memLp_fderiv_apply_wVec k hfC v ENNReal.one_ne_top)
 
 /-- **Gaussian integration by parts in coordinates.** If `W` is isonormal and `f` is
 differentiable with `‖f' x‖ ≤ C (1 + ‖x‖) ^ m`, then
@@ -234,9 +260,8 @@ theorem integral_mul_comp_wVec [Fintype ι] [DecidableEq ι] (hW : IsIsonormal W
     rw [((hf (π y)).hasFDerivAt.comp y π.hasFDerivAt).fderiv]
     exact ContinuousLinearMap.comp_apply _ _ _
   have hint : Integrable (fun ω ↦ W h ω * f (wVec W k ω)) P :=
-    (hW.memLp_two h).integrable_mul (memLp_comp_wVec hW k (hf.continuous.comp_aestronglyMeasurable
-      (hW.measurable_wVec k).aestronglyMeasurable) (hf.norm_le_mul_one_add_norm_pow_succ hfC)
-      (p := 2) ENNReal.ofNat_ne_top)
+    (hW.memLp_two h).integrable_mul
+      (hW.memLp_comp_wVec_of_norm_fderiv_le k hf hfC (p := 2) ENNReal.ofNat_ne_top)
   have hibp := hY.integral_repr_sub_smul_eq_sum_covariance_smul_integral_fderiv
     (EuclideanSpace.basisFun (Option ι) ℝ).toBasis g (hf.comp π.differentiable) none
     (by simpa [s, g, hπY, hW.integral_eq_zero] using hint) (fun l ↦ by
@@ -266,13 +291,24 @@ theorem integral_inner_cylinderGrad [Fintype ι] [DecidableEq ι] (hW : IsIsonor
   exact hW.integral_inner_cylinderGrad_of_differentiable k (hf.1.differentiable (by simp))
     (fun x ↦ by simpa [norm_iteratedFDeriv_one] using hC x) h
 
+/-- If `‖f' x‖ ≤ C (1 + ‖x‖) ^ m`, then pairing the gradient of the cylinder functional
+`f (W k₁, …, W kₙ)` with a deterministic direction gives a random variable in `Lᵖ` for every
+finite `p`. -/
+theorem memLp_inner_cylinderGrad_of_norm_fderiv_le [Fintype ι] [DecidableEq ι]
+    (hW : IsIsonormal W P) (k : ι → H) {f : EuclideanSpace ℝ ι → ℝ} {C : ℝ} {m : ℕ}
+    (hfC : ∀ x, ‖fderiv ℝ f x‖ ≤ C * (1 + ‖x‖) ^ m) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ ⟪cylinderGrad W k f ω, h⟫) p P := by
+  simp only [inner_cylinderGrad_eq_fderiv]
+  exact hW.memLp_fderiv_apply_wVec k hfC _ hp
+
 /-- Pairing the gradient of a smooth cylinder functional with a deterministic direction gives
 a random variable in `Lᵖ` for every finite `p`. -/
 theorem memLp_inner_cylinderGrad [Fintype ι] [DecidableEq ι] (hW : IsIsonormal W P)
     (k : ι → H) {f : EuclideanSpace ℝ ι → ℝ} (hf : f.HasTemperateGrowth) (h : H)
     {p : ℝ≥0∞} (hp : p ≠ ∞) : MemLp (fun ω ↦ ⟪cylinderGrad W k f ω, h⟫) p P := by
-  simp only [inner_cylinderGrad_eq_fderiv]
-  exact hW.memLp_comp_wVec_of_hasTemperateGrowth k (hf.fderiv_apply _) hp
+  obtain ⟨m, C, hC⟩ := hf.2 1
+  exact hW.memLp_inner_cylinderGrad_of_norm_fderiv_le k
+    (fun x ↦ by simpa [norm_iteratedFDeriv_one] using hC x) h hp
 
 /-- The gradient of a smooth cylinder functional, with profile of temperate growth, is an
 `H`-valued random variable in `Lᵖ` for every finite `p`. -/
@@ -282,6 +318,57 @@ theorem memLp_cylinderGrad [Fintype ι] [DecidableEq ι] (hW : IsIsonormal W P) 
   simp only [funext (cylinderGrad_def W k f)]
   exact memLp_finsetSum _ fun i _ ↦
     (hW.memLp_comp_wVec_of_hasTemperateGrowth k (hf.fderiv_apply _) hp).smul (memLp_top_const _)
+
+/-- **Product integration by parts for differentiable cylinder functionals.** Let `F` and `G` be
+cylinder functionals of an isonormal process `W`, with differentiable profiles whose derivatives
+have polynomial growth. Then `E[G ⟪DF, h⟫] = E[-F ⟪DG, h⟫ + FG W h]`. The two functionals may use
+different finite families of coordinates. -/
+theorem integral_mul_inner_cylinderGrad_of_differentiable {κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] (hW : IsIsonormal W P) (k : ι → H) (l : κ → H)
+    {f : EuclideanSpace ℝ ι → ℝ} {g : EuclideanSpace ℝ κ → ℝ}
+    (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) {C D : ℝ} {m n : ℕ}
+    (hfC : ∀ x, ‖fderiv ℝ f x‖ ≤ C * (1 + ‖x‖) ^ m)
+    (hgD : ∀ x, ‖fderiv ℝ g x‖ ≤ D * (1 + ‖x‖) ^ n) (h : H) :
+    ∫ ω, g (wVec W l ω) * ⟪cylinderGrad W k f ω, h⟫ ∂P =
+      ∫ ω, -(f (wVec W k ω) * ⟪cylinderGrad W l g ω, h⟫) +
+        f (wVec W k ω) * g (wVec W l ω) * W h ω ∂P := by
+  let s : ι ⊕ κ → H := Sum.elim k l
+  let e := EuclideanSpace.sumEquivProd (𝕜 := ℝ) (ι := ι) (κ := κ)
+  let π := (ContinuousLinearMap.fst ℝ _ _).comp e.toContinuousLinearMap
+  let ρ := (ContinuousLinearMap.snd ℝ _ _).comp e.toContinuousLinearMap
+  let q : EuclideanSpace ℝ (ι ⊕ κ) → ℝ := fun x ↦ f (π x) * g (ρ x)
+  have hdq (x) : HasFDerivAt q
+      (f (π x) • (fderiv ℝ g (ρ x)).comp ρ + g (ρ x) • (fderiv ℝ f (π x)).comp π) x :=
+    ((hf (π x)).hasFDerivAt.comp x π.hasFDerivAt).mul ((hg (ρ x)).hasFDerivAt.comp x ρ.hasFDerivAt)
+  obtain ⟨K, N, hK⟩ := hf.exists_norm_fderiv_mul_comp_le hg hfC hgD π ρ
+  have hπ (ω : Ω) : π (wVec W s ω) = wVec W k ω := by
+    ext i; simp [π, e, s, EuclideanSpace.sumEquivProd, wVec_apply]
+  have hρ (ω : Ω) : ρ (wVec W s ω) = wVec W l ω := by
+    ext i; simp [ρ, e, s, EuclideanSpace.sumEquivProd, wVec_apply]
+  have hvalue (ω : Ω) : q (wVec W s ω) = f (wVec W k ω) * g (wVec W l ω) := by
+    simp only [q, hπ, hρ]
+  have hd (ω : Ω) : ⟪cylinderGrad W s q ω, h⟫ =
+      g (wVec W l ω) * ⟪cylinderGrad W k f ω, h⟫ +
+      f (wVec W k ω) * ⟪cylinderGrad W l g ω, h⟫ := by
+    simp only [inner_cylinderGrad_eq_fderiv]
+    rw [(hdq _).fderiv, hπ, hρ]
+    simp only [add_apply, smul_apply, smul_eq_mul, ContinuousLinearMap.comp_apply]
+    exact add_comm _ _
+  have hqd : Differentiable ℝ q := fun x ↦ (hdq x).differentiableAt
+  have hF := hW.memLp_comp_wVec_of_norm_fderiv_le k hf hfC (p := 2) ENNReal.ofNat_ne_top
+  have hG := hW.memLp_comp_wVec_of_norm_fderiv_le l hg hgD (p := 2) ENNReal.ofNat_ne_top
+  have hq := hW.memLp_comp_wVec_of_norm_fderiv_le s hqd hK (p := 2) ENNReal.ofNat_ne_top
+  have hI₃ : Integrable (fun ω ↦ f (wVec W k ω) * g (wVec W l ω) * W h ω) P := by
+    simpa only [Pi.mul_def, hvalue] using hq.integrable_mul (hW.memLp_two h)
+  have hI₁ : Integrable (fun ω ↦ g (wVec W l ω) * ⟪cylinderGrad W k f ω, h⟫) P :=
+    hG.integrable_mul (hW.memLp_inner_cylinderGrad_of_norm_fderiv_le k hfC h
+      (p := 2) ENNReal.ofNat_ne_top)
+  have hI₂ : Integrable (fun ω ↦ f (wVec W k ω) * ⟪cylinderGrad W l g ω, h⟫) P :=
+    hF.integrable_mul (hW.memLp_inner_cylinderGrad_of_norm_fderiv_le l hgD h
+      (p := 2) ENNReal.ofNat_ne_top)
+  have hibp := hW.integral_inner_cylinderGrad_of_differentiable s hqd hK h
+  simp_rw [hd, hvalue, integral_add hI₁ hI₂] at hibp
+  simpa only [neg_add_eq_sub, integral_sub hI₃ hI₂] using eq_sub_of_add_eq hibp
 
 /-- **Product integration by parts.** For smooth cylinder functionals `F` and `G` of an isonormal
 process `W`, with profiles of temperate growth, `E[G ⟪DF, h⟫] = E[-F ⟪DG, h⟫ + FG W h]`.
@@ -293,42 +380,12 @@ theorem integral_mul_inner_cylinderGrad {κ : Type*} [Fintype ι] [DecidableEq �
     ∫ ω, g (wVec W l ω) * ⟪cylinderGrad W k f ω, h⟫ ∂P =
       ∫ ω, -(f (wVec W k ω) * ⟪cylinderGrad W l g ω, h⟫) +
         f (wVec W k ω) * g (wVec W l ω) * W h ω ∂P := by
-  let s : ι ⊕ κ → H := Sum.elim k l
-  let e := EuclideanSpace.sumEquivProd (𝕜 := ℝ) (ι := ι) (κ := κ)
-  let π := (ContinuousLinearMap.fst ℝ _ _).comp e.toContinuousLinearMap
-  let ρ := (ContinuousLinearMap.snd ℝ _ _).comp e.toContinuousLinearMap
-  let q : EuclideanSpace ℝ (ι ⊕ κ) → ℝ := fun x ↦ f (π x) * g (ρ x)
-  have hq : q.HasTemperateGrowth :=
-    (hf.comp π.hasTemperateGrowth).mul (hg.comp ρ.hasTemperateGrowth)
-  have hπ (ω : Ω) : π (wVec W s ω) = wVec W k ω := by
-    ext i; simp [π, e, s, EuclideanSpace.sumEquivProd, wVec_apply]
-  have hρ (ω : Ω) : ρ (wVec W s ω) = wVec W l ω := by
-    ext i; simp [ρ, e, s, EuclideanSpace.sumEquivProd, wVec_apply]
-  have hvalue (ω : Ω) : q (wVec W s ω) = f (wVec W k ω) * g (wVec W l ω) := by
-    simp only [q, hπ, hρ]
-  have hd (ω : Ω) : ⟪cylinderGrad W s q ω, h⟫ =
-      g (wVec W l ω) * ⟪cylinderGrad W k f ω, h⟫ +
-      f (wVec W k ω) * ⟪cylinderGrad W l g ω, h⟫ := by
-    let x := wVec W s ω
-    have hdf := ((hf.1.differentiable (by simp) (π x)).hasFDerivAt.comp x π.hasFDerivAt)
-    have hdg := ((hg.1.differentiable (by simp) (ρ x)).hasFDerivAt.comp x ρ.hasFDerivAt)
-    have hdq : HasFDerivAt q _ x := hdf.mul hdg
-    simp only [inner_cylinderGrad_eq_fderiv]
-    rw [hdq.fderiv]
-    simp only [add_apply, smul_apply, smul_eq_mul, ContinuousLinearMap.comp_apply]
-    exact add_comm _ _
-  have hI₃ : Integrable (fun ω ↦ f (wVec W k ω) * g (wVec W l ω) * W h ω) P := by
-    simpa only [Pi.mul_def, hvalue] using (hW.memLp_comp_wVec_of_hasTemperateGrowth s hq
-      (p := 2) ENNReal.ofNat_ne_top).integrable_mul (hW.memLp_two h)
-  have hF := hW.memLp_comp_wVec_of_hasTemperateGrowth k hf (p := 2) ENNReal.ofNat_ne_top
-  have hG := hW.memLp_comp_wVec_of_hasTemperateGrowth l hg (p := 2) ENNReal.ofNat_ne_top
-  have hI₁ : Integrable (fun ω ↦ g (wVec W l ω) * ⟪cylinderGrad W k f ω, h⟫) P :=
-    hG.integrable_mul (hW.memLp_inner_cylinderGrad k hf h (p := 2) ENNReal.ofNat_ne_top)
-  have hI₂ : Integrable (fun ω ↦ f (wVec W k ω) * ⟪cylinderGrad W l g ω, h⟫) P :=
-    hF.integrable_mul (hW.memLp_inner_cylinderGrad l hg h (p := 2) ENNReal.ofNat_ne_top)
-  have hibp := hW.integral_inner_cylinderGrad s hq h
-  simp_rw [hd, hvalue, integral_add hI₁ hI₂] at hibp
-  simpa only [neg_add_eq_sub, integral_sub hI₃ hI₂] using eq_sub_of_add_eq hibp
+  obtain ⟨m, C, hC⟩ := hf.2 1
+  obtain ⟨n, D, hD⟩ := hg.2 1
+  exact hW.integral_mul_inner_cylinderGrad_of_differentiable k l
+    (hf.1.differentiable (by simp)) (hg.1.differentiable (by simp))
+    (fun x ↦ by simpa [norm_iteratedFDeriv_one] using hC x)
+    (fun x ↦ by simpa [norm_iteratedFDeriv_one] using hD x) h
 
 end IsIsonormal
 
