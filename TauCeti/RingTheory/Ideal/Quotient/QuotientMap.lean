@@ -31,11 +31,14 @@ transports bijectivity of `Ideal.quotientMap` along an equality of target ideals
 
 Finally, `Ideal.map_comap_of_quotientMap_surjective` generalises Mathlib's
 `Ideal.map_comap_of_surjective`: if `f` is surjective modulo `J S` for an ideal `J` of `R`, then
-every ideal of `S` containing `J S` is extended from its contraction. Two consequences for an
-algebra `A → B` that is surjective modulo `I B`: at a prime `Q` of `B` containing `I B`, lying over
+every ideal of `S` containing `J S` is extended from its contraction. As a consequence, for an
+algebra `A → B` that is surjective modulo `I B`, at a prime `Q` of `B` containing `I B`, lying over
 `p`, the maximal ideal of `A_p` generates that of `B_Q`
-(`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`); and surjectivity modulo an
-ideal survives base change `A ⊗[R] -` (`Ideal.quotientMap_tensorProduct_surjective`).
+(`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`).
+
+Separately, surjectivity modulo an ideal survives base change: if `R ⧸ J → R' ⧸ J R'` is
+surjective, then so is `A ⧸ J A → (A ⊗[R] R') ⧸ J (A ⊗[R] R')` for every `R`-algebra `A`
+(`Ideal.quotientMap_tensorProduct_surjective`).
 
 ## Provenance
 
