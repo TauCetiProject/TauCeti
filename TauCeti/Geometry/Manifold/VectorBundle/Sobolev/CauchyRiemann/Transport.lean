@@ -122,6 +122,25 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle �
   (A : FiniteBundleAtlas ℂ M F V)
   (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt G W (A.center i)).baseSet)
 
+omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)] in
+include hΦ in
+/-- The smoothness hypothesis on the isomorphism `Φ`, stated for the complex linear maps `Φ x`. -/
+private theorem contMDiff_restrictScalars_coe :
+    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
+      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
+        ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ) := by
+  simpa only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ
+
+include hΦ in
+/-- The inverses of a smooth isomorphism `Φ` are smooth, stated for the complex linear maps
+`(Φ x).symm`. -/
+private theorem contMDiff_restrictScalars_coe_symm :
+    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G →L[ℝ] F)) ∞ fun x ↦
+      TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x
+        (((Φ x).symm : W x →L[ℂ] V x).restrictScalars ℝ) := by
+  simpa only [ContinuousLinearEquiv.restrictScalars'_symm,
+    ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ.clm_bundle_equiv_symm
+
 /-- **Bundle isomorphisms act on Sobolev `(0,1)`-forms.** The isomorphism of Banach spaces
 `W^{k,p}(Λ^{0,1} ⊗ V) ≃ W^{k,p}(Λ^{0,1} ⊗ W)` induced by a smooth complex bundle isomorphism `Φ`,
 sending a `(0,1)`-form `θ` to `Φ ∘ θ`. It is the restriction of
@@ -133,20 +152,21 @@ def zeroOneTransportEquivL :
         SobolevSection A.tangentHom μ p k →L[ℝ]
           SobolevSection (A.ofBaseSet h).tangentHom μ p k)).comp
       (zeroOneSobolevSections A μ p k).subtypeL).codRestrict _ fun w ↦ by
-        simpa [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using
-          tangentHomMapL_mem_zeroOneSobolevSections A h (Φ := fun x ↦ (Φ x : V x →L[ℂ] W x))
-            (by simpa only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ)
-            μ p k w.property)
+        simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+          ContinuousLinearEquiv.coe_coe, SobolevSection.tangentHomEquivL_apply,
+          ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using
+          tangentHomMapL_mem_zeroOneSobolevSections A h (contMDiff_restrictScalars_coe hΦ) μ p k
+            w.property)
     ((((SobolevSection.tangentHomEquivL A h μ p k hΦ).symm :
         SobolevSection (A.ofBaseSet h).tangentHom μ p k →L[ℝ]
           SobolevSection A.tangentHom μ p k).comp
       (zeroOneSobolevSections (A.ofBaseSet h) μ p k).subtypeL).codRestrict _ fun w ↦ by
-        simpa [ContinuousLinearEquiv.restrictScalars'_symm,
+        simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+          ContinuousLinearEquiv.coe_coe, SobolevSection.tangentHomEquivL_symm_apply,
+          ContinuousLinearEquiv.restrictScalars'_symm,
           ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using
-          mapL_mem_zeroOneSobolevSections A h μ p k (Ψ := fun x ↦ ((Φ x).symm : W x →L[ℂ] V x))
-            (by simpa only [ContinuousLinearEquiv.restrictScalars'_symm,
-              ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using
-                hΦ.clm_bundle_equiv_symm) w.property)
+          ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections A h μ p k
+            (contMDiff_restrictScalars_coe_symm hΦ) w.property)
     (ContinuousLinearMap.ext fun _ ↦ Subtype.ext <|
       (SobolevSection.tangentHomEquivL A h μ p k hΦ).apply_symm_apply _)
     (ContinuousLinearMap.ext fun _ ↦ Subtype.ext <|
@@ -275,11 +295,7 @@ theorem zeroOneTransportEquivL_comp_sobolevSuccL (hp : p ≠ ⊤) :
       (SobolevSection.bundleEquivL A h μ p (k + 1) hΦ :
         SobolevSection A μ p (k + 1) →L[ℝ] SobolevSection (A.ofBaseSet h) μ p (k + 1)) := by
   -- This is the case of the bundle map `Φ`, which intertwines `D` with its transport.
-  have hΦ' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ) := by
-    simpa only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ
-  convert zeroOneBundleMapL_comp_sobolevSuccL A h hΦ' μ p k hD hDs
+  convert zeroOneBundleMapL_comp_sobolevSuccL A h (contMDiff_restrictScalars_coe hΦ) μ p k hD hDs
     (hD.transport_of_contMDiff hΦ) (hDs.sectionTransport_of_contMDiff hΦ)
     (fun s x ↦ by simp [sectionTransport_apply]) hp using 2
   · refine ContinuousLinearMap.ext fun w ↦ Subtype.ext ?_

@@ -15,11 +15,13 @@ import TauCeti.Geometry.Manifold.VectorBundle.Prod
 /-!
 # Constructions of real Cauchy–Riemann operators
 
-Four constructions of real Cauchy–Riemann operators. In McDuff–Salamon (proof of Theorem C.1.10,
-step 1) they are used, for operators which are Fredholm between suitable Sobolev completions, to
-show that the Fredholm index is invariant and additive. This file only constructs the operators
-and proves that they are again real Cauchy–Riemann operators; it contains no Fredholm or index
-statements.
+Four constructions of real Cauchy–Riemann operators. McDuff–Salamon (proof of Theorem C.1.10,
+step 1) use the direct sum, the transport along an isomorphism and the straight-line path, for
+operators which are Fredholm between suitable Sobolev completions, to show that the Fredholm index
+is invariant and additive. The compression is not part of that proof: it restricts an operator to
+a subbundle that it preserves, and contains the transport as a special case. This file only
+constructs the operators and proves that they are again real Cauchy–Riemann operators; it contains
+no Fredholm or index statements.
 
 * The direct sum `D₁ ⊕ D₂ : σ ↦ (D₁ σ.1, D₂ σ.2)` of operators on `V` and `W` is an operator on
   `V ×ᵇ W`.

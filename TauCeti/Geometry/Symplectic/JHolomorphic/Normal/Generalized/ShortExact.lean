@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.ShortExact
 public import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.Operator
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Operator
-import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.BundleMap
 
 /-!
 # The tangent-normal sequence of a pseudoholomorphic curve
@@ -38,12 +37,10 @@ with its connecting map (`TauCeti.CauchyRiemannShortExact.connectingMap`), the i
 The operators need not split along a complement of `T_u`: on a section `ξ` of the complement, the
 one-form `D_u ξ` may have a component in `T_u`.
 
-## Main definitions
-
-* `TauCeti.generalizedNormalProjection`: the complex linear projection `u^*(TN, J) → (N_u, J_N)`.
-
 ## Main results
 
+* `TauCeti.exact_generalizedTangentInclusion_generalizedNormalProjection`: the sequence of fibres
+  `T_u(x) → T_{u x} N → N_u(x)` is exact.
 * `TauCeti.cauchyRiemannShortExact_generalizedTangent_generalizedNormal`: the short exact sequence
   of operators.
 * `TauCeti.index_linearizedCauchyRiemannOperator_eq_add`: additivity of the index.
@@ -86,52 +83,7 @@ local notation "K" => generalizedNormalComplexStructure hJu hne
 /-- The complex structure `x ↦ J (u x)` of the restricted tangent bundle. -/
 local notation "P" => SmoothAlmostComplexStructure.pullbackComplexStructure J u
 
-/-! ### The projection `u*TN → N_u` -/
-
-/-- The complex linear projection of the fibre of `u^*(TN, J)` at `x` onto the fibre of the
-generalized normal bundle `(N_u, J_N)`, `v ↦ [v]`. -/
-def generalizedNormalProjection (x : S) :
-    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
-    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
-    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-    (J.pullbackComplexStructure u).Fiber x →L[ℂ]
-      (generalizedNormalComplexStructure hJu hne).Fiber x :=
-  letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
-  letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
-  letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  (P).fiberMapOfIntertwines K (fun x ↦ (generalizedTangentSpace I u x).mkQL)
-    (fun x v ↦ (congrArg (Submodule.Quotient.mk (p := generalizedTangentSpace I u x))
-      (pullbackComplexStructure_apply_apply J u x v)).trans
-        (generalizedNormalComplexStructure_mk hJu hne x v).symm) x
-
-/-- The projection `u^*(TN, J) → (N_u, J_N)` takes classes of the underlying tangent vectors. -/
-@[simp]
-theorem fiberEquiv_generalizedNormalProjection (x : S)
-    (v : (J.pullbackComplexStructure u).Fiber x) :
-    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
-    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
-    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-    (generalizedNormalComplexStructure hJu hne).fiberEquiv x
-        (generalizedNormalProjection hJu hne x v) =
-      Submodule.Quotient.mk ((J.pullbackComplexStructure u).fiberEquiv x v) :=
-  letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
-  letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
-  letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  (P).fiberEquiv_fiberMapOfIntertwines (f := id) K
-    (fun x ↦ (generalizedTangentSpace I u x).mkQL)
-    (fun x v ↦ (congrArg (Submodule.Quotient.mk (p := generalizedTangentSpace I u x))
-      (pullbackComplexStructure_apply_apply J u x v)).trans
-        (generalizedNormalComplexStructure_mk hJu hne x v).symm) x v
-
-theorem generalizedNormalProjection_surjective (x : S) :
-    Function.Surjective (generalizedNormalProjection hJu hne x) := by
-  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
-  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
-  let := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  intro w
-  obtain ⟨v, hv⟩ := Submodule.Quotient.mk_surjective _ ((K).fiberEquiv x w)
-  refine ⟨((P).fiberEquiv x).symm v, ((K).fiberEquiv x).injective ?_⟩
-  rw [fiberEquiv_generalizedNormalProjection, ContinuousLinearEquiv.apply_symm_apply, hv]
+/-! ### The short exact sequence of operators -/
 
 /-- The sequence of complex vector spaces `T_u(x) → T_{u x} N → N_u(x)` is exact. -/
 theorem exact_generalizedTangentInclusion_generalizedNormalProjection (x : S) :
@@ -151,29 +103,6 @@ variable (G₁ : Type*) [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [Finite
   [Fact (finrank ℝ E = 2 * finrank ℂ G₂)]
   (G₃ : Type*) [NormedAddCommGroup G₃] [NormedSpace ℂ G₃] [FiniteDimensional ℂ G₃]
   [Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ G₃)]
-
-/-- The projection `u^*(TN, J) → (N_u, J_N)` is a smooth bundle map. -/
-theorem contMDiff_generalizedNormalProjection :
-    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
-    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
-    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-    letI := VectorBundle.restrictScalars ℝ ℂ G₂ (J.pullbackComplexStructure u).Fiber
-    letI := VectorBundle.restrictScalars ℝ ℂ G₃ (generalizedNormalComplexStructure hJu hne).Fiber
-    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G₂ →L[ℝ] G₃)) ∞ fun x ↦
-      TotalSpace.mk' (G₂ →L[ℝ] G₃) (E := fun x ↦ (J.pullbackComplexStructure u).Fiber x →L[ℝ]
-        (generalizedNormalComplexStructure hJu hne).Fiber x) x
-        ((generalizedNormalProjection hJu hne x).restrictScalars ℝ) := by
-  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
-  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
-  let := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  exact (P).contMDiff_hom_fiberMapOfIntertwines K _ _ G₂ G₃
-    (fun x ↦ J.contMDiffAt_pullbackComplexStructure (u.contMDiff x))
-    (contMDiff_generalizedNormalComplexStructure hJu hne)
-    ((contMDiff_hom_bundle_iff (E₁ := V) (E₂ := fun x ↦ V x ⧸ generalizedTangentSpace I u x)
-      (fun y ↦ (generalizedTangentSpace I u y).mkQL)).2
-        (contMDiff_totalSpace_mkQ_generalizedNormalPrebundle hJu hne))
-
-/-! ### The short exact sequence of operators -/
 
 /-- **The tangent-normal sequence of Cauchy–Riemann operators.** For a nonconstant smooth
 pseudoholomorphic curve `u` on a connected Riemann surface, possibly with critical points, the
