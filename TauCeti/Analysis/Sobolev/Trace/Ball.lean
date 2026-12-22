@@ -27,13 +27,12 @@ derivative of the function for the word `i` is bounded by the functions for the 
 ball is assumed to contain a cube in the coordinates of `b` with a corner at the center; the proof
 reads the ball in these coordinates and applies the inequality on the cube
 (`TauCeti.lintegral_eNorm_sq_le_ofReal_pow_mul_of_mem_Icc`). The cube of side `ε` lies in the ball
-of radius `ρ` when the vectors of `b` have norm at most `1` and `ε |D| < ρ`.
+of radius `ρ` when the vectors of `b` have norm at most `1` and `ε |D| < ρ`
+(`Module.Basis.norm_equivFun_symm_lt`).
 
 ## Main results
 
 * `TauCeti.lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball`: the inequality at the center of a ball.
-* `Module.Basis.norm_equivFun_symm_lt`: the cube of side `ε` lies in the ball of radius `ρ` for a
-  basis of vectors of norm at most `1` when `ε |D| < ρ`.
 
 ## References
 
@@ -52,20 +51,6 @@ open MeasureTheory Function Set Metric
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- The points `∑ d, z d • b d` with `0 ≤ z d ≤ ε` have norm less than `ρ`, if the vectors `b d`
-have norm at most `1` and `ε` times their number is less than `ρ`. -/
-theorem _root_.Module.Basis.norm_equivFun_symm_lt {D V : Type*} [Fintype D]
-    [SeminormedAddCommGroup V] [NormedSpace ℝ V] (b : Module.Basis D ℝ V)
-    (hb_norm : ∀ d, ‖b d‖ ≤ 1) {ρ ε : ℝ} (hρ : ε * Fintype.card D < ρ)
-    {z : D → ℝ} (hz : z ∈ Icc 0 fun _ ↦ ε) :
-    ‖b.equivFun.symm z‖ < ρ := by
-  rw [Module.Basis.equivFun_symm_apply]
-  refine (norm_sum_le _ _).trans_lt (lt_of_le_of_lt (Finset.sum_le_sum (g := fun _ ↦ ε)
-    fun d _ ↦ ?_) (by simpa [mul_comm] using hρ))
-  have h0 : 0 ≤ z d := hz.1 d
-  rw [norm_smul, Real.norm_of_nonneg h0]
-  exact (mul_le_of_le_one_right h0 (hb_norm d)).trans (hz.2 d)
 
 /-- **Pointwise `L²` Sobolev inequality on a ball.** Let `b` be a basis of `V`, indexed by `D`,
 and let `ν` be Lebesgue measure in the coordinates of `b`. Let `f i`,
