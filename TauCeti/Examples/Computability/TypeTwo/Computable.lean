@@ -48,18 +48,6 @@ example : ¬ ∃ p, Type2ComputableIn p
     fun x : ℕ → ℕ => if x = 0 then (fun _ => 0 : ℕ → ℕ) else fun _ => 1 :=
   fun ⟨_, hp⟩ => not_continuous_zeroTest hp.continuous
 
-/-- The constant map at `a` is Type-2 computable, without advice, exactly when `a` is a computable
-stream. -/
-theorem type2Computable_const_iff {a : ℕ → ℕ} : Type2Computable (fun _ => a) ↔ Computable a := by
-  rw [type2Computable_iff]
-  refine ⟨fun ⟨e, he⟩ => ?_, fun ha => ?_⟩
-  · -- relative to the zero oracle, `e` is an ordinary program for `a`
-    refine Partrec.nat_iff.2 (Nat.Partrec.Code.exists_code.2 ⟨e.toPartrecCode, ?_⟩)
-    rw [Code.eval_toPartrecCode_zero]
-    exact funext fun n => he (fun _ => 0) n
-  · obtain ⟨c, hc⟩ := Code.exists_code_of_computable ha
-    exact ⟨c, fun x n => hc x n⟩
-
 -- The constant map at some stream `a` is computable relative to `a`, but not without advice.
 example : ∃ a : ℕ → ℕ, Type2ComputableIn a (fun _ => a) ∧ ¬ Type2Computable fun _ => a := by
   classical

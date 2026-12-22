@@ -34,6 +34,8 @@ address `2 z + 1`, which reads the input inside the join.
 
 * `TauCeti.TypeTwo.exists_forall_computesIn_id`: one program computes the identity relative to
   every advice.
+* `TauCeti.TypeTwo.type2Computable_const_iff`: the constant map at a stream is Type-2 computable
+  exactly when the stream is computable.
 * `TauCeti.TypeTwo.Type2Computable.type2ComputableIn`: relativization, a Type-2 computable map is
   computable relative to every advice.
 * `TauCeti.TypeTwo.Type2ComputableIn.continuous`: a map computable relative to some advice is
@@ -96,6 +98,19 @@ theorem exists_forall_computesIn_id : ∃ e : Code, ∀ p, ComputesIn p e fun x 
       (Primrec.const 1)).to_comp
   exact ⟨Code.comp Code.oracle c, fun p => computesIn_iff.2 fun x n => by
     rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul_add_one]⟩
+
+/-- The constant map at `a` is Type-2 computable, without advice, exactly when `a` is a computable
+stream. -/
+@[simp]
+theorem type2Computable_const_iff {a : ℕ → ℕ} : Type2Computable (fun _ => a) ↔ Computable a := by
+  rw [type2Computable_iff]
+  refine ⟨fun ⟨e, he⟩ => ?_, fun ha => ?_⟩
+  · -- relative to the zero oracle, `e` is an ordinary program for `a`
+    refine Partrec.nat_iff.2 (Nat.Partrec.Code.exists_code.2 ⟨e.toPartrecCode, ?_⟩)
+    rw [Code.eval_toPartrecCode_zero]
+    exact funext fun n => he (fun _ => 0) n
+  · obtain ⟨c, hc⟩ := Code.exists_code_of_computable ha
+    exact ⟨c, fun x n => hc x n⟩
 
 /-- **Relativization.** A Type-2 computable map is computable relative to every advice stream. -/
 theorem Type2Computable.type2ComputableIn {F : (ℕ → ℕ) → ℕ → ℕ} (hF : Type2Computable F)
