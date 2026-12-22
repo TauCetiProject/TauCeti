@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.Hom
-public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Module.Restrict
 
 /-!
 # The flip of tensor products of modules over a cocommutative bialgebra
@@ -15,9 +14,10 @@ For a cocommutative bialgebra `H` over a commutative semiring `R` and `H`-module
 flip `m ⊗ n ↦ n ⊗ m` is an isomorphism of `H`-modules `M ⊗ N ≃ N ⊗ M`, where `H` acts through its
 coproduct. This is the symmetry of the monoidal category of `H`-modules.
 
-Cocommutativity cannot be dropped. Let `H` be the bialgebra of functions on a finite group, whose
-modules are graded by the group. The tensor product of nonzero modules concentrated in degrees `g`
-and `h` is concentrated in degree `g h`, so for `g h ≠ h g` the flip is not `H`-linear.
+Cocommutativity cannot be dropped. Over a field, let `H` be the bialgebra of functions on a finite
+group, whose modules are graded by the group. The tensor product of nonzero modules concentrated in
+degrees `g` and `h` is nonzero and concentrated in degree `g h`, so for `g h ≠ h g` the flip is not
+`H`-linear.
 
 ## Main definitions
 
@@ -26,8 +26,8 @@ and `h` is concentrated in degree `g h`, so for `g h ≠ h g` the flip is not `H
 ## Main results
 
 * `TauCeti.BialgebraModule.tensorMap_comm`: the flip is natural.
-* `TauCeti.BialgebraModule.comm_tensorAction_of_map_smul`: the flip is linear over any
-  bialgebra that acts on both modules through a cocommutative one.
+* `CoalgHom.comm_tensorAction_of_map_smul`: the flip is linear over any bialgebra that acts on both
+  modules through a coalgebra map to a cocommutative one.
 
 ## References
 
@@ -44,17 +44,6 @@ variable (R H M N : Type*) [CommSemiring R] [Semiring H] [Bialgebra R H] [Coalge
   [AddCommMonoid M] [Module R M] [Module H M] [IsScalarTower R H M]
   [AddCommMonoid N] [Module R N] [Module H N] [IsScalarTower R H N]
 
-omit [Coalgebra.IsCocomm R H] in
-private theorem comm_tensorPairAction (t : H ⊗[R] H) (x : M ⊗[R] N) :
-    TensorProduct.comm R M N (tensorPairAction R M N t x) =
-      tensorPairAction R N M (TensorProduct.comm R H H t) (TensorProduct.comm R M N x) := by
-  induction t using TensorProduct.inductionOn with
-  | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
-  | tmul a b =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul m n => simp
-
 private theorem comm_tensorAction (h : H) (x : M ⊗[R] N) :
     TensorProduct.comm R M N (tensorAction R H M N h x) =
       tensorAction R H N M h (TensorProduct.comm R M N x) := by
@@ -65,36 +54,17 @@ section Factor
 omit [Coalgebra.IsCocomm R H]
 
 variable {R H M N} {K : Type*} [Semiring K] [Bialgebra R K] [Module K M] [IsScalarTower R K M]
-  [Module K N] [IsScalarTower R K N] (π : H →ₐc[R] K)
-
-private theorem tensorPairAction_map (hM : ∀ (h : H) (m : M), π h • m = h • m)
-    (hN : ∀ (h : H) (n : N), π h • n = h • n) (t : H ⊗[R] H) (x : M ⊗[R] N) :
-    tensorPairAction R M N (TensorProduct.map (π : H →ₗ[R] K) (π : H →ₗ[R] K) t) x =
-      tensorPairAction R M N t x := by
-  induction t using TensorProduct.inductionOn with
-  | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
-  | tmul a b =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul m n =>
-      rw [TensorProduct.map_tmul, tensorPairAction_tmul, tensorPairAction_tmul]
-      exact congrArg₂ (· ⊗ₜ[R] ·) (hM a m) (hN b n)
-
-private theorem tensorAction_map (hM : ∀ (h : H) (m : M), π h • m = h • m)
-    (hN : ∀ (h : H) (n : N), π h • n = h • n) (h : H) (x : M ⊗[R] N) :
-    tensorAction R K M N (π h) x = tensorAction R H M N h x := by
-  have hc : TensorProduct.map (π : H →ₗ[R] K) (π : H →ₗ[R] K) (Coalgebra.comul (R := R) h) =
-      Coalgebra.comul (R := R) (π h) := CoalgHomClass.map_comp_comul_apply π h
-  rw [tensorAction_apply, tensorAction_apply, ← hc, tensorPairAction_map π hM hN]
+  [Module K N] [IsScalarTower R K N] (π : H →ₗc[R] K)
 
 /-- The bialgebra `H` need not be cocommutative: the flip of `M ⊗ N` commutes with the action of
-`H` whenever `H` acts on `M` and on `N` through a homomorphism to a cocommutative bialgebra `K`. -/
-theorem comm_tensorAction_of_map_smul [Coalgebra.IsCocomm R K]
+`H` whenever `H` acts on `M` and on `N` through a coalgebra map `π` to a cocommutative bialgebra
+`K`. The map `π` need not be multiplicative. -/
+theorem _root_.CoalgHom.comm_tensorAction_of_map_smul [Coalgebra.IsCocomm R K]
     (hM : ∀ (h : H) (m : M), π h • m = h • m) (hN : ∀ (h : H) (n : N), π h • n = h • n)
     (h : H) (x : M ⊗[R] N) :
     TensorProduct.comm R M N (tensorAction R H M N h x) =
       tensorAction R H N M h (TensorProduct.comm R M N x) := by
-  rw [← tensorAction_map π hM hN, ← tensorAction_map π hN hM, comm_tensorAction]
+  rw [← π.tensorAction_map hM hN, ← π.tensorAction_map hN hM, comm_tensorAction]
 
 end Factor
 
@@ -127,6 +97,11 @@ theorem comm_symm : (comm R H M N).symm = comm R H N M := by
   rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq,
     comm_tmul, comm_tmul]
 
+/-- Flipping twice is the identity. -/
+@[simp]
+theorem comm_comm (x : Tensor R H M N) : comm R H N M (comm R H M N x) = x := by
+  rw [← comm_symm R H M N, LinearEquiv.symm_apply_apply]
+
 variable {M' N' : Type*}
   [AddCommMonoid M'] [Module R M'] [Module H M'] [IsScalarTower R H M']
   [AddCommMonoid N'] [Module R N'] [Module H N'] [IsScalarTower R H N']
@@ -134,8 +109,7 @@ variable {M' N' : Type*}
 /-- The flip is natural: it exchanges `f ⊗ g` and `g ⊗ f`. -/
 theorem tensorMap_comm (f : M →ₗ[H] M') (g : N →ₗ[H] N') (x : Tensor R H M N) :
     tensorMap R H g f (comm R H M N x) = comm R H M' N' (tensorMap R H f g x) := by
-  induction x using Tensor.inductionOn with
-  | hadd x y hx hy => simp only [map_add, hx, hy]
-  | htmul m n => simp
+  apply (tensorEquiv R H N' M').injective
+  simp only [tensorEquiv_tensorMap, tensorEquiv_comm, TensorProduct.map_comm]
 
 end TauCeti.BialgebraModule

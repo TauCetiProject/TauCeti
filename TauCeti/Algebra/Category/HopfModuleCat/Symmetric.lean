@@ -7,15 +7,15 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import TauCeti.Algebra.Bialgebra.Module.Comm
-public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Basic
+public import TauCeti.Algebra.Category.HopfModuleCat.Monoidal
 
 /-!
 # Modules over a cocommutative bialgebra form a symmetric monoidal category
 
 For a cocommutative bialgebra `H` over a field `k`, the flip `m ⊗ n ↦ n ⊗ m` is `H`-linear and makes
-the monoidal categories of all `H`-modules and of finite-dimensional `H`-modules symmetric. The
-forgetful functor from all `H`-modules to `k`-modules, and the inclusion of the finite-dimensional
-modules into all modules, are braided.
+the monoidal category of all `H`-modules symmetric. The forgetful functor to `k`-modules is braided.
+The finite-dimensional modules are treated in
+`TauCeti.Algebra.Category.FiniteHopfModuleCat.Symmetric`.
 
 Examples are representations of groups and of Lie algebras, and modules over distribution algebras.
 A bialgebra that is not cocommutative can have a braiding given by an R-matrix (`TauCeti.RMatrix`).
@@ -24,18 +24,14 @@ cocommutative bialgebra it is the flip.
 
 ## Main definitions
 
-* `SymmetricCategory (TauCeti.HopfModuleCat k H)`,
-  `SymmetricCategory (TauCeti.FiniteHopfModuleCat k H)`: the symmetric structures.
+* `SymmetricCategory (TauCeti.HopfModuleCat k H)`: the symmetric structure.
 * `TauCeti.HopfModuleCat.instForgetToModuleBraided`: the forgetful functor to `k`-modules is
   braided.
-* `TauCeti.FiniteHopfModuleCat.instToHopfModuleCatBraided`: the inclusion of the finite-dimensional
-  modules is braided.
 
 ## Main results
 
 * `TauCeti.HopfModuleCat.forgetToModule_map_comm`: the flip becomes the braiding of `k`-modules.
-* `TauCeti.HopfModuleCat.braiding_hom_tmul`, `TauCeti.FiniteHopfModuleCat.braiding_hom_tmul`: the
-  braiding exchanges the factors of a pure tensor.
+* `TauCeti.HopfModuleCat.braiding_hom_tmul`: the braiding exchanges the factors of a pure tensor.
 
 ## References
 
@@ -45,6 +41,7 @@ cocommutative bialgebra it is the flip.
 public noncomputable section
 
 open CategoryTheory MonoidalCategory
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -63,11 +60,18 @@ theorem forgetToModule_map_comm (M N : HopfModuleCat k H) :
     μ (forgetToModule k H) M N ≫ (forgetToModule k H).map (comm k H M N).toModuleIso.hom =
       (β_ ((forgetToModule k H).obj M) ((forgetToModule k H).obj N)).hom ≫
         μ (forgetToModule k H) N M := by
-  rw [forgetToModule_μ, forgetToModule_μ]
-  refine ModuleCat.hom_ext (LinearMap.ext fun x => (tensorEquiv k H N M).injective ?_)
-  refine (tensorEquiv_comm k H M N ((tensorEquiv k H M N).symm x)).trans ?_
-  exact (congrArg (TensorProduct.comm k M N) ((tensorEquiv k H M N).apply_symm_apply x)).trans
-    ((tensorEquiv k H N M).apply_symm_apply (TensorProduct.comm k M N x)).symm
+  -- `m` and `n` are elements of the underlying `k`-modules, so that `hμ` rewrites below.
+  have hμ (M N : HopfModuleCat k H) (m : (forgetToModule k H).obj M)
+      (n : (forgetToModule k H).obj N) :
+      (μ (forgetToModule k H) M N).hom (m ⊗ₜ[k] n) = tmul (M := M) (N := N) k H m n := by
+    rw [forgetToModule_μ]
+    exact tensorEquiv_symm_tmul (M := M) (N := N) k H m n
+  refine ModuleCat.hom_ext (TensorProduct.ext' fun m n => ?_)
+  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.braiding_hom_apply, hμ, hμ]
+  rw [forgetToModule_map_hom_apply, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+    LinearEquiv.coe_toLinearMap]
+  exact comm_tmul (M := M) (N := N) k H m n
 
 /-- Modules over a cocommutative bialgebra form a braided category. The braiding is the flip. -/
 instance instBraidedCategory : BraidedCategory (HopfModuleCat k H) :=
@@ -90,14 +94,14 @@ theorem braiding_hom_hom (M N : HopfModuleCat k H) :
 
 /-- The inverse braiding is the flip. -/
 theorem braiding_inv_hom (M N : HopfModuleCat k H) :
-    (β_ M N).inv.hom = (comm k H N M).toLinearMap :=
-  congrArg LinearEquiv.toLinearMap (comm_symm k H M N)
+    (β_ M N).inv.hom = (comm k H N M).toLinearMap := by
+  rw [← SymmetricCategory.braiding_swap_eq_inv_braiding, braiding_hom_hom]
 
 /-- The braiding exchanges the factors of a pure tensor. -/
 @[simp]
 theorem braiding_hom_tmul {M N : HopfModuleCat k H} (m : M) (n : N) :
     (β_ M N).hom.hom (tmul k H m n) = tmul k H n m :=
-  comm_tmul k H m n
+  (LinearMap.congr_fun (braiding_hom_hom M N) _).trans (comm_tmul k H m n)
 
 /-- The inverse braiding exchanges the factors of a pure tensor. -/
 @[simp]
@@ -106,41 +110,5 @@ theorem braiding_inv_tmul {M N : HopfModuleCat k H} (m : M) (n : N) :
   (LinearMap.congr_fun (braiding_inv_hom M N) _).trans (comm_tmul k H n m)
 
 end HopfModuleCat
-
-namespace FiniteHopfModuleCat
-
-/-- Finite-dimensional modules over a cocommutative bialgebra form a symmetric monoidal category,
-the full subcategory of all modules. -/
-instance instSymmetricCategory : SymmetricCategory (FiniteHopfModuleCat k H) :=
-  ObjectProperty.fullSymmetricSubcategory (HopfModuleCat.isFinite k H)
-
-/-- The inclusion of the finite-dimensional modules into all modules is braided. -/
-instance instToHopfModuleCatBraided : (toHopfModuleCat k H).Braided :=
-  inferInstanceAs (HopfModuleCat.isFinite k H).ι.Braided
-
-variable {k H}
-
-/-- The braiding is the flip `BialgebraModule.comm`. -/
-theorem braiding_hom_hom (M N : FiniteHopfModuleCat k H) :
-    (β_ M N).hom.hom.hom = (comm k H M N).toLinearMap := (rfl)
-
-/-- The inverse braiding is the flip. -/
-theorem braiding_inv_hom (M N : FiniteHopfModuleCat k H) :
-    (β_ M N).inv.hom.hom = (comm k H N M).toLinearMap :=
-  HopfModuleCat.braiding_inv_hom M.obj N.obj
-
-/-- The braiding exchanges the factors of a pure tensor. -/
-@[simp]
-theorem braiding_hom_tmul {M N : FiniteHopfModuleCat k H} (m : M) (n : N) :
-    (β_ M N).hom.hom.hom (tmul k H m n) = tmul k H n m :=
-  comm_tmul k H m n
-
-/-- The inverse braiding exchanges the factors of a pure tensor. -/
-@[simp]
-theorem braiding_inv_tmul {M N : FiniteHopfModuleCat k H} (m : M) (n : N) :
-    (β_ M N).inv.hom.hom (tmul k H n m) = tmul k H m n :=
-  HopfModuleCat.braiding_inv_tmul (M := M.obj) (N := N.obj) m n
-
-end FiniteHopfModuleCat
 
 end TauCeti
