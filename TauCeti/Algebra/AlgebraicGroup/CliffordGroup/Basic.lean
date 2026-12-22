@@ -32,7 +32,7 @@ The first four exist in both namespaces `TauCeti.GeneralPin` and `TauCeti.Genera
 * `coordinateHopfAlgebra`, `groupScheme`, `inclusion`: the quotient Hopf algebra, the group scheme
   and its closed immersion into `GL_N`.
 * `pointsMulEquiv`: the `A`-valued points are the group `GPin(q_A)`, respectively `GSpin(q_A)`.
-* `leftRegular_pointsMulEquiv`, `coe_pointsMulEquiv_mapValue`: the matrix of a point is left
+* `unitsLeftMulMatrix_pointsMulEquiv`, `coe_pointsMulEquiv_mapValue`: the matrix of a point is left
   multiplication by the corresponding element of `C(q_A)`, and the identification of points is
   natural in `A`.
 * `TauCeti.GeneralSpin.toGeneralPin`: the closed immersion `GSpin(q) ⟶ GPin(q)`, which is the
@@ -119,13 +119,15 @@ private theorem coe_pointsMulEquiv
 
 /-- **`GPin(q)` acts by left multiplication**: the matrix of a point of `GPin(q)` in `GL(C(q))` is
 that of left multiplication by the corresponding element of `GPin(q_A)`. -/
-theorem leftRegular_pointsMulEquiv
+theorem unitsLeftMulMatrix_pointsMulEquiv
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
-    UnitGroup.leftRegular b A ((CliffordGroup.unitsEquiv q A).symm (pointsMulEquiv b A f)) =
+    unitsLeftMulMatrix (Algebra.TensorProduct.basis A b)
+        ((CliffordGroup.unitsEquiv q A).symm (pointsMulEquiv b A f)) =
       GeneralLinear.pointsMulEquiv N
         (CommHopfAlgCat.quotientPointsHom (GeneralLinear.coordinateHopfAlgebra R N)
           (definingHopfIdeal b) (CommAlgCat.of R A) f) := by
-  rw [coe_pointsMulEquiv, MulEquiv.symm_apply_apply, UnitGroup.leftRegular_subgroupPointsMulEquiv]
+  rw [coe_pointsMulEquiv, MulEquiv.symm_apply_apply,
+    UnitGroup.unitsLeftMulMatrix_subgroupPointsMulEquiv]
 
 /-- **Naturality of the points identification**: transporting a point of `GPin(q)` along
 `φ : A → B` applies `φ ⊗ C(q)` to the corresponding element of `A ⊗[R] C(q) ≃ C(q_A)`. -/
@@ -207,13 +209,15 @@ private theorem coe_pointsMulEquiv
 
 /-- **`GSpin(q)` acts by left multiplication**: the matrix of a point of `GSpin(q)` in `GL(C(q))` is
 that of left multiplication by the corresponding element of `GSpin(q_A)`. -/
-theorem leftRegular_pointsMulEquiv
+theorem unitsLeftMulMatrix_pointsMulEquiv
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
-    UnitGroup.leftRegular b A ((CliffordGroup.unitsEquiv q A).symm (pointsMulEquiv b A f)) =
+    unitsLeftMulMatrix (Algebra.TensorProduct.basis A b)
+        ((CliffordGroup.unitsEquiv q A).symm (pointsMulEquiv b A f)) =
       GeneralLinear.pointsMulEquiv N
         (CommHopfAlgCat.quotientPointsHom (GeneralLinear.coordinateHopfAlgebra R N)
           (definingHopfIdeal b) (CommAlgCat.of R A) f) := by
-  rw [coe_pointsMulEquiv, MulEquiv.symm_apply_apply, UnitGroup.leftRegular_subgroupPointsMulEquiv]
+  rw [coe_pointsMulEquiv, MulEquiv.symm_apply_apply,
+    UnitGroup.unitsLeftMulMatrix_subgroupPointsMulEquiv]
 
 /-- **Naturality of the points identification**: transporting a point of `GSpin(q)` along
 `φ : A → B` applies `φ ⊗ C(q)` to the corresponding element of `A ⊗[R] C(q) ≃ C(q_A)`. -/
@@ -276,9 +280,10 @@ theorem coe_generalPin_pointsMulEquiv_quotientMapOfLe {A : Type w} [CommRing A] 
           (GeneralPin.definingHopfIdeal_le_generalSpin_definingHopfIdeal b))).app
             (CommAlgCat.of R A) f) : (CliffordAlgebra (baseChangeForm q A))ˣ) =
       (pointsMulEquiv b A f : (CliffordAlgebra (baseChangeForm q A))ˣ) := by
-  refine (CliffordGroup.unitsEquiv q A).symm.injective (UnitGroup.leftRegular_injective b ?_)
-  refine (GeneralPin.leftRegular_pointsMulEquiv b _).trans ?_
-  rw [leftRegular_pointsMulEquiv,
+  refine (CliffordGroup.unitsEquiv q A).symm.injective
+    (unitsLeftMulMatrix_injective (Algebra.TensorProduct.basis A b) ?_)
+  refine (GeneralPin.unitsLeftMulMatrix_pointsMulEquiv b _).trans ?_
+  rw [unitsLeftMulMatrix_pointsMulEquiv,
     CommHopfAlgCat.quotientPointsHom_mapPointsFunctor_quotientMapOfLe_app]
 
 /-- The inclusion of `GSpin(q)` into `GPin(q)` is compatible with the inclusions into

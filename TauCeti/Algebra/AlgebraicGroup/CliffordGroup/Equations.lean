@@ -318,7 +318,8 @@ variable (A : Type w) [CommRing A] [Algebra R A]
 variable {A} in
 private theorem forall_normalizerEquations_iff
     {p : GeneralLinear.coordinateHopfAlgebra R N →ₐ[R] A} {x : (A ⊗[R] CliffordAlgebra q)ˣ}
-    (hx : UnitGroup.leftRegular b A x = GeneralLinear.pointsMulEquiv N (toConv p)) :
+    (hx : unitsLeftMulMatrix (Algebra.TensorProduct.basis A b) x =
+      GeneralLinear.pointsMulEquiv N (toConv p)) :
     (∀ t ∈ normalizerEquations b,
         Algebra.TensorProduct.map p (AlgHom.id R (CliffordAlgebra q)) t = 0) ↔
       unitsEquiv q A x ∈ vectorNormalizer (baseChangeForm q A) := by
