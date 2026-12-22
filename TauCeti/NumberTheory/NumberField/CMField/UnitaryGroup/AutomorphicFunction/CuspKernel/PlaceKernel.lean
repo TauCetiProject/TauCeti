@@ -22,13 +22,11 @@ cusp kernel of order `B` on `G_∞(s)` (`TauCeti.IsCuspKernel`), because the siz
 `∏_w ‖x_w‖`.
 
 The intended kernels are the discrete series kernels, formal degree times conjugate matrix
-coefficient, of parameters with a large gap. That they satisfy the local
-conditions is not proved here.
+coefficient, of parameters with a large gap. That they satisfy the local conditions
+is not proved here.
 
 ## Main results
 
-* `TauCeti.infiniteAdelicUnitaryGroup.norm_placeKernel_mul_size_pow`: the size-weighted norm of a
-  place kernel is the product of those of its factors.
 * `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_placeKernel_of_measurePreserving`: the place
   kernel is a cusp kernel for a measure that `placeEquiv` carries to the product measure.
 * `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_placeKernel`: the same for the transported
@@ -55,13 +53,6 @@ namespace TauCeti.infiniteAdelicUnitaryGroup
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ}
   {e : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) → ℂ}
-
-/-- The size-weighted norm of a place kernel is the product of those of its factors:
-`|e(x)| ‖x‖ ^ n = ∏_w |e_w(x_w)| ‖x_w‖ ^ n`. -/
-theorem norm_placeKernel_mul_size_pow (x : infiniteAdelicUnitaryGroup E s) (n : ℕ) :
-    ‖placeKernel s e x‖ * size x ^ n =
-      ∏ w, ‖e w (proj s w x)‖ * ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ n := by
-  rw [placeKernel_apply, size_def, norm_prod, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
 
 variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [BorelSpace (infiniteAdelicUnitaryGroup E s)]
