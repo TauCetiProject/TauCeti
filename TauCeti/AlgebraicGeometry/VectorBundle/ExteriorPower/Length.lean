@@ -110,18 +110,7 @@ theorem eulerCharBelow_cokernel_exteriorPower_top (k : Type u) [Field k]
     have := krullDimLE_of_coheight_le (hX x)
     exact length_stalk_cokernel_exteriorPower_top f x (hE x) (hF x)
       (f.hom.stalkₗ_injective_of_mono x)
-  have hfin' : {x : X | Nontrivial
-      ((cokernel ((FiniteLocallyFreeSheaf.exteriorPower X n).map f).hom).presheaf.stalk
-        x)}.Finite := by
-    refine hfin.subset fun x hx ↦ ?_
-    by_contra h
-    have hsub := not_nontrivial_iff_subsingleton.mp h
-    have hzero := (hlen x).trans (Module.length_eq_zero_iff.mpr hsub)
-    exact not_nontrivial_iff_subsingleton.mpr (Module.length_eq_zero_iff.mp hzero) hx
-  rw [eulerCharBelow_eq_finsum_of_finite_support k _ hfin' m,
-    eulerCharBelow_eq_finsum_of_finite_support k _ hfin m]
-  congr 1
-  exact finsum_congr fun x ↦ by rw [hlen x]
+  exact eulerCharBelow_eq_of_length_stalk_eq k _ _ hlen hfin m
 
 end
 

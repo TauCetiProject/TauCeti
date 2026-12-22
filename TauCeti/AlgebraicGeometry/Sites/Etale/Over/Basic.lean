@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Etale
-public import Mathlib.CategoryTheory.Sites.Equivalence
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 public import TauCeti.CategoryTheory.MorphismProperty.Over
+public import TauCeti.CategoryTheory.Sites.Equivalence
 
 /-!
 # Functoriality and localization of the small étale site
@@ -494,13 +494,6 @@ noncomputable abbrev overSheafEquivObjOverIso (F : Sheaf (smallEtaleTopology S) 
       ((U.hom : U.left ⟶ S).smallEtaleMap.sheafPushforwardContinuous A
         (smallEtaleTopology U.left) (smallEtaleTopology S)).obj F :=
   (U.overPullbackCompOverSheafEquivIso A).app F
-
-/-- Pushforward along `U.iteratedSliceEquiv.inverse` is an equivalence of sheaf categories: it is
-the forward functor of `U.overSheafEquiv A`. -/
-instance isEquivalence_sheafPushforwardContinuous_iteratedSliceEquiv_inverse :
-    (U.iteratedSliceEquiv.inverse.sheafPushforwardContinuous A (smallEtaleTopology U.left)
-      ((smallEtaleTopology S).over U)).IsEquivalence :=
-  (U.overSheafEquiv A).isEquivalence_functor
 
 end Etale
 

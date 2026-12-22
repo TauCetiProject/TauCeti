@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Stopping
+import TauCeti.Data.Nat.Count
 
 /-!
 # Sampling a filtration
@@ -21,6 +22,8 @@ discrete-time martingale results to be applied to the sampled processes. Convers
 time of the sampled filtration, read through the time map, is a stopping time of the original
 filtration (`MeasureTheory.IsStoppingTime.map`), and stopping the sampled process at it gives the
 original process stopped at the mapped time (`MeasureTheory.stoppedValue_comp_of_ne_top`).
+In the other direction, the number of times of a finite grid which are strictly before a stopping
+time is a stopping time of the sampled filtration (`MeasureTheory.IsStoppingTime.count_comp`).
 Sampling at later times preserves stopping times (`MeasureTheory.IsStoppingTime.comp_of_le`).
 A filtration `F` indexed by `ℕ` read along `Int.toNat` is the filtration `F.compToNat` indexed
 by `ℤ` (`MeasureTheory.Filtration.compToNat`); reading it back along the inclusion `ℕ → ℤ` recovers
@@ -194,6 +197,24 @@ theorem IsStoppingTime.map (hτ : Monotone τ) {σ : Ω → WithTop κ}
   rw [hset]
   exact MeasurableSet.biUnion (Set.to_countable _) fun k hk ↦
     ℱ.mono hk _ (hσ.measurableSet_eq_of_countable k)
+
+/-- For a monotone grid `g`, the number of indices `k < N` such that `g k` is strictly before a
+stopping time `σ` is a stopping time of the filtration sampled along `g`. When `σ ≤ g N`, it is the
+index of the first grid time at or after `σ`. -/
+theorem IsStoppingTime.count_comp {ι : Type*} [LinearOrder ι] {ℱ : Filtration ι m} {g : ℕ → ι}
+    (hg : Monotone g) {σ : Ω → WithTop ι} (hσ : IsStoppingTime ℱ σ) (N : ℕ) :
+    IsStoppingTime (ℱ.comp hg)
+      (fun ω ↦ (Nat.count (fun k ↦ (g k : WithTop ι) < σ ω) N : WithTop ℕ)) := by
+  intro j
+  have hiff (ω : Ω) : Nat.count (fun k ↦ (g k : WithTop ι) < σ ω) N ≤ j ↔
+      (j < N → σ ω ≤ g j) := by
+    have hp : Antitone fun k ↦ (g k : WithTop ι) < σ ω := fun _ _ hkl h ↦
+      (WithTop.coe_le_coe.2 (hg hkl)).trans_lt h
+    rw [← not_lt, Nat.lt_count_iff_of_antitone hp, not_and, not_lt]
+  simp only [Nat.cast_withTop, WithTop.coe_le_coe, hiff, Filtration.measurableSet_comp_iff]
+  by_cases hj : j < N
+  · simpa [hj] using hσ (g j)
+  · simp [hj]
 
 omit [Preorder ι] [PartialOrder κ] [Countable κ] in
 /-- Stopping a sampled process at a finite time is stopping the original process at the
