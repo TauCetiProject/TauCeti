@@ -169,7 +169,7 @@ theorem outerIndex_squareAnnulusTable : squareAnnulusTable.outerIndex = 0 := by
 theorem interiorAngle_outer (j : Fin 4) :
     squareAnnulusTable.interiorAngle (3 * squarePolygon j) = π / 2 := by
   have hv : (square 3 (by norm_num) 0).toPolygon j = 3 * squarePolygon j := by
-    simp [square_toPolygon_apply]
+    simp
   have hmem := hv ▸ (square 3 (by norm_num) 0).toPolygon.apply_mem_boundary ℝ j
   have h := squareAnnulusTable.interiorAngle_component_outerIndex (p := 3 * squarePolygon j)
   rw [outerIndex_squareAnnulusTable, component_squareAnnulusTable_zero] at h
@@ -181,7 +181,7 @@ theorem interiorAngle_outer (j : Fin 4) :
 theorem interiorAngle_hole (j : Fin 4) :
     squareAnnulusTable.interiorAngle (squarePolygon j + (1 + I)) = 3 * π / 2 := by
   have hv : (square 1 one_ne_zero (1 + I)).toPolygon j = squarePolygon j + (1 + I) := by
-    simp [square_toPolygon_apply]
+    simp
   -- The table has `numHoles = 1` by definition, so its outer index `0` is not `Fin.last 1`.
   have hi : Fin.last squareAnnulusTable.numHoles ≠ squareAnnulusTable.outerIndex := by
     rw [outerIndex_squareAnnulusTable]

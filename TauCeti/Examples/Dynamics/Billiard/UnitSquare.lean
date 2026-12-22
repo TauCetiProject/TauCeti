@@ -169,6 +169,7 @@ theorem scaleAdd_injective {a : ℝ} (ha : a ≠ 0) (b : ℂ) : Function.Injecti
 
 /-- The vertices of `square a ha b` are the images `a * z + b` of the vertices `z` of the unit
 square polygon. -/
+@[simp]
 theorem square_toPolygon_apply (a : ℝ) (ha : a ≠ 0) (b : ℂ) (j : Fin 4) :
     (square a ha b).toPolygon j = a * squarePolygon j + b :=
   (Polygon.map_apply _ _ _).trans (scaleAdd_apply a b _)

@@ -43,6 +43,8 @@ Then `K` is a sector at `c`, of opening `2 * δ` around `m` or `2 * π - 2 * δ`
 * `TauCeti.IsSectorAt.eq_or_eq_neg_of_frontier`: two sectors with the same frontier near `c`
   are equal or complementary near `c`.
 * `TauCeti.IsSectorAt.le_pi_of_convex`: the opening of a convex set is at most `π`.
+* `TauCeti.isPreconnected_ball_inter_angle_lt`: in a disc about `c`, the points other than `c` at
+  angle less than `δ` from a nonzero direction form a preconnected set.
 -/
 
 public section
@@ -107,25 +109,6 @@ private theorem angle_le_iff (h : IsSectorAt K c u α) (h' : IsSectorAt K c v β
 
 end IsSectorAt
 
-/-- A direction at an angle strictly between `0` and `π` from `u` can be turned away from `u`. -/
-private theorem frequently_lt_angle {w : ℂ} (hw : w ≠ 0) (h0 : 0 < angle w (u : ℂ))
-    (hπ : angle w (u : ℂ) < π) : ∃ᶠ w' in 𝓝 w, angle w (u : ℂ) < angle w' (u : ℂ) := by
-  set θ := (w / u).arg
-  have hθ : angle w (u : ℂ) = |θ| := Complex.angle_eq_abs_arg hw u.coe_ne_zero
-  rw [hθ] at h0 hπ ⊢
-  have hT : Tendsto (fun t : ℝ => (‖w‖ : ℂ) * (u * exp ((θ * (1 + t) : ℝ) * I))) (𝓝[>] 0) (𝓝 w) :=
-    ((by fun_prop : Continuous fun t : ℝ => (‖w‖ : ℂ) * (u * exp ((θ * (1 + t) : ℝ) * I))).tendsto'
-      0 w (by simpa using norm_mul_mul_exp_arg_div_mul_I w u)).mono_left nhdsWithin_le_nhds
-  refine hT.frequently (Eventually.frequently ?_)
-  have hsmall : ∀ᶠ t : ℝ in 𝓝[>] 0, |θ| * (1 + t) < π :=
-    (((by fun_prop : Continuous fun t : ℝ => |θ| * (1 + t)).tendsto' 0 |θ| (by simp)).mono_left
-      nhdsWithin_le_nhds).eventually_lt_const hπ
-  filter_upwards [hsmall, self_mem_nhdsWithin] with t ht (ht0 : 0 < t)
-  have habs : |θ * (1 + t)| = |θ| * (1 + t) := by rw [abs_mul, abs_of_pos (by linarith : 0 < 1 + t)]
-  have hlt := abs_lt.1 (habs ▸ ht)
-  rw [angle_ofReal_mul_mul_exp_mul_I u.coe_ne_zero (norm_pos_iff.2 hw) ⟨hlt.1, hlt.2.le⟩, habs]
-  nlinarith
-
 namespace IsSectorAt
 
 /-- The direction of the side of a sector at argument `s * α / 2`, for `s = ±1`, is on the side
@@ -136,44 +119,15 @@ private theorem angle_side (h : IsSectorAt K c u α) (h' : IsSectorAt K c v β) 
   have hw : (u : ℂ) * exp (t * I) ≠ 0 := mul_ne_zero u.coe_ne_zero (exp_ne_zero _)
   have hlt : |t| < π := by linarith [hα.2]
   have hangle : angle ((u : ℂ) * exp (t * I)) (u : ℂ) = α / 2 := by
-    have := angle_ofReal_mul_mul_exp_mul_I u.coe_ne_zero one_pos ⟨(abs_lt.1 hlt).1, (abs_lt.1 hlt).2.le⟩
+    have := angle_ofReal_mul_mul_exp_mul_I u.coe_ne_zero one_pos hlt.le
     rwa [ofReal_one, one_mul, ht] at this
   refine le_antisymm ((h.angle_le_iff h' hw).1 hangle.le) ?_
   by_contra! hcon
-  have hf := frequently_lt_angle hw (hangle ▸ half_pos hα.1) (hangle ▸ ht ▸ hlt)
+  have hf := frequently_lt_angle hw u.coe_ne_zero (hangle ▸ half_pos hα.1) (hangle ▸ ht ▸ hlt)
   obtain ⟨w', h₁, h₂, h₃⟩ := (hf.and_eventually
     (((continuousAt_angle_left (v : ℂ) hw).eventually_lt_const hcon).and
       (eventually_ne_nhds hw))).exists
   exact (hangle ▸ h₁).not_ge ((h.angle_le_iff h' h₃).2 h₂.le)
-
-/-- If the two unit directions `u * exp (± i t)`, for `sin t ≠ 0`, are at the same angle from `v`,
-then `v = u` or `v = -u`. -/
-private theorem eq_or_eq_neg_of_angle_eq {t : ℝ} (ht : Real.sin t ≠ 0)
-    (h : angle ((u : ℂ) * exp (t * I)) (v : ℂ) = angle ((u : ℂ) * exp ((-t : ℝ) * I)) (v : ℂ)) :
-    v = u ∨ v = -u := by
-  -- The two directions are at the same angle from `v`, so `u / v` is real.
-  have hre (t : ℝ) : Real.cos (angle ((u : ℂ) * exp (t * I)) (v : ℂ)) =
-      ((u : ℂ) * starRingEnd ℂ v).re * Real.cos t -
-        ((u : ℂ) * starRingEnd ℂ v).im * Real.sin t := by
-    simp [cos_angle, Complex.inner, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im,
-      Complex.mul_re]
-    ring
-  have him : ((u : ℂ) * starRingEnd ℂ v).im = 0 := by
-    have h₃ := (hre t).symm.trans ((congrArg Real.cos h).trans (hre (-t)))
-    rw [Real.cos_neg, Real.sin_neg] at h₃
-    have : ((u : ℂ) * starRingEnd ℂ v).im * Real.sin t = 0 := by linarith
-    exact (mul_eq_zero.1 this).resolve_right ht
-  have hcoe : ((u / v : Circle) : ℂ) = (u : ℂ) * starRingEnd ℂ v := by
-    rw [div_eq_mul_inv, Circle.coe_mul, Circle.coe_inv_eq_conj]
-  have hnorm := Circle.normSq_coe (u / v)
-  rw [Complex.normSq_apply, hcoe, him, mul_zero, add_zero] at hnorm
-  rcases mul_self_eq_one_iff.1 hnorm with h₃ | h₃
-  · refine .inl (div_eq_one.1 (Circle.ext ?_)).symm
-    exact hcoe.trans (Complex.ext (by simpa using h₃) (by simpa using him))
-  · have h₄ : ((u / v : Circle) : ℂ) = -1 :=
-      hcoe.trans (Complex.ext (by simpa using h₃) (by simpa using him))
-    rw [Circle.coe_div, div_eq_iff v.coe_ne_zero] at h₄
-    exact .inr (Circle.ext (by rw [Circle.coe_neg, h₄]; ring))
 
 /-- **The bisector and the opening of a sector are unique.** -/
 theorem eq_and_eq (h : IsSectorAt K c u α) (h' : IsSectorAt K c v β) : u = v ∧ α = β := by
@@ -208,7 +162,8 @@ theorem eventually_mem_interior_iff (h : IsSectorAt K c u α) :
   · intro hzi
     have hle := (hz.self_of_nhds hzc).1 (interior_subset hzi)
     refine hle.lt_of_ne fun heq => ?_
-    have hf := frequently_lt_angle hzc' (heq ▸ half_pos hα.1) (by rw [heq]; linarith [hα.2])
+    have hf := frequently_lt_angle hzc' u.coe_ne_zero (heq ▸ half_pos hα.1)
+      (by rw [heq]; linarith [hα.2])
     have hf' : ∃ᶠ w in 𝓝 z, angle (z - c) (u : ℂ) < angle (w - c) (u : ℂ) := by
       have hT : Tendsto (fun w' : ℂ => w' + c) (𝓝 (z - c)) (𝓝 z) :=
         (by fun_prop : Continuous fun w' : ℂ => w' + c).tendsto' _ _ (by simp)
@@ -285,8 +240,7 @@ theorem eq_or_eq_neg_of_frontier (h : IsSectorAt K c u α) (h' : IsSectorAt K' c
   have hdir {t : ℝ} (ht : |t| = α / 2) :
       angle ((u : ℂ) * exp (t * I)) (v : ℂ) = β / 2 ∧
         angle ((u : ℂ) * exp (t * I)) (u : ℂ) = α / 2 := by
-    have hlt' := abs_lt.1 (ht.trans_lt (hpos ▸ hlt))
-    have := angle_ofReal_mul_mul_exp_mul_I u.coe_ne_zero one_pos ⟨hlt'.1, hlt'.2.le⟩
+    have := angle_ofReal_mul_mul_exp_mul_I u.coe_ne_zero one_pos (ht.trans_lt (hpos ▸ hlt)).le
     rw [ofReal_one, one_mul, ht] at this
     exact ⟨hside (mul_ne_zero u.coe_ne_zero (exp_ne_zero _)) this, this⟩
   have h₁ := hdir hpos
@@ -322,8 +276,7 @@ theorem le_pi_of_convex (h : IsSectorAt K c u α) (hK : Convex ℝ K) : α ≤ �
       ∀ᶠ r : ℝ in 𝓝[>] 0, c + r * ((-u : Circle) * exp (t * I)) ∈ K := by
     filter_upwards [h.eventually_add_mul_mem_iff
       (mul_ne_zero (-u).coe_ne_zero (exp_ne_zero (t * I)))] with r hr
-    have hlt := abs_lt.1 (by linarith : |t| < π)
-    have := angle_ofReal_mul_mul_exp_mul_I (-u).coe_ne_zero one_pos ⟨hlt.1, hlt.2.le⟩
+    have := angle_ofReal_mul_mul_exp_mul_I (-u).coe_ne_zero one_pos (by linarith : |t| ≤ π)
     rw [ofReal_one, one_mul, ht, Circle.coe_neg u, angle_neg_right] at this
     rw [hr, Circle.coe_neg]
     linarith
@@ -348,15 +301,16 @@ end IsSectorAt
 
 /-! ### Existence -/
 
-/-- In a small disc, the points at angle less than `δ` from a direction form a connected set. -/
-private theorem isPreconnected_ball_inter_angle_lt (c : ℂ) (r : ℝ) (m : Circle) (δ : ℝ) :
-    IsPreconnected (ball c r ∩ {z | z ≠ c ∧ angle (z - c) (m : ℂ) < δ}) := by
-  have h : ball c r ∩ {z | z ≠ c ∧ angle (z - c) (m : ℂ) < δ} =
+/-- In a disc about `c`, the points other than `c` at angle less than `δ` from a nonzero direction
+`m` form a preconnected set. -/
+theorem isPreconnected_ball_inter_angle_lt (c : ℂ) (r : ℝ) {m : ℂ} (hm : m ≠ 0) (δ : ℝ) :
+    IsPreconnected (ball c r ∩ {z | z ≠ c ∧ angle (z - c) m < δ}) := by
+  have h : ball c r ∩ {z | z ≠ c ∧ angle (z - c) m < δ} =
       {z | z ∈ ball c r ∧ z ≠ c ∧ |((z - c) / m).arg| < δ} := by
     ext z
     refine and_congr_right fun _ => and_congr_right fun hzc => ?_
-    rw [angle_eq_abs_arg (sub_ne_zero.2 hzc) m.coe_ne_zero]
-  rw [h, ← image_polar_rectangle_eq m.coe_ne_zero]
+    rw [angle_eq_abs_arg (sub_ne_zero.2 hzc) hm]
+  rw [h, ← image_polar_rectangle_eq hm]
   exact (isPreconnected_Ioo.prod isPreconnected_Ioo).image _ (by fun_prop)
 
 /-- If near `c` the frontier of `K` consists of two rays from `c`, then `c` is in the frontier. -/
@@ -368,7 +322,7 @@ private theorem mem_frontier_of_eventually_angle {m : Circle} {δ : ℝ} (hδ : 
   refine isClosed_frontier.mem_of_tendsto (hT.mono_right nhdsWithin_le_nhds) ?_
   filter_upwards [hT.eventually hf, self_mem_nhdsWithin] with t ht (ht0 : 0 < t)
   rw [ht, add_sub_cancel_left,
-    angle_ofReal_mul_mul_exp_mul_I m.coe_ne_zero ht0 ⟨by linarith [hδ.1, Real.pi_pos], hδ.2.le⟩,
+    angle_ofReal_mul_mul_exp_mul_I m.coe_ne_zero ht0 ((abs_of_pos hδ.1).trans_le hδ.2.le),
     abs_of_pos hδ.1]
 
 /-- If in a disc about `c` the set `K` contains the closed sector of half-opening `δ` around `m`
@@ -397,10 +351,10 @@ theorem isSectorAt_or_isSectorAt_neg (hK : IsClosed K) (hc : c ∈ closure (inte
   have hneg (z : ℂ) : angle (z - c) ((-m : Circle) : ℂ) = π - angle (z - c) (m : ℂ) := by
     rw [Circle.coe_neg, angle_neg_right]
   -- The two open sectors miss the frontier.
-  have h₁ := (isPreconnected_ball_inter_angle_lt c r m δ)
+  have h₁ := (isPreconnected_ball_inter_angle_lt c r m.coe_ne_zero δ)
     |>.subset_interior_or_subset_compl_of_isClosed hK (Set.disjoint_left.2
       fun z ⟨hz, hzc, hlt⟩ hzf => hlt.ne ((hrf z hz hzc).1 hzf))
-  have h₂ := (isPreconnected_ball_inter_angle_lt c r (-m) (π - δ))
+  have h₂ := (isPreconnected_ball_inter_angle_lt c r (-m).coe_ne_zero (π - δ))
     |>.subset_interior_or_subset_compl_of_isClosed hK (Set.disjoint_left.2
       fun z ⟨hz, hzc, hlt⟩ hzf => by
         rw [hneg, (hrf z hz hzc).1 hzf] at hlt
@@ -435,30 +389,6 @@ theorem isSectorAt_or_isSectorAt_neg (hK : IsClosed K) (hc : c ∈ closure (inte
     · exact ((hrf z hz hzc).2 h).2 hzi
     · exact h₂ ⟨hz, hzc, by rw [hneg]; linarith⟩ (interior_subset hzi)
 
-/-- Polar coordinates of two complex numbers centred on the bisector `m` of their
-directions: `t` is the oriented angle from `a` to `b`. -/
-private theorem exists_eq_norm_mul_exp_half {a b : ℂ} (ha : a ≠ 0) :
-    ∃ m : Circle, a = (‖a‖ : ℂ) * (m * exp ((-((b / a).arg / 2) : ℝ) * I)) ∧
-      b = (‖b‖ : ℂ) * (m * exp (((b / a).arg / 2 : ℝ) * I)) := by
-  set t := (b / a).arg
-  have hba : b = ((‖b‖ / ‖a‖ : ℝ) : ℂ) * (a * exp (t * I)) := by
-    have h := Complex.norm_mul_exp_arg_mul_I (b / a)
-    rw [norm_div] at h
-    rw [mul_left_comm, h, mul_div_cancel₀ _ ha]
-  refine ⟨Circle.exp (a.arg + t / 2), ?_, ?_⟩
-  · rw [Circle.coe_exp, ← Complex.exp_add, ← add_mul, ← ofReal_add, add_neg_cancel_right,
-      Complex.norm_mul_exp_arg_mul_I]
-  · have ha0 : (‖a‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 ha)
-    have h : a * exp (t * I) =
-        ‖a‖ * (Circle.exp (a.arg + t / 2) * exp ((t / 2 : ℝ) * I)) := by
-      nth_rw 1 [← Complex.norm_mul_exp_arg_mul_I a]
-      rw [Circle.coe_exp, mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
-      congr 2
-      push_cast
-      ring
-    rw [h, ofReal_div, div_mul_eq_mul_div, mul_left_comm, mul_div_cancel_left₀ _ ha0] at hba
-    exact hba
-
 /-- **Two rays with different directions are the points at a fixed angle from their bisector.**
 For complex numbers `a` and `b` not on the same ray, hence nonzero, there are a unit direction
 `m` and `δ ∈ (0, π / 2]`, half the angle between `a` and `b`, such that the nonzero vectors at
@@ -484,8 +414,7 @@ theorem exists_forall_angle_eq_iff_sameRay {a b : ℂ} (hab : ¬ SameRay ℝ a b
     linarith [abs_le.2 ⟨ht.1.le, ht.2⟩]
   have hangle {r s : ℝ} (hr : 0 < r) (hs : |s| = |t / 2|) :
       angle ((r : ℂ) * (m * exp (s * I))) (m : ℂ) = |t / 2| := by
-    have hlt := abs_lt.1 (by linarith [Real.pi_pos] : |s| < π)
-    rw [angle_ofReal_mul_mul_exp_mul_I m.coe_ne_zero hr ⟨hlt.1, hlt.2.le⟩, hs]
+    rw [angle_ofReal_mul_mul_exp_mul_I m.coe_ne_zero hr (by linarith [Real.pi_pos]), hs]
   refine ⟨m, |t / 2|, ⟨abs_pos.2 (by simpa using ht0), hle⟩, ?_, fun w hw => ⟨fun h => ?_, ?_⟩⟩
   · rw [angle_comm, Complex.angle_eq_abs_arg hb ha, abs_div, abs_two]
     ring
