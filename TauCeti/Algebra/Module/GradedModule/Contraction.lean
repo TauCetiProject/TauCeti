@@ -35,8 +35,9 @@ which add `L m αᵢ` to the weight, act on it by adding `m αᵢ` to `ν`.
 * `TauCeti.InternalGrading.contractMap_id`, `TauCeti.InternalGrading.contractMap_comp`:
   contraction is functorial.
 * `TauCeti.InternalGrading.exact_contractMap`: contraction is exact on maps that preserve degrees.
-* `TauCeti.InternalGrading.contractMap_injective`, `TauCeti.InternalGrading.contractMap_surjective`:
-  it preserves injective and surjective maps.
+* `TauCeti.InternalGrading.contractMap_injective`: it preserves injective maps.
+* `TauCeti.InternalGrading.contractMap_surjective`: it preserves surjective maps that preserve
+  degrees.
 -/
 
 public section
