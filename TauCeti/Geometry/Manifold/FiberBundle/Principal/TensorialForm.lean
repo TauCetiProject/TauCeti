@@ -61,7 +61,7 @@ commutative structure group, pullback along `π` identifies the `𝔤`-valued fo
 the tensorial forms (`TauCeti.PrincipalBundle.adTensorialFormsEquiv`).
 
 The connection forms form an affine space over the tensorial one-forms; that is proved in
-`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine`.
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic`.
 
 ## Main definitions
 

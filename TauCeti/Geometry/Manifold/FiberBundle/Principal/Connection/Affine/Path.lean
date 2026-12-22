@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Pullback
 public import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Prod
@@ -24,7 +24,8 @@ the connection.
 
 ## Main definitions
 
-* `TauCeti.PrincipalBundle.affinePathForm`: the one-form `A + t (A' - A)`.
+* `TauCeti.PrincipalBundle.affinePathForm`: the one-form `A + t (A' - A)`, written out on all of
+  the pullback bundle by `TauCeti.PrincipalBundle.affinePathForm_def`.
 
 ## References
 
@@ -69,6 +70,17 @@ def affinePathForm (A A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1
   SmoothForm.mpullback pullbackFstLift contMDiff_pullbackFstLift A +
     SmoothForm.funSMulₗ time (SmoothForm.mpullback pullbackFstLift contMDiff_pullbackFstLift A' -
       SmoothForm.mpullback pullbackFstLift contMDiff_pullbackFstLift A)
+
+/-- The affine path from `A` to `A'` is `A + t (A' - A)` at every point of the pullback of `P` to
+`B × ℝ`, where `t` is the `ℝ`-coordinate of the projection of the point to `B × ℝ`. -/
+theorem affinePathForm_def (A A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
+    affinePathForm A A' =
+      SmoothForm.mpullback pullbackFstLift contMDiff_pullbackFstLift A +
+        SmoothForm.funSMulₗ (ContMDiffMap.snd.comp
+            ⟨proj G _, ManifoldTotalSpace.contMDiff_proj ∞ G _ (IB.prod 𝓘(ℝ)) IG⟩)
+          (SmoothForm.mpullback pullbackFstLift contMDiff_pullbackFstLift A' -
+            SmoothForm.mpullback pullbackFstLift contMDiff_pullbackFstLift A) :=
+  (rfl)
 
 /-- The affine path joining two connection forms is a connection form on the pullback of the
 bundle to `B × ℝ`. -/

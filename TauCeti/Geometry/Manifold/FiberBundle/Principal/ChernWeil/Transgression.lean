@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Basic
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.AffinePath
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Path
 
 /-!
 # The Chern–Weil class does not depend on the connection

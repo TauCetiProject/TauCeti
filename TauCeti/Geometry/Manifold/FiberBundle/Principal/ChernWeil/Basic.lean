@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.MultilinearPow
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge

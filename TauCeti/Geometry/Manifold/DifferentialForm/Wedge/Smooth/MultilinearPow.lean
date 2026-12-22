@@ -121,6 +121,7 @@ def multilinearWedgePow (f : V [×k]→L[ℝ] W) (φ : SmoothForm I M V m) : Smo
   ⟨roughPow f φ.val, (isSmoothForm_roughPow φ.isSmoothForm f).mem_smoothBundleForms⟩
 
 /-- At a point, `f(φ ∧ ⋯ ∧ φ)` is `f` evaluated on the wedge power of the value of `φ`. -/
+@[simp]
 theorem multilinearWedgePow_apply (f : V [×k]→L[ℝ] W) (φ : SmoothForm I M V m) (x : M) :
     (multilinearWedgePow f φ).val x = f.multilinearWedgePow (E := E) (φ.val x) := (rfl)
 
