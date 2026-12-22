@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.MeasureTheory.Measure.Doubling
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.MeasureTheory.Covering.Vitali
 
 /-!
@@ -21,6 +23,8 @@ open sets, this is the defining property of a space of homogeneous type.
 ## Main results
 
 * `TauCeti.IsDoubling.measure_ball_two_pow_mul_le`: `μ(B(x, 2ᵏ r)) ≤ Dᵏ μ(B(x, r))`.
+* `TauCeti.IsDoubling.measure_ball_le_mul_div_rpow_logb_mul`: the growth bound
+  `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
 * `TauCeti.isUnifLocDoublingMeasure_of_isDoubling`: a doubling measure is uniformly locally
   doubling in Mathlib's sense (`IsUnifLocDoublingMeasure`).
@@ -73,10 +77,49 @@ theorem measure_ball_two_pow_mul_le (hD : IsDoubling μ D) (x : X) (r : ℝ) (k 
   induction k with
   | zero => simp
   | succ k ih =>
-    calc μ (ball x (2 ^ (k + 1) * r)) = μ (ball x (2 * (2 ^ k * r))) := by rw [pow_succ']; ring_nf
+    calc μ (ball x (2 ^ (k + 1) * r)) = μ (ball x (2 * (2 ^ k * r))) := by rw [pow_succ', mul_assoc]
       _ ≤ D * μ (ball x (2 ^ k * r)) := hD x _
       _ ≤ D * (D ^ k * μ (ball x r)) := by gcongr
       _ = D ^ (k + 1) * μ (ball x r) := by rw [pow_succ']; ring
+
+/-- A doubling measure with constant `D < 1` assigns measure `0` or `∞` to every ball. -/
+theorem measure_ball_eq_zero_or_top_of_lt_one (hD : IsDoubling μ D) (hD1 : D < 1) (x : X)
+    (r : ℝ) : μ (ball x r) = 0 ∨ μ (ball x r) = ∞ := by
+  rcases le_or_gt r 0 with hr | hr
+  · exact Or.inl (by rw [ball_eq_empty.2 hr, measure_empty])
+  refine or_iff_not_imp_right.2 fun hfin ↦ by_contra fun h0 ↦ ?_
+  have hlt := ENNReal.mul_lt_mul_right h0 hfin (ENNReal.coe_lt_one_iff.2 hD1)
+  rw [mul_one, mul_comm] at hlt
+  exact hlt.not_ge ((measure_mono (ball_subset_ball (by linarith))).trans (hD x r))
+
+/-- **Growth bound.** For a doubling measure with constant `D` and `0 < r ≤ R`,
+`μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))`. No finiteness or positivity hypothesis on `μ`
+and no lower bound on `D` is needed. -/
+theorem measure_ball_le_mul_div_rpow_logb_mul (hD : IsDoubling μ D) (x : X) {r R : ℝ} (hr : 0 < r)
+    (hR : r ≤ R) :
+    μ (ball x R) ≤ ENNReal.ofReal (D * (R / r) ^ Real.logb 2 D) * μ (ball x r) := by
+  rcases eq_or_ne D 0 with rfl | hD0
+  · simpa [mul_div_cancel₀ R two_ne_zero] using hD x (R / 2)
+  have hD0' : (0 : ℝ) < D := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hD0)
+  have hq : 1 ≤ R / r := (one_le_div hr).2 hR
+  set k := ⌈Real.logb 2 (R / r)⌉₊
+  have hRk : R ≤ 2 ^ k * r := by
+    rw [← div_le_iff₀ hr, ← Real.rpow_natCast, ← Real.logb_le_iff_le_rpow one_lt_two (by linarith)]
+    exact Nat.le_ceil _
+  have hgrowth := (measure_mono (ball_subset_ball hRk)).trans (hD.measure_ball_two_pow_mul_le x r k)
+  rcases le_or_gt 1 D with hD1 | hD1
+  · -- `Dᵏ ≤ D ^ (log₂ (R / r) + 1) = D (R / r) ^ log₂ D`, using `q ^ log₂ D = D ^ log₂ q`.
+    refine hgrowth.trans ?_
+    gcongr ?_ * _
+    rw [← ENNReal.coe_pow, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_pow, ← Real.rpow_natCast]
+    refine ENNReal.ofReal_le_ofReal ((Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hD1)
+      (Nat.ceil_lt_add_one (Real.logb_nonneg one_lt_two hq)).le).trans_eq ?_)
+    rw [Real.rpow_add_one hD0'.ne', Real.rpow_logb_comm hD0' (by linarith)]
+    ring
+  rcases hD.measure_ball_eq_zero_or_top_of_lt_one hD1 x r with h0 | htop
+  · exact hgrowth.trans (by simp [h0])
+  · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
+    exact le_top
 
 /-- A locally finite doubling measure is finite on every ball. -/
 theorem measure_ball_ne_top [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (x : X) (r : ℝ) :
