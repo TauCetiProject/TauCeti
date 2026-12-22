@@ -5,7 +5,7 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Mass.VariableComass.Measure
+public import TauCeti.Analysis.Distribution.Mass.VariableComass.Measure.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
@@ -49,8 +49,8 @@ private theorem restrict_massMeasureOfLinearEquivField_le_smul_of_isOpen
       c • (massMeasure T).restrict (Subtype.val ⁻¹' U) := by
   by_cases hT : HasLocallyFiniteMass T
   swap
-  · have hT' : ¬ HasLocallyFiniteMass (comapLinearEquivField B hB' T) :=
-      mt (hasLocallyFiniteMass_comapLinearEquivField_iff B hB' T).1 hT
+  · have hT' : ¬ HasLocallyFiniteMass (mapLinearEquivField B hB' T) :=
+      mt (hasLocallyFiniteMass_mapLinearEquivField_iff B hB' T).1 hT
     simp [massMeasureOfLinearEquivField_def, massMeasure_of_not_hasLocallyFiniteMass hT,
       massMeasure_of_not_hasLocallyFiniteMass hT']
   rw [← Measure.restrict_smul]
@@ -116,12 +116,13 @@ theorem restrict_massMeasure_le_smul_massMeasureOfLinearEquivField
     (completeSpace_congr (e := (B 0).toEquiv) (B 0).isUniformEmbedding).2 inferInstance
   have hB := TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB'
   have h := restrict_massMeasureOfLinearEquivField_le_smul
-    (comapLinearEquivField B hB' T) (fun x ↦ (B x).symm)
-    (TauCeti.contDiffOn_symm_symm_toContinuousLinearMap B hB) (A := A) (c := c) (by
+    (mapLinearEquivField B hB' T) (fun x ↦ (B x).symm)
+    hB (A := A) (c := c) (by
       intro x hx v
       simpa only [ContinuousLinearEquiv.apply_symm_apply] using hcomp x hx ((B x).symm v))
-  simpa only [massMeasureOfLinearEquivField_def,
-    comapLinearEquivField_symm_comapLinearEquivField B hB hB' T] using h
+  rw [massMeasureOfLinearEquivField_def (fun x ↦ (B x).symm) hB (mapLinearEquivField B hB' T),
+    mapLinearEquivField_symm_mapLinearEquivField B hB hB' T] at h
+  rwa [massMeasureOfLinearEquivField_def]
 
 section Convergence
 

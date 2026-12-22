@@ -13,7 +13,6 @@ public import TauCeti.Analysis.Distribution.TestFunction.ExtDeriv
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 
 /-!
@@ -299,27 +298,146 @@ theorem norm_iteratedFDeriv_smulLeftCLM_le {𝕜 : Type*} [NontriviallyNormedFie
 
 end Bounds
 
+section ClmApply
+
+open Function Set
+open scoped ContDiff
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+/-- **Pairing a test function with a `C^n` operator field from a smaller open set.** If
+`A : E → F →L[𝕜] G` is `C^n` on `Ω'` with `tsupport A ∩ Ω' ⊆ Ω` and `φ` is a `C^n` test function on
+`Ω'`, then `x ↦ A x (φ x)` is a `C^n` test function on `Ω`, whether or not `Ω' ≤ Ω`. This covers a
+scalar multiple `f φ` (take `A x = f x • id`) and the pairing `Df φ` with a derivative. -/
+theorem exists_coe_eq_clm_apply_of_tsupport_inter_subset {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [NormedSpace 𝕜 G] {A : E → F →L[𝕜] G}
+    (hA : ContDiffOn ℝ n A Ω') (h : tsupport A ∩ Ω' ⊆ Ω) (φ : 𝓓^{n}(Ω', F)) :
+    ∃ ψ : 𝓓^{n}(Ω, G), ⇑ψ = fun x => A x (φ x) := by
+  have hsupp : support (fun x => A x (φ x)) ⊆ support A ∩ support φ :=
+    fun x hx => ⟨fun h0 => hx (by simp [h0]), fun h0 => hx (by simp [h0])⟩
+  have hcd : ContDiff ℝ n (fun x => A x (φ x)) :=
+    ((ContinuousLinearMap.id 𝕜 (F →L[𝕜] G)).bilinearRestrictScalars ℝ
+      ℝ).contDiff_of_tsupport_subset_right hA φ.contDiff.contDiffOn Ω'.isOpen φ.tsupport_subset
+  exact ⟨⟨fun x => A x (φ x), hcd,
+    φ.hasCompactSupport.mono fun x hx => (hsupp hx).2,
+    (closure_mono hsupp |>.trans (closure_inter_subset_inter_closure _ _)).trans
+      ((inter_subset_inter_right _ φ.tsupport_subset).trans h)⟩, rfl⟩
+
+end ClmApply
+
+section ApplyField
+
+open Set
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+section
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [NormedSpace 𝕜 F] [NormedSpace 𝕜 G]
+
+private theorem exists_applyFieldCLM_on_compact [FiniteDimensional ℝ E] (A : E → F →L[𝕜] G)
+    (hA : ContDiffOn ℝ n A Ω) {K : Set E} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
+    ∃ L : 𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, G),
+      ∀ φ : 𝓓^{n}(Ω, F), tsupport φ ⊆ K → ∀ x, L φ x = A x (φ x) := by
+  obtain ⟨a, ha, -, -, -, hEq⟩ := hA.exists_contDiff_eventuallyEq_on_isCompact hK Ω.isOpen hKΩ
+  refine ⟨bilinLeftCLM (ContinuousLinearMap.apply 𝕜 G) ha, fun φ hφ x ↦ ?_⟩
+  simp only [bilinLeftCLM_apply, ContinuousLinearMap.apply_apply]
+  by_cases hx : x ∈ K
+  · rw [(hEq x hx).eq_of_nhds]
+  · rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hx (hφ h)), _root_.map_zero, _root_.map_zero]
+
+private theorem exists_applyFieldCLM_of_finiteDimensional [FiniteDimensional ℝ E]
+    (A : E → F →L[𝕜] G) (hA : ContDiffOn ℝ n A Ω) :
+    ∃ L : 𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, G),
+      ∀ (φ : 𝓓^{n}(Ω, F)) (x : E), L φ x = A x (φ x) := by
+  let P (φ : 𝓓^{n}(Ω, F)) :=
+    exists_coe_eq_clm_apply_of_tsupport_inter_subset hA Set.inter_subset_right φ
+  let Q (K : Compacts E) (hK : (K : Set E) ⊆ Ω) :=
+    exists_applyFieldCLM_on_compact A hA K.isCompact hK
+  refine ⟨TestFunction.limitCLM 𝕜 (fun φ ↦ (P φ).choose)
+    (fun K hK ↦ (Q K hK).choose ∘L ofSupportedInCLM 𝕜 hK) ?_, ?_⟩
+  · intro K hK φ
+    ext x
+    have hφ : tsupport (ofSupportedIn hK φ : E → F) ⊆ K := φ.tsupport_subset
+    exact (congrFun (P (ofSupportedIn hK φ)).choose_spec x).trans
+      ((Q K hK).choose_spec _ hφ x).symm
+  · intro φ x
+    rw [TestFunction.limitCLM_apply]
+    exact congrFun (P φ).choose_spec x
+
+private theorem exists_applyFieldCLM (A : E → F →L[𝕜] G) (hA : ContDiffOn ℝ n A Ω) :
+    ∃ L : 𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, G),
+      ∀ (φ : 𝓓^{n}(Ω, F)) (x : E), L φ x = A x (φ x) := by
+  by_cases hE : FiniteDimensional ℝ E
+  · exact exists_applyFieldCLM_of_finiteDimensional A hA
+  · refine ⟨0, fun φ x ↦ ?_⟩
+    rw [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
+    simp
+
+/-- Pointwise application of a field of linear maps smooth on the domain of the tests. -/
+noncomputable def applyFieldCLM (A : E → F →L[𝕜] G) (hA : ContDiffOn ℝ n A Ω) :
+    𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, G) :=
+  (exists_applyFieldCLM A hA).choose
+
+@[simp] theorem applyFieldCLM_apply (A : E → F →L[𝕜] G) (hA : ContDiffOn ℝ n A Ω)
+    (φ : 𝓓^{n}(Ω, F)) (x : E) : applyFieldCLM A hA φ x = A x (φ x) :=
+  (exists_applyFieldCLM A hA).choose_spec φ x
+
+/-- Pointwise application of a linear field preserves the support condition on tests. -/
+theorem tsupport_applyFieldCLM_subset (A : E → F →L[𝕜] G) (hA : ContDiffOn ℝ n A Ω)
+    (φ : 𝓓^{n}(Ω, F)) : tsupport (applyFieldCLM A hA φ) ⊆ tsupport φ := by
+  apply closure_minimal _ (isClosed_tsupport _)
+  intro x hx
+  by_contra hx'
+  apply hx
+  rw [applyFieldCLM_apply, image_eq_zero_of_notMem_tsupport hx', _root_.map_zero]
+
+/-- Pointwise action on test functions depends only on the field on their domain. -/
+theorem applyFieldCLM_congr {A A' : E → F →L[𝕜] G}
+    (hA : ContDiffOn ℝ n A Ω) (hA' : ContDiffOn ℝ n A' Ω) (h : EqOn A A' Ω) :
+    applyFieldCLM A hA = applyFieldCLM A' hA' := by
+  ext φ x
+  by_cases hx : x ∈ (Ω : Set E)
+  · simp [h hx]
+  · simp [image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (φ.tsupport_subset hx')]
+
+/-- Pointwise action by a smooth field commutes with extension of test functions. -/
+@[simp] theorem applyFieldCLM_monoCLM (A : E → F →L[𝕜] G) (hA : ContDiffOn ℝ n A Ω)
+    (h : Ω' ≤ Ω) (φ : 𝓓^{n}(Ω', F)) :
+    applyFieldCLM A hA (monoCLM 𝕜 φ : 𝓓^{n}(Ω, F)) =
+      monoCLM 𝕜 (applyFieldCLM A (hA.mono h) φ) := by
+  ext x
+  simp [monoCLM_apply, h]
+
+end
+
+/-- Applying a smooth field of linear equivalences and then its inverse recovers the test. -/
+@[simp] theorem applyFieldCLM_symm_applyFieldCLM (B : E → F ≃L[ℝ] G)
+    (hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (φ : 𝓓^{n}(Ω, F)) :
+    applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB'
+      (applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap) hB φ) = φ := by
+  ext x
+  simp
+
+/-- Applying the inverse field and then the original field recovers the test. -/
+@[simp] theorem applyFieldCLM_applyFieldCLM_symm (B : E → F ≃L[ℝ] G)
+    (hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (φ : 𝓓^{n}(Ω, G)) :
+    applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap) hB
+      (applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB' φ) = φ := by
+  exact applyFieldCLM_symm_applyFieldCLM (fun x ↦ (B x).symm) hB' hB φ
+
+end ApplyField
+
 section SmulLeftOfContDiffOn
 
 open Set
 
 variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] {f g : E → 𝕜}
-
-/-- A globally `C^n` function that agrees with `g` near the compact set `K ⊆ Ω`. -/
-private noncomputable def extendOn [FiniteDimensional ℝ E] (hg : ContDiffOn ℝ n g Ω)
-    {K : Compacts E} (hK : (K : Set E) ⊆ Ω) : E → 𝕜 :=
-  (hg.exists_contDiff_eventuallyEq_on_isCompact K.isCompact Ω.isOpen hK).choose
-
-private theorem contDiff_extendOn [FiniteDimensional ℝ E] (hg : ContDiffOn ℝ n g Ω)
-    {K : Compacts E} (hK : (K : Set E) ⊆ Ω) : ContDiff ℝ n (extendOn hg hK) :=
-  (hg.exists_contDiff_eventuallyEq_on_isCompact K.isCompact Ω.isOpen hK).choose_spec.1
-
-private theorem extendOn_eventuallyEq [FiniteDimensional ℝ E] (hg : ContDiffOn ℝ n g Ω)
-    {K : Compacts E} (hK : (K : Set E) ⊆ Ω) {x : E} (hx : x ∈ (K : Set E)) :
-    extendOn hg hK =ᶠ[nhds x] g := by
-  obtain ⟨-, -, -, -, h⟩ :=
-    (hg.exists_contDiff_eventuallyEq_on_isCompact K.isCompact Ω.isOpen hK).choose_spec
-  exact h x hx
 
 /-- **Multiplication by a function `C^n` on `Ω`**, `φ ↦ g φ`, as a continuous `𝕜`-linear map on the
 `C^n` test functions on `Ω`. Nothing is required of `g` off `Ω`; when `g` is `C^n` on all of `E`
@@ -329,29 +447,15 @@ globally `C^n` function that agrees with `g` near `K`; on an infinite-dimensiona
 function is zero. -/
 noncomputable def smulLeftCLMOfContDiffOn (hg : ContDiffOn ℝ n g Ω) :
     𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(Ω, F) :=
-  open scoped Classical in
-  if hE : FiniteDimensional ℝ E then
-    letI : NontriviallyNormedField 𝕜 :=
-      { non_trivial := NormedSpace.exists_lt_norm ℝ 𝕜 1 }
-    TestFunction.limitCLM 𝕜 (fun φ ↦ (exists_coe_eq_smul_of_contDiffOn hg φ).choose)
-      (fun K hK ↦ smulLeftCLM Ω F n (extendOn hg hK) ∘L ofSupportedInCLM 𝕜 hK)
-      (fun K hK φ ↦ by
-        ext x
-        rw [ContinuousLinearMap.comp_apply, smulLeftCLM_apply_apply (contDiff_extendOn hg hK),
-          (exists_coe_eq_smul_of_contDiffOn hg _).choose_spec, coe_ofSupportedInCLM]
-        by_cases hx : x ∈ (K : Set E)
-        · rw [(extendOn_eventuallyEq hg hK hx).eq_of_nhds, coe_ofSupportedIn]
-        · simp [φ.zero_on_compl hx])
-  else 0
+  letI : NontriviallyNormedField 𝕜 := { non_trivial := NormedSpace.exists_lt_norm ℝ 𝕜 1 }
+  applyFieldCLM (fun x ↦ g x • ContinuousLinearMap.id 𝕜 F) (hg.smul contDiffOn_const)
 
 @[simp]
 theorem smulLeftCLMOfContDiffOn_apply (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) (x : E) :
     smulLeftCLMOfContDiffOn hg φ x = g x • φ x := by
-  rw [smulLeftCLMOfContDiffOn]
-  split_ifs with hE
-  · let : NontriviallyNormedField 𝕜 := { non_trivial := NormedSpace.exists_lt_norm ℝ 𝕜 1 }
-    rw [limitCLM_apply, (exists_coe_eq_smul_of_contDiffOn hg φ).choose_spec]
-  · simp [eq_zero_of_not_finiteDimensional φ hE]
+  let : NontriviallyNormedField 𝕜 := { non_trivial := NormedSpace.exists_lt_norm ℝ 𝕜 1 }
+  rw [smulLeftCLMOfContDiffOn, applyFieldCLM_apply]
+  rfl
 
 /-- A multiple of a test function by a function `C^n` on `Ω`, as a function, is the pointwise
 product. -/
@@ -417,119 +521,6 @@ theorem smulLeftCLMOfContDiffOn_monoCLM {𝕜' : Type*} [NontriviallyNormedField
   simp [monoCLM_apply, h]
 
 end SmulLeftOfContDiffOn
-
-section ApplyField
-
-open Set
-
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-private theorem exists_applyFieldCLM_on_compact [FiniteDimensional ℝ E] (A : E → F →L[ℝ] G)
-    (hA : ContDiffOn ℝ n A Ω) {K : Set E} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
-    ∃ L : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, G),
-      ∀ φ : 𝓓^{n}(Ω, F), tsupport φ ⊆ K → ∀ x, L φ x = A x (φ x) := by
-  obtain ⟨a, ha, -, -, -, hEq⟩ := hA.exists_contDiff_eventuallyEq_on_isCompact hK Ω.isOpen hKΩ
-  refine ⟨bilinLeftCLM (ContinuousLinearMap.apply ℝ G) ha, fun φ hφ x ↦ ?_⟩
-  simp only [bilinLeftCLM_apply, ContinuousLinearMap.apply_apply]
-  by_cases hx : x ∈ K
-  · rw [(hEq x hx).eq_of_nhds]
-  · rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hx (hφ h)), _root_.map_zero, _root_.map_zero]
-
-private theorem exists_applyFieldCLM_of_finiteDimensional [FiniteDimensional ℝ E]
-    (A : E → F →L[ℝ] G) (hA : ContDiffOn ℝ n A Ω) :
-    ∃ L : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, G),
-      ∀ (φ : 𝓓^{n}(Ω, F)) (x : E), L φ x = A x (φ x) := by
-  let P (φ : 𝓓^{n}(Ω, F)) :=
-    exists_applyFieldCLM_on_compact A hA φ.hasCompactSupport φ.tsupport_subset
-  let Q (K : Compacts E) (hK : (K : Set E) ⊆ Ω) :=
-    exists_applyFieldCLM_on_compact A hA K.isCompact hK
-  refine ⟨TestFunction.limitCLM ℝ (fun φ ↦ (P φ).choose φ)
-    (fun K hK ↦ (Q K hK).choose ∘L ofSupportedInCLM ℝ hK) ?_, ?_⟩
-  · intro K hK φ
-    ext x
-    have hφ : tsupport (ofSupportedIn hK φ : E → F) ⊆ K := φ.tsupport_subset
-    exact ((P (ofSupportedIn hK φ)).choose_spec _ subset_rfl x).trans
-      ((Q K hK).choose_spec _ hφ x).symm
-  · intro φ x
-    rw [TestFunction.limitCLM_apply]
-    exact (P φ).choose_spec φ subset_rfl x
-
-private theorem exists_applyFieldCLM (A : E → F →L[ℝ] G) (hA : ContDiffOn ℝ n A Ω) :
-    ∃ L : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, G),
-      ∀ (φ : 𝓓^{n}(Ω, F)) (x : E), L φ x = A x (φ x) := by
-  by_cases hE : FiniteDimensional ℝ E
-  · exact exists_applyFieldCLM_of_finiteDimensional A hA
-  · refine ⟨0, fun φ x ↦ ?_⟩
-    rw [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
-    simp
-
-/-- Pointwise application of a field of linear maps smooth on the domain of the tests. -/
-noncomputable def applyFieldCLM (A : E → F →L[ℝ] G) (hA : ContDiffOn ℝ n A Ω) :
-    𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, G) :=
-  (exists_applyFieldCLM A hA).choose
-
-@[simp] theorem applyFieldCLM_apply (A : E → F →L[ℝ] G) (hA : ContDiffOn ℝ n A Ω)
-    (φ : 𝓓^{n}(Ω, F)) (x : E) : applyFieldCLM A hA φ x = A x (φ x) :=
-  (exists_applyFieldCLM A hA).choose_spec φ x
-
-/-- Pointwise application of a linear field preserves the support condition on tests. -/
-theorem tsupport_applyFieldCLM_subset (A : E → F →L[ℝ] G) (hA : ContDiffOn ℝ n A Ω)
-    (φ : 𝓓^{n}(Ω, F)) : tsupport (applyFieldCLM A hA φ) ⊆ tsupport φ := by
-  apply closure_minimal _ (isClosed_tsupport _)
-  intro x hx
-  by_contra hx'
-  apply hx
-  rw [applyFieldCLM_apply, image_eq_zero_of_notMem_tsupport hx', _root_.map_zero]
-
-/-- Applying a smooth field of linear equivalences and then its inverse recovers the test. -/
-@[simp] theorem applyFieldCLM_symm_applyFieldCLM (B : E → F ≃L[ℝ] G)
-    (hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω)
-    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
-    (φ : 𝓓^{n}(Ω, F)) :
-    applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB'
-      (applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap) hB φ) = φ := by
-  ext x
-  simp
-
-/-- Applying the inverse field and then the original field recovers the test. -/
-@[simp] theorem applyFieldCLM_applyFieldCLM_symm (B : E → F ≃L[ℝ] G)
-    (hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω)
-    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
-    (φ : 𝓓^{n}(Ω, G)) :
-    applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap) hB
-      (applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB' φ) = φ := by
-  simpa only [ContinuousLinearEquiv.symm_symm] using
-    applyFieldCLM_symm_applyFieldCLM (fun x ↦ (B x).symm) hB'
-      (TauCeti.contDiffOn_symm_symm_toContinuousLinearMap B hB) φ
-
-end ApplyField
-
-section ClmApply
-
-open Function Set
-open scoped ContDiff
-
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-- **Pairing a test function with a `C^n` operator field from a smaller open set.** If
-`A : E → F →L[𝕜] G` is `C^n` on `Ω'` with `tsupport A ∩ Ω' ⊆ Ω` and `φ` is a `C^n` test function on
-`Ω'`, then `x ↦ A x (φ x)` is a `C^n` test function on `Ω`, whether or not `Ω' ≤ Ω`. This covers a
-scalar multiple `f φ` (take `A x = f x • id`) and the pairing `Df φ` with a derivative. -/
-theorem exists_coe_eq_clm_apply_of_tsupport_inter_subset {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [NormedSpace 𝕜 G] {A : E → F →L[𝕜] G}
-    (hA : ContDiffOn ℝ n A Ω') (h : tsupport A ∩ Ω' ⊆ Ω) (φ : 𝓓^{n}(Ω', F)) :
-    ∃ ψ : 𝓓^{n}(Ω, G), ⇑ψ = fun x => A x (φ x) := by
-  have hsupp : support (fun x => A x (φ x)) ⊆ support A ∩ support φ :=
-    fun x hx => ⟨fun h0 => hx (by simp [h0]), fun h0 => hx (by simp [h0])⟩
-  have hcd : ContDiff ℝ n (fun x => A x (φ x)) :=
-    ((ContinuousLinearMap.id 𝕜 (F →L[𝕜] G)).bilinearRestrictScalars ℝ
-      ℝ).contDiff_of_tsupport_subset_right hA φ.contDiff.contDiffOn Ω'.isOpen φ.tsupport_subset
-  exact ⟨⟨fun x => A x (φ x), hcd,
-    φ.hasCompactSupport.mono fun x hx => (hsupp hx).2,
-    (closure_mono hsupp |>.trans (closure_inter_subset_inter_closure _ _)).trans
-      ((inter_subset_inter_right _ φ.tsupport_subset).trans h)⟩, rfl⟩
-
-end ClmApply
 
 section OneFormWedge
 
