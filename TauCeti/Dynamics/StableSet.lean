@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Ergodic.NaturalExtension.Histories
 
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Dynamics.PeriodicPts.Preperiodic
 import TauCeti.Topology.MetricSpace.Infsep
 
 /-!
@@ -322,27 +323,6 @@ theorem pairwiseDisjoint_stableSet (hfin : Λ.Finite) (hΛ : MapsTo T Λ Λ) (hi
   obtain ⟨n, hn⟩ := (hlim.eventually_lt_const hm).exists
   exact (hinj.iterate hΛ n).ne hp hq hpq (hsep _ (hΛ.iterate n hp) _ (hΛ.iterate n hq) hn)
 
-omit [MetricSpace X] in
-/-- If `z` lies in a finite set `Λ` with `T '' Λ ⊆ Λ`, then for every `N` the orbit of some point
-`p` of `Λ` agrees, from some time on, with that of `z` delayed by `N` steps:
-`T^[N + a] p = T^[a] z` for some `a`. -/
-private theorem exists_iterate_add_eq (hfin : Λ.Finite) (hΛ : MapsTo T Λ Λ) {z : X} (hz : z ∈ Λ)
-    (N : ℕ) : ∃ p ∈ Λ, ∃ a, T^[N + a] p = T^[a] z := by
-  obtain ⟨a, -, b, -, hab, h⟩ := infinite_univ.exists_ne_map_eq_of_mapsTo
-    (f := fun n : ℕ ↦ T^[n] z) (fun n _ ↦ hΛ.iterate n hz) hfin
-  wlog hlt : a < b generalizing a b
-  · exact this b a hab.symm h.symm (by omega)
-  obtain ⟨P, rfl⟩ := Nat.exists_eq_add_of_lt hlt
-  -- `T^[a] z` has period `P + 1`; go forward from `z` by a multiple of the period minus `N`
-  have hper : T^[P + 1] (T^[a] z) = T^[a] z := by
-    rw [← iterate_add_apply, show P + 1 + a = a + P + 1 by omega]
-    exact h.symm
-  refine ⟨T^[N * P] z, hΛ.iterate _ hz, a, ?_⟩
-  calc T^[N + a] (T^[N * P] z) = T^[P + 1]^[N] (T^[a] z) := by
-        rw [← iterate_add_apply, ← iterate_mul, ← iterate_add_apply,
-          show N + a + N * P = (P + 1) * N + a by ring]
-    _ = T^[a] z := iterate_fixed hper N
-
 /-- **The stable set of a finite invariant set.** If `Λ` is a nonempty finite set with
 `T '' Λ ⊆ Λ`, such as a periodic orbit, and `T` is continuous at the points of `Λ`, then every
 orbit converging to `Λ` is asymptotic to the orbit of a point of `Λ`: the stable set of `Λ` is the
@@ -378,12 +358,19 @@ theorem stableSetOfSet_eq_biUnion (hfin : Λ.Finite) (hne : Λ.Nonempty) (hΛ : 
     induction k with
     | zero => rfl
     | succ k ih => rw [iterate_succ_apply', ih, hstep _ (Nat.le_add_right N k), add_assoc]
-  -- from some time on, the orbit of a point `p` of `Λ` is `q`
-  obtain ⟨p, hp, a, hpa⟩ := exists_iterate_add_eq hfin hΛ (hq N) N
-  refine mem_iUnion₂.2 ⟨p, hp, hlim.congr' (eventually_atTop.2 ⟨N + a, fun n hn ↦ ?_⟩)⟩
+  -- `T^[a] (q N)` has a period `P + 1`, so from some time on the orbit of the point
+  -- `T^[N * P] (q N)` of `Λ` is `q`
+  obtain ⟨a, P, hP, hper⟩ := (isPreperiodicPt_iff_finite_forwardOrbit.2
+    (hfin.subset (hΛ.forwardOrbit_subset_iff.2 (hq N)))).exists_iterate_add_eq
+  obtain ⟨P, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hP.ne'
+  rw [add_comm, iterate_add_apply] at hper
+  refine mem_iUnion₂.2 ⟨T^[N * P] (q N), hΛ.iterate _ (hq N),
+    hlim.congr' (eventually_atTop.2 ⟨N + a, fun n hn ↦ ?_⟩)⟩
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have : T^[k + (N + a)] p = q (k + (N + a)) := by
-    rw [iterate_add_apply, hpa, ← iterate_add_apply, hiter]
+  have : T^[k + (N + a)] (T^[N * P] (q N)) = q (k + (N + a)) := by
+    rw [← iterate_add_apply, show k + (N + a) + N * P = k + (P + 1) * N + a by ring,
+      iterate_add_apply, iterate_add_apply, iterate_mul, iterate_fixed hper, ← iterate_add_apply,
+      hiter]
     congr 1
     omega
   simp only [this]
@@ -414,6 +401,26 @@ theorem stableSet_symm : stableSet f.symm x = f.unstableSet x := by
 @[simp]
 theorem unstableSet_symm : f.symm.unstableSet x = stableSet f x := by
   rw [unstableSet, symm_symm]
+
+@[simp]
+theorem mem_unstableSet_self : x ∈ f.unstableSet x :=
+  mem_stableSet_self
+
+theorem mem_unstableSet_comm : y ∈ f.unstableSet x ↔ x ∈ f.unstableSet y :=
+  mem_stableSet_comm
+
+/-- The unstable set of a point of `W^u(x)` is `W^u(x)`. -/
+theorem unstableSet_eq_of_mem (h : y ∈ f.unstableSet x) : f.unstableSet y = f.unstableSet x :=
+  stableSet_eq_of_mem h
+
+/-- Two unstable sets of a homeomorphism are equal or disjoint. -/
+theorem unstableSet_eq_or_disjoint (f : X ≃ₜ X) (x y : X) :
+    f.unstableSet x = f.unstableSet y ∨ Disjoint (f.unstableSet x) (f.unstableSet y) :=
+  stableSet_eq_or_disjoint f.symm x y
+
+/-- The preimage of the unstable set of `f x` is the unstable set of `x`. -/
+theorem preimage_unstableSet : f ⁻¹' f.unstableSet (f x) = f.unstableSet x := by
+  rw [← image_symm, unstableSet, image_stableSet f.symm.surjective, symm_apply_apply, unstableSet]
 
 /-- A homeomorphism carries the unstable set of `x` onto the unstable set of `f x`. -/
 theorem image_unstableSet_self : f '' f.unstableSet x = f.unstableSet (f x) := by

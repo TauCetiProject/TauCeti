@@ -56,26 +56,33 @@ theorem stableSet_subset_iUnion_preimage_localStableSet (hδ : 0 < δ) :
 
 /-- If the local stable sets of radius `δ` contract at the rate `ρ`, a point with an iterate in the
 local stable set of an iterate of `x` approaches the orbit of `x` at every rate above `log ρ`. -/
-private theorem iUnion_preimage_localStableSet_subset {ρ C c : ℝ} (hδ : 0 < δ) (hρ₀ : 0 < ρ)
-    (hρ : ρ < Real.exp c) (hC : 0 < C)
+private theorem iUnion_preimage_localStableSet_subset {ρ C c : ℝ} (hδ : 0 < δ) (hρ₀ : 0 ≤ ρ)
+    (hρ : ρ < Real.exp c) (hC : 0 ≤ C)
     (hcon : ∀ ⦃x y : X⦄, y ∈ localStableSet T x δ →
       ∀ n : ℕ, dist (T^[n] x) (T^[n] y) ≤ C * ρ ^ n * dist x y) :
     ⋃ n : ℕ, T^[n] ⁻¹' localStableSet T (T^[n] x) δ ⊆ stableSetRateLT T c x := by
   refine iUnion_subset fun N y hy ↦ ?_
-  refine (iterate_mem_stableSetRateLT_iff N).1
-    (mem_stableSetRateLT_iff_exists.2 ⟨ρ, ⟨hρ₀, hρ⟩, C * δ, mul_pos hC hδ, fun n ↦ ?_⟩)
+  -- a positive rate `ρ'` between `ρ` and `exp c`, and a positive constant `(C + 1) * δ`
+  obtain ⟨ρ', hρρ', hρ'⟩ := exists_between (max_lt hρ (Real.exp_pos c))
+  have hρ'₀ : 0 < ρ' := (le_max_right _ _).trans_lt hρρ'
+  refine (iterate_mem_stableSetRateLT_iff N).1 (mem_stableSetRateLT_iff_exists.2
+    ⟨ρ', ⟨hρ'₀, hρ'⟩, (C + 1) * δ, by positivity, fun n ↦ ?_⟩)
   calc dist (T^[n] (T^[N] y)) (T^[n] (T^[N] x))
       = dist (T^[n] (T^[N] x)) (T^[n] (T^[N] y)) := dist_comm _ _
     _ ≤ C * ρ ^ n * dist (T^[N] x) (T^[N] y) := hcon hy n
-    _ ≤ C * ρ ^ n * δ := by gcongr; exact dist_le_of_mem_localStableSet hy
-    _ = C * δ * ρ ^ n := by ring
+    _ ≤ (C + 1) * ρ' ^ n * δ := by
+      gcongr
+      · linarith
+      · exact (le_max_left _ _).trans hρρ'.le
+      · exact dist_le_of_mem_localStableSet hy
+    _ = (C + 1) * δ * ρ' ^ n := by ring
 
 /-- **Global stable sets from local ones, with a rate.** If the local stable sets of radius `δ` of
 `T` contract at the exponential rate `ρ`, then for every `c ≤ 0` with `ρ < exp c` the points
 approaching the orbit of `x` at a rate below `c` are those with an iterate in the local stable set
 of the corresponding iterate of `x`. -/
-theorem stableSetRateLT_eq_iUnion_of_contraction {ρ C c : ℝ} (hδ : 0 < δ) (hρ₀ : 0 < ρ)
-    (hρ : ρ < Real.exp c) (hc : c ≤ 0) (hC : 0 < C)
+theorem stableSetRateLT_eq_iUnion_of_contraction {ρ C c : ℝ} (hδ : 0 < δ) (hρ₀ : 0 ≤ ρ)
+    (hρ : ρ < Real.exp c) (hc : c ≤ 0) (hC : 0 ≤ C)
     (hcon : ∀ ⦃x y : X⦄, y ∈ localStableSet T x δ →
       ∀ n : ℕ, dist (T^[n] x) (T^[n] y) ≤ C * ρ ^ n * dist x y) (x : X) :
     stableSetRateLT T c x = ⋃ n : ℕ, T^[n] ⁻¹' localStableSet T (T^[n] x) δ :=
@@ -86,8 +93,8 @@ theorem stableSetRateLT_eq_iUnion_of_contraction {ρ C c : ℝ} (hδ : 0 < δ) (
 /-- **Global stable sets from local ones.** If the local stable sets of radius `δ` of `T` contract
 at an exponential rate `ρ < 1`, the stable set of `x` consists of the points with an iterate in the
 local stable set of the corresponding iterate of `x`. -/
-theorem stableSet_eq_iUnion_of_contraction {ρ C : ℝ} (hδ : 0 < δ) (hρ₀ : 0 < ρ) (hρ₁ : ρ < 1)
-    (hC : 0 < C)
+theorem stableSet_eq_iUnion_of_contraction {ρ C : ℝ} (hδ : 0 < δ) (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ < 1)
+    (hC : 0 ≤ C)
     (hcon : ∀ ⦃x y : X⦄, y ∈ localStableSet T x δ →
       ∀ n : ℕ, dist (T^[n] x) (T^[n] y) ≤ C * ρ ^ n * dist x y) (x : X) :
     stableSet T x = ⋃ n : ℕ, T^[n] ⁻¹' localStableSet T (T^[n] x) δ :=
@@ -103,18 +110,19 @@ open TauCeti
 
 variable {X : Type*} [PseudoMetricSpace X] {f : X ≃ₜ X}
 
-/-- For a homeomorphism `f` with hyperbolic local product structure there is a scale `δ > 0`, which
-can be taken to be that of the contraction axiom (A3), such that the stable set of every point `x`
-is its exponential stable set and the increasing union of the sets `f^{-n}(W^s_δ(f^n x))`. -/
+/-- For a homeomorphism `f` with hyperbolic local product structure there is a scale `δ > 0` such
+that the stable set of every point `x` is its exponential stable set and the increasing union of the
+sets `f^{-n}(W^s_δ(f^n x))`. For an explicit scale, see
+`TauCeti.stableSet_eq_iUnion_of_contraction`. -/
 theorem exists_stableSet_eq (hf : f.HasHyperbolicLocalProductStructure) :
     ∃ δ > (0 : ℝ), ∀ x, stableSet f x = stableSetRateLT f 0 x ∧
       stableSet f x = ⋃ n : ℕ, f^[n] ⁻¹' localStableSet f (f^[n] x) δ := by
   obtain ⟨δ, hδ, ρ, ⟨hρ₀, hρ₁⟩, C, hC, hs, -⟩ := hf.contraction
-  have hC₀ : 0 < C := one_pos.trans_le hC
+  have hC₀ : 0 ≤ C := zero_le_one.trans hC
   refine ⟨δ, hδ, fun x ↦ ?_⟩
-  have h := stableSet_eq_iUnion_of_contraction hδ hρ₀ hρ₁ hC₀ hs x
-  exact ⟨h.trans (stableSetRateLT_eq_iUnion_of_contraction hδ hρ₀ (by simpa using hρ₁) le_rfl hC₀
-    hs x).symm, h⟩
+  have h := stableSet_eq_iUnion_of_contraction hδ hρ₀.le hρ₁ hC₀ hs x
+  exact ⟨h.trans (stableSetRateLT_eq_iUnion_of_contraction hδ hρ₀.le (by simpa using hρ₁) le_rfl
+    hC₀ hs x).symm, h⟩
 
 /-- For a homeomorphism `f` with hyperbolic local product structure there is a scale `δ > 0` such
 that the unstable set of every point `x` is its exponential unstable set and the increasing union of
