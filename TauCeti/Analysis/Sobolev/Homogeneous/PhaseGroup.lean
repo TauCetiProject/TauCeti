@@ -72,13 +72,12 @@ namespace TauCeti.HomogeneousH1
 variable (ω : C(E, ℝ))
 
 /-- The unitary operator `exp(itω(D))` on `\dot H^1(E)`, for a continuous real phase `ω`: the
-`L²` operator `TauCeti.phasePropagator` conjugated by the isometry `D⁻¹ : L² ≃ \dot H^1`. On the
-Fourier side it multiplies by `exp(i t ω(ξ))`
+`L²` operator `TauCeti.phasePropagator` conjugated by the isometry `D⁻¹ : L² ≃ \dot H^1`
+(through the ⋆-algebra equivalence `LinearIsometryEquiv.conjStarAlgEquiv`). On the Fourier side it
+multiplies by `exp(i t ω(ξ))`
 (`TauCeti.HomogeneousH1.coeFn_sqrtNegLaplacianFourierEquiv_phasePropagator`). -/
 def phasePropagator (t : ℝ) : HomogeneousH1 E →L[ℂ] HomogeneousH1 E :=
-  (invSqrtNegLaplacian (E := E)).toContinuousLinearEquiv.toContinuousLinearMap ∘L
-    TauCeti.phasePropagator ℂ ω t ∘L
-      (invSqrtNegLaplacian (E := E)).symm.toContinuousLinearEquiv.toContinuousLinearMap
+  (invSqrtNegLaplacian (E := E)).conjStarAlgEquiv (TauCeti.phasePropagator ℂ ω t)
 
 /-- `D` intertwines the propagators on `\dot H^1` and on `L²`:
 `D (exp(itω(D)) f) = exp(itω(D)) (D f)`. -/
@@ -119,14 +118,14 @@ theorem fourierRep_phasePropagator (t : ℝ) (f : HomogeneousH1 E) :
 @[simp]
 theorem phasePropagator_zero :
     phasePropagator ω 0 = ContinuousLinearMap.id ℂ (HomogeneousH1 E) := by
-  ext1 f
-  simp [phasePropagator]
+  rw [phasePropagator, TauCeti.phasePropagator_zero, ← ContinuousLinearMap.one_def, map_one,
+    ContinuousLinearMap.one_def]
 
 /-- **The group law** `exp(i(s + t)ω(D)) = exp(isω(D)) exp(itω(D))` on `\dot H^1`. -/
 theorem phasePropagator_add (s t : ℝ) :
     phasePropagator ω (s + t) = (phasePropagator ω s).comp (phasePropagator (E := E) ω t) := by
-  ext1 f
-  simp [phasePropagator, TauCeti.phasePropagator_add_apply]
+  rw [phasePropagator, phasePropagator, phasePropagator, TauCeti.phasePropagator_add]
+  exact map_mul (invSqrtNegLaplacian (E := E)).conjStarAlgEquiv _ _
 
 theorem phasePropagator_add_apply (s t : ℝ) (f : HomogeneousH1 E) :
     phasePropagator ω (s + t) f = phasePropagator ω s (phasePropagator ω t f) := by
@@ -160,9 +159,8 @@ theorem inner_phasePropagator_apply (t : ℝ) (f g : HomogeneousH1 E) :
 /-- The adjoint of `exp(itω(D))` on `\dot H^1` is `exp(i(-t)ω(D))`. -/
 theorem adjoint_phasePropagator (t : ℝ) :
     ContinuousLinearMap.adjoint (phasePropagator (E := E) ω t) = phasePropagator ω (-t) := by
-  refine ((ContinuousLinearMap.eq_adjoint_iff (phasePropagator ω (-t))
-    (phasePropagator (E := E) ω t)).2 fun f g ↦ ?_).symm
-  rw [← inner_phasePropagator_apply ω t, phasePropagator_apply_phasePropagator_neg_apply]
+  rw [← ContinuousLinearMap.star_eq_adjoint, phasePropagator, phasePropagator, ← map_star,
+    ContinuousLinearMap.star_eq_adjoint, TauCeti.adjoint_phasePropagator]
 
 /-- **Strong continuity**: `t ↦ exp(itω(D)) f` is continuous for every `f ∈ \dot H^1`. -/
 theorem continuous_phasePropagator_apply (f : HomogeneousH1 E) :
