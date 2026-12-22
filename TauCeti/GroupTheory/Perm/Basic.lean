@@ -25,7 +25,9 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Card
 transposition, for arbitrary additive commutative groups.
 
 This file records general-purpose facts about permutations: a map intertwining two permutations
-intertwines their integer powers (`Function.Semiconj.perm_zpow_right`), a transposition
+intertwines their integer powers (`Function.Semiconj.perm_zpow_right`), the values of the powers
+with exponents `m + n` and `n + 1` (`Equiv.Perm.zpow_add_apply`, `Equiv.Perm.zpow_add_one_apply`), a
+transposition
 preserves the complement of a set containing neither of its swapped points, an identity between
 transpositions,
 a permutation transporting two points outside a fixed set to another such pair,
@@ -111,6 +113,22 @@ theorem perm_zpow_right (hg : Function.Semiconj g σ τ) (k : ℤ) :
         (iterate_right hinv (m + 1) z)
 
 end Function.Semiconj
+
+namespace Equiv.Perm
+
+variable {α : Type*}
+
+/-- Moving `m + n` steps along a permutation is moving `m` steps and then `n` steps. -/
+theorem zpow_add_apply (σ : Equiv.Perm α) (m n : ℤ) (x : α) :
+    (σ ^ (m + n)) x = (σ ^ n) ((σ ^ m) x) := by
+  rw [add_comm, zpow_add, mul_apply]
+
+/-- Moving `n + 1` steps along a permutation is moving `n` steps and then one step. -/
+theorem zpow_add_one_apply (σ : Equiv.Perm α) (n : ℤ) (x : α) :
+    (σ ^ (n + 1)) x = σ ((σ ^ n) x) := by
+  rw [zpow_add_apply, zpow_one]
+
+end Equiv.Perm
 
 namespace Equiv.Perm.SameCycle
 

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Group.Int.Defs
+public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 import TauCeti.GroupTheory.Perm.Basic
@@ -37,11 +39,13 @@ is the unique one satisfying the cocycle identity
   times and at their negatives.
 * `TauCeti.birkhoffSumInt_neg_natCast_eq_inv`: at negative times it is minus a Birkhoff sum along
   the inverse of `T`.
-* `TauCeti.birkhoffSumInt_add_one`, `TauCeti.birkhoffSumInt_add`, `TauCeti.birkhoffSumInt_neg`:
-  the cocycle identity.
+* `TauCeti.birkhoffSumInt_add_one`, `TauCeti.birkhoffSumInt_sub_one`, `TauCeti.birkhoffSumInt_add`,
+  `TauCeti.birkhoffSumInt_neg`: the cocycle identity.
 * `TauCeti.birkhoffSumInt_congr`: the sums depend only on the observable along the orbit.
 * `TauCeti.birkhoffSumInt_comp`: naturality under maps intertwining two bijections.
 * `TauCeti.birkhoffSumInt_const`: the sums of a constant.
+* `TauCeti.nsmul_le_birkhoffSumInt`, `TauCeti.birkhoffSumInt_neg_natCast_le`: the bounds on the sums
+  of an observable that is bounded below.
 * `TauCeti.measurable_birkhoffSumInt`: measurability along a measurable automorphism.
 -/
 
@@ -95,6 +99,11 @@ theorem birkhoffSumInt_add_one (n : ℤ) (x : α) :
         birkhoffSumInt_neg_natCast, birkhoffSum_succ_apply', h]
       abel
 
+/-- The one-step cocycle identity, backwards in time. -/
+theorem birkhoffSumInt_sub_one (n : ℤ) (x : α) :
+    birkhoffSumInt T g (n - 1) x = birkhoffSumInt T g n x - g ((T ^ (n - 1)) x) := by
+  rw [eq_sub_iff_add_eq, ← birkhoffSumInt_add_one, sub_add_cancel]
+
 @[simp]
 theorem birkhoffSumInt_one (x : α) : birkhoffSumInt T g 1 x = g x := by
   simpa using birkhoffSumInt_add_one T g 0 x
@@ -103,19 +112,14 @@ theorem birkhoffSumInt_one (x : α) : birkhoffSumInt T g 1 x = g x := by
 theorem birkhoffSumInt_add (m n : ℤ) (x : α) :
     birkhoffSumInt T g (m + n) x =
       birkhoffSumInt T g m x + birkhoffSumInt T g n ((T ^ m) x) := by
-  have step (n : ℤ) : (T ^ (m + n)) x = (T ^ n) ((T ^ m) x) := by
-    rw [add_comm, zpow_add, Equiv.Perm.mul_apply]
   induction n using Int.induction_on with
   | zero => simp
   | succ n ih =>
-    rw [← add_assoc, birkhoffSumInt_add_one, birkhoffSumInt_add_one, ih, step, add_assoc]
+    rw [← add_assoc, birkhoffSumInt_add_one, birkhoffSumInt_add_one, ih, T.zpow_add_apply,
+      add_assoc]
   | pred n ih =>
-    have h₁ := birkhoffSumInt_add_one T g (m + (-n - 1)) x
-    have h₂ := birkhoffSumInt_add_one T g (-n - 1) ((T ^ m) x)
-    rw [show m + (-(n : ℤ) - 1) + 1 = m + -n by ring, ih, step] at h₁
-    rw [show -(n : ℤ) - 1 + 1 = -n by ring] at h₂
-    rw [h₂, ← add_assoc] at h₁
-    exact (add_right_cancel h₁).symm
+    rw [← add_sub_assoc, birkhoffSumInt_sub_one, birkhoffSumInt_sub_one, ih, add_sub_assoc m,
+      T.zpow_add_apply, add_sub_assoc]
 
 /-- The Birkhoff sum at time `-n` is minus the Birkhoff sum at time `n` of the earlier point. -/
 theorem birkhoffSumInt_neg (n : ℤ) (x : α) :
@@ -145,12 +149,7 @@ theorem birkhoffSumInt_congr {β : Type*} {S : Equiv.Perm β} {f : β → M} {x 
   induction n using Int.induction_on with
   | zero => rw [birkhoffSumInt_zero, birkhoffSumInt_zero]
   | succ n ih => rw [birkhoffSumInt_add_one, birkhoffSumInt_add_one, ih, h]
-  | pred n ih =>
-    have h₁ := birkhoffSumInt_add_one T g (-n - 1) x
-    have h₂ := birkhoffSumInt_add_one S f (-n - 1) y
-    rw [sub_add_cancel] at h₁ h₂
-    rw [ih, h₂, h] at h₁
-    exact (add_right_cancel h₁).symm
+  | pred n ih => rw [birkhoffSumInt_sub_one, birkhoffSumInt_sub_one, ih, h]
 
 /-- Birkhoff sums at integer times are natural in the system: a map intertwining `T` and `S` carries
 the sums of an observable of the target to those of its pullback. -/
@@ -166,10 +165,25 @@ theorem birkhoffSumInt_const (a : M) (n : ℤ) (x : α) :
   induction n using Int.induction_on with
   | zero => rw [birkhoffSumInt_zero, zero_zsmul]
   | succ n ih => rw [birkhoffSumInt_add_one, ih, add_one_zsmul]
-  | pred n ih =>
-    have h := birkhoffSumInt_add_one T (fun _ ↦ a) (-n - 1) x
-    rw [sub_add_cancel, ih] at h
-    rw [sub_one_zsmul, h, add_neg_cancel_right]
+  | pred n ih => rw [birkhoffSumInt_sub_one, ih, sub_one_zsmul, sub_eq_add_neg]
+
+section Order
+
+variable [PartialOrder M] [IsOrderedAddMonoid M] {T g} {a : M}
+
+/-- If `a ≤ g` then the Birkhoff sum of `g` over `n ≥ 0` steps is at least `n • a`. -/
+theorem nsmul_le_birkhoffSumInt (h : ∀ x, a ≤ g x) (n : ℕ) (x : α) :
+    n • a ≤ birkhoffSumInt T g n x := by
+  simpa [birkhoffSum] using Finset.card_nsmul_le_sum (Finset.range n) (fun k ↦ g (T^[k] x)) a
+    fun k _ ↦ h _
+
+/-- If `a ≤ g` then the Birkhoff sum of `g` at the time `-n ≤ 0` is at most `-(n • a)`. -/
+theorem birkhoffSumInt_neg_natCast_le (h : ∀ x, a ≤ g x) (n : ℕ) (x : α) :
+    birkhoffSumInt T g (-n) x ≤ -(n • a) := by
+  rw [birkhoffSumInt_neg]
+  exact neg_le_neg (nsmul_le_birkhoffSumInt h n _)
+
+end Order
 
 /-- The Birkhoff sums at integer times of a measurable observable are measurable. -/
 theorem measurable_birkhoffSumInt [MeasurableSpace α] [MeasurableSpace M] [MeasurableAdd₂ M]
@@ -181,10 +195,7 @@ theorem measurable_birkhoffSumInt [MeasurableSpace α] [MeasurableSpace M] [Meas
     rw [funext (birkhoffSumInt_add_one T.toEquiv g n)]
     exact ih.add (hg.comp (T.measurable_toEquiv_zpow n))
   | pred n ih =>
-    have h (x : α) : birkhoffSumInt T.toEquiv g (-n - 1) x =
-        birkhoffSumInt T.toEquiv g (-n) x - g ((T.toEquiv ^ (-n - 1 : ℤ)) x) := by
-      rw [eq_sub_iff_add_eq, ← birkhoffSumInt_add_one, sub_add_cancel]
-    rw [funext h]
+    rw [funext (birkhoffSumInt_sub_one T.toEquiv g (-n))]
     exact ih.sub (hg.comp (T.measurable_toEquiv_zpow _))
 
 end TauCeti

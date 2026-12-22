@@ -12,6 +12,7 @@ public import TauCeti.Dynamics.Ergodic.IsomorphicModNull
 public import TauCeti.Dynamics.Ergodic.SuspensionFlow.Measure
 import TauCeti.Dynamics.Ergodic.Action.Eigenfunction
 import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Koopman
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Checks: suspension flows with constant roofs
@@ -153,8 +154,8 @@ theorem isSuspensionRoof_swap : IsSuspensionRoof swap fun _ ↦ 1 :=
 theorem one_vadd_swap (q : SuspensionSpace isSuspensionRoof_swap) :
     ((1 : ℝ) +ᵥ q).toProd = (!q.toProd.1, q.toProd.2) := by
   rw [vadd_eq_mk (n := 1) (by simpa using ⟨q.snd_nonneg, q.snd_lt⟩)]
-  simp only [toProd_mk, birkhoffSumInt_one, zpow_one, add_sub_cancel_right]
-  rfl
+  simp only [toProd_mk, birkhoffSumInt_one, zpow_one, add_sub_cancel_right,
+    MeasurableEquiv.coe_toEquiv, swap_apply]
 
 /-- Every point has period `2`. -/
 theorem two_vadd_swap (q : SuspensionSpace isSuspensionRoof_swap) : (2 : ℝ) +ᵥ q = q := by
@@ -199,20 +200,20 @@ theorem swapPhase_vadd (t : ℝ) (q : SuspensionSpace isSuspensionRoof_swap) :
     swapPhase (t +ᵥ q) =
       Complex.exp (2 * π * (1 / 2 : ℝ) * t * Complex.I) * swapPhase q := by
   have hswap (b : Bool) : (if swap.toEquiv b then 1 else -1 : ℂ) = -if b then 1 else -1 := by
-    change (if (!b) then 1 else -1 : ℂ) = _
+    rw [MeasurableEquiv.coe_toEquiv, swap_apply]
     cases b <;> simp
   have hsign (n : ℤ) (b : Bool) : (if (swap.toEquiv ^ n) b then 1 else -1 : ℂ) =
       Complex.exp (n * (π * Complex.I)) * if b then 1 else -1 := by
     induction n using Int.induction_on with
     | zero => simp
     | succ n ih =>
-      rw [add_comm, zpow_add, Equiv.Perm.mul_apply, zpow_one, hswap, ih]
+      rw [Equiv.Perm.zpow_add_one_apply, hswap, ih]
       push_cast
       rw [add_mul, Complex.exp_add, one_mul, Complex.exp_pi_mul_I]
       ring
     | pred n ih =>
       have h := hswap ((swap.toEquiv ^ (-(n : ℤ) - 1)) b)
-      rw [← Equiv.Perm.mul_apply, ← zpow_one_add, add_sub_cancel, ih] at h
+      rw [← Equiv.Perm.zpow_add_one_apply, sub_add_cancel, ih] at h
       rw [← neg_eq_iff_eq_neg.2 h]
       push_cast
       rw [sub_mul, Complex.exp_sub, one_mul, Complex.exp_pi_mul_I]

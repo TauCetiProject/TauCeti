@@ -48,6 +48,8 @@ Integer powers of a measurable automorphism are measurable.
 * `MeasurableEquiv.arrowProdEquivProdArrow_apply` and
   `MeasurableEquiv.arrowProdEquivProdArrow_symm_apply`
 * `MeasurableEquiv.measurable_toEquiv_zpow`
+* `MeasurableEquiv.restrictInvariant`: the restriction of a measurable automorphism to an invariant
+  set
 -/
 
 public section
@@ -232,3 +234,16 @@ theorem MeasurableEquiv.measurable_toEquiv_zpow {α : Type*} [MeasurableSpace α
   | pred n ih =>
     rw [zpow_sub_one, Equiv.Perm.coe_mul]
     exact ih.comp e.symm.measurable
+
+/-- The restriction of a measurable automorphism `e` to a set `s` with `e ⁻¹' s = s`. The set need
+not be measurable. -/
+def MeasurableEquiv.restrictInvariant {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α) {s : Set α}
+    (hs : e ⁻¹' s = s) : s ≃ᵐ s where
+  toEquiv := e.toEquiv.subtypeEquiv fun x ↦ (Set.ext_iff.1 hs x).symm
+  measurable_toFun := (e.measurable.comp measurable_subtypeVal).subtype_mk
+  measurable_invFun := (e.symm.measurable.comp measurable_subtypeVal).subtype_mk
+
+@[simp]
+theorem MeasurableEquiv.coe_restrictInvariant_apply {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
+    {s : Set α} (hs : e ⁻¹' s = s) (x : s) : (e.restrictInvariant hs x : α) = e x :=
+  (rfl)

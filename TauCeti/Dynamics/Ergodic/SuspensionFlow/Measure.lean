@@ -19,8 +19,8 @@ import TauCeti.GroupTheory.Perm.Basic
 
 Let `h : IsSuspensionRoof T r` and let `μ` be a measure on the base. The *suspension measure* is the
 restriction of `μ × Lebesgue` to the space under the roof (`TauCeti.suspensionMeasure h μ`). Its
-total mass is `∫ r dμ` (`TauCeti.suspensionMeasure_univ`). When `T` preserves `μ`, the suspension
-flow preserves the suspension measure
+total mass is `∫⁻ x, ENNReal.ofReal (r x) ∂μ` (`TauCeti.suspensionMeasure_univ`). When `T`
+preserves `μ`, the suspension flow preserves the suspension measure
 (`TauCeti.vaddInvariantMeasure_suspensionMeasure`), and is ergodic for it if and only if `T` is
 ergodic for `μ` (`TauCeti.ergodicVAdd_suspensionMeasure_iff`). None of this uses that the roof is
 integrable. For an integrable roof over a nonzero measure, dividing by `∫ r dμ` gives an invariant
@@ -42,7 +42,7 @@ it or almost disjoint from it.
 
 ## Main results
 
-* `TauCeti.suspensionMeasure_univ`: the total mass is `∫⁻ r dμ`.
+* `TauCeti.suspensionMeasure_univ`: the total mass is `∫⁻ x, ENNReal.ofReal (r x) ∂μ`.
 * `TauCeti.vaddInvariantMeasure_suspensionMeasure`: the flow preserves the suspension measure.
 * `TauCeti.ergodicVAdd_suspensionMeasure_iff`, `TauCeti.ergodicVAdd_suspensionProbability_iff`: the
   suspension flow is ergodic if and only if the base is.
@@ -93,8 +93,10 @@ theorem suspensionMeasure_univ :
   rw [suspensionMeasure_apply, image_univ, Measure.prod_apply measurableSet_range_toProd,
     range_toProd]
   refine lintegral_congr fun x ↦ ?_
-  rw [show Prod.mk x ⁻¹' {p : X × ℝ | 0 ≤ p.2 ∧ p.2 < r p.1} = Ico 0 (r x) from rfl,
-    Real.volume_Ico, sub_zero]
+  have hx : Prod.mk x ⁻¹' {p : X × ℝ | 0 ≤ p.2 ∧ p.2 < r p.1} = Ico 0 (r x) := by
+    ext s
+    simp
+  rw [hx, Real.volume_Ico, sub_zero]
 
 /-- The total mass of the suspension measure of an integrable roof, as a Bochner integral. -/
 theorem suspensionMeasure_univ_eq_ofReal_integral (hr : Integrable r μ) :
@@ -116,24 +118,21 @@ private def deck (T : X ≃ᵐ X) (r : X → ℝ) : Equiv.Perm (X × ℝ) where
   left_inv p := by simp
   right_inv p := by simp
 
+private theorem deck_apply (p : X × ℝ) : deck T r p = (T p.1, p.2 - r p.1) := rfl
+
 private theorem deck_zpow (n : ℤ) (p : X × ℝ) :
     (deck T r ^ n) p = ((T.toEquiv ^ n) p.1, p.2 - birkhoffSumInt T.toEquiv r n p.1) := by
-  have h1 (p : X × ℝ) : deck T r p = (T p.1, p.2 - r p.1) := rfl
+  -- one more application of the deck transformation advances the formula from `n` to `n + 1`
+  have step (n : ℤ) : deck T r ((T.toEquiv ^ n) p.1, p.2 - birkhoffSumInt T.toEquiv r n p.1) =
+      ((T.toEquiv ^ (n + 1)) p.1, p.2 - birkhoffSumInt T.toEquiv r (n + 1) p.1) := by
+    rw [deck_apply, Equiv.Perm.zpow_add_one_apply, birkhoffSumInt_add_one, sub_sub,
+      MeasurableEquiv.coe_toEquiv]
   induction n using Int.induction_on with
   | zero => simp
-  | succ n ih =>
-    rw [add_comm, zpow_add, Equiv.Perm.mul_apply, ih, zpow_one, h1, add_comm,
-      birkhoffSumInt_add_one, sub_sub, add_comm (n : ℤ), zpow_add, Equiv.Perm.mul_apply, zpow_one,
-      MeasurableEquiv.coe_toEquiv]
+  | succ n ih => rw [Equiv.Perm.zpow_add_one_apply, ih, step]
   | pred n ih =>
-    rw [← (deck T r).injective.eq_iff, ← Equiv.Perm.mul_apply, ← zpow_one_add, h1,
-      show 1 + (-(n : ℤ) - 1) = -n by ring, ih]
-    have hS := birkhoffSumInt_add_one T.toEquiv r (-n - 1) p.1
-    rw [sub_add_cancel] at hS
-    refine Prod.ext ?_ ?_
-    · rw [← MeasurableEquiv.coe_toEquiv T, ← Equiv.Perm.mul_apply, ← zpow_one_add,
-        show 1 + (-(n : ℤ) - 1) = -n by ring]
-    · rw [hS, sub_sub]
+    refine (deck T r).injective ?_
+    rw [step, ← Equiv.Perm.zpow_add_one_apply, sub_add_cancel, ih]
 
 private theorem measurePreserving_deck_zpow [SFinite μ] (hr : Measurable r)
     (hT : MeasurePreserving T μ μ) (n : ℤ) :
@@ -153,15 +152,14 @@ private theorem measure_proj_preimage_inter [SFinite μ] (hT : MeasurePreserving
   let G := Subgroup.zpowers (deck T r)
   have hmp (g : G) : MeasurePreserving (g • · : X × ℝ → X × ℝ) (μ.prod volume) (μ.prod volume) := by
     obtain ⟨_, n, rfl⟩ := g
-    exact measurePreserving_deck_zpow h.measurable hT n
+    simpa only [Subgroup.smul_def, Equiv.Perm.smul_def] using
+      measurePreserving_deck_zpow h.measurable hT n
   have : MeasurableConstSMul G (X × ℝ) := ⟨fun g ↦ (hmp g).measurable⟩
   have : SMulInvariantMeasure G (X × ℝ) (μ.prod volume) :=
     ⟨fun g _ hs ↦ (hmp g).measure_preimage hs.nullMeasurableSet⟩
   have hF (t : ℝ) : IsFundamentalDomain G {p : X × ℝ | 0 ≤ p.2 + t ∧ p.2 + t < r p.1}
       (μ.prod volume) := by
-    have hmeas : Measurable fun p : X × ℝ ↦ p.2 + t := measurable_snd.add_const t
-    refine .mk' ((measurableSet_le measurable_const hmeas).inter
-      (measurableSet_lt hmeas (h.measurable.comp measurable_fst))).nullMeasurableSet fun p ↦ ?_
+    refine .mk' (h.measurableSet_setOf_snd_add t).nullMeasurableSet fun p ↦ ?_
     have key (n : ℤ) : (deck T r ^ n) p ∈ {p : X × ℝ | 0 ≤ p.2 + t ∧ p.2 + t < r p.1} ↔
         h.crossings (p.1, p.2 + t) = n := by
       rw [h.crossings_eq_iff, deck_zpow, birkhoffSumInt_add_one, mem_ofPred_eq]
@@ -172,8 +170,7 @@ private theorem measure_proj_preimage_inter [SFinite μ] (hT : MeasurePreserving
   have := (hF t).measure_set_eq (hF 0) (measurable_proj hA) fun g ↦ by
     obtain ⟨_, n, rfl⟩ := g
     ext p
-    change proj h ((deck T r ^ n) p) ∈ A ↔ proj h p ∈ A
-    rw [deck_zpow, proj_zpow]
+    simp only [mem_preimage, Subgroup.smul_def, Equiv.Perm.smul_def, deck_zpow, proj_zpow]
   simpa only [add_zero] using this
 
 /-- The suspension measure of a set, computed from its preimage in `X × ℝ`. -/
@@ -198,9 +195,7 @@ theorem vaddInvariantMeasure_suspensionMeasure [SFinite μ] (h : IsSuspensionRoo
     simp [vadd_proj]
   rw [suspensionMeasure_apply_eq_inter, suspensionMeasure_apply_eq_inter, hset,
     hshift.measure_preimage ?_, measure_proj_preimage_inter hT hA]
-  have hmeas : Measurable fun p : X × ℝ ↦ p.2 + -t := measurable_snd.add_const _
-  exact ((measurable_proj hA).inter ((measurableSet_le measurable_const hmeas).inter
-    (measurableSet_lt hmeas (h.measurable.comp measurable_fst)))).nullMeasurableSet
+  exact ((measurable_proj hA).inter (h.measurableSet_setOf_snd_add (-t))).nullMeasurableSet
 
 /-- The projection of `X × ℝ` onto the suspension space sends `μ × Lebesgue` to a measure
 absolutely continuous with respect to the suspension measure: a property that holds almost
@@ -311,15 +306,15 @@ theorem ergodicVAdd_suspensionMeasure_iff [SFinite μ] (h : IsSuspensionRoof T r
     (measurableSet_preimage measurable_toProd.fst hA).nullMeasurableSet fun t ↦ by
       refine Eq.eventuallyEqSet (Set.ext fun q ↦ ?_)
       obtain ⟨n, hn⟩ := exists_fst_vadd_eq t q
-      change (t +ᵥ q).toProd.1 ∈ A ↔ q.toProd.1 ∈ A
-      rw [hn, apply_zpow_iff_of_invariant (P := (· ∈ A)) hP]
+      simp only [mem_preimage, mem_ofPred_eq, hn]
+      exact apply_zpow_iff_of_invariant (P := (· ∈ A)) hP n _
   rw [eventuallyEmptyOrUniv_iff] at hconst ⊢
   exact hconst.imp (ae_suspensionMeasure_fst_iff hT (P := (· ∈ A)) hP).1
     (ae_suspensionMeasure_fst_iff hT (P := (· ∉ A)) fun x ↦ (hP x).not).1
 
 /-! ### The normalised measure -/
 
-/-- The suspension measure divided by its total mass `∫ r dμ`. -/
+/-- The suspension measure divided by its total mass `∫⁻ x, ENNReal.ofReal (r x) ∂μ`. -/
 def suspensionProbability (h : IsSuspensionRoof T r) (μ : Measure X) :
     Measure (SuspensionSpace h) :=
   (suspensionMeasure h μ univ)⁻¹ • suspensionMeasure h μ
@@ -357,8 +352,8 @@ theorem vaddInvariantMeasure_suspensionProbability [SFinite μ] (h : IsSuspensio
   rw [suspensionProbability_def]
   infer_instance
 
-/-- For an integrable roof over a nonzero measure, the null sets of the normalised suspension
-measure are those of the suspension measure. -/
+/-- For an integrable roof, the null sets of the normalised suspension measure are those of the
+suspension measure. -/
 theorem ae_suspensionProbability (hr : Integrable r μ) :
     ae (suspensionProbability h μ) = ae (suspensionMeasure h μ) := by
   have := isFiniteMeasure_suspensionMeasure (h := h) hr

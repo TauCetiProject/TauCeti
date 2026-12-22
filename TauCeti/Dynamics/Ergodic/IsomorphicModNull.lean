@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Set.Restrict
 public import TauCeti.Dynamics.Ergodic.Factor
+public import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 public import TauCeti.MeasureTheory.Measure.Subtype
 public import Mathlib.MeasureTheory.Measure.Count
@@ -63,12 +64,17 @@ isomorphic mod 0 in the sense of `IsIsomorphicModNull`.
   `g` lands in `X₁`, and `X₁ ∩ f ⁻¹' Y₀`
   (`MeasureTheory.QuasiMeasurePreserving.exists_measurableSet_invOn`).
 * `TauCeti.IsFactorMap.isFactorMap_invFun_of_measurableEmbedding`: the left inverse of a factor map
-  that is a measurable embedding is a factor map.
+  that is a measurable embedding is a factor map, and it is a right inverse almost everywhere
+  (`MeasurableEmbedding.comp_invFun_ae_eq_id_of_measurePreserving`).
 * `TauCeti.isIsomorphicModNull_restrict_of_ae_mem`: a system is isomorphic mod 0 to its
   restriction to an invariant nonempty measurable set of full measure, with the pulled-back
   measure. The left inverse of the inclusion is the factor map
   (`TauCeti.isFactorMap_invFun_restrict_of_ae_mem`), and the restriction of a measure-preserving
   system preserves the pulled-back measure (`TauCeti.measurePreserving_restrict_of_ae_mem`).
+* `TauCeti.measurePreserving_restrictInvariant`, `TauCeti.isFactorMap_subtypeVal_restrictInvariant`,
+  `TauCeti.ergodic_restrictInvariant_iff`: the restriction of a measure-preserving automorphism to
+  an invariant measurable set preserves the pulled-back measure; if the set is conull, its inclusion
+  is a factor map, and the restriction is ergodic exactly when the automorphism is.
 * `TauCeti.not_isIsomorphicModNull_id_not`: on two points of equal mass the identity and the
   swap are not isomorphic mod 0 (the swap is ergodic, the identity is not), although both preserve
   the measure.
@@ -512,17 +518,23 @@ theorem ergodic_iff (h : IsIsomorphicModNull T μ S ν) (hT : Measurable T) (hS 
 
 end IsIsomorphicModNull
 
+/-- The left inverse of a measure-preserving measurable embedding is also a right inverse almost
+everywhere. -/
+theorem _root_.MeasurableEmbedding.comp_invFun_ae_eq_id_of_measurePreserving [Nonempty X]
+    {i : X → Y} (hi : MeasurableEmbedding i) (h : MeasurePreserving i μ ν) :
+    i ∘ hi.invFun =ᵐ[ν] id := by
+  simpa [comp_def] using (hi.mod0MeasureIso h.map_eq).right_inv_ae
+
 /-- A factor map `i` that is a measurable embedding has its left inverse as a factor map in the
-opposite direction, and this is also a right inverse of `i` almost everywhere. -/
+opposite direction. -/
 theorem IsFactorMap.isFactorMap_invFun_of_measurableEmbedding [Nonempty X] {i : X → Y}
     (h : IsFactorMap i T S μ ν) (hi : MeasurableEmbedding i) :
-    IsFactorMap hi.invFun S T ν μ ∧ i ∘ hi.invFun =ᵐ[ν] id := by
+    IsFactorMap hi.invFun S T ν μ := by
   have hmp : MeasurePreserving hi.invFun ν μ := by
     simpa using (hi.mod0MeasureIso h.measurePreserving.map_eq).measurePreserving_invFun
-  have hr : i ∘ hi.invFun =ᵐ[ν] id := by
-    simpa [comp_def] using (hi.mod0MeasureIso h.measurePreserving.map_eq).right_inv_ae
-  refine ⟨⟨hmp, ?_⟩, hr⟩
-  filter_upwards [hr, hmp.quasiMeasurePreserving.ae h.comp_ae_eq] with y hy hy'
+  refine ⟨hmp, ?_⟩
+  filter_upwards [hi.comp_invFun_ae_eq_id_of_measurePreserving h.measurePreserving,
+    hmp.quasiMeasurePreserving.ae h.comp_ae_eq] with y hy hy'
   rw [comp_apply, id] at hy
   rw [comp_apply, comp_apply, hy] at hy'
   rw [comp_apply, comp_apply, ← hy', hi.leftInverse_invFun]
@@ -586,6 +598,42 @@ theorem isIsomorphicModNull_restrict_of_ae_mem [Nonempty s]
   exact (IsomorphismModNull.ofMeasurableEquivRestrict MeasurableSet.univ hs (by simp)
     (ae_iff.mp hae) (mapsTo_univ _ _) hMaps (MeasurableEquiv.Set.univ s) hmp
     hconj).symm.isIsomorphicModNull
+
+/-- The restriction of a measure-preserving automorphism to an invariant measurable set preserves
+the pulled-back measure. The set need not have full measure. -/
+theorem measurePreserving_restrictInvariant {e : X ≃ᵐ X} (he : MeasurePreserving e μ μ)
+    (hs : MeasurableSet s) (hes : e ⁻¹' s = s) :
+    MeasurePreserving (e.restrictInvariant hes) (μ.comap Subtype.val) (μ.comap Subtype.val) := by
+  refine MeasurePreserving.of_comp_eq_comp (F := e) measurable_subtypeVal (.subtypeVal hs) ?_
+    (funext fun x ↦ e.coe_restrictInvariant_apply hes x)
+  rw [(MeasurableEmbedding.subtypeVal hs).map_comap, Subtype.range_coe]
+  simpa only [hes] using he.restrict_preimage hs
+
+/-- The inclusion of an invariant measurable set of full measure is a factor map from the
+restriction of an automorphism onto the automorphism. -/
+theorem isFactorMap_subtypeVal_restrictInvariant (e : X ≃ᵐ X) (hs : MeasurableSet s)
+    (hae : ∀ᵐ x ∂μ, x ∈ s) (hes : e ⁻¹' s = s) :
+    IsFactorMap Subtype.val (e.restrictInvariant hes) e (μ.comap Subtype.val) μ :=
+  .of_semiconj ⟨measurable_subtypeVal,
+    Measure.map_comap_subtype_coe_eq_self μ hs (ae_iff.mp hae)⟩ (e.coe_restrictInvariant_apply hes)
+
+/-- The restriction of an automorphism to an invariant measurable set of full measure is ergodic if
+and only if the automorphism is. -/
+theorem ergodic_restrictInvariant_iff (e : X ≃ᵐ X) (hs : MeasurableSet s)
+    (hae : ∀ᵐ x ∂μ, x ∈ s) (hes : e ⁻¹' s = s) :
+    Ergodic (e.restrictInvariant hes) (μ.comap Subtype.val) ↔ Ergodic e μ := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · rw [Measure.comap_zero]
+    exact iff_of_true ⟨⟨(e.restrictInvariant hes).measurable, Measure.map_zero _⟩, ⟨by simp⟩⟩
+      ⟨⟨e.measurable, Measure.map_zero _⟩, ⟨by simp⟩⟩
+  have : Nonempty s := Set.Nonempty.to_subtype hae.exists
+  have hMaps : MapsTo e s s := fun _ hx ↦ (Set.ext_iff.1 hes _).2 hx
+  have hE : ⇑(e.restrictInvariant hes) = hMaps.restrict e _ _ :=
+    funext fun x ↦ Subtype.ext ((e.coe_restrictInvariant_apply hes x).trans
+      (hMaps.val_restrict_apply x).symm)
+  rw [hE]
+  exact ((isIsomorphicModNull_restrict_of_ae_mem hs hae hMaps).ergodic_iff e.measurable
+    (hE ▸ (e.restrictInvariant hes).measurable)).symm
 
 end Restrict
 

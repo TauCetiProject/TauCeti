@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.BirkhoffSum.Int
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
@@ -76,15 +77,6 @@ structure IsSuspensionRoof (T : X ≃ᵐ X) (r : X → ℝ) : Prop where
   /-- The sums diverge in negative time. -/
   tendsto_atBot : ∀ x, Tendsto (fun n : ℤ ↦ birkhoffSumInt T.toEquiv r n x) atBot atBot
 
-/-- If `r ≥ c` then the Birkhoff sum over `n` steps is at least `n * c`, for `n ≥ 0`, and at most
-`n * c` for `n ≤ 0`. -/
-private theorem mul_le_birkhoffSumInt {c : ℝ} (hc : ∀ x, c ≤ r x) (n : ℕ) (x : X) :
-    n * c ≤ birkhoffSumInt T.toEquiv r n x ∧ birkhoffSumInt T.toEquiv r (-n) x ≤ -(n * c) := by
-  have h (x : X) : n * c ≤ birkhoffSum T.toEquiv r n x := by
-    simpa [birkhoffSum] using Finset.card_nsmul_le_sum (Finset.range n)
-      (fun k ↦ r (T.toEquiv^[k] x)) c fun k _ ↦ hc _
-  exact ⟨by simpa using h x, by simpa [birkhoffSumInt_neg_natCast] using h _⟩
-
 /-- A measurable roof bounded below by a positive constant is a suspension roof. -/
 theorem isSuspensionRoof_of_le (T : X ≃ᵐ X) (hr : Measurable r) {c : ℝ} (hc : 0 < c)
     (hcr : ∀ x, c ≤ r x) : IsSuspensionRoof T r where
@@ -94,12 +86,12 @@ theorem isSuspensionRoof_of_le (T : X ≃ᵐ X) (hr : Measurable r) {c : ℝ} (h
     refine tendsto_atTop_mono' _ ?_ (tendsto_intCast_atTop_atTop.atTop_mul_const hc)
     filter_upwards [eventually_ge_atTop 0] with n hn
     lift n to ℕ using hn
-    exact_mod_cast (mul_le_birkhoffSumInt hcr n x).1
+    simpa using nsmul_le_birkhoffSumInt (T := T.toEquiv) hcr n x
   tendsto_atBot x := by
     refine tendsto_atBot_mono' _ ?_ ((tendsto_intCast_atBot_iff.2 tendsto_id).atBot_mul_const hc)
     filter_upwards [eventually_le_atBot 0] with n hn
     obtain ⟨m, rfl⟩ := Int.exists_eq_neg_ofNat hn
-    simpa using (mul_le_birkhoffSumInt hcr m x).2
+    simpa using birkhoffSumInt_neg_natCast_le (T := T.toEquiv) hcr m x
 
 namespace IsSuspensionRoof
 
@@ -137,11 +129,30 @@ theorem crossings_eq_iff (h : IsSuspensionRoof T r) {p : X × ℝ} {n : ℤ} :
   ⟨fun hn ↦ hn ▸ (h.existsUnique_int p).choose_spec.1,
     fun hn ↦ ((h.existsUnique_int p).choose_spec.2 n hn).symm⟩
 
+@[fun_prop]
+theorem measurable_crossings (h : IsSuspensionRoof T r) : Measurable h.crossings := by
+  refine measurable_to_countable' fun n ↦ ?_
+  have : h.crossings ⁻¹' {n} = {p : X × ℝ | birkhoffSumInt T.toEquiv r n p.1 ≤ p.2} ∩
+      {p | p.2 < birkhoffSumInt T.toEquiv r (n + 1) p.1} := by
+    ext p
+    exact h.crossings_eq_iff
+  rw [this]
+  exact (measurableSet_le ((measurable_birkhoffSumInt T h.measurable n).comp measurable_fst)
+    measurable_snd).inter (measurableSet_lt measurable_snd
+      ((measurable_birkhoffSumInt T h.measurable (n + 1)).comp measurable_fst))
+
+/-- The region between `-t` and `r - t` is measurable. It is the vertical translate by `-t`
+of the space under the roof. -/
+theorem measurableSet_setOf_snd_add (h : IsSuspensionRoof T r) (t : ℝ) :
+    MeasurableSet {p : X × ℝ | 0 ≤ p.2 + t ∧ p.2 + t < r p.1} :=
+  (measurableSet_le measurable_const (measurable_snd.add_const t)).inter
+    (measurableSet_lt (measurable_snd.add_const t) (h.measurable.comp measurable_fst))
+
 end IsSuspensionRoof
 
 /-- The suspension space of `T` under the roof `r`: the pairs `(x, s)` with `0 ≤ s < r x`. It
 carries the suspension flow as its action of `ℝ`. -/
-@[expose] def SuspensionSpace (_h : IsSuspensionRoof T r) : Type _ :=
+def SuspensionSpace (_h : IsSuspensionRoof T r) : Type _ :=
   {p : X × ℝ // 0 ≤ p.2 ∧ p.2 < r p.1}
 
 namespace SuspensionSpace
@@ -179,9 +190,7 @@ theorem range_toProd :
 
 theorem measurableSet_range_toProd :
     MeasurableSet (range (toProd : SuspensionSpace h → X × ℝ)) := by
-  rw [range_toProd]
-  exact (measurableSet_le measurable_const measurable_snd).inter
-    (measurableSet_lt measurable_snd (h.measurable.comp measurable_fst))
+  simpa only [range_toProd, add_zero] using h.measurableSet_setOf_snd_add 0
 
 theorem measurableEmbedding_toProd :
     MeasurableEmbedding (toProd : SuspensionSpace h → X × ℝ) :=
@@ -234,7 +243,7 @@ theorem proj_zpow (n : ℤ) (x : X) (s : ℝ) :
   set m := h.crossings (x, s) with hm
   have hm' := h.crossings_eq_iff.1 hm.symm
   have hz : (T.toEquiv ^ (m - n)) ((T.toEquiv ^ n) x) = (T.toEquiv ^ m) x := by
-    rw [← Equiv.Perm.mul_apply, ← zpow_add, sub_add_cancel]
+    rw [← Equiv.Perm.zpow_add_apply, add_sub_cancel]
   have hS : birkhoffSumInt T.toEquiv r (m - n) ((T.toEquiv ^ n) x) =
       birkhoffSumInt T.toEquiv r m x - birkhoffSumInt T.toEquiv r n x := by
     rw [eq_sub_iff_add_eq', ← birkhoffSumInt_add, add_sub_cancel]
@@ -253,9 +262,8 @@ theorem proj_eq_proj_iff {p q : X × ℝ} : proj h p = proj h q ↔
   rw [toProd_proj, toProd_proj, Prod.mk.injEq] at hpq'
   set m := h.crossings p
   set n := h.crossings q
-  have hx : (T.toEquiv ^ (m - n)) p.1 = q.1 := by
-    rw [sub_eq_neg_add, zpow_add, Equiv.Perm.mul_apply, hpq'.1, ← Equiv.Perm.mul_apply, ← zpow_add,
-      neg_add_cancel, zpow_zero, Equiv.Perm.one_apply]
+  have hx : (T.toEquiv ^ (m - n)) p.1 = q.1 := (T.toEquiv ^ n).injective <| by
+    rw [← Equiv.Perm.zpow_add_apply, sub_add_cancel, hpq'.1]
   refine ⟨m - n, Prod.ext hx ?_⟩
   have := birkhoffSumInt_add T.toEquiv r (m - n) n p.1
   rw [sub_add_cancel, hx] at this
@@ -303,17 +311,6 @@ theorem exists_fst_vadd_eq (t : ℝ) (q : SuspensionSpace h) :
 
 /-! ### Measurability -/
 
-theorem measurable_crossings (h : IsSuspensionRoof T r) : Measurable h.crossings := by
-  refine measurable_to_countable' fun n ↦ ?_
-  have : h.crossings ⁻¹' {n} = {p : X × ℝ | birkhoffSumInt T.toEquiv r n p.1 ≤ p.2} ∩
-      {p | p.2 < birkhoffSumInt T.toEquiv r (n + 1) p.1} := by
-    ext p
-    exact h.crossings_eq_iff
-  rw [this]
-  exact (measurableSet_le ((measurable_birkhoffSumInt T h.measurable n).comp measurable_fst)
-    measurable_snd).inter (measurableSet_lt measurable_snd
-      ((measurable_birkhoffSumInt T h.measurable (n + 1)).comp measurable_fst))
-
 /-- The projection of `X × ℝ` onto the suspension space is measurable. -/
 @[fun_prop]
 theorem measurable_proj : Measurable (proj h) := by
@@ -321,11 +318,11 @@ theorem measurable_proj : Measurable (proj h) := by
   refine Measurable.prodMk (f := fun p : X × ℝ ↦ (T.toEquiv ^ h.crossings p) p.1)
     (g := fun p : X × ℝ ↦ p.2 - birkhoffSumInt T.toEquiv r (h.crossings p) p.1) ?_ ?_
   · exact (measurable_from_prod_countable_right (f := fun a : ℤ × X ↦ (T.toEquiv ^ a.1) a.2)
-      T.measurable_toEquiv_zpow).comp ((measurable_crossings h).prodMk measurable_fst)
+      T.measurable_toEquiv_zpow).comp (h.measurable_crossings.prodMk measurable_fst)
   · exact measurable_snd.sub ((measurable_from_prod_countable_right
       (f := fun a : ℤ × X ↦ birkhoffSumInt T.toEquiv r a.1 a.2)
       (measurable_birkhoffSumInt T h.measurable)).comp
-        ((measurable_crossings h).prodMk measurable_fst))
+        (h.measurable_crossings.prodMk measurable_fst))
 
 /-- The suspension flow is jointly measurable. -/
 instance instMeasurableVAdd₂ : MeasurableVAdd₂ ℝ (SuspensionSpace h) where
