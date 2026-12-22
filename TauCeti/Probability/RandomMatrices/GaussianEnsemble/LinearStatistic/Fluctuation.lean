@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Basic
 import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.Gaussian.TemperateGrowth
 import TauCeti.Probability.Moments.Variance

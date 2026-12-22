@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Algebra.Polynomial.Star
 import TauCeti.Analysis.Calculus.Deriv.Aeval
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 import TauCeti.LinearAlgebra.Matrix.Transpose
@@ -97,17 +98,10 @@ open scoped Matrix.Norms.Frobenius
 -- The topology of the Frobenius norm is the entrywise topology of `Matrix.traceCLM` by definition,
 -- but not syntactically. So `Matrix.traceCLM_apply` is applied below as a term, not by rewriting.
 
-private theorem hasTemperateGrowth_aeval_gaussianEnsemble (p : ℝ[X]) :
-    (fun g ↦ aeval (gaussianEnsemble β n g) p).HasTemperateGrowth := by
-  have hH : (gaussianEnsemble β n).HasTemperateGrowth :=
-    (⟨⟨⟨gaussianEnsemble β n, gaussianEnsemble_add⟩, gaussianEnsemble_smul⟩,
-      continuous_gaussianEnsemble⟩ :
-        (Fin n × Fin n → ℝ) →L[ℝ] Matrix (Fin n) (Fin n) ℂ).hasTemperateGrowth
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simpa only [map_add] using hp.fun_add hq
-  | monomial k a =>
-    simp only [aeval_monomial]
-    exact (Function.HasTemperateGrowth.const _).fun_mul (hH.fun_pow k)
+private theorem hasTemperateGrowth_gaussianEnsemble : (gaussianEnsemble β n).HasTemperateGrowth :=
+  (⟨⟨⟨gaussianEnsemble β n, gaussianEnsemble_add⟩, gaussianEnsemble_smul⟩,
+    continuous_gaussianEnsemble⟩ :
+      (Fin n × Fin n → ℝ) →L[ℝ] Matrix (Fin n) (Fin n) ℂ).hasTemperateGrowth
 
 /-- For a fixed matrix `A` the statistic `tr (A p(H))` has temperate growth in the coordinates. -/
 theorem hasTemperateGrowth_trace_mul_aeval_gaussianEnsemble (A : Matrix (Fin n) (Fin n) ℂ)
@@ -117,7 +111,7 @@ theorem hasTemperateGrowth_trace_mul_aeval_gaussianEnsemble (A : Matrix (Fin n) 
     funext fun _ ↦ (traceCLM_apply ℝ _).symm
   rw [h]
   exact (traceCLM (Fin n) ℝ ℂ).hasTemperateGrowth.comp
-    ((Function.HasTemperateGrowth.const A).fun_mul (hasTemperateGrowth_aeval_gaussianEnsemble p))
+    ((Function.HasTemperateGrowth.const A).fun_mul (hasTemperateGrowth_gaussianEnsemble.aeval p))
 
 private theorem hasDerivAt_gaussianEnsemble_add_smul (g v : Fin n × Fin n → ℝ) :
     HasDerivAt (fun s : ℝ ↦ gaussianEnsemble β n g + s • gaussianEnsemble β n v)

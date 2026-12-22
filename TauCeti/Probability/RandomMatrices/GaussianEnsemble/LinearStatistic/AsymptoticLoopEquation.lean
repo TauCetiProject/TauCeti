@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Probability.Distributions.Semicircle.LocationScale
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.LoopEquation
-import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Pi
-import TauCeti.Probability.Distributions.Gaussian.TemperateGrowth
 import TauCeti.Probability.Distributions.Semicircle.Chebyshev
+import TauCeti.Probability.Moments.PseudoCovariance
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Basic
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Fluctuation
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Mean
@@ -20,7 +20,7 @@ import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 # Linearization of the loop equations of the Gaussian ensembles
 
 Let `H` be the matrix of the Gaussian ensemble of dimension `N` and let `φ` be functions of its
-coordinates that are bounded by `1` uniformly in `N`. This file finds the limit behaviour, as
+coordinates that are bounded uniformly in `N`. This file finds the limit behaviour, as
 `N → ∞`, of the covariance of `φ` with linear statistics of `H`. The law of large numbers holds for
 measurable `φ`; the loop equations need `φ` of temperate growth, because they differentiate it.
 
@@ -59,83 +59,11 @@ open scoped Topology
 
 namespace TauCeti.Probability
 
-section Fluct
-
-variable {ι : Type*} [Fintype ι] {φ F G : (ι → ℝ) → ℂ}
-
-local notation "γ" => Measure.pi fun _ : ι ↦ gaussianReal 0 1
-
-/-- The covariance `E[φ F] - E[φ] E[F]`, bilinear in the complex variables `φ` and `F`, under
-independent standard Gaussian coordinates. -/
-private def fluct (φ F : (ι → ℝ) → ℂ) : ℂ :=
-  ∫ g, φ g * F g ∂γ - (∫ g, φ g ∂γ) * ∫ g, F g ∂γ
-
-private theorem integrable_mul (hφ : MemLp φ 2 γ) (hF : F.HasTemperateGrowth) :
-    Integrable (fun g ↦ φ g * F g) γ :=
-  hφ.integrable_mul (hF.memLp_of_isGaussian _ (p := 2) ENNReal.ofNat_ne_top)
-
-private theorem fluct_add (hφ : MemLp φ 2 γ) (hF : F.HasTemperateGrowth)
-    (hG : G.HasTemperateGrowth) :
-    fluct φ (fun g ↦ F g + G g) = fluct φ F + fluct φ G := by
-  simp only [fluct, mul_add]
-  rw [integral_add (integrable_mul hφ hF) (integrable_mul hφ hG),
-    integral_add (hF.integrable_of_isGaussian _) (hG.integrable_of_isGaussian _)]
-  ring
-
-private theorem fluct_const_mul (c : ℂ) (φ F : (ι → ℝ) → ℂ) :
-    fluct φ (fun g ↦ c * F g) = c * fluct φ F := by
-  simp only [fluct, mul_left_comm _ c, integral_const_mul]
-  ring
-
-private theorem fluct_const (φ : (ι → ℝ) → ℂ) (c : ℂ) : fluct φ (fun _ ↦ c) = 0 := by
-  simp [fluct, integral_mul_const]
-
-private theorem fluct_sum {κ : Type*} (s : Finset κ) {F : κ → (ι → ℝ) → ℂ}
-    (hφ : MemLp φ 2 γ) (hF : ∀ k ∈ s, (F k).HasTemperateGrowth) :
-    fluct φ (fun g ↦ ∑ k ∈ s, F k g) = ∑ k ∈ s, fluct φ (F k) := by
-  simp only [fluct, Finset.mul_sum]
-  rw [integral_finsetSum _ fun k hk ↦ integrable_mul hφ (hF k hk),
-    integral_finsetSum _ fun k hk ↦ (hF k hk).integrable_of_isGaussian _, Finset.mul_sum,
-    ← Finset.sum_sub_distrib]
-
-private theorem norm_fluct_le (hφ1 : ∀ g, ‖φ g‖ ≤ 1) (hF : F.HasTemperateGrowth) :
-    ‖fluct φ F‖ ≤ 2 * ∫ g, ‖F g‖ ∂γ := by
-  have hint := (hF.integrable_of_isGaussian γ).norm
-  have h₁ : ‖∫ g, φ g * F g ∂γ‖ ≤ ∫ g, ‖F g‖ ∂γ :=
-    norm_integral_le_of_norm_le hint (.of_forall fun g ↦ by
-      rw [norm_mul]
-      exact mul_le_of_le_one_left (norm_nonneg _) (hφ1 g))
-  have h₂ : ‖∫ g, φ g ∂γ‖ ≤ 1 := by
-    simpa using norm_integral_le_of_norm_le_const (μ := γ) (.of_forall hφ1)
-  calc ‖fluct φ F‖ ≤ ‖∫ g, φ g * F g ∂γ‖ + ‖∫ g, φ g ∂γ‖ * ‖∫ g, F g ∂γ‖ := by
-        rw [← norm_mul]
-        exact norm_sub_le _ _
-    _ ≤ ∫ g, ‖F g‖ ∂γ + 1 * ∫ g, ‖F g‖ ∂γ :=
-        add_le_add h₁ (mul_le_mul h₂ (norm_integral_le_integral_norm _) (norm_nonneg _) zero_le_one)
-    _ = 2 * ∫ g, ‖F g‖ ∂γ := by ring
-
-/-- Expanding a product about the means: `E[F] = a` and `E[G] = b` give
-`cov(φ, F G) = cov(φ, (F - a)(G - b)) + a cov(φ, G) + b cov(φ, F)`; the identity holds for all `a`
-and `b`. -/
-private theorem fluct_mul (hφ : MemLp φ 2 γ) (hF : F.HasTemperateGrowth)
-    (hG : G.HasTemperateGrowth) (a b : ℂ) :
-    fluct φ (fun g ↦ F g * G g) =
-      fluct φ (fun g ↦ (F g - a) * (G g - b)) + a * fluct φ G + b * fluct φ F := by
-  have hc (c : ℂ) : (fun _ : ι → ℝ ↦ c).HasTemperateGrowth := .const c
-  have h (g : ι → ℝ) : F g * G g = (F g - a) * (G g - b) + (a * G g + (b * F g + -(a * b))) := by
-    ring
-  simp only [h]
-  rw [fluct_add hφ ((hF.fun_sub (hc a)).fun_mul (hG.fun_sub (hc b)))
-    (((hc a).fun_mul hG).fun_add (((hc b).fun_mul hF).fun_add (hc _))),
-    fluct_add hφ ((hc a).fun_mul hG) (((hc b).fun_mul hF).fun_add (hc _)),
-    fluct_add hφ ((hc b).fun_mul hF) (hc _), fluct_const, fluct_const_mul, fluct_const_mul]
-  ring
-
-end Fluct
-
 section LinearStatistic
 
 variable {β n : ℕ}
+
+local notation "γ" => Measure.pi fun _ ↦ gaussianReal 0 1
 
 /-- The linear statistic `tr p(H)`. -/
 private def linStat (β n : ℕ) (p : ℝ[X]) (g : Fin n × Fin n → ℝ) : ℂ :=
@@ -143,21 +71,21 @@ private def linStat (β n : ℕ) (p : ℝ[X]) (g : Fin n × Fin n → ℝ) : ℂ
 
 /-- The mean of the linear statistic `tr p(H)`. -/
 private def linMean (β n : ℕ) (p : ℝ[X]) : ℂ :=
-  ∫ g, linStat β n p g ∂(Measure.pi fun _ ↦ gaussianReal 0 1)
+  ∫ g, linStat β n p g ∂γ
 
 /-- The term of the loop equation in which the test function `φ` is differentiated. -/
 private def loopDeriv (β n : ℕ) (φ : (Fin n × Fin n → ℝ) → ℂ) (p : ℝ[X]) : ℂ :=
   ∫ g, ∑ ab, fderiv ℝ φ g (Pi.single ab 1) *
-    (gaussianEnsemble β n (Pi.single ab 1) * aeval (gaussianEnsemble β n g) p).trace
-      ∂(Measure.pi fun _ ↦ gaussianReal 0 1)
+    (gaussianEnsemble β n (Pi.single ab 1) * aeval (gaussianEnsemble β n g) p).trace ∂γ
 
 /-- The loop equation as an identity for covariances: the constant test function has no derivative
 term, so subtracting its loop equation centres the statistics. -/
-private theorem fluct_linStat_X_mul {φ : (Fin n × Fin n → ℝ) → ℂ} (hφ : φ.HasTemperateGrowth)
-    (k : ℕ) :
-    fluct φ (linStat β n (X * S ℝ (k + 1 : ℕ))) = (n : ℂ)⁻¹ * ∑ p ∈ antidiagonal k,
-        (fluct φ (fun g ↦ linStat β n (S ℝ p.1) g * linStat β n (S ℝ p.2) g) +
-          if β = 1 then fluct φ (linStat β n (S ℝ p.1 * S ℝ p.2)) else 0) +
+private theorem pseudoCovariance_linStat_X_mul {φ : (Fin n × Fin n → ℝ) → ℂ}
+    (hφ : φ.HasTemperateGrowth) (k : ℕ) :
+    pseudoCovariance φ (linStat β n (X * S ℝ (k + 1 : ℕ))) γ =
+      (n : ℂ)⁻¹ * ∑ p ∈ antidiagonal k,
+        (pseudoCovariance φ (fun g ↦ linStat β n (S ℝ p.1) g * linStat β n (S ℝ p.2) g) γ +
+          if β = 1 then pseudoCovariance φ (linStat β n (S ℝ p.1 * S ℝ p.2)) γ else 0) +
       loopDeriv β n φ (S ℝ (k + 1 : ℕ)) := by
   set Q : (Fin n × Fin n → ℝ) → ℂ := fun g ↦ (n : ℂ)⁻¹ * ∑ p ∈ antidiagonal k,
     (linStat β n (S ℝ p.1) g * linStat β n (S ℝ p.2) g +
@@ -168,11 +96,6 @@ private theorem fluct_linStat_X_mul {φ : (Fin n × Fin n → ℝ) → ℂ} (hφ
   have hz (g v : Fin n × Fin n → ℝ) : fderiv ℝ (fun _ : Fin n × Fin n → ℝ ↦ (1 : ℂ)) g v = 0 := by
     simp
   simp only [one_mul, hz, zero_mul, Finset.sum_const_zero, integral_zero, add_zero] at h1Q
-  have hfl : fluct φ (linStat β n (X * S ℝ (k + 1 : ℕ))) =
-      fluct φ Q + loopDeriv β n φ (S ℝ (k + 1 : ℕ)) := by
-    simp only [fluct, linStat, loopDeriv, hQ]
-    rw [hφQ, h1Q]
-    ring
   have hT (q : ℝ[X]) : (linStat β n q).HasTemperateGrowth :=
     hasTemperateGrowth_trace_aeval_gaussianEnsemble q
   have hterm (p : ℕ × ℕ) : (fun g ↦ linStat β n (S ℝ p.1) g * linStat β n (S ℝ p.2) g +
@@ -180,31 +103,38 @@ private theorem fluct_linStat_X_mul {φ : (Fin n × Fin n → ℝ) → ℂ} (hφ
     refine ((hT _).fun_mul (hT _)).fun_add ?_
     split_ifs
     exacts [hT _, .const 0]
-  have hφ2 := hφ.memLp_of_isGaussian (Measure.pi fun _ ↦ gaussianReal 0 1) (p := 2)
-    ENNReal.ofNat_ne_top
-  rw [hfl, hQ, fluct_const_mul, fluct_sum _ hφ2 fun p _ ↦ hterm p]
+  have hL2 {F : (Fin n × Fin n → ℝ) → ℂ} (hF : F.HasTemperateGrowth) : MemLp F 2 γ :=
+    hF.memLp_of_isGaussian _ ENNReal.ofNat_ne_top
+  have hfl : pseudoCovariance φ (linStat β n (X * S ℝ (k + 1 : ℕ))) γ =
+      pseudoCovariance φ Q γ + loopDeriv β n φ (S ℝ (k + 1 : ℕ)) := by
+    rw [pseudoCovariance_eq_sub (hL2 hφ) (hL2 (hT _)), pseudoCovariance_eq_sub (hL2 hφ)
+      (hL2 ((Function.HasTemperateGrowth.const _).fun_mul (.sum fun p _ ↦ hterm p)))]
+    simp only [linStat, loopDeriv]
+    rw [hφQ, h1Q]
+    ring
+  rw [hfl, hQ, pseudoCovariance_const_mul_right,
+    pseudoCovariance_fun_sum_right (hL2 hφ) fun p _ ↦ hL2 (hterm p)]
   congr 2
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   split_ifs
-  · exact fluct_add hφ2 ((hT _).fun_mul (hT _)) (hT _)
+  · exact pseudoCovariance_fun_add_right (hL2 hφ) (hL2 ((hT _).fun_mul (hT _))) (hL2 (hT _))
   · simp only [add_zero]
 
 /-- The loop equation for the covariance of `φ` with `tr Cₖ₊₂(H)`. Up to the derivative term it is
 a sum of products in which one factor is small when `n` is large: the normalized means are close to
 those of the semicircle law, which are `1` for `S₀` and `0` for the other `Sᵢ`. -/
-private theorem fluct_linStat_chebyshevC_add_two {φ : (Fin n × Fin n → ℝ) → ℂ}
+private theorem pseudoCovariance_linStat_chebyshevC_add_two {φ : (Fin n × Fin n → ℝ) → ℂ}
     (hφ : φ.HasTemperateGrowth) (k : ℕ) :
-    fluct φ (linStat β n (C ℝ (k + 2 : ℕ))) - loopDeriv β n φ (S ℝ (k + 1 : ℕ)) =
+    pseudoCovariance φ (linStat β n (C ℝ (k + 2 : ℕ))) γ - loopDeriv β n φ (S ℝ (k + 1 : ℕ)) =
       ∑ p ∈ antidiagonal k,
         (((n : ℂ)⁻¹ * linMean β n (S ℝ p.1) - if p.1 = 0 then 1 else 0) *
-            fluct φ (linStat β n (S ℝ p.2)) +
+            pseudoCovariance φ (linStat β n (S ℝ p.2)) γ +
           ((n : ℂ)⁻¹ * linMean β n (S ℝ p.2) - if p.2 = 0 then 1 else 0) *
-            fluct φ (linStat β n (S ℝ p.1)) +
-          (n : ℂ)⁻¹ * (fluct φ (fun g ↦ (linStat β n (S ℝ p.1) g - linMean β n (S ℝ p.1)) *
-              (linStat β n (S ℝ p.2) g - linMean β n (S ℝ p.2))) +
-            if β = 1 then fluct φ (linStat β n (S ℝ p.1 * S ℝ p.2)) else 0)) := by
-  have hT (q : ℝ[X]) : (linStat β n q).HasTemperateGrowth :=
-    hasTemperateGrowth_trace_aeval_gaussianEnsemble q
+            pseudoCovariance φ (linStat β n (S ℝ p.1)) γ +
+          (n : ℂ)⁻¹ * (pseudoCovariance φ (fun g ↦
+              (linStat β n (S ℝ p.1) g - linMean β n (S ℝ p.1)) *
+                (linStat β n (S ℝ p.2) g - linMean β n (S ℝ p.2))) γ +
+            if β = 1 then pseudoCovariance φ (linStat β n (S ℝ p.1 * S ℝ p.2)) γ else 0)) := by
   have hC : C ℝ (k + 2 : ℕ) = X * S ℝ (k + 1 : ℕ) - (S ℝ k + S ℝ k) := by
     rw [Polynomial.Chebyshev.C_eq_S_sub_S]
     push_cast
@@ -215,28 +145,35 @@ private theorem fluct_linStat_chebyshevC_add_two {φ : (Fin n × Fin n → ℝ) 
     ext g
     simp only [linStat, hC, map_sub, map_add, trace_sub, trace_add]
     ring
-  have hδ : ∑ p ∈ antidiagonal k, ((if p.1 = 0 then 1 else 0) * fluct φ (linStat β n (S ℝ p.2)) +
-      (if p.2 = 0 then 1 else 0) * fluct φ (linStat β n (S ℝ p.1))) =
-        2 * fluct φ (linStat β n (S ℝ k)) := by
+  have hδ : ∑ p ∈ antidiagonal k,
+      ((if p.1 = 0 then 1 else 0) * pseudoCovariance φ (linStat β n (S ℝ p.2)) γ +
+        (if p.2 = 0 then 1 else 0) * pseudoCovariance φ (linStat β n (S ℝ p.1)) γ) =
+          2 * pseudoCovariance φ (linStat β n (S ℝ k)) γ := by
     rw [Finset.sum_add_distrib, two_mul]
     congr 1
     · rw [Finset.sum_eq_single (0, k)] <;> aesop
     · rw [Finset.sum_eq_single (k, 0)] <;> aesop
-  have hφ2 := hφ.memLp_of_isGaussian (Measure.pi fun _ ↦ gaussianReal 0 1) (p := 2)
-    ENNReal.ofNat_ne_top
+  have hφ2 : MemLp φ 2 γ := hφ.memLp_of_isGaussian _ ENNReal.ofNat_ne_top
+  have hT (q : ℝ[X]) : (linStat β n q).HasTemperateGrowth :=
+    hasTemperateGrowth_trace_aeval_gaussianEnsemble q
+  have hT2 (q : ℝ[X]) : MemLp (linStat β n q) 2 γ :=
+    (hT q).memLp_of_isGaussian _ ENNReal.ofNat_ne_top
   -- Expanding the products about the means splits the right-hand side into the terms of the loop
   -- equation and the terms with a Kronecker delta.
   trans (n : ℂ)⁻¹ * ∑ p ∈ antidiagonal k,
-      (fluct φ (fun g ↦ linStat β n (S ℝ p.1) g * linStat β n (S ℝ p.2) g) +
-        if β = 1 then fluct φ (linStat β n (S ℝ p.1 * S ℝ p.2)) else 0) -
-      ∑ p ∈ antidiagonal k, ((if p.1 = 0 then 1 else 0) * fluct φ (linStat β n (S ℝ p.2)) +
-        (if p.2 = 0 then 1 else 0) * fluct φ (linStat β n (S ℝ p.1)))
-  · rw [hlin, fluct_add hφ2 (hT _) ((Function.HasTemperateGrowth.const _).fun_mul (hT _)),
-      fluct_const_mul, fluct_linStat_X_mul hφ, hδ]
+      (pseudoCovariance φ (fun g ↦ linStat β n (S ℝ p.1) g * linStat β n (S ℝ p.2) g) γ +
+        if β = 1 then pseudoCovariance φ (linStat β n (S ℝ p.1 * S ℝ p.2)) γ else 0) -
+      ∑ p ∈ antidiagonal k,
+        ((if p.1 = 0 then 1 else 0) * pseudoCovariance φ (linStat β n (S ℝ p.2)) γ +
+          (if p.2 = 0 then 1 else 0) * pseudoCovariance φ (linStat β n (S ℝ p.1)) γ)
+  · rw [hlin, pseudoCovariance_fun_add_right hφ2 (hT2 _) ((hT2 _).const_mul _),
+      pseudoCovariance_const_mul_right, pseudoCovariance_linStat_X_mul hφ, hδ]
     ring
   · rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [fluct_mul hφ2 (hT _) (hT _) (linMean β n (S ℝ p.1)) (linMean β n (S ℝ p.2))]
+    rw [pseudoCovariance_mul_right hφ2 (hT2 _) (hT2 _)
+      (((hT _).fun_mul (hT _)).memLp_of_isGaussian _ ENNReal.ofNat_ne_top)
+      (linMean β n (S ℝ p.1)) (linMean β n (S ℝ p.2))]
     ring
 
 private theorem linMean_eq_ofReal (p : ℝ[X]) :
@@ -258,46 +195,44 @@ private theorem exists_forall_integral_norm_linStat_sub_sq_le (β : ℕ) (p : �
   simp only [linStat, linMean_eq_ofReal, trace_aeval_gaussianEnsemble, Complex.ofReal_re,
     ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, sq_abs]
 
-variable {φ : ∀ n : ℕ, (Fin (n + 1) × Fin (n + 1) → ℝ) → ℂ}
+variable {φ : ∀ n : ℕ, (Fin (n + 1) × Fin (n + 1) → ℝ) → ℂ} {M : ℝ}
 
-private theorem exists_forall_norm_fluct_linStat_le
-    (hφ : ∀ n, AEStronglyMeasurable (φ n) (Measure.pi fun _ ↦ gaussianReal 0 1))
-    (hφ1 : ∀ n g, ‖φ n g‖ ≤ 1) (β : ℕ) (p : ℝ[X]) :
-    ∃ B, ∀ n : ℕ, ‖fluct (φ n) (linStat β (n + 1) p)‖ ≤ B := by
+private theorem exists_forall_norm_pseudoCovariance_linStat_le (hφM : ∀ n, ∀ᵐ g ∂γ, ‖φ n g‖ ≤ M)
+    (β : ℕ) (p : ℝ[X]) :
+    ∃ B, ∀ n : ℕ, ‖pseudoCovariance (φ n) (linStat β (n + 1) p) γ‖ ≤ B := by
   obtain ⟨B, hB⟩ := exists_forall_integral_abs_re_trace_aeval_gaussianEnsemble_sub_le β p
-  refine ⟨2 * B, fun n ↦ ?_⟩
-  set m := linMean β (n + 1) p
-  have hT : (linStat β (n + 1) p).HasTemperateGrowth :=
+  have hM : 0 ≤ M := (hφM 0).exists.elim fun _ ↦ (norm_nonneg _).trans
+  have hT (n : ℕ) : (linStat β n p).HasTemperateGrowth :=
     hasTemperateGrowth_trace_aeval_gaussianEnsemble p
-  have hc : (fun g ↦ linStat β (n + 1) p g - m).HasTemperateGrowth := hT.fun_sub (.const m)
-  have hsub : fluct (φ n) (linStat β (n + 1) p) =
-      fluct (φ n) (fun g ↦ linStat β (n + 1) p g - m) := by
-    simp only [sub_eq_add_neg]
-    rw [fluct_add (.of_bound (hφ n) 1 (.of_forall (hφ1 n))) hT (.const _), fluct_const, add_zero]
-  rw [hsub]
-  refine (norm_fluct_le (hφ1 n) hc).trans (mul_le_mul_of_nonneg_left ?_ zero_le_two)
-  simpa only [m, linStat, linMean_eq_ofReal, trace_aeval_gaussianEnsemble, Complex.ofReal_re,
-    ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs] using hB n
+  refine ⟨M * B, fun n ↦ (norm_pseudoCovariance_le (hφM n)
+    ((hT _).integrable_of_isGaussian _)).trans
+      (mul_le_mul_of_nonneg_left ((le_of_eq ?_).trans (hB n)) hM)⟩
+  refine integral_congr_ae (.of_forall fun g ↦ ?_)
+  simp only [linStat, trace_aeval_gaussianEnsemble, Complex.ofReal_re, integral_complex_ofReal,
+    ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
 
-private theorem exists_forall_norm_fluct_mul_le (hφ1 : ∀ n g, ‖φ n g‖ ≤ 1) (β : ℕ) (p q : ℝ[X]) :
-    ∃ B, ∀ n : ℕ, ‖fluct (φ n) (fun g ↦ (linStat β (n + 1) p g - linMean β (n + 1) p) *
-      (linStat β (n + 1) q g - linMean β (n + 1) q))‖ ≤ B := by
+private theorem exists_forall_norm_pseudoCovariance_mul_le (hφM : ∀ n, ∀ᵐ g ∂γ, ‖φ n g‖ ≤ M)
+    (β : ℕ) (p q : ℝ[X]) :
+    ∃ B, ∀ n : ℕ, ‖pseudoCovariance (φ n) (fun g ↦
+      (linStat β (n + 1) p g - linMean β (n + 1) p) *
+        (linStat β (n + 1) q g - linMean β (n + 1) q)) γ‖ ≤ B := by
   obtain ⟨A, hA⟩ := exists_forall_integral_norm_linStat_sub_sq_le β p
   obtain ⟨B, hB⟩ := exists_forall_integral_norm_linStat_sub_sq_le β q
-  refine ⟨A + B, fun n ↦ ?_⟩
+  have hM : 0 ≤ M := (hφM 0).exists.elim fun _ ↦ (norm_nonneg _).trans
+  refine ⟨M * (A + B), fun n ↦ ?_⟩
   have hc (r : ℝ[X]) :
       (fun g ↦ linStat β (n + 1) r g - linMean β (n + 1) r).HasTemperateGrowth :=
     (hasTemperateGrowth_trace_aeval_gaussianEnsemble r).fun_sub (.const _)
-  have hsq (r : ℝ[X]) : Integrable (fun g ↦ ‖linStat β (n + 1) r g - linMean β (n + 1) r‖ ^ 2)
-      (Measure.pi fun _ ↦ gaussianReal 0 1) :=
+  have hsq (r : ℝ[X]) :
+      Integrable (fun g ↦ ‖linStat β (n + 1) r g - linMean β (n + 1) r‖ ^ 2) γ :=
     ((hc r).memLp_of_isGaussian _ (p := 2) (by simp)).integrable_norm_pow two_ne_zero
-  refine (norm_fluct_le (hφ1 n) ((hc p).fun_mul (hc q))).trans ?_
-  rw [← integral_const_mul]
-  refine (integral_mono (((hc p).fun_mul (hc q)).integrable_of_isGaussian _ |>.norm.const_mul 2)
-    ((hsq p).add (hsq q)) fun g ↦ ?_).trans ?_
-  · simp only [norm_mul, Pi.add_apply]
-    nlinarith [sq_nonneg (‖linStat β (n + 1) p g - linMean β (n + 1) p‖ -
-      ‖linStat β (n + 1) q g - linMean β (n + 1) q‖)]
+  have hprod := ((hc p).fun_mul (hc q)).integrable_of_isGaussian γ
+  refine (norm_pseudoCovariance_le_two_mul (hφM n) hprod).trans ?_
+  rw [mul_comm 2 M, mul_assoc, ← integral_const_mul]
+  refine mul_le_mul_of_nonneg_left ((integral_mono (hprod.norm.const_mul 2)
+    ((hsq p).add (hsq q)) fun g ↦ ?_).trans ?_) hM
+  · simpa only [norm_mul, Pi.add_apply, mul_assoc] using two_mul_le_add_sq
+      ‖linStat β (n + 1) p g - linMean β (n + 1) p‖ ‖linStat β (n + 1) q g - linMean β (n + 1) q‖
   · rw [integral_add' (hsq p) (hsq q)]
     exact add_le_add (hA n) (hB n)
 
@@ -319,11 +254,11 @@ private theorem tendsto_inv_mul_linMean_chebyshevS (β k : ℕ) :
 
 /-- **The law of large numbers for linear statistics, against bounded test functions.** Let `H` be
 the matrix of the Gaussian ensemble of dimension `N = n + 1`, let `φ n` be measurable functions of
-its coordinates with `|φ n| ≤ 1`, and let `σ` be the standard semicircle law. Then
+its coordinates with `|φ n| ≤ M` almost everywhere, and let `σ` be the standard semicircle law. Then
 `E[φ N⁻¹ tr p(H)]` agrees with `(∫ p dσ) E[φ]` up to an error tending to `0`. -/
 theorem tendsto_integral_mul_inv_mul_trace_aeval_sub (β : ℕ) (p : ℝ[X])
     (hφ : ∀ n, AEStronglyMeasurable (φ n) (Measure.pi fun _ ↦ gaussianReal 0 1))
-    (hφ1 : ∀ n g, ‖φ n g‖ ≤ 1) :
+    (hφM : ∀ n, ∀ᵐ g ∂(Measure.pi fun _ ↦ gaussianReal 0 1), ‖φ n g‖ ≤ M) :
     Tendsto (fun n : ℕ ↦
       ∫ g, φ n g * (((n + 1 : ℕ) : ℂ)⁻¹ * (aeval (gaussianEnsemble β (n + 1) g) p).trace)
           ∂(Measure.pi fun _ ↦ gaussianReal 0 1) -
@@ -331,25 +266,29 @@ theorem tendsto_integral_mul_inv_mul_trace_aeval_sub (β : ℕ) (p : ℝ[X])
           ∫ g, φ n g ∂(Measure.pi fun _ ↦ gaussianReal 0 1)) atTop (𝓝 0) := by
   have hN : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_nhds_zero_nat.comp (tendsto_add_atTop_nat 1)
-  have hφ2 : ∀ n : ℕ, ‖∫ g, φ n g ∂(Measure.pi fun _ ↦ gaussianReal 0 1)‖ ≤ 1 := fun n ↦ by
-    simpa using norm_integral_le_of_norm_le_const
-      (μ := Measure.pi fun _ : Fin (n + 1) × Fin (n + 1) ↦ gaussianReal 0 1) (.of_forall (hφ1 n))
+  have hint (n : ℕ) : ‖∫ g, φ n g ∂γ‖ ≤ M := by
+    simpa using norm_integral_le_of_norm_le_const (hφM n)
   have h := (hN.zero_mul_isBoundedUnder_le (isBoundedUnder_of (f := atTop) (r := (· ≤ ·))
-    (exists_forall_norm_fluct_linStat_le hφ hφ1 β p))).add
+    (exists_forall_norm_pseudoCovariance_linStat_le hφM β p))).add
       ((tendsto_inv_mul_linMean_sub β p).zero_mul_isBoundedUnder_le
-        (isBoundedUnder_of (f := atTop) (r := (· ≤ ·)) ⟨1, hφ2⟩))
+        (isBoundedUnder_of (f := atTop) (r := (· ≤ ·)) ⟨M, hint⟩))
   rw [add_zero] at h
+  have hT (n : ℕ) : (linStat β n p).HasTemperateGrowth :=
+    hasTemperateGrowth_trace_aeval_gaussianEnsemble p
   refine h.congr fun n ↦ ?_
-  simp only [fluct, linStat, linMean, mul_left_comm (φ n _), integral_const_mul]
+  rw [pseudoCovariance_eq_sub (.of_bound (hφ n) M (hφM n))
+    ((hT _).memLp_of_isGaussian _ ENNReal.ofNat_ne_top)]
+  simp only [linStat, linMean, mul_left_comm (φ n _), integral_const_mul]
   ring
 
 /-- **The linearized loop equations.** Let `H` be the matrix of the Gaussian ensemble of dimension
-`N = n + 1` and let `φ n` be functions of temperate growth of its coordinates with `|φ n| ≤ 1`.
+`N = n + 1` and let `φ n` be functions of temperate growth of its coordinates with `|φ n| ≤ M`.
 Then the covariance `E[φ (tr Cₖ₊₁(H) - E tr Cₖ₊₁(H))]` agrees up to an error tending to `0` with
 `E[∑ ∂φ tr (E ab Sₖ(H))]`, the sum over the coordinates `ab` of the derivatives of `φ` in the
 direction `ab`, where `E ab = gaussianEnsemble β N (Pi.single ab 1)`. -/
 theorem tendsto_integral_mul_trace_aeval_chebyshevC_sub (β k : ℕ)
-    (hφ : ∀ n, (φ n).HasTemperateGrowth) (hφ1 : ∀ n g, ‖φ n g‖ ≤ 1) :
+    (hφ : ∀ n, (φ n).HasTemperateGrowth)
+    (hφM : ∀ n, ∀ᵐ g ∂(Measure.pi fun _ ↦ gaussianReal 0 1), ‖φ n g‖ ≤ M) :
     Tendsto (fun n : ℕ ↦
       ∫ g, φ n g * ((aeval (gaussianEnsemble β (n + 1) g) (C ℝ (k + 1 : ℕ))).trace -
           ∫ g', (aeval (gaussianEnsemble β (n + 1) g') (C ℝ (k + 1 : ℕ))).trace
@@ -361,11 +300,9 @@ theorem tendsto_integral_mul_trace_aeval_chebyshevC_sub (β k : ℕ)
   have hcov (n : ℕ) (p : ℝ[X]) : ∫ g, φ n g * ((aeval (gaussianEnsemble β (n + 1) g) p).trace -
       ∫ g', (aeval (gaussianEnsemble β (n + 1) g') p).trace
         ∂(Measure.pi fun _ ↦ gaussianReal 0 1)) ∂(Measure.pi fun _ ↦ gaussianReal 0 1) =
-      fluct (φ n) (linStat β (n + 1) p) := by
-    simp only [mul_sub, fluct, linStat]
-    rw [integral_sub (((hφ n).fun_mul
-      (hasTemperateGrowth_trace_aeval_gaussianEnsemble p)).integrable_of_isGaussian _)
-      (((hφ n).integrable_of_isGaussian _).mul_const _), integral_mul_const]
+      pseudoCovariance (φ n) (linStat β (n + 1) p) γ :=
+    (pseudoCovariance_eq_integral_mul_sub (φ n)
+      ((hasTemperateGrowth_trace_aeval_gaussianEnsemble p).integrable_of_isGaussian _)).symm
   simp only [hcov]
   rcases k with _ | k
   · -- The first loop equation is exact.
@@ -375,28 +312,29 @@ theorem tendsto_integral_mul_trace_aeval_chebyshevC_sub (β k : ℕ)
     have hz (g v : Fin (n + 1) × Fin (n + 1) → ℝ) :
         fderiv ℝ (fun _ : Fin (n + 1) × Fin (n + 1) → ℝ ↦ (1 : ℂ)) g v = 0 := by simp
     simp only [one_mul, hz, zero_mul, Finset.sum_const_zero, integral_zero] at h1
-    simpa [fluct, linStat, h1] using h
+    rw [← hcov]
+    simpa [h1] using h
   · have hN : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ)⁻¹) atTop (𝓝 0) :=
       tendsto_inv_atTop_nhds_zero_nat.comp (tendsto_add_atTop_nat 1)
     have hbdd (p : ℝ[X]) := isBoundedUnder_of (f := atTop) (r := (· ≤ ·))
-      (exists_forall_norm_fluct_linStat_le (fun n ↦ (hφ n).1.continuous.aestronglyMeasurable)
-        hφ1 β p)
+      (exists_forall_norm_pseudoCovariance_linStat_le hφM β p)
     have hbdd₂ (p q : ℝ[X]) := isBoundedUnder_of (f := atTop) (r := (· ≤ ·))
-      (exists_forall_norm_fluct_mul_le hφ1 β p q)
+      (exists_forall_norm_pseudoCovariance_mul_le hφM β p q)
     have h₁ (p : ℕ × ℕ) := (tendsto_inv_mul_linMean_chebyshevS β p.1).zero_mul_isBoundedUnder_le
       (hbdd (S ℝ p.2))
     have h₂ (p : ℕ × ℕ) := (tendsto_inv_mul_linMean_chebyshevS β p.2).zero_mul_isBoundedUnder_le
       (hbdd (S ℝ p.1))
     have h₃ (p : ℕ × ℕ) := hN.zero_mul_isBoundedUnder_le (hbdd₂ (S ℝ p.1) (S ℝ p.2))
     have h₄ (p : ℕ × ℕ) : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ)⁻¹ *
-        if β = 1 then fluct (φ n) (linStat β (n + 1) (S ℝ p.1 * S ℝ p.2)) else 0) atTop (𝓝 0) := by
+        if β = 1 then pseudoCovariance (φ n) (linStat β (n + 1) (S ℝ p.1 * S ℝ p.2)) γ else 0)
+          atTop (𝓝 0) := by
       split_ifs
       · exact hN.zero_mul_isBoundedUnder_le (hbdd _)
       · simp
     have h := tendsto_finsetSum (antidiagonal k) fun p _ ↦
       ((h₁ p).add (h₂ p)).add ((h₃ p).add (h₄ p))
     simp only [add_zero, Finset.sum_const_zero, ← mul_add] at h
-    exact h.congr fun n ↦ (fluct_linStat_chebyshevC_add_two (hφ n) k).symm
+    exact h.congr fun n ↦ (pseudoCovariance_linStat_chebyshevC_add_two (hφ n) k).symm
 
 end LinearStatistic
 

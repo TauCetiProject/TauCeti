@@ -76,7 +76,6 @@ theorem HasDerivAt.map_aeval_of_map_mul_comm {F : Type*} [NormedAddCommGroup F] 
         congr 3
         have := mem_range.1 hi
         omega
-      rw [map_sum, sum_congr rfl hterm, sum_const, card_range, derivative_monomial,
-        aeval_monomial, ← Algebra.smul_def, smul_mul_assoc, map_smul, mul_smul,
-        Nat.cast_smul_eq_nsmul]
+      rw [map_sum, sum_congr rfl hterm]
+      simp [derivative_monomial, aeval_monomial, ← Algebra.smul_def, ← nsmul_eq_mul]
     · simp [aeval_monomial, ← Algebra.smul_def]

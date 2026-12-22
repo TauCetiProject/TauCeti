@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
+import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -23,7 +26,8 @@ for `β = 1` and `(ω (i, j) + I ω (j, i)) / √2` otherwise, and its diagonal 
 or `ω (i, i)`.
 
 This file records the joint law of these entries. Distinct entries read disjoint sets of
-coordinates, so they are independent (`TauCeti.Probability.iIndepFun_gaussianWigner`). The upper
+coordinates, so they are independent for every product law of the coordinates
+(`TauCeti.Probability.iIndepFun_gaussianWigner`). For standard Gaussian coordinates the upper
 entries share a centred law with second absolute moment `1`, the diagonal entries share a law, and
 all moments are finite. Limit theorems for Wigner matrices therefore apply to the Gaussian ensembles
 through this file.
@@ -43,31 +47,16 @@ open scoped ENNReal
 
 namespace TauCeti.Probability
 
-/-- The upper entry of the coupled Wigner matrix is a measurable function of its pair of
-coordinates. -/
-@[fun_prop]
-theorem measurable_gaussianWignerUpperEntry (β : ℕ) : Measurable (gaussianWignerUpperEntry β) := by
-  rcases eq_or_ne β 1 with rfl | hβ
-  · simp only [funext gaussianWignerUpperEntry_one]
-    fun_prop
-  · simp only [funext (gaussianWignerUpperEntry_of_ne_one hβ)]
-    fun_prop
+section ProductLaw
 
-/-- The diagonal entry of the coupled Wigner matrix is a measurable function of its coordinate. -/
-@[fun_prop]
-theorem measurable_gaussianWignerDiagEntry (β : ℕ) : Measurable (gaussianWignerDiagEntry β) := by
-  rcases eq_or_ne β 1 with rfl | hβ
-  · simp only [funext gaussianWignerDiagEntry_one]
-    fun_prop
-  · simp only [funext (gaussianWignerDiagEntry_of_ne_one hβ)]
-    fun_prop
+variable (μ : ℕ × ℕ → Measure ℝ) [∀ p, IsProbabilityMeasure (μ p)]
 
 /-- Distinct entries on and above the diagonal of the coupled Wigner matrix read disjoint sets of
-coordinates, so they are independent under the product of standard Gaussians. -/
+coordinates, so they are independent when the coordinates are independent, whatever their laws. -/
 theorem iIndepFun_gaussianWigner (β : ℕ) :
     iIndepFun (fun r : StrictUpper ⊕ ℕ ↦
       Sum.elim (gaussianWignerUpper β) (fun i ω ↦ (gaussianWignerDiag β i ω : ℂ)) r)
-      (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1) := by
+      (Measure.infinitePi μ) := by
   let B : StrictUpper ⊕ ℕ → Set (ℕ × ℕ) :=
     Sum.elim (fun ij ↦ {ij.val, (ij.val.2, ij.val.1)}) (fun i ↦ {(i, i)})
   have hdisj : Pairwise (Function.onFun Disjoint B) := by
@@ -91,31 +80,32 @@ theorem iIndepFun_gaussianWigner (β : ℕ) :
     exact (Complex.measurable_ofReal.comp
       ((measurable_gaussianWignerDiagEntry β).comp (hmem rfl))).comap_le
 
-/-- Each upper entry of the coupled Wigner matrix has the law of `gaussianWignerUpperEntry β` under
-a pair of independent standard Gaussians. -/
+/-- For independent coordinates with laws `μ`, the upper entry at `(i, j)` of the coupled Wigner
+matrix has the law of `gaussianWignerUpperEntry β` under the product of `μ (i, j)` and
+`μ (j, i)`. -/
 theorem identDistrib_gaussianWignerUpper (β : ℕ) (ij : StrictUpper) :
     IdentDistrib (gaussianWignerUpper β ij) (gaussianWignerUpperEntry β)
-      (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1)
-      ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
+      (Measure.infinitePi μ) ((μ ij.val).prod (μ (ij.val.2, ij.val.1))) := by
   have hne : ij.val ≠ (ij.val.2, ij.val.1) := fun h ↦ ij.property.ne (congrArg Prod.fst h)
   have hpair : IdentDistrib (fun ω : ℕ × ℕ → ℝ ↦ (ω ij.val, ω (ij.val.2, ij.val.1))) id
-      (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1)
-      ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
+      (Measure.infinitePi μ) ((μ ij.val).prod (μ (ij.val.2, ij.val.1))) :=
     ⟨by fun_prop, aemeasurable_id, by rw [Measure.infinitePi_map_eval_prod hne, Measure.map_id]⟩
   rw [funext (gaussianWignerUpper_apply β ij)]
   exact hpair.comp (measurable_gaussianWignerUpperEntry β)
 
-/-- Each diagonal entry of the coupled Wigner matrix has the law of `gaussianWignerDiagEntry β`
-under a standard Gaussian. -/
+/-- For independent coordinates with laws `μ`, the diagonal entry at `i` of the coupled Wigner
+matrix has the law of `gaussianWignerDiagEntry β` under `μ (i, i)`. -/
 theorem identDistrib_gaussianWignerDiag (β : ℕ) (i : ℕ) :
     IdentDistrib (gaussianWignerDiag β i) (gaussianWignerDiagEntry β)
-      (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1) (gaussianReal 0 1) := by
+      (Measure.infinitePi μ) (μ (i, i)) := by
   have heval : IdentDistrib (fun ω : ℕ × ℕ → ℝ ↦ ω (i, i)) id
-      (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1) (gaussianReal 0 1) :=
+      (Measure.infinitePi μ) (μ (i, i)) :=
     ⟨(measurable_pi_apply _).aemeasurable, aemeasurable_id,
       by rw [Measure.infinitePi_map_eval, Measure.map_id]⟩
   rw [funext (gaussianWignerDiag_apply β i)]
   exact heval.comp (measurable_gaussianWignerDiagEntry β)
+
+end ProductLaw
 
 /-- The upper entries of the coupled Wigner matrix have finite moments of every order. -/
 theorem memLp_gaussianWignerUpperEntry (β : ℕ) {p : ℝ≥0∞} (hp : p ≠ ∞) :
@@ -132,24 +122,12 @@ theorem memLp_gaussianWignerUpperEntry (β : ℕ) {p : ℝ≥0∞} (hp : p ≠ �
 /-- The upper entries of the coupled Wigner matrix are centred. -/
 theorem integral_gaussianWignerUpperEntry (β : ℕ) :
     ∫ p, gaussianWignerUpperEntry β p ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = 0 := by
-  have h₁ : ∫ p : ℝ × ℝ, (p.1 : ℂ) ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = 0 := by
-    rw [integral_fun_fst (f := fun x : ℝ ↦ (x : ℂ)), integral_complex_ofReal,
-      integral_id_gaussianReal]
-    simp
-  have h₂ : ∫ p : ℝ × ℝ, (p.2 : ℂ) ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = 0 := by
-    rw [integral_fun_snd (f := fun x : ℝ ↦ (x : ℂ)), integral_complex_ofReal,
-      integral_id_gaussianReal]
-    simp
+  refine integral_eq_zero_of_odd (.of_forall fun p ↦ ?_)
   rcases eq_or_ne β 1 with rfl | hβ
-  · simpa only [gaussianWignerUpperEntry_one] using h₁
-  · have hi : Integrable id (gaussianReal 0 1) := (memLp_id_gaussianReal 1).integrable le_rfl
-    have hi₁ : Integrable (fun p : ℝ × ℝ ↦ (p.1 : ℂ))
-        ((gaussianReal 0 1).prod (gaussianReal 0 1)) := (hi.comp_fst _).ofReal
-    have hi₂ : Integrable (fun p : ℝ × ℝ ↦ (p.2 : ℂ))
-        ((gaussianReal 0 1).prod (gaussianReal 0 1)) := (hi.comp_snd _).ofReal
-    simp only [gaussianWignerUpperEntry_of_ne_one hβ]
-    rw [integral_div, integral_add hi₁ (hi₂.const_mul _), integral_const_mul, h₁, h₂]
-    simp
+  · simp
+  · simp only [gaussianWignerUpperEntry_of_ne_one hβ, Prod.fst_neg, Prod.snd_neg,
+      Complex.ofReal_neg]
+    ring
 
 /-- The upper entries of the coupled Wigner matrix have second absolute moment `1`. -/
 theorem integral_norm_gaussianWignerUpperEntry_sq (β : ℕ) :

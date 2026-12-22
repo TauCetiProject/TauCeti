@@ -20,13 +20,11 @@ import TauCeti.Probability.Distributions.Gaussian.Pi
 # Gaussian calculus for functions of temperate growth
 
 A function of temperate growth is smooth, and it and all its derivatives grow at most polynomially.
-Such functions have all moments under a Gaussian measure, so the identities of Gaussian calculus
-hold for them without integrability hypotheses, and the class is stable under sums, products,
-composition and directional derivatives. This file records three facts for a function `f` of
-temperate growth:
+Such functions have all moments under a Gaussian measure
+(`Function.HasTemperateGrowth.memLp_of_isGaussian`), so the identities of Gaussian calculus hold for
+them without integrability hypotheses, and the class is stable under sums, products, composition and
+directional derivatives. This file records two facts for a function `f` of temperate growth:
 
-* `Function.HasTemperateGrowth.memLp_of_isGaussian`: `f` belongs to `Lᵖ(μ)` for every Gaussian
-  measure `μ` and every finite `p`;
 * `Function.HasTemperateGrowth.integral_apply_sub_smul_eq_smul_integral_fderiv_pi_gaussianReal`:
   Gaussian integration by parts, `E[(Xᵢ - mᵢ) f(X)] = vᵢ E[∂ᵢf(X)]` for independent Gaussian
   coordinates with means `mᵢ` and variances `vᵢ`;
@@ -41,30 +39,11 @@ temperate growth:
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal NNReal
+open scoped NNReal
 
 namespace Function.HasTemperateGrowth
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-section IsGaussian
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [CompleteSpace E] [SecondCountableTopology E] {f : E → F}
-
-/-- A function of temperate growth has finite moments of every order under a Gaussian measure. -/
-theorem memLp_of_isGaussian (hf : f.HasTemperateGrowth) (μ : Measure E) [IsGaussian μ] {p : ℝ≥0∞}
-    (hp : p ≠ ∞) : MemLp f p μ := by
-  obtain ⟨k, C, hC⟩ := hf.2 0
-  exact IsGaussian.hasGaussianLaw_id.memLp_comp_of_norm_le
-    hf.1.continuous.aestronglyMeasurable (by simpa using hC) hp
-
-/-- A function of temperate growth is integrable under a Gaussian measure. -/
-theorem integrable_of_isGaussian (hf : f.HasTemperateGrowth) (μ : Measure E) [IsGaussian μ] :
-    Integrable f μ :=
-  memLp_one_iff_integrable.1 (hf.memLp_of_isGaussian μ ENNReal.one_ne_top)
-
-end IsGaussian
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 

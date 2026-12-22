@@ -20,8 +20,8 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Dilated
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.CentralLimitTheorem.SteinEquation
 import TauCeti.Probability.CramerWold
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Pi
-import TauCeti.Probability.Distributions.Gaussian.TemperateGrowth
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Distributions.Semicircle.Chebyshev
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.AsymptoticLoopEquation
@@ -37,9 +37,12 @@ dimension `n + 1`, normalized so that its spectrum fills `[-2, 2]`. For a real p
 distribution, with no normalization, to the centred normal law with variance `(2β)⁻¹ ∑ k aₖ²`
 (`TauCeti.Probability.gaussianEnsemble_linear_statistic_clt`). For several polynomials the
 convergence is joint, with the covariance `(2β)⁻¹ ∑ k aₖ bₖ`
-(`TauCeti.Probability.gaussianEnsemble_linear_statistic_joint_clt`). The rescaled Chebyshev
-polynomials `Cₖ(2 cos θ) = 2 cos kθ` diagonalize this covariance: the limits of their centred
-statistics are independent with variances `2k / β`
+(`TauCeti.Probability.gaussianEnsemble_linear_statistic_joint_clt`). This matrix is positive
+semidefinite (`TauCeti.Probability.posSemidef_sum_chebyshevCoeff_mul_chebyshevCoeff`), and its
+quadratic form at `t` is the variance for the polynomial `∑ t i f i`
+(`TauCeti.Probability.inner_toEuclideanLin_sum_chebyshevCoeff_mul_chebyshevCoeff`). The rescaled
+Chebyshev polynomials `Cₖ(2 cos θ) = 2 cos kθ` diagonalize this covariance: the limits of their
+centred statistics are independent with variances `2k / β`
 (`TauCeti.Probability.tendstoInDistribution_sum_eval_chebyshevC_eigenvalues`).
 
 ## Proof
@@ -99,6 +102,19 @@ private theorem ofReal_centred (p : ℝ[X]) (g : Fin n × Fin n → ℝ) :
   simp only [centred, Complex.ofReal_sub, ← integral_complex_ofReal,
     ofReal_re_trace_aeval_gaussianEnsemble]
 
+/-- The centred statistic is linear in the polynomial, and constant polynomials do not contribute
+to it. -/
+private theorem centred_C_add_sum_smul {κ : Type*} (s : Finset κ) (a : ℝ) (f : κ → ℝ[X])
+    (t : κ → ℝ) (g : Fin n × Fin n → ℝ) :
+    centred β n (Polynomial.C a + ∑ i ∈ s, t i • f i) g = ∑ i ∈ s, t i * centred β n (f i) g := by
+  have hint (i : κ) := ((hasTemperateGrowth_re_trace_aeval_gaussianEnsemble (β := β) (n := n)
+    (f i)).integrable_of_isGaussian (Measure.pi fun _ ↦ gaussianReal 0 1)).const_mul (t i)
+  simp only [centred, map_add, aeval_C, map_sum, map_smul, trace_add, trace_sum, trace_smul,
+    Complex.add_re, Complex.re_sum, Complex.smul_re, smul_eq_mul, mul_sub, sum_sub_distrib]
+  rw [integral_add (integrable_const _) (integrable_finsetSum _ fun i _ ↦ hint i),
+    integral_finsetSum _ fun i _ ↦ hint i]
+  simp only [integral_const_mul, integral_const, probReal_univ, one_smul, add_sub_add_left_eq_sub]
+
 /-- The centred statistic of `p` is a combination of those of the polynomials `Cₖ`. -/
 private theorem ofReal_centred_eq_sum (p : ℝ[X]) {d : ℕ} (hd : p.natDegree ≤ d)
     (g : Fin n × Fin n → ℝ) :
@@ -106,22 +122,8 @@ private theorem ofReal_centred_eq_sum (p : ℝ[X]) {d : ℕ} (hd : p.natDegree �
       ((aeval (gaussianEnsemble β n g) (Chebyshev.C ℝ (k + 1 : ℕ))).trace -
         ∫ g', (aeval (gaussianEnsemble β n g') (Chebyshev.C ℝ (k + 1 : ℕ))).trace
           ∂(Measure.pi fun _ ↦ gaussianReal 0 1)) := by
-  have hexp (g : Fin n × Fin n → ℝ) : (aeval (gaussianEnsemble β n g) p).trace =
-      (algebraMap ℝ (Matrix (Fin n) (Fin n) ℂ) (cosCoeff p 0)).trace +
-        ∑ k ∈ range d, ((cosCoeff p (k + 1) / 2 : ℝ) : ℂ) *
-          (aeval (gaussianEnsemble β n g) (Chebyshev.C ℝ (k + 1 : ℕ))).trace := by
-    conv_lhs => rw [eq_C_add_sum_chebyshevC p hd]
-    simp only [map_add, aeval_C, map_sum, map_smul, trace_add, trace_sum, trace_smul,
-      Complex.real_smul]
-  have hint (k : ℕ) := (hasTemperateGrowth_trace_aeval_gaussianEnsemble (β := β) (n := n)
-    (Chebyshev.C ℝ (k + 1 : ℕ))).integrable_of_isGaussian (Measure.pi fun _ ↦ gaussianReal 0 1)
-  rw [ofReal_centred]
-  simp only [hexp]
-  rw [integral_add (integrable_const _) (integrable_finsetSum _ fun k _ ↦ (hint k).const_mul _),
-    integral_finsetSum _ fun k _ ↦ (hint k).const_mul _]
-  simp only [integral_const_mul, integral_const, probReal_univ, one_smul, mul_sub,
-    sum_sub_distrib]
-  ring
+  conv_lhs => rw [eq_C_add_sum_chebyshevC p hd, centred_C_add_sum_smul]
+  simp only [Complex.ofReal_sum, Complex.ofReal_mul, ofReal_centred]
 
 /-- The derivative term of the loop equations for the test function `exp (i t (F - E F))`, where
 `F = tr p(H)`, is again an expectation of a linear statistic. -/
@@ -158,9 +160,9 @@ private theorem tendsto_integral_cexp_mul_centred_sub (β : ℕ) (p : ℝ[X]) {d
           I * ∫ g, cexp (t * centred β (n + 1) p g * I) ∂(Measure.pi fun _ ↦ gaussianReal 0 1))
       atTop (𝓝 0) := by
   have hφ (n : ℕ) := (hasTemperateGrowth_centred (β := β) (n := n + 1) p).cexp_mul_I t
-  have hφ1 (n : ℕ) (g : Fin (n + 1) × Fin (n + 1) → ℝ) :
-      ‖cexp (t * centred β (n + 1) p g * I)‖ ≤ 1 := by
-    rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I]
+  have hφ1 (n : ℕ) : ∀ᵐ g ∂(Measure.pi fun _ : Fin (n + 1) × Fin (n + 1) ↦ gaussianReal 0 1),
+      ‖cexp (t * centred β (n + 1) p g * I)‖ ≤ 1 :=
+    .of_forall fun g ↦ by rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I]
   have h := tendsto_finsetSum (range d) fun k _ ↦
     ((tendsto_integral_mul_trace_aeval_chebyshevC_sub β k hφ hφ1).add
       ((tendsto_integral_mul_inv_mul_trace_aeval_sub β (derivative p * S ℝ k)
@@ -241,14 +243,10 @@ private theorem tendstoInDistribution_sum_eval_eigenvalues [∀ n, IsProbability
     TendstoInDistribution (fun n ω ↦ centred β (n + 1) p (G n ω)) atTop id P
       (gaussianReal 0 (Real.toNNReal
         ((2 * β : ℝ)⁻¹ * ∑ k ∈ Icc 1 d, (k : ℝ) * cosCoeff p k ^ 2))) := by
-  have hm (n : ℕ) : Measurable (centred β (n + 1) p) :=
-    (hasTemperateGrowth_centred p).1.continuous.measurable
-  refine (tendstoInDistribution_centred hβ p hd).congr_map
-    (fun n ↦ (hm n).comp_aemeasurable (hG n).aemeasurable) aemeasurable_id
-    (.of_forall fun n ↦ ?_) rfl
-  rw [← (hG n).map_eq, AEMeasurable.map_map_of_aemeasurable (hm n).aemeasurable
-    (hG n).aemeasurable]
-  rfl
+  have h := tendstoInDistribution_centred hβ p hd
+  have hl (n : ℕ) := (hasLaw_map (h.forall_aemeasurable n)).fun_comp (hG n)
+  exact h.congr_map (fun n ↦ (hl n).aemeasurable) aemeasurable_id
+    (.of_forall fun n ↦ (hl n).map_eq.symm) rfl
 
 /-- **The central limit theorem for polynomial linear statistics** of the Gaussian orthogonal and
 unitary ensembles. Let `β ∈ {1, 2}` and let `f` be a real polynomial, and write
@@ -278,10 +276,14 @@ theorem gaussianEnsemble_linear_statistic_clt (β : ℕ) (hβ : β = 1 ∨ β = 
 
 section Joint
 
-/-- The limiting covariance matrix is a nonnegative combination of matrices of rank one. -/
-private theorem posSemidef_cosCoeff {ι : Type*} (β : ℕ) (f : ι → ℝ[X]) (d : ℕ) :
+/-- The matrix `(2β)⁻¹ ∑ k aₖ(i) aₖ(j)`, with `aₖ(i)` the coefficient of `cos kθ` in
+`f i (2 cos θ)`, is positive semidefinite. It is the limiting covariance matrix in
+`TauCeti.Probability.gaussianEnsemble_linear_statistic_joint_clt`. -/
+theorem posSemidef_sum_chebyshevCoeff_mul_chebyshevCoeff {ι : Type*} (β : ℕ) (f : ι → ℝ[X])
+    (d : ℕ) :
     (Matrix.of fun i j ↦ (2 * β : ℝ)⁻¹ * ∑ k ∈ Icc 1 d,
-      (k : ℝ) * (cosCoeff (f i) k * cosCoeff (f j) k)).PosSemidef := by
+      (k : ℝ) * (chebyshevCoeff (fun x ↦ (f i).eval (2 * x)) k *
+        chebyshevCoeff (fun x ↦ (f j).eval (2 * x)) k)).PosSemidef := by
   have hβ : 0 ≤ (2 * β : ℝ)⁻¹ := by positivity
   have h := (posSemidef_sum (Icc 1 d) fun k _ ↦ (posSemidef_vecMulVec_self_star
     fun i ↦ cosCoeff (f i) k).smul (Nat.cast_nonneg (α := ℝ) k)).smul hβ
@@ -289,23 +291,18 @@ private theorem posSemidef_cosCoeff {ι : Type*} (β : ℕ) (f : ι → ℝ[X]) 
   ext i j
   simp [Matrix.sum_apply, vecMulVec_apply]
 
-variable {ι : Type*} [Fintype ι]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem centred_sum_smul (f : ι → ℝ[X]) (t : ι → ℝ) (g : Fin n × Fin n → ℝ) :
-    centred β n (∑ i, t i • f i) g = ∑ i, t i * centred β n (f i) g := by
-  simp only [centred, map_sum, map_smul, trace_sum, trace_smul, Complex.re_sum, Complex.smul_re,
-    smul_eq_mul, mul_sub, sum_sub_distrib]
-  rw [integral_finsetSum _ fun i _ ↦ ((hasTemperateGrowth_re_trace_aeval_gaussianEnsemble
-    (f i)).integrable_of_isGaussian _).const_mul (t i)]
-  simp only [integral_const_mul]
-
-variable [DecidableEq ι]
-
-private theorem inner_toEuclideanLin_cosCoeff (β : ℕ) (f : ι → ℝ[X]) (d : ℕ)
+/-- The quadratic form at `t` of the limiting covariance matrix of
+`TauCeti.Probability.gaussianEnsemble_linear_statistic_joint_clt` is the limiting variance
+`(2β)⁻¹ ∑ k aₖ²` for the single polynomial `∑ t i f i`. -/
+theorem inner_toEuclideanLin_sum_chebyshevCoeff_mul_chebyshevCoeff (β : ℕ) (f : ι → ℝ[X]) (d : ℕ)
     (t : EuclideanSpace ℝ ι) :
     ⟪t, (Matrix.of fun i j ↦ (2 * β : ℝ)⁻¹ * ∑ k ∈ Icc 1 d,
-      (k : ℝ) * (cosCoeff (f i) k * cosCoeff (f j) k)).toEuclideanLin t⟫ =
-        (2 * β : ℝ)⁻¹ * ∑ k ∈ Icc 1 d, (k : ℝ) * cosCoeff (∑ i, t i • f i) k ^ 2 := by
+      (k : ℝ) * (chebyshevCoeff (fun x ↦ (f i).eval (2 * x)) k *
+        chebyshevCoeff (fun x ↦ (f j).eval (2 * x)) k)).toEuclideanLin t⟫ =
+      (2 * β : ℝ)⁻¹ * ∑ k ∈ Icc 1 d,
+        (k : ℝ) * chebyshevCoeff (fun x ↦ (∑ i, t i • f i).eval (2 * x)) k ^ 2 := by
   simp only [chebyshevCoeff_eval_two_mul_sum_smul, PiLp.inner_apply, toLpLin_apply, mulVec,
     dotProduct, of_apply, RCLike.inner_apply, conj_trivial, sq, Finset.mul_sum, Finset.sum_mul]
   rw [sum_comm' (t' := univ) (s' := fun _ ↦ Icc 1 d) (by simp)]
@@ -340,12 +337,15 @@ theorem gaussianEnsemble_linear_statistic_joint_clt (β : ℕ) (hβ : β = 1 ∨
     natDegree_sum_le_of_forall_le _ _ fun i _ ↦ (natDegree_smul_le _ _).trans (hd i)
   have hlim := (HasLaw.id (μ := multivariateGaussian 0 (Matrix.of fun i j ↦ (2 * β : ℝ)⁻¹ *
     ∑ k ∈ Icc 1 d, (k : ℝ) * (cosCoeff (f i) k * cosCoeff (f j) k))))
-      |>.inner_multivariateGaussian_toEuclideanLin (posSemidef_cosCoeff β f d) t
-  rw [inner_zero_right, inner_toEuclideanLin_cosCoeff] at hlim
+      |>.inner_multivariateGaussian_toEuclideanLin
+        (posSemidef_sum_chebyshevCoeff_mul_chebyshevCoeff β f d) t
+  rw [inner_zero_right, inner_toEuclideanLin_sum_chebyshevCoeff_mul_chebyshevCoeff] at hlim
   have h := tendstoInDistribution_sum_eval_eigenvalues hβ hG _ hp
   have hX (n : ℕ) (ω : Ω n) : ⟪WithLp.toLp 2 fun i ↦ centred β (n + 1) (f i) (G n ω), t⟫ =
       centred β (n + 1) (∑ i, t i • f i) (G n ω) := by
-    simp [centred_sum_smul, PiLp.inner_apply]
+    have hlin := centred_C_add_sum_smul (β := β) univ 0 f t (G n ω)
+    rw [map_zero, zero_add] at hlin
+    simp [hlin, PiLp.inner_apply]
   simp only [hX]
   refine h.congr_map h.forall_aemeasurable (by fun_prop) (.of_forall fun n ↦ rfl) ?_
   simpa only [real_inner_comm t, Measure.map_id] using hlim.map_eq.symm

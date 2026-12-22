@@ -38,6 +38,7 @@ namespace TauCeti
 
 /-- Since `Cₘ(2 cos θ) = 2 cos mθ`, the only nonzero coefficient of `Cₘ` on `[-2, 2]` is the one of
 index `m`, which is `2`. -/
+@[simp]
 theorem chebyshevCoeff_eval_chebyshevC (m k : ℕ) :
     chebyshevCoeff (fun x ↦ (Chebyshev.C ℝ m).eval (2 * x)) k = if k = m then 2 else 0 := by
   simp only [Chebyshev.C_eval_two_mul]

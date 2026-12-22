@@ -79,11 +79,12 @@ theorem ae_tendsto_eigenvalues₀_zero_and_card_sub_one_gaussianEnsemble_infinit
             ⟨Fintype.card (Fin (n + 1)) - 1, Nat.sub_one_lt Fintype.card_ne_zero⟩)
         atTop (𝓝 (-2)) := by
   have hind : iIndepFun (gaussianWignerUpper β) (Measure.infinitePi fun _ ↦ gaussianReal 0 1) :=
-    (iIndepFun_gaussianWigner β).precomp (g := Sum.inl) Sum.inl_injective
+    (iIndepFun_gaussianWigner (fun _ ↦ gaussianReal 0 1) β).precomp (g := Sum.inl) Sum.inl_injective
   have h := hind.ae_tendsto_eigenvalues₀_zero_and_card_sub_one_wignerMatrix
-    (identDistrib_gaussianWignerUpper β) (memLp_gaussianWignerUpperEntry β (by simp))
-    (integral_gaussianWignerUpperEntry β) (v := 1)
-    (by simpa using integral_norm_gaussianWignerUpperEntry_sq β) (identDistrib_gaussianWignerDiag β)
+    (identDistrib_gaussianWignerUpper (fun _ ↦ gaussianReal 0 1) β)
+    (memLp_gaussianWignerUpperEntry β (by simp)) (integral_gaussianWignerUpperEntry β) (v := 1)
+    (by simpa using integral_norm_gaussianWignerUpperEntry_sq β)
+    (identDistrib_gaussianWignerDiag (fun _ ↦ gaussianReal 0 1) β)
     (memLp_gaussianWignerDiagEntry β (by simp))
   simp only [NNReal.coe_one, Real.sqrt_one, mul_one] at h
   filter_upwards [h] with ω hω

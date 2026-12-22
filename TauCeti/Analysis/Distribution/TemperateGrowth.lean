@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Module.Determinant
@@ -101,6 +102,8 @@ have temperate growth.
 * `Function.HasTemperateGrowth.prod`: finite products of functions of temperate growth.
 * `Function.HasTemperateGrowth.mvPolynomial_eval`: a polynomial expression in functions of
   temperate growth has temperate growth.
+* `Function.HasTemperateGrowth.aeval`: so does a polynomial in one function of temperate growth
+  with values in a normed algebra, which need not be commutative.
 * `Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr`: so does a polynomial in the
   coordinates of a finite basis.
 * `ContinuousLinearEquiv.hasTemperateGrowth_comp_iff`: precomposing with a continuous linear
@@ -299,6 +302,17 @@ theorem mvPolynomial_eval {ι R : Type*} [NormedCommRing R] [NormedAlgebra ℝ R
   | mul_X p i hp =>
     simp only [map_mul, MvPolynomial.eval_X]
     exact hp.fun_mul (hf i)
+
+/-- **A polynomial in a function of temperate growth has temperate growth.** The function may take
+values in a noncommutative normed algebra, such as an algebra of matrices. -/
+theorem aeval {R A : Type*} [CommSemiring R] [NormedRing A] [NormedAlgebra ℝ A] [Algebra R A]
+    {f : E → A} (hf : f.HasTemperateGrowth) (p : Polynomial R) :
+    (fun x ↦ Polynomial.aeval (f x) p).HasTemperateGrowth := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simpa only [map_add] using hp.fun_add hq
+  | monomial k a =>
+    simp only [Polynomial.aeval_monomial]
+    exact (HasTemperateGrowth.const _).fun_mul (hf.fun_pow k)
 
 /-- A polynomial `x ↦ P(b.repr x)` in the coordinates of a finite basis `b` has temperate
 growth. -/

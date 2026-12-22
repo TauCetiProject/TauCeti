@@ -108,6 +108,24 @@ theorem gaussianWignerDiagEntry_of_ne_one (hβ : β ≠ 1) (x : ℝ) :
     gaussianWignerDiagEntry β x = x :=
   ite_eq_right hβ
 
+/-- The above-diagonal entry is a measurable function of its pair of coordinates. -/
+@[fun_prop]
+theorem measurable_gaussianWignerUpperEntry (β : ℕ) : Measurable (gaussianWignerUpperEntry β) := by
+  rcases eq_or_ne β 1 with rfl | hβ
+  · simp only [funext gaussianWignerUpperEntry_one]
+    fun_prop
+  · simp only [funext (gaussianWignerUpperEntry_of_ne_one hβ)]
+    fun_prop
+
+/-- The diagonal entry is a measurable function of its coordinate. -/
+@[fun_prop]
+theorem measurable_gaussianWignerDiagEntry (β : ℕ) : Measurable (gaussianWignerDiagEntry β) := by
+  rcases eq_or_ne β 1 with rfl | hβ
+  · simp only [funext gaussianWignerDiagEntry_one]
+    fun_prop
+  · simp only [funext (gaussianWignerDiagEntry_of_ne_one hβ)]
+    fun_prop
+
 /-- The upper entries of the Wigner matrix whose corners are the Gaussian ensembles of the
 corners of `ω`. -/
 def gaussianWignerUpper (β : ℕ) (ij : StrictUpper) (ω : ℕ × ℕ → ℝ) : ℂ :=

@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Probability.Distributions.Semicircle.LocationScale
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
 import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Pi
-import TauCeti.Probability.Distributions.Gaussian.TemperateGrowth
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Basic
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.WignerCoupling
@@ -42,14 +42,14 @@ namespace TauCeti.Probability
 private theorem tendsto_inv_mul_integral_re_trace_pow_gaussianEnsemble (β k : ℕ) :
     Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ)⁻¹ * ∫ g, (gaussianEnsemble β (n + 1) g ^ k).trace.re
       ∂(Measure.pi fun _ ↦ gaussianReal 0 1)) atTop (𝓝 (∫ x, x ^ k ∂semicircleReal 0 1)) := by
-  have hU (ij : StrictUpper) := identDistrib_gaussianWignerUpper β ij
-  have hD (i : ℕ) := identDistrib_gaussianWignerDiag β i
+  have hU (ij : StrictUpper) := identDistrib_gaussianWignerUpper (fun _ ↦ gaussianReal 0 1) β ij
+  have hD (i : ℕ) := identDistrib_gaussianWignerDiag (fun _ ↦ gaussianReal 0 1) β i
   have hUp := memLp_gaussianWignerUpperEntry β (p := k) (ENNReal.natCast_ne_top _)
   have hDp := memLp_gaussianWignerDiagEntry β (p := k) (ENNReal.natCast_ne_top _)
   set BU := ∫ p, ‖gaussianWignerUpperEntry β p‖ ^ k ∂(gaussianReal 0 1).prod (gaussianReal 0 1)
   set BD := ∫ x, ‖gaussianWignerDiagEntry β x‖ ^ k ∂gaussianReal 0 1
   have h := tendsto_integral_integral_pow_spectralMeasure_wignerMatrix (k := k) (B := max BU BD)
-    (s := 1) (iIndepFun_gaussianWigner β)
+    (s := 1) (iIndepFun_gaussianWigner (fun _ ↦ gaussianReal 0 1) β)
     (fun ij ↦ (hU ij).integral_eq.trans (integral_gaussianWignerUpperEntry β))
     (fun ij ↦ (hU ij).memLp_iff.2 hUp) (fun i ↦ (hD i).memLp_iff.2 hDp)
     (fun ij ↦ (((hU ij).norm.pow (n := k)).integral_eq).trans_le (le_max_left _ _))

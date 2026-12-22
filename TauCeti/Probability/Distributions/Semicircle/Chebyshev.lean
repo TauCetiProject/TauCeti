@@ -66,6 +66,7 @@ theorem integral_semicircleReal_zero_one_eq_integral_cos (f : ℝ → ℝ) :
 
 /-- **The rescaled Chebyshev polynomials of the second kind are orthonormal for the standard
 semicircle law.** -/
+@[simp]
 theorem integral_eval_S_mul_eval_S_semicircleReal (m n : ℕ) :
     ∫ x, (S ℝ m).eval x * (S ℝ n).eval x ∂semicircleReal 0 1 = if m = n then 1 else 0 := by
   rw [integral_semicircleReal_zero_one_eq_integral_cos,
@@ -80,9 +81,11 @@ theorem integral_eval_S_mul_eval_S_semicircleReal (m n : ℕ) :
 
 /-- For the standard semicircle law, `S₀ = 1` has mean one and every other rescaled Chebyshev
 polynomial of the second kind has mean zero. -/
+@[simp]
 theorem integral_eval_S_semicircleReal (n : ℕ) :
     ∫ x, (S ℝ n).eval x ∂semicircleReal 0 1 = if n = 0 then 1 else 0 := by
-  simpa using integral_eval_S_mul_eval_S_semicircleReal n 0
+  simpa only [Nat.cast_zero, S_zero, eval_one, mul_one] using
+    integral_eval_S_mul_eval_S_semicircleReal n 0
 
 /-- The standard semicircle law reads off the coefficients of `p(2 cos θ) = a₀ + ∑ aₖ cos kθ` for a
 real polynomial `p`: `∫ p' Sₖ dσ = (k + 1) aₖ₊₁ / 2`. Here `aₖ` is the Chebyshev coefficient of the

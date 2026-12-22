@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.CentralLimit
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CosPow
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 
 /-!
@@ -52,18 +53,11 @@ example (β : ℕ) (hβ : β = 1 ∨ β = 2)
         ∫ ω', ∑ i, (isHermitian_gaussianEnsemble β (n + 1) (G n ω')).eigenvalues i ^ 2 ∂P n)
       atTop id P (gaussianReal 0 (4 / β : ℝ).toNNReal) := by
   have h := gaussianEnsemble_linear_statistic_clt β hβ (X ^ 2) P G hG
-  have hcos (k : ℤ) := integral_cos_int_mul k
   have hI1 : ∫ θ in (0 : ℝ)..π, (2 * cos θ) ^ 2 * cos (1 * θ) = 0 := by
-    have h (θ : ℝ) : (2 * cos θ) ^ 2 * cos (1 * θ) =
-        3 * cos ((1 : ℤ) * θ) + cos ((3 : ℤ) * θ) := by
-      push_cast
-      rw [cos_three_mul, one_mul]
+    have h (θ : ℝ) : (2 * cos θ) ^ 2 * cos (1 * θ) = 4 * cos θ ^ (2 * 1 + 1) := by
+      rw [one_mul]
       ring
-    simp only [h]
-    rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-      (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul,
-      hcos, hcos]
-    simp
+    simp only [h, intervalIntegral.integral_const_mul, integral_cos_pow_odd, mul_zero]
   have hI2 : ∫ θ in (0 : ℝ)..π, (2 * cos θ) ^ 2 * cos (2 * θ) = π := by
     have h (θ : ℝ) : (2 * cos θ) ^ 2 * cos (2 * θ) =
         2 * cos ((2 : ℤ) * θ) + 2 * cos ((2 : ℤ) * θ) ^ 2 := by
@@ -73,7 +67,8 @@ example (β : ℕ) (hβ : β = 1 ∨ β = 2)
     simp only [h]
     rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
       (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_const_mul, hcos, integral_cos_int_mul_sq two_ne_zero,
+      intervalIntegral.integral_const_mul, integral_cos_int_mul,
+      integral_cos_int_mul_sq two_ne_zero,
       ite_eq_right two_ne_zero]
     ring
   simp only [eval_pow, eval_X, natDegree_X_pow, Finset.sum_Icc_succ_top one_le_two,
