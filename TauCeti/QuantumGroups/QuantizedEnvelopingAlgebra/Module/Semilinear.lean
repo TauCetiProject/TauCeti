@@ -25,6 +25,7 @@ properties.
   preserve this ideal.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_mem_weightSpace_of_semilinear`: such maps preserve the
   weight spaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_smul_of_semilinear`: such maps are semilinear along `τ`.
 
 ## References
 
@@ -44,8 +45,9 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
 
 variable {σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q}
 
-/-- A ring endomorphism of `U` which inverts the `K_y` and `q`, and maps `Eᵢ` and the powers of `Fᵢ`
-into the left ideals they generate, preserves the left ideal which defines `V(λ)`. -/
+/-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K` with
+`τ q = q⁻¹`, and which inverts the `K_y`. If `σ` maps `Eᵢ` and the powers of `Fᵢ` into the left
+ideals they generate, it preserves the left ideal which defines `V(λ)`. -/
 theorem map_mem_span_integrableRelations {τ : K →+* K} (hτ : τ q = q⁻¹)
     (hc : ∀ c, σ (algebraMap K U c) = algebraMap K U (τ c)) (hk : ∀ y, σ (k D q y) = k D q (-y))
     (he : ∀ i, σ (e D q i) ∈ Submodule.span U {e D q i})
@@ -67,6 +69,32 @@ theorem map_mem_span_integrableRelations {τ : K →+* K} (hτ : τ q = q⁻¹)
       exact Submodule.subset_span h
     · exact hle hx (he i)
     · exact hle hx (hf i _)
+
+section Module
+
+variable {M N : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] [AddCommGroup N] [Module K N]
+  [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
+
+/-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K`. A
+map of `U`-modules which is semilinear along `σ` is also semilinear along `τ`. -/
+theorem map_smul_of_semilinear {τ : K →+* K} (hc : ∀ c, σ (algebraMap K U c) = algebraMap K U (τ c))
+    (g : M →ₛₗ[σ] N) (c : K) (m : M) : g (c • m) = τ c • g m := by
+  rw [← algebraMap_smul U c m, LinearMap.map_smulₛₗ, hc, algebraMap_smul]
+
+/-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K` with
+`τ q = q⁻¹`, and which inverts the `K_y`. A map of `U`-modules which is semilinear along `σ`
+preserves the weights. -/
+theorem map_mem_weightSpace_of_semilinear {τ : K →+* K} (hτ : τ q = q⁻¹)
+    (hc : ∀ c, σ (algebraMap K U c) = algebraMap K U (τ c)) (hk : ∀ y, σ (k D q y) = k D q (-y))
+    (g : M →ₛₗ[σ] N) {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu) :
+    g m ∈ weightSpace D q N mu := by
+  refine mem_weightSpace.2 fun y => ?_
+  have h := congrArg g (mem_weightSpace.1 hm (-y))
+  rwa [LinearMap.map_smulₛₗ, hk, neg_neg, map_smul_of_semilinear hc, map_neg, map_zpow₀, hτ,
+    inv_zpow, zpow_neg, inv_inv] at h
+
+end Module
 
 namespace IrreducibleIntegrable
 
@@ -92,6 +120,21 @@ theorem semilinearMap_smul_highestVector (x : U) :
     semilinearMap h (x • highestVector D q lam) = σ x • highestVector D q lam := by
   rw [LinearMap.map_smulₛₗ, semilinearMap_highestVector]
 
+/-- If `σ` is semilinear along an endomorphism `τ` of `K`, so is the map of `V(λ)`. -/
+theorem semilinearMap_smul {τ : K →+* K} (hc : ∀ c, σ (algebraMap K U c) = algebraMap K U (τ c))
+    (c : K) (w : IrreducibleIntegrable D q lam) :
+    semilinearMap h (c • w) = τ c • semilinearMap h w :=
+  map_smul_of_semilinear hc _ c w
+
+/-- If `σ` is semilinear along an endomorphism `τ` of `K` with `τ q = q⁻¹` and inverts the `K_y`,
+the map of `V(λ)` preserves every weight space. -/
+theorem semilinearMap_mem_weightSpace {τ : K →+* K} (hτ : τ q = q⁻¹)
+    (hc : ∀ c, σ (algebraMap K U c) = algebraMap K U (τ c)) (hk : ∀ y, σ (k D q y) = k D q (-y))
+    {mu : X} {w : IrreducibleIntegrable D q lam}
+    (hw : w ∈ weightSpace D q (IrreducibleIntegrable D q lam) mu) :
+    semilinearMap h w ∈ weightSpace D q (IrreducibleIntegrable D q lam) mu :=
+  map_mem_weightSpace_of_semilinear hτ hc hk _ hw
+
 /-- Two maps of `V(λ)` which are semilinear along the same endomorphism of `U` are equal if they
 agree on `u_λ`. -/
 theorem semilinear_ext {g g' : IrreducibleIntegrable D q lam →ₛₗ[σ] IrreducibleIntegrable D q lam}
@@ -107,25 +150,5 @@ theorem semilinearMap_semilinearMap (hσ : Function.Involutive σ)
   rw [semilinearMap_smul_highestVector, semilinearMap_smul_highestVector, hσ]
 
 end IrreducibleIntegrable
-
-section Weight
-
-variable {M N : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
-  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] [AddCommGroup N] [Module K N]
-  [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
-
-/-- A map of `U`-modules which is semilinear along an endomorphism of `U` inverting the `K_y` and
-`q` preserves the weights. -/
-theorem map_mem_weightSpace_of_semilinear {τ : K →+* K} (hτ : τ q = q⁻¹)
-    (hc : ∀ c, σ (algebraMap K U c) = algebraMap K U (τ c)) (hk : ∀ y, σ (k D q y) = k D q (-y))
-    (g : M →ₛₗ[σ] N) {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu) :
-    g m ∈ weightSpace D q N mu := by
-  refine mem_weightSpace.2 fun y => ?_
-  have h := congrArg g (mem_weightSpace.1 hm (-y))
-  rwa [LinearMap.map_smulₛₗ, hk, neg_neg, ← algebraMap_smul U (q ^ D.pairing mu (-y)),
-    LinearMap.map_smulₛₗ, hc, algebraMap_smul, map_neg, map_zpow₀, hτ, inv_zpow, zpow_neg,
-    inv_inv] at h
-
-end Weight
 
 end TauCeti.QuantizedEnvelopingAlgebra
