@@ -27,6 +27,8 @@ torsion part.
   discrete valuation ring with uniformizer `ϖ` is `R ^ n × ∏ i, R ⧸ (ϖ ^ e i)` with all `e i ≥ 1`.
 * `TauCeti.Module.isTorsionFree_iff_isSMulRegular_of_irreducible`: torsion-freeness is detected by
   multiplication by the uniformizer.
+* `TauCeti.Module.torsionOf_le_maximalIdeal_pow_succ`: if `ϖ ^ n • c ≠ 0`, then the annihilator of
+  `c` lies in `𝔪 ^ (n + 1)`.
 -/
 
 public section
@@ -70,6 +72,27 @@ theorem isTorsionFree_iff_isSMulRegular_of_irreducible {ϖ : R} (hϖ : Irreducib
   refine ⟨fun h ↦ IsSMulRegular.of_ne_zero hϖ.ne_zero, fun h ↦ ⟨fun r hr ↦ ?_⟩⟩
   obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hr.ne_zero hϖ
   exact (u.isSMulRegular M).mul (h.pow n)
+
+/-- Over a discrete valuation ring with uniformizer `ϖ`, if `ϖ ^ n • c ≠ 0`, then every element
+killing `c` lies in `𝔪 ^ (n + 1)`. -/
+theorem torsionOf_le_maximalIdeal_pow_succ {ϖ : R} (hϖ : Irreducible ϖ) {c : M} {n : ℕ}
+    (hc : ϖ ^ n • c ≠ 0) : Ideal.torsionOf R M c ≤ IsLocalRing.maximalIdeal R ^ (n + 1) := by
+  intro ρ hρ
+  rw [Ideal.mem_torsionOf_iff] at hρ
+  by_contra hmem
+  have hρ0 : ρ ≠ 0 := by
+    rintro rfl
+    exact hmem (zero_mem _)
+  obtain ⟨j, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hρ0 hϖ
+  -- `ρ = u ϖ ^ j` with `j ≤ n`, so `ϖ ^ n` is a multiple of `ρ` and kills `c`
+  have hj : j ≤ n := by
+    by_contra hj
+    rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hmem
+    exact hmem (Dvd.dvd.mul_left (pow_dvd_pow ϖ (by omega)) _)
+  apply hc
+  calc ϖ ^ n • c = (ϖ ^ (n - j) * ↑u⁻¹) • ((↑u * ϖ ^ j) • c) := by
+        rw [smul_smul, mul_assoc, Units.inv_mul_cancel_left, pow_sub_mul_pow ϖ hj]
+    _ = 0 := by rw [hρ, smul_zero]
 
 end Module
 
