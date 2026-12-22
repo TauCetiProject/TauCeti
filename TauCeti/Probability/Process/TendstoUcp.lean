@@ -50,8 +50,8 @@ index stated below.
   converges almost surely, uniformly on every interval `Iic T`.
 * `TauCeti.TendstoUcp.indist`: under the same assumptions on the time index, limits in ucp of
   processes with values in a normed group are unique up to indistinguishability.
-* `TauCeti.TendstoUcp.stronglyAdapted`: a limit in ucp of processes adapted to a complete filtration
-  is adapted.
+* `TauCeti.TendstoUcp.stronglyAdapted`: for a complete filtration and values in a second-countable
+  seminormed group, a limit in ucp of strongly adapted processes is strongly adapted.
 
 ## References
 
@@ -304,8 +304,8 @@ protected theorem TendstoUcp.indist [NormedAddCommGroup G] {Y : ℕ → ι → �
 
 end Subsequence
 
-/-- A limit uniformly on compacts in probability of processes adapted to a complete filtration is
-adapted, for values in a separable normed group. -/
+/-- For a complete filtration and values in a second-countable seminormed group, a limit uniformly
+on compacts in probability of strongly adapted processes is strongly adapted. -/
 theorem TendstoUcp.stronglyAdapted [SeminormedAddCommGroup G] [SecondCountableTopology G]
     {𝓕 : Filtration ι mΩ} [𝓕.IsComplete P] {Y : ℕ → ι → Ω → G} {Z : ι → Ω → G}
     (h : TendstoUcp P Y Z) (hY : ∀ n, StronglyAdapted 𝓕 (Y n)) : StronglyAdapted 𝓕 Z := by
