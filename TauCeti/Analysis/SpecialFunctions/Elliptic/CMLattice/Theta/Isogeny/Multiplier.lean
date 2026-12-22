@@ -49,8 +49,9 @@ Adapted from `New.CMLattice.expSubst_sub_rescale_mem_of_mem_quadInt`,
 `New.CMLattice.expSubst_sub_rescale_mem`, `New.CMLattice.mul_coeff_two_negLogTheta_mem_valRingCp`
 and `New.CMLattice.sqrt_mul_coeff_two_negLogTheta_mem_valRingCp` in
 `src/Lib/CM/Integrality/LogTheta.lean` of leanprover-community/riemann-hypothesis (commit
-`bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC). There they are stated over `ℂ_[p]`, for
-the integers of `ℚ(√-d)` and the closure `New.normPairClosure d`; here over any ultrametric normed
+`bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC), which descends from grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0). There they are stated over `ℂ_[p]`, for the
+integers of `ℚ(√-d)` and the closure `New.normPairClosure d`; here over any ultrametric normed
 field, for all multipliers of the lattice, with the power `Θ ^ (-s)` of `PowerSeries.powOf` in
 place of `exp (s g)`, and with `g''(0)` written as `℘(t) + s₂`.
 -/

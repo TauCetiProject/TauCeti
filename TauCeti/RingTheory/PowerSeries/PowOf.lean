@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
 import TauCeti.Algebra.Module.Rat
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
-import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Formal powers of power series with constant coefficient one
@@ -44,8 +43,6 @@ except `powOf_zero`.
   `f ^ (-a) f ^ a = 1` and `f ^ (a b) = (f ^ a) ^ b`.
 * `PowerSeries.one_powOf`, `PowerSeries.mul_powOf`: `1 ^ a = 1` and `(f g) ^ a = f ^ a g ^ a`.
 * `PowerSeries.derivative_powOf`: `f D(f ^ a) = a f ^ a D f`.
-* `PowerSeries.coeff_one_logOf`, `PowerSeries.coeff_two_logOf`: `log f` has the linear
-  coefficient of `f`, and also its quadratic coefficient if `f` has no linear term.
 * `PowerSeries.subst_powOf`: `(f ^ a) (g) = (f (g)) ^ a` for substitutable `g`.
 * `PowerSeries.map_powOf`: powers commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_powOf_one_add_X`: Newton's binomial series, the coefficients of
@@ -121,20 +118,6 @@ theorem powOf_zero (f : A⟦X⟧) : powOf f 0 = 1 := by
 @[simp]
 theorem powOf_one {f : A⟦X⟧} (hf : constantCoeff f = 1) : powOf f 1 = f := by
   simpa [powOf_def] using subst_exp_logOf hf
-
-/-- The series `log f` has the same linear coefficient as `f`. -/
-theorem coeff_one_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) :
-    coeff 1 (logOf f) = coeff 1 f := by
-  conv_rhs => rw [← subst_exp_logOf hf]
-  rw [coeff_one_subst (by simp [constantCoeff_logOf hf]), coeff_exp]
-  simp
-
-/-- If `f` has no linear term, `log f` has the same quadratic coefficient as `f`. -/
-theorem coeff_two_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (hf₁ : coeff 1 f = 0) :
-    coeff 2 (logOf f) = coeff 2 f := by
-  conv_rhs => rw [← subst_exp_logOf hf]
-  rw [coeff_two_subst (by simp [constantCoeff_logOf hf]), coeff_exp, coeff_exp]
-  simp [coeff_one_logOf hf, hf₁]
 
 /-- `1 ^ a = 1`. -/
 @[simp]
