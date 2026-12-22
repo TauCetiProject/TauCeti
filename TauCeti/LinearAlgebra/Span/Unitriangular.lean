@@ -35,7 +35,8 @@ namespace TauCeti.Submodule
 passing to smaller rank spans the same submodule through `x` and through `z` when every `z i` with
 `i ∈ s` is `x i` plus a combination of the `x j` of smaller rank. -/
 theorem span_image_eq_span_image_of_sub_mem_span_image_apply_lt {R M ι α : Type*} [Ring R]
-    [AddCommGroup M] [Module R M] [Preorder α] [WellFoundedLT α] (f : ι → α) {x z : ι → M} {s : Set ι}
+    [AddCommGroup M] [Module R M] [Preorder α] [WellFoundedLT α] (f : ι → α) {x z : ι → M}
+    {s : Set ι}
     (h : ∀ i ∈ s, z i - x i ∈ _root_.Submodule.span R (x '' {j | f j < f i}))
     (hs : ∀ i ∈ s, ∀ j, f j < f i → j ∈ s) :
     _root_.Submodule.span R (z '' s) = _root_.Submodule.span R (x '' s) := by
