@@ -53,23 +53,24 @@ theorem jordanHolderMultiplicity_eq (M S : ModuleCat.{v} R) [IsNoetherian R M] [
   -- Transport `t` to the subobjects along the order isomorphism with the submodules.
   let s : CompositionSeries (Subobject M) :=
     t.map ⟨M.subobjectModule.symm, fun h ↦ (apply_covBy_apply_iff M.subobjectModule.symm).2 h⟩
-  -- By definition of `RelSeries.map`, `s` has the length of `t`, so an index of one is one of the
-  -- other.
-  have hs (j) : LinearMap.range (s j).arrow.hom = t j := by
-    rw [← subobjectModule_apply]
-    -- `j` is an index of `s` and of `t`.
-    exact (congrArg M.subobjectModule (RelSeries.map_apply t _ j)).trans
-      (M.subobjectModule.apply_symm_apply (t j))
+  have hlen : s.length = t.length := RelSeries.map_length t _
+  have hs (j : Fin (s.length + 1)) :
+      LinearMap.range (s j).arrow.hom = t (Fin.cast (congrArg (· + 1) hlen) j) := by
+    rw [← subobjectModule_apply, ← M.subobjectModule.apply_symm_apply (t _)]
+    -- `RelSeries.map_apply` is stated at an index of `t`, here the one that `j` corresponds to
+    exact congrArg M.subobjectModule (RelSeries.map_apply t _ (Fin.cast (congrArg (· + 1) hlen) j))
   rw [← Subobject.compositionMultiplicity_eq_jordanHolderMultiplicity s (by simp [s, hb])
     (by simp [s, ht]), ← TauCeti.compositionMultiplicity_eq_jordanHolderMultiplicity t hb ht,
     Subobject.compositionMultiplicity_def, TauCeti.compositionMultiplicity_def]
-  refine Nat.card_congr (Equiv.subtypeEquivRight fun i ↦ ?_)
-  let e := cokernelIsoQuotientOfInjective (Subobject.ofLE (s i.castSucc) (s i.succ) (s.step i).le)
-    (s i.succ).arrow ((ModuleCat.mono_iff_injective _).1 inferInstance) (hs i.succ)
-    (by rw [Subobject.ofLE_arrow, hs])
+  -- An index `i` of `s` is the index `Fin.cast hlen i` of `t`.
+  refine Nat.card_congr ((finCongr hlen).subtypeEquiv fun i ↦ ?_)
+  let e := cokernelIsoQuotientOfInjective (S := t (finCongr hlen i).succ)
+    (T := t (finCongr hlen i).castSucc) (Subobject.ofLE (s i.castSucc) (s i.succ) (s.step i).le)
+    (s i.succ).arrow ((ModuleCat.mono_iff_injective _).1 inferInstance)
+    (by rw [hs, finCongr_apply, Fin.cast_succ_eq])
+    (by rw [Subobject.ofLE_arrow, hs, finCongr_apply, Fin.cast_castSucc])
   refine Subobject.isCompositionFactorAt_iff.trans
-    (.trans ?_ (TauCeti.isCompositionFactorAt_iff (s := t) (i := i)).symm)
-  -- Again `i` is an index of `s` and of `t`.
+    (.trans ?_ TauCeti.isCompositionFactorAt_iff.symm)
   exact ⟨fun ⟨f⟩ ↦ ⟨(e.symm ≪≫ f).toLinearEquiv⟩, fun ⟨f⟩ ↦ ⟨e ≪≫ f.toModuleIso⟩⟩
 
 end ModuleCat
