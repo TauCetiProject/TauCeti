@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Cartier
 
 import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.Algebra.CharP.Quotient
+import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.LinearAlgebra.SModEq.Basic
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Dvd
@@ -150,20 +150,22 @@ theorem frobeniusSubst_eq_expand [hp : Fact p.Prime] {S : Type*} [CommRing S]
 Frobenius of `R ⧸ p` is the identity, then `φ g` is congruent to `g ^ p` modulo `p`. -/
 theorem natCast_dvd_pow_sub_frobeniusSubst [Fact p.Prime] (hF : ∀ r : R, (p : R) ∣ r ^ p - r)
     (g : R⟦X⟧) : (p : R⟦X⟧) ∣ g ^ p - frobeniusSubst R p g := by
-  by_cases hu : IsUnit (p : R)
-  · exact (map_natCast (C (R := R)) p ▸ hu.map C).dvd
-  have := CharP.quotient R p (mem_nonunits_iff.mpr hu)
-  have hfrob : frobenius (R ⧸ Ideal.span {(p : R)}) p = RingHom.id _ := by
-    ext r
-    simpa [frobenius_def, ← map_pow, Ideal.Quotient.eq, Ideal.mem_span_singleton] using hF r
-  -- Modulo `p`, `φ` is the expansion by `p`, which is the `p`-th power map on series with
-  -- coefficients fixed by Frobenius.
-  have hφ : map (Ideal.Quotient.mk (Ideal.span {(p : R)})) (frobeniusSubst R p g) =
-      map (Ideal.Quotient.mk _) g ^ p := by
-    rw [map_frobeniusSubst, frobeniusSubst_eq_expand p (CharP.cast_eq_zero _ p),
-      ← map_frobenius_expand p (Fact.out : p.Prime).ne_zero]
-    simp [hfrob]
-  rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_pow, hφ, sub_self]
+  have hp := (Fact.out : p.Prime).ne_zero
+  -- `g ^ p ≡ expand p g`, the Frobenius congruence for the identity of `R`.
+  have h₁ : (p : R⟦X⟧) ∣ g ^ p - expand p hp g := by
+    have h := MvPowerSeries.natCast_dvd_pow_sub_expand_map (σ := Unit) 1 (φ := RingHom.id R)
+      (fun a ↦ by simpa [dvd_sub_comm] using hF a) g
+    simp only [pow_one, MvPowerSeries.map_id, RingHom.id_apply] at h
+    -- `PowerSeries.expand` is by definition `MvPowerSeries.expand` in one variable.
+    exact h
+  -- Modulo `p`, `φ` is the expansion by `p`.
+  have hpS : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
+    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.mem_span_singleton_self _
+  have h₂ : (p : R⟦X⟧) ∣ expand p hp g - frobeniusSubst R p g := by
+    rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_frobeniusSubst,
+      frobeniusSubst_eq_expand p hpS, map_expand, sub_self]
+  simpa using dvd_add h₁ h₂
 
 /-! ### The Frobenius scalar algebra -/
 
