@@ -5,26 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Analysis.PDE.Wave.Operator
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.ParametricIntegral.ConeSupport
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.ODE.KatoInequality
-import TauCeti.MeasureTheory.Integral.ClosedBallJensen
+import TauCeti.MeasureTheory.Integral.Average.Rpow.ClosedBall
 
 /-!
 # Kato's blow-up theorem for `waveOp u ≥ A |u|^q` (strict range)
 
-On a finite-dimensional real inner product space `E` of dimension `d`, let `u : ℝ → E → ℝ` be a
-jointly `C²` function satisfying `A |u|^q ≤ waveOp u` (with `A > 0` and `q > 1`) for all `t > 0`,
-which vanishes outside the cone `{‖x‖ ≤ R + t}` for `t ≥ 0`. If `∫ timeDeriv u 0 x dx > 0` and
-`(d - 1)(q - 1) < 2`, no such global solution exists. In one space dimension the condition holds
-for every `q > 1`. The equality case `waveOp u = |u|^q` follows by taking `A = 1`.
+On a finite-dimensional real inner product space `E` of dimension `d`, let `u : ℝ → E → ℝ` be
+jointly `C²` on `U × E` for an open set `U ⊇ [0, ∞)` and satisfy `A |u|^q ≤ waveOp u` (with
+`A > 0` and `q > 1`) for all `t > 0`, vanishing outside the cone `{‖x‖ ≤ R + t}` for `t ≥ 0`. If
+`∫ timeDeriv u 0 x dx > 0` and `(d - 1)(q - 1) < 2`, no such global solution exists. In one space
+dimension the condition holds for every `q > 1`. The equality case `waveOp u = |u|^q` follows by
+taking `A = 1`.
 
 This module formalizes the strict (non-endpoint) range `(d - 1)(q - 1) < 2`; the critical
 endpoint `q = (d + 1)/(d - 1)` included in Kato's Theorem and Lemma 2 is not covered here.
@@ -47,8 +50,8 @@ Let `F(t) = ∫ u(t, x) dx`, `P(t) = ∫ timeDeriv u t x dx` and `Q(t) = ∫ ∂
 fixed compact balls containing the supports, differentiation under the integral sign
 (`TauCeti.hasDerivAt_integral_of_cone_support`) gives `F' = P` and `P' = Q`. Since `∫ Δu(t) = 0`,
 integrating `A |u|^q ≤ waveOp u` yields `A ∫ |u|^q ≤ Q`, so `Q ≥ 0`, `P ≥ P(0) > 0` and `F` grows
-at least linearly (`TauCeti.add_mul_sub_le_of_hasDerivAt_nonneg`). Jensen's inequality on the
-closed ball of radius `R + t` (`TauCeti.mul_norm_integral_rpow_le_integral_norm_rpow`) gives
+at least linearly (`TauCeti.add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg`). Jensen's inequality
+on the closed ball of radius `R + t` (`TauCeti.mul_norm_integral_rpow_le_integral_norm_rpow`) gives
 `Q(t) ≥ C (R + t)^(-d(q - 1)) F(t)^q` with `C = A * μ.real (ball 0 1) ^ (1 - q)`. The exponent
 `k = d(q - 1)` lies below `q + 1` exactly when `(d - 1)(q - 1) < 2`, contradicting Kato's
 ordinary differential inequality (`TauCeti.not_forall_mul_rpow_le_of_linear_growth`).
@@ -59,10 +62,10 @@ Adapted from `not_global_cauchy_solution` of PDEAtlas (https://github.com/lean-d
 commit `3109340`, `PDE/Hyperbolic/NonlinearWave/SmallData/` (`Mass.lean`, `Growth.lean`,
 `Inequality.lean`, `Nonexistence.lean`), Apache-2.0. The ordinary differential inequality and
 Jensen's inequality on a closed ball are factored into `TauCeti.Analysis.ODE.KatoInequality` and
-`TauCeti.MeasureTheory.Integral.ClosedBallJensen`. PDEAtlas works on `ℝ^(n + 1)` with Lebesgue
-measure and coordinate derivatives; here space is any finite-dimensional inner product space with
-any additive Haar measure, the solution satisfies the inequality `A * |u|^q ≤ waveOp u`, and the
-radius `R` may have any sign.
+`TauCeti.MeasureTheory.Integral.Average.Rpow.ClosedBall`. PDEAtlas works on `ℝ^(n + 1)` with
+Lebesgue measure and coordinate derivatives; here space is any finite-dimensional inner product
+space with any additive Haar measure, the solution satisfies the inequality `A * |u|^q ≤ waveOp u`,
+and the radius `R` may have any sign.
 
 ## References
 
@@ -88,33 +91,36 @@ section Blowup
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
-/-- For a jointly `C²` function supported in the forward cone `{‖x‖ ≤ R + s}` (`s ≥ 0`)
-satisfying `A |u|^q ≤ waveOp u` at time `t ≥ 0`, integrating removes the Laplacian and gives
-`A ∫ |u(t)|^q ≤ ∫ ∂ₜ²u(t)`. -/
-private theorem mul_integral_abs_rpow_le {u : ℝ → E → ℝ} (hu : ContDiff ℝ 2 (uncurry u))
-    {A q R t : ℝ} (hq : 0 < q) (ht : 0 ≤ t)
-    (hs : ∀ s, 0 ≤ s → ∀ x, R + s < ‖x‖ → u s x = 0)
+/-- For a function jointly `C²` on `U ×ˢ univ` (with `U` open) and supported in the forward cone
+`{‖x‖ ≤ R + s}` (`s ≥ 0`) satisfying `A |u|^q ≤ waveOp u` at time `t ∈ U` with `t ≥ 0`, integrating
+removes the Laplacian and gives `A ∫ |u(t)|^q ≤ ∫ ∂ₜ²u(t)`. -/
+private theorem mul_integral_abs_rpow_le {u : ℝ → E → ℝ} {U : Set ℝ} (hU : IsOpen U)
+    (hu : ContDiffOn ℝ 2 (uncurry u) (U ×ˢ univ)) {A q R t : ℝ} (hq : 0 < q) (ht : 0 ≤ t)
+    (htU : t ∈ U) (hs : ∀ s, 0 ≤ s → ∀ x, R + s < ‖x‖ → u s x = 0)
     (hwave : ∀ x, A * |u t x| ^ q ≤ waveOp u t x) :
     A * ∫ x, |u t x| ^ q ∂μ ≤ ∫ x, deriv (fun s ↦ timeDeriv u s x) t ∂μ := by
   have hc : HasCompactSupport (u t) :=
     HasCompactSupport.intro (isCompact_closedBall (0 : E) (R + t))
       fun x hx ↦ hs t ht x (not_le.1 (mt mem_closedBall_zero_iff.2 hx))
-  have hut := hu.uncurry_left t
+  have hU_at (x : E) : ContDiffAt ℝ 2 (uncurry u) (t, x) :=
+    hu.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨htU, mem_univ x⟩)
+  have hut : ContDiff ℝ 2 (u t) := contDiff_iff_contDiffAt.2 fun x ↦ (hU_at x).uncurry_left
   have hΔ : Integrable (Δ (u t)) μ :=
     hut.continuous_laplacian.integrable_of_hasCompactSupport hc.laplacian
   have hpow : Integrable (fun x ↦ |u t x| ^ q) μ :=
     (hut.continuous.abs.rpow_const fun _ ↦ Or.inr hq.le).integrable_of_hasCompactSupport
       (hc.comp_left (g := fun y : ℝ ↦ |y| ^ q) (by simp [Real.zero_rpow hq.ne']))
-  have hu₁ : ContDiff ℝ 1 (uncurry fun s x ↦ deriv (fun r ↦ u r x) s) :=
-    contDiff_iff_contDiffAt.2 fun _ ↦ hu.contDiffAt.contDiffAt_deriv_fst (m := 1) (by norm_num)
-  have hu₂ : ContDiff ℝ 0 (uncurry fun s x ↦ deriv (fun r ↦ deriv (fun v ↦ u v x) r) s) :=
-    contDiff_iff_contDiffAt.2 fun _ ↦ hu₁.contDiffAt.contDiffAt_deriv_fst (m := 0) (by simp)
+  have hu₂ : Continuous fun x ↦ deriv (fun r ↦ deriv (fun v ↦ u v x) r) t :=
+    continuous_iff_continuousAt.2 fun x ↦
+      (ContDiffAt.uncurry_left (f := fun s y ↦ deriv (fun r ↦ deriv (fun v ↦ u v y) r) s)
+        (((hU_at x).contDiffAt_deriv_fst (m := 1) (by norm_num)).contDiffAt_deriv_fst (m := 0)
+          (by simp))).continuousAt
   have hs₂ : ∀ s, 0 ≤ s → ∀ x, R + s < ‖x‖ → deriv (fun r ↦ deriv (fun v ↦ u v x) r) s = 0 :=
     fun s hs' x hx ↦ deriv_eq_zero_of_cone_support
       (fun r hr y hy ↦ deriv_eq_zero_of_cone_support hs hr hy) hs' hx
   have hutt : Integrable (fun x ↦ deriv (fun s ↦ timeDeriv u s x) t) μ := by
     simp only [timeDeriv_def]
-    exact (hu₂.uncurry_left t).continuous.integrable_of_hasCompactSupport
+    exact hu₂.integrable_of_hasCompactSupport
       (HasCompactSupport.intro (isCompact_closedBall (0 : E) (R + t))
         fun x hx ↦ hs₂ t ht x (not_le.1 (mt mem_closedBall_zero_iff.2 hx)))
   calc A * ∫ x, |u t x| ^ q ∂μ
@@ -129,33 +135,37 @@ private theorem mul_integral_abs_rpow_le {u : ℝ → E → ℝ} (hu : ContDiff 
           linarith
 
 /-- The non-endpoint case of Kato's blow-up theorem for a positive radius. -/
-private theorem not_forall_mul_abs_rpow_le_waveOp_of_pos {u : ℝ → E → ℝ}
-    (hu : ContDiff ℝ 2 (uncurry u)) {A q R : ℝ} (hA : 0 < A) (hR : 0 < R) (hq : 1 < q)
+private theorem not_forall_mul_abs_rpow_le_waveOp_of_pos {u : ℝ → E → ℝ} {U : Set ℝ}
+    (hU : IsOpen U) (hU0 : Ici 0 ⊆ U) (hu : ContDiffOn ℝ 2 (uncurry u) (U ×ˢ univ))
+    {A q R : ℝ} (hA : 0 < A) (hR : 0 < R) (hq : 1 < q)
     (hcrit : ((finrank ℝ E : ℝ) - 1) * (q - 1) < 2)
     (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → u t x = 0)
     (hg : 0 < ∫ x, timeDeriv u 0 x ∂μ) :
     ¬ ∀ t, 0 < t → ∀ x, A * |u t x| ^ q ≤ waveOp u t x := by
   intro hwave
-  have hu₁ : ContDiff ℝ 1 (uncurry fun s x ↦ deriv (fun r ↦ u r x) s) :=
-    contDiff_iff_contDiffAt.2 fun _ ↦ hu.contDiffAt.contDiffAt_deriv_fst (m := 1) (by norm_num)
+  have hu₁ : ContDiffOn ℝ 1 (uncurry fun s x ↦ deriv (fun r ↦ u r x) s) (U ×ˢ univ) := fun p hp ↦
+    ((hu.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨hp.1, mem_univ p.2⟩)).contDiffAt_deriv_fst
+      (m := 1) (by norm_num)).contDiffWithinAt
   have hs₁ : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → deriv (fun r ↦ u r x) t = 0 :=
     fun t ht x hx ↦ deriv_eq_zero_of_cone_support hs ht hx
   set F : ℝ → ℝ := fun t ↦ ∫ x, u t x ∂μ
   set P : ℝ → ℝ := fun t ↦ ∫ x, deriv (fun r ↦ u r x) t ∂μ
   set Q : ℝ → ℝ := fun t ↦ ∫ x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t ∂μ
   have hF (t : ℝ) (ht : 0 < t) : HasDerivAt F (P t) t :=
-    hasDerivAt_integral_of_cone_support (hu.of_le one_le_two) hs ht
+    hasDerivAt_integral_of_cone_support ht (hU.mem_nhds (hU0 ht.le)) (hu.of_le one_le_two) hs
   have hP (t : ℝ) (ht : 0 < t) : HasDerivAt P (Q t) t :=
-    hasDerivAt_integral_of_cone_support hu₁ hs₁ ht
+    hasDerivAt_integral_of_cone_support ht (hU.mem_nhds (hU0 ht.le)) hu₁ hs₁
   have hQ_ge (t : ℝ) (ht : 0 < t) : A * ∫ x, |u t x| ^ q ∂μ ≤ Q t := by
     simpa only [Q, timeDeriv_def] using
-      mul_integral_abs_rpow_le hu (by linarith) ht.le hs (hwave t ht)
+      mul_integral_abs_rpow_le hU hu (by linarith) ht.le (hU0 ht.le) hs (hwave t ht)
   have hQ (t : ℝ) (ht : 0 < t) : 0 ≤ Q t :=
     (mul_nonneg hA.le (integral_nonneg fun _ ↦ by positivity)).trans (hQ_ge t ht)
   have hFlin (t : ℝ) (ht : 0 ≤ t) : F 0 + P 0 * t ≤ F t := by
-    simpa only [sub_zero] using add_mul_sub_le_of_hasDerivAt_nonneg ht
-      (continuousOn_integral_of_cone_support hu.continuous hs t)
-      (continuousOn_integral_of_cone_support hu₁.continuous hs₁ t)
+    have hsub : Icc 0 t ×ˢ (univ : Set E) ⊆ U ×ˢ univ :=
+      prod_mono (Icc_subset_Ici_self.trans hU0) Subset.rfl
+    simpa only [sub_zero] using add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg ht
+      (continuousOn_integral_of_cone_support (hu.continuousOn.mono hsub) hs)
+      (continuousOn_integral_of_cone_support (hu₁.continuousOn.mono hsub) hs₁)
       (fun s hs' ↦ hF s hs'.1) (fun s hs' ↦ hP s hs'.1) (fun s hs' ↦ hQ s hs'.1)
   have hH : 0 < P 0 := by simpa only [P, timeDeriv_def] using hg
   let a : ℝ := max 1 (R + 2 * |F 0| / P 0)
@@ -173,8 +183,8 @@ private theorem not_forall_mul_abs_rpow_le_waveOp_of_pos {u : ℝ → E → ℝ}
   have ht₀ : 0 < t := by linarith
   have hFt : 0 < F t := (mul_pos (half_pos hH) (by linarith)).trans_le (hlin t ht)
   have hfp : IntegrableOn (fun x ↦ ‖u t x‖ ^ q) (closedBall (0 : E) (R + t)) μ :=
-    ((hu.uncurry_left t).continuous.norm.rpow_const fun _ ↦ Or.inr (by linarith)).continuousOn
-      |>.integrableOn_compact (isCompact_closedBall _ _)
+    ((continuousOn_univ.1 (hu.continuousOn.uncurry_left t (hU0 ht₀.le))).norm.rpow_const
+      fun _ ↦ Or.inr (by linarith)).continuousOn.integrableOn_compact (isCompact_closedBall _ _)
   have hj := mul_norm_integral_rpow_le_integral_norm_rpow (μ := μ) (x₀ := 0) hq.le hfp
     (ae_of_all _ fun x hx ↦ hs t ht₀.le x (not_le.1 (mt mem_closedBall_zero_iff.2 hx)))
   simp only [Real.norm_eq_abs] at hj
@@ -183,54 +193,60 @@ private theorem not_forall_mul_abs_rpow_le_waveOp_of_pos {u : ℝ → E → ℝ}
 
 /-- **Kato's blow-up theorem (strict range `(d - 1)(q - 1) < 2`, inequality form).** On a
 finite-dimensional real inner product space `E` of dimension `d`, let `A > 0` and `q > 1` with
-`(d - 1)(q - 1) < 2`. A jointly `C²` function `u : ℝ → E → ℝ` that vanishes outside the forward
-cone `{‖x‖ ≤ R + t}` for `t ≥ 0` and has `∫ timeDeriv u 0 x dx > 0` cannot satisfy
-`A * |u t x| ^ q ≤ waveOp u t x` at all positive times. The integral is against any additive Haar
-measure on `E`. This covers the non-endpoint case of Kato's Theorem; the critical endpoint
-`q = (d + 1)/(d - 1)` is not covered here. -/
-theorem not_forall_mul_abs_rpow_le_waveOp {u : ℝ → E → ℝ} (hu : ContDiff ℝ 2 (uncurry u))
+`(d - 1)(q - 1) < 2`. A function `u : ℝ → E → ℝ` jointly `C²` on `U ×ˢ univ` for an open set
+`U ⊇ [0, ∞)` that vanishes outside the forward cone `{‖x‖ ≤ R + t}` for `t ≥ 0` and has
+`∫ timeDeriv u 0 x dx > 0` cannot satisfy `A * |u t x| ^ q ≤ waveOp u t x` at all positive times.
+The integral is against any additive Haar measure on `E`. This covers the non-endpoint case of
+Kato's Theorem; the critical endpoint `q = (d + 1)/(d - 1)` is not covered here. -/
+theorem not_forall_mul_abs_rpow_le_waveOp {u : ℝ → E → ℝ} {U : Set ℝ} (hU : IsOpen U)
+    (hU0 : Ici 0 ⊆ U) (hu : ContDiffOn ℝ 2 (uncurry u) (U ×ˢ univ))
     {A q R : ℝ} (hA : 0 < A) (hq : 1 < q) (hcrit : ((finrank ℝ E : ℝ) - 1) * (q - 1) < 2)
     (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → u t x = 0)
     (hg : 0 < ∫ x, timeDeriv u 0 x ∂μ) :
     ¬ ∀ t, 0 < t → ∀ x, A * |u t x| ^ q ≤ waveOp u t x :=
-  not_forall_mul_abs_rpow_le_waveOp_of_pos hu hA (lt_max_of_lt_right one_pos) hq hcrit
+  not_forall_mul_abs_rpow_le_waveOp_of_pos hU hU0 hu hA (lt_max_of_lt_right one_pos) hq hcrit
     (fun t ht x hx ↦ hs t ht x (by linarith [le_max_left R 1])) hg
 
 /-- **Kato's blow-up theorem (strict range `(d - 1)(q - 1) < 2`).** On a finite-dimensional real
-inner product space `E` of dimension `d`, let `q > 1` with `(d - 1)(q - 1) < 2`. A jointly `C²`
-function `u : ℝ → E → ℝ` that vanishes outside the forward cone `{‖x‖ ≤ R + t}` for `t ≥ 0` and
-has `∫ timeDeriv u 0 x dx > 0` does not solve `waveOp u = |u|^q` at all positive times. The
-integral is against any additive Haar measure on `E`. This covers the non-endpoint case of Kato's
-Theorem; the critical endpoint `q = (d + 1)/(d - 1)` is not covered here. -/
-theorem not_forall_waveOp_eq_abs_rpow {u : ℝ → E → ℝ} (hu : ContDiff ℝ 2 (uncurry u)) {q R : ℝ}
+inner product space `E` of dimension `d`, let `q > 1` with `(d - 1)(q - 1) < 2`. A function
+`u : ℝ → E → ℝ` jointly `C²` on `U ×ˢ univ` for an open set `U ⊇ [0, ∞)` that vanishes outside the
+forward cone `{‖x‖ ≤ R + t}` for `t ≥ 0` and has `∫ timeDeriv u 0 x dx > 0` does not solve
+`waveOp u = |u|^q` at all positive times. The integral is against any additive Haar measure on `E`.
+This covers the non-endpoint case of Kato's Theorem; the critical endpoint `q = (d + 1)/(d - 1)` is
+not covered here. -/
+theorem not_forall_waveOp_eq_abs_rpow {u : ℝ → E → ℝ} {U : Set ℝ} (hU : IsOpen U)
+    (hU0 : Ici 0 ⊆ U) (hu : ContDiffOn ℝ 2 (uncurry u) (U ×ˢ univ)) {q R : ℝ}
     (hq : 1 < q) (hcrit : ((finrank ℝ E : ℝ) - 1) * (q - 1) < 2)
     (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → u t x = 0)
     (hg : 0 < ∫ x, timeDeriv u 0 x ∂μ) :
     ¬ ∀ t, 0 < t → ∀ x, waveOp u t x = |u t x| ^ q :=
-  fun h ↦ not_forall_mul_abs_rpow_le_waveOp hu one_pos hq hcrit hs hg
+  fun h ↦ not_forall_mul_abs_rpow_le_waveOp hU hU0 hu one_pos hq hcrit hs hg
     fun t ht x ↦ by rw [one_mul, h t ht x]
 
 /-- **Kato's blow-up theorem in one space dimension (inequality form).** If `E` has dimension one,
-`A > 0` and `q > 1`, a jointly `C²` function `u : ℝ → E → ℝ` that vanishes outside the forward
-cone `{‖x‖ ≤ R + t}` for `t ≥ 0` and has `∫ timeDeriv u 0 x dx > 0` cannot satisfy
-`A * |u t x| ^ q ≤ waveOp u t x` at all positive times. -/
+`A > 0` and `q > 1`, a function `u : ℝ → E → ℝ` jointly `C²` on `U ×ˢ univ` for an open set
+`U ⊇ [0, ∞)` that vanishes outside the forward cone `{‖x‖ ≤ R + t}` for `t ≥ 0` and has
+`∫ timeDeriv u 0 x dx > 0` cannot satisfy `A * |u t x| ^ q ≤ waveOp u t x` at all positive
+times. -/
 theorem not_forall_mul_abs_rpow_le_waveOp_of_finrank_eq_one (hE : finrank ℝ E = 1)
-    {u : ℝ → E → ℝ} (hu : ContDiff ℝ 2 (uncurry u)) {A q R : ℝ} (hA : 0 < A) (hq : 1 < q)
+    {u : ℝ → E → ℝ} {U : Set ℝ} (hU : IsOpen U) (hU0 : Ici 0 ⊆ U)
+    (hu : ContDiffOn ℝ 2 (uncurry u) (U ×ˢ univ)) {A q R : ℝ} (hA : 0 < A) (hq : 1 < q)
     (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → u t x = 0)
     (hg : 0 < ∫ x, timeDeriv u 0 x ∂μ) :
     ¬ ∀ t, 0 < t → ∀ x, A * |u t x| ^ q ≤ waveOp u t x :=
-  not_forall_mul_abs_rpow_le_waveOp hu hA hq (by simp [hE]) hs hg
+  not_forall_mul_abs_rpow_le_waveOp hU hU0 hu hA hq (by simp [hE]) hs hg
 
 /-- **Kato's blow-up theorem in one space dimension.** If `E` has dimension one and `q > 1`, a
-jointly `C²` function `u : ℝ → E → ℝ` that vanishes outside the forward cone `{‖x‖ ≤ R + t}`
-for `t ≥ 0` and has `∫ timeDeriv u 0 x dx > 0` does not solve `waveOp u = |u|^q` at all positive
-times. -/
+function `u : ℝ → E → ℝ` jointly `C²` on `U ×ˢ univ` for an open set `U ⊇ [0, ∞)` that vanishes
+outside the forward cone `{‖x‖ ≤ R + t}` for `t ≥ 0` and has `∫ timeDeriv u 0 x dx > 0` does not
+solve `waveOp u = |u|^q` at all positive times. -/
 theorem not_forall_waveOp_eq_abs_rpow_of_finrank_eq_one (hE : finrank ℝ E = 1) {u : ℝ → E → ℝ}
-    (hu : ContDiff ℝ 2 (uncurry u)) {q R : ℝ} (hq : 1 < q)
+    {U : Set ℝ} (hU : IsOpen U) (hU0 : Ici 0 ⊆ U) (hu : ContDiffOn ℝ 2 (uncurry u) (U ×ˢ univ))
+    {q R : ℝ} (hq : 1 < q)
     (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → u t x = 0)
     (hg : 0 < ∫ x, timeDeriv u 0 x ∂μ) :
     ¬ ∀ t, 0 < t → ∀ x, waveOp u t x = |u t x| ^ q :=
-  not_forall_waveOp_eq_abs_rpow hu hq (by simp [hE]) hs hg
+  not_forall_waveOp_eq_abs_rpow hU hU0 hu hq (by simp [hE]) hs hg
 
 end Blowup
 

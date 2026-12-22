@@ -10,10 +10,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
-import Mathlib.Analysis.Convex.Integral
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Jensen's inequality on a closed ball for an additive Haar measure
@@ -62,26 +61,6 @@ private theorem mul_norm_integral_rpow_le_of_ae_zero {E F : Type*}
     simpa only [Pi.zero_apply, integral_zero] using integral_congr_ae hae
   rw [h1, h2, norm_zero, Real.zero_rpow hq0, mul_zero]
 
-/-- If `‖f‖ ^ q` is integrable on a set of finite measure and `1 ≤ q`, then `‖f‖` is integrable
-there. -/
-private theorem integrableOn_norm_of_rpow {E F : Type*} [MeasurableSpace E] {μ : Measure E}
-    [NormedAddCommGroup F] {s : Set E} {f : E → F} {q : ℝ} (hq : 1 ≤ q) (hs : μ s ≠ ⊤)
-    (hfp : IntegrableOn (fun x ↦ ‖f x‖ ^ q) s μ) : IntegrableOn (fun x ↦ ‖f x‖) s μ := by
-  have hq0 : 0 < q := by linarith
-  refine Integrable.mono' (g := fun x ↦ 1 + ‖f x‖ ^ q)
-    ((integrableOn_const hs).add hfp) ?_ (ae_of_all _ fun x ↦ ?_)
-  · have heq : (fun x ↦ ‖f x‖) = fun x ↦ (‖f x‖ ^ q) ^ q⁻¹ :=
-      funext fun x ↦ (Real.rpow_rpow_inv (norm_nonneg _) hq0.ne').symm
-    rw [heq]
-    exact (continuous_id.rpow_const fun _ ↦ Or.inr (inv_nonneg.2 hq0.le)).comp_aestronglyMeasurable
-      hfp.aestronglyMeasurable
-  · rw [Real.norm_of_nonneg (norm_nonneg _)]
-    rcases le_total ‖f x‖ 1 with h | h
-    · linarith [Real.rpow_nonneg (norm_nonneg (f x)) q]
-    · have := Real.rpow_le_rpow_of_exponent_le h hq
-      rw [Real.rpow_one] at this
-      linarith
-
 /-- The positive-radius case of `mul_norm_integral_rpow_le_integral_norm_rpow`. -/
 private theorem mul_norm_integral_rpow_le_of_pos {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -96,10 +75,7 @@ private theorem mul_norm_integral_rpow_le_of_pos {E F : Type*}
   have hμ0 : μ (closedBall x₀ r) ≠ 0 := (measure_closedBall_pos μ _ hr).ne'
   have hμ : μ (closedBall x₀ r) ≠ ⊤ := (isCompact_closedBall x₀ r).measure_lt_top.ne
   have hV : 0 < μ.real (closedBall x₀ r) := ENNReal.toReal_pos hμ0 hμ
-  have hgc : Continuous fun y : ℝ ↦ y ^ q := continuous_id.rpow_const fun _ ↦ Or.inr hq0.le
-  have hj := (convexOn_rpow hq).map_set_average_le (μ := μ) (t := closedBall x₀ r)
-    (f := fun x ↦ ‖f x‖) hgc.continuousOn isClosed_Ici hμ0 hμ
-    (ae_of_all _ fun x ↦ norm_nonneg (f x)) (integrableOn_norm_of_rpow hq hμ hfp) hfp
+  have hj := rpow_setAverage_norm_le_setAverage_norm_rpow (μ := μ) (s := closedBall x₀ r) hq hfp
   simp only [setAverage_eq, smul_eq_mul] at hj
   rw [setIntegral_eq_integral_of_ae_compl_eq_zero (hs.mono fun x hx h ↦ by simp [hx h]),
     setIntegral_eq_integral_of_ae_compl_eq_zero (hs.mono fun x hx h ↦ by
@@ -143,22 +119,11 @@ theorem mul_norm_integral_rpow_le_integral_norm_rpow {E F : Type*}
     exact hx (by simp [closedBall_eq_empty.2 hr])
   · rcases subsingleton_or_nontrivial E with hE | hE
     · have hdim : finrank ℝ E = 0 := Module.finrank_zero_of_subsingleton
-      have hball : ball (0 : E) 1 = univ := eq_univ_of_forall fun x ↦ by
-        simp [Subsingleton.elim x 0]
-      have hfconst : f = fun _ ↦ f 0 := funext fun x ↦ congrArg f (Subsingleton.elim x 0)
-      have hV : 0 < μ.real (ball (0 : E) 1) :=
-        ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
-      have hnorm : ‖∫ x, f x ∂μ‖ ≤ μ.real (ball (0 : E) 1) * ‖f 0‖ := by
-        refine (norm_integral_le_integral_norm f).trans_eq ?_
-        rw [hfconst, integral_const, smul_eq_mul, ← hball]
-      rw [hdim, Nat.cast_zero, zero_mul, neg_zero, Real.rpow_zero, mul_one]
-      calc μ.real (ball (0 : E) 1) ^ (1 - q) * ‖∫ x, f x ∂μ‖ ^ q
-          ≤ μ.real (ball (0 : E) 1) ^ (1 - q) * (μ.real (ball (0 : E) 1) * ‖f 0‖) ^ q := by
-            gcongr
-        _ = μ.real (ball (0 : E) 1) * ‖f 0‖ ^ q := by
-            rw [Real.mul_rpow measureReal_nonneg (norm_nonneg _), ← mul_assoc,
-              ← Real.rpow_add hV, show 1 - q + q = 1 by ring, Real.rpow_one]
-        _ = ∫ x, ‖f x‖ ^ q ∂μ := by rw [hfconst, integral_const, smul_eq_mul, ← hball]
+      have hball : closedBall x₀ 1 = closedBall x₀ 0 := by
+        ext x
+        simp [Subsingleton.elim x x₀]
+      simpa [hdim] using
+        mul_norm_integral_rpow_le_of_pos (x₀ := x₀) (r := 1) one_pos hq (hball ▸ hfp) (hball ▸ hs)
     · have hnull : μ (closedBall x₀ 0) = 0 := by
         rw [Measure.addHaar_closedBall μ x₀ le_rfl, zero_pow Module.finrank_pos.ne',
           ENNReal.ofReal_zero, zero_mul]

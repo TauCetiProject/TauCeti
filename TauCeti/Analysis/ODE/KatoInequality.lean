@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -24,8 +25,6 @@ and `k < q + 1`. The critical endpoint `k = q + 1` of Kato's Lemma 2 is not cove
 
 * `TauCeti.not_forall_mul_rpow_le_of_linear_growth`: the strict (non-endpoint) range `k < q + 1`
   of Kato's ordinary differential inequality, without assuming `P ≥ 0`, `k ≥ 0` or `R + a > 0`.
-* `TauCeti.add_mul_sub_le_of_hasDerivAt_nonneg`: if `F' = P` and `P' = Q ≥ 0` on `(a, t)` with
-  `F`, `P` continuous on `[a, t]` and `a ≤ t`, then `F(a) + P(a) (t - a) ≤ F(t)`.
 
 ## The argument
 
@@ -81,9 +80,7 @@ private theorem sq_add_mul_le_sq {F P Q : ℝ → ℝ} {C R a k q t : ℝ} (hC :
     field_simp
     ring
   have hmono : MonotoneOn (fun s ↦ P s ^ 2 - A * F s ^ (q + 1)) (Icc a t) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc a t)
-      (fun s hs ↦ (hE s hs).continuousAt.continuousWithinAt)
-      (fun s hs ↦ (hE s (interior_subset hs)).hasDerivWithinAt) fun s hs ↦ ?_
+    refine monotoneOn_of_hasDerivAt_nonneg (convex_Icc a t) hE fun s hs ↦ ?_
     have hs' := interior_subset hs
     rw [interior_Icc] at hs
     have hw : (R + t) ^ (-k) ≤ (R + s) ^ (-k) :=
@@ -219,9 +216,7 @@ theorem not_forall_mul_rpow_le_of_linear_growth {F P Q : ℝ → ℝ} {C R a k q
     (Real.rpow_nonneg (by linarith) _)) (Real.rpow_nonneg (hpos t ht).le _)).trans
       (hineq t (ha.trans ht))
   have hPmono : MonotoneOn P (Ici a₁) :=
-    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici a₁)
-      (fun t ht ↦ (hP t (ha.trans ht)).continuousAt.continuousWithinAt)
-      (fun t ht ↦ (hP t (ha.trans (interior_subset ht))).hasDerivWithinAt)
+    monotoneOn_of_hasDerivAt_nonneg (convex_Ici a₁) (fun t ht ↦ hP t (ha.trans ht))
       fun t ht ↦ hQ t (interior_subset ht)
   obtain ⟨b, hb, hPb⟩ := exists_le_and_nonneg hδ (fun t ht ↦ hF t (ha.trans ht))
     fun t ht ↦ hlin t (ha.trans ht)
@@ -242,31 +237,5 @@ theorem not_forall_mul_rpow_le_of_linear_growth {F P Q : ℝ → ℝ} {C R a k q
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
     (Real.rpow_le_rpow (by linarith) (by linarith) (by linarith)) hC.le)
     (Real.rpow_nonneg (hpos t (hb.trans ht)).le _)
-
-/-- If `F' = P` and `P' = Q ≥ 0` on `(a, t)`, and `F`, `P` are continuous on `[a, t]` with
-`a ≤ t`, then `F(a) + P(a) (t - a) ≤ F(t)`. -/
-theorem add_mul_sub_le_of_hasDerivAt_nonneg {F P Q : ℝ → ℝ} {a t : ℝ} (hat : a ≤ t)
-    (hFc : ContinuousOn F (Icc a t)) (hPc : ContinuousOn P (Icc a t))
-    (hF : ∀ s ∈ Ioo a t, HasDerivAt F (P s) s) (hP : ∀ s ∈ Ioo a t, HasDerivAt P (Q s) s)
-    (hQ : ∀ s ∈ Ioo a t, 0 ≤ Q s) :
-    F a + P a * (t - a) ≤ F t := by
-  have hPmono : MonotoneOn P (Icc a t) :=
-    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc a t) hPc
-      (fun s hs ↦ by
-        rw [interior_Icc] at hs
-        exact (hP s hs).hasDerivWithinAt)
-      (fun s hs ↦ by
-        rw [interior_Icc] at hs
-        exact hQ s hs)
-  have h := (convex_Icc a t).mul_sub_le_image_sub_of_le_deriv hFc
-    (fun s hs ↦ by
-      rw [interior_Icc] at hs
-      exact (hF s hs).differentiableAt.differentiableWithinAt)
-    (fun s hs ↦ by
-      rw [interior_Icc] at hs
-      rw [(hF s hs).deriv]
-      exact hPmono (left_mem_Icc.2 hat) (Ioo_subset_Icc_self hs) hs.1.le)
-    a (left_mem_Icc.2 hat) t (right_mem_Icc.2 hat) hat
-  linarith
 
 end TauCeti

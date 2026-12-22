@@ -51,6 +51,8 @@ equating it with a derivative value, and covers `u = v`.
   `[l, r]` is the derivative of `f` within `[l, r]` at some point of `[l, r]`.
 * `TauCeti.sub_le_of_hasDerivAt_deriv_le`: an upper second-derivative bound controls
   the increase over an interval `[a, b]` when the initial derivative vanishes.
+* `TauCeti.add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg`: if `F' = P` and `P' = Q ≥ 0` on
+  `(a, t)` with `F`, `P` continuous on `[a, t]` and `a ≤ t`, then `F(a) + P(a) (t - a) ≤ F(t)`.
 * `TauCeti.exists_hasDerivAt_add_sub_two_mul_eq`: the mean value theorem for second differences.
 * `TauCeti.abs_add_sub_two_mul_add_le`: a second derivative bounded by `M` on `(a, b]` bounds the
   second differences `K (x + h) - 2 K x + K (x - h)` on `[a, b]` by `M h²`.
@@ -119,6 +121,32 @@ theorem sub_le_of_hasDerivAt_deriv_le {G G' G'' : ℝ → ℝ} {M a b : ℝ} (ha
   have := h2 ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab
   simp only [sub_self, mul_zero, zero_sub] at this
   linarith [sq (b - a)]
+
+/-- If `F' = P` and `P' = Q ≥ 0` on `(a, t)`, and `F`, `P` are continuous on `[a, t]` with
+`a ≤ t`, then `F(a) + P(a) (t - a) ≤ F(t)`. -/
+theorem add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg {F P Q : ℝ → ℝ} {a t : ℝ} (hat : a ≤ t)
+    (hFc : ContinuousOn F (Icc a t)) (hPc : ContinuousOn P (Icc a t))
+    (hF : ∀ s ∈ Ioo a t, HasDerivAt F (P s) s) (hP : ∀ s ∈ Ioo a t, HasDerivAt P (Q s) s)
+    (hQ : ∀ s ∈ Ioo a t, 0 ≤ Q s) :
+    F a + P a * (t - a) ≤ F t := by
+  have hPmono : MonotoneOn P (Icc a t) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc a t) hPc
+      (fun s hs ↦ by
+        rw [interior_Icc] at hs
+        exact (hP s hs).hasDerivWithinAt)
+      (fun s hs ↦ by
+        rw [interior_Icc] at hs
+        exact hQ s hs)
+  have h := (convex_Icc a t).mul_sub_le_image_sub_of_le_deriv hFc
+    (fun s hs ↦ by
+      rw [interior_Icc] at hs
+      exact (hF s hs).differentiableAt.differentiableWithinAt)
+    (fun s hs ↦ by
+      rw [interior_Icc] at hs
+      rw [(hF s hs).deriv]
+      exact hPmono (left_mem_Icc.2 hat) (Ioo_subset_Icc_self hs) hs.1.le)
+    a (left_mem_Icc.2 hat) t (right_mem_Icc.2 hat) hat
+  linarith
 
 /-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, positive on the
 interior of `D`, is strictly monotone on `D`. -/

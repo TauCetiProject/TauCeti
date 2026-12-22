@@ -17,16 +17,18 @@ import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 
 Let `w : ℝ → E → F` vanish outside the forward cone `{‖x‖ ≤ R + t}` for all `t ≥ 0`. Then its
 time derivative vanishes outside the same cone, its spatial integral is continuous on `[0, T]`
-when `w` is jointly continuous, and when `w` is jointly `C¹` the integral has derivative at every
-positive time equal to the integral of its time derivative.
+when `w` is jointly continuous on `[0, T] × E`, and when `w` is jointly `C¹` on `U × E` for a
+neighbourhood `U` of a positive time `t₀` the integral has derivative at `t₀` equal to the
+integral of its time derivative.
 
 ## Main statements
 
 * `TauCeti.deriv_eq_zero_of_cone_support`: the time derivative vanishes outside the forward cone.
-* `TauCeti.hasDerivAt_integral_of_cone_support`: differentiation under the integral sign at
-  positive times for a jointly `C¹` function supported in a forward cone.
+* `TauCeti.hasDerivAt_integral_of_cone_support`: differentiation under the integral sign at a
+  positive time `t₀` for a function jointly `C¹` on `U × E` (`U ∈ 𝓝 t₀`) supported in a forward
+  cone.
 * `TauCeti.continuousOn_integral_of_cone_support`: continuity of the spatial integral on `[0, T]`
-  for a jointly continuous function supported in a forward cone.
+  for a function jointly continuous on `[0, T] × E` supported in a forward cone.
 -/
 
 public section
@@ -50,38 +52,48 @@ theorem deriv_eq_zero_of_cone_support {E F : Type*} [Norm E]
       hs s (ht.trans hs'.1) x (by linarith [hs'.2])) (hs t ht x hx)).deriv_eq_zero
     (uniqueDiffOn_Ici t t self_mem_Ici)
 
-/-- The spatial integral of a jointly `C¹` function supported in a forward cone `{‖x‖ ≤ R + t}`
-(`t ≥ 0`) has derivative equal to the integral of its time derivative at every positive time. -/
+/-- The spatial integral of a function supported in a forward cone `{‖x‖ ≤ R + t}` (`t ≥ 0`) that
+is jointly `C¹` on `U ×ˢ univ` for a neighbourhood `U` of a positive time `t₀` has derivative equal
+to the integral of its time derivative at `t₀`. -/
 theorem hasDerivAt_integral_of_cone_support {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
     [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
     [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {w : ℝ → E → F} {R : ℝ} (hw : ContDiff ℝ 1 (uncurry w))
-    (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → w t x = 0) {t₀ : ℝ} (ht₀ : 0 < t₀) :
+    {w : ℝ → E → F} {U : Set ℝ} {R t₀ : ℝ} (ht₀ : 0 < t₀) (hU : U ∈ 𝓝 t₀)
+    (hw : ContDiffOn ℝ 1 (uncurry w) (U ×ˢ univ))
+    (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → w t x = 0) :
     HasDerivAt (fun t ↦ ∫ x, w t x ∂μ) (∫ x, deriv (fun s ↦ w s x) t₀ ∂μ) t₀ := by
-  have hsupp : ∀ t ∈ Ioo 0 (t₀ + 1), ∀ x ∉ closedBall (0 : E) (R + (t₀ + 1)), w t x = 0 :=
-    fun t ht x hx ↦ hs t ht.1.le x ((by linarith [ht.2] : R + t < R + (t₀ + 1)).trans
+  let V : Set ℝ := interior U ∩ Ioo 0 (t₀ + 1)
+  have hVopen : IsOpen V := isOpen_interior.inter isOpen_Ioo
+  have hV : V ∈ 𝓝 t₀ := hVopen.mem_nhds ⟨mem_interior_iff_mem_nhds.2 hU, ht₀, by linarith⟩
+  have hw_at (t : ℝ) (ht : t ∈ V) (x : E) : ContDiffAt ℝ 1 (uncurry w) (t, x) :=
+    hw.contDiffAt (Filter.mem_of_superset ((hVopen.prod isOpen_univ).mem_nhds ⟨ht, mem_univ x⟩)
+      (prod_mono (inter_subset_left.trans interior_subset) Subset.rfl))
+  have hsupp : ∀ t ∈ V, ∀ x ∉ closedBall (0 : E) (R + (t₀ + 1)), w t x = 0 :=
+    fun t ht x hx ↦ hs t ht.2.1.le x ((by linarith [ht.2.2] : R + t < R + (t₀ + 1)).trans
       (not_le.1 (mt mem_closedBall_zero_iff.2 hx)))
-  have hderiv_cont : Continuous (uncurry fun t x ↦ deriv (fun s ↦ w s x) t) :=
-    (contDiff_iff_contDiffAt.2 fun _ ↦ hw.contDiffAt.contDiffAt_deriv_fst (m := 0)
-      (by simp)).continuous
-  exact hasDerivAt_integral_of_compact_support (Ioo_mem_nhds ht₀ (by linarith))
-    (isCompact_closedBall _ _) (fun t _ ↦ (hw.uncurry_left t).continuous)
-    hderiv_cont.continuousOn
-    (fun t _ x ↦ ((hw.comp (contDiff_prodMk_left x)).differentiable one_ne_zero t).hasDerivAt)
+  have hderiv_cont : ContinuousOn (uncurry fun t x ↦ deriv (fun s ↦ w s x) t) (V ×ˢ univ) :=
+    fun p hp ↦ ((hw_at p.1 hp.1 p.2).contDiffAt_deriv_fst (m := 0) (by simp))
+      |>.continuousAt.continuousWithinAt
+  exact hasDerivAt_integral_of_compact_support hV (isCompact_closedBall _ _)
+    (fun t ht ↦ continuous_iff_continuousAt.2 fun x ↦ (hw_at t ht x).uncurry_left.continuousAt)
+    hderiv_cont
+    (fun t ht x ↦ (ContDiffAt.comp (g := uncurry w) (f := fun s : ℝ ↦ (s, x)) t
+      (hw_at t ht x) (contDiff_prodMk_left x).contDiffAt
+      |>.differentiableAt one_ne_zero).hasDerivAt)
     hsupp
 
-/-- The spatial integral of a jointly continuous function supported in a forward cone
-`{‖x‖ ≤ R + t}` (`t ≥ 0`) is continuous on `[0, T]`. -/
+/-- The spatial integral of a function supported in a forward cone `{‖x‖ ≤ R + t}` (`t ≥ 0`) that
+is jointly continuous on `[0, T] ×ˢ univ` is continuous on `[0, T]`. -/
 theorem continuousOn_integral_of_cone_support {E F : Type*}
     [SeminormedAddCommGroup E] [ProperSpace E]
     [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
     [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {w : ℝ → E → F} {R : ℝ} (hw : Continuous (uncurry w))
-    (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → w t x = 0) (T : ℝ) :
+    {w : ℝ → E → F} {R T : ℝ} (hw : ContinuousOn (uncurry w) (Icc 0 T ×ˢ univ))
+    (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → w t x = 0) :
     ContinuousOn (fun t ↦ ∫ x, w t x ∂μ) (Icc 0 T) :=
   continuousOn_integral_of_compact_support (isCompact_closedBall (0 : E) (R + T))
-    hw.continuousOn fun t x ht hx ↦ hs t ht.1 x
+    hw fun t x ht hx ↦ hs t ht.1 x
       ((by linarith [ht.2] : R + t ≤ R + T).trans_lt
         (not_le.1 (mt mem_closedBall_zero_iff.2 hx)))
 
