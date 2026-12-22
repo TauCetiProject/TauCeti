@@ -54,29 +54,28 @@ universe u v
 
 variable {K : Type u} [Field K] [NumberField K] (Ē : HermitianBundle.{u, v} K)
 
-/-- For submodules `F` and `G` of `Ē`, the submodule `G ⊓ F` has the same degree as a sub-bundle of
-the sub-bundle on `F` and as a sub-bundle of `Ē`. -/
-theorem degree_ofSubmodule_submoduleOf (F G : Submodule (𝓞 K) Ē) :
-    ((Ē.ofSubmodule F).ofSubmodule (G.submoduleOf F)).degree =
-      (Ē.ofSubmodule (G ⊓ F)).degree := by
-  rw [(Ē.isometryEquivOfSubmoduleMap F (G.submoduleOf F)).degree_eq,
-    Submodule.map_subtype_submoduleOf]
-
 /-- **Supermodularity of the degree**: if `F ⧸ (F ⊓ G)` is torsion-free, then
 `deg^(F) + deg^(G) ≤ deg^(F ⊓ G) + deg^(F ⊔ G)`. -/
 theorem degree_ofSubmodule_add_le (F G : Submodule (𝓞 K) Ē)
     [htf : Module.IsTorsionFree (𝓞 K) (F ⧸ G.submoduleOf F)] :
     (Ē.ofSubmodule F).degree + (Ē.ofSubmodule G).degree ≤
       (Ē.ofSubmodule (F ⊓ G)).degree + (Ē.ofSubmodule (F ⊔ G)).degree := by
+  have hN : G.submoduleOf F =
+      (G.submoduleOf (F ⊔ G)).comap (Submodule.inclusion le_sup_left) := by
+    rw [Submodule.submoduleOf, Submodule.submoduleOf, ← Submodule.comap_comp,
+      Submodule.subtype_comp_inclusion]
+  have htop : LinearMap.range (Submodule.inclusion (le_sup_left : F ≤ F ⊔ G)) ⊔
+      G.submoduleOf (F ⊔ G) = ⊤ := by
+    rw [Submodule.range_inclusion]
+    exact (Submodule.submoduleOf_sup_of_le le_sup_left le_sup_right).symm.trans
+      (Submodule.submoduleOf_self _)
+  let e := (Submodule.quotEquivOfEq _ _ hN).trans (LinearMap.quotientComapEquivOfSupEqTop _ _ htop)
   let φ : (F ⧸ G.submoduleOf F) →ₗ[𝓞 K] (↥(F ⊔ G) ⧸ G.submoduleOf (F ⊔ G)) :=
-    (G.submoduleOf F).mapQ (G.submoduleOf (F ⊔ G)) (Submodule.inclusion le_sup_left) le_rfl
-  have hinj : Function.Injective φ := (Submodule.mapQ_injective_iff _ _ _ _).2 le_rfl
-  have hsurj : Function.Surjective φ := by
-    rintro ⟨x, hx⟩
-    obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.1 hx
-    refine ⟨Submodule.Quotient.mk ⟨y, hy⟩, (Submodule.Quotient.eq _).2 ?_⟩
-    simpa using hz
-  let e := LinearEquiv.ofBijective φ ⟨hinj, hsurj⟩
+    (G.submoduleOf F).mapQ (G.submoduleOf (F ⊔ G)) (Submodule.inclusion le_sup_left) hN.le
+  have he (x) : e x = φ x := by
+    induction x using Submodule.Quotient.induction_on with
+    | H x => simp [e, φ]
+  have hinj : Function.Injective φ := fun a b h ↦ e.injective (by rwa [he, he])
   -- The two submodules and the two conditions, for the carriers of the sub-bundles.
   let N₁ : Submodule (𝓞 K) (Ē.ofSubmodule F) := G.submoduleOf F
   let N₂ : Submodule (𝓞 K) (Ē.ofSubmodule (F ⊔ G)) := G.submoduleOf (F ⊔ G)
@@ -88,11 +87,11 @@ theorem degree_ofSubmodule_add_le (F G : Submodule (𝓞 K) Ē)
     exact e.finrank_eq
   have hφ : ((Ē.ofSubmodule F).quotient N₁).degree ≤
       ((Ē.ofSubmodule (F ⊔ G)).quotient N₂).degree :=
-    degree_le_degree_of_injective (Ē := (Ē.ofSubmodule F).quotient N₁)
+    degree_le_degree_of_injective ((Ē.ofSubmodule F).quotient N₁)
       (F := (Ē.ofSubmodule (F ⊔ G)).quotient N₂) φ hinj hr fun σ u ↦
         ((Ē.ofSubmodule F).metric.norm_quotient_baseChange_mapQ_le (C := 1)
           (g := (Ē.ofSubmodule (F ⊔ G)).metric) (N := N₁) (N' := N₂)
-          (Submodule.inclusion le_sup_left) le_rfl
+          (Submodule.inclusion le_sup_left) hN.le
           (fun u ↦ ((Ē.norm_ofSubmodule_baseChange_inclusion le_sup_left σ u).trans
             (one_mul _).symm).le) u).trans_eq (one_mul _)
   have hF := (Ē.ofSubmodule F).degree_eq_add N₁

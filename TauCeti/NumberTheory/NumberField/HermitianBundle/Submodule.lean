@@ -356,12 +356,14 @@ instance instProjectiveSubmodule : Module.Projective (𝓞 K) F :=
   (Ē.ofSubmodule F).isProjective
 
 /-- The form of a sub-bundle on vectors of the submodule is the form of the bundle. -/
+@[simp]
 theorem ofSubmodule_form_tmul (σ : K →+* ℂ) (x y : F) :
     (Ē.ofSubmodule F).metric.form σ (1 ⊗ₜ x) (1 ⊗ₜ y) =
       Ē.metric.form σ (1 ⊗ₜ (x : Ē)) (1 ⊗ₜ (y : Ē)) :=
   Ē.metric.comap_form_tmul F.subtype F.injective_subtype σ x y
 
 /-- The norms of a sub-bundle are those of the bundle, on the image of the complex fibre. -/
+@[simp]
 theorem norm_ofSubmodule (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] F) :
     (Ē.ofSubmodule F).metric.norm σ u =
       Ē.metric.norm σ (F.subtype.baseChange (Codomain σ) u) :=
@@ -374,15 +376,28 @@ def isometryEquivOfSubmoduleMap (F' : Submodule (𝓞 K) F) :
     HermitianMetric.IsometryEquiv ((Ē.ofSubmodule F).ofSubmodule F').metric
       (Ē.ofSubmodule (F'.map F.subtype)).metric where
   toLinearEquiv := F.equivSubtypeMap F'
-  form_tmul σ (x y : F') := (Ē.ofSubmodule_form_tmul _ σ _ _).trans
-    (((Ē.ofSubmodule F).ofSubmodule_form_tmul F' σ x y).trans
-      (Ē.ofSubmodule_form_tmul F σ x y)).symm
+  form_tmul σ (x y : F') := by
+    have hv (z : F') : (F.equivSubtypeMap F' z : Ē) = ((z : F) : Ē) := by
+      simp only [Submodule.equivSubtypeMap_apply, LinearMap.domRestrict_apply,
+        Submodule.subtype_apply]
+    exact (Ē.ofSubmodule_form_tmul _ σ _ _).trans <|
+      (congrArg₂ (fun a b : Ē ↦ Ē.metric.form σ (1 ⊗ₜ a) (1 ⊗ₜ b)) (hv x) (hv y)).trans
+      (((Ē.ofSubmodule F).ofSubmodule_form_tmul F' σ x y).trans
+        (Ē.ofSubmodule_form_tmul F σ x y)).symm
 
 /-- The isometry sends a vector of `F'` to the same vector of `Ē`. -/
 @[simp]
 theorem isometryEquivOfSubmoduleMap_apply (F' : Submodule (𝓞 K) F)
     (x : F') : Ē.isometryEquivOfSubmoduleMap F F' x = F.equivSubtypeMap F' x :=
   (rfl)
+
+/-- The inverse isometry sends a vector of the image of `F'` in `Ē` to the same vector of `F'`. -/
+@[simp]
+theorem isometryEquivOfSubmoduleMap_symm_apply (F' : Submodule (𝓞 K) F)
+    (x : F'.map F.subtype) :
+    (Ē.isometryEquivOfSubmoduleMap F F').symm x = (F.equivSubtypeMap F').symm x :=
+  (Ē.isometryEquivOfSubmoduleMap F F').symm_apply_eq.2 <| by
+    rw [isometryEquivOfSubmoduleMap_apply, LinearEquiv.apply_symm_apply]
 
 /-- The underlying linear equivalence of the isometry is `Submodule.equivSubtypeMap`. -/
 @[simp]
@@ -393,6 +408,7 @@ theorem toLinearEquiv_isometryEquivOfSubmoduleMap (F' : Submodule (𝓞 K) F) :
 variable {F} in
 /-- The inclusion `F → G` of submodules of a hermitian vector bundle preserves the norms of the
 sub-bundles at every complex embedding. -/
+@[simp high]
 theorem norm_ofSubmodule_baseChange_inclusion {G : Submodule (𝓞 K) Ē} (hFG : F ≤ G)
     (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] F) :
     (Ē.ofSubmodule G).metric.norm σ ((Submodule.inclusion hFG).baseChange (Codomain σ) u) =

@@ -215,12 +215,12 @@ private abbrev normedAddCommGroup (σ : K →+* ℂ) : NormedAddCommGroup (Codom
   letI := h.toCore σ
   InnerProductSpace.Core.toNormedAddCommGroup (𝕜 := ℂ)
 
-/-- The norm at `σ` is the norm of `h.normedAddCommGroup σ`. This holds by definition: Mathlib
-builds `InnerProductSpace.Core.toNormedAddCommGroup` from the same square root `√(re ⟪u, u⟫)` that
-defines `InnerProductSpace.Core.toNorm`. The norm axioms below are read off through this bridge. -/
-private theorem norm_eq_normedAddCommGroup (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) :
-    h.norm σ u = (h.normedAddCommGroup σ).norm u :=
-  rfl
+/-- The norm at `σ` is the norm of the normed group given by the core `h.toCore σ`. This holds by
+definition: Mathlib builds `InnerProductSpace.Core.toNormedAddCommGroup` from the same square root
+`√(re ⟪u, u⟫)` that defines `InnerProductSpace.Core.toNorm`. -/
+theorem norm_eq_normedAddCommGroup (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) :
+    h.norm σ u = (h.toCore σ).toNormedAddCommGroup.norm u :=
+  (rfl)
 
 theorem norm_nonneg (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) : 0 ≤ h.norm σ u := by
   let := h.normedAddCommGroup σ

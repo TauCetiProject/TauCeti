@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Det.Basic
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.Submodule
 
-import Mathlib.Tactic.Linarith
-import TauCeti.Algebra.Module.Torsion.GenericRankOne
 import TauCeti.NumberTheory.NumberField.HermitianBundle.ExteriorPower.Map
 import TauCeti.RingTheory.PicardGroup.Contraction
 
@@ -29,14 +27,14 @@ For the proof, `⋀ʳ f` maps a nonzero section `x₁ ∧ ⋯ ∧ x_r` of `det �
 
 ## Main results
 
-* `TauCeti.HermitianMetric.sectionDegree_le_sectionDegree_map_add`: the comparison of the degrees
-  computed with a section `s` and with its image `f s`.
 * `TauCeti.HermitianBundle.degree_le_degree_add_of_injective`:
   `deg^(Ē) ≤ deg^(F) + r · Σ_σ log C σ`.
 * `TauCeti.HermitianBundle.degree_le_degree_of_injective`: `deg^(Ē) ≤ deg^(F)` when `f` has norm at
   most one at every `σ`.
 * `TauCeti.HermitianBundle.degree_ofSubmodule_le_of_le`: `deg^(F) ≤ deg^(G)` for submodules `F ≤ G`
   of `Ē` of the same rank.
+* `TauCeti.HermitianBundle.degree_ofSubmodule_submoduleOf`: the degree of `G ⊓ F` as a sub-bundle of
+  the sub-bundle on `F`.
 
 ## References
 
@@ -53,40 +51,6 @@ open NumberField NumberField.ComplexEmbedding
 
 namespace TauCeti
 
-namespace HermitianMetric
-
-variable {K : Type*} [Field K] [NumberField K] {E F : Type*} [AddCommGroup E] [Module (𝓞 K) E]
-  [AddCommGroup F] [Module (𝓞 K) F] (h : HermitianMetric K E)
-
-/-- Let `f : E → F` be an injective `𝓞 K`-linear map with `F / f E` finite and `E` flat, and let
-`s ≠ 0` be a section of `E` with `‖f s‖_σ ≤ C σ * ‖s‖_σ` at every `σ`. Then the degree of `E`
-computed with `s` is at most the degree of `F` computed with `f s` plus `Σ_σ log C σ`. -/
-theorem sectionDegree_le_sectionDegree_map_add [Module.Flat (𝓞 K) E] {g : HermitianMetric K F}
-    (f : E →ₗ[𝓞 K] F) (hf : Function.Injective f) [Finite (F ⧸ LinearMap.range f)] {s : E}
-    (hs : s ≠ 0) {C : (K →+* ℂ) → ℝ}
-    (hC : ∀ σ, g.norm σ (1 ⊗ₜ f s) ≤ C σ * h.norm σ (1 ⊗ₜ s)) :
-    h.sectionDegree s ≤ g.sectionDegree (f s) + ∑ σ, Real.log (C σ) := by
-  have hpos σ : 0 < h.norm σ (1 ⊗ₜ s) := h.norm_pos (Codomain.one_tmul_ne_zero σ hs)
-  have hpos' σ : 0 < g.norm σ (1 ⊗ₜ f s) := by
-    simpa using (g.comap f hf).norm_pos (Codomain.one_tmul_ne_zero σ hs)
-  have hlog σ : Real.log (g.norm σ (1 ⊗ₜ f s)) ≤
-      Real.log (C σ) + Real.log (h.norm σ (1 ⊗ₜ s)) := by
-    rw [← Real.log_mul (pos_of_mul_pos_left ((hpos' σ).trans_le (hC σ)) (hpos σ).le).ne'
-      (hpos σ).ne']
-    exact Real.log_le_log (hpos' σ) (hC σ)
-  have hcard : Real.log (Submodule.span (𝓞 K) {s}).cardQuot ≤
-      Real.log (Submodule.span (𝓞 K) {f s}).cardQuot := by
-    rw [← Set.image_singleton, ← Submodule.map_span, Submodule.cardQuot_map_of_injective hf]
-    obtain h0 | h0 := Nat.eq_zero_or_pos (Submodule.span (𝓞 K) {s}).cardQuot
-    · simp [h0]
-    · exact Real.log_le_log (Nat.cast_pos.2 h0) (Nat.cast_le.2
-        (Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero (Submodule.cardQuot_ne_zero _))))
-  have hsum := Finset.sum_le_sum fun σ (_ : σ ∈ Finset.univ) ↦ hlog σ
-  rw [Finset.sum_add_distrib] at hsum
-  rw [sectionDegree_def, sectionDegree_def]
-  linarith
-end HermitianMetric
-
 namespace HermitianBundle
 
 universe u v w
@@ -96,7 +60,7 @@ variable {K : Type u} [Field K] [NumberField K]
 /-- **The degree along an injective map**: if `f : Ē → F` is an injective map of hermitian vector
 bundles of the same rank, and `‖f_σ u‖_σ ≤ C σ * ‖u‖_σ` on the complex fibre at every `σ`, then
 `deg^(Ē) ≤ deg^(F) + rank Ē · Σ_σ log C σ`. -/
-theorem degree_le_degree_add_of_injective {Ē : HermitianBundle.{u, v} K}
+theorem degree_le_degree_add_of_injective (Ē : HermitianBundle.{u, v} K)
     {F : HermitianBundle.{u, w} K} (f : Ē →ₗ[𝓞 K] F) (hf : Function.Injective f)
     (hr : Ē.rank = F.rank) {C : (K →+* ℂ) → ℝ}
     (hC : ∀ σ u, F.metric.norm σ (f.baseChange (Codomain σ) u) ≤ C σ * Ē.metric.norm σ u) :
@@ -136,12 +100,12 @@ theorem degree_le_degree_add_of_injective {Ē : HermitianBundle.{u, v} K}
 
 /-- The degree does not decrease along an injective map, of norm at most one at every complex
 embedding, between hermitian vector bundles of the same rank. -/
-theorem degree_le_degree_of_injective {Ē : HermitianBundle.{u, v} K}
+theorem degree_le_degree_of_injective (Ē : HermitianBundle.{u, v} K)
     {F : HermitianBundle.{u, w} K} (f : Ē →ₗ[𝓞 K] F) (hf : Function.Injective f)
     (hr : Ē.rank = F.rank)
     (hC : ∀ σ u, F.metric.norm σ (f.baseChange (Codomain σ) u) ≤ Ē.metric.norm σ u) :
     Ē.degree ≤ F.degree := by
-  simpa using degree_le_degree_add_of_injective f hf hr (C := 1) (by simpa using hC)
+  simpa using degree_le_degree_add_of_injective Ē f hf hr (C := 1) (by simpa using hC)
 
 variable (Ē : HermitianBundle.{u, v} K)
 
@@ -149,9 +113,18 @@ variable (Ē : HermitianBundle.{u, v} K)
 theorem degree_ofSubmodule_le_of_le {F G : Submodule (𝓞 K) Ē} (hFG : F ≤ G)
     (hr : (Ē.ofSubmodule F).rank = (Ē.ofSubmodule G).rank) :
     (Ē.ofSubmodule F).degree ≤ (Ē.ofSubmodule G).degree :=
-  degree_le_degree_of_injective (Ē := Ē.ofSubmodule F) (F := Ē.ofSubmodule G)
+  degree_le_degree_of_injective (Ē.ofSubmodule F) (F := Ē.ofSubmodule G)
     (Submodule.inclusion hFG) (Submodule.inclusion_injective hFG) hr
     fun σ u ↦ (Ē.norm_ofSubmodule_baseChange_inclusion hFG σ u).le
+
+/-- For submodules `F` and `G` of `Ē`, the submodule `G ⊓ F` has the same degree as a sub-bundle of
+the sub-bundle on `F` and as a sub-bundle of `Ē`. -/
+@[simp]
+theorem degree_ofSubmodule_submoduleOf (F G : Submodule (𝓞 K) Ē) :
+    ((Ē.ofSubmodule F).ofSubmodule (G.submoduleOf F)).degree =
+      (Ē.ofSubmodule (G ⊓ F)).degree := by
+  rw [(Ē.isometryEquivOfSubmoduleMap F (G.submoduleOf F)).degree_eq,
+    Submodule.map_subtype_submoduleOf]
 
 end HermitianBundle
 

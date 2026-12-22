@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.Analysis.Matrix.Order
 
 /-!
 # Gram matrices under a change of family
@@ -151,15 +152,12 @@ theorem det_gram_le_of_norm_sum_smul_le {F : Type*} [SeminormedAddCommGroup F]
     (h : ∀ c : ι → 𝕜, ‖∑ i, c i • w i‖ ≤ C * ‖∑ i, c i • v i‖) :
     (gram 𝕜 w).det ≤ ((C ^ (2 * Fintype.card ι) : ℝ) : 𝕜) * (gram 𝕜 v).det := by
   have hle : gram 𝕜 w ≤ ((C ^ 2 : ℝ) : 𝕜) • gram 𝕜 v := by
-    refine Matrix.le_iff.2 (.of_dotProduct_mulVec_nonneg ?_ fun x ↦ ?_)
-    · refine IsHermitian.sub ?_ (isHermitian_gram 𝕜 w)
-      rw [IsHermitian, conjTranspose_smul, (isHermitian_gram 𝕜 v).eq, RCLike.star_def,
-        RCLike.conj_ofReal]
-    · simp only [sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul,
-        star_dotProduct_gram_mulVec, inner_self_eq_norm_sq_to_K, smul_eq_mul, sub_nonneg]
-      have hx := pow_le_pow_left₀ (norm_nonneg _) (h x) 2
-      rw [mul_pow] at hx
-      exact_mod_cast hx
+    refine (isHermitian_gram 𝕜 w).le_of_re_star_dotProduct_mulVec_le
+      ((isHermitian_gram 𝕜 v).smul (RCLike.conj_ofReal _)) fun x ↦ ?_
+    simp only [smul_mulVec, dotProduct_smul, star_dotProduct_gram_mulVec, smul_eq_mul,
+      RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (h x) 2
   refine ((posSemidef_gram 𝕜 w).det_le_det hle).trans_eq ?_
   simp only [det_smul, pow_mul, RCLike.ofReal_pow]
 
