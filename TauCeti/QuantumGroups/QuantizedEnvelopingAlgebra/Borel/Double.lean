@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Pairing
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The double of the Borel pairing
@@ -82,23 +83,15 @@ private def negativeGen : ι ⊕ Y → negativeBorel D q :=
   Sum.elim (fun i ↦ ⟨f D q i, f_mem_negativeBorel D q i⟩)
     fun y ↦ ⟨k D q y, k_mem_negativeBorel D q y⟩
 
-/-- A family in a subalgebra `S` of `U` generates `S` when its values generate `S` in `U`. -/
-private theorem adjoin_range_eq_top {α : Type*} {S : Subalgebra K (QuantizedEnvelopingAlgebra D q)}
-    (g : α → S)
-    (hg : Algebra.adjoin K (Set.range fun a ↦ (g a : QuantizedEnvelopingAlgebra D q)) = S) :
-    Algebra.adjoin K (Set.range g) = ⊤ :=
-  Subalgebra.map_injective (f := S.val) Subtype.val_injective <| by
-    rwa [AlgHom.map_adjoin, Algebra.map_top, Subalgebra.range_val, ← Set.range_comp]
-
 private theorem adjoin_range_positiveGen :
     Algebra.adjoin K (Set.range (positiveGen (D := D) (q := q))) = ⊤ :=
-  adjoin_range_eq_top _ <| by
+  Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq _ <| by
     rw [positiveGen, ← Function.comp_def, Sum.comp_elim, Set.Sum.elim_range]
     exact (positiveBorel_def D q).symm
 
 private theorem adjoin_range_negativeGen :
     Algebra.adjoin K (Set.range (negativeGen (D := D) (q := q))) = ⊤ :=
-  adjoin_range_eq_top _ <| by
+  Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq _ <| by
     rw [negativeGen, ← Function.comp_def, Sum.comp_elim, Set.Sum.elim_range]
     exact (negativeBorel_def D q).symm
 
