@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.HyperbolicBasis
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The free orthonormal vectors of a hyperbolic basis
@@ -30,12 +31,13 @@ If `#ι < 2 p` there is no free vector, and `X'` is `0`.
 ## Main results
 
 * `TauCeti.HyperbolicBasis.gram_freeVectors`: the free vectors are orthonormal.
-* `TauCeti.HyperbolicBasis.star_freeVectors_mulVec_dotProduct`: the product of a vector of `X'` with
-  a vector `y` is the standard product of its coordinates with those of `y` along the free vectors.
+* `TauCeti.HyperbolicBasis.star_freeVectors_mulVec_dotProduct_freeVectors_mulVec`: the embedding of
+  `X'` is isometric from the standard form to the split form.
 
 ## Attribution
 
-Adapted from leanprover-community/riemann-hypothesis at commit bc0e48a9c6, file
+Adapted from leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), file
 `src/New/Spanning/Frames/Levels.lean`, declarations `New.Floors.PlaceData.blockRank`,
 `New.Floors.PlaceData.FreeIndex`, `New.Floors.PlaceData.freeIndex` and
 `New.Floors.PlaceData.orthonormalPart`. There they belong to a place datum; here they depend only
@@ -115,19 +117,10 @@ theorem gram_freeVectors :
   rw [Matrix.one_apply, ← h]
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
-/-- The product of the vector of `X'` with coordinates `u` and a vector `y` is the standard product
-of `u` with the coordinates `Pᴴ J y` of `y` along the free vectors, for `P = F.freeVectors ϱ` and
-the Gram matrix `J` of the split form. -/
-theorem star_freeVectors_mulVec_dotProduct (u : FreeIndex ι m → A) (y : SplitIndex ϱ μ → A) :
-    star (F.freeVectors ϱ *ᵥ u) ⬝ᵥ splitGram ϱ T *ᵥ y =
-      star u ⬝ᵥ (F.freeVectors ϱ)ᴴ *ᵥ splitGram ϱ T *ᵥ y := by
-  rw [star_mulVec, ← dotProduct_mulVec]
-
 /-- The embedding of `X'` is isometric from the standard form to the split form. -/
 theorem star_freeVectors_mulVec_dotProduct_freeVectors_mulVec (u w : FreeIndex ι m → A) :
     star (F.freeVectors ϱ *ᵥ u) ⬝ᵥ splitGram ϱ T *ᵥ F.freeVectors ϱ *ᵥ w = star u ⬝ᵥ w := by
-  rw [star_freeVectors_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, gram_freeVectors,
-    one_mulVec]
+  rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, gram_freeVectors, one_mulVec]
 
 end HyperbolicBasis
 

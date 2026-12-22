@@ -10,10 +10,9 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.StableDepth
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Head.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.FreeVectors
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
-import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
-# The depth weight and the floor modulus of a place datum
+# The depth weight of a place datum
 
 Let `F` be a place datum (`TauCeti.PlaceData`) for the unitary group `G` of the split form of `T`,
 with `ϱ` hyperbolic pairs `e_a`, `e*_a`. The depth of `e_a` at two points `x` and `x y` of `G` is
@@ -21,12 +20,6 @@ the inverse volume of the set `𝔡_a(x, y)` of stable products (`TauCeti.stable
 pairs of `F`. The **depth weight** of length `j` is the product over `a < j` of the powers
 `depth_a(x, y)^{-s}`. The exponent is `s = dim X' - (3 n + 1 + m)`, `n = ϱ + 1`, where `X'` is the
 space of the free orthonormal vectors (`TauCeti.HyperbolicBasis.freeVectors`).
-
-The **floor modulus** of a unit `g` on floor `l` is `|g|^{r + 1/2}`, where
-`r = #κ + 1 + 2 (ϱ - (l + 1))` is the number of basis vectors of floor above `l`.
-For a self-adjoint `g` it is the factor by which
-`(v, β) ↦ (g v, g β)` scales the measure of the parameters `(v, β)` of the Heisenberg group of
-floor `l`.
 
 The mass of a function `c` on floor `j` is bounded by `B` (`TauCeti.PlaceData.FloorMassLe`) if for
 every `g` the integral of `c(σ g)` over the `σ` of floor `j` with `σ g` near at `j + 1` is at most
@@ -37,7 +30,6 @@ every `g` the integral of `c(σ g)` over the `σ` of floor `j` with `σ g` near 
 * `TauCeti.PlaceData.depth`: the depth of `e_a` at two points, for the close pairs of a place datum.
 * `TauCeti.depthExponent`: the exponent `s`.
 * `TauCeti.PlaceData.depthWeight`: the depth weight.
-* `TauCeti.floorModulus`: the floor modulus, a homomorphism from the units to `ℝ≥0`.
 * `TauCeti.PlaceData.FloorMassLe`: a bound for the mass of a function on a floor.
 
 ## Main results
@@ -46,94 +38,29 @@ every `g` the integral of `c(σ g)` over the `σ` of floor `j` with `σ g` near 
   `depth_a^{-s}`.
 * `TauCeti.PlaceData.depthWeight_mul_left`: the weight of length `j` at `x` and `x y` depends only
   on the coset `Q_j x`, for `Q_j = TauCeti.partialUnitriangularSubgroup ϱ T j`.
-* `TauCeti.HermitianPlace.map_smul_volume_prod_ν`: the floor modulus as a scaling factor.
 * `TauCeti.PlaceData.floorMassLe_succ_top`: the constant function `1` has mass at most `1` on the
   floor of `H`.
 
 ## Attribution
 
-Adapted from leanprover-community/riemann-hypothesis at commit bc0e48a9c6: files
+Adapted from leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean): files
 `src/New/Spanning/Frames/Levels.lean` (`New.Floors.PlaceData.depth`,
-`New.Floors.PlaceData.volumeExponent`, `New.Floors.PlaceData.depthWeight`,
-`New.Floors.PlaceData.floorModulus`), `src/New/Spanning/Frames/Depth.lean`
-(`New.Floors.PlaceData.depthWeight_succ`, `New.Floors.PlaceData.depthWeight_mul_left`) and
-`src/New/Spanning/Frames/Correlations.lean` (`New.Floors.PlaceData.FloorMassLe`).
+`New.Floors.PlaceData.volumeExponent`, `New.Floors.PlaceData.depthWeight`),
+`src/New/Spanning/Frames/Depth.lean` (`New.Floors.PlaceData.depthWeight_succ`,
+`New.Floors.PlaceData.depthWeight_mul_left`) and `src/New/Spanning/Frames/Correlations.lean`
+(`New.Floors.PlaceData.FloorMassLe`).
 -/
 
 public section
 
 open MeasureTheory Matrix
-open scoped ENNReal NNReal
+open scoped ENNReal
 
 namespace TauCeti
 
-/-! ### The floor modulus -/
-
-section FloorModulus
-
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
-  [LocallyCompactSpace A]
-
-/-- The **floor modulus** `|g|^{r + 1/2}` of a unit `g` on floor `l`, for `ϱ` hyperbolic pairs and a
-middle block indexed by `κ ⊕ Unit`. Here `|g|` is the modulus `distribHaarChar A g`, and
-`r = #κ + 1 + 2 (ϱ - (l + 1))` is, for `l < ϱ`, the number of basis vectors of floor above `l`. -/
-noncomputable def floorModulus (ϱ : ℕ) (κ : Type*) [Fintype κ] (l : ℕ) : Aˣ →* ℝ≥0 where
-  toFun g := distribHaarChar A g ^ (((Fintype.card κ + 1 + 2 * (ϱ - (l + 1)) : ℕ) : ℝ) + 1 / 2)
-  map_one' := by simp
-  map_mul' g h := by rw [map_mul, NNReal.mul_rpow]
-
-theorem floorModulus_apply (ϱ : ℕ) (κ : Type*) [Fintype κ] (l : ℕ) (g : Aˣ) :
-    floorModulus ϱ κ l g =
-      distribHaarChar A g ^ (((Fintype.card κ + 1 + 2 * (ϱ - (l + 1)) : ℕ) : ℝ) + 1 / 2) := (rfl)
-
-@[simp]
-theorem floorModulus_pos (ϱ : ℕ) (κ : Type*) [Fintype κ] (l : ℕ) (g : Aˣ) :
-    0 < floorModulus ϱ κ l g :=
-  NNReal.rpow_pos distribHaarChar_pos
-
-end FloorModulus
-
 variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologicalRing A]
   [LocallyCompactSpace A] [MeasureSpace A] {ϱ : ℕ} {κ : Type*} [Fintype κ]
-
-/-- **The floor modulus as a scaling factor.** For a floor `a < ϱ` and a self-adjoint unit `u`, the
-map `(v, β) ↦ (u v, u β)` on the parameters of the Heisenberg group of floor `a`, the vectors `v` of
-floor above `a` and the skew elements `β`, carries their measure to `(floorModulus ϱ κ a u)⁻¹` times
-itself. -/
-theorem HermitianPlace.map_smul_volume_prod_ν [ContinuousStar A] [T2Space A]
-    [SecondCountableTopology A] [BorelSpace A] (P : HermitianPlace A) (a : Fin ϱ) {u : Aˣ}
-    (hu : IsSelfAdjoint (u : A)) :
-    ((volume : Measure ({i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} → A)).prod P.ν).map
-        (Prod.map (u • ·) hu.mulSkewAdjoint) =
-      (floorModulus ϱ κ a u)⁻¹ • (volume : Measure _).prod P.ν := by
-  classical
-  have := P.isAddHaarMeasure_volume
-  have := P.sigmaFinite_volume
-  have h_card : Fintype.card {i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} =
-      Fintype.card κ + 1 + 2 * (ϱ - (a + 1)) := by
-    rw [card_subtype_le_splitFloor a.is_lt]
-    simp
-  -- on the vectors, multiplication by `u` is the matrix `u • 1`, of determinant `u ^ r`
-  have h_vec : (volume : Measure ({i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} → A)).map
-      (u • ·) = (distribHaarChar A u ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1))))⁻¹ • volume := by
-    have h := P.map_mulVec_volume
-      ((u : A) • (1 : Matrix {i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} _ A))
-      (u ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1)))) (by
-        rw [det_smul, det_one, mul_one, h_card, Units.val_pow_eq_pow_val])
-    rw [map_pow] at h
-    rw [← h]
-    congr 1
-    ext v : 1
-    simp [smul_mulVec, Units.smul_def]
-  have h_mod : ((distribHaarChar A u ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1))))⁻¹ *
-      distribHaarChar A u ^ (-(1 / 2 : ℝ)) : ℝ≥0) = (floorModulus ϱ κ a u)⁻¹ := by
-    rw [floorModulus_apply, NNReal.rpow_add distribHaarChar_pos.ne', NNReal.rpow_natCast,
-      NNReal.rpow_neg, mul_inv]
-  have h_skew : P.ν.map hu.mulSkewAdjoint = distribHaarChar A u ^ (-(1 / 2 : ℝ)) • P.ν := by
-    rw [P.map_mul_ν u hu, ENNReal.smul_def,
-      ENNReal.coe_rpow_of_ne_zero distribHaarChar_pos.ne']
-  rw [← Measure.map_prod_map _ _ (measurable_const_smul u) hu.measurable_mulSkewAdjoint, h_vec,
-    h_skew, Measure.prod_smul_left, Measure.prod_smul_right, smul_smul, h_mod]
 
 /-! ### The depth weight -/
 

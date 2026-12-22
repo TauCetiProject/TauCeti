@@ -42,6 +42,8 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec`, `Matrix.GeneralLinearGroup.mulVec_inv_mulVec`:
   `g⁻¹ (g v) = v` and `g (g⁻¹ v) = v`; `Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq`:
   a vector fixed by `g` is fixed by `g⁻¹`.
+* `Matrix.GeneralLinearGroup.inv_mulVec_mem_span_of_forall_sub_mem_span`: if `g` is unitriangular
+  on `e₀, …, e_{l-1}`, then `g⁻¹` maps their span into itself.
 * `Matrix.GeneralLinearGroup.ne_zero_of_mulVec_eq_smul`: `g` acts on a nonzero eigenvector by a
   nonzero scalar.
 * `Matrix.GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv`: `g (g⁻¹ X h) h⁻¹ = X` for a
@@ -139,6 +141,32 @@ theorem inv_mulVec_eq_of_mulVec_eq [Semiring R] {g : GL n R} {v : n → R}
     (hv : (g : Matrix n n R) *ᵥ v = v) : (g⁻¹ : GL n R) *ᵥ v = v := by
   conv_lhs => rw [← hv]
   exact inv_mulVec_mulVec g v
+
+/-- If `g ∈ GL n R` is unitriangular on the vectors `e_b`, `b < l`, that is `g e_b - e_b` lies in
+the span of the `e_c`, `c < b`, then `g⁻¹` maps the span of the `e_b`, `b < l`, into itself. -/
+theorem inv_mulVec_mem_span_of_forall_sub_mem_span [CommRing R] (e : ℕ → n → R) {l : ℕ}
+    {g : GL n R}
+    (hg : ∀ b < l, (g : Matrix n n R) *ᵥ e b - e b ∈ Submodule.span R (e '' Set.Iio b))
+    {v : n → R} (hv : v ∈ Submodule.span R (e '' Set.Iio l)) :
+    (g⁻¹ : GL n R) *ᵥ v ∈ Submodule.span R (e '' Set.Iio l) := by
+  induction l generalizing v with
+  | zero =>
+    obtain rfl : v = 0 := by simpa using hv
+    simp
+  | succ l ih =>
+    suffices hle : Submodule.span R (e '' Set.Iio (l + 1)) ≤
+        (Submodule.span R (e '' Set.Iio (l + 1))).comap
+          ((g⁻¹ : GL n R) : Matrix n n R).mulVecLin from hle hv
+    rw [Submodule.span_le]
+    rintro _ ⟨b, hb, rfl⟩
+    have hbl : b ≤ l := Nat.lt_succ_iff.1 hb
+    -- `g⁻¹ e_b = e_b - g⁻¹ (g e_b - e_b)`, and `g e_b - e_b` lies in the span for `l`
+    have h1 := ih (fun c hc ↦ hg c (hc.trans l.lt_succ_self))
+      (Submodule.span_mono (Set.image_mono (Set.Iio_subset_Iio hbl)) (hg b hb))
+    rw [mulVec_sub, inv_mulVec_mulVec] at h1
+    have h2 := sub_mem (Submodule.subset_span (s := e '' Set.Iio (l + 1)) ⟨b, hb, rfl⟩)
+      (Submodule.span_mono (Set.image_mono (Set.Iio_subset_Iio l.le_succ)) h1)
+    rwa [sub_sub_cancel] at h2
 
 /-- Right multiplication of row vectors by `g ∈ GL n R` is inverted by `g⁻¹`: solving
 `a ᵥ* g = y` for the row vector `a` gives `y ᵥ* g⁻¹`. -/

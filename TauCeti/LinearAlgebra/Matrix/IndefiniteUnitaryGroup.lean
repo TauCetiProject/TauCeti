@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
@@ -73,8 +74,8 @@ The basic structure of these groups is recorded here.
 
 ## Main results
 
-* `Matrix.dotProduct_mulVec_inv_mulVec_of_mulVec_eq`: an isometry of the form fixing `v` fixes
-  `⟨v, ·⟩` along its inverse.
+* `Matrix.dotProduct_mulVec_inv_mulVec_of_sub_mem_span`: if an isometry `g` of the form moves `v`
+  by an element of the span of `s`, then `⟨v, g⁻¹ w⟩ = ⟨v, w⟩` for `w` orthogonal to `s`.
 * `Matrix.specialIsometryGroup_starRingEnd_eq_comap_unitaryGroupOf`: the determinant-one elements
   of `unitaryGroupOf A` are the special isometry group of the form.
 * `Matrix.mem_unitaryGroupOf_iff'`: membership as the equation `g * A⁻¹ * star g = A⁻¹`.
@@ -121,15 +122,18 @@ section CommRing
 
 variable {R : Type*} [CommRing R] [StarRing R] {A : Matrix n n R}
 
-/-- An isometry `g` of the form that fixes `v` leaves `⟨v, ·⟩` unchanged along `g⁻¹`:
-`⟨v, g⁻¹ w⟩ = ⟨v, w⟩`, where `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
-theorem dotProduct_mulVec_inv_mulVec_of_mulVec_eq {g : GL n R} (hg : g ∈ unitaryGroupOf A)
-    {v : n → R} (hv : (g : Matrix n n R) *ᵥ v = v) (w : n → R) :
+/-- Let `g` be an isometry of the form such that `g v - v` lies in the span of a set `s`. Then
+`⟨v, g⁻¹ w⟩ = ⟨v, w⟩` for every `w` orthogonal to `s`, where `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. For
+`s = ∅` this says that an isometry fixing `v` leaves `⟨v, ·⟩` unchanged along its inverse. -/
+theorem dotProduct_mulVec_inv_mulVec_of_sub_mem_span {g : GL n R} (hg : g ∈ unitaryGroupOf A)
+    {s : Set (n → R)} {v : n → R} (hv : (g : Matrix n n R) *ᵥ v - v ∈ Submodule.span R s)
+    {w : n → R} (hw : ∀ u ∈ s, star u ⬝ᵥ A *ᵥ w = 0) :
     star v ⬝ᵥ A *ᵥ (((g⁻¹ : GL n R) : Matrix n n R) *ᵥ w) = star v ⬝ᵥ A *ᵥ w := by
   -- Apply the isometry `g` to the pair `(v, g⁻¹ w)`.
   have key := mem_unitaryGroupOf_iff_forall_dotProduct.1 hg v (((g⁻¹ : GL n R) : Matrix n n R) *ᵥ w)
-  rw [hv, GeneralLinearGroup.mulVec_inv_mulVec] at key
-  exact key.symm
+  rw [GeneralLinearGroup.mulVec_inv_mulVec] at key
+  rw [← key]
+  exact star_dotProduct_eq_of_sub_mem_span hw hv
 
 /-- The determinant-one elements of `unitaryGroupOf A` form Tau Ceti's special isometry group
 `Matrix.specialIsometryGroup A (starRingEnd R)` of the `star`-sesquilinear form: the two defining
