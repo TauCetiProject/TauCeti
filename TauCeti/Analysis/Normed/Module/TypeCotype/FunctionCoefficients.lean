@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
+import TauCeti.Analysis.Normed.Module.TypeCotype.Bochner
 import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.PisierDomination
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lorentz.Distribution
@@ -54,8 +55,9 @@ Conversely, the tail bound characterizes the cotype constant
 and the tail bound holds with a multiplier `A` in place of `q ^ (1 / q) C` for all coefficients
 in the Lorentz class `L^{q,1}(μ)`, on a measure space carrying arbitrarily long families of
 disjoint sets of a common positive finite measure, then `cot E ν q q ≤ A`; this direction holds
-over any normed scalar field. Testing unit indicators of `n` such sets of measure `b`, both sides
-carry the factor `b ^ (1 / q)`, and cancelling it recovers the cotype inequality at length `n`.
+over any second-countable normed scalar field whose open sets are measurable. Testing unit
+indicators of `n` such sets of measure `b`, both sides carry the factor `b ^ (1 / q)`, and
+cancelling it recovers the cotype inequality at length `n`.
 
 ## References
 
@@ -118,14 +120,9 @@ private theorem norm_toLp_le_of_cot_le [TopologicalSpace ι]
     ‖WithLp.toLp s (fun j ↦ T (f j))‖ ≤
       C * (lawNorm ν s x).toReal * weakLpNorm (𝕜 := 𝕜) 1 f := by
   have hmem : MemLp id s ν := MemLp.of_bound aestronglyMeasurable_id 1 (by simpa using hν)
-  -- The finite cotype test of `E`, in the form used by the Bochner transfer.
-  have hcot (y : Fin m → E) : eLpNorm y s Measure.count ≤
-      C * eLpNorm (fun z : Fin m → 𝕜 ↦ ∑ j, z j • y j) s (Measure.pi fun _ ↦ ν) := by
-    have h := (hmem.cot_le_iff ENNReal.coe_ne_top).mp hC m y
-    rwa [lawNorm_def, ofReal_norm, ← eLpNorm_count_eq_enorm_toLp] at h
-  have hB := eLpNorm_lp_le_of_cotype_bound (ξ := fun j (z : Fin m → 𝕜) ↦ z j)
-    (fun j ↦ (measurable_pi_apply j).aestronglyMeasurable) hcot (fun j ↦ T (f j)) hs le_rfl
-  rw [max_self, eLpNorm_count_eq_enorm_toLp] at hB
+  have hCLp := hmem.cot_Lp_le (E := E) (μ := Measure.pi fun _ : ι ↦ ν) (q := s) hs le_rfl
+  rw [max_self] at hCLp
+  have hB := (hmem.cot_le_iff ENNReal.coe_ne_top).mp (hCLp.trans hC) m (fun j ↦ T (f j))
   -- Every randomized sum of the images is bounded by `‖T‖` times the weak `ℓ¹` norm.
   have hunit : ∀ᵐ z ∂Measure.pi (fun _ : Fin m ↦ ν), ∀ j, ‖z j‖ ≤ 1 :=
     Measure.ae_pi_of_ae fun _ ↦ hν
@@ -139,8 +136,8 @@ private theorem norm_toLp_le_of_cot_le [TopologicalSpace ι]
     exact (T.le_opNorm _).trans
       (mul_le_mul_of_nonneg_left (norm_sum_smul_le_weakLpNorm_one f hz) (norm_nonneg T))
   have hTn := norm_le_toReal_lawNorm hsymm Fact.out x (hmem.lawNorm_ne_top x) T hT
-  have h := hB.trans (mul_le_mul' le_rfl hR)
-  rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)] at h
+  have h := hB.trans (mul_le_mul' le_rfl (by simpa only [lawNorm_def] using hR))
+  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)] at h
   refine ((ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h).trans ?_
   rw [mul_assoc]
   gcongr

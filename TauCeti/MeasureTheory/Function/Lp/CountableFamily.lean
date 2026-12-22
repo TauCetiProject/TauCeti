@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 /-!
 # Countable families of Bochner functions
@@ -19,8 +20,8 @@ section norms gives the same comparison between the norms of the Lᵖ classes.
 
 For a probability on the countable index set, the iterated norm is bounded by the supremum of
 the coordinate norms (`MeasureTheory.Measure.eLpNorm_eLpNorm_le_iSup`), for every exponent. At
-the exponent `∞` this and the measurability of the section norms use that the `L^∞` seminorm on a
-countable index type is the supremum over the indices of positive mass
+the exponent `∞` the inner seminorm is the supremum of the extended norms over the indices
+of positive mass
 (`MeasureTheory.eLpNorm_top_eq_iSup_measure_singleton_ne_zero`). Applied to indicators, the bound
 controls the norm of the root of the membership probability of a countable null-measurable set
 family (`MeasureTheory.Measure.eLpNorm_measure_setOf_mem_rpow_le_iSup`).
@@ -39,7 +40,7 @@ namespace MeasureTheory
 /-- On a countable index type, the `L^∞` seminorm of a family is the supremum of its extended norms
 at the indices of positive mass. -/
 theorem eLpNorm_top_eq_iSup_measure_singleton_ne_zero {ι ε : Type*} [Countable ι]
-    [MeasurableSpace ι] [MeasurableSingletonClass ι] [TopologicalSpace ε] [ContinuousENorm ε]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [TopologicalSpace ε] [ENorm ε]
     {ρ : Measure ι} (g : ι → ε) :
     eLpNorm g ∞ ρ = ⨆ (i) (_ : ρ {i} ≠ 0), ‖g i‖ₑ := by
   rw [eLpNorm_exponent_top .of_discrete, eLpNormEssSup]
@@ -57,22 +58,17 @@ variable {α ι κ E F : Type*} [MeasurableSpace α] {μ : Measure α}
   [NormedAddCommGroup E] [NormedAddCommGroup F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 omit [NormedAddCommGroup E] [Fact (1 ≤ p)] in
-/-- The countable weighted section norm of a.e. strongly measurable functions is a.e. measurable,
-for every exponent, even when the spatial measure is not σ-finite. The target need only have
-continuous extended norm. -/
-theorem aemeasurable_eLpNorm_countable [TopologicalSpace E] [ContinuousENorm E]
-    {f : ι → α → E} (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+/-- The countable weighted section norm of functions with a.e. measurable extended norms is
+a.e. measurable for every exponent, even when the spatial measure is not σ-finite. -/
+theorem aemeasurable_eLpNorm_countable [TopologicalSpace E] [ENorm E]
+    {f : ι → α → E} (hf : ∀ i, AEMeasurable (fun t ↦ ‖f i t‖ₑ) μ) :
     AEMeasurable (fun t ↦ eLpNorm (fun i ↦ f i t) p ρ) μ := by
-  rcases eq_or_ne p 0 with rfl | hp0
-  · have hzero (t : α) : eLpNorm (fun i ↦ f i t) 0 ρ = 0 := eLpNorm_exponent_zero .of_discrete
-    simp only [hzero, aemeasurable_const]
-  rcases eq_or_ne p ∞ with rfl | hp
-  · simp_rw [eLpNorm_top_eq_iSup_measure_singleton_ne_zero]
-    exact AEMeasurable.iSup fun i ↦ AEMeasurable.iSup fun _ ↦ (hf i).eNorm
-  simp_rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp
-    (AEStronglyMeasurable.of_discrete), lintegral_countable']
-  exact (AEMeasurable.tsum fun i ↦
-    ((hf i).eNorm.pow_const _).mul_const _).pow_const _
+  have heval : Measurable (fun v : (ι → ℝ≥0∞) × ι ↦ v.1 v.2) :=
+    measurable_from_prod_countable_left fun i ↦ measurable_pi_apply i
+  have heq (t : α) : eLpNorm (fun i ↦ ‖f i t‖ₑ) p ρ = eLpNorm (fun i ↦ f i t) p ρ :=
+    eLpNorm_congr_eNorm_ae .of_discrete .of_discrete (.of_forall fun _ ↦ eNorm_eNorm _)
+  exact ((heval.eLpNorm_prod_right (p := p) (ν := ρ)).comp_aemeasurable
+    (AEMeasurable.of_eval hf)).congr (.of_forall heq)
 
 omit [NormedAddCommGroup E] [Fact (1 ≤ p)] in
 /-- Countable weighted Lᵖ norms commute with the spatial Lᵖ seminorm, in powered integral form.
@@ -107,7 +103,7 @@ theorem eLpNorm_le_mul_of_ae_section_le (f : ι → Lp E p μ) (g : κ → Lp F 
   simp only [← Lp.eNorm_def, eLpNorm_eNorm _ .of_discrete] at hf hg
   rw [← hf, ← hg,
     ← lintegral_const_mul'' _ ((aemeasurable_eLpNorm_countable
-      (fun i ↦ Lp.aestronglyMeasurable (g i))).pow_const _)]
+      (fun i ↦ (Lp.aestronglyMeasurable (g i)).eNorm)).pow_const _)]
   exact lintegral_mono_ae (h.mono fun t ht ↦ by
     simpa only [ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg] using
       ENNReal.rpow_le_rpow ht ENNReal.toReal_nonneg)
@@ -137,12 +133,14 @@ theorem eLpNorm_eLpNorm_le_iSup {ι Ω ε : Type*} [Countable ι] [MeasurableSpa
     simp only [hzero, eLpNorm_exponent_zero aestronglyMeasurable_const]
     exact bot_le
   rcases eq_or_ne p ∞ with rfl | hp
-  · rw [eLpNorm_exponent_top (TauCeti.aemeasurable_eLpNorm_countable hf).aestronglyMeasurable]
+  · rw [eLpNorm_exponent_top
+      (TauCeti.aemeasurable_eLpNorm_countable (fun i ↦ (hf i).eNorm)).aestronglyMeasurable]
     refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
     filter_upwards [ae_all_iff.2 fun i ↦ ae_le_eLpNormEssSup (f := f i) (μ := μ)] with w hw
     rw [eNorm_eq_self, eLpNorm_top_eq_iSup_measure_singleton_ne_zero]
     exact iSup₂_le fun i _ ↦ le_iSup_of_le i ((hw i).trans_eq (eLpNorm_exponent_top (hf i)).symm)
-  have hmeas := (TauCeti.aemeasurable_eLpNorm_countable hf (ρ := ρ) (p := p)).aestronglyMeasurable
+  have hmeas := (TauCeti.aemeasurable_eLpNorm_countable
+    (fun i ↦ (hf i).eNorm) (ρ := ρ) (p := p)).aestronglyMeasurable
   refine eLpNorm_le_of_lintegral_rpow_le hp0 hp hmeas ?_
   simp only [eNorm_eq_self]
   rw [TauCeti.lintegral_eLpNorm_countable_rpow hf hp0 hp,

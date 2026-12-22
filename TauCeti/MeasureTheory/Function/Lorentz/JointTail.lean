@@ -88,14 +88,15 @@ theorem sigmaFinite_restrict_iSup_eNorm_pos [Countable ι] (hq : 0 < q)
 
 /-- Indicators of sets of measure at most `b` with a common value `a` have joint tail integral at
 most `‖a‖ₑ * b ^ (1 / q)`. The family may be indexed by any type. -/
-theorem setLIntegral_iSup_measure_indicator_le {F : Type*} [SeminormedAddGroup F] (hq : 0 < q)
+theorem setLIntegral_iSup_measure_indicator_le {F : Type*} [TopologicalSpace F]
+    [ESeminormedAddMonoid F] (hq : 0 < q)
     {b : ℝ≥0∞} {s : ι → Set Ω} (hs : ∀ i, μ (s i) ≤ b) (a : F) :
     ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖(s i).indicator (fun _ ↦ a) w‖ₑ}) ^
       (1 / q) ≤ ‖a‖ₑ * b ^ (1 / q) := by
-  have hpt (t : ℝ) (ht : 0 < t) :
+  have hpt (t : ℝ) :
       (⨆ i, μ {w | ENNReal.ofReal t < ‖(s i).indicator (fun _ ↦ a) w‖ₑ}) ^ (1 / q) ≤
-        (Iio ‖a‖).indicator (fun _ ↦ b ^ (1 / q)) t := by
-    by_cases hta : t < ‖a‖
+        ({t : ℝ | ENNReal.ofReal t < ‖a‖ₑ}).indicator (fun _ ↦ b ^ (1 / q)) t := by
+    by_cases hta : ENNReal.ofReal t < ‖a‖ₑ
     · rw [indicator_of_mem hta]
       refine ENNReal.rpow_le_rpow (iSup_le fun i ↦ (measure_mono fun w hw ↦ ?_).trans (hs i))
         (by positivity)
@@ -105,17 +106,27 @@ theorem setLIntegral_iSup_measure_indicator_le {F : Type*} [SeminormedAddGroup F
       have hzero (i : ι) : μ {w | ENNReal.ofReal t < ‖(s i).indicator (fun _ ↦ a) w‖ₑ} = 0 := by
         refine measure_mono_null (fun w hw ↦ hta ?_) measure_empty
         by_cases hwi : w ∈ s i
-        · rw [mem_ofPred_eq, indicator_of_mem hwi, ← ofReal_norm] at hw
-          exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht.le).1 hw
+        · simpa only [mem_ofPred_eq, indicator_of_mem hwi] using hw
         · simp [indicator_of_notMem hwi] at hw
       simp [hzero, hq]
   calc ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t <
         ‖(s i).indicator (fun _ ↦ a) w‖ₑ}) ^ (1 / q)
-      ≤ ∫⁻ t in Ioi (0 : ℝ), (Iio ‖a‖).indicator (fun _ ↦ b ^ (1 / q)) t :=
-        setLIntegral_mono' measurableSet_Ioi hpt
+      ≤ ∫⁻ t in Ioi (0 : ℝ),
+          ({t : ℝ | ENNReal.ofReal t < ‖a‖ₑ}).indicator (fun _ ↦ b ^ (1 / q)) t :=
+        setLIntegral_mono' measurableSet_Ioi (fun t _ ↦ hpt t)
     _ = ‖a‖ₑ * b ^ (1 / q) := by
-        rw [lintegral_indicator_const measurableSet_Iio, Measure.restrict_apply measurableSet_Iio,
-          Iio_inter_Ioi, Real.volume_Ioo, sub_zero, ofReal_norm, mul_comm]
+        have hm : MeasurableSet {t : ℝ | ENNReal.ofReal t < ‖a‖ₑ} :=
+          measurableSet_lt ENNReal.measurable_ofReal measurable_const
+        rw [lintegral_indicator_const hm, Measure.restrict_apply hm, mul_comm]
+        congr 1
+        by_cases ha : ‖a‖ₑ = ∞
+        · simp [ha, ENNReal.ofReal_lt_top]
+        · have heq : {t : ℝ | ENNReal.ofReal t < ‖a‖ₑ} ∩ Ioi 0 = Ioo 0 ‖a‖ₑ.toReal := by
+            ext t
+            simp only [mem_inter_iff, mem_ofPred_eq, mem_Ioi, mem_Ioo]
+            exact ⟨fun h ↦ ⟨h.2, (ENNReal.ofReal_lt_iff_lt_toReal h.2.le ha).1 h.1⟩,
+              fun h ↦ ⟨(ENNReal.ofReal_lt_iff_lt_toReal h.1.le ha).2 h.2, h.1⟩⟩
+          rw [heq, Real.volume_Ioo, sub_zero, ENNReal.ofReal_toReal ha]
 
 end TauCeti
 
