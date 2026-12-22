@@ -11,10 +11,10 @@ public import TauCeti.RepresentationTheory.Compact.ConjClasses
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 import TauCeti.Data.Fin.Extend
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.NumberTheory.SatoTate.Torus
 import TauCeti.Topology.Algebra.Group.Subgroup
-import TauCeti.Topology.Algebra.Module.ExtendByZero
 
 /-!
 # Coefficient and trace laws of closed unitary subgroups
@@ -69,9 +69,8 @@ theorem traceLaw_eq_map_coeffLaw :
     traceLaw G = (coeffLaw G).map fun a ↦ -Function.extend Fin.val a 0 1 := by
   rw [traceLaw_def, coeffLaw_def, Measure.map_map]
   · simp only [Function.comp_def, extend_coeffVec, coeff_one, neg_neg]
-  · have he := Function.ExtendByZero.continuous_linearMap ℂ (M := ℂ) (@Fin.val (d + 1))
-    simpa only [Pi.neg_def, Function.comp_def, Function.ExtendByZero.linearMap_apply] using
-      ((continuous_apply 1).comp he).measurable.neg
+  · exact ((TauCeti.MeasureTheory.measurable_extend (@Fin.val (d + 1)) (0 : ℕ → ℂ)).eval
+      (a := 1)).neg
   · exact (continuous_coeffVec.comp continuous_subtypeVal).measurable
 
 /-- In positive degree the coefficient at `1` is an actual coordinate. -/
@@ -150,19 +149,25 @@ theorem isClosedEmbedding_coeffVecOnConjClasses_USp (hd : Even d) :
 
 variable {G H}
 
+/-- Passing to the conjugacy class in a larger subgroup preserves the coefficient vector. -/
+@[simp]
+theorem coeffVecOnConjClasses_map_inclusion {K : Subgroup (U d)} (h : K ≤ H)
+    (c : ConjClasses K) :
+    coeffVecOnConjClasses H (ConjClasses.map (Subgroup.inclusion h) c) =
+      coeffVecOnConjClasses K c := by
+  obtain ⟨g, rfl⟩ := ConjClasses.exists_rep c
+  simp only [ConjClasses.map_mk, coeffVecOnConjClasses_mk, Subgroup.coe_inclusion]
+
 /-- The same coefficient law is obtained by first passing to conjugacy classes in any
 ambient unitary subgroup `H` containing `G`. -/
+@[simp]
 theorem map_map_conjLaw_coeffVecOnConjClasses (hG : G.toSubgroup ≤ H) :
     ((conjLaw G.toSubgroup : Measure (ConjClasses G.toSubgroup)).map
       (ConjClasses.map (Subgroup.inclusion hG))).map (coeffVecOnConjClasses H) = coeffLaw G := by
   rw [Measure.map_map (continuous_coeffVecOnConjClasses _).measurable
     (ConjClasses.continuous_map (Subgroup.continuous_inclusion hG)).measurable,
     ← map_conjLaw_coeffVecOnConjClasses]
-  congr 1
-  funext c
-  obtain ⟨g, rfl⟩ := ConjClasses.exists_rep c
-  simp only [Function.comp_apply, ConjClasses.map_mk, coeffVecOnConjClasses_mk,
-    Subgroup.coe_inclusion]
+  simp only [Function.comp_def, coeffVecOnConjClasses_map_inclusion]
 
 /-- For closed subgroups of `USp(d)` with `d` even, equality of coefficient laws is equivalent
 to equality of the induced laws on **ambient** conjugacy classes. -/

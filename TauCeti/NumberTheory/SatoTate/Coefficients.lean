@@ -10,9 +10,10 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 public import TauCeti.NumberTheory.SatoTate.Ambient
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Data.Fin.Extend
+import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Symplectic
+import TauCeti.Logic.Function.Extend
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -244,10 +245,9 @@ theorem continuous_coeffVec : Continuous (coeffVec : U d → Fin (d + 1) → ℂ
 including the coefficient at `1` in degree zero. -/
 @[simp]
 theorem extend_coeffVec (g : U d) : Function.extend Fin.val (coeffVec g) 0 = coeff g := by
-  funext i
-  rcases lt_or_ge i (d + 1) with hi | hi
-  · exact (Fin.val_injective.extend_apply (coeffVec g) 0 ⟨i, hi⟩).trans (coeffVec_apply g _)
-  · rw [Fin.extend_val_apply_of_le _ _ hi, Pi.zero_apply, coeff_eq_zero_of_dim_lt g hi]
+  unfold coeffVec
+  refine Function.extend_comp_eq_of_forall_notMem_range (v := coeff g) fun i hi ↦ ?_
+  exact coeff_eq_zero_of_dim_lt g (by simpa [Fin.range_val] using hi)
 
 /-- The finite vector determines the entire reversed characteristic polynomial. -/
 theorem coeffVec_eq_iff_charpolyRev_eq {g h : U d} :
@@ -255,9 +255,10 @@ theorem coeffVec_eq_iff_charpolyRev_eq {g h : U d} :
       (g : Matrix (Fin d) (Fin d) ℂ).charpolyRev = (h : Matrix (Fin d) (Fin d) ℂ).charpolyRev := by
   constructor
   · intro heq
-    have hc : coeff g = coeff h := by rw [← extend_coeffVec g, heq, extend_coeffVec]
-    ext i
-    simpa only [coeff_def] using congrFun hc i
+    refine Polynomial.eq_of_natDegree_le_of_coeff_fin_eq (n := d)
+      ((natDegree_charpolyRev_le _).trans_eq (Fintype.card_fin d))
+      ((natDegree_charpolyRev_le _).trans_eq (Fintype.card_fin d)) fun i ↦ ?_
+    simpa only [coeffVec_apply, coeff_def] using congrFun heq i
   · intro heq
     funext i
     rw [coeffVec_apply, coeffVec_apply, coeff_def, coeff_def, heq]
