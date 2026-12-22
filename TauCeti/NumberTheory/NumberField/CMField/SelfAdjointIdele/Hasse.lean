@@ -125,10 +125,6 @@ theorem exists_isSelfAdjoint_star_mul_of_finiteAdeleNorm_eq {E E' K L : Type} [F
     ∃ (z : Lˣ) (c : (𝔸ᶠ[L])ˣ), IsSelfAdjoint (star (c : 𝔸ᶠ[L]) *
       (algebraMap L 𝔸ᶠ[L] z * u) * finiteAdeleEquiv L L g.toRingEquiv c) := by
   have : IsGalois K L := .tower_top_of_fieldRange_sup_fieldRange_eq_top hL
-  have hstar (F F' : Type) [Field F] [NumberField F] [IsCMField F] [Field F'] [NumberField F']
-      [IsCMField F'] [Algebra F F'] (t : (𝔸ᶠ[F'])ˣ) : Units.map (finiteAdeleNorm F F') (star t) =
-        star (Units.map (finiteAdeleNorm F F') t) :=
-    Units.ext (finiteAdeleNorm_star (t : 𝔸ᶠ[F']))
   -- `N_{L/K} u` is `y⁻¹ a · (w · star w)`.
   obtain ⟨y, hy⟩ := exists_isSelfAdjoint_unitEmbedding_mul hx
   obtain ⟨a, w, -, hw⟩ := exists_eq_algebraMap_mul_mul_star_of_isSelfAdjoint
@@ -145,7 +141,7 @@ theorem exists_isSelfAdjoint_star_mul_of_finiteAdeleNorm_eq {E E' K L : Type} [F
         FiniteAdeleRing.unitEmbedding (𝓞 E) E a' *
           (Units.map (finiteAdeleNorm E K) w * star (Units.map (finiteAdeleNorm E K) w)) :=
       ⟨_, by rw [← finiteAdeleNorm_comp E K L, Units.map_comp, MonoidHom.comp_apply, hNu, map_mul,
-        unitsMap_finiteAdeleNorm_unitEmbedding, map_mul _ w, hstar]⟩
+        unitsMap_finiteAdeleNorm_unitEmbedding, map_mul _ w, unitsMap_finiteAdeleNorm_star]⟩
     rwa [ha', map_mul, hμ, one_mul] at hu
   obtain ⟨b, -, s, rfl⟩ := mem_finiteIdeleNormGroupWithTotallyPositiveUnits_iff.mp
     ((mem_finiteIdeleNormGroupWithTotallyPositiveUnits_iff_of_sup_eq_top hL w).mpr (by
@@ -156,10 +152,8 @@ theorem exists_isSelfAdjoint_star_mul_of_finiteAdeleNorm_eq {E E' K L : Type} [F
           h.symm⟩))
   refine exists_isSelfAdjoint_star_mul_mul_finiteAdeleEquiv hg (s := s)
     (k := y⁻¹ * a * (b * star b)) ?_
-  have hb : star (FiniteAdeleRing.unitEmbedding (𝓞 K) K b) =
-      FiniteAdeleRing.unitEmbedding (𝓞 K) K (star b) :=
-    Units.ext (by simp [NumberField.IsCMField.star_eq_complexConj])
-  rw [hNu, map_mul _ s, hstar, star_mul, hb, map_mul _ (y⁻¹ * a), map_mul _ b]
+  rw [hNu, map_mul _ s, unitsMap_finiteAdeleNorm_star, star_mul, FiniteAdeleRing.star_unitEmbedding,
+    map_mul _ (y⁻¹ * a), map_mul _ b]
   simp only [mul_assoc, mul_left_comm, mul_comm]
 
 /-- **Hasse principle for self-adjoint ideles in one CM field.** Let `E ⊆ E' ⊆ L` be number fields

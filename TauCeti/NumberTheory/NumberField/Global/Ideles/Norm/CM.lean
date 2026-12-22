@@ -71,7 +71,8 @@ conjugation (`TauCeti.GlobalNumberFields.ideleNormMap_complexConj_smul`), and so
 idele classes (`TauCeti.GlobalNumberFields.ideleClassNormMap_complexConj_smul`): conjugation of `L`
 restricts to that of `E`, and the adele norm commutes with compatible automorphisms
 (`TauCeti.GlobalNumberFields.adeleNorm_adeleEquiv`). On finite adeles, where conjugation is `star`,
-this is `TauCeti.GlobalNumberFields.finiteAdeleNorm_star`.
+this is `TauCeti.GlobalNumberFields.finiteAdeleNorm_star`, with units form
+`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleNorm_star`.
 
 The applications are those of `New.divStar_surjective`,
 `New.exists_snd_div_divStar_finIdeleIncl_eq_one` and `New.AutChar.baseChange_injective` in
@@ -393,6 +394,13 @@ theorem finiteAdeleNorm_star (a : FiniteAdeleRing (𝓞 L) L) :
     finiteAdeleNorm E L (star a) = star (finiteAdeleNorm E L a) := by
   rw [← finiteAdeleConj_apply, ← finiteAdeleConj_apply, finiteAdeleConj_def, finiteAdeleConj_def]
   exact finiteAdeleNorm_finiteAdeleEquiv (complexConj_algebraMap (K := E) L) a
+
+/-- The finite idele norm commutes with complex conjugation: the units form of
+`TauCeti.GlobalNumberFields.finiteAdeleNorm_star`. -/
+@[simp]
+theorem unitsMap_finiteAdeleNorm_star (t : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    Units.map (finiteAdeleNorm E L) (star t) = star (Units.map (finiteAdeleNorm E L) t) :=
+  Units.ext (finiteAdeleNorm_star _)
 
 end Norm
 
