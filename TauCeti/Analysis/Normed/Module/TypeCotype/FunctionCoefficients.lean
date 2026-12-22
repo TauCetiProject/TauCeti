@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lorentz.Distribution
 import TauCeti.MeasureTheory.Function.Lorentz.MixedDomination
 import TauCeti.MeasureTheory.Function.Lorentz.JointTail
-import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
 import TauCeti.Probability.RandomSums.UnitRandomization
@@ -51,7 +51,7 @@ Lorentz embedding under the probability `ρ` on the index set. No integrability 
 assumed, no σ-finiteness of the measure, and no completeness of `E`; the second bound needs no
 measurability either.
 
-Conversely, the tail bound characterizes the cotype constant
+Conversely, the tail bound gives an upper bound on the cotype constant
 (`TauCeti.TypeCotype.cot_le_of_forall_eLpNorm_lawNorm_smul_le`): if `ν` has `q`-th moment one
 and the tail bound holds with a multiplier `A` in place of `q ^ (1 / q) C` for all coefficients
 in the Lorentz class `L^{q,1}(μ)`, on a measure space carrying arbitrarily long families of

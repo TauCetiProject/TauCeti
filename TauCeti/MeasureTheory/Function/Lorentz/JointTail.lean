@@ -118,7 +118,7 @@ theorem setLIntegral_iSup_measure_indicator_le {F : Type*} [TopologicalSpace F]
     _ = ‖a‖ₑ * b ^ (1 / q) := by
         have hm : MeasurableSet {t : ℝ | ENNReal.ofReal t < ‖a‖ₑ} :=
           measurableSet_lt ENNReal.measurable_ofReal measurable_const
-        rw [lintegral_indicator_const hm, volume_restrict_Ioi_setOf_ofReal_lt, mul_comm]
+        rw [lintegral_indicator_const hm, ENNReal.volume_restrict_Ioi_setOf_ofReal_lt, mul_comm]
 
 end TauCeti
 

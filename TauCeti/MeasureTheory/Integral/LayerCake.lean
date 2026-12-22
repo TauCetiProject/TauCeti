@@ -544,7 +544,7 @@ theorem lintegral_ofReal_sub_eq_lintegral_measure (m : Measure α) [SFinite m] {
 
 /-- Against Lebesgue measure on `(0, ∞)`, the set of levels `s` with `ofReal s < a` has measure
 `a`. -/
-theorem volume_restrict_Ioi_setOf_ofReal_lt (a : ℝ≥0∞) :
+theorem _root_.ENNReal.volume_restrict_Ioi_setOf_ofReal_lt (a : ℝ≥0∞) :
     volume.restrict (Ioi (0 : ℝ)) {s : ℝ | ENNReal.ofReal s < a} = a := by
   rw [Measure.restrict_apply (measurableSet_lt ENNReal.measurable_ofReal measurable_const)]
   rcases eq_or_ne a ∞ with rfl | ha
@@ -570,8 +570,8 @@ private theorem volume_restrict_Ioi_setOf_ofReal_lt_sdiff (a b : ℝ≥0∞) :
   · rw [top_le_iff.1 h, sdiff_self, measure_empty, tsub_self]
   rw [measure_sdiff (fun s hs ↦ lt_of_lt_of_le hs h)
       (measurableSet_lt ENNReal.measurable_ofReal measurable_const).nullMeasurableSet
-      (by rwa [volume_restrict_Ioi_setOf_ofReal_lt]),
-    volume_restrict_Ioi_setOf_ofReal_lt, volume_restrict_Ioi_setOf_ofReal_lt]
+      (by rwa [ENNReal.volume_restrict_Ioi_setOf_ofReal_lt]),
+    ENNReal.volume_restrict_Ioi_setOf_ofReal_lt, ENNReal.volume_restrict_Ioi_setOf_ofReal_lt]
 
 private theorem lintegral_sub_eq_lintegral_measure_sdiff_of_measurable (m : Measure α) [SFinite m]
     {f g : α → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g) :
