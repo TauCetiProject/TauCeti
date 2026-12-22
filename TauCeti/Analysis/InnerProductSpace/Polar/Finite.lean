@@ -262,6 +262,25 @@ theorem operatorAbs_comp_adjoint_polarFactor (A : E →ₗ[𝕜] F) :
   conv_rhs => rw [← A.polarFactor_comp_operatorAbs]
   rw [adjoint_comp, A.isPositive_operatorAbs.adjoint_eq]
 
+/-- The adjoint of the map carries the canonical polar factor to the modulus: `A† U = |A|`. -/
+@[simp]
+theorem adjoint_comp_polarFactor (A : E →ₗ[𝕜] F) :
+    A.adjoint ∘ₗ A.polarFactor = A.operatorAbs := by
+  rw [← A.isPositive_operatorAbs.adjoint_eq, ← A.adjoint_polarFactor_comp, adjoint_comp,
+    adjoint_adjoint]
+
+/-- Factoring a map through its modulus is equivalent to agreeing with its polar factor on the
+range of the adjoint: `D |A| = A` if and only if `D A† = U A†`. -/
+theorem comp_operatorAbs_eq_iff_comp_adjoint_eq (A : E →ₗ[𝕜] F) (D : E →ₗ[𝕜] F) :
+    D ∘ₗ A.operatorAbs = A ↔ D ∘ₗ A.adjoint = A.polarFactor ∘ₗ A.adjoint := by
+  constructor
+  · intro h
+    rw [← A.operatorAbs_comp_adjoint_polarFactor, ← comp_assoc, h, ← comp_assoc,
+      A.polarFactor_comp_operatorAbs]
+  · intro h
+    rw [← A.adjoint_comp_polarFactor, ← comp_assoc, h, comp_assoc, A.adjoint_comp_polarFactor,
+      A.polarFactor_comp_operatorAbs]
+
 /-- The adjoint of the polar decomposition, applied to a vector: `|A| (U† y) = A† y`. -/
 @[simp]
 theorem operatorAbs_apply_adjoint_polarFactor_apply (A : E →ₗ[𝕜] F) (y : F) :
