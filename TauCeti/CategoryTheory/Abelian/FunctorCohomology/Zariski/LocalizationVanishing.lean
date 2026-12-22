@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push
 import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
@@ -32,9 +31,9 @@ file gives a criterion for all the groups `Extⁿ(N, F)` to vanish.
   unit ideal. The groups vanish if, for each `a ∈ s`, there is a full subcategory on which `N` is
   zero and into which each object of `C` has a universal arrow that `Φ` sends to a localization
   away from `a`.
-* `CategoryTheory.Functor.subsingleton_ext_tensorCoeff_of_mem_span`: under the same hypotheses on
-  `s ⊆ S`, now generating any ideal, the groups `Extⁿ(N, M ⊗ Φ)` vanish for every `S`-module `M` on
-  which some element of the ideal acts invertibly.
+* `CategoryTheory.Functor.subsingleton_ext_tensorCoeff_of_mem_span`: for any `s ⊆ S` with these
+  universal arrows, the groups `Extⁿ(N, M ⊗ Φ)` vanish for every `S`-module `M` on which some
+  element of `Ideal.span s` acts invertibly.
 
 For an `S`-module `M`, the proof applies
 `CategoryTheory.ObjectProperty.subsingleton_ext_of_existsUnique_fac` (from
@@ -163,13 +162,6 @@ theorem subsingleton_ext_tensorCoeff_of_span_eq_top [HasExt.{t} (C ⥤ AddCommGr
     Subsingleton (Ext.{t} N (tensorCoeff Φ M) n) :=
   subsingleton_ext_tensorCoeff_of_mem_span Φ P hN h (r := 1) (by rw [hs]; exact Submodule.mem_top)
     M (by simp) n
-
-/-- The underlying additive groups of `Φ` are the coefficients `S ⊗[S] Φ`. -/
-noncomputable def moduleCoeffIsoTensorCoeffSelf (Φ : C ⥤ ModuleCat.{w} S) :
-    moduleCoeff Φ ≅ tensorCoeff Φ S :=
-  isoWhiskerRight (Φ.rightUnitor.symm ≪≫
-    isoWhiskerLeft Φ (MonoidalCategory.leftUnitorNatIso (ModuleCat.{w} S)).symm)
-    (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w})
 
 /-- Let `Φ : C ⥤ ModuleCat S` and let `s ⊆ S` generate the unit ideal. For each `a ∈ s` let `P a`
 be a property of objects on which `N` is zero, such that each object of `C` has a universal arrow

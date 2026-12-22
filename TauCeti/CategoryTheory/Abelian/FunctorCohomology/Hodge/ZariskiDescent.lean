@@ -19,6 +19,9 @@ import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.DepthVanishing
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.RingTheory.MvPolynomial.Triangular
 import TauCeti.RingTheory.Flat.Localization
+import TauCeti.RingTheory.RingHom.Flat
+import TauCeti.CategoryTheory.Elements
+import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
 
 /-!
 # Zariski descent and vanishing below the depth for the exterior algebra coefficients
@@ -110,6 +113,15 @@ lemma exteriorModule_obj (e : R.CorepresentableBy c) (p : R.Elements) :
         p.obj.baseAlg (ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg))) :=
   (rfl)
 
+/-- An element `a` of `A` acts on the value of `exteriorModule e` at a point `p` through the ring
+map `A → B` of `p`. -/
+@[simp]
+lemma exteriorModule_smul (e : R.CorepresentableBy c) (p : R.Elements) (a : c.baseAlg)
+    (x : (exteriorModule e).obj p) :
+    a • x = (e.homEquiv.symm p.val).alg a •
+      (show ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg) from x) :=
+  (rfl)
+
 /-- The map of `exteriorModule e` along an arrow of points is the map of exterior algebras induced
 by the underlying arrow of pairs. -/
 @[simp]
@@ -130,14 +142,20 @@ noncomputable def exteriorModuleIso (e : R.CorepresentableBy c) :
       exact exteriorAddCommGrp_map_apply f.hom x
 
 /-- The components of `exteriorModuleIso e` are identities. -/
+@[simp]
 lemma exteriorModuleIso_hom_app_apply (e : R.CorepresentableBy c) (p : R.Elements)
     (x : ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)) :
+    dsimp% only [Functor.comp_obj, Functor.Elements.π_obj, AlgCat.forget₂_module_obj,
+      ModuleCat.forget₂_obj]
     (exteriorModuleIso e).hom.app p x = x :=
   (rfl)
 
 /-- The components of the inverse of `exteriorModuleIso e` are identities. -/
+@[simp]
 lemma exteriorModuleIso_inv_app_apply (e : R.CorepresentableBy c) (p : R.Elements)
     (x : ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)) :
+    dsimp% only [Functor.comp_obj, Functor.Elements.π_obj, AlgCat.forget₂_module_obj,
+      ModuleCat.forget₂_obj]
     (exteriorModuleIso e).inv.app p x = x :=
   (rfl)
 
@@ -253,30 +271,18 @@ private lemma flat_exteriorModuleObj (e : R.CorepresentableBy c) (p : R.Elements
   have : Module.Free p.obj.baseAlg (ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)) :=
     .of_basis (Pi.basisFun p.obj.baseAlg p.obj.Index).ExteriorAlgebra
   -- `exteriorModuleObj e p` is this exterior algebra with scalars restricted along the point.
-  .of_free_of_smul_eq (M := ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)) _ h
+  .of_flat_of_smul_eq (M := ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)) _ h
     (mS := (exteriorModuleObj e p).isModule) fun _ _ ↦ rfl
 
-/-- The universal point `(A, A^ι)` of `R`, initial among the points of `R`. -/
-private noncomputable abbrev initialElement (e : R.CorepresentableBy c) : R.Elements :=
-  .mk (e.homEquiv (𝟙 c))
-
-/-- The points of `R` are the maps out of the universal point. -/
-private noncomputable abbrev initialElementCorepresentableBy (e : R.CorepresentableBy c) :
-    ((Functor.const R.Elements).obj PUnit.{u + 1}).CorepresentableBy (initialElement e) where
-  homEquiv {p} :=
-    { toFun _ := PUnit.unit
-      invFun _ := Functor.Elements.homMk (e.homEquiv.symm p.val)
-        ((e.homEquiv_comp _ (𝟙 c)).symm.trans (by rw [Category.id_comp, Equiv.apply_symm_apply]))
-      left_inv g := Functor.Elements.hom_ext <| e.homEquiv.injective <| by
-        rw [Equiv.apply_symm_apply]
-        exact g.map_val.symm.trans ((e.homEquiv_comp g.hom (𝟙 c)).symm.trans
-          (congrArg e.homEquiv (Category.id_comp g.hom)))
-      right_inv _ := rfl }
-
-/-- The ring map of a point `p` of `R` after a map `p ⟶ q` of points is the ring map of `q`. -/
-private lemma homEquiv_symm_comp_hom (e : R.CorepresentableBy c) {p q : R.Elements}
-    (g : p ⟶ q) : e.homEquiv.symm p.val ≫ g.hom = e.homEquiv.symm q.val := by
-  rw [e.homEquiv_symm_comp, g.map_val]
+/-- The exterior algebra `⋀_A A^ι` at the universal point of `R` is flat over `A`. -/
+private lemma flat_exteriorModuleObj_initial (e : R.CorepresentableBy c) :
+    Module.Flat c.baseAlg
+      ((exteriorModule e).obj (Functor.Elements.initialOfCorepresentableBy e)) := by
+  have h : e.homEquiv.symm (Functor.Elements.initialOfCorepresentableBy e).val = 𝟙 c :=
+    e.homEquiv.symm_apply_apply (𝟙 c)
+  refine flat_exteriorModuleObj e _ ?_
+  rw [h, id_alg]
+  exact RingHom.Flat.id _
 
 /-- The points of `R` whose ring map `A → B` sends `a` to a unit. -/
 private def unitLocus (e : R.CorepresentableBy c) (a : c.baseAlg) :
@@ -285,36 +291,35 @@ private def unitLocus (e : R.CorepresentableBy c) (a : c.baseAlg) :
   map {p q} g _ h := by
     -- Membership in the set defining `obj q` is the unit condition at `q`.
     change IsUnit ((e.homEquiv.symm q.val).alg a)
-    rw [← homEquiv_symm_comp_hom e g, comp_alg]
+    rw [← Functor.Elements.homEquiv_symm_val_comp_hom e g, comp_alg]
     exact h.map g.hom.alg.hom
+
+private lemma mem_unitLocus (e : R.CorepresentableBy c) (a : c.baseAlg) (p : R.Elements)
+    (x : PUnit.{u + 1}) : x ∈ (unitLocus e a).obj p ↔ IsUnit ((e.homEquiv.symm p.val).alg a) :=
+  Iff.rfl
 
 private lemma unitLocus_inf (e : R.CorepresentableBy c) (a b : c.baseAlg) :
     unitLocus e a ⊓ unitLocus e b = unitLocus e (a * b) := by
   ext p x
-  -- The infimum of subfunctors is pointwise intersection, and membership is the unit condition.
-  change x ∈ (unitLocus e a).obj p ∩ (unitLocus e b).obj p ↔ _
-  rw [Set.mem_inter_iff]
-  change IsUnit _ ∧ IsUnit _ ↔ IsUnit ((e.homEquiv.symm p.val).alg (a * b))
-  rw [map_mul, IsUnit.mul_iff]
+  rw [Subfunctor.min_obj, Set.mem_inter_iff, mem_unitLocus, mem_unitLocus, mem_unitLocus, map_mul,
+    IsUnit.mul_iff]
 
 /-- The locus where `a` becomes a unit is corepresented by the localization of the universal
-point away from `a`, and the exterior algebra coefficients vanish there when they vanish at every
-point with a flat exterior algebra. -/
+point away from `a`, and any `H` that vanishes at every point with an `A`-flat exterior algebra
+vanishes there. -/
 private lemma exists_unitLocus_corepresentableBy (e : R.CorepresentableBy c)
     (H : R.Elements ⥤ AddCommGrpCat.{u})
     (hH : ∀ p, Module.Flat c.baseAlg ((exteriorModule e).obj p) → Subsingleton (H.obj p))
     (a : c.baseAlg) :
     ∃ p, Nonempty ((unitLocus e a).toFunctor.CorepresentableBy p) ∧ Subsingleton (H.obj p) := by
-  let e₀ := initialElementCorepresentableBy e
-  obtain ⟨p, η, hp, hη, hloc⟩ := exists_universal_arrow e a (initialElement e)
-  have hunit {q : R.Elements} (g : p ⟶ q) : IsUnit ((e.homEquiv.symm q.val).alg a) := by
-    have h := (unitLocus e a).map g (show PUnit.unit ∈ (unitLocus e a).obj p from hp)
-    exact h
-  have h0 : Module.Flat c.baseAlg ((exteriorModule e).obj (initialElement e)) := by
-    refine flat_exteriorModuleObj e _ ?_
-    rw [(e.homEquiv.symm_apply_apply (𝟙 c) : e.homEquiv.symm (initialElement e).val = 𝟙 c),
-      id_alg]
-    exact RingHom.Flat.id _
+  let e₀ : ((Functor.const R.Elements).obj PUnit.{u + 1}).CorepresentableBy
+      (Functor.Elements.initialOfCorepresentableBy e) :=
+    (Functor.Elements.isInitialOfCorepresentableBy e).corepresentableByConstPUnit
+  obtain ⟨p, η, hp, hη, hloc⟩ :=
+    exists_universal_arrow e a (Functor.Elements.initialOfCorepresentableBy e)
+  have hunit {q : R.Elements} (g : p ⟶ q) : IsUnit ((e.homEquiv.symm q.val).alg a) :=
+    (mem_unitLocus e a q _).1 ((unitLocus e a).map g ((mem_unitLocus e a p PUnit.unit).2 hp))
+  have := flat_exteriorModuleObj_initial e
   refine ⟨p, ⟨{ homEquiv {q} := ?_, homEquiv_comp _ _ := Subtype.ext rfl }⟩,
     hH p (IsLocalizedModule.flat (.powers a) ((exteriorModule e).map η).hom)⟩
   exact
@@ -349,19 +354,17 @@ theorem subsingleton_ext_exteriorAddCommGrp_of_isWeaklyRegular
   have hU' : U' = ⨆ i, unitLocus e (f i) := by
     ext p x
     rw [hmem, Subfunctor.iSup_obj, Set.mem_iUnion]
-    exact Iff.rfl
+    exact exists_congr fun i ↦ (mem_unitLocus e (f i) p x).symm
   -- The relative chains vanish at the flat points, which compute the cohomology.
   have hNQ (H : R.Elements ⥤ AddCommGrpCat.{u})
       (hH : ∀ p, Module.Flat c.baseAlg ((exteriorModule e).obj p) → Subsingleton (H.obj p))
       (m : ℕ) :
       Subsingleton (Ext (cokernel (Functor.whiskerRight U'.ι AddCommGrpCat.free)) H m) := by
     rw [hU']
-    refine Subfunctor.subsingleton_ext_cokernel_free_iSup (initialElementCorepresentableBy e)
-      (hH _ ?_) (Set.range (unitLocus e)) ?_ ?_ _ (fun i ↦ ⟨f i, rfl⟩) m
-    · refine flat_exteriorModuleObj e _ ?_
-      rw [(e.homEquiv.symm_apply_apply (𝟙 c) : e.homEquiv.symm (initialElement e).val = 𝟙 c),
-        id_alg]
-      exact RingHom.Flat.id _
+    refine Subfunctor.subsingleton_ext_cokernel_free_iSup
+      (Functor.Elements.isInitialOfCorepresentableBy e).corepresentableByConstPUnit
+      (hH _ (flat_exteriorModuleObj_initial e)) (Set.range (unitLocus e)) ?_ ?_ _
+      (fun i ↦ ⟨f i, rfl⟩) m
     · rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
       exact ⟨a * b, (unitLocus_inf e a b).symm⟩
     · rintro _ ⟨a, rfl⟩

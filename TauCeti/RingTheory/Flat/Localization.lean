@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Localization
-public import Mathlib.RingTheory.Flat.Stability
 public import Mathlib.RingTheory.RingHom.Flat
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.Tensor
@@ -29,8 +28,7 @@ condition on that quotient.
 
 Mathlib's `Module.Flat.of_isLocalizedModule` shows that a localization `M'` of a flat `S`-module
 `M` at a submonoid `T` is flat over the localized ring; then `M'` is also flat over `S` itself,
-since the localized ring is flat over `S`. Similarly, a free module over a ring `A` on which `S`
-acts through a flat ring map `S →+* A` is flat over `S`, stated without an `Algebra S A` instance.
+since the localized ring is flat over `S`.
 
 ## Main results
 
@@ -49,8 +47,6 @@ acts through a flat ring map `S →+* A` is flat over `S`, stated without an `Al
 * `Module.Flat.localization_atPrime_tensorProduct`: for a prime `q` of `R' ⊗[R] S` over `q₀` in `S`
   with `S_{q₀}` flat over `R`, the local ring at `q` is flat over `R'`.
 * `IsLocalizedModule.flat`: a localization of a flat module is flat over the base ring.
-* `Module.Flat.of_free_of_smul_eq`: a free `A`-module is flat over `S` when `S` acts on it through
-  a flat ring map `S →+* A`.
 -/
 
 public section
@@ -199,20 +195,10 @@ end Module.Flat
 namespace IsLocalizedModule
 
 /-- A localization of a flat module is flat over the same ring. -/
-theorem flat {S M M' : Type*} [CommRing S] [AddCommGroup M] [Module S M] [AddCommGroup M']
+theorem flat {S M M' : Type*} [CommSemiring S] [AddCommMonoid M] [Module S M] [AddCommMonoid M']
     [Module S M'] [Module.Flat S M] (T : Submonoid S) (f : M →ₗ[S] M') [IsLocalizedModule T f] :
     Module.Flat S M' :=
   have : Module.Flat S (LocalizedModule T M) := .trans S (Localization T) _
   .of_linearEquiv (IsLocalizedModule.iso T f).symm
 
 end IsLocalizedModule
-
-/-- Let `S` act on a free `A`-module `M` through a flat ring homomorphism `g : S →+* A`. Then `M` is
-flat over `S`. -/
-theorem Module.Flat.of_free_of_smul_eq {S A M : Type*} [CommRing S] [CommRing A] (g : S →+* A)
-    (hg : g.Flat) [AddCommGroup M] [Module A M] [mS : Module S M] [Module.Free A M]
-    (hM : ∀ (r : S) (x : M), r • x = g r • x) : Module.Flat S M := by
-  let : Algebra S A := g.toAlgebra
-  have : Module.Flat S A := hg
-  have : IsScalarTower S A M := .of_algebraMap_smul fun r x ↦ (hM r x).symm
-  exact .trans S A M
