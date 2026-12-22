@@ -43,6 +43,8 @@ probability-normalized statements use `a < b`.
 
 * `isProbabilityMeasure_uniformMeasure` — it is a probability measure when `a < b`, and
   `isProbabilityMeasure_uniformMeasure_zero_one` is the instance for the standard interval;
+* `isZeroOrProbabilityMeasure_uniformMeasure` — for every pair of endpoints it is zero or a
+  probability measure;
 * `uniformMeasure_Iio` and `uniformMeasure_Ici` — the measures of a lower and an upper tail;
 * `uniformMeasure_eq_smul`, `uniformMeasure_apply` — its description as a rescaled restriction, and
   evaluation on a measurable set;
@@ -347,6 +349,12 @@ push a proof through it the value `1` is given directly. -/
 theorem ae_mem_Ioc_uniformMeasure {a b : ℝ} : ∀ᵐ x ∂uniformMeasure a b, x ∈ Set.Ioc a b :=
   ae_cond_mem measurableSet_Ioc
 
+/-- The uniform law is zero or a probability measure for every pair of endpoints, since it is a
+conditional measure. -/
+instance isZeroOrProbabilityMeasure_uniformMeasure {a b : ℝ} :
+    IsZeroOrProbabilityMeasure (uniformMeasure a b) :=
+  inferInstanceAs (IsZeroOrProbabilityMeasure (cond volume (Set.Ioc a b)))
+
 /-- The uniform law is finite for every pair of endpoints: a probability measure when `a < b`, and
 the zero measure otherwise. -/
 instance isFiniteMeasure_uniformMeasure {a b : ℝ} : IsFiniteMeasure (uniformMeasure a b) := by
@@ -423,12 +431,9 @@ theorem mgf_id_uniformMeasure_pos {a b : ℝ} (hab : a < b) (t : ℝ) :
   exact mgf_pos integrable_exp_mul_id_uniformMeasure
 
 /-- The cumulant generating function of the uniform law at `0` is `0`. No hypothesis on the
-endpoints is needed: the law is a conditional measure, so it is zero or a probability measure. -/
-@[simp]
-theorem cgf_id_uniformMeasure_zero {a b : ℝ} : cgf id (uniformMeasure a b) 0 = 0 := by
-  have : IsZeroOrProbabilityMeasure (uniformMeasure a b) :=
-    inferInstanceAs (IsZeroOrProbabilityMeasure (cond volume (Set.Ioc a b)))
-  exact cgf_zero
+endpoints is needed: the law is zero or a probability measure. -/
+theorem cgf_id_uniformMeasure_zero {a b : ℝ} : cgf id (uniformMeasure a b) 0 = 0 :=
+  cgf_zero
 
 /-- **The cumulant generating function of the uniform law**, including at zero and for equal
 endpoints. -/
