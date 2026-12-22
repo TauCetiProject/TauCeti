@@ -270,23 +270,37 @@ theorem totalWeight_pos_iff : 0 < N.totalWeight ↔ ∃ x, 0 < N.weight x := by
 theorem totalWeight_pos_of_adj {x y : V} (h : N.graph.Adj x y) : 0 < N.totalWeight :=
   N.totalWeight_pos_iff.2 ⟨x, N.weight_pos_of_adj h⟩
 
-private theorem sum_subtype_le_of_nonneg (S : Set V) [Fintype S] {f : V → ℝ}
-    (hf : ∀ x, 0 ≤ f x) : ∑ x : S, f x.val ≤ ∑ x, f x := by
-  simpa only [Finset.sum_map, Function.Embedding.coe_subtype] using
-    Finset.sum_le_univ_sum_of_nonneg
-      (s := Finset.univ.map (Function.Embedding.subtype (· ∈ S))) hf
+omit [Fintype V] in
+/-- The weight of a vertex in an induced network is the sum of conductances to vertices in `S`. -/
+theorem weight_induce (S : Set V) [Fintype S] (x : S) :
+    (N.induce S).weight x = ∑ y ∈ S.toFinset, N.cond x.val y := by
+  rw [weight_def]
+  simp only [induce_cond]
+  exact (Finset.sum_subtype S.toFinset (fun _ => Set.mem_toFinset) (N.cond x.val)).symm
 
 /-- The weight of a vertex in an induced network is at most its weight in the ambient network. -/
 theorem weight_induce_le (S : Set V) [Fintype S] (x : S) :
     (N.induce S).weight x ≤ N.weight x.val := by
-  simpa only [weight_def, induce_cond] using sum_subtype_le_of_nonneg S (N.nonneg x.val)
+  rw [weight_induce, weight_def]
+  exact Finset.sum_le_univ_sum_of_nonneg (N.nonneg x.val)
+
+/-- If every vertex having positive conductance with `x` lies in `S`, then the weight of `x` in
+the induced network `N.induce S` equals its weight in `N`. -/
+theorem weight_induce_of_forall_mem (S : Set V) [Fintype S] (x : S)
+    (h : ∀ y, 0 < N.cond x.val y → y ∈ S) :
+    (N.induce S).weight x = N.weight x.val := by
+  rw [weight_induce, weight_def]
+  refine Finset.sum_subset (Finset.subset_univ _) fun y _ hy => ?_
+  exact le_antisymm
+    (not_lt.mp fun hpos => hy (Set.mem_toFinset.mpr (h y hpos))) (N.nonneg x.val y)
 
 /-- The total weight of an induced network is at most the total weight of the ambient network. -/
 theorem totalWeight_induce_le (S : Set V) [Fintype S] :
     (N.induce S).totalWeight ≤ N.totalWeight := by
   rw [totalWeight_def, totalWeight_def]
-  exact (Finset.sum_le_sum fun x _ => N.weight_induce_le S x).trans
-    (sum_subtype_le_of_nonneg S N.weight_nonneg)
+  refine (Finset.sum_le_sum fun x _ => N.weight_induce_le S x).trans ?_
+  rw [← Finset.sum_subtype S.toFinset (fun _ => Set.mem_toFinset)]
+  exact Finset.sum_le_univ_sum_of_nonneg N.weight_nonneg
 
 end ElectricalNetwork
 
