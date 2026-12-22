@@ -18,8 +18,9 @@ public import TauCeti.RepresentationTheory.Tensor.Induction.TrivialF2.PiResoluti
 Let `U` be a compact open subgroup of finite index in a topological group `G`, with Evens norm
 `N_U^G : Hⁿ(U, 𝔽₂) → H^{[G : U] n}(G, 𝔽₂)`, and let `V` be a subgroup of `G`. Choose a
 representative `r D` of each double coset `D ∈ V \ G / U`, and let `W_D = V ∩ (r D) U (r D)⁻¹` be
-the Mackey subgroups, with `ψ_D : W_D → U`, `y ↦ (r D)⁻¹ y (r D)`. The double-coset formula of
-Evens (1963), §6, Proposition 2, states
+the Mackey subgroups, with `ψ_D : W_D → U`, `y ↦ (r D)⁻¹ y (r D)`. Suppose that every `W_D` is
+compact, as holds for instance when `V` is closed. The double-coset formula of Evens (1963), §6,
+Proposition 2, states
 
 ```
 res_V (N_U^G x) = ∏_D N_{W_D}^V (ψ_D^* x)      in ⊕ m, H^m(V, 𝔽₂),
@@ -290,9 +291,10 @@ private theorem of_trivialF2ResMap_evensNorm_gradedCohomologyClass {k : ℕ}
 include hr in
 /-- **The double-coset formula for the Evens norm.** Let `U` be a compact open subgroup of finite
 index in `G`, `V` a subgroup of `G`, and `r D` a representative of each double coset
-`D ∈ V \ G / U`. Then the restriction to `V` of the norm `N_U^G x` is the cup product over the
-double cosets of the norms from the Mackey subgroups `W_D = V ∩ (r D) U (r D)⁻¹` of the pullbacks
-of `x` along `ψ_D : W_D → U`, `y ↦ (r D)⁻¹ y (r D)`:
+`D ∈ V \ G / U`, and suppose that every Mackey subgroup `W_D = V ∩ (r D) U (r D)⁻¹` is compact
+(for instance when `V` is closed). Then the restriction to `V` of the norm `N_U^G x` is the cup
+product over the double cosets of the norms from the Mackey subgroups `W_D` of the pullbacks of `x`
+along `ψ_D : W_D → U`, `y ↦ (r D)⁻¹ y (r D)`:
 `res_V (N_U^G x) = ∏_D N_{W_D}^V (ψ_D^* x)` in the graded mod-two cohomology algebra of `V`. -/
 theorem of_trivialF2ResMap_evensNorm
     [Fintype (DoubleCoset.Quotient (V : Set G) (U.toSubgroup : Set G))] {n : ℕ}
