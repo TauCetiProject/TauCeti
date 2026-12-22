@@ -109,6 +109,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.exists_nsmul_mulVec_mem_lattice_smul`: for a compact set `Ω` of
   `G_f` there is `N ≠ 0` such that a rational point `γ` with `(x⁻¹ γ x)_f ∈ Ω` maps the lattice of
   `V · x` into `N⁻¹` times itself.
+* `TauCeti.FramedHermitianSpace.rationalCoords_rationalEmbedding`: the rational coordinates of
+  `x⁻¹ γ x` are the images of `γ`.
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
   the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
@@ -666,6 +668,15 @@ theorem rationalCoords_inv_fst (g : adelicUnitaryGroup E s) :
 theorem rationalCoords_inv_snd (g : adelicUnitaryGroup E s) :
     (V.rationalCoords g⁻¹).2 = (V.rationalCoords g).2⁻¹ := by
   simp [rationalCoords_snd, Matrix.mul_inv_rev, Matrix.mul_assoc]
+
+/-- The rational coordinates of a rational point `x⁻¹ γ x` are the images of `γ` over the infinite
+and the finite adeles. -/
+@[simp] theorem rationalCoords_rationalEmbedding (γ : unitaryGroupOf V.gram) :
+    V.rationalCoords (V.rationalEmbedding γ) =
+      (γ.val.val.map (algebraMap E (InfiniteAdeleRing E)),
+        γ.val.val.map (algebraMap E 𝔸ᶠ[E])) := by
+  refine Prod.ext ?_ ?_ <;>
+  simp [rationalCoords_fst, rationalCoords_snd, ← coe_units_inv, Matrix.mul_assoc]
 
 /-! ### The moved space -/
 
