@@ -32,6 +32,8 @@ Kashiwara's rule, `f (b₀ ⊗ b₀) = b₁ ⊗ b₀` and `f (b₁ ⊗ b₀) = b
 
 ## Main results
 
+* `TauCeti.KashiwaraCrystal.string_e_eq_none_iff`, `TauCeti.KashiwaraCrystal.string_f_eq_none_iff`:
+  the elements at which `e` and `f` vanish.
 * `TauCeti.KashiwaraCrystal.isSeminormal_string`: `B(n)` is seminormal.
 
 ## References
@@ -61,7 +63,7 @@ def string : KashiwaraCrystal D (Fin (n + 1)) where
     rw [Subsingleton.elim i default, D.pairing_sub_nsmul_root_coroot_self, hμ, ← WithBot.coe_add]
     congr 1
     ring
-  f_eq_some_iff {i k l} := by
+  f_eq_some_iff {_ k l} := by
     have hk := k.isLt
     have hl := l.isLt
     split_ifs <;> simp only [Option.some.injEq, Fin.ext_iff, false_iff, iff_false] <;>
@@ -94,28 +96,45 @@ theorem string_ε : (string D μ hμ).ε i k = (((k : ℕ) : ℤ) : WithBot ℤ)
 @[simp]
 theorem string_φ : (string D μ hμ).φ i k = ((n - k : ℤ) : WithBot ℤ) := (rfl)
 
+/-- `e bₖ = bₖ₋₁` for `k > 0`. -/
+theorem string_e_of_ne_zero (hk : (k : ℕ) ≠ 0) :
+    (string D μ hμ).e i k = some ⟨k - 1, by omega⟩ := by
+  simpa [string] using hk
+
+/-- `f bₖ = bₖ₊₁` for `k < n`. -/
+theorem string_f_of_lt (hk : (k : ℕ) < n) :
+    (string D μ hμ).f i k = some ⟨k + 1, by omega⟩ := by
+  simp [string, hk]
+
+/-- `e` vanishes only at `b₀`. -/
 @[simp]
-theorem string_e_zero : (string D μ hμ).e i 0 = none := (rfl)
+theorem string_e_eq_none_iff : (string D μ hμ).e i k = none ↔ k = 0 := by
+  simp [string]
+
+/-- `f` vanishes only at `bₙ`. -/
+@[simp]
+theorem string_f_eq_none_iff : (string D μ hμ).f i k = none ↔ k = Fin.last n := by
+  have hk := k.isLt
+  simp only [string, dite_eq_right_iff, reduceCtorEq, imp_false, Fin.ext_iff, Fin.val_last]
+  omega
+
+@[simp]
+theorem string_e_zero : (string D μ hμ).e i 0 = none :=
+  (string_e_eq_none_iff D μ hμ i 0).2 rfl
 
 @[simp]
 theorem string_e_succ (j : Fin n) : (string D μ hμ).e i j.succ = some j.castSucc := by
-  have hj := j.succ.isLt
-  change (if (j.succ : ℕ) = 0 then none else some (⟨j.succ - 1, by omega⟩ : Fin (n + 1))) = _
-  split_ifs with h
-  · simp at h
-  · rfl
+  rw [string_e_of_ne_zero D μ hμ i _ (by simp), Option.some_inj]
+  simp [Fin.ext_iff]
 
 @[simp]
-theorem string_f_last : (string D μ hμ).f i (Fin.last n) = none := by
-  simp [string]
+theorem string_f_last : (string D μ hμ).f i (Fin.last n) = none :=
+  (string_f_eq_none_iff D μ hμ i _).2 rfl
 
 @[simp]
 theorem string_f_castSucc (j : Fin n) : (string D μ hμ).f i j.castSucc = some j.succ := by
-  change (if h : (j.castSucc : ℕ) < n then some (⟨j.castSucc + 1, by omega⟩ : Fin (n + 1))
-    else none) = _
-  split_ifs with h
-  · rfl
-  · simp at h
+  rw [string_f_of_lt D μ hμ i _ (by simp), Option.some_inj]
+  simp [Fin.ext_iff]
 
 end Apply
 
@@ -123,20 +142,11 @@ end Apply
 theorem isSeminormal_string : (string D μ hμ).IsSeminormal := by
   refine isSeminormal_iff.2 fun i k ↦ ⟨?_, ?_, ?_, ?_⟩
   · exact WithBot.coe_nonneg.2 (Int.natCast_nonneg _)
-  · rw [string_ε]
-    refine Fin.cases (by simp) (fun j ↦ ?_) k
-    rw [string_e_succ]
-    norm_cast
-    simp
+  · rw [string_e_eq_none_iff, string_ε, WithBot.coe_eq_zero, Fin.ext_iff, Fin.val_zero]
+    omega
   · rw [string_φ]
     exact WithBot.coe_nonneg.2 (by omega)
-  · rw [string_φ]
-    refine Fin.lastCases (by simp) (fun j ↦ ?_) k
-    have hj := j.isLt
-    rw [string_f_castSucc]
-    refine ⟨fun h ↦ absurd h (Option.some_ne_none _), fun h ↦ ?_⟩
-    have h' : (n : ℤ) - (j.castSucc : ℕ) = 0 := WithBot.coe_eq_zero.1 h
-    rw [Fin.val_castSucc] at h'
+  · rw [string_f_eq_none_iff, string_φ, WithBot.coe_eq_zero, Fin.ext_iff, Fin.val_last]
     omega
 
 /-! ### Checks
@@ -149,20 +159,19 @@ variable (ν : X) (hν : D.pairing ν (D.coroot default) = (1 : ℕ)) (i : ι)
 
 /-- `f (b₀ ⊗ b₀) = b₁ ⊗ b₀`. -/
 example : ((string D ν hν).tensor (string D ν hν)).f i (0, 0) = some (1, 0) := by
-  rw [tensor_f_of_lt (by simp), show (0 : Fin 2) = Fin.castSucc 0 from rfl, string_f_castSucc]
-  rfl
+  rw [tensor_f_of_lt (by simp), string_f_of_lt D ν hν i 0 (by simp)]
+  simp
 
 /-- `f (b₁ ⊗ b₀) = b₁ ⊗ b₁`. -/
 example : ((string D ν hν).tensor (string D ν hν)).f i (1, 0) = some (1, 1) := by
-  rw [tensor_f_of_le (by simp), show (0 : Fin 2) = Fin.castSucc 0 from rfl, string_f_castSucc]
-  rfl
+  rw [tensor_f_of_le (by simp), string_f_of_lt D ν hν i 0 (by simp)]
+  simp
 
 /-- `b₀ ⊗ b₁` is alone in its component: `e` and `f` send it to `0`. -/
 example : ((string D ν hν).tensor (string D ν hν)).e i (0, 1) = none ∧
     ((string D ν hν).tensor (string D ν hν)).f i (0, 1) = none := by
-  rw [tensor_e_of_le (by simp), tensor_f_of_le (by simp), string_e_zero,
-    show (1 : Fin 2) = Fin.last 1 from rfl, string_f_last]
-  exact ⟨rfl, rfl⟩
+  rw [tensor_e_of_le (by simp), tensor_f_of_le (by simp)]
+  simp
 
 end Checks
 
