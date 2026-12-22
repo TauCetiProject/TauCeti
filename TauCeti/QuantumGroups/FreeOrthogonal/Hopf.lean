@@ -236,22 +236,22 @@ noncomputable instance instHopfAlgebra : HopfAlgebra ℂ (FreeOrthogonalAlgebra 
       | entry i j =>
         have := congrFun (congrFun (transpose_mul_fundamentalMatrix F) i) j
         simp only [Matrix.mul_apply, transpose_apply] at this
-        simpa [← fundamentalMatrix_apply, Matrix.one_apply, apply_ite] using this
+        simpa [Matrix.one_apply, apply_ite] using this
       | conjEntry i j =>
         have := congrFun (congrFun (conjAntipodeMatrix_mul_conjFundamentalMatrix F) i) j
         simp only [Matrix.mul_apply] at this
-        simpa [← conjFundamentalMatrix_apply, Matrix.one_apply, apply_ite] using this)
+        simpa [Matrix.one_apply, apply_ite] using this)
     (by
       rintro _ ⟨g, rfl⟩
       cases g with
       | entry i j =>
         have := congrFun (congrFun (fundamentalMatrix_mul_transpose F) i) j
         simp only [Matrix.mul_apply, transpose_apply] at this
-        simpa [← fundamentalMatrix_apply, Matrix.one_apply, apply_ite] using this
+        simpa [Matrix.one_apply, apply_ite] using this
       | conjEntry i j =>
         have := congrFun (congrFun (conjFundamentalMatrix_mul_conjAntipodeMatrix F) i) j
         simp only [Matrix.mul_apply] at this
-        simpa [← conjFundamentalMatrix_apply, Matrix.one_apply, apply_ite] using this)
+        simpa [Matrix.one_apply, apply_ite] using this)
 
 /-- The antipode takes the fundamental matrix to its two-sided inverse `ūᵀ`: `S(u_ij) = ū_ji`.
 Under the star structure of `TauCeti.QuantumGroups.FreeOrthogonal.Star` this inverse is the adjoint

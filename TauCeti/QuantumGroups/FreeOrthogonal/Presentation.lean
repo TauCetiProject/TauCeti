@@ -195,19 +195,30 @@ theorem fundamentalMatrix_apply (i j : n) :
 theorem conjFundamentalMatrix_apply (i j : n) :
     conjFundamentalMatrix F i j = generator F (.conjEntry i j) := (rfl)
 
+/-- The generator `Generator.entry i j` is the entry `u i j` of the fundamental matrix. -/
+@[simp]
+theorem generator_entry (i j : n) :
+    generator F (.entry i j) = fundamentalMatrix F i j := (rfl)
+
+/-- The generator `Generator.conjEntry i j` is the entry `ū i j` of the conjugate fundamental
+matrix. -/
+@[simp]
+theorem generator_conjEntry (i j : n) :
+    generator F (.conjEntry i j) = conjFundamentalMatrix F i j := (rfl)
+
 /-- The quotient map takes the matrix of free generators `Generator.entry i j` to the
 fundamental matrix `u`. -/
 theorem map_mkAlgHom_freeMatrix :
     (freeMatrix n).map (mkAlgHom F) = fundamentalMatrix F := by
   ext i j
-  simp [fundamentalMatrix_apply]
+  simp
 
 /-- The quotient map takes the matrix of free generators `Generator.conjEntry i j` to the
 conjugate fundamental matrix `ū`. -/
 theorem map_mkAlgHom_freeConjMatrix :
     (freeConjMatrix n).map (mkAlgHom F) = conjFundamentalMatrix F := by
   ext i j
-  simp [conjFundamentalMatrix_apply]
+  simp
 
 /-- The fundamental matrix and its conjugate satisfy the defining relations. -/
 theorem isGeneratorPair : IsGeneratorPair F (fundamentalMatrix F) (conjFundamentalMatrix F) where
