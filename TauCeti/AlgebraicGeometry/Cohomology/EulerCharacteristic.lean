@@ -189,8 +189,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLength_cohomology_X₃ (
     IsFiniteLength R (Cohomology S.X₃ n₀) := by
   subst h
   rw [← Module.length_ne_top_iff] at h₁ h₂ ⊢
-  exact ne_top_of_le_ne_top (WithTop.add_ne_top.2 ⟨h₂, h₁⟩)
-    (length_le_add_of_exact (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS n₀))
+  exact length_ne_top_of_exact
+    (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS n₀) h₂ h₁
 
 /-- In degree zero, `H⁰(X, M₁) → H⁰(X, M₂)` is injective, so its image has the length of
 `H⁰(X, M₁)`. -/
