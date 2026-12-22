@@ -406,6 +406,21 @@ theorem orderAt_prod {ι : Type*} (s : Finset ι) (I : ι → Ideal R) (p : Prim
     (∏ i ∈ s, I i).orderAt p = ∑ i ∈ s, (I i).orderAt p := by
   simp only [orderAt_def, ← Ideal.mapHom_apply, map_prod, localOrder_prod]
 
+/-- At a prime whose local ring has an associated graded ring without zero divisors, for instance
+a prime with regular localization, if each `x i` lying in `p` has order one there, the order of
+the monomial `∏ i ∈ s, x i ^ e i` at `p` is the sum of the exponents of the `x i` lying in `p`. -/
+theorem orderAt_span_singleton_prod_pow {ι : Type*} (s : Finset ι) (x : ι → R) (e : ι → ℕ)
+    {p : PrimeSpectrum R} [DecidablePred fun i ↦ x i ∈ p.asIdeal]
+    [NoZeroDivisors (maximalIdeal (Localization.AtPrime p.asIdeal)).AssociatedGraded]
+    (hx : ∀ i ∈ s, x i ∈ p.asIdeal → (span {x i}).orderAt p = 1) :
+    (span {∏ i ∈ s, x i ^ e i}).orderAt p = ∑ i ∈ s with x i ∈ p.asIdeal, (e i : ℕ∞) := by
+  rw [← prod_span_singleton, orderAt_prod, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [← span_singleton_pow, orderAt_pow]
+  split_ifs with hp
+  · rw [hx i hi hp, nsmul_one]
+  · rw [(orderAt_eq_zero_iff _ _).2 (by rwa [span_singleton_le_iff_mem]), smul_zero]
+
 end AtPrime
 
 end Ideal
