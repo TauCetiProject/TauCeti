@@ -21,11 +21,12 @@ Let `D` be a Cartan datum whose Dynkin diagram has a colouring `C` by two colour
 one exists, since the diagram has no cycles. This file compares the quantized enveloping algebras
 at the parameters `q` and `-q`.
 
-The two algebras are not related by a map fixing the generators up to scalars, because `K_y` acts
-on the weight `λ` by `q^⟨λ, y⟩` in one and by `(-q)^⟨λ, y⟩` in the other. The comparison needs
-sign operators `s_y`, `y ∈ Y`; the model example is the operators acting on the weight `λ` by
-`(-1)^⟨λ, y⟩`. So let `ρ` be an algebra map from `QuantizedEnvelopingAlgebra D q` to an algebra `A`
-containing elements `s_y` with the same squares and commutation relations (`IsSignAction ρ s`).
+In general no map from the algebra at `-q` to the algebra at `q` fixes the generators up to nonzero
+scalars: when `⟨αᵢ, y⟩` is odd and `2 ≠ 0` in `K`, conjugation by `K_y` multiplies `Eᵢ` by scalars
+of opposite sign in the two algebras. The comparison uses sign operators `s_y`, `y ∈ Y`; the model
+example is the operators acting on the weight `λ` by `(-1)^⟨λ, y⟩`. So let `ρ` be
+an algebra map from `QuantizedEnvelopingAlgebra D q` to an algebra `A` containing elements `s_y`
+with the same squares and commutation relations (`IsSignAction ρ s`).
 When no `qᵢ = q^(dᵢ)` is a root of unity, we construct an algebra map
 `QuantizedEnvelopingAlgebra D (-q) → A` with
 * `K_y ↦ ρ(K_y) s_y`;
@@ -44,7 +45,8 @@ and a factor `s_z`, so the comparison is compatible with the integral forms.
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.SignCommutes.serreSum_twist`: the quantum Serre sum at `-q`
-  of a family twisted by sign operators is a multiple of the one at `q` of the original family.
+  of the family `xᵢ s_(zᵢ)` is a multiple of the one at `q` of the family `xᵢ`, when `⟨αᵢ, zᵢ⟩` is
+  even and `⟨αⱼ, zᵢ⟩ + ⟨αᵢ, zⱼ⟩` has the parity of `dᵢaᵢⱼ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.signComparison_e`, `signComparison_f`, `signComparison_k`:
   the values on the generators.
 * `TauCeti.QuantizedEnvelopingAlgebra.signComparison_quantumDividedPower_e`,
