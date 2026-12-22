@@ -87,53 +87,20 @@ theorem ext {β γ : BraidingBicharacter D k} (h : ∀ μ ν, β μ ν = γ μ �
 
 variable (β : BraidingBicharacter D k)
 
-/-- `β` is multiplicative in the first variable. -/
-theorem map_add_left (μ μ' ν : X) : β (μ + μ') ν = β μ ν * β μ' ν := by
-  rw [AddChar.map_add_eq_mul, mul_apply]
-
-/-- `β` is multiplicative in the second variable. -/
-theorem map_add_right (μ ν ν' : X) : β μ (ν + ν') = β μ ν * β μ ν' :=
-  AddChar.map_add_eq_mul _ _ _
-
-theorem map_zero_left (ν : X) : β 0 ν = 1 := by simp
-
-theorem map_zero_right (μ : X) : β μ 0 = 1 := by simp
-
-theorem map_sub_left (μ μ' ν : X) : β (μ - μ') ν = β μ ν / β μ' ν := by
-  rw [eq_div_iff_mul_eq', ← map_add_left, sub_add_cancel]
-
-theorem map_sub_right (μ ν ν' : X) : β μ (ν - ν') = β μ ν / β μ ν' := by
-  rw [eq_div_iff_mul_eq', ← map_add_right, sub_add_cancel]
-
-/-- The value at `(n αᵢ, μ)`. -/
-theorem map_nsmul_root_left (i : ι) (n : ℕ) (μ : X) :
-    β (n • D.root i) μ = laurentParameterUnit k ^ (D.pairing μ (D.simpleTorus i) * n) := by
-  rw [AddChar.map_nsmul_eq_pow, pow_apply, β.map_root_left, zpow_mul, zpow_natCast]
-
-/-- The value at `(μ, n αᵢ)`. -/
-theorem map_nsmul_root_right (i : ι) (n : ℕ) (μ : X) :
-    β μ (n • D.root i) = laurentParameterUnit k ^ (D.pairing μ (D.simpleTorus i) * n) := by
-  rw [AddChar.map_nsmul_eq_pow, β.map_root_right, zpow_mul, zpow_natCast]
-
 /-- The values of `β` on `Q⁺ × X` are forced. -/
 theorem map_degreeWeight_left (ν : ι →₀ ℕ) (μ : X) :
-    β (D.degreeWeight ν) μ = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp
-  | add ν ν' h h' => rw [map_add, map_add_left, h, h', D.degreeTorus_add, map_add, zpow_add]
-  | single i n =>
-    rw [D.degreeWeight_single, D.degreeTorus_single, map_nsmul_root_left, map_nsmul, nsmul_eq_mul,
-      mul_comm]
+    β (D.degreeWeight ν) μ = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) :=
+  -- The character `x ↦ β(x, μ)`.
+  D.addChar_degreeWeight_eq_zpow
+    { toFun := fun x => β x μ
+      map_zero_eq_one' := by simp
+      map_add_eq_mul' := fun x y => by rw [AddChar.map_add_eq_mul, mul_apply] }
+    (fun i => β.map_root_left i μ) ν
 
 /-- The values of `β` on `X × Q⁺` are forced. -/
 theorem map_degreeWeight_right (ν : ι →₀ ℕ) (μ : X) :
-    β μ (D.degreeWeight ν) = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp
-  | add ν ν' h h' => rw [map_add, map_add_right, h, h', D.degreeTorus_add, map_add, zpow_add]
-  | single i n =>
-    rw [D.degreeWeight_single, D.degreeTorus_single, map_nsmul_root_right, map_nsmul, nsmul_eq_mul,
-      mul_comm]
+    β μ (D.degreeWeight ν) = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) :=
+  D.addChar_degreeWeight_eq_zpow (β μ) (fun i => β.map_root_right i μ) ν
 
 /-- The bicharacter `(μ, ν) ↦ s^B(μ, ν)`, for a unit `s` with `s^L = q` and a bilinear form `B` on
 `X` with integer values such that `B(αᵢ, μ) = B(μ, αᵢ) = L dᵢ⟨μ, hᵢ⟩`. For instance `B` can be `L`

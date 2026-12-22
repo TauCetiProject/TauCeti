@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.AddChar
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 
 /-!
@@ -22,6 +23,9 @@ image is the positive cone `Q⁺` of the root lattice. `CartanDatum.degreeTorus`
 ## Main results
 
 * `TauCeti.CartanDatum.degreeWeight_injective`: a positive degree is determined by its weight.
+* `TauCeti.CartanDatum.addChar_degreeWeight_eq_zpow`: a character of `X` with the values
+  `q^(dᵢ⟨μ, hᵢ⟩)` at the simple roots has the value `q^⟨μ, κ(ν)⟩` at the weight of `ν`, where
+  `κ(ν) = ∑ᵢ νᵢ dᵢ hᵢ`.
 -/
 
 public section
@@ -52,6 +56,19 @@ theorem degreeWeight_single (i : ι) (n : ℕ) :
 theorem degreeWeight_injective : Function.Injective D.degreeWeight :=
   Function.Injective.comp (g := Finsupp.linearCombination ℤ D.root) D.linearIndependent_root
     (Finsupp.mapRange_injective _ Nat.cast_zero Nat.cast_injective)
+
+/-- If a character `χ` of the weight lattice has the value `q^(dᵢ⟨μ, hᵢ⟩)` at every simple root
+`αᵢ`, then its value at `∑ᵢ νᵢ αᵢ` is `q^⟨μ, κ(ν)⟩`, where `κ(ν) = ∑ᵢ νᵢ dᵢ hᵢ`. -/
+theorem addChar_degreeWeight_eq_zpow {G : Type*} [Group G] {q : G} {μ : X} (χ : AddChar X G)
+    (h : ∀ i, χ (D.root i) = q ^ D.pairing μ (D.simpleTorus i)) (ν : ι →₀ ℕ) :
+    χ (D.degreeWeight ν) = q ^ D.pairing μ (D.degreeTorus ν) := by
+  induction ν using Finsupp.induction_linear with
+  | zero => simp
+  | add ν ν' hν hν' =>
+    rw [map_add, AddChar.map_add_eq_mul, hν, hν', D.degreeTorus_add, map_add, zpow_add]
+  | single i n =>
+    rw [D.degreeWeight_single, D.degreeTorus_single, AddChar.map_nsmul_eq_pow, h, map_nsmul,
+      nsmul_eq_mul, mul_comm, zpow_mul, zpow_natCast]
 
 end CartanDatum
 
