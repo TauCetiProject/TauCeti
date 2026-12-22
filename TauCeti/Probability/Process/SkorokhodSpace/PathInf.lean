@@ -17,9 +17,9 @@ the interval is empty and `pathInf x s t` is the junk value `sInf ∅ = 0`
 
 Read as a function of the starting time, `s ↦ inf_{[s,t]} x` is the future infimum of the path
 seen from time `t`. It is the basic quantity of the genealogy coded by a Lévy process without
-negative jumps: a time `s ≤ t` is an ancestor of `t` when `x (s-) < inf_{[s,t]} x`, and the height
-of `t` is the limit, as `ε → 0`, of `ε⁻¹` times the Lebesgue measure of the set of `s ≤ t` at which
-`x s` is within `ε` of `inf_{[s,t]} x`.
+negative jumps: a time `s ≤ t` is an ancestor of `t` when `x (s-) < inf_{[s,t]} x`, and, for a
+process of infinite variation, the height of `t` is the limit in probability, as `ε → 0`, of `ε⁻¹`
+times the Lebesgue measure of the set of `s ≤ t` at which `x s` is within `ε` of `inf_{[s,t]} x`.
 
 The infimum is characterized by `TauCeti.Cadlag.pathInf_le` and `TauCeti.Cadlag.le_pathInf_iff`; it
 is nondecreasing in the starting time and nonincreasing in the final time on `s ≤ t`. It reads the
