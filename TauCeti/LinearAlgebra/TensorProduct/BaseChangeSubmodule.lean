@@ -44,14 +44,8 @@ image of `a` in `A`. -/
 theorem baseChange_apply_eq_smul [Semiring A] [Algebra R A] {f : M →ₗ[R] M} (a : R)
     (h : ∀ w ∈ P, f w = a • w) {m : A ⊗[R] M} (hm : m ∈ P.baseChange A) :
     f.baseChange A m = algebraMap R A a • m := by
-  rw [baseChange_eq_span] at hm
-  induction hm using span_induction with
-  | mem x hx =>
-    obtain ⟨w, hw, rfl⟩ := hx
-    rw [TensorProduct.mk_apply, LinearMap.baseChange_tmul, h w hw, TensorProduct.tmul_smul,
-      algebraMap_smul]
-  | zero => rw [map_zero, smul_zero]
-  | add x y _ _ hx hy => rw [map_add, hx, hy, smul_add]
-  | smul r x _ hx => rw [map_smul, hx, smul_smul, smul_smul, Algebra.commutes]
+  have hle : P.baseChange A ≤ LinearMap.eqLocus (f.baseChange A) (a • LinearMap.id) :=
+    baseChange_le_iff_le_comap.mpr fun w hw => by simp [h w hw, TensorProduct.tmul_smul]
+  exact (hle hm).trans (algebraMap_smul A a m).symm
 
 end Submodule
