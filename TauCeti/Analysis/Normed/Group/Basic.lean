@@ -115,8 +115,6 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `TauCeti.add_ne_zero_of_norm_lt` -- `z + a ≠ 0` when `‖a‖ < ‖z‖`.
 * `TauCeti.norm_div_le_of_nsmul_eq` -- `‖x‖ / n ≤ ‖y‖` when `n • y = x`.
 * `TauCeti.sum_norm_sq_pos` -- `0 < ∑ i, ‖v i‖ ^ 2` for a nonzero finite family `v`.
-* `TauCeti.sum_norm_pow_nonpos_iff` -- `∑ i ∈ s, ‖f i‖ ^ n ≤ 0`, for `n ≠ 0`, exactly when `f`
-  vanishes on `s`.
 * `TauCeti.ne_zero_of_strictAnti_norm` -- the terms of a family with strictly decreasing norms,
   indexed without a maximum, are nonzero.
 * `TauCeti.nonneg_of_forall_norm_lt` -- a constant bound on `‖f x‖` over a ball of positive radius
@@ -349,14 +347,6 @@ theorem sum_norm_sq_pos {ι E : Type*} [Fintype ι] [NormedAddGroup E] {v : ι �
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
   exact Finset.sum_pos' (fun j _ ↦ by positivity)
     ⟨i, Finset.mem_univ _, pow_pos (norm_pos_iff.2 hi) 2⟩
-
-/-- A finite sum of `n`-th powers of norms, for `n ≠ 0`, is nonpositive exactly when every term is
-zero. -/
-theorem sum_norm_pow_nonpos_iff {ι E : Type*} [NormedAddGroup E] {s : Finset ι} {f : ι → E} {n : ℕ}
-    (hn : n ≠ 0) : ∑ i ∈ s, ‖f i‖ ^ n ≤ 0 ↔ ∀ i ∈ s, f i = 0 := by
-  have h0 : ∀ i ∈ s, 0 ≤ ‖f i‖ ^ n := fun i _ ↦ by positivity
-  rw [(Finset.sum_nonneg h0).ge_iff_eq', Finset.sum_eq_zero_iff_of_nonneg h0]
-  simp [hn]
 
 /-- If the norms of a family `d` indexed by an order without maximum decrease strictly, every
 term of `d` is nonzero: its norm exceeds the nonnegative norm of a later term. -/

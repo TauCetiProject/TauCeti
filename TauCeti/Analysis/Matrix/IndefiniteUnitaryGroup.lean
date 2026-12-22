@@ -307,8 +307,9 @@ theorem eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero {p q 𝕜 
     (hneg : ∀ j : q, x (.inr j) = 0) : x = 0 := by
   rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
   simp only [hneg, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, sub_zero] at hx
-  exact funext (Sum.forall.2 ⟨fun i ↦
-    (TauCeti.sum_norm_pow_nonpos_iff two_ne_zero).1 hx i (Finset.mem_univ i), hneg⟩)
+  have hpos : (fun i : p ↦ x (.inl i)) = 0 :=
+    by_contra fun h ↦ (TauCeti.sum_norm_sq_pos h).not_ge hx
+  exact funext (Sum.forall.2 ⟨congrFun hpos, hneg⟩)
 
 /-- For the form of signature `(p, q)`, a nonnegative vector with zero positive coordinates
 vanishes. -/
@@ -319,8 +320,9 @@ theorem eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero {p q 𝕜 
   rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
   simp only [hpos, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, zero_sub,
     Left.nonneg_neg_iff] at hx
-  exact funext (Sum.forall.2 ⟨hpos, fun j ↦
-    (TauCeti.sum_norm_pow_nonpos_iff two_ne_zero).1 hx j (Finset.mem_univ j)⟩)
+  have hneg : (fun j : q ↦ x (.inr j)) = 0 :=
+    by_contra fun h ↦ (TauCeti.sum_norm_sq_pos h).not_ge hx
+  exact funext (Sum.forall.2 ⟨hpos, congrFun hneg⟩)
 
 end LieAlgebra.Orthogonal
 
