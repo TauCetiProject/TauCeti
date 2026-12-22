@@ -88,6 +88,12 @@ included. By `TauCeti.Topology.VectorBundle.Thom.PoincareDual`, the tubular exte
 class caps a fundamental class of `Y` to the image of a fundamental class of the core, so this
 formula is the cohomological form of the comparison of `c₁(E)` with the cycle `∑ i, wᵢ [Cᵢ]` of the
 cores, for cores whose normal bundles need not be trivial; the capped statement is not made here.
+The same formula holds when `s` vanishes nowhere off closed disc bundles about the cores rather
+than off the cores: for fibre gauges `ρ i` on the `N i` (`TauCeti.IsFiberGauge`), such as the fibre
+norms of continuous Riemannian metrics, whose closed disc bundles `Φ i {ρ i ≤ 1}` are closed, the
+image of each tube missing the closed disc bundles of the others, with the winding numbers read on
+normal discs in frames carrying `{ρ i ≤ 1}` into the open unit disc
+(`TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension_of_gaugeDiscBundle`).
 
 ## Main results
 
@@ -104,6 +110,8 @@ cores, for cores whose normal bundles need not be trivial; the capped statement 
   a section vanishing nowhere off closed tubes about the cores.
 * `TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension`:
   `c₁(E) = ∑ i, wᵢ • i_!(U_(N i))` for tubes on oriented plane bundles.
+* `TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension_of_gaugeDiscBundle`:
+  the same for a section vanishing nowhere off closed disc bundles about the cores.
 
 ## References
 
@@ -409,6 +417,40 @@ theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension
   refine (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _ hs
     hs₀).trans ((singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd _ x
       φ hφ).trans (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
+  exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
+
+/-- **The first Chern class of a line from the winding numbers of a section vanishing near the cores
+of tubes.** Let `Φ i` be finitely many tubes with path-connected cores `f i (S i)` on oriented
+plane bundles `N i`, and `ρ i` fibre gauges on the `N i` whose closed disc bundles
+`Φ i (D_(ρ i)(N i))` are closed, the image of each tube missing the closed disc bundles of the
+others. Let `s` be a section of a complex line bundle `E → Y` vanishing nowhere off the union of the
+closed disc bundles. Then
+
+`c₁(E) = ∑ i, wᵢ • i_!(U_(N i))`,
+
+where `wᵢ` is the zero charge of `s` on a positively oriented normal disc of `Φ i`, in a frame
+carrying the disc bundle into the open unit disc, and `i_!(U_(N i))` is the tubular extension of
+the Thom class of `N i`. -/
+theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension_of_gaugeDiscBundle
+    (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
+    {ρ : ∀ i, TotalSpace ℂ (N i) → ℝ} (hρ : ∀ i, IsFiberGauge (ρ i))
+    (hD : ∀ i, IsClosed (Φ i '' gaugeDiscBundle (ρ i)))
+    (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (Φ j '' gaugeDiscBundle (ρ j)))
+    (hs₀ : ∀ y ∉ ⋃ i, Φ i '' gaugeDiscBundle (ρ i), s y ≠ 0) (x : ∀ i, S i)
+    (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
+    (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i))
+    (hφρ : ∀ i z, ρ i (TotalSpace.mk' ℂ (x i) (φ i z)) ≤ 1 → ‖z‖ < 1) :
+    lineFirstChernClass ℂ E (finrank_self ℂ) =
+      ∑ i, (⟨_, hs⟩ : C(Y, TotalSpace ℂ E)).sectionZeroCharge ((Φ i).tubeNormalDisc (x i) (φ i)) •
+        tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i)
+          (hΦ i) (hΦf i)
+          (isClosed_range_of_isClosed_image_gaugeDiscBundle (hΦ i) (hΦf i) (hρ i) (hD i)) 2
+          ((oN i).thomClass Complex.finrank_real_complex) := by
+  rw [lineFirstChernClass_def, complexEulerClass_def]
+  refine (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _ hs
+    hs₀).trans ((singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul_of_gaugeDiscBundle
+      oN hΦ hΦf hρ hD hd _ x φ hφ hφρ).trans
+        (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
   exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
 
 end Tube
