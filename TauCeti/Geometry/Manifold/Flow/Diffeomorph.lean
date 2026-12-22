@@ -23,7 +23,7 @@ of `Y` through `ψ x` is that of `X` through `x`
 This holds at every time, inside and outside the flow domain, since outside it both sides take the
 junk value of the initial point. The comparison of intervals needs no regularity of the fields;
 the identification of the flows uses uniqueness of integral curves of `Y`, so `Y` is `C^1` on a
-Hausdorff boundaryless manifold.
+Hausdorff manifold.
 
 ## Main results
 
@@ -120,7 +120,7 @@ theorem mem_flowDomain_apply_iff
     (t, ψ x) ∈ flowDomain Y ↔ (t, x) ∈ flowDomain X := by
   rw [mem_flowDomain, mem_flowDomain, ψ.maximalIntegralCurveInterval_apply hn hXY]
 
-variable [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
+variable [T2Space M'] [IsManifold I' 1 M']
 
 /-- **Naturality of flows.** A diffeomorphism `ψ` carrying the vector field `X` to the `C^1` vector
 field `Y` conjugates their maximal flows: `ψ (flowOf X t x) = flowOf Y t (ψ x)`. Outside the flow

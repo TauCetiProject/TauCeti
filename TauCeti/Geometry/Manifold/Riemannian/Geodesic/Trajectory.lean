@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Maximal
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
 public import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Geometry.Manifold.IntegralCurve.Flow
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # The maximal geodesic with prescribed initial data
@@ -111,15 +110,6 @@ theorem maximalGeodesic_congr {q p : M} (h : q = p) {w : TangentSpace I q}
     maximalGeodesic I M p v 0 = p := by
   rw [maximalGeodesic_def, maximalIntegralCurve_zero]
 
-/-- Lift both the geodesic equation and the initial data to the spray. -/
-private theorem lifted_initial_data {p : M} {v : TangentSpace I p} {γ : ℝ → M} {s : Set ℝ}
-    (hγ : IsGeodesicCurveOnFrom I γ s p v) :
-    IsMIntegralCurveOn (curveVelocityLiftWithin I γ s) (geodesicSpray I M) s ∧
-      curveVelocityLiftWithin I γ s 0 = TotalSpace.mk' E p v :=
-  ⟨(isMIntegralCurveOn_curveVelocityLiftWithin_iff hγ.isGeodesicCurveOn.uniqueDiffOn
-      hγ.isGeodesicCurveOn.contMDiffOn).2 hγ.isGeodesicCurveOn,
-    by simpa only [curveVelocityLiftWithin_apply] using hγ.initial_eq⟩
-
 end Definition
 
 variable [IsManifold I 3 M]
@@ -143,17 +133,10 @@ theorem IsGeodesicCurveOnFrom.eqOn_maximalGeodesic
     {p : M} {v : TangentSpace I p} {γ : ℝ → M} {a b : ℝ}
     (hγ : IsGeodesicCurveOnFrom I γ (Ioo a b) p v) :
     EqOn (maximalGeodesic I M p v) γ (Ioo a b) := by
-  obtain ⟨hlift, hinitial⟩ := lifted_initial_data hγ
+  obtain ⟨hlift, hinitial⟩ := hγ.isMIntegralCurveOn_lift
   intro t ht
-  -- Compare the chosen spray witness on the overlap. At a boundary point the spray
-  -- need not admit a two-sided trajectory through every nearby initial state.
-  obtain ⟨z, c, d, hz, hz₀, hc, ht', heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq
-    (hlift.subset_maximalIntegralCurveInterval hγ.zero_mem hinitial ht)
-  have hs := ((convex_Ioo c d).inter (convex_Ioo a b)).isPreconnected
-  have h := (hz.mono inter_subset_left).eqOn_of_isPreconnected (hlift.mono inter_subset_right)
-    hs ⟨hc, hγ.zero_mem⟩ (fun _ _ ↦ contMDiff_one_geodesicSpray.contMDiffAt)
-    (hz₀.trans hinitial.symm) ⟨ht', ht⟩
-  rw [maximalGeodesic, heq, h, curveVelocityLiftWithin_proj]
+  rw [maximalGeodesic, hlift.eqOn_maximalIntegralCurve contMDiff_one_geodesicSpray
+    hγ.zero_mem hinitial ht, curveVelocityLiftWithin_proj]
 
 /-- A geodesic defined for all time with initial data `(p, v)` is the maximal geodesic. -/
 theorem IsGeodesicCurveOnFrom.eq_maximalGeodesic_of_univ
@@ -212,7 +195,7 @@ theorem maximalIntegralCurveInterval_geodesicSpray (p : M) (v : TangentSpace I p
   · intro t ht
     obtain ⟨γ, a, b, hγ, ht⟩ :=
       (mem_geodesicInterval_iff (I := I) (M := M)).1 ht
-    obtain ⟨hlift, hinitial⟩ := lifted_initial_data hγ
+    obtain ⟨hlift, hinitial⟩ := hγ.isMIntegralCurveOn_lift
     exact hlift.subset_maximalIntegralCurveInterval hγ.zero_mem hinitial ht
 
 /-- Outside its maximal interval, the total maximal geodesic takes its junk value `p`. -/

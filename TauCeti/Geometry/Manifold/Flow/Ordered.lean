@@ -143,7 +143,7 @@ theorem contMDiff_orderedFlowOf_uncurry [CompleteSpace E] [T2Space M] [Boundaryl
 
 section Inverse
 
-variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M] {k : ℕ}
+variable [T2Space M] [IsManifold I 1 M] {k : ℕ}
   {v : Fin k → (x : M) → TangentSpace I x}
 
 /-- **The reversed ordered flow undoes the ordered flow.** For complete `C¹` vector fields, running

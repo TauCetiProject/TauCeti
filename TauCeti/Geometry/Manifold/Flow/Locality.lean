@@ -11,10 +11,13 @@ import TauCeti.Topology.Order.Interval.Basic
 /-!
 # Flows depend only on the field near a trajectory
 
-Let `v` and `w` be `C¹` vector fields on a Hausdorff boundaryless manifold. If `w` agrees with
+Let `v` and `w` be `C¹` vector fields on a Hausdorff manifold. If `w` agrees with
 `v` at the points of a trajectory of `v`, then this trajectory is also a trajectory of `w`, since
 it solves the same equation, and so by uniqueness it is the maximal trajectory of `w` through the
-same point (`TauCeti.flowOf_eq_of_forall_mem_Ioo`). If `w` agrees with `v` on an open set `U`
+same point (`TauCeti.flowOf_eq_of_forall_mem_Ioo`).
+
+Now suppose the manifold is boundaryless and the model space is complete.
+If `w` agrees with `v` on an open set `U`
 containing the trajectory of `x` from time `0` to time `t`, the same holds for all initial points
 and times near `(t, x)`, because the trajectories of nearby points stay in `U` for nearby times
 (`TauCeti.eventually_flowOf_eq_of_eqOn`).
@@ -63,7 +66,7 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  [T2Space M] [IsManifold I 1 M]
   {v w : (x : M) → TangentSpace I x} {U : Set M} {x : M} {t : ℝ}
 
 /-- **A trajectory along which two fields agree.** If `w` agrees with `v` at the points of the
@@ -95,6 +98,8 @@ theorem flowOf_eq_of_forall_mem_Icc_eq (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ :
   obtain ⟨r, hr, hsr⟩ := (periodic_flowOf_of_flowOf_eq hv hP hx).exists_mem_Ico₀ hT₀ s
   rw [hsr]
   exact hvw r (Ico_subset_Icc_self hr)
+
+variable [BoundarylessManifold I M]
 
 /-- **Trajectories near a trajectory segment stay in an open set.** On a complete model space, if
 the trajectory of `q` under a `C¹` field is defined up to time `t` and stays in an open set `O` for

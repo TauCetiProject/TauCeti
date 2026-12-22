@@ -47,14 +47,12 @@ open TauCeti
 
 variable {E H M E' H' M' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  [T2Space M] [IsManifold I 1 M]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
-  [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
   {X : ℝ → (x : M) → TangentSpace I x} {Y : ℝ → (y : M') → TangentSpace I' y} {f : M → M'}
   {s t : ℝ} {x : M}
 
-omit [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M'] in
 /-- If `f` relates `X` to `Y`, the image under `f` of a curve of the flow of `X` solves the equation
 of `Y` wherever that curve is defined. -/
 private theorem hasMFDerivAt_apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
@@ -73,7 +71,6 @@ private theorem hasMFDerivAt_apply_timeDependentFlowOf (hf : MDifferentiable I I
   rw [← hder]
   exact (hf _).hasMFDerivAt.comp u (hasMFDerivAt_timeDependentFlowOf hX hu)
 
-omit [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M'] in
 /-- **Related maps preserve the domain of time-dependent flows.** Let `f` be a differentiable map
 whose differential carries the field `X u` to the field `Y u` at every time `u`, with `X` jointly
 `C¹`. Wherever the time-dependent flow of `X` from time `s` to time `t` is defined at `x`, the flow
@@ -93,7 +90,7 @@ theorem mem_timeDependentFlowDomain (hf : MDifferentiable I I' f)
 whose differential carries the field `X u` to the field `Y u` at every time `u`, with `X` and `Y`
 jointly `C¹`. Wherever the time-dependent flow of `X` from time `s` to time `t` is defined at `x`,
 `f` carries it to that of `Y`: `f (φ^X_{s,t} x) = φ^Y_{s,t} (f x)`. -/
-theorem apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
+theorem apply_timeDependentFlowOf [T2Space M'] [IsManifold I' 1 M'] (hf : MDifferentiable I I' f)
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
     (hY : ContMDiff (𝓘(ℝ, ℝ).prod I') I'.tangent 1

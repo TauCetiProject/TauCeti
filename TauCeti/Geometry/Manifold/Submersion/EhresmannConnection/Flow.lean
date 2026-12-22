@@ -14,9 +14,10 @@ import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Homogeneity
 /-!
 # Flows of horizontal lifts and the transport of fibres
 
-Let `D` be an Ehresmann connection on a map `f : P → B` between boundaryless manifolds, and let
+Let `D` be an Ehresmann connection on a map `f : P → B` of Hausdorff manifolds. Suppose
+`P` is boundaryless with complete model space. Let
 `X^h` be the horizontal lift of a `C¹` vector field `X` on `B`
-(`TauCeti.IsEhresmannConnection.horizontalLiftField`), assumed `C¹` as well; this holds for
+(`TauCeti.IsEhresmannConnection.horizontalLiftField`), assumed `C¹` as well. This holds for
 instance for a `C¹` connection on a `C²` map
 (`TauCeti.IsEhresmannConnection.contMDiff_horizontalLiftField`). As `X^h` is `f`-related to `X`,
 its integral curves project to integral curves of `X`. If `f` is **proper**, the converse holds as
@@ -87,7 +88,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {B : Type*} [TopologicalSpace B] [ChartedSpace G B] [T2Space B] [IsManifold J 1 B]
-  [BoundarylessManifold J B]
   {n : ℕ∞ω} {f : P → B} {D : Π x : P, Submodule ℝ (TangentSpace I x)}
   (hD : IsEhresmannConnection I J n f D) {X : Π b : B, TangentSpace J b}
 

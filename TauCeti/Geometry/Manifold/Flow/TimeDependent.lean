@@ -379,7 +379,7 @@ theorem uIcc_subset_setOf_mem_timeDependentFlowDomain
 
 section Flow
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
 include hX
@@ -472,7 +472,7 @@ theorem timeDependentFlowOf_symm_of_mem (h : ((s, t), x) ∈ timeDependentFlowDo
   refine ⟨mem_timeDependentFlowDomain_of_hasMFDerivAt hγ ht hs, ?_⟩
   rw [timeDependentFlowOf_eq_of_hasMFDerivAt hX hγ ht hs, timeDependentFlowOf_self]
 
-omit [T2Space M] [BoundarylessManifold I M] in
+omit [T2Space M] in
 /-- Shifting time by `θ` preserves the joint `C¹` regularity of a time-dependent field: the field
 `(t, x) ↦ X (t + θ) x` is jointly `C¹` when `X` is. -/
 theorem contMDiff_comp_add_right_timeDependentField (θ : ℝ) :
@@ -524,6 +524,8 @@ theorem timeDependentFlowOf_comp_add_right (θ s t : ℝ) (x : M) :
   · exact (timeDependentFlowOf_comp_add_right_of_mem hX θ h).2
   · rw [timeDependentFlowOf_of_notMem h, timeDependentFlowOf_of_notMem
       (mt (mem_timeDependentFlowDomain_comp_add_right_iff hX θ).1 h)]
+
+variable [BoundarylessManifold I M]
 
 /-- On a complete normed model space, the domain of the time-dependent flow of a `C¹` field
 is open. -/
@@ -600,7 +602,7 @@ flow of `v` is defined for time `t - s` at `x`, the time-dependent flow of the t
 field `v` from time `s` to time `t` is defined at `x` and is the time-`(t - s)` map of the flow of
 `v`. Unlike `TauCeti.timeDependentFlowOf_const_smul`, no completeness of `v` is assumed. -/
 theorem timeDependentFlowOf_const_eq_flowOf_of_mem [T2Space M] [IsManifold I 1 M]
-    [BoundarylessManifold I M] {v : (x : M) → TangentSpace I x}
+    {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
     (h : (t - s, x) ∈ flowDomain v) :
     ((s, t), x) ∈ timeDependentFlowDomain (fun _ ↦ v) ∧

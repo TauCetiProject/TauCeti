@@ -20,9 +20,8 @@ neighbourhood.
 
 With the same boundaryless model and a `C³` manifold with a `C²` metric, the geodesic flow has
 domain the pairs `(z, t)` of a tangent vector `z ∈ T_x M` and a time `t` in its geodesic interval.
-If the manifold is also Hausdorff, this domain is open and the projected trajectories depend
-continuously on the initial state and time. For smooth data both the flow and its base projection
-are then jointly smooth on that domain.
+If the manifold is also Hausdorff, this domain is open. The flow and its base projection are
+jointly C¹ in the initial state and time there. For smooth data both maps are smooth.
 
 ## Main results
 
@@ -33,6 +32,9 @@ are then jointly smooth on that domain.
 * `TauCeti.Manifold.isOpen_setOfPred_mem_geodesicInterval`: this domain is open in `TM × ℝ`.
 * `TauCeti.Manifold.contMDiffOn_maximalIntegralCurve_geodesicSpray`: the maximal geodesic flow is
   smooth on its domain.
+* `TauCeti.Manifold.contMDiffOn_one_maximalIntegralCurve_geodesicSpray` and
+  `TauCeti.Manifold.contMDiffOn_one_maximalGeodesic`: joint C¹ dependence already holds
+  with a C³ atlas and C² metric.
 * `TauCeti.Manifold.contMDiffOn_maximalGeodesic`: maximal geodesics depend smoothly on their
   initial data and on time.
 * `TauCeti.Manifold.continuousAt_maximalGeodesic_comp`: maximal geodesics depend continuously on
@@ -116,6 +118,27 @@ theorem isOpen_setOfPred_mem_geodesicInterval :
   rw [← maximalIntegralCurveFlowDomain_geodesicSpray]
   exact isOpen_maximalIntegralCurveFlowDomain contMDiff_one_geodesicSpray
 
+/-- **First-order dependence of the geodesic flow.** A C³ atlas and C² metric give a C¹
+geodesic spray, hence joint C¹ regularity in the initial state and time. -/
+theorem contMDiffOn_one_maximalIntegralCurve_geodesicSpray :
+    ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I.tangent 1
+      (fun q : TangentBundle I M × ℝ ↦ maximalIntegralCurve (geodesicSpray I M) q.1 q.2)
+      {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
+  let _ : IsManifold I.tangent (1 : ℕ∞) (TangentBundle I M) := by
+    simpa using (inferInstance : IsManifold I.tangent 1 (TangentBundle I M))
+  rw [← maximalIntegralCurveFlowDomain_geodesicSpray]
+  simpa using contMDiffOn_maximalIntegralCurve (I := I.tangent) (n := 1) le_rfl
+    (contMDiff_one_geodesicSpray (I := I) (M := M))
+
+/-- Projecting the geodesic flow gives joint C¹ dependence of the maximal geodesic on the
+initial state and time. -/
+theorem contMDiffOn_one_maximalGeodesic :
+    ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I 1
+      (fun q : TangentBundle I M × ℝ ↦ maximalGeodesic I M q.1.proj q.1.snd q.2)
+      {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} :=
+  ((Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x) (n := 1)).comp_contMDiffOn
+    contMDiffOn_one_maximalIntegralCurve_geodesicSpray).congr fun _ _ ↦ maximalGeodesic_def _ _ _
+
 /-- **Continuous dependence of maximal geodesics on a parameter.**  Let an initial state `Z` and a
 time `τ` depend on a parameter, continuously at `q`, with `τ q` in the maximal geodesic interval of
 `Z q`. Then the point reached at time `τ` by the maximal geodesic with initial state `Z` is
@@ -123,13 +146,10 @@ continuous at `q`. -/
 theorem continuousAt_maximalGeodesic_comp {P : Type*} [TopologicalSpace P]
     {Z : P → TangentBundle I M} {τ : P → ℝ} {q : P} (hZ : ContinuousAt Z q)
     (hτ : ContinuousAt τ q) (h : τ q ∈ geodesicInterval I M (Z q).proj (Z q).snd) :
-    ContinuousAt (fun q' ↦ maximalGeodesic I M (Z q').proj (Z q').snd (τ q')) q := by
-  have ht : τ q ∈ maximalIntegralCurveInterval (geodesicSpray I M) (Z q) := by
-    rwa [maximalIntegralCurveInterval_geodesicSpray]
-  simp only [maximalGeodesic_def]
-  exact (FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).continuousAt.comp
-    ((continuousAt_maximalIntegralCurve (p := (Z q, τ q)) contMDiff_one_geodesicSpray ht).comp
-      (f := fun q' ↦ (Z q', τ q')) (hZ.prodMk hτ))
+    ContinuousAt (fun q' ↦ maximalGeodesic I M (Z q').proj (Z q').snd (τ q')) q :=
+  (contMDiffOn_one_maximalGeodesic.continuousOn.continuousAt
+    (isOpen_setOfPred_mem_geodesicInterval.mem_nhds (x := (Z q, τ q)) h)).comp
+    (f := fun q' ↦ (Z q', τ q')) (hZ.prodMk hτ)
 
 end
 

@@ -39,7 +39,8 @@ derivative of `w`: `∂_{s'} w = dφ_t (∂_{s'} v)` and `∂_t w - X_{H t}(w) =
 * **Seam and periodicity.** If `H` is `1`-periodic in time, `φ_{t+1} = φ_t ∘ ψ` for the return map
   `ψ = φ_{s+1}`, so `w` is `1`-periodic in `t` exactly when `v` satisfies the seam condition
   `v(s', t + 1) = ψ⁻¹(v(s', t))`
-  (`TauCeti.SmoothTwoForm.forall_timeDependentFlowOf_add_one_eq_iff`).
+  (`TauCeti.SmoothTwoForm.forall_timeDependentFlowOf_add_one_eq_iff`). This equivalence also holds
+  on manifolds with boundary and in infinite dimensions.
 
 So Floer cylinders of `H`, which are `1`-periodic in `t`, correspond to solutions of the
 unperturbed Cauchy–Riemann equation for the twisted structures `J'_t` with the `ψ⁻¹` seam. This is
@@ -124,7 +125,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_timeDependentFlowOf_iff (s : ℝ) {v
   exact (DFunLike.congr_fun (perturbedMFDeriv_timeDependentFlowOf hX hc s hv) a).trans
     (timeDependentFlowMFDerivEquiv_apply hc le_rfl hX s z.2 (v z) _).symm
 
-omit [FiniteDimensional ℝ E] in
+omit [FiniteDimensional ℝ E] [BoundarylessManifold I M] in
 /-- **The seam condition.** If `H` is `1`-periodic in time, the map `w(s', t) = φ_t (v(s', t))`,
 with `φ_t = φ_{s, t}`, is `1`-periodic in `t` exactly when `v` satisfies the seam condition
 `v(s', t + 1) = ψ⁻¹ (v(s', t))` for the return map `ψ = φ_{s, s + 1}`, whose inverse is the flow

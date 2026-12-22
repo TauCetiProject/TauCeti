@@ -100,15 +100,14 @@ theorem _root_.IsLocalDiffeomorph.mfderiv_apply_eq_of_interior_eq {f : M → M�
   hσ₂.mfderiv_apply_eq_of_interior_eq (hf.isInvertible_mfderiv (by simp) x).surjective
     (by rw [← hσ, SmoothForm.coe_mpullback]) (congrFun hα x) (congrFun hZ x) (congrFun hZ₂ (f x))
 
-variable [T2Space M₂] [BoundarylessManifold I₂ M₂]
-
 /-- **Symplectomorphisms preserving a primitive commute with the Liouville flow.** Let `ψ : M → M₂`
 be a diffeomorphism with `ψ^*σ₂ = σ` and `ψ^*α₂ = α`, where `σ₂` is nondegenerate, and let
 `ι_Z σ = α` and `ι_{Z₂} σ₂ = α₂` with `Z₂` of class `C^1`. Then `ψ` conjugates the maximal flows:
 `ψ (flowOf Z t x) = flowOf Z₂ t (ψ x)`. For `M₂ = M` and `α = -θ` with `σ = -dθ`, a
 symplectomorphism preserving `θ` commutes with the local flow of the Liouville field of `θ`. -/
-theorem apply_flowOf_of_interior_eq (ψ : M ≃ₘ⟮I, I₂⟯ M₂) (hσ₂ : σ₂.IsNondegenerate)
-    (hσ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ) (hα : mpullback I I₂ ψ α₂ = α)
+theorem apply_flowOf_of_interior_eq [T2Space M₂] (ψ : M ≃ₘ⟮I, I₂⟯ M₂)
+    (hσ₂ : σ₂.IsNondegenerate) (hσ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ)
+    (hα : mpullback I I₂ ψ α₂ = α)
     (hZ : RoughForm.interior Z σ.val = α) (hZ₂ : RoughForm.interior Z₂ σ₂.val = α₂)
     (hZ₂' : CMDiff 1 (fun y ↦ (⟨y, Z₂ y⟩ : TangentBundle I₂ M₂))) (t : ℝ) (x : M) :
     ψ (flowOf Z t x) = flowOf Z₂ t (ψ x) :=

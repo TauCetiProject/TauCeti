@@ -307,12 +307,9 @@ private theorem sub_mem_and_maximalIntegralCurve_sub_eq_of_isPreconnected
     exact h1.trans (h2.trans h3)
   have hshift := hδ.isGeodesicCurveOnFrom_comp_add_const hτ_Ioo
   let z := curveVelocityLiftWithin I (δ ∘ fun u : ℝ ↦ u + τ) (Ioo (c - τ) (d - τ))
-  have hz : IsMIntegralCurveOn z (geodesicSpray I M) (Ioo (c - τ) (d - τ)) :=
-    (isMIntegralCurveOn_curveVelocityLiftWithin_iff isOpen_Ioo.uniqueDiffOn
-      hshift.isGeodesicCurveOn.contMDiffOn).2 hshift.isGeodesicCurveOn
+  obtain ⟨hz, hz₀⟩ := hshift.isMIntegralCurveOn_lift
   have hz0 : z 0 = curveVelocityLiftWithin I γ s τ :=
-    ((curveVelocityLiftWithin_apply _ _ 0).trans
-      (hshift.initial_eq.trans (curveVelocityLift_apply δ τ).symm)).trans hlift
+    hz₀.trans ((curveVelocityLift_apply δ τ).symm.trans hlift)
   have ht_shift : t - τ ∈ Ioo (c - τ) (d - τ) :=
     ⟨sub_lt_sub_right ht_Ioo.1 τ, sub_lt_sub_right ht_Ioo.2 τ⟩
   refine ⟨hz.subset_maximalIntegralCurveInterval hshift.zero_mem hz0 ht_shift, ?_⟩

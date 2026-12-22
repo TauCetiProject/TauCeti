@@ -148,7 +148,7 @@ theorem comp_one_sub_mem_seamedSolutions_iff {g : M → M} {γ : ℝ → M} (hgf
 
 section Flow
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
 include hX
@@ -206,7 +206,7 @@ theorem seamedSolutionsEquiv_symm_apply (f : M → M)
     ((seamedSolutionsEquiv hX hc f).symm x).val t = timeDependentFlowOf X 0 t x :=
   (rfl)
 
-variable [FiniteDimensional ℝ E]
+variable [BoundarylessManifold I M] [FiniteDimensional ℝ E]
 
 /-- **The seamed path of a trajectory depends continuously on its start.** -/
 theorem continuous_seamedSolutionPath_seamedSolutionsEquiv_symm (f : M → M) :

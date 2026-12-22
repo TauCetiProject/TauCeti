@@ -79,15 +79,15 @@ theorem riemannianExpCone_smul_coe (p : M) (U : Set (TangentSpace I p))
       riemannianExp I M p (t • riemannianLog I M p U (γ z)) := by
   rw [riemannianExpCone_def, Function.comp_apply, sphereCone_smul_coe ht, Function.comp_apply]
 
-/-- The cone restricts to the loop on the unit circle whenever the loop lies in
-`riemannianExp I M p '' U`. -/
+/-- At a point of the unit circle whose image is in the exponential image of `U`, the
+cone agrees with the loop. -/
 @[simp]
 theorem riemannianExpCone_coe {p : M} {U : Set (TangentSpace I p)}
     {γ : sphere (0 : ℂ) 1 → M}
-    (hγ : ∀ z, γ z ∈ riemannianExp I M p '' U) (z : sphere (0 : ℂ) 1) :
+    (z : sphere (0 : ℂ) 1) (hz : γ z ∈ riemannianExp I M p '' U) :
     riemannianExpCone I p U γ z = γ z := by
   rw [riemannianExpCone_def, Function.comp_apply, sphereCone_coe, Function.comp_apply]
-  exact riemannianExp_riemannianLog (hγ z)
+  exact riemannianExp_riemannianLog hz
 
 /-- Written in polar coordinates, the cone uses the exponential of the scaled logarithm. -/
 private theorem riemannianExpCone_circleMap (p : M) (U : Set (TangentSpace I p))
@@ -293,7 +293,7 @@ theorem isLipschitzFilling_riemannianExpCone_of_lipschitzWith_riemannianLog_comp
     (isCompact_closedBall _ _ |>.image hc.continuous)
     ((isPreconnected_closedBall (x := (0 : ℂ)) (r := 1)).image c hc.continuous.continuousOn)
   have hcone := hK.comp hc.lipschitzOnWith (mapsTo_image c (closedBall 0 1))
-  exact ⟨⟨K * (ρ + 2 * L), hcone⟩, riemannianExpCone_coe hγU⟩
+  exact ⟨⟨K * (ρ + 2 * L), hcone⟩, fun z ↦ riemannianExpCone_coe z (hγU z)⟩
 
 /-- A `C¹` loop in the image of a normal domain admits its exponential cone as a Lipschitz
 filling. The exponential is Lipschitz on the compact image of the logarithmic cone. -/

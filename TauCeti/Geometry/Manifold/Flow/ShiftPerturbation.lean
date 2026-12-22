@@ -34,6 +34,7 @@ shift fields of `TauCeti.Geometry.Manifold.Flow.Transverse.Shift` form a smooth 
 `W x = (dφ_x)⁻¹ ∘ Z (φ x)` (`PartialDiffeomorph.exists_contMDiff_mfderiv_apply_apply_eq`), whose
 time-`σ` maps are `φ⁻¹ z ↦ φ⁻¹ (z + σ • u + P w)`
 (`TauCeti.exists_linearMap_flowOf_add_symm_eq_symm_add`).
+This last formula in a given chart also holds on a manifold with boundary.
 
 The support of `W` avoids the rest of the trajectory, `{Φ_t(p) : σ ≤ t ≤ T₀}`: this is where the
 absence of returns to `p` enters, since the trajectory then meets each point of the axis segment
@@ -91,7 +92,7 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [I.Boundaryless] [IsManifold I ∞ M]
+  [T2Space M] [IsManifold I ∞ M]
 
 /-- **Flow-box shifts on a manifold.** Let a smooth partial diffeomorphism `φ` onto an open subset
 of the model space carry a `C¹` vector field `v` to the constant field `u`, let `ℓ u = 1` and
@@ -113,33 +114,23 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
         (σ, φ.symm z) ∈ flowDomain (fun x ↦ v x + W x w) ∧
           flowOf (fun x ↦ v x + W x w) σ (φ.symm z) = φ.symm (z + σ • u + (w - ℓ w • u)) := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  -- The cut-off shift family `Z` in the flow box lives in `U'`, which away from the two ends of the
-  -- axis segment, where `Z` vanishes anyway, lies in `V`.
-  set U' : Set E := U ∩ ({z | ℓ z < σ / 4} ∪ {z | 3 * σ / 4 < ℓ z} ∪ V)
-  have hU' : IsOpen U' := hU.inter (((isOpen_lt ℓ.continuous continuous_const).union
-    (isOpen_lt continuous_const ℓ.continuous)).union hV)
+  -- Only require membership in `V` on the closed slab supporting the shift family.
+  set S := ℓ ⁻¹' Icc (σ / 3) (2 * σ / 3)
+  have hS : IsClosed S := isClosed_Icc.preimage ℓ.continuous
+  set U' := U ∩ (V ∪ Sᶜ)
+  have hU' : IsOpen U' := hU.inter (hV.union hS.isOpen_compl)
   have hσU' (τ : ℝ) (hτ : τ ∈ Icc 0 σ) : τ • u ∈ U' := by
-    refine ⟨hσU τ hτ, ?_⟩
-    simp only [mem_union, mem_ofPred_eq, map_smul, hℓ, smul_eq_mul, mul_one]
-    by_cases h₁ : τ < σ / 4
-    · exact Or.inl (Or.inl h₁)
-    by_cases h₂ : 3 * σ / 4 < τ
-    · exact Or.inl (Or.inr h₂)
-    exact Or.inr (hσV τ ⟨by linarith, by linarith⟩)
+    refine ⟨hσU τ hτ, or_iff_not_imp_right.mpr fun h ↦ ?_⟩
+    replace h : τ • u ∈ S := not_not.mp h
+    simp only [S, mem_preimage, mem_Icc, map_smul, hℓ, smul_eq_mul, mul_one] at h
+    exact hσV τ ⟨by linarith, by linarith⟩
   obtain ⟨Z, hZ, hZc, hZU, hZout, δ, hδ, hflowE⟩ := exists_contDiff_flowOf_add_apply_eq hℓ
     (v := fun _ : E ↦ u) (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) hU'
     (fun _ _ ↦ rfl) hσ hσU'
-  -- The support of `Z` lies in the slab `σ / 3 ≤ ℓ z ≤ 2 σ / 3`, hence in `U ∩ V`.
-  have hZslab : tsupport Z ⊆ ℓ ⁻¹' Icc (σ / 3) (2 * σ / 3) :=
-    closure_minimal (fun z hz ↦ Ioo_subset_Icc_self (by_contra fun h ↦ hz (hZout z h)))
-      (isClosed_Icc.preimage ℓ.continuous)
-  have hZUV : tsupport Z ⊆ U ∩ V := fun z hz ↦ by
-    obtain ⟨hzU, ((h | h) | h)⟩ := hZU hz
-    · exfalso
-      linarith [(hZslab hz).1, show ℓ z < σ / 4 from h]
-    · exfalso
-      linarith [(hZslab hz).2, show 3 * σ / 4 < ℓ z from h]
-    · exact ⟨hzU, h⟩
+  have hZslab : tsupport Z ⊆ S :=
+    closure_minimal (fun z hz ↦ Ioo_subset_Icc_self (by_contra fun h ↦ hz (hZout z h))) hS
+  have hZUV : tsupport Z ⊆ U ∩ V := fun z hz ↦
+    ⟨(hZU hz).1, (hZU hz).2.resolve_right (not_not.mpr (hZslab hz))⟩
   have hUt : U' ⊆ φ.target := fun z hz ↦ hUφ hz.1
   have hZt : tsupport Z ⊆ φ.target := fun z hz ↦ hUφ (hZUV hz).1
   -- The family `Z` transplanted through `φ`.
@@ -192,6 +183,8 @@ private theorem exists_isOpen_forall_flowOf_ne_symm {v : (x : M) → TangentSpac
   rintro ⟨t, ht, hts⟩
   rw [← haxis τ hτ] at hts
   exact flowOf_ne_flowOf_of_lt hv hmin hτ.1 (hτ.2.trans_le ht.1) ht.2 hts.symm
+
+variable [I.Boundaryless]
 
 /-- **Leaving the flow box away from a closed set.** In a chart `φ` in which the trajectory of `p`
 passes `φ⁻¹ (σ • u)` at time `σ`, let the rest of the trajectory, up to time `T₀`, avoid a closed

@@ -143,7 +143,7 @@ private theorem eventually_timeDependentFlowOf_in_chart_ball
   filter_upwards [hc.preimage_mem_nhds (hU.mem_nhds hcxU)] with z hz τ hτ
   exact hTU (mk_mem_prod (hIT hτ) hz)
 
-omit [CompleteSpace E] in
+omit [CompleteSpace E] [BoundarylessManifold I M] in
 private theorem hasDerivAt_timeDependentFlowOf_coordinates
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))

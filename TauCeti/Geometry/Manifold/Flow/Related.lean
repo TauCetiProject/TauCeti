@@ -76,7 +76,7 @@ theorem isCompleteVectorField_of_surjective (hf : MDifferentiable I I' f)
   rw [← hX.maximalIntegralCurveInterval_eq_univ x]
   exact hf.maximalIntegralCurveInterval_subset hXY x
 
-variable [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
+variable [T2Space M'] [IsManifold I' 1 M']
 
 /-- A differentiable map relating `X` to a `C¹` field `Y` intertwines their maximal flows
 at every time in the source flow domain. No smoothness of `X` is required. -/

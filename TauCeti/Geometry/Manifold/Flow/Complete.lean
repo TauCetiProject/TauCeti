@@ -10,7 +10,6 @@ import TauCeti.Geometry.Manifold.Exhaustion
 import TauCeti.Geometry.Manifold.IntegralCurve.CompactSupport
 import TauCeti.Geometry.Manifold.IntegralCurve.BoundedSpeed
 import TauCeti.Geometry.Manifold.ExtChartAt
-import Mathlib.Geometry.Manifold.IntegralCurve.UniformTime
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
@@ -62,8 +61,8 @@ make completeness available without choosing a global flow or assuming finite di
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Theorem 9.16.
-* Winston Yin, `Mathlib.Geometry.Manifold.IntegralCurve.UniformTime`, whose
-  `exists_isMIntegralCurve_of_isMIntegralCurveOn` supplies the uniform-time criterion.
+* See also Winston Yin, `Mathlib.Geometry.Manifold.IntegralCurve.UniformTime`, for the
+  uniform-time criterion on manifolds without boundary.
 -/
 
 public section
@@ -132,7 +131,7 @@ theorem isCompleteVectorField_of_forall_exists_isMIntegralCurve {v : (x : M) →
     let ⟨_, hx, hγ⟩ := h x
     hγ.maximalIntegralCurveInterval_eq_univ hx
 
-variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
+variable [T2Space M] [IsManifold I 1 M]
 
 /-- A `C¹` vector field is complete precisely when a global integral curve through every point
 exists. -/
@@ -152,9 +151,26 @@ theorem isCompleteVectorField_of_exists_isMIntegralCurveOn
     (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
     {ε : ℝ} (hε : 0 < ε)
     (h : ∀ x : M, ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ioo (-ε) ε)) :
-    IsCompleteVectorField v :=
-  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
-    exists_isMIntegralCurve_of_isMIntegralCurveOn hv hε h x
+    IsCompleteVectorField v := by
+  have hshort (x : M) : Ioo (-ε) ε ⊆ maximalIntegralCurveInterval v x := by
+    obtain ⟨γ, hx, hγ⟩ := h x
+    exact hγ.subset_maximalIntegralCurveInterval ⟨neg_lt_zero.mpr hε, hε⟩ hx
+  rw [IsCompleteVectorField, Set.eq_univ_iff_forall]
+  rintro ⟨t, x⟩
+  obtain ⟨n, hn⟩ := exists_nat_gt (|t| / ε)
+  have hn' : (0 : ℝ) < n := lt_of_le_of_lt (by positivity) hn
+  have ht : t / n ∈ Ioo (-ε) ε := by
+    rw [mem_Ioo, ← abs_lt, abs_div, abs_of_pos hn', div_lt_iff₀ hn', mul_comm]
+    exact (div_lt_iff₀ hε).mp hn
+  have hstep (k : ℕ) : ((k : ℝ) * (t / n), x) ∈ flowDomain v := by
+    induction k with
+    | zero =>
+      rw [Nat.cast_zero, zero_mul]
+      exact mem_flowDomain.mpr (hshort x ⟨neg_lt_zero.mpr hε, hε⟩)
+    | succ k ih =>
+      rw [Nat.cast_succ, add_one_mul]
+      exact (flowOf_add hv ih (mem_flowDomain.mpr (hshort _ ht))).1
+  simpa only [mul_div_cancel₀ _ hn'.ne'] using hstep n
 
 namespace IsCompleteVectorField
 
@@ -203,7 +219,7 @@ theorem flowOf_flowOf_eq_flowOf_iff {v : (x : M) → TangentSpace I x}
   have h' := (flowOf_flowOf_of_flowOf_eq (t := -r) hv (hcomplete.mem_flowDomain t _) h).2
   rwa [flowOf_neg_flowOf hv (hcomplete.mem_flowDomain r y)] at h'
 
-variable [CompleteSpace E]
+variable [BoundarylessManifold I M] [CompleteSpace E]
 
 /-- A `C¹` vector field that vanishes outside a compact set is complete. -/
 theorem isCompleteVectorField_of_isCompact_of_eq_zero_off {v : (x : M) → TangentSpace I x}

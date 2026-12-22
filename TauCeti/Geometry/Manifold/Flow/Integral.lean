@@ -105,7 +105,7 @@ theorem hasDerivAt_flowIntegral (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : Tangen
     ((hcont.mono (uIcc_subset_setOf_mem_flowDomain ht)).intervalIntegrable)
     (hcont.stronglyMeasurableAtFilter hopen t ht) (hcont.continuousAt (hopen.mem_nhds ht))
 
-omit [CompleteSpace E] [CompleteSpace F] in
+omit [CompleteSpace E] [CompleteSpace F] [BoundarylessManifold I M] in
 /-- **Additivity of the trajectory integral.** If time `s` is defined at `x` and time `t` is
 defined at `φₛ x`, then `∫₀^(s+t) f(φᵤ x) du = ∫₀ˢ f(φᵤ x) du + ∫₀ᵗ f(φᵤ(φₛ x)) du`. -/
 theorem flowIntegral_add (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))

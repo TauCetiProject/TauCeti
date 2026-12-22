@@ -93,6 +93,13 @@ theorem continuousAt_of_eventually_eq_smul {c : X → 𝕜}
 
 end TauCeti.VectorBundle
 
+/-- On any set, rescaling a continuous map into a vector bundle by a continuous scalar
+function preserves continuity. -/
+theorem ContinuousOn.smul_totalSpace {c : X → 𝕜} {φ : X → TotalSpace F E} {s : Set X}
+    (hc : ContinuousOn c s) (hφ : ContinuousOn φ s) :
+    ContinuousOn (fun x ↦ TotalSpace.mk' F (φ x).proj (c x • (φ x).snd)) s :=
+  (TauCeti.VectorBundle.continuous_smul 𝕜 F E).comp_continuousOn (hc.prodMk hφ)
+
 /-- A continuous map into the total space of a vector bundle, rescaled fibrewise by a continuous
 scalar function, is continuous. -/
 theorem Continuous.smul_totalSpace {c : X → 𝕜} {φ : X → TotalSpace F E} (hc : Continuous c)

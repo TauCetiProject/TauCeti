@@ -23,6 +23,9 @@ a chart the trajectories are the lines `z + t • u` while they stay in the char
 `ℝ • u`: up to a short time `σ < T₀` it is the image under `φ⁻¹` of the axis segment `[0, σ] • u`,
 which lies in a prescribed ball around `0` (`TauCeti.exists_partialDiffeomorph_axis`).
 
+For a given straightening chart the trajectory formula also holds on manifolds with boundary,
+without a finite-dimensionality assumption. Its derivative analogue uses a complete model space.
+
 These charts are where the flow-box perturbations of the Kupka–Smale argument are built: a field
 on `E` perturbing `u` near the axis segment is transplanted through `φ` to `M`, and its flow is read
 off through `φ` as long as the trajectories stay in the target of `φ`
@@ -55,7 +58,7 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T₀ : ℝ} {u : E}
 
-variable [FiniteDimensional ℝ E] {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+variable {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
 
 /-- **A trajectory along the axis, read through a centred partial diffeomorphism.** Let `φ` be a
@@ -64,7 +67,7 @@ whose trajectory through `0` runs along the axis segment `[0, σ] • u` inside 
 Then up to time `σ` the trajectory of `w` through `p` is the image of that segment under `φ⁻¹`,
 and if the time-`σ` map of `F` has derivative `L` at `0`, then that of `w` has derivative
 `dφ⁻¹ ∘ L ∘ dφ_p` at `p`. -/
-theorem flowOf_eq_symm_smul_of_axis [IsManifold I 1 M] [BoundarylessManifold I M]
+theorem flowOf_eq_symm_smul_of_axis [IsManifold I 1 M] [CompleteSpace E]
     {n : ℕ∞ω} (hn : n ≠ 0) (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) {p : M}
     (hpφ : p ∈ φ.source) (hφp : φ p = 0) {w : (x : M) → TangentSpace I x} {F : E → E}
     (hw : CMDiff 1 (fun x ↦ (⟨x, w x⟩ : TangentBundle I M)))
@@ -98,7 +101,7 @@ of the model space carry a `C¹` vector field `v` to the constant field `u`. If 
 to `z + t • u`, with `t ≥ 0`, lies in the target of `φ`, then the trajectory of `φ⁻¹ z` is defined
 up to time `t` and its time-`t` point is `φ⁻¹ (z + t • u)`. -/
 theorem _root_.PartialDiffeomorph.flowOf_symm_eq_symm_add_smul [IsManifold I 1 M]
-    [BoundarylessManifold I M] {n : ℕ∞ω} (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) (hn : n ≠ 0)
+    {n : ℕ∞ω} (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) (hn : n ≠ 0)
     {v : (x : M) → TangentSpace I x} (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
     (hφv : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) {t : ℝ} (ht : 0 ≤ t)
     {z : E} (hz : ∀ s ∈ Icc 0 t, z + s • u ∈ φ.target) :
@@ -111,7 +114,7 @@ theorem _root_.PartialDiffeomorph.flowOf_symm_eq_symm_add_smul [IsManifold I 1 M
       exact hz s hs
   rwa [φ.right_inv hz0, flowOf_const] at h
 
-variable [I.Boundaryless] [IsManifold I ∞ M]
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
 
 /-- **A centred straightening chart along a trajectory.** Let `v` be a smooth field with `v p ≠ 0`,
 let `T₀ > 0`, and let `N` be a neighbourhood of `p`. There are a smooth partial diffeomorphism `φ`

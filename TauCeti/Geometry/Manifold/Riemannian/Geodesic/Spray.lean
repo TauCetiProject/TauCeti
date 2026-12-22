@@ -62,6 +62,8 @@ The unpacking of a curve into `TM` into its base curve and its fibre coordinate 
 * `TauCeti.Manifold.isMIntegralCurveOn_curveVelocityLiftWithin_iff`: **the velocity lift of a `C²`
   curve is an integral curve of the geodesic spray exactly when the curve is a geodesic**, with
   `TauCeti.Manifold.isMIntegralCurve_curveVelocityLift_iff` its all-time case.
+* `TauCeti.Manifold.IsGeodesicCurveOnFrom.isMIntegralCurveOn_lift` includes the initial state
+  of the lifted integral curve when the position and velocity at zero are prescribed.
 * `TauCeti.Manifold.eq_curveVelocityLiftWithin_of_isMIntegralCurveOn`: **an integral curve of the
   geodesic spray is a velocity lift**.
 
@@ -235,6 +237,15 @@ theorem eq_curveVelocityLiftWithin_of_isMIntegralCurveOn {z : ℝ → TangentBun
   eq_curveVelocityLiftWithin_of_hasMFDerivWithinAt hs (h t ht) <| by
     rw [Bundle.mfderiv_proj, geodesicSpray_apply]
     rfl
+
+/-- Lift both the geodesic equation and the initial data to the spray. -/
+theorem IsGeodesicCurveOnFrom.isMIntegralCurveOn_lift {p : M} {v : TangentSpace I p}
+    (hγ : IsGeodesicCurveOnFrom I γ s p v) :
+    IsMIntegralCurveOn (curveVelocityLiftWithin I γ s) (geodesicSpray I M) s ∧
+      curveVelocityLiftWithin I γ s 0 = TotalSpace.mk' E p v :=
+  ⟨(isMIntegralCurveOn_curveVelocityLiftWithin_iff hγ.isGeodesicCurveOn.uniqueDiffOn
+      hγ.isGeodesicCurveOn.contMDiffOn).2 hγ.isGeodesicCurveOn,
+    by simpa only [curveVelocityLiftWithin_apply] using hγ.initial_eq⟩
 
 /-! ### All-time geodesics and the spray -/
 

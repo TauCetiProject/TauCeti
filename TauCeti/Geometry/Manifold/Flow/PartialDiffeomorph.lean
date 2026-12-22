@@ -68,8 +68,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
   (Φ : PartialDiffeomorph I I' M M' n) (hn : n ≠ 0)
   {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
-  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
-  [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M'] [CompleteSpace E']
+  [T2Space M] [IsManifold I 1 M]
+  [T2Space M'] [IsManifold I' 1 M']
 
 include hn
 
@@ -87,8 +87,10 @@ theorem flowOf_eq_symm_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentB
   -- containing the compact interval between `0` and `t`, so they contain an open interval
   -- around it.
   set S := {s : ℝ | (s, Φ x) ∈ flowDomain Y ∧ flowOf Y s (Φ x) ∈ Φ.target}
-  have hS : IsOpen S := (isOpen_setOf_mem_flowDomain_and_flowOf_mem hY Φ.open_target).preimage
-    (continuous_id.prodMk continuous_const)
+  have hdom : {s | (s, Φ x) ∈ flowDomain Y} = maximalIntegralCurveInterval Y (Φ x) :=
+    Set.ext fun _ ↦ mem_flowDomain
+  have hS : IsOpen S := (isMIntegralCurveOn_flowOf hY (Φ x)).continuousOn.isOpen_inter_preimage
+    (by rw [hdom]; exact isOpen_maximalIntegralCurveInterval) Φ.open_target
   have hIcc : uIcc 0 t ⊆ S := fun s hs ↦ ⟨uIcc_subset_setOf_mem_flowDomain ht hs, htarget s hs⟩
   obtain ⟨l, r, hlr, hsub⟩ := hS.exists_Ioo_subset_of_uIcc_subset hIcc
   have h0 : (0 : ℝ) ∈ Ioo l r := hlr left_mem_uIcc
@@ -104,6 +106,8 @@ theorem flowOf_eq_symm_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentB
   refine ⟨mem_flowDomain.mpr (hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht'), ?_⟩
   rw [flowOf_apply]
   exact hγ.eqOn_maximalIntegralCurve hX h0 hγ0 ht'
+
+variable [BoundarylessManifold I' M'] [CompleteSpace E']
 
 /-- **The flow read through a partial diffeomorphism, near the initial point.** Under the
 hypotheses of `PartialDiffeomorph.flowOf_eq_symm_flowOf` at `x`, the identity

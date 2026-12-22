@@ -325,7 +325,7 @@ theorem image_mem_nhds (h : IsNormalDomain I M p U) :
     riemannianExp I M p '' U ∈ 𝓝 p :=
   h.isOpen_image.mem_nhds h.self_mem_image
 
-variable [I.Boundaryless] [T2Space M]
+variable [T2Space M]
 
 /-- **The radial segment of a normal domain is a geodesic on `[0, 1]`.** -/
 theorem isGeodesicCurveOn_riemannianExp_smul_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :

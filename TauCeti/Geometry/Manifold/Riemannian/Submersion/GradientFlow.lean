@@ -32,8 +32,9 @@ and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
   that of `W` (`TauCeti.IsRiemannianSubmersion.apply_maximalIntegralCurve`). Since `df` is an
   isometry on horizontal vectors, a trajectory of `V` and its projection have the same speed, so
   the same Riemannian length on every time interval
-  (`TauCeti.IsRiemannianSubmersion.pathELength_maximalIntegralCurve`).
-* **Lifting.** When `V` is complete, as on a compact `M`, the global trajectories of `V`
+  (`TauCeti.IsRiemannianSubmersion.pathELength_maximalIntegralCurve`). Projection and lifting
+  hold also for manifolds with boundary.
+* **Lifting.** When `V` is complete, as on a compact boundaryless `M`, its global trajectories
   correspond bijectively to the pairs of a global trajectory `c` of `W` and a point of the fibre
   over `c 0` (`TauCeti.IsRiemannianSubmersion.liftIntegralCurveEquiv`): a trajectory `γ` of `V`
   goes to `(f ∘ γ, γ 0)`, and `(c, z)` to the trajectory of `V` through `z`, which lies over `c`.
@@ -133,7 +134,7 @@ section Flow
 
 variable [IsManifold I 2 M] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
-  [T2Space N] [BoundarylessManifold J N]
+  [T2Space N]
   (h : IsRiemannianSubmersion I J f)
 include h
 
@@ -183,7 +184,7 @@ theorem tendsto_maximalIntegralCurve_of_tendsto (hg : ContMDiff J 𝓘(ℝ) 2 g)
   exact (h.isSubmersion.contMDiff.continuous.tendsto z').comp hγ
 
 variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  [T2Space M] [BoundarylessManifold I M]
+  [T2Space M]
 
 /-- **A lifted trajectory has the length of its projection.** On every time interval within its
 interval of existence, the maximal trajectory of `-grad (g ∘ f)` through `z` has the same
@@ -275,6 +276,7 @@ variable [IsManifold I 2 M] [IsManifold J 2 N]
   (h : IsRiemannianSubmersion I J f)
 include h
 
+omit [BoundarylessManifold I M] in
 /-- **The tail length of a lifted trajectory is controlled by the energy on the base.** If the
 maximal trajectory `c` of `-grad g` through `f z` converges to a nondegenerate critical point `x`
 of `g`, and the maximal trajectory `γ` of `-grad (g ∘ f)` through `z` exists for all positive

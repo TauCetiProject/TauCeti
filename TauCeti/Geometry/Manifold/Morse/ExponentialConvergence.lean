@@ -252,6 +252,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {x p : M}
 
+omit [BoundarylessManifold I M] in
 /-- **The energy along a trajectory converging to a critical point with a Łojasiewicz inequality
 decays exponentially.** If the maximal integral curve `γ` of `-grad f` through `x` converges to a
 critical point `p` near which `lam * |f y - f p| ≤ ‖grad f y‖ ^ 2` for some `lam > 0`, then

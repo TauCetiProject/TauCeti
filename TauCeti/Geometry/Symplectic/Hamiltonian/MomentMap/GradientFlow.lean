@@ -386,12 +386,12 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
   {𝔤₁ 𝔤₂ : Type*} [LieRing 𝔤₁] [LieAlgebra ℝ 𝔤₁] [FiniteDimensional ℝ 𝔤₁]
   [LieRing 𝔤₂] [LieAlgebra ℝ 𝔤₂] [FiniteDimensional ℝ 𝔤₂]
   {M₁ : Type*} [TopologicalSpace M₁] [ChartedSpace H' M₁] [IsManifold I' ∞ M₁] [T2Space M₁]
-  [BoundarylessManifold I' M₁] [RiemannianBundle (fun x : M₁ ↦ TangentSpace I' x)]
+  [RiemannianBundle (fun x : M₁ ↦ TangentSpace I' x)]
   [IsContMDiffRiemannianBundle I' 1 E' (fun x : M₁ ↦ TangentSpace I' x)]
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
   {G' : Type*} [TopologicalSpace G'] {J' : ModelWithCorners ℝ F' G'}
   {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace G' M₂] [IsManifold J' ∞ M₂] [T2Space M₂]
-  [BoundarylessManifold J' M₂] [RiemannianBundle (fun y : M₂ ↦ TangentSpace J' y)]
+  [RiemannianBundle (fun y : M₂ ↦ TangentSpace J' y)]
   [IsContMDiffRiemannianBundle J' 1 F' (fun y : M₂ ↦ TangentSpace J' y)]
   {σ₁ : SmoothTwoForm I' M₁} {a₁ : InfinitesimalAction 𝔤₁ I' M₁} {μ₁ : M₁ → Module.Dual ℝ 𝔤₁}
   {σ₂ : SmoothTwoForm J' M₂} {a₂ : InfinitesimalAction 𝔤₂ J' M₂} {μ₂ : M₂ → Module.Dual ℝ 𝔤₂}

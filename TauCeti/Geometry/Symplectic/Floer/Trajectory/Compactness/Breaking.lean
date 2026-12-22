@@ -91,7 +91,7 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
 
 /-! ### The data of nondegenerate Floer cylinders -/
 
-omit [FiniteDimensional ℝ F] in
+omit [FiniteDimensional ℝ F] [I.Boundaryless] in
 /-- **The data of a nondegenerate Floer cylinder.** For a `C³` Hamiltonian `H` whose one-periodic
 orbits are all nondegenerate, and structures `J_t` of period one in `t`, tamed by `ω` and `C²` in
 the charts of `M`, the data `J_t` and `H_t dt` read on the cylinder are `C²` in the charts of `M`,

@@ -23,7 +23,7 @@ This file builds it. `maximalIntegralCurveInterval v x` is the union of the open
 `0` carrying an integral curve of `v` taking the value `x` at time `0`, and
 `maximalIntegralCurve v x` is the curve obtained by reading off, at each time of that set, the
 value of one such witness, chosen arbitrarily. That choice becomes immaterial once `M` is a
-separated boundaryless `C^1` manifold and `v` is a `C^1` field: uniqueness of integral curves on a
+Hausdorff `C^1` manifold and `v` is a `C^1` field: uniqueness of integral curves on a
 common interval then makes the reading unambiguous, so the maximal curve restricts to every
 witness, is itself an integral curve on the whole interval, and is the largest one: every integral
 curve through `x` on an open interval around `0` is one of its restrictions.
@@ -33,7 +33,7 @@ The interval is open and `Set.OrdConnected`, hence an interval in the order sens
 criterion of `Extension.lean` applies with its maximality hypothesis discharged: the maximal curve
 has no cluster point in `M` as the endpoint is approached, so in particular it leaves every compact
 set there. Consequently a maximal curve confined to a compact set is defined for all time, and
-every `C^1` vector field on a compact manifold is complete.
+every `C^1` vector field on a compact Hausdorff boundaryless manifold is complete.
 
 Only the initial time `0` is used, matching the intended geodesic application: for the geodesic
 spray on the tangent bundle, `maximalIntegralCurveInterval` is the maximal interval `J(p, v)` of
@@ -62,6 +62,8 @@ arbitrary initial time is recovered by translating the parameter with
   field is constant if the field is C¹ there, even without separation or boundary assumptions.
 * `IsMIntegralCurve.maximalIntegralCurve_eq`: a global integral curve is the maximal integral
   curve through its initial point.
+* `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt` needs C¹ regularity only along
+  the prescribed solution.
 * `IsMIntegralCurveOn.eqOn_maximalIntegralCurve` and
   `IsMIntegralCurveOn.subset_maximalIntegralCurveInterval`: every integral curve through `x` on an
   open interval around `0` is a restriction of the maximal one. Their `Ioi` forms apply on
@@ -255,7 +257,7 @@ arbitrarily, and outside that set it is junk-valued at `x`.
 
 No hypothesis on `M` or `v` is imposed here, so at this generality the definition only selects the
 value of some witness. Under the hypotheses of `IsMIntegralCurveOn.eqOn_maximalIntegralCurve` — `M`
-separated, boundaryless and `C^1`, and `v` a `C^1` field — uniqueness of integral curves makes the
+Hausdorff and `C^1`, and `v` a `C^1` field — uniqueness of integral curves makes the
 value independent of the witness, and that theorem, rather than this definition, is what all the
 results below use. -/
 noncomputable def maximalIntegralCurve (v : (x : M) → TangentSpace I x) (x : M) (t : ℝ) : M :=
@@ -317,7 +319,23 @@ theorem ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero [IsManifold I 1 M]
   subst x
   exact heq.trans (hγ.apply_eq_of_eq_zero isPreconnected_Ioo h₀ hv hx ht')
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
+
+/-- A prescribed solution on an open interval through zero determines the maximal curve there
+if the field is C¹ at the points of that solution. The field need not admit a trajectory
+through every nearby initial value, in particular at a boundary point. -/
+theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt
+    (hγ : IsMIntegralCurveOn γ v (Ioo a b))
+    (hv : ∀ t ∈ Ioo a b, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
+    (h0 : (0 : ℝ) ∈ Ioo a b) (hx : γ 0 = x) :
+    EqOn (maximalIntegralCurve v x) γ (Ioo a b) := by
+  intro t ht
+  obtain ⟨δ, c, d, hδ, hδx, hc, ht', heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq
+      (hγ.subset_maximalIntegralCurveInterval h0 hx ht)
+  have hs := ((convex_Ioo a b).inter (convex_Ioo c d)).isPreconnected
+  exact heq.trans ((hγ.mono inter_subset_left).eqOn_of_isPreconnected (hδ.mono inter_subset_right)
+    hs ⟨h0, hc⟩ (fun u hu ↦ hv u hu.1) (hx.trans hδx.symm) ⟨ht, ht'⟩).symm
 
 /-- **The maximal integral curve extends every integral curve through `x`.** An integral curve of
 `v` on an open interval around `0` taking the value `x` at time `0` is the restriction of
@@ -325,20 +343,8 @@ variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
     (hγ : IsMIntegralCurveOn γ v (Ioo a b)) (h0 : (0 : ℝ) ∈ Ioo a b) (hx : γ 0 = x) :
-    EqOn (maximalIntegralCurve v x) γ (Ioo a b) := by
-  intro t ht
-  obtain ⟨δ, c, d, hδ, hδx, hc0, htcd, heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq
-      (hγ.subset_maximalIntegralCurveInterval h0 hx ht)
-  have hsubδ : Ioo (max a c) (min b d) ⊆ Ioo c d :=
-    Ioo_subset_Ioo (le_max_right _ _) (min_le_right _ _)
-  have hsubγ : Ioo (max a c) (min b d) ⊆ Ioo a b :=
-    Ioo_subset_Ioo (le_max_left _ _) (min_le_left _ _)
-  have h0' : (0 : ℝ) ∈ Ioo (max a c) (min b d) := ⟨max_lt h0.1 hc0.1, lt_min h0.2 hc0.2⟩
-  have ht' : t ∈ Ioo (max a c) (min b d) := ⟨max_lt ht.1 htcd.1, lt_min ht.2 htcd.2⟩
-  rw [heq]
-  exact isMIntegralCurveOn_Ioo_eqOn_of_contMDiff_boundaryless h0' hv (hδ.mono hsubδ)
-    (hγ.mono hsubγ) (hδx.trans hx.symm) ht'
+    EqOn (maximalIntegralCurve v x) γ (Ioo a b) :=
+  hγ.eqOn_maximalIntegralCurve_of_contMDiffAt (fun _ _ ↦ hv.contMDiffAt) h0 hx
 
 /-- On an open forward ray containing zero, a prescribed integral curve agrees with the maximal
 curve with the same initial value. -/
@@ -421,6 +427,8 @@ theorem IsMIntegralCurve.maximalIntegralCurve_eq
   have habs := abs_nonneg t
   exact (hγ.isMIntegralCurveOn (Ioo (-(|t| + 1)) (|t| + 1))).eqOn_maximalIntegralCurve hv
     ⟨by linarith, by linarith⟩ rfl ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
+
+variable [BoundarylessManifold I M]
 
 /-- **A maximal integral curve has no cluster point at a finite right endpoint.** If the maximal
 interval of existence is bounded above, with least upper bound `b`, then `maximalIntegralCurve v x`
@@ -626,6 +634,7 @@ theorem isMIntegralCurve_maximalIntegralCurve [CompactSpace M]
     (maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo hv isCompact_univ
       (fun _ _ ↦ mem_univ _))
 
+omit [BoundarylessManifold I M] in
 /-- The maximal interval of existence is all of `ℝ` exactly when a global integral curve of `v`
 passes through `x` at time `0`. This is the form in which completeness of the field at a point is
 stated. -/
