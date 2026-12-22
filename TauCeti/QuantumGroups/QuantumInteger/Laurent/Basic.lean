@@ -217,10 +217,6 @@ noncomputable def laurentParameterUnit : Kˣ :=
 @[simp] theorem val_laurentParameterUnit : (laurentParameterUnit K : K) = laurentParameter K :=
   (rfl)
 
-/-- The unit `v = laurentParameter K` is `1` exactly when its value in `K` is. -/
-theorem laurentParameterUnit_eq_one_iff : laurentParameterUnit K = 1 ↔ laurentParameter K = 1 := by
-  rw [← Units.val_eq_one, val_laurentParameterUnit]
-
 variable {K}
 
 /-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/

@@ -333,7 +333,8 @@ theorem laurentEval_one_signedLaurentQuantumBinomial {R : Type*} [Ring R] (m : �
 theorem algebraMap_signedLaurentQuantumBinomial_of_eq_one {K : Type*} [Field K]
     [Algebra ℤ[T;T⁻¹] K] (h : laurentParameter K = 1) (m : ℤ) (r : ℕ) :
     algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial m r) = (Ring.choose m r : ℤ) := by
-  rw [algebraMap_eq_laurentEval_laurentParameter, (laurentParameterUnit_eq_one_iff K).2 h,
+  rw [algebraMap_eq_laurentEval_laurentParameter,
+    Units.val_eq_one.mp ((val_laurentParameterUnit K).trans h),
     laurentEval_one_signedLaurentQuantumBinomial]
 
 /-- If `v` maps to `1` in the field `K`, the value of `[m choose r]_v` at `v^d ∈ K` is the integer
@@ -342,7 +343,7 @@ theorem laurentEval_signedLaurentQuantumBinomial_of_eq_one {K : Type*} [Field K]
     [Algebra ℤ[T;T⁻¹] K] (h : laurentParameter K = 1) (d : ℕ) (m : ℤ) (r : ℕ) :
     laurentEval (R := ℤ) (laurentParameterUnit K ^ d) (signedLaurentQuantumBinomial m r) =
       (Ring.choose m r : ℤ) := by
-  rw [(laurentParameterUnit_eq_one_iff K).2 h, one_pow,
+  rw [Units.val_eq_one.mp ((val_laurentParameterUnit K).trans h), one_pow,
     laurentEval_one_signedLaurentQuantumBinomial]
 
 -- Small normalization witnesses: these are symmetric, not the polynomial `1 + v²`.
