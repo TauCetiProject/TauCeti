@@ -80,7 +80,7 @@ def derivedReductionCompletionIso :
     (derivedReduction.{w, w'} I).obj M ≅
       (derivedReduction.{w, w'} I).obj ((derivedCompletion I hI).obj M) :=
   have := isIso_derivedExtendScalars_map_derivedCompletionUnit_app (Ideal.Quotient.mk I) hI
-    Ideal.mk_ker.ge M
+    (k := 1) (by rw [pow_one, Ideal.mk_ker]) M
   asIso ((derivedReduction.{w, w'} I).map ((derivedCompletionUnit I hI).app M))
 
 @[simp]
