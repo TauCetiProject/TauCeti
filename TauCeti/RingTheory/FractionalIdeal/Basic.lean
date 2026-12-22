@@ -18,10 +18,7 @@ submodule, so the generic `add_mem`, `neg_mem` and `sub_mem` apply to fractional
 membership rules for products follow: multiplying by an element of the unit fractional ideal `1`
 preserves membership (`FractionalIdeal.mul_mem_of_mem_one_left` and
 `FractionalIdeal.mul_mem_of_mem_one_right`), and the product `I J` with an integral
-ideal `J` lies in `I` (`FractionalIdeal.mem_of_mem_mul_coeIdeal`). If multiplying by `x i` carries
-the image of each `I i` under a ring homomorphism `f` into a subsemiring `O`, then multiplying by
-`∏ x i` carries the image of `∏ I i` into `O` (`FractionalIdeal.prod_mul_map_mem_of_forall_mem`,
-from the case of two factors `FractionalIdeal.mul_mul_map_mem_of_mem_mul`).
+ideal `J` lies in `I` (`FractionalIdeal.mem_of_mem_mul_coeIdeal`).
 
 Mathlib proves that the submodules of an algebra without zero divisors have no zero divisors and
 that the fractional ideals of a Dedekind domain form a cancellative monoid with zero. Between the
@@ -68,31 +65,6 @@ theorem mul_mem_of_mem_one_right {I : FractionalIdeal S P} {x y : P} (hx : x ∈
 theorem mem_of_mem_mul_coeIdeal {I : FractionalIdeal S P} {J : Ideal R} {x : P}
     (hx : x ∈ I * J) : x ∈ I :=
   mul_le_of_le_one_right' coeIdeal_le_one hx
-
-/-- Let `f : P →+* B` and `O` a subsemiring of `B`. If `x * f a ∈ O` for every `a ∈ I` and
-`y * f b ∈ O` for every `b ∈ J`, then `x * y * f c ∈ O` for every `c ∈ I * J`. -/
-theorem mul_mul_map_mem_of_mem_mul {B : Type*} [CommSemiring B] {f : P →+* B}
-    {O : Subsemiring B} {I J : FractionalIdeal S P} {x y : B} (hI : ∀ a ∈ I, x * f a ∈ O)
-    (hJ : ∀ b ∈ J, y * f b ∈ O) {c : P} (hc : c ∈ I * J) : x * y * f c ∈ O := by
-  refine FractionalIdeal.mul_induction_on hc (fun a ha b hb ↦ ?_) (fun c c' hc hc' ↦ ?_)
-  · rw [map_mul, mul_mul_mul_comm]
-    exact mul_mem (hI a ha) (hJ b hb)
-  · rw [map_add, mul_add]
-    exact add_mem hc hc'
-
-/-- Let `f : P →+* B` and `O` a subsemiring of `B`. If `x i * f a ∈ O` for every `i` in a
-nonempty finite set `s` and every `a ∈ I i`, then `(∏ i ∈ s, x i) * f c ∈ O` for every
-`c ∈ ∏ i ∈ s, I i`. -/
-theorem prod_mul_map_mem_of_forall_mem {ι B : Type*} [CommSemiring B] {f : P →+* B}
-    {O : Subsemiring B} {s : Finset ι} (hs : s.Nonempty) {x : ι → B}
-    {I : ι → FractionalIdeal S P} (h : ∀ i ∈ s, ∀ a ∈ I i, x i * f a ∈ O) {c : P}
-    (hc : c ∈ ∏ i ∈ s, I i) : (∏ i ∈ s, x i) * f c ∈ O := by
-  induction hs using Finset.Nonempty.cons_induction generalizing c with
-  | singleton i => simpa using h i (Finset.mem_singleton_self i) c (by simpa using hc)
-  | cons i s hi _ ih =>
-    rw [Finset.prod_cons] at hc ⊢
-    exact mul_mul_map_mem_of_mem_mul (h i (Finset.mem_cons_self i s))
-      (fun a ha ↦ ih (fun j hj ↦ h j (Finset.mem_cons_of_mem hj)) ha) hc
 
 /-- A product of fractional ideals is zero only if a factor is, when the ambient algebra has no
 zero divisors. -/

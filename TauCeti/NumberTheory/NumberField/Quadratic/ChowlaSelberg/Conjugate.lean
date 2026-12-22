@@ -8,11 +8,11 @@ module
 public import TauCeti.NumberTheory.NumberField.Quadratic.ChowlaSelberg
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Lattice
 public import TauCeti.NumberTheory.ComplexMultiplication.LatticeClass.Maximal
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Section
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Integrality
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
-import TauCeti.RingTheory.FractionalIdeal.Basic
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.SquareIdealRepresentative
 import TauCeti.NumberTheory.NumberField.Global.Orders.Maximal
 import TauCeti.NumberTheory.NumberField.Quadratic.IdealLattice.PeriodBasis
@@ -277,12 +277,16 @@ theorem norm_map_prod_div_eq_one {F : Type*} [NormedField F] [IsUltrametricDist 
   have hle {s : T → ℂ} {𝔟 : T → (FractionalIdeal (𝓞 K)⁰ K)ˣ} (h𝔟 : ∏ i, 𝔟 i = 1)
       (hs : ∀ i, ∀ z ∈ (𝔟 i : FractionalIdeal (𝓞 K)⁰ K), ‖ι' (s i * ι z)‖ ≤ 1) :
       ‖ι' (∏ i, s i)‖ ≤ 1 := by
-    have h1 : (1 : K) ∈ ∏ i, (𝔟 i : FractionalIdeal (𝓞 K)⁰ K) := by
-      rw [← Units.coe_prod, h𝔟, Units.val_one]
-      exact FractionalIdeal.one_mem_one _
-    simpa using FractionalIdeal.prod_mul_map_mem_of_forall_mem (f := ι)
+    have h1 : (1 : K) ∈ ∏ i, ((𝔟 i : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K) := by
+      have e : ∏ i, ((𝔟 i : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K) = 1 :=
+        (map_prod (FractionalIdeal.coeSubmoduleHom (𝓞 K)⁰ K) _ _).symm.trans (by
+          rw [← Units.coe_prod, h𝔟, Units.val_one, map_one])
+      rw [e]
+      exact Submodule.mem_one.mpr ⟨1, map_one _⟩
+    simpa using Submodule.prod_mul_map_mem_of_forall_mem (f := ι)
       (O := ι'.integralScalarSubring.toSubsemiring) Finset.univ_nonempty
-      (fun i _ z hz ↦ RingHom.mem_integralScalarSubring.mpr (hs i z hz)) h1
+      (fun i _ z hz ↦ RingHom.mem_integralScalarSubring.mpr
+        (hs i z (FractionalIdeal.mem_coeToSubmodule.mp hz))) h1
   have h₁ : ‖ι' (∏ i, (y i : ℂ) / x)‖ ≤ 1 := hle h_prod fun i _ hz ↦
     hC.norm_map_le_one_of_smul_le (hM i) hd hsq ι'
       (hL.smul_le (hMI i) (Units.val_mul _ _).ge hz)
