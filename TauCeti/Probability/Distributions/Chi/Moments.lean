@@ -23,9 +23,9 @@ moment-generating function.
 Degree zero is handled by its Dirac law.
 
 From degree `k ≥ 1` on, the chi mean minus `s * √k` does not decrease when the degree grows by one
-(`TauCeti.Probability.integral_id_chiMeasure_sub_mul_sqrt_le_add_one`), so it is monotone along the
-natural degrees `k ≥ 1`. Writing `a(k) = √2 Γ((k + 1)/2)/Γ(k/2)` for the unit-scale mean,
-`a(k) a(k + 1) = k`, and the bound
+(`integral_id_chiMeasure_sub_mul_sqrt_le_integral_id_chiMeasure_add_one_sub_mul_sqrt`, in the
+namespace `TauCeti.Probability`), so it is monotone along the natural degrees `k ≥ 1`. Writing
+`a(k) = √2 Γ((k + 1)/2)/Γ(k/2)` for the unit-scale mean, `a(k) a(k + 1) = k`, and the bound
 `(Γ(x + 1)/Γ(x + 1/2))² ≥ x + 1/4 + 1/(64 (x + 1))` at `x = k/2`
 (`Real.add_one_div_four_add_le_sq_Gamma_add_one_div_Gamma_add_half`) bounds `a(k + 1) - a(k)`
 below by `√(k + 1) - √k`. The monotonicity fails from degree `0`, since `a(0) = 0 > a(1) - 1`.
@@ -354,7 +354,8 @@ private theorem sqrt_two_mul_Gamma_div_Gamma_sub_sqrt_le (hk : 1 ≤ k) :
 `∫ x ∂χ(k, s) - s √k ≤ ∫ x ∂χ(k + 1, s) - s √(k + 1)`. For `s > 0` this says that the gap
 `s √k - E X` below the bound `integral_id_chiMeasure_le` shrinks along unit steps; it fails at
 `k = 0`, where the left side is `0` and the right side is `s (√(2/π) - 1) < 0`. -/
-theorem integral_id_chiMeasure_sub_mul_sqrt_le_add_one (hk : 1 ≤ k) :
+theorem integral_id_chiMeasure_sub_mul_sqrt_le_integral_id_chiMeasure_add_one_sub_mul_sqrt
+    (hk : 1 ≤ k) :
     ∫ x, x ∂chiMeasure k s - s * √k ≤ ∫ x, x ∂chiMeasure (k + 1) s - s * √(k + 1) := by
   rcases le_or_gt s 0 with hs | hs
   · simp only [chiMeasure_of_scale_nonpos hs, integral_zero_measure, zero_sub, neg_le_neg_iff]
@@ -368,7 +369,8 @@ theorem monotoneOn_integral_id_chiMeasure_sub_mul_sqrt (s : ℝ) :
     MonotoneOn (fun k : ℕ ↦ ∫ x, x ∂chiMeasure k s - s * √k) {k | 1 ≤ k} :=
   monotoneOn_nat_Ici_of_le_succ fun n hn ↦ by
     simpa only [Nat.cast_add_one] using
-      integral_id_chiMeasure_sub_mul_sqrt_le_add_one (k := n) (s := s) (by exact_mod_cast hn)
+      integral_id_chiMeasure_sub_mul_sqrt_le_integral_id_chiMeasure_add_one_sub_mul_sqrt
+        (k := n) (s := s) (by exact_mod_cast hn)
 
 /-- Every exponential moment of a chi law is integrable in every parameter regime. -/
 theorem integrable_exp_mul_id_chiMeasure (k s t : ℝ) :
