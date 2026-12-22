@@ -18,13 +18,16 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Push
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Complex.SubsetSum
+import TauCeti.MeasureTheory.Measure.AddContent.Basic
 
 /-!
 # Rosenthal's lemma and Phillips' lemma
 
-The diagonal form of Phillips' lemma is used in the countable interpolation step of
-Kühn's theorem. Finitely additive set functions on `𝒫(ℕ)` are represented as
-`AddContent ℝ (univ : Set (Set ℕ))`.
+Finitely additive set functions on `𝒫(ℕ)` are represented as `AddContent ℝ (univ : Set (Set ℕ))`
+and `AddContent ℂ (univ : Set (Set ℕ))`. The diagonal form of Phillips' lemma, for real values, is
+used in the countable interpolation step of Kühn's theorem. The summed form, for complex values,
+gives that `c₀` is not complemented in `ℓ^∞` (`lp.not_exists_projection_c0Ideal`).
 
 * `rosenthal_lemma`: for uniformly bounded nonnegative finitely additive `μₙ` and `ε > 0`, every
   infinite set (given as a strictly increasing sequence) contains an infinite `M` with
@@ -36,7 +39,7 @@ Kühn's theorem. Finitely additive set functions on `𝒫(ℕ)` are represented 
   and indices `nⱼ` with `|μₙⱼ(Eⱼ)|` bounded below, which contradicts the diagonal form for the set
   functions `S ↦ μₙⱼ(⋃_{i ∈ S} Eᵢ)`.
 * `summable_norm_addContent_singleton`: the point masses of a bounded finitely additive complex
-  measure on `ℕ` are summable.
+  measure are summable.
 
 ## References
 
@@ -265,77 +268,44 @@ theorem phillips_diag (ν : ℕ → AddContent ℝ (univ : Set (Set ℕ))) {B : 
 
 /-! ### The summed form of Phillips' lemma -/
 
-/-- Some partial sum of finitely many complex numbers has norm at least a quarter of the sum of the
-norms. -/
-private theorem exists_subset_sum_norm_le (F : Finset ℕ) (z : ℕ → ℂ) :
-    ∃ E ⊆ F, ∑ k ∈ F, ‖z k‖ ≤ 4 * ‖∑ k ∈ E, z k‖ := by
-  classical
-  by_contra! h
-  have key (f : ℂ →ₗ[ℝ] ℝ) (hf : ∀ w, f w ≤ ‖w‖) :
-      4 * ∑ k ∈ F, max (f (z k)) 0 ≤ ∑ k ∈ F, ‖z k‖ ∧
-        (4 * ∑ k ∈ F, max (f (z k)) 0 < ∑ k ∈ F, ‖z k‖) := by
-    have h1 := h (F.filter fun k => 0 ≤ f (z k)) (Finset.filter_subset _ _)
-    have h2 : ∑ k ∈ F, max (f (z k)) 0 = f (∑ k ∈ F.filter (fun k => 0 ≤ f (z k)), z k) := by
-      rw [map_sum, Finset.sum_filter]
-      exact Finset.sum_congr rfl fun k _ => by
-        split_ifs with h <;> simp [h, le_of_not_ge]
-    have h3 := hf (∑ k ∈ F.filter (fun k => 0 ≤ f (z k)), z k)
-    constructor <;> linarith
-  have h1 := (key Complex.reLm Complex.re_le_norm).2
-  have h2 := (key (-Complex.reLm) fun w => by simpa using Complex.re_le_norm (-w)).2
-  have h3 := (key Complex.imLm Complex.im_le_norm).2
-  have h4 := (key (-Complex.imLm) fun w => by simpa using Complex.im_le_norm (-w)).2
-  have h5 : ∑ k ∈ F, ‖z k‖ ≤ ∑ k ∈ F, (max ((z k).re) 0 + max (-(z k).re) 0 +
-      (max ((z k).im) 0 + max (-(z k).im) 0)) := Finset.sum_le_sum fun k _ => by
-    have := Complex.norm_le_abs_re_add_abs_im (z k)
-    rw [← max_zero_add_max_neg_zero_eq_abs_self, ← max_zero_add_max_neg_zero_eq_abs_self] at this
-    simpa [max_comm] using this
-  simp only [Finset.sum_add_distrib] at h5
-  simp at h1 h2 h3 h4
-  linarith
-
-
-/-- The value of a finitely additive set function on a finite set is the sum of the point masses. -/
-private theorem addContent_coe_finset (μ : AddContent ℂ (univ : Set (Set ℕ))) (T : Finset ℕ) :
-    μ T = ∑ k ∈ T, μ {k} := by
-  have : (T : Set ℕ) = ⋃ k ∈ T, {k} := by ext; simp
-  rw [this]
-  exact addContent_biUnion (fun _ _ => mem_univ _) (fun i _ j _ hij => by simpa using hij)
-    (mem_univ _)
-
 /-- For disjoint finite sets `E j`, the finitely additive set function
 `s ↦ f (μ (⋃ j ∈ s, E j))`. -/
 private noncomputable def blockContent (μ : AddContent ℂ (univ : Set (Set ℕ))) {E : ℕ → Finset ℕ}
     (hE : Pairwise (Function.onFun Disjoint E)) (f : ℂ →ₗ[ℝ] ℝ) :
-    AddContent ℝ (univ : Set (Set ℕ)) where
-  toFun s := f (μ (⋃ j ∈ s, (E j : Set ℕ)))
-  empty' := by simp
-  sUnion' I _ hI _ := by
-    rw [← map_sum]
-    congr 1
-    rw [← addContent_biUnion (m := μ) (f := fun s => ⋃ j ∈ s, (E j : Set ℕ))
-      (fun _ _ => mem_univ _) ?_ (mem_univ _)]
-    · congr 1
-      ext k
-      simp only [mem_iUnion, mem_sUnion, Finset.mem_coe, exists_prop]
-      exact ⟨fun ⟨j, ⟨s, hs, hj⟩, hk⟩ => ⟨s, hs, j, hj, hk⟩,
-        fun ⟨s, hs, j, hj, hk⟩ => ⟨j, ⟨s, hs, hj⟩, hk⟩⟩
-    · intro s hs t ht hst
-      refine Set.disjoint_left.mpr fun k hks hkt => ?_
-      obtain ⟨i, hi, hki⟩ := mem_iUnion₂.mp hks
-      obtain ⟨j, hj, hkj⟩ := mem_iUnion₂.mp hkt
-      have hij : i = j := by
-        by_contra hij
-        exact Finset.disjoint_left.mp (hE hij) hki hkj
-      exact Set.disjoint_left.mp (hI hs ht hst) hi (hij ▸ hj)
+    AddContent ℝ (univ : Set (Set ℕ)) :=
+  isSetRing_univ.addContent_of_union (fun s => f (μ (⋃ j ∈ s, (E j : Set ℕ)))) (by simp)
+    fun {s t} _ _ hst => by
+      have hd : Disjoint (⋃ j ∈ s, (E j : Set ℕ)) (⋃ j ∈ t, (E j : Set ℕ)) :=
+        disjoint_iUnion₂_left.mpr fun i hi => disjoint_iUnion₂_right.mpr fun j hj =>
+          Finset.disjoint_coe.mpr (hE (disjoint_left.mp hst hi |> fun h hij => h (hij ▸ hj)))
+      rw [biUnion_union, addContent_union isSetRing_univ (mem_univ _) (mem_univ _) hd, map_add]
 
-/-- The point masses of a bounded finitely additive complex measure on `ℕ` are summable. -/
-theorem summable_norm_addContent_singleton (μ : AddContent ℂ (univ : Set (Set ℕ))) {B : ℝ}
-    (hB : ∀ S, ‖μ S‖ ≤ B) : Summable fun k => ‖μ {k}‖ :=
+private theorem blockContent_apply (μ : AddContent ℂ (univ : Set (Set ℕ))) {E : ℕ → Finset ℕ}
+    (hE : Pairwise (Function.onFun Disjoint E)) (f : ℂ →ₗ[ℝ] ℝ) (s : Set ℕ) :
+    blockContent μ hE f s = f (μ (⋃ j ∈ s, (E j : Set ℕ))) := (rfl)
+
+/-- The point masses of a bounded finitely additive complex measure are summable. -/
+theorem summable_norm_addContent_singleton {α : Type*} (μ : AddContent ℂ (univ : Set (Set α)))
+    {B : ℝ} (hB : ∀ S, ‖μ S‖ ≤ B) : Summable fun k => ‖μ {k}‖ :=
   summable_of_sum_le (c := 4 * B) (fun _ => norm_nonneg _) fun T => by
-    obtain ⟨E, _, hE⟩ := exists_subset_sum_norm_le T fun k => μ {k}
-    rw [← addContent_coe_finset] at hE
+    obtain ⟨E, _, hE⟩ := Complex.exists_subset_sum_norm_le T fun k => μ {k}
+    rw [← addContent_coe_finset isSetRing_univ fun _ _ => mem_univ _] at hE
     linarith [hB E]
+
+/-- If the point masses of a bounded finitely additive measure have total norm at least `ε`, and
+those in a finite set `Q` less than `ε / 4`, then some finite set disjoint from `Q` has measure of
+norm at least `ε / 8`. -/
+private theorem exists_disjoint_finset_le_norm (μ : AddContent ℂ (univ : Set (Set ℕ))) {B : ℝ}
+    (hB : ∀ S, ‖μ S‖ ≤ B) {ε : ℝ} (hε : 0 < ε) (Q : Finset ℕ) (h : ε ≤ ∑' k, ‖μ {k}‖)
+    (hQ : ∑ k ∈ Q, ‖μ {k}‖ < ε / 4) : ∃ E : Finset ℕ, Disjoint Q E ∧ ε / 8 ≤ ‖μ E‖ := by
+  obtain ⟨T, hT⟩ := ((summable_norm_addContent_singleton μ hB).hasSum.eventually_const_lt
+    (show ∑' k, ‖μ {k}‖ - ε / 4 < ∑' k, ‖μ {k}‖ by linarith)).exists
+  have hTQ : ∑ k ∈ T, ‖μ {k}‖ ≤ ∑ k ∈ T \ Q, ‖μ {k}‖ + ∑ k ∈ Q, ‖μ {k}‖ := by
+    rw [← Finset.sum_union Finset.sdiff_disjoint]
+    exact Finset.sum_le_sum_of_subset_of_nonneg (by simp) fun _ _ _ => norm_nonneg _
+  obtain ⟨E, hE, hE4⟩ := Complex.exists_subset_sum_norm_le (T \ Q) fun k => μ {k}
+  rw [← addContent_coe_finset isSetRing_univ fun _ _ => mem_univ _] at hE4
+  exact ⟨E, Finset.disjoint_of_subset_right hE Finset.disjoint_sdiff, by linarith⟩
 
 /-- **Phillips' lemma.** If uniformly bounded finitely additive complex measures `μ n` on the
 subsets of `ℕ` converge to zero on every subset, then `∑ k, ‖μ n {k}‖ → 0`. -/
@@ -354,19 +324,10 @@ theorem tendsto_tsum_norm_addContent_singleton (μ : ℕ → AddContent ℂ (uni
         simpa using tendsto_finsetSum Q fun k _ => (h0 {k}).norm
       obtain ⟨n, hn, hnQ, hns⟩ := ((not_eventually.mp hcon).and_eventually ((hQ.eventually_lt_const
         (show 0 < ε / 4 by positivity)).and (eventually_gt_atTop (s.sup fun x => x.1)))).exists
-      rw [not_lt] at hn
-      have hsum := (summable_norm_addContent_singleton (μ n) (hB n)).hasSum
-      obtain ⟨T, hT⟩ := (hsum.eventually_const_lt
-        (show ∑' k, ‖μ n {k}‖ - ε / 4 < ∑' k, ‖μ n {k}‖ by linarith)).exists
-      have hTQ : ∑ k ∈ T, ‖μ n {k}‖ ≤ ∑ k ∈ T \ Q, ‖μ n {k}‖ + ∑ k ∈ Q, ‖μ n {k}‖ := by
-        rw [← Finset.sum_union Finset.sdiff_disjoint]
-        exact Finset.sum_le_sum_of_subset_of_nonneg (by simp) fun _ _ _ => norm_nonneg _
-      obtain ⟨E, hE, hE4⟩ := exists_subset_sum_norm_le (T \ Q) fun k => μ n {k}
-      rw [← addContent_coe_finset] at hE4
-      exact ⟨(n, E), by dsimp only; linarith, fun x hx =>
+      obtain ⟨E, hE, hE8⟩ := exists_disjoint_finset_le_norm (μ n) (hB n) hε Q (not_lt.mp hn) hnQ
+      exact ⟨(n, E), hE8, fun x hx =>
         ⟨(Finset.le_sup (f := fun x : ℕ × Finset ℕ => x.1) hx).trans_lt hns,
-          Finset.disjoint_of_subset_right hE <| (Finset.disjoint_sdiff (s := Q)).mono_left
-            (Finset.subset_biUnion_of_mem (fun x => x.2) hx)⟩⟩
+          hE.mono_left (Finset.subset_biUnion_of_mem (fun x => x.2) hx)⟩⟩
   have hE : Pairwise (Function.onFun Disjoint fun j => (f j).2) := fun i j hij =>
     hij.lt_or_gt.elim (fun h => (hr i j h).2) fun h => (hr j i h).2.symm
   have hn : StrictMono fun j => (f j).1 := fun i j h => (hr i j h).1
@@ -377,9 +338,7 @@ theorem tendsto_tsum_norm_addContent_singleton (μ : ℕ → AddContent ℂ (uni
       (fun j S => (hg _).trans (hB _ _))
       fun S => squeeze_zero_norm (fun j => hg _) <| by
         simpa using ((h0 (⋃ j ∈ S, ((f j).2 : Set ℕ))).comp hn.tendsto_atTop).norm
-    refine this.congr fun j => ?_
-    change g (μ (f j).1 (⋃ i ∈ ({j} : Set ℕ), ((f i).2 : Set ℕ))) = _
-    simp
+    exact this.congr fun j => by simp [blockContent_apply]
   have hsum := (key Complex.reLm Complex.abs_re_le_norm).abs.add
     (key Complex.imLm Complex.abs_im_le_norm).abs
   obtain ⟨j, hj⟩ := (hsum.eventually_lt_const

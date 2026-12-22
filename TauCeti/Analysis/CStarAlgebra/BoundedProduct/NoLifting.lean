@@ -14,9 +14,9 @@ import TauCeti.Analysis.Normed.Lp.C0Ideal.NotComplemented
 # The identity of `ℓ^∞/c₀` does not lift to `ℓ^∞`
 
 The quotient map `ℓ^∞ → ℓ^∞/c₀` of C⋆-algebras has no bounded linear right inverse, since `c₀` is
-not complemented in `ℓ^∞`. Completely positive maps between C⋆-algebras are bounded, so in
-particular the identity of `ℓ^∞/c₀` has no completely positive lifting. This is the example showing
-that separability of the domain cannot be dropped in the Choi–Effros lifting theorem.
+not complemented in `ℓ^∞`. This is the Banach space ingredient of the example showing that
+separability of the domain is needed in the Choi–Effros lifting theorem. That the identity of
+`ℓ^∞/c₀` has no completely positive lifting, and that `ℓ^∞/c₀` is nuclear, are not proved here.
 
 ## Main statement
 
@@ -39,15 +39,14 @@ theorem QuotientC0.not_exists_rightInverse_mk :
     ¬ ∃ ψ : QuotientC0 (fun _ : ℕ => ℂ) →L[ℂ] lp (fun _ : ℕ => ℂ) ∞,
       ∀ x, QuotientC0.mk (fun _ : ℕ => ℂ) (ψ x) = x := by
   rintro ⟨ψ, hψ⟩
+  have := NonUnitalStarAlgHom.instContinuousLinearMapClassComplex
+    (F := lp (fun _ : ℕ => ℂ) ∞ →⋆ₐ[ℂ] QuotientC0 fun _ : ℕ => ℂ)
   let m : lp (fun _ : ℕ => ℂ) ∞ →L[ℂ] QuotientC0 (fun _ : ℕ => ℂ) :=
-    ⟨(QuotientC0.mk (fun _ : ℕ => ℂ)).toLinearMap,
-      AddMonoidHomClass.continuous_of_bound (QuotientC0.mk fun _ : ℕ => ℂ) 1 fun a => by
-        simpa using NonUnitalStarAlgHom.norm_apply_le (QuotientC0.mk fun _ : ℕ => ℂ) a⟩
+    ⟨(QuotientC0.mk fun _ : ℕ => ℂ).toLinearMap, map_continuous (QuotientC0.mk fun _ : ℕ => ℂ)⟩
+  have hm (a) : m a = QuotientC0.mk _ a := rfl
+  have hP (a) : (.id ℂ _ - ψ ∘L m) a = a - ψ (QuotientC0.mk _ a) := by simp [hm]
   refine not_exists_projection_c0Ideal ⟨.id ℂ _ - ψ ∘L m, fun a => ?_, fun a ha => ?_⟩
-  · refine QuotientC0.mk_eq_zero_iff.mp ?_
-    change QuotientC0.mk _ (a - ψ (QuotientC0.mk _ a)) = 0
-    rw [map_sub, hψ, sub_self]
-  · change a - ψ (QuotientC0.mk _ a) = a
-    rw [QuotientC0.mk_eq_zero_iff.mpr ha, map_zero, sub_zero]
+  · rw [hP, ← QuotientC0.mk_eq_zero_iff, map_sub, hψ, sub_self]
+  · rw [hP, QuotientC0.mk_eq_zero_iff.mpr ha, map_zero, sub_zero]
 
 end lp
