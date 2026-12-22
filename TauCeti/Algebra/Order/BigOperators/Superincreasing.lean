@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Interval.Finset.Defs
 
+import Mathlib.Order.Interval.Finset.Basic
+
 /-!
 # Superincreasing families are strictly decreasing
 
@@ -31,8 +33,6 @@ theorem strictAnti_of_sum_Ioi_lt {ι M : Type*} [Preorder ι] [LocallyFiniteOrde
     | _ n ih =>
       intro i hi
       refine (Finset.sum_nonneg fun j hj ↦ ih _ ?_ j rfl).trans (hx i).le
-      have hij := Finset.mem_Ioi.1 hj
-      exact hi ▸ Finset.card_lt_card ((Finset.ssubset_iff_of_subset
-        fun k hk ↦ Finset.mem_Ioi.2 (hij.trans (Finset.mem_Ioi.1 hk))).2 ⟨j, hj, by simp⟩)
+      exact hi ▸ Finset.card_lt_card (Finset.Ioi_ssubset_Ioi (Finset.mem_Ioi.1 hj))
   exact fun i _ hij ↦ (Finset.single_le_sum (fun j _ ↦ h0 _ j rfl)
     (Finset.mem_Ioi.2 hij)).trans_lt (hx i)
