@@ -129,7 +129,7 @@ variable {A : CommRingCat.{u}}
 open `D(g)`. If the restriction to `Spec A_g` of the sheafification `M~` of a complex `M` of
 `A`-modules is isomorphic in `D(𝒪_{Spec A_g})` to a bounded above complex of free modules of finite
 rank, then the localization `M_g` receives a quasi-isomorphism from a bounded above complex of
-finitely generated projective (indeed free) `A_g`-modules: the global sections of that complex. -/
+finitely generated projective `A_g`-modules. -/
 private theorem exists_quasiIso_localizedModule (g : A) (M : CochainComplex (ModuleCat.{u} A) ℤ)
     [HasDerivedCategory.{w} (Spec (.of (Localization.Away g))).Modules]
     (P : CochainComplex (Spec (.of (Localization.Away g))).Modules ℤ) (b : ℤ) [P.IsStrictlyLE b]
@@ -217,7 +217,7 @@ theorem IsPseudoCoherentComplex.exists_iso_Q_obj_tilde {K : DerivedCategory (Spe
     let := HasDerivedCategory.standard (Spec (.of (Localization.Away g))).Modules
     -- restrict the local model from `U` to `Spec A_g`
     obtain ⟨P', ⟨b, hb⟩, hfree', ⟨e''⟩⟩ :=
-      exists_iso_derivedRestrict_of_iso_derivedRestrict U.ι
+      U.ι.exists_iso_derivedRestrict_of_iso_derivedRestrict
         (IsOpenImmersion.lift U.ι k (by rwa [Scheme.Opens.range_ι])) k
         (IsOpenImmersion.lift_fac _ _ _) ⟨n, hn⟩ hfree e'
     exact ⟨g, exists_quasiIso_localizedModule g M P' b hfree'
@@ -237,7 +237,7 @@ Lemma 36.10.2, Tag 08E7). An object `K` of `D(𝒪_{Spec A})` is pseudo-coherent
 represented by the sheafification `P~` of a bounded above complex `P` of finitely generated
 projective `A`-modules. The complex `P` may moreover be taken with free terms
 (`IsPseudoCoherentComplex.exists_iso_Q_obj_tilde`). -/
-theorem isPseudoCoherentComplex_affine_iff (K : DerivedCategory (Spec A).Modules) :
+theorem isPseudoCoherentComplex_affine_iff {K : DerivedCategory (Spec A).Modules} :
     IsPseudoCoherentComplex K ↔
       ∃ (P : CochainComplex (ModuleCat.{u} A) ℤ) (b : ℤ), P.IsStrictlyLE b ∧
         (∀ i, Module.Finite A (P.X i) ∧ Module.Projective A (P.X i)) ∧
