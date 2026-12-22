@@ -339,6 +339,7 @@ theorem asAlgebraHom_baseChange_mapAlgHom (ρ : Representation R G V) (a : Monoi
 
 /-- An element of `R[G]`, read in `A[G]` through `MonoidAlgebra.mapRingHom`, acts on the base
 change of `ρ` as the base change of its action on `V`. -/
+@[simp]
 theorem asAlgebraHom_baseChange_mapRingHom (ρ : Representation R G V) (a : MonoidAlgebra R G) :
     (baseChange A ρ).asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap R A) a) =
       (ρ.asAlgebraHom a).baseChange A := by
