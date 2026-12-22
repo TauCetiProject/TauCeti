@@ -288,19 +288,7 @@ def gradedUnipotentFiltration (d : ℤ) : Subgroup (unitaryGroupOf (gradedGram X
   mul_mem' {g h} hg hh := by
     simpa using RaisesDegree.mul_sub_one hg hh (by omega)
   inv_mem' {g} hg := by
-    -- `g⁻¹ - 1 = -(g⁻¹ (g - 1))`, and `g⁻¹` raises the grade by at least `0`, as `g` does.
-    have hinv : RaisesDegree (gradedGrade X s) 0
-        (((g⁻¹ : unitaryGroupOf (gradedGram X s N)) : GL (X ⊕ Fin s) R) :
-          Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) := by
-      simpa [Matrix.coe_units_inv] using (RaisesDegree.of_sub_one (hg.mono (by omega))).inv
-    have h : (((g⁻¹ : unitaryGroupOf (gradedGram X s N)) : GL (X ⊕ Fin s) R) :
-          Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1 =
-        -((((g⁻¹ : unitaryGroupOf (gradedGram X s N)) : GL (X ⊕ Fin s) R) :
-          Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) *
-            (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1)) := by
-      simp [Matrix.mul_sub]
-    rw [Set.mem_ofPred_eq, h]
-    simpa using (hinv.mul hg).neg
+    simpa [Matrix.coe_units_inv] using hg.inv_sub_one (by omega)
 
 /-- An isometry `g` of the graded Gram matrix lies in the `d`-th term of the degree filtration
 exactly when `g - 1` raises the grade by at least `max d 1`. -/
