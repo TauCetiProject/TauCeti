@@ -621,6 +621,23 @@ theorem extChartAt_inclusion_self {U V : TopologicalSpace.Opens M} (h : U ≤ V)
       extChartAt I x x := by
   simp [extChartAt, TopologicalSpace.Opens.chartAt_eq]
 
+/-- The extended chart target of an open subset at a point is contained in the extended chart
+target of a larger open subset at its image under the inclusion. -/
+theorem extChartAt_target_subset_inclusion {U V : TopologicalSpace.Opens M} (h : U ≤ V) (x : U) :
+    (extChartAt I x).target ⊆ (extChartAt I (TopologicalSpace.Opens.inclusion h x)).target := by
+  intro y hy
+  rw [TopologicalSpace.Opens.extChartAt_target_eq] at hy ⊢
+  exact ⟨hy.1, h hy.2⟩
+
+/-- On the extended chart target of an open subset, the inverse extended chart followed by the
+inclusion into a larger open subset is the inverse extended chart of the larger one. -/
+theorem inclusion_extChartAt_symm_apply {U V : TopologicalSpace.Opens M} (h : U ≤ V) (x : U)
+    {y : E} (hy : y ∈ (extChartAt I x).target) :
+    TopologicalSpace.Opens.inclusion h ((extChartAt I x).symm y) =
+      (extChartAt I (TopologicalSpace.Opens.inclusion h x)).symm y :=
+  Subtype.ext <| (U.coe_extChartAt_symm_apply x hy).trans
+    (V.coe_extChartAt_symm_apply _ (extChartAt_target_subset_inclusion h x hy)).symm
+
 /-- Near the chart image of a point of an open subset, the inverse extended chart of a larger
 open subset is the inclusion composed with the inverse extended chart of the smaller one. -/
 theorem extChartAt_inclusion_symm_eventuallyEq {U V : TopologicalSpace.Opens M} (h : U ≤ V)

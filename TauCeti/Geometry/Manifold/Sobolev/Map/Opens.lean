@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Sobolev.Map.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.Map.PreferredChart
 import TauCeti.Topology.Bases
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Restriction and locality of Sobolev maps between manifolds
@@ -189,7 +190,7 @@ is in `W^{1,p}_loc(M, N)` exactly when each restriction is in `W^{1,p}_loc(U i, 
 theorem isSobolevMap_iff_of_iSup_eq_top {ι : Sort*} {U : ι → Opens M} (hU : iSup U = ⊤) :
     IsSobolevMap I J p f ↔ ∀ i, IsSobolevMap I J p (f ∘ ((↑) : U i → M)) := by
   refine ⟨fun hf i ↦ hf.comp_subtypeVal (U i), fun h ↦ .of_locally fun x ↦ ?_⟩
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hU.symm ▸ Opens.mem_top x : x ∈ iSup U)
+  obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hU.ge (Opens.mem_top x))
   exact ⟨U i, hi, h i⟩
 
 /-- **Locality of the weak differential.** Between boundaryless `C¹` manifolds, `Df` is a weak
@@ -232,7 +233,7 @@ theorem hasWeakMFDerivMap_iff_of_iSup_eq_top (hf : Continuous f) {ι : Sort*} {U
     HasWeakMFDerivMap I J f Df ↔ ∀ i, HasWeakMFDerivMap I J (f ∘ ((↑) : U i → M))
       fun x : U i ↦ (Df x).comp (mfderiv I I ((↑) : U i → M) x) := by
   refine ⟨fun h i ↦ h.comp_subtypeVal (U i), fun h ↦ .of_locally hf fun x ↦ ?_⟩
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hU.symm ▸ Opens.mem_top x : x ∈ iSup U)
+  obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hU.ge (Opens.mem_top x))
   exact ⟨U i, hi, h i⟩
 
 end Local
@@ -253,15 +254,7 @@ private theorem isNullSet_ne_of_le (hf : Continuous f)
     IsNullSet I {x : U i | ∃ hx : (x : M) ∈ W, ∃ v : E, D j ⟨x, hj hx⟩ v ≠ D i x v} := by
   have hres (k : ι) (hk : W ≤ U k) := (hD k).comp_of_extChartAt_symm_eq
     (θ := Opens.inclusion hk) (Opens.isOpenEmbedding_of_le hk).continuous
-    (fun x y hy ↦ by
-      rw [Opens.extChartAt_target_eq] at hy ⊢
-      exact ⟨hy.1, hk hy.2⟩)
-    (fun x y hy ↦ Subtype.ext <| by
-      have hy' : y ∈ (extChartAt I (Opens.inclusion hk x)).target := by
-        rw [Opens.extChartAt_target_eq] at hy ⊢
-        exact ⟨hy.1, hk hy.2⟩
-      rw [Opens.coe_extChartAt_symm_apply _ _ hy']
-      exact W.coe_extChartAt_symm_apply x hy)
+    (extChartAt_target_subset_inclusion hk) fun x _ ↦ inclusion_extChartAt_symm_apply hk x
   have hnull := Manifold.ae_iff.1 ((hres j hj).ae_eq (hf.comp continuous_subtypeVal) (hres i hi))
   refine (hnull.image_of_mdifferentiableOn le_rfl (g := Opens.inclusion hi) (J := I)
     ((contMDiff_inclusion hi).mdifferentiable one_ne_zero).mdifferentiableOn).mono ?_
@@ -283,7 +276,7 @@ theorem exists_hasWeakMFDerivMap_of_iSup_eq_top [I.Boundaryless] [J.Boundaryless
       ∀ i, ∀ᶠ x : U i in Manifold.ae I (U i),
         (Df x).comp (mfderiv I I ((↑) : U i → M) x) = D i x := by
   have hcov (s : Set M) : s ⊆ ⋃ i, (U i : Set M) := fun x _ ↦
-    mem_iUnion.2 (Opens.mem_iSup.1 (hU.symm ▸ Opens.mem_top x : x ∈ iSup U))
+    mem_iUnion.2 ((Opens.iSup_eq_top_iff_forall_exists_mem U).1 hU x)
   -- At each point, take the value of the first member of the cover that contains it.
   let wf := (WellOrderingRel.isWellOrder (α := ι)).wf
   let c (x : M) : ι := wf.min {i | x ∈ (U i : Set M)} (mem_iUnion.1 (hcov univ (mem_univ x)))

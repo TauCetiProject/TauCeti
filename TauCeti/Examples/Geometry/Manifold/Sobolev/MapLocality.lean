@@ -56,8 +56,8 @@ def puncturedPlane : Opens (EuclideanSpace ℝ (Fin 2)) :=
 
 /-- The curve `t ↦ (cos t, sin t)` avoids the origin. -/
 theorem circleCurve_mem_puncturedPlane (t : ℝ) : circleCurve t ∈ puncturedPlane := by
-  intro h
-  have h' : circleCurve t = 0 := Set.mem_singleton_iff.1 h
+  rw [puncturedPlane, Opens.mem_mk, Set.mem_compl_singleton_iff]
+  intro h'
   -- Read off the two coordinates of `circleCurve t = 0`.
   have h0 : Real.cos t = 0 := by simpa [circleCurve] using congrArg (fun v ↦ v 0) h'
   have h1 : Real.sin t = 0 := by simpa [circleCurve] using congrArg (fun v ↦ v 1) h'
@@ -74,9 +74,10 @@ def interval (k : ℤ) : Opens ℝ :=
   ⟨Ioo (k - 1) (k + 1), isOpen_Ioo⟩
 
 /-- The intervals `(k - 1, k + 1)` cover the real line. -/
-theorem iSup_interval : iSup interval = ⊤ :=
-  eq_top_iff.2 fun x _ ↦ Opens.mem_iSup.2
-    ⟨⌊x⌋, by linarith [Int.floor_le x], Int.lt_floor_add_one x⟩
+theorem iSup_interval : iSup interval = ⊤ := by
+  refine eq_top_iff.2 fun x _ ↦ Opens.mem_iSup.2 ⟨⌊x⌋, ?_⟩
+  rw [interval, Opens.mem_mk, Set.mem_Ioo]
+  exact ⟨by linarith [Int.floor_le x], Int.lt_floor_add_one x⟩
 
 /-- A map on `ℝ` is in `W^{1,p}_loc` exactly when its restrictions to the intervals
 `(k - 1, k + 1)` are. -/
