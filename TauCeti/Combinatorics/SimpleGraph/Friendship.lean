@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Clique
 
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Multiplicity
 
@@ -34,6 +34,8 @@ eigenvalue multiplicities shows that such a graph is complete
   nonempty vertex set has a vertex adjacent to every other vertex.
 * `SimpleGraph.friendship_iff_windmill`: on a nonempty vertex set, `G` is a friendship graph if
   and only if it is a windmill.
+* `SimpleGraph.card_eq_two_mul_card_cliqueFinset_add_one_of_card_commonNeighbors_eq_one`:
+  a nonempty friendship graph with `t` triangles has exactly `2 * t + 1` vertices.
 * `SimpleGraph.odd_card_of_card_commonNeighbors_eq_one`: a friendship graph on a nonempty vertex
   set has an odd number of vertices.
 
@@ -173,31 +175,65 @@ theorem friendship_iff_windmill [Nonempty V] (G : SimpleGraph V) [DecidableRel G
   obtain ⟨u, -, hu⟩ := hu x hxc
   exact hvw ((hu v ⟨hvc, hvx.symm⟩).trans (hu w ⟨hwc, hwx.symm⟩).symm)
 
+/-- Every triangle in a friendship graph contains any universal vertex. -/
+theorem IsUniversal.mem_of_is3Clique_of_card_commonNeighbors_eq_one {c : V}
+    (hc : G.IsUniversal c) (hG : ∀ v w : V, v ≠ w → Fintype.card (G.commonNeighbors v w) = 1)
+    {s : Finset V} (hs : G.IsNClique 3 s) : c ∈ s := by
+  classical
+  obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := is3Clique_iff.mp hs
+  by_cases hx : c = x
+  · simp [hx]
+  by_cases hy : c = y
+  · simp [hy]
+  obtain ⟨u, -, hu⟩ := (G.card_commonNeighbors_eq_one_iff x y).mp (hG x y hxy.ne)
+  have hcz := (hu c ⟨(hc hx).symm, (hc hy).symm⟩).trans (hu z ⟨hxz, hyz⟩).symm
+  simp [hcz]
+
+/-- In a friendship graph each vertex other than the centre lies in exactly one triangle. -/
+theorem IsUniversal.existsUnique_is3Clique_of_card_commonNeighbors_eq_one {c : V}
+    (hc : G.IsUniversal c) (hG : ∀ v w : V, v ≠ w → Fintype.card (G.commonNeighbors v w) = 1)
+    {w : V} (hw : w ≠ c) :
+    ∃! s : Finset V, G.IsNClique 3 s ∧ w ∈ s := by
+  classical
+  obtain ⟨u, ⟨huc, hwu⟩, hu⟩ := existsUnique_ne_adj_of_isUniversal hG hc hw
+  have ht : G.IsNClique 3 {w, c, u} :=
+    is3Clique_triple_iff.mpr ⟨(hc hw.symm).symm, hwu, hc huc.symm⟩
+  refine ⟨_, ⟨ht, by simp⟩, ?_⟩
+  rintro s ⟨hs, hws⟩
+  refine eq_of_subset_of_card_le ?_ (ht.card_eq.trans hs.card_eq.symm).le
+  intro x hx
+  simp only [mem_insert, mem_singleton]
+  exact or_iff_not_imp_left.mpr fun hxw ↦ or_iff_not_imp_left.mpr fun hxc ↦
+    hu x ⟨hxc, hs.isClique hws hx (Ne.symm hxw)⟩
+
+/-- In a friendship graph on a nonempty vertex set, the number of vertices is one more than
+twice the number of triangles. -/
+theorem card_eq_two_mul_card_cliqueFinset_add_one_of_card_commonNeighbors_eq_one
+    [Nonempty V] [DecidableEq V]
+    (hG : ∀ v w : V, v ≠ w → Fintype.card (G.commonNeighbors v w) = 1) :
+    Fintype.card V = 2 * #(G.cliqueFinset 3) + 1 := by
+  obtain ⟨c, hc⟩ := exists_isUniversal_of_card_commonNeighbors_eq_one hG
+  have count : #(univ.erase c) * 1 = #(G.cliqueFinset 3) * 2 := by
+    refine card_mul_eq_card_mul (fun w s ↦ w ∈ s) ?_ ?_
+    · intro w hw
+      simp only [card_eq_one_iff_existsUnique, mem_bipartiteAbove, mem_cliqueFinset_iff]
+      exact hc.existsUnique_is3Clique_of_card_commonNeighbors_eq_one hG (ne_of_mem_erase hw)
+    · intro s hs
+      have ht := mem_cliqueFinset_iff.mp hs
+      have hcs := hc.mem_of_is3Clique_of_card_commonNeighbors_eq_one hG ht
+      have he : (univ.erase c).bipartiteBelow (fun w (t : Finset V) ↦ w ∈ t) s = s.erase c := by
+        ext
+        simp [mem_bipartiteBelow]
+      rw [he, card_erase_of_mem hcs, ht.card_eq]
+  rw [card_erase_of_mem (mem_univ c), card_univ] at count
+  have := Fintype.card_pos (α := V)
+  omega
+
 /-- A friendship graph on a nonempty vertex set has an odd number of vertices. -/
 theorem odd_card_of_card_commonNeighbors_eq_one [Nonempty V]
     (hG : ∀ v w : V, v ≠ w → Fintype.card (G.commonNeighbors v w) = 1) :
     Odd (Fintype.card V) := by
   classical
-  -- The graph is a windmill with centre `c`, whose degree is `n - 1`, and every other vertex has
-  -- degree `2`, so the degree sum `3 (n - 1)` is even.
-  obtain ⟨c, hc, hu⟩ := (friendship_iff_windmill G).1 hG
-  have hdeg : ∀ w ∈ univ.erase c, G.degree w = 2 := by
-    intro w hw
-    have hwc := ne_of_mem_erase hw
-    obtain ⟨u, ⟨huc, hwu⟩, hu⟩ := hu w hwc
-    rw [← card_neighborFinset_eq_degree, ← card_pair (Ne.symm huc)]
-    congr 1
-    ext x
-    rw [mem_neighborFinset, mem_insert, mem_singleton]
-    refine ⟨fun hwx ↦ or_iff_not_imp_left.2 fun hxc ↦ hu x ⟨hxc, hwx⟩, ?_⟩
-    rintro (rfl | rfl)
-    · exact (hc (Ne.symm hwc)).symm
-    · exact hwu
-  have hsum := G.sum_degrees_eq_twice_card_edges
-  rw [← add_sum_erase _ _ (mem_univ c), sum_congr rfl hdeg] at hsum
-  simp [card_erase_of_mem, (G.degree_eq_card_sub_one c).2 hc] at hsum
-  have hpos : 0 < Fintype.card V := Fintype.card_pos
-  rw [Nat.odd_iff]
-  omega
+  exact ⟨_, card_eq_two_mul_card_cliqueFinset_add_one_of_card_commonNeighbors_eq_one hG⟩
 
 end SimpleGraph
