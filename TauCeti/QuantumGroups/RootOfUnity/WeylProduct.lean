@@ -13,6 +13,7 @@ public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl
 public import TauCeti.QuantumGroups.RootOfUnity.QuantumDimension
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.BaseChange
 
 /-!
 # The quantum Weyl product at a root of unity
@@ -213,13 +214,11 @@ theorem laurentEval_qWeylNumerator_baseChange (u : Aˣ) (lam : M) :
     laurentEval (R := ℤ) u (P.qWeylNumerator b d lam) =
       quantumWeylProduct (P.baseChange S) (b.baseChange S) d u
         ((1 : S) ⊗ₜ[ℤ] lam + weylVector (P.baseChange S) (b.baseChange S)) := by
-  have h2 : twoWeylVector (P.baseChange S) (b.baseChange S) = (1 : S) ⊗ₜ[ℤ] twoWeylVector P b := by
-    simp only [twoWeylVector_def, posRootsFinset_baseChange, baseChange_root, tmul_sum]
   have hn (i : ι) : (P.baseChange S).coroot' i
       ((1 : S) ⊗ₜ[ℤ] lam + weylVector (P.baseChange S) (b.baseChange S)) =
         ((P.coroot' i lam + b.flip.height i : ℤ) : S) := by
-    rw [map_add, weylVector_def, map_smul, h2, baseChange_coroot'_tmul, baseChange_coroot'_tmul,
-      coroot'_twoWeylVector_eq_two_mul_height_flip]
+    rw [map_add, weylVector_def, map_smul, twoWeylVector_baseChange, baseChange_coroot'_tmul,
+      baseChange_coroot'_tmul, coroot'_twoWeylVector_eq_two_mul_height_flip]
     simp
   rw [quantumWeylProduct_eq _ d u hn, posRootsFinset_baseChange, qWeylNumerator_def, map_prod]
   simp only [shiftedPairing_def]
