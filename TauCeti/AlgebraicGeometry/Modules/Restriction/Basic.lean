@@ -114,13 +114,12 @@ theorem restrictAppIso_hom_smul_baseRing (M : X.Modules) (V : X.Opens)
       (X.baseRingToStructurePresheaf R).app (op (V.ι ''ᵁ A)) r •
         (M.restrictAppIso V.ι A).hom x := by
   let : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+  have : V.ι.IsOver (Spec (.of R)) := ⟨rfl⟩
   -- Unfold the restricted section module to match the action by its section ring.
   erw [M.smul_restrictAppIso_hom_apply V.ι A]
   refine congrArg (fun a : Γ(X, V.ι ''ᵁ A) ↦ a • (M.restrictAppIso V.ι A).hom x) ?_
-  -- View the transport of the scalar as evaluation of a composite of ring maps.
-  change (((V.toScheme.baseRingToStructurePresheaf R).app (op A) ≫ (V.ι.appIso A).inv) r) = _
-  rw [Scheme.baseRingToStructurePresheaf_ι_appLE, ← V.ι.appIso_hom' A, Category.assoc,
-    Iso.hom_inv_id, Category.comp_id]
+  rw [← Scheme.baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply R V.ι
+    (V.ι.preimage_image_eq A).ge, ← V.ι.appIso_hom' A, Iso.hom_inv_id_apply]
 
 end AlgebraicGeometry.Scheme.Modules
 
