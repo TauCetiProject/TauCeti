@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 
 import TauCeti.Algebra.HopfAlgebra.Subalgebra.Adjoin
+import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
 # The Borel Hopf subalgebras of the quantized enveloping algebra
@@ -196,6 +197,52 @@ noncomputable instance instHopfAlgebraPositiveBorel : HopfAlgebra K (positiveBor
 /-- The negative Borel subalgebra inherits the Hopf operations of the enveloping algebra. -/
 noncomputable instance instHopfAlgebraNegativeBorel : HopfAlgebra K (negativeBorel D q) :=
   (isHopfSubalgebra_negativeBorel D q).hopfAlgebra
+
+/-! ### The coproduct on generators -/
+
+/-- `Δ Eᵢ = Eᵢ ⊗ 1 + Kᵢ ⊗ Eᵢ` in `B₊ ⊗ B₊`, with `Kᵢ = K_(dᵢhᵢ)`. -/
+theorem comul_positiveBorel_e (i : ι) :
+    Coalgebra.comul (R := K) (⟨e D q i, e_mem_positiveBorel D q i⟩ : positiveBorel D q) =
+      ⟨e D q i, e_mem_positiveBorel D q i⟩ ⊗ₜ[K] 1 +
+        ⟨k D q (D.simpleTorus i), k_mem_positiveBorel D q _⟩ ⊗ₜ[K]
+          ⟨e D q i, e_mem_positiveBorel D q i⟩ := by
+  refine Algebra.TensorProduct.map_injective_of_flat_flat (positiveBorel D q).val
+    (positiveBorel D q).val Subtype.val_injective Subtype.val_injective ?_
+  rw [(isHopfSubalgebra_positiveBorel D q).comul_apply,
+    (isHopfSubalgebra_positiveBorel D q).map_val_comulAlgHom]
+  simp [simpleK_def]
+
+/-- `Δ K_y = K_y ⊗ K_y` in `B₊ ⊗ B₊`. -/
+theorem comul_positiveBorel_k (y : Y) :
+    Coalgebra.comul (R := K) (⟨k D q y, k_mem_positiveBorel D q y⟩ : positiveBorel D q) =
+      ⟨k D q y, k_mem_positiveBorel D q y⟩ ⊗ₜ[K] ⟨k D q y, k_mem_positiveBorel D q y⟩ := by
+  refine Algebra.TensorProduct.map_injective_of_flat_flat (positiveBorel D q).val
+    (positiveBorel D q).val Subtype.val_injective Subtype.val_injective ?_
+  rw [(isHopfSubalgebra_positiveBorel D q).comul_apply,
+    (isHopfSubalgebra_positiveBorel D q).map_val_comulAlgHom]
+  simp
+
+/-- `Δ Fᵢ = Fᵢ ⊗ Kᵢ⁻¹ + 1 ⊗ Fᵢ` in `B₋ ⊗ B₋`, with `Kᵢ⁻¹ = K_(-dᵢhᵢ)`. -/
+theorem comul_negativeBorel_f (i : ι) :
+    Coalgebra.comul (R := K) (⟨f D q i, f_mem_negativeBorel D q i⟩ : negativeBorel D q) =
+      ⟨f D q i, f_mem_negativeBorel D q i⟩ ⊗ₜ[K]
+          ⟨k D q (-D.simpleTorus i), k_mem_negativeBorel D q _⟩ +
+        1 ⊗ₜ[K] ⟨f D q i, f_mem_negativeBorel D q i⟩ := by
+  refine Algebra.TensorProduct.map_injective_of_flat_flat (negativeBorel D q).val
+    (negativeBorel D q).val Subtype.val_injective Subtype.val_injective ?_
+  rw [(isHopfSubalgebra_negativeBorel D q).comul_apply,
+    (isHopfSubalgebra_negativeBorel D q).map_val_comulAlgHom]
+  simp [simpleKInv_def]
+
+/-- `Δ K_y = K_y ⊗ K_y` in `B₋ ⊗ B₋`. -/
+theorem comul_negativeBorel_k (y : Y) :
+    Coalgebra.comul (R := K) (⟨k D q y, k_mem_negativeBorel D q y⟩ : negativeBorel D q) =
+      ⟨k D q y, k_mem_negativeBorel D q y⟩ ⊗ₜ[K] ⟨k D q y, k_mem_negativeBorel D q y⟩ := by
+  refine Algebra.TensorProduct.map_injective_of_flat_flat (negativeBorel D q).val
+    (negativeBorel D q).val Subtype.val_injective Subtype.val_injective ?_
+  rw [(isHopfSubalgebra_negativeBorel D q).comul_apply,
+    (isHopfSubalgebra_negativeBorel D q).map_val_comulAlgHom]
+  simp
 
 /-- **The Chevalley involution maps the positive Borel subalgebra onto the negative one.** -/
 theorem map_chevalleyInvolution_positiveBorel :
