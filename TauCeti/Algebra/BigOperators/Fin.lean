@@ -35,6 +35,8 @@ the sum over the interval between the first and last boundaries (`Fin.sum_univ_s
 Around a cycle, where the successor of the last index is the first one, the increments
 `f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
 `Fin.prod_univ_finRotate_div`).
+Counting the indices of `Fin n` whose values satisfy a predicate is counting in
+`Finset.range n` (`Fin.card_filter_univ_eq_card_filter_range`).
 Read backwards, a sum over `Fin (n + 1)` is the sum over `Finset.range (n + 1)` of the values at
 `n - i` (`Fin.sum_univ_eq_sum_range_sub`, multiplicatively `Fin.prod_univ_eq_prod_range_sub`).
 The alternating sum over the faces of a simplex of the products of values on its front and back
@@ -414,6 +416,13 @@ theorem card_filter_append {α : Type*} {m n : ℕ} (x : Fin m → α) (y : Fin 
       (Finset.univ.filter fun i : Fin m ↦ p (x i)).card +
         (Finset.univ.filter fun i : Fin n ↦ p (y i)).card := by
   simp only [Finset.card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+
+/-- The number of indices `i : Fin n` whose underlying natural number satisfies `p` is the number
+of `i ∈ range n` satisfying `p`. -/
+theorem card_filter_univ_eq_card_filter_range (p : ℕ → Prop) [DecidablePred p] (n : ℕ) :
+    (Finset.univ.filter fun i : Fin n ↦ p i).card = ((Finset.range n).filter p).card := by
+  simp only [Finset.card_filter]
+  exact Fin.sum_univ_eq_sum_range (fun i ↦ if p i then 1 else 0) n
 
 /-- Appending `k` zero columns to the rows `v p` of a nonempty family leaves the sum of the
 products of the columns unchanged: each new column contributes the product `0`. -/

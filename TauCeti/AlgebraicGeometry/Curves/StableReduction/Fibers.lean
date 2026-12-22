@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Nagata
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.NonZeroDivisors
+import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.UniversallyJapanese
 
@@ -33,7 +34,8 @@ model (`TauCeti.Model.ofIsPullback`).
 When the model is a family of curves, so is its generic fibre. Conversely, since a model is flat
 over the discrete valuation ring, its special fibre is no larger than its generic fibre: if `C`
 has dimension at most `d` over `K`, the model has relative dimension at most `d` over `R`
-(`TauCeti.Model.relativeDimensionLE_toBase`).
+(`TauCeti.Model.relativeDimensionLE_toBase`), and its total space has dimension at most `d + 1`
+(`TauCeti.Model.topologicalKrullDim_total_le`); the total space of a model of a curve is a surface.
 
 Over an affine open `U` of the total space, with `π` a uniformizer of `R`, the sections `Γ(U)` are
 flat over `R`, so `π` is a nonzerodivisor on them
@@ -221,6 +223,18 @@ instance relativeDimensionLE_toBase {d : ℕ} (M : Model R K C toK)
     ← M.range_genericι_eq_preimage_genericPoint,
     AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion]
   exact (AlgebraicGeometry.relativeDimensionLE_iff_of_field toK).mp inferInstance
+
+/-- **The dimension of the total space of a model.** If the generic fibre has dimension at most
+`d`, the total space of a model has dimension at most `d + 1`; the total space of a model of a
+curve is a surface. -/
+theorem topologicalKrullDim_total_le (M : Model R K C toK) {d : ℕ}
+    [AlgebraicGeometry.RelativeDimensionLE d toK] : topologicalKrullDim M.total ≤ (d + 1 : ℕ) := by
+  have := M.isNoetherian_total
+  refine (AlgebraicGeometry.topologicalKrullDim_le_add_of_relativeDimensionLE (d := d)
+    M.toBase).trans ?_
+  rw [AlgebraicGeometry.topologicalKrullDim_Spec, IsDiscreteValuationRing.ringKrullDim_eq_one,
+    add_comm]
+  exact_mod_cast le_rfl
 
 /-- Over an open `U` of the total space of a model, the fibre of `Γ(U)` over the closed point of
 `Spec R` is the special fibre `Γ(U) ⧸ π Γ(U)`, for a uniformizer `π` of `R`. -/

@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.RepresentationTheory.Compact.Unitarizable
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -56,6 +57,9 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
   under `TauCeti.Lie.adjointRepresentation` is invariant under the tangent Lie algebra.
 * `TauCeti.Lie.apply_lie_apply_of_adjoint_invariant`: an Ad-invariant bilinear form satisfies
   `b([X, Y], Z) = b(X, [Y, Z])`.
+* `TauCeti.Lie.sum_apply_adjointContinuousLinearMap_dualBasis_smul_eq`: for a symmetric
+  nondegenerate Ad-invariant form `b`, a basis `e` with `b`-dual basis `e'` and `g ∈ G`,
+  `Y = Σ_j b(Y, Ad(g) e'_j) Ad(g) e_j`.
 * `TauCeti.Lie.coadjointRepresentation_apply_bilinForm`: through an invariant form `B`, the
   coadjoint action is the adjoint action, `Ad*_g (B a) = B (Ad_g a)`.
 * `TauCeti.Lie.apply_coadjointRepresentation_of_bilinForm_apply_eq`: a right inverse
@@ -463,6 +467,28 @@ theorem lieInvariant_iff_adjoint_invariant [PreconnectedSpace G] :
       ∀ (g : G) (Y Z : GroupLieAlgebra I G),
         b (adjointContinuousLinearMap g Y) (adjointContinuousLinearMap g Z) = b Y Z :=
   ⟨adjoint_invariant_of_lieInvariant, lieInvariant_of_adjoint_invariant⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- **Expansion in an adjoint frame.** Let `b` be a symmetric nondegenerate `Ad`-invariant bilinear
+form, `e` a basis of the Lie algebra and `e'` its `b`-dual basis. For `g ∈ G`, every vector `Y`
+expands in the frame `Ad(g) e_j` as `Y = Σ_j b(Y, Ad(g) e'_j) Ad(g) e_j`. -/
+theorem sum_apply_adjointContinuousLinearMap_dualBasis_smul_eq
+    (hb : ∀ (g : G) (Y Z : GroupLieAlgebra I G),
+      b (adjointContinuousLinearMap g Y) (adjointContinuousLinearMap g Z) = b Y Z)
+    (hbs : ∀ Y Z, b Y Z = b Z Y) (hN : b.toBilinForm.Nondegenerate) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (e : Module.Basis ι ℝ (GroupLieAlgebra I G)) (g : G) (Y : GroupLieAlgebra I G) :
+    ∑ j, b Y (adjointContinuousLinearMap g (b.toBilinForm.dualBasis hN e j)) •
+      adjointContinuousLinearMap g (e j) = Y := by
+  set Y' := adjointContinuousLinearMap (I := I) g⁻¹ Y
+  have hY : adjointContinuousLinearMap (I := I) g Y' = Y :=
+    adjointContinuousLinearMap_adjointContinuousLinearMap_inv g Y
+  -- The coefficients read off the coordinates of `Ad(g⁻¹) Y` in `e`.
+  have hcoef (j : ι) : b Y (adjointContinuousLinearMap g (b.toBilinForm.dualBasis hN e j)) =
+      b.toBilinForm (b.toBilinForm.dualBasis hN e j) Y' := by
+    rw [← hY, hb, hbs, ContinuousLinearMap.toBilinForm_apply]
+  simp_rw [hcoef]
+  conv_rhs => rw [← hY, ← LinearMap.BilinForm.sum_apply_dualBasis_smul hN e Y']
+  simp only [map_sum, map_smul]
 
 end TauCeti.Lie
 
