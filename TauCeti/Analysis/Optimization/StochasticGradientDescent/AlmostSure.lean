@@ -14,7 +14,7 @@ import TauCeti.Analysis.Optimization.ConvexSmooth
 import TauCeti.Probability.Martingale.RobbinsSiegmund
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Topology.MapClusterPt
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Almost sure convergence of stochastic gradient descent
@@ -67,27 +67,13 @@ open scoped NNReal Gradient Topology
 
 namespace TauCeti
 
-variable {E Ω : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+variable {E Ω : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {m₀ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P] {ℱ : Filtration ℕ m₀}
   {f : E → ℝ} {K : ℝ≥0} {η : ℕ → ℝ} {σ : ℝ} {x g : ℕ → Ω → E}
 
-/-- The Robbins–Siegmund theorem with deterministic nonnegative summable `a` and `β`: almost
-surely `∑ n, ζ n ω < ∞` and `V n ω` converges. -/
-private theorem ae_summable_and_tendsto_of_robbinsSiegmund_of_summable {V ζ : ℕ → Ω → ℝ}
-    {a β : ℕ → ℝ} (hV : StronglyAdapted ℱ V) (hζ : StronglyAdapted ℱ ζ)
-    (hV0 : ∀ n ω, 0 ≤ V n ω) (hζ0 : ∀ n ω, 0 ≤ ζ n ω) (hVi : ∀ n, Integrable (V n) P)
-    (ha0 : ∀ n, 0 ≤ a n) (ha : Summable a) (hβ0 : ∀ n, 0 ≤ β n) (hβ : Summable β)
-    (hrec : ∀ n, P[V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦ (1 + a n) * V n ω + β n - ζ n ω) :
-    ∀ᵐ ω ∂P, Summable (ζ · ω) ∧ ∃ l, Tendsto (V · ω) atTop (𝓝 l) := by
-  filter_upwards [hV.ae_summable_of_robbinsSiegmund (a := fun n _ ↦ a n) (β := fun n _ ↦ β n)
-      (fun _ ↦ stronglyMeasurable_const) (fun _ ↦ stronglyMeasurable_const) hζ hV0
-      (fun n _ ↦ ha0 n) (fun n _ ↦ hβ0 n) hζ0 hVi hrec,
-    hV.ae_tendsto_of_robbinsSiegmund (a := fun n _ ↦ a n) (β := fun n _ ↦ β n)
-      (fun _ ↦ stronglyMeasurable_const) (fun _ ↦ stronglyMeasurable_const) hζ hV0
-      (fun n _ ↦ ha0 n) (fun n _ ↦ hβ0 n) hζ0 hVi hrec] with ω hs ht
-  exact ⟨hs ha hβ, ht ha hβ⟩
-
 namespace IsSGD
+
+variable [CompleteSpace E]
 
 /-! ### Nonconvex smooth functions -/
 
@@ -127,7 +113,7 @@ private theorem ae_summable_and_tendsto_of_lipschitzSmooth (h : IsSGD ℱ P f η
   have hVi (n : ℕ) : Integrable (V n) P :=
     (h.integrable_apply_iterate hf hx n).sub (integrable_const m)
   have hζ0 (n : ℕ) (ω : Ω) : 0 ≤ ζ n ω := mul_nonneg (hη n) (sq_nonneg _)
-  filter_upwards [ae_summable_and_tendsto_of_robbinsSiegmund_of_summable hV hζ hV0 hζ0 hVi
+  filter_upwards [hV.ae_summable_and_tendsto_of_robbinsSiegmund_of_summable hζ hV0 hζ0 hVi
       (fun n ↦ by positivity) ha (fun n ↦ by positivity) hβ hrec,
     ae_all_iff.2 h.unbiased] with ω ⟨hs, l, hl⟩ hu
   exact ⟨hs.congr fun n ↦ by simp only [hζdef, hu n],
@@ -212,7 +198,7 @@ private theorem ae_summable_and_tendsto_of_convex (h : IsSGD ℱ P f η σ x g)
     ((h.memLp_iterate hx n).sub (memLp_const xstar)).integrable_norm_pow two_ne_zero
   have hζ0 (n : ℕ) (ω : Ω) : 0 ≤ ζ n ω :=
     mul_nonneg zero_le_two (mul_nonneg (hη n) (sub_nonneg.2 (hmin _)))
-  filter_upwards [ae_summable_and_tendsto_of_robbinsSiegmund_of_summable hV hζ hV0 hζ0 hVi
+  filter_upwards [hV.ae_summable_and_tendsto_of_robbinsSiegmund_of_summable hζ hV0 hζ0 hVi
     (fun n ↦ by positivity) ha (fun n ↦ by positivity) hβ hrec] with ω ⟨hs, l, hl⟩
   refine ⟨(summable_mul_left_iff two_ne_zero).1 hs, ⟨√l, ?_⟩⟩
   simpa only [hVdef, Real.sqrt_sq (norm_nonneg _)] using hl.sqrt
@@ -278,7 +264,7 @@ theorem sgd_convex_ae_tendsto [FiniteDimensional ℝ E] (h : IsSGD ℱ P f η σ
 `xstar`, and let the step sizes satisfy the Robbins–Monro conditions `0 ≤ η n`,
 `∑ n, η n = ∞` and `∑ n, η n ^ 2 < ∞`. Then the iterates of stochastic gradient descent started
 in `L²` converge to `xstar` almost surely. -/
-theorem sgd_strongConvex_ae_tendsto {μ : ℝ} (h : IsSGD ℱ P f η σ x g) (hμ : 0 < μ)
+theorem sgd_strongConvex_ae_tendsto [CompleteSpace E] {μ : ℝ} (h : IsSGD ℱ P f η σ x g) (hμ : 0 < μ)
     (hs : StrongConvexOn univ μ f) (hf : LipschitzSmoothWith ℝ K f) {xstar : E}
     (hmin : ∀ y, f xstar ≤ f y) (hx : MemLp (x 0) 2 P) (hη : ∀ n, 0 ≤ η n)
     (hdiv : ¬ Summable η) (hsq : Summable fun n ↦ η n ^ 2) :
