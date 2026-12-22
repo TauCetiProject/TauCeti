@@ -17,7 +17,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Localization.Free
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.Flat.Pi
-import TauCeti.RingTheory.Flat.Localization
+import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.Pure
 import TauCeti.RingTheory.Localization.Module
 
@@ -78,6 +78,9 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
   `n` whose base change to a nontrivial ring is free has a base change of `Module.finrank` `n`.
 * `TauCeti.Module.exists_rankAtStalk_tensorProduct_eq`: a finite flat module whose rank is
   constant on the primes under a base change acquires constant rank after that base change.
+* `PrimeSpectrum.flat_of_isLocalizedModule_of_comap_mem_freeLocus`: for an `R`-algebra `S` and an
+  `S`-module `N`, the localization `N_q` at a prime `q` of `S` is flat over `R` whenever `N` is
+  free over `R` at the prime of `R` below `q`.
 
 ## References
 
@@ -413,28 +416,49 @@ end TauCeti.Module
 namespace PrimeSpectrum
 
 open Module
+open scoped TensorProduct
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+variable {R : Type*} [CommRing R]
 
-/-- If a base prime belongs to the free locus of an algebra, that algebra is flat
-over the base after localizing at any prime above it. -/
-theorem flat_localization_of_comap_mem_freeLocus (q : PrimeSpectrum S)
-    (hq : q.comap (algebraMap R S) ∈ freeLocus R S) :
-    Flat R (Localization.AtPrime q.asIdeal) := by
+/-- Let `S` be an `R`-algebra, `N` an `S`-module and `q` a prime of `S` lying over the prime `p`
+of `R`. If `N` is free over `R` at `p`, then its localization `N_q` (any `S`-module `P` with an
+`S`-linear localization map `N → P` at `q`) is flat over `R`. -/
+theorem flat_of_isLocalizedModule_of_comap_mem_freeLocus {S N P : Type*} [CommSemiring S]
+    [Algebra R S] [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
+    [AddCommMonoid P] [Module R P] [Module S P] [IsScalarTower R S P] (q : PrimeSpectrum S)
+    (g : N →ₗ[S] P) [IsLocalizedModule q.asIdeal.primeCompl g]
+    (hq : q.comap (algebraMap R S) ∈ freeLocus R N) :
+    Flat R P := by
   let p := q.comap (algebraMap R S)
   let U := Algebra.algebraMapSubmonoid S p.asIdeal.primeCompl
-  let B := Localization U
   have hU : U ≤ q.asIdeal.primeCompl := by
     rintro _ ⟨x, hx, rfl⟩
     exact hx
-  have : Free (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl S) := hq
-  have : Flat R (Localization.AtPrime p.asIdeal) :=
-    IsLocalization.flat _ p.asIdeal.primeCompl
-  have : Flat R (LocalizedModule p.asIdeal.primeCompl S) :=
+  -- `N_U` is the localization of `N` at `p` over `R`, hence flat over `R`.
+  let f₁ := LocalizedModule.mkLinearMap U N
+  have := IsLocalizedModule.restrictScalars (R := R) p.asIdeal.primeCompl f₁
+  have : Free (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl N) :=
+    mem_freeLocus.mp hq
+  have : Flat R (LocalizedModule p.asIdeal.primeCompl N) :=
     Flat.trans R (Localization.AtPrime p.asIdeal) _
-  have : Flat R B := Flat.of_linearEquiv
-    (IsLocalizedModule.iso p.asIdeal.primeCompl (IsScalarTower.toAlgHom R S B).toLinearMap).symm
-  exact .of_isLocalization_of_le hU B (Localization.AtPrime q.asIdeal)
+  have : Flat R (LocalizedModule U N) := Flat.of_linearEquiv
+    (IsLocalizedModule.iso p.asIdeal.primeCompl (f₁.restrictScalars R)).symm
+  -- `P` is the further localization `S_q ⊗[S] N_U`, flat over `R` since `S_q` is flat over `S`.
+  let C := Localization.AtPrime q.asIdeal
+  have : Flat R (C ⊗[S] LocalizedModule U N) := Flat.tensorProduct_of_flat C
+  have : IsLocalizedModule q.asIdeal.primeCompl (TensorProduct.mk S C (LocalizedModule U N) 1) :=
+    (isLocalizedModule_iff_isBaseChange q.asIdeal.primeCompl C _).mpr
+      (TensorProduct.isBaseChange S _ C)
+  exact Flat.of_linearEquiv ((IsLocalizedModule.linearEquiv q.asIdeal.primeCompl
+    (TensorProduct.mk S C (LocalizedModule U N) 1)
+    (IsLocalizedModule.liftOfLE U q.asIdeal.primeCompl hU f₁ g)).symm.restrictScalars R)
+
+/-- If a base prime belongs to the free locus of an algebra, that algebra is flat
+over the base after localizing at any prime above it. -/
+theorem flat_localization_of_comap_mem_freeLocus {S : Type*} [CommRing S] [Algebra R S]
+    (q : PrimeSpectrum S) (hq : q.comap (algebraMap R S) ∈ freeLocus R S) :
+    Flat R (Localization.AtPrime q.asIdeal) :=
+  flat_of_isLocalizedModule_of_comap_mem_freeLocus q (Algebra.linearMap S _) hq
 
 end PrimeSpectrum
 

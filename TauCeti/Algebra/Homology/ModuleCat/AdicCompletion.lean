@@ -12,7 +12,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BoundedTorsion
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
