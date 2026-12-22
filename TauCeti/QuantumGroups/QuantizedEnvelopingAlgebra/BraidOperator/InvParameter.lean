@@ -38,14 +38,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K} (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
 
-omit [DecidableEq ι] in
-include hgen in
-/-- If every `qᵢ` is generic, then so is every `qᵢ⁻¹`. -/
-theorem isGenericQuantumParameter_inv_pow_symmetrizer (i : ι) :
-    IsGenericQuantumParameter (q⁻¹ ^ D.symmetrizer i) := by
-  rw [inv_pow]
-  exact (hgen i).inv
-
 /-- **Inverting the parameter inverts the braid operators**: the isomorphism `U_q ≃ U_(q⁻¹)` that
 exchanges the `Eᵢ` and the `Fᵢ` carries `Tᵢ` to `Tᵢ⁻¹`. -/
 theorem invParameterEquiv_braidOperator (i : ι) (x : QuantizedEnvelopingAlgebra D q) :
@@ -65,14 +57,8 @@ theorem invParameterEquiv_braidOperator (i : ι) (x : QuantizedEnvelopingAlgebra
       · have hf : braidOperator hgen i (f D q j) =
             reverse D q ((braidOperator hgen i).symm (f D q j)) := by
           rw [braidOperator_symm_apply, reverse_reverse, reverse_f]
-        simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, invParameterEquiv_f, hf,
-          braidOperator_symm_f_of_ne hgen hij, braidOperator_symm_e_of_ne hgen' hij,
-          reverse_apply, quantumDividedPower_def, map_sum, map_smul, map_mul, map_pow,
-          reverseOpEquiv_f, unop_mul, unop_pow, unop_op, mul_smul_comm,
-          smul_mul_assoc, mul_assoc]
-        refine sum_congr rfl fun r _ ↦ ?_
-        rw [smul_comm (quantumFactorial _ r)⁻¹]
-        simp [inv_pow]
+        simp [hf, braidOperator_symm_f_of_ne hgen hij, braidOperator_symm_e_of_ne hgen' hij,
+          reverse_apply, mul_assoc]
     · simp
   exact DFunLike.congr_fun h x
 

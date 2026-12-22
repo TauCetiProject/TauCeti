@@ -39,6 +39,14 @@ public section
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
+/-- If every `qᵢ` is generic, then so is every `qᵢ⁻¹`. -/
+theorem isGenericQuantumParameter_inv_pow_symmetrizer {ι X Y G₀ : Type*} [AddCommGroup X]
+    [AddCommGroup Y] [GroupWithZero G₀] {D : CartanDatum ι X Y} {q : G₀}
+    (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) (i : ι) :
+    IsGenericQuantumParameter (q⁻¹ ^ D.symmetrizer i) := by
+  rw [inv_pow]
+  exact (hgen i).inv
+
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   (D : CartanDatum ι X Y)
 
@@ -109,13 +117,21 @@ noncomputable def invParameterEquiv :
     (invParameterEquiv D q).symm (k D q⁻¹ y) = k D q y := by
   rw [AlgEquiv.symm_apply_eq, invParameterEquiv_k]
 
+@[simp] theorem invParameterEquiv_symm_simpleK (i : ι) :
+    (invParameterEquiv D q).symm (simpleK D q⁻¹ i) = simpleK D q i := by
+  rw [AlgEquiv.symm_apply_eq, invParameterEquiv_simpleK]
+
+@[simp] theorem invParameterEquiv_symm_simpleKInv (i : ι) :
+    (invParameterEquiv D q).symm (simpleKInv D q⁻¹ i) = simpleKInv D q i := by
+  rw [AlgEquiv.symm_apply_eq, invParameterEquiv_simpleKInv]
+
 /-! ### The halves -/
 
 variable {q}
 
 /-- On the negative half, inverting the parameter is the identification of the half algebras for a
 bicharacter and its inverse, with values in the positive half. -/
-theorem invParameterEquiv_negativeHalf (hq : q ≠ 0)
+@[simp] theorem invParameterEquiv_negativeHalf (hq : q ≠ 0)
     (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     invParameterEquiv D q (negativeHalf D q x) = positiveHalf D q⁻¹
       (halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
@@ -128,7 +144,7 @@ theorem invParameterEquiv_negativeHalf (hq : q ≠ 0)
 
 /-- On the positive half, inverting the parameter is the identification of the half algebras for a
 bicharacter and its inverse, with values in the negative half. -/
-theorem invParameterEquiv_positiveHalf (hq : q ≠ 0)
+@[simp] theorem invParameterEquiv_positiveHalf (hq : q ≠ 0)
     (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     invParameterEquiv D q (positiveHalf D q x) = negativeHalf D q⁻¹
       (halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
