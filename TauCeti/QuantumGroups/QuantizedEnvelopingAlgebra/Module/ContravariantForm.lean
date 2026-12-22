@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+public import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 
@@ -115,10 +115,11 @@ by different scalars. -/
 theorem apply_eq_zero_of_zpow_ne {μ ν : X} {y : Y}
     (hy : q ^ D.pairing μ y ≠ q ^ D.pairing ν y) {v w : M}
     (hv : v ∈ weightSpace D q M μ) (hw : w ∈ weightSpace D q M ν) : B v w = 0 := by
-  have h := hB.apply_k_smul y v w
-  rw [mem_weightSpace.mp hv y, mem_weightSpace.mp hw y, map_smul,
-    map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul] at h
-  exact (mul_eq_mul_right_iff.mp h).resolve_left hy
+  have h : LinearMap.IsAdjointPair B B (Algebra.lsmul K K M (k D q y))
+      (Algebra.lsmul K K M (k D q y)) := hB.apply_k_smul y
+  exact h.apply_eq_zero_of_mem_genEigenspace (sub_ne_zero.mpr hy).isUnit
+    (Module.End.mem_genEigenspace_one.mpr (mem_weightSpace.mp hv y))
+    (Module.End.mem_genEigenspace_one.mpr (mem_weightSpace.mp hw y))
 
 /-- For generic `q`, distinct weight spaces are orthogonal for a contravariant form. -/
 theorem apply_eq_zero_of_mem_weightSpace (hq : IsGenericQuantumParameter q) {μ ν : X}
@@ -159,15 +160,12 @@ variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 /-- The linear map `U → M^*`, `P ↦ (w ↦ c(φ(P) w))`. -/
 private def preForm (c : M →ₗ[K] K) : U →ₗ[K] M →ₗ[K] K :=
-  LinearMap.mk₂ K (fun P w => c (unop (kashiwaraPhi D q P) • w))
-    (fun P Q w => by simp only [map_add, unop_add, add_smul])
-    (fun a P w => by simp only [map_smul, unop_smul, smul_assoc])
-    (fun P v w => by rw [smul_add, map_add])
-    (fun a P w => by rw [smul_comm, map_smul])
+  ((Algebra.lsmul K K M (A := U)).toLinearMap.compr₂ c) ∘ₗ
+    (opLinearEquiv K).symm.toLinearMap ∘ₗ (kashiwaraPhi D q).toLinearEquiv.toLinearMap
 
 private theorem preForm_apply (c : M →ₗ[K] K) (P : U) (w : M) :
     preForm c P w = c (unop (kashiwaraPhi D q P) • w) := by
-  simp only [preForm, LinearMap.mk₂_apply]
+  simp [preForm]
 
 /-- If `u` generates `M` and `c : M → K` satisfies `c(φ(R) u) = c(R u)`, then
 `(P u, w) = c(φ(P) w)` defines a bilinear form on `M`. -/
@@ -186,7 +184,7 @@ private theorem exists_form_of_functional {u : M} (hu : ∀ m : M, ∃ P : U, P 
     rw [map_mul, unop_mul, kashiwaraPhi_unop_kashiwaraPhi, unop_op, mul_smul, mul_smul, hP,
       smul_zero, map_zero] at h
     rw [preForm_apply, h, LinearMap.zero_apply]
-  have hsurj : Function.Surjective g := fun m => (hu m).imp fun P hP => by rw [hg, hP]
+  have hsurj : Function.Surjective g := hu
   refine ⟨g.liftOfSurjective hsurj ⟨preForm c, hker⟩, fun P w => ?_⟩
   rw [← hg, LinearMap.equivOfSurjective_apply hsurj hker, preForm_apply]
 
@@ -204,11 +202,6 @@ private theorem halfToModule_apply (x : H) :
     halfToModule D q lam x = negativeHalf D q x • highestVector D q lam := by
   simp [halfToModule]
 
-private theorem halfToModule_surjective (hq : q ≠ 0) :
-    Function.Surjective (halfToModule D q lam) := fun v => by
-  obtain ⟨x, hx⟩ := exists_negativeHalf_smul_highestVector_eq hq v
-  exact ⟨x, by rw [halfToModule_apply, hx]⟩
-
 private theorem ker_halfToModule_le (hq : q ≠ 0) (hlam : D.IsDominant lam) :
     (halfToModule D q lam).ker ≤
       (halfAugmentation _ (cartanBraiding_symm D q)).toLinearMap.ker := fun x hx => by
@@ -218,7 +211,8 @@ private theorem ker_halfToModule_le (hq : q ≠ 0) (hlam : D.IsDominant lam) :
 
 /-- The functional `x⁻ u_λ ↦ ε(x)` on `V(λ)`. -/
 private def highestCoeff (hq : q ≠ 0) (hlam : D.IsDominant lam) : V →ₗ[K] K :=
-  (halfToModule D q lam).liftOfSurjective (halfToModule_surjective hq)
+  (halfToModule D q lam).liftOfSurjective
+    (exists_negativeHalf_smul_highestVector_eq (D := D) (lam := lam) hq)
     ⟨(halfAugmentation _ (cartanBraiding_symm D q)).toLinearMap, ker_halfToModule_le hq hlam⟩
 
 variable (hq : q ≠ 0) (hlam : D.IsDominant lam)
@@ -227,7 +221,9 @@ private theorem highestCoeff_negativeHalf_smul (x : H) :
     highestCoeff hq hlam (negativeHalf D q x • highestVector D q lam) =
       halfAugmentation _ _ x := by
   rw [← halfToModule_apply, highestCoeff,
-    LinearMap.equivOfSurjective_apply _ (ker_halfToModule_le hq hlam), AlgHom.toLinearMap_apply]
+    LinearMap.equivOfSurjective_apply (f := halfToModule D q lam)
+      (exists_negativeHalf_smul_highestVector_eq hq) (ker_halfToModule_le hq hlam),
+    AlgHom.toLinearMap_apply]
 
 private theorem highestCoeff_highestVector :
     highestCoeff hq hlam (highestVector D q lam) = 1 := by
