@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EssentialImage
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
@@ -13,20 +12,18 @@ public import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 Let `P : C ⥤ D` be a functor such that every object of `D` is a retract of an object `P.obj X`.
 A natural transformation between functors on `D` is then determined by its restriction along `P`.
-If `P` is full, every natural transformation between the restrictions extends to `D`. So the
-restriction functor `(D ⥤ E) ⥤ (C ⥤ E)` is fully faithful. No condition on `E` is needed.
+If `P` is full, every natural transformation between the restrictions extends to `D`, so the
+restriction functor `(D ⥤ E) ⥤ (C ⥤ E)` is then fully faithful. No condition on `E` is needed.
 
-A full and essentially surjective functor satisfies the condition with isomorphisms in place of
+An essentially surjective functor satisfies the condition on objects, with isomorphisms in place of
 retracts. Mathlib has two special cases: the quotient functor of a category by a relation
-(`CategoryTheory.Quotient.full_whiskeringLeft_functor`), which is surjective on objects, and the
-embedding `toKaroubi C : C ⥤ Karoubi C` into the idempotent completion
-(`CategoryTheory.Idempotents.whiskeringLeftObjToKaroubiFullyFaithful`), which is not essentially
-surjective in general.
+(`CategoryTheory.Quotient.full_whiskeringLeft_functor`), which is full and surjective on objects,
+and the embedding `toKaroubi C : C ⥤ Karoubi C` into the idempotent completion
+(`CategoryTheory.Idempotents.whiskeringLeftObjToKaroubiFullyFaithful`), which is full but not
+essentially surjective in general.
 
 ## Main declarations
 
-* `CategoryTheory.Functor.exists_retract_obj_of_retractClosure_eq_top`: the condition on `P`, in
-  terms of objects.
 * `CategoryTheory.Functor.faithful_whiskeringLeft_obj_of_retractClosure_eq_top` and
   `CategoryTheory.Functor.full_whiskeringLeft_obj_of_retractClosure_eq_top`: the restriction functor
   is faithful, and it is full when `P` is full.
@@ -38,13 +35,6 @@ namespace CategoryTheory.Functor
 
 variable {C D : Type*} [Category* C] [Category* D] {P : C ⥤ D}
 
-/-- If the retract closure of the essential image of `P` contains every object, every object is a
-retract of an object `P.obj X`. -/
-theorem exists_retract_obj_of_retractClosure_eq_top (hP : P.essImage.retractClosure = ⊤) (Y : D) :
-    ∃ X, Nonempty (Retract Y (P.obj X)) := by
-  obtain ⟨_, ⟨X, ⟨i⟩⟩, ⟨r⟩⟩ := hP.ge Y trivial
-  exact ⟨X, ⟨r.trans i.symm.retract⟩⟩
-
 variable (E : Type*) [Category* E]
 
 /-- If every object of `D` is a retract of an object `P.obj X`, a natural transformation between
@@ -53,7 +43,7 @@ theorem faithful_whiskeringLeft_obj_of_retractClosure_eq_top
     (hP : P.essImage.retractClosure = ⊤) : ((whiskeringLeft C D E).obj P).Faithful where
   map_injective {F G τ τ'} h := by
     ext Y
-    obtain ⟨X, ⟨r⟩⟩ := exists_retract_obj_of_retractClosure_eq_top hP Y
+    obtain ⟨X, ⟨r⟩⟩ := P.retractClosure_essImage_iff.1 (hP.ge Y trivial)
     have e : τ.app (P.obj X) = τ'.app (P.obj X) := congr_app h X
     rw [← cancel_epi (F.map r.r), τ.naturality, τ'.naturality, e]
 
@@ -62,7 +52,7 @@ transformation between restrictions along `P` is the restriction of a natural tr
 theorem full_whiskeringLeft_obj_of_retractClosure_eq_top [P.Full]
     (hP : P.essImage.retractClosure = ⊤) : ((whiskeringLeft C D E).obj P).Full where
   map_surjective {F G} (σ : P ⋙ F ⟶ P ⋙ G) := by
-    choose X hX using exists_retract_obj_of_retractClosure_eq_top hP
+    choose X hX using fun Y ↦ P.retractClosure_essImage_iff.1 (hP.ge Y trivial)
     let r (Y : D) : Retract Y (P.obj (X Y)) := (hX Y).some
     -- By fullness, `σ` is natural for all morphisms of `D` between objects of the image of `P`.
     have hσ {A B : C} (f : P.obj A ⟶ P.obj B) : F.map f ≫ σ.app B = σ.app A ≫ G.map f := by
@@ -77,7 +67,7 @@ theorem full_whiskeringLeft_obj_of_retractClosure_eq_top [P.Full]
           rw [reassoc_of% hσ]
         _ = _ := by simp only [← G.map_comp, Category.assoc, Retract.retract, Category.comp_id]
     · ext A
-      change F.map (r (P.obj A)).i ≫ σ.app _ ≫ G.map (r (P.obj A)).r = σ.app A
+      dsimp only [whiskeringLeft_obj_map, whiskerLeft_app]
       rw [← hσ, ← F.map_comp_assoc, (r (P.obj A)).retract, F.map_id, Category.id_comp]
 
 end CategoryTheory.Functor
