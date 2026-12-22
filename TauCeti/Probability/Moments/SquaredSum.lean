@@ -69,7 +69,7 @@ theorem measureReal_sum_sq_lt_one_sub_mul_card_le (hindep : iIndepFun X P)
     (neg_nonpos.2 hh) hint
   have hmgf := hsq.mgf_sum_le_exp_sum (s := Finset.univ) (t := -h)
     (b := fun _ ↦ log (1 - h + 3 * h ^ 2 / 2)) (fun i _ ↦ hmeas i)
-    fun i _ ↦ (TauCeti.mgf_sq_neg_le (hX i) (h2 i) (h4 i) hh).trans_eq (exp_log hq).symm
+    fun i _ ↦ (TauCeti.mgf_sq_neg_le prob_le_one (hX i) (h2 i) (h4 i) hh).trans_eq (exp_log hq).symm
   refine (measureReal_mono fun ω hω ↦ le_of_lt hω.out).trans <| hchernoff.trans <|
     (mul_le_mul_of_nonneg_left hmgf (exp_pos _).le).trans ?_
   have hhε : 1 - h + 3 * h ^ 2 / 2 = 1 - ε / 2 + 3 * ε ^ 2 / 8 := by ring
