@@ -26,6 +26,7 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 * `Module.Basis.toGL`: the group isomorphism `(V ≃ₗ[k] V) ≃* GL ι k` given by a basis.
 * `LinearEquiv.toMatrixGL`: the invertible matrix of a linear equivalence `V ≃ₗ[k] V'` in bases of
   the two modules.
+* `LinearEquiv.toMatrixGLEquiv`: the bijection `(V ≃ₗ[k] V') ≃ GL ι k` given by these matrices.
 
 ## Main statements
 
@@ -238,6 +239,31 @@ theorem toMatrixGL_trans (b : Module.Basis ι k V) (b' : Module.Basis ι k V')
 @[simp]
 theorem toMatrixGL_refl (b : Module.Basis ι k V) : (refl k V).toMatrixGL b b = 1 :=
   Units.ext (by rw [coe_toMatrixGL, refl_toLinearMap, LinearMap.toMatrix_id, Units.val_one])
+
+/-- Linear equivalences `V ≃ₗ[k] V'` correspond to invertible matrices, once bases of `V` and `V'`
+with the same index type are chosen. -/
+noncomputable def toMatrixGLEquiv (b : Module.Basis ι k V) (b' : Module.Basis ι k V') :
+    (V ≃ₗ[k] V') ≃ GL ι k where
+  toFun := toMatrixGL b b'
+  invFun g := Matrix.toLinOfInv b b' g.val_inv g.inv_val
+  left_inv e := toLinearMap_injective <| (LinearMap.toMatrix b b').injective <| by
+    rw [← coe_toMatrixGL]
+    exact LinearMap.toMatrix_toLin b b' _
+  right_inv g := Units.ext <| by
+    rw [coe_toMatrixGL]
+    exact LinearMap.toMatrix_toLin b b' _
+
+@[simp]
+theorem toMatrixGLEquiv_apply (b : Module.Basis ι k V) (b' : Module.Basis ι k V')
+    (e : V ≃ₗ[k] V') : toMatrixGLEquiv b b' e = e.toMatrixGL b b' :=
+  (rfl)
+
+/-- The linear equivalence with matrix `g` is the linear map `Matrix.toLin b b' g`. -/
+@[simp]
+theorem toMatrixGLEquiv_symm_apply (b : Module.Basis ι k V) (b' : Module.Basis ι k V')
+    (g : GL ι k) (x : V) :
+    (toMatrixGLEquiv b b').symm g x = Matrix.toLin b b' (g : Matrix ι ι k) x :=
+  (rfl)
 
 /-- The matrix of a linear equivalence `e` intertwines the matrices of two endomorphisms that `e`
 intertwines. -/
